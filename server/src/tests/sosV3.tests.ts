@@ -556,7 +556,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     const d = cases.caseDetail(w2T, f.w2.id) as any;
     assert(d.interventions.some((i: any) => i.id === iv.id && i.awaitingConfirmation && i.batBuoc), 'caseDetail trả PA quy chế chờ xác nhận');
     /* OV-12c: nguyên nhân Case MT = nhận xét của bài — bài chưa nhận xét (dữ liệu cũ) thì chưa xác nhận PA được. */
-    assertThrows(() => sosAuto.xacNhanPaQuyChe(w2T, f.w2Plan.id, duXacNhan(conn, f.w2Plan.id, { description: MO_TA_PA })), /chưa có mô tả/, 'Xác nhận PA khi chưa có nguyên nhân');
+    assertThrows(() => sosAuto.xacNhanPaQuyChe(w2T, f.w2Plan.id, duXacNhan(conn, f.w2Plan.id, { description: MO_TA_PA })), /Viết Mô tả Case trước/, 'Xác nhận PA khi chưa có nguyên nhân');
     xacNhanCaseW2(w2T, f);
     assert(get('SELECT status FROM sos_cases WHERE id = ?', f.w2.id).status === 'open', 'Q28-5: chưa có PA người xác nhận thì Case vẫn Chưa xử lý');
     sosAuto.xacNhanPaQuyChe(w2T, f.w2Plan.id, duXacNhan(conn, f.w2Plan.id, { description: MO_TA_PA }));
@@ -787,7 +787,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert(domain.metricById('case-cho-xac-dinh-nguyen-nhan')?.donVi === 'case', 'Chỉ số phải có trong sổ, đơn vị case');
     /* OV-12c (rà #389): cùng tập cột "Chờ xác nhận" của Tổng hợp — Case MT cũ bài chưa nhận xét (việc Ghi nhận xét) thuộc tập; có nhận xét (nguyên nhân) thì thôi. */
     assert(M().includes(f.w2.id) && M().includes(f.sp.id), 'Case MT chưa nhận xét phải thuộc tập "chờ xác nhận"');
-    assertThrows(() => sosAuto.xacNhanPaQuyChe(w2T, f.w2Plan.id, duXacNhan(conn, f.w2Plan.id, { description: MO_TA_PA })), /chưa có mô tả/, 'Xác nhận PA trước nguyên nhân');
+    assertThrows(() => sosAuto.xacNhanPaQuyChe(w2T, f.w2Plan.id, duXacNhan(conn, f.w2Plan.id, { description: MO_TA_PA })), /Viết Mô tả Case trước/, 'Xác nhận PA trước nguyên nhân');
     datNguyenNhanThu(f.w2.id, 'student.writing.task');
     /* OV-12d: "Case chờ duyệt" = cột Chờ duyệt của Tổng hợp — có nguyên nhân rồi vẫn chờ (PA quy chế chờ xác nhận). */
     assert(M().includes(f.w2.id), 'Có nguyên nhân, PA quy chế chưa xác nhận: vẫn chờ duyệt');

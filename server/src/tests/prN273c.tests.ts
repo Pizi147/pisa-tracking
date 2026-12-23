@@ -90,6 +90,7 @@ export async function runPrN273cTests(t: { check: any; assert: any; conn: any; P
     const cases: any = cases_;
     pc(A, Y, 'writing');
     const x = dung({ chu: A });
+    conn.prepare(`INSERT INTO case_issues (case_id, role, taxonomy_code, observation, created_at) VALUES (?, 'primary', ?, 'Ý chưa rõ', '2026-11-20')`).run(x.cid, d.issuesForTopic('writing')[0].code);   // N364
     cases.recordIntervention(P.mbManager, x.cid, { kind: 'extra_homework', description: 'Thêm 2 đề Writing mỗi tuần', status: 'started', startedDate: '2026-11-20' });
     const pa = get(`SELECT id, performer_user_id u FROM case_interventions WHERE case_id = ? AND kind = 'extra_homework'`, x.cid);
     assert(pa.u === A, `PA về chủ Case: ${JSON.stringify(pa)}`);

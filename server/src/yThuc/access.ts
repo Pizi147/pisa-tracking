@@ -4,7 +4,7 @@ import { PERMISSIONS, addDaysIso } from '../../../shared/domain/index.ts';
 import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
 import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
 import { demoToday } from '../demoConfig.ts';
-import { boVaiBpxl, can, duyetYThuc, laTvvCuaEm, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, duyetYThuc, isCoreTeacherOf, laTvvCuaEm, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
 import { forbidden, notFound } from '../util.ts';
 import { CN_EM, CON_LAM, HOAT_DONG_O, conHieuLuc, conLam } from '../worklist/hieuLuc.ts';
 import { khoaCuaNguoi, type VaiCuaViec } from '../worklist/viecKhoa.ts';
@@ -45,6 +45,15 @@ export function lopGanNhat(studentId: number): number | null {
 
 /** N219 A3 (N214): MỘT thứ tự "lớp hiện tại / gần nhất" cho mọi nơi đọc ghi danh (bí danh `e`): đang học → Tạm dừng → bắt đầu sau nhất → id lớn nhất. */
 export const LOP_GAN_NHAT_ORDER = `e.status = 'active' DESC, e.status = 'paused' DESC, e.started_at DESC, e.id DESC`;
+
+/** Lớp CUỐI của lộ trình: bản chụp mới nhất → lượt có lớp mới nhất → ghi danh mới nhất. */
+export function lopCuoiCuaLoTrinh(cycleId: number): number | null {
+  const conn = db();
+  return (conn.prepare('SELECT class_id AS id FROM ban_chup_lo_trinh WHERE cycle_id = ? AND class_id IS NOT NULL ORDER BY lan DESC LIMIT 1').get(cycleId) as any)?.id
+    ?? (conn.prepare(`SELECT class_id AS id FROM assessment_attempts WHERE cycle_id = ? AND class_id IS NOT NULL AND kind != 'mt0' ORDER BY id DESC LIMIT 1`).get(cycleId) as any)?.id   // PR-MT0: MT0 mang lớp thường cũ
+    ?? (conn.prepare(`SELECT e.class_id AS id FROM enrollments e JOIN learning_cycles c ON c.student_id = e.student_id WHERE c.id = ? ORDER BY ${LOP_GAN_NHAT_ORDER} LIMIT 1`).get(cycleId) as any)?.id
+    ?? null;
+}
 
 /** Ngữ cảnh quyền của một học viên. */
 export function studentCtx(studentId: number) {
@@ -112,10 +121,23 @@ export function requireManageDiscipline(p: Principal, studentId: number, message
   require_(p, PERMISSIONS.DISCIPLINE_MANAGE, studentCtx(studentId), message);
 }
 
+/**
+ * N363 ⓑ: thêm / sửa / xoá vi phạm của lộ trình CŨ — người xử lý Ý thức của HV hôm nay (GVCN lớp đang học, Head, Quản trị) và GVCN của lớp cuối ở chính lộ trình đó, kể
+ * cả khi HV đã sang lớp khác. Không mở quyền xem: GVCN lớp cũ chỉ làm được khi còn xem được hồ sơ HV (N48). MỘT điều kiện cho `ghiLoTrinhCu`, `canEditViolation`, `suaViPhamCu`.
+ */
+export function suaDuocViPhamLoTrinhCu(p: Principal, v: { student_id: number; cycle_id: number | null }): boolean {
+  if (canManageDiscipline(p, v.student_id)) return true;
+  if (v.cycle_id == null || !p.assignments.some((a) => a.isCore) || !laLanLoTrinhCu(v)) return false;
+  const lop = lopCuoiCuaLoTrinh(v.cycle_id);
+  return lop != null && isCoreTeacherOf(p, lop) && can(p, PERMISSIONS.DISCIPLINE_MANAGE, { classId: lop }) && xemYThucHv(p, v.student_id);
+}
+
 /** Vi phạm này sửa/hủy được không: người ghi (vi phạm của chính mình), hoặc người xử lý Ý thức của học viên (V10). */
-export function canEditViolation(p: Principal, v: { student_id: number; reported_by: number; id?: number }): boolean {
-  if (v.reported_by === p.userId && can(p, PERMISSIONS.VIOLATION_RECORD, studentCtx(v.student_id))) return true;
-  return canManageDiscipline(p, v.student_id) || (v.id != null && nguoiNhanTraLai(p.userId, v.id));
+export function canEditViolation(p: Principal, v: { student_id: number; reported_by: number; cycle_id: number | null; id?: number }): boolean {
+  if (suaDuocViPhamLoTrinhCu(p, v)) return true;
+  /* N363: vi phạm của lộ trình cũ — người ghi không còn quyền, chỉ GVCN và cấp cao hơn. */
+  if (v.reported_by === p.userId && can(p, PERMISSIONS.VIOLATION_RECORD, studentCtx(v.student_id)) && !laLanLoTrinhCu(v)) return true;
+  return v.id != null && nguoiNhanTraLai(p.userId, v.id);
 }
 
 /**
@@ -136,7 +158,7 @@ export const EDIT_VIOLATION_MESSAGE =
 
 /** Kho tệp: quyền của vi phạm làm chủ. Xem = quyền xem học viên; thêm/gỡ = quyền sửa vi phạm đó. */
 export function violationOwner(violationId: number) {
-  const v = db().prepare('SELECT student_id, reported_by FROM violations WHERE id = ?').get(violationId) as any;
+  const v = db().prepare('SELECT student_id, reported_by, cycle_id FROM violations WHERE id = ?').get(violationId) as any;
   if (!v) throw notFound('Không tìm thấy vi phạm');
   /* N287: người giữ việc "Vi phạm bị trả lại" còn mở sửa được cả bằng chứng của đúng vi phạm đó, dù không xem được HV. */
   const xem = (p: Principal, them = false) => { if (!xemYThucHv(p, v.student_id) && !nguoiNhanTraLai(p.userId, violationId) && !(them && duocGiaoViPham(p, v.student_id))) requireViewStudent(p, v.student_id); };

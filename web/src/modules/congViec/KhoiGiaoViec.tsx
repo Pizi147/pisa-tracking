@@ -56,6 +56,7 @@ export type KhoiGv = {
   deNghiHan?: boolean; hanDeNghi?: { id: number; han: string; gio?: string | null; lyDo: string | null; nguoi: string | null; cuaToi: boolean; /** PR-03: người giao thẻ chờ — null = Head. */ choTen?: string | null } | null;
   /** PR-03 (K3-01, mockup v39 `.vt-dn`): người xem Duyệt / Từ chối đề nghị hạn ngay ở khối Hạn (việc tay: người giao · Head / QT chi nhánh). */ coTheDuyetHan?: boolean;
   /** Trao đổi với PH "Chờ GV sửa" (TL-1): hạn tạm dừng — không tô quá hạn. */ tamDung?: boolean;
+  /** N362 mục 7: Đề nghị bỏ đang chờ Head, hạn đang lùi. */ choBo?: boolean;
   /** TL-2: hạn do máy tính lại sau khi GV gửi lại (không "đã chỉnh"). */ hanTinhLai?: boolean;
   theoDoi: (Nguoi & { nguon: string; vai: string | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
   /** Đợt 8 · Việc 2: người xem từng giữ việc, nay người khác giữ — dòng "Đã giao cho …" đầu panel. */ daGiaoCho?: string;
@@ -435,7 +436,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         {(g.mo || g.han) && <span className="kgv-o kgv-han">
           <DongHan khoi={(giaTri) => <><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">
             {oHan || (g.deNghiHan && g.mo && !dn && !g.tamDung
-              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? kemGio(ngayHan(g.han), g.gio) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri)}{sauHan}
+              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? kemGio(ngayHan(g.han), g.gio) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri)}{sauHan}{g.choBo && <span className="text-[13px] text-dim">· {t('chờ duyệt Đề nghị bỏ')}</span>}
             {nutKhan ? <>{nutKhan}<GiuChoKhanDong /></> : <NutKhanDong />}</span></>}
             tamDung={g.tamDung} han={g.han} gio={g.gio ?? null} hanMacDinh={g.hanMacDinh} hanChon={g.hanChon} xong={!g.mo} suaDuoc={g.coTheSuaHan} onLuu={suaHan} onTaiLai={reload} doiNgoai={hanDoi} />
         </span>}

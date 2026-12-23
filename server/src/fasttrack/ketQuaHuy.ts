@@ -17,7 +17,7 @@ import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
 import { assessedSkillOf } from './scoring.ts';
-import { moLaiLuotNeuHuy, refreshOutcome, saveScore } from './attempts.ts';
+import { luotChiGhiDiem, moLaiLuotNeuHuy, refreshOutcome, saveScore } from './attempts.ts';
 import { chanCuoiTuan, checkSkillWeekMove, ensureSkillRows, ghiSitStatus, logSchedule, recomputeCompletionWeek, tinhLaiMtCu } from './skillSchedule.ts';
 
 /*
@@ -103,6 +103,7 @@ export function khoiPhucKetQua(p: Principal, attemptId: number, o: { lyDo?: stri
   }
   const nhan = nhanDot(a.kind, a.attempt_no);
   const lyDo = o.lyDo?.trim() || null;
+  const chiGhi = luotChiGhiDiem(attemptId);   // N363: lộ trình đã kết thúc — không Case
   return tx(() => {
     const kq = conn.prepare(`SELECT * FROM ket_qua_huy WHERE attempt_id = ? AND loai = 'doi_vuot' AND khoi_phuc_luc IS NULL ORDER BY id DESC LIMIT 1`).get(attemptId) as any;
     if (!kq) throw loi(400, '{nhan} không có kết quả đã huỷ.', { nhan });
@@ -148,7 +149,7 @@ export function khoiPhucKetQua(p: Principal, attemptId: number, o: { lyDo?: stri
     conn.prepare('UPDATE ket_qua_huy SET khoi_phuc_boi = ?, khoi_phuc_luc = ?, ly_do_khoi_phuc = ? WHERE id = ?').run(p.userId, now, lyDo, kq.id);
     recomputeCompletionWeek(attemptId, p.userId);
     tinhLaiMtCu(attemptId, demoToday());
-    refreshOutcome(p, attemptId);
+    refreshOutcome(p, attemptId, false, chiGhi);
     const soDiem = new Set(diem.filter(CO_DIEM).map((d) => assessedSkillOf(d.skill))).size;
     const cau = boQua.length ? `Giữ "-" ở ${[...kyNangBoQua].map((k) => tenMon(null, k)).join(', ')} — không khôi phục ô đó.` : null;
     return { ok: true as const, soDiem, boQua, cau };

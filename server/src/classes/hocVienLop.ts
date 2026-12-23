@@ -8,7 +8,7 @@
 import { DS_JSON, db, theoLo, theoLoJson } from '../db.ts';
 import {
   ENTRY_SKILLS, LUOT_MT_TINH_SQL, LUOT_MT_XONG_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, chiNhanhMacDinh, chuanHoaMaLop, coMocTiepTheo, coMocTiepTheoThuong, demLoc, mondayOfDate, phamViCoThe, phamViMacDinh,
-  laVaiQuanLy, kyNangLoc, ketQuaLoc, nhomCaseEm, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type ThemEm, type KetQuaVao,
+  laVaiQuanLy, kyNangLoc, ketQuaLoc, nhomCaseEm, trangThaiLichThi, type HangHv, type LichThi, type LocHocVien, type PhamVi, type ThemEm, type KetQuaVao, tenRoute
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
@@ -190,7 +190,7 @@ function docHocVien(ids: readonly number[], f: { tvv?: number | 'chua' | null })
   const hv = db().prepare(
     `SELECT e.class_id, s.id, s.full_name, s.normalized_name, s.student_code, s.dob, s.email, s.status,
             cy.id AS cycle_id, cy.start_period_id, cy.exam_month, cy.target_score, cy.khong_cam_ket, cy.so_mt, cy.baseline_attempt_id, cy.baseline_score,
-            cy.route, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, erp.week_start AS exam_week_start, erp.code AS exam_week_code, tv.full_name AS tvv,
+            cy.route, cy.route_ten, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, erp.week_start AS exam_week_start, erp.code AS exam_week_code, tv.full_name AS tvv,
             c.lich_mt AS lop_lich_mt, c.route AS lop_route,
             ${hocVienLopCuKhiKiem.soLuot ?? SO_LUOT_SQL}
        FROM enrollments e
@@ -459,7 +459,7 @@ function hangHvFt(hv: readonly any[], standing: Map<number, Standing>, allCases:
     const sos = st?.sosLevel && st.sosLevel > 0 ? st.sosLevel : null;
     out.set(h.id, {
       loTrinh: { mt: h.so_mt_xong ?? 0, soMt: h.so_mt_tong ?? 0,
-        target: h.target_score ?? null, kck: !!h.khong_cam_ket, ...(h.route && h.lop_route && h.route !== h.lop_route ? { khacLop: h.route as string } : {}) },
+        target: h.target_score ?? null, kck: !!h.khong_cam_ket, ...(h.route && h.lop_route && h.route !== h.lop_route ? { khacLop: tenRoute(h)! } : {}) },
       mtGan: coLuot ? { mt: st!.attemptNo!, tuan: st!.periodCode ? tuanCua.get(st!.periodCode) ?? null : null, ovr: st!.overall, kyVong: st!.expectation,
         kn: { L: band('listening'), R: band('reading'), W1: band('writing1'), W2: band('writing2'), S: band('speaking') },
         tp: Object.fromEntries(([['L', 'listening'], ['R', 'reading'], ['W1', 'writing1'], ['W2', 'writing2'], ['S', 'speaking']] as const)

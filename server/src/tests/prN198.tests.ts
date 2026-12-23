@@ -41,14 +41,14 @@ export async function runPrN198Tests(t: { check: any; checkAsync: any; assert: a
 
   /* Kết thúc TRƯỚC tuần test của ô chờ (`o_cho_tu` > ngày kết thúc) — không phải "chờ điểm" (N199): chỉ xem. */
   const dongTruoc = () => conn.prepare(`UPDATE learning_cycles SET status = 'completed', ended_at = date(?, '-1 day') WHERE id = ?`).run(luot.o_cho_tu, luot.cycle_id);
-  check('N198 · lộ trình đã kết thúc: GV / GVCN 403 (chỉ xem, ô canEdit tắt), Head + QT sửa được; ô chờ không còn là nợ điểm', () => thu(() => {
+  check('N198 · lộ trình đã kết thúc: GV / GVCN không dời / bỏ kỹ năng được (điểm thì được — N363, prDot13), Head + QT sửa được; ô chờ không còn là nợ điểm', () => thu(() => {
     dongTruoc();
     const nhan = nhanLoTrinhCua(luot.cycle_id);
     for (const p of [P.lrTeacher, P.coreTeacher, P.sTeacher]) {
       const e = loi(() => chanLuotLtDong(p, luot.id));
       assert(e?.status === 403 && e.message.includes(`Lộ trình ${nhan} đã kết thúc`), `GV phải 403: ${e?.status} ${e?.message}`);
       const dt = attemptDetail(p, luot.id);
-      assert(dt.loTrinh?.chiXem === true && dt.cells.every((c: any) => !c.canEdit), `GV chỉ xem: ${JSON.stringify(dt.cells.map((c: any) => c.canEdit))}`);
+      assert(dt.loTrinh?.chiXem === false && !dt.viewer.canPlanWeek && !dt.viewer.canCancel, `GV không sửa lịch: ${JSON.stringify(dt.viewer)}`);
     }
     for (const p of [P.mbManager, P.admin]) {
       assert(loi(() => chanLuotLtDong(p, luot.id)) === null, `Head / QT phải sửa được (${p.userId})`);
@@ -142,8 +142,8 @@ export async function runPrN198Tests(t: { check: any; checkAsync: any; assert: a
       const id = String(luot.id);
       const cach = [id, [...id].map((c) => `%3${c}`).join(''), `0x${luot.id.toString(16)}`, `${id}.0`];
       for (const x of cach) for (const goc of ['attempts', 'ATTEMPTS']) {
-        const r = await fetch(`http://127.0.0.1:${port}/api/${goc}/${x}/scores/listening`, {
-          method: 'PUT', headers: { 'content-type': 'application/json', cookie: `pisa_demo_session=${createSession(P.lrTeacher.userId)}` }, body: JSON.stringify({ band: 6 }),
+        const r = await fetch(`http://127.0.0.1:${port}/api/${goc}/${x}/skills/listening/week`, {
+          method: 'POST', headers: { 'content-type': 'application/json', cookie: `pisa_demo_session=${createSession(P.lrTeacher.userId)}` }, body: JSON.stringify({ band: 6 }),
         });
         assert(r.status === 403 || r.status === 400 || r.status === 404, `/${goc}/${x}: ${r.status}`);
       }

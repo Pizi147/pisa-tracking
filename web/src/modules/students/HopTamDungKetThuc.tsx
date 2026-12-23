@@ -5,9 +5,10 @@ import { useApi } from '../../lib/useApi.ts';
 import { Modal, NutDongHop } from '../../ui/Drawer.tsx';
 import { Truong } from '../../ui/KhungPanel.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
+import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { NHAN_VIEC_QUAN_LY, type XemTruocHangLoat } from '@shared/domain/index.ts';
+import { NHAN_VIEC_QUAN_LY, type ViecSeGiao, type XemTruocHangLoat } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { chayHangLoat, hoanTacHangLoat, noiTen } from './hangLoatEm.ts';
 
@@ -63,7 +64,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
   const viec = ketThuc ? 'ket-thuc' as const : 'tam-dung' as const;
   /* Xem trước: một em → `GET …/trang-thai/xem-truoc`; nhiều em → xem trước hàng loạt (cùng hàm `tomTatTrangThai`, có lý do từng em không làm được). */
   /* RKC: `huyLenh` — em có quyết định chuyển lớp chờ, dòng "Huỷ quyết định…" đã nằm trong khối Khi lưu → gửi kèm, máy chủ huỷ luôn (không hỏi lại). */
-  const motXem = useApi<{ dong: string[]; chan: string | null; huyLenh?: boolean; giuaChung?: boolean }>(mot ? `/students/${mot.id}/trang-thai/xem-truoc?ketThuc=${ketThuc ? 1 : 0}` : null, [mot?.id, ketThuc]);
+  const motXem = useApi<{ dong: string[]; chan: string | null; huyLenh?: boolean; giuaChung?: boolean; viec?: ViecSeGiao[] }>(mot ? `/students/${mot.id}/trang-thai/xem-truoc?ketThuc=${ketThuc ? 1 : 0}` : null, [mot?.id, ketThuc]);
   const [nhieuXem, setNhieuXem] = useState<XemTruocHangLoat | null>(null);
   const idsKhoa = ds.map((e) => e.id).join(',');
   useEffect(() => {
@@ -84,8 +85,8 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
   const nguCanh = [lop, ds.map((e) => tenCua(e.id)).join(', ')].filter(Boolean).join(' · ');
 
   /* Câu báo do máy chủ trả (`thongBao`, một em); hàng loạt: câu chung. Kết thúc học luôn vào Lưu trữ (NGHI-HOC-LUU-TRU). */
-  const hoanTac = (ids: number[], ten: string, thongBao?: string | null) => toast.hoanTac(
-    thongBao ? `${ten}: ${dich(thongBao)}`
+  const hoanTac = (ids: number[], ten: string, thongBao?: string | null, giao = 0) => toast.hoanTac(
+    thongBao ? kemGiao(`${ten}: ${dich(thongBao)}`, giao)
       : ketThuc ? t('{ten} đã vào Lưu trữ · Kết thúc học', { ten })
         : t('{ten} đã vào Lưu trữ · Tạm dừng', { ten }),
     async () => {
@@ -112,15 +113,22 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
       onDone();
     }, { key: `${viec}:${ids.join(',')}` });
 
-  const luu = async () => {
+  /* N367: "Tạo việc" đang tích và có việc sẽ giao → hộp báo trước; bỏ tích thì lưu luôn. */
+  const viecGiao = coOTaoViec && taoViec ? motXem.data?.viec ?? [] : [];
+  const hop = useHopGiaoViec();
+  const luu = async (giao?: boolean) => {
     if (busy || chan) return;
+    if (viecGiao.length && giao === undefined) {
+      hop.mo({ tieuDe: t('Kết thúc học và giao {n} việc', { n: viecGiao.length }), viec: viecGiao, chi: t('Chỉ kết thúc học'), chinh: t('Kết thúc và giao việc'), luu });
+      return;
+    }
     setBusy(true); setLoi(null);
     try {
       if (mot) {
-        const r = await api.post<{ thongBao?: string | null; khongDoi?: boolean }>(`/students/${mot.id}/status`, { status: ketThuc ? 'finished' : 'inactive', date: ngay || undefined, reason: lyDo.trim() || undefined, ...(motXem.data?.huyLenh ? { huyLenh: true } : {}), ...(coOTaoViec ? { taoViec } : {}) });
+        const r = await api.post<{ thongBao?: string | null; khongDoi?: boolean }>(`/students/${mot.id}/status`, { status: ketThuc ? 'finished' : 'inactive', date: ngay || undefined, reason: lyDo.trim() || undefined, ...(motXem.data?.huyLenh ? { huyLenh: true } : {}), ...(coOTaoViec ? { taoViec: taoViec && giao !== false } : {}) });
         lamMoi();
         /* PR-09 (B4-02): em đã ở trạng thái này từ trước (người khác vừa làm) → báo, KHÔNG Hoàn tác (sẽ đảo việc của người khác). */
-        if (r?.khongDoi) toast.push('info', `${tenCua(mot.id)}: ${dich(r.thongBao ?? '')}`); else hoanTac([mot.id], tenCua(mot.id), r?.thongBao);
+        if (r?.khongDoi) toast.push('info', `${tenCua(mot.id)}: ${dich(r.thongBao ?? '')}`); else hoanTac([mot.id], tenCua(mot.id), r?.thongBao, giao ? viecGiao.length : 0);
         onDone(); onClose();
         return;
       }
@@ -135,6 +143,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
       setLoiEm(r.failed.map((f) => ({ id: f.studentId, ten: ten(f.studentId), message: f.message })));
       setDs(ds.filter((e) => r.failed.some((f) => f.studentId === e.id)));
     } catch (e: any) {
+      if (giao !== undefined) throw e;   // hộp báo ở lại, hiện lỗi tại chỗ
       setLoi(e?.message ?? t('Mất kết nối'));
     } finally { setBusy(false); }
   };
@@ -157,6 +166,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
           )}
         </>
       )}>
+      {hop.hop}
       <div className="space-y-3">
         {daLuu.length > 0 && <p className={`m-0 text-[13px] font-semibold ${LOP_DA_LUU}`} role="status">✓ {t('Đã lưu {n} HV: {ten}', { n: daLuu.length, ten: daLuu.join(', ') })}</p>}
         {loiEm.map((e) => (
@@ -181,7 +191,7 @@ export function HopTamDungKetThuc({ em, lop, tamDungDuoc, chiTamDung = false, on
             {coOTaoViec && (
               <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm sm:min-h-0">
                 <input type="checkbox" className="h-4 w-4" checked={taoViec} disabled={busy} onChange={(e) => setTaoViec(e.target.checked)} />
-                <span className="font-semibold text-slate-100">{t('Tạo việc · TVV báo PH, BPXL gỡ lịch MT')}</span>
+                <span className="font-semibold text-slate-100">{t('Tạo việc · Trao đổi với PH, Gỡ lịch MT')}</span>
               </label>
             )}
             <KhoiKhiLuu dong={dongKhiLuu} vang={ketThuc} />

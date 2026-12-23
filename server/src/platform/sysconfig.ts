@@ -26,7 +26,7 @@ const xemCauHinh = (p: Principal, cau: string) => { if (!xemDuocBangQuyDoi(p)) t
  * biến mất khỏi các ô chọn khi tạo mới, nhưng lớp cũ vẫn đọc được.
  */
 
-const KHONG_THEM_MA = 'Không thêm lộ trình mới ở đây — lịch MT và kỳ vọng đang gắn với LT1, LT2, RF.';
+const KHONG_THEM_MA = 'Không thêm lộ trình mới ở đây — lịch MT và kỳ vọng đang gắn với LT1, LT2, LT3, RF.';
 /** OV-6b1: lỗi 400 gắn đúng ô của panel sửa (`details.o`: ten · so-tuan · moc · nguong) — web hiện dưới ô, giữ chữ đã gõ. */
 const loiO = (o: string, m: string) => badRequest(m, { o });
 
@@ -326,7 +326,7 @@ function taoChuongTrinh(p: Principal, code: string, input: Parameters<typeof sav
  * Nạp bảng `routes` lần đầu từ danh sách viết cứng, nếu bảng còn trống.
  *
  * Gọi khi seed và khi nâng cấp, nên một database đã chạy vẫn có đủ LT1/LT2 sau khi cập nhật.
- * Bảng trống → nạp đủ LT1, LT2, RF.
+ * Bảng trống → nạp đủ LT1, LT2, LT3, RF.
  */
 export function seedRoutes(conn: any) {
   const n = (conn.prepare('SELECT COUNT(*) n FROM routes').get() as any).n;

@@ -282,7 +282,7 @@ function hocVienCuaLop(p: Principal, classId: number, q?: string, ghiDanh?: numb
    * MỚI NHẤT mỗi em — chứ không chỉ em còn `active` (lớp finished thì không còn ai active).
    */
   let sql = `SELECT s.*, e.status AS enrollment_status, e.end_kind AS enrollment_end_kind, e.started_at AS enrollment_started_at,
-                    cy.id AS cycle_id, cy.seq AS cycle_seq, cy.route, cy.target_score, cy.khong_cam_ket, cy.so_mt,
+                    cy.id AS cycle_id, cy.seq AS cycle_seq, cy.route, cy.route_ten, cy.target_score, cy.khong_cam_ket, cy.so_mt,
                     cy.baseline_attempt_id, cy.baseline_score, cy.baseline_listening, cy.baseline_reading, cy.baseline_writing, cy.baseline_speaking,
                     cy.baseline_writing1, cy.baseline_writing2, cy.baseline_grammar,
                     cy.start_period_id, cy.exam_month, cy.exam_period_id, cy.exam_date, cy.thi_that_ngay, sp.week_start AS start_week,
@@ -685,7 +685,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, students, l
         ? { lopMoi: lopDayDu().get((p.boTro ?? []).find((b) => b.studentId === s.id)!.classId ?? -1)?.code ?? null } : null,
       cycle: s.cycle_id
         ? {
-          id: s.cycle_id, seq: s.cycle_seq, route: s.route,
+          id: s.cycle_id, seq: s.cycle_seq, route: s.route, routeTen: s.route_ten ?? null,
           target: s.target_score, khongCamKet: !!s.khong_cam_ket,
           examMonth: s.exam_month ?? null, examPeriodId: s.exam_period_id ?? null,
           startPeriodId: s.start_period_id ?? null, startWeek: s.start_week ?? null,

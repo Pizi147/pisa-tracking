@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { toastDaHuyQd } from '../../lib/huyQuyetDinh.ts';
 import { useToast } from '../../ui/Toast.tsx';
+import { useKhoaGiay } from '../../ui/khoaGiay.ts';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { NhanTrangThai, NutChon } from '../../ui/ui.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
@@ -87,6 +88,8 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
   const [busy, setBusy] = useState(false);
   /* YT-BAO-PH: thẻ Thu hồi Ý thức — ô "Nhờ TVV báo lại PH" (mặc định bật; máy chủ cũng mặc định bật khi Duyệt nhanh ở dòng). */
   const [baoLai, setBaoLai] = useState(true);
+  const giaoBaoLai = yc.loai === 'thu_hoi_y_thuc' && yc.trangThai === 'cho' && yc.duLieu?.daBaoPh === true && baoLai;
+  const conKhoa = useKhoaGiay(giaoBaoLai);
   const [moHet, setMoHet] = useState(!!panel);
   /* PR-CT: Duyệt thẻ Đề xuất chuyển lớp = mở panel ra lệnh điền sẵn (Quản lý sửa lớp, tuần rồi `Duyệt và quyết định`). */
   const [moChuyenLop, setMoChuyenLop] = useState(false);
@@ -263,10 +266,11 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
     : o.loai === 'sua' && !thuHoi && chu.trim().length < CHU_TOI_THIEU ? t('Mô tả cần ít nhất {n} ký tự', { n: CHU_TOI_THIEU }) : null;
   /* DUYET-QL: ở chân panel thứ tự như mockup (Từ chối… · Duyệt chính bên phải); thẻ tự vẽ giữ Duyệt trước. */
   const btnChan = chanEl !== undefined || dong ? 'btn min-h-[44px] sm:min-h-0' : 'btn btn-sm min-h-[44px] sm:min-h-0';
+  /* N367: duyệt thu hồi kèm việc Báo lại PH → nút chờ 5 giây; bỏ tích thì mở ngay. */
   const nutDuyet = (
-    <button key="d" type="button" className={`${btnChan} btn-primary`} disabled={busy || !!o} title={yc.neuDuyet && !panel ? t('Nếu duyệt: {neuDuyet}', { neuDuyet: dich(yc.neuDuyet) }) : undefined}
+    <button key="d" type="button" className={`${btnChan} btn-primary ${giaoBaoLai ? 'nut-khoa-giay' : ''}`} disabled={busy || !!o || conKhoa > 0} title={yc.neuDuyet && !panel ? t('Nếu duyệt: {neuDuyet}', { neuDuyet: dich(yc.neuDuyet) }) : undefined}
       aria-expanded={o?.loai === 'tuan' || o?.loai === 'ghi-chu'}
-      onClick={(e) => duyet(e.currentTarget)}>{busy && !o ? t('Đang lưu…') : duyetCoBuoc ? t('Duyệt…') : t('Duyệt')}</button>
+      onClick={(e) => duyet(e.currentTarget)}>{busy && !o ? t('Đang lưu…') : giaoBaoLai ? `${t('Thu hồi và giao việc')}${conKhoa > 0 ? ` (${conKhoa})` : ''}` : duyetCoBuoc ? t('Duyệt…') : t('Duyệt')}</button>
   );
   const nutTuChoi = (
     <button key="tc" type="button" className={btnChan} disabled={busy || !!o} aria-expanded={o?.loai === 'tu-choi'}

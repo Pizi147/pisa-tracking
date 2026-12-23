@@ -51,7 +51,7 @@ export const EN_HD_V3A = {
   'Đổi GV dạy lớp: dòng Bàn giao của lớp và môn đó › <b>Xác nhận bàn giao</b>.': 'Teacher change: the Handover row for that class and subject › <b>Confirm handover</b>.',
   '<b>Gửi đề xuất</b>: Head duyệt trong hạn duyệt (mặc định 5 ngày, Quản trị đổi được); xem ở Yêu cầu của tôi.': '<b>Send request</b>: the Head answers within the approval deadline (default 5 days, set by Admin); follow it in My requests.',
   'Sửa thông tin, lộ trình đang học': 'Edit info and current pathway',
-  'GVCN: <b>⋯ › Sửa thông tin</b> — liên hệ, Target, môn học, <b>Lộ trình đang học</b> (LT1 · LT2 · RF, lộ trình theo HV, không theo lớp).': 'Core teacher: <b>⋯ › Edit info</b> — contacts, Target, subjects, <b>Current pathway</b> (LT1 · LT2 · RF; the pathway belongs to the student, not the class).',
+  'GVCN: <b>⋯ › Sửa thông tin</b> — liên hệ, Target, môn học, <b>Lộ trình đang học</b> (LT1 · LT2 · LT3 · RF, lộ trình theo HV, không theo lớp).': 'Core teacher: <b>⋯ › Edit info</b> — contacts, Target, subjects, <b>Current pathway</b> (LT1 · LT2 · LT3 · RF; the pathway belongs to the student, not the class).',
   'Cả lớp: Hồ sơ lớp › <b>⋯ › Sửa thông tin học viên</b>.': 'Whole class: Class profile › <b>⋯ › Edit student info</b>.',
   'GV bộ môn: <b>⋯ › Đề xuất sửa thông tin…</b> — Head duyệt rồi mới đổi.': 'Subject teacher: <b>⋯ › Request a change…</b> — it changes after the Head approves.',
   'Mọi lần sửa có <b>⋯ › Lịch sử</b>.': 'Every change is in <b>⋯ › History</b>.',

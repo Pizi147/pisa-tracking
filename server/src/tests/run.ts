@@ -10338,6 +10338,9 @@ await runPrSuaViecXongTests({ check, assert, conn, TODAY, P, addDays } as any);
 /* N198 (NV báo, chủ SP 10/12): MT lộ trình FT đã kết thúc chỉ xem (trừ Head / QT), ô chưa thi không còn nợ điểm. */
 const { runPrN198Tests } = bocTep('prN198', await import('./prN198.tests.ts'));
 await runPrN198Tests({ check, checkAsync, assert, conn, P, TODAY, classId } as any);
+/* Đợt 13 (chủ SP 23/12, N362–N367): sửa lộ trình cũ, Mô tả trước PA, Lưu trữ theo lớp, mục nhỏ. */
+const { runPrDot13Tests } = bocTep('prDot13', await import('./prDot13.tests.ts'));
+await runPrDot13Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* N203 (chủ SP 10/12): việc / Case quá hạn > 30 ngày tự đóng (thử · ghi · mở lại); việc học thuật không cho CX. */
 const { runPrN203Tests } = bocTep('prN203', await import('./prN203.tests.ts'));
 await runPrN203Tests({ check, assert, conn, P, TODAY } as any);
@@ -10558,6 +10561,9 @@ await runPrDot15Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY 
 /* Đợt 14 (N359, N360, N368 ④, N369): đổi người Báo cáo PH, lớp cũ / HV cũ, tìm HV cùng chi nhánh, cảm xúc, ảnh đại diện. */
 const { runPrDot14Tests } = bocTep('prDot14', await import('./prDot14.tests.ts'));
 await runPrDot14Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 17 (N381): lộ trình LT3, lộ trình Khác chỉ hiện tên, tên tối đa 15 ký tự. */
+const { runPrDot17Tests } = bocTep('prDot17', await import('./prDot17.tests.ts'));
+await runPrDot17Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

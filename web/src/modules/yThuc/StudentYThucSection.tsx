@@ -323,7 +323,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
                 );
               })}
             </ol>
-            {d.canRecord && <button type="button" className={`btn w-full justify-center max-sm:h-11 ${d.coTheHoi ? '' : 'btn-primary'}`} onClick={() => mo({ loai: 'ghi', studentId, studentName: d.ten })}>{t('+ Vi phạm / Nhắc nhở')}</button>}
+            {(d.canRecord || d.suaViPhamCu) && <button type="button" className={`btn w-full justify-center max-sm:h-11 ${d.coTheHoi ? '' : 'btn-primary'}`} onClick={() => mo({ loai: 'ghi', studentId, studentName: d.ten, cycleId: d.chiXem ? loTrinh : null })}>{t('+ Vi phạm / Nhắc nhở')}</button>}
           </div>
         </section>
 

@@ -219,6 +219,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **F16** Chủ SP bảo "chỉ đánh giá + kế hoạch" thì không tự sửa web. Rà khách quan, không bảo vệ thiết kế cũ, kể cả của chính mình · 20/10.
 - **F17** Tiết kiệm token: báo cáo session code tối đa 15 dòng; planning trả lời ngắn, không chép lại diff; đọc tệp lớn bằng grep / từng đoạn · plan 1.3b, 1.3c.
 - **F18** Câu hỏi của session con về hết PTA Plan: session con không hỏi thẳng chủ SP, không để nút / câu hỏi ở phiên mình, gom vào báo cáo cuối lượt kèm đề xuất. PTA tự trả lời câu kỹ thuật / đã có luật, câu cần chủ SP đưa về chat ngay trong lượt; mỗi báo cáo có mục "Đang chờ bạn" · N309, 21/12.
+- **F19** Kế hoạch viết đủ trước, rồi chia thành việc nhỏ hợp lý, mỗi việc một phiên: bảng chia việc ghi rõ làm gì, tệp được sửa / cấm sửa, nền, mở khi nào; hai việc chạy cùng lúc không chung tệp; việc cuối gộp cả đợt, bấm thử một lượt, một check, một PR (K13). Các việc chung một tệp thì để một phiên · N386, 23/12.
 
 ## G. Bẫy kỹ thuật (đã gặp — đừng lặp)
 - **G1** Bản chính có cột `ACTION` / `KEY` viết hoa, seed thì không → phép kiểm xanh mà bản thật lỗi 409 · 07/11 → D15.

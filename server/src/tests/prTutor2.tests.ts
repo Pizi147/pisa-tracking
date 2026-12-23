@@ -144,7 +144,7 @@ export async function runPrTutor2Tests(t: any) {
       conn.prepare(`UPDATE case_interventions SET kind = 'tutor', moc_quy_che = 'until_next_mt', so_buoi = NULL, performer_user_id = NULL, performer_name = NULL WHERE id = ?`).run(id);
       xoaNho();
       const e = loiCua(() => sosAuto.xacNhanPaQuyChe(P.admin, id, { description: 'Tutor kèm Section 3, hai buổi một tuần.', soBuoi: 4 }));
-      if (e && /mô tả|Xác nhận Case/.test(String(e.message))) continue;   // Case chưa có nguyên nhân — thử PA khác
+      if (e && /mô tả|Xác nhận Case/i.test(String(e.message))) continue;   // Case chưa có nguyên nhân — thử PA khác
       assert(!e, `xác nhận lỗi: ${e?.status} ${e?.message}`);
       const sau = get('SELECT * FROM case_interventions WHERE id = ?', id);
       assert(sau.status === 'started' && sau.so_buoi === null && !!sau.confirmed_at, JSON.stringify({ st: sau.status, sb: sau.so_buoi }));

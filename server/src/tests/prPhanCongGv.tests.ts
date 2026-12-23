@@ -615,6 +615,8 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
   const BANG_PC = ['teacher_assignments', 'sos_cases', 'case_interventions', 'sos_case_history', 'notifications', 'ban_giao_gv', 'ban_giao_gv_mon', 'doi_phan_cong', 'audit_logs'];
   /* N140 PR-A2: chuông "Nhận Case" của lô chèn MỘT lần sau vòng lớp — thứ tự chèn khác lưu lẻ; so theo khoá (user, dedup_key), không theo rowid / id. */
   /* S3 D1: việc chính "Đổi GV" của lô tạo MỘT lần sau vòng lớp (audit mgmt_task.create sau mọi class.assign) — nhật ký so theo khoá, không theo rowid. */
+  /* Đợt 13 (N367): tin "Việc mới" gộp MỘT tin mỗi lần lưu → lô khác lưu lẻ (đúng ý); so lô với lưu lẻ thì bỏ (`prDot13` kiểm), so trước khi lưu với Hoàn tác thì giữ. */
+  const boTinGop = (s: string) => { const x = JSON.parse(s) as any[][], i = BANG_PC.indexOf('notifications'); x[i] = x[i].filter((r) => !String(r.dedup_key).startsWith('doi-gv:')); return JSON.stringify(x); };
   const chupBang = () => JSON.stringify(BANG_PC.map((b) => all(`SELECT * FROM ${b} ORDER BY ${b === 'notifications' ? 'user_id, dedup_key' : b === 'audit_logs' ? 'action, entity_type, entity_id, rowid' : 'rowid'}`).map((r) => Object.fromEntries(
     Object.entries(r).filter(([k]) => !/(_at|_luc|^luc|^lo)$/.test(k) && !((b === 'audit_logs' || b === 'notifications') && k === 'id')))))).replace(/HV \d+/g, 'HV #');   // tên HV đánh số theo lượt dựng (khác giữa hai lượt)
   const kichBanLo = () => {
@@ -629,7 +631,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     const lo = thu(() => { const vao = kichBanLo(); const r = pc.luuPhanCong(QL, { lop: vao }); return { r, bang: chupBang() }; });
     const le = thu(() => { const vao = kichBanLo(); let viec = 0; for (const v of vao) viec += pc.luuPhanCong(QL, { lop: [v] }).viec; return { viec, bang: chupBang() }; });
     assert(lo.r.viec === le.viec && lo.r.lop.length === 3 && lo.r.viec >= 2, `viec ${lo.r.viec} / ${le.viec}`);
-    assert(lo.bang === le.bang, 'lô khác lưu lẻ');
+    assert(boTinGop(lo.bang) === boTinGop(le.bang), 'lô khác lưu lẻ');
     thu(() => {
       const vao = kichBanLo();
       const truoc = chupBang();
@@ -654,7 +656,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     const lo = thu(() => { const vao = kichBan(); const e = maLoi(() => pc.luuPhanCong(QL, { lop: vao })); return { e, bang: e ? '' : chupBang() }; });
     const le = thu(() => { const vao = kichBan(); for (const v of vao) pc.luuPhanCong(QL, { lop: [v] }); return chupBang(); });
     assert(!lo.e, `lô lỗi ${lo.e?.status} ${lo.e?.message}`);
-    assert(lo.bang === le, 'lô khác lưu lẻ');
+    assert(!!lo.bang && boTinGop(lo.bang) === boTinGop(le), 'lô khác lưu lẻ');
   });
 
   /* ---------------------------------------------------------------- Rà cuối (reviewer): Hoàn tác không tạo hai lịch chờ một ô · trần lớp · lịch chờ gộp */

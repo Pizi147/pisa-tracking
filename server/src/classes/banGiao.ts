@@ -173,6 +173,20 @@ export function docPhanCongLop(ids: readonly number[]): PhanCongLop {
   return m;
 }
 
+/**
+ * N367: GV bộ môn sẽ có việc Bàn giao môn nếu HV rời lớp `lop` (môn → người) — cùng luật `viecBanGiaoGoc`: môn đã giao tay theo người được giao, GVCN ghi môn mình ngay trong phiếu của mình.
+ * Môn HV không học, môn cùng GV ở lớp mới (`cungGvTuPhanCong`): nơi gọi lọc. Không thêm câu (`pc` = `docPhanCongLop`).
+ */
+export function gvMonBanGiao(lop: number, pc: PhanCongLop): Map<string, number[]> {
+  const { ct, rows } = pc.get(lop) ?? { ct: null, rows: [] };
+  const cn = new Set([...rows.filter((r) => r.is_core).map((r) => r.user_id), giaoCua('ban_giao', lop)?.pt]);
+  return new Map(boMonBanGiaoCt(ct).map((m) => {
+    const pt = giaoCua('ban_giao_mon', `${lop}:${m}`)?.pt;
+    const ds = pt ? [pt] : rows.filter((r) => !r.is_core && !!r.skill && kyNangPhuTrach(ct, m).includes(r.skill)).map((r) => r.user_id);
+    return [m, [...new Set(ds)].filter((u) => !cn.has(u))];
+  }));
+}
+
 export const cungGvTheoLo = (lenh: readonly { id: number; lop_nguon_id: number; lop_dich_id: number | null }[]) =>
   lenh.some((l) => l.lop_dich_id) ? cungGvTuPhanCong(lenh, docPhanCongLop(lenh.flatMap((l) => (l.lop_dich_id ? [l.lop_nguon_id, l.lop_dich_id] : [])))) : new Map<number, CungGv>();
 

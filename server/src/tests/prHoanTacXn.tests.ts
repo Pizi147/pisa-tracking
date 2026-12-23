@@ -508,7 +508,7 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     assert(suaCase <= TRAN_GHI_LO.suaCaseXacNhan, `trần: ${suaCase}/${TRAN_GHI_LO.suaCaseXacNhan}`);
   });
 
-  check('L50 (chủ SP 07/12, thay N128) · Case chưa đủ (chưa mô tả / chưa xác nhận) → CHẶN ghi Kết quả PA, cả Case MT, cả PA đang chạy (ca cũ lệch); PA giữ nguyên', () => thu(() => {
+  check('N364 (chủ SP 23/12, thay L50) · Case chưa có Mô tả: chưa xác nhận PA được, PA chờ chưa ghi kết quả được; PA đã chạy từ trước thì ghi như thường', () => thu(() => {
     const tim = (laMt: boolean) => conn.prepare(`SELECT iv.id, sc.owner_user_id own FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
         JOIN assessment_attempts a ON a.id = sc.attempt_id
        WHERE iv.preset = 1 AND iv.kind != 'bo_tro' AND iv.confirmed_at IS NULL AND iv.status = 'planned' AND COALESCE(iv.approval_state, '') != 'pending' AND sc.status != 'done' AND sc.tam = 0
@@ -519,17 +519,16 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
     const nguoi = loadPrincipal(mt.own);
     const kq = { outcome: 'partial', note: 'Ghi thử L50: HV làm đủ bài tự học tuần này', observedOn: TODAY, decision: 'keep', soBuoi: 1 };
     const loiCua = (f: () => unknown) => { try { f(); return ''; } catch (e: any) { return String(e?.message ?? e); } };
-    assert(/chưa có mô tả/.test(loiCua(() => sosAuto.xacNhanPaQuyChe(nguoi, mt.id, { description: 'Xác nhận thử' }, { chiGhi: true }))), 'Xác nhận PA trực tiếp phải cần Mô tả Case');
-    assert(/chưa có mô tả/.test(loiCua(() => cases.updateResult(nguoi, mt.id, kq))), 'Case MT chưa mô tả: ghi KQ lần đầu phải bị chặn');
-    assert(/chưa có mô tả/.test(loiCua(() => sosAuto.xacNhanPaQuyChe(nguoi, mt.id, { description: 'Xác nhận thử ngầm' }, { chiGhi: true, nguon: 'ghi_ket_qua' }))), 'đường xác nhận ngầm cũng cần Mô tả');
+    assert(/Viết Mô tả Case trước/.test(loiCua(() => sosAuto.xacNhanPaQuyChe(nguoi, mt.id, { description: 'Xác nhận thử' }, { chiGhi: true }))), 'Xác nhận PA trực tiếp phải cần Mô tả Case');
+    assert(/Xác nhận PA trước/.test(loiCua(() => cases.updateResult(nguoi, mt.id, kq))), 'PA còn chờ: ghi KQ lần đầu phải bị chặn');
+    assert(/Viết Mô tả Case trước/.test(loiCua(() => sosAuto.xacNhanPaQuyChe(nguoi, mt.id, { description: 'Xác nhận thử ngầm' }, { chiGhi: true, nguon: 'ghi_ket_qua' }))), 'đường xác nhận ngầm cũng cần Mô tả');
     const iv = conn.prepare('SELECT status, confirmed_at FROM case_interventions WHERE id = ?').get(mt.id) as any;
     assert(iv.status === 'planned' && !iv.confirmed_at, `PA giữ chờ: ${JSON.stringify(iv)}`);
-    /* Ca cũ lệch: PA đã chạy mà Case chưa mô tả → vẫn chặn lượt ghi mới (dữ liệu cũ không xoá). */
     conn.prepare("UPDATE case_interventions SET status = 'started', confirmed_at = ?, started_date = ?, cycle_started_on = ? WHERE id = ?").run(TODAY, TODAY, TODAY, mt.id);
-    assert(/chưa có mô tả/.test(loiCua(() => cases.updateResult(nguoi, mt.id, kq))), 'PA đang chạy của Case chưa mô tả: chặn ghi KQ');
-    assert(!(conn.prepare('SELECT 1 FROM case_followups WHERE intervention_id = ?').get(mt.id)), 'không có lần ghi nào');
+    assert(loiCua(() => cases.updateResult(nguoi, mt.id, kq)) === '', 'PA đang chạy của Case chưa mô tả: ghi KQ được');
+    assert(conn.prepare('SELECT 1 FROM case_followups WHERE intervention_id = ?').get(mt.id), 'có lần ghi');
     const pg = tim(false);
-    if (pg) assert(/Xác nhận Case trước/.test(loiCua(() => cases.updateResult(P.admin, pg.id, kq))), 'Case Progress chưa xác nhận: chặn');
+    if (pg) assert(/Xác nhận PA trước/.test(loiCua(() => cases.updateResult(P.admin, pg.id, kq))), 'Case Progress: PA còn chờ thì chưa ghi');
   }));
   /* ---------------------------------------------------------------- N272 (PR-52) a5 · a8 · a9 */
   check('N272 a5 · Case GIỮ ở GV cũ chờ khép (đổi chương trình; lên FT thì khép ngay — N273 c10): Xác nhận Case → máy khép; Hoàn tác → Case mở lại, dòng chờ khép về, nhóm nguyên nhân gỡ (không 409)', () => thu(() => {

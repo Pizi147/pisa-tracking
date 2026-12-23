@@ -59,7 +59,8 @@ export async function runPrSlTests(t: YThucTestKit) {
     /* F09 (#2699): + W1 · W2 · Grammar mà lưới FT vẫn vừa 1440 — Họ tên 108, Email 92, Overall 60; Ngày sinh vẫn 172. Chủ SP 08/12 cân đối: Lộ trình 84, ô band 40, Email 70; Ngày sinh vẫn 172. */
     /* N239: + Số lượng MT 56, tổng giữ 1396 — Họ tên 92, Email 104. */
     /* Đợt 12: Grammar, Tuần bắt đầu, Target, Dự kiến thi hết cụt, tổng giữ 1396 — Họ tên 86, Email 88, Ngày sinh 158 (đo 1440: "28/12/2010" còn nguyên). */
-    assert(/fullName: 86, dob: 158, email: 88, baselineScore: 54/.test(s),'bề rộng cột (ô Ngày sinh = ONgay có nút lịch; lưới FT có cột TVV vừa 1440)');
+    /* Đợt 17: Lộ trình 78 (hết cụt "Khác"), TVV 120, Email 80; tổng giữ 1396, Ngày sinh vẫn 158. */
+    assert(/fullName: 86, dob: 158, email: 80, baselineScore: 54/.test(s),'bề rộng cột (ô Ngày sinh = ONgay có nút lịch; lưới FT có cột TVV vừa 1440)');
     assert(s.includes("fullName: t('HV đã có hồ sơ thì dùng Chuyển lớp, không tạo mới.')") && !s.includes('</p>\n          </div>\n        </div>\n      </div>\n    </KhungPanel>'), 'lời nhắc ở ⓘ cột Họ tên, không câu dưới lưới');
   });
 

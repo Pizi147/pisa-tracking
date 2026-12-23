@@ -466,7 +466,7 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
     const lich = lichBoTro({ batDau: sauFinal ? mondayOf(batDau) : batDau, soTuan: b.soTuan });
     for (const [i, mon] of b.mon.entries()) {
       const soBuoi = b.buoiMon?.[i] ?? b.soBuoi;
-      const moTa = sauFinal ? `Bổ trợ miễn phí · ${soBuoi} buổi · trong tuần ${tuanLich(mondayOf(batDau), homNay)}. Tuần này HV có ${b.soBuoi} buổi bổ trợ.`
+      const moTa = sauFinal ? `Bổ trợ miễn phí · ${soBuoi} buổi · trong tuần ${tuanLich(mondayOf(batDau), homNay)}. Tuần này đã đủ ${b.soBuoi} buổi.`
         : CHU_BO_TRO(b.soBuoi, b.soTuan, b.theoMon ? chuMonTruot(x.ct, b.mon) : null);
       const skill = kyNangLopDich(mon, x.toFt);
       o.push({ x, soBuoi, moTa, mon, skill, category: categoryOf(skill) ?? skill, batDau, lich, phanTram });

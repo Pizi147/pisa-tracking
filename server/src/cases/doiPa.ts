@@ -4,7 +4,7 @@ import { badRequest, loi, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { caseAccess, caseCuaPa, caseDetail, kiemQuyenPa, loadCase, moLaiRoiLam, recordIntervention } from './cases.ts';
-import { choDoiPa, donPaChoCu, dongBoTrangThaiCase, LY_DO_DU_PA, soPaDangChay, sosCaseState, TOI_DA_PA_CHAY } from './sosState.ts';
+import { choDoiPa, donPaChoCu, dongBoTrangThaiCase, kiemCoMoTa, LY_DO_DU_PA, soPaDangChay, sosCaseState, TOI_DA_PA_CHAY } from './sosState.ts';
 import { DOI_PA_TOI_THIEU, INTERVENTION_KIND_LABEL, loaiPaDoi, laPaMacDinh, type InterventionKind } from '../../../shared/domain/index.ts';
 
 /**
@@ -36,7 +36,7 @@ function kiemDoiPa(p: Principal, goc: any, v: VaoDoiPa) {
   if (goc.status !== 'planned' && goc.status !== 'started') throw badRequest('PA này đã kết thúc — không đổi được.');
   if (goc.kind === 'bo_tro' && goc.status === 'planned') throw badRequest('PA Bổ trợ chưa chạy — Xác nhận Case trước.');
   if (choDoiPa(goc)) throw badRequest('PA này đang chờ Head duyệt đổi PA — Rút đề xuất cũ rồi gửi lại.');
-  if (chuaChay && !sosCaseState(goc.case_id).hasCause) throw badRequest('Ghi Mô tả Case (nguyên nhân) trước, rồi mới đề xuất PA khác.');
+  kiemCoMoTa(sosCaseState(goc.case_id));
   /* N157: PA quy chế còn chờ không chiếm chỗ → PA đề xuất là PA thêm, tính vào trần 3. */
   if (chuaChay && soPaDangChay(goc.case_id) >= TOI_DA_PA_CHAY) throw badRequest(LY_DO_DU_PA);
   const kind = String(v.kind ?? '');
