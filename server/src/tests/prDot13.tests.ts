@@ -281,6 +281,62 @@ export async function runPrDot13Tests(t: any) {
     conn.prepare("UPDATE enrollments SET ended_at = ? WHERE student_id = ? AND class_id = ?").run(addDays(TODAY, -60), e.sid, L); xoaNho();
     assert(sua(cu, e.vpCu) === 403, 'không còn xem được hồ sơ thì không sửa');
   }));
+  /** HV có Case ở lộ trình đã kết thúc (lớp L), nay học lớp khác từ 5 ngày trước. */
+  const caseLtCu = () => {
+    const a = lichSu(), gv = (dk: string, ...x: unknown[]) => one(`SELECT ta.user_id u, ta.class_id lop FROM teacher_assignments ta JOIN users us ON us.id = ta.user_id AND us.status = 'active' JOIN classes c ON c.id = ta.class_id AND c.status = 'active'
+      WHERE ta.status = 'active' AND ta.is_core = 1 AND c.id != ? AND ta.user_id NOT IN (SELECT user_id FROM teacher_assignments WHERE class_id = ?) ${dk} ORDER BY c.id LIMIT 1`, L, L, ...x);
+    const moi = gv('AND c.branch_id = (SELECT branch_id FROM classes WHERE id = ?)', L), la = gv('AND c.id != ? AND ta.user_id NOT IN (SELECT user_id FROM teacher_assignments WHERE class_id = ?)', moi.lop, moi.lop);
+    const nay = one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", a.student_id).id as number, roi = addDays(TODAY, -5);
+    conn.prepare("UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ? AND class_id = ?").run(roi, a.student_id, L);
+    conn.prepare("INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?, ?, 'active', ?, ?)").run(a.student_id, moi.lop, roi, roi);
+    const mo = (topic: string, cycle = a.cycle_id) => { const id = Number(conn.prepare("INSERT INTO sos_cases (attempt_id, student_id, cycle_id, topic, category, status, origin_kind, title, detected_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'in_progress', 'teacher_report', ?, ?, ?, ?)")
+      .run(cycle === a.cycle_id ? a.id : null, a.student_id, cycle, topic, topic === 'tong_hop' ? null : topic, `D13 ${topic} ${cycle}`, roi, roi, roi).lastInsertRowid); xoaNho(); return id; };
+    return { ...a, nay, mo, gvMoi: loadPrincipal(moi.u), gvLa: loadPrincipal(la.u) };
+  };
+  const suaTen = (p: any, id: number) => ma(() => cases.suaCase(p, id, { title: `D13 ${Math.random()}` }));
+  const coCase = (p: any, id: number) => { xoaNho(); const v = cases.caseDetail(p, id).viewer; xoaNho(); return v; };
+  check('N363 ⓒ · Case lộ trình cũ, HV đã sang lớp khác: GV đúng môn lớp cũ sửa Mô tả, nhóm nguyên nhân, PA; GVCN lớp cũ sửa Case môn mình dạy và Case Tổng hợp; cờ và đường ghi khớp nhau', thu(() => {
+    const e = caseLtCu(), nghe = e.mo('listening'), th = e.mo('tong_hop'), gv = P.lrTeacher, cn = P.coreTeacher;
+    const nhom = [dm.issuesForTopic('listening').find((i: any) => !dm.laKhac(i.code)).code];
+    const n0 = one('SELECT COUNT(*) n FROM notifications').n;
+    assert(ma(() => cases.suaCase(gv, nghe, { observation: 'Chưa bắt được số và tên riêng', nhom })) === 'ok', 'Mô tả + nhóm nguyên nhân');
+    assert(one("SELECT COUNT(*) n FROM case_issues WHERE case_id = ? AND role = 'primary'", nghe).n === 1, 'nhóm chưa lưu');
+    const t0 = one('SELECT owner_user_id o, status s, cycle_id c FROM sos_cases WHERE id = ?', nghe);
+    assert(ma(() => cases.recordIntervention(gv, nghe, { kind: 'self_study', description: 'Nghe chép 15 phút mỗi ngày', performerSelf: true, status: 'started' })) === 'ok', 'thêm PA');
+    const pa = one('SELECT id FROM case_interventions WHERE case_id = ? ORDER BY id DESC LIMIT 1', nghe).id;
+    assert(ma(() => cases.suaPa(gv, pa, { description: 'Nghe chép 20 phút mỗi ngày' })) === 'ok', 'sửa PA');
+    assert(JSON.stringify(one('SELECT owner_user_id o, status s, cycle_id c FROM sos_cases WHERE id = ?', nghe)) === JSON.stringify(t0), 'đổi người phụ trách / trạng thái');
+    assert(one('SELECT COUNT(*) n FROM notifications').n === n0, 'sinh chuông');
+    assert(suaTen(cn, th) === 'ok' && coCase(cn, th).canEdit === true, 'GVCN · Case Tổng hợp');
+    const mon = (all('SELECT skill FROM teacher_assignments WHERE class_id = ? AND user_id = ? AND skill IS NOT NULL AND status = ?', L, cn.userId, 'active') as { skill: string }[]).map((r) => r.skill);
+    const dc = (k: string) => mon.includes(k), ks = ['listening', 'reading', 'writing1', 'speaking'];
+    assert(ks.some(dc) && ks.some((k) => !dc(k)), `seed: GVCN dạy ${mon}`);
+    for (const k of ks) { const id = k === 'listening' ? nghe : e.mo(k), r = suaTen(cn, id); assert(r === (dc(k) ? 'ok' : 403) && coCase(cn, id).canEdit === dc(k), `GVCN · ${k}: ${r}`); }
+    const v = coCase(gv, nghe);
+    assert(v.canEdit === true && v.canClose === false && !v.xoa, `chỉ mở sửa: ${JSON.stringify([v.canEdit, v.canClose, v.xoa])}`);
+    assert(ma(() => cases.xoaCase(gv, nghe)) === 403, 'xoá Case');
+    xoaNho(); const bang = cases.skillSupportBoard(gv, e.student_id, e.cycle_id); xoaNho();
+    const the = JSON.stringify(bang).match(new RegExp(`"id":${nghe},[^]*?"canEdit":(true|false)`));
+    assert(the?.[1] === 'true', `cờ thẻ Case trên hồ sơ: ${the?.[1]}`);
+  }));
+  check('N363 ⓒ · Case lộ trình cũ: GV lớp cũ sai môn, GV đã thôi dạy, GVCN lớp khác, GV lớp cũ hết hạn xem 403; Case lộ trình đang học và Case đang giữ ở người khác vẫn 403', thu(() => {
+    const e = caseLtCu(), nghe = e.mo('listening'), nayId = e.mo('listening', e.nay), gv = P.lrTeacher;
+    const saiMon = [P.subjectTeacher, P.coreTeacher].find((p: any) => !p.assignments.some((x: any) => x.classId === L && x.skill === 'listening'));
+    assert(saiMon && suaTen(saiMon, nghe) === 403 && coCase(saiMon, nghe).canEdit === false, 'GV lớp cũ sai môn');
+    assert(suaTen(e.gvLa, nghe) === 403, 'GVCN lớp khác');
+    assert(suaTen(gv, nayId) === 403 && ma(() => cases.recordIntervention(gv, nayId, { kind: 'self_study', description: 'x', performerSelf: true, status: 'started' })) === 403, 'lộ trình đang học');
+    assert(suaTen(gv, nghe) === 'ok', 'mốc: GV đúng môn');
+    conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(P.subjectTeacher.userId, nghe);   // giữ = người giữ là chủ Case
+    const giu = Number(conn.prepare("INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, nguoi_cu, luc) VALUES ('cho_chuyen', ?, ?, ?, ?, ?)").run(nghe, TODAY, addDays(TODAY, 3), P.subjectTeacher.userId, TODAY).lastInsertRowid);
+    assert(suaTen(gv, nghe) === 403, `Case đang giữ ở người khác: ${suaTen(gv, nghe)}`);
+    conn.prepare('DELETE FROM viec_han_lan WHERE id = ?').run(giu); xoaNho();
+    conn.prepare("UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND user_id = ?").run(addDays(TODAY, -1), L, gv.userId); xoaNho();
+    const thoi = loadPrincipal(gv.userId);
+    assert(suaTen(thoi, nghe) === 403, 'GV đã thôi dạy lớp cũ');
+    conn.prepare("UPDATE teacher_assignments SET status = 'active', effective_to = NULL WHERE class_id = ? AND user_id = ?").run(L, gv.userId);
+    conn.prepare("UPDATE enrollments SET ended_at = ? WHERE student_id = ? AND class_id = ?").run(addDays(TODAY, -60), e.student_id, L); xoaNho();
+    assert(suaTen(loadPrincipal(gv.userId), nghe) === 403, 'hết hạn xem hồ sơ');
+  }));
   // ------------------------------------------------------------------ Việc 2 · chưa có Mô tả thì chưa làm PA (N364)
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const doiPaMod: any = await import('../cases/doiPa.ts');
