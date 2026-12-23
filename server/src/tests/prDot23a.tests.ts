@@ -268,6 +268,7 @@ export async function runPrDot23aTests(t: any) {
   const tb: any = await import('../platform/thongBao.ts');
   const { ngayTheoGioVN } = await import('../../../shared/domain/display.ts');
   const dem = (u: number) => { xoaNho(); return tb.tinChuaDoc(u) as { n: number; moi: number; them: number; ds: any[] }; };
+  const docHetCua = (u: number) => tb.docHet(u, TODAY);
   const chuong = (u: number, tab?: string) => { xoaNho(); return tb.thongBaoCua(u, tab) as any[]; };
   const sach = (u: number) => { sua('DELETE FROM notifications WHERE user_id = ?', u); sua('UPDATE users SET chuong_xem_luc = NULL WHERE id = ?', u); };
   /** Khoá dòng như web gộp. */
@@ -526,5 +527,129 @@ export async function runPrDot23aTests(t: any) {
     assert(dao && kt(g, sid).length === 1 && !sap(g, FT2).length, `chuyển ngay: ${J(kt(g))}`);
     bam(QL, () => htcn.hoanTacChuyenNgay(QL, sid, dao));
     assert(!kt(g).length && J(sap(g, FT2)) === truoc, `Hoàn tác: ${J([kt(g), sap(g, FT2)])}`);
+  }));
+
+  // ================================================================ Việc 6 · sắp tới giờ hạn
+  const { mock } = await import('node:test');
+  const { baoSapGio } = await import('../worklist/sapGio.ts');
+  const { tinDayViec } = await import('../platform/audit.ts');
+  const { myWork } = await import('../worklist/mywork.ts') as any;
+  const { datGioHan } = await import('../worklist/hanGio.ts');
+  const { suaHanCha, hoanThanhCha, chaCuaLuot } = await import('../yThuc/sosCha.ts') as any;
+  /** Đồng hồ thật = `gio` giờ Việt Nam của ngày nghiệp vụ. */
+  const luc = <T>(gio: string, fn: () => T, ngay = TODAY): T => { mock.timers.enable({ apis: ['Date'], now: new Date(`${ngay}T${gio}:20+07:00`) }); try { xoaNho(); return fn(); } finally { mock.timers.reset(); xoaNho(); } };
+  const viecGio = (gio: string, giao = '08:00', due = TODAY) => luc(giao, () => bam(QL, () => mg.createMgmtTask(QL, { title: 'D23 có giờ', due, gio, assigneeUserId: A.userId }).id as number));
+  const sg = (id: number, them: object = {}) => ({ khoa: `mgmt:${id}`, nhom: 'mgmt', ...them });
+  const baoLuc = (gio: string, viec: unknown, p: any = A, ngay = TODAY) => luc(gio, () => bam(p, () => baoSapGio(p, { viec })).n, ngay);
+  const loiLuc = (gio: string, viec: unknown, p: any = A) => { try { baoLuc(gio, viec, p); return 200; } catch (e: any) { return e?.status ?? String(e); } };
+  const sapGio = (u = A.userId) => tinCua(u, 'sap-gio:');
+  const thay = (u = A.userId) => luc('16:30', () => { const a = chuong(u).filter((x) => x.dedup_key.startsWith('sap-gio:')).map((x) => x.dedup_key), b = dem(u).ds.filter((x) => x.dedup_key.startsWith('sap-gio:')).map((x) => x.dedup_key); assert(J(a) === J(b), `chuông ${J(a)} / tin mới ${J(b)}`); return a as string[]; });
+  const doiGio = (id: number, gio: string, giaoLuc: string) => luc(giaoLuc, () => bam(QL, () => mg.editMgmtTask(QL, id, { due: TODAY, gio })));
+
+  check('hạn 17:00, hai tab báo lúc 16:00 → một tin của bạn, không người làm, không đẩy điện thoại; xong thì ẩn, mở lại thì hiện; đổi 18:00 thì tin cũ ẩn, 17:00 có tin mới', thu(() => {
+    sach(A.userId); const id = viecGio('17:00'); sach(A.userId);
+    assert(J([baoLuc('16:00', [sg(id)]), baoLuc('16:00', [sg(id)])]) === '[1,0]', 'hai tab');
+    const [t] = sapGio();
+    assert(sapGio().length === 1 && t.k === `sap-gio:van_hanh:${id}:${TODAY} 17:00` && t.title.startsWith('Sắp tới giờ hạn') && t.title.includes('D23 có giờ') && t.loai === 'sap_gio' && t.cua_ban === 1 && t.boi === null && t.gop === null, J(t));
+    assert(J(thay()) === J([t.k]), 'đang mở: thấy');
+    luc('16:10', () => bam(A, () => mg.updateMgmtTask(A, id, { progress: 'done' })));
+    assert(!thay().length, 'xong: ẩn');
+    luc('16:10', () => bam(A, () => docHetCua(A.userId)));
+    luc('16:11', () => bam(A, () => mg.updateMgmtTask(A, id, { progress: 'doing' })));
+    assert(J(thay()) === J([t.k]) && sapGio()[0].read_at === null, 'mở lại: hiện lại, vẫn chưa đọc');
+    doiGio(id, '18:00', '16:15');
+    assert(!thay().length && baoLuc('16:20', [sg(id)]) === 0, 'đổi giờ: tin cũ ẩn, chưa tới');
+    assert(baoLuc('17:00', [sg(id)]) === 1 && J(thay()) === J([`sap-gio:van_hanh:${id}:${TODAY} 18:00`]), 'tin của giờ mới');
+  }));
+
+  check('chỉ báo trong 60 phút cuối; việc giao hay đổi giờ khi còn chưa tới 1 giờ thì không báo; hạn qua nửa đêm vẫn đúng', thu(() => {
+    const id = viecGio('17:00');
+    assert(J(['15:50', '15:59', '17:01'].map((g) => baoLuc(g, [sg(id)]))) === '[0,0,0]' && !sapGio().length, 'ngoài 60 phút');
+    assert(baoLuc('17:00', [sg(id)]) === 1, 'đúng phút hạn vẫn kịp');
+    const gap = viecGio('17:00', '16:30');
+    assert(baoLuc('16:31', [sg(gap)]) === 0 && baoLuc('16:59', [sg(gap)]) === 0, 'giao lúc 16:30');
+    const dem0 = viecGio('00:30', '08:00', addDays(TODAY, 1));
+    assert(baoLuc('23:20', [sg(dem0)]) === 0 && baoLuc('23:40', [sg(dem0)]) === 1, 'hạn 00:30 hôm sau');
+    const ngay = luc('08:00', () => bam(QL, () => mg.createMgmtTask(QL, { title: 'D23 hết ngày', due: TODAY, assigneeUserId: A.userId }).id as number));
+    assert(baoLuc('23:30', [sg(ngay)]) === 0, 'hạn không giờ');
+  }));
+
+  check('việc người khác giữ, khoá lạ, việc đã xong → 404; nhóm lạ, danh sách rỗng, 21 việc, sai dạng → 400; không ghi tin nào kể cả cho việc đúng gửi cùng', thu(() => {
+    const id = viecGio('17:00'), xong = viecGio('17:00');
+    luc('09:00', () => bam(A, () => mg.updateMgmtTask(A, xong, { progress: 'done' })));
+    assert(J([[B, [sg(id)]], [QL, [sg(id)]], [A, [sg(id), sg(99999999)]], [A, [sg(id), sg(xong)]], [A, [sg(id, { nhom: 'score' })]]].map(([p, v]) => loiLuc('16:30', v, p))) === '[404,404,404,404,404]', 'không giữ / khoá lạ');
+    const sai = [undefined, [], 'x', Array.from({ length: 21 }, () => sg(id)), [sg(id), sg(id, { nhom: 'la' })], [sg(id, { nhom: 'toString' })], [sg(id, { nhom: undefined })], [{ nhom: 'mgmt' }], [sg(id, { khoa: 'x'.repeat(301) })], [null]];
+    const kq = sai.map((v) => loiLuc('16:30', v));
+    assert(kq.every((x) => x === 400), J(kq));
+    assert(!mot(`SELECT 1 FROM notifications WHERE dedup_key GLOB 'sap-gio:*'`), 'không ghi');
+    assert(baoLuc('16:30', [sg(id), sg(id)]) === 1, 'gửi trùng khoá: một tin');
+  }));
+
+  check('không có bản đẩy điện thoại', () => {
+    assert(tinDayViec([{ nhom: 'biet', userId: 1, kind: 'giao_viec', title: 'x', dedupKey: 'sap-gio:van_hanh:1:2026-01-01 17:00' } as any]).length === 0, 'nhóm để biết không đẩy');
+    assert(/nhom: 'biet'/.test(fs.readFileSync(path.resolve('server/src/worklist/sapGio.ts'), 'utf8')), 'gửi nhóm để biết');
+  });
+
+  /** Dòng Công việc đầu tiên khớp `loc` của một người, tìm trong mọi người đang làm. */
+  const timDong = (loc: (x: any) => boolean) => {
+    for (const { id } of tat(`SELECT DISTINCT user_id AS id FROM user_roles WHERE status = 'active' ORDER BY 1`)) {
+      const p = vai(id); xoaNho();
+      const it = luc('08:00', () => (myWork(p, {}).items ?? []).find((x: any) => x.mine && loc(x)));
+      if (it) return { p, it };
+    }
+    return null;
+  };
+
+  check('việc chính SOS: báo theo giờ của chính nó; Hoàn thành thì ẩn, mở lại thì hiện', thu(() => {
+    const r = timDong((x) => x.key.startsWith('sos_cha:')); assert(r, 'seed: cần việc chính SOS');
+    const { p, it } = r!, a = it.attemptId as number;
+    luc('08:00', () => bam(P.admin, () => suaHanCha(P.admin, a, { han: TODAY, hanCu: chaCuaLuot([a], P.admin).get(a).hanChon, gio: '17:00', gioCu: null })));
+    assert(baoLuc('16:00', [{ khoa: it.key, nhom: it.group }], p) === 1, 'báo');
+    const k = [`sap-gio:sos:${a}:${TODAY} 17:00`];
+    assert(J(thay(p.userId)) === J(k), 'thấy');
+    luc('16:10', () => bam(P.admin, () => hoanThanhCha(P.admin, a, {}))); assert(!thay(p.userId).length, 'xong: ẩn');
+    luc('16:11', () => bam(P.admin, () => hoanThanhCha(P.admin, a, { hoanTac: true }))); assert(J(thay(p.userId)) === J(k), 'mở lại: hiện');
+  }));
+
+  check('Chọn bước tiếp (việc tính khi đọc, không có dòng trạng thái): chọn xong thì tin ẩn ngay, không chờ quét đêm; bỏ chọn thì hiện lại', thu(() => {
+    const r = timDong((x) => x.group === 'buoc_tiep' && x.cycleId); assert(r, 'seed: cần HV chờ chọn bước tiếp');
+    const { p, it } = r!, c = it.cycleId as number;
+    luc('08:00', () => bam(P.admin, () => gv.suaHan(P.admin, 'buoc_tiep', c, { han: TODAY, hanCu: null, gio: '17:00', gioCu: null })));
+    assert(baoLuc('16:00', [{ khoa: it.key, nhom: it.group }], p) === 1, 'báo');
+    assert(thay(p.userId).length === 1, 'thấy');
+    const n = dem(p.userId).n;
+    sua(`UPDATE learning_cycles SET buoc_tiep = 'tam_dung' WHERE id = ?`, c); assert(!thay(p.userId).length, 'chọn xong: ẩn');
+    assert(luc('16:30', () => dem(p.userId).n) === n - 1, 'số trên chuông bớt một');
+    sua(`UPDATE learning_cycles SET buoc_tiep = NULL WHERE id = ?`, c); assert(thay(p.userId).length === 1, 'bỏ chọn: hiện lại');
+  }));
+
+  check('Bàn giao lớp: hết HV cần bàn giao thì tin ẩn ngay dù dòng trong bảng chưa đóng, số chuông bớt theo; có lại thì hiện lại', thu(() => {
+    const r = timDong((x) => x.khungViec?.loai === 'ban_giao'); assert(r, 'seed: cần việc Bàn giao lớp');
+    const { p, it } = r!, lop = it.khungViec.id as number;
+    luc('08:00', () => bam(P.admin, () => gv.suaHan(P.admin, 'ban_giao', lop, { han: TODAY, hanCu: gv.xemGiaoViec(P.admin, 'ban_giao', lop).hanChon ?? null, gio: '17:00' })));
+    assert(baoLuc('16:00', [{ khoa: it.key, nhom: it.group }], p) === 1 && thay(p.userId).length === 1, 'thấy');
+    const so = () => luc('16:30', () => dem(p.userId).n), n = so();
+    const ids = tat(`SELECT id FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND trang_thai = 'cho'`, lop).map((x) => x.id).join(',');
+    sua(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy' WHERE id IN (${ids})`);
+    assert(mot(`SELECT trang_thai t FROM viec_ban_giao WHERE id = ?`, lop).t === 'mo', 'dòng trong bảng vẫn mở');
+    assert(!thay(p.userId).length && so() === n - 1, 'ẩn, số bớt một');
+    sua(`UPDATE lenh_chuyen_lop SET trang_thai = 'cho' WHERE id IN (${ids})`);
+    assert(thay(p.userId).length === 1 && so() === n, 'hiện lại');
+  }));
+
+  check('Trao đổi với PH gộp nhiều nội dung: giờ nằm ở nội dung sau vẫn báo, một tin cho cả dòng; nội dung ấy đã báo PH thì ẩn', thu(() => {
+    const sid = emMoi(), p = vai(TVV()[0]);
+    sua('UPDATE students SET consultant_user_id = ? WHERE id = ?', p.userId, sid); xoaNho();
+    for (const ten of ['Không làm bài D23', 'Đi muộn D23']) {
+      const vp = viol.recordViolation(B, { studentId: sid, category: 'homework', ten, occurredOn: TODAY, chiNhac: false }).violation.id;
+      bam(A, () => xu.xacNhanXuLy(A, sid, { violationIds: [vp], performedOn: TODAY, performerName: null, note: 'D23 đã nhắc em' }));
+    }
+    const it = luc('08:00', () => myWork(p, {}).items.find((x: any) => x.mine && x.studentId === sid && x.noiDung));
+    assert(it?.noiDung.ids.length === 2, `cần dòng 2 nội dung: ${J(it?.noiDung)}`);
+    const id = it.noiDung.ids.at(-1) as number;
+    sua(`UPDATE viec_bao_ph SET han_chon = ? WHERE id IN (${it.noiDung.ids.join(',')})`, TODAY);
+    luc('08:00', () => datGioHan('bao_ph', id, TODAY, '17:00', null));
+    assert(baoLuc('16:00', [{ khoa: it.key, nhom: it.group }], p) === 1 && J(thay(p.userId)) === J([`sap-gio:bao_ph:${id}:${TODAY} 17:00`]), J(sapGio(p.userId)));
+    sua(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?`, id); assert(!thay(p.userId).length, 'đã báo: ẩn');
   }));
 }

@@ -67,7 +67,7 @@ const KHOA: Record<string, Xep> = {
   'yt-da-duyet:': (n) => (n.kind === 'yt_da_duyet' ? 'head_duyet' : 'vp_doi'),
   'ket-thuc-hoc:': 'nghi_hoc', 'tuyen-le:dung_hoc:': 'nghi_hoc', 'tuyen-le:tam_dung:': 'tam_dung', 'tam-dung-lo:': 'tam_dung', 'tuyen-le:quay_lai:': 'quay_lai',
   'case_dong_gv:': 'case_dong', 'case_dong_gv_cu:': 'case_dong', 'hoc_tiep:': 'hoc_tiep', 'ban_giao_xong:': 'co_bg', 'bc_ph_dot:': 'bc_ph_dot', 'bc-ph-han:': 'bc_ph_han',
-  'doi-tvv:': (n) => (n.nhom === null ? 'khac' : 'tvv_moi'), 'khong-toi:': 'khong_toi',
+  'doi-tvv:': (n) => (n.nhom === null ? 'khac' : 'tvv_moi'), 'khong-toi:': 'khong_toi', 'sap-gio:': 'sap_gio',
 };
 const DAU_KHOA = Object.keys(KHOA).sort((a, b) => b.length - a.length);
 
