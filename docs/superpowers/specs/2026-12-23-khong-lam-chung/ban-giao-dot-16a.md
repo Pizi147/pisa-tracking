@@ -1,6 +1,6 @@
 # Bàn giao 16a · Khoá gộp, link cũ, số đếm (N374)
 
-Nhánh `claude/dot-16a-khoa-gop-11883a`, đã gộp `origin/main` (`a5903b242`). Kế hoạch: `ke-hoach.md`, Việc 1, phần Link của Việc 2, Việc 4. Chưa push, chưa PR, không migrate. Chưa chạy `npm run check` đầy đủ.
+Nhánh `claude/dot-16a-khoa-gop-11883a`, đã gộp Đợt 18, 22a, 24a (`ad9719b22`), nên vào main sau 22a và 24a. Kế hoạch: `ke-hoach.md`, Việc 1, phần Link của Việc 2, Việc 4. Đã push, chưa PR, không migrate. Check đầy đủ do PTA chạy trên cloud.
 
 ## Đã làm
 
@@ -17,13 +17,19 @@ Nhánh `claude/dot-16a-khoa-gop-11883a`, đã gộp `origin/main` (`a5903b242`).
 
 - Khoá Chuyển lớp: `gop:chuyen-lop:bao_ph_yt:{lớp mới}:u{người}|lchuyen_lop|t{thứ Hai tuần vào}`. Khoá Case và Nhập điểm không đổi.
 - Hết hẳn các khoá `gop:bao-ph:…`, `gop:vi-pham:…`, `gop:phoi-hop:…`, `gop:thi-that:…`, `…|mt-thi`. Chúng chỉ còn trong link đã gửi.
-- `/my-work/mo?khoa=<khoá cũ>` trả dòng có `key` KHÁC khoá trong link (ví dụ `bao-ph:52`). Web phải dùng `key` trả về. Tôi chưa mở web để thử chỗ này.
+- `/my-work/mo?khoa=<khoá cũ>` trả dòng có `key` KHÁC khoá trong link (ví dụ `bao-ph:52`). Web đã dùng `key` trả về (`moNgoai` ở `HoTroHocVienTab.tsx`), 16b không phải sửa. Đã mở web thử: TVV và GVCN mở link cũ ra đúng panel một HV, địa chỉ tự đổi sang khoá mới.
 - `nhomChuyenLop` ở máy chủ có thêm `tuan` (ngày thứ Hai, hoặc null) và `huy`. Kiểu ở `web/src/modules/worklist/WorkList.tsx:82` chưa khai hai trường này; `tsc` web vẫn đạt.
 - Một dòng Chuyển lớp giờ chỉ có một tuần vào: nhánh nhiều tuần ở `DanhSachViec.tsx` 642–643 thành mồ côi.
 - Việc Chuyển lớp ĐƯỢC GIAO đổi chỗ: từ mục "Trao đổi với PH" (Ý thức) sang mục "Chuyển lớp" (Hồ sơ), cùng chỗ với việc theo luật.
 - `tuan_bat_dau` trong dữ liệu không phải lúc nào cũng là thứ Hai, nên khoá lấy thứ Hai của tuần đó.
 
+## 16a vào main một mình
+
+Màn Công việc không hỏng. Đã mở web trên dữ liệu mẫu: từng HV một dòng, mở được, Hoàn thành một HV lưu được và có Hoàn tác, dòng Chuyển lớp cùng tuần vẫn mở bảng nhiều HV. Các bảng nhiều HV khác không còn lối vào từ Công việc, thành mã thừa cho 16b gỡ. Chữ đang gõ dở trong bảng của dòng gộp cũ, chưa lưu trước lúc lên bản mới, không chuyển sang panel từng HV.
+
 ## Số dòng trước → sau (bản chép 18/12)
+
+Số dưới đây đo trước khi gộp 18, 22a, 24a. Đo lại sau khi gộp: 889 → 989 dòng, vẫn thêm 100, vẫn 18 người, `/my-work` vẫn 98 câu và cùng số dòng đọc trước, sau (12.783).
 
 Cả hệ thống 893 → 993 dòng, **thêm 100**; kế hoạch dự kiến 104. Không mất, không lặp việc nào (so từng khoá việc của 84 người). Phần thêm đúng bằng số việc của các nhóm bị tách trừ số dòng gộp cũ. Tách theo tuần và báo huỷ không góp dòng nào: bản chép không có trường hợp đó, chỉ phép kiểm tự dựng. Tôi chưa truy ra vì sao lệch 4 so với số đếm lúc lập kế hoạch.
 
