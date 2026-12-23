@@ -102,7 +102,7 @@ Bảng trước / sau trong mô tả PR, đo bằng bản build và bản chép 
 
 ## Phần 2 · Web tải lại ít hơn, các câu nặng còn lại
 
-PTA viết lại chi tiết theo main mới trước khi giao. Phạm vi:
+Đã thay bằng `ke-hoach-toi-da.md` (N387, Đợt 20 và 21). Bảng dưới giữ làm số đo.
 
 | Việc | Đang tốn (log) | Hướng |
 |---|---|---|

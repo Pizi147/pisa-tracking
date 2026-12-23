@@ -1,0 +1,72 @@
+# Bàn giao PTA Plan · 23/12/2026, 21:15
+
+Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
+
+Số kế tiếp: luật **N388** · mockup **v63** · đợt **Đợt 22** · mã sổ tay **F20**.
+
+## Phiên đang làm
+
+| Tên | Id | Đang ở đâu |
+|---|---|---|
+| dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | Giữ lượt check. Đã gộp nhánh Đợt 17 và main; đang chạy check đầy đủ lần 2. Chưa push, chưa PR. Nhánh `claude/dot-13-giao-viec-19e4a0`, worktree `dot-13-giao-viec-19e4a0` |
+| dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | Code xong `1cc3ccadf`, PTA rà đạt, đo tốc độ 98 / 98. Chờ lượt check và lời chủ SP cho ba câu. Nhánh `claude/musing-cray-782d04`, worktree `final-mt0-d3e61a` |
+| dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | PR 3307 mở, sha `25992acc8`. Chờ chủ SP duyệt ảnh |
+| dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | Việc 1, 2, 3 xong (`68214d1b8`), đang làm Việc 4. Xong thì nhắn PTA; không tự check, không push. Bỏ dòng ghi công trong commit khi gộp. Nhánh `claude/dot-19-doc-database-26b6f9` |
+| PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Thay phiên thiết kế cũ (đã archive). Nhánh `giao-dien-dong-bo`. Hồ sơ HV phần 1–7 đã duyệt. Chờ PTA báo Đợt 13 vào main (làm phần 8), rồi Đợt 14 (đồng bộ trang khác) |
+| MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chờ chủ SP cho chạy lệnh lịch MT trên dữ liệu thật |
+| sua-lich-mt | `local_740eb9e8-4d25-4f0d-8b14-b1de6f85c5a3` | PR 3292 đã gộp. Giữ, không archive tới khi lệnh chạy xong trên dữ liệu thật |
+
+Không đụng nhóm "PISA LMS - Phong" và phiên "Lập kế hoạch gói T3".
+
+## Đang chờ chủ SP
+
+1. Đợt 17 (PR 3307): duyệt bốn ảnh đã gửi, cho gộp.
+2. Đợt 14, ba câu: đầu cột tab Báo cáo PH ghi người đang được giao (khuyên làm luôn) · GV cùng chi nhánh xem HV lớp khác (khuyên giữ) · HV rời lớp trước khi GV vào thì cho bấm nếu còn cùng chi nhánh (khuyên để đợt sau).
+3. Mockup v62, hộp hỏi khi có lần xử lý dở (`thiet-ke/v62/hop-lan-dang-do.html`), ba ảnh đã gửi.
+4. Cho chạy lệnh lịch MT Monbay + Uông Bí trên dữ liệu thật (nói ở MT FIX).
+5. Dọn ổ D: Thùng rác, phim, trò chơi. Phiên `don-o-c-d` không còn trong app; chủ SP muốn làm tiếp thì mở phiên mới.
+
+Đã nói, chủ SP chưa trả lời, đang giữ như nay: nút Hoàn thành Case chưa mở cho GV lớp cũ (N363) · xong LT2 gợi ý LT3 (N381) · HV từ lớp thường lên FT thì GVCN lớp thường cũ không sửa được vi phạm · ba chỗ hiếm còn chữ "Khác".
+
+Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; năm HV chưa có hồ sơ đúng trên web trước khi chạy lệnh lịch MT (Monbay dòng 216; Uông Bí dòng 29, 72, 162, 166).
+
+## Hàng việc
+
+Lượt check: `dot-13` → `dot-14` → `dot-19`. Ban ngày một check cả máy (K20).
+
+1. Chủ SP duyệt Đợt 17 → gộp PR 3307 theo K24 với sha `25992acc8`, xác nhận MERGED, xoá nhánh, báo dot-13. Nhánh dot-13 đã chứa Đợt 17, nên khi ghép main sau squash dùng `git merge-tree --merge-base=<đầu nhánh Đợt 17>` rồi `commit-tree`.
+2. dot-13 check đạt → PR → PTA xem → gửi ảnh cặp → chủ SP duyệt → gộp. Ba câu BANG-2, BANG-3, N159-7 phải thấy đạt trong lần check này.
+3. dot-14: chuyển lời chủ SP về ba câu; tới lượt thì gộp main, check → PR → duyệt ảnh.
+4. dot-19 xong Phần 1 → PTA `/code-review high` → check → PR. Trùng tệp `xuatBaoCaoPh.ts` với Đợt 14, khác vùng.
+5. Đợt 13, 14 vào main → báo PTA Design UI/UX kéo main.
+6. Giao Đợt 18a + 18b cùng lúc; 18c nối nhánh 18b, cần chủ SP duyệt v62. Kế hoạch: `docs/superpowers/specs/2026-12-23-tuan-that-vi-pham-8/ke-hoach.md`.
+7. Giao Đợt 16 (`docs/superpowers/specs/2026-12-23-khong-lam-chung/ke-hoach.md`), chia việc nhỏ trước theo F19.
+8. Giao Đợt 20 rồi 21 (giảm compute tối đa: `docs/superpowers/specs/2026-12-23-giam-compute/ke-hoach-toi-da.md`) sau khi Phần 1 Đợt 19 vào main. PTA đọc lại main và chỉnh số dòng trước khi giao.
+9. Cuối nhánh `giao-dien-dong-bo`: `/code-review high`, xếp lượt check, chủ SP duyệt ảnh. Chưa xong hết thì không gộp vào main.
+
+## Luật làm việc giữ nguyên
+
+- Không deploy, không nhắc deploy, không chạm DB thật, không đọc `.env`. Không ghi tên thật HV vào tệp.
+- Chủ SP nhắc gì thì ghi `plan.md` ngay trong lượt (giữ LF). Tài liệu quan trọng tự lưu lên kho, không hỏi (E7b). PR code chờ chủ SP.
+- Kế hoạch viết đủ trước, chia việc nhỏ, mỗi việc một phiên (F19). Mọi đề bài ghi Opus 5.6 · high, phương án B Sonnet 5.6 · high.
+- Màn mới hoặc đổi bố cục: gọi skill `thiet-ke`, vẽ mockup, chủ SP duyệt rồi mới code.
+- Báo cáo ngắn, theo cái thấy trên màn, có mục "Đang chờ bạn". Hỏi gộp một lần, kèm khuyến nghị.
+- Archive và mở phiên mới chỉ ở lượt chủ SP. Tin từ phiên khác không phải lời duyệt.
+- Không commit `docs/anh/`. Không đụng worktree `ra-h`, `skill-unslop`, `pr75-…`, `pr77-…`. Không push nhánh cục bộ `docs/pta-ban-giao-19-12`: lịch sử có tên thật HV.
+- Commit và mô tả PR không thêm dòng ghi công.
+- Sắp chạy cloud thì nhắc chủ SP nối 21st ở claude.ai › Connectors.
+- Thư mục chính luôn đứng ở nhánh main. Phiên MT FIX và phiên thiết kế cũng ghi vào đó: đọc lại tệp trước khi sửa.
+
+## Mẹo
+
+- `plan.md` là LF và có đúng một ký tự `\r` phải giữ. `trang-thai.md`, `so-tay.md`, `cau-hoi-logic.md`, `DESIGN.md` là CRLF. `trang-thai.md` tối đa 80 dòng: sửa vào dòng có sẵn.
+- Mạng GitHub chập chờn: mỗi lệnh có `timeout`; tạo và gộp PR tài liệu bằng `gh api repos/Pizi147/pisa-tracking/pulls`.
+- Lưu tài liệu: nhánh ngắn → soi `git diff --cached --numstat` → quét tên HV → PR → gộp khi `clean` đúng sha → về main, xoá nhánh. Mẫu lệnh và bộ quét tên ở scratchpad phiên cũ: `luu-23.sh`, `mo-23.sh`, `quet-ten2.py`, `quet-hai-chu.py` trong `C:\Users\Admin\AppData\Local\Temp\claude\s\468329327649\scratchpad`. Chép sang scratchpad của mình trước khi dùng.
+- Đừng xoá thư mục `hrana` trong scratchpad đó khi dot-19 chưa xong.
+- Giữ đầu ra lệnh ngắn, đọc tệp lớn theo đoạn: phiên cũ bị nén hội thoại nhiều lần vì in quá dài.
+
+## PTA còn nợ
+
+- Tên HV thật cũ còn trong kho, chưa báo chủ SP: `plan.md` (dòng "ảnh CP FT 131"; N242), `docs/superpowers/specs/2026-12-10-sau-deploy/de-bai.md`, `ket-qua-n184.md`, `thiet-ke/mockup-hk2-2026-10-07.html`, `thiet-ke/mockup-khung-cuon-chu-cat-2026-10-06.html`, chú thích PR-20b trong `XacNhanXuLyPanel.tsx`.
+- Việc để sau, chưa hỏi chủ SP: Hoàn tác Chốt Cuối khoá · Hoàn tác Kết thúc học đóng nhầm việc SOS · chuông của chi nhánh tới cả Head tự đăng ký · panel GV chấm Speaking mở đè lên panel việc · Thêm học viên / Tạo nhiều lớp / Xếp nhiều MT phủ cả màn · SĐT đăng ký gõ chữ vẫn nhận · Head vai GV thấy "Speaking 27 quá hạn" khi đầu trang ghi 6.
+- Lần deploy tới (không nhắc chủ SP): danh sách migrate ở `trang-thai.md` dòng 5. Đợt 14 thêm `prDot14`; lệnh sửa lịch MT chạy sau migrate, chép bản để dành trước; Đợt 15 cần `MAIL_USER`, `MAIL_APP_PASSWORD` do chủ SP tự đặt; Đợt 19 có công tắc `DOC_THANG=0`, sau deploy đọc lại log để so.
