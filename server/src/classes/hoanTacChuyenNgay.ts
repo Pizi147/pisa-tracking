@@ -17,14 +17,14 @@ import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import type { DongDao } from '../duyet/loaiYeuCau.ts';
 import { demoToday } from '../demoConfig.ts';
 import { DE_XUAT_CHO, LOI_LENH_HEAD, boiCanhTheoLop, dongDeXuatCho, dongTuBody, khoaLenhNguoiKhac, raLenh } from './lenhChuyen.ts';
-import { luuKyVong } from '../normal/kyVong.ts';
+import { LOAI_KY_VONG, daoKyVong, luuKyVong } from '../normal/kyVong.ts';
 import { coTheChotLoTrinh, duocChuyenLop } from './quyenChuyenLop.ts';
 import { VIEC_THEO_EM, theoGvcnHienTai } from '../worklist/giaoViec.ts';
 import { KHOA_GVCN_MOI } from '../worklist/tuyenLe.ts';
 import { hoiBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { moLaiLop } from './xoaKetThucLop.ts';
 import { boDongLuot } from './tinLuotChuyen.ts';
-import { LOAI_TUAN_SAU, goTinDeXuat, hoanTacLenhTuanSau } from './hoanTacLenh.ts';
+import { LOAI_TUAN_SAU, goTinDeXuat, hoanTacLenhTuanSau, raLenhCoHoanTac } from './hoanTacLenh.ts';
 
 const LOAI = 'lenh.chuyen_ngay';
 const q = (n: number) => Array.from({ length: n }, () => '?').join(',');
@@ -152,7 +152,7 @@ export function chuyenNgayCoHoanTac<T>(p: Principal, sids: number | readonly num
 
 /**
  * POST /classes/:id/transition — chốt cả lớp (trang Cuối khoá). DUONG-LUI-2 (P1-09): có dòng "Ngay hôm nay" → chụp cả lô để Hoàn tác (như Chuyển lớp
- * một em #8), web không hỏi lại trước khi chốt; chỉ tuần sau → lệnh chờ như cũ (Huỷ quyết định).
+ * một em #8), web không hỏi lại trước khi chốt; chỉ tuần sau → lệnh chờ, cả lô một bản ghi Hoàn tác (Đợt 22b, K5).
  * Rà PTA ②: `kyVong` (dòng Kỳ vọng FT của các em chuyển ngay) lưu TRONG cùng giao dịch + ảnh chụp — Hoàn tác đảo cả Case Kỳ vọng trên lộ trình FT mới.
  */
 export function chotCaLop(p: Principal, lopId: number, b: { tuanChung?: string | null; dongs?: unknown; kyVong?: unknown }) {
@@ -166,8 +166,9 @@ export function chotCaLop(p: Principal, lopId: number, b: { tuanChung?: string |
     return kq;
   };
   const homNay = demoToday();
-  if (!dongs.some((d) => (d.tuan ?? b.tuanChung) === homNay)) return ra();
   const sids = dongs.map((d) => d.studentId).filter(Number.isInteger);
+  /* Kỳ vọng chỉ đi kèm "Ngay hôm nay" (web); gửi kèm tuần sau thì bản chụp quyết định không gồm Case Kỳ vọng → không hứa Hoàn tác. */
+  if (!dongs.some((d) => (d.tuan ?? b.tuanChung) === homNay)) return kyVong.length || !sids.length ? ra() : raLenhCoHoanTac(p, sids, lopId, ra);
   if (!sids.length) throw badRequest('Chưa chọn học viên nào để chuyển.');
   const lopIds = [lopId, ...dongs.map((d) => d.toClassId).filter((x): x is number => Number.isInteger(x) && x! > 0)];
   return chuyenNgayCoHoanTac(p, sids, lopIds, ra, (x) => x.daChuyen.length > 0, { bang: 'classes', id: lopId });
@@ -176,22 +177,22 @@ export function chotCaLop(p: Principal, lopId: number, b: { tuanChung?: string |
 /**
  * POST /students/:id/hoan-tac-chuyen-ngay { dao } (một em) · POST /classes/:id/hoan-tac-chuyen-ngay { dao: id | id[] } (chốt Cuối khoá cả lớp: mọi lô
  * của lần chốt, đảo lô sau trước trong MỘT giao dịch — tất cả hoặc không, rà PTA ③) — trả em về lớp cũ y như trước lần chuyển ngay.
- * Quyền: `class.edit` lớp nguồn (lớp ghi danh trước đó).
+ * Đợt 22b: lượt chốt cả lớp gồm cả bản ghi "Từ tuần …" (`hoanTacLenhTuanSau`) và Kỳ vọng (`daoKyVong`) — cùng một lời gọi.
+ * Quyền: `class.edit` lớp nguồn (lớp ghi danh trước đó); cả lớp = quyền chốt (`coTheChotLoTrinh`).
  */
 export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, bang: DoiTuong['bang'] = 'students'): { lopId: number | null } {
   const conn = db();
   const ids = [...new Set((Array.isArray(daoVao) ? daoVao : [daoVao]).map(Number))];
   if (!ids.length || ids.length > 500 || ids.some((x) => !Number.isInteger(x) || x <= 0)) throw badRequest('Danh sách hoàn tác không hợp lệ.');
   const doc = (id: number) => {
-    const g = conn.prepare(`SELECT * FROM ghi_dao WHERE id = ? AND loai IN (?, ?) AND bang = ? AND doi_tuong_id = ?`).get(id, LOAI, LOAI_TUAN_SAU, bang, sid) as BanGhiDao | undefined;
+    const g = conn.prepare(`SELECT * FROM ghi_dao WHERE id = ? AND loai IN (?, ?, ?) AND bang = ? AND doi_tuong_id = ?`).get(id, LOAI, LOAI_TUAN_SAU, bang === 'classes' ? LOAI_KY_VONG : LOAI, bang, sid) as BanGhiDao | undefined;
     if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
     return g;
   };
-  /* PR-84: quyết định "Từ tuần …" của một HV — đảo riêng dòng quyết định. */
-  const dau = doc(ids[0]);
-  if (dau.loai === LOAI_TUAN_SAU) return hoanTacLenhTuanSau(p, sid, dau);
-  const ds = ids.map((id) => {
-    const g = id === dau.id ? dau : doc(id);
+  const moi = ids.map(doc);
+  /* N63 ① (rà PTA #1950): Hoàn tác lần chốt cả lớp (trang Cuối khoá) = quyết định lộ trình — CX không đảo; Hoàn tác chuyển lớp một em giữ `class.edit`. */
+  if (bang === 'classes' && !coTheChotLoTrinh(p, sid)) throw forbidden('Chỉ Head / Quản trị chốt lộ trình của lớp.');
+  const ds = moi.filter((g) => g.loai === LOAI).map((g) => {
     /* Lớp nguồn = ghi danh bị đóng ("transferred") trong bản chụp — quyền kiểm theo lớp em học TRƯỚC lần chuyển. */
     const muc = JSON.parse(g.du_lieu) as { bang: string; truoc: any[]; sau?: any[] }[];
     const ghiDanh = (muc.find((m) => m.bang === 'enrollments')?.truoc ?? []).filter((e) => e.status === 'active');
@@ -200,8 +201,6 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
     if (!lopNguon) throw forbidden('Chỉ Head phụ trách lớp cũ của HV hoàn tác được lần chuyển này.');
     if (bang === 'students' && !duocChuyenLop(p, lopNguon)) throw forbidden('Bạn không có quyền chuyển lớp học viên này.');
     if (bang !== 'students' && !can(p, PERMISSIONS.CLASS_EDIT, { classId: lopNguon })) throw forbidden('Chỉ Head phụ trách lớp cũ của HV hoàn tác được lần chuyển này.');
-    /* N63 ① (rà PTA #1950): Hoàn tác lần chốt cả lớp (trang Cuối khoá) = quyết định lộ trình — CX không đảo; Hoàn tác chuyển lớp một em giữ `class.edit`. */
-    if (bang === 'classes' && !coTheChotLoTrinh(p, lopNguon)) throw forbidden('Chỉ Head / Quản trị chốt lộ trình của lớp.');
     /* Rà PTA #1950 vòng 3: chuyển ngay MỘT em theo quyết định Cuối khoá NGƯỜI KHÁC ra (Head) — CX không đảo (`khoaLenhNguoiKhac`, cùng luật sửa / huỷ lệnh).
        Lệnh đọc từ bản chụp (dòng tạo / sửa của `lenh_chuyen_lop`), 0 câu thêm. */
     if (bang === 'students' && muc.filter((m) => m.bang === 'lenh_chuyen_lop').flatMap((m) => [...m.truoc, ...(m.sau ?? [])])
@@ -224,7 +223,11 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
     /* Dòng thêm (lộ trình mới, lượt MT…) xoá trước, dòng sửa (ghi danh cũ, lượt đổi lớp…) trả sau — khoá ngoại kiểm lúc chốt giao dịch. */
     conn.pragma('defer_foreign_keys = ON');
     for (const id of new Set(ds.flatMap((x) => x.lopQuetDong))) moLaiLop(p, id, { heQua: true, lyDo: 'Hoàn tác chuyển lớp — lớp đã tự vào Lưu trữ sau lần chuyển' });
-    for (const x of [...ds].sort((a, b) => b.g.id - a.g.id)) {
+    let lopTuanSau: number | null = null;
+    for (const g of [...moi].sort((a, b) => b.id - a.id)) {
+      if (g.loai === LOAI_TUAN_SAU) { lopTuanSau = hoanTacLenhTuanSau(p, g).lopId; continue; }   // PR-84: chỉ đảo dòng quyết định
+      if (g.loai === LOAI_KY_VONG) { daoKyVong(p, g); continue; }
+      const x = ds.find((y) => y.g === g)!;
       const dsEm = [...new Set(x.ghiDanh.map((e) => e.student_id as number))];
       /* PR-18 (K4-20): lớp em đang ở (lớp đích của lần chuyển) TRƯỚC khi đảo — Lịch sử ghi "Lớp: MB FT 998 → MB FT 997", không "trống → …". Một câu mỗi bản ghi. */
       const lopDang = new Map((conn.prepare(`SELECT student_id, class_id FROM enrollments WHERE status = 'active' AND student_id IN (SELECT value FROM json_each(?))`)
@@ -241,11 +244,11 @@ export function hoanTacChuyenNgay(p: Principal, sid: number, daoVao: unknown, ba
       }
     }
     /* BAOPH-0 (lộ ra khi em có việc Trao đổi với PH mới): người theo dõi nguồn `gvcn` của việc còn mở về GVCN lớp cũ — tính lại sau khi đảo (như Hoàn tác phân công). */
-    theoGvcnHienTai([...new Set(ds.flatMap((x) => x.ghiDanh.map((e) => e.student_id as number)))], true);
+    if (ds.length) theoGvcnHienTai([...new Set(ds.flatMap((x) => x.ghiDanh.map((e) => e.student_id as number)))], true);
     /* N215 (rà PTA #2897): lớp cũ đã kết thúc (trước N229: tự kết thúc lúc chuyển) rồi mở lại do đảo — bản chụp chỉ gồm em được chuyển, nên Trao đổi với PH của em Tạm dừng
        rút vì lớp kết thúc hồi theo lớp (cùng đường Mở lại lớp). Chỉ khi có lớp thật sự mở lại (không thêm câu cho lần Hoàn tác thường). */
     const moLai = [...new Set(ds.flatMap((x) => x.lopMoLai))];
     if (moLai.length) hoiBaoPhRoiLop(moLai);
-    return { lopId: ds[0].lopNguon };
+    return { lopId: ds[0]?.lopNguon ?? lopTuanSau };
   });
 }

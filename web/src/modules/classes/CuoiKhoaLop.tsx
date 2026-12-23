@@ -50,7 +50,9 @@ type Em = {
   kqdr: { goiY: { overall: number | null; dat: boolean; monTruot: RegularSkill[] } | null; mt0: { overall: number | null } | null; moTay: boolean;
     bands: Record<RegularSkill, number | null> | null; chot: KetLuanKv | null } | null;
 };
-type Lop = { id: number; code: string; ft: boolean; programmeCode: ProgrammeCode | null; studentCount: number; branchId: number; branchCode: string; nhanTin?: NhanTinLop | null };
+type Lop = { id: number; code: string; ft: boolean; programmeCode: ProgrammeCode | null; studentCount: number; branchId: number; branchCode: string; nhanTin?: NhanTinLop | null; /** chỉ lớp chi nhánh khác: người đang xem chốt được HV sang lớp này không. */ chotDuoc?: boolean };
+/** Lượt chốt vừa xong — MỘT nút Hoàn tác cho mọi bản ghi (Từ tuần · Ngay hôm nay · Kỳ vọng). `sua` = ô đang nhập của HV chưa có quyết định, trả lại khi hoàn tác. */
+type LuotChot = { ok: number[]; dao: number[]; ngay: boolean; huyKv: number; sua: Record<number, Sua> };
 type KeHoach = {
   from: { id: number; code: string; programmeCode: ProgrammeCode | null; branchId: number; branchCode: string; programmeName: string | null };
   candidates: Lop[]; tuanChon: string[]; tuanCuoiKhoa: string | null; students: Em[]; gvcn: string | null; goiYLopMoi: { startPeriodId: number } | null;
@@ -114,7 +116,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const [locUrl, setLoc] = useThamSoUrl('loc', '');
   const [loi, setLoi] = useState<Record<number, string>>({});
   const loc = (['chua-chot', 'con-ban-giao'].includes(locUrl) || (locUrl === 'loi' && Object.keys(loi).length) ? locUrl : '') as '' | 'chua-chot' | 'con-ban-giao' | 'loi';
-  const [ketQua, setKetQua] = useState<{ ok: number; loi: number; loai: 'chot' | 'nhap'; giao?: number } | null>(null);
+  const [ketQua, setKetQua] = useState<{ ok: number; loi: number; loai: 'chot' | 'nhap'; giao?: number; luot?: LuotChot } | null>(null);
   const hop = useHopGiaoViec();
   /* N50 (7) (rà PTA ⑨): lớp chi nhánh khác — chỉ tải khi QL mở ô lớp của một em (một lần mỗi lần vào trang). */
   const [lopKhac, setLopKhac] = useState<Lop[]>([]);
@@ -228,6 +230,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     const hl = huongLenh(x);
     if (!hl) return null;
     const dich = x.lop ? lopCua.get(x.lop) : null;
+    /* Đợt 24 mục 9: cùng câu + cùng ngoại lệ (quyết định cũ giữ nguyên lớp đến) với máy chủ (`raLenh`) — báo ngay ở dòng, không tới hộp giao việc. */
+    if (dich?.chotDuoc === false && e.lenh?.lopDichId !== x.lop) return `Lớp ${dich.code} ở chi nhánh khác — cần Head chi nhánh đó hoặc Quản trị chốt HV này.`;
     return kiemDongLenh({
       huong: hl, lopDichId: x.lop, lopDichFt: !!dich?.ft, nguonFt: false, tuan: x.tuan || null, homNay: h, lyDo: x.lyDo || null,
       khacGoiY: khacGoiY(hl, e.cuoiKhoa?.goiY), mucTieu: mucTieuCua(e, x), ngayXemLai: x.xemLai || null,
@@ -311,22 +315,25 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const lopAp = lopTheoHuong(cungCn, ap.huong || (dsChon[0]?.x.huong ?? ''), ma, ke);
 
   /* ------------------------------------------------------------------ lưu */
-  const ketThuc = (ok: number[], failed: { studentId: number; message: string }[], loai: 'chot' | 'nhap' = 'chot', giao = 0) => {
+  const ketThuc = (ok: number[], failed: { studentId: number; message: string }[], loai: 'chot' | 'nhap' = 'chot', giao = 0, luot?: LuotChot) => {
     setLoi(Object.fromEntries(failed.map((f) => [f.studentId, f.message])));
     setSua((m) => { const n = { ...m }; for (const id of ok) delete n[id]; return n; });
     setChon(new Set(failed.map((f) => f.studentId)));
     setLocTam(null);
-    setKetQua({ ok: ok.length, loi: failed.length, loai, giao });
+    setKetQua({ ok: luot ? luot.ok.length : ok.length, loi: failed.length, loai, giao, luot });
     if (failed.length) setLoc('loi');
     lamMoi();
   };
-  /* DUONG-LUI-2 (P1-09): chốt "Ngay hôm nay" có Hoàn tác → không hỏi lại trước khi chốt. Rà PTA ③: mọi lô của lần chốt hoàn tác MỘT lời gọi (tất cả hoặc không). */
-  const hoanTacChuyenNgay = async (dao: number[]) => {
+  /* DUONG-LUI-2 (P1-09), Đợt 22b: chốt có Hoàn tác → không hỏi lại trước khi chốt. Rà PTA ③: mọi bản ghi của lần chốt hoàn tác MỘT lời gọi (tất cả hoặc không). */
+  const hoanTacLuot = async (l: LuotChot) => {
     setBusy(true);
     try {
-      await api.post(`/classes/${classId}/hoan-tac-chuyen-ngay`, { dao });
-      toast.push('ok', t('Đã hoàn tác — HV về lại {lop}', { lop: d.from.code }));
-    } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); setKetQua(null); lamMoi(); }
+      await api.post(`/classes/${classId}/hoan-tac-chuyen-ngay`, { dao: l.dao });
+      setSua((m) => ({ ...l.sua, ...m }));
+      setKetQua(null);
+      invalidate('/cases');
+      toast.push('ok', l.ngay ? t('Đã hoàn tác — HV về lại {lop}', { lop: d.from.code }) : t('Đã hoàn tác'));
+    } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); lamMoi(); }
   };
   /** N367: `giao` = trả lời từ hộp báo giao việc ("Chỉ chốt" = false; cả lượt hỏng → ném lại cho hộp hiện). Trống = chưa hỏi. */
   const chot = async (chiEm?: number[], giao?: boolean): Promise<void> => {
@@ -363,11 +370,10 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       const kqRieng = await guiTheoLo(url, null, LO_CHUYEN_NGAY_THUONG, setTienDo, rieng.map(dongLenh),
         (phan) => ({ kyVong: rieng.filter((r) => laNgay(r) && r.kv && phan.some((x) => x.studentId === r.e.id)).map(kvDong) }));
       const kq = { ok: [...kqLo.ok, ...kqRieng.ok], failed: [...kqLo.failed, ...kqRieng.failed], daChuyen: [...kqLo.daChuyen, ...kqRieng.daChuyen], dao: [...kqLo.dao, ...kqRieng.dao] };
-      if (kq.dao.length) toast.hoanTac(t('Đã chuyển {n} HV sang lớp mới', { n: kq.daChuyen.length }), () => hoanTacChuyenNgay(kq.dao), { key: `chuyen-ngay-${classId}` });
       const kv = nhom.filter((r) => r.kv && !laNgay(r) && !kq.failed.some((f) => f.studentId === r.e.id));
       const ok = [...kq.ok], failed = [...kq.failed];
       /* Kỳ vọng từng em (máy chủ chốt cả lô trong một tx — một em lỗi không được làm hỏng em khác). */
-      /* VH3 #5: mỗi lần lưu trả bản ghi đảo `dao` — MỘT toast Hoàn tác cho cả lượt (đảo ngược thứ tự); Case máy tạo chưa ghi nhận huỷ theo, Case đã ghi nhận giữ (báo). */
+      /* VH3 #5: mỗi lần lưu trả bản ghi đảo `dao` — vào nút Hoàn tác chung của lượt; Case máy tạo chưa ghi nhận huỷ theo, Case đã ghi nhận giữ (báo). */
       const daoKv: number[] = [];
       let huyKv = 0;
       const luuYKv: string[] = [];
@@ -380,22 +386,17 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
           if (!ok.includes(r.e.id)) ok.push(r.e.id);
         } catch (e: any) { failed.push({ studentId: r.e.id, message: e.message }); const i = ok.indexOf(r.e.id); if (i >= 0) ok.splice(i, 1); }
       }
-      if (daoKv.length) {
-        toast.hoanTac(huyKv ? t('Đã lưu Kỳ vọng {n} HV · huỷ {c} Case chưa có ghi nhận', { n: daoKv.length, c: huyKv }) : t('Đã lưu Kỳ vọng {n} HV', { n: daoKv.length }), async () => {
-          try {
-            for (const d of [...daoKv].reverse()) await api.post('/ky-vong/hoan-tac', { dao: d });
-            invalidate('/cases'); lamMoi();
-            toast.push('ok', t('Đã hoàn tác'));
-          } catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); }
-        }, { key: `ky-vong-${classId}` });
-      }
       for (const c of luuYKv) toast.push('info', dich(c));
       if (kv.length || rieng.some((r) => r.kv)) invalidate('/cases');
-      if (giao !== undefined && !ok.length && failed.length) {   // hộp ở lại; lý do từng HV vẫn ghi ở dòng của HV
+      if (giao !== undefined && !ok.length && failed.length && !kq.dao.length) {   // hộp ở lại; lý do từng HV vẫn ghi ở dòng của HV
         setLoi(Object.fromEntries(failed.map((f) => [f.studentId, f.message])));
         throw new Error(failed[0].message);
       }
-      ketThuc(ok, failed, 'chot', giao && !failed.length ? viec.length : 0);
+      /* "Thử lại n HV" là phần còn lại của cùng lượt → gộp vào lượt trước, vẫn một nút. */
+      const cu = chiEm && ketQua?.luot;
+      const luot: LuotChot = { ok: [...new Set([...(cu ? cu.ok : []), ...ok])], dao: [...(cu ? cu.dao : []), ...kq.dao, ...daoKv], ngay: !!(cu && cu.ngay) || kq.daChuyen.length > 0, huyKv: (cu ? cu.huyKv : 0) + huyKv,
+        sua: { ...(cu ? cu.sua : {}), ...Object.fromEntries(moi.filter((r) => ok.includes(r.e.id) && sua[r.e.id]).map((r) => [r.e.id, sua[r.e.id]])) } };
+      ketThuc(ok, failed, 'chot', giao && !failed.length ? viec.length : 0, luot);
     } catch (e: any) { if (giao !== undefined) throw e; toast.push('error', e.message); } finally { setBusy(false); setTienDo(null); }
   };
   /** `chiEm`: "Thử lại n em" sau lần lưu nháp lỗi một phần — chỉ gửi lại em lỗi, em đã lưu không gửi lại. */
@@ -1152,16 +1153,19 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       {dsLe.map(dongThe)}
     </div>
   ));
+  const hopKetQua = ketQua && (
+    <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2 text-[13px] font-semibold" style={{ borderColor: 'var(--line)' }}>
+      {ketQua.ok > 0 && <span className="text-ok">✓ {ketQua.loai === 'nhap' ? t('Đã lưu nháp {n} HV', { n: ketQua.ok }) : kemGiao(t('Đã chốt {n} HV', { n: ketQua.ok }), ketQua.giao ?? 0)}</span>}
+      {ketQua.loi > 0 && <span className="text-late">⚠ {t('{n} HV chưa lưu — xem lý do ở dòng', { n: ketQua.loi })}</span>}
+      {!!ketQua.luot?.huyKv && <span className="text-dim">{t('huỷ {c} Case chưa có ghi nhận', { c: ketQua.luot.huyKv })}</span>}
+      {!!ketQua.luot?.dao.length && <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => hoanTacLuot(ketQua.luot!)}>{t('Hoàn tác')}</button>}
+    </div>
+  );
   const than = (
     <>
       {thanhCt}
       {chon.size > 0 && !dt && (laQl ? apBar : nxChungO)}
-      {ketQua && (
-        <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2 text-[13px] font-semibold" style={{ borderColor: 'var(--line)' }}>
-          {ketQua.ok > 0 && <span className="text-ok">✓ {ketQua.loai === 'nhap' ? t('Đã lưu nháp {n} HV', { n: ketQua.ok }) : kemGiao(t('Đã chốt {n} HV', { n: ketQua.ok }), ketQua.giao ?? 0)}</span>}
-          {ketQua.loi > 0 && <span className="text-late">⚠ {t('{n} HV chưa lưu — xem lý do ở dòng', { n: ketQua.loi })}</span>}
-        </div>
-      )}
+      {hopKetQua}
       {!hien.length && <Empty title={locTam ? t('Đã xử lý hết các HV này') : loc === 'chua-chot' ? t('Mọi HV đã chốt') : loc === 'loi' ? t('Không còn HV lỗi') : t('Không còn HV chờ bàn giao')} />}
       {dsHien}
     </>
@@ -1219,7 +1223,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
           : [d.from.code, ...(d.nguoiChot ? [t('{ten} sẽ chốt', { ten: d.nguoiChot })] : [])],   /* N295 ⑯: việc giao cho người không chốt được — nói ai chốt */
           ghim: <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'trang', nhan: t('Mở ở trang riêng'), onChon: () => navigate(`/hoc-vien/lop/${classId}?xem=cuoi-khoa`) }]} /> }}
         chan={chan ? { trai: <span className="min-w-0 text-[13px] text-slate-300">{chanTrai}</span>, chinh: <span className="flex items-center gap-2 max-sm:w-full max-sm:[&>button]:flex-1">{chanNut}</span>, dongTren: dt && chon.size > 0 ? apSheet : undefined } : {}}>
-        <div className="mt-3 grid gap-2.5">{!ds.length ? <Empty title={t('Lớp chưa có học viên đang học')} /> : than}</div>
+        <div className="mt-3 grid gap-2.5">{!ds.length ? <>{hopKetQua}<Empty title={t('Lớp chưa có học viên đang học')} /></> : than}</div>
         {hopCon}
       </KhungPanel>
     );
@@ -1240,7 +1244,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
             {laQl && <span className="text-[13px] text-dim"><b className="tabular-nums text-slate-100">{daChot}/{ds.length}</b> {t('HV đã chốt')}</span>}
           </span>
         </div>
-        {!ds.length ? <Empty title={t('Lớp chưa có học viên đang học')} /> : <div className="grid gap-2.5 px-4 pb-4 max-sm:px-3">{than}</div>}
+        {!ds.length ? <>{hopKetQua && <div className="px-4 max-sm:px-3">{hopKetQua}</div>}<Empty title={t('Lớp chưa có học viên đang học')} /></> : <div className="grid gap-2.5 px-4 pb-4 max-sm:px-3">{than}</div>}
         {((chan && ds.length > 0) || (dt && chon.size > 0)) && (
           <div className="sticky bottom-0 z-20 border-t shadow-xl" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
             {dt && chon.size > 0 && (laQl ? apSheet : <div className="grid grid-cols-2 items-center gap-2 border-b px-3 py-2.5" style={{ borderColor: 'var(--accent)', background: 'var(--accent-soft)' }}>

@@ -534,7 +534,7 @@ export function viecPhKetLuanFt(p: Principal, classId: number, ds: readonly { si
 /** Câu báo người sửa khi còn Case Kỳ vọng đã có ghi nhận (giữ). */
 export const luuYGiuCaseKyVong = (giu: number) => (giu ? `Còn ${giu} Case Kỳ vọng đã có ghi nhận — giữ nguyên, người phụ trách xử lý.` : null);
 
-const LOAI_KY_VONG = 'ky_vong.luu';
+export const LOAI_KY_VONG = 'ky_vong.luu';
 /** Nhóm dòng chụp cho Hoàn tác một lần lưu Kỳ vọng — kết luận (em × lớp nguồn) + Case Kỳ vọng của em và các bảng con chúng đổi. */
 function dongChupKyVong(sids: readonly number[], classIds: readonly number[]): DongChup[] {
   const q = (n: number) => Array.from({ length: n }, () => '?').join(',');
@@ -571,6 +571,12 @@ export function hoanTacKyVong(p: Principal, daoVao: unknown) {
   const conn = db();
   const g = conn.prepare('SELECT * FROM ghi_dao WHERE id = ? AND loai = ?').get(Number(daoVao), LOAI_KY_VONG) as BanGhiDao | undefined;
   if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
+  daoKyVong(p, g);
+  return { ok: true as const };
+}
+/** Đảo một lần lưu Kỳ vọng — riêng (`hoanTacKyVong`) hoặc trong lượt chốt Cuối khoá (`hoanTacChuyenNgay`, Đợt 22b). */
+export function daoKyVong(p: Principal, g: BanGhiDao): void {
+  const conn = db();
   if (g.nguoi !== p.userId) throw loi(403, 'Chỉ người vừa lưu Kỳ vọng hoàn tác được.');
   if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw loi(409, 'Đã quá {n} phút — sửa Kỳ vọng trực tiếp.', { n: HOAN_TAC_PHUT });
   tx(() => {
@@ -578,5 +584,4 @@ export function hoanTacKyVong(p: Principal, daoVao: unknown) {
     daoLai(conn, g, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ky_vong_hoan_tac', entityType: g.bang === 'classes' ? 'class' : 'student', entityId: g.doi_tuong_id, after: { dao: g.id } });
   });
-  return { ok: true as const };
 }

@@ -531,7 +531,7 @@ export function mt0GiuaKhoa(p: Principal, lopId: number, hang: readonly { sid: n
   })));
 }
 
-export function huyMotLenh(p: Principal, l: any, why: string | null): void {
+export function huyMotLenh(p: Principal, l: any, why: string | null, /** Hoàn tác cả lượt: nơi gọi tính lại bổ trợ Final + MT0 một lần cho cả lô. */ lo = false): void {
   const conn = db();
   const r = conn.prepare(
     `UPDATE lenh_chuyen_lop SET trang_thai = 'huy', huy_boi = ?, huy_luc = ?, ly_do_huy = ?, sua_luc = ? WHERE id = ? AND trang_thai = 'cho'`,
@@ -547,12 +547,12 @@ export function huyMotLenh(p: Principal, l: any, why: string | null): void {
     writeAudit({ actorUserId: p.userId, action: 'cycle.buoc_tiep', entityType: 'learning_cycle', entityId: bt.id,
       before: { buocTiep: 'lo_trinh_moi', buocTiepHen: bt.buoc_tiep_hen ?? null }, after: { buocTiep: null, buocTiepHen: null, _nguon: 'Huỷ quyết định chuyển lớp' } });
   }
-  if (l.boi_canh === 'cuoi-khoa') dongBoCheTaiFinal(p, l.lop_nguon_id, [l.student_id]);   // PR-CT2 (§8): không còn quyết định → huỷ bổ trợ Final chưa ai đụng
+  if (!lo && l.boi_canh === 'cuoi-khoa') dongBoCheTaiFinal(p, l.lop_nguon_id, [l.student_id]);   // PR-CT2 (§8): không còn quyết định → huỷ bổ trợ Final chưa ai đụng
   /* N20: huỷ Lên FT Cuối khoá (cả T6–CN — không qua khoá cuối tuần) → MT0 chưa điểm huỷ theo, như khi sửa sang hướng khác (`dongBoMt0`). */
-  if (l.boi_canh === 'cuoi-khoa' && l.huong === 'fast_track') {
+  if (!lo && l.boi_canh === 'cuoi-khoa' && l.huong === 'fast_track') {
     const ma = (conn.prepare('SELECT programme_code FROM classes WHERE id = ? AND is_fast_track = 0').get(l.lop_nguon_id) as any)?.programme_code;
     if (ma) dongBoMt0(p.userId, [{ studentId: l.student_id, classId: l.lop_nguon_id, ma, huong: 'chua_quyet', mucTieu: null }]);
-  } else if (l.boi_canh === 'giua-khoa') mt0GiuaKhoa(p, l.lop_nguon_id, [{ sid: l.student_id, len: false, tuLen: l.huong === 'fast_track', mucTieu: null, doiTuan: true }]);
+  } else if (!lo && l.boi_canh === 'giua-khoa') mt0GiuaKhoa(p, l.lop_nguon_id, [{ sid: l.student_id, len: false, tuLen: l.huong === 'fast_track', mucTieu: null, doiTuan: true }]);
   const hv = conn.prepare('SELECT full_name FROM students WHERE id = ?').get(l.student_id) as any;
   writeAudit({ actorUserId: p.userId, action: 'lenh_chuyen.huy', entityType: 'student', entityId: l.student_id, entityLabel: hv?.full_name ?? null, before: { huong: l.huong, tuan: l.tuan_bat_dau }, after: { lyDo: why } });
 }

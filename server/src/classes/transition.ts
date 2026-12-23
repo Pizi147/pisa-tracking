@@ -99,7 +99,8 @@ export function lopKhacChiNhanh(p: Principal, classId: number) {
   const { optionCodes } = maUngVien(cls);
   const ds = optionCodes.length ? ungVienLop(classId, cls.branch_id, optionCodes, false, true) : [];
   const nt = nhanTinCacLop(ds, false, classId);   // N367: hộp báo giao việc
-  return ds.map((c) => ({ ...c, nhanTin: nt.get(c.id) ?? null }));
+  /* Đợt 24 mục 9: cùng phép kiểm lúc chốt (`raLenh`) — web báo ngay khi chọn lớp, trước hộp giao việc. */
+  return ds.map((c) => ({ ...c, nhanTin: nt.get(c.id) ?? null, chotDuoc: can(p, PERMISSIONS.CLASS_EDIT, { classId: c.id }) }));
 }
 
 export function transitionPlan(p: Principal, classId: number) {

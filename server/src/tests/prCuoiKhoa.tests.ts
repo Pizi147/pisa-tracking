@@ -250,7 +250,7 @@ export async function runPrCuoiKhoaTests(t: any) {
   const BO = new Set(['audit_logs', 'ghi_dao', 'notifications', 'moc_he_thong']);
   const bang = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).map((r) => r.name as string).filter((b) => !BO.has(b));
   const chup = () => new Map(bang.map((b) => [b, JSON.stringify(all(`SELECT rowid AS __r, * FROM "${b}" ORDER BY rowid`))]));
-  check('CK-7 · P1-09: chốt cả lớp "Ngay hôm nay" (2 HV, mỗi HV một lời gọi như web) → HV sang lớp mới + `dao`; Hoàn tác (lô sau trước) → mọi bảng y như trước; lần hai 409; GVCN / QL chi nhánh khác 403; tuần sau không chụp', () => thu(() => {
+  check('CK-7 · P1-09: chốt cả lớp "Ngay hôm nay" (2 HV, mỗi HV một lời gọi như web) → HV sang lớp mới + `dao`; Hoàn tác (lô sau trước) → mọi bảng y như trước; lần hai 409; GVCN / QL chi nhánh khác 403; tuần sau cũng có `dao`', () => thu(() => {
     const be = lop('BE', '2026-07-20'), ele = lop('ELE', '2026-09-28');
     ganGv(be, GV[0]); ganGv(ele, GV[1] ?? GV[0]);
     const [a, b] = [hocVien(be, 'BE'), hocVien(be, 'BE')];   // cả lớp đi hết → lớp thường tự kết thúc, Hoàn tác mở lại
@@ -293,7 +293,7 @@ export async function runPrCuoiKhoaTests(t: any) {
     console.log(`    (lớp nguồn sau khi chuyển hết: ${ttLop} → sau Hoàn tác: ${get('SELECT status FROM classes WHERE id = ?', be).status})`);
     const c = hocVien(be, 'BE');
     const tuanSau = htcn.chotCaLop(QL, be, { tuanChung: null, dongs: [{ studentId: c, huong: 'len_lop', toClassId: ele, tuan: '2026-09-28', lyDo: 'CK-7' }] });
-    assert(tuanSau.ok.includes(c) && !tuanSau.dao, `tuần sau không chụp: ${JSON.stringify(tuanSau)}`);
+    assert(tuanSau.ok.includes(c) && Number.isInteger(tuanSau.dao), `tuần sau cũng Hoàn tác được (Đợt 22b): ${JSON.stringify(tuanSau)}`);
     /* Đo đối chứng: cùng thao tác KHÔNG chụp (đường cũ) — em a lần nữa. */
     xoaNho(); const c0 = soCauSql(), r0 = soDongSql();
     lenh.raLenh(QL, { lopNguonId: be, boiCanh: 'cuoi-khoa', tuanChung: null, caLop: true, dongs: [{ studentId: a, huong: 'len_lop', toClassId: ele, tuan: homNay, lyDo: 'CK-7' }] });
@@ -332,7 +332,7 @@ export async function runPrCuoiKhoaTests(t: any) {
   /* Trang Cuối khoá (web): kiểm nguồn — chốt "Ngay hôm nay" không hỏi lại, có toast Hoàn tác; Kỳ vọng gửi từng em, Học viên không bắt kỹ năng. */
   check('CK-6 · CuoiKhoaLop: Ngay hôm nay không hộp xác nhận + toast Hoàn tác; Kỳ vọng từng HV; kvLoi giống máy chủ; chân chỉ tính dòng có lệnh', () => {
     const src = fs.readFileSync(path.join(ROOT, 'web/src/modules/classes/CuoiKhoaLop.tsx'), 'utf8') as string;
-    assert(!src.includes('setHoiNgay') && src.includes('toast.hoanTac(') && src.includes('/hoan-tac-chuyen-ngay'), 'chốt Ngay hôm nay phải có Hoàn tác, không hộp hỏi');
+    assert(!src.includes('setHoiNgay') && src.includes('hoanTacLuot(ketQua.luot!)') && src.includes('/hoan-tac-chuyen-ngay'), 'chốt Ngay hôm nay phải có Hoàn tác, không hộp hỏi');
     assert(src.includes('{ dong: [kvDong(r)] }') && src.includes('kyVong: rieng.filter((r) => laNgay(r)'), 'Kỳ vọng gửi từng HV; HV chuyển ngay gửi kèm lời gọi chuyển (rà PTA ②)');
     assert(!/hoc_sinh' && !x\.kv\.mon/.test(src), 'kvLoi bắt kỹ năng cho Học viên');
     assert(src.includes('coBaoPhKhiChot(huongLenh(r.x)!'), 'danh sách Trao đổi với PH phải dùng coBaoPhKhiChot');
