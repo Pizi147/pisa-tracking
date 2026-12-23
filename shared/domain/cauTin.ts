@@ -82,7 +82,7 @@ const DAU: Record<LoaiTinChuong, [BieuTuongTin, MauTin]> = {
 
 /** Đoạn đầu tiêu đề chỉ nói lại loại tin (câu đã nói) → bỏ. Đoạn lạ thì giữ, thà thừa chữ còn hơn mất. */
 const DAU_BO = new RegExp(`^(?:${['Việc mới', 'Đến lượt bạn', 'Mọi việc con đã xong', 'Đề nghị hạn mới', 'Quá hạn', 'Khẩn cấp', 'Sắp tới giờ hạn', 'Có kết quả', 'Xong', 'Dừng hẳn', 'Đã bỏ việc', 'Đổi người phụ trách',
-  'Vi phạm mới', 'Yêu cầu xử lý', 'Cần xử lý', 'Không xử lý vi phạm', 'Vi phạm bị trả lại', 'Lần xử lý bị trả lại', 'Cần làm lại bàn giao', 'HV mới', 'Nhận xét Speaking chấm chéo', 'TVV hỏi tình hình học tập',
+  'Vi phạm mới', 'Nhắc nhở mới', 'Yêu cầu xử lý', 'Cần xử lý', 'Không xử lý vi phạm', 'Vi phạm bị trả lại', 'Lần xử lý bị trả lại', 'Cần làm lại bàn giao', 'HV mới', 'Nhận xét Speaking chấm chéo', 'TVV hỏi tình hình học tập',
   'GVCN đã trả lời tình hình học tập', 'GV đã sửa', 'GV đã trả lời', 'GV đã xoá vi phạm', 'GVCN đã thu hồi', 'TVV đã rút yêu cầu', 'Gửi lại, không sửa',
   '.+ (?:trả lời bình luận|bình luận|nhắc bạn trong bình luận|đã thả cảm xúc|đã sửa kết quả|đã bỏ hoàn thành|đã xong)'].join('|')})$`);
 const DOAN_HAN = /^(?:hạn|trước|ghi nhận hoặc xử lý trước) (?:\d{2}:\d{2} )?(?:T\d |CN )?\d{2}\/\d{2}/;
@@ -228,8 +228,9 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
     // ---- để biết
     case 'vi_pham': {
       const so = d.ds.reduce((s, m) => s + Math.max(1, m.hv?.length ?? 0), 0);
-      if (so > 1) return biet(t('**{n} vi phạm** mới', { n: so }));
-      return hv ? biet(t('**{x}** có vi phạm mới', { x: hv }), [x.viec]) : nguyenChu();
+      const nhac = d.ds.every((m) => /^Nhắc nhở/.test(m.title ?? ''));
+      if (so > 1) return biet(nhac ? t('**{n} nhắc nhở** mới', { n: so }) : t('**{n} vi phạm** mới', { n: so }));
+      return hv ? biet(nhac ? t('**{x}** có nhắc nhở mới', { x: hv }) : t('**{x}** có vi phạm mới', { x: hv }), [x.viec]) : nguyenChu();
     }
     case 'vp_doi': {
       if (nhieu) return biet(t('**{n} vi phạm** đã đổi', { n: d.ds.length }));

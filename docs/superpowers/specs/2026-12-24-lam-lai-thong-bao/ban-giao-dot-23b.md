@@ -1,6 +1,6 @@
 # Bàn giao Đợt 23b · hộp chuông và tin góc màn (N397)
 
-Nhánh `claude/dot-23b-chuong-man-hinh-ecd2b1`, gồm cả 23a, đã gộp main tới Đợt 20c. Phần máy chủ: `ban-giao-dot-23a.md`. Khớp mockup và bảng trước → sau: `khop-khac.md`.
+Nhánh `claude/dot-23b-chuong-man-hinh-ecd2b1`, gồm cả 23a, đã gộp main tới Đợt 18. Phần máy chủ: `ban-giao-dot-23a.md`. Khớp mockup và bảng trước → sau: `khop-khac.md`.
 
 ## Đã bấm trên dữ liệu mẫu
 
@@ -17,6 +17,12 @@ Chữ to hơn làm vài dòng ngắt xấu, đã sửa cùng lúc:
 - Tên việc chỉ xuống dòng ở dấu "·", không ngắt giữa cụm.
 - Mũi tên của dòng gộp không rơi xuống dòng một mình.
 - Cột tên HV khi trải hẹp lại 10 px; lề phải tin góc màn hẹp lại 8 px.
+
+## Gộp với Đợt 18
+
+- Tin mới của Đợt 18 "Nhắc nhở mới · … · đã vào Lần 2" có câu riêng: "[HV] có nhắc nhở mới", nhiều thì "2 nhắc nhở mới". Lẫn vi phạm thì đếm chung là vi phạm.
+- `prDot23a`, phép "gộp nhiều nội dung": ghi hai vi phạm trước rồi mới xử lý, vì N384 cho vi phạm ghi sau tự vào lần còn dở. Điều kiểm không đổi.
+- Bỏ khoá "Yêu cầu bị từ chối" trong `ov15d.ts`: không màn nào còn dùng, lại khác bản Anh của chuông.
 
 ## Biết trước, chưa sửa
 

@@ -60,7 +60,6 @@ export const EN_OV15D = {
   'Việc cần bạn quyết — quá hạn ở đầu.': 'Tasks needing your decision — overdue first.',
   'Việc đầu tự mở bên phải; dòng gộp nhiều HV mở một panel.': 'The first task opens on the right; a grouped row opens one panel.',
   'Vào thẳng Công việc': 'Straight to Tasks',
-  'Yêu cầu bị từ chối': 'Rejected requests',
   'Đăng nhập là vào <b>Công việc</b>: một danh sách theo nhóm, quá hạn ở đầu, có ⚠.': 'Signing in opens <b>Tasks</b>: one list by group, overdue first, with ⚠.',
   'Chỉ lớp có vấn đề': 'Only classes with issues',
 } satisfies Record<string, Dich>;

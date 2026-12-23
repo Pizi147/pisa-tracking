@@ -136,6 +136,10 @@ export async function runPrDot23bTests(t: YThucTestKit) {
   const vp = (h: any, o = {}) => db('vi_pham', { ...h, ...LP, lop: 'FT 118', kind: 'discipline_de_biet', title: `Vi phạm mới · ${h.ten_hv} · Thiếu BTVN · Lan Phương ghi`, ...o });
   bang('vi_pham gộp', [vp(LONG), vp(HAN), vp(ANH)], '**3 vi phạm** mới |  | Lan Phương · FT 118', 'tam_giac/do');
   bang('vi_pham một', [vp(LONG)], '**Phạm Bảo Long** có vi phạm mới |  | Thiếu BTVN · Lan Phương · FT 118');
+  const nn = (h: any) => vp(h, { title: `Nhắc nhở mới · ${h.ten_hv} · đã vào Lần 2` });   // Đợt 18 (N384)
+  bang('nhắc nhở mới đã vào lần xử lý', [nn(LONG)], '**Phạm Bảo Long** có nhắc nhở mới |  | đã vào Lần 2 · Lan Phương · FT 118');
+  bang('nhắc nhở mới gộp', [nn(LONG), nn(HAN)], '**2 nhắc nhở** mới |  | Lan Phương · FT 118');
+  bang('nhắc nhở lẫn vi phạm', [nn(LONG), vp(HAN)], '**2 vi phạm** mới |  | Lan Phương · FT 118');
   bang('vi_pham ghi cả lô trong một tin', [vp(LONG, { hv: [LONG.hv[0], HAN.hv[0]] })], '**2 vi phạm** mới |  | Lan Phương · FT 118');
   bang('vp_doi một', [db('vp_doi', { ...LONG, ...LP, kind: 'discipline_de_biet', title: 'Không xử lý vi phạm · Phạm Bảo Long · Thiếu BTVN', body: 'đã nhắc nhở' })], '**Phạm Bảo Long** có vi phạm đã đổi |  | GVCN không xử lý · Lan Phương | «đã nhắc nhở»', 'quay/vang');
   /* Tin gắn với LỚP (không gắn một HV): máy chủ không trả `lop`, lớp nằm trong tiêu đề — chữ đúng như chỗ gửi (`lenhChuyen.ts`, `intake.ts`, `tuyenLe.ts`). */
