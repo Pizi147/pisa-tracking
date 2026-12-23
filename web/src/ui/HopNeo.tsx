@@ -25,7 +25,7 @@ export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4',
     /* Cao THẬT của nội dung. Chưa bị kẹp `maxHeight` → `offsetHeight`: `scrollHeight` tính cả MŨI (`mui`, nhô ra ngoài hộp ~10 px) nên cao đổi theo việc mũi
      * nằm ở đâu → vị trí đặt theo cao, cao đổi theo vị trí → vòng lặp vô tận, trang sập (hộp Tuần dạy, 24/11). Đang bị kẹp thì chỉ `scrollHeight` biết nội dung thật. */
     const cao = (viTriDang.current?.maxH ? hop.current?.scrollHeight : hop.current?.offsetHeight) ?? 0;
-    if (!r) return;
+    if (!r || !neo.current?.isConnected) return;   // ô neo vừa bị vẽ lại / gỡ: giữ chỗ đang đứng, không nhảy về góc màn
     const cach = mui ? 10 : 6;
     /* Mép trên dùng được = dưới thanh đầu trang (thanh xanh luôn hiện, trang cuộn trong `main`) — hộp không đè thanh đầu (PTA rà #1708). */
     const mepTren = Math.max(8, (document.querySelector('header.thanh-xanh')?.getBoundingClientRect().bottom ?? 0) + 8);
@@ -42,7 +42,8 @@ export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4',
     const vua = !!the && the.width >= rong + 16;
     const trai = vua ? Math.max(8, the.left + 8) : 8;
     const phai = vua ? Math.min(window.innerWidth, the.right) - 8 : window.innerWidth - 8;
-    const left = canh ? r.left - cach - rong : Math.max(trai, Math.min(mui ? r.left + r.width / 2 - 70 : r.left, phai - rong));
+    /* Sát mép phải (nút ở góc phải trang) → mép phải hộp thẳng mép phải nút. */
+    const left = canh ? r.left - cach - rong : Math.max(trai, Math.min(mui ? r.left + r.width / 2 - 70 : r.left, phai - rong, ...(r.left + rong > phai && r.right <= phai ? [r.right - rong] : [])));
     const muiX = r.left + r.width / 2 - left - 6;
     /* So với vị trí ĐÃ VẼ, không đặt state khi không đổi. Không dùng `setViTri(v => …)`: còn một cập nhật treo ở làn ưu tiên thấp (ResizeObserver / cuộn)
      * thì React tính lại hàng đợi từ trạng thái cũ, hàm luôn trả object MỚI → vẽ lại → effect này gọi lại → "Maximum update depth", trang sập
@@ -54,14 +55,21 @@ export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4',
   viTriDang.current = viTri;
   useLayoutEffect(datViTri);   // mỗi lần vẽ: nội dung đổi cao (thêm hàng, hiện lỗi) thì hộp vẫn nằm trong màn
   useEffect(() => {
-    const phim = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); ngoai.current(); } };
+    const phim = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      /* Esc từng lớp: đang ở hộp hỏi / lịch / danh sách mở TỪ hộp này thì lớp đó tự đóng, hộp này đứng yên (khung chứa ô neo thì không tính). */
+      const lop = document.activeElement?.closest('[role="dialog"], [data-noi-tren]');
+      if (lop && lop !== hop.current && !lop.contains(neo.current)) return;
+      e.stopPropagation(); e.preventDefault(); ngoai.current();
+    };
     document.addEventListener('keydown', phim, true);
     window.addEventListener('scroll', datViTri, true);
     window.addEventListener('resize', datViTri);
     /* Nội dung con tự đổi cao (tải xong, đổi kỹ năng) mà HopNeo không vẽ lại → đặt lại vị trí theo cỡ thật. */
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(datViTri);
     if (hop.current) ro?.observe(hop.current);
-    hop.current?.querySelector<HTMLElement>('select, button, input')?.focus({ preventScroll: true });
+    /* Ô `autoFocus` giữ focus; không thì phần tử đầu, bỏ qua ✕ ở đầu hộp. */
+    if (!hop.current?.contains(document.activeElement)) hop.current?.querySelector<HTMLElement>('select, button:not([data-dong-hop]), input')?.focus({ preventScroll: true });
     const o = neo.current;
     return () => {
       document.removeEventListener('keydown', phim, true);
