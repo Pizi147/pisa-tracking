@@ -112,7 +112,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
   /* Chuông → cuộn tới dòng, tô nhẹ rồi tắt. */
   useEffect(() => {
     if (!to || !data) return undefined;
-    document.getElementById(`bl-${to}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    khoi.current?.querySelector(`#bl-${to}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     const h = setTimeout(() => setTo(null), 2600);
     return () => clearTimeout(h);
   }, [to, !!data]);   // eslint-disable-line react-hooks/exhaustive-deps

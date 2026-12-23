@@ -24,4 +24,10 @@ export async function runPrDot24bTests(t: any) {
       assert(s.includes('` · ${con}s`') && !s.includes('(${con})'), f);
     }
   });
+
+  check('24B-7 · Tin cảm xúc / bình luận của Case: cuộn tới dòng trong khối của mình, không lấy dòng đầu tiên của cả trang (bản nền)', () => {
+    const s = doc('web/src/modules/congViec/BinhLuanViec.tsx');
+    assert(!s.includes('document.getElementById(`bl-${to}`)'), 'tìm cả trang → trúng bản nền');
+    assert(s.includes('khoi.current?.querySelector(`#bl-${to}`)?.scrollIntoView('), 'tìm trong khối');
+  });
 }
