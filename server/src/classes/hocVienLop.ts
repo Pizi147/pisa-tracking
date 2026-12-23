@@ -25,7 +25,7 @@ import { listCases, type MappedCase } from '../cases/cases.ts';
 import type { CaseChiTiet } from '../cases/caseLop.ts';
 import { allProgrammes } from '../normal/regular.ts';
 import { demLuuTru as demLuuTruChiDem } from './luuTru.ts';
-import { docViecTheoLop, emCoBacYThuc, nhapDiemTheoEm, viecHocVienTheoLop } from './dongHocVien.ts';
+import { docViecTheoLop, emCoBacYThuc, nhapDiemTheoEm, viecHocVienTheoLop, lan } from './dongHocVien.ts';
 import { coTheNhapThiThat, loTrinhChoKetQuaThi } from '../loTrinh/thiThat.ts';
 import { dsTvv } from '../students/students.ts';
 
@@ -217,7 +217,6 @@ export function danhSachHocVienLop(
    * Đợt 20 Việc 3 (N387): câu không chờ nhau đi chung lượt mạng. Mỗi `doc…` là phần thân hàm dưới dùng thật; `lan` giữ kết quả đã xong để các vòng gửi không tính lại.
    * `lopGon`: khi không tìm, tập lớp có ngay sau câu lớp (`lopTrongPhamVi`, cùng tập + thứ tự với `listClassSummaries`), không chờ các số đếm của lớp.
    */
-  const lan = <T,>(tinh: () => T): (() => T) => { let kq: { v: T } | null = null; return () => (kq ??= { v: tinh() }).v; };
   const q = (f.q ?? '').trim();
   const xt = lopXemTam(p, today);
   const lopToi = new Set(phanCong.map((a) => a.classId));

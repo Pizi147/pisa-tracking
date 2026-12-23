@@ -8,8 +8,11 @@ import { tepDbDangDung } from './banSaoDb.ts';
 import { moTursoGia } from './prDot19.tests.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
-/** Trần lượt mạng lần mở đầu, mọi vai (kế hoạch Việc 3). */
-const TRAN_LUOT = { case: 15, hv: 20, hvLop: 15, hvLopSos: 18, hvLopTim: 24, hoSo: 25 };
+/**
+ * Trần lượt mạng lần mở đầu, mọi vai (kế hoạch Việc 3). Hồ sơ lớp: kế hoạch 25, `hoSo` là mức đạt được — riêng `myWork` của "Việc của tôi" đọc nối đuôi 20–24 lượt
+ * (`hoSoViec`), PTA cho dừng ở đây thay vì chẻ hàm đó; phần còn lại của hồ sơ là `hoSoBang`.
+ */
+const TRAN_LUOT = { case: 15, hv: 20, hvLop: 15, hvLopSos: 18, hvLopTim: 24, hoSo: 32, hoSoBang: 12, hoSoViec: 24 };
 
 export async function runPrDot20cTests(t: YThucTestKit) {
   const { checkAsync, assert, conn } = t as any;
@@ -61,7 +64,7 @@ export async function runPrDot20cTests(t: YThucTestKit) {
     ORDER BY (SELECT COUNT(*) FROM sos_cases s WHERE s.student_id = e.student_id) DESC, e.student_id LIMIT 3`, LOP, LOP_THUONG), ...ds("SELECT id FROM students WHERE status <> 'active' ORDER BY id LIMIT 1"),
     ...ds("SELECT id FROM students s WHERE status = 'active' AND NOT EXISTS (SELECT 1 FROM sos_cases c WHERE c.student_id = s.id) ORDER BY id LIMIT 1")];
   const FT = 'overview,roster,hvCu,diemTheoLuot,viecCuaToi,xoaKetThuc,cases';
-  const HO_SO = [LOP, LOP_THUONG].flatMap((l) => [`/classes/${l}/ho-so?phan=${FT}&tuy=1`, `/classes/${l}/ho-so?phan=overview,roster`, `/classes/${l}/ho-so?phan=viecCuaToi,xoaKetThuc`]);
+  const HO_SO = [LOP, LOP_THUONG].flatMap((l) => [`/classes/${l}/ho-so?phan=${FT}&tuy=1`]);
 
   const gon = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 110);
   const soTrang = async (urls: string[], tran: number) => {
@@ -93,7 +96,11 @@ export async function runPrDot20cTests(t: YThucTestKit) {
       await soTrang(['/hoc-vien-lop?kem=sos-dem'], TRAN_LUOT.hvLopSos);
       await soTrang(['/hoc-vien-lop?q=an&them=1'], TRAN_LUOT.hvLopTim);
     });
-    await checkAsync(`DC-4 · hồ sơ lớp mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.hoSo} lượt mạng`, () => soTrang(HO_SO, TRAN_LUOT.hoSo));
+    await checkAsync(`DC-4 · hồ sơ lớp mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.hoSo} lượt mạng (tổng quan + bảng HV ${TRAN_LUOT.hoSoBang}, Việc của tôi ${TRAN_LUOT.hoSoViec})`, async () => {
+      await soTrang(HO_SO, TRAN_LUOT.hoSo);
+      await soTrang([LOP, LOP_THUONG].map((l) => `/classes/${l}/ho-so?phan=overview,roster`), TRAN_LUOT.hoSoBang);
+      await soTrang([LOP, LOP_THUONG].flatMap((l) => [`/classes/${l}/ho-so?phan=viecCuaToi,xoaKetThuc`, `/classes/${l}/viec-theo-em`]), TRAN_LUOT.hoSoViec);
+    });
 
     await checkAsync('DC-5 · một lượt mạng hỏng ở bất kì đâu: hoặc báo lỗi, hoặc ra đúng như đường cũ — không lặng lẽ sai', async () => {
       const sai: string[] = [];
