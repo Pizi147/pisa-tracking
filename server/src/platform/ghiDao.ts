@@ -1,4 +1,4 @@
-import { db } from '../db.ts';
+import { db, docTruocGhi } from '../db.ts';
 import { conflict, loi, nowIso } from '../util.ts';
 import { LOAI_CUA_BANG, donViec } from '../worklist/giaoViec.ts';
 
@@ -23,12 +23,27 @@ function docTheoRowid(conn: any, bang: string, rowids: readonly unknown[]): Map<
   return co;
 }
 
+const CHUP = (bang: string, dk: string) => `SELECT rowid AS __r, * FROM ${bang} WHERE ${dk}`;
+const ROWID = (bang: string, dk: string) => `SELECT rowid AS r FROM ${bang} WHERE ${dk}`;
+const ROWID_SAU = (bang: string, dk: string) => `SELECT rowid AS __r FROM ${bang} WHERE ${dk}`;
+
 export class GhiDao {
   muc: Muc[] = [];
   constructor(private conn: any) {}
+  /** Đợt 21: gửi trước, một lượt, các câu mà `sua` / `xoa` / `theoDoi` sắp hỏi (`docTruocGhi`, db.ts). */
+  docCho(ds: readonly DongChup[]): void {
+    docTruocGhi(ds.flatMap((d) => [...(d.k !== 'them' ? [() => this.conn.prepare(CHUP(d.bang, d.dk)).all(...d.args)] : []),
+      ...(d.k !== 'sua' ? [() => this.conn.prepare(ROWID(d.bang, d.dk)).all(...d.args)] : [])]), true);
+  }
+  /** Đợt 21: như trên cho lần hỏi SAU thao tác của `theoDoi`. */
+  docChoSau(ds: readonly Pick<DongChup, 'bang' | 'dk' | 'args'>[]): void {
+    docTruocGhi(ds.map((d) => () => this.conn.prepare(ROWID_SAU(d.bang, d.dk)).all(...d.args)), true);
+  }
+  /** Đợt 21: đọc lại các dòng đã chụp, mọi bảng một lượt. */
+  private docChoSo(): void { if (this.muc.length > 1) docTruocGhi(this.muc.map((m) => () => docTheoRowid(this.conn, m.bang, m.truoc.map((d) => d.__r))), true); }
   /** Chụp NGUYÊN dòng sắp bị sửa (gọi TRƯỚC thao tác). */
   sua(bang: string, dieuKien: string, ...args: unknown[]): void {
-    this.suaDong(bang, this.conn.prepare(`SELECT rowid AS __r, * FROM ${bang} WHERE ${dieuKien}`).all(...args) as Dong[]);
+    this.suaDong(bang, this.conn.prepare(CHUP(bang, dieuKien)).all(...args) as Dong[]);
   }
   /** Như `sua` nhưng dòng đã đọc sẵn (lưu nhiều lớp đọc một lần cho cả lô): mỗi dòng phải có `__r` và đúng thứ tự cột `rowid AS __r, *`. */
   suaDong(bang: string, truoc: Dong[]): void {
@@ -41,19 +56,20 @@ export class GhiDao {
   }
   /** Chụp NGUYÊN dòng sắp bị XOÁ (gọi TRƯỚC thao tác) — đảo chèn lại. */
   xoa(bang: string, dieuKien: string, ...args: unknown[]): void {
-    const truoc = this.conn.prepare(`SELECT rowid AS __r, * FROM ${bang} WHERE ${dieuKien}`).all(...args) as Dong[];
+    const truoc = this.conn.prepare(CHUP(bang, dieuKien)).all(...args) as Dong[];
     if (truoc.length) this.muc.push({ k: 'xoa', bang, truoc, sau: [] });
   }
   /** Chạy `fn`; dòng MỚI xuất hiện trong `bang WHERE dieuKien` ghi là "thêm" (đảo xoá đi). */
   theoDoi<T>(bang: string, dieuKien: string, args: unknown[], fn: () => T): T {
-    const co = new Set((this.conn.prepare(`SELECT rowid AS r FROM ${bang} WHERE ${dieuKien}`).all(...args) as any[]).map((x) => x.r));
+    const co = new Set((this.conn.prepare(ROWID(bang, dieuKien)).all(...args) as any[]).map((x) => x.r));
     const kq = fn();
-    const moi = (this.conn.prepare(`SELECT rowid AS __r FROM ${bang} WHERE ${dieuKien}`).all(...args) as Dong[]).filter((x) => !co.has(x.__r));
+    const moi = (this.conn.prepare(ROWID_SAU(bang, dieuKien)).all(...args) as Dong[]).filter((x) => !co.has(x.__r));
     if (moi.length) this.muc.push({ k: 'tao', bang, truoc: moi, sau: [] });
     return kq;
   }
   /** Chụp trạng thái SAU thao tác của mọi dòng đã ghi (gọi SAU thao tác, trước khi lưu). */
   chot(): void {
+    this.docChoSo();
     for (const m of this.muc) {
       const co = docTheoRowid(this.conn, m.bang, m.truoc.map((d) => d.__r));
       m.sau = m.truoc.map((d) => co.get(d.__r) ?? { __r: d.__r, __mat: 1 });
@@ -70,6 +86,7 @@ export class GhiDao {
   }
   /** PR-54 (N273 23): chụp rộng thao tác vừa sửa vừa xoá (gọi SAU thao tác) — dòng "sửa" đã mất thành "xoá" (đảo chèn lại, sau cùng); dòng "xoá" còn nguyên thì bỏ. `bang`: chỉ bảng đó (mỗi nhóm một câu đọc). */
   xoaThat(bang?: string): void {
+    this.docChoSo();   // `boKhongDoi` sau đó hỏi cùng các câu này
     const mat: Muc[] = [], tao = rowidTao(this.muc);
     for (const m of this.muc) {
       if (m.k === 'tao' || (bang && m.bang !== bang)) continue;

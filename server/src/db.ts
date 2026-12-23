@@ -494,12 +494,13 @@ export function docKhiMo(ds: readonly (() => unknown)[]): void {
   const doi = doiHienTai();
   if (doi && !dangGom) doi.docMo = ds;
 }
-export function docTruocGhi(ds: readonly (() => unknown)[]): void {
+/** `mot`: kết quả chỉ dùng một lần (chụp để Hoàn tác) — bảng nguồn đổi thì không đọc lại. */
+export function docTruocGhi(ds: readonly (() => unknown)[], mot = false): void {
   const doi = doiHienTai();
   if (!doi || dangGom) return;
   const { gop } = doi;
   if (!gop.trong && !khoTruoc(true)) return;   // ngoài request: không có chỗ giữ kết quả
-  try { chayGom(ds, (c) => (gop.trong ? gop.docTruoc(c) : guiTruoc(nguonDoc.get(Object.getPrototypeOf(doi) as object)!, c))); } catch (e) {
+  try { chayGom(ds, (c) => (gop.trong ? gop.docTruoc(c, mot) : guiTruoc(nguonDoc.get(Object.getPrototypeOf(doi) as object)!, c))); } catch (e) {
     console.warn(`[turso] gửi trước câu đọc hỏng, đọc lẻ từng câu: ${(e as Error).message}`);   // giao dịch mất thì câu ghi kế tiếp báo lỗi (`chanGhiLe`)
   }
 }

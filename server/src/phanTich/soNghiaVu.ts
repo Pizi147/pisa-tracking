@@ -3,7 +3,7 @@
  * Mỗi bài phải chấm / việc có hạn = một dòng `nghia_vu`. Tệp này TÍNH dòng từ dữ liệu gốc bằng chính hàm luật đang có (`skillCells`,
  * `regularSkillViews`, `mocTreNhapDiem`, `kyNangPhuTrach`, `luatBai.ts`) rồi ghi sổ (`ghiSo`). Trạng thái (Đúng hạn / Làm muộn / Chưa làm) tính lúc đọc.
  */
-import { DS_JSON, db, ghiNhe, henTruocCommit } from '../db.ts';
+import { DS_JSON, db, docTruocGhi, ghiNhe, henTruocCommit } from '../db.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
@@ -82,9 +82,11 @@ export function tinhBaiNhieu(ids: readonly number[]): Map<number, DongNv[]> {
   ).all(JSON.stringify(ids)) as any[];
   if (!rows.length) return out;
   const today = demoToday();
+  const sids = [...new Set(rows.map((r) => r.student_id as number))];
+  /* Đợt 21: câu đọc không chờ nhau đi một lượt (chỉ trong giao dịch gộp; câu đã gửi trước thì không gửi lại). */
+  docTruocGhi([() => loadBundle(rows.map((r) => r.id as number), { boCase: true }), () => allProgrammes(), () => docGhiDanh(sids), () => lopDayDu(), () => khoangTamDung(sids), () => giaoCham()]);
   const bundle = loadBundle(rows.map((r) => r.id as number), { boCase: true });
   const programmes = allProgrammes();
-  const sids = [...new Set(rows.map((r) => r.student_id as number))];
   const ghiDanh = new Map<number, GhiDanh[]>();
   for (const e of docGhiDanh(sids)) (ghiDanh.get(e.student_id) ?? ghiDanh.set(e.student_id, []).get(e.student_id)!).push({ lop: e.class_id, tu: e.tu, den: e.den });
   const lopCo = [...new Set([...rows.map((r) => r.class_id as number), ...[...ghiDanh.values()].flat().map((g) => g.lop)])];

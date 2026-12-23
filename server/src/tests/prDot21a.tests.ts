@@ -7,10 +7,10 @@ import Database from 'libsql';
 import { LuongGop, BANG_TRIGGER_GHI } from '../platform/giaoDichGop.ts';
 import { chepDbKiem } from './banSaoDb.ts';
 import { moTursoGia, type TursoGia } from './prDot19.tests.ts';
+import { TRAN_LUOT_GHI } from './tocDoDuong.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
-/** Trần lượt mạng một lần lưu ô điểm (mục tiêu Việc 5; trước Đợt 21: 80, dữ liệu mẫu 50–107). */
-const TRAN_O_DIEM = 25;
+const { oDiem: TRAN_O_DIEM, phanCong: TRAN_PHAN_CONG } = TRAN_LUOT_GHI;
 
 type Ban = { ten: string; gop: boolean; gia: TursoGia; c: Database.Database; tep: Database.Database; duong: string; thuMuc: string };
 type Tra = { ma: number; than: string; luot: number; cau: string[] };
@@ -158,6 +158,59 @@ export async function runPrDot21aTests(t: YThucTestKit) {
       assert(!sai.length, sai.join('\n      '));
     });
 
+    /** Trang phân công theo bản MỚI (hai bản giống nhau từng bảng). */
+    const trangPc = async () => JSON.parse((await goi(moi, HEAD, 'GET', '/hoc-vien-lop/phan-cong')).than) as { lop: any[]; gv: any[] };
+    /** Đổi GV một môn của lớp: dòng gửi `/phan-cong/luu`; `n` chọn GV mới. null = lớp không đổi được. */
+    const doiGv = (tr: { lop: any[]; gv: any[] }, lopId: number, n = 0) => {
+      const l = tr.lop.find((x) => x.id === lopId);
+      for (const [i, sl] of (l?.slots ?? []).entries()) {
+        if (!sl.skill || l.slots.some((x: any, j: number) => j !== i && x.userId === sl.userId)) continue;
+        const gvMoi = tr.gv.filter((g) => !g.nghi && g.kyNang.includes(sl.skill) && !l.slots.some((x: any) => x.userId === g.id));
+        if (!gvMoi.length) continue;
+        if (l.slots.some((x: any, j: number) => j !== i && x.userId === l.slots[0].userId) || !l.slots.some((x: any) => !x.skill && x.userId === sl.userId)) {
+          return { classId: l.id, phienBan: l.phienBan, slots: l.slots.map((x: any, j: number) => (j === i ? { ...x, userId: gvMoi[n % gvMoi.length].id } : x)) };
+        }
+      }
+      return null;
+    };
+    const HOM_NAY = { loai: 'hom-nay' };
+
+    await checkAsync(`GG-10 · Lưu phân công (một lớp, hai lớp, từ tuần sau, phiên bản cũ) + Hoàn tác: câu trả lời và MỌI bảng giống bản cũ; một lớp không quá ${TRAN_PHAN_CONG} lượt mạng`, async () => {
+      const lopDoi = (await trangPc()).lop.filter((l) => l.soHv > 0).map((l) => l.id as number);
+      const tuan = mot('SELECT id FROM report_periods WHERE week_start > ? ORDER BY week_start LIMIT 1 OFFSET 1', demoToday()).id as number;
+      const vuot: string[] = []; let motLop = 0, haiLop = 0, cho = 0, hoan = 0, cuNhieu = 0;
+      const { sai, ma } = await chayDoi(async (lam) => {
+        for (const [n, id] of lopDoi.slice(0, 10).entries()) {
+          const tr = await trangPc(), a = doiGv(tr, id, n), kem = n % 4 === 1 ? doiGv(tr, lopDoi[(n + 5) % lopDoi.length], n) : null;
+          if (!a) continue;
+          const tuanSau = n % 4 === 2;
+          const body = { lop: kem ? [a, kem] : [a], hieuLuc: tuanSau ? { loai: 'tuan', tuanId: tuan } : HOM_NAY };
+          const [x, y] = await lam(HEAD, 'POST', '/phan-cong/luu', body);
+          await lam(HEAD, 'POST', '/phan-cong/luu', body);   // người thứ hai gửi phiên bản đã cũ
+          if (x.ma !== 200) continue;
+          if (kem) haiLop++; else if (tuanSau) cho++; else { motLop++; cuNhieu = Math.max(cuNhieu, y.luot); if (x.luot > TRAN_PHAN_CONG) vuot.push(`lớp ${id}: ${x.luot} lượt mạng, ${x.cau.length} câu (đường cũ ${y.luot})`); }
+          const lo = JSON.parse(x.than).lo;
+          if (n % 2 && lo) { const [h] = await lam(HEAD, 'POST', '/phan-cong/hoan-tac', { lo }); if (h.ma === 200) hoan++; }
+        }
+      });
+      assert(motLop >= 3 && haiLop >= 1 && cho >= 1 && hoan >= 2 && (ma[409] ?? 0) >= 4 && cuNhieu > TRAN_PHAN_CONG, `ca vô nghĩa: ${JSON.stringify({ motLop, haiLop, cho, hoan, ma, cuNhieu })}`);
+      assert(!sai.length && !vuot.length, [...vuot, ...sai].join('\n      '));
+    });
+
+    await checkAsync('GG-12 · người khác đổi phân công đúng lúc giữa câu kiểm đầu và `BEGIN` → 409 như bản cũ (đọc lại SAU khi giữ khoá ghi), không đổi gì', async () => {
+      const tr = await trangPc(), a = tr.lop.map((l) => doiGv(tr, l.id)).find((x) => x)!, cuMo = LuongGop.prototype.mo;
+      const chen = (b: Ban) => b.tep.prepare("UPDATE teacher_assignments SET status = 'ended', effective_to = '2020-01-01' WHERE id = (SELECT MIN(id) FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND skill IS NOT NULL)").run(a.classId);
+      let lan = 0, lanCu = 0;
+      const { sai, ma } = await chayDoi(async (lam) => {
+        LuongGop.prototype.mo = function (...x) { if (!lan++) chen(moi); return cuMo.apply(this, x); };
+        const execCu = cu.c.exec;
+        (cu.c as any).exec = function (this: any, sql: string) { if (/^BEGIN/.test(sql) && !lanCu++) chen(cu); return execCu.call(this, sql); };
+        try { await lam(HEAD, 'POST', '/phan-cong/luu', { lop: [a], hieuLuc: HOM_NAY }); } finally { LuongGop.prototype.mo = cuMo; delete (cu.c as any).exec; }
+      });
+      assert(lan >= 1 && lanCu >= 1 && ma[409] === 1, `phải 409: ${JSON.stringify({ lan, lanCu, ma })}`);
+      assert(!sai.length, sai.join('\n      '));
+    });
+
     await checkAsync('GG-5 · luồng mất ở bất kì câu ghi nào giữa giao dịch → báo lỗi, KHÔNG ghi lẻ dòng nào; lưu lại thì được', async () => {
       const l = LUOT[3], url = oDiem(l, 'listening');
       await goi(moi, HEAD, 'PUT', url, { rawScore: 36, lyDo: 'x' });
@@ -232,6 +285,31 @@ export async function runPrDot21aTests(t: YThucTestKit) {
         const xoa = await thu(() => { const n = demCon(); ghi('DELETE FROM zz_cha WHERE id = 2'); return [n, demCon()]; });
         if (xoa.e || JSON.stringify(xoa.v) !== '[2,1]') sai.push(`xoá cha: ${xoa.e} · ${JSON.stringify(xoa.v)}`);
       } finally { console.error = loi; }
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('GG-13 · phân công, chuyển lớp: luồng mất ở bất kì câu ghi nào giữa giao dịch → báo lỗi, KHÔNG ghi lẻ dòng nào; lưu lại thì được', async () => {
+      const tr = await trangPc(), pc = tr.lop.map((l) => doiGv(tr, l.id)).filter((x) => x).at(-1)!;
+      const h = moi.tep.prepare("SELECT student_id AS s, class_id AS c FROM enrollments WHERE status = 'active' AND class_id IN (SELECT value FROM json_each(?)) ORDER BY student_id DESC LIMIT 1").get(JSON.stringify(tr.lop.map((l) => l.id))) as any;
+      const sai: string[] = [], loi = console.error, canh = console.warn;
+      for (const [ten, url, body] of [['phân công', '/phan-cong/luu', { lop: [pc], hieuLuc: HOM_NAY }],
+        ['chuyển lớp', `/students/${h.s}/transfer`, { toClassId: tr.lop.find((l) => l.id !== h.c)!.id, tuan: demoToday(), lyDo: 'đổi giờ' }]] as [string, string, unknown][]) {
+        const mau = await goi(cu, HEAD, 'POST', url, body);
+        const chuGhi = [...new Set(mau.cau.flatMap((c) => /^\s*((?:INSERT(?: OR \w+)? INTO|UPDATE|DELETE FROM) \w+)/.exec(c)?.[1] ?? []))].filter((c) => !/moc_he_thong|sessions/.test(c));
+        const truoc = bang(moi.tep); let loiThat = 0;
+        console.error = () => {}; console.warn = () => {};
+        try {
+          for (const chu of chuGhi) {
+            await moi.gia.cheDo({ boLuongKhiThay: chu });
+            const r = await goi(moi, HEAD, 'POST', url, body);
+            await moi.gia.cheDo({});
+            const doi = [...bang(moi.tep)].filter(([k, ds]) => ds.join('\n') !== truoc.get(k)!.join('\n')).map(([k]) => k);
+            if (r.ma < 500 || doi.length) { sai.push(`${ten} · ${chu}: ${r.ma}, bảng đã đổi: ${doi.join(', ') || 'không'}`); if (doi.length) break; } else loiThat++;
+          }
+        } finally { console.error = loi; console.warn = canh; await moi.gia.cheDo({}); }
+        const r = await goi(moi, HEAD, 'POST', url, body);
+        if (mau.ma !== 200 || r.ma !== 200 || loiThat < 5) sai.push(`${ten}: bản cũ ${mau.ma}, lưu lại ${r.ma} ${r.than.slice(0, 120)}, ${loiThat} lần hỏng / ${chuGhi.length} câu`);
+      }
       assert(!sai.length, sai.join('\n      '));
     });
 

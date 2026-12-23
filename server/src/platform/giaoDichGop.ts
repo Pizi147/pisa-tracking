@@ -23,7 +23,8 @@ export const SQL_XOA_LAN = `SELECT lower(p."table") AS cha, lower(m.name) AS con
 const DOC_KEM_TOI_DA = 4;
 
 type Bang = { cot: string[]; dong: unknown[][] };
-type O = CauDoc & { chu: Set<string>; kq?: Bang; thua: number };
+/** `mot`: câu chỉ dùng một lần (chụp để Hoàn tác) — hết hạn thì không đọc lại kèm. */
+type O = CauDoc & { chu: Set<string>; kq?: Bang; thua: number; mot?: boolean };
 
 export class KhoGop {
   private kho = new Map<string, O>();
@@ -37,16 +38,16 @@ export class KhoGop {
   khoa(sql: string, args: unknown[]): string | null { return KHONG_NHO.test(sql) ? null : khoaCau(sql, args); }
   lay(khoa: string | null): Bang | undefined {
     const o = khoa === null ? undefined : this.kho.get(khoa);
-    if (o) o.thua = 0;
+    if (o && !o.mot) o.thua = 0;
     return o?.kq;
   }
-  dat(khoa: string, c: CauDoc, kq: Bang): void {
+  dat(khoa: string, c: CauDoc & { mot?: boolean }, kq: Bang): void {
     const cu = this.kho.get(khoa);
     if (cu) cu.kq = kq; else this.kho.set(khoa, { ...c, kq, thua: 0, chu: new Set(c.sql.toLowerCase().match(/\w+/g)) });
   }
   /** Câu đã mất hiệu lực, đọc lại cùng lượt với câu đang cần. */
   hetHan(tru: ReadonlySet<string | null>): [string, CauDoc][] {
-    return [...this.kho].flatMap(([k, o]): [string, CauDoc][] => (o.kq || tru.has(k) || o.thua++ >= DOC_KEM_TOI_DA ? [] : [[k, o]]));
+    return [...this.kho].flatMap(([k, o]): [string, CauDoc][] => (o.kq || o.mot || tru.has(k) || o.thua++ >= DOC_KEM_TOI_DA ? [] : [[k, o]]));
   }
   /** Trước mỗi câu ghi: bỏ kết quả của câu đọc nhắc tới bảng sắp đổi, kể cả bảng do trigger ghi và dòng con xoá theo. Câu không rõ bảng → bỏ hết. */
   ghi(sql: string): void {
@@ -59,7 +60,7 @@ export class KhoGop {
 }
 
 export type KetQuaGhi = { changes: number; lastInsertRowid: number };
-type Buoc = CauDoc & { khoa?: string | null; ghi?: boolean; cho?: boolean; nhe?: string | null; xong?: (r: KetQuaGhi & Bang) => void };
+type Buoc = CauDoc & { khoa?: string | null; mot?: boolean; ghi?: boolean; cho?: boolean; nhe?: string | null; xong?: (r: KetQuaGhi & Bang) => void };
 type KetQuaBuoc = { cols: { name: string }[]; rows: GiaTri[][]; affected_row_count: number; last_insert_rowid: string | null };
 
 export class LuongGop {
@@ -95,8 +96,8 @@ export class LuongGop {
     return ra!;
   }
   /** Gửi nhiều câu đọc một lượt; câu lỗi thì bỏ qua (nơi gọi thật đọc lẻ và tự báo lỗi). */
-  docTruoc(ds: readonly CauDoc[]): void {
-    const b = this.cauDoc(ds);
+  docTruoc(ds: readonly CauDoc[], mot = false): void {
+    const b = this.cauDoc(ds).map((x) => ({ ...x, mot }));
     this.gui([...this.lay(), ...b, ...this.docLai(b.map((x) => x.khoa!))]);
   }
   /**
