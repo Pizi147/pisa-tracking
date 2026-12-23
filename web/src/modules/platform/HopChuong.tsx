@@ -55,15 +55,15 @@ export const chuCau = (c: CauTin) => [c.dau.map((x) => x.chu).join(''), c.viec, 
 
 /** Ruột một dòng: ảnh người làm + dấu (máy gửi: ô tròn có dấu; để biết: biểu tượng nhỏ) và câu. Tin góc màn dùng chung; `gon` = chỉ câu và việc. */
 export function ThanTin({ d, c, gon = false }: { d: DongTin; c: CauTin; gon?: boolean }) {
-  const n = d.ds[0], dau = <Ic d={IC_TIN[c.bieuTuong]} />;
+  const n = d.ds[0], dau = <Ic d={IC_TIN[c.bieuTuong]} />, mui = d.traiDuoc && !gon && <Ic d={IC_XUONG} className="ic tbc-xuong" />;
   return (
     <>
       {!d.cuaBan ? <span aria-hidden className={`tbc-ico ${c.mau}`}>{dau}</span>
         : n.ten_boi ? <span aria-hidden className="tbc-anh"><AnhNguoi id={n.boi} ten={n.ten_boi} co={40} /><em className={c.mau}>{dau}</em></span>
         : <span aria-hidden className={`tbc-anh o ${c.mau}`}>{dau}</span>}
       <span className="tbc-than">
-        <span className="tbc-cau">{c.dau.map((x, i) => (x.dam ? <b key={i}>{x.chu}</b> : x.chu))}{d.traiDuoc && !gon && <Ic d={IC_XUONG} className="ic tbc-xuong" />}</span>
-        {c.viec && <span className="tbc-viec">{c.viec}</span>}
+        <span className="tbc-cau">{c.dau.map((x, i) => (x.dam ? <b key={i}>{x.chu}</b> : x.chu))}{!c.viec && mui}</span>
+        {c.viec && <span className="tbc-viec">{c.viec}{mui}</span>}
         {!gon && c.duoi.length > 0 && <span className="tbc-phu">{c.duoi.map((x, i) => <span key={i} className={x.mau}>{x.chu}</span>)}</span>}
         {!gon && c.loiNhan && <span className="tbc-loi">{dich(c.loiNhan)}</span>}
       </span>

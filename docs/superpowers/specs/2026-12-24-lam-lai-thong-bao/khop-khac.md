@@ -1,0 +1,44 @@
+# Đợt 23 phần web (N397): khớp / khác mockup `thiet-ke/v64/chuong.html`
+
+Ảnh cặp mockup | web ở scratchpad phiên 23b, thư mục `cap/` (không commit, K14). Tin mẫu mang tên trong mockup, ngày 24/12/26.
+
+| Khung | Thành phần | Ảnh | Đánh giá |
+|---|---|---|---|
+| a · Sau | Đầu hộp: tên, Đã xem hết, ✕; ba tab, số cạnh Đang theo dõi | 1 | KHỚP |
+| a · Sau | Tin của bạn: ảnh 40 px + dấu loại, ba hàng, hạn hôm nay vàng cam, giờ + chấm bên phải | 1 | KHỚP |
+| a · Sau | Vòng ảnh người | 1 | KHÁC (GIỮ): dùng ảnh người chung của app (nền xám có viền, có ảnh đại diện thì hiện ảnh); mockup vẽ nền xanh nhạt không viền |
+| a · Sau | Tin để biết: biểu tượng nhỏ, câu có số, người làm · lớp | 1 | KHỚP |
+| a · Sau | Chân: +n tin cũ, Xem tất cả | 1 | KHỚP |
+| b | Dòng gộp đang trải: từng HV, việc, giờ | 1 | KHỚP |
+| b | Rê một dòng: nền xám, ✓ và Đánh dấu thay giờ + chấm | 1 | KHỚP |
+| b | Tin góc màn: một tin, nhiều tin, "+2 tin nữa" | 2 | KHỚP |
+| c | Tư vấn viên, Head, Admin | 3 | KHỚP |
+| d | Đã xem hết: chữ nhạt, nút Đã xem hết ẩn | 4 | KHỚP |
+| d | Đang theo dõi, Đã đánh dấu (có tin, rỗng) | 4 | KHỚP |
+| d | Chưa có thông báo | 4 | KHỚP; dòng mời bật thông báo chỉ hiện khi máy chưa bật nên ảnh web không có |
+| d | Đang tải, Lỗi tải + Thử lại | 4 | KHỚP |
+| e | Xem tất cả, nhiều nhóm ngày | 5 | KHỚP |
+| e | Nền tối, hộp và góc màn | 2, 6 | KHỚP |
+| | Bố cục cũ có đầu nhóm kèm "· dd/mm", chip loại tin, số tổng cạnh "Thông báo" | | BỎ theo mockup và thiết kế mục 4 |
+
+16 dòng: 14 KHỚP, 1 KHÁC (giữ mẫu chung), 1 BỎ theo thiết kế.
+
+## Thao tác TRƯỚC → SAU
+
+| Thao tác | Trước | Sau |
+|---|---|---|
+| Bấm một tin | mở đúng việc, thành đã xem, hộp đóng | giữ |
+| Nhiều tin để biết cùng loại, cùng ngày | mỗi tin một dòng (chỉ vi phạm được gộp) | một dòng, bấm thì trải từng HV tại chỗ, cả dòng thành đã xem |
+| Bấm dòng "n vi phạm mới" | mở tab Ý thức của lớp; trải bằng nút ⌄ | trải tại chỗ; bấm một HV thì mở vi phạm của HV đó |
+| Xem ai vắng Test, ai chuyển trong một lượt | bấm nút ⌄ | bấm dòng |
+| ✓ một tin, ✓ cả dòng gộp | có | giữ |
+| Đánh dấu / bỏ đánh dấu | có, trên từng tin | giữ; dòng gộp thì đánh dấu ở từng HV đã trải |
+| Đã xem hết + Hoàn tác | có | giữ; số trong câu đếm theo dòng |
+| Ba tab, Xem tất cả, quay lại | có | giữ |
+| Chân "Xem tất cả" ở tab Đang theo dõi, Đã đánh dấu | có | ẩn theo mockup (hai tab này đã hiện đủ mọi tin) |
+| Thứ tự trong một ngày | tin chưa đọc lên trước | đúng theo giờ (thiết kế mục 4) |
+| Rê vào giờ để xem ngày đầy đủ | có | bỏ: Tuần này ghi thứ, Trước đó ghi dd/mm/yy |
+| Góc nhìn: tin không mở được ở vai đang xem | báo câu nhắc | giữ; trong dòng trải thì hàng đó không bấm được |
+| Esc, thứ tự Tab, focus về nút chuông | có | giữ; nút ✓ và Đánh dấu tới được bằng Tab |
+| Mời bật thông báo trên máy này | có | giữ |
+| Tin góc màn | mọi tin mới | chỉ tin của bạn, tối đa ba dòng; 6 giây, rê thì giữ, bấm thì mở như trước |
