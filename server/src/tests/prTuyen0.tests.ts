@@ -51,8 +51,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     return st.id as number;
   };
   const viPham = (sid: number, i = 1) => viol.recordViolation(gvbm, { studentId: sid, category: 'conduct', ten: `Nói chuyện riêng lần ${i}`, occurredOn: addDays(TODAY, -i) }).violation.id as number;
-  const xuLy = (sid: number) => {
-    const vid = viPham(sid);
+  const xuLy = (sid: number, vid = viPham(sid)) => {
     const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vid], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học, HV hứa sửa' });
     return { vid, mid: m.id as number, bpId: mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m.id).id as number };
   };
@@ -366,9 +365,9 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
   /* N78-2 (migrate prN78) GỠ — N91 (chủ SP 30/11): việc con Phối hợp SOS hiện ngay; chuyển đổi lượt đang chạy ở prN91 (phép kiểm prN91 N91-6). */
 
   await checkAsync('TUYEN3-1 · tuyến Vi phạm: dòng "Lần trước: {bậc} · {ngày}" (lần xử lý trước của HV) — người xem được Ý thức HV; BPXL không', () => thu(() => {
-    const sid = moiEm();
+    const sid = moiEm(), vp2 = viPham(sid, 2);   // N384: ghi trước lần đầu, không thì tự vào lần đó
     const a = xuLy(sid);
-    const b = xuLy(sid);
+    const b = xuLy(sid, vp2);
     const t1 = tuyen(ql, 'vi_pham', a.mid);
     assert(!t1.lanTruoc, `lần đầu: không "Lần trước": ${t1.lanTruoc}`);
     const t2 = tuyen(ql, 'vi_pham', b.mid);
