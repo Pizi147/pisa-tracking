@@ -1,29 +1,35 @@
 # Bàn giao Đợt 21a · Việc 5: thao tác lưu gửi gộp câu (N399)
 
-Nhánh `cloud/dot-21a`, gốc `main` 899ef9e, đã gộp nhánh Đợt 20 (`2ea7628`). Không mở PR, không đẩy lên `main`. Chưa thử trên bản chép dữ liệu thật vì cloud không có bản chép.
+Nhánh `cloud/dot-21a`, gốc `main` 899ef9e, đã gộp nhánh Đợt 20 (`2ea7628`) rồi `main` tại `b4f172c1f` (có Đợt 18, 22a, 24a). Không mở PR, không đẩy lên `main`. Chưa thử trên bản chép dữ liệu thật vì cloud không có bản chép.
 
 | Phần | Commit | Kết quả |
 |---|---|---|
 | Lưu một ô điểm | `f4dc0eb` | 10–25 lượt mạng, đạt mục tiêu ≤ 25 |
 | Hoàn tác phân công báo lỗi 500 trên Turso (lỗi có từ trước) | `b038895` | Đã sửa một câu SQL, xem mục "Lỗi có sẵn" |
-| Lưu phân công | `925e63b` | 49–60 lượt mạng (trước 96–175) |
+| Lưu phân công | `925e63b` | 50–61 lượt mạng (trước 97–177) |
 | Chuyển lớp một HV, chốt cả lớp, chuyển từ tuần sau | `a95e67b` | 64–79 lượt mạng (trước 198–420); ca nặng trong phép kiểm tới 129 |
 
-`e055bc0` chỉ sửa máy soi của bộ kiểm.
+Gộp `main`: `7197892`. `e055bc0` chỉ sửa máy soi của bộ kiểm.
 
 Tắt khẩn cấp: đặt `GHI_GOP=0` thì mọi thao tác lưu về cách cũ, từng câu một. Biến đọc lúc chạy.
 
 ## Số đo
 
-Lượt mạng qua Turso giả, dữ liệu mẫu, kết nối ấm, cùng các ca ở hai cột. Dữ liệu thật có thể khác: con số 80 · 103 · 218 của kế hoạch đo trên bản chép thật, chưa đo lại được ở đây.
+Đo lại sau khi gộp `main`, trên cùng một bản mã: "Trước" là `GHI_GOP=0`, "Sau" là mặc định. Turso giả, dữ liệu mẫu, kết nối ấm, cùng sáu ca. Dữ liệu thật có thể khác: con số 80 · 103 · 218 của kế hoạch đo trên bản chép thật, chưa đo lại được ở đây.
 
-| Đường | Trước | Sau | Câu, trước → sau |
-|---|---|---|---|
-| Lưu một ô điểm (12 lượt test × điểm thấp, điểm cao) | 88–168 | 10–25 | chưa so cùng ca; bản mới 99–187 |
-| Lưu phân công một lớp (6 ca) | 175 · 97 · 96 · 130 · 97 · 114 | 50 · 50 · 49 · 59 · 50 · 60 | 91–111 → 102–132 |
-| Chuyển lớp "Ngay hôm nay" (6 ca) | 420 · 210 · 229 · 212 · 198 · 199 | 79 · 67 · 76 · 69 · 64 · 64 | 187–217 → 196–241 |
+| Lượt mạng | Trước | Sau |
+|---|---|---|
+| Lưu một ô điểm | 128 · 127 · 120 · 86 · 51 · 49 | 19 · 18 · 25 · 16 · 11 · 11 |
+| Lưu phân công một lớp | 177 · 98 · 97 · 131 · 98 · 115 | 51 · 51 · 50 · 60 · 51 · 61 |
+| Chuyển lớp "Ngay hôm nay" | 420 · 210 · 229 · 212 · 198 · 199 | 79 · 67 · 76 · 69 · 64 · 64 |
 
-- Hai đường sau: số câu tăng khoảng 5–20 % vì khai trước cả những câu có thể không cần. Đây là cái giá để bớt lượt mạng.
+| Câu / dòng đọc | Trước | Sau |
+|---|---|---|
+| Lưu một ô điểm | 44–90 câu / 45–467 dòng | 98–186 câu / 80–530 dòng |
+| Lưu phân công một lớp | 91–111 câu / 186–353 dòng | 103–133 câu / 209–438 dòng |
+| Chuyển lớp "Ngay hôm nay" | 187–216 câu / 164–488 dòng | 195–240 câu / 185–581 dòng |
+
+- **Cái giá:** ô điểm chạy khoảng gấp đôi số câu, vì khai trước cả những câu có thể không cần. Số dòng đọc của từng ca tăng 63–191 dòng. Hai đường sau tăng khoảng 3–20 % số câu.
 - Ô điểm: máy chủ vừa bật mà chưa ai mở lưới thì thêm khoảng 3–4 lượt, lần lưu đầu có thể vượt 25.
 - Trần nằm ở `TRAN_LUOT_GHI` (`tocDoDuong.ts`): ô điểm 25, phân công 72, chuyển lớp 150. Hai trần sau bằng số đo cao nhất cộng khoảng 15 %.
 
@@ -55,22 +61,30 @@ Lượt mạng qua Turso giả, dữ liệu mẫu, kết nối ấm, cùng các 
 - `thiHanhGiuaKhoa` bắt cả lỗi SQL, nhưng chuyển "Ngay hôm nay" có một HV lỗi thì vốn cuộn cả lần lưu. Khác duy nhất: lỗi SQL lạ hiện muộn thì báo câu lỗi chung thay vì "Chưa chuyển được {tên}".
 - `thungRac.ts` (khôi phục mục đã xoá, bắt lỗi trùng khoá rồi chèn lại) và lượt quét đêm không chạy trong giao dịch gộp. Sau này đưa Khôi phục vào `ghiGop` thì phải sửa chỗ này trước.
 
+## Gộp `main` (Đợt 18, 22a, 24a)
+
+Bốn tệp xung đột, giữ cả hai bên:
+- `ghiDao.ts`: vừa giữ điều kiện dòng của ghi gộp, vừa giữ bước 24a nhận lại dòng được cấp đúng id vừa xoá. Phép mới GG-15 chạy A → B → C rồi Hoàn tác từng bước trên cả hai cách ghi; bỏ bước 24a thì GG-15 đỏ (409). `prDot24a` 5e đạt.
+- `attempts.ts`, `cases.ts`: phần chọn tuần theo từng kỹ năng của Đợt 18 (`tuanKnSql`) giữ nguyên; xung đột chỉ ở dòng khai hàm dùng chung.
+- `run.ts`: chỉ thêm dòng.
+
+Đã rà trigger và đường ghi mới của ba đợt: không có trigger mới, `BANG_TRIGGER_GHI` đủ (GG-8). Câu `UPDATE … RETURNING` trong `dongBoNhanTinDoi` được coi là câu ghi, nên kho câu đọc hết hạn đúng. `defer_foreign_keys` ở `hoanTacLuu` nằm ngoài phần ghi gộp.
+
+**Một lần lỗi lạ chưa rõ nguyên nhân:** ở lần so ô điểm đầu tiên trên `sqld` thật, chạy hai máy chủ `sqld` cùng lúc, cách CŨ gặp lỗi 500 một lần. `sqld` trả `SQLITE_INTERRUPT` ở một câu đọc. Chạy lại sáu lượt (ba cũ, ba mới), từng lượt một: không gặp lại, sáu kết quả giống hệt. Chưa thấy ở cách gộp. Nếu log bản thật có `SQLITE_INTERRUPT` thì cần xem tiếp.
+
 ## Phép kiểm
 
-- `prDot21a.tests.ts`, GG-1 đến GG-14: hai bản dữ liệu giống nhau, một bản đi cách mới, một bản đi cách cũ, cùng một chuỗi thao tác qua API; so câu trả lời và MỌI bảng. Có hai người lưu cùng ô, phiên bản phân công đã cũ, luồng mất ở từng câu ghi, khoá ghi đang bận, Hoàn tác của cả ba đường. GG-1, 10, 11 cũng kiểm rằng cách cũ vượt trần, tức phép kiểm đỏ khi tắt phần gộp.
+- `prDot21a.tests.ts`, GG-1 đến GG-15: hai bản dữ liệu giống nhau, một bản đi cách mới, một bản đi cách cũ, cùng một chuỗi thao tác qua API; so câu trả lời và MỌI bảng. Có hai người lưu cùng ô, phiên bản phân công đã cũ, luồng mất ở từng câu ghi, khoá ghi đang bận, Hoàn tác của cả ba đường. GG-1, 10, 11 cũng kiểm rằng cách cũ vượt trần, tức phép kiểm đỏ khi tắt phần gộp.
 - So ngoài bộ kiểm: 40 lần ô điểm, 34 lần phân công, 40 lần chuyển lớp; 140 bảng, không bảng nào khác.
 - Chạy cùng kiểu so đó trên **`sqld` thật** (máy chủ của Turso, không phải Turso giả), có thêm Hoàn tác phân công, phân công từ tuần sau và Hoàn tác chuyển lớp: câu trả lời giống hệt, 140 bảng không bảng nào khác, ở cả ba đường.
 - `PISA_KIEM_GOP=1` bật sẵn trong `run.ts`: mọi giao dịch của cả bộ kiểm chạy kèm kho câu đọc, kho giữ kết quả cũ là đỏ.
 
 ## Kết quả check
 
-`npm run check` đầy đủ trên `e055bc0` (24/12, 8 phút 57 giây): **EXIT 0**. 8.625 phép máy chủ và 98 phép tốc độ đều đạt; tsc web, esbuild và tám bước kiem-* còn lại (hook, band, ten-hv, chu-em, trao-doi-ph, css, hop-neo, khuon-panel) đều đạt.
-
-Bước SQLD trong lần đó bị bỏ qua vì máy chưa có `sqld`. Đã tải `sqld` 0.24.32 ngoài repo và chạy riêng: 5/5 đạt.
-
-Lần check trước đó đỏ 16 phép, do máy soi của bộ kiểm (`PISA_KIEM_GOP`) không in được số nguyên lớn. Lỗi của đợt này, đã sửa ở `e055bc0`, không chạm đường chạy thật.
-
-Sau lần sửa theo rà của PTA **chưa chạy lại check đầy đủ** (PTA bảo đợi gộp `main`). Đã chạy: 178 tệp kiểm liên quan, 4.104 phép đều đạt; sqld 5/5; so hai bản trên `sqld` thật ở cả ba đường, câu trả lời giống, 140 bảng không bảng nào khác.
+`npm run check` đầy đủ trên đúng nội dung mã của bản gộp `7197892`: **EXIT 0**.
+- 8.752 phép máy chủ và 98 phép tốc độ đều đạt; `sqld` thật 5/5, lần này chạy ngay trong check.
+- tsc web, esbuild và tám bước kiem-* còn lại (hook, band, ten-hv, chu-em, trao-doi-ph, css, hop-neo, khuon-panel) đều đạt.
+- So hai cách ghi trên `sqld` thật: điểm 40 lượt test, phân công 25 lớp, chuyển lớp 30 HV. Câu trả lời giống (bỏ mã lỗi ngẫu nhiên của lỗi có sẵn ở lượt 118), 140 bảng không bảng nào khác. Ô điểm lấy theo sáu lượt chạy lại ở mục trên.
 
 ## Để bấm thử cuối
 
@@ -96,3 +110,54 @@ PTA đo thêm trên bản chép: số lượt mạng của ba đường, so vớ
 - Các thao tác Hoàn tác vẫn đi cách cũ, từng câu một.
 - Chuyển lớp còn nhiều lượt lẻ, mỗi câu nằm ở một hàm khác nhau (`raLenh`, `thiHanhMotNhom`, `apDungMotDong`, `dongBoLienPhongLenh`…). Khuyến nghị dừng ở đây vì bớt thêm phải sửa nhiều hàm mà lợi ít.
 - Không có mục "Cần chủ SP quyết".
+
+---
+
+# Mô tả PR (PTA dùng khi mở PR)
+
+**Đợt 21a: lưu điểm, lưu phân công, chuyển lớp nhanh hơn (N399)**
+
+**Người dùng thấy gì khác**
+- Bấm lưu một ô điểm, Lưu phân công hay chuyển lớp thì chờ ít hơn. Màn hình, chữ, câu báo lỗi không đổi.
+- Hoàn tác phân công, đổi mốc và huỷ lịch đổi hết báo lỗi 500 trên bản web chạy Turso.
+
+**Luật:** không đổi luật nghiệp vụ nào. Áp dụng K17, K18, K19, K21. K21: không gọi `prepare` của libsql bằng đường vòng.
+
+**Tốc độ + compute** (dữ liệu mẫu, sáu ca mỗi đường, cùng một bản mã)
+
+| Đường | Lượt mạng trước | Lượt mạng sau | Số câu trước → sau | Trần |
+|---|---|---|---|---|
+| Lưu một ô điểm | 49–128 | 11–25 | 44–90 → 98–186 | 25 |
+| Lưu phân công một lớp | 97–177 | 50–61 | 91–111 → 103–133 | 72 |
+| Chuyển lớp "Ngay hôm nay" | 198–420 | 64–79 | 187–216 → 195–240 | 150 |
+
+Đánh đổi: ít lượt mạng hơn nhưng nhiều câu hơn, ô điểm khoảng gấp đôi số câu. Chưa đo trên bản chép dữ liệu thật.
+
+**Bảng câu K19**
+
+| Mã câu | Trả lời | Phép kiểm |
+|---|---|---|
+| A1–A3, A5 | – Không thêm hay đổi nguồn sinh việc | – |
+| A4 | Lưu lại, sửa lại cùng ô không sinh bản trùng khác bản cũ | GG-2, GG-3 (so mọi bảng) |
+| E1–E4 | – Không đổi nút, trạng thái hay nơi hiện việc | – |
+| E5 | Hoàn tác điểm, phân công, chuyển lớp trả mọi bảng giống bản cũ; A → B → C trả đúng dòng giữ Case và chủ Case | GG-2, GG-10, GG-11, GG-15, D24a-5e |
+| F1 | Không thêm điều kiện chặn nào | GG-2, GG-10, GG-11 (cùng mã, cùng câu báo) |
+| F2, F4 | – Không đổi | – |
+| F3 | Không bớt bước kiểm quyền; các ca bị từ chối trả cùng mã và câu như cũ | So trên `sqld` thật (có vai GV bị 403) |
+| G1 | Việc cũ theo đúng luật cũ | GG-11 |
+| G2, G4 | Không lấy nhầm lần cũ, không thêm việc mồ côi: mọi bảng giống bản cũ | GG-11 |
+| G3 | Hoàn tác chuyển lớp trả việc như bản cũ | GG-11 |
+| H1 | Không đổi hàm đếm; bảng việc và chuông giống bản cũ | GG-2, GG-10, GG-11 |
+| H2, H3 | – Không đổi giao diện | – |
+
+**An toàn dữ liệu**
+- Đọc sau khi đã giữ khoá ghi, nên người khác vừa lưu vẫn được thấy: GG-3, GG-4, GG-12.
+- Mất kết nối giữa chừng thì không ghi lẻ dòng nào: GG-5, GG-13.
+
+**Check:** `npm run check` EXIT 0 trên bản gộp `main` `b4f172c1f`; 8.752 phép máy chủ, 98 tốc độ, `sqld` 5/5, mọi bước kiem-* đạt.
+
+**`ponytail:`** không có chú thích mới.
+
+**Tắt gấp:** đặt biến môi trường `GHI_GOP=0`, mọi thao tác lưu về cách cũ, từng câu một. Phần sửa lỗi Hoàn tác phân công vẫn còn.
+
+**Còn lại:** đo và thử trên bản chép dữ liệu thật, theo mục "Để bấm thử cuối" của bàn giao.
