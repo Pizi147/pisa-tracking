@@ -38,7 +38,7 @@ const IC_XUONG = 'M4 6.2 8 10l4-3.8';
 const IC_LUI = 'M9.5 3.5 5 8l4.5 4.5';
 const IC_PHAI = 'm6 3.5 4.5 4.5L6 12.5';
 const IC_DD = 'M4.5 2.5h7v11L8 10.9l-3.5 2.6z';
-const IC_DONG = 'M4 4l8 8M12 4l-8 8';
+export const IC_DONG = 'M4 4l8 8M12 4l-8 8';
 const IC_CHUONG = 'M4 7a4 4 0 0 1 8 0c0 4 1.5 4.8 1.5 4.8h-11S4 11 4 7zM6.8 13.8a1.3 1.3 0 0 0 2.4 0';
 const IC_TIN: Record<BieuTuongTin, string> = {
   cong: 'M8 3.5v9M3.5 8h9', xong: IC_CHECK, a_cong: 'M10.6 8a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0zm0 0v.9a1.7 1.7 0 0 0 3.4 0V8a6 6 0 1 0-2.3 4.7',
@@ -79,6 +79,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
   const navigate = useNavigate();
   const toast = useToast();
   const { homNay, gioNay } = useNgayNghiepVu();
+  /* ponytail: máy chủ trả tối đa 200 tin. Quá 200 tin chưa đọc thì số ở nút chuông (đếm đủ) lớn hơn số dòng ở đây; tải thêm trang nếu có người than. */
   const tatCa = useApi<any[]>('/notifications');
   const [tab, setTab] = useState<TabChuong>('tat-ca');
   const rieng = useApi<any[]>(tab === 'tat-ca' ? null : `/notifications?tab=${tab}`);

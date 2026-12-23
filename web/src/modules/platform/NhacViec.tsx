@@ -11,7 +11,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { PanelViec } from '../congViec/PanelViec.tsx';
 import { duongDoiTrang, lamTaiCho } from '../congViec/lamTaiCho.ts';
-import { ThanTin, chuCau } from './HopChuong.tsx';
+import { IC_DONG, ThanTin, chuCau } from './HopChuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { MUC_NHAC_VIEC, cauDong, chiaNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan,
   type DemYeuCau, type DongTin, type MucNhacViec, type TinHien } from '@shared/domain/index.ts';
@@ -38,7 +38,6 @@ const IC_NV = 'M7.5 3.5V2.5h5v1M7 9.5l1.8 1.8L13 7.2M7 14h6M6 3.5h8a2 2 0 0 1 2 
 const IC_KHAN = 'M9.2 1 3 9.2h4L6.3 15 13 6.4H8.8z';
 const IC_TRA = 'M6.5 4 2.5 8l4 4M2.5 8h7a4 4 0 0 1 4 4v1';
 const IC_CHECK = 'M3.5 8.5 6.5 11.5 12.5 4.5';
-const IC_DONG = 'M4 4l8 8M12 4l-8 8';
 
 const kyNangCua = (it: WorkItem) => [...new Set((it.con?.length ? it.con : [it]).flatMap((x) => x.kyNang ?? []))];
 
