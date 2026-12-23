@@ -14,16 +14,19 @@ Nhánh `claude/dot-22b-cuoi-khoa-a3e37d`. Gồm Việc 7, Việc 8 (`ke-hoach.md
 - `server/src/normal/kyVong.ts`: tách `daoKyVong` để đảo Kỳ vọng trong cùng giao dịch; điều kiện cũ giữ nguyên (người lưu, 15 phút).
 - `web/src/index.css`: độ rộng cột Tuần.
 - `server/src/tests/tocDoDuong.ts`: trần số câu, xem dưới.
+- `server/src/classes/tinLuotChuyen.ts` (`boDongLuot`), `server/src/classes/banGiao.ts` (`thuTinBanGiao`): nhận danh sách, để số câu không theo HV.
 
 ## Số đo (K18)
 | | Trước | Sau |
 |---|---|---|
 | Chốt mới 20 HV | 119 câu | 127 (40 HV cũng 127) |
 | Sửa quyết định 20 HV | 107 | 115 |
-| Hoàn tác cả lượt | chưa có | 20 HV 173 · 40 HV 313 |
+| Hoàn tác lượt chốt mới | chưa có | 40 (20 và 40 HV như nhau; bản đầu 173 · 313) |
+| Hoàn tác lượt sửa quyết định | chưa có | 70 (20 và 40 HV như nhau; bản đầu 162 · 262) |
 
 - Chốt tốn thêm 8 câu cố định mỗi lô. Ba trần cũ nâng đúng 8: `raLenhCaLop` 111 → 119, `raLenhSinhBoTro` 100 → 108, `doiLenhHuyBoTro` 88 → 96.
-- Hoàn tác tăng khoảng 7 câu mỗi HV (`huyMotLenh`, `boDongLuot`). Thao tác hiếm; bản chép 20 HV hết 39 ms trên máy.
+- Hoàn tác đọc và ghi theo danh sách: `huyCacLenh` (tách từ `huyMotLenh`), `traVe` nhận nhiều dòng, `boDongLuot` nhận cả lô. Trần `hoanTacTuanSauLo` 200 → 80, `chotTuanSauLo` 200 → 137. D22b-7 so 20 với 40 HV.
+- `ponytail:` trong `huyCacLenh`: hẹn "Lộ trình mới · Lớp khác" bị huỷ thì ghi từng lộ trình; loại này ra từng HV, không ra theo lô.
 
 ## Bảng K19
 | Mã câu | Trả lời | Phép kiểm |
@@ -37,17 +40,15 @@ Nhánh `claude/dot-22b-cuoi-khoa-a3e37d`. Gồm Việc 7, Việc 8 (`ke-hoach.md
 
 ## Đã kiểm
 - `npm run build:server` (có kiểm kiểu) và `tsc -p tsconfig.web.json --noEmit`: đạt.
-- 421 phép kiểm ở 15 tệp liên quan (prDot22b, prCuoiKhoa, prCxBpxl, prCt, prCt2, prKyVongMt0, prDot10, prDot10b, prDot13, prDot9, prN71, prLcb, prChuyenLopSuaSai, prAdminChuyenLop, nhacNho): đạt hết. `prDot20` đạt sau khi gộp main.
+- 904 phép kiểm ở 36 tệp có đường ra / sửa / huỷ / hoàn tác quyết định, tin lượt, chữ EN: đạt hết.
 - Phép đo tốc độ `tocDo.run.js`: 98/98. Chín bước `kiem-*` của `npm run check`: đạt.
-- Bản chép `mig.sqlite` (đã migrate ở scratchpad): 13 lớp (7 thường, 6 FT), chốt cả lớp rồi hoàn tác; quyết định, bàn giao, lộ trình, nháp, đề xuất, ghi danh, Case về đúng như trước ở cả 13; `integrity_check` ok, 0 lỗi khoá ngoại.
+- Bản chép `mig.sqlite` (đã migrate ở scratchpad), 13 lớp (7 thường, 6 FT): chốt mới cả lớp rồi hoàn tác, và sửa quyết định của HV trong lớp (nửa đổi tuần, nửa sang Bảo lưu) rồi hoàn tác. Quyết định, bàn giao, lộ trình, nháp, đề xuất, ghi danh, Case về đúng như trước ở cả 26 lượt; `integrity_check` ok, 0 lỗi khoá ngoại.
+- Lỗi tìm thấy ở lượt sửa: quyết định Lên lớp đổi sang Bảo lưu rồi hoàn tác thì Lộ trình tiếp theo còn sót ngày xem lại. Đã sửa ở `theoQuyetDinhCu`, phép kiểm D22b-1b.
 - Máy kiểm giao diện `kiem.mjs --tu 1280 --bo 63,19`: số mã trên hai tệp vừa sửa bằng bản trên main, không thêm mã mới.
 
 ## CHƯA làm
 - **Chưa mở màn, chưa có ảnh trước / sau ở 1440 và 1280.** Máy chủ thử bị chế độ tự động chặn, chờ chủ SP cho phép.
 - Chưa chạy `npm run check` đầy đủ (PTA chạy trên cloud).
-
-## Khi quay lại, làm đầu tiên (PTA 24/12)
-Gom Hoàn tác cả lượt để số câu không tăng theo HV (K18): nay 173 câu với 20 HV, 313 với 40 HV. Phần lặp theo HV: `huyMotLenh`, `boDongLuot` (`hoanTacLenh.ts`). Rồi hạ trần `hoanTacTuanSauLo` và thêm phép so 20 / 40 HV vào D22b-7.
 
 ## Để bấm thử cuối
 1. Head, Cuối khoá lớp thường: chốt vài HV "Từ tuần" → hộp có "Hoàn tác" → bấm → quyết định mất, lựa chọn đang nhập còn.

@@ -234,7 +234,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     if (!hl) return null;
     const dich = x.lop ? lopCua.get(x.lop) : null;
     /* Đợt 24 mục 9: cùng câu + cùng ngoại lệ (quyết định cũ giữ nguyên lớp đến) với máy chủ (`raLenh`) — báo ngay ở dòng, không tới hộp giao việc. */
-    if (dich?.chotDuoc === false && e.lenh?.lopDichId !== x.lop) return `Lớp ${dich.code} ở chi nhánh khác — cần Head chi nhánh đó hoặc Quản trị chốt HV này.`;
+    if (dich?.chotDuoc === false && e.lenh?.lopDichId !== x.lop) return t('Lớp {ma} ở chi nhánh khác — cần Head chi nhánh đó hoặc Quản trị chốt HV này.', { ma: dich.code });
     return kiemDongLenh({
       huong: hl, lopDichId: x.lop, lopDichFt: !!dich?.ft, nguonFt: false, tuan: x.tuan || null, homNay: h, lyDo: x.lyDo || null,
       khacGoiY: khacGoiY(hl, e.cuoiKhoa?.goiY), mucTieu: mucTieuCua(e, x), ngayXemLai: x.xemLai || null,

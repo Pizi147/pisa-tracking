@@ -97,17 +97,18 @@ export function baoViecLuot(boi: number | null, ds: readonly ViecLuot[]): void {
   notifyLo(le);
 }
 
-/** TRONG tx: Hoàn tác (`tu` = lúc lưu bị hoàn tác: mọi dòng của HV từ lúc đó) hoặc gỡ một tin lẻ theo khoá. */
-export function boDongLuot(bo: { sid: number; tu: string } | { khoa: readonly string[]; /** chỉ bỏ dòng trong tin lượt, tin lẻ để yên */ chiLuot?: boolean }): void {
+/** TRONG tx: Hoàn tác (`tu` = lúc lưu bị hoàn tác: mọi dòng của HV từ lúc đó; `hv` = cả lô, mỗi tin ghi một lần) hoặc gỡ một tin lẻ theo khoá. */
+export function boDongLuot(bo: { sid: number; tu: string } | { hv: readonly { sid: number; tu: string }[] } | { khoa: readonly string[]; /** chỉ bỏ dòng trong tin lượt, tin lẻ để yên */ chiLuot?: boolean }): void {
   const conn = db();
-  const tim = 'sid' in bo ? [`"sid":${bo.sid},`] : bo.khoa.map((k) => `"${k}"`);
+  const tuCua = new Map(('khoa' in bo ? [] : 'hv' in bo ? bo.hv : [bo]).map((x) => [x.sid, x.tu]));
+  const tim = 'khoa' in bo ? bo.khoa.map((k) => `"${k}"`) : [...tuCua.keys()].map((sid) => `"sid":${sid},`);
   if (!tim.length) return;
   /* `khoa`: tin lẻ (chuyển một HV) mang đúng khoá đó cũng gỡ — một câu đọc cho cả hai, không có gì thì không ghi. */
   const tins = conn.prepare(`SELECT id AS id, body AS body, 0 AS le FROM notifications WHERE dedup_key >= '${DAU}' AND dedup_key < 'cl-luot;' AND EXISTS (SELECT 1 FROM json_each(?1) j WHERE instr(body, j.value))
     UNION ALL SELECT id, NULL, 1 FROM notifications WHERE dedup_key IN (SELECT value FROM json_each(?2))`).all(JSON.stringify(tim), JSON.stringify('khoa' in bo && !bo.chiLuot ? bo.khoa : [])) as (Tin & { le: number })[];
   for (const t of tins) {
     const cu = t.le ? [] : doc(t.body);
-    const ds = 'sid' in bo ? cu.filter((d) => d.sid !== bo.sid || d.luc < bo.tu)
+    const ds = !('khoa' in bo) ? cu.filter((d) => !tuCua.has(d.sid) || d.luc < tuCua.get(d.sid)!)
       : cu.map((d) => ({ ...d, tin: Object.fromEntries(Object.entries(d.tin).filter(([k]) => !bo.khoa.includes(k))) })).filter((d) => Object.keys(d.tin).length);
     if (!ds.length) conn.prepare('DELETE FROM notifications WHERE id = ?').run(t.id);
     else if (JSON.stringify(ds) !== JSON.stringify(cu)) conn.prepare('UPDATE notifications SET title = ?, body = ?, duong = COALESCE(?, duong) WHERE id = ?').run(tieuDe(ds), than(ds), duongViec(ds), t.id);

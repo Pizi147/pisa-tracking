@@ -97,6 +97,16 @@ export async function runPrDot22bTests({ check, assert, conn, P }: { check: (t: 
     assert(chot(QL, s.be, [len(a, s.ele), lenFt(c, s.ft)]).ok.length === 2, 'chốt lại được sau Hoàn tác');
   }));
 
+  check('D22b-1b · sửa Lên lớp thành Bảo lưu có ngày xem lại rồi Hoàn tác: Lộ trình tiếp theo không còn sót ngày xem lại', () => thu(() => {
+    const s = dung(), a = hv(s.be, 'BE');
+    chot(QL, s.be, [len(a, s.ele)]);
+    const truoc = anh([a]);
+    const r = chot(QL, s.be, [{ studentId: a, huong: 'bao_luu', tuan: TUAN, ngayXemLai: TUAN2, lyDo: 'D22' }]);
+    assert(r.ok.length === 1 && get('SELECT ngay_xem_lai n FROM lo_trinh_tiep_theo WHERE student_id = ?', a)?.n === TUAN2, `tiền đề: ${JSON.stringify(r)}`);
+    lui(QL, s.be, [r.dao]);
+    assert(anh([a]) === truoc, `Hoàn tác chưa về như trước:\n${truoc}\n${anh([a])}`);
+  }));
+
   check('D22b-2 · lớp FT (giữa khoá) và nhiều lô: hai lô của một lượt hoàn tác MỘT lời gọi; bản ghi của lớp khác / một HV không lẫn vào', () => thu(() => {
     const s = dung(), nguon = lop('FT', '2026-08-03', { ft: true }), dich = lop('FT', '2026-08-31', { ft: true });
     const [a, b] = [hv(nguon, null), hv(nguon, null)], truoc = anh([a, b]);
@@ -173,7 +183,7 @@ export async function runPrDot22bTests({ check, assert, conn, P }: { check: (t: 
     assert(cho(a), 'quyết định của HV ngoài lượt giữ nguyên');
   }));
 
-  check('D22b-7 · số câu SQL: chốt / Hoàn tác lớp 20 HV trong trần', () => {
+  check('D22b-7 · số câu SQL: chốt / Hoàn tác trong trần, 40 HV không tốn hơn 20 HV', () => {
     const do_ = (n: number, sua: boolean) => thu(() => {
       const s = dung(), ds = Array.from({ length: n }, () => hv(s.be, 'BE'));
       if (sua) chot(QL, s.be, ds.map((x) => len(x, s.ele2, TUAN2)));
@@ -184,10 +194,12 @@ export async function runPrDot22bTests({ check, assert, conn, P }: { check: (t: 
       hoanTacChuyenNgay(QL, s.be, [r.dao], 'classes');
       return [c, soCauSql() - c0];
     });
-    const [m20, m40, s20] = [do_(20, false), do_(40, false), do_(20, true)];
-    console.log(`    (đo: chốt mới 20 HV ${m20[0]} câu, 40 HV ${m40[0]}; Hoàn tác 20 HV ${m20[1]}, 40 HV ${m40[1]}; sửa 20 HV ${s20[0]}, Hoàn tác ${s20[1]})`);
+    const [m20, m40, s20, s40] = [do_(20, false), do_(40, false), do_(20, true), do_(40, true)];
+    console.log(`    (đo: chốt mới 20 HV ${m20[0]} câu, 40 HV ${m40[0]}; Hoàn tác 20 HV ${m20[1]}, 40 HV ${m40[1]}; sửa 20 HV ${s20[0]}, 40 HV ${s40[0]}, Hoàn tác 20 HV ${s20[1]}, 40 HV ${s40[1]})`);
     assert(m20[1] > 0, 'chốt cả lô phải có Hoàn tác');
-    assert(Math.max(m20[0], m40[0], s20[0]) <= TRAN_GHI_LO.chotTuanSauLo && Math.max(m20[1], s20[1]) <= TRAN_GHI_LO.hoanTacTuanSauLo, 'vượt trần');
+    /* K18: số câu không tăng theo số HV — 20 HV thêm chỉ được thêm vài câu (câu ghi chia lô theo số tham số). */
+    assert(Math.max(m40[1] - m20[1], s40[1] - s20[1]) <= 5, `Hoàn tác tăng theo số HV: chốt mới ${m20[1]} → ${m40[1]}, sửa ${s20[1]} → ${s40[1]}`);
+    assert(Math.max(m20[0], m40[0], s20[0], s40[0]) <= TRAN_GHI_LO.chotTuanSauLo && Math.max(m20[1], m40[1], s20[1], s40[1]) <= TRAN_GHI_LO.hoanTacTuanSauLo, 'vượt trần');
   });
 
   check('D22b-8 · Đợt 24 mục 9: danh sách lớp chi nhánh khác nói lớp nào người này chốt được, khớp chỗ chặn khi chốt; máy chủ vẫn chặn', () => thu(() => {

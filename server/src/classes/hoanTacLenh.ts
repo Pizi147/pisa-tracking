@@ -2,12 +2,12 @@
  * PR-84 (N291, chủ SP 20/12): Hoàn tác ngay sau khi lưu quyết định "Từ tuần …" (panel: mỗi HV một bản ghi `dao`; Đợt 22b: chốt Cuối khoá — cả lô một bản ghi). Chỉ chụp dòng quyết định và phần đi
  * kèm của chính nó (không chụp cả chục bảng như "Ngay hôm nay"). Người khác đã sửa / huỷ, hoặc HV đã sang lớp → 409 nói ai, không đụng dữ liệu.
  */
-import { DS_JSON, db, tx } from '../db.ts';
+import { DS_JSON, chenNhieuDong, db, tx } from '../db.ts';
 import { loi, conflict, forbidden, nowIso } from '../util.ts';
 import { type Principal } from '../permissions.ts';
 import { GhiDao, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { demoToday } from '../demoConfig.ts';
-import { writeAudit } from '../platform/audit.ts';
+import { writeAuditLo } from '../platform/audit.ts';
 import { dongBoMt0 } from '../fasttrack/mt0.ts';
 import { dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
 import type { Huong, ProgrammeCode } from '../../../shared/domain/index.ts';
@@ -16,7 +16,7 @@ import { LOI_LENH_HEAD, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLo
 import { dongBoLienPhongLenh } from './lienPhongBan.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
 import { boDongLuot } from './tinLuotChuyen.ts';
-import { DE_XUAT_CHO, KHOA_TIN_DOI, chanChuyenLop, demLaiSapNhan, doiTuanVao, huyMotLenh, mt0GiuaKhoa, thongBaoSapNhan } from './lenhChuyen.ts';
+import { DE_XUAT_CHO, KHOA_TIN_DOI, chanChuyenLop, demLaiSapNhan, doiTuanVao, huyCacLenh, mt0GiuaKhoa, thongBaoSapNhan } from './lenhChuyen.ts';
 
 export const LOAI_TUAN_SAU = 'lenh.tuan_sau';
 type Dong = Record<string, any>;
@@ -88,14 +88,17 @@ export function hoanTacLenhTuanSau(p: Principal, g: BanGhiDao): { lopId: number 
     });
     const nguon = conn.prepare('SELECT * FROM classes WHERE id = ?').get(lopId) as Dong;
     const homNay = demoToday();
-    for (const { sid, l, sau, truoc, banGiao, hv } of ds) {
-      if (!truoc) { huyMotLenh(p, l, 'Hoàn tác', true); continue; }
-      traVe('lenh_chuyen_lop', truoc, sau, l, { sua_luc: nowIso() });
-      for (const [d, s] of banGiao) traVe('ban_giao_mon', d, s);
-      /* Tin "đã đổi quyết định" của lượt vừa hoàn tác: quyết định về như cũ thì gỡ. */
-      conn.prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key GLOB ? AND created_at >= ?').run(truoc.nguoi_ra_lenh, KHOA_TIN_DOI(l.id, '*'), truoc.sua_luc);
-      writeAudit({ actorUserId: p.userId, action: 'lenh_chuyen.sua', entityType: 'student', entityId: sid, entityLabel: hv,
-        before: { huong: l.huong, tuan: l.tuan_bat_dau }, after: { huong: truoc.huong, tuan: truoc.tuan_bat_dau, _hoan: true } });
+    huyCacLenh(p, ds.filter((x) => !x.truoc).map((x) => x.l), 'Hoàn tác');
+    const sua = ds.flatMap((x) => (x.truoc ? [{ ...x, truoc: x.truoc }] : []));
+    if (sua.length) {
+      traVe('lenh_chuyen_lop', sua.map((x) => [x.truoc, x.sau]), sua.map((x) => x.l), { sua_luc: nowIso() });
+      traVe('ban_giao_mon', sua.flatMap((x) => x.banGiao));
+      /* Tin "đã đổi quyết định" của lượt vừa hoàn tác: quyết định về như cũ thì gỡ (khoá `KHOA_TIN_DOI`, khoảng [đầu:, đầu;) đi chỉ mục khoá). */
+      conn.prepare(`DELETE FROM notifications WHERE id IN (SELECT n.id FROM json_each(?) j CROSS JOIN notifications n WHERE n.dedup_key >= json_extract(j.value, '$[1]') AND n.dedup_key < json_extract(j.value, '$[2]')
+        AND n.user_id = json_extract(j.value, '$[0]') AND n.created_at >= json_extract(j.value, '$[3]'))`)
+        .run(JSON.stringify(sua.map((x) => [x.truoc.nguoi_ra_lenh, KHOA_TIN_DOI(x.l.id, ''), KHOA_TIN_DOI(x.l.id, '').replace(/:$/, ';'), x.truoc.sua_luc])));
+      writeAuditLo(sua.map((x) => ({ actorUserId: p.userId, action: 'lenh_chuyen.sua', entityType: 'student', entityId: x.sid, entityLabel: x.hv,
+        before: { huong: x.l.huong, tuan: x.l.tuan_bat_dau }, after: { huong: x.truoc.huong, tuan: x.truoc.tuan_bat_dau, _hoan: true } })));
     }
     const laCk = (d: Dong | null) => d?.boi_canh === 'cuoi-khoa';
     if (!nguon.is_fast_track) {
@@ -106,11 +109,12 @@ export function hoanTacLenhTuanSau(p: Principal, g: BanGhiDao): { lopId: number 
       traLoTrinhTiep(p, nguon, ds.filter((x) => laCk(x.sau) && !laCk(x.truoc)));
       dongBoCheTaiFinal(p, lopId, ds.filter((x) => laCk(x.l) || laCk(x.truoc)).map((x) => x.sid));
     }
-    for (const n of ds.flatMap((x) => x.nhap)) {
-      const cot = Object.keys(n).filter((c) => c !== '__r' && c !== 'id');
-      conn.prepare(`INSERT OR IGNORE INTO lo_trinh_nhap (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`).run(...cot.map((c) => n[c]));
+    const nhap = ds.flatMap((x) => x.nhap);
+    if (nhap.length) {
+      const cot = Object.keys(nhap[0]).filter((c) => c !== '__r' && c !== 'id');
+      chenNhieuDong(`INSERT OR IGNORE INTO lo_trinh_nhap (${cot.join(', ')})`, nhap.map((n) => cot.map((c) => n[c])));
     }
-    for (const x of ds) boDongLuot({ sid: x.sid, tu: x.sau.sua_luc });   // N295 ㉕
+    boDongLuot({ hv: ds.map((x) => ({ sid: x.sid, tu: x.sau.sua_luc })) });   // N295 ㉕
     dongBoLienPhongLenh(ds.map((x) => x.l.id as number), p.userId, { hoanTac: true });
     demLaiSapNhan(nguon, ds.filter((x) => x.truoc?.lop_dich_id !== x.l.lop_dich_id).map((x) => x.l.lop_dich_id), homNay);
     const lopCu = [...new Set(ds.map((x) => x.truoc?.lop_dich_id as number | null | undefined).filter((x): x is number => !!x))];
@@ -120,7 +124,7 @@ export function hoanTacLenhTuanSau(p: Principal, g: BanGhiDao): { lopId: number 
       /* GVCN đã gửi đề xuất mới trong lúc đó → giữ cái mới (mỗi HV một đề xuất chờ). */
       const moi = new Set((conn.prepare(`SELECT doi_tuong_id AS s FROM yeu_cau_duyet WHERE ${DE_XUAT_CHO} AND doi_tuong_id IN (${DS_JSON})`).all(JSON.stringify(dx.map(([d]) => d.doi_tuong_id))) as Dong[]).map((r) => r.s));
       const tra = dx.filter(([d]) => !moi.has(d.doi_tuong_id));
-      for (const [d, s] of tra) traVe('yeu_cau_duyet', d, s);
+      traVe('yeu_cau_duyet', tra);
       if (tra.length) goTinDeXuat(tra.map(([d]) => d));
     }
     conn.prepare('UPDATE ghi_dao SET dao_luc = ?, dao_boi = ? WHERE id = ?').run(nowIso(), p.userId, g.id);
@@ -130,17 +134,27 @@ export function hoanTacLenhTuanSau(p: Principal, g: BanGhiDao): { lopId: number 
 
 /** Đề xuất vừa chờ lại → gỡ tin "Tự đóng" đã gửi người đề xuất (duyệt sau đó còn gửi được tin mới — cùng khoá); hạn duyệt đã qua thì tính lại từ hôm nay. */
 export function goTinDeXuat(the: readonly Dong[]): void {
-  for (const y of the) db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ?').run(y.nguoi_xin, `duyet_ket_qua:${y.id}`);
+  if (!the.length) return;
+  db().prepare(`DELETE FROM notifications WHERE id IN (SELECT n.id FROM json_each(?) j CROSS JOIN notifications n WHERE n.dedup_key = json_extract(j.value, '$[1]') AND n.user_id = json_extract(j.value, '$[0]'))`)
+    .run(JSON.stringify(the.map((y) => [y.nguoi_xin, `duyet_ket_qua:${y.id}`])));
   moiHanThe(the.map((y) => y.id as number));
 }
 
-/** Trả từng cột lượt lưu đã đổi mà hiện tại còn y bản vừa lưu (cột người khác đã ghi tiếp thì giữ). */
-function traVe(bang: string, truoc: Dong, sau: Dong, nay?: Dong, them: Dong = {}): void {
-  const l = nay ?? (db().prepare(`SELECT * FROM ${bang} WHERE id = ?`).get(truoc.id) as Dong | undefined);
-  if (!l) return;
-  const doi: Dong = { ...Object.fromEntries(Object.keys(truoc).filter((c) => c !== '__r' && truoc[c] !== sau[c] && l[c] === sau[c]).map((c) => [c, truoc[c]])), ...them };
-  const cot = Object.keys(doi);
-  if (cot.length) db().prepare(`UPDATE ${bang} SET ${cot.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`).run(...cot.map((c) => doi[c]), truoc.id);
+/** Trả từng cột lượt lưu đã đổi mà hiện tại còn y bản vừa lưu (cột người khác đã ghi tiếp thì giữ). Mỗi nhóm dòng cùng cột đổi một câu ghi, không theo số dòng. */
+function traVe(bang: string, cap: readonly [Dong, Dong][], nay?: readonly Dong[], them: Dong = {}): void {
+  if (!cap.length) return;
+  const hienTai = new Map((nay ?? (db().prepare(`SELECT * FROM ${bang} WHERE id IN (${DS_JSON})`).all(JSON.stringify(cap.map(([d]) => d.id))) as Dong[])).map((l) => [l.id, l]));
+  const nhom = new Map<string, { cot: string[]; dong: unknown[][] }>();
+  for (const [truoc, sau] of cap) {
+    const l = hienTai.get(truoc.id);
+    if (!l) continue;
+    const cot = Object.keys(truoc).filter((c) => c !== '__r' && !(c in them) && truoc[c] !== sau[c] && l[c] === sau[c]);
+    if (!cot.length && !Object.keys(them).length) continue;
+    const k = cot.join();
+    (nhom.get(k) ?? nhom.set(k, { cot, dong: [] }).get(k)!).dong.push([truoc.id, ...cot.map((c) => truoc[c]), ...Object.values(them)]);
+  }
+  for (const { cot, dong } of nhom.values()) db().prepare(`UPDATE ${bang} SET ${[...cot, ...Object.keys(them)].map((c, i) => `${c} = json_extract(j.value, '$[${i + 1}]')`).join(', ')}
+    FROM json_each(?) j WHERE ${bang}.id = json_extract(j.value, '$[0]')`).run(JSON.stringify(dong));
 }
 
 /** Quyết định trước lượt cũng là Cuối khoá → Lộ trình tiếp theo + MT0 theo quyết định đó (như `dongBoCuoiKhoa`, một lần cho cả lô). */
@@ -149,11 +163,13 @@ function theoQuyetDinhCu(p: Principal, nguon: Dong, ds: readonly (CuaHv & { doiT
   const huongNay = new Map((db().prepare(`SELECT student_id AS s, huong FROM lo_trinh_tiep_theo WHERE class_id = ? AND student_id IN (${DS_JSON})`).all(nguon.id, JSON.stringify(ds.map((x) => x.sid))) as Dong[]).map((r) => [r.s, r.huong as Huong]));
   dongBoTuLenh(p, ds.map(({ sid, truoc, doiTuan }) => ({ studentId: sid, classId: nguon.id, ma: (nguon.programme_code ?? null) as ProgrammeCode | null, huong: truoc!.huong as Huong, lopDuKienId: truoc!.lop_dich_id ?? null,
     mucTieu: truoc!.muc_tieu ?? null, ngayXemLai: truoc!.ngay_xem_lai ?? null, huongCu: huongNay.get(sid) ?? null, cuLaQl: false, doiTuan })));
+  /* `dongBoTuLenh` giữ cột quyết định cũ để trống (ngày xem lại, Target…) → trả nốt cột còn y bản lượt vừa hoàn tác ghi. */
+  traVe('lo_trinh_tiep_theo', ds.flatMap((x) => (x.ltt ? [x.ltt] : [])));
 }
 
 function traLoTrinhTiep(p: Principal, nguon: Dong, ds: readonly CuaHv[]): void {
   if (!ds.length) return;
-  for (const { ltt } of ds) if (ltt) traVe('lo_trinh_tiep_theo', ...ltt);
+  traVe('lo_trinh_tiep_theo', ds.flatMap((x) => (x.ltt ? [x.ltt] : [])));
   const moi = ds.filter((x) => !x.ltt).map((x) => x.sid);
   if (moi.length) db().prepare(`DELETE FROM lo_trinh_tiep_theo WHERE class_id = ? AND student_id IN (${DS_JSON})`).run(nguon.id, JSON.stringify(moi));
   if (nguon.programme_code) dongBoMt0(p.userId, ds.map(({ sid, ltt }) => ({ studentId: sid, classId: nguon.id, ma: nguon.programme_code as ProgrammeCode, huong: ltt?.[0].huong ?? 'chua_quyet', mucTieu: ltt?.[0].muc_tieu ?? null })));
