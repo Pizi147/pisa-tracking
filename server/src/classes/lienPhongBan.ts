@@ -760,7 +760,7 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null, 
   conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL WHERE trang_thai = 'bo' AND bo_ly_do = 'het_doi' AND id IN (${DS_JSON}) AND ${CON}`).run(viec);
   /* N333: đổi mốc hiệu lực → hạn việc còn mở theo cặp còn hiệu lực sớm nhất ("Từ tuần"); cặp sớm nhất đã / đang áp dụng → giữ hạn. */
   if (mau.length) conn.prepare(`UPDATE viec_nhan_tin SET han = COALESCE((SELECT date(MIN(p.hieu_luc), '-1 day') FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id
-      WHERE d.viec_id = viec_nhan_tin.id AND p.trang_thai IN ('cho', 'da_ap') HAVING MIN(p.hieu_luc) > ?1), han) WHERE trang_thai = 'mo' AND id IN (SELECT value FROM json_each(?2))`)
+      WHERE d.viec_id = viec_nhan_tin.id AND p.trang_thai IN ('cho', 'da_ap') GROUP BY d.viec_id HAVING MIN(p.hieu_luc) > ?1), han) WHERE trang_thai = 'mo' AND id IN (SELECT value FROM json_each(?2))`)
     .run(demoToday(), J([...new Set(rows.filter((r) => mau.some(([id]) => id === r.id)).map((r) => r.viec_id))]));
   /* S3 L31: việc Nhận thông tin hết cặp (Hoàn tác lưu / Huỷ lịch đổi) → việc chính Đổi GV Dừng hẳn · có cặp lại → mở lại, rồi tự xong / mở lại theo việc con. */
   const co = docViecChinh('doi_gv', JSON.parse(viec));
