@@ -27,7 +27,7 @@ export function khongLamMiniTestTrongTx(conn: any, p: Principal, mt: any, lyDo: 
 }
 
 export const HV_CUA_CASE = (sc = 'sc') => `COALESCE(${sc}.student_id, (SELECT a.student_id FROM assessment_attempts a WHERE a.id = ${sc}.attempt_id))`;
-import { writeAudit } from '../platform/audit.ts';
+import { COT_LOAI, cotLoai, DAT_LOAI, writeAudit } from '../platform/audit.ts';
 import { HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { mondayOf } from '../platform/week.ts';
@@ -312,8 +312,7 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
         `bo-tro-mien-phi:${String(r.nhom).slice(3)}:day:${r.u}`, nowIso(), null]);
     }
   });
-  chenNhieuDong('INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong)', baoDay,
-    ' ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, created_at = excluded.created_at, read_at = NULL');
+  chenTinBoTro(baoDay, 'body = excluded.body, created_at = excluded.created_at, read_at = NULL');
 
   /* Bài Cuối khoá của từng em ở lớp nguồn + % (2 câu cho cả lô). */
   const theoLop = new Map<number, number[]>();
@@ -410,6 +409,13 @@ export type DongBoTroFinal = {
   daSangFt?: boolean;
   /** Lộ trình của bài Final — tuần Final của HV đặt ngày bắt đầu của bộ lên FT theo N335 (`b.buoiMon`). */ cycFinal: number;
 };
+
+/** Chuông "Bổ trợ miễn phí" theo lô — việc của người nhận. `dong` = [người, kind, chữ, thân, loại đối tượng, id, khoá, lúc, đường]; `doi` = cột đổi khi trùng khoá. */
+function chenTinBoTro(dong: readonly unknown[][], doi: string): void {
+  chenNhieuDong(`INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong, ${COT_LOAI})`,
+    dong.map((d) => [...d, ...cotLoai({ nhom: 'viec', kind: d[1] as string, title: d[2] as string, dedupKey: d[6] as string })]),
+    ` ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, ${doi}, ${DAT_LOAI}`);
+}
 
 /**
  * PR-CT2 (§8): SINH bổ trợ Final — MỘT hàm cho lúc đủ điểm + có quyết định (sinh sớm, `dongBoCheTaiFinal`) và lúc thi hành / điểm về muộn (`sauChuyenCuoiKhoa`).
@@ -539,8 +545,7 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
   chenPa(conn, paRows);
   dongBoTrangThaiCaseLo(canDongBo);   // SAU chenPa: Case cũ đi theo em (Giữa khoá / Progress Test) nhận PA mới — có thể đổi trạng thái; theo lô (Turso)
   chenNhieuDong('INSERT OR IGNORE INTO mini_test (student_id, cycle_id, tu_attempt_id, nhom_bo_tro, so_buoi, ngay_du_kien, han, len_ft)', mtRows);
-  chenNhieuDong('INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong)', thongBao,
-    ' ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong');
+  chenTinBoTro(thongBao, 'body = excluded.body, duong = excluded.duong');
   giuBoFinalSangFt(p.userId, canGiu);
   /* PR-CT2: khoá (em, lượt) — huỷ thì xoá, sinh lại thì một dòng với nội dung mới. */
   chenNhieuDong('INSERT INTO journey_events (student_id, cycle_id, event_type, event_date, title, created_by, created_at, dedup_key)', nhatKy,

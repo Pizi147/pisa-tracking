@@ -137,7 +137,7 @@ function baoGvLop(p: Principal, loai: LoaiTuyenLe, lop: { id: number; code: stri
   const gv = [...nguoiVaoLop(lop.id, lop.branch_id).keys()].filter((u) => u !== p.userId && !daNhan.includes(u));
   const ten = e.hv.length === 1 ? e.hv[0].ten : `${e.hv.length} HV`;
   notifyLo(gv.map((userId) => ({ nhom: 'biet', userId, kind: 'hv_moi', title: `${TEN[loai]} · ${ten} · ${lop.code}`, body: e.hv.length > 1 ? e.hv.map((h) => h.ten).join(', ').slice(0, 160) : null,
-    entityType: 'class', entityId: lop.id, /* khoá `tuyen-le:…` để Hoàn tác thu cùng chuông GVCN / BPXL (`thuChuong`) */
+    entityType: 'class', entityId: lop.id, hv: e.hv.map((h) => h.id), /* khoá `tuyen-le:…` để Hoàn tác thu cùng chuông GVCN / BPXL (`thuChuong`) */
     dedupKey: loai === 'hv_moi' ? `hv-moi:${e.khoa}:${lop.id}` : `tuyen-le:${loai}:${e.khoa}:gv:${lop.id}:${demoToday()}`, duong: `/hoc-vien/lop/${lop.id}` })));
 }
 
@@ -324,6 +324,6 @@ function baoLo(loai: LoaiLo, boi: number, ds: readonly { sid: number; lop: numbe
     return { nhom: 'biet' as const, userId, kind: g.kind, title: `${g.ten} · ${m.length === 1 ? m[0].ten : `${m.length} HV`}${motLop ? ` · ${motLop.code}` : ''}`.slice(0, 300),
       body: m.length > 1 ? m.map((h) => (motLop ? h.ten : `${h.ten} (${h.code})`)).join(', ').slice(0, 160) : null,
       entityType: m.length === 1 ? 'student' : 'class', entityId: m.length === 1 ? m[0].id : motLop?.lop ?? null,
-      dedupKey: `${g.tien}${luc}:${boi}:,${m.map((h) => h.id).join(',')},`, duong: m.length === 1 ? duongHoSoHocVien(m[0].id) : motLop ? `/hoc-vien/lop/${motLop.lop}` : null };
+      dedupKey: `${g.tien}${luc}:${boi}:,${m.map((h) => h.id).join(',')},`, hv: m.map((h) => h.id), duong: m.length === 1 ? duongHoSoHocVien(m[0].id) : motLop ? `/hoc-vien/lop/${motLop.lop}` : null };
   }));
 }

@@ -1864,6 +1864,11 @@ CREATE TABLE notifications (
   duong TEXT,                         -- PR-DUYET: đường mở riêng (Nhắc trỏ đúng dòng việc); NULL = suy từ entity
   han TEXT,                           -- SL1: hạn của việc mà thông báo trỏ tới (Cần làm sắp theo hạn); NULL = suy từ thẻ / Case hoặc không hạn
   danh_dau INTEGER NOT NULL DEFAULT 0, -- N235: 1 = người nhận đánh dấu (tab "Đã đánh dấu" đọc riêng, không bị cắt 50 dòng)
+  boi INTEGER,                        -- Đợt 23 (N397): người làm ra tin; NULL = máy tự làm (không ràng buộc khoá ngoại: xoá người không vướng tin)
+  loai TEXT,                          -- loại tin (`xepTin`, shared/domain/tinChuong.ts); NULL = tin cũ, máy chủ xếp lúc đọc
+  cua_ban INTEGER,                    -- 1 = gửi đích danh người nhận (hộp góc màn, tab Của bạn); 0 = để biết
+  gop TEXT,                           -- tin cùng khoá, cùng ngày là một dòng; NULL = đứng riêng
+  hv TEXT,                            -- JSON id HV của tin nói về nhiều HV
   UNIQUE (user_id, dedup_key)
 );
 

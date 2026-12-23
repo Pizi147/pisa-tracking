@@ -333,7 +333,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
           {/* UI-CON-LAI k4: chuông nét mảnh mọi bề rộng. */}
           <svg aria-hidden width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M4 11V7a4 4 0 0 1 8 0v4l1.5 1.5h-11L4 11ZM6.5 14a1.5 1.5 0 0 0 3 0" strokeLinejoin="round" /></svg>
-          {/* PR-TB3 B2 (N209 4.2): số = tin chưa đọc (xanh như số đầu hộp) — việc gấp ở Nhắc việc, không còn đếm ở chuông. */}
+          {/* N235 · N397: số = dòng tin mới từ lần mở chuông (đếm sau khi gộp) — việc gấp ở Nhắc việc, không đếm ở chuông. */}
           {soChuong > 0 && <span aria-hidden className="cham-chuong">{soChuong > 99 ? '99+' : soChuong}</span>}
         </button>
         {openMenu === 'notif' && <HopChuong onDong={() => setOpenMenu(null)} />}

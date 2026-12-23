@@ -281,27 +281,27 @@ export async function runPrChuongV2Tests(t: any) {
     console.log(`    (seed: ${ds.length} Báo cáo PH quá hạn)`);
   });
 
-  check('TB3-2 · pop-up tin mới + số chuông (N209 4.2): `tinChuaDoc` = tin CHƯA ĐỌC chuông (B2: cả tin việc, bỏ tin đã đọc), 5 tin mới nhất, `n` = số chưa đọc — kèm `/my-work` "Của tôi"', () => {
+  check('TB3-2 · pop-up tin mới + số chuông (N209 4.2): `tinChuaDoc` = tin CHƯA ĐỌC chuông (B2: cả tin việc, bỏ tin đã đọc), 8 tin CỦA BẠN mới nhất (Đợt 23), `n` = số dòng chưa đọc — kèm `/my-work` "Của tôi"', () => {
     const u = (conn.prepare(`SELECT id FROM users WHERE status = 'active' ORDER BY id LIMIT 1`).get() as any).id as number;
     const hv = (conn.prepare(`SELECT id FROM students WHERE status IS NOT 'finished' ORDER BY id LIMIT 1`).get() as any).id as number;
     conn.exec('BEGIN IMMEDIATE');
     try {
       conn.prepare(`UPDATE notifications SET read_at = '2026-09-01' WHERE user_id = ? AND read_at IS NULL`).run(u);
-      const chen = conn.prepare(`INSERT INTO notifications (user_id, kind, title, entity_type, entity_id, dedup_key, read_at, created_at) VALUES (?, ?, ?, 'student', ?, ?, ?, '2026-12-14T03:00:00Z')`);
-      const moi = [1, 2, 3, 4, 5, 6].map((i) => Number(chen.run(u, 'transfer_in', 'TB3-2 tin ' + i, hv, 'tb3-2:' + i, null).lastInsertRowid));
+      const chen = conn.prepare(`INSERT INTO notifications (user_id, kind, title, entity_type, entity_id, dedup_key, read_at, created_at, loai, cua_ban) VALUES (?, ?, ?, 'student', ?, ?, ?, '2026-12-14T03:00:00Z', 'khac', 1)`);
+      const moi = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => Number(chen.run(u, 'transfer_in', 'TB3-2 tin ' + i, hv, 'tb3-2:' + i, null).lastInsertRowid));
       const daDoc = Number(chen.run(u, 'transfer_in', 'TB3-2 đã đọc', hv, 'tb3-2:doc', '2026-12-14').lastInsertRowid);
       const viec = Number(chen.run(u, 'nhac_viec', 'TB3-2 tin việc', hv, 'tb3-2:viec', null).lastInsertRowid);
       xoaNho();
       const r = tb.tinChuaDoc(u);
-      assert(r.n === 7, `n = ${r.n} (6 tin + 1 tin việc chưa đọc)`);
-      assert(r.ds.length === tb.TIN_MOI_TOI_DA && r.ds.map((x: any) => x.id).join() === [viec, ...moi.slice(2).reverse()].join(), 'ds = 5 tin mới nhất: ' + r.ds.map((x: any) => x.id).join());
+      assert(r.n === 10 && r.them === 2, `n = ${r.n}, thêm ${r.them} (9 tin + 1 tin việc chưa đọc)`);
+      assert(r.ds.length === tb.TIN_MOI_TOI_DA && r.ds.map((x: any) => x.id).join() === [viec, ...moi.slice(2).reverse()].join(), 'ds = 8 tin mới nhất: ' + r.ds.map((x: any) => x.id).join());
       assert(!r.ds.some((x: any) => x.id === daDoc), 'lọt tin đã đọc');
       /* Cùng câu `thongBaoCua` — chuông B2 hiện mọi tin (không còn ẩn tin việc), chưa đọc trước. */
       const chuong = (tb.thongBaoCua(u) as any[]).filter((x) => !x.read_at);
       assert(chuong.length === r.n && chuong.slice(0, tb.TIN_MOI_TOI_DA).map((x) => x.id).join() === r.ds.map((x: any) => x.id).join(), `chuông ${chuong.map((x) => x.id)} ≠ tinChuaDoc ${r.ds.map((x: any) => x.id)}`);
-      chen.run(u, 'transfer_in', 'TB3-2 tin 7', hv, 'tb3-2:7', null);
+      chen.run(u, 'transfer_in', 'TB3-2 tin 10', hv, 'tb3-2:10', null);
       xoaNho();
-      assert(tb.tinChuaDoc(u).n === 8, 'thêm một tin chưa đọc: n = 8 (đếm thật, không cắt ở 6)');
+      assert(tb.tinChuaDoc(u).n === 11, 'thêm một tin chưa đọc: n = 11 (đếm thật, không cắt ở 8)');
       assert(r.ds.every((x: any) => typeof x.ten_hv === 'string' || x.ten_hv === null), 'thiếu ten_hv');
     } finally { conn.exec('ROLLBACK'); }
   });

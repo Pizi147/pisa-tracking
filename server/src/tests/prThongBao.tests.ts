@@ -148,7 +148,7 @@ export async function runPrThongBaoTests(t: any) {
     assert(!all(`SELECT 1 FROM notifications WHERE kind = 'doi_lich_lop' AND entity_id = ?`, LOP).length, 'PR-TB2: vẫn chuông đổi lịch lớp');
   }));
 
-  check('TB-8 · PR-TB2 (thay L44a): đổi TVV của HV là nhật ký — không chuông doi_tvv', () => thu(() => {
+  check('TB-8 · Đợt 23 (N397, thay PR-TB2): đổi TVV của HV → chỉ TVV mới có MỘT chuông doi_tvv, TVV cũ không', () => thu(() => {
     const tvv = vai('consultant');
     const em = get(`SELECT s.id, s.consultant_user_id c FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
       WHERE c.branch_id = ? AND s.status = 'active' AND s.consultant_user_id IS NOT NULL ORDER BY s.id LIMIT 1`, MB);
@@ -156,7 +156,8 @@ export async function runPrThongBaoTests(t: any) {
     assert(em && moi, `thiếu em / TVV MB: ${JSON.stringify(em)} · ${tvv}`);
     students.updateStudent(P.admin, em.id, { consultantUserId: moi });
     assert(get('SELECT consultant_user_id c FROM students WHERE id = ?', em.id).c === moi, 'đổi TVV không lưu');
-    assert(!all(`SELECT 1 FROM notifications WHERE kind = 'doi_tvv' AND entity_id = ?`, em.id).length, 'PR-TB2: vẫn chuông đổi TVV');
+    const n = all(`SELECT user_id u FROM notifications WHERE kind = 'doi_tvv' AND entity_id = ?`, em.id);
+    assert(n.length === 1 && n[0].u === moi, `chuông đổi TVV: ${JSON.stringify(n)}`);
   }));
 
   check('TB-9 · PR-TB2 (thay L44a): kết thúc lớp là nhật ký — không chuông ket_thuc_lop', () => thu(() => {

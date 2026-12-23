@@ -147,7 +147,7 @@ export function tinViPhamTvv(ids: readonly number[], lai = false): void {
     const hv = [...new Map(rs.map((r) => [r.sid as number, r.ten as string])).entries()], mot = hv.length === 1;
     return { nhom: 'biet' as const, userId: nhan.get(rs[0].sid)!, kind: 'discipline_de_biet', entityType: mot ? 'student' : 'class', entityId: mot ? hv[0][0] : rs[0].cid,
       title: `${rs[0].nhac ? 'Nhắc nhở' : 'Vi phạm mới'} · ${mot ? hv[0][1] : `${hv.length} HV`} · ${nhanNhomViPham([...new Set(rs.flatMap((r) => nhomViPham(r)))])} · ${rs[0].ghi_ten} ghi`,
-      dedupKey: KHOA_TIN + JSON.stringify(rs.map((r) => r.id)), duong: mot || !rs[0].cid ? duongHoSoHocVien(hv[0][0], { tab: 'y-thuc' }) : `/hoc-vien/lop/${rs[0].cid}?tab=y-thuc` };
+      dedupKey: KHOA_TIN + JSON.stringify(rs.map((r) => r.id)), hv: hv.map(([id]) => id), duong: mot || !rs[0].cid ? duongHoSoHocVien(hv[0][0], { tab: 'y-thuc' }) : `/hoc-vien/lop/${rs[0].cid}?tab=y-thuc` };
   }));
 }
 
