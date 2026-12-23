@@ -170,6 +170,8 @@ export type YThucHocVien = {
   deXuat: { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet'; han: string | null; quaHan: boolean } | null;
   /** N184: lần xử lý đang đi — có thì "Xử lý vi phạm" mở lần này, vi phạm mới gộp vào (không tạo lần mới). Máy chủ cũ không trả → undefined. */
   lanDangDi?: { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet' } | null;
+  /** N384, N386: lần xử lý còn dở (mới nhất chưa đủ 8 mục) — có thì bấm xử lý hỏi đưa vào lần đó hay tạo lần mới. */
+  lanDo?: LanDo | null;
   /** PTA rà #3047 (K8): em ở Lưu trữ — dòng trạng thái việc đã đóng. Máy chủ cũ không trả → undefined. */
   luuTru?: { luc: string; ketThuc: boolean } | null;
   daBaoQl: boolean;
@@ -186,6 +188,11 @@ export type YThucHocVien = {
   /** TINH-HINH: tình hình học tập GV ↔ TVV của em · nút Báo / Hỏi tình hình (máy chủ kiểm lại). */
   tinhHinh: TinhHinhView[]; coTheBao: boolean; coTheHoi: boolean; tvv: string | null;
 };
+
+/** N384: lần xử lý còn dở, khớp `EmYThuc.lanDo` máy chủ. `soMuc` đếm cả vi phạm lẫn nhắc nhở. */
+export type LanDo = { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet' | 'done'; choHead: boolean; tuan: string; soMuc: number };
+/** N384: mục vừa ghi đã tự vào lần xử lý này. */
+export type VaoLan = { id: number; nhan: string };
 
 /** TINH-HINH — khớp `server/src/yThuc/tinhHinh.ts` `TinhHinhView`. `gv_tvv` = GV báo TVV · `tvv_gvcn` = TVV hỏi GVCN. */
 export type TinhHinhView = {

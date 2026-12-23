@@ -119,7 +119,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
     setBusy(true);
     try {
       await datVp({ bo: [v.id] });
-      toast.hoanTac(t('Đã bỏ "{ten}" khỏi lần xử lý', { ten: v.ten }), () => void datVp({ them: [v.id] })
+      toast.hoanTac(t('Đã bỏ "{ten}" khỏi lần xử lý', { ten: v.ten }), () => void datVp({ them: [v.id], hoanTac: true })
         .catch((e) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))), { key: `bo-vp-${v.id}` });
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };

@@ -23,6 +23,7 @@ import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ } from '../loTrinh/cotSauThi.ts';
 import { tuNgayKhaiBac } from '../worklist/mywork.ts';
+import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
 import { LOAI_BP_SQL, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
@@ -97,7 +98,7 @@ export function viecXongCn(c: Ky, kemThieuNgay = false): Map<number, ViecXong[]>
             EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1) AS co_qc,
             EXISTS (SELECT 1 FROM sos_case_history h WHERE h.case_id = sc.id AND h.field = 'chon_pa') AS chon_pa,   -- N331: tên việc như lúc còn mở
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
-            a.attempt_no AS lan, a.kind AS loai_bai, sc.topic, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS tuan_thi
+            a.attempt_no AS lan, a.kind AS loai_bai, sc.topic, ${tuanKnSql('a.id', 'sc.topic', '(SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id)')} AS tuan_thi
        FROM sos_cases sc JOIN students s ON s.id = sc.student_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
        JOIN classes l ON l.id = COALESCE(a.class_id, ${lopEm('sc.student_id', 'NULL')})   -- lớp của lượt trước, như COT_CASE của Công việc
       WHERE s.branch_id ${CN_IN} AND l.branch_id = s.branch_id AND sc.owner_user_id IS NOT NULL

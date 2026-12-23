@@ -10574,6 +10574,9 @@ await runPrDot18aTests({ check, assert, assertThrows, conn, P, classId } as any)
 /* Đợt 18b (N384, N386): mục mới tự vào lần xử lý còn dở, tối đa 8 mục, tạo lần mới khi lần kia còn dở. */
 const { runPrDot18bTests } = bocTep('prDot18b', await import('./prDot18b.tests.ts'));
 await runPrDot18bTests({ check, assert, assertThrows, conn, TODAY, P, addDays, classId } as any);
+/* Đợt 18c (N384, N388): hộp hỏi khi lần xử lý còn dở, trần 8 mục trên web; tuần thi thật ở tab Đã xong, phiếu lớp thường. */
+const { runPrDot18cTests } = bocTep('prDot18c', await import('./prDot18c.tests.ts'));
+await runPrDot18cTests({ check, assert, assertThrows, conn, P, classId } as any);
 /* N394: hạn có ngày và giờ đúng khi trang để mở (sang ngày mới, tới giờ hạn) + chỗ máy chủ trước bỏ giờ. */
 const { runPrGioHanTests } = bocTep('prGioHan', await import('./prGioHan.tests.ts'));
 await runPrGioHanTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);

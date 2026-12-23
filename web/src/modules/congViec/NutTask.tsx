@@ -91,7 +91,7 @@ export function NutTask({ noi, lopId, em: emSan, muc: chiMuc, hoi, onXong, cycle
   }, [noi]);
   const [em, setEm] = useState<Em[] | null>(null);
   /** PR-F: "Lưu và xử lý" — form Xử lý mở tiếp sau form ghi, vi phạm vừa ghi tích sẵn. */
-  const [xuLy, setXuLy] = useState<{ id: number; lop: string; tick: number[] } | null>(null);
+  const [xuLy, setXuLy] = useState<{ id: number; lop: string; tick: number[]; vaoLan?: { id: number; nhan: string } } | null>(null);
   const { homNay } = useNgayNghiepVu();
   const timEm = useTimEm(lopId, dsEm);
   /* Hộp Tình hình một bước: HopNeo focus nút đầu (✕) — đưa focus về ô gõ tên em (người dùng gõ ngay), như bước chọn em. */
@@ -119,8 +119,8 @@ export function NutTask({ noi, lopId, em: emSan, muc: chiMuc, hoi, onXong, cycle
       {loai && loai !== 'tinh-hinh' && !em && <HopChonEm neo={neo} loai={loai} timEm={timEm} onDong={dong} onChon={setEm} />}
       {loai === 'case' && em?.[0] && <QuickReport open onClose={dong} cycleId={cycleId} onMoCase={onMoCase} studentId={em[0].id} studentName={em[0].ten} lop={em[0].lop} onDone={(cid) => xong(cid)} />}
       {loai === 'vi-pham' && em?.[0] && <RecordViolationPanel open onClose={dong} studentId={em[0].id} studentName={em[0].ten} lop={em[0].lop} onDone={daDoi}
-        onXuLy={({ studentId, ids }) => setXuLy({ id: studentId, lop: em[0].lop, tick: ids })} />}
-      {xuLy && <XacNhanXuLyPanel studentId={xuLy.id} tickThem={xuLy.tick} vuaGhi lop={xuLy.lop} onClose={() => setXuLy(null)} onDone={daDoi} />}
+        onXuLy={({ studentId, ids, vaoLan }) => setXuLy({ id: studentId, lop: em[0].lop, tick: ids, vaoLan })} />}
+      {xuLy && <XacNhanXuLyPanel studentId={xuLy.id} tickThem={xuLy.tick} vuaGhi vaoLan={xuLy.vaoLan} lop={xuLy.lop} onClose={() => setXuLy(null)} onDone={daDoi} />}
       {/* GD-4d (⓪ 40d, ⑤ F3 / ① K5c): Tình hình học tập = MỘT hộp — chọn em (ô chọn có tìm chung, ≤ 8) ngay trong hộp gửi; hồ sơ HV: em cố định. */}
       {loai === 'tinh-hinh' && em && (
         <HopTinhHinh neo={neo} homNay={homNay} onDong={dong} onXong={daDoi}
