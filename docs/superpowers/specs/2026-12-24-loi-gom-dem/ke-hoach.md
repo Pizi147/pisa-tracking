@@ -60,7 +60,7 @@ Lời luật đầy đủ: `grep -n "^| N401 " plan.md`. Số là số mục ở
 | ⑪ Hoàn tác đổi người gỡ tin | 24c | Gỡ tin "được giao" chưa đọc của lượt vừa hoàn tác; tin đã đọc giữ |
 | ⑫ Khung trống khi tìm HV | 24b | Còn một dòng chữ, kết quả "Lớp khác" ngay dưới |
 
-Mục ⑤ ⑬ ⑭ ⑮: giữ như nay, không làm.
+Mục ⑤ ⑭ ⑮: giữ như nay. Mục ⑬: đã làm ở Đợt 16c theo câu chủ SP trả lời riêng (hiện cả việc đã xong).
 
 Phiên: 24a (máy chủ, đang làm) · 24c (chuông và quyền; mở khi Đợt 18, 23 vào main) · 24b (giao diện, khép đợt; mở khi Đợt 16, 18, 23 vào main).
 
