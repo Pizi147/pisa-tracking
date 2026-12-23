@@ -47,6 +47,8 @@ export type Route = (typeof ROUTES)[number];
 export const ROUTE_NAME: Record<Route, string> = { LT1: t('Lộ trình 1'), LT2: t('Lộ trình 2'), LT3: t('Lộ trình 3'), RF: 'Refire', KHAC: t('Khác') };
 /** P7 (N12, Q3): lộ trình "Khác" — chỉ của lộ trình (`learning_cycles.route`), không mở lớp; tên do người dùng ghi (`route_ten`), 0 MT, Target tuỳ chọn. */
 export const ROUTE_KHAC = 'KHAC';
+/** N381: tên lộ trình "Khác" tối đa 15 ký tự; tên đang lưu dài hơn (trước Đợt 17) vẫn giữ. */
+export const TEN_LO_TRINH_TOI_DA = 15;
 /** #9: mã lộ trình ngắn trên bảng / dòng em ("RF", "LT2"; mã KHAC ghi "Khác"). */
 export const maLoTrinhNgan = (route: string): string => (route === ROUTE_KHAC ? ROUTE_NAME.KHAC : route);
 /** Lộ trình mở được ở Bước tiếp › Lộ trình mới (thứ tự nút). */

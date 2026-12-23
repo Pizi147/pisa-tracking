@@ -347,9 +347,9 @@ export async function runPrSvLoTrinhTests(t: { check: any; assert: any; conn: an
   check('SV-7c · Lộ trình "Khác": ô Tên bắt buộc (400 tại ô), Bỏ Target → không Target, 0 MT (không nhắc xếp MT), tên hiện ở lộ trình', () => thu(() => {
     const L = lop(); const a = emThiXong(L);
     assert(/tên lộ trình/i.test(loi(() => bt.chonBuocTiep(QL, a.cy, { chon: 'lo_trinh_moi', route: 'KHAC', routeTen: '  ' }))?.message ?? ''), 'thiếu tên → 400');
-    bt.chonBuocTiep(QL, a.cy, { chon: 'lo_trinh_moi', route: 'KHAC', routeTen: 'Luyện Speaking 1–1', boTarget: true });
+    bt.chonBuocTiep(QL, a.cy, { chon: 'lo_trinh_moi', route: 'KHAC', routeTen: 'Speaking 1-1', boTarget: true });
     const m = cyMoi(a.sid);
-    assert(m.route === 'KHAC' && m.route_ten === 'Luyện Speaking 1–1' && m.target_score === null && !m.khong_cam_ket && soMt(m.id) === 0, `Khác: ${JSON.stringify(m)}`);
+    assert(m.route === 'KHAC' && m.route_ten === 'Speaking 1-1' && m.target_score === null && !m.khong_cam_ket && soMt(m.id) === 0, `Khác: ${JSON.stringify(m)}`);
     assert(schedule.lichMtCua({ route: 'LT1', lich_mt: '[6,12,16]' }, 'KHAC').length === 0, 'lịch MT của lộ trình Khác rỗng → không nhắc xếp MT');
   }));
 

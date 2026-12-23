@@ -14,7 +14,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChonLop, phuLop, tuanHoc } from '../../ui/ChonLop.tsx';
 import {
   chuanOTarget, cotLuoiNhap, dsLoi, duongDotTest, nhanCotNhap, tuanBatDauMacDinh, type CachDoc, type CotNhap, type VanDeNhap,
-  kyThiCuaChuongTrinh, maLoTrinhNgan, maLoTrinhNhap, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, type CotLuoi,
+  kyThiCuaChuongTrinh, maLoTrinhNgan, maLoTrinhNhap, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, type CotLuoi,
 } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -465,7 +465,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                         <td colSpan={cols.length + 3} className="td px-1.5 py-1.5">
                           <label className="ml-auto mr-[160px] flex w-full max-w-[420px] items-center gap-2 text-xs text-slate-300">
                             <span className="shrink-0">{t('Tên lộ trình')}<span className="text-bad"> *</span></span>
-                            <input className={`field${loiTenLt ? ' border-late' : ''}`} maxLength={80} autoComplete="off" placeholder={t('Ví dụ: Luyện Speaking 1–1')}
+                            <input className={`field${loiTenLt ? ' border-late' : ''}`} maxLength={TEN_LO_TRINH_TOI_DA} autoComplete="off" placeholder={t('Ví dụ: Speaking 1-1')}
                               aria-label={t('{cot} dòng {n}', { cot: t('Tên lộ trình'), n: i + 1 })} aria-invalid={!!loiTenLt || undefined} title={loiTenLt ? dich(loiTenLt.message) : undefined}
                               value={String(r.routeTen ?? '')} onChange={(e) => setCell(i, 'routeTen', e.target.value)} />
                           </label>

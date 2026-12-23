@@ -30,7 +30,7 @@ import { HttpError, addDays, badRequest, conflict, forbidden, notFound, nowIso, 
 import { can, coQuyenBuocTiepEm, grantPhiaTvv, laAdminCua, loadPrincipal, napTruocPhamVi, quyenTamXuLy, type Principal } from '../permissions.ts';
 import { archiveStudent, coQuyenBuocTiep, hoanTacHocLai, hoanTacKetThuc, hoanTacQuayLai, hoanTacTamDung, hocLai, ketThucSangTamDung, setStudentStatus, unarchiveStudent } from '../students/students.ts';
 import { huyLenh, raLenh } from '../classes/lenhChuyen.ts';
-import { dauVaoTuLoTrinh, type LoTrinhMoiSauThi } from '../classes/luatLoTrinh.ts';
+import { dauVaoTuLoTrinh, docTenKhac, type LoTrinhMoiSauThi } from '../classes/luatLoTrinh.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { mondayOf } from '../platform/week.ts';
 import { thongBaoTrangThai } from '../students/trangThaiHv.ts';
@@ -299,11 +299,11 @@ const lopGiuCua = (c: any): any => {
 };
 
 /** P7 (N12): đọc + kiểm lựa chọn Lộ trình mới (lộ trình, tên Khác, Bỏ Target, lớp đích hợp loại). Một hàm cho chọn (400) và xem trước (câu `loi`). */
-function docLoTrinhMoi(c: any, input: ChonBuocTiepVao, lopMoiId: number | null, chiKiem = false): { route: string; routeTen: string | null; boTarget: boolean; monDangKy: string | null; soMt: number | null; lopDich: any; loi: string | null } {
+function docLoTrinhMoi(c: any, input: ChonBuocTiepVao, lopMoiId: number | null, chiKiem = false, hoanTac = false): { route: string; routeTen: string | null; boTarget: boolean; monDangKy: string | null; soMt: number | null; lopDich: any; loi: string | null } {
   const raw = input.route === undefined || input.route === null || input.route === '' ? routeGoiYLoTrinhMoi(c.route) : String(input.route);
   if (!(ROUTE_LO_TRINH_MOI as readonly string[]).includes(raw)) throw badRequest('Lộ trình không hợp lệ — chọn LT1, LT2, LT3, RF hoặc Khác.');
   const khac = raw === ROUTE_KHAC;
-  const routeTen = khac ? chuTuDo(input.routeTen, 'Tên lộ trình', 80) : null;
+  const routeTen = khac ? docTenKhac(input.routeTen, c.route_ten, (JSON.parse(c.buoc_tiep_json ?? '{}') as GhiBuocTiep).loTrinhMoi?.routeTen, hoanTac ? input.routeTen : null) : null;
   const lopDich = lopMoiId ? db().prepare('SELECT id, code, is_fast_track, route, status, lich_mt, branch_id FROM classes WHERE id = ?').get(lopMoiId) as any : lopGiuCua(c);
   /* P8 (N13): mặc định môn của lộ trình cũ; gửi rỗng / lạ → lỗi (xem trước trả ở `loi`). */
   let monDangKy: string | null = c.mon_dang_ky ?? null, loiMon: string | null = null;
@@ -654,7 +654,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
   const tgLenh = tg ? ghepMucTieu(tg.target, tg.kck) : null;
   const ghiChu = chuTuDo(input.ghiChu, 'Ghi chú', TRAN_CHU_DAI);
   /* P7 (N12): Lộ trình mới — lộ trình + lớp đích hợp loại, kiểm TRƯỚC khi ghi (cùng hàm panel xem trước). Hộp "Tạm dừng / Kết thúc học": ngày + lý do. */
-  const lt = chon === 'lo_trinh_moi' ? docLoTrinhMoi(c0, input, lopMoiId) : null;
+  const lt = chon === 'lo_trinh_moi' ? docLoTrinhMoi(c0, input, lopMoiId, false, o.hoanTac) : null;
   const taoViec = chon === 'lo_trinh_moi' && input.taoViec !== undefined ? docTaoViec('lo_trinh_moi', input.taoViec) : undefined;
   const lyDoDung = chon === 'tam_dung' || chon === 'ket_thuc' ? chuTuDo(input.lyDo, 'Lý do', 2000) : null;
   const ngayDung = chon === 'tam_dung' || chon === 'ket_thuc' ? docNgayDung(input.date, homNay) : homNay;

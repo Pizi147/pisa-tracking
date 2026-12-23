@@ -5,7 +5,7 @@ import { ngayTheoGioVN,
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
   NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
-  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute,
+  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA
 } from '../../../shared/domain/index.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -396,7 +396,7 @@ export function previewIntake(
       if (guiRoute === ROUTE_KHAC && route === ROUTE_KHAC) {
         routeTen = String(r.routeTen ?? '').trim() || null;
         if (!routeTen) loi('routeTen', 'Ghi tên lộ trình "Khác".');
-        else if (routeTen.length > 80) loi('routeTen', `Tối đa 80 ký tự (đang có ${routeTen.length})`);
+        else if (routeTen.length > TEN_LO_TRINH_TOI_DA) loi('routeTen', `Tối đa ${TEN_LO_TRINH_TOI_DA} ký tự (đang có ${routeTen.length})`);
       }
     }
 

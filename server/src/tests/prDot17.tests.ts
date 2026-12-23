@@ -15,6 +15,7 @@ export async function runPrDot17Tests(t: YThucTestKit) {
   const week: any = await import('../platform/week.ts');
   const students: any = await import('../students/students.ts');
   const thv: any = await import('../students/trangThaiHv.ts');
+  const dcfg: any = await import('../demoConfig.ts');
   const profile: any = await import('../students/profile.ts');
   const bt: any = await import('../loTrinh/buocTiep.ts');
   const dlt: any = await import('../fasttrack/doiLoTrinh.ts');
@@ -230,5 +231,26 @@ export async function runPrDot17Tests(t: YThucTestKit) {
     assert(cuoi(d.sid).route_ten === T18, 'sửa ô khác');
     students.setStudentStatus(P.admin, d.sid, 'inactive', addDays(TODAY, -7), 'Đợt 17');
     assert(quay(d.sid, T16)?.status === 400, 'Quay lại: tên cũ → 16'); assert(quay(d.sid, T18) === null && cuoi(d.sid).route_ten === T18, 'Quay lại: giữ tên cũ 18');
+  }));
+
+  check('D17-3c · tên dài đã nằm trong lịch hẹn trước Đợt 17: sửa hẹn, Hoàn tác về hẹn cũ, hẹn tới tuần vẫn chạy', () => thu(() => {
+    const L = lop(), tuan = addDays(T2, 7);
+    const a = em(L); daThi(a.cy);
+    const chon = (o: object) => { xoaNho(); return bt.chonBuocTiep(QL, a.cy, o); };
+    const ten = () => JSON.parse(get('SELECT buoc_tiep_json AS j FROM learning_cycles WHERE id = ?', a.cy).j).loTrinhMoi?.routeTen;
+    chon({ chon: 'lo_trinh_moi', route: 'KHAC', routeTen: T15, batDau: tuan });
+    conn.prepare('UPDATE learning_cycles SET buoc_tiep_json = replace(buoc_tiep_json, ?, ?) WHERE id = ?').run(T15, T18, a.cy);
+    chon({ chon: 'lo_trinh_moi', route: 'KHAC', routeTen: T18, batDau: tuan, ghiChu: 'Đợt 17' });
+    assert(ten() === T18, `sửa hẹn: ${ten()}`);
+    chon({ chon: 'lo_trinh_moi', route: 'KHAC', routeTen: 'Ngắn', batDau: tuan });
+    xoaNho(); bt.boChonBuocTiep(QL, a.cy, true);
+    assert(ten() === T18, `Hoàn tác: ${ten()}`);
+
+    const b = em(L); students.setStudentStatus(P.admin, b.sid, 'inactive', addDays(TODAY, -7), 'Đợt 17');
+    xoaNho(); thv.quayLaiHoc(P.admin, b.sid, { cach: 'lo_trinh_moi', tuan, route: 'KHAC', routeTen: T15 });
+    conn.prepare('UPDATE students SET hen_quay_lai = replace(hen_quay_lai, ?, ?) WHERE id = ?').run(T15, T18, b.sid);
+    const nay = dcfg.getConfig('demo_date');
+    try { dcfg.setConfig('demo_date', tuan); xoaNho(); thv.chayHenQuayLai(tuan); } finally { dcfg.setConfig('demo_date', nay); xoaNho(); }
+    assert(cuoi(b.sid).route_ten === T18, `hẹn tới tuần: ${JSON.stringify(cuoi(b.sid))}`);
   }));
 }
