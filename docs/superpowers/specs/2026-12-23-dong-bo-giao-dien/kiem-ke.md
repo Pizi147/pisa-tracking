@@ -124,9 +124,12 @@ Danh sách thao tác từng màn theo vai (mốc "trước" cho bước 5) có t
 6. Tab "Lộ trình & lớp" đổi tên thành "Hành trình" chỉ ở trang Hồ sơ HV; `HO_SO_TAB_LABEL` và hướng dẫn trong app (`shared/huongDan/`) còn tên cũ và khối "Các lộ trình", sửa chung khi viết lại hướng dẫn.
 7. Khung thi thật: cờ `viewer.coTheNhapThiThat` (`server/src/students/profile.ts`) hẹp hơn quyền ghi thật với HV đang học, nên có người lưu được qua Công việc mà ở hồ sơ không thấy nút. Web theo cờ; muốn khớp thì sửa ở máy chủ.
 8. Khung thi thật: Hoàn tác của "Học tiếp" có đổi lớp dùng bản chụp `dao` máy chủ trả về lúc lưu; mở lại trang thì chỉ còn đường sửa lựa chọn. Muốn Hoàn tác được sau khi mở lại thì máy chủ phải giữ bản chụp.
+9. Tuần thi thật của từng kỹ năng (N383): hồ sơ HV đã bỏ tuần gốc, nhưng dòng của MỘT kỹ năng vẫn ghi tuần của cả lượt. Câu đọc `attempt_skills` ở `server/src/students/profile.ts` không lấy `planned_period_id`, nên web không biết kỹ năng thi bù tuần nào. Máy chủ gửi thêm tuần theo kỹ năng (Đợt 18) thì web ghi ở khung đọc, chấm trên biểu đồ và chữ khi rê chuột (`DiemKyNang.tsx`, `BieuDoHaiDuong.tsx`).
 
 ## Để làm ở Bước 4 (thấy khi dựng Hồ sơ HV)
 
+- 4.1 (N375): chụp mỗi loại panel việc trước và sau, để thấy panel công việc không đổi ngoài hai đề xuất đã duyệt.
+- 4.2 (N374): không sửa hình `XacNhanPaLo.tsx`, phần xử lý vi phạm chung của `LoYThucPanel.tsx`, `LoXacNhan` trong `BangPhoiHop.tsx`, `PanelBaoPhNhieu.tsx`, `KhoiEmBaoPh.tsx`: Đợt 16 gỡ. Vẫn đồng bộ `KhaiBacLoPanel.tsx`, `BanGiaoPanel.tsx`, `PanelXetKyVong.tsx`, `HopChoDuyet.tsx`.
 - Biểu tượng theo loại việc: ĐÃ CHỐT dùng bộ của Công việc (`IconNhom`, `DUONG_IC`) ở mọi trang, không đổi `DUONG_IC`. Chủ SP 23/12 về "Cần chú ý": "mấy cái icon ở chỗ cần chú ý có ý nghĩa gì nhỉ? dùng cái gì nó chuẩn chỉnh hơn được không? và hợp lý hơn? theo icon của công việc?". Phao, tam giác, cờ của mockup v57 đã bỏ; mockup lệch chỗ này là cố ý (ghi vào `khop-khac.md`).
 - Nút ‹ n/N › của Hồ sơ HV đã sang phải, cạnh "Ghi tiến độ"; Hồ sơ lớp và các trang chi tiết khác còn cạnh tên. Dời chung ở `ThanhTruocSau.tsx` rồi bỏ `.hs-dau-trang [role=group]`.
 - Dòng kết quả khoá cũ ở lớp thường (`KetLuanKhoa`) còn nền tối hơn thẻ khác: làm ở phần 8.

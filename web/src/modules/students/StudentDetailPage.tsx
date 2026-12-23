@@ -52,7 +52,6 @@ import {
   nhanKetQuaThuong, tenBaiThuong, CHUONG_TRINH_KHONG_CHIA_MON, ngayNgan, tuanLich, trangCha, type HoSoTab,
 } from '@shared/domain/index.ts';
 import { HangTab } from '../../ui/HangTab.tsx';
-import { TuanGoc } from '../../ui/TuanGoc.tsx';
 import { KetQuaDot } from '../../ui/KetQuaDot.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { DiemKq } from '../../ui/KhuonViec.tsx';
@@ -866,7 +865,7 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = []
           <div id={`dot-${a.id}`} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 border-t px-3 py-1.5 text-[14px] first:border-t-0 ${a.id === dotId ? 'bg-[color:var(--accent-soft)]' : ''}`}
             style={{ borderColor: 'var(--line)' }}>
             <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><Link to={attemptHref(a)} className="link inline-flex min-h-[44px] items-center font-semibold tabular-nums">{nhanMt(a)} ›</Link><NhanDot a={a} />
-              <span className="text-[13px] font-medium tabular-nums text-slate-400">{a.weekStart ? <TuanGoc goc={a.goc} hien={a.weekStart} homNay={homNay} /> : t('Chưa có tuần')}</span></span>
+              <span className="text-[13px] font-medium tabular-nums text-slate-400">{a.weekStart ? tuanLich(a.weekStart, homNay) : t('Chưa có tuần')}</span></span>
             <span className="justify-self-end">{laDv(a) ? null : chuaToi(a)
               ? <span className="text-[13px] tabular-nums text-faint">{t('kỳ vọng {kv}', { kv: fmtBand(a.expectation) })}</span>
               : <KetQuaMt a={a} gon />}</span>
@@ -941,7 +940,7 @@ function IeltsAttempts({ attempts, dotId, homNay, onOpen, thi = null, truoc = []
                 </td>
                 {coCotLop && <td className="td text-slate-300">{a.classCode ?? '—'}</td>}
                 <td className="td whitespace-nowrap">
-                  {a.weekStart ? <TuanGoc goc={a.goc} hien={a.weekStart} homNay={homNay} /> : <Info pending>{t('Chưa có tuần')}</Info>}
+                  {a.weekStart ? tuanLich(a.weekStart, homNay) : <Info pending>{t('Chưa có tuần')}</Info>}
                 </td>
                 {/* HSL-GON (chủ SP 05/11): lượt chưa tới tuần → ô điểm "–" như mọi ô chưa điểm (cột Tuần đã nói), không ô gộp "Chưa tới tuần". */}
                 {chuaToi(a) ? [...KN_MOCK, 'ovr'].map((k) => <td key={k} className={so}>{k !== 'ovr' && maHuyKn(a.huyKn, k) !== undefined ? oTrong(a, k) : fmtBand(null)}</td>) : <>
@@ -1007,7 +1006,7 @@ function RatioAttempts({ attempts, dotId, homNay, onOpen, ct = null }: {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 text-sm">
                   {oBai(a, 'link font-semibold')}
-                  <div className="text-xs text-slate-500">{a.weekStart ? <TuanGoc goc={a.goc} hien={a.weekStart} homNay={homNay} /> : <Info pending>{t('Chưa có tuần')}</Info>}</div>
+                  <div className="text-xs text-slate-500">{a.weekStart ? tuanLich(a.weekStart, homNay) : <Info pending>{t('Chưa có tuần')}</Info>}</div>
                 </div>
                 <div className="shrink-0 text-right">
                   <KetQuaThuongO a={a} ct={ct} />
@@ -1042,7 +1041,7 @@ function RatioAttempts({ attempts, dotId, homNay, onOpen, ct = null }: {
               <td className="td whitespace-nowrap">{oBai(a, 'link')}</td>
               {coCotLop && <td className="td text-slate-300">{a.classCode ?? '—'}</td>}
               <td className="td whitespace-nowrap">
-                {a.weekStart ? <TuanGoc goc={a.goc} hien={a.weekStart} homNay={homNay} /> : <Info pending>{t('Chưa có tuần')}</Info>}
+                {a.weekStart ? tuanLich(a.weekStart, homNay) : <Info pending>{t('Chưa có tuần')}</Info>}
               </td>
               <td className="td">{chipMon(a)}</td>
               <td className="td">

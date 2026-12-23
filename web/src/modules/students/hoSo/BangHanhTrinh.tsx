@@ -7,7 +7,6 @@ import { useApi } from '../../../lib/useApi.ts';
 import { Bang, type CotBang } from '../../../ui/Bang.tsx';
 import { IconGap } from '../../../ui/BieuTuong.tsx';
 import { HopNeo } from '../../../ui/HopNeo.tsx';
-import { TuanGoc } from '../../../ui/TuanGoc.tsx';
 import { useToast } from '../../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../../ui/ui.tsx';
 import type { SkillBoardRow } from '../../cases/SkillBoard.tsx';
@@ -180,7 +179,7 @@ export function BangHanhTrinh({ hv, tenLt, cy, attempts, rows, lopQua, loTrinhs,
                 : <>{coO && <td className="td k o dau" />}<td className={`td k cuoi${coO ? '' : ' dau'}`} colSpan={ks.length - (coO ? 1 : 0)} /><td className="td" />{xemYt && <td className="td" />}</>}</tr>}
               {i === 0 && hangLop(khoaTuan(m) || p.tu, '9999')}
               {!boQua && <tr className={laThi ? 'ht-thi' : ''}>
-                {oTen(dau(m.loai, !c), m.khoa === 'vao' && m.loai === 'thi' ? t('Thi thật trước') : m.ten, a ? <TuanGoc goc={a.goc} hien={a.weekStart!} homNay={homNay} /> : m.tuan, a && c ? m.khoa : null)}
+                {oTen(dau(m.loai, !c), m.khoa === 'vao' && m.loai === 'thi' ? t('Thi thật trước') : m.ten, m.tuan, a && c ? m.khoa : null)}
                 {c ? oDiem(m) : oTrong(!vao && m.khoa === 'vao' ? '' : m.iso > nay ? t('Chưa thi') : m.cho ?? t('Chưa có điểm'))}
                 {laThi ? oBuoc(m) : <>{oCase(m)}{xemYt && oYt(m)}</>}
               </tr>}

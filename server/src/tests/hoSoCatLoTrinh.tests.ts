@@ -1,6 +1,8 @@
 /**
  * PHÉP KIỂM N373 phần 5 — bảng Hành trình của Hồ sơ HV xếp Case, Ý thức vào từng Mock Test (`shared/domain/catLoTrinh.ts`). Không mở database.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import type { YThucTestKit } from './yThuc.tests.ts';
 import { catLoTrinh, tuanLoTrinh } from '../../../shared/domain/index.ts';
 
@@ -40,4 +42,14 @@ export async function runHoSoCatLoTrinhTests(t: YThucTestKit) {
   const lt3 = [{ id: 1, startedAt: '2026-08-05', endedAt: '2026-10-02' }, { id: 2, startedAt: '2026-11-04', endedAt: null }];
   bang('Hai lộ trình cách nhau: giữ nguyên tuần đầu của lộ trình sau', tuanLoTrinh(lt3[1], lt3, nay).tu, '2026-11-02');
   bang('Lộ trình chưa kết thúc lấy tới tuần này', tuanLoTrinh(lt3[1], lt3, nay).den, '2026-12-21');
+
+  /* N383 (chủ SP 23/12): hồ sơ HV chỉ ghi tuần thi thật; tuần gốc còn ở hai nơi xếp lịch. */
+  const REPO = path.resolve(process.cwd());
+  const web = (f: string) => fs.readFileSync(path.join(REPO, 'web/src/modules', f), 'utf8');
+  t.check('N383 · hồ sơ HV không ghi tuần gốc của Mock Test; Kế hoạch Test, bảng Lịch MT vẫn có', () => {
+    const hoSo = ['students/StudentDetailPage.tsx', ...fs.readdirSync(path.join(REPO, 'web/src/modules/students/hoSo')).map((x) => `students/hoSo/${x}`)];
+    const con = hoSo.filter((x) => /TuanGoc|tuanGocLich|tuanGocBu|\.goc\b/.test(web(x)));
+    t.assert(!con.length, `còn tuần gốc: ${con.join(', ')}`);
+    for (const x of ['students/HangLichMt.tsx', 'test/keHoach/NganXepLichMt.tsx']) t.assert(/goc: \w+\?\.goc \?\? null/.test(web(x)), `${x} mất tuần gốc`);
+  });
 }

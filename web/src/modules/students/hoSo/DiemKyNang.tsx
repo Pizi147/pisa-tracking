@@ -7,7 +7,6 @@ import { useApi } from '../../../lib/useApi.ts';
 import { Bang, type CotBang } from '../../../ui/Bang.tsx';
 import { IconCo, IconGap } from '../../../ui/BieuTuong.tsx';
 import { ChuDich } from '../../../ui/ChuDich.tsx';
-import { TuanGoc } from '../../../ui/TuanGoc.tsx';
 import type { SkillBoardRow } from '../../cases/SkillBoard.tsx';
 import { OVERALL, type ChonKn, type SEx, type ThiThatD } from '../HanhTrinhKyNang.tsx';
 import { FormTienDo, khopKn, useVuaLuu, type Bai, type DsBai } from '../TienDoTrenLop.tsx';
@@ -74,12 +73,13 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
   /* Bài L / R chấm theo số câu trên 40: quy ra band CHỈ để đặt chỗ trên biểu đồ (chủ SP 23/12 "vẫn cần line ở trên lớp nữa"); chữ vẫn ghi số câu, không lưu, không tính vào đâu. */
   const knLr = !ratio && (kn === 'listening' || kn === 'reading') && baiKn.some((b) => b.band == null && b.thang === 40) ? kn : null;
   const quyDoi = useApi<BangQuyDoi>(knLr && '/ref/bang-quy-doi', [knLr]).data;
-  const choVe = (b: Bai) => (ratio ? (b.diem != null && b.thang ? (100 * b.diem) / b.thang : null) : b.band ?? (knLr && quyDoi && b.diem != null && b.thang === 40 ? bandTuSoCau(quyDoi, knLr, b.diem) : null));
+  const choVe = (b: Bai) => (ratio ? (b.diem != null && b.thang ? (100 * b.diem) / b.thang : null) : b.band ?? (knLr && quyDoi && b.diem != null && b.thang === 40 ? bandTuSoCau(quyDoi, knLr, Math.floor(b.diem)) : null));   // N379: chỉ để đặt chỗ, chữ vẫn là số câu; 32,5 câu đặt như 32
   const lop: DauLop[] = [
     ...baiKn.map((b) => ({ khoa: `b${b.id}`, tuan: mondayOfDate(b.tuan), v: choVe(b), chu: chuBai(b), ten: b.tenBai ?? t('Bài trên lớp'), cau: b.band == null })),
     ...(d?.sex ?? []).map((s) => ({ khoa: `s${s.tuan}`, tuan: s.tuan, v: s.v, chu: fmtBand(s.v)!, ten: 'S Ex', sex: true })),
   ].sort((a, b) => a.tuan.localeCompare(b.tuan));
-  const macDinhDoc = kn === OVERALL ? daDo.at(-1)?.khoa ?? null : baiKn.at(-1) ? `b${baiKn.at(-1)!.id}` : mt.filter((m) => m.v != null).at(-1)?.khoa ?? null;
+  const coDiemCuoi = mt.filter((m) => m.v != null).at(-1)?.khoa;
+  const macDinhDoc = kn === OVERALL ? coDiemCuoi ?? daDo.at(-1)?.khoa ?? null : baiKn.at(-1) ? `b${baiKn.at(-1)!.id}` : coDiemCuoi ?? null;
   const coDot = dotId && moc.some((m) => m.id === dotId) ? `mt${dotId}` : null;
   const dangDoc = doc?.kn === kn ? doc.khoa : (chonTrang === OVERALL ? coDot : null) ?? macDinhDoc;
 
@@ -251,7 +251,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
               <tr id={m.id ? `dot-${m.id}` : undefined} className={`${m.id && m.id === dotId ? 'dang' : ''}${sap ? ' sap' : ''}`}>
                 <td className="td">
                   {coDoc ? <button type="button" className="hs-lan-ten" aria-expanded={mo} onClick={() => setMoHang(mo ? null : m.khoa)}>{dau}{m.ten}<IconGap mo={mo} /></button> : <span className="hs-lan-ten">{dau}{m.ten}</span>}
-                  <em>{a ? <TuanGoc goc={a.goc} hien={a.weekStart!} homNay={homNay} /> : m.tuan}{!ratio && m.loai === 'mt' && m.kyVong != null && <span>{t('kỳ vọng {kv}', { kv: fmtBand(m.kyVong) })}</span>}</em>
+                  <em>{m.tuan}{!ratio && m.loai === 'mt' && m.kyVong != null && <span>{t('kỳ vọng {kv}', { kv: fmtBand(m.kyVong) })}</span>}</em>
                 </td>
                 {dsCot.map((k) => {
                   const x = o(k, m), l = k === OVERALL || sap || !m.iso ? null : bai.filter((b) => khopKn(b.skill, k) && coKq(b) && b.tuan <= m.iso && b.tuan > (truoc?.iso ?? '')).at(-1);
