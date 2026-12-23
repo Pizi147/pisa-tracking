@@ -85,7 +85,9 @@ Trang đầu Head 127, QT 126, CX 66, Admin 47 câu: không đổi trần.
 
 ## Đã kiểm
 
-- `prDot14`, `prN83Bc`, `prBaoCaoPh`: xem mục cuối. Mỗi việc chạy thêm các tệp liên quan; lần cuối của Việc 4 gồm 39 tệp cộng bộ đo tốc độ: đỏ 3 ca vì kỳ vọng cũ, sửa rồi chạy lại đạt. `tsc` web 0 lỗi.
+- `prDot14`, `prN83Bc`, `prBaoCaoPh` chạy lại sau khi sửa sáu lỗi bấm thử (`0bb77efdb`): đạt. `prDot14` lần đầu đỏ ca D14-4a vì phép kiểm gọi sai đường `/classes/:id` (đúng là `/classes/:id/overview`); sửa phép kiểm, code không đổi.
+- **Chưa đo lại:** số câu SQL của `/classes/:id/bao-cao-ph` sau khi sửa (thêm tối đa một câu cho người đổi được người viết, hai câu cho GV cũ; trần ở `tocDoDuong.ts` 732–734, 922, 1390). Lượt check đầy đủ sẽ đo. Các tệp liên quan khác cũng chưa chạy lại sau `0bb77efdb`.
+- Mỗi việc chạy thêm các tệp liên quan; lần cuối của Việc 4 gồm 39 tệp cộng bộ đo tốc độ: đỏ 3 ca vì kỳ vọng cũ, sửa rồi chạy lại đạt. `tsc` web 0 lỗi.
 - Nâng cấp cấu trúc trên bản chép: mã 0, giữ đủ dữ liệu.
 - GV lớp khác bấm 318 nút ở hồ sơ ba HV trên bản chép: không đường nào lỗi, không lộ số điện thoại, không nút ghi.
 - `kiem.mjs --tu 1280 --bo 63,19` trên 28 tệp web, so với trước đợt: thêm một chỗ F7 (nhiều ô dùng chung một kiểu hộp), từ khối cảm xúc `.cx`; ô và hộp nổi đó theo đúng khung và kiểu hộp sẵn có của app nên để yên. Các chỗ còn lại có từ trước. Đếm phụ tăng nhẹ: cỡ chữ và bo góc của ảnh, dải cảm xúc.

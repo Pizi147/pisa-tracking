@@ -404,7 +404,7 @@ export async function runPrDot14Tests(t: YThucTestKit) {
       const bat = Object.entries(d.viewer).filter(([k, v]) => v === true && !CHO.has(k)).map(([k]) => k);
       assert(!bat.length, `cờ ghi còn bật: ${bat.join(', ')}`);
       /* Bấm thử 23/12: tên lớp là link chỉ khi người xem mở được trang lớp (cùng quyền `classOverview`). */
-      assert((await goi(ck, 'GET', `/classes/${h.lop}`)).status === 403 && d.dauHoSo.thongTin.lopId === h.lop && d.dauHoSo.thongTin.moLop === false, 'GV lớp khác: tên lớp không được là link');
+      assert((await goi(ck, 'GET', `/classes/${h.lop}/overview`)).status === 403 && d.dauHoSo.thongTin.lopId === h.lop && d.dauHoSo.thongTin.moLop === false, 'GV lớp khác: tên lớp không được là link');
       const ckQl = await vao(P.mbManager), xemLop = async (c: string) => (await (await goi(c, 'GET', `/attempts/${luot}`)).json() as any).xemLop;
       assert((await (await goi(ckQl, 'GET', `/students/${sid}`)).json() as any).dauHoSo.thongTin.moLop === true, 'Head: link');
       assert((await xemLop(ck))?.length === 0 && (await xemLop(ckQl))?.length > 0, 'bài Test: danh sách lớp mở được');
