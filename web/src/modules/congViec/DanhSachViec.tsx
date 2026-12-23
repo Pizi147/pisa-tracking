@@ -11,7 +11,7 @@ import { mucSosTheoNhan } from '../../lib/format.ts';
 import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
-  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHan, tuanLich, type MucTab,
+  CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHanDong, tuanLich, type MucTab,
   trungTenViec, xepViecDuocGiao, mauMuc,
 } from '@shared/domain/index.ts';
 import { kemGio } from '@shared/domain/hienThiNgay.ts';
@@ -495,7 +495,7 @@ export function HanA({ it, daXong, xanh = false }: { it: WorkItem; daXong: boole
   /* KC-1 (chủ SP 02/12 "Khẩn PHẢI hiện rõ"): dòng tạm dừng vẫn mang nhãn "Khẩn" trước "tạm dừng". */
   if (it.choGvSua && it.urgency !== 'overdue') return <span className="cvA-hn">{laKhan(it) && <b className="cv-nhan-khan">{t('Khẩn')}</b>}<NhanChoGv title={t('hạn {ngay}', { ngay: kemGio(ngayHan(it.due), it.gio) })}>{t('tạm dừng')}</NhanChoGv></span>;
   const v = deadlineView({ kind: LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh', due: it.due, today: homNay });
-  const muc = mucHan(it.due, homNay, it.gio, gioNay);
+  const muc = mucHanDong(it, homNay, gioNay);
   /* CV-1 (N102, N105, mockup v30): Khẩn cấp = nhãn chữ "Khẩn" ngay trước ngày; ngày GIỮ màu hạn (đỏ = quá hạn). */
   /* N307 (kế hoạch PR-85 mục 5 ⑤): "hạn sửa riêng" không còn dưới ngày trên dòng — vẫn ở panel theo dõi. */
   return <span title={v.text} className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{laKhan(it) && <b className="cv-nhan-khan">{t('Khẩn')}</b>}<DauHan muc={muc} /><span>{ngayHan(it.due)}<GioHan gio={it.gio} /></span></span>;

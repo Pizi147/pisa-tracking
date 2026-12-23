@@ -66,4 +66,11 @@ export async function runPrUiCongViecTests(t: YThucTestKit) {
     assert((s.match(/className="cv-kt-them /g) ?? []).length === 4 && !/dauGv|chu \? ' · '/.test(s), 'chữ phụ + người phụ trách ở hai dáng dòng dùng chung lớp cv-kt-them, không tự chèn dấu theo `chu`');
     assert(css.includes(".cv-kt:not(:empty) ~ .cv-kt-them::before, .cv-kt-them ~ .cv-kt-them::before { content: ' · '; }"), 'thiếu luật CSS chèn dấu khi phía trước có nội dung');
   });
+  check('Đợt 12 mục 15 · dòng chỉ theo dõi Báo cáo PH quá ngày: ô Hạn không đỏ, không vàng (cùng luật đếm quá hạn / gần hạn)', () => {
+    const muc = (key: string, due: string) => d.mucHanDong({ key, due }, '2026-12-23', '09:00');
+    assert(muc('bc-dot:1:2026-12-20:x', '2026-12-20') === 'xa' && muc('bc-dot:1:2026-12-24:x', '2026-12-24') === 'xa', 'dòng theo dõi phải để màu thường');
+    assert(muc('mgmt:1', '2026-12-20') === 'qua' && muc('mgmt:1', '2026-12-24') === 'sap', 'việc của người xem giữ màu hạn');
+    const s = fs.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
+    assert(s.slice(s.indexOf('function HanA'), s.indexOf('const chipMucA')).includes('mucHanDong(it, homNay, gioNay)'), 'HanA phải lấy màu từ mucHanDong');
+  });
 }
