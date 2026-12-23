@@ -64,11 +64,7 @@ Lượt mạng là số chắc. ms thì dao động: lúc đo CPU chỉ chạy 6
 
 `cases/owner.ts`, hàm `doiChuCua` (hộp "Đổi người phụ trách" của Case): câu cần hai tham số, code truyền một. HV không còn lớp đang học thì chi nhánh trả về trống, nên danh sách người không xếp theo chi nhánh của HV. Đã sửa, có phép kiểm D19-4c.
 
-`worklist/theoDoiViec.ts:405`, hàm `loTrinhNhacMt`: ba trong bốn câu cần một tham số, code luôn truyền hai. Turso từ chối câu thừa tham số, nên lên bản chính thì tab "Đang theo dõi" lỗi với người theo dõi dòng nhắc MT. Tệp này Đợt 19 không được sửa nên để nguyên, và phép kiểm Dot7-1 đỏ tới khi sửa:
-
-```ts
-.get(...(loai === 'mt_trung' ? [Number(so[0]), so[1] ?? null] : [Number(so[0])]))
-```
+`worklist/theoDoiViec.ts:405`, hàm `loTrinhNhacMt`: ba loại nhắc `mt_thi`, `xep_lai_vang`, `du_kien_thi` cần một tham số, code luôn truyền hai. Turso từ chối câu thừa tham số: không sửa thì người theo dõi một dòng nhắc MT đã xong mở tab "Đang theo dõi" sẽ gặp lỗi. Đã sửa ở commit riêng `6b64394e0`; tệp này vốn cấm sửa, PTA cho ngoại lệ đúng dòng này (23/12). Phép kiểm D19-4d gọi đủ bốn loại, kiểm cả số tham số lẫn lộ trình trả về.
 
 Ngoài hai chỗ này, cả bộ phép kiểm không còn câu nào sai số tham số. Câu mà phép kiểm chưa chạy tới thì chưa biết.
 
@@ -82,8 +78,8 @@ Ngoài hai chỗ này, cả bộ phép kiểm không còn câu nào sai số tha
 
 ## Phép kiểm
 
-- `prDot19`: 16 phép, mỗi việc đều thấy đỏ trước khi viết code.
-- Cả bộ (chia nhóm nhỏ, không phải `npm run check`): 8.462 phép đạt, 8 phép đỏ. Bảy phép là `prDot10` vì cách chia 8 nhóm (xem "Còn lại"), chạy riêng `prDot10` thì đạt hết. Một phép là Dot7-1 (xem trên).
+- `prDot19`: 17 phép, mỗi việc đều thấy đỏ trước khi viết code.
+- Cả bộ (chia nhóm nhỏ, không phải `npm run check`): 8.462 phép đạt, 8 phép đỏ. Bảy phép là `prDot10` vì cách chia 8 nhóm (xem "Còn lại"), chạy riêng `prDot10` thì đạt hết. Một phép là Dot7-1, đỏ vì dòng 405 ở trên; sau `6b64394e0` chạy lại `prDot19` + `prDot7`: 394 phép đạt. Cả bộ chưa chạy lại sau commit này.
 - `tocDo`: 98 phép đạt.
 - Nội dung trả về của 15 đường trong bảng: đường cũ và đường mới giống nhau.
 - `sqld.run.js`: máy này không có `sqld` nên chưa kiểm được với Turso server thật.
