@@ -303,7 +303,10 @@ function giuPaGvGoc(p: Principal, qId: number, input: { lyDo?: unknown }, o: { c
 export function apDungGiuPaGv(yc: { doi_tuong_id: number; du_lieu: string | null }, kieu: 'duyet' | 'tu_choi' | 'tra', actor: number | null): void {
   const conn = db();
   const q = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(yc.doi_tuong_id) as any;
-  if (!q || q.confirmed_at || q.status !== 'planned') return;
+  if (!q || q.confirmed_at) return;
+  /* Case đóng đã khép PA chờ: thẻ hết hiệu lực thì PA thôi trỏ PA GV — Case mở lại là chọn được ngay (khôi phục cả thẻ: `traYeuCauCat` trỏ lại). */
+  if (q.status === 'cancelled' && kieu === 'tra') conn.prepare('UPDATE case_interventions SET superseded_by = NULL WHERE id = ?').run(q.id);
+  if (q.status !== 'planned') return;
   const today = demoToday();
   if (kieu === 'duyet') {
     const ids = (JSON.parse(yc.du_lieu ?? '{}').paGv ?? []) as number[];
@@ -807,7 +810,7 @@ function xacNhanPaQuyCheGoc(p: Principal, interventionId: number, input: VaoXacN
     if (soPaDangChay(iv.case_id, iv.id) >= TOI_DA_PA_CHAY) throw badRequest(LY_DO_DU_PA);
     if (rutKtd) rutKhongTheoDoiTrongTx(conn, p, iv.case_id);
     conn.prepare(`UPDATE case_interventions SET description = ?, performer_user_id = ?, performer_name = ?, so_buoi = ?, status = 'started', started_date = ?,
-        cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?, confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?`)
+        cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?, confirmed_by = ?, confirmed_at = ?, closed_reason = NULL, superseded_by = NULL, updated_at = ? WHERE id = ?`)
       .run(description, performerUserId, performerName, soBuoi, batDau, batDau, hanKyGhiKetQua(batDau, today, soBuoi as any), moc, p.userId, nowIso(), nowIso(), interventionId);   // N131 ①
     /* Sửa bản máy gán lúc xác nhận thì giữ bản gợi ý trong lịch sử (PR-S2 S2, Q7). */
     let revId: number | null = null;

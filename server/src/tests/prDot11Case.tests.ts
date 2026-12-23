@@ -821,4 +821,85 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     xacNhan(q[0].id, { chon: 'them' }, loadPrincipal(cuGv));
     assert(iv(q[0].id).status === 'started' && !viec(cuGv).length, 'GV cũ chọn được, hết việc');
   }));
+
+  // ---------------------------------------------------------------- PTA rà lần 1
+  const doiPa: any = await import('../cases/doiPa.ts');
+  const dongMay: any = await import('../cases/systemClose.ts');
+  const prMiniTestCau: any = await import('../migrate/prMiniTestCau.ts');
+  const quet = () => { conn.prepare(`UPDATE moc_he_thong SET luc = NULL WHERE khoa = 'quet:yeu-cau'`).run(); xoaNho(); yeuCau.quetYeuCau(); xoaNho(); };
+  const deXuatKhac = (qId: number) => {
+    doiPa.deXuatDoiPa(QL, qId, { kind: iv(qId).kind === 'tutor' ? 'self_study' : 'tutor', description: 'Kèm thêm mỗi tuần hai buổi, chữa bài ngay tại lớp.', lyDo: 'HV cần kèm sát hơn quy chế.', performerSelf: true, soBuoi: 4 }); xoaNho();
+    return one(`SELECT * FROM yeu_cau_duyet WHERE loai = 'de_xuat_pa' AND trang_thai = 'cho' ORDER BY id DESC LIMIT 1`);
+  };
+
+  check('D11-50 · N157 + N334: đủ 3 PA thì PA quy chế chờ không gửi được Đề xuất PA khác; gửi lúc còn chỗ mà tới hạn đã đủ 3 → không tự duyệt', () => {
+    thu(() => {
+      const { c, q } = haiMt(1, 3);
+      themPa(c.id, 'extra_homework'); themPa(c.id, 'teaching_adjust');
+      const truoc = anh(), e = loiCua(() => deXuatKhac(q.id));
+      assert(e?.status === 400 && /3 PA/.test(e.message) && anh() === truoc, `đủ 3: ${e?.status} ${e?.message}`);
+    });
+    thu(() => {
+      const { c, cu, q } = haiMt(1, 3);
+      const g2 = themPa(c.id, 'extra_homework'), g3 = themPa(c.id, 'teaching_adjust');
+      conn.prepare(`UPDATE case_interventions SET status = 'completed', closed_reason = 'done' WHERE id = ?`).run(g3.id); xoaNho();
+      const y = deXuatKhac(q.id);
+      conn.prepare(`UPDATE case_interventions SET status = 'started', closed_reason = NULL WHERE id = ?`).run(g3.id);
+      conn.prepare(`INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES ('tu_duyet_tu', '2020-01-01', ?)`).run(NAY);
+      conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = NULL WHERE trang_thai = ? AND id != ?').run('cho', y.id);
+      conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?').run(t.addDays(nayTest, -1), y.id);
+      quet();
+      const sau = one('SELECT * FROM yeu_cau_duyet WHERE id = ?', y.id);
+      assert(sau.trang_thai === 'cho' && /3 PA/.test(sau.loi_tu_duyet ?? '') && iv(y.doi_tuong_id).approval_state === 'pending', `${sau.trang_thai} ${sau.loi_tu_duyet} ${tom(c.id)}`);
+      assert([cu, g2, g3].every((x) => iv(x.id).status === 'started'), 'ba PA đang chạy nguyên');
+      yeuCau.duyetYeuCau(P.admin, y.id, {}); xoaNho();
+      assert(iv(y.doi_tuong_id).status === 'started', 'Head tự bấm thì vẫn duyệt được');
+    });
+    thu(() => {   // đổi PA ĐANG CHẠY: thay chỗ, không tính trần
+      const { c, cu } = haiMt(1, 3);
+      themPa(c.id, 'extra_homework'); themPa(c.id, 'teaching_adjust');
+      assert(!!deXuatKhac(cu.id), 'đổi PA đang chạy lúc đủ 3 vẫn gửi được');
+    });
+  });
+
+  check('D11-51 · PA chờ đã gửi Head, Case đóng rồi mở lại → PA chờ không mang "Được thay", chọn được ngay; huỷ lượt rồi khôi phục → thẻ Head chờ lại như trước', () => {
+    const gui = () => { const x = haiMt(1, 3); sosAuto.xacNhanPaQuyChe(QL, x.q.id, { chon: 'giu' } as any); xoaNho(); assert(theCho(x.q.id)?.trang_thai === 'cho', 'tiền đề: chờ Head'); return x; };
+    const dongMo = (quetGiua: boolean) => {
+      const { c, cu, q } = gui();
+      const { chup } = dongMay.closeCasesBySystem({ actorUserId: null, studentId: sid, reason: 'course_ended', on: nayTest, caseIds: [c.id] });
+      if (quetGiua) quet();
+      dongMay.moLaiCaseHeThongDong({ actorUserId: null, studentId: sid, reason: 'course_ended', chup, tinHieu: [] }); xoaNho();
+      return { c, cu, q };
+    };
+    thu(() => {
+      const { c, cu, q } = dongMo(true);
+      const s = iv(q.id);
+      assert(s.status === 'planned' && s.closed_reason === null && s.superseded_by === null && viecChon(c.id).length === 1, `mở lại sau khi thẻ tự đóng: ${JSON.stringify([s.status, s.closed_reason, s.superseded_by])}`);
+      const x = xacNhan(q.id, { chon: 'thay', thayIds: [cu.id] });
+      assert(x.status === 'started' && x.closed_reason === null && x.superseded_by === null, `chọn được: ${tom(c.id)}`);
+    });
+    thu(() => {   // mở lại trước khi quét: thẻ Head còn chờ thật
+      const { c, q } = dongMo(false);
+      assert(theCho(q.id).trang_thai === 'cho' && iv(q.id).closed_reason === null && iv(q.id).superseded_by !== null && !viecChon(c.id).length, `thẻ còn chờ: ${tom(c.id)}`);
+      yeuCau.rutYeuCau(QL, theCho(q.id).id); xoaNho();
+      assert(xacNhan(q.id, { chon: 'them' }).closed_reason === null, 'rút rồi chọn được');
+    });
+    thu(() => {   // dữ liệu đã lỡ mang dấu: xác nhận thì hết dấu
+      const { cu, q } = haiMt(1, 3);
+      conn.prepare(`UPDATE case_interventions SET closed_reason = 'superseded', superseded_by = NULL WHERE id = ?`).run(q.id); xoaNho();
+      const x = xacNhan(q.id, { chon: 'thay', thayIds: [cu.id] });
+      assert(x.closed_reason === null && x.superseded_by === null, 'xác nhận xoá dấu cũ');
+    });
+    thu(() => {   // Case chỉ có một lượt: PA quy chế MT1 còn chờ, GV đã thêm PA của mình
+      dungHv(); cham(1, 3);
+      const c = caseL(), q = choCua(c.id)[0], cu = themPa(c.id, 'extra_homework');
+      sosAuto.xacNhanPaQuyChe(QL, q.id, { chon: 'giu' } as any); xoaNho();
+      assert(theCho(q.id)?.trang_thai === 'cho' && iv(q.id).superseded_by === cu.id, `chờ Head: ${tom(c.id)}`);
+      attempts.huyLuot(QL, MT(1), { lyDo: 'Nhập nhầm lượt' }); quet();
+      assert(iv(q.id).status === 'cancelled' && theCho(q.id).trang_thai === 'tu_dong', `tiền đề huỷ lượt: ${tom(c.id)}`);
+      attempts.reopenAttempt(QL, MT(1)); xoaNho();
+      const s = iv(q.id);
+      assert(theCho(q.id).trang_thai === 'cho' && s.status === 'planned' && s.closed_reason === null && s.superseded_by === cu.id && !viecChon(c.id).length, `khôi phục: thẻ ${theCho(q.id).trang_thai} ${JSON.stringify([s.status, s.closed_reason, s.superseded_by])}`);
+    });
+  });
 }

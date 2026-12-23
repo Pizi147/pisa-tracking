@@ -79,8 +79,8 @@ export const laPaDeChon = (iv: { status: string; kind: string; closed_reason?: s
 export const CASE_CUNG_KY_NANG = (c = 'sc') => `(SELECT ${c}.id UNION SELECT k.id FROM sos_cases k WHERE k.student_id = ${c}.student_id AND k.status != 'done' AND COALESCE(k.topic, k.category) = COALESCE(${c}.topic, ${c}.category))`;
 /** N331: PA "Được thay" ở MT mới, còn nợ Kết quả cuối — vẫn `started`, đã có lý do khép. Lần ghi kế là lần cuối. */
 export const conNoCuoi = (iv: { status: string; closed_reason?: string | null }): boolean => iv.status === 'started' && iv.closed_reason === 'superseded';
-/** Mở lại PA đã khép theo Case: PA "Được thay" (trỏ PA quy chế đã xác nhận) giữ dấu, PA khác hết lý do khép. */
-export const LY_DO_KHI_MO_LAI = `CASE WHEN EXISTS (SELECT 1 FROM case_interventions m WHERE m.id = case_interventions.superseded_by AND m.preset = 1 AND m.confirmed_at IS NOT NULL) THEN 'superseded' END`;
+/** Mở lại PA đã khép theo Case: PA "Được thay" (trỏ PA quy chế đã xác nhận) giữ dấu, PA khác hết lý do khép. PA quy chế còn chờ chọn trỏ PA GV = đã gửi Head, không phải "Được thay". */
+export const LY_DO_KHI_MO_LAI = `CASE WHEN NOT (preset = 1 AND confirmed_at IS NULL) AND EXISTS (SELECT 1 FROM case_interventions m WHERE m.id = case_interventions.superseded_by AND m.preset = 1 AND m.confirmed_at IS NOT NULL) THEN 'superseded' END`;
 /** N331: một Case chỉ còn MỘT PA quy chế chờ — PA chờ của MT trước vừa được trả về (rút / từ chối thẻ Head) mà MT sau đã có PA chờ thì thôi. */
 export function donPaChoCu(caseId: number): void {
   const cho = (a: string) => `${UNCONFIRMED_PRESET(a)} AND ${a}.status = 'planned' AND ${a}.kind NOT IN ('bo_tro', 'bo_tro_mien_phi') AND NOT ${CHO_DOI_PA(a)}`;

@@ -203,8 +203,8 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     loai: 'de_xuat_pa',
     /* OV-13b: thẻ "Đề xuất PA khác" (`du_lieu.thayPaId`) — cùng đường duyệt, rồi hệ quả lên PA gốc (`apDungDoiPa`). */
     khiDuyet: (p, yc, v) => {
-      /* N334 + N157: tự duyệt không được vượt trần 3 PA (Head bấm thì Head quyết). Đổi PA thay chỗ PA gốc — không tính. */
-      if (p.userId == null && !duLieuDoiPa(yc)) {
+      /* N334 + N157: tự duyệt không được vượt trần 3 PA (Head bấm thì Head quyết). Đổi PA ĐANG CHẠY thay chỗ PA gốc — không tính; PA gốc còn chờ thì PA mới là PA thêm. */
+      if (p.userId == null && !duLieuDoiPa(yc)?.goc.chay) {
         const caseId = (db().prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(yc.doi_tuong_id) as { case_id: number } | undefined)?.case_id;
         if (caseId && soPaDangChay(caseId, yc.doi_tuong_id) >= TOI_DA_PA_CHAY) throw badRequest(LY_DO_DU_PA);
       }
