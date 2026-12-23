@@ -10,7 +10,7 @@ import { hasAssignment, type Principal } from '../permissions.ts';
 import { activeClassOf, lopGanNhat } from '../yThuc/access.ts';
 import { CHI_DOI_KCK } from '../fasttrack/cycles.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { TRUONG_DE_XUAT, chuTargetKck, docTargetKyThi, kyThiCuaChuongTrinh, tachKck, thangKyThi, type TruongDeXuat } from '../../../shared/domain/index.ts';
+import { ROUTE_KHAC, TRUONG_DE_XUAT, chuTargetKck, docTargetKyThi, kyThiCuaChuongTrinh, tachKck, thangKyThi, type TruongDeXuat, tenRoute } from '../../../shared/domain/index.ts';
 import { taoYeuCau } from './yeuCau.ts';
 import { kiemLoTrinhMoi } from '../fasttrack/doiLoTrinh.ts';
 
@@ -22,7 +22,7 @@ export const TRUONG_TU_AP: readonly TruongDeXuat[] = ['target', 'lo-trinh'];
 
 /** Lộ trình đang chạy + lớp đang học của em — giá trị "cũ" ghi vào thẻ. */
 export function hienTaiCua(conn: any, studentId: number) {
-  const cyc = conn.prepare(`SELECT id, target_score, khong_cam_ket, route, programme_code FROM learning_cycles WHERE student_id = ? AND status = 'active' ORDER BY seq DESC LIMIT 1`)
+  const cyc = conn.prepare(`SELECT id, target_score, khong_cam_ket, route, route_ten, programme_code FROM learning_cycles WHERE student_id = ? AND status = 'active' ORDER BY seq DESC LIMIT 1`)
     .get(studentId) as any;
   const lop = conn.prepare(`SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status = 'active'
                               ORDER BY e.id DESC LIMIT 1`).get(studentId) as any;
@@ -50,11 +50,11 @@ export function guiDeXuatSua(p: Principal, studentId: number, body: { truong?: u
   if (truong === 'lich-mt') throw badRequest('Lịch Test do Head xử lý — không gửi đề xuất.');   // luật 09/10; thẻ cũ vẫn hiện để đóng
   if (!(TRUONG_DE_XUAT as readonly string[]).includes(String(truong))) throw badRequest('Chọn thông tin cần sửa.');
   const lyDo = lyDoDeXuat(body.lyDo);
-  const { cu, moi, kyThi } = kiemGiaTriDeXuat(conn, studentId, truong, body.moi);   // P13: thẻ nhớ thang (KET / PET)
+  const { cu, moi, ...them } = kiemGiaTriDeXuat(conn, studentId, truong, body.moi);   // P13: thẻ nhớ thang (KET / PET)
   return tx(() => {
     const id = taoYeuCau(conn, {
       loai: 'sua_thong_tin', doiTuongLoai: `student:${truong}`, doiTuongId: studentId, hocVienId: studentId,
-      nguoiXin: p.userId, lyDo, duLieu: { truong, cu, moi, ...(kyThi ? { kyThi } : {}) },
+      nguoiXin: p.userId, lyDo, duLieu: { truong, cu, moi, ...them },
     });
     if (id === null) throw badRequest(`Đã có một đề xuất sửa ${NHAN_TRUONG_DE_XUAT[truong]} của HV đang chờ Head duyệt — sửa ở Công việc › Yêu cầu của tôi.`);
     writeAudit({ actorUserId: p.userId, action: 'request.create', entityType: 'yeu_cau_duyet', entityId: id,
@@ -70,7 +70,7 @@ export function lyDoDeXuat(v: unknown): string {
 }
 
 /** Giá trị mới của một trường đề xuất + giá trị cũ ghi vào thẻ — dùng chung lúc gửi và lúc người gửi Sửa (OV-7a). */
-export function kiemGiaTriDeXuat(conn: any, studentId: number, truong: TruongDeXuat, moiVao: unknown): { cu: string | number | null; moi: string | number; kyThi?: string } {
+export function kiemGiaTriDeXuat(conn: any, studentId: number, truong: TruongDeXuat, moiVao: unknown): { cu: string | number | null; moi: string | number; kyThi?: string; cuTen?: string } {
   const ht = hienTaiCua(conn, studentId);
   let moi: string | number;
   let cu: string | number | null = null;
@@ -97,6 +97,7 @@ export function kiemGiaTriDeXuat(conn: any, studentId: number, truong: TruongDeX
     if (!ht.cycle) throw badRequest('HV chưa có lộ trình đang chạy để đổi.');
     moi = kiemLoTrinhMoi({ route: ht.cycle.route ?? null, status: 'active' }, moiVao);   // LO-TRINH-THEO-HV: cùng luật lúc Duyệt (`apDoiLoTrinh`)
     cu = ht.cycle.route ?? null;
+    if (cu === ROUTE_KHAC) return { cu, moi, cuTen: tenRoute(ht.cycle)! };   // N381: thẻ ghi tên; `cu` là mã (Huỷ quyết định dùng)
   } else {
     const chu = String(moiVao ?? '').trim();
     if (chu.length < 2) throw badRequest('Ghi giá trị mới cần sửa.');

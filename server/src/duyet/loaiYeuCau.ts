@@ -443,14 +443,14 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       lyDo: 'Học viên không còn học hoặc thông tin đã được sửa',
     },
     moTa: (yc, ngu) => {
-      const d = JSON.parse(yc.du_lieu ?? '{}') as { truong: TruongDeXuat; cu: unknown; moi: unknown };
+      const d = JSON.parse(yc.du_lieu ?? '{}') as { truong: TruongDeXuat; cu: unknown; cuTen?: string; moi: unknown };
       const nhan = NHAN_TRUONG_DE_XUAT[d.truong] ?? 'thông tin';
       const tuAp = TRUONG_TU_AP.includes(d.truong);
       const hien = (x: unknown) => (x === null || x === undefined || x === '' ? 'chưa có' : typeof x === 'number' ? fmtBand(x) : String(x));
       return {
         /* Không có giá trị cũ (lịch MT, khác) thì không ghi "chưa có →" — nói thẳng nội dung đề xuất. */
         tieuDe: d.truong === 'khac' ? `Đề xuất sửa: ${hien(d.moi)}`
-          : d.cu == null && !tuAp ? `Đề xuất sửa ${nhan}: ${hien(d.moi)}` : `Đề xuất sửa ${nhan} ${hien(d.cu)} → ${hien(d.moi)}`,
+          : d.cu == null && !tuAp ? `Đề xuất sửa ${nhan}: ${hien(d.moi)}` : `Đề xuất sửa ${nhan} ${hien(d.cuTen ?? d.cu)} → ${hien(d.moi)}`,
         dong: [`${nguoiXin(yc, ngu)} (${ngay(yc.tao_luc, ngu)}): “${yc.ly_do ?? ''}”`],
         neuDuyet: tuAp
           ? (d.truong === 'target' ? 'Target đổi từ hôm nay; kỳ vọng của các lượt đã làm bài giữ nguyên.' : 'Lộ trình đổi ngay.')

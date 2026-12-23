@@ -15,7 +15,7 @@ import { can, loadPrincipal, nhomXuLy, quyenTamXuLy, quyenTrangThai, require_, t
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { apThiMonQuayLai, hocLai, loTrinhDoKetThuc, setStudentStatus, transferStudent } from './students.ts';
 import { LOI_LENH_HEAD, huyLenh, khoaLenhNguoiKhac, khoiPhucLenh, quyenLenh, thiHanhLenhKhiQuayLai } from '../classes/lenhChuyen.ts';
-import { danhSachLopDich, lopDichHopLe } from '../classes/luatLoTrinh.ts';
+import { danhSachLopDich, docTenKhac, lopDichHopLe } from '../classes/luatLoTrinh.ts';
 import { docTarget } from '../fasttrack/cycles.ts';
 import { coTheChonBuocTiep, docThiTiep, trangThaiBuocTiep } from '../loTrinh/buocTiep.ts';
 
@@ -401,10 +401,11 @@ function lamQuayLai(p: Principal, studentId: number, o: VaoQuayLai, date: string
     if (ngayDung && date < ngayDung) throw loi(400, 'Ngày quay lại không được trước ngày tạm dừng ({x}).', { x: ngayNgan(ngayDung) });
     /* N224 ⑧: lộ trình LT1 · LT2 · RF · Khác (+ Tên) như panel Lộ trình mới — mặc định `routeGoiYLoTrinhMoi`; lộ trình + môn chỉ khi lớp đích FT (N22 ④).
        Không gửi "Thi tiếp" → giữ dự kiến thi lộ trình cũ như trước (`giuThi`). Hoàn tác gỡ cả lộ trình mới (lịch + môn đi theo). */
-    const cuoi = db().prepare('SELECT id, route, mon_dang_ky FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1').get(studentId) as any;
+    const cuoi = db().prepare('SELECT id, route, route_ten, mon_dang_ky FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1').get(studentId) as any;
     const route = o.route === undefined || o.route === null || o.route === '' ? routeGoiYLoTrinhMoi(cuoi?.route) : String(o.route);
-    if (!(ROUTE_LO_TRINH_MOI as readonly string[]).includes(route)) throw badRequest('Lộ trình không hợp lệ — chọn LT1, LT2, RF hoặc Khác.');
-    const routeTen = route === ROUTE_KHAC ? chuTuDo(o.routeTen, 'Tên lộ trình', 80) : null;
+    if (!(ROUTE_LO_TRINH_MOI as readonly string[]).includes(route)) throw badRequest('Lộ trình không hợp lệ — chọn LT1, LT2, LT3, RF hoặc Khác.');
+    const henCu = (db().prepare(HEN_CUA).get(studentId) as any)?.j;   // N381: tên đã hẹn trước Đợt 17 vẫn giữ
+    const routeTen = route === ROUTE_KHAC ? docTenKhac(o.routeTen, cuoi?.route_ten, henCu && (JSON.parse(henCu) as HenQuayLai).vao.routeTen) : null;
     if (route === ROUTE_KHAC && !routeTen) throw badRequest('Ghi tên lộ trình "Khác".');
     const denFt = lopMoiId ? !!tt.lop.find((l) => l.id === lopMoiId)?.ft : !!tt.nguonFt;
     const sauThi = denFt && cuoi ? { route, routeTen, boTarget: false, cuoiId: cuoi.id as number, monDangKy: mon !== undefined ? mon : cuoi.route ? cuoi.mon_dang_ky ?? null : null, giuThi: true } : null;

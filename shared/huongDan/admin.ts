@@ -104,7 +104,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'sua-hv', ten: 'Sửa thông tin học viên, đổi lộ trình', nhom: 'hv',
       loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › ⋯ › Sửa thông tin' },
       loiTat: ['p-sua-thong-tin'],
-      buoc: ['Ở hồ sơ HV, bấm <b>⋯ › Sửa thông tin</b>: họ tên, ngày sinh, liên hệ.', '<b>Lộ trình đang học</b> là của HV, không theo lớp: Admin đổi được (LT1 · LT2 · RF). Target, môn học: nhờ Head / TVV.'],
+      buoc: ['Ở hồ sơ HV, bấm <b>⋯ › Sửa thông tin</b>: họ tên, ngày sinh, liên hệ.', '<b>Lộ trình đang học</b> là của HV, không theo lớp: Admin đổi được (LT1 · LT2 · LT3 · RF). Target, môn học: nhờ Head / TVV.'],
       tuKhac: ['họ tên', 'ngày sinh', 'liên hệ', 'lộ trình', 'edit student'],
     },
     {
@@ -190,7 +190,7 @@ export const HD_ADMIN: HuongDan = {
     {
       /* N317 ⑥ */
       id: 'sua-lo-trinh-cu', ten: 'Lộ trình cũ ghi nhầm',
-      may: ['Lộ trình đã kết thúc chỉ sửa tên (LT1 · LT2 · RF); lịch, kỳ vọng, SOS giữ nguyên.'],
+      may: ['Lộ trình đã kết thúc chỉ sửa tên (LT1 · LT2 · LT3 · RF); lịch, kỳ vọng, SOS giữ nguyên.'],
       ban: 'Hồ sơ HV, tab <b>Lộ trình & lớp</b>, khối <b>Các lộ trình</b>: bấm tên lộ trình, chọn lại; bấm nhầm: <b>Hoàn tác</b>.',
       tuKhac: ['ghi nhầm lộ trình', 'sửa lộ trình cũ', 'lộ trình đã kết thúc', 'lt1', 'lt2'],
     },
@@ -319,7 +319,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'p-sua-thong-tin', ten: 'Sửa thông tin đang mở', duong: [], panel: 'sua-thong-tin', the: 'sua-hv',
       dangO: { cau: 'Sửa thông tin và lộ trình của một HV.' },
       khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }],
-      muc: [{ id: 'pst-sua', viec: 'sua-hv', ten: 'Sửa thông tin học viên, đổi lộ trình', buoc: ['Sửa họ tên, ngày sinh, liên hệ; <b>Lộ trình đang học</b> đổi được (LT1 · LT2 · RF).', 'Target, môn học: nhờ Head / TVV; <b>Lưu</b>.'] }],
+      muc: [{ id: 'pst-sua', viec: 'sua-hv', ten: 'Sửa thông tin học viên, đổi lộ trình', buoc: ['Sửa họ tên, ngày sinh, liên hệ; <b>Lộ trình đang học</b> đổi được (LT1 · LT2 · LT3 · RF).', 'Target, môn học: nhờ Head / TVV; <b>Lưu</b>.'] }],
     },
     {
       id: 'p-xuat-ds', ten: 'Xuất Excel học viên đang mở', duong: [], panel: 'xuat-ds', the: 'lich-thi',

@@ -55,13 +55,13 @@ export async function runPrHotfixMoKhoaTests(t: { check: any; assert: any; asser
     assert(cot && b.dong.every((d: any) => d[cot] !== undefined && d[cot] !== null), `sao lưu mất cột ${cot}`);
   }));
 
-  check('HMK-2 · ca bản chính: Kết thúc học (lưu trữ) → Đổi sang Lộ trình mới Khác "RF bù buổi chính" Hẹn tuần sau → lưu được, không lộ trình / ghi danh thừa', () => thu(() => {
+  check('HMK-2 · ca bản chính: Kết thúc học (lưu trữ) → Đổi sang Lộ trình mới Khác "RF bù buổi" Hẹn tuần sau → lưu được, không lộ trình / ghi danh thừa', () => thu(() => {
     const x = emThiTruot();
     bt.chonBuocTiep(QL, x.cy, { chon: 'ket_thuc' });
     const goc = dem(x.sid);
     assert(em(x.sid).status === 'finished' && em(x.sid).archived_at, 'tiền đề Kết thúc + lưu trữ');
     assert(!('lyDoKhongDoi' in bt.trangThaiBuocTiep(QL, x.cy)), 'nút Đổi không còn trạng thái khoá');
-    const r = bt.chonBuocTiep(QL, x.cy, { chon: 'lo_trinh_moi', route: 'KHAC', routeTen: 'RF bù buổi chính', batDau: tuanSau });
+    const r = bt.chonBuocTiep(QL, x.cy, { chon: 'lo_trinh_moi', route: 'KHAC', routeTen: 'RF bù buổi', batDau: tuanSau });
     assert(r.chon === 'lo_trinh_moi' && r.hen === tuanSau, `đổi: ${JSON.stringify({ chon: r.chon, hen: r.hen })}`);
     assert(JSON.stringify(dem(x.sid)) === JSON.stringify(goc), `thừa: ${JSON.stringify({ goc, nay: dem(x.sid) })}`);
     assert(em(x.sid).status === 'finished' && em(x.sid).archived_at && r.henLop, `hẹn: HV ở nguyên Lưu trữ tới tuần hẹn, có lớp hẹn: ${JSON.stringify({ em: em(x.sid), henLop: r.henLop })}`);

@@ -1,7 +1,7 @@
 import { db } from '../db.ts';
 import { can, vaiPhVoiEm, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
-import { NHAN_SAU_THI, coONhapLienHe, kyThiCuaChuongTrinh, nhanHanhDongNhatKy, PERMISSIONS, STUDENT_STATUS_LABEL, tuanLich, type LuaChonSauThi } from '../../../shared/domain/index.ts';
+import { NHAN_SAU_THI, coONhapLienHe, kyThiCuaChuongTrinh, nhanHanhDongNhatKy, PERMISSIONS, STUDENT_STATUS_LABEL, tuanLich, type LuaChonSauThi, tenRoute } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { fmtBand, ngayNgan } from '../../../shared/domain/display.ts';
 
@@ -156,7 +156,7 @@ function doiCuaDong(r: { action: string; et: string; b: string | null }, f: Reco
     if (!TRUONG[c] || (r.et === 'learning_cycle' && BO_QUA_CYCLE.has(c)) || (r.et === 'lich_thi') !== CUA_LICH_THI.has(c)) continue;
     if (loai && TRUONG[c][1] !== loai) continue;
     if (!(k in f) && r.action !== 'student.create') continue;   // trường chỉ có ở `before` (vd ghi danh giữ) — không phải đổi
-    doi.set(c, [b[k] ?? null, f[k] ?? null]);
+    doi.set(c, c === 'route' ? [tenRoute(b), tenRoute(f)] : [b[k] ?? null, f[k] ?? null]);   // N381: "Khác" → tên đã đặt
   }
   return doi;
 }

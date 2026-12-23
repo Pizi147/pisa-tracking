@@ -1,7 +1,7 @@
 import { db, theoLo } from '../db.ts';
 import { tachMaNhom } from '../cases/cases.ts';
 import { datNho } from '../platform/nguCanhRequest.ts';
-import { ASSESSED_SKILLS, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG } from '../../../shared/domain/index.ts';
+import { ASSESSED_SKILLS, ROUTE_KHAC, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG } from '../../../shared/domain/index.ts';
 import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, diffDays, notFound } from '../util.ts';
@@ -55,7 +55,7 @@ type SkillPoint = {
 };
 
 function cycleLabel(c: any): string {
-  if (c.route) return c.route;
+  if (c.route) return tenRoute(c)!;
   const prog = programmeByCode(c.programme_code)
     ?? (isRatioCycle(c) ? programmeByCode(programmeCodeOfCycle(c.id)) : null);
   return prog ? prog.name : `Lộ trình ${c.seq}`;
@@ -537,7 +537,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   const allCycles = cyclesOf(studentId);
   /* N198: nhãn lộ trình FT theo thứ tự cùng loại (đếm trên danh sách đã nạp, không thêm câu). */
   const nhanLtCua = (c: any): string | null => c.route
-    ? nhanLoTrinhMt({ route: c.route, routeTen: c.route_ten, thuTu: allCycles.filter((x: any) => x.route === c.route && x.seq <= c.seq).length }) || null
+    ? nhanLoTrinhMt({ route: c.route, routeTen: c.route_ten, thuTu: allCycles.filter((x: any) => x.route === c.route && x.route_ten === c.route_ten && x.seq <= c.seq).length }) || null
     : null;
   /*
    * R7 (PR-Qb): mở đúng đợt — `?dot=` chỉ ĐỔI lộ trình khi chưa ai chỉ định `cycleId` tường minh.
@@ -939,7 +939,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
      */
     journeyStrip: allCycles.map((c) => ({
       id: c.id,
-      label: programmeByCode(c.programme_code)?.name
+      label: c.route === ROUTE_KHAC ? cycleLabel(c) : programmeByCode(c.programme_code)?.name
         ?? (c.route ? `Fast Track ${c.route}` : cycleLabel(c)),
       current: c.status === 'active',
       startedAt: c.started_at, endedAt: c.ended_at,

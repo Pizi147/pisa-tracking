@@ -12,7 +12,7 @@ import { DongDangDoi, LuaChonRadio } from '../congViec/PanelBaoPhTvv.tsx';
 import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMoi, loiHocTiep, thanHocTiep, type GiaTriDung, type GiaTriHocTiep } from './PanelLoTrinhMoi.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CHU_DA_XONG, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuMon, kemGio, tuanLich, type HuongSauThi, type LuaChonSauThi } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuMon, kemGio, tenRoute, tuanLich, type HuongSauThi, type LuaChonSauThi } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { HopGiaHan } from './HopGiaHan.tsx';
 import { HanBam } from '../../ui/HanBam.tsx';
@@ -39,7 +39,7 @@ export type TrangThaiBuocTiep = {
   /** N126 ⑫: môn đăng ký đang học (null = đủ môn) — ô "Kỹ năng học" của Học tiếp. */
   monDangKy?: string[] | null;
   /** PR-06 (B2-05): mã lộ trình — `KhoiHocTiep` / `KhoiDung` như panel Công việc. */
-  route?: string | null;
+  route?: string | null; routeTen?: string | null;
   /** N254: Số lượng MT của lộ trình — ô Học tiếp điền sẵn (null = mặc định). */
   soMt?: number | null;
   /** Rà PTA #1839: Học tiếp mà lần thi sau đã có dữ liệu — Hoàn tác / Đổi giữ phần đó (nhãn nhóm: "lịch thi", "KQ thi"…). */
@@ -59,7 +59,7 @@ function KhoiSuaDung({ bt, onSua, tat }: { bt: TrangThaiBuocTiep; onSua: SuaO; t
   const [v, setV] = useState<GiaTriDung>({ ngay: ct.ngay ?? '', lyDo: ct.lyDo ?? '', quayLai: bt.chon === 'tam_dung' });
   const gui = (m: GiaTriDung) => onSua('dung', { chon: m.quayLai ? 'tam_dung' : 'ket_thuc', date: m.ngay || undefined, lyDo: m.lyDo.trim() || undefined });
   const doi = (m: GiaTriDung) => { setV(m); if ((m.ngay !== v.ngay && m.ngay) || m.quayLai !== v.quayLai) gui(m); };
-  return <div onBlur={() => { if (v.lyDo.trim() !== (ct.lyDo ?? '')) gui(v); }}><KhoiDung v={v} onChange={doi} loTrinh={bt.route ?? null} disabled={tat} daLuu /></div>;
+  return <div onBlur={() => { if (v.lyDo.trim() !== (ct.lyDo ?? '')) gui(v); }}><KhoiDung v={v} onChange={doi} loTrinh={tenRoute(bt)} disabled={tat} daLuu /></div>;
 }
 /** N251: Học tiếp đã lưu — cùng ô `KhoiHocTiep`; lớp / kỹ năng / thi tiếp / Bắt đầu lưu ngay, Target / Số lượng MT lưu khi rời ô.
  *  N254: còn hẹn tuần → ô điền từ lựa chọn đã lưu (lộ trình chưa đổi gì); đã áp → điền từ lộ trình. */
@@ -291,7 +291,7 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
           {/* N224 (chủ SP 15/12): Lưu trữ không khoá Bước tiếp — chỉ người không chọn được (vai) thấy lý do. */}
           {!bt.coTheChon && <p className="m-0 mt-2 text-[13px] text-slate-400">{t('Chỉ xem')}</p>}   {/* N254 (K6): chỉ xem — một nhãn, không câu kể vai */}
           {khoiChiTiet}
-          {moChon && chon === 'dung' && <div className="mt-3"><KhoiDung v={dung} onChange={setDung} loTrinh={bt.route ?? null} disabled={tt === 'dang'} /></div>}
+          {moChon && chon === 'dung' && <div className="mt-3"><KhoiDung v={dung} onChange={setDung} loTrinh={tenRoute(bt)} disabled={tt === 'dang'} /></div>}
           {moChon && chon === 'hoc_tiep' && <div className="mt-3"><KhoiHocTiep bt={bt} v={hocTiep} onChange={setHocTiep} loTrinh={bt.route ?? null} bamLuu={bamHt} disabled={tt === 'dang'} /></div>}
           {!moChon && bt.chon && bt.coTheChon && (bt.chon === 'tam_dung' || bt.hen || (bt.hoanTacDuoc && !daLuu && luuO?.tt !== 'da')) && (
             <div className="mt-3 flex flex-wrap items-center gap-2">

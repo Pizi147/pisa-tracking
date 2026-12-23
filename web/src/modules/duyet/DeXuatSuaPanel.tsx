@@ -23,7 +23,7 @@ export function DeXuatSuaPanel({ studentId, studentName, lop, truongDau, hienTai
   boLoTrinh?: boolean;
   truongDau?: TruongDeXuat;
   /** Giá trị đang có — hiện cạnh ô mới để người gửi thấy mình đổi từ đâu. */
-  hienTai?: { target?: number | null; khongCamKet?: boolean; route?: string | null;
+  hienTai?: { target?: number | null; khongCamKet?: boolean; route?: string | null; /** Tên hiện ("Khác" → tên đã đặt). */ tenLoTrinh?: string | null;
     /** P13: khoá KET / PET — Target theo thang Cambridge (số nguyên trong thang, không KCK). */
     kyThi?: KyThi | null };
   /** OV-7a: người gửi Sửa thẻ còn chờ — điền sẵn, giữ trường (đổi trường thì Rút rồi gửi lại). */
@@ -105,7 +105,7 @@ export function DeXuatSuaPanel({ studentId, studentName, lop, truongDau, hienTai
                 {(routes.data ?? []).filter((r) => r.code !== hienTai?.route).map((r) => (
                   <NutChon key={r.code} nho chon={moi === r.code} onClick={() => setMoi(r.code)} title={r.name}>{r.code}</NutChon>
                 ))}
-                {hienTai?.route && <span className="self-center text-xs text-slate-400">{t('đang là {route}', { route: hienTai.route })}</span>}
+                {hienTai?.route && <span className="self-center text-xs text-slate-400">{t('đang là {route}', { route: hienTai.tenLoTrinh ?? hienTai.route })}</span>}
               </div>
             ) : (
               <input className="field w-full" maxLength={200} {...lf.o(loi, 'moi')} value={moi} onChange={(e) => setMoi(e.target.value)}

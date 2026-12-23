@@ -290,7 +290,7 @@ export const HD_GV: HuongDan = {
       id: 'sua-thong-tin', ten: 'Sửa thông tin, lộ trình đang học', nhom: 'hv',
       loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › ⋯ › Sửa thông tin' },
       loiTat: ['ho-so-lop', 'p-sua-thong-tin', 'p-sua-ca-lop'], tatThem: ['⋯ dòng HV'], cung: 'mở cùng panel.',
-      buoc: ['GVCN: <b>⋯ › Sửa thông tin</b> — liên hệ, Target, môn học, <b>Lộ trình đang học</b> (LT1 · LT2 · RF, lộ trình theo HV, không theo lớp).', 'Cả lớp: Hồ sơ lớp › <b>⋯ › Sửa thông tin học viên</b>.', 'GV bộ môn: <b>⋯ › Đề xuất sửa thông tin…</b> — Head duyệt rồi mới đổi.', 'Mọi lần sửa có <b>⋯ › Lịch sử</b>.'],
+      buoc: ['GVCN: <b>⋯ › Sửa thông tin</b> — liên hệ, Target, môn học, <b>Lộ trình đang học</b> (LT1 · LT2 · LT3 · RF, lộ trình theo HV, không theo lớp).', 'Cả lớp: Hồ sơ lớp › <b>⋯ › Sửa thông tin học viên</b>.', 'GV bộ môn: <b>⋯ › Đề xuất sửa thông tin…</b> — Head duyệt rồi mới đổi.', 'Mọi lần sửa có <b>⋯ › Lịch sử</b>.'],
       tuKhac: ['sửa', 'thông tin', 'lộ trình', 'target', 'môn học', 'edit'],
     },
     {
