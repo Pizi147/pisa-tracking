@@ -148,13 +148,13 @@ export function DsTheoDoi({ chon, onMo, onCo, onThieu, nho, cn, khuLoc, onDem, o
 /** Tên việc (bỏ mã lớp và tên em — hai ô riêng của dòng). */
 const tenDong = (d: DongTd) => d.tieuDe.split(' · ').filter((x) => x !== d.classCode && x !== d.studentName).join(' · ');
 /**
- * N337 (mockup v54): cột Việc = tên việc đứng đầu ("Vi phạm · Đang ở Thực hiện xử lý"), người ở cột Phụ trách. Tuyến: nhãn máy chủ "Đang ở {bước} · {người}" tách làm hai;
- * việc theo dõi tay (N58): tên việc + người phụ trách (N279 ⑥: "Đang ở GVCN sửa · {tên}"). Không HV: tên việc đã ở cột HV → không lặp. Xong: ngày ở cột cuối.
+ * N358 (chủ SP 23/12): cột Việc CHỈ tên việc chính ("Phối hợp SOS", "Vi phạm") — không "Đang ở {bước}", không "còn n HV chưa báo PH"; người ở cột Phụ trách.
+ * Tuyến / N279 ⑥: người tách từ nhãn máy chủ "Đang ở {bước} · {người}"; việc theo dõi tay (N58): người phụ trách. Không HV: tên việc đã ở cột HV → không lặp. Xong: ngày ở cột cuối.
  */
 function chuDong(d: DongTd): { viec: string; nguoi: string } {
-  const [dang = '', ...nguoi] = d.trangThai === 'mo' && (d.tuyen || d.nhanTrangThai.startsWith('Đang ở ')) ? dich(d.nhanTrangThai).split(' · ') : [];
+  const [, ...nguoi] = d.trangThai === 'mo' && (d.tuyen || d.nhanTrangThai.startsWith('Đang ở ')) ? dich(d.nhanTrangThai).split(' · ') : [];
   const ten = d.tuyen ? dich(tenTuyen(d.tuyen)) : dich(tenDong(d));
-  return { viec: [tenCot(d) === ten ? '' : ten, dang, d.trangThai === 'bo' ? dich(d.nhanTrangThai) : ''].filter(Boolean).join(' · '), nguoi: nguoi.join(' · ') || (d.phuTrach && d.trangThai === 'mo' ? dich(d.phuTrach) : '') };
+  return { viec: [tenCot(d) === ten ? '' : ten, d.trangThai === 'bo' ? dich(d.nhanTrangThai) : ''].filter(Boolean).join(' · '), nguoi: nguoi.join(' · ') || (d.phuTrach && d.trangThai === 'mo' ? dich(d.phuTrach) : '') };
 }
 /** Cột HV: tên HV · "n HV" của lô · không HV thì tên việc. */
 const tenCot = (d: DongTd) => d.studentName ?? (d.tuyen ? (d.tuyen.khoaLo ? dich(d.tieuDe.split(' · ').at(-1)!) : dich(tenTuyen(d.tuyen))) : dich(tenDong(d)));
@@ -188,7 +188,7 @@ function DsDong({ ds, chon, onMo }: { ds: DongTd[]; chon: string | null; onMo: (
   return <>{ra}</>;
 }
 
-/** Dòng gộp "n em": lớp · "n em" ˅ · "Đang ở {bước} · {người}" (nhiều người → "n người") · hạn sớm nhất (quá hạn nếu có em quá hạn). */
+/** Dòng gộp "n HV": lớp · "n HV" ˅ · tên việc · người (nhiều người → "n người") · hạn sớm nhất (quá hạn nếu có em quá hạn). */
 function DongGop({ ds, bung, onBam }: { ds: DongTd[]; bung: boolean; onBam: () => void }) {
   const hn = useHn();
   const ngayHan = useNgayHan();
@@ -215,7 +215,7 @@ function DongGop({ ds, bung, onBam }: { ds: DongTd[]; bung: boolean; onBam: () =
 function DongTheoDoiViec({ d, chon, onMo }: { d: DongTd; chon: boolean; onMo: () => void }) {
   const hn = useHn();
   const ngayHan = useNgayHan();
-  /* TUYEN-3 (mockup v27 T8a, rà PTA #2281): MỘT khuôn dòng — "Đang ở {bước ngắn} · {người}" / "Xong …"; chip SOS (Phối hợp SOS) cạnh tên em. */
+  /* TUYEN-3 (mockup v27 T8a, rà PTA #2281): MỘT khuôn dòng cho mọi loại (chữ ô Việc / Phụ trách: `chuDong`); chip SOS (Phối hợp SOS) cạnh tên em. */
   const { viec, nguoi } = chuDong(d);
   const sos = d.tuyen?.loai === 'phoi_hop' ? Number(d.tieuDe.match(/SOS (\d)/)?.[1]) || null : null;
   const muc = d.quaHan ? 'qua' : d.han ? (mucHan(d.han, hn) === 'qua' ? 'xa' : mucHan(d.han, hn)) : 'xa';

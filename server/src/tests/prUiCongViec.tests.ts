@@ -96,4 +96,10 @@ export async function runPrUiCongViecTests(t: YThucTestKit) {
     assert(khoa.includes('nhom') && khoa.length >= 5, `không đọc được tham số: ${khoa.join(',')}`);
     assert(!khoa.some((k) => (THAM_SO_DICH as readonly string[]).includes(k!)), `tham số trùng link đích: ${khoa.join(',')}`);
   });
+  check('Đợt 12 N358 · Đang theo dõi: cột Việc chỉ còn tên việc chính (không "Đang ở {bước}", không "còn n HV chưa báo PH"); người vẫn tách từ nhãn, giữ "đã bỏ"', () => {
+    const s = fs.readFileSync('web/src/modules/congViec/TabTheoDoi.tsx', 'utf8');
+    const ham = s.slice(s.indexOf('function chuDong('), s.indexOf('/** Cột HV'));
+    assert(ham.includes("viec: [tenCot(d) === ten ? '' : ten, d.trangThai === 'bo' ? dich(d.nhanTrangThai) : ''].filter(Boolean)"), 'cột Việc còn ghép thêm chữ ngoài tên việc và "đã bỏ"');
+    assert(ham.includes('const [, ...nguoi]') && ham.includes("nguoi.join(' · ')"), 'cột Phụ trách mất người tách từ nhãn máy chủ');
+  });
 }
