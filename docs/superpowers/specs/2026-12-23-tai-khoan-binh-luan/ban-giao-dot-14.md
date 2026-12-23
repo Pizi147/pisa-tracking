@@ -110,6 +110,13 @@ Lượt check đầu trên `dc23a037c` đỏ 9 ca ở ba nhóm, sửa ở `1ab3b
 
 Cột có hai người (dựng trên bản chép, dữ liệu thật hiện không có): "A, B" → giao phần A cho C → "C, B"; tab Báo cáo và Theo dõi cùng tên; giao cho B thì còn "B"; Hoàn tác về "C, B". Ảnh chụp lộ tên bị cắt ở hai đầu cột, cả tên dài một người ở Theo dõi; nay mỗi người một dòng, tên dài tự xuống dòng.
 
+## Sửa sau khi PTA xem đầu cột
+
+- **Cột được giao viết được ở tab lớp** (PTA bắt: cột ghi "Bạn" mà ô khoá). Trang trả thêm cờ `duocGiao` mỗi cột, lấy từ `quaViecBc` (chỉ vai phụ trách), cùng chỗ máy chủ xét khi viết và lưu; không mở thêm quyền. Ô có khung, form viết được, "bạn còn n / m", Đặt nhanh, "phần tiếp" tính cả các cột đó; bảng lớp ở Theo dõi theo cùng luật. `cuaToi` giữ nghĩa cũ để panel việc của mình không lẫn phần được giao thêm. GV gốc giữ quyền như cũ. Phép kiểm `D14-2g` (đã thấy đỏ trước khi sửa).
+- Số câu SQL của `trangBaoCaoPh`: người đang được giao việc Báo cáo PH 10 → 12 (hai câu hỏi khoá việc, không theo cột hay HV, `D14-2g` chặn mức này); người khác không đổi.
+- Bấm trên bản chép: người được giao gõ và lưu ở cột R, lưu được. Người được giao mà không dạy lớp vẫn không có tab Báo cáo ở trang lớp (như trước), làm từ Công việc.
+- **Mang từ Đợt 19** (`6b64394e0`): `theoDoiViec.ts` dòng 405, đúng từng chữ. Dòng nhắc MT đã xong thừa tham số làm tab "Đang theo dõi" báo lỗi. Phép kiểm `D14-7` (đã thấy đỏ). Ghi một dòng trong mô tả PR.
+
 ## Người dùng bấm thử
 
 Một lượt cuối đợt: 15 tình huống, 8 vai (GV bộ môn, GVCN, GV vừa thôi lớp, Admin, Head / Quản trị, GĐCN, Lead TVV, TVV). Bắt được năm lỗi; khi tự bấm lại tôi gặp thêm lỗi thứ sáu. Cả sáu đã sửa và bấm lại đạt.

@@ -21,7 +21,7 @@ const DUONG_MO_CA_CN = [
 export async function runPrDot14Tests(t: YThucTestKit) {
   const { check, checkAsync, assert, conn, P, classId } = t as any;
   console.log('\nĐợt 14 · đổi người Báo cáo PH · lớp cũ, HV cũ · tìm HV cùng chi nhánh · cảm xúc · ảnh đại diện');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, chayTrongRequest, soCauSql } = await import('../platform/nguCanhRequest.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const ghiDe: any = await import('../worklist/ghiDe.ts');
@@ -32,7 +32,8 @@ export async function runPrDot14Tests(t: YThucTestKit) {
   const hvl: any = await import('../classes/hocVienLop.ts');
   const cl: any = await import('../classes/classes.ts');
   const { demoToday }: any = await import('../demoConfig.ts');
-  const { addDaysIso, XEM_TOI_KHI_XONG }: any = await import('../../../shared/domain/index.ts');
+  const dm: any = await import('../../../shared/domain/index.ts');
+  const { addDaysIso, XEM_TOI_KHI_XONG } = dm;
 
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const ma = (fn: () => unknown): number => { try { fn(); return 200; } catch (e: any) { if (e?.status) return e.status; throw e; } };
@@ -131,6 +132,39 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(ids() === `${A},${B}`, `Hoàn tác, hai người: ${ids()}`);
   }));
 
+  check('D14-2g · người được giao viết được từ tab lớp (người ngoài lớp và GV đang dạy lớp); phần của việc mình giữ nguyên; người theo dõi, người xem chỉ đọc; Hoàn tác thì về chỉ đọc', () => thu(() => {
+    const [, g0, lop, ...d] = viecBc.key.split(':'), dot = d.join(':'), cid = Number(lop), A = Number(g0);
+    const trang = (u: number) => { xoaNho(); return bc.trangBaoCaoPh(loadPrincipal(u), cid, dot); };
+    const minh = (u: number) => trang(u).phan.filter(dm.cotMinhViet).map((x: any) => x.khoa) as string[];
+    const cua = (u: number) => trang(u).phan.filter((x: any) => x.cuaToi).map((x: any) => x.khoa) as string[];
+    const giao = (toi: number | null, cu: number | null) => { xoaNho(); ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: viecBc.key, userId: toi, phuTrachCu: cu }); };
+    const viet = (u: number, k: string) => { xoaNho(); return bc.phanBaoCaoPh(loadPrincipal(u), cid, dot, k).viet as boolean; };
+    const luu = (u: number, k: string) => { xoaNho(); const p = loadPrincipal(u); const em = bc.phanBaoCaoPh(p, cid, dot, k).em[0].id; xoaNho(); return ma(() => bc.luuBaoCaoPh(p, cid, { dot, phan: k, studentId: em, muc: {}, chu: 'Ghi thử' })); };
+    const cotA = cua(A), tat_ = trang(A).phan.map((x: any) => x.khoa) as string[];
+    const ngoai = taiKhoan('nhan', 'teacher', 'MB').userId as number, tvv = taiKhoan('tvv', 'consultant', 'MB').userId as number;
+    const trongLop = tat('SELECT DISTINCT user_id AS id FROM teacher_assignments WHERE class_id = ? AND status = \'active\' AND user_id <> ?', cid, A).map((x) => x.id as number).find((u) => cua(u).length > 0 && cotA.some((k) => !cua(u).includes(k)));
+    assert(cotA.length && trongLop, 'seed: cần GV khác đang dạy lớp, có phần riêng');
+    /* Số câu của trang trong một request: người được giao chỉ thêm hai câu hỏi khoá việc, không theo cột hay HV. */
+    const soCau = (u: number) => { xoaNho(); return chayTrongRequest('GET', () => { const p = loadPrincipal(u), n = soCauSql(); bc.trangBaoCaoPh(p, cid, dot); return soCauSql() - n; }); };
+    const cauTruoc = soCau(trongLop!);
+    for (const u of [ngoai, trongLop!]) {
+      const rieng = u === ngoai ? [] : cua(u);
+      giao(u, null);
+      const mong = tat_.filter((k) => cotA.includes(k) || rieng.includes(k));
+      assert(minh(u).join() === mong.join(), `người ${u}: cột viết được ${minh(u)} ≠ ${mong}`);
+      assert(cua(u).join() === rieng.join(), `phần của việc mình đổi theo: ${cua(u)}`);
+      for (const k of mong) assert(viet(u, k) && luu(u, k) === 200, `${u} · ${k}: cột có khung mà máy chủ không cho viết`);
+      assert(minh(A).join() === cotA.join(), 'GV gốc giữ như cũ');
+      if (u === trongLop) { const sau = soCau(u); console.log(`      câu SQL trang Báo cáo PH, GV được giao thêm: ${cauTruoc} → ${sau}`); assert(sau <= cauTruoc + 2, `số câu ${cauTruoc} → ${sau}`); }
+      giao(null, u);
+      if (u === ngoai) assert(ma(() => trang(u)) === 403 && ma(() => viet(u, cotA[0])) === 403, 'Hoàn tác: người ngoài lớp phải hết quyền mở');
+      else assert(minh(u).join() === rieng.join() && cotA.filter((k) => !rieng.includes(k)).every((k) => !viet(u, k) && luu(u, k) === 403), `Hoàn tác: ${minh(u)}`);
+    }
+    giao(ngoai, null);
+    conn.prepare("INSERT INTO viec_theo_doi (loai, ref_id, user_id, luc) SELECT 'k:bc_ph', id, ?, '2026-01-05T03:00:00.000Z' FROM viec_khoa WHERE loai = 'bc_ph' AND khoa = ?").run(tvv, viecBc.key);
+    assert(!minh(tvv).length && !viet(tvv, cotA[0]) && luu(tvv, cotA[0]) === 403, 'người theo dõi, TVV: chỉ đọc');
+  }));
+
   check('D14-2e · GV đang dạy lớp nhận thêm việc của GV khác cùng lớp, cùng đợt: hai dòng ghi phần khác nhau; dòng thường không ghi phần', () => thu(() => {
     const ds = dongCua(P.mbManager, { nguoi: 'tat-ca' }).filter((x) => x.group === 'bao_cao_ph');
     assert(ds.length && ds.every((x) => !x.kyNang), 'dòng thường không ghi phần');
@@ -140,6 +174,25 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: a.key, userId: b.ownerId, phuTrachCu: null });
     const cua = dongCua({ userId: b.ownerId }).filter((x) => x.group === 'bao_cao_ph' && nhom(x) === nhom(a));
     assert(cua.length === 2 && cua.every((x) => x.kyNang?.length) && !cua[0].kyNang.some((k: string) => cua[1].kyNang.includes(k)), JSON.stringify(cua.map((x) => [x.key, x.kyNang])));
+  }));
+
+  check('D14-7 · Đang theo dõi, dòng nhắc MT đã xong: bốn loại nhận đúng số tham số câu cần (thừa thì libsql báo lỗi cả tab)', () => thu(() => {
+    const u = P.normalCoreTeacher.userId as number;
+    const khoa: Record<string, string> = { mt_thi: 'mt-thi:999999901', xep_lai_vang: 'xep-lai-vang:999999902:reading', du_kien_thi: 'moc:999999903', mt_trung: 'mt-trung:999999904:2020-01-06' };
+    for (const [loai, k] of Object.entries(khoa)) {
+      const id = conn.prepare("INSERT INTO viec_khoa (loai, khoa, nhan, tao_luc) VALUES (?, ?, ?, '2026-01-05T03:00:00.000Z')").run(`k:${loai}`, k, loai).lastInsertRowid;
+      conn.prepare("INSERT INTO viec_theo_doi (loai, ref_id, user_id, luc) VALUES (?, ?, ?, '2026-01-05T03:00:00.000Z')").run(`k:${loai}`, id, u);
+    }
+    /* Đếm tham số của đúng các câu đọc lộ trình từ khoá (`AS cy`). */
+    const goc = conn.prepare, sai: string[] = []; let dem = 0;
+    (conn as any).prepare = function (sql: string) {
+      const st = goc.call(this, sql); if (!/ AS cy /.test(sql) || !/\?1/.test(sql)) return st;
+      const can = Math.max(...[...sql.matchAll(/\?(\d+)/g)].map((m) => Number(m[1])));
+      return new Proxy(st, { get: (o: any, k) => (k === 'get' ? (...a: unknown[]) => { dem += 1; if (a.length !== can) { sai.push(`cần ${can}, truyền ${a.length}: ${sql.slice(0, 60)}`); a = a.slice(0, can); } return o.get(...a); } : typeof o[k] === 'function' ? o[k].bind(o) : o[k]) });
+    };
+    let dong: any[]; try { xoaNho(); dong = td.nhomTheoDoiViec(loadPrincipal(u)).flatMap((g: any) => g.vuaXong); } finally { conn.prepare = goc; }
+    assert(Object.values(khoa).every((k) => dong.some((x) => x.khoa === k)) && dem === 4, `phải đọc đủ bốn loại: ${dem} · ${dong.map((x) => x.khoa)}`);
+    assert(!sai.length, sai.join(' · '));
   }));
 
   check('D14-2c · chặn: Admin chi nhánh khác, GV, TVV 403; Admin đổi việc loại khác 403; Admin sửa người theo dõi 403; Head, Quản trị như cũ', () => thu(() => {
@@ -242,7 +295,6 @@ export async function runPrDot14Tests(t: YThucTestKit) {
   const bl: any = await import('../worklist/binhLuan.ts');
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
-  const { soCauSql } = await import('../platform/nguCanhRequest.ts');
   const lai = (p: any) => { xoaNho(); return loadPrincipal(p.userId); };
   /** Một việc Trao đổi với PH ở MB FT 101 (GVCN phụ trách lớp + GV ghi vi phạm đọc được) → { id việc, id lần xử lý, HV }. */
   const viecPh = () => {

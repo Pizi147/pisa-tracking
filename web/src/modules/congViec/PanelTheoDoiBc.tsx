@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { boPhanBc, daysBetween, ngayNgan } from '@shared/domain/index.ts';
+import { boPhanBc, cotMinhViet, daysBetween, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { invalidate } from '../../lib/api.ts';
 import { nhoBanXem, quenBanXem, useApi } from '../../lib/useApi.ts';
@@ -204,7 +204,7 @@ function ChiTietLop({ d, lop, onLui, onDong, onDoiNguoi }: { d: PanelDot; lop: L
     const cot = b.phan.find((p) => p.khoa === mo.phan)!;
     return <PanelVietBc key={mo.phan} lopId={lop.id} lopMa={lop.ma} dot={lop.dot} phan={phanViet} emDau={mo.em} phuTrach={nguoiVietPhan(b, cot, () => { reload(); onDoiNguoi(); }) ?? (cot.laToi ? undefined : tenCotBc(cot))}
       onDoi={(sid, o) => { quenBanXem('/bao-cao-ph/theo-doi'); setDoi((x) => ({ ...x, [`${sid}:${mo.phan}`]: o })); }}
-      phanTiep={b.phan.filter((p) => p.khoa !== mo.phan && (b.vietHo || p.cuaToi)).map((p) => ({ khoa: p.khoa, ten: p.ten, thieu: em.filter((e) => can(e, p.khoa) && e.o[p.khoa] !== 'du').map((e) => e.id) })).filter((p) => p.thieu.length)}
+      phanTiep={b.phan.filter((p) => p.khoa !== mo.phan && (b.vietHo || cotMinhViet(p))).map((p) => ({ khoa: p.khoa, ten: p.ten, thieu: em.filter((e) => can(e, p.khoa) && e.o[p.khoa] !== 'du').map((e) => e.id) })).filter((p) => p.thieu.length)}
       onPhanTiep={(k, id) => setMo({ phan: k, em: id })} onDong={onDong}
       onLui={() => { setMo(null); if (Object.keys(doi).length) invalidate('/bao-cao-ph/theo-doi'); }} />;
   }
@@ -222,7 +222,7 @@ function ChiTietLop({ d, lop, onLui, onDong, onDoiNguoi }: { d: PanelDot; lop: L
                 ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: tenPhan(p), kieu: 'so', rong: 120, phu: `${tenCotBc(p).replaceAll(', ', ',\n')}\n${p.khoa === 'chung' && p.nguoi.every((n) => p.gv.some((g) => g.id === n.id)) ? 'GVCN · ' : ''}${ngayHien(lop.han)}` })),
               ]}
               oCua={(e, c) => (c.key === 'ten' ? e.ten : !can(e, c.key) ? <span className="bc-tt ko">{t('Không cần')}</span>
-                : b.vietHo || b.phan.find((p) => p.khoa === c.key)?.cuaToi ? (
+                : b.vietHo || b.phan.some((p) => p.khoa === c.key && cotMinhViet(p)) ? (
                   <button type="button" data-o={`${e.id}:${c.key}`} aria-label={`${e.ten} · ${c.nhan} · ${t(O_TT[e.o[c.key] ?? 'chua'][2])}`} onClick={() => moO(c.key, e.id)}
                     className="-mr-2 inline-flex min-h-[32px] appearance-none items-center rounded-md border-0 bg-transparent px-2 hover:bg-[color:var(--accent-soft)]"><OTt o={e.o[c.key]} /></button>
                 ) : <OTt o={e.o[c.key]} />)}

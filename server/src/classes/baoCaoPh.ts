@@ -440,14 +440,14 @@ export function nguoiDangGiu(gv: readonly { id: number; ten: string }[], classId
 
 /** GET /classes/:id/bao-cao-ph?dot= — chọn đợt + bảng em × phần (ô: đủ / nháp / chưa viết). */
 export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | null) {
-  const { c, q, homNay, bo, ds, dau, daBo, sapMo } = napChung(p, classId, dotMa);
+  const { c, q, qv, homNay, bo, ds, dau, daBo, sapMo } = napChung(p, classId, dotMa);
   /* N83: cột phần = người nhập của ĐỢT đang xem (`nguoiPhanDot`) — GV cũ giữ nhiều tuần hơn vẫn đứng tên, GV mới không (N359). */
   /* N359 ②: người đổi được (Head, GĐCN, Admin chi nhánh, QT) nhận thêm người đang được giao của từng GV cột — ô Phụ trách của panel viết đổi tại chỗ
      (Admin không có dòng việc của GV ở Công việc). Khoá việc = `bc-ph:{GV}:{lớp}:{đợt}`. */
   const doiNguoi = doiDuoc(p, c.branch_id, 'bc_ph');
   const dangGiu = (gv: { id: number; ten: string }[], dot?: string) => { const nguoi = dot ? nguoiDangGiu(gv, c.id, dot) : []; return { nguoi, laToi: nguoi.length === 1 && nguoi[0].id === p.userId }; };
-  const phanCot = (gv: Map<string, { id: number; ten: string }[]>, toi: ReadonlySet<string>, dot?: string) => bo.map((x) => ({
-    khoa: x.khoa, ngan: x.ngan, ten: x.ten, cuaToi: toi.has(x.khoa), ...dangGiu(gv.get(x.khoa) ?? [], dot),
+  const phanCot = (gv: Map<string, { id: number; ten: string }[]>, toi: ReadonlySet<string>, dot?: string, giao?: ReadonlyMap<string, VaiCuaViec>) => bo.map((x) => ({
+    khoa: x.khoa, ngan: x.ngan, ten: x.ten, cuaToi: toi.has(x.khoa), duocGiao: giao?.get(x.khoa) === 'phu_trach', ...dangGiu(gv.get(x.khoa) ?? [], dot),
     gv: (gv.get(x.khoa) ?? []).map((g): { id: number; ten: string; giao?: { id: number; ten: string | null } | null } => {
       if (!doiNguoi || !dot) return { id: g.id, ten: g.ten };
       const gd = ghiDeHieuLuc().get(`bc_ph|bc-ph:${g.id}:${c.id}:${dot}`);
@@ -480,8 +480,10 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
     for (const r of db().prepare(`SELECT b.student_id, b.luc, u.full_name FROM bao_cao_ph_bo_em b LEFT JOIN users u ON u.id = b.nguoi WHERE b.dot = ? AND b.class_id = ? AND b.student_id IN (${DS_JSON})`)
       .all(d.ma, classId, JSON.stringify(em.filter((e) => e.bo).map((e) => e.id))) as any[]) boBoi.set(r.student_id, { ten: r.full_name ?? null, luc: r.luc });
   }
+  /* N388 ①: cột của việc đang giao cho người xem — cùng `quaViecBc` với chỗ viết / lưu; chỉ hỏi khi họ đang được giao việc Báo cáo PH nào đó (`ghiDeHieuLuc` đã nhớ, 0 câu). */
+  const giao = (qv ?? ([...ghiDeHieuLuc().values()].some((g) => g.pt === p.userId && (g.loai === 'bc_ph' || g.loai === 'bc_ph_qh')) ? quaViecBc(p.userId, c, homNay) : null))?.get(d.ma);
   return {
-    ...chungTrang, dot: d.ma, daBo: null, sapMo: null, dotDau: null, phan: phanCot(nguoiPhanDot(dongPcBc([classId]), d, homNay), q.cuaToi(d), d.ma),
+    ...chungTrang, dot: d.ma, daBo: null, sapMo: null, dotDau: null, phan: phanCot(nguoiPhanDot(dongPcBc([classId]), d, homNay), q.cuaToi(d), d.ma, giao),
     em: em.map((e) => ({ id: e.id, ten: e.ten, o: Object.fromEntries(bo.map((x) => [x.khoa, o.get(`${e.id}:${x.khoa}`) ?? null])),
       bo: e.bo ? boBoi.get(e.id) ?? { ten: null, luc: '' } : null, khong: e.khong, khongHoc: e.khongHoc, ghiDe: e.quyet?.can.filter((k) => e.khongHoc.includes(k)) ?? [] })),
   };

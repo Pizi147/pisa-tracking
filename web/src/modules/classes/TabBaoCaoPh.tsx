@@ -31,13 +31,13 @@ import { ChuDich } from '../../ui/ChuDich.tsx';
 import { CacTruong, LichSuGap, lucNgan, type Truong } from '../../ui/LichSuThayDoi.tsx';
 import {
   MUC_BC, DIEM_CHU_TOI_DA, boPhanBc, chuBc, docDiemSua, kqDiemBc, nhanMucBc, nhanOChu, ngay, phanDu, quyCheBaoCaoPh, tieuChiPhan, tieuChiTrong, tuanLich,
-  phanCuaViecBc, type BanGhiBc, type DiemGocBc, type MucBc, type PhanBc,
+  cotMinhViet, phanCuaViecBc, type BanGhiBc, type DiemGocBc, type MucBc, type PhanBc,
   gioVnHm,
 } from '@shared/domain/index.ts';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
 
 type OBc = 'du' | 'nhap' | null;
-type PhanCot = { khoa: string; ngan: string; ten: string; cuaToi: boolean;
+type PhanCot = { khoa: string; ngan: string; ten: string; cuaToi: boolean; /** Người xem đang được giao việc của cột (N388 ①) — viết được như cột của mình (`cotMinhViet`). */ duocGiao: boolean;
   /** N388 ①: người đang giữ việc của phần (đã tính đổi người) — tên ở đầu cột; `laToi`: đúng một người và là người xem. */ nguoi: { id: number; ten: string }[]; laToi: boolean;
   /** `giao`: người đang được giao viết thay GV đó (null = GV tự viết) — chỉ có khi người xem đổi được người (`TrangBc.doiNguoi`). */
   gv: { id: number; ten: string; giao?: { id: number; ten: string | null } | null }[] };
@@ -98,7 +98,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   }, [data, doi]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!viet || !data?.dot) return;
-    const ph = data.phan.find((p) => p.cuaToi);
+    const ph = data.phan.find(cotMinhViet);
     const e = ph && data.em.find((x) => !x.bo && can(x, ph.khoa) && x.o[ph.khoa] !== 'du');
     if (ph && e) setMo({ phan: ph.khoa, em: e.id });
     onViet?.();
@@ -150,8 +150,8 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   const em = tatCa.filter((e) => !e.bo);
   const emBo = tatCa.filter((e) => e.bo);
   const soDu = em.filter((e) => emDuHet(e, data.phan)).length;
-  /* GD-6 (mockup v21 ② K5, R2.5): "bạn còn n / m em" = em chưa đủ MỌI phần của người xem (cột `cuaToi`); không có phần của mình → không ghi. */
-  const phanToi = data.phan.filter((p) => p.cuaToi);
+  /* GD-6 (mockup v21 ② K5, R2.5): "bạn còn n / m em" = em chưa đủ MỌI phần của người xem (cột `cotMinhViet`); không có phần của mình → không ghi. */
+  const phanToi = data.phan.filter(cotMinhViet);
   const emToi = em.filter((e) => phanToi.some((p) => can(e, p.khoa)));   // em cần ít nhất một phần của người xem
   const toiCon = phanToi.length ? emToi.filter((e) => !emDuHet(e, phanToi)).length : null;
   const dotHien = data.dsDot.find((d) => d.ma === data.dot);
@@ -273,7 +273,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   const nhanBo = (b: { ten: string | null; luc: string }) => [t('Không báo cáo'), b.ten, b.luc ? ngay(b.luc, homNay) : null].filter(Boolean).join(' · ');
   const nutDot = 'btn btn-sm min-h-[44px] font-semibold sm:min-h-0';
   /* Phần người xem đặt nhanh được = phần viết được (GV đúng phần · QL viết hộ — như quyền máy chủ) có tiêu chí. */
-  const phanDat = data.dot && em.length ? data.phan.filter((p) => (p.cuaToi || data.vietHo) && canPhan(p.khoa).length && bo.some((x) => x.khoa === p.khoa && tieuChiPhan(x).length > 0)) : [];
+  const phanDat = data.dot && em.length ? data.phan.filter((p) => (cotMinhViet(p) || data.vietHo) && canPhan(p.khoa).length && bo.some((x) => x.khoa === p.khoa && tieuChiPhan(x).length > 0)) : [];
   const congCu = (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3">
       <ChonDangNut aria-label={t('Đợt báo cáo')} value={data.dot ?? data.daBo?.ma ?? data.sapMo?.ma ?? ''} onChange={(ev) => onDot(ev.target.value || null)}>
@@ -324,7 +324,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
       onClose={() => setHop(null)} onDone={sauDoi} />
   ) || (datNhanh && data.dot && phanDat.length > 0 && (
     <HopDatNhanh neo={nutDatNhanh} lopId={lopId} lopMa={data.lop.ma} dot={data.dot} bo={bo}
-      phan={phanDat.map((p) => ({ khoa: p.khoa, ngan: p.ngan, ten: p.khoa === 'chung' ? t('Nhận xét chung') : p.ten, vietHo: !p.cuaToi, conThieu: canPhan(p.khoa).some((e) => e.o[p.khoa] !== 'du') }))}
+      phan={phanDat.map((p) => ({ khoa: p.khoa, ngan: p.ngan, ten: p.khoa === 'chung' ? t('Nhận xét chung') : p.ten, vietHo: !cotMinhViet(p), conThieu: canPhan(p.khoa).some((e) => e.o[p.khoa] !== 'du') }))}
       onDoi={(ds) => setDoi((x) => ({ ...x, ...ds }))} onDong={() => setDatNhanh(false)} />
   ));
   if (!data.dot) {
@@ -357,16 +357,16 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
     const ph = bo.find((p) => p.khoa === mo.phan)!;
     const cot = data.phan.find((p) => p.khoa === mo.phan)!;
     const capNhat = (sid: number, o: OBc) => setDoi((x) => ({ ...x, [`${sid}:${mo.phan}`]: o }));
-    const phanTiep = data.phan.filter((p) => p.cuaToi && p.khoa !== mo.phan);
+    const phanTiep = data.phan.filter((p) => cotMinhViet(p) && p.khoa !== mo.phan);
     return <PanelVietBc key={`${mo.phan}:${data.dot}`} lopId={lopId} lopMa={data.lop.ma} dot={data.dot!} phan={ph} emDau={mo.em} phuTrach={nguoiVietPhan(data, cot, reload) ?? (cot.laToi ? undefined : tenCotBc(cot))} onDoi={capNhat}
-      chiDoc={cot.cuaToi || data.vietHo ? undefined : LY_DO_CHI_DOC()}
+      chiDoc={cotMinhViet(cot) || data.vietHo ? undefined : LY_DO_CHI_DOC()}
       phanTiep={phanTiep.map((p) => ({ khoa: p.khoa, ten: p.ten, thieu: canPhan(p.khoa).filter((e) => e.o[p.khoa] !== 'du').map((e) => e.id) }))}
       onPhanTiep={(k, emId) => setMo({ phan: k, em: emId })} onDong={() => setMo(null)} />;
   })();
 
   if (dt) {
     /* 375 (mockup g2): hàng "Phần của bạn" (lối viết) + thẻ em (Thiếu / Nháp theo phần; tên phần bấm được) + dòng đếm Đủ. */
-    const cuaToi = data.phan.filter((p) => p.cuaToi);
+    const cuaToi = data.phan.filter(cotMinhViet);
     const hien = them ? em : em.slice(0, 8);
     return (
       <section className="card p-3">
@@ -394,7 +394,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
             const khong = data.phan.filter((p) => !can(e, p.khoa));
             const nutPhan = (p: PhanCot) => (
               <button key={p.khoa} type="button" onClick={() => mo_(p, e.id)} aria-label={nhanO(e, p, e.o[p.khoa])}
-                className={`inline-flex min-h-[32px] appearance-none items-center border-0 bg-transparent px-0.5 font-bold ${p.cuaToi ? 'text-[color:var(--accent)] hover:underline' : 'text-slate-100'}`}>{p.ngan}</button>
+                className={`inline-flex min-h-[32px] appearance-none items-center border-0 bg-transparent px-0.5 font-bold ${cotMinhViet(p) ? 'text-[color:var(--accent)] hover:underline' : 'text-slate-100'}`}>{p.ngan}</button>
             );
             return (
               <li key={e.id} className="py-2">
@@ -472,7 +472,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
             if (e.khong[p.khoa]) return <span className="text-[12px] text-slate-400">{nhanKhong(e.khong[p.khoa])}</span>;
             return (
               <button type="button" aria-label={nhanO(e, p, o)} onClick={() => mo_(p, e.id)}
-                className={`o-bc ${o === 'du' ? 'du' : o === 'nhap' ? `nhap${p.cuaToi ? ' cua' : ''}` : `chua${p.cuaToi || data.vietHo ? '' : ' doc'}`}`}>
+                className={`o-bc ${o === 'du' ? 'du' : o === 'nhap' ? `nhap${cotMinhViet(p) ? ' cua' : ''}` : `chua${cotMinhViet(p) || data.vietHo ? '' : ' doc'}`}`}>
                 {o === 'du' ? '✓' : o === 'nhap' ? t('nháp') : '–'}
               </button>
             );
