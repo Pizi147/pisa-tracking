@@ -43,7 +43,7 @@ Nhánh `claude/dot-12-loi-nho-5634c3`. Kế hoạch: `ke-hoach-dot-12.md` cùng 
 - 29 · Đã sửa (`bf6a729cf`) · Nút "?" in khoá thô "tat-ca" trong tên màn (`NutHuongDan.tsx`). Ảnh m29.
 - 30 · Đã sửa (`842264ec2`, `397449074`) · Dòng Kết quả họp / Xếp lịch họp ghi lượt Test; dòng họp vi phạm không có lượt nên không ghi. Gõ sai ngày chỉ còn một dòng lỗi (`ONgay.tsx`, `KhungPanel.tsx`). Ảnh m30.
 - 31 · Đã sửa (`399d7cf05`) · Khối Tuyến và Việc chính đủ chữ tiếng Anh. Cảnh báo hook KhungPanel: không còn. Tin 403 của GV cũ: đã hết từ mục 2 (mở 8 GV cũ × 3 tab, không lời gọi lỗi).
-- 32 · Đã làm, CHƯA commit, chờ PTA gật · 37 PA đổi nhãn (36 "đến MT2" → MT3, 1 MT3 → MT4), Công việc › Tất cả 1426 → 1426, chạy lần hai không đổi. 4 trong 41 PA giữ nguyên: mốc lặp là MT cũ hơn, điền thì nhãn lùi. `migratePaCuMocLuot`; D12-32.
+- 32 · Đã sửa (`52918484c`, PTA gật giữ 37) · 37 PA đổi nhãn (36 "đến MT2" → MT3, 1 MT3 → MT4), Công việc › Tất cả 1426 → 1426, chạy lần hai không đổi. 4 trong 41 PA giữ nguyên: mốc lặp là MT cũ hơn, điền thì nhãn lùi. `migratePaCuMocLuot`; D12-32.
 - 33 · Đã sửa (`20e4fdbac`) · Máy chủ cắt 10 ký tự đầu của giờ quốc tế, việc ghi trước 7 giờ sáng Việt Nam bị lùi một ngày (bản chép: Case 178, PA 68, lần ghi kết quả 46, Meeting 40 dòng lệch). Giờ đổi ra ngày Việt Nam; không sửa dữ liệu, không thêm câu SQL. Cột ngày trơn (enrollments, learning_cycles, finished_at, archived_at) không đụng. D12-33a–d đỏ trước, xanh sau; 720 đạt; Công việc của 9 tài khoản giống hệt trước / sau. Giữ nguyên `yThuc/access.ts:191` (cố ý nới một ngày để Hoàn tác).
 
 Phép kiểm sau mục 15, 26: `build:server`, `tsc` web đạt; `yThuc`, `prYt4`, `prCuoiKhoa`, `prBangVanHanh`, `prRa20b`, `prDot10b`, `prDonA`, `prN219A3`, `prUxfA`, `prCt2`, `prUiCongViec` 1081 đạt, 0 đỏ. Chưa chạy check đầy đủ.
@@ -54,6 +54,8 @@ Phép kiểm sau mục 1–23 (nhóm tệp liên quan, 108 tên + `prXoaCasePa`)
 
 Sau đó gộp 10b tới `0451fb330`, rồi tới `a88aa36d4` (PTA chốt, không xung đột), kèm mục 19 (sửa thêm) và 26: nhóm tệp liên quan **2775 đạt, 0 đỏ** (4 đỏ trước đó đã xanh); `tsc` web + `kiem-*.mjs` đạt. Chưa chạy check đầy đủ.
 
-Mục 27–33: tsc web đạt, chạy lẻ tệp phép kiểm liên quan; chưa chạy check đầy đủ. Đỏ sẵn từ Đợt 11 (có trên `cd6c1b747`): prCvM1 CVM1-3, CVM1-7; prEn 5 phép. Đã bấm lại trên bản chép: Công việc GV, Head, Admin; màn mục 4 và 7 (lưới FT 677 px, không cuộn ngang). Ảnh trong scratchpad, không commit.
+Sau khi gộp `5446e436d`: prCvM1 và prEn xanh. Các tệp phép kiểm đọc tệp đã sửa của đợt **3878 đạt, 0 đỏ** (sửa hai phép đọc mã nguồn: đổi thứ tự dòng tiêu đề `PanelBaoPhNhieu` cho mục 27, cập nhật mẫu so của `thanhPhanChung` L14 cho mục 31 — `1e27be23d`); tsc web đạt; 9 `kiem-*` trong check đạt. Chưa chạy `npm run check` đầy đủ.
+
+Bấm thử cuối đợt (bản chép đã migrate, 1440): Công việc GV / Head / Admin mở được, không lời gọi lỗi · "Của GV, 4 quá hạn" · lọc lớp không còn mục trống (22) · Lưu trữ giữ lọc, có "CP FT 138 ✕" (23) · nút "?" không in "tat-ca" (29) · PA cũ ghi "đến MT3" (32) · panel Case hiện dải Điểm (28) · TVV bấm dòng 2 HV → panel "· 2 HV" (27) · 3 GV cũ còn việc mở hồ sơ, không 403 (2) · link `?classId=124` mở và cuộn tới lớp (3) · ngày sai ra một lỗi (30) · đóng panel Nhập điểm chưa gõ không hỏi (9) · Đang theo dõi có chip S (16) · bản tiếng Anh, 79 panel: chữ Việt còn lại trong Tuyến chỉ là tên người (31) · Mini Test "hạn ghi" (4) · lưới FT không cuộn ngang (7).
 
 Máy kiểm giao diện (`kiem.mjs --tu 1280 --bo 63,19`, 7 tệp web đã sửa, sau mục 1–14): có cảnh báo, không cảnh báo nào do dòng mới của đợt này (không dòng thêm nào chứa mẫu bị bắt). Chạy lại sau Nhóm 2 trước khi mở PR.
