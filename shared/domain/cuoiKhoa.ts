@@ -296,5 +296,5 @@ export function chuHopKetLuan(x: HopKetLuanVao): HopKetLuan {
   const ft = x.quyetDinh.huong === 'fast_track', bac = ft ? 'FT' : tenBacKe(ct);
   const dich = x.quyetDinh.huong === 'hoc_lai' ? t('Học lại {bac}', { bac: tenBac(ct) })
     : boTroKhiLen(g, ft) ? t('Lên {bac} + bổ trợ', { bac }) : t('Lên {bac}', { bac });
-  return { chinh, pct, phu, nhan: t('Head đã quyết: {kl} · {ngay}', { kl: dich, ngay: ngay(x.quyetDinh.luc.slice(0, 10), x.homNay) }), tone: 'warn', kyVong };
+  return { chinh, pct, phu, nhan: t('Head đã quyết: {kl} · {ngay}', { kl: dich, ngay: ngay(x.quyetDinh.luc, x.homNay) }), tone: 'warn', kyVong };
 }

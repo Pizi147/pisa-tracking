@@ -410,7 +410,7 @@ function NganBaoCao({ unit, cell, periodId, editable, editWindow, onClose, onSav
           {/* GD-4c (H4): một kiểu lịch sử — "Lịch sử · n", không dòng thì không vẽ. */}
           <LichSuGap so={cell.history.length}>
             <DsLichSu dong={cell.history.map((h, i) => ({
-              key: i, gio: fmtDate(h.at.slice(0, 10)), ai: h.actor,
+              key: i, gio: fmtDate(h.at), ai: h.actor,
               viec: `${unitStatusLabel(h.status)}${h.kind ? ` · ${h.kind === 'nop' ? t('nộp') : h.kind === 'sua' ? t('sửa') : t('nháp')}` : ''}`,
             }))} />
           </LichSuGap>

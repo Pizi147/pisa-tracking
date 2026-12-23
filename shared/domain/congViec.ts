@@ -6,6 +6,7 @@
  * Đặc tả: docs/superpowers/specs/2026-09-22-ux-toan-web-truoc-deploy-design.md §1, §3.4, §3.13, §4.
  * Kế hoạch: docs/superpowers/plans/2026-09-23-pr-ra-cong-viec.md (Q1–Q18).
  */
+import { ngayTheoGioVN } from './display.ts';
 import { catDongPhu } from './hocVienLop.ts';
 import { ngay } from './hienThiNgay.ts';
 import { hanKyGhiKetQua, mondayOfDate } from './week.ts';
@@ -186,7 +187,7 @@ function isCanQuyetDinh(r: DongVanHanh, homNay: string): boolean {
 /** `completedAt` của cha có con = lúc xong của việc khép SAU CÙNG (cha hoặc con cuối — `listMgmtTasks`): vào "Vừa hoàn thành" khi con cuối xong. */
 function isVuaXong(r: DongVanHanh, homNay: string): boolean {
   if (r.progress !== 'done' || !r.completedAt || choCon(r)) return false;
-  const d = daysBetweenIso(r.completedAt.slice(0, 10), homNay);
+  const d = daysBetweenIso(ngayTheoGioVN(r.completedAt) ?? r.completedAt, homNay);
   return d >= 0 && d <= 6;
 }
 

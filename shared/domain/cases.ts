@@ -1,5 +1,6 @@
 /** CASE — hạng mục, nhóm nguyên nhân, phương án, phê duyệt và kết quả. */
 
+import { ngayTheoGioVN } from './display.ts';
 import { hanTai, lechTuThuHai } from './hanMacDinh.ts';
 import { ENTRY_SKILLS } from './skills.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
@@ -889,7 +890,7 @@ export function planDueDate(assignedOn: string, urgency: string | null | undefin
 export function hanThemPa(c: { detected_at?: string | null; created_at?: string | null; urgency?: string | null; sos_level?: number | null; kck?: number | boolean | null; han_them_pa?: string | null }): string | null {
   if (c.kck || c.sos_level === 0) return null;   // OV-9: Case nhẹ (KCK) không bắt Thêm PA, không hạn — cùng điều kiện việc "Thêm PA" ở Công việc
   if (c.han_them_pa) return c.han_them_pa;   // RESET-HAN-CASE (06/11): hạn đã đặt lại thắng công thức
-  const moc = c.detected_at ?? (c.created_at ?? '').slice(0, 10);
+  const moc = c.detected_at ?? ngayTheoGioVN(c.created_at) ?? '';
   return moc ? planDueDate(String(moc).slice(0, 10), c.urgency ?? urgencyFromSos(c.sos_level ?? null)) : null;
 }
 

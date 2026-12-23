@@ -27,7 +27,7 @@ import type { XemCon } from '../yThuc/viecCuaBuoc.ts';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
 import { OHangMuc, tenHangMuc, type NhomViec, type NoiViec } from './NhomViec.tsx';
 import { fmtDate } from '../../lib/format.ts';
-import { TRAN_CHU_DAI, ngayGioHop, nhanTienDoVh } from '@shared/domain/index.ts';
+import { TRAN_CHU_DAI, ngayGioHop, nhanTienDoVh, ngayTheoGioVN } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
@@ -240,9 +240,9 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
   ] : [];
   const lichSu: { luc: string; tieu: string; phu: string | null; nguoi: string | null }[] = data ? [
     ...data.updates.map((u: any) => ({ luc: u.on, tieu: dich(u.progressLabel), phu: u.note, nguoi: u.by })),
-    ...data.dueHistory.map((h: any) => ({ luc: (h.at ?? '').slice(0, 10), tieu: h.old ? t('Sửa hạn') : t('Đặt hạn'),
+    ...data.dueHistory.map((h: any) => ({ luc: ngayTheoGioVN(h.at) ?? '', tieu: h.old ? t('Sửa hạn') : t('Đặt hạn'),
       phu: [h.old ? `${ngayGioHop(h.old)} → ${h.new ? ngayGioHop(h.new) : t('không hạn')}` : h.new ? ngayGioHop(h.new) : null, h.reason ? `"${h.reason}"` : null].filter(Boolean).join(' · '), nguoi: h.by })),
-    ...(data.lichSu ?? []).map((l: any) => ({ luc: (l.luc ?? '').slice(0, 10), ...dongLichSu(l) })),
+    ...(data.lichSu ?? []).map((l: any) => ({ luc: ngayTheoGioVN(l.luc) ?? '', ...dongLichSu(l) })),
   ].sort((a, b) => (a.luc < b.luc ? 1 : a.luc > b.luc ? -1 : 0)) : [];
   /* PR-C: việc của MỘT HV → "HV · lớp" ở đầu panel như mọi loại việc; dòng Liên quan chỉ còn lớp khác lớp đó. */
   const motHv: { ten: string; lop: string | null } | null = data?.hocVien?.length === 1 ? data.hocVien[0] : null;

@@ -240,7 +240,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
       const nguoi = nguoiVp(x);
       return { key: `v${x.id}`, ngay: x.ngay, vua: lsVua.includes(x.id), cu: x.trongChuoi === false ? lopVp.get(x.id) ?? '' : undefined, viPham: nutVp(x.id, x.mon ? `${x.nhom || x.viPham} · ${x.mon}` : x.nhom || x.viPham), baoPh: x.nhacPh?.trangThai === 'xong' && x.nhacPh.ngay ? { ngay: x.nhacPh.ngay } : null,
         daXuLy: <span className="text-dim">{x.rutLuc ? `${t('Đã rút · GV không phản hồi')} · ${ngayNgan(x.rutLuc)}`
-          : x.khongXuLy ? `${t('Không xử lý · {ngay}', { ngay: ngayNgan(x.khongXuLy.luc.slice(0, 10)) })} · «${x.khongXuLy.lyDo}»`
+          : x.khongXuLy ? `${t('Không xử lý · {ngay}', { ngay: ngayNgan(x.khongXuLy.luc) })} · «${x.khongXuLy.lyDo}»`
           : [x.chiNhac ? t('Nhắc nhở') : t('Đã ghi nhận'), nguoi].filter(Boolean).join(' · ')}</span> };
     }
     const b = x.baoPh;

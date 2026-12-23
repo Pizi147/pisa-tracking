@@ -148,7 +148,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
     {(m || kx) && (
       <section aria-label={t('Xử lý')} className="muc-pn">
         <DauMuc chu={!m ? t('Không xử lý') : choHead || m.status === 'tu_choi' ? t('Đề xuất') : m.status === 'done' ? t('Đã xử lý') : dich(m.statusLabel)} phai={<>
-          <span className="vp-phai">{(!m ? [kx!.boiName, ngayNgan(kx!.luc.slice(0, 10))]
+          <span className="vp-phai">{(!m ? [kx!.boiName, ngayNgan(kx!.luc)]
             : choHead || m.status === 'tu_choi' ? [dich(m.statusLabel), the && t('gửi {ngay}', { ngay: ngayNgan(the.taoLuc) })]
             : m.status === 'thu_hoi' ? []   // Đợt 6: người + ngày đã ở đầu panel và ô Thu hồi
             : [m.performedOn ? ngayNgan(m.performedOn) : null, m.nguoi]).filter(Boolean).join(' · ')}</span>

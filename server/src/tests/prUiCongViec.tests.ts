@@ -60,7 +60,7 @@ export async function runPrUiCongViecTests(t: YThucTestKit) {
     const s = fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8');
     assert(s.includes("inert: cu && refreshing ? '' : undefined"), '#cv-tab-than phải inert theo cu && refreshing');
   });
-  check('Đợt 12 mục 26 · " · " trước chữ phụ theo ô chi tiết CÓ VẼ gì, không theo chuỗi `chu` (Thi thật chưa có ngày thi: chu rỗng, tên việc vẫn vẽ)', () => {
+  check('Đợt 12 PTA-26 · " · " trước chữ phụ theo ô chi tiết CÓ VẼ gì, không theo chuỗi `chu` (Thi thật chưa có ngày thi: chu rỗng, tên việc vẫn vẽ)', () => {
     const s = fs.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
     const css = fs.readFileSync('web/src/index.css', 'utf8');
     assert((s.match(/className="cv-kt-them /g) ?? []).length === 4 && !/dauGv|chu \? ' · '/.test(s), 'chữ phụ + người phụ trách ở hai dáng dòng dùng chung lớp cv-kt-them, không tự chèn dấu theo `chu`');
@@ -72,5 +72,16 @@ export async function runPrUiCongViecTests(t: YThucTestKit) {
     assert(muc('mgmt:1', '2026-12-20') === 'qua' && muc('mgmt:1', '2026-12-24') === 'sap', 'việc của người xem giữ màu hạn');
     const s = fs.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
     assert(s.slice(s.indexOf('function HanA'), s.indexOf('const chipMucA')).includes('mucHanDong(it, homNay, gioNay)'), 'HanA phải lấy màu từ mucHanDong');
+  });
+  check('Đợt 12 mục 26 · giờ quốc tế 23:30 ngày 22 = ngày 23 ở Việt Nam: tính ngày không cắt 10 ký tự đầu', () => {
+    const k = d.dotDaXong({ viPham: [{ id: 1, trangThai: 'khong_xu_ly', khongXuLy: { luc: '2026-12-22T23:30:00.000Z' } }], dongThoiGian: [{ loai: 'xu-ly', id: 9, ngay: '2026-12-22' }] });
+    assert(k?.lan === null && k.vpIds[0] === 1, `"Không xử lý" 06:30 ngày 23 phải mới hơn lần ngày 22: ${JSON.stringify(k)}`);
+    assert(d.ngayNgan('2026-12-22T23:30:00.000Z') === '23/12/26', 'ngayNgan phải ra 23/12/26');
+    const cat = /([Ll]uc|At|_at|\.at)\b[^,;]{0,20}\.slice\(0, ?10\)/;
+    const sot: string[] = [];
+    for (const goc of ['web/src', 'shared/domain']) for (const f of fs.readdirSync(goc, { recursive: true }) as string[]) {
+      if (/\.tsx?$/.test(f)) fs.readFileSync(`${goc}/${f}`, 'utf8').split('\n').forEach((dong, i) => { if (cat.test(dong) && !dong.includes('ngayTheoGioVN(')) sot.push(`${f}:${i + 1}`); });
+    }
+    assert(!sot.length, `còn cắt 10 ký tự đầu của giờ quốc tế: ${sot.join(' ')}`);
   });
 }
