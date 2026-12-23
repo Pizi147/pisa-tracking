@@ -206,6 +206,12 @@ function chuanKyNang(skills: readonly unknown[]): string[] {
 const docKyNang = (conn: any, userId: number) => (conn.prepare('SELECT skill FROM user_skills WHERE user_id = ?').all(userId) as any[]).map((r) => r.skill as string);
 const cungBo = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
+/* N370 (chủ SP 23/12): chỉ vai Giáo viên có kỹ năng giảng dạy. Kỹ năng đã lưu của người bỏ vai GV để yên, thêm lại vai thì hiện lại. */
+const loiKyNangKhongGv = () => badRequest('Chỉ Giáo viên có kỹ năng giảng dạy.');
+const coVaiGv = (conn: any, userId: number) => !!conn.prepare(
+  "SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND ur.status = 'active' AND r.key = 'teacher' LIMIT 1",
+).get(userId);
+
 function setSkills(conn: any, userId: number, skills: string[]) {
   const wanted = chuanKyNang(skills);
   ghiLichSuKyNang(conn, userId, docKyNang(conn, userId), wanted);
@@ -371,6 +377,7 @@ export function createAccount(p: Principal, input: {
     const userId = Number(info.lastInsertRowid);
     for (const r of roles) grantRole(conn, userId, r.role, r.branches);
     if (roles.some((r) => VAI_THEO_DOI.has(r.role))) theoDoiVaiBaoPh({ userId });   // TD-HEAD-CX
+    if (input.skills?.length && !roles.some((r) => r.role === 'teacher')) throw loiKyNangKhongGv();
     setSkills(conn, userId, input.skills ?? []);
     writeAudit({
       actorUserId: p.userId, action: 'user_created', entityType: 'users', entityId: userId, entityLabel: fullName,
@@ -630,8 +637,11 @@ export function updateProfile(p: Principal, input: {
     }
     if (input.skills !== undefined) {
       /* QUYEN-KY-NANG (chủ SP 10/11, B' 7): GV chỉ xem kỹ năng — gửi lại đúng bộ đang có (form cũ luôn gửi kèm) thì bỏ qua, khác → 403. */
-      if (duocSuaKyNang(p, p.userId)) setSkills(conn, p.userId, input.skills);
-      else if (!cungBo(chuanKyNang(input.skills), docKyNang(conn, p.userId))) throw forbidden('Kỹ năng do Head hoặc Quản trị hệ thống sửa.');
+      if (!cungBo(chuanKyNang(input.skills), docKyNang(conn, p.userId))) {
+        if (!coVaiGv(conn, p.userId)) throw loiKyNangKhongGv();
+        if (!duocSuaKyNang(p, p.userId)) throw forbidden('Kỹ năng do Head hoặc Quản trị hệ thống sửa.');
+        setSkills(conn, p.userId, input.skills);
+      }
     }
     if (input.extraEmails !== undefined) {
       if (!Array.isArray(input.extraEmails)) throw badRequest('Email khác: cần danh sách.');
@@ -780,6 +790,7 @@ export function setUserSkills(p: Principal, userId: number, skills: string[]): {
   const user = conn.prepare('SELECT * FROM users WHERE id = ?').get(userId) as any;
   if (!user) throw notFound('Không tìm thấy tài khoản.');
   if (user.status === 'deleted') throw badRequest('Tài khoản đã xoá — bấm Khôi phục ở Tài khoản › Đã xoá.');
+  if (!coVaiGv(conn, userId)) throw loiKyNangKhongGv();
   return tx(() => {
     setSkills(conn, userId, skills);
     const moi = (conn.prepare('SELECT skill FROM user_skills WHERE user_id = ? ORDER BY skill').all(userId) as any[]).map((r) => r.skill);

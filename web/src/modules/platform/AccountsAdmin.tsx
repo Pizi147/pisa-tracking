@@ -338,7 +338,9 @@ function OVai({ u, tai, children }: { u: Account; tai: TaiDong; children: ReactN
   if (!suaDuocTaiDong(u)) return <>{children}</>;
   return <OVaiTaiDong u={u} branches={tai.branches} loiCn={tai.loiCn} laMinh={u.id === tai.toiId} mat={children} onDaLuu={tai.onDaLuu} />;
 }
+/** N370: chỉ vai GV có kỹ năng giảng dạy — tài khoản khác để ô trống, không sửa (kỹ năng đã lưu còn nguyên, thêm vai GV thì hiện lại). */
 function OKyNang({ u, tai, children }: { u: Account; tai: TaiDong; children: ReactNode }) {
+  if (!u.roles.some((g) => g.role === 'teacher')) return null;
   if (!suaDuocTaiDong(u)) return <>{children}</>;
   return <OKyNangTaiDong u={u} mat={children} onDaLuu={tai.onDaLuu} />;
 }
