@@ -222,6 +222,10 @@ Phép kiểm: `prDot13` + `prBanGiaoGv` 462 đạt; mười tệp chuyển lớp
 - Gộp Đợt 19: chỉ vướng dòng import ở `phanCongGv.ts`, giữ cả hai bên.
 - Đã bấm tuần xa ở Lộ trình mới (W3 JAN 2027) và Head duyệt đề xuất (W2 MAR 2027): lưu được, việc sinh đúng tuần.
 
+## Check đầy đủ 24/12 (đã có Đợt 19)
+
+Mười nhóm EXIT 0, 8553 đạt; tốc độ 98/98; chín `kiem-*`, kiểu web, build EXIT 0; sqld bỏ qua vì máy không có. Sửa hai phép kiểm: `prMatChu` MC-4, `prAuViec` N46 (đỏ lúc 0–7 giờ sáng vì cắt ngày theo UTC).
+
 ## Để bấm thử cuối (N392, sau khi chủ SP duyệt Đợt 13 và 14)
 
 - Head đổi GV C → F rồi đổi về C: C chỉ còn tin "được phân công lớp", không còn chuông Bàn giao; Hoàn tác thì việc và chuông trở lại.
