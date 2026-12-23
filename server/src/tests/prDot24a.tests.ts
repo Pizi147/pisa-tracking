@@ -316,4 +316,57 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
       assert(ma.includes(ham) && !/Làm muộn \{n\} ngày|quá \{n\} ngày/.test(ma), `${tep} chưa dùng ${ham})`);
     }
   });
+
+  /* ------------------------------------------------------------------ N401 ② · điểm vào tháng thi thật của từng kỹ năng */
+  console.log('\nĐỢT 24a — N401 ②: Báo cáo PH tháng lấy điểm theo tháng thi thật của kỹ năng');
+  check('D24a-9 · MT thi cuối tháng, S thi tháng sau: S vào báo cáo tháng sau, kỹ năng khác giữ tháng; mỗi điểm đúng một tháng; tháng sau có MT mới thì lấy bài thi sau; chữ và điểm sửa tay đã lưu không đổi', () => thu(() => {
+    const tuanCuoi = (nam: number, thang: number) => get('SELECT id, week_start AS ws FROM report_periods WHERE year = ? AND month = ? ORDER BY week_start DESC LIMIT 1', nam, thang);
+    const tuanDau = (nam: number, thang: number) => get('SELECT id, week_start AS ws FROM report_periods WHERE year = ? AND month = ? ORDER BY week_start LIMIT 1', nam, thang);
+    const KN = ['listening', 'reading', 'writing1', 'writing2', 'speaking'];
+    const luot = get(`SELECT a.id, a.student_id AS hv, a.class_id AS lop, a.attempt_no AS so FROM assessment_attempts a JOIN classes c ON c.id = a.class_id AND c.kind = 'FT'
+      WHERE a.kind = 'mock' AND a.status != 'cancelled' AND (SELECT COUNT(*) FROM assessment_scores s WHERE s.attempt_id = a.id AND s.band IS NOT NULL AND s.skill IN (${KN.map((k) => `'${k}'`).join()})) = 5
+        AND (SELECT COUNT(DISTINCT k.skill) FROM attempt_skills k WHERE k.attempt_id = a.id) = 4 ORDER BY a.id LIMIT 1`);
+    assert(luot, 'seed: cần một lượt Mock đủ 5 điểm');
+    const w8 = tuanCuoi(2026, 8), w9 = tuanDau(2026, 9), c = get('SELECT * FROM classes WHERE id = ?', luot.lop);
+    chay(`UPDATE assessment_attempts SET status = 'cancelled' WHERE student_id = ? AND id != ?`, luot.hv, luot.id);
+    chay('UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?', w8.id, luot.id);
+    const xep = (kn: string, ky: number | null) => chay('UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = ?', ky, luot.id, kn);
+    for (const k of ['listening', 'reading', 'writing', 'speaking']) xep(k, w8.id);
+    const co = (thang: number) => { xoaNho(); return KN.filter((k) => bcPh.diemGoc(c, d.dotThang(2026, thang), k, [luot.hv]).has(luot.hv)); };
+    bang([co(7), co(8), co(9), co(10)], [[], KN, [], []], 'cả lượt trong tháng 8: như nay');
+    const luuTruoc = JSON.stringify(all('SELECT * FROM bao_cao_ph'));
+
+    xep('speaking', w9.id);
+    bang([co(7), co(8), co(9), co(10)], [[], KN.slice(0, 4), ['speaking'], []], 'S thi tháng 9');
+    const s9 = bcPh.diemGoc(c, d.dotThang(2026, 9), 'speaking', [luot.hv]).get(luot.hv);
+    bang([s9.luot, s9.tuan], [`MT${luot.so}`, w9.ws], 'ghi đúng lượt, đúng tuần');
+    xep('writing', w9.id);
+    bang([co(8), co(9)], [['listening', 'reading'], ['writing1', 'writing2', 'speaking']], 'W1, W2 theo tuần thi Writing');
+    bang(JSON.stringify(all('SELECT * FROM bao_cao_ph')) === luuTruoc, true, 'bản đã lưu');
+
+    xep('listening', null);
+    bang(co(8), ['listening', 'reading'], 'kỹ năng chưa có tuần riêng: theo tuần của lượt');
+    chay('DELETE FROM assessment_scores WHERE attempt_id = ? AND skill = ?', luot.id, 'speaking');
+    bang([co(8), co(9)], [['listening', 'reading'], ['writing1', 'writing2']], 'S chưa thi: không có điểm ở tháng nào');
+
+    /* đợt thêm: lượt gần nhất có tuần thi ≤ hạn — cùng tuần của kỹ năng */
+    const them = (han: string) => KN.filter((k) => bcPh.diemGoc(c, { ma: 'them:0', loai: 'them', mo: '2026-08-01', han }, k, [luot.hv]).has(luot.hv));
+    bang([them(w8.ws), them(w9.ws)], [['listening', 'reading'], ['listening', 'reading', 'writing1', 'writing2']], 'đợt thêm');
+  }));
+
+  check('D24a-9b · hai lượt trong một tháng: lấy bài thi sau theo tuần thi của kỹ năng, không theo số lượt', () => thu(() => {
+    const hai = all(`SELECT a.id, a.student_id AS hv, a.class_id AS lop, a.attempt_no AS so FROM assessment_attempts a JOIN classes c ON c.id = a.class_id AND c.kind = 'FT' JOIN assessment_scores s ON s.attempt_id = a.id AND s.skill = 'speaking' AND s.band IS NOT NULL
+      JOIN attempt_skills k ON k.attempt_id = a.id AND k.skill = 'speaking' WHERE a.kind = 'mock' AND a.status != 'cancelled'
+        AND a.student_id = (SELECT a2.student_id FROM assessment_attempts a2 JOIN classes c2 ON c2.id = a2.class_id AND c2.kind = 'FT' JOIN assessment_scores s2 ON s2.attempt_id = a2.id AND s2.skill = 'speaking' AND s2.band IS NOT NULL
+          JOIN attempt_skills k2 ON k2.attempt_id = a2.id AND k2.skill = 'speaking' WHERE a2.kind = 'mock' AND a2.status != 'cancelled' GROUP BY a2.student_id HAVING COUNT(*) >= 2 ORDER BY 1 LIMIT 1) ORDER BY a.attempt_no LIMIT 2`);
+    assert(hai.length === 2, 'seed: cần một HV hai lượt có điểm S');
+    const t9 = all('SELECT id FROM report_periods WHERE year = 2026 AND month = 9 ORDER BY week_start').map((x) => x.id), t8 = get('SELECT id FROM report_periods WHERE year = 2026 AND month = 8 ORDER BY week_start LIMIT 1').id;
+    chay(`UPDATE assessment_attempts SET status = 'cancelled' WHERE student_id = ? AND id NOT IN (?, ?)`, hai[0].hv, hai[0].id, hai[1].id);
+    /* lượt trước: cả lượt tháng 8, S thi cuối tháng 9; lượt sau: đầu tháng 9 */
+    chay('UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?', t8, hai[0].id); chay('UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?', t9[0], hai[1].id);
+    chay(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = 'speaking'`, t9.at(-1), hai[0].id);
+    chay(`UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = 'speaking'`, t9[0], hai[1].id);
+    xoaNho();
+    bang(bcPh.diemGoc(get('SELECT * FROM classes WHERE id = ?', hai[0].lop), d.dotThang(2026, 9), 'speaking', [hai[0].hv]).get(hai[0].hv)?.luot, `MT${hai[0].so}`, 'bài S thi sau cùng');
+  }));
 }
