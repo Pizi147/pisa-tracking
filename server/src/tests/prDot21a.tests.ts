@@ -128,6 +128,24 @@ export async function runPrDot21aTests(t: YThucTestKit) {
       assert(!sai.length, sai.join('\n      '));
     });
 
+    await checkAsync('GG-16 · Đợt 24d: nhập điểm band vào lượt chỉ có kỹ năng Tổng hợp → 400 câu rõ, không 500, không ghi gì; điểm Tổng hợp hợp lệ thì lưu được; hai cách ghi giống nhau', async () => {
+      const l = moi.tep.prepare(`SELECT a.id, a.class_id AS lop FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id JOIN classes c ON c.id = a.class_id
+        WHERE a.kind = 'final' AND a.status <> 'cancelled' AND c.branch_id = ? GROUP BY a.id HAVING group_concat(k.skill) = 'tong_hop' ORDER BY a.id LIMIT 1`).get(CN) as { id: number; lop: number };
+      assert(l, 'dữ liệu mẫu không có lượt Final một kỹ năng Tổng hợp');
+      const diem = () => JSON.stringify(moi.tep.prepare('SELECT skill, raw_score, raw_total, band, comment FROM assessment_scores WHERE attempt_id = ? ORDER BY id').all(l.id));
+      const truoc = diem(), hong: string[] = [];
+      const { sai, ma } = await chayDoi(async (lam) => {
+        for (const [k, body] of [['listening', { rawScore: 12 }], ['writing1', { band: 5 }], ['speaking', { nhanXet: 'ổn' }], ['reading', { rawScore: null }]] as [string, unknown][]) {
+          const [a] = await lam(HEAD, 'PUT', oDiem(l, k), body);
+          if (a.ma !== 400 || !/không nằm trong phạm vi/.test(a.than)) hong.push(`${k}: ${a.ma} ${a.than.slice(0, 120)}`);
+        }
+        if (diem() !== truoc) hong.push('điểm đã đổi dù báo lỗi');
+        const [a] = await lam(HEAD, 'PUT', `/regular/attempts/${l.id}/scores/tong_hop?hang=${l.lop}`, { score: 26, total: 40, lyDo: 'sửa' });
+        if (a.ma !== 200 || diem() === truoc) hong.push(`tong_hop: ${a.ma} ${a.than.slice(0, 120)}`);
+      });
+      assert(!hong.length && !sai.length, `${JSON.stringify(ma)} ${[...hong, ...sai].join('\n      ')}`);
+    });
+
     await checkAsync('GG-14 · điền mốc phương án hỏng thì lần lưu điểm vẫn xong như bản cũ, sổ nghĩa vụ vẫn ghi (`xaMoc`)', async () => {
       /* Lưu điểm trước tuần thi → tự dời tuần → điền mốc phương án "đến lúc thi" ngay trước COMMIT. */
       const l = moi.tep.prepare(`SELECT a.id, a.class_id AS lop, a.cycle_id AS lt, iv.id AS pa FROM assessment_attempts a JOIN report_periods p ON p.id = a.planned_period_id

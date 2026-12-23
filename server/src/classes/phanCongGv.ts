@@ -18,7 +18,7 @@ import { HttpError, badRequest, canXacNhan, conflict, forbidden, loi, notFound, 
 import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
 import { classProgressMany } from './schedule.ts';
-import { boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
+import { baoNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type NhanViec, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
 import { LOAI_CHO_SQL, kyCuoiXong } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
@@ -408,13 +408,16 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
   }
   /* N140: lưu nhiều lớp — Case giữ gom cho cả lô (`giuCaLo` sau vòng lớp: ảnh chụp + giữ + thả một lần). Lớp lẻ: giữ / thả ngay, Hoàn tác đảo dòng giữ cũ (thay) +
      dòng `viec_han_lan` mới (giữ, chờ nhận). PA của Case giữ không đổi lúc lưu (đi theo khi người nhận chọn Tiếp tục). */
-  const chay = () => chuyenViecKhiDoi({ classId, ct, doi: rows.map((r, i) => ({ ...doi[i], id: r.id })), conDay, actorId: p.userId, luc: nowIso(), code: c.code, chon, gvcnSau,
+  const nhan: NhanViec = new Map();
+  const doiId = rows.map((r, i) => ({ ...doi[i], id: r.id }));
+  const chay = () => chuyenViecKhiDoi({ classId, ct, doi: doiId, conDay, actorId: p.userId, luc: nowIso(), code: c.code, chon, gvcnSau, nhan,
     ...(o.san ? { ten: o.san.lo.ten, gomGiu: o.san.lo.giu } : {}) });
   const chuyen = giuIds.length && !o.san ? giuCoDao(o.g, giuIds, chay) : chay();
   const tom = (ds: SlotPhanCong[]) => ds.map((x) => `${x.isCore ? 'GVCN' : x.skill}:${x.userId}`).sort();
   const kq = ghiPhanCong(p, classId, slots, ngay,
     { via: o.via ?? 'quan_ly', truoc: tom(cu), sau: tom(slots), doi: rows.map((r) => r.id), chuyen: Object.fromEntries(chuyen) }, c.code,
-    o.san ? { active: o.san.active, gopCan: o.san.lo.gop().get(classId)!, ...(caseThieu ? { caseThieu: caseThieu as any } : {}) } : undefined);
+    o.san ? { active: o.san.active, gopCan: o.san.lo.gop().get(classId)!, ...(caseThieu ? { caseThieu: caseThieu as any } : {}) } : undefined, nhan);
+  baoNhanLop({ classId, ct, code: c.code, doi: doiId, actorId: p.userId, luc: nowIso(), nhan });
   return kq;
 }
 

@@ -633,6 +633,10 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     : null;
   const docThiThatTruoc = () => conn.prepare(`SELECT ngay_thi, thi_that_l, thi_that_r, thi_that_w, thi_that_s, thi_that_khong_thi, outcome_score, target
             FROM thi_that_lich_su WHERE cycle_id = ? ORDER BY ngay_thi, id`).all(selected!.id) as any[];
+  /* SUA-LUU-TRU + N363 (Đợt 24d): HV đã lưu trữ hoặc lộ trình đã kết thúc — đúng hàm máy chủ (`coTheNhapThiThat`: cả GVCN, GV lớp cuối).
+     Lộ trình đang học: chỉ thêm Admin chi nhánh (RA-2511 Q4; vai khác đã có mục qua `canEdit` / `coTheSuaThem`), không thêm câu. */
+  const docNhapThiThat = () => !!selected && (!!selected.route || !!kyThiCuaChuongTrinh(selected.programme_code))
+    && (s.archived_at || selected.status !== 'active' ? coTheNhapThiThat(p, selected) : laAdminCua(p, { studentId }));
   const docSauThi = () => (coTheDaThi ? sauThiCuaEm(p, studentId, demoToday()) : null);
   const docBuocTiep = () => (cuoiFt && (coKetQuaThi(cuoiFt) || cuoiFt.buoc_tiep) ? trangThaiBuocTiep(p, cuoiFt.id) : null);
   const docLopHoc = () => lopHocCua(p, studentId, current, ((enrollments.find((e) => e.status === 'paused' || e.status === 'active') ?? enrollments.find((e) => e.status === 'completed'))?.class_status ?? 'finished') !== 'finished', enrollments);
@@ -649,7 +653,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   const cuaLuot = (fn: (ids: number[]) => unknown) => () => { const ids = docLuot().map((a) => a.id as number); if (ids.length) fn(ids); };
   const cuaCase = (fn: (ids: readonly number[]) => unknown) => () => fn(docCase().map((c) => c.id as number));
   docTruoc([docLuot, docCase, cuaLuot(docCaseCuaLuot), cuaLuot(docLich), cuaLuot(diemCuaLuot),
-    () => { for (const a of docLuot()) if (chamTyLe(a, ctCuaLuot({ ...a, cy_programme_code: selected!.programme_code }))) docDiemTyLe(a.id); }, docYThuc, docTvvChon, () => daiHocVien(p, studentId), docGvcn, docSauThi, docBuocTiep, docLopHoc, docCuoiKhoa, () => xemCase && miniTestCuaHocVien([studentId]), () => selected?.start_period_id && tuanTheoId([selected.start_period_id]),
+    () => { for (const a of docLuot()) if (chamTyLe(a, ctCuaLuot({ ...a, cy_programme_code: selected!.programme_code }))) docDiemTyLe(a.id); }, docYThuc, docTvvChon, () => daiHocVien(p, studentId), docGvcn, docNhapThiThat, docSauThi, docBuocTiep, docLopHoc, docCuoiKhoa, () => xemCase && miniTestCuaHocVien([studentId]), () => selected?.start_period_id && tuanTheoId([selected.start_period_id]),
     () => selected?.route && docThiThatTruoc(), () => selected && targetRevisions(selected.id), cuaCase(docDiemTuCham), cuaCase(docDaiPa), cuaCase(docMocPa),
     () => skillSupportBoard(p, studentId, selected?.id ?? null), ...(s.status === 'active' ? docViecCuaHocVien(p, studentId, current?.class_id ?? null) : [])]);
 
@@ -1141,10 +1145,8 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
         canEdit: can(p, PERMISSIONS.STUDENT_EDIT, { studentId }),
         /** PR-OV2b: Admin / TVV / CX (`student.edit_info`) — ⋯ Sửa thông tin, chỉ các ô thông tin. */
         coTheSuaThongTin: can(p, PERMISSIONS.STUDENT_EDIT, { studentId }) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId }),
-        /** SUA-LUU-TRU (chủ SP 07/11): ⋯ "Kết quả thi thật" của em đã lưu trữ — cùng hàm máy chủ (`coTheNhapThiThat`: cả GVCN lớp cuối). Em đang học: luật cũ (không thêm câu). */
-        /** RA-2511 Q4: em đang học — thêm Admin chi nhánh em (GVCN / TVV / CX / Head đã có mục qua `canEdit` / `coTheSuaThem`; không thêm câu). */
-        coTheNhapThiThat: !!selected && (!!selected.route || !!kyThiCuaChuongTrinh(selected.programme_code))
-          && (s.archived_at ? coTheNhapThiThat(p, selected) : laAdminCua(p, { studentId })),
+        /** Theo LỘ TRÌNH ĐANG XEM (`?cycleId`), không phải cờ chung của HV. */
+        coTheNhapThiThat: docNhapThiThat(),
         /** OV-10b: ô nhập Liên hệ ở Sửa thông tin — QL, Quản trị, TVV, CX, Admin; GV không thấy (máy chủ vẫn nhận theo `student.edit_info`). */
         nhapLienHe: coONhapLienHe(vaiVoiEm(p, studentId)) && (can(p, PERMISSIONS.STUDENT_EDIT, { studentId }) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId })),
         /* PR-DUYET (T44): target / lộ trình — Quản lý. GV của lớp không có quyền này thì gửi "Đề xuất sửa". */

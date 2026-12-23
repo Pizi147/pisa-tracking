@@ -84,6 +84,8 @@ export type DongCacLoTrinh = {
   buocTiep: TrangThaiBuocTiep | null;
   /** N317 ⑥: lộ trình FT đã kết thúc — người đổi được lộ trình sửa nhãn ghi nhầm (LT1 · LT2 · RF) ngay ở tên. */
   suaLt?: boolean; route?: string | null;
+  /** Đợt 24d: GVCN lớp cuối của lộ trình đã đóng (bản chụp, như Tổng kết); đang học → null (GVCN ở đầu hồ sơ). */
+  gvcn: string | null;
 };
 
 export function cacLoTrinh(p: Principal, studentId: number): DongCacLoTrinh[] {
@@ -123,12 +125,12 @@ export function cacLoTrinh(p: Principal, studentId: number): DongCacLoTrinh[] {
       return {
         id: c.id, ten: c.route ? `Fast Track · ${tenRoute(c)}` : ct?.name ?? 'Lộ trình', lop: lopDang?.code ?? null, batDau: c.started_at, ketThuc: null,
         thoiGian: khoangTuan(c.started_at, null, homNay), dangHoc: c.status === 'active', lyDo: null,
-        ketQua: ketQuaKyThiGon(c) ?? ketQuaSong(c, lopCuaLoTrinh, diem, lichGop), huong: null, buocTiep,
+        ketQua: ketQuaKyThiGon(c) ?? ketQuaSong(c, lopCuaLoTrinh, diem, lichGop), huong: null, buocTiep, gvcn: null,
       };
     }
     return {
       id: c.id, ten: tenLoTrinh(b, c.route_ten), lop: b.class_code, batDau: b.bat_dau_ngay, ketThuc: b.dong_ngay, thoiGian: khoangTuan(b.bat_dau_ngay, b.dong_ngay, homNay),
-      dangHoc: false, lyDo: b.ly_do, ketQua: ketQuaKyThiGon(c) ?? ketQuaBanChup(b), huong: nhanHuong(b.huong_tiep), buocTiep,
+      dangHoc: false, lyDo: b.ly_do, ketQua: ketQuaKyThiGon(c) ?? ketQuaBanChup(b), huong: nhanHuong(b.huong_tiep), buocTiep, gvcn: b.gvcn_ten ?? null,
       ...(suaLt && c.route ? { suaLt, route: c.route as string } : {}),
     };
   });
