@@ -491,7 +491,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
         {!!data.paChay?.n && !data.themPaChan && <span className="muc-phu whitespace-nowrap">{t('{n} / {toiDa} PA đang chạy', data.paChay)}</span>}   {/* N157: đủ thì lý do tại nút đã nói "Đủ 3 PA đang chạy" — không lặp */}
         {paChoMoTa && !vw.canEdit && <span className="muc-phu inline-flex items-center gap-1 whitespace-nowrap"><IconKhoa />{t('chờ Mô tả Case')}</span>}
         {thieuMoTa && !!vw.canEdit && <>
-          <button type="button" className={`btn btn-sm ml-auto ${canDong ? 'btn-primary' : ''}`} onClick={vietMoTa}>{t('Viết Mô tả')}</button>
+          <button type="button" className={`btn btn-sm ml-auto ${!canDong ? '' : 'btn-primary'}`} onClick={vietMoTa}>{t('Viết Mô tả')}</button>
           <button type="button" className="btn btn-sm" disabled title={t('Viết Mô tả Case trước rồi mới chọn PA.')}>{t('+ Thêm PA')}</button>
         </>}
         {themPaDuoc && !themPa && <>
