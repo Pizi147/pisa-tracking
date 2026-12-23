@@ -1,6 +1,6 @@
 # Bàn giao Đợt 20 · Việc 2 (N387): lưu xong chỉ tải lại phần vừa đổi
 
-Nhánh `claude/dot-20b-luu-xong-tai-it-212477`, đã gộp main có Đợt 20a (#3352) và 16c. Vào main bằng PR riêng, không chờ Việc 3; PTA mở PR và chạy check đầy đủ. Sau lần gộp này CHƯA dựng lại, CHƯA chạy lại phép kiểm (máy thiếu RAM). Không đổi giao diện, không đổi máy chủ, không migrate.
+Nhánh `claude/dot-20b-luu-xong-tai-it-212477`, nền main `9cd71f16e` (có Đợt 20a và 16c). Vào main bằng PR riêng, không chờ Việc 3; PTA mở PR và chạy check đầy đủ. Sau khi gộp: `build:server` và `tsc` web sạch, phép kiểm chưa chạy lại ở máy. Không đổi giao diện, không đổi máy chủ, không migrate.
 
 ## Đã làm
 
