@@ -807,6 +807,12 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: 3 }] }), b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: 3 }] });
     thieuSinh(a);
     bang(ai(a), a.id, 'một HV, thiếu ngày sinh');
+    for (const [d1, d2] of [[11, 12], [12, 11]]) {   // DSHS hai dòng cùng tên, một dòng khớp lớp
+      const kh = tinh([dong(d1, a, [4], { lop: 'SL FT 909', sinh: ['2010-01-30'] }), dong(d2, a, [5])].sort((x, y) => x.dong - y.dong));
+      bang([kh.hv.map((x: any) => [x.dong, x.studentId]), xem(kh, d1)], [[[d2, a.id]], ['Hồ sơ']], `dòng ${d2} khớp lớp thì nhận, dòng ${d1} vào danh sách`);
+    }
+    bang(tinh([dong(11, a, [4], { lop: 'SL FT 909' }), dong(12, a, [5], { lop: 'SL FT 908' })]).hv, [], 'hai dòng cùng tên, không dòng nào khớp lớp: không nhận');
+    bang(tinh([dong(11, a, [4], { lop: 'SL FT 909' }), dong(12, a, [5], { lop: 'SL BE 12' })]).hv.map((x: any) => x.dong), [11], 'dòng lớp khác FT / REFIRE không tính');
     bang(tinh([dong(11, b, [4], { lop: 'SL FT 909', sinh: ['2010-01-30'] })]).hv, [], 'có ngày sinh khác: không nhận');
     const a2 = dungHv({ ten: TEN, sinh: '2010-07-20', lop: 'SL FT 902', mt: [{ so: 1, goc: 3 }] });
     bang(ai(a), 'Hồ sơ', 'hai HV cùng tên, một thiếu ngày sinh');
@@ -852,6 +858,9 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     bang(gon(tinh([dong(11, bu, [-12, -9])]), bu).them, [[2, -9, -9]], 'MT1 có điểm tuần sớm hơn, một kỹ năng đang hẹn bù tuần sau: chưa phải đã thi');
     const giu = hv(mt1(-8, 5), { so: 2, goc: -6, thi: -9, ls: tay(-9) }, { so: 3, goc: -3, band: { listening: 5, reading: 5 } });
     mong(tinh([dong(11, giu, [-12, -9, -6, -3])]), giu, { yen: [2] }, 'MT dời tay ở tuần thiếu vẫn để yên');
+    const xoaMt: MtGia = { so: 2, goc: -11, kn: Object.fromEntries(KN.map((x) => [x, { required: 0 }])), ls: [['skill_skipped', null, 'Xoá MT']] };
+    const giu2 = hv(mt1(-8, 5), xoaMt, { so: 3, goc: -6, thi: -9, ls: tay(-9) }, { so: 4, goc: -3, band: { listening: 5, reading: 5 } });
+    mong(tinh([dong(11, giu2, [-12, -11, -9, -6, -3])]), giu2, { yen: [3] }, 'giữa hai MT có một MT đã xoá: MT dời tay vẫn để yên');
   }));
 
   check('SLM-42 · hai MT cùng đang xếp tuần sau, cùng được điền điểm đã thi: MT đầu lùi về tuần này, MT sau giữ tuần (N130); ghi được, chạy lại = 0', () => thu(() => {

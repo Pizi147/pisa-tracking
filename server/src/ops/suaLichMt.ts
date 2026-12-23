@@ -93,13 +93,14 @@ export function daXoa(luot: LuotWeb): boolean {
   return kn.length > 0 && kn.every((k) => !k.required) && luot.lichSu.some((h) => h.lyDo === 'Xoá MT');
 }
 
-/** Khoá ghép: tên không dấu + ngày sinh, trong các hồ sơ có lộ trình FT đang chạy; ngày sinh lệch thì nhận khi cùng tên, cùng lớp chỉ có một; web thiếu ngày sinh thì nhận khi cùng tên chỉ có một. */
-export function ghepHv(d: DongDshs, hoSo: HoSoHv[]): HoSoHv | 'khong-thay' | 'nhieu' {
+const laFt = (d: DongDshs) => /FT|REFIRE/i.test(d.lop);
+/** Khoá ghép: tên không dấu + ngày sinh, trong các hồ sơ có lộ trình FT đang chạy; ngày sinh lệch thì nhận khi cùng tên, cùng lớp chỉ có một; web thiếu ngày sinh thì nhận khi web và DSHS đều chỉ có một HV tên đó. */
+export function ghepHv(d: DongDshs, hoSo: HoSoHv[], dshs: DongDshs[]): HoSoHv | 'khong-thay' | 'nhieu' {
   const cungTen = hoSo.filter((h) => h.cycleId !== null && khoaTen(h.ten) === khoaTen(d.ten));
   const cungSinh = cungTen.filter((h) => h.sinh && d.sinh.includes(h.sinh));
   if (cungSinh.length) return cungSinh.length === 1 ? cungSinh[0] : 'nhieu';
   const cungLop = cungTen.filter((h) => h.lop.some((l) => khoaLop(l) === khoaLop(d.lop)));
-  if (!cungLop.length && cungTen.length === 1 && !cungTen[0].sinh) return cungTen[0];
+  if (!cungLop.length && cungTen.length === 1 && !cungTen[0].sinh && dshs.filter((x) => laFt(x) && khoaTen(x.ten) === khoaTen(d.ten)).length === 1) return cungTen[0];
   return cungLop.length === 1 ? cungLop[0] : cungLop.length ? 'nhieu' : 'khong-thay';
 }
 
@@ -215,9 +216,9 @@ export function tinhSuaLichMt(maCn: string, dshs: DongDshs[], thi: Map<string, L
   const kh: KeHoachSua = { homNay: mondayOf(demoToday()), hv: [], deYen: [], canXem: [], khongDien: [], daXoa: [], chuaCoLich: [] };
   const daDung = new Map<number, number>();
   for (const d of dshs) {
-    if (!/FT|REFIRE/i.test(d.lop)) continue;
+    if (!laFt(d)) continue;
     const xem = (cho: string, noiDung: string) => { kh.canXem.push({ dong: d.dong, cho, noiDung }); };
-    const h = ghepHv(d, hoSo);
+    const h = ghepHv(d, hoSo, dshs);
     if (typeof h === 'string') { xem('Hồ sơ', h === 'nhieu' ? 'Nhiều hồ sơ cùng tên, cùng ngày sinh' : 'Không thấy HV có lộ trình FT đang chạy'); continue; }
     if (daDung.has(h.studentId)) { xem('Hồ sơ', `Cùng một HV với dòng ${daDung.get(h.studentId)}`); continue; }
     daDung.set(h.studentId, d.dong);
@@ -349,7 +350,7 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
     for (const { a, t } of conXep) if (t >= homNay || !giuTay(a, t)) for (const w of xepMt(a, t).tuanBu) ban.add(w);
     for (const [i, x] of cap.entries()) {
       if (x.luot || (!oLech.has(x.tuan!) && oCua.get(x.tuan!)!.hetLuot)) continue;
-      const ds = oLech.has(x.tuan!) || tuanDaThi(cap[i - 1]?.luot) >= x.tuan! ? null : traVe(x.tuan!);   // MT trước đã thi muộn hơn thì cũng không thêm
+      const ds = oLech.has(x.tuan!) || tuanDaThi(cap.slice(0, i).filter((y) => !y.luot || !xoa.has(y.luot)).at(-1)?.luot) >= x.tuan! ? null : traVe(x.tuan!);   // MT trước đã thi muộn hơn thì cũng không thêm
       if (!ds) break;   // MT này chưa thêm được thì các MT thiếu sau cũng chờ: không dời thêm MT nào
       for (const a of ds) ve.add(a);
     }
