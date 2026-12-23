@@ -2,18 +2,20 @@
 
 Phiên mới: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nhận 23/12, 21:20; cập nhật 22:30). Phiên cũ: `local_d5640bfc-9187-4933-9d1a-ceedbeac9b2f`. Đọc tệp này sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Việc cũ hơn tra ở `plan.md`.
 
-Số kế tiếp: luật **N398** · mockup **v65** · đợt **Đợt 24** (Đợt 23 = thông báo, N397) · mã sổ tay **F20**.
+Số kế tiếp: luật **N399** · mockup **v65** · đợt **Đợt 25** (Đợt 23 = thông báo, N397; Đợt 24 = lỗi gom trong đêm 24/12, N398) · mã sổ tay **F20**.
 
 ## Phiên đang làm
 
 | Tên | Id | Đang ở đâu |
 |---|---|---|
-| dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | ĐÃ MERGE 24/12: PR 3317 → `de51452b0`. Còn bấm thử chung với Đợt 14 (N392) |
-| dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | ĐÃ MERGE 24/12: PR 3340 → `ae59d92b2`. Chưa thử gửi ảnh qua Netlify thật. Còn bấm thử chung |
+| dot-13 | `local_d91c3708-4106-4815-bc0b-065a3055c9bf` | ĐÃ MERGE 24/12: PR 3317 → `de51452b0`. Cất đêm 24/12. Còn bấm thử chung với Đợt 14 (N392) |
+| dot-14 | `local_e424b184-7bac-48e3-869f-803396ddfb2f` | ĐÃ MERGE 24/12: PR 3340 → `ae59d92b2`. PTA rà bảo mật phần quyền 24/12: 32 đường mở quyền xem đều là đường đọc, không lỗi. Cất đêm 24/12. Chưa thử gửi ảnh qua Netlify thật. Còn bấm thử chung |
 | dot-17 | `local_d95d3940-cc24-4625-8d43-fba221e35e37` | ĐÃ MERGE: PR 3307 → `741d56d54`, chủ SP duyệt 23/12 tối. Hết việc |
 | dot-19 | `local_5621f2e9-3f5d-4e28-a2dd-7de3cb99afd2` | ĐÃ MERGE (PR 3325 → `311f1fcff`), ĐÃ ARCHIVE 24/12 theo lời chủ SP. Bộ đo đường ghi cho Đợt 21 Việc 5 ở `docs/superpowers/specs/2026-12-23-giam-compute/do-ghi/`: trước khi chạy, chép vào `node_modules/.do19/` và build `dist-server` của từng mốc vào `node_modules/.do19/<sha>/` |
-| dot-20a | `local_34bcdd17-3489-4b56-ad13-983116a1f888` | Đợt 20 Việc 1 (nhớ câu đọc), đầu `6f48e7158`, chưa push. Đang gộp main, chạy phép kiểm riêng. Check đầy đủ sau N394, PTA nhắn lượt |
-| gio-han-n394 | `local_26cefc5b-0620-42ca-8c92-b169f2578838` | N394 trên main mới, đầu `7f79e36ec`. Đang giữ lượt check đầy đủ; EXIT 0 thì mở PR, PTA rà, chủ SP duyệt mới gộp. Gộp xong thì nhắn dot-23a làm Việc 6 |
+| dot-20a | `local_34bcdd17-3489-4b56-ad13-983116a1f888` | Đợt 20 Việc 1 (nhớ câu đọc). PTA rà xong, không lỗi. Đã gộp main có Đợt 13, 14, đầu `d496f0d39`; ba phần kiểm riêng đạt. Chờ lượt check đầy đủ sau N394 |
+| gio-han-n394 | `local_26cefc5b-0620-42ca-8c92-b169f2578838` | N394, đầu `bb21e1051`. Check 24/12 01:40: 8601 đạt, 1 đỏ (`BADGE-QUA-HAN`, đang sửa). EXIT 0 thì mở PR, PTA rà và gộp (N398), rồi nhắn dot-23a làm Việc 6 |
+| dot-23a | `local_b0f0eaa1-2e2b-4a10-ae61-ebf7ef595a4e` | Giao 24/12. Đợt 23 Việc 1, 2, 3 (máy chủ). Xong Việc 1 + 2 thì gửi sha → PTA nhắn dot-23b gộp. Việc 6 chờ N394 vào main |
+| dot-23b | `local_56a8cb5f-0c89-4962-b496-94c184f19944` | Giao 24/12. Đợt 23 Việc 4, 5 (web), khép đợt, một PR. Chờ PTA cho lượt check đầy đủ; chủ SP duyệt ảnh mới gộp |
 | PTA Design UI/UX | `local_707aa269-3235-4293-acd2-5b0405da106c` | Nhánh `giao-dien-dong-bo`. Đã báo Đợt 13, 14 vào main: kéo main, làm phần 8 + N391, rồi đồng bộ. KHÔNG sửa hộp chuông và tin góc màn (Đợt 23 làm) |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | Chủ SP cho chạy 23/12 22:25. Đã nhắn diễn tập lại trên main có Đợt 13, 14, 19; chưa ghi dữ liệu thật, lên cùng lần deploy sau |
 | sua-lich-mt | `local_740eb9e8-4d25-4f0d-8b14-b1de6f85c5a3` | PR 3292 đã gộp. Giữ, không archive tới khi lệnh chạy xong trên dữ liệu thật |
