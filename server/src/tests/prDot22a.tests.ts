@@ -16,6 +16,9 @@ export async function runPrDot22aTests(t: any) {
   const yc: any = await import('../duyet/yeuCau.ts');
   const cl: any = await import('../classes/classes.ts');
   const profile: any = await import('../students/profile.ts');
+  const pc: any = await import('../classes/phanCongGv.ts');
+  const dai: any = await import('../classes/daiChuyenLop.ts');
+  const lenh: any = await import('../classes/lenhChuyen.ts');
   console.log('\nĐỢT 22a · Lỗi có sẵn ở máy chủ');
 
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
@@ -206,5 +209,49 @@ export async function runPrDot22aTests(t: any) {
     };
     const it = dem(2), nhieu = dem(8);
     assert(it === nhieu, `2 HV: ${it} câu, 8 HV: ${nhieu} câu`);
+  }));
+
+  // ---------------------------------------------------------------- Việc 4 · Dải "Chỉ xem" và "Sắp nhận" ở hồ sơ lớp
+  const PR = { phase: 'running', finalWeekStart: null, startWeekStart: addDays(T2, -70), totalWeeks: 8 };
+  const daiCua = (u: number, l: number) => { xoaNho(); return dai.daiLop(loadPrincipal(u), l, { pr: PR, ft: true, ct: null }); };
+  /** GV cũ dạy Listening + Speaking của lớp; Head giao từng môn cho người trong `cho`. Trả dải "Chỉ xem" của GV cũ. */
+  const giao = (cho: Record<string, number>) => {
+    const l = lop(), cu = nguoi(), gvcn = nguoi(); em(l);
+    gan(l, gvcn); gan(l, gvcn, 'reading'); gan(l, cu, 'listening'); gan(l, cu, 'speaking'); xoaNho();
+    pc.luuPhanCong(QL, { lop: [{ classId: l, slots: [{ userId: gvcn, skill: null, isCore: true }, { userId: gvcn, skill: 'reading', isCore: false }, ...Object.entries(cho).map(([skill, userId]) => ({ userId, skill, isCore: false }))] }] });
+    return daiCua(cu, l).xemTam;
+  };
+  const tenCua = (u: number) => get('SELECT full_name t FROM users WHERE id = ?', u).t as string;
+  check('D22A-4a · GV thôi hai môn, mỗi môn giao một người: dải "Chỉ xem" ghi đúng môn của từng người; hai môn một người thì một dòng như cũ', thu(() => {
+    const [a, b] = [nguoi(), nguoi()];
+    const hai = giao({ listening: a, speaking: b });
+    assert(JSON.stringify(hai?.giao?.map((x: any) => [x.ten, x.monNgan])) === JSON.stringify([[tenCua(a), ['L']], [tenCua(b), ['S']]]), `hai người: ${JSON.stringify(hai)}`);
+    const mot = giao({ listening: a, speaking: a });
+    assert(JSON.stringify(mot?.giao?.map((x: any) => [x.ten, x.monNgan])) === JSON.stringify([[tenCua(a), ['L', 'S']]]), `một người: ${JSON.stringify(mot)}`);
+  }));
+  /** Hai HV từ lớp `l` sắp sang lớp `den`; `phieu[i]` = HV thứ i có phiếu bàn giao. Trả dải và chuông của GVCN lớp đến. */
+  const sapVao = (phieu: boolean[]) => {
+    const l = lop(), den = lop(), gvcn = nguoi(); gan(l, nguoi()); gan(den, gvcn); xoaNho();
+    const hv = phieu.map(() => em(l).sid);
+    const r = lenh.raLenh(QL, { lopNguonId: l, boiCanh: 'giua-khoa', tuanChung: null, dongs: hv.map((studentId) => ({ studentId, huong: 'chuyen_lop', toClassId: den, tuan: addDays(T2, 14) })) });
+    assert(!r.failed.length, `dựng: ${JSON.stringify(r.failed)}`);
+    phieu.forEach((co, i) => { if (!co) conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvcn = NULL WHERE student_id = ?`).run(hv[i]); });
+    const tin = get(`SELECT title FROM notifications WHERE user_id = ? AND kind = 'sap_nhan'`, gvcn)?.title as string;
+    return { l, den, gvcn, hv, dai: daiCua(gvcn, den).sapNhan, chuong: Number(/Sắp nhận (\d+)/.exec(tin ?? '')?.[1]) };
+  };
+  check('D22A-4b · hai HV sắp vào, một có phiếu bàn giao một không: dải và chuông cùng ghi 2; phần đã xác nhận chỉ tính HV có phiếu', thu(() => {
+    const x = sapVao([true, false]);
+    assert(x.chuong === 2, `chuông ${x.chuong}`);
+    assert(x.dai?.n === 2 && x.dai.hv.length === 2, `dải: ${JSON.stringify(x.dai)}`);
+    assert(x.dai.phieu === 1 && x.dai.daXacNhan === 0 && x.dai.lopXem === null, `phiếu: ${JSON.stringify(x.dai)}`);
+    conn.prepare('UPDATE lenh_chuyen_lop SET xac_nhan_luc = ? WHERE student_id = ?').run(NOW, x.hv[0]);
+    const sau = daiCua(x.gvcn, x.den).sapNhan;
+    assert(sau.phieu === 1 && sau.daXacNhan === 1 && sau.lopXem === x.l, `đã xác nhận: ${JSON.stringify(sau)}`);
+  }));
+  check('D22A-4c · không HV nào có phiếu: dải vẫn ghi đủ HV, không phần bàn giao; HV đã vào lớp không phiếu vẫn không vào "Đã nhận" (N268 ②)', thu(() => {
+    const x = sapVao([false, false]);
+    assert(x.dai?.n === 2 && x.dai.phieu === 0, `dải: ${JSON.stringify(x.dai)}`);
+    conn.prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'da_chuyen', tuan_bat_dau = ? WHERE student_id IN (?, ?)`).run(T2, x.hv[0], x.hv[1]);
+    const d = daiCua(x.gvcn, x.den); assert(d.sapNhan === null && d.daNhan === null, `đã vào: ${JSON.stringify([d.sapNhan, d.daNhan])}`);
   }));
 }
