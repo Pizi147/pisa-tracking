@@ -481,7 +481,7 @@ export async function runHocVienLopTests(t: YThucTestKit) {
     assertThrows(() => ttl.capNhatThongTinLop(P.sTeacher, cid, { so: '9914' }), /quyền/, 'GV bộ môn');
     /* PR-Dọn (Q22): bỏ khoá kiểu cũ `code` / `route` — web gửi `so` / `loTrinh` (máy ghép tên lớp). */
     assertThrows(() => ttl.capNhatThongTinLop(P.admin, cid, { so: '101' }), /Đã có lớp/, 'Trùng mã');
-    assertThrows(() => ttl.capNhatThongTinLop(P.admin, cid, { loTrinh: 'LT9' }), /LT1, LT2 hoặc RF/, 'LT lạ');
+    assertThrows(() => ttl.capNhatThongTinLop(P.admin, cid, { loTrinh: 'LT9' }), /LT1, LT2, LT3 hoặc RF/, 'LT lạ');
     const r = ttl.capNhatThongTinLop(P.admin, cid, { so: '9914', loTrinh: 'LT2', note: 'Lớp tối' });
     eq([r.code, r.route, r.note], ['MB FT 9914', 'LT2', 'Lớp tối'], 'Đã lưu');
     const log = conn.prepare(`SELECT before_json, after_json FROM audit_logs WHERE action = 'class.info' AND entity_id = ? ORDER BY id DESC LIMIT 1`).get(cid) as any;

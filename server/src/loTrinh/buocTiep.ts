@@ -300,7 +300,7 @@ const lopGiuCua = (c: any): any => {
 /** P7 (N12): đọc + kiểm lựa chọn Lộ trình mới (lộ trình, tên Khác, Bỏ Target, lớp đích hợp loại). Một hàm cho chọn (400) và xem trước (câu `loi`). */
 function docLoTrinhMoi(c: any, input: ChonBuocTiepVao, lopMoiId: number | null, chiKiem = false): { route: string; routeTen: string | null; boTarget: boolean; monDangKy: string | null; soMt: number | null; lopDich: any; loi: string | null } {
   const raw = input.route === undefined || input.route === null || input.route === '' ? routeGoiYLoTrinhMoi(c.route) : String(input.route);
-  if (!(ROUTE_LO_TRINH_MOI as readonly string[]).includes(raw)) throw badRequest('Lộ trình không hợp lệ — chọn LT1, LT2, RF hoặc Khác.');
+  if (!(ROUTE_LO_TRINH_MOI as readonly string[]).includes(raw)) throw badRequest('Lộ trình không hợp lệ — chọn LT1, LT2, LT3, RF hoặc Khác.');
   const khac = raw === ROUTE_KHAC;
   const routeTen = khac ? chuTuDo(input.routeTen, 'Tên lộ trình', 80) : null;
   const lopDich = lopMoiId ? db().prepare('SELECT id, code, is_fast_track, route, status, lich_mt, branch_id FROM classes WHERE id = ?').get(lopMoiId) as any : lopGiuCua(c);

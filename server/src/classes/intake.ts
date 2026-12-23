@@ -861,7 +861,7 @@ export function kiemDongTaoLop(input: TaoLopInput, dong: number): { ok: DongDaKi
   if (!prog.active) return { loi: [...loi, { dong, truong: 'chuongTrinh', loi: `Chương trình ${ct} đã ngừng dùng — chọn chương trình khác.` }] };
   if (ct === 'PREFOU' && !CHO_TAO_PRE_FOU) loi.push({ dong, truong: 'chuongTrinh', loi: 'Lớp Pre FOU chưa mở — sẽ mở cùng đợt cập nhật hệ môn học.' });
   const loTrinh = ct === 'FT' ? String(input.loTrinh ?? '') : null;
-  if (ct === 'FT' && !activeRouteCodes().includes(loTrinh!)) loi.push({ dong, truong: 'loTrinh', loi: 'Chọn lộ trình LT1, LT2 hoặc RF.' });
+  if (ct === 'FT' && !activeRouteCodes().includes(loTrinh!)) loi.push({ dong, truong: 'loTrinh', loi: 'Chọn lộ trình LT1, LT2, LT3 hoặc RF.' });
   const loiSo = kiemSoLop(String(input.so ?? ''));
   if (loiSo) loi.push({ dong, truong: 'so', loi: loiSo });
   if (ct !== 'FT' && !input.startPeriodId) loi.push({ dong, truong: 'tuan', loi: `Chọn tuần khai giảng — mốc ${prog.lapMoiTuan ? 'Checkpoint' : 'Progress/Final Test'} đếm từ tuần này.` });

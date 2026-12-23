@@ -15,16 +15,16 @@ export const LY_DO_DONG_NHAN: Record<LyDoDong, string> = {
   ket_thuc: 'Kết thúc học', tam_dung: 'Tạm dừng', sua_tay: 'Sửa tay', khong_ro: '—',
 };
 /** Tên có hậu tố TK: `HUONG_TIEP` đã là danh sách hướng của K26 (`lenLop.ts`). */
-export const HUONG_TIEP_TK = ['hoc_lai', 'len_lt2', 'ket_thuc', 'len_ft', 'len_lop', 'chuyen_lop', 'lo_trinh_moi', 'tam_dung', 'khong_ro'] as const;
+export const HUONG_TIEP_TK = ['hoc_lai', 'len_lt2', 'len_lt3', 'ket_thuc', 'len_ft', 'len_lop', 'chuyen_lop', 'lo_trinh_moi', 'tam_dung', 'khong_ro'] as const;
 export type HuongTiepTk = (typeof HUONG_TIEP_TK)[number];
 export const HUONG_TIEP_TK_NHAN: Record<HuongTiepTk, string> = {
-  hoc_lai: 'Học lại', len_lt2: 'Lên LT2', ket_thuc: 'Kết thúc', len_ft: 'Lên FT', len_lop: 'Lên lớp',
+  hoc_lai: 'Học lại', len_lt2: 'Lên LT2', len_lt3: 'Lên LT3', ket_thuc: 'Kết thúc', len_ft: 'Lên FT', len_lop: 'Lên lớp',
   chuyen_lop: 'Chuyển lớp', lo_trinh_moi: 'Lộ trình mới', tam_dung: 'Tạm dừng', khong_ro: '—',
 };
 
 export function huongTiep(lyDo: LyDoDong, routeMoi: string | null): HuongTiepTk {
   switch (lyDo) {
-    case 'lo_trinh_moi': return routeMoi === 'LT2' ? 'len_lt2' : 'lo_trinh_moi';
+    case 'lo_trinh_moi': return routeMoi === 'LT2' ? 'len_lt2' : routeMoi === 'LT3' ? 'len_lt3' : 'lo_trinh_moi';
     case 'sang_ft': return 'len_ft';
     case 'ket_thuc': case 'hoc_lai': case 'len_lop': case 'chuyen_lop': case 'tam_dung': return lyDo;
     default: return 'khong_ro';

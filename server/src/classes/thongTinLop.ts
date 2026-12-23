@@ -50,7 +50,7 @@ export function capNhatThongTinLop(
   if (loTrinh !== undefined) {
     if (chuongTrinh !== 'FT') throw badRequest('Chỉ lớp Fast Track có lộ trình.');
     route = String(loTrinh ?? '');
-    if (!activeRouteCodes().includes(route)) throw badRequest('Chọn lộ trình LT1, LT2 hoặc RF.');
+    if (!activeRouteCodes().includes(route)) throw badRequest('Chọn lộ trình LT1, LT2, LT3 hoặc RF.');
   }
 
   const doiCt = chuongTrinh !== cu;

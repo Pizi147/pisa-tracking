@@ -42,17 +42,17 @@ export function transferReasonText(code: unknown, note?: unknown): string | null
  * Học tiếp / học lại TRONG cùng một lộ trình thì số MT tăng tiếp và target giữ nguyên.
  * Chỉ khi sang lộ trình mới (LT1 → LT2) mới đánh số lại từ MT1, vì lúc đó đã có target mới.
  */
-export const ROUTES = ['LT1', 'LT2', 'RF', 'KHAC'] as const;
+export const ROUTES = ['LT1', 'LT2', 'LT3', 'RF', 'KHAC'] as const;
 export type Route = (typeof ROUTES)[number];
-export const ROUTE_NAME: Record<Route, string> = { LT1: t('Lộ trình 1'), LT2: t('Lộ trình 2'), RF: 'Refire', KHAC: t('Khác') };
+export const ROUTE_NAME: Record<Route, string> = { LT1: t('Lộ trình 1'), LT2: t('Lộ trình 2'), LT3: t('Lộ trình 3'), RF: 'Refire', KHAC: t('Khác') };
 /** P7 (N12, Q3): lộ trình "Khác" — chỉ của lộ trình (`learning_cycles.route`), không mở lớp; tên do người dùng ghi (`route_ten`), 0 MT, Target tuỳ chọn. */
 export const ROUTE_KHAC = 'KHAC';
 /** #9: mã lộ trình ngắn trên bảng / dòng em ("RF", "LT2"; mã KHAC ghi "Khác"). */
 export const maLoTrinhNgan = (route: string): string => (route === ROUTE_KHAC ? ROUTE_NAME.KHAC : route);
 /** Lộ trình mở được ở Bước tiếp › Lộ trình mới (thứ tự nút). */
-export const ROUTE_LO_TRINH_MOI = ['LT1', 'LT2', 'RF', 'KHAC'] as const;
-/** Lộ trình gợi ý ở panel Lộ trình mới: LT1 xong → LT2; còn lại giữ lộ trình cũ (không có → LT1). */
-export const routeGoiYLoTrinhMoi = (cu: string | null | undefined): string => (cu === 'LT1' ? 'LT2' : cu && (ROUTE_LO_TRINH_MOI as readonly string[]).includes(cu) ? cu : 'LT1');
+export const ROUTE_LO_TRINH_MOI = ['LT1', 'LT2', 'LT3', 'RF', 'KHAC'] as const;
+/** Lộ trình gợi ý ở panel Lộ trình mới: LT1 xong → LT2, LT2 xong → LT3 (N381); còn lại giữ lộ trình cũ (không có → LT1). */
+export const routeGoiYLoTrinhMoi = (cu: string | null | undefined): string => (cu === 'LT1' ? 'LT2' : cu === 'LT2' ? 'LT3' : cu && (ROUTE_LO_TRINH_MOI as readonly string[]).includes(cu) ? cu : 'LT1');
 /**
  * P7 (N12): lớp đích của Lộ trình mới phải là lớp FT. LO-TRINH-THEO-HV (chủ SP 11/11): lộ trình theo EM — LT1 / LT2 / RF / Khác học được ở
  * lớp FT bất kỳ (em RF trong lớp LT và ngược lại). Sai → câu lỗi (web báo sớm + làm mờ, máy chủ 400 cùng câu).

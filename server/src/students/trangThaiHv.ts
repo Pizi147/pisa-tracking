@@ -403,7 +403,7 @@ function lamQuayLai(p: Principal, studentId: number, o: VaoQuayLai, date: string
        Không gửi "Thi tiếp" → giữ dự kiến thi lộ trình cũ như trước (`giuThi`). Hoàn tác gỡ cả lộ trình mới (lịch + môn đi theo). */
     const cuoi = db().prepare('SELECT id, route, mon_dang_ky FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1').get(studentId) as any;
     const route = o.route === undefined || o.route === null || o.route === '' ? routeGoiYLoTrinhMoi(cuoi?.route) : String(o.route);
-    if (!(ROUTE_LO_TRINH_MOI as readonly string[]).includes(route)) throw badRequest('Lộ trình không hợp lệ — chọn LT1, LT2, RF hoặc Khác.');
+    if (!(ROUTE_LO_TRINH_MOI as readonly string[]).includes(route)) throw badRequest('Lộ trình không hợp lệ — chọn LT1, LT2, LT3, RF hoặc Khác.');
     const routeTen = route === ROUTE_KHAC ? chuTuDo(o.routeTen, 'Tên lộ trình', 80) : null;
     if (route === ROUTE_KHAC && !routeTen) throw badRequest('Ghi tên lộ trình "Khác".');
     const denFt = lopMoiId ? !!tt.lop.find((l) => l.id === lopMoiId)?.ft : !!tt.nguonFt;
