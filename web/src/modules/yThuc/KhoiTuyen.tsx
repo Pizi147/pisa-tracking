@@ -3,7 +3,7 @@ import { DauMuc } from '../../ui/DauMuc.tsx';
 import { DauQuaHan, GioHan } from '../../ui/Nhan.tsx';
 import { bacDu, chuBiHuy, fmtBand, ngayGioHop, mucHan } from '@shared/domain/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
-import { t } from '@shared/i18n/index.ts';
+import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 
@@ -115,7 +115,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
 
   const dong: ReactNode[] = [];
   /* TUYEN-3 (mockup v27 T9): dòng "Lần trước…" đầu khối (tuyến Vi phạm) — cùng kiểu dòng nhãn nhóm. */
-  if (tuyen.lanTruoc) dong.push(<li key="lan-truoc" className="nhom"><span>{tuyen.lanTruoc}</span></li>);
+  if (tuyen.lanTruoc) dong.push(<li key="lan-truoc" className="nhom"><span>{dich(tuyen.lanTruoc)}</span></li>);
   if (gap.length) dong.push(
     <li key="xem" className="xem"><button type="button" aria-expanded={false} onClick={() => setHetGap(true)}>
       {t('Xem {n} bước đã xong', { n: gap.length })}<svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d="M3 4.5L6 7.5 9 4.5" /></svg></button></li>,
@@ -136,14 +136,14 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
        ("Tới lượt · sau khi Head duyệt"), hạn của bước tạm dừng (dòng ghi lý do dừng). Không lặp người / ngày / hạn của dòng; không còn gì → không ˅ (thay CV-2 "mọi bước bung được"). */
     const truong = ([
       ...truongThem(b, ngay),
-      [b.nhanNd ? NHAN_ND[b.nhanNd] : t('Nội dung'), b.noiDung ? <ChuNhe chu={b.noiDung} /> : null],
-      [t('Tới lượt'), b.trangThai === 'cho' ? b.chiTiet : null],
+      [b.nhanNd ? NHAN_ND[b.nhanNd] : t('Nội dung'), b.noiDung ? <ChuNhe chu={dichDu(b.noiDung)} /> : null],
+      [t('Tới lượt'), b.trangThai === 'cho' && b.chiTiet ? dich(b.chiTiet) : null],
       [t('Hạn'), b.trangThai === 'tam_dung' && b.chiTiet && b.han ? ngay(b.han) : null],
     ] as [string, ReactNode][]).filter(([, v]) => v);
     const coNd = !b.khongQuyen && (truong.length > 0 || !!rieng);
     const moNd = coNd && mo.has(b.khoa);
     /* S11 (mockup v35 c1): bước đã xong không người (máy chủ: null = máy tự làm — "Máy báo SOS", tự xong) → "Máy". */
-    const tenNguoi = b.nguoi ?? (b.trangThai === 'xong' ? t('Máy') : null);
+    const tenNguoi = b.nguoi ? dichDu(b.nguoi) : b.trangThai === 'xong' ? t('Máy') : null;
     const nguoi = b.laToi ? <span className="ban">{t('Bạn')}</span> : tenNguoi;
     /* Ngày: đã làm → ngày · đang / tạm dừng → ngày hạn tô theo hạn (chủ SP 16/12: bỏ chữ "hạn", chỉ còn cho trình đọc màn) · chưa tới lượt → trống. */
     const cho = b.trangThai === 'cho';
@@ -159,19 +159,22 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
     /* L14 (chủ SP 07/12 ảnh 2, 3): cột giữa chỉ quyết định / kết quả mới ("đề xuất WL3", "Đã duyệt", "RP1") — bỏ phần tên lặp tên tuyến ("Phối hợp SOS · MT2"). */
     /* PTA soi #2719: "· HV" / "· HV / PH" là người dự trong TÊN bước Meeting CX (sos.ts) — giữ tên đủ, không đẩy sang cột giữa (L14 vẫn bỏ câu điều kiện). */
     const tenDu = tenPhu.length > 0 && tenPhu.every((x) => /^(HV|PH|HV \/ PH)$/.test(x));
-    const chiTiet = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacDu(b.chiTiet) : null) ?? ((tenDu ? [] : tenPhu).filter((x) => !trongTieuDe.has(x)).join(' · ') || null);
+    const chiTietGoc = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacDu(b.chiTiet) : null) ?? ((tenDu ? [] : tenPhu).filter((x) => !trongTieuDe.has(x)).join(' · ') || null);
+    /* Đợt 12 mục 31: chữ máy chủ dựng (luôn Việt) chỉ dịch lúc vẽ — phần so khớp phía trên giữ chữ gốc. */
+    const chiTiet = chiTietGoc && dich(chiTietGoc);
+    const tenBan = dich(tenB);
     dong.push(
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
       <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}${b.cha && (trongDai(b) || laCon.has(b.cha)) ? ' chau' : ''}${nay(b) ? ' nay' : ''}`} aria-current={nay(b) ? 'step' : undefined} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
         <Dau tt={b.trangThai} />
-        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && !khop.has(b.khoa) && moDuocBuoc(b) && moViec?.({ ...b.viec, han: b.han ?? null, ten: tenB, nguoi: b.nguoi }, tuyen.em);   /* rà 03/12: tên bước → tiêu đề dòng dựng (panel không vỡ khi thiếu `tieuDe`) */ const ten = tenDu ? tenB : b.chiTiet ? [tenChinh, ...tenPhu.filter((x) => !trongTieuDe.has(x))].join(' · ') : tenChinh; return f
-          ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: tenB })}>{ten}</button> : ten; })()}{nay(b) && <span className="chip-nay">{t('Việc này')}</span>}</span>
+        <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && !khop.has(b.khoa) && moDuocBuoc(b) && moViec?.({ ...b.viec, han: b.han ?? null, ten: tenB, nguoi: b.nguoi }, tuyen.em);   /* rà 03/12: tên bước → tiêu đề dòng dựng (panel không vỡ khi thiếu `tieuDe`) */ const ten = dich(tenDu ? tenB : b.chiTiet ? [tenChinh, ...tenPhu.filter((x) => !trongTieuDe.has(x))].join(' · ') : tenChinh); return f
+          ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: tenBan })}>{ten}</button> : ten; })()}{nay(b) && <span className="chip-nay">{t('Việc này')}</span>}</span>
         {/* PR nhỏ (mockup v41 a7, PTA rà PR-28): người TRƯỚC chi tiết ("0/3 việc con xong"). */}
         <span className="tb-ng">{nguoi}</span>
         <span className="tb-ct" title={chiTiet ?? undefined}>{chiTiet}</span>
         <span className={`tb-ngay${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span>
         {coNd
-          ? <button type="button" className="tb-mo" aria-expanded={moNd} aria-label={moNd ? t('Thu gọn {ten}', { ten: tenB }) : t('Xem nội dung {ten}', { ten: tenB })}
+          ? <button type="button" className="tb-mo" aria-expanded={moNd} aria-label={moNd ? t('Thu gọn {ten}', { ten: tenBan }) : t('Xem nội dung {ten}', { ten: tenBan })}
             onClick={() => doi(b.khoa)}>
             <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d={moNd ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg></button>
           : <span />}
@@ -184,7 +187,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
   });
 
   return (
-    <section className={`tn muc-pn ${className ?? ''}`} aria-label={t('Tuyến · {ten}', { ten: tuyen.tieuDe })}>
+    <section className={`tn muc-pn ${className ?? ''}`} aria-label={t('Tuyến · {ten}', { ten: dich(tuyen.tieuDe) })}>
       <div className="tn-dau">
         {/* L14 (chủ SP 07/12): không lặp tên tuyến — panel / dòng / thẻ chứa khối đã ghi; tên vẫn đọc qua aria-label của khối. */}
         <DauMuc chu={t('Tuyến')} />

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { TRAN_CHU_DAI } from '@shared/domain/index.ts';
-import { t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { DongHan } from '../../ui/DongHan.tsx';
 import { kemGio } from '../../../../shared/domain/hienThiNgay.ts';
@@ -42,7 +42,7 @@ export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuy�
   return (
     <section className="grid gap-2 rounded-[10px] border px-3 py-2" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }} aria-label={t('Việc chính')}>
       <div className="flex min-h-[28px] flex-wrap items-center gap-x-2.5 gap-y-1">
-        <h3 className="m-0 text-[14px] font-bold">{t('Việc chính')} · {cha.ten}</h3>
+        <h3 className="m-0 text-[14px] font-bold">{t('Việc chính')} · {dich(cha.ten)}</h3>
         <span className="min-w-0 text-[13px] text-dim">{[cha.phuTrach?.ten ? t('Phụ trách {ten}', { ten: cha.phuTrach.ten }) : null, trangThai].filter(Boolean).join(' · ')}</span>
         <span className="ml-auto flex flex-wrap items-center gap-2">
           {sua0 ? <DongHan gon han={cha.han} gio={cha.gio ?? null} hanMacDinh={cha.hanMacDinh} hanChon={cha.hanChon} suaDuoc
