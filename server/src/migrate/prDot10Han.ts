@@ -17,24 +17,29 @@ const SO_MOI: readonly (readonly [MaHan, string, number])[] = [
   ['xu_ly_vi_pham', 'ngay', 3], ['bao_ph_vi_pham', 'ngay', 3], ['ql_duyet_pa', 'ngay', 3], ['xep_lich_vi_pham', 'ngay', 3], ['sos_chinh', 'ngay', 7], ['ghi_kq_pa', 'thu', 5],
 ];
 
+/** Thêm bản hạn bảy số mới trên `cu` + hai khoá. Chỉ dùng `conn`: `initBanChinh` gọi với DB mới (áp ngay từ ngày khởi tạo), migrate gọi với DB đang chạy. */
+export function themHanDot10(conn: any, cu: unknown, taoLuc: string, apDung: string) {
+  const moi = JSON.parse(JSON.stringify(cu)) as Record<string, Record<string, number>>;
+  const doi = SO_MOI.filter(([ma, truong]) => moi[ma][truong] === (HAN_MAC_DINH_GOC[ma] as Record<string, number>)[truong])
+    .map(([ma, truong, sau]) => { const truoc = moi[ma][truong]; moi[ma][truong] = sau; return { ma, truong, truoc, sau }; });
+  const id = Math.max(Number((conn.prepare('SELECT MAX(id) AS m FROM cau_hinh_phien_ban').get() as any)?.m ?? 0), 1) + 1;
+  if (doi.length) conn.prepare('INSERT INTO cau_hinh_phien_ban (id, loai, du_lieu, thay_doi, khoi_phuc_tu, nguoi_id, tao_luc) VALUES (?,?,?,?,?,?,?)')
+    .run(id, 'han_mac_dinh', JSON.stringify(moi), JSON.stringify(doi), null, null, taoLuc);
+  for (const khoa of [KHOA_PR_DOT10, KHOA_TU_DUYET]) conn.prepare('INSERT OR IGNORE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(khoa, apDung, nowIso());
+  return { id, doi };
+}
+
 export function migratePrDot10Han(conn: any, applied: string[]): void {
   for (const bang of ['demo_config', 'cau_hinh_phien_ban']) if (!conn.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`).get(bang)) return;
   if (conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_PR_DOT10)) return;
   const homNay = demoToday();
   const apDung = addDaysIso(homNay, 1);
   xoaNhoHan();
-  const cu = dsBanHan().at(-1)!;
-  const moi = JSON.parse(JSON.stringify(cu.v)) as Record<string, Record<string, number>>;
-  const doi = SO_MOI.filter(([ma, truong]) => moi[ma][truong] === (HAN_MAC_DINH_GOC[ma] as Record<string, number>)[truong])
-    .map(([ma, truong, sau]) => { const truoc = moi[ma][truong]; moi[ma][truong] = sau; return { ma, truong, truoc, sau }; });
+  const { id, doi } = themHanDot10(conn, dsBanHan().at(-1)!.v, `${homNay}T17:00:00.000Z`, apDung);
   if (doi.length) {
-    const id = Math.max(Number((conn.prepare('SELECT MAX(id) AS m FROM cau_hinh_phien_ban').get() as any)?.m ?? 0), 1) + 1;
-    conn.prepare('INSERT INTO cau_hinh_phien_ban (id, loai, du_lieu, thay_doi, khoi_phuc_tu, nguoi_id, tao_luc) VALUES (?,?,?,?,?,?,?)')
-      .run(id, 'han_mac_dinh', JSON.stringify(moi), JSON.stringify(doi), null, null, `${homNay}T17:00:00.000Z`);
     writeAudit({ actorUserId: null, action: 'cau_hinh.han_mac_dinh.sua', entityType: 'cau_hinh.han_mac_dinh', entityId: id, entityLabel: 'hạn mặc định',
       before: Object.fromEntries(doi.map((x) => [nhanTruongHan(x.ma, x.truong), x.truoc])), after: Object.fromEntries(doi.map((x) => [nhanTruongHan(x.ma, x.truong), x.sau])) });
     applied.push(`Đợt 10: Hạn mặc định bản ${id}, áp việc sinh từ ${apDung} (${doi.map((x) => `${nhanTruongHan(x.ma, x.truong)} ${x.truoc} → ${x.sau}`).join(' · ')}).`);
   }
-  for (const khoa of [KHOA_PR_DOT10, KHOA_TU_DUYET]) conn.prepare('INSERT OR IGNORE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(khoa, apDung, nowIso());
   xoaNhoHan();
 }

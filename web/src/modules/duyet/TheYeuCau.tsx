@@ -20,7 +20,7 @@ import { OKhac } from '../../ui/OKhac.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useSession } from '../../lib/session.tsx';
 import {
-  CASE_DISMISS_REASONS, CHU_TOI_THIEU, CASE_DISMISS_REASON_LABEL, LOAI_NGUOI_XIN_SUA, deadlineView, kiemGhiRoKhac, ngayNgan, nhanThe, tuLamTheoNguoiGui, reasonNeedsText,
+  CASE_DISMISS_REASONS, CHU_TOI_THIEU, HEAD_DA_HUY, CASE_DISMISS_REASON_LABEL, LOAI_NGUOI_XIN_SUA, deadlineView, kiemGhiRoKhac, ngayNgan, nhanThe, tuLamTheoNguoiGui, reasonNeedsText,
   type TheYeuCauDto, type TruongDeXuat,
   kyThiCuaChuongTrinh, laDaXuLy, hanDuyetNgay, loiLyDoTuChoi, ngayTheoGioVN,
 } from '@shared/domain/index.ts';
@@ -544,6 +544,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
 /** N334: thẻ đang chờ nói trước hết hạn thì sao; đã quá hạn mà chưa làm theo được thì nói lý do. Loại không tự duyệt, thẻ gửi trước ngày áp dụng: không có câu. */
 function cauQuaHan(yc: TheYeuCauDto): string | null {
   if (yc.trangThai !== 'cho') return null;
+  if (yc.loiTuDuyet === HEAD_DA_HUY) return t('Head đã huỷ, chờ Head trả lời lại');
   if (yc.loiTuDuyet) return t('Chưa làm theo được: {lyDo}', { lyDo: dich(yc.loiTuDuyet) });
   if (!yc.tuDuyetHet || !yc.hanDuyet) return null;
   return t('{ai} chưa trả lời đến hết {ngay} thì làm theo yêu cầu này', { ai: dich(yc.tuDuyetHet), ngay: ngayNgan(yc.hanDuyet) });

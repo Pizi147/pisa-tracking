@@ -198,7 +198,7 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
     const banGoc = han.cacBanHan();
     try {
       for (const n of [2, 3]) {
-        if (n !== 2) han.datNguonHan(() => [...banGoc, { id: 9999, tu: '', v: { ...banGoc[banGoc.length - 1].v, ghi_kq_pa: { kyTuan: n } } }]);
+        if (n !== 2) han.datNguonHan(() => [...banGoc, { id: 9999, tu: '', v: { ...banGoc[banGoc.length - 1].v, ghi_kq_pa: { ...banGoc[banGoc.length - 1].v.ghi_kq_pa, kyTuan: n } } }]);
         const t2 = d.addDaysIso(d.mondayOfDate(HN), -70);
         const goc = d.addDaysIso(t2, 7 * n + 1);   // hạn kỳ 1
         conn.prepare(`UPDATE case_interventions SET action_due = ?, started_date = ?, kind = CASE WHEN kind = 'bo_tro_mien_phi' THEN 'bo_tro' ELSE kind END WHERE id = ?`).run(goc, t2, x!.it.paId);

@@ -124,6 +124,9 @@ export const lenhDemHv = (l: { lop_dich_id: number | null; trang_thai: string; h
 /* N269 ⑫ (chủ SP 18/12, sửa N255): + lệnh sau đi TỪ lớp đích của lệnh này (em vào rồi rời lớp đích) — lệnh A→B không còn phiếu / việc, lớp B bỏ em khỏi Đã nhận. */
 export const LENH_BI_THAY_SQL = (l: string) =>
   `EXISTS (SELECT 1 FROM lenh_chuyen_lop lsau WHERE lsau.student_id = ${l}.student_id AND (lsau.lop_nguon_id = ${l}.lop_nguon_id OR lsau.lop_nguon_id = ${l}.lop_dich_id) AND lsau.trang_thai != 'huy' AND lsau.id > ${l}.id)`;
+/** N334: lệnh web tự ra vì Head quá hạn trả lời đề xuất (`nguoi_ra_lenh` khi đó là NGƯỜI GỬI — cột bắt buộc có người). Head sửa lệnh thì người ra lệnh là Head → hết đúng. */
+export const LENH_TU_DUYET_SQL = (l: string) =>
+  `EXISTS (SELECT 1 FROM yeu_cau_duyet ytd WHERE ytd.id = ${l}.tu_yeu_cau_id AND ytd.trang_thai = 'duyet' AND ytd.nguoi_duyet IS NULL AND ytd.nguoi_xin = ${l}.nguoi_ra_lenh)`;
 /** Phiếu của MỘT lệnh, không xét lệnh sau — đọc thẳng một phiếu (`/lenh-chuyen/:id/ban-giao`, hồ sơ HV: phiếu cũ đã xác nhận vẫn đọc lại được). */
 export const CO_PHIEU_GOC_SQL = (l: string) => `${l}.huong NOT IN ('dung_hoc', 'bao_luu') AND ${l}.han_gvcn IS NOT NULL`;
 export const CO_PHIEU_SQL = (l: string) => `${CO_PHIEU_GOC_SQL(l)} AND NOT ${LENH_BI_THAY_SQL(l)}`;
@@ -335,7 +338,7 @@ export type DaiHocVien = {
   /** `cho-duyet` = GVCN đã đề xuất, Quản lý chưa duyệt (chưa có lệnh: `lenhId` 0, `huong` rỗng, `nguoiRaLenh` là người gửi, `tuan` có thể rỗng). */
   loai: 'sap' | 'da' | 'cho-duyet';
   lenhId: number; lopNguon: { id: number; code: string }; lopDich: { id: number; code: string } | null; huong: string; tuan: string;
-  nguoiRaLenh: string | null; ngayRaLenh: string;
+  nguoiRaLenh: string | null; ngayRaLenh: string; /** N334: web tự ra vì Head quá hạn trả lời — không có người ra lệnh. */ tuDuyet?: boolean;
   /** N355: tuần của lượt MT0 đang có — quyết định lên FT chưa tới tuần chuyển. */ mt0Tuan?: string | null;
   banGiao: { soMon: number; daGhi: number; hanGvcn: string | null; daXacNhan: boolean; nguoiXacNhan: string | null; ngayXacNhan: string | null; thay: boolean } | null;
   loi: string | null;

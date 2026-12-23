@@ -43,8 +43,7 @@ import { dongMeetingHuyDuyet, dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
 import { apDungDeNghiHan, donChuongDeNghiHan, huyDuocDoiHan, huyDuyetHan } from '../worklist/deNghiHan.ts';
 import { apDungDeNghiBo, chayLaiSauDung, huyQuyetDinhBo, phuDungCua } from '../yThuc/deNghiBo.ts';
 import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
-import { fmtBand, ngayTheoGioVN } from '../../../shared/domain/display.ts';
-import { hanDuyetChuyenLop } from '../../../shared/domain/yeuCauDuyet.ts';
+import { fmtBand } from '../../../shared/domain/display.ts';
 
 /**
  * PR-YT4 — vì sao em cần Báo QL (null = không): bắt buộc quá hạn · đã duyệt chưa thực hiện quá 5 ngày. Chủ SP 06/11: vi phạm Mới quá 5 ngày chưa xem
@@ -128,7 +127,7 @@ export type DinhNghiaLoai = {
    * OV-7a: NGƯỜI GỬI sửa / rút thẻ còn chờ (loại trong `LOAI_NGUOI_XIN_SUA`) — chạy TRONG tx của hộp. `khiSua` kiểm như lúc gửi và trả phần thẻ mới;
    * `khiRut` đảo bảng nguồn (thẻ đã đóng trước), đẩy khoá tệp cần xoá sau giao dịch vào `khoaTep`.
    */
-  khiSua?: (p: Principal, yc: YeuCauRow, vao: Record<string, unknown>) => { lyDo: string; duLieu: Record<string, unknown>; bangChung?: number[]; /** N333: hạn duyệt mới (không trả = giữ). */ hanDuyet?: string };
+  khiSua?: (p: Principal, yc: YeuCauRow, vao: Record<string, unknown>) => { lyDo: string; duLieu: Record<string, unknown>; bangChung?: number[] };
   khiRut?: (p: Principal, yc: YeuCauRow, khoaTep: string[]) => void;
   /**
    * Rà Hoàn tác 25/11 (chủ SP "không khoá cứng"): có trường này thì Rút có Hoàn tác ngắn (`boRutYeuCau`) — hộp chụp thẻ + các dòng `khiRut` XOÁ (`xoa`);
@@ -705,9 +704,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     tuDuyetKhiHet: [PERMISSIONS.CLASS_EDIT],
     khiSua: (p, yc, v) => {
       const k = kiemDeXuatChuyenLop(p, yc.hoc_vien_id!, v);
-      const tuanCu = (JSON.parse(yc.du_lieu ?? '{}') as { tuan?: string | null }).tuan ?? null;
-      return { lyDo: k.lyDo, duLieu: { lopDichId: k.toClassId, tuan: k.tuan, resetBac: k.resetBac },
-        ...(k.tuan !== tuanCu ? { hanDuyet: hanDuyetChuyenLop(k.tuan, ngayTheoGioVN(yc.tao_luc)!) } : {}) };   // N333: đổi tuần → tính lại từ ngày gửi
+      return { lyDo: k.lyDo, duLieu: { lopDichId: k.toClassId, tuan: k.tuan, resetBac: k.resetBac } };
     },
     khiRut: () => {},
     hoanTacRut: {},

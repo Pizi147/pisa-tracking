@@ -1732,7 +1732,7 @@ export function editMgmtTask(p: Principal, taskId: number, patch: {
   const nguoiChuyen = !quanLyVh && !nguoiGiao && !giuChaThat && laNguoiChuyenVh(p, t);
   const giuCha = giuChaThat || nguoiChuyen;
   if (giuCha) {
-    const duoc = nguoiChuyen ? TRUONG_GIU_CHA.filter((k) => k !== 'due' && k !== 'lyDoDoiHan') : TRUONG_GIU_CHA;
+    const duoc = nguoiChuyen ? TRUONG_GIU_CHA.filter((k) => !['due', 'gio', 'gioCu', 'lyDoDoiHan'].includes(k)) : TRUONG_GIU_CHA;
     const ngoai = Object.keys(patch).filter((k) => !duoc.includes(k) && (patch as any)[k] !== undefined);
     if (ngoai.length) throw forbidden(nguoiChuyen ? 'Người chuyển việc chỉ sửa tên, mô tả, người phụ trách, người theo dõi — hạn do người giao đổi.' : 'Người phụ trách việc chính chỉ sửa tên, mô tả, hạn, người phụ trách, người theo dõi.');
   }

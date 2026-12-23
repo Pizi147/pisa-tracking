@@ -210,7 +210,11 @@ export async function runPrChuyenLopSuaSaiTests(t: any) {
       assert(daSang === (ten === 'Ngay hôm nay'), `chuyển ngay: ${daSang}`);
       xoaNho();
       yeuCau.huyQuyetDinh(P.mbManager, id);
-      const d = khac(truoc, chup());
+      /* N334 (PTA 23/12): dấu "Head đã huỷ" là khác duy nhất so với trước. */
+      assert(one('SELECT loi_tu_duyet l FROM yeu_cau_duyet WHERE id = ?', id).l === 'Head đã huỷ', 'thẻ có dấu Head đã huỷ');
+      const sau = chup();
+      sau.set('yeu_cau_duyet', sau.get('yeu_cau_duyet')!.replace('"loi_tu_duyet":"Head đã huỷ"', '"loi_tu_duyet":null'));
+      const d = khac(truoc, sau);
       assert(!d.length, `còn khác sau Huỷ quyết định: ${d.join(', ')}`);
     }));
   }

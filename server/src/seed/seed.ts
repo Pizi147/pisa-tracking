@@ -263,7 +263,7 @@ function runSeedTho() {
 
     setConfig('demo_date', DEMO_DATE);
     setConfig(KHOA_MOC_BC_PH_VIEC_GV, DEMO_DATE);   // LG-3: mốc bật việc GV "Viết Báo cáo PH" = ngày seed
-    setConfig(KHOA_PR_DOT10, '');   // N325: bộ demo dùng số gốc, không thêm bản hạn; DB chính mới (init) thì `migrate` thêm bản
+    setConfig(KHOA_PR_DOT10, '');   // N325: bộ demo dùng số gốc, không thêm bản hạn; DB chính mới có sẵn bản hạn mới từ `initBanChinh`
     setConfig(KHOA_TU_DUYET, DEMO_DATE);   // N334: thẻ gửi từ ngày mẫu trở đi; thẻ quá hạn có sẵn của bộ mẫu vẫn chờ
     setConfig('scenario_mode', 'normal');
     setConfig('seeded_at', NOW);

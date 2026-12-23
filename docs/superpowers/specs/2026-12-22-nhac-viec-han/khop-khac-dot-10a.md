@@ -83,5 +83,8 @@ Không bỏ thao tác nào.
 | Người gửi rút, sửa thẻ | có | giữ |
 | Chờ duyệt, dòng có chữ dài | nút Duyệt bị đẩy ra ngoài màn | chữ xuống dòng, nút luôn trên màn |
 | Đếm ngược của thẻ Ý thức | luôn 5 vạch | mỗi ngày của hạn một vạch |
+| Thẻ Head đã huỷ quyết định | chờ như thẻ thường | ghi "Head đã huỷ, chờ Head trả lời lại", không tự duyệt |
+| Dải chuyển lớp, Tuyến của lệnh tự duyệt | không có | "Tự duyệt · quá hạn" thay tên người quyết định |
+| Nhật ký đổi hạn việc giao tay | chỉ ngày | ngày kèm giờ |
 
 Thẻ gửi trước ngày áp dụng: như cũ. Không bỏ thao tác nào.
