@@ -1,8 +1,8 @@
 import { db } from '../db.ts';
 import {
-  PERMISSIONS, ROUTE_NAME, chuTargetKck, kindCuaDot, XUAT_TOI_DA_BYTE, XUAT_TOI_DA_LUOT, soTenVi, chuNhomNguyenNhan, docNhomNguyenNhan, tenGvCham, bangBoLoc, bangFT, bangThuong, goiYCuoiKhoa, dongXemTruoc, dongXemTruocThuong, moTaBoLoc, nhanDot, phanTram,
+  PERMISSIONS, ROUTE_KHAC, ROUTE_NAME, chuTargetKck, kindCuaDot, XUAT_TOI_DA_BYTE, XUAT_TOI_DA_LUOT, soTenVi, chuNhomNguyenNhan, docNhomNguyenNhan, tenGvCham, bangBoLoc, bangFT, bangThuong, goiYCuoiKhoa, dongXemTruoc, dongXemTruocThuong, moTaBoLoc, nhanDot, phanTram,
   soSanhLop, tenMon, tenSheetThuong, tenTepXuatMt, trangThaiLuotXuat, ketQuaLuot,
-  type BoLocXuatMt, type Cell, type DongFT, type DongThuong, boMonTheoLuot, daGhiLuot,
+  type BoLocXuatMt, type Cell, type DongFT, type DongThuong, boMonTheoLuot, daGhiLuot, tenRoute
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { activeAt, type Principal } from '../permissions.ts';
@@ -113,7 +113,7 @@ function dongFT(a: any, b: AttemptBundle): { d: DongFT; du: boolean } {
   const gvS = scores.find((s) => s.skill === 'speaking');
   const tuanKn = (k: string) => skillRows.find((x) => x.skill === k)?.period_code ?? null;
   const d: DongFT = {
-    ten: a.full_name, email: a.email ?? null, chiNhanh: a.branch_name ?? '', lop: a.class_code, loTrinh: ROUTE_NAME[a.route as keyof typeof ROUTE_NAME] ?? a.route ?? '',
+    ten: a.full_name, email: a.email ?? null, chiNhanh: a.branch_name ?? '', lop: a.class_code, loTrinh: a.route === ROUTE_KHAC ? tenRoute(a)! : ROUTE_NAME[a.route as keyof typeof ROUTE_NAME] ?? a.route ?? '',
     mt: a.attempt_no, tuan: a.tuan_code, tuanBd: a.week_start,
     l: r.bands.listening, r: r.bands.reading, w: r.bands.writing, s: r.bands.speaking, overall: r.overall,
     /* OV-9: KCK giữ Target + kỳ vọng; vẫn không tính SOS. */
@@ -204,7 +204,7 @@ export function duLieuXuatMt(p: Principal, f: BoLocXuatMt, toiDa = XUAT_TOI_DA_L
   const where = dk.map(([sql]) => sql), params = dk.flatMap(([, ps]) => ps);
   const luot = db().prepare(
     `SELECT a.id, a.kind, a.attempt_no, a.lich_su, a.class_id, a.target_at_attempt, a.kck_at_attempt, a.student_id, a.cycle_id, a.created_at, a.bo_mon,
-            COALESCE(a.route_at_attempt, cy.route) AS route, cy.khong_cam_ket AS kck, cy.khong_cam_ket AS cy_kck, st.email, st.full_name,
+            COALESCE(a.route_at_attempt, cy.route) AS route, cy.route_ten, cy.khong_cam_ket AS kck, cy.khong_cam_ket AS cy_kck, st.email, st.full_name,
             c.code AS class_code, c.branch_id, c.programme_code, b.name AS branch_name,
             t.week_start, t.code AS tuan_code
        FROM assessment_attempts a

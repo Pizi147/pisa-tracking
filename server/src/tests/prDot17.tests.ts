@@ -27,6 +27,8 @@ export async function runPrDot17Tests(t: YThucTestKit) {
   const yt: any = await import('../yThuc/trangThai.ts');
   const ltDong: any = await import('../fasttrack/loTrinhDong.ts');
   const tuyen: any = await import('../worklist/tuyenLe.ts');
+  const lss: any = await import('../students/lichSuSua.ts');
+  const dx: any = await import('../duyet/deXuatSua.ts');
   const sys: any = await import('../platform/sysconfig.ts');
   console.log('\nĐỢT 17 · LT3 · lộ trình Khác chỉ hiện tên · tên tối đa 15 ký tự');
 
@@ -174,6 +176,8 @@ export async function runPrDot17Tests(t: YThucTestKit) {
     const x = llt.xemChuyenLop(P.admin, a.sid, lop('LT1'));
     const s = JSON.stringify(x);
     assert(s.includes(`Giữ lộ trình FT ${TEN}`) && !s.includes('FT KHAC'), JSON.stringify(x.khiChuyen ?? x).slice(0, 900));
+    const d = dx.kiemGiaTriDeXuat(conn, a.sid, 'lo-trinh', 'LT2');
+    assert(d.cu === 'KHAC' && d.cuTen === TEN, `Đề xuất sửa: ${JSON.stringify(d)}`);
     daThi(a.cy); xoaNho();
     chiTen(dom.tenRoute(bt.trangThaiBuocTiep(P.admin, a.cy)), 'Bước tiếp');
   }));
@@ -183,6 +187,9 @@ export async function runPrDot17Tests(t: YThucTestKit) {
     const tieuDe = get(`SELECT title FROM journey_events WHERE student_id = ? AND event_type = 'cycle_start' ORDER BY id DESC LIMIT 1`, a.sid).title;
     chiTen(tieuDe, 'Hành trình'); chiTen(`${kq.cu}`, 'tóm tắt');
     assert(get('SELECT route_at_attempt r FROM assessment_attempts WHERE id = ?', a.mt1).r === 'KHAC', 'mã lưu giữ');
+    chiTen(JSON.stringify(lss.lichSuSua(P.admin, a.sid, {}).dong), 'Lịch sử sửa');
+    dlt.hoanTacDoiLoTrinh(P.admin, a.cy, kq.dao);
+    assert(get('SELECT route_ten t FROM learning_cycles WHERE id = ?', a.cy).t === TEN, 'Hoàn tác trả tên');
   }));
 
   check('D17-2g · số thứ tự (N198): hai lộ trình Khác tên khác nhau không thêm số; trùng tên → "tên 2"; RF lần 2 vẫn "RF 2"', () => thu(() => {

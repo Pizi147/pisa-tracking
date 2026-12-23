@@ -14,7 +14,7 @@ import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
 import {
   NGOAI_THANG, bacCuaLoai, bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
   type MeasureStatus, type NhanYThucEm, type NhomEm, type TrangThaiViPhamKq, type TrangThaiVp, type ViPhamVao,
-  nhomViPham, hanThucHienTuMoc,
+  nhomViPham, hanThucHienTuMoc, tenRoute
 } from '../../../shared/domain/index.ts';
 
 export type XuLyEm = {
@@ -188,10 +188,10 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
     if (r.e != null) m.violationIds.push(r.e);
   }
   /* Lộ trình + dòng khai bậc (nếu có) của lộ trình đó — một câu. Khai trỏ lộ trình ĐẦU chuỗi, luôn là lộ trình của chính em. */
-  const lt = new Map<number, { id: number; seq: number; route: string | null; status: string; resetBac: boolean }[]>();
+  const lt = new Map<number, { id: number; seq: number; route: string | null; ten: string | null; status: string; resetBac: boolean }[]>();
   const kb = new Map<number, any[]>();
   for (const r of conn.prepare(
-    `SELECT lc.id, lc.student_id, lc.seq, lc.route, lc.status, lc.reset_bac_y_thuc, k.bac, k.thang, k.ghi_chu, k.khai_luc, k.sua_luc, u.full_name AS boi,
+    `SELECT lc.id, lc.student_id, lc.seq, lc.route, lc.route_ten, lc.status, lc.reset_bac_y_thuc, k.bac, k.thang, k.ghi_chu, k.khai_luc, k.sua_luc, u.full_name AS boi,
             /* N70: thẻ sửa bậc đang chờ của HV — câu con theo chỉ mục một-thẻ-chờ (ux_ycd_dang_cho), chỉ ở dòng có khai; không thêm vòng mạng. */
             CASE WHEN k.id IS NOT NULL THEN (SELECT json_object('id', y.id, 'han', y.han_duyet, 'nguoiXin', y.nguoi_xin, 'd', json(y.du_lieu)) FROM yeu_cau_duyet y
                WHERE y.loai = 'sua_khai_bac' AND y.doi_tuong_loai = 'hoc_vien_khai_bac' AND y.doi_tuong_id = lc.student_id AND y.trang_thai = 'cho') END AS cho
@@ -199,7 +199,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
        LEFT JOIN users u ON u.id = COALESCE(k.sua_boi, k.khai_boi)   /* PTA rà #2016: người + ngày = lần sửa mới nhất */
       WHERE lc.student_id IN (${ph})`).all(json) as any[]) {
     const a = lt.get(r.student_id) ?? []; lt.set(r.student_id, a);
-    a.push({ id: r.id, seq: r.seq, route: r.route ?? null, status: r.status, resetBac: !!r.reset_bac_y_thuc });
+    a.push({ id: r.id, seq: r.seq, route: r.route ?? null, ten: tenRoute(r), status: r.status, resetBac: !!r.reset_bac_y_thuc });
     if (r.bac != null) {
       const k = kb.get(r.student_id) ?? []; kb.set(r.student_id, k);
       k.push({ chuoi_cycle_id: r.id, bac: r.bac, thang: r.thang, ghi_chu: r.ghi_chu, khai_luc: r.khai_luc, sua_luc: r.sua_luc, boi: r.boi, cho: r.cho });
@@ -306,7 +306,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
     const soYeuCau = vao.filter((v) => v.yeuCau && !v.khongXuLy && dangBb(v.id)).length;
     const theoLuat = [...luat.keys()].some(dangBb);
     const minHan = (a: TrangThaiViPhamKq[]) => a.map((x) => x.han).filter((h): h is string => !!h).sort()[0] ?? null;
-    const route = hienTai?.route ?? null;
+    const route = hienTai?.ten ?? null;
 
     out.set(sid, {
       studentId: sid, lopId: g.lopId, gvcnId: g.gvcn, tamDung: g.tamDung,

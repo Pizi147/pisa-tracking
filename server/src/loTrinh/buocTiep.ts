@@ -149,8 +149,9 @@ export type TrangThaiBuocTiep = {
   /** N51: Học tiếp làm được — em đang học CHÍNH lộ trình này (hoặc đã có lựa chọn: Đổi hoàn tác trước rồi máy chủ kiểm lại). false → web tắt kèm lý do. */
   hocTiepDuoc: boolean;
   monDangKy: string[] | null;
-  /** PR-06 (B2-05): mã lộ trình — ô Kỹ năng học / lớp gợi ý của Học tiếp ở hồ sơ như panel Công việc. */
+  /** PR-06 (B2-05): mã lộ trình — ô Kỹ năng học / lớp gợi ý của Học tiếp ở hồ sơ như panel Công việc. `routeTen` = tên của lộ trình Khác. */
   route: string | null;
+  routeTen: string | null;
   /** N254: Số lượng MT của lộ trình (ô Học tiếp điền sẵn; trống = mặc định). */
   soMt: number | null;
   /** Rà PTA #1839: Học tiếp mà lần thi sau đã có dữ liệu (lịch thi / KQ một phần / gia hạn) — Hoàn tác / Đổi giữ phần đó; web nhắc một dòng. */
@@ -178,11 +179,11 @@ function chiTietDaChon(c: any, g: GhiBuocTiep, chon: LuaChonSauThi | null, coThe
   /* Học tiếp: Target / lớp / môn đã có ở `target`, `lopNay`, `monDangKy` (cùng lộ trình). N254: ô Bắt đầu = tuần hẹn (còn chờ) / tuần hẹn đã áp; Số lượng MT của lộ trình. */
   if (chon !== 'lo_trinh_moi') return { vao, suaDuoc, tuan: c.buoc_tiep_hen ?? g.batDauTuan ?? null, soMt: c.so_mt ?? null };
   const moi = !c.buoc_tiep_hen && c.seq !== c.seq_cuoi ? db().prepare(
-    `SELECT x.route, x.target_score, x.khong_cam_ket, x.mon_dang_ky, x.so_mt, rp.week_start FROM learning_cycles x LEFT JOIN report_periods rp ON rp.id = x.start_period_id
+    `SELECT x.route, x.route_ten, x.target_score, x.khong_cam_ket, x.mon_dang_ky, x.so_mt, rp.week_start FROM learning_cycles x LEFT JOIN report_periods rp ON rp.id = x.start_period_id
       WHERE x.student_id = ? ORDER BY x.seq DESC, x.id DESC LIMIT 1`).get(c.student_id) as any : null;
   const lt = g.loTrinhMoi;
   return {
-    vao, suaDuoc, loTrinh: lt?.routeTen ?? lt?.route ?? moi?.route ?? null,
+    vao, suaDuoc, loTrinh: tenRoute(lt ?? moi ?? {}),
     target: tgChu(moi ?? (vao?.mucTieu != null ? (({ target, kck }) => ({ target_score: target, khong_cam_ket: kck }))(docTarget(vao.mucTieu)) : c)),
     mon: moi ? monCua(moi.mon_dang_ky) : vao && vao.monDangKy !== undefined ? vao.monDangKy as string[] | null : monCua(c.mon_dang_ky),
     lop: moi ? c.lop_code ?? null : g.lopMoiCode ?? c.lop_code ?? c.bc_class_code ?? null,
@@ -222,7 +223,7 @@ export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocT
     targetGoiY: targetGoiYSauDat(c, ketLuanCua(c)),
     hocTiepDuoc: !!c.buoc_tiep || dangHocLoTrinh(c) || hocTiepSauQuayLai(c),
     monDangKy: c.mon_dang_ky ? JSON.parse(c.mon_dang_ky) as string[] : null,   // N126 ⑫: ô Kỹ năng học của Học tiếp
-    route: c.route ?? null,
+    route: c.route ?? null, routeTen: c.route_ten ?? null,
     soMt: c.so_mt ?? null,   // N254: ô Số lượng MT của Học tiếp (điền sẵn)
     lanSauGiu: c !== c0 ? nhomLanSau(c0, g.lichThiDat).map((n) => NHAN_NHOM_HOC_TIEP[n]) : [],
     chiTiet: chiTietDaChon(c, g, chon, coTheChon, hoanTacDuoc),
