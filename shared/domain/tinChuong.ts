@@ -14,6 +14,12 @@ export type LoaiTinChuong =
   | 'nghi_hoc' | 'tam_dung' | 'quay_lai' | 'case_dong' | 'hoc_tiep' | 'co_bg' | 'bc_ph_dot' | 'bc_ph_han' | 'tvv_moi' | 'khong_toi'
   | 'vang_test' | 'cam_xuc' | 'sua_xong' | 'khac';
 
+/** Phần Đợt 23 của một tin trả về web (`/notifications`, `tinMoi.ds`), cộng với các trường đã có. `hv` chỉ có ở tin nhiều HV, đã bỏ HV nghỉ học / đã xoá (có thể rỗng). */
+export type TinDoc = {
+  loai: LoaiTinChuong; cua_ban: 0 | 1; gop: string | null; boi: number | null; ten_boi: string | null;
+  hv: { id: number; ten: string }[] | null;
+};
+
 export type TinXep = {
   kind: string; dedupKey: string; title: string; body?: string | null;
   /** null = tin cũ, chưa ghi nhóm. */

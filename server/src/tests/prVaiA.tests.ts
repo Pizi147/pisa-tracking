@@ -570,7 +570,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
       (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary') LIMIT 1`).get() as any)?.id;
     const caseXong = (conn.prepare(`SELECT sc.id FROM sos_cases sc WHERE EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary') LIMIT 1`).get() as any)?.id;
     assert(caseCho && caseXong, 'bộ demo phải có Case chờ nguyên nhân và Case đã có nguyên nhân');
-    /* Cả hai chưa đọc: người này có thể có > 50 dòng chưa đọc, dòng đã đọc sẽ bị đẩy khỏi danh sách. */
+    /* Cả hai chưa đọc: người này có thể có nhiều dòng chưa đọc, dòng đã đọc sẽ bị đẩy khỏi danh sách. */
     const ids = [tbMoi(u, 'sos', 'sos_case', caseCho), tbMoi(u, 'sos', 'sos_case', caseXong)];
     try {
       const ds = thongBaoSvc.thongBaoCua(u) as any[];
@@ -580,7 +580,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
       assert(a.ten_hv !== undefined && 'mon' in a && 'lop' in a, 'có tên HV, môn, lớp');
       const chuaDoc = ds.map((x) => !x.read_at);
       assert(chuaDoc.every((v, i) => i === 0 || chuaDoc[i - 1] || !v), 'mọi dòng chưa đọc đứng trước');
-      assert(ds.length <= thongBaoSvc.THONG_BAO_TOI_DA && thongBaoSvc.THONG_BAO_TOI_DA === 50, 'tối đa 50');
+      assert(ds.length <= thongBaoSvc.THONG_BAO_TOI_DA && thongBaoSvc.THONG_BAO_TOI_DA === 200, 'tối đa 200 (Đợt 23)');
     } finally { for (const id of ids) conn.prepare('DELETE FROM notifications WHERE id = ?').run(id); }
   });
 
