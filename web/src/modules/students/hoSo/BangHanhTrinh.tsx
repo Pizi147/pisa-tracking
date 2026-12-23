@@ -16,7 +16,7 @@ import { usePanelYThuc } from '../../yThuc/panelYThuc.tsx';
 import type { DongCacLoTrinh } from '../CacLoTrinh.tsx';
 import { ChuongLop, type ChuongWeb } from '../ChuongLop.tsx';
 import { dong, tinhCase, type CaseCard } from '../CotCaseHv.tsx';
-import { OVERALL, type ChonKn, type ThiThatD } from '../HanhTrinhKyNang.tsx';
+import { OVERALL, type ChonKn, type ThiThatD } from './duLieuKn.ts';
 import type { TrangThaiBuocTiep } from '../PanelBuocTiep.tsx';
 import type { Moc } from './DuongToiTarget.tsx';
 import { NhanXetLanDo, ODiem, diemLoTrinh, type LoTrinhHs, type LopQua, type LuotHs } from './oDiem.tsx';

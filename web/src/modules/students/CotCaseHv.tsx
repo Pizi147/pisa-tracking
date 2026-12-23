@@ -12,7 +12,7 @@ import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { deadlineView, luotMoCase, ngayNgan, tenBaiThuong, tuanLich, type DeadlineKind } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import type { LuotD } from './HanhTrinhKyNang.tsx';
+import type { LuotD } from './hoSo/duLieuKn.ts';
 
 /** Mở một Case trong cột (Việc của tôi, chart): `n` đổi → khối Case dựng lại đúng view (`viec`) / cuộn tới PA (`paId`). */
 export type MoCot = { caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'them-pa' | 'xac-nhan' | 'xac-nhan-pa'; n: number };

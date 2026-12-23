@@ -228,10 +228,8 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
   });
 
   /* PR-VAI-b (Q16): nút đổi giai đoạn bỏ (bấm chương thì trục chuyển giai đoạn) — `nhanGiaiDoan` bỏ; trục ghi "Đang xem {giai đoạn} · từ W.." bằng mã tuần. */
-  check('PR-Qb (1) → VAI-b → U07 · nút giai đoạn bỏ: không còn nhanGiaiDoan; tiêu đề thẻ "Hành trình · Fast Track · lớp" (mockup audit 03/11 — khoảng đã ở trục tuần lịch)', () => {
+  check('PR-Qb (1) → VAI-b → U07 · nút giai đoạn bỏ: không còn nhanGiaiDoan; khoảng ghi bằng mã tuần (23/12: tab Hành trình là bảng một lộ trình, `hoSo/BangHanhTrinh.tsx`)', () => {
     assert(!('nhanGiaiDoan' in d), 'nhanGiaiDoan còn ở shared');
-    const src = fs.readFileSync(path.join(ROOT, 'web/src/modules/students/HanhTrinh.tsx'), 'utf8');
-    assert(/\[t\('Hành trình'\), giaiDoanDangXem\.loai === 'ft' \? 'Fast Track' : t\('Lớp thường'\), tenLop/.test(src), 'tiêu đề thẻ phải ghi giai đoạn đang xem + lớp');
     assert(d.tuanLich('2026-06-08', '2026-09-22') === 'W2 JUN' && d.tuanLich('2026-10-05', '2026-09-22') === 'W2 OCT', 'mã tuần của khoảng giai đoạn');
   });
 
@@ -706,22 +704,20 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
 
   const doc = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-  check('PR-Qb (4) · JourneyTimeline.tsx không còn (thay bằng HanhTrinh.tsx)', () => {
-    assert(!fs.existsSync(path.join(ROOT, 'web/src/modules/students/JourneyTimeline.tsx')), 'File cũ phải bị xoá');
+  check('PR-Qb (4) · JourneyTimeline.tsx, HanhTrinh.tsx không còn (23/12, mockup v57: thay bằng hoSo/BangHanhTrinh.tsx)', () => {
+    for (const f of ['JourneyTimeline', 'HanhTrinh', 'HanhTrinhKyNang', 'BieuDoD']) assert(!fs.existsSync(path.join(ROOT, `web/src/modules/students/${f}.tsx`)), `${f}.tsx phải bị xoá`);
   });
 
-  check('PR-Qb (4) · HanhTrinh.tsx không chứa "dự kiến", SectionNote, weekCodeOf', () => {
-    const src = doc('web/src/modules/students/HanhTrinh.tsx');
-    /* PR-S6F-b (mockup 26, kế hoạch S6F Task 13): chữ chú giải mục 8 "dự kiến" (ghim viền đứt) được phép — Q4 cấm vẽ ĐUÔI dự kiến trên trục. */
-    assert(!src.replace("t('dự kiến')],", '').includes('dự kiến'), 'Không vẽ đuôi "dự kiến" (Q4) — chỉ chữ chú giải mục 8');
+  check('PR-Qb (4) · bảng Hành trình không SectionNote, weekCodeOf', () => {
+    const src = doc('web/src/modules/students/hoSo/BangHanhTrinh.tsx');
     assert(!src.includes('SectionNote'), 'Không dùng SectionNote — chú thích một dòng thay thế');
-    assert(!src.includes('weekCodeOf'), 'Trục dùng trucTuan/hanhTrinh.ts, không dùng weekCodeOf cũ');
+    assert(!src.includes('weekCodeOf'), 'Mã tuần qua tuanLich, không dùng weekCodeOf cũ');
   });
 
   /* PR-VAI-b (K3-32): khối "Mốc học tập" bỏ hẳn — chương theo lớp thay. */
-  check('PR-Qb (4) → VAI-b · không còn "Các mốc đã qua" lẫn "Mốc học tập"; Hành trình mở đầu bằng chương theo lớp', () => {
+  check('PR-Qb (4) → VAI-b · không còn "Các mốc đã qua" lẫn "Mốc học tập"; chương theo lớp ở phần "Lớp đã học" của tab Hành trình', () => {
     assert(!doc('web/src/modules/students/StudentDetailPage.tsx').includes('Các mốc đã qua'), 'Chữ cũ phải hết');
-    assert(!doc('web/src/modules/students/HanhTrinh.tsx').includes('Mốc học tập') && doc('web/src/modules/students/HanhTrinh.tsx').includes('<ChuongLop '), 'HanhTrinh còn Mốc học tập / thiếu chương');
+    assert(!doc('web/src/modules/students/hoSo/BangHanhTrinh.tsx').includes('Mốc học tập') && doc('web/src/modules/students/hoSo/BangHanhTrinh.tsx').includes('<ChuongLop '), 'Hành trình còn Mốc học tập / thiếu chương');
   });
 
   // ==================================================================== Task 5 — R7/R8c (quét nguồn)
@@ -813,47 +809,16 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     assert(!src.includes('requestAnimationFrame(() => document.getElementById(`dot-'), 'Cách cuộn một lần cũ phải hết');
   });
 
-  // ==================================================================== PR-UX5 (6) — HanhTrinh.tsx (quét nguồn)
+  // ==================================================================== PR-UX5 (6) — bảng Hành trình (quét nguồn)
 
-  const boChuThich = (src: string): string => src
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:\\])\/\/.*$/gm, '$1');
-
-  check('PR-UX5 (6) · HanhTrinh.tsx: không nền đặc pastel, không màu cũ, không đường điểm, không fmtDate', () => {
-    const src = boChuThich(doc('web/src/modules/students/HanhTrinh.tsx'));
-    for (const cam of ['toneBg', 'khoiPaBg', 'var(--danger)', 'var(--accent-ink)', 'text-slate-600', 'fmtDate', '<svg', '<polyline', '<path']) {
-      assert(!src.includes(cam), `HanhTrinh.tsx còn "${cam}"`);
-    }
+  /* 23/12 (mockup v57 chủ SP duyệt): lưới tuần cũ thay bằng bảng một lộ trình → các phép kiểm về lưới, cột ghim, chú giải bỏ theo; giữ điều còn đúng cho bảng. */
+  check('PR-UX5 (6) · bảng Hành trình: không nền đặc pastel, không màu cũ, không fmtDate, không gõ lại chữ kết quả PA', () => {
+    const src = doc('web/src/modules/students/hoSo/BangHanhTrinh.tsx').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
+    for (const cam of ['toneBg', 'khoiPaBg', 'var(--danger)', 'var(--accent-ink)', 'text-slate-600', 'fmtDate', 'Tiến bộ rõ', 'Tiến bộ một phần', 'Không tiến bộ']) assert(!src.includes(cam), `bảng Hành trình còn "${cam}"`);
   });
 
-  check('PR-UX5 (6) · HanhTrinh.tsx: 40px chỉ đến từ boCucHanhTrinh (không ", 40px)" cứng trong mẫu cột)', () => {
-    assert(!boChuThich(doc('web/src/modules/students/HanhTrinh.tsx')).includes(', 40px)'), 'Cột tuần 40px chỉ được đặt trong boCucHanhTrinh');
-  });
-
-  check('PR-UX5 (6) · HanhTrinh.tsx: giữ data-pa-id, công tắc role="switch", và gọi các luật thuần mới', () => {
-    const src = boChuThich(doc('web/src/modules/students/HanhTrinh.tsx'));
-    for (const can of ['data-pa-id', 'role="switch"', 'xepHangLuoi(', 'gomGhimTheoTuan(', 'denKhoiPa(', 'boCucHanhTrinh(']) {
-      assert(src.includes(can), `HanhTrinh.tsx thiếu "${can}"`);
-    }
-  });
-
-  check('PR-UX5 (6) · HanhTrinh.tsx: chỉ MỘT lưới CSS (một `grid` có gridTemplateColumns) — thành phần con không tự chia cột tuần', () => {
-    const src = boChuThich(doc('web/src/modules/students/HanhTrinh.tsx'));
-    const soLuoi = (src.match(/gridTemplateColumns:\s*`\$\{boCuc\.cotTen\}px/g) ?? []).length;
-    assert(soLuoi === 1, `Phải đúng 1 lưới cột tuần: ${soLuoi}`);
-    assert(!/colTemplate/.test(src), 'Không còn khuôn cột cố định cũ (colTemplate)');
-  });
-
-  check('PR-UX5 (6) · HanhTrinh.tsx: ô cột tên ghim trái đi qua CotGhim (trải 1 / -1) — không ô nào đặt riêng ở gridColumn 1', () => {
-    const src = boChuThich(doc('web/src/modules/students/HanhTrinh.tsx'));
-    assert(src.includes('function CotGhim('), 'Phải có CotGhim');
-    assert(!/gridColumn:\s*1[,\s}]/.test(src), '`sticky` trong một ô cột 1 không đứng yên được khi cuộn ngang — dùng CotGhim');
-    assert((src.match(/<CotGhim /g) ?? []).length >= 6, 'Trục (tháng/tuần/đoạn/ghim), tên vấn đề, dòng "+n vấn đề cũ hơn" đều dùng CotGhim');
-  });
-
-  check('PR-UX5 (6) · HanhTrinh.tsx: không tự đặt chữ kết quả PA (lấy outcomeLabelFor) và không "kỳ vọng"/"Overall" gõ cứng ở lớp thường', () => {
-    const src = boChuThich(doc('web/src/modules/students/HanhTrinh.tsx'));
-    for (const cam of ['Tiến bộ rõ', 'Tiến bộ một phần', 'Không tiến bộ', 'Overall']) assert(!src.includes(cam), `Gõ lại chữ "${cam}" — phải lấy từ outcomeLabelFor / luật thuần`);
-    assert(src.includes("outcomeLabelFor('improved')"), 'Chú giải phải lấy nhãn từ outcomeLabelFor');
+  check('Hồ sơ HV · lớp thường: điểm đúng mức đạt không thành "dưới" vì số lẻ (11/20 so mức 55 %)', () => {
+    assert(0.55 * 100 > (100 * 11) / 20, 'ví dụ phải là ca số lẻ thật');
+    assert(doc('web/src/modules/students/hoSo/oDiem.tsx').includes('v < kv - 1e-9') && doc('web/src/modules/students/hoSo/DiemKyNang.tsx').includes('x.v >= dich_ - 1e-9'), 'so điểm phải có sai số');
   });
 }

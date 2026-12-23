@@ -8,7 +8,7 @@ import { Bang, type CotBang } from '../../../ui/Bang.tsx';
 import { IconCo, IconGap } from '../../../ui/BieuTuong.tsx';
 import { ChuDich } from '../../../ui/ChuDich.tsx';
 import type { SkillBoardRow } from '../../cases/SkillBoard.tsx';
-import { OVERALL, type ChonKn, type SEx, type ThiThatD } from '../HanhTrinhKyNang.tsx';
+import { OVERALL, type ChonKn, type SEx, type ThiThatD } from './duLieuKn.ts';
 import { FormTienDo, duongBai, khopKn, useVuaLuu, type Bai, type DsBai } from '../TienDoTrenLop.tsx';
 import { BieuDoHaiDuong, type DauLop, type DauMt } from './BieuDoHaiDuong.tsx';
 import type { Moc } from './DuongToiTarget.tsx';
@@ -42,7 +42,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
 
   /* S Ex chỉ gọi khi đang xem Speaking (lộ trình chỉ học Speaking thì mở ra là Speaking). */
   const sEx = useApi<SEx[]>(chonTrang === 'speaking' || cy.monDangKy?.every((k) => k === 'speaking') ? `/students/${studentId}/s-expert` : null, [studentId, chonTrang, cy.id]);
-  const p = diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketThuc, sEx: sEx.data ?? [], onMoCase });
+  const p = diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketThuc, sEx: sEx.data ?? [] });
   const { ratio, mon, nay, ds, moc, coOvr, tenKn, tu, den, dl, thiCua, luotCua, fmt, mucDat, o, daDo, chuyen } = p;
   const kn = chonTrang === OVERALL && !coOvr ? ds[0]?.category ?? OVERALL : chonTrang;
   const hang = kn === OVERALL ? null : ds.find((r) => r.category === kn) ?? null;
@@ -121,7 +121,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
           {x.v == null ? <span>{x.khuyet === '–' ? m.cho ?? t('Chưa có điểm') : x.khuyet}</span> : soSanh(x, !!th)}
           {x.phu && <span>{x.phu}</span>}
           {k === OVERALL && a && !ratio && a.scored ? ketQuaMt(a) : null}
-          {a && <Link className="hs-nut-chu" to={k === OVERALL ? attemptHref(a) : x.d?.goi.href ?? attemptHref(a)}>{t('Mở phiếu Test')}</Link>}
+          {a && <Link className="hs-nut-chu" to={k === OVERALL ? attemptHref(a) : x.d?.href ?? attemptHref(a)}>{t('Mở phiếu Test')}</Link>}
           {k !== OVERALL && baiKn.length > 0 && dangDoc !== `b${baiKn.at(-1)!.id}` && <button type="button" className="hs-nut-chu ml-auto" onClick={() => setDoc({ kn, khoa: `b${baiKn.at(-1)!.id}` })}>{t('Bài lớp mới nhất')}</button>}
         </div>
         {k === OVERALL ? <LoiLanDo p={p} ten={ten} m={m} /> : x.d?.nhanXet ? <p className="hs-loi">{x.d.nhanXet}</p> : null}
@@ -245,7 +245,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
             <>
               {i === 0 && dich_ != null && <tr className="dich"><td className="td"><span className="hs-lan-ten"><IconCo size={14} />{ratio ? t('Mức đạt') : 'Target'} {fmt(dich_)}</span></td>{dsCot.map((k) => {
                 const x = moi ? o(k, moi) : null;
-                return <td key={k} className={lopO(k)}>{x?.v == null || x.phu ? '' : x.v >= dich_ ? <span className="font-medium text-kq-bang">✓ {t('Đạt')}</span> : chenhChu(x.v - dich_, ratio)}</td>;
+                return <td key={k} className={lopO(k)}>{x?.v == null || x.phu ? '' : x.v >= dich_ - 1e-9 ? <span className="font-medium text-kq-bang">✓ {t('Đạt')}</span> : chenhChu(x.v - dich_, ratio)}</td>;
               })}</tr>}
               {i === 0 && hangLop(m.iso || tu, '9999')}
               <tr id={m.id ? `dot-${m.id}` : undefined} className={`${m.id && m.id === dotId ? 'dang' : ''}${sap ? ' sap' : ''}`}>

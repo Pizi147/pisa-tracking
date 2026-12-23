@@ -288,7 +288,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(sai.length === 0, sai.join(', '));
     assert(/<HangTab\b/.test(doc('web/src/modules/platform/AdminPage.tsx')), 'Quản trị còn kiểu tab viên bo');
     /* PR-YT4 (M6): tab Ý thức của LỚP lọc trạng thái bằng khung trái, chỉ còn ô chọn "Nhóm vi phạm" — không còn thanh BoLocDoan. */
-    for (const f of ['web/src/modules/yThuc/StudentYThucSection.tsx', 'web/src/modules/students/HanhTrinh.tsx'])
+    for (const f of ['web/src/modules/yThuc/StudentYThucSection.tsx'])   // 23/12: tab Hành trình không còn bộ lọc
       assert(/<BoLocDoan\b/.test(doc(f)), `${f} chưa dùng BoLocDoan`);
   });
 

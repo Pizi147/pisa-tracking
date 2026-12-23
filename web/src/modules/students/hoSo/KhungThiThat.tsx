@@ -26,7 +26,7 @@ import type { SkillBoardRow } from '../../cases/SkillBoard.tsx';
 import type { DongCacLoTrinh } from '../CacLoTrinh.tsx';
 import { dong as caseDaDong } from '../CotCaseHv.tsx';
 import { HopGiaHan } from '../HopGiaHan.tsx';
-import { OVERALL, type ChonKn } from '../HanhTrinhKyNang.tsx';
+import { OVERALL, type ChonKn } from './duLieuKn.ts';
 import { HOC_TIEP_TRONG, OThiTiep, useLoTrinhMoi, type GiaTriDung, type GiaTriHocTiep } from '../PanelLoTrinhMoi.tsx';
 import { DongLanTruoc, type KyNangThi } from '../diemLanTruoc.tsx';
 import type { Moc } from './DuongToiTarget.tsx';

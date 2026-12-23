@@ -83,7 +83,7 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
     /* GD-18 (lời 36, dòng 40c ⓪): mở từ danh sách còn việc kế → Lưu · "Lưu · việc tiếp ›" (chính); mở lẻ → Lưu (chính). */
     ...(onTiep ? {
       phu: <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void chot()}>{t('Lưu')}</button>,
-      chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => { if (viecGiao.length && !loiB.length) moHop(false, onTiep); else void luuRoiTiep(() => chot(), onTiep); }}>{t('Lưu · việc tiếp ›')}</button>,
+      chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => { if (viecGiao.length && !loiB.length) moHop(false, onTiep); else void luuRoiTiep(chot, onTiep); }}>{t('Lưu · việc tiếp ›')}</button>,
     } : {
       chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void chot()}>{t('Lưu')}</button>,
     }),

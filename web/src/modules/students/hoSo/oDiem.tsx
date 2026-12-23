@@ -7,7 +7,7 @@ import { OKhongDiem } from '../../../ui/Nhan.tsx';
 import { OTuanDay } from '../../../ui/TuanDayGv.tsx';
 import type { SkillBoardRow } from '../../cases/SkillBoard.tsx';
 import { NutDiemMt } from '../../fasttrack/NutDiemMt.tsx';
-import { KN_THI, OVERALL, chuLanTruoc, duLieuKn, thiThatCua, thiThatTruocCua, type ChonKn, type DongKn, type LuotD, type SEx, type ThiThatD } from '../HanhTrinhKyNang.tsx';
+import { KN_THI, OVERALL, chuLanTruoc, duLieuKn, thiThatCua, thiThatTruocCua, type ChonKn, type DongKn, type LuotD, type SEx, type ThiThatD } from './duLieuKn.ts';
 import { mocDuong, type LoTrinhMoc, type LuotMoc, type Moc } from './DuongToiTarget.tsx';
 
 /**
@@ -24,9 +24,9 @@ export type O = { v: number | null; kv: number | null; chu: string; duoi: boolea
 export const pt = (v: number) => `${Math.round(v)}%`;
 export const chenhChu = (d: number, ratio: boolean) => (ratio ? `${Math.round(d)}%` : fmtBand(d)!);
 
-export function diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketThuc, sEx, onMoCase }: {
+export function diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketThuc, sEx }: {
   cy: LoTrinhHs; attempts: LuotHs[]; rows: SkillBoardRow[]; lopQua: LopQua[]; /** Mọi lộ trình của HV: hai lộ trình sát ngày không đếm trùng một bài. */ loTrinhs: readonly LtTuan[];
-  homNay: string; ketThuc: string | null; /** S Ex của Speaking (khối điểm gọi khi chọn Speaking). */ sEx?: SEx[]; onMoCase?: (caseId: number, paId?: number) => void;
+  homNay: string; ketThuc: string | null; /** S Ex của Speaking (khối điểm gọi khi chọn Speaking). */ sEx?: SEx[];
 }) {
   const ratio = cy.ratio, mon = cy.monDangKy ?? null, nay = mondayOfDate(homNay);
   const ds = rows.filter((r) => !r.tuLopTruoc && (!mon || r.ratio || mon.includes(r.category) || r.band !== null));
@@ -38,14 +38,14 @@ export function diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketT
   const coOvr = ratio ? ds.length > 1 : !mon || moc.some((m) => m.v != null) || ds.length > 3;
   const tenKn = (r: SkillBoardRow) => dich(r.label);
   const { tu, den } = tuanLoTrinh({ ...cy, startedAt: cy.startedAt ?? moc.find((m) => m.iso)?.iso ?? homNay }, loTrinhs, homNay);
-  const dl = new Map(ds.map((r) => [r.category, duLieuKn({ kn: r.category, row: r, attempts: luot, cy, sEx: r.category === 'speaking' ? sEx ?? [] : [], homNay, tenKn: tenKn(r), ten: (a) => `MT${a.attemptNo}`, onMoCase })]));
+  const dl = new Map(ds.map((r) => [r.category, duLieuKn({ kn: r.category, attempts: luot, cy, sEx: r.category === 'speaking' ? sEx ?? [] : [], homNay })]));
 
   const thTruoc = thiThatTruocCua(cy, homNay), thNay = thiThatCua(cy, homNay);
   const thiCua = (m: Moc): ThiThatD | null => { const x = m.khoa === 'thi' ? thNay : m.khoa.startsWith('thi-truoc') ? thTruoc[Number(m.khoa.slice(9))]?.th : null; return x && x !== 'khong' ? x : null; };
   const luotCua = (m: Moc) => (m.id ? luot.find((a) => a.id === m.id) : undefined);
   const dv = cy.baseline?.dauVao ?? null;
   const fmt = ratio ? pt : (v: number) => fmtBand(v)!;
-  const dung = (v: number | null, kv: number | null, con: Partial<O> = {}): O => ({ v, kv, chu: v != null ? fmt(v) : '', duoi: v != null && kv != null && v < kv, khuyet: '–', chuKhuyet: null, ...con });
+  const dung = (v: number | null, kv: number | null, con: Partial<O> = {}): O => ({ v, kv, chu: v != null ? fmt(v) : '', duoi: v != null && kv != null && v < kv - 1e-9, khuyet: '–', chuKhuyet: null, ...con });
   const nguong = luot.find((a) => a.nguongDat != null)?.nguongDat ?? null;
   const mucDat = ratio && nguong != null ? nguong * 100 : null;
   const o = (k: ChonKn, m: Moc): O => {

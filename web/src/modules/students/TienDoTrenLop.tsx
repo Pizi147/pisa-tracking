@@ -13,7 +13,7 @@ import { KhoaNho } from '../cases/FormPa.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, kiemBand, mondayOfDate, tenMon, tenMonNgan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
-import { OVERALL, type ChonKn } from './HanhTrinhKyNang.tsx';
+import { OVERALL, type ChonKn } from './hoSo/duLieuKn.ts';
 import { GhiVaoLtCu, LoTrinhCu } from './hoSo/loTrinhCu.tsx';
 
 /** `GET /students/:id/bai-tren-lop` (SV-BAI-LOP-2): kết quả tuỳ chọn — điểm / thang của bài HOẶC band; nhận xét tuỳ chọn (cần ít nhất một trong ba). */

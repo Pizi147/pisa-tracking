@@ -1,13 +1,10 @@
-import { NutKhongThi } from './NutKhongThi.tsx';
-import { soCuaKhoa } from '../congViec/lamTaiCho.ts';
 import { useState, type ReactNode } from 'react';
 import { invalidate } from '../../lib/api.ts';
 import { Link } from 'react-router-dom';
-import { CHU_DA_XONG, LOAI_HAN_CUA_VIEC, bacDu, chuKetQuaKyThi, chuTamDung, ngay, type TheYeuCauDto } from '@shared/domain/index.ts';
-import { IconNhom, thePhu } from '../congViec/DanhSachViec.tsx';
+import { CHU_DA_XONG, bacDu, chuKetQuaKyThi, chuTamDung, ngay, type TheYeuCauDto } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { LoiTaiNho, TargetText } from '../../ui/ui.tsx';
-import { ChipHan, Nhan, NhanLich } from '../../ui/Nhan.tsx';
+import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
 import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
@@ -97,84 +94,6 @@ export function DongThongTin({ tt, tvv, mon, coDuong, yThuc, onYThuc, thoiGian, 
       {phai && <span className="ml-auto">{phai}</span>}
     </div>
   </>;
-}
-
-/** Viên hạn (V22, ⑤ B1 `.han-v`): CÙNG `ChipHan vien` với dòng Công việc — đỏ quá hạn · vàng gần tới · xám chưa tới, chỉ màu. Không hạn → trống (trình đọc màn nghe). */
-function HanGap({ x }: { x: Viec }) {
-  if (!x.han) return <span className="sr-only">{t('không hạn')}</span>;
-  return <ChipHan vien loai={LOAI_HAN_CUA_VIEC[NHOM_PANEL[x.loai] ?? ''] ?? 'viec-van-hanh'} han={x.han} />;
-}
-
-/* ③ K1 `.vl-luoi .viec.dt-lop`: [ô vuông 28 | tên + lý do cạnh tên | hạn 150 | nút 118] từ 640 px, dòng 44 px (chủ SP 20/12); 375 [ô | tên + lý do, hạn dưới | ›] — chạm cả dòng. */
-const DONG_VIEC = 'grid min-h-[44px] grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2 text-left sm:grid-cols-[28px_minmax(0,1fr)_150px_118px] sm:px-4 sm:py-1';
-
-/**
- * THANH "VIỆC CẦN LÀM" (GD-7, mockup ③ K1 `.vl-hs` + ⑤ B — dòng việc chuẩn, lời 24): MỘT thẻ nhóm — dải "Việc cần làm · n việc · n quá hạn" rồi ĐỦ việc của
- * NGƯỜI XEM với em (máy chủ `viecHocVien.ts`: Case, Ý thức, Nhập điểm, Trả lời tình hình…), quá hạn lên đầu. Dòng: ô vuông · tên việc ngắn · thẻ phụ
- * (kỹ năng → kỳ / tuần → số) · viên hạn · nút động từ; lớp + tên em đã ở đầu hồ sơ nên không lặp ([XM-1]). Một cột (SUA-2211-B), không title trùng chữ nút.
- * Bấm dòng = panel việc tại chỗ (nơi gọi — `onLam`). Người xem không có việc → không vẽ (T72).
- */
-export function ThanhViec({ viec, onLam, dangMo }: {
-  viec: { cuaBan: Viec[]; nguoiKhac: Viec[] } | null | undefined; onLam: (x: Viec) => void;
-  /** Khoá việc đang mở trong panel — dòng tô nhấn. */
-  dangMo?: string | null;
-}) {
-  const ds = viec?.cuaBan ?? [];
-  if (!ds.length) return null;
-  const quaHan = ds.filter((x) => x.gap === 'qua-han').length;
-  return (
-    <section aria-label={t('Việc cần làm')} className="card overflow-clip p-0">
-      <h2 className="m-0 flex min-h-[44px] items-center gap-2 border-b border-l-[3px] pl-[13px] pr-2 text-[14px] font-bold leading-snug"
-        style={{ background: 'var(--surface-2)', borderBottomColor: 'var(--line)', borderLeftColor: 'var(--accent)' }}>
-        <svg viewBox="0 0 16 16" aria-hidden className="h-4 w-4 shrink-0 fill-none stroke-current text-[color:var(--accent)]" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><path d="M3 4l1.5 1.5L7 3M3 9l1.5 1.5L7 8M9 4.5h4M9 9.5h4M3 13h10" /></svg>
-        <span className="text-[color:var(--text)]">{t('Việc cần làm')}</span>
-        <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center whitespace-nowrap rounded border px-[7px] text-xs font-semibold tabular-nums text-[color:var(--text)]"
-          style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>{ds.length}<span className="max-sm:sr-only">&nbsp;{t('việc')}</span></span>
-        {quaHan > 0 && <span className="whitespace-nowrap text-[13px] font-bold tabular-nums text-late">{quaHan}<span className="max-sm:sr-only"> {t('quá hạn')}</span></span>}
-      </h2>
-      {/* SUA-2211-B (chủ SP 22/11 ý 2): một cột — dòng việc dàn hết chiều ngang như dòng ở Công việc (hai cột để một việc chỉ chiếm nửa trái). */}
-      <ul className="m-0 grid list-none p-0">
-        {ds.map((x, i) => (
-          <li key={x.key} className={`min-w-0 ${i > 0 ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
-            <DongViecHs x={x} onLam={onLam} dangMo={dangMo === x.key} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/** Một dòng việc: cả dòng bấm được (nút động từ bên phải cùng việc); việc không mở được tại hồ sơ → dòng chữ, không nút. */
-function DongViecHs({ x, onLam, dangMo }: { x: Viec; onLam: (x: Viec) => void; dangMo: boolean }) {
-  const chu = chuViec(x);
-  const nut = nutViec(x).replace(/ ›$/, '');
-  /* Tên việc thường bắt đầu bằng nhãn nút ("Ghi kết quả PA · Reading") → tên = nhãn, phần sau thành thẻ phụ; không thì đoạn đầu của chữ. */
-  const ten = chu.startsWith(nut) ? nut : chu.split(' · ')[0];
-  /* N126 ③: tên bậc trong thẻ phụ dạng ngắn ("RP2", "WL1"). */
-  const the = thePhu([chu.slice(ten.length).replace(/^[\s·]+/, ''), ...(x.the ?? []).map((th) => dichChu(th))]).map(bacDu);
-  const bam = x.mo ? () => onLam(x) : undefined;
-  return (
-    <div data-hd="hs-viec" data-khoa={x.key} onClick={bam}
-      className={`${DONG_VIEC} ${bam ? 'cursor-pointer hover:bg-[color:var(--accent-soft)]' : ''} ${dangMo ? 'bg-[color:var(--accent-soft)] shadow-[inset_3px_0_0_var(--accent)]' : ''}`}>
-      <span aria-hidden className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[color:var(--accent-soft)] text-[color:var(--accent)] max-sm:self-start"><IconNhom k="ca-lop" /></span>
-      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        {bam
-          ? <button type="button" aria-label={[ten, ...the].join(', ')} aria-expanded={dangMo} onClick={(e) => { e.stopPropagation(); bam(); }}
-              className="min-w-0 appearance-none border-0 bg-transparent p-0 text-left text-[14px] font-semibold leading-snug text-[color:var(--text)]">{ten}</button>
-          : <span className="text-[14px] font-semibold leading-snug text-[color:var(--text)]">{ten}</span>}
-        {the.length > 0 && <span className="min-w-0 break-words text-[13px] font-medium text-dim">{the.slice(0, 2).join(' · ')}</span>}
-        {/* SAU-THI-GON (chủ SP 21/11): "Cập nhật kết quả thi thật" (đã thi, chưa KQ) — "Không thi" bấm tại chỗ; chỉ khi việc mở được ở đây (người xem nhập được). */}
-        {x.loai === 'thi-that' && bam && soCuaKhoa(x.key) && <span className="flex self-center"><NutKhongThi cycleId={soCuaKhoa(x.key)!} /></span>}
-        <span className="mt-0.5 basis-full sm:hidden"><HanGap x={x} /></span>
-      </span>
-      <span className="max-sm:hidden"><HanGap x={x} /></span>
-      {bam ? <>
-        <span className="flex max-sm:hidden"><button type="button" tabIndex={-1} aria-hidden className="btn btn-sm h-[30px] min-h-[30px] w-full justify-center whitespace-nowrap px-2.5 text-[13px] font-semibold"
-          onClick={(e) => { e.stopPropagation(); bam(); }}>{nut}</button></span>
-        <span aria-hidden className="text-[14px] text-faint sm:hidden">›</span>
-      </> : <span />}
-    </div>
-  );
 }
 
 /** Loại việc hồ sơ → nhóm việc của Công việc (`PanelViec` mở đúng panel theo `group`). Không có ở đây → mở như cũ (tab / trang). */

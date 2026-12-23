@@ -249,15 +249,15 @@ export async function runPrHsmTests(t: YThucTestKit) {
   // ------------------------------------------------------------------ khối 6: hồ sơ HV › bảng Mock Test (đọc nguồn)
   check('HSM (6) · hồ sơ HV: bảng Mock Test một cột Kết quả (KetQuaDot), không attemptStatusLabel / "Hồ sơ đợt ›"', () => {
     const hs = docSach('web/src/modules/students/StudentDetailPage.tsx');
-    const bang = hs.slice(hs.indexOf('function IeltsAttempts'), hs.indexOf('function RatioAttempts'));
-    assert(bang.length > 100 && !/attemptStatusLabel\(/.test(bang) && !bang.includes('Hồ sơ đợt ›') && /<KetQuaDot|<KetQuaMt/.test(bang), 'IeltsAttempts');   // U02 (UA-Q4): `KetQuaMt` — đạt / SOS gọn, còn lại `KetQuaDot`
-    // PR-U12: nhãn tách ra NhanDot, dùng chung với bảng lớp thường
-    const nhan = hs.slice(hs.indexOf('function NhanDot'), hs.indexOf('function IeltsAttempts'));
+    /* 23/12 (mockup v57): bảng Mock Test riêng bỏ; các lần đo ở `hoSo/oDiem` + `hoSo/DiemKyNang`, kết quả vẫn một `KetQuaMt`. */
+    const moi = ['oDiem.tsx', 'DiemKyNang.tsx', 'BangHanhTrinh.tsx', 'duLieuKn.ts'].map((f) => docSach(`web/src/modules/students/hoSo/${f}`)).join('\n');
+    assert(!/attemptStatusLabel\(/.test(moi) && !moi.includes('Hồ sơ đợt ›') && (hs.match(/ketQuaMt=\{\(a\) => <KetQuaMt a=\{a\} \/>\}/g) ?? []).length === 2 && moi.includes('to={attemptHref(a)}'), 'một ô Kết quả; lượt là liên kết');
+    // PR-U12: nhãn ở NhanDot (bảng lớp thường)
+    const nhan = hs.slice(hs.indexOf('function NhanDot'), hs.indexOf('function GhiChuLoTrinh'));
     /* HSL-GON (chủ SP 05/11): ghi chú lịch ("dời S", "huỷ phần", "vắng W2 SEP", "Chưa tới tuần") chỉ ở màn Test — hồ sơ HV giữ "đã huỷ" (trạng thái cả lượt). */
-    assert(!/a\.doiKyNang|a\.huyPhan/.test(nhan) && /cancelled/.test(nhan) && /<NhanDot a=\{a\}/.test(bang) && /<Link/.test(bang), 'hồ sơ HV: không nhãn dời / huỷ phần; giữ đã huỷ; MT là liên kết');
-    assert(!hs.includes("t('Chưa tới tuần')"), 'hồ sơ HV còn ô "Chưa tới tuần"');
-    const hanhTrinh = docSach('web/src/modules/students/HanhTrinhKyNang.tsx');
-    assert(!hanhTrinh.includes('chuDoiVang') && !hanhTrinh.includes("t('dời {mon}'"), 'Hành trình / thẻ kỹ năng còn ghi chú vắng / dời');
+    assert(!/a\.doiKyNang|a\.huyPhan/.test(nhan) && /cancelled/.test(nhan) && /<NhanDot a=\{a\}/.test(hs), 'hồ sơ HV: không nhãn dời / huỷ phần; giữ đã huỷ');
+    assert(!hs.includes("t('Chưa tới tuần')") && !moi.includes("t('Chưa tới tuần')"), 'hồ sơ HV còn ô "Chưa tới tuần"');
+    assert(!moi.includes('chuDoiVang') && !moi.includes("t('dời {mon}'"), 'Hành trình / thẻ kỹ năng còn ghi chú vắng / dời');
     for (const f of ['web/src/modules/classes/BangHoSoLop.tsx', 'web/src/modules/classes/BangDiemLopThuong.tsx']) {
       const s = docSach(f);
       assert(!s.includes('chuDoiVang') && !s.includes("t('Tuần Test môn này')") && !s.includes("t('Chưa có điểm')}</span>"), `${f}: ô điểm hồ sơ lớp còn ghi chú lịch`);

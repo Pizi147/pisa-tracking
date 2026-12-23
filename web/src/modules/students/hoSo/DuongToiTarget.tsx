@@ -7,7 +7,7 @@ import { useApi } from '../../../lib/useApi.ts';
 import { IconCo, IconGap } from '../../../ui/BieuTuong.tsx';
 import { NhanLich } from '../../../ui/Nhan.tsx';
 import { HopLich, type DongLichSu, type HangHien, type LuuBody } from '../HangLichThi.tsx';
-import { thiThatCua, thiThatTruocCua, type LoTrinhD, type ThiThatD } from '../HanhTrinhKyNang.tsx';
+import { thiThatCua, thiThatTruocCua, type LoTrinhD, type ThiThatD } from './duLieuKn.ts';
 
 /**
  * SỐ ĐẦU TRANG + ĐƯỜNG TỚI TARGET (N354, N373, mockup `thiet-ke/v57/ho-so-hv.html` `dauSo`, `mocDo`, `duongTg`): Overall gần nhất · Kỳ vọng · Thiếu nhiều nhất, dưới là

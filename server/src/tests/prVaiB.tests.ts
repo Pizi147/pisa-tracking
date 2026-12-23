@@ -545,11 +545,12 @@ export async function runPrVaiBTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ khối 10 · Hành trình web: thẻ chương thay Lịch sử lớp (mockup 26 bản 2)
-  check('VAI-b (10) · Quét mã: HanhTrinh.tsx không còn "Mốc học tập", nút "Giai đoạn"; StudentDetailPage không còn LichSuLop / Episode; LichSuLop.tsx, lichSuLop.ts đã xoá; chương dùng duongDotTest', () => {
+  check('VAI-b (10) · Quét mã: bảng Hành trình không còn "Mốc học tập", nút "Giai đoạn"; StudentDetailPage không còn LichSuLop / Episode; LichSuLop.tsx, lichSuLop.ts đã xoá; chương dùng duongDotTest', () => {
     const doc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8');
-    const ht = doc('web/src/modules/students/HanhTrinh.tsx');
+    const ht = doc('web/src/modules/students/hoSo/BangHanhTrinh.tsx');   // 23/12: thay HanhTrinh.tsx
     assert(!/Mốc học tập/.test(ht) && !/BoLocDoan ariaLabel="Giai đoạn"/.test(ht) && !/nhanGiaiDoan/.test(ht), 'HanhTrinh còn Mốc học tập / nút giai đoạn');
-    assert(/<ChuongLop /.test(ht) && /scrollIntoView/.test(ht), 'HanhTrinh chưa vẽ chương / bấm chương chưa cuộn tới trục');
+    /* 23/12: bấm chương = xem lộ trình có lớp đó (trang hồ sơ đổi lộ trình), không còn trục để cuộn tới. */
+    assert(/<ChuongLop [^\n]*onChon=\{onChon\}/.test(ht) && /<LopDaHoc [^\n]*onChon=\{\(c\) =>[^\n]*chonLt\(x\.id\)/.test(doc('web/src/modules/students/StudentDetailPage.tsx')), 'chưa vẽ chương / bấm chương chưa sang lộ trình đó');
     const sd = doc('web/src/modules/students/StudentDetailPage.tsx');
     assert(!/LichSuLop|function Episode|episodes=/.test(sd), 'StudentDetailPage còn LichSuLop / Episode');
     for (const f of ['web/src/modules/students/LichSuLop.tsx', 'server/src/classes/lichSuLop.ts']) assert(!fs.existsSync(path.join(REPO, f)), `${f} chưa xoá`);
@@ -609,13 +610,9 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     assert(d.chuKhoangDung({ tu: '2026-07-20', den: null }, h) === 'từ W4 JUL', 'đang dừng');
   });
 
-  check('VAI-b (11) · Quét mã HanhTrinh: không "n/16", không "Overall", không <svg> viết tay; chú giải ≤ 9 mục; điểm chuỗi qua duongDotTest', () => {
-    const ht = fs.readFileSync(path.join(REPO, 'web/src/modules/students/HanhTrinh.tsx'), 'utf8');
-    assert(!/\/16\b|Overall|<svg/.test(ht), 'HanhTrinh còn n/16 / Overall / svg viết tay');
-    const cg = ht.slice(ht.indexOf('function ChuGiai'));
-    const muc = (cg.slice(cg.indexOf('const muc'), cg.indexOf('\n  ];')).match(/^ {4}\[/gm) ?? []).length;
-    assert(muc > 0 && muc <= 9, `chú giải ${muc} mục`);
-    assert(/duongDotTest\(/.test(ht), 'điểm chuỗi chưa qua duongDotTest');
+  check('VAI-b (11) · Quét mã bảng Hành trình: không "n/16", không <svg> viết tay (23/12: chú giải và chuỗi điểm bỏ theo lưới cũ)', () => {
+    const ht = fs.readFileSync(path.join(REPO, 'web/src/modules/students/hoSo/BangHanhTrinh.tsx'), 'utf8');
+    assert(!/\/16\b|<svg/.test(ht), 'bảng Hành trình còn n/16 / svg viết tay');
   });
 
   // ------------------------------------------------------------------ khối 12 · bấm thử (Task 12)

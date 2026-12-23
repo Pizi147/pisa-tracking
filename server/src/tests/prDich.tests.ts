@@ -142,7 +142,7 @@ export async function runPrDichTests(t: any) {
     assert(o.includes('if (!moDuoc(cell))') && /attemptId: d\.id/.test(o), 'ODiemMt phải mở hộp khi moDuoc; nguCanhChiTiet phải có attemptId');
     assert((doc('web/src/modules/fasttrack/ODiemLon.tsx').match(/moDuoc/g) ?? []).length >= 3, 'ô lớn (hồ sơ MT, Lộ trình) phải mở hộp khi moDuoc');
     assert(/attemptId: row\.attemptId/.test(doc('web/src/modules/cham/MotKyNang.tsx')), 'MotKyNang thiếu attemptId cho hộp (nút Dịch, Lịch sử)');
-    for (const tep of ['web/src/modules/students/StudentDetailPage.tsx', 'web/src/modules/classes/BangHoSoLop.tsx', 'web/src/ui/BangLuotPanel.tsx', 'web/src/modules/students/HanhTrinhKyNang.tsx']) {
+    for (const tep of ['web/src/modules/students/hoSo/oDiem.tsx', 'web/src/modules/classes/BangHoSoLop.tsx', 'web/src/ui/BangLuotPanel.tsx']) {   // 23/12: ô điểm hồ sơ HV ở hoSo/oDiem
       assert(doc(tep).includes('<NutDiemMt'), `${tep}: ô điểm MT chưa mở hộp chấm (NutDiemMt)`);
     }
     const nut = doc('web/src/modules/fasttrack/NutDiemMt.tsx');
