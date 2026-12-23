@@ -26,6 +26,22 @@ Mockup: `thiet-ke/v58/bao-giao-viec.html` (chủ SP duyệt "Cả 11", 23/12). N
 | Bỏ tick ô giao việc trên form | Lưu ngay, không giao việc | Giữ, không hộp |
 | Hoàn tác sau khi lưu | Có | Giữ |
 
+## Hộp Lưu phân công, Chờ đổi (N382, khung v61): TRƯỚC → SAU
+
+| Thao tác | Trước | Sau |
+|---|---|---|
+| Ô tick của mỗi ô đổi | "Tạo việc bàn giao · báo BPXL", dòng riêng | "Giao việc", cuối dòng ô đổi; tick ban đầu như cũ |
+| Hiệu lực | Hai khung chọn, có ngày và câu giải thích | Một hàng Hôm nay / Từ tuần + ô tuần; bấm hoặc gõ ô tuần tự chọn "Từ tuần" |
+| Việc sẽ giao | Kể trong từng ô đổi + dòng tổng góp ý | Mỗi việc một dòng, mọi lớp gộp chung: Bàn giao, Nhận thông tin · người · hạn |
+| Case, PA | Câu dài dưới từng ô đổi | "2 Case · {GV cũ} giữ tới hết kỳ cuối", "1 Case, 1 PA · {GV mới} nhận ngay" |
+| GV cũ đã nghỉ | Câu giải thích | "(đã nghỉ)" cạnh tên; dòng Bàn giao ghi GVCN / Head viết thay |
+| Việc bàn giao cũ còn mở | Câu giải thích | Bàn giao · người đang giữ · "Huỷ" / "Đổi người nhận" |
+| Quay lại sửa, ✕, Esc, chờ 5 giây, nhớ Hiệu lực, vị trí hộp | Có | Giữ |
+| Chờ đổi: Đổi mốc, Huỷ lịch đổi | Có | Giữ; nút Huỷ không kể lại môn |
+| Số ô đổi / HV, dòng "còn xem lớp", "mốc khác" | Trong hộp | BỎ khỏi hộp; hai câu sau vào trợ giúp Phân công GV |
+
+Khác khung: chọn "Từ tuần" thì dòng PA ghi "nhận từ {tuần}" vì PA chỉ chuyển ở mốc đó (khung không vẽ ca này).
+
 ## Truy vết khung v58 → thành phần
 
 | Khung | Thành phần | |

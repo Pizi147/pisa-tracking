@@ -1,4 +1,4 @@
-# Bàn giao Đợt 13 (Việc 1–9)
+# Bàn giao Đợt 13 (Việc 1–10)
 
 Nhánh `claude/dot-13-giao-viec-19e4a0`. Chưa push, chưa mở PR. Bảng thao tác, câu hỏi logic, tốc độ: `khop-khac.md`.
 
@@ -16,6 +16,7 @@ Nhánh `claude/dot-13-giao-viec-19e4a0`. Chưa push, chưa mở PR. Bảng thao 
 | 7 · Hộp báo giao việc (N367) | `0d41fc7c6` | Hộp dùng chung, gắn vào Chuyển lớp một và nhiều HV. |
 | 8 | `769a6454e` | Kết thúc học, Lộ trình mới, Đổi GV, Thu hồi. |
 | 9 | `55791447e`, `d5b50ef56`, `d5195ae48` | Thêm HV, Quay lại học, Bước tiếp, Lộ trình mới sang lớp khác, Chốt Cuối khoá. |
+| 10 · Gọn hộp Lưu phân công (N382) | commit "Đợt 13: hộp Lưu phân công gọn lại" | Theo khung v61, cả hộp Chờ đổi. Máy chủ và dữ liệu gửi không đổi. Dòng việc gộp bằng hàm thuần `viecLuuPc`, `casePaLuuPc` (`shared/domain/phanCongGv.ts`), có phép kiểm so với việc thật sinh ra. |
 
 ## Phép kiểm đã chạy
 
@@ -168,7 +169,7 @@ Không còn mục nào.
 - Lưu trữ: bấm "Xem thêm" đẩy dòng đang đọc xuống khoảng 380 px; việc của 2 HV trống cột Lớp.
 - Rớt mạng sau khi máy chủ đã lưu: hộp nói "chưa chuyển", Thử lại thì hỏi Lưu đè chính mình.
 - Đang theo dõi: vài dòng tên việc nằm ở cột HV, một sự kiện hai dòng.
-- Hộp Đổi GV nằm góc trên trái, ghi "1 việc" nhưng kể 2. Tiêu đề "Lộ trình mới và giao 2 việc" nên là "Mở lộ trình mới và giao 2 việc".
+- Tiêu đề "Lộ trình mới và giao 2 việc" nên là "Mở lộ trình mới và giao 2 việc".
 - Thu hồi: dòng Quy chế lặp với ô tick; việc nằm trong dòng gộp hạn 18/12 trong khi hạn thật 27/12.
 - Hoàn tác Kết thúc học: TVV, BPXL còn 3 tin. Lớp cũ không có dấu HV sắp chuyển.
 - Trang Cuối khoá: ô Tuần cắt mất số cuối của năm ("W3 JAN 202") ở 1440, có từ trước.
@@ -179,6 +180,13 @@ Không còn mục nào.
 - **Lộ trình mới:** chọn lớp khác hoặc tích "Tạo việc" mà xem trước chưa về hay bị lỗi thì vẫn lưu được, việc giao mà không báo. Nay khoá nút; lỗi thì chân panel hiện lỗi + Thử lại. Giữ lớp và không tích thì không khoá. Đã thử tải chậm, lỗi, Thử lại ở ca giữ lớp + "Tạo việc"; ca sang lớp khác dùng chung điều kiện, chưa mở riêng.
 - Kết thúc học, Quay lại học, Bước tiếp, Sau thi, Cuối khoá: đọc mã, không dính lỗi này (danh sách việc về cùng dữ liệu của hộp).
 - **Phép kiểm "-" (N363):** GV, GVCN lớp cũ gõ rồi gỡ "-" ở MT của lộ trình đã kết thúc: được phép, không việc, chuông, Case; lộ trình đang học không đổi. `prDot13` 412 đạt.
+
+## Hộp Lưu phân công (Việc 10)
+
+- Mở trên bản chép, 1440: đổi một ô, bỏ tick, bấm ô tuần, Case và PA, từ tuần, GV cũ đã nghỉ, việc cũ còn mở, ba lớp, Chờ đổi, Đổi mốc, nền tối; ở Phân công GV và panel Thông tin lớp. Không lỗi mã. "GV cũ đã nghỉ" là tự đặt trên bản chép.
+- Chưa thấy trên màn: "Bàn giao … Huỷ" (đổi về đúng GV cũ), Head viết thay; có phép kiểm hàm.
+- `kiem.mjs` trên `HopLuuPhanCong.tsx`: 2 chỗ. Ô tuần có onClick là báo nhầm (bàn phím chọn được bằng nút Từ tuần hoặc gõ thẳng); dấu ⚠ ở dòng "chưa đổi được" có từ trước. Các dòng còn lại ở `index.css` nằm ngoài khối đã sửa.
+- PTA rà đạt quyền sửa Case lộ trình cũ ở `18798a814`.
 
 ## Còn lại của đợt
 

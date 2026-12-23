@@ -42,7 +42,7 @@ export const HD_BPXL: HuongDan = {
       /* LPB-0 (N73): việc "Nhận thông tin" — em chuyển lớp (theo lớp đích) / đổi GV có bàn giao. */
       id: 'nhan-tin', ten: 'Nhận thông tin chuyển lớp, đổi GV', nhom: 'lich', viecWeb: ['nhan_tin'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Hồ sơ & lộ trình › Chuyển lớp', duong: CV },
-      khiCo: 'Head ra quyết định chuyển lớp "Từ tuần …" (lớp bạn nhận xếp lịch) hoặc đổi GV có tích "Tạo việc bàn giao".',
+      khiCo: 'Head ra quyết định chuyển lớp "Từ tuần …" (lớp bạn nhận xếp lịch) hoặc đổi GV có tích "Giao việc".',
       buoc: ['Mở dòng <b>Nhận thông tin</b>, xem bảng HV (lớp cũ → lớp mới, tuần bắt đầu, lịch Mock) hoặc cặp GV.', 'Bấm <b>Xác nhận đã nhận</b>.'],
       xong: 'Việc Xác nhận; HV chuyển sau sẽ vào việc mới.',
       sai: 'Bấm <b>Hoàn tác</b> hoặc <b>Mở lại</b>.',

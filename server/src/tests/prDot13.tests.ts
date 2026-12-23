@@ -740,11 +740,25 @@ export async function runPrDot13Tests(t: any) {
       return { classId: id, slots: ds.map((r) => ({ userId: r.skill === 'reading' && !r.is_core ? moi : r.user_id, skill: r.skill, isCore: r.is_core === 1 })) };
     });
     const xem = pcg.xemTruocLuu(P.mbManager, { lop }).lop as { classId: number; bpxl: string | null }[]; xoaNho();
-    const m = one('SELECT COALESCE(MAX(id), 0) n FROM viec_nhan_tin').n;
+    const m = one('SELECT COALESCE(MAX(id), 0) n FROM viec_nhan_tin').n, mb = one('SELECT COALESCE(MAX(id), 0) n FROM ban_giao_gv').n;
     pcg.luuPhanCong(P.mbManager, { lop }); xoaNho();
     const that = all("SELECT v.class_id, u.full_name n FROM viec_nhan_tin v JOIN users u ON u.id = COALESCE(v.phu_trach_id, v.nguoi_luat) WHERE v.id > ? AND v.loai = 'doi_gv'", m);
+    /* N382: dòng Bàn giao trong hộp = đúng những người vừa nhận việc bàn giao. */
+    const hop = dm.viecLuuPc(xem.flatMap((l: any) => l.cap.map((c: any) => ({ ...c, bpxl: l.bpxl, head: l.head, giao: true }))), TODAY, TODAY, (id: number) => one('SELECT full_name n FROM users WHERE id = ?', id).n);
+    const viet = all('SELECT DISTINCT u.full_name n, b.han FROM ban_giao_gv b JOIN users u ON u.id = b.nguoi_lam WHERE b.id > ?', mb);
+    assert(viet.length > 0 && viet.every((v) => v.han === hop[0].han) && [...hop[0].nguoi].sort().join() === viet.map((v) => v.n).sort().join(), JSON.stringify({ hop, viet }));
     assert(that.length === ls.length && that.every((v) => xem.find((x) => x.classId === v.class_id)?.bpxl === v.n), JSON.stringify({ xem: xem.map((x) => [x.classId, x.bpxl]), that }));
   }));
+  check('N382 · Hộp Lưu phân công: việc gộp theo người, bỏ tích hết thì không việc; GV cũ nghỉ thì GVCN / Head viết; việc cũ còn mở không thành việc mới; Case, PA gộp theo người', () => {
+    const ten = (id: number | null) => `N${id}`, goc = { khoa: 'reading', nhan: 'R', nguoiCu: 1, nguoiMoi: 2, soCase: 3, soGiu: 2, soTha: 1, soPa: 1, nguoiGiu: [1], suaNham: false, nguoiViet: { loai: 'gv-cu', id: 1 }, cotMo: null, bpxl: 'X', head: 'H', giao: true };
+    const v = (ds: any[], hl = TODAY) => dm.viecLuuPc(ds, hl, TODAY, ten), sau = addDays(dm.mondayOfDate(TODAY), 14);
+    const hai = v([goc, { ...goc, khoa: 'writing_1' }, { ...goc, bpxl: 'Y', nguoiViet: { loai: 'gvcn', id: 5 } }, { ...goc, nguoiViet: { loai: 'ql', id: null } }, { ...goc, nguoiViet: { loai: 'gv-cu', id: 9 }, cotMo: { nguoiCuViec: 7, veLai: true } }]);
+    assert(JSON.stringify(hai.map((x: any) => x.nguoi)) === '[["N1","GVCN N5","Head H"],["X","Y"]]', JSON.stringify(hai));
+    assert(v([{ ...goc, giao: false }]).length === 0 && v([{ ...goc, cotMo: { nguoiCuViec: 7, veLai: false } }]).length === 0, 'bỏ tích / việc cũ còn mở vẫn kể việc');
+    assert(v([goc], sau).every((x: any) => x.han === addDays(sau, -1)) && hai[0].han === dm.hanViecBanGiaoGv(TODAY, TODAY) && hai[1].han === dm.hanNhanTinDoiGv(TODAY, TODAY), 'hạn khác hàm máy chủ');
+    const c = (ngayNay: boolean) => JSON.stringify(dm.casePaLuuPc([goc, goc], ngayNay).map((x: any) => [x.giu, x.ai, x.soCase, x.soPa]));
+    assert(c(true) === '[[true,[1],4,0],[false,[2],2,2]]' && c(false) === '[[true,[1],6,0],[false,[2],0,2]]', c(true) + c(false));
+  });
   check('N367 · Đổi GV: người bàn giao và BPXL mỗi người một tin mỗi lần lưu (hai lớp vẫn một tin); người bấm không nhận; Hoàn tác / huỷ lịch gỡ tin, Hoàn tác huỷ thì tin về', () => {
     const ls = all(`SELECT DISTINCT c.id FROM classes c JOIN teacher_assignments a ON a.class_id = c.id AND a.status = 'active' AND a.skill = 'reading' WHERE c.branch_id = ? AND c.status != 'finished' AND c.is_fast_track = 1
       AND EXISTS (SELECT 1 FROM enrollments e WHERE e.class_id = c.id AND e.status = 'active') ORDER BY c.id LIMIT 2`, one('SELECT branch_id b FROM classes WHERE id = ?', L).b).map((r) => r.id as number);

@@ -1,4 +1,4 @@
-/** LPB-2b (N73, mockup v28 L1 / L2): dòng + bối cảnh Trao đổi với PH · Chuyển lớp, "Sau khi lưu · việc tự giao", ô tích Lưu phân công. Khoá = chữ Việt trên web. */
+/** LPB-2b (N73, mockup v28 L1 / L2): dòng + bối cảnh Trao đổi với PH · Chuyển lớp, "Sau khi lưu · việc tự giao". Khoá = chữ Việt trên web. */
 import type { Dich } from '../en.ts';
 
 export const EN_LPB2B = {
@@ -8,8 +8,6 @@ export const EN_LPB2B = {
   'thứ Hai {ngay}': (b) => `Monday ${b.ngay}`,
   'GV bộ môn': 'Subject teachers',
   'Chuyển hôm nay: không sinh việc Trao đổi với PH, Nhận thông tin.': 'Moving today: no Talk with parents or Receive info task is created.',
-  'Tạo việc bàn giao · báo BPXL': 'Create handover task · tell the scheduler',
-  'Không tạo việc nào cho cặp này': 'No task is created for this pair',
   /* N153 ① (chủ SP 08/12): nhãn sau thi thật — một hàm `chuSauThi`. */
   'Thi thật xong · chờ KQ': 'Exam done · awaiting result',
   'Thi thật xong · chờ bước tiếp': 'Exam done · awaiting next step',
@@ -19,5 +17,4 @@ export const EN_LPB2B = {
   /* N153 ③: Xoá việc Bàn giao (⋯ đầu panel). */
   'Đã xoá việc Bàn giao': 'Handover task deleted',
   'Mỗi HV một việc. Bấm Ghi mở khay của HV đó; lưu xong HV rời danh sách.': 'One task per student. Log opens that student’s tray; once saved the student leaves the list.',
-  'Bàn giao · hạn {ngay}': (b) => `Handover · due ${b.ngay}`,
 } satisfies Record<string, Dich>;
