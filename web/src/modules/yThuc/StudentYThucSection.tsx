@@ -223,7 +223,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
   const dongTh = d.tinhHinh.filter((x) => x.trangThai === 'mo').map((x) => ({ x, xl: daXuLyTinhHinh(x, homNay), tom: tomCua('tinh_hinh', String(x.id)) }));
   const soLuotMo = (coord.data?.rows ?? []).filter((r) => !r.summary.complete).length;
   const soTh = dongTh.length + soLuotMo;
-  const hanTom = (ds: readonly (TomTuyen | null | undefined)[]) => ds.map((x) => x?.dangO?.han);
+  const hanTom = (ds: readonly (TomTuyen | null | undefined)[]) => ds.map((x) => x?.dangO);
 
   /* ---------------- Lịch sử vi phạm (bảng 4 cột; lọc loại · nhóm) ---------------- */
   const loaiCua = (x: DongThoiGianYt): Exclude<LocLs, 'tat-ca'> => (x.loai === 'vi-pham' && x.chiNhac && !x.rutLuc ? 'nhac-nho' : 'vi-pham');

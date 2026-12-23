@@ -225,7 +225,7 @@ export function ChipSoQuaHan({ n }: { n: number }) {
 /** PR-62 (K8): panel của việc ĐÃ XONG — hạn trong panel vẽ thường (không đỏ / ⚠); `PanelViec` bọc khi `it.xong`, kèm hạn của chính việc đó
  *  (ô Hạn đầu panel Case đọc hạn này, không đọc hạn "việc tiếp" của Case). */
 export const HanViecXong = createContext<{ han: string | null } | null>(null);
-export function ChipHan({ loai, han, gio, chuThuong = false }: { loai: DeadlineKind; han: string | null; /** N326: giờ của hạn. */ gio?: string | null;
+export function ChipHan({ loai, han, gio, gioMau, chuThuong = false }: { loai: DeadlineKind; han: string | null; /** N326: giờ của hạn. */ gio?: string | null; /** N394: giờ chỉ để tô màu, không in. */ gioMau?: string | null;
   /** Giữ cho chỗ gọi cũ — mọi nơi nay chỉ ngày tô màu. */
   chuThuong?: boolean;
   /** Giữ cho chỗ gọi cũ (viên xám cột hạn) — NHẸ HƠN: hạn không còn là viên, cùng dáng chữ. */
@@ -234,7 +234,7 @@ export function ChipHan({ loai, han, gio, chuThuong = false }: { loai: DeadlineK
   const xong = !!useContext(HanViecXong);
   if (!han) return null;
   const v = deadlineView({ kind: loai, due: han, today: homNay });
-  const muc = xong || loai === 'du-kien-ket-thuc' ? 'xa' : mucHan(han, homNay, gio, gioNay);
+  const muc = xong || loai === 'du-kien-ket-thuc' ? 'xa' : mucHan(han, homNay, gio ?? gioMau, gioNay);
   return (
     <span title={xong ? undefined : v.text} className={`inline-flex min-h-[22px] shrink-0 items-center whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[muc]}`}>
       <DauHan muc={muc} /><span>{ngayNgan(han)}<GioHan gio={gio} /></span>

@@ -10568,6 +10568,9 @@ await runPrDot17Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY,
 /* Đợt 19 (N385): đường đọc database — đọc thẳng Turso, gửi trước, gói dòng, sai số tham số. */
 const { runPrDot19Tests } = bocTep('prDot19', await import('./prDot19.tests.ts'));
 await runPrDot19Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* N394: hạn có ngày và giờ đúng khi trang để mở (sang ngày mới, tới giờ hạn) + chỗ máy chủ trước bỏ giờ. */
+const { runPrGioHanTests } = bocTep('prGioHan', await import('./prGioHan.tests.ts'));
+await runPrGioHanTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

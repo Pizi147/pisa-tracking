@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, datKhiDanhMucDoi, invalidateAll } from './api.ts';
 import { getChung } from './useApi.ts';
 import { phienSauKhiTai } from './luuChac.ts';
+import { chayDongHo, khopGio, quaNgay } from './dongHo.ts';
 import { datNguoiDungKhung } from '../ui/CongTacKhung.tsx';
 import { quaRoiNhap } from '../ui/chanRoiNhap.tsx';
 import { dongBoNgonNgu } from './ngonNgu.ts';
@@ -47,6 +48,8 @@ export type Session = {
   grants?: Grant[];
   assignments?: Assignment[];
   demoDate: string;
+  /** N394: giờ máy chủ lúc trả phiên (ms) + đang đặt ngày demo — đồng hồ chung `dongHo.ts`. */
+  bayGio?: number; ngayDemo?: boolean;
   scenario: string;
   needsSeed?: boolean;
   /** Trang mở đầu theo vai trò — chỉ đổi điểm vào, không đổi quyền. */
@@ -121,7 +124,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const kq = phienSauKhiTai(cu, moi);
       /* Người khác đăng nhập vào hộp đăng nhập lại → tải lại cả trang về trang đầu của họ: không giữ dữ liệu / chữ của người trước. */
       if (kq === 'doi-nguoi') { window.location.assign(moi.landing ?? '/'); return; }
-      if (cu?.hetPhien && !kq.hetPhien) invalidateAll();   // cùng người vào lại: các khối vừa gặp 401 tải lại; ô đang gõ không đụng
+      khopGio(moi);
+      /* Cùng người vào lại: các khối vừa gặp 401 tải lại; sang ngày mới (N394): số quá hạn, thứ tự theo ngày mới. Ô đang gõ không đụng. */
+      if ((cu?.hetPhien && !kq.hetPhien) || quaNgay(cu, kq)) invalidateAll();
       setSession(kq);
     } catch (e) {
       /*
@@ -138,6 +143,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [setSession]);
 
   useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => chayDongHo(() => void reload()), [reload]);
   useEffect(() => {
     const f = (e: StorageEvent) => { if (e.key === KHOA_CHU_PHIEN) void reload(); };
     window.addEventListener('storage', f);
@@ -168,6 +174,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setLoading(true);
     const s = await api.get<Session>('/demo/session');
+    khopGio(s);
     setSession(s);
     setLoading(false);
     navigate(s.landing ?? '/', { replace: true });
