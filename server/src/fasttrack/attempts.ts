@@ -50,7 +50,7 @@ import { dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { sExCuaHv } from '../cham/sExpert.ts';
-import { MT0_THEO_EM_SQL, MT_THEO_EM_SQL, dauVaoTuMt0, finalLenFt } from './mt0.ts';
+import { tuanKnSql, MT0_THEO_EM_SQL, MT_THEO_EM_SQL, dauVaoTuMt0, finalLenFt } from './mt0.ts';
 import { LT_DONG_SQL, MOC_N199_SQL, chanLtDong, choDiemLtDong, khoaLtDong, luotLtChiXem, luotLtDong, nhanLoTrinhCua } from './loTrinhDong.ts';
 import { fmtBand, thoiGianThongBao } from '../../../shared/domain/display.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
@@ -3076,8 +3076,7 @@ export function hangLuoiFt(p: Principal, attemptId: number, classId: number, tod
 }
 
 /** OV-14c: tuần thi của ô S (lịch riêng của kỹ năng, không có thì tuần của lượt) — mảnh SQL dùng alias `a`, `pr` của `ATTEMPT_SELECT`. */
-const TUAN_S_SQL = `COALESCE((SELECT kp.week_start FROM attempt_skills k JOIN report_periods kp ON kp.id = k.planned_period_id
-    WHERE k.attempt_id = a.id AND k.skill = 'speaking'), pr.week_start)`;
+const TUAN_S_SQL = tuanKnSql('a.id', `'speaking'`, 'pr.week_start');
 
 /**
  * OV-14c (chủ SP 18/10) — HÀNG ĐỢI "CHẤM SPEAKING" của GV Speaking ở Công việc: mỗi dòng một em = ô S Mock ở lớp FT `lopFtChoGvSpeaking`.

@@ -1,3 +1,4 @@
+import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { boLeadTvv, cnLuatChon, coBoChonNguoi, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { ENTRY_SKILLS, HAN_HANG, chenHan, daQuaHan, hanKqPaHieuLuc, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay, type LoaiBaoPh } from '../../../shared/domain/index.ts';
@@ -544,7 +545,7 @@ const COT_CASE = `COALESCE(sc.student_id, a.student_id) AS eff_student_id,
               EXISTS (SELECT 1 FROM viec_han_lan hl WHERE hl.loai IN ('cho_chuyen', 'cho_khep') AND hl.viec_id = sc.id) AS cho_chuyen,
               COALESCE(ac.branch_id, cc.branch_id) AS eff_branch_id,
               COALESCE(ac.code, cc.code) AS class_code,
-              s.full_name, a.attempt_no, a.kind AS attempt_kind, sc.han_xac_nhan AS due, rp.week_start AS tuan_thi`;
+              s.full_name, a.attempt_no, a.kind AS attempt_kind, sc.han_xac_nhan AS due, ${tuanKnSql('a.id', 'sc.topic', 'rp.week_start')} AS tuan_thi`;
 /** TL-VIEC: Case chưa có người — cùng WHERE với `caseChuaCoNguoi` (L1: chủ đã nghỉ cũng là chưa có người). Hàm: đọc `KHONG_CHU_SQL` lúc chạy (vòng nạp module). */
 const chuaCoNguoi = () => `(${KHONG_CHU_SQL} AND sc.tam = 0 AND ${HV_DANG_HOC_SQL('s')})`;
 /* OV-9: Case nhẹ (KCK) không bắt Thêm PA, không hạn · OV-13a: Case tạm chờ chốt · K3-41: em Tạm dừng dừng hạn. */
@@ -935,7 +936,7 @@ export const cauPaGhiKetQua = (them = '', cot = '') =>
               COALESCE(cur.class_id, a.class_id) AS eff_class_id,   -- PR-PA (§8): lớp HIỆN TẠI trước, như LOP_CUA_CASE
               COALESCE(cc.branch_id, ac.branch_id) AS eff_branch_id,
               COALESCE(cc.code, ac.code) AS class_code,
-              s.full_name, a.attempt_no, a.kind AS attempt_kind, rp.week_start AS tuan_thi   -- tuần thi của bài sinh Case (Công việc ghi "W3 AUG - MT2 · …", như Mô tả Case); 0 câu thêm
+              s.full_name, a.attempt_no, a.kind AS attempt_kind, ${tuanKnSql('a.id', 'sc.topic', 'rp.week_start')} AS tuan_thi   -- tuần thi của bài sinh Case (Công việc ghi "W3 AUG - MT2 · …", như Mô tả Case); 0 câu thêm
          FROM case_interventions iv
          JOIN sos_cases sc ON sc.id = iv.case_id
          LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id

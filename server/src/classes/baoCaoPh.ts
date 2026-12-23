@@ -4,6 +4,7 @@
  * Đợt TÍNH KHI ĐỌC từ lịch lớp (`dsDotLop`) — không lưu sẵn. Em trong đợt = em đang học lớp lúc hạn (đợt còn mở: hôm nay), còn đang học (`HV_DANG_HOC_SQL`).
  * Turso: mở tab ≈ 6 câu (lớp đã nhớ, tiến độ, phân công, em, bản ghi đợt); mở panel ≈ 5 câu (+ điểm gốc một câu); lưu một ô = 1 ghi + 1 nhật ký.
  */
+import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { DS_JSON, chenNhieuDong, db, theoLoJson, tx } from '../db.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
@@ -502,7 +503,7 @@ export function diemGoc(c: Lop, d: DotBc, phanKhoa: string, emIds: readonly numb
   const cp = !ft && d.loai === 'thang';   // KET-PET-BC: đợt tháng lớp liên tục = Checkpoint của lớp có tuần thi trong tháng
   const trongHan = '(pr.week_start IS NULL OR pr.week_start <= ?)';
   const rows = db().prepare(
-    `SELECT a.student_id, a.kind, a.attempt_no, a.target_at_attempt, a.created_at, COALESCE(a.route_at_attempt, cy.route) AS route, pr.week_start, sc.band, sc.raw_score, sc.raw_total
+    `SELECT a.student_id, a.kind, a.attempt_no, a.target_at_attempt, a.created_at, COALESCE(a.route_at_attempt, cy.route) AS route, ${tuanKnSql('a.id', 'sc.skill', 'pr.week_start')} AS tuan, sc.band, sc.raw_score, sc.raw_total
        FROM assessment_attempts a JOIN assessment_scores sc ON sc.attempt_id = a.id AND sc.skill = ?
        LEFT JOIN learning_cycles cy ON cy.id = a.cycle_id LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
       WHERE a.student_id IN (${DS_JSON}) AND a.status != 'cancelled'
@@ -514,8 +515,8 @@ export function diemGoc(c: Lop, d: DotBc, phanKhoa: string, emIds: readonly numb
   for (const r of rows) {
     if (out.has(r.student_id)) continue;   // mới nhất trước
     out.set(r.student_id, ft
-      ? { so: r.band, tong: null, kyVong: kyVongCuaLuot(r), nguong: null, luot: `MT${r.attempt_no}`, tuan: r.week_start ?? null }
-      : { so: r.raw_score, tong: r.raw_total ?? null, kyVong: null, nguong, luot: r.kind === 'progress' ? 'Progress' : r.kind === 'checkpoint' ? `Checkpoint ${r.attempt_no}` : 'Final', tuan: r.week_start ?? null });
+      ? { so: r.band, tong: null, kyVong: kyVongCuaLuot(r), nguong: null, luot: `MT${r.attempt_no}`, tuan: r.tuan ?? null }
+      : { so: r.raw_score, tong: r.raw_total ?? null, kyVong: null, nguong, luot: r.kind === 'progress' ? 'Progress' : r.kind === 'checkpoint' ? `Checkpoint ${r.attempt_no}` : 'Final', tuan: r.tuan ?? null });
   }
   return out;
 }
