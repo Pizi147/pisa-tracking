@@ -801,6 +801,59 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
     for (const lop of ['SLM FT 901', 'FT 32', 'FT550']) bang(dien(lop), [['listening', 6], ['reading', 5]], lop);
   }));
 
+  check('SLM-47 · ghép HV: web thiếu ngày sinh, lớp khác, cả chi nhánh chỉ một HV cùng tên → nhận; có ngày sinh mà khác, hoặc hai HV cùng tên → danh sách', () => thu(() => {
+    const thieuSinh = (h: HvThu) => conn.prepare('UPDATE students SET dob = NULL WHERE id = ?').run(h.id);
+    const ai = (h: HvThu) => { const kh = tinh([dong(11, h, [4], { lop: 'SL FT 909' })]); return kh.hv[0]?.studentId ?? xem(kh, 11).join(); };
+    const a = dungHv({ ten: TEN, mt: [{ so: 1, goc: 3 }] }), b = dungHv({ ten: 'Lê Thị Vờ', mt: [{ so: 1, goc: 3 }] });
+    thieuSinh(a);
+    bang(ai(a), a.id, 'một HV, thiếu ngày sinh');
+    bang(tinh([dong(11, b, [4], { lop: 'SL FT 909', sinh: ['2010-01-30'] })]).hv, [], 'có ngày sinh khác: không nhận');
+    const a2 = dungHv({ ten: TEN, sinh: '2010-07-20', lop: 'SL FT 902', mt: [{ so: 1, goc: 3 }] });
+    bang(ai(a), 'Hồ sơ', 'hai HV cùng tên, một thiếu ngày sinh');
+    thieuSinh(a2);
+    bang(ai(a), 'Hồ sơ', 'hai HV cùng tên, đều thiếu ngày sinh');
+  }));
+
+  check('SLM-48 · MT dời tay chưa điểm muộn hơn DSHS 51–53 tuần (gõ nhầm năm) → theo DSHS; lệch 50, 54, 40 tuần, sớm hơn một năm hoặc có điểm → để yên', () => thu(() => {
+    const mt = (goc: number, them: Partial<MtGia> = {}) => dungHv({ ten: `${TEN} ${stt}`, batDau: -70, mt: [{ so: 1, goc, ls: tay(goc), ...them }] });
+    for (const lech of [51, 52, 53]) { const h = mt(lech - 35), kh = tinh([dong(11, h, [-35])]); mong(kh, h, { doi: [[1, 1, -35, -35]] }, `muộn ${lech} tuần`); bang(xem(kh, 11), [], 'hết mục cần xem'); }
+    for (const lech of [40, 50, 54]) { const h = mt(lech - 35), kh = tinh([dong(11, h, [-35])]); mong(kh, h, { yen: [1] }, `muộn ${lech} tuần`); bang(xem(kh, 11), ['MT1'], 'vẫn đưa danh sách'); }
+    const som = mt(-60); mong(tinh([dong(11, som, [-8])]), som, { yen: [1] }, 'sớm hơn 52 tuần');
+    const diem = mt(17, { band: { writing: 5 }, kn: { writing: { tuan: -35 } } }); mong(tinh([dong(11, diem, [-35])]), diem, { yen: [1] }, 'đã có điểm');
+    const h = mt(17), ds = [dong(11, h, [-35])];
+    bang([ghi(ds).daSua, ghi(ds).daSua], [1, 0], 'ghi rồi chạy lại');
+  }));
+
+  check('SLM-49 · MT máy xếp sắp tới mà DSHS không ghi, bị ghép với tuần đã có MT có điểm → huỷ, ghép lại, thêm MT thiếu; DSHS ghi tuần đó, có ô lạ, dời tay, đã có điểm → không huỷ', () => thu(() => {
+    const D = { listening: 5, reading: 5, writing: 5, speaking: 5 };
+    const hv = (...sau: MtGia[]) => dungHv({ ten: `${TEN} ${stt}`, batDau: -14, mt: [{ so: 1, goc: -12, band: D }, { so: 2, goc: -7, band: D }, ...sau] });
+    const a = hv({ so: 3, goc: 4 }), ka = tinh([dong(11, a, [-12, -9, -7])]);
+    mong(ka, a, { doi: [[2, 3, -7, -7], [3, 4, 4, 4]], them: [[2, -9, -9]], huy: [3] }, 'thêm MT2, MT2 cũ thành MT3, huỷ MT sắp tới'); bang(xem(ka, 11), [], 'hết mục cần xem');
+    const b = hv({ so: 3, goc: 4 }, { so: 4, goc: 8 }), db = [dong(11, b, [-12, -9, -7])];
+    mong(tinh(db), b, { doi: [[2, 3, -7, -7], [3, 4, 4, 4], [4, 5, 8, 8]], them: [[2, -9, -9]], huy: [3, 4] }, 'hai MT sắp tới: huỷ cả hai, giữ thứ tự số');
+    bang([ghi(db).daSua, ghi(db).daSua], [1, 0], 'ghi rồi chạy lại');
+    const c = hv({ so: 3, goc: 4 }, { so: 4, goc: 8 }); bang(gon(tinh([dong(11, c, [-12, -9, -7, 4])]), c).huy, [], 'DSHS có ghi tuần của MT3');
+    const d = hv({ so: 3, goc: 4 }); bang(gon(tinh([dong(11, d, [-12, -9, -7], { oLa: ['chờ xếp'] })]), d).huy, [], 'có ô không đọc được');
+    const e = hv({ so: 3, goc: 4, ls: tay(4) }); mong(tinh([dong(11, e, [-12, -9, -7])]), e, { doi: [[2, 2, -9, -7]], yen: [3] }, 'MT dời tay');
+    const f = hv({ so: 3, goc: 4, band: { writing: 5 } }); bang(gon(tinh([dong(11, f, [-12, -9, -7])]), f).huy, [], 'MT sắp tới đã có điểm');
+  }));
+
+  check('SLM-50 · MT liền trước có điểm đã thi đúng tuần sắp thêm hoặc muộn hơn → chưa thêm, MT thiếu sau cũng chờ, không dời MT dời tay; MT trước chưa điểm hoặc thi sớm hơn → thêm', () => thu(() => {
+    const mt1 = (thi: number, band?: number): MtGia => ({ so: 1, goc: -12, thi, kn: { writing: { tuan: -12 } }, ...(band ? { band: { listening: band, reading: band, writing: band, speaking: band } } : {}) });
+    const hv = (...mt: MtGia[]) => dungHv({ ten: `${TEN} ${stt}`, batDau: -14, mt });
+    for (const thi of [-9, -8]) {
+      const h = hv(mt1(thi, 5)), kh = tinh([dong(11, h, [-12, -9, -3])], thiCua({ ten: h.o.ten, k: -12, l: 5, r: 5 }));
+      mong(kh, h, {}, `MT1 thi tuần ${thi}`); bang(xem(kh, 11), ['Thiếu MT', 'Thiếu MT'], 'đưa danh sách');
+      if (thi > -9) assert(kh.canXem[0].noiDung.includes(`MT1 đã thi ${weekInfo(w(thi)).code}`), `nói rõ MT nào thi tuần nào: ${kh.canXem[0].noiDung}`);
+    }
+    const som = hv(mt1(-10, 5)); mong(tinh([dong(11, som, [-12, -9])]), som, { them: [[2, -9, -9]] }, 'MT1 thi sớm hơn');
+    const chua = hv(mt1(-8)); mong(tinh([dong(11, chua, [-12, -9])]), chua, { doi: [[1, 1, -12, -12]], them: [[2, -9, -9]] }, 'MT1 chưa có điểm');
+    const bu = hv({ so: 1, goc: -12, band: { writing: 5 }, kn: { listening: { tuan: 1, vang: -12, absence_move_count: 1 } }, ls: [['absence_move', 1, 'Vắng', true, 'listening']] });
+    bang(gon(tinh([dong(11, bu, [-12, -9])]), bu).them, [[2, -9, -9]], 'MT1 có điểm tuần sớm hơn, một kỹ năng đang hẹn bù tuần sau: chưa phải đã thi');
+    const giu = hv(mt1(-8, 5), { so: 2, goc: -6, thi: -9, ls: tay(-9) }, { so: 3, goc: -3, band: { listening: 5, reading: 5 } });
+    mong(tinh([dong(11, giu, [-12, -9, -6, -3])]), giu, { yen: [2] }, 'MT dời tay ở tuần thiếu vẫn để yên');
+  }));
+
   check('SLM-42 · hai MT cùng đang xếp tuần sau, cùng được điền điểm đã thi: MT đầu lùi về tuần này, MT sau giữ tuần (N130); ghi được, chạy lại = 0', () => thu(() => {
     const h = dungHv({ ten: TEN, mt: [{ so: 1, goc: -2, thi: 1, ls: tay(1) }, { so: 2, goc: 0, thi: 3, ls: tay(3) }] });
     const thi = thiCua({ ten: TEN, k: -1, l: 5, r: 6 }, { ten: TEN, k: 0, l: 4, r: 4.5 }), ds = [dong(11, h, [-2, 0])], kh = tinh(ds, thi);
@@ -842,7 +895,7 @@ export async function runPrSuaLichMtTests(t: YThucTestKit) {
       const truoc = hoSo(h.studentId);
       try { ghi([ds[h.dong - 100]], luot); } catch (e: any) { hong.push(`${h.dong}: ${e.message}`); bang(hoSo(h.studentId), truoc, `dòng ${h.dong} bị từ chối: trả lại hết`); }
     }
-    /* Giới hạn đã biết: điểm vừa điền làm lần tính sau ghép khác → lệnh từ chối, trả lại hết. Cứ ~150 HV ngẫu nhiên có 0–1 HV (thử 12 hạt); dữ liệu thật Monbay, Uông Bí: 0. */
+    /* Giới hạn đã biết: điểm vừa điền làm lần tính sau ghép khác → lệnh từ chối, trả lại hết. Cứ 150 HV ngẫu nhiên có 0–3 HV (thử 12 hạt, khoảng 0,5 %); dữ liệu thật Monbay, Uông Bí: 0. */
     bang(hong, ['128: Kiểm cuối: ghi xong vẫn chưa hết chỗ cần sửa ở dòng 128.'], `${kh.hv.length} HV`);
     bang(trungTuan().filter((x) => !trungCu.includes(x)), [], 'hai MT cùng tuần do lệnh gây ra');
     const dung = new Set(kh.hv.flatMap((h: any) => h.doi.filter((x: any) => x.xep || x.kyNang).map((x: any) => x.attemptId)));

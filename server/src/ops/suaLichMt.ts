@@ -49,6 +49,8 @@ const lonNhat = (ds: (string | null)[]) => ds.reduce<string | null>((m, x) => (x
 /** Loại + số lớp: "MB FT 563" = "FT563", khác "MB REFIRE 563" / "MB FT RF 563". */
 const khoaLop = (s: string) => (/RF|REFIRE/i.test(s) ? 'rf' : 'ft') + s.replace(/\D/g, '');
 const coDiem = (a: LuotWeb) => Object.values(a.kn).some((k) => k.band !== null);
+/** Tuần muộn nhất đã thi có điểm (không tính kỹ năng còn hẹn bù); chưa có điểm = ''. */
+const tuanDaThi = (a: LuotWeb | null | undefined) => lonNhat(Object.values(a?.kn ?? {}).filter((k) => k.band !== null).map((k) => k.tuan)) ?? '';
 /** Kỹ năng còn phải thi (bỏ hai nửa Writing: theo kỹ năng `writing`). */
 const conThi = (a: LuotWeb) => Object.entries(a.kn).filter(([k, v]) => k !== 'writing1' && k !== 'writing2' && v.required && !v.huy);
 /** Kỹ năng bắt buộc chưa có điểm nào, kể cả phần đã huỷ; kèm tuần ghi vắng muộn nhất (Writing: của hai nửa). */
@@ -91,12 +93,13 @@ export function daXoa(luot: LuotWeb): boolean {
   return kn.length > 0 && kn.every((k) => !k.required) && luot.lichSu.some((h) => h.lyDo === 'Xoá MT');
 }
 
-/** Khoá ghép: tên không dấu + ngày sinh, trong các hồ sơ có lộ trình FT đang chạy; ngày sinh lệch thì nhận khi cùng tên, cùng lớp chỉ có một. */
+/** Khoá ghép: tên không dấu + ngày sinh, trong các hồ sơ có lộ trình FT đang chạy; ngày sinh lệch thì nhận khi cùng tên, cùng lớp chỉ có một; web thiếu ngày sinh thì nhận khi cùng tên chỉ có một. */
 export function ghepHv(d: DongDshs, hoSo: HoSoHv[]): HoSoHv | 'khong-thay' | 'nhieu' {
   const cungTen = hoSo.filter((h) => h.cycleId !== null && khoaTen(h.ten) === khoaTen(d.ten));
   const cungSinh = cungTen.filter((h) => h.sinh && d.sinh.includes(h.sinh));
   if (cungSinh.length) return cungSinh.length === 1 ? cungSinh[0] : 'nhieu';
   const cungLop = cungTen.filter((h) => h.lop.some((l) => khoaLop(l) === khoaLop(d.lop)));
+  if (!cungLop.length && cungTen.length === 1 && !cungTen[0].sinh) return cungTen[0];
   return cungLop.length === 1 ? cungLop[0] : cungLop.length ? 'nhieu' : 'khong-thay';
 }
 
@@ -264,8 +267,13 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
   const oLech = new Set(oMt.filter((x) => noi(x) !== noi(oCua.get(x.tuan)!)).map((x) => x.tuan));
   for (const x of oMt) if (/W\s*5/i.test(x.chu) && weekInfo(x.tuan).weekNo !== 5) xem(`MT${x.cot}`, `DSHS ghi ${x.chu.replace(/\s+/g, ' ')} nhưng tháng đó chỉ có 4 tuần: đọc là ${tenTuan(x.tuan)}`);
 
-  const cap = ghepMt([...oCua.keys()].sort(), luot, thi);
   const loai = new Map(luot.map((a) => [a, tuanThi(a) ? loaiDoi(a.lichSu, a.goc, tuanThi(a)) : 'may' as LoaiDoi]));
+  /* MT máy xếp, chưa điểm, sắp tới mà DSHS không ghi, lại nhận tuần đã qua của một MT có điểm: MT thừa → ghép lại không có nó, để luật 8 huỷ. */
+  const thua: LuotWeb[] = [], ghep = () => ghepMt([...oCua.keys()].sort(), luot.filter((a) => !thua.includes(a)), thi);
+  const laThua = ({ tuan: t, luot: a }: Cap) => { const x = a && tuanThi(a); return !!t && !!x && t < homNay && x > homNay && !oCua.has(x) && !d.oLa.length && !coDiem(a) && loai.get(a) === 'may' && luot.some((b) => coDiem(b) && tuanThi(b) === t); };
+  let cap = ghep();
+  for (let x = cap.find(laThua); x; x = cap.find(laThua)) { thua.push(x.luot!); cap = ghep(); }
+  for (const a of thua) { const i = cap.findIndex((x) => x.luot && x.luot.so > a.so); cap.splice(i < 0 ? cap.length : i, 0, { tuan: null, luot: a }); }
   const xoa = new Set(luot.filter(daXoa));
   /* Luật 0c: MT dời tay chưa điểm bị thừa → nhận tuần DSHS gần nhất, sớm hơn nó 0–4 tuần, đang ghép với MT đã xoá hoặc MT máy xếp chưa điểm. */
   for (const x of cap) {
@@ -293,8 +301,10 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
   const ban = new Set<string | null>();
   /** MT phải giữ nguyên trên web: tuần DSHS của nó đã có MT khác, hoặc có hai ô nói khác nhau. */
   const ketTuan = new Set(cap.flatMap(({ tuan, luot: a }) => (a && !xoa.has(a) && oLech.has(tuan!) ? [a] : [])));
+  /** Chưa điểm, tuần gốc muộn hơn DSHS khoảng một năm: gõ nhầm năm, không phải dời tay. */
+  const nhamNam = (a: LuotWeb, t: string | null) => !!t && !!a.goc && !coDiem(a) && Math.abs(soTuan(a.goc, t) - 52) <= 1;
   /** Luật 0a, 0b: MT dời tay chỉ được giữ khi DSHS (không ghi thì tuần trên web) là tuần này hoặc đã qua; từ tuần sau thì theo DSHS như MT máy xếp. */
-  const giuTay = (a: LuotWeb, t: string | null) => !ve.has(a) && loai.get(a) !== 'may' && (t ?? tuanThi(a)!) <= homNay;
+  const giuTay = (a: LuotWeb, t: string | null) => !ve.has(a) && !nhamNam(a, t) && loai.get(a) !== 'may' && (t ?? tuanThi(a)!) <= homNay;
   /** Tuần thi mới khi chỉ giữ các kỹ năng `kn` (null = tất cả). `giu`: kỹ năng còn phải thi; `hoi`: kỹ năng xếp lại từ đầu (dấu vắng ghi đúng tuần mới thì để nguyên). */
   const xepThi = (a: LuotWeb, t: string, kn: string[] | null) => {
     const diem = coDiem(a), e = thiCuaO.get(t) ?? null;
@@ -337,9 +347,9 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
     const conXep = cap.flatMap(({ tuan: t, luot: a }) => (a && !xoa.has(a) && !coDiem(a) && !ketTuan.has(a) && t && !oCua.get(t)!.hetLuot ? [{ a, t }] : []));
     for (const { tuan, luot: a } of cap) if (a && !xoa.has(a) && (coDiem(a) || ketTuan.has(a) || (!tuan && d.oLa.length))) for (const w of chiem(a)) ban.add(w);
     for (const { a, t } of conXep) if (t >= homNay || !giuTay(a, t)) for (const w of xepMt(a, t).tuanBu) ban.add(w);
-    for (const x of cap) {
+    for (const [i, x] of cap.entries()) {
       if (x.luot || (!oLech.has(x.tuan!) && oCua.get(x.tuan!)!.hetLuot)) continue;
-      const ds = oLech.has(x.tuan!) ? null : traVe(x.tuan!);
+      const ds = oLech.has(x.tuan!) || tuanDaThi(cap[i - 1]?.luot) >= x.tuan! ? null : traVe(x.tuan!);   // MT trước đã thi muộn hơn thì cũng không thêm
       if (!ds) break;   // MT này chưa thêm được thì các MT thiếu sau cũng chờ: không dời thêm MT nào
       for (const a of ds) ve.add(a);
     }
@@ -381,6 +391,8 @@ function tinhMotHv(d: DongDshs, h: HoSoHv, luotThi: LuotThi[], kh: KeHoachSua, x
         if (ban.has(t!)) { xem('Thiếu MT', `DSHS có MT ${tenTuan(t)} mà web thiếu, nhưng tuần đó đã có MT khác: chưa thêm`); thieu = true; continue; }
         thiMoi = t!;
       }
+      const tr = sau.at(-1), daThi = tuanDaThi(tr?.luot);
+      if (daThi >= thiMoi) { xem('Thiếu MT', `DSHS có MT ${tenTuan(t)} mà web thiếu, nhưng MT${tr!.so} đã thi ${tenTuan(daThi)}: chưa thêm`); thieu = true; continue; }
       const so = datSo(null);
       ra.them.push({ so, goc: t!, thi: thiMoi, kyNang: o!.kyNang });
       sau.push({ luot: null, so, dshs: t, goc: t, thi: thiMoi, kyNang: o!.kyNang, hoi: [], lay: thiMoi === t ? e : thiMoi });
