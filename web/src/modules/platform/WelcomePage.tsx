@@ -117,8 +117,8 @@ export default function WelcomePage() {
   const suKhoe = useApi<SucKhoe>(LA_BAN_CHINH ? '/health' : null);
   /* Trả 200 mà không phải JSON sức khoẻ (trang index.html dự phòng) → thiếu ok → coi là chưa kết nối; đang tải thì vẫn hiện form. */
   const banChinhHong = LA_BAN_CHINH && (!!suKhoe.error || (!!suKhoe.data && (suKhoe.data.ok !== true || suKhoe.data.seeded === false)));
-  const [mode, setMode] = useState<'login' | 'register' | 'demo'>('login');
-  const [email, setEmail] = useState('');   // một ô email cho cả đăng nhập và đăng ký: chuyển qua lại không gõ lại
+  const [mode, setMode] = useState<'login' | 'quen' | 'register' | 'demo'>('login');
+  const [email, setEmail] = useState('');   // một ô email cho đăng nhập, quên mật khẩu, đăng ký: chuyển qua lại không gõ lại
 
   const serverDown = accounts.error?.status === 500 || accounts.error?.status === 502;
   /* K11-06: 404 = máy chủ tắt đường demo (bản chép dữ liệu thật, không cờ VAO_NHANH) — vẫn đăng nhập bằng mật khẩu, chỉ ẩn Vào nhanh. */
@@ -148,13 +148,14 @@ export default function WelcomePage() {
         ) : (
           <>
             <div className="flex flex-wrap gap-1 mt-4 mb-4 border-b pb-2" style={{ borderColor: 'var(--line)' }}>
-              <Tab active={mode === 'login'} onClick={() => setMode('login')}>{t('Đăng nhập')}</Tab>
+              <Tab active={mode === 'login' || mode === 'quen'} onClick={() => setMode('login')}>{t('Đăng nhập')}</Tab>
               <Tab active={mode === 'register'} onClick={() => setMode('register')}>{t('Đăng ký')}</Tab>
               {!demoTat && <Tab active={mode === 'demo'} onClick={() => setMode('demo')}>{t('Vào nhanh bằng tài khoản demo')}</Tab>}
             </div>
 
-            {mode === 'login' && <LoginForm info={info.data ?? null} email={email} setEmail={setEmail} />}
-            {mode === 'register' && <RegisterForm info={info.data ?? null} email={email} setEmail={setEmail} onDangNhap={() => setMode('login')} />}
+            {mode === 'login' && <LoginForm info={info.data ?? null} email={email} setEmail={setEmail} onQuen={() => setMode('quen')} />}
+            {mode === 'quen' && <QuenMatKhau info={info.data ?? null} email={email} setEmail={setEmail} onVe={() => setMode('login')} onDangKy={() => setMode('register')} />}
+            {mode === 'register' && <RegisterForm info={info.data ?? null} email={email} setEmail={setEmail} onDangNhap={() => setMode('login')} onQuen={() => setMode('quen')} />}
             {!demoTat && mode === 'demo' && <DemoAccounts accounts={accounts.data ?? []} loading={accounts.loading} />}
           </>
         )}
@@ -183,17 +184,19 @@ function Tab({ active, onClick, children }: { active: boolean; onClick: () => vo
 export function HopDangNhapLai({ onClose }: { onClose: () => void }) {
   const info = useApi<AuthInfo>('/auth/info');
   const [email, setEmail] = useState('');
+  const [quen, setQuen] = useState(false);
   return (
     <Modal open onClose={onClose} title={t('Phiên đăng nhập đã hết')} width="max-w-md" z="z-[95]">
       <p className="m-0 mb-4 text-sm text-slate-300">{t('Đăng nhập lại để làm tiếp. Chữ đang gõ vẫn giữ.')}</p>
-      <LoginForm info={info.data ?? null} email={email} setEmail={setEmail} trongHop />
+      {quen ? <QuenMatKhau info={info.data ?? null} email={email} setEmail={setEmail} onVe={() => setQuen(false)} trongHop />
+        : <LoginForm info={info.data ?? null} email={email} setEmail={setEmail} onQuen={() => setQuen(true)} trongHop />}
     </Modal>
   );
 }
 
 type OEmail = { email: string; setEmail: (v: string) => void };
 
-function LoginForm({ info, email, setEmail, trongHop }: OEmail & { info: AuthInfo | null; /** Trong hộp đăng nhập lại: không khung thẻ thứ hai. */ trongHop?: boolean }) {
+function LoginForm({ info, email, setEmail, onQuen, trongHop }: OEmail & { info: AuthInfo | null; onQuen: () => void; /** Trong hộp đăng nhập lại: không khung thẻ thứ hai. */ trongHop?: boolean }) {
   const { reload } = useSession();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -214,7 +217,8 @@ function LoginForm({ info, email, setEmail, trongHop }: OEmail & { info: AuthInf
         {(id) => <input id={id} className="field w-full" type="email" autoComplete="username" value={email}
           onChange={(e) => setEmail(e.target.value)} placeholder={info ? `ten${info.emailSuffix}` : 'email'} />}
       </DongO>
-      <OMatKhau nhan={t('Mật khẩu')} value={password} onChange={setPassword} />
+      <OMatKhau nhan={t('Mật khẩu')} value={password} onChange={setPassword}
+        phai={<button type="button" className="link-nho" onClick={onQuen}>{t('Quên mật khẩu?')}</button>} />
 
       {err && <p className="text-sm text-rose-200 m-0">{err}</p>}
 
@@ -238,8 +242,74 @@ function LoginForm({ info, email, setEmail, trongHop }: OEmail & { info: AuthInf
   );
 }
 
+/**
+ * Quên mật khẩu (N361, khung v59 `qmk`): email → nhập mã → mật khẩu mới → vào luôn. Mã hết hạn lúc đang gõ mật khẩu mới thì về bước mã,
+ * mật khẩu đã gõ vẫn giữ. Trong hộp đăng nhập lại: không mời Đăng ký (đang có trang dở của tài khoản cũ).
+ */
+function QuenMatKhau({ info, email, setEmail, onVe, onDangKy, trongHop }: OEmail & { info: AuthInfo | null; onVe: () => void; onDangKy?: () => void; trongHop?: boolean }) {
+  const { reload } = useSession();
+  const [buoc, setBuoc] = useState<'email' | 'ma' | 'mk'>('email');
+  const [cho, setCho] = useState(0);
+  const [hetHan, setHetHan] = useState(false);
+  const [ma, setMa] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [chuaCo, setChuaCo] = useState(false);
+
+  const guiMa = () => xinMa(() => api.post<{ choGiay: number }>('/auth/quen-mat-khau/ma', { email }));
+  const chay = async (e: React.FormEvent, viec: () => Promise<void>) => {
+    e.preventDefault();
+    setBusy(true); setErr(null); setChuaCo(false);
+    try { await viec(); } catch (x: unknown) {
+      if (maLoi(x) === 'CHUA_CO_TK') setChuaCo(true);
+      else if (maLoi(x) === 'MA_HET_HAN') { setHetHan(true); setCho(0); setBuoc('ma'); }
+      else setErr(cauLoiDeDoc(x));
+    } finally { setBusy(false); }
+  };
+
+  const khung = trongHop ? 'space-y-4' : 'card p-5 space-y-4';
+  const ve = <div><button type="button" className="link-nho" onClick={onVe}>{t('Về đăng nhập')}</button></div>;
+  const loi = err && <p role="alert" className="text-sm text-rose-200 m-0">{err}</p>;
+
+  if (buoc === 'ma') {
+    return (
+      <div className={khung}>
+        <BuocMa email={email} choGiay={cho} hetHan={hetHan} onDoi={() => setBuoc('email')} onGuiLai={guiMa} chan={ve}
+          onDu={async (m) => { await api.post('/auth/quen-mat-khau/kiem', { email, ma: m }); setMa(m); setBuoc('mk'); }} />
+      </div>
+    );
+  }
+  if (buoc === 'mk') {
+    return (
+      <form className={khung} onSubmit={(e) => chay(e, async () => { await api.post('/auth/quen-mat-khau', { email, ma, password }); await reload(); })}>
+        <h2 className="m-0 text-base font-semibold text-[color:var(--text)]">{t('Mật khẩu mới')}</h2>
+        {/* Ô ẩn cho trình quản lý mật khẩu biết mật khẩu mới thuộc email nào. */}
+        <input type="email" autoComplete="username" value={email} readOnly hidden />
+        <OMatKhau nhan={t('Mật khẩu mới')} moi tuFocus value={password} onChange={setPassword} />
+        {loi}
+        <button className="btn btn-primary w-full justify-center" disabled={busy || password.length < 6}>{busy ? t('Đang vào…') : t('Lưu và đăng nhập')}</button>
+        {ve}
+      </form>
+    );
+  }
+  return (
+    <form className={khung} onSubmit={(e) => chay(e, async () => { setCho(await guiMa()); setHetHan(false); setBuoc('ma'); })}>
+      <h2 className="m-0 text-base font-semibold text-[color:var(--text)]">{t('Quên mật khẩu')}</h2>
+      <DongO nhan={t('Email của trung tâm')}
+        loi={chuaCo && <>{t('Chưa có tài khoản dùng email này.')}{onDangKy && <> <button type="button" className="link-nho" onClick={onDangKy}>{t('Đăng ký')}</button></>}</>}>
+        {(id, sai) => <input id={id} {...sai} className={`field w-full ${chuaCo ? '!border-late' : ''}`} type="email" autoComplete="username" value={email} autoFocus
+          onChange={(e) => { setEmail(e.target.value); setChuaCo(false); }} placeholder={info ? `ten${info.emailSuffix}` : 'email'} />}
+      </DongO>
+      {loi}
+      <button className="btn btn-primary w-full justify-center" disabled={busy || !email}>{busy ? t('Đang gửi…') : t('Nhận mã')}</button>
+      {ve}
+    </form>
+  );
+}
+
 /** Đăng ký hai bước (N361, khung v59 `dk`): điền form → nhập mã → vào luôn. "Đổi" về form với mọi thứ đã gõ; form chỉ ở bộ nhớ trang (có mật khẩu). */
-function RegisterForm({ info, email, setEmail, onDangNhap }: OEmail & { info: AuthInfo | null; onDangNhap: () => void }) {
+function RegisterForm({ info, email, setEmail, onDangNhap, onQuen }: OEmail & { info: AuthInfo | null; onDangNhap: () => void; onQuen: () => void }) {
   const { reload } = useSession();
   const branches = useApi<{ code: string; name: string }[]>('/auth/branches');
   const [form, setForm] = useState({ fullName: '', password: '', phone: '' });
@@ -288,7 +358,7 @@ function RegisterForm({ info, email, setEmail, onDangNhap }: OEmail & { info: Au
           {(id) => <input id={id} className="field w-full" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />}
         </DongO>
         <DongO nhan={t('Email của trung tâm')} goi={info ? t('Đuôi {duoi}', { duoi: info.emailSuffix }) : undefined}
-          loi={daCo && <>{t('Email này đã có tài khoản.')} <button type="button" className="link-nho" onClick={onDangNhap}>{t('Đăng nhập')}</button></>}>
+          loi={daCo && <>{t('Email này đã có tài khoản.')} <button type="button" className="link-nho" onClick={onDangNhap}>{t('Đăng nhập')}</button> {t('hoặc')} <button type="button" className="link-nho" onClick={onQuen}>{t('Quên mật khẩu')}</button></>}>
           {(id, sai) => <input id={id} {...sai} className={`field w-full ${daCo ? '!border-late' : ''}`} type="email" autoComplete="username" value={email}
             onChange={(e) => { setEmail(e.target.value); setDaCo(false); }} placeholder={info ? `ten${info.emailSuffix}` : 'email'} />}
         </DongO>

@@ -406,5 +406,79 @@ export async function runPrDot15Tests(t: YThucTestKit) {
       const r = await goi('POST', '/auth/register/ma', don());
       assert(r.s === 429 && /từ mạng này/.test(r.j.error), `lần 31: ${r.s} ${r.tho}`);
     });
+    /* ---------------------------------------------------------------- Việc 4: quên mật khẩu */
+    const QMK = '/auth/quen-mat-khau';
+    /** Tài khoản mới đang dùng được + một phiên trên máy khác. */
+    const nguoi = async () => { donGioiHan(); const f = don(); const { vao } = await dangKy(f); donGioiHan(); return { ...f, id: one('SELECT id FROM users WHERE email = ?', f.email).id as number, mayKhac: phien(vao.ck) }; };
+    const xinMaQmk = async (email: string) => { let r: any; await voiEnv({ MAIL_GIA: '1' }, () => batLog(async () => { r = await goi('POST', `${QMK}/ma`, { email }); })); return r; };
+    const vaoBang = async (email: string, password: string) => (await goi('POST', '/auth/login', { email, password })).s;
+
+    await checkAsync('D15-4 · Đúng mã → đổi mật khẩu và vào luôn; mật khẩu cũ hỏng ngay, máy khác bị đăng xuất, nhật ký ghi chính họ', async () => {
+      const u = await nguoi();
+      const xin = await xinMaQmk(` ${u.email.toUpperCase()} `);
+      const m = maTrongThu(u.email);
+      assert(xin.s === 200 && xin.j.choGiay === 60 && !xin.tho.includes(m), `xin: ${xin.s} ${xin.tho}`);
+      const kiem = await goi('POST', `${QMK}/kiem`, { email: u.email, ma: m });
+      assert(kiem.s === 200 && !kiem.ck && kiem.j.ok === true && Object.keys(kiem.j).length === 1, `kiểm: ${kiem.s} ${kiem.tho}`);
+      assert((await goi('POST', `${QMK}/kiem`, { email: u.email, ma: m })).s === 200, 'kiểm mã xoá mất mã');
+      let doi: any;
+      const log = await batLog(async () => { doi = await goi('POST', QMK, { email: u.email, ma: m, password: 'mat-khau-moi' }); });
+      assert(doi.s === 200 && /HttpOnly/i.test(doi.ck ?? '') && !doi.tho.includes(m) && !/mat-khau-moi/.test(doi.tho + log) && !log.includes(m), `đổi: ${doi.s} ${doi.tho}`);
+      assert((await goi('GET', '/my-work', undefined, phien(doi.ck))).s === 200, 'phiên mới');
+      assert((await goi('GET', '/my-work', undefined, u.mayKhac)).s === 401, 'máy khác còn đăng nhập');
+      assert(await vaoBang(u.email, u.password) === 400 && await vaoBang(u.email, 'mat-khau-moi') === 200, 'mật khẩu');
+      const nk = one("SELECT * FROM audit_logs WHERE action = 'password_reset' AND entity_id = ? ORDER BY id DESC", u.id);
+      assert(nk?.actor_user_id === u.id && !JSON.stringify(nk).includes(m) && !JSON.stringify(nk).includes('mat-khau-moi'), 'nhật ký');
+      assert((await goi('POST', QMK, { email: u.email, ma: m, password: 'lan-hai-nua' })).j.details?.code === 'MA_HET_HAN', 'mã dùng lại được');
+      console.log(`      số câu SQL: xin mã ${xin.cau} · kiểm ${kiem.cau} · đổi ${doi.cau}`);
+      assert(xin.cau <= 10 && kiem.cau <= 10 && doi.cau <= 20, `${xin.cau} · ${kiem.cau} · ${doi.cau}`);
+    });
+
+    await checkAsync('D15-4 · Email chưa có tài khoản, sai đuôi, đơn cũ chưa duyệt → CHUA_CO_TK; khoá / đã xoá → 403; không gửi thư, và không vào được bằng mã đã xin trước khi khoá', async () => {
+      const u = await nguoi(); const t0 = () => thuSvc.thuDaGui().length;
+      const n0 = t0();
+      for (const email of ['chua.co.ai.pisa@gmail.com', 'ai.do@gmail.com', '', 7]) { donGioiHan(); const r = await xinMaQmk(email as string); assert(r.s === 404 && r.j.details?.code === 'CHUA_CO_TK', `${email}: ${r.s} ${r.tho}`); }
+      const cho = donChoDuyet(accounts, conn, don()).userId; donGioiHan();
+      assert((await xinMaQmk(one('SELECT email FROM users WHERE id = ?', cho).email)).j.details?.code === 'CHUA_CO_TK', 'đơn cũ');
+      assert(t0() === n0, 'đã gửi thư');
+      await xinMaQmk(u.email); const m = maTrongThu(u.email);
+      for (const st of ['locked', 'deleted']) {
+        conn.prepare('UPDATE users SET status = ? WHERE id = ?').run(st, u.id);
+        conn.exec("DELETE FROM auth_attempts");
+        const r = await xinMaQmk(u.email);
+        assert(r.s === 403 && /đã bị khoá/.test(r.j.error), `${st}: ${r.s} ${r.tho}`);
+        const d = await goi('POST', QMK, { email: u.email, ma: m, password: 'mat-khau-moi' });
+        assert(d.s === 403 && !d.ck, `${st} đổi: ${d.s} ${d.tho}`);
+      }
+      conn.prepare("UPDATE users SET status = 'active' WHERE id = ?").run(u.id);
+      assert(await vaoBang(u.email, u.password) === 200, 'mật khẩu cũ bị đổi');
+    });
+
+    await checkAsync('D15-4 · Email đang bị khoá đăng nhập vì gõ sai nhiều lần: vẫn lấy lại được, rồi đăng nhập được ngay', async () => {
+      const u = await nguoi();
+      let s = 0;
+      for (let i = 0; i < 40 && s !== 429; i += 1) s = await vaoBang(u.email, 'sai-bet');
+      assert(s === 429 && await vaoBang(u.email, u.password) === 429, `chưa khoá: ${s}`);
+      conn.exec("DELETE FROM auth_attempts WHERE kind = 'dang_nhap_ip'");
+      await xinMaQmk(u.email);
+      assert((await goi('POST', QMK, { email: u.email, ma: maTrongThu(u.email), password: 'mat-khau-moi' })).s === 200, 'đổi');
+      assert(await vaoBang(u.email, 'mat-khau-moi') === 200, 'vẫn bị khoá đăng nhập');
+    });
+
+    await checkAsync('D15-4 · Không mã / sai mã / mã của đăng ký → 400, không đổi gì; mật khẩu mới ngắn → 400, không mất lượt thử; sai 5 lần → mã chết; trần sai theo mạng', async () => {
+      const u = await nguoi();
+      assert((await goi('POST', QMK, { email: u.email, password: 'mat-khau-moi' })).s === 400, 'không mã');
+      await xinMaQmk(u.email); const m = maTrongThu(u.email);
+      for (const password of ['123', '', undefined, 7]) { const r = await goi('POST', QMK, { email: u.email, ma: maSai(m), password }); assert(r.s === 400 && !r.j.details?.code, `mật khẩu ${password}: ${r.s} ${r.tho}`); }
+      const con: number[] = [];
+      for (const d of [`${QMK}/kiem`, QMK, `${QMK}/kiem`, QMK]) con.push((await goi('POST', d, { email: u.email, ma: maSai(m), password: 'mat-khau-moi' })).j.details?.con);
+      assert(con.join() === '4,3,2,1', `còn ${con}`);
+      assert((await goi('POST', `${QMK}/kiem`, { email: u.email, ma: maSai(m) })).j.details?.code === 'MA_HET_HAN', 'lần 5');
+      assert((await goi('POST', QMK, { email: u.email, ma: m, password: 'mat-khau-moi' })).j.details?.code === 'MA_HET_HAN', 'mã chết vẫn dùng được');
+      assert(await vaoBang(u.email, u.password) === 200, 'mật khẩu bị đổi');
+      let s = 0; let i = 0;
+      for (; i < 60 && s !== 429; i += 1) s = (await goi('POST', i % 2 ? QMK : `${QMK}/kiem`, { email: u.email, ma: '000000', password: 'mat-khau-moi' })).s;
+      assert(s === 429, `không có trần sai theo mạng (${i} lần)`);
+    });
   } finally { may.close(); donGioiHan(); xoaNho(); }
 }

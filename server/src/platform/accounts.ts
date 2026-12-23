@@ -3,11 +3,11 @@ import { db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { cauHinhThu } from '../moiTruong.ts';
 import { ENTRY_SKILLS, PERMISSIONS, duocCapRieng, lyDoCamCapRieng, roleLabel, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, chuanSdt } from '../../../shared/domain/index.ts';
-import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, padCode } from '../util.ts';
+import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, padCode } from '../util.ts';
 import { laNgonNgu } from '../../../shared/i18n/index.ts';
 import { COT_PRINCIPAL, laGvSpeaking, principalTuDong, require_, type Principal } from '../permissions.ts';
 import { writeAudit } from './audit.ts';
-import { dungMa, guiMa, thuMa } from './maXacNhan.ts';
+import { dungMa, guiMa, kiemMa, thuMa } from './maXacNhan.ts';
 import { voiXacNhan } from './nguCanhRequest.ts';
 import { VAI_THEO_DOI, donGiaoHetHieuLuc, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { HOAN_TAC_PHUT_NGUOI_NGHI, chuyenViecNguoiNghi, traLaiViecNguoiNghi, veLaiNguoiCu, xemTruocChuyen, type MucChuyen } from '../cases/owner.ts';
@@ -514,7 +514,37 @@ function huyPhienKhac(userId: number, giuPhien?: string) {
   db().prepare('DELETE FROM demo_sessions WHERE user_id = ? AND token != ?').run(userId, giuPhien ?? '');
 }
 
-/** Đặt lại mật khẩu hộ — thay cho luồng "quên mật khẩu" mà bản demo không có. */
+/**
+ * QUÊN MẬT KHẨU (Đợt 15, N361): mã gửi tới email của tài khoản đang dùng → đặt mật khẩu mới. Đơn cũ chưa duyệt / bị từ chối coi như chưa có
+ * tài khoản: web mời đăng ký lại. Nói thẳng email chưa có tài khoản vì màn Đăng ký vốn đã nói; giấu chỉ làm người gõ nhầm chờ thư không tới.
+ */
+function nguoiQuenMk(rawEmail: string): { id: number; email: string; full_name: string } {
+  const u = db().prepare('SELECT id, email, full_name, approval_state, status FROM users WHERE email = ?').get(normalizeEmail(rawEmail)) as any;
+  if (u && u.status !== 'active') throw forbidden('Tài khoản đã bị khoá. Liên hệ Quản trị.');
+  if (!u || u.approval_state === 'pending' || u.approval_state === 'declined') throw new HttpError(404, 'Chưa có tài khoản dùng email này.', { code: 'CHUA_CO_TK' });
+  return u;
+}
+
+export const guiMaQuenMk = async (email: string) => guiMa('quen_mk', nguoiQuenMk(email).email);
+
+/** Bước giữa: mã đúng thì web mở ô mật khẩu mới. Mã chưa dùng, bước cuối thử lại từ đầu. */
+export const kiemMaQuenMk = (email: string, ma: unknown) => kiemMa('quen_mk', normalizeEmail(email), ma);
+
+/** Bước cuối: đổi mật khẩu, đăng xuất MỌI máy. Mật khẩu mới kiểm trước khi thử mã — gõ ngắn quá thì không mất lượt thử. */
+export function datMatKhauMoi(rawEmail: string, ma: unknown, password: string): LoginResult {
+  const u = nguoiQuenMk(rawEmail);
+  const { hash, salt } = hashPassword(checkPassword(password));
+  const dau = thuMa('quen_mk', u.email, ma);
+  return tx(() => {
+    dungMa('quen_mk', u.email, dau);
+    db().prepare('UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?').run(hash, salt, u.id);
+    huyPhienKhac(u.id);
+    writeAudit({ actorUserId: u.id, action: 'password_reset', entityType: 'users', entityId: u.id, entityLabel: u.full_name });
+    return { userId: u.id, fullName: u.full_name };
+  });
+}
+
+/** Quản trị đặt lại mật khẩu hộ. */
 export function resetPassword(p: Principal, userId: number, password: string, giuPhien?: string) {
   require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, 'Chỉ Quản trị hệ thống đặt lại được mật khẩu.');
   const conn = db();

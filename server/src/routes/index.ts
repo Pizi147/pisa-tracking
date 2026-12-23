@@ -4096,6 +4096,31 @@ api.get('/admin/nhat-ky', requireAuth, wrap((req) => nhatKyQuanTriSvc.nhatKyQuan
  * cùng một màn hình bằng bốn con mắt khác nhau, và bỏ nó đi thì mỗi lần đổi vai phải gõ lại
  * mật khẩu. Hai đường cùng dẫn tới một `demo_sessions`, nên không có hai cơ chế phiên.
  */
+/** Đợt 15 (N361): quên mật khẩu. Mã sai / hết hạn đếm theo IP: đổi email liên tục cũng không dò được mã. */
+const demSaiMa = <T>(req: Request, viec: () => T): T => {
+  const ip = gioiHan.ipCua(req);
+  gioiHan.chanNeuBiKhoa('thu_ma_ip', ip, gioiHan.cauThuMaIp);
+  try { return viec(); } catch (e) {
+    if (e instanceof HttpError && ['MA_SAI', 'MA_HET_HAN'].includes((e.details as any)?.code)) gioiHan.ghiLanThu('thu_ma_ip', ip);
+    throw e;
+  }
+};
+api.post('/auth/quen-mat-khau/ma', wrap(async (req) => {
+  demXinMa(req);
+  return { ok: true, ...(await accountSvc.guiMaQuenMk(String(req.body?.email ?? ''))) };
+}));
+api.post('/auth/quen-mat-khau/kiem', wrap((req) => {
+  demSaiMa(req, () => accountSvc.kiemMaQuenMk(String(req.body?.email ?? ''), req.body?.ma));
+  return { ok: true };
+}));
+api.post('/auth/quen-mat-khau', wrap((req, res) => {
+  const email = String(req.body?.email ?? '');
+  const r = demSaiMa(req, () => accountSvc.datMatKhauMoi(email, req.body?.ma, String(req.body?.password ?? '')));
+  gioiHan.xoaLanThu('dang_nhap_email', accountSvc.normalizeEmail(email));
+  moPhien(req, res, r.userId);
+  return { ok: true, userId: r.userId, fullName: r.fullName };
+}));
+
 api.post('/auth/login', wrap((req, res) => {
   /*
    * AN-1 (PR-AN): khoá theo email VÀ theo IP, kiểm TRƯỚC khi so mật khẩu — đang khoá thì mật khẩu đúng cũng không vào.
