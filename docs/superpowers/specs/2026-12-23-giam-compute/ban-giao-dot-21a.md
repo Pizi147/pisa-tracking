@@ -34,7 +34,7 @@ Lượt mạng qua Turso giả, dữ liệu mẫu, kết nối ấm, cùng các 
 3. `docTruocGhi([...])`: gom các câu đọc giữa giao dịch thành một lượt. Gọi trước `BEGIN` thì chỉ gom những câu vốn đã đứng trước `BEGIN` từ bản cũ.
 4. Kho câu đọc của giao dịch hết hạn ngay khi chính giao dịch ghi vào bảng nguồn, kể cả bảng do trigger ghi và dòng con bị xoá theo. `moc_he_thong` không bao giờ được giữ.
 5. Câu ghi, nhật ký và SAVEPOINT chờ đi cùng lượt kế. Mất luồng giữa chừng thì báo lỗi và không ghi lẻ dòng nào (GG-5, GG-13).
-6. Phần phụ vốn được phép hỏng (sổ nghĩa vụ) bọc bằng `ghiNhe`: hỏng thì ghi log, thao tác chính vẫn lưu.
+6. Phần phụ vốn được phép hỏng (sổ nghĩa vụ, điền mốc phương án) bọc bằng `ghiNhe`: hỏng thì ghi log, thao tác chính vẫn lưu, phần phụ khác vẫn ghi.
 
 `db.ts` và `moiTruong.ts` chỉ thêm. Ngoài ba đường được giao còn sửa nhỏ các hàm phía sau chúng: `platform/{docTurso,audit,thungRac,ghiDao}.ts`, `cases/*`, `phanTich/soNghiaVu.ts`, `worklist/giaoViec.ts`, `fasttrack/{hoanTat,skillSchedule,conOCho}.ts`. Không đụng `web/`, `yThuc/`, `worklist/mywork.ts`. Không có chú thích `ponytail:` hay `shortcut:` mới.
 
@@ -43,9 +43,21 @@ Lượt mạng qua Turso giả, dữ liệu mẫu, kết nối ấm, cùng các 
 - `GhiDao` (bản chụp để Hoàn tác) bỏ câu ghi khi không dòng nào khớp, áp cho cả các đường chưa gộp. Nội dung bảng không đổi.
 - Bản đồ khoá ngoại xoá lan chỉ đọc một lần mỗi kết nối. Bảng tạo lúc máy chủ đang chạy thì kết nối cũ chưa biết.
 
+## Sửa sau lần rà đầu của PTA
+
+1. **Mất dữ liệu im lặng, đã sửa.** `tx` lồng dùng lại tên điểm lưu `sp_1`. Khi lần lồng thứ hai hỏng, bản trước cuộn về điểm lưu `sp_1` ĐẦU TIÊN còn chờ, nên bỏ luôn phần đã lưu xong trước đó mà vẫn COMMIT. Nay cuộn về điểm lưu mới nhất cùng tên (`LuongGop.diem`). Năm ca trong GG-9, hai ca đỏ trước khi sửa.
+2. **Điền mốc phương án hỏng làm hỏng cả lần lưu điểm, đã sửa.** `xaMoc` (`sosAuto.ts`) bọc bằng `ghiNhe`. Trước khi sửa, GG-14 cho thấy bản mới trả 409 còn bản cũ trả 200. Mốc của từng phương án độc lập nhau, đêm điền lại phần thiếu.
+3. **Phát hiện thêm khi bọc, đã sửa.** Một phần phụ hỏng làm phần phụ KHÁC trong cùng lượt gửi cũng không ghi, không có log. Nay chỉ chặn câu sau của chính phần đó (GG-9).
+
+Đã rà mọi `catch` rồi đi tiếp trong ba đường lưu, không còn chỗ nào như mục 2:
+- Các vòng nhiều dòng của phân công và chuyển lớp chỉ giữ lại lỗi luật (`HttpError`), lỗi SQL ném tiếp.
+- `hangLuoiFt`, `hangLuoiThuong`, đọc cấu hình: chỉ bắt lỗi đọc. Câu ghi đang chờ mà hỏng ở đó thì COMMIT vẫn bị từ chối.
+- `thiHanhGiuaKhoa` bắt cả lỗi SQL, nhưng chuyển "Ngay hôm nay" có một HV lỗi thì vốn cuộn cả lần lưu. Khác duy nhất: lỗi SQL lạ hiện muộn thì báo câu lỗi chung thay vì "Chưa chuyển được {tên}".
+- `thungRac.ts` (khôi phục mục đã xoá, bắt lỗi trùng khoá rồi chèn lại) và lượt quét đêm không chạy trong giao dịch gộp. Sau này đưa Khôi phục vào `ghiGop` thì phải sửa chỗ này trước.
+
 ## Phép kiểm
 
-- `prDot21a.tests.ts`, GG-1 đến GG-13: hai bản dữ liệu giống nhau, một bản đi cách mới, một bản đi cách cũ, cùng một chuỗi thao tác qua API; so câu trả lời và MỌI bảng. Có hai người lưu cùng ô, phiên bản phân công đã cũ, luồng mất ở từng câu ghi, khoá ghi đang bận, Hoàn tác của cả ba đường. GG-1, 10, 11 cũng kiểm rằng cách cũ vượt trần, tức phép kiểm đỏ khi tắt phần gộp.
+- `prDot21a.tests.ts`, GG-1 đến GG-14: hai bản dữ liệu giống nhau, một bản đi cách mới, một bản đi cách cũ, cùng một chuỗi thao tác qua API; so câu trả lời và MỌI bảng. Có hai người lưu cùng ô, phiên bản phân công đã cũ, luồng mất ở từng câu ghi, khoá ghi đang bận, Hoàn tác của cả ba đường. GG-1, 10, 11 cũng kiểm rằng cách cũ vượt trần, tức phép kiểm đỏ khi tắt phần gộp.
 - So ngoài bộ kiểm: 40 lần ô điểm, 34 lần phân công, 40 lần chuyển lớp; 140 bảng, không bảng nào khác.
 - Chạy cùng kiểu so đó trên **`sqld` thật** (máy chủ của Turso, không phải Turso giả), có thêm Hoàn tác phân công, phân công từ tuần sau và Hoàn tác chuyển lớp: câu trả lời giống hệt, 140 bảng không bảng nào khác, ở cả ba đường.
 - `PISA_KIEM_GOP=1` bật sẵn trong `run.ts`: mọi giao dịch của cả bộ kiểm chạy kèm kho câu đọc, kho giữ kết quả cũ là đỏ.
@@ -57,6 +69,8 @@ Lượt mạng qua Turso giả, dữ liệu mẫu, kết nối ấm, cùng các 
 Bước SQLD trong lần đó bị bỏ qua vì máy chưa có `sqld`. Đã tải `sqld` 0.24.32 ngoài repo và chạy riêng: 5/5 đạt.
 
 Lần check trước đó đỏ 16 phép, do máy soi của bộ kiểm (`PISA_KIEM_GOP`) không in được số nguyên lớn. Lỗi của đợt này, đã sửa ở `e055bc0`, không chạm đường chạy thật.
+
+Sau lần sửa theo rà của PTA **chưa chạy lại check đầy đủ** (PTA bảo đợi gộp `main`). Đã chạy: 178 tệp kiểm liên quan, 4.104 phép đều đạt; sqld 5/5; so hai bản trên `sqld` thật ở cả ba đường, câu trả lời giống, 140 bảng không bảng nào khác.
 
 ## Để bấm thử cuối
 

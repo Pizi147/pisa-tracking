@@ -1,4 +1,4 @@
-import { DS_JSON, db, docNhoTheoId, henTruocCommit, theoLo, tx } from '../db.ts';
+import { DS_JSON, db, docNhoTheoId, ghiNhe, henTruocCommit, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { maNhomHopLe, cauHinh, DANH_MUC_DOI,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, CONFIRM_EDIT_REASON, URGENCY_LEVELS, academicSupportFor, caseTopicLabel, coNguoiPa, issueBranchOf, MOC_QUY_CHE_SOS, tenMonNgan,
@@ -693,7 +693,7 @@ function xaMoc(): void {
     if (luot.length || lop.length) {
       for (const id of hvCuaMoc(luot, lop)) hv.add(id);
     }
-    if (hv.size) dienMocQuyChe({ studentIds: [...hv] });
+    if (hv.size) ghiNhe('moc-quy-che', () => dienMocQuyChe({ studentIds: [...hv] }));
   } catch (e) { console.error('[moc-quy-che] điền mốc sau đổi lịch lỗi (đêm điền lại)', e); }
 }
 /**

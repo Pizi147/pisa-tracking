@@ -122,7 +122,7 @@ export class LuongGop {
   diem(sql: string): void {
     const [, lenh, ten] = /^\s*(SAVEPOINT|RELEASE|ROLLBACK\s+TO)\s+(\w+)/i.exec(sql) ?? [];
     if (!lenh) { this.kho.xoa(); this.gui([...this.lay(), { sql, args: [], ghi: true }]); return; }
-    const o = this.cho.findIndex((b) => b.sql === `SAVEPOINT ${ten}`);
+    const o = this.cho.map((b) => b.sql).lastIndexOf(`SAVEPOINT ${ten}`);   // tên dùng lại trong một giao dịch (`tx`): SQLite tính điểm lưu mới nhất
     if (/^RELEASE$/i.test(lenh) && o >= 0 && o === this.cho.length - 1) { this.cho.pop(); return; }
     if (!/^ROLLBACK/i.test(lenh)) { this.cho.push({ sql, args: [], ghi: true, cho: true }); return; }
     this.kho.xoa();
@@ -153,14 +153,15 @@ export class LuongGop {
 
   /**
    * Một lượt mạng. Mỗi bước chỉ chạy khi CÒN trong giao dịch và câu ghi liền trước nó thành công: giao dịch mất giữa chừng thì không câu nào ghi lẻ, câu ghi hỏng thì
-   * câu sau (kể cả COMMIT) không chạy. Câu ghi `nhe` hỏng chỉ chặn câu `nhe` sau nó.
+   * câu sau (kể cả COMMIT) không chạy. Câu ghi `nhe` hỏng chỉ chặn câu sau của chính phần phụ đó.
    */
   private gui(ds: Buoc[], { mo = false, dong = false } = {}): void {
     if (!ds.length) return;
-    let ghiTruoc = -1, nheTruoc = -1;
+    let ghiTruoc = -1;
+    const nheTruoc = new Map<string, number>();
     const steps = ds.map((b, i) => {
-      const dk = [...(mo && i < 2 ? [] : [{ type: 'not', cond: { type: 'is_autocommit' } }]), ...[ghiTruoc, b.nhe ? nheTruoc : -1].filter((x) => x >= 0).map((step) => ({ type: 'ok', step }))];
-      if (b.nhe) nheTruoc = i; else if (b.ghi) ghiTruoc = i;
+      const dk = [...(mo && i < 2 ? [] : [{ type: 'not', cond: { type: 'is_autocommit' } }]), ...[ghiTruoc, nheTruoc.get(b.nhe ?? '') ?? -1].filter((x) => x >= 0).map((step) => ({ type: 'ok', step }))];
+      if (b.nhe) nheTruoc.set(b.nhe, i); else if (b.ghi) ghiTruoc = i;
       return { stmt: { sql: b.sql, args: b.args.map(maHoa), want_rows: true }, ...(dk.length ? { condition: { type: 'and', conds: dk } } : {}) };
     });
     const than = { baton: this.baton, requests: [{ type: 'batch', batch: { steps } }, { type: 'get_autocommit' }, ...(dong ? [{ type: 'close' }] : [])] };

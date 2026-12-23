@@ -128,6 +128,34 @@ export async function runPrDot21aTests(t: YThucTestKit) {
       assert(!sai.length, sai.join('\n      '));
     });
 
+    await checkAsync('GG-14 · điền mốc phương án hỏng thì lần lưu điểm vẫn xong như bản cũ, sổ nghĩa vụ vẫn ghi (`xaMoc`)', async () => {
+      /* Lưu điểm trước tuần thi → tự dời tuần → điền mốc phương án "đến lúc thi" ngay trước COMMIT. */
+      const l = moi.tep.prepare(`SELECT a.id, a.class_id AS lop, a.cycle_id AS lt, iv.id AS pa FROM assessment_attempts a JOIN report_periods p ON p.id = a.planned_period_id
+          JOIN attempt_skills k ON k.attempt_id = a.id AND k.skill = 'listening' AND k.sit_status = 'scheduled' JOIN sos_cases s ON s.student_id = a.student_id AND s.cycle_id = a.cycle_id AND s.status <> 'done'
+          JOIN case_interventions iv ON iv.case_id = s.id JOIN classes c ON c.id = a.class_id
+        WHERE a.kind = 'mock' AND a.status = 'planned' AND c.branch_id = ? AND p.week_start > ? ORDER BY p.week_start, a.id, iv.id LIMIT 1`).get(CN, demoToday()) as any;
+      assert(l, 'dữ liệu mẫu không có lượt sắp tới của HV có phương án');
+      for (const b of [moi, cu]) {
+        b.tep.prepare("UPDATE case_interventions SET preset = 1, status = 'started', closed_reason = NULL, moc_quy_che = 'until_exam', followup_due = '2001-01-01' WHERE id = ?").run(l.pa);
+        b.tep.prepare("UPDATE learning_cycles SET exam_date = '2030-01-15' WHERE id = ?").run(l.lt);
+        b.tep.exec("CREATE TRIGGER zz_moc BEFORE UPDATE OF followup_due ON case_interventions BEGIN SELECT RAISE(ABORT, 'mốc hỏng'); END");
+      }
+      const log: string[] = [], loi = console.error;
+      const moc = () => dem(moi, 'SELECT followup_due FROM case_interventions WHERE id = ?', l.pa) as unknown;
+      const nv = () => dem(moi, "SELECT group_concat(khoa || cap_nhat) FROM nghia_vu") as unknown;
+      const nvTruoc = nv();
+      console.error = (...a: unknown[]) => { log.push(a.join(' ')); };
+      let kq: { sai: string[]; ma: Record<number, number> };
+      try { kq = await chayDoi(async (lam) => { await lam(HEAD, 'PUT', oDiem(l, 'listening'), { rawScore: 30 }); }); } finally {
+        console.error = loi;
+        for (const b of [moi, cu]) b.tep.exec('DROP TRIGGER zz_moc');
+      }
+      assert(log.filter((x) => /moc-quy-che/.test(x)).length === 2, `ca vô nghĩa, mốc không hỏng ở cả hai bản: ${log.join(' | ')}`);
+      assert(kq.ma[200] === 1, `lưu điểm phải xong: ${JSON.stringify(kq.ma)}\n      ${kq.sai.join('\n      ')}`);
+      assert(dem(moi, "SELECT raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'", l.id) === 30 && moc() === '2001-01-01' && nv() !== nvTruoc, `điểm, mốc cũ, sổ: ${moc()}`);
+      assert(!kq.sai.length, kq.sai.join('\n      '));
+    });
+
     await checkAsync('GG-3 · hai người lưu cùng một ô: người sau gửi điểm lúc mở đã cũ → cùng câu báo và cùng điểm trong bảng như bản cũ', async () => {
       const l = CO_GV[1], url = oDiem(l, 'listening');
       const { sai, ma } = await chayDoi(async (lam) => {
@@ -318,6 +346,24 @@ export async function runPrDot21aTests(t: YThucTestKit) {
         if (nhe.e || ten(1) !== 'chính' || ten(2) !== 'chính 2') sai.push(`ghi nhẹ: ${nhe.e} · ${ten(1)} · ${ten(2)}`);
         const lui = await thu(() => { ghi("UPDATE zz_cha SET ten = 'trước' WHERE id = 1"); try { dbMod.tx(() => { ghi("UPDATE zz_cha SET ten = 'bỏ' WHERE id = 1"); throw new Error('x'); }); } catch { /* savepoint */ } });
         if (lui.e || ten(1) !== 'trước') sai.push(`savepoint: ${lui.e} · ${ten(1)}`);
+        /* `tx` lồng dùng lại tên `sp_1`: cuộn đúng điểm lưu MỚI nhất, phần đã RELEASE trước đó còn nguyên. */
+        const them = (id: number) => ghi('INSERT INTO zz_cha VALUES (?, ?)', id, `d${id}`);
+        const long = (ids: number[], hong: boolean, giua?: () => void) => { try { dbMod.tx(() => { ids.forEach(them); giua?.(); if (hong) throw new Error('x'); }); } catch { /* savepoint */ } };
+        const con = () => (moi.tep.prepare('SELECT group_concat(id) AS s FROM (SELECT id FROM zz_cha WHERE id >= 10 ORDER BY id)').get() as any).s;
+        for (const [ca, mong, fn] of [
+          ['hai điểm lưu cùng tên, cả hai còn chờ', '10,11,13', () => { long([10], false); them(11); long([12], true); them(13); }],
+          ['điểm lưu trong hỏng, điểm lưu ngoài giữ', '20,22,23', () => { long([20], false, () => { long([21], true); them(22); }); them(23); }],
+          ['điểm lưu trong giữ, điểm lưu ngoài hỏng', '30,33', () => { long([30], false); long([31], true, () => long([32], false)); them(33); }],
+          ['điểm lưu thứ nhất đã gửi, thứ hai còn chờ', '40,41,43', () => { long([40], false, demCon); them(41); long([42], true); them(43); }],
+          ['điểm lưu thứ nhất còn chờ, thứ hai đã gửi', '50,51,53', () => { long([50], false); them(51); long([52], true, demCon); them(53); }],
+        ] as [string, string, () => void][]) {
+          const r = await thu(fn);
+          if (r.e || con() !== mong) sai.push(`${ca}: ${r.e} · còn ${con()}, mong ${mong}`);
+          moi.tep.exec('DELETE FROM zz_cha WHERE id >= 10');
+        }
+        const haiNhe = await thu(() => { dbMod.ghiNhe('phụ 1', () => them(1)); dbMod.ghiNhe('phụ 2', () => them(60)); });
+        if (haiNhe.e || con() !== '60') sai.push(`hai phần phụ khác nhau: ${haiNhe.e} · còn ${con()}`);
+        moi.tep.exec('DELETE FROM zz_cha WHERE id >= 10');
         const xoa = await thu(() => { const n = demCon(); ghi('DELETE FROM zz_cha WHERE id = 2'); return [n, demCon()]; });
         if (xoa.e || JSON.stringify(xoa.v) !== '[2,1]') sai.push(`xoá cha: ${xoa.e} · ${JSON.stringify(xoa.v)}`);
       } finally { console.error = loi; }
