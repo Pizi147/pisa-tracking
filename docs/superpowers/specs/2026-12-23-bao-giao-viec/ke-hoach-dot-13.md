@@ -36,6 +36,13 @@
 
 **Vi phạm** (`server/src/yThuc/violations.ts`). Thêm một đường ghi vào lộ trình cũ: `recordViolation` nhận thêm `cycleId`; `cycleId` là lộ trình ngoài chuỗi đang học thì ghi thẳng dòng vi phạm + nhật ký, **bỏ qua** `dongDotXuLyCu`, `baoKhiGhiViPham`, `chotHanXuLy`, `tinViPhamTvv`. Sửa và xoá vi phạm cũ cũng không đi qua các bước đó. `cycleId` không phải của HV thì 400. Xoá vẫn có Thùng rác + Hoàn tác như nay.
 
+**Case (chủ SP 23/12 tối: "Cho sửa").** `suaDuocCase` (`server/src/cases/cases.ts`) thêm một nhánh cuối, sau `giuNguoiKhac`: Case thuộc lộ trình đã kết thúc thì hỏi lại `SOS_EDIT` theo `lopCuoiCuaLoTrinh(cycleId)` và kỹ năng của Case, bằng phân công thật (`khongQuyenTam`).
+
+- Mọi nơi gọi `suaDuocCase` phải đưa được lộ trình của Case; thiếu thì coi như lộ trình đang học. Cờ `canEdit` của web và đường ghi cùng một hàm, không có nút hiện mà lưu 403.
+- Không đổi: người phụ trách, người nhận việc, chuông, dòng Công việc, `CASE_CLOSE` (Hoàn thành Case), Case đang giữ / chờ nhận (N140), quyền XEM (hết hạn xem lớp cũ thì theo luật xem hiện có).
+- Tốc độ: chỉ hỏi khi các nhánh trước đều không cho và lộ trình đã kết thúc; lớp cuối đọc theo tập hoặc nhớ trong request, không thêm câu theo từng Case ở danh sách Case, Hồ sơ HV, `/my-work`.
+- Phép kiểm: GV đúng môn lớp cũ sửa Mô tả, nhóm nguyên nhân, PA được khi HV đã sang lớp khác; GVCN lớp cũ sửa được Case môn mình dạy và Case Tổng hợp, Case môn khác 403; GV lớp cũ sai môn, GV đã thôi dạy lớp cũ, GVCN lớp khác 403; Case của lộ trình đang học: GV lớp cũ 403; Case đang giữ ở người khác 403; `/my-work` và chuông của GV lớp cũ, GV lớp mới trước / sau bằng nhau.
+
 **Web.** Chỉ mở các nút sửa đang bị khoá ở màn xem lộ trình cũ hiện có, theo cờ máy chủ. Không vẽ lại: Hồ sơ HV bản C (N354) sẽ thay màn này.
 
 **Phép kiểm bắt buộc**
@@ -122,6 +129,22 @@ Khung: `thiet-ke/v58/bao-giao-viec.html`. Luật N367, cùng nhịp với N351.
 ### Việc 9 · Năm thao tác tự giao việc mà chưa có ô tick (chủ SP duyệt 23/12: làm đủ)
 
 Thêm HV (`IntakePanel.tsx` → `intake.ts`) · Cuối khoá, bấm Chốt (`CuoiKhoaLop.tsx`) · Quay lại học, lộ trình mới (`QuayLaiHoc.tsx`) · Học tiếp sau thi, đổi lớp (`PanelBuocTiep.tsx`, `PanelSauThi.tsx`) · Lộ trình mới ở lớp khác (`PanelLoTrinhMoi.tsx`). Cùng hộp ở Việc 7; nút phụ "Chỉ …" gửi cờ không giao việc, không thêm ô tick mới trên form.
+
+### Việc 10 · Hộp Lưu phân công gọn lại (N382; chủ SP duyệt khung 23/12 tối, giao phiên làm trước lượt check lại)
+
+Khung: `thiet-ke/v61/hop-luu-phan-cong.html`. Tệp: `HopLuuPhanCong.tsx` (cả `HopChoDoi`), khối `pc-hop-*` trong `index.css`. Chỉ đổi cách hiện; đường lưu, dữ liệu gửi và máy chủ giữ nguyên.
+
+- **Phần trên:** mỗi ô đổi một dòng: môn · GV cũ → **GV mới** · ô tick "Giao việc" (thay "Tạo việc bàn giao · báo BPXL"; `aria-label` vẫn nêu môn và GV). Dòng cuối "Hiệu lực": Hôm nay / Từ tuần + ô tuần, một hàng. Bấm hoặc gõ vào ô tuần thì tự chọn "Từ tuần".
+- **Phần dưới, việc sẽ giao:** Bàn giao · người viết · hạn; Nhận thông tin · BPXL · hạn. Cùng việc cùng hạn thì gộp một dòng, tên cách nhau dấu phẩy; khác hạn thì mỗi hạn một dòng, hạn sớm trên. Không còn ô nào tick thì bỏ cả phần này, nút thành "Lưu", không đếm giây.
+- **GV cũ đã nghỉ:** "(đã nghỉ)" cạnh tên; dòng Bàn giao ghi thẳng GVCN hoặc Head viết thay. Bỏ câu giải thích.
+- **Case, PA (chỉ khi có):** "2 Case · {GV cũ} giữ tới hết kỳ cuối"; "1 Case, 1 PA · {GV mới} nhận ngay". Số lấy đúng `soGiu`, `soTha`, `soPa` như nay.
+- **Việc bàn giao cũ còn mở (`cotMo`):** không ô tick; dòng Bàn giao · người đang giữ việc · "Huỷ" hoặc "Đổi người nhận".
+- **Nhiều lớp:** tên lớp trên nhóm dòng của nó; Hiệu lực tách riêng dưới danh sách; việc sẽ giao gộp chung một phần. Danh sách dài thì phần giữa cuộn, đầu và chân đứng yên.
+- **Bỏ:** "1 ô đổi · 4 HV", câu dưới Hiệu lực, dòng tổng góp ý, hạn lặp, dòng mắt. Câu "Lớp cần mốc khác: bấm Lưu ở cuối dòng lớp đó" và "GV cũ còn xem lớp ít nhất 30 ngày, điểm đã chấm giữ tên GV cũ" chuyển vào trợ giúp Phân công GV của Head (`shared/huongDan/ql.ts`, mục `ql-hvl-phan-cong`); kiểm số ngày bằng hàm `xemDen` trước khi viết.
+- **Hộp Chờ đổi:** cùng kiểu dòng, bỏ dòng mắt; nút Huỷ lịch đổi, Đổi mốc như cũ.
+- **Giữ nguyên:** giá trị tick ban đầu (kể cả `suaNham` tự bỏ tick), chờ 5 giây, Quay lại sửa, ✕ / Esc, vị trí neo, nhớ lựa chọn Hiệu lực lần trước.
+
+**Kiểm:** các phép kiểm phân công GV đang có vẫn đạt; danh sách trong hộp = việc thật sinh ra (đã có ở Việc 8). Ảnh: đổi một ô, bỏ tick, nhiều ô từ tuần sau, có Case và PA, GV cũ đã nghỉ, nhiều lớp, việc cũ còn mở, Chờ đổi, nền tối; mở ở cả hai nơi (Phân công GV và panel lớp).
 
 **Không thêm hộp** ở việc làm hằng ngày hoặc giao việc chính là nút đó: lưu xử lý vi phạm, trả lại vi phạm, Tình hình học tập, kết luận FT, nhập điểm ra SOS, phối hợp SOS, gửi yêu cầu duyệt, huỷ / sửa quyết định chuyển lớp, "+ Giao việc", đổi người phụ trách, việc từ họp.
 

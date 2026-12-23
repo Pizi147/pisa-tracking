@@ -523,15 +523,6 @@ export async function runPrBpxlTests(t: any) {
         f({ vai: [xl, { role: 'manager', branchId: null }], cn: '3' }), f({ vai: [lead], cn: '3' })].join(' | ');
       assert(ra === '1 true false | 3 true true | null true true | null false false | 1 true true | 3 true false | 3 false false', ra);
     });
-
-    await checkAsync('BX-16 · đăng ký vai Chuyên viên Xếp lịch (không chi nhánh) → chờ duyệt, chưa có vai', async () => {
-      const email = `bpxl.dk${accounts.EMAIL_SUFFIX}`;
-      const x = await goi('POST', '/auth/register', '', { email, password: 'matkhau-bpxl-dk', fullName: 'Thử BPXL Đăng ký', role: 'scheduler', branches: [] });
-      assert(x.status === 200 && x.json?.pending, `đăng ký: ${x.status} ${x.json?.error}`);
-      const u = one('SELECT id, approval_state s, requested_role r FROM users WHERE email = ?', email);
-      const g = one('SELECT COUNT(*) n FROM user_roles WHERE user_id = ?', u?.id).n;
-      assert(u?.s === 'pending' && u.r === 'scheduler' && g === 0, JSON.stringify({ u, g }));
-    });
   } finally {
     may.close();
     xoaNho();

@@ -14,12 +14,16 @@ import { dichSang, type Khoa } from '../../../shared/i18n/index.ts';
  * Ngưỡng (plan PR-AN Q2): IP để rộng vì cả một chi nhánh dùng chung một wifi — ngày mở tài khoản cả nhóm giáo viên đăng ký cùng lúc.
  * PR-Z2c: đăng ký nâng 10 → 30 lần/giờ/IP (một chi nhánh đông giáo viên đăng ký cùng buổi vẫn đủ).
  */
-export type LoaiThu = 'dang_nhap_email' | 'dang_nhap_ip' | 'dang_ky_ip';
+export type LoaiThu = 'dang_nhap_email' | 'dang_nhap_ip' | 'dang_ky_ip' | 'gui_ma_email' | 'gui_ma_ip' | 'thu_ma_ip';
 
 export const GIOI_HAN: Record<LoaiThu, { soLan: number; phut: number }> = {
   dang_nhap_email: { soLan: 5, phut: 15 },
   dang_nhap_ip: { soLan: 30, phut: 15 },
   dang_ky_ip: { soLan: 30, phut: 60 },
+  /* Đợt 15: gửi mã qua thư (đăng ký, quên mật khẩu) và thử mã. Thử theo email đã có trần 5 lần ở `maXacNhan.ts`. */
+  gui_ma_email: { soLan: 5, phut: 60 },
+  gui_ma_ip: { soLan: 30, phut: 60 },
+  thu_ma_ip: { soLan: 60, phut: 15 },
 };
 export const GIU_DONG_GIO = 24;
 
@@ -29,6 +33,9 @@ export const cauKhoaDangNhap = coKhoa('Đăng nhập sai quá nhiều lần. Th�
 /** PR-Z2c: khoá theo IP nói rõ là cả MẠNG bị khoá — người gõ đúng mật khẩu biết không phải lỗi của mình. */
 export const cauKhoaDangNhapIp = coKhoa('Có quá nhiều lần đăng nhập sai từ mạng này. Thử lại sau {phut} phút.');
 export const cauKhoaDangKy = coKhoa('Đã gửi quá nhiều đăng ký trong một giờ. Thử lại sau {phut} phút.');
+export const cauGuiMaEmail = coKhoa('Đã gửi mã quá nhiều lần. Thử lại sau {phut} phút.');
+export const cauGuiMaIp = coKhoa('Có quá nhiều lần gửi mã từ mạng này. Thử lại sau {phut} phút.');
+export const cauThuMaIp = coKhoa('Có quá nhiều lần nhập mã sai từ mạng này. Thử lại sau {phut} phút.');
 
 /** Mã băm cố định của một email (đã chuẩn hoá) hoặc một IP. Không đảo ngược được; cùng đầu vào cho cùng mã. */
 export function bam(giaTri: string): string {

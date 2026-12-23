@@ -277,6 +277,22 @@ netlify env:set VAPID_SUBJECT 'mailto:<email quản trị>'
 
 Đổi khoá về sau = mọi người phải bật lại thông báo trên từng máy. Mất khoá riêng → tạo cặp mới, đặt lại ba biến.
 
+### Gửi thư từ Gmail của trung tâm — làm MỘT lần
+
+Dùng cho mã đăng ký, mã quên mật khẩu và thư nhắc việc sáng thứ Hai. Thiếu một trong hai biến thì không ai tự đăng ký hay tự lấy lại mật khẩu được, và không có thư nhắc.
+Khoá ứng dụng tạo ở tài khoản Google của trung tâm (cần bật xác minh hai bước). KHÔNG dán khoá vào chat / tệp trong repo.
+
+| Biến | Giá trị |
+|---|---|
+| `MAIL_USER` | địa chỉ Gmail gửi thư |
+| `MAIL_APP_PASSWORD` | khoá ứng dụng 16 chữ (bí mật) |
+
+```powershell
+Set-PSReadLineOption -HistorySaveStyle SaveNothing
+netlify env:set MAIL_USER '<Gmail gửi thư>'
+netlify env:set MAIL_APP_PASSWORD '<Khoá ứng dụng>'
+```
+
 Xong mục này → báo session Z2a: **"đã xong mục 3-4-5 với database thử"**.
 
 ---
@@ -424,6 +440,12 @@ $env:PISA_DB='D:\Github\pisa-mig\mig.sqlite'
 npm run sua-lich-mt -- MB 'D:\Download\<DSHS>.xlsx' 'D:\Download\<pisa_students>.csv' --trang 'THÁNG 122026' --ra 'D:\Download\sua-lich-mt'
 ```
 
+Chi nhánh Uông Bí: mã `UB`, tên trang là `Tháng 122026` (chữ thường, khác Monbay), thư mục `--ra` riêng để không đè bản duyệt của Monbay. Lúc ghi (`--lam`) cũng thay ba chỗ này:
+
+```powershell
+npm run sua-lich-mt -- UB 'D:\Download\<DSHS Uông Bí>.xlsx' 'D:\Download\<pisa_students>.csv' --trang 'Tháng 122026' --ra 'D:\Download\sua-lich-mt-ub'
+```
+
 Lệnh này **chỉ xem**, không ghi gì: tạo `sua-lich-mt.xlsx` (mười trang, trang "Cần bạn xem" đọc trước) và `duyet.json`. Sai tên trang → lệnh in các tên trang có trong tệp.
 Xem bảng, đúng rồi thì chép thêm một bản `mig.sqlite` để dành (lệnh không hoàn tác cả loạt; muốn bỏ thì dùng lại bản để dành), rồi chạy lại **trên chính bản chép đó**, thêm tệp duyệt:
 
@@ -544,7 +566,7 @@ Dòng cuối hiện **`Website URL: https://<tên-site>.netlify.app`** — giáo
 
 1. Mở `https://<tên-site>.netlify.app` → đăng nhập bằng email và mật khẩu ở mục 7.
 2. Kiểm: **không** có nút "Vào nhanh bằng tài khoản demo", ngày hiển thị là **hôm nay** — đúng như vậy.
-3. **Quản trị → Tài khoản:** tạo tài khoản **Quản lý** và **Giáo viên** (hoặc để GV tự đăng ký rồi duyệt). Email của
+3. **Quản trị → Tài khoản:** tạo tài khoản **Quản lý** và **Giáo viên** (hoặc để mọi người tự **Đăng ký**: nhập mã 6 số gửi về email là vào ngay — cần khoá Gmail ở mục 5). Email của
    mọi người phải có đuôi `.pisa@gmail.com`. Chi nhánh đã có sẵn từ mục 7.
 4. Tạo **lớp** → phân công GVBM từng môn + GVCN → **thêm học viên** (dán từ Excel). Lịch MT **tự tạo** khi thêm học viên — không cần
    xếp tay. Bảng dán phải có **dòng tiêu đề**; **email học viên bắt buộc**; ngày gõ `dd/mm/yyyy`.
@@ -613,7 +635,7 @@ $env:NETLIFY_AUTH_TOKEN='<Personal access token>'
 | Web báo **"Có lỗi · mã …"** | Ghi lại mã (8 chữ/số) và việc đang làm → gửi session thiết kế. Mã giúp tìm đúng dòng trong nhật ký máy chủ |
 | Web báo **"Máy chủ đang bận, chưa lưu gì"** | Bấm lại sau ít phút — dữ liệu chưa bị đổi. Lặp lại nhiều lần ở cùng một trang → gửi session thiết kế tên trang |
 | `npm run kiem-sau-init` báo **`CÓ VẤN ĐỀ`** | Chụp màn hình cả cửa sổ → gửi session code. Chưa cho mọi người dùng |
-| Giáo viên báo **"Đăng nhập sai quá nhiều lần"** | Chờ tối đa 15 phút rồi thử lại (hệ thống tự mở). Quên mật khẩu thì Quản trị hệ thống đặt lại, nhưng vẫn phải chờ hết 15 phút |
+| Giáo viên báo **"Đăng nhập sai quá nhiều lần"** | Chờ tối đa 15 phút rồi thử lại (hệ thống tự mở). Quên mật khẩu thì bấm **Quên mật khẩu?** ở trang đăng nhập, nhập mã gửi về email, đặt mật khẩu mới là vào ngay, không phải chờ. Quản trị hệ thống đặt lại hộ thì vẫn phải chờ hết 15 phút |
 
 ### 11.1. Nâng cấp database bản chính khi có bản mới cần
 
@@ -741,7 +763,7 @@ Gán TVV trước để việc đến đúng người.
    - bảng theo chi nhánh: Đang học · Có TVV · % có · Chưa TVV (· còn chữ TVV cũ) · TVV sai (người đã nghỉ / khác chi nhánh) · số TVV đang hoạt động · số QL chi nhánh;
    - danh sách lớp còn em chưa có TVV hợp lệ (`MB · MB FT 101: 33 em`).
 2. **Chi nhánh có "TVV hoạt động" = 0** → tạo / cấp vai trước: **Quản trị hệ thống › Tài khoản**, mở người đó, thêm vai **Tư vấn viên** đúng chi nhánh
-   (người đăng ký mới: duyệt với vai Tư vấn viên). Ô chọn TVV chỉ hiện TVV **cùng chi nhánh** của em.
+   (người tự đăng ký thì tự chọn vai Tư vấn viên và chi nhánh). Ô chọn TVV chỉ hiện TVV **cùng chi nhánh** của em.
 3. **Gán theo lớp** (nhanh nhất): **HV & Lớp** › mở lớp › tab Học viên › **Sửa thông tin** › cột **TVV** — chọn cho từng em (em có chữ "cũ: …" là tên TVV cũ, chọn đúng người đó) › Lưu.
    Một em lẻ: hồ sơ học viên › Sửa thông tin › TVV. Người làm: chủ SP (Quản trị) hoặc QL chi nhánh.
 4. **Chạy lại** `npm run dem-tvv`. Mục tiêu: **≥ 95 %** em đang học có TVV, hoặc chủ SP chấp nhận phần còn lại để việc về QL. "TVV sai" phải về 0 (chọn lại người đang làm).
@@ -767,6 +789,8 @@ npm run hoan-tac-reset-han-case
 | `TURSO_DATABASE_URL` | Netlify (lệnh `netlify env:set`) **và** PowerShell khi chạy lệnh init/sao lưu | Netlify: **mọi deploy** = database thử (mục 5); **chỉ bản chính thức** (`--context production`) = database chính (mục 6) | URL database Turso | 5, 6, 7, 10 |
 | `TURSO_AUTH_TOKEN` | Như trên | Như trên | Token database Turso | 5, 6, 7, 10 |
 | `BAN_CHINH` | Netlify | Mọi deploy | `1` | 5 |
+| `MAIL_USER` | Netlify | Mọi deploy | Địa chỉ Gmail gửi thư | 5 |
+| `MAIL_APP_PASSWORD` | Netlify | Mọi deploy | Khoá ứng dụng của Gmail đó | 5 |
 | `ADMIN_EMAIL` | PowerShell, chỉ khi chạy `init-ban-chinh` | Chỉ cửa sổ PowerShell đó | Email quản trị, đuôi `.pisa@gmail.com` | 1a, 7 |
 | `ADMIN_PASSWORD` | PowerShell, chỉ khi chạy `init-ban-chinh` | Chỉ cửa sổ PowerShell đó | Mật khẩu quản trị mới | 1a, 7 |
 | `CHI_NHANH` | PowerShell, chỉ khi chạy `init-ban-chinh` | Chỉ cửa sổ PowerShell đó | `MÃ=Tên;MÃ=Tên` | 1a, 7 |

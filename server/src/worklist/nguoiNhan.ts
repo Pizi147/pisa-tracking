@@ -94,8 +94,8 @@ export const HEAD_CN_SQL = (cn: string) => `(SELECT json_group_array(DISTINCT ur
     WHERE r.key = 'manager' AND ur.branch_id = ${cn} AND ${HOAT_DONG})`;
 
 /** Người giữ vai Head / Quản trị / Lead TVV / GĐCN / Admin chi nhánh (mọi chi nhánh) — MỘT câu mỗi request; sắp theo lúc được gán. Kiểm "còn hiệu lực" lúc đọc, Head lùi một người. */
-const giuVai = () => nhoTheoBang(['user_roles', 'roles', 'users'], 'nguoi-nhan:giu-vai', () => db().prepare(`SELECT r.key AS k, ur.user_id AS u, ur.branch_id AS b FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-    JOIN users u ON u.id = ur.user_id WHERE r.key IN ('manager', 'system_admin', 'lead_consultant', 'branch_director', 'office_admin') AND ${HOAT_DONG} ORDER BY ur.created_at, ur.id`).all() as { k: string; u: number; b: number | null }[]);
+const giuVai = () => nhoTheoBang(['user_roles', 'roles', 'users'], 'nguoi-nhan:giu-vai', () => db().prepare(`SELECT r.key AS k, ur.user_id AS u, ur.branch_id AS b, (u.requested_role = 'manager' AND u.approved_by IS NULL) AS tu FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+    JOIN users u ON u.id = ur.user_id WHERE r.key IN ('manager', 'system_admin', 'lead_consultant', 'branch_director', 'office_admin') AND ${HOAT_DONG} ORDER BY ur.created_at, ur.id`).all() as { k: string; u: number; b: number | null; tu: number | null }[]);
 /** `u` còn giữ vai `vai` gán ĐÚNG chi nhánh `cn`. */
 export const conVaiO = (u: number | null | undefined, vai: string, cn: number | null | undefined): boolean => !!u && !!cn && giuVai().some((x) => x.u === u && x.k === vai && x.b === cn);
 /** PTA 28/11 (a): Head + GĐCN gán ĐÚNG chi nhánh `cn` (mọi người, như theo dõi Trao đổi với PH) — 0 câu (cùng tập `giuVai`). */
@@ -116,12 +116,16 @@ export const adminO = (cn: number | null | undefined): number[] => (cn ? [...new
  * N74: Head lùi MỘT người — Head gán chi nhánh (ÍT chi nhánh nhất trước, hoà → gán sớm hơn) → Head toàn hệ thống sớm nhất → Quản trị sớm nhất.
  * F15 (rà soát 06/12): người gán Head ở nhiều / mọi CN bằng grant riêng thực chất là Head toàn hệ thống (N74 "bỏ grant toàn hệ thống") — Head riêng CN
  * giữ việc trước; CN chỉ có Head nhiều CN vẫn có người nhận. 0 câu thêm (cùng tập `giuVai`).
+ * N376: Head TỰ ĐĂNG KÝ (`tu`) xếp sau mọi Head khác của chi nhánh, vẫn trước Head toàn hệ thống. Gỡ chi nhánh của Head cũ, hoặc khoá, là việc sang người mới.
  */
 export function headCua(cn: number | null | undefined): number | null {
   const ds = giuVai();
   const soCn = (u: number) => new Set(ds.filter((x) => x.k === 'manager' && x.u === u && x.b !== null).map((x) => x.b)).size;
-  let tot: { u: number; n: number } | null = null;
-  if (cn) for (const x of ds) if (x.k === 'manager' && x.b === cn) { const n = soCn(x.u); if (!tot || n < tot.n) tot = { u: x.u, n }; }   // `ds` đã sắp theo lúc gán
+  let tot: { u: number; tu: number; n: number } | null = null;
+  if (cn) for (const x of ds) if (x.k === 'manager' && x.b === cn) {
+    const n = soCn(x.u); const tu = x.tu ?? 0;   // NULL = tài khoản Quản trị tạo
+    if (!tot || tu < tot.tu || (tu === tot.tu && n < tot.n)) tot = { u: x.u, tu, n };
+  }   // `ds` đã sắp theo lúc gán
   return tot?.u ?? ds.find((x) => x.k === 'manager' && x.b === null)?.u ?? ds.find((x) => x.k === 'system_admin')?.u ?? null;
 }
 

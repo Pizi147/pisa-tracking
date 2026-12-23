@@ -1,8 +1,9 @@
 /**
- * PHÉP KIỂM OV-13e — đăng ký có chọn vai (đặc tả OV-13 mục 3 dòng 6): người đăng ký chọn GV · QL · TVV · CX · Admin; máy chủ lưu
- * `users.requested_role` (danh sách trắng — system_admin / vai lạ → 400), chức danh theo vai, KHÔNG cấp vai nào trước khi duyệt;
- * duyệt mặc định = vai đề nghị, QT đổi được. Migrate prOv13e chỉ thêm cột, chạy lặp được. Mỗi ca cuộn lại (`thu`).
+ * PHÉP KIỂM OV-13e — đơn chờ duyệt cũ giữ vai đề nghị (`users.requested_role`): duyệt mặc định = vai đề nghị, QT đổi được. Migrate prOv13e chỉ thêm cột,
+ * chạy lặp được. Mỗi ca cuộn lại (`thu`). Đợt 15 (N361): đăng ký chọn vai rồi vào ngay — kiểm ở `prDot15.tests.ts`.
  */
+import { donChoDuyet } from './donChoDuyet.ts';
+
 export async function runPrOv13eTests(t: any) {
   const { check, assert, conn, P } = t;
   const accounts: any = await import('../platform/accounts.ts');
@@ -14,37 +15,9 @@ export async function runPrOv13eTests(t: any) {
     conn.exec('BEGIN IMMEDIATE');
     try { return fn(); } finally { conn.exec('ROLLBACK'); }
   };
-  const maLoi = (fn: () => unknown): any => { try { fn(); } catch (e: any) { return e.status; } return 'không ném'; };
   let n = 0;
-  const dk = (o: any) => accounts.register({
-    email: `ov13e.${(n += 1)}${accounts.EMAIL_SUFFIX}`, password: 'matkhau123', fullName: `OV13e ${n}`, branches: ['MB'], ...o,
-  }).userId as number;
+  const dk = (o: any) => donChoDuyet(accounts, conn, { email: `ov13e.${(n += 1)}${accounts.EMAIL_SUFFIX}`, fullName: `OV13e ${n}`, ...o }).userId;
   const user = (id: number) => conn.prepare('SELECT * FROM users WHERE id = ?').get(id) as any;
-  const soVai = (id: number) => (conn.prepare("SELECT COUNT(*) n FROM user_roles WHERE user_id = ? AND status = 'active'").get(id) as any).n;
-
-  check('OV13e-1 · đăng ký từng vai → requested_role + chức danh đúng, chưa có vai nào; CX không cần chi nhánh; kỹ năng chỉ khi GV', () => thu(() => {
-    const ten: Record<string, string> = { teacher: 'Giáo viên', manager: 'Head', consultant: 'Tư vấn viên', cx: 'CX', office_admin: 'Admin' };
-    for (const role of Object.keys(ten)) {
-      const id = dk({ role, skills: ['reading'] });
-      const u = user(id);
-      assert(u.requested_role === role && u.title === ten[role] && u.approval_state === 'pending', `${role}: ${u.requested_role} · ${u.title}`);
-      assert(soVai(id) === 0, `${role}: chưa duyệt mà có ${soVai(id)} vai`);
-      const kn = (conn.prepare('SELECT COUNT(*) n FROM user_skills WHERE user_id = ?').get(id) as any).n;
-      assert(kn === (role === 'teacher' ? 1 : 0), `${role}: ${kn} kỹ năng`);
-    }
-    const cx = dk({ role: 'cx', branches: [] });
-    assert(user(cx).requested_role === 'cx', 'CX không chi nhánh');
-    assert(maLoi(() => dk({ role: 'manager', branches: [] })) === 400, 'QL thiếu chi nhánh → 400');
-    assert(user(dk({})).requested_role === 'teacher', 'form cũ không gửi vai = Giáo viên');
-  }));
-
-  check('OV13e-2 · system_admin / vai lạ / vai đã bỏ / sai kiểu → 400, không tạo tài khoản', () => thu(() => {
-    const truoc = (conn.prepare('SELECT COUNT(*) n FROM users').get() as any).n;
-    for (const role of ['system_admin', 'branch_admin', 'hacker', ' teacher', 7, {}]) {
-      assert(maLoi(() => dk({ role })) === 400, `vai ${JSON.stringify(role)} không bị chặn`);
-    }
-    assert((conn.prepare('SELECT COUNT(*) n FROM users').get() as any).n === truoc, 'đã tạo tài khoản');
-  }));
 
   check('OV13e-3 · hàng đợi trả vai đề nghị; duyệt không gửi vai = vai đề nghị; QT đổi vai được', () => thu(() => {
     const a = dk({ role: 'consultant' });

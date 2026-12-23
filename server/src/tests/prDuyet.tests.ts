@@ -363,7 +363,6 @@ export async function runPrDuyetTests(t: YThucTestKit) {
 
   // ---------------------------------------------------------------- khối 10: Tổng quan, badge, Quản trị, Vận hành tên ngoài
   const tongQuanSvc: any = await import('../worklist/tongQuan.ts');
-  const accountsSvc: any = await import('../platform/accounts.ts');
   const mgmtSvc: any = await import('../worklist/mgmttasks.ts');
   const { navOf } = await import('../platform/nav.ts');
   check('DUYET (10) · Tổng quan QL có số Chờ duyệt (đọc từ hộp); Cần xử lý không còn "PA chờ duyệt"/"Case quá hạn xác định nguyên nhân"; cờ nav', () => {
@@ -376,10 +375,9 @@ export async function runPrDuyetTests(t: YThucTestKit) {
       assert(d.nhanHanhDongNhatKy(ma) !== 'Thao tác hệ thống', `thiếu nhãn nhật ký ${ma}`);
     }
   });
-  check('DUYET (10) · Đăng ký tài khoản → Quản trị nhận thông báo "dang_ky", chuông mở Quản trị', () => {
-    const { userId } = accountsSvc.register({ email: `dangkyduyet${Date.now()}.pisa@gmail.com`, password: 'MatKhau#2026a', fullName: 'Giáo viên Đăng ký Thử', branches: ['MB'] });
-    const tb = conn.prepare(`SELECT * FROM notifications WHERE user_id = ? AND kind = 'dang_ky' AND entity_id = ?`).get(P.admin.userId, userId) as any;
-    assert(tb && tb.title.includes('Giáo viên Đăng ký Thử') && d.duongThongBao(tb) === '/quan-tri', JSON.stringify(tb));
+  check('DUYET (10) · Chuông "dang_ky" cũ (Đợt 15 không gửi mới) vẫn mở Quản trị', () => {
+    const tb = { kind: 'dang_ky', entity_type: 'user', entity_id: P.coreTeacher.userId, student_id: null, attempt_id: null };
+    assert(d.duongThongBao(tb as any) === '/quan-tri', String(d.duongThongBao(tb as any)));
   });
   check('DUYET (10) · Vận hành: người phụ trách ngoài hệ thống (≥ 2 ký tự) lưu tên, không tài khoản; chọn tài khoản thì bỏ tên ngoài', () => {
     const tao = (o: any) => mgmtSvc.createMgmtTask(P.mbManager, { title: `Việc thử tên ngoài ${Date.now()}`, group: 'curriculum', branchId: (conn.prepare("SELECT id FROM branches WHERE code = 'MB'").get() as any).id, ...o });

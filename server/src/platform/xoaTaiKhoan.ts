@@ -38,6 +38,7 @@ export const COT_TRO_TAI_KHOAN: readonly { bang: string; cot: string; loai: Loai
   c('tuyen_bo_theo_doi', 'user_id', TL, 'bỏ theo dõi tuyến'),   // TUYEN-0
   c('push_dang_ky', 'user_id', TL, 'thông báo đẩy'),   // S5 PR 2: xoá mềm → xoá đăng ký (không đẩy tới tài khoản đã xoá)
   c('lop_xep_lich', 'user_id', TL, 'lớp nhận xếp lịch'),   // VAI-0 (N77): tài khoản xoá mềm → `cvxlCuaLop` bỏ qua, việc về BPXL chi nhánh
+  c('thu_nhac', 'user_id', TL, 'thư nhắc việc'),   // Đợt 15: sổ "tuần này đã gửi"
   /* dấu vết (66) */
   c('assessment_attempts', 'created_by', DV, 'lượt Test'), c('assessment_attempts', 'deadline_override_by', DV, 'lượt Test'),
   c('assessment_scores', 'entered_by', DV, 'điểm đã nhập'), c('assessment_scores', 'no_show_by', DV, 'điểm đã nhập'),

@@ -15,7 +15,7 @@
 4. Luật đã chốt ở `DESIGN.md` (V6, NH1–NH10, V1–V23) và `plan.md` 1.6 không hỏi lại. Chỉ đề xuất chỗ chưa có luật (bảng ở bước 2).
 5. Máy tính là chính: 1440, xem lại 1280; tối và sáng. Không làm 375.
 6. Không commit ảnh; không ghi tên thật HV vào tệp; không deploy, không DB thật, không `.env`.
-7. **Panel công việc giữ bố cục** (chủ SP 23/12 chiều, N372): thứ tự khối, vị trí nút, mọi thao tác như nay; chỉ đổi hình ảnh (màu, bo góc, nút, khoảng cách) theo bảng mẫu. Ý làm gọn hơn, rõ hơn: vẽ thành đề xuất riêng ở bước 2, chủ SP chọn mới làm.
+7. **Panel công việc giữ nguyên giao diện hiện nay** (chủ SP 23/12 chiều, trả lời v60, N375; thay câu cũ "chỉ đổi hình ảnh"): không đổi màu, bo góc, nút, khoảng cách, bố cục. Chỉ thêm đề xuất 2 (điểm thành năm ô) và đề xuất 3 (nhận xét hai cột). Không làm đề xuất 1. Các màn khác theo v60 phương án ②.
 
 ## Nhánh
 
@@ -97,7 +97,7 @@ Kế hoạch: `../2026-12-22-ho-so-hv-hanh-trinh/ke-hoach.md`, tám phần. **Kh
 **Chỉ bắt đầu khi:** chủ SP duyệt `v60`, và Đợt 13, 14, 15 đã vào main và đã kéo về nhánh.
 
 - [ ] 4.0 Sửa `DESIGN.md` trên nhánh: thêm mục "Luật đồng bộ (v60)", ghi rõ dòng nào thay dòng nào (dòng "hồng chỉ để nhận diện" của V2 nếu ② được duyệt). Một commit.
-- [ ] 4.1 Thành phần chung + khung app: token bo góc, lớp nút, hover, focus trong `index.css`; `KhungPanel`, `Modal`, `HopNeo`, `NoiTren`, `MenuDong`, `Bang`, `Toast`, `HopXacNhanChung`. Đo lại cả web ngay sau bước này, vì phần lớn lệch hết ở đây.
+- [ ] 4.1 Thành phần chung + khung app: token bo góc, lớp nút, hover, focus trong `index.css`; `KhungPanel`, `Modal`, `HopNeo`, `NoiTren`, `MenuDong`, `Bang`, `Toast`, `HopXacNhanChung`. Đo lại cả web ngay sau bước này, vì phần lớn lệch hết ở đây. Panel công việc dùng chung các thành phần này: chụp mỗi loại panel trước và sau, phải giống nhau (trừ đề xuất 2, 3).
 - [ ] 4.2 Công việc
 - [ ] 4.3 HV & Lớp (trừ Hồ sơ HV)
 - [ ] 4.4 Ý thức, Case

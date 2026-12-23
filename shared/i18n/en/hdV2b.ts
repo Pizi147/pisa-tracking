@@ -215,7 +215,6 @@ export const EN_HD_V2B = {
   'Trong Case: ghi nội dung <b>Xác nhận PA</b> hoặc <b>Ghi kết quả PA</b>.': 'In the Case: write the <b>Confirm PA</b> or <b>Record PA result</b> content.',
   'Bấm nút lưu ở chân.': 'Press the save button at the bottom.',
   'Tài khoản › Quản trị hệ thống › Tài khoản': 'Account › System administration › Accounts',
-  'Mở tab <b>Tài khoản</b>, khối <b>Đăng ký chờ duyệt</b>.': 'Open the <b>Accounts</b> tab, the <b>Pending sign-ups</b> block.',
   '<b>Vai trò và chi nhánh</b>: mỗi vai gắn một chi nhánh; Quản trị và CX là toàn hệ thống. GV: chọn <b>Kỹ năng phụ trách được</b>.': '<b>Role and branch</b>: each role belongs to one branch; Admin and CX are system-wide. Teacher: choose <b>Skills they can own</b>.',
   'Sửa: <b>Sửa</b> ở dòng tài khoản. Người nghỉ: <b>⋯ › Xoá tài khoản</b> (có thể khôi phục ở <b>Đã xoá</b>).': 'Edit: <b>Edit</b> on the account row. Someone leaves: <b>⋯ › Delete account</b> (restorable in <b>Deleted</b>).',
   'Đổi quyền, xem nhật ký': 'Change permissions, read the log',
