@@ -187,6 +187,13 @@ export async function runPrDot23bTests(t: YThucTestKit) {
     const v = hangTrai(gopTin([vp(LONG), vp(HAN)], true)[0]);
     assert(v.every((x: any) => x.chu === 'Thiếu BTVN'), JSON.stringify(v.map((x: any) => x.chu)));
   });
+  check('D23b trải · tin TVV đã báo PH: hàng từng HV chỉ còn nội dung, không lặp câu đầu; dòng một HV không đổi', () => {
+    const bao = (h: any, x: string, o = {}) => ph(h, { title: `TVV đã báo PH ${x} · ${h.ten_hv}`, ...o });
+    const chu = (...ds: any[]) => hangTrai(gopTin(ds, true)[0]).map((x: any) => x.chu).sort().join(' | ');
+    assert(chu(bao(HAN, 'vi phạm · RP 1.1'), bao(LONG, 'tình hình học tập')) === 'Tình hình học tập | Vi phạm · RP 1.1', chu(bao(HAN, 'vi phạm · RP 1.1'), bao(LONG, 'tình hình học tập')));
+    assert(chu(bao(HAN, 'vi phạm · RP 1.1, RP 1.2'), bao(LONG, 'vi phạm · WL 1', { lop: 'FT 118' })) === 'Vi phạm · RP 1.1, RP 1.2 · FT 214 | Vi phạm · WL1 · FT 118', 'khác lớp');
+  });
+  bang('bao_ph một HV, tin TVV đã báo PH', [ph(HAN, { title: `TVV đã báo PH vi phạm · RP 1.1 · ${HAN.ten_hv}` })], '**Trần Gia Hân** đã trao đổi với PH |  | Thu Hà · FT 214', 'xong/la');
   check('D23b trải · khác lớp thì ghi lớp; một tin nhiều HV ra nhiều hàng, chỉ hàng đầu có nút đánh dấu', () => {
     const r = hangTrai(gopTin([xg(HAN), xg(LONG, { lop: 'FT 118' })], true)[0]);
     assert(r.some((x: any) => x.chu === 'BPXL nhận thông tin · FT 118'), JSON.stringify(r.map((x: any) => x.chu)));

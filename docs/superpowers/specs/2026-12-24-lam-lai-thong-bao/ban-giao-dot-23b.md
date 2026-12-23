@@ -1,6 +1,6 @@
 # Bàn giao Đợt 23b · hộp chuông và tin góc màn (N397)
 
-Nhánh `claude/dot-23b-chuong-man-hinh-ecd2b1`, gồm cả 23a, đã gộp main tới Đợt 18. Phần máy chủ: `ban-giao-dot-23a.md`. Khớp mockup và bảng trước → sau: `khop-khac.md`.
+Nhánh `claude/dot-23b-chuong-man-hinh-ecd2b1`, gồm cả 23a, đã gộp main tới Đợt 18 và 22a, 24a, 16a (`b4f172c1f`). Phần máy chủ: `ban-giao-dot-23a.md`. Khớp mockup và bảng trước → sau: `khop-khac.md`.
 
 ## Đã bấm trên dữ liệu mẫu
 
@@ -23,6 +23,12 @@ Chữ to hơn làm vài dòng ngắt xấu, đã sửa cùng lúc:
 - Tin mới của Đợt 18 "Nhắc nhở mới · … · đã vào Lần 2" có câu riêng: "[HV] có nhắc nhở mới", nhiều thì "2 nhắc nhở mới". Lẫn vi phạm thì đếm chung là vi phạm.
 - `prDot23a`, phép "gộp nhiều nội dung": ghi hai vi phạm trước rồi mới xử lý, vì N384 cho vi phạm ghi sau tự vào lần còn dở. Điều kiểm không đổi.
 - Bỏ khoá "Yêu cầu bị từ chối" trong `ov15d.ts`: không màn nào còn dùng, lại khác bản Anh của chuông.
+
+## Gộp với Đợt 22a, 24a, 16a
+
+- Gộp `b4f172c1f` của nhánh `claude/dot-16a-khoa-gop-11883a`. Vướng ở `intake.ts`, `run.ts`, `en.ts`; giữ cả hai bên. HV mới tinh không sinh việc "Xác nhận cấp bậc" (N401 ③) và tin "HV mới về TVV" cùng còn.
+- Khoá gộp Chuyển lớp mới không phải sửa gì ở chuông: link khoá cũ, khoá mới và khoá từng HV đều mở đúng việc (`prDot16a`). Tin sắp tới giờ dùng khoá từng việc.
+- Dòng "đã trao đổi với PH" khi trải: từng HV chỉ còn nội dung ("Vi phạm · RP 1.1", "Tình hình học tập"), một dòng, cả bản tiếng Anh.
 
 ## Biết trước, chưa sửa
 

@@ -283,7 +283,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
 export function hangTrai(d: DongTin, homNay?: string): HangTin[] {
   const lop = (n: TinHien) => (d.lop.length > 1 ? n.lop : null);
   return d.ds.flatMap((n) => {
-    const viec = d.loai === 'case_dong' ? /Case(?: \S+)?(?= của )/.exec(n.title ?? '')?.[0] ?? '' : tach(n).viec.replace(/^Trao đổi với PH · /, '');
+    const viec = d.loai === 'case_dong' ? /Case(?: \S+)?(?= của )/.exec(n.title ?? '')?.[0] ?? '' : tach(n, (n.title ?? '').replace(/^TVV đã báo PH (.)/, (_, c: string) => c.toUpperCase())).viec.replace(`${t('Trao đổi với PH')} · `, '');   // câu đầu dòng đã nói "đã trao đổi với PH"
     const hv = hvCua(n, homNay);
     if (!hv.length) return [{ khoa: `${n.id}:0`, n, ten: viec || dich(n.title ?? ''), chu: lop(n) ?? '', luc: n.created_at, dau: true }];
     return hv.map((h, i) => ({ khoa: `${n.id}:${i}`, n, ten: h.ten, chu: h.chu ?? noi(viec === h.ten ? null : viec, lop(n)), luc: h.luc ?? n.created_at, dau: i === 0 }));
