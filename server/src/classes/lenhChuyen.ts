@@ -332,10 +332,13 @@ function phieuLamLai(p: Principal, nguon: any, ds: readonly [number, string][]) 
   });
   /* Đợt 12 mục 10: một chuông mỗi lớp mỗi ngày (web gửi tách lời gọi, sửa lại trong ngày) — tên / số HV gộp theo nhật ký hôm nay. */
   const ngayTin = ngayTheoGioVN(luc)!;
-  const daBao = conn.prepare(`SELECT after_json FROM audit_logs WHERE entity_type = 'class' AND entity_id = ? AND action = 'ban_giao.lam_lai' AND created_at >= ?`).all(nguon.id, dauNgayVnUtc(ngayTin)) as { after_json: string }[];
-  const em = [...new Set([...sids, ...daBao.flatMap((r) => JSON.parse(r.after_json).hocVien as number[])])];
+  /* Nhật ký đi kèm câu đọc GV nhận tin: không thêm câu SQL (trần PR-CT2). Lớp không còn GV thì cũng không có ai để báo. */
+  const gv = conn.prepare(
+    `SELECT DISTINCT user_id, (SELECT json_group_array(json(after_json)) FROM audit_logs WHERE entity_type = 'class' AND entity_id = ?1 AND action = 'ban_giao.lam_lai' AND created_at >= ?2) AS da_bao
+       FROM teacher_assignments WHERE class_id = ?1 AND status = 'active'`,
+  ).all(nguon.id, dauNgayVnUtc(ngayTin)) as { user_id: number; da_bao: string | null }[];
+  const em = [...new Set([...sids, ...(JSON.parse(gv[0]?.da_bao ?? '[]') as { hocVien: number[] }[]).flatMap((r) => r.hocVien)])];
   const ten = em.length === 1 ? (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(em[0]) as any)?.full_name ?? 'học viên' : `${em.length} HV`;
-  const gv = conn.prepare(`SELECT DISTINCT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active'`).all(nguon.id) as any[];
   for (const { user_id: userId } of gv) {
     if (userId === p.userId) continue;
     notify({ nhom: 'viec',

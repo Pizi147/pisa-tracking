@@ -58,4 +58,6 @@ Sau khi gộp `5446e436d`: prCvM1 và prEn xanh. Các tệp phép kiểm đọc 
 
 Bấm thử cuối đợt (bản chép đã migrate, 1440): Công việc GV / Head / Admin mở được, không lời gọi lỗi · "Của GV, 4 quá hạn" · lọc lớp không còn mục trống (22) · Lưu trữ giữ lọc, có "CP FT 138 ✕" (23) · nút "?" không in "tat-ca" (29) · PA cũ ghi "đến MT3" (32) · panel Case hiện dải Điểm (28) · TVV bấm dòng 2 HV → panel "· 2 HV" (27) · 3 GV cũ còn việc mở hồ sơ, không 403 (2) · link `?classId=124` mở và cuộn tới lớp (3) · ngày sai ra một lỗi (30) · đóng panel Nhập điểm chưa gõ không hỏi (9) · Đang theo dõi có chip S (16) · bản tiếng Anh, 79 panel: chữ Việt còn lại trong Tuyến chỉ là tên người (31) · Mini Test "hạn ghi" (4) · lưới FT không cuộn ngang (7).
 
+Check đầy đủ lượt 1 (6267381b2): 8405 đạt, đỏ `tocDo.run.js` hai chỗ của đợt này — PR-CT2 huỷ 89 câu > trần 88 (mục 10 đọc thêm nhật ký → gộp vào câu đọc GV trong `lenhChuyen.ts`) và TD4-a lệch 4 băm (mục 30 thêm `phu` = lượt Test ở dòng họp; so JSON với nền chỉ lệch trường đó → chụp lại).
+
 Máy kiểm giao diện (`kiem.mjs --tu 1280 --bo 63,19`, 7 tệp web đã sửa, sau mục 1–14): có cảnh báo, không cảnh báo nào do dòng mới của đợt này (không dòng thêm nào chứa mẫu bị bắt). Chạy lại sau Nhóm 2 trước khi mở PR.
