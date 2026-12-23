@@ -12,4 +12,6 @@ export const EN_DOT13 = {
   'Viết Mô tả Case trước rồi mới chọn PA.': 'Write the case description first, then choose a PA.',
   'Viết Mô tả': 'Write description',
   'Thiếu Mô tả': 'No description',
+  '{ds} xếp tay, giữ nguyên': '{ds} set by hand, unchanged',
+  '{ds} giữ nguyên': '{ds} unchanged',
 } satisfies Record<string, Dich>;

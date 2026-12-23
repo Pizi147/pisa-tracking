@@ -341,7 +341,7 @@ export async function runPrDot10bTests(t: YThucTestKit) {
       if (ten === 'Khai giảng lớp FT') pid(w);   // đường này nhận id tuần: tuần khai giảng có sẵn, tuần MT thì không
       const bang = ['report_periods', 'assessment_attempts', 'attempt_skills', 'journey_events', 'audit_logs', 'attempt_schedule_history', 'ghi_dao'];
       const demTruoc = bang.map(dem).join(), l0 = lich(h.cy), t0 = tuanMt(h.cy);
-      const xem = d.xem(w) as any[];
+      const xem = (d.xem(w) as any[]).filter((x) => !x.giu);   // N365: dòng `giu` = MT xếp tay, đứng yên
       assert(bang.map(dem).join() === demTruoc && lich(h.cy) === l0, `${ten} · ${ca} · ${buoc}: xem trước có ghi`);
       d.luu(w, { doiMt: true }); xoaNho();
       const that = [...tuanMt(h.cy)].filter(([no, x]) => t0.has(no) && x !== t0.get(no)).map(([no, x]) => ({ studentId: h.sid, mt: no, tuanCu: t0.get(no) ?? null, tuan: x }));
@@ -442,6 +442,37 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     assert(motHv <= TRAN_GHI_LO.xemMtSeDoi && caLop <= TRAN_GHI_LO.xemMtKhaiGiang, `${motHv} / ${caLop}`);
   }));
 
+  check('N365 · đổi khai giảng lớp FT: HV chỉ có điểm đầu vào / MT0 vẫn đi theo lớp; có điểm MT1 trở lên thì giữ nguyên; xem trước = lúc lưu; Hoàn tác về đủ', () => thu(() => {
+    const { lop, hv: [vao, mt0, mt1] } = lopFt(1, [1, 1, 1]);
+    conn.prepare('UPDATE learning_cycles SET baseline_score = 5 WHERE id = ?').run(vao.cy);
+    const a0 = Number(conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, status, plan_source, created_at) VALUES (?, ?, 0, 'mt0', ?, 'done', 'auto', ?)`)
+      .run(mt0.cy, mt0.sid, lop, demoToday()).lastInsertRowid);
+    const diem = conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?, 'listening', 5, ?)`);
+    diem.run(a0, demoToday()); diem.run(luotSo(mt1.cy, 1), demoToday()); xoaNho();
+    const l1 = lich(mt1.cy), goc = [vao, mt0].map((h) => lich(h.cy));
+    const xem = schedule.xemMtKhaiGiang(P.admin, lop, pid(W(3))) as any[];
+    assert([...new Set(xem.map((x) => x.studentId))].sort().join() === [vao.sid, mt0.sid].sort().join(), JSON.stringify(xem));
+    const r = schedule.setClassProgress(P.admin, lop, { startPeriodId: pid(W(3)), doiMt: true }); xoaNho();
+    assert(r.hvDoiMt === 2 && batDau(vao.cy) === W(3) && batDau(mt0.cy) === W(3) && batDau(mt1.cy) === W(1) && lich(mt1.cy) === l1, `${r.hvDoiMt} · ${[vao, mt0, mt1].map((h) => batDau(h.cy))}`);
+    schedule.setClassProgress(P.admin, lop, { startPeriodId: pid(W(1)), dao: r.dao }); xoaNho();
+    assert([vao, mt0].every((h, i) => batDau(h.cy) === W(1) && lich(h.cy) === goc[i]), 'Hoàn tác');
+  }));
+  check('N365 · xem trước kèm MT xếp tay sẽ đứng yên (`giu`), cả ba đường; MT đã có điểm, đã qua, vắng thì không kể; về đúng tuần đề xuất thì không kể', () => {
+    for (const [ten, mo] of Object.entries(DUONG)) thu(() => {
+      const { lop, hv: [h] } = lopFt(1, [1]), d = mo(lop, h);
+      const giu = (w: string) => { xoaNho(); return (d.xem(w) as any[]).filter((x) => x.giu).map((x) => `${x.studentId === h.sid}:${x.mt}:${x.tuanCu}`).join(' '); };
+      assert(giu(W(3)) === '', `${ten}: chưa ai xếp tay`);
+      xepLai(h.cy, 2, W(13), 'manual'); tayKn(h.cy, 3, 'speaking');
+      const t3 = tuanMt(h.cy).get(3);
+      assert(giu(W(3)) === `true:2:${W(13)} true:3:${t3}`, `${ten}: ${giu(W(3))}`);
+      assert((d.xem(W(3)) as any[]).some((x) => !x.giu && x.mt === 1), `${ten}: MT1 vẫn dời`);
+      tayKn(h.cy, 1);
+      assert((d.xem(W(3)) as any[]).every((x) => x.giu) && giu(W(3)).split(' ').length === 3, `${ten}: mọi MT xếp tay → chỉ còn dòng giữ`);
+      xepLai(h.cy, 1, W(-3), 'manual');
+      conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_at) VALUES (?, 'listening', 6, ?)`).run(luotSo(h.cy, 2), demoToday());
+      if (ten !== 'Khai giảng lớp FT') assert(giu(W(3)) === `true:3:${t3}`, `${ten}: đã qua, có điểm: ${giu(W(3))}`);
+    });
+  });
   check('Dot10-10h · hộp: khoá đủ 5 giây bằng `disabled`, "Không dời" nhận focus, hỏi trước mọi lần gửi; dán Excel nhận tên cột cũ và mới', () => {
     const hop = doc('web/src/ui/HopDoiMt.tsx');
     assert(/KHOA_GIAY = 5/.test(hop) && /disabled=\{con > 0\} onClick=\{\(\) => onChon\(true\)\}/.test(hop) && /khong\.current\?\.focus\(\)/.test(hop) && /onClose=\{\(\) => onChon\(null\)\}/.test(hop), 'hộp');

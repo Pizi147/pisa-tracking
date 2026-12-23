@@ -100,7 +100,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
   const [apTvv, setApTvv] = useState<number | null>(null);
   const [apTarget, setApTarget] = useState('');
   const lf = useLoiForm();
-  const { hoi, hop } = useHoiDoiMt();
+  const { hoi, cauGiu, hop } = useHoiDoiMt();
   const khoa = useRef(moiKhoa());
   const batLuotXem = useRef(taoLuot()).current;
 
@@ -221,7 +221,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
       }
       const key = `sua-ca-lop-${classId}-${khoa.current}`;
       const coTarget = daGhi.some((l) => l.rows.some((x) => 'target' in x));
-      toast.hoanTac(t('Đã cập nhật {n} học viên', { n: daSua }), async () => {
+      toast.hoanTac([t('Đã cập nhật {n} học viên', { n: daSua }), cauGiu()].filter(Boolean).join(' · '), async () => {
         let giu = 0;
         try {
           /* Lô sau lỗi thì báo, lô trước đã về. */
