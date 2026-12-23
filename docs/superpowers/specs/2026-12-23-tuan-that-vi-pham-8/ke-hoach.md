@@ -12,7 +12,7 @@
 |---|---|---|---|---|---|
 | **18a** | Tuần thi thật (Việc 1, 2) | `attempts/`, `cases/`, `classes/`, `worklist/`, `students/profile.ts`, `MockDetailPage.tsx`, `OMt.tsx`, phép kiểm mới `prDot18a.tests.ts` | `server/src/yThuc/`, `web/src/modules/yThuc/`, `StudentDetailPage.tsx`, `web/src/modules/students/` | main | Đợt 13, 14 vào main |
 | **18b** | Máy chủ vi phạm (Việc 3, 4, 5) | `server/src/yThuc/`, `shared/domain/yThuc.ts`, phép kiểm mới `prDot18b.tests.ts` và các phép kiểm cũ nêu ở Việc 5 | mọi tệp trong `web/`, mọi tệp của 18a | main | cùng lúc với 18a |
-| **18c** | Hộp hỏi và web vi phạm (Việc 6, 7), rồi gộp cả đợt, bấm thử, nộp | `web/src/modules/yThuc/`, `web/src/ui/`, nơi mở panel vi phạm | `server/src/`, tệp của 18a | nhánh 18b | 18b xong, PTA đã rà, chủ SP duyệt `thiet-ke/v62/` |
+| **18c** | Hộp hỏi và web vi phạm (Việc 6, 7), rồi gộp cả đợt, bấm thử, nộp | `web/src/modules/yThuc/`, `web/src/ui/`, nơi mở panel vi phạm | `server/src/`, tệp của 18a | nhánh 18b | 18b xong, PTA đã rà (`thiet-ke/v62/` đã duyệt, N388) |
 
 - Mỗi phần: Opus 5.6 · high; phương án B: Sonnet 5.6 · high. Tên phiên `dot-18a`, `dot-18b`, `dot-18c`.
 - Tệp chung chỉ thêm dòng, không sửa dòng của phần khác: `server/src/tests/run.ts`, `shared/i18n/en.ts`. Chữ tiếng Anh mới để ở tệp riêng `shared/i18n/en/dot18a.ts`, `dot18c.ts`.
@@ -41,7 +41,7 @@
 13. Tối đa 8 mục một lần, đếm cả vi phạm lẫn nhắc nhở, áp cho mọi lối thêm: tự vào, hộp hỏi, "Thêm" ở lần xử lý, Sửa vi phạm, Sửa cả lần, tạo lần, gửi đề xuất, xử lý theo lớp, việc nhắc nhở của TVV.
 14. Lần cũ đang quá 8: giữ nguyên, bỏ bớt và sửa ô khác được, chỉ không thêm được. Hoàn tác, Khôi phục luôn trả đủ, dù lên quá 8.
 15. Có chỗ trống thì máy không tự kéo mục chờ vào.
-16. "Chỉ ghi nhận" và "Không xử lý" không hỏi. Xử lý theo lớp bỏ qua HV có lần còn dở, ghi lý do; GVCN mở từng HV để chọn.
+16. "Chỉ ghi nhận" và "Không xử lý" không hỏi. Xử lý theo lớp bỏ qua HV có lần còn dở, ghi lý do; GVCN mở từng HV để chọn. Đợt 16 (N374) gỡ hẳn xử lý theo lớp, nên đợt này chỉ chặn ở máy chủ, không làm gì thêm trên màn.
 
 # Phần 18a · Tuần thi thật
 
@@ -100,14 +100,14 @@ Phép kiểm: 8 mục lưu được, 9 mục báo lỗi ở mọi lối của lu
 - `chanLanMoi(em, tru?, taoMoi?)`: có `taoMoi` thì cho qua; không có thì 409 kèm `details.lanDangDi` như nay (trang mở từ trước không tạo nhầm lần thứ hai). Bốn chỗ gọi: `luuXuLy`, `deXuat`, hai nhánh gửi nháp.
 - `lanDangDi` (`trangThai.ts`) lấy lần MỚI nhất thay lần cũ nhất. Rà mọi nơi đọc nó cho trường hợp hai lần cùng chờ: `deXuat`, `coChoDuyet`, `conViecXuLy`, thẻ Chờ duyệt của Head, `lo.ts`, tuyến, hạn. Hai thẻ Head duyệt / từ chối riêng, không kéo nhau.
 - `lanDo` theo luật 5, tính trong lượt đọc trạng thái sẵn có, không thêm câu cho HV không có lần.
-- `lo.ts` `lyDoXuLy`: HV có `lanDo` thì bỏ qua, lý do "có lần {nhãn} chưa xong, mở riêng HV để chọn".
+- `lo.ts` `lyDoXuLy` (chỉ đổi điều kiện ở hàm này, Đợt 16 sẽ xoá): HV có `lanDo` thì bỏ qua, lý do "có lần {nhãn} chưa xong, mở riêng HV để chọn".
 - Sửa phép kiểm cũ theo luật mới, ghi mã luật cạnh chỗ sửa: `prN184.tests.ts` (N184-1), `nhacNho.tests.ts`, `prRa16.tests.ts`, `prRa20b.tests.ts`. Không xoá phép kiểm nào.
 
 Phép kiểm: lần RP 2.0 chờ Head, tạo lần mới có `taoMoi` → 200, bậc = `keTiep`, hai thẻ Head; không có `taoMoi` → 409 kèm id · duyệt thẻ mới trước, thẻ cũ sau và ngược lại: bậc HV cuối cùng đúng bậc cao nhất đã duyệt, không lỗi · từ chối một thẻ: mục của thẻ đó về hàng chờ, thẻ kia không đổi · lần đã chốt còn chờ TVV + lần mới: TVV có hai việc Trao đổi với PH, xong việc nào đóng việc đó · Hoàn tác lần mới: mục về hàng chờ, lần cũ không đổi.
 
 # Phần 18c · Hộp hỏi và web vi phạm
 
-Gọi skill `thiet-ke` đầu tiên. Hộp hỏi dựng đúng `thiet-ke/v62/hop-lan-dang-do.html` (chỉ làm khi chủ SP đã duyệt).
+Gọi skill `thiet-ke` đầu tiên. Hộp hỏi dựng đúng `thiet-ke/v62/hop-lan-dang-do.html` (chủ SP duyệt 23/12, N388).
 
 ## Việc 6 · Hộp hỏi
 
@@ -120,18 +120,17 @@ Gọi skill `thiet-ke` đầu tiên. Hộp hỏi dựng đúng `thiet-ke/v62/hop
 - "Tạo lần mới" = vào form như nay với các mục đã tích, gửi kèm `taoMoi: true` ở cả lưu, tạo nháp và gửi nháp. Gửi xong thì mở đúng lần vừa tạo (`vua.lan`), không theo `lanDangDi`.
 - 409 kèm `lanDangDi` (người khác vừa tạo): tải lại rồi hiện hộp, giữ chữ đang gõ.
 - "Lưu và xử lý" mà máy chủ trả `vaoLan` cho HV đó: mở thẳng lần, không hộp.
-- Sáu nơi mở panel: `thaoTacDongHocVien.tsx`, `NutTask.tsx`, `PanelViec.tsx`, `DanhSachHvLop.tsx`, `LoYThucPanel.tsx`, `panelYThuc.tsx`. Cả sáu chạy cùng một đường, không viết riêng.
+- Năm nơi mở panel: `thaoTacDongHocVien.tsx`, `NutTask.tsx`, `PanelViec.tsx`, `DanhSachHvLop.tsx`, `panelYThuc.tsx`. Cả năm chạy cùng một đường, không viết riêng. `LoYThucPanel.tsx` không sửa (Đợt 16 xoá), chỉ mở một lần xem còn chạy.
 
 ## Việc 7 · Web còn lại
 
 - Tin sau khi ghi: có `vaoLan` thì "Đã ghi · vào {nhãn}".
 - Panel Xử lý vi phạm, `GopViPham.tsx`, chọn vi phạm ở Sửa cả lần: đủ 8 thì ô chưa tích mờ đi, cạnh tiêu đề ghi "8/8". Chưa đủ thì giữ số như nay. Lần đã đủ 8: khối "Vi phạm mới" vẫn hiện danh sách, nút Thêm mờ.
-- Xử lý theo lớp: HV bị bỏ qua hiện lý do của Việc 5 ở chỗ lý do sẵn có.
 
 ## Khép đợt (18c)
 
 1. Gộp nhánh 18a, chạy phép kiểm của cả ba phần; thử trên bản chép của `D:\Github\pisa-mig\mig.sqlite` (chép ra scratchpad trước, bản gốc chỉ đọc). Không có migrate: cần cột mới thì dừng, hỏi PTA.
-2. Bấm thử MỘT lượt (`nguoi-dung-bam-thu`), 12 tới 15 tình huống, vai GVCN, GV bộ môn, TVV, Head: ghi lúc chờ Head rồi Head duyệt / từ chối; ghi lúc chờ TVV; hộp hỏi đưa vào / tạo mới / đóng; lần đủ 8; hai lần cùng chờ Head; xử lý theo lớp; Hoàn tác; Case và phiếu điểm của HV thi bù một kỹ năng.
+2. Bấm thử MỘT lượt (`nguoi-dung-bam-thu`), 12 tới 15 tình huống, vai GVCN, GV bộ môn, TVV, Head: ghi lúc chờ Head rồi Head duyệt / từ chối; ghi lúc chờ TVV; hộp hỏi đưa vào / tạo mới / đóng; lần đủ 8; hai lần cùng chờ Head; Hoàn tác; Case và phiếu điểm của HV thi bù một kỹ năng.
 3. Bảng `mã câu · trả lời · phép kiểm` (K19): A1, A2, A4, D1, D5, E1, E5, F1, F3, G3 và U5, U12, U17, U22 của `docs/pta/cau-hoi-logic.md`.
 4. Máy kiểm giao diện của `thiet-ke` trên tệp web vừa sửa. Ảnh cả màn 1440: hộp hỏi (cặp với v62, sáng và tối), phiếu điểm, Công việc có Case, panel Xử lý vi phạm 8/8, lần xử lý có mục vừa tự vào.
 5. Nhắn "PTA Plan" sha và đường dẫn ảnh. PTA chạy `/code-review high`, xếp lượt check, gửi ảnh chủ SP duyệt.
