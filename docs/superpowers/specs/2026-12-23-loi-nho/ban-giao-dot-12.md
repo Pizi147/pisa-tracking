@@ -34,7 +34,7 @@ Nhánh `claude/dot-12-loi-nho-5634c3`. Kế hoạch: `ke-hoach-dot-12.md` cùng 
 - PTA-28 · Đã sửa (PTA nhắn thêm, không phải mục 28 của kế hoạch) · Yêu cầu của tôi bỏ tên loại khi tiêu đề đã nói đủ; chỉ Xử lý vi phạm không có ngữ cảnh mới còn ghi. Cột tên vừa đúng tên, Thông tin lấy phần còn lại, dài quá thì xuống dòng (`.cvA-yc`). Đo GV 14 dòng: 1440 cắt 14 → 0, 1280 cắt 0. Ảnh `m28-truoc-*.png`, `m28-sau-*.png` (1440, 1280).
 
 - 15 · Đã sửa · Dòng chỉ theo dõi Báo cáo PH quá ngày / gần ngày không tô đỏ / vàng ở ô Hạn (`mucHanDong`, `shared/domain/tongQuan.ts`, cùng luật đếm). Tab Đang theo dõi vẫn đỏ như mọi dòng ở đó; chữ tooltip ngày giữ nguyên. Chưa chụp màn.
-- 20 · Chờ PTA / chủ SP (không sửa) · Số ở menu = việc quá hạn + gần hạn CỦA MÌNH (N148, nợ #528). Admin trên bản chép chỉ có 5 việc của mình, chưa việc nào tới hạn nên không có số; "63 việc · 21 quá hạn" ở đầu trang là cả việc của GV. Đếm chung vào số của Admin là đổi luật, kéo theo chuông, Nhắc việc, Tổng quan.
+- 20 · Đóng, không sửa (PTA: đúng N148) · Số ở menu = việc quá hạn + gần hạn CỦA MÌNH (N148, nợ #528). Admin trên bản chép chỉ có 5 việc của mình, chưa việc nào tới hạn nên không có số; "63 việc · 21 quá hạn" ở đầu trang là cả việc của GV. Đếm chung vào số của Admin là đổi luật, kéo theo chuông, Nhắc việc, Tổng quan.
 - 21 · Không còn · Đã có đệm đáy 88 px khi có nút Nhắc việc. Cuộn tới cuối, không chữ nào nằm dưới nút: Công việc (QT, GV, TVV, Admin, Head; 1440, 1280, 1100), HV & Lớp, "HV của tôi". Lúc CHƯA cuộn hết, nút nổi vẫn đè một dòng ở góc; muốn hết hẳn phải chừa một cột bên phải (đổi bố cục), không làm.
 - 26 · Đã sửa · Nhật ký việc giao tay và các chỗ cùng kiểu ở web / `shared` (xử lý vi phạm, báo PH, tình hình, sau thi, lịch sử đơn vị, việc "Vừa hoàn thành") tính ngày theo giờ Việt Nam; thêm nhãn "Xong dd/mm" ở tuyến (`server/src/yThuc/tuyen.ts`). Phép kiểm `prUiCongViec` (đỏ trước) + quét không còn chỗ cắt ở `web/src`, `shared/domain`. MÁY CHỦ còn khoảng 40 chỗ cắt giờ quốc tế, nhiều chỗ tính hạn: ngoài mục này, chưa sửa, cần xét riêng.
 
@@ -46,6 +46,6 @@ Phép kiểm sau mục 1–23 (nhóm tệp liên quan, 108 tên + `prXoaCasePa`)
 
 Sau đó gộp 10b tới `0451fb330`, rồi tới `a88aa36d4` (PTA chốt, không xung đột), kèm mục 19 (sửa thêm) và 26: nhóm tệp liên quan **2775 đạt, 0 đỏ** (4 đỏ trước đó đã xanh); `tsc` web + `kiem-*.mjs` đạt. Chưa chạy check đầy đủ.
 
-Còn lại: mục 27–31 (chờ dot-11), mục 20 chờ trả lời. Màn mục 4, 7 chưa xem lại sau khi gộp 10b.
+Còn lại: mục 27–31 (chờ dot-11). Màn mục 4, 7 chưa xem lại sau khi gộp 10b.
 
 Máy kiểm giao diện (`kiem.mjs --tu 1280 --bo 63,19`, 7 tệp web đã sửa, sau mục 1–14): có cảnh báo, không cảnh báo nào do dòng mới của đợt này (không dòng thêm nào chứa mẫu bị bắt). Chạy lại sau Nhóm 2 trước khi mở PR.
