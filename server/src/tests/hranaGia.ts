@@ -5,7 +5,9 @@
  *   node dist-server/server/src/tests/hranaGia.js <tệp .sqlite> [trễ ms mỗi lượt]      → in `CONG <cổng>`
  *
  * Điều khiển: GET /dem → { luot, noi, cau } từ lần hỏi trước (đếm lại từ 0) · POST /che-do (thân JSON) → `ngatKhiNhan: n` (n lượt tới: ngắt không trả lời),
- * `treo: n` (n lượt tới: giữ kết nối, không trả lời), `http: { ma, n, sau }` (bỏ qua `sau` lượt, n lượt kế: trả mã lỗi HTTP), `ngatKetNoiGiu: true` (đóng mọi kết nối đang giữ).
+ * `treo: n` (n lượt tới: giữ kết nối, không trả lời), `http: { ma, n, sau }` (bỏ qua `sau` lượt, n lượt kế: trả mã lỗi HTTP), `ngatKetNoiGiu: true` (đóng mọi kết nối đang giữ),
+ * `boLuong: true` (bỏ mọi luồng đang giữ như Turso làm sau ~10 giây rảnh: giao dịch dở bị cuộn lại, lần gọi sau gặp STREAM_EXPIRED),
+ * `boLuongKhiThay: chữ` (như `boLuong`, ngay trước lượt đầu tiên có chữ đó — để mất luồng giữa một request).
  */
 import http from 'node:http';
 import type { Socket } from 'node:net';
@@ -72,7 +74,8 @@ function chayLo(c: Database.Database, buoc: { condition?: unknown; stmt: Cau }[]
   });
 }
 
-const cheDo: { ngatKhiNhan?: number; treo?: number; http?: { ma: number; n: number; sau?: number } } = {};
+const cheDo: { ngatKhiNhan?: number; treo?: number; http?: { ma: number; n: number; sau?: number }; boLuongKhiThay?: string } = {};
+const boLuong = () => { for (const c of luong.values()) { if (c.inTransaction) c.exec('ROLLBACK'); ranh.push(c); } luong.clear(); };
 const noi = new Set<Socket>();
 
 function xuLy(url: string, than: any, r: http.ServerResponse): void {
@@ -131,11 +134,13 @@ const may = http.createServer((q, r) => {
     if (q.url === '/che-do') {
       const m = JSON.parse(than);
       if (m.ngatKetNoiGiu) for (const s of noi) if (s !== q.socket) s.destroy();
-      Object.assign(cheDo, { ngatKhiNhan: 0, treo: 0, http: undefined }, m);
+      if (m.boLuong) boLuong();
+      Object.assign(cheDo, { ngatKhiNhan: 0, treo: 0, http: undefined, boLuongKhiThay: undefined }, m);
       r.end('{}');
       return;
     }
     dem.luot++;
+    if (cheDo.boLuongKhiThay && than.includes(cheDo.boLuongKhiThay)) { cheDo.boLuongKhiThay = undefined; boLuong(); }
     if (cheDo.ngatKhiNhan) { cheDo.ngatKhiNhan--; q.socket.destroy(); return; }
     if (cheDo.treo) { cheDo.treo--; return; }
     if (cheDo.http?.sau) cheDo.http.sau--;

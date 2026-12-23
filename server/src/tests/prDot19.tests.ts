@@ -344,6 +344,110 @@ export async function runPrDot19Tests(t: YThucTestKit) {
       } finally { console.warn = warn; await gia.cheDo({}); }
       assert(ghi.length === 1 && /2 câu/.test(ghi[0]) && /status=500/.test(ghi[0]) && !/BI-MAT/.test(ghi[0]) && !ghi[0].includes(TOKEN), ta(ghi));
     });
+    /* ---- Rà PTA lượt hai · luồng ghi bị Turso bỏ sau ~10 giây rảnh: câu đọc không còn chạm luồng này nên lệnh ghi đầu tiên gặp ---- */
+    const demBang = (ten: string) => (conn.prepare('SELECT COUNT(*) AS n FROM zz_dot19 WHERE ten = ?').get(ten) as any).n as number;
+    const CHEN = 'INSERT INTO zz_dot19 (ten) VALUES (?)';
+    /** Câu `RETURNING` (như câu nhận lượt quét của Công việc) để lại một luồng đang giữ; Turso bỏ nó. */
+    const matLuong = async (c: Database.Database) => { c.prepare('UPDATE zz_dot19 SET ten = ten WHERE id = ? RETURNING id').all(1); await gia.cheDo({ boLuong: true }); await gia.dem(); };
+
+    await checkAsync('D19-5a · API thật: mở Công việc → rảnh, Turso bỏ luồng → lưu trong giao dịch và ghi lẻ đều thành công, đúng một lần', async () => {
+      const { createApp } = await import('../app.ts');
+      const accounts: any = await import('../platform/accounts.ts');
+      const may = createApp().listen(0);
+      const goi = async (method: string, url: string, body?: unknown, cookie = '') => {
+        const r = await fetch(`http://127.0.0.1:${(may.address() as any).port}/api${url}`, { method, headers: { 'content-type': 'application/json', cookie }, body: body === undefined ? undefined : JSON.stringify(body) });
+        return { ma: r.status, chu: (await r.text()).slice(0, 200), cookie: (r.headers.get('set-cookie') ?? '').split(';')[0] };
+      };
+      const [log, loi] = [console.warn, console.error]; console.warn = () => {}; console.error = () => {};
+      const sai: string[] = [];
+      try {
+        const tk = { email: `d19.luong${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d19' };
+        accounts.createAccount(loadPrincipal(VAI[2][1]), { ...tk, fullName: 'Thử D19', roles: [{ role: 'teacher', branches: ['MB'] }] });
+        const c = mo();
+        dbMod.datKetNoiChoPhepKiem(c);
+        const vao = await goi('POST', '/auth/login', tk);
+        if (vao.ma !== 200) throw new Error(`đăng nhập: ${vao.ma} ${vao.chu}`);
+        const phien = () => (conn.prepare('SELECT COUNT(*) AS n FROM demo_sessions s JOIN users u ON u.id = s.user_id WHERE u.email = ?').get(tk.email) as any).n as number;
+        const hoTen = () => (conn.prepare('SELECT full_name AS t FROM users WHERE email = ?').get(tk.email) as any).t as string;
+        const mat = async () => {
+          conn.prepare('UPDATE moc_he_thong SET luc = NULL').run();   // quá 60 giây: lần mở này nhận lượt quét
+          const r = await goi('GET', '/my-work', undefined, vao.cookie);
+          if (r.ma !== 200) sai.push(`mở Công việc ${r.ma} ${r.chu}`);
+          await gia.cheDo({ boLuong: true }); await gia.dem();
+        };
+        const dem = async (chu: string) => (await gia.dem()).cau.filter((x) => x.replace(/\s+/g, ' ').includes(chu)).length;
+        await goi('PATCH', '/me/profile', { fullName: 'Lần một' }, vao.cookie);
+        await mat();
+        const luu = await goi('PATCH', '/me/profile', { fullName: 'Lần hai' }, vao.cookie);
+        if (luu.ma !== 200 || hoTen() !== 'Lần hai') sai.push(`lưu trong giao dịch ${luu.ma} ${luu.chu} — tên "${hoTen()}"`);
+        const n = await dem('UPDATE users SET full_name');
+        if (n !== 1) sai.push(`ghi tên ${n} lần`);
+        dbMod.datKetNoiChoPhepKiem(c); await mat();
+        const truoc = phien();
+        const lan2 = await goi('POST', '/auth/login', tk);
+        if (lan2.ma !== 200 || phien() !== truoc + 1) sai.push(`ghi lẻ (đăng nhập) ${lan2.ma} ${lan2.chu} — phiên ${truoc} → ${phien()}`);
+        /* Mất luồng GIỮA giao dịch: báo lỗi, không ghi gì; lần lưu sau chạy bình thường. */
+        dbMod.datKetNoiChoPhepKiem(c);
+        await gia.cheDo({ boLuongKhiThay: 'UPDATE users SET full_name' });
+        const giua = await goi('PATCH', '/me/profile', { fullName: 'Giữa chừng' }, vao.cookie);
+        if (giua.ma !== 500 || hoTen() !== 'Lần hai') sai.push(`giữa giao dịch: ${giua.ma} ${giua.chu} — tên "${hoTen()}"`);
+        dbMod.datKetNoiChoPhepKiem(mo());   // `app.ts` đã bỏ kết nối chết; `db()` của phép kiểm sẽ mở nhầm tệp chính
+        const sau = await goi('PATCH', '/me/profile', { fullName: 'Lần ba' }, vao.cookie);
+        if (sau.ma !== 200 || hoTen() !== 'Lần ba') sai.push(`sau khi hỏng: ${sau.ma} ${sau.chu} — tên "${hoTen()}"`);
+      } finally { console.warn = log; console.error = loi; dbMod.datKetNoiChoPhepKiem(conn); await gia.cheDo({}); may.close(); }
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('D19-5b · mất luồng: tx(), ghi lẻ, RETURNING, câu mới — chạy được trên CÙNG kết nối, mỗi câu một lần; biến `conn` lấy trước tx vẫn ghi trong giao dịch', async () => {
+      const c = mo();
+      const sai: string[] = [];
+      const thu = async (ten: string, fn: () => unknown) => {
+        c.prepare(CHEN).run('mồi');   // câu đã chuẩn bị sẵn
+        await matLuong(c);
+        const e = loiCua(() => voiKetNoi(c, fn));
+        const n = demBang(ten);
+        if (e || n !== 1) sai.push(`${ten}: ${n} dòng, ${e?.message?.slice(0, 90) ?? 'không lỗi'}`);
+      };
+      await thu('tx', () => dbMod.tx(() => dbMod.db().prepare(CHEN).run('tx')));
+      await thu('lẻ', () => dbMod.db().prepare(CHEN).run('lẻ'));
+      await thu('returning', () => { const r = dbMod.db().prepare(`${CHEN} RETURNING id`).all('returning'); if (r.length !== 1) throw new Error(`trả ${r.length} dòng`); });
+      await thu('câu mới', () => dbMod.db().prepare('INSERT INTO zz_dot19 (ten, so) VALUES (?, 1)').run('câu mới'));
+      await matLuong(c);
+      const e = loiCua(() => voiKetNoi(c, () => { const k = dbMod.db(); dbMod.tx(() => { k.prepare(CHEN).run('cuộn'); throw new Error('cố ý'); }); }));
+      if (e?.message !== 'cố ý' || demBang('cuộn') !== 0) sai.push(`cuộn lại: ${e?.message}, còn ${demBang('cuộn')} dòng`);
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('D19-5c · không ghi hai lần: đứt mạng ở câu ghi lẻ, mất luồng giữa giao dịch → báo lỗi, không chạy lại câu nào', async () => {
+      const c = mo();
+      voiKetNoi(c, () => c.prepare(CHEN).run('mồi'));
+      await gia.dem(); await gia.cheDo({ ngatKhiNhan: 1 });
+      const e1 = loiCua(() => voiKetNoi(c, () => c.prepare(CHEN).run('đứt')));
+      const d1 = await gia.dem();
+      assert(dbMod.laLoiMatKetNoiTurso(e1) && d1.luot === 1 && demBang('đứt') === 0, `đứt mạng: ${e1?.message}, ${d1.luot} lượt, ${demBang('đứt')} dòng`);
+      const c2 = mo(); const loi = console.error; console.error = () => {};
+      await gia.cheDo({ boLuongKhiThay: 'giữa-2' });
+      const e2 = loiCua(() => voiKetNoi(c2, () => dbMod.tx(() => { const k = dbMod.db(); k.prepare(CHEN).run('giữa-1'); k.prepare(CHEN).run('giữa-2'); k.prepare(CHEN).run('giữa-3'); })));
+      console.error = loi;
+      assert(dbMod.laLoiMatKetNoiTurso(e2) && dbMod.loiTrongGiaoDich(e2), `giữa giao dịch: ${e2?.message}`);
+      assert(demBang('giữa-1') + demBang('giữa-2') + demBang('giữa-3') === 0, 'giữa giao dịch: có dòng đã ghi');
+    });
+
+    await checkAsync('D19-5d · lượt quét nền gặp luồng đã mất: vẫn nhận được lượt và ghi được, không nuốt lỗi rồi bỏ', async () => {
+      const { quetTheoMoc } = await import('../platform/mocHeThong.ts');
+      const c = mo(); const ghi: string[] = [];
+      const loi = console.error; console.error = (...a: unknown[]) => { ghi.push(a.map(String).join(' ').slice(0, 160)); };
+      conn.prepare("UPDATE moc_he_thong SET luc = NULL WHERE khoa = 'quet:lenh'").run();
+      await matLuong(c);
+      try {
+        voiKetNoi(c, () => chayTrongRequest('GET', () => {
+          datMoc({ ...docMoc(null), quet: { 'quet:lenh': { luc: null, ngay: null } } });
+          quetTheoMoc('quet:lenh', demoToday(), () => { try { dbMod.tx(() => dbMod.db().prepare(CHEN).run('quét')); } catch (e) { console.error('quét', e); } });
+        }));
+      } finally { console.error = loi; }
+      assert(demBang('quét') === 1 && !ghi.length, `${demBang('quét')} dòng · ${ghi.join(' | ')}`);
+    });
+    conn.exec('DELETE FROM zz_dot19 WHERE id > 2');
     /* ---- Việc 3 · gói dòng ---- */
     check('D19-3a · gói dòng = đọc thường: thứ tự, null, chữ có dấu / nháy / xuống dòng, số lẻ, rỗng; cả qua mạng', () => {
       const COT = ['id', 'ten', 'so', 'viec', 'khoa'] as const;

@@ -14,6 +14,22 @@ let sqlGanNhat = '';
 
 /** Đợt 19 (N385): kết nối Turso → đường đọc thẳng (platform/docTurso.ts). Không có = tệp cục bộ hoặc `DOC_THANG=0`. */
 const nguonDoc = new WeakMap<object, BoDoc>();
+/**
+ * Đợt 19: kết nối Turso → nối lại NGAY TRONG đối tượng đó (nơi khác giữ biến `conn` vẫn dùng đúng kết nối). Câu đọc đi đường riêng nên luồng của libsql có thể rảnh quá
+ * ~10 giây và bị Turso bỏ; libsql không tự mở luồng mới, câu ghi kế tiếp báo `STREAM_EXPIRED`. Trước Đợt 19 câu đọc đầu request gặp lỗi này và `app.ts` chạy lại request.
+ */
+const noiLai = new WeakMap<object, () => void>();
+/** Chỉ các lỗi này chắc chắn câu CHƯA chạy (Turso từ chối luồng trước khi đọc câu). Đứt mạng giữa chừng thì không biết. */
+const LUONG_DA_BO = /stream not found|STREAM_EXPIRED|stream has expired/i;
+/** Chạy `lam`; luồng đã mất từ trước thì nối lại và chạy lại MỘT lần. Không bao giờ nối lại trong giao dịch: phần đã ghi mất theo luồng, phải báo lỗi. */
+function quaLuongMat<T>(conn: unknown, lam: (lai: boolean) => T, chuaChay = (e: unknown) => LUONG_DA_BO.test(String((e as Error)?.message))): T {
+  try { return lam(false); } catch (e) {
+    const noi = noiLai.get(conn as object);
+    if (!noi || henCommit || (conn as Database.Database).inTransaction || !chuaChay(e)) throw e;
+    noi();
+    return lam(true);
+  }
+}
 /** Hạn chờ một lượt đọc khi lời gọi không có hạn (lệnh ops, hàm định kỳ). */
 const HAN_DOC_MS = 60_000;
 /** Dừng chờ sớm hơn hạn của hàm chừng này để còn kịp trả lời người dùng. */
@@ -25,6 +41,8 @@ const hanDoc = (): number => { const con = conLaiMs(); return con === null ? HAN
 
 /** Gửi một lô vào kho gửi trước — gán trong khối vá bên dưới (dùng chung bộ đếm và `thuong`). */
 let guiTruoc: (bo: BoDoc, ds: CauDoc[]) => void;
+/** Bỏ các câu đã chuẩn bị của một kết nối (gán trong khối vá bên dưới). */
+let boCauDaNho: (c: object) => void;
 /** null = tham số không làm khoá được (blob). */
 const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
   (args.some((a) => a !== null && typeof a === 'object') ? null : `${sql}\n${args.map((a) => `${typeof a}:${String(a)}`).join('\n')}`);
@@ -83,24 +101,29 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
     }
     return row;
   };
+  type Cau = { sql?: string; conn?: Database.Database };
+  /** Câu đã chuẩn bị gắn với luồng cũ: nối lại thì chuẩn bị lại câu trên luồng mới. */
+  const chayCau = (cau: Cau, chay: (c: Cau) => unknown): unknown =>
+    quaLuongMat(cau.conn, (lai) => chay(lai ? prepareNho.call(cau.conn!, cau.sql!) as unknown as Cau : cau));
   for (const ten of ['all', 'run', 'iterate'] as const) {
     const goc = proto[ten];
     if (ten === 'all') {
       /* TD2-0: đếm dòng ở `all` (mọi `get` của câu dùng lại cũng đi qua đây) — chỉ cộng length. */
-      proto[ten] = function (this: { sql?: string }, ...args: unknown[]) {
+      proto[ten] = function (this: Cau, ...args: unknown[]) {
         if (CO_RETURNING.test(this.sql ?? '')) { demGhi(); xoaNhoNeuRequestGhi(); quenTheoBang(this.sql); ghiNhanBang(this.sql); henConSos(this.sql); }   // ghi qua `all()` (trước khi chạy: lỗi giữa chừng vẫn coi như có thể đã ghi) · TD-GHI: request ghi bỏ nhớ
-        const out = goc.apply(this, motNull(args, this.sql));
+        const a = motNull(args, this.sql);
+        const out = CO_RETURNING.test(this.sql ?? '') ? chayCau(this, (c) => goc.apply(c, a)) : goc.apply(this, a);   // câu đọc: chuẩn bị lại sẽ mất `raw` / `safeIntegers`
         if (Array.isArray(out)) { demDong(out.length, this.sql ?? ''); for (const r of out) thuong(r); }
         return out;
       };
       continue;
     }
-    proto[ten] = function (this: unknown, ...args: unknown[]) {
-      if (ten === 'run') { xoaNho(); quenTheoBang((this as { sql?: string }).sql); ghiNhanBang((this as { sql?: string }).sql); daGhiDb(); henConSos((this as { sql?: string }).sql); }   // TL-NEN: request đã ghi → phần còn lại không dùng nhớ bảng tham chiếu theo tiến trình
+    proto[ten] = function (this: Cau, ...args: unknown[]) {
+      if (ten === 'run') { xoaNho(); quenTheoBang(this.sql); ghiNhanBang(this.sql); daGhiDb(); henConSos(this.sql); }   // TL-NEN: request đã ghi → phần còn lại không dùng nhớ bảng tham chiếu theo tiến trình
       /* Z2c-d: ghi lẻ NGOÀI giao dịch (mốc dùng phiên, lần thử đăng nhập…) gặp khoá của người khác thì chờ như tx(). */
       const out = ten === 'run' && !instance?.inTransaction
-        ? choKhoaGhi(() => goc.apply(this, motNull(args, (this as { sql?: string }).sql)))
-        : goc.apply(this, motNull(args, (this as { sql?: string }).sql));
+        ? choKhoaGhi(() => chayCau(this, (c) => goc.apply(c, motNull(args, this.sql))))
+        : goc.apply(this, motNull(args, this.sql));
       demCau();
       return out;
     };
@@ -123,7 +146,7 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
    * Tối đa TOI_DA_CAU câu mỗi kết nối, bỏ câu lâu chưa dùng nhất (SQL ghép động như INSERT nhiều dòng có thể muôn hình).
    */
   const TOI_DA_CAU = 1000;
-  type Bao = { stmt: unknown; pluckMode: boolean; daLuu?: boolean; sql?: string; raw(b: boolean): void; safeIntegers(b: boolean): void };
+  type Bao = { stmt: unknown; pluckMode: boolean; daLuu?: boolean; sql?: string; conn?: object; raw(b: boolean): void; safeIntegers(b: boolean): void };
   const boNho = new WeakMap<object, Map<string, Bao>>();
   /* TL-NEN: `exec` (giao dịch, DDL, ghi nhiều câu) cũng là ghi với `nhoThamChieu`. */
   const execGoc = Database.prototype.exec;
@@ -132,7 +155,8 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
     daGhiDb();
     ghiNhanBang(sql);
     if (!/^\s*(SAVEPOINT|RELEASE)\b/i.test(sql)) { xoaNhoNeuRequestGhi(); quenTheoBang(null); }   // TD-GHI: BEGIN / COMMIT / ROLLBACK / DDL — request ghi đọc lại sau đó
-    return execGoc.call(this, sql);
+    /* `BEGIN` hỏng vì bất kì lỗi mất kết nối nào cũng chưa ghi gì. */
+    return /^\s*BEGIN\b/i.test(sql) ? quaLuongMat(this, () => execGoc.call(this, sql), laLoiMatKetNoiTurso) : execGoc.call(this, sql);
   } as unknown as typeof Database.prototype.exec;
   const prepareGoc = Database.prototype.prepare;
   const prepareNho = function (this: object, sql: string) {
@@ -154,14 +178,17 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
       moi.stmt = cu.stmt;
       moi.pluckMode = false;
       moi.daLuu = true;
+      moi.conn = this;
       moi.sql = sql;   // TD3-0: câu cho `top` của bộ đếm dòng
       /* libsql ném lỗi khi đặt chế độ trên câu không trả dữ liệu (PRAGMA, DDL) — câu như vậy cũng không thể đã bị đặt chế độ. */
       try { moi.raw(false); } catch { /* không trả dữ liệu */ }
       try { moi.safeIntegers(false); } catch { /* không trả dữ liệu */ }
       return moi;
     }
-    const st = prepareGoc.call(this, sql) as unknown as Bao;
+    const st = quaLuongMat(this, () => prepareGoc.call(this, sql)) as unknown as Bao;
+    if (boNho.get(this) !== theoCau) boNho.set(this, theoCau = new Map());   // vừa nối lại: các câu cũ đã bỏ
     st.daLuu = true;
+    st.conn = this;
     st.sql = sql;
     theoCau.set(khoa, st);
     if (theoCau.size > TOI_DA_CAU) theoCau.delete(theoCau.keys().next().value as string);
@@ -175,6 +202,7 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
   const laCauDoc = (sql: string) => /^\s*(SELECT|WITH)\b/i.test(sql) && !CO_RETURNING.test(sql) && bangDichGhi(sql) === null
     && !/\b(last_insert_rowid|changes|total_changes)\s*\(/i.test(sql);
   const demDoc = (ds: unknown[], sql: string) => { demCau(); demDong(ds.length, sql); for (const r of ds) thuong(r); return ds; };
+  boCauDaNho = (c) => { boNho.delete(c); };
   guiTruoc = (bo, ds) => {
     const kq = bo.doc(ds, hanDoc());
     const kho = khoTruoc(true);
@@ -256,8 +284,23 @@ let instance: Database.Database | null = null;
 /** Mở kết nối Turso kèm đường đọc thẳng (`DOC_THANG=0` → chỉ libsql như trước Đợt 19). Phép kiểm gọi với Turso giả. */
 export function moKetNoiTurso(url: string, authToken: string): Database.Database {
   /* Kiểu của libsql thiếu `authToken` (TS2353) dù thư viện có đọc nó lúc chạy — ép kiểu, đã thử 22/09. */
-  const c = new Database(url, { authToken } as Database.Options);
-  if (docThang() && !/^file:/i.test(url)) nguonDoc.set(c, moDocTurso(url, authToken));
+  const mo = () => new Database(url, { authToken } as Database.Options);
+  if (!docThang() || /^file:/i.test(url)) return mo();
+  /* Lớp bọc trỏ tới kết nối libsql hiện dùng: `inTransaction` của libsql gắn chết với kết nối lúc tạo nên không thay thẳng được. */
+  let that = mo();
+  const c = Object.create(Database.prototype, {
+    db: { get: () => (that as unknown as { db: unknown }).db },
+    inTransaction: { get: () => that.inTransaction },
+    open: { value: true, writable: true },
+  }) as Database.Database;
+  nguonDoc.set(c, moDocTurso(url, authToken));
+  noiLai.set(c, () => {
+    console.warn('[turso] luồng ghi đã bị bỏ lúc rảnh — nối lại, chạy lại câu chưa chạy');
+    const k = mo();
+    k.pragma('foreign_keys = ON');
+    that = k;   // không đóng kết nối cũ, như `moLaiKetNoi`
+    boCauDaNho(c);
+  });
   return c;
 }
 
