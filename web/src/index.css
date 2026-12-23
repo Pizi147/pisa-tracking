@@ -2398,11 +2398,12 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-v { position: relative; display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; grid-template-rows: minmax(47px, auto); padding: 0 20px; border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; line-height: 1.35; }
   .cvA-v > * { min-width: 0; }
   .cvA-nhom > h2 + * > .cvA-v, .cvA-nhom > h2 + .cvA-v, h2 + ul > li:first-child > .cvA-sub > .cvA-v, h2 + ul > li:first-child > .cvA-v { border-top: 0; }
-  /* L24 (mockup v35 f0): nhóm tầng 2 trong mục Lưu trữ › Công việc — đợt MT / HV / lớp / tháng · "n việc". */
-  .lt-nhom { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 10px 20px 4px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--text-dim); }
-  .lt-nhom > span { font-size: 12px; font-weight: 400; color: var(--text-faint); }
-  .lt-nhom b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-dim); }
-  .cvA-sub > .cvA-sub:first-child > .lt-nhom { border-top: 0; }
+  /* N366 (mockup v58 #lt): Lưu trữ › Công việc xếp theo lớp — mã lớp đậm, chỉ ở dòng đầu của lớp; kẻ giữa hai dòng cùng lớp bắt đầu từ cột HV. */
+  .lt-lop .cvA-v.cvA-xong .cvA-lop { font-weight: 600; color: var(--text); }
+  .lt-lop > li + li .cvA-lop { visibility: hidden; }
+  .lt-lop > li + li .cvA-v { border-top-color: transparent; }
+  .lt-lop > li + li .cvA-v::before { content: ''; position: absolute; grid-column: 2 / -1; top: -1px; left: 0; right: -20px; height: 1px; background: var(--line); }
+  .cvA-sub > ul:first-child > li:first-child > .cvA-sub > .cvA-v { border-top: 0; }
   .cvA-v:hover { background-image: linear-gradient(var(--phu-re), var(--phu-re)); }
   .cvA-v:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }
   .cvA-lop { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; letter-spacing: .01em; color: var(--text-dim); }
