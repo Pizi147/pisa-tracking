@@ -1573,7 +1573,7 @@
   .pc-h > :last-child, .pc-r > .cuoi { justify-self: end; text-align: right; font-variant-numeric: tabular-nums; }
   .pc-r label { display: inline-flex; width: 44px; height: 26px; margin: -2px 0; align-items: center; justify-content: flex-end; cursor: pointer; }
   :is(.pc-b, .pc-hl) :is(input[type='checkbox'], input[type='radio']) { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-  .pc-r .loi { grid-column: 1 / -1; margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--late); }
+  .pc-r .loi { grid-column: 1 / -1; margin: 4px 0 0; font-size: 14px; line-height: 20px; color: rgb(var(--late-rgb)); }
   .pc-lopH { padding: 8px 20px 6px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 20px; font-weight: 700; }
   .pc-r + .pc-lopH { border-top: 1px solid var(--line-strong); }
   .pc-hl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 16px; line-height: 22px; min-height: 56px; padding: 4px 20px; border-top: 1px solid var(--line-strong); }

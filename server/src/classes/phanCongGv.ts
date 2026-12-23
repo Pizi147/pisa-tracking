@@ -241,8 +241,10 @@ export function luuPhanCong(p: Principal, body: { lop?: unknown; hieuLuc?: HieuL
     const lo = moi[0] ?? null;
     if (lo !== null) {
       conn.prepare(`UPDATE doi_phan_cong SET lo = ? WHERE id = ?`).run(lo, lo);
-      dongBoTinDoiGv([lo], p.userId, { gui: true, cotCu: [...bgLo().cot.values()].flat().filter((c) => !ntThay.includes(c.doi_id)).map((c) => c.id) });   // N367: Hoàn tác lưu gỡ (`hoanTacLuu`) — không vào bản ghi đảo
+      const cotCu = [...bgLo().cot.values()].flat().filter((c) => !ntThay.includes(c.doi_id));
+      dongBoTinDoiGv([lo], p.userId, { gui: true, cotCu: cotCu.map((c) => c.id) });   // N367: Hoàn tác lưu gỡ (`hoanTacLuu`) — không vào bản ghi đảo
       if (ntThay.length) dongBoTinDoiGv(loCua(ntThay), p.userId, { g });
+      dongBoTinDoiGv(loHetViec(cotCu), p.userId, { g });   // đổi về đúng GV cũ: việc bàn giao bị huỷ → gỡ tin "Việc mới" của lần lưu trước
       g.boKhongDoi('sos_cases');
       luuGhiDao(conn, { loai: 'phan_cong.luu', bang: 'doi_phan_cong', id: lo, nguoi: p.userId, ghi: g });
     }
@@ -263,6 +265,15 @@ function vuaNhanHomNay(ids: readonly number[], homNay: string): Set<string> {
 
 const loCua = (ids: readonly number[]): number[] =>
   (db().prepare(`SELECT DISTINCT lo FROM doi_phan_cong WHERE lo IS NOT NULL AND id IN (${inHang(ids.length)})`).all(...ids) as { lo: number }[]).map((r) => r.lo);
+/** Lần lưu có cột bàn giao vừa bị huỷ. Bỏ qua lần lưu có cột khác vừa đổi người nhận (`doi_id` sang lần lưu mới): việc còn mở, tin cũ là tin duy nhất của người viết. */
+function loHetViec(cotCu: readonly { id: number; doi_id: number }[]): number[] {
+  if (!cotCu.length) return [];
+  const sau = new Map((db().prepare(`SELECT id, doi_id, trang_thai FROM ban_giao_gv_mon WHERE id IN (${inHang(cotCu.length)})`).all(...cotCu.map((c) => c.id)) as { id: number; doi_id: number; trang_thai: string }[]).map((c) => [c.id, c]));
+  const huy = cotCu.filter((c) => sau.get(c.id)?.trang_thai === 'huy'), sang = cotCu.filter((c) => sau.get(c.id)?.trang_thai === 'mo' && sau.get(c.id)!.doi_id !== c.doi_id);
+  if (!huy.length) return [];
+  const giu = new Set(sang.length ? loCua(sang.map((c) => c.doi_id)) : []);
+  return loCua(huy.map((c) => c.doi_id)).filter((lo) => !giu.has(lo));
+}
 /**
  * N367 TRONG tx: ai nhận việc của một lần lưu đổi GV (Bàn giao · Nhận thông tin) thì có MỘT tin cho cả lần lưu, dù nhiều lớp. `gui` = vừa lưu: gửi tin; không thì chỉ gỡ / sửa tin đã gửi
  * theo việc còn mở của lần lưu đó (Huỷ lịch, lịch bị thay, Hoàn tác). `g`: chụp tin sắp gỡ / sửa cho Hoàn tác. Việc chưa có người viết (GV cũ, GVCN đều nghỉ) → Head chi nhánh.
