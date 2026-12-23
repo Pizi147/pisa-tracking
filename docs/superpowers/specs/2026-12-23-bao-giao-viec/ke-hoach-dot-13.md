@@ -36,6 +36,13 @@
 
 **Vi phạm** (`server/src/yThuc/violations.ts`). Thêm một đường ghi vào lộ trình cũ: `recordViolation` nhận thêm `cycleId`; `cycleId` là lộ trình ngoài chuỗi đang học thì ghi thẳng dòng vi phạm + nhật ký, **bỏ qua** `dongDotXuLyCu`, `baoKhiGhiViPham`, `chotHanXuLy`, `tinViPhamTvv`. Sửa và xoá vi phạm cũ cũng không đi qua các bước đó. `cycleId` không phải của HV thì 400. Xoá vẫn có Thùng rác + Hoàn tác như nay.
 
+**Case (chủ SP 23/12 tối: "Cho sửa").** `suaDuocCase` (`server/src/cases/cases.ts`) thêm một nhánh cuối, sau `giuNguoiKhac`: Case thuộc lộ trình đã kết thúc thì hỏi lại `SOS_EDIT` theo `lopCuoiCuaLoTrinh(cycleId)` và kỹ năng của Case, bằng phân công thật (`khongQuyenTam`).
+
+- Mọi nơi gọi `suaDuocCase` phải đưa được lộ trình của Case; thiếu thì coi như lộ trình đang học. Cờ `canEdit` của web và đường ghi cùng một hàm, không có nút hiện mà lưu 403.
+- Không đổi: người phụ trách, người nhận việc, chuông, dòng Công việc, `CASE_CLOSE` (Hoàn thành Case), Case đang giữ / chờ nhận (N140), quyền XEM (hết hạn xem lớp cũ thì theo luật xem hiện có).
+- Tốc độ: chỉ hỏi khi các nhánh trước đều không cho và lộ trình đã kết thúc; lớp cuối đọc theo tập hoặc nhớ trong request, không thêm câu theo từng Case ở danh sách Case, Hồ sơ HV, `/my-work`.
+- Phép kiểm: GV đúng môn lớp cũ sửa Mô tả, nhóm nguyên nhân, PA được khi HV đã sang lớp khác; GVCN lớp cũ sửa được Case môn mình dạy và Case Tổng hợp, Case môn khác 403; GV lớp cũ sai môn, GV đã thôi dạy lớp cũ, GVCN lớp khác 403; Case của lộ trình đang học: GV lớp cũ 403; Case đang giữ ở người khác 403; `/my-work` và chuông của GV lớp cũ, GV lớp mới trước / sau bằng nhau.
+
 **Web.** Chỉ mở các nút sửa đang bị khoá ở màn xem lộ trình cũ hiện có, theo cờ máy chủ. Không vẽ lại: Hồ sơ HV bản C (N354) sẽ thay màn này.
 
 **Phép kiểm bắt buộc**
