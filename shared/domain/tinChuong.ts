@@ -62,7 +62,7 @@ const KHOA: Record<string, Xep> = {
   'sap_nhan:': (n) => (n.title.startsWith('Đã nhận') ? (n.nhom === 'viec' ? 'hv_vao' : 'hv_moi_lop') : 'sap_nhan'),
   'cl-luot:': 'chuyen_luot', 'vang_lop:': 'vang_test', 'xoa-vh:': 'dung', 'hop-bo:': 'hop_huy',
   'qua-han-vh:': (n) => (n.nhom === 'viec' ? 'qua_han_toi' : 'qua_han'), 'qua-han:': 'qua_han', 'qua-han-30:': 'qua_han',
-  'vp-tvv:': 'vi_pham', 'yt-moi:': viPham,
+  'vp-tvv:': 'vi_pham', 'yt-vao-lan:': 'vi_pham', 'yt-moi:': viPham,
   'yt-khong:': 'vp_doi', 'yt-thu-hoi:': 'vp_doi', 'yt-thay-the:': 'vp_doi', 'yt-khoi-phuc:': 'vp_doi', 'bac-tinh-lai:': 'vp_doi', 'sua-lan:': 'vp_doi',
   'yt-da-duyet:': (n) => (n.kind === 'yt_da_duyet' ? 'head_duyet' : 'vp_doi'),
   'ket-thuc-hoc:': 'nghi_hoc', 'tuyen-le:dung_hoc:': 'nghi_hoc', 'tuyen-le:tam_dung:': 'tam_dung', 'tam-dung-lo:': 'tam_dung', 'tuyen-le:quay_lai:': 'quay_lai',
@@ -109,5 +109,6 @@ function gopCua(n: TinXep, loai: LoaiTinChuong, cuaBan: boolean): string | null 
     const du = n.dedupKey.startsWith('bc_ph_dot:xong:');
     return `bc_ph_dot:${du ? n.dedupKey.slice(15) : n.dedupKey.slice(10).replace(/:[^:]*$/, '')}:${du ? 'du' : 'thieu'}`;
   }
-  return cuaBan || !DE_BIET.has(loai) || KHONG_GOP.has(loai) ? null : loai;
+  /* `qua-han-30:` = "N việc … đã tự đóng": gộp vào dòng quá hạn thì mất ý tự đóng. */
+  return cuaBan || !DE_BIET.has(loai) || KHONG_GOP.has(loai) || n.dedupKey.startsWith('qua-han-30:') ? null : loai;
 }

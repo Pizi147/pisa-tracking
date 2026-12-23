@@ -123,8 +123,9 @@ export async function runPrDot23aTests(t: any) {
     ['qua-han-vh:1:2026', 'qua_han', 'Quá hạn · X', 'viec', O, 'qua_han_toi', 1, null],
     ['qua-han-vh:1:2026', 'qua_han', 'Quá hạn · X', 'biet', O, 'qua_han', 0, 'qua_han'],
     ['qua-han:bao_ph:1:2', 'qua_han', 'Việc quá hạn', 'biet', O, 'qua_han', 0, 'qua_han'],
-    ['qua-han-30:2026:1:2', 'qua_han', '3 việc quá hạn > 30 ngày', 'biet', O, 'qua_han', 0, 'qua_han'],
+    ['qua-han-30:2026:1:2', 'qua_han', '3 việc quá hạn > 30 ngày', 'biet', O, 'qua_han', 0, null],
     ['yt-moi:1', 'discipline_de_biet', 'Nhắc nhở · X', 'biet', O, 'vi_pham', 0, 'vi_pham'],
+    ['yt-vao-lan:1', 'discipline_de_biet', 'Vi phạm mới · X · đã vào Lần 2', 'biet', O, 'vi_pham', 0, 'vi_pham'],
     ['vp-tvv:[1,2]', 'discipline_de_biet', 'Vi phạm mới · X', 'biet', O, 'vi_pham', 0, 'vi_pham'],
     ...['yt-khong:1:2', 'yt-thu-hoi:1', 'yt-thay-the:1', 'yt-da-duyet:1', 'yt-khoi-phuc:1:2'].map((k): Ca => [k, 'discipline_de_biet', 'X', 'biet', O, 'vp_doi', 0, 'vp_doi']),
     ['ket-thuc-hoc:2026:1:,2,', 'ket_thuc_hoc', 'Kết thúc học · X', 'biet', O, 'nghi_hoc', 0, 'nghi_hoc'],
@@ -362,9 +363,32 @@ export async function runPrDot23aTests(t: any) {
   const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
   const llt: any = await import('../classes/luatLoTrinh.ts');
   const { loadPrincipal: vai } = await import('../permissions.ts');
+  const { thongBaoCua, tinChuaDoc } = await import('../platform/thongBao.ts');
+  const { migratePrChuongTinBo, KIND_DA_BO_CHUONG } = await import('../migrate/prChuongTinBo.ts');
   const FT = classId('MB FT 101') as number, FT2 = classId('MB FT 102') as number;
+  check('loại tin còn gửi vào chuông (việc / để biết) không nằm trong danh sách đã bỏ chuông', () => {
+    const tep = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (['tests', 'seed', 'migrate'].includes(e.name) ? [] : tep(path.join(d, e.name))) : e.name.endsWith('.ts') ? [path.join(d, e.name)] : []));
+    let dem = 0;
+    const sai: string[] = [];
+    for (const f of tep(path.join(process.cwd(), 'server/src'))) for (const m of fs.readFileSync(f, 'utf8').matchAll(/nhom: '(?:viec|biet)',[^}]{0,80}?kind: '(\w+)'/g)) {
+      dem++;
+      if ((KIND_DA_BO_CHUONG as readonly string[]).includes(m[1])) sai.push(`${path.basename(f)}: ${m[1]}`);
+    }
+    assert(dem >= 30, `chỉ thấy ${dem} chỗ gửi, bộ quét hỏng`);
+    assert(!sai.length, sai.join(', '));
+  });
+
   /** Tin `tvv_moi` của `u` có kể HV `sid`. */
   const veTvv = (u: number, sid: number) => tinCua(u, 'doi-tvv:').filter((n) => (JSON.parse(n.hv ?? '[]') as number[]).includes(sid));
+
+  /** `u` mở chuông thấy tin đó, còn chưa đọc, và số chuông có đếm; nâng cấp lại không đánh dấu đã đọc. */
+  const thayTvv = (u: number, sid: number) => {
+    migratePrChuongTinBo(conn, []);
+    sua(`UPDATE notifications SET read_at = ? WHERE user_id = ? AND kind <> 'doi_tvv'`, TODAY, u);   // chỉ còn đếm tin này
+    xoaNho();
+    const n = thongBaoCua(u).find((x: any) => x.loai === 'tvv_moi' && x.hv?.some((h: any) => h.id === sid)) as any;
+    return !!n && !n.read_at && tinChuaDoc(u).n === 1;
+  };
 
   check('đổi TVV ở hồ sơ: chỉ TVV mới nhận một tin; TVV cũ không; người tự đổi cho mình không; lưu lại y nguyên thì không thêm', thu(() => {
     const [cu, moi] = TVV(), sid = emMoi();
@@ -374,6 +398,7 @@ export async function runPrDot23aTests(t: any) {
     bam(QL, () => st.updateStudent(QL, sid, { consultantUserId: moi }));
     const n = veTvv(moi, sid);
     assert(n.length === 1 && n[0].loai === 'tvv_moi' && n[0].cua_ban === 0 && n[0].gop === 'tvv_moi' && n[0].boi === QL.userId && /D23 HV/.test(n[0].title), J(n));
+    assert(thayTvv(moi, sid), 'TVV mới mở chuông không thấy tin, hoặc số chuông không đếm');
     assert(veTvv(cu, sid).length === 1, `TVV cũ chỉ có tin lúc chính họ thành TVV: ${J(veTvv(cu, sid))}`);
     bam(QL, () => st.updateStudent(QL, sid, { consultantUserId: null }));
     assert(veTvv(moi, sid).length === 1, 'bỏ trống TVV: không tin');
@@ -400,6 +425,7 @@ export async function runPrDot23aTests(t: any) {
     const [u, u2] = TVV(), r = them(QL, 3, u);
     const n = tinCua(u, 'doi-tvv:').filter((x) => x.hv === J(r.studentIds));
     assert(n.length === 1 && n[0].loai === 'tvv_moi' && n[0].gop === 'tvv_moi' && n[0].cua_ban === 0 && /3 HV/.test(n[0].title), J(tinCua(u, 'doi-tvv:')));
+    assert(thayTvv(u, r.studentIds[0]), 'TVV mở chuông không thấy tin của lô');
     assert(!r.studentIds.some((s) => veTvv(u2, s).length), 'TVV khác không nhận');
     const kq = bam(QL, () => intake.hoanTacNhap(QL, r.nhap));
     assert(kq.ok.length === 3 && !tinCua(u, 'doi-tvv:').some((x) => x.hv === J(r.studentIds)), 'Hoàn tác: gỡ tin');
