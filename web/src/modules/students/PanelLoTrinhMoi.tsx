@@ -11,7 +11,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ENTRY_SKILLS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, kiemLopLoTrinhMoi, lopChonLoTrinhMoi, routeGoiYLoTrinhMoi, thuNgay, tuanChonDuoc, tuanLich, quyCheLoTrinhMoi, type ViecSeGiao } from '@shared/domain/index.ts';
-import { t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiKhiLuu } from './HopTamDungKetThuc.tsx';
 import type { TrangThaiBuocTiep } from './PanelBuocTiep.tsx';
 
@@ -228,11 +228,13 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
 
   const loiO = [...(loiTen ? [{ khoa: 'ten', nhan: t('Tên lộ trình'), lyDo: loiTen }] : []), ...(lopKhac && !lopMoiId ? [{ khoa: 'lop', nhan: t('Lớp'), lyDo: t('Chọn lớp') }] : [])];
   /* N367: việc sẽ giao nếu lưu lúc này (Giữ lớp: chỉ khi tích "Tạo việc"; lớp khác: luôn) → hộp báo trước. */
-  const viecGiao = lopKhac || taoViec ? xem.data?.viec ?? [] : [];
+  const seGiao = lopKhac ? !!lopMoiId : taoViec;
+  const viecGiao = seGiao ? xem.data?.viec ?? [] : [];
+  const choXem = seGiao && !xem.data;   // chưa biết sẽ giao việc gì → chưa cho lưu (như Chuyển lớp)
   const hop = useHopGiaoViec();
   const luu = async (giao?: boolean) => {
     setBamLuu(true); lf.bam();
-    if (lyDoTat || !r) return;
+    if (lyDoTat || !r || choXem) return;
     if (viecGiao.length && giao === undefined) {
       hop.mo({ tieuDe: t('Lộ trình mới và giao {n} việc', { n: viecGiao.length }), viec: viecGiao, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu });
       return;
@@ -259,12 +261,13 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
 
   /* Lớp đang giữ sai loại (máy chủ báo) → nút tắt NGAY kèm lý do (k2); thiếu tên / chưa chọn lớp → báo sau khi bấm. */
   const tat = !!(xem.data?.loi && !loiTen && !lopKhac) || !!loiMon || (bamLuu && !!lyDoTat);
-  const nut = <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()} disabled={tt === 'dang' || tat}>{nutChinh}</button>;
+  const nut = <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()} disabled={tt === 'dang' || tat || choXem}>{nutChinh}</button>;
   return (
     <KhungPanel hd="lo-trinh" tieuDe={t('Lộ trình mới')} dau={dau} quayLai={quayLai} onDong={onClose} quyChe={quyCheLoTrinhMoi()}
       chan={{
         daSua: true, chinh: nut, conThieu: lf.conThieu(loiO),
-        trai: tat && lyDoTat ? <span className="text-[13px] text-slate-400">{lyDoTat}</span> : <TrangThaiLuu tt={tt ?? 'nhap'} loi={loi} onThuLai={() => void luu()} />,
+        trai: choXem && xem.error ? <LoiTaiNho chu={dich(xem.error.message)} onRetry={xem.reload} className="" />
+          : tat && lyDoTat ? <span className="text-[13px] text-slate-400">{lyDoTat}</span> : <TrangThaiLuu tt={tt ?? 'nhap'} loi={loi} onThuLai={() => void luu()} />,
       }}>
       {hop.hop}
       <div className="flex flex-col gap-3.5 pt-3">

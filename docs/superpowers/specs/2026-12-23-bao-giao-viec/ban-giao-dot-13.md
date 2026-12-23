@@ -131,6 +131,13 @@ Từ lượt bấm thử:
 - Hoàn tác Kết thúc học: TVV, BPXL còn 3 tin. Lớp cũ không có dấu HV sắp chuyển.
 - Trang Cuối khoá: ô Tuần cắt mất số cuối của năm ("W3 JAN 202") ở 1440, có từ trước.
 
+## Sửa sau rà của PTA (rà ở `bc7d41710`)
+
+- **Bảng Chọn PA nhiều HV:** gõ Mô tả ở HV B rồi lưu HV A thì chữ ở B mất. Nay giữ bảng cũ tới khi bản mới về (`giuCu`). Đã thử trên bản chép (dựng thêm PA đang chạy cho ba HV, vì dữ liệu thật không có ca này): chữ ở B còn.
+- **Lộ trình mới:** chọn lớp khác hoặc tích "Tạo việc" mà xem trước chưa về hay bị lỗi thì vẫn lưu được, việc giao mà không báo. Nay khoá nút; lỗi thì chân panel hiện lỗi + Thử lại. Giữ lớp và không tích thì không khoá. Đã thử tải chậm, lỗi, Thử lại ở ca giữ lớp + "Tạo việc"; ca sang lớp khác dùng chung điều kiện, chưa mở riêng.
+- Kết thúc học, Quay lại học, Bước tiếp, Sau thi, Cuối khoá: đọc mã, không dính lỗi này (danh sách việc về cùng dữ liệu của hộp).
+- **Phép kiểm "-" (N363):** GV, GVCN lớp cũ gõ rồi gỡ "-" ở MT của lộ trình đã kết thúc: được phép, không việc, chuông, Case; lộ trình đang học không đổi. `prDot13` 412 đạt.
+
 ## Còn lại của đợt
 
 `npm run check` đầy đủ (chờ PTA xếp lượt) → `/security-review` và `/code-review high` (đụng quyền) → PR.

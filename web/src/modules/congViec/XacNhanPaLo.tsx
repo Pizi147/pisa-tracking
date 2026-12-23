@@ -103,7 +103,8 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong, xongNgo
   /* N331: ba lựa chọn từng HV — tải một lần lúc mở; HV vừa lưu giữ bản cũ để Hoàn tác xong còn chọn lại được. */
   /* Bảng mở lúc chưa HV nào phải chọn mà máy chủ báo 409 (vừa có PA chạy ở nơi khác) → tải lựa chọn, bảng đổi sang ba ô; chữ đang gõ giữ. */
   const [taiChon, setTaiChon] = useState(() => ds.some((x) => x.chonPa));
-  const { data: dl, error: loiDl, reload: taiDl } = useApi<DongDl[]>(taiChon ? `/interventions/chon-pa?ids=${ds.map((x) => x.paId).join(',')}` : null);
+  /* `giuCu`: viết xong Mô tả một HV thì `ds` thêm HV đó → đường đổi; giữ bản cũ tới khi bản mới về, dòng HV khác đang gõ không bị tháo. */
+  const { data: dl, error: loiDl, reload: taiDl } = useApi<DongDl[]>(taiChon ? `/interventions/chon-pa?ids=${ds.map((x) => x.paId).join(',')}` : null, [], { giuCu: true });
   const laChon = ds.some((x) => x.chonPa) || !!dl?.length;
   const [cps, setCps] = useState<ReadonlyMap<number, DlChonPa>>(new Map());
   useEffect(() => { if (dl) setCps((m) => new Map([...ds.filter((x) => daXong(x) && m.has(x.paId!)).map((x) => [x.paId!, m.get(x.paId!)!] as const), ...dl.map((x) => [x.id, x.chonPa] as const)])); }, [dl]);   // eslint-disable-line react-hooks/exhaustive-deps

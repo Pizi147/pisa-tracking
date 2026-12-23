@@ -92,6 +92,30 @@ export async function runPrDot13Tests(t: any) {
     assert(!/case|sos|signal|notif|task|viec|duyet|tin_/i.test(la), `bảng đổi: ${la}`);
     assert(diem(a.id).find((s) => s.skill === 'listening').raw_score === 2 && diem(a.id).find((s) => s.skill === 'reading').band != null, JSON.stringify(diem(a.id)));
   }));
+  check('N363 · gõ "-" rồi gỡ "-" ở MT của lộ trình cũ: GV, GVCN lớp đó được phép; không việc, không chuông, không Case; lộ trình đang học không đổi', thu(() => {
+    const a = lichSu();
+    /* Lộ trình đang học có một MT riêng — thiếu nó thì phép so "không đổi" bên dưới rỗng. */
+    const hoc = one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", a.student_id).id;
+    const chep = (b: string, w: string, id: number, doiCot: Record<string, unknown>) => {
+      const { id: _bo, ...r } = { ...one(`SELECT * FROM ${b} WHERE ${w} = ? LIMIT 1`, id), ...doiCot } as Record<string, unknown>;
+      return Number(conn.prepare(`INSERT INTO ${b} (${Object.keys(r).join(',')}) VALUES (${Object.keys(r).map(() => '?').join(',')})`).run(...Object.values(r)).lastInsertRowid);
+    };
+    const mt = chep('assessment_attempts', 'id', a.id, { cycle_id: hoc, status: 'scheduled' });
+    chep('attempt_skills', 'attempt_id', a.id, { attempt_id: mt, sit_status: 'scheduled' });
+    const dangHoc = () => JSON.stringify([one('SELECT * FROM learning_cycles WHERE id = ?', hoc), all('SELECT * FROM assessment_attempts WHERE cycle_id = ? ORDER BY id', hoc),
+      all('SELECT k.* FROM attempt_skills k JOIN assessment_attempts x ON x.id = k.attempt_id WHERE x.cycle_id = ? ORDER BY k.id', hoc)]);
+    const dau = () => one("SELECT no_show_period_id n FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'", a.id)?.n ?? null;
+    xoaNho();
+    const truoc = demBang(), h0 = dangHoc();
+    for (const [ten, p] of [['GV L/R', P.lrTeacher], ['GVCN', P.coreTeacher]] as const) {
+      const go = ma(() => att.saveScore(p, a.id, 'listening', { noShow: true })); assert(go === 'ok' && dau() != null, `${ten} gõ "-": ${go}`);
+      const bo = ma(() => att.saveScore(p, a.id, 'listening', { noShow: false })); assert(bo === 'ok' && dau() == null, `${ten} gỡ "-": ${bo}`);
+    }
+    const la = doi(truoc);
+    assert(!/case|sos|signal|notif|task|viec|duyet|tin_/i.test(la), `bảng đổi: ${la}`);
+    assert(dangHoc() === h0, 'lộ trình đang học đổi');
+    assert(ma(() => att.saveScore(gvKhac(), a.id, 'listening', { noShow: true })) === 403, 'GV lớp khác');
+  }));
   check('N363 · cùng điểm trượt đó ở lộ trình ĐANG học vẫn sinh Case / tín hiệu như cũ (phép kiểm trên không rỗng)', thu(() => {
     const a = lichSu();
     conn.prepare('DELETE FROM learning_cycles WHERE student_id = ? AND seq > 50').run(a.student_id);
