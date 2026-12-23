@@ -2,7 +2,7 @@
  * ĐỌC THẲNG TURSO, MỖI LẦN GỌI MỘT LƯỢT MẠNG (Đợt 19, N385). libsql 0.5.29 tốn hai lượt cho mỗi câu mới (`describe` rồi `cursor`); ở đây mọi câu đi chung một
  * `POST /v3/pipeline` (giao thức Hrana 3: các `execute` + một `close`, không giữ `baton`). CHỈ câu đọc ngoài giao dịch — db.ts chọn đường.
  *
- * Mã máy chủ chạy đồng bộ, nên một Worker giữ kết nối và gọi mạng, luồng chính chờ bằng `Atomics.wait`. Worker dùng `http(s).Agent` giữ MỘT kết nối, KHÔNG dùng
+ * Mã máy chủ chạy đồng bộ, nên một Worker giữ kết nối và gọi mạng, luồng chính chờ bằng `Atomics.wait`. Worker dùng `http(s).Agent` giữ kết nối (mỗi lô một, lô lớn ba), KHÔNG dùng
  * `fetch` (đã đo: chậm hơn libsql). Mã Worker để trong chuỗi vì Netlify gói cả hàm thành một tệp. Token chỉ đi vào Worker, không có trong lỗi hay log.
  */
 import { MessageChannel, receiveMessageOnPort, Worker, type MessagePort } from 'node:worker_threads';
@@ -19,28 +19,31 @@ const MA_WORKER = `
 const { workerData: { co, cong, url, token } } = require('node:worker_threads');
 const u = new URL(url);
 const mang = require(u.protocol === 'http:' ? 'node:http' : 'node:https');
-const giu = new mang.Agent({ keepAlive: true, maxSockets: 1 });
+const giu = [0, 1, 2].map(() => new mang.Agent({ keepAlive: true, maxSockets: 1 }));
 let dungLuc = Date.now();
 const tra = (so, r) => { cong.postMessage(r); Atomics.store(co, 0, so); Atomics.notify(co, 0); };
-const goi = (so, than, daThu) => {
+const goi = (i, than, daThu, tra) => {
   let xong = false;
   const hong = (e) => {
     if (xong) return;
     xong = true;
-    giu.destroy();
-    if (daThu) tra(so, { loi: [e.code, e.message].filter(Boolean).join(' ') }); else goi(so, than, true);
+    giu[i].destroy();
+    if (daThu) tra({ loi: [e.code, e.message].filter(Boolean).join(' ') }); else goi(i, than, true, tra);
   };
-  const q = mang.request(u, { method: 'POST', agent: giu, headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json', 'content-length': Buffer.byteLength(than) } }, (r) => {
+  const q = mang.request(u, { method: 'POST', agent: giu[i], headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json', 'content-length': Buffer.byteLength(than) } }, (r) => {
     const ds = [];
     r.on('data', (d) => ds.push(d));
     r.on('error', hong);
-    r.on('end', () => { if (xong) return; xong = true; dungLuc = Date.now(); tra(so, { ma: r.statusCode, than: Buffer.concat(ds).toString('utf8') }); });
+    r.on('end', () => { if (xong) return; xong = true; dungLuc = Date.now(); tra({ ma: r.statusCode, than: Buffer.concat(ds).toString('utf8') }); });
   });
   q.setNoDelay(true);
   q.on('error', hong);
   q.end(than);
 };
-cong.on('message', ({ so, than }) => { if (Date.now() - dungLuc > 30000) giu.destroy(); goi(so, than, false); });
+cong.on('message', ({ so, than }) => { if (Date.now() - dungLuc > 30000) giu.forEach((a) => a.destroy());
+  const kq = []; let con = than.length;
+  than.forEach((t, i) => goi(i, t, false, (r) => { kq[i] = r; if (!--con) tra(so, kq); }));
+});
 `;
 
 type GiaTri = { type: string; value?: unknown; base64?: string };
@@ -81,6 +84,13 @@ function dongCua(k: KetQua): Record<string, unknown>[] {
   });
 }
 
+/**
+ * Đợt 20 (N387): lô lớn chia đều qua 3 kết nối song song — đo trên Turso giả nhiều tiến trình: cả trang nhanh thêm 23–27 %. Lô nhỏ không lợi.
+ * ponytail: 3 và 12 là số đo trên Turso giả; bản chính không nhanh hơn thì đặt `DOC_KET_NOI=1`.
+ */
+const CHIA_TU_CAU = 12;
+const soKetNoi = (): number => Math.min(Math.max(Math.trunc(Number(process.env.DOC_KET_NOI ?? 3)) || 1, 1), 3);
+
 export function moDocTurso(url: string, token: string): BoDoc {
   const dich = `${new URL(url.replace(/^(libsql|wss):/i, 'https:').replace(/^ws:/i, 'http:')).origin}/v3/pipeline`;
   let tho: { w: Worker; cong: MessagePort; co: Int32Array; so: number } | null = null;
@@ -96,10 +106,11 @@ export function moDocTurso(url: string, token: string): BoDoc {
   return {
     dong,
     doc(ds, hanMs) {
-      const than = JSON.stringify({
+      const n = ds.length < CHIA_TU_CAU ? 1 : soKetNoi();   // câu i đi kết nối i % n
+      const than = Array.from({ length: n }, (_, k) => JSON.stringify({
         baton: null,
-        requests: [...ds.map((c) => ({ type: 'execute', stmt: { sql: c.sql, args: c.args.map(maHoa), want_rows: true } })), { type: 'close' }],
-      });
+        requests: [...ds.filter((_c, i) => i % n === k).map((c) => ({ type: 'execute', stmt: { sql: c.sql, args: c.args.map(maHoa), want_rows: true } })), { type: 'close' }],
+      }));
       const t = (tho ??= mo());
       const so = ++t.so;
       t.cong.postMessage({ so, than });
@@ -109,11 +120,12 @@ export function moDocTurso(url: string, token: string): BoDoc {
         if (con <= 0) { dong(); throw new Error(`Turso không trả lời trong ${Math.round(hanMs)} ms`); }   // bỏ cả Worker: lời gọi dở không trả lời lẫn vào câu sau
         Atomics.wait(t.co, 0, so - 1, con);
       }
-      const m = receiveMessageOnPort(t.cong)!.message as { loi?: string; ma?: number; than?: string };
-      if (m.loi !== undefined) throw new Error(`Hrana(Http(${JSON.stringify(m.loi)}))`);   // khớp LOI_MAT_KET_NOI (db.ts)
-      if (m.ma !== 200) throw new Error(`Hrana(Api(${JSON.stringify(`status=${m.ma}, body=${(m.than ?? '').slice(0, 300)}`)}))`);
-      const kq = (JSON.parse(m.than!) as { results: KetQua[] }).results;
-      return ds.map((_, i) => dongCua(kq[i]));
+      const kq = (receiveMessageOnPort(t.cong)!.message as { loi?: string; ma?: number; than?: string }[]).map((m) => {
+        if (m.loi !== undefined) throw new Error(`Hrana(Http(${JSON.stringify(m.loi)}))`);   // khớp LOI_MAT_KET_NOI (db.ts)
+        if (m.ma !== 200) throw new Error(`Hrana(Api(${JSON.stringify(`status=${m.ma}, body=${(m.than ?? '').slice(0, 300)}`)}))`);
+        return (JSON.parse(m.than!) as { results: KetQua[] }).results;
+      });
+      return ds.map((_, i) => dongCua(kq[i % n][Math.floor(i / n)]));
     },
   };
 }

@@ -6,6 +6,7 @@ import { coTheDoiGocNhin } from '../../shared/domain/index.ts';
 import { HttpError, nowIso } from './util.ts';
 import { datMoc, datNguoiLam, demHienTai } from './platform/nguCanhRequest.ts';
 import { COT_MOC, docMoc } from './platform/mocHeThong.ts';
+import { moNhoCau } from './platform/nhoCau.ts';
 
 /**
  * Auth của bản demo: session do SERVER cấp, gắn với một seeded user.
@@ -104,7 +105,7 @@ export function datGocNhin(token: string, gocNhin: string | null) {
  */
 export const DA_VAO_API = Symbol('daVaoDuongApi');
 
-export function attachPrincipal(req: Request, _res: Response, next: NextFunction) {
+export function attachPrincipal(req: Request, res: Response, next: NextFunction) {
   const token = req.cookies?.[SESSION_COOKIE] as string | undefined;
   try {
     const principal = resolveSession(token);
@@ -112,6 +113,8 @@ export function attachPrincipal(req: Request, _res: Response, next: NextFunction
       req.principal = principal;
       datNguoiLam(principal.userId);
       req.sessionToken = token;
+      const xong = moNhoCau(req.originalUrl, [token!, JSON.stringify(principal)], token);   // Đợt 20: chỉ sau khi đã nhận người
+      res.on('finish', () => xong(res.statusCode));
     }
   } catch (e) {
     /*
