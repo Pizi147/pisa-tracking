@@ -74,4 +74,11 @@ export async function runPrDot24bTests(t: any) {
     assert(['score', 'cham', 'ban_giao', 'missing_data', 'chot_len_ft'].every((g) => thay.has(g)), `dữ liệu mẫu có đủ loại: ${[...thay]}`);
     assert(!sai.length, [...new Set(sai)].slice(0, 8).join(' · '));
   });
+
+  check('24B-⑫ · Tìm HV không có trong lớp của mình nhưng có ở lớp khác: một dòng (chữ + nút), không khung trống cao; nút cũ còn đủ', () => {
+    const s = doc('web/src/modules/students/StudentsPage.tsx');
+    assert(!/<Empty title=\{[^\n]*Không có trong lớp của bạn/.test(s), 'vẫn là khung trống cao');
+    assert(/data\.lopKhac \? \(\s*<div className="flex [^"]*">\s*<span[^>]*>\{t\('Không có trong lớp của bạn'\)\}<\/span>\s*\{nutTim\}/.test(s), 'một dòng chữ + nút');
+    for (const n of ['Tìm ở Mọi chi nhánh', 'Tìm ở Lớp thường', 'Tìm ở Fast Track', 'Bỏ tìm']) assert(s.includes(`t('${n}')`), n);
+  });
 }
