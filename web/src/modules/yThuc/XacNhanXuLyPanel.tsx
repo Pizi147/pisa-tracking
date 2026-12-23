@@ -198,7 +198,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   }
   /* K6-02 (N150 L20): vừa lưu → ở lại, lần vừa lưu trong cùng khung việc đã xong (chờ duyệt / đã duyệt thì nhánh `lanDangDi` trên mở lần đó). */
   if (vua) return <XuLyDaXong studentId={studentId} lan={vua.lan} vpIds={vua.vpIds} lop={lop ?? null} dau={dauTai} onClose={onClose} onDone={onDone} onTiep={onTiep} />;
-  /* PR-20b (N242, ca Lê Quang Huy): mở như VIỆC (không tick thêm, không đề xuất / giữ bậc) mà đợt đã xong — dòng ✓ vừa xong trong lô vẫn mang khoá việc mở
+  /* PR-20b (N242, ca HV đã xong đợt): mở như VIỆC (không tick thêm, không đề xuất / giữ bậc) mà đợt đã xong — dòng ✓ vừa xong trong lô vẫn mang khoá việc mở
      `yt_xu_ly:{em}` — thì không vẽ form rỗng "Chờ xử lý 0": mở CÙNG khung việc đã xong (N238) của lần mới nhất / đợt "Không xử lý"; không có gì thì nói việc đã đóng. */
   const daXong = cheDoMo === 'xu-ly' && !tickThem?.length && !daLuu ? dotDaXong(d) : null;
   /* N251 (chủ SP 16/12): việc đã xong / đã đóng vẫn là CHÍNH panel này, đủ nội dung + một dòng trạng thái, vẫn đổi quyết định trong quyền —
