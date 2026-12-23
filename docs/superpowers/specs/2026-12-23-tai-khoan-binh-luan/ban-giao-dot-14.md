@@ -1,6 +1,6 @@
 # Bàn giao Đợt 14 · Báo cáo PH, lớp cũ, HV cũ, tìm HV cùng chi nhánh, cảm xúc, ảnh đại diện
 
-Nhánh `claude/musing-cray-782d04`, chưa push, chưa có PR, chưa chạy check đầy đủ. Kế hoạch: `ke-hoach-dot-14.md`; khớp khung: `khop-khac-dot-14.md`.
+Nhánh `claude/musing-cray-782d04`, chưa push, chưa có PR. Đã gộp Đợt 13 (`5003111ac`), check đầy đủ: mục "Gộp Đợt 13 và check". Kế hoạch: `ke-hoach-dot-14.md`; khớp khung: `khop-khac-dot-14.md`.
 
 ## Việc xong
 
@@ -17,7 +17,7 @@ Nhánh `claude/musing-cray-782d04`, chưa push, chưa có PR, chưa chạy check
 ## Chủ SP đã quyết (N388, 23/12 tối: "duyệt hết nhé")
 
 - **Đầu cột tab Báo cáo PH:** ghi người đang được giao. Đã làm, `64b04ea2f`. Cột hai người mà đổi một thì "A, B" thành "C, B"; giao cho người đã có trong cột thì ghi một lần; "Bạn" chỉ khi cột có đúng một người và là người xem. Tab Báo cáo và Theo dõi Báo cáo PH dùng chung một hàm (`nguoiDangGiu`), quyền viết không đổi.
-- **GV cùng chi nhánh xem HV lớp khác:** giữ như đã làm. Đọc được Phối hợp SOS, tuyến việc, lộ trình, email, ngày sinh; không thấy số điện thoại, không sửa được gì. Ba phép kiểm cũ (`sosV3`, `prLpb1`, `prN295`) đổi kỳ vọng ĐỌC, phần ghi vẫn chặn.
+- **GV cùng chi nhánh xem HV lớp khác:** giữ như đã làm. Đọc được Phối hợp SOS, tuyến việc, lộ trình, email, ngày sinh; không thấy số điện thoại, không sửa được gì. Bốn phép kiểm cũ (`sosV3`, `prLpb1`, `prN295`, `prS4f`) đổi kỳ vọng ĐỌC, phần ghi vẫn chặn.
 - **HV rời lớp trước ngày GV vào:** cho bấm mở hồ sơ nếu HV còn cùng chi nhánh. KHÔNG làm ở đợt này, để đợt sau.
 
 ## Đường GET mở cho GV cùng chi nhánh (Việc 4)
@@ -88,12 +88,27 @@ Trang đầu Head 127, QT 126, CX 66, Admin 47 câu: không đổi trần.
 - `prDot14`, `prN83Bc`, `prBaoCaoPh` chạy lại sau khi sửa sáu lỗi bấm thử (`0bb77efdb`): đạt. `prDot14` lần đầu đỏ ca D14-4a vì phép kiểm gọi sai đường `/classes/:id` (đúng là `/classes/:id/overview`); sửa phép kiểm, code không đổi.
 - **Bộ đo tốc độ (`tocDo`) chạy riêng sau khi sửa: 98 / 98 đạt, không nâng trần.** Số câu SQL / trần: `/classes/3/bao-cao-ph` Head 8 / 14, Quản trị và Admin 8 / 15, GVCN và GV bộ môn 7 / 15; lớp 6 Head 8 / 16, Quản trị 8 / 17; `/bao-cao-ph/phan` cao nhất 10 / 15; Theo dõi một lớp (Admin) 8 / 17. Bộ đo không có vai GV cũ được giao thêm phần, nên đường đó chưa có số.
 - **Sau N388 ①:** `prDot14` (ca mới D14-2f, đã thấy đỏ trước khi sửa), `prN234`, `prN83Bc`, `prBaoCaoPh` đạt; bộ đo tốc độ chạy lại 98 / 98, không nâng trần. Tab Báo cáo PH: GVCN, GV bộ môn 7 → 8 câu (trần 15), TVV 7 → 8 (trần 12), Head, Quản trị, Admin vẫn 8. Danh sách lớp ở Theo dõi: 3 → 4 (trần 13). Thêm một câu chung, không tăng theo cột hay HV.
-- Các tệp phép kiểm liên quan khác chưa chạy lại sau `0bb77efdb`: chờ lượt check đầy đủ.
 - Mỗi việc chạy thêm các tệp liên quan; lần cuối của Việc 4 gồm 39 tệp cộng bộ đo tốc độ: đỏ 3 ca vì kỳ vọng cũ, sửa rồi chạy lại đạt. `tsc` web 0 lỗi.
 - Nâng cấp cấu trúc trên bản chép: mã 0, giữ đủ dữ liệu.
 - GV lớp khác bấm 318 nút ở hồ sơ ba HV trên bản chép: không đường nào lỗi, không lộ số điện thoại, không nút ghi.
 - `kiem.mjs --tu 1280 --bo 63,19` trên 28 tệp web, so với trước đợt: thêm một chỗ F7 (nhiều ô dùng chung một kiểu hộp), từ khối cảm xúc `.cx`; ô và hộp nổi đó theo đúng khung và kiểu hộp sẵn có của app nên để yên. Các chỗ còn lại có từ trước. Đếm phụ tăng nhẹ: cỡ chữ và bo góc của ảnh, dải cảm xúc.
 - Tương phản chữ mờ: thấp nhất 4,97 : 1.
+
+## Gộp Đợt 13 và check
+
+Gộp ở `dc23a037c`. Xung đột phải gỡ: `migrate.ts`, `tests/run.ts`, `i18n/en.ts` (hai đợt thêm dòng cạnh nhau, giữ cả hai). Nâng cấp cấu trúc bản đã gộp trên bản chép chạy hai lần: lần hai không còn gì để làm. Quyền xem cùng chi nhánh không nới thành quyền ghi điểm lộ trình cũ của Đợt 13.
+
+Lượt check đầu trên `dc23a037c` đỏ 9 ca ở ba nhóm, sửa ở `1ab3b7d00`:
+
+| Ca | Sửa |
+|---|---|
+| SANG S4, S5 · NEN K-CHU-1 | Màu và cỡ chữ của ảnh đại diện, hộp cắt ảnh về biến màu và thang chữ sẵn có |
+| S3 (3) · EN-LOI-GV | "Không lưu được cảm xúc."; câu chặn đổi người Báo cáo PH có bản tiếng Anh |
+| EN-GV | Sinh lại `scripts/man-gv.json` (thêm hai tệp) |
+| S4F (2) | Kỳ vọng cũ: GV cùng chi nhánh nay đọc được Case và tệp của Case (N368 ④). Thêm kiểm chỉ xem và sửa Case vẫn 403 |
+| Đợt 12 mục 2 (F3) · GD-11c | Phép kiểm soi chữ trong mã, code đã chặn đúng; cập nhật câu soi |
+
+Cột có hai người (dựng trên bản chép, dữ liệu thật hiện không có): "A, B" → giao phần A cho C → "C, B"; tab Báo cáo và Theo dõi cùng tên; giao cho B thì còn "B"; Hoàn tác về "C, B". Ảnh chụp lộ tên bị cắt ở hai đầu cột, cả tên dài một người ở Theo dõi; nay mỗi người một dòng, tên dài tự xuống dòng.
 
 ## Người dùng bấm thử
 

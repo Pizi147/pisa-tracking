@@ -28,7 +28,7 @@ Khác khung có chủ ý:
 |---|---|
 | Báo cáo PH đợt tháng: người giữ từ 3 tuần viết, không ai đủ thì người giữ tuần cuối | Người giữ nhiều tuần nhất viết; bằng nhau thì GV mới |
 | Đổi người viết Báo cáo PH: Head, GĐCN, Quản trị, từ dòng Công việc | Thêm Admin của chi nhánh đó, chỉ hai loại Báo cáo PH; mọi vai này đổi được cả ở ô Phụ trách của panel viết (tab Báo cáo, bảng lớp ở Theo dõi) |
-| Đầu cột tab Báo cáo PH và Theo dõi Báo cáo PH ghi GV theo luật, kể cả khi việc đã giao người khác | Ghi người đang được giao, Hoàn tác thì về tên cũ (N388 ①). Ở Theo dõi, chữ "GVCN" dưới cột Nhận xét chung chỉ còn khi GVCN tự viết |
+| Đầu cột tab Báo cáo PH và Theo dõi Báo cáo PH ghi GV theo luật, kể cả khi việc đã giao người khác | Ghi người đang được giao, Hoàn tác thì về tên cũ (N388 ①). Ở Theo dõi, chữ "GVCN" dưới cột Nhận xét chung chỉ còn khi GVCN tự viết. Hai người thì mỗi người một dòng, tên dài tự xuống dòng |
 | Dòng Báo cáo PH ở Công việc không ghi phần | Ghi phần khi việc được giao lại, hoặc một người có hai dòng cùng lớp, cùng đợt |
 | Tên lớp ở hồ sơ HV, bài Test luôn là link | Là link khi người xem mở được lớp đó, còn lại là chữ |
 | GV thôi lớp: lớp mất khỏi danh sách, chỉ còn vào bằng link | Nằm ở nhóm "Lớp cũ" cuối danh sách, ghi "đến dd/mm/yy" |
