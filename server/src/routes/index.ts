@@ -1,5 +1,5 @@
 import { shortDate } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { Router, type Request, type Response } from 'express';
+import express, { Router, type Request, type Response } from 'express';
 import multer from 'multer';
 import { db, isInitialised, tx } from '../db.ts';
 import { cauHinhDay, cauHinhDich, laBanChinh, moDuongDemo } from '../moiTruong.ts';
@@ -31,6 +31,7 @@ import * as hoanThanhSvc from '../worklist/hoanThanh.ts';
 import * as baoPhSvc from '../yThuc/baoPhTvv.ts';
 import * as giaoViecSvc from '../worklist/giaoViec.ts';
 import * as binhLuanSvc from '../worklist/binhLuan.ts';
+import * as anhNguoiSvc from '../platform/anhNguoi.ts';
 import { laXoaBanGiao, xoaBanGiao } from '../classes/xoaBanGiao.ts';
 import * as ghiDeSvc from '../worklist/ghiDe.ts';
 import * as doiNguoiChamSvc from '../worklist/doiNguoiCham.ts';
@@ -4196,6 +4197,27 @@ api.get('/auth/info', wrap(() => ({
   /* MH1: kỹ năng phụ trách được chỉ 5 ô L · R · W1 · W2 · S. */
   skills: [...ENTRY_SKILLS],
 })));
+
+/* N369 ảnh đại diện: ai đăng nhập cũng xem; đổi / bỏ / Hoàn tác chỉ ảnh của chính mình (không nhận id từ web). */
+api.get('/anh-nguoi', requireAuth, wrap(() => anhNguoiSvc.dsAnh()));
+api.get('/anh-nguoi/:userId/:tep', requireAuth, wrap(async (req, res) => {
+  const o = await anhNguoiSvc.docAnh(pInt(req, 'userId'), req.params.tep);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+  res.setHeader('Content-Type', o.mime);
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');   // tên tệp ngẫu nhiên, đổi ảnh = tên mới
+  res.send(o.duLieu);
+  return undefined;
+}));
+const docAnhGui = express.raw({ type: ['image/webp', 'image/jpeg', 'image/png'], limit: anhNguoiSvc.TRAN_ANH_NGUOI });
+api.put('/me/anh', requireAuth, (req, res, next) => {
+  docAnhGui(req, res, (e?: unknown) => next(e ? badRequest((e as { status?: number }).status === 413 ? 'Ảnh quá lớn: tối đa 300 KB.' : 'Không đọc được tệp tải lên.') : undefined));
+}, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return anhNguoiSvc.datAnh(principalOf(req), req.body);
+}));
+api.delete('/me/anh', requireAuth, wrap((req) => { maybeSimulateSaveFailure(); return anhNguoiSvc.boAnh(principalOf(req)); }));
+api.post('/me/anh/hoan-tac', requireAuth, wrap((req) => { maybeSimulateSaveFailure(); return anhNguoiSvc.hoanTacAnh(principalOf(req)); }));
 
 api.get('/me/profile', requireAuth, wrap((req) => accountSvc.myProfile(principalOf(req))));
 api.patch('/me/profile', requireAuth, wrap((req) => accountSvc.updateProfile(principalOf(req), req.body ?? {}, req.sessionToken)));

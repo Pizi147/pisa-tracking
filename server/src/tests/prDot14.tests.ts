@@ -5,7 +5,7 @@
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot14Tests(t: YThucTestKit) {
-  const { check, assert, conn, P, classId } = t as any;
+  const { check, checkAsync, assert, conn, P, classId } = t as any;
   console.log('\nĐợt 14 · đổi người Báo cáo PH · lớp cũ, HV cũ · tìm HV cùng chi nhánh · cảm xúc · ảnh đại diện');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -250,4 +250,84 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(mot1.n === 1 && nhieu.n === 30 && mot1.cau === nhieu.cau, `câu: ${mot1.cau} (1) · ${nhieu.cau} (30)`);
   }));
 
+  // ---------------------------------------------------------------- Việc 6 · N369 ảnh đại diện (qua HTTP thật, kho tệp trong bộ nhớ)
+  const { createApp } = await import('../app.ts');
+  const kt: any = await import('../platform/khoTep.ts');
+  const kho = new Map<string, Buffer>();
+  const cu = tat('SELECT id, anh, anh_truoc FROM users WHERE anh IS NOT NULL OR anh_truoc IS NOT NULL');
+  kt.datKhoTepChoKiemThu({ ghi: async (k: string, d: Buffer) => { kho.set(k, d); }, doc: async (k: string) => kho.get(k) ?? null, xoa: async (k: string) => { kho.delete(k); } });
+  const may = createApp().listen(0), goc = `http://127.0.0.1:${(may.address() as any).port}/api`;
+  const vao = async (p: any) => (await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: p.userId }) })).headers.get('set-cookie')?.split(';')[0] ?? '';
+  const goi = (cookie: string, method: string, url: string, body?: Buffer, kieu = 'image/png') =>
+    fetch(goc + url, { method, headers: { cookie, ...(body ? { 'content-type': kieu } : {}) }, body: body as any });
+  const PNG = (n = 40, dau = 1) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(n, dau)]);
+  const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 '), Buffer.alloc(20)]);
+  const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(20)]);
+  const gv = P.coreTeacher, ql = P.mbManager;
+  const xoaSach = () => { conn.prepare('UPDATE users SET anh = NULL, anh_truoc = NULL').run(); kho.clear(); };
+  try {
+    xoaSach();
+    const a = await vao(gv), b = await vao(ql);
+    const ds = async (ck: string) => (await (await goi(ck, 'GET', '/anh-nguoi')).json()) as Record<string, string>;
+
+    await checkAsync('D14-6a · đặt ảnh: người khác thấy ngay, trả đúng byte và đúng loại (webp, jpg, png), nhớ một năm, nosniff; chưa đăng nhập 401', async () => {
+      for (const [d, kieu, duoi] of [[WEBP, 'image/webp', 'webp'], [JPG, 'image/jpeg', 'jpg'], [PNG(), 'image/png', 'png']] as const) {
+        const r = await goi(a, 'PUT', '/me/anh', d, kieu);
+        assert(r.status === 200, `PUT ${kieu}: ${r.status} ${await r.clone().text()}`);
+        const tep = (await ds(b))[gv.userId];
+        assert(new RegExp(`^[0-9a-f]{32}\\.${duoi}$`).test(tep), `tên tệp: ${tep}`);
+        const x = await goi(b, 'GET', `/anh-nguoi/${gv.userId}/${tep}`);
+        assert(x.status === 200 && x.headers.get('content-type') === kieu && Buffer.from(await x.arrayBuffer()).equals(d), `trả ảnh: ${x.status} ${x.headers.get('content-type')}`);
+        assert(x.headers.get('x-content-type-options') === 'nosniff' && /private/.test(x.headers.get('cache-control')!) && /immutable/.test(x.headers.get('cache-control')!), 'header');
+      }
+      assert((await goi('', 'GET', '/anh-nguoi')).status === 401 && (await goi('', 'PUT', '/me/anh', PNG())).status === 401, 'chưa đăng nhập 401');
+      /* Loại lấy theo byte, không theo header gửi lên. */
+      assert((await goi(a, 'PUT', '/me/anh', JPG, 'image/png')).status === 200 && /\.jpg$/.test((await ds(b))[gv.userId]), 'loại theo byte đầu tệp');
+    });
+
+    await checkAsync('D14-6b · chặn: SVG, HTML đổi đuôi, tệp rỗng, JSON, 301 KB đều 400; ảnh cũ giữ nguyên, kho không thêm tệp', async () => {
+      const truoc = (await ds(a))[gv.userId], so = kho.size;
+      const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>');
+      const loi: [string, Buffer, string?][] = [['svg', svg, 'image/svg+xml'], ['svg đổi đuôi', svg], ['html đổi đuôi', Buffer.from('<!doctype html><script>1</script>')], ['rỗng', Buffer.alloc(0)],
+        ['json', Buffer.from('{"a":1}'), 'application/json'], ['301 KB', PNG(301 * 1024)], ['riff khác webp', Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WAVEfmt ')]), 'image/webp']];
+      for (const [ten, d, kieu] of loi) { const r = await goi(a, 'PUT', '/me/anh', d, kieu); assert(r.status === 400, `${ten}: ${r.status}`); }
+      assert((await goi(a, 'PUT', '/me/anh', PNG(299 * 1024))).status === 200, '299 KB nhận');
+      assert((await goi(a, 'POST', '/me/anh/hoan-tac')).status === 200 && (await ds(a))[gv.userId] === truoc && kho.size <= so + 1, 'về ảnh trước');
+    });
+
+    await checkAsync('D14-6c · đổi nhiều lần chỉ còn hai tệp; ảnh cũ 404; Hoàn tác về ảnh trước; Bỏ ảnh rồi Hoàn tác thì còn', async () => {
+      xoaSach();
+      const ten: string[] = [];
+      for (const k of [1, 2, 3]) { await goi(a, 'PUT', '/me/anh', PNG(40, k)); ten.push((await ds(a))[gv.userId]); }
+      await kt.choViecNenKhoTep();
+      assert(kho.size === 2, `kho còn ${kho.size} tệp`);
+      const lay = async (t2: string, id = gv.userId) => (await goi(b, 'GET', `/anh-nguoi/${id}/${t2}`)).status;
+      assert(await lay(ten[2]) === 200 && await lay(ten[1]) === 404 && await lay(ten[0]) === 404, 'ảnh cũ 404');
+      assert(await lay(ten[2], ql.userId) === 404 && await lay('..%2F..%2Fx.png') === 404, 'sai người, sai đường 404');
+      await goi(a, 'POST', '/me/anh/hoan-tac');
+      assert((await ds(a))[gv.userId] === ten[1] && await lay(ten[1]) === 200, 'Hoàn tác về ảnh trước');
+      assert((await goi(a, 'DELETE', '/me/anh')).status === 200 && !(gv.userId in await ds(a)), 'Bỏ ảnh');
+      await goi(a, 'DELETE', '/me/anh');
+      await goi(a, 'POST', '/me/anh/hoan-tac');
+      await kt.choViecNenKhoTep();
+      assert((await ds(a))[gv.userId] === ten[1] && await lay(ten[1]) === 200 && kho.size === 1, `Bỏ hai lần rồi Hoàn tác vẫn còn ảnh (kho ${kho.size})`);
+    });
+
+    await checkAsync('D14-6d · chỉ đổi được ảnh của mình; tài khoản đã xoá không còn trong danh sách, khôi phục thì còn; danh sách một câu', async () => {
+      const truoc = (await ds(b))[gv.userId];
+      for (const [m, u] of [['PUT', `/me/anh?userId=${gv.userId}`], ['DELETE', `/me/anh?userId=${gv.userId}`]]) await goi(b, m, u, m === 'PUT' ? PNG(40, 9) : undefined);
+      assert((await ds(b))[gv.userId] === truoc, 'ảnh GV không đổi');
+      assert((await goi(b, 'PUT', `/anh-nguoi/${gv.userId}/${truoc}`, PNG())).status === 404 && (await goi(b, 'DELETE', `/anh-nguoi/${gv.userId}/${truoc}`)).status === 404, 'không có đường ghi theo id');
+      conn.prepare("UPDATE users SET status = 'deleted' WHERE id = ?").run(gv.userId);
+      try { assert(!(gv.userId in await ds(b)), 'đã xoá: ẩn'); } finally { conn.prepare("UPDATE users SET status = 'active' WHERE id = ?").run(gv.userId); }
+      assert((await ds(b))[gv.userId] === truoc, 'khôi phục: còn');
+      const anh: any = await import('../platform/anhNguoi.ts');
+      const c0 = soCauSql(); anh.dsAnh(); assert(soCauSql() - c0 === 1, 'một câu');
+    });
+  } finally {
+    xoaSach();
+    for (const r of cu) conn.prepare('UPDATE users SET anh = ?, anh_truoc = ? WHERE id = ?').run(r.anh, r.anh_truoc, r.id);
+    kt.datKhoTepChoKiemThu(null);
+    await new Promise((r) => may.close(r));
+  }
 }

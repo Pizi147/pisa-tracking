@@ -166,7 +166,9 @@ CREATE TABLE users (
   ngon_ngu TEXT,                                      -- PR-EN: 'vi' | 'en'; NULL = chưa chọn (web theo máy)
   da_xem_huong_dan INTEGER,                           -- HD-a: 1 = đã mở Hướng dẫn / bấm Ẩn dải "Mới dùng PISA?"; NULL = chưa
   chuong_dong_bo_luc TEXT,                            -- CHUONG-NHE: mốc đồng bộ thông báo tự động gần nhất; NULL = lần mở chuông kế đồng bộ ngay
-  chuong_xem_luc TEXT                                 -- N235: lần mở chuông gần nhất — số "(n)" = tin chưa đọc tạo sau mốc này; NULL = chưa mở
+  chuong_xem_luc TEXT,                                -- N235: lần mở chuông gần nhất — số "(n)" = tin chưa đọc tạo sau mốc này; NULL = chưa mở
+  anh TEXT,                                           -- N369: khoá tệp ảnh đại diện đang dùng; NULL = chữ đầu
+  anh_truoc TEXT                                      -- N369: ảnh trước đó, cho Hoàn tác
 );
 
 /* Email phụ. Email đăng nhập vẫn nằm ở `users.email` và không lặp lại ở đây. */

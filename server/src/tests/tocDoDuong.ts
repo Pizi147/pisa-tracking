@@ -552,6 +552,8 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Quản trị', vai: ['QT'], url: '/admin/accounts' },
   /* GIAM-DOC-0611: đường GET web đang gọi mà chưa có ở đây (từ #1025 + panel cũ chưa đo). */
   { trang: 'Chung', vai: MOI_VAI, url: '/ref/periods' },
+  /* N369: ảnh đại diện — một câu cho cả app, tải một lần mỗi lần mở. */
+  { trang: 'Chung', vai: MOI_VAI, url: '/anh-nguoi' },
   { trang: 'Hồ sơ lớp FT · Ý thức', vai: MOI_VAI, url: '/classes/{lopFT}/phoi-hop-sos' },
   { trang: 'Hồ sơ lớp FT · Ý thức', vai: ['QL', 'GVCN'], url: '/classes/{lopFT}/y-thuc/lo' },
   { trang: 'Hồ sơ HV', vai: MOI_VAI, url: '/students/{hv}/phoi-hop-sos' },

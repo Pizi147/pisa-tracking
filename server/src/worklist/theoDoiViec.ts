@@ -244,7 +244,7 @@ function bo(p: Principal, v: ViecKhoa, uid: number): void {
 /** Khuôn của dòng nhắc — cùng tên trường khối giao (`KhoiGv` web) cho phần khuôn: Theo dõi · Mô tả · Nhật ký · việc con. Phụ trách · Hạn lấy từ dòng Công việc. */
 export type KhoiKhoa = TheoDoiViec & { id: number; coTheSuaTheoDoi: boolean; moTa: MoTaKhoa | null; coTheSuaMoTa: boolean; viecCon: ConKhoa[]; quanViecCon: boolean;
   /** Việc 9: chỉ khi web hỏi (`?tt=1` — mở từ "‹ Quay lại việc chính", không có dòng Công việc): còn mở + Phụ trách · Hạn · nhãn theo CÙNG hàm Công việc. */
-  trangThai?: { mo: boolean; pt: string | null; han: string | null; nhan: string | null };
+  trangThai?: { mo: boolean; pt: string | null; /** N369: tài khoản của `pt` (ảnh). */ ptId: number | null; han: string | null; nhan: string | null };
   /** Bấm thử Đợt 3 (PTA 22/12, K4): Khai bậc / Kỳ vọng (+ 5 dòng MT, Đợt 7) — người được giao (ghi đè) + ai đổi được, để ô Phụ trách của panel đổi tại chỗ (`POST /ghi-de/:loai`). */
   ghiDe?: { pt: { id: number; ten: string | null } | null; coThe: boolean } };
 function viecNhac(p: Principal, loai: string, khoa: string): ViecKhoa {
@@ -258,7 +258,7 @@ function khoi(p: Principal, v: ViecKhoa, tt = false): KhoiKhoa {
   /* Việc 9: việc con chỉ ở dòng nhắc có `viec_khoa` (Case chưa người giữ: việc con thêm ở Case). */
   const it = tt && v.loai !== 'no_owner' ? trangThaiNhac(v.loai as Exclude<LoaiNhac, 'no_owner'>, v.khoa) : undefined;
   return { ...d, coTheSuaTheoDoi: v.coTheSua, coTheSuaMoTa: v.coTheSua, viecCon: con, quanViecCon: v.coTheSua && v.refCase === null,
-    ...(tt ? { trangThai: { mo: !!it, pt: it?.pt ?? null, han: it?.han ?? null, nhan: it?.nhan ?? null } } : {}), ...ghiDe };
+    ...(tt ? { trangThai: { mo: !!it, pt: it?.pt ?? null, ptId: it?.ptId ?? null, han: it?.han ?? null, nhan: it?.nhan ?? null } } : {}), ...ghiDe };
 }
 /** `GET /giao-viec-khoa/:loai?khoa=[&tt=1]` — một câu sau kiểm quyền (+ một lượt Công việc khi `tt`); KHÔNG ghi (chưa có dòng → khuôn trống). Người ngoài → 403. */
 export function docKhoiKhoa(p: Principal, loai: string, khoa: string, o: { tt?: boolean } = {}): KhoiKhoa {

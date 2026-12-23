@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { boDau } from '@shared/huongDan/kieu.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
+import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { useSearchParams } from 'react-router-dom';
 import { CAM_XUC, ROLE_LABEL, TRAN_CHU_DAI, type CamXuc, type LoaiCamXuc, type Role } from '@shared/domain/index.ts';
@@ -50,7 +51,6 @@ const goCuaToi = (d: Dong) => () => d.cuaToi;   // gỡ ảnh bình luận: ch�
 
 const VAI_NGAN: Record<string, string> = { system_admin: t('Quản trị'), teacher: t('GV'), consultant: t('TVV'), scheduler: 'BPXL' };
 const vaiNgan = (v: string | null) => (v ? VAI_NGAN[v] ?? ROLE_LABEL[v as Role] ?? '' : '');
-const chuDau = (ten: string | null) => (ten ?? '?').trim().split(/\s+/).slice(-2).map((w) => w[0] ?? '').join('').toUpperCase();
 const luc = (iso: string) => {
   const s = lucVn(iso);
   return s.slice(0, 8) === lucVn(new Date().toISOString()).slice(0, 8) ? `${t('Hôm nay')} ${s.slice(9)}` : s;
@@ -240,7 +240,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
         : dsGoi.map((n, i) => (
           <button key={n.id} id={`bl-goi-${o}-${i}`} type="button" role="option" aria-selected={i === goi.i} tabIndex={-1}
             className={`oc-muc${i === goi.i ? ' re' : ''}`} onMouseEnter={() => setGoi({ ...goi, i })} onClick={() => chonNguoi(n)}>
-            <span className="t">{n.ten ?? '?'}</span>{vaiNgan(n.vai ?? null) && <span className="p">{vaiNgan(n.vai ?? null)}</span>}
+            <AnhNguoi id={n.id} ten={n.ten} /><span className="t">{n.ten ?? '?'}</span>{vaiNgan(n.vai ?? null) && <span className="p">{vaiNgan(n.vai ?? null)}</span>}
           </button>
         ))}
     </NoiTren>
@@ -286,7 +286,7 @@ function KhoiBinhLuan({ loai, id }: { loai: string; id: number }) {
     ];
     return (
       <div className={`bl-dong${to === d.id ? ' to' : ''}`} id={`bl-${d.id}`} key={d.id}>
-        <span className="bl-av" aria-hidden="true">{chuDau(d.nguoi.ten)}</span>
+        <AnhNguoi id={d.nguoi.id} ten={d.nguoi.ten} co={d.chaId != null ? 24 : 28} />
         <div className="bl-than">
           <div className="bl-tren">
             <b className="bl-ten">{d.nguoi.ten ?? t('Tài khoản đã xoá')}</b>
