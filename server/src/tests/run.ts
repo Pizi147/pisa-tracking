@@ -174,6 +174,7 @@ const imLang = () => NHOM !== 1 && !trongTep;
 process.env.PISA_SO_NEM = '1';
 /* K11-06: DB phép kiểm dựng bằng `runSeed()` (không qua `npm run seed`, không có dấu `du_lieu_demo`) — bật rõ đường demo; phép kiểm nào cần tắt thì tự xoá cờ. */
 process.env.VAO_NHANH ??= '1';
+process.env.PISA_KIEM_THAM_SO = '1';   // N385: câu sai số tham số thì ném (Turso từ chối, tệp cục bộ bỏ qua)
 process.env.PISA_DB = SO_NHOM > 1
   ? path.join(ROOT, 'data', `nhom-${NHOM}`, 'test.sqlite')
   : path.join(ROOT, 'data', 'test.sqlite');

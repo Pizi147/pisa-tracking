@@ -22,6 +22,7 @@ for (const suffix of ['', '-wal', '-shm']) {
 }
 /* PHẢI đặt TRƯỚC khi import db.ts (và mọi mã import db.ts): lộ chỗ sửa nhầm giá trị nhớ dùng chung trong request. */
 process.env.PISA_DONG_BANG_NHO = '1';
+process.env.PISA_KIEM_THAM_SO = '1';   // N385: như run.ts
 
 const { db, closeDb, THAM_SO_TOI_DA, tuanTheoKetNoi, docNho } = await import('../db.ts');
 const { tuanTheoId, NGUON_LICH_KN } = await import('../fasttrack/skillSchedule.ts');

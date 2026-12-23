@@ -6,6 +6,7 @@ import { cauHinhDb, choPhepSeedTurso, coCoBanChinh, docThang } from './moiTruong
 import { moDocTurso, type BoDoc, type CauDoc } from './platform/docTurso.ts';
 import { chanGiaoDichNeuSapHetGio, conLaiMs, KHONG_MO_GIAO_DICH_KHI_CON_MS } from './platform/hanGio.ts';
 import { bangDichGhi, coNho, daGhiDb, demCau, demDong, demGhi, DUNG_GOM, ghiNhanBang, khoTruoc, layHoanTac, nho, nhoTheoId, quenTheoBang, xoaNho, xoaNhoNeuRequestGhi } from './platform/nguCanhRequest.ts';
+import { demThamSo } from './platform/thamSo.ts';
 import { HttpError } from './util.ts';
 
 /** Câu SQL vừa prepare gần nhất — chỉ để ghi log khi giao dịch hỏng (gán trong khối vá `prepare` bên dưới). */
@@ -46,9 +47,17 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
    * NULL (đo trên DB thử 24/09: "Xoá học viên" luôn "Không tìm thấy"). File cục bộ thì nhận, nên phép kiểm không bao giờ thấy.
    * Ném ngay ở mọi nơi để lỗi lộ ra từ máy dev; dùng `?` hoặc `?1`, `?2` (lặp lại được trong cùng câu).
    */
-  const motNull = (args: unknown[]) => {
+  /* Đợt 19 (N385): bộ phép kiểm bật — Turso từ chối câu sai số tham số ("expected 2, got 3"), tệp cục bộ bỏ qua nên phép kiểm không thấy. Bản chính không kiểm. */
+  const soThamSo = process.env.PISA_KIEM_THAM_SO === '1' ? new Map<string, number>() : null;
+  const motNull = (args: unknown[], sql?: string) => {
     if (args.length === 1 && args[0] !== null && typeof args[0] === 'object' && Object.getPrototypeOf(args[0]) === Object.prototype) {
       throw new Error('Không dùng tham số đặt tên ({ … } cho @x/:x/$x) — Turso bỏ qua chúng. Dùng ? hoặc ?1, ?2.');
+    }
+    if (soThamSo && sql !== undefined && !/^\s*EXPLAIN\b/i.test(sql)) {   // EXPLAIN không chạy câu, thiếu tham số vẫn đúng
+      let can = soThamSo.get(sql);
+      if (can === undefined) soThamSo.set(sql, can = demThamSo(sql));
+      const co = args.flat().length;
+      if (co !== can) throw new Error(`Sai số tham số: câu cần ${can}, truyền ${co} — ${sql.replace(/\s+/g, ' ').trim().slice(0, 300)}`);
     }
     return args.length === 1 && args[0] === null ? [[null]] : args;
   };
@@ -80,7 +89,7 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
       /* TD2-0: đếm dòng ở `all` (mọi `get` của câu dùng lại cũng đi qua đây) — chỉ cộng length. */
       proto[ten] = function (this: { sql?: string }, ...args: unknown[]) {
         if (CO_RETURNING.test(this.sql ?? '')) { demGhi(); xoaNhoNeuRequestGhi(); quenTheoBang(this.sql); ghiNhanBang(this.sql); henConSos(this.sql); }   // ghi qua `all()` (trước khi chạy: lỗi giữa chừng vẫn coi như có thể đã ghi) · TD-GHI: request ghi bỏ nhớ
-        const out = goc.apply(this, motNull(args));
+        const out = goc.apply(this, motNull(args, this.sql));
         if (Array.isArray(out)) { demDong(out.length, this.sql ?? ''); for (const r of out) thuong(r); }
         return out;
       };
@@ -90,8 +99,8 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
       if (ten === 'run') { xoaNho(); quenTheoBang((this as { sql?: string }).sql); ghiNhanBang((this as { sql?: string }).sql); daGhiDb(); henConSos((this as { sql?: string }).sql); }   // TL-NEN: request đã ghi → phần còn lại không dùng nhớ bảng tham chiếu theo tiến trình
       /* Z2c-d: ghi lẻ NGOÀI giao dịch (mốc dùng phiên, lần thử đăng nhập…) gặp khoá của người khác thì chờ như tx(). */
       const out = ten === 'run' && !instance?.inTransaction
-        ? choKhoaGhi(() => goc.apply(this, motNull(args)))
-        : goc.apply(this, motNull(args));
+        ? choKhoaGhi(() => goc.apply(this, motNull(args, (this as { sql?: string }).sql)))
+        : goc.apply(this, motNull(args, (this as { sql?: string }).sql));
       demCau();
       return out;
     };
@@ -100,7 +109,7 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
   proto.get = function (this: { daLuu?: boolean; sql?: string; all(...a: unknown[]): unknown[] }, ...args: unknown[]) {
     /* PR-BN: `get()` của libsql trên statement DÙNG LẠI trả dòng của lần gọi TRƯỚC (tham số mới bị bỏ qua) — `all()` thì đúng. */
     if (!this.daLuu && CO_RETURNING.test(this.sql ?? '')) { demGhi(); xoaNhoNeuRequestGhi(); quenTheoBang(this.sql); ghiNhanBang(this.sql); henConSos(this.sql); }   // đường `daLuu` đã đếm ở `all`
-    const row = this.daLuu ? this.all(...args)[0] : getGoc.apply(this, motNull(args));
+    const row = this.daLuu ? this.all(...args)[0] : getGoc.apply(this, motNull(args, this.sql));
     if (!this.daLuu) { demCau(); demDong(row ? 1 : 0, this.sql ?? ''); }   // đường `all` đã đếm qua `iterate` / `all`
     if (row && typeof row === 'object' && '_metadata' in row) delete (row as Record<string, unknown>)._metadata;
     return thuong(row);
@@ -176,7 +185,7 @@ const khoaCau = (sql: string, args: readonly unknown[]): string | null =>
     constructor(conn: Database.Database, sql: string, bo: BoDoc) { this.conn = conn; this.sql = sql; this.bo = bo; }
     all(...args: unknown[]): unknown[] {
       if (this.conn.inTransaction) return (prepareNho.call(this.conn, this.sql) as any).all(...args);
-      const cau = { sql: this.sql, args: motNull(args).flat() };
+      const cau = { sql: this.sql, args: motNull(args, this.sql).flat() };
       const truoc = khoTruoc();
       const khoa = truoc?.size ? khoaCau(cau.sql, cau.args) : null;
       const co = khoa === null ? undefined : truoc!.get(khoa);

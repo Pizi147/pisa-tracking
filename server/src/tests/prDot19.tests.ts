@@ -298,6 +298,47 @@ export async function runPrDot19Tests(t: YThucTestKit) {
         }
       }
     });
+    /* ---- Việc 4 · sai số tham số ---- */
+    const { demThamSo } = await import('../platform/thamSo.ts');
+    check('D19-4a · đếm tham số của câu: ?, ?n, trong nháy / ngoặc / chú thích, IN nhiều ô, câu con', () => {
+      const CA: [string, number][] = [
+        ['SELECT 1', 0], ['SELECT ?, ?', 2], ['SELECT ?2, ?1, ?1', 2], ['SELECT ?3, ?', 4], ["SELECT '?', ?, 'a''?'", 1], ['SELECT "?", [?], `?`, ?', 1],
+        ['SELECT ? -- ?\n, ?', 2], ['SELECT ? /* ? \n ? */', 1], ['SELECT * FROM t WHERE a IN (?,?,?) AND EXISTS (SELECT 1 FROM u WHERE b = ?)', 4],
+      ];
+      for (const [sql, n] of CA) assert(demThamSo(sql) === n, `${sql}: ${demThamSo(sql)} ≠ ${n}`);
+    });
+
+    check('D19-4b · thừa / thiếu tham số → ném lỗi kèm câu, cả tệp cục bộ lẫn đường mạng, mọi cách gọi; đủ thì chạy; không in giá trị', () => {
+      assert(process.env.PISA_KIEM_THAM_SO === '1', 'bộ phép kiểm phải bật PISA_KIEM_THAM_SO');
+      const Q = 'SELECT id FROM zz_dot19 WHERE id = ? AND ten IS NOT ?';
+      for (const [ten, c] of [['cục bộ', conn], ['mạng', mo()]] as const) voiKetNoi(c, () => {
+        for (const goi of ['all', 'get'] as const) {
+          for (const args of [[1], [1, 'mat-khau', 3], []]) {
+            const e = loiCua(() => (dbMod.db().prepare(Q) as any)[goi](...args));
+            assert(/zz_dot19/.test(e?.message ?? '') && e.message.includes(`cần 2, truyền ${args.length}`) && !/mat-khau/.test(e.message), `${ten} ${goi} ${args.length}: ${e?.message}`);
+          }
+          assert(!loiCua(() => (dbMod.db().prepare(Q) as any)[goi](1, null)), `${ten} ${goi}: đủ mà báo lỗi`);
+          assert(!loiCua(() => (dbMod.db().prepare(Q) as any)[goi]([1, null])), `${ten} ${goi}: mảng đủ mà báo lỗi`);
+        }
+        assert(loiCua(() => dbMod.db().prepare('UPDATE zz_dot19 SET ten = ? WHERE id = ?').run('x', 2, 3)), `${ten} run thừa phải báo`);
+        assert(!loiCua(() => dbMod.db().prepare('UPDATE zz_dot19 SET ten = ? WHERE id = ?').run(null, 2)), `${ten} run đủ`);
+        assert(!loiCua(() => dbMod.db().prepare('SELECT ? AS a').get(null)), `${ten}: một null`);
+      });
+    });
+
+    const { doiChuCua } = await import('../cases/owner.ts');
+    check('D19-4c · Case của HV không còn lớp đang học: chi nhánh = chi nhánh của HV (trước thiếu một tham số nên ra trống)', () => {
+      const qt = loadPrincipal((conn.prepare(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'system_admin' LIMIT 1`).get() as any).id);
+      const ds = conn.prepare(`SELECT sc.id, s.id AS sid, s.branch_id AS cn FROM sos_cases sc JOIN students s ON s.id = sc.student_id WHERE sc.status != 'done' AND s.branch_id IS NOT NULL`).all() as any[];
+      const x = ds.find((r) => doiChuCua(qt as any, r.id).duoc);
+      assert(x, 'không có Case đổi được người phụ trách');
+      conn.exec('BEGIN');
+      try {
+        conn.prepare(`UPDATE enrollments SET status = 'withdrawn' WHERE student_id = ? AND status = 'active'`).run(x.sid);
+        const r = doiChuCua(qt as any, x.id);
+        assert(r.duoc && r.branchId === x.cn, `chi nhánh ${r.branchId} ≠ ${x.cn}`);
+      } finally { conn.exec('ROLLBACK'); }
+    });
   } finally {
     dbMod.datKetNoiChoPhepKiem(conn);
     conn.exec('DROP TABLE IF EXISTS zz_dot19');
