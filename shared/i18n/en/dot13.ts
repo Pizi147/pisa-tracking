@@ -19,4 +19,10 @@ export const EN_DOT13 = {
   'Từ chối chung: chọn các thẻ cùng kỹ năng và cùng lớp.': 'Decline together: pick requests with the same skill and class.',
   'chờ duyệt Đề nghị bỏ': 'removal request pending',
   'viết lại nội dung': 'rewrite the content',
+  'Người nhận': 'Assigned to',
+  '{chu}, giao {n} việc': '{chu}, {n} tasks assigned',
+  'Chuyển lớp và giao {n} việc': 'Transfer class and assign {n} tasks',
+  'Chuyển {hv} HV và giao {n} việc': 'Transfer {hv} students and assign {n} tasks',
+  'Chỉ chuyển lớp': 'Transfer only',
+  'Chuyển và giao việc': 'Transfer and assign',
 } satisfies Record<string, Dich>;

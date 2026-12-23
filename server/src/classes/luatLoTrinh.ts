@@ -601,11 +601,11 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
   if (toClassId) {
     const toClass = lopDichHopLe(toClassId, enr.class_id);
     if (!toClass) throw badRequest('Lớp chuyển đến không hợp lệ.');
-    seGiao = seGiaoChuyenLop(sid, enr.class_id, { id: toClassId, branch_id: toClass.branch_id ?? null });
     const tuLop: LoaiLop = { ma: (enr.programme_code ?? null) as ProgrammeCode | null, ft, lt: enr.route };
     const denLop: LoaiLop = { ma: (toClass.programme_code ?? null) as ProgrammeCode | null, ft: !!toClass.is_fast_track, lt: toClass.route };
     huong = huongChuyenMotEm(enr, toClass, homNay, tuCuoiKhoa);
     luat = luatDoiLop(tuLop, denLop, huong.boiCanh);
+    seGiao = seGiaoChuyenLop(sid, { id: enr.class_id, ft, vao: enr.started_at }, { id: toClassId, branch_id: toClass.branch_id ?? null }, { ...huong, tuanFinal: pr?.finalWeekStart ?? null, homNay });
     goiY = nguoiNhanGoiY(openCases, toClassId);
     doiChiNhanh = enr.branch_id !== toClass.branch_id;
     if (!ft && denLop.ft) {

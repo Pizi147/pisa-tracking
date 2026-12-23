@@ -380,8 +380,9 @@
   }
   .btn:hover:not(:disabled) { background: var(--nut-hover); border-color: var(--accent-line); }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .hop-doi-mt-nut { min-width: 144px; justify-content: center; font-variant-numeric: tabular-nums; }
-  .hop-doi-mt-nut:disabled { opacity: 1; background: none; border-color: var(--line); color: var(--text-faint); }   /* N351: phải đọc được số đếm, không dùng độ mờ */
+  .nut-khoa-giay { min-width: 144px; justify-content: center; font-variant-numeric: tabular-nums; }
+  .nut-khoa-giay:disabled { opacity: 1; background: none; border-color: var(--line); color: var(--text-faint); }   /* N351, N367: phải đọc được số đếm, không dùng độ mờ */
+  .btn-primary.nut-khoa-giay:disabled { background: var(--surface-2); }
   .btn-primary {
     background: var(--nut-chinh-nen, var(--accent)); border-color: var(--nut-chinh-vien, var(--accent-strong)); color: var(--nut-chinh-chu, var(--accent-ink)); font-weight: 600;
   }

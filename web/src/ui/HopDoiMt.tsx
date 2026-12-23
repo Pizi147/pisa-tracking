@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { tuanLich } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { Modal } from './Drawer.tsx';
+import { useKhoaGiay } from './khoaGiay.ts';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 
 /** N351: một MT sẽ dời nếu chọn "Dời MT theo" (máy chủ `mtSeDoi`). `tuanCu` null = chưa có tuần. `giu` (N365): MT xếp tay, đứng yên. */
 export type MtSeDoi = { studentId: number; mt: number; tuanCu: string | null; tuan: string; giu?: true };
-const KHOA_GIAY = 5;
 
 /** Gộp theo (MT, tuần cũ, tuần mới) — nhiều HV cùng một lần dời là một dòng. */
 function gopMt(ds: readonly MtSeDoi[]) {
@@ -29,24 +29,15 @@ const tenMtGiu = (ds: readonly MtSeDoi[]) => [...new Set(ds.filter((x) => x.giu)
 function HopDoiMt({ ds, onChon }: { ds: readonly MtSeDoi[]; onChon: (doi: boolean | null) => void }) {
   const { homNay } = useNgayNghiepVu();
   const khong = useRef<HTMLButtonElement>(null);
-  const [con, setCon] = useState(KHOA_GIAY);
-  useEffect(() => {
-    khong.current?.focus();   // sau effect giữ focus của Modal
-    const het = Date.now() + KHOA_GIAY * 1000;   // mốc giờ, không trừ dần: tab bị ẩn vẫn đúng
-    const id = setInterval(() => {
-      const s = Math.max(0, Math.ceil((het - Date.now()) / 1000));
-      setCon(s);
-      if (!s) clearInterval(id);
-    }, 200);
-    return () => clearInterval(id);
-  }, []);
+  const con = useKhoaGiay();
+  useEffect(() => { khong.current?.focus(); }, []);   // sau effect giữ focus của Modal
   const dong = gopMt(ds.filter((x) => !x.giu));
   const giu = tenMtGiu(ds), hvGiu = new Set(ds.filter((x) => x.giu).map((x) => x.studentId)).size;
   const nhieu = new Set(ds.map((x) => x.studentId)).size > 1;
   return (
     <Modal open onClose={() => onChon(null)} title={t('Dời MT theo?')} width="max-w-[420px]" z="z-[70]"
       footer={<>
-        <button type="button" className="btn hop-doi-mt-nut" disabled={con > 0} onClick={() => onChon(true)}>{t('Dời MT theo')}{con > 0 ? ` (${con})` : ''}</button>
+        <button type="button" className="btn nut-khoa-giay" disabled={con > 0} onClick={() => onChon(true)}>{t('Dời MT theo')}{con > 0 ? ` (${con})` : ''}</button>
         <button ref={khong} type="button" className="btn btn-primary" onClick={() => onChon(false)}>{t('Không dời')}</button>
       </>}>
       <div className="-m-5 max-h-[318px] overflow-y-auto px-5 py-3" {...(dong.length > 8 ? { tabIndex: 0, role: 'group', 'aria-label': t('MT sẽ dời') } : {})}>

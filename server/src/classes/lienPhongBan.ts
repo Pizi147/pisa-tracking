@@ -18,7 +18,7 @@
  */
 import { DS_JSON, chenNhieuDong, db, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { LUAT_QUA_HAN, PERMISSIONS, hanBaoPh, hanChuNhat, hanNhanTinDoiGv, hanTruocTuanVao, lenhDemHv, tenMon, tuanLich } from '../../../shared/domain/index.ts';
+import { LUAT_QUA_HAN, PERMISSIONS, CO_PHIEU_SQL, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanNhanTinDoiGv, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanChonDuoc, tuanLich, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { baoViecLuot, boDongLuot } from './tinLuotChuyen.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -417,28 +417,76 @@ export function phuTrachChinh(ids: readonly number[]): Map<number, { id: number;
 /**
  * LPB-2b (mockup v28 L1a): khối "Sau khi lưu · việc tự giao" ở panel Chuyển lớp — AI nhận ba việc nếu lưu lệnh này (cùng luật với lúc sinh việc, không câu mới theo em):
  * Bàn giao → GVCN lớp nguồn (không GVCN → Head) · Trao đổi với PH → TVV của em còn vai ở chi nhánh em, không thì Lead TVV, rồi Head (N76b) · Nhận thông tin → người nhận của lớp đích (`boChonNhanTin`).
- * Hạn cả ba do web tính theo tuần đang chọn (`hanTruocTuanVao`, `hanBanGiaoLenh`; đã có `tuanFinal`, `boiCanh` trong cùng GET).
+ * Hạn trong khối do web tính theo tuần đang chọn. `viecGiao` (Đợt 13): tuần chọn được → việc thật sẽ sinh, cho hộp báo giao việc.
  */
-export function seGiaoChuyenLop(sid: number, lopNguonId: number, lopDich: { id: number; branch_id: number | null }): { banGiao: string | null; banGiaoGvcn: boolean; banGiaoXong: boolean; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null } {
+export function seGiaoChuyenLop(sid: number, nguon: { id: number; ft: boolean; vao: string }, lopDich: { id: number; branch_id: number | null },
+  o: { huong: string; boiCanh: string; tuanFinal: string | null; homNay: string }):
+  { banGiao: string | null; banGiaoGvcn: boolean; banGiaoXong: boolean; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; viecGiao: Record<string, ViecSeGiao[]> } {
   /* PR-08 (rà 16/12 B3-11): mở lại lệnh đang chờ CÙNG lớp đích → việc đã sinh là nguồn: BPXL = người đang giữ việc Nhận thông tin (có thể đã giao lại), Bàn giao đã xác nhận nói rõ. */
-  const lenh = db().prepare(`SELECT l.xac_nhan_luc AS xn, (SELECT COALESCE(v.phu_trach_id, v.nguoi_luat) FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id
-      WHERE d.lenh_id = l.id AND v.trang_thai != 'bo' LIMIT 1) AS giu FROM lenh_chuyen_lop l WHERE l.student_id = ? AND l.trang_thai = 'cho' AND l.lop_dich_id = ?`).get(sid, lopDich.id) as { xn: string | null; giu: number | null } | undefined;
-  const s = db().prepare(`SELECT s.consultant_user_id AS tvv, c.branch_id AS cn FROM students s JOIN classes c ON c.id = ?2 WHERE s.id = ?1`).get(sid, lopNguonId) as { tvv: number | null; cn: number | null } | undefined;
+  const lenh = db().prepare(`SELECT l.xac_nhan_luc AS xn, l.lop_dich_id AS dich, l.huong, l.han_gvcn AS han,
+      (SELECT json_group_array(json_array(v.trang_thai, v.bo_ly_do, v.lenh_mau, v.phu_trach_id)) FROM (SELECT * FROM viec_bao_ph WHERE lenh_chuyen_id = l.id ORDER BY id) v) AS ph,
+      (SELECT json_group_array(json_array(v.trang_thai, d.mau, COALESCE(v.phu_trach_id, v.nguoi_luat))) FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id
+        WHERE d.lenh_id = l.id AND v.trang_thai != 'bo' AND COALESCE(d.lop_dich_id, v.class_id) = ?2) AS nt
+    FROM lenh_chuyen_lop l WHERE l.student_id = ?1 AND l.trang_thai = 'cho'`).get(sid, lopDich.id) as { xn: string | null; dich: number | null; huong: string; han: string | null; ph: string; nt: string } | undefined;
+  /* `mo` = việc Nhận thông tin đang mở nhận lớp đích (kể cả việc gộp — câu `mo` ở `dongBoNhanTinLenh`): HV vào việc đó. `final` = Kết quả Final đang mở: Trao đổi với PH nhập vào (`dongBoBaoPh`). */
+  const s = db().prepare(`SELECT s.consultant_user_id AS tvv, c.branch_id AS cn,
+      EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = c.id AND ta.status = 'active' AND ta.skill IS NOT NULL AND ta.is_core = 0) AS bm,
+      (SELECT MIN(l.han_gvcn) FROM lenh_chuyen_lop l JOIN students k ON k.id = l.student_id WHERE l.lop_nguon_id = c.id AND l.student_id != s.id AND l.trang_thai != 'huy' AND l.xac_nhan_luc IS NULL
+        AND k.status = 'active' AND ${CO_PHIEU_SQL('l')}) AS han_bg,
+      (SELECT json_array(v.han_chon, v.han, COALESCE(v.phu_trach_id, v.nguoi_luat)) FROM viec_nhan_tin v WHERE v.loai = 'chuyen_lop' AND v.trang_thai = 'mo'
+        AND (v.class_id = ?3 OR EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.viec_id = v.id AND d.lop_dich_id = ?3)) ORDER BY v.id DESC LIMIT 1) AS mo,
+      (SELECT json_array(v.han_chon, v.phu_trach_id) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id JOIN assessment_attempts a ON a.id = x.attempt_id
+        WHERE v.student_id = s.id AND v.trang_thai = 'mo' AND v.lenh_chuyen_id IS NULL AND x.kind = 'bao_ph_tvv' AND a.kind = 'final' ORDER BY v.id LIMIT 1) AS final
+    FROM students s JOIN classes c ON c.id = ?2 WHERE s.id = ?1`).get(sid, nguon.id, lopDich.id) as { tvv: number | null; cn: number | null; bm: number; han_bg: string | null; mo: string | null; final: string | null } | undefined;
   const tvv = s?.tvv && tvvConVai(s.tvv, s.cn) ? s.tvv : null;
-  /* N200 ④ (N76b): em chưa có TVV → Lead TVV chi nhánh → Head, như lúc sinh việc (`chotLeadBaoPh`).
-     ponytail: chi nhánh nhiều Lead TVV → xem trước ghi Lead gán sớm nhất (`leadTvvCua`); lúc sinh chia người ít việc nhất — đổi khi cần đúng từng người. */
-  const lead = tvv ? null : leadTvvCua(s?.cn);
+  /* N200 ④ (N76b): em chưa có TVV → Lead TVV chi nhánh ít việc nhất → Head, như lúc sinh việc (`chotLeadBaoPh`).
+     ponytail: xem trước từng HV — lô nhiều HV sang nhiều lớp chưa có CVXL ở chi nhánh nhiều BPXL / Lead TVV thì lúc lưu chia lần lượt, có thể khác tên; cần đúng thì xem trước theo lô. */
+  const lead = tvv || !s?.cn ? null : chonLanLuot(nhomVaiCn('lead_consultant', s.cn))();
   const head = headCua(s?.cn);
-  const bpxl = lenh?.giu ?? boChonNhanTin(cvxlCacLop([lopDich.id]))(lopDich.id, lopDich.branch_id);
-  const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(J([tvv, lead, head, bpxl].filter((x): x is number => x != null))) as { id: number; full_name: string }[]).map((u) => [u.id, u.full_name]));
-  const bg = phuTrachChinh([lopNguonId]).get(lopNguonId) ?? null;
+  const nt = JSON.parse(lenh?.nt ?? '[]') as [string, string | null, number | null][];
+  const mo = s?.mo ? JSON.parse(s.mo) as [string | null, string, number | null] : null;
+  const bpxl = nt[0]?.[2] ?? mo?.[2] ?? boChonNhanTin(cvxlCacLop([lopDich.id]))(lopDich.id, lopDich.branch_id);
+  const bg = phuTrachChinh([nguon.id]).get(nguon.id) ?? null;
+  const giaoBg = giaoCua('ban_giao', nguon.id);
+  const ph = JSON.parse(lenh?.ph ?? '[]') as [string, string | null, string | null, number | null][];
+  const final = s?.final ? JSON.parse(s.final) as [string | null, number | null] : null;
+  const giuPh = tvv ?? lead ?? head;
+  const ten = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(J([giuPh, bpxl, giaoBg?.pt, final?.[1], ...ph.map((x) => x[3])].filter((x): x is number => x != null))) as { id: number; full_name: string }[]).map((u) => [u.id, u.full_name]));
+  const vaiPh = tvv ? 'TVV' as const : lead ? 'Lead TVV' as const : 'Head' as const;
+  const dong = (viec: string, vai: string, nguoi: (string | null | undefined)[], han: string): ViecSeGiao[] => { const n = nguoi.filter((x): x is string => !!x); return n.length ? [{ viec, vai, nguoi: n, han }] : []; };
+
+  /** Đợt 13 (N367): việc THẬT sẽ sinh / mở lại nếu lưu có "Tạo bàn giao" với tuần `tuan` — cùng luật `raLenh` + `dongBoBaoPh` + `dongBoNhanTinLenh`; việc đang mở sẵn không kể. */
+  const viecTuan = (tuan: string): ViecSeGiao[] => {
+    if (mondayOfDate(nguon.vao.slice(0, 10)) === mondayOfDate(tuan)) return [];   // N273 c12: rời lớp trong tuần vào lớp → không phiếu, không tuyến việc
+    const ra: ViecSeGiao[] = [];
+    /* Quyết định đang chờ đã có phiếu → không việc Bàn giao mới, trừ đổi hướng / lớp ở Cuối khoá lớp thường (`phieuLamLai`). */
+    if (!lenh?.han || (o.boiCanh === 'cuoi-khoa' && !nguon.ft && (lenh.huong !== o.huong || lenh.dich !== lopDich.id))) {
+      ra.push(...dong('Bàn giao', giaoBg?.pt || bg?.gvcn ? 'GVCN' : bg ? 'Head' : '', [giaoBg?.pt ? ten.get(giaoBg.pt) : bg?.ten, s?.bm ? 'GV bộ môn' : null],
+        /* Một việc cho cả lớp nguồn: hạn của phiếu sớm nhất chưa xác nhận (`viecBanGiao`). */
+        giaoBg?.han ?? [s?.han_bg, hanBanGiaoLenh({ nguonFt: nguon.ft, boiCanh: o.boiCanh, tuanFinal: o.tuanFinal, ngay: o.homNay, tuanVao: tuan }).gvcn].filter(Boolean).sort()[0]!));
+    }
+    if (tuan <= o.homNay) return ra;   // "Ngay hôm nay": chỉ Bàn giao
+    const mau = `${lopDich.id}|${tuan}`, han = hanTruocTuanVao(tuan, o.homNay);
+    const cua = [...ph];
+    while (cua.length && cua.at(-1)![2] === 'huy' && cua.at(-1)![0] !== 'xong') cua.pop();
+    const cur = cua.at(-1), daBao = cua.filter((x) => x[0] === 'xong').at(-1);
+    const moLai = cur?.[0] === 'bo' && !!cur[1] && cur[1] in LY_DO_LENH;
+    if (!cur || moLai || (cur[0] === 'xong' && cur[2] !== mau && daBao?.[2] !== mau)) {
+      const pt = cur ? moLai ? cur[3] : null : final?.[1];
+      ra.push(...dong('Trao đổi với PH', pt ? 'TVV' : vaiPh, [ten.get(pt ?? giuPh ?? 0)], (!cur && final?.[0]) || han));
+    }
+    if (!nt.some(([tt, m]) => !(m === ROI && tt === 'mo'))) {
+      ra.push(...dong('Nhận thông tin', 'BPXL', [ten.get(bpxl ?? 0)], mo?.[0] ?? (mo && mo[1] < han ? (mo[1] > o.homNay ? mo[1] : o.homNay) : han)));   // việc mở có HV vào: tính lại hạn, không lùi quá hôm nay (N333)
+    }
+    return ra;
+  };
   return {
     banGiao: bg?.ten ?? null,
     banGiaoGvcn: !!bg?.gvcn,   // PR-18 (K4-05): lớp nguồn chưa có GVCN → Head nhận, panel không ghi "GVCN <Head>"
-    banGiaoXong: !!lenh?.xn,
-    baoPh: { ten: ten.get(tvv ?? lead ?? head ?? 0) ?? null, vai: tvv ? 'TVV' : lead ? 'Lead TVV' : 'Head' },
-
-    nhanTin: bpxl != null ? ten.get(bpxl) ?? null : null,
+    banGiaoXong: !!lenh?.xn && lenh.dich === lopDich.id,
+    baoPh: { ten: ten.get(giuPh ?? 0) ?? null, vai: vaiPh },
+    nhanTin: ten.get(bpxl ?? 0) ?? null,
+    viecGiao: Object.fromEntries([o.homNay, ...tuanChonDuoc(o.homNay)].map((t) => [t, viecTuan(t)])),
   };
 }
 
