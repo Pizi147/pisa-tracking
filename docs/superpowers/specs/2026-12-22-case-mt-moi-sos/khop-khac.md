@@ -38,7 +38,7 @@ Mockup: `thiet-ke/v53/chon-pa.html`, Cách 1 (chủ SP đã duyệt). Ảnh cặ
 | ① Hai PA, tick để thay | `KhoiChonPa.tsx` | KHỚP |
 | ① Giữ khác loại: Lý do, Gửi Head | `CaseSosControls.tsx` | KHỚP |
 | ① Đã lưu · Hoàn tác, đổi lựa chọn | `CaseSosControls.tsx`, `KhuonViec.tsx` | KHỚP |
-| ② Nhiều HV một bảng | `XacNhanPaLo.tsx` | KHỚP |
+| ② Nhiều HV một bảng | `XacNhanPaLo.tsx` | KHỚP; nút Xác nhận ở chân panel, thẳng mép hộp trên |
 | ③ Khối Case ở việc chính | `KhoiCasePa.tsx` | KHỚP |
 | Dòng gộp ở Công việc | `gopViec.ts`, `CaseLo.tsx`, `PaDangChay.tsx` | KHỚP |
 

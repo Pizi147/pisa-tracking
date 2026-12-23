@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { invalidate } from '../../lib/api.ts';
-import { HienLaiPanel, KhungPanel, NutTiep, KhungTrongCot, boChuRoi } from '../../ui/KhungPanel.tsx';
+import { HienLaiPanel, KhungPanel, NutTiep, KhungTrongCot, KhungTrongThe, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import { NganCase, type DaXoaCase } from '../students/NganCase.tsx';
@@ -136,13 +136,13 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   /* Tab: tên kỹ năng; tên việc chỉ khi khác tiêu đề panel (vd "Mini Test" trong nhóm Kết quả PA) — tiêu đề đã ghi việc (chủ SP 16/12). */
   const tenNhomViec = (g: string) => g === 'no_plan' || g === 'xac_nhan_pa' ? 'Phương án' : g === 'ghi_ket_qua_pa' ? 'Kết quả PA' : g === 'mini_test' ? 'Mini Test' : g === 'nhan_case' ? 'Nhận Case' : 'Mô tả Case';
   const bang = !dong && daXem.lo && loai === 'xac-nhan-pa' && (
-    <div hidden={cheDo !== 'lo'}><HienLaiPanel.Provider value={cheDo === 'lo' ? null : () => sang('lo')}><KhungTrongCot.Provider value>
+    <div hidden={cheDo !== 'lo'}><HienLaiPanel.Provider value={cheDo === 'lo' ? null : () => sang('lo')}><KhungTrongThe.Provider value>
       <XacNhanPaLo it={{ ...it, con: ds.filter((x) => x.group === 'xac_nhan_pa') }} xongNgoai={xong} onGui={setDangGui} onBangChon={setBangChon} onDong={() => sang('mot')} onDaLam={() => {}} onXong={(ids, da) => {
         const ks = ds.filter((x) => ids.includes(x.paId ?? 0)).map((x) => x.key);
         setXong((s) => new Set(da ? [...s, ...ks] : [...s].filter((k) => !ks.includes(k))));
         if (da) baoXong(ks);
       }} />
-    </KhungTrongCot.Provider></HienLaiPanel.Provider></div>
+    </KhungTrongThe.Provider></HienLaiPanel.Provider></div>
   );
   const than = !dong && daXem.mot && em ? (
     <>
@@ -198,8 +198,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
     : undefined;
   const chan = {
     trai: <span className="text-[13px] text-dim">{t('còn {n} / {m} HV', { n: conLai, m: hvs.length })}</span>,
-    phu: <>{cheDo === 'lo' && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" disabled={dangGui} onClick={() => sang('mot')}>{t('‹ Từng HV')}</button>}
-      {cheDo === 'mot' && hvs.length > 1 && conLai > 0 && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={sauHv}>{t('HV tiếp ›')}</button>}
+    phu: <>{cheDo === 'mot' && hvs.length > 1 && conLai > 0 && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={sauHv}>{t('HV tiếp ›')}</button>}
       {!nutLo && onTiep && conLai === 0 && <NutTiep onClick={onTiep} />}</>,
     chinh: nutLo,
   };

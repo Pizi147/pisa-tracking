@@ -120,7 +120,8 @@ const KheChan = createContext<Khe | null>(null);
  *  thân đang ẩn (CaseLo giữ thân HV khác — `HienLaiPanel` khác null) không nhận. */
 export function useKheChan(can: boolean) {
   const khe = useContext(KheChan);
-  const muon = can && !!khe?.el && !useContext(HienLaiPanel);
+  const dangAn = !!useContext(HienLaiPanel);   // gọi ngoài `&&`: khe hiện sau lần vẽ đầu, gọi trong `&&` thì số hook đổi giữa hai lần vẽ
+  const muon = can && !!khe?.el && !dangAn;
   const id = useId();
   useEffect(() => { if (!muon || !khe) return undefined; khe.giu(id); return () => khe.tha(id); }, [muon, khe?.giu, id]);   // eslint-disable-line react-hooks/exhaustive-deps
   return muon && khe?.chu === id ? khe.el : null;

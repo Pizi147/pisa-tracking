@@ -186,7 +186,7 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong, xongNgo
   const soHead = soHv(chon.filter(guiHead)), soXn = soHv(chon.filter((x) => !guiHead(x)));
   const nutChon = !soHead ? t('Xác nhận {n} HV', { n: soXn }) : soXn ? t('Xác nhận {n} · gửi Head {m}', { n: soXn, m: soHead }) : t('Gửi Head duyệt · {n} HV', { n: soHead });
   const nut = conLai.length ? (
-    <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" disabled={busy || !chon.length || (laChon && !dl)} onClick={() => void gui()}>
+    <button type="button" className="btn btn-primary min-h-[44px] px-4 font-bold sm:min-h-[36px]" disabled={busy || !chon.length || (laChon && !dl)} onClick={() => void gui()}>
       {busy ? (tienDo ? t('Đang xác nhận {n}/{m} HV', tienDo) : t('Đang lưu…')) : coLoi ? t('Thử lại · {n} HV', { n: soHv(chon) }) : laChon ? nutChon : t('Xác nhận PA · {n} HV', { n: soHv(chon) })}
     </button>
   ) : onTiep ? <button type="button" className="btn btn-primary min-h-[40px] px-4 font-bold" onClick={onTiep}>{t('Việc tiếp ›')}</button> : undefined;
@@ -287,14 +287,15 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong, xongNgo
   };
   const mocs = [...new Set(canForm.map((x) => cpCua(x)?.quyChe).filter((m): m is string => !!m))];
   return (
-    <KhungPanel tieuDe={laChon ? t('Chọn PA') : t('Xác nhận PA cùng lúc')} dau={dau} anDau={laChon} onDong={onDong}
-      chan={{ v3: true, chinh: nut, daSua: daSua && !!conLai.length, conThieu: lf.conThieu(loi), dongTren: conLai.length && (busy || daSua) ? <TrangThaiLuu tt={busy ? 'dang' : 'nhap'} /> : undefined }}>
+    /* Bảng nằm trong khung nhóm (`KhungTrongThe`): hàng nút xuống chân panel, bảng đang ẩn thì chân không giữ nút (`useKheChan`). */
+    <KhungPanel tieuDe={laChon ? t('Chọn PA') : t('Xác nhận PA cùng lúc')} dau={laChon ? undefined : dau} onDong={onDong}
+      chan={{ huy: null, chinh: nut, daSua: daSua && !!conLai.length, conThieu: lf.conThieu(loi), trai: conLai.length && (busy || daSua) ? <TrangThaiLuu tt={busy ? 'dang' : 'nhap'} /> : undefined,
+        phu: <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" disabled={busy} onClick={onDong}>{t('‹ Từng HV')}</button> }}>
       <div className="flex flex-col gap-5 pt-4">
         {xong.size > 0 && (
           <div className="flex flex-col gap-1">
             <DaiVuaLuu key={vuaXn?.lan ?? 0} ai={null} onHoanTac={() => setVuaXn(null)}
               x={{ chu: chuXong.charAt(0).toUpperCase() + chuXong.slice(1), phu: ds.filter((x) => xong.has(x.key)).map((x) => x.studentName).join(' · '), hoanTac: hoanTacLo }} />
-            {!conLai.length && nut && <div className="pt-2 max-sm:hidden">{nut}</div>}
           </div>
         )}
         {conLai.length > 0 && laChon && <>
@@ -310,7 +311,6 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong, xongNgo
               <div className="grid gap-3 sm:grid-cols-2">{oBatDau}</div>
             </section>
           )}
-          <div className="max-sm:hidden">{nut}</div>
         </>}
         {conLai.length > 0 && !laChon && (
           <CanLam>
@@ -341,9 +341,8 @@ export function XacNhanPaLo({ it, onDong, onDaLam, onMo, onTiep, onXong, xongNgo
                 })}
               </ul>
             </div>
-            {/* GD-4b Q14: dòng quy chế ngay trên nút (chân v3 để nút trong thân) — ngày Bắt đầu chung đang chọn. */}
+            {/* GD-4b Q14: dòng quy chế cuối form — ngày Bắt đầu chung đang chọn. */}
             <DongQuyChe px="px-0" qc={quyCheXacNhanPa(ngay !== homNay ? nganNgay(ngay) : null)} />
-            <div className="max-sm:hidden">{nut}</div>
           </CanLam>
         )}
       </div>
