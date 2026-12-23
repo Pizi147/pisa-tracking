@@ -111,4 +111,45 @@ export async function runPrDot24dTests(t: { check: any; checkAsync: any; assert:
     luu([X, { listening: B }], [y.X, { listening: B }]);
     bang([dungTen(B), tin(B)], [3, ['Bạn nhận MB D24D-X · L · 2 Case · 0 PA', 'Bạn nhận MB D24D-Y · L · 1 Case · 0 PA']], 'hai lớp');
   }));
+
+  /* ------------------------------------------------------------------ Lỗi 3 · tin "Sắp nhận" */
+  console.log('\nĐỢT 24d — lỗi 3: "Sắp nhận" không đếm quyết định đã bị thay');
+  const lenh: any = await import('../classes/lenhChuyen.ts');
+  const llt: any = await import('../classes/luatLoTrinh.ts');
+  const ra = (nguon: number, sid: number, den: number, tuan: string) => {
+    xoaNho();
+    const r = lenh.raLenh(QL, { lopNguonId: nguon, boiCanh: 'giua-khoa', tuanChung: tuan, dongs: [lenh.dongTuBody({ studentId: sid, huong: 'chuyen_lop', toClassId: den, lyDo: 'D24d' })] });
+    assert(r.ok.length === 1, JSON.stringify(r.failed)); xoaNho();
+    return get(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? ORDER BY id DESC LIMIT 1`, sid).id as number;
+  };
+  const tinNhan = (u: number, lop: number) => all(`SELECT title, body, hv FROM notifications WHERE user_id = ? AND kind = 'sap_nhan' AND entity_id = ? ORDER BY id`, u, lop);
+  const lopCua = (sid: number) => get(`SELECT class_id c FROM enrollments WHERE student_id = ? AND status = 'active'`, sid).c as number;
+  check('D24d-3a · HV vào lớp hôm nay rồi được chuyển đi lớp khác: tin của lớp đó không còn tính HV ấy ("đã nhận" chỉ đếm HV đang ở lớp)', () => thu(() => {
+    const x = dung(), y = dung('MB D24D-Y'), z = dung('MB D24D-Z');
+    const [di, o, sau] = [hvMoi(x.X), hvMoi(x.X), hvMoi(x.X)];
+    const tuan = llt.xemChuyenLop(QL, sau).tuanChon[1] as string;
+    ra(x.X, di, y.X, TODAY); ra(y.X, di, z.X, TODAY);
+    bang(lopCua(di), z.X, 'tiền đề: HV đã sang lớp thứ ba');
+    ra(x.X, sau, y.X, tuan);
+    const t1 = tinNhan(y.A, y.X).filter((n) => /^Sắp nhận/.test(n.title));
+    bang([t1.length, t1[0].title, /đã nhận/.test(t1[0].body)], [1, 'Sắp nhận 1 HV vào lớp MB D24D-Y', false], `chưa ai ở lại: ${JSON.stringify(t1)}`);
+    ra(x.X, o, y.X, TODAY);
+    const t2 = tinNhan(y.A, y.X).filter((n) => /^Sắp nhận/.test(n.title));
+    assert(t2.length === 1 && /đã nhận 1 hôm nay/.test(t2[0].body), `một HV ở lại: ${JSON.stringify(t2)}`);
+    ra(y.X, o, z.X, tuan); ra(z.X, di, x.X, TODAY); ra(x.X, di, y.X, TODAY);
+    const t3 = tinNhan(y.A, y.X).filter((n) => /^Sắp nhận/.test(n.title));
+    assert(t3.length === 1 && /đã nhận 2 hôm nay/.test(t3[0].body), `HV ở lại đã có quyết định đi tuần sau, HV kia vào lại lần hai: ${JSON.stringify(t3)}`);
+  }));
+  check('D24d-3b · quyết định huỷ rồi khôi phục là quyết định thật đang chờ: vẫn được đếm, dù HV có lần chuyển sau đó', () => thu(() => {
+    const x = dung(), y = dung('MB D24D-Y'), z = dung('MB D24D-Z');
+    const hv = hvMoi(x.X), tuan = llt.xemChuyenLop(QL, hv).tuanChon[1] as string;
+    const l1 = ra(x.X, hv, y.X, tuan);
+    lenh.huyNhieuLenh(QL, [l1], null); xoaNho();
+    bang(tinNhan(y.A, y.X), [], 'huỷ thì gỡ');
+    ra(x.X, hv, z.X, TODAY); ra(z.X, hv, x.X, TODAY);
+    bang(lopCua(hv), x.X, 'tiền đề: HV về lớp đầu');
+    const k = lenh.khoiPhucLenh(QL, [l1]); xoaNho();
+    bang(k.ok, [l1], JSON.stringify(k.failed));
+    bang(tinNhan(y.A, y.X).map((n) => n.title), ['Sắp nhận 1 HV vào lớp MB D24D-Y'], 'HV sẽ vào lớp thật');
+  }));
 }
