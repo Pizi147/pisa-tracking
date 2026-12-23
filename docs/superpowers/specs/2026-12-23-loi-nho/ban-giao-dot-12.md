@@ -63,3 +63,5 @@ Check đầy đủ lượt 1 (6267381b2): 8405 đạt, đỏ `tocDo.run.js` hai 
 Máy kiểm giao diện (`kiem.mjs --tu 1280 --bo 63,19`, 7 tệp web đã sửa, sau mục 1–14): có cảnh báo, không cảnh báo nào do dòng mới của đợt này (không dòng thêm nào chứa mẫu bị bắt). Chạy lại sau Nhóm 2 trước khi mở PR.
 
 Check đầy đủ sau gộp main (f0d52fee4): EXIT 0, 8406 phép đạt, đủ mọi kiem-*; SQLD bỏ qua (không có sqld). Chờ PTA xem ae969ea1b + f0d52fee4 rồi mới push, mở PR. Ảnh cặp đủ ở docs/anh/dot-12/. Để sau: dòng gộp chuyển lớp ở Đang theo dõi còn tiếng Việt khi xem tiếng Anh.
+
+N358 (chủ SP 23/12, "chỉ tên cv chính thôi") · Đã sửa: Đang theo dõi, cột Việc chỉ còn tên việc chính; người, hạn, ✓, "Đã bỏ", dòng gộp giữ nguyên; máy chủ không đổi. Phép kiểm trong prUiCongViec đỏ → xanh; liên quan 495 đạt, tsc web 0. Ảnh 1440 / 1280 QT + GVCN: docs/anh/dot-12/n358-*.png.
