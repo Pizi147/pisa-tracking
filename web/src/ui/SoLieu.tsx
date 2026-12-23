@@ -465,7 +465,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
   /* Khối làm tại chỗ của dòng đang mở (Xác nhận PA bấm thẳng · việc khác mở panel làm việc) — dùng chung cho dòng HV và dòng cũ. */
   const veMoRong = (r: DongSoLieu & { xong?: string }) => {
     const v = r.viec ?? null;
-    const xnThang = v?.loai === 'xac-nhan-pa' && v.chu !== 'Chọn PA' ? v.pa : null;   // N331: Chọn PA phải thấy PA đang chạy + ba ô → mở panel
+    const xnThang = v?.loai === 'xac-nhan-pa' && dich(v.chu) !== t('Chọn PA') ? v.pa : null;   // N331: Chọn PA phải thấy PA đang chạy + ba ô → mở panel
     return (
           <div className="flex flex-col gap-3 px-4 pb-4 pt-1">
             {/* 6c-2: chỉ dòng làm được mới mở rộng (dòng chỉ đọc trả sớm ở trên). */}

@@ -5,7 +5,7 @@
 import { db } from '../db.ts';
 import { canHeadDuyetGiu, caseTopicLabel, chonSanPa, daToiMoc, mocChuPa, ngayTheoGioVN, tuanLich, type LuaChonPa, type PaChay } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { badRequest, conflict, nowIso } from '../util.ts';
+import { badRequest, conflict, loi, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { resultOf, scoresOf } from '../fasttrack/attempts.ts';
@@ -199,7 +199,7 @@ const TRAN_CHON_PA = 50;
  *  ponytail: ~8 câu / HV như màn một HV (nhóm theo N332 thường ≤ 10 HV); gộp câu theo lô khi nhóm lớn hơn. */
 export function duLieuChonPaNhieu(p: Principal, ids: readonly number[]): { id: number; chonPa: NonNullable<ReturnType<typeof duLieuChonPa>> }[] {
   const mot = [...new Set(ids)];
-  if (!mot.length || mot.length > TRAN_CHON_PA || !mot.every((x) => Number.isInteger(x) && x > 0)) throw badRequest(`Chọn từ 1 đến ${TRAN_CHON_PA} PA.`);
+  if (!mot.length || mot.length > TRAN_CHON_PA || !mot.every((x) => Number.isInteger(x) && x > 0)) throw loi(400, 'Chọn từ 1 đến {n} PA.', { n: TRAN_CHON_PA });
   const ds = db().prepare(`SELECT iv.* FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id IN (SELECT value FROM json_each(?)) AND ${UNCONFIRMED_PRESET('iv')}
       AND iv.status = 'planned' AND iv.kind != 'bo_tro' AND NOT ${CHO_DOI_PA('iv')} AND sc.status != 'done'`).all(JSON.stringify(mot)) as any[];
   return ds.flatMap((q) => {

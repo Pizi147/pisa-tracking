@@ -190,7 +190,7 @@ export function viecTiepCuaCase(c: CaseV4Input, pas: PaViecTiep[], homNay: strin
   /* OV-13b: PA gốc chưa chạy chờ QL duyệt đổi PA — việc của QL, không hạn (PA gốc không phải "đang chạy"). */
   if (s.k === 'cho-duyet-doi-pa') return { chu: t('Chờ duyệt đổi PA'), loaiHan: null, han: null };
   const choXn = theoBoTroFinal(c) ? undefined : pas.find((p) => p.choXacNhan && !p.xong);
-  if (choXn) return { chu: t(c.coPaChay ? 'Chọn PA {tenPaGon}' : 'Xác nhận PA {tenPaGon}', { tenPaGon: tenPaGon(choXn.ten) }), loaiHan: 'xac-minh-sos', han: c.hanXacNhan, paId: choXn.id };
+  if (choXn) return { chu: c.coPaChay ? t('Chọn PA {tenPaGon}', { tenPaGon: tenPaGon(choXn.ten) }) : t('Xác nhận PA {tenPaGon}', { tenPaGon: tenPaGon(choXn.ten) }), loaiHan: 'xac-minh-sos', han: c.hanXacNhan, paId: choXn.id };
   const chayTatCa = pas.filter((p) => !p.xong && !p.choXacNhan && !p.choDuyet);
   /* PR-S5F-a: có PA ở lớp mới (bổ trợ miễn phí) thì việc tiếp là của PA đó; PA lớp cũ chỉ thành việc tiếp khi không còn PA nào khác, ghi rõ "(lớp cũ)". */
   const chay = chayTatCa.some((p) => !p.lopCu) ? chayTatCa.filter((p) => !p.lopCu) : chayTatCa;

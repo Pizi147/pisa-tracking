@@ -57,7 +57,7 @@ export async function runPrPilotViecTests(t: YThucTestKit) {
     for (const ten of ['XacNhanPaPanel', 'XacNhanCasePanel']) {
       const i = cs.indexOf(`export function ${ten}`);
       const f = cs.slice(i, cs.indexOf('\nexport function', i + 10));
-      assert(/<NutVaTiep [^>]*chuTiep=\{t\('Xác nhận · việc tiếp ›'\)\}[^>]*tiep=\{tiep\}/.test(f), `${ten}: thiếu nút "Xác nhận · việc tiếp ›"`);
+      assert(/<NutVaTiep [^>]*chuTiep=\{(?:guiHead \? t\('Gửi · việc tiếp ›'\) : )?t\('Xác nhận · việc tiếp ›'\)\}[^>]*tiep=\{tiep\}/.test(f), `${ten}: thiếu nút "Xác nhận · việc tiếp ›"`);
       const sauGui = f.slice(f.search(/await api\.post/));
       assert(/tiep\.lam\(/.test(sauGui), `${ten}: sang việc kế trước khi máy chủ nhận`);
       /* UI-CONG-VIEC (U01 #6): Xác nhận PA có chân dính một hàng ở mọi cỡ màn — "Tiếp: …" chỉ ở chân. */
