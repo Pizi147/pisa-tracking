@@ -20,7 +20,7 @@ Nhánh `claude/dot-13-giao-viec-19e4a0`. Chưa push, chưa mở PR. Bảng thao 
 
 ## Phép kiểm đã chạy
 
-Chỉ phép kiểm liên quan, chưa chạy `npm run check` đầy đủ.
+Từng việc chỉ chạy phép kiểm liên quan; check đầy đủ cuối đợt ở mục "Check đầy đủ".
 
 - Việc 1: 1057 đạt · Việc 2: 1320 · Việc 4: 476 · Việc 5: 448 · Việc 3: 441 · Việc 6: 1327 và 1336. Không ca nào hỏng ở lượt cuối.
 - Kiểu web không lỗi. Bước tĩnh hook, band, ten-hv, chu-em, css, hop-neo, khuon-panel đạt.
@@ -100,7 +100,7 @@ Không còn mục nào.
 - Gộp `60e96c71f`: xung đột duy nhất ở `shared/i18n/en.ts`, giữ cả hai khối dịch. `npm ci` lại.
 - `prN272` a2 (dò chữ trong mã) đỏ vì Việc 2 đổi cách viết đoạn gửi nhóm nguyên nhân; hành vi giữ nguyên, sửa mẫu dò.
 - Mở trên bản chép, 1440 sáng, đúng và không lỗi mã: Chuyển lớp W5 DEC · Chuyển 3 HV · Chốt Cuối khoá 3 HV (dừng ở hộp) · Lộ trình mới sang lớp khác, tạo mới từ đầu rồi lưu (trước đây chưa bấm được trên màn). Dòng "Sau khi lưu · việc tự giao" và hộp đều ghi tên GV; giữ cách gom dòng.
-- Phép kiểm sau cùng: 20 tệp liên quan Case, quyền, lộ trình 1054 đạt; `prDot13`, `rkcCase`, `prXoaCasePa`, `prHoanTacXn`, `prDich` 505 đạt; tốc độ 98/98; 9 bước tĩnh đạt; kiểu web không lỗi. `npm run check` đầy đủ chưa chạy.
+- Phép kiểm sau cùng: 20 tệp liên quan Case, quyền, lộ trình 1054 đạt; `prDot13`, `rkcCase`, `prXoaCasePa`, `prHoanTacXn`, `prDich` 505 đạt; tốc độ 98/98; 9 bước tĩnh đạt; kiểu web không lỗi.
 
 ## Hộp giao việc: hai chỗ sửa sau rà `b2e96281a`
 
@@ -188,6 +188,16 @@ Không còn mục nào.
 - `kiem.mjs` trên `HopLuuPhanCong.tsx`: 2 chỗ. Ô tuần có onClick là báo nhầm (bàn phím chọn được bằng nút Từ tuần hoặc gõ thẳng); dấu ⚠ ở dòng "chưa đổi được" có từ trước. Các dòng còn lại ở `index.css` nằm ngoài khối đã sửa.
 - PTA rà đạt quyền sửa Case lộ trình cũ ở `18798a814`.
 
+## Gộp Đợt 17
+
+Nhánh chứa Đợt 17 (main `741d56d54`). Bảy tệp chồng nhau giữ cả hai phần.
+
+## Check đầy đủ (commit `5003111ac`, 23/12)
+
+- Chạy mười nhóm riêng (`PISA_NHOM=n/10`), không phải một lệnh `npm run check`: cả mười EXIT 0, 8525 đạt, 0 đỏ. Tốc độ 98/98. Kiểu máy chủ, kiểu web và chín bước `kiem-*` EXIT 0. `sqld` bỏ qua vì máy không có.
+- Nhóm 1 lần đầu hết giờ 300 giây lúc máy bận, chưa ca nào đỏ; chạy lại một mình 129 giây, đạt.
+- Sửa sau hai lần check trước: hai phép kiểm soi chữ theo mã mới (`prDot10b`, `prF`), chữ hộp Lưu phân công 16 px, hai lớp Tailwind thừa.
+
 ## Còn lại của đợt
 
-`npm run check` đầy đủ (chờ PTA xếp lượt) → `/security-review` và `/code-review high` (đụng quyền) → PR.
+Chủ SP duyệt ảnh · `/security-review` và `/code-review high` (đụng quyền) → gộp PR.
