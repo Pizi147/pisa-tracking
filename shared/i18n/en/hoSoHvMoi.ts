@@ -2,6 +2,7 @@
 import type { Dich } from '../en.ts';
 
 export const EN_HO_SO_HV_MOI = {
+  'Lộ trình cũ': 'Earlier track',
   'Về lộ trình hiện tại': 'Back to current track',
   'Thông tin chung': 'Student info',
   'Tốt': 'Good',

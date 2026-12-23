@@ -404,6 +404,8 @@ export default function StudentDetailPage() {
           giua={
             <h1 className="m-0 flex min-w-0 flex-wrap items-center gap-2 text-xl font-bold leading-tight text-slate-100">
               {data.fullName}
+              {/* N401 ⑨: đang xem lộ trình cũ — một nhãn ở đầu trang (thay "Đã xong" ở dòng thông tin). */}
+              {laCu && <Info>{t('Lộ trình cũ')}</Info>}
               <MissingBadge items={data.missing} />
               {/* P7 (k6): em Tạm dừng ở Lưu trữ — "Tạm dừng 14/09/26 · Có thể quay lại"; em Kết thúc học — "Kết thúc học 22/08/26" (dd/mm/yy — PTA rà #3047). */}
               {data.status === 'inactive' && data.archivedAt ? <Info>{t('Tạm dừng {ngay} · Có thể quay lại', { ngay: ngayNgan(data.archivedAt) })}</Info>

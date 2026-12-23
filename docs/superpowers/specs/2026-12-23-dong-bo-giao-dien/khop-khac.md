@@ -29,6 +29,7 @@ Mockup: `thiet-ke/v57/ho-so-hv.html` (Hồ sơ HV), `thiet-ke/v60/dong-bo.html` 
 |---|---|---|---|
 | Biểu tượng Cần chú ý | phao, tam giác, cờ | bộ của Công việc | chủ SP 23/12 |
 | Liên hệ | có dòng Phụ huynh, "Báo PH gần nhất" | không có dòng Phụ huynh; "Trao đổi với PH" | chủ SP: chỉ thông tin HV; tên việc đang dùng trong app |
+| Nhãn khi xem lộ trình cũ | "Đã xong" ở dòng thông tin | "Lộ trình cũ" cạnh tên HV, bỏ "Đã xong" | N401 ⑨, một nhãn |
 | Lớp đã học | không có | phần gập ở cuối Hành trình | giữ thao tác cũ |
 | "Chưa liên hệ được" | có | bỏ | N100 |
 | Nhận xét cuối ở Fast Track | có ô | không có | chưa có chỗ lưu riêng cho lộ trình Fast Track |

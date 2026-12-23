@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { invalidate } from '../../lib/api.ts';
 import { Link } from 'react-router-dom';
-import { CHU_DA_XONG, bacDu, chuKetQuaKyThi, chuTamDung, ngay, type TheYeuCauDto } from '@shared/domain/index.ts';
+import { bacDu, chuKetQuaKyThi, chuTamDung, ngay, type TheYeuCauDto } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { LoiTaiNho, TargetText } from '../../ui/ui.tsx';
-import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
+import { NhanLich } from '../../ui/Nhan.tsx';
 import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
@@ -83,7 +83,6 @@ export function DongThongTin({ tt, tvv, mon, coDuong, yThuc, onYThuc, thoiGian, 
           {yThuc.duKien && <BadgeDuKien nhan={yThuc.duKien} />}<IconSang className="h-3 w-3" />
         </button>} />}
       {thoiGian && <span className="nv"><b className="tabular-nums">{thoiGian}</b></span>}
-      {cu && <Nhan tone="muted">{CHU_DA_XONG}</Nhan>}
       {cu?.onVe && <button type="button" className={NUT_CHU} onClick={cu.onVe}>{t('Về lộ trình hiện tại')}<IconSang className="h-3 w-3" /></button>}
       {!cu && !tt?.lopThuong && !coDuong && target}
       {!cu && mon && <Nv n={t('Môn học')} g={mon} />}
