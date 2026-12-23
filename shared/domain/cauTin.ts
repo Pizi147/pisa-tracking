@@ -8,21 +8,24 @@ import { ngayTheoGioVN, ngayNgan, gioVnHm } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { nhomNgayTin, truongTin } from './chuong.ts';
 import { tenMonNgan } from './normal.ts';
+import type { ThongBaoRow } from './duongHoSo.ts';
 import type { LoaiTinChuong, TinDoc } from './tinChuong.ts';
 
 export type BieuTuongTin = 'cong' | 'xong' | 'a_cong' | 'tam_giac' | 'quay' | 'dong_ho' | 'nguoi' | 'nguoi_bo' | 'dung' | 'lich' | 'bong_bong' | 'thu_muc' | 'doi' | 'tim' | 'tia' | 'hoi';
 export type MauTin = 'nhan' | 'do' | 'la' | 'vang' | 'thuong';
+/** Một tin như `/notifications` và `tinMoi.ds` trả về. */
+export type TinHien = TinDoc & ThongBaoRow & { id: number; title: string; body: string | null; dedup_key: string | null; created_at: string; read_at: string | null; danh_dau: number; theo_doi?: number };
 /** `ds` mới trước. `soHv` = HV khác nhau + số tin không gắn HV. */
-export type DongTin = { khoa: string; loai: LoaiTinChuong; cuaBan: boolean; ds: TinDoc[]; soHv: number; nguoi: string[]; lop: string[]; luc: string; chuaDoc: boolean; traiDuoc: boolean };
+export type DongTin = { khoa: string; loai: LoaiTinChuong; cuaBan: boolean; ds: TinHien[]; soHv: number; nguoi: string[]; lop: string[]; luc: string; chuaDoc: boolean; traiDuoc: boolean };
 export type MauDuoi = 'nay' | 'qua';
 export type CauTin = { dau: { chu: string; dam: boolean }[]; viec: string | null; duoi: { chu: string; mau?: MauDuoi }[]; loiNhan: string | null; bieuTuong: BieuTuongTin; mau: MauTin };
-export type HangTin = { khoa: string; n: TinDoc; ten: string; chu: string; luc: string; dau: boolean };
+export type HangTin = { khoa: string; n: TinHien; ten: string; chu: string; luc: string; dau: boolean };
 
 type HvTin = { khoa: string; ten: string; chu?: string; luc?: string | null };
-const docThan = (n: TinDoc): any => { try { return JSON.parse(n.body ?? '') ?? {}; } catch { return {}; } };
+const docThan = (n: TinHien): any => { try { return JSON.parse(n.body ?? '') ?? {}; } catch { return {}; } };
 
 /** HV của một tin: cột `hv` → thân JSON của tin vắng Test / lượt chuyển lớp → HV gắn với tin. Tin cũ không có gì thì rỗng. */
-function hvCua(n: TinDoc, homNay?: string): HvTin[] {
+function hvCua(n: TinHien, homNay?: string): HvTin[] {
   if (n.kind === 'vang_lop') {
     const em = docThan(n).em;
     if (Array.isArray(em)) return em.map((e: any) => ({ khoa: e.ten, ten: e.ten, luc: e.luc, chu: `MT${e.mt} · ${e.huy ? t('vắng lần 2 · đã huỷ')
@@ -38,12 +41,20 @@ function hvCua(n: TinDoc, homNay?: string): HvTin[] {
 
 const KHONG_TRAI: ReadonlySet<LoaiTinChuong> = new Set(['binh_luan', 'bc_ph_dot']);
 const khacNhau = (ds: (string | null | undefined)[]) => [...new Set(ds.filter((x): x is string => !!x))];
-const moiTruoc = (a: TinDoc, b: TinDoc) => b.created_at.localeCompare(a.created_at) || b.id - a.id;
+const moiTruoc = (a: TinHien, b: TinHien) => b.created_at.localeCompare(a.created_at) || b.id - a.id;
+
+/** Tin gắn với lớp: máy chủ không trả `lop` (cột đó là lớp của HV) → lấy từ tiêu đề "… vào / tới lớp X (nữa)", "… · 3 HV · X". Không khớp thì để trống. */
+function coLop(n: TinHien): TinHien {
+  if (n.lop || n.entity_type !== 'class') return n;
+  const doan = n.title.split(' · '), cuoi = doan.pop()!, truoc = doan.pop();
+  const lop = / lớp ([^·]+?)(?: nữa)?$/.exec(n.title)?.[1] ?? (truoc && (/^\d+ HV$/.test(truoc) || n.hv?.some((h) => h.ten === truoc)) ? cuoi : null);
+  return lop ? { ...n, lop } : n;
+}
 
 /** Gộp theo `gop` + ngày Việt Nam, xếp đúng theo giờ mới nhất của dòng. `gop` = false (tab Đã đánh dấu): mỗi tin một dòng. */
-export function gopTin(ds: readonly TinDoc[], gop: boolean): DongTin[] {
-  const nhom = new Map<string, TinDoc[]>();
-  for (const n of [...ds].sort(moiTruoc)) {
+export function gopTin(ds: readonly TinHien[], gop: boolean): DongTin[] {
+  const nhom = new Map<string, TinHien[]>();
+  for (const n of ds.map(coLop).sort(moiTruoc)) {
     const khoa = gop && n.gop ? `${n.gop}|${ngayTheoGioVN(n.created_at)}` : `tin:${n.id}`;
     const cu = nhom.get(khoa);
     if (cu) cu.push(n); else nhom.set(khoa, [n]);
@@ -78,7 +89,7 @@ const DOAN_HAN = /^(?:hạn|trước|ghi nhận hoặc xử lý trước) (?:\d{
 
 type Tach = { dau: string; viec: string; hv: string | null; ghi: string | null };
 /** Tiêu đề máy chủ → đoạn đầu (nguyên chữ) + việc + HV. `truongTin` tách HV và lớp; ở đây chỉ bỏ các đoạn câu đã nói. */
-function tach(n: TinDoc, title = n.title ?? ''): Tach {
+function tach(n: TinHien, title = n.title ?? ''): Tach {
   const doan = title.split(' · '), dau = doan[0];
   if (doan.length > 1 && DAU_BO.test(dau)) doan.shift();
   let ghi: string | null = null;
@@ -95,7 +106,7 @@ function tach(n: TinDoc, title = n.title ?? ''): Tach {
 const HAN_TRONG_CHU = /(?:hạn|trước|hạn mới:|hạn sớm hơn,) (?:(\d{2}:\d{2}) )?(?:T\d |CN )?(\d{2})\/(\d{2})(?:\/(\d{2,4}))?/i;
 /** Thân là lời người gõ → không dò hạn trong đó. */
 const THAN_LA_LOI: ReadonlySet<LoaiTinChuong> = new Set(['nhac_ten', 'binh_luan', 'xin_han', 'tra_lai', 'da_sua_vp', 'vp_doi', 'lam_lai_bg', 'loi_may', 'yc_kq']);
-function hanCua(n: TinDoc): { ngay: string; gio: string | null } | null {
+function hanCua(n: TinHien): { ngay: string; gio: string | null } | null {
   const khoa = /^sap-gio:.*(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(n.dedup_key ?? '');
   if (khoa) return { ngay: khoa[1], gio: khoa[2] };
   if (n.han) return { ngay: n.han.slice(0, 10), gio: /[T ](\d{2}:\d{2})/.exec(n.han)?.[1] ?? null };
@@ -142,8 +153,8 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
   const cua = (dau: string, o: Partial<CauTin> = {}) => ra(dau, viecHv, [...mau_(n.lop), ...han], o);
   /** Để biết: `truoc` = mẩu riêng của tin, rồi người · (HV) · lớp; từ hai người / hai lớp thì đếm. */
   const biet = (dau: string, truoc: (string | null)[] = [], o: Partial<CauTin> = {}, hvSau: string | null = null) =>
-    ra(dau, null, mau_(...truoc, d.nguoi.length > 1 ? t('{n} người', { n: d.nguoi.length }) : d.nguoi[0], hvSau, d.lop.length > 1 ? t('{n} lớp', { n: d.lop.length }) : d.lop[0]), o);
-  const nguyenChu = () => biet(nguyen, [], { loiNhan: THAN_KHAC.has(n.kind) ? than : null });
+    ra(dau, null, mau_(...truoc, d.nguoi.length > 1 ? t('{n} người', { n: d.nguoi.length }) : d.nguoi[0], hvSau, d.lop.length > 1 ? t('{n} lớp', { n: d.lop.length }) : d.lop[0] && dau.includes(d.lop[0]) ? null : d.lop[0]), o);
+  const nguyenChu = () => biet(nguyen, [], { loiNhan: THAN_KHAC.has(n.kind ?? '') ? than : null });
 
   switch (d.loai) {
     case 'giao': return cua(ai ? t('**{x}** giao bạn', { x: ai }) : t('Việc mới'));
@@ -269,7 +280,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
 
 /** Các hàng khi trải: mỗi HV của mỗi tin một hàng, mới trước. `dau` = hàng đầu của tin (chỗ đặt nút đánh dấu). */
 export function hangTrai(d: DongTin, homNay?: string): HangTin[] {
-  const lop = (n: TinDoc) => (d.lop.length > 1 ? n.lop : null);
+  const lop = (n: TinHien) => (d.lop.length > 1 ? n.lop : null);
   return d.ds.flatMap((n) => {
     const viec = d.loai === 'case_dong' ? /Case(?: \S+)?(?= của )/.exec(n.title ?? '')?.[0] ?? '' : tach(n).viec.replace(/^Trao đổi với PH · /, '');
     const hv = hvCua(n, homNay);

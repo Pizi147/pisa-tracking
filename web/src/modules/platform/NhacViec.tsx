@@ -14,14 +14,14 @@ import { duongDoiTrang, lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { ThanTin, chuCau } from './HopChuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { MUC_NHAC_VIEC, cauDong, chiaNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan,
-  type DemYeuCau, type DongTin, type MucNhacViec, type ThongBaoRow, type TinDoc } from '@shared/domain/index.ts';
+  type DemYeuCau, type DongTin, type MucNhacViec, type TinHien } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /*
  * NHẮC VIỆC (PR-TB3 B1 — N209 4.1 / 4.2; bố cục N327, mockup `thiet-ke/v51/nhac-viec-han.html`): nút tròn góc dưới phải (N268 ④) → hộp 3 tab: Quan trọng (ba mục Hôm nay ·
  * Muộn · Sắp tới 7 ngày) · Hôm nay · Muộn; trong mục gom theo loại việc, mỗi lớp một dòng. Bấm dòng = panel việc tại chỗ (hộp vẫn mở); pop-up tin chuông mới trên nút. Dữ liệu: bản `/my-work` App đã tải cho badge (kèm `tinMoi`) + `/yeu-cau/dem` — 0 request thêm.
  */
-export type TinMoi = { n: number; /** N235: dòng chưa đọc, đến sau lần mở chuông */ moi: number; /** N397: tin của bạn chưa đọc, mới nhất */ ds: TinDoc[]; /** tin của bạn chưa đọc ngoài `ds` */ them?: number };
+export type TinMoi = { n: number; /** N235: dòng chưa đọc, đến sau lần mở chuông */ moi: number; /** N397: tin của bạn chưa đọc, mới nhất */ ds: TinHien[]; /** tin của bạn chưa đọc ngoài `ds` */ them?: number };
 type Dong = WorkItem & { mine: boolean; urgency: string };
 type Tab = 'qt' | 'nay' | 'muon';
 const TEN_TAB: Record<Tab, string> = { qt: t('Quan trọng'), nay: t('Hôm nay'), muon: t('Muộn') };
@@ -130,7 +130,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
     const lon = Math.max(cu ?? 0, ...tinMoi.ds.map((n) => Number(n.id) || 0));
     try { localStorage.setItem(khoa, String(lon)); } catch { /* chế độ riêng tư: bỏ pop-up */ }
     if (cu == null) return;
-    const moi = tinMoi.ds.filter((n) => n.id > cu! && moDuocThongBao(n as TinDoc & ThongBaoRow, nav ?? {}));
+    const moi = tinMoi.ds.filter((n) => n.id > cu! && moDuocThongBao(n, nav ?? {}));
     const dong = gopTin(moi, true);
     if (dong.length) setPu({ ds: dong.slice(0, SO_DONG_PU), them: Math.max(0, dong.length - SO_DONG_PU) + (moi.length === tinMoi.ds.length ? tinMoi.them ?? 0 : 0), lan: Date.now() });
   }, [tinMoi, uid]);   // eslint-disable-line react-hooks/exhaustive-deps -- nav chỉ lọc tin mở được
@@ -147,7 +147,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
     if (d.traiDuoc) { moChuong(); return; }   // dòng gộp nhiều HV: từng HV nằm ở hộp chuông
     setPu(null);
     try { await api.post('/notifications/doc-nhieu', { ids: d.ds.map((n) => n.id) }); } catch { /* chưa ghi đọc được: vẫn mở — tin còn chấm ở chuông */ }
-    const den = duongThongBao(d.ds[0] as TinDoc & ThongBaoRow);
+    const den = duongThongBao(d.ds[0]);
     if (den) navigate(den); else toast.push('info', t('Tin này không có trang để mở.'));
   };
 

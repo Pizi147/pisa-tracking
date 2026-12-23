@@ -18,7 +18,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { anGoiY, batDay, daAnGoiY, useDayTin } from '../../lib/dayTin.ts';
 import {
   NHAN_NHOM_NGAY, cauDong, duongThongBao, gioDong, gopTin, hangTrai, moDuocThongBao, nhomNgayTin, thoiGianThongBao,
-  type BieuTuongTin, type CauTin, type DongTin, type DongViecChuong, type NhomNgayTin, type ThongBaoRow, type TinDoc } from '@shared/domain/index.ts';
+  type BieuTuongTin, type CauTin, type DongTin, type DongViecChuong, type NhomNgayTin, type TinHien } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /** Phần `/my-work` Header đọc (bản của badge ở App — panel hướng dẫn đếm việc). */
@@ -88,7 +88,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
   const [ddDoi, setDdDoi] = useState<Record<number, boolean>>({});
   const daDoi = useRef(false);
   useEffect(() => () => { if (daDoi.current) invalidate('/notifications'); }, []);
-  const coDd = (n: TinDoc) => ddDoi[n.id] ?? !!n.danh_dau;
+  const coDd = (n: TinHien) => ddDoi[n.id] ?? !!n.danh_dau;
   const [xemTatCa, setXemTatCa] = useState(false);
   /* Đổi màn trong hộp gỡ nút vừa bấm → đưa focus sang nút tương ứng của màn mới (Esc / Tab vẫn trong hộp). Lần gắn đầu không đụng focus. */
   const nutLai = useRef<HTMLButtonElement>(null), nutTatCa = useRef<HTMLButtonElement>(null), daDoiMan = useRef(false);
@@ -98,7 +98,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
   /* OV-11f (CA1-2, Q9): Góc nhìn khác vai gốc → chỉ tin vai đang chọn mở được; không đánh dấu đọc tin không mở được. */
   const gn = session?.gocNhin;
   const gocKhac = !!gn?.dangChon && gn.dangChon !== gn.vaiGoc;
-  const loc = (xs: any[] | null | undefined): TinDoc[] => (xs ?? []).filter((n) => !gocKhac || moDuocThongBao(n, nav ?? {}))
+  const loc = (xs: any[] | null | undefined): TinHien[] => (xs ?? []).filter((n) => !gocKhac || moDuocThongBao(n, nav ?? {}))
     .map((n) => (n.id in docDoi ? { ...n, read_at: docDoi[n.id] ? n.read_at ?? n.created_at : null } : n));
   const dsTatCa = useMemo(() => loc(tatCa.data), [tatCa.data, gocKhac, nav, docDoi]);   // eslint-disable-line react-hooks/exhaustive-deps -- loc chỉ đọc gocKhac / nav / docDoi
   const dong = useMemo(() => gopTin(tab === 'tat-ca' ? dsTatCa : loc(rieng.data).filter((n) => tab !== 'danh-dau' || (ddDoi[n.id] ?? true)), tab !== 'danh-dau'),
@@ -120,10 +120,10 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
   const daXem = async (ids: number[]) => {
     try { await ghiDoc('/notifications/doc-nhieu', ids); } catch (e: any) { toast.push('error', e?.message || t('Chưa đánh dấu đã đọc được — thử lại.')); }
   };
-  const moTin = async (n: TinDoc, ids: number[] = [n.id]) => {
-    if (!moDuocThongBao(n as TinDoc & ThongBaoRow, nav ?? {})) { toast.push('error', t('Mở ở vai gốc (đổi Góc nhìn trong menu tài khoản).')); return; }
+  const moTin = async (n: TinHien, ids: number[] = [n.id]) => {
+    if (!moDuocThongBao(n, nav ?? {})) { toast.push('error', t('Mở ở vai gốc (đổi Góc nhìn trong menu tài khoản).')); return; }
     try { await ghiDoc('/notifications/doc-nhieu', ids); } catch { /* đọc chưa ghi được: vẫn mở đúng chỗ — lần sau tin còn chấm */ }
-    const den = duongThongBao(n as TinDoc & ThongBaoRow);
+    const den = duongThongBao(n);
     if (den) navigate(den); else toast.push('info', t('Tin này không có trang để mở.'));
     onDong();
   };
@@ -139,7 +139,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
     } catch (e: any) { toast.push('error', e?.message || t('Chưa đánh dấu đã đọc được — thử lại.')); }
   };
   /* N235: đánh dấu / bỏ — lưu một câu, đổi tại chỗ (Tất cả + Đã đánh dấu đọc chung `ddDoi`). */
-  const danhDau = async (n: TinDoc) => {
+  const danhDau = async (n: TinHien) => {
     const co = !coDd(n);
     try {
       await api.post(`/notifications/${n.id}/danh-dau`, { co });
@@ -152,7 +152,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
   /** Dòng đang trải; `moi` = các tin chưa xem lúc mở (HV vừa mới tới chữ đậm). */
   const [trai, setTrai] = useState<{ khoa: string; moi: Set<number> } | null>(null);
 
-  const nutDd = (n: TinDoc, nhanSr: string) => {
+  const nutDd = (n: TinHien, nhanSr: string) => {
     const co = coDd(n);
     return (
       <button type="button" className="tbc-vuong tbc-dd" aria-pressed={co} title={co ? t('Bỏ đánh dấu') : t('Đánh dấu')}

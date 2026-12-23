@@ -137,6 +137,14 @@ export async function runPrDot23bTests(t: YThucTestKit) {
   bang('vi_pham một', [vp(LONG)], '**Phạm Bảo Long** có vi phạm mới |  | Thiếu BTVN · Lan Phương · FT 118');
   bang('vi_pham ghi cả lô trong một tin', [vp(LONG, { hv: [LONG.hv[0], HAN.hv[0]] })], '**2 vi phạm** mới |  | Lan Phương · FT 118');
   bang('vp_doi một', [db('vp_doi', { ...LONG, ...LP, kind: 'discipline_de_biet', title: 'Không xử lý vi phạm · Phạm Bảo Long · Thiếu BTVN', body: 'đã nhắc nhở' })], '**Phạm Bảo Long** có vi phạm đã đổi |  | GVCN không xử lý · Lan Phương | «đã nhắc nhở»', 'quay/vang');
+  /* Tin gắn với LỚP (không gắn một HV): máy chủ không trả `lop`, lớp nằm trong tiêu đề — chữ đúng như chỗ gửi (`lenhChuyen.ts`, `intake.ts`, `tuyenLe.ts`). */
+  const LOP = { entity_type: 'class', entity_id: 9, student_id: null, ten_hv: null, lop: null }, hv = (...ds: any[]) => ds.map((x) => x.hv[0]);
+  bang('khong_toi: lớp trong tiêu đề', [db('khong_toi', { ...LOP, ...MQ, hv: hv(LONG), title: 'Phạm Bảo Long không chuyển tới lớp MB FT 102 nữa', body: 'Từ MB FT 101' })], '**Phạm Bảo Long** không chuyển tới nữa |  | Minh Quân · MB FT 102');
+  bang('tvv_moi: một lô thêm HV', [db('tvv_moi', { ...LOP, ...MQ, hv: hv(LONG, HAN, ANH), title: 'HV mới về bạn · 3 HV · MB FT 102' })], '**3 HV** mới về bạn |  | Minh Quân · MB FT 102');
+  bang('hv_moi_lop: một HV', [db('hv_moi_lop', { ...LOP, ...MQ, hv: hv(LONG), title: 'HV mới · Phạm Bảo Long · MB FT 102' })], '**Phạm Bảo Long** mới vào lớp |  | Minh Quân · MB FT 102');
+  bang('hv_moi_lop: đã nhận', [db('hv_moi_lop', { ...LOP, ...MQ, kind: 'sap_nhan', hv: hv(LONG, HAN, ANH), title: 'Đã nhận 3 HV vào lớp MB FT 102', body: 'Từ MB FT 101 · vào lớp từ hôm nay' })], '**3 HV** mới vào lớp |  | Minh Quân · MB FT 102');
+  bang('tin cũ giữ nguyên chữ: lớp đã có trong câu thì không lặp', [db('hv_moi_lop', { ...LOP, kind: 'sap_nhan', hv: null, title: 'Đã nhận 1 HV vào lớp MB FT 102' })], 'Đã nhận 1 HV vào lớp MB FT 102');
+  bang('hai lớp trong một dòng thì đếm lớp', [db('khong_toi', { ...LOP, ...MQ, hv: hv(LONG), title: 'Phạm Bảo Long không chuyển tới lớp MB FT 102 nữa' }), db('khong_toi', { ...LOP, ...MQ, hv: hv(HAN), title: 'Trần Gia Hân không chuyển tới lớp MB FT 103 nữa' })], '**2 HV** không chuyển tới nữa |  | Minh Quân · 2 lớp');
   bang('hv_moi_lop gộp', [db('hv_moi_lop', { ...LONG, ...MQ, lop: 'FT 214' }), db('hv_moi_lop', { ...HAN, ...MQ, lop: 'FT 214' })], '**2 HV** mới vào lớp |  | Minh Quân · FT 214', 'nguoi/nhan');
   for (const [loai, sau, dau] of [['nghi_hoc', 'nghỉ học', 'dung/do'], ['tam_dung', 'tạm dừng', 'dung/vang'], ['quay_lai', 'quay lại học', 'nguoi/la'], ['hoc_tiep', 'học tiếp', 'nguoi/nhan'], ['co_bg', 'đã có bàn giao', 'thu_muc/nhan'],
     ['tvv_moi', 'mới về bạn', 'nguoi/nhan'], ['khong_toi', 'không chuyển tới nữa', 'doi/nhan']] as const) {
