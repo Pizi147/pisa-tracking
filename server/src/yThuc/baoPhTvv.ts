@@ -152,7 +152,7 @@ function chuongViecMoi(ds: readonly any[]): void {
     const n = nhom.get(k);
     if (n) { n.ten.set(r.sid, r.ten); n.moi ||= !r.co_viec; } else nhom.set(k, { u, id: r.id, luc: r.tao_luc, ve, han: r.han, ten: new Map([[r.sid, r.ten]]), moi: !r.co_viec });
   }
-  notifyLo([...nhom.values()].map((n) => ({ nhom: 'viec' as const, userId: n.u, kind: 'giao_viec', entityType: 'viec_bao_ph', entityId: n.id, dedupKey: `bao-ph-moi:${n.id}:${n.luc}`,   // giờ tạo: id việc đã xoá (Hoàn tác) được dùng lại
+  notifyLo([...nhom.values()].map((n) => ({ nhom: 'viec' as const, userId: n.u, kind: 'giao_viec', entityType: 'viec_bao_ph', entityId: n.id, dedupKey: `bao-ph-moi:${n.id}:${n.luc}`, hv: [...n.ten.keys()],   // giờ tạo: id việc đã xoá (Hoàn tác) được dùng lại
     han: n.han,
     title: `${n.moi ? 'Việc mới' : 'Nội dung mới'} · Trao đổi với PH · ${n.ve} · ${n.ten.size === 1 ? [...n.ten.values()][0] : `${n.ten.size} HV: ${[...n.ten.values()].join(', ')}`}`.slice(0, 300),
     duong: n.ten.size === 1 ? duongTinViec('bao_ph', n.id, true) : '/cong-viec' })));

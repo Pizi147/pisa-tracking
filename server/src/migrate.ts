@@ -231,6 +231,7 @@ import { migratePrKetPet4Kn } from './migrate/prKetPet4Kn.ts';
 import { migratePrDot15 } from './migrate/prDot15.ts';
 import { migratePrDot14 } from './migrate/prDot14.ts';
 import { migratePrDot17 } from './migrate/prDot17.ts';
+import { migratePrDot23, migratePrDot23Cot } from './migrate/prDot23.ts';
 
 /**
  * Nâng cấp database ĐANG CÓ lên schema mới, không xoá dữ liệu. PR-SO (DEP-gỡ): nhánh nâng cấp từ mô hình `mock_attempts` (trước overhaul)
@@ -287,6 +288,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   /* Lỗi giữa chừng: không bật lại ở đây — run.ts đóng kết nối, kết nối mới mặc định bật. */
   conn.pragma('foreign_keys = OFF');
     /* PR-OV11e: cột KCK theo lượt — TRƯỚC mọi bước tính kết quả lượt (`kckCuaLuot` đọc cột này). Chỉ thêm cột. */ buoc(() => themCotPrOv11e(conn, applied));
+    /* Đợt 23 (N397): năm cột notifications — ĐẦU migrate, chỉ thêm (`notify` ghi). */ buoc(() => migratePrDot23Cot(conn, applied));
     /* LO-TRINH-THEO-HV (chủ SP 11/11): cột assessment_attempts.route_at_attempt — TRƯỚC mọi bước tính kết quả lượt (câu lượt đọc `COALESCE(a.route_at_attempt, cy.route)`). Chỉ thêm cột. */ buoc(() => migratePrLoTrinhHv(conn, applied));
     /* MON-CT-1311: cột assessment_attempts.bo_mon — TRƯỚC mọi bước đọc bộ môn của lượt (`boMonTheoLuot`). Chỉ thêm cột. */ buoc(() => themCotPrMonCt1311(conn, applied));
     /* HOC-TIEP (N51): bảng thi_that_lich_su — TRƯỚC mọi bước đọc cột sau thi (`ngayCoKq` đọc bảng này, vd prOv13q). Chỉ thêm bảng + chỉ mục. */ buoc(() => migratePrHocTiep(conn, applied));
@@ -822,6 +824,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDot14(conn, applied));   // N360 cảm xúc bình luận
   /* Đợt 17 (N381): lộ trình LT3 vào bảng routes, lịch MT như LT2. */
   buoc(() => migratePrDot17(conn, applied));
+  /* Đợt 23 (N397): xếp loại tin 14 ngày gần nhất — cuối danh sách, sau mọi bước có thể sinh tin. */
+  buoc(() => migratePrDot23(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

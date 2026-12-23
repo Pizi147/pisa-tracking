@@ -1145,7 +1145,7 @@ function kiemPhienBan(t: any, phienBan: unknown) {
 /* N273 c15: `them` — người nhận thêm (người giao khi người nhận tự chuyển việc), nơi gọi đã kiểm còn hiệu lực. */
 /* N273 c3: `rieng` — người nhận theo luật của sự kiện (người giao ở trên, người vừa mất việc, người giữ việc chính khi việc con xong): nhận dù sự kiện không báo người theo dõi. */
 const bao = (t: any, boi: number, suKien: SuKien, chiTiet: string | null, khoa: number | string, nhan?: string, rieng: readonly (number | null)[] = [], boQua: readonly (number | null)[] = []) =>
-  baoTheoDoi('van_hanh', t.id, boi, { suKien, tieuDe: t.title, chiTiet, khoa, nhan, rieng, boQua, them: [...(t.tuyen_loai ? macDinhVh(t, db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan
+  baoTheoDoi('van_hanh', t.id, boi, { suKien, tay: suKien === 'giao', tieuDe: t.title, chiTiet, khoa, nhan, rieng, boQua, them: [...(t.tuyen_loai ? macDinhVh(t, db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan
     WHERE loai = 'van_hanh' AND ref_id = ? AND truong = 'theo_doi' ORDER BY id`).all(t.id) as any[]).con.map((x) => x.u) : [])] });
 /** Việc chính = việc của tuyến hoặc có việc con. */
 const laViecChinh = (t: any): boolean => !!t.tuyen_loai || !!db().prepare('SELECT 1 FROM tasks WHERE parent_task_id = ? LIMIT 1').get(t.id);
@@ -1466,7 +1466,7 @@ function taoViecVh(p: Principal, input: {
     });
     /* N226 tạo gộp: một chuông "giao" mỗi người — người đã nhận ở lần gửi này (việc chính / việc con trước) thì bỏ qua (`daBao`). */
     if (input.assigneeUserId) {
-      const nhan = baoTheoDoi('van_hanh', id, p.userId, { suKien: 'giao', nhan: 'Việc mới', tieuDe: title, chiTiet: `Được giao cho ${daKiem?.ten ?? tenCua(input.assigneeUserId)} · hạn ${due ? hanTin(due, gio) : 'không hạn'}`, khoa: aid,
+      const nhan = baoTheoDoi('van_hanh', id, p.userId, { suKien: 'giao', tay: true, nhan: 'Việc mới', tieuDe: title, chiTiet: `Được giao cho ${daKiem?.ten ?? tenCua(input.assigneeUserId)} · hạn ${due ? hanTin(due, gio) : 'không hạn'}`, khoa: aid,
         boQua: noi ? [...noi.daBao] : [] });
       for (const u of nhan) noi?.daBao.add(u);
       if (!noi && input.viecCon) noi = { daBao: new Set(nhan) };

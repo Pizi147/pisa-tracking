@@ -7,6 +7,7 @@ import { db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { tuanLich } from '../../../shared/domain/index.ts';
 import { cvxlCuaLop, nhomVaiCn } from '../worklist/nguoiNhan.ts';
+import { COT_LOAI, cotLoai, DAT_LOAI } from '../platform/audit.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 
 /** Điều kiện SQL trên ô điểm `sc`; một tham số `?` = thứ Hai tuần thi (`YYYY-MM-DD`). */
@@ -66,16 +67,16 @@ export function capNhatTinVang(classId: number | null, tuan: string, moi: boolea
     if (r.luc && (!e.luc || r.luc > e.luc)) e.luc = r.luc;
   }
   const ds = [...em.values()].sort((x, y) => (y.luc ?? '').localeCompare(x.luc ?? ''));
-  const soEm = new Set(dong.map((r) => r.student_id)).size;
+  const hv = [...new Set(dong.map((r) => r.student_id as number))], soEm = hv.length;
   const title = `${soEm} HV vắng · ${lop.code} · ${tuanLich(tuan, today)}`;
   const body = JSON.stringify({ soEm, lop: lop.code, tuan, em: ds });
   const duong = `/test/ke-hoach?loai=ft&classId=${classId}&lop=${classId}&so=vang`;
   const ghi = conn.prepare(
-    `INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong)
-     VALUES (?, 'vang_lop', ?, ?, 'class', ?, ?, ?, ?)
-     ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong
+    `INSERT INTO notifications (user_id, kind, title, body, entity_type, entity_id, dedup_key, created_at, duong, ${COT_LOAI})
+     VALUES (?, 'vang_lop', ?, ?, 'class', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, ${DAT_LOAI}
        ${moi ? ', read_at = NULL, created_at = excluded.created_at' : ''}`,
   );
-  const luc = nowIso();
-  for (const u of nhan) ghi.run(u, title, body, classId, khoa, luc, duong);
+  const luc = nowIso(), loai = cotLoai({ nhom: 'biet', kind: 'vang_lop', dedupKey: khoa, title, hv });
+  for (const u of nhan) ghi.run(u, title, body, classId, khoa, luc, duong, ...loai);
 }

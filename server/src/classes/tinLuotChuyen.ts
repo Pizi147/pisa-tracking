@@ -7,7 +7,7 @@
  */
 import { db } from '../db.ts';
 import { nowIso } from '../util.ts';
-import { notifyLo, tinDayViec } from '../platform/audit.ts';
+import { COT_LOAI, cotLoai, DAT_LOAI, notifyLo, tinDayViec } from '../platform/audit.ts';
 import { choDay } from '../platform/dayTin.ts';
 
 const DAU = 'cl-luot:';
@@ -40,6 +40,10 @@ const than = (ds: readonly DongLuot[]) => {
   })) })) });
 };
 const doc = (body: string): DongLuot[] => JSON.parse(body).ds;
+/** Có việc cho mình: "chuyển vào lớp" của GVCN lớp đến (GV bộ môn, Head chỉ để biết, N329) hoặc việc của lượt. */
+const coViec = (ds: readonly DongLuot[]) => ds.some((d) => Object.keys(d.tin).some((k) => (d.gvcn && k.startsWith('transfer:')) || dauKhoa(k) in VIEC));
+/** Năm cột loại tin của cả lượt (`cotLoai`) — sửa tin thì tính lại. */
+const loaiLuot = (ds: readonly DongLuot[], khoa: string) => cotLoai({ nhom: coViec(ds) ? 'viec' : 'biet', kind: 'cl_luot', dedupKey: khoa, title: tieuDe(ds), hv: ds.map((d) => d.sid) });
 
 /** TRONG tx. `sid` = HV của lần lưu; `tu` = lúc bắt đầu lưu (tin có từ trước chỉ được sửa tại chỗ thì để yên); `lop` = lớp nguồn / lớp đến (đường mở tin). */
 export function gomTinLuot(boi: number, luot: string, sid: number, tu: string, lop: { nguon: number; dich: number | null }): void {
@@ -69,10 +73,9 @@ export function gomTinLuot(boi: number, luot: string, sid: number, tu: string, l
 }
 function ghiLuot(u: number, khoa: string, cu: readonly DongLuot[], moi: readonly DongLuot[], luc: string, duongLop: string): void {
   const title = tieuDe(moi), duong = duongViec(moi) ?? duongLop;
-  db().prepare(`INSERT INTO notifications (user_id, kind, title, body, dedup_key, created_at, duong) VALUES (?, 'cl_luot', ?, ?, ?, ?, ?)
-    ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, created_at = excluded.created_at, read_at = NULL`).run(u, title, than(moi), khoa, luc, duong);
-  /* Việc cho mình ("chuyển vào lớp" của GVCN lớp đến — GV bộ môn, Head chỉ để biết, N329; việc của lượt) mới đẩy điện thoại — một lần cho cả lượt. */
-  const coViec = (ds: readonly DongLuot[]) => ds.some((d) => Object.keys(d.tin).some((k) => (d.gvcn && k.startsWith('transfer:')) || dauKhoa(k) in VIEC));
+  db().prepare(`INSERT INTO notifications (user_id, kind, title, body, dedup_key, created_at, duong, ${COT_LOAI}) VALUES (?, 'cl_luot', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, body = excluded.body, duong = excluded.duong, created_at = excluded.created_at, read_at = NULL, ${DAT_LOAI}`).run(u, title, than(moi), khoa, luc, duong, ...loaiLuot(moi, khoa));
+  /* Việc cho mình mới đẩy điện thoại — một lần cho cả lượt. */
   if (!coViec(cu) && coViec(moi)) choDay(tinDayViec([{ nhom: 'viec', userId: u, kind: 'cl_luot', title, dedupKey: khoa, duong }]));
 }
 
@@ -103,13 +106,16 @@ export function boDongLuot(bo: { sid: number; tu: string } | { khoa: readonly st
   const tim = 'sid' in bo ? [`"sid":${bo.sid},`] : bo.khoa.map((k) => `"${k}"`);
   if (!tim.length) return;
   /* `khoa`: tin lẻ (chuyển một HV) mang đúng khoá đó cũng gỡ — một câu đọc cho cả hai, không có gì thì không ghi. */
-  const tins = conn.prepare(`SELECT id AS id, body AS body, 0 AS le FROM notifications WHERE dedup_key >= '${DAU}' AND dedup_key < 'cl-luot;' AND EXISTS (SELECT 1 FROM json_each(?1) j WHERE instr(body, j.value))
-    UNION ALL SELECT id, NULL, 1 FROM notifications WHERE dedup_key IN (SELECT value FROM json_each(?2))`).all(JSON.stringify(tim), JSON.stringify('khoa' in bo && !bo.chiLuot ? bo.khoa : [])) as (Tin & { le: number })[];
+  const tins = conn.prepare(`SELECT id AS id, body AS body, 0 AS le, dedup_key AS k FROM notifications WHERE dedup_key >= '${DAU}' AND dedup_key < 'cl-luot;' AND EXISTS (SELECT 1 FROM json_each(?1) j WHERE instr(body, j.value))
+    UNION ALL SELECT id, NULL, 1, dedup_key FROM notifications WHERE dedup_key IN (SELECT value FROM json_each(?2))`).all(JSON.stringify(tim), JSON.stringify('khoa' in bo && !bo.chiLuot ? bo.khoa : [])) as (Tin & { le: number; k: string })[];
   for (const t of tins) {
     const cu = t.le ? [] : doc(t.body);
     const ds = 'sid' in bo ? cu.filter((d) => d.sid !== bo.sid || d.luc < bo.tu)
       : cu.map((d) => ({ ...d, tin: Object.fromEntries(Object.entries(d.tin).filter(([k]) => !bo.khoa.includes(k))) })).filter((d) => Object.keys(d.tin).length);
     if (!ds.length) conn.prepare('DELETE FROM notifications WHERE id = ?').run(t.id);
-    else if (JSON.stringify(ds) !== JSON.stringify(cu)) conn.prepare('UPDATE notifications SET title = ?, body = ?, duong = COALESCE(?, duong) WHERE id = ?').run(tieuDe(ds), than(ds), duongViec(ds), t.id);
+    else if (JSON.stringify(ds) !== JSON.stringify(cu)) {
+      const [, loai, cuaBan, gop, hv] = loaiLuot(ds, t.k);   // người làm giữ như lúc gửi
+      conn.prepare('UPDATE notifications SET title = ?, body = ?, duong = COALESCE(?, duong), loai = ?, cua_ban = ?, gop = ?, hv = ? WHERE id = ?').run(tieuDe(ds), than(ds), duongViec(ds), loai, cuaBan, gop, hv, t.id);
+    }
   }
 }

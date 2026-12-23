@@ -50,6 +50,8 @@ function dongDaoViecGiao(sids: readonly number[]): DongDao[] {
 export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: readonly number[]): DongDao[] {
   const sids = typeof sidVao === 'number' ? [sidVao] : [...sidVao];
   const em = `IN (${q(sids.length)})`, lop = `IN (${q(lopIds.length)})`;
+  /* Đợt 23: em đang chờ sang lớp KHÁC lớp đích của lần này → tin của lớp đó cũng đổi ("Sắp nhận" đếm lại, "không chuyển tới nữa"). */
+  const lopTin = [...new Set([...lopIds, ...(db().prepare(`SELECT lop_dich_id AS id FROM lenh_chuyen_lop WHERE student_id ${em} AND trang_thai = 'cho' AND lop_dich_id IS NOT NULL`).all(...sids) as { id: number }[]).map((r) => r.id)])];
   const caseEm = `case_id IN (SELECT id FROM sos_cases WHERE student_id ${em})`;
   const luotEm = `attempt_id IN (SELECT id FROM assessment_attempts WHERE student_id ${em})`;
   return [
@@ -118,7 +120,7 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     { bang: 'notifications', dk: `(entity_type = 'student' AND entity_id ${em}) OR (entity_type = 'sos_case' AND entity_id IN (SELECT id FROM sos_cases WHERE student_id ${em}))
       OR (entity_type = 'viec_bao_ph' AND entity_id IN (SELECT id FROM viec_bao_ph WHERE student_id ${em}))`, args: [...sids, ...sids, ...sids], k: 'them' },
     /* Chuông cấp lớp "Sắp nhận / Đã nhận n em" (`thongBaoSapNhan` — đếm lại, sửa tại chỗ theo khoá) — Hoàn tác trả về như trước, GVCN lớp mới không thấy em "đã nhận". */
-    { bang: 'notifications', dk: `entity_type = 'class' AND entity_id ${lop}`, args: [...lopIds], k: 'ca' },
+    { bang: 'notifications', dk: `entity_type = 'class' AND entity_id IN (${q(lopTin.length)})`, args: lopTin, k: 'ca' },
   ];
 }
 
