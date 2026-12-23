@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { KetQuaTutorChon } from '../../ui/PeoplePicker.tsx';
 import { DongTutorO, TRAN_NOI_DUNG_TUTOR } from './BuoiTutorO.tsx';
 import { api, invalidate, lamMoiHoSoEm } from '../../lib/api.ts';
-import { useApi } from '../../lib/useApi.ts';
+import { quenBanXem, useApi } from '../../lib/useApi.ts';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { DongQuyChe, Hang2, KhungPanel, KhungTrongThe, Truong, traLaiO, useBaoDangSua, useBaoNhapGiu, useKheChan, useNhap, useNhapCho } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
@@ -401,7 +401,11 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
       if (!sua) { body.ky = ky; body.nhapCoSo = coSo; }
       const ct = await api.post<any>(sua ? `/followups/${sua.followupId}/sua` : `/interventions/${pa.id}/result`, body);
       /* S5: hồ sơ đúng em (+ thẻ kỹ năng); Case có thể đóng / PA kết thúc (hoàn thành cùng lần bấm, kết quả cuối, Kết thúc PA) → mọi `/students` như cũ. */
-      const lamMoi = () => { invalidate('/cases'); invalidate('/my-work'); if (daHt || lanCuoi || decision === 'end') invalidate('/students'); else lamMoiHoSoEm(em?.id ?? studentId); invalidate('/tong-quan'); invalidate('/followups'); invalidate('/yeu-cau'); };
+      /* Đợt 20b (N387, phép kiểm D20B-7): Giữ nguyên / Điều chỉnh của kỳ thường, Case không còn thẻ chờ duyệt → hộp duyệt và số chờ duyệt không đổi, khỏi gọi lại. */
+      const thuong = !sua && !deXuat && !lanCuoi && (decision === 'keep' || decision === 'adjust') && !pa.gvCuCuoi && pa.kind !== 'bo_tro_mien_phi'
+        && !!ct?.interventions && !ct.yeuCauCase && !ct.interventions.some((x: any) => x.yeuCau);
+      const lamMoi = (hoanTac = false) => { invalidate('/cases'); invalidate('/my-work'); if (daHt || lanCuoi || decision === 'end') invalidate('/students'); else lamMoiHoSoEm(em?.id ?? studentId); invalidate('/tong-quan'); invalidate('/followups');
+        if (thuong && !hoanTac) quenBanXem('/yeu-cau', false); else invalidate('/yeu-cau'); };
       /* #3: kết quả đã lưu → hoàn thành Case cùng lần bấm. Lỗi ở bước này không mất kết quả: nói rõ "chưa hoàn thành Case", nút Hoàn thành Case vẫn ở Case. */
       let daHt = false;
       let loiHt: string | null = null;
@@ -423,7 +427,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
       (diTiep && tiep ? tiep.lam : onSaved)({
         chu: daHt || (pa.gvCuCuoi && pa.gvCuDongCase && outcome !== 'insufficient' && !sua) ? t('Đã lưu kết quả · đã hoàn thành Case') : pa.gvCuCuoi && !sua ? DA_LUU.end : loiHt ? t('Đã lưu kết quả · chưa hoàn thành Case: {loi}', { loi: loiHt }) : sua ? t('Đã sửa kết quả') : lanCuoi ? t('Đã lưu kết quả cuối — PA theo quy chế kết thúc') : deXuat ? t('Đã lưu · gửi Head duyệt đổi PA') : DA_LUU[decision as PlanDecision],
         phu: [dich(outcomeLabelFor(outcome)), hanKe && !lanCuoi ? t('hạn kế {ngay}', { ngay: ngan(hanKe) }) : null].filter(Boolean).join(' · '),
-        hoanTac: fMoi ? async () => { if (moCase) await api.post(`/cases/${moCase}/mo-lai`, { hoanTac: true }); await api.post(`/followups/${fMoi.id}/hoan-tac`, {}); lamMoi(); } : undefined,
+        hoanTac: fMoi ? async () => { if (moCase) await api.post(`/cases/${moCase}/mo-lai`, { hoanTac: true }); await api.post(`/followups/${fMoi.id}/hoan-tac`, {}); lamMoi(true); } : undefined,
       });
     } catch (e: any) {
       /* Chân v3: lỗi một dòng + Thử lại; chữ đã gõ giữ nguyên. N03: phiên khác vừa lưu nháp khác → cho xem bản đó trước khi chốt (chưa ghi gì).
