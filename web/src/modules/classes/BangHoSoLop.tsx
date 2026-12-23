@@ -26,7 +26,7 @@ import { useViecLop } from './ThanhViecLop.tsx';
 import type { CaseDetail } from '../cases/CasePanel.tsx';
 import {
   CASE_CATEGORY_LABEL, GIAI_THICH_KCK, INTERVENTION_KIND_LABEL, KCK, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat,
-  lyDoChuaDu, maLoTrinhNgan, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
+  lyDoChuaDu, tenRoute, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
   HIEN_PH, khoaLichThi, oWDauVao, idTrungTen, tenMt0DauVao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -159,7 +159,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   };
   /* #9 (chủ SP 11/11 lộ trình theo em): em RF trong lớp LT1… — chữ mờ như TVV, không màu (không phải việc cần làm). */
   const ltKhac = (r: Hang) => (loTrinhLop && r.cycle?.route && r.cycle.route !== loTrinhLop ? r.cycle.route : null);
-  const chuLt = (r: Hang) => ltKhac(r) && <span className="tvv">{t('Lộ trình')} {maLoTrinhNgan(ltKhac(r)!)}</span>;
+  const chuLt = (r: Hang) => ltKhac(r) && <span className="tvv">{t('Lộ trình')} {tenRoute(r.cycle!)}</span>;
   const xong = () => { invalidate(`/cases?classId=${classId}&kemTam=1`); cases.reload(); roster.reload(); onDoi(); };
   /* `moiVao` = vào lớp từ đầu tuần này → tuần của hôm nay. */
   const nhanPhu = (r: Hang) => <>{r.archived && <Nhan tone="muted">{t('Lưu trữ')}</Nhan>}{r.moiVao && <span className="whitespace-nowrap text-[12px] text-faint">{t('mới vào')} {tuanLich(homNay, homNay)}</span>}<MissingBadge items={r.missing} gon /><CanhBaoYThuc cb={r.canhBaoYThuc} /></>;

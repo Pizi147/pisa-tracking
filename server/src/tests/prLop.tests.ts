@@ -215,7 +215,7 @@ export async function runPrLopTests(t: YThucTestKit) {
   });
 
   check('LOP (10) · Quản trị Lộ trình & chương trình: lộ trình không thêm mã; chương trình mới chỉ qua "+ Chương trình" (OV-6b2), Pre FOU không có Progress Test, Final Test mặc định = số tuần (K1-46…K1-50)', () => {
-    assertThrows(() => sys.saveRoute(P.admin, { code: 'LT3', name: 'x' }), /không thêm/i, 'thêm được lộ trình');
+    assertThrows(() => sys.saveRoute(P.admin, { code: 'LT9', name: 'x' }), /không thêm/i, 'thêm được lộ trình');
     /* OV-6b2 bỏ K1-48 cho chương trình: lưu mã chưa có mà không qua "+ Chương trình" vẫn bị từ chối; mã sai dạng bị từ chối ở ô Mã. */
     assertThrows(() => sys.saveProgramme(P.admin, { code: 'PRE-IELTS', name: 'x' }), /\+ Chương trình/, 'sửa được mã chưa có');
     assertThrows(() => sys.saveProgramme(P.admin, { code: 'PRE-IELTS', name: 'x', taoMoi: true, skills: ['listening'], nguongDat: 70, lapMoiTuan: 6 }),

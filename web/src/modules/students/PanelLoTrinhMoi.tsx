@@ -9,7 +9,7 @@ import { LoiTaiNho, NutChon } from '../../ui/ui.tsx';
 import { NutMon } from '../../ui/NutMon.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { ENTRY_SKILLS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, kiemLopLoTrinhMoi, lopChonLoTrinhMoi, routeGoiYLoTrinhMoi, thuNgay, tuanChonDuoc, tuanLich, quyCheLoTrinhMoi } from '@shared/domain/index.ts';
+import { ENTRY_SKILLS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, ROUTE_NAME, kiemLopLoTrinhMoi, lopChonLoTrinhMoi, routeGoiYLoTrinhMoi, thuNgay, tuanChonDuoc, tuanLich, quyCheLoTrinhMoi } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { KhoiKhiLuu } from './HopTamDungKetThuc.tsx';
 import type { TrangThaiBuocTiep } from './PanelBuocTiep.tsx';
@@ -263,7 +263,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
             </div>
             {khac && (
               <Truong nhan={t('Tên lộ trình')} batBuoc loi={lf.loiCua(loiO, 'ten')}>
-                <input className="field w-full" maxLength={80} autoComplete="off" {...lf.o(loiO, 'ten')} value={ten} placeholder={t('Ví dụ: Luyện Speaking 1–1')} onChange={(e) => setTen(e.target.value)} />
+                <input className="field w-full" maxLength={TEN_LO_TRINH_TOI_DA} autoComplete="off" {...lf.o(loiO, 'ten')} value={ten} placeholder={t('Ví dụ: Speaking 1-1')} onChange={(e) => setTen(e.target.value)} />
               </Truong>
             )}
           </>

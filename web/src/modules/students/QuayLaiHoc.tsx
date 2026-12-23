@@ -12,7 +12,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { OTarget } from './OTarget.tsx';
 import { OThiTiep } from './PanelLoTrinhMoi.tsx';
-import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ROUTE_NAME, canHoiTarget, docOTarget, tuanChonDuoc, tuanLich, type MucTieuLenh } from '@shared/domain/index.ts';
+import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, ROUTE_NAME, canHoiTarget, docOTarget, tuanChonDuoc, tuanLich, type MucTieuLenh } from '@shared/domain/index.ts';
 
 type LopDich = { id: number; code: string; ft: boolean; route: string | null; tenChuongTrinh: string | null; branchCode: string; siSo?: number;
   /** N224 ⑦: lớp FT khi em từ lớp thường — Target sẵn có (null → hỏi ô Target). */ targetSan?: MucTieuLenh | null };
@@ -226,8 +226,8 @@ function HopQuayLai({ em, tt, onClose, onDaLuu, onBuocTiep }: { em: Em; tt: Thon
         )}
         {!tt.cycleId && khac && (
           <Truong nhan={t('Tên lộ trình')} batBuoc loi={daBam ? loiTen : null}>
-            <input id="o-ten-lo-trinh-quay-lai" className="field w-full" maxLength={80} autoComplete="off" value={ten} disabled={busy} aria-invalid={daBam && !!loiTen}
-              placeholder={t('Ví dụ: Luyện Speaking 1–1')} onChange={(e) => setTen(e.target.value)} />
+            <input id="o-ten-lo-trinh-quay-lai" className="field w-full" maxLength={TEN_LO_TRINH_TOI_DA} autoComplete="off" value={ten} disabled={busy} aria-invalid={daBam && !!loiTen}
+              placeholder={t('Ví dụ: Speaking 1-1')} onChange={(e) => setTen(e.target.value)} />
           </Truong>
         )}
         {!tt.cycleId && (

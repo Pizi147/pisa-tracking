@@ -84,7 +84,7 @@ export function StudentManagePanel({ viec, onClose, student, lop, cycle, onDone,
     case 'xoa-hoc-vien': return <XoaHocVienPanel studentId={student.id} studentName={student.name} lop={lop} onClose={onClose} />;
     case 'de-xuat-sua': return (
       <DeXuatSuaPanel studentId={student.id} studentName={student.name} lop={lop} onClose={onClose} boLoTrinh={!!cycle?.coTheDoiLoTrinh}
-        hienTai={{ target: cycle?.target ?? null, khongCamKet: !!cycle?.khongCamKet, route: cycle?.route ?? null, kyThi: cycle?.kyThi ?? null }} />
+        hienTai={{ target: cycle?.target ?? null, khongCamKet: !!cycle?.khongCamKet, route: cycle?.route ?? null, tenLoTrinh: cycle?.label, kyThi: cycle?.kyThi ?? null }} />
     );
     default: return null;
   }
@@ -414,7 +414,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
   if (suaDx && dx) {
     return (
       <DeXuatSuaPanel studentId={student.id} studentName={studentName} lop={lop} onClose={onClose} onDone={onDone}
-        hienTai={{ target: cycle?.target ?? null, khongCamKet: kckCu, route: cycle?.route ?? null, kyThi: kt }}
+        hienTai={{ target: cycle?.target ?? null, khongCamKet: kckCu, route: cycle?.route ?? null, tenLoTrinh: cycle?.label, kyThi: kt }}
         sua={{ id: dx.id, truong: 'target', moi: dx.moi, lyDo: dx.lyDo }} />
     );
   }

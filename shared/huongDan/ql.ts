@@ -685,7 +685,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'p-sua-thong-tin', ten: 'Sửa thông tin đang mở', duong: [], panel: 'sua-thong-tin',
       dangO: { cau: 'Sửa thông tin, lộ trình, Target của một HV.' },
       khongLam: [{ ten: 'Chuyển lớp một HV', den: { chu: 'Hồ sơ HV › ⋯ › Chuyển lớp…', duong: HV } }],
-      muc: [{ id: 'pst-sua', viec: 'sua-hv', ten: 'Sửa thông tin HV', buoc: ['Sửa họ tên, ngày sinh, liên hệ; <b>Lộ trình đang học</b> đổi LT1 · LT2 · RF thì bài MT chưa thi xếp lại.', 'Đổi Target: ghi <b>Lý do đổi Target</b>; <b>Lưu</b> (có Hoàn tác).'] }],
+      muc: [{ id: 'pst-sua', viec: 'sua-hv', ten: 'Sửa thông tin HV', buoc: ['Sửa họ tên, ngày sinh, liên hệ; <b>Lộ trình đang học</b> đổi LT1 · LT2 · LT3 · RF thì bài MT chưa thi xếp lại.', 'Đổi Target: ghi <b>Lý do đổi Target</b>; <b>Lưu</b> (có Hoàn tác).'] }],
     },
     {
       id: 'p-sua-ca-lop', ten: 'Sửa thông tin cả lớp đang mở', duong: [], panel: 'sua-ca-lop',
@@ -733,7 +733,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'p-lo-trinh', ten: 'Lộ trình mới đang mở', duong: [], panel: 'lo-trinh',
       dangO: { cau: 'Mở lộ trình mới cho HV sau thi thật.' },
       khongLam: [{ ten: 'Cập nhật kết quả thi thật', den: { chu: 'Công việc › Hồ sơ & lộ trình › Thi thật', duong: CV } }],
-      muc: [{ id: 'plt-moi', viec: 'buoc-tiep', ten: 'Chọn bước tiếp sau thi', buoc: ['Chọn lộ trình (LT1 · LT2 · RF · Khác), môn và Target.', 'Lưu: lộ trình mới bắt đầu ngay; Case chưa xong của lộ trình cũ đóng.'] }],
+      muc: [{ id: 'plt-moi', viec: 'buoc-tiep', ten: 'Chọn bước tiếp sau thi', buoc: ['Chọn lộ trình (LT1 · LT2 · LT3 · RF · Khác), môn và Target.', 'Lưu: lộ trình mới bắt đầu ngay; Case chưa xong của lộ trình cũ đóng.'] }],
     },
   ],
   luat: [
@@ -746,7 +746,7 @@ const HD_QL_DAY: HuongDan = {
     { id: 'ql-chuyen-lop', ten: 'Chuyển lớp + bàn giao', buoc: ['<b>Ngay hôm nay</b>: chuyển ngay, có Hoàn tác.', 'Hạn bàn giao: {hang:chu_nhat}.', 'Bàn giao quá hạn không chặn chuyển lớp; Head thấy ở Tổng quan.'] },
     { id: 'ql-sua-diem', ten: 'Sửa · Huỷ điểm', buoc: ['Sửa ô điểm lúc nào cũng được, kể cả trước tuần Test. Xoá trống ô + Lưu = bỏ điểm (Hoàn tác được).', '<b>⋯</b> › <b>Huỷ điểm</b> = bỏ một kỹ năng khỏi lượt, coi như không làm (hết việc, hết quá hạn); <b>Khôi phục</b> trả lại đủ.', 'Gỡ "-" lúc nào cũng được.'] },
     { id: 'ql-target', ten: 'Đổi Target', buoc: ['Head, TVV, CX sửa thẳng, ghi <b>Lý do đổi Target</b>.', 'GVCN sửa → thành Đề xuất sửa, Head duyệt rồi mới đổi.', 'Target mới tính từ hôm nay; kỳ vọng các lượt đã làm bài giữ nguyên.'] },
-    { id: 'ql-lo-trinh-hv', ten: 'Lộ trình theo học viên', buoc: ['Lộ trình (LT1 · LT2 · RF) là của từng HV, không theo lớp: một lớp có HV LT1 lẫn LT2.', 'Luật MT theo lộ trình của HV; Head, Quản trị, GVCN lớp đang học, TVV, Admin đổi được ở <b>Sửa thông tin</b>.'] },
+    { id: 'ql-lo-trinh-hv', ten: 'Lộ trình theo học viên', buoc: ['Lộ trình (LT1 · LT2 · LT3 · RF) là của từng HV, không theo lớp: một lớp có HV LT1 lẫn LT2.', 'Luật MT theo lộ trình của HV; Head, Quản trị, GVCN lớp đang học, TVV, Admin đổi được ở <b>Sửa thông tin</b>.'] },
     { id: 'ql-buoc-tiep', ten: 'Bước tiếp sau thi', buoc: ['Đã thi → <b>Cập nhật kết quả thi thật</b> → <b>Chọn bước tiếp</b>; hạn {han:buoc_tiep_sau_thi} từ ngày thi, <b>Gia hạn</b> được.', 'TVV của HV hoặc quản lý (Head, GĐCN, Quản trị, CX, Lead TVV) chọn; GVCN chỉ xem ("Chờ chọn bước tiếp").', 'Lộ trình mới bắt đầu ngay: tuần này là tuần 1; lớp khác thì GV lớp cũ làm phiếu bàn giao.', 'Tạm dừng: đóng lộ trình, mọi hạn dừng; sau này <b>Quay lại học</b> mở Lộ trình mới.', 'Học tiếp: cùng lộ trình học tiếp, giữ lớp, Target, Case; đổi Target / lớp được. Lần thi sau ghi như thường, KQ lần này vào lịch sử.'] },
     { id: 'ql-y-thuc-bao', ten: 'Ý thức: Head nhận gì', buoc: ['Cần Head duyệt: WL3, Meeting CX/GĐCN, Đình chỉ học tạm thời, Khác.', 'Để biết: GVCN xử lý WL1, RP 2.1 + M, WL2; HV chưa có bậc không có Không nâng.'] },
     { id: 'ql-phoi-hop', ten: 'Phối hợp SOS: ai làm', buoc: ['Chỉ GVCN làm; Head theo dõi và sửa được (bấm dòng, không cần nút riêng).', 'TVV chỉ báo PH khi có Meeting CX / GĐCN.'] },

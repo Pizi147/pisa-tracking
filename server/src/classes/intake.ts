@@ -5,7 +5,7 @@ import { ngayTheoGioVN,
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
   NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
-  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute,
+  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA
 } from '../../../shared/domain/index.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -396,7 +396,7 @@ export function previewIntake(
       if (guiRoute === ROUTE_KHAC && route === ROUTE_KHAC) {
         routeTen = String(r.routeTen ?? '').trim() || null;
         if (!routeTen) loi('routeTen', 'Ghi tên lộ trình "Khác".');
-        else if (routeTen.length > 80) loi('routeTen', `Tối đa 80 ký tự (đang có ${routeTen.length})`);
+        else if (routeTen.length > TEN_LO_TRINH_TOI_DA) loi('routeTen', `Tối đa ${TEN_LO_TRINH_TOI_DA} ký tự (đang có ${routeTen.length})`);
       }
     }
 
@@ -861,7 +861,7 @@ export function kiemDongTaoLop(input: TaoLopInput, dong: number): { ok: DongDaKi
   if (!prog.active) return { loi: [...loi, { dong, truong: 'chuongTrinh', loi: `Chương trình ${ct} đã ngừng dùng — chọn chương trình khác.` }] };
   if (ct === 'PREFOU' && !CHO_TAO_PRE_FOU) loi.push({ dong, truong: 'chuongTrinh', loi: 'Lớp Pre FOU chưa mở — sẽ mở cùng đợt cập nhật hệ môn học.' });
   const loTrinh = ct === 'FT' ? String(input.loTrinh ?? '') : null;
-  if (ct === 'FT' && !activeRouteCodes().includes(loTrinh!)) loi.push({ dong, truong: 'loTrinh', loi: 'Chọn lộ trình LT1, LT2 hoặc RF.' });
+  if (ct === 'FT' && !activeRouteCodes().includes(loTrinh!)) loi.push({ dong, truong: 'loTrinh', loi: 'Chọn lộ trình LT1, LT2, LT3 hoặc RF.' });
   const loiSo = kiemSoLop(String(input.so ?? ''));
   if (loiSo) loi.push({ dong, truong: 'so', loi: loiSo });
   if (ct !== 'FT' && !input.startPeriodId) loi.push({ dong, truong: 'tuan', loi: `Chọn tuần khai giảng — mốc ${prog.lapMoiTuan ? 'Checkpoint' : 'Progress/Final Test'} đếm từ tuần này.` });
