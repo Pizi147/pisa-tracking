@@ -298,7 +298,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
 
   return (
     <KhungPanel hd="ban-giao" quayLai={quayLai} rong="vua" loai={ghi ? t('Việc · Bàn giao') : t('Bàn giao · đọc')} tieuDe={`${dich(tenBuocTuyen(BUOC_CL.gvcn))} · ${!dsHv && em ? em.ten : t('{n} HV', { n: dto.tong })}`} onDong={onClose}   /* N268 ③ (agent bấm thử): mở theo lệnh = một HV → tên HV, không "1 HV" */
-      quyChe={ghi && em && !em.xacNhan ? quyCheBanGiao(true, dto.hanGvcn, homNay) : null}
+      quyChe={ghi && em && !em.xacNhan ? quyCheBanGiao(true, em.hanGvcn, homNay) : null}
       /* CV-5b (mockup v30 d17): dòng phụ "GVCN · a/b HV đã xác nhận"; Phụ trách · Theo dõi · Hạn ở khối đầu của khung việc chung (Công việc, LPB-3) — không lặp ở đây. */
       /* N126 ⑩ (d17): dòng phụ CHỈ "GVCN · a/b HV đã xác nhận" — hạn ở khối đầu (không lặp tên HV + hạn). */
       /* VH3 (d17 · d18): dòng phụ qua `dau.dong2` — cùng cỡ + thẳng mép tiêu đề như mọi panel việc (ngCanh 12 px lệch trái). */

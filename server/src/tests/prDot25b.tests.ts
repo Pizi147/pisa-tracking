@@ -222,4 +222,37 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
     bang(dongXong(QL, khoa), [], 'huỷ một quyết định: việc lại mở');
     bang(mo.moViecTheoKhoa(QL, khoa).xong, undefined, 'mở ra việc đang làm'); xoaNho();
   }));
+
+  /* ------------------------------------------------------------------ b14 */
+  console.log('\nĐỢT 25b — b14 Q1: HV chuyển sau có hạn bàn giao riêng');
+  const bg: any = await import('../classes/banGiao.ts');
+  const mw: any = await import('../worklist/mywork.ts');
+  const ty: any = await import('../yThuc/tuyen.ts');
+  const { hanBanGiaoLenh, viecChotLop }: any = await import('../../../shared/domain/index.ts');
+  const chuyen = (sid: number, tu: number, den: number, tuan: string) => { xoaNho(); const r = lenh.raLenh(QL, { lopNguonId: tu, boiCanh: 'giua-khoa', tuanChung: null, dongs: [{ studentId: sid, huong: 'chuyen_lop', toClassId: den, tuan, lyDo: 'D25b' }] }); xoaNho(); bang(r.failed, [], 'chuyển lớp'); return get(`SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai != 'huy' ORDER BY id DESC`, sid).id as number; };
+  check('D25b-14a · lớp còn HV cũ quá hạn bàn giao: HV mới giữ hạn theo tuần chuyển ở hộp xem trước, tuyến và panel; HV cũ xong thì việc của lớp theo hạn HV mới; hạn đặt tay cho HV cũ không áp cho HV mới', () => thu(() => {
+    const x = dung(), y = dung('MB D25B-Y'), moi = hvMoi(x.X), t1 = addDays(T2, 7), t2 = addDays(T2, 14);
+    const han = hanBanGiaoLenh({ nguonFt: true, boiCanh: 'giua-khoa', tuanFinal: null, ngay: TODAY, tuanVao: t2 }).gvcn as string, qua = addDays(TODAY, -5);
+    const cu = chuyen(x.hv, x.X, y.X, t1);
+    chay('UPDATE lenh_chuyen_lop SET han_gvcn = ?, han_gvbm = ?, tao_luc = ? WHERE id = ?', qua, qua, `${addDays(TODAY, -9)}T01:00:00.000Z`, cu);
+    const hop = () => { xoaNho(); const g = lpb.seGiaoChuyenLop(moi, { id: x.X, ft: true, vao: start }, { id: y.X, branch_id: MB }, { huong: 'chuyen_lop', boiCanh: 'giua-khoa', tuanFinal: null, homNay: TODAY }); return [...new Set(g.viecGiao[t2].filter((v: any) => v.viec === 'Bàn giao').map((v: any) => v.han))]; };
+    const chotLop = () => { xoaNho(); const n = lpb.nguonChotLop({ id: x.X, ft: true, cn: MB, tuanFinal: null }, [{ id: moi, tvv: null, vao: start, mdk: null }], 1); return [...new Set(viecChotLop(n, [{ sid: moi, huong: 'chuyen_lop', tuan: t2, lop: { id: y.X } }], TODAY).filter((v: any) => v.viec === 'Bàn giao').map((v: any) => v.han))]; };
+    bang([hop(), chotLop()], [[han], [han]], 'hộp xem trước');
+    /* Hạn đặt tay cho việc của lớp, đặt trước khi HV mới chuyển, nay đã qua. */
+    const tay = addDays(TODAY, -2), luc = `${addDays(TODAY, -3)}T01:00:00.000Z`;
+    chay(`INSERT INTO viec_ban_giao (id, trang_thai, han_chon, tao_luc) VALUES (?, 'mo', ?, ?)`, x.X, tay, luc);
+    const km = Number(chay(`INSERT INTO viec_ban_giao_mon (lop_id, mon, trang_thai, han_chon, tao_luc) VALUES (?, 'reading', 'mo', ?, ?)`, x.X, tay, luc).lastInsertRowid);
+    for (const [l, id] of [['ban_giao', x.X], ['ban_giao_mon', km]]) chay(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, boi, luc) VALUES (?,?,?,?,?,?)`, l, id, qua, tay, QL.userId, luc);
+    bang([hop(), chotLop()], [[han], [han]], 'hộp xem trước khi lớp có hạn đặt tay');
+    const m = chuyen(moi, x.X, y.X, t2);
+    const tuyen = (id: number) => { xoaNho(); const t = ty.dungTuyen(P.admin, { loai: 'chuyen_lop', khoa: String(id) }); const ra: Record<string, string> = {}; const di = (bs: any[]) => { for (const b of bs) { if (/^ban_giao/.test(b.khoa) && b.trangThai === 'dang' && b.han) ra[b.khoa.replace(/:\d+:/, ':')] = b.han; di(b.con ?? []); } }; di(t.buoc); return ra; };
+    const tCu = tuyen(cu), tMoi = tuyen(m);
+    assert(Object.values(tMoi).length >= 2 && Object.values(tMoi).every((h) => h === han), `tuyến HV mới: ${JSON.stringify(tMoi)}`);
+    assert(Object.values(tCu).every((h) => h === qua || h === tay) && Object.values(tCu).includes(tay), `tuyến HV cũ: ${JSON.stringify(tCu)}`);
+    const viec = (u: number) => { xoaNho(); return mw.myWork(loadPrincipal(u), {}).items.filter((i: any) => i.key.startsWith('ban_giao') && i.classId === x.X).map((i: any) => [i.key.split(':')[0], i.due]); };
+    bang([viec(x.A), viec(x.C)], [[['ban_giao', tay]], [['ban_giao_mon', tay]]], 'việc của lớp khi HV cũ còn chờ');
+    chay('UPDATE lenh_chuyen_lop SET xac_nhan_luc = ?, xac_nhan_boi = ? WHERE id = ?', TODAY, x.A, cu);
+    chay(`INSERT INTO ban_giao_mon (lenh_id, mon, noi_dung, nguoi_ghi, ghi_luc) VALUES (?, 'reading', 'Đủ', ?, ?)`, cu, x.C, TODAY);
+    bang([viec(x.A), viec(x.C)], [[['ban_giao', han]], [['ban_giao_mon', han]]], 'HV cũ xong');
+  }));
 }
