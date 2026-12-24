@@ -12,7 +12,7 @@ Nhìn: Gần như cùng một bảng với GVCN. Không thấy lần trao đổi
 Nhìn: Danh sách tự xếp: Gấp, Chưa gấp, rồi các HV khác. Mỗi HV có lý do và một nút làm ngay. Số ở trên bấm được để lọc. Bấm: Bấm số SOS để chỉ còn HV SOS → Bấm lại để thấy cả lớp. **Cần duyệt:** Danh sách xếp theo việc thay cho xếp theo tên.
 
 **4. Xử lý một HV SOS 2** (GVCN), phút 3.5
-Nhìn: Danh sách lớp vẫn ở bên trái. Bước phối hợp đã tích sẵn theo mức SOS. Case và PA nằm ngay dưới, lưu một lần rồi sang HV kế. Bấm: Chọn bước → Chọn nguyên nhân → Gõ mô tả Case → Gõ nội dung PA → Chọn phương án → Mở tuyến, HV kế. **Cần duyệt:** Từ SOS tới PA làm trong một chỗ, không đổi trang.
+Nhìn: Danh sách lớp vẫn ở bên trái. Bước phối hợp đã tích sẵn theo mức SOS. Case và PA nằm ngay dưới, lưu một lần rồi sang HV kế. Bấm: Chọn bước → Chọn nguyên nhân → Gõ mô tả Case → Gõ nội dung PA → Chọn phương án → Lưu, HV kế. **Cần duyệt:** Từ SOS tới PA làm trong một chỗ, không đổi trang.
 
 **5. Điểm** (GVCN), phút 5
 Nhìn: Bên trái là tỷ lệ đạt từng kỹ năng qua các lượt. Ô còn trống có dấu +. Bấm: Bấm một ô trống, gõ điểm, Enter. **Cần duyệt:** Gộp Phân tích vào Điểm, bỏ tab Phân tích.

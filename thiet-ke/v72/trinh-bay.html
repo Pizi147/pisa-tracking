@@ -59,7 +59,7 @@ const BUOC = [
    bam:[{c:'Bấm số SOS để chỉ còn HV SOS',s:'.lx-nhip-so button|SOS'},{c:'Bấm lại để thấy cả lớp',s:'.lx-nhip-so button|SOS'}], duyet:'Danh sách xếp theo việc thay cho xếp theo tên' },
  { ten:'Xử lý một HV SOS 2', vai:'GVCN', phut:1.5, khu:'chi-tiet', h:'trang=lop&pa=lop-x&vai=gv&lop=ft',
    nhin:['Danh sách lớp vẫn ở bên trái','Bước phối hợp đã tích sẵn theo mức SOS','Case và PA nằm ngay dưới, lưu một lần rồi sang HV kế'],
-   bam:[{c:'Chọn bước',s:'.lx-bang button|Chọn bước'},{c:'Chọn nguyên nhân',s:'.lx-nn .loc'},{c:'Gõ mô tả Case',s:'.lx-form [id^=cm]',g:'Đọc chậm, thiếu giờ'},{c:'Gõ nội dung PA',s:'.lx-form [id^=cp]',g:'Hai bài đọc một tuần'},{c:'Chọn phương án',s:'.lx-form [id^=cl]',g:'Học Tutor'},{c:'Mở tuyến, HV kế',s:'.lx-form .nut.chinh'}], duyet:'Từ SOS tới PA làm trong một chỗ, không đổi trang' },
+   bam:[{c:'Chọn bước',s:'.lx-bang button|Chọn bước'},{c:'Chọn nguyên nhân',s:'.lx-nn .loc'},{c:'Gõ mô tả Case',s:'.lx-form [id^=cm]',g:'Đọc chậm, thiếu giờ'},{c:'Gõ nội dung PA',s:'.lx-form [id^=cp]',g:'Hai bài đọc một tuần'},{c:'Chọn phương án',s:'.lx-form [id^=cl]',g:'Học Tutor'},{c:'Lưu, HV kế',s:'.lx-form .nut.chinh'}], duyet:'Từ SOS tới PA làm trong một chỗ, không đổi trang' },
  { ten:'Điểm', vai:'GVCN', phut:1, khu:'bang', h:'trang=lop&pa=lop-x&vai=gv&lop=ft&tab=diem',
    nhin:['Bên trái là tỷ lệ đạt từng kỹ năng qua các lượt','Ô còn trống có dấu +'],
    bam:[{c:'Bấm một ô trống, gõ điểm, Enter',s:'.lx-o.trong',g:'6.5'}], duyet:'Gộp Phân tích vào Điểm, bỏ tab Phân tích' },
@@ -129,7 +129,7 @@ const BUOC = [
     <div class="tb-than"><div><h4>Bấm</h4><ol>${(b.bam || []).map((x, n) => `<li>${x.s || x.h ? `<button class="tb-chi" data-chi="${n}">${e(x.c)}</button>` : e(x.c)}</li>`).join('') || '<li>Chỉ nhìn, chưa bấm gì</li>'}</ol></div>
       <div><h4>Nhìn</h4><ul>${(b.nhin || []).map((x) => `<li>${e(x)}</li>`).join('')}</ul></div>
       <div><h4>Cần bạn duyệt</h4><div class="duyet">${e(b.duyet || 'Chưa cần, bước này để so')}</div></div></div>`; chua(); };
-  const toi = (n) => { i = n; try { localStorage.setItem(KHOA, i); } catch {} const b = BUOC[i]; ca = false; document.activeElement?.blur(); if (b.h) KHUNG.moi(b.h); scrollTo(0, 0); ve(); if (b.ca) requestAnimationFrame(() => thu(true)); };
+  const toi = (n) => { i = n; try { localStorage.setItem(KHOA, i); } catch {} const b = BUOC[i]; ca = false; document.activeElement?.blur(); if (b.h) KHUNG.moi(b.h); scrollTo(0, 0); ve(); };
   const lam = { sau: () => i < BUOC.length - 1 && toi(i + 1), truoc: () => i && toi(i - 1), lai: () => toi(i), ca: () => thu(!ca), gon: () => { gon = !gon; ve(); }, muc: () => $('#tb-muc').classList.toggle('mo'),
     khoanh: () => { if (ca) thu(false); KHUNG.khoanh(BUOC[i].khu); } };
   tb.addEventListener('click', (ev) => { ev.stopPropagation(); const t = ev.target.closest('button'); if (!t) return; if (t.dataset.v) lam[t.dataset.v](); else if (t.dataset.toi) toi(+t.dataset.toi); else if (t.dataset.chi) { const x = BUOC[i].bam[t.dataset.chi]; if (x.h) { KHUNG.moi(x.h); scrollTo(0, 0); } else if (!chi(x.s)) { t.title = 'Làm bước trước đã'; } } });
