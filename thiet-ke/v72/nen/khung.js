@@ -58,7 +58,7 @@
   }
   function veDau() {
     const n = DL.toi(tt.vai, tt.mat), cong = DL.soViec(tt.vai), ch = DL.chuong(tt.vai);
-    const muc = [['Tổng quan'], ['Học viên & Lớp', 'trang=ds'], ['Test'], ['Công việc', '', cong], ['Phân tích'], ...(tt.vai === 'tvv' ? [] : [['Tutor']])];
+    const hv = ['Học viên & Lớp', 'trang=ds'], viec = ['Công việc', '', cong], muc = ['gv', 'gvbm', 'tvv'].includes(tt.vai) ? [viec, hv, ['Test']] : [['Tổng quan'], hv, ['Test'], viec, ['Phân tích'], ['Tutor']];   // như khuVucHienThi + navOf: Head, GĐCN, Lead TVV, CX đủ sáu mục
     $('.k-dau', khung).innerHTML = `<div class="k-hieu"><b>PISA</b><span>TRACKING</span></div>
       <nav class="k-nav" aria-label="Menu chính">${muc.map(([t, d, so]) => `<button type="button"${t === chuTrang() ? ' aria-current="page"' : ''} ${d ? `data-di="${d}"` : 'data-k="ngoai"'}>${t}${so ? `<span class="so">${so}</span>` : ''}</button>`).join('')}</nav>
       <div class="k-dau-phai"><label class="k-tim">${B.icon('tim', 16)}<input id="k-tim" type="search" placeholder="Tìm HV, lớp" aria-label="Tìm HV, lớp" autocomplete="off"><kbd>Ctrl K</kbd></label>
@@ -109,7 +109,7 @@
   function nhung(o, ma) { const p = window.PA.lay(ma); o.dataset.nhung = ma; if (!p) { o.innerHTML = B.rong('Phần này chưa có trong mockup.'); return; } p.ve(o, tt); }
 
   /* ---------- hiện trạng ---------- */
-  /* Màn cũ theo sáng / tối của khung. Mở bằng file:// chưa đóng gói thì trình duyệt chặn: màn cũ giữ nền sáng. */
+  /* Màn cũ theo sáng / tối của khung. Mở bằng file:// chưa đóng gói thì trình duyệt chặn: màn cũ giữ nền tối. */
   function mauHt(i) { try { i.contentDocument.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'; } catch { /* khác nguồn */ } }
   function veHienTrang() {
     than.dataset.ht = ''; const q = { trang: tt.trang, lop: tt.lop, vai: tt.vai, tab: tt.tab || '' };
