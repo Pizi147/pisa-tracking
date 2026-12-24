@@ -395,7 +395,7 @@
 
   function ve(goc, tt0) {
     C.moLai();
-    const tt = { ...tt0 }; if (!BO[tt.xep]) tt.xep = 'chu-y';
+    const tt = { ...tt0 }; if (!BO[tt.xep]) tt.xep = 'chu-y'; if (tt.lc === 'tat') tt.lc = '';
     const xem = ['sos', 'lich-thi', 'luu-tru'].includes(tt.xem) ? tt.xem : '', v = C.bangViec(tt);
     const pham = C.phamVi(C.dangHoc(), tt), soSos = pham.filter((h) => DL.sos(h).muc).length;
     const tab = [['', 'Học viên', pham.length], ['sos', 'SOS', soSos], ['lich-thi', 'Lịch thi'], ['luu-tru', 'Lưu trữ']];
@@ -418,7 +418,7 @@
       <header class="ds-a-dau-trang" data-khu="dau-ds"><h1 class="h1">Học viên &amp; Lớp</h1>
         <nav class="tabs ds-a-xem-tab" role="tablist" aria-label="Cách xem">${tab.map(([m, t, n]) => `<button type="button" role="tab" aria-selected="${!tim && xem === m}" data-lam="doiXem" data-arg="${m}">${t}${n === undefined ? '' : `<span class="ds-a-so so">${n}</span>`}</button>`).join('')}</nav>
         <span class="day"></span>${['leader', 'cx'].includes(tt.vai) ? `<button type="button" class="link" data-di="trang=pc" data-khu="phan-cong">Phân công GV ›</button>` : ''}${C.nutDau(tt)}</header>
-      <div class="ds-a-loc" data-khu="tim-loc"><div class="hang xuong" style="gap:10px">${B.oTim(tt.q || '', { go: 'q', goiY: 'Tìm HV, lớp' })}${xem === 'lich-thi' || tim ? '' : `${C.locChung(tt)}${C.locLop(tt)}${C.locTvv(tt)}`}</div>${duoi ? `<div class="hang gian">${duoi}${!xem && !C.chon.size ? `<span class="ds-a-xep">${tt.xep === 'lop' ? `${B.link('Mở hết', { lam: 'moHet', arg: '1' })}${B.link('Gập hết', { lam: 'moHet', arg: '0' })}` : ''}<span class="phu">Xếp theo</span>${B.doan([{ ma: 'chu-y', ten: 'Cần chú ý', lam: 'doiXep' }, { ma: 'lop', ten: 'Lớp', lam: 'doiXep' }, { ma: 'thi', ten: 'Ngày thi', lam: 'doiXep' }], tt.xep)}</span>` : ''}</div>` : ''}</div>
+      <div class="ds-a-loc" data-khu="tim-loc"><div class="hang xuong" style="gap:10px">${B.oTim(tt.q || '', { go: 'q', goiY: 'Tìm HV, lớp' })}${tim ? '' : `${C.locChung(tt, xem === 'lich-thi')}${C.locLop(tt)}${C.locTvv(tt)}`}</div>${duoi ? `<div class="hang gian">${duoi}${!xem && !C.chon.size ? `<span class="ds-a-xep">${tt.xep === 'lop' ? `${B.link('Mở hết', { lam: 'moHet', arg: '1' })}${B.link('Gập hết', { lam: 'moHet', arg: '0' })}` : ''}<span class="phu">Xếp theo</span>${B.doan([{ ma: 'chu-y', ten: 'Cần chú ý', lam: 'doiXep' }, { ma: 'lop', ten: 'Lớp', lam: 'doiXep' }, { ma: 'thi', ten: 'Ngày thi', lam: 'doiXep' }], tt.xep)}</span>` : ''}</div>` : ''}</div>
       <div${xem === 'lich-thi' ? '' : ` data-khu="${xem === 'sos' ? 'sos' : 'danh-sach'}"`}>${than}</div></div>`;
     if (xem === 'lich-thi') C.lichThi(goc.querySelector('[data-lich]'), tt);
     if (xem === 'luu-tru' && !tim) C.luuTru(goc.querySelector('[data-luu]'), tt);

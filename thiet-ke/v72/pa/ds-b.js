@@ -98,11 +98,11 @@
       <header class="ds-a-dau-trang" data-khu="dau-ds"><h1 class="h1">Học viên &amp; Lớp</h1>
         <nav class="tabs ds-a-xem-tab" role="tablist" aria-label="Cách xem">${[['', 'Lớp'], ['sos', 'SOS', soSos], ['lich-thi', 'Lịch thi'], ['luu-tru', 'Lưu trữ']].map(([m, t, n]) => `<button type="button" role="tab" aria-selected="${!tim && xem === m}" data-lam="doiXem" data-arg="${m}">${t}${n === undefined ? '' : `<span class="ds-a-so so">${n}</span>`}</button>`).join('')}</nav>
         <span class="day"></span>${['leader', 'cx'].includes(tt.vai) ? `<button type="button" class="link" data-di="trang=pc" data-khu="phan-cong">Phân công GV ›</button>` : ''}${C.nutDau(tt)}</header>
-      <div class="ds-a-loc" data-khu="tim-loc"><div class="hang xuong" style="gap:10px">${B.oTim(tt.q || '', { go: 'q', goiY: 'Tìm HV, lớp' })}${xem === 'lich-thi' || tim ? '' : `${C.locChung(tt)}${C.locTvv(tt)}`}</div></div>
+      <div class="ds-a-loc" data-khu="tim-loc"><div class="hang xuong" style="gap:10px">${B.oTim(tt.q || '', { go: 'q', goiY: 'Tìm HV, lớp' })}${tim ? '' : `${C.locChung(tt, xem === 'lich-thi')}${C.locTvv(tt)}`}</div></div>
       ${xem && !tim ? (xem === 'sos' ? `<div class="ds-a-loc" data-khu="sos">${sosChip}</div>` : '<div data-khac></div>') : `<div class="ds-b-khung${tim ? ' ds-b-motcot' : ''}">${trai}${phai}</div>`}</div>`;
     const than = goc.querySelector('[data-xem]'); if (than) C.veXem(than, +than.dataset.xem, tt);
     const t = goc.querySelector('.ds-b-trai'); if (t) t.scrollTop = cuon;
-    if (xem === 'lich-thi') C.lichThi(goc.querySelector('[data-khac]'), tt);
+    if (xem === 'lich-thi') C.lichThi(goc.querySelector('[data-khac]'), { ...tt, lc: '' });
     if (xem === 'luu-tru' && !tim) C.luuTru(goc.querySelector('[data-khac]'), tt);
   }
 

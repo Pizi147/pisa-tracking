@@ -61,7 +61,7 @@ Khuyên: **A**. Một chỗ cho mọi vai, TVV và Leader không phải chọn l
 **DL1** — nút "Nhắc" của Leader gửi chuông cho người phải làm, ghi lịch sử HV. Nay muốn nhắc phải mở từng việc rồi gõ @ trong Bình luận.
 ## Điểm tự chấm
 impeccable critique: lần 1 A 24/40, B 22/40; lần 2 A 26/40, B 24/40 (8 P1); lần 3 A 31/40, B 29/40 (4 P1); lần 4 A 26/40, B 23/40 (B: 1 P0; 4 P1). **Chưa đạt cổng 35**, điểm không tăng đều giữa các lần chấm.
-Sau lần 4 đã sửa: B hết tự nhảy lớp (P0); Leader thấy tên người trên từng việc, không mở sẵn việc người khác; "Sau" đi hết danh sách; B mở dòng thì dòng lên đầu màn. Còn một P1: Lịch thi chưa lọc (đã nhờ phiên C). Chưa chấm lại sau khi sửa.
+Sau lần 4 đã sửa: B hết tự nhảy lớp (P0); Leader thấy tên người trên từng việc, không mở sẵn việc người khác; "Sau" đi hết danh sách; B mở dòng thì dòng lên đầu màn. Lịch thi đã lọc theo chi nhánh, lớp, TVV (phiên C). Chưa chấm lại sau khi sửa.
 ## Đi thử bốn vai (`nhap-vai-ds-1-1.md`)
 Đã sửa: xếp lớp theo số gấp và ghi "n gấp"; Lead TVV có chip "Lâu chưa gọi", "PH gần nhất" (A: cột; B: dưới tên); số SOS đếm đúng số HV đang hiện; chip số 0 ẩn; "Ổn" → "Không việc"; "T2/27" → "Tháng 2"; B bỏ dãy tên GV. SOS 3 đứng trước SOS 1: đã báo phiên nền.
 ## Skill giúp gì
@@ -75,7 +75,6 @@ thiet-ke: tuyến các bước · intent:organize: nhóm, tên, lọc ra 0 và t
 
 ## Còn thiếu, góp ý chưa làm
 - Đi thử: chia "Tuần này" theo số ngày; nút HV trước / sau đứng yên (B); cột TVV, Điểm / Target trên bảng B; "gấp" tính theo gì (cần nút "?").
-- Lịch thi là phần chung của phiên C, chưa lọc theo chi nhánh, lớp, TVV: cách xem Lịch thi ẩn các bộ lọc đó.
 - Chấm lần 4: cùng một lý do lặp ở ba chỗ; chip "Thiếu GV", "Chưa xếp lịch" đếm lớp, các chip khác đếm HV; xem nhanh chưa có Nhập điểm tự do, Tình hình, Chuyển lớp.
 - Giữ cả xếp "Ngày thi" lẫn cách xem "Lịch thi" (đầu bài yêu cầu); hai ô tìm (ô đầu web của nền); chữ chip 12px, phụ 13px do `nen/khung.css`; lưu xong báo bằng toast, chưa "✓ Đã lưu" tại ô.
 - B: thẻ SOS mở ô bên, thẻ Lớp mở dưới dòng (bảng SOS dùng chung với A).
