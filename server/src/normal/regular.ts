@@ -1,7 +1,7 @@
 import { capNhatConOCho } from '../fasttrack/conOCho.ts';
 import { huyLuotChuaDiem } from '../fasttrack/mt0.ts';   // N315
 import { batDauChupDiem, ketThucChupDiem } from '../fasttrack/hoanTacDiem.ts';
-import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
+import { THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { addMilestone, caseKhacChuongTrinh, chuongTrinhCuaLop, followUntilAfter, taoCaseTuDong } from '../cases/sos.ts';
 import { dongBoBaoPh, monBaoPh } from '../yThuc/phoiHop.ts';
@@ -16,13 +16,14 @@ import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, skillScoreDeadline } from '../platform/week.ts';
 import { chanKhoiPhucThuong, huyCua, kiemChamTrung, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopCuaLuot, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
-import { giuOGhi } from '../worklist/scoreDebt.ts';
+import { giaoCham, giuOGhi } from '../worklist/scoreDebt.ts';
 import { coNho, nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu, thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
 import { apMonChoLuotMoi, boMonCuaLuot, lichGopCua, checkSkillWeekMove, doiVeTuanNayNeuChua, ensureSkillRows, loadSkillRows, logSchedule, recomputeCompletionWeek, setSkillWeek, tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { dotHoanTat, dotHoanTatMany, kiemLopKetThuc, laLopKetThuc, quyenSuaSauHoanTat } from '../fasttrack/hoanTat.ts';
 import { catDiemO, diemHuyMo, dongBanCat } from '../fasttrack/ketQuaHuy.ts';
-import { canRequest, duocGoDau } from '../fasttrack/absence.ts';
+import { canRequest, duocGoDau, pendingMovesFor } from '../fasttrack/absence.ts';
+import { lan } from '../classes/dongHocVien.ts';
 import { classProgress, classProgressMany, lichMtCua, tuanFinalCacLop } from '../classes/schedule.ts';
 import { capNhatCuoiKhoaSauChuyen, dongBoCheTaiFinal } from './cuoiKhoa.ts';
 import { lamMoiDiemBanChup } from '../loTrinh/banChup.ts';
@@ -1308,6 +1309,52 @@ function taoCaseGiuaKhoa(p: Principal, a: any, r: RegularResult) {
 
 // ---------------------------------------------------------------- bảng điểm lớp
 
+/** Dòng lớp + tên chi nhánh của lưới điểm (`bangCham`, lưới FT, lưới lớp thường) — một câu mỗi request GET. */
+export const dongLopLuoi = (classId: number): any =>
+  docNho('SELECT c.*, b.name AS branch_name FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.id = ?', classId)[0];
+/** Các lượt của lưới lớp thường (`regularSheet`). */
+function luotLuoiThuong(classId: number, trangThaiLop: string, kind?: string, attemptNo?: number, chiLuot?: number): any[] {
+  const params: unknown[] = [classId];
+  /* PR-OV1a: MT0 chấm band — chỉ ở `chamSheet(kind: 'mt0')`, không bao giờ thành hàng của bảng tỷ lệ. */
+  let where = chiLuot ? `a.class_id = ? AND a.id = ? AND a.kind != 'mt0'` : `a.class_id = ? AND a.status != 'cancelled' AND a.kind != 'mt0'`;
+  if (chiLuot) params.push(chiLuot);
+  const cp = /^checkpoint:(\d+)$/.exec(kind ?? '');
+  if (cp) { kind = 'checkpoint'; attemptNo = Number(cp[1]); }
+  if (kind) { where += ' AND a.kind = ?'; params.push(kind); }
+  if (kind === 'checkpoint' && attemptNo) { where += ' AND a.attempt_no = ?'; params.push(attemptNo); }
+
+  return db()
+    .prepare(
+      `SELECT a.*, s.full_name, s.student_code, s.email AS student_email, s.status AS student_status, s.archived_at AS hv_archived, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,
+              rp.code AS period_code, rp.week_start
+         FROM assessment_attempts a
+         JOIN students s ON s.id = a.student_id
+         LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
+        WHERE ${where}${chiLuot ? '' : trangThaiLop === 'finished' ? ` AND (s.archived_at IS NULL OR s.status = 'inactive')` :` AND ${LUOT_HIEN_TAI_SQL('a', 's', true)}`}   -- lỗi chủ SP 28/10: lớp đang học chỉ lượt hiện tại (HV Tạm dừng giữ như P7); lớp đã kết thúc giữ như cũ
+        ORDER BY a.kind DESC, s.full_name`,
+    )
+    .all(...params) as any[];
+}
+const diemKemTen = (ids: readonly number[]): any[] => db()
+  .prepare(
+    `SELECT sc.*, u.full_name AS entered_by_name FROM assessment_scores sc
+           LEFT JOIN users u ON u.id = sc.entered_by
+          WHERE sc.attempt_id IN (${ids.map(() => '?').join(',')})`,
+  )
+  .all(...ids) as any[];
+const caseCuaCacEm = (ids: readonly number[]): any[] =>
+  db().prepare(`SELECT * FROM sos_cases WHERE student_id IN (${ids.map(() => '?').join(',')})`).all(...ids) as any[];
+/** Đợt 28b (`docTruoc`): câu đọc của `regularSheet` không chờ nhau — nơi gọi khai kèm chính hàm bảng. */
+export function docRegularSheet(p: Principal, classId: number, kind?: string, today: string = demoToday(), attemptNo?: number): (() => unknown)[] {
+  const lop = lopDayDu().get(classId);
+  if (!lop) return [];
+  const luot = lan(() => luotLuoiThuong(classId, lop.status, kind, attemptNo));
+  const khi = (f: (ids: number[]) => unknown) => () => { const ids = luot().map((a) => a.id as number); if (ids.length) f(ids); };
+  return [diemKemTen, lichGopCua, loadSkillRows, diemHuyMo, (ids: number[]) => dotHoanTatMany(ids, today), pendingMovesFor, () => giaoCham(),
+    () => can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId }) && caseCuaCacEm([...new Set(luot().map((a) => a.student_id as number))]),
+    () => luot().some((a) => a.kind === 'final') && tuanFinalCacLop([classId])].map(khi);
+}
+
 /**
  * Bảng nhập điểm của một lớp thường: mỗi dòng một học viên, mỗi kỹ năng hai ô
  * (điểm đạt và tổng điểm).
@@ -1324,9 +1371,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
    *  Đợt 3 (N287 ③): cả bảng — `chamSheet` đã cho xem qua việc Nhập điểm người xem theo dõi. */
   xemQuaEm = false) {
   const conn = db();
-  const cls = conn
-    .prepare('SELECT c.*, b.name AS branch_name FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.id = ?')
-    .get(classId) as any;
+  const cls = dongLopLuoi(classId);
   if (!cls) throw notFound('Không tìm thấy lớp');
   /* N71 · Q2: GV cũ còn bài thi chưa chấm ở lớp (`giuOCu`) mở được bảng để nhập. */
   if (!xemQuaEm && !giuOCu(p, classId)) require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được cấp quyền.');
@@ -1336,37 +1381,11 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
     throw badRequest('Lớp này không phải lớp thường. Dùng bảng điểm Mock Test.');
   }
 
-  const params: unknown[] = [classId];
-  /* PR-OV1a: MT0 chấm band — chỉ ở `chamSheet(kind: 'mt0')`, không bao giờ thành hàng của bảng tỷ lệ. */
-  let where = chiLuot ? `a.class_id = ? AND a.id = ? AND a.kind != 'mt0'` : `a.class_id = ? AND a.status != 'cancelled' AND a.kind != 'mt0'`;
-  if (chiLuot) params.push(chiLuot);
-  const cp = /^checkpoint:(\d+)$/.exec(kind ?? '');
-  if (cp) { kind = 'checkpoint'; attemptNo = Number(cp[1]); }
-  if (kind) { where += ' AND a.kind = ?'; params.push(kind); }
-  if (kind === 'checkpoint' && attemptNo) { where += ' AND a.attempt_no = ?'; params.push(attemptNo); }
-
-  const attempts = conn
-    .prepare(
-      `SELECT a.*, s.full_name, s.student_code, s.email AS student_email, s.status AS student_status, s.archived_at AS hv_archived, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,
-              rp.code AS period_code, rp.week_start
-         FROM assessment_attempts a
-         JOIN students s ON s.id = a.student_id
-         LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
-        WHERE ${where}${chiLuot ? '' : cls.status === 'finished' ? ` AND (s.archived_at IS NULL OR s.status = 'inactive')` :` AND ${LUOT_HIEN_TAI_SQL('a', 's', true)}`}   -- lỗi chủ SP 28/10: lớp đang học chỉ lượt hiện tại (HV Tạm dừng giữ như P7); lớp đã kết thúc giữ như cũ
-        ORDER BY a.kind DESC, s.full_name`,
-    )
-    .all(...params) as any[];
+  const attempts = luotLuoiThuong(classId, cls.status, kind, attemptNo, chiLuot);
 
   const byAttempt = new Map<number, any[]>();
   if (attempts.length) {
-    const ids = attempts.map((a) => a.id);
-    for (const row of conn
-      .prepare(
-        `SELECT sc.*, u.full_name AS entered_by_name FROM assessment_scores sc
-           LEFT JOIN users u ON u.id = sc.entered_by
-          WHERE sc.attempt_id IN (${ids.map(() => '?').join(',')})`,
-      )
-      .all(...ids) as any[]) {
+    for (const row of diemKemTen(attempts.map((a) => a.id))) {
       if (!byAttempt.has(row.attempt_id)) byAttempt.set(row.attempt_id, []);
       byAttempt.get(row.attempt_id)!.push(row);
     }
@@ -1387,9 +1406,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
   const studentIds = [...new Set(attempts.map((a) => a.student_id as number))];
   /* RA-2511 (N57 / N63 ⑤): BPXL không xem Case / PA / Ý thức. */
   const caseRows = studentIds.length && (xemQuaEm || can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId }))
-    ? (conn
-        .prepare(`SELECT * FROM sos_cases WHERE student_id IN (${studentIds.map(() => '?').join(',')})`)
-        .all(...studentIds) as any[])
+    ? caseCuaCacEm(studentIds)
     : [];
   const casesOf = (studentId: number, cycleId: number | null, failing: string[]) => {
     /* Hạng mục → môn trượt của chính dòng này; lớp thường thì hai tên trùng nhau (L · R · W · S). */

@@ -11,7 +11,7 @@
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, PERMISSIONS, addDaysIso, daQuaHan, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc } from '../../../shared/domain/index.ts';
-import { can, lopCnHet30, type Principal } from '../permissions.ts';
+import { can, lopCnHet30, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
@@ -293,6 +293,7 @@ export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = dem
        LEFT JOIN users tv ON tv.id = s.consultant_user_id LEFT JOIN viec_bao_ph b ON b.tinh_hinh_id = t.id
       WHERE t.student_id IN (${DS_JSON}) ORDER BY t.tao_luc DESC, t.id DESC`,
   ).all(JSON.stringify(ids)) as any[];
+  if (rows.length) napTruocPhamVi(ids);   // quyền hỏi phạm vi từng em
   const mo = rows.filter((r) => r.bp_tt === 'mo');
   const khoang = mo.length ? khoangTamDung(mo.map((r) => r.student_id)) : {};
   const ql = (sid: number) => can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: sid });

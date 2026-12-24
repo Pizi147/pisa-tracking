@@ -1,7 +1,7 @@
 import { shortDate } from '../../../shared/domain/display.ts';   // N268 ⑤
 import express, { Router, type Request, type Response } from 'express';
 import multer from 'multer';
-import { db, docTruoc, isInitialised, tx } from '../db.ts';
+import { db, docTruoc, isInitialised, motLanTinh, tx } from '../db.ts';
 import { cauHinhDay, cauHinhDich, laBanChinh, moDuongDemo } from '../moiTruong.ts';
 import { dangKyDay, docDangKy, huyDay } from '../platform/dayTin.ts';
 import {
@@ -47,7 +47,7 @@ import { laLeadTvv } from '../worklist/viecTvv.ts';
 import * as lienPhongSvc from '../classes/lienPhongBan.ts';
 import * as sosAutoSvc from '../cases/sosAuto.ts';
 import * as doiPaSvc from '../cases/doiPa.ts';
-import { bangYThucLop } from '../yThuc/board.ts';
+import { bangYThucLop, docBangYThucLop } from '../yThuc/board.ts';
 import { maybeSimulateReadError, maybeSimulateSaveFailure, pInt, qInt, qStr, wrap } from './helpers.ts';
 
 /**
@@ -1368,22 +1368,28 @@ api.put('/attempts/:id/scores/speaking/phu-trach', requireAuth, wrap((req) => {
 api.get('/classes/:classId/cham', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const tvv = qStr(req, 'tvv');   // LOC-TVV: chỉ khi Lịch Test gửi — nơi khác mở lưới không lọc
-  return chamSvc.chamSheet(principalOf(req), pInt(req, 'classId'), {
-    periodId: qInt(req, 'periodId') ?? null, kind: qStr(req, 'kind') ?? null, tvv: tvv ? chamSvc.tvvLoc(principalOf(req), tvv) : null,
-  });
+  const p = principalOf(req), id = pInt(req, 'classId');
+  const o = { periodId: qInt(req, 'periodId') ?? null, kind: qStr(req, 'kind') ?? null, tvv: tvv ? chamSvc.tvvLoc(p, tvv) : null };
+  const bang = motLanTinh(() => chamSvc.chamSheet(p, id, o));
+  docTruoc([bang, ...chamSvc.docChamSheet(p, id, o)]);
+  return bang();
 }));
 
 /** PR-DL — Điểm theo lớp: các lượt của lớp (mã `mt:<n>` / `thuong:<kind>` / OV-6b2 `cp:<n>`) + lượt mở sẵn. */
 api.get('/classes/:classId/diem-theo-luot', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   regularSvc.quetCheckpoint(pInt(req, 'classId'));   // OV-6b2: lớp liên tục — Checkpoint kế tiếp cho em đã qua tuần thi
-  return diemTheoLuotSvc.danhSachLuot(principalOf(req), pInt(req, 'classId'));
+  const p = principalOf(req), id = pInt(req, 'classId'), ds = motLanTinh(() => diemTheoLuotSvc.danhSachLuot(p, id));
+  docTruoc([ds, ...diemTheoLuotSvc.docDanhSachLuot(p, id)]);
+  return ds();
 }));
 
 /** PR-DL — bảng cả lớp của một lượt. Mã sai dạng/sai loại lớp → 400; lớp chưa có lượt đó → 404. Ghi điểm vẫn qua PUT /attempts/:id/scores/:skill. */
 api.get('/classes/:classId/diem-theo-luot/:luot', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return diemTheoLuotSvc.bangTheoLuot(principalOf(req), pInt(req, 'classId'), String(req.params.luot));
+  const p = principalOf(req), id = pInt(req, 'classId'), ma = String(req.params.luot), bang = motLanTinh(() => diemTheoLuotSvc.bangTheoLuot(p, id, ma));
+  docTruoc([bang, ...diemTheoLuotSvc.docBangTheoLuot(p, id, ma)]);
+  return bang();
 }));
 
 /** LG-13 (H1, H2): "Bạn đã ghi" của cả lớp — `?dot=` (Báo cáo PH) hoặc `?tu=&den=` (bàn giao); web gọi khi mở panel viết Báo cáo PH / bàn giao, một lần cho lớp. */
@@ -1697,7 +1703,9 @@ api.get('/students/:id/y-thuc', requireAuth, wrap((req) => {
 api.get('/classes/:id/y-thuc', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
-  const b = bangYThucLop(p, pInt(req, 'id'));
+  const id = pInt(req, 'id'), bang = motLanTinh(() => bangYThucLop(p, id));
+  docTruoc([bang, ...docBangYThucLop(p, id), ...tuyenSvc.docTuyenLo(p, () => tuyenSvc.khoaYThucLop(bang()))]);
+  const b = bang();
   return { ...b, chuoiTuyen: tuyenSvc.chuoiYThucLop(p, b) };   // v31 a1: tóm tắt tuyến các dòng còn mở — cùng lời gọi
 }));
 /** OV-13d: chọn nhiều ở tab Ý thức lớp — mọi em đang học + em nào xác nhận cấp bậc được (lý do khi không). */

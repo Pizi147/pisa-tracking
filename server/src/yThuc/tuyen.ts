@@ -1351,7 +1351,12 @@ export const docTuyenEm = (p: Principal, sid: number): (() => unknown)[] => [() 
  * (`em{id}`), lần xử lý chờ Head / chờ thực hiện / xin thu hồi / chờ Trao đổi với PH, tình hình còn mở. MỘT lô `dungTuyenLo` cùng lời gọi bảng (không gọi
  * `/tuyen/:loai/:khoa` từng dòng — mockup v31 mục 7); khối Tuyến đầy đủ vẫn tải khi bung.
  */
-export function chuoiYThucLop(p: Principal, b: Pick<BangYThucLop, 'nhom' | 'choBaoPh' | 'choThuHoi' | 'dongThoiGian' | 'tinhHinh' | 'sosMo'>): TomTuyen[] {
+type BangCoTuyen = Pick<BangYThucLop, 'nhom' | 'choBaoPh' | 'choThuHoi' | 'dongThoiGian' | 'tinhHinh' | 'sosMo'>;
+export function chuoiYThucLop(p: Principal, b: BangCoTuyen): TomTuyen[] {
+  const keys = khoaYThucLop(b);
+  return keys.length ? dungTuyenLo(p, keys).map(tomTat) : [];
+}
+export function khoaYThucLop(b: BangCoTuyen): KhoaTuyen[] {
   const em = new Set<number>(), xl = new Set<number>();
   for (const x of [...Object.values(b.nhom).flat(), ...b.choBaoPh, ...b.choThuHoi]) {
     if (x.viPhamCho.some((v) => v.trangThai !== 'cho_duyet')) em.add(x.studentId);
@@ -1359,10 +1364,9 @@ export function chuoiYThucLop(p: Principal, b: Pick<BangYThucLop, 'nhom' | 'choB
     if (x.thuHoi?.cho) xl.add(x.thuHoi.id);
   }
   for (const x of b.dongThoiGian) if (x.loai === 'xu-ly' && x.dangCho) xl.add(x.id);   // PR-D: cả lần TVV đã báo mà họp chưa xong
-  const keys: KhoaTuyen[] = [...[...em].map((id) => ({ loai: 'vi_pham' as const, khoa: `em${id}` })), ...[...xl].map((id) => ({ loai: 'vi_pham' as const, khoa: String(id) })),
+  return [...[...em].map((id) => ({ loai: 'vi_pham' as const, khoa: `em${id}` })), ...[...xl].map((id) => ({ loai: 'vi_pham' as const, khoa: String(id) })),
     ...b.tinhHinh.filter((x) => x.trangThai === 'mo').map((x) => ({ loai: 'tinh_hinh' as const, khoa: String(x.id) })),
     ...[...new Set(b.sosMo.map((x) => x.luot))].map((id) => ({ loai: 'phoi_hop' as const, khoa: String(id) }))];   // PR-D: hạn các lượt SOS → màu số trên tab (lượt chỉ tải khi mở tab)
-  return keys.length ? dungTuyenLo(p, keys).map(tomTat) : [];
 }
 
 /** Bảng nhiều em (Phối hợp SOS lớp / em): chuỗi chấm theo lượt — một lô cho cả bảng. */

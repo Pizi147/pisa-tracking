@@ -11,7 +11,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 /** Trần lượt mạng lần mở đầu, mọi vai — mức đạt được (đích kế hoạch 6 / 8; chỗ cao hơn có lý do ở `ban-giao-dot-28b2.md`). */
 const TRAN = {
   yThucHv: 6, baiTrenLop: 6, baoPh: 12, viecBaoPh: 8,
-  roster: 10, cham: 6, dsLuot: 6, bangLuot: 6, yThucLop: 6,
+  roster: 8, cham: 6, dsLuot: 6, bangLuot: 8, yThucLop: 10,
   luot: 6, lichTest: 6,
   tongQuan: 8, tongQuanKem: 8, tvvEm: 8, nguoiChon: 8,
 };

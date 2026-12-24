@@ -2,12 +2,12 @@ import { db, theoLo } from '../db.ts';
 import {
   NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, laDongLs, quaHanBaoPh, viPhamDangCho, soTenVi, ngayTheoGioVN,
   type NhomEm, type TrangThaiVp, soTenViet } from '../../../shared/domain/index.ts';
-import { VAI_PHIA_TVV, boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
+import { VAI_PHIA_TVV, boVaiCx, can, duyetYThuc, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
 import { notFound } from '../util.ts';
 import { khoiPhucDuoc, requireViewClass } from './access.ts';
-import { daVaoLan, emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
+import { daVaoLan, docTrangThai, emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { violationsOfStudents } from './violations.ts';
 import { LY_DO_NHAC_ROI_SQL, SUA_LA_GVCN_SQL, nhanChoSua, coTheGhi, coTheSuaHan, nhanTrangThaiBaoPh } from './baoPhTvv.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
@@ -315,6 +315,28 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
   return out;
 }
 
+const docSosMo = (ids: readonly number[]) => (ids.length ? db().prepare(`SELECT DISTINCT x.student_id AS hv, x.attempt_id AS luot FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled'
+        WHERE x.status = 'pending' AND x.student_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids)) as { hv: number; luot: number }[] : []);
+/** Đợt 28b (`docTruoc`): câu đọc của `bangYThucLop` không chờ nhau. */
+export function docBangYThucLop(p: Principal, classId: number, homNay = demoToday()): (() => unknown)[] {
+  const ids = emCuaLop(classId), trang = () => trangThaiYThuc(ids, homNay);
+  if (!ids.length) return [];
+  return [...docTrangThai(ids, homNay), () => tenTvvCacEm(ids, trang().get(ids[0])?.gvcnId ?? 0),
+    ...docDongThoiGian(ids, trang, () => ({ danhDauChuoi: true, giuLoTrinhCu: lopDayDu().get(classId)?.status === 'finished', p, homNay, kqHop: true })),
+    () => { if (dongBaoPhMoi(ids).some((r) => r.trang_thai === 'mo')) napTruocPhamVi(ids); }, () => tinhHinhCuaEm(p, ids, homNay), () => docSosMo(ids)];
+}
+/** Tên, mã, TVV các em + tên GVCN `gvcnId` (câu con hằng). */
+const tenTvvCacEm = (ids: readonly number[], gvcnId: number): any[] => {
+  const ra: any[] = [];
+  for (let i = 0; i < ids.length; i += 400) {
+    const lo = ids.slice(i, i + 400);
+    ra.push(...db().prepare(
+      `SELECT s.id, s.full_name, s.student_code, u.full_name AS tvv, s.consultant_user_id AS tvv_id, (SELECT full_name FROM users WHERE id = ?) AS gvcn
+         FROM students s LEFT JOIN users u ON u.id = s.consultant_user_id WHERE s.id IN (${lo.map(() => '?').join(',')})`,
+    ).all(gvcnId, ...lo) as any[]);
+  }
+  return ra;
+};
 export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()): BangYThucLop {
   const cls = db().prepare('SELECT id, code, status FROM classes WHERE id = ?').get(classId) as any;
   if (!cls) throw notFound('Không tìm thấy lớp');
@@ -325,15 +347,9 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
   /* Em đang học ở lớp cùng GVCN — tên GVCN đi kèm câu đọc tên em (câu con hằng, không thêm câu). */
   const gvcnId = ids.length ? trang.get(ids[0])?.gvcnId ?? 0 : 0;
   let gvcn: string | null = null;
-  for (let i = 0; i < ids.length; i += 400) {
-    const lo = ids.slice(i, i + 400);
-    for (const r of db().prepare(
-      `SELECT s.id, s.full_name, s.student_code, u.full_name AS tvv, s.consultant_user_id AS tvv_id, (SELECT full_name FROM users WHERE id = ?) AS gvcn
-         FROM students s LEFT JOIN users u ON u.id = s.consultant_user_id WHERE s.id IN (${lo.map(() => '?').join(',')})`,
-    ).all(gvcnId, ...lo) as any[]) {
-      info.set(r.id, { ten: r.full_name, ma: r.student_code, tvv: r.tvv ?? null, tvvId: r.tvv_id ?? null });
-      gvcn = r.gvcn ?? null;
-    }
+  for (const r of tenTvvCacEm(ids, gvcnId)) {
+    info.set(r.id, { ten: r.full_name, ma: r.student_code, tvv: r.tvv ?? null, tvvId: r.tvv_id ?? null });
+    gvcn = r.gvcn ?? null;
   }
   const nhom = Object.fromEntries(NHOM_EM.map((k) => [k, [] as DongEm[]])) as Record<NhomEm, DongEm[]>;
   const giaoCho = new Map<number, number>();   // em → người được giao việc Trao đổi với PH đang mở (N58)
@@ -399,8 +415,7 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
     catLs: dong.length > dongGui.length,
     tinhHinh,
     /* PR-D: số HV trên tab "Tình hình học tập" (lượt SOS chỉ tải khi mở tab) — còn việc phối hợp chờ làm = lượt chưa xong (`coordinationSummary`). */
-    sosMo: ids.length ? db().prepare(`SELECT DISTINCT x.student_id AS hv, x.attempt_id AS luot FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled'
-        WHERE x.status = 'pending' AND x.student_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids)) as { hv: number; luot: number }[] : [],
+    sosMo: docSosMo(ids),
     coTheBao: can(boVaiCx(p), PERMISSIONS.VIOLATION_RECORD, { classId }),   // A3-06: CX hỏi như TVV (N52), không mẫu GV báo
     coTheHoi: p.roleKeys.some((k) => VAI_PHIA_TVV.has(k)) || coTheDuyet,   // N52: CX hỏi tình hình như TVV
   };
@@ -430,8 +445,9 @@ export function hangCuaEm(p: Principal, em: EmYThuc, ten: string, maHv: string, 
  *  Hạn hiệu lực trừ ngày tạm dừng như panel TVV. */
 function baoPhMoiNhat(p: Principal, ids: readonly number[], homNay: string, giaoCho?: Map<number, number>): Map<number, NonNullable<DongEm['baoPh']>> {
   const out = new Map<number, NonNullable<DongEm['baoPh']>>();
-  const khoang = khoangTamDung(ids), gioHan = gioHanLo();
-  for (const r of dongBaoPhMoi(ids)) {
+  const khoang = khoangTamDung(ids), gioHan = gioHanLo(), dong = dongBaoPhMoi(ids);
+  if (dong.some((r) => r.trang_thai === 'mo')) napTruocPhamVi(ids);   // `coTheGhi` hỏi phạm vi từng em
+  for (const r of dong) {
       const han = hanBaoPhHieuLuc(r.han, 'vi_pham', khoang[r.student_id], r.han_chon);
       if (r.trang_thai === 'mo' && r.phu_trach_id != null) giaoCho?.set(r.student_id, r.phu_trach_id);
       out.set(r.student_id, {

@@ -16,13 +16,13 @@ import {
   activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
 } from '../permissions.ts';
 import { ASSESSED_SKILLS, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
-import { classScoreSheet, conBaiCanCham, listAttempts, type MonDoiLich } from '../fasttrack/attempts.ts';
+import { classScoreSheet, conBaiCanCham, docClassScoreSheet, listAttempts, type MonDoiLich } from '../fasttrack/attempts.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { finalLenFt } from '../fasttrack/mt0.ts';
-import { allProgrammes, cheDoCua, isRatioClass, programmeOfClass, regularSheet, type CheDo } from '../normal/regular.ts';
+import { allProgrammes, cheDoCua, docRegularSheet, dongLopLuoi, isRatioClass, programmeOfClass, regularSheet, type CheDo } from '../normal/regular.ts';
 import { quaHanNhapDiem, skillScoreDeadline, weekInfo } from '../platform/week.ts';
 import { addDays } from '../util.ts';
 import { overdueScoreBai, rowsFor } from '../worklist/metrics.ts';
@@ -90,9 +90,7 @@ export function chamSheet(
 function bangCham(
   p: Principal, classId: number, opts: { periodId?: number | null; kind?: string | null; attemptNo?: number }, today: string, quaViec = false,
 ) {
-  const cls = db()
-    .prepare('SELECT c.*, b.name AS branch_name FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.id = ?')
-    .get(classId) as any;
+  const cls = dongLopLuoi(classId);
   if (!cls) throw notFound('Không tìm thấy lớp');
   const chung = {
     classId, classCode: cls.code as string, branchName: cls.branch_name as string,
@@ -101,13 +99,19 @@ function bangCham(
   };
   /* PR-MT0: MT0 ở lớp thường chấm band — lưới FT chỉ các MT0 của lớp (tuỳ chọn tuần). */
   if (opts.kind === 'mt0') {
-    return { ...chung, mode: 'ielts_band' as const, ft: classScoreSheet(p, classId, { theo: 'mt0', periodId: opts.periodId ?? null }, today, quaViec), thuong: null };
+    return { ...chung, mode: 'ielts_band' as const, ft: classScoreSheet(p, classId, chonFt(opts), today, quaViec), thuong: null };
   }
   if (isRatioClass(classId)) {
     return { ...chung, mode: 'ratio' as const, thuong: regularSheet(p, classId, opts.kind ?? undefined, today, opts.attemptNo, undefined, quaViec), ft: null };
   }
-  return { ...chung, mode: 'ielts_band' as const, ft: classScoreSheet(p, classId, opts.attemptNo ? { theo: 'luot', attemptNo: opts.attemptNo } : opts.periodId ?? null, today, quaViec), thuong: null };
+  return { ...chung, mode: 'ielts_band' as const, ft: classScoreSheet(p, classId, chonFt(opts), today, quaViec), thuong: null };
 }
+type ChonBang = { periodId?: number | null; kind?: string | null; attemptNo?: number };
+const chonFt = (o: ChonBang) => (o.kind === 'mt0' ? { theo: 'mt0' as const, periodId: o.periodId ?? null }
+  : o.attemptNo ? { theo: 'luot' as const, attemptNo: o.attemptNo } : o.periodId ?? null);
+/** Đợt 28b (`docTruoc`): câu đọc của `chamSheet` không chờ nhau — nơi gọi khai kèm chính `chamSheet` (hoặc hàm bọc nó). */
+export const docChamSheet = (p: Principal, classId: number, o: ChonBang, today: string = demoToday()): (() => unknown)[] =>
+  (o.kind !== 'mt0' && isRatioClass(classId) ? docRegularSheet(p, classId, o.kind ?? undefined, today, o.attemptNo) : docClassScoreSheet(p, classId, chonFt(o), today));
 
 // ---------------------------------------------------------------- Khối 1 · Test quá hạn chấm
 

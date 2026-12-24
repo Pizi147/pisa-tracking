@@ -44,11 +44,12 @@ import {
 } from './ketQuaHuy.ts';
 import { chuanHoaNguoiThucHien } from '../cases/nguoiThucHien.ts';
 import { caseCuaLuot } from '../cases/caseLop.ts';
-import { allProgrammes, chuongTrinhCuaLuot, chuongTrinhTyLeCuaLuot, evaluateRegular, isRatioClass, maCtCuaLuot, nguongDatLop, refreshRegularOutcome } from '../normal/regular.ts';
+import { allProgrammes, chuongTrinhCuaLuot, chuongTrinhTyLeCuaLuot, dongLopLuoi, evaluateRegular, isRatioClass, maCtCuaLuot, nguongDatLop, refreshRegularOutcome } from '../normal/regular.ts';
 import { HV_DANG_HOC_SQL, LOP_CON_VIEC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { lamMoiDiemBanChup } from '../loTrinh/banChup.ts';
 import { dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
 import { lichMtCua } from '../classes/schedule.ts';
+import { lan } from '../classes/dongHocVien.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { sExCuaHv } from '../cham/sExpert.ts';
 import { tuanKnSql, MT0_THEO_EM_SQL, MT_THEO_EM_SQL, dauVaoTuMt0, finalLenFt } from './mt0.ts';
@@ -3025,20 +3026,71 @@ export type ChonLuotFT = { theo: 'tuan'; periodId: number | null } | { theo: 'lu
   /** PR-MT0: các MT0 của lớp thường (lưới band ở lớp chấm tỷ lệ), tuỳ chọn một tuần. */
   | { theo: 'mt0'; periodId: number | null };
 
+const chonLuoi = (c: number | null | ChonLuotFT): ChonLuotFT => (c !== null && typeof c === 'object' ? c : { theo: 'tuan', periodId: c });
+/** Các lượt của lưới FT (`classScoreSheet`). `periodId`: tuần có thật, null = không lọc tuần. */
+function luotLuoiFt(classId: number, trangThaiLop: string, lopThuong: boolean, chon: ChonLuotFT, periodId: number | null): any[] {
+  const params: unknown[] = [classId];
+  /* MT0-THEO-EM (chủ SP 06/11): lưới MT0 của lớp FT = MT0 em mang từ lớp thường (`class_id` vẫn lớp cũ — quyền, hạn theo lớp cũ). */
+  const mt0TheoEm = chon.theo === 'mt0' && !lopThuong;
+  /* MT-CU-CHUYEN-LOP (chủ SP 02/12): bảng theo lượt của lớp đang học có cả MT em thi ở lớp FT cũ (chỉ xem, ghi lớp cũ — `lopCu`). Bảng tuần (lịch thi của lớp) giữ lớp lúc thi. */
+  const mtTheoEm = chon.theo === 'luot' && trangThaiLop !== 'finished';
+  let sql = `${ATTEMPT_SELECT} WHERE ${mt0TheoEm ? `a.id IN (SELECT id FROM (${MT0_THEO_EM_SQL('?')}))`
+    : mtTheoEm ? `a.id IN (SELECT id FROM assessment_attempts WHERE class_id = ?1 UNION SELECT id FROM (${MT_THEO_EM_SQL('?1')}))` : 'a.class_id = ?'} AND a.status != 'cancelled'`;
+  /* Lỗi chủ SP 28/10: lớp đang học chỉ hiện lượt hiện tại (lộ trình mới nhất, em đang học hoặc Tạm dừng); lớp đã kết thúc (Lưu trữ) giữ đủ lịch sử. */
+  if (trangThaiLop !== 'finished') sql += ` AND ${LUOT_HIEN_TAI_SQL('a', 's', true)}`;
+  /*
+   * LỌC THEO LỊCH TỪNG KỸ NĂNG, KHÔNG THEO TUẦN CỦA CẢ ĐỢT.
+   *
+   * RLW thi tuần này còn Speaking tuần sau thì đợt HOÀN TẤT ở tuần sau. Lọc theo
+   * `a.planned_period_id` như bản trước làm cả đợt biến mất khỏi bảng tuần này — giáo viên
+   * mở ra thấy trống trong khi đang có ba bài phải chấm.
+   *
+   * Quy ước "kết quả của đợt thuộc tuần hoàn tất" KHÔNG đổi. Chỗ này chỉ quyết định
+   * HÀNG NÀO HIỆN RA ĐỂ CHẤM.
+   */
+  if (periodId) {
+    /* TD5: IN (… UNION …) thay OR + EXISTS — hai nhánh đều đi chỉ mục tuần (idx_attempt_period, idx_attempt_skills_period).
+       DON-LUONG K6: vế ba — em có dấu "-" của tuần này mà mọi kỹ năng đã dời (chỉ mục idx_scores_no_show) vẫn có hàng ở tuần gốc,
+       ô "Vắng → W? MON" như em dời một phần. */
+    sql += ` AND a.id IN (
+      SELECT a2.id FROM assessment_attempts a2 WHERE a2.planned_period_id = ?
+      UNION SELECT ask.attempt_id FROM attempt_skills ask WHERE ask.planned_period_id = ? AND ask.required = 1
+      UNION SELECT sc.attempt_id FROM assessment_scores sc WHERE sc.no_show_period_id = ?
+    )`;
+    params.push(periodId, periodId, periodId);
+  } else if (chon.theo === 'luot') {
+    sql += ` AND a.kind = 'mock' AND a.attempt_no = ?`;
+    params.push(chon.attemptNo);
+  }
+  /* PR-MT0: lưới MT0 chỉ MT0; lưới FT theo tuần không có MT0 (MT0 gắn lớp thường — lớp FT chỉ hiện ở lượt `mt:0`). */
+  if (chon.theo === 'mt0') sql += ` AND a.kind = 'mt0'`;
+  sql += ' ORDER BY s.full_name';
+  return db().prepare(sql).all(...params) as any[];
+}
+/** Đợt 28b (`docTruoc`): câu đọc của `classScoreSheet` không chờ nhau — nơi gọi khai kèm chính hàm bảng. */
+export function docClassScoreSheet(p: Principal, classId: number, chonVao: number | null | ChonLuotFT, today: string = demoToday()): (() => unknown)[] {
+  const chon = chonLuoi(chonVao), lop = lopDayDu().get(classId);
+  if (!lop) return [];
+  const tuan = () => (chon.theo !== 'luot' && chon.periodId && tuanTheoId([chon.periodId]).has(chon.periodId) ? chon.periodId : null);
+  const luot = lan(() => luotLuoiFt(classId, lop.status, isRatioClass(classId), chon, tuan())), ids = () => luot().map((a) => a.id as number);
+  const khi = (f: () => unknown) => () => { if (luot().length) f(); };
+  return [...docBundle(ids), khi(() => dotHoanTatMany(ids(), today)), khi(() => tuanVangCu(ids())), khi(() => pendingView(0, '')), khi(() => giaoCham()),
+    khi(() => luot().some((a) => nenCoNhanXetMt({ kind: a.kind, lichSu: false }) && (editableSkills(p, a.class_id, ENTRY_SKILLS, luotQuyen(a, today)).length || giuOCu(p, a.class_id))) && laMtMoiNhatCuaEm(ids())),
+    () => docGvChamCot(p, classId, dotGvCham(tuan(), luot().map((a) => a.attempt_no as number)))];
+}
+
 /** Bảng nhập điểm theo lớp × tuần kế hoạch, hoặc lớp × số lượt MT (`ChonLuotFT`). */
 export function classScoreSheet(
   p: Principal, classId: number, chonVao: number | null | ChonLuotFT, today: string = demoToday(),
   /** Đợt 3 (N287 ③): `chamSheet` đã cho xem qua việc Nhập điểm người xem theo dõi — bỏ kiểm xem lớp; ô sửa vẫn theo quyền người xem. */
   quaViec = false,
 ) {
-  const chon: ChonLuotFT = chonVao !== null && typeof chonVao === 'object' ? chonVao : { theo: 'tuan', periodId: chonVao };
+  const chon = chonLuoi(chonVao);
   if (chon.theo === 'luot' && !(Number.isInteger(chon.attemptNo) && chon.attemptNo > 0)) {
     throw badRequest('Số lượt MT không hợp lệ.');
   }
-  const conn = db();
   const emBoTro = emChiXemBoTro(p, classId);   // GV-CU-BO-TRO [XM-2]
-  const cls = conn.prepare('SELECT c.*, b.name AS branch_name FROM classes c JOIN branches b ON b.id=c.branch_id WHERE c.id=?')
-    .get(classId) as any;
+  const cls = dongLopLuoi(classId);
   if (!cls) throw notFound('Không tìm thấy lớp');
   /* Kiểm quyền TRƯỚC mọi truy vấn dữ liệu HV (PR-DL). */
   /* LOP-THUONG-QUYEN: lưới MT0 — GV Speaking chấm S chéo mở được ở lớp thường cùng chi nhánh (`kind`). */
@@ -3053,45 +3105,8 @@ export function classScoreSheet(
     throw badRequest('Lớp thường dùng bảng điểm riêng (số câu đúng / tổng số câu), không dùng bảng điểm Mock Test.');
   }
   const period = chon.theo !== 'luot' && chon.periodId
-    ? (conn.prepare('SELECT * FROM report_periods WHERE id = ?').get(chon.periodId) as any) : null;
-
-  const params: unknown[] = [classId];
-  /* MT0-THEO-EM (chủ SP 06/11): lưới MT0 của lớp FT = MT0 em mang từ lớp thường (`class_id` vẫn lớp cũ — quyền, hạn theo lớp cũ). */
-  const mt0TheoEm = chon.theo === 'mt0' && !lopThuong;
-  /* MT-CU-CHUYEN-LOP (chủ SP 02/12): bảng theo lượt của lớp đang học có cả MT em thi ở lớp FT cũ (chỉ xem, ghi lớp cũ — `lopCu`). Bảng tuần (lịch thi của lớp) giữ lớp lúc thi. */
-  const mtTheoEm = chon.theo === 'luot' && cls.status !== 'finished';
-  let sql = `${ATTEMPT_SELECT} WHERE ${mt0TheoEm ? `a.id IN (SELECT id FROM (${MT0_THEO_EM_SQL('?')}))`
-    : mtTheoEm ? `a.id IN (SELECT id FROM assessment_attempts WHERE class_id = ?1 UNION SELECT id FROM (${MT_THEO_EM_SQL('?1')}))` : 'a.class_id = ?'} AND a.status != 'cancelled'`;
-  /* Lỗi chủ SP 28/10: lớp đang học chỉ hiện lượt hiện tại (lộ trình mới nhất, em đang học hoặc Tạm dừng); lớp đã kết thúc (Lưu trữ) giữ đủ lịch sử. */
-  if (cls.status !== 'finished') sql += ` AND ${LUOT_HIEN_TAI_SQL('a', 's', true)}`;
-  /*
-   * LỌC THEO LỊCH TỪNG KỸ NĂNG, KHÔNG THEO TUẦN CỦA CẢ ĐỢT.
-   *
-   * RLW thi tuần này còn Speaking tuần sau thì đợt HOÀN TẤT ở tuần sau. Lọc theo
-   * `a.planned_period_id` như bản trước làm cả đợt biến mất khỏi bảng tuần này — giáo viên
-   * mở ra thấy trống trong khi đang có ba bài phải chấm.
-   *
-   * Quy ước "kết quả của đợt thuộc tuần hoàn tất" KHÔNG đổi. Chỗ này chỉ quyết định
-   * HÀNG NÀO HIỆN RA ĐỂ CHẤM.
-   */
-  if (period) {
-    /* TD5: IN (… UNION …) thay OR + EXISTS — hai nhánh đều đi chỉ mục tuần (idx_attempt_period, idx_attempt_skills_period).
-       DON-LUONG K6: vế ba — em có dấu "-" của tuần này mà mọi kỹ năng đã dời (chỉ mục idx_scores_no_show) vẫn có hàng ở tuần gốc,
-       ô "Vắng → W? MON" như em dời một phần. */
-    sql += ` AND a.id IN (
-      SELECT a2.id FROM assessment_attempts a2 WHERE a2.planned_period_id = ?
-      UNION SELECT ask.attempt_id FROM attempt_skills ask WHERE ask.planned_period_id = ? AND ask.required = 1
-      UNION SELECT sc.attempt_id FROM assessment_scores sc WHERE sc.no_show_period_id = ?
-    )`;
-    params.push(period.id, period.id, period.id);
-  } else if (chon.theo === 'luot') {
-    sql += ` AND a.kind = 'mock' AND a.attempt_no = ?`;
-    params.push(chon.attemptNo);
-  }
-  /* PR-MT0: lưới MT0 chỉ MT0; lưới FT theo tuần không có MT0 (MT0 gắn lớp thường — lớp FT chỉ hiện ở lượt `mt:0`). */
-  if (chon.theo === 'mt0') sql += ` AND a.kind = 'mt0'`;
-  sql += ' ORDER BY s.full_name';
-  const attempts = conn.prepare(sql).all(...params) as any[];
+    ? (db().prepare('SELECT * FROM report_periods WHERE id = ?').get(chon.periodId) as any) : null;
+  const attempts = luotLuoiFt(classId, cls.status, lopThuong, chon, period?.id ?? null);
 
   const kq = {
     classId, classCode: cls.code, branchName: cls.branch_name,
