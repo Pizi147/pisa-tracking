@@ -10651,6 +10651,9 @@ await runDot26VangTests({ check, checkAsync, assert, assertThrows, conn, P, TODA
 /* Đợt 27 (N422, N432, N433, N434): gom sửa lỗi. */
 const { runPrDot27Tests } = bocTep('prDot27', await import('./prDot27.tests.ts'));
 await runPrDot27Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 28c: mở app kèm số chờ duyệt, chi nhánh, bằng chứng Case. */
+const { runPrDot28cTests } = bocTep('prDot28c', await import('./prDot28c.tests.ts'));
+await runPrDot28cTests({ check, checkAsync, assert, conn } as any);
 /* N430: hạn việc của BPXL = Chủ nhật tuần giao việc; ô giờ để trống là 23:59. */
 const { runHanBpxlTests } = bocTep('hanBpxl', await import('./hanBpxl.tests.ts'));
 await runHanBpxlTests({ check, assert, conn, P } as any);

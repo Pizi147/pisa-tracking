@@ -101,7 +101,7 @@ export async function runPrCpMoAppTests(t: YThucTestKit) {
   } finally { globalThis.fetch = goc; Date.now = gocNow; }
 
   check('MO-APP-4 · nối đúng chỗ: phiên tải qua getChung; khung App tải trước Tổng quan theo CHUỖI URL (không theo đối tượng session)', () => {
-    assert(/getChung<Session>\('\/demo\/session'\)/.test(doc('web/src/lib/session.tsx')), 'reload phải dùng getChung');
+    assert(/getChung<Session>\(phienRef\.current\?\.authenticated \? '\/demo\/session' : DUONG_PHIEN_KEM\)/.test(doc('web/src/lib/session.tsx')), 'reload phải dùng getChung');
     const app = doc('web/src/App.tsx');
     assert(/\[location\.pathname, gocTq, duongViec\]/.test(app), 'deps của taiTruocKem phải là [pathname, gocTq, duongViec]');
   });

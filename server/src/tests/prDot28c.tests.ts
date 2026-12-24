@@ -1,0 +1,155 @@
+/**
+ * PHÉP KIỂM ĐỢT 28c · VIỆC 6 — mở app bớt lời gọi: `/demo/session?kem=1` kèm số chờ duyệt + chi nhánh, `/cases/:id` kèm bằng chứng.
+ * Máy chủ: phần kèm giống từng chữ câu trả lời của GET lẻ, đủ vai, qua Turso giả. Web: nạp vào bản nhớ, không giữ số của người trước hay trước lần ghi.
+ */
+import type Database from 'libsql';
+import { tepDbDangDung } from './banSaoDb.ts';
+import { moTursoGia } from './prDot19.tests.ts';
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+const DEM = '/yeu-cau/dem?cuaToi=1', CN = '/ref/branches';
+
+export async function runPrDot28cTests(t: YThucTestKit) {
+  const { checkAsync, assert, conn } = t as any;
+  const dbMod: any = await import('../db.ts');
+  const { createApp } = await import('../app.ts');
+  const { createSession, SESSION_COOKIE } = await import('../auth.ts');
+  console.log('\nĐỢT 28c · Việc 6 · Mở app kèm số chờ duyệt, chi nhánh, bằng chứng Case');
+
+  const gia = await moTursoGia(tepDbDangDung());
+  const moi: Database.Database = dbMod.moKetNoiTurso(gia.url, 'gia');
+  const may = createApp().listen(0);
+  const goi = async (token: string, url: string) => {
+    dbMod.datKetNoiChoPhepKiem(moi);
+    await gia.dem();
+    try {
+      const r = await fetch(`http://127.0.0.1:${(may.address() as any).port}/api${url}`, { headers: { cookie: `${SESSION_COOKIE}=${token}` } });
+      return { ma: r.status, json: await r.json() as any, luot: (await gia.dem()).luot as number };
+    } finally { dbMod.datKetNoiChoPhepKiem(conn); }
+  };
+  const moc = () => { conn.prepare("UPDATE moc_he_thong SET luc = ?, ngay = (SELECT value FROM demo_config WHERE key = 'demo_date') WHERE khoa LIKE 'quet:%'").run(new Date().toISOString()); };
+  const s = (x: unknown) => JSON.stringify(x);
+  const nguoi = conn.prepare(`SELECT r.key AS vai, MIN(ur.user_id) AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+    WHERE ur.status = 'active' AND u.status = 'active' GROUP BY r.key`).all() as { vai: string; id: number }[];
+
+  try {
+    await checkAsync('KEM-1 · phiên `?kem=1` từng vai: phần kèm = đúng GET lẻ, số chờ duyệt chỉ cho người duyệt; không `kem` thì phiên như cũ; lần hai không thêm lượt mạng', async () => {
+      const sai: string[] = [];
+      let coDem = 0;
+      assert(nguoi.length >= 5, `chỉ có ${nguoi.length} vai để thử`);
+      for (const { vai, id } of nguoi) {
+        const token = createSession(id);
+        moc();
+        await goi(token, '/demo/session'); await goi(token, '/demo/session?kem=1');
+        const [thuong, kem, dem, cn] = [await goi(token, '/demo/session'), await goi(token, '/demo/session?kem=1'), await goi(token, DEM), await goi(token, CN)];
+        const { kem: phan, ...con } = kem.json;
+        const boGio = (x: any) => s({ ...x, bayGio: 0 });
+        if (thuong.json.kem !== undefined || boGio(con) !== boGio(thuong.json)) sai.push(`${vai}: phiên khác bản không kèm`);
+        if (s(phan?.[CN]) !== s(cn.json)) sai.push(`${vai}: chi nhánh kèm ${s(phan?.[CN])} ≠ ${s(cn.json)}`);
+        const duyet = !!thuong.json.nav.workApprove;
+        if (duyet) coDem++;
+        if (duyet ? s(phan?.[DEM]) !== s(dem.json) : DEM in phan) sai.push(`${vai}: số chờ duyệt kèm ${s(phan?.[DEM])} ≠ ${s(dem.json)}`);
+        if (kem.luot > thuong.luot) sai.push(`${vai}: ${thuong.luot} → ${kem.luot} lượt mạng`);
+      }
+      assert(coDem > 0 && coDem < nguoi.length, 'phải có cả vai duyệt lẫn vai không duyệt');
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('KEM-2 · chưa đăng nhập: `?kem=1` không kèm gì', async () => {
+      const r = await goi('khong-co', '/demo/session?kem=1');
+      assert(r.json.authenticated === false && !('kem' in r.json), s(r.json));
+    });
+
+    await checkAsync('KEM-3 · /cases/:id kèm bằng chứng = đúng GET /attachments, mọi vai; người xem được Case mà không xem được tệp thì không kèm', async () => {
+      const ca = conn.prepare(`SELECT id FROM sos_cases ORDER BY id LIMIT 1`).get().id as number;
+      const duong = `/attachments?ownerType=sos_case&ownerId=${ca}`;
+      const tep = conn.prepare(`INSERT INTO attachments (owner_type, owner_id, kind, display_name, url, uploaded_by, created_at)
+        VALUES ('sos_case', ?, 'link', 'thử 28c', 'https://example.com/a', ?, '2026-01-05T03:00:00.000Z')`).run(ca, nguoi[0].id).lastInsertRowid;
+      const chu = conn.prepare('SELECT owner_user_id AS o FROM sos_cases WHERE id = ?').get(ca).o;
+      const sai: string[] = [];
+      let kemDuoc = 0, hep = 0;
+      try {
+        for (const { vai, id } of nguoi) for (const giu of [false, true]) {
+          conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(giu ? id : chu, ca);
+          const token = createSession(id);
+          const [c, a] = [await goi(token, `/cases/${ca}`), await goi(token, duong)];
+          if (c.ma !== 200) { if ('kem' in c.json) sai.push(`${vai}: ${c.ma} mà có kèm`); continue; }
+          if (a.ma === 200) { kemDuoc++; if (s(c.json.kem?.[duong]) !== s(a.json)) sai.push(`${vai}: kèm ≠ GET lẻ`); if (!a.json.rows.length) sai.push(`${vai}: không thấy tệp vừa thêm`); }
+          else { hep++; if ('kem' in c.json) sai.push(`${vai}: GET tệp ${a.ma} mà Case vẫn kèm`); }
+        }
+      } finally {
+        conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(chu, ca);
+        conn.prepare('DELETE FROM attachments WHERE id = ?').run(tep);
+      }
+      assert(kemDuoc > 0 && hep > 0, `ca vô nghĩa: ${kemDuoc} vai có kèm, ${hep} vai xem Case mà không xem tệp`);
+      assert(!sai.length, sai.join('\n      '));
+    });
+  } finally {
+    dbMod.datKetNoiChoPhepKiem(conn);
+    may.close(); moi.close(); await gia.dong();
+  }
+
+  /* ---- web ---- */
+  const api = await import('../../../web/src/lib/api.ts');
+  const ua = await import('../../../web/src/lib/useApi.ts');
+  const goc = globalThis.fetch, gocNow = Date.now;
+  let cho: { url: string; tra: (b: unknown) => void }[] = [];
+  globalThis.fetch = ((url: string) => new Promise((res) => { cho.push({ url, tra: (b) => res({ ok: true, status: 200, text: async () => s(b) } as Response) }); })) as typeof fetch;
+  const soGoi = (p: string) => cho.filter((c) => c.url === `/api${p}`).length;
+  const tra = (p: string, b: unknown) => { const i = cho.findIndex((c) => c.url === `/api${p}`); assert(i >= 0, `không có lời gọi đang chờ ${p}`); cho.splice(i, 1)[0].tra(b); };
+  const batDau = () => { api.invalidateAll(); cho = []; };
+  const phien = (cn: number) => ({ authenticated: true, kem: { [CN]: [{ id: cn }], [DEM]: { cho: cn } } });
+  const TEP = '/attachments?ownerType=sos_case&ownerId=7';
+  try {
+    await checkAsync('KEM-4 · web nạp phần kèm: badge và ô chi nhánh không gọi riêng (chi nhánh giữ cả sau 10 s), phiên trả ra không còn `kem`', async () => {
+      batDau();
+      const p = ua.getChung<any>(ua.DUONG_PHIEN_KEM); tra(ua.DUONG_PHIEN_KEM, phien(1));
+      assert(!('kem' in await p), 'phiên còn mang `kem`');
+      try {
+        Date.now = () => gocNow() + 60_000;
+        ua.taiTruoc(DEM);
+        const cn = await ua.taiVaNho<{ id: number }[]>(CN);
+        assert(cho.length === 0 && cn?.d[0].id === 1, `còn ${cho.map((c) => c.url)}`);
+      } finally { Date.now = gocNow; }
+    });
+
+    await checkAsync('KEM-5 · đổi tài khoản / góc nhìn / đăng xuất: bản kèm của người trước mất hết; phiên cũ về muộn không ghi đè', async () => {
+      batDau();
+      const cu = ua.getChung<any>(ua.DUONG_PHIEN_KEM); tra(ua.DUONG_PHIEN_KEM, phien(1)); await cu;
+      const muon = ua.getChung<any>(ua.DUONG_PHIEN_KEM);
+      api.invalidateAll();
+      tra(ua.DUONG_PHIEN_KEM, phien(1)); await muon;
+      for (const d of [CN, DEM]) { ua.taiTruoc(d); assert(soGoi(d) === 1, `${d}: vẫn dùng bản của người trước`); tra(d, []); }
+    });
+
+    await checkAsync('KEM-6 · duyệt xong: số chờ duyệt gọi lại ngay; phiên bắt đầu trước lần ghi về sau không đặt số cũ', async () => {
+      batDau();
+      const p = ua.getChung<any>(ua.DUONG_PHIEN_KEM); tra(ua.DUONG_PHIEN_KEM, phien(3)); await p;
+      api.invalidate('/yeu-cau');
+      ua.taiTruoc(DEM); assert(soGoi(DEM) === 1, 'duyệt xong phải gọi lại'); tra(DEM, { cho: 2 });
+      batDau();
+      const cham = ua.getChung<any>(ua.DUONG_PHIEN_KEM);
+      await new Promise((r) => setTimeout(r, 3));
+      const ghi = api.api.post('/x', {}); tra('/x', {}); await ghi;
+      tra(ua.DUONG_PHIEN_KEM, phien(3)); await cham;
+      ua.taiTruoc(DEM); assert(soGoi(DEM) === 1, 'có lần ghi giữa chừng mà vẫn dùng số kèm'); tra(DEM, {});
+    });
+
+    await checkAsync('KEM-7 · Case: bằng chứng đi kèm không gọi riêng; vừa thêm tệp thì gọi lại; máy chủ không kèm thì gọi lẻ như cũ', async () => {
+      batDau();
+      const mo = async (b: unknown) => { const x = ua.taiVaNho<any>('/cases/7'); tra('/cases/7', b); return (await x)!.d; };
+      const d = await mo({ id: 7, kem: { [TEP]: { rows: [1] } } });
+      assert(s(d) === '{"id":7}', s(d));
+      ua.taiTruoc(TEP); assert(soGoi(TEP) === 0, 'vẫn gọi riêng');
+      api.invalidate('/attachments');
+      ua.taiTruoc(TEP); assert(soGoi(TEP) === 1, 'thêm tệp xong phải gọi lại'); tra(TEP, { rows: [1, 2] });
+      batDau();
+      await mo({ id: 7 });
+      ua.taiTruoc(TEP); assert(soGoi(TEP) === 1, 'không kèm thì gọi lẻ'); tra(TEP, { rows: [] });
+      /* Hook (`batDauTai`) mở Case khác cùng số đầu: `/cases/70` không nạp nhầm `/cases/7`. */
+      batDau();
+      const k = ua.taiVaNho<any>('/cases/70'); tra('/cases/70', { id: 70, kem: { [TEP]: { rows: [9] } } }); await k;
+      ua.taiTruoc(TEP); assert(soGoi(TEP) === 1, 'nạp nhầm Case'); tra(TEP, { rows: [] });
+    });
+  } finally { batDau(); globalThis.fetch = goc; Date.now = gocNow; }
+}

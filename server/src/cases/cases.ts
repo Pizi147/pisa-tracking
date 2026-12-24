@@ -2579,7 +2579,8 @@ export function kiemXemCase(p: Principal, caseId: number) {
   return { c, ivCuaCase, giu };
 }
 
-export function caseDetail(p: Principal, caseId: number) {
+/** `docKem` (Đợt 28c): câu đọc nơi gọi cần ngay sau đó (bằng chứng kèm Case) — đi chung lượt mạng với các câu của Case. */
+export function caseDetail(p: Principal, caseId: number, docKem: readonly (() => unknown)[] = []) {
   const conn = db();
   const { c, ivCuaCase, giu } = kiemXemCase(p, caseId);
   /* logic-cham-case PR3: KHÔNG ghi mốc PA quy chế ở lượt đọc — mốc điền ở đường ghi lịch (`henDienMoc`) + hàm đêm `doi-chieu-so`. */
@@ -2674,7 +2675,7 @@ export function caseDetail(p: Principal, caseId: number) {
     () => coTenSos && docSoMt(), () => c.owner_user_id && docTen(c.owner_user_id), () => c.reported_by && docTen(c.reported_by),
     () => c.goc_programme_code || ctCuaCase(docLoTrinh()?.programme_code, c.eff_cycle_id), () => lichSuDieuChinhCuaCase(caseId), () => theCuaDoiTuong('intervention', idPa), () => theCuaDoiTuong('sos_case', [caseId]), () => docTheKq(),
     () => (c.status !== 'done' ? chanHoanThanhCua(caseId) : coTheMoLaiCase(p, c) && chanMoLai(c)), () => sosCaseState(caseId), () => tepCuaNhieu('case_intervention', idPa), () => tomChaSosCuaHv(c.eff_student_id), () => tamDungTuCua(docHv()),
-    () => luotCuaCase(caseId), () => doiChuCua(p, caseId), () => milestonesOf(caseId), () => boTroCuaCase([caseId]),
+    () => luotCuaCase(caseId), () => doiChuCua(p, caseId), () => milestonesOf(caseId), () => boTroCuaCase([caseId]), ...docKem,
     ...idPa.flatMap((id) => {
       const mot = (fn: (iv: any) => unknown) => moiPa((iv) => iv.id === id && fn(iv));
       return [mot(docMiniTest), mot((iv) => quaHanXemLai(iv) && docDaGhiKy(iv)), mot((iv) => quyenPaTheoVaiTro(p, iv, c) || hanGvCuGhiPa(p, iv)), mot((iv) => choChonPa(iv) && duLieuChonPa(p, iv))];
