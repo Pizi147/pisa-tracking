@@ -1784,6 +1784,8 @@
   .tq-v8 .bang > thead > tr > th { height: 40px; padding: 0 14px; }
   .tq-v8 .bang > tbody > tr > td, .tq-v8 .bang > tbody > tr:has([data-phu-odiem]:not(:empty)) > td { height: 60px; padding: 8px 14px; }
   .bang > tbody > tr:has([data-phu-odiem]:not(:empty)) > td { height: 64px; }
+  /* Đợt 26: ô môn ghi "→ W3 SEP" / "vắng W2 SEP" cao thêm một dòng 16 — ô môn khác cùng hàng chừa đúng chỗ đó, các ô nhập thẳng hàng. Panel canh trên, không cần. */
+  .luoi-thuong:not([data-pn] *) .bang > tbody > tr:has(> td[data-kieu="diem-ti-le"] [data-phu-odiem]:not(:empty)) > td[data-kieu="diem-ti-le"]:not(:has([data-phu-odiem]:not(:empty))) { padding-bottom: 22px; }
   .bang[data-day] > tbody > tr > td { font-size: 14px; }
   /* Bảng tra cứu dài (`Bang chat`, BAND-QUY-DOI): hàng 32 px ở ≥ 640 px; điện thoại giữ 44 px cho vùng chạm. */
   @media (min-width: 640px) { .bang[data-chat] > tbody > tr > td { height: 32px; padding-top: 4px; padding-bottom: 4px; } }

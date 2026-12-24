@@ -82,6 +82,11 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(/daNhap: cs\.filter\(\(c\) => c\.band !== null \|\| !!c\.noShow\)/.test(mk), 'Fast Track không đổi');
   });
 
+  check('D26-2d · web: hàng có ô ghi "→ W3 SEP" / "vắng W2 SEP" thì ô môn khác cùng hàng chừa đúng chỗ dòng đó — các ô nhập đứng thẳng hàng (bảng canh giữa dọc, NH9)', () => {
+    const css = docWeb('web/src/index.css');
+    assert(/\.luoi-thuong:not\(\[data-pn\] \*\) \.bang > tbody > tr:has\(> td\[data-kieu="diem-ti-le"\] \[data-phu-odiem\]:not\(:empty\)\) > td\[data-kieu="diem-ti-le"\]:not\(:has\(\[data-phu-odiem\]:not\(:empty\)\)\) \{ padding-bottom: \d+px; \}/.test(css), 'luật chừa chỗ dòng phụ');
+  });
+
   check('D26-3a · web: hộp Mock có nút "Vắng → …" ngay dưới ô, ⋯ không lặp "Vắng"; "Bỏ vắng, về …" ở ⋯ của cả ô tuần cũ và ô thi bù', () => {
     const hop = docWeb('web/src/modules/fasttrack/HopNhapDiemHop.tsx');
     assert(d.chuBoVang('W2 SEP') === 'Bỏ vắng, về W2 SEP' && d.chuBoVang(null) === 'Bỏ vắng', 'chữ Bỏ vắng');
