@@ -61,6 +61,9 @@ Nhỏ, làm cùng 24b, trừ dòng ghi "máy chủ".
 | 29 | Tìm tên HV ở Công việc chưa ra dòng Chuyển lớp của BPXL (đợt cuối) | 24b | dòng dựng ở `worklist/giaoViec.ts`: thêm `tenHv` cho `khopTimViec` |
 | 30 | Hộp Lưu phân công: tên việc "Chuyển lớp · Đổi GV" xuống hai dòng vì cột hẹp (đợt cuối) | 24b | độ rộng cột |
 | 31 | `OBaoPh`, `BaoPhDu` không còn nơi dùng (đợt cuối) | 24b | gỡ ở `yThuc/BangLan.tsx` |
+| 32 | Công việc: dòng "Báo cáo PH" của cả lớp để trống dòng tên phía trên (đợt cuối) | ảnh 22b | dòng việc cả lớp |
+| 33 | Cuối khoá: thông báo "Đã hoàn tác" che nút Chốt ở góc phải dưới (đợt cuối) | ảnh 22b | chỗ đặt thông báo khi trang có thanh chân |
+| 34 | Panel Cuối khoá: ô Bước tiếp cắt chữ "Tạm dừng / Kết thúc học", cần 157 px mà ô 106 (đợt cuối) | 22b | cột Bước tiếp của panel |
 
 Theo dõi, chưa phải lỗi: một phiên cloud gặp `SQLITE_INTERRUPT` một lần khi chạy hai sqld cùng lúc, ở cách lưu CŨ, chạy lại không gặp. Log bản thật có dòng này thì xem tiếp.
 
