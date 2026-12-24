@@ -20,3 +20,19 @@ Chọn bước SOS (N434), chi tiết ở mục "Chờ PTA" của `docs/superpow
 - Khẩn cấp đang bật vẫn giữ nền và viền đỏ.
 - Vai dài ở hộp chọn người tự xuống dưới tên, không cắt chữ.
 - Ô Phụ trách của Case, chip người ở ô chọn nhiều và dòng Theo dõi của Meeting để như cũ, ngoài kế hoạch.
+
+## 25/12
+
+Sửa SOS tự khép (#3452), không đổi hình:
+
+- Đổi bước SOS theo mức hay số MT mà bước mới còn việc mở thì việc chính ở lại, không tự sang "xong". Trên bản chép có một lượt từng bị.
+
+Đợt 28a, lưu gửi gộp (N437):
+
+- Head dời MT2 vượt MT3 bị chặn, đúng luật N239. Web hiện nay có lúc cho qua vì đọc sai tên một cột khi chạy Turso.
+- Nhận số lượt mạng đã đo dù vài thao tác chưa tới đích kế hoạch. Ghi vi phạm nhiều HV, sửa kết quả PA, tạo và sửa việc giao tay chưa gộp.
+
+Đợt 28c, mở app (N437):
+
+- Đến lượt quét yêu cầu thì số chờ duyệt vẫn hỏi riêng, để màn đầu không phải chờ.
+- Không gom tiếp câu đọc lúc hàm vừa dậy: phần lợi còn lại nhỏ, phải sửa chỗ nhận phiên đăng nhập.
