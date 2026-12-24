@@ -76,6 +76,7 @@
 .lx-tich3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 20px; }
 .lx-noi { display: grid; gap: 6px; } .lx-noi li { position: relative; padding-left: 16px; line-height: 23px; } .lx-noi li::before { content: ''; position: absolute; left: 2px; top: 9px; width: 5px; height: 5px; border-radius: 50%; background: var(--text-faint); }
 .lx-goi { display: flex; align-items: center; gap: 10px; } .lx-goi b { flex: 1; min-width: 0; }
+.lx-dk { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-variant-numeric: tabular-nums; } .lx-dk i { font-style: normal; font-size: 13px; color: var(--text-dim); }
 .lx-form3.hai { grid-template-columns: repeat(2, minmax(130px, 240px)); }
 .lx-kem { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
 .lx-gc { font-size: 15px; line-height: 23px; } .lx-gc .phu { margin-right: 4px; }

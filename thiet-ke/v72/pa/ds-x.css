@@ -2,7 +2,9 @@
 .dx-sel { width: auto; }
 .lx-lop { font-weight: 500; }
 .dx-lops { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.dx-lops button { display: grid; min-width: 168px; padding: 8px 14px; border-radius: 8px; background: var(--surface); } .dx-lops button:hover { background: var(--surface-2); }
+.dx-lops button:not(.nut) { display: grid; min-width: 168px; padding: 8px 14px; border-radius: 8px; background: var(--surface); } .dx-tvv { display: grid; gap: 6px; justify-items: start; align-content: start; } .dx-tvv > .lx-nhac { padding: 4px 14px; }
+.dx-so-mo { min-width: 40px; text-align: center; padding: 6px 10px; border-radius: 6px; } .dx-so-mo:hover { background: var(--surface-3, var(--surface-2)); text-decoration: underline; }
+.dx-lops button:not(.nut):hover { background: var(--surface-2); }
 .dx-lops [aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--accent-line); background: var(--surface-2); }
 .dx-bang td { height: 46px; } .dx-bang th:first-child, .dx-bang td:first-child { padding-right: 8px; }
 .dx-pc { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 32px; align-items: start; }
