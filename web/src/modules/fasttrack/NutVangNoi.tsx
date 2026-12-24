@@ -5,10 +5,14 @@
 import { chuNutVang, type VangRa } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 
-export function NutVangNoi({ vangRa, onBam }: { vangRa: VangRa; onBam: () => void }) {
+export function NutVangNoi({ vangRa, onBam, trongHop = false, tat = false }: {
+  vangRa: VangRa; onBam: () => void; tat?: boolean;
+  /** Hộp nhập điểm Mock đã neo tại ô: nút đứng trong hộp, không nổi. */
+  trongHop?: boolean;
+}) {
   const { homNay } = useNgayNghiepVu();
   return (
-    <button type="button" tabIndex={-1} className={`nut-vang nut-vang-noi ${vangRa.kq === 'doi' ? '' : 'nut-vang-huy'}`}
+    <button type="button" tabIndex={-1} disabled={tat} className={`nut-vang ${trongHop ? '' : 'nut-vang-noi'} ${vangRa.kq === 'doi' ? '' : 'nut-vang-huy'}`}
       onMouseDown={(e) => e.preventDefault()} onClick={onBam}>{chuNutVang(vangRa, homNay)}</button>
   );
 }

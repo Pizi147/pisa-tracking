@@ -1,6 +1,7 @@
 /**
  * PHÉP KIỂM ĐỢT 26 (N410, mockup `thiet-ke/v65/ghi-vang.html`) — ghi vắng bằng dấu "-":
  *  V1 `vangSeRa` nói trước ĐÚNG kết quả ghi thật; máy chủ gắn `vangRa` cho người ghi được, không cho người chỉ xem · `oVang` ô trống ở tuần mới.
+ *  V3 Hộp nhập điểm Mock: nút "Vắng → …" thấy ngay trong hộp, ⋯ "Bỏ vắng, về …" ở cả tuần thi bù và đúng tuần về thật.
  *  V2 Ô lớp thường: gõ / xoá ra lệnh gì (`lenhDau`), ô tuần khác, các số "còn trống" khớp nhau; web vẽ theo `oVang`, nút nổi `NutVangNoi`.
  * Mỗi ca dựng trạng thái bằng hàm máy chủ thật trong một giao dịch rồi cuộn lại.
  */
@@ -18,6 +19,8 @@ export async function runDot26VangTests(t: YThucTestKit) {
   /* W1 NOV 2026 (02–08/11) là tuần thi; TRONG / BU / QUA = thứ Tư của W, W+1, W+2. */
   const WS = '2026-11-02', W1S = '2026-11-09', W2S = '2026-11-16', W3S = '2026-11-23';
   const TRONG = '2026-11-04', BU = '2026-11-11', QUA = '2026-11-18';
+
+  const docWeb = (f: string) => fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..'), f), 'utf8').replace(/\r\n/g, '\n');
 
   check('D26-1a · vangSeRa: chưa có tuần → null · lớp đã kết thúc → không dự thi · lớp thường dời mãi · Mock lần 2 huỷ; chữ nút nói trước kết quả', () => {
     const v = (o: object) => d.vangSeRa({ thuong: false, lan: 0, tuanThi: WS, homNay: TRONG, ketThuc: false, ...o });
@@ -68,9 +71,8 @@ export async function runDot26VangTests(t: YThucTestKit) {
   });
 
   check('D26-2b · web: ô lớp thường vẽ theo oVang, ra lệnh theo lenhDau; nút nổi giữ con trỏ, ngoài thứ tự Tab; lưới và màn một kỹ năng đếm "đã nhập" / ô tuần khác đúng', () => {
-    const doc = (f: string) => fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..'), f), 'utf8').replace(/\r\n/g, '\n');
-    const se = doc('web/src/modules/fasttrack/ScoreEntry.tsx'), lt = doc('web/src/modules/cham/LuoiThuong.tsx'), mk = doc('web/src/modules/cham/MotKyNang.tsx');
-    const nut = doc('web/src/modules/fasttrack/NutVangNoi.tsx');
+    const se = docWeb('web/src/modules/fasttrack/ScoreEntry.tsx'), lt = docWeb('web/src/modules/cham/LuoiThuong.tsx'), mk = docWeb('web/src/modules/cham/MotKyNang.tsx');
+    const nut = docWeb('web/src/modules/fasttrack/NutVangNoi.tsx');
     assert(/oVang\(/.test(lt) && /lenhDau\(/.test(se) && !/cell\.dau \?\? cell\.tuanDoiTu/.test(se), 'ô vẽ theo oVang, lệnh theo lenhDau');
     assert(/tabIndex=\{-1\}/.test(nut) && /onMouseDown=\{\(e\) => e\.preventDefault\(\)\}/.test(nut) && /chuNutVang\(/.test(nut) && /<NutVangNoi/.test(se), 'nút nổi');
     assert(/oTrongTuanThuong\(/.test(lt), '"Còn trống" của lưới đi qua oTrongTuanThuong');
@@ -78,6 +80,15 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(/daNhap: rs\.filter\(\(r\) => ketQuaCua\(r, k\)\?\.score != null \|\| !!lichCua\(r, k\)\?\.khongDuThi\)/.test(mk), 'lớp thường: chỉ "không dự thi" là xong');
     /* Fast Track giữ nguyên: "-" ở lượt MT là xong ở tuần đó. */
     assert(/daNhap: cs\.filter\(\(c\) => c\.band !== null \|\| !!c\.noShow\)/.test(mk), 'Fast Track không đổi');
+  });
+
+  check('D26-3a · web: hộp Mock có nút "Vắng → …" ngay dưới ô, ⋯ không lặp "Vắng"; "Bỏ vắng, về …" ở ⋯ của cả ô tuần cũ và ô thi bù', () => {
+    const hop = docWeb('web/src/modules/fasttrack/HopNhapDiemHop.tsx');
+    assert(d.chuBoVang('W2 SEP') === 'Bỏ vắng, về W2 SEP' && d.chuBoVang(null) === 'Bỏ vắng', 'chữ Bỏ vắng');
+    assert(/<NutVangNoi trongHop/.test(hop), 'nút trong hộp');
+    assert(/nhanVang && !nutVang \? \[\{ key: 'vang'/.test(hop), '⋯ không lặp "Vắng" khi hộp có nút');
+    assert(/\(vang \|\| thiBu\) && cell\.daChot!\.goDuoc \? \[\{ key: 'bo-vang', nhan: chuBoVang\(/.test(hop), '"Bỏ vắng" ở ⋯ cả tuần thi bù');
+    assert((hop.match(/t\('Bỏ vắng'\)/g) ?? []).length === 0, 'không còn nút "Bỏ vắng" thứ hai trong thân hộp');
   });
   if (!conn) return;
 
@@ -276,5 +287,20 @@ export async function runDot26VangTests(t: YThucTestKit) {
     regular.saveRegularScore(QL, b.aid, 'listening', { score: 20, total: 40 }, QUA);
     const xong = so(W2S, W2, QUA);
     assert(xong.lich === 0 && xong.luoi === 0 && xong.hang === false && xong.no === 0, `có điểm ${JSON.stringify(xong)}`);
+  }));
+
+  check('D26-3b · Mock: vắng lần 1 rồi "Bỏ vắng, về W1 NOV" ở tuần thi bù về đúng tuần đó; vắng lần 2 nút nói huỷ, ghi xong bài huỷ thật, Bỏ vắng không hứa đổi tuần', () => thu(() => {
+    const a = luotSach();
+    assert(d.chuNutVang(oMock(QL, a, 'reading', TRONG).vangRa, TRONG) === 'Vắng → W2 NOV', 'lần 1');
+    attempts.saveScore(QL, a, 'reading', { noShow: true }, TRONG);
+    let o = oMock(QL, a, 'reading', BU);
+    assert(o.daChot.goDuoc && o.daChot.doiSang === 'W2 NOV' && d.chuBoVang(o.daChot.tuTuan) === 'Bỏ vắng, về W1 NOV', `ô thi bù ${JSON.stringify(o.daChot)}`);
+    attempts.saveScore(QL, a, 'reading', { noShow: false }, BU);
+    assert(ky(a, 'reading').planned_period_id === W && ky(a, 'reading').absence_move_count === 0, 'về đúng tuần đã nói');
+    attempts.saveScore(QL, a, 'reading', { noShow: true }, TRONG);
+    assert(d.chuNutVang(oMock(QL, a, 'reading', BU).vangRa, BU) === 'Vắng → huỷ bài', 'lần 2');
+    attempts.saveScore(QL, a, 'reading', { noShow: true }, BU);
+    o = oMock(QL, a, 'reading', BU);
+    assert(ky(a, 'reading').sit_status === 'cancelled' && !o.vangRa && o.daChot.goDuoc && o.daChot.doiSang === null, `huỷ thật ${JSON.stringify(o.daChot)}`);
   }));
 }

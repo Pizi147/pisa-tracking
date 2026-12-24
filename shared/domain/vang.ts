@@ -81,6 +81,9 @@ export function cauVangRa(mon: string, v: VangRa, tuanThi: string | null, homNay
   return tuanThi && laMtCuKyNang(tuanThi, homNay) ? t('Đã qua 2 tuần: huỷ bài {mon}', { mon }) : t('Lớp đã kết thúc: huỷ bài {mon}', { mon });
 }
 
+/** ĐỢT 26 — mục ⋯ gỡ vắng; `tuan` = tuần bài về (null: bài không đổi tuần, hoặc giữ lịch vì buổi đã có điểm). */
+export const chuBoVang = (tuan: string | null): string => (tuan ? t('Bỏ vắng, về {tuan}', { tuan }) : t('Bỏ vắng'));
+
 /**
  * ĐỢT 26 — ô lớp thường ĐÃ GHI VẮNG vẽ gì ở tuần đang xem: tuần có dấu → "-" và "→ tuần mới"; tuần khác (bài đã sang) → ô TRỐNG và "vắng tuần cũ";
  * Không dự thi (không dời) → "-". `movedFromStart` = thứ Hai của tuần có dấu.
