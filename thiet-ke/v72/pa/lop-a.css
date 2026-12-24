@@ -37,6 +37,11 @@
 .lop-a-cc, .lop-a-o { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .lop-a-chan { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .lop-a-chan:empty { display: none; }
+.lop-a-giao { width: 100%; margin: 10px 0 14px; border-collapse: collapse; font-size: 15px; line-height: 1.6; text-align: left; }
+.lop-a-giao th, .lop-a-giao td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.lop-a-giao thead th { padding: 0 12px 6px 0; font-size: 13px; font-weight: 500; color: var(--text-dim); }
+.lop-a-giao tbody th { font-weight: 600; }
+.lop-a-giao :is(th, td):last-child { padding-right: 0; text-align: right; white-space: nowrap; }
 .lop-a-nhieu { display: flex; flex-wrap: wrap; gap: 8px; }
 .lop-a-noi { margin: 0; padding-left: 20px; list-style: disc; display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
 .lop-a-hoi { line-height: 1.55; max-width: 62ch; }

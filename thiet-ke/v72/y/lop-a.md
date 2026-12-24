@@ -39,12 +39,12 @@ Agent đóng GVCN và TVV đều chọn 1. Lấy thêm từ 3 "Lưu, sang HV k�
 | 1 Ba HV cần trước | không có | 0 | | 8 TVV ghi, sang kế (3 HV) | ~9 | 4 |
 | 2 Kỹ năng kéo xuống | 3 | 1 | | 9a Hỏi / 9b Trả lời / 9c Thấy | 3 / 3 / 1–2 | 3 / 3 / 1 |
 | 3 SOS: bước, Case, PA, HV kế | ~9 | 4 | | 10 Lệch nhịp, nhắc | không có | 2 |
-| 4 Ô điểm trống (4 ô) | 3 | 2 | | 11 Chuyển ba HV + Hoàn tác | 10 | 7 + 1 |
-| 5a Ghi / 5b Xử lý vi phạm | 4 / 4 | 4 / 2 | | 12 Chốt Cuối khoá (5 HV) | 11 (3 HV) | 7 |
+| 4 Ô điểm trống (4 ô) | 3 | 2 | | 11 Chuyển ba HV + Hoàn tác | 10 | 8 + 1 |
+| 5a Ghi / 5b Xử lý vi phạm | 4 / 4 | 4 / 2 | | 12 Chốt Cuối khoá (5 HV) | 11 (3 HV) | 8 |
 | 6a Tiến độ lớp / 6b một HV | 2 / 3 | 1 / 3 | | 13 Lớp đã kết thúc | 3 | 0 (đã ở trang) |
 | 7a Báo cáo ba HV / 7b Đặt nhanh | 5 / 2–4 | 5 / 2 (chừa HV có SOS, vi phạm) | | 14 Hồ sơ HV, quay lại | 3 | 4, đúng dòng, đúng lọc |
 
-Không bớt được: 5a, 6b, 7a, 9a, 9b. Luồng 14 thêm một bấm vì dòng HV giờ mở tại chỗ; hồ sơ nằm trong khối đó và ở ⋯.
+Không bớt được: 5a, 6b, 7a, 9a, 9b. Luồng 11, 12 tính cả hộp việc sẽ giao. Luồng 14 thêm một bấm vì dòng HV giờ mở tại chỗ; hồ sơ nằm trong khối đó và ở ⋯.
 
 ## 5. Đối chiếu mục 4 kế hoạch
 
@@ -55,17 +55,17 @@ Không bớt được: 5a, 6b, 7a, 9a, 9b. Luồng 14 thêm một bấm vì dòn
 | Lượt mới nhất, Đạt gần nhất, SOS từng mức | gộp vào khối nhịp lớp |
 | Việc cần làm theo loại, quá hạn, Đã nhận / Sắp chuyển, Đọc bàn giao | gộp vào Cần chú ý và nhãn cạnh tên HV |
 | Tổng hợp, Điểm Test, mở dưới dòng | gộp vào một bảng; Nhập điểm lọc sẵn HV còn ô trống |
-| Chuyển lớp + bàn giao, Tạm dừng, Huỷ chuyển, Quay lại học, chọn nhiều | có; Kết thúc học: **chưa vẽ**, giữ như web |
+| Chuyển lớp + bàn giao, Tạm dừng, Huỷ chuyển, Quay lại học, chọn nhiều | có; chốt Cuối khoá và chuyển lớp đều hiện hộp việc sẽ giao, "Chỉ chốt" / "Chỉ chuyển lớp" để không giao (N367, N390); Kết thúc học: **chưa vẽ**, giữ như web |
 | Ý thức, Tình hình, Tiến độ, Phân tích, Báo cáo PH, Cuối khoá, Tổng kết | có; Ý thức gom vi phạm và hỏi đáp vào một tab |
 | + Học viên, sửa thông tin cả lớp, đổi GV tại lớp | **chưa vẽ**; đang có ở Học viên & Lớp, giữ như web |
 | Báo cáo: chỉ tiếng Anh, PDF từng HV | **chưa vẽ**; giữ nút như web |
-| Lộ trình FT, Đề xuất sửa, sửa KQ thi cũ | **bỏ** ở đây: việc hiếm, làm trong Hồ sơ HV |
-| Xoá lớp, xoá HV | **bỏ** ở đây: hiếm và nguy hiểm, để ở Học viên & Lớp |
+| Lộ trình FT, Đề xuất sửa | trong ⋯ của HV: "Lịch MT" (tên web đang dùng), "Đề xuất sửa" (GV) · sửa KQ thi cũ: **chưa vẽ**, giữ ở Hồ sơ HV |
+| Xoá lớp | trong ⋯ của lớp, Leader thấy; lớp đã có HV thì chỉ sang Kết thúc lớp như web · xoá HV: **chưa vẽ**, giữ như web |
 
 ## 6. Đổi luật (gắn nhãn trên màn)
 
-- **A1** Nay TVV chỉ ghi khi có việc báo PH → ghi trao đổi lúc nào cũng được, ghi xong thì mọi việc báo PH đang chờ của HV đó tự xong. Một cuộc gọi nói đủ vi phạm, điểm, lịch thi.
-- **A2** Nay người chốt tự chọn bước tiếp và lớp mới → điền sẵn theo Final, tích rồi chốt, đổi được tại dòng.
+- **A1** Nay TVV ghi ở từng việc Trao đổi với PH, chưa có việc thì phải tạo Task trước → ghi trao đổi lúc nào cũng được, ghi xong thì mọi việc báo PH đang chờ của HV đó tự xong. Một cuộc gọi nói đủ vi phạm, điểm, lịch thi.
+- **A2** Nay bước tiếp đã điền sẵn theo Final, lớp mới phải tự chọn → lớp mới cũng điền sẵn, tích rồi chốt, đổi được tại dòng.
 
 ## 7. Skill, điểm
 
