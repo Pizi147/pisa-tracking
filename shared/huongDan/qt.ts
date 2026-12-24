@@ -40,6 +40,12 @@ const VIEC_QT: ViecHd[] = [
     tuKhac: ['hạn mặc định', 'kỳ vọng', 'ngưỡng', 'band', 'deadline', 'threshold', 'expectation'],
   },
   {
+    id: 'hang-muc', ten: 'Thêm, đổi tên, ẩn hạng mục công việc', nhom: 'khac',
+    loiChinh: { man: 'quan-tri', chu: 'Tài khoản › Quản trị hệ thống › Hạng mục', duong: '/quan-tri', chi: QT_TAB },
+    buoc: ['Tab <b>Hạng mục</b>: chọn hạng mục lớn bên trái, bấm <b>+ Thêm hạng mục</b>, gõ tên, chọn nơi dùng.', 'Bấm tên để đổi; mũi tên để xếp thứ tự; <b>Ẩn</b> khi không dùng nữa (việc cũ giữ nguyên hạng mục).'],
+    tuKhac: ['hạng mục', 'nhóm việc', 'loại việc', 'category'],
+  },
+  {
     id: 'xoa-lop', ten: 'Xoá lớp', nhom: 'hv',
     loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › ⋯ › Xoá lớp' },
     buoc: ['Mở hồ sơ lớp, bấm <b>⋯</b> đầu trang › <b>Xoá lớp</b>.', 'Bấm <b>Xoá lớp</b> — lớp vào Đã xoá, Hoàn tác ngay hoặc Khôi phục trong 30 ngày. Lớp đã có dữ liệu: dùng Kết thúc lớp.'],
@@ -56,13 +62,13 @@ const VIEC_QT: ViecHd[] = [
 export const HD_QT: HuongDan = {
   viec: [],
   lam: [...HD_QL.lam!.map((v) => (KHONG_CHI_VIEC.includes(v.id) ? { ...v, loiChinh: boChi(v.loiChinh) } : v)), ...VIEC_QT],
-  tuan: HD_QL.tuan!.map((n) => (n.nhip === 'Khi có' ? { ...n, viec: [...n.viec, 'tai-khoan', 'quyen', 'chuong-trinh', 'cau-hinh', 'xoa-lop', 'xoa-hv'] } : n)),
+  tuan: HD_QL.tuan!.map((n) => (n.nhip === 'Khi có' ? { ...n, viec: [...n.viec, 'tai-khoan', 'quyen', 'chuong-trinh', 'cau-hinh', 'hang-muc', 'xoa-lop', 'xoa-hv'] } : n)),
   vaiKhac: HD_QL.vaiKhac!.filter((v) => v.cua !== 'việc của Quản trị'),
   man: [
     ...HD_QL.man.filter((m) => m.id !== 'quan-tri').map((m) => (m.id === 'tong-quan' ? { ...m, muc: m.muc.map((x) => (KHONG_CHI.includes(x.id) ? boChi(x) as MucHd : x)) } : m)),
     {
       id: 'quan-tri', ten: 'Quản trị hệ thống', duong: ['/quan-tri'],
-      dangO: { cau: 'Tài khoản, quyền; cấu hình hệ thống (chương trình, chi nhánh, band, hạn, Case & SOS); thùng rác đã xoá.', truoc: { chu: 'Tổng quan', duong: '/' } },
+      dangO: { cau: 'Tài khoản, quyền; cấu hình hệ thống (chương trình, chi nhánh, band, hạn, hạng mục, Case & SOS); thùng rác đã xoá.', truoc: { chu: 'Tổng quan', duong: '/' } },
       khongLam: [{ ten: 'Duyệt đề xuất PA, chuyển lớp', den: { chu: 'Công việc › Chờ duyệt', duong: '/cong-viec' } }],
       muc: [
         { id: 'qt-qt-loc', ten: 'Tìm tài khoản', buoc: ['Ô tìm theo tên, mã, email; lọc <b>Chi nhánh</b>, <b>Vai trò</b>, <b>Kỹ năng</b>.', 'Chip <b>Chưa có vai trò</b> · <b>Chưa có email</b> · <b>Chưa có kỹ năng</b>: tài khoản cần bổ sung.'] },

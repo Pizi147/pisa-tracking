@@ -9,14 +9,20 @@ import { useToast } from '../../ui/Toast.tsx';
 import { chuanHangMuc, lonCuaHangMuc, mucNhoCua, NHOM_VIEC_LABEL, tenNoiNho, type NhomViec as NhomCv } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
-/** Mục tự thêm (`task_groups`). `n` = số việc (sau lọc) — chỉ có khi đọc từ `/mgmt-tasks`. */
-export type NhomViec = { id: number; ten: string; thuTu: number; an: boolean; branchId: number | null; khoa: string | null; coTheSua: boolean; n?: number;
+/** Mục tự thêm (`task_groups`). */
+export type NhomViec = { id: number; ten: string; thuTu: number; an: boolean; branchId: number | null; khoa: string | null; coTheSua: boolean;
   /** `hang_muc` lưu ở việc thuộc mục này (null = Vận hành). */ hangMuc: string | null; /** Tên chi nhánh của mục riêng chi nhánh. */ tenCn: string | null };
 
 /** Chỗ một việc tay nằm (N427): `hangMuc` + `groupId` (mục tự thêm) — gửi CẢ hai; cả hai null = Vận hành › Khác. */
 export type Noi = { hangMuc: string | null; groupId: number | null; tenLoai: string | null };
 /** Thứ tự năm hạng mục lớn (mockup v69): hộp chọn và Quản trị. */
 export const NHOM_HM: readonly NhomCv[] = ['van-hanh', 'y-thuc', 'ho-so', 'cham-diem', 'case-hoc-thuat'];
+/** `/mgmt-tasks/nhom?dem=1`: `dem` = số việc giao tay đang mở theo khoá của `mucNhoCua`; vai không xem bảng Vận hành thì không có. */
+export type DsNhom = { rows: NhomViec[]; dem?: Record<string, number> };
+/** ▲ ▼ còn mục để đổi chỗ không — cùng luật với máy chủ (`suaNhom`): cùng hạng mục lớn, cùng phạm vi, cùng lớp (khởi đầu / tự thêm), đang hiện. */
+export const coKe = (ds: readonly NhomViec[], g: NhomViec, huong: -1 | 1): boolean => (huong < 0 ? ds.slice(0, ds.indexOf(g)) : ds.slice(ds.indexOf(g) + 1))
+  .some((x) => x.an === g.an && x.branchId === g.branchId && !x.khoa === !g.khoa && lonCuaHangMuc(x.hangMuc) === lonCuaHangMuc(g.hangMuc));
+export const MuiTen = ({ h }: { h: 'len' | 'xuong' }) => <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"><path d={h === 'len' ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'} /></svg>;
 
 /** Chip "Hạng mục" (N427, mockup v69): bấm → hộp hai cột (năm hạng mục lớn │ mục nhỏ). Bấm cột trái chỉ đổi cột phải; bấm mục nhỏ là chọn và đóng. Mục tự thêm đọc khi mở hộp (một GET). */
 export function ChipHangMuc({ noi, onDoi, branchId }: { noi: Noi; onDoi: (v: Noi) => void; /** Việc đã có chi nhánh: chỉ mục dùng chung + của chi nhánh đó. */ branchId?: number | null }) {
@@ -64,12 +70,11 @@ export function ChipHangMuc({ noi, onDoi, branchId }: { noi: Noi; onDoi: (v: Noi
  * · + Thêm hạng mục (dòng gõ cuối danh sách). Mỗi thao tác lưu ngay + Hoàn tác 10 giây. Máy chủ trả lại danh sách → vẽ ngay; bảng tải lại khi đóng hộp (nếu đã đổi).
  * Chỉ mục của Vận hành (`hangMuc` null); mục của hạng mục lớn khác sửa ở Quản trị › Hạng mục.
  */
-export function HopNhomViec({ neo, nhom: dau, branchId, onDong }: {
-  neo: RefObject<HTMLElement | null>; nhom: readonly NhomViec[]; branchId: number | null;
+export function HopNhomViec({ neo, nhom: dau, dem = {}, branchId, onDong }: {
+  neo: RefObject<HTMLElement | null>; nhom: readonly NhomViec[]; dem?: DsNhom['dem']; branchId: number | null;
   /** `doi`: có thay đổi → bảng tải lại một lần. */ onDong: (doi: boolean) => void;
 }) {
   const toast = useToast();
-  const dem = useRef(new Map(dau.map((g) => [g.id, g.n ?? 0]))).current;
   const [tatCa, setDs] = useState<readonly NhomViec[]>(dau);
   const ds = tatCa.filter((g) => !g.hangMuc);
   const [sua, setSua] = useState<{ id: number | 'moi'; ten: string } | null>(null);
@@ -111,7 +116,6 @@ export function HopNhomViec({ neo, nhom: dau, branchId, onDong }: {
       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); luuTen(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setSua(null); setLoi(null); } }} />
   );
   const DONG = 'grid min-h-[48px] grid-cols-[minmax(0,1fr)_64px_auto] items-center gap-1.5 border-t py-1.5 pl-3 pr-2 text-sm first:border-t-0 sm:grid-cols-[minmax(0,1fr)_64px_72px_30px_30px_auto]';
-  const muiTen = (h: 'len' | 'xuong') => <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"><path d={h === 'len' ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'} /></svg>;
   return (
     <HopNeo neo={neo} nhan={t('Hạng mục của Vận hành')} rong={520} onNgoai={() => onDong(daDoi.current)} lop="grid gap-3 p-0">
       <div className="flex items-start gap-3 border-b px-4 py-3" style={{ borderColor: 'var(--line)' }}>
@@ -123,8 +127,7 @@ export function HopNhomViec({ neo, nhom: dau, branchId, onDong }: {
       </div>
       <div className="grid gap-3 px-4 pb-4">
         <div className="grid overflow-clip rounded-khung border" style={{ borderColor: 'var(--line)' }}>
-          {hien.map((g, i) => {
-            const cung = (j: number) => hien[j] && hien[j].an === g.an && hien[j].branchId === g.branchId;
+          {hien.map((g) => {
             const dangSua = sua?.id === g.id;
             return (
               <div key={g.id} className={DONG} style={{ borderColor: 'var(--line)' }}>
@@ -133,7 +136,7 @@ export function HopNhomViec({ neo, nhom: dau, branchId, onDong }: {
                     {g.ten}{g.an && <span className="ml-2 rounded border px-1.5 text-xs font-medium text-dim" style={{ borderColor: 'var(--line-strong)' }}>{t('đã ẩn')}</span>}
                   </span>
                 )}
-                <span className="whitespace-nowrap text-right text-xs tabular-nums text-faint">{t('{n} việc', { n: dem.get(g.id) ?? 0 })}</span>
+                <span className="whitespace-nowrap text-right text-xs tabular-nums text-faint">{t('{n} việc', { n: dem[`nhom:${g.id}`] ?? 0 })}</span>
                 {!g.coTheSua ? <span className="text-right text-xs text-faint sm:col-span-4">{t('dùng chung · Quản trị sửa')}</span> : g.an ? (
                   <><span className="max-sm:hidden" /><span className="max-sm:hidden" /><span className="max-sm:hidden" />
                     <button type="button" className={NUT} disabled={dang} onClick={() => void goi(patch(g.id, { an: false }))}>{t('Hiện')}</button></>
@@ -142,10 +145,10 @@ export function HopNhomViec({ neo, nhom: dau, branchId, onDong }: {
                     {dangSua
                       ? <button type="button" className={`${NUT} btn-primary`} disabled={dang} onClick={luuTen}>{t('Lưu')}</button>
                       : <button type="button" className={NUT} disabled={dang || !!sua} onClick={() => { setLoi(null); setSua({ id: g.id, ten: g.ten }); }}>{t('Đổi tên')}</button>}
-                    <button type="button" className={VUONG} aria-label={t('Lên: {ten}', { ten: g.ten })} disabled={dang || !cung(i - 1)}
-                      onClick={() => void goi(patch(g.id, { doi: -1 }), { chu: t('Đã đổi thứ tự'), f: patch(g.id, { doi: 1 }) })}>{muiTen('len')}</button>
-                    <button type="button" className={VUONG} aria-label={t('Xuống: {ten}', { ten: g.ten })} disabled={dang || !cung(i + 1)}
-                      onClick={() => void goi(patch(g.id, { doi: 1 }), { chu: t('Đã đổi thứ tự'), f: patch(g.id, { doi: -1 }) })}>{muiTen('xuong')}</button>
+                    <button type="button" className={VUONG} aria-label={t('Lên: {ten}', { ten: g.ten })} disabled={dang || !coKe(hien, g, -1)}
+                      onClick={() => void goi(patch(g.id, { doi: -1 }), { chu: t('Đã đổi thứ tự'), f: patch(g.id, { doi: 1 }) })}><MuiTen h="len" /></button>
+                    <button type="button" className={VUONG} aria-label={t('Xuống: {ten}', { ten: g.ten })} disabled={dang || !coKe(hien, g, 1)}
+                      onClick={() => void goi(patch(g.id, { doi: 1 }), { chu: t('Đã đổi thứ tự'), f: patch(g.id, { doi: -1 }) })}><MuiTen h="xuong" /></button>
                     {dangSua
                       ? <button type="button" className={NUT} disabled={dang} onClick={() => { setSua(null); setLoi(null); }}>{t('Huỷ đổi tên')}</button>
                       : <button type="button" className={NUT} disabled={dang || !!sua} onClick={() => void goi(patch(g.id, { an: true }), { chu: t('Đã ẩn {ten}', { ten: g.ten }), f: patch(g.id, { an: false }) })}>{t('Ẩn')}</button>}
@@ -182,13 +185,13 @@ export function HopNhomViec({ neo, nhom: dau, branchId, onDong }: {
  */
 export function NutNhomViec({ branchId, cnMot, onDoi }: { branchId: number | null; cnMot: number | null; onDoi: () => void }) {
   const nut = useRef<HTMLButtonElement>(null);
-  const [mo, setMo] = useState<readonly NhomViec[] | null>(null);
+  const [mo, setMo] = useState<DsNhom | null>(null);
   const [dang, setDang] = useState(false);
   const toast = useToast();
   const cn = branchId ?? cnMot;
   const moHop = async () => {
     setDang(true);
-    try { setMo((await api.get<{ rows: NhomViec[] }>(`/mgmt-tasks/nhom${cn ? `?branchId=${cn}` : ''}`)).rows); }
+    try { setMo(await api.get<DsNhom>(`/mgmt-tasks/nhom?dem=1${cn ? `&branchId=${cn}` : ''}`)); }
     catch (e: any) { toast.push('error', e?.message ?? t('Không tải được hạng mục — thử lại.')); }
     finally { setDang(false); }
   };
@@ -196,7 +199,7 @@ export function NutNhomViec({ branchId, cnMot, onDoi }: { branchId: number | nul
     <>
       <button ref={nut} type="button" className="btn h-9 px-3.5 text-[14px] max-sm:min-h-[44px]" aria-haspopup="dialog" aria-expanded={!!mo} aria-busy={dang || undefined}
         disabled={dang} onClick={() => void moHop()}>{t('Hạng mục…')}</button>
-      {mo && <HopNhomViec neo={nut} nhom={mo} branchId={cn} onDong={(doi) => { setMo(null); nut.current?.focus(); if (doi) onDoi(); }} />}
+      {mo && <HopNhomViec neo={nut} nhom={mo.rows} dem={mo.dem} branchId={cn} onDong={(doi) => { setMo(null); nut.current?.focus(); if (doi) onDoi(); }} />}
     </>
   );
 }

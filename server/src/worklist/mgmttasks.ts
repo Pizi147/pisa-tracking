@@ -4,7 +4,7 @@ import { lucTuXong } from './tuXong.ts';
 import { daBoTheoLichSu, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import {
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
-  TASK_PROGRESS_NEEDS_REASON, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh,
+  TASK_PROGRESS_NEEDS_REASON, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh, lonCuaHangMuc, mucNhoCua,
   tinRutViec, type DongVanHanh, type HangSo, type TaskGroup, type TaskProgress, type TrangThaiLoc,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
@@ -192,8 +192,9 @@ const nhomRa = (p: Principal) => (g: any): NhomViec => ({
 /**
  * Nhóm của bảng / ô chọn: dùng chung + của các chi nhánh trong phạm vi (`branchId` có → chỉ dùng chung + chi nhánh đó). MỘT câu.
  * Ẩn vẫn trả (`an`) — hộp Nhóm công việc hiện "Hiện"; ô chọn tạo việc tự bỏ nhóm ẩn.
+ * `kemDem` (N427, Quản trị › Hạng mục): + số việc giao tay ĐANG MỞ theo khoá của `mucNhoCua` — thêm một câu, chỉ cho người xem được bảng Vận hành.
  */
-export function listNhom(p: Principal, branchId?: number | null): { rows: NhomViec[] } {
+export function listNhom(p: Principal, branchId?: number | null, kemDem = false): { rows: NhomViec[]; dem?: Record<string, number> } {
   /* N226 (L-VT1): mọi vai tạo việc tay → mọi vai đọc Loại việc: dùng chung + chi nhánh mình còn vai (`HOAT_DONG_O`). MỘT câu. */
   if (!canSeeBoard(p)) {
     return { rows: (db().prepare(`SELECT ${NHOM_COT} FROM task_groups WHERE (branch_id IS NULL OR ${HOAT_DONG_O('?1', 'task_groups.branch_id')})
@@ -202,7 +203,31 @@ export function listNhom(p: Principal, branchId?: number | null): { rows: NhomVi
   const sc = phamVi(p);
   const cn = branchId ? [branchId] : sc.all ? null : sc.branchIds;
   if (branchId && !sc.all && !sc.branchIds.includes(branchId)) return { rows: [] };   // ngoài phạm vi: rỗng (như danh sách việc)
-  return { rows: docNhom(p, cn) };
+  return { rows: docNhom(p, cn), ...(kemDem ? { dem: demTheoMuc(p, sc, branchId) } : {}) };
+}
+function demTheoMuc(p: Principal, sc: Scope, branchId?: number | null): Record<string, number> {
+  const { dk, ts } = dieuKienBang(p, sc, branchId);
+  const dem: Record<string, number> = {};
+  for (const r of db().prepare(`SELECT t.group_id, t.hang_muc, COUNT(*) AS n FROM tasks t WHERE ${dk.join(' AND ')} AND t.progress NOT IN ('done','stopped') GROUP BY t.group_id, t.hang_muc`).all(...ts) as any[]) {
+    const khoa = r.group_id ? `nhom:${r.group_id}` : r.hang_muc ? chuanHangMuc(r.hang_muc) : 'khac';
+    dem[khoa] = (dem[khoa] ?? 0) + r.n;
+  }
+  return dem;
+}
+/** Việc giao tay gốc trong phạm vi quản lý của `p` — MỘT điều kiện cho bảng Vận hành và số việc của từng hạng mục (bảng `tasks` đặt tên `t`). */
+function dieuKienBang(p: Principal, sc: Scope, branchId?: number | null): { dk: string[]; ts: unknown[] } {
+  /* PTA rà #1929: lọc chi nhánh ngoài phạm vi → danh sách RỖNG (như main: người có vai khác ở chi nhánh đó, chỉ số Tổng quan không vỡ) — không đọc việc / nhóm chi nhánh đó. */
+  const ngoai = !!branchId && !sc.all && !sc.branchIds.includes(branchId);
+  const dk = ['t.parent_task_id IS NULL', 't.cha_loai IS NULL', "t.kind = 'branch_ops'", ...(ngoai ? ['0'] : [])];   // 4.6: việc con của việc Ý thức không lên bảng Vận hành
+  /* N226 L-VT3: việc tự giao của người khác không lên bảng / chỉ số (người đó + người theo dõi thấy ở Công việc / Đang theo dõi). */
+  dk.push(`(NOT ${TU_GIAO_SQL('t')} OR t.created_by = ?)`);
+  const ts: unknown[] = [p.userId];
+  if (branchId) { dk.push('t.branch_id = ?'); ts.push(branchId); }
+  else if (!sc.all && sc.branchIds.length) {
+    dk.push(`(t.branch_id IS NULL OR t.branch_id IN (${sc.branchIds.map(() => '?').join(',')}))`);
+    ts.push(...sc.branchIds);
+  }
+  return { dk, ts };
 }
 /** Nhóm dùng chung + của các chi nhánh `cn` (null = mọi chi nhánh) — MỘT câu, sắp theo thứ tự. */
 const docNhom = (p: Principal, cn: number[] | null): NhomViec[] =>
@@ -214,11 +239,14 @@ const tenNhom = (v: unknown) => {
   if (!s) throw badRequest('Hạng mục phải có tên.');
   return s;
 };
-/** Trùng tên trong cùng ô chọn: nhóm chi nhánh so với nhóm cùng chi nhánh + nhóm dùng chung; nhóm dùng chung so với mọi nhóm. */
-/** N226: trong cùng Hạng mục (`hang_muc`). */
+/**
+ * Trùng tên trong cùng hạng mục LỚN (N427), kể cả mục có sẵn và "Khác": mục của chi nhánh so với mục cùng chi nhánh + dùng chung; mục dùng chung so với mọi mục.
+ * So bằng JS: `lower()` của SQLite không đổi chữ có dấu.
+ */
+const thuong = (s: string) => s.toLocaleLowerCase('vi');
 const trungTen = (ten: string, branchId: number | null, boId: number | null, hangMuc: string | null) =>
-  !!db().prepare(`SELECT 1 FROM task_groups WHERE lower(ten) = lower(?) AND (branch_id IS ? OR branch_id IS NULL OR ? IS NULL) AND id IS NOT ? AND hang_muc IS ?`)
-    .get(ten, branchId, branchId, boId, hangMuc);
+  mucNhoCua(lonCuaHangMuc(hangMuc), db().prepare(`SELECT id, ten, hang_muc AS hangMuc FROM task_groups WHERE (branch_id IS ? OR branch_id IS NULL OR ? IS NULL) AND id IS NOT ?`)
+    .all(branchId, branchId, boId) as { id: number; ten: string; hangMuc: string | null }[]).some((m) => thuong(m.ten) === thuong(ten));
 
 export function taoNhom(p: Principal, input: { ten?: unknown; branchId?: number | null; hangMuc?: unknown }): { rows: NhomViec[] } {
   const branchId = input.branchId ?? null;
@@ -235,8 +263,11 @@ export function taoNhom(p: Principal, input: { ten?: unknown; branchId?: number 
   return listNhom(p, branchId);
 }
 
-/** Đổi tên · ẩn / hiện · sắp ▲▼ (`doi` −1 / +1: đổi chỗ với nhóm kề CÙNG phạm vi — cùng chi nhánh hoặc cùng dùng chung). */
-export function suaNhom(p: Principal, id: number, input: { ten?: unknown; an?: unknown; doi?: unknown; branchId?: number | null }): { rows: NhomViec[] } {
+/**
+ * Đổi tên · ẩn / hiện · sắp ▲▼ (`doi` −1 / +1): đổi chỗ với mục kề CÙNG hạng mục lớn, CÙNG phạm vi (chi nhánh hoặc dùng chung), bỏ qua mục đã ẩn.
+ * N427: mục tự thêm luôn sau bốn mục khởi đầu (`khoa`) — hai lớp không đổi chỗ cho nhau.
+ */
+export function suaNhom(p: Principal, id: number, input: { ten?: unknown; /** Tên lúc mở ô sửa — khác tên đang lưu → 409. */ tenCu?: unknown; an?: unknown; doi?: unknown; branchId?: number | null }): { rows: NhomViec[] } {
   const g = db().prepare(`SELECT ${NHOM_COT} FROM task_groups WHERE id = ?`).get(id) as any;
   if (!g) throw notFound('Không tìm thấy hạng mục.');
   if (!suaDuocNhom(p, g)) throw forbidden(g.khoa ? 'Hạng mục khởi đầu chỉ Quản trị sửa được.' : g.branch_id ? 'Chỉ Head, Quản trị hoặc CX của chi nhánh sửa được hạng mục này.' : 'Hạng mục dùng chung chỉ người có quyền toàn hệ thống sửa được.');
@@ -244,6 +275,7 @@ export function suaNhom(p: Principal, id: number, input: { ten?: unknown; an?: u
     const CHAM = 'Hạng mục vừa được người khác sửa — mở lại để xem.';
     if (input.ten !== undefined) {
       const ten = tenNhom(input.ten);
+      if (input.tenCu != null && input.tenCu !== g.ten) throw conflict(CHAM);
       if (ten !== g.ten) {
         if (trungTen(ten, g.branch_id ?? null, id, g.hang_muc ?? null)) throw badRequest('Đã có hạng mục cùng tên.');
         if (!db().prepare('UPDATE task_groups SET ten = ? WHERE id = ? AND ten = ?').run(ten, id, g.ten).changes) throw conflict(CHAM);
@@ -260,9 +292,9 @@ export function suaNhom(p: Principal, id: number, input: { ten?: unknown; an?: u
     if (input.doi !== undefined) {
       const huong = Number(input.doi);
       if (huong !== -1 && huong !== 1) throw badRequest('Hướng sắp không hợp lệ.');
-      const ke = db().prepare(`SELECT id, thu_tu FROM task_groups WHERE branch_id IS ? AND hang_muc IS ? AND id != ?
-          AND (thu_tu ${huong < 0 ? '<' : '>'} ? OR (thu_tu = ? AND id ${huong < 0 ? '<' : '>'} ?))
-          ORDER BY thu_tu ${huong < 0 ? 'DESC' : 'ASC'}, id ${huong < 0 ? 'DESC' : 'ASC'} LIMIT 1`).get(g.branch_id ?? null, g.hang_muc ?? null, id, g.thu_tu, g.thu_tu, id) as any;
+      const xep = (x: any): number => (x.thu_tu - g.thu_tu || x.id - id) * huong;   // > 0: đứng về phía `huong`
+      const ke = (db().prepare('SELECT id, thu_tu, hang_muc FROM task_groups WHERE branch_id IS ? AND (khoa IS NULL) = ? AND an = ? AND id != ?').all(g.branch_id ?? null, g.khoa ? 0 : 1, g.an, id) as any[])
+        .filter((x) => lonCuaHangMuc(x.hang_muc) === lonCuaHangMuc(g.hang_muc) && xep(x) > 0).sort((a, b) => xep(a) - xep(b))[0];
       if (ke) {
         /* Cùng thứ tự (dữ liệu cũ) → tách ra trước khi đổi chỗ. */
         const [a, b] = ke.thu_tu === g.thu_tu ? (huong < 0 ? [g.thu_tu - 1, g.thu_tu] : [g.thu_tu + 1, g.thu_tu]) : [ke.thu_tu, g.thu_tu];
@@ -506,18 +538,8 @@ export function listMgmtTasks(p: Principal, f: TaskFilter = {}) {
   const conn = db();
   const scope = phamVi(p);
   const today = demoToday();
-  /* PTA rà #1929: lọc chi nhánh ngoài phạm vi → danh sách RỖNG (như main: người có vai khác ở chi nhánh đó, chỉ số Tổng quan không vỡ) — không đọc việc / nhóm chi nhánh đó. */
   const ngoai = !!f.branchId && !scope.all && !scope.branchIds.includes(f.branchId);
-
-  const base: string[] = ['t.parent_task_id IS NULL', 't.cha_loai IS NULL', "t.kind = 'branch_ops'", ...(ngoai ? ['0'] : [])];   // 4.6: việc con của việc Ý thức không lên bảng Vận hành
-  /* N226 L-VT3: việc tự giao của người khác không lên bảng / chỉ số (người đó + người theo dõi thấy ở Công việc / Đang theo dõi). */
-  base.push(`(NOT ${TU_GIAO_SQL('t')} OR t.created_by = ?)`);
-  const baseParams: unknown[] = [p.userId];
-  if (f.branchId) { base.push('t.branch_id = ?'); baseParams.push(f.branchId); }
-  else if (!scope.all && scope.branchIds.length) {
-    base.push(`(t.branch_id IS NULL OR t.branch_id IN (${scope.branchIds.map(() => '?').join(',')}))`);
-    baseParams.push(...scope.branchIds);
-  }
+  const { dk: base, ts: baseParams } = dieuKienBang(p, scope, f.branchId);
   if (f.assigneeUserId) { base.push('t.assignee_user_id = ?'); baseParams.push(f.assigneeUserId); }
   if (f.groupId === 'none') base.push('t.group_id IS NULL');
   else if (f.groupId) { base.push('t.group_id = ?'); baseParams.push(f.groupId); }

@@ -43,5 +43,18 @@ export const EN_HANG_MUC = {
   'Đổi tên hạng mục': 'Rename category',
   'Ẩn hạng mục': 'Hide category',
   'Hiện hạng mục': 'Show category',
+  /* N427 — Quản trị › Hạng mục. */
+  'Hạng mục công việc': 'Task categories',
+  'Dùng ở': 'Used at',
+  'Việc giao tay': 'Assigned tasks',
+  'Có sẵn': 'Built in',
+  'Đã thêm {ten}': '{ten} added',
+  'Đã hiện {ten}': '{ten} shown again',
+  'Đã ẩn': 'Hidden',
+  /* N427 — trang "?". */
+  'Thêm, đổi tên, ẩn hạng mục công việc': 'Add, rename, hide task categories',
+  'Tài khoản › Quản trị hệ thống › Hạng mục': 'Account › System administration › Categories',
+  'Tab <b>Hạng mục</b>: chọn hạng mục lớn bên trái, bấm <b>+ Thêm hạng mục</b>, gõ tên, chọn nơi dùng.': '<b>Categories</b> tab: pick a main category on the left, click <b>+ Add category</b>, type a name, choose where it is used.',
+  'Bấm tên để đổi; mũi tên để xếp thứ tự; <b>Ẩn</b> khi không dùng nữa (việc cũ giữ nguyên hạng mục).': 'Click a name to rename it; use the arrows to reorder; <b>Hide</b> it when no longer used (old tasks keep their category).',
   'Việc máy tự sinh không đổi hạng mục.': 'System-generated tasks keep their category.',
 };

@@ -6,6 +6,7 @@ import { CatalogAdmin } from './CatalogAdmin.tsx';
 import { ChiNhanhAdmin } from './ChiNhanhAdmin.tsx';
 import { BangQuyDoiAdmin } from './BangQuyDoiAdmin.tsx';
 import { HanMacDinhAdmin } from './HanMacDinhAdmin.tsx';
+import { HangMucAdmin } from './HangMucAdmin.tsx';
 import { KyVongNguongAdmin } from './KyVongNguongAdmin.tsx';
 import { MoSuaLichTest } from './MoSuaLichTest.tsx';
 import { DaXoaAdmin } from './DaXoaAdmin.tsx';
@@ -28,6 +29,7 @@ const IconMat = () => (
  *   CHƯƠNG TRÌNH  chương trình + FT theo lộ trình — tên, đạt từ, số tuần, mốc Test; áp cho lớp mở sau (OV-6b1); không thêm mã lộ trình (K1-48).
  *   QUYỀN & NHẬT KÝ  công tắc Mở sửa lịch Test · quyền theo vai (QTV2-QUYEN: chọn vai → công tắc) · nhật ký chung có lọc (`/admin/nhat-ky`).
  *   BẢNG QUY ĐỔI  số câu L / R → band (BAND-QUY-DOI) — Quản lý (không có `nav.admin`) vào trang này chỉ thấy tab này + Đã xoá, chỉ đọc.
+ *   HẠNG MỤC  hạng mục công việc hai tầng (N427): thêm, đổi tên, sắp, ẩn mục nhỏ của năm hạng mục lớn.
  *   ĐÃ XOÁ  thùng rác 30 ngày (Q-RL2a) — Case / PA / vi phạm / tệp, khôi phục tại dòng; máy chủ lọc mục theo quyền người xem.
  */
 const TABS = [
@@ -36,6 +38,7 @@ const TABS = [
   { key: 'chi-nhanh', label: t('Chi nhánh') },
   { key: 'band', label: t('Band & ngưỡng') },
   { key: 'han', label: t('Hạn mặc định') },
+  { key: 'hang-muc', label: t('Hạng mục') },
   /* CAU-HINH-CASE-SOS (chủ SP 11/11): nhóm nguyên nhân / PA / mốc SOS — Quản trị sửa, Quản lý xem; đặt ở trang Quản trị hiện có, không khung mới. */
   { key: 'case-sos', label: 'Case & SOS' },   // tên riêng (EN giống VI)
   { key: 'config', label: t('Quyền & nhật ký') },
@@ -46,7 +49,7 @@ export default function AdminPage() {
   const [params, setParams] = useSearchParams();
   const quanTri = !!useSession().session?.nav?.admin;
   /* QTV2-CAU-HINH (chủ SP 11/11 "QL xem"): Quản lý thấy các tab cấu hình (chỉ đọc) + Đã xoá. */
-  const tabs = quanTri ? TABS : TABS.filter((x) => x.key === 'catalog' || x.key === 'chi-nhanh' || x.key === 'band' || x.key === 'han' || x.key === 'da-xoa' || x.key === 'case-sos');
+  const tabs = quanTri ? TABS : TABS.filter((x) => x.key === 'catalog' || x.key === 'chi-nhanh' || x.key === 'band' || x.key === 'han' || x.key === 'hang-muc' || x.key === 'da-xoa' || x.key === 'case-sos');
   const tab = tabs.find((x) => x.key === params.get('tab'))?.key ?? tabs[0].key;
   /* Đổi tab: bỏ bộ lọc của tab cũ (bộ lọc Tài khoản cũng ở URL), thêm một mục lịch sử để Quay lại về tab trước. */
   const setTab = (k: (typeof TABS)[number]['key']) => setParams(k === tabs[0].key ? {} : { tab: k });
@@ -76,6 +79,7 @@ export default function AdminPage() {
         {tab === 'chi-nhanh' && <ChiNhanhAdmin />}
         {tab === 'band' && <BangQuyDoiAdmin dau={<KyVongNguongAdmin />} phai={<NhatKyMuc muc="band" quanTri={quanTri} />} />}
         {tab === 'han' && <HanMacDinhAdmin />}
+        {tab === 'hang-muc' && <HangMucAdmin />}
         {tab === 'case-sos' && <CauHinhCaseSos />}
         {tab === 'da-xoa' && <DaXoaAdmin />}
         {tab === 'config' && (

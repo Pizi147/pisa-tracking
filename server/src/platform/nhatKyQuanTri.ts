@@ -7,16 +7,16 @@
  */
 import { db } from '../db.ts';
 import { can, type Principal } from '../permissions.ts';
-import { PERMISSIONS, PERMISSION_LABEL, laMaHanNhatKy, nhanTruongHan, roleLabel, tenMon } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, PERMISSION_LABEL, laMaHanNhatKy, lonCuaHangMuc, nhanTabCv, nhanTruongHan, roleLabel, tenMon } from '../../../shared/domain/index.ts';
 import { badRequest, forbidden } from '../util.ts';
 import { xemDuocBangQuyDoi } from './bangQuyDoi.ts';
 
-export const MUC_NHAT_KY = ['tai-khoan', 'quyen', 'mo-sua-lich', 'chuong-trinh', 'chi-nhanh', 'band', 'han', 'case-sos'] as const;
+export const MUC_NHAT_KY = ['tai-khoan', 'quyen', 'mo-sua-lich', 'chuong-trinh', 'chi-nhanh', 'band', 'han', 'hang-muc', 'case-sos'] as const;
 export type MucNhatKy = (typeof MUC_NHAT_KY)[number];
 /** `entity_type` mỗi mục ghi (kiểm trong mã: accounts / xoaTaiKhoan `users` + `user`, sysconfig `role` · `routes` · `programmes` · `branch`, moSuaLichTest `cai_dat`, bangQuyDoi). */
 export const ENTITY_CUA_MUC: Record<MucNhatKy, string[]> = {
   'tai-khoan': ['users', 'user'], quyen: ['role'], 'mo-sua-lich': ['cai_dat'],
-  'chuong-trinh': ['routes', 'programmes'], 'chi-nhanh': ['branch'], band: ['bang_quy_doi', 'cau_hinh.ky_vong_ft', 'cau_hinh.nguong_thuong'], han: ['cau_hinh.han_mac_dinh'], 'case-sos': ['cau_hinh_phien_ban'],   // CAU-HINH-CASE-SOS
+  'chuong-trinh': ['routes', 'programmes'], 'chi-nhanh': ['branch'], band: ['bang_quy_doi', 'cau_hinh.ky_vong_ft', 'cau_hinh.nguong_thuong'], han: ['cau_hinh.han_mac_dinh'], 'hang-muc': ['task_group'], 'case-sos': ['cau_hinh_phien_ban'],   // CAU-HINH-CASE-SOS
 };
 const CHI_QUAN_TRI: ReadonlySet<MucNhatKy> = new Set(['tai-khoan', 'quyen', 'mo-sua-lich']);
 const TRANG = 50;
@@ -93,6 +93,11 @@ export function giaTriDoc(k: string, v: string | null, entity: string): string |
 /** Quyền vai ghi before = 'có' / 'không' (chuỗi) — đặt cùng khoá với `after.trangThai` để so được. */
 const docJson = (s: string | null): Record<string, unknown> => { try { const v = s ? JSON.parse(s) : {}; return v && typeof v === 'object' && !Array.isArray(v) ? v : { trangThai: v }; } catch { return {}; } };
 
+/** N427: hạng mục công việc — thêm vào hạng mục lớn nào · tên cũ → mới (web đọc thành câu "Thêm X vào Vận hành"). */
+const truongHangMuc = (viec: string, truoc: Record<string, any>, sau: Record<string, any>): DongNhatKy['truong'] =>
+  viec === 'task_group.create' ? [{ ten: 'Vào', cu: null, moi: nhanTabCv(lonCuaHangMuc(sau.hangMuc)) }]
+    : viec === 'task_group.rename' ? [{ ten: 'Tên', cu: truoc.ten ?? null, moi: sau.ten ?? null }] : [];
+
 export type DongNhatKy = { id: number; luc: string; nguoi: string; muc: MucNhatKy; viec: string; doiTuong: string | null; truong: { ten: string; cu: string | null; moi: string | null }[] };
 
 /** `gioiHan` (1–8): cột Nhật ký của một tab — chỉ đọc đúng n dòng, không trang tiếp, không đọc danh sách người. */
@@ -120,7 +125,7 @@ export function nhatKyQuanTri(p: Principal, q: { muc?: string | null; nguoi?: nu
   ).all(...ts) as any[];
   const dong: DongNhatKy[] = rows.slice(0, TRANG).map((r) => {
     const truoc = docJson(r.before_json); const sau = chuanHoa(r.action, docJson(r.after_json));
-    const truong = [...new Set([...Object.keys(truoc), ...Object.keys(sau)])].filter((k) => hienDuoc(k) && chuDoc(k, truoc[k]) !== chuDoc(k, sau[k]))
+    const truong = r.entity_type === 'task_group' ? truongHangMuc(r.action, truoc, sau) : [...new Set([...Object.keys(truoc), ...Object.keys(sau)])].filter((k) => hienDuoc(k) && chuDoc(k, truoc[k]) !== chuDoc(k, sau[k]))
       .map((k) => ({ ten: tenTruongCua(k, r.entity_type), cu: giaTriDoc(k, chuDoc(k, truoc[k]), r.entity_type), moi: giaTriDoc(k, chuDoc(k, sau[k]), r.entity_type) }));
     /* Hạn mặc định: tên việc đã nằm trong "Sửa hạn mặc định" — bỏ "· Hạn mặc định" lặp. */
     const doiTuong = r.entity_type.startsWith('cau_hinh.') ? null : r.entity_label ?? null;   // tên mục đã nằm trong việc ("Sửa hạn mặc định")

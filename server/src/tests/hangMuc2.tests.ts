@@ -35,7 +35,7 @@ export async function runHangMuc2Tests(t: any) {
   const tao = (p: any, o: Record<string, unknown> = {}) => mg.createMgmtTask(p, { title: `Việc hạng mục ${++so}`, branchId: MB, assigneeUserId: gvcn.userId, due: addDays(TODAY, 5), ...o });
   const viec = (p: any, id: number) => { xoaNho(); return ((myWork(p) as any).items as any[]).find((x) => x.key === `mgmt:${id}`); };
   /** Thêm một mục nhỏ rồi trả dòng của nó. */
-  const them = (p: any, lon: string, ten: string, branchId: number | null = null) => mg.taoNhom(p, { ten, branchId, hangMuc: KHAC[lon] }).rows.find((g: any) => g.ten === ten);
+  const them = (p: any, lon: string, ten: string, branchId: number | null = null) => mg.taoNhom(p, { ten, branchId, hangMuc: KHAC[lon] }).rows.find((g: any) => g.ten === ten && g.branchId === branchId && d.lonCuaHangMuc(g.hangMuc) === lon);
   const nhomKhoa = (khoa: string) => mot('SELECT id, ten FROM task_groups WHERE khoa = ?', khoa);
 
   await checkAsync('HM-1 · mỗi hạng mục lớn đúng danh sách mục nhỏ, đúng thứ tự; mục tự thêm (chung + riêng chi nhánh) đứng trước Khác; danh sách việc xếp cùng thứ tự', () => thu(() => {
@@ -146,5 +146,95 @@ export async function runHangMuc2Tests(t: any) {
       }
     }
     nhu([cho(id).ten, mot('SELECT COUNT(*) n FROM tasks').n], ['Vận hành · Khác', soViec], 'việc không đổi, không sinh việc');
+  }));
+
+  const { chayTrongRequest, soCauSql } = await import('../platform/nguCanhRequest.ts');
+  const nk: any = await import('../platform/nhatKyQuanTri.ts');
+  const loi = (f: () => unknown): string => { try { f(); return '200'; } catch (x: any) { return `${x.status} ${x.message}`; } };
+  /** Tên mục tự thêm đang hiện của một hạng mục lớn, đúng thứ tự Quản trị thấy. */
+  const tuThem = (lon: string) => d.mucNhoCua(lon, mg.listNhom(qt).rows).filter((m: any) => m.nhom && !m.nhom.an && !m.nhom.khoa).map((m: any) => m.ten);
+
+  await checkAsync('HM-7 · Quản trị thêm, đổi tên, ẩn, hiện, xếp mục ở cả năm hạng mục lớn; Head và GV gọi thẳng đường ghi cho mục dùng chung → 403; tên trống, tên trùng trong cùng hạng mục lớn → 400', () => thu(() => {
+    for (const lon of Object.keys(LUAT)) {
+      const a = them(qt, lon, 'Tủ sách'), b = them(qt, lon, 'Sự kiện');
+      mg.suaNhom(qt, a.id, { ten: 'Tủ truyện' }); mg.suaNhom(qt, b.id, { doi: -1 });
+      nhu(tuThem(lon), ['Sự kiện', 'Tủ truyện'], `${lon}: đổi tên + ▲`);
+      mg.suaNhom(qt, b.id, { an: true }); nhu(tuThem(lon), ['Tủ truyện'], `${lon}: ẩn`);
+      mg.suaNhom(qt, b.id, { an: false }); nhu(tuThem(lon), ['Sự kiện', 'Tủ truyện'], `${lon}: hiện lại đúng chỗ cũ`);
+      for (const p of [ql, gvcn]) for (const [ten, f] of Object.entries({
+        thêm: () => mg.taoNhom(p, { ten: 'Lạ', branchId: null, hangMuc: KHAC[lon] }), 'đổi tên': () => mg.suaNhom(p, a.id, { ten: 'Lạ' }),
+        ẩn: () => mg.suaNhom(p, a.id, { an: true }), xếp: () => mg.suaNhom(p, a.id, { doi: -1 }) })) assert(loi(f).startsWith('403'), `${lon} · ${p === ql ? 'Head' : 'GV'} ${ten}: ${loi(f)}`);
+      nhu(tuThem(lon), ['Sự kiện', 'Tủ truyện'], `${lon}: bị từ chối thì không đổi`);
+      /* Trùng tên: không phân biệt hoa thường (cả chữ có dấu), kể cả mục có sẵn và "Khác". */
+      const coSan = LUAT[lon].split(' · ')[0];
+      for (const ten of ['TỦ TRUYỆN', coSan.toUpperCase(), 'khác']) {
+        assert(/^400 .*cùng tên/.test(loi(() => them(qt, lon, ten))), `${lon}: thêm "${ten}" ${loi(() => them(qt, lon, ten))}`);
+        assert(/^400 .*cùng tên/.test(loi(() => mg.suaNhom(qt, b.id, { ten }))), `${lon}: đổi tên thành "${ten}"`);
+      }
+      assert(/^400 .*phải có tên/.test(loi(() => them(qt, lon, '  '))), `${lon}: tên trống`);
+      /* Người khác vừa đổi tên (`tenCu` = tên lúc mở ô sửa) → 409, không đè. */
+      assert(loi(() => mg.suaNhom(qt, a.id, { ten: 'Tủ mới', tenCu: 'Tủ sách' })).startsWith('409'), `${lon}: tên cũ đã khác`);
+      nhu(tuThem(lon), ['Sự kiện', 'Tủ truyện'], `${lon}: 409 thì không đổi`);
+      mg.suaNhom(qt, a.id, { ten: 'Tủ mới', tenCu: 'Tủ truyện' }); nhu(tuThem(lon), ['Sự kiện', 'Tủ mới'], `${lon}: đúng tên cũ thì đổi`);
+    }
+    /* Mục riêng: hai chi nhánh được cùng tên; dòng cũ gắn vào mục nhỏ (N226) cũng tính là cùng hạng mục lớn. */
+    them(qt, 'van-hanh', 'Kho', MB); assert(loi(() => them(qt, 'van-hanh', 'Kho', CP)) === '200', 'hai chi nhánh cùng tên');
+    mg.taoNhom(qt, { ten: 'Nhắc trang phục', hangMuc: 'vi-pham' });
+    assert(loi(() => them(qt, 'y-thuc', 'nhắc trang phục')).startsWith('400'), 'trùng với dòng cũ của mục Vi phạm');
+  }));
+
+  await checkAsync('HM-8 · ▲▼ chỉ đổi chỗ trong cùng hạng mục lớn và cùng phạm vi; bỏ qua mục đã ẩn; mục tự thêm luôn đứng sau bốn mục khởi đầu', () => thu(() => {
+    const id: Record<string, number> = {};
+    for (const [ten, lon, cn] of [['MB 1', 'van-hanh', MB], ['Chung 1', 'van-hanh', null], ['CP 1', 'van-hanh', CP], ['Ý 1', 'y-thuc', null], ['MB 2', 'van-hanh', MB], ['Chung ẩn', 'van-hanh', null], ['Chung 2', 'van-hanh', null], ['Ý 3', 'y-thuc', null]] as [string, string, number | null][]) id[ten] = them(qt, lon, ten, cn).id;
+    id['Ý cũ'] = mg.taoNhom(qt, { ten: 'Ý cũ', hangMuc: 'vi-pham' }).rows.find((g: any) => g.ten === 'Ý cũ').id;
+    const xep = (ten: string, doi: 1 | -1, lon: string, mong: string[]) => { mg.suaNhom(qt, id[ten], { doi }); nhu(tuThem(lon), mong, `${ten} ${doi < 0 ? '▲' : '▼'}`); };
+    mg.suaNhom(qt, id['Chung ẩn'], { an: true });
+    xep('MB 2', -1, 'van-hanh', ['MB 2', 'Chung 1', 'CP 1', 'MB 1', 'Chung 2']);
+    xep('MB 2', -1, 'van-hanh', ['MB 2', 'Chung 1', 'CP 1', 'MB 1', 'Chung 2']);
+    xep('CP 1', 1, 'van-hanh', ['MB 2', 'Chung 1', 'CP 1', 'MB 1', 'Chung 2']);
+    xep('Chung 2', -1, 'van-hanh', ['MB 2', 'Chung 2', 'CP 1', 'MB 1', 'Chung 1']);
+    xep('Chung 2', 1, 'van-hanh', ['MB 2', 'Chung 1', 'CP 1', 'MB 1', 'Chung 2']);
+    xep('Ý cũ', -1, 'y-thuc', ['Ý 1', 'Ý cũ', 'Ý 3']);
+    xep('Ý 1', -1, 'y-thuc', ['Ý 1', 'Ý cũ', 'Ý 3']);
+    const dau = () => d.mucNhoCua('van-hanh', mg.listNhom(qt).rows).filter((m: any) => m.nhom?.khoa).map((m: any) => m.ten);
+    const goc = dau();
+    xep('Chung 1', -1, 'van-hanh', ['MB 2', 'Chung 1', 'CP 1', 'MB 1', 'Chung 2']); nhu(dau(), goc, 'mục tự thêm không vượt mục khởi đầu');
+    mg.suaNhom(qt, nhomKhoa('tutor').id, { doi: 1 }); nhu(dau(), goc, 'mục khởi đầu cuối không xuống dưới mục tự thêm');
+    mg.suaNhom(qt, nhomKhoa('tutor').id, { doi: -1 }); nhu(dau(), [goc[0], goc[1], goc[3], goc[2]], 'bốn mục khởi đầu đổi chỗ với nhau được');
+  }));
+
+  await checkAsync('HM-9 · Nhật ký mục `hang-muc`: đủ bốn loại dòng (thêm vào đâu, đổi tên từ đâu, ẩn, hiện); mục khác không lẫn; Head xem được, GV 403', () => thu(() => {
+    const a = them(qt, 'y-thuc', 'Khen'), xem = (p: any, muc?: string) => nk.nhatKyQuanTri(p, { muc, gioiHan: 8 }).dong as any[];
+    mg.suaNhom(qt, a.id, { ten: 'Khen thưởng' }); mg.suaNhom(qt, a.id, { an: true }); mg.suaNhom(qt, a.id, { an: false }); them(qt, 'van-hanh', 'Tủ sách', MB);
+    const gon = (ds: any[]) => ds.map((x) => [x.viec, x.doiTuong, ...x.truong.map((y: any) => [y.ten, y.cu, y.moi])]);
+    const mong = [['task_group.create', 'Tủ sách', ['Vào', null, 'Vận hành']], ['task_group.show', 'Khen thưởng'], ['task_group.hide', 'Khen thưởng'],
+      ['task_group.rename', 'Khen thưởng', ['Tên', 'Khen', 'Khen thưởng']], ['task_group.create', 'Khen', ['Vào', null, 'Ý thức & phối hợp']]];
+    nhu(gon(xem(qt, 'hang-muc')).slice(0, 5), mong, 'Quản trị'); nhu(gon(xem(ql, 'hang-muc')).slice(0, 5), mong, 'Head');
+    nhu(xem(qt).slice(0, 5).map((x) => x.muc), Array(5).fill('hang-muc'), 'nhật ký chung ghi đúng tên mục');
+    for (const m of nk.MUC_NHAT_KY) assert(xem(qt, m).every((x) => x.viec.startsWith('task_group.') === (m === 'hang-muc')), `mục ${m} lẫn dòng`);
+    assert(loi(() => xem(gvcn, 'hang-muc')).startsWith('403'), 'GV');
+  }));
+
+  await checkAsync('HM-10 · `?dem=1`: thêm đúng một câu SQL; số việc từng mục khớp danh sách việc giao tay đang mở (không tính việc xong, việc con, việc tự giao của người khác); người không quản lý không có số', () => thu(() => {
+    const kt = them(qt, 'y-thuc', 'Khen thưởng'), an = them(qt, 'van-hanh', 'Đã ẩn');
+    const gui = [{}, {}, { groupId: nhomKhoa('curriculum').id }, { hangMuc: 'khac-yt', groupId: kt.id }, { hangMuc: 'khac-yt' }, { hangMuc: 'vi-pham' }, { groupId: an.id }, { branchId: CP, hangMuc: 'khac-hs', assigneeUserId: null }];
+    const ids = gui.map((g) => tao(qt, g).id);
+    mg.suaNhom(qt, an.id, { an: true });
+    conn.prepare("UPDATE tasks SET progress = 'done' WHERE id = ?").run(ids[1]);
+    tao(ql, { parentTaskId: ids[0] }); tao(gvcn, { hangMuc: 'khac-yt' });
+    const cau = (f: () => unknown): number => chayTrongRequest('GET', () => { const a = soCauSql(); f(); return soCauSql() - a; });
+    for (const [ai, p] of [['Quản trị', qt], ['Head', ql]] as [string, any][]) {
+      const mong: Record<string, number> = {};
+      for (const r of mg.listMgmtTasks(p, {}).rows.filter((x: any) => !['done', 'stopped'].includes(x.progress))) {
+        const k = r.groupId ? `nhom:${r.groupId}` : r.hangMuc ? d.chuanHangMuc(r.hangMuc) : 'khac';
+        mong[k] = (mong[k] ?? 0) + 1;
+      }
+      const dem = mg.listNhom(p, null, true).dem, xep = (o: any) => Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1));
+      nhu(xep(dem), xep(mong), ai);
+      nhu([dem[`nhom:${kt.id}`], dem[`nhom:${an.id}`], dem['vi-pham'] >= 1, dem['khac-hs'] ?? 0], [1, 1, true, p === qt ? 1 : 0], `${ai}: từng mục`);
+      nhu(cau(() => mg.listNhom(p, null, true)) - cau(() => mg.listNhom(p)), 1, `${ai}: số câu thêm`);
+      assert(!('dem' in mg.listNhom(p)), `${ai}: không xin thì không đếm`);
+    }
+    assert(!('dem' in mg.listNhom(gvcn, null, true)) && cau(() => mg.listNhom(gvcn, null, true)) === cau(() => mg.listNhom(gvcn)), 'GV: không đếm');
   }));
 }
