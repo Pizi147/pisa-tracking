@@ -15,6 +15,7 @@ Cập nhật: 24/12, 11:30. Nhánh `giao-dien-dong-bo` bản `4082a6143` check �
 | 23 | `2026-12-24-lam-lai-thong-bao/` | XONG, vào main (#3364) |
 | 24 | `2026-12-24-loi-gom-dem/` | 24a XONG (#3361). 24d XONG (#3368). 24c XONG (#3369). 24b XONG (#3373). Đợt sửa cuối: Đợt 25, `2026-12-24-dot-25-sua-cuoi/ke-hoach.md` |
 | 25d | `2026-12-24-dot-25-sua-cuoi/ke-hoach-25d.md` | Kế hoạch xong, chủ SP duyệt cách làm. Mở phiên khi 25c vào main |
+| 26 | Dấu "-" ghi vắng (N410) | Đã rà vai GV + Admin. CHỜ chủ SP chọn cách sửa, rồi vẽ mockup v65, viết kế hoạch |
 
 **PTA quyết 24/12:** mockup vẽ chữ 15 px thì web làm 16/22 theo thang 12·13·14·16·20·26 (`prNenTypoMau` K-CHU-1 chặn cỡ khác).
 
