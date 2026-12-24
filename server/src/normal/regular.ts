@@ -8,8 +8,8 @@ import { dongBoBaoPh, monBaoPh } from '../yThuc/phoiHop.ts';
 import { nhacNhoTheoLoTrinh } from '../yThuc/trangThai.ts';
 import { raiseSignal, reconcileCorrectedSignals, tinHieuDaCoCase } from '../cases/signals.ts';
 import { loTrinhDaDong } from '../cases/systemClose.ts';
-import { ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
-import { addDays, badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
+import { ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, duocHoanTacVang, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, vangSeRa, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
+import { addDays, badRequest, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { CHU_CHAN_NHAP_DIEM, bangLop, boVaiBpxl, can, chiXemCaCn, editableSkills, emChiXemBoTro, giuOCu, isCoreTeacherOf, lopDayDu, qlDiem, require_, scoreEditPath, xemLuotQuaLopDangHoc, type Principal } from '../permissions.ts';
 import { choHuyKhoiPhucLichTest, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -748,6 +748,8 @@ export function saveRegularScore(
     nhanXet?: string | null;
     /** Chấm trùng (PTA 30/11): [điểm, tổng] lúc mở (`kiemChamTrung`). */
     diemLucMo?: unknown;
+    /** Đợt 26: "-" này là Hoàn tác của lần Bỏ vắng vừa rồi (`lanBoVangVuaRoi`). */
+    hoanTac?: boolean;
   },
   today: string = demoToday(),
   /** TOC-PUT: lưới lớp thường đang mở (lớp `hang`) — trả kèm hàng vừa lưu (`hangLuoiThuong`), web khỏi tải lại lưới. */
@@ -772,7 +774,7 @@ export function saveRegularScore(
     if (patch.score !== undefined || patch.total !== undefined) {
       throw badRequest('Một lần gửi chỉ làm một việc: nhập điểm, hoặc ghi/gỡ dấu "-".');
     }
-    return reportRegularNoShow(p, attemptId, skill, patch.noShow === true, today, patch.lyDo ?? undefined);
+    return reportRegularNoShow(p, attemptId, skill, patch.noShow === true, today, patch.lyDo ?? undefined, patch.hoanTac === true);
   }
   /*
    * Cùng hai đường vào như lớp FT: giáo viên nhập kỹ năng MÌNH ĐƯỢC PHÂN CÔNG, còn Admin
@@ -916,6 +918,32 @@ export function hangLuoiThuong(p: Principal, attemptId: number, classId: number,
 }
 
 /**
+ * Đợt 26: lần Bỏ vắng gần nhất của ô, khi chính người đang bấm vừa làm và còn trong giờ Hoàn tác (`duocHoanTacVang`) — tuần môn đứng trước khi gỡ
+ * (`tuanTruoc`), tuần nó về (`tuanVe`), và môn lúc đó đang "Đã huỷ" hay không (`daHuy` — gỡ là mở lại môn). `null`: không có, của người khác, quá giờ, hoặc lần gỡ đó không đổi tuần (gỡ "Không dự thi").
+ * `dauTra`: tuần của dấu vắng trước đó mà lần gỡ đã trả lại (`dauTruocDo`), nếu có.
+ */
+function lanBoVangVuaRoi(p: Principal, attemptId: number, skill: string): { tuanTruoc: string; tuanVe: string; daHuy: boolean; dauTra: string | null } | null {
+  const l = db().prepare(
+    `SELECT actor_user_id, created_at, before_json, after_json FROM audit_logs WHERE action = 'regular.no_show_cleared' AND entity_type = 'assessment_attempt'
+        AND entity_id = ? AND entity_label = ? ORDER BY id DESC LIMIT 1`,
+  ).get(attemptId, skill) as any;
+  if (!l || l.actor_user_id !== p.userId || !duocHoanTacVang(l.created_at, Date.now())) return null;
+  const { week: truoc, sitStatus } = JSON.parse(l.before_json), { week: ve, dauTra } = JSON.parse(l.after_json);
+  const tuan = truoc === ve ? null : db().prepare('SELECT week_start FROM report_periods WHERE code = ?').get(truoc) as any;
+  return tuan ? { tuanTruoc: tuan.week_start, tuanVe: ve, daHuy: sitStatus === 'cancelled', dauTra: dauTra ?? null } : null;
+}
+
+/** Đợt 26: dòng điểm chỉ giữ MỘT dấu vắng, nên vắng lần nữa đè mất dấu lần trước — nhật ký của lần ghi nhớ dấu bị đè, gỡ thì trả lại. */
+const dauBiDe = (cu: any, tuan: string | undefined) => (cu?.no_show_period_id && !cu.no_show_cu && tuan ? { dauTruoc: { tuan, id: cu.no_show_period_id, by: cu.no_show_by, at: cu.no_show_at } } : {});
+function dauTruocDo(attemptId: number, skill: string, tuanDau: string): { tuan: string; id: number; by: number | null; at: string | null } | null {
+  const l = db().prepare(
+    `SELECT before_json FROM audit_logs WHERE action = 'regular.no_show' AND entity_type = 'assessment_attempt' AND entity_id = ? AND entity_label = ?
+        AND json_extract(before_json, '$.week') = ? ORDER BY id DESC LIMIT 1`,
+  ).get(attemptId, skill, tuanDau) as any;
+  return l ? JSON.parse(l.before_json).dauTruoc ?? null : null;
+}
+
+/**
  * C08 — LỚP THƯỜNG GHI DẤU "-": em không làm bài của tuần này, môn đó TỰ DỜI SANG TUẦN SAU.
  *
  * Khác hẳn dấu "-" của Fast Track (rule book §17.1): ở FT dấu "-" là một lời khai còn sửa được đến hết Chủ nhật, rồi
@@ -941,6 +969,8 @@ export function reportRegularNoShow(
   p: Principal, attemptId: number, skill: string, bat: boolean, today: string = demoToday(),
   /** K4-32 (PR-XLMT): "Báo vắng" từ menu ⋯ ô lưới — có lý do (ghi vào nhật ký lịch). Gõ "-" trong ô thì không có. */
   lyDo?: string,
+  /** Đợt 26: Hoàn tác "Bỏ vắng" — trả bài về đúng tuần trước khi gỡ, không xét lại luật vắng (tuần cũ đã qua 2 tuần sẽ thành huỷ). */
+  hoanTac = false,
 ): { moved: boolean; tuanCu: string | null; tuanMoi: string | null; result: RegularResult; giuLich?: boolean; khongDuThi?: boolean; daCat?: boolean } {
   const conn = db();
   let a = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
@@ -962,8 +992,10 @@ export function reportRegularNoShow(
     `SELECT rp.week_start, s.no_show_cu FROM assessment_scores s JOIN report_periods rp ON rp.id = s.no_show_period_id WHERE s.attempt_id = ? AND s.skill = ?`,
   ).get(attemptId, skill) as any;
   let path = duongGhiLuot(p, a, skill);
-  /* OV-11a: gỡ "Không dự thi" như FT (`no_show_cu`) — người nhập được môn đó, không theo khung gỡ vắng. LUAT-34: "Đủ điểm" không còn khoá. */
-  if (dauCu && !dauCu.no_show_cu) {
+  const goVuaRoi = bat && hoanTac ? lanBoVangVuaRoi(p, attemptId, skill) : null;
+  /* OV-11a: gỡ "Không dự thi" như FT (`no_show_cu`) — người nhập được môn đó, không theo khung gỡ vắng. LUAT-34: "Đủ điểm" không còn khoá.
+     Đợt 26: ai gỡ được thì Hoàn tác lần gỡ của mình được. */
+  if ((dauCu && !dauCu.no_show_cu) || goVuaRoi) {
     const loi = duocGoDau(p, { classId: a.class_id, skill, today, attemptId: a.id });
     if (loi) throw forbidden(loi);
   } else if (!path && !(lyDo !== undefined && bat && canRequest(p, a))) {   // K4-32: Báo vắng — thêm GVCN của lớp / Quản lý
@@ -983,14 +1015,20 @@ export function reportRegularNoShow(
      * tuần mới giữ nguyên tuần đó (`giuLich`), không kéo về tuần cũ.
      */
     const coDiem = !!existing && existing.raw_score !== null && existing.raw_score !== undefined;
+    const tuanCua = (id: number | null) =>
+      (id ? (conn.prepare('SELECT code, week_start FROM report_periods WHERE id = ?').get(id) as any) : null);
+    /* Hoàn tác chỉ trả lại đúng lần Bỏ vắng vừa rồi: không bao giờ cất điểm; quá giờ / của người khác thì thôi, không thành một lần vắng mới. */
+    if (bat && hoanTac) {
+      if (coDiem || (goVuaRoi && ((tuanCua(existing?.no_show_period_id ?? null)?.code ?? null) !== goVuaRoi.dauTra || row.period_code !== goVuaRoi.tuanVe || row.sit_status === 'cancelled'))) {
+        throw conflict('Lịch hoặc điểm của môn này đã đổi sau lần bỏ vắng — không hoàn tác được.');
+      }
+      if (!goVuaRoi) throw conflict('Không hoàn tác được nữa.');
+    }
     if (bat && coDiem) {
       /* NHAP-DIEM-a (thay hỏi RKC-B): cất điểm ("Khôi phục" một bấm) rồi ghi "-" — web báo kèm Hoàn tác. */
       saveRegularScore(p, attemptId, skill, { score: null, lyDo: 'Ghi vắng' }, today);
       return { ...reportRegularNoShow(p, attemptId, skill, bat, today, lyDo), daCat: true };   // NHAP-DIEM-b: web — Hoàn tác = Khôi phục (điểm về)
     }
-    const tuanCua = (id: number | null) =>
-      (id ? (conn.prepare('SELECT code, week_start FROM report_periods WHERE id = ?').get(id) as any) : null);
-
     if (bat) {
       if (!row.planned_period_id || !row.week_start) {
         throw loi(400, '{skill} chưa có tuần Test nên chưa ghi dấu "-" được.', { skill });
@@ -999,7 +1037,7 @@ export function reportRegularNoShow(
        * Đã ghi dấu và đã dời rồi: tuần mới CHƯA TỚI thì gọi lại là vô hại, không dời lần hai. Tuần mới ĐÃ TỚI thì đây là
        * một lần vắng MỚI của chính tuần đó (Q4) — đi tiếp xuống dưới: dấu chuyển sang tuần hiện tại, môn dời tiếp.
        */
-      if (existing?.no_show_period_id && existing.no_show_period_id !== row.planned_period_id
+      if (!goVuaRoi && existing?.no_show_period_id && existing.no_show_period_id !== row.planned_period_id
         && String(row.week_start) > today) {
         const tc = tuanCua(existing.no_show_period_id);
         return { moved: false, tuanCu: tc ? tuanLich(tc.week_start, today) : null,
@@ -1009,7 +1047,9 @@ export function reportRegularNoShow(
          tuần Test (N38 mục 3); KHÔNG kéo bài về tuần này (tự dời chỉ khi nhập ĐIỂM sớm). */
       if (!row.week_start || !row.planned_period_id) throw loi(400, '{skill} chưa có tuần Test nên chưa ghi dấu "-" được.', { skill });
       const cu = { id: row.planned_period_id, code: row.period_code, weekStart: row.week_start };
-      const luat = ketThuc ? { khongDuThi: true as const } : luatVangThuong(cu.weekStart, today);
+      const dauCuNho = dauBiDe(existing, tuanCua(existing?.no_show_period_id ?? null)?.code);
+      const luat = goVuaRoi ? { khongDuThi: false as const, tuanMoi: goVuaRoi.tuanTruoc }
+        : ketThuc ? { khongDuThi: true as const } : luatVangThuong(cu.weekStart, today);
       if (luat.khongDuThi) {
         const kq = () => ({ moved: false, khongDuThi: true, tuanCu: tuanLich(cu.weekStart, today), tuanMoi: null, result: regularResultOf(attemptId) });
         if (existing?.no_show_cu && existing.no_show_period_id === cu.id) return kq();   // ghi lại cùng tuần: vô hại
@@ -1026,7 +1066,7 @@ export function reportRegularNoShow(
         }
         writeAudit({
           actorUserId: p.userId, action: 'regular.no_show', entityType: 'assessment_attempt', entityId: attemptId,
-          entityLabel: skill, before: { week: cu.code }, after: { week: cu.code, noShow: true, khongDuThi: true, ...(lyDo?.trim() ? { lyDo: lyDo.trim() } : {}) },
+          entityLabel: skill, before: { week: cu.code, ...dauCuNho }, after: { week: cu.code, noShow: true, khongDuThi: true, ...(lyDo?.trim() ? { lyDo: lyDo.trim() } : {}) },
         });
         return kq();
       }
@@ -1062,12 +1102,16 @@ export function reportRegularNoShow(
       conn.prepare('UPDATE attempt_skills SET plan_source_truoc_vang = COALESCE(plan_source_truoc_vang, plan_source) WHERE id = ?').run(row.id);
       /* Dời bằng ĐÚNG hàm dời lịch chung — `force` chỉ vượt được cảnh báo, không bao giờ vượt được chặn. */
       setSkillWeek(p, attemptId, skill, moi.id, {
-        reason: lyDo !== undefined ? (lyDo.trim() ? `Báo vắng: ${lyDo.trim()}` : 'Báo vắng') : `Báo "-": HV không làm bài tuần ${tuanLich(cu.weekStart, today)} — môn này dời sang tuần sau (C08).`,
+        reason: goVuaRoi ? 'Báo "-": hoàn tác bỏ vắng, trả lịch về tuần Test bù.' : lyDo !== undefined ? (lyDo.trim() ? `Báo vắng: ${lyDo.trim()}` : 'Báo vắng') : `Báo "-": HV không làm bài tuần ${tuanLich(cu.weekStart, today)} — môn này dời sang tuần sau (C08).`,
         force: true, today, ghiBuDau: true, hoaVaoFinal, nguon: 'vang',
       });
+      if (goVuaRoi?.daHuy) {   // `huy_vang` (lý do huỷ) còn nguyên từ trước khi gỡ
+        conn.prepare(`UPDATE attempt_skills SET sit_status = 'cancelled' WHERE id = ?`).run(row.id);
+        recomputeCompletionWeek(attemptId, p.userId, 'vang');   // môn huỷ không tính tuần hoàn tất, không còn ô chờ
+      }
       writeAudit({
         actorUserId: p.userId, action: 'regular.no_show', entityType: 'assessment_attempt', entityId: attemptId,
-        entityLabel: skill, before: { week: cu.code }, after: { week: moi.code, noShow: true },
+        entityLabel: skill, before: { week: cu.code, ...dauCuNho }, after: { week: moi.code, noShow: true, ...(goVuaRoi ? { hoanTac: true } : {}) },
       });
       /* PR-LT2a (K4-23): vắng cùng môn, cùng bài từ LẦN 2 trở đi → thông báo GVCN (lần 1 thì không). Dedup theo lần.
        * PR-BV: lần vắng = số lần ghi "-" trừ số lần gỡ — gỡ "-" (= hết vắng) không để lần vắng thật sau đó thành "lần 2" oan. */
@@ -1120,13 +1164,14 @@ export function reportRegularNoShow(
     if (hetChuoi) conn.prepare('UPDATE attempt_skills SET plan_source_truoc_vang = NULL WHERE attempt_id = ? AND skill = ?').run(attemptId, skill);
     /* #1418: chuông "vắng lần n" của chính lần "-" vừa gỡ (GVCN) — vắng đó không còn, gỡ tin. */
     if (lanGo >= 2) conn.prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`vang-thuong:${attemptId}:${skill}:${lanGo}`);
+    const tra = coDiem || hetChuoi || !ve ? null : dauTruocDo(attemptId, skill, ve.code);
     conn.prepare(
-      `UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL,
+      `UPDATE assessment_scores SET no_show_period_id = ?, no_show_by = ?, no_show_at = ?, no_show_late = 0, no_show_settled_at = NULL,
               no_show_cu = 0 WHERE id = ?`,
-    ).run(existing.id);
+    ).run(tra?.id ?? null, tra?.by ?? null, tra?.at ?? null, existing.id);
     writeAudit({
       actorUserId: p.userId, action: 'regular.no_show_cleared', entityType: 'assessment_attempt', entityId: attemptId,
-      entityLabel: skill, before: { week: row.period_code }, after: { week: coDiem ? row.period_code : ve?.code ?? null, noShow: false, giuLich: coDiem },
+      entityLabel: skill, before: { week: row.period_code, ...(row.sit_status === 'cancelled' ? { sitStatus: 'cancelled' } : {}) }, after: { week: coDiem ? row.period_code : ve?.code ?? null, noShow: false, giuLich: coDiem, ...(tra ? { dauTra: tra.tuan } : {}) },
     });
     const tuanCu = row.week_start ? tuanLich(row.week_start, today) : null;
     return { moved: doi, tuanCu, tuanMoi: doi && ve ? tuanLich(ve.week_start, today) : tuanCu, result: regularResultOf(attemptId), giuLich: coDiem };
@@ -1454,6 +1499,11 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
           const dau: number | null = row?.no_show_period_id && !((periodStart.get(row.no_show_period_id) ?? '') > (v.weekStart ?? '')) ? row.no_show_period_id : null;
           /* N71 · Q2 (P1-3): GV cũ sửa được đúng ô mình giữ lúc thi. */
           const sua = (canEditSkill.get(k) ?? false) || giuOGhi(p, classId, k, v.weekStart, today, a.kind);
+          const khongDuThi = !scored && !!row?.no_show_cu && row.no_show_period_id === v.periodId;
+          /* Đợt 26 (N410): nút "Vắng → …" nói trước kết quả. Đã dời mà tuần mới chưa tới: gõ "-" là vô hại (`reportRegularNoShow`) — không gắn. */
+          const vangRa = !huy && sua && !scored && !khongDuThi && v.sitStatus !== 'cancelled'
+            && !(row?.no_show_period_id && row.no_show_period_id !== v.periodId && (v.weekStart ?? '') > today)
+            ? vangSeRa({ thuong: true, lan: 0, tuanThi: v.weekStart, homNay: today, ketThuc }) : null;
           return {
             skill: k,
             label: tenMon(prog.code, k),
@@ -1465,7 +1515,8 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
             /** C08: ô mang dấu "-" — môn đã tự dời khỏi tuần `movedFrom`. Dấu "-" không phải điểm 0. */
             noShow: !!dau,
             /** OV-11a (Q1): "-" ở tuần thi đã qua ≥ 2 tuần — Không dự thi, không dời, không nợ (`regularSkillViews` đã bỏ khỏi việc). */
-            khongDuThi: !scored && !!row?.no_show_cu && row.no_show_period_id === v.periodId,
+            khongDuThi,
+            ...(vangRa ? { vangRa } : {}),
             /** LG-9: môn GV đã Huỷ tay (⋯ › Huỷ môn) — web hiện "Khôi phục" một bấm. Cờ từ dòng lịch đã đọc, không thêm câu. */
             huyTay: v.sitStatus === 'cancelled' && (v.huyVang || v.huyTay),
             /** N81: huỷ vì quá hạn chấm > 30 ngày — chữ "quá hạn chấm", không "Khôi phục" (nhập điểm là hết huỷ). */

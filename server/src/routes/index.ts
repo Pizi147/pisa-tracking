@@ -2375,7 +2375,7 @@ api.put('/regular/attempts/:id/scores/:skill', requireAuth, wrap((req) => {
   const b = req.body ?? {};
   return regularSvc.saveRegularScore(principalOf(req), pInt(req, 'id'), req.params.skill, {
     score: b.score, total: b.total, note: b.note, lyDo: b.lyDo, nhanXet: b.nhanXet,
-    noShow: b.noShow === true ? true : b.noShow === false ? false : undefined,
+    noShow: b.noShow === true ? true : b.noShow === false ? false : undefined, hoanTac: b.hoanTac === true,
     diemLucMo: b.diemLucMo,   // chấm trùng (PTA 30/11): [điểm, tổng] lúc mở
   }, undefined, { hang: qInt(req, 'hang') ?? null });   // TOC-PUT: `?hang=<lớp của lưới>` → trả kèm hàng lưới vừa lưu
 }));

@@ -215,8 +215,6 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
   const trongPanel = useContext(OTrongPanel);
   const haiTangNgoai = useContext(OHaiTang);
   const haiTang = trongPanel || haiTangNgoai;
-  /* v60 C16: ô chưa có điểm trên trang ghi "–" mờ như ô lớp thường; panel việc giữ nguyên (ô trơn). */
-  const oTrongChu = <span className={trongPanel ? 'text-transparent' : 'text-[color:var(--text-dim)]'} aria-hidden>{trongPanel ? '0' : '–'}</span>;
   const vangGoc = oVangCua(cell, hop.tuanXem);
   if (cell.khongHoc) return <OKhongHoc nhan={skillLabel(cell.skill)} />;   // P8: môn em không học — không phải nút
   const h = hienO(cell, vangGoc);
@@ -227,6 +225,8 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
   const so = <span className="whitespace-nowrap"><span className={`${h.kieu ? '' : `text-[14px] font-bold ${lopKq(kq)}`}`}>{h.chu}</span>{soCau}</span>;
   /* MỘT dòng phụ (04 mục 7): vắng lần n / đếm ngược "-" > chữ thứ hai của ô > n câu (thiếu nhận xét = viền vàng, không chữ). */
   const thiBu = !!cell.daChot?.doiSang && !vangGoc;
+  /* Ô chưa có điểm là ô trống ở mọi chỗ (chủ SP 24/12, thay v60 C16): "–" mờ giống dấu vắng "-". Số 0 trong suốt giữ đường cơ sở. */
+  const oTrongChu = <span className="text-transparent" aria-hidden>0</span>;
   const coDongDau = (thiBu && !!cell.daChot) || (cell.noShow?.state === 'khong-co-bai' && !cell.daChot);
   const phu = coDongDau && !(anVang && thiBu) ? <DongDau cell={cell} thiBu={thiBu} />
     /* NEN-SUA (nợ #544): ô đã có điểm ở tuần thi bù giữ "vắng W3 SEP" (thay "n câu"). */
@@ -240,8 +240,7 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
     const noi = (
       <span className={`inline-flex items-baseline gap-1 tabular-nums ${vang || h.kieu ? 'text-xs text-slate-500' : ''} ${lon ? 'text-base' : ''}`}
         title={h.kieu === 'huy' ? h.doc : cell.noShow?.text ?? lyDoChiDoc(cell)}>
-        {/* v60 C16: ô chỉ xem chưa có điểm cũng ghi "–" trên trang; trong panel để trống như cũ (OV-15b). */}
-        {vang ? t('Vắng') : h.kieu === 'huy' ? <ChipDaHuy ly={lyDoHuyO(cell)} /> : h.kieu === 'trong' ? <>{!trongPanel && oTrongChu}<span className="sr-only">{t('Chưa có')}</span></>
+        {vang ? t('Vắng') : h.kieu === 'huy' ? <ChipDaHuy ly={lyDoHuyO(cell)} /> : h.kieu === 'trong' ? <span className="sr-only">{t('Chưa có')}</span>
           /* Ảnh chủ SP 06/12 ①: chỗ ✓ bên trái có khoảng đệm cân bên phải → số đúng tâm cột (trước lệch 9 px); ô có "· n/40" không đệm (cột 132 không đủ). */
           : <>{kyHieu}{haiDong ? <span className={`text-[14px] font-bold ${lopKq(kq)}`}>{h.chu}</span> : so}{kyHieu && !soCau && <span className="inline-block w-[14px] shrink-0" aria-hidden />}</>}
       </span>

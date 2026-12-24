@@ -10,6 +10,7 @@ import { studyWeekOf } from './fasttrack.ts';
 import { tuanKhoa, tuanLich } from './hienThiNgay.ts';
 import { kiemMt0Moi, kiemSoMtMoi, soMtKeTiep, type LuotSo } from './lichMt.ts';
 import { tenMonNgan } from './normal.ts';
+import type { VangRa } from './vang.ts';
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
 
@@ -130,6 +131,8 @@ export type OKyNang = {
   diem?: string;
   /** LUAT-NX-MT (chủ SP 22/10, `10` mục 7.3): kỹ năng làm bài cùng / sau tuần đầu của MT số này — chỉ NHẮC "W sau MT3", không chặn. */
   sauMt?: number;
+  /** Đợt 26 (N410): ghi vắng bây giờ thì ra sao — chỉ gửi khi người xem ghi được. */
+  vangRa?: VangRa;
 };
 
 export type ChipKH = { kyNang: KyNangKH[]; tuan: string | null; trangThai: TrangThaiO; doiTu: string | null; khongDuThi?: boolean };

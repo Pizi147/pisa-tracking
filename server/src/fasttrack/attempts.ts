@@ -2,7 +2,7 @@ import { capNhatConOCho, lopDangHocCua } from './conOCho.ts';
 import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import { docChoSoNghiaVu, ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, db, docGoi, docKhiMo, docTruocGhi, ghiGop, theoLo, theoLoJson, tx } from '../db.ts';
-import { ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
+import { ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { giaoCham, giuOGhi, nguoiGiuO, oCuaToi, phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { docGvChamCot, docGvChamCotLo } from '../cham/gvChamCot.ts';
@@ -384,6 +384,8 @@ export type SkillCell = {
   } | null;
   /** NEN-SUA (nợ #544): ô ĐÃ CÓ ĐIỂM của kỹ năng đã dời do vắng — mã tuần cũ ("W3 SEP 2026") cho dòng "vắng W3 SEP"; ô chưa điểm dùng `daChot.tuTuan`. Chỉ gửi khi có. */
   doiTu?: string;
+  /** Đợt 26 (N410): ghi vắng bây giờ thì ra sao — chỉ gửi khi người xem ghi "-" được vào ô chưa có điểm. */
+  vangRa?: VangRa;
   /** PR-HSM (YC-13.5), OV-4b: nhận xét của bài nhập này (L/R/W1/W2/S); OV-12b → LUAT-NX-MT: MT nên có (`nenCoNhanXet`). */
   nhanXet: string | null;
   /** OV-12b: nhóm nguyên nhân đã chọn (thứ tự, phần tử đầu = chính) · lượt MT đòi nhận xét · kỳ vọng của lượt (chip khi band dưới) ·
@@ -493,6 +495,7 @@ export function skillCells(
   /* N198: lộ trình FT đã kết thúc — ô không còn là việc / quá hạn của ai; chỉ Head / Quản trị sửa (máy chủ chặn lúc ghi). N199: còn chờ điểm thì như cũ. */
   const ltDong = luotLtChiXem(attempt);
   const khoaLt = ltDong && khoaLtDong(p, attempt, moLtCu);
+  let hetTuan: boolean | undefined;   // Đợt 26: "-" ở đây = Không dự thi, như `saveScore`; hỏi lớp chỉ khi có ô cần nút "Vắng" (danh sách, Công việc: 0 câu)
 
   const { thieuNx: thieuNxCua, xong: xongO } = oXongCua(attempt, rows);
   /* Một kỹ năng đánh giá coi là ĐÃ CÓ ĐIỂM khi mọi ô nhập của nó đã xong (W cần cả W1 và W2; P8: trừ task không học). */
@@ -588,6 +591,10 @@ export function skillCells(
       effectiveOn: ns.effectiveOn, editableUntil: ns.editableUntil,
     };
 
+    /* Đợt 26 (N410): nút "Vắng → …" nói trước kết quả — chỉ khi người xem ghi "-" vào ô này được và ghi thì có việc xảy ra. */
+    const vangRa = !chiDem && canEdit && !hasScore && view.sitStatus !== 'cancelled' && view.sitStatus !== 'absent' && !(row?.no_show_period_id && row.no_show_period_id === view.periodId)
+      ? vangSeRa({ thuong: thuongO, lan: view.absenceMoveCount, tuanThi: view.weekStart, homNay: today, ketThuc: hetTuan ??= ltDong || laLopKetThuc(attempt.class_id) }) : null;
+
     return {
       skill,
       ...(!required && (skill === boTask || scheduleRow.scope_reason === LY_DO_KHONG_HOC) ? { khongHoc: true } : {}),
@@ -635,6 +642,7 @@ export function skillCells(
       noShowNote,
       daChot,
       ...(doiTu ? { doiTu } : {}),
+      ...(vangRa ? { vangRa } : {}),
       nhanXet: row?.comment ?? null,
       nhomNguyenNhan: docNhomNguyenNhan(row?.nhom_nguyen_nhan),
       nenCoNhanXet: nhacNx,

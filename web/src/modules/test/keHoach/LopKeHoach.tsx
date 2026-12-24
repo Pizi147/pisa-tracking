@@ -66,8 +66,8 @@ export function LopKeHoach({ lop, mo, onToggle, onHienDien, loc = null, hvChon =
             : lop.loai === 'ft' && lop.chuaCoLichTiep > 0 && (!loc || loc === 'chua-xep') ? (
               <button type="button" className="o-so" onClick={(e) => { e.stopPropagation(); onLocLop?.('chua-xep'); }}>{t('Chưa đủ lịch MT · {n} HV', { n: lop.chuaCoLichTiep })}</button>
             ) : null}
-          {lop.loai === 'ft' && lop.vangTuanNay > 0 && (!loc || loc === 'vang') && (
-            /* BPXL-2 (N38): em vắng tuần này — chỉ thông tin (đã dời / đã huỷ); bấm = lọc em vắng của lớp. */
+          {lop.vangTuanNay > 0 && (!loc || loc === 'vang') && (
+            /* BPXL-2 (N38), Đợt 26 (cả lớp thường): em vắng tuần này — chỉ thông tin (đã dời / đã huỷ); bấm = lọc em vắng của lớp. */
             <button type="button" className="o-so" onClick={(e) => { e.stopPropagation(); onLocLop?.('vang'); }}>{t('Vắng · {n} HV', { n: lop.vangTuanNay })}</button>
           )}
           {nutXep}

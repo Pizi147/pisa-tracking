@@ -5,7 +5,7 @@
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CAU_THIEU_NHAN_XET, CHU_THAO_TAC, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, criteriaPatchFrom, kiemTieuChi, bandWriting, mondayOfDate, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
+import { CAU_THIEU_NHAN_XET, CHU_THAO_TAC, LOI_SO_CAU, LOI_SO_CAU_KHOANG, NHAN_XET_TOI_DA, TRAN_CHU, bandTuSoCau, caHaiKieu, canNhomNguyenNhan, chuBoVang, criteriaPatchFrom, kiemTieuChi, bandWriting, mondayOfDate, LOI_MOT_KIEU, ngay, rawPatchFrom, soKyVong, thieuNhanXetMt, tieuChiNganCua, tuanLich, type BangQuyDoi, type NguoiChon } from '@shared/domain/index.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useApi } from '../../lib/useApi.ts';
@@ -20,6 +20,7 @@ import { MuiTenKyVong } from '../../ui/BieuTuong.tsx';
 import { useBaoHopLyDoMo } from '../../ui/SaveState.tsx';
 import { cungGvCham, gvChamPayload, gvChamThanhChon } from '../cham/GvCham.tsx';
 import { ChonNhom, viDuNhanXet } from './NhanXet.tsx';
+import { NutVangNoi } from './NutVangNoi.tsx';
 import {
   bandBanDau, chanDau, coDiemChinhThuc, diemLucMoCua, laGiuDiem, suaDuoc, type SavePatch} from './ScoreEntry.tsx';
 import { GiaTriSua } from '../cases/TaiCho.tsx';
@@ -145,6 +146,22 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const daGo = !daLuu && !ketThuc && (doiDiem || doiNx || doiGv || doiNhom || lyDo.trim() !== '' || tuanChon !== null);
   const hoiLyDo = !daLuu && coDiemChinhThuc(cell) && doiDiem && !!diem.patch && !('noShow' in diem.patch);
   const nhanVang = nhapDuoc && !vang && !chanDau(cell) && !doiDiem;   // NHAP-DIEM-b: ô đã có điểm vẫn ghi vắng — máy chủ cất điểm (không hỏi), toast Hoàn tác = Khôi phục
+  /* Đợt 26 (N410): nói được trước kết quả → nút ngay dưới ô, ⋯ thôi mục "Vắng". Đang gõ điểm: ẩn mà giữ chỗ, hộp không co lại. */
+  const nutVang = nhapDuoc && !vang && !chanDau(cell) && !daLuu ? cell.vangRa ?? null : null;
+  /* N35: nhận xét MT ≤ 500 khi đã sửa (thành mô tả Case) — báo tại hộp, không gửi, chữ giữ. */
+  const loiNx = doiNx && nx.trim().length > TRAN_CHU.nhanXetMt
+    ? `${t('Nhận xét')}: ${t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TRAN_CHU.nhanXetMt, n: nx.trim().length })}` : null;
+  /** Phần ngoài điểm đã sửa — đi cùng điểm, hoặc thành lệnh sau "-". */
+  const themCua = (coDiemMoi: boolean): SavePatch => ({
+    ...(doiNx ? { nhanXet: nx.trim() || null } : {}),
+    ...(doiNhom ? { nhomNguyenNhan: nhom } : {}),
+    ...(laS && (doiGv || (coDiemMoi && !cungGvCham(gv, gvCu, session?.user?.id))) ? { gvCham: gvChamPayload(gv) } : {}),
+  });
+  const ghiVang = () => {
+    if (loiNx) { setLoi({ cau: loiNx, o: 0 }); return; }
+    const them = themCua(false);
+    void gui([{ noShow: true }, ...(Object.keys(them).length ? [them] : [])], onTiep ? () => onTiep(true, true) : onDong, 'khac');
+  };
   /* KIEM-TAY-1011 (3) · N342: ô "-" ở MT0 / MT cũ (hiện "Đã huỷ") — "Khôi phục" ở ⋯, cùng lệnh gỡ "-" của máy chủ. */
   const boKhongDuThi = nhapDuoc && !vang && cell.noShow?.state === 'khong-du-thi' && !doiDiem;
   /* Hộp có chữ đã gõ chưa gửi = một ô chưa lưu (bảng điểm theo lượt chặn đổi lượt — như hộp lý do cũ). */
@@ -199,18 +216,14 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     if (haiKieu) { luoiRef.current?.querySelector<HTMLElement>('input')?.focus(); return; }
     if (dauLai) { setLoi({ cau: t('Đã ghi vắng — muốn gỡ thì bấm Bỏ vắng.'), o: 0 }); return; }
     if (doiDiem && !diem.patch) { setLoi({ cau: diem.loi ?? LOI_SO_CAU, o: diem.o }); return; }
-    /* N35: nhận xét MT ≤ 500 khi đã sửa (thành mô tả Case) — báo tại hộp, không gửi, chữ giữ. */
-    if (doiNx && nx.trim().length > TRAN_CHU.nhanXetMt) { setLoi({ cau: `${t('Nhận xét')}: ${t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TRAN_CHU.nhanXetMt, n: nx.trim().length })}`, o: 0 }); return; }
+    if (loiNx) { setLoi({ cau: loiNx, o: 0 }); return; }
     if (doiDiem && daHuy && !tuanThi && !(diem.patch && 'noShow' in diem.patch)) { setLoi({ cau: t('Chọn tuần Test'), o: null }); return; }
-    const them: SavePatch = {};
-    if (doiNx) them.nhanXet = nx.trim() || null;
-    if (doiNhom) them.nhomNguyenNhan = nhom;
     const coDiemMoi = doiDiem && !!diem.patch && ('criteria' in diem.patch || 'band' in diem.patch || 'rawScore' in diem.patch);
     /* 2.4: S chấm chéo có điểm mới mà chưa có GV chấm hợp lệ — người không phải GV Speaking phải chọn (máy chủ cũng chặn); chữ giữ. */
     if (coDiemMoi && canChonGv) {
       setLoi({ cau: t('Chọn "GV chấm" trước khi lưu (bạn không dạy Speaking).'), o: O_NGUOI_CHAM }); return;
     }
-    if (laS && (doiGv || (coDiemMoi && !cungGvCham(gv, gvCu, session?.user?.id)))) them.gvCham = gvChamPayload(gv);
+    const them = themCua(coDiemMoi);
     const lenh: SavePatch[] = [];
     if (doiDiem && diem.patch) {
       const p: SavePatch = { ...diem.patch, ...(hoiLyDo && lyDo.trim() ? { lyDo: lyDo.trim() } : {}), ...(daHuy && tuanThi && !('noShow' in diem.patch) ? { tuanThi } : {}) };
@@ -285,12 +298,8 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
         </div>
       )}
       {thiBu && (
-        <div className="flex min-h-[28px] items-center gap-2 text-xs text-slate-400">
-          <span>{t('vắng lần')}{' '}{Math.max(1, cell.daChot!.lan)}{' '}{t('· dời từ')}{' '}<span className="tabular-nums">{cell.daChot!.tuTuan}</span></span>
-          {cell.daChot!.goDuoc && (
-            <button type="button" className="btn btn-sm btn-ghost ml-auto max-sm:min-h-[44px]" disabled={busy}
-              onClick={() => void gui([{ noShow: false }], onDong, 'khac')}>{t('Bỏ vắng')}</button>
-          )}
+        <div className="text-xs text-slate-400">
+          {t('vắng lần')}{' '}{Math.max(1, cell.daChot!.lan)}{' '}{t('· dời từ')}{' '}<span className="tabular-nums">{cell.daChot!.tuTuan}</span>
         </div>
       )}
       {daHuy && (
@@ -354,6 +363,7 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
           )}
         </div>
       ))}
+      {nutVang && <div className={doiDiem ? 'invisible' : ''}><NutVangNoi trongHop vangRa={nutVang} tat={busy} onBam={ghiVang} /></div>}
       {laS && !vang && nhapDuoc && (
         <div className="flex items-center gap-2" data-chon-nguoi ref={oNguoiChamRef}>
           <span className="shrink-0 text-xs font-medium text-slate-300">{t('Người chấm')}{canChonGv && <span aria-hidden className="text-bad"> *</span>}</span>
@@ -480,8 +490,11 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   /* Chủ SP 26/11: nút ⋯ ở đầu hộp — việc ít dùng của MỘT ô. Vắng · Bỏ vắng · Khôi phục là của chính hộp (cờ `cell`); Dời lịch · Huỷ điểm do nơi gọi báo
      (`thaoTacKyNang`, cờ máy chủ — BPXL / người không có quyền thì mục ẩn). Hết bài / vừa lưu: không menu. */
   const menuDau: MucMenu[] = (ketThuc || daLuu || chiXem ? [] : [
-    ...(nhanVang ? [{ key: 'vang', nhan: t('Vắng'), onChon: () => void gui([{ noShow: true }], onTiep ? () => onTiep(true, true) : onDong, 'khac') }] : []),
-    ...(vang ? (cell.daChot!.goDuoc ? [{ key: 'bo-vang', nhan: t('Bỏ vắng'), onChon: () => void gui([{ noShow: false }], onDong, 'khac') }] : [])
+    ...(nhanVang && !nutVang ? [{ key: 'vang', nhan: t('Vắng'), onChon: ghiVang }] : []),
+    /* Đợt 26: nói tuần bài sẽ về. Writing mà task kia đã có điểm thì máy chủ giữ lịch — không hứa đổi tuần. */
+    ...((vang || thiBu) && cell.daChot!.goDuoc ? [{ key: 'bo-vang', nhan: chuBoVang(cell.daChot!.doiSang && !(laW && ctx.bandTaskKia != null) ? cell.daChot!.tuTuan ?? null : null),
+      onChon: () => void gui([{ noShow: false }], onDong, 'khac') }] : []),
+    ...(vang ? []
       : [
         ...(cell.diemHuy ? [{ key: 'khoi-phuc', nhan: CHU_THAO_TAC['khoi-phuc-diem'], onChon: () => void gui([{ khoiPhuc: true }], onDong, 'khac') }] : []),
         ...(boKhongDuThi ? [{ key: 'bo-vang', nhan: t('Khôi phục'), onChon: () => void gui([{ noShow: false }], onDong, 'khac') }] : []),

@@ -89,7 +89,7 @@ Phần css tăng là lớp `.hs-` của Hồ sơ HV mới (khoảng 40 KB); ch�
 | Hộp cạnh nút | Gia hạn, S Ex, Thêm / Sửa tutor, Xuất số buổi | KHỚP |
 | Panel | Gộp tên gõ tay | KHỚP |
 | Ô chi nhánh, nơi dạy, đợt test một dáng | HV & Lớp, Tutor, Test | KHỚP |
-| Ô chưa có điểm ghi "–" | lịch Test, cả ô nhập được lẫn ô chỉ xem, cột W | KHỚP |
+| Ô chưa có điểm ghi "–" | lịch Test, cả ô nhập được lẫn ô chỉ xem, cột W | KHỚP; sau đó chủ SP 24/12 đổi thành ô trống (N410) |
 | Đề xuất 2: điểm thành từng ô | panel việc | KHỚP |
 | Đề xuất 3: nhận xét GV hai cột | panel việc | KHỚP |
 

@@ -303,7 +303,7 @@ export async function runChamDiemTests(t: YThucTestKit) {
     assert(nk() === 1, 'một dòng nhật ký vắng');
   });
 
-  check('PR-Rc1 · Q3+Q4 Gỡ dấu sau lần dời thứ hai chỉ lùi về 21/09 (tuần vừa dời khỏi), không về 14/09', () => {
+  check('PR-Rc1 · Q3+Q4 Gỡ dấu sau lần dời thứ hai chỉ lùi về 21/09 (tuần vừa dời khỏi), không về 14/09; dấu lần đầu trở lại', () => {
     assert(monCuaGv.length > 0, 'Seed: GVBM của MB FOU 12 phải được phân công ít nhất một môn');
     const k = monCuaGv[0];
     const { attemptId } = taoBaiThuong('2026-09-14');
@@ -314,8 +314,11 @@ export async function runChamDiemTests(t: YThucTestKit) {
     const g = regular.reportRegularNoShow(P.normalSubjectTeacher, attemptId, k, false, '2026-09-22');
     assert(g.moved, 'Gỡ dấu là một lần đổi lịch');
     assert(tuanMon() === '2026-09-21', `Gỡ dấu lần hai về 21/09: ${tuanMon()}`);
-    const sc = dauCua(attemptId, k);
-    assert(!sc || !sc.no_show_period_id, 'Dấu đã được xoá');
+    /* Đợt 26 (N410, E5): gỡ lần hai là về đúng như trước lần hai — dấu 21/09 mất, dấu 14/09 (từng bị đè) trở lại; gỡ nốt mới hết dấu. */
+    const tuanDau = () => (conn.prepare('SELECT week_start FROM report_periods WHERE id = ?').get(dauCua(attemptId, k)?.no_show_period_id ?? null) as any)?.week_start ?? null;
+    assert(tuanDau() === '2026-09-14', `Dấu còn lại là của lần đầu: ${tuanDau()}`);
+    regular.reportRegularNoShow(P.normalSubjectTeacher, attemptId, k, false, '2026-09-22');
+    assert(tuanMon() === '2026-09-14' && tuanDau() === null, `Gỡ nốt: về 14/09, dấu đã được xoá: ${tuanMon()} ${tuanDau()}`);
   });
 
   check('PR-Rc1 · C08 → RKC (thứ tự lượt thành cảnh báo, như "-" của FT — N38 L4): "-" vướng lượt kế tiếp VẪN dời; dấu + dời cùng một giao dịch', () => {

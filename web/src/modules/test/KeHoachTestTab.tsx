@@ -85,6 +85,7 @@ export function KeHoachTestTab() {
     ? (loaiParam === 'thuong' || loaiParam === 'ft' ? loaiParam
       : loaiTheoLop ?? (daNho === 'ft' || daNho === 'thuong' ? daNho : 'ft'))
     : (lopFT.length ? 'ft' : 'thuong');
+  const lopLoai = loai === 'ft' ? lopFT : lopThuong;   // các lớp của loại đang xem
 
   /* OV-6a: `?tuan=` (Tổng quan › Lịch sắp tới › Xem toàn bộ lịch) — chỉ lớp có đợt Test trong tuần đó; cùng `/highlights`. */
   const tuan = params.get('tuan');
@@ -94,10 +95,9 @@ export function KeHoachTestTab() {
   useEffect(() => {
     if (!data || daMoSan || !data.lop.length) return;
     const theoUrl = classIdParam ? data.lop.find((l) => l.id === classIdParam) : undefined;
-    const trongLoai = loai === 'ft' ? lopFT : lopThuong;
     /* BPXL-2: vào trang đang lọc theo số (`?so=`, tải lại / dán đường dẫn) → mở lớp đầu khớp như khi bấm số. */
-    const theoSo = so === 'chua-xep' || so === 'vang' ? lopFT.find((l) => khopSo[so](l)) : undefined;
-    const chon = theoUrl ?? theoSo ?? (trongLoai.length === 1 ? trongLoai[0] : undefined);
+    const theoSo = locSo === 'chua-xep' || locSo === 'vang' ? lopLoai.find((l) => khopSo[locSo](l)) : undefined;
+    const chon = theoUrl ?? theoSo ?? (lopLoai.length === 1 ? lopLoai[0] : undefined);
     if (chon) setMoList([chon.id]);
     setDaMoSan(true);
   }, [data, daMoSan]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -105,7 +105,7 @@ export function KeHoachTestTab() {
   const setLoai = (k: 'ft' | 'thuong') => {
     setChu('');      // chữ tìm của loại lớp này không có nghĩa với loại kia
     const next = new URLSearchParams(params);
-    next.set('loai', k); next.delete('classId'); next.delete('so'); next.delete('lop');   // số lọc chỉ của Fast Track
+    next.set('loai', k); next.delete('classId'); next.delete('so'); next.delete('lop');   // đổi loại lớp thì bỏ số đang lọc
     setParams(next, { replace: true });
     const trongLoai = k === 'ft' ? lopFT : lopThuong;
     if (trongLoai.length === 1 && !moList.includes(trongLoai[0].id)) {
@@ -137,25 +137,26 @@ export function KeHoachTestTab() {
     bai: (l) => (lopCo?.bai[l.id] ?? 0) > 0,
     luot: (l) => !!lopCo?.luot.includes(l.id),
   };
-  const locSo = loai === 'ft' && so ? so : null;
+  /* Đợt 26 (N410): "vang" lọc cả lớp thường; ba số kia chỉ của Fast Track. */
+  const locSo = so && (loai === 'ft' || so === 'vang') ? so : null;
   /* Chữ ở ô tìm lọc danh sách lớp chỉ khi khớp mã lớp nào đó — gõ tên / email học viên thì danh sách giữ nguyên (chọn em ở gợi ý). */
-  const khopMa = chu.trim() ? (loai === 'ft' ? lopFT : lopThuong).filter((l) => chuanHoaMaLop(l.code).includes(chuanHoaMaLop(chu))) : [];
-  const danhSach = (loai === 'ft' ? lopFT : lopThuong)
+  const khopMa = chu.trim() ? lopLoai.filter((l) => chuanHoaMaLop(l.code).includes(chuanHoaMaLop(chu))) : [];
+  const danhSach = lopLoai
     .filter((l) => !khopMa.length || khopMa.includes(l))
     .filter((l) => lopLoc === null || l.id === lopLoc)
     .filter((l) => !locSo || khopSo[locSo](l))
     .filter((l) => !lopTrongTuan || lopTrongTuan.has(l.id));
-  /** Bật / bỏ một số lọc (`?so=`, một số một lúc): bật thì về Fast Track và mở lớp đầu khớp (`moHet` = mở mọi lớp khớp — chip cũ của vai khác). */
+  /** Bật / bỏ một số lọc (`?so=`, một số một lúc): bật thì về Fast Track ("vang": ở nguyên loại lớp đang xem) và mở lớp đầu khớp (`moHet` = mở mọi lớp khớp — chip cũ của vai khác). */
   const doiSo = (k: SoLoc | null, opts: { lop?: number; moHet?: boolean } = {}) => {
     const next = new URLSearchParams(params);
-    if (k) { next.set('so', k); next.set('loai', 'ft'); } else next.delete('so');
+    if (k) { next.set('so', k); next.set('loai', k === 'vang' ? loai : 'ft'); } else next.delete('so');
     if (k && opts.lop !== undefined) next.set('lop', String(opts.lop)); else next.delete('lop');
     setParams(next, { replace: true });
     setLopLoc(opts.lop ?? null);
     if (!k) return;
-    const khop = lopFT.filter((l) => (opts.lop === undefined || l.id === opts.lop) && khopSo[k](l));
+    const khop = (k === 'vang' ? lopLoai : lopFT).filter((l) => (opts.lop === undefined || l.id === opts.lop) && khopSo[k](l));
     const mo = opts.moHet ? khop : khop.slice(0, 1);
-    taiTruocLuoiFT(mo.filter((l) => !moList.includes(l.id)).map((l) => l.id));   // N201: mở nhiều lớp = GET lô
+    taiTruocLuoiFT(mo.filter((l) => l.loai === 'ft' && !moList.includes(l.id)).map((l) => l.id));   // N201: mở nhiều lớp = GET lô
     setMoList((m) => [...m.filter((id) => !mo.some((l) => l.id === id)), ...mo.map((l) => l.id)]);
   };
   const boLopLoc = () => {
@@ -165,7 +166,7 @@ export function KeHoachTestTab() {
   const NHAN_SO: Record<SoLoc, string> = { 'chua-xep': t('Chưa đủ lịch MT'), vang: t('Vắng tuần này'), bai: t('Bài chưa nhập điểm'), luot: t('Lượt MT tuần này') };   // N63 ⑥ · B2-12: một tên với Tổng quan
   const soDai: Array<{ k: SoLoc; n: number | null }> = [
     { k: 'chua-xep', n: soChuaCoKe },
-    { k: 'vang', n: lopFT.reduce((n, l) => n + l.vangTuanNay, 0) },
+    { k: 'vang', n: lopLoai.reduce((n, l) => n + l.vangTuanNay, 0) },
     { k: 'bai', n: tq.data ? tq.data.oChuaNhap.so : null },
     { k: 'luot', n: tq.data ? tq.data.luotTuanNay.so : null },
   ];
