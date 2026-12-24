@@ -1490,6 +1490,10 @@ export function cachXoaPa(p: Principal, iv: any, c: any, ghi: boolean): CachXoa 
 /** N37: `cachXoaPa` với `ghi` = quyền ghi Kết quả PA (vai trò hoặc người giữ việc) — xoá PA và Khôi phục PA dùng chung. */
 export const quyenXoaPa = (p: Principal, iv: any, c: any): CachXoa =>
   cachXoaPa(p, iv, c, quyenPaTheoVaiTro(p, iv, c) || giuCuaCase(c, [iv]).get(iv.id) === p.userId);
+/** N413 (sửa N37): KẾT QUẢ PA — người phụ trách Case (hoặc GV cũ đang giữ Case, N140) xoá thẳng, kể cả PA theo quy chế; người khác như xoá PA. */
+const quyenXoaKetQuaTu = (cach: CachXoa, p: Principal, c: any): CachXoa =>
+  cach === 'xin' && (laPhuTrachCase(p, c) || (caseDangGiu().theoCase.get(c.id) === p.userId && suaDuocCase(p, c))) ? 'ngay' : cach;
+export const quyenXoaKetQua = (p: Principal, iv: any, c: any): CachXoa => quyenXoaKetQuaTu(quyenXoaPa(p, iv, c), p, c);
 /** N37: người không phải QL xin xoá (Case hệ thống / PA quy chế) → MỘT thẻ Chờ duyệt (bấm là gửi, không lý do); đã có thẻ chờ → 400. */
 function xinXoa(p: Principal, the: { doiTuongLoai: 'sos_case' | 'intervention' | 'case_followup'; doiTuongId: number }, c: any,
   duLieu: Record<string, unknown>) {
@@ -2091,8 +2095,8 @@ export function xoaPaTrongTx(p: { userId: number | null }, iv: any, c: any, lyDo
 }
 
 /**
- * XOÁ MỘT KẾT QUẢ PA (VIEC-SAU-LOGIC, N37 — ⋯ dòng Kết quả ở Lịch sử Case). CÙNG quyền xoá PA (`quyenXoaPa`): PA theo quy chế, người không phải QL → thẻ
- * Xin xoá. Dòng kết quả (+ buổi Tutor, mốc Hành trình) vào Thùng rác — Hoàn tác / Khôi phục trả lại; dòng Điều chỉnh của lần cũ giữ (bỏ nối). Lần ghi GẦN NHẤT
+ * XOÁ MỘT KẾT QUẢ PA (VIEC-SAU-LOGIC, N37 — ⋯ dòng Kết quả ở Lịch sử Case). Quyền `quyenXoaKetQua` (N413): PA theo quy chế, người không phụ trách Case,
+ * không phải QL → thẻ Xin xoá. Dòng kết quả (+ buổi Tutor, mốc Hành trình) vào Thùng rác — Hoàn tác / Khôi phục trả lại; dòng Điều chỉnh của lần cũ giữ (bỏ nối). Lần ghi GẦN NHẤT
  * của PA: PA về như ngay trước lần ghi (cùng hàm với Hoàn tác kết quả) để việc Kết quả kỳ đó hiện lại. Không đảo được hệ quả lớn → 400 nói bước tiếp.
  */
 export function xoaKetQuaPa(p: Principal, followupId: number): { ok: true; caseId: number; thungRacId: number } | ReturnType<typeof xinXoa> {
@@ -2101,7 +2105,7 @@ export function xoaKetQuaPa(p: Principal, followupId: number): { ok: true; caseI
   if (!f?.intervention_id) throw notFound('Không tìm thấy kết quả PA.');
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(f.intervention_id) as any;
   const c = loadCase(f.case_id);
-  const cach = quyenXoaPa(p, iv, c);
+  const cach = quyenXoaKetQua(p, iv, c);
   if (!cach) throw forbidden('Bạn không có quyền xoá kết quả PA này — nhờ người đã ghi hoặc Head.');
   /* Rà #2561: chặn TRƯỚC khi gửi thẻ xin xoá — lần ghi cuối có Mini Test / "Không làm Mini Test" chỉ đảo bằng Sửa / Hoàn tác. */
   if (laLanCuoiMiniTest(f) && !conn.prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? AND id > ? LIMIT 1').get(iv.id, f.id)) {
@@ -2123,7 +2127,7 @@ function xoaKetQuaTrongTx(p: Principal, followupId: number): { ok: true; caseId:
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(f.intervention_id) as any;
   /* Rà bảo mật #957 (c): quyền xét lại TRONG giao dịch, theo Case / PA vừa đọc (QL duyệt thẻ: CASE_APPROVE → 'ngay'). */
   const c = loadCase(f.case_id);
-  if (quyenXoaPa(p, iv, c) !== 'ngay') throw forbidden('Bạn không có quyền xoá kết quả PA này.');
+  if (quyenXoaKetQua(p, iv, c) !== 'ngay') throw forbidden('Bạn không có quyền xoá kết quả PA này.');
   /* (b): thẻ đang chờ (Xin hỗ trợ / Đề xuất PA) gắn với CHÍNH lần ghi này — kết quả nào cũng chặn, không chỉ lần gần nhất. */
   if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND loai IN ('xin_y_kien', 'de_xuat_pa') AND json_extract(du_lieu, '$.followupId') = ?`).get(f.id)) {
     throw badRequest('Kết quả này đang chờ Head trả lời — rút thẻ Chờ duyệt trước khi xoá.');
@@ -2148,6 +2152,7 @@ function xoaKetQuaTrongTx(p: Principal, followupId: number): { ok: true; caseId:
     traPaVeTruocLanGhi(conn, f, iv, nowIso());
     chup.chay('DELETE FROM case_intervention_revisions WHERE followup_id = ?1', f.id);
   } else chup.chay('UPDATE case_intervention_revisions SET followup_id = NULL WHERE followup_id = ?1', f.id);
+  dongTheCho(conn, 'case_followup', f.id, { lyDo: 'Kết quả PA đã xoá' }, chup);
   chup.chay(`DELETE FROM journey_events WHERE ref_table = 'case_followups' AND ref_id = ?1`, f.id);
   chup.chay('DELETE FROM case_followups WHERE id = ?1', f.id);
   dongBoTrangThaiCase(c.id);
@@ -2159,16 +2164,20 @@ function xoaKetQuaTrongTx(p: Principal, followupId: number): { ok: true; caseId:
   return { ok: true as const, caseId: c.id as number, thungRacId };
 }
 
+/** Thẻ Chờ duyệt đang chờ của đối tượng sắp xoá tự đóng; có `chup` thì chụp thẻ + chuông để Khôi phục trả lại. */
+function dongTheCho(conn: any, doiTuongLoai: 'intervention' | 'case_followup', doiTuongId: number, the: { nguoiDuyet?: number; lyDo: string }, chup?: BoChup): void {
+  const chot = () => { chotYeuCau(conn, { doiTuongLoai, doiTuongId }, 'tu_dong', the); };
+  if (!chup) return chot();
+  const DK_THE = `trang_thai = 'cho' AND doi_tuong_loai = '${doiTuongLoai}' AND doi_tuong_id = ?`;
+  const theKhoa = (conn.prepare(`SELECT id FROM yeu_cau_duyet WHERE ${DK_THE}`).all(doiTuongId) as any[]).map((r) => `duyet_ket_qua:${r.id}`);
+  chup.chupSua('yeu_cau_duyet', DK_THE, doiTuongId);
+  chup.theoDoi('notifications', theKhoa.length ? `dedup_key IN (${theKhoa.map(() => '?').join(',')})` : '0', theKhoa, chot);
+}
+
 /** Gỡ MỘT PA trong giao dịch (Xoá PA · Hoàn tác thêm PA): thẻ Chờ duyệt đang chờ của PA tự đóng, xoá con → cha, Case đồng bộ (hết PA → "Mới mở"). */
 function goPaTrongTx(conn: any, iv: any, the: { nguoiDuyet?: number; lyDo: string }, khoaTep: string[], chup?: BoChup): void {
-  if (chup) {
-    chup.ghiGoc('sos_cases', iv.case_id);   // khôi phục so lại: id Case có thể đã thuộc Case khác
-    const DK_THE = `trang_thai = 'cho' AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ?`;
-    const theKhoa = (conn.prepare(`SELECT id FROM yeu_cau_duyet WHERE ${DK_THE}`).all(iv.id) as any[]).map((r) => `duyet_ket_qua:${r.id}`);
-    chup.chupSua('yeu_cau_duyet', DK_THE, iv.id);
-    chup.theoDoi('notifications', theKhoa.length ? `dedup_key IN (${theKhoa.map(() => '?').join(',')})` : '0', theKhoa,
-      () => { chotYeuCau(conn, { doiTuongLoai: 'intervention', doiTuongId: iv.id }, 'tu_dong', the); });
-  } else chotYeuCau(conn, { doiTuongLoai: 'intervention', doiTuongId: iv.id }, 'tu_dong', the);
+  chup?.ghiGoc('sos_cases', iv.case_id);   // khôi phục so lại: id Case có thể đã thuộc Case khác
+  dongTheCho(conn, 'intervention', iv.id, the, chup);
   for (const r of conn.prepare(`SELECT url FROM attachments WHERE kind = 'file' AND owner_type = 'case_intervention' AND owner_id = ?`)
     .all(iv.id) as any[]) khoaTep.push(r.url);
   for (const sql of CAU_XOA_PA) if (chup) chup.chay(sql, iv.id); else conn.prepare(sql).run(iv.id);
@@ -2883,8 +2892,8 @@ export function caseDetail(p: Principal, caseId: number) {
       buoi: buoiCua.get(f.id) ?? [],
       /* RKC-2b: sửa được cả khi Case đã xong / PA đã đổi (máy chủ: sửa chữ thẳng, đổi lựa chọn thì hỏi Mở lại); xem lại: mọi lần; kết quả PA: lần gần nhất trên web. */
       suaDuoc: (f.observer_user_id === p.userId || quanLyCase || phuTrachCase()) && khoaSua(f) !== null && (khoaSua(f) === 'xem-lai' || moiNhat.get(khoaSua(f)) === f.id),
-      /** VIEC-SAU-LOGIC (N37): ⋯ "Xoá" của dòng Kết quả PA — cùng cờ Xoá PA của PA đó ('ngay' · 'xin' · null). Không đọc thêm. */
-      xoa: f.intervention_id ? (interventions.find((iv) => iv.id === f.intervention_id)?.xoa ?? null) : null,
+      /** VIEC-SAU-LOGIC (N37): ⋯ "Xoá" của dòng Kết quả PA — cờ Xoá PA của PA đó + N413 người phụ trách Case ('ngay' · 'xin' · null). Không đọc thêm. */
+      xoa: f.intervention_id ? quyenXoaKetQuaTu(interventions.find((iv) => iv.id === f.intervention_id)?.xoa ?? null, p, c) : null,
       /** N408 ②: thẻ xin xoá kết quả này đang chờ Head (dòng trạng thái thay nút Xoá). */
       theXoa: theKq.find((y) => y.doiTuongId === f.id && y.loai === 'xin_xoa' && y.trangThai === 'cho') ?? null,
     }));

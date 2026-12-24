@@ -275,6 +275,7 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
       .find((x: any) => { xoaNho(); try { return cases.caseDetail(vai(x.o), x.c).followups.some((y: any) => y.id === x.id && y.xoa === 'ngay'); } catch { return false; } });
     assert(f, 'tiền đề: kết quả PA người phụ trách xoá được');
     chay(`UPDATE case_interventions SET preset = 1, confirmed_by = ?, confirmed_at = ? WHERE id = (SELECT intervention_id FROM case_followups WHERE id = ?)`, f.o, TODAY, f.id);
+    chay('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?', P.mbManager.userId, f.c);   // N413: người phụ trách xoá thẳng — người xin là GV không phụ trách
     const dong = (p: any) => { xoaNho(); const y = cases.caseDetail(p, f.c).followups.find((x: any) => x.id === f.id); return [y.xoa, y.theXoa?.nguoiXinId ?? null]; };
     bang(dong(vai(f.o)), ['xin', null], 'chưa gửi');
     cases.xoaKetQuaPa(vai(f.o), f.id);
@@ -284,7 +285,7 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
     yc.rutYeuCau(vai(f.o), id);
     bang(dong(vai(f.o)), ['xin', null], 'rút rồi');
     const w = doc('web/src/modules/cases/CasePanel.tsx');
-    assert(/if \(f\.theXoa\) return <ChoHead/.test(w) && /data\.yeuCauCase && !vw\.canApprove && [^\n]*<ChoHead/.test(w), 'web vẽ dòng');
+    assert(/const cho = f\.theXoa && <ChoHead/.test(w) && /data\.yeuCauCase && !vw\.canApprove && [^\n]*<ChoHead/.test(w), 'web vẽ dòng');
   }));
 
   /* ------------------------------------------------------------------ a12 · mã thừa */

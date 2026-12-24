@@ -51,6 +51,7 @@ export async function runPrXoaCasePaTests(t: any) {
   const theCho = (doiTuongLoai: string, id: number) =>
     mot(`SELECT * FROM yeu_cau_duyet WHERE loai = 'xin_xoa' AND doi_tuong_loai = ? AND doi_tuong_id = ? AND trang_thai = 'cho'`, doiTuongLoai, id);
   const QL = P.mbManager;
+  const phuTrach = (caseId: number, ai: any) => { conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(ai.userId, caseId); xoaNho(); };
 
   check('XCP-1 · GV môn xoá thẳng Case có 2 PA + 3 kết quả → một mục Thùng rác; GV đó Khôi phục → mọi bảng y hệt', () => thu(() => {
     const caseId = taoCase();
@@ -233,11 +234,12 @@ export async function runPrXoaCasePaTests(t: any) {
     assert(m409 === 409, `khôi phục kết quả gần nhất (PA đã về trước) khi PA đã có lần ghi sau: ${m409}`);
   }));
 
-  check('XCP-8 · Kết quả của PA theo quy chế: GV → thẻ "Xin xoá" (dòng còn, gửi lại 400); QL Duyệt → Thùng rác; Huỷ quyết định = khôi phục; QL xoá thẳng', () => thu(() => {
+  check('XCP-8 · Kết quả của PA theo quy chế: GV KHÔNG phụ trách Case → thẻ "Xin xoá" (dòng còn, gửi lại 400); QL Duyệt → Thùng rác; Huỷ quyết định = khôi phục; QL xoá thẳng', () => thu(() => {
     const caseId = taoCase();
     const iv = themPa(caseId);
     ketQua(iv, 'Đúng 15/20 câu điền số tuần này'); ketQua(iv, 'Đúng 16/20 câu điền số tuần này');
     conn.prepare('UPDATE case_interventions SET preset = 1, confirmed_by = ?, confirmed_at = ? WHERE id = ?').run(P.lrTeacher.userId, TODAY, iv);
+    phuTrach(caseId, QL);   // N413: người phụ trách xoá thẳng (XCP-12)
     const [a, b] = fuCua(iv);
     assert(cases.caseDetail(P.lrTeacher, caseId).followups.find((f: any) => f.id === a.id).xoa === 'xin', 'cờ xin');
     const r = cases.xoaKetQuaPa(P.lrTeacher, a.id);
@@ -251,6 +253,34 @@ export async function runPrXoaCasePaTests(t: any) {
     yc.huyQuyetDinh(QL, the.id);
     assert(mot('SELECT 1 FROM case_followups WHERE id = ?', a.id), 'Huỷ quyết định chưa khôi phục');
     assert(cases.xoaKetQuaPa(QL, b.id).thungRacId > 0, 'QL xoá thẳng');
+  }));
+
+  check('XCP-12 · N413: người phụ trách Case tự xoá kết quả của PA theo quy chế — không thẻ Head, Hoàn tác được; thẻ đang xin thì đóng (Hoàn tác mở lại); xoá PA vẫn xin Head', () => thu(() => {
+    const caseId = taoCase();
+    const iv = themPa(caseId);
+    ketQua(iv, 'Đúng 15/20 câu điền số tuần này'); ketQua(iv, 'Đúng 16/20 câu điền số tuần này');
+    conn.prepare('UPDATE case_interventions SET preset = 1, confirmed_by = ?, confirmed_at = ? WHERE id = ?').run(P.lrTeacher.userId, TODAY, iv);
+    const [a, b] = fuCua(iv);
+    const xem = (p: any) => cases.caseDetail(p, caseId);
+    const co = (p: any, id: number) => xem(p).followups.find((f: any) => f.id === id).xoa;
+    phuTrach(caseId, QL);
+    assert(co(P.lrTeacher, b.id) === 'xin', `không phụ trách: ${co(P.lrTeacher, b.id)}`);
+    cases.xoaKetQuaPa(P.lrTeacher, b.id);
+    const the = theCho('case_followup', b.id);
+    phuTrach(caseId, P.lrTeacher);
+    assert(co(P.lrTeacher, a.id) === 'ngay' && co(P.lrTeacher, b.id) === 'ngay' && co(P.w1Teacher, a.id) === null, `cờ: ${co(P.lrTeacher, a.id)} · ${co(P.lrTeacher, b.id)} · ${co(P.w1Teacher, a.id)}`);
+    assert(xem(P.lrTeacher).interventions.find((i: any) => i.id === iv).xoa === 'xin', 'xoá PA quy chế vẫn phải xin Head');
+    const truoc = anh();
+    const r = cases.xoaKetQuaPa(P.lrTeacher, b.id);
+    assert(r.thungRacId > 0 && !r.choDuyet && !mot('SELECT 1 FROM case_followups WHERE id = ?', b.id), 'chưa xoá thẳng');
+    assert(mot('SELECT trang_thai t FROM yeu_cau_duyet WHERE id = ?', the.id).t === 'tu_dong', 'thẻ xin cũ còn chờ Head');
+    phuTrach(caseId, QL);
+    for (const ai of [P.w1Teacher, P.lrTeacher]) assert(maLoi(() => kp.khoiPhucRac(ai, r.thungRacId)) === 403, 'không xoá thẳng được mà khôi phục được');
+    phuTrach(caseId, P.lrTeacher);
+    kp.khoiPhucRac(P.lrTeacher, r.thungRacId);
+    const lech = khac(truoc, anh());
+    assert(lech.length === 0, `khôi phục lệch bảng: ${lech.join(', ')}`);
+    assert(theCho('case_followup', b.id)?.id === the.id, 'Hoàn tác không mở lại thẻ');
   }));
 
   /* Rà bảo mật #957: khôi phục không ghi đè thay đổi sau lúc xoá; nhóm bổ trợ; thẻ chờ gắn lần ghi. */
