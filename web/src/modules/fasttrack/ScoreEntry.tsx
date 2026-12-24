@@ -11,7 +11,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import type { gvChamPayload } from '../cham/GvCham.tsx';
 import {
-  oLuoiThuong, tuanLich, ENTRY_SKILL_SHORT, HOAN_TAC_VANG_MS, type EntrySkill, type ThieuNhanXet,
+  oLuoiThuong, tuanLich, ENTRY_SKILL_SHORT, HOAN_TAC_VANG_MS, type EntrySkill, type ThieuNhanXet, type VangRa,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -71,6 +71,8 @@ export type Cell = {
   } | null;
   /** NEN-SUA: ô ĐÃ CÓ ĐIỂM ở tuần thi bù — mã tuần có "-" (tuần cũ), dòng "vắng W3 SEP". */
   doiTu?: string;
+  /** Đợt 26 (N410): ghi vắng bây giờ thì ra sao — chỉ có khi người xem ghi "-" được vào ô chưa có điểm. */
+  vangRa?: VangRa;
   /** PR-HSM (YC-13.5), OV-4b: nhận xét của bài nhập (L/R/W1/W2/S). */
   nhanXet?: string | null;
   /** OV-12b (máy chủ tính, `thieuNhanXetMt`): nhóm nguyên nhân đã chọn (thứ tự) · lượt MT đòi nhận xét · kỳ vọng lượt · ô có điểm còn thiếu. */

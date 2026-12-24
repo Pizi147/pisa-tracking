@@ -11,36 +11,26 @@ import { useKhoaCuoiTuan, useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { addDaysStr } from '../../lib/format.ts';
 import { Nhan } from '../../ui/Nhan.tsx';
 import {
-  CAU_TUAN_DA_QUA, CHU_THAO_TAC, canLyDo, cauDaGhiVang, kiemLyDoThaoTac, kiemTuanXep, laMtCuKyNang, tuanDaQua, luatVangThuong, mondayOfDate, ngay, tenMon, tuanLich, type KetQuaVang,
-  type LoiTruong, type ThaoTac,
+  CAU_TUAN_DA_QUA, CHU_THAO_TAC, canLyDo, cauDaGhiVang, kiemLyDoThaoTac, kiemTuanXep, laMtCuKyNang, tuanDaQua, cauVangRa, mondayOfDate, ngay, tenMon, tuanLich, type KetQuaVang,
+  type LoiTruong, type ThaoTac, type VangRa,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 /** Thao tác một kỹ năng mở bằng hộp này — Nhập/Sửa điểm làm tại chỗ, Trả lời đề nghị có hộp riêng. NHAP-DIEM-b: Huỷ điểm / Khôi phục một bấm (`guiHuyDiem`). */
 export const THAO_TAC_CO_HOP: readonly ThaoTac[] = ['dat-lich', 'doi-lich', 'doi-han', 'bo-ky-nang', 'bao-vang'];
 
-/**
- * N38 (một luật "-" cho mọi cổng): tuần Test đã qua ≥ 2 tuần = Không dự thi (không dời, không tính lần vắng); còn lại lớp thường dời sang tuần
- * sau TUẦN THI, Mock lần 1 dời tuần sau tuần thi / lần 2 huỷ (máy chủ `chuyenVang`). `null` = chưa biết tuần.
- */
-function vangSeRa(laThuong: boolean, weekStart: string | null, homNay: string): { khongDuThi: boolean; tuanMoi: string | null } | null {
-  if (!weekStart || !homNay) return null;
-  if (!laThuong) return { khongDuThi: laMtCuKyNang(weekStart, homNay), tuanMoi: null };
-  const l = luatVangThuong(weekStart, homNay);
-  return l.khongDuThi ? { khongDuThi: true, tuanMoi: null } : { khongDuThi: false, tuanMoi: tuanLich(l.tuanMoi, homNay) };
-}
-
 /** Một câu nói hệ quả của thao tác — người bấm biết trước điều gì xảy ra (T38, clarify). */
-function cauHeQua(tt: ThaoTac, mon: string, laThuong: boolean, vang: ReturnType<typeof vangSeRa> = null): string {
+function cauHeQua(tt: ThaoTac, mon: string, laThuong: boolean, row: HopThaoTacProps['row'], homNay: string): string {
   switch (tt) {
     case 'dat-lich': return t('Đặt tuần Test cho {mon}; các kỹ năng khác giữ nguyên.', { mon });
     case 'doi-lich': return t('Chỉ {mon} đổi tuần Test; các kỹ năng khác giữ nguyên. Không tính là một lần dời do vắng.', { mon });
     case 'doi-han': return t('Hạn chấm mới chỉ áp cho {mon}; hết ngày hạn mới tính quá hạn.', { mon });
     case 'bo-ky-nang': return t('{mon} ra khỏi MT này, không tính vào kết quả. Khôi phục được ngay ở dòng {mon}.', { mon });
-    case 'bao-vang': return vang?.khongDuThi
+    /* Đợt 26 (N410): máy chủ nói trước kết quả của đúng lần này (`vangRa`); không có (ô đã có điểm, GVCN không nhập ô này) thì câu chung. */
+    case 'bao-vang': return row.vangRa ? cauVangRa(mon, row.vangRa, row.weekStart, homNay) : row.weekStart && homNay && laMtCuKyNang(row.weekStart, homNay)
       ? t('Tuần Test đã qua 2 tuần: ghi Đã huỷ cho {mon}, không dời, không tính lần vắng.', { mon })
       : laThuong
-        ? t('Ghi "-" cho {mon}: dời sang {x}; vắng mấy lần cũng không tự huỷ — cần thì ⋯ › Huỷ điểm.', { mon, x: vang?.tuanMoi ?? t('tuần sau') })
+        ? t('Ghi "-" cho {mon}: dời sang {x}; vắng mấy lần cũng không tự huỷ — cần thì ⋯ › Huỷ điểm.', { mon, x: t('tuần sau') })
         : t('Ghi "-" cho {mon}: lần đầu dời sang tuần sau tuần Test; vắng 2 lần thì huỷ.', { mon });
     default: return '';
   }
@@ -52,7 +42,7 @@ export type HopThaoTacProps = {
   quanLy: boolean;
   /** Chủ SP 28/10: GVCN lớp đó — dời kỹ năng tuần ĐÃ QUA sang tuần đã qua / tuần này (máy chủ `gvcnDoiMtCu`). */
   gvcn?: boolean;
-  row: { periodId: number | null; weekStart: string | null; deadline?: string | null };
+  row: { periodId: number | null; weekStart: string | null; deadline?: string | null; vangRa?: VangRa | null };
   /** Mở từ hộp xếp lịch nổi (`HopKyNang`, z-60): panel nằm trên hộp đó và không thay panel đang mở bên dưới (PR-LM). */
   trongHop?: boolean;
   /** Ngữ cảnh ở đầu panel (luật KhungPanel). */
@@ -81,7 +71,6 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
   const [xoaDiem, setXoaDiem] = useState(false);
   if (!thaoTac) return null;
   const tt = thaoTac;
-  const vang = tt === 'bao-vang' ? vangSeRa(laThuong, row.weekStart, homNay) : null;
   const ten = CHU_THAO_TAC[tt];
   const mon = tenMon(ct, skill);
   const batBuoc = canLyDo(tt);
@@ -191,7 +180,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
         ),
       }}>
       <div className="space-y-3 pt-3">
-        <p className="m-0 text-sm text-slate-300">{cauHeQua(tt, mon, laThuong, vang)}</p>
+        <p className="m-0 text-sm text-slate-300">{cauHeQua(tt, mon, laThuong, row, homNay)}</p>
         {coTuan && (
           <Truong nhan={t('Tuần Test mới')} batBuoc as="div" loi={lf.loiCua(loi, 'tuan')}>
             <div {...lf.o(loi, 'tuan')}>

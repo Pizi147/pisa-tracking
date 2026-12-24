@@ -284,7 +284,7 @@ export default function LuotThuongPage() {
       )}
       {hop && (
         <HopThaoTacMt key={`${hop.t}:${hop.k}`} thaoTac={hop.t} attemptId={r.attemptId} skill={hop.k} ct={ct} laThuong quanLy={d.canPlan} gvcn={!!d.laGvcn}
-          row={{ periodId: null, weekStart: r.skillSchedule.find((s) => s.skill === hop.k)?.weekStart ?? null, deadline: r.skillSchedule.find((s) => s.skill === hop.k)?.deadline ?? null }}
+          row={{ periodId: null, weekStart: r.skillSchedule.find((s) => s.skill === hop.k)?.weekStart ?? null, deadline: r.skillSchedule.find((s) => s.skill === hop.k)?.deadline ?? null, vangRa: r.skillSchedule.find((s) => s.skill === hop.k)?.vangRa }}
           onClose={() => setHop(null)} onDone={reload} />
       )}
       {lichSuMon && <NganLichSuBai attemptId={r.attemptId} skill={lichSuMon} ct={ct} tenHv={r.studentName} onClose={() => setLichSuMon(null)} />}

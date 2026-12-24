@@ -21,7 +21,7 @@ import { HangLuoiCtx, ODiemThuong, duongLopLuu, laGiuDiem, laTuChoi, thamSoHang,
 import { caseStatusLabel } from '../../lib/format.ts';
 import {
   CHU_THAO_TAC, CHUONG_TRINH_KHONG_CHIA_MON, HOAN_TAC_VANG_MS, duongDotTest, duongHoSoHocVien, nhanBai, nhanGoiY, ketQuaThuong, ngay, tenMon, tenMonNgan, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
-  type AttemptKind, type ThaoTac,
+  type AttemptKind, type ThaoTac, type VangRa,
 } from '@shared/domain/index.ts';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { HopThaoTacMt, THAO_TAC_CO_HOP } from '../fasttrack/HopThaoTacMt.tsx';
@@ -50,6 +50,8 @@ type SkillSchedule = {
   goDau?: boolean;
   /** OV-11a (Q1): "-" ở tuần thi đã qua ≥ 2 tuần — Không dự thi (không dời, không nợ). */
   khongDuThi?: boolean;
+  /** Đợt 26 (N410): ghi vắng bây giờ thì ra sao — chỉ có khi người xem ghi được. */
+  vangRa?: VangRa;
   /** LG-9: môn đã Huỷ tay — menu ⋯ có "Khôi phục". */
   huyTay?: boolean;
   /** N81: huỷ vì quá hạn chấm > 30 ngày. */
@@ -510,7 +512,7 @@ export function useMenuOThuong(row: Row, sheet: ThuongSheet, onReload: () => voi
     return (
       <HopThaoTacMt key={`${hop.t}:${hop.k}`} thaoTac={hop.t} attemptId={row.attemptId} skill={hop.k} ct={ct} laThuong
         quanLy={sheet.canPlan} gvcn={!!sheet.laGvcn} trongHop={trongKhung}
-        row={{ periodId: null, weekStart: s?.weekStart ?? null, deadline: s?.deadline ?? null }}
+        row={{ periodId: null, weekStart: s?.weekStart ?? null, deadline: s?.deadline ?? null, vangRa: s?.vangRa }}
         onClose={() => setHop(null)} onDone={onReload} />
     );
   })();

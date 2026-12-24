@@ -8,7 +8,7 @@ import { dongBoBaoPh, monBaoPh } from '../yThuc/phoiHop.ts';
 import { nhacNhoTheoLoTrinh } from '../yThuc/trangThai.ts';
 import { raiseSignal, reconcileCorrectedSignals, tinHieuDaCoCase } from '../cases/signals.ts';
 import { loTrinhDaDong } from '../cases/systemClose.ts';
-import { ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, vangSeRa, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { CHU_CHAN_NHAP_DIEM, bangLop, boVaiBpxl, can, chiXemCaCn, editableSkills, emChiXemBoTro, giuOCu, isCoreTeacherOf, lopDayDu, qlDiem, require_, scoreEditPath, xemLuotQuaLopDangHoc, type Principal } from '../permissions.ts';
 import { choHuyKhoiPhucLichTest, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
@@ -1454,6 +1454,11 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
           const dau: number | null = row?.no_show_period_id && !((periodStart.get(row.no_show_period_id) ?? '') > (v.weekStart ?? '')) ? row.no_show_period_id : null;
           /* N71 · Q2 (P1-3): GV cũ sửa được đúng ô mình giữ lúc thi. */
           const sua = (canEditSkill.get(k) ?? false) || giuOGhi(p, classId, k, v.weekStart, today, a.kind);
+          const khongDuThi = !scored && !!row?.no_show_cu && row.no_show_period_id === v.periodId;
+          /* Đợt 26 (N410): nút "Vắng → …" nói trước kết quả. Đã dời mà tuần mới chưa tới: gõ "-" là vô hại (`reportRegularNoShow`) — không gắn. */
+          const vangRa = !huy && sua && !scored && !khongDuThi && v.sitStatus !== 'cancelled'
+            && !(row?.no_show_period_id && row.no_show_period_id !== v.periodId && (v.weekStart ?? '') > today)
+            ? vangSeRa({ thuong: true, lan: 0, tuanThi: v.weekStart, homNay: today, ketThuc }) : null;
           return {
             skill: k,
             label: tenMon(prog.code, k),
@@ -1465,7 +1470,8 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
             /** C08: ô mang dấu "-" — môn đã tự dời khỏi tuần `movedFrom`. Dấu "-" không phải điểm 0. */
             noShow: !!dau,
             /** OV-11a (Q1): "-" ở tuần thi đã qua ≥ 2 tuần — Không dự thi, không dời, không nợ (`regularSkillViews` đã bỏ khỏi việc). */
-            khongDuThi: !scored && !!row?.no_show_cu && row.no_show_period_id === v.periodId,
+            khongDuThi,
+            ...(vangRa ? { vangRa } : {}),
             /** LG-9: môn GV đã Huỷ tay (⋯ › Huỷ môn) — web hiện "Khôi phục" một bấm. Cờ từ dòng lịch đã đọc, không thêm câu. */
             huyTay: v.sitStatus === 'cancelled' && (v.huyVang || v.huyTay),
             /** N81: huỷ vì quá hạn chấm > 30 ngày — chữ "quá hạn chấm", không "Khôi phục" (nhập điểm là hết huỷ). */
