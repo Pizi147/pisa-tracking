@@ -32,19 +32,19 @@ Agent đóng GVCN và TVV đều chọn 1. Lấy thêm từ 3 "Lưu, sang HV k�
 | Xem HV không rời trang | Mở dưới dòng: Học thuật · Phối hợp · Làm ngay |
 | FT, lớp thường, đã kết thúc | Bốn lớp ở ô chọn; Cuối khoá là tab riêng; lớp đã kết thúc mở thẳng bảng kết quả |
 
-## 4. Số lần bấm: nay → A (máy đi thật, 1440 và 1280 như nhau)
+## 4. Số lần bấm: nay → A (cách đếm và cột "nay" theo `nhap-vai-hien-trang.md`; A do máy bấm thật)
 
 | Luồng | Nay | A | | Luồng | Nay | A |
 |---|---|---|---|---|---|---|
-| 1 Ba HV cần trước | không có | 0 | | 8 TVV ghi, sang kế (3 HV) | ~9 | 4 |
-| 2 Kỹ năng kéo xuống | 3 | 1 | | 9a Hỏi / 9b Trả lời / 9c Thấy | 3 / 3 / 1–2 | 3 / 3 / 1 |
-| 3 SOS: bước, Case, PA, HV kế | ~9 | 4 | | 10 Lệch nhịp, nhắc | không có | 2 |
-| 4 Ô điểm trống (4 ô) | 3 | 2 | | 11 Chuyển ba HV + Hoàn tác | 10 | 8 + 1 |
-| 5a Ghi / 5b Xử lý vi phạm | 4 / 4 | 4 / 2 | | 12 Chốt Cuối khoá (5 HV) | 11 (3 HV) | 8 |
-| 6a Tiến độ lớp / 6b một HV | 2 / 3 | 1 / 3 | | 13 Lớp đã kết thúc | 3 | 0 (đã ở trang) |
-| 7a Báo cáo ba HV / 7b Đặt nhanh | 5 / 2–4 | 5 / 2 (chừa HV có SOS, vi phạm) | | 14 Hồ sơ HV, quay lại | 3 | 4, đúng dòng, đúng lọc |
+| 1 Ba HV cần trước | 1, chỉ xếp SOS | 0 | | 8 TVV ghi, ba HV | 9 | 4 |
+| 2 Kỹ năng kéo xuống | 2 | 1 | | 9a Hỏi / 9b Trả lời / 9c Thấy | 4 / 3 / 1–2 | 3 / 3 / 1 |
+| 3 SOS: bước, Case, PA, HV kế | 15 | 4 | | 10 Nhắc ba chỗ lệch | 12 | 2 |
+| 4 Bốn ô điểm trống | 6 (bàn phím: 1) | 1 | | 11 Chuyển ba HV + Hoàn tác | 10 | 9 |
+| 5a Ghi / 5b Xử lý vi phạm | 5 / 3 | 4 / 2 | | 12 Cuối khoá: ba HV / cả nhóm | 8 / 5 | 6 / 4 |
+| 6a Tiến độ lớp / 6b một HV | 2 / 4 | 2 / 3 | | 13 Lớp đã kết thúc | 2 | 2 |
+| 7a Báo cáo ba HV / 7b Đặt nhanh | 8 / 2 | 5 / 2 | | 14 Hồ sơ HV, quay lại | 2 | 3 |
 
-Không bớt được: 5a, 6b, 7a, 9a, 9b. Luồng 11, 12 tính cả hộp việc sẽ giao. Luồng 14 thêm một bấm vì dòng HV giờ mở tại chỗ; hồ sơ nằm trong khối đó và ở ⋯.
+Không bớt được: 6a, 7b (nhưng chừa HV có SOS, vi phạm), 9b, 13. Luồng 12 cả nhóm: 7 HV, gợi ý khác nhau vẫn chốt một lần. Luồng 14 thêm một bấm vì dòng HV mở tại chỗ; bù lại quay về đúng dòng, đúng lọc.
 
 ## 5. Đối chiếu mục 4 kế hoạch
 
