@@ -48,3 +48,4 @@ Màn tĩnh tên giả `pa=hien-trang`, nên "ít bấm" và "sang em kế" chỉ
 - GVCN: tab Phân tích ghi Reading MT5 11/14, bảng điểm có 5 em dưới kỳ vọng trên 19. Đây là luật nay (chỉ đếm em đủ Overall; Overall đạt thì mọi kỹ năng tính đạt), nhưng chỉ ghi trong dấu ⓘ nên người xem tưởng số sai.
 - Không hiểu: "Thiếu 1", "SOS 1 tạm", "3/4 kỹ năng", "57 % 8/14" khi lớp 19 em.
 - Nên giữ: ✓ ✗ tô màu từng điểm, chip SOS kèm kỹ năng hụt, ngày thi ngay trong bảng.
+- **Đề xuất, chờ chủ SP:** GVCN nhìn bảng đếm ra 5 HV dưới kỳ vọng Reading, tỷ lệ Phân tích báo 3 chưa đạt (11/14). Mockup giữ đúng luật nay (V5 C09, C10). Hoặc đổi cách đếm, hoặc ghi rõ cạnh số "chỉ tính 14 HV đủ điểm".
