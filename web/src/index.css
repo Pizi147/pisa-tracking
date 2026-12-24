@@ -3428,7 +3428,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
    cột cuối sát lề 16 px. < 700 px (375): mỗi yêu cầu hai-ba tầng + hai nút ngang cả dòng (vùng bấm ≥ 44 px). */
 @layer components {
   .dyc { container-type: inline-size; }
-  .dyc-ds { display: grid; grid-template-columns: max-content minmax(min-content, 8fr) minmax(min-content, 6fr) minmax(min-content, 4fr) minmax(min-content, 4fr) max-content 16px max-content; column-gap: 12px; row-gap: 12px; }
+  .dyc-ds { display: grid; grid-template-columns: max-content minmax(min-content, 6fr) minmax(min-content, 6fr) minmax(min-content, 6fr) minmax(min-content, 4fr) max-content 16px max-content; column-gap: 12px; row-gap: 12px; }
   .dyc-ds > * { grid-column: 1 / -1; }
   .dyc-nhom, .dyc-yc, .dyc-dong { display: grid; grid-template-columns: subgrid; }
   .dyc-nhom > *, .dyc-yc > * { grid-column: 1 / -1; }

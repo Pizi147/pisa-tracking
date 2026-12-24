@@ -969,12 +969,12 @@ function ChoHead({ chu, yc, onXong }: { chu: string; yc: TheYeuCauDto; onXong: (
   );
 }
 
-/** "Xoá kết quả" (v16 d2 · n5) — cờ máy chủ `f.xoa`: 'ngay' vào Thùng rác + toast Hoàn tác; 'xin' (PA quy chế) gửi QL duyệt. Bị chặn → câu máy chủ. */
+/** "Xoá kết quả" (v16 d2 · n5) — cờ máy chủ `f.xoa`: 'ngay' vào Thùng rác + toast Hoàn tác; 'xin' (PA quy chế, không phụ trách Case — N420) gửi QL duyệt; đang chờ: dòng trạng thái, người xoá thẳng được vẫn có nút. Bị chặn → câu máy chủ. */
 function NutXoaKetQua({ f, onXong }: { f: { id: number; xoa: 'ngay' | 'xin' | null; theXoa?: TheYeuCauDto | null }; onXong: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  if (f.theXoa) return <ChoHead chu={t('Chờ Head duyệt xoá kết quả')} yc={f.theXoa} onXong={onXong} />;
-  if (!f.xoa) return null;
+  const cho = f.theXoa && <ChoHead chu={t('Chờ Head duyệt xoá kết quả')} yc={f.theXoa} onXong={onXong} />;
+  if (!f.xoa || (cho && f.xoa === 'xin')) return cho || null;
   const lamMoi = () => { invalidate('/cases'); invalidate('/students'); invalidate('/my-work'); invalidate('/yeu-cau'); invalidate('/tong-quan'); onXong(); };
   const xoa = async () => {
     setBusy(true);
@@ -985,7 +985,8 @@ function NutXoaKetQua({ f, onXong }: { f: { id: number; xoa: 'ngay' | 'xin' | nu
       else hoanTacXoa(toast, r?.thungRacId, t('Đã xoá kết quả PA'), lamMoi);
     } catch (e: any) { toast.push('error', e?.message ?? t('Không xoá được')); } finally { setBusy(false); }
   };
-  return <NutXoa busy={busy} onClick={() => void xoa()}>{f.xoa === 'xin' ? t('Đề nghị Head xoá kết quả') : t('Xoá kết quả')}</NutXoa>;
+  const nut = <NutXoa busy={busy} onClick={() => void xoa()}>{f.xoa === 'xin' ? t('Đề nghị Head xoá kết quả') : t('Xoá kết quả')}</NutXoa>;
+  return cho ? <span className="flex flex-col items-start gap-2">{cho}{nut}</span> : nut;
 }
 
 /** U02 dòng 7 (N35, `00` 21 "Mô tả dài"): mô tả = đoạn trích vạch trái (`.trich`); dài ≤ 3 dòng + "Xem đầy đủ" tại chỗ — không cắt dữ liệu lưu; nút Dịch nằm trong chữ (ChuDich) như cũ. */

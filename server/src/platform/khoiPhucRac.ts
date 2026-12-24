@@ -3,7 +3,7 @@ import { badRequest, conflict, forbidden } from '../util.ts';
 import { PERMISSIONS, kyNangViPham, nhanNhomViPham, nhomViPham, tenMon } from '../../../shared/domain/index.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import { TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
-import { cachXoaCase, loadCase, quyenXoaPa } from '../cases/cases.ts';
+import { cachXoaCase, loadCase, quyenXoaKetQua, quyenXoaPa } from '../cases/cases.ts';
 import { EDIT_VIOLATION_MESSAGE, canEditViolation, canManageDiscipline, laLanLoTrinhCu, requireViewStudent } from '../yThuc/access.ts';
 import { GHI_CHU_KHOI_PHUC_XU_LY, khoiPhucXuLyHuy } from '../yThuc/tuyenQuaHan.ts';
 import { chotHanXuLy } from '../yThuc/trangThai.ts';
@@ -55,10 +55,10 @@ function kiemQuyen(p: Principal, m: MucRac): void {
     const c = loadCase(dongGoc(m, 'case_interventions').case_id);   // Case HIỆN TẠI (đã so dấu — đúng Case lúc xoá)
     if (quyenXoaPa(p, dongGoc(m, 'case_interventions'), c) !== 'ngay') throw forbidden('Chỉ Head hoặc người xoá được PA này mới khôi phục được.');
   } else if (m.loai === 'ket_qua_pa') {
-    /* VIEC-SAU-LOGIC: như Xoá kết quả PA (`quyenXoaPa` = 'ngay') theo PA HIỆN TẠI; xoá lần GẦN NHẤT (PA đã về trước) mà PA đã ghi lần mới → không khôi phục (PA đã đi tiếp). */
+    /* VIEC-SAU-LOGIC: như Xoá kết quả PA (`quyenXoaKetQua` = 'ngay') theo PA HIỆN TẠI; xoá lần GẦN NHẤT (PA đã về trước) mà PA đã ghi lần mới → không khôi phục (PA đã đi tiếp). */
     const f = dongGoc(m, 'case_followups');
     const iv = db().prepare('SELECT * FROM case_interventions WHERE id = ?').get(f.intervention_id) as any;
-    if (quyenXoaPa(p, iv, loadCase(iv.case_id)) !== 'ngay') throw forbidden('Chỉ Head hoặc người xoá được kết quả PA này mới khôi phục được.');
+    if (quyenXoaKetQua(p, iv, loadCase(iv.case_id)) !== 'ngay') throw forbidden('Chỉ Head hoặc người xoá được kết quả PA này mới khôi phục được.');
     const paDaDao = duLieu(m).ban.some((b) => b.k === 'sua' && b.bang === 'case_interventions');   // lần xoá đã đưa PA về trước lần ghi
     /* So theo lúc ghi, không theo id: id đã xoá có thể được lần ghi mới dùng lại (không AUTOINCREMENT). */
     if (paDaDao && db().prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? AND created_at >= ? LIMIT 1').get(iv.id, m.xoa_luc)) {

@@ -136,6 +136,8 @@ Phần css tăng là lớp `.hs-` của Hồ sơ HV mới (khoảng 40 KB); ch�
 | Khối đầu panel việc (N413, chủ SP 24/12) | hàng 1 Phụ trách · Hạn · Khẩn cấp, hàng 2 Theo dõi cả bề ngang, bốn người rồi "+n". Áp cho mọi khối có Theo dõi, kể cả Case và việc chấm; đề nghị hạn ở hàng cuối. Panel hẹp dưới 640 vẫn hai người; việc nháp "+ Giao việc" giữ cách xếp v39 |
 | Lịch sử vi phạm, dòng đã xoá (Đợt 25a, N406 ②) | dòng mẫu mới: ngày · tên nhạt · "Đã xoá dd/mm/yy" + Khôi phục · người xoá; đứng theo ngày, không tính vào "n lần". Máy chủ không gửi mô tả nên không có dòng mô tả |
 | Lịch sử Case, kết quả đang chờ Head duyệt xoá (Đợt 25a, N408 ②) | dải "Chờ Head duyệt xoá kết quả" xuống hàng riêng; trước đó ép chữ bên cạnh thành cột hẹp và đè lên |
+| Chờ duyệt, cột "ngày gửi + lý do" | cột HV · việc · ngày gửi · người gửi chia 6 · 6 · 6 · 4 (trước 8 · 6 · 4 · 4): lý do còn hai dòng chữ ở 1440 và 1280; hạn và hai nút không xê dịch; danh sách Đã xử lý không dòng nào cao lên |
+| Khối Lịch sử của Case (N421) | mockup `thiet-ke/v67/lich-su-case.html`, CHỜ CHỦ SP CHỌN, chưa sửa code |
 | Đầu trang Công việc khi mở panel (Đợt 25c gộp với nhánh) | tên trang luôn đủ chữ, cột mục mở hay thu, từ 1280. Không đủ chỗ thì ô chi nhánh xuống hàng hai; người không có ô chi nhánh giữ một hàng |
 | Công việc mỗi HV một dòng, hộp báo giao việc, Cuối khoá có Hoàn tác | của main; góc bo và khung chờ về hệ chung |
 
