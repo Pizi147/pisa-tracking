@@ -30,7 +30,7 @@ Nhìn: Mở thẳng HV đầu tiên còn thiếu. Điểm, Case, vi phạm của
 Nhìn: Vẫn lớp đó, danh sách khác: ai cần gọi, vì sao. Có lần trao đổi cuối, kết quả và ngày thi. Bấm: Bấm Cả lớp để thấy HV của TVV khác. **Cần duyệt:** TVV mở ra thấy HV của mình trước.
 
 **10. Trao đổi với PH** (TVV), phút 10
-Nhìn: Mọi điều cần nói với PH gom một chỗ. Ghi một lần là xong hết các việc báo PH đang chờ của HV. Lưu xong tự sang HV kế. Bấm: Bấm nút ở HV đầu tiên → Gõ nội dung → Chọn kết quả → Lưu, sang HV kế. **Cần duyệt:** Đổi luật L1: một lần ghi cho cả cuộc gọi.
+Nhìn: Mọi điều cần nói với PH gom một chỗ. Ghi một lần là xong hết các việc báo PH đang chờ của HV. Lưu xong tự sang HV kế. Bấm: Bấm nút ở HV đầu tiên → Gõ nội dung → Bấm kết quả: lưu rồi sang HV kế. **Cần duyệt:** Đổi luật L1: một lần ghi cho cả cuộc gọi.
 
 **11. Đề xuất: Leader mở cùng lớp**, phút 11.5
 Nhìn: Học thuật và Phối hợp của từng HV cạnh nhau. Lệch nhịp: bên này đã làm, bên kia chưa. Mỗi dòng có nút nhắc đúng người đang giữ việc. Bấm: Bấm Lệch nhịp → Nhắc người giữ việc. **Cần duyệt:** Đổi luật L5: Leader nhắc ngay tại dòng.
@@ -77,6 +77,7 @@ Nhìn: Sáu chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. Ba
 
 1. **Leader gồm những ai?** Bản này tính Head, Lead TVV và Giám đốc chi nhánh. Cả ba mở cùng màn, đổi được sang Học thuật hoặc Kinh doanh.
 2. **Leader mở lớp ra thấy mặt nào trước?** Đề xuất: Head thấy Học thuật, Lead TVV thấy Kinh doanh, Giám đốc chi nhánh thấy cả hai.
-3. **Lấy bản nào làm bản chính để dựng lên web?** Đề xuất: bản Đề xuất, sửa theo những chỗ bạn chọn khác ở trên.
+3. **Tỷ lệ đạt của lớp đếm những HV nào?** Bản này giữ luật nay: chỉ đếm HV đủ điểm mọi kỹ năng. Nên có lúc bảng hiện 5 HV dưới kỳ vọng mà tỷ lệ là 11/14.
+4. **Lấy bản nào làm bản chính để dựng lên web?** Đề xuất: bản Đề xuất, sửa theo những chỗ bạn chọn khác ở trên.
 
 Chọn xong ở `so-sanh.html`, bấm **Chép lựa chọn** rồi dán vào khung chat.
