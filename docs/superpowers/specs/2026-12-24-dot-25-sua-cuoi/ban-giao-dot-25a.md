@@ -34,7 +34,7 @@ Nhánh `claude/dot-25a-vi-pham-case`. Phép kiểm mới ở `server/src/tests/p
 - **Phép kiểm:** D25a-14 (thấy đỏ rồi xanh); L-2-1 đổi theo luật mới; S3-d so lại với câu con.
 
 ## Cần chủ SP quyết
-1. **Vi phạm đã xoá, người xoá đã rời lớp:** hiện không còn khôi phục được, vì người đó không xem được HV nữa. GVCN và Head vẫn khôi phục được. Khuyến nghị: giữ như vậy.
+Không còn. Câu cuối (vi phạm đã xoá, người xoá đã rời lớp) chốt ở N425: GVCN và Head khôi phục, mã đã đúng.
 
 ## Cần PTA thử trên bản chép
 1. **a10:** 14 HV, 18 bài có Target điền sau khi thi. Ở từng lớp Fast Track, số Đang SOS bằng chip hàng lớp; tổng số Case trước và sau khi mở trang bằng nhau.
