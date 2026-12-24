@@ -133,7 +133,7 @@
   function cotLop() {
     const l = luotDang().ma, ft = DL.laFt(L), t = tt.tab, G = 'giua', tl = (k) => { const x = DL.tyLe(L, l, k); return x.tong ? x : null; };
     const loc1 = (k, chu, lop = '') => `<button type="button" class="lb-ty ${lop}" data-di="xem=${tt.xem === k ? '' : k}" aria-pressed="${tt.xem === k}">${chu}</button>`;
-    const yeu = kyYeu(l), oTy = (k) => { const x = tl(k); return x ? loc1(`ky:${k}`, `${x.dat}/${x.tong} đạt`, k === yeu && ['O', ...DL.KY].filter((y) => tl(y) && tl(y).dat / tl(y).tong <= x.dat / x.tong).length === 1 ? 'do' : '') : ''; };
+    const thap = DL.KY.map(tl).filter(Boolean).map((x) => x.dat / x.tong).sort((a, b) => a - b), oTy = (k) => { const x = tl(k); return x ? loc1(`ky:${k}`, `${x.dat}/${x.tong} đạt`, k !== 'O' && x.dat / x.tong === thap[0] && thap[0] < thap[thap.length - 1] ? 'do' : '') : ''; };
     const dem = (k, chu = '') => { const n = DL.hvLop(L).filter((h) => (!la('tvv') || h.tvv === toi().id || tt.tat) && LOC[k][1](h)).length; return n ? loc1(k, `${n} ${chu || 'HV'}`) : ''; };
     if (t === 'hoc-vien') {
       if (tt.nhap && Q.diem.length) return DL.oNhap(L).map((k) => ({ ten: DL.tenKy(k, L), kieu: G, o: (h) => h.tt !== 'hoc' ? '<span class="mo">–</span>' : Q.diem.includes(k) ? oDiem(h, l, k) : B.diem(DL.oDiem(h, l, k)), lop: () => { const n = DL.hvLop(L).filter((h) => h.tt === 'hoc'); return `<span class="phu so">${n.filter((h) => h.diem[l]?.[k] != null).length}/${n.length}</span>`; } }));
