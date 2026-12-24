@@ -9,8 +9,16 @@ export type BanChinhTestKit = {
   admin: import('../permissions.ts').Principal;
 };
 
-export async function runBanChinhTests(t: BanChinhTestKit) {
-  const { check, checkAsync, assert, assertThrows } = t;
+/* Đợt 29: tệp lâu nên chạy làm hai nửa (đăng ký hai lần ở run.ts, mỗi nửa một bản DB riêng): mục 1–5 và mục 6–8 (sao lưu, khôi phục, phiên). */
+export const runBanChinhTests = (t: BanChinhTestKit) => chayNua(t, 1);
+export const runBanChinhSaoLuuTests = (t: BanChinhTestKit) => chayNua(t, 2);
+
+/** Phần dựng (import, hàm trợ giúp) chạy ở cả hai nửa; phép kiểm chỉ chạy ở nửa của nó. */
+async function chayNua(t: BanChinhTestKit, nua: 1 | 2) {
+  const { assert, assertThrows } = t;
+  let dangO = 1;
+  const check: BanChinhTestKit['check'] = (ten, fn) => { if (dangO === nua) t.check(ten, fn); };
+  const checkAsync: BanChinhTestKit['checkAsync'] = async (ten, fn) => { if (dangO === nua) await t.checkAsync(ten, fn); };
   console.log('\nPR-Z2 · 1. Cấu hình kết nối theo môi trường');
   const moiTruongModSom = await import('../moiTruong.ts');
   const { cauHinhDb } = moiTruongModSom;
@@ -704,6 +712,8 @@ export async function runBanChinhTests(t: BanChinhTestKit) {
     assert(/^node /.test(lenh) && /themChiNhanh\.js$/.test(lenh), `package.json "them-chi-nhanh" = ${lenh}`);
   });
 
+  if (nua === 1) return;
+  dangO = 2;
   console.log('\nPR-Z2 · 6. Sao lưu (sao-luu) — nguồn chỉ được ĐỌC; bản sao mở lại được, đúng từng dòng');
   const { saoLuu, giuBanMoiNhat, tenBanSaoLuu, saoLuuRaFile, saoLuuTep } = await import('../ops/saoLuu.ts');
   const DEFAULT_ADMIN_PASSWORD_DEMO = (await import('../platform/accounts.ts')).DEFAULT_ADMIN_PASSWORD;
