@@ -218,7 +218,6 @@ export const docCuoiKhoaHv = (classId: number, sids?: readonly number[]): (() =>
 export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o: { daRoi?: boolean; /** Tuần Final của lớp nơi gọi đã có sẵn → khỏi đọc lại. */ tuanFinal?: string | null } = {}): Map<number, EmCuoiKhoa> {
   const out = new Map<number, EmCuoiKhoa>();
   if (sids && !sids.length) return out;
-  const conn = db();
   const luotCuaEm = luotFinalCuaLop(classId, sids, !!o.daRoi);
   const tyLe = tyLeTongLo([...luotCuaEm.values()].filter((x): x is number => x !== null));
   const tuanFinalLop = o.tuanFinal !== undefined ? o.tuanFinal : [...tyLe.values()].some((t) => t.monTruot.length) ? tuanFinalCuaLop(classId) : null;   // chỉ bổ trợ khi lên FT cần

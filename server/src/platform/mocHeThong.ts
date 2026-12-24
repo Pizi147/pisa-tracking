@@ -1,5 +1,5 @@
 import { db, docTruoc } from '../db.ts';
-import { chuaGhiBang, coGhiTrongRequest, coNho, datMoc, layMoc, nho, nhoTheoBang } from './nguCanhRequest.ts';
+import { chuaGhiBang, coGhiTrongRequest, coNho, doiMoc, layMoc, nho, nhoTheoBang } from './nguCanhRequest.ts';
 import { BANG_THAM_CHIEU } from '../migrate/prTlNen.ts';
 
 /**
@@ -144,7 +144,7 @@ export function quetGop(viec: readonly ViecQuet[], homNay: string): ReadonlySet<
       for (const k of hoi) chay.add(k);
     }
     /* Đã hỏi xong: khoá không nhận được là người khác vừa nhận — cả hai đều còn hạn với phần còn lại của request này. */
-    datMoc({ ...moc!, quet: { ...moc!.quet, ...Object.fromEntries(hoi.map((k) => [k, { luc, ngay: homNay }])) } });
+    doiMoc({ ...moc!, quet: { ...moc!.quet, ...Object.fromEntries(hoi.map((k) => [k, { luc, ngay: homNay }])) } });
   }
   if (!chay.size) return chay;
   const lam = viec.filter((v) => chay.has(v.khoa));
@@ -163,7 +163,7 @@ export function quetGop(viec: readonly ViecQuet[], homNay: string): ReadonlySet<
   }
   if (hong.length && moc) {
     const sau = layMoc() as MocHeThong;
-    datMoc({ ...sau, quet: { ...sau.quet, ...Object.fromEntries(hong.filter((k) => sau.quet[k]).map((k) => [k, { luc: null, ngay: null }])) } });
+    doiMoc({ ...sau, quet: { ...sau.quet, ...Object.fromEntries(hong.filter((k) => sau.quet[k]).map((k) => [k, { luc: null, ngay: null }])) } });
     conn.prepare(`UPDATE moc_he_thong SET luc = CASE WHEN khoa = '${HANG_NGAY}' THEN luc END, ngay = CASE WHEN khoa = '${HANG_NGAY}' THEN NULL ELSE ngay END
       WHERE khoa IN (${hong.map(() => '?').join(',')})`).run(...hong);
   }

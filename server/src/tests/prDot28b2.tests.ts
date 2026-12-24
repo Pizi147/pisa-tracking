@@ -102,7 +102,7 @@ export async function runPrDot28b2Tests(t: YThucTestKit) {
     await kiem('DB2-4', 'bài trên lớp của HV', HV.map((h) => `/students/${h}/bai-tren-lop`), TRAN.baiTrenLop);
     /* 5c */
     await kiem('DB2-5', 'bảng HV của lớp', HAI_LOP.map((l) => `/classes/${l}/roster`), TRAN.roster);
-    await kiem('DB2-6', 'Chấm của lớp', HAI_LOP.map((l) => `/classes/${l}/cham`), TRAN.cham);
+    await kiem('DB2-6', 'Chấm của lớp', HAI_LOP.flatMap((l) => [`/classes/${l}/cham`, `/classes/${l}/cham?kind=mt0`]), TRAN.cham);
     await kiem('DB2-7', 'danh sách lượt của lớp', HAI_LOP.map((l) => `/classes/${l}/diem-theo-luot`), TRAN.dsLuot);
     const head = VAI.find(([ten]) => ten === 'Head')![1];
     const MA_LUOT: string[] = [];
@@ -117,8 +117,8 @@ export async function runPrDot28b2Tests(t: YThucTestKit) {
     await kiem('DB2-10', 'lượt Test', LUOT.map((id) => `/attempts/${id}`), TRAN.luot);
     await kiem('DB2-11', 'lịch Test', ['/cham/lich-test', '/cham/lich-test?phamVi=tat-ca', '/cham/lich-test?phamVi=cua-toi'], TRAN.lichTest, THUA.lichTest);
     /* 5e */
-    await kiem('DB2-12', 'Tổng quan', ['/tong-quan/v5?ct=ft'], TRAN.tongQuan, THUA.tongQuan);
-    await kiem('DB2-13', 'Tổng quan kèm việc', ['/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0'], TRAN.tongQuanKem, THUA.tongQuan);
+    await kiem('DB2-12', 'Tổng quan', ['/tong-quan/v5?ct=ft', '/tong-quan/v5?ct=thuong', `/tong-quan/v5?ct=ft&branchId=${CN}`], TRAN.tongQuan, THUA.tongQuan);
+    await kiem('DB2-13', 'Tổng quan kèm việc', ['/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0', `/tong-quan/v5?ct=thuong&gon=1&kemViec=1&cuaToi=${CN}&branchId=${CN}`], TRAN.tongQuanKem, THUA.tongQuan);
     await kiem('DB2-14', 'HV của TVV', ['/tong-quan/tvv/em'], TRAN.tvvEm);
 
     await checkAsync('DB2-15 · một lượt mạng hỏng ở bất kì đâu: hoặc báo lỗi, hoặc ra đúng như đường cũ — không lặng lẽ sai', async () => {

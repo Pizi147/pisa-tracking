@@ -52,6 +52,33 @@ async function quetMotLuot(t: YThucTestKit) {
     }
   });
 
+  check('QN-7 · request đã ghi rồi mới nhận lượt quét (cả lượt lỗi): dấu "đã ghi" còn nguyên, số nhớ theo lần ghi không trả bản cũ', () => {
+    chuaQuet();
+    const so = JSON.stringify({ 'so-viec': [1, null, null], 'quet:lenh': [null, null, null], 'quet:yeu-cau': [null, null, null] });
+    const trong1 = (fn: () => unknown) => ngu.chayTrongRequest('GET', () => { ngu.datMoc(moc.docMoc(so)); return fn(); });
+    const doc = (v: string) => moc.nhoTheoGhi('thu-28b-qn7', TODAY, () => v);
+    trong1(() => doc('cũ'));
+    const r = trong1(() => {
+      const dau = ngu.coGhiTrongRequest();
+      conn.prepare("UPDATE moc_he_thong SET so = so WHERE khoa = 'quet:lenh'").run();
+      moc.quetGop([{ khoa: 'quet:lenh', chay: () => {} }], TODAY);
+      const giua = ngu.coGhiTrongRequest();
+      const log = console.error; console.error = () => {};
+      try { moc.quetGop([{ khoa: 'quet:yeu-cau', chay: () => { throw new Error('hỏng thử'); }, nuotLoi: 'x' }], TODAY); } finally { console.error = log; }
+      return [dau, giua, ngu.coGhiTrongRequest(), doc('mới')];
+    }) as unknown[];
+    assert(r.join() === 'false,true,true,mới', r.join(' · '));
+  });
+
+  const { viecXongCn } = await import('../phanTich/viecDaXong.ts');
+  check('QN-8 · trong request ghi (đổi chủ Case, đổi TVV) sổ việc đã xong đọc mốc luật đúng một lần', () => {
+    const goc = conn.prepare;
+    let n = 0;
+    conn.prepare = function (sql: string, ...a: unknown[]) { if (/FROM demo_config WHERE key IN \(\?, \?, \?\)/.test(sql)) n++; return goc.call(this, sql, ...a); };
+    try { ngu.chayTrongRequest('POST', () => viecXongCn({ cns: [1], khung: 'ft', tu: '2000-01-01', cuoi: '2100-12-31', homNay: TODAY })); } finally { conn.prepare = goc; }
+    assert(n === 1, `${n} lần`);
+  });
+
   /* ---- Mở trang thật ---- */
   const cn = mot("SELECT ur.user_id AS id, ur.branch_id AS cn FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'manager' AND ur.branch_id IS NOT NULL ORDER BY ur.id LIMIT 1") as { id: number; cn: number };
   const vai = (k: string) => mot('SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = ? ORDER BY ur.id LIMIT 1', k).id as number;

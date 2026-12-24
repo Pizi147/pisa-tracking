@@ -938,7 +938,8 @@ export function lichTest(
 
   const tuanCua = (sql: string, v: unknown) => conn.prepare(`SELECT id, week_start, week_end FROM report_periods WHERE ${sql}`).get(v) as any;
   const tinhLop = motLanTinh(() => hangLopTuan(p, ctx, tuan)), locNo = { branchId, classIds: lopNo, lopCuaToi, coPhanCong, chiEm: emTvv };
-  const tinhNo = motLanTinh(() => noQuaHan(p, locNo, today));
+  let noDaTinh: ReturnType<typeof noQuaHan> | undefined;   // `tinhRieng` dùng lại, không tính nợ hai lần
+  const tinhNo = () => noDaTinh ??= noQuaHan(p, locNo, today);
   const tinhTruoc = motLanTinh(() => { const truoc = tuanCua('week_start = ?', addDays(tuanNay, -7)); return truoc ? hangLopTuan(p, ctx, truoc) : []; });
   /* ponytail: mỗi tuần có ô hạn riêng thêm ~3 câu SQL — hiếm (chỉ khi Quản lý dời hạn); gộp `IN` nếu đo thấy nhiều. */
   const tinhRieng = motLanTinh(() => {

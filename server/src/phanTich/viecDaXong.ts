@@ -105,6 +105,9 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
   let ra: DongCn[] = [];
   const ds: (() => DongCn[])[] = [];
   const muc = (doc: () => void) => { ds.push(motLanTinh(() => { ra = []; doc(); return ra; })); };
+  /* Request ghi (đổi chủ Case, đổi TVV) không có `nho`: giữ ở đây để ba mục dùng chung một lần đọc. */
+  let mocDaDoc: ReturnType<typeof docMocLuat> | undefined;
+  const mocLuat = () => mocDaDoc ??= docMocLuat();
   const json = JSON.stringify([...new Set(c.cns)]);
   const trong = (han: string | null | undefined): han is string => !!han && han >= c.tu && han <= c.cuoi;
   const gioHan = gioHanLo();
@@ -270,7 +273,7 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
      giữ luật + khoá cũ (chỉ Meeting / cấu hình có hạn, đơn vị lớp × hạn) → lịch sử sổ nghĩa vụ không nhảy. */
   /* Tuyến quá hạn PR-B (rà #2505 (1)(2)): việc xong TRƯỚC mốc PR-B (ngày lên bản — `KHOA_QUA_HAN_CHUNG`; DB mới '' = không có việc cũ) giữ luật cũ: hạn + 5 và Meeting
      CX/GĐCN là việc GVCN; SAU mốc: hạn + 4, Meeting CX/GĐCN là khung (hai phần Meeting — mục 8 — đã tính, không đếm trùng). Hai mốc MỘT câu. */
-  const { mocN91, mocB, mocYt3 } = docMocLuat();
+  const { mocN91, mocB, mocYt3 } = mocLuat();
   /* PR-68 (BAOPH-0): bước TVV báo PH chỉ là NGUỒN — việc là `viec_bao_ph` của TVV (mục Trao đổi với PH), không vào Đã hoàn thành của GVCN. */
   const maPh = maViecCoHan().filter((k) => !laViecTvvBaoPh(k));
   for (const r of conn.prepare(
@@ -302,7 +305,7 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
   }
   });
   muc(() => {
-  const { mocN91 } = docMocLuat();
+  const { mocN91 } = mocLuat();
   /*
    * 8. N92 (chủ SP 30/11): mọi việc có hạn + một người — Vi phạm bị trả lại (N278 ②: bỏ Đã thực hiện — Head duyệt là xong) · Tình hình học tập (GVCN trả lời) · Xếp lịch họp ·
    * Kết quả meeting · Nhận thông tin. Hạn hiệu lực (hạn đặt tay thắng hạn luật — N34 ③) + người giữ như dòng Công việc (người được giao → người theo luật). MỘT câu.
@@ -384,7 +387,7 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
   }
   });
   muc(() => {
-  const { mocB } = docMocLuat();
+  const { mocB } = mocLuat();
   for (const r of conn.prepare(
     `SELECT k.hv, s.full_name AS ten, substr(s.created_at, 1, 10) AS tao, k.khai, ${gvLop('l.id', 'k.khai', null)} AS owner,
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_
