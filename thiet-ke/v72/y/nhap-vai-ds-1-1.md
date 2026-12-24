@@ -13,14 +13,10 @@ A = `ds-a` Một danh sách, ba cách xếp. B = `ds-b` Lớp trước, HV sau. 
 | TVV mới, tuần đầu (Haiku) | A | 7 | 6 | 5 | không đo | 5 | chỉ thử A |
 
 **Vì sao chia hai:** Head và GVCN quản theo lớp, mở B là thấy lớp nào có chuyện, không bấm. Lead TVV quản theo người, em của một TVV rải khắp các lớp, nên cần một danh sách xuyên lớp. Đề xuất cho bản ghép: khung B, nhưng TVV và Lead TVV mở sẵn ở "Tất cả lớp" với danh sách kiểu A.
-
 5 giây: ở B, Head và GVCN dừng mắt ở cột lớp, thấy ngay MB FT 901. Ở A, cả bốn dừng ở nhóm "Gấp"; Head không biết lớp nào, GVCN nào.
 
 ## Lỗi
-
-**P0**: không có.
-
-**P1, còn**
+P0: không có. **P1, còn:**
 1. **A, xếp theo lớp: thứ tự lớp không theo mức nặng** (Head, D4). MB BE 91 có 4 em SOS 3 nằm dưới CP FT 924 không có em SOS 3 nào; dòng lớp không có số việc gấp. Sửa: xếp theo số gấp như cột lớp của B và ghi số đó.
 2. **Lead TVV không lọc được "lâu chưa liên hệ"** (cả hai bản, D3). Chip "Lâu chưa gọi" có ở vai TVV, không có ở Leader mặt Kinh doanh; các em 31–46 ngày nằm rải rác. Sửa: cho Leader dùng cùng chip.
 3. **SOS 3 chưa có PA nằm dưới SOS 1** (GVCN, cả hai bản). Lục Khôi Nguyên ở cuối lớp BE và không tính là gấp. Sửa ở nền: cùng lý do thì xếp SOS nặng trước. Có tính là gấp hay không thì chờ chủ SP.
@@ -34,12 +30,10 @@ A = `ds-a` Một danh sách, ba cách xếp. B = `ds-b` Lớp trước, HV sau. 
 **P2**
 - "Thi ≤ 14 ngày" ghi 7, Head tưởng sót 5 em. Đếm đúng (09/01 là 15 ngày nữa), nhưng Lịch thi chia theo tuần nên hai chỗ không khớp. Đếm theo tuần này + tuần sau thì hết nhầm.
 - B: hai ô "8 SOS" đỏ như nhau, trong khi FT có 1 em SOS 3, BE có 4. Tách theo mức như A.
-- "Tuần này" chứa em 31–46 ngày chưa trao đổi, người mới đọc thành số ngày sai. Đổi nhãn.
-- A: tên lớp dưới tên HV không phải link, bấm vào thì mở HV.
+- "Tuần này" chứa em 31–46 ngày chưa trao đổi, người mới đọc thành số ngày sai. Đổi nhãn. A: tên lớp dưới tên HV không phải link, bấm vào thì mở HV.
 - A: chốt em cuối trong bộ lọc thì bảng trống, "Sau" không sang ai và không báo hết. B giữ em vừa xong tại chỗ.
 - A: khung phải che cột Thi, Bước tiếp. B: nút HV trước / sau trôi theo độ dài khung.
-- A: gập hết rồi bấm chip thì nhóm tự mở lại. Gõ ô tìm thì chip và "Xếp" biến mất (cả hai).
-- B: bảng không có cột TVV; "Nhắc Khiêm" không cho biết Khiêm là GĐCN.
+- A: gập hết rồi bấm chip thì nhóm tự mở lại. Gõ ô tìm thì chip và "Xếp" biến mất (cả hai). B: bảng không có cột TVV; "Nhắc Khiêm" không cho biết Khiêm là GĐCN.
 - A: "GVCN chưa trả lời 2 ngày" mà người làm ghi TVV, không rõ nhắc ai.
 - "Ổn" cho em SOS 1 dưới Target. Nên ghi "Không có việc của bạn" như trong khung.
 
@@ -48,7 +42,6 @@ Dãy tên GV từng kỹ năng trên đầu bảng B (Head, GVCN, Lead TVV) · "
 
 ## Thiếu
 Cột "PH gần nhất" cho Lead TVV (TVV đã có) · số em chưa ai gọi theo từng TVV (Lead TVV) · điểm / Target trên bảng B (Head, GVCN) · số em lệch nhịp ở cột lớp (Head).
-
 Chữ không hiểu: "gấp" tính theo gì (Head, GVCN, Lead TVV), "+1 / +2", "T2/27", "Người làm", "Xếp".
 
 ## Số lần bấm
