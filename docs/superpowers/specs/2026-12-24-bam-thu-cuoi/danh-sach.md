@@ -56,7 +56,11 @@ Bấm một lượt khi N434 và Bố cục B đã vào main (hoặc chủ SP b�
 | Head, CX, GV | Hạng mục chi nhánh; Head chỉ xem ở Cấu hình; số ở tab bằng số dòng | hạng mục |
 | Quản trị, Head | Ô chi nhánh ở Tài khoản, Đã xoá; Tổng quan 1280; Phân tích › Giáo viên, Thi thật | bố cục A |
 | GV Speaking, Head tutor | Speaking CN khác; Tutor khi danh bạ trống | bố cục A |
-| Mọi vai | Tin bật góc màn, chuông; các màn của Bố cục B | bố cục B |
+| GVCN | Hai, ba tin cùng hiện ở góc màn: rê chuột vào chồng tin, bấm từng tin; hộp chuông sáng và tối | bố cục B |
+| GVCN | Công việc › Lớp của tôi: bấm từng chip ở 1440 và 1280 | bố cục B |
+| TVV | "Trao đổi với PH" có lý do: bỏ một phần nội dung | bố cục B |
+| BPXL, CX | "Nhận thông tin" một HV và nhiều HV; Báo cáo PH: dòng "Viết" mở tại chỗ, dòng "›" đổi trang | bố cục B |
+| GV, TVV | Hồ sơ lớp ở 1280; Lịch sử Case (tuần gốc); hồ sơ HV: đổi Target, Dự kiến thi | bố cục B |
 | Mọi vai | Ô giờ: gõ đè, xoá trống, 14:00 rồi về 23:59, Hoàn tác | hạn BPXL#4 |
 
 ## Mảng 5 · Chỗ lượt đêm 24/12 chưa thử được
@@ -77,7 +81,7 @@ Bấm một lượt khi N434 và Bố cục B đã vào main (hoặc chủ SP b�
 - 25a–d: `2026-12-24-dot-25-sua-cuoi/ban-giao-dot-25{a,b,c,d}.md`
 - 26: `2026-12-24-ghi-vang-dau-gach/ban-giao-dot-26.md` · 27: `2026-12-24-dot-27-sua-gom/ban-giao-dot-27.md`
 - giao diện: mô tả PR 3419 và `2026-12-23-dong-bo-giao-dien/ban-giao-giao-dien.md`
-- bố cục: `2026-12-24-chinh-bo-cuc/ban-giao-bo-cuc-a.md`, phần B thêm khi có PR
+- bố cục: `2026-12-24-chinh-bo-cuc/ban-giao-bo-cuc-a.md`, `ban-giao-bo-cuc-b.md`
 - N426: `2026-12-24-sos-so-truoc/ban-giao-sos-so-truoc.md` · hạng mục: `2026-12-24-hang-muc/ban-giao-hang-muc.md` · hạn BPXL: `2026-12-24-han-bpxl/ban-giao-han-bpxl.md`
 - N434: `2026-12-24-chon-buoc-sos/ke-hoach.md`, đối chiếu lại khi có `ban-giao-chon-buoc-sos.md`
 - 16c, 20, 20c: `2026-12-23-khong-lam-chung/`, `2026-12-23-giam-compute/` · 22b, 22c: `2026-12-24-loi-co-san/` · 24a: `2026-12-24-loi-gom-dem/` · n394: `2026-12-24-gio-han/`
