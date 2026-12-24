@@ -7,11 +7,12 @@ import { Info, Status } from '../../ui/ui.tsx';
 import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { Han } from '../../ui/Han.tsx';
+import { NutVangNoi } from './NutVangNoi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import type { gvChamPayload } from '../cham/GvCham.tsx';
 import {
-  oLuoiThuong, tuanLich, ENTRY_SKILL_SHORT, HOAN_TAC_VANG_MS, type EntrySkill, type ThieuNhanXet,
+  lenhDau, oLuoiThuong, tuanLich, ENTRY_SKILL_SHORT, HOAN_TAC_VANG_MS, type EntrySkill, type ThieuNhanXet, type VangRa,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -71,6 +72,8 @@ export type Cell = {
   } | null;
   /** NEN-SUA: ô ĐÃ CÓ ĐIỂM ở tuần thi bù — mã tuần có "-" (tuần cũ), dòng "vắng W3 SEP". */
   doiTu?: string;
+  /** Đợt 26 (N410): ghi vắng bây giờ thì ra sao — chỉ có khi người xem ghi "-" được vào ô chưa có điểm. */
+  vangRa?: VangRa;
   /** PR-HSM (YC-13.5), OV-4b: nhận xét của bài nhập (L/R/W1/W2/S). */
   nhanXet?: string | null;
   /** OV-12b (máy chủ tính, `thieuNhanXetMt`): nhóm nguyên nhân đã chọn (thứ tự) · lượt MT đòi nhận xét · kỳ vọng lượt · ô có điểm còn thiếu. */
@@ -296,6 +299,9 @@ function DongLoiNhap({ id, cau }: { id: string; cau: string | null }) {
   if (!cau) return null;
   return <span id={id} role="alert" data-phu-odiem="" className="block max-w-[10rem] text-xs leading-4 text-bad [overflow-wrap:anywhere] max-sm:max-w-[14rem] max-sm:text-right">{cau}</span>;
 }
+/** Đợt 26: chữ vắng mờ dưới ô. `an` = nút nổi đang đứng đúng chỗ này — giữ chỗ để hàng không nhảy. */
+const DongVang = ({ id, chu, an }: { id?: string; chu: string | null; an?: boolean }) => (chu
+  ? <span id={id} className={`whitespace-nowrap text-xs leading-4 tabular-nums text-slate-400 ${an ? 'invisible' : ''}`} data-phu-odiem="">{chu}</span> : null);
 /** K5-02: rời trang (link, Back) khi ô còn chữ đang gõ chưa gửi — URL khác là mất chữ. Khai ngoài component (hàm ổn định). */
 const cungUrl = (tu: { pathname: string; search: string }, den: { pathname: string; search: string }) => tu.pathname === den.pathname && tu.search === den.search;
 function useBaoLoiNhap(cau: string | null, onLoiNhap?: (cau: string | null) => void) {
@@ -446,7 +452,10 @@ export function ODiemThuong({
 }: {
   cell: {
     diem: number | null; tong: number | null; tuanDoiTu: string | null; tuanHienTai: string | null;
-    dau?: boolean; chuaToiTuan?: boolean; tiLe?: number | null; ketQua?: 'pass' | 'fail' | 'missing';
+    /** Đợt 26: ô HIỆN "-" ở tuần đang xem (`oVang`). Ô ở tuần mới trống dù `tuanDoiTu` có tuần cũ. */
+    dau: boolean; chuaToiTuan?: boolean;
+    /** Đợt 26: chữ mờ dưới ô — "→ W3 SEP" ở tuần có "-", "vắng W2 SEP" ở tuần mới · ghi vắng bây giờ thì ra sao (nút nổi). */
+    vang?: string | null; vangRa?: VangRa; tiLe?: number | null; ketQua?: 'pass' | 'fail' | 'missing';
     /** OV-11a (Q1): ô "-" ở tuần thi đã qua ≥ 2 tuần — Không dự thi (không dời). */
     khongDuThi?: boolean;
     /** NHAP-DIEM-b: lượt đã huỷ — ô chỉ đọc ghi đúng lý do. */
@@ -474,11 +483,12 @@ export function ODiemThuong({
   moTaId?: string;
 }) {
   const toast = useToast();
-  const idLoi = useId();
+  const idLoi = useId(), idVang = useId();
   /* Rà 11/11 G1-03: "-" vừa ghi / gỡ thành công — ô theo ngay, không chờ lưới tải lại (xoá "-" nhanh sau khi ghi trước đây không gửi gì). */
   const [dauTam, setDauTam] = useState<boolean | null>(null);
   useEffect(() => { setDauTam(null); }, [cell.dau, cell.tuanDoiTu]);
-  const dau = dauTam ?? (cell.dau ?? cell.tuanDoiTu !== null);
+  const dau = dauTam ?? cell.dau;
+  const daDoi = cell.tuanDoiTu !== null && !cell.khongDuThi;
   const doiDau = async (bat: boolean): Promise<boolean> => {
     const ok = await onDau(bat, bat ? () => void doiDau(false) : undefined);
     if (ok) setDauTam(bat);
@@ -502,6 +512,8 @@ export function ODiemThuong({
   const tongRef = useRef<HTMLInputElement>(null);
   /* PR-BV (L2): ô "-" của tuần cũ khi tuần mới đã có điểm — chỉ nhận xoá. */
   const [conDau, setConDau] = useState(true);
+  /* Đợt 26: con trỏ đang ở ô số câu đúng — điều kiện của nút nổi. */
+  const [vao, setVao] = useState(false);
   useBaoLoiNhap(canhBao?.cau ?? null, onLoiNhap);
   /* K5-02: ô còn chữ đang gõ (chưa rời ô, hoặc lỗi chưa sửa) → rời trang hỏi một lần. Đang gửi thì không giữ (lưu xong là xong);
      tổng ↓ điền sẵn của ô chưa có điểm không tính là chữ đang gõ. */
@@ -517,13 +529,14 @@ export function ODiemThuong({
   const o = oLuoiThuong({ diem: cell.diem, tong: coDiem ? cell.tong : soTong, tongCot });
   const pt = phanTram(cell.tiLe);
   const ketQuaChu = cell.ketQua === 'pass' ? t('Đạt') : cell.ketQua === 'fail' ? t('Chưa đạt') : null;
-  const lamBu = dau && coDiem && cell.tuanHienTai
+  const lamBu = daDoi && coDiem && cell.tuanHienTai
     ? t('Làm bù ở {tuanHienTai}{x}.', { tuanHienTai: cell.tuanHienTai, x: cell.tuanDoiTu ? t(' (dời từ {tuanDoiTu})', { tuanDoiTu: cell.tuanDoiTu }) : '' }) : '';
 
   /* `laDau` = lệnh "-" (ghi/gỡ dấu): không thành thì ô về giá trị đã lưu — không để một "-" nằm đó như đã ghi. */
   const gui = async (lam: () => Promise<boolean>, laDau = false) => {
     dangGui.current = true;
     setBusy(true);
+    setVao(false);   // ô tắt lúc gửi: trình duyệt bỏ con trỏ mà không báo blur
     const ok = await lam();
     dangGui.current = false;
     setBusy(false);
@@ -543,14 +556,11 @@ export function ODiemThuong({
     if (!dirty || dangGui.current) return;
     const d = diem.trim();
     const tt = tong.trim();
-    if (d === '-') {
-      /* Đã mang dấu: chỉ dời tiếp khi tuần mới đã tới VÀ người dùng thật sự gõ lại "-" (Q4). NHAP-DIEM-b: "-" lần đầu trước tuần thi = báo trước
-         (máy chủ ghi đúng tuần thi, dời tuần sau nó) — không còn chặn. */
-      if (dau && (cell.chuaToiTuan || !goDiem.current)) { setDirty(false); goDiem.current = false; return; }
-      setCanhBao(null);
-      return gui(() => doiDau(true), true);
-    }
-    if (d === '' && dau) { setCanhBao(null); return gui(() => doiDau(false), true); }
+    /* Đã mang dấu: chỉ dời tiếp khi tuần mới đã tới VÀ người dùng thật sự gõ lại "-" (Q4). NHAP-DIEM-b: "-" lần đầu trước tuần thi = báo trước
+       (máy chủ ghi đúng tuần thi, dời tuần sau nó) — không còn chặn. */
+    const lenh = lenhDau({ chu: d, hienDau: dau, daDoi, chuaToiTuan: !!cell.chuaToiTuan, goLai: goDiem.current });
+    if (lenh === 'thoi') { setDirty(false); goDiem.current = false; return; }
+    if (lenh) { setCanhBao(null); return gui(() => doiDau(lenh === 'ghi'), true); }
     const loi = loiNhap(d, tt);
     if (loi) { setCanhBao(loi); return; }
     /*
@@ -618,18 +628,20 @@ export function ODiemThuong({
   const oSo = lon
     ? 'field w-[52px] h-11 px-1 text-center tabular-nums text-base'
     : 'field w-11 px-1 py-1 text-center tabular-nums text-[13px]';
-  const nutDauTitle = dau ? t('HV lại không làm bài — môn này dời tiếp sang tuần sau')
+  const nutDauTitle = daDoi ? t('HV lại không làm bài — môn này dời tiếp sang tuần sau')
     : t('HV không làm bài — môn này dời sang tuần sau');
+
+  /* Đợt 26: chữ mờ dưới ô. Vừa ghi / gỡ mà lưới chưa tải lại thì chữ cũ hết đúng → ẩn. Màn hẹp: "→ W3 SEP" đã có ở dòng dưới tên. */
+  const duoi = cell.vang && dau === cell.dau && !(lon && dau) ? cell.vang : null;
 
   /*
    * ---- PR-BV (L2, rủi ro 1): xem TUẦN CÓ "-" mà tuần mới đã có điểm — ô hiện "-" kèm tuần mới. Xoá "-" (tẩy ô + Enter / rời ô) = hết
    * vắng: lần vắng −1, lịch và điểm ở tuần mới giữ nguyên. Gõ khác thì ô về "-" (điểm sửa ở tuần mới).
    */
   if (cell.oTuanCu && dau && coDiem) {
-    const duoi = cell.tuanHienTai ? <span className="text-xs tabular-nums text-slate-400 leading-4" data-phu-odiem="">→ {cell.tuanHienTai}</span> : null;
     const tieuDe = t('Đã có điểm ở {x}. Xoá "-" = hết vắng, giữ lịch và điểm.', { x: cell.tuanHienTai ?? t('tuần mới') });
     if (!cell.goDau) {
-      return <span className="inline-flex flex-col items-center tabular-nums text-slate-400" title={tieuDe}><span>-</span>{duoi}</span>;
+      return <span className="inline-flex flex-col items-center tabular-nums text-slate-400" title={tieuDe}><span>-</span><DongVang chu={duoi} /></span>;
     }
     /* Máy chủ từ chối (quá khung, mạng…) → ô về "-": không để một ô trống trông như đã gỡ. */
     const goNgay = () => {
@@ -647,7 +659,7 @@ export function ODiemThuong({
             if (e.key === 'Escape') { e.preventDefault(); setConDau(true); }
             onKeyDown?.(e);
           }} />
-        {duoi}
+        <DongVang chu={duoi} />
       </span>
     );
   }
@@ -679,7 +691,7 @@ export function ODiemThuong({
     const title = cell.khongDuThi ? t('{khongDay} Đã huỷ · không thi · {x}', { khongDay, x: cell.tuanHienTai ?? '' }).trim()
       : dau && cell.tuanHienTai ? t('{khongDay} Đã dời sang {tuanHienTai}.', { khongDay, tuanHienTai: cell.tuanHienTai })
       : cell.chuaToiTuan && cell.tuanHienTai ? t('{khongDay} Làm bài {tuan}.', { khongDay, tuan: cell.tuanHienTai }) : khongDay;
-    const chuDoc = <span className="text-xs text-slate-500 tabular-nums" title={title}>{chu}</span>;
+    const chuDoc = <span className="inline-flex flex-col items-center text-xs text-slate-500 tabular-nums" title={title}><span>{chu}</span><DongVang chu={duoi} /></span>;
     /* Điện thoại: giữ chỗ nút "−" để chữ thẳng cột với ô nhập của các dòng khác. */
     return lon ? <span className="inline-flex items-center gap-1">{chuDoc}<ChoNutDau /></span> : chuDoc;
   }
@@ -692,20 +704,25 @@ export function ODiemThuong({
     : cell.khongDuThi ? t('Đã huỷ · không thi · {x}. Xoá "-" để khôi phục; gõ số khi HV đã làm bài.', { x: cell.tuanHienTai ?? '' })
     : dau && !cell.chuaToiTuan
       ? t('Đã dời sang {x} (từ {x2}). Gõ số khi HV đã làm bài; HV lại không làm bài thì gõ lại "-" để dời tiếp.', { x: cell.tuanHienTai ?? t('tuần này'), x2: cell.tuanDoiTu ?? t('tuần cũ') })
+    : !dau && daDoi ? (cell.chuaToiTuan
+      ? t('Vắng {x}, làm bài {tuan}. Gõ số câu đúng khi HV đã làm bài.', { x: cell.tuanDoiTu ?? '', tuan: cell.tuanHienTai ?? t('tuần này') })
+      : t('Vắng {x}, làm bài {tuan}. Gõ số câu đúng, hoặc "-" nếu HV lại không làm bài.', { x: cell.tuanDoiTu ?? '', tuan: cell.tuanHienTai ?? t('tuần này') }))
     : dau ? t('Đã dời sang {x}. Xoá dấu "-" để trả lịch về {x2}; gõ số khi HV đã làm bài.', { x: cell.tuanHienTai ?? t('tuần sau'), x2: cell.tuanDoiTu ?? t('tuần cũ') })
     : t('Số câu đúng. Gõ "-" nếu HV không làm bài: môn này dời sang tuần sau.');
   const titleTong = canhBao?.o === 'tong' ? canhBao.cau
     : o.vienVang ? t('Khác tổng của cột ({tongCot}) — HV làm đề khác.', { tongCot }) : t('Tổng số câu của đề HV làm.');
+  const nutNoi = !lon && vao && !busy && !coDiem && !dau && diem.trim() === '' && !cell.chuaToiTuan ? cell.vangRa : undefined;
   return (
-    <span className="inline-flex flex-col items-center">
+    <span className="relative inline-flex flex-col items-center">
     <span ref={cap} className="inline-flex items-center justify-center gap-1"
       onBlur={(e) => { if (!cap.current?.contains(e.relatedTarget as Node)) void commit(); }}>
       <input ref={goLai.gan}
         className={`${oSo} ${canhBao?.o === 'diem' ? 'border-rose-400/70' : ''} ${dangDau ? 'text-slate-400' : ''} ${coDiem && !dirty ? `font-bold ${cell.ketQua === 'fail' ? 'text-kq-duoi' : cell.ketQua === 'pass' ? 'text-kq-bang' : ''}` : ''}`}
-        aria-invalid={canhBao?.o === 'diem' ? true : undefined} aria-describedby={[canhBao?.o === 'diem' ? idLoi : null, moTaId].filter(Boolean).join(' ') || undefined}
+        aria-invalid={canhBao?.o === 'diem' ? true : undefined} aria-describedby={[canhBao?.o === 'diem' ? idLoi : null, duoi ? idVang : null, moTaId].filter(Boolean).join(' ') || undefined}
         inputMode="numeric" value={diem} disabled={busy} title={titleDiem}
         /* NHAP-DIEM-b: ô đã có điểm — vào ô là chọn cả số, gõ là thay (như hộp sửa cũ); bấm chuột không bỏ chọn. */
-        onFocus={coDiem ? (e) => { e.currentTarget.select(); vuaVao.current = true; } : undefined}
+        onFocus={(e) => { setVao(true); if (coDiem) { e.currentTarget.select(); vuaVao.current = true; } }}
+        onBlur={() => setVao(false)}
         onMouseUp={(e) => { if (vuaVao.current) { vuaVao.current = false; e.preventDefault(); } }}
         aria-label={t('{tenMon} — số câu đúng. Gõ "-" nếu HV không làm bài', { tenMon })}
         onChange={(e) => {
@@ -722,8 +739,10 @@ export function ODiemThuong({
         aria-invalid={canhBao?.o === 'tong' ? true : undefined} aria-describedby={canhBao?.o === 'tong' ? idLoi : undefined}
         aria-label={t('{tenMon} — tổng số câu', { tenMon })}
         onChange={(e) => { setTong(e.target.value); setDirty(true); }} onKeyDown={phim} />
-      {lon && <NutDau title={nutDauTitle} an={!!cell.khongDuThi} tat={busy} onBam={bamVang} />}
+      {lon && <NutDau title={nutDauTitle} an={!!cell.khongDuThi || (daDoi && !!cell.chuaToiTuan)} tat={busy} onBam={bamVang} />}
     </span>
+    <DongVang id={idVang} chu={duoi} an={!!nutNoi} />
+    {nutNoi && <NutVangNoi vangRa={nutNoi} onBam={ghiDau} />}
     {lon && coDiem && <DongDatPhanTram ketQua={cell.ketQua} tiLe={cell.tiLe} chiChu={chiChuKetQua} />}
     {cell.khongDuThi && dangDau && <span className="text-xs leading-4 text-slate-400" data-phu-odiem="">{t('Đã huỷ')}</span>}
     <DongLoiNhap id={idLoi} cau={canhBao?.cau ?? null} />

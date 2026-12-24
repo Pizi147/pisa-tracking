@@ -204,7 +204,12 @@ export async function runPrLopThuongQuyenTests(t: YThucTestKit) {
       assert(!coLop(), 'MT0 huỷ hết → lớp ra khỏi danh sách');
       conn.prepare(`UPDATE assessment_attempts SET status = 'planned' WHERE id = ?`).run(e.mt0); xoaNho();
     }
+    /* Đợt 26 (N410): vắng Final của lớp thường không lộ cho GV S — cả số ở hàng lớp lẫn cờ trong lưới; QL thấy. */
+    regular.reportRegularNoShow(P.mbManager, e.fin, 'reading', true, TODAY); xoaNho();
+    const soVang = (p: any) => { xoaNho(); return kh.danhSachLop(p, {}).lop.find((x: any) => x.id === LOP).vangTuanNay; };
+    assert(soVang(gvS()) === 0 && soVang(P.mbManager) > 0, `số vắng: GV S ${soVang(gvS())}, QL ${soVang(P.mbManager)}`);
     const l = kh.luoiThuong(gvS(), LOP, TODAY);
+    assert(l.hang.every((x: any) => !x.vangTuan) && kh.luoiThuong(P.mbManager, LOP, TODAY).hang.find((x: any) => x.studentId === e.sid).vangTuan === true, 'cờ vắng trong lưới');
     assert(l.chiXem && l.chiMt0, `chỉ xem + chỉ MT0: ${l.chiXem} ${l.chiMt0}`);
     const h = l.hang.find((x: any) => x.studentId === e.sid);
     assert(h?.mt0?.attemptId === e.mt0, 'ô MT0 của HV');

@@ -26,7 +26,7 @@ import { BadgeHan, O_CHIP_XUONG_DONG } from '../../ui/Nhan.tsx';
 import { NhanGt } from '../../ui/NhanGt.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import { TenCase, type CaseCard, type SkillBoardRow } from '../cases/SkillBoard.tsx';
-import { KetQua, oThuong, useLuuThuong, type ThuongSheet } from '../cham/LuoiThuong.tsx';
+import { KetQua, mucThaoTacO, neoCuaO, oThuong, useLuuThuong, type ThuongSheet } from '../cham/LuoiThuong.tsx';
 import { DauO, VIEN_LOI } from '../cham/LuoiFT.tsx';
 import { NganLichSuBai } from '../cham/NganLichSuBai.tsx';
 import { HopThaoTacMt, THAO_TAC_CO_HOP } from './HopThaoTacMt.tsx';
@@ -284,7 +284,8 @@ export default function LuotThuongPage() {
       )}
       {hop && (
         <HopThaoTacMt key={`${hop.t}:${hop.k}`} thaoTac={hop.t} attemptId={r.attemptId} skill={hop.k} ct={ct} laThuong quanLy={d.canPlan} gvcn={!!d.laGvcn}
-          row={{ periodId: null, weekStart: r.skillSchedule.find((s) => s.skill === hop.k)?.weekStart ?? null, deadline: r.skillSchedule.find((s) => s.skill === hop.k)?.deadline ?? null }}
+          neo={neoCuaO(document.getElementById(`kn-${hop.k}`)?.querySelector('[data-kn]'))}
+          row={{ periodId: null, weekStart: r.skillSchedule.find((s) => s.skill === hop.k)?.weekStart ?? null, deadline: r.skillSchedule.find((s) => s.skill === hop.k)?.deadline ?? null, vangRa: r.skillSchedule.find((s) => s.skill === hop.k)?.vangRa }}
           onClose={() => setHop(null)} onDone={reload} />
       )}
       {lichSuMon && <NganLichSuBai attemptId={r.attemptId} skill={lichSuMon} ct={ct} tenHv={r.studentName} onClose={() => setLichSuMon(null)} />}
@@ -380,6 +381,7 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
   const nguoiNhap = (s as { nguoiNhap?: string | null }).nguoiNhap ?? null;
   const bamDong = (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('button, a, input, select, textarea, [role="dialog"], [role="menu"]')) onMo(); };
   const nhanXetDuoc = !huy && (s.nhanXetDuoc ?? canEdit);
+  const mucO = chiDoc || huy ? [] : mucThaoTacO(thaoTac.menu, s, coDiem, homNay, onThaoTac, () => void luu.dau(k, false));
   /* Đợt 24b (14): `DauO` mặc định neo tuyệt đối vào ô bảng; hàng này là lưới, không neo được → đứng cạnh ô, sau ô để ô không xê dịch. */
   const dauO = <DauO lon tt={luu.o[k]} loi={luu.loi[k]} onLuuLai={() => luu.luuLai(k)} />;
   return (
@@ -451,8 +453,8 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
               <span className="text-xs text-slate-500" title={lyDoChiDoc({ required: true, luotHuy: huy })}>{t('Chỉ xem')}</span>
             )}
             <MenuDong nhan={t('Thao tác khác · {skillLabel}', { skillLabel: ten })} lopNut={NUT_BA_CHAM_DONG} muc={[
-              ...(chiDoc ? [] : thaoTac.menu).map((x) => ({ key: x, nhan: CHU_THAO_TAC[x], onChon: () => onThaoTac(x), nguyHiem: x === 'huy-diem' })),
-              { key: 'lich-su', nhan: t('Lịch sử'), onChon: onLichSu, keTruoc: !chiDoc && thaoTac.menu.length > 0 },
+              ...mucO,
+              { key: 'lich-su', nhan: t('Lịch sử'), onChon: onLichSu, keTruoc: mucO.length > 0 },
             ]} />
           </div>
         </div>

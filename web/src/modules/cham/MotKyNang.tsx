@@ -283,7 +283,7 @@ function DongFt({ row, k, nhieuMt, lop, active, onReload, gvMacDinh, mo, hop, ds
 /* ------------------------------------------------------------------ Lớp thường */
 
 type DongThuongRow = ThuongSheet['rows'][number];
-/** Môn tính vào "{đã nhập}/{tổng}": có lịch, không huỷ, không vắng chờ xếp lại. "-" (đã dời) tính là đã nhập. */
+/** Môn tính vào "{đã nhập}/{tổng}": có lịch, không huỷ, không vắng chờ xếp lại. Vắng đã dời = chưa nhập; chỉ "không dự thi" là xong (N410). */
 const tinhThuong = (r: DongThuongRow, k: string) => {
   const s = lichCua(r, k);
   return !!s && s.progress !== 'cancelled' && s.progress !== 'absent';
@@ -295,7 +295,7 @@ function MotKyNangThuong({ data, onReload, kn, hv, anNutTao, tuanDangXem }: {
   const skills = data.programme.skills;
   const minh = (k: string) => data.editableSkills.includes(k) || data.rows.some((r) => lichCua(r, k)?.canEdit);
   const dsKn = [...skills.filter(minh), ...skills.filter((k) => !minh(k))];
-  const conTrong = (k: string) => data.rows.some((r) => oThuong(r, k, data.today).trong);
+  const conTrong = (k: string) => data.rows.some((r) => oThuong(r, k, data.today, tuanDangXem).trong);
   const [chon, setChon] = useKyNangChon(dsKn, minh, conTrong, kn);
   /* Ô "tổng số câu của đề" — lấy sẵn tổng hay gặp nhất của cột; gõ thì giữ đúng chữ đã gõ (riêng từng môn). */
   const [tongGo, setTongGo] = useState<Record<string, string>>({});
@@ -307,7 +307,7 @@ function MotKyNangThuong({ data, onReload, kn, hv, anNutTao, tuanDangXem }: {
     const rs = data.rows.filter((r) => tinhThuong(r, k));
     return {
       k, cuaMinh: minh(k), tong: rs.length,
-      daNhap: rs.filter((r) => ketQuaCua(r, k)?.score != null || !!lichCua(r, k)?.noShow).length,
+      daNhap: rs.filter((r) => ketQuaCua(r, k)?.score != null || !!lichCua(r, k)?.khongDuThi).length,
     };
   });
   const macDinh = tongPhoBien(data.rowsTong ?? data.rows, chon);   // P1-10: cả lớp, không chỉ hàng của việc
@@ -352,9 +352,9 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
   inputRef: (el: HTMLInputElement | null) => void; onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
 }) {
   const { luu, luuHuy, dau, nhanXet, status, lastError, retry, o, loi, luuLai, soLoi, loiNhap, coGuiLai } = useLuuThuong(row.attemptId, onReload, sheet.programme.code, row.studentName);
-  const { s, canEdit, trong, dung, chuDung, quaHan, cell } = oThuong(row, k, sheet.today);
+  const { s, canEdit, trong, dung, chuDung, quaHan, cell } = oThuong(row, k, sheet.today, tuanDangXem);
   /* NHAP-DIEM-b: 375 có ⋯ (Vắng · Huỷ điểm / Khôi phục · Lịch sử…) như lưới — cùng hook. */
-  const { menuO, hopO, lichSuO } = useMenuOThuong(row, sheet, onReload);
+  const { menuO, hopO, lichSuO } = useMenuOThuong(row, sheet, onReload, dau);
   const tenMonO = tenMon(sheet.programme.code, k);
   /*
    * MỘT dòng phụ (G-3): ô mang "-" nói tuần mới (Q17: lớp thường không đếm ngược) → quá hạn chấm → chưa tới tuần thi
@@ -390,7 +390,7 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
           </span>
         ) : (
           (() => {
-            const o = <ODiemThuong lon tongLaySan cell={{ ...cell, oTuanCu: !!tuanDangXem && s?.movedFromStart === tuanDangXem }} tongCot={tongCot} canEdit={canEdit} tenMon={tenMonO} tenHv={row.studentName}
+            const o = <ODiemThuong lon tongLaySan cell={cell} tongCot={tongCot} canEdit={canEdit} tenMon={tenMonO} tenHv={row.studentName}
               onSave={(p, o) => (huy ? luuHuy : luu)(k, p, o)} onDau={(bat, ht) => dau(k, bat, ht)} onLoiNhap={(x) => loiNhap(k, x)}
               inputRef={inputRef} onKeyDown={onKeyDown} />;
             /* PTA [XM] 22/11: môn đã huỷ — chip, bấm thành ô nhập; gõ điểm = tự khôi phục (Hoàn tác ở toast). */

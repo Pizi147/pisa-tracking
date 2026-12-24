@@ -6,7 +6,7 @@ import { useKhoaCuoiTuan, useNgayNghiepVu } from '../../../ui/ngayNghiepVu.ts';
 import { addDaysStr } from '../../../lib/format.ts';
 import { useToast } from '../../../ui/Toast.tsx';
 import {
-  CAU_TUAN_DA_QUA, CHU_MUC_HOP, NUT_HOP, chipDongKyNang, duongDotTest, kiemTuanXep, lyDoKhongXoa, menuHopKyNang, mondayOfDate,
+  CAU_TUAN_DA_QUA, CHU_MUC_HOP, NUT_HOP, chipDongKyNang, chuDoiVang, duongDotTest, kiemTuanXep, lyDoKhongXoa, menuHopKyNang, mondayOfDate,
   nhanTuanKhoa, tenMon, tenMonNgan, theoTuanChung, trangThaiTT, tuanDaSo, tuanMacDinhDotMoi, tuanNamChu,
   type BaiXemTruoc, type DongHangLoat, type KyNangKH, type MucHop, type OKyNang, type ThaoTac, type TrangThaiTT,
 } from '@shared/domain/index.ts';
@@ -80,7 +80,7 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
   const khoaCt = useKhoaCuoiTuan();
   const homNay = nghiepVu ? mondayOfDate(nghiepVu) : null;
   const ngayNghiepVu = nghiepVu || null;
-  const [thaoTac, setThaoTac] = useState<{ t: ThaoTac; k: KyNangKH } | null>(null);
+  const [thaoTac, setThaoTac] = useState<{ t: ThaoTac; k: KyNangKH; neo?: HTMLElement } | null>(null);
   /** `ca-luot` = nhật ký cả lượt (⋯ đầu hộp). */
   const chiXepLich = !diem;   // BPXL-1 (N57) · RA-2511: cờ máy chủ theo lớp (vai kép GV + BPXL không bị tắt nhầm)
 
@@ -333,12 +333,12 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
       ...g.map((x, i): DongLuot => ({ key: `g${i}`, at: x.luc, loai: 'lich', viec: t('Ghi chú lịch Test'), mon: null, cu: null, moi: x.noiDung || t('(đã xoá)'), ai: x.ai, lyDo: null })),
     ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))));
   };
-  const chonMuc = (k: KyNangKH, muc: MucHop) => {
+  const chonMuc = (k: KyNangKH, muc: MucHop, nut?: HTMLElement) => {
     if (muc === 'doi-tuan') doiDong(k);
     else if (muc === 'bo-ky-nang') datTick(k, !rows[k].tick);   // lưu cùng nút Lưu, bấm lại = thôi
     /* NHAP-DIEM-b: Huỷ điểm một bấm + Hoàn tác (không hộp) — cùng hàm với hồ sơ Mock. */
     else if (muc === 'huy-diem' && attemptId !== null) void guiHuyDiem(toast, { attemptId, skill: k, mon: tenMon(ct, k), tenHv, huy: true, onDone: onSaved });
-    else if (muc !== 'nhat-ky') setThaoTac({ t: muc, k });
+    else if (muc !== 'nhat-ky') setThaoTac({ t: muc, k, neo: nut });
   };
 
   /* Vị trí: neo dưới chip, kẹp trong màn; hết chỗ thì lật lên. < 640px → tấm dưới đáy. */
@@ -366,7 +366,8 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
   const [hoiDong, setHoiDong] = useState(false);
   const dongHop = useRef(onClose);
   dongHop.current = () => { if (daSua || doiGhi) setHoiDong(true); else onClose(); };
-  useBamNgoai(true, (e) => { if (!(e.target as HTMLElement).closest('[role="dialog"], [role="menu"]')) dongHop.current(); }, box, neo);
+  /* Đợt 26: hộp "Ghi vắng" nhỏ đang mở thì bấm ngoài là việc của hộp đó (giữ Lý do đang gõ), hộp này đứng yên. */
+  useBamNgoai(true, (e) => { if (thaoTac?.t !== 'bao-vang' && !(e.target as HTMLElement).closest('[role="dialog"], [role="menu"]')) dongHop.current(); }, box, neo);
   useEffect(() => {
     /* Esc chỉ đóng lớp TRÊN CÙNG: có hộp / panel modal mở SAU hộp này (trong hộp, hoặc vẽ ra `body` sau nó) thì để lớp đó tự đóng. Panel mở
        TRƯỚC hộp (Lộ trình hồ sơ HV) không chặn — trước đây chặn nên Esc không đóng được hộp ở đó. */
@@ -444,7 +445,7 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
           {ky.map((k) => (
             <DongKyNangHop key={k} k={k} o={kn[k]} moi={moi} loai={loai} d={rows[k]} ct={ct} homNay={ngayNghiepVu} lichSu={lichSu}
               muc={menuCua(k)} riengTuan={!!rieng[k]} noiBat={k === kyNangDau} khaiGiang={khaiGiang} tongTuan={tongTuan} coSua={daSua || doiGhi}
-              onTuan={(t) => datTuanDong(k, t)} onMuc={(muc) => chonMuc(k, muc)} goc={homNay} busy={busy} />
+              onTuan={(t) => datTuanDong(k, t)} onMuc={(muc, nut) => chonMuc(k, muc, nut)} goc={homNay} busy={busy} />
           ))}
         </div>
         {!moi && coDoi && (
@@ -490,8 +491,8 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
       </div>
       {thaoTac && attemptId !== null && (
         <HopThaoTacMt key={`${thaoTac.t}:${thaoTac.k}`} thaoTac={thaoTac.t} attemptId={attemptId} skill={thaoTac.k} ct={ct} laThuong={loai === 'thuong'}
-          quanLy row={{ periodId: kn[thaoTac.k]?.periodId ?? null, weekStart: kn[thaoTac.k]?.tuan ?? null }}
-          trongHop hocVien={tieuDe}
+          quanLy row={{ periodId: kn[thaoTac.k]?.periodId ?? null, weekStart: kn[thaoTac.k]?.tuan ?? null, vangRa: kn[thaoTac.k]?.vangRa }}
+          trongHop neo={thaoTac.neo} hocVien={tieuDe}
           onClose={() => setThaoTac(null)} onDone={() => { onSaved(); onClose(); }} />
       )}
       {hoiDong && <HopBoChu viec={tieuDe} nut={t('Bỏ chữ, đóng')} onO={() => setHoiDong(false)} onBo={onClose} />}
@@ -505,7 +506,7 @@ function DongKyNangHop({ k, o, moi, loai, d, noiBat, khaiGiang, tongTuan, onTuan
   coSua: boolean;
   /** MT lịch sử: chip "chờ chấm" tím như mọi "chờ" (C2); tooltip không hạn. */
   lichSu: boolean;
-  ct?: string | null; muc: ReturnType<typeof menuHopKyNang>; onMuc: (m: MucHop) => void;
+  ct?: string | null; muc: ReturnType<typeof menuHopKyNang>; onMuc: (m: MucHop, nut?: HTMLElement) => void;
   /** Đã bấm Dời → bộ chọn tuần ngay trên dòng. */
   riengTuan: boolean;
   k: KyNangKH; o?: OKyNang; moi: boolean; loai: 'ft' | 'thuong'; d: Dong; noiBat: boolean; homNay: string | null; busy: boolean;
@@ -548,6 +549,8 @@ function DongKyNangHop({ k, o, moi, loai, d, noiBat, khaiGiang, tongTuan, onTuan
             {d.weekStart && <Nhan tone="doing">{chuTuan(d.weekStart)}</Nhan>}
             {chip && !(chip.chu === t('chưa xếp') && d.weekStart) && <Nhan tone={chip.tone}>{chip.chu}</Nhan>}
             {!d.weekStart && !chip && <span className="text-slate-500">{t('chưa xếp')}</span>}
+            {/* Đợt 26 (N410): đang ở tuần thi bù — nói tuần đã vắng, như ô Nhập điểm. */}
+            {o?.doiTu && !daDoiTuan && <span className="basis-full pl-[22px] text-dim">{chuDoiVang(o.doiTu, homNay)}</span>}
           </span>
         )}
       </div>
@@ -558,7 +561,7 @@ function DongKyNangHop({ k, o, moi, loai, d, noiBat, khaiGiang, tongTuan, onTuan
             <button type="button" aria-disabled={!m.duoc || busy || undefined} aria-pressed={m.muc === 'doi-tuan' ? dangBat(m.muc) : undefined}
               aria-label={`${chuNut(m.muc)} · ${ten}`} aria-describedby={!m.duoc && m.viSao ? `ly-do-${k}-${m.muc}` : undefined}
               className={`btn btn-sm min-h-[44px] sm:min-h-0 ${!m.duoc ? 'cursor-not-allowed opacity-50' : ''} ${dangBat(m.muc) ? 'border-[color:var(--accent)] text-[color:var(--accent)]' : ''}`}
-              onClick={() => { if (m.duoc && !busy) onMuc(m.muc); }}>{chuNut(m.muc)}</button>
+              onClick={(e) => { if (m.duoc && !busy) onMuc(m.muc, e.currentTarget); }}>{chuNut(m.muc)}</button>
             {!m.duoc && m.viSao && <span id={`ly-do-${k}-${m.muc}`} role="tooltip" className="bong-nut-chu">{m.viSao}</span>}
           </span>
         ))}
