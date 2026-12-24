@@ -412,4 +412,121 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
     bt.chonBuocTiep(QL, cy, { ...d.giuHocTiep(bt.trangThaiBuocTiep(QL, cy)), chon: 'hoc_tiep', ghiChu: 'Lưu lại' });
     bang(nay(), truoc, 'giữ');
   }));
+
+  /* ------------------------------------------------------------------ Việc 10 · Hoàn tác trả hạn việc Nhận thông tin */
+  console.log('\nĐỢT 27 — Việc 10: Hoàn tác thì hạn việc Nhận thông tin về như trước');
+  const dc: any = await import('../demoConfig.ts');
+  const ch: any = await import('../platform/cauHinh.ts');
+  const lenh: any = await import('../classes/lenhChuyen.ts');
+  const hl: any = await import('../classes/hoanTacLenh.ts');
+  const hn: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const pc: any = await import('../classes/phanCongGv.ts');
+  /* Hạn theo ngày giao (N430): T3 29/12 → 03/01 · T6 01/01 → 04/01 · T7 02/01 → 05/01. `CU`: việc có trước N430, đã quá hạn. */
+  const [T3, T6, T7] = ['2026-12-29', '2027-01-01', '2027-01-02'], [H3, H6, H7] = ['2027-01-03', '2027-01-04', '2027-01-05'], CU = '2026-12-07';
+  const W18 = '2027-01-18';
+  const ngay = (n: string) => { dc.setConfig('demo_date', n); xoaNho(); ch.xoaNhoHan(); };
+  const thuNgay = (fn: () => void) => () => { try { thu(fn); } finally { ch.xoaNhoHan(); } };
+  const MB = get("SELECT id FROM branches WHERE code = 'MB'").id as number;
+  const GV10 = all(`SELECT DISTINCT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND ur.status = 'active' AND ur.branch_id = ? ORDER BY 1 LIMIT 3`, MB).map((r) => r.u as number);
+  let stt10 = 0;
+  const lopMoi = (kind: string, bat: string, gv: number) => {
+    const id = intake.createClass(P.admin, { code: `MB-D27H${stt10 += 1}`, branchId: MB, kind, isFastTrack: false, route: null, startDate: bat, startPeriodId: week.ensurePeriod(bat).id }).id as number;
+    chay(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,NULL,1,'2026-01-01','active','2026-12-28T03:00:00.000Z')`, gv, id);
+    return id;
+  };
+  const hvMoi = (l: number) => {
+    const n = stt10 += 1, luc = '2026-12-28T03:00:00.000Z';
+    const sid = Number(chay(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?,'active',?)`, `PISA-D27H${n}`, `Hoc vien D27H${n}`, `hoc vien d27h${n}`, MB, luc).lastInsertRowid);
+    chay(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?,'active','2026-11-09',?)`, sid, l, luc);
+    chay(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, started_at, status, created_at) VALUES (?,1,NULL,'FOU','2026-11-09','active',?)`, sid, luc);
+    return sid;
+  };
+  const dungLop = () => { const o = { nguon: lopMoi('FOU', '2026-11-09', GV10[0]), dich: lopMoi('BE', '2026-12-28', GV10[1]), dich2: lopMoi('BE', '2026-12-28', GV10[2]) }; xoaNho(); return o; };
+  /** Chuyển lớp "Từ tuần" có Hoàn tác; trả mã Hoàn tác. */
+  const chuyen = (nguon: number, sid: number, dich: number): number => {
+    const r = hl.raLenhCoHoanTac(QL, sid, nguon, () => lenh.raLenh(QL, { lopNguonId: nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [{ studentId: sid, huong: 'len_lop', toClassId: dich, tuan: W18 }] }));
+    assert(r.dao, JSON.stringify(r.failed)); xoaNho();
+    return r.dao;
+  };
+  const traChuyen = (sid: number, dao: number) => { hn.hoanTacChuyenNgay(QL, sid, dao); xoaNho(); };
+  const hanNt = (l: number) => all('SELECT han, han_chon FROM viec_nhan_tin WHERE class_id = ? AND trang_thai = ? ORDER BY id', l, 'mo').map((r) => r.han_chon ?? r.han);
+  const datHan = (l: number, h: string) => chay('UPDATE viec_nhan_tin SET han = ? WHERE class_id = ?', h, l);
+  /** Lớp có GVCN dạy ba môn → đổi từng môn "Từ tuần", hai lần lưu vào cùng một việc Nhận thông tin. */
+  const lopDoi = () => {
+    const l = lopMoi('BE', '2026-11-09', GV10[0]);
+    for (const k of ['listening', 'reading', 'writing']) chay(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,0,'2026-01-01','active','2026-12-28T03:00:00.000Z')`, GV10[0], l, k);
+    hvMoi(l);
+    return l;
+  };
+  const doiGv = (l: number, skill: string): number => {
+    const slots = all(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, l).map((r) => ({ userId: r.skill === skill ? GV10[1] : r.user_id, skill: r.skill, isCore: r.is_core === 1 }));
+    xoaNho();
+    const r = pc.luuPhanCong(QL, { lop: [{ classId: l, slots }], hieuLuc: { loai: 'tuan', tuanId: week.ensurePeriod(W18).id } }); xoaNho();
+    return r.lo;
+  };
+  const traDoi = (lo: number) => { pc.hoanTacLuu(QL, { lo }); xoaNho(); };
+
+  check('D27-10a · Chuyển lớp: việc đang mở nhận thêm HV rồi Hoàn tác → hạn về như trước (cả việc cũ đã quá hạn, hai lượt lần lượt, HV đổi lớp đến)', thuNgay(() => {
+    ngay(T3);
+    const { nguon, dich, dich2 } = dungLop(), [a, b, c] = [hvMoi(nguon), hvMoi(nguon), hvMoi(nguon)];
+    chuyen(nguon, a, dich);
+    bang(hanNt(dich), [H3], 'T3');
+    datHan(dich, CU);
+    ngay(T6);
+    const x = chuyen(nguon, b, dich);
+    bang(hanNt(dich), [H6], 'thêm HV');
+    chay("UPDATE lenh_chuyen_lop SET sua_luc = '2099-01-01T00:00:00.000Z' WHERE student_id = ?", a);   // HV cũ được sửa quyết định sau đó: không phải HV mới của việc
+    ngay(T7);
+    const y = chuyen(nguon, c, dich);
+    bang(hanNt(dich), [H7], 'thêm HV nữa');
+    traChuyen(c, y);
+    bang(hanNt(dich), [H6], 'Hoàn tác lượt sau');
+    /* HV đổi sang lớp khác rồi Hoàn tác: HV về việc cũ mà hạn không tính lại từ hôm nay. */
+    const z = chuyen(nguon, b, dich2);
+    bang([hanNt(dich), hanNt(dich2)], [[H6], [H7]], 'HV đổi lớp đến');
+    traChuyen(b, z);
+    bang([hanNt(dich), hanNt(dich2)], [[H6], []], 'Hoàn tác đổi lớp đến');
+    traChuyen(b, x);
+    bang(hanNt(dich), [CU], 'Hoàn tác lượt đầu');
+  }));
+  check('D27-10a · Chuyển lớp: Hoàn tác lượt trước khi lượt sau đã thêm HV → giữ hạn của lượt sau', thuNgay(() => {
+    ngay(T3);
+    const { nguon, dich } = dungLop(), [a, b, c] = [hvMoi(nguon), hvMoi(nguon), hvMoi(nguon)];
+    chuyen(nguon, a, dich);
+    datHan(dich, CU);
+    ngay(T6);
+    const x = chuyen(nguon, b, dich);
+    chuyen(nguon, c, dich);   // cùng ngày → cùng hạn
+    chay("UPDATE lenh_chuyen_lop SET sua_luc = '2099-01-01T00:00:00.000Z' WHERE student_id = ?", c);   // máy chạy nhanh: hai lượt có thể cùng mili giây
+    traChuyen(b, x);
+    bang(hanNt(dich), [H6], 'còn HV của lượt sau');
+  }));
+  check('D27-10a · Đổi GV: việc đang mở nhận thêm cặp rồi Hoàn tác → hạn về như trước, kể cả khi BPXL vừa giao việc cho người khác', thuNgay(() => {
+    ngay(T3);
+    const l = lopDoi();
+    doiGv(l, 'listening');
+    bang(hanNt(l), [H3], 'T3');
+    datHan(l, CU);
+    ngay(T7);
+    const lo = doiGv(l, 'reading');
+    bang(hanNt(l), [H7], 'thêm cặp');
+    chay('UPDATE viec_nhan_tin SET phu_trach_id = ? WHERE class_id = ?', GV10[2], l);
+    traDoi(lo);
+    bang([hanNt(l), get('SELECT phu_trach_id p FROM viec_nhan_tin WHERE class_id = ?', l).p], [[CU], GV10[2]], 'Hoàn tác');
+  }));
+  check('D27-10b · hạn đặt tay không đổi khi thêm rồi Hoàn tác, cả đặt trước lượt lưu và đặt sau lượt lưu', thuNgay(() => {
+    ngay(T3);
+    const { nguon, dich } = dungLop(), [a, b] = [hvMoi(nguon), hvMoi(nguon)], l = lopDoi(), TAY = '2027-01-12';
+    const tay = (lop: number, h: string | null) => chay('UPDATE viec_nhan_tin SET han_chon = ? WHERE class_id = ?', h, lop);
+    chuyen(nguon, a, dich); doiGv(l, 'listening');
+    for (const truoc of [true, false]) {
+      ngay(T7);
+      for (const x of [dich, l]) tay(x, truoc ? TAY : null);
+      const x = chuyen(nguon, b, dich), lo = doiGv(l, 'reading');
+      for (const y of [dich, l]) tay(y, TAY);
+      bang([hanNt(dich), hanNt(l)], [[TAY], [TAY]], `đặt ${truoc ? 'trước' : 'sau'}`);
+      traChuyen(b, x); traDoi(lo);
+      bang([hanNt(dich), hanNt(l)], [[TAY], [TAY]], `Hoàn tác, đặt ${truoc ? 'trước' : 'sau'}`);
+    }
+  }));
 }
