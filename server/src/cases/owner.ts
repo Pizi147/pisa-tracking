@@ -574,7 +574,8 @@ export function chuyenViecKhiDoi(o: {
   }
   return kq;
 }
-export const tieuDeNhanLop = (code: string, ct: string | null, khoa: readonly string[]) => `Bạn nhận ${code} · ${[...new Set(khoa.map((k) => (k === 'gvcn' ? 'GVCN' : tenMonNgan(ct, k))))].join(', ')}`;
+export const tenCacO = (ct: string | null, khoa: readonly string[]) => [...new Set(khoa.map((k) => (k === 'gvcn' ? 'GVCN' : tenMonNgan(ct, k))))].join(', ');
+export const tieuDeNhanLop = (code: string, ct: string | null, khoa: readonly string[]) => `Bạn nhận ${code} · ${tenCacO(ct, khoa)}`;
 /**
  * Mỗi GV mới MỘT tin cho lớp (`phan_cong_moi`, cả ô trước trống — PTA 30/10): các ô nhận + số Case / PA người đó vừa đứng tên. Gọi SAU `ghiPhanCong`:
  * Case chưa có người chỉ về GV mới khi phân công đã ghi (`ganChuCaseThieu`). Case giữ ở GV cũ có chuông "Nhận Case" riêng lúc tới lượt (N140).

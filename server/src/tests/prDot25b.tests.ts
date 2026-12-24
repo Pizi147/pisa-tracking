@@ -335,4 +335,58 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
     xoaNho(); htcn.hoanTacChuyenNgay(QL, hai[1], d2);
     bang(tin(), [], 'Hoàn tác nốt');
   }));
+
+  console.log('\nĐỢT 25b — b14 Q2: lịch đổi GV "Từ tuần" — tin Sắp nhận lớp, xem trước');
+  const { can }: any = await import('../permissions.ts');
+  const { PERMISSIONS }: any = await import('../../../shared/domain/index.ts');
+  const { classOverview }: any = await import('../classes/classes.ts');
+  const { studentProfile }: any = await import('../students/profile.ts');
+  const { maTuan }: any = await import('../../../shared/domain/khoangThoiGian.ts');
+  const tinSap = (u: number) => all(`SELECT title, duong FROM notifications WHERE user_id = ? AND kind = 'sap_day' ORDER BY id`, u).map((r) => [r.title, r.duong]);
+  const maT = (d: string) => maTuan(d).ma as string;
+  const tuanSau = (n: number) => { const ngay = addDays(T2, 7 * n); return { ngay, hl: { loai: 'tuan', tuanId: week.ensurePeriod(ngay).id } }; };
+  /** Quyền người đó có ở lớp / HV, trừ quyền mức vai mà GV nào cũng có. */
+  const la = nguoi();
+  const quyen = (u: number, ctx: Record<string, unknown>) => { xoaNho(); const p = loadPrincipal(u), q = loadPrincipal(la); return (Object.values(PERMISSIONS) as string[]).filter((k) => can(p, k, ctx) && !can(q, k, ctx)).sort(); };
+  const CHI_XEM = [PERMISSIONS.ATTEMPT_VIEW, PERMISSIONS.STUDENT_VIEW].sort();
+  const moLop = (u: number, x: number) => { xoaNho(); return loiCua(() => classOverview(loadPrincipal(u), x)); };
+  check('D25b-14b · đổi GV "Từ tuần" sau: GV mới có ngay một tin "Sắp nhận", mở được lớp và HV của lớp, chỉ hai quyền xem; lớp khác, HV đã rời lớp, người khác thì không; huỷ lịch là hết, Hoàn tác huỷ là có lại', () => thu(() => {
+    const { A, B, X, hv } = dung(), y = dung('MB D25B-Y'), roi = hvMoi(X), { ngay, hl } = tuanSau(2);
+    chay(`UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ?`, TODAY, roi);
+    bang([quyen(B, { classId: X }), quyen(B, { studentId: hv })], [[], []], 'tiền đề: B chưa thấy lớp');
+    const r = luu(X, { listening: B, reading: B }, false, hl);
+    bang([tinSap(B), tinNhan(B), tinSap(A)], [[[`Sắp nhận MB D25B-X · L, R từ ${maT(ngay)}`, `/hoc-vien/lop/${X}`]], [], []], 'tin lúc lưu');
+    bang([quyen(B, { classId: X }), quyen(B, { studentId: hv }), quyen(B, { classId: X, studentId: hv, skill: 'listening' })], [CHI_XEM, CHI_XEM, CHI_XEM], 'chỉ xem');
+    bang([quyen(B, { classId: y.X }), quyen(B, { studentId: y.hv }), quyen(B, { studentId: roi }), quyen(y.B, { classId: X })], [[], [], [], []], 'lớp khác, HV đã rời, người khác');
+    assert(!moLop(B, X) && !!moLop(y.B, X), 'mở hồ sơ lớp');
+    xoaNho();
+    bang(classOverview(loadPrincipal(B), X).dai?.sapDay, { tu: ngay, monNgan: ['L', 'R'] }, 'dải Chỉ xem ở hồ sơ lớp');
+    xoaNho(); assert(studentProfile(loadPrincipal(B), hv), 'mở hồ sơ HV');
+    assert(loiCua(() => pc.luuPhanCong(loadPrincipal(B), { lop: [{ classId: X, slots: doiO(X, { speaking: B }) }] })), 'không sửa được phân công');
+    const cho = all(`SELECT id FROM doi_phan_cong WHERE class_id = ? AND trang_thai = 'cho'`, X).map((d) => d.id);
+    xoaNho(); const h = pc.huyCho(QL, cho);
+    bang([tinSap(B), quyen(B, { classId: X }), quyen(B, { studentId: hv }), !!moLop(B, X)], [[], [], [], true], 'huỷ lịch');
+    xoaNho(); pc.hoanTacLuu(QL, { dao: h.dao });
+    bang([tinSap(B).length, quyen(B, { classId: X })], [1, CHI_XEM], 'Hoàn tác huỷ');
+    xoaNho(); pc.hoanTacLuu(QL, { lo: r.lo });
+    bang([tinSap(B), quyen(B, { classId: X })], [[], []], 'Hoàn tác lưu');
+  }));
+  check('D25b-14c · lịch chờ đổi tuần, đổi người, tới hạn: tin Sắp nhận theo đúng lịch đang chờ; đã đọc thì không báo lại lịch cũ; tới hạn còn một tin "Bạn nhận lớp"', () => thu(() => {
+    const { A, B, X } = dung(), B2 = nguoi(), t2 = tuanSau(2), t3 = tuanSau(3);
+    luu(X, { listening: B }, false, t2.hl);
+    const cho = () => all(`SELECT id FROM doi_phan_cong WHERE class_id = ? AND trang_thai = 'cho'`, X).map((d) => d.id);
+    xoaNho(); pc.doiMocCho(QL, cho(), t3.hl);
+    bang(tinSap(B).map((x) => x[0]), [`Sắp nhận MB D25B-X · L từ ${maT(t3.ngay)}`], 'đổi tuần');
+    luu(X, { listening: B2 }, false, t3.hl);
+    bang([tinSap(B), tinSap(B2).length, quyen(B, { classId: X }), quyen(B2, { classId: X })], [[], 1, [], CHI_XEM], 'đổi sang người khác');
+    chay(`UPDATE notifications SET read_at = ? WHERE user_id = ?`, NOW, B2);
+    luu(X, { reading: B2 }, false, t2.hl);
+    bang(tinSap(B2).map((x) => x[0]), [`Sắp nhận MB D25B-X · L từ ${maT(t3.ngay)}`, `Sắp nhận MB D25B-X · R từ ${maT(t2.ngay)}`], 'lịch thêm: chỉ báo phần mới');
+    xoaNho(); pc.doiMocCho(QL, cho(), { loai: 'hom-nay' });
+    bang([tinSap(B2).map((x) => x[0]), tinNhan(B2)], [[`Sắp nhận MB D25B-X · L từ ${maT(t3.ngay)}`], ['Bạn nhận MB D25B-X · L, R']], 'áp hôm nay: tin chưa đọc gỡ');
+    const len = quyen(B2, { classId: X, skill: 'listening' });
+    assert(len.length > CHI_XEM.length, `đã dạy lớp: quyền thật (${len.length})`);
+    luu(X, { speaking: A }, false, t2.hl);
+    bang(tinSap(A), [], 'không đổi người thì không tin');
+  }));
 }

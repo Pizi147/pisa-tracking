@@ -5,7 +5,7 @@ import { db } from '../db.ts';
 import { CO_PHIEU_GOC_SQL, CO_PHIEU_SQL, LENH_BI_THAY_SQL, LENH_TU_DUYET_SQL, PERMISSIONS, coPhieu, dotBanGiao, kyNangPhuTrach, mocLoTrinh, nhanCotBg, tenMonNgan, xemDen } from '../../../shared/domain/index.ts';
 import { addDays } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { can, lopXemTam, type Principal } from '../permissions.ts';
+import { can, lopSapNhan, lopXemTam, type Principal } from '../permissions.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { MDK_SQL, cungGvTuPhanCong, monBoCua, type PhanCongLop } from './banGiao.ts';
 import type { DaiHocVien, DaiLop } from '../../../shared/domain/index.ts';
@@ -141,7 +141,9 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
   const chuaChuyenDuoc = loi.length ? { n: loi.length, loi: loi[0].h as string } : null;
   /* OV-3c: số đợt "Kết quả đầu ra" lớp FT còn trong 4 tuần — 0 thì web ẩn cách xem (Admin luôn 0, máy chủ chặn đường đọc). */
   const kqdrDot = laChiAdmin(p) ? 0 : rows.find((r) => r.k === 'kqdr')?.a ?? 0;   // đường đọc kiểm `attempt.view`; ở đây không gọi `can()` (thêm câu tra chi nhánh)
-  return { loTrinh, banGiao, daChuyen, kqdrDot, banGiaoMon, sapNhan, daNhan, chuaChuyenDuoc, banGiaoGv, xemTam, viewer: { coTheRaLenh: ra, laGvcn: pc.gvcn, xacNhanDuoc: pc.gvcn || qlThay } };
+  const lich = !ra && !cuaToi.length ? lopSapNhan(p).get(classId) : undefined;
+  const sapDay = lich ? { tu: lich[0].tu, monNgan: [...new Set(lich.filter((x) => x.tu === lich[0].tu).map((x) => nhanCotBg(o.ct, x.khoa)))] } : null;
+  return { loTrinh, banGiao, daChuyen, kqdrDot, banGiaoMon, sapNhan, daNhan, chuaChuyenDuoc, banGiaoGv, xemTam, sapDay, viewer: { coTheRaLenh: ra, laGvcn: pc.gvcn, xacNhanDuoc: pc.gvcn || qlThay } };
 }
 
 /**

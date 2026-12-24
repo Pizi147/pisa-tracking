@@ -75,6 +75,7 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
         </Dai>
       ))}
       <DaiDoiGv dai={dai} h={h} onMo={onBanGiaoGv} />
+      {dai.sapDay && <Dai nhan={t('Chỉ xem')}>{t('Bạn nhận {mon} từ {tuan}', { mon: dai.sapDay.monNgan.join(', '), tuan: tuanLich(dai.sapDay.tu, h) })}</Dai>}
       {dai.sapNhan && (
         <Dai nhan={t('Sắp nhận')}
           nut={dai.sapNhan.lopXem ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({ lop: dai.sapNhan!.lopXem!, sap: true })}>{t('Xem')}</button> : undefined}>

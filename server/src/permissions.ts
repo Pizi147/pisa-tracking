@@ -66,7 +66,7 @@ export type Principal = {
   xemTam?: { classId: number; tu: string; den: string; doiId: number }[];
   /** GV-CU-BO-TRO (chủ SP 13/11, A): em mình là Người dạy PA Bổ trợ miễn phí ĐANG CHẠY + lớp đang học của em — CHỈ XEM (`boTroTamCo`). Đọc cùng câu phiên. */
   boTro?: { studentId: number; classId: number | null }[];
-  /** N48 (rà bảo mật #1804): true = tắt quyền xem tạm GV lớp cũ (`lopCuTamCo`) và GVCN lớp sắp vào (`lopDenTamCo`, N295 ㉖). Dùng `khongQuyenTam(p)` / `boLopCu(p)`. */
+  /** N48 (rà bảo mật #1804): true = tắt quyền xem tạm GV lớp cũ (`lopCuTamCo`) và GVCN lớp sắp vào (`lopDenTamCo`, N295 ㉖), GV sắp nhận lớp (`sapNhanCo`, N407 ②). Dùng `khongQuyenTam(p)` / `boLopCu(p)`. */
   khongLopCu?: boolean;
   /** N368 ④: GV xem hồ sơ HV cùng chi nhánh (`xemCaCnCo`) — chỉ bật bằng `moXemCaCn(p)` ở từng đường GET của trang Hồ sơ HV (+ `POST /dich`: chỉ đọc chữ); mặc định đóng. */
   xemCaCn?: boolean;
@@ -743,6 +743,26 @@ export function chiXemLopDen(p: Principal, studentId: number, classId: number | 
 }
 
 /**
+ * N407 ② (Đợt 25b): GV SẮP NHẬN LỚP — lịch đổi GV đang chờ (`doi_phan_cong` 'cho') ghi người này là người mới → xem trước lớp đó và HV đang học ở đó. Khuôn `lopDenTamCo`:
+ * chỉ `ATTEMPT_VIEW` + `STUDENT_VIEW`, không vào danh sách (`khongLopCu`). Đọc thẳng lịch chờ nên huỷ / thay / Hoàn tác là hết ngay; tới hạn thì phân công thật lo. Một câu mỗi request.
+ */
+export function lopSapNhan(p: Principal): Map<number, { khoa: string; tu: string }[]> {
+  if (!p.grants.some((g) => g.roleKey === 'teacher')) return new Map();
+  return nho('lop-sap-nhan:' + p.userId, () => {
+    const m = new Map<number, { khoa: string; tu: string }[]>();
+    for (const r of db().prepare(`SELECT d.class_id AS lop, d.khoa, d.hieu_luc AS tu FROM doi_phan_cong d JOIN classes c ON c.id = d.class_id AND c.status = 'active'
+        WHERE d.trang_thai = 'cho' AND d.nguoi_moi = ? ORDER BY d.hieu_luc, d.id`).all(p.userId) as { lop: number; khoa: string; tu: string }[]) (m.get(r.lop) ?? m.set(r.lop, []).get(r.lop)!).push({ khoa: r.khoa, tu: r.tu });
+    return m;
+  });
+}
+function sapNhanCo(p: Principal, permission: string, ctx: Ctx): boolean {
+  if (p.khongLopCu || (!ctx.classId && !ctx.studentId) || (permission !== PERMISSIONS.ATTEMPT_VIEW && permission !== PERMISSIONS.STUDENT_VIEW)) return false;
+  if (!p.grants.some((g) => g.roleKey === 'teacher' && g.permissions.has(permission))) return false;
+  const lop = lopSapNhan(p);
+  return lop.size > 0 && (ctx.classId ? [ctx.classId] : classesOfStudentDangHoc(ctx.studentId!)).some((id) => lop.has(id));
+}
+
+/**
  * N368 ④ (chủ SP 23/12): GV XEM hồ sơ HV lớp khác CÙNG chi nhánh — chỉ khi đường gọi đã bật cờ (`moXemCaCn`), chỉ `ATTEMPT_VIEW` + `STUDENT_VIEW`, chỉ khi hỏi theo HV
  * (ngữ cảnh chỉ có lớp thì không). Khuôn `lopCuTamCo`: mọi quyền ghi không đổi.
  */
@@ -881,6 +901,7 @@ function teacherAllowsGoc(p: Principal, permission: string, ctx: Ctx): boolean {
 
 export function can(p: Principal, permission: string, ctx: Ctx = {}): boolean {
   return canGoc(p, permission, ctx) || lopCuTamCo(p, permission, ctx) || lopDenTamCo(p, permission, ctx)   // N48, N295 ㉖: ngoại lệ lớp cũ / lớp sắp vào chỉ hỏi khi quyền thật không cho
+    || sapNhanCo(p, permission, ctx)   // N407 ②: GV sắp nhận lớp
     || xemCaCnCo(p, permission, ctx);   // N368 ④: chỉ đường GET đã bật cờ
 }
 /**

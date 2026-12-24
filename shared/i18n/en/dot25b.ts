@@ -1,0 +1,8 @@
+/** ĐỢT 25b — lịch đổi GV: tin Sắp nhận lớp, dải Chỉ xem ở hồ sơ lớp. */
+import type { Dich } from '../en.ts';
+
+export const EN_DOT25B = {
+  /* Tin (máy chủ lưu chữ Việt, web dịch theo mẫu) */
+  'Sắp nhận {lop} · {mon} từ {tuan}': 'You will teach {lop} · {mon} from {tuan}',
+  'Bạn nhận {mon} từ {tuan}': 'You will teach {mon} from {tuan}',
+} satisfies Record<string, Dich>;

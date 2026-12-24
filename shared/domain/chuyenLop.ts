@@ -333,6 +333,8 @@ export type DaiLop = {
   banGiaoGv: { id: number; monNgan: string[]; nguoiMoi: string; nguoiCu: string; du: number; tong: number; han: string; vai: 'viet' | 'doc'; xong: boolean }[];
   /** PR-B: người xem là GV cũ chỉ xem lớp này (đã hết ô, còn hạn): `den` = "ít nhất tới"; `banGiao` = việc bàn giao còn mở của chính người đó. */
   xemTam: { /** Từng người nhận: các môn được giao, từ ngày nào (một người nhận khác ngày: mỗi ngày một mục). */ giao: { id: number; ten: string; monNgan: string[]; tu: string }[]; den: string; banGiao: { id: number; du: number; tong: number } | null } | null;
+  /** N407 ②: người xem chưa dạy lớp, có lịch đổi GV đang chờ (chỉ xem): các ô của lần gần nhất. */
+  sapDay: { monNgan: string[]; tu: string } | null;
   viewer: { coTheRaLenh: boolean; laGvcn: boolean; xacNhanDuoc: boolean };
 };
 

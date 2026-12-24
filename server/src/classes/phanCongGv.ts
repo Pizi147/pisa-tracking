@@ -6,7 +6,7 @@
  */
 import { db, docKhiMo, docTruocGhi, ghiGop, tx } from '../db.ts';
 import {
-  ENTRY_SKILLS, PERMISSIONS, addDaysIso, apDoi, doiTheoO, laCapBanGiao, moRongPhanCong, nguoiVietBanGiao, tenMonNgan, xemDen,
+  ENTRY_SKILLS, PERMISSIONS, addDaysIso, apDoi, doiTheoO, laCapBanGiao, maTuan, moRongPhanCong, nguoiVietBanGiao, tenMonNgan, xemDen,
   type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu, soTenViet, TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf, periodById } from '../platform/week.ts';
@@ -18,7 +18,7 @@ import { HttpError, badRequest, canXacNhan, conflict, forbidden, loi, notFound, 
 import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
 import { classProgressMany } from './schedule.ts';
-import { baoNhanLop, tieuDeNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type NhanViec, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
+import { baoNhanLop, tenCacO, tieuDeNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type NhanViec, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
 import { LOAI_CHO_SQL, kyCuoiXong } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
@@ -243,6 +243,7 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
     return ra;
     });
     if (homNay) thuTinNhanLop(ids, g);
+    if (homNay ? ntThay.length : moi.length) dongBoTinSapNhan(ids, p.userId);
     sinhNhanTinDoiGv(p, ntLo, ntLo.some((x) => x.doi.length) ? viecDoiGvMo(ids) : new Map());   // LPB-0: theo lô cả lần lưu
     /* Đợt 24a mục 5: đổi ngay làm việc Nhận thông tin của lần đổi TRƯỚC ở cùng ô sai người — về GV cũ thì tự đóng, sang người khác thì ghi người đang dạy. */
     dongBoNhanTinDoi(ntThay, p.userId);
@@ -299,6 +300,28 @@ function thuTinNhanLop(ids: readonly number[], g?: GhiDao): void {
     g?.sua('notifications', 'id = ?', id);
     db().prepare('UPDATE notifications SET title = ? WHERE id = ?').run(title, id);
   }
+}
+
+/**
+ * N407 ②, TRONG tx sau mọi thay đổi của lịch chờ: mỗi người mới (khác người đang giữ ô) một tin "Sắp nhận {lớp} · {ô} từ {tuần}" cho mỗi lớp mỗi tuần, khớp với lịch đang chờ. Khoá tin mang đủ nội dung
+ * nên lịch không đổi thì không báo lại; tin chưa đọc của lịch đã huỷ / đổi / tới hạn thì gỡ (tin đã đọc giữ). Không nằm trong bản ghi đảo: Hoàn tác gọi lại hàm này.
+ */
+function dongBoTinSapNhan(ids: readonly number[], boi: number | null): void {
+  const conn = db(), lop = JSON.stringify([...new Set(ids)]);
+  const cu = conn.prepare(`SELECT n.id, n.user_id AS u, n.dedup_key AS k, n.read_at AS doc FROM json_each(?) j JOIN notifications n ON n.dedup_key >= 'sap_day:' || j.value || ':' AND n.dedup_key < 'sap_day:' || j.value || ';'`)
+    .all(lop) as { id: number; u: number; k: string; doc: string | null }[];
+  const can = new Map<string, { u: number; k: string; lop: number; code: string; ct: string | null; tu: string; o: string[] }>();
+  for (const r of conn.prepare(`SELECT d.class_id AS lop, d.khoa, d.nguoi_moi AS u, d.hieu_luc AS tu, c.code, c.programme_code AS ct FROM doi_phan_cong d JOIN classes c ON c.id = d.class_id
+      WHERE d.trang_thai = 'cho' AND d.nguoi_moi IS NOT NULL AND d.nguoi_moi IS NOT d.nguoi_cu AND d.class_id IN (SELECT value FROM json_each(?)) ORDER BY d.khoa`).all(lop) as any[]) {
+    const n = `${r.lop}|${r.u}|${r.tu}`;
+    (can.get(n) ?? can.set(n, { ...r, k: '', o: [] }).get(n)!).o.push(r.khoa);
+  }
+  for (const x of can.values()) x.k = `sap_day:${x.lop}:${x.tu}:${x.o.join(',')}`;
+  const con = new Set([...can.values()].map((x) => `${x.u}|${x.k}`)), co = new Set(cu.map((n) => `${n.u}|${n.k}`));
+  const go = cu.filter((n) => !n.doc && !con.has(`${n.u}|${n.k}`)).map((n) => n.id);
+  if (go.length) conn.prepare('DELETE FROM notifications WHERE id IN (SELECT value FROM json_each(?))').run(JSON.stringify(go));
+  notifyLo([...can.values()].filter((x) => x.u !== boi && !co.has(`${x.u}|${x.k}`)).map((x) => ({ nhom: 'viec' as const, userId: x.u, kind: 'sap_day', title: `Sắp nhận ${x.code} · ${tenCacO(x.ct, x.o)} từ ${maTuan(x.tu).ma}`,
+    entityType: 'class', entityId: x.lop, dedupKey: x.k, duong: `/hoc-vien/lop/${x.lop}` })));
 }
 
 const loCua = (ids: readonly number[]): number[] =>
@@ -542,6 +565,7 @@ export function apDoiDenHan(homNay = demoToday(), o: { toiDa?: number; ms?: numb
         conn.prepare(`UPDATE doi_phan_cong SET trang_thai = 'da_ap', ap_luc = ?, xem_den = CASE WHEN nguoi_cu IS NULL OR nguoi_moi IS NULL OR nguoi_moi = nguoi_cu THEN NULL ELSE ? END, loi = NULL, thu_ngay = NULL
                        WHERE id IN (${inHang(ids.length)})`).run(nowIso(), xemDen(ngayAp), ...ids);
         thuTinNhanLop([n.class_id]);
+        dongBoTinSapNhan([n.class_id], null);
         dongBoNhanTinDoi(capCanXet(rows.map((r) => ({ classId: n.class_id, khoa: r.khoa })), homNay), null);   // Đợt 24a mục 5: lịch tới hạn về GV cũ / sang người khác
         kq.daAp += ids.length;
       });
@@ -607,6 +631,7 @@ export function doiMocCho(p: Principal, ids: unknown, hieuLuc: HieuLucVao | unde
     } else {
       conn.prepare(`UPDATE doi_phan_cong SET hieu_luc = ?, loi = NULL, thu_ngay = NULL WHERE ${dk}`).run(ngay, ...rid);
     }
+    dongBoTinSapNhan(rows.map((r) => r.class_id), p.userId);
     dongBoNhanTinDoi([...rid, ...(homNay ? capCanXet(rows.map((r) => ({ classId: r.class_id, khoa: r.khoa })), ngay) : [])], p.userId);   // LPB-0: việc BPXL đã xác nhận → tin "Cập nhật" hiệu lực mới
     const dao = luuGhiDao(conn, { loai: 'phan_cong.doi_moc', bang: 'doi_phan_cong', id: rid[0], nguoi: p.userId, ghi: g });
     return { lo: rows[0].lo ?? null, dao };
@@ -624,6 +649,7 @@ export function huyCho(p: Principal, ids: unknown): { dao: number } {
     const g = new GhiDao(conn);
     g.sua('doi_phan_cong', dk, ...rid);
     conn.prepare(`UPDATE doi_phan_cong SET trang_thai = 'huy', huy_luc = ?, huy_boi = ?, ly_do_huy = 'Huỷ lịch đổi' WHERE ${dk}`).run(nowIso(), p.userId, ...rid);
+    dongBoTinSapNhan(rows.map((r) => r.class_id), p.userId);
     huyViecTheoDoi(rid, g);   // PR-B: huỷ cả việc bàn giao của lịch đó (góp ý đã viết giữ làm lịch sử)
     dongBoNhanTinDoi(rid, p.userId);   // LPB-0: việc BPXL mở hết cặp → tự đóng · đã xác nhận → tin "Cập nhật"
     dongBoTinDoiGv([...new Set(rows.map((r) => r.lo as number | null).filter((x): x is number => x != null))], p.userId, { g });
@@ -659,6 +685,7 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
     }
     conn.pragma('defer_foreign_keys = ON');   // A → B → C: cột bàn giao trỏ lần đổi này được trả về sau khi xoá lần đổi; khoá ngoại kiểm lúc chốt
     daoLai(conn, g, p.userId);
+    if (dong.some((d) => d.trang_thai === 'cho')) dongBoTinSapNhan(dong.map((d) => d.class_id), p.userId);
     /* Lúc bắt đầu thao tác đang đảo — việc tự đóng từ lúc đó mới mở lại. */
     const tu = muc.filter((m) => m.bang === 'doi_phan_cong').flatMap((m) => m.sau).map((d) => (d.huy_luc ?? d.ap_luc ?? d.tao_luc) as string | undefined).filter((x): x is string => !!x).sort()[0] ?? g.luc;
     const nt = dongBoNhanTinDoi([...dong.map((d) => d.id as number), ...capCanXet(oDong.map((d) => ({ classId: d.class_id, khoa: d.khoa })), demoToday(), { hoanTac: tu })], p.userId, { hoanTac: true });   // LPB-0: cặp vừa gỡ / trả về — việc BPXL Đổi GV theo (mở lại / tự đóng / tin Cập nhật)
