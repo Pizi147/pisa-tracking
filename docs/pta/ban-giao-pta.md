@@ -61,6 +61,8 @@ Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; hồ 
 
 **Sửa gấp 25/12 03:00 (N450):** nhánh `claude/sua-gap-25-12`, hồ sơ HV mở thẳng Học thuật bị lỗi + nút Xử lý cho vi phạm ở Lịch sử. Không migrate. Gộp xong thì đưa chủ SP ba lệnh deploy ở trên. Chờ chủ SP trả lời hai câu [XM] của N450. 28b-1 xong ở `68e9e775a`, đợi 28b-2 rồi ghép.
 
+**MT FIX, lịch sử MT:** 111 MT có dòng "Sửa theo DSHS" ghi tuần khác tuần thi đang hiện. Phiên MT FIX đếm và soi: dòng đó ghi tuần gốc, đúng DSHS; tuần thi giữ do dời tay hoặc đã có điểm. Không phải ghi hụt, nhưng người mở lịch sử có thể hiểu nhầm.
+
 ## Mẹo
 
 - `plan.md` là LF và có đúng một `\r` lẻ phải giữ. `trang-thai.md` (tối đa 80 dòng), `so-tay.md`, `ban-giao-pta.md`, `cau-hoi-logic.md`, `DESIGN.md`, các `ke-hoach.md` 24/12 là CRLF: sửa bằng Python `open(..., newline='')`.
