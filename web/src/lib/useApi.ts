@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, api, boLoiGoiDangBay, cachedGet, cauLoi, khopTienTo, luGhiCuoi, onInvalidate, theHe, xaGop } from './api.ts';
+import { ApiError, api, boLoiGoiDangBay, cachedGet, cauLoi, datBanTinh, khopTienTo, luGhiCuoi, onInvalidate, theHe, xaGop } from './api.ts';
 import { daQuaMoc, ngheMoc, quetMoc } from './dongHo.ts';
 
 /*
@@ -110,12 +110,32 @@ export function henTaiLaiKhiCu(taiLai: () => void, choMs = 60_000, hetMs = Numbe
   };
 }
 
+/** Đợt 28c: phiên lúc mở app / đổi người — kèm số chờ duyệt và chi nhánh. */
+export const DUONG_PHIEN_KEM = '/demo/session?kem=1';
+/**
+ * Đợt 28c: phản hồi mang `kem` = { đường: câu trả lời của GET đó } → nạp vào bản nhớ như thể vừa gọi các đường ấy, rồi gỡ khỏi dữ liệu. Bỏ phần kèm nếu
+ * giữa chừng có lần ghi, đường đó bị vô hiệu, hay đổi tài khoản / góc nhìn (`theHe`): khối tự gọi lẻ, không hiện bản cũ hay của người trước.
+ */
+async function goiCoKem<T>(path: string): Promise<T> {
+  const ca = /^\/cases\/(\d+)$/.exec(path)?.[1];
+  const duong = path === DUONG_PHIEN_KEM ? ['/ref/branches', '/yeu-cau/dem?cuaToi=1'] : ca ? [`/attachments?ownerType=sos_case&ownerId=${ca}`] : [];
+  if (!duong.length) return api.get<T>(path);
+  const bd = Date.now(), g = duong.map(theHe);
+  const { kem, ...d } = await api.get<{ kem?: Record<string, unknown> }>(path);
+  duong.forEach((k, i) => {
+    if (kem === undefined || !(k in kem) || theHe(k) !== g[i] || luGhiCuoi() > bd) return;
+    if (TINH.has(k)) datBanTinh(k, kem[k]);
+    nhoBanXem(k, kem[k], bd);
+  });
+  return d as T;
+}
+
 /** GIAM-COMPUTE: lúc lời gọi mạng ĐANG BAY của mỗi đường bắt đầu (0 = bản nhớ `cachedGet`, không rõ lúc) — hook dùng chung lời gọi lấy đúng lúc này. */
 const batDauGoi = new Map<string, number>();
 export function getChung<T>(path: string): Promise<T> {
   const cu = dangBay.get(path) as Promise<T> | undefined;
   if (cu) return cu;
-  const p = TINH.has(path) ? cachedGet<T>(path) : api.get<T>(path);
+  const p = TINH.has(path) ? cachedGet<T>(path) : goiCoKem<T>(path);
   dangBay.set(path, p);
   batDauGoi.set(path, TINH.has(path) ? 0 : Date.now());
   const bo = () => { if (dangBay.get(path) === p) { dangBay.delete(path); batDauGoi.delete(path); } };

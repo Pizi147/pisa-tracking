@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { datNguonBoMon, datNguonCauHinh, type BanCauHinh, type LoaiCauHinh } from '@shared/domain/index.ts';
 import { useNavigate } from 'react-router-dom';
 import { api, datKhiDanhMucDoi, invalidateAll } from './api.ts';
-import { getChung } from './useApi.ts';
+import { DUONG_PHIEN_KEM, getChung } from './useApi.ts';
 import { phienSauKhiTai } from './luuChac.ts';
 import { chayDongHo, khopGio, quaNgay } from './dongHo.ts';
 import { datNguoiDungKhung } from '../ui/CongTacKhung.tsx';
@@ -119,7 +119,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     try {
-      const moi = await getChung<Session>('/demo/session');   // CP-MO-APP: hai lần tải liền (StrictMode, online) dùng chung MỘT lời gọi
+      const moi = await getChung<Session>(phienRef.current?.authenticated ? '/demo/session' : DUONG_PHIEN_KEM);   // Đợt 28c: mở app / đổi người thì kèm số chờ duyệt + chi nhánh; CP-MO-APP: hai lần tải liền (StrictMode, online) dùng chung MỘT lời gọi
       const cu = phienRef.current;
       const kq = phienSauKhiTai(cu, moi);
       /* Người khác đăng nhập vào hộp đăng nhập lại → tải lại cả trang về trang đầu của họ: không giữ dữ liệu / chữ của người trước. */
@@ -173,7 +173,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     invalidateAll();          // dữ liệu của tài khoản cũ không được dùng lại cho phạm vi mới
     setSession(null);
     setLoading(true);
-    const s = await api.get<Session>('/demo/session');
+    const s = await getChung<Session>(DUONG_PHIEN_KEM);
     khopGio(s);
     setSession(s);
     setLoading(false);

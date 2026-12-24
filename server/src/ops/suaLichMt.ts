@@ -13,6 +13,8 @@ import { entrySkillsOf } from '../fasttrack/scoring.ts';
 import { doiVeTuanNayNeuChua, ensureSkillRows, logSchedule, tinhLaiMtCu } from '../fasttrack/skillSchedule.ts';
 import { lamMoiDiemBanChup } from '../loTrinh/banChup.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
+/* Như `doiChieuSo`: nạp nguồn cấu hình Case & SOS (`datNguonCauHinh` khi nạp module), thiếu thì lệnh này đọc bản gốc. */
+import '../platform/cauHinhCaseSos.ts';
 import { ensurePeriod, mondayOf, weekInfo } from '../platform/week.ts';
 import { addDays, badRequest, nowIso } from '../util.ts';
 import { laMtCu, trongCuaSoCase } from '../../../shared/domain/lichMt.ts';

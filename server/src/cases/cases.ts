@@ -55,7 +55,7 @@ import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop
 import { NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, ghiBanDieuChinh, lichSuDieuChinhCuaCase, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
 import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase } from './sosAuto.ts';
-import { tepCuaNhieu, xoaTepSauGiaoDich } from '../platform/attachments.ts';
+import { tepCaseVaPa, tepCuaNhieu, xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { boSungYeuCau, chotYeuCau, moiHanThe, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
@@ -2591,7 +2591,8 @@ export function kiemXemCase(p: Principal, caseId: number) {
   return { c, ivCuaCase, giu };
 }
 
-export function caseDetail(p: Principal, caseId: number) {
+/** `kemTep` (Đợt 28c): trả thêm `kem` = đúng câu trả lời của GET `/attachments` của Case; quyền xem tệp hẹp hơn quyền xem Case → không kèm. */
+export function caseDetail(p: Principal, caseId: number, kemTep = false) {
   const conn = db();
   const { c, ivCuaCase, giu } = kiemXemCase(p, caseId);
   /* logic-cham-case PR3: KHÔNG ghi mốc PA quy chế ở lượt đọc — mốc điền ở đường ghi lịch (`henDienMoc`) + hàm đêm `doi-chieu-so`. */
@@ -2682,11 +2683,13 @@ export function caseDetail(p: Principal, caseId: number) {
   const choChonPa = (iv: any) => iv.kind !== 'bo_tro' && iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned' && !choDoiPa(iv) && c.status !== 'done';
   /* Đợt 20 Việc 3 (N387): câu không chờ nhau đi chung lượt mạng. Mỗi mục là đúng hàm mà thân hàm dưới gọi, với đúng tham số đó. */
   const idPa = ivCuaCase.map((r) => r.id as number);
+  const xemTep = kemTep && can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id });   // như `caseAccess.requireView`
+  const docTep = () => (xemTep ? tepCaseVaPa(caseId, idPa) : [...tepCuaNhieu('case_intervention', idPa).values()].flat());
   const moiPa = (fn: (iv: any) => unknown) => () => docPa().forEach(fn);
   docTruoc([docHv, docLoTrinh, docNhom, docNxPhuTrach, docOS, docNguyenNhanTheoLuot, docDaDay, docDoiPa, docPa, docTheoDoi, docBuoi, docLichSu, docBanGiao,
     () => coTenSos && docSoMt(), () => c.owner_user_id && docTen(c.owner_user_id), () => c.reported_by && docTen(c.reported_by),
     () => c.goc_programme_code || ctCuaCase(docLoTrinh()?.programme_code, c.eff_cycle_id), () => lichSuDieuChinhCuaCase(caseId), () => theCuaDoiTuong('intervention', idPa), () => theCuaDoiTuong('sos_case', [caseId]), () => docTheKq(),
-    () => (c.status !== 'done' ? chanHoanThanhCua(caseId) : coTheMoLaiCase(p, c) && chanMoLai(c)), () => sosCaseState(caseId), () => tepCuaNhieu('case_intervention', idPa), () => tomChaSosCuaHv(c.eff_student_id), () => tamDungTuCua(docHv()),
+    () => (c.status !== 'done' ? chanHoanThanhCua(caseId) : coTheMoLaiCase(p, c) && chanMoLai(c)), () => sosCaseState(caseId), docTep, () => tomChaSosCuaHv(c.eff_student_id), () => tamDungTuCua(docHv()),
     () => caseTitleOf(c), () => coTenSos && tenGiuaCua(c), docLuotNguon,
     () => luotCuaCase(caseId), () => doiChuCua(p, caseId), () => milestonesOf(caseId), () => boTroCuaCase([caseId]),
     ...idPa.flatMap((id) => {
@@ -2927,11 +2930,12 @@ export function caseDetail(p: Principal, caseId: number) {
   const sosSt = sosCaseState(caseId);
   const suaDuoc = coTheSuaCase(p, c);
   /* N244 ④ (PR-39): ảnh dán vào ô Nội dung PA — MỘT câu cho mọi PA (không mỗi thẻ PA một GET). */
-  const tepPa = tepCuaNhieu('case_intervention', interventions.map((iv: any) => iv.id as number));
-  for (const iv of interventions as any[]) iv.tep = tepPa.get(iv.id) ?? [];
+  const tep = docTep();
+  for (const iv of interventions as any[]) iv.tep = tep.filter((x) => x.ownerType === 'case_intervention' && x.ownerId === iv.id);
   const history = docLichSu();
 
   return {
+    ...(xemTep ? { kem: { [`/attachments?ownerType=sos_case&ownerId=${caseId}`]: { rows: tep.filter((x) => x.ownerType === 'sos_case') } } } : {}),
     /** E2 (mockup v33): HV đang SOS → dòng đầu panel Case "SOS n · MTn W… · Phối hợp · Xong a/b ›" mở việc chính (một câu). */
     sosCha: student ? demSosCha(tomChaSosCuaHv(student.id)) : null,
     /** PR-VAI-b (T65): em đang Tạm dừng → ngày dừng (nhãn vàng thay "Quá hạn" ở Ngăn Case). */

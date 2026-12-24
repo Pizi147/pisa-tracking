@@ -105,6 +105,12 @@ export function xoaNhoThamChieu(): void {
 
 export const QUET_DOC_MS = 60_000;
 
+/** Mốc quét còn hạn (cùng ngày, < 60 s): lượt gọi này không phải quét. Ngoài request có phiên → false. */
+export const quetConHan = (khoa: KhoaQuet, homNay: string): boolean => {
+  const q = (layMoc() as MocHeThong | undefined)?.quet[khoa];
+  return !!q?.luc && q.ngay === homNay && Date.now() - Date.parse(q.luc) < QUET_DOC_MS;
+};
+
 /**
  * Chạy lượt quét `fn` theo mốc DB, một lần mỗi request. Ngoài request có phiên (phép kiểm gọi thẳng, ops) → chạy thẳng.
  * Mốc còn hạn (cùng ngày, < 60 s) → bỏ qua, 0 câu. Còn lại nhận lượt bằng UPDATE có điều kiện: `changes = 1` mới quét — nhiều tiến trình
@@ -117,7 +123,7 @@ export function quetTheoMoc(khoa: KhoaQuet, homNay: string, fn: () => void): boo
     const q = m.quet[khoa];
     if (!q) { fn(); return true; }   // thiếu dòng mốc (DB dựng thiếu / bị xoá): quét như chưa có mốc — không bao giờ tắt hẳn lượt quét
     const bayGio = Date.now();
-    if (q.luc && q.ngay === homNay && bayGio - Date.parse(q.luc) < QUET_DOC_MS) return false;
+    if (quetConHan(khoa, homNay)) return false;
     const conn = db();
     /*
      * `RETURNING` qua `all()`, không `run()`: câu nhận lượt chỉ chạm `moc_he_thong` — không xoá bộ nhớ request, không tắt nhớ bảng tham chiếu.

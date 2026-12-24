@@ -9,7 +9,7 @@ import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { layHoanTac, nguoiLam } from '../platform/nguCanhRequest.ts';
 import { badRequest, conflict, forbidden, nowIso } from '../util.ts';
-import { KHOA_XONG_SOS, moChaTuXong, veTuXongSos } from '../yThuc/sosCha.ts';
+import { goTuXongSos, KHOA_XONG_SOS, moChaTuXong, veTuXongSos } from '../yThuc/sosCha.ts';
 import { LY_DO_TU_XONG, goTin, viecChinhConMo } from './tuyenChinh.ts';
 
 const LOAI = {
@@ -127,9 +127,7 @@ export function hoanTacTuXong(boi: number | null = nguoiLam()): void {
       db().prepare('DELETE FROM task_history WHERE id = ?').run(traViecTay(a.id, a.truoc).id);
       goTin([a.id], 'xong');
     } else {
-      if (!(db().prepare('SELECT con_mo FROM v_sos_cha_dem WHERE attempt_id = ?').get(a.id) as { con_mo: number } | undefined)?.con_mo) continue;
-      db().prepare('UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = ?').run(a.id);
-      db().prepare(`DELETE FROM viec_giao_lan WHERE id = (SELECT MAX(id) FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong = 'tu_xong_con')`).run(a.id);
+      if (!goTuXongSos(a.id)) continue;
       const dau = KHOA_XONG_SOS(a.id);
       db().prepare('DELETE FROM notifications WHERE dedup_key >= ? AND dedup_key < ?').run(dau, `${dau.slice(0, -1)};`);
     }

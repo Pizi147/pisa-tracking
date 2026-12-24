@@ -81,6 +81,34 @@ export async function runPrN273eTests(t: { check: any; assert: any; conn: any; P
     assert(cha().trangThai === 'xong' && sosCha().ly_do == null, `Hoàn thành tay bị đổi: ${JSON.stringify(sosCha())}`);
   }));
 
+  check('đổi bước theo mức SOS / số MT: bước cũ rút trước khi bước mới có việc → việc chính vẫn mở, không lịch sử thừa; hết bước thật → vẫn tự xong', thu(() => {
+    /* Lượt sinh theo (số MT, mức) đầu, mọi việc con xong trừ bước sắp bị rút, rồi đồng bộ sang (số MT, mức) sau. */
+    const dung = (no: number, muc: number, conLai: string) => {
+      const viec = `SELECT id FROM sos_coordination_actions WHERE attempt_id = ${Number(L.id)}`;
+      conn.exec(`DELETE FROM meeting_phan WHERE phoi_hop_id IN (${viec}); DELETE FROM viec_bao_ph WHERE phoi_hop_id IN (${viec}); DELETE FROM sos_coordination_actions WHERE attempt_id = ${Number(L.id)};
+        DELETE FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ${Number(L.id)}; DELETE FROM viec_sos_cha WHERE attempt_id = ${Number(L.id)}; UPDATE tasks SET progress = 'done' WHERE cha_loai = 'sos' AND cha_id = ${Number(L.id)}`);
+      doi(no, muc);
+      const x = get('SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND kind = ?', L.id, conLai);
+      assert(x, `dựng: MT${no} SOS${muc} không có ${conLai}`);
+      conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE phoi_hop_id IN (${viec} AND id != ?)`).run(x.id);
+      conn.prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = '2026-12-14' WHERE attempt_id = ? AND id != ?`).run(L.id, x.id);
+      assert(cha().trangThai === 'mo' && cha().conMo > 0, `dựng: việc chính ${cha().trangThai}`);
+    };
+    const doi = (no: number, muc: number) => { xoaNho(); ph.syncSosCoordination({ id: L.id, student_id: L.sid, attempt_no: no, cycle_id: L.cy }, muc); xoaNho(); };
+    for (const [no, muc, conLai, no2, muc2] of [[2, 3, 'cx_meeting_student', 3, 3], [2, 1, 'talk_student', 2, 2], [3, 3, 'cx_meeting_family', 2, 3]] as const) {
+      dung(no, muc, conLai);
+      doi(no2, muc2);
+      assert(cha().conMo > 0, `dựng: MT${no2} SOS${muc2} không thêm việc`);
+      assert(cha().trangThai === 'mo' && !sosCha().xong_luc && lan('tu_xong_con') === 0, `MT${no} SOS${muc} → MT${no2} SOS${muc2}: ${cha().trangThai} · còn ${cha().conMo} việc con · lịch sử ${lan('tu_xong_con')}`);
+    }
+    dung(2, 3, 'cx_meeting_student');
+    doi(2, 2);
+    assert(cha().trangThai === 'tu_xong' && cha().conMo === 0 && lan('tu_xong_con') === 1, `hết bước: ${cha().trangThai} · ${lan('tu_xong_con')}`);
+    /* N284: đã tự xong từ trước thì bước mới không kéo mở lại. */
+    doi(2, 3);
+    assert(cha().trangThai === 'tu_xong' && lan('tu_xong_con') === 1, `đã xong từ trước: ${cha().trangThai}`);
+  }));
+
   check('c2: MỘT bộ đếm — số bước tuyến (`demBuocSos`) khớp việc con (CON_TONG / CON_MO) khi không còn bước ○', thu(() => {
     const c = cha(P.admin);
     const dem = tuyen.demBuocSos([L.id]).get(L.id);
