@@ -610,7 +610,8 @@ export function viecCaseLuot(c: { id: number; tam: boolean; viecTiep?: CaseCard[
   const loai = v.chu.startsWith('Xác nhận Case') || v.chu.startsWith('Mô tả Case') ? 'xac-nhan' as const
     : /^(Xác nhận|Chọn) PA/.test(v.chu) ? 'xac-nhan-pa' as const : v.loaiHan === 'cap-nhat-pa' ? 'ghi-ket-qua' as const : undefined;
   return {
-    khoa: `case:${c.id}`, nhan, viec: dich(v.chu), ai: cuaToi ? null : the?.nguoiLam?.ten ?? null,
+    /* Việc đã nói "Case" ("Xác nhận Case") thì nhãn chỉ còn kỹ năng. */
+    khoa: `case:${c.id}`, nhan: v.chu.endsWith('Case') ? nhan.replace(/^Case ?/, '') : nhan, viec: dich(v.chu), ai: cuaToi ? null : the?.nguoiLam?.ten ?? null,
     mo: !cuaToi ? undefined : v.chu === CHU_THEM_PA && mo.themPa ? mo.themPa : () => mo.moCase(c.id, loai, (v as { paId?: number }).paId),
   };
 }

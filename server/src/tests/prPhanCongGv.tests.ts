@@ -390,7 +390,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     const truoc = JSON.stringify(slotsCua(X));
     pc.apDoiDenHan(TODAY);
     const dong = one(`SELECT * FROM doi_phan_cong WHERE id = ?`, r.lo);
-    assert(dong.trang_thai === 'cho' && /GVCN phải dạy/.test(dong.loi ?? '') && dong.thu_ngay === TODAY && JSON.stringify(slotsCua(X)) === truoc, JSON.stringify(dong));
+    assert(dong.trang_thai === 'cho' && /GVCN: Phải dạy/.test(dong.loi ?? '') && dong.thu_ngay === TODAY && JSON.stringify(slotsCua(X)) === truoc, JSON.stringify(dong));
     const tb = () => one(`SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND kind = 'phan_cong_loi'`, QL.userId).n;
     const dongDoi = () => JSON.stringify(all(`SELECT * FROM doi_phan_cong WHERE class_id = ? ORDER BY id`, X));
     assert(tb() === 1, `thông báo ${tb()}`);
@@ -688,7 +688,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
   check('Rà-4 · lịch S GVCN→C tuần X (GVCN còn L), rồi lịch L GVCN→B cùng tuần X → 400 (gộp lại GVCN hết môn), không chờ tới hạn mới lỗi', () => thu(() => {
     pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'speaking', gC) }], hieuLuc: { loai: 'tuan', tuanId: T14 } });
     const e = maLoi(() => pc.luuPhanCong(QL, { lop: [{ classId: X, slots: doiO(X, 'listening', gB) }], hieuLuc: { loai: 'tuan', tuanId: T14 } }));
-    assert(e?.status === 400 && /GVCN phải dạy/.test(e.message) && e.details?.classId === X, `${e?.status} ${e?.message}`);
+    assert(e?.status === 400 && /GVCN: Phải dạy/.test(e.message) && e.details?.classId === X, `${e?.status} ${e?.message}`);
   }));
   check('Rà-5 · GVCN lưu lịch đổi ô bộ môn từ tuần sau — PR-TB2: nhật ký, không chuông QL', () => thu(() => {
     pc.luuPhanCong(loadPrincipal(gA), { lop: [{ classId: X, slots: doiO(X, 'reading', gB) }], hieuLuc: { loai: 'tuan', tuanId: T14 } });

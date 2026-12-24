@@ -135,7 +135,7 @@ export function kiemPhanCong(chuongTrinh: string | null, kyNangLop: readonly str
   if (khongChiaMon(chuongTrinh)) {
     if (slots.some((s) => !s.isCore && s.skill && s.userId !== gvcn[0])) loi.push({ khoa: 'gvcn', lyDo: 'Lớp Pre FOU chỉ có GVCN — GVCN dạy luôn' });
   } else if (gvcn.length === 1 && !slots.some((s) => !s.isCore && s.skill && s.userId === gvcn[0])) {
-    loi.push({ khoa: 'gvcn', lyDo: 'GVCN phải dạy ít nhất một kỹ năng — chọn kỹ năng cho cô/thầy này' });
+    loi.push({ khoa: 'gvcn', lyDo: 'Phải dạy ít nhất một kỹ năng — chọn kỹ năng cho cô/thầy này' });
   }
   return [...loi.filter((l) => l.khoa === 'gvcn'), ...loi.filter((l) => l.khoa !== 'gvcn')];
 }

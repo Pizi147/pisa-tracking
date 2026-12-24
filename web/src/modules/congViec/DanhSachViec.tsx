@@ -594,6 +594,7 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   if (it.noiDung) return [t('{n} nội dung', { n: it.noiDung.so }), ...it.noiDung.nguon.map((x) => dich(x))];
   if (it.group === 'bo_sung_ho_so') return it.reason ? [it.reason.split(' · ').map((m) => dich(m.replace(/ \d+$/, ''))).join(' · ')] : [];   // d26: reason "Email 1 · Target 1" → "Email · Target"
   if (it.group === 'mgmt' && it.phu) return [it.phu];   // S9 PR 2 (mockup v30 b6): việc chính Chuyển lớp "→ lớp đích · từ tuần" — nguyên chữ máy chủ, không thêm tên loại (đầu nhóm đã có)
+  if (it.group === 'mgmt' && it.classCode && it.hocVienLienQuan) return [tenBoEm(it)];   // ô HV đã ghi tên HV → tên việc ở đây, không "Việc con của: …"
   /* G4-18: dòng vừa xong không ghi tiến độ cũ (bàn giao, việc cả lớp). */
   const boNgucCanh = daXong && (it.group === 'ban_giao' || it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra');
   const lead = ghiLoai && !it.ten ? tenLoaiNgan(it).replace(/^Trao đổi với PH\s*/, '').replace(/^./, (c) => c.toUpperCase()) : '';

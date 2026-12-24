@@ -2399,12 +2399,12 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       /* lớp em đang học (active / paused mới nhất — cùng `ctxLopNhan` của `nhanCase`, rà #2689 (3)) đã đọc sẵn — không tra theo em (một câu mỗi Case) */
       if (!mine && !can(p, PERMISSIONS.CASE_APPROVE, c.lop != null ? { classId: c.lop } : { studentId: c.sid })) continue;
       if (f.branchId && c.branch_id !== f.branchId) continue;
-      const kn = c.topic ? caseTopicLabel(c.topic, ctCua(c.lop)) : 'Case';
+      const kn = c.topic ? caseTopicLabel(c.topic, ctCua(c.lop)) : null;
       items.push({
         key: `nhan_case:${c.id}`, group: 'nhan_case', urgency: urgencyOf(x.han, today), studentId: c.sid, studentName: c.full_name ?? 'Học viên',
         classId: c.lop ?? null, classCode: c.code ?? null, attemptId: null, attemptNo: null, caseId: c.id, level: null, contextLabel: null, count: null,
         kyNang: kyHieuKyNang(ctCua(c.lop), c.topic ?? ''), ...(c.topic === 'writing1' || c.topic === 'writing2' ? { kn: c.topic } : {}), mt: luotGop(c),
-        reason: `${c.ten_cu ?? 'GV cũ'} đã xong kỳ cuối — chọn Tiếp tục hoặc Dừng hẳn`, tieuDe: `Nhận Case · ${kn} · ${c.full_name ?? 'Học viên'} · từ ${c.ten_cu ?? 'GV cũ'}`,
+        reason: `${c.ten_cu ?? 'GV cũ'} đã xong kỳ cuối — chọn Tiếp tục hoặc Dừng hẳn`, tieuDe: `Nhận Case${kn ? ` · ${kn}` : ''} · ${c.full_name ?? 'Học viên'} · từ ${c.ten_cu ?? 'GV cũ'}`,
         phu: kn, actionLabel: 'Nhận Case', href: duongHoSoHocVien(c.sid, { caseId: c.id }), ownerId: x.nguoiMoi, owner: null, mine, due: x.han, statusLabel: 'Chờ nhận Case',
       });
     }

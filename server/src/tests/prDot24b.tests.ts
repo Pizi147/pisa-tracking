@@ -4,6 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { dichMau, dichSang } from '../../../shared/i18n/index.ts';
 
 export async function runPrDot24bTests(t: any) {
   const { check, assert } = t;
@@ -128,5 +129,17 @@ export async function runPrDot24bTests(t: any) {
     const luot = doc('web/src/modules/fasttrack/LuotThuongPage.tsx');
     assert((luot.match(/<DauO/g) ?? []).length === 1 && luot.includes('<DauO lon '), 'trang một lượt: dấu nằm cạnh ô');
     assert(/<GiaTriSua kieu="chon" nhan=\{t\('Đổi người phụ trách'\)\}[^\n]*\n\s*<NguoiAnh id=\{data\.ownerUserId\}/.test(doc('web/src/modules/cases/CasePanel.tsx')), 'ảnh ở Phụ trách của Case');
+  });
+
+  check('24B-15 · Chữ: không "Case Case", không "GVCN: GVCN…"; dòng việc con ghi tên việc; bản Anh "1 time", nhóm vi phạm có dịch', () => {
+    const loi = t.dm.kiemPhanCong('FT', t.dm.ENTRY_SKILLS, [{ userId: 1, skill: null, isCore: true }, { userId: 2, skill: 'listening', isCore: false }]);
+    assert(loi[0].khoa === 'gvcn' && !/^GVCN/.test(loi[0].lyDo), `mọi nơi đều ghép "GVCN: " phía trước: ${loi[0].lyDo}`);
+    assert(dichMau('en', loi[0].lyDo) !== loi[0].lyDo, 'câu có bản Anh');
+    assert(dichSang('en', '{n} lần', { n: 1 }) === '1 time' && dichSang('en', '{n} lần', { n: 3 }) === '3 times', 'số lần đứng một mình');
+    for (const f of ['server/src/cases/hanChuyenLop.ts', 'server/src/worklist/mywork.ts']) assert(!/caseTopicLabel\([^)]*\)+ : 'Case'/.test(doc(f)), `${f}: Case chưa có kỹ năng → "Nhận Case Case"`);
+    assert(/v\.chu\.endsWith\('Case'\) \? nhan\.replace\(\/\^Case \?\/, ''\)/.test(doc('web/src/modules/fasttrack/MockDetailPage.tsx')), '"Còn lại" của lượt Test: "Xác nhận Case" + "Case R"');
+    assert(/it\.group === 'mgmt' && it\.classCode && it\.hocVienLienQuan\) return \[tenBoEm\(it\)\]/.test(doc('web/src/modules/congViec/DanhSachViec.tsx')), 'ô HV đã là tên HV → ô chi tiết ghi tên việc');
+    assert(/const nhom = v\.nhom && dich\(v\.nhom\)/.test(doc('web/src/modules/yThuc/DongYt31.tsx')), 'nhóm vi phạm ở tab Ý thức');
+    for (const f of ['ClassYThucCard', 'StudentYThucSection']) assert(/const gopTen = \(ds: readonly string\[\]\) => \[\.\.\.ds\.map\(dichDu\)/.test(doc(`web/src/modules/yThuc/${f}.tsx`)), `${f}: cột Vi phạm của lịch sử`);
   });
 }

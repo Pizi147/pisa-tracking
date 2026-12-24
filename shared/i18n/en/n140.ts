@@ -19,6 +19,9 @@ export const EN_N140 = {
   'Case này không đang giữ chờ bàn giao.': 'This case is not being held for handover.',
   'Dừng Case sau bàn giao': 'Case stopped after handover',
   'Nhận Case {mon} · {ten} — Tiếp tục hoặc Dừng hẳn': 'Take over case {mon} · {ten} — Continue or Stop',
+  'Nhận Case · {ten} — Tiếp tục hoặc Dừng hẳn': 'Take over case · {ten} — Continue or Stop',
+  'Nhận Case · {ten} · từ {cu}': 'Take over case · {ten} · from {cu}',
+  'Phải dạy ít nhất một kỹ năng — chọn kỹ năng cho cô/thầy này': 'Must teach at least one skill — pick a skill for this teacher',
   'Nhận Case · {mon} · {ten} · từ {cu}': 'Take over case · {mon} · {ten} · from {cu}',
   /* nhật ký */
   'Nhận Case (Tiếp tục)': 'Case taken over (continue)', 'Hoàn tác nhận Case': 'Undo case takeover', 'Bàn giao Case ngay': 'Case handed over now', 'Hoàn tác bàn giao Case ngay': 'Undo case handover', 'Trả Case về GV cũ': 'Case returned to previous teacher',
