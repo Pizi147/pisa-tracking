@@ -58,7 +58,7 @@ Khuyên: **A**. Một chỗ cho mọi vai, TVV và Leader không phải chọn l
 | cột Lộ trình | **bỏ khỏi danh sách** (xem ở Hồ sơ HV) |
 | Lưu trữ, Xuất Excel, + Thêm HV, + Lớp, panel một em, chọn nhiều | giữ |
 ## Đổi luật
-**DL1** — nút "Nhắc" của Leader gửi chuông cho người phải làm, ghi lịch sử HV. Nay muốn nhắc thì nhắn ngoài web.
+**DL1** — nút "Nhắc" của Leader gửi chuông cho người phải làm, ghi lịch sử HV. Nay muốn nhắc phải mở từng việc rồi gõ @ trong Bình luận.
 ## Điểm tự chấm
 impeccable critique: lần 1 A 24/40, B 22/40; lần 2 A 26/40, B 24/40 (8 P1); lần 3 A 31/40, B 29/40 (4 P1). Không lần nào có P0. Đã sửa hết P1; **chưa chấm lại, chưa đạt cổng 35**.
 ## Đi thử bốn vai (`nhap-vai-ds-1-1.md`)

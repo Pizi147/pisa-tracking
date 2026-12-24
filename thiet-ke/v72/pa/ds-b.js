@@ -126,6 +126,6 @@
 
   PA.them({ ma: 'ds-b', trang: 'ds', ten: 'B · Lớp trước, HV sau',
     loi: 'Trái là lớp kèm tín hiệu, phải là HV của lớp đang chọn.',
-    doiLuat: [{ ma: 'DL1', khu: 'danh-sach', nay: 'Leader thấy việc của người khác, muốn nhắc thì nhắn ngoài web.', doi: 'Nút "Nhắc" gửi chuông cho người phải làm, ghi vào lịch sử HV.', viSao: 'Thấy chỗ lệch nhịp thì đẩy được ngay tại dòng.' }],
+    doiLuat: [{ ma: 'DL1', khu: 'danh-sach', nay: 'Muốn nhắc phải mở từng việc rồi gõ @ trong Bình luận.', doi: 'Nút "Nhắc" gửi chuông cho người phải làm, ghi vào lịch sử HV.', viSao: 'Thấy chỗ lệch nhịp thì đẩy được ngay tại dòng.' }],
     lam, ve });
 })();

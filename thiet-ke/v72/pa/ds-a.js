@@ -436,6 +436,6 @@
 
   PA.them({ ma: 'ds-a', trang: 'ds', ten: 'A · Một danh sách, ba cách xếp',
     loi: 'Mọi HV trong một danh sách; đổi cách xếp, không đổi trang.',
-    doiLuat: [{ ma: 'DL1', khu: 'danh-sach', nay: 'Leader thấy việc của người khác, muốn nhắc thì nhắn ngoài web.', doi: 'Nút "Nhắc" gửi chuông cho người phải làm, ghi vào lịch sử HV.', viSao: 'Thấy chỗ lệch nhịp thì đẩy được ngay tại dòng.' }],
+    doiLuat: [{ ma: 'DL1', khu: 'danh-sach', nay: 'Muốn nhắc phải mở từng việc rồi gõ @ trong Bình luận.', doi: 'Nút "Nhắc" gửi chuông cho người phải làm, ghi vào lịch sử HV.', viSao: 'Thấy chỗ lệch nhịp thì đẩy được ngay tại dòng.' }],
     lam, ve });
 })();
