@@ -3,7 +3,7 @@
  *   K2-20 hạn của "Đã thực hiện" đã xong · K2-18 / B3-07 tên việc · chủ SP 17/12: tuyến Chuyển lớp — Bàn giao một bước có bước con, BPXL cùng người một bước.
  */
 export async function runPrRa20bTests(t: any) {
-  const { check, assert, conn, P } = t;
+  const { check, checkAsync, assert, conn, P } = t;
   const d: any = await import('../../../shared/domain/index.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const ttMod: any = await import('../yThuc/trangThai.ts');
@@ -20,23 +20,49 @@ export async function runPrRa20bTests(t: any) {
     assert(typeof ttMod.hanThucHienTu('2026-12-10T03:00:00.000Z') === 'string' && ttMod.hanThucHienTu(null) === null, 'hạn');
   });
 
-  check('RA20b-4 · K2-08 (PTA chọn A): demBuocSos số câu HẰNG theo lô — 1 dòng SOS = nhiều dòng; 0 dòng → 0 câu; /my-work chỉ hỏi cho lượt SOS có thể thành dòng; số = tuyến', () => {
+  check('RA20b-4 · K2-08 (PTA chọn A): demBuocSos số câu HẰNG theo lô — 1 dòng SOS = nhiều dòng; 0 dòng → 0 câu; số = tuyến', () => {
     const ids = (conn.prepare(`SELECT DISTINCT attempt_id AS a FROM sos_coordination_actions ORDER BY attempt_id LIMIT 6`).all() as { a: number }[]).map((r) => r.a);
     assert(ids.length >= 3, `bộ mẫu ít lượt SOS: ${ids.length}`);
     const cau = (x: number[]) => { let n = 0; xoaNho(); chayTrongRequest('GET', () => { const c0 = soCauSql(); tuyen.demBuocSos(x); n = soCauSql() - c0; }); xoaNho(); return n; };
     const mot = cau(ids.slice(0, 1)), nhieu = cau(ids);
     assert(mot === nhieu && mot > 0, `1 dòng ${mot} câu · ${ids.length} dòng ${nhieu} câu`);
     assert(cau([]) === 0, 'không dòng SOS: 0 câu');
-    /* Đợt 28b: câu này đi ở pha đọc trước, một lần cho các lượt có thể thành dòng SOS (không có lượt nào → 0 câu, như trên). */
-    const mw = fs.readFileSync('server/src/worklist/mywork.ts', 'utf8');
-    assert(/if \(dongSos\.length\) \{\s*const dem = docDemSos\(/.test(mw), '/my-work chỉ lấy số bước khi có dòng SOS');
-    assert(mw.split('demBuocSos(').length === 2 && /docDemSos = motLanTinh\(\(\) => demBuocSos\(dsCha\.filter\(\(c\) => \(c\.conMo \|\| c\.phuTrachId != null \|\| c\.moTay\)/.test(mw), '/my-work hỏi số bước một lần, chỉ cho lượt SOS có thể thành dòng');
     const dem = tuyen.demBuocSos(ids); xoaNho();
     for (const a of ids) {
       const t = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(a) }); xoaNho();
       const d = dem.get(a);
       assert(d && d.xong === t.xong && d.tong === t.tong, `lượt ${a}: dem ${JSON.stringify(d)} · tuyến ${t.xong}/${t.tong}`);
     }
+  });
+
+  await checkAsync('RA20b-4b · Đợt 28b (đọc trước trên kết nối Turso giả): /my-work hỏi số bước SOS đúng một lần khi có việc chính SOS, không câu nào khi phạm vi không có; "xong / tổng" = tuyến', async () => {
+    const { moKetNoiTurso, datKetNoiChoPhepKiem } = await import('../db.ts');
+    const { myWork } = await import('../worklist/mywork.ts');
+    const { chepDbKiem } = await import('./banSaoDb.ts');
+    const { moTursoGia } = await import('./prDot19.tests.ts');
+    const { default: Database } = await import('libsql');
+    const { thuMuc, tep } = chepDbKiem('ra20b4');
+    const gia = await moTursoGia(tep), c = moKetNoiTurso(gia.url, 'gia'), goc = new Database(tep);
+    /** Các dòng SOS + số lần chạy câu dựng bước Phối hợp (cột `lan_chon` chỉ câu của `dungPhoiHop` có). */
+    const mo = async (p: any, f: any) => {
+      await gia.dem(); xoaNho(); datKetNoiChoPhepKiem(c);
+      let ds: any[] = [];
+      try { chayTrongRequest('GET', () => { ds = myWork(p, f).groups.flatMap((g: any) => g.items).filter((x: any) => x.key.startsWith('sos_cha:')); }); } finally { datKetNoiChoPhepKiem(conn); xoaNho(); }
+      return { ds, hoi: (await gia.dem()).cau.filter((s: string) => /\bAS lan_chon\b/.test(s)).length };
+    };
+    const VAI: [string, any, any][] = [['GVCN', P.coreTeacher, {}], ['Head', P.mbManager, {}], ['Head, Tất cả', P.mbManager, { nguoi: 'tat-ca' }], ['QT, Tất cả', P.admin, { nguoi: 'tat-ca' }]];
+    try {
+      let coDong = 0;
+      for (const [ten, p, f] of VAI) {
+        const { ds, hoi } = await mo(p, f);
+        coDong += ds.length;
+        assert(ds.length ? hoi === 1 : hoi <= 1, `${ten}: ${ds.length} dòng SOS, hỏi ${hoi} lần`);
+        for (const x of ds) { const b = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: x.key.slice(8) }); xoaNho(); assert(x.conXong === b.xong && x.conTong === b.tong, `${ten} ${x.key}: ${x.conXong}/${x.conTong} · tuyến ${b.xong}/${b.tong}`); }
+      }
+      assert(coDong > 0, 'ca vô nghĩa: không vai nào có dòng SOS');
+      goc.exec("UPDATE assessment_attempts SET status = 'cancelled' WHERE COALESCE(kind, 'mock') = 'mock'");   // trên bản chép: không ai còn việc chính SOS
+      for (const [ten, p, f] of VAI) { const { ds, hoi } = await mo(p, f); assert(!ds.length && !hoi, `${ten}, không có việc chính SOS: ${ds.length} dòng, vẫn hỏi ${hoi} lần`); }
+    } finally { goc.close(); gia.dong(); try { fs.rmSync(thuMuc, { recursive: true, force: true }); } catch { /* Windows còn giữ tệp — run.ts dọn sau */ } }
   });
 
   check('RA20b-3 · chủ SP 17/12: tuyến Chuyển lớp — có bàn giao môn thì "GVCN bàn giao" là MỘT bước, bàn giao chung + từng môn là bước con (cha, trong dải cùng lúc); BPXL cùng người một bước', () => {
