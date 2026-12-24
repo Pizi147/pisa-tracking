@@ -100,8 +100,8 @@ Trần đặt ở `TRAN_LUOT_GHI` (`server/src/tests/tocDoDuong.ts`), bằng s�
 | Công tắc | Kết quả |
 |---|---|
 | `GHI_GOP=0` | Là bản đối chiếu của mọi phép GB: câu trả lời và mọi bảng giống |
-| `NHO_CAU=0` | `prDot28a` đạt hết (chạy trước khi sửa bốn điểm PTA rà) |
-| `DOC_KET_NOI=1` | `prDot28a` đạt hết (chạy trước khi sửa bốn điểm PTA rà) |
+| `NHO_CAU=0` | `prDot28a` đạt hết (chạy lại sau khi gộp main) |
+| `DOC_KET_NOI=1` | `prDot28a` đạt hết (chạy lại sau khi gộp main) |
 | `DOC_THANG=0` | Câu trả lời và mọi bảng giống ở mười phép so thao tác lưu; lượt mạng về mức cũ, đúng việc của công tắc. Phép kiểm trần vì vậy đỏ khi bật nó. Các phép mất kết nối, người khác chen vào và KC-1 **không so được** ở chế độ này, vì chúng chỉnh đường gửi mới |
 
 ## Để bấm thử cuối
