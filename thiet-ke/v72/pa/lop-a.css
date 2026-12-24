@@ -201,6 +201,7 @@ td > .lop-a-loi { display: block; }
 .lop-a-nhac > .phu { white-space: nowrap; }
 .lop-a-kem { padding: 10px 20px 0 42px; background: var(--surface-2); }
 .lop-a-kem > div { display: grid; grid-template-columns: minmax(0, 1fr) 150px 120px 230px; gap: 14px; align-items: center; min-height: 42px; border-bottom: 1px solid var(--line); }
+.lop-a-kem.gon > div { grid-template-columns: minmax(0, 1fr) 124px 110px 124px; }
 .lop-a-kem > .dang > :first-child { font-weight: 600; }
 .lop-a-kn { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
 .lop-a-2.doc { grid-template-columns: minmax(0, 1fr); }
