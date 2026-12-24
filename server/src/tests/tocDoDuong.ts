@@ -1236,9 +1236,9 @@ export const TRAN: Record<string, number> = {
   'QT /students/1/y-thuc': 28,   // N246: HV 1 có việc Vi phạm chờ GVCN quyết → người giữ việc (`nguoiGiuYThuc`, "Người xử lý" + nút của người giữ — RC03 a): QT đo 24 → 26, trần như vai khác
   'GVCN /students/1/y-thuc': 29,
   'GVBM /students/1/y-thuc': 33,   // N269 ③: như trên — đo 28; Đợt 3: +1 vai Khai bậc của người được giao (N287 ③), +2 tên người sẽ chọn Bước tiếp (N295 ⑮) — đo 31
-  'QL /students/1/y-thuc?pham-vi=tat-ca': 29,
-  'QT /students/1/y-thuc?pham-vi=tat-ca': 28,   // N246: như trên
-  'GVCN /students/1/y-thuc?pham-vi=tat-ca': 29,
+  'QL /students/1/y-thuc?pham-vi=tat-ca': 30,   // Đợt 25a: +1 câu đọc vi phạm đã xoá (N406 ②, nút Khôi phục) — ba vai như nhau
+  'QT /students/1/y-thuc?pham-vi=tat-ca': 29,   // N246: như trên
+  'GVCN /students/1/y-thuc?pham-vi=tat-ca': 30,
   'GVBM /students/1/y-thuc?pham-vi=tat-ca': 33,   // N269 ③ — đo 28; Đợt 3: như trên — đo 31
   /* PR-CL (B2): + câu sĩ số (QL/QT), branchCode cùng câu lớp — đo 08/10 QL 14 / QT 13 / GVCN 13; min(trần cũ, max(đo+10, ⌈đo×1,3⌉)) = trần cũ. */
   'QL /chuyen-lop/lop-dich?studentId=1': 23,
