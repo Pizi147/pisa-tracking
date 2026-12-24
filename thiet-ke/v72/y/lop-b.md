@@ -21,8 +21,7 @@ Trái là danh sách HV xếp theo việc, phải là chỗ làm. Lưu xong tự
 **Chốt: 3 lai 1, danh sách đứng yên.** Cột trái không đổi chỗ, không đổi bề rộng. Chưa chọn HV thì bên phải là cột số của cả lớp, nối liền từng dòng tên. Chọn một HV thì đúng khoảng đó thành chỗ làm. Mượn của 2: bấm "Ô trống 4" hay "11/14 đạt" thì chỉ còn các HV đó.
 
 - So nhiều HV ở đâu: ngay màn đầu, và ở từng tab khi chưa chọn HV. Esc hoặc "Cả lớp" để quay lại.
-- 1280 có đủ rộng: đủ. Cột trái còn 300 px; đo 840 màn (1280 và 1440), không chữ nào đè nhau hay tràn khỏi bảng. Lớp không có việc, hết SOS, chưa có điểm cũng đã thử.
-- Người chỉ liếc lớp: không phải chọn HV nào.
+- 1280 có đủ rộng: đủ. Cột trái còn 300 px; đo 840 màn (1280 và 1440), không chữ nào đè nhau hay tràn khỏi bảng. Lớp không có việc, hết SOS, chưa có điểm cũng đã thử. Người chỉ liếc lớp thì không phải chọn HV nào.
 
 ## Ý trong yêu cầu → chỗ trong mockup
 | Yêu cầu | Chỗ |
@@ -53,27 +52,29 @@ Số B do kịch bản tự bấm đếm, không tính ô gõ chữ.
 | Lớp trước / sau, GV từng kỹ năng, chờ đổi GV, xếp lịch | đầu trang; GV mở từ tên GVCN |
 | Lượt mới nhất, đạt lượt gần nhất, SOS, quá hạn, sắp chuyển | ô chọn lượt, dòng Cả lớp, các ô lọc |
 | Việc cần làm theo loại | **gộp** vào danh sách HV, mỗi HV một lý do |
-| + Task | **bỏ**, thành + Case, + Vi phạm, Hỏi GVCN trong khung HV |
+| + Task | **giữ**, ở đầu trang: Case, Vi phạm / Nhắc nhở, Tình hình học tập (TVV: Hỏi tình hình); đang mở HV nào thì ghi luôn cho HV đó |
 | Mở rộng dưới dòng, Kết quả đầu ra, Điểm Test của lớp | **gộp** vào khung HV, Tổng kết, tab Học viên |
 | Tiến độ theo tuần, Ý thức, Phân tích, Báo cáo PH | mỗi thứ một tab |
 | Thông tin lớp, sửa thông tin HV; Cuối khoá, Tổng kết | tab Thông tin (TVV, Leader, CX); tab riêng, chốt nhiều HV, nháp, huỷ chốt |
 | Tạm dừng, Quay lại học, Kết thúc học, chuyển, đề xuất chuyển, KQ thi, Không thi, Lộ trình FT, Đề xuất sửa, Xoá HV | ⋯ của HV; Chọn nhiều |
-| Thêm HV, Xuất Excel, Lịch sử, Kết thúc / Mở lại / Xoá lớp | ⋯ của lớp, theo quyền từng vai |
+| Thêm HV, Khôi phục HV, Xuất Excel, Lịch sử, Kết thúc / Mở lại / Xoá lớp | ⋯ của lớp, theo quyền từng vai |
 | Báo cáo: Ghi điểm, Chỉ tiếng Anh, Excel, PDF cả lớp và từng HV | nút Xuất ở tab Báo cáo PH, ⋯ của HV |
 
-## Đổi luật: không
+## Đổi cách làm: ba chỗ, không đổi luật nghiệp vụ
+B1: lưu xong, HV hết việc gấp thì mở HV kế (câu 1). B2: TVV thấy HV của mình trước, HV khác một lần bấm (câu 2). B3: việc nằm trong danh sách HV, không còn khối riêng (câu 4). Trên mockup có nhãn "Đổi luật" đúng chỗ.
 
 ## Điểm tự chấm
-@@DIEM@@
+impeccable critique năm lượt: 27, 29, 30, 32, **35/40**, không còn P0, P1. Mục 4 điểm: thấy trạng thái, ngôn ngữ, nhận ra, nhanh, báo lỗi; mục 3 điểm: thoát ra, nhất quán, ngừa lỗi, gọn, trợ giúp. Sau lượt năm đã sửa hai lỗi P2 và các lỗi nhỏ nó nêu, chưa chấm lại; còn nút "?" mang tên "Phím tắt" với trình đọc màn hình (tệp khung).
+Người đi thử bắt ở A và C, ở B đã kiểm bằng kịch bản: bỏ tích vi phạm thì việc báo PH còn; HV "Xem lại" không vào nút chốt chung, có ô hẹn tuần; điểm sinh SOS báo ngay dưới ô; Enter, Tab chỉ sang ô trống.
+Không theo góp ý: kết quả PA không bắt gõ chữ, lý do đề xuất không bắt buộc (K1, K3); SĐT PH hiện ở hai chỗ vì TVV gọi từ cả hai.
 
 ## Skill nào giúp gì
 - intent:journey: xong thì đi tiếp, sửa tại chỗ. hallmark: bộ lọc và HV nằm trên địa chỉ nên quay lại đúng chỗ.
 - astryx `table-inbox`, 21st "Email Application" và "Support Inbox": danh sách cố định cạnh chỗ làm.
-- impeccable critique và unslop: xem mục điểm.
 
 ## Để chủ SP quyết
-1. Lưu xong tự sang HV kế: giữ (khuyên dùng), hay ở lại chờ bấm "HV tiếp"?
-2. TVV mở lớp chỉ thấy HV của mình, HV khác nằm sau một dòng bấm mở: đúng ý chưa?
+1. Lưu xong tự sang HV kế: giữ (khuyên dùng, đỡ một lần bấm mỗi HV), hay ở lại chờ bấm "HV tiếp"?
+2. TVV mở lớp: chỉ HV của mình trước (khuyên dùng, HV khác sau một lần bấm), hay thấy cả lớp như hôm nay?
 3. Leader có nút "Làm thay" cạnh "Nhắc": giữ cả hai (khuyên dùng), hay chỉ Nhắc?
-4. Việc cần làm của lớp không còn khối riêng, đã thành thứ tự HV: chấp nhận không?
+4. Việc cần làm: nằm trong danh sách HV (khuyên dùng, mỗi HV gặp một lần), hay giữ khối riêng theo loại việc?
 5. HV sắp thi hôm nay sinh hai việc: TVV nhắn PH, GVCN dặn HV. Giữ cả hai (khuyên dùng), hay giao một người?

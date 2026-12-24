@@ -145,3 +145,5 @@
 .lop-b-goc .gon .lb-tich { grid-row: 1; } .lop-b-goc .gon .lb-d2 { display: none; }
 .lop-b-goc .lb-tich ~ .lb-t1 .lb-d2 { white-space: normal; }
 .lop-b-hop .lb-gt { display: grid; }
+.lop-b-goc .lb-sosm { flex-basis: 100%; color: rgb(var(--bad-rgb)); font-size: 15px; line-height: 20px; white-space: nowrap; } .lop-b-goc .lb-od:has(.lb-sosm) { flex-wrap: wrap; justify-content: center; text-align: center; }
+.lop-b-goc .lb-tto .lb-loi { grid-column: 2; }
