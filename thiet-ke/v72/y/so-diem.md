@@ -15,7 +15,7 @@ Cột Ghép: bản đề xuất ở mốc `ghep-1`, trừ chỗ ghi khác.
 | Lead TVV | – | – | – | – | 8·8·7·7·8 (ghep-2) |
 | GĐCN | – | – | – | – | 7·8·7·7·7 (ghep-3) |
 
-Lỗi còn mở: B có một P0 với Head, không nhắc được người giữ việc trễ nhất. Bốn lỗi của CX và GV bộ môn ở B đã sửa đúng ở `lop-b-5`. A đã gộp chọn bước và Case / PA vào một khung, tôi bấm lại đúng (`ff6073ebf`); điểm 7 của GVCN là chấm trước bản này. C không còn P1 mà tôi biết. Bản ghép: xem `nhap-vai-de-xuat.md`.
+Lỗi còn mở: B hết P0 của Head, tôi bấm lại đúng ở `lop-b-6`. Bốn lỗi của CX và GV bộ môn ở B đã sửa đúng ở `lop-b-5`. A còn một P1 với Head: nút ở dòng Mạc Gia Hân nhắc cả ba người. A đã gộp chọn bước và Case / PA vào một khung, tôi bấm lại đúng (`ff6073ebf`); điểm 7 của GVCN là chấm trước bản này. C không còn P1 mà tôi biết. Bản ghép: xem `nhap-vai-de-xuat.md`.
 
 **Xếp hạng khi cùng một người mở cả bốn bản** (đáng tin hơn điểm rời ở trên):
 
@@ -38,6 +38,7 @@ Xếp lại trên `ghep-4`, chỉ A, B và bản ghép, kèm năm điểm:
 | CX | A 8·9·7·9·8 | Ghép 7·7·9·8·7 | B 7·6·7·4·6 |
 | GVCN (ghep-5) | B 8·9·8·9·9 | A 9·5·8·6·8 | Ghép 7·6·7·7·7 |
 | Head (ghep-5) | Ghép 7·9·7·7·8 | A 9·7·9·8·7 | B 6·3·7·8·5 |
+| Head (`1d37a8cc1`) | Ghép 8·9·8·8·6 | A 8·8·8·7·7 | B 6·5·7·8·7 |
 
 ## Học viên & Lớp, theo vai
 | Vai | A | B | C | Ghép | Chọn |
@@ -103,7 +104,7 @@ Hiện nay: đếm từ mã, đường ngắn nhất, cách đếm ghi ở `nhap
 Luồng 14 dài hơn hiện nay ở A và C: từ bảng phải mở dòng HV rồi mới sang Hồ sơ HV.
 
 ## Đang thấy
-1. **Hồ sơ Lớp:** A và bản ghép ngang nhau (cộng năm vai, lần mới nhất: 37,5 và 37,5; B 33). Ghép nhất với Head, TVV; A nhất với GV bộ môn, CX; B nhất với GVCN.
+1. **Hồ sơ Lớp:** A và bản ghép ngang nhau (cộng năm vai, lần mới nhất: 37,5 và 37,5; B 34,5). Ghép nhất với Head, TVV; A nhất với GV bộ môn, CX; B nhất với GVCN.
 2. **HV & Lớp:** bốn vai so bốn bản đều xếp bản ghép nhất hoặc nhì. C sửa xong thì Head và Lead TVV thích C hơn cho việc nhắc người.
 3. **"Tin số liệu" thấp nhất ở hầu hết bản.** Số "gấp" lệch giữa hai trang nền đã sửa. Còn lại: tỷ lệ đạt chỉ tính HV đủ điểm mà không nói rõ.
 
