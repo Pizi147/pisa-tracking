@@ -189,6 +189,8 @@ for (const k of ['TURSO_DATABASE_URL', 'TURSO_AUTH_TOKEN', 'BAN_CHINH', 'PISA_CH
 (await import('../phanTich/soNghiaVu.ts')).MOC_TINH_TRE.ngay = '';
 /* 2.4: bộ kiểm cũ dựng điểm S chéo bằng Admin không chọn GV chấm — giữ luật cũ; ca NV-SCHEO-CHON-BAT tắt để kiểm luật mới. */
 (await import('../fasttrack/attempts.ts')).GHI_NGAM_NGUOI_CHAM.bat = true;
+/* N434: bộ kiểm cũ chờ việc con sinh ngay khi lưu điểm — luật mới (SOS chốt → GVCN chọn bước) kiểm ở `prN434.tests.ts`, tắt cờ tại chỗ. */
+((await import('../yThuc/phoiHop.ts')) as any).TU_CHON.bat = true;
 for (const suffix of ['', '-wal', '-shm']) {
   const p = process.env.PISA_DB + suffix;
   if (fs.existsSync(p)) fs.rmSync(p);
@@ -10649,6 +10651,8 @@ await runDot26VangTests({ check, checkAsync, assert, assertThrows, conn, P, TODA
 /* N430: hạn việc của BPXL = Chủ nhật tuần giao việc; ô giờ để trống là 23:59. */
 const { runHanBpxlTests } = bocTep('hanBpxl', await import('./hanBpxl.tests.ts'));
 await runHanBpxlTests({ check, assert, conn, P } as any);
+const { runPrN434Tests } = bocTep('prN434', await import('./prN434.tests.ts'));
+await runPrN434Tests({ check, assert, conn, P, TODAY } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

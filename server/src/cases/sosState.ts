@@ -291,3 +291,9 @@ export function rutPaChoCuaLuot(caseIds: readonly number[], attemptId: number): 
     if (n) dongBoTrangThaiCase(caseId);
   }
 }
+
+/** N434: mốc tính hạn việc chính SOS của lượt `a.id` = lúc bước đầu tiên chạy — không tính dòng chọn và bước đang chờ duyệt bỏ; chưa mở tuyến → lúc SOS chốt. */
+export const SOS_LUC = `(SELECT COALESCE(MIN(CASE WHEN x.kind != 'chon_buoc_sos' AND x.remove_reason_code IS NOT 'cho_duyet_bo' THEN x.created_at END),
+    MIN(CASE WHEN x.kind != 'chon_buoc_sos' THEN x.created_at END), MIN(x.created_at)) FROM sos_coordination_actions x WHERE x.attempt_id = a.id)`;
+/** N434 Q3: dòng `x` là dòng chọn của lượt ĐÃ mở tuyến (còn `pending` chỉ vì chờ duyệt bước bỏ) — không là việc, không hạn, không vào số đếm. */
+export const CHON_DA_MO = (x: string): string => `(${x}.kind = 'chon_buoc_sos' AND EXISTS (SELECT 1 FROM sos_coordination_actions bc WHERE bc.attempt_id = ${x}.attempt_id AND bc.preset = 1 AND bc.kind != 'chon_buoc_sos'))`;

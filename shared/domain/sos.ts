@@ -116,6 +116,13 @@ export const COORDINATION_KINDS = [
   'bao_ph_tvv',
 ] as const;
 export type CoordinationKind = (typeof COORDINATION_KINDS)[number];
+/** N434: việc GVCN "Chọn bước phối hợp" lúc SOS chốt — KHÔNG thuộc `COORDINATION_KINDS` (không phải bước, không chọn được ở "+ Thêm việc"). */
+export const KIND_CHON_BUOC = 'chon_buoc_sos';
+export const laChonBuoc = (kind: string): boolean => kind === KIND_CHON_BUOC;
+/** Hạn việc chọn = ngày SOS chốt + 1; quá hạn mà chưa chọn thì đêm đó máy mở đủ bước. */
+export const HAN_CHON_BUOC_NGAY = 1;
+/** N434: bước GVCN bỏ lúc mở tuyến, đang chờ Head / GĐCN duyệt. */
+export const LY_DO_CHO_DUYET_BO = 'cho_duyet_bo';
 /** Nhãn GỐC — bản gốc của danh mục việc (cấu hình); nơi hiển thị đọc `COORDINATION_KIND_LABEL` / `tenViec`. */
 export const NHAN_VIEC_GOC: Record<CoordinationKind, string> = {
   talk_student: t('Trao đổi ngắn với HV'),
@@ -142,6 +149,7 @@ export const thiGanBoMeeting = (ngaySos: string, ngayThi: string | null | undefi
 /** CAU-HINH-CASE-SOS: việc trong danh mục của bản `pb` (dòng việc chụp lúc sinh; null → đang dùng). */
 export const viecCua = (kind: string, pb?: number | null): Viec | null => cauHinhPb('moc_sos', pb).du_lieu.viec.find((v) => v.ma === kind) ?? null;
 export function tenViec(kind: string, pb?: number | null): string {
+  if (laChonBuoc(kind)) return t('Chọn bước phối hợp');
   const v = viecCua(kind, pb);
   /* N126 ⑰: bản cấu hình chụp trước 02/12 còn tên mặc định cũ "Trao đổi với gia đình" → một tên (tên QT tự đặt khác giữ nguyên). */
   return v ? (/^Trao đổi với gia đình$/.test(v.ten) ? t('Trao đổi với PH') : tenHien(v)) : NHAN_VIEC_GOC[kind as CoordinationKind] ?? kind;
@@ -161,7 +169,7 @@ export function buocTvvViec(dong: { kind: string; pb_moc?: number | null }): Non
  *  ponytail: bản giữa (có hạn rồi bỏ) không vào lọc — thêm hợp mọi phiên bản nếu Quản trị hay đổi qua lại. */
 export function maViecCoHan(): string[] {
   /* N91 (chủ SP 30/11): mọi việc phối hợp SOS có hạn (5 ngày từ lúc lên SOS) — trừ nguồn Trao đổi với PH về kết quả Test lớp thường (việc TVV, hạn N2 riêng). */
-  return COORDINATION_KINDS.filter((k) => k !== 'bao_ph_tvv');
+  return [...COORDINATION_KINDS.filter((k) => k !== 'bao_ph_tvv'), KIND_CHON_BUOC];
 }
 /** Hạn dài nhất (ngày) trong danh mục việc đang dùng — cửa sổ đọc của số liệu "việc đúng hạn". */
 export const hanViecLonNhat = (): number => Math.max(HAN_MEETING_CX_NGAY, HAN_SOS_CON_NGAY, ...cacBanHan().map((b) => b.v.sos_chinh.ngay), ...cauHinhPb('moc_sos', undefined).du_lieu.viec.map((v) => v.hanNgay ?? 0));
@@ -229,6 +237,7 @@ export const laViecTvvBaoPh = (kind: string): boolean => (VIEC_TVV_BAO_PH as rea
 export const KHONG_VIEC_GVCN_SOS = [...VIEC_TVV_BAO_PH, 'cx_meeting_student', 'cx_meeting_family'] as const;
 /** HAN-BAO-PH (chủ SP 03/11, 17.2): `hanChon` (cột `han_chon`) thắng hạn mặc định — chỉ việc meeting CX (việc khác không hạn, P10). */
 export const hanPhoiHop = (kind: string, taoLuc: string | null | undefined, hanChon?: string | null, pb?: number | null, truocN91 = false, truocQuaHan = false): string | null => {
+  if (laChonBuoc(kind)) { const d = ngayTheoGioVN(taoLuc); return hanChon || (d ? addDaysIso(d, HAN_CHON_BUOC_NGAY) : null); }
   /* CAU-HINH-CASE-SOS: hạn n ngày của việc theo bản chụp của dòng; mã không có trong cấu hình → luật cũ (chỉ Meeting CX, 5 ngày). */
   const v = viecCua(kind, pb);
   /* N91: việc SOS không hạn trong cấu hình → 5 ngày từ lúc lên SOS; nguồn Trao đổi với PH về kết quả Test lớp thường giữ luật cũ (việc TVV có hạn N2 riêng). */
@@ -251,7 +260,7 @@ export const COORDINATION_STATUS_LABEL: Record<CoordinationStatus, string> = {
 /** BỐN lý do người dùng chọn nhanh khi bỏ một việc (P06) — chỉ `Khác` hiện ô chữ. */
 export const COORDINATION_USER_REMOVE_REASONS = ['not_needed', 'handled_otherwise', 'duplicate_measure', 'other'] as const;
 /** Mã chỉ HỆ THỐNG ghi: sửa điểm làm mức SOS đổi (P03) · lượt bị "Huỷ cả lượt" (PR-MT, T67) · kết quả MT huỷ do dời vượt (PR-MTa T2) · bảng §5.3 đổi (migrate OV-13n). */
-export const COORDINATION_REMOVE_REASONS = [...COORDINATION_USER_REMOVE_REASONS, 'system_sos_changed', 'system_thay_mt', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop', 'system_thi_gan', 'system_qua_han_30', 'system_don_qua_han', 'system_roi_lop', 'system_theo_cha'] as const;
+export const COORDINATION_REMOVE_REASONS = [...COORDINATION_USER_REMOVE_REASONS, 'system_sos_changed', 'system_thay_mt', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop', 'system_thi_gan', 'system_qua_han_30', 'system_don_qua_han', 'system_roi_lop', 'system_theo_cha', LY_DO_CHO_DUYET_BO] as const;
 /** Lý do hệ thống mà `syncSosCoordination` được HỒI LẠI khi bảng lại cần việc đó (mức SOS đổi). */
 export const COORDINATION_SYNC_REVIVE_REASONS: readonly string[] = ['system_sos_changed', 'system_bang_doi'];
 export type CoordinationRemoveReason = (typeof COORDINATION_REMOVE_REASONS)[number];
@@ -272,6 +281,7 @@ export const COORDINATION_REMOVE_REASON_LABEL: Record<CoordinationRemoveReason, 
   system_qua_han_30: t('Quá hạn > 30 ngày — tự đóng'),   // N203
   system_don_qua_han: t('Dọn quá hạn > 30 ngày (10/12)'),   // N203
   system_roi_lop: t('Học viên đã rời lớp của bài'),   // N215
+  cho_duyet_bo: t('Chờ duyệt bỏ'),   // N434
   system_theo_cha: t('Theo việc chính'),   // N269 ①: người giữ việc chính bấm Hoàn thành — việc con của chính người đó khép; Hoàn tác mở lại
 };
 
