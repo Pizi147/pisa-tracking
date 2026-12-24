@@ -2,7 +2,7 @@
 
 Nối tiếp `../2026-12-23-giam-compute/` (Đợt 19, 20, 21). Chủ SP 24/12: "Tiếp tục rà soát tất cả log trong 24h qua, lên kế hoạch chi tiết GIẢM COMPUTE FUNCTION TỐI ĐA, TRIỆT ĐỂ, KHÔNG THỂ GIẢM ĐƯỢC NỮA THÌ THÔI".
 
-**Trạng thái:** kế hoạch xong 24/12 tối, chờ chủ SP cho chạy.
+**Trạng thái:** chủ SP cho chạy 24/12 22:10 (N441). 28a giao cloud ngay; 28b, 28c theo thứ tự ở mục 3, không hỏi lại.
 
 ## 1. Kết quả rà log
 
@@ -61,9 +61,9 @@ Từng đường, mở trang (giây một ngày; cột cuối chưa trừ phần
 
 N434 đang sửa `duyet/yeuCau.ts`, `duyet/loaiYeuCau.ts`, `worklist/mywork.ts`, `worklist/hoanThanh.ts`, `worklist/giaoViec.ts`, `routes/index.ts`, nên 28b phải đợi. 28b và 28c: trước khi giao PTA đo lại tệp trùng bằng `git merge-tree`.
 
-Model: Opus 5.6, effort high cho cả ba. Phương án B: Sonnet 5.6, effort high, chỉ cho 28c; 28a và 28b đụng giao dịch ghi và lượt quét, giữ Opus.
+Model: Opus 5.6; effort high cho 28a, 28b, medium cho 28c (N441). Phương án B: Sonnet 5.6, effort high, chỉ cho 28c; 28a và 28b đụng giao dịch ghi và lượt quét, giữ Opus.
 
-Mỗi PR đứng được một mình: xong thì check trên cloud, PTA đo lại trên bản chép thật ở máy, chủ SP duyệt rồi gộp. Bản chép thật không lên cloud.
+Mỗi PR đứng được một mình: xong thì check trên cloud, PTA đo lại trên bản chép thật ở máy, đạt thì PTA gộp và báo chủ SP một dòng (N439, N441). Bản chép thật không lên cloud.
 
 ## 4. Luật chung cho cả đợt
 
