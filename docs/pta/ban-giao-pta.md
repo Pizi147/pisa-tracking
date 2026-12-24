@@ -57,7 +57,7 @@ Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; hồ 
 
 ## Trước lần deploy tới (không nhắc chủ SP)
 
-**ĐÃ DEPLOY 25/12 02:22**, DB `pisatracking-261225`, main tới #3460 (`grep -n "ĐÃ DEPLOY 25/12" plan.md`). Chưa có 28b: gộp xong thì đợi chủ SP bảo, chỉ cần `git pull`, `npm install`, `netlify deploy --build --prod`, không migrate, không đổi database. MT FIX: chủ SP bảo cất khi xong; cất sau khi chủ SP thấy lịch MT đúng trên web. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
+**ĐÃ DEPLOY 25/12 02:22**, DB `pisatracking-261225`, main tới #3460 (`grep -n "ĐÃ DEPLOY 25/12" plan.md`). Chưa có 28b: gộp xong thì đợi chủ SP bảo, chỉ cần `git pull`, `npm install`, `netlify deploy --build --prod`, không migrate, không đổi database. Chủ SP đã xem web sau deploy: "ổn hết". **MT FIX giữ nguyên, không cất (chủ SP 25/12 02:30)**; phiên đó đang lập danh sách chỗ phải sửa tay trên web, không gồm điền điểm. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
 
 ## Mẹo
 
