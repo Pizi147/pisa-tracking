@@ -1242,9 +1242,10 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   }
 
   return (
-    <div className="page space-y-3">
-      <button type="button" className="link min-h-[44px] border-0 bg-transparent p-0 sm:min-h-0 text-sm" onClick={quayLai}>‹ {d.from.code}</button>
-      <section className="card overflow-clip" aria-label={t('Cuối khoá · {lop}', { lop: d.from.code })}>
+    <div className="page flex min-h-full flex-col items-stretch gap-3">
+      <button type="button" className="link min-h-[44px] self-start border-0 bg-transparent p-0 sm:min-h-0 text-sm" onClick={quayLai}>‹ {d.from.code}</button>
+      {/* b7: thẻ cao hết màn, thanh nút luôn sát chân dù còn ít HV. */}
+      <section className="card flex flex-1 flex-col overflow-clip" aria-label={t('Cuối khoá · {lop}', { lop: d.from.code })}>
         {/* Đầu trang (khung `pn-dau`, PTA XM-C: giữ trang con): tiêu đề · meta · n/n đã chốt. */}
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 px-4 pb-3 pt-3.5">
           <h1 className="m-0 text-xl font-bold text-slate-100">{t('Cuối khoá · {lop}', { lop: d.from.code })}</h1>
@@ -1258,7 +1259,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
         </div>
         {!ds.length ? <>{hopKetQua && <div className="px-4 max-sm:px-3">{hopKetQua}</div>}<Empty title={t('Lớp chưa có học viên đang học')} /></> : <div className="grid gap-2.5 px-4 pb-4 max-sm:px-3">{than}</div>}
         {((chan && ds.length > 0) || (dt && chon.size > 0)) && (
-          <div className="sticky bottom-0 z-20 border-t shadow-xl" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
+          <div className="ck-chan sticky bottom-0 z-20 mt-auto border-t shadow-xl" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
             {dt && chon.size > 0 && (laQl ? apSheet : <div className="grid grid-cols-2 items-center gap-2 border-b px-3 py-2.5" style={{ borderColor: 'var(--accent)', background: 'var(--accent-soft)' }}>
               <span className="col-span-2 flex items-center justify-between gap-2 text-sm font-semibold tabular-nums">{t('{n} HV đã chọn', { n: chon.size })}{boChon}</span>{nxChungO}</div>)}
             {chan && <div className="flex flex-wrap items-center gap-2.5 px-4 py-3 max-sm:[&>span:first-child]:basis-full max-sm:[&>button]:flex-1">{chan}</div>}
