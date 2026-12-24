@@ -12,7 +12,7 @@ import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
   CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHanDong, tuanLich, type MucTab,
-  trungTenViec, xepViecDuocGiao, mauMuc,
+  trungTenViec, tenMucCua, mauMuc,
 } from '@shared/domain/index.ts';
 import { kemGio } from '@shared/domain/hienThiNgay.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -149,7 +149,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
   soHien: number;
   /** N337: đang tìm ở Mọi việc — mọi khoảng hạn mở. */
   moHet?: boolean;
-  /** Đầu bên phải dải mục đầu (QL "Việc quản lý": Tất cả việc đã giao ›) — đầu mục "Việc được giao"; không có mục đó thì một dòng cuối danh sách. */
+  /** N427: nút "Hạng mục…" (Vận hành) — bên phải đầu mục ĐẦU TIÊN đang hiện; không có mục nào thì một dòng cuối danh sách. */
   dauPhai?: ReactNode;
   /** UI-CV-TVV (P1): luật của tab (vd hạn Trao đổi với PH) — ⓘ ở dải mục đầu, không thành câu trên màn. */
   luat?: ReactNode;
@@ -191,8 +191,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
       {nhom.length > 0 && <div className="cv-cot-dau" aria-hidden><span>{t('Lớp')}</span><span>{t('HV')}</span><span>{t('Việc')}</span>{dong.coPt && <span>{t('Phụ trách')}</span>}<span>{cotHan ?? t('Hạn')}</span></div>}
       {nhom.map((m, i) => {
         const n = soHien + (them[m.key] ?? 0);
-        const giao = m.mk === 'giao';
-        const tatCa = giao ? xepViecDuocGiao(m.items) : m.items;   // Khẩn → nhóm Head sắp (shared `xepViecDuocGiao`)
+        const tatCa = m.items;
         /* L20: dòng vừa xong ở lại cuối mục — luôn hiện, không tính vào 10 dòng đầu / "Xem thêm" (trước đó dòng thứ 11 bị giấu sau Xem thêm). */
         const mucXong = m.key.startsWith('xong-');   // N337: mục việc đã xong — dòng xong là dòng thường, có "Xem thêm"
         const items = mucXong ? tatCa : tatCa.filter((x) => !dong.xong.has(x.key)), oLaiCuoi = mucXong ? [] : tatCa.filter((x) => dong.xong.has(x.key));
@@ -223,7 +222,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
             {/* v35 (rà A a2 · a3): mục có việc xong — đầu mục đếm việc đang làm, ghi riêng "m xong"; mục chỉ còn việc xong (lọc Đã hoàn thành) chỉ "m xong", không quá hạn. */}
             <DaiNhom nhan={chung ? t('Speaking chấm chung') : m.label} chip={chung ? t('{n} bài', { n: tatCa.reduce((a, x) => a + (x.soBai ?? 0), 0) }) : ghiMuc ? String(mucXong ? `${m.items.length}${cum?.tai.tiep && i === nhom.length - 1 ? '+' : ''}` : qua ? d.quaHan : d.n) : soXong ? (items.length && d.n ? t('{n} việc · {x} xong', { n: d.n, x: soXong }) : t('{x} xong', { x: soXong }))
               : soHvMuc(viecLe) > d.n ? t('{n} việc · {h} HV', { n: d.n, h: soHvMuc(viecLe) }) : t('{n} việc', { n: d.n })} mo={!dongGap} onMo={() => doiGap(m.key)} qua={qua} gan={mauMuc(d) !== 'vang' ? undefined : m.key === 'han-hom-nay' ? 'ca' : 'so'}
-              phuPhai={giao ? dauPhai : undefined} dieuKhien={dongGap ? undefined : maMuc} luat={i === 0 ? luat : undefined}
+              phuPhai={i === 0 ? dauPhai : undefined} dieuKhien={dongGap ? undefined : maMuc} luat={i === 0 ? luat : undefined}
               phu={!ghiMuc && items.length && d.quaHan > 0 ? <span className="font-semibold text-late"><b className="tabular-nums">{d.quaHan}</b> {t('quá hạn')}</span> : null} />
             {!dongGap && <div id={maMuc} className="cvA-sub">
             <ul className="cvA-sub">
@@ -247,7 +246,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
       {cuoi}
       {chan}
       {cum && <CumXong dx={cum} dong={dong} />}
-      {dauPhai && !nhom.some((m) => m.mk === 'giao') && <div className="flex justify-end px-1">{dauPhai}</div>}
+      {dauPhai && !nhom.length && <div className="flex justify-end px-1">{dauPhai}</div>}
     </div></div>
   );
 }
@@ -361,7 +360,7 @@ export function DanhSachLuuTru({ tai, tim, onOpen }: { tai: DaXongTai; tim: stri
     <div className="cvA-cq"><div className="cvA">
       <div className="cv-cot-dau" aria-hidden><span>{t('Lớp')}</span><span>{t('HV')}</span><span>{t('Việc')}</span><span>{t('Hoàn thành')}</span></div>
       {gopLuuTru(ds).map((m) => {
-        const dongGap = gap.has(m.key), ma = `lt-${m.key}`;
+        const dongGap = gap.has(m.key), ma = `lt-${m.key.replace(':', '-')}`;
         const n = m.lop.reduce((k, g) => k + g.items.length, 0);
         const nhieuLoai = new Set(m.lop.flatMap((g) => g.items.map((x) => x.group))).size > 1;
         return (
@@ -693,7 +692,8 @@ function OChiTiet({ it, chu, diem, tenO, mk, ghiMuc = false }: { it: WorkItem; c
   /* Góp ý GV 03/12 C3 (v33 c3): mục Phương án — dòng mở đầu bằng việc cần làm (đậm), GV mới tìm thấy ngay chỗ Xác nhận PA. */
   const viec = it.group === 'xac_nhan_pa' ? (/^Chọn PA/.test(it.tieuDe) ? t('Chọn PA') : t('Xác nhận PA')) : it.group === 'no_plan' ? t('Thêm PA') : null;
   /* N337: tên mục trên dòng khi đề mục là khoảng hạn — bỏ khi dòng đã tự nói (việc PA, tên ngắn, Progress / Final / Checkpoint, việc giao có tên riêng). */
-  const tenMuc = !ghiMuc || viec || it.group === 'mgmt' || (ten && it.group !== 'ghi_ket_qua_pa') || (luot && !/^MT/.test(luot)) ? null : mk === 'khac' ? tenLoaiNgan(it) : nhanMucCv(mk);
+  /* N427: việc giao tay cũng ghi tên mục nhỏ (chia theo loại thì đầu mục đã ghi); "Khác" đứng một mình ở dòng không nói gì nên bỏ. */
+  const tenMuc = !ghiMuc || viec || (it.group === 'mgmt' && mk.startsWith('khac')) || (ten && it.group !== 'ghi_ket_qua_pa') || (luot && !/^MT/.test(luot)) ? null : mk === 'khac' ? tenLoaiNgan(it) : tenMucCua(it);
   const them = mtThi ? mtThi[2] ?? '' : cha ? (it.conTong ? `· ${it.conXong ?? 0}/${it.conTong}` : '') : luot ? '' : chu.split(' · ')
     .map((x) => (ten && /họp$/i.test(ten) ? x.replace(/^họp\s+/i, '') : x))   // chủ SP 03/12: "Kết quả họp · họp 26/11" → "Kết quả họp · 26/11"
     .filter((x) => x && x !== viec && !trungTenViec(ten, x) && !trungTenViec(tenMuc, x) && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');

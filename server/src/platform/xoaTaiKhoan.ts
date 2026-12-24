@@ -77,7 +77,7 @@ export const COT_TRO_TAI_KHOAN: readonly { bang: string; cot: string; loai: Loai
   c('meeting_phan', 'nguoi_luat', DV, 'giao việc'), c('viec_bao_ph', 'nguoi_luat', DV, 'giao việc'), c('lop_xep_lich', 'gan_boi', DV, 'giao việc'),   // VAI-0 (N74): người theo luật hết hiệu lực → `luatMeeting` lùi
   /* TL-1 (N61): trả lại vi phạm — người trả / người nhận / người xử lý / giao việc (dấu vết). */
   ...(['nguoi_tra', 'nguoi_nhan', 'xong_boi', 'phu_trach_id', 'giao_boi'] as const).map((cot) => c('vi_pham_tra_lai', cot, DV, 'trả lại vi phạm')),
-  c('task_groups', 'tao_boi', DV, 'nhóm công việc'),   // VH-1
+  c('task_groups', 'tao_boi', DV, 'hạng mục công việc'),   // VH-1
   c('viec_mo_ta', 'sua_boi', DV, 'mô tả việc'),   // VH-1b
   c('viec_ten', 'sua_boi', DV, 'tên việc'),   // N167 tên ghi đè
   c('viec_han_gio', 'boi', DV, 'giờ hạn của việc'),   // N326

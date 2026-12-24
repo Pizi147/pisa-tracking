@@ -1,6 +1,5 @@
-/** N128 ④ (chủ SP 02/12): bỏ trang "Bảng giao việc" — nút "Nhóm…" ở tab Vận hành của Công việc. Khoá = chữ Việt trên web. */
+/** N128 ④ (chủ SP 02/12): bỏ trang "Bảng giao việc" — nút "Hạng mục…" ở tab Vận hành của Công việc. Khoá = chữ Việt trên web. */
 export const EN_N128 = {
-  'Không tải được nhóm việc — thử lại.': 'Could not load task groups — try again.',
   'Mở việc Vận hành': 'Open operations tasks',
   'Giao việc ở Công việc ›': 'Assign in Tasks ›',
   '<b>+ Giao việc</b>: việc ngoài HV, có <b>Người phụ trách</b>, <b>Hạn</b>; <b>Giao GV theo lớp + kỹ năng</b> hiện ở hồ sơ HV lớp đó. <b>Nhóm…</b>: tạo, đổi tên, sắp, ẩn nhóm.': "<b>+ Assign task</b>: work outside students, with an <b>Owner</b> and a <b>Due date</b>; <b>Assign teachers by class + skill</b> shows on that class's student profiles. <b>Groups…</b>: create, rename, reorder, hide groups.",

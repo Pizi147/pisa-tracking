@@ -4028,14 +4028,14 @@ api.get('/mgmt-tasks', requireAuth, wrap((req) => mgmtSvc.listMgmtTasks(principa
 })));
 
 /* VH-1 (N59): nhóm tự đặt — Head / Quản trị / CX (phạm vi chi nhánh). ĐẶT TRƯỚC `/mgmt-tasks/:id`. */
-api.get('/mgmt-tasks/nhom', requireAuth, wrap((req) => mgmtSvc.listNhom(principalOf(req), qInt(req, 'branchId'))));
+api.get('/mgmt-tasks/nhom', requireAuth, wrap((req) => mgmtSvc.listNhom(principalOf(req), qInt(req, 'branchId'), qStr(req, 'dem') === '1')));   // `dem` (N427): Quản trị › Hạng mục
 api.post('/mgmt-tasks/nhom', requireAuth, wrap((req) => {
   const b = req.body ?? {};
   return mgmtSvc.taoNhom(principalOf(req), { ten: b.ten, branchId: b.branchId ? Number(b.branchId) : null, hangMuc: b.hangMuc });
 }));
 api.patch('/mgmt-tasks/nhom/:id', requireAuth, wrap((req) => {
   const b = req.body ?? {};
-  return mgmtSvc.suaNhom(principalOf(req), pInt(req, 'id'), { ten: b.ten, an: b.an, doi: b.doi, branchId: b.branchId ? Number(b.branchId) : null });
+  return mgmtSvc.suaNhom(principalOf(req), pInt(req, 'id'), { ten: b.ten, tenCu: b.tenCu, an: b.an, doi: b.doi, branchId: b.branchId ? Number(b.branchId) : null });
 }));
 /* VH-1: Dừng lặp (`dung: true`) / Hoàn tác (`dung: false`). */
 api.post('/mgmt-tasks/:id/lap', requireAuth, wrap((req) => mgmtSvc.dungLap(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dung !== false)));

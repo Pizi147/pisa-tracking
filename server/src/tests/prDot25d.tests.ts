@@ -24,7 +24,7 @@ async function napWeb(tep: string): Promise<any> {
 }
 
 /** Vẽ `DanhSachViec` thật ra HTML (cách của `scripts/kiem-khuon-panel.mjs`). */
-async function napDanhSach(): Promise<(props: any) => string> {
+export async function napDanhSach(): Promise<(props: any) => string> {
   const { build } = await import('esbuild' as string);
   const phien = path.join(GOC, 'web/src/lib/session.tsx');
   const goi = await build({
@@ -50,7 +50,7 @@ async function napDanhSach(): Promise<(props: any) => string> {
   if (moiTruong === undefined) delete process.env[MT]; else process.env[MT] = moiTruong;
   return m.exports.ve;
 }
-const chuCua = (html: string) => html.replace(/<span[^>]*sr-only[^>]*>[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+export const chuCua = (html: string) => html.replace(/<span[^>]*sr-only[^>]*>[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
 export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; TODAY: string; addDays: (d: string, n: number) => string }) {
   const { check, assert, conn, TODAY, addDays } = t;

@@ -147,7 +147,7 @@ export async function runPrCvTabTests(t: { check: any; assert: any; P: any; TODA
       v('h1', 'thi_that', '2026-08-15', { ...L10 }), v('h2', 'thi_that', '2026-08-14', { studentName: 'Bình' }), v('h3', 'thi_that', '2026-08-01'), v('m1', 'mgmt', '2026-07-30'), v('m2', 'mgmt', '2026-08-02', { classCode: '' }), v('m3', 'mgmt', '2026-08-01')];
     const m = d.gopLuuTru(ds);
     const tom = (k: string) => m.find((x: any) => x.key === k).lop.map((n: any) => `${n.khoa}:${n.items.map((x: any) => x.key).join('')}`).join(' ');
-    const mong = { mock: 'CP FT 2:s5s3s4 CP FT 10:s1 :s6', pf: 'CP FT 2:s2', 'mo-ta': 'CP FT 2:c3c1c0', pa: 'CP FT 2:c2', 'phoi-hop': 'CP FT 2:p2p1p0', 'thi-that': 'CP FT 2:h3h2 CP FT 10:h1', giao: 'CP FT 2:m3m1 :m2' };
+    const mong = { mock: 'CP FT 2:s5s3s4 CP FT 10:s1 :s6', pf: 'CP FT 2:s2', 'mo-ta': 'CP FT 2:c3c1c0', pa: 'CP FT 2:c2', 'phoi-hop': 'CP FT 2:p2p1p0', 'thi-that': 'CP FT 2:h3h2 CP FT 10:h1', khac: 'CP FT 2:m3m1 :m2' };   // N427: bỏ mục "Việc được giao", việc giao tay không hạng mục ở Vận hành › Khác
     for (const [k, x] of Object.entries(mong)) assert(tom(k) === x, `${k}: ${tom(k)} ≠ ${x}`);
     assert(m.reduce((n: number, x: any) => n + x.lop.reduce((k: number, g: any) => k + g.items.length, 0), 0) === ds.length, 'không mất dòng');
     /* "Xem thêm": dòng tải sau vào đúng lớp, thứ tự dòng cũ không đổi. */

@@ -198,7 +198,7 @@ export const EN_HD_V3B = {
   'Xử lý vi phạm: dòng <b>Xử lý vi phạm</b> cùng tab.': 'Handling incidents: the <b>Handle incident</b> row in the same tab.',
   'Một GV: lớp dạy, số theo khoảng tuần, việc đang tồn.': 'One teacher: classes taught, numbers by week range, outstanding tasks.',
   '<b>Từ tuần</b> → <b>Đến tuần</b>: số đúng hạn, đạt kỳ vọng Test, Case có PA theo khoảng đó; bấm số mở danh sách.': '<b>From week</b> → <b>To week</b>: on-time numbers, Test expectations met, Cases with plan for that range; tap a number to open the list.',
-  'Chương trình, chi nhánh, band & ngưỡng, hạn mặc định, Case & SOS (chỉ xem — Quản trị hệ thống sửa) và mục đã xoá.': 'Programmes, branches, bands & thresholds, default deadlines, Case & SOS (view only — the system admin edits) and deleted items.',
+  'Chương trình, chi nhánh, band & ngưỡng, hạn mặc định, hạng mục, Case & SOS (chỉ xem — Quản trị hệ thống sửa) và mục đã xoá.': 'Programmes, branches, bands & thresholds, default deadlines, categories, Case & SOS (view only — the system admin edits) and deleted items.',
   'Menu Tài khoản › <b>Cấu hình hệ thống</b> — chỉ xem.': 'Account menu › <b>System settings</b> — view only.',
   'Hạn mặc định cho biết hạn bạn trả lời thẻ duyệt; chương trình: môn học của KET / PET mặc định L · S · R · W.': 'Default deadlines show how long you have to answer approval cards; programmes: the subjects of KET / PET default to L · S · R · W.',
   'Các tab của trang ở hàng này.': 'The page\'s tabs in this row.',
