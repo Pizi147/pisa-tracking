@@ -149,4 +149,64 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
     const [a, b, hop] = ghiChung([{}, {}, { phoi_hop_id: viecHop() }]);
     bang([ndCua(a), ndCua(b), ndCua(hop)], [[a, b], [a, b], []], 'nội dung');
   }));
+
+  /* ------------------------------------------------------------------ Việc 5 · sửa kết quả PA có Hoàn tác */
+  console.log('\nĐỢT 27 — Việc 5: hoàn tác một lần SỬA kết quả PA trả về bản trước');
+  const GV = P.lrTeacher, LOP = get("SELECT id FROM classes WHERE code = 'MB FT 101'").id as number;
+  /** Case GV báo + PA Tutor đang chạy, tới kỳ ghi, đã có một lần ghi 2 dòng Tutor. */
+  const paDaGhi = () => {
+    const sid = Number(chay(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at)
+      VALUES ('PISA-D27-5', 'Hoc vien D27', 'hoc vien d27', (SELECT branch_id FROM classes WHERE id = ?), 'active', ?)`, LOP, TODAY).lastInsertRowid);
+    chay("INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?, ?, 'active', ?, ?)", sid, LOP, addDays(TODAY, -30), TODAY);
+    chay("INSERT INTO learning_cycles (student_id, seq, route, started_at, status, created_at) VALUES (?, 1, 'LT1', ?, 'active', ?)", sid, addDays(TODAY, -30), TODAY);
+    const caseId = cases.reportIssue(GV, { studentId: sid, topic: 'listening', title: 'Nghe sót số liệu', summary: 'Section 1–2 sai 6/20 câu điền số, nhầm 15 và 50.',
+      primaryCode: d.issuesForTopic('listening')[0].code, idempotencyKey: `d27-5-${sid}` }).id as number;
+    const r = cases.recordIntervention(GV, caseId, { kind: 'tutor', description: 'Tutor Listening 1-1', soBuoi: null, status: 'started', startedDate: addDays(TODAY, -7) });
+    const iv = Math.max(...r.interventions.map((i: any) => i.id));
+    chay('UPDATE case_interventions SET action_due = ? WHERE id = ?', addDays(TODAY, 1), iv);
+    xoaNho();
+    cases.updateResult(GV, iv, { decision: 'keep', outcome: 'improved', note: 'Hai buổi tutor, đúng thêm 3 câu', remainingIssue: 'Số có hai chữ số', observedOn: TODAY, soBuoi: 2, buoiDuKien: 3,
+      buoi: [{ tutor: 'Cô Hà', nhanXet: 'Chữa Section 3 điền bảng, đúng 9/13', soBuoi: 1, danhGia: 4 }, { tutor: 'Thầy Nam', nhanXet: 'Nghe lại Part 2, chép chính tả', soBuoi: 1 }] });
+    xoaNho();
+    return iv as number;
+  };
+  const lanMoi = (iv: number) => get('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?', iv).id as number;
+  /** Mọi thứ của lần ghi mà người dùng thấy: dòng ghi, dòng Tutor, PA, Case, số lần ghi, mốc Hành trình. Bỏ id và giờ máy ghi. */
+  const chup = (iv: number) => {
+    xoaNho();
+    const bo = (r: any) => Object.fromEntries(Object.entries(r).filter(([k]) => !['id', 'followup_id', 'created_at', 'updated_at', 'ghi_luc'].includes(k)));
+    const f = lanMoi(iv);
+    return { f: bo(get('SELECT * FROM case_followups WHERE id = ?', f)), buoi: all('SELECT * FROM case_followup_buoi WHERE followup_id = ? ORDER BY buoi_so', f).map(bo),
+      iv: bo(get('SELECT * FROM case_interventions WHERE id = ?', iv)), tt: get('SELECT c.status s FROM sos_cases c JOIN case_interventions i ON i.case_id = c.id WHERE i.id = ?', iv).s,
+      n: get('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?', iv).n, ht: get("SELECT detail FROM journey_events WHERE ref_table = 'case_followups' AND ref_id = ?", f)?.detail };
+  };
+  /** Như web: mở form Sửa → gửi bản mới → bấm Hoàn tác (thân cũ vào lần ghi mới nhất). */
+  const suaRoiHoanTac = (moi: Record<string, unknown>) => {
+    const iv = paDaGhi(), truoc = chup(iv);
+    const g = cases.moSuaKetQua(GV, lanMoi(iv));
+    const than = { decision: g.giaTri.decision, outcome: g.giaTri.outcome, note: g.giaTri.note, observedOn: TODAY, soBuoi: 2, buoiDuKien: 3, buoi: g.giaTri.buoi, ...moi };
+    const ct = cases.suaKetQua(GV, g.followupId, than);
+    const giua = chup(iv);
+    assert(JSON.stringify(giua) !== JSON.stringify(truoc), 'tiền đề: bản sửa phải khác bản trước');
+    const cu = d.thanHoanTacSua(g.pa, g.giaTri, than, ct.status !== g.ttCase);
+    assert(cu, 'có nút Hoàn tác');
+    cases.suaKetQua(GV, lanMoi(iv), JSON.parse(JSON.stringify(cu)));
+    bang(chup(iv), truoc, 'sau Hoàn tác');
+    return giua;
+  };
+  check('D27-5a · sửa chữ rồi Hoàn tác → dòng ghi, dòng Tutor, PA, Hành trình y như trước', () => thu(() => {
+    suaRoiHoanTac({ note: 'Bản sửa nhầm của tuần này', remainingIssue: undefined, soBuoi: 1, buoiDuKien: null, buoi: [{ tutor: 'Cô Mai', nhanXet: 'Bản sửa nhầm của tuần này', soBuoi: 1 }] });
+  }));
+  check('D27-5b · đổi kết quả / quyết định rồi Hoàn tác → kết quả, hạn kỳ kế, dòng Tutor về như trước, không thêm lần ghi', () => {
+    thu(() => bang(suaRoiHoanTac({ outcome: 'unchanged' }).f.outcome, 'unchanged', 'đổi kết quả'));
+    thu(() => bang(suaRoiHoanTac({ decision: 'end', completedOn: TODAY }).iv.status, 'completed', 'đổi thành Kết thúc PA'));
+  });
+  check('D27-5c · Mini Test, Điều chỉnh, Thay PA, Xin hỗ trợ, đề xuất PA (bản cũ hoặc bản mới), Case đổi trạng thái → không có nút', () => {
+    const g = { outcome: 'improved', decision: 'keep', note: 'Đúng thêm 3 câu', remainingIssue: '', decisionNote: '', observedOn: TODAY, completedOn: null, soBuoi: 2, nguoiDay: null, adjust: null, newPlan: null, miniTest: null };
+    const nut = (cu: object, moi: object = { decision: 'keep' }, doi = false) => !!d.thanHoanTacSua({ kind: 'bo_tro' }, { ...g, ...cu }, moi, doi);
+    bang([nut({}), nut({ decision: 'end', completedOn: TODAY })], [true, true], 'bản thường có nút');
+    const kem = [{ miniTest: { tyLe: 80, ngay: TODAY } }, { decision: 'adjust' }, { decision: 'replace' }, { decision: 'ask_manager' }, { adjust: { soBuoi: 3 } }, { newPlan: { kind: 'tutor' } }, { deXuatPa: { kind: 'tutor' } }];
+    bang([kem.map((x) => nut(x)), kem.map((x) => nut({}, x)), nut({}, { decision: 'keep' }, true)], [kem.map(() => false), kem.map(() => false), false], 'không có nút');
+    assert(/hoanTac: sua \? \(fMoi && thanCu/.test(doc('web/src/modules/cases/CapNhatTuan.tsx')), 'web dùng đúng hàm này');
+  });
 }

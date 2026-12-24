@@ -5342,7 +5342,7 @@ export function moSuaKetQua(p: Principal, followupId: number) {
   const daDay = Number((conn.prepare('SELECT COALESCE(SUM(so_buoi), 0) n FROM case_followups WHERE intervention_id = ? AND id != ?').get(iv.id, f.id) as any).n);
   const pm = x.paMoi;
   return {
-    followupId: f.id as number, caseId: f.case_id as number, chan: x.chanDoi,
+    followupId: f.id as number, caseId: f.case_id as number, ttCase: x.c.status as string, chan: x.chanDoi,
     pa: {
       id: iv.id as number, kind: iv.kind as string, description: (truoc.description ?? null) as string | null, performer: (truoc.performer ?? null) as string | null,
       performerUserId: (truoc.performerUserId ?? null) as number | null,
