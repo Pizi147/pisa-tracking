@@ -814,21 +814,29 @@ export async function runPrN434Tests(t: any) {
       boThiThat(); lenSos();
       const t = tuyen(), ds = t.buoc.filter((b: any) => b.khoa !== 'len_sos');
       assert(ds.length === 1 && ds[0].ten === 'Chọn bước phối hợp' && ds[0].trangThai === 'dang' && ds[0].laToi && ds[0].han === d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 1) && !ds[0].cungLuc, `chưa chọn: ${JSON.stringify(ds)}`);
+      const nguoiHop = cb.xemChon(gv, dongChon().id).buoc.find((b: any) => b.kind === MEETING).nguoi[0].ten;   // người chưa nhận việc vẫn ghi tên như lúc chọn
+      const gvc = giao.xemGiaoViec(gv, 'phoi_hop', dongChon().id);
+      assert(gvc.chonBuoc === dongChon().attempt_id && !gvc.choBo, `mở từ hồ sơ không ra khối chọn bước: ${gvc.chonBuoc}`);
       const the = choDuyet();
       const xem = (p = gv) => { const x = tuyen(p), b = x.buoc.filter((y: any) => y.khoa !== 'len_sos'); return { x, dau: b[0], bo: b.find((y: any) => y.them?.choBo), con: b.slice(1) }; };
       const { x, dau, bo, con } = xem();
       assert(dau.ten === 'Chọn bước phối hợp' && dau.trangThai === 'xong' && dau.chiTiet === `${KS.length - 1}/${KS.length} bước` && dau.nguoi === gv.fullName && dau.laToi && dau.ngay === d.ngayTheoGioVN(new Date().toISOString()) && !dau.cungLuc, `bước đầu: ${JSON.stringify(dau)}`);
-      assert(bo && bo.trangThai === 'tam_dung' && bo.chiTiet === 'Chờ Head duyệt bỏ' && bo.han === null && bo.viec?.id === buoc(MEETING).id, `bước chờ duyệt: ${JSON.stringify(bo)}`);
+      assert(bo && bo.trangThai === 'tam_dung' && bo.chiTiet === 'Chờ Head duyệt bỏ' && bo.han === null && bo.viec?.id === buoc(MEETING).id && bo.nguoi === nguoiHop, `bước chờ duyệt: ${JSON.stringify(bo)}`);
       assert(JSON.stringify(bo.them.choBo) === JSON.stringify({ yc: the.id, han: the.han_duyet, lyDo: LY, xin: luot.gvcn }), `thẻ ở bước: ${JSON.stringify(bo.them.choBo)}`);
       assert(con.filter((b: any) => !b.them?.choBo).every((b: any) => b.trangThai === 'dang'), 'bước còn tích không chạy');
+      assert(giao.xemGiaoViec(gv, 'phoi_hop', buoc(MEETING).id).choBo === true, 'panel của bước chờ duyệt vẫn ghi "Đã bỏ"');
+      assert(!/Chọn bước phối hợp/.test(x.cha.moTa ?? '') && /GVCN:/.test(x.cha.moTa ?? ''), `mô tả việc chính: ${x.cha.moTa}`);
       const dem = con.filter((b: any) => !b.them?.choBo && !(b.cha && b.cungLuc)).length;
       assert(x.xong === 0 && x.tong === dem && x.buoc.filter((b: any) => b.khongDem).length === 2, `Xong ${x.xong}/${x.tong}, cần 0/${dem}`);
+      assert(x.soDang === dem, `"+n bước" ở hồ sơ đếm cả bước chờ duyệt bỏ: ${x.soDang}, cần ${dem}`);
       const r = dongSos(luot.gvcn)[0];
       assert(r.conXong === 0 && r.conTong === dem, `dòng Công việc ${r.conXong}/${r.conTong}`);
       assert(xem(loadPrincipal(luot.tvv)).dau.nguoi === gv.fullName, 'TVV không thấy ai chọn');
       goi(() => yc.duyetYeuCau(head, the.id));
       const sau = tuyen();
       assert(sau.buoc.find((b: any) => b.viec?.id === buoc(MEETING).id && b.viec?.loai === 'phoi_hop')?.trangThai === 'bo' && sau.tong === dem, `đã duyệt: ${sau.xong}/${sau.tong}`);
+      const tenBo = (t: any) => t.buoc.find((b: any) => b.viec?.id === buoc(MEETING).id && b.viec?.loai === 'phoi_hop')?.ten;
+      assert(tenBo(sau) === tenBo(x), `duyệt xong tên bước đổi: "${tenBo(x)}" → "${tenBo(sau)}"`);
     });
     thu(() => {   // tích hết · máy mở · lượt cũ
       boThiThat(); lenSos(); mo(gv);

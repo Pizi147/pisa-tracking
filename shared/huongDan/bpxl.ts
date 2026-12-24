@@ -32,7 +32,7 @@ export const HD_BPXL: HuongDan = {
     {
       id: 'xep-lich-hop', ten: 'Xếp lịch họp Meeting CX/GĐCN', nhom: 'lich', tab: 'bao-ph',
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Phối hợp SOS', duong: CV },
-      khiCo: 'HV lên SOS sau lượt Mock: việc sinh ngay, cùng lúc với việc của người khác.',
+      khiCo: 'HV lên SOS sau lượt Mock: việc đến khi GVCN mở tuyến, cùng lúc với việc của người khác.',
       buoc: ['Mở <b>Công việc › Ý thức & phối hợp › Phối hợp SOS</b>, bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b>.', 'Ghi ngày giờ họp nếu muốn; GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.'],
       xong: 'Phần Xếp lịch họp Hoàn thành; GĐCN/CX ghi kết quả họp và Trao đổi với PH (TVV) không chờ.',
       sai: 'Bấm <b>Hoàn tác</b> hoặc sửa rồi lưu lại.',

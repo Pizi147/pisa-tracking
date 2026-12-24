@@ -131,6 +131,7 @@ const HD_QL_DAY: HuongDan = {
       loiTat: ['ho-so-lop', 'ho-so-hv', 'p-phoi-hop'], cung: 'mở cùng danh sách phối hợp.',
       buoc: ['Mở <b>Công việc</b>, tab <b>Ý thức & phối hợp</b>, mục <b>Phối hợp SOS</b>: mỗi dòng một lớp; chọn <b>Tất cả</b> để thấy mọi GVCN.',
         'Bấm <b>Xác nhận</b> ở dòng HV, ghi nội dung, <b>Lưu</b> — Head sửa được việc GVCN.',
+        'Bước GVCN bỏ khi mở tuyến: <b>Duyệt</b> hoặc <b>Từ chối</b> ở <b>Chờ duyệt</b>; quá hạn chưa trả lời thì bước đó bỏ.',
         'Meeting CX / GĐCN: TVV báo gia đình rồi ghi kết quả; bạn đọc ở cột Kết quả.'],
       tuKhac: ['phối hợp', 'sos', 'meeting', 'gvcn', 'coordination'],
     },

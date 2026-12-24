@@ -48,15 +48,20 @@ export function xemChon(p: Principal, id: number): { updatedAt: string | null; b
   const ra = { updatedAt: r.updated_at ?? null, boThang: boThang(p, r), duocChon: false, buoc: [] as BuocChon[] };
   if (r.status !== 'pending' || daChonBuoc(cacDong(r.attempt_id))) return ra;
   try { requireLam(p, r); ra.duocChon = true; } catch (e: any) { if (e?.status !== 403) throw e; }
-  const { kinds, thiGan } = bangCuaLuot(r), sid = r.student_id as number;
+  const { kinds, thiGan } = bangCuaLuot(r), nguoi = nguoiBuoc(r.student_id, kinds);
+  ra.buoc = kinds.map((kind, i) => ({ kind, ten: tenViec(kind, r.pb_moc ?? null), nguoi: nguoi[i], tich: !thiGan.has(kind), thiGan: thiGan.has(kind) }));
+  return ra;
+}
+
+/** Ai sẽ nhận từng bước (Meeting: người xếp lịch, rồi người ghi kết quả). */
+function nguoiBuoc(sid: number, kinds: readonly string[]): BuocChon['nguoi'][] {
   const g = gvcnCuaEm(sid, demoToday());
   const hv = db().prepare('SELECT consultant_user_id AS tvv, branch_id AS cn FROM students WHERE id = ?').get(sid) as { tvv: number | null; cn: number | null };
   const cn = g.branchId ?? hv.cn;
   const ids = kinds.map((k) => (laMeetingCx(k) ? ['xep_lich', 'ket_qua'].map((phan) => nguoiMeeting(phan, cn, chonNguoiLuat(phan, cn, sid, g.lopId), hv.tvv).u)
     : laViecTvvBaoPh(k) ? nguoiGiuBaoPh(sid).slice(0, 1) : [g.gvcn]));
   const ten = new Map((db().prepare('SELECT id, full_name AS ten FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(ids.flat().filter(Boolean))) as { id: number; ten: string }[]).map((u) => [u.id, u]));
-  ra.buoc = kinds.map((kind, i) => ({ kind, ten: tenViec(kind, r.pb_moc ?? null), nguoi: ids[i].flatMap((u) => ten.get(u!) ?? []), tich: !thiGan.has(kind), thiGan: thiGan.has(kind) }));
-  return ra;
+  return ids.map((x) => x.flatMap((u) => ten.get(u!) ?? []));
 }
 
 /** Bước bị bỏ + lý do từ web. Meeting máy bỏ sẵn vì thi gần không cần lý do. */
@@ -111,7 +116,8 @@ export function moTuyen(p: Principal, id: number, body: { updatedAt?: unknown; b
       .run(a.id, ten(kinds.filter((k) => bo.has(k))), ten(kinds.filter((k) => !bo.has(k))), p.userId, luc).lastInsertRowid);
     let yc: number | null = null;
     if (cho.length) {
-      const buoc: BuocXinBo[] = cho.map((k) => ({ id: sau.find((x) => x.kind === k).id, ten: tenViec(k, r.pb_moc ?? null), lyDo: lyDo.get(k)! }));
+      const nguoi = trongBoNho(() => nguoiBuoc(r.student_id, cho));
+      const buoc: BuocXinBo[] = cho.map((k, i) => ({ id: sau.find((x) => x.kind === k).id, ten: tenViec(k, r.pb_moc ?? null), lyDo: lyDo.get(k)!, nguoi: nguoi[i][0] ?? null }));
       yc = taoYeuCau(conn, { loai: 'bo_buoc_sos', doiTuongLoai: DOI_TUONG_BO, doiTuongId: id, hocVienId: r.student_id, nguoiXin: p.userId, lyDo: chuBuocXinBo(buoc),
         duLieu: { attemptId: a.id, mt: a.attempt_no, buoc } });
       if (yc === null) throw conflict('Bước bị bỏ đang chờ Head duyệt — tải lại.');

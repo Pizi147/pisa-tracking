@@ -39,7 +39,7 @@ import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
 import { chaCuaLuot, type ChaSos } from './sosCha.ts';
-import { DOI_TUONG_BO, daChonBuoc, diemSosLuot } from './phoiHop.ts';
+import { DOI_TUONG_BO, daChonBuoc, diemSosLuot, type BuocXinBo } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
 import { chiTietCaseMo, viecTiepNguoi } from '../cases/caseLop.ts';
 import { viecBanGiao, type ViecBanGiao } from '../classes/banGiao.ts';
@@ -519,7 +519,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     /* N434: dòng chọn = bước ĐẦU của tuyến — đang chờ GVCN chọn, hoặc đã xong (ai chọn · mấy bước · ngày). Lượt cũ không có. */
     const chon = luot.find((x) => laChonBuoc(x.kind)), daMo = !!chon && daChonBuoc(luot);
     const the = chon?.the ? JSON.parse(chon.the) as [number, string | null, number, string] : null;
-    const boCho = new Map<number, string>(the ? (JSON.parse(the[3]).buoc as { id: number; lyDo: string }[]).map((b) => [b.id, b.lyDo]) : []);
+    const boCho = new Map((the ? JSON.parse(the[3]).buoc as BuocXinBo[] : []).map((b) => [b.id, b]));
     const choBo = (x: any) => x.status === 'removed' && x.remove_reason_code === LY_DO_CHO_DUYET_BO;
     if (chon && chon.status !== 'removed') {
       const g = giuGvcn(chon), k = { khoa: `x${chon.id}`, ten: 'Chọn bước phối hợp' };
@@ -547,8 +547,9 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         continue;
       }
       if (choBo(x)) {   // N434: chờ Head / GĐCN duyệt bỏ — chưa chạy, không đếm
+        const b = boCho.get(x.id);
         t.buoc.push(buoc({ khoa, ten: laViecTvvBaoPh(x.kind) ? tenBp : tenViec(x.kind, x.pb_moc ?? null), trangThai: 'tam_dung', chiTiet: DN_BO, cungLuc: song, khongDem: true, viec: { loai: 'phoi_hop', id: x.id },
-          ...(the && boCho.has(x.id) ? { them: { choBo: { yc: the[0], han: the[1], lyDo: boCho.get(x.id)!, xin: the[2] } } } : {}) }));
+          ...(the && b ? { nguoi: b.nguoi?.ten ?? null, ids: b.nguoi ? [b.nguoi.id] : [], them: { choBo: { yc: the[0], han: the[1], lyDo: b.lyDo, xin: the[2] } } } : {}) }));
         continue;
       }
       const lam = x.status === 'done' ? (x.performed_by ? [x.performed_by] : giuGvcn(x).ids) : [];
@@ -561,7 +562,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       /* N434: Meeting bị bỏ ngay lúc chọn bước cũng chưa có phần nào → cùng một bước ✕. */
       const boTruocHop = laMeetingCx(x.kind) && x.status === 'removed' && !String(x.remove_reason_code ?? '').startsWith('system') && !ds(x.mp).length;
       if (thiGan(x) || boTruocHop) {
-        t.buoc.push(buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: boTruocHop ? daBoVi(x.remove_reason_code, x.remove_reason_text) : `Đã bỏ · ${COORDINATION_REMOVE_REASON_LABEL.system_thi_gan}`, ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
+        t.buoc.push(buoc({ khoa, ten: boTruocHop ? ten : tenB, trangThai: 'bo', chiTiet: boTruocHop ? daBoVi(x.remove_reason_code, x.remove_reason_text) : `Đã bỏ · ${COORDINATION_REMOVE_REASON_LABEL.system_thi_gan}`, ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
         t.buoc.at(-1)!.pt = ptX;
         t.buoc.at(-1)!.docRieng = (p) => giuBuoc(p, t, t.buoc.find((b) => b.khoa === khoa)!) || theoDoiCon(p, t.cn, `phoi_hop:${x.id}`);
         continue;
@@ -994,7 +995,8 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
       coNoiDung: duoc, khongQuyen: co && !duoc, ...(duoc ? { noiDung: nd!, ...(nhanNd ? { nhanNd } : {}) } : {}), ...(them && doc ? { them } : {}) };   // S11: trường riêng cùng quyền đọc nội dung
   });
   const chinh = t.buoc.filter(khongPhaiCon);
-  const dang = chinh.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung');
+  const moHet = chinh.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung'), dangChay = moHet.filter((b) => !b.khongDem);
+  const dang = dangChay.length ? dangChay : moHet;   // N434: bước chờ duyệt bỏ không tính là bước đang chạy, trừ khi chỉ còn nó
   const cuaToi = dang.find((b) => b.ids.includes(p.userId));
   const dau = cuaToi ?? (dang.length === 1 ? dang[0] : null);
   const ketThuc = !chinh.some((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho');

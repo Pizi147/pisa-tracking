@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, useRef, useState, type ReactNode } 
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
+import { DaiChoBo } from './DaiChoBo.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
@@ -19,7 +20,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { kemGio } from '../../../../shared/domain/hienThiNgay.ts';
 import { useSession } from '../../lib/session.tsx';
 import {
-  COORDINATION_USER_REMOVE_REASONS, GHI_CHU_MEETING_TOI_THIEU, LY_DO_THI_GAN, chuDiem, laMeetingCx, loiLyDoBo,
+  COORDINATION_USER_REMOVE_REASONS, GHI_CHU_MEETING_TOI_THIEU, LY_DO_CHO_DUYET_BO, LY_DO_THI_GAN, chuDiem, laMeetingCx, loiLyDoBo,
   mucHan, ngay as ngayHien, hoanTacXacNhanDuoc, datTheSos, mucDiem, nhanDocTheSos, chuBiHuy, type NguoiChon, soTenViet, HIEN_PH } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import type { CoordAction, CoordTurn, PhanMeetingTom } from './PhoiHopSosSection.tsx';
@@ -211,7 +212,7 @@ function DongPhoiHop({ d, tvv, noi, vua, onVua, onChanged, gop = false }: {
         <>
           <span role="cell" className={`${O} max-sm:order-3`}>
             {a.status === 'removed' && !tvv ? (
-              <span className="grid justify-items-start gap-0.5 text-[13px] text-dim"><span className="font-semibold">{t('Đã bỏ')}</span>{a.removeReasonLabel && <span>{a.removeReasonLabel}</span>}</span>
+              <span className="grid justify-items-start gap-0.5 text-[13px] text-dim"><span className="font-semibold">{a.removeReasonCode === LY_DO_CHO_DUYET_BO ? t('Tạm dừng') : t('Đã bỏ')}</span>{a.removeReasonLabel && <span>{a.removeReasonLabel}</span>}</span>
             ) : tvv || a.status === 'done' ? (
               <span className="grid justify-items-start gap-0.5">
                 <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-ok">✓ {a.performedOn ? ngayHien(a.performedOn) : ''}{vua && !tvv ? ` · ${t('Bạn')}` : ''}</span>
@@ -423,27 +424,8 @@ export const nhanBo = (a: CoordAction): string | null =>
 
 /** N170: thẻ "Chờ Head duyệt bỏ · hết dd/mm · lý do" trên dòng việc (mẫu thẻ chờ xoá Case) — người gửi Rút lại (Hoàn tác ngắn). */
 export function TheDeNghiBo({ a, onXong }: { a: CoordAction; onXong: () => void }) {
-  const toast = useToast();
-  const toi = useSession().session?.user?.id ?? null;
-  const [busy, setBusy] = useState(false);
   const dn = a.deNghiBo;
-  if (!dn) return null;
-  const xong = () => { invalidate('/yeu-cau'); invalidate('/my-work'); invalidate('/tuyen'); onXong(); };   // + bước Tuyến "Chờ Head duyệt bỏ"
-  const rut = async () => {
-    setBusy(true);
-    try {
-      await api.post(`/yeu-cau/${dn.id}/rut`);
-      toast.hoanTac(t('Đã rút đề nghị bỏ'), () => void api.post(`/yeu-cau/${dn.id}/rut/hoan-tac`).then(xong, (e: any) => toast.push('error', e?.message ?? t('Không lưu được'))),
-        { key: `de-nghi-bo:${a.id}` });
-      xong();
-    } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
-  };
-  return (
-    <span className="cho-xoa w-full">
-      <span><b>{t('Tạm dừng · chờ Head duyệt bỏ')}</b>{dn.han ? ` · ${t('hết {ngay}', { ngay: `${dn.han.slice(8, 10)}/${dn.han.slice(5, 7)}` })}` : ''}{dn.lyDo ? ` · ${dn.lyDo}` : ''}</span>
-      {dn.nguoiXin === toi && <span className="phai"><button type="button" className="link-nho min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void rut()}>{busy ? t('Đang lưu…') : t('Rút lại')}</button></span>}
-    </span>
-  );
+  return dn ? <DaiChoBo yc={dn.id} han={dn.han} lyDo={dn.lyDo} xin={dn.nguoiXin} nhan={t('Tạm dừng · chờ Head duyệt bỏ')} onXong={onXong} /> : null;
 }
 
 /**
@@ -606,7 +588,7 @@ function KhoiLuot({ luot, cot1, vuaLuu, vua, onChanged, onGoAcademic, khongMo, p
 /** "2026-11-26 17:30" → "26/11/2026 17:30" (giờ tuỳ chọn, N58). */
 const ngayGio = (s: string) => `${ngayHien(s.slice(0, 10))}${s.length > 10 ? ` ${s.slice(11, 16)}` : ''}`;
 const DAM = 'font-semibold text-[color:var(--text)]';
-const daBo = (a: CoordAction) => <>{t('Đã bỏ')}{a.removeReasonLabel ? ` · ${a.removeReasonLabel}` : ''}</>;
+const daBo = (a: CoordAction) => <>{a.removeReasonCode === LY_DO_CHO_DUYET_BO ? t('Tạm dừng') : t('Đã bỏ')}{a.removeReasonLabel ? ` · ${a.removeReasonLabel}` : ''}</>;
 
 /** MỘT việc ở hồ sơ (v23 `.ph-dong`; khối < 760 px — 375 — xếp tên + hạn / thanh chấm / nút thành ba hàng, Y3): tên + dòng phụ + kết quả · thanh chấm · hạn · nút (Xác nhận / Sửa) + ⋯. Form mở tại dòng, cả hàng. */
 function DongViecHoSo({ luot, a, vua, onVua, onChanged }: { luot: CoordTurn; a: CoordAction; vua: boolean; onVua: (co: boolean) => void; onChanged: () => void }) {

@@ -190,7 +190,7 @@ const rutDong = (id: number, now: string) => db().prepare(
           removed_by = NULL, removed_at = ?, updated_at = ? WHERE id = ?`).run(now, now, id);
 
 /** N434: các bước một thẻ "Bỏ bước SOS" đang xin bỏ (`du_lieu.buoc`) + chữ `ly_do` của thẻ (mỗi bước một dòng). */
-export type BuocXinBo = { id: number; ten: string; lyDo: string };
+export type BuocXinBo = { id: number; ten: string; lyDo: string; /** Người sẽ nhận bước (lúc chọn) — Tuyến ghi ở dòng tạm dừng. */ nguoi?: { id: number; ten: string } | null };
 export const chuBuocXinBo = (ds: readonly BuocXinBo[]): string => ds.map((b) => `${b.ten}: ${b.lyDo}`).join('\n');
 /** Lấy một bước khỏi thẻ đang chờ của lượt; trả số bước còn lại (0 → thẻ giữ chữ cũ, nơi gọi / lượt quét đóng nó). TRONG tx. */
 export function goBuocKhoiThe(attemptId: number, id: number): number {
@@ -606,7 +606,7 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
     const hopVoi = x.kind === 'cx_meeting_family' ? 'HV và PH' : 'HV';
     if (laViecTvvBaoPh(x.kind)) them('TVV', 'Trao đổi với Phụ huynh HV');
     else if (laMeetingCx(x.kind)) { if (x.status !== 'removed') them('CX/GĐCN', `Lên lịch meeting với ${hopVoi} để nắm nguyện vọng, khó khăn và thống nhất định hướng hỗ trợ`); if (buocTvvViec(x)) them('TVV', 'Trao đổi với Phụ huynh HV'); }
-    else them('GVCN', ten);
+    else if (!laChonBuoc(x.kind)) them('GVCN', ten);   // N434: bước chọn ở Tuyến, không phải việc phối hợp để mô tả
     viecTheoVai.set(x.attempt_id, m);
   }
   const homNay = demoToday();
