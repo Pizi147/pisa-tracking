@@ -15,7 +15,7 @@ import { navOf } from '../platform/nav.ts';
 import { notify, notifyLo, writeAudit } from '../platform/audit.ts';
 import { DA_GUI_LAI } from '../platform/thongBao.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
-import { quetTheoMoc } from '../platform/mocHeThong.ts';
+import { quetGop, type ViecQuet } from '../platform/mocHeThong.ts';
 import { GhiDao, HOAN_TAC_PHUT, chupKhac, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import {
   PERMISSIONS, HEAD_DA_HUY, LOAI_NGUOI_XIN_SUA, LOAI_YC_META, LY_DO_RUT, LY_DO_HET_HAN_BO, LY_DO_TU_CHOT_Y_THUC, LY_DO_TU_DUYET, PHAN_LOAI_LABEL, TRAN_HANG_LOAT, demHop, duongHoSoHocVien, hanDuyetChuyenLop, hanDuyetMacDinh, laPhanLoai, laTuDuyet, duongThe,
@@ -229,43 +229,54 @@ export function chotYeuCau(
  * Không có gì để ghi thì không mở giao dịch.
  */
 export function quetYeuCau(homNay = demoToday()): void {
-  /* TL-NEN: quét theo mốc DB toàn hệ thống — ≥ 60 s, sau một lần ghi qua API, hoặc sang ngày (`quetTheoMoc`). */
-  quetTheoMoc('quet:yeu-cau', homNay, () => quetThat(homNay));
+  /* TL-NEN: quét theo mốc DB toàn hệ thống — ≥ 60 s, sau một lần ghi qua API, hoặc sang ngày (`quetGop`). */
+  quetGop([viecQuetYeuCau(homNay)], homNay);
+}
+/** Lượt quét này để gộp với lượt khác của cùng trang (`quetGop`, Đợt 28b). */
+export const viecQuetYeuCau = (homNay: string): ViecQuet => ({
+  khoa: 'quet:yeu-cau', chay: () => quetThat(homNay),
+  doc: [docTheChet, ...DINH_NGHIA_LOAI.filter((d) => d.quet).map((d) => () => d.quet!(db(), homNay)), () => docTuDuyet(homNay).length && tuDuyetTu(), () => docTheQuaHan(homNay)],
+});
+
+/** Thẻ "chết" (việc gốc không còn chờ). */
+function docTheChet(): any[] {
+  const coChet = DINH_NGHIA_LOAI.filter((d) => d.chet);
+  return coChet.length ? db().prepare(
+    `SELECT y.id, y.loai, y.doi_tuong_loai, y.doi_tuong_id, y.du_lieu FROM yeu_cau_duyet y
+        WHERE y.trang_thai = 'cho' AND (${coChet.map((d) => `(y.loai = ? AND (${d.chet!.sql}))`).join(' OR ')})`,
+  ).all(...coChet.map((d) => d.loai)) as any[] : [];
+}
+/** Thẻ quá hạn của loại tự đóng (`hetHan`). */
+function docTheQuaHan(homNay: string): any[] {
+  const coHet = DINH_NGHIA_LOAI.filter((d) => d.hetHan && (LOAI_YC_META as Record<string, LoaiYcMeta>)[d.loai]?.kieuNut !== 'nhac').map((d) => d.loai);
+  return coHet.length ? db().prepare(
+    `SELECT id, loai, doi_tuong_loai, doi_tuong_id, lop_id, hoc_vien_id, chi_nhanh_id, han_duyet, tao_luc FROM yeu_cau_duyet
+      WHERE trang_thai = 'cho' AND han_duyet IS NOT NULL AND han_duyet < ? AND loai IN (${coHet.map(() => '?').join(',')})`,
+  ).all(homNay, ...coHet) as any[] : [];
 }
 
+/* Đợt 28b: câu đọc đầu có thể đã gửi trước, nên có dòng thì đọc lại trong giao dịch rồi mới ghi. */
 function quetThat(homNay: string) {
   const conn = db();
-  const coChet = DINH_NGHIA_LOAI.filter((d) => d.chet);
-  if (coChet.length) {
-    const chet = conn.prepare(
-      `SELECT y.id, y.loai, y.doi_tuong_loai, y.doi_tuong_id, y.du_lieu FROM yeu_cau_duyet y
-        WHERE y.trang_thai = 'cho' AND (${coChet.map((d) => `(y.loai = ? AND (${d.chet!.sql}))`).join(' OR ')})`,
-    ).all(...coChet.map((d) => d.loai)) as any[];
-    if (chet.length) {
-      tx(() => {
-        for (const r of chet) {
-          chotYeuCau(conn, { loai: r.loai, doiTuongLoai: r.doi_tuong_loai, doiTuongId: r.doi_tuong_id }, 'tu_dong',
-            { lyDo: dinhNghiaCua(r.loai)!.chet!.lyDo });
-          dinhNghiaCua(r.loai)!.chet!.sau?.(r);
-        }
-      });
-    }
+  if (docTheChet().length) {
+    tx(() => {
+      for (const r of docTheChet()) {
+        chotYeuCau(conn, { loai: r.loai, doiTuongLoai: r.doi_tuong_loai, doiTuongId: r.doi_tuong_id }, 'tu_dong',
+          { lyDo: dinhNghiaCua(r.loai)!.chet!.lyDo });
+        dinhNghiaCua(r.loai)!.chet!.sau?.(r);
+      }
+    });
   }
   for (const d of DINH_NGHIA_LOAI) d.quet?.(conn, homNay);
   tuDuyetQuaHan(conn, homNay);
 
   /* PR-TB2 (N209 bảng 5): thẻ quá hạn đã ở Nhắc việc (đếm `quaHan`) — bỏ chuông duyet_qua_han; quét chỉ còn tự đóng loại có `hetHan`. */
-  const coHet = DINH_NGHIA_LOAI.filter((d) => d.hetHan && (LOAI_YC_META as Record<string, LoaiYcMeta>)[d.loai]?.kieuNut !== 'nhac').map((d) => d.loai);
-  if (!coHet.length) return;
-  const quaTat = conn.prepare(
-    `SELECT id, loai, doi_tuong_loai, doi_tuong_id, lop_id, hoc_vien_id, chi_nhanh_id, han_duyet, tao_luc FROM yeu_cau_duyet
-      WHERE trang_thai = 'cho' AND han_duyet IS NOT NULL AND han_duyet < ? AND loai IN (${coHet.map(() => '?').join(',')})`,
-  ).all(homNay, ...coHet) as any[];
+  const quaTat = docTheQuaHan(homNay);
   if (!quaTat.length) return;
-  const tu = tuDuyetTu(), qua = quaTat.filter((r) => !thuocTuDuyet(r, tu));   // N334: thẻ tự duyệt (kể cả thẻ đang lỗi) không tự đóng
-  if (!qua.length) return;
+  const tu = tuDuyetTu(), tuDong = (r: any) => !thuocTuDuyet(r, tu);   // N334: thẻ tự duyệt (kể cả thẻ đang lỗi) không tự đóng
+  if (!quaTat.some(tuDong)) return;
   tx(() => {
-    for (const r of qua) {
+    for (const r of docTheQuaHan(homNay).filter(tuDong)) {
       const def = dinhNghiaCua(r.loai)!;
       if (chotYeuCau(conn, { loai: r.loai, doiTuongLoai: r.doi_tuong_loai, doiTuongId: r.doi_tuong_id }, 'tu_dong', { lyDo: def.hetHan! })) def.khiHetHan?.(r);
     }
@@ -313,14 +324,17 @@ function nguoiTraLoi(r: any): { ai: 'Head' | 'người giao'; den: number[] } {
     return ds.length ? ds : [headNhan(cn)].filter((x): x is number => x != null);
   }))] };
 }
+function docTuDuyet(homNay: string): any[] {
+  const loai = DINH_NGHIA_LOAI.filter((d) => d.tuDuyetKhiHet).map((d) => d.loai);
+  return db().prepare(`SELECT * FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND han_duyet < ? AND loi_tu_duyet IS NULL AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id`)
+    .all(homNay, ...loai) as any[];
+}
 /**
  * Mỗi thẻ một giao dịch, đọc lại thẻ còn `cho` ngay trong giao dịch (Head bấm cùng lúc thì bỏ qua). Lỗi luật → cuộn lại, thẻ ở lại với `loi_tu_duyet`, báo MỘT
  * lần, không thử lại tới khi người gửi sửa. Lỗi máy → ghi log, lượt sau thử lại, không báo ai.
  */
 function tuDuyetQuaHan(conn: any, homNay: string): void {
-  const loai = DINH_NGHIA_LOAI.filter((d) => d.tuDuyetKhiHet).map((d) => d.loai);
-  const qua = conn.prepare(`SELECT * FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND han_duyet < ? AND loi_tu_duyet IS NULL AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id`)
-    .all(homNay, ...loai) as any[];
+  const qua = docTuDuyet(homNay);
   if (!qua.length) return;
   const tu = tuDuyetTu();
   let xong = 0;

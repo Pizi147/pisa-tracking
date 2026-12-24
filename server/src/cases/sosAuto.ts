@@ -337,10 +337,11 @@ export function apDungGiuPaGv(yc: { doi_tuong_id: number; du_lieu: string | null
 
 /** Quét (`quetYeuCau`): thẻ `giu_pa_gv` quá hạn (hết ngày gửi + 3) QL chưa trả lời → chốt theo PA của GV (`tu_dong`). Trả số thẻ. */
 export function quetGiuPaGv(conn: any, homNay: string): number {
-  const ds = conn.prepare(`SELECT id, doi_tuong_id, du_lieu FROM yeu_cau_duyet WHERE loai = 'giu_pa_gv' AND trang_thai = 'cho' AND han_duyet IS NOT NULL AND han_duyet < ?`).all(homNay) as any[];
+  const doc = () => conn.prepare(`SELECT id, doi_tuong_id, du_lieu FROM yeu_cau_duyet WHERE loai = 'giu_pa_gv' AND trang_thai = 'cho' AND han_duyet IS NOT NULL AND han_duyet < ?`).all(homNay) as any[];
+  let ds = doc();
   if (!ds.length) return 0;
   tx(() => {
-    for (const y of ds) {
+    for (const y of ds = doc()) {   // câu đầu có thể đã gửi trước (`quetGop`): đọc lại trong giao dịch
       apDungGiuPaGv(y, 'duyet', null);
       chotYeuCau(conn, { loai: 'giu_pa_gv', doiTuongLoai: 'intervention', doiTuongId: y.doi_tuong_id }, 'tu_dong',
         { lyDo: LY_DO_TU_CHOT_PA });

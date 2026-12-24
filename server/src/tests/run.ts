@@ -10636,6 +10636,9 @@ await runPrBoCucBTests({ check, assert } as any);
 /* Đợt 28a (N437): khuôn câu đọc dùng chung, lưu gửi gộp. */
 const { runPrDot28aTests } = bocTep('prDot28a', await import('./prDot28a.tests.ts'));
 await runPrDot28aTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 28b nửa đầu (N437): quét nền một lượt, Hoàn thành / Sửa chữ gửi gộp, Công việc ít lượt mạng. */
+const { runPrDot28b1Tests } = bocTep('prDot28b1', await import('./prDot28b1.tests.ts'));
+await runPrDot28b1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

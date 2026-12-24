@@ -178,7 +178,7 @@ const voiPh = <T,>(p: Principal, id: number, lam: () => T): T => { const vai = v
   return d;
 };
 import { metricResponse, metricSet, rowsFor, PA_CHUA_CO_KET_QUA } from '../worklist/metrics.ts';
-import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, viecCuaNguoi, type WorkItem } from '../worklist/mywork.ts';
+import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, viecCuaNguoi, viecQuetCua, type WorkItem } from '../worklist/mywork.ts';
 import { datKhanDong, ganKhanDuoc } from '../worklist/khanDong.ts';
 import { bangGvChiNhanh, hoSoGiaoVien, oHoSoGv, viecHoSoGv } from '../giaoVien/hoSo.ts';
 import { timGiaoVien } from '../giaoVien/phamVi.ts';
@@ -740,10 +740,11 @@ const viecCuaToi = (p: Principal, branchId: number | null | undefined) => ({
  */
 api.get('/my-work', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  lenhSvc.quetLenhDenHan();   // PR-CT: quyết định chuyển lớp tới Thứ Hai thì thi hành (chạy lặp an toàn)
   const p = principalOf(req);
   const branchId = qInt(req, 'branchId');
   const nguoi = thamSoNguoi(qStr(req, 'nguoi'));
+  /* PR-CT: quyết định chuyển lớp tới Thứ Hai thì thi hành (chạy lặp an toàn). Đợt 28b: chung lượt với các lượt quét của `myWork`. */
+  lenhSvc.quetLenhDenHan(undefined, viecQuetCua(p, { nguoi: nguoi === 'tat-ca' ? nguoi : undefined, ...(can(p, PERMISSIONS.WORK_VIEW, { anyScope: true }) ? {} : { chiNhom: NHOM_VIEC_TVV }) }));
   /* UI-CV-TVV: không có khu Công việc (TVV) → chỉ việc TVV của chính mình; không xem việc người khác. */
   if (!can(p, PERMISSIONS.WORK_VIEW, { anyScope: true })) {
     if (nguoi === 'tat-ca' || typeof nguoi === 'number') throw forbidden('Bạn chỉ xem được việc của mình.');

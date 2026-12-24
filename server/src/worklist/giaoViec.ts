@@ -2865,6 +2865,10 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
  * không rõ lúc đóng (NULL) giữ nguyên. Một câu đọc mỗi ngày (+1 câu xoá khi có dòng) — lượt quét ngày `quetLopTrong`.
  * ponytail: việc mở lại sau > 30 ngày mất người theo dõi thêm tay (theo dõi theo luật Head / CX tự thêm lại khi đồng bộ) — thêm cột "đóng lúc" chung nếu cần giữ.
  */
+const docKhungMo = () => db().prepare(LOAI_KHUNG.filter((l) => l !== 'ban_giao_gv').map((l) => `SELECT '${l}' AS loai, id AS id FROM ${BANG_KHUNG[l]} WHERE trang_thai = 'mo'`).join(' UNION ALL '))
+    .all() as { loai: LoaiKhung; id: number }[];
+/** Câu đọc của `dongKhungHetViec` cho `docTruoc` (hàm đó nuốt lỗi từng loại nên không khai thẳng được). */
+export const docTruocKhung = (): (() => unknown)[] => LOAI_KHUNG.map((l) => () => { const ids = docKhungMo().filter((r) => r.loai === l).map((r) => r.id); if (ids.length) docViecLo(l, ids); });
 /**
  * LPB-1 (N73 ⑤): việc khung tính khi đọc — việc HẾT (đã chốt ngày thi, chọn bước tiếp, đủ hồ sơ, xác nhận bàn giao, chốt lộ trình…) thì dòng bảng phụ còn 'mo'
  * → đóng `xong` (người theo dõi nhận tin "Xong", việc mở lại sau đó là đợt mới — `damBaoDong`). Lượt quét ngày (`quetLopTrong`); docViec mỗi dòng đang mở
@@ -2872,8 +2876,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
  * ponytail: việc hết rồi mở lại TRONG NGÀY (trước lượt quét) giữ người giao cũ — quét theo sự kiện ở từng đường ghi nếu cần chặt hơn.
  */
 export function dongKhungHetViec(): number {
-  const ds = db().prepare(LOAI_KHUNG.filter((l) => l !== 'ban_giao_gv').map((l) => `SELECT '${l}' AS loai, id AS id FROM ${BANG_KHUNG[l]} WHERE trang_thai = 'mo'`).join(' UNION ALL '))
-    .all() as { loai: LoaiKhung; id: number }[];
+  const ds = docKhungMo();
   let n = 0;
   const lo = new Map<string, Viec>();
   const loi = new Set<string>();

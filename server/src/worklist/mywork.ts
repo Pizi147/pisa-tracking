@@ -37,8 +37,8 @@ import { caseDangGiu, giuMatVai } from '../cases/hanChuyenLop.ts';
 import { keHoachMocQuyChe } from '../cases/sosAuto.ts';
 import { SQL_DOI_KHOP_CASE, SQL_GV_CU_GHI_PA, ctxSuaCaseNhieu, docNhapKetQua, hanGvCuTuNgayChuyen, suaDuocCase } from '../cases/cases.ts';
 import { sweepExpiredMoves } from '../fasttrack/absence.ts';
-import { quetYeuCau } from '../duyet/yeuCau.ts';
-import { bangChiNhanhNho, nhoThamChieu, quetTheoMoc } from '../platform/mocHeThong.ts';
+import { quetYeuCau, viecQuetYeuCau } from '../duyet/yeuCau.ts';
+import { bangChiNhanhNho, nhoThamChieu, quetGop, type ViecQuet } from '../platform/mocHeThong.ts';
 import { mtLichSuChuaNhap } from '../cham/canCham.ts';
 import { nguoiGiuYThuc, trangThaiYThuc, ungVienVaThe } from '../yThuc/trangThai.ts';
 import { viecThiThat } from '../loTrinh/thiThat.ts';
@@ -996,6 +996,20 @@ const NHOM_KHUNG: Record<LoaiKhung, WorkGroupKey> = {
 /** Việc khung người khác giao cho `uid` (`giaoBoi` chỉ có khi đã giao) · việc chính SOS giao cho `uid`. */
 const laKhungGiao = (it: WorkItem, uid: number) => it.ownerId === uid && (((!!it.khungViec || it.group === 'bo_sung_ho_so') && !!it.giaoBoi) || it.key.startsWith('sos_cha:'));
 
+/** RA-2711: thẻ dời lịch hết hạn duyệt + đợt Xử lý vi phạm đã hết. TL-NEN: theo mốc DB toàn hệ thống (60 s, sau ghi, sang ngày). */
+const viecQuetDoiQuaHan = (homNay: string): ViecQuet => ({ khoa: 'quet:doi-qua-han', doc: [() => dongXuLyHetDot(homNay)], chay: () => { sweepExpiredMoves(); dongXuLyHetDot(homNay); } });
+/**
+ * Đợt 28b (N437): các lượt quét mà `myWork(p, f)` sẽ làm — nơi gọi quét TRƯỚC khi đọc gì, chung một lượt mạng (`quetGop`). Cùng các nhánh trả sớm của `myWork`; sót
+ * một trường hợp thì `myWork` vẫn tự quét ở chỗ cũ, không mất lượt nào.
+ */
+export function viecQuetCua(p: Principal, f: { nguoi?: 'toi' | 'tat-ca'; chiNhom?: ReadonlySet<WorkGroupKey> } = {}): ViecQuet[] {
+  if (p.roleKeys.includes('scheduler')) p = boVaiBpxl(p);
+  if (coVaiCx(p)) p = f.nguoi === 'tat-ca' && phamViXemViec(p) ? nhinNhuQl(p) : boVaiCx(p);
+  if (!p.grants.length || (scopeFor(p, PERMISSIONS.ATTEMPT_VIEW).none && !p.roleKeys.includes('teacher'))) return [];
+  const homNay = demoToday();
+  return [viecQuetYeuCau(homNay), ...(f.chiNhom || phamViXemViec(p) === 'cham-diem' ? [] : [viecQuetDoiQuaHan(homNay)])];
+}
+
 export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi' | 'tat-ca'; chiNhom?: ReadonlySet<WorkGroupKey>;
   /** CHUONG-NHE: chỉ đọc lượt của các lớp này (+ lớp FT chấm S chéo `lopCheo`; [] → không đọc lượt). Không truyền = như cũ. */ classIds?: readonly number[];
   /** SUA-LOI-CV: việc Chấm Speaking chỉ tính lớp FT ở các chi nhánh này (QL xem việc GV — phạm vi người xem); null / không truyền = mọi chi nhánh. */ cnCheo?: readonly number[] | null;
@@ -1025,6 +1039,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const caTrang = !f.boGiao && !f.chiNhom && !!f.chiLop === !!f.classIds && p.roleKeys.some((k) => k === 'teacher' || k === 'manager' || k === 'system_admin');
   if (caTrang) docTruoc([docGiaoToi, phanCongDangHoatDong, allProgrammes, lopDayDu, () => caseDangGiu().theoCase.size && p.roleKeys.some((k) => k === 'manager' || k === 'system_admin') && giuMatVai(), giaoKhung, ghiDeHieuLuc, gioHanLo, tenGhiDeMap, nguoiQuanLy,
     () => hanTai('xu_ly_vi_pham', demoToday()), () => getConfig(KHOA_MOC_BC_PH_VIEC_GV)]);
+  /* Trước câu đọc thật đầu tiên. `/my-work` đã quét chung với `quetLenhDenHan` nên ở đây 0 câu; `viec-theo-em` quét tại đây. */
+  if (!f.boGiao && !f.chiKhung) quetGop(viecQuetCua(p, f), demoToday());
   const giao = f.boGiao ? [] : docGiaoToi()
     .filter((it) => !f.chiNhom || f.chiNhom === NHOM_VIEC_TVV || f.chiNhom.has(it.group));
   /* VAI-0 (N76b): Lead TVV giữ việc TVV của em chưa có TVV ở chi nhánh mình — grant "như CX" bị bỏ khỏi lượt chính (N52), nên đọc riêng bằng principal gốc và
@@ -1307,7 +1323,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
    */
   /* ponytail: dựng một phần (`chiNhom`) bỏ hai lời quét ghi này — GET đầy đủ kế tiếp quét. */
   if (!f.chiNhom) {
-    quetTheoMoc('quet:doi-qua-han', today, () => { sweepExpiredMoves(); dongXuLyHetDot(today); });   // RA-2711: + đợt Xử lý vi phạm đã hết   // TL-NEN: theo mốc DB toàn hệ thống (60 s, sau ghi, sang ngày)
+    quetGop([viecQuetDoiQuaHan(today)], today);
   }
 
   // ------------------------------------------- 2b. GHI KẾT QUẢ PA (K5-02, T75, §5.6; OV-12a: kỳ hai tuần) — một PA một dòng

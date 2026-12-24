@@ -1,5 +1,5 @@
-import { db } from '../db.ts';
-import { chuaGhiBang, coGhiTrongRequest, coNho, layMoc, nho, nhoTheoBang } from './nguCanhRequest.ts';
+import { db, docTruoc } from '../db.ts';
+import { chuaGhiBang, coGhiTrongRequest, coNho, datMoc, layMoc, nho, nhoTheoBang } from './nguCanhRequest.ts';
 import { BANG_THAM_CHIEU } from '../migrate/prTlNen.ts';
 
 /**
@@ -111,39 +111,69 @@ export const quetConHan = (khoa: KhoaQuet, homNay: string): boolean => {
   return !!q?.luc && q.ngay === homNay && Date.now() - Date.parse(q.luc) < QUET_DOC_MS;
 };
 
+/** Lượt quét mỗi ngày một lần: chỉ xét `ngay`, không xét 60 s. */
+const HANG_NGAY: KhoaQuet = 'quet:lop-trong';
+/** `doc`: các hàm chỉ đọc mà `chay` sẽ gọi (như ở `docTruoc`: không nuốt `DUNG_GOM`). `nuotLoi`: lỗi chỉ ghi log với tên này, không ném ra trang. */
+export type ViecQuet = { khoa: KhoaQuet; doc?: readonly (() => unknown)[]; chay: () => void; nuotLoi?: string };
+
 /**
- * Chạy lượt quét `fn` theo mốc DB, một lần mỗi request. Ngoài request có phiên (phép kiểm gọi thẳng, ops) → chạy thẳng.
- * Mốc còn hạn (cùng ngày, < 60 s) → bỏ qua, 0 câu. Còn lại nhận lượt bằng UPDATE có điều kiện: `changes = 1` mới quét — nhiều tiến trình
- * không quét trùng. Quét lỗi → trả mốc về NULL (lần sau thử lại), lỗi ném tiếp. Trả true khi đã quét.
+ * Đợt 28b (N437): mọi lượt quét của một trang — MỘT câu nhận các mốc hết hạn, MỘT lô `docTruoc` cho câu đọc đầu của chúng, rồi chạy lần lượt theo thứ tự đưa vào.
+ * Mốc còn hạn (cùng ngày, < 60 s) → bỏ qua, 0 câu. Nhận lượt bằng UPDATE có điều kiện: chỉ khoá trả về mới quét — nhiều tiến trình không quét trùng. Ngoài request
+ * có phiên (phép kiểm gọi thẳng, ops) → chạy thẳng. Lượt nào lỗi thì chỉ mốc của lượt đó về NULL (lần sau thử lại), các lượt khác vẫn chạy, rồi lỗi đầu tiên ném tiếp.
+ * Trả các khoá đã quét.
  */
-export function quetTheoMoc(khoa: KhoaQuet, homNay: string, fn: () => void): boolean {
-  return nho(`quet-moc:${khoa}:${homNay}`, () => {
-    const m = layMoc() as MocHeThong | undefined;
-    if (!m) { fn(); return true; }
-    const q = m.quet[khoa];
-    if (!q) { fn(); return true; }   // thiếu dòng mốc (DB dựng thiếu / bị xoá): quét như chưa có mốc — không bao giờ tắt hẳn lượt quét
-    const bayGio = Date.now();
-    if (quetConHan(khoa, homNay)) return false;
-    const conn = db();
+export function quetGop(viec: readonly ViecQuet[], homNay: string): ReadonlySet<KhoaQuet> {
+  const moc = layMoc() as MocHeThong | undefined;
+  /* Thiếu dòng mốc (DB dựng thiếu / bị xoá): quét như chưa có mốc — không bao giờ tắt hẳn lượt quét. */
+  const chay = new Set(viec.map((v) => v.khoa).filter((k) => !moc?.quet[k]));
+  const hoi = viec.map((v) => v.khoa).filter((k) => moc?.quet[k] && (k === HANG_NGAY ? moc.quet[k]!.ngay !== homNay : !quetConHan(k, homNay)));
+  const conn = db();
+  if (hoi.length) {
+    const bayGio = Date.now(), luc = new Date(bayGio).toISOString();
     /*
      * `RETURNING` qua `all()`, không `run()`: câu nhận lượt chỉ chạm `moc_he_thong` — không xoá bộ nhớ request, không tắt nhớ bảng tham chiếu.
      * Nhận lượt lỗi (khoá bận, Hrana…) → VẪN quét như trước PR (+ log): không bao giờ tắt quét âm thầm.
      */
-    let r: unknown[];
     try {
-      r = conn.prepare('UPDATE moc_he_thong SET luc = ?, ngay = ? WHERE khoa = ? AND (luc IS NULL OR ngay IS NOT ? OR luc < ?) RETURNING khoa')
-        .all(new Date(bayGio).toISOString(), homNay, khoa, homNay, new Date(bayGio - QUET_DOC_MS).toISOString()) as unknown[];
+      const r = conn.prepare(`UPDATE moc_he_thong SET luc = ?, ngay = ? WHERE khoa IN (${hoi.map(() => '?').join(',')})
+          AND (ngay IS NOT ? OR (khoa != '${HANG_NGAY}' AND (luc IS NULL OR luc < ?))) RETURNING khoa`)
+        .all(luc, homNay, ...hoi, homNay, new Date(bayGio - QUET_DOC_MS).toISOString()) as { khoa: KhoaQuet }[];
+      for (const x of r) chay.add(x.khoa);
     } catch (e) {
       console.error('[moc-quet] không nhận được lượt quét — vẫn quét', e);
-      r = [khoa];
+      for (const k of hoi) chay.add(k);
     }
-    if (r.length !== 1) return false;
-    try { fn(); } catch (e) {
-      conn.prepare('UPDATE moc_he_thong SET luc = NULL WHERE khoa = ?').run(khoa);
-      throw e;
+    /* Đã hỏi xong: khoá không nhận được là người khác vừa nhận — cả hai đều còn hạn với phần còn lại của request này. */
+    datMoc({ ...moc!, quet: { ...moc!.quet, ...Object.fromEntries(hoi.map((k) => [k, { luc, ngay: homNay }])) } });
+  }
+  if (!chay.size) return chay;
+  const lam = viec.filter((v) => chay.has(v.khoa));
+  docTruoc(lam.flatMap((v) => v.doc ?? []));
+  const hong: KhoaQuet[] = [];
+  let loi: { e: unknown } | null = null;
+  for (const v of lam) {
+    try {
+      if (moc?.quet[v.khoa]) v.chay();
+      else if (v.khoa === HANG_NGAY) quetMoiNgay(v.khoa, homNay, v.chay);   // chưa có dòng mốc: tự tạo, tự trả mốc khi lỗi
+      else nho(`quet-moc:${v.khoa}:${homNay}`, () => { v.chay(); return true; });
+    } catch (e) {
+      hong.push(v.khoa);
+      if (v.nuotLoi) console.error(v.nuotLoi, e); else loi ??= { e };
     }
-    return true;
-  });
+  }
+  if (hong.length && moc) {
+    const sau = layMoc() as MocHeThong;
+    datMoc({ ...sau, quet: { ...sau.quet, ...Object.fromEntries(hong.filter((k) => sau.quet[k]).map((k) => [k, { luc: null, ngay: null }])) } });
+    conn.prepare(`UPDATE moc_he_thong SET luc = CASE WHEN khoa = '${HANG_NGAY}' THEN luc END, ngay = CASE WHEN khoa = '${HANG_NGAY}' THEN NULL ELSE ngay END
+      WHERE khoa IN (${hong.map(() => '?').join(',')})`).run(...hong);
+  }
+  if (loi) throw loi.e;
+  return chay;
+}
+
+/** Một lượt quét lẻ theo mốc — như `quetGop`, một lần mỗi request. Trả true khi đã quét. */
+export function quetTheoMoc(khoa: KhoaQuet, homNay: string, fn: () => void): boolean {
+  return nho(`quet-moc:${khoa}:${homNay}`, () => quetGop([{ khoa, chay: fn }], homNay).has(khoa));
 }
 
 /**

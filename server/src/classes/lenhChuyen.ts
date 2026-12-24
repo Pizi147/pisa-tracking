@@ -7,7 +7,7 @@ import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, conflict, forbidde
 import { can, loadPrincipal, lopDayDu, require_, vaiDuocPhep, type Principal } from '../permissions.ts';
 import { LOI_LENH_HEAD, conChuyenLop, coTheChotLoTrinh, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
-import { quetTheoMoc } from '../platform/mocHeThong.ts';
+import { quetGop, type ViecQuet } from '../platform/mocHeThong.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
 import { mondayOf } from '../platform/week.ts';
 import { reviseTarget } from '../fasttrack/cycles.ts';
@@ -21,11 +21,11 @@ import { headCua as headNhan, headGdcnO, nguoiVaoLop } from '../worklist/nguoiNh
 import { classProgressMany, mocKetKhoa } from './schedule.ts';
 import { cuoiKhoaTheoHocVien, dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
 import { LOI_KHAC_CHI_NHANH, dongBoTuLenh } from './loTrinhTiep.ts';
-import { batDauHenDenHan } from '../loTrinh/buocTiep.ts';
-import { chayHenQuayLai } from '../students/trangThaiHv.ts';
-import { quetLopTrong } from './xoaKetThucLop.ts';
+import { batDauHenDenHan, docHenBatDau } from '../loTrinh/buocTiep.ts';
+import { chayHenQuayLai, docHenQuayLai } from '../students/trangThaiHv.ts';
+import { viecQuetLopTrong } from './xoaKetThucLop.ts';
 import { dongBoMt0 } from '../fasttrack/mt0.ts';
-import { quetDoiDenHan } from './phanCongGv.ts';
+import { docNhomDoi, QUET_DOI, quetDoiDenHan } from './phanCongGv.ts';
 import { dongBoKhungChuyenLop, dongBoLienPhongLenh, goTinGom, lenhVuaLuu } from './lienPhongBan.ts';
 import { gomChuongViecChinh } from '../worklist/tuyenChinh.ts';
 import { khacQuyetDinh } from './hoanTacLenh.ts';
@@ -860,13 +860,7 @@ type KetQuaThiHanh = { daChuyen: number; huy: number; loi: number };
  */
 export function thiHanhLenhDenHan(homNay = demoToday()): KetQuaThiHanh {
   const kq: KetQuaThiHanh = { daChuyen: 0, huy: 0, loi: 0 };
-  const conn = db();
-  /* Một câu rẻ NGOÀI tx: đường đọc không xin khoá ghi khi không có gì đến hạn. */
-  const nhom = conn.prepare(
-    `SELECT DISTINCT lop_nguon_id, tuan_bat_dau, boi_canh FROM lenh_chuyen_lop
-      WHERE trang_thai = 'cho' AND tuan_bat_dau <= ? AND (thu_ngay IS NULL OR thu_ngay < ?) ORDER BY tuan_bat_dau, lop_nguon_id LIMIT ?`,
-  ).all(homNay, homNay, NHOM_TOI_DA) as any[];   // ponytail: 40 nhóm/lượt (Q22), lượt quét sau làm tiếp
-  for (const g of nhom) {
+  for (const g of docNhomDenHan(homNay)) {
     try {
       tx(() => {
         const r = thiHanhMotNhom(g, homNay);
@@ -937,12 +931,20 @@ export function thiHanhLenhKhiQuayLai(sid: number, ngay: string): void {
   thongBaoNguoiRaLenh(r.loiDong.map((x) => ({ l: r.con.find((c) => c.id === x.id)!, vi: 'loi' as const, msg: x.loi })));
 }
 
+/** Một câu rẻ NGOÀI tx: đường đọc không xin khoá ghi khi không có gì đến hạn. */
+const docNhomDenHan = (homNay: string) => db().prepare(
+  `SELECT DISTINCT lop_nguon_id, tuan_bat_dau, boi_canh FROM lenh_chuyen_lop
+      WHERE trang_thai = 'cho' AND tuan_bat_dau <= ? AND (thu_ngay IS NULL OR thu_ngay < ?) ORDER BY tuan_bat_dau, lop_nguon_id LIMIT ?`,
+).all(homNay, homNay, NHOM_TOI_DA) as any[];   // ponytail: 40 nhóm/lượt (Q22), lượt quét sau làm tiếp
+
 /**
  * Quét khi đọc: một lần mỗi request GET — thêm 1 câu khi không có gì đến hạn. Lỗi thi hành không làm hỏng trang đang đọc.
- * TL-NEN: theo mốc DB toàn hệ thống (`quetTheoMoc`) — ≥ 60 s, sau một lần ghi qua API, hoặc sang ngày nghiệp vụ (lệnh tới hạn chạy ngay GET đầu ngày).
+ * TL-NEN: theo mốc DB toàn hệ thống (`quetGop`) — ≥ 60 s, sau một lần ghi qua API, hoặc sang ngày nghiệp vụ (lệnh tới hạn chạy ngay GET đầu ngày).
+ * Đợt 28b (N437): `kem` = lượt quét khác mà trang này sẽ làm (`viecQuetCua` của Công việc) — nhận mốc và đọc trước chung một lượt.
  */
-export function quetLenhDenHan(homNay = demoToday()): void {
-  quetTheoMoc('quet:lenh', homNay, () => {
+export function quetLenhDenHan(homNay = demoToday(), kem: readonly ViecQuet[] = []): void {
+  /* LOP-TRONG: lớp trống tự Kết thúc — mỗi ngày một lần (0 câu khi đã quét hôm nay), SAU lệnh tới hạn (lớp vừa nhận / vừa chuyển hết em). */
+  quetGop([{ khoa: 'quet:lenh', doc: [() => docNhomDenHan(homNay), () => docHenBatDau(homNay), () => docHenQuayLai(homNay, 3), () => docNhomDoi(homNay, QUET_DOI.toiDa), () => banGiaoCaseCho()], chay: () => {
     try { thiHanhLenhDenHan(homNay); } catch (e) { console.error('[chuyen-lop] quét khi đọc', e); }
     /* OV-13m: Lộ trình mới sau thi "Hẹn bắt đầu" tới tuần — cùng lượt quét (lỗi đã bắt trong hàm). */
     batDauHenDenHan(homNay);
@@ -952,9 +954,7 @@ export function quetLenhDenHan(homNay = demoToday()): void {
     quetDoiDenHan(homNay);
     /* N83: lưới an toàn "Case chờ chuyển" (không giới hạn ngày; chỉ mục `idx_viec_han_lan`, thường 0 dòng) — đường ghi bước Case đã chuyển ngay. */
     try { banGiaoCaseCho(); } catch (e) { console.error('[case-cho-chuyen] quét khi đọc', e); }
-  });
-  /* LOP-TRONG: lớp trống 7 ngày tự Kết thúc — mỗi ngày một lần (0 câu khi đã quét hôm nay), SAU lệnh tới hạn (lớp vừa nhận / vừa chuyển hết em). */
-  try { quetLopTrong(homNay); } catch (e) { console.error('[lop-trong] quét', e); }
+  } }, viecQuetLopTrong(homNay), ...kem], homNay);
 }
 
 const inHang = (ids: readonly number[]) => ids.map(() => '?').join(',');

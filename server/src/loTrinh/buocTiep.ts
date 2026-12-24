@@ -912,15 +912,17 @@ function boChonGop(p: Principal, cycleId: number, motBuoc = false) {
   });
 }
 
+/** N254: Học tiếp hẹn tuần cũng tới hạn ở đây — mỗi loại một nhánh có chỉ mục một phần riêng (`idx_cycle_hen_lo_trinh`, `idx_cycle_hen_hoc_tiep`). */
+export const docHenBatDau = (homNay: string) => db().prepare(`SELECT id FROM (SELECT id, buoc_tiep_hen FROM learning_cycles WHERE buoc_tiep = 'lo_trinh_moi' AND buoc_tiep_hen IS NOT NULL AND buoc_tiep_hen <= ?
+      UNION ALL SELECT id, buoc_tiep_hen FROM learning_cycles WHERE buoc_tiep = 'hoc_tiep' AND buoc_tiep_hen IS NOT NULL AND buoc_tiep_hen <= ?) ORDER BY buoc_tiep_hen, id LIMIT 20`)
+  .all(homNay, homNay) as any[];   // shortcut: 20 em / lượt quét, lượt sau làm tiếp
+
 /**
  * HẸN BẮT ĐẦU tới tuần (OV-13m) — cron Thứ Hai (`chotVangDinhKy`) + quét khi đọc (`quetLenhDenHan`). Một câu rẻ khi không có gì đến hạn; mỗi lộ trình một giao dịch, đọc lại
  * trong giao dịch (chạy hai lần liền → lần hai không làm gì). Ngày bắt đầu = đúng Thứ Hai đã hẹn (tuần đó là tuần 1), kể cả khi quét muộn. Thực hiện dưới tên người đã chọn.
  */
 export function batDauHenDenHan(homNay = demoToday()): number {
-  /* N254: Học tiếp hẹn tuần cũng tới hạn ở đây — mỗi loại một nhánh có chỉ mục một phần riêng (`idx_cycle_hen_lo_trinh`, `idx_cycle_hen_hoc_tiep`). */
-  const ds = db().prepare(`SELECT id FROM (SELECT id, buoc_tiep_hen FROM learning_cycles WHERE buoc_tiep = 'lo_trinh_moi' AND buoc_tiep_hen IS NOT NULL AND buoc_tiep_hen <= ?
-      UNION ALL SELECT id, buoc_tiep_hen FROM learning_cycles WHERE buoc_tiep = 'hoc_tiep' AND buoc_tiep_hen IS NOT NULL AND buoc_tiep_hen <= ?) ORDER BY buoc_tiep_hen, id LIMIT 20`)
-    .all(homNay, homNay) as any[];   // shortcut: 20 em / lượt quét, lượt sau làm tiếp
+  const ds = docHenBatDau(homNay);
   let n = 0;
   for (const { id } of ds) {
     try {
