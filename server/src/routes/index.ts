@@ -3045,7 +3045,7 @@ api.post('/phoi-hop-sos/:id/confirm', requireAuth, wrap((req) => {
 /* OV-7a: Đưa lại Cần xử lý (việc đã xong) · Khôi phục (việc đã bỏ). */
 api.post('/phoi-hop-sos/:id/mo-lai', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return phoiHopSvc.moLaiCoordination(principalOf(req), pInt(req, 'id'));
+  return chonBuocSvc.moLaiBuoc(principalOf(req), pInt(req, 'id'));
 }));
 /* HAN-BAO-PH (17.2): sửa hạn meeting CX / GĐCN — như `/y-thuc/bao-ph/:id/han`. */
 api.post('/phoi-hop-sos/:id/han', requireAuth, wrap((req) => {

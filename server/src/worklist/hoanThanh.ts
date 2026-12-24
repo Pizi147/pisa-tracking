@@ -13,7 +13,8 @@ import { LOAI_HOAN_THANH, baoDoiKetQuaHop, baoSuaXong, coTheHoanThanh, coTheoTra
 import { daRutBaoPh, ghiKetQuaBaoPh, moLaiBaoPh } from '../yThuc/baoPhTvv.ts';
 import { suaMoTaLan } from '../yThuc/xuLy.ts';
 import { moLaiTraLaiKhiHoanTacBaoPh } from '../yThuc/traLai.ts';
-import { confirmCoordination, dongBoPhoiHopTheoKetQuaMeeting, hoanTacMoTheoCha, moLaiCoordination } from '../yThuc/phoiHop.ts';
+import { confirmCoordination, dongBoPhoiHopTheoKetQuaMeeting, hoanTacMoTheoCha } from '../yThuc/phoiHop.ts';
+import { moLaiBuoc } from '../yThuc/chonBuocSos.ts';
 import { moLaiTinhHinh, traLoiTinhHinh } from '../yThuc/tinhHinh.ts';
 import { moLaiNhanTin, xacNhanNhanTin } from '../classes/lienPhongBan.ts';
 import { baoSuaCha, chaSua, suaMoTaCha } from '../yThuc/sosCha.ts';
@@ -78,7 +79,7 @@ export function hoanThanhViec(p: Principal, loai: LoaiGiao, id: number, body: { 
     if (body.nhanh === true) { thuSuaXong(v, p, 'mở lại'); doiHan = traHanMoLai(p, v); }   // N273 (Việc để sau PR-52): Hoàn tác "Mở lại" trên toast → rút "mở lại" khỏi chuông
   } else doiHan = tx(() => {
     if (loai === 'bao_ph') for (const c of [id, ...cungV.filter(laXong).map((x) => x.id)]) moLaiBaoPh(p, c, { traVe: false });
-    else if (loai === 'phoi_hop') moLaiCoordination(p, id);
+    else if (loai === 'phoi_hop') moLaiBuoc(p, id);
     else if (loai === 'tinh_hinh') moLaiTinhHinh(p, id);
     else if (loai === 'meeting') moLaiPhanMeeting(p, id, { traVe: false });
     else moLaiNhanTin(p, id, { traVe: false });

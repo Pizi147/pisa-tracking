@@ -44,6 +44,8 @@ export function dongHuy(yc: YeuCauRow): DongChup[] {
     /* N360: cảm xúc đi theo bình luận (CASCADE) — khai TRƯỚC bình luận trong thứ tự đảo; chỉ dòng có sẵn. */
     { bang: 'viec_binh_luan_cam_xuc', dk: `binh_luan_id IN (SELECT id FROM viec_binh_luan WHERE ${theoViec()})`, args: [json], k: 'sua' },
     { bang: 'viec_han_lan', dk: theoViec().replaceAll('ref_id', 'viec_id'), args: [json], k: 'ca' },
+    /* N434: lịch sử việc chính SOS ("Tự xong theo việc con" khi duyệt bỏ bước cuối) — `theoViec` không có loại 'sos'. */
+    { bang: 'viec_giao_lan', dk: `loai = 'sos' AND ref_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?)`, args: [sid], k: 'ca' },
     { bang: 'thung_rac', dk: 'id = ?', args: [Number(JSON.parse(yc.du_lieu ?? '{}').thungRacId) || 0], k: 'ca' },
     tin,
   ];

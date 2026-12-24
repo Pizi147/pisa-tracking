@@ -24,7 +24,7 @@ import {
   tuChoiChungDuoc,
 } from '../../../shared/domain/index.ts';
 import { dongHuy } from './hoanTacHuy.ts';
-import { DINH_NGHIA_LOAI, dinhNghiaCua, type DinhNghiaLoai, type NguCanhThe, type YeuCauRow } from './loaiYeuCau.ts';
+import { DINH_NGHIA_LOAI, dinhNghiaCua, type DinhNghiaLoai, type DongDao, type NguCanhThe, type YeuCauRow } from './loaiYeuCau.ts';
 import { xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { laHieuLuc } from '../worklist/mgmttasks.ts';
 import { duongTinViec, type LoaiTheoDoi } from '../worklist/giaoViec.ts';
@@ -702,6 +702,11 @@ const daoCua = (loai: string, trangThai: string) => {
   const d = dinhNghiaCua(loai)?.dao;
   return trangThai === 'duyet' ? d?.duyet : trangThai === 'tu_choi' ? d?.tuChoi : undefined;
 };
+/** Chụp các dòng `ds` quanh `lam` ('sua' trước, 'them' theo dõi). PR-84: sổ nghĩa vụ ghi lúc COMMIT cũng phải nằm trong bản chụp (như `chuyenNgayCoHoanTac`). */
+function chupQuanh(g: GhiDao, ds: readonly DongDao[], lam: () => void): void {
+  for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
+  ds.filter((d) => d.k !== 'sua').reduce<() => void>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), () => { lam(); chayHenNgay(); })();
+}
 /**
  * Q-RL2c: chạy quyết định (bảng nguồn + chốt thẻ); loại có `dao` cho quyết định này → chụp thẻ + dòng nguồn bằng `GhiDao` cùng giao dịch để Huỷ quyết định
  * đảo được. Chuông và nhật ký không chụp (lịch sử giữ; Huỷ đổi khoá chuông như cũ).
@@ -712,10 +717,9 @@ function voiGhiDao(p: Principal, yc: YeuCauRow, trangThai: 'duyet' | 'tu_choi', 
   const conn = db();
   const g = new GhiDao(conn);
   g.sua('yeu_cau_duyet', 'id = ?', yc.id);
-  for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
-  ds.filter((d) => d.k !== 'sua').reduce<() => void>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), () => { lam(); chayHenNgay(); })();   // PR-84: sổ nghĩa vụ ghi lúc COMMIT cũng phải nằm trong bản chụp (như `chuyenNgayCoHoanTac`)
+  chupQuanh(g, ds, lam);
   g.xoaThat('viec_theo_doi');   // PR-84: duyệt chuyển lớp sang chi nhánh khác gỡ người theo dõi chi nhánh cũ → Huỷ quyết định chèn lại
-  for (const bang of ['viec_theo_doi', 'meeting_phan', ...(yc.loai === 'de_xuat_chuyen_lop' ? ['tasks'] : [])]) g.boKhongDoi(bang);   // chụp rộng: bỏ theo dõi / nhập giờ họp / sửa việc chính Chuyển lớp của HV khác (PR-88) sau đó không chặn Huỷ quyết định
+  for (const bang of ['viec_theo_doi', 'meeting_phan', ...(yc.loai === 'de_xuat_chuyen_lop' ? ['tasks'] : yc.loai === 'bo_buoc_sos' ? ['viec_bao_ph', 'viec_sos_cha'] : [])]) g.boKhongDoi(bang);   // chụp rộng: bỏ theo dõi / nhập giờ họp / sửa việc chính Chuyển lớp của HV khác (PR-88) sau đó không chặn Huỷ quyết định
   luuGhiDao(conn, { ...GD, id: yc.id, nguoi: p.userId, ghi: g });
 }
 /** Sau quyết định (trong tx): thẻ này còn Huỷ quyết định được không — web hiện Hoàn tác 5 s theo cờ này. Hàng loạt (`boCo`) không tính: web không dùng. */
@@ -797,8 +801,10 @@ export function rutYeuCau(p: Principal, id: number) {
       for (const d of def!.hoanTacRut!.xoa?.(yc) ?? []) g.xoa(d.bang, d.dk, ...d.args);
       for (const d of def!.hoanTacRut!.sua?.(yc) ?? []) g.sua(d.bang, d.dk, ...d.args);
     }
-    chotYeuCau(db(), doiTuongCua(yc), 'tu_dong', { nguoiDuyet: p.userId, lyDo: LY_DO_RUT });
-    def?.khiRut?.(p, yc, khoaTep);
+    const rut = () => { chotYeuCau(db(), doiTuongCua(yc), 'tu_dong', { nguoiDuyet: p.userId, lyDo: LY_DO_RUT }); def?.khiRut?.(p, yc, khoaTep); };
+    const dao = def?.hoanTacRut?.dao?.(yc);
+    if (g && dao) chupQuanh(g, dao, rut);
+    else rut();
     writeAudit({ actorUserId: p.userId, action: 'request.withdraw', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: metaCua(yc.loai).nhan,
       before: { trangThai: 'cho', lyDo: yc.ly_do, duLieu: yc.du_lieu }, after: { trangThai: 'tu_dong', lyDoDong: LY_DO_RUT } });
     if (g) luuGhiDao(db(), { ...GD_RUT, id, nguoi: p.userId, ghi: g });

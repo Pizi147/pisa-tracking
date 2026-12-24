@@ -17,14 +17,17 @@ export async function runPrN434Tests(t: any) {
   const cha: any = await import('../yThuc/sosCha.ts');
   const { resultOf, kckCuaLuot, routeCuaLuot } = await import('../fasttrack/attempts.ts') as any;
   const { LUOT_SAU_THI_SQL } = await import('../students/tamDung.ts');
+  const { chayHenNgay, tx } = await import('../db.ts');
   const { myWork } = await import('../worklist/mywork.ts');
   console.log('\nN434 · GVCN chọn bước phối hợp SOS rồi tuyến mới mở');
 
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  /* `tx` thật (không BEGIN tay): việc hẹn trước COMMIT chạy như máy thật khi `goi` / `mo` gọi `chayHenNgay`. */
+  const TRA_LAI = new Error('trả lại');
   const thu = (fn: () => void) => {
-    conn.exec('BEGIN IMMEDIATE'); ph.TU_CHON.bat = false;
-    try { xoaNho(); fn(); } finally { ph.TU_CHON.bat = true; conn.exec('ROLLBACK'); xoaNho(); }
+    ph.TU_CHON.bat = false; xoaNho();
+    try { tx(() => { fn(); throw TRA_LAI; }); } catch (e) { if (e !== TRA_LAI) throw e; } finally { ph.TU_CHON.bat = true; xoaNho(); }
   };
 
   /* Lượt Mock FT có SOS thật (không KCK), HV có GVCN + TVV, bảng bước có Trao đổi với PH + Meeting CX/GĐCN — chọn MỘT lần, dùng lại. */
@@ -193,9 +196,10 @@ export async function runPrN434Tests(t: any) {
     return loadPrincipal(u.id);
   };
   const boThiThat = () => conn.prepare('UPDATE learning_cycles SET exam_date = NULL, exam_period_id = NULL WHERE id = ?').run(luot.cycle_id);
+  const thiThatSau = (n: number) => conn.prepare('UPDATE learning_cycles SET exam_date = ?, thi_that_khong_thi = 0 WHERE id = ?').run(d.addDaysIso(TODAY, n), luot.cycle_id);
   const LY = 'HV đã gặp riêng tuần trước';
   const KS = bang(luot, MUC), MEETING = KS.find(d.laMeetingCx)!;
-  const mo = (p: any, bo: { kind: string; lyDo?: string }[] = [], updatedAt: unknown = dongChon().updated_at) => { xoaNho(); try { return cb.moTuyen(p, dongChon().id, { updatedAt, bo }); } finally { xoaNho(); } };
+  const mo = (p: any, bo: { kind: string; lyDo?: string }[] = [], updatedAt: unknown = dongChon().updated_at) => { xoaNho(); try { const x = cb.moTuyen(p, dongChon().id, { updatedAt, bo }); chayHenNgay(); return x; } finally { xoaNho(); } };
   const theCho = () => all("SELECT * FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND doi_tuong_id = ? AND trang_thai = 'cho'", dongChon().id);
   const tinMoi = (tu: number) => all('SELECT * FROM notifications WHERE id > ?', tu);
   const mocTin = () => get('SELECT COALESCE(MAX(id), 0) n FROM notifications').n as number;
@@ -343,7 +347,7 @@ export async function runPrN434Tests(t: any) {
   });
 
   check('N434-2h · thi thật trong 21 ngày: Meeting CX/GĐCN bỏ tích sẵn, mở không cần lý do, không vào thẻ; tích lại thì chạy như bước thường', () => thu(() => {
-    conn.prepare('UPDATE learning_cycles SET exam_date = ?, thi_that_khong_thi = 0 WHERE id = ?').run(d.addDaysIso(TODAY, 10), luot.cycle_id);
+    thiThatSau(10);
     lenSos();
     const m = cb.xemChon(gv, dongChon().id).buoc.find((b: any) => b.kind === MEETING);
     assert(m.tich === false && m.thiGan === true, `GET Meeting: ${JSON.stringify(m)}`);
@@ -398,5 +402,189 @@ export async function runPrN434Tests(t: any) {
     const co = dem(() => cb.moTuyen(gv, dongChon().id, { updatedAt: null, bo: [{ kind: KS.find((k) => k !== 'talk_family' && !d.laMeetingCx(k))!, lyDo: LY }] }));
     console.log(`    đo: xem ${xem} câu · mở tuyến ${het} câu · có bỏ ${co} câu`);
     assert(xem <= TRAN_CHON_BUOC.xem && het <= TRAN_CHON_BUOC.mo && co <= TRAN_CHON_BUOC.moCoBo, `xem ${xem} · mở ${het} · có bỏ ${co}`);
+  }));
+
+  // ---------------------------------------------------------------- Việc 3: thẻ duyệt
+  const yc: any = await import('../duyet/yeuCau.ts');
+  const { heQuaHuyLuot, thanHuyLuot } = await import('../fasttrack/attempts.ts') as any;
+  const { dongViecLuuTru } = await import('../students/dongLuuTru.ts');
+  const { dongPhoiHopLoTrinh } = await import('../cases/systemClose.ts');
+  const { KHOA_TU_DUYET } = await import('../migrate/prDot10Han.ts') as any;
+  const head = nguoiVai('manager', luot.cn);
+  const TU = 'Bước này vẫn cần làm';
+  const goi = <T>(fn: () => T): T => { xoaNho(); try { const x = fn(); chayHenNgay(); return x; } finally { xoaNho(); } };
+  /** Mở tuyến có bỏ `kinds`, trả thẻ đang chờ. */
+  const choDuyet = (kinds: string[] = [MEETING]) => { boThiThat(); lenSos(); mo(gv, kinds.map((kind) => ({ kind, lyDo: LY }))); const the = theCho(); assert(the.length === 1, 'chưa có thẻ'); return the[0]; };
+  const theCua = (id: number) => get('SELECT * FROM yeu_cau_duyet WHERE id = ?', id);
+  const viecChinh = () => goi(() => cha.chaCuaLuot([luot.id]).get(luot.id).trangThai as string);
+  const lamXong = (kinds: string[]) => { for (const k of kinds) conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE phoi_hop_id = ?").run(buoc(k).id);
+    goi(() => { conn.prepare("UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE id IN (SELECT value FROM json_each(?))").run(TODAY, JSON.stringify(kinds.map((k) => buoc(k).id))); }); };
+  /** Việc con của bước đang mở: hai phần Meeting (có người, có tin) hoặc việc TVV. */
+  const coViecCon = (kind: string, tin: number) => {
+    const b = buoc(kind);
+    assert(b.status === 'pending' && !b.remove_reason_code && !b.remove_reason_text && !b.removed_at && d.ngayTheoGioVN(b.created_at) === TODAY, `bước ${kind} chưa chạy: ${JSON.stringify(b)}`);
+    const phan = all("SELECT * FROM meeting_phan WHERE phoi_hop_id = ? AND trang_thai = 'mo'", b.id), tvv = all("SELECT * FROM viec_bao_ph WHERE phoi_hop_id = ? AND trang_thai = 'mo'", b.id);
+    if (d.laMeetingCx(kind)) assert(phan.length === 2, `thiếu phần Meeting: ${phan.length}`);
+    if (kind === 'talk_family') assert(tvv.length === 1, `việc TVV: ${tvv.length}`);
+    const nhan = new Set(tinMoi(tin).map((n) => n.user_id));
+    for (const u of [...phan.map(giuPhan), ...(tvv.length ? [luot.tvv] : [])]) assert(nhan.has(u), `${kind}: người #${u} không có tin việc mới`);
+  };
+  /** Lùi mọi mốc của lượt + thẻ `n` ngày: như thẻ đã chờ n ngày. */
+  const luiNgay = (n: number) => { for (const c of ['created_at', 'removed_at']) conn.prepare(`UPDATE sos_coordination_actions SET ${c} = strftime('%Y-%m-%dT%H:%M:%fZ', ${c}, ?) WHERE attempt_id = ? AND ${c} IS NOT NULL`).run(`-${n} days`, luot.id); };
+
+  check('N434-3a · Head duyệt: bước thành "Khác" + chữ GVCN gõ, người bỏ = Head, GVCN có tin, dòng chọn xong; Khôi phục thì bước chạy lại từ hôm nay (cả Trao đổi với PH)', () => {
+    for (const kind of [MEETING, 'talk_family']) thu(() => {
+      const the = choDuyet([kind]); luiNgay(2);
+      const tin = mocTin();
+      goi(() => yc.duyetYeuCau(head, the.id));
+      const b = buoc(kind);
+      assert(b.status === 'removed' && b.remove_reason_code === 'other' && b.remove_reason_text === LY && b.removed_by === head.userId, `bước: ${JSON.stringify(b)}`);
+      assert(theCua(the.id).trang_thai === 'duyet' && dongChon().status === 'done', `thẻ ${theCua(the.id).trang_thai} · dòng chọn ${dongChon().status}`);
+      assert(tinMoi(tin).some((n) => n.user_id === luot.gvcn && n.kind === 'duyet_ket_qua'), 'GVCN không có tin duyệt');
+      assert(viecChinh() === 'mo', 'bước khác còn mở mà việc chính khép');
+      const tin2 = mocTin();
+      goi(() => cb.moLaiBuoc(gv, b.id));
+      coViecCon(kind, tin2);
+      assert(ma(() => cb.moLaiBuoc(gv, b.id)) === 409, 'Khôi phục lần hai không bị chặn');
+    });
+  });
+
+  check('N434-3b · Head từ chối: mọi bước bị bỏ chạy, hạn tính từ lúc từ chối, việc con sinh, người làm có tin, GVCN có tin kèm lý do', () => thu(() => {
+    const the = choDuyet(KS); luiNgay(2);
+    const tin = mocTin();
+    goi(() => yc.tuChoiYeuCau(head, the.id, TU));
+    for (const k of KS) coViecCon(k, tin);
+    assert(theCua(the.id).trang_thai === 'tu_choi' && dongChon().status === 'done' && viecChinh() === 'mo', 'thẻ / dòng chọn / việc chính sai');
+    assert(tinMoi(tin).some((n) => n.user_id === luot.gvcn && n.kind === 'duyet_tu_choi' && String(n.title).includes(TU)), 'GVCN không có tin từ chối');
+    assert(ma(() => yc.duyetYeuCau(head, the.id)) === 400, 'thẻ đã từ chối vẫn duyệt được');
+  }));
+
+  check('N434-3c · GVCN Rút lại: bước chạy như từ chối, không tin "từ chối"; Hoàn tác Rút: về chờ duyệt, việc vừa sinh mất; người khác không rút được; có người làm rồi thì không hoàn tác', () => {
+    for (const kind of [MEETING, 'talk_family']) thu(() => {
+      const the = choDuyet([kind]);
+      const truoc = anhBang(), tin = mocTin();
+      assert(ma(() => yc.rutYeuCau(head, the.id)) === 403, 'người khác rút được');
+      assert(goi(() => yc.rutYeuCau(gv, the.id)).coTheHoanTac === true, 'rút không cho Hoàn tác');
+      coViecCon(kind, tin);
+      assert(theCua(the.id).trang_thai === 'tu_dong' && theCua(the.id).ly_do_dong === d.LY_DO_RUT && dongChon().status === 'done', 'thẻ / dòng chọn');
+      assert(!tinMoi(tin).some((n) => n.user_id === luot.gvcn && String(n.kind).startsWith('duyet_')), 'rút mà báo từ chối');
+      goi(() => yc.boRutYeuCau(gv, the.id));
+      assert(anhBang() === truoc, `Hoàn tác rút không về y như trước:\n        ${khacNhau(truoc, anhBang())}`);
+      goi(() => yc.rutYeuCau(gv, the.id));
+      const v = d.laMeetingCx(kind) ? ['meeting', get('SELECT id FROM meeting_phan WHERE phoi_hop_id = ? LIMIT 1', buoc(kind).id).id] : ['bao_ph', get('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', buoc(kind).id).id];
+      conn.prepare('INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES (?, ?, ?, ?, ?)').run(v[0], v[1], luot.tvv, 'Đã hẹn PH thứ Bảy', new Date().toISOString());
+      const sau = anhBang();
+      assert(ma(() => yc.boRutYeuCau(gv, the.id)) === 409 && anhBang() === sau, 'có người ghi mà Hoàn tác rút vẫn xoá việc');
+    });
+  });
+
+  check('N434-3d · Head quá 3 ngày: máy làm theo GVCN đúng một lần; chưa quá hạn thì giữ', () => thu(() => {
+    const the = choDuyet();
+    const chay = () => goi(() => yc.quetYeuCau(TODAY));
+    chay();
+    assert(theCua(the.id).trang_thai === 'cho' && buoc(MEETING).remove_reason_code === 'cho_duyet_bo', 'chưa quá hạn mà đã đóng');
+    conn.prepare("INSERT INTO demo_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(KHOA_TU_DUYET, d.addDaysIso(TODAY, -9));
+    conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?').run(d.addDaysIso(TODAY, -1), the.id);
+    chay();
+    const b = buoc(MEETING);
+    assert(theCua(the.id).trang_thai === 'duyet' && theCua(the.id).nguoi_duyet === null, `thẻ: ${JSON.stringify(theCua(the.id))}`);
+    assert(b.status === 'removed' && b.remove_reason_code === 'other' && b.remove_reason_text === LY && b.removed_by === null && dongChon().status === 'done', `bước: ${JSON.stringify(b)}`);
+    const sau = anhBang(); chay();
+    assert(anhBang() === sau, 'quét lần hai còn ghi');
+    goi(() => yc.huyQuyetDinh(head, the.id));
+    assert(theCua(the.id).trang_thai === 'cho' && buoc(MEETING).remove_reason_code === 'cho_duyet_bo' && dongChon().status === 'pending', 'Head huỷ quyết định của máy không về lúc chờ');
+    chay();
+    assert(theCua(the.id).trang_thai === 'cho', 'Head đã huỷ mà máy tự duyệt lại');
+  }));
+
+  check('N434-3e · Huỷ quyết định Duyệt / Từ chối: về đúng lúc chờ, Hoàn tác được; bước đã có người ghi thì huỷ Từ chối bị chặn, giữ nguyên', () => {
+    const BO_TIN = ['yeu_cau_duyet', 'notifications'];
+    const anh = () => { const x = JSON.parse(anhBang()); return JSON.stringify(x.map((v: any, i: number) => (BO_TIN.includes(BANG_DUNG[i]) ? [] : v))); };
+    for (const kinds of [[MEETING], ['talk_family'], KS]) for (const quyet of ['duyệt', 'từ chối']) thu(() => {
+      const the = choDuyet(kinds), truoc = anh();
+      const kq = goi(() => (quyet === 'duyệt' ? yc.duyetYeuCau(head, the.id) : yc.tuChoiYeuCau(head, the.id, TU)));
+      assert(kq.coTheHuy === true, `${quyet} ${kinds}: không có Hoàn tác`);
+      const sau = anh();
+      goi(() => yc.huyQuyetDinh(head, the.id));
+      assert(anh() === truoc && theCua(the.id).trang_thai === 'cho' && theCho().length === 1, `huỷ ${quyet} ${kinds} không về như lúc chờ:\n        ${khacNhau(truoc, anh())}`);
+      goi(() => yc.boHuyQuyetDinh(head, the.id));
+      assert(anh() === sau, `Hoàn tác huỷ ${quyet} ${kinds}:\n        ${khacNhau(sau, anh())}`);
+    });
+    for (const [ten, lam] of [
+      ['TVV ghi chưa liên hệ được', () => conn.prepare("INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'chua_lien_he', ?, 'PH chưa nghe máy', ?, ?)").run(get('SELECT id FROM viec_bao_ph WHERE phoi_hop_id = ?', buoc('talk_family').id).id, TODAY, luot.tvv, new Date().toISOString())],
+      ['bình luận', () => conn.prepare("INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES ('phoi_hop', ?, ?, 'Đã hẹn PH', ?)").run(buoc('talk_family').id, luot.tvv, new Date().toISOString())],
+      ['đã làm xong', () => conn.prepare("UPDATE sos_coordination_actions SET status = 'done', performed_on = ? WHERE id = ?").run(TODAY, buoc('talk_family').id)],
+    ] as [string, () => unknown][]) thu(() => {
+      const the = choDuyet(['talk_family']);
+      goi(() => yc.tuChoiYeuCau(head, the.id, TU));
+      lam();
+      const sau = anhBang(), loi = cau(() => goi(() => yc.huyQuyetDinh(head, the.id)));
+      assert(loi.length > 10 && anhBang() === sau, `${ten}: "${loi}"`);
+      assert(ma(() => yc.huyQuyetDinh(head, the.id)) === 409, `${ten}: không phải 409`);
+    });
+  });
+
+  check('N434-3f · bỏ hết bước: chờ Head thì việc chính còn mở; duyệt xong việc chính tự khép; huỷ quyết định thì mở lại', () => thu(() => {
+    const the = choDuyet(KS);
+    assert(viecChinh() === 'mo', 'chưa duyệt mà việc chính khép');
+    goi(() => yc.duyetYeuCau(head, the.id));
+    assert(viecChinh() !== 'mo' && buocCua().every((r) => r.remove_reason_code === 'other'), 'duyệt bỏ hết mà việc chính còn mở');
+    goi(() => yc.huyQuyetDinh(head, the.id));
+    assert(viecChinh() === 'mo', 'huỷ duyệt mà việc chính không mở lại');
+  }));
+
+  check('N434-3g · bước còn tích xong trước khi Head trả lời: việc chính chờ thẻ; từ chối → bước chạy, việc chính mở; duyệt → khép', () => {
+    for (const quyet of ['duyệt', 'từ chối']) thu(() => {
+      const the = choDuyet();
+      lamXong(KS.filter((k) => k !== MEETING));
+      assert(viecChinh() === 'mo', 'còn chờ Head mà việc chính khép');
+      const tin = mocTin();
+      goi(() => (quyet === 'duyệt' ? yc.duyetYeuCau(head, the.id) : yc.tuChoiYeuCau(head, the.id, TU)));
+      if (quyet === 'từ chối') coViecCon(MEETING, tin);
+      assert((viecChinh() === 'mo') === (quyet === 'từ chối'), `${quyet}: việc chính ${viecChinh()}`);
+    });
+  });
+
+  check('N434-3h · huỷ lượt, Lưu trữ HV, điểm đổi hết SOS khi thẻ đang chờ: thẻ tự đóng, bước giữ "đã bỏ" lý do hệ thống, không sinh việc', () => {
+    for (const [ten, lam] of [
+      ['huỷ lượt', () => thanHuyLuot(head, get('SELECT * FROM assessment_attempts WHERE id = ?', luot.id), 'Huỷ thử', heQuaHuyLuot(luot.id))],
+      ['Lưu trữ', () => dongViecLuuTru(head.userId, luot.student_id, TODAY, 'luu_tru')],
+      ['kết thúc lộ trình', () => dongPhoiHopLoTrinh([luot.cycle_id], TODAY)],
+      ['điểm đổi', () => dongBo(0)],
+    ] as [string, () => void][]) thu(() => {
+      const the = choDuyet(), id = buoc(MEETING).id;
+      goi(lam); goi(() => yc.quetYeuCau(TODAY));
+      const b = get('SELECT * FROM sos_coordination_actions WHERE id = ?', id);
+      assert(theCua(the.id).trang_thai === 'tu_dong', `${ten}: thẻ còn ${theCua(the.id).trang_thai}`);
+      assert(b.status === 'removed' && String(b.remove_reason_code).startsWith('system_'), `${ten}: bước ${JSON.stringify(b)}`);
+      assert(!all('SELECT 1 FROM meeting_phan WHERE phoi_hop_id = ?', id).length && dongChon().status !== 'pending', `${ten}: sinh việc / dòng chọn còn mở`);
+      assert(ma(() => yc.duyetYeuCau(head, the.id)) === 400, `${ten}: thẻ đã đóng vẫn duyệt được`);
+    });
+  });
+
+  check('N434-3i · Head chi nhánh khác, GVCN, TVV: không thấy thẻ, không duyệt / từ chối được; Head chi nhánh thấy tên bước + lý do, mở đúng tuyến', () => thu(() => {
+    const the = choDuyet(KS.slice(0, 2));
+    const hop = (p: any) => goi(() => JSON.stringify(yc.hopChoDuyet(p, {})));
+    const truoc = anhBang();
+    for (const p of [nguoiVai('manager', luot.cn, true), gv, loadPrincipal(luot.tvv)]) {
+      assert(ma(() => yc.duyetYeuCau(p, the.id)) === 403 && ma(() => yc.tuChoiYeuCau(p, the.id, TU)) === 403, `#${p.userId} quyết được`);
+      assert(!(() => { try { return hop(p); } catch (e: any) { if (e?.status !== 403) throw e; return ''; } })().includes(LY), `#${p.userId} thấy thẻ ở hộp`);
+    }
+    assert(anhBang() === truoc, 'bị chặn mà vẫn ghi');
+    const t2 = hop(head);
+    assert(t2.includes(LY) && KS.slice(0, 2).every((k) => t2.includes(d.tenViec(k))) && t2.includes(`viec=sos_cha:${luot.id}`), 'thẻ của Head thiếu tên bước / lý do / đường mở');
+  }));
+
+  check('N434-3k · Khôi phục một bước đang chờ duyệt: lấy khỏi thẻ, chạy như Rút; thẻ hết bước thì đóng', () => thu(() => {
+    const hai = [MEETING, 'talk_family'], the = choDuyet(hai);
+    assert(ma(() => cb.moLaiBuoc(loadPrincipal(luot.tvv), buoc(MEETING).id)) === 403, 'TVV Khôi phục được bước của GVCN');
+    let tin = mocTin();
+    goi(() => cb.moLaiBuoc(gv, buoc(MEETING).id)); coViecCon(MEETING, tin);
+    const t2 = theCua(the.id);
+    assert(t2.trang_thai === 'cho' && JSON.parse(t2.du_lieu).buoc.map((x: any) => x.id).join() === String(buoc('talk_family').id) && !t2.ly_do.includes(d.tenViec(MEETING)), `thẻ: ${JSON.stringify(t2)}`);
+    assert(dongChon().status === 'pending', 'thẻ còn bước mà dòng chọn đã khép');
+    tin = mocTin();
+    goi(() => cb.moLaiBuoc(gv, buoc('talk_family').id)); coViecCon('talk_family', tin);
+    assert(theCua(the.id).trang_thai === 'tu_dong' && dongChon().status === 'done', 'thẻ hết bước mà chưa đóng');
   }));
 }
