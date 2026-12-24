@@ -1,30 +1,42 @@
 # So điểm các phương án
 
 Người thử là máy đóng vai, không phải người dùng thật. Điểm 1–10 theo thứ tự: **việc nào trước · ít bấm · dễ đọc · sang em kế · tin số liệu**. Mỗi vai do một model chấm, nên chênh 1 điểm chưa nói lên gì; đọc cùng lỗi và số lần bấm.
-Bản này còn thiếu: bản ghép, Lớp B với vai CX.
+Cột Ghép: bản đề xuất ở mốc `ghep-1`. Còn thiếu: Lớp B với vai CX, vài vai ở Học viên & Lớp bản ghép.
 
 ## Hồ sơ Lớp, theo vai
 | Vai | Hiện nay (màn tĩnh) | A bản 1 | B | C | Ghép |
 |---|---|---|---|---|---|
-| GVCN bận | 6·8·6·4·4 | 9·8·7·9·6 | 9·8·7·9·6 | 8·9·7·8·6 | chưa thử |
-| GV bộ môn Speaking | – | 5·5·6·5·4, hiểu nhầm bảng (bản 2 đã sửa) | 7·6·5·7·6 | 6·8·7·8·6 | chưa thử |
-| TVV gọi 15 PH | 4·7·6·3·6 | 9·9·7·9·4 | 8·8·8·9·7 | 7·7·6·8·7 | chưa thử |
-| Head sáng thứ Hai | – | 8·8·7·6·7 | 8·8·7·9·6 | 8·9·7·7·6 | chưa thử |
-| CX xếp lịch | – | 8·8·8·7·8 (bản 2) | chưa thử | 7·8·6·7·7 (bản 2) | chưa thử |
+| GVCN bận | 6·8·6·4·4 | 9·8·7·9·6 | 9·8·7·9·6 | 8·9·7·8·6 | 8·7·8·7·6 |
+| GV bộ môn Speaking | – | 5·5·6·5·4, hiểu nhầm bảng (bản 2 đã sửa) | 7·6·5·7·6 | 6·8·7·8·6 | 6·8·7·8·5 |
+| TVV gọi 15 PH | 4·7·6·3·6 | 9·9·7·9·4 | 8·8·8·9·7 | 7·7·6·8·7 | 7·6·8·7·5 |
+| Head sáng thứ Hai | – | 8·8·7·6·7 | 8·8·7·9·6 | 8·9·7·7·6 | 8·9·8·8·6 |
+| CX xếp lịch | – | 8·8·8·7·8 (bản 2) | chưa thử | 7·8·6·7·7 (bản 2) | 4·5·7·5·7 |
 
-Lỗi còn mở: A hết P0 và P1 từ bản 3. B bản 1 không có P0, năm P1. C đã hết P0 và P1.
+Lỗi còn mở: không bản nào còn P0. Hồ sơ Lớp A, B, C không còn P1 mà tôi biết. Bản ghép còn 12 lỗi, xem `nhap-vai-de-xuat.md`.
+
+**Xếp hạng khi cùng một người mở cả bốn bản** (đáng tin hơn điểm rời ở trên):
+
+| Vai | Nhất | Nhì | Ba | Tư |
+|---|---|---|---|---|
+| GVCN | B | A | Ghép | C |
+| TVV | A | B | Ghép | C |
+| Head | Ghép | A | C | B |
+| GV bộ môn | A | B | Ghép | C |
+| CX | C | A | B | Ghép |
 
 ## Học viên & Lớp, theo vai
 | Vai | A | B | C | Ghép | Chọn |
 |---|---|---|---|---|---|
-| Head | 6·7·6·7·5 | 9·8·8·7·6 | 8·8·8·7·5 | chưa thử | B |
-| GVCN | 7·7·7·8·6 | 6·8·8·8·6 | 7·8·8·7·6 | chưa thử | B |
+| Head | 6·7·6·7·5 | 9·8·8·7·6 | 8·8·8·7·5 | 7·9·7·8·6 | B |
+| GVCN | 7·7·7·8·6 | 6·8·8·8·6 | 7·8·8·7·6 | 8·8·8·7·7 | B |
 | Lead TVV | 8·8·8·8·6 | 6·7·7·6·7 | 8·9·7·7·5 (bản sửa) | chưa thử | A |
 | TVV mới | 7·6·5·–·5 | – | chưa thử | chưa thử | chỉ thử A |
-| TVV gọi 15 PH | – | – | 8·9·7·9·5 | chưa thử | chỉ thử C |
+| TVV gọi 15 PH | – | – | 8·9·7·9·5 | 8·7·8·8·7 | chỉ thử C |
 | GĐCN (bản 2) | 7·7·6·7·5 | 8·7·7·8·5 | chưa thử | chưa thử | B |
+| GV bộ môn | – | – | – | 7·8·8·6·6 | chỉ thử bản ghép |
+| CX xếp lịch | – | – | – | 9·9·8·9·9 | chỉ thử bản ghép |
 
-Cột "Chọn" chỉ so A với B; C do người khác thử riêng. C đã sửa đúng hai P0 và sáu P1 của bản 1, còn bốn P1 mới của Lead TVV.
+Cột "Chọn" chỉ so A với B; C do người khác thử riêng. C đã sửa đúng hai P0 và sáu P1 của bản 1, bốn P1 mới của Lead TVV phiên C báo đã sửa, tôi chưa bấm lại.
 
 ## Phân công GV (Head)
 | Cách 1 | Cách 2 | Chọn |
@@ -65,7 +77,7 @@ Hiện nay: đếm từ mã, đường ngắn nhất, cách đếm ghi ở `nhap
 Luồng 14 dài hơn hiện nay ở A và C: từ bảng phải mở dòng HV rồi mới sang Hồ sơ HV.
 
 ## Đang thấy
-1. **Hồ sơ Lớp:** B được chấm cao nhất ở "sang em kế" (ba vai chấm 9; A hai vai) và ít lần bấm nhất ở nhiều luồng, theo số phiên B tự đếm, chưa đếm lại; A mạnh ở "việc nào trước"; C hết lỗi nặng sớm nhất. Chưa kết luận khi chưa có bản ghép.
+1. **Hồ sơ Lớp:** A đều tay nhất, năm vai đều xếp nhất hoặc nhì. B mạnh ở khung xử lý một HV và "sang em kế". Bản ghép dễ đọc nhất nhưng xử lý một HV còn nhiều bước.
 2. **HV & Lớp:** ba trên bốn người thử cả hai bản chọn B vì cột lớp có số gấp; Lead TVV chọn A.
 3. **"Tin số liệu" thấp nhất ở hầu hết bản.** Số "gấp" lệch giữa hai trang nền đã sửa. Còn lại: tỷ lệ đạt chỉ tính HV đủ điểm mà không nói rõ.
 
