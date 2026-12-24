@@ -1,5 +1,5 @@
 import { coPhieu, hanBanGiaoLenh, canLopDich, type HuongLenh } from './chuyenLop.ts';
-import { hanTruocTuanVao } from './baoPhTvv.ts';
+import { hanChuNhat, hanTruocTuanVao } from './baoPhTvv.ts';
 import { mondayOfDate } from './week.ts';
 
 /**
@@ -53,8 +53,8 @@ export function dongBanGiao(vai: string, nguoi: readonly string[], han: string, 
   return ra;
 }
 
-/** Người nhận việc Nhận thông tin của một lớp chuyển đến: `mo` = việc đang mở nhận lớp này (HV vào việc đó). `nguoi` null = chia lần lượt theo `NguonChotLop.xepLich`. */
-export type NhanTinLop = { mo: number | null; nguoi: string | null; hanChon: string | null; han: string | null; /** môn vẫn GV đó dạy ở lớp đến: không bàn giao */ monCungGv: string[] };
+/** Người nhận việc Nhận thông tin của một lớp chuyển đến. `nguoi` null = chia lần lượt theo `NguonChotLop.xepLich`; `hanChon` = hạn BPXL tự chọn ở việc đang mở nhận lớp này (HV vào việc đó). */
+export type NhanTinLop = { nguoi: string | null; hanChon: string | null; /** môn vẫn GV đó dạy ở lớp đến: không bàn giao */ monCungGv: string[] };
 /** Trang Cuối khoá: người nhận máy chủ đã chọn cho cả lớp (`nguonChotLop`, một lần đọc theo lô). */
 export type NguonChotLop = {
   banGiao: { vai: string; nguoi: string[]; /** môn → GV bộ môn có việc */ mon: Record<string, string[]> };
@@ -64,7 +64,7 @@ export type NguonChotLop = {
 };
 /**
  * Cuối khoá, bấm Chốt: việc sẽ giao cho các HV CHƯA có quyết định (sửa quyết định cũ không qua hộp). Cùng luật lúc sinh việc (`raLenh`, `dongBoBaoPh`, `dongBoNhanTinLenh`),
- * hạn từ cùng hàm `hanBanGiaoLenh` / `hanTruocTuanVao`. `dongs` theo thứ tự gửi (chia lần lượt theo thứ tự đó).
+ * hạn từ cùng hàm `hanBanGiaoLenh` / `hanTruocTuanVao` / `hanChuNhat` (BPXL, N430). `dongs` theo thứ tự gửi (chia lần lượt theo thứ tự đó).
  */
 export function viecChotLop(n: NguonChotLop, dongs: readonly { sid: number; huong: HuongLenh; tuan: string; lop: { id: number; nhanTin?: NhanTinLop | null } | null }[], homNay: string): ViecSeGiao[] {
   const co = dongs.filter((d) => coPhieu(d.huong) && n.hv[d.sid] && mondayOfDate(n.hv[d.sid].vao.slice(0, 10)) !== mondayOfDate(d.tuan));   // rời lớp trong tuần vào lớp → không việc
@@ -80,18 +80,11 @@ export function viecChotLop(n: NguonChotLop, dongs: readonly { sid: number; huon
     const h = n.hv[d.sid], nguoi = h.nguoi ?? n.leadTvv[iLead++];
     if (nguoi) ra.push({ viec: 'Trao đổi với PH', vai: h.vai, nguoi: [nguoi], han: h.hanChon ?? hanTruocTuanVao(d.tuan, homNay) });
   }
-  const lop = new Map<number, { khoa: string; nguoi: string; nt?: NhanTinLop | null; han: string }>();
+  const lop = new Map<number, ViecSeGiao>();
   for (const d of sau) {
-    const han = hanTruocTuanVao(d.tuan, homNay), cu = lop.get(d.lop!.id), nt = d.lop!.nhanTin;
-    if (cu) { if (han < cu.han) cu.han = han; continue; }
-    const nguoi = nt?.nguoi ?? n.xepLich[iXep++];
-    if (nguoi) lop.set(d.lop!.id, { khoa: nt?.mo ? `v${nt.mo}` : nguoi, nguoi, nt, han });
+    if (lop.has(d.lop!.id)) continue;
+    const nt = d.lop!.nhanTin, nguoi = nt?.nguoi ?? n.xepLich[iXep++];
+    if (nguoi) lop.set(d.lop!.id, { viec: TEN_VIEC_NHAN_TIN.chuyen_lop, vai: 'BPXL', nguoi: [nguoi], han: nt?.hanChon ?? hanChuNhat(homNay) });
   }
-  /* Nhiều lớp đến cùng lượt, cùng người nhận → một việc, hạn theo HV vào sớm nhất (N240, N333). */
-  const viec = new Map<string, ViecSeGiao>();
-  for (const x of lop.values()) {
-    const som = [x.han, ...(x.nt?.mo && x.nt.han ? [x.nt.han] : [])].sort()[0], han = x.nt?.hanChon ?? (som > homNay ? som : homNay), v = viec.get(x.khoa);
-    if (!v) viec.set(x.khoa, { viec: TEN_VIEC_NHAN_TIN.chuyen_lop, vai: 'BPXL', nguoi: [x.nguoi], han }); else if (han < v.han) v.han = han;
-  }
-  return gopViecSeGiao([...ra, ...viec.values()]);
+  return gopViecSeGiao([...ra, ...lop.values()]);   // nhiều lớp đến, cùng người nhận → một dòng (N240)
 }
