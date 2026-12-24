@@ -178,12 +178,22 @@ export const DIEM_DANG_CO = `CASE WHEN m.kind IN ('opened', 'repeat') THEN
   (SELECT CASE WHEN COUNT(*) = 0 THEN m.band ELSE MAX(s.band) END FROM sos_cases mc JOIN assessment_scores s
       ON s.attempt_id = m.attempt_id AND s.skill = COALESCE(mc.category, mc.topic) WHERE mc.id = m.case_id) ELSE m.band END`;
 
+/** N433: mốc mở / chưa đạt tiếp ghi tuần HV thi đúng kỹ năng của Case; tuần gốc chỉ trả khi khác (bài đã dời hoặc thi bù). */
+const tuanMoc = (m: any): { tuanThi: string | null; tuanGoc: string | null } => {
+  const tuanThi = m.kind === 'opened' || m.kind === 'repeat' ? m.tuan_thi ?? null : null;
+  return { tuanThi, tuanGoc: tuanThi && m.tuan_goc !== tuanThi ? m.tuan_goc ?? null : null };
+};
+
 /** Các mốc của một Case, cũ trước mới sau — màn Case đọc từ trên xuống là ra câu chuyện. */
 export function milestonesOf(caseId: number) {
   return (db()
     .prepare(
-      `SELECT m.*, ${DIEM_DANG_CO} AS diem_dang_co, u.full_name AS actor_name, (SELECT a.kind FROM assessment_attempts a WHERE a.id = m.attempt_id) AS attempt_kind,
-             (SELECT a.class_id FROM assessment_attempts a WHERE a.id = m.attempt_id) AS attempt_class_id FROM case_milestones m
+      `SELECT m.*, ${DIEM_DANG_CO} AS diem_dang_co, u.full_name AS actor_name, a.kind AS attempt_kind, a.class_id AS attempt_class_id,
+             ${tuanKnSql('a.id', 'COALESCE(sc.category, sc.topic)', 'rp.week_start')} AS tuan_thi, pg.week_start AS tuan_goc FROM case_milestones m
+         JOIN sos_cases sc ON sc.id = m.case_id
+         LEFT JOIN assessment_attempts a ON a.id = m.attempt_id
+         LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
+         LEFT JOIN report_periods pg ON pg.id = a.tuan_goc_id
          LEFT JOIN users u ON u.id = m.created_by
         WHERE m.case_id = ? ORDER BY m.occurred_on, m.id`,
     )
@@ -194,6 +204,7 @@ export function milestonesOf(caseId: number) {
       href: m.attempt_id ? duongDotTest({ id: m.attempt_id, kind: m.attempt_kind, classId: m.attempt_class_id }) : null,
       band: m.diem_dang_co, expectation: m.expectation, sosLevel: m.sos_level,
       occurredOn: m.occurred_on, note: m.note, actorName: m.actor_name,
+      ...tuanMoc(m),
     }));
 }
 

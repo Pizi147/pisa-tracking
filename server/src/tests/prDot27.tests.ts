@@ -2,8 +2,11 @@
  * PHÉP KIỂM ĐỢT 27 — gom sửa lỗi N422, N432, N433, N434 lý do (docs/superpowers/specs/2026-12-24-dot-27-sua-gom/ke-hoach.md).
  */
 export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string }) {
-  const { check, assert, conn, P } = t;
+  const { check, assert, conn, P, TODAY, addDays } = t;
   const d: any = await import('../../../shared/domain/index.ts');
+  const fs = await import('node:fs'), path = await import('node:path');
+  const { ROOT: REPO } = await import('../db.ts');
+  const doc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
@@ -81,4 +84,44 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
     bang([dongPh(cuaGv.id).s, get('SELECT trang_thai t FROM viec_bao_ph WHERE id = ?', tvv.id).t], ['pending', 'mo'], 'trạng thái');
     assert(!get("SELECT 1 x FROM yeu_cau_duyet WHERE loai = 'bo_phoi_hop' AND trang_thai = 'cho' AND doi_tuong_id = ?", cuaGv.id), 'có thẻ duyệt');
   }));
+
+  /* ------------------------------------------------------------------ Việc 2 · Lịch sử Case ghi tuần HV thi */
+  console.log('\nĐỢT 27 — Việc 2: mốc Case ghi tuần HV thi kèm tuần gốc');
+  const cases: any = await import('../cases/cases.ts');
+  const week: any = await import('../platform/week.ts');
+  const T2 = week.mondayOf(TODAY) as string;
+  const ky = (ngay: string) => week.ensurePeriod(ngay).id as number;
+  const caseMt = get(`SELECT sc.*, m.id AS moc, m.attempt_id AS luot FROM sos_cases sc JOIN case_milestones m ON m.case_id = sc.id AND m.kind = 'opened' JOIN assessment_attempts a ON a.id = m.attempt_id AND a.kind = 'mock'
+    WHERE (SELECT COUNT(*) FROM attempt_skills k WHERE k.attempt_id = a.id) = 4 ORDER BY sc.id LIMIT 1`);
+  assert(caseMt, 'seed: cần Case MT có mốc mở gắn lượt đủ bốn kỹ năng');
+  /** Lượt gốc W1, đang xếp `tuan`; kỹ năng Case `kn`, tuần riêng từng kỹ năng `rieng`; mốc đầu đổi loại `loai`. */
+  const mocCua = (kn: string, goc: string, tuan: string, rieng: Record<string, string> = {}, loai = 'repeat') => {
+    chay('UPDATE sos_cases SET category = ?, topic = ? WHERE id = ?', kn, kn, caseMt.id);
+    chay('UPDATE assessment_attempts SET planned_period_id = ?, tuan_goc_id = ? WHERE id = ?', ky(tuan), ky(goc), caseMt.luot);
+    for (const k of ['listening', 'reading', 'writing', 'speaking']) chay('UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = ?', ky(rieng[k] ?? tuan), caseMt.luot, k);
+    chay('UPDATE case_milestones SET kind = ? WHERE id = ?', loai, caseMt.moc);
+    xoaNho();
+    const m = (cases.milestonesOf(caseMt.id) as any[]).find((x) => x.id === caseMt.moc);
+    return [m.tuanThi, m.tuanGoc];
+  };
+  const [W1, W2, W3] = [T2, addDays(T2, 7), addDays(T2, 14)];
+  check('D27-2a · Speaking thi bù tuần khác tuần gốc → mốc trả đúng hai tuần (cả mốc mở và mốc chưa đạt tiếp)', () => thu(() => {
+    bang(mocCua('speaking', W1, W1, { speaking: W2 }), [W2, W1], 'thi bù Speaking');
+    bang(mocCua('speaking', W1, W1, { speaking: W2 }, 'opened'), [W2, W1], 'mốc mở');
+    bang(mocCua('speaking', W1, W3, { speaking: W2 }, 'passed'), [null, null], 'mốc khác không đổi cách ghi');
+  }));
+  check('D27-2b · W1 / W2 lấy tuần của Writing', () => thu(() => {
+    for (const k of ['writing1', 'writing2']) bang(mocCua(k, W1, W1, { writing: W3, speaking: W2 }), [W3, W1], k);
+  }));
+  check('D27-2c · không dời → tuanGoc null; mốc không gắn lượt → không có tuần thi', () => thu(() => {
+    bang(mocCua('listening', W1, W1, { speaking: W2 }), [W1, null], 'không dời');
+    chay('UPDATE case_milestones SET attempt_id = NULL WHERE id = ?', caseMt.moc);
+    const m = (cases.milestonesOf(caseMt.id) as any[]).find((x) => x.id === caseMt.moc);
+    bang([m.tuanThi, m.tuanGoc, m.occurredOn], [null, null, get('SELECT occurred_on o FROM case_milestones WHERE id = ?', caseMt.moc).o], 'không gắn lượt');
+  }));
+  check('D27-2d · không còn chữ "trượt lại" trong t(…) ở web và shared, kể cả bảng dịch', () => {
+    const quet = (dir: string): string[] => fs.readdirSync(path.join(REPO, dir), { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f)).map((f) => `${dir}/${f}`);
+    const sot = [...quet('web/src'), ...quet('shared')].filter((f) => /\bt\((['"`])(?:(?!\1).)*rượt lại/.test(doc(f)) || (f.includes('i18n/en') && /^\s*'[^']*rượt lại/m.test(doc(f))));
+    bang(sot, [], 'tệp còn chữ');
+  });
 }
