@@ -2978,6 +2978,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* L20 (chủ SP 07/12): việc vừa hoàn thành ở lại cuối mục — nền xanh lá nhạt, chữ giữ nguyên (không gạch), ✓ ở tên + ô hạn. N175 ② (08/12): CHỈ việc bấm xong trong phiên (`phien`); việc xong từ trước nền thường. */
   .cvA-v.cvA-o-lai, .cvA-con .cvA-v.cvA-o-lai { background-color: rgb(var(--ok-bg-rgb)); }
   .cvA-v.dang-chon { background-image: linear-gradient(var(--accent-soft), var(--accent-soft)); box-shadow: inset 3px 0 0 var(--accent-strong); }
+  .cvA-con .cvA-v.dang-chon:not(.cvA-o-lai) { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }   /* N409: HV đang mở trong nhóm — đậm hơn nền chung của dòng con, không chỉ vạch trái */
   .cvA-v.cvA-o-lai.dang-chon { background-image: none; }   /* v35 b1: dòng vừa xong đang mở vẫn nền xanh lá (mockup), giữ vạch trái đang chọn */
   @container (max-width: 640px) {
     .cvA, .cvA.co-pt { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
@@ -2997,6 +2998,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cvA-v.cvA-kl { grid-template-areas: 'lop ai hn' 'lop ct ct'; }
     .cvA-v.cvA-kl:has(.cvA-pt) { grid-template-areas: 'lop ai hn' 'lop ct pt'; }
     /* N307 (mockup v45): dòng con (gộp / SOS) giữ cột lớp trống — thẳng cột với dòng chính; việc con SOS MỘT hàng "tên ｜ hạn", có Phụ trách thì hàng hai. */
+    .cvA-con .cvA-v:not(.cvA-1t) .cvA-ct { padding-left: 16px; }   /* thẳng dưới tên HV (tên thụt 16) */
     .cvA-con .cvA-v.cvA-1t { grid-template-areas: 'lop ai hn'; min-height: 0; }
     .cvA-con .cvA-v.cvA-1t:has(.cvA-pt) { grid-template-areas: 'lop ai hn' 'lop ct pt'; }
     .cvA-con .cvA-v.cvA-1t > .cvA-ct[data-trong] { display: none; }

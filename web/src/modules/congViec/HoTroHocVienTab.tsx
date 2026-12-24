@@ -56,7 +56,7 @@ import { NoiTren } from '../../ui/NoiTren.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
 import { ChonNguoiXem } from './ChonNguoiXem.tsx';
 import { useDaXong } from './useDaXong.ts';
-import { congDemPhien, ghepMucXong, gopVuaXong, matNgoaiPhien, trangThaiTu, trangThaiXem } from './vuaXong.ts';
+import { congDemPhien, datNhomXo, dongCuaViec, ghepMucXong, gopVuaXong, matNgoaiPhien, nhomDangXo, trangThaiTu, trangThaiXem, xepDeHien } from './vuaXong.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
 import {
   LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, chiaMoiViec, chiaTuanXong, badgeTab,
@@ -487,8 +487,8 @@ export function HoTroHocVienTab() {
   const thuTuCu = useRef<{ khoa: string; vt: Map<string, number>; /** N394: hạn các dòng còn kịp lần vẽ trước */ kip: Map<string, string> } | null>(null);
   const khoaLoc = `${url}|${khung}|${loc}|${tab ?? ''}|${loai ?? ''}|${khoaTim}|${tt}`;
   useEffect(() => setOLai((s) => (s.size ? new Set() : s)), [khoaLoc]);
-  /* L20: dòng đã xong xuống cuối mục (giữ thứ tự giữa chúng). */
-  const xongCuoi = (ds: WorkItem[]) => { const c = ds.filter((x) => !xong.has(x.key)); return c.length === ds.length ? ds : [...c, ...ds.filter((x) => xong.has(x.key))]; };
+  /* N409: HV cùng lớp, cùng loại việc dưới một dòng "n HV"; L20: dòng đã xong xuống cuối mục. Số đếm (`demMuc`, badge) vẫn tính từ việc chưa gộp. */
+  const xepMuc = (ds: readonly WorkItem[]) => xepDeHien(ds as any[], homNay, xong, thuTuCu.current!.vt) as WorkItem[];
   /* N337: ở Mọi việc "việc tiếp" đi hết danh sách theo hạn; ở một nhóm thì hết nhóm mới sang nhóm sau. Không trộn hai kiểu: vị trí nhớ (`thuTuCu`) theo khoá việc. */
   const tabThuTu = tabVe === 'tat-ca' ? ['tat-ca'] : tabThat;
   /* Mục của MỌI tab (thứ tự "việc tiếp" đi tiếp sang tab sau) — dòng vẽ = máy chủ + dòng giữ chỗ, cùng lọc hạn. */
@@ -500,7 +500,7 @@ export function HoTroHocVienTab() {
     const kip = new Map(dongVe.filter((x) => x.urgency !== 'overdue').map((x) => [x.key, hanCua(x)]));
     if (!cu || cu.khoa !== khoaLoc) {
       thuTuCu.current = { khoa: khoaLoc, vt: new Map(dongVe.map((x, i) => [x.key, i])), kip };
-      return new Map([...out].map(([k, ds]) => [k, ds.map((m) => ({ ...m, items: xongCuoi(m.items) }))]));
+      return new Map([...out].map(([k, ds]) => [k, ds.map((m) => ({ ...m, items: xepMuc(m.items) }))]));
     }
     /* Dòng chưa thấy: chỗ của dòng gộp nó thuộc (plan mục 4: em cuối của dòng gộp vừa tan), không thì ngay sau dòng đứng trước nó. Ghi lại để lần sau đứng yên. */
     const vuaQua = new Set(dongVe.filter((x) => x.urgency === 'overdue' && cu.kip.get(x.key) === hanCua(x)).map((x) => x.key));
@@ -515,9 +515,11 @@ export function HoTroHocVienTab() {
       }
     }
     const vt = (x: WorkItem) => cu.vt.get(x.key)!;
-    return new Map([...out].map(([k, ds]) => [k, ds.map((m) => ({ ...m, items: xongCuoi([...m.items].sort((a, b) => vt(a) - vt(b))) }))]));
+    return new Map([...out].map(([k, ds]) => [k, ds.map((m) => ({ ...m, items: xepMuc([...m.items].sort((a, b) => vt(a) - vt(b))) }))]));
   }, [hienThi, khung, loai, loc, homNay, khoaLoc, tabTvv, lopLoc, tim, xong]);   // eslint-disable-line react-hooks/exhaustive-deps
   const mucs = mucTheoTab.get(tabVe) ?? [];
+  /* N409: nhóm "n HV" đang xổ — giữ ở đây để đổi tab, đóng panel, lưu một việc không gập lại; tải lại trang thì gập. */
+  const [nhomXo, setNhomXo] = useState<ReadonlySet<string>>(new Set());
   /* v35 L21 · L22 (thay mục "Đã hoàn thành" gập của v34 N142): việc xong 30 ngày của nhóm đang xem chỉ tải khi lọc Đã hoàn thành / Tất cả, hoặc đang tìm
      (số "+ n việc đã hoàn thành khớp") — Chưa hoàn thành không gọi máy chủ. Cụm "Hoàn thành hơn 1 tuần" gập sẵn ở Tất cả, mở sẵn ở Đã hoàn thành / khi tìm. */
   const coMucDx = laViec && !!data;   // N274: cả khi chưa có phạm vi — việc đã xong của mình vẫn xem lại được
@@ -693,7 +695,8 @@ export function HoTroHocVienTab() {
     vuaCo.current = coChon;
   }, [coChon]);
   /* ponytail: "đang hiện" đọc từ DOM — nhóm gập, việc sau "Xem thêm", em của dòng gộp chưa mở không được vẽ; nâng lên state nếu DanhSachViec đổi cách vẽ. */
-  const dangHien = (k: string) => !!document.querySelector(`[data-khoa="${CSS.escape(k)}"]`);
+  const dongCua = useMemo(() => dongCuaViec(mucs.flatMap((m) => m.items) as any[]), [mucs]);
+  const dangHien = (k: string) => !!document.querySelector(`[data-khoa="${CSS.escape(dongCua.get(k) ?? k)}"]`);
   /* CONG-VIEC-2: việc tiếp đi hết nhóm (`viecTiepTheo`). Hết nhóm → thẻ "Hết việc {nhóm}" + việc đầu nhóm sau (`xoay`: các nhóm sau trước, rồi vòng lên). */
   const viTri = thuTu.findIndex((x) => x.key === viec);
   const xoay = viTri < 0 ? thuTu : [...thuTu.slice(viTri), ...thuTu.slice(0, viTri)];
@@ -850,7 +853,7 @@ export function HoTroHocVienTab() {
   const moc7 = addDaysIso(homNay, -7);
   const ganDay = useMemo(() => {
     if (tt === 'chua' || !coMucDx) return [];
-    const coSan = new Set(mucs.flatMap((m) => m.items.map((x) => x.key)));
+    const coSan = new Set(mucs.flatMap((m) => phang(m.items).map((x) => x.key)));
     return gopVuaXong(vuaXong.filter((x) => theoKhung([x]).length > 0 && khopLocNhanh(x, loc, homNay)), (taiDx.ds ?? []).filter((x) => tabVe === 'tat-ca' || (x.xong ?? homNay) >= moc7),   // N337: Mọi việc chia theo tuần xong, không cắt 7 ngày
       (x) => trongTabK(x, tabVe) && !oLai.has(x.key) && !dai.has(x.key)).filter((x) => !coSan.has(x.key));
   }, [tt, coMucDx, mucs, vuaXong, taiDx.ds, moc7, tabVe, oLai, dai, tim, lopLoc, khung, loai, loc]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -1279,7 +1282,7 @@ export function HoTroHocVienTab() {
               cotHan={tt === 'da' ? t('Hoàn thành') : undefined} chan={mucHien.length > 0 && goiXong ? <div className="flex justify-center px-1 pt-1">{goiXong}</div> : undefined}
               cum={coMucDx && tt !== 'chua' && !dxRong ? { chiCuoi: tabVe === 'tat-ca', mo: moCum, doiMo: () => setCumMo(!moCum), tai: taiDx, loc: (x) => trongTabK(x, tabVe) && (tabVe === 'tat-ca' || (x.xong ?? homNay) < moc7), tim: q.trim(), so: taiDx.demLoc?.[tabVe] ?? null, luuTru: duongLuuTru } : undefined} dauPhai={tab === 'van-hanh' && coVanHanh ? loiVanHanh : null} 
               /* VX-WEB: dòng "Vừa xong" máy chủ trả không có trong `/my-work` — nhớ như việc dựng ngoài danh sách (`ngoai`) để panel tìm được. */
-              onOpen={(x) => { if (!phang(dsGoc).some((y) => y.key === x.key)) ngoai.current.set(x.key, x); if (x.key === viec) mo(x); else boChuRoi(() => mo(x)); }} chon={viec} xong={xongHien} phien={xong} chamS={{ lop: lopCham, nguoi: nguoiCham, mo: moLopCham, con: conViecKhac, onTiep: keTiep ? () => boChuRoi(() => mo(keTiep)) : null }} moTrang={(x) => !lamTaiCho(x)} moCaDong={moCaDong}
+              onOpen={(x) => { if (!phang(dsGoc).some((y) => y.key === x.key)) ngoai.current.set(x.key, x); if (x.key === viec) mo(x); else boChuRoi(() => mo(x)); }} chon={viec} xong={xongHien} phien={xong} nhomXo={{ mo: (k) => nhomDangXo(nhomXo, k, dangTim), dat: (k, mo) => setNhomXo((s) => datNhomXo(s, k, mo, dangTim)) }} chamS={{ lop: lopCham, nguoi: nguoiCham, mo: moLopCham, con: conViecKhac, onTiep: keTiep ? () => boChuRoi(() => mo(keTiep)) : null }} moTrang={(x) => !lamTaiCho(x)} moCaDong={moCaDong}
               theoDoi={theoDoi} nguoiAn={xemMotGv ? nguoi : null} anNguoi={chiChamDiem} theCn={dsCn.length > 1 ? (x) => (x.cn != null ? maCn.get(x.cn) ?? null : null) : undefined}
               /* TU2-4 (mockup Ⓣ1 D1): "PA đang chạy" ngay dưới nhóm Kết quả PA (cuối tab Case học thuật) — không phải việc, không vào số việc / badge / chuông. Cùng lưới cột với các nhóm trên. */
               cuoi={tab === 'case-hoc-thuat' && !dangTim && tt !== 'da' && !!data.paDangChay?.length ? <PaDangChayKhoi ds={data.paDangChay} uid={uid ?? null} chon={viec} onMo={(x) => { if (x.key === viec) mo(x); else boChuRoi(() => mo(x)); }} /> : undefined}

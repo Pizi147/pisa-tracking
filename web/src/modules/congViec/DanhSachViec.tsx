@@ -38,6 +38,8 @@ type ChungDong = {
   gach?: boolean;
   /** N175 ② (chủ SP 08/12): việc bấm xong TRONG PHIÊN — chỉ những dòng này nền xanh lá; việc xong từ trước (máy chủ, tải lại trang) nền thường, ✓ + ngày xanh. Không có = `xong`. */
   phien?: ReadonlySet<string>;
+  /** N409: nhóm "n HV" (`gopHien`) nào đang xổ — nơi gọi giữ, để đổi tab / đóng panel / lưu không gập lại. */
+  nhomXo?: { mo: (k: string) => boolean; dat: (k: string, mo: boolean) => void };
   /** KHUÔN A (25/11): tab Chấm Speaking — mỗi lớp một dòng; `lop` = lớp đang mở ở panel (`?lc=`), `mo` mở panel của một lớp. */
   chamS?: { lop: number | null; /** QL nhiều GV S: GV (id) của lớp đang mở. */ nguoi: number | null; mo: (it: WorkItem, classId: number) => void;
     /** Rỗng: "Còn: …" và "Việc tiếp ›". */ con: string | null; onTiep: (() => void) | null };
@@ -169,10 +171,13 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
   /* Mở panel việc nằm trong mục đang gập (`?viec=`, "Việc tiếp ›") → mục tự mở; chỉ khi việc ĐỔI — người dùng vẫn gập được mục chứa việc đang mở. */
   const nhom = tachNhom(muc, dem);
   const mot = /^(?:han|xong)-/.test(nhom[0]?.key ?? '');
+  const daXo = useRef<string | null>(null);   // N409: việc đang mở nằm trong nhóm "n HV" → nhóm tự xổ, một lần mỗi việc mỗi nhóm; người dùng gập lại thì để yên
   const daMo = useRef<string | null>(null);   // việc đã xử lý — dữ liệu về muộn (`muc` đổi) vẫn tìm được mục, nhưng mỗi việc chỉ tự mở một lần
   useEffect(() => {
-    if (!dong.chon) { daMo.current = null; return; }
+    if (!dong.chon) { daMo.current = null; daXo.current = null; return; }
     const m = nhom.find((x) => x.items.some((y) => y.key === dong.chon || y.con?.some((c) => c.key === dong.chon)));
+    const hv = m?.items.find((y) => y.gopHien && y.con!.some((c) => c.key === dong.chon))?.key;
+    if (hv && daXo.current !== `${dong.chon}|${hv}`) { daXo.current = `${dong.chon}|${hv}`; dong.nhomXo?.dat(hv, true); }
     if (!m || daMo.current === dong.chon) return;
     daMo.current = dong.chon;
     if (dangGap(m.key)) doiGap(m.key);
@@ -191,6 +196,8 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
         /* L20: dòng vừa xong ở lại cuối mục — luôn hiện, không tính vào 10 dòng đầu / "Xem thêm" (trước đó dòng thứ 11 bị giấu sau Xem thêm). */
         const mucXong = m.key.startsWith('xong-');   // N337: mục việc đã xong — dòng xong là dòng thường, có "Xem thêm"
         const items = mucXong ? tatCa : tatCa.filter((x) => !dong.xong.has(x.key)), oLaiCuoi = mucXong ? [] : tatCa.filter((x) => dong.xong.has(x.key));
+        /* N409: số ở đầu mục đếm từng HV, không đếm dòng nhóm. */
+        const viecLe = tatCa.flatMap((x): WorkItem[] => (x.gopHien ? x.con! : [x])), soXong = mucXong ? 0 : viecLe.filter((x) => dong.xong.has(x.key)).length;
         /* N337: mục theo hạn / theo tuần xong trộn mọi loại — dòng tự ghi tên mục của nó (`ghiMuc`), phần còn lại như trong mục loại việc. */
         const ghiMuc = /^(?:han|xong)-/.test(m.key);
         const mucCua = (x: WorkItem) => (ghiMuc ? mucCuaViec(x) : m.mk);
@@ -214,8 +221,8 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
         return (
           <section key={m.key} data-muc={m.key} className="card cvA-sub overflow-clip p-0" aria-label={m.label} style={mot ? undefined : { '--lop-ch': lopCh(tatCa) } as CSSProperties}>
             {/* v35 (rà A a2 · a3): mục có việc xong — đầu mục đếm việc đang làm, ghi riêng "m xong"; mục chỉ còn việc xong (lọc Đã hoàn thành) chỉ "m xong", không quá hạn. */}
-            <DaiNhom nhan={chung ? t('Speaking chấm chung') : m.label} chip={chung ? t('{n} bài', { n: tatCa.reduce((a, x) => a + (x.soBai ?? 0), 0) }) : ghiMuc ? String(mucXong ? `${m.items.length}${cum?.tai.tiep && i === nhom.length - 1 ? '+' : ''}` : qua ? d.quaHan : d.n) : oLaiCuoi.length ? (items.length && d.n ? t('{n} việc · {x} xong', { n: d.n, x: oLaiCuoi.length }) : t('{x} xong', { x: oLaiCuoi.length }))
-              : soHvMuc(items) > d.n ? t('{n} việc · {h} HV', { n: d.n, h: soHvMuc(items) }) : t('{n} việc', { n: d.n })} mo={!dongGap} onMo={() => doiGap(m.key)} qua={qua} gan={mauMuc(d) !== 'vang' ? undefined : m.key === 'han-hom-nay' ? 'ca' : 'so'}
+            <DaiNhom nhan={chung ? t('Speaking chấm chung') : m.label} chip={chung ? t('{n} bài', { n: tatCa.reduce((a, x) => a + (x.soBai ?? 0), 0) }) : ghiMuc ? String(mucXong ? `${m.items.length}${cum?.tai.tiep && i === nhom.length - 1 ? '+' : ''}` : qua ? d.quaHan : d.n) : soXong ? (items.length && d.n ? t('{n} việc · {x} xong', { n: d.n, x: soXong }) : t('{x} xong', { x: soXong }))
+              : soHvMuc(viecLe) > d.n ? t('{n} việc · {h} HV', { n: d.n, h: soHvMuc(viecLe) }) : t('{n} việc', { n: d.n })} mo={!dongGap} onMo={() => doiGap(m.key)} qua={qua} gan={mauMuc(d) !== 'vang' ? undefined : m.key === 'han-hom-nay' ? 'ca' : 'so'}
               phuPhai={giao ? dauPhai : undefined} dieuKhien={dongGap ? undefined : maMuc} luat={i === 0 ? luat : undefined}
               phu={!ghiMuc && items.length && d.quaHan > 0 ? <span className="font-semibold text-late"><b className="tabular-nums">{d.quaHan}</b> {t('quá hạn')}</span> : null} />
             {!dongGap && <div id={maMuc} className="cvA-sub">
@@ -643,6 +650,9 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   return (sau.length ? [...xep.slice(0, 1), ...sau] : xep).slice(0, 2);   // bốn ô, một dòng chữ: tuần - loại · kỹ năng / chi tiết — nhiều hơn thì ở panel
 }
 
+/** N409: dòng "n HV" chỉ ghi phần mọi HV đều giống; mẩu bắt đầu bằng số đếm ("2 vi phạm") là của từng HV, đứng cạnh "n HV" dễ đọc thành tổng. */
+const chuChung = (ds: readonly string[][]): string[] => ds[0].filter((x) => !/^\d+ /.test(x) && ds.every((y) => y.includes(x)));
+
 /** VAI-1 XM-2 (mockup v29 V4): việc về Lead TVV / Head vì em chưa có TVV / TVV đã nghỉ — chữ mờ cuối ô chi tiết. Dòng gộp nhiều em: chỉ khi mọi em cùng một lý do. */
 function chuKhongTvv(it: WorkItem): string | null {
   if (it.thayCho && !it.con?.length) return t('làm thay {ten}', { ten: it.thayCho });   // N219 A2: Head làm thay kỳ cuối của người giữ đã mất vai
@@ -725,21 +735,22 @@ function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean
 const DauXong = ({ daXong }: { daXong: boolean; gach?: boolean }) => (daXong ? <span aria-hidden className="cvA-dx-dau">✓</span> : null);
 
 /** MỘT DÒNG (mọi loại việc, mọi vai) — CV-1 (mockup v30 `.v`): Lớp · HV · Chi tiết · (Phụ trách) · Hạn. */
-function DongA({ it, ghiLoai, mk, ghiMuc = false, ...dong }: ChungDong & { it: WorkItem; ghiLoai: boolean; /** Mã mục chứa dòng — đề mục đã nói gì thì dòng không ghi lại. */ mk: string; /** N337: đề mục là khoảng hạn — dòng tự ghi tên mục. */ ghiMuc?: boolean }) {
+function DongA({ it, ghiLoai, mk, ghiMuc = false, cha, ...dong }: ChungDong & { it: WorkItem; ghiLoai: boolean; /** N409: dòng một HV trong nhóm "n HV" — chữ dòng nhóm đã ghi (tên việc, lý do) thì dòng này không ghi lại. */ cha?: readonly string[]; /** Mã mục chứa dòng — đề mục đã nói gì thì dòng không ghi lại. */ mk: string; /** N337: đề mục là khoảng hạn — dòng tự ghi tên mục. */ ghiMuc?: boolean }) {
   /* YT-3 (N91, mockup v30 b4): việc chính "SOS · {HV}" — việc con của người xem LỒNG SẴN dưới dòng (không bung / gập); bấm dòng mở panel việc chính. */
   const laCha = it.key.startsWith('sos_cha:');
-  const [mo, setMo] = useState(laCha);
+  const [moDong, setMo] = useState(laCha);
+  const mo = it.gopHien ? !!dong.nhomXo?.mo(it.key) : moDong;
   const { con, daXong, dangChon, nguoi, pt, oLai } = useDong(it, dong);
   const gop = !!it.con?.length;
   const diem = dongDiem(it);
-  const bam = () => (con && !laCha ? setMo(!mo) : dong.onOpen(it));
+  const bam = () => (it.gopHien ? dong.nhomXo?.dat(it.key, !mo) : con && !laCha ? setMo(!mo) : dong.onOpen(it));
   const maDs = `con-${it.key}`;
   const phan = (it.group === 'bao_ph_yt' && it.phu ? it.phu : it.tieuDe).split(' · ');
   const soTong = Number(phan.find((x) => LA_SO.test(x))?.split(' ')[0]) || 0;
   const emCon = gop ? new Set(it.con!.map((c) => c.studentId)).size : 0;
   /* L24 XM 9: Phối hợp SOS đã xong — máy chủ trả tên HV (sổ nghĩa vụ giữ `studentId` null, đơn vị lớp) → ô HV ghi tên. */
   const moiEm = (it.studentId !== null || (daXong && it.group === 'phoi_hop_sos' && !!it.studentName)) && !gop && !(it.emTen && it.emTen.length > 1);
-  const motEm = moiEm || (gop && emCon === 1 && !diem);
+  const motEm = moiEm || (gop && !it.gopHien && emCon === 1 && !diem);
   /* K2-11: dòng gộp của MỘT em (vd Mô tả Case 2 việc) — ô HV ghi tên em, không "Lớp …" của dòng gộp. */
   const tenEm = gop && emCon === 1 ? it.con![0].studentName : it.studentName;
   /* Chấm Speaking của GV S: MỘT dòng nhiều lớp — ô lớp "n lớp", ô em "n em" (cùng bốn ô với dòng lớp). */
@@ -748,7 +759,8 @@ function DongA({ it, ghiLoai, mk, ghiMuc = false, ...dong }: ChungDong & { it: W
   /* [XM7] #2070 (SUA-GOP-2511): một em → ô lớp + ô em ghi đúng lớp · tên em (máy chủ trả `emBoSung`); nhiều em giữ "n HV", panel ghi tên + lớp từng em. */
   const motBs = boSung && it.emBoSung?.length === 1 ? it.emBoSung[0] : null;
   const soEm = diem ? diem.n : gop ? emCon : chamS ? it.count ?? 0 : it.emTen?.length ? it.count ?? it.emTen.length : soTong || it.count || (it.group === 'bc_ph_qua_han' && Number(/\d+/.exec(it.statusLabel ?? '')?.[0])) || 0;
-  const aiChu = motEm ? tenEm : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm ? t('{n} HV', { n: soEm }) : null;
+  const aiChu = it.gopHien ? it.actionLabel!.split(' · ').map((x) => dich(x)).join(' · ')   // "3 HV" · "1 HV · 2 việc" (`gopDeHien`), chỉ đếm HV chưa xong
+    : motEm ? tenEm : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm ? t('{n} HV', { n: soEm }) : null;
   /* N307 (mockup v45): dòng đợt theo dõi Báo cáo PH cùng khuôn — Lớp = mã lớp / "n lớp" (`studentName`) · HV = "Thiếu báo cáo" / "Thiếu n lớp" + ≤ 3 mã mờ · Việc = "Theo dõi {đợt}". */
   const dotBc = it.group === 'bc_ph_dot';
   const tenViecKl = !it.classCode && !motEm && !chamS && !boSung && !dotBc;   // việc không lớp (Task Vận hành được giao): tên việc chiếm ô lớp + ô em
@@ -757,11 +769,13 @@ function DongA({ it, ghiLoai, mk, ghiMuc = false, ...dong }: ChungDong & { it: W
   const theCn = dong.theCn?.(it) ?? null;
   const coTheCn = !!theCn && !lopChu?.startsWith(`${theCn} `);
   /* N102: không đếm bài trên dòng (chấm chéo chung chỉ còn quá hạn). */
-  const ct0 = chamS ? xepTin([it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, null) : chiTiet(it, gop, diem, ghiLoai, daXong, mk);
+  const ct0 = chamS ? xepTin([it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, null) : it.gopHien ? chuChung(it.con!.filter((c) => !dong.xong.has(c.key)).map((c) => chiTiet(c, false, null, ghiLoai, false, mk)))
+    : chiTiet(it, gop, diem, ghiLoai, daXong, mk).filter((x) => !cha?.includes(x));
   /* YT-3 (mockup v30 b4): việc chính SOS — "MT2 · W2 OCT · 1/4 việc con". */
   const ct = laCha && it.conTong ? [...ct0.slice(0, 1), `${it.conXong ?? 0}/${it.conTong}`] : ct0;   // chủ SP 03/12: gọn — "MT1 · W4 AUG · 0/2"
   const tvv = laViecTvvTheoEm(it) && !daXong && !it.choGvSua ? chuTvv(it) : null;
-  const kt = daXong && !it.thayCho ? null : chuKhongTvv(it);   // N219 A2: Việc đã xong vẫn ghi "làm thay {tên}"
+  const kt0 = daXong && !it.thayCho ? null : chuKhongTvv(it);   // N219 A2: Việc đã xong vẫn ghi "làm thay {tên}"
+  const kt = kt0 && cha?.includes(kt0) ? null : kt0;
   /* PTA rà #2326: có lý do TVV → ô chi tiết giữ cụm đầu để dòng một tầng; đủ chữ ở title + panel. CV-1: bỏ "{tên} giao" (N94), "Có nháp" / "việc chính khẩn" (N98 — dấu nhìn). */
   const chu = ghepChu([...(kt ? ct.slice(0, 1) : ct), tvv]);
   /* Việc Vận hành có lớp (vd Chuyển lớp): ô HV = HV liên quan, không có thì tên việc (trước: ô trống). */
@@ -782,7 +796,7 @@ function DongA({ it, ghiLoai, mk, ghiMuc = false, ...dong }: ChungDong & { it: W
           <NhanDong it={it} daXong={daXong} />
         </span>
         {dotBc ? <span className="cvA-ct">{t('Theo dõi {ten}', { ten: dich(it.tieuDe) })}</span> : <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>
-          <OChiTiet it={it} chu={chu} diem={diem} tenO={tenViecKl} mk={mk} ghiMuc={ghiMuc} />
+          <OChiTiet it={it} chu={chu} diem={diem} tenO={tenViecKl || !!cha} mk={mk} ghiMuc={ghiMuc && !cha} />
           {kt && <span className="cv-kt-them whitespace-nowrap text-faint">{kt}</span>}{it.choGvSua && !daXong && <span className="ml-2 inline-flex align-middle"><TheChoGv chu={it.statusLabel ?? undefined} /></span>}
           {!dong.coPt && nguoi && !daXong && <span className="cv-kt-them text-faint"><TenGon ten={nguoi} /></span>}
         </span>}
@@ -792,7 +806,9 @@ function DongA({ it, ghiLoai, mk, ghiMuc = false, ...dong }: ChungDong & { it: W
       </div>
       {con && mo && !laCha && (
         <ul id={maDs} className="cvA-sub cvA-con" aria-label={dich(it.tieuDe)}>
-          {con.map((x) => <li key={x.key} className="cvA-sub"><DongCon it={x as WorkItem & { conTen: string; conPhu: string }} mk={mk} ghiLoai={ghiLoai} {...dong} /></li>)}
+          {/* N409: HV trong nhóm vẽ bằng chính dòng một HV (đủ nhãn, "Chờ GV sửa", đổi người, "›"). */}
+          {con.map((x) => <li key={x.key} className="cvA-sub">{it.gopHien ? <DongA it={x} mk={mk} ghiLoai={ghiLoai} ghiMuc={ghiMuc} cha={kt ? [...ct0, kt] : ct0} {...dong} />
+            : <DongCon it={x as WorkItem & { conTen: string; conPhu: string }} mk={mk} ghiLoai={ghiLoai} {...dong} />}</li>)}
         </ul>
       )}
     </div>

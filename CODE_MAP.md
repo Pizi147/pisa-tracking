@@ -320,7 +320,7 @@ Chỉ Case **học thuật**. Bảng `sos_cases`; Ý thức là module riêng.
 | Muốn sửa | Mở tệp |
 |---|---|
 | Danh sách việc của người xem, chín nhóm | `server/src/worklist/mywork.ts` (`GROUP_META`, `viecCuaNguoi`) |
-| Gộp việc theo lớp / tuần · thứ tự dòng (CV-M1: mục + lớp + người + loại panel; Khẩn → lớp → hạn) | `shared/domain/gopViec.ts` (`gopViecTheoLop`, `khoaGopCua`, `soSanhDongViec`) · phép kiểm `prCvM1.tests.ts` |
+| Gộp việc theo lớp / tuần · thứ tự dòng (CV-M1: mục + lớp + người + loại panel; Khẩn → lớp → hạn) | `shared/domain/gopViec.ts` (`gopViecTheoLop`, `khoaGopCua`, `soSanhDongViec`) · dòng "n HV" chỉ để hiện, làm riêng từng HV (N409): `gopDeHien`, web xếp ở `vuaXong.ts` (`xepDeHien`) · phép kiểm `prCvM1.tests.ts`, `prDot25d.tests.ts` |
 | Năm nhóm + mục Công việc (CV-M1), tên ngắn dòng | `shared/domain/tongQuan.ts` (`NHOM_VIEC`, `mucCuaViec`, `tabCuaViec`, `chiaMucTab`, `tenNganViec`) · ô kỹ năng `kyHieuKyNang` (`normal.ts`) · EN `shared/i18n/en/cvM1.ts` |
 | Dòng việc, nhóm việc, vạch hạn | `web/src/modules/congViec/DanhSachViec.tsx` · `web/src/modules/worklist/WorkList.tsx` · `shared/domain/congViec.ts` (`xepTheoEm`, `chiaVachHan`) |
 | Panel làm tại chỗ theo loại việc | `web/src/modules/congViec/PanelViec.tsx` (`PanelViec`) · khuôn `web/src/ui/KhuonViec.tsx` · `web/src/modules/worklist/LamDongSoLieu.tsx` |
