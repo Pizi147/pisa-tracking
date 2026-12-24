@@ -1,0 +1,64 @@
+# So điểm các phương án
+
+Người thử là máy đóng vai, không phải người dùng thật. Điểm 1–10 theo thứ tự: **việc nào trước · ít bấm · dễ đọc · sang em kế · tin số liệu**. Mỗi vai do một model chấm, nên chênh 1 điểm chưa nói lên gì; đọc cùng lỗi và số lần bấm.
+Bản này còn thiếu: Lớp B, Lớp A bản 2, HV & Lớp C, Phân công GV, bản ghép.
+
+## Hồ sơ Lớp, theo vai
+| Vai | Hiện nay (màn tĩnh) | A bản 1 | B | C | Ghép |
+|---|---|---|---|---|---|
+| GVCN bận | 6·8·6·4·4 | 9·8·7·9·6 | chưa thử | 8·9·7·8·6 | chưa thử |
+| GV bộ môn Speaking | – | 5·5·6·5·4, hiểu nhầm bảng | chưa thử | 6·8·7·8·6 | chưa thử |
+| TVV gọi 15 PH | 4·7·6·3·6 | 9·9·7·9·4 | chưa thử | 7·7·6·8·7 | chưa thử |
+| Head sáng thứ Hai | – | 8·8·7·6·7 | chưa thử | 8·9·7·7·6 | chưa thử |
+| CX xếp lịch | – | – | chưa thử | 7·8·6·7·7 (bản 2) | chưa thử |
+
+Lỗi nặng: A bản 1 có một P0 và sáu P1, chưa có bản sửa để thử lại. C bản 1 không có P0; năm P1 đã sửa và bấm lại đúng ở bản 2, còn hai P1 của CX.
+
+## Học viên & Lớp, theo vai
+| Vai | A | B | C | Ghép | Chọn |
+|---|---|---|---|---|---|
+| Head | 6·7·6·7·5 | 9·8·8·7·6 | đang thử | chưa thử | B |
+| GVCN | 7·7·7·8·6 | 6·8·8·8·6 | chưa thử | chưa thử | B |
+| Lead TVV | 8·8·8·8·6 | 6·7·7·6·7 | chưa thử | chưa thử | A |
+| TVV mới | 7·6·5·–·5 | – | chưa thử | chưa thử | chỉ thử A |
+| GĐCN (bản 2) | 7·7·6·7·5 | 8·7·7·8·5 | chưa thử | chưa thử | B |
+
+## Số lần bấm
+Hiện nay: đếm từ mã, đường ngắn nhất, cách đếm ghi ở `nhap-vai-hien-trang.md`. A do máy tự đi. C do người thử đi thật nên có thể dư vài lần; dấu * là chưa đếm lại theo cách chung.
+
+| Luồng | Hiện nay | A | B | C | Ghép |
+|---|---|---|---|---|---|
+| 1 Ba HV cần trước | 1, chỉ xếp SOS | 0 | | 0–1 | |
+| 2 Kỹ năng kéo lớp xuống | 2 | 1 | | 1 | |
+| 3 SOS 2 tới HV kế | 15 (có Case: 9) | 4 | | 5* | |
+| 4 Bốn ô điểm trống | 6 | 2 | | 1–2 | |
+| 5a / 5b Ghi / xử lý vi phạm | 5 / 3 | 4 / 2 | | 5* cả hai | |
+| 6a / 6b Tiến độ lớp / một HV | 2 / 4 | 1 / 3 | | 5* cả hai | |
+| 7a / 7b Báo cáo PH ba HV / đặt nhanh | 8 / 2 | 5 / 2 | | ~8* một HV | |
+| 8 TVV ghi trao đổi, 3 HV | 9 | 4 | | 11* cho 8 HV | |
+| 9 Hỏi, trả lời, đọc | 4 + 3 + 1–2 | 7 | | 7* | |
+| 10 Lệch nhịp, nhắc ba chỗ | 12, phải tự tìm | 2 | | 4 | |
+| 11 Chuyển ba HV, hoàn tác | 10 | 9 | | 7 | |
+| 12 Cuối khoá | 8 cho ba HV, 5 cả nhóm | 8 cho 5 HV | | 4 cả lớp | |
+| 13 Lớp đã kết thúc | 2 | 0 | | 0 | |
+| 14 Hồ sơ HV rồi quay lại | 2 | 4 | | 4 | |
+
+| Bài ở HV & Lớp | Hiện nay | A | B | C | Ghép |
+|---|---|---|---|---|---|
+| D1 Tìm theo tên | 1–2 | 1–2 | 1–2 | | |
+| D2 Thi hai tuần tới, dưới Target | 1, tự đọc 82 dòng | 1–4 | 1–3 | | |
+| D3 Ai lâu chưa liên hệ | không có | 1–2 | 1–3 | | |
+| D4 Lớp nào có chuyện | 2, tự đọc 27 dòng | 2 | 0 | | |
+| D5 Gán GV | 4 | 3 | 4–5 | | |
+| D6 Mở lớp rồi quay lại | 2 | 2–3 | 2–3 | | |
+
+Luồng 14 dài hơn hiện nay ở cả A và C: từ bảng phải mở dòng HV rồi mới sang Hồ sơ HV.
+
+## Đang thấy
+1. **Hồ sơ Lớp:** A mạnh ở "việc nào trước" cho GVCN và TVV; C đều tay hơn giữa các vai và chắc số liệu hơn. Chưa kết luận khi chưa có B và bản ghép.
+2. **HV & Lớp:** ba trên bốn người thử cả hai bản chọn B vì cột lớp có số gấp; Lead TVV chọn A.
+3. **"Tin số liệu" thấp nhất ở hầu hết bản.** Nguyên nhân đã kiểm: số "gấp" khác nhau giữa hai trang, và tỷ lệ đạt chỉ tính HV đủ điểm mà không nói rõ.
+
+## Chờ chủ SP
+- HV SOS 3 chưa có PA có tính là "gấp" không.
+- Tỷ lệ đạt: ghi "chỉ tính 14 HV đủ điểm" cạnh số, hay đổi cách đếm. Đề xuất: ghi rõ cạnh số, giữ luật nay.
