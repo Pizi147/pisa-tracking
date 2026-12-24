@@ -40,7 +40,6 @@ Công việc: việc được giao, có hạn. Tổng quan: số liệu. Trang n
 | Lịch thi, Phân công GV theo quyền | GV không thấy Phân công; CX thấy, không sửa; TVV chốt ngày HV của mình |
 
 ## Số lần bấm (bấm máy 25/12): nay → C
-
 | Luồng | Nay | C |
 |---|---|---|
 | Tìm một HV theo tên; mở Hồ sơ Lớp rồi quay lại | 1–2; 2 | 2, hoặc 1 bằng ô tìm trên cùng; 2 |
@@ -51,7 +50,6 @@ Công việc: việc được giao, có hạn. Tổng quan: số liệu. Trang n
 | TVV ghi đã trao đổi, HV kế | ~3, thêm 2 mỗi HV | 1 mỗi HV |
 
 ## Đối chiếu mục 4
-
 | Đang có | Ở C |
 |---|---|
 | Tất cả, Đang SOS, Tạm dừng, Lịch thi, Phân công GV | HV & Lớp, Lịch thi, Phân công GV; SOS thành nút lọc, Tạm dừng là chip ở dòng HV |
@@ -74,8 +72,9 @@ Công việc: việc được giao, có hạn. Tổng quan: số liệu. Trang n
 
 1. Web chỉ có lịch lớp, chưa có GV nào dạy buổi nào. Mockup ghi vàng "cùng ca" khi GV đã có lớp khác cùng thứ, cùng giờ và đẩy người đó xuống dưới, không chặn. Có cần nhập buổi dạy từng GV để báo trùng chắc chắn không?
 2. Có đặt số lớp tối đa cho mỗi GV không? Mockup chỉ tô vàng người dạy nhiều hơn hẳn mức chung.
-3. Phân công: nên lấy cách 1 (lưới) làm chính, cách 2 (theo GV) chỉ hơn khi chia lại nhiều lớp đầu kỳ.
+3. Gọi không nghe máy thì hẹn sẵn ngày mai (mai thi: hôm nay); muốn ngày khác thì bấm Hẹn gọi lại. Đủ chưa?
+4. Phân công: nên lấy cách 1 (lưới) làm chính, cách 2 (theo GV) chỉ hơn khi chia lại nhiều lớp đầu kỳ.
 
 ## Skill nào giúp gì, tự chấm
 
-`intent:journey` ra khung "ghi xong sang HV kế"; `intent:blueprint` ra nhóm Lệch nhịp; `brainstorming` ra ba bản phác để chọn; 21st `find` tìm ba lượt, chỉ tham chiếu bố cục, không lấy mã; `impeccable critique` bắt lỗi gọi hụt mất việc, hai bảng lệch nhau; `unslop` bỏ chữ thừa, bớt đỏ. Critique: vòng 1 24/40, vòng 2 26/40, vòng 3 28/40, vòng 4 29/40.
+`intent:journey` ra khung "ghi xong sang HV kế"; `intent:blueprint` ra nhóm Lệch nhịp; `brainstorming` ra ba bản phác để chọn; 21st `find` tìm ba lượt, chỉ tham chiếu bố cục, không lấy mã; `impeccable critique` bắt lỗi gọi hụt mất việc, hai bảng lệch nhau; `unslop` bỏ chữ thừa, bớt đỏ. Critique: vòng 1 24/40, vòng 2 26/40, vòng 3 28/40, vòng 4 29/40, vòng 5 30/40 (không còn P0, P1; đã sửa tiếp các lỗi P2, P3 của vòng 5, chưa chấm lại).

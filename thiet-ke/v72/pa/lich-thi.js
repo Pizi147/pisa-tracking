@@ -107,7 +107,7 @@
     function luu(lai) { const s = os.find((o) => so(o) === null); if (s) return loi(s, 'Điểm 0 đến 9'); if (lai !== true && hong(w.querySelector('.cot').lastElementChild, () => luu(true))) return; const O = tong(), kq = { O, lan: 1 }; os.forEach((o) => { kq[o.dataset.ky] = so(o); }); KHUNG.dongHop(); KHUNG.doi(() => DL.lam.ghiKqThi(h.id, kq), `${h.ten}: KQ ${B.so(O)}, ${O >= h.target.O ? 'đạt Target' : `thiếu ${B.so(h.target.O - O)}`}`); }
   }
 
-  PA.them({ ma: 'lt', trang: 'lt', ten: 'Lịch thi theo tuần', loi: 'Thi gần nhất trước, điểm mới nhất cạnh Target.', ve, lam: {
+  PA.them({ ma: 'lt', trang: 'lt', ten: 'Lịch thi theo tuần', loi: 'Thi gần nhất trước, điểm mới nhất cạnh Target.', troGiup: Object.fromEntries(['gv', 'gvbm', 'tvv', 'leader', 'cx'].map((v) => [v, [['Mới nhất', 'Overall lượt test gần nhất, kèm tuần thi'], ['Còn thiếu', 'Target trừ điểm mới nhất'], ['PA', 'Việc giúp HV đạt điểm, nằm trong Case']]])), ve, lam: {
     tuan: (m) => KHUNG.di({ lt_tuan: KHUNG.tt.lt_tuan === m ? null : m }, { thay: true }), duoi: () => KHUNG.di({ lt_duoi: KHUNG.tt.lt_duoi === '1' ? null : '1' }, { thay: true }), bo: () => KHUNG.di({ lt_tuan: null, lt_duoi: null }, { thay: true }),
     ngay: (id, el) => hopNgay(el, id), ghichu: (id, el) => hopNgay(el, id, true), kq: (id, el) => hopKq(el, id), pa: (id, el) => hopPa(el, id, KHUNG.tt),
     hoi: (id) => { const h = DL.hv(id), d = diemMoi(h); KHUNG.doi(() => DL.lam.hoiTinhHinh(h.id, `Thi ${B.ngay(h.thi.ngay)}, còn thiếu ${B.so(d.thieu)}. Đang có PA nào?`, toi(KHUNG.tt)), `Đã hỏi GVCN về ${h.ten}`); },

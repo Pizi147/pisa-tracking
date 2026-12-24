@@ -50,12 +50,12 @@
 .ds-c-hai { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: 15px; white-space: nowrap; }
 .ds-c-tieu { margin-bottom: 6px; }
 .ds-c-gan { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.ds-c-gv { width: 100%; border-collapse: collapse; font-size: 15px; }
+.ds-c-gv { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 15px; }
 .ds-c-gv th { width: 150px; color: var(--text-dim); font-weight: 500; text-align: left; }
 .ds-c-gv :is(th, td) { height: 48px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .ds-c-gv tr:last-child > * { border-bottom: 0; }
 .ds-c-gv .trong th { color: rgb(var(--bad-rgb)); font-weight: 600; }
-.ds-c-gv .nut .so { font-weight: 400; opacity: .8; }
+.ds-c-gv td .hang { flex-wrap: wrap; } .ds-c-gv .nut .so { font-weight: 400; opacity: .8; }
 .ds-c-khac { width: 96px; }
 .ds-c-o { display: grid; grid-template-columns: minmax(0, 1fr) 120px; align-items: center; max-width: 480px; padding: 4px 0; }
 .ds-c-viec:has(.ds-c-o) { gap: 10px; }
