@@ -1617,6 +1617,7 @@
   @media (min-width: 640px) {
     [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > tbody > tr:not(.dong-tach) > td { height: 62px; padding: 10px 4px; vertical-align: top; line-height: 42px; }
     [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > tbody > tr:not(.dong-tach) > td:first-child { line-height: 21px; }
+    .luoi-thuong-pn td[data-kn] span:has(> [data-phu-odiem]) > span:first-child:not(:has(input)) { line-height: 42px; }   /* ô chỉ đọc: dòng "vắng W2 SEP" ngang hàng dòng đó ở ô nhập */
     [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > * > tr:not(.dong-tach) > :first-child { padding-left: 18px; }
     [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] td[data-kieu="ten"] .ten-ho-so { display: inline-flex; min-height: 42px; }
     [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > * > tr > :last-child:not(:first-child) { padding-right: 16px; }
@@ -1626,7 +1627,7 @@
     [data-pn] .pn-than .luoi-thuong-pn.o-92 td[data-kieu="diem-ti-le"] span:has(> input + span + input) { width: 92px; }
     .luoi-thuong-pn .o-ba { position: absolute; top: 1px; right: 2px; z-index: 2; }
     .luoi-thuong-pn .o-ba > button { height: 22px; min-width: 26px; line-height: 1; background: var(--surface); }
-    .luoi-thuong-pn td[data-luu] .o-ba { visibility: hidden; }
+    .luoi-thuong-pn td[data-luu]:not([data-luu="da-luu"]:is(:hover, :focus-within)) .o-ba { visibility: hidden; }
   }
   .kq-mot-dong .kq-ngan { display: none; }
   @media (max-width: 639px) {
@@ -1786,6 +1787,7 @@
   .bang > tbody > tr:has([data-phu-odiem]:not(:empty)) > td { height: 64px; }
   /* Đợt 26: ô môn ghi "→ W3 SEP" / "vắng W2 SEP" cao thêm một dòng 16 — ô môn khác cùng hàng chừa đúng chỗ đó, các ô nhập thẳng hàng. Panel canh trên, không cần. */
   .luoi-thuong:not([data-pn] *) .bang > tbody > tr:has(> td[data-kieu="diem-ti-le"] [data-phu-odiem]:not(:empty)) > td[data-kieu="diem-ti-le"]:not(:has([data-phu-odiem]:not(:empty))) { padding-bottom: 22px; }
+  .luoi-thuong:not([data-pn] *) td[data-kn] span:has(> [data-phu-odiem]) > span:first-child:not(:has(input)) { line-height: 36px; }   /* ô chỉ đọc: dòng "vắng W2 SEP" ngang hàng dòng đó ở ô nhập */
   .bang[data-day] > tbody > tr > td { font-size: 14px; }
   /* Bảng tra cứu dài (`Bang chat`, BAND-QUY-DOI): hàng 32 px ở ≥ 640 px; điện thoại giữ 44 px cho vùng chạm. */
   @media (min-width: 640px) { .bang[data-chat] > tbody > tr > td { height: 32px; padding-top: 4px; padding-bottom: 4px; } }

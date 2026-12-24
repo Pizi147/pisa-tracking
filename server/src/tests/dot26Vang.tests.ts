@@ -87,6 +87,18 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(/\.luoi-thuong:not\(\[data-pn\] \*\) \.bang > tbody > tr:has\(> td\[data-kieu="diem-ti-le"\] \[data-phu-odiem\]:not\(:empty\)\) > td\[data-kieu="diem-ti-le"\]:not\(:has\(\[data-phu-odiem\]:not\(:empty\)\)\) \{ padding-bottom: \d+px; \}/.test(css), 'luật chừa chỗ dòng phụ');
   });
 
+  check('D26-2e · web: bảng nửa màn, ô vừa lưu (✓ ở lại tới khi tải lại) vẫn mở được ⋯ khi rê / Tab vào ô — chỉ giấu ⋯ lúc không đụng tới ô, để ✓ không bị che', () => {
+    const css = docWeb('web/src/index.css');
+    assert(/\.luoi-thuong-pn td\[data-luu\]:not\(\[data-luu="da-luu"\]:is\(:hover, :focus-within\)\) \.o-ba \{ visibility: hidden; \}/.test(css), 'ô đã lưu mở được ⋯');
+    assert(!/\.luoi-thuong-pn td\[data-luu\] \.o-ba/.test(css), 'không giấu ⋯ vô điều kiện');
+  });
+
+  check('D26-2f · web: bảng nửa màn, cột môn chỉ đọc có dòng "vắng W2 SEP" rộng 90 (cột 78 cắt mất chữ cuối); cột không có dòng đó giữ 78', () => {
+    assert(/cotSuaDuoc\(k\) \? \(bonMonSua \? 100 : 106\) : cotCoVang\(k\) \? 90 : 78/.test(docWeb('web/src/modules/cham/LuoiThuong.tsx')), 'cột chỉ đọc nới khi có dòng vắng');
+    assert(/\.luoi-thuong-pn td\[data-kn\] span:has\(> \[data-phu-odiem\]\) > span:first-child:not\(:has\(input\)\) \{ line-height: 42px; \}/.test(docWeb('web/src/index.css')), 'dòng "vắng" ở ô chỉ đọc ngang hàng ô nhập');
+    assert(/\.luoi-thuong:not\(\[data-pn\] \*\) td\[data-kn\] span:has\(> \[data-phu-odiem\]\) > span:first-child:not\(:has\(input\)\) \{ line-height: 36px; \}/.test(docWeb('web/src/index.css')), 'cả hồ sơ lớp và Lịch Test');
+  });
+
   check('D26-3a · web: hộp Mock có nút "Vắng → …" ngay dưới ô, ⋯ không lặp "Vắng"; "Bỏ vắng, về …" ở ⋯ của cả ô tuần cũ và ô thi bù', () => {
     const hop = docWeb('web/src/modules/fasttrack/HopNhapDiemHop.tsx');
     assert(d.chuBoVang('W2 SEP') === 'Bỏ vắng, về W2 SEP' && d.chuBoVang(null) === 'Bỏ vắng', 'chữ Bỏ vắng');

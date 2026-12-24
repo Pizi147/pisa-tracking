@@ -332,6 +332,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
   const chuTong = (k: string) => tongGo[k] ?? (tongMacDinh[k] === null ? '' : String(tongMacDinh[k]));
   const soTong = (k: string) => (/^\d+$/.test(chuTong(k).trim()) && Number(chuTong(k)) > 0 ? Number(chuTong(k)) : null);
   const cotSuaDuoc = (k: string) => data.rows.some((r) => lichCua(r, k)?.canEdit);
+  const cotCoVang = (k: string) => data.rows.some((r) => oThuong(r, k, data.today, tuanDangXem).cell.vang);   // nửa màn, cột chỉ đọc: "vắng W2 SEP" cần 90 px, 78 thì cắt chữ cuối
   const bonMonSua = skills.filter(cotSuaDuoc).length > 3;   // nửa màn: bốn cột ô nhập → ô 92 để cột Kết quả còn đủ "✗ Chưa đạt 58%"
   /* PANEL-GON (v24 P1): trong panel việc 720 — cột Kết quả riêng ở mép phải (luật cột: tên 2 phần, cột môn / Kết quả bằng nhau, index.css) thay
      "Kết quả dưới tên" (G1-11 `gon`); em còn ô trống lên trên, "Đã có điểm · n em" là dòng gập trong CÙNG lưới. Nhóm chốt lúc mở lưới. */
@@ -409,7 +410,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
   ] : [
     { key: 'hv', nhan: t('Học viên'), kieu: 'ten', ...(trongPanel ? { linhHoat: true } : { rong: 250 }), goiY: t('Cột này đứng yên khi cuộn ngang.') },   // B8 + N55: tên gốc 250 (tên 5 chữ một dòng ở 1440), cột điểm chia đều
     ...skills.map((k): DinhNghiaCot => ({
-      key: k, nhan: tenMonNgan(data.programme.code, k), kieu: 'diem-ti-le', rong: trongPanel ? (cotSuaDuoc(k) ? (bonMonSua ? 100 : 106) : 78) : cotSuaDuoc(k) ? COT_MON : 128,   /* chỉ đọc: "✗ 17/25" + ⋯ */ sang: kn === k,
+      key: k, nhan: tenMonNgan(data.programme.code, k), kieu: 'diem-ti-le', rong: trongPanel ? (cotSuaDuoc(k) ? (bonMonSua ? 100 : 106) : cotCoVang(k) ? 90 : 78) : cotSuaDuoc(k) ? COT_MON : 128,   /* chỉ đọc: "✗ 17/25" + ⋯ */ sang: kn === k,
       phu: soTong(k) !== null ? `/${soTong(k)}` : undefined, goiY: tenMon(data.programme.code, k),
     })),
     ...(laCp ? [{ key: 'pt', nhan: t('% tổng'), kieu: 'phan-tram', goiY: t('Tổng điểm các môn / tổng số câu — khi đủ mọi môn.') } as const] : []),
