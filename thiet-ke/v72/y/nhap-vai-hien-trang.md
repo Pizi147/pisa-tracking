@@ -1,6 +1,6 @@
 # Hiện trạng: 14 luồng mất bao nhiêu lần bấm
 
-**Đếm từ mã, chưa bấm thật.** Bản đếm lại 04:30, 25/12, thay bản đầu (bản đầu đếm dư ở 5b, 12, 13, 14, D5; đếm thiếu ở 3, 6b, 7a, 8, 9a).
+**Đếm từ mã, chưa bấm thật.** Bản đếm lại 04:24, 25/12, thay bản đầu (bản đầu đếm dư ở 5b, 12, 13, 14, D5; đếm thiếu ở 3, 6b, 7a, 8, 9a).
 Cách đếm, dùng chung cho mọi bản mới: đường ngắn nhất từ Hồ sơ Lớp đang mở; nút, ô tích, tab, bấm vào ô chữ = 1 (ô tự có con trỏ = 0); ô xổ = 2; máy điền sẵn = 0; hộp xác nhận, hộp Giao việc có tính. Gõ và đổi trang đếm riêng.
 
 | Luồng | Đường ngắn nhất trên web nay | Bấm | Gõ | Đổi trang | Vướng ở đâu |
