@@ -133,3 +133,5 @@
 .lx-chon-hv { margin-inline: -8px; } .lx-chon-hv .dong { min-height: 42px; }
 .k-web:has(.k-toast) .lx-loat, body:has(.k-toast) .lx-loat { bottom: 80px; }
 .lx-can { display: flex; flex-wrap: wrap; gap: 4px 22px; line-height: 23px; } .lx-can b { font-weight: 600; }
+
+.lx-kq[aria-invalid] .doan-chon{outline:2px solid var(--do,#ff8f8f);outline-offset:2px}

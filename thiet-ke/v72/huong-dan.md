@@ -30,7 +30,7 @@ Nhìn: Mở thẳng HV đầu tiên còn thiếu. Điểm, Case, vi phạm của
 Nhìn: Vẫn lớp đó, danh sách khác: ai cần gọi, vì sao. Có lần trao đổi cuối, kết quả và ngày thi. Bấm: Bấm Cả lớp để thấy HV của TVV khác. **Cần duyệt:** TVV mở ra thấy HV của mình trước.
 
 **10. Trao đổi với PH** (TVV), phút 10
-Nhìn: Mọi điều cần nói với PH gom một chỗ. Ghi một lần là xong hết các việc báo PH đang chờ của HV. Lưu xong tự sang HV kế. Bấm: Bấm nút ở HV đầu tiên → Gõ nội dung → Lưu, sang HV kế. **Cần duyệt:** Đổi luật L1: một lần ghi cho cả cuộc gọi.
+Nhìn: Mọi điều cần nói với PH gom một chỗ. Ghi một lần là xong hết các việc báo PH đang chờ của HV. Lưu xong tự sang HV kế. Bấm: Bấm nút ở HV đầu tiên → Gõ nội dung → Chọn kết quả → Lưu, sang HV kế. **Cần duyệt:** Đổi luật L1: một lần ghi cho cả cuộc gọi.
 
 **11. Đề xuất: Leader mở cùng lớp**, phút 11.5
 Nhìn: Học thuật và Phối hợp của từng HV cạnh nhau. Lệch nhịp: bên này đã làm, bên kia chưa. Mỗi dòng có nút nhắc đúng người đang giữ việc. Bấm: Bấm Lệch nhịp → Nhắc người giữ việc. **Cần duyệt:** Đổi luật L5: Leader nhắc ngay tại dòng.
