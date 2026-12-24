@@ -2,10 +2,10 @@
 
 ## Từng vai cần gì
 
-**TVV.** Mở để biết gọi ai trước. Cần thấy cùng lúc: em nào, vì sao, số của ai, nói gì với PH. Một em có ba lý do thì gọi một lần nói hết. Ghi xong phải sang em kế ngay. Thứ thừa: 27 dòng lớp gập, cột điểm từng kỹ năng. Thứ thiếu nay: lâu chưa trao đổi, GV vừa làm gì mà PH chưa biết.
-**GVCN, GV bộ môn.** Năm phút trước giờ dạy: em SOS nào chưa có Case, ô điểm nào còn trống, TVV đang hỏi gì. Làm được tại dòng, không vào từng lớp. GV bộ môn chỉ thấy kỹ năng mình dạy. Thứ thừa: Phân công GV, số HV từng lớp.
-**Leader.** Một mặt học thuật, một mặt tư vấn của cùng em, chỗ nào hai bên lệch nhau và ai đang giữ. Lớp thiếu GV. Em sắp thi còn dưới Target. Muốn nhắc đúng người ngay tại dòng. Không cần đọc từng điểm.
-**CX.** Em nào chưa chốt ngày thi, thi xong chưa có kết quả, lớp nào thiếu người. Chốt ngày hàng loạt tại ô. Xem phân công nhưng không sửa. Không cần Case, PA.
+**TVV.** Mở để biết gọi ai trước. Cần thấy cùng lúc: HV nào, vì sao, số của ai, nói gì với PH. Một HV có ba lý do thì gọi một lần nói hết. Ghi xong phải sang HV kế ngay. Thứ thừa: 27 dòng lớp gập, cột điểm từng kỹ năng. Thứ thiếu nay: lâu chưa trao đổi, GV vừa làm gì mà PH chưa biết.
+**GVCN, GV bộ môn.** Năm phút trước giờ dạy: HV SOS nào chưa có Case, ô điểm nào còn trống, TVV đang hỏi gì. Làm được tại dòng, không vào từng lớp. GV bộ môn chỉ thấy kỹ năng mình dạy. Thứ thừa: Phân công GV, số HV từng lớp.
+**Leader.** Một mặt học thuật, một mặt tư vấn của cùng HV, chỗ nào hai bên lệch nhau và ai đang giữ. Lớp thiếu GV. HV sắp thi còn dưới Target. Muốn nhắc đúng người ngay tại dòng. Không cần đọc từng điểm.
+**CX.** HV nào chưa chốt ngày thi, thi xong chưa có kết quả, lớp nào thiếu người. Chốt ngày hàng loạt tại ô. Xem phân công nhưng không sửa. Không cần Case, PA.
 
 ## Hai bên phối hợp (blueprint rút gọn)
 
@@ -16,11 +16,65 @@ GV ghi (điểm, Case, vi phạm, trả lời tình hình) → TVV thấy ở "G
 | Bản | Được | Chưa được | Quyết |
 |---|---|---|---|
 | C ① ba cột việc cạnh nhau, dưới là bảng | liếc một lần thấy ba nhóm | mỗi cột 4 dòng, 40 việc thì cụt; không còn chỗ cho số điện thoại và ô ghi | bỏ |
-| **C ② dải nhóm có số, dưới là một danh sách, mở dòng là làm được** | 4/5 người chọn; chịu được 40 việc; có câu nói với PH, số điện thoại, sang em kế | thiếu nhóm cho CX, chưa có hẹn gọi lại, chưa tách rõ với Công việc | **chọn, sửa cả ba** |
-| Lịch thi: dải tuần + danh sách | thấy tuần nào nặng | điểm không ghi lượt nào, thiếu thao tác cho em dưới Target, "Chưa chốt" nằm cuối | giữ, sửa |
+| **C ② dải nhóm có số, dưới là một danh sách, làm ngay ở dòng** | 4/5 người chọn; chịu được 40 việc; có câu nói với PH, số điện thoại, sang HV kế | thiếu nhóm cho CX, chưa có hẹn gọi lại, chưa tách rõ với Công việc | **chọn, sửa cả ba, đổi sang hai khung** |
+| Lịch thi: dải tuần + danh sách | thấy tuần nào nặng | điểm không ghi lượt nào, thiếu thao tác cho HV dưới Target, "Chưa chốt" nằm cuối | giữ, sửa |
 | Phân công ① lưới | thấy trọn một lớp, CX tra được | không báo quá tải, hộp che hàng dưới | giữ, thêm số lớp của GV vào hộp |
 | Phân công ② theo GV | chia đều sức dạy | không thấy lớp đó đã có ai | giữ, thêm GV hiện có của lớp |
 
 ## Khác trang Công việc và Tổng quan ở đâu
 
 Công việc: việc được giao, có hạn. Tổng quan: số liệu. Trang này lấy **HV** làm đơn vị, lý do máy tự tính từ dữ liệu (số ngày chưa trao đổi, sắp thi, GV vừa ghi, hai bên lệch nhau), kể cả khi chưa ai giao việc. Một HV chỉ nằm ở một nhóm, gộp mọi lý do vào một dòng. HV đang có việc được giao thì dòng ghi rõ; ghi kết quả ở đây là việc bên kia xong luôn. Không có biểu đồ.
+
+**Vì sao hai khung.** Bản phác mở dòng ngay trong danh sách: mở ra là dòng dưới bị đẩy, 13 HV phải cuộn liên tục. Nay danh sách bên trái đứng yên, HV đầu tự mở bên phải, ghi xong tự sang HV kế. Bấm nhóm nào thì chỉ nhóm đó hiện.
+
+## Yêu cầu → chỗ trong mockup
+
+| Yêu cầu | Chỗ |
+|---|---|
+| Vừa mở biết làm gì trước, vì sao | Nhóm đầu và HV đầu mở sẵn; dòng hai của mỗi HV là lý do |
+| Xong một HV, sang HV kế dễ | Ghi là sang; Hoàn tác đưa về đúng HV cũ |
+| TVV: phụ trách ai, cần gọi ai, bước tiếp | Gọi hôm nay, Sắp thi, GV vừa báo; "Nói với PH" soạn sẵn từ dữ liệu |
+| GV: HV nào cần hỗ trợ, ở kỹ năng nào | Chưa có Case, Còn điểm trống, PH chờ trả lời; GV bộ môn chỉ thấy kỹ năng mình |
+| Leader: hai góc nhìn, chỗ phải phối hợp | Lệch nhịp xếp theo người đang giữ, có Bên kia và nút Nhắc; công tắc Học thuật / Kinh doanh |
+| Tìm, lọc, mở hồ sơ, quay lại | Tất cả HV: HV / Lớp, năm nút lọc; quay lại đúng bộ lọc, chỗ cuộn, dòng vừa mở |
+| Lịch thi, Phân công GV theo quyền | GV không thấy Phân công; CX thấy, không sửa; TVV chốt ngày HV của mình |
+
+## Số lần bấm (bấm máy 25/12): nay → C
+
+| Luồng | Nay | C |
+|---|---|---|
+| Tìm một HV theo tên | 1–2 | 2, hoặc 1 bằng ô tìm trên cùng |
+| Thi hai tuần tới, dưới Target | 1 rồi đọc 82 dòng | 1, còn đúng 3 HV |
+| TVV: ai lâu chưa liên hệ | không có | 0 (trong Gọi hôm nay) hoặc 2 (lọc cả 49 HV) |
+| Leader: lớp nào có chuyện | 2, đọc 27 dòng | 2, lớp có HV gấp nằm trên |
+| Lớp thiếu GV, gán GV | ~6 | 2 |
+| Mở Hồ sơ Lớp, quay lại | 2 | 2 |
+| TVV ghi đã trao đổi, HV kế | ~3, thêm 2 mỗi HV | 1 mỗi HV |
+
+## Đối chiếu mục 4
+
+| Đang có | Ở C |
+|---|---|
+| Tất cả, Đang SOS, Lịch thi, Phân công GV | Tất cả HV, Lịch thi, Phân công GV; Đang SOS thành nút lọc |
+| Chi nhánh, Fast Track / thường, lọc lớp, tìm | gộp một ô chọn, một ô tìm |
+| Lọc TVV | **bỏ**: gõ tên TVV vào ô tìm |
+| Thi tháng này, Sắp thi, chờ KQ | Lịch thi theo tuần, nhóm Chờ KQ lên đầu |
+| Có việc quá hạn, Case / PA, Kỹ năng, Kết quả gần nhất, khoảng thời gian | **bỏ nút lọc**: đã là nhóm việc hoặc cột |
+| Tạm dừng | chip ở dòng HV, không có nút lọc riêng |
+| Dải lớp gập mở | bảng Lớp riêng: HV, HV gấp, GV còn thiếu; Đã kết thúc là nút lọc |
+| Hỗ trợ, Ý thức, Việc cần làm | một cột Cần làm, theo vai |
+| Panel một HV | khung bên phải; Tất cả HV thì mở thẳng hồ sơ |
+| + Học viên, Xuất Excel | có |
+| Dán Excel, Lưu trữ, + Lớp, ⋯ của lớp | **chưa vẽ**; giữ như web |
+| Lịch thi: sửa ngày tại ô, Không thi, ghi chú, KQ | có, thêm lọc Dưới Target |
+| Phân công: lưu gộp, chờ đổi từ tuần, số lớp mỗi GV | có ở cả hai cách |
+
+## Đổi luật (nhãn trên màn, cùng mã với bản đề xuất ghép)
+
+**L1** ghi với PH lúc nào cũng được, một lần xong mọi việc báo PH · **L3** quá 30 ngày chưa trao đổi thì vào Gọi hôm nay · **L5** Leader nhắc tại dòng · **L6** ở nhóm Thiếu GV, chọn là lưu. Hai màn Phân công GV vẫn lưu gộp.
+
+## Để chủ SP quyết
+
+1. Web chưa có dữ liệu ca dạy nên không báo được GV trùng ca; gợi ý chỉ dựa vào kỹ năng, lớp đang dạy, số lớp. Có cần nhập ca không?
+2. Có đặt số lớp tối đa cho mỗi GV không? Mockup chỉ tô vàng người dạy nhiều hơn hẳn mức chung.
+3. Phân công: nên lấy cách 1 (lưới) làm chính, cách 2 (theo GV) chỉ hơn khi chia lại nhiều lớp đầu kỳ.

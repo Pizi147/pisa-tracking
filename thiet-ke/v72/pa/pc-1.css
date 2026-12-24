@@ -6,7 +6,8 @@
 .pc-o.trong { border: 1px dashed rgb(var(--bad-line-rgb)); }
 .pc-thieu { color: rgb(var(--bad-rgb)); font-weight: 600; }
 .pc-o.moi { border: 1px solid var(--accent-line); background: var(--accent-soft); }
-.pc-luu { position: sticky; z-index: 5; bottom: 16px; display: flex; align-items: center; gap: 20px; padding: 10px 12px 10px 20px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-3); box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+.pc-o.trong.xem { border-color: transparent; }
+.pc-luu { position: sticky; z-index: 5; bottom: 0; display: flex; align-items: center; gap: 20px; padding: 10px 12px 10px 20px; border-radius: 12px 12px 0 0; background: var(--surface-3); box-shadow: 0 -8px 24px rgb(0 0 0 / .4); }
 .pc-hop { display: grid; gap: 10px; }
 .pc-ds { max-height: 300px; margin: 0 -8px; overflow-y: auto; }
 .pc-tieu { padding: 8px 8px 4px; }
@@ -17,3 +18,4 @@
 .pc-chon .phu { flex: none; }
 .pc-luu .phu { flex: none; white-space: nowrap; }
 .pc-luu select.o { width: auto; }
+.pc .lt-nhom .day .nut { margin-bottom: 6px; }

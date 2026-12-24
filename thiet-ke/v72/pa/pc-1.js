@@ -16,7 +16,7 @@
   const chuTai = (g, t) => `<span class="phu so${nang(g.so, t) ? ' vang' : ''}">${g.so} lớp</span>`;
   const tuans = () => Array.from({ length: 8 }, (_, i) => { const d = DL.cong(DL.thuHai(DL.NAY), i * 7); return { ma: i ? d : '', ten: i ? DL.tuan(d) : `${DL.tuan(d)}, ngay` }; });
   const sua = (tt) => tt.vai === 'leader' && tt.mat !== 'kinh-doanh';   // Lead TVV chỉ xem
-  const nhap = {}; let tu = '';   // {`lop|kỳ`: gv} đang chọn, chưa lưu; từ tuần nào. pc-2 dùng chung
+  const nhap = {}; let tu = '', t0 = {}, t1 = {};   // {`lop|kỳ`: gv} đang chọn, chưa lưu; từ tuần nào. pc-2 dùng chung
   window.PHANCONG = { nhap, sua, KYS, gvs, mo, thieuKy, tai, tb, tuDay, goiY, nang, chuTai, tuans };
 
   const sach = () => { for (const k of Object.keys(nhap)) { const [l, ky] = k.split('|'); if (!DL.lop(l) || (DL.lop(l).gv[ky] || '') === nhap[k]) delete nhap[k]; } };
@@ -25,24 +25,24 @@
   const veLai = () => KHUNG.di({}, { thay: true });
   const o = (l, k, tt) => {
     const kh = `${l.id}|${k}`, cu = l.gv[k], moi = nhap[kh], ch = l.choDoi.find((c) => c.ky === k), ten = moi ? DL.nguoi(moi).ngan : cu ? DL.nguoi(cu).ngan : '';
-    const nd = moi ? `<b>${e(ten)}</b>${cu ? `<span class="phu">thay ${e(DL.nguoi(cu).ngan)}</span>` : ''}` : `${ten ? `<span>${e(ten)}</span>` : '<span class="pc-thieu">Thiếu GV</span>'}${ch ? `<span class="phu">${e(DL.nguoi(ch.gv).ngan)} từ ${DL.tuan(ch.tu)}</span>` : ''}`;
-    const lop = `pc-o${moi ? ' moi' : ''}${!ten ? ' trong' : ''}`;
+    const nd = moi ? `<b>${e(ten)}</b><span class="phu so${nang(t1[moi], t1) ? ' vang' : ''}">${t0[moi]} → ${t1[moi]} lớp${cu ? `, thay ${e(DL.nguoi(cu).ngan)}` : ''}</span>` : `${ten ? `<span>${e(ten)}</span>` : ch ? '' : '<span class="pc-thieu">Thiếu GV</span>'}${ch ? `<span class="phu">${e(DL.nguoi(ch.gv).ngan)} từ ${DL.tuan(ch.tu)}</span>` : ''}`;
+    const lop = `pc-o${moi ? ' moi' : ''}${!ten && !ch ? ' trong' : ''}`;
     return sua(tt) ? `<button type="button" class="${lop}" id="pc-${l.id}-${k}" data-lam="o" data-arg="${kh}" aria-label="${e(l.ma)}, ${e(DL.tenKy(k, l))}: ${ten || 'thiếu GV'}">${nd}</button>` : `<span class="${lop} xem">${nd}</span>`;
   };
   function hang(l, tt) {
     const k = KYS[l.loai];
     return `<tr data-muc="${l.id}" tabindex="-1"><td><button type="button" class="lt-ten" data-k-lop-mo="${l.id}">${e(l.ma)}</button><div class="phu">${DL.hvLop(l.id).length} HV · tuần ${l.tuanThu}/${l.tongTuan}</div></td><td>${e(DL.nguoi(l.gvcn).ngan)}</td>
-      <td>${o(l, 'L', tt)}</td><td>${o(l, 'R', tt)}</td>${k.includes('W') ? `<td colspan="2">${o(l, 'W', tt)}</td>` : `<td>${o(l, 'W1', tt)}</td><td>${o(l, 'W2', tt)}</td>`}<td>${o(l, 'S', tt)}</td></tr>`;
+      <td>${o(l, 'L', tt)}</td><td>${o(l, 'R', tt)}</td>${k.includes('W') ? `<td>${o(l, 'W', tt)}</td><td><span class="mo">–</span></td>` : `<td>${o(l, 'W1', tt)}</td><td>${o(l, 'W2', tt)}</td>`}<td>${o(l, 'S', tt)}</td></tr>`;
   }
   function ve(goc, tt) {
-    sach();
+    sach(); t0 = tai(); t1 = tai(nhap);
     goc.dataset.nhung = 'pc-1'; const q = DL.khong((tt.loc || '').trim()), kieu = tt.pc_kieu || '', rieng = tt.trang === 'pc';
     const ds = mo().filter((l) => (!kieu || (kieu === 'ft' || kieu === 'th' ? l.loai === kieu : l.cn === kieu)) && (!q || [l.ma, DL.tenNguoi(l.gvcn), ...Object.values(l.gv).filter(Boolean).map(DL.tenNguoi)].some((x) => DL.khong(x).includes(q))));
     const co = ds.filter((l) => thieuKy(l).length).sort((a, b) => thieuKy(b).length - thieuKy(a).length), du = ds.filter((l) => !thieuKy(l).length), cho = co.reduce((a, l) => a + thieuKy(l).filter((k) => !nhap[`${l.id}|${k}`]).length, 0);
-    const COT = [['Lớp', ''], ['GVCN', '14%'], ['Listening', '14%'], ['Reading', '14%'], ['Writing 1', '14%'], ['Writing 2', '14%'], ['Speaking', '14%']];
+    const COT = [['Lớp', ''], ['GVCN', '14%'], ['Listening', '14%'], ['Reading', '14%'], ['Writing Task 1', '14%'], ['Writing Task 2', '14%'], ['Speaking', '14%']];
     const nhom = (ten, phu, xs, nut = '') => xs.length ? `<tbody data-ds="1"><tr class="lt-nhom"><th colspan="7" scope="rowgroup"><div class="hang" style="gap:8px"><b>${ten}</b> <span>${phu}</span>${nut}</div></th></tr>${xs.map((l) => hang(l, tt)).join('')}</tbody>` : '';
     goc.innerHTML = `<div class="${rieng ? 'trang ' : ''}cot pc" data-khu="phan-cong" style="gap:16px">
-      <div class="hang gian">${rieng ? '<h1 class="h1">Phân công GV</h1>' : ''}<div class="hang">${B.chon([{ ma: '', ten: 'Mọi lớp' }, { ma: 'MB', ten: 'MB' }, { ma: 'CP', ten: 'CP' }, { ma: 'ft', ten: 'Fast Track' }, { ma: 'th', ten: 'Lớp thường' }], kieu, { doi: 'kieu', ten: 'Lọc lớp' })}${rieng ? `<div style="width:240px">${B.oTim(tt.loc || '', { goiY: 'Tìm lớp, GV' })}</div>` : ''}</div></div>
+      <div class="hang gian">${rieng ? '<h1 class="h1">Phân công GV</h1>' : ''}<div class="hang">${B.chon([{ ma: '', ten: 'Mọi lớp' }, { ma: 'MB', ten: 'MB' }, { ma: 'CP', ten: 'CP' }, { ma: 'ft', ten: 'Fast Track' }, { ma: 'th', ten: 'Lớp thường' }], kieu, { doi: 'kieu', ten: 'Lọc lớp' })}${rieng ? `<div style="flex:none;width:240px">${B.oTim(tt.loc || '', { goiY: 'Tìm lớp, GV' })}</div>` : ''}</div></div>
       ${ds.length ? `<table class="bang lt-bang pc-bang"><colgroup>${COT.map((c) => `<col${c[1] ? ` style="width:${c[1]}"` : ''}>`).join('')}</colgroup><thead><tr>${COT.map((c) => `<th scope="col">${c[0]}</th>`).join('')}</tr></thead>${nhom('Thiếu GV', `${co.length} lớp${cho ? ` · ${cho} chỗ` : ''}`, co, sua(tt) && cho ? `<span class="day">${B.nut(`Điền gợi ý ${cho} chỗ`, { co: 'nho', lam: 'dien' })}</span>` : '')}${nhom('Đủ GV', `${du.length} lớp`, du)}</table>` : B.rong('Không có lớp nào')}
       ${thanhLuu()}</div>`;
   }

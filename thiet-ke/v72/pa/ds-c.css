@@ -68,3 +68,11 @@
 .ds-c-khoi .doan-chon { justify-self: start; }
 .ds-c-can { display: -webkit-box; overflow: hidden; font-size: 14px; line-height: 20px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ds-c-can.do { color: rgb(var(--bad-rgb)); }
+.ds-c .bang .so { white-space: nowrap; }
+.ds-c .bang :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(6)).giua { padding-inline: 4px; }
+.ds-c :is(.ds-c-dong, .ds-c-dai .nhom):active { background: var(--accent-soft); }
+.ds-c-lop { display: flex; align-items: baseline; gap: 8px; padding: 14px 12px 4px; color: var(--text-dim); font-size: 14px; }
+.ds-c-lop:first-child { padding-top: 0; }
+.ds-c-lop b { color: var(--text); }
+.ds-c-duoi { font-weight: 700; }
+.ds-c-nhan { display: inline-flex; flex: none; align-items: center; white-space: nowrap; }

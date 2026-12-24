@@ -15,7 +15,7 @@
 .lt-diem { font-size: 17px; font-variant-numeric: tabular-nums; }
 .lt-sua { display: block; max-width: calc(100% + 8px); min-height: 28px; margin-left: -9px; padding: 2px 8px; border: 1px solid transparent; border-radius: 6px; font-weight: 500; font-variant-numeric: tabular-nums; }
 tr:hover .lt-sua, .lt-sua:focus-visible, .lt-sua[aria-expanded="true"] { border-color: var(--o-nhap-vien); background: var(--o-nhap-nen); }
-.lt-gc { overflow: hidden; font-size: 13px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.lt-gc { display: -webkit-box; text-align: left; overflow: hidden; font-size: 13px; font-weight: 400; line-height: 18px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .lt-gc.mo { opacity: 0; }
 tr:hover .lt-gc.mo, .lt-gc.mo:is(:focus-visible, [aria-expanded="true"]) { opacity: 1; }
 .lt-ngay { position: relative; display: block; }
