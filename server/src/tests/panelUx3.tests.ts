@@ -403,7 +403,10 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
     const css = docSach('web/src/index.css'), hv = docSach('web/src/modules/congViec/HvCuaToi.tsx');
     assert(/\n\s*\.cvA-lop \{ font-size: 13px; font-weight: 400;[^}]*color: var\(--text-dim\)/.test(css) && /\n\s*\.cvA-ten \{[^}]*font-weight: 700/.test(css), 'mã lớp 400, tên HV 700');
     assert(/:is\(\.cvA-con, \.cvA-xong\) \.cvA-ten \{ font-weight: 600; \}/.test(css), 'tên trong nhóm xổ ra 600');
+    assert(/\.cvA-con \.cvA-ai \{ font-weight: 500; \}/.test(css) && !/cvA-con \.cvA-v:not\(\.cvA-1t\) \.cvA-ct \{ padding-left/.test(css), 'tên HV xổ ra thẳng hàng với dòng "n HV", không thụt');
     assert(/font-normal !text-\[color:var\(--text-dim\)\][^>]*>\{g\.ma\}/.test(hv) && /<li className=\{`\$\{LUOI_CON\}[^`]*pl-3/.test(hv), 'HV của tôi: mã lớp nhạt, tên HV thụt 12 px');
+    assert(/it\.group === 'yt_xu_ly' && \(it\.gopHien \? it\.con! : \[it\]\)\.every\(/.test(docSach('web/src/modules/congViec/DanhSachViec.tsx')), 'dòng "n HV": bậc nếu xử lý cũng viền đứt như dòng từng HV');
+    assert(/it\.bac && cha\?\.includes\(it\.bac\)/.test(docSach('web/src/modules/congViec/DanhSachViec.tsx')), 'bậc dòng nhóm đã ghi thì dòng từng HV không lặp');
   });
 
   check('UX3 (5) · SkillBoard: hạn ghi kết quả chỉ từ actionDue (followupDue là ngày dự kiến kết thúc, không phải hạn — F11)', () => {
