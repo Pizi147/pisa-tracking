@@ -198,11 +198,8 @@ const theoViecChon = (r: any): void => {
   Object.assign(r, { viec_chon: id, md: hanPhoiHop(KIND_CHON_BUOC, luc, null), han_chon: han, roi: null });
 };
 
-export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?: boolean; boMoTa?: boolean } = {}): Map<number, ChaSos> {
-  const out = new Map<number, ChaSos>();
-  if (!ids.length) return out;
-  const homNay = demoToday(), gioHan = gioHanLo();
-  const rows = db().prepare(
+/** Dòng việc chính của các lượt — `chaCuaLuot` sửa tại chỗ nên không nhớ; `docChaCuaLuot` khai cùng câu. */
+const dongChaCuaLuot = (ids: readonly number[], kemCase: boolean): any[] => db().prepare(
     `SELECT a.id, a.student_id AS sid, s.full_name AS ten, ${CHI_NHANH_EM} AS cn,
             -- L17 (tiêu đề panel việc chính "SOS n · MTn – HV" ở mọi đường mở): số MT · cấp SOS · tuần thi — cùng câu, 0 câu thêm
             a.attempt_no AS mt_so, ${SOS_LUOT} AS sos_muc,
@@ -222,7 +219,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
             -- PR SOS-chính: người theo dõi + việc con tay — cùng câu, 0 câu thêm
             json((SELECT json_group_array(json_object('id', u.id, 'ten', u.full_name)) FROM viec_theo_doi td JOIN users u ON u.id = td.user_id
               WHERE td.loai = 'sos' AND td.ref_id = a.id)) AS td,
-            ${o.kemCase ? CASE_LUOT_JSON : 'NULL'} AS cs,
+            ${kemCase ? CASE_LUOT_JSON : 'NULL'} AS cs,
             json((SELECT json_group_array(json_object('id', tk.id, 'ten', tk.title, 'nguoi', tu.full_name, 'han', tk.due_date, 'tienDo', tk.progress))
               FROM (SELECT * FROM tasks WHERE cha_loai = 'sos' AND cha_id = a.id ORDER BY id) tk LEFT JOIN users tu ON tu.id = tk.assignee_user_id)) AS vcon
        FROM assessment_attempts a JOIN students s ON s.id = a.student_id
@@ -231,7 +228,21 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
        LEFT JOIN viec_ket_qua kq ON kq.loai = 'sos' AND kq.ref_id = a.id LEFT JOIN users ku ON ku.id = kq.sua_boi   -- CV-M2b: cùng câu, 0 câu thêm
       WHERE a.id IN (SELECT value FROM json_each(?1)) AND COALESCE(a.kind, 'mock') = 'mock'
         AND ${LUOT_XEM_DUOC}`,
-  ).all(JSON.stringify([...new Set(ids)]), JSON.stringify(KHONG_VIEC_GVCN_SOS), homNay) as any[];
+  ).all(JSON.stringify([...new Set(ids)]), JSON.stringify(KHONG_VIEC_GVCN_SOS), demoToday()) as any[];
+/** Case của lượt, đọc từ dòng việc chính (cùng câu `chaCuaLuot` có `kemCase`). */
+export const caseTrongDong = (luot: number): { id: number }[] => (JSON.parse(dongChaCuaLuot([luot], true)[0]?.cs ?? '[]') as any[]).filter(Boolean);
+/** Đợt 28b (`docTruoc`): các câu sau dòng việc chính không chờ nhau. */
+export const docChaCuaLuot = (idLuot: () => number | null | undefined, p: Principal, kemCase: () => boolean): (() => unknown)[] => {
+  const dong = () => { const l = idLuot(); return l ? dongChaCuaLuot([l], kemCase())[0] : undefined; };
+  return [() => { const l = idLuot(); if (l) chaCuaLuot([l], p, { kemCase: kemCase() }); }, () => { const r = dong(); if (r) theoDoiMacDinh({ nhom: 'sos', cn: r.cn ?? null, gvcn: r.gvcn, tru: [r.pt_tay ?? r.gvcn ?? headCua(r.cn)] }); },
+    () => { const r = dong(); if (r && r.mo_ta == null) moTaSosTuDong([r.id]); }];
+};
+
+export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?: boolean; boMoTa?: boolean } = {}): Map<number, ChaSos> {
+  const out = new Map<number, ChaSos>();
+  if (!ids.length) return out;
+  const homNay = demoToday(), gioHan = gioHanLo();
+  const rows = dongChaCuaLuot(ids, !!o.kemCase);
   const tuDong = o.boMoTa ? new Map<number, string>() : moTaSosTuDong(rows.filter((r) => r.mo_ta == null).map((r) => r.id as number));   // `boMoTa`: nơi chỉ đọc người theo dõi (danh sách Đang theo dõi) — bỏ ~6 câu
   for (const r of rows) theoViecChon(r);
   const giuGoc = nguoiGiuCha(rows.map((r) => ({ id: r.id, sid: r.sid, han: r.han_chon ?? r.md ?? hanSos(r.sos_luc), roi: r.roi, cnGoc: r.cn_goc })), homNay);
@@ -302,8 +313,9 @@ function baoXongCha(c: ChaSos, p: Principal, lai = false): void {
  * người theo dõi MỘT tin (trừ người bấm); người bấm có nhật ký `sos_cha.tu_xong` (khoá của "Để mở") + hộp hỏi. Máy đóng việc con (lưu trữ HV, huỷ lượt, đổi SOS…:
  * lý do hệ thống, không người bỏ) → chỉ tin.
  */
+export const mocTuXongSos = () => db().prepare('SELECT (SELECT MAX(id) FROM viec_giao_lan) AS l, (SELECT MAX(id) FROM notifications) AS n /* mot */').get() as { l: number | null; n: number | null };
 export function xetTuXongSos(boi: number | null = nguoiLam()): () => void {
-  const m = db().prepare('SELECT (SELECT MAX(id) FROM viec_giao_lan) AS l, (SELECT MAX(id) FROM notifications) AS n').get() as { l: number | null; n: number | null };
+  const m = mocTuXongSos();
   /* ponytail: `removed_at` lấy giờ TRƯỚC câu ghi vài ms → lùi 5 giây; người xong việc con của lượt máy vừa dọn trong 5 giây đó chỉ mất hộp hỏi, tin vẫn có. */
   const tu = new Date(Date.now() - 5000).toISOString();
   return () => {
@@ -374,6 +386,10 @@ export function giuChinhSos(phoiHopId: number | null | undefined): { rieng: numb
   const u = a ? chaCuaLuot([a], undefined, { boMoTa: true }).get(a)?.phuTrach?.id : null;
   return u ? { rieng: [u], duongRieng: `/cong-viec?viec=sos_cha:${a}` } : { rieng: [] };
 }
+
+/** Đợt 28b: câu đọc của `giuChinhSos` khai trước — biết sẵn lượt (`attempt`) thì câu lượt và câu việc chính đi cùng lượt. */
+export const docGiuChinhSos = (phoiHopId: number | null | undefined, attempt?: number | null): (() => unknown)[] =>
+  (phoiHopId ? [() => giuChinhSos(phoiHopId), ...(attempt ? [() => chaCuaLuot([attempt], undefined, { boMoTa: true })] : []), () => headCua(null)] : []);
 
 /** GVCN sửa mô tả việc chính (trống = về mô tả lập sẵn). So-và-đổi: `moTaCu` khác bản đang lưu → 409. */
 export function suaMoTaCha(p: Principal, attemptId: number, body: { moTa?: unknown; moTaCu?: unknown }): ChaSos {

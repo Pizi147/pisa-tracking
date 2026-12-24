@@ -4,8 +4,8 @@
  * Tập em và chip = `chipHocVien` (OV-10c, cùng số ô Tổng quan) — không hàm đếm thứ hai; em Tạm dừng / Kết thúc học (chưa lưu trữ) vẫn có dòng.
  * QL / Quản trị / GV / Admin dùng bảng cũ (`danhSachHocVienLop`) — đường này 403.
  */
-import { chuKhung } from '../worklist/khungViec.ts';
-import { db, theoLo } from '../db.ts';
+import { chuKhung, giaoKhung } from '../worklist/khungViec.ts';
+import { db, docTruoc, motLanTinh, theoLo } from '../db.ts';
 import { PERMISSIONS, hanKqThiThat, kyThiCuaChuongTrinh, trangThaiSauThi, vaiXemHocVien, type ExamPlan, type GiaiDoanSauThi, type LienHe, locLienHe } from '../../../shared/domain/index.ts';
 import { forbidden } from '../util.ts';
 import { can, scopeFor, type Principal } from '../permissions.ts';
@@ -66,26 +66,34 @@ export function hocVienTheoVai(p: Principal, f: { phamVi?: string | null; branch
    * MỘT câu cho mỗi lô em (trần câu SQL — CX đọc mọi chi nhánh): học viên + TVV · lớp đang học / đang giữ chỗ (Tạm dừng), không có thì lớp cuối
    * (đã kết thúc học) · lộ trình đang chạy, không có thì lộ trình cuối (Target / Dự kiến thi vẫn đọc được) · tên chi nhánh.
    */
-  const hs = new Map<number, any>();
-  theoLo(ids, (lo, ph) => {
-    for (const s of db().prepare(
-      `SELECT s.id, s.full_name, s.student_code, s.status, s.phone, s.parent_name, s.parent_relation, s.parent_phone, u.full_name AS tvv,
-              e.status AS enr_status, c.id AS lop_id, c.code AS lop_code, c.is_fast_track, b.name AS chi_nhanh,
-              cy.target_score, cy.khong_cam_ket, cy.exam_period_id, cy.exam_month, cy.exam_date, rp.code AS exam_week_code, rp.week_start AS exam_week_start,
-              cy.id AS cy_id, cy.route AS cy_route, cy.programme_code AS cy_ct, cy.seq AS cy_seq, cy.status AS cy_status, (SELECT MAX(x.seq) FROM learning_cycles x WHERE x.student_id = s.id) AS seq_cuoi, ${cotSauThi('cy', 'rp')}
-         FROM students s
-         LEFT JOIN users u ON u.id = s.consultant_user_id
-         LEFT JOIN enrollments e ON e.id = (SELECT x.id FROM enrollments x WHERE x.student_id = s.id ORDER BY x.status IN ('active', 'paused') DESC, x.id DESC LIMIT 1)
-         LEFT JOIN classes c ON c.id = e.class_id
-         LEFT JOIN branches b ON b.id = COALESCE(c.branch_id, s.branch_id)
-         LEFT JOIN learning_cycles cy ON cy.id = (SELECT x.id FROM learning_cycles x WHERE x.student_id = s.id ORDER BY x.status = 'active' DESC, x.seq DESC LIMIT 1)
-         LEFT JOIN report_periods rp ON rp.id = cy.exam_period_id
-        WHERE s.id IN (${ph})`,
-    ).all(...lo) as any[]) hs.set(s.id, s);
+  const docHs = motLanTinh(() => {
+    const hs = new Map<number, any>();
+    theoLo(ids, (lo, ph) => {
+      for (const s of db().prepare(
+        `SELECT s.id, s.full_name, s.student_code, s.status, s.phone, s.parent_name, s.parent_relation, s.parent_phone, u.full_name AS tvv,
+                e.status AS enr_status, c.id AS lop_id, c.code AS lop_code, c.is_fast_track, b.name AS chi_nhanh,
+                cy.target_score, cy.khong_cam_ket, cy.exam_period_id, cy.exam_month, cy.exam_date, rp.code AS exam_week_code, rp.week_start AS exam_week_start,
+                cy.id AS cy_id, cy.route AS cy_route, cy.programme_code AS cy_ct, cy.seq AS cy_seq, cy.status AS cy_status, (SELECT MAX(x.seq) FROM learning_cycles x WHERE x.student_id = s.id) AS seq_cuoi, ${cotSauThi('cy', 'rp')}
+           FROM students s
+           LEFT JOIN users u ON u.id = s.consultant_user_id
+           LEFT JOIN enrollments e ON e.id = (SELECT x.id FROM enrollments x WHERE x.student_id = s.id ORDER BY x.status IN ('active', 'paused') DESC, x.id DESC LIMIT 1)
+           LEFT JOIN classes c ON c.id = e.class_id
+           LEFT JOIN branches b ON b.id = COALESCE(c.branch_id, s.branch_id)
+           LEFT JOIN learning_cycles cy ON cy.id = (SELECT x.id FROM learning_cycles x WHERE x.student_id = s.id ORDER BY x.status = 'active' DESC, x.seq DESC LIMIT 1)
+           LEFT JOIN report_periods rp ON rp.id = cy.exam_period_id
+          WHERE s.id IN (${ph})`,
+      ).all(...lo) as any[]) hs.set(s.id, s);
+    });
+    return hs;
   });
-  const tienDo = classProgressMany([...new Set([...hs.values()].map((s) => s.lop_id as number | null).filter((v): v is number => v != null))]);
+  const docTienDo = (hs: Map<number, any>) => classProgressMany([...new Set([...hs.values()].map((s) => s.lop_id as number | null).filter((v): v is number => v != null))]);
+  const docTamDung = (hs: Map<number, any>) => khoangTamDung(ids.filter((id) => hs.get(id)?.status === 'inactive'));
+  /* Đợt 28b (N437): các câu còn lại của trang đi chung lượt mạng với câu học viên. */
+  docTruoc([docHs, () => docTienDo(docHs()), () => docTamDung(docHs()), () => chiNhanhTaoLop(p), () => vai === 'tvv' && tvvCuaEm(ids), () => vai === 'tvv' && giaoKhung()]);
+  const hs = docHs();
+  const tienDo = docTienDo(hs);
   const homNay = demoToday();
-  const tamDung = khoangTamDung(ids.filter((id) => hs.get(id)?.status === 'inactive'));
+  const tamDung = docTamDung(hs);
 
   const rows: DongHocVienVai[] = ids.flatMap((id) => {
     const s = hs.get(id);

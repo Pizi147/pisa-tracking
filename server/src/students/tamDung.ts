@@ -124,7 +124,7 @@ export type KhoangTamDung = { tu: string; den: string | null; lyDo: string | nul
  * KHOẢNG TẠM DỪNG của nhiều em — MỘT câu (≤ 900 em) trên nhật ký `pause`/`resume` (`setStudentStatus`), ghép cặp theo ngày.
  * Em chưa từng Tạm dừng thì không có khoá. Khoảng đang dừng có `den: null`. Cùng thân với PR-UXF-a (giao kèo đếm tuần học FT, Q1).
  */
-export function khoangTamDung(ids: readonly number[]): Record<number, KhoangTamDung[]> {
+export const khoangTamDung = (ids: readonly number[]): Record<number, KhoangTamDung[]> => nho(`tam-dung:${ids.join()}`, () => {   // Đợt 28b: tab Ý thức hỏi cùng HV ba lần
   const kq: Record<number, KhoangTamDung[]> = {};
   theoLo([...new Set(ids)], (lo, ph) => {
     const rows = db().prepare(
@@ -135,7 +135,7 @@ export function khoangTamDung(ids: readonly number[]): Record<number, KhoangTamD
   });
   for (const k of Object.keys(kq)) if (!kq[Number(k)].length) delete kq[Number(k)];
   return kq;
-}
+});
 /** Ghép một sự kiện (đã xếp theo ngày, id) vào các khoảng của một em — một luật cho `khoangTamDung` và `khoangTuSuKien`. */
 function ghepKhoang(ds: KhoangTamDung[], r: { event_type: string; event_date: string; detail?: string | null; created_by?: number | null }) {
   const cuoi = ds.at(-1);

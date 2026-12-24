@@ -151,22 +151,9 @@ export function trangThaiLoTrinhCu(sid: number, cycleId: number, homNay: string)
     deXuat: null, lanDangDi: null, lanDo: null, daDuyet: [], coChoDuyet: false, conViecXuLy: false };
 }
 
-/** `xemLt` (N304): tính như thể HV đang ở lộ trình này. */
-function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThuc> {
-  const conn = db();
-  /* S5: danh sách em một tham số JSON (`DS_JSON`) — cùng chuỗi SQL cho mọi cỡ lô. */
-  const ph = DS_JSON, json = JSON.stringify(lo);
-  /*
-   * Vi phạm (`loai` 0) và lần xử lý + liên kết (`loai` 1) chung MỘT câu UNION ALL — mỗi câu trên Turso ~20–50 ms. Cột chung đặt tên
-   * trung tính; ý nghĩa theo `loai` ghi ngay dưới.
-   *   loai 0: a = category · b = occurred_on · c = reported_on · d = ghi_nhan_luc · e = class_id · f = yeu_cau_xu_ly · g = khong_xu_ly_luc (LG-12) · h = khong_xu_ly_vuot (N50 câu 5) · i = nhom_ds (N82)
-   *           j = created_at · k = khoi_phuc_luc (N158)
-   *   loai 1: a = kind · b = status · c = performed_on · d = quyet_luc · e = violation_id · f = custom_name · g = created_at · h = hạn thẻ chờ · i = confirmed_at (N66)
-   *           j = mo_luc (N159) · con_mo (N384)
-   */
-  const vp = new Map<number, ViPhamEm[]>();
-  const xl = new Map<number, Map<number, XuLyEm>>();
-  for (const r of conn.prepare(
+/* S5: danh sách em một tham số JSON (`DS_JSON`) — cùng chuỗi SQL cho mọi cỡ lô. */
+const ph = DS_JSON;
+const cauViPhamXuLy = (json: string): any[] => (db().prepare(
     /* VIEC-NHO 2: MỌI cột vế đầu có AS (cả cột trần `id`) — Turso đặt tên cột khác libsql file (như `scoreHistoryOf` #256; DTL1). */
     `SELECT 0 AS loai, id AS id, student_id AS student_id, cycle_id AS cycle_id,
             category AS a, occurred_on AS b, reported_on AS c, ghi_nhan_luc AS d, class_id AS e, yeu_cau_xu_ly AS f, khong_xu_ly_luc AS g, khong_xu_ly_vuot AS h, nhom_ds AS i,
@@ -180,7 +167,43 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
               OR EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = m.id AND mp.trang_thai = 'mo') END
        FROM discipline_measures m LEFT JOIN measure_violations mv ON mv.measure_id = m.id
       WHERE m.student_id IN (${ph}) AND m.status NOT IN ('nhap', 'rut')
-     ORDER BY 1, 6, 2`).all(json, json) as any[]) {
+     ORDER BY 1, 6, 2`).all(json, json) as any[]);
+const cauLoTrinh = (json: string): any[] => (db().prepare(
+    `SELECT lc.id, lc.student_id, lc.seq, lc.route, lc.route_ten, lc.status, lc.reset_bac_y_thuc, k.bac, k.thang, k.ghi_chu, k.khai_luc, k.sua_luc, u.full_name AS boi,
+            /* N70: thẻ sửa bậc đang chờ của HV — câu con theo chỉ mục một-thẻ-chờ (ux_ycd_dang_cho), chỉ ở dòng có khai; không thêm vòng mạng. */
+            CASE WHEN k.id IS NOT NULL THEN (SELECT json_object('id', y.id, 'han', y.han_duyet, 'nguoiXin', y.nguoi_xin, 'd', json(y.du_lieu)) FROM yeu_cau_duyet y
+               WHERE y.loai = 'sua_khai_bac' AND y.doi_tuong_loai = 'hoc_vien_khai_bac' AND y.doi_tuong_id = lc.student_id AND y.trang_thai = 'cho') END AS cho
+       FROM learning_cycles lc LEFT JOIN y_thuc_khai_bac k ON k.chuoi_cycle_id = lc.id AND k.student_id = lc.student_id
+       LEFT JOIN users u ON u.id = COALESCE(k.sua_boi, k.khai_boi)   /* PTA rà #2016: người + ngày = lần sửa mới nhất */
+      WHERE lc.student_id IN (${ph})`).all(json) as any[]);
+const cauGhiDanh = (json: string, homNay: string): any[] => (db().prepare(
+    `SELECT s.id, s.status AS s_status, s.archived_at AS s_luu_tru, e.class_id, e.started_at,
+            ${QUAY_LAI_SQL('s.id')} AS quay_lai,   -- Lưu trữ (26/11): lần quay lại THẬT (sau một lần dừng) — cùng mốc với việc chấm
+            ${GVCN_LOP_SQL('e')} AS gvcn
+       FROM students s LEFT JOIN enrollments e ON e.student_id = s.id AND e.status IN ('active', 'paused')
+      WHERE s.id IN (${ph}) ORDER BY e.id`).all(homNay, homNay, json) as any[]);
+/** Đợt 28b (`docTruoc`): ba câu của `trangThaiYThuc` không chờ nhau. Phải khai kèm một hàm gọi `trangThaiYThuc` với đúng danh sách này. */
+export function docTrangThai(studentIds: readonly number[], homNay = demoToday()): (() => unknown)[] {
+  const ids = [...new Set(studentIds)];
+  if (!ids.length || ids.length > LO) return [];
+  const json = JSON.stringify(ids);
+  return [() => cauViPhamXuLy(json), () => cauLoTrinh(json), () => cauGhiDanh(json, homNay)];
+}
+
+/** `xemLt` (N304): tính như thể HV đang ở lộ trình này. */
+function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThuc> {
+  const json = JSON.stringify(lo);
+  /*
+   * Vi phạm (`loai` 0) và lần xử lý + liên kết (`loai` 1) chung MỘT câu UNION ALL — mỗi câu trên Turso ~20–50 ms. Cột chung đặt tên
+   * trung tính; ý nghĩa theo `loai` ghi ngay dưới.
+   *   loai 0: a = category · b = occurred_on · c = reported_on · d = ghi_nhan_luc · e = class_id · f = yeu_cau_xu_ly · g = khong_xu_ly_luc (LG-12) · h = khong_xu_ly_vuot (N50 câu 5) · i = nhom_ds (N82)
+   *           j = created_at · k = khoi_phuc_luc (N158)
+   *   loai 1: a = kind · b = status · c = performed_on · d = quyet_luc · e = violation_id · f = custom_name · g = created_at · h = hạn thẻ chờ · i = confirmed_at (N66)
+   *           j = mo_luc (N159) · con_mo (N384)
+   */
+  const vp = new Map<number, ViPhamEm[]>();
+  const xl = new Map<number, Map<number, XuLyEm>>();
+  for (const r of cauViPhamXuLy(json)) {
     if (r.loai === 0) {
       const a = vp.get(r.student_id) ?? []; vp.set(r.student_id, a);
       a.push({ id: r.id, category: r.a, categories: nhomViPham({ category: r.a, nhom_ds: r.i }), occurredOn: r.b, reportedOn: r.c, ghiNhanLuc: r.d ?? null, cycleId: r.cycle_id ?? null, classId: r.e ?? null, yeuCau: !!r.f, khongXuLy: r.g ?? null, vuotLuat: !!r.g && !!r.h,
@@ -199,14 +222,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
   /* Lộ trình + dòng khai bậc (nếu có) của lộ trình đó — một câu. Khai trỏ lộ trình ĐẦU chuỗi, luôn là lộ trình của chính em. */
   const lt = new Map<number, { id: number; seq: number; route: string | null; ten: string | null; status: string; resetBac: boolean }[]>();
   const kb = new Map<number, any[]>();
-  for (const r of conn.prepare(
-    `SELECT lc.id, lc.student_id, lc.seq, lc.route, lc.route_ten, lc.status, lc.reset_bac_y_thuc, k.bac, k.thang, k.ghi_chu, k.khai_luc, k.sua_luc, u.full_name AS boi,
-            /* N70: thẻ sửa bậc đang chờ của HV — câu con theo chỉ mục một-thẻ-chờ (ux_ycd_dang_cho), chỉ ở dòng có khai; không thêm vòng mạng. */
-            CASE WHEN k.id IS NOT NULL THEN (SELECT json_object('id', y.id, 'han', y.han_duyet, 'nguoiXin', y.nguoi_xin, 'd', json(y.du_lieu)) FROM yeu_cau_duyet y
-               WHERE y.loai = 'sua_khai_bac' AND y.doi_tuong_loai = 'hoc_vien_khai_bac' AND y.doi_tuong_id = lc.student_id AND y.trang_thai = 'cho') END AS cho
-       FROM learning_cycles lc LEFT JOIN y_thuc_khai_bac k ON k.chuoi_cycle_id = lc.id AND k.student_id = lc.student_id
-       LEFT JOIN users u ON u.id = COALESCE(k.sua_boi, k.khai_boi)   /* PTA rà #2016: người + ngày = lần sửa mới nhất */
-      WHERE lc.student_id IN (${ph})`).all(json) as any[]) {
+  for (const r of cauLoTrinh(json)) {
     const a = lt.get(r.student_id) ?? []; lt.set(r.student_id, a);
     a.push({ id: r.id, seq: r.seq, route: r.route ?? null, ten: tenRoute(r), status: r.status, resetBac: !!r.reset_bac_y_thuc });
     if (r.bac != null) {
@@ -217,12 +233,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
   /* Ghi danh hiện tại (đang học hoặc tạm dừng) mới nhất + GVCN đang hiệu lực của lớp đó + trạng thái em + ngày Quay lại gần nhất. */
   const gd = new Map<number, { lopId: number | null; batDau: string | null; gvcn: number | null; tamDung: boolean; ketThuc?: boolean }>();
   const quayLai = new Map<number, string>();
-  for (const r of conn.prepare(
-    `SELECT s.id, s.status AS s_status, s.archived_at AS s_luu_tru, e.class_id, e.started_at,
-            ${QUAY_LAI_SQL('s.id')} AS quay_lai,   -- Lưu trữ (26/11): lần quay lại THẬT (sau một lần dừng) — cùng mốc với việc chấm
-            ${GVCN_LOP_SQL('e')} AS gvcn
-       FROM students s LEFT JOIN enrollments e ON e.student_id = s.id AND e.status IN ('active', 'paused')
-      WHERE s.id IN (${ph}) ORDER BY e.id`).all(homNay, homNay, json) as any[]) {
+  for (const r of cauGhiDanh(json, homNay)) {
     gd.set(r.id, { lopId: r.class_id ?? null, batDau: r.started_at ?? null, gvcn: r.gvcn ?? null, tamDung: r.s_status === 'inactive', ketThuc: r.s_status === 'finished' && !!r.s_luu_tru });
     if (r.quay_lai) quayLai.set(r.id, r.quay_lai);
   }

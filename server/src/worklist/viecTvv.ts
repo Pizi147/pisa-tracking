@@ -17,7 +17,7 @@ import { chuKhung, giaoChoNguoi } from './khungViec.ts';
  * AUDIT-2111 (rà #1960): TVV của em CÒN vai TVV phủ chi nhánh em? Vai TVV đang hiệu lực của MỌI người — MỘT câu mỗi request (bảng vai nhỏ),
  * chỉ đọc khi có em mà TVV không phải người xem. TVV hết hiệu lực = "chưa có TVV" → Head chi nhánh giữ việc (không mồ côi).
  */
-const vaiTvvConHieuLuc = (): Set<string> => nhoTheoBang(['user_roles', 'roles', 'users'], 'tvv-con-vai', () => new Set((db().prepare(
+export const vaiTvvConHieuLuc = (): Set<string> => nhoTheoBang(['user_roles', 'roles', 'users'], 'tvv-con-vai', () => new Set((db().prepare(
   `SELECT DISTINCT ur.user_id AS u, COALESCE(ur.branch_id, 0) AS b FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
     WHERE r.key = 'consultant' AND ur.status = 'active' AND u.status = 'active' AND u.deleted_at IS NULL`).all() as any[]).map((r) => `${r.u}:${r.b}`)));
 /** `branch` null (không tìm ra chi nhánh em): còn vai TVV ở đâu đó là đủ — không làm TVV mất việc vì thiếu dữ liệu. */

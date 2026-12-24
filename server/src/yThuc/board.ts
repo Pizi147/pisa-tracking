@@ -2,16 +2,16 @@ import { db, theoLo } from '../db.ts';
 import {
   NHOM_EM, PERMISSIONS, XU_LY_STATUS_LABEL, hanBaoPhHieuLuc, kindCuaBac, nhanLoaiXuLy, laDongLs, quaHanBaoPh, viPhamDangCho, soTenVi, ngayTheoGioVN,
   type NhomEm, type TrangThaiVp, soTenViet } from '../../../shared/domain/index.ts';
-import { VAI_PHIA_TVV, boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
+import { VAI_PHIA_TVV, boVaiCx, can, duyetYThuc, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
 import { notFound } from '../util.ts';
 import { khoiPhucDuoc, requireViewClass } from './access.ts';
-import { daVaoLan, emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
+import { daVaoLan, docTrangThai, emCuaLop, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { violationsOfStudents } from './violations.ts';
 import { LY_DO_NHAC_ROI_SQL, SUA_LA_GVCN_SQL, nhanChoSua, coTheGhi, coTheSuaHan, nhanTrangThaiBaoPh } from './baoPhTvv.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
-import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
+import { dongTinhHinh, emHoiQuyen, tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
 
 /**
  * TAB Ý THỨC CỦA LỚP — HAI KHUNG (mockup M6, K2-38, PR-YT4).
@@ -150,25 +150,95 @@ export function dongEm(em: EmYThuc, ten: string, maHv: string, homNay: string): 
   };
 }
 
+/** Một dòng có thuộc lộ trình đang tính của em / có hiện trong dòng thời gian không. */
+const xetChuoi = (trang: Map<number, EmYThuc>, o: TuyChonDong) => {
+  const laTrongChuoi = (sid: number, cycleId: number | null) => {
+    const em = trang.get(sid);
+    return !em || !em.chuoi.length || (cycleId != null && em.chuoi.includes(cycleId));
+  };
+  return { laTrongChuoi, trongChuoi: (sid: number, cycleId: number | null) => laTrongChuoi(sid, cycleId) || (!o.chiTrongChuoi && (cycleId == null || !!o.giuLoTrinhCu)) };
+};
+/** Lần xử lý (cả đã thu hồi) hiện trong dòng thời gian. */
+const lanHien = (emIds: readonly number[], trang: Map<number, EmYThuc>, o: TuyChonDong) => {
+  const { trongChuoi } = xetChuoi(trang, o);
+  return emIds.flatMap((sid) => { const em = trang.get(sid); return [...(em?.xuLy ?? []), ...(em?.thuHoi ?? [])].filter((m) => trongChuoi(sid, m.cycleId)).map((m) => ({ sid, m })); });
+};
+function tenCacEm(emIds: readonly number[]): Map<number, string> {
+  const ten = new Map<number, string>();
+  for (let i = 0; i < emIds.length; i += 400) {
+    const lo = emIds.slice(i, i + 400);
+    for (const r of db().prepare(`SELECT id, full_name FROM students WHERE id IN (${lo.map(() => '?').join(',')})`).all(...lo) as any[]) ten.set(r.id, r.full_name);
+  }
+  return ten;
+}
+/** Phần kèm của mỗi lần xử lý (người làm, tệp, họp, xin thu hồi, việc Trao đổi với PH). */
+function phuCuaLan(mIds: readonly number[]): any[] {
+  const ra: any[] = [];
+  for (let i = 0; i < mIds.length; i += 400) {
+    const lo = mIds.slice(i, i + 400);
+    ra.push(...db().prepare(
+      `SELECT m.id, m.created_by AS lap, m.status = 'thu_hoi' AS th, COALESCE(m.performer_name, pu.full_name) AS nguoi,
+              (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id = m.id) AS so_tep,
+              EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = m.id AND mp.trang_thai = 'mo') AS hop_mo,
+              (SELECT json_object('ngay', COALESCE(mp.ngay_gio, (SELECT x.ngay_gio FROM meeting_phan x WHERE x.xu_ly_id = m.id AND x.phan = 'xep_lich' AND x.trang_thai = 'xong' ORDER BY x.id DESC LIMIT 1)),
+                 'noiDung', mp.ket_qua, 'nguoi', (SELECT u.full_name FROM users u WHERE u.id = mp.xong_boi)) FROM meeting_phan mp
+                 WHERE mp.xu_ly_id = m.id AND mp.phan = 'ket_qua' AND mp.trang_thai = 'xong' AND TRIM(COALESCE(mp.ket_qua, '')) <> '' ORDER BY mp.id DESC LIMIT 1) AS hop_kq,
+              EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'thu_hoi_y_thuc' AND y.trang_thai = 'cho' AND y.doi_tuong_id = m.id) AS xin,
+              CASE WHEN m.status = 'thu_hoi' THEN (SELECT json_object('lop', v.class_id, 'han', (SELECT MIN(w.han_xu_ly) FROM measure_violations mw JOIN violations w ON w.id = mw.violation_id WHERE mw.measure_id = m.id))
+                 FROM measure_violations mv JOIN violations v ON v.id = mv.violation_id WHERE mv.measure_id = m.id AND v.class_id IS NOT NULL ORDER BY v.id LIMIT 1) END AS th_dot,
+              CASE WHEN m.status = 'thu_hoi' THEN (SELECT x.phu_trach_id FROM viec_xu_ly x WHERE x.id = m.student_id AND x.trang_thai IN ('mo', 'xong')) END AS th_giu,
+              b.id AS bp_id, b.trang_thai AS bp_tt, b.han AS bp_han, b.han_chon AS bp_han_chon, (SELECT h.mac_dinh FROM viec_han_lan h WHERE h.loai = 'bao_ph' AND h.viec_id = b.id AND b.han_chon IS NOT NULL ORDER BY h.id DESC LIMIT 1) AS bp_han_lan, b.tra_lai_id AS bp_cho, b.phu_trach_id AS bp_pt, b.giao_boi AS bp_gb, m.student_id, s.consultant_user_id,
+              (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id AND l.ket_qua = 'da_bao') AS bp_ngay,
+              (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id) AS bp_so,
+              (SELECT json_object('k', l.ket_qua, 'n', l.ngay, 'g', l.ghi_chu) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id ORDER BY l.id DESC LIMIT 1) AS bp_lan
+         FROM discipline_measures m LEFT JOIN users pu ON pu.id = m.performed_by LEFT JOIN viec_bao_ph b ON b.measure_id = m.id
+         LEFT JOIN students s ON s.id = m.student_id WHERE m.id IN (${lo.map(() => '?').join(',')})`,
+    ).all(...lo));
+  }
+  return ra;
+}
+/** Việc "Báo lại PH" của các lần đã thu hồi. */
+function baoLaiCuaLan(xuLy: ReturnType<typeof lanHien>): any[] {
+  const thIds = xuLy.filter((x) => x.m.status === 'thu_hoi').map((x) => x.m.id), ra: any[] = [];
+  for (let i = 0; i < thIds.length; i += 400) {
+    const lo = thIds.slice(i, i + 400);
+    ra.push(...db().prepare(
+      `SELECT v.bao_lai_cua AS id, v.id AS bp_id, v.trang_thai AS bp_tt, v.han AS bp_han, v.han_chon AS bp_han_chon, (SELECT h.mac_dinh FROM viec_han_lan h WHERE h.loai = 'bao_ph' AND h.viec_id = v.id AND v.han_chon IS NOT NULL ORDER BY h.id DESC LIMIT 1) AS bp_han_lan, v.tra_lai_id AS bp_cho, v.phu_trach_id AS bp_pt, v.giao_boi AS bp_gb, v.student_id, s.consultant_user_id,
+              (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS bp_ngay,
+              (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id) AS bp_so,
+              (SELECT json_object('k', l.ket_qua, 'n', l.ngay, 'g', l.ghi_chu) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id ORDER BY l.id DESC LIMIT 1) AS bp_lan
+         FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.bao_lai_cua IN (${lo.map(() => '?').join(',')}) AND v.vi_pham_them IS NULL ORDER BY v.id`,   // N159: việc Báo PH bổ sung không phải Báo lại PH
+    ).all(...lo));
+  }
+  return ra;
+}
+/** Dòng việc Trao đổi với PH đại diện của mỗi em (`baoPhMoiNhat`). */
+function dongBaoPhMoi(ids: readonly number[]): any[] {
+  const ra: any[] = [];
+  theoLo(ids, (lo, ph) => {
+    ra.push(...db().prepare(
+      `SELECT v.id, v.student_id, v.nhan, v.han, v.han_chon, CASE WHEN v.tra_lai_id IS NOT NULL THEN ${SUA_LA_GVCN_SQL('v.tra_lai_id', 'v.student_id')} END AS sua_gvcn, (SELECT h.mac_dinh FROM viec_han_lan h WHERE h.loai = 'bao_ph' AND h.viec_id = v.id AND v.han_chon IS NOT NULL ORDER BY h.id DESC LIMIT 1) AS han_lan, v.trang_thai, v.tra_lai_id, v.phu_trach_id, s.consultant_user_id, m.kind AS m_kind, m.custom_name AS m_custom,
+              (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id) AS so_lan,
+              (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS ngay_xong   -- rà 25/11 PR 2: lần "đã báo" ĐẦU như sổ đúng hạn
+         FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN discipline_measures m ON m.id = v.measure_id
+        WHERE v.id IN (SELECT COALESCE(MIN(CASE WHEN trang_thai = 'mo' THEN id END), MAX(id)) FROM viec_bao_ph WHERE student_id IN (${ph}) AND phoi_hop_id IS NULL AND tinh_hinh_id IS NULL AND lenh_chuyen_id IS NULL AND nhac_nho_id IS NULL GROUP BY student_id)`   /* PHOI-HOP-V2: việc TVV sau Meeting CX không phải Trao đổi với PH về ý thức */,
+    ).all(...lo));
+  });
+  return ra;
+}
+
 /**
  * Dòng thời gian trộn (vi phạm + lần xử lý, mới nhất trước) của các em — dùng chung tab lớp (cả lớp) và tab HV (một em).
  * `chiTrongChuoi`: chỉ vi phạm / lần xử lý thuộc chuỗi thang hiện tại của em (phạm vi mặc định của tab HV).
  * `danhDauChuoi` (UI-2, tab lớp): không lọc — ghi `trongChuoi` từng dòng để trình duyệt đổi phạm vi không cần request mới.
  * N304: dòng của lộ trình cũ (có lộ trình, ngoài chuỗi) không hiện; `giuLoTrinhCu` (lớp đã kết thúc) giữ. Dòng không gắn lộ trình (dữ liệu cũ) vẫn hiện mờ.
  */
-export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThuc>, o: { chiTrongChuoi?: boolean; danhDauChuoi?: boolean; giuLoTrinhCu?: boolean; p?: Principal; homNay?: string; kqHop?: boolean } = {}): DongThoiGianYt[] {
+type TuyChonDong = { chiTrongChuoi?: boolean; danhDauChuoi?: boolean; giuLoTrinhCu?: boolean; p?: Principal; homNay?: string; kqHop?: boolean };
+export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThuc>, o: TuyChonDong = {}): DongThoiGianYt[] {
   if (!emIds.length) return [];
   const conn = db();
-  const ten = new Map<number, string>();
-  for (let i = 0; i < emIds.length; i += 400) {
-    const lo = emIds.slice(i, i + 400);
-    for (const r of conn.prepare(`SELECT id, full_name FROM students WHERE id IN (${lo.map(() => '?').join(',')})`).all(...lo) as any[]) ten.set(r.id, r.full_name);
-  }
-  const laTrongChuoi = (sid: number, cycleId: number | null) => {
-    const em = trang.get(sid);
-    return !em || !em.chuoi.length || (cycleId != null && em.chuoi.includes(cycleId));
-  };
-  const trongChuoi = (sid: number, cycleId: number | null) => laTrongChuoi(sid, cycleId) || (!o.chiTrongChuoi && (cycleId == null || !!o.giuLoTrinhCu));
+  const ten = tenCacEm(emIds);
+  const { laTrongChuoi, trongChuoi } = xetChuoi(trang, o);
   const dau = (sid: number, cycleId: number | null) => (o.danhDauChuoi ? { trongChuoi: laTrongChuoi(sid, cycleId) } : {});
   /* N126 ⑤: dòng ngoài chuỗi mang mã lớp lúc ghi (đã có trong `violationsOfStudents`, không thêm câu). */
   const lopCu = (v: { studentId: number; cycleId: number | null; classCode: string | null }) => (o.danhDauChuoi && v.classCode && !laTrongChuoi(v.studentId, v.cycleId) ? { lopCu: v.classCode } : {});
@@ -203,45 +273,16 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
     for (const x of nhac) { const b = viec.get(x.id); if (b) x.nhacPh = { trangThai: b.tt, ngay: b.ngay }; }
   }
   /* LUAT-5: lần "Đã thu hồi" vẫn hiện (giữ dòng + lịch sử) — chỉ ở đây, không vào số nào. */
-  const xuLy = emIds.flatMap((sid) => { const em = trang.get(sid); return [...(em?.xuLy ?? []), ...(em?.thuHoi ?? [])].filter((m) => trongChuoi(sid, m.cycleId)).map((m) => ({ sid, m })); });
+  const xuLy = lanHien(emIds, trang, o);
   const phu = new Map<number, { nguoi: string | null; soTep: number; hopMo?: boolean; hopKq?: string | null; xin?: boolean; baoPh: BaoPhLan | null; baoLai?: BaoPhLan | null }>();
   const homNay = o.homNay ?? demoToday();
   const bp: any[] = [], thuHoi: Parameters<typeof khoiPhucDuoc>[1][number][] = [];
-  const mIds = xuLy.map((x) => x.m.id);
-  for (let i = 0; i < mIds.length; i += 400) {
-    const lo = mIds.slice(i, i + 400);
-    for (const r of conn.prepare(
-      `SELECT m.id, m.created_by AS lap, m.status = 'thu_hoi' AS th, COALESCE(m.performer_name, pu.full_name) AS nguoi,
-              (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'discipline_measure' AND a.owner_id = m.id) AS so_tep,
-              EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = m.id AND mp.trang_thai = 'mo') AS hop_mo,
-              (SELECT json_object('ngay', COALESCE(mp.ngay_gio, (SELECT x.ngay_gio FROM meeting_phan x WHERE x.xu_ly_id = m.id AND x.phan = 'xep_lich' AND x.trang_thai = 'xong' ORDER BY x.id DESC LIMIT 1)),
-                 'noiDung', mp.ket_qua, 'nguoi', (SELECT u.full_name FROM users u WHERE u.id = mp.xong_boi)) FROM meeting_phan mp
-                 WHERE mp.xu_ly_id = m.id AND mp.phan = 'ket_qua' AND mp.trang_thai = 'xong' AND TRIM(COALESCE(mp.ket_qua, '')) <> '' ORDER BY mp.id DESC LIMIT 1) AS hop_kq,
-              EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'thu_hoi_y_thuc' AND y.trang_thai = 'cho' AND y.doi_tuong_id = m.id) AS xin,
-              CASE WHEN m.status = 'thu_hoi' THEN (SELECT json_object('lop', v.class_id, 'han', (SELECT MIN(w.han_xu_ly) FROM measure_violations mw JOIN violations w ON w.id = mw.violation_id WHERE mw.measure_id = m.id))
-                 FROM measure_violations mv JOIN violations v ON v.id = mv.violation_id WHERE mv.measure_id = m.id AND v.class_id IS NOT NULL ORDER BY v.id LIMIT 1) END AS th_dot,
-              CASE WHEN m.status = 'thu_hoi' THEN (SELECT x.phu_trach_id FROM viec_xu_ly x WHERE x.id = m.student_id AND x.trang_thai IN ('mo', 'xong')) END AS th_giu,
-              b.id AS bp_id, b.trang_thai AS bp_tt, b.han AS bp_han, b.han_chon AS bp_han_chon, (SELECT h.mac_dinh FROM viec_han_lan h WHERE h.loai = 'bao_ph' AND h.viec_id = b.id AND b.han_chon IS NOT NULL ORDER BY h.id DESC LIMIT 1) AS bp_han_lan, b.tra_lai_id AS bp_cho, b.phu_trach_id AS bp_pt, b.giao_boi AS bp_gb, m.student_id, s.consultant_user_id,
-              (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id AND l.ket_qua = 'da_bao') AS bp_ngay,
-              (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id) AS bp_so,
-              (SELECT json_object('k', l.ket_qua, 'n', l.ngay, 'g', l.ghi_chu) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id ORDER BY l.id DESC LIMIT 1) AS bp_lan
-         FROM discipline_measures m LEFT JOIN users pu ON pu.id = m.performed_by LEFT JOIN viec_bao_ph b ON b.measure_id = m.id
-         LEFT JOIN students s ON s.id = m.student_id WHERE m.id IN (${lo.map(() => '?').join(',')})`,
-    ).all(...lo) as any[]) { phu.set(r.id, { nguoi: r.nguoi ?? null, soTep: r.so_tep, hopMo: !!r.hop_mo, hopKq: r.hop_kq, xin: !!r.xin, baoPh: null }); if (r.bp_id) bp.push(r);
-      if (r.th) thuHoi.push({ id: r.id, student_id: r.student_id, created_by: r.lap, giuXl: r.th_giu ?? null, ...(r.th_dot ? JSON.parse(r.th_dot) : { lop: null, han: null }) }); }
+  for (const r of phuCuaLan(xuLy.map((x) => x.m.id))) {
+    phu.set(r.id, { nguoi: r.nguoi ?? null, soTep: r.so_tep, hopMo: !!r.hop_mo, hopKq: r.hop_kq, xin: !!r.xin, baoPh: null }); if (r.bp_id) bp.push(r);
+      if (r.th) thuHoi.push({ id: r.id, student_id: r.student_id, created_by: r.lap, giuXl: r.th_giu ?? null, ...(r.th_dot ? JSON.parse(r.th_dot) : { lop: null, han: null }) });
   }
   /* G3-14: việc "Báo lại PH" của các lần đã thu hồi — MỘT câu (chỉ mục bao_lai_cua), chỉ khi lớp có lần thu hồi. */
-  const thIds = xuLy.filter((x) => x.m.status === 'thu_hoi').map((x) => x.m.id);
-  for (let i = 0; i < thIds.length; i += 400) {
-    const lo = thIds.slice(i, i + 400);
-    for (const r of conn.prepare(
-      `SELECT v.bao_lai_cua AS id, v.id AS bp_id, v.trang_thai AS bp_tt, v.han AS bp_han, v.han_chon AS bp_han_chon, (SELECT h.mac_dinh FROM viec_han_lan h WHERE h.loai = 'bao_ph' AND h.viec_id = v.id AND v.han_chon IS NOT NULL ORDER BY h.id DESC LIMIT 1) AS bp_han_lan, v.tra_lai_id AS bp_cho, v.phu_trach_id AS bp_pt, v.giao_boi AS bp_gb, v.student_id, s.consultant_user_id,
-              (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS bp_ngay,
-              (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id) AS bp_so,
-              (SELECT json_object('k', l.ket_qua, 'n', l.ngay, 'g', l.ghi_chu) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id ORDER BY l.id DESC LIMIT 1) AS bp_lan
-         FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.bao_lai_cua IN (${lo.map(() => '?').join(',')}) AND v.vi_pham_them IS NULL ORDER BY v.id`,   // N159: việc Báo PH bổ sung không phải Báo lại PH
-    ).all(...lo) as any[]) bp.push({ ...r, laBaoLai: true });
-  }
+  for (const r of baoLaiCuaLan(xuLy)) bp.push({ ...r, laBaoLai: true });
   /* Hạn hiệu lực trừ Tạm dừng — chỉ đọc khi có việc đang mở (một câu cho các em đó). */
   const mo = bp.filter((r) => r.bp_tt === 'mo');
   const khoang = mo.length ? khoangTamDung(mo.map((r) => r.student_id)) : {};
@@ -274,6 +315,32 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
   return out;
 }
 
+const docSosMo = (ids: readonly number[]) => (ids.length ? db().prepare(`SELECT DISTINCT x.student_id AS hv, x.attempt_id AS luot FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled'
+        WHERE x.status = 'pending' AND x.student_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids)) as { hv: number; luot: number }[] : []);
+const emConMo = (dong: readonly any[]): number[] => dong.filter((r) => r.trang_thai === 'mo').map((r) => r.student_id);
+/** Bảng lớp và lô Tuyến của nó hỏi quyền từng em: nạp phạm vi MỘT lần cho em có hàng, việc mở, câu hỏi hoặc SOS mở (em không có gì thì không đọc). */
+const napPhamViBang = (trang: Map<number, EmYThuc>, baoPh: readonly any[], tinhHinh: readonly any[], sosMo: readonly { hv: number }[]) =>
+  napTruocPhamVi([...[...trang.values()].filter((x) => x.nhom).map((x) => x.studentId), ...emConMo(baoPh), ...emHoiQuyen(tinhHinh), ...sosMo.map((x) => x.hv)]);
+/** Đợt 28b (`docTruoc`): câu đọc của `bangYThucLop` không chờ nhau. */
+export function docBangYThucLop(p: Principal, classId: number, homNay = demoToday()): (() => unknown)[] {
+  const ids = emCuaLop(classId), trang = () => trangThaiYThuc(ids, homNay);
+  if (!ids.length) return [];
+  return [...docTrangThai(ids, homNay), () => tenTvvCacEm(ids, trang().get(ids[0])?.gvcnId ?? 0),
+    ...docDongThoiGian(ids, trang, () => ({ danhDauChuoi: true, giuLoTrinhCu: lopDayDu().get(classId)?.status === 'finished', p, homNay, kqHop: true })),
+    () => { napPhamViBang(trang(), dongBaoPhMoi(ids), dongTinhHinh(ids), docSosMo(ids)); return tinhHinhCuaEm(p, ids, homNay); }, () => docSosMo(ids)];
+}
+/** Tên, mã, TVV các em + tên GVCN `gvcnId` (câu con hằng). */
+const tenTvvCacEm = (ids: readonly number[], gvcnId: number): any[] => {
+  const ra: any[] = [];
+  for (let i = 0; i < ids.length; i += 400) {
+    const lo = ids.slice(i, i + 400);
+    ra.push(...db().prepare(
+      `SELECT s.id, s.full_name, s.student_code, u.full_name AS tvv, s.consultant_user_id AS tvv_id, (SELECT full_name FROM users WHERE id = ?) AS gvcn
+         FROM students s LEFT JOIN users u ON u.id = s.consultant_user_id WHERE s.id IN (${lo.map(() => '?').join(',')})`,
+    ).all(gvcnId, ...lo) as any[]);
+  }
+  return ra;
+};
 export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()): BangYThucLop {
   const cls = db().prepare('SELECT id, code, status FROM classes WHERE id = ?').get(classId) as any;
   if (!cls) throw notFound('Không tìm thấy lớp');
@@ -284,19 +351,15 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
   /* Em đang học ở lớp cùng GVCN — tên GVCN đi kèm câu đọc tên em (câu con hằng, không thêm câu). */
   const gvcnId = ids.length ? trang.get(ids[0])?.gvcnId ?? 0 : 0;
   let gvcn: string | null = null;
-  for (let i = 0; i < ids.length; i += 400) {
-    const lo = ids.slice(i, i + 400);
-    for (const r of db().prepare(
-      `SELECT s.id, s.full_name, s.student_code, u.full_name AS tvv, s.consultant_user_id AS tvv_id, (SELECT full_name FROM users WHERE id = ?) AS gvcn
-         FROM students s LEFT JOIN users u ON u.id = s.consultant_user_id WHERE s.id IN (${lo.map(() => '?').join(',')})`,
-    ).all(gvcnId, ...lo) as any[]) {
-      info.set(r.id, { ten: r.full_name, ma: r.student_code, tvv: r.tvv ?? null, tvvId: r.tvv_id ?? null });
-      gvcn = r.gvcn ?? null;
-    }
+  for (const r of tenTvvCacEm(ids, gvcnId)) {
+    info.set(r.id, { ten: r.full_name, ma: r.student_code, tvv: r.tvv ?? null, tvvId: r.tvv_id ?? null });
+    gvcn = r.gvcn ?? null;
   }
   const nhom = Object.fromEntries(NHOM_EM.map((k) => [k, [] as DongEm[]])) as Record<NhomEm, DongEm[]>;
   const giaoCho = new Map<number, number>();   // em → người được giao việc Trao đổi với PH đang mở (N58)
-  const baoPh = baoPhMoiNhat(p, ids, homNay, giaoCho);
+  const dongBp = dongBaoPhMoi(ids), dongTh = dongTinhHinh(ids), sosMo = docSosMo(ids);
+  napPhamViBang(trang, dongBp, dongTh, sosMo);
+  const baoPh = baoPhMoiNhat(p, ids, homNay, giaoCho, dongBp);
   const choBaoPh: DongEm[] = [];
   const choThuHoi: DongEm[] = [];
   const dongCuaEm = new Map<number, DongEm>();
@@ -330,7 +393,7 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
     }
   }
   const dong = dongThoiGian(ids, trang, { danhDauChuoi: true, giuLoTrinhCu: cls.status === 'finished', p, homNay, kqHop: true });   // `requireViewClass`: BPXL không vào được
-  const tinhHinh = tinhHinhCuaEm(p, ids, homNay);
+  const tinhHinh = tinhHinhCuaEm(p, ids, homNay, dongTh);
   /* PR-D: dòng đang chờ + vi phạm của lần đang chờ luôn gửi đủ; trần 150 chỉ cắt phần còn lại (Lịch sử). */
   const cuaLanCho = new Set(dong.flatMap((x) => (x.loai === 'xu-ly' && x.dangCho ? x.viPhamIds : [])));
   let conLai = DONG_THOI_GIAN_TOI_DA;
@@ -358,8 +421,7 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
     catLs: dong.length > dongGui.length,
     tinhHinh,
     /* PR-D: số HV trên tab "Tình hình học tập" (lượt SOS chỉ tải khi mở tab) — còn việc phối hợp chờ làm = lượt chưa xong (`coordinationSummary`). */
-    sosMo: ids.length ? db().prepare(`SELECT DISTINCT x.student_id AS hv, x.attempt_id AS luot FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled'
-        WHERE x.status = 'pending' AND x.student_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids)) as { hv: number; luot: number }[] : [],
+    sosMo,
     coTheBao: can(boVaiCx(p), PERMISSIONS.VIOLATION_RECORD, { classId }),   // A3-06: CX hỏi như TVV (N52), không mẫu GV báo
     coTheHoi: p.roleKeys.some((k) => VAI_PHIA_TVV.has(k)) || coTheDuyet,   // N52: CX hỏi tình hình như TVV
   };
@@ -387,17 +449,11 @@ export function hangCuaEm(p: Principal, em: EmYThuc, ten: string, maHv: string, 
 
 /** Việc Trao đổi với PH của mỗi em (một câu cho cả lớp): việc còn MỞ cũ nhất (gấp nhất), không còn việc mở thì việc mới nhất — rà 25/11 PR 2: trước lấy MAX(id), việc cũ còn mở bị giấu.
  *  Hạn hiệu lực trừ ngày tạm dừng như panel TVV. */
-function baoPhMoiNhat(p: Principal, ids: readonly number[], homNay: string, giaoCho?: Map<number, number>): Map<number, NonNullable<DongEm['baoPh']>> {
+function baoPhMoiNhat(p: Principal, ids: readonly number[], homNay: string, giaoCho?: Map<number, number>, dong = dongBaoPhMoi(ids)): Map<number, NonNullable<DongEm['baoPh']>> {
   const out = new Map<number, NonNullable<DongEm['baoPh']>>();
   const khoang = khoangTamDung(ids), gioHan = gioHanLo();
-  theoLo(ids, (lo, ph) => {
-    for (const r of db().prepare(
-      `SELECT v.id, v.student_id, v.nhan, v.han, v.han_chon, CASE WHEN v.tra_lai_id IS NOT NULL THEN ${SUA_LA_GVCN_SQL('v.tra_lai_id', 'v.student_id')} END AS sua_gvcn, (SELECT h.mac_dinh FROM viec_han_lan h WHERE h.loai = 'bao_ph' AND h.viec_id = v.id AND v.han_chon IS NOT NULL ORDER BY h.id DESC LIMIT 1) AS han_lan, v.trang_thai, v.tra_lai_id, v.phu_trach_id, s.consultant_user_id, m.kind AS m_kind, m.custom_name AS m_custom,
-              (SELECT COUNT(*) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id) AS so_lan,
-              (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS ngay_xong   -- rà 25/11 PR 2: lần "đã báo" ĐẦU như sổ đúng hạn
-         FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN discipline_measures m ON m.id = v.measure_id
-        WHERE v.id IN (SELECT COALESCE(MIN(CASE WHEN trang_thai = 'mo' THEN id END), MAX(id)) FROM viec_bao_ph WHERE student_id IN (${ph}) AND phoi_hop_id IS NULL AND tinh_hinh_id IS NULL AND lenh_chuyen_id IS NULL AND nhac_nho_id IS NULL GROUP BY student_id)`   /* PHOI-HOP-V2: việc TVV sau Meeting CX không phải Trao đổi với PH về ý thức */,
-    ).all(...lo) as any[]) {
+  napTruocPhamVi(emConMo(dong));   // `coTheGhi` hỏi phạm vi từng em — chỉ em còn việc mở
+  for (const r of dong) {
       const han = hanBaoPhHieuLuc(r.han, 'vi_pham', khoang[r.student_id], r.han_chon);
       if (r.trang_thai === 'mo' && r.phu_trach_id != null) giaoCho?.set(r.student_id, r.phu_trach_id);
       out.set(r.student_id, {
@@ -406,7 +462,15 @@ function baoPhMoiNhat(p: Principal, ids: readonly number[], homNay: string, giao
         coTheGhi: r.trang_thai === 'mo' && coTheGhi(p, { consultant_user_id: r.consultant_user_id ?? null, student_id: r.student_id, phu_trach_id: r.phu_trach_id }),
         daChinh: r.han_chon != null && r.han_lan !== 2,
       });
-    }
-  });
+  }
   return out;
+}
+
+/**
+ * Đợt 28b (`docTruoc`): các câu đọc không chờ nhau của `dongThoiGian` + hàng Trao đổi với PH + "đang xin thu hồi" của các em — khai kèm chính các hàm đó.
+ * `trang` là hàm: đọc trạng thái Ý thức trước (câu của nó khai riêng bằng `docTrangThai`).
+ */
+export function docDongThoiGian(ids: readonly number[], trang: () => Map<number, EmYThuc>, o: () => TuyChonDong): (() => unknown)[] {
+  return ids.length ? [() => dongThoiGian(ids, trang(), o()), () => tenCacEm(ids), () => violationsOfStudents(ids), () => phuCuaLan(lanHien(ids, trang(), o()).map((x) => x.m.id)), () => baoLaiCuaLan(lanHien(ids, trang(), o())),
+    () => khoangTamDung(ids), () => dongBaoPhMoi(ids), () => danhDauDangXinThuHoi([...trang().values()].map((em) => dongEm(em, '', '', o().homNay ?? demoToday())))] : [];
 }

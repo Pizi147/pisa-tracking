@@ -10,17 +10,18 @@
  * Câu đọc không theo danh sách id (Turso ≤ 900 tham số): Case / Ý thức đọc khoảng 14 ngày rồi lọc theo tập em.
  */
 import { CASE_THAT } from '../cases/sosState.ts';
-import { db } from '../db.ts';
+import { db, docTruoc, motLanTinh } from '../db.ts';
 import { PERMISSIONS, VIOLATION_CATEGORY_LABEL, dauNgayVnUtc, thangKeTiep, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boLopCu, can, laTvvCuaEm, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { mondayOf } from '../platform/week.ts';
 import { standingFor } from '../students/standing.ts';
+import { lan } from '../classes/dongHocVien.ts';
 import { thieuThongTinHocVien } from '../classes/hocVienLop.ts';
 import { choBuocTiep } from '../loTrinh/buocTiep.ts';
 import { loTrinhChoKetQuaThi } from '../loTrinh/thiThat.ts';
 import { addDays, badRequest, forbidden } from '../util.ts';
-import { tongQuanTvv } from './tongQuanV5.ts';
+import { docTongQuanTvv, tongQuanTvv } from './tongQuanV5.ts';
 import { rowsFor, type MetricRow } from './metrics.ts';
 import { t } from '../../../shared/i18n/index.ts';
 
@@ -55,21 +56,36 @@ export function chipHocVien(p: Principal, f: { branchId?: number | null; phamVi?
   const dieuKien: string[] = ['s.archived_at IS NULL'];
   const thamSo: unknown[] = [];
   if (tvv) { dieuKien.push('s.consultant_user_id = ?'); thamSo.push(p.userId); }
-  const rows = conn.prepare(
-    `SELECT s.id, s.status, COALESCE(c.branch_id, s.branch_id) AS branch_id, cy.exam_date, cy.exam_month, cy.thi_that_ngay, rp.week_start AS tuan_thi
-       FROM students s
-       LEFT JOIN enrollments e ON e.student_id = s.id AND e.status IN ('active', 'paused')
-       LEFT JOIN classes c ON c.id = e.class_id
-       LEFT JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active'
-       LEFT JOIN report_periods rp ON rp.id = cy.exam_period_id
-      WHERE ${dieuKien.join(' AND ')}`,
-  ).all(...thamSo) as any[];
-  napTruocPhamVi(rows.map((r) => r.id));
-  const em = new Map<number, any>();
-  for (const r of rows) {
-    if (em.has(r.id) || (!tvv && f.branchId && r.branch_id !== f.branchId)) continue;
-    if (can(boLopCu(p), PERMISSIONS.STUDENT_VIEW, { studentId: r.id })) em.set(r.id, r);   // N48: lớp cũ chỉ xem hồ sơ, không vào danh sách / số
-  }
+  const docEm = motLanTinh(() => {
+    const rows = conn.prepare(
+      `SELECT s.id, s.status, COALESCE(c.branch_id, s.branch_id) AS branch_id, cy.exam_date, cy.exam_month, cy.thi_that_ngay, rp.week_start AS tuan_thi
+         FROM students s
+         LEFT JOIN enrollments e ON e.student_id = s.id AND e.status IN ('active', 'paused')
+         LEFT JOIN classes c ON c.id = e.class_id
+         LEFT JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active'
+         LEFT JOIN report_periods rp ON rp.id = cy.exam_period_id
+        WHERE ${dieuKien.join(' AND ')}`,
+    ).all(...thamSo) as any[];
+    napTruocPhamVi(rows.map((r) => r.id));
+    const em = new Map<number, any>();
+    for (const r of rows) {
+      if (em.has(r.id) || (!tvv && f.branchId && r.branch_id !== f.branchId)) continue;
+      if (can(boLopCu(p), PERMISSIONS.STUDENT_VIEW, { studentId: r.id })) em.set(r.id, r);   // N48: lớp cũ chỉ xem hồ sơ, không vào danh sách / số
+    }
+    return em;
+  });
+  /* Đợt 28b (N437): các câu dưới không chờ nhau — đi chung lượt mạng với câu em. */
+  const tuNgay = addDays(homNay, -MOI_NGAY);
+  /* TURSO-1211: `created_at >= ngày` (= `substr(created_at, 1, 10) >= ngày` với chuỗi ISO) đi chỉ mục `idx_case_tao`; `ORDER BY sc.id` làm SQLite quay về SCAN
+     cả bảng → xếp theo id trong JS (thứ tự nhãn `caseMoi` như cũ). */
+  const docCase = () => (conn.prepare(
+    `SELECT sc.id, COALESCE(sc.student_id, a.student_id) AS sid, sc.category FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+      WHERE sc.status != 'done' AND ${CASE_THAT('sc')} AND sc.created_at >= ?`,   // R1-L6: mốc 00:00 giờ VN (Case tạo 00:00–07:00 VN không rơi khỏi cửa sổ)
+  ).all(dauNgayVnUtc(tuNgay)) as any[]).sort((x, y) => x.id - y.id);
+  const docViPham = () => conn.prepare('SELECT student_id AS sid, ten, category FROM violations WHERE occurred_on >= ? AND chi_nhac = 0 ORDER BY occurred_on DESC, id DESC').all(tuNgay) as any[];
+  const docThieu = () => thieuThongTinHocVien(p, { phamVi, branchId: phamVi === 'chi-nhanh' ? f.branchId : null });
+  docTruoc([docEm, choBuocTiep, () => loTrinhChoKetQuaThi(homNay), docCase, docViPham, docThieu, () => standingFor([...docEm().keys()])]);
+  const em = docEm();
   const dangHoc = [...em.values()].filter((r) => r.status === 'active');
   const ids = Object.fromEntries(CHIP_HOC_VIEN.map((k) => [k, [] as number[]])) as Record<ChipHocVien, number[]>;
 
@@ -87,7 +103,6 @@ export function chipHocVien(p: Principal, f: { branchId?: number | null; phamVi?
   };
   ids['sap-thi'] = dangHoc.filter(sapThi).map((r) => r.id);
 
-  const tuNgay = addDays(homNay, -MOI_NGAY);
   const lyDo = new Map<number, LyDoChuY>();
   const ghi = (id: number, sua: (l: LyDoChuY) => void) => { const l = lyDo.get(id) ?? {}; sua(l); lyDo.set(id, l); };
   for (const id of ids['cho-buoc-tiep']) ghi(id, (l) => { l.choBuocTiep = true; });
@@ -97,15 +112,10 @@ export function chipHocVien(p: Principal, f: { branchId?: number | null; phamVi?
     const st = standing.get(id);
     if (st?.sosLevel && st.mode === 'ielts_band') ghi(id, (l) => { l.sos = st.sosLevel!; });
   }
-  /* TURSO-1211: `created_at >= ngày` (= `substr(created_at, 1, 10) >= ngày` với chuỗi ISO) đi chỉ mục `idx_case_tao`; `ORDER BY sc.id` làm SQLite quay về SCAN
-     cả bảng → xếp theo id trong JS (thứ tự nhãn `caseMoi` như cũ). */
-  for (const c of (conn.prepare(
-    `SELECT sc.id, COALESCE(sc.student_id, a.student_id) AS sid, sc.category FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
-      WHERE sc.status != 'done' AND ${CASE_THAT('sc')} AND sc.created_at >= ?`,   // R1-L6: mốc 00:00 giờ VN (Case tạo 00:00–07:00 VN không rơi khỏi cửa sổ)
-  ).all(dauNgayVnUtc(tuNgay)) as any[]).sort((x, y) => x.id - y.id)) {
+  for (const c of docCase()) {
     if (laDangHoc.has(c.sid)) ghi(c.sid, (l) => { l.caseMoi = [...new Set([...(l.caseMoi ?? []), c.category ?? 'tong_hop'])]; });
   }
-  for (const v of conn.prepare('SELECT student_id AS sid, ten, category FROM violations WHERE occurred_on >= ? AND chi_nhac = 0 ORDER BY occurred_on DESC, id DESC').all(tuNgay) as any[]) {
+  for (const v of docViPham()) {
     /* Vi phạm gần nhất làm nhãn ("Đi muộn"); không có tên ngắn thì tên nhóm. */
     if (laDangHoc.has(v.sid)) ghi(v.sid, (l) => { l.yThuc ??= v.ten || (VIOLATION_CATEGORY_LABEL as Record<string, string>)[v.category] || 'Ý thức'; });
   }
@@ -114,7 +124,7 @@ export function chipHocVien(p: Principal, f: { branchId?: number | null; phamVi?
   /* Thiếu thông tin: đúng cờ của danh sách Học viên & Lớp (cùng phạm vi trang đó mở ra) — GIAM-DOC-0611: chỉ tính cờ, không dựng cả danh sách. */
   const thieu = new Map<number, string[]>();
   if (dangHoc.length) {
-    const ds = thieuThongTinHocVien(p, { phamVi, branchId: phamVi === 'chi-nhanh' ? f.branchId : null });
+    const ds = docThieu();
     ids.thieu_tt = [...new Set(ds.map((h) => h.id))];   // UX-1: em học hai lớp một lần, như chip
     for (const h of ds) if (!thieu.has(h.id)) thieu.set(h.id, h.thieu);
   }
@@ -153,7 +163,7 @@ export function emCuaTvv(p: Principal, f: { tvv?: number | null } = {}): { tvv: 
   if (!tvv) throw badRequest('Thiếu TVV.');
   const minh = tvv === p.userId;
   if (!minh && !can(p, PERMISSIONS.CYCLE_EDIT, { anyScope: true })) throw forbidden('Chỉ xem được học viên của chính mình.');
-  const rows = db().prepare(
+  const docEm = () => db().prepare(
     `SELECT s.id, s.full_name AS ten, s.status, COALESCE(c.branch_id, s.branch_id) AS em_branch, c.id AS lop_id, c.code AS lop_ma, cy.exam_date, cy.exam_month, cy.thi_that_ngay, rp.week_start AS tuan_thi
        FROM students s
        LEFT JOIN enrollments e ON e.student_id = s.id AND e.status IN ('active', 'paused')
@@ -162,6 +172,11 @@ export function emCuaTvv(p: Principal, f: { tvv?: number | null } = {}): { tvv: 
        LEFT JOIN report_periods rp ON rp.id = cy.exam_period_id
       WHERE s.consultant_user_id = ? AND s.archived_at IS NULL`,
   ).all(tvv) as any[];
+  /* Đợt 28b (N437): câu đọc không chờ nhau. */
+  const idEm = lan(() => docEm()), chiSo = motLanTinh(() => (minh && laTvv(p) ? { chiSo: tongQuanTvv(p) } : {})), khiCoEm = (f: () => unknown) => () => { if (idEm().length) f(); };
+  docTruoc([docEm, () => napTruocPhamVi(idEm().map((r) => r.id)), khiCoEm(() => standingFor([...new Set(idEm().filter((r) => r.status === 'active').map((r) => r.id as number))])),
+    khiCoEm(() => loTrinhChoKetQuaThi(demoToday())), khiCoEm(() => choBuocTiep()), chiSo, ...(minh && laTvv(p) ? docTongQuanTvv(p) : [])]);
+  const rows = docEm();
   napTruocPhamVi(rows.map((r) => r.id));
   const em = new Map<number, EmTvv>();
   for (const r of rows) {
@@ -187,5 +202,5 @@ export function emCuaTvv(p: Principal, f: { tvv?: number | null } = {}): { tvv: 
     for (const c of choBuocTiep()) { const x = em.get(c.student_id); if (x) x.choBuocTiep = true; }
   }
   const ds = [...em.values()].sort((a, b) => soTenViet(a.ten, b.ten) || a.id - b.id);
-  return { tvv, em: ds, ...(minh && laTvv(p) ? { chiSo: tongQuanTvv(p) } : {}) };
+  return { tvv, em: ds, ...chiSo() };
 }

@@ -1,5 +1,6 @@
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
 import { DS_JSON, db, theoLoJson } from '../db.ts';
+import { lan } from '../classes/dongHocVien.ts';
 import {
   COT_BANG, COT_BANG_DON_VI, METRIC_UNIT_LABEL, PERMISSIONS, soSanhLop, tachBaiId, type ChuongTrinh, type CotBang,
 } from '../../../shared/domain/index.ts';
@@ -9,10 +10,10 @@ import { latestAttempts, studentsInScope, ungVienLuotMoi } from './danhGia.ts';
 import { sauThiTheoEm } from '../loTrinh/thiThat.ts';
 import { demoToday } from '../demoConfig.ts';
 import { coNho, datNho } from '../platform/nguCanhRequest.ts';
-import { loadBundle } from '../fasttrack/attempts.ts';
+import { docBundle, loadBundle } from '../fasttrack/attempts.ts';
 import { KEM_NO_DIEM } from './scoreDebt.ts';
 import { locTheoChuongTrinh, lopCuaTap } from './chuongTrinh.ts';
-import { metricSet, nhomCaseChuaChot, rowsFor, type MetricRow } from './metrics.ts';
+import { docNoDiemBai, metricSet, nhomCaseChuaChot, rowsFor, type MetricRow } from './metrics.ts';
 import { diemTuEval } from './diemDong.ts';
 import { xuLyCaseMany } from '../cases/sosState.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
@@ -71,13 +72,60 @@ function napTruocBang(p: Principal, base: { branchId: number | null; program: Ch
   loadBundle(kem, { boCase: true });
 }
 
+/** Một chi nhánh: đã chọn, hoặc phạm vi chỉ có một chi nhánh (P5 "1 CN thì ưu tiên bảng lớp"). */
+export function chiNhanhCuaBang(p: Principal, branchId?: number | null): number | null {
+  const scope = scopeFor(p, PERMISSIONS.ANALYSIS_VIEW);
+  return branchId ?? (!scope.all && scope.branchIds.length === 1 ? scope.branchIds[0] : null);
+}
+/** Các lớp đang chạy của bảng, đúng thứ tự hàng. */
+function lopCuaBang(p: Principal, branchId: number | null, f: { ct: ChuongTrinh; chuY?: boolean }): any[] {
+  const scope = scopeFor(p, PERMISSIONS.ANALYSIS_VIEW);
+  const where = [`c.status = 'active'`];
+  const args: unknown[] = [];
+  if (!scope.all) {
+    where.push(scope.branchIds.length ? `c.branch_id IN (${scope.branchIds.map(() => '?').join(',')})` : '1=0');
+    args.push(...scope.branchIds);
+  }
+  if (branchId) { where.push('c.branch_id = ?'); args.push(branchId); }
+  where.push('c.is_fast_track = ?'); args.push(f.ct === 'ft' ? 1 : 0);
+  /* OV-15h1: GVCN đang hiệu lực (cùng câu, như cột GVCN của Học viên & Lớp) — chỉ khi chú ý. */
+  const today = demoToday();
+  const lop = db().prepare(
+    `SELECT c.id, c.code, c.branch_id, c.is_fast_track, b.name AS branch_name${f.chuY ? `,
+            (SELECT u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
+              WHERE ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)
+              ORDER BY ta.id LIMIT 1) AS gvcn` : ''} FROM classes c
+       JOIN branches b ON b.id = c.branch_id WHERE ${where.join(' AND ')}`,
+  ).all(...(f.chuY ? [today, today] : []), ...args) as any[];
+  return lop.sort((a, b) => soSanhLop({ code: a.code, branchId: a.branch_id }, { code: b.code, branchId: b.branch_id }));   // PR-UXF-a U1
+}
+/** HV đang học (chưa lưu trữ) của các lớp. */
+const hvCuaLop = (lop: any[]): any[] => (lop.length ? db().prepare(
+  `SELECT e.class_id, e.student_id FROM enrollments e JOIN students s ON s.id = e.student_id
+        WHERE e.status = 'active' AND s.archived_at IS NULL AND e.class_id IN (${DS_JSON})`,
+).all(JSON.stringify(lop.map((c) => c.id))) as any[] : []);
+
+/** Đợt 28b (`docTruoc`): câu đọc của `tinh` không chờ nhau. Lịch + điểm chỉ khai MỘT lô, đúng lô của `napTruocBang`; phần cần lô đó gọi `napTruocBang` trước. */
+export function docBangChiNhanh(p: Principal, f: { branchId?: number | null; ct: ChuongTrinh; chuY?: boolean; chiSos?: boolean }): (() => unknown)[] {
+  if (scopeFor(p, PERMISSIONS.ANALYSIS_VIEW).none) return [];
+  const today = demoToday(), base = { branchId: chiNhanhCuaBang(p, f.branchId), program: f.ct }, chuY = f.chuY && !f.chiSos;
+  const hv = lan(() => studentsInScope(p, base.branchId)), kem = lan(() => ungVienLuotMoi(hv(), today)), lop = lan(() => lopCuaBang(p, base.branchId, f));
+  const no = chuY ? docNoDiemBai(p, base.branchId, today) : null;
+  const loDiem = () => { const k = kem(); return [...(no?.luot() ?? []), ...k]; };
+  const sos = () => { loadBundle(loDiem(), { boCase: true }); return new Set(metricSet(p, 'hv-sos-hien-tai', base).ids); };
+  return [
+    lop, () => hvCuaLop(lop()), () => lopCuaTap('hoc-vien', hv()), kem, ...(no?.doc ?? []), ...docBundle(loDiem, true),
+    () => napTruocBang(p, base, chuY), () => lopCuaSos(p, base.branchId, sos(), today), () => lopDangHoc(sos()),
+    ...(chuY ? [() => { napTruocBang(p, base, chuY); emLopCuaBai(metricSet(p, 'bai-qua-han-nhap-diem', base).ids); }] : []),
+    ...(f.chiSos ? [] : [() => metricSet(p, 'case-mo', base), () => tapCaseQl(metricSet(p, 'case-mo', base).ids, metricSet(p, 'case-cho-xac-dinh-nguyen-nhan', base))]),
+    ...(chuY && f.ct === 'ft' ? [() => sauThiTheoEm(locTheoChuongTrinh('hoc-vien', hv(), f.ct), today)] : []),
+  ];
+}
+
 /** Tập gốc theo hàng (bảng chi nhánh / lớp) — xuất cho phép kiểm L-2. */
 export function tinh(p: Principal, f: { branchId?: number | null; ct: ChuongTrinh; chuY?: boolean; chiSos?: boolean }) {
-  const scope = scopeFor(p, PERMISSIONS.ANALYSIS_VIEW);
-  if (scope.none) throw forbidden('Bảng này dành cho Head.');
-  const conn = db();
-  /* Một chi nhánh: đã chọn, hoặc phạm vi chỉ có một chi nhánh (P5 "1 CN thì ưu tiên bảng lớp"). */
-  const branchId = f.branchId ?? (!scope.all && scope.branchIds.length === 1 ? scope.branchIds[0] : null);
+  if (scopeFor(p, PERMISSIONS.ANALYSIS_VIEW).none) throw forbidden('Bảng này dành cho Head.');
+  const branchId = chiNhanhCuaBang(p, f.branchId);
   const base = { branchId, program: f.ct };
   napTruocBang(p, base, f.chuY && !f.chiSos);
   /* NHẸ HƠN PR-3 (`chiSos`, Tổng quan v23): chỉ cần SOS 1 / 2 / 3 theo lớp — bỏ các tập trang không hiện (dưới kỳ vọng, Case, độ phủ, nợ điểm, đã thi chờ KQ): ô của chúng = 0. */
@@ -90,33 +138,12 @@ export function tinh(p: Principal, f: { branchId?: number | null; ct: ChuongTrin
   /* OV-15d: Case chưa chốt PA — CÙNG tập ô số Tổng quan (`case-cho-xac-dinh-nguyen-nhan`); HV = em của các Case đó (một câu). */
   const chot = f.chiSos ? rong : metricSet(p, 'case-cho-xac-dinh-nguyen-nhan', base);
 
-  const where = [`c.status = 'active'`];
-  const args: unknown[] = [];
-  if (!scope.all) {
-    where.push(scope.branchIds.length ? `c.branch_id IN (${scope.branchIds.map(() => '?').join(',')})` : '1=0');
-    args.push(...scope.branchIds);
-  }
-  if (branchId) { where.push('c.branch_id = ?'); args.push(branchId); }
-  where.push('c.is_fast_track = ?'); args.push(f.ct === 'ft' ? 1 : 0);
-  /* OV-15h1: GVCN đang hiệu lực (cùng câu, như cột GVCN của Học viên & Lớp) — chỉ khi chú ý. */
   const today = demoToday();
-  const lop = conn.prepare(
-    `SELECT c.id, c.code, c.branch_id, c.is_fast_track, b.name AS branch_name${f.chuY ? `,
-            (SELECT u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
-              WHERE ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)
-              ORDER BY ta.id LIMIT 1) AS gvcn` : ''} FROM classes c
-       JOIN branches b ON b.id = c.branch_id WHERE ${where.join(' AND ')}`,
-  ).all(...(f.chuY ? [today, today] : []), ...args) as any[];
-  lop.sort((a, b) => soSanhLop({ code: a.code, branchId: a.branch_id }, { code: b.code, branchId: b.branch_id }));   // PR-UXF-a U1
+  const lop = lopCuaBang(p, branchId, f);
 
   const tapLop = new Map<number, Tap>();
   for (const c of lop) tapLop.set(c.id, tapRong());
-  if (lop.length) {
-    for (const r of conn.prepare(
-      `SELECT e.class_id, e.student_id FROM enrollments e JOIN students s ON s.id = e.student_id
-        WHERE e.status = 'active' AND s.archived_at IS NULL AND e.class_id IN (${DS_JSON})`,
-    ).all(JSON.stringify(lop.map((c) => c.id))) as any[]) tapLop.get(r.class_id)!.hocVien.add(r.student_id);
-  }
+  for (const r of hvCuaLop(lop)) tapLop.get(r.class_id)!.hocVien.add(r.student_id);
   const hvSet = (xs?: number[]) => new Set(xs ?? []);
   const sDuoi = hvSet(duoi.ids), sSos = hvSet(sos.ids), sDu = hvSet(phu.numeratorIds), sMau = hvSet(phu.ids);
   for (const t of tapLop.values()) {
@@ -294,10 +321,7 @@ export function lopCuaSos(p: Principal, branchId: number | null, sos: ReadonlySe
   theoLoJson(luot, (json) => {
     for (const a of db().prepare(`SELECT id, class_id FROM assessment_attempts WHERE id IN (${DS_JSON})`).all(json) as any[]) lopLuot.set(a.id, a.class_id ?? null);
   });
-  const dangHoc = new Map<number, number>();
-  theoLoJson([...sos], (json) => {
-    for (const r of db().prepare(`SELECT student_id, MAX(class_id) AS class_id FROM enrollments WHERE status = 'active' AND student_id IN (${DS_JSON}) GROUP BY student_id`).all(json) as any[]) dangHoc.set(r.student_id, r.class_id);
-  });
+  const dangHoc = lopDangHoc(sos);
   const lop = bangLop();
   const out = new Map<number, number | null>();
   for (const sid of sos) {
@@ -305,6 +329,22 @@ export function lopCuaSos(p: Principal, branchId: number | null, sos: ReadonlySe
     const lp = a != null ? lopLuot.get(a) ?? null : null, dh = dangHoc.get(sid) ?? null;
     out.set(sid, lp == null || lp === dh ? dh : dh != null && lop.get(lp)?.isFastTrack && lop.get(dh)?.isFastTrack ? dh : null);
   }
+  return out;
+}
+/** Lớp đang học của các em. */
+function lopDangHoc(sos: ReadonlySet<number>): Map<number, number> {
+  const dangHoc = new Map<number, number>();
+  theoLoJson([...sos], (json) => {
+    for (const r of db().prepare(`SELECT student_id, MAX(class_id) AS class_id FROM enrollments WHERE status = 'active' AND student_id IN (${DS_JSON}) GROUP BY student_id`).all(json) as any[]) dangHoc.set(r.student_id, r.class_id);
+  });
+  return dangHoc;
+}
+/** Em + lớp của lượt có các bài này. */
+function emLopCuaBai(bai: number[]): { student_id: number; class_id: number }[] {
+  const out: any[] = [];
+  theoLoJson([...new Set(bai.map((b) => tachBaiId(b).attemptId))], (json) => {
+    out.push(...db().prepare(`SELECT student_id, class_id FROM assessment_attempts WHERE id IN (${DS_JSON})`).all(json) as any[]);
+  });
   return out;
 }
 
@@ -333,11 +373,8 @@ function chiaCotChuY(p: Principal, base: { branchId: number | null; program: Chu
   if (ft) {
     theoHv('daThiChoKq', [...sauThiTheoEm([...tong.hocVien], today)].filter(([, x]) => x.giaiDoan === 'da_thi_cho_kq').map(([sid]) => sid));
   }
-  const bai = metricSet(p, 'bai-qua-han-nhap-diem', base).ids;
-  theoLoJson([...new Set(bai.map((b) => tachBaiId(b).attemptId))], (json) => {
-    for (const a of db().prepare(`SELECT student_id, class_id FROM assessment_attempts WHERE id IN (${DS_JSON})`).all(json) as any[]) {
-      tong.chuaDiem.add(a.student_id);
-      tapLop.get(a.class_id)?.chuaDiem.add(a.student_id);
-    }
-  });
+  for (const a of emLopCuaBai(metricSet(p, 'bai-qua-han-nhap-diem', base).ids)) {
+    tong.chuaDiem.add(a.student_id);
+    tapLop.get(a.class_id)?.chuaDiem.add(a.student_id);
+  }
 }

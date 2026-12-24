@@ -13,14 +13,14 @@ import { db, docNho, theoLo } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { classScopeSql, coTheXemLuotCham, defaultWorkScope, requireXemLuotCham, scopeXemLuotCham, type Principal } from '../permissions.ts';
 import { laNguoiCuaKhoa } from '../worklist/viecKhoa.ts';
-import { scoreDebtCells } from '../worklist/scoreDebt.ts';
+import { docNoDiemLop, scoreDebtCells } from '../worklist/scoreDebt.ts';
 import {
   O_FT_XONG_SQL, docMaLuot, luotMacDinh, mondayOfDate, nhanMaLuot, soSanhLop, vietMaLuot, type AssessedSkill, type MaLuot, type TomTatLuot,
 } from '../../../shared/domain/index.ts';
 import { oNhapHoc } from '../fasttrack/scoring.ts';
-import { cheDoCua, type CheDo } from '../normal/regular.ts';
+import { cheDoCua, isRatioClass, type CheDo } from '../normal/regular.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL } from '../students/tamDung.ts';
-import { chamSheet, mtLichSuChuaNhap } from './canCham.ts';
+import { chamSheet, docChamSheet, mtLichSuChuaNhap } from './canCham.ts';
 import { MT0_THEO_EM_SQL, MT_THEO_EM_SQL } from '../fasttrack/mt0.ts';
 
 /** Tra lớp rồi kiểm quyền — TRƯỚC mọi truy vấn dữ liệu HV. */
@@ -144,6 +144,27 @@ export function danhSachLuot(p: Principal, classId: number, today: string = demo
   return { classId, mode, luot, macDinh: luotMacDinh(luot, today) };
 }
 
+/** Đợt 28b (`docTruoc`): câu đọc của `danhSachLuot` / `bangTheoLuot` không chờ nhau. */
+export const docDanhSachLuot = (p: Principal, classId: number, today: string = demoToday()): (() => unknown)[] =>
+  [() => tomTatLop([classId], today), ...docNoDiemLop(p, today, [classId])];
+export function docBangTheoLuot(p: Principal, classId: number, ma: string, today: string = demoToday()): (() => unknown)[] {
+  const m = docMaLuot(ma);
+  if (!m || (m.loai === 'mt') === isRatioClass(classId)) return [];
+  return [() => tomTatLop([classId], today), ...docChamSheet(p, classId, chonBang(m), today),
+    ...(m.loai === 'mt' && m.so ? [() => emChuaCoLich(classId, m.so)] : [])];
+}
+const chonBang = (m: MaLuot) => (m.loai === 'mt' ? (m.so ? { attemptNo: m.so } : { kind: 'mt0' }) : m.loai === 'cp' ? { kind: 'checkpoint', attemptNo: m.so } : { kind: m.kind });
+/** HV đang học ở lớp FT chưa có lượt MT số `so`. */
+const emChuaCoLich = (classId: number, so: number) =>
+  db().prepare(
+      `SELECT DISTINCT s.id AS studentId, s.full_name AS fullName, s.student_code AS studentCode
+         FROM enrollments e JOIN students s ON s.id = e.student_id AND ${HV_DANG_HOC_SQL('s')}
+        WHERE e.class_id = ? AND e.status = 'active'
+          AND NOT EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.student_id = s.id   -- MT-CU-CHUYEN-LOP: MT thi ở lớp cũ đã là hàng của bảng
+                           AND a.kind = 'mock' AND a.attempt_no = ? AND a.status != 'cancelled' AND ${LUOT_HIEN_TAI_SQL('a', 's')})
+        ORDER BY s.full_name`,
+    ).all(classId, so) as { studentId: number; fullName: string; studentCode: string }[];
+
 /** Bảng điểm cả lớp của một lượt: chính `chamSheet` (chọn theo số lượt / theo kind) + tóm tắt lượt + HV chưa có lịch lượt đó (FT). */
 export function bangTheoLuot(p: Principal, classId: number, ma: string, today: string = demoToday()) {
   const m = docMaLuot(ma);
@@ -154,17 +175,10 @@ export function bangTheoLuot(p: Principal, classId: number, ma: string, today: s
   if (!m || (m.loai === 'mt') !== (mode === 'ielts_band')) throw badRequest('Mã lượt không hợp lệ');
   const luot = tomTatLop([classId], today).get(classId)!.find((l) => l.ma === ma);
   if (!luot) throw notFound('Lớp chưa có lượt này');
-  const sheet = chamSheet(p, classId, m.loai === 'mt' ? (m.so ? { attemptNo: m.so } : { kind: 'mt0' }) : m.loai === 'cp' ? { kind: 'checkpoint', attemptNo: m.so } : { kind: m.kind }, today);
+  const sheet = chamSheet(p, classId, chonBang(m), today);
   /* Lớp thường không có hàng mờ: em vào sau bài đó không có bài (DL-0). */
   const chuaCoLich = m.loai === 'mt' && m.so   // MT0 chỉ của em lên từ lớp thường — không hàng mờ "chưa có lịch"
-    ? (db().prepare(
-      `SELECT DISTINCT s.id AS studentId, s.full_name AS fullName, s.student_code AS studentCode
-         FROM enrollments e JOIN students s ON s.id = e.student_id AND ${HV_DANG_HOC_SQL('s')}
-        WHERE e.class_id = ? AND e.status = 'active'
-          AND NOT EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.student_id = s.id   -- MT-CU-CHUYEN-LOP: MT thi ở lớp cũ đã là hàng của bảng
-                           AND a.kind = 'mock' AND a.attempt_no = ? AND a.status != 'cancelled' AND ${LUOT_HIEN_TAI_SQL('a', 's')})
-        ORDER BY s.full_name`,
-    ).all(classId, m.so) as { studentId: number; fullName: string; studentCode: string }[])
+    ? emChuaCoLich(classId, m.so)
     : [];
   /*
    * Chip "lịch sử" cạnh tên em (chỉ bảng này — không thêm vào `classScoreSheet` để lưới Nhập điểm cũ không đổi). Chỉ ở lượt LẪN:

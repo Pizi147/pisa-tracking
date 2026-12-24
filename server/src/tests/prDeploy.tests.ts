@@ -478,6 +478,25 @@ export async function runPrDeployTests(t: YThucTestKit) {
     assert(k.daChuyen === 0 && k.boQua === null, JSON.stringify(k));
   });
 
+  /* Hai tệp nạp vòng nhau chỉ hỏng khi một hàm nạp chúng theo thứ tự khác máy dev (Đợt 28b): thử MỌI hàm trong thư mục, hàm mới tự vào danh sách. */
+  await checkAsync('DEPLOY-3b · mỗi hàm Netlify (web và hẹn giờ) đóng gói như Netlify rồi nạp ở tiến trình riêng, DB mới từ init → nạp được, có `handler`', async () => {
+    const { build } = await import('esbuild');
+    const ham = fs.readdirSync(pathMod.join(REPO, 'netlify/functions')).filter((x) => x.endsWith('.ts')).map((x) => x.slice(0, -3));
+    const henGio = [...fs.readFileSync(pathMod.join(REPO, 'netlify.toml'), 'utf8').matchAll(/^\[functions\."([^"]+)"\]/gm)].map((m) => m[1]);
+    assert(ham.includes('api') && henGio.length > 0 && henGio.every((x) => ham.includes(x)), `hàm: ${ham.join(', ')} · hẹn giờ: ${henGio.join(', ')}`);
+    const f = dbInit(), sai: string[] = [];
+    for (const x of ham) {
+      const goi = pathMod.join(thuMuc, `${x}.cjs`);
+      await build({ entryPoints: [`netlify/functions/${x}.ts`], absWorkingDir: REPO, bundle: true, platform: 'node', target: 'node22', format: 'cjs', outfile: goi, external: ['libsql', '@libsql/*'], logLevel: 'silent' });
+      const r = cp.spawnSync(process.execPath, ['-e', `const m = require(${JSON.stringify(goi)}); console.log('@@' + typeof m.handler); process.exit(0)`], {
+        env: { ...process.env, TURSO_DATABASE_URL: urlFile(f), TURSO_AUTH_TOKEN: 'x', BAN_CHINH: '1', PISA_DB: '', NODE_PATH: pathMod.join(REPO, 'node_modules') }, encoding: 'utf8', timeout: 120_000,
+      });
+      if (r.status !== 0 || !String(r.stdout).includes('@@function')) sai.push(`${x}: ${String(r.stderr).slice(-600) || r.stdout}`);
+    }
+    assert(!sai.length, sai.join('\n'));
+    console.log(`      đã nạp: ${ham.join(', ')}`);
+  });
+
   // ------------------------------------------------------------------ Task 4 · kiem-sau-init (chỉ đọc)
   console.log('\nPR-DEPLOY · (4) npm run kiem-sau-init — chỉ đọc');
   const kiemJs = pathMod.join(REPO, 'dist-server/server/src/ops/kiemSauInit.js');

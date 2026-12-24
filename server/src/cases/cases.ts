@@ -49,7 +49,7 @@ import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { chenPa } from './taoPa.ts';
 import { ganMoTaTuO } from './nguyenNhanO.ts';
 import { quyenPhuTrachS } from '../fasttrack/attempts.ts';
-import { BO_CON_PA_CHAY, PA_GIU_MINI_TEST, nguoiDayPa, nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
+import { BO_CON_PA_CHAY, PA_GIU_MINI_TEST, chuNghi, nguoiDayPa, nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
 import { loTrinhDaDong, moLaiBoFinal } from './systemClose.ts';
 import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop.ts';
 import { NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, ghiBanDieuChinh, lichSuDieuChinhCuaCase, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
@@ -2576,7 +2576,8 @@ export function kiemXemCase(p: Principal, caseId: number) {
   /* N207 ②: kèm cột hạn kỳ (`hanKqPaHieuLuc`) — thiếu thì kỳ quá hạn không về người LÚC HẠN (N83) như Công việc: GV cũ có việc ở "Của tôi" mà Case báo không ghi được. */
   const docIv = () => db().prepare(`SELECT id, nhom_bo_tro, status, closed_reason, performer_user_id, kind, preset, action_due, started_date, cycle_started_on, so_buoi
     FROM case_interventions WHERE case_id = ?`).all(caseId) as any[];
-  docTruoc([() => loadCase(caseId), docIv, () => giuCuaCase(loadCase(caseId), docIv()), () => docIv().length && caseDangGiu(), () => xemDuocCase(p, loadCase(caseId))]);
+  docTruoc([() => loadCase(caseId), docIv, () => giuCuaCase(loadCase(caseId), docIv()), () => docIv().length && caseDangGiu(), () => xemDuocCase(p, loadCase(caseId)),
+    () => { const c = loadCase(caseId); if (c.owner_user_id !== p.userId && c.current_class_id == null && c.eff_student_id != null) ctxLopNhan(c.eff_student_id); }]);
   const c = loadCase(caseId), ivCuaCase = docIv(), giu = giuCuaCase(c, ivCuaCase);
   /* Chỉ PA đang chạy mở quyền xem — PA đã khép / huỷ thì người giữ việc (vd. chủ Case dự phòng) không còn việc ở đây. */
   /* Việc để sau 07/12 ④: em không còn lớp active (Tạm dừng) → xét thêm LỚP EM ĐANG HỌC (active / paused mới nhất, `ctxLopNhan` — cùng nguồn nút Nhận Case): Head CN mới
@@ -2692,6 +2693,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
     () => (c.status !== 'done' ? chanHoanThanhCua(caseId) : coTheMoLaiCase(p, c) && chanMoLai(c)), () => sosCaseState(caseId), docTep, () => tomChaSosCuaHv(c.eff_student_id), () => tamDungTuCua(docHv()),
     () => caseTitleOf(c), () => coTenSos && tenGiuaCua(c), docLuotNguon,
     () => luotCuaCase(caseId), () => doiChuCua(p, caseId), () => milestonesOf(caseId), () => boTroCuaCase([caseId]),
+    () => mtKeTheoPa(caseId), () => vaiPhVoiEm(p, c.eff_student_id),   // Đợt 28b (N437)
     ...idPa.flatMap((id) => {
       const mot = (fn: (iv: any) => unknown) => moiPa((iv) => iv.id === id && fn(iv));
       return [mot(docMiniTest), mot((iv) => quaHanXemLai(iv) && docDaGhiKy(iv)), mot((iv) => quyenPaTheoVaiTro(p, iv, c) || hanGvCuGhiPa(p, iv)), mot((iv) => choChonPa(iv) && duLieuChonPa(p, iv)),
@@ -3606,6 +3608,101 @@ function facetsOf(all: MappedCase[], f: CaseFilters) {
 
 
 
+/** Đợt 28b: câu đọc của `skillSupportBoard` — hồ sơ HV khai chung lượt mạng (`docBangKyNang`), bảng gọi đúng các hàm này. */
+function cauBangKyNang(studentId: number, cycle: { id: number } | null | undefined, lopDangHoc: number | null | undefined, xemCase: boolean) {
+  const conn = db();
+  const docDiem = () => conn
+    .prepare(
+      `SELECT a.attempt_no, a.id AS attempt_id, a.kind, ${tuanKnSql('a.id', 'sc.skill', 'rp.code', 'code')} AS period_code, a.target_at_attempt, a.kck_at_attempt, a.class_id, a.created_at,
+              COALESCE(a.route_at_attempt, (SELECT cy.route FROM learning_cycles cy WHERE cy.id = a.cycle_id)) AS route, (SELECT cy.khong_cam_ket FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS cy_kck,
+              sc.skill, sc.band, sc.raw_score, sc.raw_total
+         FROM assessment_attempts a
+         JOIN assessment_scores sc ON sc.attempt_id = a.id
+         LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
+        WHERE a.student_id = ? AND COALESCE(a.cycle_id, 0) = ?
+          AND a.status != 'cancelled'
+          AND (sc.band IS NOT NULL OR (sc.raw_score IS NOT NULL AND sc.raw_total IS NOT NULL))
+        ORDER BY a.attempt_no`,
+    )
+    .all(studentId, cycle?.id ?? 0) as any[];
+  const docCaseBang = () => !xemCase ? [] as any[] : conn
+    .prepare(
+      `SELECT *, (COALESCE(cycle_id, 0) != ?) AS carried_over, (SELECT cy.started_at FROM learning_cycles cy WHERE cy.id = sos_cases.cycle_id) AS lo_trinh_bat_dau,
+              goc_programme_code AS ct_attempt,
+              (SELECT cl.code FROM classes cl WHERE cl.id = sos_cases.goc_class_id) AS lop_attempt,
+              (SELECT a.class_id FROM assessment_attempts a WHERE a.id = sos_cases.attempt_id) AS attempt_class_id,
+              (${LUOT_CASE_SQL}) AS luot_json,
+              ${TEN_CHU_SQL('sos_cases.owner_user_id')} AS owner_name,
+              ${CASE_SAU_THI_SQL('sos_cases', 'sos_cases.student_id')} AS sau_thi FROM sos_cases
+        WHERE student_id = ?
+          AND (COALESCE(cycle_id, 0) = ? OR status != 'done')
+        ORDER BY carried_over, (status = 'done'), parallel, id DESC`,
+    )
+    .all(cycle?.id ?? 0, studentId, cycle?.id ?? 0) as any[];
+  const theoCase = (caseRows: any[]) => {
+    const idCase = caseRows.map((c) => c.id as number);
+    const caseTheoId = new Map(caseRows.map((c) => [c.id as number, c]));
+    const lopCase = (c: any) => (lopDangHoc ?? c.attempt_class_id ?? null) as number | null;
+    const docXinYKien = () => {
+      const ra = new Map<number, any>();
+      const idPa: number[] = [];
+      theoLo(idCase, (lo, ph) => {
+        for (const r of conn.prepare(`SELECT y.doi_tuong_id AS id FROM yeu_cau_duyet y JOIN case_interventions iv ON iv.id = y.doi_tuong_id
+           WHERE y.doi_tuong_loai = 'intervention' AND y.loai = 'xin_y_kien' AND iv.case_id IN (${ph})`).all(...lo) as any[]) idPa.push(r.id);
+      });
+      for (const y of theCuaDoiTuong('intervention', [...new Set(idPa)])) {
+        if (y.loai === 'xin_y_kien' && y.trangThai !== 'tu_dong' && !ra.has(y.doiTuongId)) ra.set(y.doiTuongId, y);
+      }
+      return ra;
+    };
+    const docTenGiua = () => napTenGiua(caseRows.filter((c) => c.origin_kind === 'mock'));
+    const docPaChinh = () => docNhoTheoId('case-pa-chinh:', idCase, `SELECT iv.*, u.full_name AS performer_name_user FROM case_interventions iv
+               LEFT JOIN users u ON u.id = iv.performer_user_id
+              WHERE iv.case_id IN (${DS_JSON}) ORDER BY iv.id DESC`);
+    const docGiu = () => {
+      const pa = docPaChinh(), paBang = idCase.flatMap((id) => pa.get(id) ?? []);
+      return nguoiGiuKetQua(paBang.map((iv) => {
+      const c = caseTheoId.get(iv.case_id);
+      return { id: iv.id, topic: c.topic ?? null, nhomBoTro: iv.nhom_bo_tro ?? null, classId: lopCase(c), ownerUserId: c.owner_user_id ?? null, nguoiDay: nguoiDayPa(iv), pa: iv, studentId: c.student_id ?? null };
+    }), demoToday());
+    };
+    const docLanCham = () => docNhoTheoId('case-lan-cham:', idCase, `SELECT case_id, MAX(d) AS d FROM (
+              SELECT case_id, MAX(observed_on) d FROM case_followups WHERE case_id IN (SELECT value FROM json_each(?1)) GROUP BY case_id
+              UNION ALL SELECT case_id, MAX(COALESCE(completed_date, started_date, planned_date)) FROM case_interventions WHERE case_id IN (SELECT value FROM json_each(?1)) GROUP BY case_id
+              UNION ALL SELECT case_id, MAX(occurred_on) FROM case_milestones WHERE case_id IN (SELECT value FROM json_each(?1)) GROUP BY case_id)
+            GROUP BY case_id`);
+    const docSoLuot = () => docNhoTheoId('case-so-luot:', idCase, `SELECT case_id, COUNT(DISTINCT attempt_id) n FROM case_milestones
+              WHERE case_id IN (${DS_JSON}) AND attempt_id IS NOT NULL GROUP BY case_id`);
+    const napThe = (() => {
+      /* Chỉ Case thật sự hỏi: tên — Case không có tên riêng hoặc Case từ điểm (`caseTitleOf` trả tên riêng khỏi đọc); chặn Hoàn thành — Case chưa xong. */
+      const chiCase: Partial<Record<keyof typeof NAP_CASE, number[]>> = {
+        ten: caseRows.filter((c) => !((c.title ?? '').trim() && c.origin_kind !== 'mock')).map((c) => c.id as number),
+        paChan: caseRows.filter((c) => c.status !== 'done').map((c) => c.id as number),
+      };
+      return [...Object.entries(NAP_CASE).map(([k, [tienTo, sql]]) => () => docNhoTheoId(tienTo, chiCase[k as keyof typeof NAP_CASE] ?? idCase, sql)), () => docNhoTheoId(NAP_DIEU_CHINH[0], idCase, NAP_DIEU_CHINH[1])];
+    })();
+    /* Người giữ việc Kết quả hỏi nối tiếp: ba câu sau câu PA không chờ nhau. */
+    const coPa = (chu: boolean) => { const pa = docPaChinh(); return idCase.some((id) => pa.get(id)?.length && (!chu || caseTheoId.get(id).owner_user_id != null)); };
+    const tat: (() => unknown)[] = [() => demBangChungCase(idCase), () => boTroCuaCase(idCase), docXinYKien, docTenGiua, () => tenNguoiGiu(docGiu()), () => { if (coPa(true)) chuNghi(); }, () => { if (coPa(false)) caseDangGiu(); },
+      docLanCham, docSoLuot, ...napThe, () => sosCaseStateMany(idCase)];
+    return { idCase, lopCase, docXinYKien, docTenGiua, docPaChinh, docGiu, docLanCham, docSoLuot, napThe, tat };
+  };
+  return { docDiem, docCaseBang, theoCase };
+}
+const tenNguoiGiu = (giuId: ReadonlyMap<number, number | null>): Map<number, string> => {
+  const out = new Map<number, string>();
+  theoLo([...new Set([...giuId.values()].filter((x): x is number => x != null))], (lo, ph) => {
+    for (const u of db().prepare(`SELECT id, full_name FROM users WHERE id IN (${ph})`).all(...lo) as any[]) out.set(u.id, u.full_name);
+  });
+  return out;
+};
+/** Đợt 28b (`docTruoc`): câu của bảng kỹ năng, cho nơi gọi đã đọc lộ trình và lớp đang học. */
+export function docBangKyNang(p: Principal, studentId: number, cycleId?: number | null): (() => unknown)[] {
+  const lop = activeClassOf(studentId), cycle = cycleId ? cyclesOf(studentId).find((c) => c.id === cycleId) : currentCycle(studentId);
+  const xem = () => can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: lop, studentId });
+  const cau = cauBangKyNang(studentId, cycle, lop, true), so = cau.theoCase([]).tat.length;
+  return [cau.docDiem, ...Array.from({ length: so }, (_, i) => () => { const ds = xem() ? cau.docCaseBang() : []; if (ds.length) cau.theoCase(ds).tat[i](); })];
+}
 /**
  * BẢNG THEO DÕI HỖ TRỢ THEO KỸ NĂNG — mục 7.11, trái tim của hồ sơ học viên.
  *
@@ -3659,34 +3756,7 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
    * lớp Foundation có cột "Kết quả gần nhất" trống trơn trong khi bảng điểm ngay bên dưới
    * bày đủ bốn môn — đúng kiểu số liệu đá nhau mà cả mục 4.2 sinh ra để dẹp.
    */
-  const docDiem = () => conn
-    .prepare(
-      `SELECT a.attempt_no, a.id AS attempt_id, a.kind, ${tuanKnSql('a.id', 'sc.skill', 'rp.code', 'code')} AS period_code, a.target_at_attempt, a.kck_at_attempt, a.class_id, a.created_at,
-              COALESCE(a.route_at_attempt, (SELECT cy.route FROM learning_cycles cy WHERE cy.id = a.cycle_id)) AS route, (SELECT cy.khong_cam_ket FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS cy_kck,
-              sc.skill, sc.band, sc.raw_score, sc.raw_total
-         FROM assessment_attempts a
-         JOIN assessment_scores sc ON sc.attempt_id = a.id
-         LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
-        WHERE a.student_id = ? AND COALESCE(a.cycle_id, 0) = ?
-          AND a.status != 'cancelled'
-          AND (sc.band IS NOT NULL OR (sc.raw_score IS NOT NULL AND sc.raw_total IS NOT NULL))
-        ORDER BY a.attempt_no`,
-    )
-    .all(studentId, cycle?.id ?? 0) as any[];
-  const docCaseBang = () => !xemCase ? [] as any[] : conn
-    .prepare(
-      `SELECT *, (COALESCE(cycle_id, 0) != ?) AS carried_over, (SELECT cy.started_at FROM learning_cycles cy WHERE cy.id = sos_cases.cycle_id) AS lo_trinh_bat_dau,
-              goc_programme_code AS ct_attempt,
-              (SELECT cl.code FROM classes cl WHERE cl.id = sos_cases.goc_class_id) AS lop_attempt,
-              (SELECT a.class_id FROM assessment_attempts a WHERE a.id = sos_cases.attempt_id) AS attempt_class_id,
-              (${LUOT_CASE_SQL}) AS luot_json,
-              ${TEN_CHU_SQL('sos_cases.owner_user_id')} AS owner_name,
-              ${CASE_SAU_THI_SQL('sos_cases', 'sos_cases.student_id')} AS sau_thi FROM sos_cases
-        WHERE student_id = ?
-          AND (COALESCE(cycle_id, 0) = ? OR status != 'done')
-        ORDER BY carried_over, (status = 'done'), parallel, id DESC`,
-    )
-    .all(cycle?.id ?? 0, studentId, cycle?.id ?? 0) as any[];
+  const { docDiem, docCaseBang, theoCase } = cauBangKyNang(studentId, cycle, lopDangHoc, xemCase);
   docTruoc([docDiem, docCaseBang]);   // Đợt 20 Việc 3 (N387)
   const scoreRows = docDiem();
 
@@ -3731,49 +3801,9 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
    * chưa có Case nào ở hạng mục đó.
    */
   const caseRows = docCaseBang();
-  const idCase = caseRows.map((c) => c.id as number);
-  const caseTheoId = new Map(caseRows.map((c) => [c.id as number, c]));
-  const lopCase = (c: any) => (lopDangHoc ?? c.attempt_class_id ?? null) as number | null;
-  const docXinYKien = () => {
-    const ra = new Map<number, any>();
-    const idPa: number[] = [];
-    theoLo(idCase, (lo, ph) => {
-      for (const r of conn.prepare(`SELECT y.doi_tuong_id AS id FROM yeu_cau_duyet y JOIN case_interventions iv ON iv.id = y.doi_tuong_id
-         WHERE y.doi_tuong_loai = 'intervention' AND y.loai = 'xin_y_kien' AND iv.case_id IN (${ph})`).all(...lo) as any[]) idPa.push(r.id);
-    });
-    for (const y of theCuaDoiTuong('intervention', [...new Set(idPa)])) {
-      if (y.loai === 'xin_y_kien' && y.trangThai !== 'tu_dong' && !ra.has(y.doiTuongId)) ra.set(y.doiTuongId, y);
-    }
-    return ra;
-  };
-  const docTenGiua = () => napTenGiua(caseRows.filter((c) => c.origin_kind === 'mock'));
-  const docPaChinh = () => docNhoTheoId('case-pa-chinh:', idCase, `SELECT iv.*, u.full_name AS performer_name_user FROM case_interventions iv
-             LEFT JOIN users u ON u.id = iv.performer_user_id
-            WHERE iv.case_id IN (${DS_JSON}) ORDER BY iv.id DESC`);
-  const docGiu = () => {
-    const pa = docPaChinh(), paBang = idCase.flatMap((id) => pa.get(id) ?? []);
-    return nguoiGiuKetQua(paBang.map((iv) => {
-    const c = caseTheoId.get(iv.case_id);
-    return { id: iv.id, topic: c.topic ?? null, nhomBoTro: iv.nhom_bo_tro ?? null, classId: lopCase(c), ownerUserId: c.owner_user_id ?? null, nguoiDay: nguoiDayPa(iv), pa: iv, studentId: c.student_id ?? null };
-  }), demoToday());
-  };
-  const docLanCham = () => docNhoTheoId('case-lan-cham:', idCase, `SELECT case_id, MAX(d) AS d FROM (
-            SELECT case_id, MAX(observed_on) d FROM case_followups WHERE case_id IN (SELECT value FROM json_each(?1)) GROUP BY case_id
-            UNION ALL SELECT case_id, MAX(COALESCE(completed_date, started_date, planned_date)) FROM case_interventions WHERE case_id IN (SELECT value FROM json_each(?1)) GROUP BY case_id
-            UNION ALL SELECT case_id, MAX(occurred_on) FROM case_milestones WHERE case_id IN (SELECT value FROM json_each(?1)) GROUP BY case_id)
-          GROUP BY case_id`);
-  const docSoLuot = () => docNhoTheoId('case-so-luot:', idCase, `SELECT case_id, COUNT(DISTINCT attempt_id) n FROM case_milestones
-            WHERE case_id IN (${DS_JSON}) AND attempt_id IS NOT NULL GROUP BY case_id`);
-  const napThe = (() => {
-    /* Chỉ Case thật sự hỏi: tên — Case không có tên riêng hoặc Case từ điểm (`caseTitleOf` trả tên riêng khỏi đọc); chặn Hoàn thành — Case chưa xong. */
-    const chiCase: Partial<Record<keyof typeof NAP_CASE, number[]>> = {
-      ten: caseRows.filter((c) => !((c.title ?? '').trim() && c.origin_kind !== 'mock')).map((c) => c.id as number),
-      paChan: caseRows.filter((c) => c.status !== 'done').map((c) => c.id as number),
-    };
-    return [...Object.entries(NAP_CASE).map(([k, [tienTo, sql]]) => () => docNhoTheoId(tienTo, chiCase[k as keyof typeof NAP_CASE] ?? idCase, sql)), () => docNhoTheoId(NAP_DIEU_CHINH[0], idCase, NAP_DIEU_CHINH[1])];
-  })();
+  const { idCase, lopCase, docXinYKien, docTenGiua, docPaChinh, docGiu, docLanCham, docSoLuot, napThe } = theoCase(caseRows);
   /* Đợt 20 Việc 3 (N387): mọi phần theo id Case của bảng đi chung lượt mạng. */
-  if (idCase.length) docTruoc([() => demBangChungCase(idCase), () => boTroCuaCase(idCase), docXinYKien, docTenGiua, docGiu, docLanCham, docSoLuot, ...napThe, () => sosCaseStateMany(idCase)]);
+  if (idCase.length) docTruoc(theoCase(caseRows).tat);
   /* AN-8: số bằng chứng của MỌI Case trên bảng — một câu hỏi, không phải một câu cho mỗi thẻ. */
   const soBangChung = demBangChungCase(idCase);
   const boTroMap = boTroCuaCase(idCase);   // PR-LT2a: theo TẬP, không hỏi từng Case
@@ -3785,11 +3815,7 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
   /* GIAM-COMPUTE: mọi PA của mọi Case trên bảng — MỘT câu dùng cho người giữ việc ở đây và PA của Case đại diện mỗi hàng (`dongKyNang`). */
   docTenGiua();   // TURSO-LOG-1311: `tenSos` của thẻ — một câu cho cả bảng (trước 2 câu mỗi Case)
   const paChinh = docPaChinh();
-  const giuId = docGiu();
-  const tenGiu = new Map<number, string>();
-  theoLo([...new Set([...giuId.values()].filter((x): x is number => x != null))], (lo, ph) => {
-    for (const u of conn.prepare(`SELECT id, full_name FROM users WHERE id IN (${ph})`).all(...lo) as any[]) tenGiu.set(u.id, u.full_name);
-  });
+  const giuId = docGiu(), tenGiu = tenNguoiGiu(giuId);
   const giuKq = new Map([...giuId].map(([iv, id]) => [iv, { id, ten: id == null ? null : tenGiu.get(id) ?? null }]));
 
   /*

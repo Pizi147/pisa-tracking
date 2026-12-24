@@ -23,8 +23,8 @@ export const SQL_XOA_LAN = `SELECT lower(p."table") AS cha, lower(m.name) AS con
 const DOC_KEM_TOI_DA = 4;
 
 type Bang = { cot: string[]; dong: unknown[][] };
-/** `mot`: câu chỉ dùng một lần (chụp để Hoàn tác) — hết hạn thì không đọc lại kèm. */
-type O = CauDoc & { chu: Set<string>; kq?: Bang; thua: number; mot?: boolean };
+/** `mot`: câu chỉ dùng một lần (chụp để Hoàn tác) — hết hạn thì không đọc lại kèm. Đợt 28b: câu có chú thích "mot" ở cuối cũng vậy, nhưng chỉ sau khi đã DÙNG (`daDung`): đọc trước rồi hết hạn lúc chưa ai dùng thì vẫn đọc lại kèm. */
+type O = CauDoc & { chu: Set<string>; kq?: Bang; thua: number; mot?: boolean; daDung?: boolean };
 
 export class KhoGop {
   private kho = new Map<string, O>();
@@ -41,13 +41,15 @@ export class KhoGop {
     if (o && !o.mot) o.thua = 0;
     return o?.kq;
   }
+  /** Nghiệp vụ vừa lấy kết quả (khác với chạy thử để gom câu). */
+  dung(khoa: string | null): void { const o = khoa === null ? undefined : this.kho.get(khoa); if (o) o.daDung = true; }
   dat(khoa: string, c: CauDoc & { mot?: boolean }, kq: Bang): void {
     const cu = this.kho.get(khoa);
     if (cu) cu.kq = kq; else this.kho.set(khoa, { ...c, kq, thua: 0, chu: new Set(c.sql.toLowerCase().match(/\w+/g)) });
   }
   /** Câu đã mất hiệu lực, đọc lại cùng lượt với câu đang cần. */
   hetHan(tru: ReadonlySet<string | null>): [string, CauDoc][] {
-    return [...this.kho].flatMap(([k, o]): [string, CauDoc][] => (o.kq || o.mot || tru.has(k) || o.thua++ >= DOC_KEM_TOI_DA ? [] : [[k, o]]));
+    return [...this.kho].flatMap(([k, o]): [string, CauDoc][] => (o.kq || o.mot || (o.daDung && o.sql.endsWith("/* mot */")) || tru.has(k) || o.thua++ >= DOC_KEM_TOI_DA ? [] : [[k, o]]));
   }
   /** Trước mỗi câu ghi: bỏ kết quả của câu đọc nhắc tới bảng sắp đổi, kể cả bảng do trigger ghi và dòng con xoá theo. Câu không rõ bảng → bỏ hết. */
   ghi(sql: string): void {
@@ -95,9 +97,10 @@ export class LuongGop {
   doc(c: CauDoc): Bang {
     const khoa = this.kho.khoa(c.sql, c.args);
     const co = this.kho.lay(khoa);
-    if (co) return co;
+    if (co) { this.kho.dung(khoa); return co; }
     let ra: Bang | undefined;
     this.gui([...this.lay(), { ...c, khoa, xong: (r) => { ra = r; } }, ...this.docLai([khoa])]);
+    this.kho.dung(khoa);
     return ra!;
   }
   /** Gửi nhiều câu đọc một lượt; câu lỗi thì bỏ qua (nơi gọi thật đọc lẻ và tự báo lỗi). */

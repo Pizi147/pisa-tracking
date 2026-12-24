@@ -12,6 +12,7 @@ import {
 } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { CON_O_SQL, diemCuaLuot, loadBundle, pendingInputOf, regularSkillViews, resultOf, skillCells, tuanVangCu } from '../fasttrack/attempts.ts';
+import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
 export type { DauVaoFt };
@@ -31,7 +32,7 @@ import { listCases } from '../cases/cases.ts';
 import { coNho, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { ghiDanhLop } from '../yThuc/trangThai.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
-import { oCuaToi } from '../worklist/scoreDebt.ts';
+import { giaoCham, oCuaToi } from '../worklist/scoreDebt.ts';
 import { duocSuaCaLop } from './suaCaLop.ts';
 import { sauThiTheoEm } from '../loTrinh/thiThat.ts';
 import { luuPhanCong } from './phanCongGv.ts';
@@ -396,6 +397,9 @@ function docDongRoster(p: Principal, classId: number, hv: () => ReturnType<typeo
   ] as (() => unknown)[]).map((f) => () => hv().students.length && f());
 }
 
+/** Đợt 28b: đề nghị dời + người được giao chấm của ô điểm bảng HV lớp FT. Hồ sơ lớp có "Việc của tôi" thì không khai: `myWork` đọc điểm sớm hơn, lệch tập câu. */
+const docOBang = (classId: number, hv: () => ReturnType<typeof hocVienCuaLop>) => [() => pendingMovesFor([]), () => giaoCham()]
+  .map((f) => () => { if (bangLop().get(classId)?.isFastTrack && hv().students.length) f(); });
 function dongRoster(p: Principal, classId: number, { conn, finished, students, lop }: ReturnType<typeof hocVienCuaLop>) {
   if (!students.length) return [];
   const sids = students.map((s) => s.id);
@@ -849,13 +853,18 @@ export function docHoSoLop(p: Principal, classId: number, co: (phan: string) => 
   const hvCu = lan(() => (cu().size ? hvCuTheoGhiDanh(p, classId, cu()) : { conn: db(), finished: true, lop: null, students: [] }));
   /* Nhóm HV cũ cần % Cuối khoá của cả HV đang học lẫn HV đã rời: đọc trước, Tổng quan và bảng HV dùng lại, không gửi câu thứ hai cho cùng lượt. */
   const ckCu = () => co('hvCu') && cu().size && programmeOfClass(classId)?.scoringMode === 'ratio' && cuoiKhoaTheoHocVien(classId, undefined, { daRoi: true });
-  return [...(co('overview') ? docTongQuan(p, classId, ckCu) : []), ...(co('roster') ? docDongRoster(p, classId, hv, ckCu) : []), ...(co('hvCu') ? docDongRoster(p, classId, hvCu) : []), () => {
+  return [...(co('overview') ? docTongQuan(p, classId, ckCu) : []), ...(co('roster') ? [...docDongRoster(p, classId, hv, ckCu), ...(co('viecCuaToi') ? [] : docOBang(classId, hv))] : []), ...(co('hvCu') ? docDongRoster(p, classId, hvCu) : []), () => {
     if (co('overview')) listCases(p, { classId });
     const bang = co('roster') && hv().students.length > 0;
     if (bang) listCases(p, { classId, anSauThi: true });
     if (co('hvCu') && cu().size) { napTruocPhamVi([...cu().keys()]); if (!bang) listCases(p, { classId, anSauThi: true }); }   // cùng thứ tự với `hvCuCuaLop`
     if (co('cases')) docCases();
   }];
+}
+/** Đợt 28b (`docTruoc`): câu đọc của `classRoster` — cùng bộ với phần bảng HV của hồ sơ lớp. */
+export function docClassRoster(p: Principal, classId: number, q?: string): (() => unknown)[] {
+  const hv = lan(() => hocVienCuaLop(p, classId, q));
+  return [() => classRoster(p, classId, q), ...docDongRoster(p, classId, hv), ...docOBang(classId, hv), () => hv().students.length && listCases(p, { classId, anSauThi: true })];
 }
 /** Trang tổng quan một lớp: thông tin lớp, phân công, và những việc cần chú ý. */
 export function classOverview(p: Principal, classId: number) {

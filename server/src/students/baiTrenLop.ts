@@ -11,10 +11,10 @@ import { db, tx } from '../db.ts';
 import { BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, PERMISSIONS, kiemBand, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, isIsoDate, notFound, nowIso, toInt, loi } from '../util.ts';
-import { require_, type Principal } from '../permissions.ts';
+import { napTruocPhamVi, require_, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { mondayOf } from '../platform/week.ts';
-import { cotCua, docLop } from '../classes/gopYTuan.ts';
+import { cotCua, docLop, gvCuaLopGopY } from '../classes/gopYTuan.ts';
 
 type Dong = { id: number; student_id: number; class_id: number; skill: string; ten_bai: string | null; diem: number | null; thang: number | null; band: number | null; tuan: string; nhan_xet: string | null };
 
@@ -27,23 +27,42 @@ function kyNangGhi(p: Principal, classId: number, today: string) {
   return { c, cot: cotCua(p, c, today, true) };
 }
 
+const lopCuaEm = (sid: number): number[] => (db().prepare('SELECT DISTINCT class_id FROM enrollments WHERE student_id = ? ORDER BY class_id').all(sid) as { class_id: number }[])
+    .map((r) => r.class_id);
+const cauBai = (sid: number) => (db().prepare(
+    `SELECT b.*, c.code AS lop, g.full_name AS ghi_ten, s.full_name AS sua_ten FROM bai_tren_lop b JOIN classes c ON c.id = b.class_id
+       LEFT JOIN users g ON g.id = b.ghi_boi LEFT JOIN users s ON s.id = b.sua_boi
+      WHERE b.student_id = ? ORDER BY b.tuan DESC, b.id DESC`,
+  ).all(sid) as any[]);
+const cauGopY = (sid: number) => (db().prepare(
+    `SELECT g.id, g.class_id, c.code AS lop, g.skill, g.noi_dung, rp.week_start, u.full_name AS ghi_ten, g.ghi_luc
+       FROM gop_y_tuan g JOIN classes c ON c.id = g.class_id JOIN report_periods rp ON rp.id = g.period_id LEFT JOIN users u ON u.id = g.ghi_boi
+      WHERE g.student_id = ? ORDER BY rp.week_start DESC, g.id DESC`,
+  ).all(sid) as any[]);
+const cauLopGhi = (lopIds: readonly number[]) => (db().prepare(
+    `SELECT t.id, t.class_id, c.code AS lop, t.skill, t.tuan, t.noi_dung, COALESCE(s.full_name, g.full_name) AS nguoi FROM tien_do_lop t JOIN classes c ON c.id = t.class_id
+       LEFT JOIN users g ON g.id = t.ghi_boi LEFT JOIN users s ON s.id = t.sua_boi
+      WHERE t.class_id IN (${lopIds.map(() => '?').join(',')}) ORDER BY t.tuan DESC, t.id DESC`,
+  ).all(...lopIds) as any[]);
+/** Đợt 28b (`docTruoc`): câu đọc của `dsBaiTrenLop` không chờ nhau. ponytail: bốn lớp đầu của HV, lớp thứ năm trở đi đọc lẻ như cũ. */
+export function docBaiTrenLop(p: Principal, sid: number): (() => unknown)[] {
+  const today = demoToday();
+  return [() => dsBaiTrenLop(p, sid), () => napTruocPhamVi([sid]), () => cauBai(sid), () => cauGopY(sid), () => { const l = lopCuaEm(sid); if (l.length) cauLopGhi(l); },
+    ...[0, 1, 2, 3].flatMap((i) => [() => { const l = lopCuaEm(sid)[i]; if (l) docLop(l); }, () => { const l = lopCuaEm(sid)[i]; if (l) gvCuaLopGopY(l, today); }])];
+}
+
 /** GET /students/:id/bai-tren-lop — mọi bài của em (mới trước) + góp ý tuần cũ `gopY` (chỉ đọc) + ô của lớp `lopGhi` (chỉ đọc, S12) + lớp của em và kỹ năng người xem ghi được. */
 export function dsBaiTrenLop(p: Principal, studentId: number) {
+  napTruocPhamVi([studentId]);
   require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   const today = demoToday();
-  const conn = db();
-  const lopIds = (conn.prepare('SELECT DISTINCT class_id FROM enrollments WHERE student_id = ? ORDER BY class_id').all(studentId) as { class_id: number }[])
-    .map((r) => r.class_id);
+  const lopIds = lopCuaEm(studentId);
   const lop = lopIds.map((id) => {
     const { c, cot } = kyNangGhi(p, id, today);
     return { classId: id, code: c.code, kyNang: cot.filter((k) => k.ghiDuoc).map((k) => k.skill), nhan: Object.fromEntries(cot.map((k) => [k.skill, k.nhan])) };
   });
   const ghi = new Map(lop.map((l) => [l.classId, new Set(l.kyNang)]));
-  const bai = (conn.prepare(
-    `SELECT b.*, c.code AS lop, g.full_name AS ghi_ten, s.full_name AS sua_ten FROM bai_tren_lop b JOIN classes c ON c.id = b.class_id
-       LEFT JOIN users g ON g.id = b.ghi_boi LEFT JOIN users s ON s.id = b.sua_boi
-      WHERE b.student_id = ? ORDER BY b.tuan DESC, b.id DESC`,
-  ).all(studentId) as any[]).map((r) => ({
+  const bai = cauBai(studentId).map((r) => ({
     id: r.id as number, classId: r.class_id as number, lop: r.lop as string, skill: r.skill as string,
     tenBai: (r.ten_bai ?? null) as string | null, diem: (r.diem ?? null) as number | null, thang: (r.thang ?? null) as number | null, band: (r.band ?? null) as number | null,
     tuan: r.tuan as string, tuanMa: tuanLich(r.tuan, today), nhanXet: (r.nhan_xet ?? null) as string | null,
@@ -51,20 +70,12 @@ export function dsBaiTrenLop(p: Principal, studentId: number) {
     sua: ghi.get(r.class_id)?.has(r.skill) ?? false,
   }));
   /* SV-BAI-LOP-2: góp ý tuần cũ (chỉ đọc từ 27/10) của em ở mọi lớp — cột trái Tiến độ trên lớp hiện cùng, có mã lớp lúc ghi. */
-  const gopY = (conn.prepare(
-    `SELECT g.id, g.class_id, c.code AS lop, g.skill, g.noi_dung, rp.week_start, u.full_name AS ghi_ten, g.ghi_luc
-       FROM gop_y_tuan g JOIN classes c ON c.id = g.class_id JOIN report_periods rp ON rp.id = g.period_id LEFT JOIN users u ON u.id = g.ghi_boi
-      WHERE g.student_id = ? ORDER BY rp.week_start DESC, g.id DESC`,
-  ).all(studentId) as any[]).map((r) => ({
+  const gopY = cauGopY(studentId).map((r) => ({
     id: r.id as number, classId: r.class_id as number, lop: r.lop as string, skill: r.skill as string, noiDung: r.noi_dung as string,
     tuan: r.week_start as string, tuanMa: tuanLich(r.week_start, today), ghiBoi: (r.ghi_ten ?? null) as string | null, ghiLuc: r.ghi_luc as string,
   }));
   /* S12: ô Tiến độ trên lớp của LỚP (các lớp em học) — dòng "Cả lớp ›" chỉ đọc ở khối Tiến độ; sửa ở hồ sơ lớp. Một câu. */
-  const lopGhi = lopIds.length ? (conn.prepare(
-    `SELECT t.id, t.class_id, c.code AS lop, t.skill, t.tuan, t.noi_dung, COALESCE(s.full_name, g.full_name) AS nguoi FROM tien_do_lop t JOIN classes c ON c.id = t.class_id
-       LEFT JOIN users g ON g.id = t.ghi_boi LEFT JOIN users s ON s.id = t.sua_boi
-      WHERE t.class_id IN (${lopIds.map(() => '?').join(',')}) ORDER BY t.tuan DESC, t.id DESC`,
-  ).all(...lopIds) as any[]).map((r) => ({
+  const lopGhi = lopIds.length ? cauLopGhi(lopIds).map((r) => ({
     id: r.id as number, classId: r.class_id as number, lop: r.lop as string, skill: r.skill as string, tuan: r.tuan as string, tuanMa: tuanLich(r.tuan, today),
     noiDung: r.noi_dung as string, nguoi: (r.nguoi ?? null) as string | null,
   })) : [];

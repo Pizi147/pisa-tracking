@@ -16,7 +16,7 @@ import { tapCaseQl } from '../worklist/bangChiNhanh.ts';
 import { phamViPhanTich } from './phamVi.ts';
 import { ganLuotDiem, luotTrongKhoang, tenChiNhanh } from './tongHop.ts';
 import { bangPa, dongPa } from './hieuQuaPa.ts';
-import { ketQuaThiThatKq, luotMockKhoang, mockTrongKhoang } from './ketQuaThi.ts';
+import { docThiThatKq, ketQuaThiThatKq, luotMockKhoang, mockTrongKhoang } from './ketQuaThi.ts';
 import { diemCuaLuot, kckCuaLuot, loadBundle } from '../fasttrack/attempts.ts';
 import { luotTheoLoTrinh, luotTruocCoOverall } from '../fasttrack/overallLuot.ts';
 import { ganTangGiam, kieuBang, tienBoTheoKyNang } from './giaoVien.ts';
@@ -205,6 +205,10 @@ type EmKqMt = { cot: CotKqMt; ovr: number | null; target: number | null; truoc: 
  * Lượt trước: lượt có Overall số MT nhỏ hơn gần nhất trong cùng lộ trình (Thi thật: MT cuối có Overall).
  * Số câu cố định theo lô: lượt trong kỳ (1) + chấm + Thi thật (không hỏi quyền từng em) + Target lộ trình (1) + `luotTheoLoTrinh` (1 + `loadBundle` nhớ theo lượt).
  */
+const locThiThat = (f: LocBaoCao) => ({ branchId: f.branchId, tu: mondayOf(f.tu), den: addDaysIso(mondayOf(f.den), 6) });
+/** Đợt 28b (`docTruoc`): câu đọc của `tapDatMt` + `tapKqMt` không chờ nhau — hai hàm chung tập lượt (`luotMtLui`) nên khai cùng nhau. */
+export const docDatVaKqMt = (p: Principal, f: LocBaoCao): (() => unknown)[] =>
+  [...docThiThatKq(p, locThiThat(f), { boQuyen: true }), () => { luotMtLui(p, f); tapKqMt(p, f); }];
 export function tapKqMt(p: Principal, f: LocBaoCao): Map<LuotKqMt, Map<number, EmKqMt>> {
   const { cs } = phamViPhanTich(p, f.branchId ?? null, null);
   const where = [cs.sql, `a.status != 'cancelled'`, `(a.kind = 'mt0' OR (a.kind = 'mock' AND c.is_fast_track = 1))`, 'rp.week_start >= ?', 'rp.week_start <= ?'];
@@ -212,7 +216,7 @@ export function tapKqMt(p: Principal, f: LocBaoCao): Map<LuotKqMt, Map<number, E
   if (f.branchId) { where.push('c.branch_id = ?'); args.push(f.branchId); }
   const luot = coKhoa(khoaLuotMt(p, f)) ? luotMtLui(p, f).filter((a) => a.week_start >= mondayOf(f.tu) && a.week_start <= mondayOf(f.den)) : luotTrongKhoang(where.join(' AND '), args);
   const thi = new Map<number, ReturnType<typeof ketQuaThiThatKq>['rows'][number]>();
-  for (const r of ketQuaThiThatKq(p, { branchId: f.branchId, tu: mondayOf(f.tu), den: addDaysIso(mondayOf(f.den), 6) }, { boQuyen: true }).rows) {
+  for (const r of ketQuaThiThatKq(p, locThiThat(f), { boQuyen: true }).rows) {
     if (!r.khongThi && (!thi.has(r.studentId) || (r.ngayThi ?? '') > (thi.get(r.studentId)!.ngayThi ?? ''))) thi.set(r.studentId, r);
   }
   const conn = db();

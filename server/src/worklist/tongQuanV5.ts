@@ -1,4 +1,4 @@
-import { db } from '../db.ts';
+import { db, docTruoc, motLanTinh } from '../db.ts';
 import { bacNgan, dauNgayVnUtc, LOAI_BP_SQL, hanBaoPhHieuLuc, khoangMacDinh, type ChuongTrinh, type LoaiBaoPh } from '../../../shared/domain/index.ts';
 import { dungHan, mocXong } from '../../../shared/domain/hienThiNgay.ts';
 import { t } from '../../../shared/i18n/index.ts';
@@ -6,10 +6,10 @@ import { addDays, badRequest, forbidden } from '../util.ts';
 import { bangLop, lopDayDu, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
-import { bangChiNhanh } from './bangChiNhanh.ts';
+import { bangChiNhanh, chiNhanhCuaBang, docBangChiNhanh } from './bangChiNhanh.ts';
 import { gioHanLo } from './hanGio.ts';
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
-import { tapDatMt, tapKqMt, tapThiThangNayLop, tapThiThangNayTvv } from '../phanTich/baoCao.ts';
+import { docDatVaKqMt, tapDatMt, tapKqMt, tapThiThangNayLop, tapThiThangNayTvv } from '../phanTich/baoCao.ts';
 import type { MetricRow } from './metrics.ts';
 
 /**
@@ -50,12 +50,15 @@ export function tongQuanV5(p: Principal, f: { branchId?: number | null; ct: Chuo
   const homNay = demoToday();
   /* UI-PHAN-TICH: Báo cáo HV gọi CHÍNH hàm này với khoảng đang chọn — số Báo cáo = số Tổng quan khi cùng kỳ. */
   const ky = f.ky ?? khoangMacDinh(homNay);
-  const bang = bangChiNhanh(p, { branchId: f.branchId ?? null, ct: f.ct, chuY: true, chiSos: f.gon });
   const ft = f.ct === 'ft';
-  const loc = { branchId: bang.branchId, ct: f.ct, tu: ky.tu, den: ky.den };
-  const dm = ft ? tapDatMt(p, loc) : null;
-  /* Có kỳ (Báo cáo HV) → "Thi trong kỳ" = ngày thi trong kỳ; không kỳ (Tổng quan) → tháng hiện tại. */
-  const thi = tapThiThangNayLop(p, loc, f.ky);
+  const locBang = { branchId: f.branchId ?? null, ct: f.ct, chuY: true, chiSos: f.gon };
+  const loc = { branchId: chiNhanhCuaBang(p, f.branchId), ct: f.ct, tu: ky.tu, den: ky.den };
+  /* Đợt 28b (N437): câu đọc không chờ nhau. Có kỳ (Báo cáo HV) → "Thi trong kỳ" = ngày thi trong kỳ; không kỳ (Tổng quan) → tháng hiện tại. */
+  const tinhBang = motLanTinh(() => bangChiNhanh(p, locBang)), tinhThi = motLanTinh(() => tapThiThangNayLop(p, loc, f.ky)), tinhDat = motLanTinh(() => (ft ? tapDatMt(p, loc) : null));
+  docTruoc([...docBangChiNhanh(p, locBang), tinhBang, ...(ft ? [tinhDat, ...docDatVaKqMt(p, loc)] : []), tinhThi]);
+  const bang = tinhBang();
+  const dm = tinhDat();
+  const thi = tinhThi();
 
   /* lớp → chi nhánh (chế độ chi nhánh): bảng lớp ĐỦ (`bangLop`, nhớ tiến trình, 0 câu) theo ID — rà 25/11 PR 2: trước lấy từ hàng của bảng (chỉ lớp đang
      chạy) và chia "Đạt Target thi thật" theo MÃ lớp, nên em của lớp đã kết thúc rơi khỏi hàng chi nhánh → tổng các hàng < ô tổng. */
@@ -149,6 +152,8 @@ function baoPhTrongKy(p: Principal, ky: { tu: string; den: string }): DongBaoPh[
 }
 const baoDungHan = (d: DongBaoPh) => d.trangThai === 'xong' && !!d.ngayBao && dungHan(d.han, d.gio, mocXong(d.ngayBao.slice(0, 10), d.ghiLuc));
 
+/** Đợt 28b (`docTruoc`): câu đọc của `tongQuanTvv` không chờ nhau. */
+export const docTongQuanTvv = (p: Principal): (() => unknown)[] => [() => tapThiThangNayTvv(p.userId), () => gioHanLo()];
 export function tongQuanTvv(p: Principal): { homNay: string; ky: { tu: string; den: string }; baoPh: { dung: number; tong: number; treXong: number }; thiThangNay: number } {
   if (!p.roleKeys.includes('consultant')) throw forbidden('Trang này dành cho TVV.');
   const homNay = demoToday();

@@ -300,7 +300,7 @@ export async function runPrDot20Tests(t: YThucTestKit) {
       } finally { dbMod.datKetNoiChoPhepKiem(conn); }
     });
 
-    await checkAsync('CT-9 · lần đầu mở một HV / Case khác, sau hai HV / Case cùng khuôn: bớt ≥ 15 % lượt mạng, nội dung như đường cũ; người khác không dùng khuôn đó', async () => {
+    await checkAsync('CT-9 · lần đầu mở một HV / Case khác, sau hai HV / Case cùng khuôn: bớt ≥ 15 % lượt mạng (trang đã ≤ 8 lượt: bớt ít nhất một), nội dung như đường cũ; người khác không dùng khuôn đó', async () => {
       const sai: string[] = [];
       const ds = (sql: string) => (conn.prepare(sql).all(LOP) as { id: number }[]).map((x) => x.id);
       const HVS = ds("SELECT student_id AS id FROM enrollments WHERE class_id = ? AND status = 'active' ORDER BY student_id LIMIT 3");
@@ -315,7 +315,7 @@ export async function runPrDot20Tests(t: YThucTestKit) {
         for (const id of ids.slice(0, 2)) await goi(moi, token, khuon + id);
         const b = await goi(moi, token, url);
         if (a.ma !== 200 || b.than !== a.than) sai.push(`${url}: khác đường cũ (${a.ma} · ${b.ma})`);
-        if (b.luot > dau.luot * 0.85) sai.push(`${url}: ${dau.luot} → ${b.luot} lượt`);
+        if (b.luot > (dau.luot > 8 ? dau.luot * 0.85 : dau.luot - 1)) sai.push(`${url}: ${dau.luot} → ${b.luot} lượt`);
         nhoTienTrinh.clear();
         for (const id of ids.slice(0, 2)) await goi(moi, token, khuon + id);
         const khac = createSession(HEAD);

@@ -18,7 +18,7 @@ import { badRequest, conflict, loi, notFound, nowIso } from '../util.ts';
 import { baoHopMoi, chonNguoiLuat, nguoiMeeting } from '../worklist/giaoViec.ts';
 import { gvcnCuaEm } from './access.ts';
 import { CHI_NHANH_EM, dongBoViecTvvLuot, nguoiGiuBaoPh } from './baoPhTvv.ts';
-import { DOI_TUONG_BO, LOAI_BO_PHOI_HOP, boThang, boThiGan, cacDong, chuBuocXinBo, daChonBuoc, dongBoViecTvv, goBuocKhoiThe, hoiDong, kiemPhamVi, loadAction, moLaiCoordination, requireLam, sinhBuoc,
+import { DOI_TUONG_BO, LOAI_BO_PHOI_HOP, boThang, boThiGan, cacDong, chuBuocXinBo, daChonBuoc, dongBoViecTvv, goBuocKhoiThe, hoiDong, kiemPhamVi, loadAction, ghiMoLaiPhoiHop, requireLam, sinhBuoc,
   viewOf, type BuocBo, type BuocXinBo, type CoordinationAction } from './phoiHop.ts';
 import { KHOA_XONG_SOS, chaCuaLuot, goTinTuXongSos, hoanThanhCha, kiemHocLai } from './sosCha.ts';
 
@@ -286,9 +286,13 @@ const boLucMo = (r: any): boolean => r.status === 'removed' && r.preset === 1 &&
 const nguoiXinThe = (chonId: number): number | undefined => (db().prepare(`SELECT nguoi_xin AS u FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(chonId) as { u: number } | undefined)?.u;
 /** Khôi phục / Đưa lại một bước. Bước bỏ lúc mở tuyến → chạy như Q7 (cả Trao đổi với PH: TVV chưa từng có việc); còn trong thẻ đang chờ thì lấy khỏi thẻ. Bước khác: như cũ. */
 export function moLaiBuoc(p: Principal, id: number): CoordinationAction {
+  ghiMoLaiBuoc(p, id);
+  return viewOf(id, p);
+}
+export function ghiMoLaiBuoc(p: Principal, id: number): void {
   const r0 = loadAction(id);
-  if (laChonBuoc(r0.kind) && r0.status === 'removed' && ['system_thay_mt', 'system_luu_tru'].includes(r0.remove_reason_code)) { hoanThanhCha(p, r0.attempt_id, { hoanTac: true }); return viewOf(id, p); }   // cùng "Mở lại" việc chính
-  if (!boLucMo(r0)) return moLaiCoordination(p, id);
+  if (laChonBuoc(r0.kind) && r0.status === 'removed' && ['system_thay_mt', 'system_luu_tru'].includes(r0.remove_reason_code)) { hoanThanhCha(p, r0.attempt_id, { hoanTac: true }); return; }   // cùng "Mở lại" việc chính
+  if (!boLucMo(r0)) return ghiMoLaiPhoiHop(p, id);
   tx(() => {
     const r = loadAction(id);
     kiemPhamVi(p, r);
@@ -303,5 +307,4 @@ export function moLaiBuoc(p: Principal, id: number): CoordinationAction {
     }
     goTinTuXongSos({ phoiHop: [id] });
   });
-  return viewOf(id, p);
 }

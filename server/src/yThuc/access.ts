@@ -311,7 +311,7 @@ function nguoiGiuCacDot(ds: readonly { k: number; sid: number; lop: number | nul
 }
 
 /** GVCN đang hiệu lực của lớp em đang học (không có → null). */
-export function gvcnCuaEm(sid: number, homNay: string): { lopId: number | null; gvcn: number | null; branchId: number | null } {
+export const gvcnCuaEm = (sid: number, homNay: string): { lopId: number | null; gvcn: number | null; branchId: number | null } => nho(`gvcn-em:${sid}:${homNay}`, () => {   // Đợt 28b: panel việc hỏi hai lần cùng HV
   const lopId = activeClassOf(sid);
   if (!lopId) return { lopId: null, gvcn: null, branchId: null };
   const r = db().prepare(
@@ -319,4 +319,4 @@ export function gvcnCuaEm(sid: number, homNay: string): { lopId: number | null; 
         AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?) ORDER BY ta.id LIMIT 1) AS gvcn FROM classes c WHERE c.id = ?`,
   ).get(homNay, homNay, lopId) as any;
   return { lopId, gvcn: r?.gvcn ?? null, branchId: r?.branch_id ?? null };
-}
+});

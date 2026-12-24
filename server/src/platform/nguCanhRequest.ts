@@ -148,6 +148,12 @@ export function datMoc(m: unknown): void {
   s.coGhi = false;
 }
 
+/** Đổi mốc GIỮA request (lượt quét vừa nhận): giữ dấu "đã ghi" của request — `datMoc` xoá nó, `nhoTheoGhi` sẽ trả số cũ. */
+export function doiMoc(m: unknown): void {
+  const s = kho.getStore();
+  if (s) s.moc = m;
+}
+
 /** Mốc chung của request hiện tại (undefined = ngoài request hoặc không có phiên). */
 export function layMoc(): unknown {
   return kho.getStore()?.moc;

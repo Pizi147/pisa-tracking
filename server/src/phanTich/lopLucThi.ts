@@ -21,16 +21,26 @@ export function ghiDanhCuaEm(hv: readonly number[]): Map<number, GhiDanhEm[]> {
   });
 }
 
-export function lopLucThiThat(ds: readonly { id: number; student_id: number; ngay: string | null }[]): Map<number, number> {
-  const conn = db();
-  const out = new Map<number, number>();
-  theoLo(ds, (lo, ph) => {
-    const ghiDanh = ghiDanhCuaEm([...new Set(lo.map((c) => c.student_id))]);
-    const mtCuoi = new Map<number, number>();
-    for (const r of conn.prepare(
+/** Lớp của lượt MT cuối (không MT0) mỗi lộ trình. */
+function lopMtCuoi(cycleIds: readonly number[]): Map<number, number> {
+  const mtCuoi = new Map<number, number>();
+  theoLo([...cycleIds], (lo, ph) => {
+    for (const r of db().prepare(
       `SELECT cycle_id, class_id FROM assessment_attempts WHERE id IN (SELECT MAX(id) FROM assessment_attempts
         WHERE cycle_id IN (${ph}) AND class_id IS NOT NULL AND kind != 'mt0' GROUP BY cycle_id)`,
-    ).all(...lo.map((c) => c.id)) as any[]) mtCuoi.set(r.cycle_id, r.class_id);
+    ).all(...lo) as any[]) mtCuoi.set(r.cycle_id, r.class_id);
+  });
+  return mtCuoi;
+}
+/** Đợt 28b (`docTruoc`): câu đọc của `lopLucThiThat` không chờ nhau. */
+export const docLopLucThi = (ds: () => readonly { id: number; student_id: number }[]): (() => unknown)[] =>
+  [() => ghiDanhCuaEm([...new Set(ds().map((c) => c.student_id))]), () => lopMtCuoi(ds().map((c) => c.id))];
+
+export function lopLucThiThat(ds: readonly { id: number; student_id: number; ngay: string | null }[]): Map<number, number> {
+  const out = new Map<number, number>();
+  theoLo(ds, (lo) => {
+    const ghiDanh = ghiDanhCuaEm([...new Set(lo.map((c) => c.student_id))]);
+    const mtCuoi = lopMtCuoi(lo.map((c) => c.id));
     const moiHon = <T extends { tu: string; id: number }>(x: T, y: T): T => (y.tu > x.tu || (y.tu === x.tu && y.id > x.id) ? y : x);
     for (const c of lo) {
       const cua = ghiDanh.get(c.student_id) ?? [];

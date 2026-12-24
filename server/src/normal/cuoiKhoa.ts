@@ -85,6 +85,8 @@ export function tyLeTongLo(attemptIds: readonly number[]): Map<number, TyLeLuot>
   return out;
 }
 
+const docDiemTyLeLo = (json: string): any[] => { const ph = DS_JSON; return db().prepare(`SELECT attempt_id AS attempt_id, skill AS skill, raw_score AS raw_score, raw_total AS raw_total, no_show_cu AS no_show_cu, 0 AS la_lich FROM assessment_scores WHERE attempt_id IN (${ph})
+        UNION ALL SELECT attempt_id, skill, NULL, NULL, NULL, IIF(sit_status = 'cancelled', 2, 1) FROM attempt_skills WHERE attempt_id IN (${ph}) AND (skill IN (${GOP_PH}) OR sit_status = 'cancelled')`).all(json, json, ...GOP) as any[]; };
 function tinhTyLeTongLo(attemptIds: readonly number[]): Map<number, TyLeLuot> {
   const out = new Map<number, TyLeLuot>();
   const conn = db();
@@ -102,8 +104,7 @@ function tinhTyLeTongLo(attemptIds: readonly number[]): Map<number, TyLeLuot> {
       luot.set(r.id, { kind: r.kind, ct, nguong: r.class_id ? r.nguong_dat ?? null : nguongDatLop(null, ct), tao: r.created_at ?? null, boMon: r.bo_mon ?? null });
     }
     /* P13: cùng câu đọc dòng lịch MÔN GỘP cũ (`la_lich` = 1) — bộ môn theo lượt (`daGhiLuot`), vẫn 2 câu cho cả lô. */
-    for (const r of conn.prepare(`SELECT attempt_id AS attempt_id, skill AS skill, raw_score AS raw_score, raw_total AS raw_total, no_show_cu AS no_show_cu, 0 AS la_lich FROM assessment_scores WHERE attempt_id IN (${ph})
-        UNION ALL SELECT attempt_id, skill, NULL, NULL, NULL, IIF(sit_status = 'cancelled', 2, 1) FROM attempt_skills WHERE attempt_id IN (${ph}) AND (skill IN (${GOP_PH}) OR sit_status = 'cancelled')`).all(json, json, ...GOP) as any[]) {
+    for (const r of docDiemTyLeLo(json)) {
       /* LG-9b: cùng câu lấy thêm dòng lịch môn ĐÃ HUỶ (`la_lich` = 2) — kết quả tính trên môn còn lại (chỉ mục theo lượt: không thêm dòng đọc). */
       const m = r.la_lich ? lichGop : diem;
       if (!m.has(r.attempt_id)) m.set(r.attempt_id, []);
@@ -187,14 +188,9 @@ function ketLuanCuaDong(r: any): Pick<EmCuoiKhoa, 'quyetDinh' | 'ketLuanFt'> {
   };
 }
 
-/**
- * Mọi em ĐANG học lớp thường `classId` (hoặc chỉ `sids`): bài Cuối khoá mới nhất, % tổng, gợi ý hướng, quyết định, kỳ vọng đầu ra.
- * 4 câu cho cả lớp (em × bài · lượt · điểm · lộ trình tiếp theo). Hướng gợi ý KHÔNG lưu — tính lại mỗi lần đọc nên sửa điểm là đổi theo.
- */
-export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o: { daRoi?: boolean; /** Tuần Final của lớp nơi gọi đã có sẵn → khỏi đọc lại. */ tuanFinal?: string | null } = {}): Map<number, EmCuoiKhoa> {
-  const out = new Map<number, EmCuoiKhoa>();
-  if (sids && !sids.length) return out;
-  const conn = db();
+/** Lượt Final Test của từng em trong lớp (null = chưa có). */
+function luotFinalCuaLop(classId: number, sids: readonly number[] | undefined, daRoi: boolean): Map<number, number | null> {
+  const conn = db(), o = { daRoi };
   const loc = sids ? ` AND e.student_id IN (${sids.map(() => '?').join(',')})` : '';
   /* `daRoi` (PR-S5F-a): cả em đã chuyển khỏi lớp — hồ sơ HV sau chuyển vẫn thấy % Cuối khoá của lớp cũ. Chủ SP 10/11 (B' 10): cả em đã học
      xong (`completed` — ghi danh của lớp đã kết thúc), để bảng Học viên lớp đã kết thúc có % Final Test cùng số tab Tổng kết. */
@@ -206,11 +202,27 @@ export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o
   ).all(classId, ...(sids ?? [])) as any[];
   const luotCuaEm = new Map<number, number | null>();
   for (const r of dong) luotCuaEm.set(r.student_id, r.attempt_id ?? luotCuaEm.get(r.student_id) ?? null);   // nhiều bài Final Test → bài id lớn nhất
+  return luotCuaEm;
+}
+const dinhKemCuaLop = (classId: number): any[] => docNho(   // TOC-DO-2511: đầu hồ sơ lớp + bảng Cuối khoá cùng request
+    `SELECT lt.*, u.full_name AS quyet_ten FROM lo_trinh_tiep_theo lt LEFT JOIN users u ON u.id = lt.quyet_boi WHERE lt.class_id = ?`, classId);
+/** Đợt 28b (`docTruoc`): câu của `cuoiKhoaTheoHocVien` cho em đang học. */
+export const docCuoiKhoaHv = (classId: number, sids?: readonly number[]): (() => unknown)[] => {
+  const ids = () => [...luotFinalCuaLop(classId, sids, false).values()].filter((x): x is number => x !== null);
+  return [() => cuoiKhoaTheoHocVien(classId, sids), () => { const ds = ids(); if (ds.length) docDiemTyLeLo(JSON.stringify([...new Set(ds)].sort((a, b) => a - b))); }, () => dinhKemCuaLop(classId)];
+};
+/**
+ * Mọi em ĐANG học lớp thường `classId` (hoặc chỉ `sids`): bài Cuối khoá mới nhất, % tổng, gợi ý hướng, quyết định, kỳ vọng đầu ra.
+ * 4 câu cho cả lớp (em × bài · lượt · điểm · lộ trình tiếp theo). Hướng gợi ý KHÔNG lưu — tính lại mỗi lần đọc nên sửa điểm là đổi theo.
+ */
+export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o: { daRoi?: boolean; /** Tuần Final của lớp nơi gọi đã có sẵn → khỏi đọc lại. */ tuanFinal?: string | null } = {}): Map<number, EmCuoiKhoa> {
+  const out = new Map<number, EmCuoiKhoa>();
+  if (sids && !sids.length) return out;
+  const luotCuaEm = luotFinalCuaLop(classId, sids, !!o.daRoi);
   const tyLe = tyLeTongLo([...luotCuaEm.values()].filter((x): x is number => x !== null));
   const tuanFinalLop = o.tuanFinal !== undefined ? o.tuanFinal : [...tyLe.values()].some((t) => t.monTruot.length) ? tuanFinalCuaLop(classId) : null;   // chỉ bổ trợ khi lên FT cần
   const dinhKem = new Map<number, any>();
-  for (const r of docNho(   // TOC-DO-2511: đầu hồ sơ lớp + bảng Cuối khoá cùng request
-    `SELECT lt.*, u.full_name AS quyet_ten FROM lo_trinh_tiep_theo lt LEFT JOIN users u ON u.id = lt.quyet_boi WHERE lt.class_id = ?`, classId)) dinhKem.set(r.student_id, r);
+  for (const r of dinhKemCuaLop(classId)) dinhKem.set(r.student_id, r);
   for (const [sid, attemptId] of luotCuaEm) {
     const t = attemptId ? tyLe.get(attemptId) : undefined;
     out.set(sid, {
@@ -990,11 +1002,11 @@ const CHO_MT0 = 'Chờ MT0: cần ít nhất 3 kỹ năng có điểm.';
 
 /** OV-11d (HV-17): em có lệnh Lên FT (chờ / đã chuyển) từ lớp này, hoặc Lộ trình tiếp theo Lên FT đã áp — cùng hai nhánh nguồn của `ghiKetLuanFt`. */
 export function emLenFtTu(sid: number, classId: number): boolean {
-  return !!db().prepare(
+  return nho(`len-ft-tu:${sid}:${classId}`, () => !!db().prepare(
     `SELECT 1 FROM lenh_chuyen_lop WHERE student_id = ? AND lop_nguon_id = ? AND huong = 'fast_track' AND trang_thai IN ('cho', 'da_chuyen')
      UNION ALL
      SELECT 1 FROM lo_trinh_tiep_theo WHERE student_id = ? AND class_id = ? AND huong = 'fast_track' AND da_ap_dung_luc IS NOT NULL`,
-  ).get(sid, classId, sid, classId);
+  ).get(sid, classId, sid, classId));
 }
 
 /**

@@ -8,7 +8,7 @@ import { laLopKetThuc } from './hoanTat.ts';
 import { can, isCoreTeacherOf, qlDiem, scoreEditPath, teachesClass, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit, notify } from '../platform/audit.ts';
-import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
+import { nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import {
@@ -97,7 +97,7 @@ function canDecide(p: Principal, attempt: any): boolean {
  * PR-DUYET (K5-28): nhớ THEO REQUEST (`nho`), không còn biến sống suốt tiến trình — trên Netlify nhiều tiến trình chạy song song,
  * sổ của tiến trình này không biết tiến trình kia vừa ghi. `nho` chỉ nhớ trong GET và tự xoá khi request ghi bất cứ gì.
  */
-function indexOfPending(): Map<string, MoveRequest> {
+export function indexOfPending(): Map<string, MoveRequest> {
   /* TOC-PUT: request ghi (lưu điểm) nhớ tới câu ghi chạm hai bảng nguồn — trước hỏi lại ở MỖI ô của hàng lưới / sổ nghĩa vụ. */
   return nhoTheoBang(['skill_move_requests', 'report_periods'], 'de-nghi-doi', () => {
     const rows = db()
@@ -464,15 +464,15 @@ export function huyQuyetDinhDoi(p: Principal, requestId: number): void {
 export const HE_THONG = { userId: null, code: '', fullName: 'Hệ thống', title: null, roleKeys: [], assignments: [], grants: [] } as unknown as Principal;
 export function sweepExpiredMoves(today = demoToday()): number {   // `today`: ngày của lượt quét (`quetYeuCau(homNay)`), mặc định hôm nay
   const conn = db();
-  const due = conn
+  const doc = () => conn
     .prepare(`SELECT r.* FROM skill_move_requests r JOIN assessment_attempts a ON a.id = r.attempt_id
                WHERE r.status = 'pending' AND r.decide_by < ? AND a.status != 'cancelled'`)   /* lượt đã huỷ: không huỷ phần thi của nó */
     .all(today) as MoveRequest[];
-  if (!due.length) return 0;
+  if (!nho(`doi-lich-het-han:${today}`, doc).length) return 0;   // hai lượt quét của một trang cùng gọi: hỏi một lần
 
   return tx(() => {
     let n = 0;
-    for (const req of due) {
+    for (const req of doc()) {   // câu đầu có thể đã gửi trước (`quetGop`): đọc lại trong giao dịch
       const attempt = db().prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(req.attempt_id) as any;
       if (!attempt) continue;
       const row = ensureSkillRows(req.attempt_id).find((r) => r.skill === req.skill);

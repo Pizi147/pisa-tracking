@@ -2,7 +2,9 @@ import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { LUOT_TINH_NO_SQL, boMonLich, conPhaiNhap, laChamCheo, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
 import { GV_CON_DAY_SQL, activeAt, bangLop, giuOCu, khopMon, phanCongDaNap, type Principal } from '../permissions.ts';
 import { KHOA_CHAM_GIAO, ghiDeHieuLuc, nguoiXemGoc } from './ghiDe.ts';
-import { loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
+import { docBundle, loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
+import { pendingMovesFor } from '../fasttrack/absence.ts';
+import { lan } from '../classes/dongHocVien.ts';
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
 import { LT_DONG_SQL } from '../fasttrack/loTrinhDong.ts';
 import { allProgrammes } from '../normal/regular.ts';
@@ -231,7 +233,8 @@ export function scoreDebtCells(p: Principal, today: string, branchIds: number[] 
 export function noDiemKemTuan(p: Principal, today: string, classIds: readonly number[]): DebtCell[] {
   return tinhNoDiem(p, today, null, classIds, true);
 }
-function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, classIds?: readonly number[], kemTuan = false): DebtCell[] {
+/** Lượt còn ô chờ điểm đã tới tuần thi — tập cha của nợ điểm (`tinhNoDiem`). */
+function luotNoDiem(today: string, branchIds: number[] | null, classIds?: readonly number[]): any[] {
   const conn = db();
   /* PR-MT (M3, K4-01): MT lịch sử không bao giờ là nợ — bỏ từ câu SQL (phủ Theo giáo viên, bai-qua-han-nhap-diem, Tổng quan). */
   /* PR-UXF-a T65 → PR-S6F-a Q2: em không đang học (Tạm dừng, Kết thúc học, lưu trữ) không sinh nợ điểm. Hồ sơ HV vẫn hiện ô (đường riêng). */
@@ -240,7 +243,7 @@ function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, cla
   /* S5: chi nhánh giữ `?,?,…` (json_each làm `classes` bỏ idx_class_branch); danh sách lớp lọc thẳng trên lượt nên đổi được. */
   if (branchIds) { where.push(`cl.branch_id IN (${branchIds.map(() => '?').join(',')})`); args.push(...branchIds); }
   if (classIds) { where.push(`a.class_id IN (${DS_JSON})`); args.push(JSON.stringify(classIds)); }
-  const rows = conn
+  return conn
     .prepare(
       `SELECT a.*, pg.scoring_mode, cl.programme_code, rp.week_start AS period_start, rp.week_end AS period_end, rp.code AS period_code,
               s.archived_at AS hv_archived, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,   -- Lưu trữ (chủ SP 26/11): HV dừng không nợ, quay lại không mở ô cũ (oConNoKhiDung)
@@ -260,6 +263,20 @@ function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, cla
         ORDER BY a.id`,   // thứ tự cố định (trước không có ORDER BY: phụ thuộc kế hoạch truy vấn, đổi theo chỉ mục)
     )
     .all(...args, today) as any[];
+}
+/** Đợt 28b (`docTruoc`): câu đọc của `scoreDebtCells` một lớp không chờ nhau. */
+export function docNoDiemLop(p: Principal, today: string, classIds: readonly number[]): (() => unknown)[] {
+  const ids = lan(() => luotNoDiem(today, null, classIds).map((r) => r.id as number)), khi = (f: () => unknown) => () => { if (ids().length) f(); };
+  return [() => scoreDebtCells(p, today, null, classIds), ...docBundle(ids, true), khi(() => giaoCham()), khi(() => pendingMovesFor([]))];
+}
+/** Đợt 28b (`docTruoc`): như trên cho cả chi nhánh, trừ lịch + điểm — nơi gọi nạp chung lô với lượt của mình (`KEM_NO_DIEM`), `luot` = id các lượt nợ, đúng thứ tự. */
+export function docNoDiemCn(today: string, branchIds: number[] | null): { luot: () => number[]; doc: (() => unknown)[] } {
+  const rows = lan(() => (branchIds && !branchIds.length ? [] : luotNoDiem(today, branchIds))), khi = (f: () => unknown) => () => { if (rows().length) f(); };
+  return { luot: () => rows().map((r) => r.id as number),
+    doc: [rows, khi(() => nguoiGiuO([...new Set(rows().map((r) => r.class_id as number))], today)), khi(() => giaoCham()), khi(() => pendingMovesFor([]))] };
+}
+function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, classIds?: readonly number[], kemTuan = false): DebtCell[] {
+  const rows = luotNoDiem(today, branchIds, classIds);
   if (!rows.length) return [];
 
   /* PR-UXF-a → PR-Dọn (Q13) → N71 · Q2: người giữ ô = phân công LÚC THI (`nguoiGiuO`; ô chưa thi / không đổi người: đang hiệu lực như cũ). */
