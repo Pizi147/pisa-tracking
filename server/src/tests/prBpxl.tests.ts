@@ -242,7 +242,7 @@ export async function runPrBpxlTests(t: any) {
       /* N77 "ẩn điểm, chỉ lịch" — mọi chi nhánh, cả CN mình: ô lượt, ô SOS, ô kỹ năng (đếm HV), ô lớp thường không trả điểm / band / overall. */
       const CO_DIEM = /"(luotDiem|baiThuong|diemHv|diemCase|ovr|overall|band|kyVong|nguong)":/;
       const oO = (q: string, k = ck) => goi('GET', `/phan-tich/tong-hop/o?tu=2026-01-01&den=2026-12-31&theo=cn&khoa=tong&${q}`, k);
-      for (const q of ['ct=ft&cot=luot', `ct=ft&cot=luot&branchId=${MB}`, 'ct=ft&cot=sos1', 'ct=ft&cot=kn:reading', 'ct=thuong&cot=luot']) {
+      for (const q of ['ct=ft&cot=luot', `ct=ft&cot=luot&branchId=${MB}`, 'ct=ft&cot=sos1', 'ct=ft&cot=st-giu', 'ct=ft&cot=kn:reading', 'ct=thuong&cot=luot']) {
         const r = await oO(q);
         assert(r.status === 200 && !CO_DIEM.test(JSON.stringify(r.json)), `${q}: ${r.status} ${JSON.stringify(r.json).match(CO_DIEM)?.[0] ?? r.json?.error}`);
       }

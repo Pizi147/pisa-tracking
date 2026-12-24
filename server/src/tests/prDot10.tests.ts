@@ -65,7 +65,7 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     try {
       bang([d.hanPhanMeeting('xep_lich', homNay, true), d.hanPhanMeeting('xep_lich', tu, true)], [cong(homNay, 4), cong(tu, 2)], 'Xếp lịch họp vi phạm');
       bang([d.hanPhanMeeting('ket_qua', tu, true), cu('xep_lich')], [cu('ket_qua'), cong(tu, 4)], 'họp khác');
-    } finally { d.datMocHanBpxl(() => dm.getConfig(d.KHOA_HAN_BPXL)); }
+    } finally { d.datMocHanBpxl(() => ch.mocHan(d.KHOA_HAN_BPXL)); }
   }));
 
   check('Dot10-1e · Phối hợp SOS: việc chính 5 → 7, việc con vẫn 5; cửa sổ đọc phủ hạn dài nhất', () => thu(() => {

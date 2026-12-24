@@ -10652,6 +10652,8 @@ await runHanBpxlTests({ check, assert, conn, P } as any);
 /* N427: hạng mục công việc hai tầng, thêm tay ở Quản trị. */
 const { runHangMuc2Tests } = bocTep('hangMuc2', await import('./hangMuc2.tests.ts'));
 await runHangMuc2Tests({ checkAsync, assert, conn, TODAY, P, addDays } as any);
+const { runSoTruocTests } = bocTep('soTruoc', await import('./soTruoc.tests.ts'));
+await runSoTruocTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

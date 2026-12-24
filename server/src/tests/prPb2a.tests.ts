@@ -399,7 +399,8 @@ export async function runPrPb2aTests(t: YThucTestKit) {
 
   check('Pb2-a (4) · khung FT: cột KHÔNG đổi; lớp thường không chữ SOS, không cột kỹ năng', () => {
     const ft = d.cotTongHopFor('ft').map((c: any) => c.khoa).filter((k: string) => !k.startsWith('kn:'));
-    assert(ft.join() === 'luot,dat,sos1,sos2,sos3,chuaDu,hvCase,choDuyet,dangLam', ft.join());
+    /* N426 (chủ SP 24/12): Fast Track thêm nhóm "So với MT trước" ngay sau Kết quả; các cột cũ giữ nguyên thứ tự. */
+    assert(ft.join() === 'luot,dat,sos1,sos2,sos3,chuaDu,st-tien,st-giu,st-kem,hvCase,choDuyet,dangLam', ft.join());
     const tc = d.cotTongHopFor('thuong');
     /* PT-LOP-THUONG (đặc tả 2B, 05/11): màn bỏ Checkpoint, Mini Test, Xử lý; Excel giữ (`cotExcel`). */
     assert(tc.map((c: any) => c.khoa).join() === 'luot,gk-dat,gk-1,gk-2,ck-duoi50,ck-50,ck-60,ck-dat,chuaDu', tc.map((c: any) => c.khoa).join());
