@@ -33,7 +33,7 @@
   const NUT = { 'thi-hv': 'Đã dặn', thi: 'Trao đổi', 'chon-buoc': 'Chọn bước', 'duyet-buoc': 'Duyệt', 'tra-loi': 'Trả lời', 'nhac-gv': 'Nhắc', 'bao-ph': 'Trao đổi', 'bao-lai': 'Trao đổi', 'sos-ph': 'Trao đổi', 'bao-kq': 'Trao đổi', 'lau-ph': 'Trao đổi', 'sos-hv': 'Đã meeting', 'sos-hop': 'Ghi kết quả', pa: 'Ghi kết quả', 'xu-ly': 'Xử lý', 'ban-giao': 'Đọc', 'them-pa': '+ Case', 'nhap-diem': 'Nhập', thieu: 'Bổ sung', 'kq-thi': 'Ghi KQ', 'de-xuat': 'Xem', 'de-sua': 'Xem' };
   const khoa = (x) => `${x.ma}${x.vp || x.pa || x.th || ''}`;
   /* Lời nhắc nằm ở nhật ký chung của nền, mọi trang thấy như nhau. */
-  const aiNhac = (x) => x.ma === 'nhac-gv' ? DL.tinhHinhs.find((t) => t.id === x.th).toi : x.ai, daNhac = (h, x) => DL.daNhac(h, aiNhac(x), x), nhacDi = (i, x) => DL.lam.nhac(i, aiNhac(x), x);
+  const aiNhac = (x) => x.ma === 'nhac-gv' ? DL.tinhHinhs.find((t) => t.id === x.th).toi : x.ai, daNhac = (h, x) => DL.daNhac(h, aiNhac(x), x), nhacDi = (i, x) => DL.lam.nhac(i, aiNhac(x), x), nguoiNhac = (h, x) => DL.lichSu.find((y) => y.hv === h.id && y.ngay === DL.NAY && y.nhac?.ai === x.ai && y.nhac.viec.includes(`${x.ma}${x.pa || x.vp || x.th || x.ky || ''}`))?.ai;
   const tuNgay = (x, h) => { const d = { 'chon-buoc': h.sosTu || '2026-12-19', 'tra-loi': 0, 'nhac-gv': 0, 'bao-lai': 0, 'bao-ph': 0, 'sos-ph': h.buoc?.luc, 'sos-hv': h.buoc?.luc, 'lau-ph': DL.lanCuoiPh(h)?.ngay, pa: x.han }[x.ma]; if (d === undefined) return x.ma === 'xu-ly' ? DL.ngayTu(DL.viPhams.find((v) => v.id === x.vp).ngay) : 0; if (d) return DL.ngayTu(d); const t = DL.tinhHinhs.find((q) => q.id === x.th), v = DL.viPhams.find((q) => q.id === x.vp); return DL.ngayTu(x.ma === 'bao-ph' ? v.xuLy.ngay : x.ma === 'bao-lai' ? t.traLoi.ngay : t.ngay); };
   const uu = (x) => ({ gap: 0, som: 100, biet: 200 }[x.muc]) + (TT.indexOf(x.ma) + 1 || 60);
   function viec(h) {
@@ -109,7 +109,7 @@
   const aiLan = (x) => x.toi || laLd() ? '' : `<b>${x.ben === 'gv' ? x.ai === L().gvcn ? 'GVCN' : goi(x.ai) : x.ai === 'khiem' ? 'GĐCN' : 'TVV'}</b> `;
   function lan(x, h, them, doi) {
     const nh = daNhac(h, x), chu = doi ? `${E(x.chu)}${laLd() ? '' : `</span><span class="ng">${x.toi ? '<b class="t">TVV</b> chưa nhắn PH' : '<b class="g">GVCN</b> chưa dặn HV'}`}` : `${aiLan(x)}${E(x.chu)}`;
-    return `<div class="lan ${x.gom ? 'gom ' : ''}${doi && !x.toi && doi.toi ? 'tvv' : x.ben}${x.lech ? ' lech' : ''}${x.toi || doi?.toi ? ' toi' : ''}"><span class="chu"><span>${chu}</span>${x.ngay > 0 ? `<span class="ng so">${x.ngay} ngày</span>` : ''}${nh && x.toi && x.ma !== 'nhac-gv' ? '<span class="ng">Được nhắc</span>' : ''}${them > 0 ? `<span class="ng">+${them} việc</span>` : ''}</span><span class="lc-nut">${nutLan(x, h)}${doi ? nutLan(doi, h) : ''}</span></div>`;
+    return `<div class="lan ${x.gom ? 'gom ' : ''}${doi && !x.toi && doi.toi ? 'tvv' : x.ben}${x.lech ? ' lech' : ''}${x.toi || doi?.toi ? ' toi' : ''}"><span class="chu"><span>${chu}</span>${x.ngay > 0 ? `<span class="ng so">${x.ngay} ngày</span>` : ''}${nh && x.toi && x.ma !== 'nhac-gv' ? `<span class="ng">${goi(nguoiNhac(h, x))} nhắc</span>` : ''}${them > 0 ? `<span class="ng">+${them} việc</span>` : ''}</span><span class="lc-nut">${nutLan(x, h)}${doi ? nutLan(doi, h) : ''}</span></div>`;
   }
   const vuaO = (h) => h.vua?.lan === bo.lan ? `<div class="lan xong"><span class="chu">${I('tich', 15)}${E(h.vua.chu)}</span>${cuCua[h.vua.ma] ? LK('Hoàn tác', { lam: 'hoanTac', arg: h.id }) : ''}</div>` : '';
   function choO(h) {
