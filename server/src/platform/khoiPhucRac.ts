@@ -156,10 +156,10 @@ export function viPhamDaXoa(p: Principal, studentId: number, loTrinh?: number | 
   });
 }
 
-/** GD-16: số trên tab "Đã xoá" của Lưu trữ — CÙNG tập `danhSachRac` → số tab = số dòng tab. RA-2511: Quản trị (thấy mọi mục) đếm bằng MỘT câu, không xét quyền từng mục. */
-export function demRac(p: Principal, loaiVao: MucRac['loai'] | readonly MucRac['loai'][]): { n: number } {
+/** GD-16: số trên tab "Đã xoá" của Lưu trữ — CÙNG tập `danhSachRac` → số tab = số dòng tab. RA-2511: Quản trị (thấy mọi mục) đếm bằng MỘT câu, không xét quyền từng mục. `branchId` như ô chi nhánh của tab (web lọc trên 300 mục đã tải). */
+export function demRac(p: Principal, loaiVao: MucRac['loai'] | readonly MucRac['loai'][], branchId?: number | null): { n: number } {
   const loai = typeof loaiVao === 'string' ? [loaiVao] : loaiVao;
-  if (!can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true })) return { n: danhSachRac(p, loai).length };
-  const n = (db().prepare(`SELECT COUNT(*) AS n FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')})`).get(mocRac(), ...loai) as { n: number }).n;
-  return { n: Math.min(n, TRAN_DS_RAC) };
+  if (!can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true })) return { n: danhSachRac(p, loai).filter((m) => !branchId || m.chiNhanh?.id === branchId).length };
+  return db().prepare(`SELECT COUNT(*) AS n FROM (SELECT branch_id FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id DESC LIMIT ${TRAN_DS_RAC})${branchId ? ' WHERE branch_id = ?' : ''}`)
+    .get(mocRac(), ...loai, ...(branchId ? [branchId] : [])) as { n: number };
 }

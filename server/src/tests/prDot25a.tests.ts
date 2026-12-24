@@ -228,4 +228,19 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
     assert(/y\.viPhamCho > 0 && <>/.test(doc('web/src/modules/students/DanhSachHvLop.tsx')), 'hộp ẩn dòng khi 0');
   }));
 
+  /* ------------------------------------------------------------------ a9 · Lưu trữ: số tab "Đã xoá" */
+  console.log('\nĐỢT 25a — a9: số tab Đã xoá theo chi nhánh');
+  check('D25a-9 · số tab "Đã xoá" = số dòng của chi nhánh đang chọn (Quản trị, Head); Tất cả = mọi mục', () => thu(() => {
+    const cn = all(`SELECT id FROM branches ORDER BY id LIMIT 2`).map((x: any) => x.id);
+    const them = (b: number | null) => chay(`INSERT INTO thung_rac (loai, doi_tuong_id, nhan, branch_id, du_lieu, xoa_boi, xoa_luc) VALUES ('hoc_vien', 1, 'HV thử', ?, '{"ban":[]}', ?, ?)`, b, P.admin.userId, new Date().toISOString());
+    them(cn[0]); them(cn[1]); them(cn[1]); them(null);
+    for (const [ten, p] of [['Quản trị', P.admin], ['Head', P.mbManager]] as const) {
+      xoaNho();
+      const ds = rac.danhSachRac(p, ['hoc_vien', 'viec']) as any[];
+      for (const b of cn) bang(rac.demRac(p, ['hoc_vien', 'viec'], b).n, ds.filter((m) => m.chiNhanh?.id === b).length, `${ten} · chi nhánh ${b}`);
+      bang(rac.demRac(p, ['hoc_vien', 'viec']).n, ds.length, `${ten} · Tất cả`);
+    }
+    assert(rac.demRac(P.admin, 'hoc_vien', cn[1]).n >= 2, 'có dữ liệu để so');
+  }));
+
 }

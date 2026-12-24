@@ -3599,7 +3599,7 @@ const loaiRac = (v: string | undefined) => {
 };
 api.get('/thung-rac', requireAuth, wrap((req) => khoiPhucRacSvc.danhSachRac(principalOf(req), loaiRac(qStr(req, 'loai')))));
 /* GD-16: số tab "Đã xoá" ở Lưu trữ khi mở trang (danh sách chỉ nạp khi bấm tab). `loai` lạ → bỏ qua (null). */
-api.get('/thung-rac/dem', requireAuth, wrap((req) => khoiPhucRacSvc.demRac(principalOf(req), loaiRac(qStr(req, 'loai')) ?? ['hoc_vien'])));
+api.get('/thung-rac/dem', requireAuth, wrap((req) => khoiPhucRacSvc.demRac(principalOf(req), loaiRac(qStr(req, 'loai')) ?? ['hoc_vien'], qInt(req, 'branchId'))));
 api.post('/thung-rac/:id/khoi-phuc', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return khoiPhucRacSvc.khoiPhucRac(principalOf(req), pInt(req, 'id'));
