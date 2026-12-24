@@ -12,7 +12,7 @@
 .dx-chon { color: var(--accent); font-weight: 600; }
 .dx-tai { position: sticky; top: 12px; max-height: calc(100vh - 250px); overflow: auto; } .dx-tai .h2 { margin-bottom: 8px; padding-left: 12px; }
 .dx-vach { height: 4px; margin: 4px 0; border-radius: 2px; background: var(--surface-3); } .dx-vach i { display: block; height: 100%; border-radius: 2px; background: var(--accent-line); }
-.dx-gv { max-height: 300px; overflow: auto; margin-inline: -8px; } .dx-gv .dong { min-height: 38px; }
+.dx-gv { max-height: 300px; overflow: auto; margin-inline: -8px; padding: 2px; } .dx-gv .dong { min-height: 38px; } .dx-gv .dong[hidden] { display: none; }
 .dx-bang { --dx-lop: 136px; --dx-cn: 140px; --dx-so: 88px; --dx-sos: 140px; --dx-test: 150px; --dx-ky: 148px; }
 @media (max-width: 1340px) { .dx-bang { --dx-lop: 110px; --dx-cn: 112px; --dx-so: 80px; --dx-sos: 124px; --dx-test: 118px; --dx-ky: 140px; } .dx-bang td .phu { display: none; } .dx-bang :is(th, td) { padding-inline: 10px; } }
 @media (max-width: 1340px) { .dx-pc { grid-template-columns: minmax(0, 1fr) 220px; gap: 20px; } .dx-th { grid-template-columns: 100px 92px minmax(0, 1fr) auto; } }
