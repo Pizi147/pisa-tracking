@@ -75,9 +75,14 @@
 .lx-tich3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 20px; }
 .lx-noi { display: grid; gap: 6px; } .lx-noi li { position: relative; padding-left: 16px; line-height: 23px; } .lx-noi li::before { content: ''; position: absolute; left: 2px; top: 9px; width: 5px; height: 5px; border-radius: 50%; background: var(--text-faint); }
 .lx-goi { display: flex; align-items: center; gap: 10px; } .lx-goi b { flex: 1; min-width: 0; }
+.lx-form3.ba { grid-template-columns: minmax(150px, 1.2fr) minmax(130px, 1fr) minmax(110px, 1fr); }
+.lx-kem { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.lx-gc { font-size: 15px; line-height: 23px; } .lx-gc .phu { margin-right: 4px; }
+.lx-thi { min-height: 32px; padding: 0 8px; border-radius: 6px; font: inherit; } .lx-thi:hover { background: var(--nut-hover); }
 .lx-trich { font-size: 15px; line-height: 23px; }
 .lx-het .nut { margin-left: auto; }
 .lx-het { display: flex; align-items: center; gap: 8px; min-height: 40px; color: rgb(var(--ok-rgb)); font-weight: 500; }
+.lx-het.ke { color: var(--text); }
 .lx-hai { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px 36px; padding-top: 20px; border-top: 1px solid var(--line); }
 .lx-hai.deu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lx-mat { display: grid; gap: 14px; align-content: start; min-width: 0; } .lx-mat > header { min-height: 28px; }
@@ -94,7 +99,7 @@
 /* Điểm */
 .lx-diem2 { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px; align-items: start; }
 .lx-mt { position: sticky; top: 12px; } .lx-mt > .h2 { min-height: 36px; margin-bottom: 10px; }
-.lx-ma { width: 100%; border-spacing: 3px; } .lx-ma th { height: 30px; color: var(--text-dim); font-size: 13px; font-weight: 500; } .lx-ma thead .moi { color: var(--text); font-weight: 700; } .lx-ma tbody th { padding-right: 8px; color: var(--text); font-size: 15px; text-align: left; }
+.lx-ma { width: 100%; table-layout: fixed; border-spacing: 3px; } .lx-ma thead th:first-child { width: 86px; } .lx-ma th { height: 30px; color: var(--text-dim); font-size: 13px; font-weight: 500; } .lx-ma thead .moi { color: var(--text); font-weight: 700; } .lx-ma tbody th { padding-right: 8px; color: var(--text); font-size: 15px; text-align: left; }
 .lx-ma button { display: grid; place-items: center; width: 100%; height: 40px; border-radius: 6px; background: var(--surface); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .lx-ma button.vua { background: rgb(var(--soon-bg-rgb)); color: rgb(var(--soon-rgb)); } .lx-ma button.thap { background: rgb(var(--bad-bg-rgb)); color: rgb(var(--bad-rgb)); }
 .lx-ma button:hover { box-shadow: inset 0 0 0 1px var(--line-strong); } .lx-ma button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -161,3 +166,4 @@ button.lx-nhac { border: 0; background: none; padding: 6px 8px; border-radius: 8
 .lx-noi li.co { padding-left: 0; } .lx-noi li.co::before { display: none; } .lx-noi .tich { min-height: 24px; padding: 0; } .lx-noi .tich input { margin-top: 4px; }
 .lx-ct { padding: 12px 8px 4px; }
 .lx-ds-trai .dong[aria-selected="true"]:hover { background: var(--accent-soft); }
+.lx-sat { margin-left: -10px; } .lx-day .lx-sat { margin-left: -12px; }

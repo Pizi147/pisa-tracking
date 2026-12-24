@@ -12,7 +12,7 @@ Nhìn: Gần như cùng một bảng với GVCN. Không thấy lần trao đổi
 Nhìn: Danh sách tự xếp: Gấp, Chưa gấp, rồi các HV khác. Mỗi HV có lý do và một nút làm ngay. Số ở trên bấm được để lọc. Bấm: Bấm số SOS để chỉ còn HV SOS → Bấm lại để thấy cả lớp. **Cần duyệt:** Danh sách xếp theo việc thay cho xếp theo tên.
 
 **4. Xử lý một HV SOS 2** (GVCN), phút 3.5
-Nhìn: Danh sách lớp vẫn ở bên trái. Bước phối hợp đã tích sẵn theo mức SOS. Mở tuyến xong thì hiện ngay ô thêm Case và PA. Bấm: Chọn bước → Mở tuyến → Chọn nguyên nhân → Gõ mô tả Case → Gõ nội dung PA → Thêm. **Cần duyệt:** Từ SOS tới PA làm trong một chỗ, không đổi trang.
+Nhìn: Danh sách lớp vẫn ở bên trái. Bước phối hợp đã tích sẵn theo mức SOS. Case và PA nằm ngay dưới, lưu một lần rồi sang HV kế. Bấm: Chọn bước → Chọn nguyên nhân → Gõ mô tả Case → Gõ nội dung PA → Chọn phương án → Mở tuyến, HV kế. **Cần duyệt:** Từ SOS tới PA làm trong một chỗ, không đổi trang.
 
 **5. Điểm** (GVCN), phút 5
 Nhìn: Bên trái là tỷ lệ đạt từng kỹ năng qua các lượt. Ô còn trống có dấu +. Bấm: Bấm một ô trống, gõ điểm, Enter. **Cần duyệt:** Gộp Phân tích vào Điểm, bỏ tab Phân tích.
@@ -27,10 +27,10 @@ Nhìn: Vi phạm chờ xử lý và câu PH hỏi nằm chung một danh sách. 
 Nhìn: Mở thẳng HV đầu tiên còn thiếu. Điểm, Case, vi phạm của HV ở ngay trên ô viết. Có nhận xét mới tính là xong. Bấm: Gõ một nhận xét → Lưu, sang HV kế. **Cần duyệt:** Viết lần lượt từng HV thay cho lưới 120 ô.
 
 **9. Đề xuất: TVV mở cùng lớp**, phút 9
-Nhìn: Vẫn lớp đó, danh sách khác: ai cần gọi, vì sao. Có lần trao đổi cuối, kết quả và ngày thi. Bấm: Bấm Cả lớp để thấy HV của TVV khác. **Cần duyệt:** TVV mở ra thấy HV của mình trước.
+Nhìn: Vẫn lớp đó, danh sách khác: ai cần gọi, vì sao. Có lần trao đổi cuối, kết quả và ngày thi. HV sắp thi đứng đầu, có việc nhắn PH giờ thi. Bấm: Bấm Cả lớp để thấy HV của TVV khác. **Cần duyệt:** TVV thấy HV của mình trước; đổi luật L7: có việc trước ngày thi.
 
 **10. Trao đổi với PH** (TVV), phút 10
-Nhìn: Mọi điều cần nói với PH gom một chỗ. Ghi một lần là xong các việc đó, điều chưa nói thì bỏ tích. Lưu xong tự sang HV kế. Bấm: Bấm nút ở HV đầu tiên → Gõ nội dung → Bấm kết quả: lưu rồi sang HV kế. **Cần duyệt:** Đổi luật L1: một lần ghi cho cả cuộc gọi.
+Nhìn: Mọi điều cần nói với PH gom một chỗ. Ghi một lần là xong các việc đó, điều chưa nói thì bỏ tích. Không gõ cũng lưu được, máy ghi sẵn các điều đã nói. Bấm: Bấm nút ở HV đầu tiên → Bấm kết quả: lưu rồi sang HV kế. **Cần duyệt:** Đổi luật L1: một lần ghi cho cả cuộc gọi.
 
 **11. Đề xuất: Leader mở cùng lớp**, phút 11.5
 Nhìn: Học thuật và Phối hợp của từng HV cạnh nhau. Lệch nhịp: bên này đã làm, bên kia chưa. Mỗi việc có nút nhắc đúng người đang giữ. Bấm: Bấm Lệch nhịp → Nhắc người giữ việc. **Cần duyệt:** Đổi luật L5: Leader nhắc ngay tại dòng.
@@ -60,7 +60,7 @@ Nhìn: Chỗ thiếu lên đầu, gợi ý sẵn GV đang rảnh giờ đó. S�
 Nhìn: Cùng lớp, cùng dữ liệu, chỉ khác cách bày. A: việc gấp thành khối riêng, bảng ở dưới. B: bảng điểm cả lớp, chọn HV thì làm bên phải. C: hai mặt Học thuật, Phối hợp trên một dòng. Bấm: Mở bản B → Mở bản C → Mở lại bản A. Mở `so-sanh.html`. **Cần duyệt:** Khu nào lấy theo A, B hay C.
 
 **20. Đổi luật và câu cần quyết**, phút 23.5
-Nhìn: Sáu chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. Các câu cần bạn trả lời. Chép lựa chọn rồi dán vào khung chat. Mở `so-sanh.html#doi-luat`. **Cần duyệt:** Sáu chỗ đổi luật và các câu hỏi.
+Nhìn: Bảy chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. Các câu cần bạn trả lời. Chép lựa chọn rồi dán vào khung chat. Mở `so-sanh.html#doi-luat`. **Cần duyệt:** Bảy chỗ đổi luật và các câu hỏi.
 
 ## Đổi luật
 
@@ -70,8 +70,9 @@ Nhìn: Sáu chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. C�
 | L2 · Chuyển lớp, Cuối khoá | Mở hộp Giao việc, nút chính chờ 5 giây. | Việc sẽ giao hiện sẵn cạnh nút, bấm Xem để bỏ bớt. Bấm Chuyển hoặc Chốt là xong, có Hoàn tác. | Leader, TVV, CX |
 | L3 · Lâu chưa trao đổi | Lâu không liên hệ PH thì không ai được nhắc. | Quá 30 ngày chưa trao đổi thì thành việc của TVV. | TVV (thêm việc) |
 | L4 · Đạt Target sớm | Không có dấu gì. | Hiện gợi ý thi sớm, không tự tạo việc. | GVCN, TVV |
-| L5 · Leader nhắc người giữ việc | Muốn nhắc phải mở từng việc rồi gõ @ trong Bình luận. | Bấm Nhắc ngay tại dòng, chuông của người đó hiện tin kèm lý do. | GV, TVV (thêm tin chuông) |
+| L5 · Nhắc người giữ việc | Muốn nhắc phải mở từng việc rồi gõ @ trong Bình luận. | Leader bấm Nhắc ngay tại dòng. TVV cũng nhắc được GVCN chưa trả lời câu PH hỏi. Chuông của người đó hiện tin kèm lý do. | GV, TVV (thêm tin chuông) |
 | L6 · Phân công GV | Chọn GV rồi phải bấm Lưu. Đổi GV thì thêm hộp chọn ngày và giao việc. | Chọn GV là lưu ngay, có Hoàn tác. Tuần đổi và Bàn giao chọn ngay trong hộp đang mở. | Leader học thuật |
+| L7 · Trước ngày thi | Trước ngày thi thật không có việc nào. | Trong 7 ngày trước ngày thi, TVV có việc nhắn PH giờ thi. HV còn dưới Target thì GVCN có thêm việc dặn HV. Không duyệt thì bỏ hai việc này, vẫn xem được bằng ô Thi trong 30 ngày. | TVV, GVCN (thêm việc) |
 
 ## Câu cần bạn quyết
 
@@ -83,6 +84,9 @@ Nhìn: Sáu chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. C�
 6. **Lưu xong việc của một HV thì có tự sang HV kế không?** Bản này: trao đổi với PH và viết báo cáo thì tự sang. Tạo Case, PA thì đứng lại để bạn xem lại.
 7. **Bấm Nhắc thì người kia nhận thế nào?** Bản này gửi một tin vào chuông của người đó, kèm tên HV và lý do.
 8. **Xếp GV đang dạy lớp khác cùng giờ thì sao?** Bản này báo trùng lớp nào nhưng vẫn cho xếp. GV gợi ý thì luôn là người rảnh.
-9. **Lấy bản nào làm bản chính để dựng lên web?** Đề xuất: bản Đề xuất, sửa theo những chỗ bạn chọn khác ở trên.
+9. **TVV mở lớp ra thấy HV của mình trước hay cả lớp?** Bản này: HV của mình trước, bấm Cả lớp để thấy hết. Web nay hiện cả lớp.
+10. **Chốt cuối khoá có chốt cả HV không được tích không?** Web nay chốt luôn mọi HV đã sẵn sàng dù không tích. Bản này chỉ chốt HV được tích.
+11. **"Nhắn PH", "Dặn HV" có tự gửi tin không?** Không. Người làm tự nhắn hoặc gọi, bấm nút là đánh dấu đã làm.
+12. **Lấy bản nào làm bản chính để dựng lên web?** Đề xuất: bản Đề xuất, sửa theo những chỗ bạn chọn khác ở trên. Lượt thử trước do máy đóng vai: ở Học viên & Lớp, năm vai đều dùng được bản này; ở Hồ sơ Lớp, chỉ Head xếp nó đầu, các vai khác thích A, B hoặc C hơn vì xử lý một HV gọn hơn. Các chỗ bị chê đã sửa, chưa cho thử lại.
 
 Chọn xong ở `so-sanh.html`, bấm **Chép lựa chọn** rồi dán vào khung chat.

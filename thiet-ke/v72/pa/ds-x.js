@@ -64,11 +64,11 @@
   }
   /* Điền mọi chỗ thiếu bằng người rảnh, ít lớp nhất; tính lại sau mỗi chỗ nên không dồn cho một người. Không ai rảnh thì để trống. */
   const ranh = (l, k) => goiY(l, k).find((x) => x.ky > 0 && !x.trung);
-  const dienGv = (a) => { const cu = DL.chup(), ds = a.split(','); let n = 0; K().doi(() => { for (const x of ds) { const [l, k] = x.split('|'), y = ranh(DL.lop(l), k); if (y) { DL.lam.phanCong(l, k, y.g.id, null); n++; } } }); K().toast(`Đã điền ${n} chỗ${n < ds.length ? `, còn ${ds.length - n} chỗ không ai rảnh` : ''}`, { hoanTac: () => { DL.tra(cu); K().ve(); } }); };
+  const dienGv = (a) => { const cu = DL.chup(), ds = a.split(','); let n = 0; K().doi(() => { for (const x of ds) { const [l, k] = x.split('|'), y = ranh(DL.lop(l), k); if (y) { DL.lam.phanCong(l, k, y.g.id, null); n++; } } }); K().toast(`Đã điền ${n} chỗ${n < ds.length ? `, còn ${ds.length - n} chỗ chỉ có GV chưa dạy kỹ năng đó` : ''}`, { hoanTac: () => { DL.tra(cu); K().ve(); } }); };
   const datGv = (l, k, g, tu, bg, tr = k !== 'GVCN' && cungGio(g, DL.lop(l))) => K().doi(() => { DL.lam.phanCong(l, k, g, tu || null); if (!tu) DL.lop(l).trungGio = { ...DL.lop(l).trungGio, [k]: tr?.ma }; }, `${DL.lop(l).ma} ${k}: ${ngan(g)}${tu ? ` từ ${DL.tuan(tu)}` : ''}${bg ? ', giao 1 việc' : ''}${tr ? `, trùng giờ ${tr.ma}` : ''}`);
 
   /* ---------- trang ---------- */
-  const lam = { ...X.lamLop, moLop: (i) => K().moLop(i), boLoc: () => K().di({ loc: null, tim: null, tvv: null }),
+  const lam = { ...X.lamLop, moLop: (i) => K().moLop(i, { tim: null, loc: null, xem: null }), boLoc: () => K().di({ loc: null, tim: null, tvv: null }),
     loThem: (_, el) => { const tt = K().tt, q = Q(tt); K().hop(el, `<div class="cot" style="gap:14px">${LOC.map(([t, ds]) => `<div><div class="phu" style="margin-bottom:6px">${t}</div><div class="hang xuong" style="gap:6px">${ds.map(([m, n]) => B.loc(n, tt.loc === m, { lam: 'dat', arg: m })).join('')}</div></div>`).join('')}${q.v === 'tvv' ? '' : `<label class="nhan"><span>TVV</span>${B.chon([{ ma: '', ten: 'Mọi TVV' }, ...DL.nguois.filter((n) => n.vai === 'tvv').map((n) => ({ ma: n.id, ten: n.ten }))], tt.tvv || '', { doi: 'tvv' })}</label>`}</div>`, { rong: 420, phai: true, ten: 'Lọc', lam: { dat: (m) => { K().dongHop(); K().di({ loc: tt.loc === m ? null : m, het: '1' }); }, tvv: (_, o) => { K().dongHop(); K().di({ tvv: o.value || null }); } } }); },
     cn: (_, el) => K().di({ cn: el.value || null }), loai: (_, el) => K().di({ loai: el.value || null }),
     nhanXep: (l) => K().doi(() => DL.lam.xepLich(l, Q().ai), 'Đã nhận xếp lịch'), oGv: (a, el) => { const [l, k] = a.split('|'); hopGv(el, l, k); }, chonGv: (a) => { X.giuCot('.dx-th [data-lam="chonGv"]', a); datGv(...a.split('|')); }, dienGv, tvvLoc: (i) => K().di({ tvv: K().tt.tvv === i ? null : i, het: null }), gvLoc: (g) => K().di({ gv: K().tt.gv === g ? null : g }),
@@ -87,5 +87,5 @@
     if (tt.lam) X.troChu();
     if (tab === 'lich-thi') LICHTHI.ve(goc.querySelector('#dxLt'), tt);
   }
-  PA.them({ ma: 'ds-x', trang: 'ds', ten: 'Đề xuất', loi: 'Cùng danh sách và bàn làm việc với Hồ sơ Lớp, mở ra đúng việc của từng vai', lam, go: { ...X.go, tim: (v) => K().di({ tim: v }, { thay: true }) }, doiLuat: X.luat('L1', 'L2', 'L3', 'L4', 'L5', 'L6'), troGiup: X.troGiup, ve });
+  PA.them({ ma: 'ds-x', trang: 'ds', ten: 'Đề xuất', loi: 'Cùng danh sách và bàn làm việc với Hồ sơ Lớp, mở ra đúng việc của từng vai', lam, go: { ...X.go, tim: (v) => K().di({ tim: v }, { thay: true }) }, doiLuat: X.luat('L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7'), troGiup: X.troGiup, ve });
 })();
