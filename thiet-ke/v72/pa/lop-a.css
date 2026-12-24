@@ -117,7 +117,8 @@ button.lop-a-ky:hover, button.lop-a-sl:hover { background: var(--surface-2); }
 .lop-a-lnv.dau { border-color: var(--accent); }
 .lop-a-lnv.dau b { color: var(--accent); }
 .lop-a-lnv:hover { background: var(--accent-soft); }
-.lop-a-thanhc { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 20px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); }
+.lop-a-thanhc { display: flex; align-items: center; gap: 14px; margin-left: auto; min-height: 36px; }
+.lop-a-loc:has(.lop-a-thanhc) { position: sticky; top: 0; z-index: 5; padding-top: 12px; margin-top: -12px; border-radius: 12px 12px 0 0; background: var(--surface); }
 .lop-a-thanhc .hang { flex: none; }
 
 /* Các tab khác */
@@ -201,3 +202,10 @@ td > .lop-a-loi { display: block; }
 .lop-a-kem > div { display: grid; grid-template-columns: minmax(0, 1fr) 150px 120px 230px; gap: 14px; align-items: center; min-height: 42px; border-bottom: 1px solid var(--line); }
 .lop-a-kem > .dang > :first-child { font-weight: 600; }
 .lop-a-kn { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.lop-a-2.doc { grid-template-columns: minmax(0, 1fr); }
+.lop-a-cmt { display: flex; align-items: baseline; }
+.lop-a-mt { flex: 1; width: 100%; min-width: 0; margin: -4px 0; padding: 4px 6px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text); font: inherit; line-height: 1.45; resize: none; field-sizing: content; }
+.lop-a-mt:hover, .lop-a-mt:focus { border-color: var(--line-strong); background: var(--surface); }
+.nhan > .lop-a-mt { margin: 0; border-color: var(--line); }
+.lop-a-thi { margin-left: -8px; padding: 6px 8px; border-radius: 6px; font: inherit; color: inherit; text-align: left; white-space: nowrap; }
+.lop-a-thi:hover { background: var(--accent-soft); }

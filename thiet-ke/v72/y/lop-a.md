@@ -17,8 +17,7 @@
 | 2 · Bảng là việc | Bảng chia Cần làm, Đang theo dõi, Đang ổn | Chịu được lớp 20 HV SOS | Tra một HV phải nhớ HV đó ở nhóm nào; việc "3 HV" không vừa một dòng HV |
 | 3 · Một việc một lúc | Thẻ lớn cho HV gấp nhất, hàng chờ bên cạnh | Sang HV kế dễ nhất | PH không nghe máy là kẹt; lớp ổn thì rỗng cả nửa trang |
 
-Agent đóng GVCN và TVV đều chọn 1. Lấy thêm từ 3 "Lưu, sang HV kế" (mở ngay dưới dòng), từ 2 chỗ ghép nhãn với lý do. TVV thiếu số PH và câu để nói: đã thêm.
-**Trạng thái:** lớp ổn: khối còn một dòng · nhiều việc: hiện hết nhóm Gấp, đủ 6 dòng rồi "Thêm n" · lớp mới chưa có điểm: nhịp lớp ghi "Chưa có điểm", không vẽ thanh rỗng.
+Agent đóng GVCN và TVV đều chọn 1. Lấy thêm từ 3 "Lưu, sang HV kế" (mở ngay dưới dòng), từ 2 chỗ ghép nhãn với lý do. TVV thiếu số PH và câu để nói: đã thêm. **Trạng thái:** lớp ổn: khối còn một dòng · nhiều việc: hiện hết nhóm Gấp, đủ 6 dòng rồi "Thêm n" · lớp mới chưa có điểm: nhịp lớp ghi "Chưa có điểm", không vẽ thanh rỗng.
 
 ## 3. Ý trong yêu cầu → chỗ trong mockup
 
@@ -30,7 +29,7 @@ Agent đóng GVCN và TVV đều chọn 1. Lấy thêm từ 3 "Lưu, sang HV k�
 | Leader xem hai góc | Công tắc Học thuật / Kinh doanh / Cả hai; lọc "Lệch nhịp"; "Nhắc GVCN Vy · 6 gấp" một bấm |
 | Lớp mạnh yếu ra sao | Khối nhịp lớp bên phải; bấm kỹ năng ra HV chưa đạt |
 | Xem HV không rời trang | Mở dưới dòng: Học thuật · Phối hợp · Làm ngay |
-| FT, lớp thường, đã kết thúc | Bốn lớp ở ô chọn; Cuối khoá là tab riêng; lớp đã kết thúc mở thẳng bảng kết quả |
+| FT, lớp thường, đã kết thúc | Bốn lớp ở ô chọn; Cuối khoá là tab riêng; lớp đã kết thúc mở thẳng Tổng kết, vẫn còn Ý thức, Phân tích, Báo cáo PH |
 
 ## 4. Số lần bấm: nay → A (cách đếm và cột "nay" theo `nhap-vai-hien-trang.md`; A do máy bấm thật)
 
@@ -69,12 +68,13 @@ Không bớt được: 6a, 7b (nhưng chừa HV có SOS, vi phạm), 9b, 13. Lu�
 
 ## 7. Skill, điểm
 
-intent:journey ra câu "mở để biết gì trước" của từng vai · intent:wireframe ra ba phác thảo · 21st: mượn hàng việc có nút bên phải từ Item Action List · impeccable layout: một điểm nhìn, cột cân; critique: chấm bằng agent chưa biết mã · kiem.mjs: 0 phải sửa, 0 nên xem · unslop: soát ảnh.
-**Critique (agent chưa biết mã chấm): 26 → 28 → 29/40, chưa tới 35.** Bản 2 sửa theo `nhap-vai-lop-a-1.md` (một P0, sáu P1, phần lớn P2), chưa chấm lại.
-**Góp ý không làm:** bỏ hộp "9 HV của tôi" (ba số ở đó không có ở lọc) · bỏ bốn thanh kỹ năng, dãy SOS, Nhập điểm với Head (web đang có, K11) · nhắc riêng HV trượt nhiều lượt khi PA chưa tới hạn (thêm luật mới).
+intent:journey ra câu "mở để biết gì trước" của từng vai · intent:wireframe ra ba phác thảo · 21st: mượn hàng việc có nút bên phải từ Item Action List · impeccable layout: một điểm nhìn, cột cân; critique: chấm bằng agent chưa biết mã · kiem.mjs: 1 chỗ máy báo nhầm (hai thanh dính ở hai khung khác nhau, không đè nhau), 0 nên xem · unslop: soát ảnh.
+**Critique (agent chưa biết mã chấm): 26 → 28 → 29 → 30/40, chưa tới 35.** Bản 3 sửa bảy P1 của lượt chấm cuối và hai P1 của `nhap-vai-lop-a-2.md`, chưa chấm lại: Hoàn tác lùi từng bước, về đúng HV, chữ đã gõ còn nguyên · điểm sai báo ngay tại ô · Leader mở dòng thấy đủ việc, ai giữ, nhắc từng người · mô tả Case sửa tại chỗ · CX lọc "Chưa chốt ngày", "Chờ KQ", bấm ô Thi thật ra ô ngày.
+**Góp ý không làm:** bỏ hộp "9 HV của tôi" (ba số ở đó không có ở lọc) · bỏ bốn thanh kỹ năng, dãy SOS, Nhập điểm với Head (web đang có, K11) · nhắc riêng HV trượt nhiều lượt khi PA chưa tới hạn (thêm luật mới) · ô chọn lớp gõ để tìm, sĩ số tối đa (gõ tên lớp trong ô chọn đã nhảy tới; web chưa có số tối đa).
 
 ## 8. Để chủ SP quyết
 
 1. "Nhắc" gửi chuông ngay cho GV / TVV, hay chỉ ghi dấu? Mockup coi là gửi chuông.
 2. A1: các điều cần báo tích sẵn, TVV bỏ tích điều chưa nói. Hay để trống, nói tới đâu tích tới đó?
 3. TVV mở ra "HV của tôi", GV và Leader mở ra cả lớp: đúng ý chưa?
+4. CX tự chuyển lớp vẫn nhận việc "Chuyển lớp" cho chính mình, đúng như web. Bỏ việc này khi người chuyển cũng là người xếp lịch?
