@@ -17,7 +17,7 @@
   const doc = (h) => Object.fromEntries(new URLSearchParams(String(h || '').replace(/^#/, '')));
   const viet = (o) => '#' + Object.entries(o).filter(([k, v]) => v !== undefined && v !== null && v !== '' && v !== false && MD[k] !== v || k === 'trang' && v).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
   const kieu = (o) => { const r = { ...MD, ...o }; if (r.hv && /^\d+$/.test(r.hv)) r.hv = +r.hv; return r; };
-  const paCua = (o) => { const p = window.PA.lay(o.pa); if (o.pa === 'hien-trang' || p && p.trang === o.trang) return o.pa; const c = ds.filter((x) => x.trang === o.trang); return (c.find((x) => x.ma === nho.pa[o.trang]) || c[0] || {}).ma; };
+  const paCua = (o) => { const p = window.PA.lay(o.pa); if (o.pa === 'hien-trang' || p && p.trang === o.trang) return o.pa; const c = ds.filter((x) => x.trang === o.trang); return (c.find((x) => x.ma === nho.pa[o.trang]) || c.find((x) => nho.bo && x.ma.endsWith(nho.bo)) || c[0] || {}).ma; };   // chưa xem trang này: lấy bản cùng bộ (ds-x ↔ lop-x)
   const luuCuon = () => { if (main) nho.cuon[location.hash] = { m: main.scrollTop, k: $$('[data-cuon]', than).map((e) => [e.dataset.cuon, e.scrollTop, e.scrollLeft]) }; };
   /* Đổi trạng thái: khoá null / '' = bỏ khỏi hash. Đổi trang / lớp / vai / phương án = về đầu trang; đổi khoá khác = giữ chỗ cuộn. */
   function di(doi, { thay = false } = {}) {
@@ -74,7 +74,7 @@
   function ve({ giu = true, tra = false } = {}) {
     tt = kieu(doc(location.hash)); tt.pa = paCua(tt);
     if (hoan) { giu &&= hoan.giu; tra ||= hoan.tra; } if (dangBam) { hoan = { giu, tra }; return; } hoan = null;
-    if (tt.pa && tt.pa !== 'hien-trang') nho.pa[tt.trang] = tt.pa;
+    if (tt.pa && tt.pa !== 'hien-trang') { nho.pa[tt.trang] = tt.pa; nho.bo = tt.pa.match(/-[a-z]$/)?.[0] || nho.bo; }
     khung.toggleAttribute('data-gon', tt.gon === '1'); khung.dataset.luat = tt.luat === '0' ? '0' : '1'; khung.dataset.vai = tt.vai; khung.toggleAttribute('data-ht', tt.pa === 'hien-trang');
     const f = document.activeElement, oPanel = !!panelNay?.el.contains(f), nhoF = f && (oPanel || than.contains(f)) ? { id: f.id, go: f.dataset.go, lam: f.dataset.lam, arg: f.dataset.arg, muc: f.dataset.muc, a: f.selectionStart, b: f.selectionEnd } : null;
     const c = tra ? nho.cuon[location.hash] : giu ? { m: main.scrollTop, k: $$('[data-cuon]', than).map((e) => [e.dataset.cuon, e.scrollTop, e.scrollLeft]) } : null;
