@@ -57,3 +57,7 @@ Link: `index.html#trang=lop&pa=hien-trang&vai=gv&lop=ft&tab=y-thuc`. `trang`: lo
 ## Nhúng ở trang khác thư mục
 
 Đặt `window.V72_GOC` (đường tới `v72/`) trước `nen/nap.js`. `window.V72_KHONG_GAN = true` thì tự gọi `KHUNG.gan(ô)` sau `await V72_SAN_SANG`.
+
+## Gộp tệp
+
+`node thiet-ke/v72/dong-goi.mjs [thư-mục-ra]` gộp `index.html`, `so-sanh.html`, `trinh-bay.html` thành HTML tự chứa (phông, màn hiện nay, phương án đang có, ảnh trong `thiet-ke/v72/anh/`). Link giữa ba trang viết tương đối: `index.html#trang=lop&pa=lop-x`. Còn sót tệp ngoài thì in ra và thoát 1.
