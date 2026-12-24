@@ -179,7 +179,7 @@
   const oDiem = (h, l, k) => hv(h)?.diem[l]?.[k] ?? null;   // ô nhập thô (W1, W2 riêng)
   const diemKy = (h, l, k) => { const d = hv(h)?.diem[l]; if (!d) return null; if (k !== 'W' || !laFt(h)) return d[k] ?? null; if (d.W1 === 'huy' || d.W2 === 'huy') return 'huy'; return d.W1 == null || d.W2 == null ? null : nua((d.W1 + 2 * d.W2) / 3); };
   const overall = (h, l) => { h = hv(h); const v = KY.map((k) => diemKy(h, l, k)); if (laFt(h)) return v.every((x) => typeof x === 'number') ? Math.floor((v.reduce((a, b) => a + b, 0) / 4) * 2 + .5) / 2 : null; return v.every(Array.isArray) ? Math.round(v.reduce((a, x) => a + x[0], 0) / v.reduce((a, x) => a + x[1], 0) * 100) : null; };
-  const kyVong = (h, l, k) => { h = hv(h); return laFt(h) ? h.target[k] - (TRU[l] ?? 0) : 70; };
+  const kyVong = (h, l, k) => { h = hv(h); return laFt(h) ? (h.target[k] ?? h.target.W) - (TRU[l] ?? 0) : 70; };
   const dat = (h, l, k) => { const v = k === 'O' ? overall(h, l) : diemKy(h, l, k); if (v === null || v === 'huy') return null; return laFt(h) ? v >= kyVong(h, l, k) : (Array.isArray(v) ? v[0] / v[1] * 100 : v) >= 70; };
   const luotCuaHv = (h) => { h = hv(h); return lop(h.lop).luots.filter((l) => l.tt === 'xong' && h.diem[l.ma]).at(-1)?.ma || null; };
   const duoi = (h, l = luotCuaHv(h)) => l ? KY.filter((k) => dat(h, l, k) === false) : [];
@@ -194,7 +194,8 @@
   const conNgay = (d) => cach(NAY, d), chuNgay = (d) => { const n = conNgay(d); return n === 0 ? 'hôm nay' : n === 1 ? 'ngày mai' : n === -1 ? 'hôm qua' : n > 0 ? `${n} ngày nữa` : `${-n} ngày trước`; };
   const oTrong = (l, luot = luotMoi(l)?.ma) => !luot ? [] : hvLop(l).filter((h) => h.tt === 'hoc' && h.diem[luot]).flatMap((h) => oNhap(h).filter((k) => h.diem[luot][k] == null).map((k) => ({ hv: h.id, ky: k, luot })));
   /* Tỷ lệ đạt kỳ vọng: {dat, tong} của một kỹ năng ('O' = Overall) ở một lượt. */
-  const tyLe = (l, luot, k) => { const v = hvLop(l).map((h) => dat(h, luot, k)).filter((x) => x !== null); return { dat: v.filter(Boolean).length, tong: v.length }; };
+  /* Luật V5 C09, C10 (server/src/classes/phanTichLop.ts): FT chỉ đếm em đủ Overall; Overall đạt thì mọi kỹ năng tính đạt. */
+  const tyLe = (l, luot, k) => { const v = hvLop(l).map((h) => { const d = dat(h, luot, k), o = laFt(h) ? dat(h, luot, 'O') : d; return d === null || o === null ? null : o || d; }).filter((x) => x !== null); return { dat: v.filter(Boolean).length, tong: v.length }; };
   const thieu = (h) => { h = hv(h); return [!h.lienHe.sdt && 'SĐT phụ huynh', !h.ns && 'Ngày sinh', !h.truong && 'Trường'].filter(Boolean); };
   const goiYCuoi = (h) => { const p = overall(h, 'Final'); return p === null ? null : p >= 90 ? 'len-ft' : p >= 70 ? 'len-lop' : p >= 60 ? 'xem-lai' : 'hoc-lai'; };
   const dsPhanGv = (l, ai) => Object.entries(lop(l).gv).filter(([, g]) => g === ai).map(([k]) => k);
