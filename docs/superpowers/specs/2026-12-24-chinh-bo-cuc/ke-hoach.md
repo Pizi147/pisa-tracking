@@ -60,7 +60,7 @@ Mẫu: `OChiNhanh` / `OMenuChon` / `BranchFilter` ở `web/src/ui/Filters.tsx:~2
 
 - Tách mẩu ở cả " — " (dấu đi theo mẩu trước) để tin còn hai dòng.
 - Bóng sáng `0 12px 32px -8px rgb(17 26 66 / .22), 0 2px 6px rgb(17 26 66 / .10)`; bản tối nền `var(--surface-2)`.
-- Tin SOS: phần mức SOS màu đỏ, đậm 600. Tin gộp có mã lớp.
+- Tin SOS: phần mức SOS màu đỏ, đậm 600, cả ở chuông và tin góc màn. Nhiều tin cùng hiện thì mã lớp đứng sau dòng nhỏ: "SOS 3 · BC FT 60", "Việc mới · BC FT 59".
 
 ### B2 · Công việc
 
