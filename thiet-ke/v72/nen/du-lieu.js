@@ -153,6 +153,7 @@
         else if (xong.length) { const p = 52 + Math.floor(r() * 42); d.Progress = { L: kq(kep(p + 5, 0, 98), 30), R: kq(p - 6, 30), W: kq(p, 40), S: kq(kep(p + 3, 0, 98), 20) }; }
         const h = themHv({ ten: ngauTen(), lop: l.id, tvv: tv[(i + li) % tv.length], target: ft ? tg(O) : { chu: { BE: 'ELE', ELE: 'FOU', FOU: 'FT' }[l.ct] }, diem: d, dauVao: ft ? { L: O - 1.5, R: O - 1.5, W: 4, S: 4 } : null });
         td(h, cong(NAY, -Math.floor(r() * 34) - 1), boc(['Báo điểm lượt gần nhất', 'Hỏi thăm việc học ở nhà', 'Nhắc lịch thi thật', 'Báo lịch học tuần tới']), boc(KQ_PH.slice(0, 3)), boc(['Gọi điện', 'Zalo']));
+        const kqCu = !ft && l.luots.filter((x) => x.tt === 'xong').at(-1); if (kqCu && cong(kqCu.tuanTu, 11) < NAY && i % 6 !== 3) td(h, cong(kqCu.tuanTu, 8), `Báo điểm ${kqCu.ma}`, KQ_PH[0], 'Gọi điện');   // đã báo đúng hạn, mỗi lớp còn sót một hai HV
         if (r() < .05) { h.lienHe.sdt = ''; } if (r() < .07) vp(h, cong(NAY, -Math.floor(r() * 12)), 'BTVN', boc(['Không nộp BTVN', 'Nộp thiếu BTVN']), boc(['cho', 'ghi-nhan', 'bao-ph']), { ai: l.gvcn }); if (viPhams.at(-1).hv === h.id && viPhams.at(-1).tt === 'bao-ph') Object.assign(viPhams.at(-1), { bac: 'RP 1.1', xuLy: { ngay: viPhams.at(-1).ngay, ai: l.gvcn } });
         if (r() < .035) { th(h, cong(NAY, -Math.floor(r() * 4)), 'PH hỏi con học có theo kịp lớp không?', h.tvv); tinhHinhs.at(-1).toi = l.gvcn; }
       }
@@ -219,7 +220,10 @@
     const lm = luotMoi(l)?.ma; if (h.tt === 'hoc' && lm && h.diem[lm]) for (const k of oNhap(h)) if (h.diem[lm][k] == null) them('nhap-diem', 'som', 'hoc-thuat', l.gv[k] || l.gvcn, `${lm} thiếu điểm ${nganKy(k, h)}`, 'Nhập điểm', { ky: k, luot: lm });
     if (s.muc && !paMo(h).length) them('them-pa', 'som', 'hoc-thuat', l.gvcn, `SOS ${s.muc}, chưa có PA`, 'Thêm Case / PA');
     if (h.chuyenTu && !h.chuyenTu.daDoc) them('ban-giao', 'som', 'hoc-thuat', l.gvcn, `Mới vào từ ${h.chuyenTu.ma}`, 'Đọc bàn giao');
-    if (h.tt === 'hoc' && (!lc || ngayTu(lc.ngay) > 30)) them('lau-ph', 'som', 'kinh-doanh', h.tvv, lc ? `${ngayTu(lc.ngay)} ngày chưa trao đổi với PH` : 'Chưa trao đổi với PH lần nào', 'Trao đổi với PH');
+    /* N72: điểm Progress / Final lớp thường thành việc của TVV, hạn 5 ngày. SOS đang chờ báo PH thì đã gồm kết quả này. ponytail: coi như có điểm vào CN tuần test. */
+    const kqO = !laFt(h) && h.tt === 'hoc' && lm ? overall(h, lm) : null, coDiem = kqO !== null && cong(luotMoi(l).tuanTu, 6), baoKq = coDiem && coDiem <= NAY && !r2.some((x) => x.ma === 'sos-ph') && !traoDoiCua(h).some((t) => t.ngay >= coDiem && !CHUA_XONG_PH.includes(t.kq));
+    if (baoKq) them('bao-kq', dat(h, lm, 'O') ? 'som' : 'gap', 'kinh-doanh', h.tvv, `${lm} ${Math.round(kqO)}%, chưa báo PH`, 'Trao đổi với PH', { luot: lm, han: cong(coDiem, 5) });
+    if (!baoKq && h.tt === 'hoc' && (!lc || ngayTu(lc.ngay) > 30)) them('lau-ph', 'som', 'kinh-doanh', h.tvv, lc ? `${ngayTu(lc.ngay)} ngày chưa trao đổi với PH` : 'Chưa trao đổi với PH lần nào', 'Trao đổi với PH');
     if (thieu(h).length) them('thieu', 'som', 'kinh-doanh', h.tvv, `Thiếu ${thieu(h)[0]}${thieu(h).length > 1 ? ` và ${thieu(h).length - 1} mục` : ''}`, 'Bổ sung thông tin');
     if (h.thi.tt === 'cho-kq') them('kq-thi', 'som', 'kinh-doanh', h.tvv, `Thi ${window.BP ? BP.ngay(h.thi.ngay) : h.thi.ngay}, chờ KQ`, 'Ghi KQ thi thật');
     if (h.chuyenDi) them('chuyen-di', 'biet', 'kinh-doanh', h.tvv, `Sang ${h.chuyenDi.ma} từ ${tuan(h.chuyenDi.tu)}`, 'Xem chuyển lớp');
@@ -227,7 +231,7 @@
     if (laFt(h) && ov !== null && ov > h.target.O && !s.muc && !s.tam && h.thi.tt !== 'cho-kq') them('dat-som', 'biet', 'hoc-thuat', l.gvcn, `Vượt Target ${h.target.O.toFixed(1)} ở ${luot}`, 'Bàn thi sớm');
     return r2;
   }
-  const THU = { gap: 0, som: 1, biet: 2 }, SOM = ['thi', 'thi-hv', 'chon-buoc', 'pa', 'sos-hv', 'bao-lai', 'bao-ph', 'sos-ph', 'tra-loi', 'xu-ly', 'duyet-buoc'];
+  const THU = { gap: 0, som: 1, biet: 2 }, SOM = ['thi', 'thi-hv', 'chon-buoc', 'pa', 'sos-hv', 'bao-lai', 'bao-ph', 'sos-ph', 'bao-kq', 'tra-loi', 'xu-ly', 'duyet-buoc'];
   const uu = (x) => THU[x.muc] * 100 + (SOM.indexOf(x.ma) < 0 ? 50 : SOM.indexOf(x.ma));
   /* canChuY(vai, lopId?, {mat, ai}) → mỗi HV một dòng, gấp trước: {hv, muc, lyDo, viec, ma, ai, han, them:[lý do khác]}. Bỏ lopId = mọi lớp đang học của vai đó. */
   function canChuY(vai, lopId, o = {}) {
@@ -285,7 +289,8 @@
     { const co = (t, m) => viecCua(ten(t)).some((x) => x.ma === m), goi = (t, k) => lam.traoDoi(ten(t), { noiDung: 'thử', kq: k, ai: 'an' }), A = 'Doãn Quỳnh Anh', T = 'Lục Bảo Long', N = 'Tống Khả Ngân';
       for (const k of CHUA_XONG_PH) { goi(T, k); goi(A, k); c(co(T, 'bao-ph') && co(A, 'thi'), `${k} thì việc còn nguyên`); tra(cu); }
       c(co(N, 'lau-ph'), 'Khả Ngân lâu chưa trao đổi'); goi(N, 'Không nghe máy'); c(co(N, 'lau-ph'), 'Không nghe máy thì vẫn lâu chưa trao đổi'); goi(N, KQ_PH[0]); c(!co(N, 'lau-ph'), 'Gặp PH thì hết lâu chưa trao đổi');
-      goi(A, KQ_PH[0]); c(!co(A, 'thi') && co(A, 'thi-hv'), 'Báo PH giờ thi rồi thì hết việc của TVV, còn việc của GVCN'); lam.lichThi(ten(A), { dan: NAY }); c(!co(A, 'thi-hv'), 'Dặn HV rồi thì hết việc'); tra(cu); c(co(A, 'thi') && co(A, 'thi-hv'), 'Hoàn tác trả lại hai việc thi'); }
+      goi(A, KQ_PH[0]); c(!co(A, 'thi') && co(A, 'thi-hv'), 'Báo PH giờ thi rồi thì hết việc của TVV, còn việc của GVCN'); lam.lichThi(ten(A), { dan: NAY }); c(!co(A, 'thi-hv'), 'Dặn HV rồi thì hết việc'); tra(cu); c(co(A, 'thi') && co(A, 'thi-hv'), 'Hoàn tác trả lại hai việc thi');
+      const F = 'Quách Ngọc Lan', kqF = viecCua(ten(F)).find((x) => x.ma === 'bao-kq'); c(kqF?.muc === 'gap' && kqF.ai === 'an' && !co(F, 'lau-ph'), 'Final chưa đạt: TVV báo PH, gấp'); goi(F, 'Hẹn gọi lại'); c(co(F, 'bao-kq'), 'Hẹn gọi lại thì vẫn còn việc báo kết quả'); goi(F, KQ_PH[0]); c(!co(F, 'bao-kq'), 'Gặp PH thì hết việc báo kết quả'); tra(cu); c(co(F, 'bao-kq'), 'Hoàn tác trả lại việc báo kết quả'); }
     return l;
   }
   const chup = () => JSON.stringify(S), tra = (x) => { S = JSON.parse(x); };

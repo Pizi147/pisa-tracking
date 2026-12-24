@@ -63,3 +63,7 @@ Link: `index.html#trang=lop&pa=hien-trang&vai=gv&lop=ft&tab=y-thuc`. `trang`: lo
 `node thiet-ke/v72/dong-goi.mjs [thư-mục-ra]` gộp `index.html`, `so-sanh.html`, `trinh-bay.html` thành HTML tự chứa (phông, màn hiện nay, phương án đang có, ảnh trong `thiet-ke/v72/anh/`). Link giữa ba trang viết tương đối: `index.html#trang=lop&pa=lop-x`. Còn sót tệp ngoài thì in ra và thoát 1.
 
 Trong lúc chuột đang bấm hoặc đang Tab, `KHUNG.ve` / `KHUNG.doi` hoãn vẽ tới khi thả, để cú bấm và con trỏ sang ô kế không mất. Đừng tìm phần tử mới ngay sau `ve()` trong hàm chạy lúc ô vừa đổi giá trị; ô gõ cần `data-go`, `data-lam` + `data-arg` hoặc `id` riêng thì con trỏ mới được trả lại.
+
+Mã `bao-kq` (N72): lớp thường có điểm Progress / Final mà chưa báo PH, việc của TVV, hạn 5 ngày; hết khi gặp được PH. Dùng chung ô "Trao đổi với PH" như `lau-ph`; HV còn `sos-ph` thì không sinh thêm.
+
+`troGiup: { gv: [['Tên', 'một câu'], …], tvv: […] }` khai trong `PA.them`: hiện ở nút "?" theo vai, trên phần phím tắt.
