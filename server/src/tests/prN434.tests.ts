@@ -575,6 +575,14 @@ export async function runPrN434Tests(t: any) {
     assert(t2.includes(LY) && KS.slice(0, 2).every((k) => t2.includes(d.tenViec(k))) && t2.includes(`viec=sos_cha:${luot.id}`), 'thẻ của Head thiếu tên bước / lý do / đường mở');
   }));
 
+  check('N434-2l · điểm đổi làm bảng bước khác đi khi GVCN đang mở panel: gửi danh sách bước đã thấy thì 409, không chạy bước chưa thấy', () => thu(() => {
+    boThiThat(); lenSos();
+    const id = dongChon().id, thay = goi(() => cb.xemChon(gv, id)).buoc.map((b: any) => b.kind), truoc = anhBang();
+    assert(ma(() => cb.moTuyen(gv, id, { updatedAt: null, bo: [], buoc: thay.slice(1) })) === 409 && ma(() => cb.moTuyen(gv, id, { updatedAt: null, bo: [], buoc: 'x' })) === 409 && anhBang() === truoc, 'danh sách cũ vẫn mở');
+    goi(() => cb.moTuyen(gv, id, { updatedAt: null, bo: [], buoc: thay }));
+    assert(dongChon().status === 'done', 'danh sách đúng mà không mở');
+  }));
+
   check('N434-3k · Khôi phục một bước đang chờ duyệt: lấy khỏi thẻ, chạy như Rút; thẻ hết bước thì đóng', () => thu(() => {
     const hai = [MEETING, 'talk_family'], the = choDuyet(hai);
     assert(ma(() => cb.moLaiBuoc(loadPrincipal(luot.tvv), buoc(MEETING).id)) === 403, 'TVV Khôi phục được bước của GVCN');
@@ -586,7 +594,35 @@ export async function runPrN434Tests(t: any) {
     tin = mocTin();
     goi(() => cb.moLaiBuoc(gv, buoc('talk_family').id)); coViecCon('talk_family', tin);
     assert(theCua(the.id).trang_thai === 'tu_dong' && dongChon().status === 'done', 'thẻ hết bước mà chưa đóng');
+    assert(theCua(the.id).ly_do_dong === d.LY_DO_RUT, `người gửi khôi phục = rút: ${theCua(the.id).ly_do_dong}`);
+    const the2 = choDuyet([MEETING]);
+    goi(() => cb.moLaiBuoc(head, buoc(MEETING).id));
+    assert(theCua(the2.id).trang_thai === 'tu_dong' && theCua(the2.id).ly_do_dong === d.LY_DO_KHOI_PHUC_BUOC, `Head khôi phục mà thẻ ghi "${theCua(the2.id).ly_do_dong}"`);
   }));
+
+  check('N434-3l · thẻ tự đóng vì Lưu trữ HV / huỷ lượt, rồi HV / lượt trở lại: GVCN Khôi phục được bước đó, chạy đủ việc con; chưa trở lại thì chặn', () => {
+    for (const kind of [MEETING, 'talk_family']) thu(() => {
+      choDuyet([kind]);
+      const id = buoc(kind).id, cuHv = get('SELECT status FROM students WHERE id = ?', luot.student_id).status;
+      goi(() => dongViecLuuTru(head.userId, luot.student_id, TODAY, 'luu_tru')); goi(() => yc.quetYeuCau(TODAY));
+      conn.prepare("UPDATE students SET status = 'paused' WHERE id = ?").run(luot.student_id);
+      assert(ma(() => cb.moLaiBuoc(gv, id)) === 409 && buoc(kind).status === 'removed', `${kind}: HV đang Lưu trữ mà Khôi phục được`);
+      conn.prepare('UPDATE students SET status = ? WHERE id = ?').run(cuHv, luot.student_id);
+      assert(d.boTheoThe(buoc(kind).remove_reason_code, buoc(kind).remove_reason_text), `${kind}: web không hiện Khôi phục`);
+      const tin = mocTin();
+      goi(() => cb.moLaiBuoc(gv, id)); coViecCon(kind, tin);
+    });
+    thu(() => {
+      choDuyet([MEETING]); const id = buoc(MEETING).id;
+      goi(() => thanHuyLuot(head, get('SELECT * FROM assessment_attempts WHERE id = ?', luot.id), 'Huỷ thử', heQuaHuyLuot(luot.id))); goi(() => yc.quetYeuCau(TODAY));
+      assert(ma(() => cb.moLaiBuoc(gv, id)) >= 400 && buoc(MEETING).status === 'removed', 'lượt đã huỷ mà Khôi phục được');
+    });
+    thu(() => {   // bước đang chạy bị máy đóng (không qua thẻ): vẫn như cũ, không Khôi phục tay
+      boThiThat(); lenSos(); mo(gv); const id = buocCua().find((x) => x.status === 'pending' && !d.laMeetingCx(x.kind) && x.kind !== 'talk_family').id;
+      goi(() => dongViecLuuTru(head.userId, luot.student_id, TODAY, 'luu_tru'));
+      assert(ma(() => cb.moLaiBuoc(gv, id)) === 400, 'bước máy đóng khi đang chạy lại Khôi phục tay được');
+    });
+  });
 
   // ---------------------------------------------------------------- Việc 4: máy mở sau hạn
   const { doiChieuSo } = await import('../ops/doiChieuSo.ts');
@@ -638,6 +674,27 @@ export async function runPrN434Tests(t: any) {
     dem();
     assert(dongChon().status === 'done' && KS.every((k) => buoc(k).status === 'pending'), 'lớp chưa có GVCN: chưa mở');
   }));
+
+  check('N434-4e · hàm đêm: GVCN vừa mở tuyến lúc máy đang chạy thì máy bỏ qua; lượt của lộ trình đã thi thật thì không mở', () => {
+    thu(() => {
+      boThiThat(); const r = chuaChon(3);
+      const cu = conn.prepare.bind(conn);
+      let lan = 0;   // GVCN bấm Mở tuyến ngay sau khi máy đọc danh sách
+      (conn as any).prepare = (sql: string) => {
+        const st = cu(sql);
+        if (lan || !sql.includes(`c.kind = '${d.KIND_CHON_BUOC}' AND c.status = 'pending'`)) return st;
+        lan = 1;
+        return { all: (...a: any[]) => { const ds = st.all(...a); cu("UPDATE sos_coordination_actions SET status = 'done', performed_by = ? WHERE id = ?").run(luot.gvcn, r.id); return ds; } };
+      };
+      try { assert(dem() === 0 && lan === 1, 'máy vẫn mở'); } finally { delete (conn as any).prepare; }
+      assert(dongChon().performed_by === luot.gvcn && !mayMo().length, `dòng chọn bị máy ghi đè: ${JSON.stringify(dongChon())}`);
+    });
+    thu(() => {
+      boThiThat(); chuaChon(3);
+      conn.prepare('UPDATE learning_cycles SET thi_that_khong_thi = 1, buoc_tiep = NULL WHERE id = ?').run(luot.cycle_id);
+      assert(dem() === 0 && dongChon().status === 'pending', 'mở tuyến cho lượt đã thi thật');
+    });
+  });
 
   check('N434-4d · một lượt lỗi không chặn lượt khác, không chặn sổ việc; bước máy mở vào sổ ngay đêm đó', () => {
     const khac = ung.find((a) => a.id !== luot.id && a.student_id !== luot.student_id && a.cn === luot.cn && (() => { const r = resultOf(a); return !!r.sosLevel && !r.kckDuoi && !kckCuaLuot(a); })());
@@ -861,16 +918,14 @@ export async function runPrN434Tests(t: any) {
     console.log(`     /my-work GVCN: lượt cũ ${cu} · chưa chọn ${chua} · chờ duyệt ${cho} · đã duyệt ${xong} câu`);
   }));
 
-  check('N434-5f · việc chính lúc chưa chọn: hạn = hạn việc chọn; sửa hạn là sửa hạn việc chọn, mở tuyến rồi hạn việc chính về 5 ngày từ lúc mở; Học tiếp không kéo hạn đó', () => thu(() => {
+  check('N434-5f · việc chính lúc chưa chọn: hạn = hạn việc chọn, không ai đổi được (máy mới mở đúng đêm); mở tuyến rồi hạn việc chính về 5 ngày từ lúc mở; Học tiếp không kéo hạn đó', () => thu(() => {
     boThiThat(); lenSos();
     const c = goi(() => cha.chaCuaLuot([luot.id], gv).get(luot.id)), md = d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 1);
     assert(c.han === md && c.hanMacDinh === md && c.hanChon === null, `hạn: ${JSON.stringify([c.han, c.hanMacDinh, c.hanChon])}`);
-    const moi = d.addDaysIso(TODAY, 3), ban = dongChon().updated_at;
-    const sua = goi(() => cha.suaHanCha(gv, luot.id, { han: moi, hanCu: null }));
-    assert(sua.han === moi && dongChon().han_chon === moi && dongChon().updated_at === ban, `sửa hạn: ${sua.han} · dòng chọn ${dongChon().han_chon}`);
-    assert(!get('SELECT han_chon FROM viec_sos_cha WHERE attempt_id = ?', luot.id)?.han_chon, 'hạn đặt ở việc chính sẽ còn sau khi mở');
-    assert(dongSos(luot.gvcn)[0].due === moi, 'dòng Công việc chưa theo hạn mới');
-    assert(ma(() => cha.suaHanCha(gv, luot.id, { han: md, hanCu: null })) === 409, 'hạn cũ phải 409');
+    for (const p of [gv, head]) for (const body of [{ han: d.addDaysIso(TODAY, 30), hanCu: null }, { han: null, hanCu: null, gio: '17:00', gioCu: null }]) {
+      assert(ma(() => cha.suaHanCha(p, luot.id, body)) === 409, `#${p.userId} đổi được hạn chọn bước: ${JSON.stringify(body)}`);
+    }
+    assert(dongChon().han_chon === null && !get('SELECT han_chon FROM viec_sos_cha WHERE attempt_id = ?', luot.id)?.han_chon, 'bị chặn mà vẫn ghi hạn');
     /* Học tiếp dời hạn: chỉ hạn việc chọn dài ra (chọn sau 20 ngày → + 1 ngày), không ghi hạn 5 ngày lên việc chính. */
     const sau = d.addDaysIso(TODAY, 20);
     hocTiep(luot.student_id, luot.cycle_id, sau, null, 'n434-5f');

@@ -263,6 +263,8 @@ export const COORDINATION_USER_REMOVE_REASONS = ['not_needed', 'handled_otherwis
 export const COORDINATION_REMOVE_REASONS = [...COORDINATION_USER_REMOVE_REASONS, 'system_sos_changed', 'system_thay_mt', 'system_luot_huy', 'system_ket_qua_huy', 'system_bang_doi', 'system_ket_thuc_lo_trinh', 'system_luu_tru', 'system_huy_hop', 'system_thi_gan', 'system_qua_han_30', 'system_don_qua_han', 'system_roi_lop', 'system_theo_cha', LY_DO_CHO_DUYET_BO] as const;
 /** Lý do hệ thống mà `syncSosCoordination` được HỒI LẠI khi bảng lại cần việc đó (mức SOS đổi). */
 export const COORDINATION_SYNC_REVIVE_REASONS: readonly string[] = ['system_sos_changed', 'system_bang_doi'];
+/** N434: bước GVCN bỏ (còn lý do họ gõ) mà thẻ duyệt tự đóng vì HV Lưu trữ / lượt huỷ / hết lộ trình — chưa ai quyết, nên khi HV học lại thì Khôi phục tay được. */
+export const boTheoThe = (code: string | null | undefined, text: string | null | undefined): boolean => !!text && ['system_luu_tru', 'system_luot_huy', 'system_ket_thuc_lo_trinh'].includes(code ?? '');
 export type CoordinationRemoveReason = (typeof COORDINATION_REMOVE_REASONS)[number];
 export const COORDINATION_REMOVE_REASON_LABEL: Record<CoordinationRemoveReason, string> = {
   not_needed: t('Không cần trong trường hợp này'),

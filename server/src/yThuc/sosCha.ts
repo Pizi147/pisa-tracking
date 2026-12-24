@@ -387,6 +387,7 @@ export function suaMoTaCha(p: Principal, attemptId: number, body: { moTa?: unkno
 /** GVCN bấm hạn việc chính để gia hạn (`han` null = về mặc định) — KHÔNG dời hạn việc con. So-và-đổi theo `hanCu`. */
 export function suaHanCha(p: Principal, attemptId: number, body: { han?: unknown; hanCu?: unknown; gio?: unknown; gioCu?: unknown }): ChaSos {
   const c = chaSua(p, attemptId);
+  if (c.viecChon) throw conflict('Mở tuyến trước rồi mới đổi được hạn.');   // N434: hạn chọn bước cố định, dời được thì máy không bao giờ tự mở
   const han = body.han == null || body.han === '' ? null : String(body.han);
   if (han !== null && !isIsoDate(han)) throw badRequest('Hạn không hợp lệ (YYYY-MM-DD).');
   const hanCu = body.hanCu == null || body.hanCu === '' ? null : String(body.hanCu);
@@ -394,9 +395,7 @@ export function suaHanCha(p: Principal, attemptId: number, body: { han?: unknown
   const { gioCu, gio } = gioMoiCua('sos', attemptId, body, c.han, han);   // N326
   if (han === c.hanChon && gio === gioCu) return c;
   tx(() => {
-    /* N434: chưa mở tuyến → hạn này là hạn việc chọn; đặt ở `viec_sos_cha` thì còn dính sang việc chính sau khi mở. */
-    if (c.viecChon) db().prepare('UPDATE sos_coordination_actions SET han_chon = ? WHERE id = ?').run(han, c.viecChon);
-    else db().prepare(`INSERT INTO viec_sos_cha (attempt_id, han_chon) VALUES (?, ?) ON CONFLICT(attempt_id) DO UPDATE SET han_chon = excluded.han_chon`).run(attemptId, han);
+    db().prepare(`INSERT INTO viec_sos_cha (attempt_id, han_chon) VALUES (?, ?) ON CONFLICT(attempt_id) DO UPDATE SET han_chon = excluded.han_chon`).run(attemptId, han);
     datGioHan('sos', attemptId, han ?? c.hanMacDinh, gio, p.userId);
     ghiLanSos(attemptId, 'han', hanKemGio(c.han, gioCu), hanKemGio(han ?? c.hanMacDinh, gio), p.userId);
     writeAudit({ actorUserId: p.userId, action: 'sos_cha.han', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, before: { han: hanKemGio(c.han, gioCu) }, after: { han: hanKemGio(han ?? c.hanMacDinh, gio) } });

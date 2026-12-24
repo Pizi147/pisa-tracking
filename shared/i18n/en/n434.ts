@@ -42,4 +42,8 @@ export const EN_N434 = {
   'Chọn bước: hết ngày hôm sau, quá hạn máy mở đủ bước.': 'Choosing steps: by the end of the next day; after that the system opens all steps.',
   'Bước bị bỏ chờ Head duyệt, bước còn lại chạy ngay.': 'Dropped steps wait for the Head; the other steps start right away.',
   'Bước GVCN bỏ khi mở tuyến: <b>Duyệt</b> hoặc <b>Từ chối</b> ở <b>Chờ duyệt</b>; quá hạn chưa trả lời thì bước đó bỏ.': 'Steps the core teacher dropped when opening the route: <b>Approve</b> or <b>Decline</b> in <b>Pending</b>; with no answer by the due date the step is dropped.',
+  'Các bước vừa đổi theo điểm. Xem lại rồi mở tuyến.': 'The steps just changed with the scores. Review them, then open the route.',
+  'HV chưa học lại hoặc lượt Test đã đóng, chưa khôi phục được bước này.': 'The student has not resumed or the test is closed, so this step cannot be restored yet.',
+  'Mở tuyến trước rồi mới đổi được hạn.': 'Open the route first, then you can change the due date.',
+  'Bước đã được khôi phục': 'The step was restored',
 } satisfies Record<string, Dich>;

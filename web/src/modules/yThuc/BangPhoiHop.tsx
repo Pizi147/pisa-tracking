@@ -20,7 +20,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { kemGio } from '../../../../shared/domain/hienThiNgay.ts';
 import { useSession } from '../../lib/session.tsx';
 import {
-  COORDINATION_USER_REMOVE_REASONS, GHI_CHU_MEETING_TOI_THIEU, LY_DO_CHO_DUYET_BO, LY_DO_THI_GAN, chuDiem, laMeetingCx, loiLyDoBo,
+  COORDINATION_USER_REMOVE_REASONS, GHI_CHU_MEETING_TOI_THIEU, LY_DO_CHO_DUYET_BO, LY_DO_THI_GAN, boTheoThe, chuDiem, laMeetingCx, loiLyDoBo,
   mucHan, ngay as ngayHien, hoanTacXacNhanDuoc, datTheSos, mucDiem, nhanDocTheSos, chuBiHuy, type NguoiChon, soTenViet, HIEN_PH } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import type { CoordAction, CoordTurn, PhanMeetingTom } from './PhoiHopSosSection.tsx';
@@ -410,7 +410,7 @@ function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onL
 
 /** Khôi phục: việc NGƯỜI DÙNG bỏ + Meeting sinh sẵn "Đã bỏ · Thi thật trong 21 ngày" (N165: Khôi phục = thêm tay); việc hệ thống bỏ theo điểm không khôi phục tay. */
 export const khoiPhucDuoc = (a: CoordAction): boolean => a.status === 'removed'
-  && ((COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(a.removeReasonCode ?? '') || a.removeReasonCode === LY_DO_THI_GAN || a.removeReasonCode === 'system_thay_mt');
+  && ((COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(a.removeReasonCode ?? '') || a.removeReasonCode === LY_DO_THI_GAN || a.removeReasonCode === 'system_thay_mt' || boTheoThe(a.removeReasonCode, a.removeReasonText));
 
 /**
  * N170: mục bỏ của một việc GVCN — bỏ thẳng ("Bỏ việc…") hay chỉ "Đề nghị bỏ…" (việc hệ thống sinh, người không phải Head / QT); đang chờ Head hoặc việc đã xong

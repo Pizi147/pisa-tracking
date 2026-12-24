@@ -33,7 +33,7 @@ export function useChonBuoc(id: number | null) {
     if (!id || !data || !du || dang) return;
     setDang(true);
     try {
-      const r = await api.post<{ hoanTacGiay: number }>(`/phoi-hop-sos/${id}/mo-tuyen`, { updatedAt: data.updatedAt, bo: buoc.filter((b) => !con(b)).map((b) => ({ kind: b.kind, lyDo: b.thiGan ? '' : chu[b.kind].trim() })) });
+      const r = await api.post<{ hoanTacGiay: number }>(`/phoi-hop-sos/${id}/mo-tuyen`, { updatedAt: data.updatedAt, buoc: buoc.map((b) => b.kind), bo: buoc.filter((b) => !con(b)).map((b) => ({ kind: b.kind, lyDo: b.thiGan ? '' : chu[b.kind].trim() })) });
       toast.hoanTac(t('Đã mở'), () => void api.post(`/phoi-hop-sos/${id}/mo-tuyen/hoan-tac`).then(lamMoi, (e: any) => { toast.push('error', e?.message ?? t('Không lưu được')); lamMoi(); }),
         { key: `mo-tuyen:${id}`, ms: r.hoanTacGiay * 1000 });
       lamMoi();
