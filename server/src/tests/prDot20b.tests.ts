@@ -92,6 +92,7 @@ export async function runPrDot20bTests(t: YThucTestKit) {
   const GVCN = so("SELECT user_id AS id FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'", LOP);
   const QT = so("SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'system_admin' ORDER BY ur.id LIMIT 1");
   const HEAD = P.mbManager.userId as number;
+  const TVV = (await import('../platform/accounts.ts') as any).createAccount(P.admin, { email: `dot20b.tvv${(await import('../platform/accounts.ts') as any).EMAIL_SUFFIX}`, password: 'matkhau-dot20b', fullName: 'Thử D20B TVV', roles: [{ role: 'consultant', branches: ['MB'] }] }).userId as number;
   const VAI = [GVCN, HEAD, QT];
   try {
     await checkAsync('D20B-6 · máy chủ: sửa ô hẹp thì mọi đường KHÔNG gọi lại đều y nguyên (GVCN, Head, Quản trị)', async () => {
@@ -99,15 +100,19 @@ export async function runPrDot20bTests(t: YThucTestKit) {
       const ngoai = [`/students/${sid}/y-thuc?pham-vi=tat-ca`, `/students/${sid}/bai-tren-lop`, ...['overview', 'hv-cu', 'xep-lich', 'diem-theo-luot', 'xoa-ket-thuc', 'bao-cao-ph', 'y-thuc'].map((x) => `/classes/${LOP}/${x}`), `/cases?classId=${LOP}&kemTam=1`];
       const chiNgoaiGhiChu = [`/classes/${LOP}/roster`, `/classes/${LOP}/viec-theo-em?chi=toi`, '/hoc-vien-lop', '/tong-quan', '/my-work'];
       const cu = (await goi(QT, `/students/${sid}`)).j;
+      const ghiChuCu = (conn.prepare('SELECT note FROM students WHERE id = ?').get(sid) as any).note;
       for (const than of [{ note: 'Ghi chú thử đợt 20b' }, { phone: '0912345678' }, { dob: '2009-03-04' }, { email: 'dot20b@example.com' }, { parentName: 'Phụ huynh thử', parentPhone: '0987654321' }]) {
         const ds = 'note' in than ? [...ngoai, ...chiNgoaiGhiChu] : ngoai;
         const a = await chup(VAI, ds);
-        const r = await goi(QT, `/students/${sid}`, 'PATCH', than);
+        /* N412: Ghi chú chỉ TVV sửa; người khác lưu ô khác thì trả lời cũng không kèm Ghi chú. */
+        const r = await goi('note' in than ? TVV : QT, `/students/${sid}`, 'PATCH', than);
+        assert(('note' in (r.j ?? {})) === ('note' in than), `PATCH ${JSON.stringify(than)}: trường note trong trả lời`);
         assert(r.ma === 200, `PATCH ${JSON.stringify(than)}: ${r.ma} ${r.chu.slice(0, 160)}`);
         const lech = doi(a, await chup(VAI, ds));
         assert(!lech.length, `${Object.keys(than)}: ${lech.join(' · ')} đã đổi mà không được gọi lại`);
       }
-      await goi(QT, `/students/${sid}`, 'PATCH', { note: cu.note ?? null, dob: cu.dob ?? '', email: cu.email ?? '' });
+      conn.prepare('UPDATE students SET note = ? WHERE id = ?').run(ghiChuCu, sid);
+      await goi(QT, `/students/${sid}`, 'PATCH', { dob: cu.dob ?? '', email: cu.email ?? '' });
     });
 
     await checkAsync('D20B-7 · máy chủ: ghi kết quả PA Giữ nguyên / Điều chỉnh không đổi hộp duyệt và số chờ duyệt; PA đang có thẻ chờ thì trả lời có `yeuCau` (web vẫn gọi lại)', async () => {

@@ -113,6 +113,15 @@ export function IconMoRong(p: P) {
   );
 }
 
+/** Cờ: đích (Target). */
+export function IconCo(p: P) {
+  return (
+    <svg {...khung(p)}>
+      <path d="M3 10.2V2.2h6L7.5 4.3 9 6.4H3" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /** ↑ lên lớp. */
 export function IconLen(p: P) {
   return (
@@ -170,4 +179,9 @@ export function MuiTenKyVong({ kq }: { kq: 'vuot' | 'bang' | 'duoi' | null }) {
       <span className="sr-only">{ten}</span>
     </span>
   );
+}
+
+/** Khung thoại: dòng này có lời nhận xét. */
+export function IconLoi(p: P) {
+  return <svg {...khung(p)}><path d="M10.5 6a4 4 0 0 1-5.9 3.5L2 10l.55-2.3A4 4 0 1 1 10.5 6z" fill="none" stroke="currentColor" strokeWidth=".9" strokeLinejoin="round" /></svg>;
 }

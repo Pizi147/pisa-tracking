@@ -84,7 +84,7 @@ function BangGvMoi({ ds }: { ds: GvLopMoi[] }) {
   return (
     <section className="flex flex-col gap-2" aria-label={t('GV lớp mới')}>
       <DauMuc chu={t('GV lớp mới')} />
-      <div role="table" aria-label={t('GV lớp mới')} className="overflow-hidden rounded-[10px] border text-sm" style={{ borderColor: 'var(--line)' }}>
+      <div role="table" aria-label={t('GV lớp mới')} className="overflow-hidden rounded-khung border text-sm" style={{ borderColor: 'var(--line)' }}>
         {ds.map((l, i) => (
           <div key={l.lop.id} role="rowgroup" aria-label={l.lop.code}>
             {nhieu && <div role="row" className={`flex min-h-[36px] items-center px-3.5 text-[13px] font-bold ${i ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)', background: 'color-mix(in srgb, var(--surface-2) 60%, transparent)' }}><span role="cell">{l.lop.code}</span></div>}
@@ -122,7 +122,7 @@ function BangEm({ em, hn }: { em: DongEm[]; hn: string }) {
   return (
     <section className="flex flex-col gap-2" aria-label={t('Học viên')}>
       <DauMuc chu={t('Học viên')} phai={<span className="text-[13px] font-medium text-dim">{nhom.length > 1 ? t('{n} HV · {l} lớp', { n: em.length, l: nhom.length }) : t('{n} HV', { n: em.length })}</span>} />
-      <div role="table" aria-label={t('Học viên chuyển lớp')} className="overflow-hidden rounded-[10px] border text-sm" style={{ borderColor: 'var(--line)' }}>
+      <div role="table" aria-label={t('Học viên chuyển lớp')} className="overflow-hidden rounded-khung border text-sm" style={{ borderColor: 'var(--line)' }}>
         <div role="row" className={`grid h-9 items-center gap-x-4 px-3.5 text-xs font-semibold text-faint ${LUOI_EM}`}>
           <span role="columnheader">{t('Học viên')}</span><span role="columnheader">{t('Vào tuần')}</span>
         </div>
@@ -143,7 +143,7 @@ function BangEm({ em, hn }: { em: DongEm[]; hn: string }) {
 function BangDoi({ doi, hn }: { doi: DongDoi[]; hn: string }) {
   if (!doi.length) return null;
   return (
-    <div role="table" aria-label={t('Giáo viên đổi')} className="overflow-hidden rounded-[10px] border text-sm" style={{ borderColor: 'var(--line)' }}>
+    <div role="table" aria-label={t('Giáo viên đổi')} className="overflow-hidden rounded-khung border text-sm" style={{ borderColor: 'var(--line)' }}>
       <div role="row" className={`grid h-9 items-center gap-x-4 px-3.5 text-xs font-semibold text-faint max-sm:hidden ${LUOI_3}`}>
         <span role="columnheader">{t('Môn / kỹ năng')}</span><span role="columnheader">{t('Giáo viên')}</span><span role="columnheader" className="justify-self-end">{t('Hiệu lực')}</span>
       </div>

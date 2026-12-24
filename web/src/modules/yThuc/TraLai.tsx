@@ -5,7 +5,7 @@ import { Truong, useNhap } from '../../ui/KhungPanel.tsx';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { DsLichSu } from '../../ui/LichSuThayDoi.tsx';
-import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, chuTron, hanTraLai, mucHan, nhanLichSuViPham, ngayNgan, tenMon, type ViolationCategory } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, chuTron, hanTraLai, mucHan, nhanLichSuViPham, ngayNgan, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongViPham, DsViPham } from './DongViPham.tsx';
 import { DauQuaHan, GioHan, LOP_MUC_HAN, NhanChoGv } from '../../ui/Nhan.tsx';
@@ -132,7 +132,7 @@ export function DaiChoGvSua({ y, moTa, hn, onRut }: { y: TraLaiMo; moTa: string;
   const { gioNay } = useNgayNghiepVu();
   const muc = hn ? mucHan(y.han, hn, y.gio, gioNay) : 'xa', qua = muc === 'qua';
   return (
-    <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-[10px] border px-3 py-2.5 text-sm ${qua ? 'border-late-line bg-late-bg' : 'bg-doing-bg'}`}
+    <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-khung border px-3 py-2.5 text-sm ${qua ? 'border-late-line bg-late-bg' : 'bg-doing-bg'}`}
       style={qua ? undefined : { borderColor: 'var(--line-strong)' }}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
         <b className="font-bold">{y.nhan ?? t('Chờ GV sửa')}</b>
@@ -190,7 +190,7 @@ export function DsViPhamBaoPh({ viPham, mo: dsMo, coTheTraLai, hn, onTraLai, moS
   return (
     <DsViPham>
       {viPham.map((x) => (
-        <DongVp key={x.id} x={x} mo={dangMo(x)} gon={!tay.has(x.id)} cho={dsMo.find((y) => y.violationId === x.id) ?? null} hn={hn}
+        <DongVp key={x.id} x={x} mo={dangMo(x)} cho={dsMo.find((y) => y.violationId === x.id) ?? null} hn={hn}
           traLaiDuoc={(typeof coTheTraLai === 'function' ? coTheTraLai(x.id) : coTheTraLai) && !dsMo.some((y) => y.violationId === x.id)} dangNhap={nhap === x.id}
           onBam={() => setTay((m) => new Map(m).set(x.id, !dangMo(x)))} onNhap={(b) => setNhap(b ? x.id : null)}
           onTraLai={async (lyDo) => { await onTraLai(x.id, lyDo); setNhap(null); }} />
@@ -228,53 +228,43 @@ function DamSo({ chu }: { chu: string }) {
 }
 /**
  * TỆP CỦA MỘT VI PHẠM (PR-2b, mockup v23 P1 `.vpd-ct .tep`) — chỉ gắn khi dòng đang mở → một GET `/attachments` mỗi lần người dùng mở (đường sẵn có,
- * quyền = quyền xem bản ghi chủ ở máy chủ). Không có tệp → không vẽ dòng "Tệp".
+ * quyền = quyền xem bản ghi chủ ở máy chủ). Không có tệp thì không vẽ gì.
  */
 function TepViPham({ id }: { id: number }) {
   const { data, error, reload } = useApi<{ rows: { id: number; kind: 'file' | 'link'; displayName: string; href: string }[] }>(`/attachments?ownerType=violation&ownerId=${id}`, [id]);
   if (!error && (!data || !data.rows.length)) return null;
-  return <>
-    <dt>{t('Tệp')}</dt>
-    <dd className="m-0 flex flex-wrap gap-x-3 gap-y-1">{error
+  return (
+    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">{error
       ? <span className="text-[13px] text-dim">{t('Không tải được tệp')} · <button type="button" className="link appearance-none border-0 bg-transparent p-0 font-semibold" onClick={reload}>{t('Thử lại')}</button></span>
       : data!.rows.map((r) => r.kind === 'link'
         ? <a key={r.id} className="link break-all" href={r.href} target="_blank" rel="noopener noreferrer">{r.displayName}</a>
-        : <a key={r.id} className="link break-all" href={r.href} download>{r.displayName}</a>)}</dd>
-  </>;
+        : <a key={r.id} className="link break-all" href={r.href} download>{r.displayName}</a>)}</div>
+  );
 }
 
-function DongVp({ x, mo, gon, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTraLai }: {
-  x: ViPhamBaoPh; mo: boolean; gon: boolean; cho: TraLaiMo | null; hn: string; traLaiDuoc: boolean; dangNhap: boolean;
+function DongVp({ x, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTraLai }: {
+  x: ViPhamBaoPh; mo: boolean; cho: TraLaiMo | null; hn: string; traLaiDuoc: boolean; dangNhap: boolean;
   onBam: () => void; onNhap: (b: boolean) => void; onTraLai: (lyDo: string) => Promise<void>;
 }) {
   const ngayHan = useNgayHan();
   const nut = traLaiDuoc && <button type="button" className="btn btn-sm min-h-[44px] shrink-0 sm:min-h-[30px]" aria-expanded={dangNhap} onClick={() => onNhap(!dangNhap)}>{t('Trả lại')}</button>;
   const the = cho ? <TheChoGv chu={cho.nhan} /> : x.daSua ? t('đã sửa') : undefined;
   return (
-    <DongViPham v={x} ngay={ngayHan(x.ngay)} tienTo={x.nhom?.split(',').map((c) => dich(VIOLATION_CATEGORY_LABEL[c as ViolationCategory] ?? c)).join(' · ')}
-      nguoi={x.nguoiGhi} nhan={the} nut={nut} dangMo={mo} onMo={onBam} chiTiet={<ChiTietVp x={x} cho={cho} hn={hn} gon={gon} />}>
+    <DongViPham v={x} ngay={ngayHan(x.ngay)} gioGhi={x.ghiLuc ? lucVn(x.ghiLuc) : undefined} tienTo={x.nhom?.split(',').map((c) => dich(VIOLATION_CATEGORY_LABEL[c as ViolationCategory] ?? c)).join(' · ')}
+      nguoi={x.nguoiGhi} nhan={the} nut={nut} dangMo={mo} onMo={onBam} chiTiet={<ChiTietVp x={x} cho={cho} hn={hn} />}>
       {dangNhap && <KhoiTraLai khoa={String(x.id)} veAi={x.nguoiGhi ?? null} hn={hn} onHuy={() => onNhap(false)} onGui={onTraLai} />}
     </DongViPham>
   );
 }
-/** Phần mở của dòng: Ngày · người ghi · Mô tả (tách câu, đậm số) · Tệp · Lịch sử (nhóm và tên đã có ở dòng). `gon` (N313 ①, mở sẵn chưa bấm): bỏ dòng Ngày · người ghi (dòng đã có). */
-function ChiTietVp({ x, cho, hn, gon = false }: { x: ViPhamBaoPh; cho: TraLaiMo | null; hn: string; gon?: boolean }) {
-  const ngayHan = useNgayHan();
+/** Phần mở của dòng: Mô tả (tách câu, đậm số), Tệp, Lịch sử. Không nhãn, không nhắc lại ngày và người ghi (N412: dòng đã có, giờ ghi hiện khi rê vào ngày). */
+function ChiTietVp({ x, cho, hn }: { x: ViPhamBaoPh; cho: TraLaiMo | null; hn: string }) {
   const d = useDichGop([
     { chu: x.ten, nguon: { bang: 'violations', id: x.id, cot: 'ten' } },
     { chu: x.moTa, nguon: { bang: 'violations', id: x.id, cot: 'mo_ta' } },
   ]);
   return <>
-    <dl className="m-0 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 max-sm:grid-cols-1 max-sm:gap-y-0.5 [&>dt]:text-[13px] [&>dt]:text-dim max-sm:[&>dt:not(:first-child)]:mt-1.5">
-      {!gon && <><dt>{t('Ngày · người ghi')}</dt>
-      <dd className="m-0 tabular-nums"><b className="font-semibold">{x.ghiLuc ? lucVn(x.ghiLuc) : ngayHan(x.ngay)}</b>
-        {x.nguoiGhi && <> · <b className="font-semibold">{x.nguoiGhi}</b></>}{(x.skills?.length || x.skill) && <> · {t('buổi {mon}', { mon: (x.skills?.length ? x.skills : [x.skill!]).map((m) => tenMon(null, m)).join(' · ') })}</>}</dd></>}
-      {x.moTa.trim() && <>
-        <dt>{t('Mô tả')}</dt>
-        <dd className="m-0 grid gap-1 break-words leading-relaxed">{chuTron(d.chu(1)) === d.chu(1) ? cauVa(d.chu(1)).map((c, i) => <span key={i}><DamSo chu={c} /></span>) : <span><ChuNhe chu={d.chu(1)} /></span>/* N174: có định dạng → hiện như mọi Mô tả */}<span><NutDichGop d={d} /></span></dd>
-      </>}
-      {x.soTep !== 0 && <TepViPham id={x.id} />}
-    </dl>
+    {x.moTa.trim() && <div className="grid gap-1 break-words">{chuTron(d.chu(1)) === d.chu(1) ? cauVa(d.chu(1)).map((c, i) => <span key={i}><DamSo chu={c} /></span>) : <span><ChuNhe chu={d.chu(1)} /></span>/* N174: có định dạng → hiện như mọi Mô tả */}<span><NutDichGop d={d} /></span></div>}
+    {x.soTep !== 0 && <TepViPham id={x.id} />}
     {(x.daSua || cho) && <LichSuViPham id={x.id} hn={hn} />}
   </>;
 }

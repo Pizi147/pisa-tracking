@@ -562,7 +562,7 @@ function DongKyNangHop({ k, o, moi, loai, d, noiBat, khaiGiang, tongTuan, onTuan
             {!m.duoc && m.viSao && <span id={`ly-do-${k}-${m.muc}`} role="tooltip" className="bong-nut-chu">{m.viSao}</span>}
           </span>
         ))}
-        <MenuDong luonHien lopNut={`${NUT_BA_CHAM_DAU} h-[30px] w-9 max-sm:h-11 max-sm:w-11`} nhan={t('Thao tác khác · {skillLabel}', { skillLabel: ten })} muc={muc3.map((m) => ({
+        <MenuDong luonHien lopNut={`${NUT_BA_CHAM_DAU} h-7 w-9 max-sm:h-11 max-sm:w-11`} nhan={t('Thao tác khác · {skillLabel}', { skillLabel: ten })} muc={muc3.map((m) => ({
           key: m.muc, nhan: CHU_MUC_HOP[m.muc], nguyHiem: m.muc === 'huy-diem', tat: !m.duoc, title: m.viSao ?? undefined, onChon: () => onMuc(m.muc),
         }))} />
       </div>

@@ -721,8 +721,8 @@ function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean
   return <>
     {sos > 0 && !laCon && <NhanSos muc={sos} />}
     {!sos && it.level && (it.level.tone as string) !== 'neutral' && !mucSosTheoNhan(it.level.text) && <Level tone={it.level.tone}>{dich(it.level.text)}</Level>}
-    {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý: viền đứt như "Dự kiến", bậc đang có viền liền. */}
-    {it.bac && (it.group === 'yt_xu_ly' && it.actionLabel === 'Ghi nhận / Xử lý'
+    {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý: viền đứt như "Dự kiến", bậc đang có viền liền. Dòng "n HV" (N409) hỏi các việc bên trong: chữ nút của nó là số HV. */}
+    {it.bac && (it.group === 'yt_xu_ly' && (it.gopHien ? it.con! : [it]).every((x) => x.actionLabel === 'Ghi nhận / Xử lý')
       ? <span className="cv-nhan cv-nhan-dk" title={t('Bậc nếu xử lý')}><span className="sr-only">{t('Bậc nếu xử lý')} </span>{bacDu(it.bac)}</span>
       : <span className="cv-nhan cv-nhan-bac" title={t('Bậc vi phạm')}>{bacDu(it.bac)}</span>)}
     {it.coNhap && <i className="cv-dau-nhap" role="img" aria-label={t('Có nháp')} title={t('Có nháp')} />}
@@ -735,7 +735,7 @@ function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean
 const DauXong = ({ daXong }: { daXong: boolean; gach?: boolean }) => (daXong ? <span aria-hidden className="cvA-dx-dau">✓</span> : null);
 
 /** MỘT DÒNG (mọi loại việc, mọi vai) — CV-1 (mockup v30 `.v`): Lớp · HV · Chi tiết · (Phụ trách) · Hạn. */
-function DongA({ it, ghiLoai, mk, ghiMuc = false, cha, ...dong }: ChungDong & { it: WorkItem; ghiLoai: boolean; /** N409: dòng một HV trong nhóm "n HV" — chữ dòng nhóm đã ghi (tên việc, lý do) thì dòng này không ghi lại. */ cha?: readonly string[]; /** Mã mục chứa dòng — đề mục đã nói gì thì dòng không ghi lại. */ mk: string; /** N337: đề mục là khoảng hạn — dòng tự ghi tên mục. */ ghiMuc?: boolean }) {
+function DongA({ it, ghiLoai, mk, ghiMuc = false, cha, ...dong }: ChungDong & { it: WorkItem; ghiLoai: boolean; /** N409: dòng một HV trong nhóm "n HV" — chữ dòng nhóm đã ghi (tên việc, lý do, bậc) thì dòng này không ghi lại. */ cha?: readonly string[]; /** Mã mục chứa dòng — đề mục đã nói gì thì dòng không ghi lại. */ mk: string; /** N337: đề mục là khoảng hạn — dòng tự ghi tên mục. */ ghiMuc?: boolean }) {
   /* YT-3 (N91, mockup v30 b4): việc chính "SOS · {HV}" — việc con của người xem LỒNG SẴN dưới dòng (không bung / gập); bấm dòng mở panel việc chính. */
   const laCha = it.key.startsWith('sos_cha:');
   const [moDong, setMo] = useState(laCha);
@@ -793,7 +793,7 @@ function DongA({ it, ghiLoai, mk, ghiMuc = false, cha, ...dong }: ChungDong & { 
             <DauXong daXong={daXong} /><span>{laTenViec ? tenNut : <TenGon ten={(motEm ? tenEm : tenNut) ?? ''} />}</span>{con && !laCha && <MuiXo />}
           </button>
           {dotBc && it.contextLabel && <small className="cvA-ma">{it.contextLabel}</small>}
-          <NhanDong it={it} daXong={daXong} />
+          <NhanDong it={it.bac && cha?.includes(it.bac) ? { ...it, bac: undefined } : it} daXong={daXong} />
         </span>
         {dotBc ? <span className="cvA-ct">{t('Theo dõi {ten}', { ten: dich(it.tieuDe) })}</span> : <span className="cvA-ct" title={kt ? ghepChu([...ct, kt]) : chu}>
           <OChiTiet it={it} chu={chu} diem={diem} tenO={tenViecKl || !!cha} mk={mk} ghiMuc={ghiMuc && !cha} />
@@ -807,7 +807,7 @@ function DongA({ it, ghiLoai, mk, ghiMuc = false, cha, ...dong }: ChungDong & { 
       {con && mo && !laCha && (
         <ul id={maDs} className="cvA-sub cvA-con" aria-label={dich(it.tieuDe)}>
           {/* N409: HV trong nhóm vẽ bằng chính dòng một HV (đủ nhãn, "Chờ GV sửa", đổi người, "›"). */}
-          {con.map((x) => <li key={x.key} className="cvA-sub">{it.gopHien ? <DongA it={x} mk={mk} ghiLoai={ghiLoai} ghiMuc={ghiMuc} cha={kt ? [...ct0, kt] : ct0} {...dong} />
+          {con.map((x) => <li key={x.key} className="cvA-sub">{it.gopHien ? <DongA it={x} mk={mk} ghiLoai={ghiLoai} ghiMuc={ghiMuc} cha={[...ct0, kt, it.bac].filter((c) => c != null)} {...dong} />
             : <DongCon it={x as WorkItem & { conTen: string; conPhu: string }} mk={mk} ghiLoai={ghiLoai} {...dong} />}</li>)}
         </ul>
       )}

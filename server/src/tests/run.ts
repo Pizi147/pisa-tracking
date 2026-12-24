@@ -79,7 +79,7 @@ const THOI_GIAN_MS: Record<string, number> = {
   prS5fA: 400, prLuiA2: 400, prOv5a: 400, prOv8a: 400, prUx2: 400, prOv13f: 400, prOv15h2: 400, prLtSv: 400, prCvLoi: 400, prUiCvTvv: 400,
   prUiHvLop: 400, prViecDungVai: 400, prS2LichKyNang: 400, prTdHvl2: 400, prOv11f: 300, prHsm: 300, prUxfB: 300, prDonB: 300, prQu: 300, prGva: 300, prK26: 300,
   fixChotLenFt: 300, prMtGon: 300, prVn3: 300, prVn4: 300, prOv3a: 300, prOv7b: 300, prOv11e: 300, prOv11b: 300, prOv11d: 300, prOv12h: 300,
-  prOv13e: 300, prHf: 300, prOv13d: 300, prOv13c: 300, prOv13l: 300, prOv15d: 300, prTu: 300, mtTrangThai: 300, prNenTypoMau: 300, prChuThi: 300,
+  prOv13e: 300, prHf: 300, prOv13d: 300, prOv13c: 300, prOv13l: 300, prOv15d: 300, prTu: 300, mtTrangThai: 300, prNenTypoMau: 300, hoSoCatLoTrinh: 50, prChuThi: 300,
   prUiTongQuan: 300, prCuoiKhoa: 300, prMonDangKy: 300, prPilotCase: 300, prRaLuong: 300, yThucGon: 200, prLop: 200, thanhPhanChung: 200,
   prS5fb: 200, prNt: 200, prLuiA1: 200, prViecNho: 200, prN244: 200, prTen: 200, prVn5: 200, prOv1a: 200, prOv2b: 200, prOv3b: 200, prOv1b: 200, prOv1c: 200,
   prOv7a: 200, prOv9: 200, prOv14b: 200, prOv14a: 200, prTub: 200, prSvSo3: 200, prUiChamTest: 200, prUiConLai: 200, prMtDem: 200, prDich: 200,
@@ -10561,6 +10561,9 @@ const { runPrDot10Tests } = bocTep('prDot10', await import('./prDot10.tests.ts')
 await runPrDot10Tests({ check, assert, assertThrows, conn, P } as any);
 const { runPrCongViecMoiTests } = bocTep('prCongViecMoi', await import('./prCongViecMoi.tests.ts'));
 await runPrCongViecMoiTests({ check, assert, assertThrows, conn, P, TODAY } as any);
+// N373 phần 5: bảng Hành trình xếp Case, Ý thức theo từng Mock Test
+const { runHoSoCatLoTrinhTests } = bocTep('hoSoCatLoTrinh', await import('./hoSoCatLoTrinh.tests.ts'));
+await runHoSoCatLoTrinhTests({ check, assert } as any);
 /* Đợt 15 (N361, N368, N370): mã đăng ký / quên mật khẩu, thư nhắc thứ Hai, kỹ năng chỉ cho GV. */
 const { runPrDot15Tests } = bocTep('prDot15', await import('./prDot15.tests.ts'));
 await runPrDot15Tests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);

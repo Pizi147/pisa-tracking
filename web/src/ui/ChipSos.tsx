@@ -58,7 +58,7 @@ export function ChipSos({ muc, kyNang, hienKyNang = true, tam, dot, ten, thuong,
       </button>
       {cho && createPortal(
         <span ref={hop} id={idHop} role="dialog" aria-label={g.tieuDe} tabIndex={-1} style={cho}
-          className="fixed z-50 flex flex-col gap-1.5 rounded-[10px] border border-[color:var(--line-strong)] bg-[color:var(--surface)] px-3.5 py-3 text-left text-[13px] font-normal normal-case leading-[1.45] tracking-normal text-dim shadow-xl">
+          className="fixed z-50 flex flex-col gap-1.5 rounded-khung border border-[color:var(--line-strong)] bg-[color:var(--surface)] px-3.5 py-3 text-left text-[13px] font-normal normal-case leading-[1.45] tracking-normal text-dim shadow-xl">
           <span className="text-[13px] font-bold text-slate-100">{g.tieuDe}</span>
           <span className="text-[14px] font-semibold text-slate-100">{g.ketLuan}</span>
           {g.phu && <span>{g.phu}</span>}

@@ -45,7 +45,7 @@ export async function runPrFormPaGonTests(t: YThucTestKit) {
   check('FPG-4 · web: Kết quả PA Tutor — "Đánh giá tutor" gập mặc định (mở sẵn khi đã có đánh giá); Quyết định chọn sẵn Giữ nguyên (XM-2)', () => {
     const goc = join(process.cwd(), 'web/src/modules/cases');
     const bt = readFileSync(join(goc, 'BuoiTutorO.tsx'), 'utf8');
-    assert(/<details className="group rounded-\[10px\] border"[^>]*open=\{coGi \|\| undefined\}/.test(bt) && bt.includes("t('Đánh giá tutor')"), 'Đánh giá tutor gập');
+    assert(/<details className="group rounded-khung border"[^>]*open=\{coGi \|\| undefined\}/.test(bt) && bt.includes("t('Đánh giá tutor')"), 'Đánh giá tutor gập');
     const cn = readFileSync(join(goc, 'CapNhatTuan.tsx'), 'utf8');
     assert(cn.includes("useState<PlanDecision | ''>(g?.decision ?? (pa.lanCuoi ? '' : 'keep'))"), 'Quyết định mặc định Giữ nguyên');
   });

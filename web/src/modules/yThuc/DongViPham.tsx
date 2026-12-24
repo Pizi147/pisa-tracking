@@ -30,8 +30,8 @@ export function NhomViPham({ ten, so, cho }: { ten: string; so: number; cho?: bo
  * `ngay` đã định dạng · `truoc`: ô tích (chỉ chọn) · `tienTo`: loại, hàng trên cạnh chip kỹ năng · `nhan`: nhãn ngắn ngay sau tên · `duoi`: câu dài dưới tên · `nut`: cột cuối ·
  * `chiTiet`: phần mở riêng của nơi gọi (thay Mô tả) · `dangMo` + `onMo`: nơi gọi giữ dòng nào mở · `children`: khối dưới dòng (ô trả lại, ô sửa).
  */
-export function DongViPham({ v, ngay, truoc, nguoi, nhan, nut, duoi, tienTo, bo = false, nhat = false, chiTiet, moSan = false, dangMo, onMo, children }: {
-  v: { id: number; ten: string; moTa: string; skill: string | null; /** N82 */ skills?: readonly string[] }; ngay: string;
+export function DongViPham({ v, ngay, gioGhi, truoc, nguoi, nhan, nut, duoi, tienTo, bo = false, nhat = false, chiTiet, moSan = false, dangMo, onMo, children }: {
+  v: { id: number; ten: string; moTa: string; skill: string | null; /** N82 */ skills?: readonly string[] }; ngay: string; /** N412: giờ ghi, hiện khi rê vào ngày. */ gioGhi?: string;
   truoc?: ReactNode; nguoi?: string | null; nhan?: ReactNode; nut?: ReactNode; duoi?: ReactNode; chiTiet?: ReactNode; /** Khối chỉ có một dòng: mở sẵn. */ moSan?: boolean; dangMo?: boolean; onMo?: () => void; children?: ReactNode;
   tienTo?: string;
   /** N158 (mockup v35 v3): dòng bị bỏ tích khi xử lý — ngày + tên mờ, tên gạch (câu dưới tên nói đi đâu, không chỉ bằng màu). */ bo?: boolean;
@@ -39,6 +39,7 @@ export function DongViPham({ v, ngay, truoc, nguoi, nhan, nut, duoi, tienTo, bo 
 }) {
   const [moRieng, setMo] = useState(moSan);
   const mo = dangMo ?? moRieng;
+  const bam = onMo ?? (() => setMo((x) => !x));
   const idChiTiet = useId();
   const d = useDichGop([
     { chu: v.ten, nguon: { bang: 'violations', id: v.id, cot: 'ten' } },
@@ -50,11 +51,11 @@ export function DongViPham({ v, ngay, truoc, nguoi, nhan, nut, duoi, tienTo, bo 
     <li className={`vp-dong${bo ? ' bo' : ''}${nhat ? ' nhat' : ''}`}>
       <div className="vp-hang">
         {truoc && <span className="vp-tich">{truoc}</span>}
-        <span className="vp-ngay">{ngay}</span>
+        <span className="vp-ngay" title={gioGhi} onClick={gioGhi ? bam : undefined}>{ngay}</span>
         <div className="vp-nd">
           {(mon.length > 0 || loai) && <div className="vp-loai">{mon.length > 0 && <span className="sr-only">{t('Môn')} </span>}{mon.map((m) => <span key={m} className="vp-kn">{m}</span>)}{loai && <span>{loai}</span>}</div>}
           {/* Vùng bấm phủ cả dòng (`.vp-ten::before`); ô tích và nút nằm trên nó. */}
-          <button type="button" className="vp-ten" aria-expanded={mo} aria-controls={mo ? idChiTiet : undefined} onClick={onMo ?? (() => setMo((x) => !x))}>
+          <button type="button" className="vp-ten" aria-expanded={mo} aria-controls={mo ? idChiTiet : undefined} onClick={bam}>
             <span>{d.chu(0).trim() || t('Vi phạm')}</span>{/* GV-2 (PTA rà #1930): "▾" ở chữ 12 px vẽ thành "-" (đọc như dấu gạch thừa) → SVG nét mảnh, dính chữ cuối. */}
             <svg aria-hidden width="8" height="5" viewBox="0 0 8 5" fill="none" stroke="currentColor" strokeWidth="1.5" className={mo ? 'rotate-180' : undefined}><path d="M1 1l3 3 3-3" /></svg>
           </button>
@@ -66,12 +67,9 @@ export function DongViPham({ v, ngay, truoc, nguoi, nhan, nut, duoi, tienTo, bo 
       </div>
       {mo && (
         <div id={idChiTiet} className="vp-mo">
-          {chiTiet ?? <>
-            <span className="vp-cot-chu">{t('Mô tả')}</span>
-            <div className="break-words">
-              {v.moTa.trim() ? <ChuNhe chu={d.chu(1)} /> : <span className="text-dim">{t('Không có mô tả thêm')}</span>}{' '}<NutDichGop d={d} />
-            </div>
-          </>}
+          {chiTiet ?? <div className="break-words">
+            {v.moTa.trim() ? <ChuNhe chu={d.chu(1)} /> : <span className="text-dim">{t('Không có mô tả thêm')}</span>}{' '}<NutDichGop d={d} />
+          </div>}
         </div>
       )}
       {children && <div className="vp-them">{children}</div>}

@@ -152,15 +152,12 @@ async function runTask13(t: YThucTestKit, d: any) {
     assert(d.soSanhLop({ code: 'MB FT 9' }, { code: 'MB FT 10' }) < 0, 'soSanhLop');
   });
 
-  check('S6F-b (13) · chữ theo mockup 24 D1 / 26: ghim chương "Progress Test · 3/4 môn"; chân "Lên FT + bổ trợ S"; chú giải "dự kiến"; ô Sắp tới HV Tạm dừng "giữ lịch · Quản lý dời nếu cần"', () => {
+  check('S6F-b (13) · chữ theo mockup 24 D1 / 26: ghim chương "Progress Test · 3/4 môn"; chân "Lên FT + bổ trợ S"; ô Sắp tới HV Tạm dừng "giữ lịch · Quản lý dời nếu cần"', () => {
     const g = d.nhanGhim({ cheDo: 'ratio', attemptNo: 1, kind: 'progress', overall: null, sosLevel: 1, soDat: 3, soYeuCau: 4, soCoDiem: 4 });
     assert(g.chuong === 'Progress Test · 3/4 môn' && g.chu === 'Progress · 3/4 môn đạt', JSON.stringify(g));
     assert(/nhanGhim\([^)]*\)[\s\S]{0,700}nh\.chuong \?\? nh\.chu/.test(doc('web/src/modules/students/ChuongLop.tsx')), 'ChuongLop dùng nhãn chương');
     assert(d.chuLen({ ft: true, ct: null }, { soBuoi: 4, soTuan: 2, theoMon: true, mon: ['speaking'] }, 'BE') === 'Lên FT + bổ trợ S', d.chuLen({ ft: true, ct: null }, { soBuoi: 4, soTuan: 2, theoMon: true, mon: ['speaking'] }, 'BE'));
     assert(d.chuLen({ ft: false, ct: 'BE' }, null, 'FOU') === 'Lên BE' && d.chuLen(null, null, 'FOU') === 'Lên lớp sau', 'không bổ trợ');
-    const hj = doc('web/src/modules/students/HanhTrinh.tsx');
-    /* U07 (mockup audit 03/11 `.chu-giai`): chú giải 6 mục ở chân thẻ — ghim dự kiến tự nói bằng viền đứt, không mục riêng. */
-    assert(!hj.includes("'đợt Test chưa có điểm'") && /t\('PA chờ xác nhận'\)/.test(hj), 'chú giải mục 8');
     const o = d.oSapToi({ ketLuan: null, sauCuoiKhoa: null, next: { dau: 'MT3', attemptNo: 3, tuan: '2026-10-19', kyVong: 6, soPhan: 4, final: false }, ratio: false, kck: false, bacKe: null, homNay: '2026-09-14', tamDung: true });
     assert(o.gt === 'MT3 · W4 OCT' && o.phu === 'giữ lịch · Head dời nếu cần', JSON.stringify(o));
   });
@@ -434,7 +431,7 @@ async function runTask7(t: YThucTestKit, d: any) {
     } finally { xoaNhatKy(ids); }
   });
 
-  check('S6F-b (7) · mốc điểm mang kind + classId từ máy chủ; lượt lớp thường → /luot-test/ (HSL-LT; kể cả chưa xếp tuần); web duongMoc đọc mốc, không tra ghim', () => {
+  check('S6F-b (7) · mốc điểm mang kind + classId từ máy chủ; lượt lớp thường → /luot-test/ (HSL-LT; kể cả chưa xếp tuần); web mở đúng trang của lượt', () => {
     const th = get(`SELECT e.student_id id FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN students s ON s.id = e.student_id
        WHERE c.is_fast_track = 0 AND e.status = 'active' AND s.id <= ? AND EXISTS (SELECT 1 FROM assessment_attempts a JOIN assessment_scores sc ON sc.attempt_id = a.id WHERE a.class_id = c.id AND a.student_id = s.id)
        ORDER BY s.id LIMIT 1`, seedMax.students);
@@ -444,8 +441,8 @@ async function runTask7(t: YThucTestKit, d: any) {
     assert(diem.length && diem.every((m: any) => m.classId && m.kind), `mốc thiếu kind/classId: ${JSON.stringify(diem.slice(0, 2))}`);
     const moc = d.chuoiDiem(h.hop.find((x: any) => x.diem.length).diem, 'ratio', false);
     assert(moc.every((m: any) => m.classId && m.kind) && d.duongDotTest({ id: moc[0].attemptId, kind: moc[0].kind, classId: moc[0].classId }, 'listening').startsWith('/luot-test/'), JSON.stringify(moc[0]));
-    const tsx = doc('web/src/modules/students/HanhTrinh.tsx');
-    assert(/duongDotTest\(\{ id: m\.attemptId, kind: m\.kind \?\? null, classId: m\.classId \?\? null \}/.test(tsx) && !/ghim\.find\(\(x\) => x\.attemptId === attemptId\)/.test(tsx), 'duongMoc đọc kind/classId của mốc');
+    /* 23/12: bảng Hành trình mở phiếu bằng `attemptHref` của chính lượt; chương theo lớp vẫn đọc kind / classId của mốc. */
+    assert(doc('web/src/modules/students/hoSo/oDiem.tsx').includes('to={attemptHref(a)}') && doc('web/src/modules/students/ChuongLop.tsx').includes('duongDotTest({ id: g.attemptId, kind: g.kind, classId: g.classId })'), 'mốc điểm phải mở đúng trang của lượt');
   });
 
   check('S6F-b (7) · số câu hanhTrinhHocVien không tăng theo số lộ trình thiếu programme_code (3 lộ trình cũ NULL)', () => {
@@ -535,8 +532,9 @@ async function runTask6(t: YThucTestKit, d: any) {
   });
 
   check('S6F-b (6) · web: ba nơi hiện chữ qua chuTuanHoc(…, dangDung); Ngăn Case, hàng Case/PA bảng kỹ năng, thẻ PA Ngăn Case: HV Tạm dừng → mọi hạn thành nhãn Tạm dừng', () => {
-    for (const f of ['web/src/modules/students/DauHoSo.tsx', 'web/src/modules/students/ChuyenLopPanel.tsx']) {   // P9b R5.3: TransitionPanel đã gỡ
-      assert(/chuTuanHoc\([^)]*\.dangDung\)/.test(doc(f)), `${f}: chưa truyền dangDung`);
+    /* N373: tuần học của hồ sơ HV dời từ DauHoSo lên tab lộ trình (StudentDetailPage). */
+    for (const f of ['web/src/modules/students/StudentDetailPage.tsx', 'web/src/modules/students/ChuyenLopPanel.tsx']) {   // P9b R5.3: TransitionPanel đã gỡ
+      assert(/chuTuanHoc\([^)]*\.dangDung\)|\.dangDung \? chuTuanHoc\([^)]*, true\)/.test(doc(f)), `${f}: chưa truyền dangDung`);
     }
     const ngan = doc('web/src/modules/students/NganCase.tsx');
     /* CASE-PA-UI (v16): đầu panel chỉ một chip hạn của việc tiếp (không còn dòng "hạn báo kết quả" của cả Case). */

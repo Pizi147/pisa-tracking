@@ -35,7 +35,7 @@ export async function runPrTkDuKyNangTests(t: { check: any; assert: any; conn: a
   });
 
   check('TKK-3 · một số liệu một cách hiện (PTA 12/11): bảng MT hồ sơ HV, Tổng kết lộ trình, Tổng kết lớp đều lấy W1 · W2 qua diemW12', () => {
-    for (const tep of ['web/src/modules/students/StudentDetailPage.tsx', 'web/src/modules/students/NganTongKet.tsx', 'server/src/loTrinh/tongKet.ts']) {
+    for (const tep of ['web/src/modules/students/hoSo/duLieuKn.ts', 'web/src/modules/students/NganTongKet.tsx', 'server/src/loTrinh/tongKet.ts']) {
       assert(/diemW12\(/.test(fs.readFileSync(path.join(REPO, tep), 'utf8')), `${tep} chưa dùng diemW12`);
     }
   });

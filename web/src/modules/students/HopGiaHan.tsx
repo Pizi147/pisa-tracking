@@ -16,7 +16,7 @@ export type HanSauThi = { cycleId: number; han: string | null; gio?: string | nu
 
 /**
  * HỘP GIA HẠN SAU THI (OV-13q, mẫu "Dời hạn chấm" + hộp nhỏ "Kết thúc PA"): Hạn mới (ô gõ được + lịch, mặc định hạn đang áp dụng + 7) · Lý do tuỳ chọn ·
- * Lưu / Bỏ gia hạn (khi đã gia hạn). Hộp nhỏ (`Modal`) trong panel đang mở — không đóng, không phủ panel (6c lỗi 9). Máy chủ kiểm lại (hạn trước hôm nay → câu lỗi hiện trong hộp, giữ chữ).
+ * Lưu / Bỏ gia hạn (khi đã gia hạn). Hộp cạnh ngày hạn vừa bấm (`Modal` có `neo`, v60 B1) — không đóng, không phủ panel (6c lỗi 9). Máy chủ kiểm lại (hạn trước hôm nay → câu lỗi hiện trong hộp, giữ chữ).
  */
 export function HopGiaHan({ x, hocVien, lop, onClose, onDone }: { x: HanSauThi; hocVien?: string | null; lop?: string | null; onClose: () => void; onDone?: () => void }) {
   const toast = useToast();
@@ -44,7 +44,7 @@ export function HopGiaHan({ x, hocVien, lop, onClose, onDone }: { x: HanSauThi; 
   const dong = () => { if (busy) return; if (lyDo.trim()) setHoi(true); else onClose(); };
   const ngu = [hocVien, lop].filter(Boolean).join(' · ');
   return (
-    <Modal open onClose={dong} width="max-w-[440px]" z="z-[60]"
+    <Modal open onClose={dong} width="max-w-[440px]" z="z-[60]" neo={{ rong: 400, nhan: t('Gia hạn') }}
       title={<>{t('Gia hạn')}{ngu && <span className="ml-2 font-normal text-slate-400">{ngu}</span>}</>}
       footer={<>
         <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={dong} disabled={busy}>{lyDo.trim() ? t('Huỷ thay đổi') : t('Đóng')}</button>

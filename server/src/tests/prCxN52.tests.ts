@@ -105,16 +105,15 @@ export async function runPrCxN52Tests(t: YThucTestKit) {
     const cxCp = await vao(idCxCp); const cxAll = await vao(idCxAll); const ql = await vao(P.cpManager.userId);
     /* `/my-work` gửi DÒNG (`dong`, dòng gộp kèm `con`), không gửi `items`. */
     const phang = (w: any): any[] => (w?.dong ?? []).flatMap((d: any) => [d, ...(d.con ?? [])]);
-    const ghiChu = (id: number) => (one('SELECT note FROM students WHERE id = ?', id)?.note ?? '') as string;
 
     await checkAsync('N52-3 · sửa HV qua HTTP: CX CP HV CP 200, HV MB 403 (cả xem); CX toàn hệ thống HV MB 200', async () => {
-      let r = await goi('PATCH', `/students/${emCp.id}`, cxCp, { note: `${ghiChu(emCp.id)} · N52` });
+      let r = await goi('PATCH', `/students/${emCp.id}`, cxCp, { phone: '0912000333' });
       assert(r.status === 200, `CX CP sửa HV CP: ${r.status} ${r.json?.error}`);
-      r = await goi('PATCH', `/students/${emMb.id}`, cxCp, { note: 'N52 ngoài chi nhánh' });
+      r = await goi('PATCH', `/students/${emMb.id}`, cxCp, { phone: '0912000333' });
       assert(r.status === 403, `CX CP sửa HV MB: ${r.status}`);
       r = await goi('GET', `/students/${emMb.id}`, cxCp);
       assert(r.status === 403 || r.status === 404, `CX CP xem HV MB: ${r.status}`);
-      r = await goi('PATCH', `/students/${emMb.id}`, cxAll, { note: `${ghiChu(emMb.id)} · N52` });
+      r = await goi('PATCH', `/students/${emMb.id}`, cxAll, { phone: '0912000333' });
       assert(r.status === 200, `CX toàn hệ thống sửa HV MB: ${r.status} ${r.json?.error}`);
     });
 

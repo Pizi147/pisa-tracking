@@ -376,6 +376,40 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
     assert(!/fmtDate|toLocaleDateString/.test(src), 'ngày không qua hàm chung');
   });
 
+  check('N421 · Lịch sử của Case: gom theo PA, "Kết quả đã ghi" dùng cùng dòng, mở ra không thiếu thông tin nào', () => {
+    const src = docSach('web/src/modules/cases/CasePanel.tsx');
+    const ham = (ten: string) => { const i = src.indexOf(`function ${ten}(`); assert(i > 0, `thiếu ${ten}`); return src.slice(i, src.indexOf('\n}', i)); };
+    assert(/gomLichSu\(lichSu\)/.test(src) && /<DongKetQua /.test(ham('KetQuaDaGhi')), 'hai nơi phải dùng chung DongKetQua');
+    const dong = ham('DongKetQua');
+    for (const x of ['remainingIssue', 'decisionNote', 'metrics', 'soBuoi', 'observerName', 'nguoiDay', 'f.late', 'DongBuoiTutor', 'SuaXemLai', 'NutXoaKetQua', 'RutLai', 'ChuDich', 'nhanXetTutor']) assert(dong.includes(x), `dòng kết quả thiếu ${x}`);
+    assert(dong.includes("f.nextStep !== 'continue'"), '"Giữ nguyên" không in');
+    for (const x of ['dotHref', 'ChipSos', 'expectation', 'actorName', 'chon_pa']) assert(ham('buildLichSu').includes(x), `mốc thiếu ${x}`);
+  });
+
+  check('N423 · Lịch sử vi phạm: dòng đã xử lý bấm vào Vi phạm hay Kết quả đều mở lần xử lý (có Tuyến), ở hồ sơ HV và hồ sơ lớp', () => {
+    const hv = docSach('web/src/modules/yThuc/StudentYThucSection.tsx');
+    const dong = /<DongYtHv key=\{`x\$\{x\.id\}`\}[\s\S]*?<\/DongYtHv>/.exec(hv)?.[0] ?? '';
+    assert(/^<DongYtHv [^\n]*onMo=\{\(\) => xemXl\(x\.id\)\}>/.test(dong), 'hồ sơ HV: bấm cả dòng phải mở lần xử lý');
+    assert(/className="hs-yt-vp"[^\n]*onClick=\{\(\) => xemXl\(x\.id\)\}/.test(dong) && /<ChipBacNho [^\n]*onMo=\{\(\) => xemXl\(x\.id\)\}/.test(dong), 'hồ sơ HV: vi phạm là nút, bậc là badge bấm được');
+    const le = /<DongYtHv key=\{`v\$\{x\.id\}`\}[^\n]*/.exec(hv)?.[0] ?? '';
+    assert(le && !le.includes('onMo'), 'vi phạm lẻ không có tuyến, giữ hộp chi tiết');
+    assert(/!tuNut\(e\) && !window\.getSelection\(\)\?\.toString\(\)/.test(docSach('web/src/modules/yThuc/DongYtHv.tsx')), 'bấm nút trong dòng hoặc bôi chữ không được mở');
+    const lop = docSach('web/src/modules/yThuc/ClassYThucCard.tsx'); const i = lop.indexOf('return { key: `x${x.id}`');
+    assert(i > 0 && /viPham: <button type="button" className=\{NUT_LS\}[^\n]*onClick=\{\(\) => xemXl\(x\.id\)\}/.test(lop.slice(i, i + 1500)) && /moBac: \(\) => xemXl\(x\.id\)/.test(lop.slice(i, i + 1500)), 'hồ sơ lớp: ô Vi phạm và badge bậc phải mở lần xử lý');
+    assert(!/NUT_LS = '[^']*underline/.test(lop) && /\[data-kieu=ls\] \.hs-yt-vp:is\(:hover, \[aria-expanded=true\]\) \{ text-decoration: none/.test(docSach('web/src/index.css')), 'cột Vi phạm của Lịch sử không gạch dưới');
+  });
+
+  check('N415 · Công việc: mã lớp chữ thường màu phụ, tên HV đậm; HV của tôi: dòng lớp nền nhạt, tên HV thụt vào', () => {
+    const css = docSach('web/src/index.css'), hv = docSach('web/src/modules/congViec/HvCuaToi.tsx');
+    assert(/\n\s*\.cvA-lop \{ font-size: 13px; font-weight: 400;[^}]*color: var\(--text-dim\)/.test(css) && /\n\s*\.cvA-ten \{[^}]*font-weight: 700/.test(css), 'mã lớp 400, tên HV 700');
+    assert(/:is\(\.cvA-con, \.cvA-xong\) \.cvA-ten \{ font-weight: 600; \}/.test(css), 'tên trong nhóm xổ ra 600');
+    assert(/\.cvA-con \.cvA-ai \{ font-weight: 500; \}/.test(css) && !/cvA-con \.cvA-v:not\(\.cvA-1t\) \.cvA-ct \{ padding-left/.test(css), 'tên HV xổ ra thẳng hàng với dòng "n HV", không thụt');
+    assert(/font-normal !text-\[color:var\(--text-dim\)\][^>]*>\{g\.ma\}/.test(hv) && /<li className=\{`\$\{LUOI_CON\}[^`]*pl-3/.test(hv), 'HV của tôi: mã lớp nhạt, tên HV thụt 12 px');
+    assert(/it\.group === 'yt_xu_ly' && \(it\.gopHien \? it\.con! : \[it\]\)\.every\(/.test(docSach('web/src/modules/congViec/DanhSachViec.tsx')), 'dòng "n HV": bậc nếu xử lý cũng viền đứt như dòng từng HV');
+    assert(/it\.bac && cha\?\.includes\(it\.bac\)/.test(docSach('web/src/modules/congViec/DanhSachViec.tsx')), 'bậc dòng nhóm đã ghi thì dòng từng HV không lặp');
+    assert(/\n {2}\.cv-dau:has\(> \.o-cn\) \{ flex-wrap: wrap; \}/.test(css) && /\n {2}\.cv-dau:has\(> \.o-cn\) > h1 \{ flex: 0 1 auto;/.test(css), 'có ô chi nhánh: hụt chỗ thì xuống hàng, tên trang không co (mọi bề rộng)');
+  });
+
   check('UX3 (5) · SkillBoard: hạn ghi kết quả chỉ từ actionDue (followupDue là ngày dự kiến kết thúc, không phải hạn — F11)', () => {
     /* PR-VAI-b (Task 6): `nextStepOf` chuyển thành hàm thuần `viecTiepHang` (shared). DON-MA: `SkillBoard()` (bảng 4 cột) đã xoá, không còn nơi gọi để soi. */
     const src = docSach('shared/domain/hoSoHocVien.ts');

@@ -112,9 +112,9 @@ export type ThongTinEm = {
 };
 /**
  * `canEdit` = `student.edit` (QL, GVCN) · `coTheSuaThongTin` = thêm Admin / TVV / CX · `canEditCycle` = Target sửa thẳng (QL) ·
- * `coTheSuaThem` = OV-8b TVV / CX: Target sửa thẳng + Ghi chú.
+ * `coTheSuaThem` = OV-8b TVV / CX: Target sửa thẳng · `ghiChu` = N412 TVV / Lead TVV của HV: thấy và sửa Ghi chú.
  */
-export type QuyenSua = { canEdit: boolean; coTheSuaThongTin?: boolean; canEditCycle?: boolean; coTheDeXuatSua?: boolean; coTheSuaThem?: boolean;
+export type QuyenSua = { canEdit: boolean; coTheSuaThongTin?: boolean; canEditCycle?: boolean; coTheDeXuatSua?: boolean; coTheSuaThem?: boolean; ghiChu?: boolean;
   /** QUYEN-CN: ô tích KCK — máy chủ tính theo vai ở chi nhánh em (`duocDoiKck`). */
   doiKck?: boolean;
   /** OV-10b: ô Liên hệ — QL, Quản trị, TVV, CX, Admin; GV không thấy (chủ SP 13/10). */
@@ -168,7 +168,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
   const quanLy = quyen.canEdit;                        // QL, GVCN
   const chiO = quyen.chiO ?? null;
   const doiTuan = !!quyen.doiTuanBatDau || !!chiO?.includes('tuan');               // Tuần bắt đầu: QL, Quản trị, GVCN · [XM-C1] TVV chi nhánh em (máy chủ `duocDoiMon`)
-  const ghiChu = quyen.canEdit || !!quyen.coTheSuaThem;           // QL, GVCN · OV-8b: TVV / CX sửa Ghi chú
+  const ghiChu = !!quyen.ghiChu;                       // N412 a6: vai không thấy Ghi chú thì không có ô và không gửi `note` (gửi là xoá mất)
   const targetThang = !!quyen.canEditCycle || !!quyen.coTheSuaThem || !!chiO?.includes('target');   // QL / Quản trị · OV-8b: TVV / CX
   const targetDeXuat = quanLy && !targetThang;                    // GVCN
   /* OV-11e → OV-11d (Q8 chủ SP chốt): ô tích KCK chỉ QL / Quản trị / TVV; GVCN, CX, Admin chỉ đọc (máy chủ `reviseTarget` + đề xuất cũng chặn). */

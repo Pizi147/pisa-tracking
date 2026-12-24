@@ -14,9 +14,10 @@ export default {
    * `scripts/kiem-css.mjs` (trong `npm run check`) báo chữ mới trùng tên lớp để thêm vào đây.
    */
   blocklist: ['!bam', '!tran', '!cho', '!bao', '!chan', '!thu', '!bang', '!bc', '!san', '!du', '!cham', '!chon', '!ct', '!cu', '!cua', '!doi', '!dong', '!gon', '!h', '!k', '!loi', '!lu', '!moi', '!nhat', '!hai', '!nguon', '!nhap', '!p', '!pt',
-    '!qua', '!rong', '!so', '!t', '!td', '!th', '!thieu', '!trong', '!tvv', '!ls',
+    '!qua', '!rong', '!so', '!t', '!td', '!th', '!thieu', '!trong', '!tvv', '!ls', '!dau', '!cuoi',
     /* CASE-PA-UI: lớp mới của panel Case (v16) trùng phủ định JS. */ '!muc', '!dem', '!ban', '!chu', '!da', '!dang', '!mo', '!hang', '!ngay', '!nhan',
     /* GD-20a: lớp khối "Bạn đã ghi" (.viet-ghi.mot, .da-ghi .cau, .da-ghi.gap) + biến `gan` trùng phủ định JS. */ '!mot', '!cau', '!gap', '!gan',
+    /* N373: lớp `.hs-*` con của khối điểm Hồ sơ HV (.ten, .dam, .nay, .luon, .diem, .dich) trùng phủ định JS. */ '!ten', '!dam', '!nay', '!luon', '!diem', '!dich', '!mt', '!thi', '!vao', '!o',
     /* PR-39: biến `go` (ô Mô tả Case đang gõ) trùng phủ định JS. */ '!go',
     /* N171: biến `nut` / `xong` / `le` / `het` của lô Trao đổi với PH trùng phủ định JS. */ '!nut', '!xong', '!le', '!het',
     /* N194: lớp `.bl-dong.to` / `.xoa` của khối Bình luận trùng phủ định JS (`!to`, `!xoa`). */ '!to', '!xoa',
@@ -26,7 +27,7 @@ export default {
     /* Vi phạm bộ B: biến `tl` (trả lại) của dòng vi phạm trùng phủ định JS. */ '!tl',
     /* N223: lớp thẻ nội dung (.nd.bo · .nd-m.lop) + biến `tron` trùng phủ định JS. */ '!bo', '!lop', '!tron',
     /* N234 PR-C: lớp panel theo dõi BC (.tien .lon · .l1 .gvcn · .thieu-ds .phan / .em) trùng phủ định JS. */ '!lon', '!gvcn', '!phan', '!em',
-    /* N349: lớp `.vang` (số vàng), `.nv-dong .l` / `.nv-dong.tay` (khung Nhắc việc) trùng phủ định JS. */ '!vang', '!l', '!tay',
+    /* N349: lớp `.vang` (số vàng), `.nv-dong .l` / `.nv-dong.tay` (khung Nhắc việc) trùng phủ định JS. */ '!vang', '!l', '!tay', '!vua',
     /* N382: lớp `.pc-d .ten` / `.cuoi` (hộp Lưu phân công) trùng phủ định JS. */ '!ten', '!cuoi',
     /* N360: lớp `.cx .e` (mặt cảm xúc bình luận) trùng phủ định JS. */ '!e'],   // LICH-THI-UI: .ngay (.lt-ls .ngay) trùng phủ định JS
   theme: {
@@ -71,7 +72,8 @@ export default {
       },
       // D4 bổ sung (chủ SP 27/10: web phải dịu như mockup): mockup V5 không dùng 800 — `font-extrabold` cũ hiện ra 700.
       fontWeight: { extrabold: '700' },
-      borderRadius: { xl: '0.75rem', '2xl': '1rem' },
+      /* v60: `rounded` 4 · `rounded-md`, `rounded-lg` 8 · `rounded-khung`, `rounded-xl` 12; trong panel giữ cỡ cũ (biến ở index.css). */
+      borderRadius: { sm: 'var(--bo-2)', md: 'var(--bo-6)', khung: 'var(--bo-10)', xl: '0.75rem', '2xl': '1rem' },
     },
   },
   plugins: [],

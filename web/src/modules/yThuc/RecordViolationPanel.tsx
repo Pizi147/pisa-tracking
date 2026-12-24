@@ -23,6 +23,7 @@ import { boAnhVuaDan, useAnhO, type AnhO } from '../../ui/HangAnh.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { xungDotCua } from '../congViec/traLaiNhap.ts';
+import { GhiVaoLtCu } from '../students/hoSo/loTrinhCu.tsx';
 
 /**
  * PANEL `GHI VI PHẠM` (PR-LUI-a1, mockup 06/10) — MỘT bước: nhập, đính bằng chứng, bấm Lưu một lần. Không còn bước "Đã ghi" + Hoàn tác (đã có Sửa / Xoá).
@@ -323,6 +324,7 @@ export function RecordViolationPanel({
           ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void submit()}>{t('Thử lại {length} học viên', { length: chuaLuu.length })}</button>
           : <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void submit()}>{nhan}</button>,
       }}>
+      {!!cycleId && <GhiVaoLtCu />}
       {luu && !luu.tien && chuaLuu.length > 0 && (
         <Khoi tieuDe={t('Chưa lưu · {length}', { length: chuaLuu.length })}>
           <ul className="m-0 list-none space-y-1.5 p-0 text-sm">

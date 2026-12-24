@@ -142,8 +142,8 @@ function NhomLop({ ds, siSo, homNay, onMo, nhat = false }: {
     <ul className={`${LUOI_CON} m-0 list-none p-0`}>
       {[...nhom.values()].map((g, gi) => (
         <li key={g.id} className={`${LUOI_CON} ${gi ? 'border-t' : ''}`} style={{ borderColor: 'var(--line-strong)' }}>
-          <div className="col-span-full flex min-h-[34px] items-center gap-1.5 bg-[color:var(--surface-2)] px-1 text-[13px]">
-            {g.id ? <Link to={`/hoc-vien/lop/${g.id}`} className="font-bold !text-[color:var(--text)] no-underline hover:underline">{g.ma}</Link> : <b>{g.ma}</b>}
+          <div className="col-span-full flex min-h-[34px] items-center gap-1.5 bg-[color:color-mix(in_srgb,var(--accent-soft)_85%,var(--surface))] px-1 text-[13px]">
+            {g.id ? <Link to={`/hoc-vien/lop/${g.id}`} className="font-normal !text-[color:var(--text-dim)] no-underline hover:underline">{g.ma}</Link> : <span className="text-dim">{g.ma}</span>}
             <span className="text-dim">· {t('{n} HV', { n: siSo.get(g.id) ?? g.em.length })}</span>
           </div>
           <ul className={`${LUOI_CON} m-0 list-none p-0`}>{g.em.map((d) => <DongEm key={d.em.id} d={d} homNay={homNay} onMo={onMo} nhat={nhat} />)}</ul>
@@ -165,8 +165,8 @@ function DongEm({ d, homNay, onMo, nhat = false }: { d: Dong; homNay: string; on
     ? 'text-late' : '!text-[color:var(--text)]'}`;
   const vien = undefined;
   return (
-    <li className={`${COT} min-h-[44px] border-t py-1`} style={{ borderColor: 'var(--line)' }}>
-      <Link to={duongHoSoHocVien(e.id)} className={`ten-hv min-w-0 text-[14px] leading-normal no-underline hover:!text-[color:var(--accent)] hover:underline ${nhat ? 'font-medium !text-[color:var(--text-dim)]' : 'font-semibold !text-[color:var(--text)]'}`}>{e.ten}</Link>
+    <li className={`${LUOI_CON} min-h-[44px] items-center border-t py-1 pl-3 pr-1`} style={{ borderColor: 'var(--line)' }}>
+      <Link to={duongHoSoHocVien(e.id)} className={`ten-hv min-w-0 text-[14px] leading-normal no-underline hover:!text-[color:var(--accent)] hover:underline ${nhat ? 'font-medium !text-[color:var(--text-dim)]' : 'font-bold !text-[color:var(--text)]'}`}>{e.ten}</Link>
       <span className="min-w-0 empty:hidden">{tinhTrangCua(e, homNay)}</span>
       <span className="col-start-3 flex justify-end">
         {dau ? (

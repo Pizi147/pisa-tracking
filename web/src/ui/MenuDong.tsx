@@ -160,7 +160,7 @@ export function MenuDong({ muc: mucGoc, nhan = t('Thao tác khác'), bieuTuong =
           }}
           className={viTri?.day
             ? 'menu-hop fixed inset-x-0 bottom-0 z-[60] overflow-y-auto overscroll-contain rounded-t-[14px] border-t px-2 pb-[max(18px,env(safe-area-inset-bottom))] pt-2 [&_.menu-muc]:min-h-12'
-            : 'menu-hop fixed z-[60] overflow-y-auto overscroll-contain w-[220px] rounded-[10px] border p-1'}
+            : 'menu-hop fixed z-[60] overflow-y-auto overscroll-contain w-[220px] rounded-xl border p-1'}
           style={viTri?.day ? { borderColor: 'var(--line-strong)', maxHeight: viTri.cao }
             : { borderColor: 'var(--line-strong)', top: viTri?.top ?? 0, left: viTri?.left ?? 0, maxHeight: viTri?.cao, visibility: viTri ? 'visible' : 'hidden' }}>
           {viTri?.day && <div role="presentation" className="px-3 pb-1.5 pt-2 text-[14px] font-bold">{tieuDeDay}</div>}

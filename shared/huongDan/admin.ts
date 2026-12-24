@@ -191,7 +191,7 @@ export const HD_ADMIN: HuongDan = {
       /* N317 ⑥ */
       id: 'sua-lo-trinh-cu', ten: 'Lộ trình cũ ghi nhầm',
       may: ['Lộ trình đã kết thúc chỉ sửa tên (LT1 · LT2 · LT3 · RF); lịch, kỳ vọng, SOS giữ nguyên.'],
-      ban: 'Hồ sơ HV, tab <b>Lộ trình & lớp</b>, khối <b>Các lộ trình</b>: bấm tên lộ trình, chọn lại; bấm nhầm: <b>Hoàn tác</b>.',
+      ban: 'Hồ sơ HV: bấm lộ trình cũ ở hàng lộ trình đầu trang, bấm tên ở dòng <b>Lộ trình</b>, chọn lại; bấm nhầm: <b>Hoàn tác</b>.',
       tuKhac: ['ghi nhầm lộ trình', 'sửa lộ trình cũ', 'lộ trình đã kết thúc', 'lt1', 'lt2'],
     },
     {
@@ -240,7 +240,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'ho-so-hv', ten: 'Hồ sơ học viên', duong: ['/hoc-vien/'],
       dangO: { cau: 'Một HV: điểm, Case, ý thức, lộ trình; sửa thông tin và lộ trình.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
       khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }, { ten: 'Xác nhận Case, PA', cua: 'việc của GV' }],
-      muc: [{ id: 'ad-hv', viec: 'sua-hv', ten: 'Sửa thông tin, đổi lộ trình', buoc: ['<b>⋯ › Sửa thông tin</b> (có <b>Lộ trình đang học</b>) · <b>⋯ › Lịch sử</b>.', 'Ba tab <b>Học thuật</b> · <b>Ý thức & Phối hợp</b> · <b>Lộ trình & lớp</b>: chỉ xem.'] }],
+      muc: [{ id: 'ad-hv', viec: 'sua-hv', ten: 'Sửa thông tin, đổi lộ trình', buoc: ['<b>⋯ › Sửa thông tin</b> (có <b>Lộ trình đang học</b>) · <b>⋯ › Lịch sử</b>.', 'Ba tab <b>Học thuật</b> · <b>Ý thức & Phối hợp</b> · <b>Hành trình</b>: chỉ xem.'] }],
     },
     {
       id: 'luu-tru', ten: 'Lưu trữ', duong: ['/hoc-vien/luu-tru'],

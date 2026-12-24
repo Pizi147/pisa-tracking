@@ -73,7 +73,7 @@ export const EN_HD_V2C = {
   'Bấm <b>Kết quả thi thật</b> trên đầu hồ sơ.': 'Press <b>Real exam result</b> at the top of the profile.',
   'Gõ <b>Ngày thi</b>, điểm L R W S, bấm <b>Lưu điểm</b>; HV không thi: <b>Không thi</b> cạnh Lưu điểm.': 'Type the <b>Exam date</b> and the L R W S scores, press <b>Save score</b>; did not sit: <b>No exam</b> next to Save score.',
   'Lưu xong, mở bước tiếp ở Công việc › Sau thi.': 'After saving, set the next step in Tasks › After exam.',
-  '<b>Lộ trình & lớp</b>: lưới tuần theo lớp, mọi lượt Test.': '<b>Pathways & classes</b>: the week grid by class, every Test round.',
+  '<b>Hành trình</b>: mọi lần Test, Case, Ý thức theo thời gian; các lớp đã học.': '<b>Journey</b>: every Test, Case and Conduct entry over time; classes attended.',
   /* ---------------------------------------------------------------- CX */
   'Mở <b>Tổng quan</b>: chọn <b>Chi nhánh</b> (mặc định tất cả).': 'Open <b>Home</b>: choose a <b>Branch</b> (all by default).',
   'Học viên & Lớp › Cần chú ý': 'Students & Classes › Needs attention',

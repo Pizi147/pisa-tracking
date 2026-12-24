@@ -70,7 +70,7 @@ const MUI = (
 /** Một ô của dải Đích → Kết quả → Hướng tiếp. */
 function O({ nho, children, cho }: { nho: string; children: ReactNode; cho?: boolean }) {
   return (
-    <div className={`min-w-0 rounded-[10px] border px-3 py-2.5 ${cho ? 'text-slate-400' : ''}`} style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
+    <div className={`min-w-0 rounded-khung border px-3 py-2.5 ${cho ? 'text-slate-400' : ''}`} style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
       <small className="mb-0.5 block text-xs text-slate-500">{nho}</small>
       {children}
     </div>
@@ -129,7 +129,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
   return (
     <>
       {/* ≥ sm: bảng, cuộn ngang trong khung (không cuộn trang) */}
-      <div className="hidden overflow-x-auto rounded-[10px] border sm:block" style={{ borderColor: 'var(--line)' }}>
+      <div className="hidden overflow-x-auto rounded-khung border sm:block" style={{ borderColor: 'var(--line)' }}>
         <table className="w-full min-w-[560px] text-[13px] [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap [&_td]:!px-2 [&_th]:!px-2 [&_td:first-child]:!pl-3 [&_th:first-child]:!pl-3 [&_td:last-child]:!pr-3 [&_th:last-child]:!pr-3">
           <thead>
             <tr className="text-left text-[12px] text-slate-400" style={{ background: 'var(--surface-2)' }}>
@@ -190,7 +190,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
         </table>
       </div>
       {/* < sm: mỗi lượt một thẻ */}
-      <ul className="m-0 list-none rounded-[10px] border p-0 sm:hidden" style={{ borderColor: 'var(--line)' }}>
+      <ul className="m-0 list-none rounded-khung border p-0 sm:hidden" style={{ borderColor: 'var(--line)' }}>
         {hienDauVao && (
           <li className="px-3 py-2.5">
             <b className="text-slate-100">{t('Đầu vào')}</b>
@@ -244,7 +244,7 @@ function MucBuocTiep({ bt, onMo }: { bt: NonNullable<TongKet['buocTiep']>; onMo:
   const chu = !bt.chon ? (bt.coTheChon ? null : t('Chờ chọn bước tiếp'))
     : bt.hen ? t('Hẹn bắt đầu {tuan} · {lop}', { tuan: tuanLich(bt.hen, homNay), lop: bt.henLop ?? '—' }) : t('Đã chọn: {chon}', { chon: NHAN_SAU_THI[bt.chon] });
   return (
-    <section aria-label={t('Bước tiếp')} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] border px-3 py-2.5" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
+    <section aria-label={t('Bước tiếp')} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-khung border px-3 py-2.5" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
       <span className="text-xs text-slate-500">{t('Bước tiếp')}</span>
       {chu && <span className="text-sm text-slate-200">{chu}{bt.chon && bt.luc ? <span className="text-slate-400"> · {ngay(bt.luc, homNay)}{bt.boi ? ` · ${bt.boi}` : ''}</span> : null}</span>}
       {/* SUA-LUU-TRU (việc 5): kết quả đổi sau khi chọn — nhắc nhẹ, "Xem" mở panel Bước tiếp. */}
@@ -358,13 +358,13 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
             {/* N264: số lượt không đếm dòng "Đầu vào · MT0" (như ca không MT0 không đếm dòng Đầu vào). */}
             <p className="m-0 text-xs font-bold text-slate-400">{ft ? 'Mock Test' : t('Kết quả Test')}{soMt > 0 && <span className="ml-1 font-normal tabular-nums text-slate-500">{soMt}</span>}</p>
             {data.luot.length === 0
-              ? <div className="rounded-[10px] border py-8 text-center font-semibold text-slate-300" style={{ borderColor: 'var(--line)' }}>{t('Chưa có lượt Test nào')}</div>
+              ? <div className="rounded-khung border py-8 text-center font-semibold text-slate-300" style={{ borderColor: 'var(--line)' }}>{t('Chưa có lượt Test nào')}</div>
               : <BangLuot luot={data.luot} ft={!!ft} dauVao={ft ? { ...data.dauVaoKn, ovr: data.dauVao, l: data.dauVaoKn?.l ?? null, r: data.dauVaoKn?.r ?? null, w: data.dauVaoKn?.w ?? null, s: data.dauVaoKn?.s ?? null } : null}
                   thiThat={kq?.loai === 'ft' && !kq.khongCoThi ? { l: kq.l, r: kq.r, w: kq.w, s: kq.s, ovr: kq.ovr, khongThi: kq.khongThi } : null} dvMt0={data.dauVaoNguon === 'mt0'} />}
             {data.caseXong.length > 0 && (
               <>
                 <p className="m-0 text-xs font-bold text-slate-400">{t('Case đã hoàn thành')}<span className="ml-1 font-normal tabular-nums text-slate-500">{data.caseXong.length}</span></p>
-                <ul className="m-0 list-none rounded-[10px] border p-0 text-[13px]" style={{ borderColor: 'var(--line)' }}>
+                <ul className="m-0 list-none rounded-khung border p-0 text-[13px]" style={{ borderColor: 'var(--line)' }}>
                   {data.caseXong.map((c) => (
                     <li key={c.id} className="flex flex-wrap items-baseline gap-x-2 border-t px-3 py-2 first:border-t-0" style={{ borderColor: 'var(--line)' }}>
                       <b className="text-slate-100">{tenKyNang(c.ten)}</b>
@@ -380,7 +380,7 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
             {data.ghiNhan.length > 0 && (
               <>
                 <p className="m-0 text-xs font-bold text-slate-400">{t('Ghi nhận theo tuần')}</p>
-                <div className="rounded-[10px] border" style={{ borderColor: 'var(--line)' }}>
+                <div className="rounded-khung border" style={{ borderColor: 'var(--line)' }}>
                   {data.ghiNhan.map((g) => (
                     <section key={g.tuNgay} className="border-t px-3 py-2 first:border-t-0" style={{ borderColor: 'var(--line)' }} aria-label={g.tuan}>
                       <h3 className="m-0 text-[13px] font-bold tabular-nums text-slate-100">{g.tuan}</h3>

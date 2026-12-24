@@ -162,7 +162,7 @@ const NHAN_VAI: Record<string, string> = { gvcn: 'GVCN', tvv: 'TVV', gv_ghi: 'GV
 /** NHẸ HƠN PR-2b (chủ SP 22/11 mục 6.4): theo dõi đông → hiện chừng này tên + "+n người" bấm mở hết tại chỗ. */
 export const TRAN_THEO_DOI = 3;
 /** Khung khối (v23 `.pht1`): một dải nền phụ, không lưới viền từng dòng; các cụm dàn ngang, xuống dòng khi chật. */
-const KHUNG_KHOI = 'relative flex flex-wrap items-center gap-x-7 gap-y-2 rounded-[10px] border px-4 py-2.5 text-sm max-sm:gap-y-0 max-sm:px-3 max-sm:py-1';
+const KHUNG_KHOI = 'relative flex flex-wrap items-center gap-x-7 gap-y-2 rounded-khung border px-4 py-2.5 text-sm max-sm:gap-y-0 max-sm:px-3 max-sm:py-1';
 /**
  * MỘT CỤM của khối (v23 `.pht1 > span`): nhãn nhỏ · giá trị · nút. 1440: dàn ngang trong hàng; 375: lưới 64 px · giá trị · nút (mỗi cụm một dòng ≥ 44 px).
  * `rong` = cụm chiếm cả hàng (Theo dõi, Mô tả việc, ô đang sửa).
@@ -401,7 +401,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
           <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => setLoi(null)}>{t('Đóng')}</button>
         </p>
       )}
-      {/* CV-2 (N113, mockup v30 `.kgv3`): ô Trạng thái riêng bên trái (cao hai hàng) · bên phải hàng 1 Phụ trách · Theo dõi, hàng 2 Hạn + Khẩn cấp ngay cạnh ngày.
+      {/* CV-2 (N113, mockup v30 `.kgv3`): ô Trạng thái riêng bên trái (cao hai hàng) · bên phải hàng 1 Phụ trách · Hạn + Khẩn cấp ngay cạnh ngày, hàng 2 Theo dõi (N413).
           Việc có luồng riêng (không nút trạng thái — N105): chỉ phần bên phải. Nhãn cùng bề rộng → giá trị hai hàng thẳng cột. */}
       <div role="group" aria-label={t('Trạng thái, phụ trách, hạn, theo dõi')} className={`kgv ${ht || oHt ? 'co-ht' : ''} ${chiHan ? 'chi-han' : ''}`}>
         {oHt && <span className="kgv-ht">{oHt}</span>}
@@ -650,8 +650,8 @@ export function OChu({ nhan, anNhan, duoi, chu, macDinh, suaDuoc, tran, placehol
       ) : suaDuoc ? (
         /* mockup v30: khối chữ bấm-là-sửa (div tabindex, không <button> — link trong chữ vẫn bấm được). */
         <div role="group" tabIndex={0} className={`vb-nd bam ${hien ? '' : 'trong'}`} aria-label={hien ? t('Sửa {nhan}', { nhan }) : nhan} onClick={mo}
-          onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); mo(); } }}>{hien ? <ChuNhe chu={hien} /> : placeholder}{anh && <HangAnh o={anh.o} coTheGo={anh.coTheGo} />}</div>
-      ) : <div className={`vb-nd ${hien ? '' : 'trong'}`}>{hien ? <ChuNhe chu={hien} /> : !anh?.o.coAnh && t('Chưa có')}{anh && <HangAnh o={anh.o} coTheGo={anh.coTheGo} />}</div>}
+          onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); mo(); } }}>{hien ? <ChuNhe oDiem chu={hien} /> : placeholder}{anh && <HangAnh o={anh.o} coTheGo={anh.coTheGo} />}</div>
+      ) : <div className={`vb-nd ${hien ? '' : 'trong'}`}>{hien ? <ChuNhe oDiem chu={hien} /> : !anh?.o.coAnh && t('Chưa có')}{anh && <HangAnh o={anh.o} coTheGo={anh.coTheGo} />}</div>}
       {!sua && hien && dich && <div className="text-sm empty:hidden"><ChuDich chu={hien} nguon={dich.nguon} doan={dich.doan} anGoc /></div>}
       {tt?.k === 'loi' && (
         <span role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-late-line bg-late-bg px-3 py-2 text-sm">
@@ -1015,7 +1015,7 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
         <span className="kgv-gt">
           {coThem || ds1.length
             ? <button ref={nut} type="button" className="o-bam" aria-haspopup="dialog" aria-expanded={hop} aria-label={t('Người theo dõi: {ds}', { ds: ds1.map((n) => n.ten).join(', ') || t('Chưa có') })}
-              onClick={() => { setHop(true); if (!ds1.length && coThem) setMoHet(true); }}>{ds1.length ? <span className="ds-nguoi">{ds1.slice(0, 2).map((n) => <span key={n.id} className="nguoi-anh"><AnhNguoi id={n.id} ten={n.ten} co={24} /><b>{ngan(n)}</b></span>)}{ds1.length > 2 && <b>+{ds1.length - 2}</b>}</span>
+              onClick={() => { setHop(true); if (!ds1.length && coThem) setMoHet(true); }}>{ds1.length ? <span className="ds-nguoi">{ds1.slice(0, 4).map((n) => <span key={n.id} className="nguoi-anh"><AnhNguoi id={n.id} ten={n.ten} co={24} /><b>{ngan(n)}</b></span>)}{ds1.length > 4 && <b className="du-rong">+{ds1.length - 4}</b>}{ds1.length > 2 && <b className="du-hep">+{ds1.length - 2}</b>}</span>
                 : <span className="text-faint">{t('Thêm người')}</span>}<span aria-hidden className="mui">▾</span></button>
             : <span className="text-sm text-faint">{t('Chưa có')}</span>}
           {hop && (

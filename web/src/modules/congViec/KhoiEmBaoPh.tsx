@@ -182,7 +182,7 @@ export function DauEmBaoPh({ e, ten, coThe, bo, onChan }: { e: EmBaoPh; ten: str
 /** ⑧: một nhận xét GV — gập 2 dòng (lớp `lo-nx`), nút Dịch / Xem bản gốc cạnh (nguồn `assessment_scores_ph` + kỹ năng — PR-67: giọng PH). */
 function DongNhanXet({ x }: { x: NhanXet }) {
   const d = useDichGop([{ chu: x.chu, nguon: { bang: 'assessment_scores_ph', id: x.attemptId, cot: x.cot, kyNang: x.kyNang } }]);
-  return <li>{d.co && <span className="lo-dich"><NutDichGop d={d} /></span>}<span className="lo-nx"><b>{x.ten}:</b> <span lang={d.hien ? 'vi' : undefined}>{d.chu(0)}</span></span></li>;
+  return <li>{d.co && <span className="lo-dich"><NutDichGop d={d} /></span>}<span className="lo-nx"><b>{x.ten}<span className="sr-only">:</span></b> <span lang={d.hien ? 'vi' : undefined}>{d.chu(0)}</span></span></li>;
 }
 
 /** Điều đầu panel nhóm Chuyển lớp đã ghi chung (lớp cũ → mới · tuần vào) — Mô tả của HV không nói lại. */

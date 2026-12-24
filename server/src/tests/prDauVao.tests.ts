@@ -201,9 +201,9 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
   });
 
   check('DV-9 · #2699 (chủ SP 08/12 "thi thật trống trơn có mỗi Overall"): dòng Thi thật hồ sơ HV — chưa KQ: từng ô L · R · W · S · OVR "–"; nhập dở vẫn hiện ô đã có', () => {
-    const s = fs.readFileSync(path.resolve('web/src/modules/students/StudentDetailPage.tsx'), 'utf8');
-    assert(!s.includes('<td colSpan={6} className="td" />'), 'còn ô gộp trống');
-    assert(s.includes("(th.loai === 'kq' || Object.values(th.diem).some((v) => v != null))"), 'nhập dở không hiện');   // N254: `kqCua` dùng chung cho mọi hàng Thi thật
+    /* 23/12: bảng Mock Test gộp vào `hoSo/oDiem.tsx`: mỗi ô của lần thi đọc thẳng điểm đã nhập, thiếu thì "–". */
+    const s = fs.readFileSync(path.resolve('web/src/modules/students/hoSo/oDiem.tsx'), 'utf8');
+    assert(s.includes('dung(th?.diem[c] ?? null') && s.includes("khuyet: '–'"), 'nhập dở không hiện / ô thiếu không phải "–"');
   });
 
   check('DV-10 · `dauVaoCua`: MT liên kết thắng cột đã có (kể cả chỉ Grammar); Grammar lấy từ cột; MT chưa điểm → cột', () => {
@@ -282,17 +282,17 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
       const tk = tongKet.tongKetLoTrinh(QLa, a.cycle_id);
       assert(tk.dauVaoNguon === 'mt0' && tk.luot.some((l: any) => l.kind === 'mt0'), `Tổng kết: ${tk.dauVaoNguon} · ${JSON.stringify(tk.luot.map((l: any) => l.kind))}`);
     });
-    const s = fs.readFileSync(path.resolve('web/src/modules/students/StudentDetailPage.tsx'), 'utf8');
-    assert((s.match(/\{hienDauVao && \(/g) ?? []).length === 2 && !/\{dauVao && \(/.test(s), 'hồ sơ HV: dòng Đầu vào (bảng + thẻ) phải theo hienDauVao');
+    const s = fs.readFileSync(path.resolve('web/src/modules/students/hoSo/DuongToiTarget.tsx'), 'utf8');   // 23/12: `mocDuong` dựng mốc cho đầu trang, biểu đồ và bảng
+    assert(s.includes('const mt0 = attempts.find((a) => laMt0DauVao(a, dauVaoId))') && (s.match(/khoa: 'vao'/g) ?? []).length === 1, 'hồ sơ HV: MT0 làm đầu vào thì chỉ một mốc Đầu vào');
   });
 
-  check('DV-14 · N264 PR-43b (chủ SP 16/12): MỘT tên "Đầu vào · MT0" (bảng Mock Test, bảng kỹ năng, Tổng kết, hồ sơ lớp, hộp điểm); HV chỉ có MT0 → đầu hồ sơ lấy MT0, hồ sơ lớp không "chưa có lượt Test có điểm"', () => {
+  check('DV-14 · N264 PR-43b (chủ SP 16/12): MỘT tên "Đầu vào · MT0" (Tổng kết, hồ sơ lớp, hộp điểm); HV chỉ có MT0 → đầu hồ sơ lấy MT0, hồ sơ lớp không "chưa có lượt Test có điểm"', () => {
     assert(tenMt0DauVao() === 'Đầu vào · MT0', `tên: ${tenMt0DauVao()}`);
     const doc = (f: string) => fs.readFileSync(path.resolve(f), 'utf8');
-    const hs = doc('web/src/modules/students/StudentDetailPage.tsx'), kn = doc('web/src/modules/students/HanhTrinhKyNang.tsx'), tk = doc('web/src/modules/students/NganTongKet.tsx');
+    const tk = doc('web/src/modules/students/NganTongKet.tsx');
     const lop = doc('web/src/modules/classes/BangHoSoLop.tsx'), hop = doc('web/src/modules/fasttrack/HopNhapDiem.tsx');
     /* Không còn tên MT0 tự ghép ở các chỗ xem điểm — đều qua tenMt0DauVao. */
-    for (const [ten, f] of [['hồ sơ HV', hs], ['Tổng kết', tk], ['bảng kỹ năng', kn], ['hộp điểm', hop]] as const) {
+    for (const [ten, f] of [['Tổng kết', tk], ['hộp điểm', hop]] as const) {
       assert(f.includes('tenMt0DauVao()') && !f.includes("${t('Đầu vào')} · MT0") && !/\? 'MT0' :/.test(f), `${ten}: tên MT0 phải qua tenMt0DauVao`);
     }
     /* Hồ sơ lớp: cột MT gần nhất + bảng Điểm theo lượt (hai dòng "Đầu vào ›" / "MT0 · W5 OCT"), Kỳ vọng trống, lý do Kết quả. */
@@ -300,8 +300,9 @@ export async function runPrDauVaoTests(t: YThucTestKit) {
       && /k\.key === 'kv'\) return <OBang key=\{k\.key\} c=\{k\}>\{h\.kind === 'mt0' \? null/.test(lop), 'hồ sơ lớp: tên Đầu vào · MT0 + Kỳ vọng trống');
     assert(lop.includes("t('mới có điểm {ten}', { ten: tenMt0DauVao() })"), 'hồ sơ lớp: chỉ có MT0 → "mới có điểm Đầu vào · MT0"');
     /* Đầu hồ sơ: chưa có lượt Kết quả → lấy MT0 đầu vào có điểm (dauVaoId = baseline.attemptId); dải nguồn ghi tên MT0 không kèm "Mock Test gần nhất". */
-    assert(/ketQuaId=\{[^}]+\} dauVaoId=\{cy\.baseline\?\.attemptId \?\? null\}/.test(hs), 'hồ sơ HV: DiemDau nhận dauVaoId');
-    assert(/\?\? attempts\.find\(\(x\) => laMt0DauVao\(x, dauVaoId\) && x\.status !== 'cancelled'/.test(kn) && !kn.includes('!laMt0(a) && a.weekStart'), 'DiemDau: MT0 đầu vào khi chưa có Kết quả');
+    /* 23/12 (Hồ sơ HV mới): đầu hồ sơ nay là `hoSo/DuongToiTarget.tsx`, điều giữ nguyên: chưa có Kết quả thì mốc Đầu vào lấy MT0 của baseline. */
+    const dt = doc('web/src/modules/students/hoSo/DuongToiTarget.tsx');
+    assert(/dauVaoId = b\?\.attemptId \?\? null/.test(dt) && dt.includes('laMt0DauVao(a, dauVaoId)'), 'đầu hồ sơ HV: mốc Đầu vào lấy MT0 của baseline');
   });
 
   check('DV-7 · migrate chỉ thêm cột, chạy lặp không báo; dòng cũ giữ nguyên', () => {

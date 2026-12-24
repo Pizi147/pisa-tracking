@@ -93,7 +93,7 @@ function SeGiao({ ds, thuc, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSe
     })),
   ];
   return (
-    <section className="mt-3.5 rounded-[10px] border px-3.5 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
+    <section className="mt-3.5 rounded-khung border px-3.5 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
       <h3 className="mb-2.5 mt-0 text-[12px] font-semibold text-slate-500">{t('Sau khi lưu · việc tự giao')}</h3>
       <dl className="m-0 grid grid-cols-[max-content_minmax(0,1fr)_max-content] items-baseline gap-x-4 gap-y-1.5 text-sm max-sm:grid-cols-[max-content_minmax(0,1fr)]">
         {hang.map(([viec, nguoi, han], i) => (

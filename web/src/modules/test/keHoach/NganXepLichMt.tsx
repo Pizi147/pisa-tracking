@@ -331,7 +331,7 @@ function XepTheoTuan({ chiNhanhDau, lopDs, onClose, onDone, tabs, chon }: NganPr
               <ChipDem tone="soon" n={dem.soon} loc={loc} onLoc={setLoc}>! {t('Cần xem')} {dem.soon}</ChipDem>
               <ChipDem tone="bad" n={dem.bad} loc={loc} onLoc={setLoc}>✕ {t('Không xếp được')} {dem.bad}</ChipDem>
             </div>
-            <div className="overflow-x-auto rounded-[10px] border" style={{ borderColor: 'var(--line)' }} aria-busy={dangXem}>
+            <div className="overflow-x-auto rounded-khung border" style={{ borderColor: 'var(--line)' }} aria-busy={dangXem}>
               <table aria-label={t('Học viên xếp lịch')} className="w-full min-w-[960px] border-separate border-spacing-0 text-xs">
                 <thead>
                   <tr className="text-left text-[12px]  text-slate-500">

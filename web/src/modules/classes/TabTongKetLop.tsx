@@ -50,7 +50,7 @@ function Cuoi({ c }: { c: Dong['cuoiKhoa'] }) {
 }
 
 const So = ({ nhan, v, tone }: { nhan: string; v: number | undefined; tone?: 'dat' | 'chua' | 'warn' }) => (
-  <div className="min-w-[120px] rounded-[10px] border px-3 py-1.5 max-sm:min-w-0 max-sm:flex-1 max-sm:px-2.5" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
+  <div className="min-w-[120px] rounded-khung border px-3 py-1.5 max-sm:min-w-0 max-sm:flex-1 max-sm:px-2.5" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
     <small className="block text-xs text-slate-500">{nhan}</small>
     <strong className={`text-xl font-bold tabular-nums max-sm:text-base ${v && tone === 'dat' ? 'text-kq-bang' : v && tone === 'chua' ? 'text-kq-duoi' : v && tone === 'warn' ? 'text-soon' : 'text-slate-100'}`}>{v ?? 0}</strong>
   </div>

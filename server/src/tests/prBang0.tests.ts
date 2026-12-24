@@ -36,7 +36,6 @@ const MIEN_TABLE: string[] = [
   'web/src/modules/platform/QuyenTheoVai.tsx',   // QTV2-QUYEN: ma trận quyền (chỉ đọc) chuyển từ AdminPage
   'web/src/modules/platform/CatalogAdmin.tsx',
   'web/src/modules/platform/XoaTaiKhoanPanel.tsx',
-  'web/src/modules/students/CacLoTrinh.tsx',
   'web/src/modules/students/IntakePanel.tsx',
   'web/src/modules/students/NganTongKet.tsx',
   'web/src/modules/students/StudentDetailPage.tsx',
@@ -66,7 +65,6 @@ const MIEN_CAN: string[] = [
   'web/src/modules/platform/QuyenTheoVai.tsx',   // QTV2-QUYEN: ma trận quyền (chỉ đọc) chuyển từ AdminPage
   'web/src/modules/platform/CatalogAdmin.tsx',
   'web/src/modules/platform/XoaTaiKhoanPanel.tsx',
-  'web/src/modules/students/CacLoTrinh.tsx',
   'web/src/modules/students/NganTongKet.tsx',
   'web/src/modules/students/XoaHocVienPanel.tsx',
   'web/src/modules/test/keHoach/NganXuatKeHoach.tsx',

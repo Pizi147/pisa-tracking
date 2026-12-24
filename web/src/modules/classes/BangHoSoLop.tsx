@@ -56,7 +56,7 @@ export const NHAN_KN: Record<Kn, string> = { l: 'L', r: 'R', w1: 'W1', w2: 'W2',
 const CHIP_CHON = 'font-semibold border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent)]';
 const CHIP_THUONG = 'font-medium border-[color:var(--line-strong)] bg-transparent text-slate-400 hover:text-slate-100';
 /* Mockup U03 `.khoi` / `.muc-h`: khối nền thẻ trong vùng mở rộng, tiêu đề 15/700 có vạch nhấn trái. */
-export const KHOI = 'grid min-w-0 content-start [&>*]:min-w-0 gap-2.5 rounded-[10px] border bg-[color:var(--surface)] px-3.5 py-3 max-sm:px-2.5';
+export const KHOI = 'grid min-w-0 content-start [&>*]:min-w-0 gap-2.5 rounded-khung border bg-[color:var(--surface)] px-3.5 py-3 max-sm:px-2.5';
 export const MUC_H = "m-0 flex items-center gap-2 text-[14px] font-bold text-slate-100 before:h-[18px] before:w-[3px] before:shrink-0 before:rounded-sm before:bg-[color:var(--accent)] before:content-['']";
 export const TAG = 'inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs font-semibold text-dim [&_b]:font-bold [&_b]:text-slate-100';
 
@@ -87,7 +87,7 @@ const cotCua = (theoVai: boolean): DinhNghiaCot[] => [
   { key: 'mt', nhan: t('MT gần nhất'), kieu: 'so', rong: 104 },
   { key: 'l', nhan: 'L', kieu: 'diem', rong: 76 }, { key: 'r', nhan: 'R', kieu: 'diem', rong: 76 },
   { key: 'w', nhan: 'W', goiY: 'W = (W1 + 2 × W2) / 3', kieu: 'diem', rong: 76 }, { key: 's', nhan: 'S', kieu: 'diem', rong: 76 },
-  { key: 'ovr', nhan: 'Overall', kieu: 'diem', rong: 76 },
+  { key: 'ovr', nhan: 'Overall', kieu: 'diem', rong: 88 },
   /* Mockup `.bl td`: mọi ô căn giữa. PR-51 (K9): Ngày thi đủ chip "Dự kiến MM/YYYY" ở 1280 (trước 88 → cắt), lấy từ Kết quả (chip dài nhất ~131 px). */
   { key: 'kq', nhan: t('Kết quả'), kieu: 'so', rong: 150 }, { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 128 },
   ...(theoVai && HIEN_PH ? [{ key: 'ph', nhan: t('Phụ huynh'), kieu: 'chip' as const, rong: 170 }] : []),
@@ -183,6 +183,8 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
     const kh = h.khongHoc ?? [];
     if (k === 'w' ? kh.includes('writing1') && kh.includes('writing2') : k !== 'ovr' && kh.includes(BAND[k])) return <OKhongHoc nhan={k.toUpperCase()} />;
     if (k === 'ovr' && h.overall == null && h.khongDuBoMon && h.scoredRequired === h.requiredCount) return <NhanKq kq="thieu">{t('Không đủ bộ môn')}</NhanKq>;
+    /* v60 E④: mới có vài kỹ năng → ghi số, không "—" trơn. */
+    if (k === 'ovr' && h.overall == null && h.scoredRequired > 0 && h.scoredRequired < h.requiredCount) return <span className="whitespace-nowrap text-xs text-dim">{t('{a}/{b} kỹ năng', { a: h.scoredRequired, b: h.requiredCount })}</span>;
     const v = k === 'ovr' ? h.overall : k === 'w' ? h.writing ?? null : h.bands?.[BAND[k]] ?? null;
     const hv = v === null && k !== 'ovr' ? oHuyVang(h, k === 'w' ? 'writing' : BAND[k]) : null;
     if (hv) return hv;
@@ -491,7 +493,7 @@ export function NutHoSoEm({ id, xemHoSo, ds, coTheBaoCase, onThemCase }: {
   id: number; /** GV-CU-BO-TRO [XM-2]: `false` = người xem không mở được hồ sơ em (403) — không link. */ xemHoSo?: boolean;
   ds: NguCanhDs; coTheBaoCase: boolean; onThemCase: () => void;
 }) {
-  const NUT = 'btn h-[30px] px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1';
+  const NUT = 'btn h-8 px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1';
   if (xemHoSo === false && !coTheBaoCase) return null;
   return (
     <div className="flex justify-end gap-2 border-t pt-3 max-sm:w-full" style={{ borderColor: 'var(--line)' }}>
@@ -519,7 +521,7 @@ function TomTatKn({ r, kn, ca, ds, diemDv, coTheBaoCase, onChiTiet, onThemCase }
   const pa = (ct.data?.interventions ?? []).filter((x: any) => dangChay(x) && !(x.laPaDoi && (x.approvalState === 'pending' || x.approvalState === 'declined')));
   const kqPa = [...(ct.data?.followups ?? [])].filter((f: any) => f.outcome).sort((a: any, b: any) => (b.observedOn ?? '').localeCompare(a.observedOn ?? ''))[0];
   const NH = 'text-xs font-medium text-faint';
-  const NUT = 'btn h-[30px] px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1';
+  const NUT = 'btn h-8 px-2.5 text-[13px] max-sm:h-11 max-sm:flex-1';
   return (
     <div className="grid gap-3 border-t pt-3" style={{ borderColor: 'var(--line)' }}>
       <div className="flex flex-wrap items-center gap-2.5">

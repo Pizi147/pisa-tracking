@@ -6,6 +6,7 @@ import { KhungPanel, panelHdTren } from '../../ui/KhungPanel.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { ToKhop } from '../../ui/ToKhop.tsx';
 import { CHIP_TRON } from '../../ui/Nhan.tsx';
+import { NUT_DONG } from '../../ui/khungPanelChung.ts';
 import { useSession } from '../../lib/session.tsx';
 import { quyCheTren, viecMoTren, type QuyCheMo } from '../../lib/hdNgCanh.ts';
 import {
@@ -100,12 +101,12 @@ export function PanelHuongDanManNay({ onDong, dong }: { onDong: () => void; /** 
       <div className="flex min-h-9 items-center gap-2.5">
         <h2 className="m-0 whitespace-nowrap text-[16px] font-bold text-slate-100">{t('Hướng dẫn')}</h2>
         {coXemVaiKhac(cuaToi) && VAI_CO_NOI_DUNG.length > 1 ? (
-          <select className="field o-chon-vai h-[30px] w-auto py-0 pl-2.5 pr-7 text-[13px] max-sm:h-11 max-sm:text-[14px]" aria-label={t('Xem vai khác')} title={t('Xem vai khác')}
+          <select className="field o-chon-vai h-8 w-auto py-0 pl-2.5 pr-7 text-[13px] max-sm:h-11 max-sm:text-[14px]" aria-label={t('Xem vai khác')} title={t('Xem vai khác')}
             value={vai} onChange={(e) => { setVai(e.target.value as VaiHd); setQ(''); setTang(tab2 ? 2 : 3); }}>
             {VAI_CO_NOI_DUNG.map((v) => <option key={v} value={v}>{t('Vai: {vai}', { vai: TEN_VAI_HD[v] })}</option>)}
           </select>
         ) : <span className={`${CHIP_TRON} px-2.5 text-slate-400`} style={{ background: 'var(--surface-2)' }}>{TEN_VAI_HD[vai]}</span>}
-        <button type="button" className="btn btn-sm btn-ghost ml-auto min-h-[44px] min-w-[44px] justify-center sm:min-h-[32px] sm:min-w-[32px]" onClick={onDong} aria-label={t('Đóng')}>✕</button>
+        <button type="button" className={`${NUT_DONG} -mr-3 ml-auto`} onClick={onDong} aria-label={t('Đóng')}>✕</button>
       </div>
       <CoGiMoi moSan={coMoi} onThe={moTheViec} />
       <label className="relative block">
@@ -166,7 +167,7 @@ export function Nhom({ ten, children }: { ten: string; children: ReactNode }) {
   return <div><h4 className="m-0 mb-1.5 ml-0.5 text-[13px] font-semibold text-slate-400">{ten}</h4>{children}</div>;
 }
 export const DsViec = ({ children }: { children: ReactNode }) => (
-  <div className="overflow-hidden rounded-[10px] border [&>*+*]:border-t" style={{ borderColor: 'var(--line)' }}>{children}</div>
+  <div className="overflow-hidden rounded-khung border [&>*+*]:border-t" style={{ borderColor: 'var(--line)' }}>{children}</div>
 );
 
 /** Có gì mới (chủ SP 17/12): một dòng thoáng, không khung; `moSan` = lần đầu sau bản mới; ≤ 5 dòng ngắn, dòng có thẻ thì bấm mở thẻ. */
@@ -210,7 +211,7 @@ export function BanDangO({ man, tenRieng, tren, trang = false, cau, ctx }: { man
       {cau ? <p className="m-0 text-sm text-slate-400">{t(cau)}</p>
         : cau === undefined && (d || !man) && <p className="m-0 text-sm text-slate-400">{d ? t(d.cau) : t('Màn này chưa có hướng dẫn riêng.')}</p>}
       {!!luong?.length && (
-        <div className={`mt-1.5 grid rounded-[10px] border ${luong.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`} style={{ borderColor: 'var(--line)' }}>
+        <div className={`mt-1.5 grid rounded-khung border ${luong.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`} style={{ borderColor: 'var(--line)' }}>
           {luong.map((x, i) => (
             <Link key={x.nhan} to={x.duong} onClick={ctx.onDong} className={`grid min-w-0 gap-px px-3 py-1.5 no-underline hover:bg-[color:var(--accent-soft)] max-sm:py-2.5 ${i ? 'border-l' : ''}`} style={{ borderColor: 'var(--line)' }}>
               <span className="text-xs font-medium text-slate-500">{x.nhan}</span>
@@ -563,7 +564,7 @@ export function KetQuaTim({ kq, q, ctx, onXemHet, onThe }: { kq: { viec: ViecHd[
       )}
       {kq.vaiKhac.length > 0 && (
         <Nhom ten={t('Việc của vai khác')}>
-          <div className="rounded-[10px] border px-3" style={{ borderColor: 'var(--line)' }}>
+          <div className="rounded-khung border px-3" style={{ borderColor: 'var(--line)' }}>
             {kq.vaiKhac.map((v, i) => (
               <div key={v.ten} className={`grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 py-2.5 text-sm ${i ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
                 <span className="text-slate-200">{t(v.ten)}</span><span className="text-right text-[13px] text-slate-500">{t(v.cua)}</span>

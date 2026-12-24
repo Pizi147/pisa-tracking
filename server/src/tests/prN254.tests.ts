@@ -7,6 +7,8 @@
  * Mỗi ca cuộn lại (`thu`).
  */
 import { emailThu } from '../seed/emailThu.ts';
+import fs from 'node:fs';
+import { giuHocTiep } from '../../../shared/domain/ketQuaThi.ts';
 
 export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P: any; TODAY: string; classId: (c: string) => number; addDays: (d: string, n: number) => string }) {
   const { check, assert, conn, P, TODAY, classId } = t;
@@ -15,6 +17,7 @@ export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P:
   const thiThat: any = await import('../loTrinh/thiThat.ts');
   const bt: any = await import('../loTrinh/buocTiep.ts');
   const permissions: any = await import('../permissions.ts');
+  const { updateCycle } = await import('../fasttrack/cycles.ts');
   const classes: any = await import('../classes/classes.ts');
   const profile: any = await import('../students/profile.ts');
   const dcfg: any = await import('../demoConfig.ts');
@@ -239,6 +242,59 @@ export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P:
     xoaNho();
     const r = loi(() => bt.chonBuocTiep(QL, cy, { ...vao, mucTieu: '8', sua: true }));
     assert(r.status === 409 && lt(cy).buoc_tiep === 'ket_thuc', `panel cũ sửa ô sau khi người khác chọn Kết thúc: ${JSON.stringify(r)}`);
+  }));
+  check('N254-11 · nút Đổi: lưu lại Học tiếp mà không gõ gì → Target / kỹ năng / Số MT giữ số đang hiện (giữ lớp, đổi lớp, sửa tại chỗ); gõ ô nào chỉ ô đó đổi', () => {
+    const lop2 = get(`SELECT id FROM classes WHERE branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND is_fast_track = 1 AND id != ? AND status = 'active' ORDER BY id LIMIT 1`, LOP, LOP).id as number;
+    const loiCa: string[] = [];
+    for (const doiLop of [false, true]) for (const sua of doiLop ? [false] : [false, true]) thu(() => {
+      const { cy } = emCoKq();
+      bt.chonBuocTiep(QL, cy, { chon: 'hoc_tiep', mucTieu: '7.5', monDangKy: ['listening', 'reading'], soMt: 5, ...(doiLop ? { lopMoiId: lop2 } : {}) });
+      xoaNho();
+      const nay = () => { const b = bt.trangThaiBuocTiep(QL, cy); return { b, chu: JSON.stringify([b.target, b.monDangKy, b.soMt, b.lopNay.id]) }; };
+      const truoc = nay();
+      if (truoc.b.chiTiet.suaDuoc === doiLop) loiCa.push(`suaDuoc sai khi doiLop=${doiLop}`);
+      const lai = (o: object) => { bt.chonBuocTiep(QL, cy, { ...giuHocTiep(nay().b), chon: 'hoc_tiep', ...(sua ? { sua: true } : {}), ...o }); xoaNho(); };
+      lai({ ghiChu: 'Đổi, không gõ ô nào' });
+      if (nay().chu !== truoc.chu) loiCa.push(`doiLop=${doiLop} sua=${sua}: ${truoc.chu} → ${nay().chu}`);
+      lai({ mucTieu: '8' });
+      if (nay().chu !== truoc.chu.replace(truoc.b.target, '8.0')) loiCa.push(`gõ Target, doiLop=${doiLop} sua=${sua}: ${nay().chu}`);
+    });
+    assert(!Object.keys(giuHocTiep({ chon: 'hoc_tiep', target: '7', soMt: 4, chiTiet: { vao: {} } })).length && !Object.keys(giuHocTiep({ chon: 'hoc_tiep', hen, target: '7', chiTiet: { vao: { mucTieu: '8' } } })).length
+      && !Object.keys(giuHocTiep({ chon: 'tam_dung', target: '7', chiTiet: { vao: { mucTieu: '8' } } })).length, 'lần trước không đặt ô, còn hẹn, hoặc lựa chọn khác: không gửi thêm');
+    assert(!loiCa.length, loiCa.join(' · '));
+  });
+  check('N254-12 · Đổi mà không gõ rồi Hoàn tác tới hết: Target / kỹ năng / Số MT về số trước Học tiếp, lớp như Hoàn tác khi không qua Đổi (giữ lớp, đổi lớp, sửa tại chỗ)', () => {
+    const lop2 = get(`SELECT id FROM classes WHERE branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND is_fast_track = 1 AND id != ? AND status = 'active' ORDER BY id LIMIT 1`, LOP, LOP).id as number;
+    const loiCa: string[] = [];
+    for (const doiLop of [false, true]) for (const sua of doiLop ? [false] : [false, true]) thu(() => {
+      const { cy } = emCoKq();
+      const nay = () => { xoaNho(); const b = bt.trangThaiBuocTiep(QL, cy); return { b, chu: JSON.stringify([b.target, b.monDangKy, b.soMt, b.lopNay?.id]) }; };
+      const goc = nay().chu;
+      bt.chonBuocTiep(QL, cy, { chon: 'hoc_tiep', mucTieu: '7.5', monDangKy: ['listening', 'reading'], soMt: 5, ...(doiLop ? { lopMoiId: lop2 } : {}) });
+      const lan1 = nay().chu;
+      conn.exec('SAVEPOINT kd'); bt.boChonBuocTiep(QL, cy); const khongDoi = nay().chu; conn.exec('ROLLBACK TO kd');
+      bt.chonBuocTiep(QL, cy, { ...giuHocTiep(nay().b), chon: 'hoc_tiep', ghiChu: 'Đổi', ...(sua ? { sua: true } : {}) });
+      bt.boChonBuocTiep(QL, cy, true);
+      if (nay().chu !== lan1) loiCa.push(`Hoàn tác lần Đổi, doiLop=${doiLop} sua=${sua}: ${lan1} → ${nay().chu}`);
+      for (let i = 0; i < 3 && nay().b.chon; i++) bt.boChonBuocTiep(QL, cy);
+      const so3 = (x: string) => JSON.stringify(JSON.parse(x).slice(0, 3));
+      if (nay().b.chon || nay().chu !== khongDoi || so3(nay().chu) !== so3(goc)) loiCa.push(`Hoàn tác hết, doiLop=${doiLop} sua=${sua}: ${goc} → ${nay().chu}, không qua Đổi ${khongDoi} (${nay().b.chon})`);
+    });
+    assert(!loiCa.length, loiCa.join(' · '));
+  });
+  check('N254-13 · panel Bước tiếp sửa một ô sau khi Target / kỹ năng / Số MT đã sửa ở chỗ khác: ô không đụng giữ số đang hiện', () => thu(() => {
+    const { cy } = emCoKq();
+    const nay = () => { xoaNho(); return bt.trangThaiBuocTiep(QL, cy); };
+    bt.chonBuocTiep(QL, cy, { chon: 'hoc_tiep', mucTieu: '7.5', monDangKy: ['listening', 'reading'], soMt: 5 });
+    updateCycle(QL, cy, { targetScore: '8', lyDo: 'Sửa ở hồ sơ' });
+    conn.prepare(`UPDATE learning_cycles SET mon_dang_ky = '["listening","speaking"]', so_mt = 6 WHERE id = ?`).run(cy);
+    const b = nay(), chu = (x: any) => JSON.stringify([x.target, x.monDangKy, x.soMt]);
+    const cu = (() => { conn.exec('SAVEPOINT cu'); bt.chonBuocTiep(QL, cy, { ...b.chiTiet.vao, thiTiep: hen.slice(0, 7), sua: true }); const r = chu(nay()); conn.exec('ROLLBACK TO cu'); xoaNho(); return r; })();
+    bt.chonBuocTiep(QL, cy, { ...b.chiTiet.vao, ...giuHocTiep(b), thiTiep: hen.slice(0, 7), sua: true });
+    assert(chu(nay()) === chu(b), `${chu(b)} → ${chu(nay())} (không kèm số đang hiện: ${cu})`);
+    console.log(`      (đo: gửi lại lựa chọn cũ không kèm số đang hiện ${chu(b)} → ${cu})`);
+    const web = fs.readFileSync('web/src/modules/students/PanelBuocTiep.tsx', 'utf8');
+    assert(web.includes('...vao, ...giuHocTiep(bt), ...them'), 'PanelBuocTiep.suaO phải gửi kèm số đang hiện');
   }));
   check('D25b-15 · Học tiếp đã áp từ tuần trước, lưu lại Học tiếp mà không chọn tuần (không phải sửa ô): tuần Bắt đầu giữ; từ Kết thúc chọn Học tiếp thì lấy tuần mới', () => thu(() => {
     const { cy } = emCoKq();

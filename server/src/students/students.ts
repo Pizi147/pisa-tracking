@@ -7,7 +7,7 @@ import { laVaiQuanLy, tuanHopLe, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, ST
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, loi } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
-import { can, classScopeSql, laAdminCua, nhomXuLy, quyenHoanTac, quyenTamXuLy, quyenTrangThai, require_, scopeFor, vaiVoiEm, type Principal } from '../permissions.ts';
+import { can, classScopeSql, laAdminCua, nhomXuLy, quyenHoanTac, quyenTamXuLy, quyenTrangThai, require_, scopeFor, vaiVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { CASE_THAT, NOT_UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
@@ -1222,9 +1222,9 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
     if (!Object.keys(patch ?? {}).length || Object.keys(patch ?? {}).some((k) => !duoc.has(k))) throw forbidden('Bạn chỉ bổ sung được trường hồ sơ còn thiếu của HV này (Ngày sinh · Email).');
   } else if (!can(p, PERMISSIONS.STUDENT_EDIT, { studentId })) {
     require_(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId });
-    const ghiChu = can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId });
-    if (Object.keys(patch ?? {}).some((k) => !TRUONG_THONG_TIN.has(k) && !(k === 'note' && ghiChu))) throw forbidden(CHI_SUA_THONG_TIN);
+    if (Object.keys(patch ?? {}).some((k) => !TRUONG_THONG_TIN.has(k) && k !== 'note')) throw forbidden(CHI_SUA_THONG_TIN);
   }
+  if (patch?.note !== undefined && !xemGhiChuHv(p, studentId)) throw forbidden('Chỉ Tư vấn viên của HV sửa được Ghi chú.');   // N412 a5
   const conn = db();
   const s = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
   if (!s) throw notFound();

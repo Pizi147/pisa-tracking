@@ -177,7 +177,7 @@ Thu gọn / mở rộng không dựng lại khung việc: chữ đang gõ còn n
 | # | Luật | Nguồn |
 |---|---|---|
 | V1 | **Nâng cấp, không chép mockup:** giữ mọi thao tác V4 (Nhập điểm, + Case, ⋯, Xuất, Dán Excel ở thêm HV — 13/11 bỏ dán điểm…), sửa đồng bộ cả phần mockup không vẽ (panel, hộp, popover, chân lưu, rỗng / lỗi); xung đột → [XM] | `10` mục 8; CLAUDE.md |
-| V2 | **Màu PISA từ logo:** xanh `#273C8F` (cấu trúc: thanh điều hướng `--dieu-huong-*`, nút chính sáng) · hồng `--hong` chỉ để **nhận diện** (logo, chữ khớp khi tìm) — hồng KHÔNG mang nghĩa lỗi / SOS. Tối: xanh bớt ngả tím, nền `#050a16` (P3) | `04` M19; `10` P3 |
+| V2 | **Màu PISA từ logo:** xanh `#273C8F` (cấu trúc: thanh điều hướng `--dieu-huong-*`, nút chính sáng) · hồng `--hong` chỉ để **nhận diện** (logo, chữ khớp khi tìm) — hồng KHÔNG mang nghĩa lỗi / SOS. Ở Hồ sơ HV, hồng `--mt` là màu dữ liệu Mock Test, xanh `--lop` là màu bài trên lớp (N354, N362). Tối: xanh bớt ngả tím, nền `#050a16` (P3) | `04` M19; `10` P3 |
 | V3 | **Logo:** chữ "PISA" hồng đậm + "TRACKING" mảnh giãn chữ, không ảnh logo trung tâm; "TRACKING" trắng cả ở chế độ sáng vì thanh vẫn nền xanh (chữ đen 2,1 : 1 — [XM] #545) | `10` mục 8; #545 |
 | V4 | **Bốn nhóm badge, một cỡ** (cao 22, chữ 12 / 600, `ui/Nhan.tsx`): ① kết quả học tập `NhanKq` — góc 4 px, viền 1 px màu nghĩa, ✓ ✗ – đứng đầu · ② lịch thi `NhanLich` — nền xanh lơ đặc, góc 2 px ("Đã thi · chờ KQ" không nhầm Đạt) · ③ tiến độ xử lý `Nhan` — viên tròn nền xám + chấm màu; sắp hạn / quá hạn nền nhạt + ⚠ · ④ mức SOS `ChipSos` / `lopSos` | `04` M12 (C23); #528 NEN-V5 |
 | V5 | **SOS 1 · 2 · 3 = rỗng · nền vừa · đặc (MAU-MUC, chủ SP 28/10 — thay P6):** mức tách bằng ĐỘ ĐẶC nền trước, màu (vàng → cam → đỏ, không hồng) sau; mọi chip SOS, ô đếm hàng lớp, làn Case biểu đồ D đi qua một chỗ (`lopSos` / `MAU_THANH_SOS`). SOS 1 viền mảnh vàng trên nền thẻ · SOS 2 nền cam vừa `--sos2-nen` + viền 1 px · SOS 3 nền đỏ đặc `--sos3-nen` chữ trắng; cùng viền 1 px, chữ 600. Nền hai mức liền nhau cách ΔL ≥ 0,10, chữ / nền chip ≥ 4,5 (đo `thiet-ke/v7/kiem-mau-muc.py`, kể cả giả lập deutan / protan). Tạm = giữ nền của mức + viền đứt + chữ "tạm". Rê chuột chip có nền: sáng lên, không đổi nền | `thiet-ke/v7/mau-muc.html`; P6 cũ |
@@ -289,9 +289,25 @@ trái (inset) của hàng nhóm / hàng chọn và vòng focus `0 0 0 3px var(--
 
 ## Shapes
 
-- Thẻ / panel bo 0.75rem; nút và ô nhập 0.5rem (`btn-sm` 0.4rem); ô sửa trong lưới 0.375rem.
+- Bo góc theo "Luật đồng bộ (v60)" ngay dưới: 4 · 8 · 12 · tròn; ô sửa trong lưới điểm `.o-sua` giữ 0.375rem.
 - Hai họ chip, cùng cỡ chữ 12 / 600, cao 22 px (NEN-V5): **chip tròn** (`CHIP_TRON`, bo tròn) cho tiến độ xử lý; **chip vuông** (`CHIP_VUONG`, bo 4 px, có viền) cho kết quả / mã (kỹ năng, tuần, điểm). Chip SOS `CHIP_SOS` cùng cỡ.
 - Nút lọc nhanh dạng viên (rounded-full, cao 32 px).
+
+## Luật đồng bộ (v60)
+
+Chủ SP duyệt 23/12/2026 (N372, N375), mockup `thiet-ke/v60/dong-bo.html` phương án ②. Áp cho mọi màn, hộp, menu. **Không áp trong panel** (`[data-pn]`): panel công việc giữ nguyên hình cũ, chỉ thêm điểm năm ô và nhận xét hai cột. Mục này thay các dòng cũ hơn về cùng điều.
+
+- **Bo góc**: thấp hơn 28 px → 4 · từ 28 px → 8 · khung chứa, hộp, menu → 12 · chip lọc, số đếm, ảnh đại diện → tròn. Vạch và chấm dữ liệu trong biểu đồ không tính. Dùng `rounded` · `rounded-lg` · `rounded-khung` / `rounded-xl` · `rounded-full`; trong CSS dùng biến `--bo-*`. Thay "`btn-sm` 0.4rem" và 14 cỡ lẻ.
+- **Nút**: cao 36, chữ 14 (`.btn`) · cao 32, chữ 13 (`.btn-sm`, `.nut-nho`, `.nut-them`, `.nut-xoa`, `.nut-ve`, `.nut-mui`) · cao 28 trong ô bảng. Chữ 500, nút chính 600. Không tự đặt chiều cao khác. Thay "máy tính 40 px".
+- **Rê chuột**: nút đổi nền và viền · link, số bấm được gạch chân · dòng và mục menu đổi nền · ô nhập viền nhấn · chip lọc như nút.
+- **Viền bàn phím**: 2 px màu nhấn, cách ô 2 px; khung cắt mép thì vẽ vào trong. Không vòng sáng riêng. Thay "vòng focus `0 0 0 3px`" (lưới điểm giữ cách riêng, N136).
+- **Hộp cạnh nút và menu**: nền `surface`, viền `--line-strong`, bo 12, bóng `--bong-noi`.
+- **Hộp hỏi giữa màn**: tên 16 đậm, ✕ `NUT_DONG` 36 cách mép 8, hai nút dồn phải, nút chính ngoài cùng và ghi đúng việc. Chỉ cho hậu quả lớn hoặc dễ mất chữ.
+- **Đang chọn, đang mở**: nền `--accent-soft` + viền 1 px `--accent` đủ bốn cạnh. Bỏ vạch trái 3 px (thay HTT-6).
+- **Đầu bảng**: nền `surface-2`, vạch dưới `--line-strong`; giữa hai cụm cột có vạch dọc.
+- **Ảnh đại diện**: `AnhNguoi`, tròn: 24 trong dòng · 28 ở thanh trên và bình luận · 40 ở menu tài khoản · 72 ở hồ sơ cá nhân.
+- **Dải số** `.dai-cs`: số 20 / 28 đậm, nhãn nhạt ngay cạnh.
+- **Màu dữ liệu** hồng Mock Test, xanh trên lớp và ô nền đỏ dưới kỳ vọng: chỉ ở Hồ sơ HV.
 
 ## Components
 

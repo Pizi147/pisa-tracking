@@ -640,8 +640,6 @@ export const EN_C = {
   'Lặp lại qua các lớp:': 'Repeated across classes:',
   '{kn} có Case ở {lop}.': '{kn} has cases in {lop}.',
   'và': 'and',
-  'Xem trục tuần {lop}': 'View week axis {lop}',
-  'Xem trục tuần': 'Week axis',
   'xong ở {dot}': 'closed at {dot}',
   'Case bàn giao sang {lop}': 'Case handed over to {lop}',
 

@@ -62,7 +62,7 @@ export function KhoiChonPa({ cp, loai, o, dat, ten, khoa = false, daLuu = false 
   ] as const;
   return (
     <div data-chon-pa>
-      <ul aria-label={t('PA đang chạy')} className="m-0 list-none overflow-hidden rounded-[10px] border p-0" style={{ borderColor: 'var(--line-strong)' }}>
+      <ul aria-label={t('PA đang chạy')} className="m-0 list-none overflow-hidden rounded-khung border p-0" style={{ borderColor: 'var(--line-strong)' }}>
         {cp.paChay.map((x, i) => {
           const thay = o.chon === 'thay' && o.thay.includes(x.id);
           const nguon = [x.tenCase, x.nguon === 'gv' ? t('GV thêm') : x.tenCase ? null : x.mt ? t('Quy chế MT{n}', { n: x.mt }) : t('Quy chế')].filter(Boolean).join(' · ');
@@ -86,7 +86,7 @@ export function KhoiChonPa({ cp, loai, o, dat, ten, khoa = false, daLuu = false 
         {oChon.map(([k, nhan, phu]) => {
           const tat = k === 'them' && cp.duBa, chon = o.chon === k;
           return (
-            <label key={k} className={`grid min-h-[64px] grid-cols-[16px_minmax(0,1fr)] content-start gap-x-2 gap-y-0.5 rounded-[10px] border px-3 py-2.5 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)] ${tat ? 'cursor-not-allowed border-dashed border-[color:var(--line-strong)]'
+            <label key={k} className={`grid min-h-[64px] grid-cols-[16px_minmax(0,1fr)] content-start gap-x-2 gap-y-0.5 rounded-khung border px-3 py-2.5 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)] ${tat ? 'cursor-not-allowed border-dashed border-[color:var(--line-strong)]'
               : chon ? 'cursor-pointer border-[color:var(--accent)] bg-[color:var(--accent-soft)] shadow-[0_0_0_1px_var(--accent)]' : 'surface-2 cursor-pointer border-[color:var(--line-strong)] hover:border-[color:var(--accent)]'}`}>
               <input type="radio" name={ten} className="m-0 mt-0.5" checked={chon} disabled={khoa || tat} onChange={() => dat({ chon: k, thay: k === 'thay' && !o.thay.length ? cp.thayIds : o.thay })} />
               <b className={`font-semibold ${tat ? 'text-faint' : 'text-[color:var(--text)]'}`}>{nhan}</b>

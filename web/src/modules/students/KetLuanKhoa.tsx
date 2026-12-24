@@ -81,7 +81,7 @@ export function KetLuanKhoa({ studentId, studentName, lop, classId, ct, cuoiKhoa
     } catch (e: any) { toast.push('error', e.message); }
   };
   return (
-    <section id="ket-luan-khoa" aria-label={t('Kết luận khoá')} className="rounded-lg border p-3 space-y-1.5" style={{ borderColor: 'var(--line)' }}>
+    <section id="ket-luan-khoa" aria-label={t('Kết luận khoá')} className="card hs-the space-y-1.5">
       {/* PR-85 khung ⑥ (unslop 20/12): đủ điểm → bốn ô có nhãn (Final Test · Kỹ năng · Kỳ vọng · Lớp); "Pass" là badge cạnh %; nhãn hướng dài giữ dòng riêng. */}
       {h.pct ? (
         <div className="flex flex-wrap gap-x-10 gap-y-3">

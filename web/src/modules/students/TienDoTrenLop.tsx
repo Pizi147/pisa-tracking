@@ -1,18 +1,20 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
-import { NutLuat } from '../../ui/NutLuat.tsx';
+import { IconGap, IconLoi, IconSang } from '../../ui/BieuTuong.tsx';
+import { HopNeo } from '../../ui/HopNeo.tsx';
 import { Truong } from '../../ui/KhungPanel.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { KhoaNho } from '../cases/FormPa.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
-import { BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, kiemBand, mondayOfDate, tenMonNgan } from '@shared/domain/index.ts';
+import { BAI_LOP_NHAN_XET_TOI_DA, BAI_LOP_TEN_TOI_DA, BAI_LOP_THANG_TOI_DA, kiemBand, mondayOfDate, tenMon, tenMonNgan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
-import { OVERALL, type ChonKn } from './HanhTrinhKyNang.tsx';
+import { OVERALL, type ChonKn } from './hoSo/duLieuKn.ts';
+import { GhiVaoLtCu, LoTrinhCu } from './hoSo/loTrinhCu.tsx';
 
 /** `GET /students/:id/bai-tren-lop` (SV-BAI-LOP-2): kết quả tuỳ chọn — điểm / thang của bài HOẶC band; nhận xét tuỳ chọn (cần ít nhất một trong ba). */
 export type Bai = {
@@ -33,193 +35,147 @@ type Than = { skill: string; tuan: string; tenBai: string | null; diem: number |
 export type VuaLuu = { id: number | null; chu: string; hoanTac: () => Promise<unknown> };
 
 /** N263: FT ghi W1 / W2 riêng; dòng "writing" cũ (Góp ý tuần FT) hiện ở cả W1 lẫn W2. */
-const khopKn = (skill: string, kn: ChonKn) => skill === kn || (skill === 'writing' && (kn === 'writing1' || kn === 'writing2'));
+export const khopKn = (skill: string, kn: ChonKn) => skill === kn || (skill === 'writing' && (kn === 'writing1' || kn === 'writing2'));
 const so = (d: number) => (Number.isInteger(d) ? String(d) : String(Math.round(d * 100) / 100));
 const thanCua = (b: Bai): Than => ({ skill: b.skill, tuan: b.tuan, tenBai: b.tenBai, diem: b.diem, thang: b.thang, band: b.band, nhanXet: b.nhanXet });
-/** ≤ 6 dòng hiện hết; dài hơn → 5 dòng + "Xem thêm n dòng" (mockup M5: không "Xem thêm 1 dòng"). */
-const TOI_DA = 5;
+/** Hiện 8 dòng (hai cột bốn hàng, mockup v57); dài hơn thì "Xem thêm". */
+const TOI_DA = 8;
 const HOAN_TAC_MS = 10_000;
+export const duongBai = (studentId: number) => `/students/${studentId}/bai-tren-lop`;
+
+/** Vừa ghi / sửa / xoá: tải lại đúng đường API đó, báo "✓ Đã lưu · Hoàn tác" 10 giây. Dùng ở thẻ, ở nút đầu hồ sơ, ở nhận xét của biểu đồ và ở Nhận xét cuối. */
+export function useVuaLuu(duong: string, lamMoi: () => void = () => invalidate(duong)) {
+  const [vua, setVua] = useState<VuaLuu | null>(null);
+  const [loi, setLoi] = useState<string | null>(null);
+  useEffect(() => { if (!vua) return undefined; const h = setTimeout(() => setVua(null), HOAN_TAC_MS); return () => clearTimeout(h); }, [vua]);
+  const xong = (x: VuaLuu) => { setLoi(null); setVua(x); lamMoi(); };
+  const hoanTac = async () => {
+    try { await vua!.hoanTac(); setVua(null); setLoi(null); lamMoi(); } catch (e: any) { setLoi(e?.message ?? t('Chưa hoàn tác được')); }
+  };
+  const bao = vua && (
+    <p className="hs-da-luu" role="status">✓ {vua.chu}<button type="button" className="hs-nut-chu" onClick={() => void hoanTac()}>{t('Hoàn tác')}</button>{loi && <span className="text-bad" role="alert">{loi}</span>}</p>
+  );
+  return { vua, xong, bao };
+}
+
+/** Nút "Ghi tiến độ" (đầu hồ sơ, đầu thẻ): hộp nhỏ ngay dưới nút, bấm ngoài chỉ đóng khi chưa gõ gì. Người xem không ghi được ở lớp nào thì không có nút (`lop[].kyNang` của máy chủ). */
+export function NutGhiTienDo({ studentId, lopNay, kn, chiKn = false, ct, homNay, onXong }: {
+  studentId: number; lopNay: number | null; kn: string | null; ct: string | null; homNay: string;
+  /** Nút trong thẻ: chỉ hiện khi ghi được đúng kỹ năng đang xem. */
+  chiKn?: boolean;
+  /** Nơi gọi tự báo "Đã lưu" ở dòng vừa ghi; bỏ trống thì báo ngay cạnh nút. */
+  onXong?: (x: VuaLuu) => void;
+}) {
+  const { data } = useApi<DsBai>(duongBai(studentId), [studentId]);
+  const { xong, bao } = useVuaLuu(duongBai(studentId));
+  const [mo, setMo] = useState(false);
+  const daSua = useRef(false), nut = useRef<HTMLButtonElement>(null);
+  if (!data?.lop.some((l) => l.kyNang.length && (!chiKn || !kn || l.kyNang.includes(kn)))) return null;
+  return (
+    <>
+      {bao}
+      <button ref={nut} type="button" className="btn hs-nut-ghi" aria-haspopup="dialog" aria-expanded={mo} onClick={() => setMo(!mo)}>{t('+ Ghi tiến độ')}</button>
+      {mo && (
+        <HopNeo neo={nut} nhan={t('Ghi tiến độ')} rong={440} onNgoai={() => { if (!daSua.current) setMo(false); }}>
+          <FormTienDo trongHop duong={duongBai(studentId)} bai={null} lop={data.lop} lopNay={lopNay} knDau={kn} ct={ct} homNay={homNay}
+            onDaSua={(v) => { daSua.current = v; }} onHuy={() => setMo(false)} onXong={(x) => { setMo(false); (onXong ?? xong)(x); }} />
+        </HopNeo>
+      )}
+    </>
+  );
+}
 
 /**
- * TIẾN ĐỘ TRÊN LỚP — cột trái dưới Hành trình (UI-HO-SO-HV-2, mockup M5 `thiet-ke/v7/ho-so-hv.html` khu "Tiến độ trên lớp"): danh sách gọn mới trước —
- * dòng 1 tuần · (kỹ năng khi Overall) · người ghi (+ mã lớp lúc ghi khi khác lớp đang học); dòng 2 kết quả ("Part 2 · 6/10" / "Band 6.0") + nhận xét
- * (`ChuDich`). Góp ý tuần cũ: nhãn khoá, chỉ đọc. "+ Ghi tiến độ" và bấm dòng mình sửa được → form NGAY TRONG CỘT (không panel); lưu xong dòng viền nhấn +
- * "✓ Đã lưu · Hoàn tác" (10 giây; xoá cũng Hoàn tác được). Thang riêng: không vào MT / Overall / KPI. Quyền ghi do máy chủ (`lop[].kyNang`, `sua`).
+ * TIẾN ĐỘ TRÊN LỚP (N373 phần 4, mockup `thiet-ke/v57/ho-so-hv.html` `dsBai`): hai cột, mới trước, mỗi bài một dòng: tuần · ô điểm · tên bài · có lời nhận xét. Nhận xét không
+ * bày sẵn: bấm dòng thì mở ngay dưới, "Sửa" ở đó (theo cờ `sua` từng dòng, N263) đổi dòng thành form tại chỗ; lưu xong dòng viền nhấn + "✓ Đã lưu · Hoàn tác" (xoá
+ * cũng Hoàn tác được). Dòng "Cả lớp" (S12) chỉ khi chọn một kỹ năng. Góp ý tuần cũ: nhãn khoá, chỉ đọc. Thang riêng: không vào MT / Overall / KPI.
  */
-export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, onRe, kns = [], tenKn, anKhiRong = false }: {
+export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKhiRong = false, cuaLt }: {
   studentId: number; lopNay: number | null; chon: ChonKn; ct: string | null; homNay: string;
-  /** U02 dòng 5 (N33 ②): kỹ năng của lộ trình (thứ tự ô điểm) — Overall = mỗi kỹ năng MỘT dòng gần nhất, chỉ đọc; ghi / sửa khi chọn kỹ năng. */
-  kns?: string[];
-  /** Tên kỹ năng đang chọn ở tiêu đề ("Tiến độ trên lớp · Listening"). */
+  /** Tuần này có thuộc lộ trình đang xem không (HV nhiều lộ trình: mỗi lộ trình chỉ thấy bài của mình). */
+  cuaLt?: (tuan: string) => boolean;
+  /** Tên kỹ năng đang chọn, cạnh tên khối. */
   tenKn?: string;
-  /** Rê / focus một dòng → tuần của dòng (Hành trình tô cột tuần đó); rời → null. */
-  onRe?: (tuan: string | null) => void;
   /** A3-21 (③ K9b): hồ sơ lưu trữ — rỗng thì không vẽ (Case chiếm cả hàng). */
   anKhiRong?: boolean;
 }) {
-  const duong = `/students/${studentId}/bai-tren-lop`;
+  const duong = duongBai(studentId);
   const { data, error, reload } = useApi<DsBai>(duong, [studentId]);
+  const { vua, xong: luuXong, bao } = useVuaLuu(duong);
   const [du, setDu] = useState(false);
-  const [mo, setMo] = useState<Bai | 'moi' | null>(null);
-  const [vua, setVua] = useState<VuaLuu | null>(null);
-  const [loiHoanTac, setLoiHoanTac] = useState<string | null>(null);
-  useEffect(() => { if (!vua) return undefined; const h = setTimeout(() => setVua(null), HOAN_TAC_MS); return () => clearTimeout(h); }, [vua]);
+  const [suaBai, setSuaBai] = useState<number | null>(null);
+  const [moNx, setMoNx] = useState<string | null>(null);
   const kn = chon === OVERALL ? null : chon;
   const ds: Dong[] = [
     ...(data?.bai ?? []).map((b) => ({ loai: 'bai' as const, ...b })),
     ...(data?.gopY ?? []).map((g) => ({ loai: 'gy' as const, ...g })),
     /* S12 (K7): dòng "Cả lớp" chỉ khi chọn MỘT kỹ năng — Overall không thêm (đỡ dài). */
     ...(kn ? (data?.lopGhi ?? []).map((l) => ({ loai: 'lop' as const, ...l })) : []),
-  ].filter((d) => !kn || khopKn(d.skill, kn)).sort((a, b) => b.tuan.localeCompare(a.tuan) || THU_TU[a.loai] - THU_TU[b.loai] || b.id - a.id);
+  ].filter((d) => (!kn || khopKn(d.skill, kn)) && (cuaLt?.(d.tuan) ?? true)).sort((a, b) => b.tuan.localeCompare(a.tuan) || THU_TU[a.loai] - THU_TU[b.loai] || b.id - a.id);
   const hien = du || ds.length <= TOI_DA + 1 ? ds : ds.slice(0, TOI_DA);
-  const tomTat = !kn && kns.length > 0;
-  const knTomTat = [...new Set(kns)];
-  const ghiDuoc = !tomTat && (data?.lop ?? []).some((l) => l.kyNang.length && (!kn || l.kyNang.includes(kn)));
-  const taiLai = () => { invalidate(duong); reload(); };
-  const xong = (x: VuaLuu) => { setMo(null); setLoiHoanTac(null); setVua(x); taiLai(); };
-  const hoanTac = async () => {
-    if (!vua) return;
-    try { await vua.hoanTac(); setVua(null); setLoiHoanTac(null); taiLai(); } catch (e: any) { setLoiHoanTac(e?.message ?? t('Chưa hoàn tác được')); }
-  };
-  const baoXong = (
-    <p className="m-0 flex flex-wrap items-center gap-x-2.5 text-[13px] font-semibold text-ok" role="status">
-      ✓ {vua?.chu}
-      <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold max-sm:min-h-[44px]" onClick={() => void hoanTac()}>{t('Hoàn tác')}</button>
-      {loiHoanTac && <span className="font-normal text-bad" role="alert">{loiHoanTac}</span>}
-    </p>
-  );
-  const tieuDe = kn && tenKn ? t('Tiến độ trên lớp · {kn}', { kn: tenKn }) : t('Tiến độ trên lớp');
-  const nutLuat = <NutLuat label={t('Tiến độ trên lớp là gì')}>{t('GV ghi tuỳ ý: nhận xét, có thể kèm điểm bài hoặc band · không vào MT, Overall, KPI · góp ý tuần cũ chỉ đọc.')}</NutLuat>;
-  /* HS2 (mockup v18, chủ SP 10/11 — Tiến độ luôn cột trái, Case cột phải): rỗng → thẻ gọn hai hàng, không ngăn đầu thẻ: tên · ⓘ / "Chưa có ghi nhận" · + Ghi tiến độ.
-     Đang có form, báo "Đã lưu / Đã xoá · Hoàn tác" thì vẽ thẻ đủ như cũ. */
-  const rong = !!data && !error && !vua && mo !== 'moi' && (tomTat ? !knTomTat.some((k) => ds.some((x) => khopKn(x.skill, k))) : !ds.length);
+  const soBai = ds.filter((d) => d.loai === 'bai').length;
+  const xong = (x: VuaLuu) => { setSuaBai(null); luuXong(x); };
+  const rong = !!data && !error && !vua && !ds.length;
   if (rong && anKhiRong) return null;
-  if (rong) {
-    return (
-      /* v26 (A3): thẻ rỗng MỘT hàng khi đủ rộng — tên ⓘ │ "Chưa có ghi nhận" │ nút phải; hẹp (375) xuống hai hàng. */
-      <section className="card flex min-h-[52px] min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2" aria-label={t('Tiến độ trên lớp')}>
-        <span className="flex min-w-0 items-center gap-x-2.5"><h2 className="m-0 text-[16px] font-bold text-slate-100">{tieuDe}</h2>{nutLuat}</span>
-        <span className="order-3 min-w-0 flex-[1_1_calc(100%-140px)] text-[14px] text-slate-400 sm:order-none sm:flex-[1_1_0]">{t('Chưa có ghi nhận')}</span>
-        {ghiDuoc && <button type="button" className="btn btn-sm order-4 ml-auto max-sm:min-h-[44px] sm:order-none" onClick={() => setMo('moi')}>{t('+ Ghi tiến độ')}</button>}
-      </section>
-    );
-  }
   return (
-    <section className="card flex min-w-0 flex-col [container-type:inline-size]" aria-label={t('Tiến độ trên lớp')}>
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b px-4 py-3" style={{ borderColor: 'var(--line)' }}>
-        <h2 className="m-0 text-[16px] font-bold text-slate-100">{tieuDe}</h2>
-        {nutLuat}
-        <span className="ml-auto flex items-center gap-x-3">
-          {!tomTat && lopNay != null && <Link className="link text-[13px] font-semibold max-sm:min-h-[44px]" to={duongTienDoLop(lopNay)}>{t('Cả lớp ›')}</Link>}
-          {ghiDuoc && mo !== 'moi' && <button type="button" className="btn btn-sm max-sm:min-h-[44px]" onClick={() => setMo('moi')}>{t('+ Ghi tiến độ')}</button>}
+    <section className={`card hs-the ${rong ? 'gon' : ''}`} aria-label={t('Tiến độ trên lớp')}>
+      <div className="hs-the-dau">
+        <h2><span className="hs-tu" title={t('GV ghi tuỳ ý: nhận xét, có thể kèm điểm bài hoặc band · không vào MT, Overall, KPI · góp ý tuần cũ chỉ đọc.')}>{t('Tiến độ trên lớp')}</span></h2>
+        <span>{kn && tenKn ? tenKn : t('Tất cả kỹ năng')}{data && <>, {soBai ? t('{n} bài', { n: soBai }) : t('chưa có')}</>}</span>
+        <span className="hs-the-nut">
+          {lopNay != null && <Link className="hs-nut-chu" to={duongTienDoLop(lopNay)}>{t('Cả lớp')}<IconSang /></Link>}
+          <NutGhiTienDo studentId={studentId} lopNay={lopNay} kn={kn} chiKn ct={ct} homNay={homNay} onXong={xong} />
         </span>
       </div>
-      {tomTat ? (
-        error ? <div className="px-4 py-3"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></div>
-          : !data ? <div className="px-4 py-3"><Skeleton rows={3} /></div>
-          /* Chưa kỹ năng nào có ghi nhận → thẻ gọn (`rong`, HS2) ở trên. */
-          : (
-            /* v26 (A1 / A2): khung ≥ 740 = MỘT hàng ô chia đều, mỗi kỹ năng một ô (ô chưa có ghi nhận vẫn giữ chỗ); hẹp (375) = mỗi kỹ năng một dòng. Không cắt "…". */
-            <ul className="m-0 grid list-none p-0 [@container(min-width:740px)]:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ '--n': knTomTat.length } as CSSProperties}>
-              {knTomTat.map((k) => {
-                const d = ds.find((x) => khopKn(x.skill, k));
-                return (
-                  <li key={k} className="grid grid-cols-[40px_minmax(0,1fr)] items-start gap-x-3 border-t px-4 py-3 first:border-t-0 [@container(min-width:740px)]:grid-cols-[auto_minmax(0,1fr)] [@container(min-width:740px)]:content-start [@container(min-width:740px)]:gap-y-1.5 [@container(min-width:740px)]:border-l [@container(min-width:740px)]:border-t-0 [@container(min-width:740px)]:pb-3.5 [@container(min-width:740px)]:first:border-l-0"
-                    style={{ borderColor: 'var(--line)' }}
-                    onMouseEnter={d ? () => onRe?.(d.tuan) : undefined} onMouseLeave={d ? () => onRe?.(null) : undefined}>
-                    <span className="the-kn dac">{tenMonNgan(ct, k)}</span>
-                    {d ? (
-                      <span className="flex min-w-0 flex-col gap-1 [@container(min-width:740px)]:contents">
-                        <span className="flex flex-wrap gap-1.5 [@container(min-width:740px)]:self-center"><span className="the-phu nhat tabular-nums">{d.tuanMa}</span></span>
-                        <span className="break-words text-[14px] leading-normal text-slate-200 [@container(min-width:740px)]:col-span-2">
-                          {d.loai !== 'bai' ? <ChuDich chu={d.noiDung} nguon={{ bang: d.loai === 'gy' ? 'gop_y_tuan' : 'tien_do_lop', id: d.id, cot: 'noi_dung', hv: studentId }} />
-                            : <><KetQuaBai b={d} />{d.nhanXet && <ChuDich chu={d.nhanXet} nguon={{ bang: 'bai_tren_lop', id: d.id, cot: 'nhan_xet' }} />}</>}
-                        </span>
-                      </span>
-                    ) : <span className="pt-0.5 text-[14px] text-slate-400 [@container(min-width:740px)]:col-span-2 [@container(min-width:740px)]:pt-0">{t('Chưa có ghi nhận')}</span>}
-                  </li>
-                );
-              })}
-            </ul>
-          )
-      ) : <div className="flex flex-col gap-2 px-4 py-3">
-        {mo === 'moi' && data && <FormTienDo duong={duong} bai={null} lop={data.lop} lopNay={lopNay} knDau={kn} ct={ct} homNay={homNay} onHuy={() => setMo(null)} onXong={xong} />}
-        {vua && vua.id === null && baoXong}
-        {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
-          : !data ? <Skeleton rows={3} />
-          : !ds.length ? (mo !== 'moi' && <p className="m-0 py-2 text-[14px] text-slate-400">{t('Chưa có ghi nhận nào.')}</p>)
-          : (
-            <ul className="m-0 flex list-none flex-col p-0">
-              {hien.map((d) => {
-                if (d.loai === 'bai' && mo !== 'moi' && mo?.id === d.id) {
-                  return <li key={`b${d.id}`} className="py-2"><FormTienDo duong={duong} bai={d} lop={data.lop} lopNay={lopNay} knDau={kn} ct={ct} homNay={homNay} onHuy={() => setMo(null)} onXong={xong} /></li>;
-                }
-                const laVua = d.loai === 'bai' && vua?.id === d.id;
-                const sua = d.loai === 'bai' && d.sua && !mo;
-                const ai = d.loai === 'bai' ? d.suaBoi ?? d.ghiBoi : d.loai === 'lop' ? d.nguoi : d.ghiBoi;
-                return (
-                  <li key={`${d.loai}${d.id}`} onMouseEnter={() => onRe?.(d.tuan)} onMouseLeave={() => onRe?.(null)}
-                    className={`grid gap-1 border-b py-2.5 text-[14px] last:border-b-0 [@container(min-width:740px)]:grid-cols-[96px_minmax(0,1fr)_220px] [@container(min-width:740px)]:items-center [@container(min-width:740px)]:gap-x-4 ${laVua ? 'my-0.5 rounded-[10px] border px-2.5' : ''} ${d.loai === 'lop' ? '-mx-4 px-4' : ''}`}
-                    style={laVua ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 1px var(--accent)' } : d.loai === 'lop' ? { borderColor: 'var(--line)', background: 'var(--surface-2)' } : { borderColor: 'var(--line)' }}>
-                    {/* Dòng sửa được: cả dòng là MỘT nút (Tab + Enter), chữ nhận xét vẫn chọn / dịch được ở dòng 2.
-                        v26 (A4): khung ≥ 740 = MỘT hàng ba cột tuần │ kết quả + nhận xét │ người ghi — nút phủ cả hàng (lưới con), chữ nhận xét đặt đè lên cột giữa. */}
-                    <div className="flex items-baseline gap-2 text-[13px] [@container(min-width:740px)]:col-span-3 [@container(min-width:740px)]:col-start-1 [@container(min-width:740px)]:row-start-1 [@container(min-width:740px)]:grid [@container(min-width:740px)]:grid-cols-subgrid [@container(min-width:740px)]:items-center">
-                      {sua ? (
-                        <button type="button" className="flex min-w-0 flex-1 appearance-none items-baseline gap-2 border-0 bg-transparent p-0 text-left text-[13px] text-slate-100 hover:underline max-sm:-my-3.5 max-sm:py-3.5 [@container(min-width:740px)]:col-span-3 [@container(min-width:740px)]:grid [@container(min-width:740px)]:grid-cols-subgrid [@container(min-width:740px)]:items-center [@container(min-width:740px)]:self-stretch"
-                          title={t('Sửa / xoá')} onClick={() => setMo(d as Bai)} onFocus={() => onRe?.(d.tuan)} onBlur={() => onRe?.(null)}>
-                          <DauDong d={d} kn={kn} ct={ct} lopNay={lopNay} ai={ai} />
-                        </button>
-                      ) : <span className="flex min-w-0 flex-1 items-baseline gap-2 [@container(min-width:740px)]:col-span-3 [@container(min-width:740px)]:grid [@container(min-width:740px)]:grid-cols-subgrid [@container(min-width:740px)]:items-center"><DauDong d={d} kn={kn} ct={ct} lopNay={lopNay} ai={ai} /></span>}
-                    </div>
-                    <div className={`min-w-0 break-words text-slate-200 [@container(min-width:740px)]:col-start-2 [@container(min-width:740px)]:row-start-1 ${sua ? 'cursor-pointer' : ''}`}
-                      /* v26: chữ nằm đè lên nút của hàng (3 cột) → bấm vào chữ cũng mở sửa, trừ khi đang bôi chọn chữ hoặc bấm nút / link trong chữ (Dịch…). */
-                      onClick={sua ? (e) => { if (window.getSelection()?.toString() || (e.target as HTMLElement).closest('button,a')) return; setMo(d as Bai); } : undefined}>
-                      {d.loai === 'lop' ? (
-                        <>
-                          <Link className="mr-2 inline-block whitespace-nowrap rounded-md border px-[7px] text-[13px] font-semibold no-underline" style={{ borderColor: 'var(--line-strong)', color: 'var(--accent)' }}
-                            to={duongTienDoLop(d.classId, d.tuan)} title={t('Hồ sơ lớp · Tiến độ trên lớp')}>{t('Cả lớp ›')}</Link>
-                          <ChuDich chu={d.noiDung} nguon={{ bang: 'tien_do_lop', id: d.id, cot: 'noi_dung', hv: studentId }} />
-                        </>
-                      ) : d.loai === 'gy' ? (
-                        <>
-                          <span className="mr-1.5 inline-flex h-5 items-center gap-1 whitespace-nowrap rounded border px-1.5 align-[1px] text-[12px] font-semibold text-slate-400" style={{ borderColor: 'var(--line-strong)' }}
-                            aria-label={t('Góp ý tuần (chỉ đọc)')}><KhoaNho />{t('Góp ý tuần')}</span>
-                          <ChuDich chu={d.noiDung} nguon={{ bang: 'gop_y_tuan', id: d.id, cot: 'noi_dung' }} />
-                        </>
-                      ) : (
-                        <>
-                          <KetQuaBai b={d} />
-                          {d.nhanXet && <ChuDich chu={d.nhanXet} nguon={{ bang: 'bai_tren_lop', id: d.id, cot: 'nhan_xet' }} />}
-                        </>
-                      )}
-                    </div>
-                    {laVua && baoXong}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        {ds.length > TOI_DA + 1 && (
-          <button type="button" className="link self-start appearance-none border-0 bg-transparent p-0 text-[13px] max-sm:min-h-[44px]" aria-expanded={du} onClick={() => setDu(!du)}>
-            {du ? t('Thu gọn ▴') : t('Xem thêm {n} dòng ▾', { n: ds.length - TOI_DA })}
-          </button>
-        )}
-      </div>}
+      {vua && !hien.some((d) => d.loai === 'bai' && d.id === vua.id) && bao}
+      {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={3} /> : ds.length > 0 && (
+        <ul className="hs-ds-bai">
+          {hien.map((d) => {
+            if (d.loai === 'bai' && suaBai === d.id) {
+              return <li key={`b${d.id}`} className="py-2"><FormTienDo duong={duong} bai={d} lop={data.lop} lopNay={lopNay} knDau={kn} ct={ct} homNay={homNay} onHuy={() => setSuaBai(null)} onXong={xong} /></li>;
+            }
+            const khoa = `${d.loai}${d.id}`, mo = moNx === khoa, tuan = <span className="hs-bl-tuan">{d.tuanMa}</span>;
+            if (d.loai === 'lop') {
+              return (
+                <li key={khoa}><div className="hs-bl lop">{tuan}<Link to={duongTienDoLop(d.classId, d.tuan)} title={t('Hồ sơ lớp · Tiến độ trên lớp')}>{t('Cả lớp')}</Link>
+                  <div className="min-w-0"><ChuDich chu={d.noiDung} nguon={{ bang: 'tien_do_lop', id: d.id, cot: 'noi_dung', hv: studentId }} /></div></div></li>
+              );
+            }
+            const bai = d.loai === 'bai' ? d : null;
+            const diem = bai && (bai.diem != null && bai.thang != null ? `${so(bai.diem)}/${so(bai.thang)}` : bai.band != null ? fmtBand(bai.band) : null);
+            const phu = [!kn && tenMon(ct, d.skill), d.classId !== lopNay && d.lop].filter(Boolean).join(', ');
+            const coLoi = !bai || !!bai.nhanXet;
+            const trong = (
+              <>
+                {tuan}
+                {diem ? <span className={`hs-od ${bai!.band != null ? 'lop' : 'cau'}`}>{diem}</span> : <span />}
+                <span className="hs-bl-ten"><b>{bai ? bai.tenBai ?? (diem ? t('Bài trên lớp') : t('Nhận xét')) : <span className="inline-flex items-center gap-1.5" title={t('Góp ý tuần (chỉ đọc)')}><KhoaNho />{t('Góp ý tuần')}</span>}</b>{phu && <em>{phu}</em>}</span>
+                {coLoi ? <IconLoi size={15} /> : <span />}
+              </>
+            );
+            return (
+              <li key={khoa} className={bai && vua?.id === d.id ? 'vua' : undefined}>
+                {coLoi || bai?.sua
+                  ? <button type="button" className="hs-bl" aria-expanded={mo} aria-label={coLoi ? undefined : `${d.tuanMa} · ${bai!.tenBai ?? t('Bài trên lớp')}`} onClick={() => setMoNx(mo ? null : khoa)}>{trong}<IconGap mo={mo} size={14} /></button>
+                  : <div className="hs-bl">{trong}</div>}
+                {mo && (
+                  <div className="hs-nx-mo">
+                    {bai ? (bai.nhanXet ? <div className="hs-loi"><ChuDich chu={bai.nhanXet} nguon={{ bang: 'bai_tren_lop', id: bai.id, cot: 'nhan_xet' }} /></div> : <p className="mo-nhat">{t('Chưa có nhận xét')}</p>)
+                      : <div className="hs-loi"><ChuDich chu={(d as GopY).noiDung} nguon={{ bang: 'gop_y_tuan', id: d.id, cot: 'noi_dung' }} /></div>}
+                    <p className="hs-doc-chan"><span>{(bai ? bai.suaBoi ?? bai.ghiBoi : d.ghiBoi) ?? '—'}</span>
+                      {bai?.sua && <button type="button" className="hs-nut-chu" onClick={() => setSuaBai(bai.id)}>{t('Sửa')}</button>}</p>
+                  </div>
+                )}
+                {bai && vua?.id === d.id && bao}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {ds.length > TOI_DA + 1 && (
+        <button type="button" className="hs-xem-them" aria-expanded={du} onClick={() => setDu(!du)}>{du ? t('Thu gọn') : t('Xem thêm {n}', { n: ds.length - TOI_DA })}</button>
+      )}
     </section>
-  );
-}
-
-function DauDong({ d, kn, ct, lopNay, ai }: { d: Dong; kn: string | null; ct: string | null; lopNay: number | null; ai: string | null }) {
-  return (
-    <>
-      <span className="flex items-baseline gap-2 whitespace-nowrap [@container(min-width:740px)]:col-start-1">
-        <span className="font-semibold tabular-nums">{d.tuanMa}</span>
-        {!kn && <span className="font-bold text-slate-400">{tenMonNgan(ct, d.skill)}</span>}
-      </span>
-      <span className="ml-auto min-w-0 text-right text-slate-400 [@container(min-width:740px)]:col-start-3 [@container(min-width:740px)]:ml-0">
-        {ai ?? '—'}{d.classId !== lopNay && <> · <span className="font-semibold text-soon">{d.lop}</span></>}
-      </span>
-    </>
   );
 }
 
@@ -244,14 +200,18 @@ const nutChon = (chon: boolean) => `btn btn-sm min-w-[44px] max-sm:min-h-[44px] 
  * chữ, nút thành "Thử lại". Enter (ô một dòng) / Ctrl + Enter (nhận xét) = Lưu, Esc = Huỷ.
  * S12 `gon` (hộp nhỏ ô em ở hồ sơ lớp, mockup v37 K4): kỹ năng + tuần đã biết từ ô — ẩn hai ô đó, tiêu đề "Tên em · Kỹ năng · tuần".
  */
-export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, onXong, gon, onDaSua }: {
+export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, onXong, gon, trongHop, onDaSua }: {
   duong: string; bai: Bai | null; lop: DsBai['lop']; lopNay: number | null; knDau: string | null; ct: string | null; homNay: string;
   onHuy: () => void; onXong: (x: VuaLuu) => void;
   gon?: { tieuDe: string; tuan: string };
+  /** Nằm trong hộp nhỏ cạnh nút (đã có viền riêng): form không tự vẽ viền. */
+  trongHop?: boolean;
   /** Báo nơi gọi đã gõ khác chưa (hộp neo: bấm ngoài chỉ đóng khi chưa sửa). */
   onDaSua?: (daSua: boolean) => void;
 }) {
   const lf = useLoiForm();
+  /** Đang xem lộ trình đã xong: tuần chọn sẵn và tuần chọn được nằm trong lộ trình đó. */
+  const ltCu = useContext(LoTrinhCu);
   const lopGhi = lop.filter((l) => l.kyNang.length);
   const lopDau = bai ? lop.find((l) => l.classId === bai.classId) : lopGhi.find((l) => l.classId === lopNay && (!knDau || l.kyNang.includes(knDau))) ?? lopGhi.find((l) => !knDau || l.kyNang.includes(knDau)) ?? lopGhi[0];
   const classId = lopDau?.classId ?? null;
@@ -262,7 +222,7 @@ export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, 
   const [diem, setDiem] = useState(bai?.diem != null ? so(bai.diem) : '');
   const [thang, setThang] = useState(bai?.thang != null ? so(bai.thang) : '10');
   const [band, setBand] = useState(bai?.band != null ? fmtBand(bai.band) : '');
-  const [tuan, setTuan] = useState(bai?.tuan ?? gon?.tuan ?? mondayOfDate(homNay));
+  const [tuan, setTuan] = useState(bai?.tuan ?? gon?.tuan ?? ltCu?.den ?? mondayOfDate(homNay));
   const [nhanXet, setNhanXet] = useState(bai?.nhanXet ?? '');
   const [busy, setBusy] = useState(false);
   const dang = useRef(false);   // V12 ⑨: chống bấm đôi
@@ -319,10 +279,11 @@ export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, 
   const lopCode = lopDau?.code ?? null;
   return (
     <div role="group" aria-label={bai ? t('Sửa tiến độ') : t('Ghi tiến độ')} onKeyDown={phim}
-      className={gon ? 'grid gap-3' : 'grid gap-3 rounded-[10px] border p-3'} style={gon ? undefined : { borderColor: 'var(--accent)', background: 'var(--surface)' }}>
+      className={gon || trongHop ? 'grid gap-3' : 'grid gap-3 rounded-khung border p-3'} style={gon || trongHop ? undefined : { borderColor: 'var(--accent)', background: 'var(--surface)' }}>
       <h3 className="m-0 text-[14px] font-bold text-slate-100">
         {gon ? gon.tieuDe : <>{bai ? t('Sửa tiến độ') : t('Ghi tiến độ')}{lopCode && lopDau?.classId !== lopNay && <span className="font-semibold text-soon"> · {lopCode}</span>}</>}
       </h3>
+      <GhiVaoLtCu />
       {!classId ? <p className="m-0 text-[13px] text-slate-400">{t('Bạn không ghi được tiến độ trên lớp của học viên này.')}</p> : <>
         {!gon && <div className="flex flex-wrap items-start gap-3">
           <Truong nhan={t('Kỹ năng')} batBuoc as="div" loi={lf.loiCua(loiO, 'kn')}>
@@ -332,7 +293,7 @@ export function FormTienDo({ duong, bai, lop, lopNay, knDau, ct, homNay, onHuy, 
           </Truong>
           <div className="min-w-[180px] flex-1">
             <Truong nhan={t('Tuần')} batBuoc loi={lf.loiCua(loiO, 'tuan')}>
-              <ONgay kieu="tuan" value={tuan} onChange={setTuan} toiDa={homNay} id={lf.oId('tuan')} onBlur={lf.roi('tuan')} invalid={!!lf.loiCua(loiO, 'tuan')} />
+              <ONgay kieu="tuan" value={tuan} onChange={setTuan} toiThieu={ltCu?.tu} toiDa={ltCu?.den ?? homNay} id={lf.oId('tuan')} onBlur={lf.roi('tuan')} invalid={!!lf.loiCua(loiO, 'tuan')} />
             </Truong>
           </div>
         </div>}

@@ -23,4 +23,5 @@ export const EN_UI_HO_SO_HV = {
   'Đã xoá': 'Deleted',
   'Khoá học': 'Course',
   'Lộ trình & lớp': 'Pathways & classes',
+  '{a}/{b} kỹ năng': '{a}/{b} skills',
 };

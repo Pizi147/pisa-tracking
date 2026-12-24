@@ -4,7 +4,7 @@ import { api, ApiError, invalidate } from '../../lib/api.ts';
 import { hoanTacXoa } from '../../lib/thungRac.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ConfirmDialog, Modal } from '../../ui/Drawer.tsx';
-import { Truong } from '../../ui/KhungPanel.tsx';
+import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { ChonNguoi, type KetQuaTutorChon, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { BoLocDoan, ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { useToast } from '../../ui/Toast.tsx';
@@ -71,7 +71,7 @@ export function HopTutor({ dsChiNhanh, chiNhanhDanhBa, ds, tutor, coBuoi = true,
   }
 
   return (
-    <Modal open onClose={onDong} z="z-[60]" width={head ? 'max-w-[560px]' : 'max-w-[330px]'} daSua={daSua && !gui}
+    <Modal open onClose={onDong} z="z-[60]" width={head ? 'max-w-[480px]' : 'max-w-[400px]'} viecChuaLuu={t('Tutor')} daSua={daSua && !gui} neo={{ rong: head ? 480 : 400, nhan: tutor ? t('Sửa tutor') : t('Thêm tutor') }}
       title={tutor ? t('Sửa tutor') : t('Thêm tutor')}
       footer={<>
         {tutor && !coBuoi && <button type="button" className="btn mr-auto min-h-[44px] text-late sm:min-h-0" onClick={() => setHoiXoa(true)}>{t('Xoá tutor')}</button>}
@@ -120,7 +120,7 @@ type GoTay = { khoa: string; ten: string; soBuoi: number; lop: string[]; ngay: s
 type Dich = { tutorId?: number; gvId?: number; ten: string };
 
 /**
- * HỘP GỘP TÊN GÕ TAY (TU-b · TU2-6 R2.9, mockup H3) — mỗi tên "Tutor khác" một dòng: ô chọn có tìm (mẫu A, `/tutors/chon?gop=1` — gợi ý cả GV; Head: GV / tutor
+ * PANEL GỘP TÊN GÕ TAY (v60 B5: danh sách dài → panel 720; TU-b · TU2-6 R2.9, mockup H3) — mỗi tên "Tutor khác" một dòng: ô chọn có tìm (mẫu A, `/tutors/chon?gop=1` — gợi ý cả GV; Head: GV / tutor
  * chi nhánh mình) nhóm Tên gần giống · Giáo viên · Tutor, hoặc "+ Thêm «…» vào danh sách" (mở hộp Thêm điền sẵn tên). Gộp = các buổi đó trỏ về người đã chọn
  * (giữ tên đã ghi), một giao dịch; thông báo có Hoàn tác.
  */
@@ -164,14 +164,14 @@ export function HopGop({ onDong, onThem }: { onDong: () => void; onThem: (ten: s
   }
 
   return (
-    <Modal open onClose={onDong} width="max-w-[620px]" daSua={muc.length > 0 && !gui}
-      title={t('Gộp tên gõ tay · {n} tên', { n: data?.length ?? 0 })}
-      footer={<>
-        <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onDong}>{t('Đóng')}</button>
-        <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={gui || !muc.length} onClick={gop} title={soBuoi ? t('{n} buổi', { n: soBuoi }) : undefined}>
-          {gui ? t('Đang gộp…') : t('Gộp {n} tên', { n: muc.length })}</button>
-      </>}>
-      <Phu chu={t('Các buổi của tên gõ tay trỏ về người đã chọn; tên đã ghi giữ nguyên.')} />
+    <KhungPanel tieuDe={t('Gộp tên gõ tay · {n} tên', { n: data?.length ?? 0 })} rong="rong" onDong={onDong}
+      chan={{
+        daSua: muc.length > 0 && !gui,
+        huy: { onClick: onDong, disabled: gui },
+        chinh: <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={gui || !muc.length} onClick={gop} title={soBuoi ? t('{n} buổi', { n: soBuoi }) : undefined}>
+          {gui ? t('Đang gộp…') : t('Gộp {n} tên', { n: muc.length })}</button>,
+      }}>
+      <p className="mb-3 mt-3 text-[13px] text-slate-400">{t('Các buổi của tên gõ tay trỏ về người đã chọn; tên đã ghi giữ nguyên.')}</p>
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : loading || !data ? <Skeleton rows={4} />
         : !data.length ? <p className="m-0 text-sm text-slate-400">{t('Không còn tên gõ tay nào.')}</p> : (
@@ -194,7 +194,7 @@ export function HopGop({ onDong, onThem }: { onDong: () => void; onThem: (ten: s
           </ul>
         )}
       {loi && <p role="alert" className="mb-0 mt-2 text-xs text-late">{loi}</p>}
-    </Modal>
+    </KhungPanel>
   );
 }
 
@@ -243,7 +243,7 @@ export function HopXuat({ phamVi, onDong }: { phamVi: string | null; onDong: () 
     </Truong>
   );
   return (
-    <Modal open onClose={onDong} width="max-w-[440px]" title={t('Xuất số buổi')}
+    <Modal open onClose={onDong} width="max-w-[440px]" neo={{ rong: 400, nhan: t('Xuất số buổi') }} title={t('Xuất số buổi')}
       footer={<>
         <button type="button" className="btn min-h-[44px] sm:min-h-0" onClick={onDong}>{t('Đóng')}</button>
         <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={dang || tu > den} onClick={xuat}>{dang ? t('Đang xuất…') : t('Xuất Excel')}</button>

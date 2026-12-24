@@ -308,7 +308,7 @@ export function XepTheoHocVien({ lopDs, chon: lopDaChon, tabs, onClose, onDone }
             )}
           </div>
           {!lopChon.length ? (
-            <div className="rounded-[10px] border px-3 py-6 text-center text-xs text-slate-400" style={{ borderColor: 'var(--line)' }}>
+            <div className="rounded-khung border px-3 py-6 text-center text-xs text-slate-400" style={{ borderColor: 'var(--line)' }}>
               <b className="block text-slate-200">{tChu('Chọn lớp để xếp lịch')}</b>{tChu('Sau đó tick 1–3 học viên.')}
             </div>
           ) : (
@@ -361,14 +361,14 @@ export function XepTheoHocVien({ lopDs, chon: lopDaChon, tabs, onClose, onDone }
 
         <main className={`min-w-0 space-y-3 ${chiTiet ? '' : 'max-sm:hidden'}`}>
           <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:hidden" onClick={() => setChiTiet(false)}>{tChu('‹ Danh sách')}</button>
-          {!chon.length && <div className="rounded-[10px] border px-3 py-8 text-center text-xs text-slate-500" style={{ borderColor: 'var(--line)' }}>{tChu('Tick 1–3 học viên ở cột trái để xếp lịch.')}</div>}
+          {!chon.length && <div className="rounded-khung border px-3 py-8 text-center text-xs text-slate-500" style={{ borderColor: 'var(--line)' }}>{tChu('Tick 1–3 học viên ở cột trái để xếp lịch.')}</div>}
           {chon.map((sid) => {
             const h = hangs.find((x) => x.studentId === sid);
             const b = bang.get(sid);
             const ds = dongCua(sid);
             const n = soMoi(sid);
             return (
-              <section key={sid} className="rounded-[10px] border" style={{ borderColor: 'var(--line)' }} aria-label={h?.ten}>
+              <section key={sid} className="rounded-khung border" style={{ borderColor: 'var(--line)' }} aria-label={h?.ten}>
                 <header className="flex flex-wrap items-baseline gap-x-2 border-b px-3 py-2" style={{ borderColor: 'var(--line)' }}>
                   <b className="text-sm text-slate-100">{h?.ten ?? sid}</b>
                   {h && <span className="text-xs text-slate-500">{h.classCode}</span>}

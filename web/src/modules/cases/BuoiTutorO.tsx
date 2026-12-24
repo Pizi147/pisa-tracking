@@ -81,7 +81,7 @@ export function DongTutorO({ i, b, dat, paId, lf, loi, nhieu, coSo, onBo, loiTon
     </>
   );
   return nhieu
-    ? <div className="flex flex-col gap-3 rounded-[10px] border p-3" style={{ borderColor: loiTong ? 'rgb(var(--bad-line-rgb))' : 'var(--line-strong)' }}>{than}</div>
+    ? <div className="flex flex-col gap-3 rounded-khung border p-3" style={{ borderColor: loiTong ? 'rgb(var(--bad-line-rgb))' : 'var(--line-strong)' }}>{than}</div>
     : <div className="flex flex-col gap-5">{than}</div>;
 }
 
@@ -93,7 +93,7 @@ function BaNut({ i, b, ten, dat }: { i: number; b: BuoiTutor; ten: string; dat: 
   const coGi = TIEU_CHI_TUTOR.some(({ k }) => b[k] != null) || b.danhGia != null || !!b.nhanXetTutor;
   const soCo = TIEU_CHI_TUTOR.filter(({ k }) => b[k] != null).length;
   return (
-    <details className="group rounded-[10px] border" style={{ borderColor: 'var(--line)' }} open={coGi || undefined}>
+    <details className="group rounded-khung border" style={{ borderColor: 'var(--line)' }} open={coGi || undefined}>
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3.5 text-[13px] font-semibold text-slate-200 sm:min-h-[40px] [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="inline-block transition-transform group-open:rotate-90">›</span>{t('Đánh giá tutor')}
         <span className="font-normal text-slate-500">· {t('tuỳ chọn')}</span>
@@ -165,7 +165,9 @@ function Sao({ day, nho }: { day: boolean; nho?: boolean }) {
  */
 /** Lần ghi trước TU2: không có "b", mỗi buổi một dòng. N339: "b" trống không còn đủ để nhận ra — số dòng phải bằng số buổi. */
 export const tungBuoi = (f: { soBuoi?: number | null; buoiDuKien?: number | null; buoi?: readonly BuoiTutor[] }): boolean => f.buoiDuKien == null && f.soBuoi != null && f.soBuoi === f.buoi?.length;
-export function DongBuoiTutor({ b, i, nhieu, cu }: { b: BuoiTutor; i: number; nhieu: boolean; cu: boolean }) {
+/** Tutor có câu trả lời ✓ / ✗ hoặc sao. */
+export const coTraLoiTutor = (b: BuoiTutor): boolean => TIEU_CHI_TUTOR.some(({ k }) => b[k] != null) || b.danhGia != null;
+export function DongBuoiTutor({ b, i, nhieu, cu, anChu = false }: { b: BuoiTutor; i: number; nhieu: boolean; cu: boolean; /** N421: nhận xét đã in ở dòng chính. */ anChu?: boolean }) {
   return (
     <li className="break-words">
       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -174,10 +176,10 @@ export function DongBuoiTutor({ b, i, nhieu, cu }: { b: BuoiTutor; i: number; nh
             {cu ? t('Buổi {x} · {tutor}', { x: i + 1, tutor: b.tutor || '—' }) : nhieu && b.soBuoi != null ? t('{tutor} · {n} buổi', { tutor: b.tutor || '—', n: b.soBuoi }) : b.tutor || '—'}
           </b>
           {cu && b.hinhThuc && <span className="ml-1.5 rounded border px-1 text-[12px] text-slate-400" style={{ borderColor: 'var(--line)' }}>{b.hinhThuc === 'online' ? 'Online' : 'Offline'}</span>}
-          : <span className="text-slate-300">{b.nhanXet}</span>
+          {!anChu && <>: <span className="text-slate-300">{b.nhanXet}</span></>}
         </span>
       </span>
-      {(TIEU_CHI_TUTOR.some(({ k }) => b[k] != null) || b.danhGia != null) && (
+      {coTraLoiTutor(b) && (
         <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           {TIEU_CHI_TUTOR.map(({ k, ngan }) => b[k] == null ? null : (
             <span key={k} className={`inline-flex items-center gap-0.5 ${b[k] ? 'text-ok' : 'text-bad'}`}>
