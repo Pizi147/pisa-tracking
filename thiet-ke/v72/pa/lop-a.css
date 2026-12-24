@@ -14,7 +14,7 @@
 .lop-a-dk { display: flex; align-items: center; gap: 12px; padding: 0 20px; min-height: 36px; flex-wrap: wrap; }
 .lop-a-chuy > .lop-a-dk { min-height: 0; align-items: baseline; }
 .lop-a-muc { padding: 12px 20px 4px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
-.lop-a-viec { display: grid; grid-template-columns: 8px 210px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 52px; padding: 6px 20px; cursor: pointer; }
+.lop-a-viec { display: grid; grid-template-columns: 8px 210px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 46px; padding: 5px 20px; cursor: pointer; }
 .lop-a-viec:hover { background: var(--surface-2); }
 .lop-a-viec:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .lop-a-viec.lop-a-dang { background: var(--accent-soft); }
@@ -172,3 +172,6 @@ button.lop-a-ky:hover, button.lop-a-sl:hover { background: var(--surface-2); }
 .lop-a-2 { align-items: start; }
 .lop-a-lam textarea { field-sizing: content; min-height: 82px; }
 .lop-a-tru { display: block; font-size: 13px; font-weight: 400; white-space: nowrap; }
+.lop-a-gd { display: grid; grid-template-columns: 112px 1fr; gap: 12px; padding: 6px 0; line-height: 1.45; }
+.lop-a-gd + .h3 { margin-top: 12px; }
+.lop-a-ptn { margin: 14px 0 4px; font-weight: 600; }
