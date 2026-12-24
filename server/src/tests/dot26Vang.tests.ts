@@ -124,6 +124,15 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(/coSua && m\.duoc && \(m\.muc === 'bao-vang'/.test(hop), 'coSua như cũ');
     assert(/vangRa: o\.find\(\(c\) => c\.vangRa\)\?\.vangRa/.test(hs), 'hồ sơ Mock: hộp kỹ năng cũng nói đúng kết quả');
   });
+
+  check('D26-6a · web: hàng lớp thường có "Vắng · n HV", bấm lọc đúng lưới; dải số, tổng và danh sách cùng một loại lớp đang xem', () => {
+    const lop = docWeb('web/src/modules/test/keHoach/LopKeHoach.tsx'), luoi = docWeb('web/src/modules/test/keHoach/LuoiKeHoach.tsx'), tab = docWeb('web/src/modules/test/KeHoachTestTab.tsx');
+    assert(lop.includes("{lop.vangTuanNay > 0 && (!loc || loc === 'vang') && ("), 'hàng lớp: không chặn theo loại lớp');
+    assert(luoi.includes("loc === 'vang' ? (h: HangFT | HangThuong) => !!h.vangTuan"), 'lưới lọc theo cờ của cả hai loại');
+    assert(tab.includes("const locSo = so && (loai === 'ft' || so === 'vang') ? so : null;"), 'lọc "vang" có hiệu lực ở lớp thường');
+    assert(tab.includes("next.set('loai', k === 'vang' ? loai : 'ft');"), 'bấm số vắng giữ loại lớp đang xem');
+    assert(tab.includes("{ k: 'vang', n: lopLoai.reduce((n, l) => n + l.vangTuanNay, 0) }"), 'số ở dải = tổng của danh sách đang xem');
+  });
   if (!conn) return;
 
   const attempts: any = await import('../fasttrack/attempts.ts');
@@ -135,6 +144,7 @@ export async function runDot26VangTests(t: YThucTestKit) {
   const cham: any = await import('../cham/canCham.ts');
   const dcfg: any = await import('../demoConfig.ts');
   const debt: any = await import('../worklist/scoreDebt.ts');
+  const vg: any = await import('../keHoach/tinVang.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
@@ -419,5 +429,44 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(cau(BU) === 'Vắng lần 2: huỷ bài L', cau(BU));
     luotSach();
     assert(cau(QUA) === 'Đã qua 2 tuần: huỷ bài L', cau(QUA));
+  }));
+
+  check('D26-6b · Kế hoạch Test lớp thường: số "Vắng" ở hàng lớp = số cờ trong lưới — một môn, hai môn (1 HV), dấu cũ, không dự thi, dời tay về tuần có dấu, dừng học, chuyển lớp; không thêm tin', () => thu(() => {
+    const [truocTin, W0] = [one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'vang_lop'`).n, pid('2026-10-26')];
+    const dem = (today: string, ten: string, mong: number[]) => {
+      dcfg.setConfig('demo_date', today); xoaNho();
+      const so = kh.danhSachLop(QL, {}).lop.find((l: any) => l.id === FOU).vangTuanNay as number;
+      xoaNho();
+      const co = kh.luoiThuong(QL, FOU, today).hang.filter((h: any) => h.vangTuan).map((h: any) => h.studentId as number);
+      assert(so === mong.length && JSON.stringify([...co].sort()) === JSON.stringify([...mong].sort()), `${ten}: hàng lớp ${so}, lưới ${JSON.stringify(co)}, phải là ${JSON.stringify(mong)}`);
+    };
+    const datTuan = (b: { aid: number }, s: string, tuan: number) => conn.prepare('UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND skill = ?').run(tuan, b.aid, s);
+    const a = baiThuong(), b = baiThuong('final');
+    dem(TRONG, 'chưa ai vắng', []);
+    vang(QL, a.aid, 'listening', TRONG);
+    dem(TRONG, 'vắng một môn', [a.sid]);
+    vang(QL, a.aid, 'reading', TRONG);
+    dem(TRONG, 'vắng hai môn là một HV', [a.sid]);
+    vang(QL, b.aid, 'writing', TRONG);
+    dem(TRONG, 'hai HV', [a.sid, b.sid]);
+    datTuan(b, 'writing', W0);
+    dem(TRONG, 'dấu muộn hơn tuần môn là dấu cũ', [a.sid]);
+    datTuan(b, 'writing', W);
+    dem(TRONG, 'dời tay về đúng tuần có dấu', [a.sid]);
+    datTuan(b, 'writing', W1);
+    conn.prepare(`UPDATE students SET status = 'inactive' WHERE id = ?`).run(b.sid);
+    dem(TRONG, 'HV dừng học', [a.sid]);
+    conn.prepare(`UPDATE students SET status = 'active' WHERE id = ?`).run(b.sid);
+    conn.prepare(`UPDATE enrollments SET status = 'transferred' WHERE student_id = ?`).run(b.sid);
+    dem(TRONG, 'HV chuyển lớp', [a.sid]);
+    dem(BU, 'sang tuần sau, chưa vắng lại', []);
+    vang(QL, a.aid, 'listening', BU);
+    dem(BU, 'vắng tiếp ở tuần bù', [a.sid]);
+    const c = baiThuong();
+    vang(QL, c.aid, 'speaking', QUA);
+    dem(QUA, 'không dự thi', []);
+    dem(TRONG, 'không dự thi không đếm ở chính tuần thi (chỉ còn môn R của HV đầu)', [a.sid]);
+    assert(vg.laVangTuanThuong({ cu: true, tuanDau: WS, tuanMon: W1S }, WS) === false && vg.laVangTuanThuong({ cu: false, tuanDau: WS, tuanMon: null }, WS) === false, 'luật: không dự thi / môn chưa có tuần');
+    assert(one(`SELECT COUNT(*) n FROM notifications WHERE kind = 'vang_lop'`).n === truocTin, 'lớp thường không có tin chuông vắng');
   }));
 }

@@ -29,7 +29,7 @@ import { canRequest, pendingMovesFor, rutDeNghiDoi, vangLichMt } from '../fasttr
 import { laLopKetThuc } from '../fasttrack/hoanTat.ts';
 import { ketQuaHuyCua } from '../fasttrack/ketQuaHuy.ts';
 import { effectiveSkillDeadline, ensurePeriod, ensurePeriods, mondayOf } from '../platform/week.ts';
-import { VANG_TUAN_SQL, laVangTuan } from './tinVang.ts';
+import { VANG_TUAN_SQL, VANG_TUAN_THUONG_SQL, laVangTuan, laVangTuanThuong } from './tinVang.ts';
 import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { xepCoHoanTac } from './hoanTacLich.ts';
 import { classProgress, classProgressMany, lichMtCua, suggestedMockWeeks, type SuggestedMock } from '../classes/schedule.ts';
@@ -129,7 +129,7 @@ export function danhSachLop(p: Principal, i: { branchId?: number | null } = {}) 
   /** `lớp:em` → mọi lượt Mock của lộ trình đang chạy (để `oXepMt`). */
   const luotLoTrinh = new Map<string, LuotSo[]>();
   const chuaCoLichTiep = new Map<number, number>();
-  /** BPXL-2 (N57): em vắng tuần thi này (đã dời / đã huỷ) theo lớp — chỉ thông tin. */
+  /** BPXL-2 (N57), Đợt 26: em vắng tuần thi này (đã dời / đã huỷ) theo lớp, cả hai loại lớp — chỉ thông tin. */
   const vangTuan = new Map<number, Set<number>>();
   const tuanNay = mondayOf(demoToday());
   /** Số MT mặc định của lịch lớp (`lichMtCua`) — gợi ý "MT{b} chưa xếp" tới đó (P2 MT-DEM, thay hằng 3). */
@@ -228,6 +228,23 @@ export function danhSachLop(p: Principal, i: { branchId?: number | null } = {}) 
           GROUP BY e.class_id`,
       )
       .all(...thuongIds) as any[]) hvChuaCoLich.set(r.class_id, r.n);
+    /* Đợt 26 (N410): HV vắng tuần này của lớp thường — cùng tập lượt với `luoiThuong`; đi từ dấu của tuần (chỉ mục `idx_scores_no_show`), không quét lượt.
+       GV Speaking chỉ thấy MT0 của lớp: không lộ vắng Progress / Final (`chiMt0Lop`). */
+    for (const r of conn
+      .prepare(
+        `SELECT DISTINCT a.class_id AS lop, a.student_id AS hv
+           FROM assessment_scores sc
+           JOIN attempt_skills k ON k.attempt_id = sc.attempt_id AND k.skill = sc.skill
+           JOIN report_periods rp ON rp.id = k.planned_period_id
+           JOIN assessment_attempts a ON a.id = sc.attempt_id
+           JOIN students s ON s.id = a.student_id
+           JOIN enrollments e ON e.student_id = s.id AND e.class_id = a.class_id AND e.status = 'active'
+          WHERE ${VANG_TUAN_THUONG_SQL('sc', 'rp.week_start')} AND a.class_id IN (${phOf(thuongIds.length)})
+            AND a.kind IN ('progress', 'final', 'checkpoint') AND a.status != 'cancelled' AND ${LUOT_HIEN_TAI_SQL('a', 's')}`,
+      )
+      .all(tuanNay, tuanNay, ...thuongIds) as Array<{ lop: number; hv: number }>) {
+      if (!chiMt0Lop(p, r.lop)) (vangTuan.get(r.lop) ?? vangTuan.set(r.lop, new Set()).get(r.lop)!).add(r.hv);
+    }
   }
   /** Lớp thường: `đang tuần 8/8` (chương trình đi riêng ở `chuongTrinh`, hiện cạnh chi nhánh). */
   const tomTatThuong = (classId: number): string => {
@@ -1163,6 +1180,12 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
   const knMt0 = (a: any) => Object.fromEntries(((skillRows.get(a.id) ?? []) as any[]).map((r) => [r.skill, oKyNangCua('ft', a, r, bundle.scores.get(a.id) ?? [], (r.absence_move_count ?? 0) > 0, null,
     { choDuyet: false, lichSu: false, homNay, attemptOverride: a.deadline_override ?? null, mt0: true, ghiVang: ghiVangCua(p, a) })])) as DotFT['kn'];
   const mt0Cua = new Map(mt0s.map((a) => [a.student_id as number, dotMt0(a, () => dotCuaLuot(a, knMt0(a), bundle, skillRows), ttMt0.get(a.student_id)?.trangThai === 'khong_dung')]));
+  /* Đợt 26 (N410): lọc "Vắng tuần này" — cùng luật `laVangTuanThuong` với số "Vắng · n HV" của hàng lớp (`danhSachLop`), trên điểm đã nạp (0 câu). */
+  const chiMt0 = chiMt0Lop(p, classId);
+  const hvVang = new Set<number>(chiMt0 ? [] : attempts.filter((a) => (bundle.scores.get(a.id) ?? []).some((sc: any) => laVangTuanThuong({
+    cu: !!sc.no_show_cu, tuanDau: tuanDau.get(sc.no_show_period_id) ?? null,
+    tuanMon: ((skillRows.get(a.id) ?? []) as any[]).find((r) => r.skill === sc.skill)?.week_start ?? null,
+  }, mondayOf(today)))).map((a) => a.student_id as number));
   const cotMt0 = coMt0(progress.programmeCode, 'fast_track') ? { deXuat: tuanMt0({ tuanFinalLop: progress.finalWeekStart, tuanFinalCuoi: null }), tuanFinalLop: progress.finalWeekStart } : null;
   const hang = students.map((s) => {
     const dot: Record<string, DotThuong> = {};
@@ -1170,13 +1193,12 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
       const a = theoEm.get(`${s.id}:${kind}`);
       dot[kind] = a ? dotCua(a) : { attemptId: null, kn: {} };
     }
-    return { studentId: s.id as number, ten: s.full_name as string, ma: s.student_code as string, dot, mt0: mt0Cua.get(s.id) ?? null };
+    return { studentId: s.id as number, ten: s.full_name as string, ma: s.student_code as string, dot, mt0: mt0Cua.get(s.id) ?? null, ...(hvVang.has(s.id) ? { vangTuan: true } : {}) };
   });
 
   const gc = docGhiChu(classId, students.map((s) => ({ id: s.id as number, cycleId: null })), false);   // OV-15c (C21)
   const sExTheoEm = sExCuaHv(p, students.map((s) => s.id as number), today);
   /* B' 6b: GV S chỉ-MT0 — chỉ em có MT0, ô Giữa / Cuối khoá trống, không ghi chú theo đợt. */
-  const chiMt0 = chiMt0Lop(p, classId);
   const hangXem = chiMt0
     ? hang.filter((h) => h.mt0?.attemptId).map((h) => ({ ...h, dot: Object.fromEntries(Object.keys(h.dot).map((k) => [k, { attemptId: null, kn: {} }])) as Record<string, DotThuong> }))
     : hang;

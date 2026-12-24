@@ -110,7 +110,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
   /* "Chưa đủ lịch MT" (G5, BPXL-2 một tên) — XEP-MT-NHAC (chủ SP 07/11): em có lộ trình thiếu MT (máy chủ `thieuMt`, cùng hàm với số) —
      lọc + ô "Xếp MTn" viền nhấn đậm. "Vắng tuần này": cờ máy chủ `vangTuan` (cùng luật số "Vắng · n em"). */
   const thieu = (h: HangFT | HangThuong) => loai === 'ft' && !!(h as HangFT).thieuMt;
-  const locEm = loc === 'chua-xep' ? thieu : loc === 'vang' ? (h: HangFT | HangThuong) => !!(h as HangFT).vangTuan : null;
+  const locEm = loc === 'chua-xep' ? thieu : loc === 'vang' ? (h: HangFT | HangThuong) => !!h.vangTuan : null;
   const tatCa = (data.hang as Array<HangFT | HangThuong>).filter((h) => !locEm || locEm(h));
   /* UI-CHAM-TEST (mockup khu a): lớp dài hiện HANG_GON em đầu + "Hiện tất cả n"; đang tìm em / lọc em theo số thì hiện hết. */
   /* KHT-GON (critique): lớp dài thu gọn vẫn hiện MỌI em cần chú ý (vắng chưa dời, trễ chấm, MT kế tiếp chưa xếp trong cột đang vẽ) —

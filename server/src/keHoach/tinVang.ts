@@ -19,6 +19,17 @@ export const laVangTuan = (s: { no_show_settled_at?: string | null; no_show_cu?:
   !!s.no_show_settled_at && !s.no_show_cu && String(s.no_show_week_start ?? '').slice(0, 10) === tuan;
 
 /**
+ * Đợt 26 (N410) — LỚP THƯỜNG: dấu "-" của tuần T và môn đang giữ ở tuần SAU T (K5-05: dấu muộn hơn tuần môn là dấu cũ của lịch trước, bỏ qua). Không cần
+ * `no_show_settled_at`: lớp thường ghi "-" là dời ngay. `tuanMon` = biểu thức `week_start` của tuần môn. Hai tham số `?` = cùng thứ Hai. Không có tin chuông.
+ */
+export const VANG_TUAN_THUONG_SQL = (sc: string, tuanMon: string) =>
+  `(${sc}.no_show_cu = 0 AND ${sc}.no_show_period_id = (SELECT id FROM report_periods WHERE week_start = ?) AND ${tuanMon} > ?)`;
+
+/** Cùng luật trên dòng điểm + tuần môn đã nạp. */
+export const laVangTuanThuong = (o: { cu: boolean; tuanDau: string | null; tuanMon: string | null }, tuan: string): boolean =>
+  !o.cu && o.tuanDau === tuan && !!o.tuanMon && o.tuanMon > tuan;
+
+/**
  * B5-08: tuần các dấu "-" ĐÃ CHỐT (tính vào tin vắng) của các ô — đọc TRƯỚC khi xếp lại / khôi phục xoá dấu, rồi `capNhatTinVang(…, false, …)`
  * từng tuần để tin gộp bớt em (hết em → xoá).
  */

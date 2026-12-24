@@ -68,6 +68,8 @@ export type HangThuong = {
   studentId: number; ten: string; ma: string; dot: Partial<Record<KindThuong, DotThuong>>;
   /** PR-MT0, N340: MT0 của HV — cột riêng sau Final. */
   mt0?: DotMt0 | null;
+  /** Đợt 26 (N410): HV vắng tuần này — cùng luật số "Vắng · n HV" của hàng lớp. */
+  vangTuan?: boolean;
   ghiChu?: Record<string, GhiChuLich>;
 };
 export type LuoiThuongData = {
