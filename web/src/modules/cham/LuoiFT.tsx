@@ -543,7 +543,7 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
             <OBang key="w" c={cc.w} title={W_HINT}>
               {v?.band != null
                 ? <ODiem so={fmtBand(v.band)} kq={soKyVong(v.band, kyVong)} nhan="W" kyVong={kyVong != null ? fmtBand(kyVong) : undefined} />
-                : <>{!trongPanel && <span className="text-[color:var(--text-dim)]" aria-hidden>–</span>}<span className="sr-only">{t('Chưa có')}</span></>}
+                : <span className="sr-only">{t('Chưa có')}</span>}
             </OBang>
           );
         }
