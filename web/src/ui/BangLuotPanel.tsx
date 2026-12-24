@@ -303,7 +303,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   /* ---------- kiểu 'so-truoc' (N426, khung v68): MT này so với MT liền trước, chia nhóm theo mức SOS ---------- */
   const st = data?.kieu === 'so-truoc';
   const tatS = loc.flatMap((r) => (r.soTruoc && r.luotDiem ? [{ ...r.luotDiem, id: r.id, truoc: r.soTruoc, nhom: nhomSoTruoc(r.soTruoc, r.luotDiem.ovr?.v ?? null) }] : []));
-  type HS = (typeof tatS)[number];
+  type HTruoc = (typeof tatS)[number];
   const thuTuS = Object.keys(NHOM_SO_TRUOC);
   const nhS = nhomHoa(tatS, (h) => h.nhom, (k) => dich(NHOM_SO_TRUOC[k as NhomSoTruoc]), String, (a, b) => thuTuS.indexOf(a) - thuTuS.indexOf(b), true);
   /* Rộng cột do `.bang-st` đặt (index.css); số ở đây chỉ là bề rộng tối thiểu, chừa chỗ cho thanh cuộn của panel. */
@@ -312,7 +312,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     { key: 'ovr', nhan: 'OVR', kieu: 'chu', rong: 127 }, { key: 'kv', nhan: t('Kỳ vọng'), kieu: 'so', rong: 74 }, { key: 'thieu', nhan: t('Thiếu'), kieu: 'so', rong: 64 },
   ];
   const mucS = (muc: number) => (muc ? <ChipSos muc={muc} tinh /> : <span className={`${CHIP_SOS} border border-kq-vuot/60 text-kq-vuot`}>{t('Đạt')}</span>);
-  const oS = (h: HS, c: DinhNghiaCot): ReactNode => {
+  const oS = (h: HTruoc, c: DinhNghiaCot): ReactNode => {
     if (c.key === 'ten') return lkHv(h.studentId, h.ten);
     if (c.key === 'mt') return lkMt(h.truoc.attemptId, h.truoc.mt);
     if (c.key === 'sos') return h.truoc.muc === h.truoc.mucSau ? mucS(h.truoc.muc)
@@ -333,7 +333,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
     return h.kyVong > sau ? <span className="font-bold tabular-nums text-kq-duoi">{fmtBand(h.kyVong - sau)}</span> : <span className="text-faint">0</span>;
   };
   const nhanS = (h: NhomLop) => <span className="whitespace-nowrap text-[14px] font-semibold text-[color:var(--text)]">{h.nhomLop}<span className="ml-2 tabular-nums text-[color:var(--accent)]">{h.n}</span></span>;
-  const theS = (h: HS) => (
+  const theS = (h: HTruoc) => (
     <div className="grid gap-1 text-[14px]">
       <div className="flex items-baseline gap-2">{lkHv(h.studentId, h.ten)}<span className="ml-auto whitespace-nowrap">{oS(h, cotS[3])}</span></div>
       <div className="flex flex-wrap gap-x-3">{lkLop(h.classId, h.lop)}<span className="whitespace-nowrap"><span className="text-dim">{t('MT trước')}</span> {lkMt(h.truoc.attemptId, h.truoc.mt)} <span className="text-[13px] text-faint">{tuanLich(h.truoc.tuan, homNay)}</span></span></div>

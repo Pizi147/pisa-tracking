@@ -198,9 +198,11 @@ export async function runSoTruocTests(t: { check: any; checkAsync: any; assert: 
   });
 
   check('ST-8 · nhóm trong danh sách: đúng luật tăng điểm theo OVR, mỗi dòng đúng một nhóm của cột', () => {
-    const n = (muc: number, mucSau: number, truoc: number, sau: number) => nhomSoTruoc({ attemptId: 1, mt: 1, tuan: '', muc, mucSau, ovr: truoc }, sau);
+    const n = (muc: number, mucSau: number, truoc: number | null, sau: number | null) => nhomSoTruoc({ attemptId: 1, mt: 1, tuan: '', muc, mucSau, ovr: truoc }, sau);
     bang([n(3, 0, 5, 6), n(3, 1, 5, 5), n(2, 2, 5, 5.5), n(2, 2, 5, 5), n(2, 2, 5, 4.5), n(0, 0, 6, 7), n(1, 2, 5, 6), n(0, 1, 6, 5)],
       ['het', 'nhe', 'tang', 'chua', 'chua', 'dat', 'nang', 'moi'], 'luật nhóm');
+    /* Mức đã chốt nhưng còn thiếu một kỹ năng → chưa có OVR: không được coi là tăng điểm. */
+    bang([n(2, 2, null, 5), n(2, 2, 5, null)], ['chua', 'chua'], 'một lượt chưa có OVR');
     const DUNG = { 'st-tien': ['het', 'nhe'], 'st-giu': ['tang', 'chua', 'dat'], 'st-kem': ['nang', 'moi'] };
     thu(() => {
       const X = lopFt('MB FT ST8', MB);

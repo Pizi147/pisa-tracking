@@ -28,7 +28,7 @@ export type NhomSoTruoc = keyof typeof NHOM_SO_TRUOC;
 export const nhomSoTruoc = (s: DongSoTruoc, ovrSau: number | null): NhomSoTruoc =>
   s.mucSau < s.muc ? (s.mucSau === 0 ? 'het' : 'nhe')
     : s.mucSau > s.muc ? (s.muc === 0 ? 'moi' : 'nang')
-    : s.muc === 0 ? 'dat' : (ovrSau ?? 0) > (s.ovr ?? 0) ? 'tang' : 'chua';
+    : s.muc === 0 ? 'dat' : s.ovr !== null && (ovrSau ?? 0) > s.ovr ? 'tang' : 'chua';
 
 /** Ô Tăng / Giữ / Giảm: điểm MỘT kỹ năng lượt trước → lượt sau (cùng em), chênh, kỳ vọng của lượt sau. `kn` = nhãn ngắn ("W1"). */
 export type DongTangGiam = {
