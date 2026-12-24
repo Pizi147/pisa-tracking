@@ -147,4 +147,8 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
   check('D25a-3c · web: form mở từ hộp ghi "ở lại Chờ xử lý" cho dòng không tích', () => {
     assert(/taoMoi \? t\('ở lại Chờ xử lý'\)/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'nhãn dòng không tích');
   });
+  check('D25a-4 · nút "Tạo lần mới" đếm ngược cùng mẫu "· 5s" như các nút khoá giây', () => {
+    const o = doc('web/src/modules/yThuc/HopLanDangDo.tsx');
+    assert(/t\('Tạo lần mới'\)\}\{con > 0 \? ` · \$\{con\}s` : ''\}/.test(o), 'mẫu số giây');
+  });
 }
