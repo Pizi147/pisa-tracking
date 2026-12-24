@@ -39,7 +39,7 @@ Nhìn: Học thuật và Phối hợp của từng HV cạnh nhau. Lệch nhịp
 Nhìn: Tích HV là thanh thao tác hiện ra. Lưu xong có Hoàn tác, không hỏi lại. Bấm: Tích ba HV → Chuyển lớp → Chọn lớp đầu tiên → Chuyển → Hoàn tác. **Cần duyệt:** Đổi luật L2: bỏ hộp hỏi lại.
 
 **13. Cuối khoá lớp thường** (Leader), phút 14
-Nhìn: Bước tiếp và lớp mới điền sẵn theo điểm. Điểm, Case, vi phạm nằm cùng dòng làm căn cứ. Bấm: Tích một HV → Chốt. **Cần duyệt:** Điền sẵn, Leader chỉ sửa HV khác thường.
+Nhìn: Bước tiếp và lớp mới điền sẵn theo điểm. Điểm, Case, vi phạm nằm cùng dòng làm căn cứ. Bấm: Chốt một HV → Chốt các HV đủ căn cứ. **Cần duyệt:** Điền sẵn, Leader chỉ sửa HV khác thường.
 
 **14. Lớp đã kết thúc** (Leader), phút 15
 Nhìn: Kết quả cả lớp ở trên, từng HV ở dưới. HV đã chuyển lớp không chiếm dòng. Bấm: Xem lớp thường đã kết thúc. **Cần duyệt:** Lớp FT và lớp thường dùng chung một khung Tổng kết.
