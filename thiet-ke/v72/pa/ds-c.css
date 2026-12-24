@@ -86,3 +86,5 @@ body:has(.ds-c) .k-hop { z-index: 90; }
 /* thông báo nằm dưới danh sách, không che nút của khung đang làm */
 body:has(.ds-c-lam) .k-toast { left: 24px; max-width: max(340px, 30vw); transform: none; }
 .ds-c-vua { flex: none; max-width: 60%; margin: 0 -9px 0 0; font-size: 14px; }
+.ds-c-som summary { width: max-content; min-height: 32px; padding: 5px 0; border-radius: 6px; font-weight: 500; cursor: pointer; }
+.ds-c-som[open] summary { margin-bottom: 8px; }
