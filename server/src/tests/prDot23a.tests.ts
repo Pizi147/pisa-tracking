@@ -652,6 +652,7 @@ export async function runPrDot23aTests(t: any) {
   check('Bàn giao lớp: hết HV cần bàn giao thì tin ẩn ngay dù dòng trong bảng chưa đóng, số chuông bớt theo; có lại thì hiện lại', thu(() => {
     const r = timDong((x) => x.khungViec?.loai === 'ban_giao'); assert(r, 'seed: cần việc Bàn giao lớp');
     const { p, it } = r!, lop = it.khungViec.id as number;
+    sua(`UPDATE lenh_chuyen_lop SET tao_luc = ? WHERE lop_nguon_id = ? AND trang_thai = 'cho'`, `${addDays(TODAY, -1)}T01:00:00.000Z`, lop);   // Đợt 25b (N407 ①): hạn đặt tay chỉ áp cho quyết định có trước lúc đặt
     luc('08:00', () => bam(P.admin, () => gv.suaHan(P.admin, 'ban_giao', lop, { han: TODAY, hanCu: gv.xemGiaoViec(P.admin, 'ban_giao', lop).hanChon ?? null, gio: '17:00' })));
     assert(baoLuc('16:00', [{ khoa: it.key, nhom: it.group }], p) === 1 && thay(p.userId).length === 1, 'thấy');
     const so = () => luc('16:30', () => dem(p.userId).n), n = so();

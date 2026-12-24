@@ -2577,7 +2577,8 @@ api.get('/classes/:id/transition/lop-khac', requireAuth, wrap((req) => transitio
 api.get('/classes/:id/transition', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   lenhSvc.quetLenhDenHan();
-  return transitionSvc.transitionPlan(principalOf(req), pInt(req, 'id'));
+  const p = principalOf(req), id = pInt(req, 'id');
+  return { ...transitionSvc.transitionPlan(p, id), luotChot: hoanTacChuyenNgaySvc.luotChotGanNhat(p, id) };
 }));
 
 /**
