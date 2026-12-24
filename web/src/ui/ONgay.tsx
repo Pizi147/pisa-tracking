@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { canDongBoONgay, chotONgay, docGio, hienONgay, phuONgay, type KieuONgay, type LuatONgay } from '@shared/domain/index.ts';
+import { canDongBoONgay, chotONgay, gioHienO, gioLuu, GIO_HET_NGAY, hienONgay, phuONgay, type KieuONgay, type LuatONgay } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 import { LichNho } from './LichNho.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -35,7 +35,7 @@ type Props = {
   nutTrong?: boolean;
   /** `gon`: id dòng lỗi người gọi vẽ dưới ô (lưới) — nối vào `aria-describedby` (D11). */
   moTa?: string;
-  /** N326 (hạn có giờ): có `onGio` → thêm đoạn giờ cùng khung với ngày; chọn ngày ở lịch thì lịch còn mở, chọn giờ mới đóng. `gio` null = hết ngày. */
+  /** N326 (hạn có giờ): có `onGio` → thêm đoạn giờ cùng khung với ngày; chọn ngày ở lịch thì lịch còn mở, chọn giờ mới đóng. `gio` null = hết ngày, ô hiện "23:59" (N430). */
   gio?: string | null; onGio?: (gio: string | null) => void;
   /** Ô nằm trong chân lịch của `DongHan`: không nút lịch. */
   khongNut?: boolean;
@@ -63,14 +63,16 @@ export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, 
     if (c.phat !== null) onChange(c.phat);
     setText(c.text); setLoi(c.loi);
   };
-  const [chuGio, setChuGio] = useState(gio ?? '');
+  const [chuGio, setChuGio] = useState(gioHienO(value, gio));
   const [loiGio, setLoiGio] = useState<string | null>(null);
-  useEffect(() => { setChuGio(gio ?? ''); setLoiGio(null); }, [gio]);
+  useEffect(() => { setChuGio(gioHienO(value, gio)); setLoiGio(null); }, [gio]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* Vừa có / vừa mất ngày: "23:59" hiện / ẩn theo; giờ đang gõ sai thì giữ chữ. */
+  useEffect(() => { if (!loiGio) setChuGio(gioHienO(value, gio)); }, [!value]); // eslint-disable-line react-hooks/exhaustive-deps
   const chotGio = () => {
-    const g = docGio(chuGio);
+    const g = gioLuu(chuGio);
     if (g === undefined) { setLoiGio(t('Giờ chưa đúng, ví dụ 14:00')); return; }
-    setChuGio(g ?? ''); setLoiGio(null);
-    if (g !== (gio ?? null)) onGio?.(g);
+    setChuGio(gioHienO(value, g)); setLoiGio(null);
+    if (g !== gioLuu(gio ?? '')) onGio?.(g);
   };
   const phu = khongPhu ? null : phuONgay(value, kieu, homNay);
   return (
@@ -82,9 +84,9 @@ export function ONgay({ kieu, value, onChange, toiThieu, toiDa, moc, catHomNay, 
           aria-describedby={gon ? moTa : [phu && `${idO}-phu`, loi && `${idO}-loi`].filter(Boolean).join(' ') || undefined}
           onChange={(e) => setText(e.target.value)} onBlur={() => { chot(); onBlur?.(); }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); chot(); } else if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); setMo(true); } }} />
-        {onGio && <input className="field tabular-nums" inputMode="numeric" autoComplete="off" value={chuGio} disabled={disabled} placeholder={t('giờ')}
+        {onGio && <input className="field tabular-nums" inputMode="numeric" autoComplete="off" value={chuGio} disabled={disabled} placeholder={GIO_HET_NGAY}
           aria-label={ariaLabel ? `${ariaLabel} · ${t('Giờ')}` : t('Giờ')} aria-invalid={!!loiGio || undefined} aria-describedby={loiGio ? `${idO}-loig` : undefined}
-          onChange={(e) => setChuGio(e.target.value)} onBlur={chotGio} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); chotGio(); } }} />}
+          onFocus={(e) => e.target.select()} onChange={(e) => setChuGio(e.target.value)} onBlur={chotGio} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); chotGio(); } }} />}
         {!khongNut && <button ref={nut} type="button" className={onGio ? 'o-ngay-lich' : nutTrong
           ? 'absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center border-0 bg-transparent text-[color:var(--text-dim)] max-sm:w-11'
           : 'btn flex-none min-h-[44px] min-w-[44px] justify-center px-0 sm:min-h-0 sm:min-w-[36px]'}

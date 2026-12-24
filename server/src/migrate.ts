@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { uploadsDir } from './platform/attachments.ts';
 import { khiNangCap } from './platform/nguCanhRequest.ts';
-import { KHOA_HAN_MEETING, KHOA_YT3, PERMISSION_LABEL, VIOLATION_SKILLS, legacyTopicToViolationCategory } from '../../shared/domain/index.ts';
+import { KHOA_HAN_BPXL, KHOA_HAN_MEETING, KHOA_YT3, PERMISSION_LABEL, VIOLATION_SKILLS, legacyTopicToViolationCategory } from '../../shared/domain/index.ts';
 import { demoToday } from './demoConfig.ts';
 import { DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_PASSWORD, EMAIL_SUFFIX } from './platform/accounts.ts';
 import { seedRoutes } from './platform/sysconfig.ts';
@@ -720,6 +720,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => { if (conn.prepare("SELECT 1 FROM sqlite_master WHERE name = 'demo_config'").get() && !conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_YT3)) conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_YT3, demoToday(), new Date().toISOString()); });
   /* PR-63 (PTA 18/12): mốc lên bản hạn Meeting theo Case & SOS — phần Meeting tạo trước mốc giữ hạn Hạn mặc định cũ (không sửa dữ liệu). */
   buoc(() => { if (conn.prepare("SELECT 1 FROM sqlite_master WHERE name = 'demo_config'").get() && !conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_HAN_MEETING)) conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_HAN_MEETING, demoToday(), new Date().toISOString()); });
+  /* N430 (chủ SP 24/12): mốc lên bản hạn Xếp lịch họp = Chủ nhật tuần giao — phần tạo trước mốc giữ hạn cũ (không sửa dữ liệu). */
+  buoc(() => { if (conn.prepare("SELECT 1 FROM sqlite_master WHERE name = 'demo_config'").get() && !conn.prepare('SELECT 1 FROM demo_config WHERE key = ?').get(KHOA_HAN_BPXL)) conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_HAN_BPXL, demoToday(), new Date().toISOString()); });
   /* Rà soát 03/12 (N83, PTA Q1): một lần — Case sinh từ lượt lớp cũ sau khi em chuyển lớp → chủ theo lớp đang học. */
   buoc(() => migratePrChuCaseLopMoi(conn, applied));
   /* N134 (chủ SP 03/12): một lần — lượt Mock FT chốt SOS nhờ vắng / dời (luật cũ) mà chưa đủ điểm → SOS tạm (việc chưa ai ghi bỏ, Case chưa ai đụng về tạm). */

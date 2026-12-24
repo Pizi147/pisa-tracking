@@ -39,7 +39,7 @@ export type XemChuyenLopData = {
   /** Rà #1879: lớp đang chọn KHÁC gợi ý Cuối khoá → Lý do bắt buộc (máy chủ tính như lúc ra lệnh); còn lại Lý do tuỳ chọn (N56 ②). */
   canLyDo?: boolean;
   /** LPB-2b: người nhận ba việc tự giao khi lưu lệnh (máy chủ, cùng GET). */
-  seGiao?: { banGiao: string | null; /** PR-18 (K4-05): false = lớp nguồn chưa có GVCN, Head nhận việc. */ banGiaoGvcn?: boolean; /** PR-08 B3-11: lệnh có sẵn, Bàn giao đã xác nhận. */ banGiaoXong?: boolean; banGiaoMon: string[]; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; han: string; /** N367: tuần → việc thật sẽ sinh nếu lưu. */ viecGiao?: Record<string, ViecSeGiao[]> } | null;
+  seGiao?: { banGiao: string | null; /** PR-18 (K4-05): false = lớp nguồn chưa có GVCN, Head nhận việc. */ banGiaoGvcn?: boolean; /** PR-08 B3-11: lệnh có sẵn, Bàn giao đã xác nhận. */ banGiaoXong?: boolean; banGiaoMon: string[]; baoPh: { ten: string | null; vai: 'TVV' | 'Lead TVV' | 'Head' }; nhanTin: string | null; /** N430: hạn việc của BPXL (máy chủ tính, không theo tuần chọn). */ hanNhanTin: string | null; han: string; /** N367: tuần → việc thật sẽ sinh nếu lưu. */ viecGiao?: Record<string, ViecSeGiao[]> } | null;
 };
 
 /**
@@ -69,7 +69,7 @@ const gopNguoi = (ds: (string | null)[]): string | null => {
   return dem.size > 1 ? [...dem].map(([x, n]) => `${x} (${t('{n} HV', { n })})`).join(', ') : ds[0];
 };
 
-function SeGiao({ ds, thuc, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSeGiao[]; /** N401 ④: panel duyệt (một HV) không mở hộp báo nữa → bảng kể đúng các việc sẽ sinh. */ thuc?: boolean; ngayNay: boolean; /** N333: hạn Trao đổi với PH, Nhận thông tin theo tuần đang chọn. */ hanVao: string | null; tao: boolean; onTao: (v: boolean) => void; disabled?: boolean }) {
+function SeGiao({ ds, thuc, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSeGiao[]; /** N401 ④: panel duyệt (một HV) không mở hộp báo nữa → bảng kể đúng các việc sẽ sinh. */ thuc?: boolean; ngayNay: boolean; /** N333: hạn Trao đổi với PH theo tuần đang chọn. */ hanVao: string | null; tao: boolean; onTao: (v: boolean) => void; disabled?: boolean }) {
   const tenNhan = (v: ViecSeGiao) => nguoiNhan(v).map((n) => `${dichChu(n.vai)} ${dichChu(n.ten)}`.trim()).join(', ');
   /** GVCN và GV bộ môn có thể khác hạn → mỗi hạn một dòng (b12). */
   const dongHan = (viec: string, ds1: { x: MotSeGiao; ai: string | null; han: string | null }[]) => chiaTheoHan(ds1.map(({ x, ai, han }) => ({ ai, han, viec: han ? x.viec?.filter((v) => v.viec === viec) ?? [] : [] })), tenNhan)
@@ -84,10 +84,10 @@ function SeGiao({ ds, thuc, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSe
     ...(tao ? dongHan('Bàn giao', ds.map((x) => ({ x, ai: nguoiBg(x), han: x.tat || x.g.banGiaoXong ? null : x.hanBanGiao }))) : [[t('Bàn giao'), t('Không tạo'), null] as [string, string, null]]),
     /* Tắt Bàn giao: hai người này chỉ nhận tin, không có việc (chủ SP 07/12, máy chủ `baoKhongBanGiao`). */
     ...(ngayNay ? [] : ([
-      ['Trao đổi với PH', ({ g }) => (g.baoPh.ten ? `${g.baoPh.vai} ${g.baoPh.ten}` : null)],
-      [TEN_VIEC_NHAN_TIN.chuyen_lop, ({ g }) => (g.nhanTin ? `BPXL ${g.nhanTin}` : null)],
-    ] as [string, (x: MotSeGiao) => string | null][]).flatMap(([viec, ai]): [string, string | null, string | null][] => {
-      if (tao) return dongHan(viec, ds.map((x) => ({ x, ai: ai(x), han: hanVao })));
+      ['Trao đổi với PH', ({ g }) => (g.baoPh.ten ? `${g.baoPh.vai} ${g.baoPh.ten}` : null), () => hanVao],
+      [TEN_VIEC_NHAN_TIN.chuyen_lop, ({ g }) => (g.nhanTin ? `BPXL ${g.nhanTin}` : null), ({ g }) => g.hanNhanTin],
+    ] as [string, (x: MotSeGiao) => string | null, (x: MotSeGiao) => string | null][]).flatMap(([viec, ai, han]): [string, string | null, string | null][] => {
+      if (tao) return dongHan(viec, ds.map((x) => ({ x, ai: ai(x), han: han(x) })));
       const nguoi = gopNguoi(ds.map(ai));
       return [[dichChu(viec), nguoi && t('Chỉ báo tin: {ten}', { ten: nguoi }), null]];
     })),

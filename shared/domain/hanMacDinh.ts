@@ -36,8 +36,9 @@ export const HAN_MAC_DINH_GOC = {
    *  GIỮ khoá: việc tạo TRƯỚC mốc lên bản (`KHOA_HAN_MEETING`) vẫn tính theo đây, bản hạn đã lưu vẫn hợp lệ. */
   meeting_xep_lich: { ngay: 5 },
   meeting_ket_qua: { ngay: 14 },
-  /** N325: Xếp lịch họp của lần xử lý vi phạm (họp SOS theo Case & SOS) · việc chính Phối hợp SOS (việc con giữ `HAN_SOS_CON_NGAY`). */
+  /** N325: Xếp lịch họp của lần xử lý vi phạm — N430 bỏ: hạn = Chủ nhật tuần giao (`hanPhanMeeting`), không hiện ở Hạn mặc định; GIỮ khoá cho việc tạo TRƯỚC mốc `KHOA_HAN_BPXL`. */
   xep_lich_vi_pham: { ngay: 5 },
+  /** N325: việc chính Phối hợp SOS (việc con giữ `HAN_SOS_CON_NGAY`). */
   sos_chinh: { ngay: 5 },
   /** Chốt lộ trình lớp thường (N20): thứ `thu` của tuần lệch `tuanLech` so với tuần Final (T5 tuần trước). */
   chot_lo_trinh: { tuanLech: -1, thu: 5 },

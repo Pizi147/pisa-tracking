@@ -9,12 +9,13 @@
 import { db } from '../db.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import {
-  HAN_MAC_DINH_GOC, KY_VONG_FT_GOC, MA_HAN, NGUONG_THUONG_GOC, PERMISSIONS, RATIO_PASS_THRESHOLD, TEN_KY_VONG_FT, TEN_NGUONG_THUONG, datNguonBand, datNguonHan, datMocHanMeeting, KHOA_HAN_MEETING, kiemHanMacDinh,
+  HAN_MAC_DINH_GOC, KY_VONG_FT_GOC, MA_HAN, NGUONG_THUONG_GOC, PERMISSIONS, RATIO_PASS_THRESHOLD, TEN_KY_VONG_FT, TEN_NGUONG_THUONG, datNguonBand, datNguonHan, datMocHanBpxl, datMocHanMeeting, KHOA_HAN_BPXL, KHOA_HAN_MEETING, kiemHanMacDinh,
   kiemKyVongFt, kiemNguongThuong, ngayTheoGioVN, nhanTruongHan, type BanPhienBan, type HanMacDinh, type KyVongFt, type MaHan, type NguongThuong,
 } from '../../../shared/domain/index.ts';
 import { badRequest, conflict, forbidden, loi as loiDich, nowIso } from '../util.ts';
 import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
-import { getConfig, nowNghiepVu } from '../demoConfig.ts';
+import { nowNghiepVu } from '../demoConfig.ts';
+import { nhoThamChieu } from './mocHeThong.ts';
 import { writeAudit } from './audit.ts';
 import { DUNG_GOM, layMoc } from './nguCanhRequest.ts';
 import { xemDuocBangQuyDoi } from './bangQuyDoi.ts';
@@ -156,7 +157,17 @@ const NGUONG = taoLoai<NguongThuong>({
 });
 /* Nạp mô-đun này (routes, hàm định kỳ) = mọi hàm luật dùng chung đọc bản trong DB. */
 datNguonHan(HAN.ds);
-datMocHanMeeting(() => getConfig(KHOA_HAN_MEETING));   // PR-63: phần Meeting tạo trước mốc lên bản giữ hạn cũ
+/** Hai mốc lên bản của hạn phần Meeting, MỘT câu cho cả hai (đường gọi nhiều đọc cả hai: `/my-work`, tuyến); lỗi đọc → không mốc, như `getConfig`. */
+const mocHan = (khoa: string): string => {
+  try {
+    return nhoThamChieu('moc-han-meeting', () => new Map((db().prepare('SELECT key, value FROM demo_config WHERE key IN (?, ?)').all(KHOA_HAN_MEETING, KHOA_HAN_BPXL) as { key: string; value: string }[]).map((r) => [r.key, r.value]))).get(khoa) ?? '';
+  } catch (e) {
+    if (e === DUNG_GOM) throw e;   // docTruoc (db.ts)
+    return '';
+  }
+};
+datMocHanMeeting(() => mocHan(KHOA_HAN_MEETING));   // PR-63: phần Meeting tạo trước mốc lên bản giữ hạn cũ
+datMocHanBpxl(() => mocHan(KHOA_HAN_BPXL));   // N430: Xếp lịch họp tạo trước mốc giữ hạn cũ
 datNguonBand(KY_VONG.ds, NGUONG.ds);
 
 /** Các bản cho phiên đăng nhập (web tính cùng hàm). 0 câu khi không ai sửa. */

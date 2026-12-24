@@ -58,11 +58,14 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     bang(d.hanDuyetMacDinh('giu_pa_gv', tu), cong(tu, 3), 'PA khác quy chế giữ hạn riêng');
   }));
 
-  check('Dot10-1d · họp: chỉ Xếp lịch họp của vi phạm 3 ngày; Kết quả họp và họp SOS như cũ', () => thu(() => {
+  check('Dot10-1d · họp: việc tạo trước mốc N430 — chỉ Xếp lịch họp của vi phạm 3 ngày; Kết quả họp và họp SOS như cũ', () => thu(() => {
     const { homNay, tu } = lenBan();
     const cu = (phan: string) => d.hanPhanMeeting(phan, tu, false);
-    bang([d.hanPhanMeeting('xep_lich', homNay, true), d.hanPhanMeeting('xep_lich', tu, true)], [cong(homNay, 4), cong(tu, 2)], 'Xếp lịch họp vi phạm');
-    bang([d.hanPhanMeeting('ket_qua', tu, true), cu('xep_lich')], [cu('ket_qua'), cong(tu, 4)], 'họp khác');
+    d.datMocHanBpxl(() => cong(tu, 1));   // N430: từ mốc này Xếp lịch họp = Chủ nhật tuần giao (HB-6, HB-7)
+    try {
+      bang([d.hanPhanMeeting('xep_lich', homNay, true), d.hanPhanMeeting('xep_lich', tu, true)], [cong(homNay, 4), cong(tu, 2)], 'Xếp lịch họp vi phạm');
+      bang([d.hanPhanMeeting('ket_qua', tu, true), cu('xep_lich')], [cu('ket_qua'), cong(tu, 4)], 'họp khác');
+    } finally { d.datMocHanBpxl(() => dm.getConfig(d.KHOA_HAN_BPXL)); }
   }));
 
   check('Dot10-1e · Phối hợp SOS: việc chính 5 → 7, việc con vẫn 5; cửa sổ đọc phủ hạn dài nhất', () => thu(() => {
@@ -396,7 +399,8 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
   const bpxl5 = (l: number) => nhieu(`SELECT * FROM viec_nhan_tin WHERE class_id = ? AND trang_thai != 'bo' ORDER BY id`, l);
   /** [TVV, bàn giao GVCN, bàn giao GVBM, BPXL] của một HV sang lớp đích. */
   const ba = (sid: number, dich: number) => { const l = lenh5(sid); return [tvv5(sid).at(-1)?.han, l.han_gvcn, l.han_gvbm, bpxl5(dich).at(-1)?.han]; };
-  const bon = (x: string) => [x, x, x, x];
+  /** N430 (chủ SP 24/12): BPXL thôi theo tuần vào, hạn = `hanChuNhat` ngày giao việc; ba vai kia giữ N333. */
+  const bon = (x: string, bpxl = d.hanChuNhat(dm.demoToday())) => [x, x, x, bpxl];
 
   check('Dot10-5a · hanTruocTuanVao: Chủ nhật trước tuần vào, không sớm hơn hôm nay; hanBanGiaoLenh "Từ tuần" theo mốc này kể cả Cuối khoá, "Ngay hôm nay" như trước', () => {
     bang([d.hanTruocTuanVao(W1101, T4), d.hanTruocTuanVao(W0401, '2027-01-02'), d.hanTruocTuanVao(W0401, '2027-01-03'), d.hanTruocTuanVao(W0401, '2027-01-06')],
@@ -404,7 +408,7 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     const o = { nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: W1101, ngay: T4 };
     bang([d.hanBanGiaoLenh({ ...o, tuanVao: W1101 }).gvcn, d.hanBanGiaoLenh({ ...o, tuanVao: T4 }).gvcn, d.hanBanGiaoLenh({ ...o, tuanFinal: null, tuanVao: T4 }).gvbm], ['2027-01-10', '2027-01-17', '2027-01-03'], 'bàn giao');
   });
-  check('Dot10-5b · vào T2 11/01 → TVV, bàn giao, BPXL đều CN 10/01; đổi sang 18/01 → 17/01; về 04/01 → 03/01', cl(() => {
+  check('Dot10-5b · vào T2 11/01 → TVV, bàn giao đều CN 10/01; đổi sang 18/01 → 17/01; về 04/01 → 03/01; BPXL giữ CN tuần ra lệnh (N430)', cl(() => {
     const { nguon, dich } = dung5(); const s = em5(nguon);
     for (const [tuan, han] of [[W1101, '2027-01-10'], [W1801, '2027-01-17'], [W0401, '2027-01-03']]) {
       ra5(nguon, [{ sid: s, dich, tuan }]);
@@ -412,22 +416,22 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     }
     bang([tvv5(s).length, bpxl5(dich).length], [1, 1], 'không thêm việc');
   }));
-  check('Dot10-5c · ra lệnh T7 02/01 vào 04/01 → 03/01; ra lệnh CN 03/01 → chính ngày đó', cl(() => {
+  check('Dot10-5c · ra lệnh T7 02/01 vào 04/01 → 03/01; ra lệnh CN 03/01 → chính ngày đó; BPXL ít nhất 3 ngày: 05/01, 06/01 (N430)', cl(() => {
     for (const n of ['2027-01-02', '2027-01-03']) {
       ngay(n);
       const { nguon, dich } = dung5(); const s = em5(nguon);
       ra5(nguon, [{ sid: s, dich, tuan: W0401 }]);
-      bang(ba(s, dich), bon('2027-01-03'), `ra lệnh ${n}`);
+      bang(ba(s, dich), bon('2027-01-03', n === '2027-01-02' ? '2027-01-05' : '2027-01-06'), `ra lệnh ${n}`);
     }
   }));
-  check('Dot10-5d · hai HV cùng lô vào 04/01 và 18/01 → mỗi HV một hạn, việc BPXL lấy sớm nhất 03/01; HV thứ nhất bị huỷ → 17/01; HV thêm vào 11/01 → 10/01', cl(() => {
+  check('Dot10-5d · hai HV cùng lô vào 04/01 và 18/01 → mỗi HV một hạn, việc BPXL một hạn 03/01 (tuần ra lệnh); HV thứ nhất bị huỷ → giữ; HV thêm cùng ngày → giữ (N430)', cl(() => {
     const { nguon, dich } = dung5(); const [a, b, c] = [em5(nguon), em5(nguon), em5(nguon)];
     ra5(nguon, [{ sid: a, dich, tuan: W0401 }, { sid: b, dich, tuan: W1801 }]);
     bang([ba(a, dich), ba(b, dich)], [bon('2027-01-03'), ['2027-01-17', '2027-01-17', '2027-01-17', '2027-01-03']], 'hai HV');
     lenh.huyLenh(P.mbManager, lenh5(a).id, null); xoaNho();
-    bang([bpxl5(dich).length, bpxl5(dich)[0].han], [1, '2027-01-17'], 'HV thứ nhất rời');
+    bang([bpxl5(dich).length, bpxl5(dich)[0].han], [1, '2027-01-03'], 'HV thứ nhất rời');
     ra5(nguon, [{ sid: c, dich, tuan: W1101 }]);
-    bang([bpxl5(dich).length, bpxl5(dich)[0].han], [1, '2027-01-10'], 'HV thêm');
+    bang([bpxl5(dich).length, bpxl5(dich)[0].han], [1, '2027-01-03'], 'HV thêm');
   }));
   const final5 = (sid: number, lopId: number) => {
     const cy = mot('SELECT id FROM learning_cycles WHERE student_id = ?', sid).id;
@@ -487,15 +491,15 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     voiXacNhan(() => lenh.khoiPhucLenh(P.mbManager, [lenh5(a).id])); xoaNho();
     bang([lenh5(a).tuan_bat_dau, ...ba(a, dich2)], [W1101, ...bon('2027-01-10')], 'khôi phục dời tuần');
   }));
-  check('Dot10-5h · đổi GV từ tuần sau: Bàn giao và Nhận thông tin hạn Chủ nhật trước tuần GV mới dạy; đổi ngay như trước; dời mốc → hạn theo', cl(() => {
+  check('Dot10-5h · đổi GV từ tuần sau: Bàn giao hạn Chủ nhật trước tuần GV mới dạy, dời mốc → hạn theo; Nhận thông tin theo ngày lưu, dời mốc → giữ (N430); đổi ngay như trước', cl(() => {
     const { dich, dich2 } = dung5();
     const slot = (u: number) => [{ userId: u, skill: null, isCore: true }, { userId: u, skill: 'listening', isCore: false }];
     const luu = (l: number, u: number, hieuLuc: unknown) => { const r = pc.luuPhanCong(P.mbManager, { lop: [{ classId: l, slots: slot(u) }], hieuLuc }); xoaNho(); return r; };
     luu(dich, GV5[0], { loai: 'tuan', tuanId: week.ensurePeriod(W1101).id });
     const han = (l: number) => [mot('SELECT han FROM ban_giao_gv WHERE class_id = ? ORDER BY id DESC LIMIT 1', l)?.han, bpxl5(l)[0]?.han];
-    bang(han(dich), ['2027-01-10', '2027-01-10'], 'từ tuần');
+    bang(han(dich), ['2027-01-10', d.hanChuNhat(T4)], 'từ tuần');
     pc.doiMocCho(P.mbManager, nhieu(`SELECT id FROM doi_phan_cong WHERE class_id = ? AND trang_thai = 'cho'`, dich).map((r) => r.id), { loai: 'tuan', tuanId: week.ensurePeriod(W1801).id }); xoaNho();
-    bang(han(dich), ['2027-01-17', '2027-01-17'], 'dời mốc');
+    bang(han(dich), ['2027-01-17', d.hanChuNhat(T4)], 'dời mốc');
     luu(dich2, GV5[0], { loai: 'hom-nay' });
     bang(han(dich2), [d.hanBanGiaoGv(T4), d.hanChuNhat(T4)], 'đổi ngay');
   }));
