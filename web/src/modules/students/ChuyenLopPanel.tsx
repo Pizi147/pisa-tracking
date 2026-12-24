@@ -18,7 +18,7 @@ import { dich as dichChu, t } from '@shared/i18n/index.ts';
 import {
   CHU_CHUYEN_LOP, TOI_DA_NHIEU_EM, canHoiTarget, kindCuaBac, nhanLoaiXuLy, chonGuiNhieuEm, docOTarget, chuTuanHoc, chuTyLeXetLai, nguongThuongHienTai, dsLoi, hanBanGiaoLenh, hanTruocTuanVao, kyHieuLop, laChuyenNgay,
   mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanHopLe, tuanLich, tuanXemTruoc, khiChuyenTheoTuan, tuanVaoLopMacDinh, gopViecSeGiao, type LoiTruong, type LuatTruong, type ViecSeGiao, type MucTieuLenh, bacDu } from '@shared/domain/index.ts';
-import { hanDuyetNgay, quyCheChuyenLop } from '@shared/domain/index.ts';
+import { hanDuyetNgay, quyCheChuyenLop, TEN_VIEC_NHAN_TIN } from '@shared/domain/index.ts';
 
 type LopDich = {
   id: number; code: string; chiNhanhId: number; branchCode: string | null; ma: string | null; ft: boolean; route: string | null;
@@ -79,7 +79,7 @@ function SeGiao({ ds, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSeGiao[]
     /* Tắt Bàn giao: hai người này chỉ nhận tin, không có việc (chủ SP 07/12, máy chủ `baoKhongBanGiao`). */
     ...(ngayNay ? [] : ([
       ['Trao đổi với PH', gopNguoi(ds.map(({ g }) => (g.baoPh.ten ? `${g.baoPh.vai} ${g.baoPh.ten}` : null)))],
-      ['Nhận thông tin', gopNguoi(ds.map(({ g }) => (g.nhanTin ? `BPXL ${g.nhanTin}` : null)))],
+      [TEN_VIEC_NHAN_TIN.chuyen_lop, gopNguoi(ds.map(({ g }) => (g.nhanTin ? `BPXL ${g.nhanTin}` : null)))],
     ] as [string, string | null][]).map(([viec, ai]): [string, string | null, string | null] =>
       (tao ? [dichChu(viec), ai, hanVao && gopHan(ds.flatMap((x) => hanViec(x, viec, hanVao)))] : [dichChu(viec), ai && t('Chỉ báo tin: {ten}', { ten: ai }), null]))),
   ];
@@ -101,7 +101,7 @@ function SeGiao({ ds, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSeGiao[]
           </div>
         ))}
       </dl>
-      {ngayNay && <p className="mb-0 mt-2 text-[13px] text-dim">{t('Chuyển hôm nay: không sinh việc Trao đổi với PH, Nhận thông tin.')}</p>}
+      {ngayNay && <p className="mb-0 mt-2 text-[13px] text-dim">{t('Chuyển hôm nay: không sinh việc Trao đổi với PH, Chuyển lớp (BPXL).')}</p>}
     </section>
   );
 }

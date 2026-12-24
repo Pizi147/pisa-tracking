@@ -9,7 +9,7 @@ import { CHUONG_TRINH_KHONG_CHIA_MON, kyNangPhuTrach } from './normal.ts';
 import { gopChonSau409, kiemPhanCong, moRongPhanCong, oPhanCong, type LoiPhanCong, type OPhanCong, type SlotPhanCong } from './phanCong.ts';
 import { soSanhLop } from './tenLop.ts';
 import { addDaysIso } from './sos.ts';
-import type { ViecSeGiao } from './viecSeGiao.ts';
+import { TEN_VIEC_NHAN_TIN, type ViecSeGiao } from './viecSeGiao.ts';
 
 /** Một ô đổi người. `khoa` = 'gvcn' | kỹ năng của lớp. `null` = ô trống (Chưa có). */
 export type DoiO = { khoa: string; nguoiCu: number | null; nguoiMoi: number | null };
@@ -135,7 +135,7 @@ export function viecLuuPc(cap: readonly CapLuuPc[], hieuLuc: string, homNay: str
   const viet = (c: CapLuuPc) => (c.nguoiViet.loai === 'gv-cu' ? ten(c.nguoiViet.id) : c.nguoiViet.loai === 'gvcn' ? `GVCN ${ten(c.nguoiViet.id)}` : c.head ? `Head ${c.head}` : 'Head chi nhánh');
   return [
     { viec: 'Bàn giao', vai: '', nguoi: [...new Set(giao.filter((c) => !c.cotMo).map(viet))], han: hanViecBanGiaoGv(hieuLuc, homNay) },
-    { viec: 'Nhận thông tin', vai: 'BPXL', nguoi: [...new Set(giao.flatMap((c) => (c.bpxl ? [c.bpxl] : [])))], han: hanNhanTinDoiGv(hieuLuc, homNay) },
+    { viec: TEN_VIEC_NHAN_TIN.doi_gv, vai: 'BPXL', nguoi: [...new Set(giao.flatMap((c) => (c.bpxl ? [c.bpxl] : [])))], han: hanNhanTinDoiGv(hieuLuc, homNay) },
   ].filter((v) => v.nguoi.length);
 }
 /** N382: Case GV cũ giữ tới hết kỳ cuối (`giu`) · Case, PA GV mới nhận; gộp theo người. Đổi từ tuần sau: mọi Case đi đường giữ (N140). */

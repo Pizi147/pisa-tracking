@@ -7,7 +7,7 @@ export const EN_LPB2B = {
   'Huỷ chuyển lớp · máy điền sẵn': 'Transfer cancelled · auto-filled',
   'thứ Hai {ngay}': (b) => `Monday ${b.ngay}`,
   'GV bộ môn': 'Subject teachers',
-  'Chuyển hôm nay: không sinh việc Trao đổi với PH, Nhận thông tin.': 'Moving today: no Talk with parents or Receive info task is created.',
+  'Chuyển hôm nay: không sinh việc Trao đổi với PH, Chuyển lớp (BPXL).': 'Moving today: no Talk with parents or Class transfer (BPXL) task is created.',
   /* N153 ① (chủ SP 08/12): nhãn sau thi thật — một hàm `chuSauThi`. */
   'Thi thật xong · chờ KQ': 'Exam done · awaiting result',
   'Thi thật xong · chờ bước tiếp': 'Exam done · awaiting next step',

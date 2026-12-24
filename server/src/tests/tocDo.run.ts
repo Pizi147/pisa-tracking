@@ -1830,8 +1830,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Đã so JSON ×3 mã trước ↔ sau, 11 góc: lệch CHỈ chuỗi `key` đó (QT tat-ca 5 dòng, QL tat-ca / QT tat-ca cn 2, GVCN / GVCN_THUONG / QL gvcn / GVS 1).
        Ghép main 9a04a7a93 (PR-54): bỏ đuôi `|h` trong bản build → cả 7 băm trùng băm main. Trước (main PR-54): GVCN toi / GVCN_THUONG toi 818d9f563774b4a3 · QL tat-ca fc45df613fbfb342 ·
        QT tat-ca 0d2f7612d562f363 · QT tat-ca cn 579f7ffe6cc7b8e5 · QL gvcn 259a0fca8faf2ea9 · GVS toi 787910c316c72e1e (GVCN toi thay tại chỗ ở dòng băm phía trên) */
-    'GVCN_THUONG toi': 'd31b8b49adf35079', 'ADMIN toi': 'b249f99fb980e078', 'QL tat-ca': '3d70c535bc92db3b', 'QT tat-ca': '49e74d914124d4ca',
-    'QT tat-ca cn': '42ea0b25c6a768e7', 'QL gvcn': '85b803325c798da8', 'GVS toi': 'd02869aa33b8cbaa',
+    'GVCN_THUONG toi': 'd31b8b49adf35079', 'ADMIN toi': 'b249f99fb980e078', 'QL tat-ca': '8d10aa085244b246', 'QT tat-ca': '0ff73604e262c24e',
+    'QT tat-ca cn': '14487c65b762e2d7', 'QL gvcn': '85b803325c798da8', 'GVS toi': 'd02869aa33b8cbaa',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).
@@ -1891,6 +1891,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 16a (N374): chụp lại 7 băm (QT / GVBM / ADMIN / GVS toi giữ) — đổi CÓ CHỦ Ý: chỉ Case, Nhập điểm, báo PH Chuyển lớp cùng tuần còn chung dòng; việc khác mỗi HV một dòng;
        `nhomChuyenLop` thêm `tuan`, `huy`. Đã so JSON ×3 trước ↔ sau, 11 góc: cùng việc, dòng không đổi khoá giữ nguyên thứ tự; ngoài hai trường đó chỉ `dong` và số dòng trong `summary` đổi.
        Trước: QL toi 37000fc9f67937b7 · GVCN toi a5c9dd50f113f2e8 · GVCN_THUONG toi a5c9dd50f113f2e8 · QL tat-ca 9073c295bada48a6 · QT tat-ca aef43bf092dd021a · QT tat-ca cn cf17ffc2f7a3c4a9 · QL gvcn 41b504560ed20607 */
+    /* Đợt 24c (N401 ⑧): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý CHỈ `tieuDe` việc BPXL "Nhận thông tin · Chuyển lớp · …" → "Chuyển lớp · …" (so JSON main 421024cd5, 11 góc; thay ngược chữ này thì trùng). Trước: QL tat-ca 3d70c535bc92db3b · QT tat-ca 49e74d914124d4ca · QT tat-ca cn 42ea0b25c6a768e7 */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

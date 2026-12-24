@@ -191,7 +191,7 @@ export function measureOwner(measureId: number) {
   const m = db().prepare(`SELECT m.id, m.student_id, m.status, m.created_by, m.phu_trach_id, m.confirmed_by, m.cycle_id, ${LT_KHAC_SQL} FROM discipline_measures m WHERE m.id = ?`).get(measureId) as any;
   if (!m) throw notFound('Không tìm thấy lần xử lý');
   return {
-    requireView: (p: Principal) => { if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id); },
+    requireView: (p: Principal) => { if (!giuLanXuLy(p, m)) requireViewStudent(p, m.student_id); },
     requireEdit: (p: Principal) => {
       chanLanLoTrinhCu(m);
       if (lamXuLyDuocGiao(p, m)) return;   // BAOPH-0 (rà #2233 P1-6): người được giao đính kèm bằng chứng của lần xử lý mình lập / được giao
@@ -217,18 +217,43 @@ export function giuThucHienLucHan(p: Principal, m: { id?: number; student_id: nu
   const em = trangThaiYThuc([m.student_id], homNay).get(m.student_id);   // N219 A3: + em rời lớp gốc trước hạn (`nguoiGiuYThuc`)
   return !!em && giuQuanYThuc(p, m.student_id, nguoiGiuYThuc(new Map([[m.student_id, em]]), homNay).get(`d:${m.id}`));
 }
-export function lamXuLyDuocGiao(p: Principal, m: { id?: number; student_id: number; status?: string; created_by?: number | null; phu_trach_id?: number | null; quyet_luc?: string | null; confirmed_by?: number | null; confirmed_at?: string | null;
-  /** Đọc sẵn theo lô (`khoiPhucDuoc`): người đang giữ việc Xử lý vi phạm của em · người giữ đợt (`nguoiGiuLanXuLy`). */ giuXl?: number | null; giuDot?: number | null }): boolean {
+type LanQuyen = { id?: number; student_id: number; status?: string; created_by?: number | null; phu_trach_id?: number | null; quyet_luc?: string | null; confirmed_by?: number | null; confirmed_at?: string | null;
+  /** Đọc sẵn theo lô (`khoiPhucDuoc`): người đang giữ việc Xử lý vi phạm của em · người giữ đợt (`nguoiGiuLanXuLy`). */ giuXl?: number | null; giuDot?: number | null; /** Đọc sẵn theo lô: lần này người xem chỉ được xem (`lanChiXemGvcnCu`). */ chiXem?: boolean };
+/** Người giữ / người được giao lần xử lý: XEM và Hoàn tác thao tác của chính mình. Lệnh ghi hỏi `lamXuLyDuocGiao`. */
+export function giuLanXuLy(p: Principal, m: LanQuyen): boolean {
   if (canManageDiscipline(p, m.student_id)) return false;
   /* Rà #2233 vòng 2 P1-B: không mở theo "người lập" mãi mãi (GVCN cũ rời lớp không còn đụng bằng chứng — SUA-NO-RA). Chỉ:
      · "Đã thực hiện" được giao (`phu_trach_id`): lúc chờ thực hiện, hoặc lần chính mình đã ghi thực hiện;
      · lần xử lý mình lập: còn NHÁP, hoặc mình đang là người được giao Xử lý vi phạm của em ở đợt này (`viec_xu_ly` mo / xong — xong = vừa lưu, Hoàn tác / xem lại). */
   const giaoDth = m.phu_trach_id === p.userId && (m.status === 'da_duyet' || (m.status === 'done' && m.confirmed_by === p.userId));
   const lap = m.created_by === p.userId;
-  const dangGiu = lap && m.giuXl !== undefined ? m.giuXl === p.userId : lap && !!db().prepare(`SELECT 1 FROM viec_xu_ly WHERE id = ? AND phu_trach_id = ? AND trang_thai IN ('mo', 'xong')`).get(m.student_id, p.userId);
-  return ((giaoDth || dangGiu) && conLam(p.userId)) || (lap && m.status === 'nhap' && conHieuLuc(p.userId, m.student_id)) || giuThucHienLucHan(p, m)   // N83
+  return ((giaoDth || (lap && dangGiuXuLy(p, m))) && conLam(p.userId)) || (lap && m.status === 'nhap' && conHieuLuc(p.userId, m.student_id)) || giuThucHienLucHan(p, m)   // N83
     /* PR-48 ①: lần đã đóng (xong / thu hồi…) ở lại người giữ đợt. N273 c14: lần CHỜ "Đã thực hiện" đi theo `nguoiGiuYThuc` (`giuThucHienLucHan`) — em chuyển lớp → GVCN mới, không mở thêm cho GVCN cũ. */
     || (m.id != null && m.status !== 'nhap' && m.status !== 'da_duyet' && giuQuanYThuc(p, m.student_id, m.giuDot !== undefined ? m.giuDot : nguoiGiuLanXuLy(m.id, m.student_id)));
+}
+/** Đang là người được giao tay việc Xử lý vi phạm của em ở đợt này. */
+const dangGiuXuLy = (p: Principal, m: LanQuyen): boolean => (m.giuXl !== undefined ? m.giuXl === p.userId
+  : !!db().prepare(`SELECT 1 FROM viec_xu_ly WHERE id = ? AND phu_trach_id = ? AND trang_thai IN ('mo', 'xong')`).get(m.student_id, p.userId));
+/** `giuLanXuLy` + được GHI (sửa, thu hồi, khôi phục, tệp). N401 ①: GVCN lớp thường cũ của HV đã lên FT chỉ xem lần đã đóng; việc còn mở mà họ được giao tay thì vẫn làm. */
+export function lamXuLyDuocGiao(p: Principal, m: LanQuyen): boolean {
+  if (!giuLanXuLy(p, m)) return false;
+  if (m.id == null || m.status === 'nhap' || m.status === 'da_duyet' || (m.status === 'cho_duyet' && m.created_by === p.userId && dangGiuXuLy(p, m))) return true;
+  return !(m.chiXem ?? lanChiXemGvcnCu(p.userId, [m.id]).has(m.id));
+}
+/**
+ * N401 ① (sửa N219 A3 cho đúng ca này): lần xử lý ở lớp thường (lớp vi phạm của lần), HV nay ở lớp FT (`LOP_GAN_NHAT_ORDER`), người xem là GVCN lớp thường đó và không
+ * đang giữ yêu cầu trả lại giao tay của lần. Một câu cho cả lô.
+ */
+export function lanChiXemGvcnCu(uid: number, ids: readonly number[]): Set<number> {
+  if (!ids.length) return new Set();
+  return new Set((db().prepare(`SELECT m.id FROM discipline_measures m
+      JOIN classes g ON g.id = COALESCE((SELECT v.class_id FROM measure_violations mv JOIN violations v ON v.id = mv.violation_id
+        WHERE mv.measure_id = m.id AND v.class_id IS NOT NULL ORDER BY v.id LIMIT 1), m.class_id)
+      WHERE m.id IN (SELECT value FROM json_each(?1)) AND g.is_fast_track = 0
+        AND (SELECT c.is_fast_track FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = m.student_id ORDER BY ${LOP_GAN_NHAT_ORDER} LIMIT 1) = 1
+        AND EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.class_id = g.id AND ta.user_id = ?2 AND ta.is_core = 1)
+        AND NOT EXISTS (SELECT 1 FROM vi_pham_tra_lai t WHERE t.measure_id = m.id AND t.trang_thai = 'mo' AND t.phu_trach_id = ?2)`)
+    .all(JSON.stringify(ids), uid) as { id: number }[]).map((r) => r.id));
 }
 
 /** Người sửa được lần xử lý, bỏ qua trạng thái (N269 ⑧: Khôi phục lần đã thu hồi; N300: cờ `coTheKhoiPhuc` từng dòng Lịch sử). */
@@ -259,7 +284,8 @@ export function khoiPhucDuoc(p: Principal, ds: readonly { id: number; student_id
   napTruocPhamVi(ds.map((m) => m.student_id));
   const quan = (sid: number) => duyetYThuc(p, { studentId: sid }) || canManageDiscipline(p, sid);
   const giu = nguoiGiuCacDot(ds.filter((m) => !quan(m.student_id)).map((m) => ({ k: m.id, sid: m.student_id, lop: m.lop, han: m.han })));
-  return new Set(ds.filter((m) => quan(m.student_id) || lamXuLyDuocGiao(p, { id: m.id, student_id: m.student_id, status: 'thu_hoi', created_by: m.created_by, giuXl: m.giuXl, giuDot: giu.get(m.id) ?? null })).map((m) => m.id));
+  const xem = lanChiXemGvcnCu(p.userId, ds.filter((m) => !quan(m.student_id)).map((m) => m.id));
+  return new Set(ds.filter((m) => quan(m.student_id) || lamXuLyDuocGiao(p, { id: m.id, student_id: m.student_id, status: 'thu_hoi', created_by: m.created_by, giuXl: m.giuXl, giuDot: giu.get(m.id) ?? null, chiXem: xem.has(m.id) })).map((m) => m.id));
 }
 
 /**

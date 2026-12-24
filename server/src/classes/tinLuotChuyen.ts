@@ -5,6 +5,7 @@
  * rồi gỡ tin lẻ — tin lẻ đã gỡ thì bản đẩy của nó cũng không gửi (`guiDay` chỉ gửi tin còn trong bảng). "Sắp nhận n HV" là tin riêng (PTA chốt).
  * Thân tin = JSON `{ ds: DongLuot[] }` (như tin vắng). Hoàn tác / Huỷ một HV = bỏ dòng, đếm lại, hết dòng thì gỡ tin; không bật lại "chưa đọc".
  */
+import { TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
 import { db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { COT_LOAI, cotLoai, DAT_LOAI, notifyLo, tinDayViec } from '../platform/audit.ts';
@@ -18,8 +19,8 @@ type Tin = { id: number; body: string };
 export const maLuot = (v: unknown): string | null => (typeof v === 'string' && /^[\w-]{6,40}$/.test(v) ? v : null);
 
 /** Tin việc của lượt theo đầu khoá tin lẻ: `cl-bg:{lớp nguồn}:{lệnh}` · `cl-nt:{việc}:{lệnh}` · `bao-ph-moi:{việc}:{lúc}`. */
-const VIEC: Record<string, { ten: string; duong: string }> = {
-  'cl-bg': { ten: 'Bàn giao', duong: 'ban_giao:' }, 'cl-nt': { ten: 'Nhận thông tin', duong: 'nhan_tin:' }, 'bao-ph-moi': { ten: 'Trao đổi với PH', duong: 'bao-ph:' } };
+const VIEC: Record<string, { ten: string; /** tên trước N401 ⑧, còn trong thân tin cũ */ tenCu?: string; duong: string }> = {
+  'cl-bg': { ten: 'Bàn giao', duong: 'ban_giao:' }, 'cl-nt': { ten: TEN_VIEC_NHAN_TIN.chuyen_lop, tenCu: 'Nhận thông tin', duong: 'nhan_tin:' }, 'bao-ph-moi': { ten: 'Trao đổi với PH', duong: 'bao-ph:' } };
 const dauKhoa = (k: string) => k.slice(0, k.indexOf(':'));
 /** Cả tin chỉ một loại việc → loại đó (nhãn + đường mở việc của tin); trộn / tin báo chuyển lớp → null. */
 const motLoai = (ds: readonly DongLuot[]) => { const l = new Set(ds.flatMap((d) => Object.keys(d.tin).map(dauKhoa))); return l.size === 1 ? VIEC[[...l][0]] ?? null : null; };
@@ -35,7 +36,7 @@ const duongViec = (ds: readonly DongLuot[]) => {
 const than = (ds: readonly DongLuot[]) => {
   const chung = motLoai(ds);
   return JSON.stringify({ ds: ds.map((d) => ({ ...d, tin: Object.fromEntries(Object.entries(d.tin).map(([k, c]) => {
-    const v = VIEC[dauKhoa(k)], tran = v && c.startsWith(`${v.ten} · `) ? c.slice(v.ten.length + 3) : c;
+    const v = VIEC[dauKhoa(k)], dau = v && [v.ten, v.tenCu].find((x) => x && c.startsWith(`${x} · `)), tran = dau ? c.slice(dau.length + 3) : c;
     return [k, v && !chung ? `${v.ten} · ${tran}` : tran];
   })) })) });
 };
