@@ -41,7 +41,7 @@ Agent đóng GVCN và TVV đều chọn 1. Lấy thêm từ 3 "Lưu, sang HV k�
 | 4 Bốn ô điểm trống | 6 (bàn phím: 1) | 1 | | 11 Chuyển ba HV + Hoàn tác | 10 | 9 |
 | 5a Ghi / 5b Xử lý vi phạm | 5 / 3 | 4 / 2 | | 12 Cuối khoá: ba HV / cả nhóm | 8 / 5 | 6 / 4 |
 | 6a Tiến độ lớp / 6b một HV | 2 / 4 | 2 / 3 | | 13 Lớp đã kết thúc | 2 | 2 |
-| 7a Báo cáo ba HV / 7b Đặt nhanh | 8 / 2 | 5 / 2 | | 14 Hồ sơ HV, quay lại | 2 | 3 |
+| 7a Báo cáo ba HV / 7b Đặt mức nhanh (vẫn cần nhận xét) | 8 / 2 | 5 / 2 | | 14 Hồ sơ HV, quay lại | 2 | 3 |
 
 Không bớt được: 6a, 7b (nhưng chừa HV có SOS, vi phạm), 9b, 13. Luồng 12 cả nhóm: 7 HV, gợi ý khác nhau vẫn chốt một lần. Luồng 14 thêm một bấm vì dòng HV mở tại chỗ; bù lại quay về đúng dòng, đúng lọc.
 
