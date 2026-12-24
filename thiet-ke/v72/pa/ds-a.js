@@ -20,6 +20,7 @@
     if (tt.vai === 'cx') ds = ds.flatMap((x) => { const v = [x, ...x.them].filter((y) => y.ma !== 'ban-giao').map((y) => y.ma === 'thi' ? { ...y, viec: 'Lịch thi' } : y); return v.length ? [{ ...v[0], them: v.slice(1) }] : []; });
     const loc = dsLoc(tt).filter((k) => HOP[k]);
     if (loc.length) ds = ds.map((x) => dungViec(x, loc));
+    if (loc.includes('han')) ds.sort(theoHan);
     return new Map(ds.map((x) => [x.hv, x]));
   };
   /* Đang lọc loại việc nào thì lý do và nút trên dòng là đúng việc đó; độ gấp của HV giữ nguyên. */
@@ -28,10 +29,12 @@
     buoc: (y) => y.ma === 'chon-buoc', lau: (y) => y.ma === 'lau-ph', thi14: (y) => y.ma === 'thi' || y.ma === 'thi-hv', thieu: (y) => y.ma === 'thieu',
     dung: (y) => y.ma === 'tam-dung', chuyen: (y) => y.ma === 'chuyen-di' || y.ma === 'ban-giao', kq: (y) => y.ma === 'kq-thi',
   };
+  const theoHan = (a, b) => (a.han || '9').localeCompare(b.han || '9');
   const dungViec = (x, loc) => {
     const ds = [x, ...x.them], tvv = DL.hv(x.hv).tvv;
-    const y = loc.map((k) => ds.find(HOP[k])).find(Boolean) || (loc.includes('lau') ? ds.find((z) => z.ai === tvv) : null);
-    return !y || y === x ? x : { ...y, muc: x.muc, them: ds.filter((z) => z !== y) };
+    const y = loc.map((k) => (k === 'han' ? [...ds].sort(theoHan) : ds).find(HOP[k])).find(Boolean) || (loc.includes('lau') ? ds.find((z) => z.ai === tvv) : null);
+    const r = !y || y === x ? x : { ...y, muc: x.muc, them: ds.filter((z) => z !== y) };
+    return loc.includes('han') && HOP.han(r) && !r.lyDo.includes('quá hạn') ? { ...r, tre: -DL.conNgay(r.han) } : r;
   };
   /* CX mở việc "thi" là sắp lịch thi, không phải gọi phụ huynh. */
   const maForm = (ma, tt) => tt.vai === 'cx' && ma === 'thi' ? 'lich' : ma;
@@ -109,7 +112,7 @@
   };
   /* Không có việc của mình chưa phải là ổn: cho thấy ai đang giữ việc gì. */
   const khongViec = (h) => { if (lopCua(h).kt) return '<span class="mo">–</span>'; const x = DL.viecCua(h)[0]; return x ? `<span class="mo">${e(ten(x.ai))}: ${e(x.lyDo)}</span>` : '<span class="mo">Không việc</span>'; };
-  const lyDo = (v, cham = true, h) => !v ? khongViec(h) : `<div class="hang" style="gap:8px">${cham ? `<span class="ds-a-cham ${v.muc}"></span>` : ''}<span>${e(v.lyDo)}</span>${v.them.length ? `<span class="chip" title="${e(v.them.map((x) => x.lyDo).join(' · '))}">+${v.them.length}</span>` : ''}</div>`;
+  const lyDo = (v, cham = true, h) => !v ? khongViec(h) : `<div class="hang" style="gap:8px">${cham ? `<span class="ds-a-cham ${v.muc}"></span>` : ''}<span>${e(v.lyDo)}${v.tre ? ` <span class="do">· quá hạn ${v.tre} ngày</span>` : ''}</span>${v.them.length ? `<span class="chip" title="${e(v.them.map((x) => x.lyDo).join(' · '))}">+${v.them.length}</span>` : ''}</div>`;
 
   /* ---------- xem nhanh một HV: làm ngay tại đó ---------- */
   const nhap = new Map();   // chữ đang gõ, giữ qua lần vẽ lại
@@ -136,7 +139,7 @@
     <div class="ds-a-noi">${e(noiGi(h, x))}</div>
     <div class="ds-a-kq" role="radiogroup" aria-label="Kết quả">${DL.KQ_PH.map((k) => `<label class="tich"><input type="radio" name="kq" value="${e(k)}"><span>${e(k)}</span></label>`).join('')}</div>
     ${B.nhan('Kênh', sel('kenh', ['Gọi điện', 'Zalo', 'Gặp trực tiếp'], x.ma === 'thi' ? 'Zalo' : 'Gọi điện'))}
-    ${vung('noiDung', 'PH nói gì')}${luu('Đã trao đổi', h, x.ma, i)}`;
+    ${vung('noiDung', 'PH nói gì')}${luu('Lưu trao đổi', h, x.ma, i)}`;
   const FORM = {
     'nhap-diem': (h, x, i) => `<div class="hang" style="align-items:flex-end">${B.nhan(`${DL.nganKy(x.ky, h)} · ${x.luot}`, o('diem', `inputmode="decimal" style="width:110px" placeholder="${DL.laFt(h) ? '0–9' : 'đúng/tổng'}"`))}${luu('Lưu điểm', h, x.ma, i)}</div>`,
     'tra-loi': (h, x, i) => { const t = DL.tinhHinhCua(h).find((y) => y.id === x.th); return `<div class="ds-a-noi">${e(ten(t.ai))} hỏi: “${e(t.hoi)}”</div>${vung('chu', 'Trả lời TVV')}${luu('Gửi trả lời', h, x.ma, i)}`; },
@@ -203,12 +206,21 @@
   const $$ = (g, s) => [...g.querySelectorAll(s)];
 
   /* Lưu một việc. Trả chuỗi lỗi (ô đỏ) hoặc ghi vào DL. */
+  /* Ghi trao đổi ở thẻ nào chỉ xong việc của thẻ đó (luật nay, N280 ②): nhắc giờ thi không tự đóng báo SOS, vi phạm, câu PH hỏi. */
+  function ghiPh(h, x, d) {
+    const vp = DL.viPhamCua(h).filter((y) => y.tt === 'bao-ph' && y.id !== x.vp), sos = x.ma !== 'sos-ph' && h.buoc?.ds.find((b) => b.ma === 'ph' && b.chon && !b.xong);
+    const th = DL.tinhHinhCua(h).filter((t) => t.traLoi && !t.daBao && t.id !== x.th);
+    DL.lam.traoDoi(h, d);
+    for (const y of vp) { y.tt = 'bao-ph'; delete y.baoPh; }
+    if (sos) sos.xong = null;
+    for (const t of th) t.daBao = false;
+  }
   function ghi(h, ma, x, f, tt) {
     ma = maForm(ma, tt);
     const ai = toi(tt), v = (n) => (f(n)?.value || '').trim(), sai = (n, chu) => { const i = f(n); i?.setAttribute('aria-invalid', 'true'); i?.focus(); const than = i?.closest('[data-viec]')?.querySelector('.ds-a-viec-than'); if (than) { if (!than.querySelector('[data-loi]')) (i.closest('.ds-a-kq') || than.lastElementChild).insertAdjacentHTML('afterend', '<p class="do" role="alert" data-loi></p>'); than.querySelector('[data-loi]').textContent = chu; } return false; };
     const xong = (fn, chu) => { KHUNG.doi(fn, chu, { giuPanel: false }); for (const k of [...nhap.keys()]) if (k.startsWith(`${h.id}:${ma}:`)) nhap.delete(k); delete moViec[h.id]; KHUNG.ve(); return true; };
     if (ma === 'nhap-diem') { const t = v('diem').replace(',', '.'); let d; if (DL.laFt(h)) { d = +t; if (!t || !(d >= 0 && d <= 9 && d * 2 % 1 === 0)) return sai('diem', 'Điểm 0–9, bước 0.5'); } else { const m = t.match(/^(\d+)\s*\/\s*(\d+)$/); if (!m || +m[1] > +m[2] || !+m[2]) return sai('diem', 'Nhập đúng/tổng, ví dụ 24/40'); d = [+m[1], +m[2]]; } return xong(() => DL.lam.nhapDiem(h, x.luot, x.ky, d), `Đã lưu điểm ${h.ten}`); }
-    if (['thi', 'bao-ph', 'sos-ph', 'bao-lai', 'bao-kq', 'lau-ph', 'ph'].includes(ma)) { const kq = f('kq').closest('[data-viec]').querySelector('[name=kq]:checked')?.value; if (!kq) return sai('kq', 'Chọn kết quả'); return xong(() => DL.lam.traoDoi(h, { noiDung: v('noiDung'), kq, kenh: v('kenh'), ai }), kq === 'Không nghe máy' ? `Đã ghi: ${h.ten}, không nghe máy` : `Đã trao đổi với PH của ${h.ten}`); }
+    if (['thi', 'bao-ph', 'sos-ph', 'bao-lai', 'bao-kq', 'lau-ph', 'ph'].includes(ma)) { const kq = f('kq').closest('[data-viec]').querySelector('[name=kq]:checked')?.value; if (!kq) return sai('kq', 'Chọn kết quả'); return xong(() => ghiPh(h, x, { noiDung: v('noiDung'), kq, kenh: v('kenh'), ai }), kq === 'Không nghe máy' ? `Đã ghi: ${h.ten}, không nghe máy` : `Đã trao đổi với PH của ${h.ten}`); }
     if (ma === 'tra-loi') return v('chu') ? xong(() => DL.lam.traLoi(x.th, v('chu'), ai), 'Đã trả lời') : sai('chu', 'Chưa nhập câu trả lời');
     if (ma === 'chon-buoc') { const chon = $$(f('lyDo').closest('[data-viec]'), '[name=b]:checked').map((c) => c.value); if (chon.length < DL.BUOC_SOS.length && !v('lyDo')) return sai('lyDo', 'Bỏ bước thì ghi lý do'); return xong(() => DL.lam.chonBuoc(h, chon, v('lyDo'), ai), 'Đã chốt bước phối hợp'); }
     if (ma === 'pa') return v('ketQua') ? xong(() => DL.lam.xongPa(x.pa, v('ketQua')), 'Đã xong PA') : sai('ketQua', 'Chưa nhập kết quả');
