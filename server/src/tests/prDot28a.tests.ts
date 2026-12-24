@@ -580,7 +580,7 @@ async function khuonChung(t: YThucTestKit) {
       assert(!sai.length, sai.join('\n      '));
     });
 
-    await checkAsync('KC-3 · GVCN chi nhánh A mở sau hai GVCN chi nhánh B, và Head A sau hai Head B: nội dung như `NHO_CAU=0`, không có tên HV của B', async () => {
+    await checkAsync('KC-3 · người chi nhánh A mở sau hai người cùng vai ở chi nhánh B (GVCN; Head khi dữ liệu mẫu đủ ba người): nội dung như `NHO_CAU=0`, không có tên HV của B', async () => {
       const sai: string[] = [];
       const daCo: string[] = [];
       const heads = (conn.prepare(`SELECT ur.user_id AS gv, MIN(ur.branch_id) AS cn FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'manager' AND ur.branch_id IS NOT NULL
