@@ -56,7 +56,7 @@ import { NoiTren } from '../../ui/NoiTren.tsx';
 import { ChonLop } from '../../ui/ChonLop.tsx';
 import { ChonNguoiXem } from './ChonNguoiXem.tsx';
 import { useDaXong } from './useDaXong.ts';
-import { congDemPhien, datNhomXo, ghepMucXong, gopVuaXong, matNgoaiPhien, nhomDangXo, trangThaiTu, trangThaiXem, xepDeHien } from './vuaXong.ts';
+import { congDemPhien, datNhomXo, dongCuaViec, ghepMucXong, gopVuaXong, matNgoaiPhien, nhomDangXo, trangThaiTu, trangThaiXem, xepDeHien } from './vuaXong.ts';
 import { boDau } from '@shared/huongDan/kieu.ts';
 import {
   LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, chiaMoiViec, chiaTuanXong, badgeTab,
@@ -695,10 +695,8 @@ export function HoTroHocVienTab() {
     vuaCo.current = coChon;
   }, [coChon]);
   /* ponytail: "đang hiện" đọc từ DOM — nhóm gập, việc sau "Xem thêm", em của dòng gộp chưa mở không được vẽ; nâng lên state nếu DanhSachViec đổi cách vẽ. */
-  const trenMan = (k: string) => !!document.querySelector(`[data-khoa="${CSS.escape(k)}"]`);
-  /* N409: HV trong nhóm "n HV" — hỏi `nhomXo`, vì lúc nhóm vừa xổ thì dòng của HV chưa kịp có trên DOM. */
-  const nhomCuaHv = useMemo(() => new Map(mucs.flatMap((m) => m.items).flatMap((x) => (x.gopHien ? x.con!.map((c) => [c.key, x.key] as const) : []))), [mucs]);
-  const dangHien = (k: string) => { const g = nhomCuaHv.get(k); return g ? nhomDangXo(nhomXo, g, dangTim) && (g === nhomCuaHv.get(viec ?? '') || trenMan(g)) : trenMan(k); };
+  const dongCua = useMemo(() => dongCuaViec(mucs.flatMap((m) => m.items) as any[]), [mucs]);
+  const dangHien = (k: string) => !!document.querySelector(`[data-khoa="${CSS.escape(dongCua.get(k) ?? k)}"]`);
   /* CONG-VIEC-2: việc tiếp đi hết nhóm (`viecTiepTheo`). Hết nhóm → thẻ "Hết việc {nhóm}" + việc đầu nhóm sau (`xoay`: các nhóm sau trước, rồi vòng lên). */
   const viTri = thuTu.findIndex((x) => x.key === viec);
   const xoay = viTri < 0 ? thuTu : [...thuTu.slice(viTri), ...thuTu.slice(0, viTri)];

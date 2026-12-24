@@ -28,6 +28,10 @@ export function xepDeHien<T extends ViecGopDuoc>(items: readonly T[], homNay: st
   return [...ra.filter((x) => !xong.has(x.key)), ...ra.filter((x) => xong.has(x.key))];
 }
 
+/** N409: việc của HV trong nhóm "n HV" → khoá dòng nhóm. Dòng nhóm đang trên màn thì HV bên trong là "đang hiện" dù nhóm gập: "Việc tiếp ›" đi đúng thứ tự, không bỏ qua cả nhóm. */
+export const dongCuaViec = <T extends ViecGopDuoc>(items: readonly DongGop<T>[]): ReadonlyMap<string, string> =>
+  new Map(items.flatMap((x) => (x.gopHien ? x.con!.map((c) => [c.key, x.key] as const) : [])));
+
 /** N409: nhóm "n HV" nào đang xổ. Bình thường nhớ nhóm người dùng MỞ; đang tìm thì nhóm xổ sẵn nên nhớ nhóm người dùng GẬP (`tim:`). */
 export const nhomDangXo = (s: ReadonlySet<string>, k: string, dangTim: boolean): boolean => s.has(dangTim ? `tim:${k}` : k) !== dangTim;
 export const datNhomXo = (s: ReadonlySet<string>, k: string, mo: boolean, dangTim: boolean): ReadonlySet<string> => {

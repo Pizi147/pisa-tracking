@@ -133,7 +133,7 @@ export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; 
   });
 
   /* ------------------------------------------------------------------ Việc 2 · danh sách, "Việc tiếp ›" */
-  const { moCaDong } = await napWeb('lamTaiCho.ts'), { xepDeHien } = await napWeb('vuaXong.ts');
+  const { moCaDong } = await napWeb('lamTaiCho.ts'), { xepDeHien, dongCuaViec } = await napWeb('vuaXong.ts');
   /** Một mục như trang Công việc vẽ: `vt` = chỗ đã nhớ của từng việc; việc vừa xong ở cuối. */
   const xep = (ds: any[], vt = new Map(ds.map((x, i) => [x.key, i] as [string, number])), xong: string[] = []) => ({ vt, ds: xepDeHien([...ds].sort((a, b) => vt.get(a.key)! - vt.get(b.key)!), TODAY, new Set(xong), vt) as any[] });
   const trai = (ds: any[]) => ds.flatMap((x) => (x.con && !moCaDong(x) ? x.con : [x])).map((x) => ({ ...x, nhom: 'tat-ca' }));
@@ -142,13 +142,14 @@ export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; 
     const cl = d.gopViecTheoLop([ph('a', { loaiBaoPh: 'chuyen_lop', nhomChuyenLop: { lopId: 10, tuan: TODAY } }), ph('b', { loaiBaoPh: 'chuyen_lop', nhomChuyenLop: { lopId: 10, tuan: TODAY } })] as any, (g) => g)[0];
     nhu([moCaDong(gop([ph('a'), ph('b')])[0]), moCaDong(cl)], [false, true], 'moCaDong');
   });
-  check('D25d-2b · "Việc tiếp ›" đi hết từng HV của nhóm rồi mới sang dòng sau; HV trong nhóm đang gập là việc còn ẩn, vẫn tới được', () => {
+  check('D25d-2b · "Việc tiếp ›" đi hết từng HV của nhóm rồi mới sang dòng sau; nhóm đang gập vẫn tới đúng lượt; nhóm nằm sau "Xem thêm" là việc còn ẩn', () => {
     const { ds } = xep([ph('x', { classId: 9 }), ph('a'), ph('b'), ph('y', { classId: 11 }), ph('c')]);
     const di = trai(ds);
-    const ke = (tu: string, hien: string, xong = '') => d.viecTiepTheo(di, tu, (z: any) => !xong.includes(z.key), (z: any) => hien.includes(z.key))?.key ?? null;
+    const ke = (tu: string, hien: string, xong = '') => d.viecTiepTheo(di, tu, (z: any) => !xong.includes(z.key), (z: any) => hien.split(' ').includes(dongCuaViec(ds).get(z.key) ?? z.key))?.key ?? null;
+    const nhom = ds[1].key;
     nhu(hinh(ds), ['x', '[abc]', 'y'], 'danh sách');
-    nhu([ke('x', 'xabcy'), ke('a', 'xabcy'), ke('b', 'xabcy'), ke('c', 'xabcy')], ['a', 'b', 'c', 'y'], 'nhóm đang xổ');
-    nhu([ke('x', 'xy'), ke('y', 'xy', 'x'), ke('x', 'x')], ['y', 'a', 'a'], 'nhóm đang gập');
+    nhu(['x', 'a', 'b', 'c', 'y'].map((k) => ke(k, `x ${nhom} y`)), ['a', 'b', 'c', 'y', 'x'], 'dòng "3 HV" đang trên màn, gập hay xổ như nhau');
+    nhu([ke('x', 'x y'), ke('x', 'x'), ke('y', 'x y', 'x')], ['y', 'a', 'a'], 'dòng "3 HV" không trên màn (sau "Xem thêm", mục gập)');
   });
   check('D25d-2c · xong HV giữa: ở cuối nhóm, số còn 2; xong HV đầu: nhóm đứng yên; xong cả ba: hết dòng nhóm, ba dòng ở cuối mục', () => {
     const vao = [ph('a'), ph('y', { classId: 11 }), ph('b'), ph('z', { classId: 12 }), ph('c')];
