@@ -239,7 +239,7 @@ export async function runPrXoaCasePaTests(t: any) {
     const iv = themPa(caseId);
     ketQua(iv, 'Đúng 15/20 câu điền số tuần này'); ketQua(iv, 'Đúng 16/20 câu điền số tuần này');
     conn.prepare('UPDATE case_interventions SET preset = 1, confirmed_by = ?, confirmed_at = ? WHERE id = ?').run(P.lrTeacher.userId, TODAY, iv);
-    phuTrach(caseId, QL);   // N413: người phụ trách xoá thẳng (XCP-12)
+    phuTrach(caseId, QL);   // N415: người phụ trách xoá thẳng (XCP-12)
     const [a, b] = fuCua(iv);
     assert(cases.caseDetail(P.lrTeacher, caseId).followups.find((f: any) => f.id === a.id).xoa === 'xin', 'cờ xin');
     const r = cases.xoaKetQuaPa(P.lrTeacher, a.id);
@@ -255,7 +255,7 @@ export async function runPrXoaCasePaTests(t: any) {
     assert(cases.xoaKetQuaPa(QL, b.id).thungRacId > 0, 'QL xoá thẳng');
   }));
 
-  check('XCP-12 · N413: người phụ trách Case tự xoá kết quả của PA theo quy chế — không thẻ Head, Hoàn tác được; thẻ đang xin thì đóng (Hoàn tác mở lại); xoá PA vẫn xin Head', () => thu(() => {
+  check('XCP-12 · N415: người phụ trách Case tự xoá kết quả của PA theo quy chế — không thẻ Head, Hoàn tác được; thẻ đang xin thì đóng (Hoàn tác mở lại); xoá PA vẫn xin Head', () => thu(() => {
     const caseId = taoCase();
     const iv = themPa(caseId);
     ketQua(iv, 'Đúng 15/20 câu điền số tuần này'); ketQua(iv, 'Đúng 16/20 câu điền số tuần này');

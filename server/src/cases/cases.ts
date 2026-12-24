@@ -1490,7 +1490,7 @@ export function cachXoaPa(p: Principal, iv: any, c: any, ghi: boolean): CachXoa 
 /** N37: `cachXoaPa` với `ghi` = quyền ghi Kết quả PA (vai trò hoặc người giữ việc) — xoá PA và Khôi phục PA dùng chung. */
 export const quyenXoaPa = (p: Principal, iv: any, c: any): CachXoa =>
   cachXoaPa(p, iv, c, quyenPaTheoVaiTro(p, iv, c) || giuCuaCase(c, [iv]).get(iv.id) === p.userId);
-/** N413 (sửa N37): KẾT QUẢ PA — người phụ trách Case (hoặc GV cũ đang giữ Case, N140) xoá thẳng, kể cả PA theo quy chế; người khác như xoá PA. */
+/** N415 (sửa N37): KẾT QUẢ PA — người phụ trách Case (hoặc GV cũ đang giữ Case, N140) xoá thẳng, kể cả PA theo quy chế; người khác như xoá PA. */
 const quyenXoaKetQuaTu = (cach: CachXoa, p: Principal, c: any): CachXoa =>
   cach === 'xin' && (laPhuTrachCase(p, c) || (caseDangGiu().theoCase.get(c.id) === p.userId && suaDuocCase(p, c))) ? 'ngay' : cach;
 export const quyenXoaKetQua = (p: Principal, iv: any, c: any): CachXoa => quyenXoaKetQuaTu(quyenXoaPa(p, iv, c), p, c);
@@ -2095,7 +2095,7 @@ export function xoaPaTrongTx(p: { userId: number | null }, iv: any, c: any, lyDo
 }
 
 /**
- * XOÁ MỘT KẾT QUẢ PA (VIEC-SAU-LOGIC, N37 — ⋯ dòng Kết quả ở Lịch sử Case). Quyền `quyenXoaKetQua` (N413): PA theo quy chế, người không phụ trách Case,
+ * XOÁ MỘT KẾT QUẢ PA (VIEC-SAU-LOGIC, N37 — ⋯ dòng Kết quả ở Lịch sử Case). Quyền `quyenXoaKetQua` (N415): PA theo quy chế, người không phụ trách Case,
  * không phải QL → thẻ Xin xoá. Dòng kết quả (+ buổi Tutor, mốc Hành trình) vào Thùng rác — Hoàn tác / Khôi phục trả lại; dòng Điều chỉnh của lần cũ giữ (bỏ nối). Lần ghi GẦN NHẤT
  * của PA: PA về như ngay trước lần ghi (cùng hàm với Hoàn tác kết quả) để việc Kết quả kỳ đó hiện lại. Không đảo được hệ quả lớn → 400 nói bước tiếp.
  */
@@ -2892,7 +2892,7 @@ export function caseDetail(p: Principal, caseId: number) {
       buoi: buoiCua.get(f.id) ?? [],
       /* RKC-2b: sửa được cả khi Case đã xong / PA đã đổi (máy chủ: sửa chữ thẳng, đổi lựa chọn thì hỏi Mở lại); xem lại: mọi lần; kết quả PA: lần gần nhất trên web. */
       suaDuoc: (f.observer_user_id === p.userId || quanLyCase || phuTrachCase()) && khoaSua(f) !== null && (khoaSua(f) === 'xem-lai' || moiNhat.get(khoaSua(f)) === f.id),
-      /** VIEC-SAU-LOGIC (N37): ⋯ "Xoá" của dòng Kết quả PA — cờ Xoá PA của PA đó + N413 người phụ trách Case ('ngay' · 'xin' · null). Không đọc thêm. */
+      /** VIEC-SAU-LOGIC (N37): ⋯ "Xoá" của dòng Kết quả PA — cờ Xoá PA của PA đó + N415 người phụ trách Case ('ngay' · 'xin' · null). Không đọc thêm. */
       xoa: f.intervention_id ? quyenXoaKetQuaTu(interventions.find((iv) => iv.id === f.intervention_id)?.xoa ?? null, p, c) : null,
       /** N408 ②: thẻ xin xoá kết quả này đang chờ Head (dòng trạng thái thay nút Xoá). */
       theXoa: theKq.find((y) => y.doiTuongId === f.id && y.loai === 'xin_xoa' && y.trangThai === 'cho') ?? null,
