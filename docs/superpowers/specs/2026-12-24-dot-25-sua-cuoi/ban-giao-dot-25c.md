@@ -16,7 +16,11 @@ Nhánh `claude/dot-25c-cong-viec-chuong`, tách từ main `9fb25e9fe`, đã gộ
 | c12 | Đã sửa | `9afe72a` | D25c-12, 12b |
 | c13 | Không tái hiện: Đợt 22d đã sửa | không có | `prDot22c` |
 
-Ba phép cũ sửa theo câu mới: D24c-11f (`prDot24c`), phép tin tình hình học tập (`prTinhHinh`), Dot10-7o (`prDot10`, phép soi mã nguồn).
+Phép cũ phải sửa theo:
+
+- Câu mới: D24c-11f (`prDot24c`), phép tin tình hình học tập (`prTinhHinh`).
+- Soi mã nguồn: Dot10-7o (`prDot10`), Dọn-a 3d (`prDonA`, SĐT nay đi qua `docSdt`).
+- Ảnh chụp `/my-work` TD4-a (`tocDo.run.ts`): chụp lại 8 băm, vì dòng Nhập điểm có thêm `luotNhan` ("MT1") cho c5. Bỏ trường đó ra thì cả 11 băm trùng bản cũ.
 
 ## Từng việc
 
