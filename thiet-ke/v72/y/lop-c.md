@@ -6,7 +6,7 @@ Một lưới cho mọi vai. Bên trái Học thuật, bên phải Phối hợp,
 
 | Vai | Mở để | Thấy trước | Cất đi |
 |---|---|---|---|
-| GVCN, GV bộ môn | biết HV nào, kỹ năng nào, làm gì hôm nay | L R W S so với Target, Case, việc chờ mình kèm nút | nội dung trao đổi PH (chỉ còn số ngày), vi phạm nằm ở Đang chờ |
+| GVCN, GV bộ môn | biết HV nào, kỹ năng nào, làm gì hôm nay | L R W S so với Target, Case, việc chờ mình kèm nút | nội dung trao đổi PH (chỉ còn số ngày) |
 | TVV | biết gọi ai, nói gì | HV của mình, lần trao đổi cuối, ngày thi, việc chờ mình | bốn cột điểm (còn Overall và SOS), nút Nhập điểm |
 | Leader | thấy hai bên lệch nhau ở đâu, ai đang giữ | số Lệch nhịp, Chờ GV, Chờ TVV; nút "Nhắc Vy" | điểm từng kỹ năng (mở HV thì thấy) |
 | CX | xếp lịch, chuyển lớp, ngày thi | ngày thi, HV chờ kết quả | Case, SOS chi tiết, tab học thuật |
@@ -57,6 +57,7 @@ Fable 5.2 đóng Head xếp 1 > 2 > 3, đóng TVV xếp 2 > 1 > 3. Nhận từ T
 | ⋯ dòng HV, chọn nhiều | có; chọn nhiều cho Leader, TVV, CX |
 | Báo cáo: chỉ tiếng Anh, PDF từng HV | **chưa vẽ**; giữ nút như web |
 | Xoá lớp | **bỏ** ở đây, để ở Học viên & Lớp: hiếm và nguy hiểm |
+| Vi phạm theo HV | gộp: việc chưa xong ở Đang chờ, đủ danh sách khi mở HV và ở tab Ý thức |
 | Lộ trình FT, Đề xuất sửa | **bỏ**: mở Hồ sơ HV, một bấm |
 
 ## Đổi luật (gắn nhãn trên màn)
@@ -75,3 +76,6 @@ Fable 5.2 đóng Head xếp 1 > 2 > 3, đóng TVV xếp 2 > 1 > 3. Nhận từ T
 intent:philosopher lật ra câu "ai đang giữ" thay cho "HV yếu hay khoẻ" · frontend-design và hallmark: một điểm nhìn, bỏ thẻ · 21st: mẫu bảng có hàng mở rộng · dataviz: đường nhỏ một màu, chỉ đỏ kỹ năng thấp nhất · impeccable critique: chấm ở dưới · kiem.mjs: 0 phải sửa.
 
 ## Tự chấm
+
+Người chấm độc lập (Fable) cho bản dựng đầu **28/40**, hai lỗi P1. Đã sửa: lọc Lệch nhịp chỉ còn việc lệch, có "Nhắc Vy 4" gộp; điểm kỹ năng chỉ đỏ chữ, nền đỏ dành cho Overall và chỗ thiếu rất xa; số lọc nhỏ lại; SOS và Case một cột; lớp thường gom "6 HV chưa có Case" (N409); hàng tiêu đề đứng yên khi cuộn; "Hai bên theo tuần" bỏ điểm MT trùng bảng.
+Không theo: đưa Đang chờ lên cạnh tên (mất ý hai mặt); bỏ bốn đường kỹ năng (cần để thấy lớp tiến hay lùi).
