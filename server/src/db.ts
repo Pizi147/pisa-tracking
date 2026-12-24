@@ -435,6 +435,7 @@ export function db(): Database.Database {
  * lô, từng câu chạy lẻ và tự báo lỗi như cũ.
  */
 export function docTruoc(viec: readonly (() => unknown)[]): void {
+  if (doiHienTai()) return docTruocGhi(viec);   // Đợt 28a (N437): hàm đọc gọi trong `ghiGop` (vd. `caseDetail` cuối lần lưu) — gửi qua kho của giao dịch
   const c = db(), bo = nguonDoc.get(c);
   if (!bo || !coNho() || c.inTransaction || dangGom) return;
   let con = [...viec];

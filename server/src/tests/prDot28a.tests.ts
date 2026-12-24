@@ -31,6 +31,22 @@ async function luuGop(t: YThucTestKit) {
   const GV = (conn.prepare(`SELECT ta.class_id AS lop, ta.user_id AS id, ta.skill AS mon, ta.is_core AS gvcn, c.is_fast_track AS ft FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
       WHERE ta.status = 'active' AND c.status = 'active' AND c.branch_id = ? ORDER BY ta.class_id, ta.id`).all(head.cn) as { lop: number; id: number; mon: string | null; gvcn: number; ft: number }[])
     .map((x) => ({ ...x, phien: phien(x.id, 'teacher') }));
+  /**
+   * 2d: PA quy chế chờ xác nhận của chi nhánh Head, Case chưa mô tả thì thêm mô tả. Ba PA đầu để xác nhận thẳng, hai PA sau có thêm một PA của GV đang chạy ở cùng Case, PA thứ sáu ở
+   * Case đã hoàn thành, PA cuối để làm mất kết nối.
+   */
+  const homNay = mot("SELECT value AS v FROM demo_config WHERE key = 'demo_date'").v as string;
+  const PA = conn.prepare(`SELECT iv.id, iv.case_id AS ca, iv.kind, iv.description AS mo FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id JOIN students s ON s.id = sc.student_id
+      WHERE iv.preset = 1 AND iv.status = 'planned' AND iv.confirmed_at IS NULL AND iv.kind <> 'bo_tro' AND sc.status = 'open' AND s.status = 'active' AND s.branch_id = ?
+        AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.doi_tuong_loai = 'sos_case' AND y.doi_tuong_id = sc.id AND y.trang_thai = 'cho') ORDER BY iv.id LIMIT 7`)
+    .all(head.cn) as { id: number; ca: number; kind: string; mo: string }[];
+  for (const [i, x] of PA.entries()) {
+    conn.prepare(`INSERT INTO case_issues (case_id, role, taxonomy_code, skill, observation, created_by, created_at) SELECT id, 'primary', 'other', topic, 'Đọc chậm, hay bỏ sót ý chính', ?, created_at FROM sos_cases
+        WHERE id = ? AND NOT EXISTS (SELECT 1 FROM case_issues WHERE case_id = sos_cases.id AND role = 'primary')`).run(head.id, x.ca);
+    if (i === 3 || i === 4) conn.prepare(`INSERT INTO case_interventions (case_id, kind, description, recorded_by, status, started_date, cycle_no, cycle_started_on, action_due, created_at, updated_at)
+        SELECT id, 'extra_homework', 'Làm thêm bài nghe', ?, 'started', ?, 1, ?, ?, created_at, created_at FROM sos_cases WHERE id = ?`).run(head.id, homNay, homNay, homNay, x.ca);
+    if (i === 5) conn.prepare("UPDATE sos_cases SET status = 'done', outcome = 'resolved', outcome_by = ?, outcome_at = created_at, closed_by = ?, closed_at = created_at WHERE id = ?").run(head.id, head.id, x.ca);
+  }
   const k = await moKhungGhiGop(t, 'dot28a');
   const doc = async (ai: string, url: string) => JSON.parse((await k.goi(k.moi, { ai, method: 'GET', url })).than);
   const doTran = (ds: { ten: string; a: TraGhi; b: TraGhi }[], tran: number, nhan: string): string[] => {
@@ -43,6 +59,7 @@ async function luuGop(t: YThucTestKit) {
     await luuBaoCao();
     await luuLich();
     await luuBuocTiep();
+    await xacNhanPa();
   } finally { k.dong(); }
 
   /** 2a · tự lưu Báo cáo PH (mỗi 1,5 giây khi GV gõ). */
@@ -200,6 +217,48 @@ async function luuGop(t: YThucTestKit) {
         const r = await k.matLuong(g);
         assert(!r.sai.length && r.hong >= 2, `${ten}: ${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
       }
+    });
+  }
+
+  /** 2d · Xác nhận PA theo quy chế (`/interventions/:id/xac-nhan-pa`). */
+  async function xacNhanPa() {
+    const xn = (x: { id: number }, body: object, ai = HEAD, dongY?: string[]): Goi => ({ ai, method: 'POST', url: `/interventions/${x.id}/xac-nhan-pa`, body, dongY });
+    const bo = (x: { id: number }): Goi => ({ ai: HEAD, method: 'POST', url: `/interventions/${x.id}/hoan-tac-xac-nhan` });
+    const lopCua = (ca: number) => mot("SELECT e.class_id AS l FROM sos_cases sc JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active' WHERE sc.id = ?", ca)?.l;
+
+    await checkAsync('GB-8 · Xác nhận PA: nguyên văn, sửa rồi xác nhận, Chạy thêm, Thay, Giữ, Case đã hoàn thành, bị chặn → như `GHI_GOP=0`, đúng trần', async () => {
+      const ds: { ten: string; a: TraGhi; b: TraGhi }[] = [], khac: string[] = [];
+      const r = await k.chayDoi(async (lam) => {
+        const luu = async (ten: string, g: Goi) => { const [a, b] = await lam(g); if (a.ma === 200) ds.push({ ten, a, b }); else khac.push(`${ten} ${a.ma} ${a.than.slice(0, 200)}`); return a; };
+        for (const x of PA.slice(0, 3)) {
+          await lam(xn(x, {}));   // 400: thiếu mô tả
+          await lam(xn(x, { description: x.mo }, GV.find((g) => g.lop !== lopCua(x.ca) && !conn.prepare('SELECT 1 FROM teacher_assignments WHERE user_id = ? AND class_id = ?').get(g.id, lopCua(x.ca)))!.phien));   // 403
+          await luu('xác nhận', xn(x, { description: x.mo }));
+          await lam(xn(x, { description: x.mo }));   // 400: đã xác nhận (người khác vừa làm)
+          await lam(bo(x));
+          await luu('xác nhận', xn(x, { description: 'Làm lại đề nghe tuần này, ghi lỗi sai', performerName: x.kind === 'tutor' ? 'Tutor ngoài' : undefined, batDau: homNay }));
+        }
+        for (const x of PA.slice(3, 5)) {
+          const cu = mot("SELECT id FROM case_interventions WHERE case_id = ? AND kind = 'extra_homework'", x.ca).id as number;
+          await lam(xn(x, { description: x.mo }));   // 409: còn PA đang chạy, phải chọn
+          await luu('xác nhận', xn(x, { description: x.mo, chon: 'them' }));
+          await lam(bo(x));
+          await luu('xác nhận', xn(x, { description: x.mo, chon: 'thay', thayIds: [cu] }));
+          await lam(bo(x));
+          await luu('xác nhận', xn(x, { chon: 'giu', lyDo: 'HV đang tiến bộ' }));
+        }
+        const hoi = (await lam(xn(PA[5], { description: PA[5].mo })))[0];   // 409: mở lại Case?
+        await luu('mở lại Case', xn(PA[5], { description: PA[5].mo }, HEAD, [JSON.parse(hoi.than).details?.ma ?? '']));
+      });
+      const sai = [...r.sai, ...[...new Set(ds.map((d) => d.ten))].flatMap((t) => doTran(ds.filter((d) => d.ten === t), TRAN_LUOT_GHI.xacNhanPa[t as keyof typeof TRAN_LUOT_GHI.xacNhanPa] ?? 0, t))];
+      if (khac.length) console.log(`      không lưu được: ${khac.join('\n        ')}`);
+      assert(PA.length === 7 && !khac.length && r.ma[403] === 3 && r.ma[400] === 6 && r.ma[409] === 3, `${PA.length} PA · ${JSON.stringify(r.ma)}`);
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('GB-9 · Xác nhận PA: mất kết nối ở từng câu ghi → báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
+      const r = await k.matLuong(xn(PA[6], { description: 'Làm lại đề nghe tuần này, ghi lỗi sai' }));
+      assert(!r.sai.length && r.hong >= 2, `${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
     });
   }
 }

@@ -11,7 +11,8 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 export type Ban = { gop: boolean; gia: TursoGia; c: Database.Database; tep: Database.Database };
 /** `luot` = lượt mạng tới lúc trả lời (không kể lượt ghi mốc quét sau đó). */
 export type Tra = { ma: number; than: string; luot: number; cau: string[]; dau: number[] };
-export type Goi = { ai: string; method: string; url: string; body?: unknown };
+/** `dongY` = mã các câu hỏi người dùng đã đồng ý (`x-xac-nhan`). */
+export type Goi = { ai: string; method: string; url: string; body?: unknown; dongY?: string[] };
 type Doi = (g: Goi) => Promise<[Tra, Tra]>;
 export type KhungGhiGop = Awaited<ReturnType<typeof moKhungGhiGop>>;
 
@@ -36,13 +37,13 @@ export async function moKhungGhiGop(t: YThucTestKit, ten: string) {
   const [moi, cu] = [await moBan(true), await moBan(false)];
   const may = createApp().listen(0);
 
-  const goi = async (b: Ban, { ai, method, url, body }: Goi): Promise<Tra> => {
+  const goi = async (b: Ban, { ai, method, url, body, dongY }: Goi): Promise<Tra> => {
     const truoc = process.env.GHI_GOP;
     if (b.gop) delete process.env.GHI_GOP; else process.env.GHI_GOP = '0';
     dbMod.datKetNoiChoPhepKiem(b.c);
     try {
       await b.gia.dem();
-      const r = await fetch(`http://127.0.0.1:${(may.address() as any).port}/api${url}`, { method, headers: { 'content-type': 'application/json', cookie: `${SESSION_COOKIE}=${ai}` }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const r = await fetch(`http://127.0.0.1:${(may.address() as any).port}/api${url}`, { method, headers: { 'content-type': 'application/json', cookie: `${SESSION_COOKIE}=${ai}`, ...(dongY ? { 'x-xac-nhan': dongY.map(encodeURIComponent).join() } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
       const than = await r.text();
       const d = await b.gia.dem(), moc = d.cau.findIndex((c) => /^\s*UPDATE moc_he_thong SET so = CASE/.test(c));   // `luiMocQuetSauGhi`: chạy sau khi đã trả lời
       const dau = moc < 0 ? d.dau : d.dau.filter((i) => i < moc);
