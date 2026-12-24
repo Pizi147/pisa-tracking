@@ -45,7 +45,6 @@ Khuyên: **A**. Một chỗ cho mọi vai, TVV và Leader không phải chọn l
 | TVV ghi đã trao đổi | ~3 | 3 | 3 |
 | Chuyển ba em + Hoàn tác | 10 | 6–8 | 6–8 |
 | Mở lớp rồi quay lại | 2 | 2 | 2 |
-
 ## Đối chiếu độ phủ (mục 4, HV & Lớp)
 | Đang có | Trong mockup |
 |---|---|
@@ -58,23 +57,23 @@ Khuyên: **A**. Một chỗ cho mọi vai, TVV và Leader không phải chọn l
 | cột MT gần nhất · Hỗ trợ · Ý thức · Lịch thi · Việc cần làm | Điểm / Target · một cột gộp · Thi · Lý do + Bước tiếp (xếp Lớp) |
 | cột Lộ trình | **bỏ khỏi danh sách** (xem ở Hồ sơ HV) |
 | Lưu trữ, Xuất Excel, + Thêm HV, + Lớp, panel một em, chọn nhiều | giữ |
-
 ## Đổi luật
 **DL1** — nút "Nhắc" của Leader gửi chuông cho người phải làm, ghi lịch sử HV. Nay muốn nhắc thì nhắn ngoài web.
-
 ## Điểm tự chấm
-impeccable critique: lần 1 A 24/40, B 22/40; lần 2 A 26/40, B 24/40 (không P0, 8 P1). Đã sửa 8 P1; **chưa chấm lại, chưa đạt cổng 35**.
-
+impeccable critique: lần 1 A 24/40, B 22/40; lần 2 A 26/40, B 24/40 (8 P1); lần 3 A 31/40, B 29/40 (4 P1). Không lần nào có P0. Đã sửa hết P1; **chưa chấm lại, chưa đạt cổng 35**.
+## Đi thử bốn vai (`nhap-vai-ds-1-1.md`)
+Đã sửa: xếp lớp theo số gấp và ghi "n gấp"; Lead TVV có chip "Lâu chưa gọi", "PH gần nhất" (A: cột; B: dưới tên); số SOS đếm đúng số HV đang hiện; chip số 0 ẩn; "Ổn" → "Không việc"; "T2/27" → "Tháng 2"; B bỏ dãy tên GV. SOS 3 đứng trước SOS 1: đã báo phiên nền.
 ## Skill giúp gì
 thiet-ke: tuyến các bước · intent:organize: nhóm, tên, lọc ra 0 và tìm không ra · astryx (mẫu bảng lọc): thanh chọn thay thanh lọc, ô chi tiết bên · 21st find (#25159, #39966, #2681): dòng hai tầng, thanh công cụ bảng.
-
 ## Để chủ SP quyết
 1. A hay B (khuyên A).
 2. Bỏ cột "Lộ trình" khỏi danh sách.
 3. DL1: Leader nhắc bằng chuông.
+4. Bản ghép (đi thử đề xuất): khung B, TVV và Lead TVV mở sẵn "Tất cả lớp".
+5. SOS 3 chưa có PA có tính là "gấp" không (nay là "tuần này").
 
 ## Còn thiếu, góp ý chưa làm
+- Đi thử: chia "Tuần này" theo số ngày; tên lớp dưới tên HV bấm được (A); nút HV trước / sau đứng yên (B); cột TVV, Điểm / Target trên bảng B; "gấp" tính theo gì (cần nút "?").
 - Lịch thi là phần chung của phiên C, chưa lọc theo chi nhánh, lớp, TVV: cách xem Lịch thi ẩn các bộ lọc đó.
-- Giữ cả xếp "Ngày thi" lẫn cách xem "Lịch thi" (đầu bài yêu cầu); hai ô tìm (ô đầu web của nền); chữ chip 12px, phụ 13px do `nen/khung.css`.
-- Lưu xong báo bằng toast "Hoàn tác", chưa có "✓ Đã lưu" ngay tại ô.
+- Giữ cả xếp "Ngày thi" lẫn cách xem "Lịch thi" (đầu bài yêu cầu); hai ô tìm (ô đầu web của nền); chữ chip 12px, phụ 13px do `nen/khung.css`; lưu xong báo bằng toast, chưa "✓ Đã lưu" tại ô.
 - B: thẻ SOS mở ô bên, thẻ Lớp mở dưới dòng (bảng SOS dùng chung với A).

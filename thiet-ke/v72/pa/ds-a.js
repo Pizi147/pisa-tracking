@@ -48,7 +48,7 @@
     dung: ['Tạm dừng', (h) => h.tt === 'tam-dung'],
     chuyen: ['Chuyển lớp', (h) => !!h.chuyenDi || !!(h.chuyenTu && !h.chuyenTu.daDoc)],
     kq: ['Chờ KQ', (h) => h.thi.tt === 'cho-kq'],
-    thieugv: ['Lớp thiếu GV', (h) => Object.values(lopCua(h).gv).some((g) => !g)],
+    thieugv: ['Thiếu GV', (h) => Object.values(lopCua(h).gv).some((g) => !g)],
     xeplich: ['Chưa xếp lịch', (h) => !lopCua(h).xepLich],
   };
   const CHIP = {
@@ -67,8 +67,11 @@
   const timHv = (q) => { const k = DL.khong(q.trim()); return DL.hvs.filter((h) => DL.khong(`${h.ten} ${lopCua(h).ma}`).includes(k)); };
 
   /* ---------- mảnh giao diện dùng chung ---------- */
-  const chipLoc = (ds, v, tt) => CHIP[tt.vai].filter((k) => k !== tt.boChip).map((k) => {
+  const kinhDoanh = (tt) => tt.vai === 'leader' && tt.mat === 'kinh-doanh';
+  const chipCua = (tt) => tt.vai !== 'leader' ? CHIP[tt.vai] : tt.mat === 'kinh-doanh' ? ['goi', 'lau', 'han', 'thi14', 'duoi'] : tt.mat === 'ca-hai' ? [...CHIP.leader, 'lau'] : CHIP.leader;
+  const chipLoc = (ds, v, tt) => chipCua(tt).filter((k) => k !== tt.boChip).map((k) => {
     const bat = dsLoc(tt).includes(k), n = ds.filter((h) => LOC[k][1](h, v.get(h.id), tt)).length;
+    if (!bat && !n && k !== 'thieugv' && k !== 'xeplich') return '';
     return B.loc(LOC[k][0], bat, { so: k === 'thieugv' || k === 'xeplich' ? DL.lops.filter((l) => !l.kt && (k === 'xeplich' ? !l.xepLich : Object.values(l.gv).some((g) => !g))).length : n, lam: 'loc', arg: k });
   }).join('');
   const locLop = (tt) => B.chon([{ ma: '', ten: 'Mọi lớp' }, ...DL.lops.filter((l) => !l.kt && (!tt.cn || l.cn === tt.cn) && (!tt.ld || l.loai === tt.ld) && (tt.pv === 'tat-ca' || lopToi(l, tt))).map((l) => ({ ma: l.id, ten: l.ma }))], tt.lc, { doi: 'locLop', ten: 'Lọc lớp' });
@@ -76,8 +79,8 @@
   const locChung = (tt, gon) => `${B.chon([{ ma: '', ten: 'Cả 2 chi nhánh' }, { ma: 'MB', ten: 'MB' }, { ma: 'CP', ten: 'CP' }], tt.cn, { doi: 'locCn', ten: 'Chi nhánh' })}
     ${gon ? '' : `${B.doan([{ ma: '', ten: 'Tất cả', lam: 'locLd' }, { ma: 'ft', ten: 'Fast Track', lam: 'locLd' }, { ma: 'th', ten: 'Lớp thường', lam: 'locLd' }], tt.ld || '', { ten: 'Loại lớp' })}
     ${cuaToiCo(tt) ? B.doan([{ ma: '', ten: 'Của tôi', lam: 'locPv' }, { ma: 'tat-ca', ten: 'Mọi HV', lam: 'locPv' }], tt.pv || '', { ten: 'Phạm vi' }) : ''}`}`;
-  const nutDau = (tt) => `${['leader', 'cx'].includes(tt.vai) ? B.nut('Lớp', { icon: 'them', lam: 'themLop' }) : ''}${B.nut('Xuất Excel', { icon: 'tai', lam: 'xuat' })}${['leader', 'tvv', 'cx'].includes(tt.vai) ? B.nut('Thêm học viên', { icon: 'them', loai: 'chinh', lam: 'themHv' }) : ''}`;
-  const thiChu = (h) => h.thi.tt === 'da-chot' && h.thi.ngay ? B.ngay(h.thi.ngay) : h.thi.tt === 'cho-kq' ? '<span class="vang">Chờ KQ</span>' : h.thi.tt === 'khong-thi' ? '<span class="mo">Không thi</span>' : DL.laFt(h) && h.thi.thang ? `<span class="mo">T${+h.thi.thang.slice(5)}/${h.thi.thang.slice(2, 4)}</span>` : '<span class="mo">–</span>';
+  const nutDau = (tt) => `${['leader', 'cx'].includes(tt.vai) && !kinhDoanh(tt) ? B.nut('Lớp', { icon: 'them', lam: 'themLop' }) : ''}${B.nut('Xuất Excel', { icon: 'tai', lam: 'xuat' })}${['leader', 'tvv', 'cx'].includes(tt.vai) ? B.nut('Thêm học viên', { icon: 'them', loai: 'chinh', lam: 'themHv' }) : ''}`;
+  const thiChu = (h) => h.thi.tt === 'da-chot' && h.thi.ngay ? B.ngay(h.thi.ngay) : h.thi.tt === 'cho-kq' ? '<span class="vang">Chờ KQ</span>' : h.thi.tt === 'khong-thi' ? '<span class="mo">Không thi</span>' : DL.laFt(h) && h.thi.thang ? `<span class="mo">Tháng ${+h.thi.thang.slice(5)}</span>` : '<span class="mo">–</span>';
   const phGan = (h) => { const t = DL.lanCuoiPh(h); if (!t) return '<span class="vang">Chưa lần nào</span>'; const n = DL.ngayTu(t.ngay); return n === 0 ? `<span class="xanh">Hôm nay</span>` : `<span class="${n > 30 ? 'vang' : ''}">${n} ngày trước</span>`; };
   const oHv = (h, phu) => `<div class="hang" style="gap:10px">${B.avatar(h.ten)}<div style="min-width:0"><div class="mot-dong"><b>${e(h.ten)}</b></div>${phu ? `<div class="phu mot-dong">${phu}</div>` : ''}</div></div>`;
   /* Nút "bước tiếp" trên dòng: việc của mình thì làm, của người khác thì Leader nhắc. */
@@ -89,7 +92,7 @@
     return B.nut(v.viec, { co: 'nho', lam: 'lamViec', arg: `${h.id}:${v.ma}` });
   };
   /* Không có việc của mình chưa phải là ổn: cho thấy ai đang giữ việc gì. */
-  const khongViec = (h) => { if (lopCua(h).kt) return '<span class="mo">–</span>'; const x = DL.viecCua(h)[0]; return x ? `<span class="mo">${e(ten(x.ai))}: ${e(x.lyDo)}</span>` : '<span class="mo">Ổn</span>'; };
+  const khongViec = (h) => { if (lopCua(h).kt) return '<span class="mo">–</span>'; const x = DL.viecCua(h)[0]; return x ? `<span class="mo">${e(ten(x.ai))}: ${e(x.lyDo)}</span>` : '<span class="mo">Không việc</span>'; };
   const lyDo = (v, cham = true, h) => !v ? khongViec(h) : `<div class="hang" style="gap:8px">${cham ? `<span class="ds-a-cham ${v.muc}"></span>` : ''}<span>${e(v.lyDo)}</span>${v.them.length ? `<span class="chip" title="${e(v.them.map((x) => x.lyDo).join(' · '))}">+${v.them.length}</span>` : ''}</div>`;
 
   /* ---------- xem nhanh một HV: làm ngay tại đó ---------- */
@@ -304,7 +307,7 @@
   const nutXepLich = (l, tt) => tt.vai !== 'cx' || l.kt ? '' : l.xepLich ? `<span class="phu">Xếp lịch: ${e(ten(l.xepLich))}</span>` : B.nut('Nhận xếp lịch', { co: 'nho', lam: 'nhanXepLich', arg: l.id });
   LAM_TRANG.moLopId = (id) => KHUNG.moLop(id);
 
-  window.DSC = { so, ten, toi, lopCua, lopDang, bangViec, theoViec, nutXepLich, moiViec, viecVai, cuaToiCo, laCuaToi, lopToi, tong, duoiTarget, conThi, LOC, dsLoc, apLoc, phamVi, dangHoc, timHv, chipLoc, locLop, locTvv, locChung, nutDau, thiChu, phGan, oHv, nutViec, lyDo, veXem, LAM_TRANG, chon, giuChon, thanhChon, oChon, lichThi, luuTru, hopThemHv, xoaLoc,
+  window.DSC = { so, ten, toi, lopCua, lopDang, bangViec, theoViec, nutXepLich, kinhDoanh, moiViec, viecVai, cuaToiCo, laCuaToi, lopToi, tong, duoiTarget, conThi, LOC, dsLoc, apLoc, phamVi, dangHoc, timHv, chipLoc, locLop, locTvv, locChung, nutDau, thiChu, phGan, oHv, nutViec, lyDo, veXem, LAM_TRANG, chon, giuChon, thanhChon, oChon, lichThi, luuTru, hopThemHv, xoaLoc,
     thuTu: (x) => (x ? (thuTu = x) : thuTu), moLai: () => { const id = moLai; moLai = null; if (id) setTimeout(() => xemPanel(id)); }, moViec: (id, ma) => { moViec[id] = ma; } };
 })();
 
@@ -319,8 +322,8 @@
   /* Mỗi cách xếp một bộ cột; hàm ô trả đúng thứ tự cột. */
   const BO = {
     'chu-y': (tt) => ({
-      cot: [cotChk, { ten: 'Học viên', rong: '244px' }, { ten: 'SOS', rong: '108px' }, { ten: 'Lý do' }, { ten: 'Thi', rong: '108px' }, ...(tt.vai === 'tvv' ? [{ ten: 'PH gần nhất', rong: '128px' }] : tt.vai === 'leader' ? [{ ten: 'Người làm', rong: '128px' }] : []), { ten: 'Bước tiếp', rong: '176px', luat: tt.vai === 'leader' ? 'DL1' : null }],
-      o: (h, v) => [C.oChon(h), C.oHv(h, e(C.lopCua(h).ma)), B.sos(DL.sos(h), h.id), C.lyDo(v, false, h), C.thiChu(h), ...(tt.vai === 'tvv' ? [C.phGan(h)] : tt.vai === 'leader' ? [v ? e(C.ten(v.ai)) : ''] : []), C.nutViec(h, v, tt, tt.vai === 'leader')],
+      cot: [cotChk, { ten: 'Học viên', rong: C.kinhDoanh(tt) ? '224px' : '244px' }, { ten: 'SOS', rong: C.kinhDoanh(tt) ? '96px' : '108px' }, { ten: 'Lý do' }, { ten: 'Thi', rong: '108px' }, ...(tt.vai === 'tvv' || C.kinhDoanh(tt) ? [{ ten: 'PH gần nhất', rong: '136px' }] : []), ...(tt.vai === 'leader' ? [{ ten: 'Người làm', rong: C.kinhDoanh(tt) ? '112px' : '128px' }] : []), { ten: 'Bước tiếp', rong: '176px', luat: tt.vai === 'leader' ? 'DL1' : null }],
+      o: (h, v) => [C.oChon(h), C.oHv(h, e(C.lopCua(h).ma)), B.sos(DL.sos(h), h.id), C.lyDo(v, false, h), C.thiChu(h), ...(tt.vai === 'tvv' || C.kinhDoanh(tt) ? [C.phGan(h)] : []), ...(tt.vai === 'leader' ? [v ? e(C.ten(v.ai)) : ''] : []), C.nutViec(h, v, tt, tt.vai === 'leader')],
     }),
     lop: (tt) => ({
       cot: [cotChk, { ten: 'Học viên', rong: '204px' }, { ten: 'SOS', rong: '100px' }, { ten: 'Điểm / Target', rong: '112px', kieu: 'giua' }, { ten: 'Lý do' }, { ten: 'Hỗ trợ · Ý thức', rong: '168px' }, { ten: 'Thi', rong: '108px' }, { ten: 'Bước tiếp', rong: '172px', luat: tt.vai === 'leader' ? 'DL1' : null }],
@@ -340,10 +343,10 @@
     const theoUu = C.theoViec(v);
     if (tt.xep === 'lop') {
       const g = new Map(); for (const h of ds) (g.get(h.lop) || g.set(h.lop, []).get(h.lop)).push(h);
-      const gap = (hs) => hs.filter((h) => uu(h) === 0).length;
-      const xep = [...g].sort((a, b) => gap(b[1]) - gap(a[1]) || DL.lop(a[0]).ma.localeCompare(DL.lop(b[0]).ma));
+      const gap = (hs) => hs.filter((h) => uu(h) === 0).length, sos3 = (hs) => hs.filter((h) => DL.sos(h).muc === 3).length;
+      const xep = [...g].sort((a, b) => gap(b[1]) - gap(a[1]) || sos3(b[1]) - sos3(a[1]) || DL.lop(a[0]).ma.localeCompare(DL.lop(b[0]).ma));
       const nho = ds.length <= 60;
-      return xep.map(([id, hs], i) => ({ ma: `l-${id}`, lop: DL.lop(id), hs: hs.sort(theoUu), dong: !(nho || i < 1) }));
+      return xep.map(([id, hs], i) => ({ ma: `l-${id}`, lop: DL.lop(id), gap: gap(hs), hs: hs.sort(theoUu), dong: !(nho || i < 1) }));
     }
     if (tt.xep === 'thi') {
       const khoa = (h) => !DL.laFt(h) ? 'z-th' : h.thi.tt === 'cho-kq' ? 'a-kq' : h.thi.tt === 'da-chot' && h.thi.ngay ? (DL.conNgay(h.thi.ngay) < 0 ? 'a-qua' : `b-${DL.thuHai(h.thi.ngay)}`) : h.thi.tt === 'khong-thi' ? 'y-kt' : h.thi.tt === 'co-kq' ? 'x-co' : `c-${h.thi.thang || '9999'}`;
@@ -352,13 +355,13 @@
       let moTuan = 0;
       return [...g].sort((a, b) => a[0].localeCompare(b[0])).map(([k, hs]) => ({ ma: `t-${k}`, ten: ten(k), hs: hs.sort((a, b) => (a.thi.ngay || '9').localeCompare(b.thi.ngay || '9') || theoUu(a, b)), dong: !(k[0] === 'a' || k[0] === 'b' && moTuan++ < 3) }));
     }
-    const N = [['gap', 'Gấp'], ['som', 'Tuần này'], ['biet', 'Theo dõi'], ['', C.cuaToiCo(tt) ? 'Không việc' : 'Ổn']];
+    const N = [['gap', 'Gấp'], ['som', 'Tuần này'], ['biet', 'Theo dõi'], ['', 'Không việc']];
     return N.map(([m, ten]) => ({ ma: `c-${m || 'on'}`, ten, muc: m, hs: ds.filter((h) => (v.get(h.id)?.muc || '') === m).sort(theoUu), dong: m === 'biet' || m === '' })).filter((n) => n.hs.length);
   }
 
   const dauLop = (n, tt) => {
     const l = n.lop, vl = DL.viecLop(l.id), thieu = vl.thieuGv;
-    return `<b>${e(l.ma)}</b><span class="phu">${n.hs.length} HV · GVCN ${e(C.ten(l.gvcn))} · Tuần ${l.tuanThu}/${l.tongTuan}</span>${[3, 2, 1].map((m) => vl.sos[m - 1] ? `<span class="sos m${m}">${vl.sos[m - 1]} SOS ${m}</span>` : '').join('')}${thieu.length ? (tt.vai === 'leader' ? `<button type="button" class="chip bad" data-lam="ganGv" data-arg="${l.id}" data-khu="phan-cong">Thiếu GV ${thieu.join(', ')}</button>` : `<span class="chip bad">Thiếu GV ${thieu.join(', ')}</span>`) : ''}`;
+    return `<b>${e(l.ma)}</b><span class="phu">${n.hs.length} HV · GVCN ${e(C.ten(l.gvcn))} · Tuần ${l.tuanThu}/${l.tongTuan}</span>${n.gap ? `<span class="do so">${n.gap} gấp</span>` : ''}${[3, 2, 1].map((m) => { const c = n.hs.filter((h) => DL.sos(h).muc === m).length; return c ? `<span class="sos m${m}">${c} SOS ${m}</span>` : ''; }).join('')}${thieu.length ? (tt.vai === 'leader' ? `<button type="button" class="chip bad" data-lam="ganGv" data-arg="${l.id}" data-khu="phan-cong">Thiếu GV ${thieu.join(', ')}</button>` : `<span class="chip bad">Thiếu GV ${thieu.join(', ')}</span>`) : ''}`;
   };
 
   function bang(tt, ds, v, { phang = false } = {}) {

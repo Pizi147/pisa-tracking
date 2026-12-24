@@ -7,45 +7,52 @@
 
   const vCua = (tt) => C.bangViec(tt);
   /* Tín hiệu một lớp theo vai: số HV có việc, gấp, SOS, thiếu GV. */
-  function tinHieu(l, v, tt) {
-    const hs = C.phamVi(DL.hvLop(l.id), { ...tt, lc: '' }), sos = [0, 0, 0];
+  function tinHieu(l, v, tt, loc) {
+    const hs = C.phamVi(DL.hvLop(l.id), { ...tt, lc: '' }), sos = [0, 0, 0], khop = loc ? C.apLoc(hs, v, tt) : hs;
     let gap = 0, som = 0;
-    for (const h of hs) { const x = v.get(h.id); if (x?.muc === 'gap') gap++; else if (x?.muc === 'som') som++; const m = DL.sos(h).muc; if (m) sos[m - 1]++; }
-    return { l, hs, gap, som, sos, thieu: Object.entries(l.gv).filter(([, g]) => !g).map(([k]) => DL.nganKy(k, l.id)) };
+    for (const h of khop) { const x = v.get(h.id); if (x?.muc === 'gap') gap++; else if (x?.muc === 'som') som++; const m = DL.sos(h).muc; if (m) sos[m - 1]++; }
+    return { l, hs, khop: loc ? khop.length : undefined, gap, som, sos, thieu: Object.entries(l.gv).filter(([, g]) => !g).map(([k]) => DL.nganKy(k, l.id)) };
   }
   const thuTuLop = (a, b) => b.gap - a.gap || b.sos[2] - a.sos[2] || b.som - a.som || a.l.ma.localeCompare(b.l.ma);
   function dsLop(tt, v) {
-    let ds = C.lopDang().filter((l) => (!tt.cn || l.cn === tt.cn) && (!tt.ld || l.loai === tt.ld) && (!tt.tv || DL.hvLop(l.id).some((h) => h.tvv === tt.tv)) && (tt.pv === 'tat-ca' || C.lopToi(l, tt))).map((l) => tinHieu(l, v, tt)).filter((x) => x.hs.length || !C.cuaToiCo(tt));
-    const loc = C.dsLoc(tt);
-    if (loc.length) ds = ds.map((x) => ({ ...x, khop: C.apLoc(x.hs, v, tt).length })).filter((x) => x.khop);
+    const loc = C.dsLoc(tt).length > 0;
+    let ds = C.lopDang().filter((l) => (!tt.cn || l.cn === tt.cn) && (!tt.ld || l.loai === tt.ld) && (!tt.tv || DL.hvLop(l.id).some((h) => h.tvv === tt.tv)) && (tt.pv === 'tat-ca' || C.lopToi(l, tt))).map((l) => tinHieu(l, v, tt, loc)).filter((x) => x.hs.length || !C.cuaToiCo(tt));
+    if (loc) ds = ds.filter((x) => x.khop);
     return ds.sort(thuTuLop);
   }
   const tatCa = (tt, v) => C.apLoc(C.phamVi(C.dangHoc(), { ...tt, lc: '' }), v, tt);
   /* Chưa chọn lớp: GV, Leader vào thẳng lớp nhiều chuyện nhất; TVV, CX (nhiều lớp) bắt đầu từ mọi HV của mình. */
-  const lopChon = (tt, ds) => tt.lc === 'tat' ? '' : tt.lc || (['tvv', 'cx'].includes(tt.vai) && ds.length > 1 ? '' : ds[0]?.l.id || '');
+  const lopChon = (tt, ds) => tt.lc === 'tat' ? '' : tt.lc || ((['tvv', 'cx'].includes(tt.vai) || C.kinhDoanh(tt)) && ds.length > 1 ? '' : ds[0]?.l.id || '');
 
   function oLop(x, chon, tt) {
-    const soSos = x.sos[0] + x.sos[1] + x.sos[2], cao = x.sos[2] ? 3 : x.sos[1] ? 2 : 1;
-    const phai = `<span class="hang" style="gap:6px">${x.thieu.length ? `<span class="chip bad">Thiếu ${x.thieu.join(', ')}</span>` : ''}${soSos ? `<span class="sos m${cao}">${soSos} SOS</span>` : ''}</span>`;
+    const cao = x.sos[2] ? 3 : x.sos[1] ? 2 : 1, soSos = x.sos[cao - 1];
+    const phai = `<span class="hang" style="gap:6px">${x.thieu.length ? `<span class="chip bad">Thiếu ${x.thieu.join(', ')}</span>` : ''}${soSos ? `<span class="sos m${cao}">${soSos} SOS ${cao}</span>` : ''}</span>`;
     return `<button type="button" class="ds-b-lop" data-muc="${x.l.id}" data-lam="chonLop" data-arg="${x.l.id}" aria-current="${chon}">
       <span class="hang gian"><b>${e(x.l.ma)}</b>${x.gap ? `<span class="do so">${x.gap} gấp</span>` : x.som ? `<span class="vang so">${x.som} tuần này</span>` : ''}</span>
       <span class="hang gian"><span class="phu mot-dong">${x.khop !== undefined ? `${x.khop} / ` : ''}${x.hs.length} HV${tt.vai === 'gv' || x.thieu.length && soSos ? '' : ` · ${e(C.ten(x.l.gvcn))}`}</span>${phai}</span></button>`;
   }
 
   function dauLop(l, x, tt) {
-    const gv = Object.entries(l.gv).map(([k, g]) => g ? `<span><span class="phu">${DL.nganKy(k, l.id)}</span> ${e(C.ten(g))}</span>` : tt.vai === 'leader' ? `<button type="button" class="chip bad" data-lam="ganGv" data-arg="${l.id}:${k}" data-khu="phan-cong">Thiếu ${DL.nganKy(k, l.id)}</button>` : `<span class="chip bad">Thiếu ${DL.nganKy(k, l.id)}</span>`).join('');
+    const gv = Object.entries(l.gv).map(([k, g]) => g ? '' : tt.vai === 'leader' ? `<button type="button" class="chip bad" data-lam="ganGv" data-arg="${l.id}:${k}" data-khu="phan-cong">Thiếu ${DL.nganKy(k, l.id)}</button>` : `<span class="chip bad">Thiếu ${DL.nganKy(k, l.id)}</span>`).join('');
     return `<div class="ds-b-dau"><h2 class="h2">${e(l.ma)}</h2><span class="phu">Tuần ${l.tuanThu}/${l.tongTuan} · GVCN ${e(C.ten(l.gvcn))}${l.lich ? ` · ${e(l.lich)}` : ''}</span><span class="day"></span>
       ${C.nutXepLich(l, tt)}${B.nut('Hồ sơ Lớp', { lam: 'moHoSoLop', arg: l.id, khu: 'mo-ho-so' })}${B.nut('Lớp kế', { icon: 'phai', lam: 'lopKe', arg: l.id })}<button type="button" class="nut tron vuong" data-lam="menuLop" data-arg="${l.id}" aria-label="Thêm thao tác ${e(l.ma)}">${B.icon('ba', 16)}</button>
-      <div class="ds-b-gv">${gv}</div></div>`;
+      ${gv ? `<div class="ds-b-gv">${gv}</div>` : ''}</div>`;
   }
 
+  /* TVV, Lead TVV: lần gọi PH gần nhất đứng dưới tên, bảng không thêm cột. */
+  const duoiTen = (h, tt, motLop) => {
+    const lop = motLop ? (h.tt === 'tam-dung' ? 'Tạm dừng' : '') : e(C.lopCua(h).ma);
+    if (tt.vai !== 'tvv' && !C.kinhDoanh(tt)) return lop;
+    const t = DL.lanCuoiPh(h), n = t && DL.ngayTu(t.ngay);
+    return [lop, `<span class="${!t || n > 30 ? 'vang' : ''}">PH ${!t ? 'chưa gọi' : n === 0 ? 'hôm nay' : `${n} ngày`}</span>`].filter(Boolean).join(' · ');
+  };
   function bangHv(hs, v, tt, motLop) {
-    const cot = [{ an: 'Chọn', rong: '40px' }, { ten: 'Học viên', rong: '208px' }, { ten: 'SOS', rong: '108px' }, { ten: 'Lý do' }, { ten: 'Thi', rong: '96px' }, { ten: 'Bước tiếp', rong: '172px', luat: tt.vai === 'leader' ? 'DL1' : null }];
+    const cot = [{ an: 'Chọn', rong: '40px' }, { ten: 'Học viên', rong: tt.vai === 'tvv' || C.kinhDoanh(tt) ? '228px' : '208px' }, { ten: 'SOS', rong: '108px' }, { ten: 'Lý do' }, { ten: 'Thi', rong: '96px' }, { ten: 'Bước tiếp', rong: ({ leader: '128px', cx: '156px', tvv: '160px' })[tt.vai] || '184px', luat: tt.vai === 'leader' ? 'DL1' : null }];
     const thu = hs.map((h) => h.id); C.thuTu(thu);
     const chonHet = thu.length && thu.every((i) => C.chon.has(i));
     return `<table class="bang ds-a-bang ds-b-bang"><colgroup>${cot.map((c) => `<col${c.rong ? ` style="width:${c.rong}"` : ''}>`).join('')}</colgroup><thead><tr>${cot.map((c, i) => `<th scope="col"${c.luat ? ` data-doi-luat="${c.luat}"` : ''}>${i === 0 ? `<input type="checkbox" data-lam="chonHet"${chonHet ? ' checked' : ''} aria-label="Chọn tất cả đang hiện">` : e(c.ten || '')}</th>`).join('')}</tr></thead><tbody data-ds="1">${hs.map((h) => {
       const x = v.get(h.id), dang = mo === h.id;
-      return `<tr data-muc="${h.id}" data-lam="moDong" data-arg="${h.id}" tabindex="0" aria-expanded="${dang}" aria-selected="${dang || C.chon.has(h.id) || +tt.dong === h.id}"><td>${C.oChon(h)}</td><td>${C.oHv(h, motLop ? (h.tt === 'tam-dung' ? 'Tạm dừng' : '') : e(C.lopCua(h).ma))}</td><td>${B.sos(DL.sos(h), h.id)}</td><td>${C.lyDo(x, true, h)}</td><td>${C.thiChu(h)}</td><td>${C.nutViec(h, x, tt)}</td></tr>${dang ? `<tr class="ds-b-mo"><td colspan="${cot.length}"><div class="ds-b-than" data-xem="${h.id}"></div><div class="hang" style="gap:8px">${B.nut('HV trước', { icon: 'trai', co: 'vua', lam: 'keHv', arg: '-1' })}${B.nut('HV sau', { icon: 'phai', co: 'vua', lam: 'keHv', arg: '1' })}<span class="day"></span>${B.nut('Hồ sơ HV', { co: 'vua', lam: 'hoSo', arg: h.id, khu: 'mo-ho-so' })}</div></td></tr>` : ''}`; }).join('')}</tbody></table>`;
+      return `<tr data-muc="${h.id}" data-lam="moDong" data-arg="${h.id}" tabindex="0" aria-expanded="${dang}" aria-selected="${dang || C.chon.has(h.id) || +tt.dong === h.id}"><td>${C.oChon(h)}</td><td>${C.oHv(h, duoiTen(h, tt, motLop))}</td><td>${B.sos(DL.sos(h), h.id)}</td><td>${C.lyDo(x, true, h)}</td><td>${C.thiChu(h)}</td><td>${C.nutViec(h, x, tt)}</td></tr>${dang ? `<tr class="ds-b-mo"><td colspan="${cot.length}"><div class="ds-b-than" data-xem="${h.id}"></div><div class="hang" style="gap:8px">${B.nut('HV trước', { icon: 'trai', co: 'vua', lam: 'keHv', arg: '-1' })}${B.nut('HV sau', { icon: 'phai', co: 'vua', lam: 'keHv', arg: '1' })}<span class="day"></span>${B.nut('Hồ sơ HV', { co: 'vua', lam: 'hoSo', arg: h.id, khu: 'mo-ho-so' })}</div></td></tr>` : ''}`; }).join('')}</tbody></table>`;
   }
 
   const xepHv = (hs, v) => [...hs].sort(C.theoViec(v));
