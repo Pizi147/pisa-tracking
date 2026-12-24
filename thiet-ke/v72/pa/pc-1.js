@@ -10,14 +10,17 @@
   const tai = (doi = {}) => { const m = Object.fromEntries(gvs().map((g) => [g.id, new Set()])); for (const l of mo()) for (const k of KYS[l.loai]) { const g = doi[`${l.id}|${k}`] || l.choDoi.find((c) => c.ky === k)?.gv || l.gv[k]; if (g) m[g]?.add(l.id); } return Object.fromEntries(Object.entries(m).map(([k, s]) => [k, s.size])); };
   const tb = (t) => { const v = Object.values(t); return v.reduce((a, b) => a + b, 0) / v.length; };
   const tuDay = (id) => [...new Set(mo().flatMap((l) => KYS[l.loai].filter((k) => l.gv[k] === id).map(NHOM_KY)))];
-  /* Gợi ý: đang dạy đúng kỹ năng đó → ít lớp trước; người đã có mặt ở lớp này được cộng điểm. */
-  function goiY(l, k, doi = {}) { l = DL.lop(l); const t = tai(doi); return gvs().map((g) => { const day = tuDay(g.id).includes(NHOM_KY(k)), quen = Object.values(l.gv).includes(g.id) || l.gvcn === g.id; return { ...g, so: t[g.id], day, quen, diem: (day ? 0 : 100) + t[g.id] * 2 - (quen ? 5 : 0) }; }).sort((a, b) => a.diem - b.diem); }
+  /* Lớp khác của GV học cùng thứ, cùng giờ với lớp l. Chỉ là dấu báo: web chưa có ca dạy từng buổi nên không chặn. */
+  const cungCa = (l, g, doi) => { const [t, h] = l.lich.split(', '), n = t.match(/\d|CN/g) || []; return mo().filter((x) => x.id !== l.id && x.lich.endsWith(`, ${h}`) && n.some((y) => x.lich.split(',')[0].includes(y)) && KYS[x.loai].some((k) => (doi[`${x.id}|${k}`] || x.choDoi.find((c) => c.ky === k)?.gv || x.gv[k]) === g)); };
+  /* Gợi ý: đang dạy đúng kỹ năng đó → không cùng ca lớp khác → ít lớp trước; người đã có mặt ở lớp này được cộng điểm. */
+  function goiY(l, k, doi = {}) { l = DL.lop(l); const t = tai(doi); return gvs().map((g) => { const day = tuDay(g.id).includes(NHOM_KY(k)), quen = Object.values(l.gv).includes(g.id) || l.gvcn === g.id, trung = cungCa(l, g.id, doi); return { ...g, so: t[g.id], day, quen, trung, diem: (day ? 0 : 100) + (trung.length ? 50 : 0) + t[g.id] * 2 - (quen ? 5 : 0) }; }).sort((a, b) => a.diem - b.diem); }
+  const chuTrung = (g) => (g.trung?.length ? `<span class="phu vang">cùng ca ${e(g.trung[0].ma)}${g.trung.length > 1 ? ` +${g.trung.length - 1}` : ''}</span>` : '');
   const nang = (n, t) => n >= Math.max(12, tb(t) * 1.8);
   const chuTai = (g, t) => `<span class="phu so${nang(g.so, t) ? ' vang' : ''}">${g.so} lớp</span>`;
   const tuans = () => Array.from({ length: 8 }, (_, i) => { const d = DL.cong(DL.thuHai(DL.NAY), i * 7); return { ma: i ? d : '', ten: i ? DL.tuan(d) : `${DL.tuan(d)}, ngay` }; });
   const sua = (tt) => tt.vai === 'leader' && tt.mat !== 'kinh-doanh';   // Lead TVV chỉ xem
   const nhap = {}; let tu = '', t0 = {}, t1 = {};   // {`lop|kỳ`: gv} đang chọn, chưa lưu; từ tuần nào. pc-2 dùng chung
-  window.PHANCONG = { nhap, sua, KYS, gvs, mo, thieuKy, tai, tb, tuDay, goiY, nang, chuTai, tuans };
+  window.PHANCONG = { nhap, sua, KYS, gvs, mo, thieuKy, tai, tb, tuDay, goiY, chuTrung, cungCa, nang, chuTai, tuans };
 
   const sach = () => { for (const k of Object.keys(nhap)) { const [l, ky] = k.split('|'); if (!DL.lop(l) || (DL.lop(l).gv[ky] || '') === nhap[k]) delete nhap[k]; } };
   const xoa = () => { for (const k in nhap) delete nhap[k]; tu = ''; };
@@ -25,7 +28,7 @@
   const veLai = () => KHUNG.di({}, { thay: true });
   const o = (l, k, tt) => {
     const kh = `${l.id}|${k}`, cu = l.gv[k], moi = nhap[kh], ch = l.choDoi.find((c) => c.ky === k), ten = moi ? DL.nguoi(moi).ngan : cu ? DL.nguoi(cu).ngan : '';
-    const nd = moi ? `<b>${e(ten)}</b><span class="phu so${nang(t1[moi], t1) ? ' vang' : ''}">${t0[moi]} → ${t1[moi]} lớp${cu ? `, thay ${e(DL.nguoi(cu).ngan)}` : ''}</span>` : `${ten ? `<span>${e(ten)}</span>` : ch ? '' : '<span class="pc-thieu">Thiếu GV</span>'}${ch ? `<span class="phu">${e(DL.nguoi(ch.gv).ngan)} từ ${DL.tuan(ch.tu)}</span>` : ''}`;
+    const nd = moi ? `<b>${e(ten)}</b><span class="phu so${nang(t1[moi], t1) ? ' vang' : ''}">${t0[moi]} → ${t1[moi]} lớp${cu ? `, thay ${e(DL.nguoi(cu).ngan)}` : ''}</span>${chuTrung({ trung: cungCa(l, moi, nhap) })}` : `${ten ? `<span>${e(ten)}</span>` : ch ? '' : '<span class="pc-thieu">Thiếu GV</span>'}${ch ? `<span class="phu">${e(DL.nguoi(ch.gv).ngan)} từ ${DL.tuan(ch.tu)}</span>` : ''}`;
     const lop = `pc-o${moi ? ' moi' : ''}${!ten && !ch ? ' trong' : ''}`;
     return sua(tt) ? `<button type="button" class="${lop}" id="pc-${l.id}-${k}" data-lam="o" data-arg="${kh}" aria-label="${e(l.ma)}, ${e(DL.tenKy(k, l))}: ${ten || 'thiếu GV'}">${nd}</button>` : `<span class="${lop} xem">${nd}</span>`;
   };
@@ -48,19 +51,19 @@
   }
   function hopGv(neo, arg) {
     const [lid, k] = arg.split('|'), l = DL.lop(lid), t = tai(nhap), ds = goiY(l, k, nhap), nay = nhap[arg] || l.gv[k];
-    const dong = (g) => `<button type="button" class="pc-chon" data-lam="chon" data-arg="${g.id}"${g.id === nay ? ' aria-current="true"' : ''}><span class="mot-dong">${e(g.ten)}</span>${g.quen && g.id !== nay ? '<span class="phu">dạy lớp này</span>' : ''}<span class="day">${chuTai(g, t)}</span></button>`;
+    const dong = (g) => `<button type="button" class="pc-chon" data-lam="chon" data-arg="${g.id}"${g.id === nay ? ' aria-current="true"' : ''}><span class="mot-dong">${e(g.ten)}</span>${chuTrung(g) || (g.quen && g.id !== nay ? '<span class="phu">dạy lớp này</span>' : '')}<span class="day">${chuTai(g, t)}</span></button>`;
     const day = ds.filter((g) => g.day), khac = ds.filter((g) => !g.day);
     const w = KHUNG.hop(neo, `<div class="pc-hop"><div class="h3">${e(l.ma)} · ${e(DL.tenKy(k, l))}</div><label class="o-tim">${B.icon('tim', 16)}<input class="o vua" type="search" id="pc-tim" placeholder="Tìm GV" aria-label="Tìm GV" autocomplete="off"></label>
-      <div class="pc-ds"><div class="phu pc-tieu">Đang dạy ${e(DL.tenKy(k[0] === 'W' && l.loai === 'ft' ? 'W' : k, l))}</div>${day.map(dong).join('')}${khac.length ? `<div class="phu pc-tieu">GV khác</div>${khac.map(dong).join('')}` : ''}</div>${nhap[arg] ? B.nut('Bỏ chọn', { co: 'nho', loai: 'tron', lam: 'thoi' }) : ''}</div>`, { rong: 330, ten: `Chọn GV cho ${l.ma}`, lam: { chon: (id) => { KHUNG.dongHop(); nhap[arg] = id; veLai(); document.getElementById(`pc-${lid}-${k}`)?.focus(); }, thoi: () => { KHUNG.dongHop(); delete nhap[arg]; veLai(); } } });
+      <div class="pc-ds"><div class="phu pc-tieu">Đang dạy ${e(DL.tenKy(k[0] === 'W' && l.loai === 'ft' ? 'W' : k, l))}</div>${day.map(dong).join('')}${khac.length ? `<div class="phu pc-tieu">GV khác</div>${khac.map(dong).join('')}` : ''}</div>${nhap[arg] ? B.nut('Bỏ chọn', { co: 'nho', loai: 'tron', lam: 'thoi' }) : ''}</div>`, { rong: 380, ten: `Chọn GV cho ${l.ma}`, lam: { chon: (id) => { KHUNG.dongHop(); nhap[arg] = id; veLai(); document.getElementById(`pc-${lid}-${k}`)?.focus(); }, thoi: () => { KHUNG.dongHop(); delete nhap[arg]; veLai(); } } });
     if (!w) return;
     const loc = () => { const q = DL.khong(w.querySelector('#pc-tim').value.trim()); w.querySelectorAll('.pc-chon').forEach((b) => { b.hidden = !!q && !DL.khong(b.textContent).includes(q); }); w.querySelectorAll('.pc-tieu').forEach((x) => { x.hidden = !!q; }); };
     w.addEventListener('input', loc);
     w.addEventListener('keydown', (ev) => { const bs = [...w.querySelectorAll('.pc-chon:not([hidden])')], i = bs.indexOf(document.activeElement); if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); ev.stopPropagation(); (bs[i + (ev.key === 'ArrowDown' ? 1 : -1)] || (ev.key === 'ArrowUp' ? w.querySelector('#pc-tim') : bs[0]))?.focus(); } else if (ev.key === 'Enter' && ev.target.id === 'pc-tim') { ev.preventDefault(); bs[0]?.click(); } });
   }
   const luu = () => { const x = Object.entries(nhap), t = tu; xoa(); KHUNG.doi(() => { for (const [k, g] of x) { const [l, ky] = k.split('|'); DL.lam.phanCong(l, ky, g, t || null); } }, `Đã lưu ${x.length} chỗ${t ? `, đổi từ ${DL.tuan(t)}` : ''}`); };
-  Object.assign(window.PHANCONG, { thanhLuu, luu, xoa, sach, veLai, doiTu: (v) => { tu = v; } });
+  Object.assign(window.PHANCONG, { thanhLuu, luu, xoa, sach, veLai, doiTu: (_, el) => { tu = el.value; } });
   PA.them({ ma: 'pc-1', trang: 'pc', ten: 'Phân công ① Lưới lớp × kỹ năng', loi: 'Thấy trọn từng lớp, chỗ thiếu lên đầu.', ve, lam: {
-    o: (a, el) => hopGv(el, a), kieu: (v) => KHUNG.di({ pc_kieu: v || null }, { thay: true }), tu: (v) => { tu = v; }, bo: () => { xoa(); veLai(); }, luu,
+    o: (a, el) => hopGv(el, a), kieu: (_, el) => KHUNG.di({ pc_kieu: el.value || null }, { thay: true }), tu: (_, el) => { tu = el.value; }, bo: () => { xoa(); veLai(); }, luu,
     dien: () => { for (const l of mo()) if (document.getElementById(`pc-${l.id}-L`)) for (const k of thieuKy(l)) nhap[`${l.id}|${k}`] ||= goiY(l, k, nhap)[0].id; veLai(); },
   } });
 })();

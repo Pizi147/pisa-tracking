@@ -10,7 +10,7 @@
 .pc-2-nd { display: grid; flex: 1; gap: 2px; min-width: 0; padding: 9px 4px 9px 12px; border-radius: 8px; font-size: 15px; text-align: left; }
 .pc-2-phai { padding: 20px 12px 12px; border-radius: 12px; background: var(--surface); }
 .pc-2-dau { padding: 0 12px 10px 0; }
-.pc-2-gv { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(120px, 1.2fr) 60px 108px 72px; align-items: center; column-gap: 16px; padding: 4px 12px; border-top: 1px solid var(--line); }
+.pc-2-gv { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(120px, 1.2fr) 60px 150px 72px; align-items: center; column-gap: 16px; padding: 4px 12px; border-top: 1px solid var(--line); }
 .pc-2-gv.tha { border-radius: 8px; background: var(--accent-soft); }
 .pc-2-ten { display: grid; min-width: 0; min-height: 48px; align-content: center; border-radius: 6px; font-size: 15px; text-align: left; }
 .pc-2-ten:not(:disabled):hover b { color: var(--accent); }

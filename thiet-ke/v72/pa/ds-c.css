@@ -76,3 +76,5 @@
 .ds-c-lop b { color: var(--text); }
 .ds-c-duoi { font-weight: 700; }
 .ds-c-nhan { display: inline-flex; flex: none; align-items: center; white-space: nowrap; }
+.ds-c-tu .phu, .ds-c-du { flex: none; white-space: nowrap; }
+.ds-c-tu .o { width: auto; }
