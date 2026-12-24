@@ -5,13 +5,92 @@
 import { mock } from 'node:test';
 import type Database from 'libsql';
 import { tepDbDangDung } from './banSaoDb.ts';
+import { moKhungGhiGop, type Goi, type KhungGhiGop, type Tra as TraGhi } from './khungGhiGop.ts';
 import { moTursoGia } from './prDot19.tests.ts';
+import { TRAN_LUOT_GHI } from './tocDoDuong.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 type Tra = { ma: number; than: string; luot: number; cau: string[] };
 
 export async function runPrDot28aTests(t: YThucTestKit) {
   await khuonChung(t);
+  await luuGop(t);
+}
+
+/** Việc 2: mỗi lần lưu so với bản `GHI_GOP=0`, đo lượt mạng, chen người khác giữa chừng, làm mất kết nối ở từng câu ghi. */
+async function luuGop(t: YThucTestKit) {
+  const { checkAsync, assert, conn } = t as any;
+  const { createSession, datGocNhin } = await import('../auth.ts');
+  const { boPhanBc, tieuChiPhan } = await import('../../../shared/domain/index.ts');
+  console.log('\nĐỢT 28a · Việc 2 · Lưu gửi gộp (N437)');
+  const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const phien = (id: number, k: string): string => { const x = createSession(id); datGocNhin(x, k as any); return x; };
+  const head = mot("SELECT ur.user_id AS id, ur.branch_id AS cn FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'manager' AND ur.branch_id IS NOT NULL ORDER BY ur.id LIMIT 1") as { id: number; cn: number };
+  const HEAD = phien(head.id, 'manager');
+  /** GV đang dạy lớp của chi nhánh: lớp → các GV kèm phiên (mở trước khi chép DB). */
+  const GV = (conn.prepare(`SELECT ta.class_id AS lop, ta.user_id AS id, ta.skill AS mon, ta.is_core AS gvcn, c.is_fast_track AS ft FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
+      WHERE ta.status = 'active' AND c.status = 'active' AND c.branch_id = ? ORDER BY ta.class_id, ta.id`).all(head.cn) as { lop: number; id: number; mon: string | null; gvcn: number; ft: number }[])
+    .map((x) => ({ ...x, phien: phien(x.id, 'teacher') }));
+  const k = await moKhungGhiGop(t, 'dot28a');
+  const doc = async (ai: string, url: string) => JSON.parse((await k.goi(k.moi, { ai, method: 'GET', url })).than);
+  const doTran = (ds: { ten: string; a: TraGhi; b: TraGhi }[], tran: number, nhan: string): string[] => {
+    const cao = (x: 'a' | 'b') => `${Math.min(...ds.map((d) => d[x].luot))}–${Math.max(...ds.map((d) => d[x].luot))}`;
+    console.log(`      đo lượt ${nhan}: ${cao('b')} → ${cao('a')} (${ds.length} lần: ${ds.map((d) => d.a.luot).join(' ')})`);
+    const vuot = ds.filter((d) => d.a.luot > tran);
+    return vuot.length ? [`${vuot.length} lần quá ${tran} lượt mạng, vd ${vuot[0].ten}: ${vuot[0].a.luot}\n${k.vet(vuot[0].a)}`] : [];
+  };
+  try {
+    await luuBaoCao();
+  } finally { k.dong(); }
+
+  /** 2a · tự lưu Báo cáo PH (mỗi 1,5 giây khi GV gõ). */
+  async function luuBaoCao() {
+    type O = { ai: string; ten: string; url: string; dot: string; phan: string; tc: string[]; em: number[]; coDiem: boolean };
+    const o: O[] = [];
+    for (const g of GV) for (const ft of [1, 0]) {
+      if (g.ft !== ft || o.filter((x) => x.ten.startsWith(ft ? 'FT' : 'thường')).length >= 4 || o.some((x) => x.url === `/classes/${g.lop}/bao-cao-ph` && x.phan !== 'chung')) continue;
+      const url = `/classes/${g.lop}/bao-cao-ph`, tr = await doc(g.phien, url);
+      const ph = (tr?.phan ?? []).filter((x: any) => x.cuaToi).at(-1);
+      if (!tr?.dot || !ph || !tr.em.length) continue;
+      const bo = boPhanBc(tr.lop.ct)!.find((x) => x.khoa === ph.khoa)!;
+      o.push({ ai: g.phien, ten: `${ft ? 'FT' : 'thường'} ${ph.khoa}`, url, dot: tr.dot, phan: ph.khoa, tc: tieuChiPhan(bo).map((x) => x.khoa), em: tr.em.map((e: any) => e.id), coDiem: !!bo.coDiem });
+    }
+    const than = (x: O, em: number, chu: string, them: object = {}) => ({ ai: x.ai, method: 'PUT', url: x.url, body: { dot: x.dot, phan: x.phan, studentId: em, muc: Object.fromEntries(x.tc.slice(0, 2).map((k) => [k, 'tot'])), chu, ...them } });
+
+    await checkAsync('GB-1 · Báo cáo PH: GV đúng phần, GVCN, Head viết hộ; lưu mới, lưu tiếp, sửa điểm, bị chặn → câu trả lời và mọi bảng như `GHI_GOP=0`, đúng trần lượt mạng', async () => {
+      const ds: { ten: string; a: TraGhi; b: TraGhi }[] = [];
+      const r = await k.chayDoi(async (lam) => {
+        for (const x of o) {
+          const luu = async (ten: string, g: Goi) => { const [a, b] = await lam(g); if (a.ma === 200) ds.push({ ten: `${x.ten} ${ten}`, a, b }); return a; };
+          const a = await luu('mới', than(x, x.em[0], 'Nghe ổn', { suaLuc: null }));
+          await luu('tiếp', than(x, x.em[0], 'Nghe ổn hơn', { datSan: x.tc.slice(0, 1) }));
+          await luu('Head viết hộ', { ...than(x, x.em[0], 'Head sửa'), ai: HEAD });
+          if (x.coDiem) await luu('sửa điểm', than(x, x.em[1] ?? x.em[0], 'Có điểm', { diemSua: x.ten.startsWith('FT') ? '6.5' : 5, boDiem: true }));
+          await lam(than(x, x.em[0], 'x', { suaLuc: null }));   // 409: ô đã có bản
+          await lam(than(x, 999999, 'x'));
+          await lam({ ...than(x, x.em[0], 'x'), ai: GV.find((g) => `/classes/${g.lop}/bao-cao-ph` !== x.url && g.id !== GV.find((y) => y.phien === x.ai)!.id)!.phien });
+          assert(a.ma === 200, `${x.ten}: ${a.ma} ${a.than}`);
+        }
+      });
+      const themCau = (d: { ten: string }) => /^thường .* sửa điểm$/.test(d.ten);   // cần điểm gốc của đúng đợt: thêm một lượt
+      const sai = [...r.sai, ...doTran(ds.filter((d) => !themCau(d)), TRAN_LUOT_GHI.baoCaoPh, 'Báo cáo PH'), ...doTran(ds.filter(themCau), TRAN_LUOT_GHI.baoCaoPh + 1, 'Báo cáo PH, sửa điểm lớp thường')];
+      assert(o.some((x) => x.ten.startsWith('FT')) && o.some((x) => x.ten.startsWith('thường')) && r.ma[200] >= 12 && r.ma[409] === o.length, `đã so: ${o.map((x) => x.ten)} ${JSON.stringify(r.ma)}`);
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('GB-2 · hai người cùng một ô: người kia lưu xong giữa lúc kiểm quyền và `BEGIN` → 409, chữ người trước còn nguyên', async () => {
+      const x = o[0], em = x.em[2], sql = `INSERT INTO bao_cao_ph (class_id, dot, student_id, phan, muc, dat_san, chu, du, sua_boi, sua_luc) VALUES (?,?,?,?,'{}','[]','Chữ người trước',1,?,'2026-08-21T01:00:00.000Z')`;
+      let ra: TraGhi[] = [];
+      const r = await k.chayDoi(async (lam) => { await k.chenTruocBegin(sql, [Number(x.url.split('/')[2]), x.dot, em, x.phan, head.id], async () => { ra = await lam(than(x, em, 'Chữ người sau', { suaLuc: null })); }); });
+      const con = k.moi.tep.prepare('SELECT chu FROM bao_cao_ph WHERE dot = ? AND student_id = ? AND phan = ?').get(x.dot, em, x.phan) as any;
+      assert(!r.sai.length && ra[0].ma === 409 && con?.chu === 'Chữ người trước', `${ra[0]?.ma} ${ra[0]?.than} ${JSON.stringify(con)} ${r.sai.join(' · ')}`);
+    });
+
+    await checkAsync('GB-3 · mất kết nối ở từng câu ghi: báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
+      const r = await k.matLuong(than(o[0], o[0].em[3], 'Mất mạng giữa chừng'));
+      assert(!r.sai.length && r.hong >= 2, `${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
+    });
+  }
 }
 
 async function khuonChung(t: YThucTestKit) {

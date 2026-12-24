@@ -4,7 +4,7 @@
  *
  *   node dist-server/server/src/tests/hranaGia.js <tệp .sqlite> [trễ ms mỗi lượt]      → in `CONG <cổng>`
  *
- * Điều khiển: GET /dem → { luot, noi, cau } từ lần hỏi trước (đếm lại từ 0) · POST /che-do (thân JSON) → `ngatKhiNhan: n` (n lượt tới: ngắt không trả lời),
+ * Điều khiển: GET /dem → { luot, noi, cau, dau } từ lần hỏi trước (đếm lại từ 0) · POST /che-do (thân JSON) → `ngatKhiNhan: n` (n lượt tới: ngắt không trả lời),
  * `treo: n` (n lượt tới: giữ kết nối, không trả lời), `http: { ma, n, sau }` (bỏ qua `sau` lượt, n lượt kế: trả mã lỗi HTTP), `ngatKetNoiGiu: true` (đóng mọi kết nối đang giữ),
  * `boLuong: true` (bỏ mọi luồng đang giữ như Turso làm sau ~10 giây rảnh: giao dịch dở bị cuộn lại, lần gọi sau gặp STREAM_EXPIRED),
  * `boLuongKhiThay: chữ` (như `boLuong`, ngay trước lượt đầu tiên có chữ đó — để mất luồng giữa một request),
@@ -62,7 +62,8 @@ function chay(c: Database.Database, s: Cau): { cols: unknown[]; rows: GiaTri[][]
 }
 const loiCua = (e: any) => ({ message: `SQLite error: ${e.message}`, code: e.code ?? 'SQLITE_ERROR' });
 
-const dem = { luot: 0, noi: 0, cau: [] as string[] };
+/** `dau[i]` = vị trí trong `cau` của câu đầu lượt thứ i. */
+const dem = { luot: 0, noi: 0, cau: [] as string[], dau: [] as number[] };
 /** Lô có điều kiện (`batch` / `cursor`): bước không đủ điều kiện → undefined. */
 function chayLo(c: Database.Database, buoc: { condition?: unknown; stmt: Cau }[]): ({ q?: ReturnType<typeof chay>; loi?: ReturnType<typeof loiCua> } | undefined)[] {
   const xong: boolean[] = [];
@@ -136,7 +137,7 @@ const may = http.createServer((q, r) => {
   q.setEncoding('utf8');
   q.on('data', (d) => { than += d; });
   q.on('end', () => {
-    if (q.url === '/dem') { r.end(JSON.stringify({ ...dem })); Object.assign(dem, { luot: 0, noi: 0, cau: [] }); return; }
+    if (q.url === '/dem') { r.end(JSON.stringify({ ...dem })); Object.assign(dem, { luot: 0, noi: 0, cau: [], dau: [] }); return; }
     if (q.url === '/che-do') {
       const m = JSON.parse(than);
       if (m.ngatKetNoiGiu) for (const s of noi) if (s !== q.socket) s.destroy();
@@ -145,7 +146,7 @@ const may = http.createServer((q, r) => {
       r.end('{}');
       return;
     }
-    dem.luot++;
+    dem.luot++; dem.dau.push(dem.cau.length);
     if (cheDo.boLuongKhiThay && than.includes(cheDo.boLuongKhiThay)) { cheDo.boLuongKhiThay = undefined; boLuong(); }
     if (cheDo.ngatKhiNhan) { cheDo.ngatKhiNhan--; q.socket.destroy(); return; }
     if (cheDo.treo) { cheDo.treo--; return; }
