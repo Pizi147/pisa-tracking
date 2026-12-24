@@ -194,7 +194,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
         /* N337: mục theo hạn / theo tuần xong trộn mọi loại — dòng tự ghi tên mục của nó (`ghiMuc`), phần còn lại như trong mục loại việc. */
         const ghiMuc = /^(?:han|xong)-/.test(m.key);
         const mucCua = (x: WorkItem) => (ghiMuc ? mucCuaViec(x) : m.mk);
-        const qua = m.key === 'han-qua';   // số = "n quá hạn" ở đầu trang
+        const qua = m.key === 'han-qua';   // số = "n quá hạn" ở đầu trang (+ dòng theo dõi Báo cáo PH đã qua hạn: Đợt 25 c7)
         const loai = new Map<string, Set<string>>();
         for (const x of m.items) loai.set(mucCua(x), (loai.get(mucCua(x)) ?? new Set()).add(x.group));
         /* GD-1: mục Speaking là việc chung của nhóm GV Speaking — `ChamSpeakingMuc` (một lớp một dòng) khi là việc của MỘT người. CV-1: đếm việc như mục khác (N102). */

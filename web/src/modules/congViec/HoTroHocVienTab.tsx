@@ -64,6 +64,7 @@ import {
   LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
   NHAN_LOAI_VIEC, giaoCuaDong, type PaDangChay, viecGapCuaGv, tabCuaAdmin, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, addDaysIso, coDichLienKetCongViec,
   khoaDongGiao, khopTimViec,
+  quaHanMuc,
 } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -630,7 +631,7 @@ export function HoTroHocVienTab() {
   /* Số đầu mục chỉ từ máy chủ (`locItems`) — dòng giữ chỗ vừa xong chỉ để vẽ. PTA 30/11: đếm ĐÚNG danh sách đang nhìn (cả dòng của người khác); badge / số tab vẫn `cuaBan`. */
   const demMuc = useMemo(() => {
     /* CV-M1 (PTA 02/12): đầu mục đếm cùng đơn vị badge (`donViDem`) — dòng gộp mới không đổi số. */
-    return new Map(chiaTab(dongCuaTab(locItems, tabVe), tabVe).map((m) => { const dv = donViDem(m.items); return [m.key, { n: dv.length, quaHan: dv.filter((x) => x.urgency === 'overdue').length, ganHan: badgeTab(m.items, homNay).ganHan }] as const; }));
+    return new Map(chiaTab(dongCuaTab(locItems, tabVe), tabVe).map((m) => { const dv = donViDem(m.items); return [m.key, { n: dv.length, quaHan: quaHanMuc(m.key, dv, homNay), ganHan: badgeTab(m.items, homNay).ganHan }] as const; }));
   }, [locItems, tabVe, tabTvv, homNay]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // ------------------------------------------------------------------ việc đang mở ở panel (URL `viec`)

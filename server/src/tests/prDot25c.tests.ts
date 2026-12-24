@@ -134,4 +134,14 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
   check('D25c-5c · c5: tin cũ trong sổ "Việc được giao cho bạn: X" chỉ hiện X', () => {
     nhu(chuDong([tin({ loai: 'giao', cua_ban: 1, ten_boi: 'Lan', title: 'Việc được giao cho bạn: Nhập điểm · MB FT01' })], '2026-12-24'), '**Lan** giao bạn | Nhập điểm · MB FT01', 'tin cũ');
   });
+
+  /* ------------------------------------------------------------------ c7 dòng đợt Báo cáo PH đã qua hạn */
+  const d: any = await import('../../../shared/domain/index.ts');
+  check('D25c-7 · c7: dòng theo dõi Báo cáo PH của Admin đã qua hạn nằm ở mục Quá hạn, có số ở đầu mục; số quá hạn đầu trang vẫn không cộng (N234)', () => {
+    const b = (key: string, due: string) => ({ key, group: 'bc_ph_dot', urgency: 'normal', due, studentId: null, mine: true });
+    const ds = [b('bc-dot:1', '2026-12-15'), b('bc-dot:2', '2026-12-24'), b('bc-dot:3', '2026-12-26'), { key: 'v', group: 'mgmt', urgency: 'overdue', due: '2026-12-20', studentId: null, mine: true }];
+    nhu(d.chiaMucHan(ds, '2026-12-24').map((m: any) => [m.key, m.items.map((x: any) => x.key).join(' ')]), [['han-qua', 'v bc-dot:1'], ['han-hom-nay', 'bc-dot:2'], ['han-tuan-nay', 'bc-dot:3']], 'mục');
+    nhu([d.quaHanMuc('han-qua', d.donViDem(ds.slice(0, 1).concat(ds[3])), '2026-12-24'), d.quaHanMuc('van-hanh', d.donViDem(ds), '2026-12-24')], [2, 1], 'số đầu mục');
+    nhu(d.demDongViec(ds, '2026-12-24').quaHan, 1, 'đầu trang');
+  });
 }
