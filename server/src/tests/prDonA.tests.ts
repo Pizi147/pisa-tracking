@@ -323,7 +323,7 @@ export async function runPrDonATests(t: YThucTestKit) {
       ['server/src/classes/lenhChuyen.ts', /chuTuDo\(d\?\.lyDo, 'Lý do', 2000\)/],
       ['server/src/routes/index.ts', /chuTuDo\(req\.body\.lyDo, 'Lý do chuyển lớp', 2000\)/],
       ['server/src/fasttrack/attempts.ts', /chuTuDo\(patch\.note, 'Ghi chú', 2000\)/],
-      ['server/src/platform/accounts.ts', /chuTuDo\(input\.phone, 'Điện thoại', 20\)/],
+      ['server/src/platform/accounts.ts', /run\(docSdt\(input\.phone\), p\.userId\)/],
     ];
     const thieu = phai.filter(([f, re]) => !re.test(docNguon(f))).map(([f, re]) => `${f} ${re}`);
     assert(!thieu.length, `chưa qua chuTuDo:\n${thieu.join('\n')}`);

@@ -128,7 +128,7 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
     if (!moDuocThongBao(n, nav ?? {})) { toast.push('error', t('Mở ở vai gốc (đổi Góc nhìn trong menu tài khoản).')); return; }
     try { await ghiDoc('/notifications/doc-nhieu', ids); } catch { /* đọc chưa ghi được: vẫn mở đúng chỗ — lần sau tin còn chấm */ }
     const den = duongThongBao(n);
-    if (den) navigate(den); else toast.push('info', t('Tin này không có trang để mở.'));
+    if (den) navigate(den);
     onDong();
   };
   /* GD-19: "Đã xem hết" = ĐÚNG các tin đang thấy → Hoàn tác 10 giây bỏ đọc đúng các tin đó. Số trong câu = số dòng. */
@@ -178,7 +178,8 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
     const tick = (e: MouseEvent<HTMLButtonElement>) => { e.currentTarget.closest('li')?.querySelector<HTMLElement>('.tbc-mo')?.focus(); void daXem(chuaXem(d)); };
     return (
       <li key={d.khoa} title={ngayGio(d.luc)} className={`tbc-dong${d.cuaBan ? '' : ' biet'}${d.chuaDoc ? '' : ' doc'}${mo ? ' trai' : ''}`}>
-        <button type="button" className="tbc-mo" aria-expanded={d.traiDuoc ? mo : undefined} aria-label={`${d.chuaDoc ? t('Chưa đọc: ') : ''}${nhanSr}, ${gio}`} onClick={bam}><ThanTin d={d} c={c} /></button>
+        {!d.traiDuoc && !duongThongBao(n) ? <div className="tbc-mo" tabIndex={-1}>{d.chuaDoc && <span className="sr-only">{t('Chưa đọc: ')}</span>}<ThanTin d={d} c={c} /></div>   /* N405 ⑩: tin không có trang thì không bấm được */
+          : <button type="button" className="tbc-mo" aria-expanded={d.traiDuoc ? mo : undefined} aria-label={`${d.chuaDoc ? t('Chưa đọc: ') : ''}${nhanSr}, ${gio}`} onClick={bam}><ThanTin d={d} c={c} /></button>}
         <span aria-hidden className="tbc-p"><time>{gio}</time>{mot && coDd(n) ? <Ic d={IC_DD} className="ic tbc-co" /> : d.chuaDoc && <i className="cham" />}</span>
         <span className="tbc-nut">
           {d.chuaDoc && <button type="button" className="tbc-vuong" aria-label={t('Đã xem: {x}', { x: nhanSr })} title={t('Đã xem')} onClick={tick}><Ic d={IC_CHECK} /></button>}
@@ -187,10 +188,11 @@ export function HopChuong({ onDong }: { onDong: () => void }) {
         {mo && (
           <ul className="tbc-ct">
             {hangTrai(d, homNay).map((h) => {
+              const than = <><b className="ten-hv">{h.ten}</b><span><TungMau chu={h.chu} /></span></>;
               const dd = !mot && h.dau, sr = [h.ten, h.chu].filter(Boolean).join(' · '), g = gioDong(h.luc, homNay);
               return (
                 <li key={h.khoa} title={ngayGio(h.luc)} className={`${trai.moi.has(h.n.id) ? 'moi' : ''}${dd ? ' co-dd' : ''}`}>
-                  <button type="button" className="tbc-ct-mo" aria-label={`${sr}, ${g}`} onClick={() => { void moTin(h.n, h.n.read_at ? [] : [h.n.id]); }}><b className="ten-hv">{h.ten}</b><span><TungMau chu={h.chu} /></span></button>
+                  {duongThongBao(h.n) ? <button type="button" className="tbc-ct-mo" aria-label={`${sr}, ${g}`} onClick={() => { void moTin(h.n, h.n.read_at ? [] : [h.n.id]); }}>{than}</button> : <div className="tbc-ct-mo">{than}</div>}
                   <span aria-hidden className="tbc-g">{dd && coDd(h.n) && <Ic d={IC_DD} className="ic tbc-co" />}<time>{g}</time></span>
                   {dd && nutDd(h.n, sr)}
                 </li>

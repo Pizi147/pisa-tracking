@@ -94,6 +94,11 @@ export const laGanHan = (x: { urgency: string; due?: string | null; choGvSua?: b
 export type DemDongViec = { n: number; quaHan: number; homNay: number; ganHan: number; canLamNgay: number };
 /** N234 PR-C: dòng Admin theo dõi Báo cáo PH (`bc_ph_dot`) — đếm vào số việc, KHÔNG vào quá hạn / gần hạn (Admin không làm thay GV được). */
 export const laTheoDoiBc = (x: { key: string }): boolean => x.key.startsWith('bc-dot:');
+/** Đợt 25 c7: dòng theo dõi đã qua hạn — đứng ở mục "Quá hạn" của Mọi việc, vẫn KHÔNG vào số quá hạn ở badge / đầu trang (N234). */
+const theoDoiQuaHan = (x: { key: string; due?: string | null }, homNay: string): boolean => laTheoDoiBc(x) && !!x.due && x.due.slice(0, 10) < homNay;
+/** Số quá hạn ở đầu một mục (`donViDem`): mục "Quá hạn" đếm cả dòng theo dõi đứng trong nó. */
+export const quaHanMuc = (muc: string, ds: readonly { key: string; urgency: string; due?: string | null }[], homNay: string): number =>
+  ds.filter((x) => x.urgency === 'overdue' || (muc === 'han-qua' && theoDoiQuaHan(x, homNay))).length;
 /** Màu ô Hạn của một dòng việc: dòng chỉ theo dõi không đỏ / vàng (cùng luật đếm ở dưới). */
 export const mucHanDong = (x: { key: string; due?: string | null; gio?: string | null }, homNay: string, gioNay?: string) => (laTheoDoiBc(x) ? 'xa' : mucHan(x.due ?? '', homNay, x.gio, gioNay));
 /** PR-03 (K3-06): dòng "Duyệt hạn" của người giao (`mgmt-han:`) — quyết một đề nghị, không phải việc đang làm: không vào số việc / quá hạn / gần hạn (chuông riêng đã báo). */
@@ -303,7 +308,7 @@ const thuTuMuc = (x: { group: string; key: string }) => MUC_CV.findIndex(([m]) =
 /** N337: chia dòng theo HẠN (cạnh `chiaMucTab` chia theo loại); trong khoảng theo `soSanhDongViec`. Hạn đã qua mà máy chủ không tính quá hạn → Hôm nay (không mất dòng). */
 export function chiaMucHan<T extends ViecGom & { key: string; urgency: string; due?: string | null }>(dong: readonly T[], homNay: string): MucTab<T>[] {
   const khoang = (x: T): string => {
-    if (x.urgency === 'overdue') return 'han-qua';
+    if (x.urgency === 'overdue' || theoDoiQuaHan(x, homNay)) return 'han-qua';
     if (!x.due) return 'han-khong';
     if (x.due.slice(0, 10) <= homNay) return 'han-hom-nay';
     const n = cachTuan(x.due, homNay);

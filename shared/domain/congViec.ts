@@ -370,6 +370,10 @@ export function viecKeTiepVong<T extends { key: string; nhom: string; mine: bool
   return i < 0 ? null : viecKeTiep([...ds.slice(i), ...ds.slice(0, i)], hienTai, duoc);
 }
 
+/** Đợt 25 c6: "Việc tiếp ›" — dòng đang hiện phía sau, rồi dòng phía sau còn ẩn ("Xem thêm", vạch gập), hết nhóm mới vòng lên. */
+export const viecTiepTheo = <T extends { key: string; nhom: string; mine: boolean }>(ds: readonly T[], hienTai: string | null, con: (x: T) => boolean, dangHien: (x: T) => boolean): T | null =>
+  viecKeTiep(ds, hienTai, (x) => con(x) && dangHien(x)) ?? viecKeTiepVong(ds, hienTai, con);
+
 // ====================================================================== OV-15d — lọc người (Của tôi · Của GV · Tất cả)
 
 /** OV-15d (mockup 2 mục 3): trục lọc duy nhất không thấy trên màn là "người". Ba ô đếm từ CÙNG một danh sách: Của tôi + Của GV = Tất cả. */

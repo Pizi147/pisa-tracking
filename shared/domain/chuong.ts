@@ -4,7 +4,7 @@
  * Việc gấp nằm ở Nhắc việc (`chiaNhacViec`). `gomViecChuong` / `gomViecTheoTab` còn là phép đối chiếu "một số mọi nơi" của badge / Công việc.
  */
 import { dich, t } from '../i18n/index.ts';
-import { donViDem, dongNhinThay, laGanHan, laKhan, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
+import { donViDem, dongNhinThay, laDuyetHanVh, laGanHan, laKhan, tabCuaViec, nhanTabCv, TAB_CV, type DongDem } from './tongQuan.ts';
 import { laViecChamCheo } from './gopViec.ts';
 import { ngayTheoGioVN } from './display.ts';
 import { mondayOfDate } from './week.ts';
@@ -91,7 +91,7 @@ export const soViecMoi = (keys: readonly string[], daThay: ReadonlySet<string> |
 /**
  * NHẮC VIỆC (N327 thay nghĩa tab N209 4.1 — mockup `thiet-ke/v51/nhac-viec-han.html`): dòng việc của tôi (DÒNG NHÌN THẤY như trang Công việc, bỏ bài chấm chéo — cùng
  * tập đếm của badge) chia ba mục: Hôm nay (chưa qua giờ) · Muộn (quá hạn, kể cả qua giờ) · Sắp tới (từ mai tới ngày thứ 7 tính cả hôm nay; Khẩn / bị trả lại hạn xa hơn
- * hoặc không hạn cũng ở đây). Tab Quan trọng = cả ba mục. `n` = số trên nút = Hôm nay + Muộn. Nguồn: bản `/my-work` App đã tải (0 request thêm).
+ * hoặc không hạn cũng ở đây). Tab Quan trọng = cả ba mục. `n` = số trên nút = Hôm nay + Muộn, đếm như Công việc (`demNhacViec`). Nguồn: bản `/my-work` App đã tải (0 request thêm).
  */
 export type DongNhacViec = Omit<DongDem, 'con'> & { mine: boolean; due?: string | null; gio?: string | null; khan?: boolean; group: string; loaiBaoPh?: string | null; nguoiTra?: string | null; con?: readonly DongNhacViec[] | null };
 export const laBiTraLai = (d: { group: string; nguoiTra?: string | null; con?: readonly { group: string; nguoiTra?: string | null }[] | null }): boolean =>
@@ -100,17 +100,21 @@ export type MucNhacViec = 'nay' | 'muon' | 'toi';
 export const MUC_NHAC_VIEC: readonly MucNhacViec[] = ['nay', 'muon', 'toi'];
 /** Hạn sớm trước (tính cả giờ), cùng hạn → Khẩn trước (web xếp lại sau khi chen dòng "✓ Xong"). */
 export const xepNhacViec = <T extends DongNhacViec>(ds: T[]): T[] => ds.sort((a, b) => soHanGio(a.due, a.gio, b.due, b.gio) || Number(laKhan(b)) - Number(laKhan(a)));
+/** Đợt 25 c8: số của một mục — cùng đơn vị với `demDongViec` (dòng gộp nhiều HV đếm từng việc của nó, "Duyệt hạn" không đếm). */
+export const demNhacViec = (muc: MucNhacViec, ds: readonly DongNhacViec[]): number =>
+  donViDem(ds).filter((x) => !laDuyetHanVh(x) && (muc === 'toi' || x.urgency === 'overdue' || x.urgency === 'today')).length;
 export function chiaNhacViec<T extends DongNhacViec>(dong: readonly T[], homNay: string, gioNay: string): Record<MucNhacViec, T[]> & { n: number } {
   const ra: Record<MucNhacViec, T[]> = { nay: [], muon: [], toi: [] };
   const tuan = homNay && addDaysIso(homNay, 6);
-  for (const d of dongNhinThay(dongCuaToi(dong))) {
+  /* Dòng gộp đếm MỘT (PA của một HV) thì hiện một dòng như Công việc. */
+  for (const d of dongCuaToi(dong).flatMap((x) => (donViDem([x]).length === 1 ? [x] : dongNhinThay([x])))) {
     if (laViecChamCheo(d) || !(d.mine || (d.con as readonly T[] | null | undefined)?.some((c) => c.mine))) continue;
     if (d.urgency === 'overdue' || (d.urgency === 'today' && daQuaHan(d.due, d.gio, homNay, gioNay))) ra.muon.push(d);
     else if (d.urgency === 'today') ra.nay.push(d);
     else if ((!!d.due && d.due > homNay && d.due <= tuan) || laKhan(d) || laBiTraLai(d)) ra.toi.push(d);
   }
   for (const m of MUC_NHAC_VIEC) xepNhacViec(ra[m]);
-  return { ...ra, n: ra.nay.length + ra.muon.length };
+  return { ...ra, n: demNhacViec('nay', ra.nay) + demNhacViec('muon', ra.muon) };
 }
 /** Tên nhóm trong khung = tên loại việc; Trao đổi với PH ghi rõ về việc gì (`loaiBaoPh`). */
 const TEN_BAO_PH: Record<LoaiBaoPh, string> = {

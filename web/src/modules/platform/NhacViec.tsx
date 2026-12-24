@@ -13,7 +13,7 @@ import { PanelViec } from '../congViec/PanelViec.tsx';
 import { duongDoiTrang, lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { IC_DONG, ThanTin, chuCau } from './HopChuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { MUC_NHAC_VIEC, cauDong, chiaNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan,
+import { MUC_NHAC_VIEC, cauDong, chiaNhacViec, demNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan,
   type DemYeuCau, type DongTin, type MucNhacViec, type TinHien } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -92,7 +92,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
     for (const [k, x] of xong) if (!con.has(k)) ra[x.muc].push(x.it);
     return ra;
   }, [chia, xong]);
-  const so = (m: MucNhacViec) => muc[m].filter((x) => !xong.has(x.key)).length + duyet[m];
+  const so = (m: MucNhacViec) => demNhacViec(m, muc[m].filter((x) => !xong.has(x.key))) + duyet[m];
 
   const moHop = () => {
     setTab('qt'); setMo(true);
@@ -147,7 +147,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
     setPu(null);
     try { await api.post('/notifications/doc-nhieu', { ids: d.ds.map((n) => n.id) }); } catch { /* chưa ghi đọc được: vẫn mở — tin còn chấm ở chuông */ }
     const den = duongThongBao(d.ds[0]);
-    if (den) navigate(den); else toast.push('info', t('Tin này không có trang để mở.'));
+    if (den) navigate(den);
   };
 
   if (!nav?.work || !dong) return null;
@@ -166,6 +166,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
           onKeyDown={(e) => { if (e.key === 'Escape') setPu(null); }}>
           {pu.ds.map((d) => {
             const c = cauDong(d, homNay, gioNay);
+            if (!d.traiDuoc && !duongThongBao(d.ds[0])) return <div key={d.khoa} className="tbc-mo"><ThanTin d={d} c={c} gon={pu.ds.length > 1} /></div>;
             return <button key={d.khoa} type="button" className="tbc-mo" aria-label={chuCau(c)} onClick={() => { void moTin(d); }}><ThanTin d={d} c={c} gon={pu.ds.length > 1} /></button>;
           })}
           {pu.them > 0 && <button type="button" className="tbc-nut-chu" onClick={moChuong}>{t('+{n} tin nữa', { n: pu.them })}</button>}

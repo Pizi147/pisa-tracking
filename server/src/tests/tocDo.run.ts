@@ -1786,7 +1786,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL toi 22fa3e9420b8585f · QL tat-ca 920d38e0cbd95373 · QT tat-ca 8e06c3ecae91e7a0 · QT tat-ca cn 95cb87e54dc6abd9.
        Gộp PR-87 / PR-90 (9d551a964): đảo lại đúng dòng đó trong bản build → cả 11 băm trùng băm của 9d551a964 (tocDo EXIT 0).
        Trước (9d551a964): QL tat-ca a5a74b9e6b351c06 · QT tat-ca cd95bce48da8b8ab · QT tat-ca cn be3331ec2f160c2e (QL toi như trên) */
-    'QL toi': '0947db62e767fc33', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'd31b8b49adf35079', 'GVBM toi': '3a463a4a6dceec98',
+    'QL toi': '0947db62e767fc33', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': '72bba65396687d20', 'GVBM toi': '8467f29696af5696',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1830,8 +1830,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Đã so JSON ×3 mã trước ↔ sau, 11 góc: lệch CHỈ chuỗi `key` đó (QT tat-ca 5 dòng, QL tat-ca / QT tat-ca cn 2, GVCN / GVCN_THUONG / QL gvcn / GVS 1).
        Ghép main 9a04a7a93 (PR-54): bỏ đuôi `|h` trong bản build → cả 7 băm trùng băm main. Trước (main PR-54): GVCN toi / GVCN_THUONG toi 818d9f563774b4a3 · QL tat-ca fc45df613fbfb342 ·
        QT tat-ca 0d2f7612d562f363 · QT tat-ca cn 579f7ffe6cc7b8e5 · QL gvcn 259a0fca8faf2ea9 · GVS toi 787910c316c72e1e (GVCN toi thay tại chỗ ở dòng băm phía trên) */
-    'GVCN_THUONG toi': 'd31b8b49adf35079', 'ADMIN toi': 'b249f99fb980e078', 'QL tat-ca': '8d10aa085244b246', 'QT tat-ca': '0ff73604e262c24e',
-    'QT tat-ca cn': '14487c65b762e2d7', 'QL gvcn': '85b803325c798da8', 'GVS toi': 'd02869aa33b8cbaa',
+    'GVCN_THUONG toi': '72bba65396687d20', 'ADMIN toi': 'b249f99fb980e078', 'QL tat-ca': '8aeb53e23539bd2e', 'QT tat-ca': '7087ba02edfbc09e',
+    'QT tat-ca cn': 'e7dabe931f8e5aa7', 'QL gvcn': '6568147263df6ff6', 'GVS toi': '34134c7daaab3fbc',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).
@@ -1892,6 +1892,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        `nhomChuyenLop` thêm `tuan`, `huy`. Đã so JSON ×3 trước ↔ sau, 11 góc: cùng việc, dòng không đổi khoá giữ nguyên thứ tự; ngoài hai trường đó chỉ `dong` và số dòng trong `summary` đổi.
        Trước: QL toi 37000fc9f67937b7 · GVCN toi a5c9dd50f113f2e8 · GVCN_THUONG toi a5c9dd50f113f2e8 · QL tat-ca 9073c295bada48a6 · QT tat-ca aef43bf092dd021a · QT tat-ca cn cf17ffc2f7a3c4a9 · QL gvcn 41b504560ed20607 */
     /* Đợt 24c (N401 ⑧): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý CHỈ `tieuDe` việc BPXL "Nhận thông tin · Chuyển lớp · …" → "Chuyển lớp · …" (so JSON main 421024cd5, 11 góc; thay ngược chữ này thì trùng). Trước: QL tat-ca 3d70c535bc92db3b · QT tat-ca 49e74d914124d4ca · QT tat-ca cn 42ea0b25c6a768e7 */
+    /* Đợt 25c (c5): chụp lại 8 băm (QL / QT / ADMIN toi giữ) — đổi CÓ CHỦ Ý CHỈ thêm `luotNhan` ("MT1, MT4") ở dòng Nhập điểm, để tin giao bài chấm nêu lượt. Đã kiểm: bỏ trường đó trong bản build → cả 11 băm trùng ảnh trước.
+       Trước: GVCN toi d31b8b49adf35079 · GVBM toi 3a463a4a6dceec98 · GVCN_THUONG toi d31b8b49adf35079 · QL tat-ca 8d10aa085244b246 · QT tat-ca 0ff73604e262c24e · QT tat-ca cn 14487c65b762e2d7 · QL gvcn 85b803325c798da8 · GVS toi d02869aa33b8cbaa */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
