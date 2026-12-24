@@ -47,3 +47,13 @@ Bảng: `DL.lops` (38: 36 đang học, 2 đã kết thúc) `hvs` (244 đang họ
 
 ## Tự kiểm trước khi đẩy
 `node thiet-ke/v72/thu.mjs <mã> --bam --anh <thư mục ngoài kho>` (thêm `--vai tvv --lop ft --rong 1440` để nhanh). Rồi `kiem.mjs … --tu 1280 --bo 63,19`. Một trình duyệt một lúc.
+
+## Màn hiện nay (`pa=hien-trang`)
+
+35 màn chụp từ web chạy trên dữ liệu giả của `DL`, HTML + CSS tĩnh, danh sách ở `nen/hien-trang/muc-luc.js`. Không bấm được bên trong; đổi màn bằng hàng nút phía trên.
+Link: `index.html#trang=lop&pa=hien-trang&vai=gv&lop=ft&tab=y-thuc`. `trang`: lop, ds, lt, pc · `vai`: gv, tvv, leader (vai khác lấy vai gần nhất) · `tab`: trống, tien-do, y-thuc, phan-tich, bao-cao, cuoi-khoa, hoc-vien (lớp đã kết thúc), sos, mo-lop.
+Điểm, Target, ngày thi, GV trùng `DL`. SOS, Case, số việc do máy chủ tự tính theo luật nên số việc trên màn cũ có thể khác `DL.viec`: khi so sánh, lấy số lần bấm và cách trình bày, đừng so số việc.
+
+## Nhúng ở trang khác thư mục
+
+Đặt `window.V72_GOC` (đường tới `v72/`) trước `nen/nap.js`. `window.V72_KHONG_GAN = true` thì tự gọi `KHUNG.gan(ô)` sau `await V72_SAN_SANG`.
