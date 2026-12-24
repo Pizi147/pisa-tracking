@@ -10630,6 +10630,8 @@ await runPrDot24bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, dm:
 /* Đợt 16a (N374): mỗi HV một dòng, link khoá gộp cũ, số đếm. */
 const { runPrDot16aTests } = bocTep('prDot16a', await import('./prDot16a.tests.ts'));
 await runPrDot16aTests({ check, assert, conn, P, TODAY, addDays } as any);
+const { runPrDot25cTests } = bocTep('prDot25c', await import('./prDot25c.tests.ts'));
+await runPrDot25cTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays } as any);
 /* Đợt 26 (N410): ghi vắng bằng dấu "-", một cách cho mọi lớp. */
 const { runDot26VangTests } = bocTep('dot26Vang', await import('./dot26Vang.tests.ts'));
 await runDot26VangTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);

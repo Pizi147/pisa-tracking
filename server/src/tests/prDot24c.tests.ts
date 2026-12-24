@@ -295,7 +295,7 @@ export async function runPrDot24cTests(t: { check: any; checkAsync: any; assert:
     doi(C, B, true); nhu(tin(), mot, 'Hoàn tác B → C');
     doi(B, C); chay(`UPDATE notifications SET read_at = ? WHERE user_id = ? AND dedup_key GLOB 'ghi-de:*'`, NOW, C);
     doi(C, B, true); const ba = tin();
-    assert(ba.length === 3 && ba[0] === mot[0] && ba[1].endsWith('[đã đọc]') && ba[2].startsWith(`${C}: Việc chuyển sang`), `C đã đọc: ${JSON.stringify(ba)}`);
+    assert(ba.length === 3 && ba[0] === mot[0] && ba[1].endsWith('[đã đọc]') && ba[2].startsWith(`${C}: Đã hoàn tác giao việc · `), `C đã đọc: ${JSON.stringify(ba)}`);
     doi(B, null); assert(tin().length === 4, `Về mặc định bằng tay: ${JSON.stringify(tin())}`);
     /* Lượt cuối không phải lượt đang hoàn tác (người khác đổi C → B sau đó): tin của lượt đó giữ. */
     doi(null, C); doi(C, B); const truoc = tin(); doi(B, null, true);

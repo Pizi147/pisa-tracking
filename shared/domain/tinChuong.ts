@@ -20,6 +20,13 @@ export type TinDoc = {
   hv: { id: number; ten: string }[] | null;
 };
 
+/** Đợt 25c (N405 ⑩): câu của tin khi việc bị rút lại — một chỗ cho việc tính lúc đọc (`ghiDe.ts`), việc giao tay và xoá việc (`mgmttasks.ts`); cùng chữ `hoanTacGiao` (`giaoViec.ts`). */
+export const tinRutViec = {
+  hoanTac: (viec: string) => `Đã hoàn tác giao việc · ${viec}`,
+  veLai: (viec: string) => `Việc về lại bạn · ${viec}`,
+  xoa: (ai: string, viec: string) => `${ai} đã xoá việc · ${viec}`,
+};
+
 export type TinXep = {
   kind: string; dedupKey: string; title: string; body?: string | null;
   /** null = tin cũ, chưa ghi nhóm. */

@@ -2,7 +2,7 @@
 
 Mục tiêu: sửa hết lỗi của lượt bấm thử chung 24/12 cùng các mục dồn lại từ đêm 24/12, trong ba PR không chạm tệp của nhau.
 
-Trạng thái: Q1–Q8 ĐÃ DUYỆT (N407, N408). Ba phiên 25a, 25b, 25c đang chạy, làm đủ mọi việc trong bảng.
+Trạng thái: Q1–Q8 ĐÃ DUYỆT (N407, N408). 25c XONG, vào main (#3387). 25a, 25b đang chạy, làm đủ mọi việc trong bảng.
 
 Nguồn: N405, N406, N407 (`grep -n "^| N40[567] " plan.md`) · mục 27–34 ở `../2026-12-24-loi-gom-dem/ke-hoach.md` · bốn báo cáo bấm thử (tóm tắt ở tệp này; ảnh có tên HV nên chỉ nằm trên máy Phong).
 
@@ -84,7 +84,7 @@ Nhánh `claude/dot-25c-cong-viec-chuong`, chạy trên cloud.
 | c4 | Tin giao việc có giờ chỉ ghi "hạn hôm nay" | Có giờ thì ghi giờ | `cauTin.ts`, nơi dựng tin |
 | c5 | Tin giao bài chấm và Báo cáo PH lặp "Việc được giao cho bạn", thiếu MT, tuần, kỹ năng, hạn | Một câu, đủ các ý đó | `ghiDe.ts`, `cauTin.ts` |
 | c6 | "Việc tiếp ›" ở dòng cuối đang hiện thì nhảy lên đầu | Đi tới dòng kế phía sau, kể cả dòng sau "Xem thêm"; hết nhóm mới vòng lên | `web/src/modules/congViec/HoTroHocVienTab.tsx` (`keTiep`) |
-| c7 | Admin: nhóm "Hôm nay" có dòng hạn 15/12 | Quá hạn thì vào Quá hạn | `server/src/classes/theoDoiBcPh.ts`, `server/src/worklist/mywork.ts` khoảng 2024 |
+| c7 | Admin: nhóm "Hôm nay" có dòng hạn 15/12 | Quá hạn thì vào Quá hạn. Số đầu trang vẫn không cộng dòng theo dõi (N234), chủ SP 24/12: "Giữ hai số như vậy" | `server/src/classes/theoDoiBcPh.ts`, `server/src/worklist/mywork.ts` khoảng 2024 |
 | c8 | Nhắc việc ghi 32, Công việc ghi 39 quá hạn (TVV) | Tìm cách đếm hai bên rồi dùng một cách | nút Nhắc việc |
 | c9 | Tổng quan 291 quá hạn, Công việc 304 (Head) | Đếm lại 13 việc lệch. Đúng là việc quản lý và chấm chéo thì giữ (luật 17/12, `tongQuanVai.ts:23`); khác thì báo PTA | chỉ đọc |
 | c10 | Dòng Chuyển lớp hai tuần ghi "W3 SEP · vào , W4 SEP" (mục 28); dòng Báo cáo PH trống dòng tên (mục 32); việc tay không gắn HV bị cắt tên | Chữ liền, không dòng trống, tên đủ | `DanhSachViec.tsx` |
