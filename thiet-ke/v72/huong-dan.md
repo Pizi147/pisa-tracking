@@ -39,7 +39,7 @@ Nhìn: Học thuật và Phối hợp của từng HV cạnh nhau. Lệch nhịp
 Nhìn: Tích HV là thanh thao tác hiện ra. Lưu xong có Hoàn tác, không hỏi lại. Bấm: Tích ba HV → Chuyển lớp → Chọn lớp đầu tiên → Chuyển → Hoàn tác. **Cần duyệt:** Đổi luật L2: bỏ hộp hỏi lại.
 
 **13. Cuối khoá lớp thường** (Leader), phút 14
-Nhìn: Bước tiếp và lớp mới điền sẵn theo điểm. Điểm, Case, vi phạm nằm cùng dòng làm căn cứ. Bấm: Chốt một HV → Chốt các HV đủ căn cứ. **Cần duyệt:** Điền sẵn, Leader chỉ sửa HV khác thường.
+Nhìn: Bước tiếp và lớp mới điền sẵn theo điểm. Điểm, Case, vi phạm nằm cùng dòng làm căn cứ. Bấm: Chốt một HV → Chọn các HV đủ căn cứ → Chốt các HV đó. **Cần duyệt:** Điền sẵn, Leader chỉ sửa HV khác thường.
 
 **14. Lớp đã kết thúc** (Leader), phút 15
 Nhìn: Kết quả cả lớp ở trên, từng HV ở dưới. HV đã chuyển lớp không chiếm dòng. Bấm: Xem lớp thường đã kết thúc. **Cần duyệt:** Lớp FT và lớp thường dùng chung một khung Tổng kết.
@@ -78,6 +78,7 @@ Nhìn: Sáu chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. C�
 1. **Leader gồm những ai?** Bản này tính Head, Lead TVV và Giám đốc chi nhánh. Cả ba mở cùng màn, đổi được sang Học thuật hoặc Kinh doanh.
 2. **Leader mở lớp ra thấy mặt nào trước?** Đề xuất: Head thấy Học thuật, Lead TVV thấy Kinh doanh, Giám đốc chi nhánh thấy cả hai.
 3. **Tỷ lệ đạt của lớp đếm những HV nào?** Bản này giữ luật nay: chỉ đếm HV đủ điểm mọi kỹ năng. Nên có lúc bảng hiện 5 HV dưới kỳ vọng mà tỷ lệ là 11/14.
-4. **Lấy bản nào làm bản chính để dựng lên web?** Đề xuất: bản Đề xuất, sửa theo những chỗ bạn chọn khác ở trên.
+4. **SOS 3 chưa có PA có tính là việc gấp không?** Bản này xếp vào Nên làm, SOS nặng đứng trước. Tính là gấp thì các HV này lên nhóm Cần làm.
+5. **Lấy bản nào làm bản chính để dựng lên web?** Đề xuất: bản Đề xuất, sửa theo những chỗ bạn chọn khác ở trên.
 
 Chọn xong ở `so-sanh.html`, bấm **Chép lựa chọn** rồi dán vào khung chat.
