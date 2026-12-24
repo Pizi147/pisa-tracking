@@ -33,7 +33,7 @@ export function ChipMon({ skill, skills }: { skill: string | null; /** N82: nhi�
 }
 
 /* Lưới theo khung (viết đủ chữ — Tailwind chỉ sinh CSS cho tên lớp thấy trong mã). */
-const LUOI_HV = '[@container(min-width:1220px)]:grid [@container(min-width:1220px)]:grid-cols-[200px_minmax(0,1fr)_232px_330px_180px]';
+const LUOI_HV = '[@container(min-width:1220px)]:grid [@container(min-width:1220px)]:grid-cols-[260px_minmax(0,1fr)_232px_330px_180px]';
 const LUOI_EM = '[@container(min-width:1220px)]:grid [@container(min-width:1220px)]:grid-cols-[minmax(0,1fr)_250px_380px_190px]';
 
 /** Đầu cột (chỉ khung rộng) — tab HV. Không số (chủ SP 12/11). */
@@ -282,13 +282,13 @@ export function DauCotEm({ ph, khongHv = false }: { ph?: ReactNode; /** Hồ sơ
 
 /** Khối một em (em còn bước chưa xong): ô Học viên đứng cả khối, các lần xếp dọc, `cuoi` = thanh lịch sử + lịch sử mở. `mo` = mở từ việc / thông báo. */
 /**
- * v31 a1 (`.khoi-em`): MỘT khối mỗi HV — cột Học viên 200 px (tên · chip bậc · "Lịch sử · n") | các dòng `DongYt31` (khung đo riêng); lịch sử mở dưới dòng.
+ * v31 a1 (`.khoi-em`): MỘT khối mỗi HV — cột Học viên 260 px (tên · chip bậc · "Lịch sử · n") | các dòng `DongYt31` (khung đo riêng); lịch sử mở dưới dòng.
  * < 900 px khung: xếp dọc. `gon`: HV không còn gì chờ (một dòng "✓ …").
  */
 export function KhoiEm({ id, ten, hv, mo, gon = false, children, cuoi }: { id: string; ten: string; hv: ReactNode; mo?: boolean; gon?: boolean; children: ReactNode; cuoi?: ReactNode }) {
   return (
     <article id={id} aria-label={ten}
-      className={`scroll-mt-24 overflow-hidden rounded-khung border [@container(min-width:900px)]:grid [@container(min-width:900px)]:grid-cols-[200px_minmax(0,1fr)] ${mo ? 'border-[color:var(--accent)] shadow-[0_0_0_1px_var(--accent)]' : ''}`}
+      className={`scroll-mt-24 overflow-hidden rounded-khung border [@container(min-width:900px)]:grid [@container(min-width:900px)]:grid-cols-[260px_minmax(0,1fr)] ${mo ? 'border-[color:var(--accent)] shadow-[0_0_0_1px_var(--accent)]' : ''}`}
       style={{ ...(mo ? {} : { borderColor: 'var(--line)' }), background: 'var(--surface)' }}>
       <div className={`min-w-0 px-4 max-sm:px-3 ${gon ? 'py-2.5' : 'py-3'}`}>{hv}</div>
       <div className="min-w-0 [container-type:inline-size]">{children}{cuoi}</div>

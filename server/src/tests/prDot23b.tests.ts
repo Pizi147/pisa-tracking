@@ -7,7 +7,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 export async function runPrDot23bTests(t: YThucTestKit) {
   const { check, assert } = t as any;
   console.log('\nĐợt 23b · chuông: gộp dòng, câu, giờ');
-  const { gopTin, cauDong, hangTrai, gioDong }: any = await import('../../../shared/domain/index.ts');
+  const { gopTin, cauDong, hangTrai, gioDong, lopGon }: any = await import('../../../shared/domain/index.ts');
   const NAY = '2026-12-24', GIO = '09:35';
   let so = 0;
   const tin = (o: Record<string, unknown>): any => ({
@@ -102,7 +102,8 @@ export async function runPrDot23bTests(t: YThucTestKit) {
   bang('tra_lai', [cb('tra_lai', { ...HAN, ...MQ, kind: 'tra_lai_vi_pham', lop: 'FT 118', han: '2026-12-26', title: 'Vi phạm bị trả lại · Trần Gia Hân · hạn 26/12', body: 'Bổ sung bằng chứng' })], '**Minh Quân** trả lại vi phạm | Trần Gia Hân | FT 118 · hạn 26/12/26 | «Bổ sung bằng chứng»', 'quay/do');
   bang('da_sua_vp', [cb('da_sua_vp', { ...HAN, ...LP, kind: 'tra_lai_vi_pham', title: 'GV đã sửa · Trần Gia Hân · Lan Phương', body: 'Không nộp BTVN' })], '**Lan Phương** đã sửa vi phạm | Trần Gia Hân |  | «Không nộp BTVN»', 'xong/la');
   bang('da_sua_vp, đã xoá', [cb('da_sua_vp', { ...HAN, ...LP, kind: 'tra_lai_vi_pham', title: 'GV đã xoá vi phạm · Trần Gia Hân' })], '**Lan Phương** đã xoá vi phạm | Trần Gia Hân');
-  bang('sos', [cb('sos', { ...TUNG, kind: 'sos', lop: 'FT 118', han: '2026-12-23', title: 'SOS 1 · Đỗ Thanh Tùng', body: 'MT3' })], 'SOS 1 | Đỗ Thanh Tùng | FT 118 · MT3 · hạn 23/12/26(qua)', 'tam_giac/do');
+  bang('sos', [cb('sos', { ...TUNG, kind: 'sos', lop: 'FT 118', han: '2026-12-23', title: 'SOS 1 · Đỗ Thanh Tùng', body: 'MT3' })], '**SOS 1** | Đỗ Thanh Tùng | FT 118 · MT3 · hạn 23/12/26(qua)', 'tam_giac/do');
+  bang('sos không có mức: câu không đậm', [cb('sos', { ...TUNG, kind: 'sos', title: 'Xác nhận Case Writing · Đỗ Thanh Tùng' })], 'Xác nhận Case Writing | Đỗ Thanh Tùng');
   bang('xu_ly_vp', [cb('xu_ly_vp', { ...HAN, ...LP, kind: 'discipline', title: 'Yêu cầu xử lý · Trần Gia Hân · BTVN · Lan Phương ghi · trước 26/12/2026' })], 'Cần xử lý vi phạm | BTVN · Trần Gia Hân | Lan Phương · hạn 26/12/26', 'tam_giac/do');
   bang('head_duyet', [cb('head_duyet', { ...HAN, kind: 'yt_da_duyet', han: '2026-12-28', title: 'Head đã duyệt Report 1 · Trần Gia Hân · ghi "Đã thực hiện"' })], 'Head đã duyệt | RP 1.1 · Trần Gia Hân | hạn 28/12/26', 'xong/la');
   bang('tinh_hinh hỏi', [cb('tinh_hinh', { ...HAN, ...TH, title: 'TVV hỏi tình hình học tập · Trần Gia Hân · hạn 26/12' })], '**Thu Hà** hỏi tình hình học tập | Trần Gia Hân | hạn 26/12/26', 'hoi/nhan');
@@ -178,6 +179,15 @@ export async function runPrDot23bTests(t: YThucTestKit) {
       assert(ca && !/undefined|null|NaN|\{/.test(ca) && c.bieuTuong, `${loai}/${cua_ban}/${kind}: "${ca}"`);
       assert(JSON.stringify([c.dau, c.viec]).includes('Một tin cũ') || !d.cuaBan || ['sap_nhan', 'chuyen_luot'].includes(loai), `${loai}/${cua_ban}: mất chữ của tin ("${ca}" · ${c.viec})`);
     }
+  });
+
+  check('B1 (N429) lopGon · nhiều tin cùng hiện: mã lớp sau dòng nhỏ; nhiều lớp hoặc câu đã có lớp thì không', () => {
+    const lop = (ds: any[]) => { const [d] = gopTin(ds, true); return lopGon(d, cauDong(d, NAY, GIO)); };
+    const sos = (h: any, o = {}) => cb('sos', { ...h, kind: 'sos', lop: 'FT 118', title: `SOS 3 · ${h.ten_hv}`, ...o });
+    assert(lop([sos(TUNG)]) === 'FT 118', `SOS một HV: ${lop([sos(TUNG)])}`);
+    assert(lop([sos(TUNG, { lop: null })]) === null, 'tin không có lớp');
+    assert(lop([ph(HAN), ph(LONG, { lop: 'FT 118' })]) === null, 'tin gộp hai lớp');
+    assert(lop([tin({ lop: 'FT 118', title: 'Phân công FT 118 đã đổi' })]) === null, 'câu đã có mã lớp');
   });
 
   // ---------------------------------------------------------------- hàng khi trải, giờ

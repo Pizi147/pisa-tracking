@@ -596,7 +596,7 @@ export default function StudentDetailPage() {
               TÊN KHỐI GỌI ĐÚNG THEO CHƯƠNG TRÌNH (mục 7.11): lớp thường là "Kết quả Test" (cuối tab). FT: bảng Mock Test nay ở chỗ chart khi chọn Overall (UI-CHART-D).
             */}
             {cy.ratio && (
-              <section className="card hs-the" aria-label={t('Kết quả Test')}>
+              <section className="card hs-the hs-test" aria-label={t('Kết quả Test')}>
                 <div className="hs-the-dau"><h2>{t('Kết quả Test')}</h2></div>
                 {data.attempts.length === 0 ? (
                   <Empty title={t('Chưa có lượt đánh giá nào trong lộ trình này')} />
@@ -621,7 +621,7 @@ export default function StudentDetailPage() {
                 lopQua={data.enrollments ?? []} loTrinhs={data.cycles ?? [cy]} homNay={homNay} ketThuc={data.status === 'finished' ? data.finishedAt ?? null : null} tamDung={data.dauHoSo?.thongTin?.khoangDung}
                 yThuc={yThuc.data} xemYt={xemYt} khongXemCase={!!(data.bangKyNang as { khongXemCase?: true } | undefined)?.khongXemCase} dongLt={gLt} buocTiep={data.buocTiep}
                 nhapDiem={nhapThi} onNhapDiem={() => setViecQuanLy('outcome')} onTongKet={cy.route || (gLt && !gLt.dangHoc) ? () => moTongKet(cy.id) : undefined} onBuocTiep={() => moBuocTiep(cy.id)}
-                onMoCase={(caseId) => setOpenCase({ caseId })} onDoi={daLamViec} ketQuaMt={(a) => <KetQuaMt a={a} />} ketQuaThi={(th) => <KetQuaThi th={th} />} />}
+                onMoCase={(caseId) => setOpenCase({ caseId })} onDoi={daLamViec} thiODau={!laCu && !!tt?.thiIelts} ketQuaMt={(a) => <KetQuaMt a={a} />} ketQuaThi={(th) => <KetQuaThi th={th} />} />}
             <LopDaHoc studentId={data.id} onChon={(c) => { const x = ((data.cycles ?? []) as LoTrinhHs[]).find((l) => (l.startedAt ?? '') <= (c.den ?? '9999') && (!l.endedAt || l.endedAt >= c.tu)); if (x) chonLt(x.id); }} />
           </>
         )}
@@ -722,16 +722,15 @@ function NhanDot({ a, ct = null }: {
   );
 }
 
-/** Dưới bảng Mock Test / Kết quả Test: Target đã đổi · kết luận lộ trình · chưa ghi điểm đầu vào (giữ nguyên chữ cũ). */
+/** Dưới bảng Mock Test / Kết quả Test: Target đổi (lần gần nhất) · kết luận lộ trình · chưa ghi điểm đầu vào (giữ nguyên chữ cũ). */
 function GhiChuLoTrinh({ cy, homNay }: { cy: any; homNay: string | null }) {
   return (
     <div>
       {cy.targetRevisions.length > 0 && (
         <p className="text-xs text-slate-500 mt-2 mb-0">
-          {t('Target đã đổi {n} lần — lần gần nhất {tuan}:', { n: cy.targetRevisions.length, tuan: tuanLich(cy.targetRevisions[0].effectiveFrom, homNay) })}
+          {t('Target đổi {tuan}:', { tuan: tuanLich(cy.targetRevisions[0].effectiveFrom, homNay) })}
           {' '}<TargetText band={cy.targetRevisions[0].oldTarget} kck={cy.targetRevisions[0].oldKck} kyThi={cy.kyThi} /> → <TargetText band={cy.targetRevisions[0].newTarget} kck={cy.targetRevisions[0].newKck} kyThi={cy.kyThi} />
-          {cy.targetRevisions[0].reason && ` (${cy.targetRevisions[0].reason})`}.
-          {' '}{t('Các lượt đã chốt vẫn giữ kỳ vọng tính theo Target lúc đó.')}
+          {cy.targetRevisions[0].reason && ` (${cy.targetRevisions[0].reason})`}
         </p>
       )}
       {cy.outcome && (

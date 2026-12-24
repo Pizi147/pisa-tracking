@@ -25,6 +25,7 @@ export default {
     /* PR-TB3 B2: lớp `.c` (chấm dòng tin) + biến `tb` (`!tb.data`) của hộp chuông trùng phủ định JS. */ '!c', '!tb',
     /* N126 ② (KC-2): .vb.sua (ô đang sửa) · biến `link` của ô soạn trùng phủ định JS. */ '!sua', '!link',
     /* Vi phạm bộ B: biến `tl` (trả lại) của dòng vi phạm trùng phủ định JS. */ '!tl',
+    /* N428: lớp `.tbc-cau b.sos` (chữ SOS đỏ ở tin và chuông) trùng phủ định JS. */ '!sos',
     /* N223: lớp thẻ nội dung (.nd.bo · .nd-m.lop) + biến `tron` trùng phủ định JS. */ '!bo', '!lop', '!tron',
     /* N234 PR-C: lớp panel theo dõi BC (.tien .lon · .l1 .gvcn · .thieu-ds .phan / .em) trùng phủ định JS. */ '!lon', '!gvcn', '!phan', '!em',
     /* N349: lớp `.vang` (số vàng), `.nv-dong .l` / `.nv-dong.tay` (khung Nhắc việc) trùng phủ định JS. */ '!vang', '!l', '!tay', '!vua',

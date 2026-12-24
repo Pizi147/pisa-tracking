@@ -17,7 +17,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { anGoiY, batDay, daAnGoiY, useDayTin } from '../../lib/dayTin.ts';
 import {
-  NHAN_NHOM_NGAY, cauDong, duongThongBao, gioDong, gopTin, hangTrai, moDuocThongBao, nhomNgayTin, thoiGianThongBao,
+  NHAN_NHOM_NGAY, cauDong, duongThongBao, gioDong, gopTin, hangTrai, lopGon, moDuocThongBao, nhomNgayTin, thoiGianThongBao,
   type BieuTuongTin, type CauTin, type DongTin, type DongViecChuong, type NhomNgayTin, type TinHien } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -53,19 +53,19 @@ const IC_TIN: Record<BieuTuongTin, string> = {
 /** Chữ của một dòng cho trình đọc màn hình. */
 export const chuCau = (c: CauTin) => [c.dau.map((x) => x.chu).join(''), c.viec, ...c.duoi.map((x) => x.chu), c.loiNhan && dich(c.loiNhan)].filter(Boolean).join(' · ');
 
-/** Dấu "·" đi theo mẩu trước; tên việc chỉ xuống dòng ở dấu này (`.tbc-viec > span`). */
-const TungMau = ({ chu }: { chu: string }) => <>{chu.split(' · ').map((x, i, a) => <Fragment key={i}>{i > 0 && ' '}<span>{x}{i < a.length - 1 && '\u00a0·'}</span></Fragment>)}</>;
+/** Dấu "·" và "—" đi theo mẩu trước; tên việc chỉ xuống dòng ở dấu này (`.tbc-viec > span`). */
+const TungMau = ({ chu }: { chu: string }) => <>{chu.split(/(?<= [·—]) /).map((x, i) => <Fragment key={i}>{i > 0 && ' '}<span>{x.replace(/ ([·—])$/, '\u00a0$1')}</span></Fragment>)}</>;
 
-/** Ruột một dòng: ảnh người làm + dấu (máy gửi: ô tròn có dấu; để biết: biểu tượng nhỏ) và câu. Tin góc màn dùng chung; `gon` = chỉ câu và việc. */
+/** Ruột một dòng: ảnh người làm + dấu (máy gửi: ô tròn có dấu; để biết: biểu tượng nhỏ) và câu. Tin góc màn dùng chung; `gon` = câu + mã lớp, và việc. */
 export function ThanTin({ d, c, gon = false }: { d: DongTin; c: CauTin; gon?: boolean }) {
-  const n = d.ds[0], dau = <Ic d={IC_TIN[c.bieuTuong]} />, mui = d.traiDuoc && !gon && <Ic d={IC_XUONG} className="ic tbc-xuong" />;
+  const n = d.ds[0], dau = <Ic d={IC_TIN[c.bieuTuong]} />, lop = gon ? lopGon(d, c) : null, mui = d.traiDuoc && !gon && <Ic d={IC_XUONG} className="ic tbc-xuong" />;
   return (
     <>
       {!d.cuaBan ? <span aria-hidden className={`tbc-ico ${c.mau}`}>{dau}</span>
         : n.ten_boi ? <span aria-hidden className="tbc-anh"><AnhNguoi id={n.boi} ten={n.ten_boi} co={40} /><em className={c.mau}>{dau}</em></span>
         : <span aria-hidden className={`tbc-anh tbc-o ${c.mau}`}>{dau}</span>}
       <span className="tbc-than">
-        <span className="tbc-cau">{c.dau.map((x, i) => (x.dam ? <b key={i}>{x.chu}</b> : x.chu))}{!c.viec && mui}</span>
+        <span className="tbc-cau">{c.dau.map((x, i) => (x.dam ? <b key={i} className={d.loai === 'sos' ? 'sos' : undefined}>{x.chu}</b> : x.chu))}{lop && ` · ${lop}`}{!c.viec && mui}</span>
         {c.viec && <span className="tbc-viec"><TungMau chu={c.viec} />{mui}</span>}
         {!gon && c.duoi.length > 0 && <span className="tbc-phu">{c.duoi.map((x, i) => <span key={i} className={x.mau}>{x.chu}</span>)}</span>}
         {!gon && c.loiNhan && <span className="tbc-loi">{dich(c.loiNhan)}</span>}

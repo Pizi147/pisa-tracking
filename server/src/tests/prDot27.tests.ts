@@ -119,6 +119,10 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
     const m = (cases.milestonesOf(caseMt.id) as any[]).find((x) => x.id === caseMt.moc);
     bang([m.tuanThi, m.tuanGoc, m.occurredOn], [null, null, get('SELECT occurred_on o FROM case_milestones WHERE id = ?', caseMt.moc).o], 'không gắn lượt');
   }));
+  check('D27-2e · tuần gốc muộn hơn tuần thi (lượt dời lên sớm) → không ghi tuần gốc', () => thu(() => {
+    bang(mocCua('listening', W3, W1), [W1, null], 'cả lượt dời lên');
+    bang(mocCua('speaking', W2, W2, { speaking: W1 }), [W1, null], 'Speaking thi trước');
+  }));
   check('D27-2d · không còn chữ "trượt lại" trong t(…) ở web và shared, kể cả bảng dịch', () => {
     const quet = (dir: string): string[] => fs.readdirSync(path.join(REPO, dir), { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f)).map((f) => `${dir}/${f}`);
     const sot = [...quet('web/src'), ...quet('shared')].filter((f) => /\bt\((['"`])(?:(?!\1).)*rượt lại/.test(doc(f)) || (f.includes('i18n/en') && /^\s*'[^']*rượt lại/m.test(doc(f))));

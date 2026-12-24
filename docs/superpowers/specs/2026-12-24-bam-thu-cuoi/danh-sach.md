@@ -1,0 +1,87 @@
+# Lượt bấm thử cuối theo vai (N399)
+
+Bấm một lượt khi N434 và Bố cục B đã vào main (hoặc chủ SP bảo để N434 sau). Các đợt tới Đợt 24 đã bấm chung đêm 24/12, chỉ bấm lại phần ghi ở mảng 5.
+
+**Cách chạy:** bản chép dữ liệu thật trên máy chủ SP, không lên cloud (K22, N436) · agent `nguoi-dung-bam-thu`, mỗi mảng một agent, mỗi lúc một agent, hai khi RAM trống từ 2 GB · 10–15 tình huống, tối đa 30 phút một mảng · lỗi gom một PR sửa cuối.
+
+**Đọc bảng:** `25b#3` = mục 3 của "Để bấm thử cuối" trong `ban-giao-dot-25b.md`. Đường dẫn từng tệp ở cuối trang. Bấm cả ngay trước và ngay sau chỗ ghi ở đây, kể cả người nhận tin.
+
+## Mảng 1 · Công việc, SOS, việc phối hợp
+
+| Vai | Bấm | Nguồn |
+|---|---|---|
+| GVCN | SOS vừa chốt: việc "Chọn bước SOS"; mở tuyến đủ bước; bỏ một bước có lý do; Hoàn tác trong 60 giây; Rút lại | N434 |
+| Head, GĐCN | Thẻ "Bỏ bước SOS": duyệt, từ chối, Hoàn tác quyết định; tự chọn thay GVCN | N434 |
+| TVV, BPXL, CX | Trước khi mở tuyến không có việc, không có tin; sau khi mở có đúng việc của mình, hạn tính từ lúc mở | N434 |
+| TVV | Nhóm "n HV": làm lần lượt bằng "Việc tiếp ›", Hoàn tác HV đầu, làm hết nhóm | 25d#1–3 |
+| GVCN, Head | Nhóm "Ghi nhận / Xử lý"; mở một HV trong nhóm từ chuông và Nhắc việc | 25d#4–5 |
+| GVCN, TVV | Bỏ việc phối hợp, bỏ việc Trao đổi với PH: gõ lý do, Esc, Hoàn tác | 27#1–2 |
+| CX, GĐCN | Ô Overall ở Meeting, tab Đang theo dõi, mở từ hồ sơ HV | giao diện |
+| Hai người | Việc bị xoá khi người kia đang mở: tin góc màn; Hoàn tác giao bài chấm đã đọc | 25c |
+
+## Mảng 2 · Case, vi phạm, điểm, ghi vắng
+
+| Vai | Bấm | Nguồn |
+|---|---|---|
+| Hai GV | Cùng sửa Mô tả một Case; "Lưu đè" và "Lấy bản mới" | 25a#1 |
+| GV | Kết quả PA Tutor hai dòng rồi Hoàn tác; điểm lên đạt rồi xuống lại; xin xoá kết quả PA, Không theo dõi, Rút lại | 25a#2, 6, 7 |
+| GVCN | "Tạo lần mới" chỉ tích một vi phạm; vi phạm bị trả lại rồi Gửi lại | 25a#3 · giao diện |
+| GV, GVCN, Head, GV không liên quan | Khôi phục vi phạm đã xoá; người không liên quan không thấy nút | 25a#4 |
+| Head | Hai lần chờ duyệt của một HV; sửa kết quả PA rồi Hoàn tác | 25a#5 · 27#3 |
+| GV lớp thường | Ô vắng: nút nổi, gõ dở, Tab, xoá trống, Bỏ vắng, Lý do, Hoàn tác | 26#1–5 |
+| GV Fast Track | Vắng lần 1, lần 2; nhận xét đang gõ phải còn | 26#6 |
+| Admin, quản lý, BPXL | Ghi vắng ở Kế hoạch Test; số Vắng bằng số hàng bấm ra | 26#7–9 |
+| GVCN | Bấm vi phạm và bậc ở Lịch sử ra tuyến; Lịch sử Case: Sửa, Xoá, Rút lại, Dịch | giao diện |
+
+## Mảng 3 · Lớp, chuyển lớp, đổi GV, hồ sơ HV
+
+| Vai | Bấm | Nguồn |
+|---|---|---|
+| Quản lý | Đổi GV rồi đổi về; đổi từ tuần sau, GV mới "Chỉ xem"; huỷ lịch | 25b#1–2 |
+| Quản lý, BPXL | Chuyển ba HV, Hoàn tác HV giữa; hai tuần khác nhau; hạn BPXL tuần này khi tuần vào cách 3 tuần | 25b#3–4 · hạn BPXL#1–2 |
+| Head | Cuối khoá: chốt, đi trang khác, quay lại, Hoàn tác; lớp đã chuyển hết HV | 25b#5–6 |
+| Head | Phân công: hộp Lưu sát panel, đóng khi đang sửa thì hỏi; đặt tay hạn Bàn giao rồi chuyển thêm HV | 27#4 · 25b#8, 10 |
+| GVCN, Head | Thêm HV hoặc Đổi GV vào việc Nhận thông tin đang mở rồi Hoàn tác | 27#5 |
+| GVCN | Học tiếp kèm lịch thi, đổi lịch thi ở hồ sơ, sửa Target; đổi sang Lộ trình mới, Kết thúc rồi Hoàn tác | 27#6 · giao diện |
+| GVCN, Head, TVV | Hồ sơ HV: lộ trình cũ, HV không còn lớp, dải Sắp chuyển, khung Thi thật ở 1280 | giao diện |
+| TVV, Lead TVV, QT, CX | Ghi chú: ai thấy, ai sửa; vai khác sửa thông tin không làm mất Ghi chú | giao diện |
+
+## Mảng 4 · Quản trị, Phân tích, hạng mục
+
+| Vai | Bấm | Nguồn |
+|---|---|---|
+| Quản trị, Head | Phân tích › SOS: ba cột mới, bốn cách xếp, bấm số, Quay lại, Excel | N426 (cả bảng) |
+| Người Xếp lịch | Xem chi nhánh khác: không thấy điểm | N426 |
+| Quản trị | Hạng mục: thêm, sửa, ẩn, Hoàn tác; hai cửa sổ cùng sửa | hạng mục |
+| Head, CX, GV | Hạng mục chi nhánh; Head chỉ xem ở Cấu hình; số ở tab bằng số dòng | hạng mục |
+| Quản trị, Head | Ô chi nhánh ở Tài khoản, Đã xoá; Tổng quan 1280; Phân tích › Giáo viên, Thi thật | bố cục A |
+| GV Speaking, Head tutor | Speaking CN khác; Tutor khi danh bạ trống | bố cục A |
+| GVCN | Hai, ba tin cùng hiện ở góc màn: rê chuột vào chồng tin, bấm từng tin; hộp chuông sáng và tối | bố cục B |
+| GVCN | Công việc › Lớp của tôi: bấm từng chip ở 1440 và 1280 | bố cục B |
+| TVV | "Trao đổi với PH" có lý do: bỏ một phần nội dung | bố cục B |
+| BPXL, CX | "Nhận thông tin" một HV và nhiều HV; Báo cáo PH: dòng "Viết" mở tại chỗ, dòng "›" đổi trang | bố cục B |
+| GV, TVV | Hồ sơ lớp ở 1280; Lịch sử Case (tuần gốc); hồ sơ HV: đổi Target, Dự kiến thi | bố cục B |
+| Mọi vai | Ô giờ: gõ đè, xoá trống, 14:00 rồi về 23:59, Hoàn tác | hạn BPXL#4 |
+
+## Mảng 5 · Chỗ lượt đêm 24/12 chưa thử được
+
+- Máy chủ nối Turso giả (`tests/hranaGia.ts`): bảy ca của Đợt 20, năm ca của 20c. Tệp cục bộ không đi qua phần nhớ này.
+- Qua nửa đêm: màn đang mở tự đổi ngày, chữ đang gõ còn (`n394`#1–4; `20` ca cuối).
+- Thư nhắc: bấm xem thử, so tên việc với Công việc, không gửi thật (`16c`).
+- Đổi người ở cột W2 của Báo cáo PH (`24a`#4); lượt Cuối khoá trộn "Ngay hôm nay", "Từ tuần" và Kỳ vọng (`22b`#2).
+- Mạng chập chờn lúc lưu Chuyển lớp (`22c`#2–3).
+
+## Không bấm được trên bản chép
+
+- "Chưa có GVCN" ở việc chính SOS và hai dòng bàn giao khác hạn (25b#7): dữ liệu không có ca này, chỉ có phép kiểm máy.
+- Gửi ảnh qua máy chủ thật.
+
+## Tệp nguồn (`docs/superpowers/specs/`)
+
+- 25a–d: `2026-12-24-dot-25-sua-cuoi/ban-giao-dot-25{a,b,c,d}.md`
+- 26: `2026-12-24-ghi-vang-dau-gach/ban-giao-dot-26.md` · 27: `2026-12-24-dot-27-sua-gom/ban-giao-dot-27.md`
+- giao diện: mô tả PR 3419 và `2026-12-23-dong-bo-giao-dien/ban-giao-giao-dien.md`
+- bố cục: `2026-12-24-chinh-bo-cuc/ban-giao-bo-cuc-a.md`, `ban-giao-bo-cuc-b.md`
+- N426: `2026-12-24-sos-so-truoc/ban-giao-sos-so-truoc.md` · hạng mục: `2026-12-24-hang-muc/ban-giao-hang-muc.md` · hạn BPXL: `2026-12-24-han-bpxl/ban-giao-han-bpxl.md`
+- N434: `2026-12-24-chon-buoc-sos/ke-hoach.md`, đối chiếu lại khi có `ban-giao-chon-buoc-sos.md`
+- 16c, 20, 20c: `2026-12-23-khong-lam-chung/`, `2026-12-23-giam-compute/` · 22b, 22c: `2026-12-24-loi-co-san/` · 24a: `2026-12-24-loi-gom-dem/` · n394: `2026-12-24-gio-han/`

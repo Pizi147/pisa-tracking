@@ -132,13 +132,13 @@ export function KhoiNoiDung({ ds, dangTich, tich, daBao, onTich, onTuyen, trongL
   );
 }
 
-/** LPB-2b (mockup v28 L2a / L2b): khối "Chuyển lớp · máy điền sẵn" — lớp cũ → mới · tuần bắt đầu · hướng · lý do, đọc thẳng từ lệnh (lệnh sửa thì đổi theo). */
+/** LPB-2b (mockup v28 L2a / L2b): khối "Chuyển lớp" (máy điền sẵn) — lớp cũ → mới · tuần bắt đầu · hướng · lý do, đọc thẳng từ lệnh (lệnh sửa thì đổi theo). */
 function KhoiChuyenLop({ c }: { c: NonNullable<ViecBaoPh['chuyenLop']> }) {
   const ngayHan = useNgayHan();
   const huy = c.loai === 'huy' || c.lenhDaHuy;
   return (
     <div className="flex flex-col gap-1.5">
-      <h3 className="m-0 text-[14px] font-bold">{huy ? t('Huỷ chuyển lớp · máy điền sẵn') : t('Chuyển lớp · máy điền sẵn')}</h3>
+      <h3 className="m-0 text-[14px] font-bold">{huy ? t('Huỷ chuyển lớp') : t('Chuyển lớp')}</h3>
       <BoiCanh dong={[
         [t('Lớp'), c.lopCu || c.lopMoi ? <span className="font-normal"><span className="whitespace-nowrap">{c.lopCu?.code}</span>{c.lopMoi && <> → <b className="whitespace-nowrap font-semibold">{c.lopMoi.code}</b></>}{c.gvcnMoi ? ` · ${t('GVCN')} ${c.gvcnMoi}` : ''}{huy ? ` · ${t('đã huỷ')}` : ''}</span> : null],
         [t('Bắt đầu'), c.tuan ? <span className="font-normal"><b className="whitespace-nowrap font-semibold tabular-nums">{c.maTuan}</b> · {t('thứ Hai {ngay}', { ngay: ngayHan(c.tuan) })}</span> : null],
@@ -305,7 +305,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   const hopBo = () => {
     if (v.boPhaiDeNghi && v.phoiHopId) return <BoViec id={v.id} deNghi={v.phoiHopId} onDong={() => setBo(false)} onDaBo={() => { setBo(false); lamMoiDeNghi(); }} />;
     const c = chiaTich(v.id, tich);   // N223 [XM-4]: chỉ nội dung đang tích (tích hết = cả việc)
-    return <BoViec id={c.id} ids={c.khac} tieuDe={phanTich ? t('Bỏ {n} nội dung · chọn lý do', { n: phanTich }) : undefined} onDong={() => setBo(false)} onDaBo={() => {
+    return <BoViec id={c.id} ids={c.khac} tieuDe={phanTich ? t('Bỏ {n} nội dung', { n: phanTich }) : undefined} onDong={() => setBo(false)} onDaBo={() => {
       setBo(false); reload(); gv.reload(); onDaLam();
       toast.hoanTac(phanTich ? t('Đã bỏ {n} nội dung', { n: phanTich }) : t('Đã bỏ việc này'), () => {
         khoiPhucBaoPh(c.id, c.khac).then(() => { reload(); gv.reload(); onDaLam(); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));

@@ -10661,6 +10661,9 @@ const { runSoTruocTests } = bocTep('soTruoc', await import('./soTruoc.tests.ts')
 await runSoTruocTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 const { runPrN434Tests } = bocTep('prN434', await import('./prN434.tests.ts'));
 await runPrN434Tests({ check, assert, conn, P, TODAY } as any);
+/* Bố cục phần B (N428): chữ rút gọn. */
+const { runPrBoCucBTests } = bocTep('prBoCucB', await import('./prBoCucB.tests.ts'));
+await runPrBoCucBTests({ check, assert } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

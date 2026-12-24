@@ -367,6 +367,13 @@ export function chuKhoangPa(p: { startedOn: string | null; completedOn: string |
   return [dau, p.mocChu ? dich(p.mocChu) : null].filter(Boolean).join(' · ') || null;   // mocChu máy chủ dựng (chữ Việt) → tiếng của trang
 }
 
+/** Dòng phụ thẻ PA (N428): "Theo quy chế · W1 NOV → W2 DEC · Lê Minh Khoa · 2/2 buổi". PA đã xong: mốc, kết quả trùng tuần cuối thì không nhắc lại. `tu`, `den` chỉ có khi đã xong. */
+export function dongPhuPa(p: { quyChe: boolean; mocChu: string | null; tu: string | null; den: string | null; ketQua: string | null; nguoi: string | null; buoi: (string | null)[] }, homNay: string): string {
+  const cuoi = p.tu && p.den ? tuanLich(p.den, homNay) : null, moc = p.quyChe && p.mocChu ? dich(p.mocChu) : null, kq = p.ketQua ? tuanLich(p.ketQua, homNay) : null;
+  return [p.quyChe ? t('Theo quy chế') : null, moc && !(cuoi && moc.includes(cuoi)) ? moc : null, cuoi ? chuKhoangPa({ startedOn: p.tu, completedOn: p.den }, homNay) : null,
+    p.nguoi, ...p.buoi, kq && kq !== cuoi ? t('KQ {tuan}', { tuan: kq }) : null].filter(Boolean).join(' · ');
+}
+
 /** Kết quả gần nhất của PA: `Tiến bộ một phần · W3 SEP` (tuần của lần ghi, không dd/mm). */
 export function chuKetQuaPa(nhan: string | null, ngay: string | null, homNay: string): string | null {
   if (!nhan) return null;

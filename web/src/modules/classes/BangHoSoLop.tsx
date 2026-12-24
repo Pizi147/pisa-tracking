@@ -163,8 +163,11 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   const ltKhac = (r: Hang) => (loTrinhLop && r.cycle?.route && r.cycle.route !== loTrinhLop ? r.cycle.route : null);
   const chuLt = (r: Hang) => ltKhac(r) && <span className="tvv">{t('Lộ trình')} {tenRoute(r.cycle!)}</span>;
   const xong = () => { invalidate(`/cases?classId=${classId}&kemTam=1`); cases.reload(); roster.reload(); onDoi(); };
-  /* `moiVao` = vào lớp từ đầu tuần này → tuần của hôm nay. */
-  const nhanPhu = (r: Hang) => <>{r.archived && <Nhan tone="muted">{t('Lưu trữ')}</Nhan>}{r.moiVao && <span className="whitespace-nowrap text-[12px] text-faint">{t('mới vào')} {tuanLich(homNay, homNay)}</span>}<MissingBadge items={r.missing} gon /><CanhBaoYThuc cb={r.canhBaoYThuc} /></>;
+  /* `moiVao` = vào lớp từ đầu tuần này → tuần của hôm nay. Cả lớp cùng mới vào thì nhãn không phân biệt được ai: ẩn (N428). */
+  const dangHoc = tatCa.filter((r) => r.status === 'active');
+  const caLopMoi = dangHoc.length > 1 && dangHoc.every((r) => r.moiVao);
+  const hienMoi = (r: Hang) => !!r.moiVao && !caLopMoi;
+  const nhanPhu = (r: Hang) => <>{r.archived && <Nhan tone="muted">{t('Lưu trữ')}</Nhan>}{hienMoi(r) && <span className="whitespace-nowrap text-[12px] text-faint">{t('mới vào')} {tuanLich(homNay, homNay)}</span>}<MissingBadge items={r.missing} gon /><CanhBaoYThuc cb={r.canhBaoYThuc} /></>;
   /* Bấm tên: mở / đóng; mở thì chọn sẵn kỹ năng đầu tiên có Case (đỡ một bấm), không có Case → chưa chọn. Bấm ô điểm: mở với kỹ năng đó. */
   /* GD-6 (mockup ② mục 0): không Case thì kỹ năng trượt thấp nhất so kỳ vọng ở lượt mới nhất (đỡ một bấm); không trượt → chưa chọn. */
   const knTruot = (r: Hang): Kn | null => {
@@ -212,7 +215,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
           <span className="flex min-w-0 flex-col items-start">
             <TenEm s={r} mo={mo?.sid === r.id} onMo={() => moTen(r)} ds={ngCanh} trung={trungTen.has(r.id) ? r : null} />
             {/* Dòng dưới tên (mockup v10 `.chip-phu`): TVV (chữ mờ) · mới vào (chữ) · thiếu thông tin · Ý thức — chỉ việc cần làm có màu. */}
-            {(ltKhac(r) || r.archived || r.moiVao || r.missing.length > 0 || r.canhBaoYThuc) && <span className="mt-0.5 flex flex-wrap items-center gap-1.5">{chuLt(r)}{nhanPhu(r)}</span>}
+            {(ltKhac(r) || r.archived || hienMoi(r) || r.missing.length > 0 || r.canhBaoYThuc) && <span className="mt-0.5 flex flex-wrap items-center gap-1.5">{chuLt(r)}{nhanPhu(r)}</span>}
           </span>
         </span>
       );
@@ -238,7 +241,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   const o = (r: Hang, k: string) => oCua(r, cotTheo.get(k)!);
   const theEm = (r: Hang): ReactNode => {
     const h = mocCua(r);
-    const coNhan = r.archived || r.moiVao || r.missing.length > 0 || !!r.canhBaoYThuc;
+    const coNhan = r.archived || hienMoi(r) || r.missing.length > 0 || !!r.canhBaoYThuc;
     return (
       <div className="flex cursor-pointer flex-col gap-2" onClick={bamHang(() => moTen(r))}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
