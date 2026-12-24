@@ -226,4 +226,10 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     const ke = (tai: string, hien: string, xong = '') => d.viecTiepTheo(ds, tai, (x: any) => !xong.includes(x.key), (x: any) => hien.includes(x.key))?.key ?? null;
     nhu([ke('b', 'ab'), ke('a', 'ac'), ke('d', 'ab'), ke('d', 'b', 'a'), ke('b', 'ab', 'acd')], ['c', 'c', 'a', 'b', null], 'việc tiếp');
   });
+  check('D25c-10 · c10: "vào W3 SEP, W4 SEP" nhận đủ các tuần, không cắt mã tuần đầu', () => {
+    const nguon = fs.readFileSync('web/src/modules/congViec/DanhSachViec.tsx', 'utf8');
+    const m = /const vao = \/(.+)\/\.exec\(x\);/.exec(nguon);
+    assert(m, 'không thấy biểu thức "vào {tuần}"');
+    nhu(['vào W4 SEP', 'vào W3 SEP, W4 SEP', 'vào W5 DEC, W1 JAN 2027', 'vào lớp'].map((x) => new RegExp(m![1]).exec(x)?.[1] ?? null), ['W4 SEP', 'W3 SEP, W4 SEP', 'W5 DEC, W1 JAN 2027', null], 'các tuần');
+  });
 }
