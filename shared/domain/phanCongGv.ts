@@ -3,7 +3,8 @@
  * (`gvcn` hoặc kỹ năng), áp các dòng đổi, đếm cho hai bảng tổng hợp, mốc xem tạm / hạn bàn giao. Máy chủ và web dùng chung (một nguồn).
  */
 import { hanTai } from './hanMacDinh.ts';
-import { hanChuNhat, hanTruocTuanVao } from './baoPhTvv.ts';
+import { hanTruocTuanVao } from './baoPhTvv.ts';
+import { hanChuNhat } from './display.ts';
 import { hanTheoNgay } from './cases.ts';
 import { CHUONG_TRINH_KHONG_CHIA_MON, kyNangPhuTrach } from './normal.ts';
 import { gopChonSau409, kiemPhanCong, moRongPhanCong, oPhanCong, type LoiPhanCong, type OPhanCong, type SlotPhanCong } from './phanCong.ts';
@@ -83,8 +84,6 @@ export const hanBanGiaoGv = (ngayTao: string) => hanTheoNgay(ngayTao, hanTai('ba
 export const xemDen = (hieuLuc: string) => addDaysIso(hieuLuc, hanTai('ban_giao_doi_gv', hieuLuc).xemNgay);
 /** PR-08 (B3-04): hạn việc bàn giao THẬT, máy chủ + hộp Lưu cùng gọi — đổi ngay: từ hôm nay; "Từ tuần" sau: Chủ nhật trước tuần GV mới dạy (N333). */
 export const hanViecBanGiaoGv = (hieuLuc: string, homNay: string) => (hieuLuc > homNay ? hanTruocTuanVao(hieuLuc, homNay) : hanBanGiaoGv(homNay));
-/** Hạn việc BPXL Nhận thông tin · Đổi GV — cùng mốc (N333); đổi ngay: `hanChuNhat`. */
-export const hanNhanTinDoiGv = (hieuLuc: string, homNay: string) => (hieuLuc > homNay ? hanTruocTuanVao(hieuLuc, homNay) : hanChuNhat(homNay));
 /** Còn bàn giao mở: xem tới khi xong. */
 export const XEM_TOI_KHI_XONG = '9999-12-31';
 /**
@@ -131,13 +130,13 @@ export type XemTruocLuu = { lop: { classId: number; code: string; soEm: number; 
 
 /** Cặp đổi trong hộp Lưu phân công: thêm người nhận theo lớp + ô "Giao việc" còn tích. */
 export type CapLuuPc = CapXemTruoc & { bpxl?: string | null; head?: string | null; giao: boolean };
-/** N382: việc sẽ giao khi lưu — mỗi việc một dòng, mọi lớp gộp chung (cùng mốc hiệu lực nên cùng hạn). Ô bỏ tích không sinh việc; ô còn việc bàn giao cũ (`cotMo`) không có việc Bàn giao mới, BPXL vẫn nhận việc. */
+/** N382: việc sẽ giao khi lưu — mỗi việc một dòng, mọi lớp gộp chung (cùng mốc hiệu lực nên cùng hạn; BPXL theo ngày lưu, N430). Ô bỏ tích không sinh việc; ô còn việc bàn giao cũ (`cotMo`) không có việc Bàn giao mới, BPXL vẫn nhận việc. */
 export function viecLuuPc(cap: readonly CapLuuPc[], hieuLuc: string, homNay: string, ten: (id: number | null) => string): ViecSeGiao[] {
   const giao = cap.filter((c) => c.giao);
   const viet = (c: CapLuuPc) => (c.nguoiViet.loai === 'gv-cu' ? ten(c.nguoiViet.id) : c.nguoiViet.loai === 'gvcn' ? `GVCN ${ten(c.nguoiViet.id)}` : c.head ? `Head ${c.head}` : 'Head chi nhánh');
   return [
     { viec: 'Bàn giao', vai: '', nguoi: [...new Set(giao.filter((c) => !c.cotMo).map(viet))], han: hanViecBanGiaoGv(hieuLuc, homNay) },
-    { viec: TEN_VIEC_NHAN_TIN.doi_gv, vai: 'BPXL', nguoi: [...new Set(giao.flatMap((c) => (c.bpxl ? [c.bpxl] : [])))], han: hanNhanTinDoiGv(hieuLuc, homNay) },
+    { viec: TEN_VIEC_NHAN_TIN.doi_gv, vai: 'BPXL', nguoi: [...new Set(giao.flatMap((c) => (c.bpxl ? [c.bpxl] : [])))], han: hanChuNhat(homNay) },
   ].filter((v) => v.nguoi.length);
 }
 export type CasePaPc = { ai: number[]; soCase: number; soPa: number; /** `giu`: GV cũ giữ tới hết kỳ cuối · `nhan`: đứng tên ngay khi đổi (= số ở tin nhận lớp) · `cho`: chờ GV mới bấm Tiếp tục / Dừng hẳn. */ loai: 'giu' | 'nhan' | 'cho' };

@@ -28,6 +28,12 @@ export function docGio(chu: string): string | null | undefined {
   const g = Number(m?.[1]), p = Number(m?.[2] ?? m?.[3] ?? 0);
   return m && g < 24 && p < 60 ? `${String(g).padStart(2, '0')}:${String(p).padStart(2, '0')}` : undefined;
 }
+/** N430: hạn không giờ = hết ngày, ô giờ và cột giờ hiện chữ này; dữ liệu vẫn lưu null. */
+export const GIO_HET_NGAY = '23:59';
+/** N430: chữ trong ô giờ — đã có ngày mà không giờ → "23:59"; chưa có ngày → trống. */
+export const gioHienO = (ngay: string | null | undefined, gio: string | null | undefined): string => gio ?? (ngay ? GIO_HET_NGAY : '');
+/** N430: chữ ô giờ → giờ lưu; 23:59 hoặc trống → null (hết ngày), sai → undefined. */
+export const gioLuu = (chu: string): string | null | undefined => { const g = docGio(chu); return g === GIO_HET_NGAY ? null : g; };
 /** N326: ngày (đã viết ra chữ) kèm giờ khi hạn có giờ — cho chữ trong câu; ô / cột hạn dùng `GioHan`. */
 export const kemGio = (ngay: string, gio?: string | null) => (gio ? `${ngay} ${gio}` : ngay);
 /** N326: hạn đã qua chưa — có giờ thì tới đúng phút hạn vẫn kịp, phút sau là quá; không giờ = hết ngày. `gioNay` = giờ VN `HH:MM` của `homNay`. */

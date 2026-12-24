@@ -119,8 +119,10 @@ export async function runPrDon63Tests(t: any) {
     xoaNho(); xu.hoanTacKhoiPhucThuHoi(P.coreTeacher, id);
     assert(tin(HEAD, k) === 0 && tin(LAP, k) === 0, 'Hoàn tác khôi phục gỡ mọi tin khôi phục');
   }));
-  check('PR-63 ý 1 · Xếp lịch họp + Kết quả họp: hạn theo dòng Meeting CX ở Case & SOS (N91); phần tạo trước mốc lên bản giữ Hạn mặc định cũ (5 / 14)', () => {
+  check('PR-63 ý 1 · Xếp lịch họp (tạo trước mốc N430) + Kết quả họp: hạn theo dòng Meeting CX ở Case & SOS (N91); phần tạo trước mốc lên bản giữ Hạn mặc định cũ (5 / 14)', () => {
     const hp = hanMd.hanPhanMeeting;
+    assert(hp('xep_lich', '2026-09-14') === '2026-09-20', 'N430: DB mới → Chủ nhật tuần giao');
+    hanMd.datMocHanBpxl(() => '2026-12-28');
     assert(hp('xep_lich', '2026-09-14') === '2026-09-18' && hp('ket_qua', '2026-09-14') === '2026-09-18', `bản gốc 5 ngày, tính cả ngày tạo: ${hp('xep_lich', '2026-09-14')} ${hp('ket_qua', '2026-09-14')}`);
     const goc = csGoc.cauHinhGoc().moc_sos;
     const ban = { du_lieu: { ...goc, viec: goc.viec.map((v: any) => (hanMd.laMeetingCx(v.ma) ? { ...v, hanNgay: 7 } : v)) } };
@@ -133,6 +135,7 @@ export async function runPrDon63Tests(t: any) {
     } finally {
       csGoc.datNguonCauHinh({ hienTai: csSv.cauHinhDangDung, theoPb: csSv.cauHinhTheoId });
       hanMd.datMocHanMeeting(() => getConfig(hanMd.KHOA_HAN_MEETING));
+      hanMd.datMocHanBpxl(() => getConfig(hanMd.KHOA_HAN_BPXL));
     }
     assert(!web.hanMd.includes("'meeting_xep_lich'") && !web.hanMd.includes("'meeting_ket_qua'"), 'màn Hạn mặc định không còn hai dòng Meeting');
   });

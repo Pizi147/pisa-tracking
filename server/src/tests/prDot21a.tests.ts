@@ -68,8 +68,8 @@ export async function runPrDot21aTests(t: YThucTestKit) {
     const d = await b.gia.dem();
     return { ma: r.status, than, luot: d.luot, cau: d.cau };
   });
-  /** Bỏ dấu giờ và mã ngẫu nhiên. */
-  const gon = (s: string) => s.replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?Z?/g, 'T').replace(/[0-9a-f]{32,}/g, 'H').replace(/mã [0-9a-f]{8}|"ma":"[0-9a-f]{8}"/g, 'M');
+  /** Bỏ dấu giờ (ISO và giờ hiển thị `dd/mm/yy hh:mm`: hai lần gọi có thể nằm hai bên mốc đổi phút) và mã ngẫu nhiên. */
+  const gon = (s: string) => s.replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?Z?/g, 'T').replace(/\b\d\d\/\d\d\/\d\d \d\d:\d\d\b/g, 'T').replace(/[0-9a-f]{32,}/g, 'H').replace(/mã [0-9a-f]{8}|"ma":"[0-9a-f]{8}"/g, 'M');
   const bang = (d: Database.Database): Map<string, string[]> => new Map((d.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as any[])
     .map(({ name }) => [name, (d.prepare(`SELECT * FROM "${name}"`).all() as any[]).map((r) => gon(JSON.stringify(r))).sort()]));
   const khacBang = (): string[] => {
@@ -94,6 +94,14 @@ export async function runPrDot21aTests(t: YThucTestKit) {
   const oDiem = (l: { id: number; lop: number }, k: string) => `/attempts/${l.id}/scores/${k}?hang=${l.lop}`;
 
   try {
+    await checkAsync('GG-0 · `gon`: hai câu báo chỉ khác phút thì bằng nhau; khác điểm hoặc khác tên thì vẫn khác', async () => {
+      const cau = (ten: string, luc: string, diem: string) => gon(`Đã chấm bởi ${ten} lúc ${luc}: ${diem} — ghi đè bằng điểm của bạn?`);
+      const goc = cau('Lan', '24/12/26 17:33', '5.5');
+      assert(goc === cau('Lan', '24/12/26 17:34', '5.5'), `khác phút phải bằng nhau: ${goc}`);
+      assert(goc !== cau('Lan', '24/12/26 17:33', '6.0'), 'khác điểm phải khác nhau');
+      assert(goc !== cau('Minh', '24/12/26 17:33', '5.5'), 'khác tên phải khác nhau');
+    });
+
     await checkAsync(`GG-1 · lưu một ô điểm (điểm dưới kỳ vọng → tín hiệu, Case; rồi sửa lên đạt) không quá ${TRAN_O_DIEM} lượt mạng; \`GHI_GOP=0\` đi đường cũ`, async () => {
       const sai: string[] = []; let xong = 0, caseMoi = 0, cuNhieu = 0;
       /* Người lưu điểm luôn đã mở lưới của lớp: đo sau khi mở, như lúc dùng thật. */
