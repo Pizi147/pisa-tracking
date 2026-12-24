@@ -1,0 +1,48 @@
+/* A · Một danh sách. Tiền tố .ds-a- (phần xem nhanh, thanh chọn B dùng lại). */
+.ds-a { display: flex; flex-direction: column; gap: 12px; }
+.ds-a-dau-trang { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ds-a-dau-trang .h1 { margin-right: 8px; white-space: nowrap; }
+.ds-a-xem-tab { border-bottom: 0; }
+.ds-a-so { min-width: 24px; padding: 0 6px; border-radius: 10px; background: var(--surface-3); color: var(--text-dim); font-size: 13px; line-height: 20px; }
+.ds-a-loc { display: flex; flex-direction: column; gap: 10px; }
+.ds-a-loc select.o { width: auto; max-width: 180px; }
+.ds-a-loc .o-tim { width: 240px; }
+.ds-a-loc .loc[aria-pressed="false"] { border-color: var(--line-strong); }
+.ds-a-xep { display: inline-flex; align-items: center; gap: 8px; }
+
+.ds-a-bang th input, .ds-a-bang td input[type=checkbox] { display: block; }
+.ds-a-bang td { height: 52px; }
+.ds-a-nhom th { height: 44px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--lom); color: var(--text); font-size: 15px; font-weight: 400; text-align: left; }
+.ds-a-nhom th .hang { gap: 10px; }
+.ds-a-nhom th .phu { white-space: nowrap; }
+.ds-a-mui { display: grid; place-items: center; width: 28px; height: 28px; margin: 0 -2px 0 -4px; border-radius: 4px; color: var(--text-dim); }
+.ds-a-mui:hover { background: var(--phu-re); color: var(--text); }
+.ds-a-them td { text-align: center; }
+.ds-a-cham { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.ds-a-cham.gap { background: rgb(var(--bad-rgb)); }
+.ds-a-cham.som { background: rgb(var(--soon-rgb)); }
+.ds-a-cham.biet { background: rgb(var(--done-rgb)); }
+.ds-a-ky { display: inline-block; margin-right: 12px; white-space: nowrap; }
+
+.ds-a-chon { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px; border: 1px solid var(--accent-line); border-radius: 8px; background: var(--accent-soft); }
+
+.ds-a-xem { display: flex; flex-direction: column; gap: 18px; }
+.ds-a-viec { border: 1px solid var(--line); border-radius: 8px; }
+.ds-a-viec.mo { border-color: var(--accent-line); }
+.ds-a-viec-dau { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; font-weight: 600; text-align: left; }
+.ds-a-viec-than { display: flex; flex-direction: column; gap: 10px; padding: 2px 12px 12px; }
+.ds-a-viec-dau + .ds-a-viec-than { padding-top: 0; }
+.ds-a-viec > .ds-a-viec-than:first-child { padding-top: 12px; }
+.ds-a-noi { padding: 8px 12px; border-radius: 8px; background: var(--lom); }
+.ds-a-hai { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ds-a-dau { margin-bottom: 6px; color: var(--text-dim); font-size: 13px; font-weight: 600; }
+.ds-a-diem { display: flex; justify-content: space-between; gap: 8px; }
+.ds-a-diem > div { display: grid; gap: 2px; justify-items: center; }
+.ds-a-thong { display: flex; flex-direction: column; gap: 6px; }
+.ds-a-thong .phu { display: inline-block; min-width: 88px; }
+.ds-a-loc > .hang > .hang { flex: 1; }
+.ds-a-chon { flex: 1; }
+.ds-a-bang tbody tr:last-child > * { border-bottom: 0; }
+.ds-a-bang tbody tr:last-child > :first-child { border-bottom-left-radius: 11px; }
+.ds-a-bang tbody tr:last-child > :last-child { border-bottom-right-radius: 11px; }
+.ds-a button:focus-visible, .ds-a-xem button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
