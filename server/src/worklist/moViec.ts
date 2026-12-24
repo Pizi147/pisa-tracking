@@ -5,7 +5,8 @@
  * Thứ tự: (1) việc đã xong của tôi (`daXongCua`, khoá đúng) → (2) việc giao / khung theo khoá, cổng `requireDoc` → (3) 403 thì qua tuyến (N152, chỉ đọc).
  */
 import { db } from '../db.ts';
-import { bangLop, loadPrincipal, type Principal } from '../permissions.ts';
+import { PERMISSIONS } from '../../../shared/domain/index.ts';
+import { bangLop, can, loadPrincipal, type Principal } from '../permissions.ts';
 import { forbidden, notFound } from '../util.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
@@ -166,6 +167,15 @@ function moViecGoc(p: Principal, khoa: string): Dong {
     }
     if (!d) throw notFound('Không tìm thấy việc.');
     return d as unknown as Dong;
+  }
+  /* Đợt 25b b6: Chốt lộ trình người khác đã chốt xong — cùng cổng panel (`transitionPlan`: xem được lớp hoặc được giao); việc còn mở thì đi đường thường. */
+  const ck = /^chotft:(\d+)$/.exec(khoa);
+  if (ck) {
+    const lop = Number(ck[1]);
+    if (!can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: lop }) && !duocGiao(p, 'chot_lo_trinh', lop)) throw forbidden('Lớp này nằm ngoài phạm vi bạn được xem.');
+    const bam = db().prepare(`SELECT nguoi_ra_lenh AS id FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND boi_canh = 'cuoi-khoa' AND trang_thai != 'huy' ORDER BY ngay_ra_lenh DESC, id DESC LIMIT 1`).get(lop) as { id: number } | undefined;
+    const d = bam && daXongCua(loadPrincipal(bam.id), { khoa }).ds[0];
+    if (d) return { ...d, owner: d.nguoiXong, mine: false } as unknown as Dong;
   }
   const k = KHOA_KHUNG.exec(khoa);
   const g = k ? [k[1], Number(k[2])] as const : giaoCuaDong({ key: khoa });

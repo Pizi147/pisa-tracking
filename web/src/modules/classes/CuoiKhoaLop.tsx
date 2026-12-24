@@ -24,7 +24,7 @@ import { ChuTrungTen } from './BangHoSoLop.tsx';
 import {
   KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
   boTroKhiLen, ghepMucTieu, mucHan, ngay, khacGoiY, kiemDongLenh, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, tachMucTieu, tacDongChot, tuanVaoLopMacDinh, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
-  quyCheChotLoTrinh, thuNgay, tuanLich, vaiXemHocVien, idTrungTen, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
+  quyCheChotLoTrinh, duongHoSoHocVien, thuNgay, tuanLich, vaiXemHocVien, idTrungTen, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
   viecChotLop, type NguonChotLop, type NhanTinLop,
 } from '@shared/domain/index.ts';
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
@@ -60,6 +60,8 @@ type KeHoach = {
   /** N295 ⑯ (Đợt 3): không chốt được → tên Head chi nhánh lớp (người sẽ chốt). */
   nguoiChot?: string | null;
   /** N367: ai nhận việc nếu chốt (chỉ người chốt được). */ nguonGiao?: NguonChotLop | null;
+  /** Đợt 25b Q4: lượt chốt gần nhất của mình còn hoàn tác được. */ luotChot?: { dao: number[]; ngay: boolean; ok: number[] } | null;
+  /** Đợt 25b b6: HV đã sang lớp mới theo quyết định Cuối khoá. */ daChuyen?: { id: number; ten: string; huong: HuongLenh; lopDichMa: string | null; tuan: string }[];
 };
 
 /** Một lựa chọn ở ô Hướng. `dung` = "Tạm dừng / Kết thúc học" (N11) — `bao_luu` khi tích "Có thể quay lại học", không thì `dung_hoc`. */
@@ -117,6 +119,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const [loi, setLoi] = useState<Record<number, string>>({});
   const loc = (['chua-chot', 'con-ban-giao'].includes(locUrl) || (locUrl === 'loi' && Object.keys(loi).length) ? locUrl : '') as '' | 'chua-chot' | 'con-ban-giao' | 'loi';
   const [ketQua, setKetQua] = useState<{ ok: number; loi: number; loai: 'chot' | 'nhap'; giao?: number; luot?: LuotChot } | null>(null);
+  /** Lượt vừa hoàn tác — không hiện lại trong lúc chờ tải. */
+  const [luotBo, setLuotBo] = useState('');
   /* Đợt 22b: nút chốt ở chân trang, hộp kết quả (có Hoàn tác) ở trên lưới — lớp đông thì cuộn tới hộp. */
   const hopKqRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (ketQua?.luot) hopKqRef.current?.scrollIntoView({ block: 'nearest' }); }, [ketQua]);
@@ -334,6 +338,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       await api.post(`/classes/${classId}/hoan-tac-chuyen-ngay`, { dao: l.dao });
       setSua((m) => ({ ...l.sua, ...m }));
       setKetQua(null);
+      setLuotBo(l.dao.join());
       invalidate('/cases');
       toast.push('ok', l.ngay ? t('Đã hoàn tác — HV về lại {lop}', { lop: d.from.code }) : t('Đã hoàn tác'));
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); lamMoi(); }
@@ -617,11 +622,9 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       </span>
     );
   };
-  const chuHuong = (e: Em) => {
-    const l = e.lenh!;
-    return l.huong === 'fast_track' ? t('Lên FT') : l.huong === 'len_lop' ? t('Lên {ke}', { ke: tenKe ?? '' }) : l.huong === 'hoc_lai' ? t('Học lại')
-      : l.huong === 'chuyen_lop' ? t('Chuyển lớp') : t('Tạm dừng / Kết thúc học');
-  };
+  const chuHuongLenh = (l: HuongLenh) => (l === 'fast_track' ? t('Lên FT') : l === 'len_lop' ? t('Lên {ke}', { ke: tenKe ?? '' }) : l === 'hoc_lai' ? t('Học lại')
+    : l === 'chuyen_lop' ? t('Chuyển lớp') : t('Tạm dừng / Kết thúc học'));
+  const chuHuong = (e: Em) => chuHuongLenh(e.lenh!.huong);
   /** Bước tiếp: 4 chip một bấm, gợi ý theo Final viền đứt khi chưa chọn; bấm chip đang chọn = bỏ hướng. Đã chốt → khoá + "Sửa" (QL). */
   const oHuong = (e: Em, x: Dong) => {
     if (khoa(e)) {
@@ -881,7 +884,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   ) : null;
   /* B2-11: chốt đủ cả lớp, không còn dòng đang sửa / lỗi → không chân "Khi chốt: 0 HV sẵn sàng". */
   const xongHet = laQl && ds.length > 0 && daChot >= ds.length && !guiDuoc.length && !(soLoi && ketQua);
-  const chan = chanNut && !xongHet && <><span className="min-w-0 flex-1 text-[13px] text-slate-300">{chanTrai}</span>{chanNut}</>;
+  const chan = chanNut && !xongHet && ds.length > 0 && <><span className="min-w-0 flex-1 text-[13px] text-slate-300">{chanTrai}</span>{chanNut}</>;
 
   /* Thanh áp (có em được chọn): chọn bước tiếp / lớp / tuần / Kỳ vọng là ÁP NGAY cho các em đã chọn (MOCKUP-1111 K4; PTA 22/11 XM-A giữ áp ngay).
      NHẸ HƠN PR-5: một hàng theo thứ tự làm — n em đã chọn › Bước tiếp ▾ › Lớp ▾ › Tuần ▾. */
@@ -1156,13 +1159,30 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       {dsLe.map(dongThe)}
     </div>
   ));
-  const hopKetQua = ketQua && (
+  /* Đợt 25b Q4 (N407 ④): rời trang rồi mở lại — lượt chốt gần nhất vẫn còn dòng kết quả và nút Hoàn tác. */
+  const luotCu: typeof ketQua = laQl && d.luotChot && d.luotChot.dao.join() !== luotBo
+    ? { ok: d.luotChot.ok.length, loi: 0, loai: 'chot', luot: { ...d.luotChot, huyKv: 0, sua: {} } } : null;
+  const kq = ketQua ?? luotCu;
+  const hopKetQua = kq && (
     <div ref={hopKqRef} role="status" className="flex scroll-my-24 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2 text-[13px] font-semibold" style={{ borderColor: 'var(--line)' }}>
-      {ketQua.ok > 0 && <span className="text-ok">✓ {ketQua.loai === 'nhap' ? t('Đã lưu nháp {n} HV', { n: ketQua.ok }) : kemGiao(t('Đã chốt {n} HV', { n: ketQua.ok }), ketQua.giao ?? 0)}</span>}
-      {ketQua.loi > 0 && <span className="text-late">⚠ {t('{n} HV chưa lưu — xem lý do ở dòng', { n: ketQua.loi })}</span>}
-      {!!ketQua.luot?.huyKv && <span className="text-dim">{t('huỷ {c} Case chưa có ghi nhận', { c: ketQua.luot.huyKv })}</span>}
-      {!!ketQua.luot?.dao.length && <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => hoanTacLuot(ketQua.luot!)}>{t('Hoàn tác')}</button>}
+      {kq.ok > 0 && <span className="text-ok">✓ {kq.loai === 'nhap' ? t('Đã lưu nháp {n} HV', { n: kq.ok }) : kemGiao(t('Đã chốt {n} HV', { n: kq.ok }), kq.giao ?? 0)}</span>}
+      {kq.loi > 0 && <span className="text-late">⚠ {t('{n} HV chưa lưu — xem lý do ở dòng', { n: kq.loi })}</span>}
+      {!!kq.luot?.huyKv && <span className="text-dim">{t('huỷ {c} Case chưa có ghi nhận', { c: kq.luot.huyKv })}</span>}
+      {!!kq.luot?.dao.length && <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => hoanTacLuot(kq.luot!)}>{t('Hoàn tác')}</button>}
     </div>
+  );
+  /* Đợt 25b b6 (K8): HV đã sang lớp mới — chốt xong mở lại vẫn thấy ai đi đâu. */
+  const dsDaChuyen = !!d.daChuyen?.length && (
+    <section aria-label={t('Đã chuyển')} className="overflow-clip rounded-[10px] border" style={{ borderColor: 'var(--line)' }}>
+      <h3 className="m-0 px-3.5 py-2 text-[13px] font-semibold text-dim" style={{ background: 'var(--surface-2)' }}>{t('Đã chuyển')} · {t('{n} HV', { n: d.daChuyen.length })}</h3>
+      <ul className="m-0 list-none p-0">{d.daChuyen.map((x) => (
+        <li key={x.id} className="grid min-h-[44px] grid-cols-[minmax(0,1fr)_minmax(0,1fr)_max-content] items-center gap-x-4 border-t px-3.5 py-1.5 text-sm" style={{ borderColor: 'var(--line)' }}>
+          <Link className="min-w-0 font-semibold text-slate-100 hover:underline" to={duongHoSoHocVien(x.id)}>{x.ten}</Link>
+          <span className="min-w-0">{[chuHuongLenh(x.huong), x.lopDichMa].filter(Boolean).join(' · ')}</span>
+          <span className="tabular-nums text-dim">{tuanLich(x.tuan, h)}</span>
+        </li>
+      ))}</ul>
+    </section>
   );
   const than = (
     <>
@@ -1171,8 +1191,11 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       {hopKetQua}
       {!hien.length && <Empty title={locTam ? t('Đã xử lý hết các HV này') : loc === 'chua-chot' ? t('Mọi HV đã chốt') : loc === 'loi' ? t('Không còn HV lỗi') : t('Không còn HV chờ bàn giao')} />}
       {dsHien}
+      {dsDaChuyen}
     </>
   );
+  /** Hết HV đang học: chỉ còn kết quả lượt chốt và HV đã chuyển. */
+  const thanHet = <>{hopKetQua}{dsDaChuyen || <Empty title={t('Lớp chưa có học viên đang học')} />}</>;
   const hopCon = (
     <>
       {hop.hop}
@@ -1222,20 +1245,21 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     return (
       <KhungPanel tieuDe={t('Chốt lộ trình')} onDong={panel.onDong} quyChe={quyChe}
         /* N126 ⑭ (v25 A1 + v30 d19): dòng phụ CHỈ "a/b HV đã chốt" — hạn ở khối đầu (không lặp), "Mở ở trang riêng" vào ⋯. */
-        dau={{ dong2: laQl ? [d.from.code, <span key="dem" className="tabular-nums">{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>]
+        dau={{ dong2: laQl && !ds.length ? [d.from.code] : laQl ? [d.from.code, <span key="dem" className="tabular-nums">{t('{a}/{b} HV đã chốt', { a: daChot, b: ds.length })}</span>]
           : [d.from.code, ...(d.nguoiChot ? [t('{ten} sẽ chốt', { ten: d.nguoiChot })] : [])],   /* N295 ⑯: việc giao cho người không chốt được — nói ai chốt */
           ghim: <MenuDong giuMenu nhan={t('Thao tác phụ')} lopNut={NUT_DONG} muc={[{ key: 'trang', nhan: t('Mở ở trang riêng'), onChon: () => navigate(`/hoc-vien/lop/${classId}?xem=cuoi-khoa`) }]} /> }}
         chan={chan ? { trai: <span className="min-w-0 text-[13px] text-slate-300">{chanTrai}</span>, chinh: <span className="flex items-center gap-2 max-sm:w-full max-sm:[&>button]:flex-1">{chanNut}</span>, dongTren: dt && chon.size > 0 ? apSheet : undefined } : {}}>
-        <div className="mt-3 grid gap-2.5">{!ds.length ? <>{hopKetQua}<Empty title={t('Lớp chưa có học viên đang học')} /></> : than}</div>
+        <div className="mt-3 grid gap-2.5">{!ds.length ? thanHet : than}</div>
         {hopCon}
       </KhungPanel>
     );
   }
 
   return (
-    <div className="page space-y-3">
-      <button type="button" className="link min-h-[44px] border-0 bg-transparent p-0 sm:min-h-0 text-sm" onClick={quayLai}>‹ {d.from.code}</button>
-      <section className="card overflow-clip" aria-label={t('Cuối khoá · {lop}', { lop: d.from.code })}>
+    <div className="page flex min-h-full flex-col items-stretch gap-3">
+      <button type="button" className="link min-h-[44px] self-start border-0 bg-transparent p-0 sm:min-h-0 text-sm" onClick={quayLai}>‹ {d.from.code}</button>
+      {/* b7: thẻ cao hết màn, thanh nút luôn sát chân dù còn ít HV. */}
+      <section className="card flex flex-1 flex-col overflow-clip" aria-label={t('Cuối khoá · {lop}', { lop: d.from.code })}>
         {/* Đầu trang (khung `pn-dau`, PTA XM-C: giữ trang con): tiêu đề · meta · n/n đã chốt. */}
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 px-4 pb-3 pt-3.5">
           <h1 className="m-0 text-xl font-bold text-slate-100">{t('Cuối khoá · {lop}', { lop: d.from.code })}</h1>
@@ -1244,12 +1268,12 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
             {chipHan && <><span aria-hidden className="text-faint">·</span>{chipHan}</>}
           </span>
           <span className="flex items-center gap-2 sm:ml-auto">
-            {laQl && <span className="text-[13px] text-dim"><b className="tabular-nums text-slate-100">{daChot}/{ds.length}</b> {t('HV đã chốt')}</span>}
+            {laQl && ds.length > 0 && <span className="text-[13px] text-dim"><b className="tabular-nums text-slate-100">{daChot}/{ds.length}</b> {t('HV đã chốt')}</span>}
           </span>
         </div>
-        {!ds.length ? <>{hopKetQua && <div className="px-4 max-sm:px-3">{hopKetQua}</div>}<Empty title={t('Lớp chưa có học viên đang học')} /></> : <div className="grid gap-2.5 px-4 pb-4 max-sm:px-3">{than}</div>}
+        <div className="grid gap-2.5 px-4 pb-4 max-sm:px-3">{!ds.length ? thanHet : than}</div>
         {((chan && ds.length > 0) || (dt && chon.size > 0)) && (
-          <div className="sticky bottom-0 z-20 border-t shadow-xl" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
+          <div className="ck-chan sticky bottom-0 z-20 mt-auto border-t shadow-xl" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
             {dt && chon.size > 0 && (laQl ? apSheet : <div className="grid grid-cols-2 items-center gap-2 border-b px-3 py-2.5" style={{ borderColor: 'var(--accent)', background: 'var(--accent-soft)' }}>
               <span className="col-span-2 flex items-center justify-between gap-2 text-sm font-semibold tabular-nums">{t('{n} HV đã chọn', { n: chon.size })}{boChon}</span>{nxChungO}</div>)}
             {chan && <div className="flex flex-wrap items-center gap-2.5 px-4 py-3 max-sm:[&>span:first-child]:basis-full max-sm:[&>button]:flex-1">{chan}</div>}

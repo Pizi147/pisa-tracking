@@ -5,7 +5,7 @@ import { db } from '../db.ts';
 import { CO_PHIEU_GOC_SQL, CO_PHIEU_SQL, LENH_BI_THAY_SQL, LENH_TU_DUYET_SQL, PERMISSIONS, coPhieu, dotBanGiao, kyNangPhuTrach, mocLoTrinh, nhanCotBg, tenMonNgan, xemDen } from '../../../shared/domain/index.ts';
 import { addDays } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { can, lopXemTam, type Principal } from '../permissions.ts';
+import { can, lopSapNhan, lopXemTam, type Principal } from '../permissions.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { MDK_SQL, cungGvTuPhanCong, monBoCua, type PhanCongLop } from './banGiao.ts';
 import type { DaiHocVien, DaiLop } from '../../../shared/domain/index.ts';
@@ -122,7 +122,9 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
   /* PR-85 (N305): "Sắp nhận" ghi tên HV (≤ 3); bấm mở hồ sơ khi người xem có quyền xem HV ở lớp đang học. */
   /* N268 ②: phần "đã xác nhận" chỉ tính HV có phiếu; nút Xem mở lớp nguồn có phiếu đã xác nhận (lớp không phiếu mở ra rỗng). */
   const coBg = dsSap.filter((r) => !!r.h), xnBg = coBg.filter((r) => !!r.e);
-  const sapNhan = nhom(dsSap) && { ...nhom(dsSap)!, phieu: coBg.length, daXacNhan: xnBg.length, lopXem: (xnBg[0]?.a ?? null) as number | null, hv: dsSap.length <= 3 ? dsSap.map((r) => ({ id: r.f as number, ten: r.g as string, mo: can(p, PERMISSIONS.STUDENT_VIEW, { classId: r.a as number }) })) : [] };
+  const hvSap = (ds: any[]) => (dsSap.length <= 3 ? ds.map((r) => ({ id: r.f as number, ten: r.g as string, mo: can(p, PERMISSIONS.STUDENT_VIEW, { classId: r.a as number }) })) : []);
+  const sapNhan = nhom(dsSap) && { ...nhom(dsSap)!, phieu: coBg.length, daXacNhan: xnBg.length, lopXem: (xnBg[0]?.a ?? null) as number | null, hv: hvSap(dsSap),
+    dot: [...new Set(dsSap.map((r) => r.d as string))].sort().map((tuan) => { const ds = dsSap.filter((r) => r.d === tuan), g = nhom(ds)!; return { tuan, n: g.n, tuLop: g.tuLop, hv: hvSap(ds) }; }) };
   const daNhan = nhom(rows.filter((r) => r.k === 'dich' && r.c === 'da_chuyen'));
   /* BAN-GIAO-2: lớp nguồn — lệnh đã chuyển ≤ 14 ngày khi dải Bàn giao đã hết (xác nhận đủ): người viết vẫn có chỗ mở / sửa phiếu. */
   /* Dải "Đã chuyển" (hết đợt chờ): đợt mới nhất (cùng hàm) — panel mở không chọn em cũng ra đúng đợt này. */
@@ -141,7 +143,9 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
   const chuaChuyenDuoc = loi.length ? { n: loi.length, loi: loi[0].h as string } : null;
   /* OV-3c: số đợt "Kết quả đầu ra" lớp FT còn trong 4 tuần — 0 thì web ẩn cách xem (Admin luôn 0, máy chủ chặn đường đọc). */
   const kqdrDot = laChiAdmin(p) ? 0 : rows.find((r) => r.k === 'kqdr')?.a ?? 0;   // đường đọc kiểm `attempt.view`; ở đây không gọi `can()` (thêm câu tra chi nhánh)
-  return { loTrinh, banGiao, daChuyen, kqdrDot, banGiaoMon, sapNhan, daNhan, chuaChuyenDuoc, banGiaoGv, xemTam, viewer: { coTheRaLenh: ra, laGvcn: pc.gvcn, xacNhanDuoc: pc.gvcn || qlThay } };
+  const lich = !ra && !cuaToi.length ? lopSapNhan(p).get(classId) : undefined;
+  const sapDay = lich ? { tu: lich[0].tu, monNgan: [...new Set(lich.filter((x) => x.tu === lich[0].tu).map((x) => nhanCotBg(o.ct, x.khoa)))] } : null;
+  return { loTrinh, banGiao, daChuyen, kqdrDot, banGiaoMon, sapNhan, daNhan, chuaChuyenDuoc, banGiaoGv, xemTam, sapDay, viewer: { coTheRaLenh: ra, laGvcn: pc.gvcn, xacNhanDuoc: pc.gvcn || qlThay } };
 }
 
 /**

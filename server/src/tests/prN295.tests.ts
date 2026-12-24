@@ -152,7 +152,8 @@ export async function runPrN295Tests(t: any) {
       for (const tuan of [TODAY, tuanSau2]) {
         const ds = [moiEm(), moiEm(), moiEm()], ai = tuan === TODAY ? gv : head;
         if (tuan !== TODAY) for (const s of ds) duoc(await ra(head, s, { banGiao: true }), 'Head ra');
-        const chup = () => JSON.stringify(hang(`SELECT user_id, kind, title, body, dedup_key, read_at FROM notifications WHERE dedup_key NOT LIKE 'sap_nhan%' ORDER BY user_id, dedup_key`));
+        const chup = () => JSON.stringify(hang(`SELECT user_id, kind, title, body, dedup_key, read_at FROM notifications WHERE dedup_key NOT LIKE 'sap_nhan%' ORDER BY user_id, dedup_key`)
+          .map((x: any) => (x.kind === 'cl_luot' ? { ...x, body: { ...JSON.parse(x.body), ds: dsCua(x).map(({ luc: _, ...d }: any) => d).sort((a: any, b: any) => a.sid - b.sid) } } : x)));   // Đợt 25b (Q8): dòng gỡ rồi Hoàn tác trả lại mang giờ mới, đứng cuối
         const viec = () => JSON.stringify(hang(`SELECT id, title, note, progress, assignee_user_id FROM tasks WHERE tuyen_loai = 'chuyen_lop' ORDER BY id`));
         if (tuan === TODAY) duoc(await ra(tvv, moiEm()), 'HV khác của lớp đang chờ: có sẵn việc chính');
         const viec0 = viec(), truoc = chup(), n0 = tinLuot(ai).length, dao: number[] = [];
@@ -185,6 +186,8 @@ export async function runPrN295Tests(t: any) {
     const emCua = (u: number) => { const s = moiEm(); conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(u, s); xoaNho(); return s; };
     const moc = () => (mot('SELECT COALESCE(MAX(id), 0) AS n FROM notifications').n as number);
     const moiCua = (u: number, tu: number) => hang(`SELECT * FROM notifications WHERE user_id = ? AND id > ? AND dedup_key NOT LIKE 'sap_nhan%' AND dedup_key NOT LIKE 'lenh_doi:%' ORDER BY id`, u, tu);
+    /* Đợt 25b (Q8): chuyển một HV gộp vào tin CHƯA ĐỌC về cùng việc — phép thử tin lẻ thì đọc hết tin của phép trước. */
+    const docHet = () => { conn.prepare('UPDATE notifications SET read_at = ? WHERE read_at IS NULL').run(luc()); };
     const tieu = (u: number, tu: number) => moiCua(u, tu).map((x) => x.title).join(' | ');
     const bangTin = () => JSON.stringify(hang(`SELECT user_id, kind, title, body, dedup_key, duong FROM notifications WHERE dedup_key NOT LIKE 'sap_nhan%' ORDER BY user_id, dedup_key`));
 
@@ -209,7 +212,7 @@ export async function runPrN295Tests(t: any) {
     });
 
     await checkAsync('N305-b · một HV: GVCN lớp cũ, BPXL mỗi người một tin "Việc mới", TVV như cũ; sửa tuần không báo lại; đổi lớp đến → BPXL cũ hết tin, BPXL mới có; huỷ → gỡ; Hoàn tác huỷ → có lại', async () => {
-      const t1 = taiKhoan('consultant', ['MB']), A = lopCoBpxl(), B = lopCoBpxl(), s = emCua(t1), n = moc();
+      const t1 = taiKhoan('consultant', ['MB']), A = lopCoBpxl(), B = lopCoBpxl(), s = emCua(t1), n = moc(); docHet();
       duoc(await ra(head, s, { toClassId: A.c, banGiao: true }), 'ra');
       assert(tieu(gvNguon, n) === `Việc mới · Bàn giao · ${tenHv(s)}` && tieu(A.u, n) === `Việc mới · Chuyển lớp · ${tenHv(s)}`, `${tieu(gvNguon, n)} // ${tieu(A.u, n)}`);
       assert(moiCua(t1, n).length === 1 && tieu(t1, n).startsWith('Việc mới · Trao đổi với PH'), `TVV: ${tieu(t1, n)}`);
@@ -236,7 +239,7 @@ export async function runPrN295Tests(t: any) {
       for (const s of ds) duoc(await ra(tvv, s, { toClassId: D.c, banGiao: true, luot: 'n305-luot-c' }), 'lượt');
       duoc(await huy(tvv, ds[0]), 'huỷ một');
       for (const [u, ten] of [[t1, 'Trao đổi với PH'], [gvNguon, 'Bàn giao'], [D.u, 'Chuyển lớp']] as const) assert(tieu(u, n) === `${ten} · ${tenHv(ds[1])}`, `${ten}: ${tieu(u, n)}`);
-      const gom: any = await import('../classes/tinLuotChuyen.ts'), s2 = emCua(t1), n2 = moc(), l0 = luc();
+      const gom: any = await import('../classes/tinLuotChuyen.ts'), s2 = emCua(t1), n2 = moc(), l0 = luc(); docHet();
       duoc(await ra(tvv, s2, { toClassId: D.c, tuan: tuanSau2, banGiao: true }), 'một HV');
       conn.prepare(`UPDATE notifications SET user_id = ? WHERE user_id = ? AND id > ?`).run(gvNguon, D.u, n2);   // dựng: cùng một người giữ hai việc
       gom.gomTinLuot(tvv, 'n305-hai-viec', s2, l0, { nguon: FT, dich: D.c });

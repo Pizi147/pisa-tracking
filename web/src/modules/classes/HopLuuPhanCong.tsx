@@ -168,7 +168,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
   const viec = hn && ngayHl ? viecLuuPc(cap, ngayHl, hn, ten) : [];
   /* #8 (G4-15): ô mà người giao vừa nhận lớp (việc bàn giao còn mở trỏ họ) — máy chủ không tạo việc mới, chỉ huỷ / đổi người nhận việc cũ. */
   const viecCu = [...new Map(cap.flatMap((c) => (c.cotMo ? [[`${c.cotMo.nguoiCuViec}|${c.cotMo.veLai}`, c.cotMo] as const] : []))).values()];
-  const casePa = casePaLuuPc(cap, loai === 'hom-nay');
+  const casePa = casePaLuuPc(cap, (xt?.lop ?? []).flatMap((l) => l.nhanThem), loai === 'hom-nay');
   const con = useKhoaGiay(viec.length > 0);   // N367: còn ô tích → sắp giao việc, nút chính chờ 5 giây
   const nguoiCu = [...new Set(cap.map((c) => c.nguoiCu))];
 
@@ -222,12 +222,13 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
         {xt && (
           <>
             <BangHop kieu="pc-b-doi" nhan={tieuDe} cot={cotDoi(cap.some(coTich))}>
-              {nhieu ? xt.lop.filter((l) => l.cap.length).map((l) => (
+              {xt.lop.map((l) => (
                 <Fragment key={l.classId}>
-                  <div className="pc-lopH" role="row"><span role="cell">{l.code}</span></div>
+                  {nhieu && <div className="pc-lopH" role="row"><span role="cell">{l.code}</span></div>}
                   {cap.filter((c) => c.classId === l.classId).map(dongDoi)}
+                  {l.doiKhac.map((c) => <DongDoi key={c.khoa} o={c.nhan} cu={ten(c.nguoiCu)} moi={ten(c.nguoiMoi)} />)}
                 </Fragment>
-              )) : cap.map(dongDoi)}
+              ))}
             </BangHop>
             <ChonHieuLuc loai={loai} tuan={tuan} homNay={hn} onLoai={setLoai} onTuan={setTuan} />
             {viec.length > 0 && <BangViec viec={viec} homNay={hn} />}
@@ -239,9 +240,9 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
             {casePa.length > 0 && (
               <BangHop kieu="pc-b-giu" cot={[t('Đang mở'), t('Người giữ'), t('Thời gian')]}>
                 {casePa.map((c) => (
-                  <DongHop3 key={`${c.giu}|${c.ai}`} dau={[c.soCase && t('{n} Case', { n: c.soCase }), c.soPa && t('{n} PA', { n: c.soPa })].filter(Boolean).join(', ')}
+                  <DongHop3 key={`${c.loai}|${c.ai}`} dau={[c.soCase && t('{n} Case', { n: c.soCase }), c.soPa && t('{n} PA', { n: c.soPa })].filter(Boolean).join(', ')}
                     nguoi={c.ai.map((id) => ({ ten: ten(id) }))}
-                    cuoi={c.giu ? t('Tới hết kỳ cuối') : loai === 'hom-nay' ? t('Nhận ngay') : t('Từ {tuan}', { tuan: tuanLich(tuan, hn) })} />
+                    cuoi={c.loai === 'giu' ? t('Tới hết kỳ cuối') : c.loai === 'cho' ? t('Chờ nhận') : loai === 'hom-nay' ? t('Nhận ngay') : t('Từ {tuan}', { tuan: tuanLich(tuan, hn) })} />
                 ))}
               </BangHop>
             )}

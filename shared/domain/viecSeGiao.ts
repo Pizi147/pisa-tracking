@@ -20,6 +20,15 @@ export function gopViecSeGiao(ds: readonly ViecSeGiao[]): ViecSeGiao[] {
   return [...theo.values()];
 }
 
+/** Đợt 25b b12: khối "việc tự giao" ở panel — mỗi hạn một dòng kèm đúng người. Một HV mà việc có nhiều hạn thì lấy người theo từng việc; một hạn thì giữ `ai`. */
+export function chiaTheoHan(ds: readonly { viec: readonly ViecSeGiao[]; ai: string | null; han: string | null }[], ten: (v: ViecSeGiao) => string): { han: string | null; ai: (string | null)[] }[] {
+  const dong = ds.flatMap(({ viec, ai, han }) => {
+    const cac = [...new Set(viec.map((v) => v.han))];
+    return cac.length > 1 ? cac.map((h) => ({ han: h as string | null, ai: viec.filter((v) => v.han === h).map(ten).join(', ') as string | null })) : [{ han: cac[0] ?? han, ai }];
+  });
+  return [...new Set(dong.map((x) => x.han))].sort((a, b) => (a ?? '9').localeCompare(b ?? '9')).map((h) => ({ han: h, ai: dong.filter((x) => x.han === h).map((x) => x.ai) }));
+}
+
 /** Thứ tự dòng trong hộp: các việc giữ nguyên thứ tự, cùng một việc thì hạn sớm đứng trên. */
 export function xepViecSeGiao(ds: readonly ViecSeGiao[]): ViecSeGiao[] {
   const thu = [...new Set(ds.map((v) => v.viec))];
@@ -48,8 +57,7 @@ export function dongBanGiao(vai: string, nguoi: readonly string[], han: string, 
 export type NhanTinLop = { mo: number | null; nguoi: string | null; hanChon: string | null; han: string | null; /** môn vẫn GV đó dạy ở lớp đến: không bàn giao */ monCungGv: string[] };
 /** Trang Cuối khoá: người nhận máy chủ đã chọn cho cả lớp (`nguonChotLop`, một lần đọc theo lô). */
 export type NguonChotLop = {
-  banGiao: { vai: string; nguoi: string[]; /** môn → GV bộ môn có việc */ mon: Record<string, string[]>; hanTay: string | null; /** phiếu GVCN đang mở sớm nhất của lớp */ hanCho: string | null;
-    /** GV bộ môn → hạn việc đang mở */ hanGv: Record<string, string>; /** môn → hạn đặt tay */ hanMon: Record<string, string> };
+  banGiao: { vai: string; nguoi: string[]; /** môn → GV bộ môn có việc */ mon: Record<string, string[]> };
   nguonFt: boolean; tuanFinal: string | null;
   /** `nguoi` null = HV chưa có TVV, chia lần lượt theo `leadTvv`. */ hv: Record<number, { vao: string; /** môn HV phải bàn giao */ mon: string[]; vai: string; nguoi: string | null; hanChon: string | null }>;
   leadTvv: string[]; xepLich: string[];
@@ -62,11 +70,10 @@ export function viecChotLop(n: NguonChotLop, dongs: readonly { sid: number; huon
   const co = dongs.filter((d) => coPhieu(d.huong) && n.hv[d.sid] && mondayOfDate(n.hv[d.sid].vao.slice(0, 10)) !== mondayOfDate(d.tuan));   // rời lớp trong tuần vào lớp → không việc
   if (!co.length) return [];
   const hanBg = co.map((d) => hanBanGiaoLenh({ nguonFt: n.nguonFt, boiCanh: n.nguonFt ? 'giua-khoa' : 'cuoi-khoa', tuanFinal: n.tuanFinal, ngay: homNay, tuanVao: d.tuan }).gvcn);
-  const som = (ds: string[]) => [...ds, ...(n.banGiao.hanCho ? [n.banGiao.hanCho] : [])].sort()[0];
   /* GV bộ môn: hạn theo HV vào sớm nhất trong các HV người đó phải ghi (môn cùng GV ở lớp đến thì bỏ). */
   const hanGv = new Map<string, string>();
-  co.forEach((d, i) => { for (const m of n.hv[d.sid].mon) if (!d.lop?.nhanTin?.monCungGv.includes(m)) for (const x of n.banGiao.mon[m] ?? []) hanGv.set(x, [n.banGiao.hanMon[m] ?? hanBg[i], hanGv.get(x) ?? n.banGiao.hanGv[x]].filter(Boolean).sort()[0]); });
-  const ra = dongBanGiao(n.banGiao.vai, n.banGiao.nguoi, n.banGiao.hanTay ?? som(hanBg), [...hanGv]);
+  co.forEach((d, i) => { for (const m of n.hv[d.sid].mon) if (!d.lop?.nhanTin?.monCungGv.includes(m)) for (const x of n.banGiao.mon[m] ?? []) if (!(hanGv.get(x)! <= hanBg[i])) hanGv.set(x, hanBg[i]); });
+  const ra = dongBanGiao(n.banGiao.vai, n.banGiao.nguoi, [...hanBg].sort()[0], [...hanGv]);
   const sau = co.filter((d) => d.tuan > homNay && canLopDich(d.huong) && d.lop);   // "Ngay hôm nay": chỉ Bàn giao
   let iLead = 0, iXep = 0;
   for (const d of sau) {

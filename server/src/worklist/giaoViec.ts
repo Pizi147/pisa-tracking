@@ -2587,13 +2587,14 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
   /* LPB-0 (N73 ⑥): việc BPXL "Nhận thông tin" (việc của lớp — không ở dải một em): giao cho tôi · theo luật chốt cho tôi (còn hiệu lực) · "Tất cả" của Head / QT / CX /
      lead BPXL (lọc chi nhánh ở dưới). Chỉ mục một phần `idx_viec_nhan_tin_giao` / `idx_viec_nhan_tin_luat`; vế "Tất cả" quét việc đang mở (ít dòng). */
   if (!o.studentId) {
-    /* LPB-2a (PTA rà #2292): ô `ten` (NULL ở vế này) mang chi tiết dòng — Chuyển lớp: các tuần vào (lệnh còn hiệu lực, em không Lưu trữ) · Đổi GV: {"mon","tu"} — cùng câu. */
+    /* LPB-2a (PTA rà #2292): ô `ten` (NULL ở vế này) mang chi tiết dòng — Chuyển lớp: {"tuan","hv"} (lệnh còn hiệu lực, HV không Lưu trữ; tên HV để tìm) · Đổi GV: {"mon","tu"} — cùng câu. */
     const COT_NT = `SELECT 'nhan_tin', v.id, NULL, v.phu_trach_id, v.giao_boi, v.han, v.han_chon, ${LOP_NT_SQL}, NULL, NULL, v.class_id, v.loai,
         CASE v.loai WHEN 'doi_gv' THEN (SELECT json_object('mon', json_group_array(p.khoa), 'tu', MIN(p.hieu_luc)) FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id WHERE d.viec_id = v.id)
-          ELSE (SELECT group_concat(DISTINCT l.tuan_bat_dau) FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id AND l.trang_thai != 'huy' JOIN students s ON s.id = l.student_id AND s.archived_at IS NULL
+          ELSE (SELECT json_object('tuan', json_group_array(DISTINCT l.tuan_bat_dau), 'hv', json_group_array(DISTINCT s.full_name)) FROM viec_nhan_tin_dong d JOIN lenh_chuyen_lop l ON l.id = d.lenh_id AND l.trang_thai != 'huy' JOIN students s ON s.id = l.student_id AND s.archived_at IS NULL
             WHERE d.viec_id = v.id AND COALESCE(d.mau, '') != 'x') END,
-        (SELECT COUNT(*) FROM viec_nhan_tin_dong d LEFT JOIN lenh_chuyen_lop l ON l.id = d.lenh_id LEFT JOIN students s ON s.id = l.student_id   -- RA-2711: bỏ HV Lưu trữ như panel xemNhanTin
-          WHERE d.viec_id = v.id AND COALESCE(d.mau, '') != 'x' AND s.archived_at IS NULL), v.branch_id, v.tao_luc, NULL, v.nguoi_luat, NULL, NULL, NULL FROM viec_nhan_tin v JOIN classes c ON c.id = v.class_id`;
+        CASE v.loai WHEN 'doi_gv' THEN (SELECT COUNT(DISTINCT e.student_id) FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = v.class_id AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')})
+          ELSE (SELECT COUNT(*) FROM viec_nhan_tin_dong d LEFT JOIN lenh_chuyen_lop l ON l.id = d.lenh_id LEFT JOIN students s ON s.id = l.student_id   -- RA-2711: bỏ HV Lưu trữ như panel xemNhanTin
+          WHERE d.viec_id = v.id AND COALESCE(d.mau, '') != 'x' AND s.archived_at IS NULL) END, v.branch_id, v.tao_luc, NULL, v.nguoi_luat, NULL, NULL, NULL FROM viec_nhan_tin v JOIN classes c ON c.id = v.class_id`;
     const tatCaNt = !!o.tatCa && (laLeadBpxl(p) || p.grants.some((g) => g.roleKey === 'manager' || g.roleKey === 'system_admin' || g.roleKey === 'cx'));
     ve.push(`${COT_NT} WHERE v.phu_trach_id = ? AND v.trang_thai = 'mo'`, `${COT_NT} WHERE v.nguoi_luat = ? AND v.phu_trach_id IS NULL AND v.trang_thai = 'mo'`);   // `nguoi_luat` luôn còn hiệu lực (`nhanTinHetHieuLuc`)
     thamSo.push(p.userId, p.userId);
@@ -2633,7 +2634,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
       items.push(dongVanHanh(r, o.today, p.userId, r.phu_trach_id ?? null)); continue;
     }
     if (r.loai === 'nhan_tin') {
-      if (!r.so_lan) continue;   // hết em / cặp (xoá học viên) — không còn gì để nhận
+      if (r.kind === 'doi_gv' ? !JSON.parse(r.ten).mon.length : !r.so_lan) continue;   // hết HV / hết cặp đổi — không còn gì để nhận
       const giuNt = r.phu_trach_id ?? r.vai_id ?? null;
       if (giuNt !== p.userId && !(vaiQuanLy(p, branchId) || laLeadBpxl(p))) continue;
       const it = dongViecGiao(r, o.today, giuNt, giuNt === p.userId);
@@ -2772,20 +2773,19 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
     ...(r.giao_boi && r.phu_trach_id ? { giaoBoi: r.giao_ten ?? null } : {}),
   };
   if (r.loai === 'nhan_tin') {
-    /* LPB-0 (N73 ⑥): nhóm "Nhận thông tin" của BPXL — `nhan` = mã lớp, `bl` = id lớp, `kind` = loại, `so_lan` = số em / cặp, `pb` = chi nhánh lớp. */
+    /* LPB-0 (N73 ⑥): nhóm "Nhận thông tin" của BPXL — `nhan` = mã lớp, `bl` = id lớp, `kind` = loại, `so_lan` = số HV, `pb` = chi nhánh lớp. */
     const ten = r.kind === 'doi_gv' ? 'Đổi GV' : 'Chuyển lớp';
     const han = r.han_chon ?? r.han;
     /* LPB-2a (mockup v28 L3a): dòng "Chuyển lớp · vào W3 SEP" · "Đổi GV · Writing, Speaking · từ W3 SEP" (không lặp tên nhóm). */
+    const d = JSON.parse(r.ten) as { mon: string[]; tu: string | null; tuan: string[]; hv: string[] };
     const ct = (() => {
-      if (!r.ten) return null;
-      if (r.kind === 'doi_gv') { const d = JSON.parse(r.ten) as { mon: string[]; tu: string | null }; return [[...new Set(d.mon)].map((k) => (k === 'gvcn' ? 'GVCN' : tenMon(null, k))).join(', '), d.tu ? `từ ${tuanLich(d.tu, today)}` : null].filter(Boolean).join(' · '); }
-      const tuan = String(r.ten).split(',').filter(Boolean);
-      return tuan.length ? `vào ${tuan.sort().map((x) => tuanLich(x, today)).join(', ')}` : null;   // lỗi cẩm nang 03/12: em vào nhiều tuần vẫn ghi tuần
+      if (r.kind === 'doi_gv') { return [[...new Set(d.mon)].map((k) => (k === 'gvcn' ? 'GVCN' : tenMon(null, k))).join(', '), d.tu ? `từ ${tuanLich(d.tu, today)}` : null].filter(Boolean).join(' · '); }
+      return d.tuan.length ? `vào ${d.tuan.sort().map((x) => tuanLich(x, today)).join(', ')}` : null;   // lỗi cẩm nang 03/12: em vào nhiều tuần vẫn ghi tuần
     })();
     return { ...chung, studentId: null, studentName: `${ten} · ${r.nhan}`, classId: r.bl, classCode: r.nhan, cn: r.pb ?? null, key: `nhan_tin:${r.id}`, group: 'nhan_tin',
       urgency: urgencyOf(han, today), count: r.so_lan, contextLabel: [ten, ct].filter(Boolean).join(' · '),
       reason: 'Xem thông tin để xếp lịch rồi bấm Xác nhận đã nhận', tieuDe: `${TEN_VIEC_NHAN_TIN[r.kind as LoaiNhanTin]} · ${r.nhan}`, phu: ten, actionLabel: 'Xác nhận',
-      href: `/cong-viec?viec=nhan_tin:${r.id}`, due: han, statusLabel: CHUA_HT, viecId: r.id };
+      href: `/cong-viec?viec=nhan_tin:${r.id}`, due: han, statusLabel: CHUA_HT, viecId: r.id, ...(d.hv ? { tenHv: d.hv } : {}) };
   }
   if (r.loai === 'bao_ph') {
     const loaiPh = loaiBaoPh({ phoiHopId: r.ph_id, phKind: r.kind, lenhChuyenId: r.phan != null ? 1 : null, tinhHinhId: r.th_id, nhacNhoId: r.kind ? null : 1 });   // N301: không bậc, không nguồn khác = nhắc nhở

@@ -19,14 +19,14 @@ export async function runPr6cPanelApTests(t: { check: (ten: string, f: () => voi
 
   check('6c ① KhungPanel: form trong con báo qua useBaoDangSua; panel không chân có prop daSua; cả hai vào cùng đường hỏi', () => {
     const s = doc('web/src/ui/KhungPanel.tsx');
-    assert(/export function useBaoDangSua\(co: boolean\)/.test(s), 'thiếu useBaoDangSua');
+    assert(/export function useBaoDangSua\(co: boolean, oChon = false\)/.test(s), 'thiếu useBaoDangSua');
     assert(s.includes('!!chan?.daSua || !!daSuaRieng || conSua ||'), 'daSua chưa gộp prop + báo từ con');
-    assert(s.includes('<BaoSuaPanel.Provider value={baoSua}>{children}</BaoSuaPanel.Provider>'), 'thân panel chưa cấp BaoSuaPanel');
+    assert(s.includes('<BaoSuaPanel.Provider value={baoSua}><BaoChuGo.Provider value={baoGo}>{children}</BaoChuGo.Provider></BaoSuaPanel.Provider>'), 'thân panel chưa cấp BaoSuaPanel');
   });
 
   check('6c ① mỗi panel trong bảng kê lỗi 5 báo "đang sửa"', () => {
     const can: [string, RegExp][] = [
-      ['classes/ThongTinLopPanel.tsx', /useBaoDangSua\(dangSua && daDoi\)/],
+      ['classes/ThongTinLopPanel.tsx', /useBaoDangSua\(dangSua && daDoi, oChon\)/],
       ['classes/BanGiaoPanel.tsx', /daSua: daSuaNx/],
       ['classes/ClassCreatePanel.tsx', /const daSua = !daTao && \(goc !== null \? chup !== goc/],
       ['test/keHoach/NganXepLichMt.tsx', /daSua: Object\.keys\(rieng\)/],

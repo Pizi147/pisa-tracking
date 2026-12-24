@@ -512,11 +512,11 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
   check('PR 3317 · đổi R C → F rồi F → B khi việc của C còn mở: hộp chỉ kể việc của BPXL = việc thật; C không nhận chuông lần hai; bỏ tích thì không việc mới, việc của C vẫn đổi người nhận', () => {
     for (const giao of [true, false]) thu(() => {
       luu(X, { reading: gF }); xoaNho();
-      const v = viecCua(X).find((x: any) => x.trang_thai === 'mo'), n0 = one('SELECT MAX(id) n FROM viec_nhan_tin').n, t0 = one('SELECT MAX(id) n FROM notifications').n;
+      const v = viecCua(X).find((x: any) => x.trang_thai === 'mo'), t0 = one('SELECT MAX(id) n FROM notifications').n;
       const l = pc.xemTruocLuu(QL, { lop: [{ classId: X, slots: doi(X, { reading: gB }) }] }).lop[0];
       const hop = d.viecLuuPc(l.cap.map((c: any) => ({ ...c, bpxl: l.bpxl, head: l.head, giao })), TODAY, TODAY, String);
       const r = luu(X, { reading: gB }, { banGiao: { reading: giao } }); xoaNho();
-      const nt = all(`SELECT u.id, u.full_name n, v.han FROM viec_nhan_tin v JOIN users u ON u.id = COALESCE(v.phu_trach_id, v.nguoi_luat) WHERE v.id > ?`, n0);
+      const nt = all(`SELECT u.id, u.full_name n, v.han FROM viec_nhan_tin v JOIN users u ON u.id = COALESCE(v.phu_trach_id, v.nguoi_luat) WHERE v.trang_thai = 'mo' AND v.id IN (SELECT d.viec_id FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id WHERE p.lo = ?)`, r.lo);
       assert(r.viec === 0 && nt.length === (giao ? 1 : 0) && JSON.stringify(hop.map((x: any) => [x.viec, x.nguoi, x.han])) === JSON.stringify(nt.map((x) => ['Chuyển lớp · Đổi GV', [x.n], x.han])), `${giao}: ${JSON.stringify({ hop, nt, r })}`);
       assert(cotCua(v.id).filter((c: any) => c.trang_thai === 'mo').map((c: any) => c.nguoi_moi).join() === String(gB), `${giao}: cột ${JSON.stringify(cotCua(v.id))}`);
       const tin = all(`SELECT user_id u FROM notifications WHERE id > ? AND dedup_key GLOB 'doi-gv:*'`, t0).map((x) => x.u);
@@ -527,11 +527,11 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
   check('PR 3317 · đổi R C → F rồi F → C (về GV cũ) khi việc của C còn mở: hộp = việc thật khi tích, bỏ tích và để mặc định (`suaNham`); việc của C huỷ, C không nhận chuông', () => {
     for (const giao of [true, false, undefined]) thu(() => {
       luu(X, { reading: gF }); xoaNho();
-      const v = viecCua(X).find((x: any) => x.trang_thai === 'mo'), n0 = one('SELECT MAX(id) n FROM viec_nhan_tin').n, t0 = one('SELECT MAX(id) n FROM notifications').n;
+      const v = viecCua(X).find((x: any) => x.trang_thai === 'mo'), t0 = one('SELECT MAX(id) n FROM notifications').n;
       const l = pc.xemTruocLuu(QL, { lop: [{ classId: X, slots: doi(X, { reading: gC }) }] }).lop[0];
       const hop = d.viecLuuPc(l.cap.map((c: any) => ({ ...c, bpxl: l.bpxl, head: l.head, giao: giao ?? !c.suaNham })), TODAY, TODAY, String);
       const r = luu(X, { reading: gC }, giao === undefined ? {} : { banGiao: { reading: giao } }); xoaNho();
-      const nt = all(`SELECT u.id, u.full_name n, v.han FROM viec_nhan_tin v JOIN users u ON u.id = COALESCE(v.phu_trach_id, v.nguoi_luat) WHERE v.id > ?`, n0);
+      const nt = all(`SELECT u.id, u.full_name n, v.han FROM viec_nhan_tin v JOIN users u ON u.id = COALESCE(v.phu_trach_id, v.nguoi_luat) WHERE v.trang_thai = 'mo' AND v.id IN (SELECT d.viec_id FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id WHERE p.lo = ?)`, r.lo);
       assert(r.viec === 0 && nt.length === (giao ? 1 : 0) && JSON.stringify(hop.map((x: any) => [x.viec, x.nguoi, x.han])) === JSON.stringify(nt.map((x) => ['Chuyển lớp · Đổi GV', [x.n], x.han])), `${giao}: ${JSON.stringify({ cap: l.cap, hop, nt, r })}`);
       assert(l.cap[0].cotMo?.veLai && !viecCua(X).some((x: any) => x.id === v.id && x.trang_thai === 'mo'), `${giao}: việc của C ${JSON.stringify(viecCua(X))}`);
       const tin = all(`SELECT user_id u, dedup_key k FROM notifications WHERE id > ? AND kind = 'giao_viec'`, t0);   // tin "được phân công" của C là đúng, không tính

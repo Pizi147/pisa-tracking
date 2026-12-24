@@ -4,7 +4,7 @@ import { datLaiHanKhiChuyenLop, giuVaTha } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
-  PERMISSIONS, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich, tuanXemTruoc,
+  CO_DIEM_SQL, PERMISSIONS, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich, tuanXemTruoc,
   type HuongLenh, type LoaiLop, type LuatDoiLop, type MucTieuLenh, type ProgrammeCode, tenRoute, TEN_LO_TRINH_TOI_DA
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -481,9 +481,10 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
      MT0 xếp tay đi theo (N340). */
   if (luat.khoa === 'giu' && curCycle && !sauThi) {
     /* N71 (rà 25/11): bài còn ô chờ điểm từ tuần thi TRƯỚC tuần chuyển (`O_CHO_TU_SQL`; `planned` ≠ chưa thi) ở lại lớp lúc thi — việc + quyền nhập của GV
-       lớp cũ tới khi chấm xong (`LOP_CON_VIEC_SQL`). Bài tuần này (đang dở, OV-13l chủ SP) và bài chưa tới tuần thi đi theo em như cũ. */
+       lớp cũ tới khi chấm xong (`LOP_CON_VIEC_SQL`). Bài tuần này (đang dở, OV-13l chủ SP) và bài chưa tới tuần thi đi theo em như cũ.
+       Đợt 25b: hết ô chờ mà đã có điểm (đủ điểm trừ kỹ năng Đã huỷ — vẫn `planned`) = đã thi → ở lại. */
     const diTheo = (conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.cycle_id = ? AND a.status = 'planned' AND (a.kind != 'mt0' OR a.plan_source = 'manual')
-        AND NOT COALESCE(${O_CHO_TU_SQL} < ?, 0)`).all(curCycle.id, mondayOf(d.ngay)) as any[]).map((r) => r.id as number);
+        AND NOT COALESCE(${O_CHO_TU_SQL} < ?, ${CO_DIEM_SQL('a')})`).all(curCycle.id, mondayOf(d.ngay)) as any[]).map((r) => r.id as number);
     theoLo(diTheo, (lo, ph) => conn.prepare(`UPDATE assessment_attempts SET class_id = ? WHERE id IN (${ph})`).run(d.toClassId, ...lo), THAM_SO_TOI_DA - 1);
     /* N315: lớp thường — Progress / Final chưa điểm theo tuần mốc lớp mới (qua mốc → huỷ). */
     theoLopMoiKhiChuyen(diTheo, d.toClassId, d.ngay, p.userId);

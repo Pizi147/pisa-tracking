@@ -240,6 +240,19 @@ export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P:
     const r = loi(() => bt.chonBuocTiep(QL, cy, { ...vao, mucTieu: '8', sua: true }));
     assert(r.status === 409 && lt(cy).buoc_tiep === 'ket_thuc', `panel cũ sửa ô sau khi người khác chọn Kết thúc: ${JSON.stringify(r)}`);
   }));
+  check('D25b-15 · Học tiếp đã áp từ tuần trước, lưu lại Học tiếp mà không chọn tuần (không phải sửa ô): tuần Bắt đầu giữ; từ Kết thúc chọn Học tiếp thì lấy tuần mới', () => thu(() => {
+    const { cy } = emCoKq();
+    const tuan = () => bt.trangThaiBuocTiep(QL, cy).chiTiet?.tuan;
+    bt.chonBuocTiep(QL, cy, { chon: 'hoc_tiep' }); xoaNho();
+    assert(tuan() === tuanNay, `đã áp tuần này: ${tuan()}`);
+    const cu = t.addDays(tuanNay, -14);
+    conn.prepare(`UPDATE learning_cycles SET buoc_tiep_json = json_set(buoc_tiep_json, '$.batDauTuan', ?) WHERE id = ?`).run(cu, cy); xoaNho();
+    bt.chonBuocTiep(QL, cy, { chon: 'hoc_tiep', mucTieu: '8' }); xoaNho();
+    assert(lt(cy).target_score === 8 && tuan() === cu, `lưu lại: tuần ${tuan()}, cần ${cu}`);
+    bt.chonBuocTiep(QL, cy, { chon: 'ket_thuc' }); xoaNho();
+    bt.chonBuocTiep(QL, cy, { chon: 'hoc_tiep' }); xoaNho();
+    assert(tuan() === tuanNay, `từ Kết thúc chọn Học tiếp: ${tuan()}`);
+  }));
   check('N254-10 · N257 chuông Học tiếp: QL chọn → TVV của HV + GVCN lớp nhận (một lần), QL không · sửa ô / Hoàn tác không báo lại · TVV tự chọn → chỉ GVCN nhận', () => thu(() => {
     const { loadPrincipal } = permissions;
     const { sid, cy } = emCoKq();
