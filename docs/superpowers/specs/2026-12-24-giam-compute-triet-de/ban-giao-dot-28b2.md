@@ -11,6 +11,14 @@ Không có màn mới, không migrate, không đổi luật. Số đo lấy trê
 | 5e | `f10ea966d` | Tổng quan, HV của TVV |
 | 5c sửa | commit cuối nhánh | Ý thức lớp nạp quyền một lần, về dưới trần dòng đọc |
 
+## Sau khi ghép (25/12, nhánh `claude/dot-28b-ghep-may`)
+
+Đã ghép nửa đầu 28b và main (có N450, N451). Phần dưới mục này là số của riêng nửa sau, trước khi ghép.
+
+- So với main trên dữ liệu mẫu: 935 cặp vai và đường, câu trả lời giống hệt.
+- Mục 1 của "Chờ PTA" đã xong: Tổng quan kèm việc 36–85 còn 15–30 lượt, `nguoi-chon` nhiều nhất 62 còn 22, `ho-so` đủ phần nhiều nhất 29 còn 22. Trần `tongQuanKem` hạ 72 còn 30.
+- Mục 2 không đổi: `/cases/:id` vẫn nhiều nhất 11 lượt.
+
 ## Chờ PTA
 
 1. **Đuôi `myWork`:** `/tong-quan/v5` có kèm việc (còn 22–71 lượt), `/my-work/nguoi-chon` (tới 62), `ho-so` đủ phần (tới 29) còn cao vì gọi `myWork`, tệp của nửa đầu 28b. Ghép hai nhánh xong thì đo lại ba đường này rồi hạ trần `tongQuanKem` (72) trong `prDot28b2.tests.ts`.
