@@ -4,6 +4,7 @@ import { api, invalidate, invalidateGop } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
+import { Bang, OBang, type CotBang } from '../../ui/Bang.tsx';
 import { OChonThuong } from '../../ui/OChonThuong.tsx';
 import { NhatKyMuc } from './NhatKyChung.tsx';
 import { coKe, MuiTen, NHOM_HM, type DsNhom, type NhomViec } from '../worklist/NhomViec.tsx';
@@ -13,9 +14,16 @@ import { dich, t } from '@shared/i18n/index.ts';
 /** Dòng đang gõ: thêm mới hoặc đổi tên. `cu` = tên lúc mở ô (máy chủ so để không đè lần sửa của người khác). */
 type Nhap = { id: number | 'moi'; ten: string; cn: number | null; cu: string | null; loi?: string };
 
-const O = 'td h-[50px] !py-1.5 first:!pl-[18px] last:!pr-[18px]';
-/* Khung v69 canh số sang phải, sát cột nút; bảng chung của app căn giữa (`td.tabular-nums`). */
-const SO_PHAI = { textAlign: 'right' } as const;
+const O = 'h-[50px] !py-1.5';
+const COT: CotBang[] = [
+  { key: 'ten', nhan: t('Tên'), kieu: 'ten', linhHoat: true },
+  { key: 'cn', nhan: t('Dùng ở'), kieu: 'chu', rong: 160 },
+  { key: 'viec', nhan: t('Việc giao tay'), kieu: 'so', rong: 108 },
+  { key: 'nut', nhan: '', goiY: t('Thao tác'), kieu: 'nut', rong: 186 },
+];
+const [TEN, CN, VIEC, NUT_COT] = COT;
+/* Khung v69: số canh phải, sát cột nút (bảng chung căn giữa); mép trong 18; từ 1400 px cột Dùng ở 192. */
+const KHUNG_BANG = 'min-w-0 [&_:is(th,td):first-child]:!pl-[18px] [&_:is(th,td):last-child]:!pr-[18px] [&_[data-kieu=so]]:!pr-0 [&_[data-kieu=so]]:!text-right min-[1400px]:[&_col[data-cot=cn]]:!w-[192px] [&_tbody>tr:last-child>td]:border-b-0';
 const NUT = 'btn btn-sm !h-7 px-2.5';
 const VUONG = `${NUT} w-7 justify-center !px-0`;
 
@@ -124,18 +132,36 @@ export function HangMucAdmin() {
     const dangSua = !!g && nhap?.id === g.id;
     return (
       <tr key={m.khoa} className={g?.an ? 'text-faint' : undefined}>
-        <td className={O}>
+        <OBang c={TEN} className={O}>
           {dangSua ? oGo(nhap) : g && !g.an && quanTri && g.coTheSua
             ? <button type="button" data-ve={`ten-${g.id}`} title={t('Đổi tên')} disabled={!!nhap} onClick={() => setNhap({ id: g.id, ten: g.ten, cn: g.branchId, cu: g.ten })}
                 className="-ml-[11px] max-w-full cursor-text break-words rounded-lg border border-transparent bg-transparent px-2.5 py-1 text-left font-semibold hover:border-[color:var(--line-strong)] disabled:cursor-default disabled:border-transparent">{dich(m.ten)}</button>
             : <span className={`break-words ${g?.an ? 'font-medium' : 'font-semibold'}`}>{dich(m.ten)}</span>}
-        </td>
-        <td className={O}>{g?.tenCn ?? t('Mọi chi nhánh')}</td>
-        <td className={`${O} !pr-0 tabular-nums`} style={SO_PHAI}>{dem && (dem[m.khoa] ?? 0)}</td>
-        <td className={`${O} text-right`}>{g ? nutCua(g) : <span className="text-faint">{t('Có sẵn')}</span>}</td>
+        </OBang>
+        <OBang c={CN} className={O}>{g?.tenCn ?? t('Mọi chi nhánh')}</OBang>
+        <OBang c={VIEC} className={O}>{dem && (dem[m.khoa] ?? 0)}</OBang>
+        <OBang c={NUT_COT} className={O}>{g ? nutCua(g) : <span className="text-faint">{t('Có sẵn')}</span>}</OBang>
       </tr>
     );
   };
+
+  const dongThem = nhap?.id === 'moi' ? (
+    <tr>
+      <OBang c={TEN} className={O}>{oGo(nhap)}</OBang>
+      <OBang c={CN} className={O}>
+        <OChonThuong aria-label={t('Dùng ở')} className="w-full" value={nhap.cn ?? ''} disabled={dang} onChange={(e) => setNhap({ ...nhap, cn: e.target.value ? Number(e.target.value) : null, loi: undefined })}>
+          <option value="">{t('Mọi chi nhánh')}</option>
+          {cacCn.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </OChonThuong>
+      </OBang>
+      <OBang c={VIEC} className={O} />
+      <OBang c={NUT_COT} className={O}>{nutGo(t('Thêm'))}</OBang>
+    </tr>
+  ) : (
+    <tr><td colSpan={4} className={`td ${O}`}>
+      <button type="button" data-ve="them" className="link border-0 bg-transparent p-0 font-semibold disabled:opacity-45" disabled={!!nhap} onClick={() => setNhap({ id: 'moi', ten: '', cn: null, cu: null })}>{t('+ Thêm hạng mục')}</button>
+    </td></tr>
+  );
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -151,32 +177,10 @@ export function HangMucAdmin() {
                 <span className="truncate">{NHOM_VIEC_LABEL[n]}</span><span className="font-normal tabular-nums text-faint">{mucNhoCua(n, hien).length}</span></button>
             ))}
           </div>
-          <table className="w-full table-fixed border-collapse">
-            <colgroup><col /><col className="w-[160px] min-[1400px]:w-[192px]" /><col className="w-[108px]" /><col className="w-[186px]" /></colgroup>
-            <thead><tr>{[t('Tên'), t('Dùng ở'), t('Việc giao tay')].map((c, i) => <th key={c} scope="col" className={`th !static ${i === 0 ? '!pl-[18px]' : ''} ${i === 2 ? '!pr-0' : ''}`} style={i === 2 ? SO_PHAI : undefined}>{c}</th>)}
-              <th scope="col" className="th !static"><span className="sr-only">{t('Thao tác')}</span></th></tr></thead>
-            <tbody className="[&>tr:last-child>td]:border-b-0">
-              {muc.slice(0, -1).map(dong)}
-              {quanTri && (nhap?.id === 'moi' ? (
-                <tr>
-                  <td className={O}>{oGo(nhap)}</td>
-                  <td className={O}>
-                    <OChonThuong aria-label={t('Dùng ở')} className="w-full" value={nhap.cn ?? ''} disabled={dang} onChange={(e) => setNhap({ ...nhap, cn: e.target.value ? Number(e.target.value) : null, loi: undefined })}>
-                      <option value="">{t('Mọi chi nhánh')}</option>
-                      {cacCn.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </OChonThuong>
-                  </td>
-                  <td className={O} />
-                  <td className={O}>{nutGo(t('Thêm'))}</td>
-                </tr>
-              ) : (
-                <tr><td colSpan={4} className={O}>
-                  <button type="button" data-ve="them" className="link border-0 bg-transparent p-0 font-semibold disabled:opacity-45" disabled={!!nhap} onClick={() => setNhap({ id: 'moi', ten: '', cn: null, cu: null })}>{t('+ Thêm hạng mục')}</button>
-                </td></tr>
-              ))}
-              {[...muc.slice(-1), ...daAn].map(dong)}
-            </tbody>
-          </table>
+          <div className={KHUNG_BANG}>
+            <Bang<(typeof muc)[number] | 'them'> ten={t('Hạng mục công việc')} cot={COT} khung={false} the375={false} khoa={(m) => (m === 'them' ? m : m.khoa)}
+              hang={[...muc.slice(0, -1), ...(quanTri ? ['them' as const] : []), ...muc.slice(-1), ...daAn]} hangRieng={(m) => (m === 'them' ? dongThem : dong(m))} />
+          </div>
         </div>
       </section>
       <NhatKyMuc muc="hang-muc" quanTri={quanTri} />
