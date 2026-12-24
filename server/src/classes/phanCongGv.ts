@@ -529,6 +529,11 @@ function sanLo(lop: readonly LopChuan[], active: ReadonlyMap<number, any[]>, daD
 /** Mỗi lượt quét tối đa bấy nhiêu nhóm (lớp × hiệu lực) — lượt sau làm tiếp (như `lenh_chuyen_lop`). */
 const NHOM_TOI_DA = 40;
 
+export const docNhomDoi = (homNay: string, toiDa: number) => db().prepare(
+  `SELECT DISTINCT d.class_id, d.hieu_luc FROM doi_phan_cong d JOIN classes c ON c.id = d.class_id AND c.status = 'active'
+      WHERE d.trang_thai = 'cho' AND d.hieu_luc <= ? AND (d.thu_ngay IS NULL OR d.thu_ngay < ?) ORDER BY d.hieu_luc, d.class_id LIMIT ?`,
+).all(homNay, homNay, toiDa) as any[];
+
 /**
  * ÁP LỊCH ĐỔI TỚI HẠN — cron thứ Hai (`chotVangDinhKy`) + quét khi đọc (`quetDoiDenHan`). Một câu rẻ NGOÀI tx; mỗi nhóm (lớp, hiệu lực) một tx,
  * đọc lại TRONG tx (lượt song song đã áp → 0 dòng). Tác giả = người tạo lịch. Bức tranh lúc đó sai luật → không áp gì: giữ `cho`, ghi `loi`,
@@ -538,10 +543,7 @@ export function apDoiDenHan(homNay = demoToday(), o: { toiDa?: number; ms?: numb
   const kq = { daAp: 0, loi: 0 };
   const conn = db();
   const batDau = Date.now();
-  const nhom = conn.prepare(
-    `SELECT DISTINCT d.class_id, d.hieu_luc FROM doi_phan_cong d JOIN classes c ON c.id = d.class_id AND c.status = 'active'
-      WHERE d.trang_thai = 'cho' AND d.hieu_luc <= ? AND (d.thu_ngay IS NULL OR d.thu_ngay < ?) ORDER BY d.hieu_luc, d.class_id LIMIT ?`,
-  ).all(homNay, homNay, o.toiDa ?? NHOM_TOI_DA) as any[];   // ponytail: 40 nhóm/lượt (quét khi đọc: 5 nhóm, ≤ 1 s), lượt quét sau làm tiếp
+  const nhom = docNhomDoi(homNay, o.toiDa ?? NHOM_TOI_DA);   // ponytail: 40 nhóm/lượt (quét khi đọc: 5 nhóm, ≤ 1 s), lượt quét sau làm tiếp
   for (const n of nhom) {
     if (o.ms !== undefined && Date.now() - batDau > o.ms) break;
     /* Áp muộn (cron lỡ, quét khi đọc sau thứ Hai) → hiệu lực ghi từ HÔM NAY, không ghi lùi (trước đó người cũ vẫn dạy thật). */
@@ -585,9 +587,10 @@ export function apDoiDenHan(homNay = demoToday(), o: { toiDa?: number; ms?: numb
   return kq;
 }
 
+export const QUET_DOI = { toiDa: 5, ms: 1000 };
 /** Quét khi đọc: một lần mỗi request (`nho`). Lỗi không làm hỏng trang đang đọc. Gọi trong `quetLenhDenHan`. */
 export function quetDoiDenHan(homNay = demoToday()): void {
-  nho(`ap-doi-pc:${homNay}`, () => { try { apDoiDenHan(homNay, { toiDa: 5, ms: 1000 }); } catch (e) { if (e === DUNG_GOM) throw e; console.error('[phan-cong] quét khi đọc', e); } return true; });
+  nho(`ap-doi-pc:${homNay}`, () => { try { apDoiDenHan(homNay, QUET_DOI); } catch (e) { if (e === DUNG_GOM) throw e; console.error('[phan-cong] quét khi đọc', e); } return true; });
 }
 
 /** Quyền trên các dòng đổi (lịch chờ / một lần lưu): như lưu — QL mọi ô; GVCN chỉ ô bộ môn lớp mình. */

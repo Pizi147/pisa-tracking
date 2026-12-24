@@ -6,7 +6,7 @@
  * vai không có khu Công việc (TVV / CX) chỉ nhóm việc của TVV của chính mình — như Tổng quan TVV.
  */
 import { PERMISSIONS, demDongViec, dongNhinThay, gopViecTheoLop, laViecChamCheo, longViecConSos, laVaiQuanLy, tabCuaViec, vaiXemHocVien, type ViecTiepTheo } from '../../../shared/domain/index.ts';
-import { db } from '../db.ts';
+import { db, docTruoc } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { can, coVaiCx, require_, type Principal } from '../permissions.ts';
 import { myWork, nhanNhomViec, NHOM_VIEC_TVV, type WorkItem } from '../worklist/mywork.ts';
@@ -36,8 +36,11 @@ export function viecTheoEmCuaLop(p: Principal, classId: number, o: { chiToi?: bo
   { theoEm: Record<number, ViecEmLop[]>; cuaToi: ViecEmLop[]; dongToi: ViecEmLop[]; soQuaHanLop: number | null; moc?: { due: string | null; gio?: string | null }[] } {
   require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
   const conn = db();
-  const lop = conn.prepare('SELECT branch_id FROM classes WHERE id = ?').get(classId) as { branch_id: number | null } | undefined;
-  const em = new Set((conn.prepare(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active'`).all(classId) as any[]).map((r) => r.student_id as number));
+  const docLop = () => conn.prepare('SELECT branch_id FROM classes WHERE id = ?').get(classId) as { branch_id: number | null } | undefined;
+  const docEm = () => conn.prepare(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active'`).all(classId) as any[];
+  docTruoc([docLop, docEm]);   // Đợt 28b (N437): hai câu không chờ nhau
+  const lop = docLop();
+  const em = new Set(docEm().map((r) => r.student_id as number));
   const theoEm: Record<number, ViecEmLop[]> = {};
   const ql = laVaiQuanLy(p.roleKeys), coBadge = ql || vaiXemHocVien(p.roleKeys) === null;
   /* Lớp không em vẫn có badge (việc cấp lớp) — trước PR web đọc `/my-work` bất kể sĩ số. */

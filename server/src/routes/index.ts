@@ -178,7 +178,7 @@ const voiPh = <T,>(p: Principal, id: number, lam: () => T): T => { const vai = v
   return d;
 };
 import { metricResponse, metricSet, rowsFor, PA_CHUA_CO_KET_QUA } from '../worklist/metrics.ts';
-import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, viecCuaNguoi, type WorkItem } from '../worklist/mywork.ts';
+import { NHOM_VIEC_BPXL, NHOM_VIEC_TVV, boQuaViec, demSo, gvDangXem, myWork, viecCuaNguoi, viecQuetCua, type WorkItem } from '../worklist/mywork.ts';
 import { datKhanDong, ganKhanDuoc } from '../worklist/khanDong.ts';
 import { bangGvChiNhanh, hoSoGiaoVien, oHoSoGv, viecHoSoGv } from '../giaoVien/hoSo.ts';
 import { timGiaoVien } from '../giaoVien/phamVi.ts';
@@ -719,20 +719,22 @@ const nheMyWork = ({ items: _items, groups: _groups, cuaGv: _cuaGv, ...con }: an
  * LG-13 (H7): `sapToi` 7 ngày (số PA tới kỳ + đợt Báo cáo PH mở) — cùng vai; không có gì thì không có khoá.
  * TU2-2: `paDangChay` (PA chưa tới hạn người xem giữ — `PaDangChay`) cùng câu với `sapToi`; không có PA thì không có khoá.
  */
-const kemTestSapToi = (p: Principal, kq: any, branchId?: number | null) => {
-  if (!p.roleKeys.some((k) => k === 'teacher' || k === 'head_tutor')) return kq;
-  const { sapToi, paDangChay } = tongQuanSvc.sapToiCuaGv(p, branchId);   // rà #1864: `?branchId` lọc như dòng việc
+const coTestSapToi = (p: Principal) => p.roleKeys.some((k) => k === 'teacher' || k === 'head_tutor');
+const kemTestSapToi = (p: Principal, kq: any, docSapToi: () => ReturnType<typeof tongQuanSvc.sapToiCuaGv>, docTest: () => ReturnType<typeof tongQuanSvc.testSapToiCuaGv>) => {
+  if (!coTestSapToi(p)) return kq;
+  const { sapToi, paDangChay } = docSapToi();
   const lopKetThuc = tongQuanSvc.lopKetThucCuaGv(p);   // N71: lớp đã kết thúc còn việc / trong hạn xem — 0 câu
-  return { ...kq, testSapToi: tongQuanSvc.testSapToiCuaGv(p), ...(lopKetThuc.length ? { lopKetThuc } : {}), ...(sapToi ? { sapToi } : {}), ...(paDangChay.length ? { paDangChay } : {}) };
+  return { ...kq, testSapToi: docTest(), ...(lopKetThuc.length ? { lopKetThuc } : {}), ...(sapToi ? { sapToi } : {}), ...(paDangChay.length ? { paDangChay } : {}) };
 };
 /** `/my-work` mặc định ("Của tôi") — route `/my-work` và phần `cuaToi` của Tổng quan (TQ-QT-NHE A2) gọi CHUNG, JSON y hệt. */
 /* PR-TB3 (N209 4.2): kèm `tinMoi` (tin chuông chưa đọc — pop-up tin mới, MỘT câu) trong lượt làm mới sẵn có của badge, không request riêng. */
-const viecCuaToi = (p: Principal, branchId: number | null | undefined) => ({
-  ...(can(p, PERMISSIONS.WORK_VIEW, { anyScope: true })
-    ? kemTestSapToi(p, nheMyWork(myWork(p, { branchId })), branchId)
-    : kemTestSapToi(p, nheMyWork(myWork(p, { branchId, chiNhom: NHOM_VIEC_TVV })), branchId)),
-  tinMoi: tinChuaDoc(p.userId),
-});
+const viecCuaToi = (p: Principal, branchId: number | null | undefined) => {
+  /* Đợt 28b (N437): ba phần kèm khai trước cho `myWork` — đi chung lượt mạng với việc. */
+  const docTin = motLanTinh(() => tinChuaDoc(p.userId)), docTest = motLanTinh(() => tongQuanSvc.testSapToiCuaGv(p));
+  const docSapToi = motLanTinh(() => tongQuanSvc.sapToiCuaGv(p, branchId));   // rà #1864: `?branchId` lọc như dòng việc
+  const f = { branchId, doc: coTestSapToi(p) ? [docTin, docSapToi, docTest] : [docTin], ...(can(p, PERMISSIONS.WORK_VIEW, { anyScope: true }) ? {} : { chiNhom: NHOM_VIEC_TVV }) };
+  return { ...kemTestSapToi(p, nheMyWork(myWork(p, f)), docSapToi, docTest), tinMoi: docTin() };
+};
 /**
  * PR-Ra Q1–Q2: `?nguoi=` chọn góc nhìn — `toi` (mặc định) · `tat-ca` (Quản lý/Quản trị, Q1) ·
  * một ID giáo viên cụ thể (Q2, "Chọn giáo viên…"). Chuỗi lạ bị `thamSoNguoi` bỏ qua, coi như
@@ -740,10 +742,11 @@ const viecCuaToi = (p: Principal, branchId: number | null | undefined) => ({
  */
 api.get('/my-work', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  lenhSvc.quetLenhDenHan();   // PR-CT: quyết định chuyển lớp tới Thứ Hai thì thi hành (chạy lặp an toàn)
   const p = principalOf(req);
   const branchId = qInt(req, 'branchId');
   const nguoi = thamSoNguoi(qStr(req, 'nguoi'));
+  /* PR-CT: quyết định chuyển lớp tới Thứ Hai thì thi hành (chạy lặp an toàn). Đợt 28b: chung lượt với các lượt quét của `myWork`. */
+  lenhSvc.quetLenhDenHan(undefined, viecQuetCua(p, { nguoi: nguoi === 'tat-ca' ? nguoi : undefined, ...(can(p, PERMISSIONS.WORK_VIEW, { anyScope: true }) ? {} : { chiNhom: NHOM_VIEC_TVV }) }));
   /* UI-CV-TVV: không có khu Công việc (TVV) → chỉ việc TVV của chính mình; không xem việc người khác. */
   if (!can(p, PERMISSIONS.WORK_VIEW, { anyScope: true })) {
     if (nguoi === 'tat-ca' || typeof nguoi === 'number') throw forbidden('Bạn chỉ xem được việc của mình.');

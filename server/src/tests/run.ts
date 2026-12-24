@@ -10636,6 +10636,9 @@ await runPrBoCucBTests({ check, assert } as any);
 /* Đợt 28a (N437): khuôn câu đọc dùng chung, lưu gửi gộp. */
 const { runPrDot28aTests } = bocTep('prDot28a', await import('./prDot28a.tests.ts'));
 await runPrDot28aTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
+/* Đợt 28b nửa đầu (N437): quét nền một lượt, Hoàn thành / Sửa chữ gửi gộp, Công việc ít lượt mạng. */
+const { runPrDot28b1Tests } = bocTep('prDot28b1', await import('./prDot28b1.tests.ts'));
+await runPrDot28b1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 28b (N437) Việc 5b–5e: đọc trước cho trang mở lần đầu. */
 const { runPrDot28b2Tests } = bocTep('prDot28b2', await import('./prDot28b2.tests.ts'));
 await runPrDot28b2Tests({ checkAsync, assert, conn } as any);

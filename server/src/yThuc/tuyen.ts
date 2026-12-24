@@ -174,7 +174,7 @@ const docVai = () => db().prepare(`SELECT r.key, ur.user_id AS u, ur.branch_id A
     ORDER BY ur.created_at, ur.id`).all() as NguoiVai[];
 /** S3 D1: trong MỘT lần `dungLo` — tập vai + Head theo chi nhánh đọc một lần, cả ở request ghi / ngoài request (hook việc chính, hàm đêm) nơi `nho` không nhớ. */
 let lo: { vai?: NguoiVai[]; head: Map<number | null, number | null> } | null = null;
-const nguoiVai = (): NguoiVai[] => (lo ? (lo.vai ??= nho('tuyen:vai', docVai)) : nho('tuyen:vai', docVai));
+export const nguoiVai = (): NguoiVai[] => (lo ? (lo.vai ??= nho('tuyen:vai', docVai)) : nho('tuyen:vai', docVai));
 const vaiO = (key: string, cn: number | null): NguoiVai[] =>
   [...new Map(nguoiVai().filter((x) => x.key === key && (x.b === null || x.b === cn)).map((x) => [x.u, x])).values()];
 /* VAI-0 (N74): Head lùi MỘT người (`headCua`) — cùng nguồn với Công việc / panel. */

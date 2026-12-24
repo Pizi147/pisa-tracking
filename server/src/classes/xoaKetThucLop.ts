@@ -19,8 +19,8 @@ import { notifyLo, writeAudit } from '../platform/audit.ts';
 import { XEP_LICH_SQL } from '../worklist/nguoiNhan.ts';
 import { emChuaCoLenh, huyNhieuLenh } from './lenhChuyen.ts';
 import { doiTrangThai } from '../students/trangThaiHv.ts';
-import { quetMoiNgay } from '../platform/mocHeThong.ts';
-import { dongKhungHetViec, donTheoDoiCu } from '../worklist/giaoViec.ts';
+import { quetMoiNgay, type ViecQuet } from '../platform/mocHeThong.ts';
+import { docTruocKhung, dongKhungHetViec, donTheoDoiCu } from '../worklist/giaoViec.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { hoiBaoPhRoiLop, rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { CON_O_SQL } from '../fasttrack/attempts.ts';
@@ -283,8 +283,8 @@ const sqlLopTrong = () => `
      AND NOT EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'class' AND a.action = 'class.reopened' AND a.entity_id = c.id AND substr(a.created_at, 1, 10) > ?1)
    ORDER BY c.id`;
 
-/** Đóng các lớp đủ luật N229; lỗi một lớp không chặn lớp khác. Trả id lớp đã đóng. Số câu: 1 (ứng viên) + 4 khi có lớp thường hết khoá (tiến độ, Báo cáo PH theo lô). */
-export function dongLopTrong(homNay = demoToday()): number[] {
+/** Lớp đủ luật N229 để đóng + lý do (chỉ đọc). Số câu: 1 (ứng viên) + 4 khi có lớp thường hết khoá (tiến độ, Báo cáo PH theo lô). */
+function lopCanDong(homNay: string): [number, string][] {
   const rows = db().prepare(sqlLopTrong()).all(addDays(homNay, -NGAY_LOP_TRONG)) as
     { id: number; moc_lap: number | null; ft: number; hen: number; du_ngay: number; du_kq: number; thieu_diem: number }[];
   const thuong = rows.filter((r) => !r.ft && !r.hen && !r.thieu_diem);
@@ -295,11 +295,14 @@ export function dongLopTrong(homNay = demoToday()): number[] {
     return laLienTuc(r) || !pr?.startWeekStart || !pr.totalWeeks ? !!r.du_ngay : mocKetKhoa(pr, homNay).hetKhoa;
   };
   const duBc = lopDuBaoCaoPh(thuong.filter(hetKhoa).map((r) => r.id), homNay, tienDo);
-  const dong = rows.flatMap((r): [number, string][] => r.hen ? [[r.id, LY_DO_HEN]]
+  return rows.flatMap((r): [number, string][] => r.hen ? [[r.id, LY_DO_HEN]]
     : r.ft ? (r.du_ngay ? [[r.id, LY_DO_LOP_TRONG]] : r.du_kq ? [[r.id, LY_DO_DU_KQ]] : [])
     : duBc.has(r.id) ? [[r.id, LY_DO_THUONG]] : []);
+}
+/** Đóng các lớp đủ luật N229; lỗi một lớp không chặn lớp khác. Trả id lớp đã đóng. */
+export function dongLopTrong(homNay = demoToday()): number[] {
   const xong: number[] = [];
-  for (const [id, lyDo] of dong) {
+  for (const [id, lyDo] of lopCanDong(homNay)) {
     try { ketThucLop(null, id, { lyDo }); xong.push(id); } catch (e) { console.error('[lop-trong]', id, e); }
   }
   return xong;
@@ -309,13 +312,15 @@ export function dongLopTrong(homNay = demoToday()): number[] {
  * Lượt quét MỘT lần mỗi ngày nghiệp vụ (mốc `quet:lop-trong`): đã quét hôm nay → 0 câu. Gọi cùng lượt quét lệnh chuyển lớp (`quetLenhDenHan`).
  * B2-13 (TURSO-5): cùng lượt dọn dòng theo dõi của việc đóng > 30 ngày (`donTheoDoiCu`, 1 câu đọc; ghi chỉ khi có dòng) — lỗi chỉ ghi log, không chặn lượt đóng lớp.
  */
-export function quetLopTrong(homNay = demoToday()): boolean {
-  return quetMoiNgay('quet:lop-trong', homNay, () => {
+export const quetLopTrong = (homNay = demoToday()): boolean => quetMoiNgay('quet:lop-trong', homNay, viecQuetLopTrong(homNay).chay);
+export const viecQuetLopTrong = (homNay: string): ViecQuet => ({
+  khoa: 'quet:lop-trong', nuotLoi: '[lop-trong] quét', doc: [() => lopCanDong(homNay), () => donTheoDoiCu(homNay), ...docTruocKhung()],
+  chay: () => {
     dongLopTrong(homNay);
     try { donTheoDoiCu(homNay); } catch (e) { console.error('[theo-doi] dọn', e); }
     try { dongKhungHetViec(); } catch (e) { console.error('[khung] đóng việc hết', e); }   // LPB-1 (N73 ⑤)
-  });
-}
+  },
+});
 
 /**
  * MỞ LẠI LỚP ĐÃ KẾT THÚC (PR-LUI-b, chủ sản phẩm 06/10) — ngược của `ketThucLop`. Quản lý của lớp (`class.edit`) hoặc Quản trị. Học viên đã kết thúc học KHÔNG tự

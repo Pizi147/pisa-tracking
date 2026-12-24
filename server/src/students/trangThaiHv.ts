@@ -331,13 +331,15 @@ export function suaHenQuayLai(p: Principal, studentId: number, lam: unknown, luc
   });
 }
 
+export const docHenQuayLai = (homNay: string, gioiHan: number) => db().prepare('SELECT id FROM students WHERE hen_quay_lai_tuan IS NOT NULL AND hen_quay_lai_tuan <= ? ORDER BY hen_quay_lai_tuan, id LIMIT ?').all(homNay, gioiHan) as any[];   // ponytail: `gioiHan` HV / lượt, lượt sau làm tiếp
+
 /**
  * N224 ⑩: HẸN QUAY LẠI HỌC tới tuần — cron Thứ Hai (`chotVangDinhKy`) + quét khi đọc (`quetLenhDenHan`), như `batDauHenDenHan`. Một câu rẻ khi không có gì đến hạn (chỉ mục
  * `idx_student_hen_quay_lai`); mỗi em một giao dịch, đọc lại trong giao dịch (chạy hai lần liền → lần hai không làm gì). Ngày quay lại = đúng Thứ Hai đã hẹn, dưới tên
  * người hẹn. Xong → em đang học, trigger `trg_hen_quay_lai_het` bỏ hẹn. Không làm được → bỏ hẹn (em ở nguyên Lưu trữ), ghi Hành trình + báo người hẹn chọn lại.
  */
 export function chayHenQuayLai(homNay = demoToday(), /** Rà #2939 ⑩-6: quét trên đường GET chỉ vài HV; cron 20. */ gioiHan = 20): number {
-  const ds = db().prepare('SELECT id FROM students WHERE hen_quay_lai_tuan IS NOT NULL AND hen_quay_lai_tuan <= ? ORDER BY hen_quay_lai_tuan, id LIMIT ?').all(homNay, gioiHan) as any[];   // ponytail: `gioiHan` HV / lượt, lượt sau làm tiếp
+  const ds = docHenQuayLai(homNay, gioiHan);
   let n = 0;
   for (const { id } of ds) {
     let nguoi: number | null = null;

@@ -313,8 +313,9 @@ function baoXongCha(c: ChaSos, p: Principal, lai = false): void {
  * người theo dõi MỘT tin (trừ người bấm); người bấm có nhật ký `sos_cha.tu_xong` (khoá của "Để mở") + hộp hỏi. Máy đóng việc con (lưu trữ HV, huỷ lượt, đổi SOS…:
  * lý do hệ thống, không người bỏ) → chỉ tin.
  */
+export const mocTuXongSos = () => db().prepare('SELECT (SELECT MAX(id) FROM viec_giao_lan) AS l, (SELECT MAX(id) FROM notifications) AS n /* mot */').get() as { l: number | null; n: number | null };
 export function xetTuXongSos(boi: number | null = nguoiLam()): () => void {
-  const m = db().prepare('SELECT (SELECT MAX(id) FROM viec_giao_lan) AS l, (SELECT MAX(id) FROM notifications) AS n').get() as { l: number | null; n: number | null };
+  const m = mocTuXongSos();
   /* ponytail: `removed_at` lấy giờ TRƯỚC câu ghi vài ms → lùi 5 giây; người xong việc con của lượt máy vừa dọn trong 5 giây đó chỉ mất hộp hỏi, tin vẫn có. */
   const tu = new Date(Date.now() - 5000).toISOString();
   return () => {
@@ -385,6 +386,10 @@ export function giuChinhSos(phoiHopId: number | null | undefined): { rieng: numb
   const u = a ? chaCuaLuot([a], undefined, { boMoTa: true }).get(a)?.phuTrach?.id : null;
   return u ? { rieng: [u], duongRieng: `/cong-viec?viec=sos_cha:${a}` } : { rieng: [] };
 }
+
+/** Đợt 28b: câu đọc của `giuChinhSos` khai trước — biết sẵn lượt (`attempt`) thì câu lượt và câu việc chính đi cùng lượt. */
+export const docGiuChinhSos = (phoiHopId: number | null | undefined, attempt?: number | null): (() => unknown)[] =>
+  (phoiHopId ? [() => giuChinhSos(phoiHopId), ...(attempt ? [() => chaCuaLuot([attempt], undefined, { boMoTa: true })] : []), () => headCua(null)] : []);
 
 /** GVCN sửa mô tả việc chính (trống = về mô tả lập sẵn). So-và-đổi: `moTaCu` khác bản đang lưu → 409. */
 export function suaMoTaCha(p: Principal, attemptId: number, body: { moTa?: unknown; moTaCu?: unknown }): ChaSos {
