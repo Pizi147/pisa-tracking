@@ -45,9 +45,9 @@ Lợi thật thấp hơn trần, chưa đo được thấp hơn bao nhiêu vì p
 3. **`nhoDoc` của `/hoc-vien-lop` giữ kết quả tới 60 giây theo tiến trình.** Gắn số mới vào kết quả cũ thì web giữ bản cũ tới lần lưu kế tiếp. Đây lại là một trong các trang có lợi nhiều nhất.
 4. **Mọi lần lưu của mọi người phải ghi thêm cùng một dòng.**
 
-## Cần chủ SP quyết
+## Quyết định
 
-**Có làm Việc 4 không?** Khuyến nghị: bỏ, hoặc chờ log Netlify 24 giờ sau khi Đợt 20 và 21 lên bản chính. Chỉ xem lại nếu log mới cho thấy lượt mở lại khi chưa ai lưu còn tốn trên 400 s một ngày (khoảng 1,1 credit).
+**Đã quyết 24/12: "Chờ log mới".** Khuyến nghị lúc hỏi: bỏ, hoặc chờ log Netlify 24 giờ sau khi Đợt 20 và 21 lên bản chính. Chỉ xem lại nếu log mới cho thấy lượt mở lại khi chưa ai lưu còn tốn trên 400 s một ngày (khoảng 1,1 credit).
 
 ## Chưa làm
 
