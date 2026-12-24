@@ -14,7 +14,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 /** Dòng đang gõ: thêm mới hoặc đổi tên. `cu` = tên lúc mở ô (máy chủ so để không đè lần sửa của người khác). */
 type Nhap = { id: number | 'moi'; ten: string; cn: number | null; cu: string | null; loi?: string };
 
-const O = 'h-[50px] !py-1.5';
+const O = '!h-[50px] !py-1.5';
 const COT: CotBang[] = [
   { key: 'ten', nhan: t('Tên'), kieu: 'ten', linhHoat: true },
   { key: 'cn', nhan: t('Dùng ở'), kieu: 'chu', rong: 160 },
@@ -23,7 +23,7 @@ const COT: CotBang[] = [
 ];
 const [TEN, CN, VIEC, NUT_COT] = COT;
 /* Khung v69: số canh phải, sát cột nút (bảng chung căn giữa); mép trong 18; từ 1400 px cột Dùng ở 192. */
-const KHUNG_BANG = 'min-w-0 [&_:is(th,td):first-child]:!pl-[18px] [&_:is(th,td):last-child]:!pr-[18px] [&_[data-kieu=so]]:!pr-0 [&_[data-kieu=so]]:!text-right min-[1400px]:[&_col[data-cot=cn]]:!w-[192px] [&_tbody>tr:last-child>td]:border-b-0';
+const KHUNG_BANG = 'min-w-0 [&_:is(th,td):first-child]:!pl-[18px] [&_:is(th,td):last-child]:!pr-[18px] [&_[data-kieu=so]]:!pr-0 [&_[data-kieu=so]]:!text-right min-[1400px]:[&_col[data-cot=cn]]:!w-[192px] [&_tbody>tr:last-child>td]:border-b-0 [&_tbody>tr:last-child>td]:!shadow-none';
 const NUT = 'btn btn-sm !h-7 px-2.5';
 const VUONG = `${NUT} w-7 justify-center !px-0`;
 

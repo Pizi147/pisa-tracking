@@ -30,7 +30,7 @@ Không cột mới, không migrate, không sửa dữ liệu cũ.
 - Số ở bảng Quản trị canh phải theo khung v69; bảng chung của app căn giữa.
 - Mục tự thêm luôn đứng sau bốn mục khởi đầu; ▲▼ không cho hai lớp đổi chỗ.
 - Số "Việc giao tay" ở tab Quản trị tính theo phạm vi người xem: Head chỉ thấy việc của chi nhánh mình, và không thấy mục riêng của chi nhánh khác.
-- `prCvM1`, `prCvChung`, `prHangMuc`, `prDot25d` có ca đổi theo luật mới, giữ mã, ghi lý do N427 tại chỗ.
+- `prCvM1`, `prCvChung`, `prHangMuc`, `prDot25d`, `prCvTab` có ca đổi theo luật mới, giữ mã, ghi lý do N427 tại chỗ.
 
 ## Để bấm thử cuối
 
