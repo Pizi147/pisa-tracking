@@ -775,8 +775,8 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
       if (lopMoiId && lopMoiId !== c.lop_id && !(conn.prepare('SELECT is_fast_track FROM classes WHERE id = ?').get(lopMoiId) as any)?.is_fast_track) throw badRequest('Học tiếp: chọn lớp Fast Track (lộ trình giữ nguyên).');
     } else if (chon === 'hoc_tiep') {
       apHocTiep(q, p, c, homNay, ghi, { tg, mucTieu, lopMoiId, thiTiep, monHocTiep, soMtHocTiep, taoViec });
-      /* N254 (bấm thử): sửa ô / Hoàn tác về Học tiếp đã áp — giữ tuần đã bắt đầu, không nhảy sang tuần của ngày sửa. */
-      const tuanCu = o.batDauTuan ?? (input.sua === true && cu.buoc_tiep === 'hoc_tiep' ? gCu.batDauTuan : undefined);
+      /* N254 (bấm thử): sửa ô / lưu lại (Đợt 25b b15) / Hoàn tác về Học tiếp đã áp — giữ tuần đã bắt đầu, không nhảy sang tuần của ngày sửa. */
+      const tuanCu = o.batDauTuan ?? (cu.buoc_tiep === 'hoc_tiep' ? gCu.batDauTuan : undefined);
       if (tuanCu) ghi.batDauTuan = tuanCu;
     } else if (chon === 'lo_trinh_moi' || chon === 'hoc_lai') {
       batDauBangHocLai(q, c, { date: chon === 'lo_trinh_moi' ? homNay : typeof input.date === 'string' && input.date ? input.date : homNay, lopMoiId,
