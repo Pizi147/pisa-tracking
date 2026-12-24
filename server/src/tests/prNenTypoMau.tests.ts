@@ -56,6 +56,8 @@ export async function runPrNenTypoMauTests(t: YThucTestKit) {
       if ([15, 18, 21, 52].includes(n) && m[1].split(',').every((x) => /\.hs-/.test(x))) continue;
       /* Mô tả dưới tên lỗi vi phạm (N412, mockup `thiet-ke/v66/ghi-chu-va-mo-ta.html` chủ SP duyệt 24/12): 15. Chỉ `.vp-mo`. */
       if (n === 15 && m[1].trim().endsWith('.vp-mo')) continue;
+      /* Lịch sử của Case (N421, mockup `thiet-ke/v67/lich-su-case.html` ① chủ SP chọn 24/12): 15. Chỉ `.lsc` và ghi chú mốc. */
+      if (n === 15 && /(^|\s)(\.lsc|\.lsc-moc > \.lsc-duoi)$/.test(m[1].trim())) continue;
       if (ngoai(n)) hong.push(`index.css ${m[1].trim().slice(-40)} ${n}px`);
     }
     assert(hong.length === 0, tom(hong));

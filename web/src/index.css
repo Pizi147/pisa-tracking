@@ -891,6 +891,45 @@
   .ket.mp { background: rgb(var(--soon-bg-rgb)); color: rgb(var(--soon-rgb)); }
   .ket.ko { background: rgb(var(--bad-bg-rgb)); color: rgb(var(--bad-rgb)); }
 
+  /* LỊCH SỬ CỦA CASE (N421, mockup `thiet-ke/v67/lich-su-case.html` ①): tên PA và mốc cùng một tầng; mỗi lần ghi một dòng kỳ · nhận xét · kết quả · dấu mở. */
+  .lsc, .lsc ol { list-style: none; margin: 0; padding: 0; }
+  .lsc { font-size: 15px; line-height: 23px; color: var(--text); }
+  .lsc-khung { border: 1px solid var(--line); border-radius: var(--bo-10); overflow: clip; }
+  .lsc > li + li:not(.lsc-dong) { border-top: 1px solid var(--line-strong); }
+  .lsc-ten { display: flex; gap: 10px; margin: 0; padding: 14px 14px 2px; white-space: nowrap; }
+  .lsc-ten b, .lsc-dau b { font-weight: 700; }
+  .lsc-ten span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; color: var(--text-faint); }
+  .lsc-dong, .lsc-moc { position: relative; display: grid; column-gap: 16px; padding: 12px 14px; }
+  .lsc-dong { grid-template-columns: 132px minmax(0, 1fr) max-content 14px; }
+  .lsc-moc { grid-template-columns: minmax(0, 1fr) max-content 14px; }
+  .lsc-dong + .lsc-dong { border-top: 1px solid var(--line); }
+  .lsc-dong:hover, .lsc-dong[data-mo], .lsc-moc:has(.lsc-mui):hover { background: var(--surface-2); }
+  .lsc-ky { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text-faint); white-space: nowrap; }
+  .lsc-dau { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  .lsc-phai { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; height: 23px; }
+  .lsc-ket { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--text-dim); }
+  .lsc-ket::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .lsc-ket.tb { color: rgb(var(--ok-rgb)); } .lsc-ket.mp { color: rgb(var(--soon-rgb)); } .lsc-ket.ko { color: rgb(var(--bad-rgb)); }
+  .lsc-chu { min-width: 0; overflow-wrap: anywhere; }
+  .lsc-chu[data-gap] { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .lsc-mui { display: grid; place-items: center; width: 14px; height: 23px; padding: 0; border: 0; background: none; color: var(--text-faint); cursor: pointer; }
+  .lsc-mui svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+  @media (prefers-reduced-motion: reduce) { .lsc-mui svg { transition: none; } }
+  .lsc-mui[aria-expanded='true'] svg { transform: rotate(90deg); }
+  .lsc-mui::after { content: ''; position: absolute; inset: 0; }
+  .lsc-mui:focus-visible { outline: 0; } .lsc-mui:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+  [data-mo] > .lsc-chu, .lsc-duoi, .lsc a { position: relative; z-index: 1; }   /* nằm trên vùng bấm: bấm được nút, bôi được chữ */
+  .lsc-duoi { grid-column: 2 / -1; margin: 6px 0 0; font-size: 14px; line-height: 20px; }
+  .lsc-moc > .lsc-duoi { grid-column: 1 / -1; margin-top: 4px; font-size: 15px; line-height: 23px; color: var(--text-dim); }
+  .lsc-moc:not([data-mo]) > .lsc-duoi { z-index: auto; position: static; }
+  .lsc-duoi b, .lsc-chu b { font-weight: 600; }
+  .lsc-mo { color: var(--text-faint); }
+  .lsc-cho { display: flex; align-items: center; gap: 16px; } .lsc-cho b { color: rgb(var(--soon-rgb)); }
+  .lsc .lsc-buoi { display: grid; gap: 8px; margin-top: 6px; } .lsc .lsc-chu > .lsc-buoi { margin-top: 0; }
+  .lsc-cuoi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+  .lsc-nut { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+  @media (max-width: 639px) { .lsc-dong { grid-template-columns: minmax(0, 1fr) max-content 14px; } .lsc-dong > .lsc-chu { grid-area: 2 / 1 / auto / -1; } .lsc-dong > .lsc-duoi { grid-column: 1 / -1; } }
+
   /* CASE-PA-UI (mockup `thiet-ke/v16/case-pa.html`, chủ SP duyệt 06/11 #1040): tuyến Case – Phương án – Kết quả PA. Thân Case `.cs-than`: mục (`.muc` + `.muc-h`),
      khung trường nhãn trái 7.5rem 13 / 600 `text-dim`; GIÁ TRỊ SỬA ĐƯỢC = ô khung nhẹ `.sd` (▾ chọn · bút gõ), cố định = chữ thường; thẻ PA `.the-pa` bấm đầu thẻ
      mở tại chỗ; nút xoá viền đỏ nhỏ `.nut-xoa`; dải Hoàn tác `.da-xoa`; lý do chặn cạnh nút `.ly-do`. */

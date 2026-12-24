@@ -376,6 +376,16 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
     assert(!/fmtDate|toLocaleDateString/.test(src), 'ngày không qua hàm chung');
   });
 
+  check('N421 · Lịch sử của Case: gom theo PA, "Kết quả đã ghi" dùng cùng dòng, mở ra không thiếu thông tin nào', () => {
+    const src = docSach('web/src/modules/cases/CasePanel.tsx');
+    const ham = (ten: string) => { const i = src.indexOf(`function ${ten}(`); assert(i > 0, `thiếu ${ten}`); return src.slice(i, src.indexOf('\n}', i)); };
+    assert(/gomLichSu\(lichSu\)/.test(src) && /<DongKetQua /.test(ham('KetQuaDaGhi')), 'hai nơi phải dùng chung DongKetQua');
+    const dong = ham('DongKetQua');
+    for (const x of ['remainingIssue', 'decisionNote', 'metrics', 'soBuoi', 'observerName', 'nguoiDay', 'f.late', 'DongBuoiTutor', 'SuaXemLai', 'NutXoaKetQua', 'RutLai', 'ChuDich', 'nhanXetTutor']) assert(dong.includes(x), `dòng kết quả thiếu ${x}`);
+    assert(dong.includes("f.nextStep !== 'continue'"), '"Giữ nguyên" không in');
+    for (const x of ['dotHref', 'ChipSos', 'expectation', 'actorName', 'chon_pa']) assert(ham('buildLichSu').includes(x), `mốc thiếu ${x}`);
+  });
+
   check('UX3 (5) · SkillBoard: hạn ghi kết quả chỉ từ actionDue (followupDue là ngày dự kiến kết thúc, không phải hạn — F11)', () => {
     /* PR-VAI-b (Task 6): `nextStepOf` chuyển thành hàm thuần `viecTiepHang` (shared). DON-MA: `SkillBoard()` (bảng 4 cột) đã xoá, không còn nơi gọi để soi. */
     const src = docSach('shared/domain/hoSoHocVien.ts');

@@ -11,7 +11,7 @@ import { ApiError, api, invalidate, lamMoiHoSoEm } from '../../lib/api.ts';
 import { hoanTacXoa } from '../../lib/thungRac.ts';
 import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { NutChon, Outcome } from '../../ui/ui.tsx';
+import { NutChon } from '../../ui/ui.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { Nhan } from '../../ui/Nhan.tsx';
@@ -21,13 +21,13 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import {
-  CASE_OUTCOMES, CASE_OUTCOME_LABEL, FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_MARK, OUTCOME_TONE, TRAN_CHU,
+  CASE_OUTCOMES, CASE_OUTCOME_LABEL, FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU,
   chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, demBuoi, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, outcomeLabelFor,
   kyGhiKetQua, moGhiKqTu, tenMon, thanSuaPa, toiKyGhi, tuanLich,
   type GiaTriPa, type TrangThai,
 } from '@shared/domain/index.ts';
 import { DongXinYKien } from './DongXinYKien.tsx';
-import { DongBuoiTutor, tungBuoi } from './BuoiTutorO.tsx';
+import { DongBuoiTutor, coTraLoiTutor, tungBuoi } from './BuoiTutorO.tsx';
 import type { BuoiTutor, TheYeuCauDto } from '@shared/domain/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
 import { nhatKyPa, ngayNgan, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
@@ -253,7 +253,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const boTroTrongXn = (x: any) => x.kind === 'bo_tro' && x.chuaChay && !!data.sos?.awaitingCause && !!vw.coTheXacNhanCase && canDong;
   const dsPa = [...(data.interventions ?? [])].filter((x) => !(x.laPaDoi && (x.approvalState === 'pending' || x.approvalState === 'declined')) && !boTroTrongXn(x)).sort((a, b) =>
     Number(daBatDau(b)) - Number(daBatDau(a)) || (b.id as number) - (a.id as number));
-  const lichSu = buildLichSu(data, ngan, homNay);
+  const lichSu = buildLichSu(data);
   const bc = useApi<{ rows: unknown[] }>(duongBangChungCase(data.id), [data.id]);
   const box = useRef<HTMLDivElement>(null);
 
@@ -627,18 +627,13 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       <div className="muc !pt-2">
         {/* GD-7 (GD-4c H4 — một kiểu lịch sử): gập "Lịch sử · n" chung; dòng giữ nội dung riêng của Case (điểm, SOS, Xoá kết quả, sửa xem lại). */}
         <LichSuGap so={lichSu.length} className="mb-2">
-            <ol className="m-0 list-none space-y-2 p-3" style={{ borderColor: 'var(--line)' }}>
-              {lichSu.map((m) => (
-                <li key={m.key} className="text-[13px]">
-                  <span className="block text-xs tabular-nums text-slate-400">{ngan(m.on)}{m.dot ? <> · {m.dotHref ? <Link to={m.dotHref} className="link">{m.dot}</Link> : m.dot}</> : ''}</span>
-                  <span className="flex flex-wrap items-start gap-1.5 text-slate-200">
-                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">{m.tieuDe}{m.badge}</span>
-                    {m.xoaKq && <NutXoaKetQua f={m.xoaKq.f} onXong={lamMoi} />}
-                  </span>
-                  {m.than}
-                  {m.suaXemLai && <SuaXemLai f={m.suaXemLai} />}
+            <ol className="lsc">
+              {gomLichSu(lichSu).map((n) => ('moc' in n ? <DongMoc key={n.moc.key} m={n.moc} homNay={homNay} ngan={ngan} /> : (
+                <li key={n.ds[0].key} className="lsc-nhom">
+                  <p className="lsc-ten" title={n.moTa}><b>{n.ten}</b>{n.moTa && <span>{n.moTa}</span>}</p>
+                  <ol>{n.ds.map((m) => <DongKetQua key={m.key} f={m.kq} homNay={homNay} ngan={ngan} ct={data.chuongTrinh ?? null} lamMoi={lamMoi} />)}</ol>
                 </li>
-              ))}
+              )))}
             </ol>
         </LichSuGap>
         <div className="pt-1">
@@ -970,11 +965,11 @@ function ChoHead({ chu, yc, onXong }: { chu: string; yc: TheYeuCauDto; onXong: (
 }
 
 /** "Xoá kết quả" (v16 d2 · n5) — cờ máy chủ `f.xoa`: 'ngay' vào Thùng rác + toast Hoàn tác; 'xin' (PA quy chế, không phụ trách Case — N420) gửi QL duyệt; đang chờ: dòng trạng thái, người xoá thẳng được vẫn có nút. Bị chặn → câu máy chủ. */
-function NutXoaKetQua({ f, onXong }: { f: { id: number; xoa: 'ngay' | 'xin' | null; theXoa?: TheYeuCauDto | null }; onXong: () => void }) {
+function NutXoaKetQua({ f, onXong, chiNut = false }: { f: { id: number; xoa: 'ngay' | 'xin' | null; theXoa?: TheYeuCauDto | null }; onXong: () => void; /** N421: dòng gọi đã vẽ "Chờ Head duyệt xoá". */ chiNut?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const cho = f.theXoa && <ChoHead chu={t('Chờ Head duyệt xoá kết quả')} yc={f.theXoa} onXong={onXong} />;
-  if (!f.xoa || (cho && f.xoa === 'xin')) return cho || null;
+  if (!f.xoa || (cho && f.xoa === 'xin')) return chiNut ? null : cho || null;
   const lamMoi = () => { invalidate('/cases'); invalidate('/students'); invalidate('/my-work'); invalidate('/yeu-cau'); invalidate('/tong-quan'); onXong(); };
   const xoa = async () => {
     setBusy(true);
@@ -986,7 +981,7 @@ function NutXoaKetQua({ f, onXong }: { f: { id: number; xoa: 'ngay' | 'xin' | nu
     } catch (e: any) { toast.push('error', e?.message ?? t('Không xoá được')); } finally { setBusy(false); }
   };
   const nut = <NutXoa busy={busy} onClick={() => void xoa()}>{f.xoa === 'xin' ? t('Đề nghị Head xoá kết quả') : t('Xoá kết quả')}</NutXoa>;
-  return cho ? <span className="flex flex-col items-start gap-2">{cho}{nut}</span> : nut;
+  return cho && !chiNut ? <span className="flex flex-col items-start gap-2">{cho}{nut}</span> : nut;
 }
 
 /** U02 dòng 7 (N35, `00` 21 "Mô tả dài"): mô tả = đoạn trích vạch trái (`.trich`); dài ≤ 3 dòng + "Xem đầy đủ" tại chỗ — không cắt dữ liệu lưu; nút Dịch nằm trong chữ (ChuDich) như cũ. */
@@ -1274,7 +1269,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
             {theXoa && vw.canApprove && <div className="pt-2.5"><TheYeuCau gon yc={theXoa} onXong={lamMoi} /></div>}
             {vw.canApprove && iv.yeuCau && (iv.yeuCau.loai === 'de_xuat_pa' || iv.yeuCau.loai === 'giu_pa_gv') && <div className="pt-2.5"><TheYeuCau gon yc={iv.yeuCau} onXong={lamMoi} /></div>}
             <div className="pt-1"><DongDoiPa iv={iv} data={data} ngan={ngan} onDoi={lamMoi} onViet={vietLai} /></div>
-            {fld}{laTutor && fGan && <KetQuaDaGhi ds={ketQua.filter((f: any) => f.interventionId === iv.id && f.outcome)} fGan={fGan} homNay={homNay} ngan={ngan}
+            {fld}{laTutor && fGan && <KetQuaDaGhi ds={ketQua.filter((f: any) => f.interventionId === iv.id && f.outcome)} fGan={fGan} homNay={homNay} ngan={ngan} ct={data.chuongTrinh ?? null}
               onSua={(id) => setForm({ suaKq: id })} lamMoi={lamMoi} />}{nhatKy}
             {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
             {choDuyet && !(vw.canApprove && iv.yeuCau) && (
@@ -1292,36 +1287,15 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   );
 }
 
-/**
- * TU2-3 (mockup Ⓣ1 C1, R1.16): "Kết quả đã ghi" trong thẻ PA Tutor — mỗi lần ghi một khối "Kỳ … · a / b buổi" + mức + "ghi dd/mm · người" + Sửa (lần sửa được) →
- * các dòng Tutor (✓ / ✗ chỉ khi có trả lời) → quyết định. Thay dòng "Kết quả" một lần của thẻ (giữ "Xoá kết quả" ở lần gần nhất). Dữ liệu Case đã nạp, 0 request thêm.
- */
-function KetQuaDaGhi({ ds, fGan, homNay, ngan, onSua, lamMoi }: { ds: any[]; fGan: any; homNay: string; ngan: (d: string | null | undefined) => string;
+/** "Kết quả đã ghi" trong thẻ PA Tutor (TU2-3): cùng kiểu dòng với Lịch sử của Case (N421); lần gần nhất mở sẵn. Dữ liệu Case đã nạp, 0 request thêm. */
+function KetQuaDaGhi({ ds, fGan, homNay, ngan, ct, onSua, lamMoi }: { ds: any[]; fGan: any; homNay: string; ngan: (d: string | null | undefined) => string; ct: string | null;
   onSua: (id: number) => void; lamMoi: () => void }) {
   return (
     <div className="mt-3 flex flex-col gap-2">
       <p className="muc-h">{t('Kết quả đã ghi')}<span className="dem">{ds.length}</span></p>
-      <ul className="m-0 list-none rounded-khung border p-0" style={{ borderColor: 'var(--line)' }}>
-        {ds.map((f, i) => (
-          <li key={f.id} className={`flex flex-col gap-1.5 px-3.5 pb-3 pt-2.5 text-sm ${i ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <b className="font-semibold text-slate-100">{[t('Kỳ {ky}', { ky: f.cycleDue ? kyGhiKetQua(f.cycleDue, homNay) : tuanLich(f.observedOn, homNay) }), f.soBuoi != null ? abBuoi(f.soBuoi, f.buoiDuKien) : null].filter(Boolean).join(' · ')}</b>
-              <span className={`ket ${LOP_KET[OUTCOME_TONE[f.outcome as keyof typeof OUTCOME_TONE]] ?? 'cd'}`}>{dich(outcomeLabelFor(f.outcome))}</span>
-              <span className="ml-auto flex items-center gap-2.5 text-[13px] text-slate-400">
-                <span>{[t('ghi {ngay}', { ngay: ngan(f.observedOn) }), f.observerName].filter(Boolean).join(' · ')}</span>
-                {f.suaDuoc && f.nextStep && <NutChu onClick={() => onSua(f.id)}>{t('Sửa')}</NutChu>}
-              </span>
-            </div>
-            {f.buoi?.length > 0 ? (
-              <ol className="m-0 list-none space-y-1 border-l p-0 pl-2.5 text-[13px] text-slate-400" style={{ borderColor: 'var(--line)' }} aria-label={t('Các dòng tutor')}>
-                {f.buoi.map((b: BuoiTutor, j: number) => <DongBuoiTutor key={j} b={b} i={j} nhieu={f.buoi.length > 1} cu={tungBuoi(f)} />)}
-              </ol>
-            ) : f.note ? <span className="text-[13px] text-slate-300"><ChuDich chu={f.note} nguon={{ bang: 'case_followups', id: f.id, cot: 'note' }} /></span> : null}
-            {f.nextStep && <span className="text-[13px] text-slate-400">{[dich(NEXT_STEP_LABEL[f.nextStep as keyof typeof NEXT_STEP_LABEL] ?? f.nextStep), f.decisionNote].filter(Boolean).join(' · ')}</span>}
-            {f.id === fGan.id && <span><NutXoaKetQua f={f} onXong={lamMoi} /></span>}
-          </li>
-        ))}
-      </ul>
+      <ol className="lsc lsc-khung">
+        {ds.map((f) => <DongKetQua key={f.id} f={f} homNay={homNay} ngan={ngan} ct={ct} moSan={f.id === fGan.id} onSua={f.suaDuoc && f.nextStep ? () => onSua(f.id) : undefined} lamMoi={lamMoi} />)}
+      </ol>
     </div>
   );
 }
@@ -1546,8 +1520,91 @@ function DeXuatLai({ iv, studentId, onHuy, onXong }: { iv: any; studentId?: numb
 
 // ==================================================================== lịch sử cập nhật (thu gọn)
 
-type MucLichSu = { key: string; on: string; dot: string | null; dotHref?: string | null; tieuDe: ReactNode; badge: ReactNode; than: ReactNode; suaXemLai?: any;
-  /** VIEC-SAU-LOGIC (N37): dòng Kết quả PA xoá được — ⋯ "Xoá" (`MenuKetQua`). */ xoaKq?: { f: any; ten: string } };
+type MucKq = { key: string; on: string; kq: any; pa: number | null; ten: string; moTa?: string };
+type MucMoc = { key: string; on: string; tieuDe: string; dot: string | null; dotHref?: string | null; phai: ReactNode; ghiChu: string | null };
+type MucLichSu = MucKq | MucMoc;
+type NhomLichSu = { moc: MucMoc } | { ten: string; moTa?: string; pa: number | null; ds: MucKq[] };
+
+/** N421 ("Gom theo phương án"): giữa hai mốc, lần ghi cùng PA vào một nhóm; mốc chen giữa thì PA đó lặp lại tên sau mốc. */
+function gomLichSu(ds: MucLichSu[]): NhomLichSu[] {
+  const ra: NhomLichSu[] = [];
+  let tu = 0;   // nhóm đầu tiên sau mốc gần nhất
+  for (const m of ds) {
+    if (!('pa' in m)) { ra.push({ moc: m }); tu = ra.length; continue; }
+    const n = ra.slice(tu).find((x) => 'ds' in x && x.pa === m.pa && x.ten === m.ten);
+    if (n && 'ds' in n) n.ds.push(m); else ra.push({ ten: m.ten, moTa: m.moTa, pa: m.pa, ds: [m] });
+  }
+  return ra;
+}
+
+/** Dấu mở của dòng: nút thật (bàn phím dùng được), vùng bấm phủ cả dòng (`.lsc-mui::after`). */
+const MuiDong = ({ mo, ten, onBam }: { mo: boolean; ten: string; onBam: () => void }) => (
+  <button type="button" className="lsc-mui" aria-expanded={mo} aria-label={`${mo ? t('Thu gọn') : t('Xem đủ')} · ${ten}`} onClick={onBam}>
+    <svg viewBox="0 0 16 16" aria-hidden><path d="M6 3.5L10.5 8 6 12.5" /></svg></button>
+);
+
+/** Mốc của Case, ngang tầng tên PA. Ghi chú quá hai dòng thì gập. */
+function DongMoc({ m, homNay, ngan }: { m: MucMoc; homNay: string; ngan: (d: string | null | undefined) => string }) {
+  const [mo, setMo] = useState(false);
+  /* ponytail: đoán "quá hai dòng" theo số chữ, không đo bề ngang; sai thì chỉ thừa / thiếu dấu mở, chữ ngắn không bao giờ bị gập. */
+  const dai = !!m.ghiChu && (m.ghiChu.length > 160 || m.ghiChu.includes('\n'));
+  return (
+    <li className="lsc-moc" data-mo={mo || undefined}>
+      <span className="lsc-dau"><b>{m.tieuDe}</b>{m.dot && (m.dotHref ? <Link to={m.dotHref} className="link">{m.dot}</Link> : <span>{m.dot}</span>)}
+        <span className="lsc-ky" title={ngan(m.on)}>{tuanLich(m.on, homNay)}</span></span>
+      <span className="lsc-phai">{m.phai}</span>
+      {dai && <MuiDong mo={mo} ten={m.tieuDe} onBam={() => setMo(!mo)} />}
+      {m.ghiChu && <div className="lsc-chu lsc-duoi" data-gap={(dai && !mo) || undefined}><ChuNhe chu={m.ghiChu} /></div>}
+    </li>
+  );
+}
+
+/** Một lần ghi kết quả PA (N421): kỳ · nhận xét · kết quả; bấm dòng mở đủ. Dùng ở Lịch sử của Case và "Kết quả đã ghi" của PA Tutor. */
+function DongKetQua({ f, homNay, ngan, ct, moSan = false, onSua, lamMoi }: { f: any; homNay: string; ngan: (d: string | null | undefined) => string; ct: string | null;
+  moSan?: boolean; onSua?: () => void; lamMoi: () => void }) {
+  const [mo, setMo] = useState(moSan);
+  const toi = useSession().session?.user?.id ?? null;
+  const ky = f.cycleDue ? kyGhiKetQua(f.cycleDue, homNay) : tuanLich(f.observedOn, homNay);
+  const buoi: BuoiTutor[] = f.buoi ?? [];
+  const note: string = f.note ?? '';
+  /* Máy chủ ghép nhận xét các buổi thành `note` → chữ đã có trong `note` không in lần hai; nhiều buổi thì mở ra đọc theo từng buổi. */
+  const trung = (b: BuoiTutor) => !b.nhanXet || note.includes(b.nhanXet.trim());
+  const theoBuoi = buoi.length > 1 && buoi.every(trung);
+  const dsBuoi = theoBuoi ? buoi : buoi.filter((b) => !trung(b) || coTraLoiTutor(b) || !!b.nhanXetTutor || !!b.hinhThuc || (!!b.tutor && b.tutor !== f.observerName && !note.includes(b.tutor)));
+  const tre = f.late ? soNgayGiua(f.cycleDue, f.observedOn) : null;
+  const coChu = !!note || buoi.some((b) => b.nhanXet);
+  const khac = f.nextStep && f.nextStep !== 'continue' ? NEXT_STEP_LABEL[f.nextStep as keyof typeof NEXT_STEP_LABEL] ?? f.nextStep : null;   // "Giữ nguyên" là mặc định: không in
+  const dongBuoi = dsBuoi.length > 0 && (
+    <ol className="lsc-buoi lsc-duoi" aria-label={t('Các dòng tutor')}>
+      {dsBuoi.map((b, i) => <DongBuoiTutor key={i} b={b} i={buoi.indexOf(b)} nhieu={buoi.length > 1} cu={tungBuoi(f)} anChu={!theoBuoi && trung(b)} />)}
+    </ol>
+  );
+  const quyetDinh = (khac || (mo && f.decisionNote)) && <>{khac && <b>{dich(khac)}</b>}{mo && f.decisionNote && <>{khac ? ' · ' : <span className="lsc-mo">{t('Ghi chú')}: </span>}<ChuDich chu={f.decisionNote} nguon={{ bang: 'case_followups', id: f.id, cot: 'decision_note' }} /></>}</>;
+  return (
+    <li className="lsc-dong" data-mo={mo || undefined}>
+      <span className="lsc-ky">{ky}</span>
+      <div className="lsc-chu" data-gap={!mo || undefined}>
+        {!coChu ? quyetDinh : !mo ? <ChuNhe chu={dichDu(note || buoi.map((b) => b.nhanXet).filter(Boolean).join(' · '))} /> : <><ChuDich chu={note} nguon={{ bang: 'case_followups', id: f.id, cot: 'note' }} anGoc={theoBuoi} />{theoBuoi && dongBuoi}</>}
+      </div>
+      <span className="lsc-phai">{f.outcome && <span className={`lsc-ket ${LOP_KET[OUTCOME_TONE[f.outcome as keyof typeof OUTCOME_TONE]] ?? 'cd'}`}>{dich(outcomeLabelFor(f.outcome))}</span>}</span>
+      <MuiDong mo={mo} ten={ky} onBam={() => setMo(!mo)} />
+      {mo && !theoBuoi && dongBuoi}
+      {mo && f.remainingIssue && <p className="lsc-duoi"><span className="lsc-mo">{t('Còn tồn / Ghi chú')}:</span> <ChuDich chu={f.remainingIssue} nguon={{ bang: 'case_followups', id: f.id, cot: 'remaining_issue' }} /></p>}
+      {mo && f.metrics?.length > 0 && <div className="lsc-duoi"><MetricPills metrics={f.metrics} ct={ct} /></div>}
+      {coChu && quyetDinh && <p className="lsc-duoi">{quyetDinh}</p>}
+      {f.theXoa && <p className="lsc-duoi lsc-cho"><b>{t('Chờ Head duyệt xoá')}</b>{mo && <span className="lsc-mo">{t('gửi {ngay}', { ngay: ngayNgan(f.theXoa.taoLuc) })}</span>}
+        {f.theXoa.nguoiXinId === toi && <RutLai id={f.theXoa.id} onXong={lamMoi} />}</p>}
+      {mo && (
+        <div className="lsc-duoi lsc-cuoi">
+          <span className="lsc-mo">{[f.soBuoi != null ? abBuoi(f.soBuoi, f.buoiDuKien) : null, f.observerName ? `${t('{ten} ghi', { ten: f.observerName })} ${ngan(f.observedOn)}` : ngan(f.observedOn),
+            f.late ? t('ghi trễ{x}', { x: tre && tre > 0 ? t(' {tre} ngày', { tre }) : '' }) : null, f.nguoiDay ? t('Người dạy: {nguoiDay}', { nguoiDay: f.nguoiDay }) : null].filter(Boolean).join(' · ')}</span>
+          <span className="lsc-nut">{onSua && <NutChu onClick={onSua}>{t('Sửa')}</NutChu>}{f.interventionId && <NutXoaKetQua f={f} onXong={lamMoi} chiNut />}</span>
+          {!f.nextStep && f.suaDuoc && <SuaXemLai f={f} />}
+        </div>
+      )}
+    </li>
+  );
+}
 
 const MILESTONE_TITLE: Record<string, string> = {
   repeat: t('Trượt lại'),
@@ -1625,79 +1682,39 @@ function MetricPills({ metrics, ct = null }: {
   );
 }
 
-/** Mốc của Case + mọi lần ghi kết quả, MỚI NHẤT LÊN ĐẦU (mục 4.3). Phương án đã nằm ở khối trên nên không lặp ở đây. */
-function buildLichSu(data: CaseDetail, ngan: (d: string | null | undefined) => string, homNay: string): MucLichSu[] {
+/** Mốc của Case + mọi lần ghi kết quả, MỚI NHẤT LÊN ĐẦU (mục 4.3). */
+function buildLichSu(data: CaseDetail): MucLichSu[] {
   const out: MucLichSu[] = [];
   for (const m of data.milestones ?? []) {
     if (m.kind === 'opened') continue;   // ngày mở và người tạo đã ở khối Vấn đề
+    const ten = MILESTONE_TITLE[m.kind] ?? m.kind;
+    const dot = m.attemptNo ? (m.dot ?? `MT${m.attemptNo}`) : null;
     out.push({
-      key: `m${m.id}`, on: m.occurredOn, dot: m.attemptNo ? (m.dot ?? `MT${m.attemptNo}`) : null, dotHref: m.href ?? null,
-      tieuDe: (m.kind === 'reopened' || m.kind === 'ket_thuc_pa') && m.actorName ? `${MILESTONE_TITLE[m.kind]} · ${m.actorName}` : MILESTONE_TITLE[m.kind] ?? m.kind,
-      badge: (
+      key: `m${m.id}`, on: m.occurredOn, dot, dotHref: m.href ?? null,
+      tieuDe: (m.kind === 'reopened' || m.kind === 'ket_thuc_pa') && m.actorName ? `${ten} · ${m.actorName}` : ten,
+      phai: (
         <>
+          {m.sosLevel ? <ChipSos muc={m.sosLevel} dot={dot} /> : null}
           {m.band !== null && m.band !== undefined && (
-            <Outcome tone={m.expectation === null ? 'dat' : m.band < m.expectation ? 'danger' : m.band > m.expectation ? 'ok' : 'dat'}>
+            <span className={`lsc-ket ${m.expectation === null || m.band === m.expectation ? 'cd' : m.band < m.expectation ? 'ko' : 'tb'}`}>
               {fmtBand(m.band)}{m.expectation !== null ? t(' · kỳ vọng {fmtBand}', { fmtBand: fmtBand(m.expectation) }) : ''}
-            </Outcome>
+            </span>
           )}
-          {m.sosLevel ? <ChipSos muc={m.sosLevel} dot={m.attemptNo ? (m.dot ?? `MT${m.attemptNo}`) : null} /> : null}
         </>
       ),
-      than: m.note ? <span className="block text-slate-400"><ChuNhe chu={m.note} /></span> : null,
+      ghiChu: m.note && m.note !== ten ? m.note : null,
     });
   }
   /* N331: chọn PA ở MT mới (Thay / Chạy thêm / Giữ) — một dòng dễ đọc. */
   for (const h of data.history ?? []) {
-    if (h.field === 'chon_pa' && h.newValue) out.push({ key: `h${h.id}`, on: ngayTheoGioVN(h.createdAt) ?? h.createdAt, dot: null, dotHref: null, tieuDe: h.newValue, badge: null, than: null });
+    if (h.field === 'chon_pa' && h.newValue) out.push({ key: `h${h.id}`, on: ngayTheoGioVN(h.createdAt) ?? h.createdAt, dot: null, tieuDe: h.newValue, phai: null, ghiChu: null });
   }
-  const tenPa = (id: number | null) => {
-    const iv = (data.interventions ?? []).find((x: any) => x.id === id);
-    return iv ? (dichDu(iv.description) || INTERVENTION_KIND_LABEL[iv.kind as keyof typeof INTERVENTION_KIND_LABEL] || iv.kind) : null;
-  };
   for (const f of data.followups ?? []) {
-    const tre = f.late ? soNgayGiua(f.cycleDue, f.observedOn) : null;
-    out.push({
-      key: `f${f.id}`, on: f.observedOn, dot: f.cycleNo ? t('Đợt {cycleNo}', { cycleNo: f.cycleNo }) : null,
-      tieuDe: f.interventionId ? (tenPa(f.interventionId) ?? t('Kết quả PA')) : (f.metrics?.length ? t('Điểm giáo viên tự chấm') : t('Theo dõi chung')),
-      badge: (
-        <>
-          {f.outcome && (
-            <Outcome tone={OUTCOME_TONE[f.outcome] ?? 'muted'} mark={OUTCOME_MARK[f.outcome]}>{outcomeLabelFor(f.outcome)}</Outcome>
-          )}
-          {f.late && <span className="text-xs text-slate-500">{t('ghi trễ{x}', { x: tre && tre > 0 ? t(' {tre} ngày', { tre }) : '' })}</span>}
-        </>
-      ),
-      than: (
-        <>
-          {(f.nextStep || f.observerName) && (
-            <span className="block text-xs text-slate-500">
-              {f.nextStep && <>→ {NEXT_STEP_LABEL[f.nextStep as keyof typeof NEXT_STEP_LABEL] ?? f.nextStep}</>}
-              {f.nextStep && f.observerName && ' · '}
-              {f.observerName && t('{ten} ghi', { ten: f.observerName })}
-            </span>
-          )}
-          {f.note && <span className="block text-slate-300"><ChuDich chu={f.note} nguon={{ bang: 'case_followups', id: f.id, cot: 'note' }} /></span>}
-          {f.nguoiDay && <span className="block text-xs text-slate-400">{t('Người dạy: {nguoiDay}', { nguoiDay: f.nguoiDay })}</span>}
-          {/* OV-12h: Kết quả PA Tutor theo buổi. */}
-          {/* TU2-3 (mockup Ⓣ1 C1, R1.16): "Kỳ … · a / b buổi" rồi các dòng Tutor; lần ghi cũ (không có b) giữ "Buổi n · tutor". */}
-          {f.buoi?.length > 0 && (f.soBuoi != null || f.cycleDue) && (
-            <span className="block text-xs font-semibold text-slate-300">{[f.cycleDue ? kyGhiKetQua(f.cycleDue, homNay) : null, f.soBuoi != null ? abBuoi(f.soBuoi, f.buoiDuKien) : null].filter(Boolean).join(' · ')}</span>
-          )}
-          {f.buoi?.length > 0 && (
-            <ol className="m-0 mt-0.5 list-none space-y-1.5 border-l p-0 pl-2.5 text-xs text-slate-400" style={{ borderColor: 'var(--line)' }} aria-label={t('Các dòng tutor')}>
-              {f.buoi.map((b: BuoiTutor, i: number) => <DongBuoiTutor key={i} b={b} i={i} nhieu={f.buoi.length > 1} cu={tungBuoi(f)} />)}
-            </ol>
-          )}
-          {f.remainingIssue && <span className="block text-xs text-slate-400">{t('Còn tồn / Ghi chú')}: <ChuDich chu={f.remainingIssue} nguon={{ bang: 'case_followups', id: f.id, cot: 'remaining_issue' }} /></span>}
-          {f.decisionNote && (
-            <span className="block text-xs text-slate-400">{f.nextStep === 'adjust' || f.nextStep === 'propose' ? t('Lý do') : t('Ghi chú')}: <ChuDich chu={f.decisionNote} nguon={{ bang: 'case_followups', id: f.id, cot: 'decision_note' }} /></span>
-          )}
-          <MetricPills metrics={f.metrics} ct={data.chuongTrinh ?? null} />
-        </>
-      ),
-      suaXemLai: !f.nextStep && f.suaDuoc ? f : undefined,
-      xoaKq: f.interventionId && f.xoa ? { f, ten: `${tenPa(f.interventionId) ?? t('Kết quả PA')} · ${ngan(f.observedOn)}` } : undefined,
-    });
+    const iv = f.interventionId ? (data.interventions ?? []).find((x: any) => x.id === f.interventionId) : null;
+    const ten = iv ? dich(INTERVENTION_KIND_LABEL[iv.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? iv.kind)
+      : f.interventionId ? t('Kết quả PA') : f.metrics?.length ? t('Điểm giáo viên tự chấm') : t('Theo dõi chung');
+    const moTa = iv ? dichDu(iv.description) : '';
+    out.push({ key: `f${f.id}`, on: f.observedOn, kq: f, pa: f.interventionId ?? null, ten, moTa: moTa && moTa !== ten ? moTa : undefined });
   }
   out.sort((a, b) => (b.on ?? '').localeCompare(a.on ?? '') || b.key.localeCompare(a.key));
   return out;
