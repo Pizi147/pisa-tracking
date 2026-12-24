@@ -71,6 +71,18 @@ export async function runPrDot28cTests(t: YThucTestKit) {
       assert(!sai.length, sai.join('\n      '));
     });
 
+    await checkAsync('KEM-10 · đến lượt quét yêu cầu: phiên không quét, không kèm số chờ duyệt (web gọi lẻ như cũ); quét xong thì kèm lại', async () => {
+      const token = createSession(nguoi.find((n) => n.vai === 'manager')!.id);
+      const docMoc = () => (conn.prepare("SELECT luc FROM moc_he_thong WHERE khoa = 'quet:yeu-cau'").get() as any).luc;
+      moc();
+      conn.prepare("UPDATE moc_he_thong SET luc = NULL WHERE khoa = 'quet:yeu-cau'").run();
+      const dau = await goi(token, '/demo/session?kem=1');
+      assert(!(DEM in dau.json.kem) && CN in dau.json.kem && docMoc() === null, `phiên vẫn quét: ${s(dau.json.kem)}`);
+      const dem = await goi(token, DEM);
+      assert(dem.ma === 200 && docMoc() !== null, 'GET lẻ phải quét');
+      assert(s((await goi(token, '/demo/session?kem=1')).json.kem[DEM]) === s(dem.json), 'quét xong phải kèm lại');
+    });
+
     await checkAsync('KEM-2 · chưa đăng nhập: `?kem=1` không kèm gì', async () => {
       const r = await goi('khong-co', '/demo/session?kem=1');
       assert(r.json.authenticated === false && !('kem' in r.json), s(r.json));

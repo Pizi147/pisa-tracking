@@ -75,7 +75,7 @@ import * as profileSvc from '../students/profile.ts';
 import { hanhTrinhHocVien } from '../students/hanhTrinh.ts';
 import { baoSapGio } from '../worklist/sapGio.ts';
 import { danhDau, docHet, docNhieu, thongBaoCua, tinChuaDoc, xemChuong, type TabChuong } from '../platform/thongBao.ts';
-import { luiMocQuetSauGhi } from '../platform/mocHeThong.ts';
+import { luiMocQuetSauGhi, quetConHan } from '../platform/mocHeThong.ts';
 import { nhoDoc } from '../platform/boNhoDoc.ts';
 import * as tongQuanQlSvc from '../worklist/tongQuanQl.ts';   // OV-15h1
 import * as tongQuanV5Svc from '../worklist/tongQuanV5.ts';   // UI-TONG-QUAN
@@ -321,7 +321,8 @@ api.get('/demo/accounts', wrap(() => {
  */
 const kemPhien = (p: Principal): Record<string, unknown> => {
   const phan: [string, () => unknown][] = [['/ref/branches', () => chiNhanhXem(p)]];
-  if (navOf(p).workApprove) phan.push(['/yeu-cau/dem?cuaToi=1', () => yeuCauSvc.demYeuCau(p, { branchId: null, cuaToi: true })]);
+  /* Đến lượt quét yêu cầu thì để GET lẻ quét: phiên chặn màn đầu, không gánh lượt quét (có lúc ~1 s). */
+  if (navOf(p).workApprove && quetConHan('quet:yeu-cau', demoToday())) phan.push(['/yeu-cau/dem?cuaToi=1', () => yeuCauSvc.demYeuCau(p, { branchId: null, cuaToi: true })]);
   return Object.fromEntries(phan.flatMap(([duong, doc]) => { try { return [[duong, doc()]]; } catch (e) { console.warn('[kem-phien]', duong, e); return []; } }));
 };
 /** Như `GET /ref/branches` không `muc` (phép kiểm KEM-1 so từng vai). */

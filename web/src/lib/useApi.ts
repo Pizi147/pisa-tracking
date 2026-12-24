@@ -123,7 +123,7 @@ async function goiCoKem<T>(path: string): Promise<T> {
   const bd = Date.now(), g = duong.map(theHe);
   const { kem, ...d } = await api.get<{ kem?: Record<string, unknown> }>(path);
   duong.forEach((k, i) => {
-    if (!kem || !(k in kem) || theHe(k) !== g[i] || luGhiCuoi() > bd) return;
+    if (kem === undefined || !(k in kem) || theHe(k) !== g[i] || luGhiCuoi() > bd) return;
     if (TINH.has(k)) datBanTinh(k, kem[k]);
     nhoBanXem(k, kem[k], bd);
   });
