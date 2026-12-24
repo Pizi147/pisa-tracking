@@ -2,14 +2,13 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { DauMuc } from '../../ui/DauMuc.tsx';
-import { OKhac } from '../../ui/OKhac.tsx';
+import { OLyDoBo } from '../../ui/OLyDoBo.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
-import { NutChon } from '../../ui/ui.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, TRAN_CHU_DAI, fmtBand, kiemGhiRoKhac, moTaLapDauPanel, reasonNeedsText, ngayNgan, noiCau } from '@shared/domain/index.ts';
+import { TRAN_CHU_DAI, fmtBand, loiLyDoBo, moTaLapDauPanel, ngayNgan, noiCau } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import type { CaseLuot, TrangThaiBuoc } from '../yThuc/kieu.ts';
 import { KhungCasePa } from './KhoiCasePa.tsx';
@@ -298,43 +297,38 @@ export function ThanEmBaoPh({ e, em, ten, viecId, goiY, oRef, onLe, onDaBo, noiD
   );
 }
 
-/** ⋯ › Bỏ việc (kết thúc ngoại lệ, `06` điểm 6): lý do bỏ sẵn có, "Khác" bắt ghi rõ. */
+/** ⋯ › Bỏ việc (kết thúc ngoại lệ, `06` điểm 6): lý do gõ tay (N434). */
 export function BoViec({ id, ids = [], tieuDe, deNghi = null, onDong, onDaBo }: { id: number; /** N223: nội dung khác cùng bỏ (một giao dịch). */ ids?: readonly number[]; tieuDe?: string;
   /** N237 ④: id dòng Phối hợp SOS nguồn — gửi "Đề nghị bỏ" (Head duyệt, việc tạm dừng) thay vì bỏ; hộp tự báo + Hoàn tác (= Rút). */ deNghi?: number | null;
   onDong: () => void; onDaBo: () => void }) {
   const toast = useToast();
-  const [lyDo, setLyDo] = useState('');
   const [chu, setChu] = useState('');
   const [busy, setBusy] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
-  const loiGhiRo = reasonNeedsText(lyDo) ? kiemGhiRoKhac(chu) : null;
+  const loiChu = loiLyDoBo(chu);
   const gui = async () => {
-    if (!lyDo || loiGhiRo || busy) return;
+    if (loiChu || busy) return;
     setBusy(true); setLoi(null);
     try {
       if (deNghi) {
-        const v = await api.post<CoordAction>(`/phoi-hop-sos/${deNghi}/de-nghi-bo`, { reasonCode: lyDo, reasonText: reasonNeedsText(lyDo) ? chu.trim() : undefined });
+        const v = await api.post<CoordAction>(`/phoi-hop-sos/${deNghi}/de-nghi-bo`, { reasonCode: 'other', reasonText: chu.trim() });
         const yc = v?.deNghiBo?.id;   // làm mới: `onDaBo` của người gọi (một lần)
         if (yc) toast.hoanTac(t('Đã gửi đề nghị bỏ — chờ Head duyệt'), () => void api.post(`/yeu-cau/${yc}/rut`).then(onDaBo,
           (e: any) => toast.push('error', e?.message ?? t('Không lưu được'))), { key: `de-nghi-bo:${deNghi}` });
         onDaBo();
         return;
       }
-      await api.post(`/y-thuc/bao-ph/${id}/bo`, { lyDo, lyDoKhac: reasonNeedsText(lyDo) ? chu.trim() : undefined, ...(ids.length && { ids }) });
+      await api.post(`/y-thuc/bao-ph/${id}/bo`, { lyDo: 'other', lyDoKhac: chu.trim(), ...(ids.length && { ids }) });
       for (const k of KHOA_BAO_PH) invalidate(k);
       onDaBo();
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
-  /* N168 (chủ SP 08/12): hộp nổi giữa màn — Enter ở ô Ghi rõ = lưu, Esc đóng. */
+  /* N168 (chủ SP 08/12): hộp nổi giữa màn — Enter ở ô Lý do = lưu, Esc đóng. */
   return (
-    <ConfirmDialog open onClose={onDong} onConfirm={() => void gui()} title={tieuDe ?? (deNghi ? t('Đề nghị bỏ · chọn lý do') : t('Bỏ việc · chọn lý do'))} confirmLabel={deNghi ? t('Gửi đề nghị bỏ') : tieuDe ? t('Bỏ các nội dung này') : t('Bỏ việc này')} closeLabel={t('Ở lại')}
-      busy={busy} busyLabel={t('Đang lưu…')} confirmDisabled={!lyDo || !!loiGhiRo} confirmTitle={!lyDo ? t('Chọn lý do') : loiGhiRo ?? undefined} daSua={!!chu.trim()}
-      body={<div className="flex flex-col gap-2" role="group" aria-label={t('Bỏ việc')}
-        onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); void gui(); } }}>
-        <div className="flex flex-wrap gap-1.5">
-          {COORDINATION_USER_REMOVE_REASONS.map((r) => <NutChon key={r} nho chon={lyDo === r} onClick={() => setLyDo(r)}>{COORDINATION_REMOVE_REASON_LABEL[r]}</NutChon>)}
-        </div>
-        <OKhac hien={reasonNeedsText(lyDo)} value={chu} onChange={setChu} goiY={t('Ví dụ: Gia đình xin dời sang tuần sau')} loi={loiGhiRo && chu ? loiGhiRo : null} />
+    <ConfirmDialog open onClose={onDong} onConfirm={() => void gui()} title={tieuDe ?? (deNghi ? t('Đề nghị bỏ') : t('Bỏ việc'))} confirmLabel={deNghi ? t('Gửi đề nghị bỏ') : tieuDe ? t('Bỏ các nội dung này') : t('Bỏ việc này')} closeLabel={t('Ở lại')}
+      busy={busy} busyLabel={t('Đang lưu…')} confirmDisabled={!!loiChu} confirmTitle={loiChu ?? undefined} daSua={!!chu.trim()}
+      body={<div className="flex flex-col gap-2" role="group" aria-label={t('Bỏ việc')}>
+        <OLyDoBo value={chu} onChange={setChu} onGui={() => void gui()} />
         {loi && <p role="alert" className="m-0 text-[13px] text-bad">⚠ {loi}</p>}
       </div>} />
   );

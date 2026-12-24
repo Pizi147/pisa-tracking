@@ -261,7 +261,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'bao-ph', ten: 'Trao đổi với PH về vi phạm (việc của TVV)', nhom: 'hv', tab: 'y-thuc',
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Trao đổi với PH', duong: CV },
       loiTat: ['p-bao-ph'], cung: 'mở cùng panel.',
-      buoc: ['HV chưa có TVV thì bạn giữ việc Trao đổi với PH; <b>Của GV</b> để thấy cả việc của TVV.', 'Panel <b>Trao đổi với PH</b>: ghi <b>Kết quả</b>, bấm <b>Hoàn thành</b>.', 'Không cần báo: <b>Bỏ việc…</b> chọn lý do; <b>Khôi phục</b> được.'],
+      buoc: ['HV chưa có TVV thì bạn giữ việc Trao đổi với PH; <b>Của GV</b> để thấy cả việc của TVV.', 'Panel <b>Trao đổi với PH</b>: ghi <b>Kết quả</b>, bấm <b>Hoàn thành</b>.', 'Không cần báo: <b>Bỏ việc…</b> ghi lý do; <b>Khôi phục</b> được.'],
       tuKhac: ['báo ph', 'gọi phụ huynh', 'phụ huynh', 'parent call'],
     },
     {

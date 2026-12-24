@@ -1,9 +1,9 @@
 import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
-  COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL,
+  COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL, loiLyDoBo, nhanLyDoBo,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
-  type CoordinationKind, type CoordinationRemoveReason, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai, dongBiHuy } from '../../../shared/domain/index.ts';
+  type CoordinationKind, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai, dongBiHuy } from '../../../shared/domain/index.ts';
 import { INTERVENTION_KIND_LABEL, PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coTheXemLuotCham, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, loi, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -586,7 +586,7 @@ function shapeAction(r: any, attachments: Map<number, number>): CoordinationActi
     preset: r.preset === 1, status: r.status, statusLabel: COORDINATION_STATUS_LABEL[r.status as CoordinationStatus] ?? r.status,
     performedOn: r.performed_on ?? null, performedBy: r.performed_by ?? null, performerName: r.performer_name ?? null, note: r.note ?? null,
     removeReasonCode: r.remove_reason_code ?? null,
-    removeReasonLabel: r.remove_reason_code === 'system_thay_mt' ? r.remove_reason_text : r.remove_reason_code ? COORDINATION_REMOVE_REASON_LABEL[r.remove_reason_code as CoordinationRemoveReason] ?? r.remove_reason_code : null,
+    removeReasonLabel: r.remove_reason_code === 'system_thay_mt' ? r.remove_reason_text : nhanLyDoBo(r.remove_reason_code, r.remove_reason_text),
     removeReasonText: r.remove_reason_text ?? null, removedAt: r.removed_at ?? null, updatedAt: r.updated_at ?? null,
     attachmentCount: attachments.get(r.id) ?? 0,
     han, gio, quaHan: r.status === 'pending' && daQuaHan(han, gio, demoToday(), gioNay()),
@@ -1129,7 +1129,7 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
 }
 
 /**
- * P05+P06 — BỎ một việc `pending` kèm LÝ DO CHỌN NHANH ngay tại dòng. Chỉ `Khác` cần chữ. `system_sos_changed` là lý do của HỆ THỐNG — người dùng không chọn
+ * P05+P06 — BỎ một việc `pending` kèm LÝ DO gõ tay ngay tại dòng (N434; mã chọn nhanh cũ vẫn nhận). `system_sos_changed` là lý do của HỆ THỐNG — người dùng không chọn
  * được. Lưu vết vào lịch sử (`audit_logs`). Việc đã bỏ tính khỏi mẫu số `{done}/{chưa bỏ}`.
  */
 export function removeCoordination(p: Principal, id: number, input: { reasonCode?: string | null; reasonText?: string | null }): CoordinationAction {
@@ -1158,8 +1158,8 @@ export function kiemLyDoBo(input: { reasonCode?: unknown; reasonText?: unknown }
   }
   const text = capText(input.reasonText as string | null | undefined, 500, 'Lý do');
   if (reasonNeedsText(code)) {
-    const sai = kiemGhiRoKhac(text);
-    if (sai) throw loi(400, 'Lý do "Khác": {loi}.', { loi: sai });
+    const sai = loiLyDoBo(text);
+    if (sai) throw loi(400, 'Lý do: {loi}.', { loi: sai });
   }
   return { code, text: reasonNeedsText(code) ? text : '' };
 }
@@ -1183,7 +1183,7 @@ export function ghiBo(p: Principal, r: any, code: string, text: string): void {
       .run(code, text || null, p.userId, nowIso(), id);
   }
   luuGhiDao(db(), { loai: LOAI_BO_PHOI_HOP, bang: 'sos_coordination_actions', id, nguoi: p.userId, ghi: g });
-  baoTheoDoi('phoi_hop', id, p.userId, { suKien: 'bo', tieuDe: tieuDeViec(r), chiTiet: COORDINATION_REMOVE_REASON_LABEL[code as CoordinationRemoveReason] ?? code, khoa: nowIso(), studentId: r.student_id });   // GV-1
+  baoTheoDoi('phoi_hop', id, p.userId, { suKien: 'bo', tieuDe: tieuDeViec(r), chiTiet: nhanLyDoBo(code, text), khoa: nowIso(), studentId: r.student_id });   // GV-1
   writeAudit({
     actorUserId: p.userId, action: 'sos_coordination.remove', entityType: 'sos_coordination_action', entityId: id,
     entityLabel: `${r.kind}${r.custom_name ? ` · ${r.custom_name}` : ''}`, before: { status: r.status }, after: { status: 'removed', reason: code, text: text || null },

@@ -259,7 +259,7 @@ export const MILESTONE_KINDS = [
 export type MilestoneKind = (typeof MILESTONE_KINDS)[number];
 export const MILESTONE_KIND_LABEL: Record<MilestoneKind, string> = {
   opened: t('Mở Case'),
-  repeat: t('Trượt lại'),
+  repeat: t('Chưa đạt tiếp'),
   recurrence: t('Tái phát'),
   passed: t('Đã đạt kỳ vọng'),
   closed: t('Chốt kết quả'),

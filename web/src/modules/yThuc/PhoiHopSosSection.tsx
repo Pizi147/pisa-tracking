@@ -8,13 +8,14 @@ import { Empty, NhanTrangThai, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import {
-  COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_USER_REMOVE_REASONS, COORDINATION_REMOVE_REASON_LABEL,
-  type CoordinationKind, type NguoiChon, type TheSosLuot, GHI_CHU_MEETING_TOI_THIEU, kiemGhiRoKhac, laMeetingCx, nguoiThieu, reasonNeedsText, trangThaiPhoiHop,
+  COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_USER_REMOVE_REASONS,
+  type CoordinationKind, type NguoiChon, type TheSosLuot, GHI_CHU_MEETING_TOI_THIEU, kiemGhiRoKhac, laMeetingCx, loiLyDoBo, nguoiThieu, trangThaiPhoiHop,
 } from '@shared/domain/index.ts';
 import { fmtDate, sosLabel } from '../../lib/format.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
+import { OLyDoBo, useDongLyDo } from '../../ui/OLyDoBo.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { Hang2, Truong } from '../../ui/KhungPanel.tsx';
 import { CanLam, NutChu } from '../../ui/KhuonViec.tsx';
@@ -367,19 +368,16 @@ function RemoveCoordinationForm({ actionId, onClose, onChanged }: {
   actionId: number; onClose: () => void; onChanged?: () => void;
 }) {
   const toast = useToast();
-  const [reason, setReason] = useState('');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-
-  /* K2-3: ràng buộc nói TRƯỚC khi bấm — nút mờ + câu thiếu gì, không báo lỗi đỏ sau khi bấm. */
-  const missing = !reason ? t('Chọn một lý do.') : null;
-  const loiGhiRo = reasonNeedsText(reason) ? kiemGhiRoKhac(text) : null;
+  const loi = loiLyDoBo(text);
+  const [dong, hopHoi] = useDongLyDo(text, onClose);
 
   const save = async () => {
-    if (missing || loiGhiRo) return;
+    if (loi || busy) return;
     setBusy(true);
     try {
-      await api.post(`/phoi-hop-sos/${actionId}/remove`, { reasonCode: reason, reasonText: reasonNeedsText(reason) ? text.trim() : undefined });
+      await api.post(`/phoi-hop-sos/${actionId}/remove`, { reasonCode: 'other', reasonText: text.trim() });
       invalidate('/classes'); invalidate('/students');
       /* Q-RL2c: Hoàn tác 5 s = Khôi phục (mo-lai trả nguyên dòng trước khi bỏ). */
       toast.hoanTac(t('Đã bỏ việc này'), () => {
@@ -392,19 +390,12 @@ function RemoveCoordinationForm({ actionId, onClose, onChanged }: {
 
   return (
     <div className="mt-2 rounded-lg p-2.5 space-y-2" style={{ background: 'var(--surface-2)' }}>
-      <div className="flex flex-wrap gap-1.5">
-        {COORDINATION_USER_REMOVE_REASONS.map((r) => (
-          <NutChon key={r} nho chon={reason === r} onClick={() => setReason(r)}>
-            {COORDINATION_REMOVE_REASON_LABEL[r]}
-          </NutChon>
-        ))}
-      </div>
-      <OKhac hien={reasonNeedsText(reason)} value={text} onChange={setText} goiY={t('Ví dụ: Gia đình xin dời sang tuần sau')} loi={loiGhiRo} />
-      {missing && <p className="text-xs text-amber-200 m-0">{missing}</p>}
+      <OLyDoBo value={text} onChange={setText} onGui={() => void save()} onDong={dong} />
       <div className="flex gap-1.5">
-        <button type="button" className="btn btn-sm" onClick={onClose} disabled={busy}>{t('Đóng')}</button>
-        <button type="button" className="btn btn-sm btn-primary" disabled={busy || !!missing || !!loiGhiRo} title={missing ?? loiGhiRo ?? undefined} onClick={save}>{t('Bỏ việc này')}</button>
+        <button type="button" className="btn btn-sm" onClick={dong} disabled={busy}>{t('Đóng')}</button>
+        <button type="button" className="btn btn-sm btn-primary" disabled={busy || !!loi} title={loi ?? undefined} onClick={() => void save()}>{t('Bỏ việc này')}</button>
       </div>
+      {hopHoi}
     </div>
   );
 }

@@ -168,8 +168,9 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
     const doi = doiNhap;
     /* Có cặp A → B: cùng hộp hiệu lực + bàn giao với góc Phân công GV; không cặp (Chưa có → B, bỏ người): lưu thẳng, hôm nay. */
     if (doi.some(laCapBanGiao)) {
-      const dialog = goc.current?.closest<HTMLElement>('[role="dialog"]') ?? goc.current;
-      setHop({ slots, neo: dialog });
+      /* Neo vào khung panel (`data-pn`): `role="dialog"` của KhungPanel nổi là lớp phủ kín màn, mép trái 0 → hộp lạc ra góc màn. */
+      const panel = goc.current?.closest<HTMLElement>('[data-pn]') ?? goc.current?.closest<HTMLElement>('[role="dialog"]') ?? goc.current;
+      setHop({ slots, neo: panel });
       return;
     }
     setBusy(true);

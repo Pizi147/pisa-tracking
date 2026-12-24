@@ -31,6 +31,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { kemGio } from '../../../../shared/domain/hienThiNgay.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { lucVn } from './gioVn.ts';
+import { nguoiHien } from './nguoiHien.ts';
 import type { Tuyen } from '../yThuc/kieu.ts';
 import type { TuyenCha } from './MucViecCon.tsx';
 import { ViPhamCuaViec, type ViPhamCuaViecDong } from '../yThuc/TraLai.tsx';
@@ -1008,6 +1009,7 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
   const coThem = suaDuoc;   // chủ SP 09/12 trưa: việc đã xong vẫn thêm theo dõi
   if (gon) {
     const ngan = (n: Nguoi) => (n.ten ?? '').trim().split(/\s+/).pop() ?? '';
+    const rong = nguoiHien(ds1, 4), hep = nguoiHien(ds1, 2);   // panel hẹp: index.css ẩn người thứ ba trở đi
     const dong = () => { setHop(false); setMoHet(false); nut.current?.focus(); };
     return (
       <>
@@ -1015,7 +1017,7 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
         <span className="kgv-gt">
           {coThem || ds1.length
             ? <button ref={nut} type="button" className="o-bam" aria-haspopup="dialog" aria-expanded={hop} aria-label={t('Người theo dõi: {ds}', { ds: ds1.map((n) => n.ten).join(', ') || t('Chưa có') })}
-              onClick={() => { setHop(true); if (!ds1.length && coThem) setMoHet(true); }}>{ds1.length ? <span className="ds-nguoi">{ds1.slice(0, 4).map((n) => <span key={n.id} className="nguoi-anh"><AnhNguoi id={n.id} ten={n.ten} co={24} /><b>{ngan(n)}</b></span>)}{ds1.length > 4 && <b className="du-rong">+{ds1.length - 4}</b>}{ds1.length > 2 && <b className="du-hep">+{ds1.length - 2}</b>}</span>
+              onClick={() => { setHop(true); if (!ds1.length && coThem) setMoHet(true); }}>{ds1.length ? <span className="ds-nguoi">{rong.hien.map((n) => <span key={n.id} className="nguoi-anh"><AnhNguoi id={n.id} ten={n.ten} co={24} /><b>{ngan(n)}</b></span>)}{rong.du > 0 && <b className="du-rong">+{rong.du}</b>}{hep.du > 0 && <b className="du-hep">+{hep.du}</b>}</span>
                 : <span className="text-faint">{t('Thêm người')}</span>}<span aria-hidden className="mui">▾</span></button>
             : <span className="text-sm text-faint">{t('Chưa có')}</span>}
           {hop && (
