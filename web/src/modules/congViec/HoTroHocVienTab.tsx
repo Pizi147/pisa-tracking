@@ -60,7 +60,7 @@ import { congDemPhien, ghepMucXong, gopVuaXong, matNgoaiPhien, trangThaiTu, tran
 import { boDau } from '@shared/huongDan/kieu.ts';
 import {
   LOC_NHANH_LABEL, NHOM_VIEC_LABEL, demLocNhanh, donViDem, khoaGopCua, khopLocNhanh, nhomViecCua, nhomCuaViec, tabTuThamSo, TAB_CV, tabCuaViec, nhanTabCv, dongTab, chiaMucTab, chiaMoiViec, chiaTuanXong, badgeTab,
-  LOC_NHANH, viecKeTiepVong, chenTheoViTri, choDaiVuaLuu, soMucPanel, type LocNhanh, type BadgeTab, type MauMuc, mauMuc, demDongViec, laViecChamCheo,
+  LOC_NHANH, viecTiepTheo, chenTheoViTri, choDaiVuaLuu, soMucPanel, type LocNhanh, type BadgeTab, type MauMuc, mauMuc, demDongViec, laViecChamCheo,
   LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
   NHAN_LOAI_VIEC, giaoCuaDong, type PaDangChay, viecGapCuaGv, tabCuaAdmin, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, addDaysIso, coDichLienKetCongViec,
   khoaDongGiao, khopTimViec,
@@ -694,11 +694,11 @@ export function HoTroHocVienTab() {
   }, [coChon]);
   /* ponytail: "đang hiện" đọc từ DOM — nhóm gập, việc sau "Xem thêm", em của dòng gộp chưa mở không được vẽ; nâng lên state nếu DanhSachViec đổi cách vẽ. */
   const dangHien = (k: string) => !!document.querySelector(`[data-khoa="${CSS.escape(k)}"]`);
-  /* CONG-VIEC-2: việc tiếp đi hết nhóm (`viecKeTiepVong`). Hết nhóm → thẻ "Hết việc {nhóm}" + việc đầu nhóm sau (`xoay`: các nhóm sau trước, rồi vòng lên). */
+  /* CONG-VIEC-2: việc tiếp đi hết nhóm (`viecTiepTheo`). Hết nhóm → thẻ "Hết việc {nhóm}" + việc đầu nhóm sau (`xoay`: các nhóm sau trước, rồi vòng lên). */
   const viTri = thuTu.findIndex((x) => x.key === viec);
   const xoay = viTri < 0 ? thuTu : [...thuTu.slice(viTri), ...thuTu.slice(0, viTri)];
   /* Ưu tiên việc đang hiện; việc sau "Xem thêm" / vạch gập vẫn là việc còn — không báo "Hết việc" khi nhóm chưa hết (critique P1). */
-  const keTiep = viecKeTiepVong(thuTu, viec, (x) => !xong.has(x.key) && dangHien(x.key)) ?? viecKeTiepVong(thuTu, viec, (x) => !xong.has(x.key));
+  const keTiep = viecTiepTheo(thuTu, viec, (x) => !xong.has(x.key), (x) => dangHien(x.key));
   const hienTai = viTri < 0 ? null : thuTu[viTri];
   const keNhomKhac = !hienTai || keTiep ? null
     : xoay.find((x) => x.nhom !== hienTai.nhom && x.mine === hienTai.mine && !laViecChamCheo(x) && !xong.has(x.key)) ?? null;

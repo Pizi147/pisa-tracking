@@ -219,4 +219,11 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     nhu(['', '12345678', '+84 912 345 678', '1234567', '0912 abc 345'].map((s) => !!d.loiSdtTaiKhoan(s)), [false, false, false, true, true], 'báo lỗi');
     nhu([!!d.loiSdtTaiKhoan('số cũ', 'số cũ'), !!d.loiSdtTaiKhoan('số khác', 'số cũ')], [false, true], 'số cũ');
   });
+
+  /* ------------------------------------------------------------------ c6 "Việc tiếp ›" · c10 dòng Công việc */
+  check('D25c-6 · c6: đang ở dòng cuối đang hiện → dòng kế phía sau dù còn ẩn sau "Xem thêm"; hết nhóm mới vòng lên', () => {
+    const ds = ['a', 'b', 'c', 'x', 'd'].map((key) => ({ key, nhom: key === 'x' ? 'khac' : 'cham', mine: true }));
+    const ke = (tai: string, hien: string, xong = '') => d.viecTiepTheo(ds, tai, (x: any) => !xong.includes(x.key), (x: any) => hien.includes(x.key))?.key ?? null;
+    nhu([ke('b', 'ab'), ke('a', 'ac'), ke('d', 'ab'), ke('d', 'b', 'a'), ke('b', 'ab', 'acd')], ['c', 'c', 'a', 'b', null], 'việc tiếp');
+  });
 }
