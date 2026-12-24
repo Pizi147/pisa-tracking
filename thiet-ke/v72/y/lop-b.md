@@ -63,14 +63,13 @@ Số B do kịch bản tự bấm đếm, không tính ô gõ chữ.
 ## Đổi cách làm: ba chỗ, không đổi luật nghiệp vụ
 B1: lưu xong, HV hết việc gấp thì mở HV kế (câu 1). B2: TVV thấy HV của mình trước, HV khác một lần bấm (câu 2). B3: việc nằm trong danh sách HV, không còn khối riêng (câu 4). Trên mockup có nhãn "Đổi luật" đúng chỗ.
 
-## Điểm tự chấm
-impeccable critique năm lượt: 27, 29, 30, 32, **35/40**, không còn P0, P1. Mục 4 điểm: thấy trạng thái, ngôn ngữ, nhận ra, nhanh, báo lỗi; mục 3 điểm: thoát ra, nhất quán, ngừa lỗi, gọn, trợ giúp. Sau lượt năm đã sửa hai lỗi P2 và các lỗi nhỏ nó nêu, chưa chấm lại; còn nút "?" mang tên "Phím tắt" với trình đọc màn hình (tệp khung).
-Người đi thử bắt ở A và C, ở B đã kiểm bằng kịch bản: bỏ tích vi phạm thì việc báo PH còn; HV "Xem lại" không vào nút chốt chung, có ô hẹn tuần; điểm sinh SOS báo ngay dưới ô; Enter, Tab chỉ sang ô trống.
-Không theo góp ý: kết quả PA không bắt gõ chữ, lý do đề xuất không bắt buộc (K1, K3); SĐT PH hiện ở hai chỗ vì TVV gọi từ cả hai.
+## Điểm và người đi thử
+impeccable critique năm lượt: 27, 29, 30, 32, **35/40**; sau đó sửa tiếp theo người đi thử, chưa chấm lại. Nút "?" còn mang tên "Phím tắt" với trình đọc màn hình (tệp khung).
+Bản 1, bốn vai: sang HV kế **9/10**, muốn đổi sang bản này: GVCN, TVV, Head. Không có lỗi chặn; năm lỗi nặng đã sửa: khung Trên lớp tự lưu khi rời ô; báo cáo PH lấy chữ tuần mới nhất và ghi mã tuần; sửa Case ngay tại chữ; "Đã nhắc" gỡ được ở từng HV; chốt cả nhóm Hoàn tác được cả đợt, không hết giờ.
+Không theo góp ý: "Cần nói" vẫn tích sẵn (bỏ tích thì việc còn); Head giữ "Nhập điểm", "Ô trống" (thao tác cũ); kết quả PA không bắt gõ chữ, lý do đề xuất không bắt buộc (K1, K3); SĐT PH ở hai chỗ vì TVV gọi từ cả hai.
 
-## Skill nào giúp gì
-- intent:journey: xong thì đi tiếp, sửa tại chỗ. hallmark: bộ lọc và HV nằm trên địa chỉ nên quay lại đúng chỗ.
-- astryx `table-inbox`, 21st "Email Application" và "Support Inbox": danh sách cố định cạnh chỗ làm.
+## Skill giúp gì
+intent:journey: xong thì đi tiếp. hallmark: bộ lọc và HV nằm trên địa chỉ. astryx `table-inbox`, 21st "Support Inbox": danh sách cố định cạnh chỗ làm.
 
 ## Để chủ SP quyết
 1. Lưu xong tự sang HV kế: giữ (khuyên dùng, đỡ một lần bấm mỗi HV), hay ở lại chờ bấm "HV tiếp"?
@@ -78,3 +77,4 @@ Không theo góp ý: kết quả PA không bắt gõ chữ, lý do đề xuất 
 3. Leader có nút "Làm thay" cạnh "Nhắc": giữ cả hai (khuyên dùng), hay chỉ Nhắc?
 4. Việc cần làm: nằm trong danh sách HV (khuyên dùng, mỗi HV gặp một lần), hay giữ khối riêng theo loại việc?
 5. HV sắp thi hôm nay sinh hai việc: TVV nhắn PH, GVCN dặn HV. Giữ cả hai (khuyên dùng), hay giao một người?
+6. Năm chỗ nhỏ, giữ như mockup nếu không nói gì: "11/14 đạt" chỉ đếm HV đủ điểm, cạnh đó có "14/20 HV đủ điểm" · nhóm Lệch nhịp nhắc từng HV, chưa có nhắc cả nhóm · giờ PH nghe máy chỉ hiện trong khung gọi · gợi ý cuối khoá theo điểm, chưa xét chuyên cần · "yếu nhất" là kỹ năng ít HV đạt nhất, bằng nhau thì xét mức thiếu trung bình.

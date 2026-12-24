@@ -70,7 +70,7 @@
 .lop-b-goc .lb-hv { font-size: 20px; line-height: 30px; font-weight: 700; }
 .lop-b-goc .lb-pp { gap: 18px; min-height: 32px; color: var(--text-dim); } .lop-b-goc .lb-pp b { color: var(--text); font-weight: 600; }
 .lop-b-goc .lb-qua { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; }
-.lop-b-goc .lb-pane-than { flex: 1; min-height: 0; overflow: auto; padding: 18px 20px 40px; }
+.lop-b-goc .lb-pane-than { flex: 1; min-height: 0; overflow: auto; padding: 18px 20px 72px; }
 .lop-b-goc .lb-2cot { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px; align-items: start; }
 .lop-b-goc .lb-2cot > div, .lop-b-goc .lb-1cot { display: grid; gap: 26px; min-width: 0; } .lop-b-goc .lb-1cot { max-width: 780px; }
 .lop-b-goc .lb-viec { display: grid; gap: 14px; }
@@ -147,3 +147,10 @@
 .lop-b-hop .lb-gt { display: grid; }
 .lop-b-goc .lb-sosm { flex-basis: 100%; color: rgb(var(--bad-rgb)); font-size: 15px; line-height: 20px; white-space: nowrap; } .lop-b-goc .lb-od:has(.lb-sosm) { flex-wrap: wrap; justify-content: center; text-align: center; }
 .lop-b-goc .lb-tto .lb-loi { grid-column: 2; }
+.lop-b-goc .lb-mota { field-sizing: content; resize: none; margin: 0 -9px; width: calc(100% + 18px); } .lop-b-goc textarea.lb-mota:not(:hover, [aria-invalid]) { border-color: transparent; }
+.lop-b-goc .lb-khong { display: grid; gap: 12px; justify-items: start; }
+/* Thanh Hoàn tác nằm góc phải, không che nút của khung (căn trái) và dòng cuối danh sách. */
+:root:has(.lop-b-goc) .k-toast { left: auto; right: 24px; transform: none; }
+.lop-b-goc .lb-ds { padding-bottom: 72px; }
+.lop-b-goc .lb-khacd { display: flex; align-items: center; border-top: 1px solid var(--line); } .lop-b-goc .lb-khacd:last-child { border-bottom: 1px solid var(--line); } .lop-b-goc .lb-khac .lb-khacd > .dong { flex: 1; min-width: 0; border: 0; }
+.lop-b-goc .lb-cots .lb-c.giua { gap: 4px; padding-inline: 0; }
