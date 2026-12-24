@@ -2,7 +2,7 @@
 
 **Mục tiêu:** SOS vừa chốt thì chỉ GVCN có việc "Chọn bước SOS". Bấm "Mở tuyến": bước còn tích chạy ngay; bước bỏ tích phải có lý do, đứng chờ Head / GĐCN duyệt.
 
-**Trạng thái:** chủ SP chọn cách B 24/12 18:31. Kế hoạch xong. **Chỉ bắt đầu khi N430 (hạn BPXL) và N427 (hạng mục) đã vào main**; một nhánh, một PR.
+**Trạng thái:** chủ SP chọn cách B 24/12 18:31. Kế hoạch xong. **Chủ SP cho chạy 24/12 18:57.** N430 (hạn BPXL) đã vào main. Không chờ N427 (hạng mục): chỉ trùng `tests/run.ts` và `routes/index.ts`. Trước Việc 5 và trước check cuối thì gộp `origin/main` mới nhất vào nhánh (merge commit). Một nhánh, một PR.
 
 **Cách làm:** thêm một dòng "chọn bước" vào chính bảng `sos_coordination_actions`, dựng lại phần chọn của N160 (đã viết 08/12 rồi gỡ), thêm một loại thẻ Chờ duyệt theo mẫu `bo_phoi_hop`. Không migrate, không đổi view / trigger.
 
