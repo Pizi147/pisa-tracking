@@ -45,7 +45,7 @@ Nhìn: Bước tiếp và lớp mới điền sẵn theo điểm. Điểm, Case,
 Nhìn: Kết quả cả lớp ở trên, từng HV ở dưới. HV đã chuyển lớp không chiếm dòng. Bấm: Xem lớp thường đã kết thúc. **Cần duyệt:** Lớp FT và lớp thường dùng chung một khung Tổng kết.
 
 **15. Học viên & Lớp: Leader**, phút 16
-Nhìn: Lớp cần để ý nằm trên. Mỗi lớp thấy số SOS, việc quá hạn, chỗ thiếu GV. Bấm: Bấm mục Học viên để thấy HV mọi lớp. **Cần duyệt:** Leader mở vào Lớp; GV và TVV mở vào Học viên.
+Nhìn: Lớp cần để ý nằm trên. Mỗi lớp thấy số SOS, việc quá hạn, chỗ thiếu GV. Bấm: Bấm mục Học viên để thấy HV mọi lớp. **Cần duyệt:** Leader mở vào Lớp; Lead TVV, GV, TVV mở vào Học viên.
 
 **16. Học viên & Lớp: TVV**, phút 17.5
 Nhìn: Mọi HV của mình ở mọi lớp, HV cần gọi lên đầu. Bấm một HV là làm ngay cạnh danh sách. Bấm: Lâu chưa trao đổi → Mở HV đầu tiên. **Cần duyệt:** Đổi luật L3: quá 30 ngày chưa trao đổi thì thành việc.
@@ -57,10 +57,10 @@ Nhìn: Xếp theo tuần thi. Điểm mới nhất đứng cạnh Target. Bấm:
 Nhìn: Chỗ thiếu lên đầu, có sẵn ba GV gợi ý. Số lớp mỗi GV luôn thấy bên phải. Bấm: Bấm tên GV gợi ý đầu tiên → Hoàn tác. **Cần duyệt:** Đổi luật L6: chọn là lưu ngay.
 
 **19. Các phương án khác**, phút 20.5
-Nhìn: Cùng lớp, cùng dữ liệu, chỉ khác cách bày. Chỗ nào thích hơn thì chọn ở trang So sánh. Mở `so-sanh.html`. **Cần duyệt:** Khu nào lấy theo A, B hay C.
+Nhìn: Cùng lớp, cùng dữ liệu, chỉ khác cách bày. A: việc gấp thành khối riêng, bảng ở dưới. B: bảng điểm cả lớp, chọn HV thì làm bên phải. C: hai mặt Học thuật, Phối hợp trên một dòng. Bấm: Mở bản B → Mở bản C → Mở lại bản A. Mở `so-sanh.html`. **Cần duyệt:** Khu nào lấy theo A, B hay C.
 
 **20. Đổi luật và câu cần quyết**, phút 23.5
-Nhìn: Sáu chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. Ba câu cần bạn trả lời. Chép lựa chọn rồi dán vào khung chat. Mở `so-sanh.html#doi-luat`. **Cần duyệt:** Sáu chỗ đổi luật và ba câu hỏi.
+Nhìn: Sáu chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. Các câu cần bạn trả lời. Chép lựa chọn rồi dán vào khung chat. Mở `so-sanh.html#doi-luat`. **Cần duyệt:** Sáu chỗ đổi luật và các câu hỏi.
 
 ## Đổi luật
 

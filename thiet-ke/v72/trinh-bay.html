@@ -91,7 +91,7 @@ const BUOC = [
    nhin:['Kết quả cả lớp ở trên, từng HV ở dưới','HV đã chuyển lớp không chiếm dòng'], bam:[{c:'Xem lớp thường đã kết thúc',h:'trang=lop&pa=lop-x&vai=leader&lop=th-kt'}], duyet:'Lớp FT và lớp thường dùng chung một khung Tổng kết' },
  { ten:'Học viên & Lớp: Leader', vai:'Leader', phut:1.5, ca:1, khu:'danh-sach', h:'trang=ds&pa=ds-x&vai=leader',
    nhin:['Lớp cần để ý nằm trên','Mỗi lớp thấy số SOS, việc quá hạn, chỗ thiếu GV'],
-   bam:[{c:'Bấm mục Học viên để thấy HV mọi lớp',s:'[role=tab]|Học viên'}], duyet:'Leader mở vào Lớp; GV và TVV mở vào Học viên' },
+   bam:[{c:'Bấm mục Học viên để thấy HV mọi lớp',s:'[role=tab]|Học viên'}], duyet:'Leader mở vào Lớp; Lead TVV, GV, TVV mở vào Học viên' },
  { ten:'Học viên & Lớp: TVV', vai:'TVV', phut:1, ca:1, khu:'danh-sach', h:'trang=ds&pa=ds-x&vai=tvv',
    nhin:['Mọi HV của mình ở mọi lớp, HV cần gọi lên đầu','Bấm một HV là làm ngay cạnh danh sách'],
    bam:[{c:'Lâu chưa trao đổi',s:'.lx-nhip-so button|Lâu chưa'},{c:'Mở HV đầu tiên',s:'.lx-bang tbody tr[data-muc]'}], duyet:'Đổi luật L3: quá 30 ngày chưa trao đổi thì thành việc' },
@@ -100,12 +100,12 @@ const BUOC = [
  { ten:'Phân công GV', vai:'Leader', phut:1, ca:1, khu:'phan-cong', h:'trang=ds&pa=ds-x&vai=leader&tab=phan-cong',
    nhin:['Chỗ thiếu lên đầu, có sẵn ba GV gợi ý','Số lớp mỗi GV luôn thấy bên phải'],
    bam:[{c:'Bấm tên GV gợi ý đầu tiên',s:'.dx-th .nut'},{c:'Hoàn tác',s:'button|Hoàn tác'}], duyet:'Đổi luật L6: chọn là lưu ngay' },
- { ten:'Các phương án khác', vai:'', phut:3, ca:1, h:'trang=lop&pa=lop-c&vai=leader&lop=ft',
-   nhin:['Cùng lớp, cùng dữ liệu, chỉ khác cách bày','Chỗ nào thích hơn thì chọn ở trang So sánh'],
-   bam:[], link:['so-sanh.html','So sánh theo khu vực','_blank'], duyet:'Khu nào lấy theo A, B hay C' },
+ { ten:'Các phương án khác', vai:'', phut:3, ca:1, h:'trang=lop&pa=lop-a&vai=gv&lop=ft',
+   nhin:['Cùng lớp, cùng dữ liệu, chỉ khác cách bày','A: việc gấp thành khối riêng, bảng ở dưới','B: bảng điểm cả lớp, chọn HV thì làm bên phải','C: hai mặt Học thuật, Phối hợp trên một dòng'],
+   bam:[{c:'Mở bản B',h:'trang=lop&pa=lop-b&vai=gv&lop=ft'},{c:'Mở bản C',h:'trang=lop&pa=lop-c&vai=leader&lop=ft'},{c:'Mở lại bản A',h:'trang=lop&pa=lop-a&vai=gv&lop=ft'}], link:['so-sanh.html','So sánh theo khu vực','_blank'], duyet:'Khu nào lấy theo A, B hay C' },
  { ten:'Đổi luật và câu cần quyết', vai:'', phut:3, h:'trang=lop&pa=lop-x&vai=gv&lop=ft',
-   nhin:['Sáu chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ','Ba câu cần bạn trả lời','Chép lựa chọn rồi dán vào khung chat'],
-   bam:[], link:['so-sanh.html#doi-luat','Mở danh sách đổi luật','_blank'], duyet:'Sáu chỗ đổi luật và ba câu hỏi' },
+   nhin:['Sáu chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ','Các câu cần bạn trả lời','Chép lựa chọn rồi dán vào khung chat'],
+   bam:[], link:['so-sanh.html#doi-luat','Mở danh sách đổi luật','_blank'], duyet:'Sáu chỗ đổi luật và các câu hỏi' },
 ];
 /*HET-NOI-DUNG*/
 </script>
