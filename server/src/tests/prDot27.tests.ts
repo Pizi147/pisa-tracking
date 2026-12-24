@@ -332,4 +332,84 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
     assert(doc('web/src/modules/students/hoSo/DuongToiTarget.tsx').includes('ds.sort(soMoc)'), 'web dùng đúng hàm này');
     assert(doc('web/src/modules/test/keHoach/LopKeHoach.tsx').includes(": t('Chưa có GVCN')}"), 'Kế hoạch Test');
   });
+
+  /* ------------------------------------------------------------------ Việc 9 · sửa Học tiếp không làm lùi lịch thi */
+  console.log('\nĐỢT 27 — Việc 9: sửa Học tiếp giữ lịch thi người khác vừa đổi');
+  const bt: any = await import('../loTrinh/buocTiep.ts');
+  const thiThat: any = await import('../loTrinh/thiThat.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const { updateCycle } = await import('../fasttrack/cycles.ts') as any;
+  const { emailThu } = await import('../seed/emailThu.ts');
+  const QL = P.mbManager;
+  const LOP9 = get("SELECT id FROM classes WHERE code = 'MB FT 101'").id as number;
+  const LOP9B = get(`SELECT id FROM classes WHERE branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND is_fast_track = 1 AND id != ? AND status = 'active' ORDER BY id LIMIT 1`, LOP9, LOP9).id as number;
+  const NGAY = (n: number) => addDays(TODAY, n), THANG = (n: number) => NGAY(n).slice(0, 7);
+  let demHv = 0;
+  /** HV mới ở MB FT 101, Target 7, đã có kết quả thi thật, đã chọn Học tiếp với `vao`. */
+  const daHocTiep = (vao: Record<string, unknown>): number => {
+    const r = intake.commitIntake(P.admin, { classId: LOP9, rows: [{ fullName: `D27 HV ${++demHv}`, target: 7, startWeek: d.mondayOfDate(TODAY), email: emailThu(), dob: '2010-01-01' }] });
+    const cy = get('SELECT id FROM learning_cycles WHERE student_id = ?', r.studentIds[0]).id as number;
+    thiThat.datKetQuaThiThat(QL, cy, { ngayThi: TODAY, l: 6, r: 6, w: 6, s: 6 }); xoaNho();
+    bt.chonBuocTiep(QL, cy, { chon: 'hoc_tiep', ...vao }); xoaNho();
+    return cy;
+  };
+  const lichThi = (cy: number) => { xoaNho(); return get('SELECT exam_date n, exam_month m, noi_thi o FROM learning_cycles WHERE id = ?', cy); };
+  const target = (cy: number) => get('SELECT target_score t FROM learning_cycles WHERE id = ?', cy).t;
+  /** Như panel Bước tiếp sửa một ô (`suaO`): gửi nguyên lựa chọn đang lưu + ô vừa gõ. */
+  const suaO = (cy: number, them: Record<string, unknown>) => { xoaNho(); const b = bt.trangThaiBuocTiep(QL, cy); bt.chonBuocTiep(QL, cy, { ...b.chiTiet.vao, ...d.giuHocTiep(b), ...them, sua: true }); xoaNho(); };
+  const doiLich = (cy: number, examDate: string) => { updateCycle(QL, cy, { examDate }); chay("UPDATE learning_cycles SET noi_thi = 'IDP Hà Nội' WHERE id = ?", cy); xoaNho(); };
+
+  check('D27-9a · Học tiếp kèm ngày thi, người khác đổi ngày, sửa Target → ngày mới + nơi thi giữ; sửa lần nữa, lưu lại bằng nút Đổi vẫn giữ', () => thu(() => {
+    const cy = daHocTiep({ thiTiep: NGAY(40) });
+    bang(lichThi(cy).n, NGAY(40), 'tiền đề');
+    doiLich(cy, NGAY(60));
+    const moi = lichThi(cy);
+    for (const mucTieu of ['7.5', '8']) { suaO(cy, { mucTieu }); bang([target(cy), lichThi(cy)], [Number(mucTieu), moi], `sửa Target ${mucTieu}`); }
+    bt.chonBuocTiep(QL, cy, { ...d.giuHocTiep(bt.trangThaiBuocTiep(QL, cy)), chon: 'hoc_tiep', thiTiep: NGAY(40), ghiChu: 'Lưu lại' });
+    bang(lichThi(cy), moi, 'nút Đổi, không gõ lịch');
+  }));
+  check('D27-9b · như trên với lịch theo tháng, và khi Học tiếp chưa đặt lịch', () => {
+    thu(() => { const cy = daHocTiep({ thiTiep: THANG(70) }); doiLich(cy, THANG(130)); const moi = lichThi(cy); suaO(cy, { mucTieu: '8' }); bang([moi.m, lichThi(cy)], [THANG(130), moi], 'theo tháng'); });
+    thu(() => { const cy = daHocTiep({}); doiLich(cy, NGAY(60)); const moi = lichThi(cy); suaO(cy, { mucTieu: '8' }); bang([moi.n, lichThi(cy)], [NGAY(60), moi], 'Học tiếp không đặt lịch'); });
+  });
+  check('D27-9c · lịch chưa ai đổi: sửa Target → lịch còn nguyên; Hoàn tác hết → lịch như trước Học tiếp', () => thu(() => {
+    const cy = daHocTiep({ thiTiep: NGAY(40) }), truoc = lichThi(cy);
+    suaO(cy, { mucTieu: '8' });
+    bang([target(cy), lichThi(cy)], [8, truoc], 'sau sửa');
+    for (let i = 0; i < 3 && get('SELECT buoc_tiep b FROM learning_cycles WHERE id = ?', cy).b; i++) { bt.boChonBuocTiep(QL, cy); xoaNho(); }
+    assert(lichThi(cy).n !== NGAY(40), 'Hoàn tác hết: lịch Học tiếp đặt không còn');
+  }));
+  check('D27-9d · gõ lịch khác → ghi lịch mới, kể cả khi người khác vừa đổi', () => {
+    for (const doi of [false, true]) thu(() => {
+      const cy = daHocTiep({ thiTiep: NGAY(40) });
+      if (doi) doiLich(cy, NGAY(60));
+      suaO(cy, { thiTiep: NGAY(50) });
+      bang(lichThi(cy).n, NGAY(50), `đổi trước=${doi}`);
+    });
+  });
+  check('D27-9e · sau 9a bấm Hoàn tác (một lần sửa, rồi cả Học tiếp) → lịch vẫn là lịch người kia đặt', () => thu(() => {
+    const cy = daHocTiep({ thiTiep: NGAY(40) });
+    doiLich(cy, NGAY(60));
+    const moi = lichThi(cy);
+    suaO(cy, { mucTieu: '8' });
+    bt.boChonBuocTiep(QL, cy, true);
+    bang([target(cy), lichThi(cy)], [7, moi], 'Hoàn tác lần sửa');
+    bt.boChonBuocTiep(QL, cy);
+    bang([lichThi(cy), get('SELECT buoc_tiep b, thi_that_l l FROM learning_cycles WHERE id = ?', cy)], [moi, { b: null, l: 6 }], 'Hoàn tác cả Học tiếp');
+  }));
+  check('D27-9f · Học tiếp áp từ tuần trước, sửa không gửi tuần → tuần Bắt đầu giữ, kể cả khi có đổi lớp', () => {
+    for (const them of [{ mucTieu: '8' }, { lopMoiId: LOP9B }]) thu(() => {
+      const cy = daHocTiep({}), cu = addDays(d.mondayOfDate(TODAY), -14);
+      chay("UPDATE learning_cycles SET buoc_tiep_json = json_set(buoc_tiep_json, '$.batDauTuan', ?) WHERE id = ?", cu, cy);
+      suaO(cy, them);
+      bang(bt.trangThaiBuocTiep(QL, cy).chiTiet?.tuan, cu, JSON.stringify(Object.keys(them)));
+    });
+  });
+  check('D27-9g · nút "Đổi" không gõ gì → Target, kỹ năng đăng ký, Số Mock Test giữ', () => thu(() => {
+    const cy = daHocTiep({ mucTieu: '7.5', monDangKy: ['listening', 'reading'], soMt: 5 });
+    const nay = () => { xoaNho(); const b = bt.trangThaiBuocTiep(QL, cy); return [b.target, b.monDangKy, b.soMt]; };
+    const truoc = nay();
+    bt.chonBuocTiep(QL, cy, { ...d.giuHocTiep(bt.trangThaiBuocTiep(QL, cy)), chon: 'hoc_tiep', ghiChu: 'Lưu lại' });
+    bang(nay(), truoc, 'giữ');
+  }));
 }
