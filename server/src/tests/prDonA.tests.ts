@@ -748,6 +748,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     '/my-work/mo': 'N283 (PR-79): Quay lại việc chính khi việc chính là việc khung (moBuocChung) — chỉ khi bấm',
     '/giao-viec/meeting/': 'KC-3 (N126 ①): bấm tên bước Meeting ở Tuyến — đọc khối việc để biết lượt Phối hợp (moBuocChung), chỉ khi bấm',
     '/tuyen/chuyen_lop_lo/': 'PanelViec (N238) — Tuyến lô của Bàn giao GVCN / GVBM đã xong, chỉ khi bấm việc',
+    '/phoi-hop-sos/': 'KhoiChonBuoc (N434) — khối chọn bước trong panel việc chính SOS, chỉ khi bấm việc',
     '/tuyen/phoi_hop/': 'BangPhoiHop (TUYEN-2) — khay một HV, chỉ khi bấm mở tuyến của HV',
     '/tuyen/': 'TheYeuCau (TUYEN-3) — khối Tuyến của thẻ Ý thức, chỉ khi mở dòng Chờ duyệt',
     '/y-thuc/bao-ph-lo': 'PanelBaoPhNhieu (TUYEN-2) — chỉ khi mở dòng Trao đổi với PH "n HV"',

@@ -30,7 +30,7 @@ export async function runPrMatChuTests(t: any) {
   });
   check('MC-3 · Thẻ Sửa cấp bậc N70: người gửi Rút được trên thẻ; máy chủ cho rút', () => {
     const s = doc('web/src/modules/duyet/TheYeuCau.tsx');
-    assert(/const chiRut = cho && yc\.nguoiXinId != null && yc\.nguoiXinId === session\?\.user\?\.id && \(yc\.loai === 'xin_xoa' \|\| yc\.loai === 'sua_khai_bac'\)/.test(s), 'chiRut chưa gồm sua_khai_bac (người gửi)');
+    assert(/const chiRut = cho && yc\.nguoiXinId != null && yc\.nguoiXinId === session\?\.user\?\.id && \(yc\.loai === 'xin_xoa' \|\| yc\.loai === 'sua_khai_bac'(?: \|\| yc\.loai === '\w+')*\)/.test(s), 'chiRut chưa gồm sua_khai_bac (người gửi)');
     assert(/\(nguoiGuiSua \|\| chiRut\) && <button[\s\S]{0,260}?t\('Rút'\)/.test(s), 'nút Rút trên thẻ không đi theo chiRut');
     const y = doc('shared/domain/yeuCauDuyet.ts');
     assert(!/LOAI_NGUOI_XIN_SUA: readonly LoaiYeuCau\[\] = \[[^\]]*sua_khai_bac/.test(y), 'sua_khai_bac không được vào LOAI_NGUOI_XIN_SUA (không có khiSua)');

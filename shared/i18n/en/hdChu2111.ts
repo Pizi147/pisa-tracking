@@ -19,7 +19,6 @@ export const EN_HD_CHU_2111 = {
   'Không: điểm, thông tin HV, Case, Ý thức.': 'Not: scores, student details, Case, Conduct.',
   // CX
   'Bấm một ô số để mở danh sách (<b>Đạt MT</b>, <b>Đạt Target thi thật</b>: chỉ Fast Track).': 'Click a number to open its list (<b>MT met</b>, <b>Real-exam Target met</b>: Fast Track only).',
-  'GVCN giữ Meeting ở <b>Chọn phối hợp</b> thì BPXL xếp lịch, GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.': 'When the core teacher keeps the meeting in <b>Choose coordination</b>, scheduling sets the time, the branch director / CX records the meeting result and the counsellor talks to the parents.',
   '<b>Kết quả họp</b> ở <b>Công việc › Trao đổi với PH</b>: mặc định GĐCN (chưa có GĐCN: CX, rồi Head), GĐCN / Head đổi được sang CX; ghi kết quả rồi <b>Hoàn thành</b>.': '<b>Meeting result</b> in <b>To do › Parent call</b>: the branch director by default (no director: CX, then Head); the director / Head can hand it to CX; record the result, then <b>Done</b>.',
   'Chuông: khối <b>Việc cần làm</b> (GĐCN/CX ghi kết quả họp, việc được giao cho bạn) và khối <b>Cập nhật</b>.': 'The bell has a <b>To do</b> block (Branch director / CX records the meeting result, tasks assigned to you) and an <b>Update</b> block.',
   'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; GĐCN/CX ghi kết quả họp và việc được giao cho bạn là của bạn.': 'Every task in your scope — view it, edit it when needed; Branch director / CX records the meeting result and tasks assigned to you are yours.',

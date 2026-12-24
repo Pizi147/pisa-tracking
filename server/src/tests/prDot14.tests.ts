@@ -12,7 +12,7 @@ const DUONG_MO_CA_CN = [
   'get /attempts/:id', 'get /attachments', 'get /attachments/:id/download', 'get /students/:id/violations', 'get /students/:id/y-thuc',
   'get /violations/:id', 'get /y-thuc/xu-ly/:id', 'get /y-thuc/tra-lai/:id', 'get /y-thuc/bao-ph/:id', 'get /regular/attempts/:id',
   'get /students/:id/lo-trinh', 'get /lo-trinh/:cycleId/tong-ket', 'get /cycles/:id', 'get /cycles/:id/tuan-day', 'get /cycles/:id/buoc-tiep',
-  'get /lenh-chuyen/:id/ban-giao', 'post /dich', 'get /cases/:id', 'get /students/:id/phoi-hop-sos', 'get /phoi-hop-sos/:id/meeting', 'get /y-thuc/xu-ly/:id/meeting',
+  'get /lenh-chuyen/:id/ban-giao', 'post /dich', 'get /cases/:id', 'get /students/:id/phoi-hop-sos', 'get /phoi-hop-sos/:id/chon-buoc', 'get /phoi-hop-sos/:id/meeting', 'get /y-thuc/xu-ly/:id/meeting',
   'get /giao-viec/:loai/:id', 'get /binh-luan/:loai/:id', 'get /tuyen/:loai/:khoa', 'get /tuyen/:loai/:khoa/viec/:vloai/:vid', 'get /theo-doi-viec/:loai',
   'get /students/:id/skill-board', 'get /students/:id/s-expert', 'get /students/:id/bai-tren-lop', 'get /students/:id/case-topics', 'get /students/:id/hanh-trinh',
   'get /students/:id',

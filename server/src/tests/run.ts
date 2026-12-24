@@ -189,6 +189,8 @@ for (const k of ['TURSO_DATABASE_URL', 'TURSO_AUTH_TOKEN', 'BAN_CHINH', 'PISA_CH
 (await import('../phanTich/soNghiaVu.ts')).MOC_TINH_TRE.ngay = '';
 /* 2.4: bộ kiểm cũ dựng điểm S chéo bằng Admin không chọn GV chấm — giữ luật cũ; ca NV-SCHEO-CHON-BAT tắt để kiểm luật mới. */
 (await import('../fasttrack/attempts.ts')).GHI_NGAM_NGUOI_CHAM.bat = true;
+/* N434: bộ kiểm cũ chờ việc con sinh ngay khi lưu điểm — luật mới (SOS chốt → GVCN chọn bước) kiểm ở `prN434.tests.ts`, tắt cờ tại chỗ. */
+((await import('../yThuc/phoiHop.ts')) as any).TU_CHON.bat = true;
 for (const suffix of ['', '-wal', '-shm']) {
   const p = process.env.PISA_DB + suffix;
   if (fs.existsSync(p)) fs.rmSync(p);
@@ -10657,6 +10659,8 @@ const { runHangMuc2Tests } = bocTep('hangMuc2', await import('./hangMuc2.tests.t
 await runHangMuc2Tests({ checkAsync, assert, conn, TODAY, P, addDays } as any);
 const { runSoTruocTests } = bocTep('soTruoc', await import('./soTruoc.tests.ts'));
 await runSoTruocTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+const { runPrN434Tests } = bocTep('prN434', await import('./prN434.tests.ts'));
+await runPrN434Tests({ check, assert, conn, P, TODAY } as any);
 /* Bố cục phần B (N428): chữ rút gọn. */
 const { runPrBoCucBTests } = bocTep('prBoCucB', await import('./prBoCucB.tests.ts'));
 await runPrBoCucBTests({ check, assert } as any);

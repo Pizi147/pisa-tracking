@@ -692,11 +692,11 @@ function OChiTiet({ it, chu, diem, tenO, mk, ghiMuc = false }: { it: WorkItem; c
   const wCase = it.group !== 'score' && (it.kn === 'writing1' ? ['W1'] : it.kn === 'writing2' ? ['W2'] : null);
   const kn = wCase || (it.kyNang ?? (diem && mk !== 'cham-cheo' ? diem.mon.split(' ').filter((k) => /^[LRWSG][12]?(?:\+[LRWSG])?$/.test(k)) : []));
   /* Góp ý GV 03/12 C3 (v33 c3): mục Phương án — dòng mở đầu bằng việc cần làm (đậm), GV mới tìm thấy ngay chỗ Xác nhận PA. */
-  const viec = it.group === 'xac_nhan_pa' ? (/^Chọn PA/.test(it.tieuDe) ? t('Chọn PA') : t('Xác nhận PA')) : it.group === 'no_plan' ? t('Thêm PA') : null;
+  const viec = it.group === 'xac_nhan_pa' ? (/^Chọn PA/.test(it.tieuDe) ? t('Chọn PA') : t('Xác nhận PA')) : it.group === 'no_plan' ? t('Thêm PA') : it.chonBuoc && !tenO ? t('Chọn bước SOS') : null;
   /* N337: tên mục trên dòng khi đề mục là khoảng hạn — bỏ khi dòng đã tự nói (việc PA, tên ngắn, Progress / Final / Checkpoint, việc giao có tên riêng). */
   /* N427: việc giao tay cũng ghi tên mục nhỏ (chia theo loại thì đầu mục đã ghi); "Khác" đứng một mình ở dòng không nói gì nên bỏ. */
   const tenMuc = !ghiMuc || viec || (it.group === 'mgmt' && mk.startsWith('khac')) || (ten && it.group !== 'ghi_ket_qua_pa') || (luot && !/^MT/.test(luot)) ? null : mk === 'khac' ? tenLoaiNgan(it) : tenMucCua(it);
-  const them = mtThi ? mtThi[2] ?? '' : cha ? (it.conTong ? `· ${it.conXong ?? 0}/${it.conTong}` : '') : luot ? '' : chu.split(' · ')
+  const them = mtThi ? mtThi[2] ?? '' : cha ? (it.conTong && !it.chonBuoc ? `· ${it.conXong ?? 0}/${it.conTong}` : '') : luot ? '' : chu.split(' · ')
     .map((x) => (ten && /họp$/i.test(ten) ? x.replace(/^họp\s+/i, '') : x))   // chủ SP 03/12: "Kết quả họp · họp 26/11" → "Kết quả họp · 26/11"
     .filter((x) => x && x !== viec && !trungTenViec(ten, x) && !trungTenViec(tenMuc, x) && x !== (mk && nhanMucCv(mk)) && !(tenMuc && x === t('báo cáo quá hạn')) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
   /* N428 (B2): lý do trao đổi và "Nhận thông tin" là chữ cần đọc — tên việc đứng trước mờ đi. */
@@ -776,7 +776,7 @@ function DongA({ it, ghiLoai, mk, ghiMuc = false, cha, ...dong }: ChungDong & { 
   const ct0 = chamS ? xepTin([it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, null) : it.gopHien ? chuChung(it.con!.filter((c) => !dong.xong.has(c.key)).map((c) => chiTiet(c, false, null, ghiLoai, false, mk)))
     : chiTiet(it, gop, diem, ghiLoai, daXong, mk).filter((x) => !cha?.includes(x));
   /* YT-3 (mockup v30 b4): việc chính SOS — "MT2 · W2 OCT · 1/4 việc con". */
-  const ct = laCha && it.conTong ? [...ct0.slice(0, 1), `${it.conXong ?? 0}/${it.conTong}`] : ct0;   // chủ SP 03/12: gọn — "MT1 · W4 AUG · 0/2"
+  const ct = laCha && it.conTong && !it.chonBuoc ? [...ct0.slice(0, 1), `${it.conXong ?? 0}/${it.conTong}`] : ct0;   // chủ SP 03/12: gọn — "MT1 · W4 AUG · 0/2"
   const tvv = laViecTvvTheoEm(it) && !daXong && !it.choGvSua ? chuTvv(it) : null;
   const kt0 = daXong && !it.thayCho ? null : chuKhongTvv(it);   // N219 A2: Việc đã xong vẫn ghi "làm thay {tên}"
   const kt = kt0 && cha?.includes(kt0) ? null : kt0;

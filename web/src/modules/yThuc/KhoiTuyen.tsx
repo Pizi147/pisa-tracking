@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { DauQuaHan, GioHan } from '../../ui/Nhan.tsx';
 import { bacDu, chuBiHuy, fmtBand, ngayGioHop, mucHan } from '@shared/domain/index.ts';
@@ -12,6 +12,7 @@ import type { EmTuyen } from './moBuocChung.ts';
 import { moDuocBuoc, type XemCon } from './viecCuaBuoc.ts';
 import { KhoiViecChinh } from './KhoiViecChinh.tsx';
 import { KhoiCasePa } from '../congViec/KhoiCasePa.tsx';
+import { DaiChoBo } from './DaiChoBo.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 export type { Tuyen } from './kieu.ts';
 /**
@@ -23,7 +24,7 @@ export const MoViecBuoc = createContext<((v: { loai: string; id: number; xem?: s
 /** N284 ①: Tuyến SOS báo số bước đang hiện → dòng "SOS · {HV}" trong danh sách cùng số ngay, 0 request (danh sách chỉ tải lại khi đóng panel — T8). */
 export const BaoSoBuoc = createContext<((khoaDong: string, xong: number, tong: number) => void) | null>(null);
 /** Số bước chưa xong của tuyến — cùng cách đếm "Xong a/b" (không bước máy, không bước con của dải cùng lúc). */
-export const soBuocConMo = (t: Pick<Tuyen, 'buoc'>) => t.buoc.filter((b) => b.khoa !== 'len_sos' && !(b.cha && b.cungLuc) && b.trangThai !== 'xong' && b.trangThai !== 'bo').length;
+export const soBuocConMo = (t: Pick<Tuyen, 'buoc'>) => t.buoc.filter((b) => b.khoa !== 'len_sos' && !b.khongDem && !(b.cha && b.cungLuc) && b.trangThai !== 'xong' && b.trangThai !== 'bo').length;
 
 /** Tên đọc màn của trạng thái — đọc TRƯỚC tên bước (dấu khác hình, không chỉ màu). */
 const DOC: Record<TrangThaiBuoc, string> = { xong: t('Xong'), dang: t('Đang làm'), cho: t('Chưa tới lượt'), bo: t('Đã bỏ'), tam_dung: t('Tạm dừng') };
@@ -77,7 +78,8 @@ type PropTuyen = { className?: string;
   /**
    * RC06 (PR-28, mockup v41 — mọi tuyến): bước của CHÍNH việc đang mở (cả việc chính, việc đã xong) = "Việc này": chip chữ + vạch trái + nền + dấu vòng-trong-vòng
    * + aria-current, không gập, tên không là link. Bước cha và bước con cùng khớp (Bàn giao) → chỉ bước cha.
-   */ dang?: (b: BuocTuyen) => boolean };
+   */ dang?: (b: BuocTuyen) => boolean;
+  /** N434: lượt chưa mở tuyến — bước Chọn bước phối hợp (`id`) thành các dòng ô tích (`dong`), đầu khối ghi `tien` thay "Xong a/b" (`KhoiChonBuoc`). */ chon?: { id: number; dong: ReactNode; tien: ReactNode } };
 export function KhoiTuyen({ tuyen, anCha, anCase, ...o }: PropTuyen & { tuyen: Tuyen | null | undefined; /** CV-2: panel đã có khối "Mô tả việc chính" (việc con của SOS) — không lặp việc chính đầu Tuyến. */ anCha?: boolean;
   /** N179 ②: panel việc chính SOS tự vẽ khối Case & phương án (sau Mô tả) — không lặp. */ anCase?: boolean }) {
   /* Dựng lại khi đổi tuyến (tải xong sau khối việc) — mở sẵn tính đúng lúc có dữ liệu. */
@@ -88,7 +90,7 @@ export function KhoiTuyen({ tuyen, anCha, anCase, ...o }: PropTuyen & { tuyen: T
   const cases = tuyen.cha?.cases?.length && !anCase ? <KhoiCasePa cases={tuyen.cha.cases} nhanLuot={null} gapSan={anCha} /> : null;
   return tuyen.cha && (!anCha || cases) ? <div className="flex flex-col gap-2">{!anCha && <KhoiViecChinh cha={tuyen.cha} conMo={soBuocConMo(tuyen)} />}{cases}{than}</div> : than;
 }
-function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { tuyen: Tuyen }) {
+function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon }: PropTuyen & { tuyen: Tuyen }) {
   const { homNay, gioNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
   const ngay = useNgayHan();   // S8 (N176 ②): ngày Tuyến dd/mm/yy trong Công việc, trang khác dd/mm/yyyy
@@ -122,6 +124,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
   );
   const trongTieuDe = new Set(tuyen.tieuDe.split(' · '));
   hien.forEach((b, i) => {
+    if (chon && b.viec?.loai === 'phoi_hop' && b.viec.id === chon.id) { dong.push(<Fragment key={b.khoa}>{chon.dong}</Fragment>); return; }
     /* Song song (`cungLuc`): dòng nhãn "Cùng lúc · n bước" trước dải bước cùng lúc, các bước đó thụt như bước con. */
     if (b.cungLuc && !trongDai(hien[i - 1])) {
       let n = 0, nCha = 0; while (trongDai(hien[i + n])) { if (!hien[i + n].cha) nCha++; n++; }   // bước con trong dải (Bàn giao · Chuyển lớp) không tính vào "n bước"
@@ -149,7 +152,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
     const cho = b.trangThai === 'cho';
     const muc = b.han && (b.trangThai === 'dang') && hn ? mucHan(b.han, hn, b.gio, gioNay) : 'xa';
     /* L14 (chủ SP 07/12): bước ○ không ghi câu điều kiện ("sau khi Head duyệt") trên dòng — câu đó nằm trong phần bấm ˅ (L18). */
-    const ngayVe = b.trangThai === 'tam_dung' ? (b.chiTiet ?? (b.han ? ngay(b.han) : null))
+    const ngayVe = b.them?.choBo ? null : b.trangThai === 'tam_dung' ? (b.chiTiet ?? (b.han ? ngay(b.han) : null))
       : b.han && !b.ngay ? <>{muc === 'qua' && <DauQuaHan />}<span className="sr-only">{t('hạn')} </span>{ngay(b.han)}<GioHan gio={b.gio} /></>
         : b.ngay ? ngay(b.ngay) : null;
     /* CV-2 (mockup v30): tên bước ngắn, phần sau " · " của tên máy chủ thành cột chữ phụ ("Trao đổi gia đình") khi bước chưa có chi tiết. */
@@ -161,7 +164,8 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
     const tenDu = tenPhu.length > 0 && tenPhu.every((x) => /^(HV|PH|HV \/ PH)$/.test(x));
     const chiTietGoc = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacDu(b.chiTiet) : null) ?? ((tenDu ? [] : tenPhu).filter((x) => !trongTieuDe.has(x)).join(' · ') || null);
     /* Đợt 12 mục 31: chữ máy chủ dựng (luôn Việt) chỉ dịch lúc vẽ — phần so khớp phía trên giữ chữ gốc. */
-    const chiTiet = chiTietGoc && dich(chiTietGoc);
+    const choBo = b.them?.choBo;   // N434: dải ngay dưới dòng ghi hạn duyệt + lý do → cột ngày trống
+    const chiTiet = choBo ? t('Tạm dừng') : chiTietGoc && dich(chiTietGoc);
     const tenBan = dich(tenB);
     dong.push(
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
@@ -182,6 +186,10 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
         <span className="tb-phu2"><span className="tb-phu2-t">{[b.laToi ? t('Bạn') : tenNguoi, chiTiet].filter(Boolean).join(' · ')}</span>{ngayVe ? <span className={`tb-ngay2${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span> : null}</span>
       </li>,
     );
+    if (choBo) {   // một thẻ cho cả lượt → nút Rút chỉ ở dải đầu
+      const chung = ds.filter((x) => x.them?.choBo?.yc === choBo.yc);
+      dong.push(<li key={`cho-bo-${b.khoa}`} className="chon-ld"><DaiChoBo {...choBo} nhan={t('Chờ Head duyệt bỏ')} nut={chung[0] !== b ? null : chung.length > 1 ? t('Rút lại {n} bước', { n: chung.length }) : undefined} /></li>);
+    }
     if (moNd) dong.push(<li key={`nd-${b.khoa}`} className="nd">{rieng ? <div className="nd-rieng">{rieng}</div>
       : <div className="nd-than">{truong.flatMap(([k, v]) => [<span key={k} className="k">{k}</span>, <div key={`${k}:v`}>{v}</div>])}</div>}</li>);
   });
@@ -192,7 +200,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang }: PropTuyen & { t
         {/* L14 (chủ SP 07/12): không lặp tên tuyến — panel / dòng / thẻ chứa khối đã ghi; tên vẫn đọc qua aria-label của khối. */}
         <DauMuc chu={t('Tuyến')} />
         <span className="phai">
-          <span className="tien">{t('Xong')} <b>{tuyen.xong}/{tuyen.tong}</b></span>
+          <span className="tien">{chon ? chon.tien : <>{t('Xong')} <b>{tuyen.xong}/{tuyen.tong}</b></>}</span>
           <NutLuat label={t('Về tuyến')} phai>
             <p className="m-0">{t('Xong ✓ · đang làm ◉ · chưa tới lượt ○ · đã bỏ × · tạm dừng ⏸. "Việc này" = việc bạn đang mở.')}</p>
             <p className="m-0">{t('Bấm một bước đã xong để xem nội dung, nếu bạn được xem phần đó.')}</p>
