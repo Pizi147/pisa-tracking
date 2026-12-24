@@ -3,6 +3,7 @@
  * Máy chủ: phần kèm giống từng chữ câu trả lời của GET lẻ, đủ vai, qua Turso giả. Web: nạp vào bản nhớ, không giữ số của người trước hay trước lần ghi.
  */
 import type Database from 'libsql';
+import { soSanhLop, thuTuKyHieu, type LopSapXep } from '../../../shared/domain/index.ts';
 import { tepDbDangDung } from './banSaoDb.ts';
 import { moTursoGia } from './prDot19.tests.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -10,7 +11,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 const DEM = '/yeu-cau/dem?cuaToi=1', CN = '/ref/branches';
 
 export async function runPrDot28cTests(t: YThucTestKit) {
-  const { checkAsync, assert, conn } = t as any;
+  const { check, checkAsync, assert, conn } = t as any;
   const dbMod: any = await import('../db.ts');
   const { createApp } = await import('../app.ts');
   const { createSession, SESSION_COOKIE } = await import('../auth.ts');
@@ -152,4 +153,35 @@ export async function runPrDot28cTests(t: YThucTestKit) {
       ua.taiTruoc(TEP); assert(soGoi(TEP) === 1, 'nạp nhầm Case'); tra(TEP, { rows: [] });
     });
   } finally { batDau(); globalThis.fetch = goc; Date.now = gocNow; }
+
+  /* Việc 7.3 — so tên lớp (Công việc "Tất cả", Tổng quan Quản trị xếp vài nghìn dòng). */
+  check('KEM-8 · xếp lớp: thứ tự y như công thức cũ, mỗi tên lớp chỉ dựng biểu thức một lần', () => {
+    const cu = (a: LopSapXep, b: LopSapXep, soGiam: boolean): number => {   // chép công thức trước 28c
+      if ((a.branchId ?? 0) !== (b.branchId ?? 0)) return (a.branchId ?? 0) - (b.branchId ?? 0);
+      const khoa = (x: LopSapXep) => {
+        const cn = x.code.trim().split(/[\s-]+/)[0] ?? '';
+        const m = new RegExp(`^${cn}[\\s-]+(.+)$`, 'i').exec(x.code.trim());
+        const d = m && /^(FT[\s-]*RF|FT|PRE[\s-]*FOU|FOUND|FOU|BE|ELE|[A-Z][A-Z0-9]{1,5})[\s-]+(\d{1,4}[A-Za-z]?)$|^(FT[\s-]*RF|FT|PRE[\s-]*FOU|FOUND|FOU|BE|ELE)(\d{1,4}[A-Za-z]?)$/i.exec(m[1].trim());
+        if (!d) return { cn, bac: 99, so: Number.MAX_SAFE_INTEGER, chu: x.code, kh: '' };
+        const t = (d[1] ?? d[3]).toUpperCase().replace(/[\s-]/g, ''), so = (d[2] ?? d[4]).toUpperCase();
+        const kh = t === 'FTRF' ? 'FT RF' : t === 'PREFOU' ? 'Pre FOU' : t === 'FOUND' ? 'FOU' : t;
+        return { cn, bac: thuTuKyHieu(kh), so: parseInt(so, 10), chu: so.replace(/^\d+/, ''), kh };
+      };
+      const x = khoa(a), y = khoa(b);
+      const so = soGiam ? y.so - x.so || y.chu.localeCompare(x.chu) : x.so - y.so || x.chu.localeCompare(y.chu);
+      return x.cn.localeCompare(y.cn) || x.bac - y.bac || x.kh.localeCompare(y.kh) || so || a.code.localeCompare(b.code);
+    };
+    const ma = ['MB FT 9', 'MB FT 10', 'mb ft 10', 'MB-FT-10', 'MB FT RF 2', 'MB FT-RF2', 'MB Pre FOU 03', 'MB PREFOU 3A', 'MB FOUND 1', 'MB FOU 1', 'MB BE 101A', 'MB BE 101B',
+      'MB PET 4', 'MB KET 4', 'HD ELE7', 'HD FT 0009', 'HD', '', ' ', 'HD Lớp lạ', 'HD FT', '- 5', 'MB  FT  9 ', 'HD FT 12345'];
+    const lop = [1, 2, undefined].flatMap((branchId) => ma.map((code) => ({ code, branchId })));
+    const Goc = globalThis.RegExp;
+    let dung = 0;
+    globalThis.RegExp = new Proxy(Goc, { construct: (T, x) => { dung++; return new T(...(x as [string, string])); } });
+    try { for (let i = 0; i < 20; i++) [...lop].sort((a, b) => soSanhLop(a, b)); } finally { globalThis.RegExp = Goc; }
+    assert(dung <= ma.length, `dựng ${dung} biểu thức cho ${ma.length} tên lớp`);
+    for (const giam of [false, true]) for (const a of lop) for (const b of lop) {
+      const [x, y] = [soSanhLop(a, b, giam), cu(a, b, giam)];
+      assert(Math.sign(x) === Math.sign(y), `${JSON.stringify([a, b, giam])}: ${x}, trước ${y}`);
+    }
+  });
 }
