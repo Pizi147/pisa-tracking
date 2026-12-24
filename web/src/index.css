@@ -3344,6 +3344,12 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   }
   /* Cửa sổ 1280 (thân ~727) và panel hộp 720 (thân ~680): ô trạng thái hẹp lại, nhường chỗ cho tên người phụ trách. */
   @container pn (min-width: 640px) and (max-width: 749px) { .kgv-ht { padding-inline: 8px; } }
+  /* Panel hộp 720 có ô trạng thái (N185: vẫn hai hàng): cột Hạn vừa nội dung, lề ô 8 px, để tên ba chữ đứng một dòng. */
+  @container pn (min-width: 640px) and (max-width: 719px) {
+    .kgv.co-ht { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+    .kgv.co-ht > :is(.kgv-pt, .kgv-theo) { padding-left: 8px; }
+    .kgv.co-ht > .kgv-han { padding-inline: 0 4px; }
+  }
   /* N438 (mockup v71): đang xem thì không khung. Giá trị bấm được trong khối đầu bỏ viền và nền, rê / đang mở mới hiện nền; việc nháp (`.vt-kgv`) đang điền nên giữ khung.
      Ô chứa lùi 8 px bằng lề trong của nút: chữ bấm được và chữ chỉ xem bắt đầu cùng một cột. */
   .kgv:not(.vt-kgv) .kgv-gt:has(button.o-bam, .sd, .cvA-pt-bam) { margin-left: -8px; }

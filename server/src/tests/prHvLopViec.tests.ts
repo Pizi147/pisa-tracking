@@ -40,7 +40,7 @@ export async function runPrHvLopViecTests(t: YThucTestKit) {
     const css = doc('web/src/index.css');
     const rong = [...css.matchAll(/@container pn \(min-width: 640px\) \{([\s\S]*?)\n  \}/g)].map((x) => x[1]).join('\n');
     assert(rong.includes('.kgv:not(.vt-kgv) { grid-template-columns: minmax(0, 1fr) 256px; }') && rong.includes('.kgv.co-ht { grid-template-columns: max-content minmax(0, 1fr) 256px; }'), 'cột Hạn phải 256 px');
-    assert(!/@container pn \(min-width: 640px\) and [^{]*\{[^@]*?\.kgv[^{]*\{[^}]*grid-template-columns/.test(css), 'còn luật đổi cột Hạn theo bề rộng panel');
+    assert(!/@container pn \(min-width: 640px\) and \(max-width: (?:7[2-9]|[89]\d)\dpx\) \{[^@]*?\.kgv[^{]*\{[^}]*grid-template-columns/.test(css), 'còn luật đổi cột Hạn theo bề rộng panel');
     assert(/\n  \.kgv:not\(\.vt-kgv\) :is\(button\.o-bam, \.sd, \.cvA-pt-bam, \.nut-khan\) \{[^}]*border: 0;/.test(css), 'ô bấm trong khối đầu còn viền');
     assert(/\n\.o-bam \{[^}]*border: 1px solid var\(--line-strong\)/.test(css) && !/\.vt-kgv \.o-bam \{[^}]*border: 0/.test(css), 'việc nháp (và ô bấm chỗ khác) phải còn viền');
   });
