@@ -114,10 +114,12 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert((hop.match(/themCua\(/g) ?? []).length === 2 && !/them\.nhanXet =/.test(hop), 'Lưu và Vắng dựng phần ngoài điểm bằng một hàm');
   });
 
-  check('D26-3c · web: ô Mock ở tuần thi bù (đã vắng, chờ điểm) để TRỐNG như lớp thường — "–" mờ của ô chưa có điểm (v60 C16) không hiện ở đó, GV khỏi tưởng đã ghi vắng sẵn', () => {
-    const o = docWeb('web/src/modules/fasttrack/HopNhapDiem.tsx');
-    assert(/const oTron = trongPanel \|\| thiBu \|\| !!cell\.doiTu;/.test(o), 'ô vắng dời tới là ô trơn');
-    assert(/aria-hidden>\{oTron \? '0' : '–'\}/.test(o) && (o.match(/'–'/g) ?? []).length === 1, 'một chỗ vẽ "–" cho mọi dáng ô');
+  check('D26-3c · web: ô Mock chưa có điểm trong lưới điểm để TRỐNG ở mọi chỗ (chủ SP 24/12 "Để trống ô Mock") — "–" mờ giống dấu vắng "-"; ô nhập được, ô chỉ xem, ô W tổng', () => {
+    const o = docWeb('web/src/modules/fasttrack/HopNhapDiem.tsx'), l = docWeb('web/src/modules/cham/LuoiFT.tsx');
+    assert(!/'–'|>–</.test(o), 'ô kỹ năng không vẽ "–"');
+    assert(/h\.kieu === 'trong' \? <span className="sr-only">\{t\('Chưa có'\)\}<\/span>/.test(o), 'ô chỉ xem: trống, máy đọc màn hình vẫn nghe "Chưa có"');
+    assert(/: <span className="sr-only">\{t\('Chưa có'\)\}<\/span>\}\s*<\/OBang>/.test(l), 'ô W tổng trống');
+    assert((l.match(/>–</g) ?? []).length === 1, 'trong lưới chỉ còn "–" của cột Kết quả');
   });
 
   check('D26-5c · web: đang gõ Lý do trong hộp nhỏ mà bấm ra ngoài — hộp kỹ năng không đóng theo; lưới trong panel hỏi trước khi bỏ chữ', () => {
