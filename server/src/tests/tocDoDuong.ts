@@ -2746,7 +2746,9 @@ export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
   /* Đợt 28a Việc 2 (N437), đo ở prDot28a. */
   baoCaoPh: 5,
   /* Lưu lịch Test: mỗi kỹ năng ghi xong phải đọc lại hai lần (thứ tự MT, cờ còn ô chờ) nên không xuống dưới số này nếu không đổi thứ tự ghi. */
-  lich: { 'một kỹ năng': 16, 'cả đợt': 24, 'có Hoàn tác': 30, 'kèm ghi chú': 27, 'bỏ một kỹ năng': 17, 'đưa lại': 17, 'kéo lượt sau': 20, 'xếp MT mới': 18 } };
+  lich: { 'một kỹ năng': 16, 'cả đợt': 24, 'có Hoàn tác': 30, 'kèm ghi chú': 27, 'bỏ một kỹ năng': 17, 'đưa lại': 17, 'kéo lượt sau': 20, 'xếp MT mới': 18 },
+  /* Bước tiếp: trần = số đo cao nhất. Mỗi Case đưa vào / trả khỏi Thùng rác tốn 3–8 lượt (cần id mới, cần biết dòng còn không); đổi lớp ngay là cả lần chuyển lớp + chụp Hoàn tác. */
+  buocTiep: { 'chọn': 75, 'Hoàn tác': 79, 'đổi': 52, 'hẹn': 9, 'Huỷ hẹn': 12, 'đổi lớp ngay': 95, 'Hoàn tác đổi lớp': 32, 'sửa ô': 24, 'gửi lại': 8 } };
 
 /**
  * Đợt 24d lỗi 6: trần LƯỢT MẠNG lần mở đầu trang Học viên & Lớp (`GET /hoc-vien-lop`) qua Turso giả, vai cao nhất, dùng ở prDot20c DC-3.

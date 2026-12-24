@@ -1,6 +1,6 @@
-import { dangGhiGop, db, tx } from '../db.ts';
+import { dangGhiGop, db, docTruocGhi, tx } from '../db.ts';
 import { conflict, notFound, nowIso, padCode } from '../util.ts';
-import { writeAudit } from './audit.ts';
+import { ghiNhatKy } from './audit.ts';
 import { xoaTepSauGiaoDich } from './attachments.ts';
 import { LOAI_CUA_BANG } from '../worklist/giaoViec.ts';
 
@@ -235,6 +235,7 @@ function traLai(conn: any, ban: Ban[]): Map<string, Map<unknown, unknown>> {
     if (!r.changes) throw conflict(`Không khôi phục được: dòng liên quan (${bang}) đã thay đổi hoặc không còn — khôi phục mục liên quan trước.`);
   };
 
+  docTruocGhi(ban.flatMap((b) => { const pk = b.k === 'xoa' && pkCua(conn, b.bang); return pk ? b.dong.map((d) => () => idConDung(conn, b.bang, pk, d[pk])) : []; }));   // Đợt 28a
   for (const b of [...ban].reverse()) {
     for (const goc of b.dong) {
       const rowidCu = goc.__r;
@@ -245,13 +246,13 @@ function traLai(conn: any, ban: Ban[]): Map<string, Map<unknown, unknown>> {
       if (b.bang === 'students' && dong.hen_quay_lai_tuan != null) { dong.hen_quay_lai_tuan = null; dong.hen_quay_lai = null; }
       if (b.k === 'xoa') {
         const pk = pkCua(conn, b.bang);
-        if (pk && conn.prepare(`SELECT 1 FROM ${b.bang} WHERE ${pk} = ?`).get(dong[pk])) delete dong[pk];   // id cũ đã có dòng mới → id mới
+        if (pk && idConDung(conn, b.bang, pk, dong[pk])) delete dong[pk];   // id cũ đã có dòng mới → id mới
         /* PR-03 (PTA rà #2982): mã việc cũ đã có việc khác (mục xoá trước bản sửa `soCvLonNhat`, hoặc việc trong mục loại khác) → mã mới, không 409. */
         if (b.bang === 'tasks' && typeof dong.code === 'string' && conn.prepare('SELECT 1 FROM tasks WHERE code = ?').get(dong.code)) dong.code = padCode('CV', soCvLonNhat(conn) + 1, 4);
         const cot = Object.keys(dong);
         const chen = () => conn.prepare(`INSERT INTO ${b.bang} (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`).run(...cot.map((c) => dong[c]));
         let r;
-        try { r = chen(); } catch (e: any) {
+        try { r = chen(); void r.lastInsertRowid; } catch (e: any) {
           /* Hành trình / chuông: khoá chống lặp (thường kèm id của bản ghi) đã có dòng mới cùng khoá (bản ghi mới nhận lại id) → giữ dòng cũ với khoá riêng. */
           const trung = /UNIQUE/i.test(String(e?.message));
           if (trung && b.bang === 'classes') {
@@ -277,12 +278,19 @@ function traLai(conn: any, ban: Ban[]): Map<string, Map<unknown, unknown>> {
     }
   }
   for (const t of treo) conn.prepare(`UPDATE ${t.bang} SET ${t.cot} = ? WHERE rowid = ?`).run(doi(t.dich, t.v), t.rowid);
-  for (const bang of new Set(ban.map((b) => b.bang))) {
-    if ((conn.prepare('SELECT 1 FROM pragma_foreign_key_check(?) LIMIT 1').all(bang) as unknown[]).length) throw conflict(THIEU_GOC);
-  }
+  /* Đợt 28a: mọi bảng một câu (trước: mỗi bảng một câu). */
+  if ((conn.prepare('SELECT 1 FROM json_each(?) t, pragma_foreign_key_check(t.value) LIMIT 1').all(JSON.stringify([...new Set(ban.map((b) => b.bang))])) as unknown[]).length) throw conflict(THIEU_GOC);
   return anh;
 }
 
+/** Id cũ của dòng trong rác còn dòng nào dùng không. */
+const idConDung = (conn: any, bang: string, pk: string, id: unknown): boolean => !!conn.prepare(`SELECT 1 FROM ${bang} WHERE ${pk} = ?`).get(id);
+const docTinhTrang = (conn: any, id: number): any => conn.prepare('SELECT khoi_phuc_luc, het_han_luc FROM thung_rac WHERE id = ?').get(id);
+/** Đợt 28a: các câu đọc của `khoiPhucMuc` cho một mục, để nơi khôi phục nhiều mục gửi chung lượt (`docTruocGhi`, db.ts). */
+export function docChoKhoiPhuc(id: number): (() => unknown)[] {
+  const conn = db(), du = () => JSON.parse(docMucRac(id).du_lieu) as DuLieuRac;
+  return [() => docMucRac(id), () => docTinhTrang(conn, id), () => moiFk(conn), () => kiemGoc(conn, du()), () => du().ban.map((b) => pkCua(conn, b.bang))];
+}
 export type MucRac = { id: number; loai: LoaiRac; doi_tuong_id: number; nhan: string; hoc_vien_id: number | null; class_id: number | null;
   branch_id: number | null; du_lieu: string; xoa_boi: number | null; xoa_luc: string; khoi_phuc_luc: string | null; het_han_luc: string | null };
 export function docMucRac(id: number): MucRac {
@@ -302,7 +310,7 @@ export const theTrongRac = (m: MucRac, anh: Map<string, Map<unknown, unknown>>):
 export function khoiPhucMuc(nguoi: number, m: MucRac, bangChinh: string, sau?: (conn: any, anh: Map<string, Map<unknown, unknown>>) => void): number {
   const conn = db();
   return tx(() => {
-    const hienTai = conn.prepare('SELECT khoi_phuc_luc, het_han_luc FROM thung_rac WHERE id = ?').get(m.id) as any;
+    const hienTai = docTinhTrang(conn, m.id);
     if (hienTai?.khoi_phuc_luc) throw conflict('Mục này đã được khôi phục.');
     if (hienTai?.het_han_luc) throw conflict(`Mục này đã quá ${GIU_NGAY} ngày và đã xoá hẳn — không khôi phục được.`);
     const du = JSON.parse(m.du_lieu) as DuLieuRac;
@@ -311,7 +319,7 @@ export function khoiPhucMuc(nguoi: number, m: MucRac, bangChinh: string, sau?: (
     sau?.(conn, anh);
     const moiId = Number(anh.get(bangChinh)?.get(m.doi_tuong_id) ?? m.doi_tuong_id);
     conn.prepare('UPDATE thung_rac SET khoi_phuc_boi = ?, khoi_phuc_luc = ? WHERE id = ?').run(nguoi, nowIso(), m.id);
-    writeAudit({ actorUserId: nguoi, action: `${m.loai}.restore`, entityType: m.loai, entityId: moiId, entityLabel: m.nhan,
+    ghiNhatKy({ actorUserId: nguoi, action: `${m.loai}.restore`, entityType: m.loai, entityId: moiId, entityLabel: m.nhan,
       before: null, after: { thungRacId: m.id, idCu: m.doi_tuong_id } });
     return moiId;
   });

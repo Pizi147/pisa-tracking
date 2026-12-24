@@ -14,8 +14,8 @@ export const BANG_TRIGGER_GHI: Readonly<Record<string, readonly string[]>> = {
   assessment_attempts: ['attempt_skills'], classes: ['attempt_skills'],
   ...Object.fromEntries(['meeting_phan', 'sos_coordination_actions', 'tasks', 'viec_bao_ph'].map((b) => [b, ['viec_giao_lan', 'viec_sos_cha']])),
 };
-/** Không dùng lại: câu có giờ / số ngẫu nhiên / trạng thái kết nối, hoặc đọc view (không thấy tên bảng nguồn). `moc_he_thong`: mọi trigger mốc ghi vào đó. */
-const KHONG_NHO = /'now'|\bCURRENT_(TIME|DATE|TIMESTAMP)\b|\brandom(blob)?\s*\(|\b(last_insert_rowid|changes|total_changes)\s*\(|\bv_sos_cha_dem\b|\bmoc_he_thong\b/i;
+/** Không dùng lại: câu có giờ / số ngẫu nhiên / trạng thái kết nối, kiểm khoá ngoại (tên bảng nằm ở tham số), hoặc đọc view (không thấy tên bảng nguồn). `moc_he_thong`: mọi trigger mốc ghi vào đó. */
+const KHONG_NHO = /'now'|\bCURRENT_(TIME|DATE|TIMESTAMP)\b|\brandom(blob)?\s*\(|\b(last_insert_rowid|changes|total_changes)\s*\(|\bpragma_foreign_key_check\b|\bv_sos_cha_dem\b|\bmoc_he_thong\b/i;
 /** Khoá ngoại kéo theo dòng con khi xoá dòng cha (cha → con). */
 export const SQL_XOA_LAN = `SELECT lower(p."table") AS cha, lower(m.name) AS con FROM sqlite_master m JOIN pragma_foreign_key_list(m.name) p
   WHERE m.type = 'table' AND p.on_delete IN ('CASCADE', 'SET NULL', 'SET DEFAULT')`;

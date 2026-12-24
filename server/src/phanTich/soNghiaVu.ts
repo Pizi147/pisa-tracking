@@ -5,10 +5,11 @@
  */
 import { DS_JSON, db, docTruocGhi, ghiNhe, henTruocCommit } from '../db.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
-import { loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
-import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
+import { diemCuaLuot, loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
+import { loadSkillRows, scoringModeOf } from '../fasttrack/skillSchedule.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { allProgrammes } from '../normal/regular.ts';
+import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { mocTreNhapDiem } from '../platform/week.ts';
 import { LOP_CON_VIEC_SQL, LUOT_CON_KE_HOACH_SQL, LUOT_LO_TRINH_CUOI_SQL, QUAY_LAI_SQL, khoangTamDung, oConNoKhiDung } from '../students/tamDung.ts';
 import { giaoCham, nguoiVaLuaChon } from '../worklist/scoreDebt.ts';
@@ -83,8 +84,10 @@ export function tinhBaiNhieu(ids: readonly number[]): Map<number, DongNv[]> {
   if (!rows.length) return out;
   const today = demoToday();
   const sids = [...new Set(rows.map((r) => r.student_id as number))];
-  /* Đợt 21: câu đọc không chờ nhau đi một lượt (chỉ trong giao dịch gộp; câu đã gửi trước thì không gửi lại). */
-  docTruocGhi([() => loadBundle(rows.map((r) => r.id as number), { boCase: true }), () => allProgrammes(), () => docGhiDanh(sids), () => lopDayDu(), () => khoangTamDung(sids), () => giaoCham()]);
+  /* Đợt 21, 28a: câu đọc không chờ nhau đi một lượt (chỉ trong giao dịch gộp; câu đã gửi trước thì không gửi lại). */
+  const luotCo = rows.map((r) => r.id as number);
+  docTruocGhi([() => loadSkillRows(luotCo), () => diemCuaLuot(luotCo), () => loadBundle(luotCo, { boCase: true }), () => allProgrammes(), () => docGhiDanh(sids), () => lopDayDu(), () => khoangTamDung(sids), () => giaoCham(),
+    () => pendingMovesFor(luotCo)]);
   const bundle = loadBundle(rows.map((r) => r.id as number), { boCase: true });
   const programmes = allProgrammes();
   const ghiDanh = new Map<number, GhiDanh[]>();
@@ -95,8 +98,10 @@ export function tinhBaiNhieu(ids: readonly number[]): Map<number, DongNv[]> {
   for (const id of lopCo) { const c = bangLopNho.get(id); if (c) lop.set(id, { cn: c.branch_id, ct: c.programme_code ?? null }); }
   /* Phân công theo ô `lớp|kỹ năng` — chỉ kỹ năng (GVCN không giữ bài). Cả dòng đã kết thúc: gán người theo ngày. */
   const pc = new Map<string, DongPc[]>();
-  for (const a of conn.prepare(`SELECT id, user_id, class_id, skill, effective_from, effective_to FROM teacher_assignments
-      WHERE class_id IN (${DS_JSON}) AND status IN ('active', 'ended') AND skill IS NOT NULL`).all(JSON.stringify(lopCo)) as any[]) {
+  const docPc = () => conn.prepare(`SELECT id, user_id, class_id, skill, effective_from, effective_to FROM teacher_assignments
+      WHERE class_id IN (${DS_JSON}) AND status IN ('active', 'ended') AND skill IS NOT NULL`).all(JSON.stringify(lopCo)) as any[];
+  docTruocGhi([docPc, () => nguoiVaLuaChon(lopCo, today)]);
+  for (const a of docPc()) {
     const k = `${a.class_id}|${a.skill}`;
     (pc.get(k) ?? pc.set(k, []).get(k)!).push({ id: a.id, gv: a.user_id, tu: a.effective_from, den: a.effective_to ?? null });
   }
@@ -211,9 +216,11 @@ function xaCho(): void {
   anToan('ghi sổ bài', () => {
     const ids = new Set(luot);
     if (lop.length || hv.length) {
-      for (const r of db().prepare(`SELECT a.id AS id FROM assessment_attempts a WHERE a.class_id IN (SELECT value FROM json_each(?)) OR a.student_id IN (SELECT value FROM json_each(?))
+      const docLuot = () => db().prepare(`SELECT a.id AS id FROM assessment_attempts a WHERE a.class_id IN (SELECT value FROM json_each(?)) OR a.student_id IN (SELECT value FROM json_each(?))
           UNION SELECT a.id AS id FROM assessment_attempts a JOIN enrollments e ON e.student_id = a.student_id WHERE e.class_id IN (SELECT value FROM json_each(?))`)
-        .all(JSON.stringify(lop), JSON.stringify(hv), JSON.stringify(lop)) as any[]) ids.add(r.id);
+        .all(JSON.stringify(lop), JSON.stringify(hv), JSON.stringify(lop)) as any[];
+      if (hv.length) docTruocGhi([docLuot, () => docGhiDanh(hv), () => khoangTamDung(hv), () => allProgrammes(), () => lopDayDu(), () => giaoCham()]);   // Đợt 28a
+      for (const r of docLuot()) ids.add(r.id);
     }
     ghiBaiNgay([...ids]);
   });

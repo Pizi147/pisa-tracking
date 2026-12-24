@@ -42,6 +42,7 @@ async function luuGop(t: YThucTestKit) {
   try {
     await luuBaoCao();
     await luuLich();
+    await luuBuocTiep();
   } finally { k.dong(); }
 
   /** 2a · tự lưu Báo cáo PH (mỗi 1,5 giây khi GV gõ). */
@@ -141,6 +142,61 @@ async function luuGop(t: YThucTestKit) {
       const x = THUONG[0], y = dot("= 'mock'", 5)[4], kn = x.kn.map((q) => ({ skill: q.skill, periodId: ranh(x.hv, 5) }));
       for (const [ten, g] of [['Hoàn tác', guiDot(x.id, kn, { hoanTac: true, ghiChu: { classId: x.lop, studentId: x.hv, dot: x.kind, noiDung: 'Lần hai' } })],
         ['MT mới', { ai: HEAD, method: 'POST', url: '/ke-hoach-test/xep-moi', body: { studentId: y.hv, tuan: Object.fromEntries(['listening', 'reading', 'writing', 'speaking'].map((q) => [q, ranh(y.hv, 0)])), force: true } }]] as [string, Goi][]) {
+        const r = await k.matLuong(g);
+        assert(!r.sai.length && r.hong >= 2, `${ten}: ${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
+      }
+    });
+  }
+
+  /** 2c · chọn, sửa, Hoàn tác Bước tiếp sau thi thật (`/cycles/:id/buoc-tiep`). */
+  async function luuBuocTiep() {
+    const homNay = mot("SELECT value AS v FROM demo_config WHERE key = 'demo_date'").v as string;
+    const hen = mot('SELECT substr(week_start, 1, 10) AS w FROM report_periods WHERE substr(week_start, 1, 10) > ? ORDER BY week_start LIMIT 1 OFFSET 2', homNay).w as string;
+    const HV = conn.prepare(`SELECT cy.id AS cy, cy.student_id AS hv, e.class_id AS lop FROM learning_cycles cy JOIN students s ON s.id = cy.student_id JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
+        WHERE cy.status = 'active' AND cy.route IS NOT NULL AND cy.buoc_tiep IS NULL AND s.status = 'active' AND s.branch_id = ? AND c.branch_id = ? AND c.is_fast_track = 1 AND c.status = 'active' GROUP BY s.id ORDER BY s.id DESC LIMIT 4`)
+      .all(head.cn, head.cn) as { cy: number; hv: number; lop: number }[];
+    const lopKhac = (x: { lop: number }) => mot("SELECT c.id, c.route FROM classes c WHERE c.branch_id = ? AND c.is_fast_track = 1 AND c.status = 'active' AND c.id <> ? ORDER BY c.id LIMIT 1", head.cn, x.lop) as { id: number; route: string };
+    const chon = (x: { cy: number }, body: object, ai = HEAD): Goi => ({ ai, method: 'POST', url: `/cycles/${x.cy}/buoc-tiep`, body });
+    const bo = (x: { cy: number }, them = ''): Goi => ({ ai: HEAD, method: 'DELETE', url: `/cycles/${x.cy}/buoc-tiep${them}` });
+    const coKq = (x: { cy: number }): Goi => ({ ai: HEAD, method: 'PUT', url: `/cycles/${x.cy}/outcome`, body: { ngayThi: homNay, l: 7, r: 6.5, w: 6, s: 6.5 } });
+
+    await checkAsync('GB-6 · Bước tiếp: Tạm dừng, Kết thúc, Học tiếp, Lộ trình mới (ngay, hẹn, lớp khác), sửa ô, đổi, Hoàn tác, bị chặn → như `GHI_GOP=0`, đúng trần', async () => {
+      const ds: { ten: string; a: TraGhi; b: TraGhi }[] = [], khac: string[] = [];
+      const r = await k.chayDoi(async (lam) => {
+        const luu = async (ten: string, g: Goi) => { const [a, b] = await lam(g); if (a.ma === 200) ds.push({ ten, a, b }); else khac.push(`${ten} ${a.ma} ${a.than.slice(0, 200)}`); return a; };
+        for (const x of HV.slice(0, 3)) {
+          const l = lopKhac(x);
+          await lam(chon(x, { chon: 'tam_dung' }));   // 400: chưa có kết quả thi
+          await lam(coKq(x));
+          await lam(chon(x, { chon: 'hoc_tiep' }, GV.find((g) => !conn.prepare('SELECT 1 FROM teacher_assignments WHERE user_id = ? AND class_id = ?').get(g.id, x.lop))!.phien));
+          await luu('chọn', chon(x, { chon: 'tam_dung', lyDo: 'Nghỉ hè' }));
+          await luu('Hoàn tác', bo(x));
+          await luu('chọn', chon(x, { chon: 'ket_thuc' }));
+          await luu('đổi', chon(x, { chon: 'hoc_tiep' }));
+          await luu('Hoàn tác', bo(x));
+          await luu('Hoàn tác', bo(x));
+          await luu('hẹn', chon(x, { chon: 'lo_trinh_moi', batDau: hen, ghiChu: 'PH đồng ý' }));
+          await luu('Huỷ hẹn', bo(x));
+          const d = await luu('đổi lớp ngay', chon(x, { chon: 'hoc_tiep', lopMoiId: l.id }));
+          await luu('Hoàn tác đổi lớp', { ai: HEAD, method: 'POST', url: `/cycles/${x.cy}/buoc-tiep/hoan-tac-doi-lop`, body: { dao: JSON.parse(d.than).dao } });
+          await luu('chọn', chon(x, { chon: 'lo_trinh_moi' }));
+          await luu('Hoàn tác', bo(x));
+          await luu('chọn', chon(x, { chon: 'hoc_tiep' }));
+          await luu('sửa ô', chon(x, { chon: 'hoc_tiep', sua: true, ghiChu: 'Sửa ghi chú' }));
+          await luu('gửi lại', chon(x, { chon: 'hoc_tiep', sua: true, ghiChu: 'Sửa ghi chú' }));
+          await lam(chon(x, { chon: 'tam_dung', sua: true }));   // 409: đang là lựa chọn khác
+        }
+      });
+      const sai = [...r.sai, ...[...new Set(ds.map((d) => d.ten))].flatMap((t) => doTran(ds.filter((d) => d.ten === t), TRAN_LUOT_GHI.buocTiep[t as keyof typeof TRAN_LUOT_GHI.buocTiep] ?? 0, t))];
+      if (khac.length) console.log(`      không lưu được: ${khac.join('\n        ')}`);
+      assert(HV.length === 4 && !khac.length && r.ma[403] === 3 && r.ma[409] === 3 && r.ma[400] === 3, `${HV.length} HV · ${JSON.stringify(r.ma)}`);
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('GB-7 · Bước tiếp: mất kết nối ở từng câu ghi → báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
+      const x = HV[3];
+      await k.chayDoi(async (lam) => { await lam(coKq(x)); });
+      for (const [ten, g] of [['Học tiếp đổi lớp', chon(x, { chon: 'hoc_tiep', lopMoiId: lopKhac(x).id })]] as [string, Goi][]) {
         const r = await k.matLuong(g);
         assert(!r.sai.length && r.hong >= 2, `${ten}: ${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
       }
