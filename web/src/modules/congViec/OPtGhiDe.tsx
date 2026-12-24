@@ -49,7 +49,7 @@ function HopGhiDe({ loai, khoa, dangLam, onDong, onDoi, onId }: { loai: string; 
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const cu = data?.phuTrach ?? null;
-  const gui = (userId: number | null, phuTrachCu: number | null) => api.post<Hop>(duong(loai), { khoa, userId, phuTrachCu });
+  const gui = (userId: number | null, phuTrachCu: number | null, hoanTac = false) => api.post<Hop>(duong(loai), { khoa, userId, phuTrachCu, ...(hoanTac ? { hoanTac } : {}) });
   const doi = async (moi: Nguoi | null) => {
     setDang(true); setLoi(null);
     try {
@@ -57,7 +57,7 @@ function HopGhiDe({ loai, khoa, dangLam, onDong, onDoi, onId }: { loai: string; 
       invalidate('/my-work'); onId(moi?.id ?? r?.macDinh?.id ?? null); onDoi?.(moi?.ten ?? null, r?.macDinh?.ten);
       const key = `ghi-de:${loai}:${khoa}`;
       toast.hoanTac(moi ? t('Đã đổi người phụ trách: {ten}', { ten: moi.ten ?? '' }) : t('Về mặc định'), async () => {
-        try { const r = await gui(cu?.id ?? null, moi?.id ?? null); invalidate('/my-work'); onId(cu?.id ?? r?.macDinh?.id ?? null); onDoi?.(cu?.ten ?? null, r?.macDinh?.ten); toast.push('ok', t('Đã hoàn tác'), { key }); }
+        try { const r = await gui(cu?.id ?? null, moi?.id ?? null, true); invalidate('/my-work'); onId(cu?.id ?? r?.macDinh?.id ?? null); onDoi?.(cu?.ten ?? null, r?.macDinh?.ten); toast.push('ok', t('Đã hoàn tác'), { key }); }
         catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
       }, { key });
       onDong();

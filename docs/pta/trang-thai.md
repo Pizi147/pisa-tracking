@@ -2,18 +2,20 @@
 
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc. Không chép lại luật (plan.md 1.6) — chỉ con trỏ + việc đang dở.
 
-Cập nhật: 24/12, 03:45. Main: code tới #3355 (`8a860bed9`): Đợt 1–15, 17, 19, Đợt 20 Việc 1, Đợt 16 Việc 6–8 + N403. Web chạy bản deploy 18/12 02:29 (DB `pisatracking-261218`). Lần deploy tới (chỉ khi chủ SP bảo): migrate prN315, prN317, prDot3ViecKhoa, prFinalMt0, prDot10Han, prDot10Gio, prDot11Case (Việc 7 phải lên trước 18/01/2027), migratePaCuMocLuot, prDot14, prDot15, prDot17 và các migrate của đợt chưa vào; thử Đợt 19, 20 trên Turso THỬ; lệnh sửa lịch MT (N348) và `dong-chi-nhanh -- HD` (N330, hỏi lại số lớp / HV / tài khoản ngay trước khi xoá). Luật tới **N404**. Phiên planning: "PTA Plan" `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41`; đọc `docs/pta/ban-giao-pta.md`.
+Cập nhật: 24/12, 07:10. Main: code tới #3369: Đợt 1–18, 19, 20, 21a, 22a, 22c, 22d, 23, 24a, 24c, 24d + N403. Web chạy bản deploy 18/12 02:29 (DB `pisatracking-261218`). Lần deploy tới (chỉ khi chủ SP bảo): migrate prDot23, prN315, prN317, prDot3ViecKhoa, prFinalMt0, prDot10Han, prDot10Gio, prDot11Case (Việc 7 phải lên trước 18/01/2027), migratePaCuMocLuot, prDot14, prDot15, prDot17 và các migrate của đợt chưa vào; thử Đợt 19, 20 trên Turso THỬ; lệnh sửa lịch MT (N348) và `dong-chi-nhanh -- HD` (N330, hỏi lại số lớp / HV / tài khoản ngay trước khi xoá). Luật tới **N404**. Phiên planning: "PTA Plan" `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41`; đọc `docs/pta/ban-giao-pta.md`.
 
 **Đêm 24/12 (N398, N402, N404):** PTA được tự rà, duyệt ảnh, gộp PR, chỉ đêm nay; không chắc thì để sáng. Chưa bấm thử cho tới khi mọi đợt vào main (N399). Ít phiên, phần gần xong trước, RAM trống ≥ 2 GB mới gọi thêm; check đầy đủ chạy trên cloud. Ảnh các PR đã gộp cất ở scratchpad `anh-sang-mai`.
 
 | Đợt | Kế hoạch (`docs/superpowers/specs/`) | Còn lại |
 |---|---|---|
-| 16 | `2026-12-23-khong-lam-chung/` | 16a (sau Đợt 18), rồi 16b gỡ bảng làm chung |
-| 18 | `2026-12-23-tuan-that-vi-pham-8/` | 18c khép đợt, đang chạy |
-| 20, 21 | `2026-12-23-giam-compute/ke-hoach-toi-da.md` | 20b, 20c dở; Đợt 21 Việc 5 ở cloud (`cloud/dot-21a`); Việc 4, 6 sau Đợt 20, Việc 4 cần `/security-review` + `/code-review high` |
-| 22 | `2026-12-24-loi-co-san/` | 22b (kèm mục 9 của Đợt 24) đã rà mã, còn gom số câu Hoàn tác, check cloud, ảnh (chờ chủ SP cho phiên đó mở máy chủ thử); Việc 1–4, 6 ở `cloud/dot-22a`, Việc 9, 11, 12 ở `cloud/dot-22c`; Việc 5 sau 16a, Việc 10 sau 16b |
-| 23 | `2026-12-24-lam-lai-thong-bao/` | 23a + 23b chung một PR, đang chạy |
-| 24 | `2026-12-24-loi-gom-dem/` | 24a đang chạy; 24c = N401 ① ⑧ ⑩ ⑪ (sau 18, 23); 24b = mục 4, 6, 7, 10–15 + N401 ④ ⑥ ⑦ ⑫ (sau 16, 18, 23) |
+| 16 | `2026-12-23-khong-lam-chung/` | XONG, vào main (#3355, #3362, #3366; kèm Đợt 22 Việc 10) |
+| 18 | `2026-12-23-tuan-that-vi-pham-8/` | XONG, vào main (#3360) |
+| 20, 21 | `2026-12-23-giam-compute/ke-hoach-toi-da.md` | Đợt 20 XONG (#3352, #3357, #3359). 21a XONG (#3363), so trên bản chép dữ liệu thật: 140 bảng, 0 chỗ khác; tắt gấp bằng biến `GHI_GOP=0`. Việc 6 đang làm ở phiên cloud 21a, xong tới Việc 4 (mỗi việc một PR); Việc 4 cần `/security-review` + `/code-review high` |
+| 22 | `2026-12-24-loi-co-san/` | 22a (#3361), 22c (#3358) XONG. 22b (Cuối khoá, kèm mục 9 của Đợt 24): check cloud đạt trên nền cũ, còn gộp main và ảnh (chờ chủ SP cho phiên đó mở máy chủ thử). 22d (Việc 5, SĐT, `PRC-16`, sqld) XONG (#3365). Việc 10 XONG (#3366) |
+| 23 | `2026-12-24-lam-lai-thong-bao/` | XONG, vào main (#3364) |
+| 24 | `2026-12-24-loi-gom-dem/` | 24a XONG (#3361). 24d XONG (#3368). 24c XONG (#3369). Còn 24b = mục 4, 7, 8, 10–15, 20, 23 + N401 ④ ⑥ ⑦ ⑫ + mục 26, đang làm trên cloud. Lỗi gom sau bấm thử: mục 27, 28 của kế hoạch |
+
+**PTA quyết 24/12:** mockup vẽ chữ 15 px thì web làm 16/22 theo thang 12·13·14·16·20·26 (`prNenTypoMau` K-CHU-1 chặn cỡ khác).
 
 Nhánh `giao-dien-dong-bo` (Hồ sơ HV mới, đồng bộ toàn web): dựng xong, nghỉ, chưa đẩy, chờ chủ SP duyệt ảnh; kéo main một lần khi mọi đợt vào main. Trước khi gộp phải sửa nút "Đổi" ở `KhungThiThat.tsx`: Học tiếp mà không gõ Target, kỹ năng, Số Mock Test thì các ô đó về số trước Học tiếp.
 

@@ -89,10 +89,11 @@ const docTheCho = (emIds: readonly number[], lopIds: readonly number[]) => db().
     AND (hoc_vien_id IN (${DS_JSON}) OR lop_id IN (${DS_JSON}))`).all(JSON.stringify(emIds), JSON.stringify(lopIds)) as any[];
 /** Đợt 20 Việc 3 (N387): giữ kết quả của một phần gửi trước (`docTruoc`) để các vòng gửi sau không tính lại; hàm dừng giữa chừng thì chưa giữ gì. */
 export const lan = <T,>(tinh: () => T): (() => T) => { let kq: { v: T } | null = null; return () => (kq ??= { v: tinh() }).v; };
-/** Đợt 20 Việc 3 (N387): câu đọc của `viecHocVienTheoLop` không chờ nhau, để trang gửi trước (`docTruoc`) — cùng hàm, cùng tham số với lần chạy thật. */
-export function docViecTheoLop(p: Principal, emTheoLop: () => ReadonlyMap<number, readonly number[]>, cases: () => readonly MappedCase[]): (() => unknown)[] {
+/** Đợt 20 Việc 3 (N387): câu đọc của `viecHocVienTheoLop` không chờ nhau, để trang gửi trước (`docTruoc`) — cùng hàm, cùng tham số với lần chạy thật.
+ *  `truocYThuc`: phần khác của trang cũng đọc Ý thức với tập HV rộng hơn, cho đọc trước để hai phần không gửi hai câu cùng việc. */
+export function docViecTheoLop(p: Principal, emTheoLop: () => ReadonlyMap<number, readonly number[]>, cases: () => readonly MappedCase[], truocYThuc?: () => unknown): (() => unknown)[] {
   const em = () => [...lopCuaEm(emTheoLop()).keys()];
-  return [() => chiTietCaseMo(caseMoCuaEm(cases(), lopCuaEm(emTheoLop()))), () => trangThaiYThuc(emXemYThuc(p, emTheoLop())), () => emTheoLop().size && docTheCho(em(), [...emTheoLop().keys()]),
+  return [() => chiTietCaseMo(caseMoCuaEm(cases(), lopCuaEm(emTheoLop()))), () => { truocYThuc?.(); trangThaiYThuc(emXemYThuc(p, emTheoLop())); }, () => emTheoLop().size && docTheCho(em(), [...emTheoLop().keys()]),
     () => emConMiniTest(em(), { toiLuot: true }), () => emCoBaoPhChuaLam(em())];
 }
 

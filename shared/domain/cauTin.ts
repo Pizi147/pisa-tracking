@@ -260,7 +260,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
     case 'cam_xuc': {
       const m = /^(.+?)(?: và (\d+) người khác)? đã thả cảm xúc$/.exec(x.dau);
       if (!m) return nguyenChu();
-      return ra(m[2] ? t('**{x}** và {n} người khác thả cảm xúc', { x: m[1], n: Number(m[2]) }) : t('**{x}** thả cảm xúc', { x: m[1] }), null, mau_(viecHv));
+      return ra(m[2] ? t('**{x}** và {n} người khác thả cảm xúc', { x: m[1], n: Number(m[2]) }) : t('**{x}** thả cảm xúc', { x: m[1] }), null, mau_(viecHv), { loiNhan: than });
     }
     case 'sua_xong': {
       const m = /^(.+?) (đã .+)$/.exec(x.dau);

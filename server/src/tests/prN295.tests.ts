@@ -188,7 +188,7 @@ export async function runPrN295Tests(t: any) {
     const tieu = (u: number, tu: number) => moiCua(u, tu).map((x) => x.title).join(' | ');
     const bangTin = () => JSON.stringify(hang(`SELECT user_id, kind, title, body, dedup_key, duong FROM notifications WHERE dedup_key NOT LIKE 'sap_nhan%' ORDER BY user_id, dedup_key`));
 
-    await checkAsync('N305-a · 3 HV, hai TVV: mỗi TVV một tin, GVCN lớp cũ một tin "Bàn giao", BPXL một tin "Nhận thông tin"; Hoàn tác từng HV → đếm lại, hết → bảng tin như trước', async () => {
+    await checkAsync('N305-a · 3 HV, hai TVV: mỗi TVV một tin, GVCN lớp cũ một tin "Bàn giao", BPXL một tin "Chuyển lớp" (N401 ⑧); Hoàn tác từng HV → đếm lại, hết → bảng tin như trước', async () => {
       const t1 = taiKhoan('consultant', ['MB']), t2 = taiKhoan('consultant', ['MB']), { c, u: bp } = lopCoBpxl();
       const ds = [emCua(t1), emCua(t1), emCua(t2)], truoc = bangTin(), n = moc(), dao: number[] = [];
       for (const s of ds) dao.push(duoc(await ra(head, s, { toClassId: c, banGiao: true, luot: 'n305-luot-a' }), 'lượt').dao);
@@ -196,12 +196,12 @@ export async function runPrN295Tests(t: any) {
       const v3 = mot(`SELECT id FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo'`, ds[2]).id;
       assert(tieu(t2, n) === `Trao đổi với PH · ${tenHv(ds[2])}` && moiCua(t2, n)[0].duong === `/cong-viec?viec=bao-ph:${v3}`, `TVV 2: ${JSON.stringify(moiCua(t2, n))}`);
       assert(tieu(gvNguon, n) === 'Bàn giao · 3 HV' && moiCua(gvNguon, n)[0].duong === `/cong-viec?viec=ban_giao:${FT}`, `GVCN: ${JSON.stringify(moiCua(gvNguon, n))}`);
-      assert(tieu(bp, n) === 'Nhận thông tin · 3 HV' && moiCua(bp, n)[0].duong.startsWith('/cong-viec'), `BPXL: ${JSON.stringify(moiCua(bp, n))}`);
+      assert(tieu(bp, n) === 'Chuyển lớp · 3 HV' && moiCua(bp, n)[0].duong.startsWith('/cong-viec'), `BPXL: ${JSON.stringify(moiCua(bp, n))}`);
       assert(!moiCua(head, n).length, 'người bấm không nhận');
       assert(nhanTin(moiCua(gvNguon, n)[0]).loai === 'Bàn giao' && dsCua(moiCua(gvNguon, n)[0]).every((d) => !chuCua(d).includes('Bàn giao') && !chuCua(d).includes(d.hv)), 'nhãn một lần, dòng không lặp');
       conn.prepare('UPDATE notifications SET read_at = ? WHERE user_id = ? AND id > ?').run(luc(), t1, n);
       duoc(await hoan(head, ds[2], dao[2]), 'Hoàn tác');
-      assert(!moiCua(t2, n).length && tieu(gvNguon, n) === 'Bàn giao · 2 HV' && tieu(bp, n) === 'Nhận thông tin · 2 HV' && tieu(t1, n) === 'Trao đổi với PH · 2 HV', 'đếm lại');
+      assert(!moiCua(t2, n).length && tieu(gvNguon, n) === 'Bàn giao · 2 HV' && tieu(bp, n) === 'Chuyển lớp · 2 HV' && tieu(t1, n) === 'Trao đổi với PH · 2 HV', 'đếm lại');
       duoc(await hoan(head, ds[1], dao[1]), 'Hoàn tác');
       assert(tieu(t1, n) === `Trao đổi với PH · ${tenHv(ds[0])}` && moiCua(t1, n)[0].read_at && moiCua(t1, n)[0].duong.startsWith('/cong-viec?viec=bao-ph:'), `còn một: ${JSON.stringify(moiCua(t1, n))}`);
       duoc(await hoan(head, ds[0], dao[0]), 'Hoàn tác');
@@ -211,7 +211,7 @@ export async function runPrN295Tests(t: any) {
     await checkAsync('N305-b · một HV: GVCN lớp cũ, BPXL mỗi người một tin "Việc mới", TVV như cũ; sửa tuần không báo lại; đổi lớp đến → BPXL cũ hết tin, BPXL mới có; huỷ → gỡ; Hoàn tác huỷ → có lại', async () => {
       const t1 = taiKhoan('consultant', ['MB']), A = lopCoBpxl(), B = lopCoBpxl(), s = emCua(t1), n = moc();
       duoc(await ra(head, s, { toClassId: A.c, banGiao: true }), 'ra');
-      assert(tieu(gvNguon, n) === `Việc mới · Bàn giao · ${tenHv(s)}` && tieu(A.u, n) === `Việc mới · Nhận thông tin · ${tenHv(s)}`, `${tieu(gvNguon, n)} // ${tieu(A.u, n)}`);
+      assert(tieu(gvNguon, n) === `Việc mới · Bàn giao · ${tenHv(s)}` && tieu(A.u, n) === `Việc mới · Chuyển lớp · ${tenHv(s)}`, `${tieu(gvNguon, n)} // ${tieu(A.u, n)}`);
       assert(moiCua(t1, n).length === 1 && tieu(t1, n).startsWith('Việc mới · Trao đổi với PH'), `TVV: ${tieu(t1, n)}`);
       duoc(await ra(head, s, { toClassId: A.c, tuan: tuanSau2, banGiao: true }), 'sửa tuần');
       assert(moiCua(gvNguon, n).length === 1 && moiCua(A.u, n).length === 1, 'sửa tuần: không thêm tin');
@@ -235,13 +235,13 @@ export async function runPrN295Tests(t: any) {
       const D = lopCoBpxl(), n = moc();
       for (const s of ds) duoc(await ra(tvv, s, { toClassId: D.c, banGiao: true, luot: 'n305-luot-c' }), 'lượt');
       duoc(await huy(tvv, ds[0]), 'huỷ một');
-      for (const [u, ten] of [[t1, 'Trao đổi với PH'], [gvNguon, 'Bàn giao'], [D.u, 'Nhận thông tin']] as const) assert(tieu(u, n) === `${ten} · ${tenHv(ds[1])}`, `${ten}: ${tieu(u, n)}`);
+      for (const [u, ten] of [[t1, 'Trao đổi với PH'], [gvNguon, 'Bàn giao'], [D.u, 'Chuyển lớp']] as const) assert(tieu(u, n) === `${ten} · ${tenHv(ds[1])}`, `${ten}: ${tieu(u, n)}`);
       const gom: any = await import('../classes/tinLuotChuyen.ts'), s2 = emCua(t1), n2 = moc(), l0 = luc();
       duoc(await ra(tvv, s2, { toClassId: D.c, tuan: tuanSau2, banGiao: true }), 'một HV');
       conn.prepare(`UPDATE notifications SET user_id = ? WHERE user_id = ? AND id > ?`).run(gvNguon, D.u, n2);   // dựng: cùng một người giữ hai việc
       gom.gomTinLuot(tvv, 'n305-hai-viec', s2, l0, { nguon: FT, dich: D.c });
       const g = moiCua(gvNguon, n2);
-      assert(g.length === 1 && g[0].title === `Chuyển lớp · ${tenHv(s2)}` && chuCua(dsCua(g[0])[0]).includes('Bàn giao') && chuCua(dsCua(g[0])[0]).includes('Nhận thông tin'), `hai việc: ${JSON.stringify(g)}`);
+      assert(g.length === 1 && g[0].title === `Chuyển lớp · ${tenHv(s2)}` && chuCua(dsCua(g[0])[0]).includes('Bàn giao') && chuCua(dsCua(g[0])[0]).includes('Chuyển lớp · '), `hai việc: ${JSON.stringify(g)}`);
     });
 
     await checkAsync('N305-d · quyết định cả lớp (một lần lưu 3 HV, không mã lượt) → GVCN lớp cũ, BPXL vẫn mỗi người MỘT tin "3 HV"', async () => {
@@ -249,14 +249,14 @@ export async function runPrN295Tests(t: any) {
       const D = lopCoBpxl(), t1 = taiKhoan('consultant', ['MB']), ds = [emCua(t1), emCua(t1), emCua(t1)], n = moc();
       const r = raLenh(P.mbManager, { lopNguonId: FT, boiCanh: 'giua-khoa', tuanChung: tuanSau, dongs: ds.map((studentId) => dongTuBody({ studentId, huong: 'chuyen_lop', toClassId: D.c, lyDo: 'Cả lớp', banGiao: true })) });
       assert(r.ok.length === 3, JSON.stringify(r.failed));
-      assert(tieu(gvNguon, n) === 'Bàn giao · 3 HV' && tieu(D.u, n) === 'Nhận thông tin · 3 HV' && moiCua(t1, n).length === 1, `${tieu(gvNguon, n)} // ${tieu(D.u, n)} // ${tieu(t1, n)}`);
+      assert(tieu(gvNguon, n) === 'Bàn giao · 3 HV' && tieu(D.u, n) === 'Chuyển lớp · 3 HV' && moiCua(t1, n).length === 1, `${tieu(gvNguon, n)} // ${tieu(D.u, n)} // ${tieu(t1, n)}`);
     });
 
     await checkAsync('N305-e · huỷ NHIỀU quyết định một lần: tin lượt của TVV, GVCN lớp cũ, BPXL bớt đúng HV đã huỷ (quyết định lỗi trong lô giữ nguyên); huỷ nốt → hết tin', async () => {
       const { huyNhieuLenh }: any = await import('../classes/lenhChuyen.ts');
       const D = lopCoBpxl(), t1 = taiKhoan('consultant', ['MB']), ds = [emCua(t1), emCua(t1), emCua(t1)], n = moc();
       for (const s of ds) duoc(await ra(head, s, { toClassId: D.c, banGiao: true, luot: 'n305-luot-e' }), 'lượt');
-      const ids = ds.map((s) => lenhCho(s).id as number), nguoi = [[t1, 'Trao đổi với PH'], [gvNguon, 'Bàn giao'], [D.u, 'Nhận thông tin']] as const;
+      const ids = ds.map((s) => lenhCho(s).id as number), nguoi = [[t1, 'Trao đổi với PH'], [gvNguon, 'Bàn giao'], [D.u, 'Chuyển lớp']] as const;
       const cua = (u: number) => moiCua(u, n).filter((x) => x.kind === 'cl_luot');
       const kq = huyNhieuLenh(P.mbManager, [ids[0], 999999, ids[1]], null);
       assert(kq.ok.length === 2 && kq.failed.length === 1, JSON.stringify(kq));

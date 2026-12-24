@@ -7,7 +7,7 @@
 import { db, docKhiMo, docTruocGhi, ghiGop, tx } from '../db.ts';
 import {
   ENTRY_SKILLS, PERMISSIONS, addDaysIso, apDoi, doiTheoO, laCapBanGiao, moRongPhanCong, nguoiVietBanGiao, tenMonNgan, xemDen,
-  type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu, soTenViet } from '../../../shared/domain/index.ts';
+  type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu, soTenViet, TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf, periodById } from '../platform/week.ts';
 import { bangLop, can, loadPrincipal, require_, type Principal } from '../permissions.ts';
@@ -18,7 +18,7 @@ import { HttpError, badRequest, canXacNhan, conflict, forbidden, loi, notFound, 
 import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
 import { classProgressMany } from './schedule.ts';
-import { boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
+import { baoNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type NhanViec, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
 import { LOAI_CHO_SQL, kyCuoiXong } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
@@ -298,7 +298,7 @@ function dongBoTinDoiGv(los: readonly number[], boi: number, o: { gui?: boolean;
       JOIN viec_nhan_tin v ON v.id = x.viec_id AND v.trang_thai = 'mo' JOIN classes c ON c.id = v.class_id
       WHERE d.id >= ? AND d.trang_thai IN ('cho', 'da_ap') AND d.lo IN (SELECT value FROM json_each(?))`).all(dau, ds) as { lo: number; id: number; lop: number; code: string; u: number | null }[];
   const viec = new Map(bg.length ? viecBanGiaoGv(null, null, [...new Set(bg.map((x) => x.id))]).map((v) => [v.id, v] as const) : []);
-  type Dong = { ten: string; lop: number; code: string; duong: string; chu: string };
+  type Dong = { ten: string; lop: number; code: string; duong: string; chu: string | null };
   const can = new Map<string, { u: number; lo: number; ds: Dong[] }>();
   const them = (u: number | null, lo: number, d: Dong) => {
     if (!u || u === boi) return;
@@ -309,7 +309,7 @@ function dongBoTinDoiGv(los: readonly number[], boi: number, o: { gui?: boolean;
     const v = viec.get(x.id);
     if (v) them(v.userId ?? headCua(bangLop().get(v.lopId)?.branchId), x.lo, { ten: 'Bàn giao', lop: v.lopId, code: v.code, duong: `ban_giao_gv:${v.id}`, chu: `Đổi GV · ${v.monNgan.join(' · ')} → ${v.nguoiMoi}` });
   }
-  for (const v of nt) them(v.u, v.lo, { ten: 'Nhận thông tin', lop: v.lop, code: v.code, duong: `nhan_tin:${v.id}`, chu: 'Đổi GV' });
+  for (const v of nt) them(v.u, v.lo, { ten: TEN_VIEC_NHAN_TIN.doi_gv, lop: v.lop, code: v.code, duong: `nhan_tin:${v.id}`, chu: null });
   const tin = new Map([...can].map(([k, { u, lo, ds: d }]) => {
     const dong = d.map((x) => `${x.ten} · ${x.code}`);
     return [k, { nhom: 'viec' as const, userId: u, kind: 'giao_viec', title: d.length === 1 ? `Việc mới · ${dong[0]}` : `Việc mới · Đổi GV · ${d.length} việc`,
@@ -408,13 +408,16 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
   }
   /* N140: lưu nhiều lớp — Case giữ gom cho cả lô (`giuCaLo` sau vòng lớp: ảnh chụp + giữ + thả một lần). Lớp lẻ: giữ / thả ngay, Hoàn tác đảo dòng giữ cũ (thay) +
      dòng `viec_han_lan` mới (giữ, chờ nhận). PA của Case giữ không đổi lúc lưu (đi theo khi người nhận chọn Tiếp tục). */
-  const chay = () => chuyenViecKhiDoi({ classId, ct, doi: rows.map((r, i) => ({ ...doi[i], id: r.id })), conDay, actorId: p.userId, luc: nowIso(), code: c.code, chon, gvcnSau,
+  const nhan: NhanViec = new Map();
+  const doiId = rows.map((r, i) => ({ ...doi[i], id: r.id }));
+  const chay = () => chuyenViecKhiDoi({ classId, ct, doi: doiId, conDay, actorId: p.userId, luc: nowIso(), code: c.code, chon, gvcnSau, nhan,
     ...(o.san ? { ten: o.san.lo.ten, gomGiu: o.san.lo.giu } : {}) });
   const chuyen = giuIds.length && !o.san ? giuCoDao(o.g, giuIds, chay) : chay();
   const tom = (ds: SlotPhanCong[]) => ds.map((x) => `${x.isCore ? 'GVCN' : x.skill}:${x.userId}`).sort();
   const kq = ghiPhanCong(p, classId, slots, ngay,
     { via: o.via ?? 'quan_ly', truoc: tom(cu), sau: tom(slots), doi: rows.map((r) => r.id), chuyen: Object.fromEntries(chuyen) }, c.code,
-    o.san ? { active: o.san.active, gopCan: o.san.lo.gop().get(classId)!, ...(caseThieu ? { caseThieu: caseThieu as any } : {}) } : undefined);
+    o.san ? { active: o.san.active, gopCan: o.san.lo.gop().get(classId)!, ...(caseThieu ? { caseThieu: caseThieu as any } : {}) } : undefined, nhan);
+  baoNhanLop({ classId, ct, code: c.code, doi: doiId, actorId: p.userId, luc: nowIso(), nhan });
   return kq;
 }
 

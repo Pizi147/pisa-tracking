@@ -433,16 +433,17 @@ export function demLaiSapNhan(p: Principal, nguon: { id: number; code: string },
     entityType: 'class', entityId: r.lop, hv: [r.sid], dedupKey: `khong-toi:${r.lenh}:${luc}`, duong: `/hoc-vien/lop/${r.lop}` })));
 }
 
-/** HV của lớp nguồn vào từng lớp đến: `n` chờ (mọi tuần `tuan`), `k` đã vào HÔM NAY; `hv` = HV mà chữ tin đang nói tới (còn ai chờ thì những HV chờ); Lớp không còn ai: `n` = `k` = 0.
+/** HV của lớp nguồn vào từng lớp đến: `n` chờ (mọi tuần `tuan`), `k` đã vào HÔM NAY và còn ở lớp (như `daCoTinVao`; Đợt 24d); `hv` = HV mà chữ tin đang nói tới (còn ai chờ thì những HV chờ); Lớp không còn ai: `n` = `k` = 0.
  * Đợt 23, dò luôn ở đây để lượt không ai cần báo khỏi tốn thêm câu: `khongToi` = lớp đang có tin "không chuyển tới nữa", `daDoc` = có người đã đọc tin "Sắp nhận". Một câu mỗi lô lớp. */
 type DemNhan = { ma: string; n: number; k: number; tuan: string[]; hv: number[]; khongToi: boolean; daDoc: boolean };
 function demNhan(nguonId: number, lopIds: readonly number[], homNay: string): Map<number, DemNhan> {
-  return new Map((db().prepare(`SELECT c.id, c.code AS ma, SUM(l.trang_thai = 'cho') AS n, SUM(l.trang_thai = 'da_chuyen') AS k,
+  return new Map((db().prepare(`SELECT c.id, c.code AS ma, SUM(l.trang_thai = 'cho') AS n, COUNT(DISTINCT l.student_id) FILTER (WHERE l.trang_thai = 'da_chuyen') AS k,
       json_group_array(DISTINCT l.tuan_bat_dau) FILTER (WHERE l.trang_thai = 'cho') AS tuan,
-      json_group_array(l.student_id) FILTER (WHERE l.trang_thai = 'cho') AS hv_cho, json_group_array(l.student_id) FILTER (WHERE l.trang_thai = 'da_chuyen') AS hv_vao,
+      json_group_array(l.student_id) FILTER (WHERE l.trang_thai = 'cho') AS hv_cho, json_group_array(DISTINCT l.student_id) FILTER (WHERE l.trang_thai = 'da_chuyen') AS hv_vao,
       EXISTS (SELECT 1 FROM notifications n WHERE n.dedup_key >= 'khong-toi:' AND n.dedup_key < 'khong-toi;' AND n.entity_id = c.id) AS khong_toi,
       EXISTS (SELECT 1 FROM notifications n WHERE n.dedup_key >= 'sap_nhan:' || c.id || ':' || ?2 || ':' AND n.dedup_key < 'sap_nhan:' || c.id || ':' || ?2 || ';' AND n.title LIKE 'Sắp nhận%' AND n.read_at IS NOT NULL) AS da_doc
-      FROM classes c LEFT JOIN lenh_chuyen_lop l ON l.lop_dich_id = c.id AND l.lop_nguon_id = CAST(?2 AS INTEGER) AND (l.trang_thai = 'cho' OR (l.trang_thai = 'da_chuyen' AND l.tuan_bat_dau = ?3))
+      FROM classes c LEFT JOIN lenh_chuyen_lop l ON l.lop_dich_id = c.id AND l.lop_nguon_id = CAST(?2 AS INTEGER) AND (l.trang_thai = 'cho' OR (l.trang_thai = 'da_chuyen' AND l.tuan_bat_dau = ?3
+        AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = l.student_id AND e.class_id = l.lop_dich_id AND e.status = 'active')))
      WHERE c.id IN (SELECT value FROM json_each(?1)) GROUP BY c.id`)
     .all(JSON.stringify(lopIds), String(nguonId), homNay) as any[]).map((r) => [r.id as number, { ma: r.ma, n: Number(r.n), k: Number(r.k), tuan: (JSON.parse(r.tuan ?? '[]') as string[]).sort(), hv: JSON.parse((Number(r.n) ? r.hv_cho : r.hv_vao) ?? '[]'), khongToi: !!r.khong_toi, daDoc: !!r.da_doc }]));
 }

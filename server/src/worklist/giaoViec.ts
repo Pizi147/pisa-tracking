@@ -16,6 +16,7 @@
  */
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
+import type { LoaiNhanTin } from '../classes/lienPhongBan.ts';
 import { PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, loaiBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, ngayNgan, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, nhomChuyenLopCua, anQuaHan30, quaHanBaoPh, tenViec, laChoXuLy, hanThucHienTuMoc, nhanDotNgan } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, loadPrincipal, phanCongDangHoatDong, type Principal } from '../permissions.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi, notFound, nowIso } from '../util.ts';
@@ -23,7 +24,7 @@ import { demoToday, gioNay, nowNghiepVu } from '../demoConfig.ts';
 import { datGioHan, gioHan, gioHanLo, gioMoiCua, hanKemGio, hanTin } from './hanGio.ts';
 import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { notify, notifyLo, nguoiVaiCuaChiNhanh, quanLyCuaChiNhanh, writeAudit, type NhomTin, type TinMoi } from '../platform/audit.ts';
-import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
+import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import { laNangCap, nguoiLam, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
@@ -41,7 +42,7 @@ import type { WorkItem } from './mywork.ts';
 import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, nguoiNhanTuDong } from './nguoiNhan.ts';
 import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
-import { BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, tenBaoPh, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, tenMon, tuanLich } from '../../../shared/domain/index.ts';
+import { BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, tenBaoPh, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, tenMon, tuanLich, TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
 import { BANG_KHUNG, CN_KHUNG, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
 import { dongMacDinh } from './dongMacDinh.ts';
 import { chuCuaLan, lanCuaViecXong, quyenMoTaLan, suaMoTaLan } from '../yThuc/xuLy.ts';
@@ -390,7 +391,7 @@ function docViecNhanTin(id: number): Viec {
   const luat = r.nguoi_luat ?? headCua(branchId);
   const macDinh = luat ? [luat] : [];
   const pt: number | null = r.pt_con ?? null;
-  const tieuDe = `Nhận thông tin · ${r.loai === 'doi_gv' ? 'Đổi GV' : 'Chuyển lớp'} · ${r.lop_code}`;
+  const tieuDe = `${TEN_VIEC_NHAN_TIN[r.loai as LoaiNhanTin]} · ${r.lop_code}`;
   return { loai: 'nhan_tin', id, row: r, studentId: null, tenEm: r.lop_code, tvv: null, gvcn: null, branchId, mo: r.trang_thai === 'mo', tieuDe, pt, macDinh, phuTrach: pt ? [pt] : macDinh };
 }
 
@@ -938,13 +939,14 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
   notifyLo(tin);
   return ra;
 }
+const khungSua = (ms: number) => Math.floor(ms / 1_800_000);
 /**
  * Chủ SP 09/12 trưa (PTA #2817): sửa việc ĐÃ XONG / bỏ hoàn thành → chuông người theo dõi + người giữ việc (trừ người sửa): "A đã sửa <mục> · <việc>".
  * Cùng người sửa cùng việc trong một khung 30 phút → MỘT chuông (khoá `gv:…:sua:{người}:{khung}` — `notifyLo` cập nhật chữ, đưa lên đầu, về chưa đọc).
  * ponytail: khung 30 phút theo đồng hồ (không trượt) — sửa lúc :29 rồi :31 thành hai chuông; đủ để không dội chuông khi sửa nhiều ô.
  */
 export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
-  const khoa = `${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, dau = `${p.fullName ?? 'Ai đó'} đã `;
+  const khoa = `${p.userId}:${khungSua(Date.now())}`, dau = `${p.fullName ?? 'Ai đó'} đã `;
   /* S8 (PTA 09/12): chuông gộp GIỮ đủ việc đã làm trong khung — "A đã sửa kết quả, bỏ hoàn thành · việc" (trước: chữ mới đè chữ cũ). MỘT câu đọc. */
   const cu = (db().prepare(`SELECT title FROM notifications WHERE dedup_key = ? ORDER BY id DESC LIMIT 1`).get(`gv:${v.loai}:${v.id}:sua:${khoa}`) as { title: string } | undefined)?.title;
   const duoi = ` · ${v.tieuDe}`;
@@ -954,15 +956,19 @@ export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
     studentId: v.studentId, them: [...v.phuTrach, ...themMacDinh(v)], phuTrach: v.phuTrach }], p.userId).get(v.id) ?? new Set();
 }
 /** Agent PR-38c · Cần thiết 5 (PTA 16/12): Hoàn tác thao tác vừa báo bằng {@link baoSuaXong} → thu hồi `muc` khỏi chuông gộp của người đó (còn mục khác thì
- *  chỉ bỏ mục này, hết mục thì xoá chuông). Khoá theo chỉ mục `dedup_key` (GLOB tiền tố). */
-export function thuSuaXong(v: Viec, p: Principal, muc: string): void {
-  const dau = `${p.fullName ?? 'Ai đó'} đã `, duoi = ` · ${v.tieuDe}`;
-  for (const r of db().prepare(`SELECT id, title FROM notifications WHERE dedup_key GLOB ?`).all(`gv:${v.loai}:${v.id}:sua:${p.userId}:*`) as { id: number; title: string }[]) {
+ *  chỉ bỏ mục này, hết mục thì xoá chuông). Khoá theo chỉ mục `dedup_key` (GLOB tiền tố).
+ *  N401 ⑪: có `luc` = chỉ khung của lượt lúc đó, chỉ tin CHƯA ĐỌC. Trả người có tin vừa rút. */
+export function thuSuaXong(v: Viec, p: Pick<Principal, 'userId' | 'fullName'>, muc: string, luc?: string): number[] {
+  const dau = `${p.fullName ?? 'Ai đó'} đã `, duoi = ` · ${v.tieuDe}`, da: number[] = [];
+  for (const r of db().prepare(`SELECT id, title, user_id FROM notifications WHERE dedup_key GLOB ?${luc ? ' AND read_at IS NULL' : ''}`)
+    .all(`gv:${v.loai}:${v.id}:sua:${p.userId}:${luc ? khungSua(Date.parse(luc)) : '*'}`) as { id: number; title: string; user_id: number }[]) {
     if (!r.title.startsWith(dau) || !r.title.endsWith(duoi)) continue;
+    da.push(r.user_id);
     const ds = r.title.slice(dau.length, -duoi.length).split(', ').filter((x) => x !== muc);
     if (ds.length) db().prepare('UPDATE notifications SET title = ? WHERE id = ?').run(`${dau}${ds.join(', ')}${duoi}`, r.id);
     else db().prepare('DELETE FROM notifications WHERE id = ?').run(r.id);
   }
+  return da;
 }
 /** Việc đã xong (khung: dòng đã đóng; việc có nút Hoàn thành: đã bấm). */
 export const daXong = (v: Viec): boolean => !v.mo || laXong(v);
@@ -1117,7 +1123,7 @@ export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { us
     ghiLan(loai, id, 'phu_trach', v.pt, moi, p.userId);
     const aid = writeAudit({ actorUserId: p.userId, action: moi === null ? 'giao_viec.mac_dinh' : 'giao_viec.giao', entityType: bang, entityId: id,
       entityLabel: v.tieuDe, before: { phuTrach: v.pt }, after: { phuTrach: moi } });
-    const tenMoi = moi === null ? 'theo luật' : (db().prepare('SELECT full_name FROM users WHERE id = ?').get(moi) as any)?.full_name ?? '';
+    const tenMoi = moi === null ? 'theo luật' : tenNguoi(moi);
     const daBao = v.mo ? baoTheoDoi(loai, id, p.userId, { suKien: 'giao', tay: moi !== null, tieuDe: v.tieuDe, chiTiet: `Phụ trách: ${tenMoi}`, khoa: aid, studentId: v.studentId, them: themMacDinh(v) })
       : baoSuaXong(v, p, `đổi phụ trách: ${tenMoi}`);   // chủ SP 09/12 chiều: việc đã xong — chuông "A đã sửa" gộp 30 phút
     /* (10) người vừa NHẬN (theo luật khi về mặc định) và người vừa MẤT việc — mỗi người một tin, không trùng tin theo dõi, không gửi chính người làm. */
@@ -1144,6 +1150,19 @@ function baoHeadChotHo(p: Principal, v: ReturnType<typeof docViec>, loai: LoaiGi
   } else db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ? AND read_at IS NULL').run(head, khoa);
 }
 
+const tenNguoi = (id: number): string => (db().prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? '';
+/**
+ * N401 ⑪: gỡ tin CHƯA ĐỌC của đúng lượt đổi người `g` (khoá mang id nhật ký của lượt; việc đã xong: mục trong tin gộp "A đã sửa"). Trả người vừa được gỡ — họ chưa biết lượt đó
+ * nên không cần tin nào nữa. Mỗi lượt ghi một bản đảo + một dòng nhật ký, nên lượt thứ n từ cuối của bên này là lượt thứ n từ cuối của bên kia. Gọi TRƯỚC khi ghi nhật ký hoàn tác.
+ */
+function goTinLuot(v: Viec, g: BanGhiDao): Set<number> {
+  const k = (db().prepare(`SELECT ? || id AS k FROM audit_logs WHERE entity_type = ? AND action IN ('giao_viec.giao', 'giao_viec.mac_dinh') AND entity_id = ? ORDER BY id DESC
+      LIMIT 1 OFFSET (SELECT COUNT(*) FROM ghi_dao WHERE loai = ? AND bang = ? AND doi_tuong_id = ? AND id > ?)`).get(`gv:${v.loai}:${v.id}:giao:`, g.bang, v.id, g.loai, g.bang, v.id, g.id) as { k: string } | undefined)?.k;
+  const da = k ? (db().prepare(`DELETE FROM notifications WHERE (dedup_key = ?1 OR (dedup_key > ?1 || ':' AND dedup_key < ?1 || ';')) AND read_at IS NULL RETURNING user_id`).all(k) as { user_id: number }[]).map((r) => r.user_id) : [];
+  if (!v.mo && g.nguoi) da.push(...thuSuaXong(v, { userId: g.nguoi, fullName: tenNguoi(g.nguoi) }, `đổi phụ trách: ${v.pt === null ? 'theo luật' : tenNguoi(v.pt)}`, g.luc));
+  return new Set(da);
+}
+
 /** Hoàn tác lần đổi người gần nhất (người đã đổi, hoặc người đổi được) — 409 khi sau đó đã có thay đổi. */
 export function hoanTacGiao(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoViec | { ok: true } {
   const v = docViec(loai, id);
@@ -1153,14 +1172,14 @@ export function hoanTacGiao(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
   if (!coTheDoiNguoi(p, v) && !laNguoiGiao(p, { giao_boi: g.nguoi })) throw forbidden('Chỉ người đã đổi, Head, Quản trị hoặc CX hoàn tác được.');
   tx(() => {
     daoLai(db(), g, p.userId);
-    const sau = docViec(loai, id);
+    const sau = docViec(loai, id), chuaBiet = goTinLuot(v, g);
     baoHeadChotHo(p, sau, loai, id, sau.pt);
     ghiLan(loai, id, 'phu_trach', v.pt, sau.pt, p.userId);
     const aid = writeAudit({ actorUserId: p.userId, action: 'giao_viec.hoan_tac', entityType: BANG[loai], entityId: id, entityLabel: v.tieuDe,
       before: { phuTrach: v.pt }, after: { phuTrach: sau.pt } });
-    /* (10) người vừa mất việc (bị hoàn tác) + người nhận lại. */
-    tinRieng(sau.phuTrach.filter((u) => !v.phuTrach.includes(u)), p.userId, v, 'Việc về lại bạn', aid, 'viec');
-    tinRieng(v.phuTrach.filter((u) => !sau.phuTrach.includes(u)), p.userId, v, 'Đã hoàn tác giao việc', aid);
+    /* (10) người vừa mất việc (bị hoàn tác) + người nhận lại — trừ người chưa đọc tin của lượt vừa hoàn tác. */
+    tinRieng(sau.phuTrach.filter((u) => !v.phuTrach.includes(u) && !chuaBiet.has(u)), p.userId, v, 'Việc về lại bạn', aid, 'viec');
+    tinRieng(v.phuTrach.filter((u) => !sau.phuTrach.includes(u) && !chuaBiet.has(u)), p.userId, v, 'Đã hoàn tác giao việc', aid);
   });
   /* AU-2111 R1: đã đảo xong mà người làm không còn quyền xem khối → không trả 403 ngay sau thao tác thành công (như `boTheoDoi`). */
   try { return xemGiaoViec(p, loai, id); } catch { return { ok: true }; }
@@ -2765,7 +2784,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
     })();
     return { ...chung, studentId: null, studentName: `${ten} · ${r.nhan}`, classId: r.bl, classCode: r.nhan, cn: r.pb ?? null, key: `nhan_tin:${r.id}`, group: 'nhan_tin',
       urgency: urgencyOf(han, today), count: r.so_lan, contextLabel: [ten, ct].filter(Boolean).join(' · '),
-      reason: 'Xem thông tin để xếp lịch rồi bấm Xác nhận đã nhận', tieuDe: `Nhận thông tin · ${ten} · ${r.nhan}`, phu: ten, actionLabel: 'Xác nhận',
+      reason: 'Xem thông tin để xếp lịch rồi bấm Xác nhận đã nhận', tieuDe: `${TEN_VIEC_NHAN_TIN[r.kind as LoaiNhanTin]} · ${r.nhan}`, phu: ten, actionLabel: 'Xác nhận',
       href: `/cong-viec?viec=nhan_tin:${r.id}`, due: han, statusLabel: CHUA_HT, viecId: r.id };
   }
   if (r.loai === 'bao_ph') {
@@ -3114,7 +3133,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     if (loai === 'nhan_tin') {
       /* LPB-0: việc của lớp — người theo luật chốt lúc sinh (một người). */
       tt = r.nt_tt; han = r.nt_han; luc = r.nt_luc; r.class_code = r.nt_lop; r.full_name = null;
-      tieuDe = `Nhận thông tin · ${r.nt_loai === 'doi_gv' ? 'Đổi GV' : 'Chuyển lớp'} · ${r.nt_lop}`; nhan = tt === 'xong' ? DA_HT : tt === 'bo' ? 'Đã đóng' : CHUA_HT;
+      tieuDe = `${TEN_VIEC_NHAN_TIN[r.nt_loai as LoaiNhanTin]} · ${r.nt_lop}`; nhan = tt === 'xong' ? DA_HT : tt === 'bo' ? 'Đã đóng' : CHUA_HT;
       ptLuat = r.nt_nl_ten ?? 'BPXL chi nhánh'; luatLaToi = r.nt_nl === p.userId;
     } else if (loai === 'bao_ph') {
       tt = r.b_tt; han = tt === 'mo' ? hanBaoPhHieuLuc(r.b_han, r.b_loai, khoangTuSuKien(r.b_dung), r.b_hc) : r.b_hc ?? r.b_han; luc = tt === 'bo' ? r.b_bo : r.b_xong;

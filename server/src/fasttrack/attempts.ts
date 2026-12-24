@@ -2550,7 +2550,7 @@ function luuDiem(
   if (lopKetThuc) path = 'override';
   const assessed = assessedSkillOf(skill);
   let scheduleRow = ensureSkillRows(attemptId).find((r) => r.skill === assessed)!;
-  if (!scheduleRow.required) {
+  if (!scheduleRow?.required) {   // không có dòng: lượt của chương trình không có kỹ năng này (Pre FOU chỉ `tong_hop`)
     throw loi(400, 'Kỹ năng {x} không nằm trong phạm vi yêu cầu của đợt này.', { x: tenMon(null, assessed) });
   }
   if (scheduleRow.bo_task === skill) throw loi(400, 'HV không học {o} — ô này không nhập điểm (Writing = task HV học).', { o: ENTRY_SKILL_SHORT[skill as EntrySkill] });   // P8 (N13)
