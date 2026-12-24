@@ -66,13 +66,14 @@ export const BacYt = ({ nhan, day, onMo }: { nhan: string; day?: string; onMo: (
   <button type="button" className="hs-tu text-[color:var(--text)]" title={day} aria-label={t('Xem lần xử lý · {nhan}', { nhan })} onClick={(e) => { e.stopPropagation(); onMo(); }}>{nhan}</button>
 );
 
-/** Một dòng. `tom` có thì bấm dòng (Enter, Space) bung Tuyến ngay dưới, `cuoi` = nút bên phải; `cu` = lớp / lộ trình cũ (tên nhạt). */
-export function DongYtHv({ tom = null, cuoi, vua, cu, children }: { tom?: TomTuyen | null; cuoi?: ReactNode; vua?: boolean; cu?: boolean; children: ReactNode }) {
+/** Một dòng. `tom` có thì bấm dòng (Enter, Space) bung Tuyến ngay dưới; `onMo` (N423) = bấm chuột vào đâu trên dòng cũng mở, bàn phím dùng nút trong dòng; `cuoi` = nút bên phải; `cu` = lớp / lộ trình cũ (tên nhạt). */
+export function DongYtHv({ tom = null, onMo, cuoi, vua, cu, children }: { tom?: TomTuyen | null; onMo?: () => void; cuoi?: ReactNode; vua?: boolean; cu?: boolean; children: ReactNode }) {
   const [mo, setMo] = useState(false);
   const bat = (e: MouseEvent | KeyboardEvent) => { if (!tom || tuNut(e)) return; if ('key' in e) { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); } setMo((x) => !x); };
+  const moDong = onMo && ((e: MouseEvent) => { if (!tuNut(e) && !window.getSelection()?.toString()) onMo(); });   // đang bôi chữ để chép thì không mở
   return (
     <li className="hs-yt-d" data-vua={vua || undefined} data-cu={cu || undefined}>
-      <div className="hs-yt-o" role={tom ? 'button' : undefined} tabIndex={tom ? 0 : undefined} aria-expanded={tom ? mo : undefined} onClick={bat} onKeyDown={bat}>
+      <div className="hs-yt-o" data-bam={onMo ? '' : undefined} role={tom ? 'button' : undefined} tabIndex={tom ? 0 : undefined} aria-expanded={tom ? mo : undefined} onClick={moDong ?? bat} onKeyDown={bat}>
         {children}
         {(cuoi || tom) && <span className="hs-yt-cuoi">{cuoi}{tom && CHEV(mo)}</span>}
       </div>

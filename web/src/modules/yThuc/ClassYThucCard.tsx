@@ -337,7 +337,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     }
     const b = x.baoPh;
     return { key: `x${x.id}`, ngay: x.ngay, cu: x.trongChuoi === false ? rows.flatMap((y) => (y.loai === 'vi-pham' && x.viPhamIds.includes(y.id) && y.lopCu ? [y.lopCu] : []))[0] ?? '' : undefined,
-      viPham: <span className="text-[13px] font-medium">{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds, undefined, vpm).map((v) => v.nhom || v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</span>,
+      viPham: <button type="button" className={NUT_LS} title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds, undefined, vpm).map((v) => v.nhom || v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>,
       /* v42 a8 (PTA chốt): Kết quả lần xử lý = "RP2 · 21/11" — link mở lần xử lý (tuyến, N238); đã thu hồi: `DaThuHoi` (N313 ②). */
       daXuLy: x.status === 'thu_hoi' ? <DaThuHoi onMo={() => xemXl(x.id)} khoiPhuc={x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />} />
         : <span className="flex flex-wrap items-center"><span><button type="button" className="link appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-semibold max-sm:min-h-11" onClick={() => xemXl(x.id)}>{tenBac(x.nhan)} · {ngayNgan(x.ngay).slice(0, 5)}</button>{x.soTep ? <span className="text-dim"> · {t('{soTep} tệp', { soTep: x.soTep })}</span> : null}</span>{x.ketQuaHop && <KetQuaHopDong kq={x.ketQuaHop} />}</span>,

@@ -258,10 +258,10 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
     );
     const lan = x.baoPh?.lan;
     return (
-      <DongYtHv key={`x${x.id}`} cu={cu}>
+      <DongYtHv key={`x${x.id}`} cu={cu} onMo={() => xemXl(x.id)}>
         {oNgay(x, x.viPhamIds.map((id) => lopVp.get(id)).find(Boolean) ?? '')}
         <span className="hs-yt-hai">
-          <button type="button" className="hs-yt-vp" title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => nhomVpCua.get(v.id) ?? v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>
+          <button type="button" className="hs-yt-vp hs-tu" title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => nhomVpCua.get(v.id) ?? v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>
           {x.ketQuaHop && <em><KetQuaHopDong kq={x.ketQuaHop} /></em>}
           {lan?.noiDung && <em>{t('Kết quả: {x}', { x: lan.noiDung })}</em>}
         </span>
