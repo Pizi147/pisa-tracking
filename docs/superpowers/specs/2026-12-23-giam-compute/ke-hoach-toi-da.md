@@ -92,6 +92,8 @@ Gói dòng cho `attempts.ts` 115, 118, `cases.ts` 3123, `baoCaoPh.ts` 324 (hàm 
 
 ### Việc 4 · Không có gì đổi thì không gửi lại
 
+**HOÃN (PTA 24/12, chờ chủ SP xác nhận).** Đo sau Đợt 20: lợi trần 0,7 đến 1,3 credit một ngày, đổi lại dễ hiện số cũ (số đo và bốn rủi ro: `ban-giao-dot-21c.md`). Chỉ xem lại khi log 24 giờ sau khi Đợt 20, 21 lên bản chính cho thấy lượt mở lại khi chưa ai lưu còn tốn trên 400 s một ngày; khi đó phải tăng số ở mọi giao dịch, không chỉ lần ghi đầu.
+
 Mỗi lần có người lưu, một số phiên bản tăng lên. Web gửi kèm số của bản đang giữ; máy chủ thấy không đổi thì trả "không đổi" sau một lượt mạng, không đọc gì thêm.
 
 - **Tăng số:** ở `db.ts`, lần ghi đầu tiên của mỗi lời gọi (trừ `demo_sessions` và `moc_he_thong`), dòng mới trong `moc_he_thong`. Trong giao dịch thì tăng cùng giao dịch; ngoài giao dịch thì tăng sau câu ghi và trước khi trả lời. Không dùng `luiMocQuetSauGhi`: nó chạy sau khi đã trả lời, web có thể nhận nhầm bản cũ.
