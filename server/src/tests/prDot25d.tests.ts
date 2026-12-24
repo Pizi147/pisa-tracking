@@ -3,6 +3,7 @@
  * Tên trong ca là tên giả.
  */
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -21,6 +22,35 @@ async function napWeb(tep: string): Promise<any> {
   fs.rmSync(path.dirname(ra), { recursive: true, force: true });
   return m;
 }
+
+/** Vẽ `DanhSachViec` thật ra HTML (cách của `scripts/kiem-khuon-panel.mjs`). */
+async function napDanhSach(): Promise<(props: any) => string> {
+  const { build } = await import('esbuild' as string);
+  const phien = path.join(GOC, 'web/src/lib/session.tsx');
+  const goi = await build({
+    stdin: { resolveDir: path.join(GOC, 'web/src'), loader: 'tsx', contents: `
+      import { renderToStaticMarkup } from 'react-dom/server';
+      import { MemoryRouter } from 'react-router-dom';
+      import { SessionCtx } from './lib/session.tsx';
+      import { DanhSachViec } from './modules/congViec/DanhSachViec.tsx';
+      export const ve = (p) => renderToStaticMarkup(<MemoryRouter><SessionCtx.Provider value={{ session: { user: { id: 7, fullName: 'Người Xem' } } }}><DanhSachViec {...p} /></SessionCtx.Provider></MemoryRouter>);` },
+    bundle: true, write: false, platform: 'node', external: ['react', 'react-dom'], format: 'cjs', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}', 'process.env.NODE_ENV': '"production"' },
+    loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.woff2': 'empty' }, alias: { '@shared': path.join(GOC, 'shared') },
+    plugins: [{ name: 'phien', setup: (b: any) => b.onLoad({ filter: /lib[\\/]session\.tsx$/ }, () => ({ loader: 'tsx', contents: `${fs.readFileSync(phien, 'utf8')}\nexport { SessionCtx };`, resolveDir: path.dirname(phien) })) }],
+  });
+  const can = createRequire(path.join(GOC, 'package.json')), kho = { getItem: () => null, setItem() {}, removeItem() {} }, g = globalThis as any;
+  const cu = [g.localStorage, g.sessionStorage], moiTruong = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';   // React bản chạy thật: không cảnh báo useLayoutEffect
+  g.localStorage ??= kho; g.sessionStorage ??= kho;
+  const R = can('react'), goc = R.useSyncExternalStore;
+  R.useSyncExternalStore = (a: any, b: any, c: any) => goc(a, b, c ?? b);
+  const m = { exports: {} as any };
+  new Function('require', 'module', 'exports', goi.outputFiles[0].text)(can, m, m.exports);
+  [g.localStorage, g.sessionStorage] = cu;
+  if (moiTruong === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = moiTruong;
+  return m.exports.ve;
+}
+const chuCua = (html: string) => html.replace(/<span[^>]*sr-only[^>]*>[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
 export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; TODAY: string; addDays: (d: string, n: number) => string }) {
   const { check, assert, conn, TODAY, addDays } = t;
@@ -138,5 +168,71 @@ export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; 
   check('D25d-2e · trang Công việc: gộp ở cả hai chỗ trả về của danh sách; việc trong nhóm không hiện lại ở phần đã xong', () => {
     const m = fs.readFileSync(path.join(GOC, 'web/src/modules/congViec/HoTroHocVienTab.tsx'), 'utf8');
     nhu([(m.match(/items: xepMuc\(/g) ?? []).length, /const coSan = new Set\(mucs\.flatMap\(\(m\) => phang\(m\.items\)/.test(m)], [2, true], 'mã trang');
+  });
+
+  /* ------------------------------------------------------------------ Việc 3 · dòng nhóm trên màn */
+  const ve = await napDanhSach(), { nhomDangXo, datNhomXo } = await napWeb('vuaXong.ts');
+  const trong = (ds: any[], xong: string[] = [], o: any = {}) => {
+    const muc = o.muc ?? d.chiaMoiViec(ds, TODAY)[0].key;
+    const dv = d.donViDem(ds.filter((x) => !xong.includes(x.key)));
+    return ve({ muc: [{ key: muc, label: 'Mục', items: o.goc ? ds : xepDeHien(ds, TODAY, new Set(xong), new Map(ds.map((x, i) => [x.key, i]))) }], dem: new Map([[muc, { n: dv.length, quaHan: 0, ganHan: 0 }]]), soHien: 10, onOpen() {}, chon: o.chon ?? null, xong: new Set(xong),
+      moTrang: () => false, moCaDong, theoDoi: () => false, coPt: o.coPt, moHet: o.moHet, nhomXo: { mo: () => !!o.xo, dat() {} } }) as string;
+  };
+  /** Từng dòng trên màn: khoá · chữ · mã. */
+  const dongVe = (html: string) => html.split(/(?=<div data-hd="cv-dong")/).slice(1).map((x) => ({ khoa: /data-khoa="([^"]*)"/.exec(x)![1], html: x.split('</li>')[0].split('<ul')[0], chu: chuCua(x.split('</li>')[0].split('<ul')[0]) }));
+  const ba = [ph('a', { phu: 'Vi phạm · RP1', bac: 'RP1', soLanThu: 2 }), ph('b', { phu: 'Vi phạm · WL2', bac: 'WL2' }), ph('c', { phu: 'Vi phạm · RP1', bac: 'RP1', choGvSua: true, statusLabel: 'Chờ GV sửa' })];
+  check('D25d-3a · nhóm gập: một dòng "3 HV" chỉ ghi phần chung, một nút duy nhất có aria-expanded, không ô đổi người, không kiểu dòng tên việc', () => {
+    const [r, ...het] = dongVe(trong(ba.map((x) => ({ ...x, doiNguoi: { loai: 'bao_ph', khoa: x.key } })), [], { coPt: true }));
+    assert(het.length === 0 && /MB FT 01 3 HV Trao đổi với PH Vi phạm Người Xem/.test(r.chu), r.chu);
+    assert(!/RP|WL2|Chuyển lớp|Chưa liên hệ|Chờ GV sửa|HV a/.test(r.chu), `phần riêng lên dòng nhóm: ${r.chu}`);
+    nhu([(r.html.match(/<button/g) ?? []).length, /aria-expanded="false"/.test(r.html), /cvA-tv|<select|<input/.test(r.html)], [1, true, false], 'nút');
+  });
+  check('D25d-3b · nhóm xổ: mỗi HV một dòng, đủ phần riêng như dòng hôm nay, không lặp phần đã ghi ở dòng nhóm; dòng HV đang mở được tô', () => {
+    const [nhom, a, b, c, ...het] = dongVe(trong(ba, [], { xo: true, chon: 'b' }));
+    nhu([/aria-expanded="true"/.test(nhom.html), a.khoa, b.khoa, c.khoa, het.length], [true, 'a', 'b', 'c', 0], 'dòng');
+    assert(/HV a.*RP 1\.1 · Chưa liên hệ được · lần 2/.test(a.chu) && /HV b.*WL2/.test(b.chu) && /HV c.*Chờ GV sửa/.test(c.chu), [a, b, c].map((x) => x.chu).join(' | '));
+    assert(![a, b, c].some((x) => /Trao đổi với PH|Vi phạm/.test(x.chu)), 'lặp chữ của dòng nhóm');
+    nhu([nhom, a, b, c].map((x) => /dang-chon/.test(x.html) && /aria-current/.test(x.html)), [false, false, true, false], 'đang mở');
+  });
+  check('D25d-3c · một HV hai việc: "1 HV · 2 việc"; một HV vừa xong: số chỉ đếm HV còn lại, dòng xong nền xanh ở cuối nhóm', () => {
+    assert(/1 HV · 2 việc/.test(dongVe(trong([ph('a'), ph('b', { studentId: 97 })]))[0].chu), 'một HV hai việc');
+    const ds = dongVe(trong(ba, ['a'], { xo: true }));
+    assert(/ 2 HV /.test(ds[0].chu) && ds.map((x) => x.khoa).slice(1).join('') === 'bca' && /cvA-o-lai/.test(ds[3].html) && !/cvA-o-lai/.test(ds[0].html + ds[1].html), ds.map((x) => x.chu).join(' | '));
+  });
+  check('D25d-3d · "Xem thêm" đếm một nhóm là một dòng', () => {
+    const le = Array.from({ length: 11 }, (_, i) => ph(String.fromCharCode(200 + i), { classId: 100 + i }));
+    const html = trong([...ba, ...le]);
+    nhu([dongVe(html).length, /Xem thêm (\d+) dòng/.exec(html)?.[1]], [10, '2'], 'dòng');
+  });
+  check('D25d-3e · seed, mọi người: chữ ở đầu mục giống hệt trước khi gộp (cả khi có HV vừa xong); mọi chữ của dòng việc cũ còn ở dòng nhóm hoặc dòng HV', () => {
+    let soMuc = 0, soNhom = 0;
+    for (const { id } of conn.prepare(`SELECT id FROM users WHERE status = 'active' AND deleted_at IS NULL`).all() as { id: number }[]) {
+      let dong: any[];
+      try { xoaNho(); dong = (myWork(loadPrincipal(id), {}) as any).dong ?? []; } catch { continue; }
+      for (const m of [...d.chiaMoiViec(d.dongTab(dong), TODAY), ...d.chiaMucTab(d.dongTab(dong))] as any[]) {
+        const nhomCo = gop(m.items).filter((x) => x.gopHien);
+        if (!nhomCo.length) continue;
+        soMuc++;
+        const dau = (h: string) => chuCua(/<h2[\s\S]*?<\/h2>/.exec(h)![0]);
+        for (const xong of [[], [nhomCo[0].con[0].key]]) nhu(dau(trong(m.items, xong, { muc: m.key, xo: true })), dau(trong(m.items, xong, { muc: m.key, goc: true })), `người ${id}, ${m.key}`);
+        const cu = new Map(dongVe(trong(m.items, [], { muc: m.key, goc: true, coPt: true })).map((x) => [x.khoa, x]));
+        const moi = dongVe(trong(m.items, [], { muc: m.key, xo: true, coPt: true }));
+        moi.forEach((x, i) => { if (!x.khoa.startsWith('hien:')) return;
+          soNhom++;
+          for (let j = i + 1; j <= i + nhomCo.find((g) => g.key === x.khoa.replace(/&amp;/g, '&').replace(/&#x27;/g, "'"))!.con.length && j < moi.length; j++) {
+            const c = cu.get(moi[j].khoa); if (!c) continue;   // sau "Xem thêm"
+            const con = `${x.chu} ${moi[j].chu}`, thieu = c.chu.split(/ · | /).filter((w) => !con.includes(w));
+            nhu(thieu, [], `người ${id}, ${m.key}: "${c.chu}" → "${x.chu}" + "${moi[j].chu}"`);
+          } });
+      }
+    }
+    assert(soMuc > 0 && soNhom > 0, 'seed phải có nhóm');
+  });
+  check('D25d-3f · nhóm đang xổ: bấm xổ / gập nhớ theo nhóm; đang tìm thì xổ sẵn, gập lúc tìm không đổi lựa chọn lúc thường', () => {
+    let s: ReadonlySet<string> = new Set();
+    const xem = () => [nhomDangXo(s, 'g', false), nhomDangXo(s, 'g', true), nhomDangXo(s, 'khac', false)];
+    const ra = [xem()];
+    for (const [mo, tim] of [[true, false], [false, true], [false, false], [true, true]] as const) { s = datNhomXo(s, 'g', mo, tim); ra.push(xem()); }
+    nhu(ra, [[false, true, false], [true, true, false], [true, false, false], [false, false, false], [false, true, false]], 'xổ');
   });
 }

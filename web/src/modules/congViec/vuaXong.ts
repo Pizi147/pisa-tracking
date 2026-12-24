@@ -28,6 +28,15 @@ export function xepDeHien<T extends ViecGopDuoc>(items: readonly T[], homNay: st
   return [...ra.filter((x) => !xong.has(x.key)), ...ra.filter((x) => xong.has(x.key))];
 }
 
+/** N409: nhóm "n HV" nào đang xổ. Bình thường nhớ nhóm người dùng MỞ; đang tìm thì nhóm xổ sẵn nên nhớ nhóm người dùng GẬP (`tim:`). */
+export const nhomDangXo = (s: ReadonlySet<string>, k: string, dangTim: boolean): boolean => s.has(dangTim ? `tim:${k}` : k) !== dangTim;
+export const datNhomXo = (s: ReadonlySet<string>, k: string, mo: boolean, dangTim: boolean): ReadonlySet<string> => {
+  if (nhomDangXo(s, k, dangTim) === mo) return s;
+  const ra = new Set(s), khoa = dangTim ? `tim:${k}` : k;
+  if (!ra.delete(khoa)) ra.add(khoa);
+  return ra;
+};
+
 type Muc<T> = { key: string; label: string; items: T[]; quaHan: number };
 /**
  * Mục đang vẽ = việc chưa xong (`mucs`, giữ nguyên thứ tự) + việc đã xong (`ganDay`) ở cuối.

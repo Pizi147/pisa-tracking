@@ -295,7 +295,8 @@ export function gopDeHien<T extends ViecGopDuoc>(items: readonly T[], nhan: (gro
     const chay = chua.filter((x) => !x.choGvSua);
     const som = [...(chay.length ? chay : chua)].sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || (a.gio ?? '99').localeCompare(b.gio ?? '99'))[0];
     const con = [...chua, ...nhom.filter((x) => xong.has(x.key))].map((x) => conCua(x));
-    return [{ ...dongNhom(chung, chua, con, k, nhan(it.group)), due: som.due, gio: som.gio, gopHien: true }];
+    return [{ ...dongNhom(chung, chua, con, k, nhan(it.group)), due: som.due, gio: som.gio, gopHien: true,
+      sos: chung.sos, kyNang: nhom.every((x) => `${x.kyNang}` === `${it.kyNang}`) ? it.kyNang : undefined }];   // mức SOS, kỹ năng: giống hết mới lên dòng nhóm (không mức cao nhất, không hợp)
   });
 }
 
