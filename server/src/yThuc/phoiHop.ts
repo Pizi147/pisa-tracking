@@ -28,7 +28,7 @@ import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireView
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh } from './baoPhTvv.ts';
 import { CON_LAM, baoTheoDoi, conLam, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
-import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, giuChinhSos, goTinTuXongSos, khepLuotCu, LUOT_MOCK_TRUOC } from './sosCha.ts';
+import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, giuChinhSos, goTinTuXongSos, goTuXongSos, khepLuotCu, LUOT_MOCK_TRUOC } from './sosCha.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 
 /**
@@ -222,6 +222,9 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
     } else if (want.length && chon.status === 'removed' && COORDINATION_SYNC_REVIVE_REASONS.includes(chon.remove_reason_code)) { hoiDong(chon.id, now); revived = 1; }
     else if (!want.length && chon?.status === 'pending') { rutDong(chon.id, now); removed = 1; }
   } else {
+    /* Bước cũ rút rồi bước mới mới có việc: giữa hai lúc đó trigger đếm 0 việc con, khép việc chính và N284 không mở lại → cuối hàm gỡ. Chỉ hỏi khi có bước sẽ đổi trạng thái. */
+    const dangMo = existing.some((r) => r.status !== 'done' && (r.status === 'pending') !== want.includes(r.kind))
+      && !db().prepare('SELECT 1 FROM viec_sos_cha WHERE attempt_id = ? AND xong_luc IS NOT NULL').get(attempt.id);
     for (const row of existing) {
       if (row.preset === 1 && row.status === 'pending' && !want.includes(row.kind) && !laChonBuoc(row.kind)) {   // N434 Q3: dòng chọn chờ duyệt đóng theo thẻ
         rutDong(row.id, now);
@@ -236,6 +239,7 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
     const thieu = want.filter((k) => !existing.some((r) => r.kind === k && !(r.custom_name ?? '').length));
     const chay = sinhBuoc(attempt, sosLevel, { bo: boThiGan(attempt.id, thieu), coSan: existing });
     added = thieu.length; revived = chay.filter((id) => existing.some((r) => r.id === id)).length;
+    if (dangMo && (removed || revived)) goTuXongSos(attempt.id);
   }
   if (!existing.length && added) dongViecLuotCu(attempt);   // N273 c9 + N331: lượt SOS mới mở → việc chính + việc chưa làm của lượt cũ khép "Thay bởi MTn"
   if (added || revived || removed) {
