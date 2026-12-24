@@ -39,25 +39,25 @@ body.ss{margin:0;background:#f3f5f9;color:#141a2b;font:400 15px/1.5 'Be Vietnam 
 .khu-dau p{margin:0;color:#4a5369}
 .khu-ly{margin:6px 0 0;max-width:110ch}
 .luoi{display:grid;grid-template-columns:repeat(var(--so),minmax(0,1fr));gap:20px;margin-top:18px}
-.o{display:flex;flex-direction:column;min-width:0;position:relative}
+.ban-o{display:flex;flex-direction:column;min-width:0;position:relative}
 .o-anh{position:relative;display:block;width:100%;aspect-ratio:1440/900;border:1px solid #c6cddd;border-radius:8px;overflow:hidden;background:#fff;padding:0}
 .o-anh:hover{border-color:#273c8f}
 .o-anh img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .o-anh iframe{border:0;width:1440px;height:900px;transform-origin:0 0;pointer-events:none;position:absolute;left:0;top:0}
-.o.chon .o-anh{border:2px solid #273c8f;box-shadow:0 0 0 2px #c9d2f0}
+.ban-o.chon .o-anh{border:2px solid #273c8f;box-shadow:0 0 0 2px #c9d2f0}
 .o-ten{display:flex;align-items:baseline;gap:8px;margin-top:10px;font-weight:700}
 .o-ten small{font-size:13px;font-weight:500;color:#4a5369}
-.o.x .o-ten{color:#273c8f}
-.o ul{list-style:none;margin:6px 0 0;padding:0;font-size:14px;line-height:1.45}
-.o li{padding-left:18px;position:relative;margin-top:4px}
-.o li::before{position:absolute;left:0;font-weight:700}
-.o li.u::before{content:'+';color:#1c6b43}
-.o li.n::before{content:'−';color:#a3341f}
+.ban-o.x .o-ten{color:#273c8f}
+.ban-o ul{list-style:none;margin:6px 0 0;padding:0;font-size:14px;line-height:1.45}
+.ban-o li{padding-left:18px;position:relative;margin-top:4px}
+.ban-o li::before{position:absolute;left:0;font-weight:700}
+.ban-o li.u::before{content:'+';color:#1c6b43}
+.ban-o li.n::before{content:'−';color:#a3341f}
 .o-bam{font-size:14px;margin:8px 0 0;color:#3a4358}
 .o-bam b{color:#141a2b}
 .o-chan{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:12px}
-.o.chon .nut-chon{background:#273c8f;border-color:#273c8f;color:#fff}
-.o.tt .nut-tt{background:#eef1fa;border-color:#273c8f;color:#273c8f}
+.ban-o.chon .nut-chon{background:#273c8f;border-color:#273c8f;color:#fff}
+.ban-o.tt .nut-tt{background:#eef1fa;border-color:#273c8f;color:#273c8f}
 .khu-ghi{margin-top:16px;display:flex;align-items:center;gap:10px;font-size:14px}
 .khu-ghi input{flex:1;max-width:720px;height:36px;border:1px solid #6e7995;border-radius:8px;background:#f5f7fb;padding:0 12px;font:inherit;color:inherit}
 .bang-l{width:100%;border-collapse:collapse;margin-top:14px;background:#fff;border:1px solid #d9deea;border-radius:12px}
@@ -188,7 +188,7 @@ const CAU = [
   const ten = (k, m) => k.o[m]?.ten ? `${BAN[m]} · ${k.o[m].ten}` : BAN[m];
   const duong = (o) => 'index.html#' + o.h;
 
-  const oHtml = (k, m) => { const o = k.o[m]; return `<div class="o ${m}" data-o="${m}">
+  const oHtml = (k, m) => { const o = k.o[m]; return `<div class="ban-o ${m}" data-o="${m}">
     <button class="o-anh" data-to aria-label="Xem to ${e(ten(k, m))}"><img alt="" loading="lazy" src="anh/${k.k}-${m}.webp"></button>
     <div class="o-ten">${e(BAN[m])}<small>${e(o.ten || '')}</small></div>
     <ul>${(o.u || []).map((t) => `<li class="u">${e(t)}</li>`).join('')}${(o.n || []).map((t) => `<li class="n">${e(t)}</li>`).join('')}</ul>
@@ -213,7 +213,7 @@ const CAU = [
 
   /* ảnh chưa có (bản trong kho) thì nhúng khung sống, chỉ khi cuộn tới */
   const nhin = new IntersectionObserver((ds) => ds.forEach((d) => { if (!d.isIntersecting) return; nhin.unobserve(d.target);
-    const f = document.createElement('iframe'), k = KHU.find((x) => x.k === d.target.closest('.khu').dataset.k), o = k.o[d.target.closest('.o').dataset.o];
+    const f = document.createElement('iframe'), k = KHU.find((x) => x.k === d.target.closest('.khu').dataset.k), o = k.o[d.target.closest('.ban-o').dataset.o];
     f.src = duong(o) + '&gon=1'; f.tabIndex = -1; f.style.transform = `scale(${d.target.clientWidth / 1440})`; d.target.append(f); }), { rootMargin: '200px' });
   document.querySelectorAll('.o-anh img').forEach((i) => { const hong = () => { const c = i.parentNode; i.remove(); nhin.observe(c); }; i.complete && !i.naturalWidth && i.getAttribute('src') ? hong() : i.addEventListener('error', hong, { once: true }); });
 
@@ -224,7 +224,7 @@ const CAU = [
     CAU.forEach((c, i) => L.cau[i] && r.push(`${c.hoi} → ${L.cau[i]}`));
     return r.join('\n'); };
   const ve = () => { giu();
-    document.querySelectorAll('.khu').forEach((s) => s.querySelectorAll('.o').forEach((o) => { const c = L.khu[s.dataset.k] === o.dataset.o, t = L.tt[s.dataset.k] === o.dataset.o;
+    document.querySelectorAll('.khu').forEach((s) => s.querySelectorAll('.ban-o').forEach((o) => { const c = L.khu[s.dataset.k] === o.dataset.o, t = L.tt[s.dataset.k] === o.dataset.o;
       o.classList.toggle('chon', c); o.classList.toggle('tt', t); const n = $('.nut-chon', o), m = $('.nut-tt', o); n.textContent = c ? 'Đã chọn' : 'Chọn'; n.setAttribute('aria-pressed', c); m.setAttribute('aria-pressed', t); m.hidden = !L.khu[s.dataset.k] || c; m.style.display = m.hidden ? 'none' : ''; }));
     document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('co', !!L.khu[a.dataset.nav]));
     document.querySelectorAll('[data-luat] button').forEach((b) => b.setAttribute('aria-pressed', L.luat[b.closest('tr').dataset.luat] === b.dataset.v));
@@ -235,12 +235,12 @@ const CAU = [
 
   /* xem to: phím ← → đổi bản trong cùng khu */
   let dang = null;
-  const veTo = () => { const { k, m } = dang, ds = Object.keys(BAN).filter((x) => k.o[x]), i = $(`.khu[data-k="${k.k}"] .o.${m} .o-anh img`);
+  const veTo = () => { const { k, m } = dang, ds = Object.keys(BAN).filter((x) => k.o[x]), i = $(`.khu[data-k="${k.k}"] .ban-o.${m} .o-anh img`);
     $('.to-dau').innerHTML = `<b>${e(k.ten)}</b>${ds.map((x) => `<button class="ss-nut nho" data-xem="${x}" aria-pressed="${x === m}">${e(BAN[x])}</button>`).join('')}<div class="ss-day"><a class="ss-nut nho" target="mockup" href="${e(duong(k.o[m]))}">Mở</a><button class="ss-nut nho" data-dong>Đóng</button></div>`;
     $('.to-than').innerHTML = i ? `<img alt="" src="${i.src}">` : `<iframe src="${e(duong(k.o[m]))}&gon=1"></iframe>`; };
   const dong = () => { const v = dang; dang = null; $('#to').classList.remove('mo'); $('.to-than').innerHTML = ''; v?.ve?.focus(); };
 
-  document.addEventListener('click', (ev) => { const t = ev.target, k = KHU.find((x) => x.k === t.closest('.khu')?.dataset.k), m = t.closest('.o')?.dataset.o;
+  document.addEventListener('click', (ev) => { const t = ev.target, k = KHU.find((x) => x.k === t.closest('.khu')?.dataset.k), m = t.closest('.ban-o')?.dataset.o;
     if (t.closest('[data-to]')) { dang = { k, m, ve: t.closest('[data-to]') }; $('#to').classList.add('mo'); veTo(); $('.to [data-dong]').focus(); }
     else if (t.dataset.xem) { dang.m = t.dataset.xem; veTo(); }
     else if (t.closest('[data-dong]')) dong();
