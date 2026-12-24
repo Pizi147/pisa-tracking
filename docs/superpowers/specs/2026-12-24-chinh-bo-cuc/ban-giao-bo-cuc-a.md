@@ -1,6 +1,8 @@
 # Bàn giao · Chỉnh bố cục, phần A (N431)
 
-Viết 24/12/2026. Nhánh `claude/bo-cuc-a`, bốn commit A1 đến A4 cộng tệp này. Kế hoạch: `ke-hoach.md` cùng thư mục. Số PR, sha và kết quả check nằm ở mô tả PR. Ảnh cặp gửi thẳng cho chủ SP trong phiên, không commit. **Chưa gộp: chờ chủ SP duyệt ảnh.**
+Viết 24/12/2026. Nhánh `claude/bo-cuc-a`, bốn commit A1 đến A4 cộng tệp này. Kế hoạch: `ke-hoach.md` cùng thư mục. Số PR, sha và kết quả check nằm ở mô tả PR. Ảnh cặp gửi thẳng cho chủ SP trong phiên, không commit. **Chủ SP duyệt ảnh 24/12. Chưa gộp (PR 3425).**
+
+`npm run check` đầy đủ chưa chạy hết trên commit cuối, vì chủ SP bảo PR giao diện này không cần. Hai phép kiểm từng đỏ (`prTu` LG-7, `prEn` EN-VIEC) đã sửa, chưa chạy lại.
 
 Phần B chưa làm (đợi Hạng mục vào main).
 
