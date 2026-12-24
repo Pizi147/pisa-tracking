@@ -221,6 +221,12 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **F18** Câu hỏi của session con về hết PTA Plan: session con không hỏi thẳng chủ SP, không để nút / câu hỏi ở phiên mình, gom vào báo cáo cuối lượt kèm đề xuất. PTA tự trả lời câu kỹ thuật / đã có luật, câu cần chủ SP đưa về chat ngay trong lượt; mỗi báo cáo có mục "Đang chờ bạn" · N309, 21/12.
 - **F19** Kế hoạch viết đủ trước, rồi chia thành việc nhỏ hợp lý, mỗi việc một phiên: bảng chia việc ghi rõ làm gì, tệp được sửa / cấm sửa, nền, mở khi nào; hai việc chạy cùng lúc không chung tệp; việc cuối gộp cả đợt, một check, một PR; bấm thử để tới khi xong mọi đợt (K13, N399). Các việc chung một tệp thì để một phiên · N386, 23/12.
 - **F20** Phiên planning KHÔNG BAO GIỜ tự cất khi chủ SP chưa nói; chỉ phiên khác mới tự cất khi PR gộp xong ("những session khác thôi, session plan không bao giờ tự archive khi tôi không nói gì"). App có mục tự cất khi PR gộp, planning gộp PR tài liệu liên tục nên bị tính là xong: phiên planning mới mở thì ghim ngay (`set_pinned` "self"), phiên đã ghim không bị tự cất · chủ SP 24/12.
+- **F21** Phiên planning tự bàn giao sang phiên mới sau **40 lần nén hội thoại**, muộn nhất 60; hoặc hết một ngày làm. Chọn lúc không có PR đang rà dở. Đếm: `grep -c '"subtype":"compact_boundary"' <tệp transcript>`. Căn cứ, đo ở phiên 23–24/12 (147 lần nén trong 24 giờ): tới lần 48 mỗi lần nén khoảng 24 giây; quá 100 lần thì 65 đến 86 giây, bản tóm tắt dài gấp đôi, chỗ trống để làm việc giảm từ 104 xuống 85 nghìn token.
+  1. Phiên cũ ghi đè `ban-giao-pta.md` (việc dở, phiên con + id, câu chờ chủ SP, tệp dùng tiếp), cập nhật `trang-thai.md`, gộp PR tài liệu, dừng tiến trình nền của mình.
+  2. Mở phiên mới tên "PTA Plan", Opus 5.6, thư mục chính, đề bài là khối "Lời mở phiên" trong `ban-giao-pta.md`. App không cho mở ở lượt đó thì đưa thẻ hoặc lời dán cho chủ SP.
+  3. Phiên mới ghim mình (F20), đọc tệp, kiểm git và PR, rồi nhắn phiên cũ "đã nhận" kèm việc đang dở.
+  4. Phiên cũ đổi tên mình thành "PTA Plan cũ dd/mm", nhắn từng phiên con đang dở: từ nay báo cáo, hỏi, xin duyệt ở id phiên mới. Phiên cloud nhắn bằng id `session_…`; phiên không nhắn được thì ghi tên vào tin để phiên mới tự theo.
+  5. Phiên mới bỏ ghim rồi cất phiên cũ. Không cất được thì bước 4 vẫn phải xong. Đây là trường hợp duy nhất phiên planning được cất mà không hỏi (ngoại lệ của F20) · N440, chủ SP 24/12.
 
 ## G. Bẫy kỹ thuật (đã gặp — đừng lặp)
 - **G1** Bản chính có cột `ACTION` / `KEY` viết hoa, seed thì không → phép kiểm xanh mà bản thật lỗi 409 · 07/11 → D15.
