@@ -4342,7 +4342,9 @@ function hanKeSauGhi(iv: any, ngayGhi: string): string {
 /** N151: chặn ghi trước kỳ — LUÔN `true` ở máy chủ thật. Chỉ `server/src/tests/run.ts` tắt sau seed (phép kiểm cũ ghi ngay sau khi tạo PA); phép kiểm N151 bật lại
  *  và kiểm không tệp nào ngoài `server/src/tests` ghi biến này. */
 export const kyGhi = { chan: true };
-export function updateResult(p: Principal, interventionId: number, input: {
+/** Đợt 28a (N437): cả lần ghi đi giao dịch gộp (`ghiGop`, db.ts; đang trong giao dịch của `suaKetQua` thì chạy thẳng); luật và câu ghi ở `updateResultGoc`. */
+export const updateResult = (...a: Parameters<typeof updateResultGoc>): ReturnType<typeof updateResultGoc> => ghiGop(() => updateResultGoc(...a));
+function updateResultGoc(p: Principal, interventionId: number, input: {
   /** 'monitor' = tiếp tục theo dõi (mặc định) · 'end' = kết thúc phương án. */
   mode?: string;
   outcome: string;
@@ -4431,7 +4433,10 @@ export function updateResult(p: Principal, interventionId: number, input: {
   boQuaKy?: boolean;
 } = {}): ReturnType<typeof caseDetail> | null {
   const conn = db();
-  const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
+  const docIv = () => conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
+  docTruocGhi([docIv, () => loadCase(docIv().case_id), () => kiemQuyenPa(p, docIv(), loadCase(docIv().case_id)), () => daDayCua(interventionId),
+    () => { const x = loadCase(docIv().case_id); can(p, PERMISSIONS.CASE_APPROVE, { classId: x.class_id, studentId: x.eff_student_id }); }, () => xemDuocCase(p, loadCase(docIv().case_id))]);
+  const iv = docIv();
   if (!iv) throw notFound('Không tìm thấy phương án.');
   const c = loadCase(iv.case_id);
   const duong = kiemQuyenPa(p, iv, c);
@@ -4592,6 +4597,7 @@ export function updateResult(p: Principal, interventionId: number, input: {
     kiemTruocDoiPa(p, iv, input.deXuatPa);
   }
 
+  docKhiMo([() => docKyNhap(interventionId), () => loadCase(iv.case_id)]);
   return tx(() => {
     if (!opts.khongTraCase) kiemKyVaNhap(interventionId, input.ky, input.nhapCoSo, { outcome: input.outcome, note }, input.tuLuoi === true);
     const cycleNo = iv.cycle_no ?? 1;
@@ -4715,7 +4721,7 @@ export function updateResult(p: Principal, interventionId: number, input: {
     if (mtDong && mtGhi) ghiMiniTestTrongTx(conn, p, mtDong, mtGhi, input.outcome);
     else if (mtDong && khongLam) khongLamMiniTestTrongTx(conn, p, mtDong, khongLam, observedOn);   // N131 PR-2 · OV-11c: Case theo mức GV chọn
 
-    addJourney({
+    ghiHanhTrinh({
       studentId: c.eff_student_id, cycleId: c.eff_cycle_id,
       eventType: 'followup', eventDate: observedOn,
       title: `Kết quả sau hỗ trợ: ${outcomeLabelFor(input.outcome)}`,
@@ -4723,7 +4729,7 @@ export function updateResult(p: Principal, interventionId: number, input: {
       refTable: 'case_followups', refId: followupId, createdBy: p.userId,
       dedupKey: `followup:${followupId}`,
     });
-    writeAudit({
+    ghiNhatKy({
       actorUserId: p.userId, action: 'case.result.update',
       entityType: 'case_intervention', entityId: interventionId,
       entityLabel: iv.description ?? iv.kind,
@@ -4771,10 +4777,11 @@ const khep = (iv: any) => iv.status === 'completed' || iv.status === 'cancelled'
  * AUDIT-1454 (N03): chốt kết quả — gọi TRONG giao dịch của `updateResult`, đọc lại PA (phiên khác có thể vừa ghi). Kỳ khác / PA đã khép = kết quả kỳ này đã lưu
  * (gửi lại, tab cũ) → 409, không ghi lần hai. Nháp máy chủ khác bản form đã đọc mà khác chữ đang chốt → 409 kèm bản mới (không xoá chữ phiên khác im lặng).
  */
+const docKyNhap = (id: number) => db().prepare('SELECT cycle_no, status, nhap_ket_qua FROM case_interventions WHERE id = ?').get(id) as any;
 function kiemKyVaNhap(interventionId: number, ky: unknown, coSo: unknown, dang: { outcome: string; note: string }, tuLuoi = false): void {
   if (ky === undefined && coSo === undefined) return;
   kiemKy(ky); kiemCoSo(coSo);
-  const hien = db().prepare('SELECT cycle_no, status, nhap_ket_qua FROM case_interventions WHERE id = ?').get(interventionId) as any;
+  const hien = docKyNhap(interventionId);
   if (ky !== undefined && (khep(hien) || (hien.cycle_no ?? 1) !== ky)) throw conflict(CAU_DA_CHOT, { daChot: true });
   const cu = docNhapKetQua(hien.nhap_ket_qua);
   chanLuoiDeNhap(cu, tuLuoi);

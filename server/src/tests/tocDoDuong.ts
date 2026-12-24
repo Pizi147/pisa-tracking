@@ -2752,7 +2752,9 @@ export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
   /* Xác nhận PA: trần = số đo cao nhất. Câu trả lời là cả Case, đọc trong giao dịch (7–9 lượt đọc nối nhau); Thay / Giữ đọc lại PA và lịch sử vừa ghi. */
   xacNhanPa: { 'xác nhận': 25, 'mở lại Case': 33 },
   /* Sửa Case: trần = số đo cao nhất, phần lớn là đọc lại cả Case để trả lời. Đổi kỹ năng còn chốt người lúc xong của cả chi nhánh (`chotTruocDoiNguoi`). */
-  suaCase: { 'sửa': 20, 'không đổi': 16, 'đổi kỹ năng': 33, 'xác nhận Case': 24 } };
+  suaCase: { 'sửa': 20, 'không đổi': 16, 'đổi kỹ năng': 33, 'xác nhận Case': 24 },
+  /* Kết quả PA: Thay còn thêm PA mới (`recordIntervention`, trả lời cả Case một lần nữa); lần cuối còn ghi Mini Test và khép Case. */
+  ketQuaPa: { 'giữ nguyên': 21, 'Tutor': 17, 'Thay': 29, 'Kết thúc': 16, 'lần cuối': 23 } };
 
 /**
  * Đợt 24d lỗi 6: trần LƯỢT MẠNG lần mở đầu trang Học viên & Lớp (`GET /hoc-vien-lop`) qua Turso giả, vai cao nhất, dùng ở prDot20c DC-3.
