@@ -339,7 +339,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'van-hanh', ten: 'Giao việc, theo dõi vận hành', nhom: 'khac',
       /* N128 ④: bảng giao việc riêng đã bỏ — việc giao tay MỘT nơi: Công việc › Vận hành (Tất cả = việc của mọi người trong phạm vi). */
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành › Tất cả', duong: CV, chi: { hd: 'cv-giao-viec', duong: `${CV}?nguoi=tat-ca&nhom=van-hanh`, chu: 'Nút <b>+ Giao việc</b> ở đầu trang.' } },
-      buoc: ['Mở <b>Công việc</b>, tab <b>Vận hành</b>, chọn <b>Tất cả</b>: việc của mọi người trong phạm vi, chia theo nhóm; <b>Nhóm…</b> tạo, đổi tên, sắp, ẩn nhóm.', 'Bấm dòng mở việc tại chỗ: <b>Phụ trách</b>, <b>Hạn</b>, <b>Khẩn cấp</b>, <b>+ Việc con</b>; người làm <b>Đề nghị hạn mới</b> thì bạn <b>Duyệt</b> ngay ở panel.', 'Việc tự giao cho mình chỉ bạn và người theo dõi thấy.'],
+      buoc: ['Mở <b>Công việc</b>, tab <b>Vận hành</b>, chọn <b>Tất cả</b>: việc của mọi người trong phạm vi, chia theo hạng mục; <b>Hạng mục…</b> thêm, đổi tên, sắp, ẩn hạng mục.', 'Bấm dòng mở việc tại chỗ: <b>Phụ trách</b>, <b>Hạn</b>, <b>Khẩn cấp</b>, <b>+ Việc con</b>; người làm <b>Đề nghị hạn mới</b> thì bạn <b>Duyệt</b> ngay ở panel.', 'Việc tự giao cho mình chỉ bạn và người theo dõi thấy.'],
       tuKhac: ['giao việc', 'giáo trình', 'tutor', 'task', 'operations'],
     },
     {

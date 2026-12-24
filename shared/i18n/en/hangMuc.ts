@@ -30,5 +30,18 @@ export const EN_HANG_MUC = {
   'Mục này không thuộc hạng mục đã chọn — chọn lại.': 'This item is not in the chosen category — pick again.',
   'Hạng mục này đã ẩn — chọn hạng mục khác hoặc hiện lại.': 'This category is hidden — choose another one or show it again.',
   'Hạng mục thuộc chi nhánh khác — chọn hạng mục của chi nhánh việc hoặc hạng mục dùng chung.': "The category belongs to another branch — choose one of the task's branch or a shared one.",
+  /* N427 — nút + hộp "Hạng mục…" ở Công việc › Vận hành, nhật ký. */
+  'Hạng mục…': 'Categories…',
+  'Hạng mục của Vận hành': 'Operations categories',
+  '{n} hạng mục đang dùng': '{n} categories in use',
+  '+ Thêm hạng mục': '+ Add category',
+  'Tên hạng mục': 'Category name',
+  'Đã đổi tên hạng mục': 'Category renamed',
+  'Đã ẩn {ten}': '{ten} hidden',
+  'Không tải được hạng mục — thử lại.': 'Could not load categories — try again.',
+  'Thêm hạng mục': 'Add category',
+  'Đổi tên hạng mục': 'Rename category',
+  'Ẩn hạng mục': 'Hide category',
+  'Hiện hạng mục': 'Show category',
   'Việc máy tự sinh không đổi hạng mục.': 'System-generated tasks keep their category.',
 };
