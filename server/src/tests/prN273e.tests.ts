@@ -131,6 +131,18 @@ export async function runPrN273eTests(t: { check: any; assert: any; conn: any; P
     assert(!c2.phuTrachTay && sosCha().phu_trach_id == null && c2.phuTrach?.id === c0.phuTrach?.id, `Hoàn tác: ${JSON.stringify(c2.phuTrach)}`);
   }));
 
+  check('D24c-11h (N401 ⑪) · việc chính SOS đổi người rồi Hoàn tác: người nhận hết tin chưa đọc của lượt đó, người cũ không tin, tin cũ hơn còn', thu(() => {
+    const H = loadPrincipal(headCua(L.cn)!);
+    const [b, c] = all(`SELECT DISTINCT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id WHERE r.key = 'teacher' AND ur.status = 'active'
+        AND ur.branch_id = ? AND u.status = 'active' AND u.deleted_at IS NULL AND ur.user_id NOT IN (?, ?) ORDER BY ur.user_id LIMIT 2`, L.cn, L.gvcn ?? 0, H.userId).map((x: any) => x.u);
+    const tin = () => JSON.stringify(all(`SELECT user_id, title, read_at FROM notifications WHERE dedup_key GLOB ? ORDER BY id`, `gv:sos:${L.id}:pt:*`));
+    const doi = (tu: number | null, sang: number | null) => { xoaNho(); sc.doiPhuTrachCha(H, L.id, { userId: sang, phuTrachCu: tu }); };
+    const goc = tin(); doi(null, b); assert(tin() !== goc, 'dựng: b có tin');
+    sc.hoanTacPhuTrachCha(H, L.id); assert(tin() === goc, `lượt đầu: ${tin()}`);
+    doi(null, b); doi(b, c); const cu = tin(); doi(c, b);
+    sc.hoanTacPhuTrachCha(H, L.id); assert(tin() === cu, `tin cũ hơn: ${tin()} ≠ ${cu}`);
+  }));
+
   check('Q9 migrate: hết việc con mà chưa có dòng → ghi "tự xong" một lần; chạy lại không đổi; DB mới có khoá', thu(() => {
     for (const ten of Object.keys(sc.TRIGGER_SOS_CHA)) conn.exec(`DROP TRIGGER IF EXISTS ${ten}`);   // như DB cũ: trước trigger
     xongHet();

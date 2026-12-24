@@ -7,7 +7,7 @@
 import { db, docKhiMo, docTruocGhi, ghiGop, tx } from '../db.ts';
 import {
   ENTRY_SKILLS, PERMISSIONS, addDaysIso, apDoi, doiTheoO, laCapBanGiao, moRongPhanCong, nguoiVietBanGiao, tenMonNgan, xemDen,
-  type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu, soTenViet } from '../../../shared/domain/index.ts';
+  type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu, soTenViet, TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf, periodById } from '../platform/week.ts';
 import { bangLop, can, loadPrincipal, require_, type Principal } from '../permissions.ts';
@@ -298,7 +298,7 @@ function dongBoTinDoiGv(los: readonly number[], boi: number, o: { gui?: boolean;
       JOIN viec_nhan_tin v ON v.id = x.viec_id AND v.trang_thai = 'mo' JOIN classes c ON c.id = v.class_id
       WHERE d.id >= ? AND d.trang_thai IN ('cho', 'da_ap') AND d.lo IN (SELECT value FROM json_each(?))`).all(dau, ds) as { lo: number; id: number; lop: number; code: string; u: number | null }[];
   const viec = new Map(bg.length ? viecBanGiaoGv(null, null, [...new Set(bg.map((x) => x.id))]).map((v) => [v.id, v] as const) : []);
-  type Dong = { ten: string; lop: number; code: string; duong: string; chu: string };
+  type Dong = { ten: string; lop: number; code: string; duong: string; chu: string | null };
   const can = new Map<string, { u: number; lo: number; ds: Dong[] }>();
   const them = (u: number | null, lo: number, d: Dong) => {
     if (!u || u === boi) return;
@@ -309,7 +309,7 @@ function dongBoTinDoiGv(los: readonly number[], boi: number, o: { gui?: boolean;
     const v = viec.get(x.id);
     if (v) them(v.userId ?? headCua(bangLop().get(v.lopId)?.branchId), x.lo, { ten: 'Bàn giao', lop: v.lopId, code: v.code, duong: `ban_giao_gv:${v.id}`, chu: `Đổi GV · ${v.monNgan.join(' · ')} → ${v.nguoiMoi}` });
   }
-  for (const v of nt) them(v.u, v.lo, { ten: 'Nhận thông tin', lop: v.lop, code: v.code, duong: `nhan_tin:${v.id}`, chu: 'Đổi GV' });
+  for (const v of nt) them(v.u, v.lo, { ten: TEN_VIEC_NHAN_TIN.doi_gv, lop: v.lop, code: v.code, duong: `nhan_tin:${v.id}`, chu: null });
   const tin = new Map([...can].map(([k, { u, lo, ds: d }]) => {
     const dong = d.map((x) => `${x.ten} · ${x.code}`);
     return [k, { nhom: 'viec' as const, userId: u, kind: 'giao_viec', title: d.length === 1 ? `Việc mới · ${dong[0]}` : `Việc mới · Đổi GV · ${d.length} việc`,

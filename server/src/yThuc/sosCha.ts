@@ -514,19 +514,22 @@ export function hoanTacPhuTrachCha(p: Principal, attemptId: number): ChaSos {
   if ((l.moi == null ? null : Number(l.moi)) !== cu) throw conflict('Người phụ trách đã đổi tiếp — mở lại việc để xem.');
   ghiPhuTrach(p, c, cu, l.cu == null ? null : Number(l.cu), () => {   // N287 ②: gỡ theo dõi mà chính lần giao đó thêm cho người giao
     if (db().prepare(`DELETE FROM viec_theo_doi WHERE loai = 'sos' AND ref_id = ?1 AND user_id = ?2 AND them_boi = ?2 AND luc >= ?3`).run(attemptId, l.boi, l.luc).changes) ghiLanSos(attemptId, 'theo_doi', String(l.boi), null, p.userId);
-  });
+  }, true);
   return chaCuaLuot([attemptId], p).get(attemptId)!;
 }
-function ghiPhuTrach(p: Principal, c: ChaSos, cu: number | null, moi: number | null, theoDoi: () => void): void {
+function ghiPhuTrach(p: Principal, c: ChaSos, cu: number | null, moi: number | null, theoDoi: () => void, hoanTac = false): void {
   tx(() => {
     db().prepare(`INSERT INTO viec_sos_cha (attempt_id, phu_trach_id) VALUES (?1, ?2) ON CONFLICT(attempt_id) DO UPDATE SET phu_trach_id = ?2`).run(c.attemptId, moi);
     ghiLanSos(c.attemptId, 'phu_trach', cu == null ? null : String(cu), moi == null ? null : String(moi), p.userId);
     theoDoi();
-    writeAudit({ actorUserId: p.userId, action: 'sos_cha.phu_trach', entityType: 'assessment_attempt', entityId: c.attemptId, entityLabel: c.ten, before: { phuTrach: cu }, after: { phuTrach: moi } });
+    /* N401 ⑪: Hoàn tác gỡ tin CHƯA ĐỌC của lượt vừa đổi (khoá mang id nhật ký của lượt); người cũ chưa từng được báo mất việc nên cũng không nhận tin "giao bạn". */
+    if (hoanTac) db().prepare(`DELETE FROM notifications WHERE read_at IS NULL AND dedup_key = ? ||
+        (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'assessment_attempt' AND action = 'sos_cha.phu_trach' AND entity_id = ?)`).run(`gv:sos:${c.attemptId}:pt:`, c.attemptId);
+    const aid = writeAudit({ actorUserId: p.userId, action: 'sos_cha.phu_trach', entityType: 'assessment_attempt', entityId: c.attemptId, entityLabel: c.ten, before: { phuTrach: cu }, after: { phuTrach: moi } });
     /* Người vừa nhận việc chính (theo luật khi về mặc định) — một tin; luật chuông chung của PR-58 thay sau. */
     const nhan = moi ?? c.phuTrachLuat?.id ?? null;
-    if (nhan && nhan !== p.userId) notifyLo([{ nhom: 'viec', userId: nhan, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} giao bạn phụ trách · ${c.ten}`, entityType: 'student', entityId: c.studentId,
-      dedupKey: `gv:sos:${c.attemptId}:pt:${nhan}:${Math.floor(Date.now() / 1_800_000)}`, duong: `/cong-viec?viec=sos_cha:${c.attemptId}`, tay: true }]);
+    if (!hoanTac && nhan && nhan !== p.userId) notifyLo([{ nhom: 'viec', userId: nhan, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} giao bạn phụ trách · ${c.ten}`, entityType: 'student', entityId: c.studentId,
+      dedupKey: `gv:sos:${c.attemptId}:pt:${aid}`, duong: `/cong-viec?viec=sos_cha:${c.attemptId}`, tay: true }]);
   });
 }
 

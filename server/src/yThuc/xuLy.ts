@@ -26,7 +26,7 @@ import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFou
 import { demoToday } from '../demoConfig.ts';
 import { baoHeadDuyet, notify, notifyLo, quanLyCua, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
-import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, LT_KHAC_SQL, chanLanLoTrinhCu, duocGiaoViPham, laLanLoTrinhCu, vaiKhaiBacEm, giuQuanYThuc, lamXuLyDuocGiao, measureOwner, quyenSuaXuLyGoc, suaDuocViPhamLoTrinhCu, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
+import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, LT_KHAC_SQL, chanLanLoTrinhCu, duocGiaoViPham, laLanLoTrinhCu, vaiKhaiBacEm, giuLanXuLy, giuQuanYThuc, lamXuLyDuocGiao, lanChiXemGvcnCu, measureOwner, quyenSuaXuLyGoc, suaDuocViPhamLoTrinhCu, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
 import { DE_XUAT_CUA_DONG_SQL, baoSuaXong, conLam, damBaoDong, docViec, duongTinViec, ghiLan, laCxThuan, noiTheoDoiTuyen, quyenTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
 
 /**
@@ -515,6 +515,7 @@ export function quyenMoTaLan(p: Principal, m: Pick<LanMoTa, 'id' | 'student_id' 
     /* Đọc việc chính (~15 câu) chỉ khi người xem có thể là người của nó: Head / Quản trị, được giao / đã giao, hoặc từng là GVCN của HV. */
     if (!quan && !vai('manager', 'system_admin') && !db().prepare(`SELECT 1 WHERE EXISTS (SELECT 1 FROM viec_xu_ly WHERE id = ?1 AND ?2 IN (phu_trach_id, giao_boi))
         OR EXISTS (SELECT 1 FROM enrollments e JOIN teacher_assignments a ON a.class_id = e.class_id AND a.is_core = 1 WHERE e.student_id = ?1 AND a.user_id = ?2)`).get(m.student_id, p.userId)) return { coTheSua: false };
+    if (!quan && lanChiXemGvcnCu(p.userId, [m.id]).has(m.id)) return { coTheSua: false };   // N401 ①: Phụ trách việc đã xong mà là GVCN lớp thường cũ
     const vc = docViec('xu_ly', m.student_id);
     if (!(quan && !laCxThuan(p, vc.branchId)) && !(quyenTuyen(p, vc)
       && !db().prepare("SELECT 1 FROM discipline_measures WHERE student_id = ? AND id > ? AND status IN ('done', 'cho_duyet', 'da_duyet')").get(m.student_id, m.id))) return { coTheSua: false };
@@ -605,13 +606,13 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
        FROM discipline_measures m JOIN students s ON s.id = m.student_id LEFT JOIN users pu ON pu.id = m.performed_by LEFT JOIN users cu ON cu.id = m.created_by WHERE m.id = ?`,
   ).get(id) as any;
   if (!m) throw notFound('Không tìm thấy lần xử lý');
-  const duocGiao = lamXuLyDuocGiao(p, m);
-  if (!duocGiao) requireViewStudent(p, m.student_id);   // rà #2233 P1-6: người được giao xem lại lần xử lý của mình
+  const giu = giuLanXuLy(p, m);
+  if (!giu) requireViewStudent(p, m.student_id);   // rà #2233 P1-6: người được giao xem lại lần xử lý của mình
   const vIds = (db().prepare('SELECT violation_id FROM measure_violations WHERE measure_id = ? ORDER BY violation_id').all(id) as any[]).map((r) => r.violation_id);
   const cacThe = theCuaDoiTuong('discipline_measure', [id]);
   const the = cacThe.find((c) => c.loai === 'y_thuc') ?? null;
   const thuHoi = cacThe.find((c) => c.loai === 'thu_hoi_y_thuc') ?? null;
-  const khoiPhuc = m.status === 'thu_hoi' && quyenSuaXuLyGoc(p, m), quanLy = (duocGiao || canManageDiscipline(p, m.student_id)) && !CHI_XEM.has(m.status);
+  const khoiPhuc = m.status === 'thu_hoi' && quyenSuaXuLyGoc(p, m), quanLy = ((giu && lamXuLyDuocGiao(p, m)) || canManageDiscipline(p, m.student_id)) && !CHI_XEM.has(m.status);
   let coTheSua = quyenSuaXuLy(p, m);
   /* N304: lần của lộ trình cũ chỉ đọc với mọi vai (web cũng bỏ khối việc / việc con của đợt đang học) — trạng thái em nhớ theo request. */
   const chiXem = laLanLoTrinhCu(m);
@@ -1638,7 +1639,7 @@ function apThayThe(n: { id: number; thay_cho: number }, homNay: string, boi: num
 /** N159: Hoàn tác Sửa cả lần (người vừa lưu, ≤ 60 giây) — mọi dòng về như trước (`daoLai`); ai đã đổi tiếp → 409 nói rõ. */
 export function hoanTacSuaLan(p: Principal, measureId: number): XuLyView {
   const m = loadXuLy(measureId);
-  if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id);   // PR-27 A8: phạm vi trước (cùng cổng `xemXuLy`)
+  if (!giuLanXuLy(p, m)) requireViewStudent(p, m.student_id);   // PR-27 A8: phạm vi trước (cùng cổng `xemXuLy`)
   const hv = hocVien(m.student_id);
   const g = timGhiDao(db(), LOAI_DAO_SUA_LAN, 'discipline_measures', measureId);
   if (!g || g.nguoi !== p.userId || Date.now() - Date.parse(g.luc) > HOAN_TAC_SUA_LAN_MS) throw badRequest('Quá thời gian Hoàn tác — sửa lại lần xử lý.');
@@ -1762,7 +1763,7 @@ export function thuHoiXuLy(p: Principal, measureId: number, v: { lyDo?: unknown;
 const HOAN_TAC_THU_HOI_MS = 60_000;
 export function hoanTacThuHoi(p: Principal, measureId: number): XuLyView {
   const m = loadXuLy(measureId);
-  if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id);   // PR-27 A8: phạm vi trước (cùng cổng `xemXuLy`)
+  if (!giuLanXuLy(p, m)) requireViewStudent(p, m.student_id);   // PR-27 A8: phạm vi trước (cùng cổng `xemXuLy`)
   const y = db().prepare(`SELECT id, nguoi_xin FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure' AND doi_tuong_id = ?
       AND trang_thai = 'duyet' ORDER BY id DESC LIMIT 1`).get(measureId) as { id: number; nguoi_xin: number } | undefined;
   if (m.status !== 'thu_hoi' || !y || y.nguoi_xin !== p.userId || Date.now() - Date.parse(m.updated_at) > HOAN_TAC_THU_HOI_MS) {
@@ -1789,7 +1790,7 @@ function duongLanXuLy(measureId: number, studentId: number): string {
 
 export function khoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
   const m = loadXuLy(measureId);
-  if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id);   // PR-27 A8: phạm vi trước trạng thái (cùng cổng `hoanTacThuHoi`)
+  if (!giuLanXuLy(p, m)) requireViewStudent(p, m.student_id);   // PR-27 A8: phạm vi trước trạng thái (cùng cổng `hoanTacThuHoi`)
   if (!quyenSuaXuLyGoc(p, m)) throw forbidden(MANAGE_MESSAGE);
   if (m.status !== 'thu_hoi') throw conflict('Lần xử lý này không còn ở trạng thái Đã thu hồi — mở lại để xem.');
   tx(() => {
@@ -1843,7 +1844,7 @@ export function khoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
 const LOAI_DAO_KHOI_PHUC = 'xu_ly.khoi_phuc_thu_hoi';
 export function hoanTacKhoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
   const m = loadXuLy(measureId);
-  if (!lamXuLyDuocGiao(p, m)) requireViewStudent(p, m.student_id);   // phạm vi trước (cùng cổng `khoiPhucThuHoi`)
+  if (!giuLanXuLy(p, m)) requireViewStudent(p, m.student_id);   // phạm vi trước (cùng cổng `khoiPhucThuHoi`)
   const g = timGhiDao(db(), LOAI_DAO_KHOI_PHUC, 'discipline_measures', measureId);
   if (!g || g.nguoi !== p.userId || Date.now() - Date.parse(g.luc) > HOAN_TAC_THU_HOI_MS) throw badRequest('Quá thời gian Hoàn tác — thu hồi lại lần xử lý nếu cần.');
   tx(() => {
@@ -1987,7 +1988,7 @@ const HOAN_TAC_XU_LY_GIAY = 60;
 export function hoanTacXuLy(p: Principal, measureId: number): { ok: true } {
   const m = loadXuLy(measureId);
   const hv = hocVien(m.student_id);
-  if (!lamXuLyDuocGiao(p, m)) requireManageDiscipline(p, m.student_id, MANAGE_MESSAGE);   // rà #2233 P1-6 (Hoàn tác chỉ lần của chính mình — kiểm dưới)
+  if (!giuLanXuLy(p, m)) requireManageDiscipline(p, m.student_id, MANAGE_MESSAGE);   // rà #2233 P1-6 (Hoàn tác chỉ lần của chính mình — kiểm dưới)
   /* Rà chặn 03/12 (⑥): mỗi lý do một câu — trước đây cả ba nói "Quá thời gian Hoàn tác". */
   if (m.status !== 'done' || m.quyet_luc) throw badRequest('Lần xử lý này đã qua Head duyệt — không Hoàn tác nhanh được, dùng Thu hồi… ở lần xử lý.');
   if (m.created_by !== p.userId) throw badRequest('Chỉ người vừa lưu lần xử lý Hoàn tác được — dùng Thu hồi… ở lần xử lý.');
