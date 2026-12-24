@@ -29,6 +29,7 @@ Tắt phần sửa thì phép kiểm đỏ đúng chỗ: đã thử với Việc
 6. **Việc 8 chạm ba dòng CSS**, kế hoạch dự tính một: khung thường, khung ≤ 1340 px và luật bản Anh.
 7. **Việc 9: 9f và 9g xanh ngay**, đúng như kế hoạch đoán đã sửa ở Đợt 25b.
 8. **Việc 10 có sửa `phanCongGv.ts`**, tệp nằm trong danh sách giữ cho N430. N430 đã vào main nên không còn phiên nào giữ.
+9. **Check lần đầu đỏ, đã sửa trong đợt:** Việc 10 thêm một câu đọc nên vượt trần tốc độ một câu (hai phép, nay lấy hạn cũ từ câu đọc có sẵn, trần giữ nguyên); Việc 5 đổi dòng code mà PR-64 và GN-9 đang dò chữ (viết lại dòng đó, hai phép kiểm giữ nguyên); `man-gv.json` thiếu tệp mới `nguoiHien.ts`.
 
 ## Chưa làm, còn hở
 
