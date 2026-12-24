@@ -163,7 +163,9 @@ Trước khi làm: `git fetch && git log origin/main --oneline | grep N430`. **C
 
 Lỗi: thêm một cặp đổi GV có hạn sớm hơn vào việc đang có, rồi Hoàn tác cặp đó; việc vẫn giữ hạn sớm. Sửa ở `dongBoNhanTinDoi` (`server/src/classes/lienPhongBan.ts`): bỏ cặp thì tính lại hạn từ ngày giao của các cặp còn lại theo đúng hàm hạn mới của N430. Hạn người dùng đặt tay thì giữ.
 
-**Phép kiểm:** `D27-10a` thêm rồi hoàn tác → hạn về như trước. `D27-10b` hạn đặt tay không đổi.
+**Thêm 24/12 tối (PTA thử N430 trên bản chép):** việc Nhận thông tin · Chuyển lớp cũng vậy. Việc hạn 07/12 nhận thêm một HV thì hạn thành 27/12; Hoàn tác quyết định của HV đó thì hạn vẫn 27/12, việc quá hạn hết đỏ oan. Sửa: Hoàn tác thì trả hạn đúng như trước khi thêm HV (`raLenhCoHoanTac` / `hoanTacLenhTuanSau` ở `server/src/classes/hoanTacLenh.ts`). HV rời việc vì lý do khác thì vẫn giữ hạn như N430.
+
+**Phép kiểm:** `D27-10a` thêm rồi hoàn tác → hạn về như trước, cả Đổi GV và Chuyển lớp. `D27-10b` hạn đặt tay không đổi.
 
 ## Phép kiểm còn thiếu của việc đã làm
 
