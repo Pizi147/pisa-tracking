@@ -454,7 +454,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                         );
                       })}
                       <td className="td px-0.5 py-1.5">{/* PTA rà 08/12: đệm 2 px — ô TVV 120 đủ kính lúp + "Chọn" + mũi tên */}
-                        <ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} ds={tvv.ds} choTrong={t('— Chưa chọn —')} placeholder={t('Chọn')}
+                        <ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} anh ds={tvv.ds} choTrong={t('— Chưa chọn —')} placeholder={t('Chọn')}
                           ariaLabel={t('{cot} dòng {n}', { cot: t('TVV'), n: i + 1 })}
                           value={tvvId ? { kieu: 'tai_khoan', id: tvvId, ten: tvv.ds.find((x) => x.id === tvvId)?.ten ?? `#${tvvId}` } : null}
                           onChange={(x) => setCell(i, 'consultantUserId', x?.kieu === 'tai_khoan' ? String(x.id) : '')}

@@ -498,7 +498,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
         <Truong nhan="TVV" tuyChon loi={lf.loiCua(loi, 'tvv')}
           phu={[student.consultantName ? t('Ghi cũ: “{ten}”', { ten: student.consultantName }) : null,
             !(student.tvvChon ?? []).length ? t('Chưa có tài khoản Tư vấn viên — Quản trị tạo ở Tài khoản') : null].filter(Boolean).join(' · ') || undefined}>
-          <ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} ds={student.tvvChon ?? []} choTrong={t('— Chưa chọn —')}
+          <ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} anh ds={student.tvvChon ?? []} choTrong={t('— Chưa chọn —')}
             placeholder={t('Chọn tư vấn viên')} ariaLabel="TVV" id={lf.oId('tvv')} invalid={!!lf.loiCua(loi, 'tvv')}
             value={tvv} onChange={sua(setTvv)} khongKhop={(go) => t('Không có tư vấn viên khớp “{go}”', { go })} />
         </Truong>
