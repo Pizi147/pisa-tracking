@@ -20,6 +20,8 @@
   /* Báo lỗi ngay dưới ô, gõ lại là hết. */
   const hetLoi = (o) => { o.removeAttribute('aria-invalid'); o.closest('.nhan, .ds-c-o')?.querySelector('.lt-loi')?.remove(); };
   const loi = (o, chu) => { hetLoi(o); o.setAttribute('aria-invalid', 'true'); if (chu) o.closest('.nhan, .ds-c-o')?.insertAdjacentHTML('beforeend', `<span class="lt-loi" role="alert">${e(chu)}</span>`); o.focus(); };
+  /* c_thu=hong: thử cảnh mất mạng. Hộp vẫn mở, chữ còn nguyên, bấm Thử lại là lưu. */
+  const hong = (sau, lai) => { if (KHUNG.tt.c_thu !== 'hong') return false; if (!sau.nextElementSibling?.matches('.lt-hong')) { sau.insertAdjacentHTML('afterend', `<div class="lt-hong hang" role="alert" style="gap:8px"><span class="do">Chưa lưu được</span>${B.nut('Thử lại', { co: 'nho' })}</div>`); } const n = sau.nextElementSibling.querySelector('button'); n.onclick = lai; n.focus(); return true; };
   document.addEventListener('input', (ev) => { if (ev.target.matches?.('[aria-invalid]')) hetLoi(ev.target); });
 
   /* ---------- nhóm ---------- */
@@ -92,7 +94,7 @@
       <div class="nhan"><span>Ngày hoặc tháng thi</span>${oNgay('lt-vao', gt, { goiY: '16/01/27 hoặc 01/2027', ten: 'Ngày hoặc tháng thi' })}</div>${B.nhan('Ghi chú', `<input class="o" id="lt-ghi" value="${e(t.ghiChu)}" autocomplete="off">`)}
       <div class="hang" style="gap:8px">${B.nut('Lưu', { loai: 'chinh', lam: 'luu' })}${ke ? B.nut('Lưu, HV kế', { lam: 'luuKe' }) : ''}<span class="day">${t.tt === 'khong-thi' ? '' : B.nut('Không thi', { loai: 'tron', lam: 'khong' })}</span></div></div>`, { rong: 360, phai: !!oGhi, ten: `Lịch thi của ${h.ten}`, lam: { luu: () => luu(false), luuKe: () => luu(true), khong: () => ghi({ tt: 'khong-thi' }, `${h.ten}: không thi`) } });
     if (!w) return; const o = w.querySelector(oGhi ? '#lt-ghi' : '#lt-vao'); o.focus(); o.select(); enter(w, () => luu(cu === 'chua-chot' && !!ke));
-    function ghi(v, chu, sang) { KHUNG.dongHop(); KHUNG.doi(() => DL.lam.lichThi(h.id, v), chu, nhomCua({ ...h, thi: { ...t, ...v } }) === cu ? { tai: `#lt-luu-${h.id}` } : {}); if (sang) document.getElementById(`lt-o-${ke}`)?.click(); }
+    function ghi(v, chu, sang, lai) { if (!lai && hong(w.querySelector('.cot > .hang'), () => ghi(v, chu, sang, true))) return; KHUNG.dongHop(); KHUNG.doi(() => DL.lam.lichThi(h.id, v), chu, nhomCua({ ...h, thi: { ...t, ...v } }) === cu ? { tai: `#lt-luu-${h.id}` } : {}); if (sang) document.getElementById(`lt-o-${ke}`)?.click(); }
     function luu(sang) { const o2 = w.querySelector('#lt-vao'), chu = o2.value.trim(), ghiChu = w.querySelector('#lt-ghi').value.trim(), d = chu ? docNgay(chu) : { ngay: null, thang: null }; if (!d) return loi(o2, 'Ghi ngày 16/01/27 hoặc tháng 01/2027');
       if (t.tt === 'khong-thi' && !chu) return ghi({ ghiChu }, '', sang);
       ghi({ ...d, ghiChu, tt: d.ngay ? d.ngay < DL.NAY ? 'cho-kq' : 'da-chot' : 'chua-chot' }, `${h.ten}: ${d.ngay ? `thi ${B.ngay(d.ngay)}, ${DL.tuan(d.ngay)}` : 'chưa chốt ngày'}`, sang); }
@@ -102,7 +104,7 @@
     if (!w) return; const os = [...w.querySelectorAll('[data-ky]')], so = (o) => { const v = Number(o.value.trim().replace(',', '.')); return o.value.trim() && v >= 0 && v <= 9 && v * 2 % 1 === 0 ? v : null; };
     const tong = () => { const v = os.map(so); return v.includes(null) ? null : Math.floor(v.reduce((a, b) => a + b, 0) / 4 * 2 + .5) / 2; };
     w.addEventListener('input', () => { const o = tong(); w.querySelector('.lt-o').textContent = o === null ? '–' : B.so(o); }); enter(w, luu);
-    function luu() { const s = os.find((o) => so(o) === null); if (s) return loi(s, 'Điểm 0 đến 9'); const O = tong(), kq = { O, lan: 1 }; os.forEach((o) => { kq[o.dataset.ky] = so(o); }); KHUNG.dongHop(); KHUNG.doi(() => DL.lam.ghiKqThi(h.id, kq), `${h.ten}: KQ ${B.so(O)}, ${O >= h.target.O ? 'đạt Target' : `thiếu ${B.so(h.target.O - O)}`}`); }
+    function luu(lai) { const s = os.find((o) => so(o) === null); if (s) return loi(s, 'Điểm 0 đến 9'); if (lai !== true && hong(w.querySelector('.cot').lastElementChild, () => luu(true))) return; const O = tong(), kq = { O, lan: 1 }; os.forEach((o) => { kq[o.dataset.ky] = so(o); }); KHUNG.dongHop(); KHUNG.doi(() => DL.lam.ghiKqThi(h.id, kq), `${h.ten}: KQ ${B.so(O)}, ${O >= h.target.O ? 'đạt Target' : `thiếu ${B.so(h.target.O - O)}`}`); }
   }
 
   PA.them({ ma: 'lt', trang: 'lt', ten: 'Lịch thi theo tuần', loi: 'Thi gần nhất trước, điểm mới nhất cạnh Target.', ve, lam: {

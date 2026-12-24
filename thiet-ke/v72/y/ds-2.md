@@ -47,7 +47,7 @@ Công việc: việc được giao, có hạn. Tổng quan: số liệu. Trang n
 | Thi hai tuần tới, dưới Target | 1 rồi đọc 82 dòng | 1, còn đúng 3 HV |
 | TVV: ai lâu chưa liên hệ | không có | 0 (trong Gọi hôm nay) hoặc 2 (lọc cả 49 HV) |
 | Leader: lớp nào có chuyện | 2, đọc 27 dòng | 2, lớp nhiều việc gấp nằm trên, ghi rõ việc gì |
-| Lớp thiếu GV, gán GV | ~6 | 2 |
+| Lớp thiếu GV, gán GV | 4 | 2 |
 | TVV ghi đã trao đổi, HV kế | ~3, thêm 2 mỗi HV | 1 mỗi HV |
 
 ## Đối chiếu mục 4
@@ -59,15 +59,16 @@ Công việc: việc được giao, có hạn. Tổng quan: số liệu. Trang n
 | Lọc TVV | **bỏ**: gõ tên TVV vào ô tìm |
 | Thi tháng này, Sắp thi, chờ KQ | Lịch thi theo tuần, nhóm Chờ KQ lên đầu |
 | Có việc quá hạn, Case / PA, Kỹ năng, Kết quả gần nhất, khoảng thời gian | **bỏ nút lọc**: đã là nhóm việc hoặc cột |
-| Dải lớp gập mở | bảng Lớp riêng: SOS, đạt kỳ vọng, việc cần làm, GV thiếu; Đã kết thúc là nút lọc |
+| Dải lớp gập mở | bảng Lớp riêng: SOS, đạt kỳ vọng, việc cần làm, GV thiếu |
 | Hỗ trợ, Ý thức, Việc cần làm | một cột Cần làm, theo vai |
-| Panel một HV; + Học viên; Xuất Excel | khung bên phải, ở bảng HV thì mở thẳng hồ sơ; hai nút kia có |
-| Dán Excel, Lưu trữ, + Lớp, ⋯ của lớp | **chưa vẽ**; giữ như web |
-| Lịch thi (sửa ngày tại ô, Không thi, ghi chú, KQ); Phân công (lưu gộp, đổi từ tuần, số lớp mỗi GV) | có đủ; Lịch thi thêm lọc Dưới Target |
+| Panel một HV | khung bên phải; ở bảng HV thì mở thẳng hồ sơ |
+| + Lớp, + Học viên, Lưu trữ, Xuất Excel | có đủ, theo quyền; Xuất Excel ở mọi bảng tra cứu |
+| Dán Excel, ⋯ của lớp | **chưa vẽ**; giữ như web |
+| Lịch thi (sửa ngày tại ô, Không thi, ghi chú, KQ); Phân công (lưu gộp, đổi GV thì hiện hộp hẹn tuần, số lớp mỗi GV) | có đủ; Lịch thi thêm lọc Dưới Target |
 
 ## Đổi luật (nhãn trên màn, cùng mã với bản đề xuất ghép)
 
-**L1** ghi với PH lúc nào cũng được, một lần xong mọi việc báo PH · **L3** quá 30 ngày chưa trao đổi thì vào Gọi hôm nay · **L5** Leader nhắc tại dòng · **L6** ở nhóm Thiếu GV, chọn là lưu, tuần bắt đầu chọn ngay trên bảng. Hai màn Phân công GV vẫn lưu gộp.
+**L1** ghi với PH lúc nào cũng được, một lần xong mọi việc báo PH (nay: ghi ở từng việc Trao đổi với PH, chưa có việc thì phải tạo Task trước) · **L3** quá 30 ngày chưa trao đổi thì vào Gọi hôm nay · **L5** Leader nhắc tại dòng (nay: mở từng việc, gõ @ trong Bình luận) · **L6** ở nhóm Thiếu GV, chọn là lưu, không bấm Lưu (nay: chỗ trống bấm Lưu là lưu ngay, đổi GV mới có hộp hẹn tuần). Hai màn Phân công GV giữ đúng cách nay.
 
 ## Để chủ SP quyết
 
@@ -77,4 +78,4 @@ Công việc: việc được giao, có hạn. Tổng quan: số liệu. Trang n
 
 ## Skill nào giúp gì, tự chấm
 
-`intent:journey` ra khung "ghi xong sang HV kế"; `intent:blueprint` ra nhóm Lệch nhịp; `brainstorming` ra ba bản phác để chọn; 21st `find` tìm ba lượt, chỉ tham chiếu bố cục, không lấy mã; `impeccable critique` bắt lỗi gọi hụt mất việc, hai bảng lệch nhau; `unslop` bỏ chữ thừa, bớt đỏ. Critique: vòng 1 24/40, vòng 2 26/40, vòng 3 28/40.
+`intent:journey` ra khung "ghi xong sang HV kế"; `intent:blueprint` ra nhóm Lệch nhịp; `brainstorming` ra ba bản phác để chọn; 21st `find` tìm ba lượt, chỉ tham chiếu bố cục, không lấy mã; `impeccable critique` bắt lỗi gọi hụt mất việc, hai bảng lệch nhau; `unslop` bỏ chữ thừa, bớt đỏ. Critique: vòng 1 24/40, vòng 2 26/40, vòng 3 28/40, vòng 4 29/40.

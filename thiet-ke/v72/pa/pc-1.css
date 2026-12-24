@@ -19,3 +19,6 @@
 .pc-luu .phu { flex: none; white-space: nowrap; }
 .pc-luu select.o { width: auto; }
 .pc .lt-nhom .day .nut { margin-bottom: 6px; }
+.pc-doi { width: 100%; }
+.pc-doi :is(th, td) { padding: 6px 0; font-weight: 400; text-align: left; vertical-align: top; }
+.pc-doi b { font-weight: 600; }
