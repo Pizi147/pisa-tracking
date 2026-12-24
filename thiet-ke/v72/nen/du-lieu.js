@@ -33,7 +33,7 @@
   };
   const BUOC_CUOI = [['len-lop', 'Lên lớp'], ['len-ft', 'Lên FT'], ['hoc-lai', 'Học lại'], ['tam-dung', 'Tạm dừng'], ['ket-thuc', 'Kết thúc'], ['xem-lai', 'Xem lại']].map(([ma, ten]) => ({ ma, ten }));
   const TT_THI = { 'chua-chot': 'Chưa chốt ngày', 'da-chot': 'Đã chốt', 'cho-kq': 'Thi xong, chờ KQ', 'co-kq': 'Có KQ', 'khong-thi': 'Không thi' };
-  const KQ_PH = ['PH đồng ý', 'PH cần suy nghĩ', 'Hẹn gọi lại', 'Không nghe máy'];
+  const KQ_PH = ['PH đồng ý', 'PH cần suy nghĩ', 'Hẹn gọi lại', 'Không nghe máy'], CHUA_XONG_PH = KQ_PH.slice(2);   // hai kết quả này không đóng việc nào
 
   let S;   // trạng thái đổi được: {lops, hvs, cases, viPhams, tinhHinhs, traoDois, lichSu, ids}
   function dung() {
@@ -190,7 +190,8 @@
   const vpLichSu = (v) => v.tt === 'xong' || v.tt === 'ghi-nhan' && cach(v.ngay, NAY) > 15, vpQuaCu = (v) => v.tt === 'ghi-nhan' && cach(v.ngay, NAY) > 15;
   const bacKe = (h) => BAC[Math.min(BAC.length - 1, viPhamCua(h).filter((v) => v.bac).length)];
   const tinhHinhCua = (h) => S.tinhHinhs.filter((t) => t.hv === (h.id ?? h)).sort((a, b) => a.ngay < b.ngay ? 1 : -1), traoDoiCua = (h) => S.traoDois.filter((t) => t.hv === (h.id ?? h)).sort((a, b) => a.ngay < b.ngay ? 1 : -1);
-  const lanCuoiPh = (h) => traoDoiCua(h)[0] || null, ngayTu = (d) => cach(d, NAY);
+  const lanCuoiPh = (h) => traoDoiCua(h).find((t) => t.kq !== 'Không nghe máy') || null,   /* lần gần nhất gặp được PH; mọi cuộc gọi: traoDoiCua */
+    phHomNay = (h) => traoDoiCua(h).some((t) => t.ngay === NAY && !CHUA_XONG_PH.includes(t.kq)), ngayTu = (d) => cach(d, NAY);
   const conNgay = (d) => cach(NAY, d), chuNgay = (d) => { const n = conNgay(d); return n === 0 ? 'hôm nay' : n === 1 ? 'ngày mai' : n === -1 ? 'hôm qua' : n > 0 ? `${n} ngày nữa` : `${-n} ngày trước`; };
   const oTrong = (l, luot = luotMoi(l)?.ma) => !luot ? [] : hvLop(l).filter((h) => h.tt === 'hoc' && h.diem[luot]).flatMap((h) => oNhap(h).filter((k) => h.diem[luot][k] == null).map((k) => ({ hv: h.id, ky: k, luot })));
   /* Tỷ lệ đạt kỳ vọng: {dat, tong} của một kỹ năng ('O' = Overall) ở một lượt. */
@@ -207,7 +208,7 @@
   function viecCua(h) {
     h = hv(h); const l = lop(h.lop), r2 = [], them = (ma, muc, mat, ai, lyDo, viec, o = {}) => r2.push({ hv: h.id, ma, muc, mat, ai, lyDo, viec, han: null, ...o }); if (l.kt) return r2;
     const s = sos(h), tr = tinhHinhCua(h)[0], lc = lanCuoiPh(h), luot = s.luot, ov = luot ? overall(h, luot) : null, thi = h.thi.tt === 'da-chot' && h.thi.ngay ? conNgay(h.thi.ngay) : null;
-    if (thi !== null && thi >= 0 && thi <= 7) { const d = ov !== null && ov < h.target.O; them('thi', 'gap', 'kinh-doanh', h.tvv, `Thi ${chuNgay(h.thi.ngay)}${d ? `, Overall ${ov.toFixed(1)}, Target ${h.target.O.toFixed(1)}` : ''}`, 'Nhắn PH giờ thi', { han: h.thi.ngay }); if (d) them('thi-hv', 'gap', 'hoc-thuat', l.gvcn, `Thi ${chuNgay(h.thi.ngay)}, còn thiếu ${(h.target.O - ov).toFixed(1)}`, 'Dặn HV trước khi thi', { han: h.thi.ngay }); }
+    if (thi !== null && thi >= 0 && thi <= 7) { const d = ov !== null && ov < h.target.O; if (!phHomNay(h)) them('thi', 'gap', 'kinh-doanh', h.tvv, `Thi ${chuNgay(h.thi.ngay)}${d ? `, Overall ${ov.toFixed(1)}, Target ${h.target.O.toFixed(1)}` : ''}`, 'Nhắn PH giờ thi', { han: h.thi.ngay }); if (d && !h.thi.dan) them('thi-hv', 'gap', 'hoc-thuat', l.gvcn, `Thi ${chuNgay(h.thi.ngay)}, còn thiếu ${(h.target.O - ov).toFixed(1)}`, 'Dặn HV trước khi thi', { han: h.thi.ngay }); }
     if (canChonBuoc(h)) them('chon-buoc', 'gap', 'hoc-thuat', l.gvcn, `SOS ${s.muc} đã chốt, chưa chọn bước`, 'Chọn bước phối hợp', { han: NAY });
     for (const p of paMo(h)) if (p.han < NAY) them('pa', 'gap', 'hoc-thuat', p.ai, `${p.loai} (${p.ky}) quá hạn ${-conNgay(p.han)} ngày`, 'Ghi kết quả PA', { han: p.han, pa: p.id, ky: p.ky });
     for (const v of viPhamCua(h)) { if (v.tt === 'cho') them('xu-ly', 'gap', 'hoc-thuat', l.gvcn, `${v.ten}, chờ xử lý`, 'Xử lý vi phạm', { vp: v.id, han: cong(v.ngay, 3) }); if (v.tt === 'bao-ph') them('bao-ph', 'gap', 'kinh-doanh', h.tvv, `${v.bac} chưa báo PH`, 'Trao đổi với PH', { vp: v.id, han: cong(v.ngay, 3) }); }
@@ -259,7 +260,7 @@
     ghiViPham(h, { nhom, ten, moTa = '', ky = null, ai, ngay = NAY }) { const v = { id: ma(), hv: hv(h).id, ngay, nhom, ten, moTa, ky, tt: 'cho', bac: null, ai, xuLy: null, baoPh: null }; S.viPhams.push(v); ls(ai, `Ghi vi phạm: ${ten}`, v.hv, hv(h).lop); return v; },
     xuLyViPham(id2, { bac, ai }) { const v = vao(S.viPhams, id2); Object.assign(v, { tt: 'bao-ph', bac: bac || bacKe(v.hv), xuLy: { ngay: NAY, ai } }); ls(ai, `Xử lý vi phạm ${v.bac}`, v.hv, hv(v.hv).lop); }, ghiNhanViPham(id2) { vao(S.viPhams, id2).tt = 'ghi-nhan'; }, xoaViPham(id2) { S.viPhams = S.viPhams.filter((v) => v.id !== +id2); },
     /* Ghi "Đã trao đổi với PH": tự xong mọi việc báo PH đang chờ của HV đó. */
-    traoDoi(h, { noiDung, kq: k, ai, kenh = 'Gọi điện', hen = null }) { h = hv(h); S.traoDois.push({ id: ma(), hv: h.id, ngay: NAY, ai, kenh, noiDung, kq: k, hen }); if (k === 'Không nghe máy') return; for (const v of S.viPhams) if (v.hv === h.id && v.tt === 'bao-ph') { v.tt = 'xong'; v.baoPh = { ngay: NAY, ai, kq: k }; } const b = h.buoc?.ds.find((x) => x.ma === 'ph'); if (b?.chon && !b.xong) b.xong = NAY; for (const t of S.tinhHinhs) if (t.hv === h.id && t.traLoi) t.daBao = true; ls(ai, 'Trao đổi với PH', h.id, h.lop); },
+    traoDoi(h, { noiDung, kq: k, ai, kenh = 'Gọi điện', hen = null }) { h = hv(h); S.traoDois.push({ id: ma(), hv: h.id, ngay: NAY, ai, kenh, noiDung, kq: k, hen }); if (CHUA_XONG_PH.includes(k)) return; for (const v of S.viPhams) if (v.hv === h.id && v.tt === 'bao-ph') { v.tt = 'xong'; v.baoPh = { ngay: NAY, ai, kq: k }; } const b = h.buoc?.ds.find((x) => x.ma === 'ph'); if (b?.chon && !b.xong) b.xong = NAY; for (const t of S.tinhHinhs) if (t.hv === h.id && t.traLoi) t.daBao = true; ls(ai, 'Trao đổi với PH', h.id, h.lop); },
     hoiTinhHinh(h, hoi, ai) { h = hv(h); const t = { id: ma(), hv: h.id, ngay: NAY, hoi, ai, toi: lop(h.lop).gvcn, traLoi: null, daBao: false }; S.tinhHinhs.push(t); return t; }, traLoi(id2, chu, ai) { vao(S.tinhHinhs, id2).traLoi = { ngay: NAY, ai, chu }; },
     /* h = null → ghi cho cả lớp. */
     ghiTienDo(l, h, tuanTu, ky, chu, ai) { const o = h ? hv(h).tienDo : lop(l).tienDo; (o[tuanTu] ||= {})[ky] = chu ? { chu, ai } : undefined; },
@@ -281,6 +282,10 @@
     c(thu.filter((h) => h.thi.tt === 'da-chot' && tuan(h.thi.ngay) === 'W4 DEC').length === 7, 'W4 DEC phải 7 HV thi'); c(thu.filter((h) => h.thi.tt === 'cho-kq').length === 2, '2 HV chờ KQ'); c(S.lops.filter((x) => Object.values(x.gv).some((g) => !g)).length === 5, '5 lớp thiếu GV'); c(S.lops.every((x) => x.gvcn), 'lớp nào cũng có GVCN');
     for (const v of ['gv', 'gvbm', 'tvv', 'leader', 'cx']) { const d = canChuY(v, 'ft'); c(d.length > 0, `canChuY(${v}) rỗng`); c(d.every((x) => x.lyDo.length <= 45), `lyDo dài quá 45 ký tự (${v})`); } c(tuan(NAY) === 'W4 DEC', 'tuần này W4 DEC'); c(goiYCuoi(S.hvs.find((h) => h.ten === 'Tống Quang Dũng')) === 'hoc-lai', 'gợi ý Cuối khoá');
     const cu = chup(); lam.traoDoi(ten('Lục Bảo Long'), { noiDung: 'thử', kq: KQ_PH[0], ai: 'an' }); c(!viecCua(ten('Lục Bảo Long')).some((x) => x.ma === 'bao-ph'), 'báo PH xong thì hết việc'); tra(cu); c(viecCua(ten('Lục Bảo Long')).some((x) => x.ma === 'bao-ph'), 'Hoàn tác trả lại việc');
+    { const co = (t, m) => viecCua(ten(t)).some((x) => x.ma === m), goi = (t, k) => lam.traoDoi(ten(t), { noiDung: 'thử', kq: k, ai: 'an' }), A = 'Doãn Quỳnh Anh', T = 'Lục Bảo Long', N = 'Tống Khả Ngân';
+      for (const k of CHUA_XONG_PH) { goi(T, k); goi(A, k); c(co(T, 'bao-ph') && co(A, 'thi'), `${k} thì việc còn nguyên`); tra(cu); }
+      c(co(N, 'lau-ph'), 'Khả Ngân lâu chưa trao đổi'); goi(N, 'Không nghe máy'); c(co(N, 'lau-ph'), 'Không nghe máy thì vẫn lâu chưa trao đổi'); goi(N, KQ_PH[0]); c(!co(N, 'lau-ph'), 'Gặp PH thì hết lâu chưa trao đổi');
+      goi(A, KQ_PH[0]); c(!co(A, 'thi') && co(A, 'thi-hv'), 'Báo PH giờ thi rồi thì hết việc của TVV, còn việc của GVCN'); lam.lichThi(ten(A), { dan: NAY }); c(!co(A, 'thi-hv'), 'Dặn HV rồi thì hết việc'); tra(cu); c(co(A, 'thi') && co(A, 'thi-hv'), 'Hoàn tác trả lại hai việc thi'); }
     return l;
   }
   const chup = () => JSON.stringify(S), tra = (x) => { S = JSON.parse(x); };
