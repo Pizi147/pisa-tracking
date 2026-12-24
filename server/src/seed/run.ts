@@ -1,5 +1,6 @@
 import { DB_PATH, closeDb, db, tuChoiXoaSachNeuTuXa } from '../db.ts';
 import { runSeed } from './seed.ts';
+import { buildChoChonDemo } from './n434Seed.ts';
 import { buildYtDemo } from './ytSeed.ts';
 import { TUAN_GOC_DIEN_NGUOC_SQL } from '../migrate/prN204TuanGoc.ts';
 
@@ -19,6 +20,7 @@ const summary: Record<string, unknown> = runSeed();
 const yt = buildYtDemo(db());
 summary['Bộ Ý thức YT-0 (GĐCN · Lead TVV · Lead BPXL · trả lại · Thực hiện · Không nâng · tình hình · cấp bậc HV cũ)'] =
   `${yt.gdcn} · ${yt.leadTvv} · ${yt.leadBpxl} · ${[yt.traLaiViPham, yt.traLaiLan].filter(Boolean).length} · ${yt.thucHien ? 1 : 0} · ${yt.khongNang ? 1 : 0} · ${yt.tinhHinh ? 1 : 0} · ${yt.khaiBac.length}`;
+summary['HV SOS chờ GVCN chọn bước (N434)'] = buildChoChonDemo(db());
 /* N204 ①: seed xếp / dời tuần bằng SQL thẳng (không qua `recomputeCompletionWeek`) → tuần gốc theo đúng luật điền ngược (chỉ vắng / nghỉ giữ gốc). */
 db().prepare(TUAN_GOC_DIEN_NGUOC_SQL).run();
 /* K11-06: dấu "CSDL demo" — "Vào nhanh" chỉ tự mở trên CSDL có dấu này (`moDuongDemo`); bản chép dữ liệu thật không có → cần cờ VAO_NHANH=1. */

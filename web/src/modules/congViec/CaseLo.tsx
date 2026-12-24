@@ -186,7 +186,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
       dau={{ dong2: phu }}>
       {/* Khối đầu chung của việc (như khối giao việc N113): người phụ trách dòng việc · hạn — mỗi HV giữ người / hạn riêng trong thân Case. */}
       <div className="kgv mt-4">
-        <div className="kgv-o"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><NguoiAnh id={it.owner ? it.ownerId : toiId} ten={it.owner ?? (toi ? `${toi} (${t('bạn')})` : t('Bạn'))} /></span></div>
+        <div className="kgv-o kgv-pt"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><NguoiAnh id={it.owner ? it.ownerId : toiId} ten={it.owner ?? (toi ? `${toi} (${t('bạn')})` : t('Bạn'))} /></span></div>
         {td.o && <div className="kgv-o kgv-theo">{td.o}</div>}
         <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} /> : <span className="text-faint">—</span>}
           <KhanDongCtx.Provider value={khan}><NutKhanDong /></KhanDongCtx.Provider></span></div>

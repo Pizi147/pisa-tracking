@@ -75,7 +75,7 @@ export function XepLichLop({ classId, code, xepLich, onDoi, ganHo, ungVien, dong
         {mo && (
           <HopNeo neo={neo} nhan={t('Người xếp lịch {lop}', { lop: code })} rong={320} onNgoai={() => setMo(false)} lop="grid gap-2 p-3">
             <ChonNguoi value={null} onChange={(v) => { if (v?.kieu === 'tai_khoan' && v.id !== xepLich?.userId) void doi(v.id, v.ten); }} nhom="nhan_vien"
-              ds={ds} tinh tuMo choToi={false} choNgoai={false} placeholder={t('Tìm người xếp lịch')} ariaLabel={t('Người xếp lịch')} tieuDe={t('Người xếp lịch')} />
+              anh ds={ds} tinh tuMo choToi={false} choNgoai={false} placeholder={t('Tìm người xếp lịch')} ariaLabel={t('Người xếp lịch')} tieuDe={t('Người xếp lịch')} />
             {xepLich && <button type="button" className="btn btn-sm min-h-[44px] justify-self-start sm:min-h-[32px]" disabled={busy}
               onClick={() => void doi(null, '')}>{t('Bỏ người xếp lịch')}</button>}
           </HopNeo>

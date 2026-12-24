@@ -8,3 +8,6 @@ export const nhanLyDoBo = (code: string | null | undefined, chu?: string | null)
 
 /** Ô lý do gõ tay: trống hoặc quá ngắn → câu lỗi (web + máy chủ cùng dùng). */
 export const loiLyDoBo = (chu: unknown): string | null => String(chu ?? '').trim() ? kiemGhiRoKhac(chu) : t('Cần ghi rõ');
+
+/** N434 Q12: lý do bỏ bước phối hợp lúc mở tuyến phải có ít nhất 3 chữ cái (web tắt nút, máy chủ kiểm lại). */
+export const duLyDoBuoc = (chu: unknown): boolean => !loiLyDoBo(chu) && (String(chu).match(/\p{L}/gu) ?? []).length >= 3;

@@ -214,4 +214,10 @@ Bấm thử: ghi vào `ban-giao-dot-28{a,b,c}.md` mục "Để bấm thử cuố
 
 > Làm PR 28a theo `docs/superpowers/specs/2026-12-24-giam-compute-triet-de/ke-hoach.md`: đọc mục 1–5, làm Việc 1 rồi Việc 2 (2a → 2g), mỗi việc một commit, phép kiểm viết trước. Nhánh `claude/dot-28a-luu-gop` từ `origin/main` mới nhất. Không sửa `duyet/yeuCau.ts`, `duyet/loaiYeuCau.ts`, `worklist/mywork.ts`, `worklist/hoanThanh.ts`, `worklist/giaoViec.ts`, `yThuc/*`: phiên khác đang giữ. Xong thì gộp main, `npm run check` đầy đủ (EXIT 0 và mọi kiem-*), viết `ban-giao-dot-28a.md` cùng thư mục, mở PR nháp có bảng lượt mạng trước / sau. Không gộp, không deploy. Chỗ nào không rõ thì chọn cách ít đổi nhất và ghi vào mục "Chờ PTA".
 
-**28b, 28c:** PTA viết khi tới lượt, sau khi đo lại số và tệp trùng.
+**28b** (Opus 5.6, effort high):
+
+> Làm PR 28b theo `docs/superpowers/specs/2026-12-24-giam-compute-triet-de/ke-hoach.md`: đọc mục 1–6, làm Việc 3, 4, 5 (5a → 5e), mỗi việc một commit, phép kiểm viết trước. Nhánh `claude/dot-28b-quet-nen` từ `origin/main` mới nhất (đã có N434 và 28a). Đo lại số lượt trước khi sửa từng đường, đường nào đã ≤ 7 thì bỏ qua. `da-xong` làm sớm. Dùng lại khuôn chung của 28a, không viết khuôn mới. Không sửa tệp của 28c: `web/src/lib/session.tsx`, `useApi.ts`, `CasePanel.tsx`, `shared/domain/tenLop.ts`, `ops/dongChiNhanh.ts`, `platform/guiThu.ts`, `platform/dayTin.ts`. Kết quả từng vai phải giống hệt trước. Xong thì gộp main, check đầy đủ, viết `ban-giao-dot-28b.md`, mở PR nháp có bảng lượt mạng trước / sau. Không gộp, không deploy. Không rõ thì chọn cách ít đổi nhất và ghi "Chờ PTA".
+
+**28c** (Opus 5.6, effort medium; phương án B Sonnet 5.6, high):
+
+> Làm PR 28c theo cùng kế hoạch: Việc 6 và Việc 7, mỗi việc một commit, phép kiểm viết trước. Nhánh `claude/dot-28c-mo-app` từ `origin/main` mới nhất (đã có 28a). Trong `routes/index.ts` chỉ sửa `/demo/session` và `/cases/#`; `worklist/danhGia.ts` chỉ sửa `studentsInScope`. Chỗ nào đo không nhanh hơn 20 ms thì bỏ, ghi số vào bàn giao. Đổi vai, đổi tài khoản không được thấy số của người trước. Xong thì gộp main, check đầy đủ, viết `ban-giao-dot-28c.md`, mở PR nháp có số lời gọi mở app và thời gian lạnh trước / sau. Không gộp, không deploy. Không rõ thì chọn cách ít đổi nhất và ghi "Chờ PTA".

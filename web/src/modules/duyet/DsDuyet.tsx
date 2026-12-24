@@ -87,7 +87,8 @@ function DongYc({ y, nhom, lan, mo, dangO, nhanId, lenh, dangGui, toi, chon, onB
   const viec = [nhom].map((p) => `${p} · `).find((p) => tieuDe.startsWith(p) && tieuDe.length > p.length);
   const viecHien = viec ? tieuDe.slice(viec.length) : tieuDe;
   const chip = y.loai === 'de_xuat_pa' || y.loai === 'giu_pa_gv';
-  const phu = y.phu ? dich(y.phu) : null;
+  const lyDoBo = y.loai === 'bo_buoc_sos' && !dangMo ? (y.dong ?? []).map((x) => dich(x)).join(' · ') : '';   // N434 (khung ô 4): thấy lý do ngay ở dòng; xổ ra thì đã có ở "Đề xuất"
+  const phu = [y.phu && dich(y.phu), lyDoBo].filter(Boolean).join(' · ') || null;
   const gui = y.nguoiXin ? (y.nguoiXinId != null && y.nguoiXinId === toi ? t('Bạn gửi') : t('{ten} gửi', { ten: y.nguoiXin })) : '';
   const tt = nhanThe(y);
   const muc = cho && y.hanDuyet ? mucHan(y.hanDuyet, homNay) : null;

@@ -120,10 +120,11 @@ function KhungViecChung({ k, onXoa, children }: { k: KhungCuaViec; onXoa?: () =>
  * PR-C (N293): thân MỌI panel việc có bản ghi giao — lấy các ô chung (Tuyến · + Việc con · Bình luận · Nhật ký · Case) từ dữ liệu máy chủ rồi đưa vào khuôn;
  * panel chỉ truyền phần làm riêng (`rieng`). `tuyen`: tuyến máy chủ của panel (không truyền → tuyến đi cùng khối / tự dựng).
  */
-export function ThanViec({ gv, tuyen, khongTuyen, mon, chaLoai, dang, nhatKy, onDoi, bl, gan, ...o }: {
+export function ThanViec({ gv, tuyen, khongTuyen, chon, mon, chaLoai, dang, nhatKy, onDoi, bl, gan, ...o }: {
   /** Đợt 3 · Việc 8: Bình luận theo khoá sẵn có của việc (dòng nhắc: `khai_bac` · lớp…) — null = không Bình luận; không truyền = theo loại × id khối. */ bl?: { loai: string; id: number } | null;
   /** Đợt 3 · Việc 9: việc con gắn khác loại × id khối (dòng nhắc: theo khoá). */ gan?: GanCon;
   gv: { g: KhoiGv | null | undefined; reload: () => void; dat: (g: KhoiGv) => void }; tuyen?: Tuyen | null; /** Việc nhiều nội dung (N223): Case, Tuyến ở thẻ từng nội dung. */ khongTuyen?: boolean;
+  /** N434: việc chính SOS chưa mở tuyến — khối chọn bước đứng ngay sau Mô tả (trên Case), thay khối Tuyến. */ chon?: ReactNode;
   mon?: string | null; /** Việc chính SOS (`gv.g` mượn loại `phoi_hop`, id = lượt). */ chaLoai?: string; /** Bước của chính việc này khi không khớp theo loại × id. */ dang?: (b: BuocTuyen) => boolean;
   /** Dòng Nhật ký riêng của panel gộp cùng lịch sử giao. */ nhatKy?: DongNk[]; /** Đổi việc con → panel đọc lại phần của nó. */ onDoi?: () => void;
 } & Omit<Parameters<typeof KhoiGiaoViec>[0], 'g' | 'dat' | 'reload' | 'tuyen' | 'viecCon' | 'binhLuan' | 'nhatKy' | 'casePa'>) {
@@ -132,9 +133,9 @@ export function ThanViec({ gv, tuyen, khongTuyen, mon, chaLoai, dang, nhatKy, on
   const doi = () => { gv.reload(); onDoi?.(); };
   const cases = khongTuyen ? null : tuyen?.cha?.cases ?? g.tuyen?.cha?.cases ?? null;
   const laToi = dang ?? (chaLoai ? () => false : laBuocCua(g, mon));
-  return <DiemLuot.Provider value={(tuyen ?? g.tuyen)?.buoc.find((b) => b.khoa === 'len_sos')?.them?.diem ?? null}><KhoiGiaoViec {...o} g={g} dat={gv.dat} reload={doi}
+  return <DiemLuot.Provider value={(tuyen ?? g.tuyen)?.buoc.find((b) => b.khoa === 'len_sos')?.them?.diem ?? null}><KhoiGiaoViec {...o} {...(chon && { sauMoTa: chon })} g={g} dat={gv.dat} reload={doi}
     casePa={!!cases?.length && <KhoiCasePa cases={cases} nhanLuot={null} gapSan />}
-    tuyen={khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anCase dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
+    tuyen={chon ? null : khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anCase dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
     viecCon={<MucViecCon g={g} onDoi={doi} chaLoai={chaLoai} gan={gan} coTuyen uuTien={tuyen?.nguoiIds} />}
     binhLuan={bl === undefined ? <BinhLuanViec loai={chaLoai ?? g.loai} id={g.id} /> : bl && <BinhLuanViec loai={bl.loai} id={bl.id} />}
     nhatKy={<NhatKyViec g={g} them={nhatKy} />} /></DiemLuot.Provider>;

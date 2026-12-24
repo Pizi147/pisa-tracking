@@ -341,7 +341,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
 
       {/* OV-15a (C11): Giao diện, Ngôn ngữ ở menu Tài khoản. HD-V2 thay C11 cho Hướng dẫn: nút "?" trên thanh, menu không còn mục Hướng dẫn. */}
       <div className="relative">
-        <button ref={nutTaiKhoan} data-hd="tai-khoan" className="btn btn-sm sm:!pl-1 sm:min-h-[36px] max-sm:min-h-[44px] max-sm:min-w-[44px] max-sm:justify-center max-sm:border-0 max-sm:bg-transparent" onClick={() => { setOpenMenu(openMenu === 'account' ? null : 'account'); setMoTimDt(false); setMoHd(false); }}
+        <button ref={nutTaiKhoan} data-hd="tai-khoan" className="btn btn-sm border-0 bg-transparent sm:!pl-1 sm:min-h-[36px] max-sm:min-h-[44px] max-sm:min-w-[44px] max-sm:justify-center" onClick={() => { setOpenMenu(openMenu === 'account' ? null : 'account'); setMoTimDt(false); setMoHd(false); }}
           aria-label={t('Tài khoản {ten}', { ten: hoTen })} aria-expanded={openMenu === 'account'}>
           <AnhNguoi id={session?.user?.id} ten={hoTen} />
           <span className="hidden max-w-[10rem] truncate text-slate-200 sm:inline">{hoTen}</span>{/* ten-hv-ok: tên tài khoản đang đăng nhập, không phải HV */}

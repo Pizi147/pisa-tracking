@@ -151,7 +151,9 @@ export function chupKhac<T>(conn: any, ds: readonly DongChup[], fn: () => T): { 
     xoa.push({ k: 'xoa', bang, truoc: het.filter((r) => !nay.has(r.__r)), sau: [] });
   }
   const g = new GhiDao(conn);
-  g.muc = [...xoa, ...sua, ...tao].filter((m) => m.truoc.length);   // `daoLai` đi ngược: xoá dòng thêm (con trước cha) → trả dòng sửa → chèn lại dòng mất
+  /* N434: việc chính SOS (`viec_sos_cha`) chèn lại TRƯỚC khi trả các bước — bước về "đã bỏ / xong" thì trigger tự khép sinh đúng dòng đó, trùng khoá. */
+  const laCha = (m: Muc) => m.bang === 'viec_sos_cha';
+  g.muc = [...xoa.filter((m) => !laCha(m)), ...sua, ...xoa.filter(laCha), ...tao].filter((m) => m.truoc.length);   // `daoLai` đi ngược: xoá dòng thêm (con trước cha) → trả dòng sửa → chèn lại dòng mất
   return { kq, g };
 }
 
@@ -242,7 +244,9 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
       }
       continue;
     }
-    for (const [i, d] of m.truoc.entries()) {
+    /* N434: bước SOS về "đang chờ" ghi TRƯỚC — bước khép ghi trước thì có lúc lượt không còn việc mở, trigger khép luôn việc chính. */
+    const cho = (d: Dong) => Number(m.bang === 'sos_coordination_actions' && d.status === 'pending');
+    for (const [i, d] of [...m.truoc.entries()].sort((x, y) => cho(y[1]) - cho(x[1]))) {
       /* Dòng thao tác không đổi (chụp rộng) — hiện tại đã đúng "sau" = "trước", khỏi ghi. */
       if (JSON.stringify(d) === JSON.stringify(m.sau[i])) continue;
       const cot = Object.keys(d).filter((c) => c !== '__r');

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { api } from '../lib/api.ts';
 import { getChung } from '../lib/useApi.ts';
 import { BaoOTrongNhan } from './ONgay.tsx';
+import { AnhNguoi } from './AnhNguoi.tsx';
 import { ToKhop } from './ToKhop.tsx';
 import { NoiTren } from './NoiTren.tsx';
 import { useBamNgoai } from './useBamNgoai.ts';
@@ -54,7 +55,7 @@ function useNguoiSearch(
  * GD-5: tìm ở máy chủ do nơi gọi đưa (em: `/tim/hoc-vien`, có LIMIT) — trễ 250 ms, bỏ kết quả lượt gõ cũ; chữ ngắn hơn `toiThieu` thì không gọi.
  * Nhóm "liên quan trước" do nơi gọi gắn vào `nhom` của từng dòng (đã xếp đúng thứ tự).
  */
-export type TimXa = { goi: (q: string) => Promise<NguoiTrongDs[]>; toiThieu?: number; goiY?: string };
+export type TimXa = { goi: (q: string) => Promise<NguoiTrongDs[]>; toiThieu?: number; goiY?: string; /** N438: mỗi dòng là một tài khoản → có ảnh đại diện. */ nguoi?: true };
 // ponytail: cùng khuôn trễ + bộ đếm lượt của `useNguoiSearch` / `useTutorChon` (kiểu trả về khác); gộp một hook chung khi thêm nguồn thứ tư.
 function useTimXa(term: string, tim: TimXa | undefined, active: boolean) {
   const [rows, setRows] = useState<NguoiTrongDs[]>([]);
@@ -188,7 +189,7 @@ const IcXuong = () => (
 export function ChonNguoi({
   value, onChange, nhom, studentId, choToi = true, choNgoai = true, cungChiNhanh = false, chiNhanh = null,
   khongDoi, macDinhTrong, ariaLabel, disabled, tuMo, ds, choTrong, placeholder, id, onBlur, invalid, khongKhop, tutor, them,
-  tim, nhieu, xBo, gon, tinh, tieuDe, dau, onGo, chuGo, nhan,
+  tim, nhieu, xBo, gon, tinh, tieuDe, dau, onGo, chuGo, nhan, anh,
 }: {
   value: NguoiChon | null;
   onChange: (v: NguoiChon | null, tutor?: TutorChon) => void;
@@ -236,8 +237,11 @@ export function ChonNguoi({
   chuGo?: string;
   /** GD-13a (mockup ⑥ K2 `.oc .nh`): ô LUÔN có giá trị (ô "Xem") — nhãn mờ trước giá trị, ▾ thay ✕, không nền "đang lọc". */
   nhan?: string;
+  /** N438 (mockup v71): `ds` là danh sách tài khoản → dòng có ảnh đại diện. `/ref/nguoi` và `tim.nguoi` tự có; HV, lớp, danh mục (id không phải tài khoản) thì không. */
+  anh?: boolean;
 }) {
   const { session } = useSession();
+  const coAnh = ds ? !!anh : tim ? !!tim.nguoi : true;
   /* KIEM-TAY-1011: "Tôi" chỉ khi chính mình qua được `laNguoiHopLe` của máy chủ (vai GV / QL, đúng chi nhánh của việc, GV S có S) — Quản trị chỉ có
      vai hệ thống chọn "Tôi" thì Tạo bị trả "Người phụ trách không hợp lệ". Chưa có phiên thì giữ như cũ. */
   const vaiHopLe = nhom === 'nhan_vien' ? ['teacher', 'manager'] : ['teacher'];
@@ -558,10 +562,13 @@ export function ChonNguoi({
               aria-disabled={tat(opt) || undefined}
               tabIndex={-1}
               type="button"
-              className={`oc-muc${i === activeIndex ? ' re' : ''}${daChon || (opt.kind === 'dau' && dau?.bat) ? ' da-chon' : ''}${opt.kind === 'them' ? ' oc-them' : ''}${opt.kind === 'trong' ? ' trong' : ''}`}
+              className={`oc-muc${coAnh ? ' co-anh' : ''}${i === activeIndex ? ' re' : ''}${daChon || (opt.kind === 'dau' && dau?.bat) ? ' da-chon' : ''}${opt.kind === 'them' ? ' oc-them' : ''}${opt.kind === 'trong' ? ' trong' : ''}`}
               onMouseEnter={() => { if (!tat(opt)) setActiveIndex(i); }}
               onClick={() => chon(opt)}
             >
+              {coAnh && opt.kind === 'toi' && <AnhNguoi id={session?.user?.id} ten={session?.user?.fullName ?? null} />}
+              {coAnh && opt.kind === 'nguoi' && <AnhNguoi id={opt.row.tutor ? opt.row.tutor.gvId : opt.row.id} ten={opt.row.ten} />}
+              <span className="oc-chu">
               {opt.kind === 'trong' && <span className="t">{choTrong}</span>}
               {opt.kind === 'toi' && <><span className="t">{t('Tôi')}</span>{session?.user?.fullName && <span className="p">{session.user.fullName}</span>}</>}
               {opt.kind === 'nguoi' && <><span className="t ten-hv"><ToKhop chu={opt.row.ten} q={term} />{opt.row.tutor?.loai === 'gv' && chiTutor && <span className="nhan-gv">GV</span>}</span>{opt.row.phu && <span className="p">{opt.row.phu}</span>}</>}
@@ -571,6 +578,7 @@ export function ChonNguoi({
               {opt.kind === 'ngoai' && chiTutor && !tat(opt) && <span className="p">{t('tên gõ tay, chưa có trong danh bạ')}</span>}
               {opt.kind === 'dau' && <span className="t">{dau?.nhan}</span>}
               {opt.kind === 'them' && <><span className="t">{them?.nhan}</span>{them?.phu && <span className="p">{them.phu}</span>}</>}
+              </span>
               {ben && <span className="oc-ben">{ben}</span>}
             </button>
           </Fragment>

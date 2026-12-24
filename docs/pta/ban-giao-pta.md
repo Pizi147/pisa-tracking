@@ -21,17 +21,18 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 ## Việc dở, theo thứ tự
 
-1. **N434 · GVCN chọn bước phối hợp SOS** (cloud `session_01RTBZa1MUwSxUvtTB7kTVnZ`, nhánh `claude/chon-buoc-sos`, đầu nhánh `838a752d2` lúc 22:05, chưa có PR). Đã rà `/code-review high` hai lượt ở `a3fda3dcb`, thử 21/21 đạt trên bản chép, tuyến đang mở không đổi dòng nào, panel và thẻ Chờ duyệt khớp khung v70. Hai lỗi đã gửi phiên N434 lúc 22:02, chờ sửa: lượt chưa chọn bước bị MT mới thay thì kẹt hẳn (`phoiHop.ts` `chanChon`); bước Trao đổi với PH đang chờ duyệt bỏ thì kẹt khi MT mới thay (`shared/domain/sos.ts` `boTheoThe` thiếu `system_thay_mt`). 14 mục "Chờ PTA" đã trả lời: nhận hết, mục 9 đổi bản tiếng Anh nếu khoá không dùng chung. Có PR thì: đọc phần sửa, chạy lại `bt/n434-thu/ket.mjs` và `ket2.mjs` trên bản chép, gửi ảnh, chủ SP duyệt mới gộp. Chủ SP muốn kịp đêm 24/12; quá 23h chưa có PR, hoặc lỗi ở duyệt / Hoàn tác, thì để bản sau.
-2. **N438 · Ảnh đại diện:** khung v71 DUYỆT 24/12 (N441). Kế hoạch code `docs/superpowers/specs/2026-12-24-avatar/ke-hoach.md`; giao cloud ngay khi N434 vào main (Opus 5.6, high), lời giao ở cuối kế hoạch.
-3. **N439 · Làm nhanh hơn:** chủ SP chọn theo khuyến nghị (N441), luật đã đổi. Đợt 29 check nhanh: `docs/superpowers/specs/2026-12-24-tang-toc/ke-hoach.md`, giao cloud 24/12 tối (Opus 5.6, medium), nhánh `claude/dot-29-check-nhanh`.
-4. **N437 · Đợt 28 giảm compute:** chủ SP cho chạy (N441). 28a giao cloud 24/12 tối (Opus 5.6, high), nhánh `claude/dot-28a-luu-gop`. 28b giao khi N434 và 28a vào main; 28c cùng lúc 28b. Không hỏi lại chủ SP.
-5. **Bấm thử theo vai (N399):** một lượt chung khi mọi đợt trên đã vào main. Danh sách `docs/superpowers/specs/2026-12-24-bam-thu-cuoi/danh-sach.md`.
+1. **N434 · GVCN chọn bước phối hợp SOS: XONG, vào main 24/12 22:50 (#3447, `32d32d405`).** Check EXIT 0, 9.237 phép. PTA thử trên bản chép: 21/21 thao tác đạt; qua Turso giả Mở tuyến rồi Hoàn tác 6/6 trả đúng từng dòng.
+2. **N438 · Ảnh đại diện: XONG, vào main 24/12 23:55 (#3450, `67daa01de`).** Check EXIT 0, 9.243 phép. Chỗ chưa bấm được ở `ban-giao-avatar.md` mục "Để bấm thử cuối".
+3. **N439 · Đợt 29 check nhanh: XONG, vào main 24/12 23:25 (#3449, `82e4fb787`).** 9.242 phép, không mất phép nào. Một máy không nhanh hơn (khoảng 10 phút); chia hai máy còn 6 phút. Còn nợ: đo trên cloud rồi ghi lại bảng giờ.
+4. **N437 · Đợt 28 giảm compute:** chủ SP cho chạy (N441). 28a chạy trên máy từ 22:40 (N442), phiên `local_ec150f63-baca-477a-87a3-a1157b19ab6c`, Opus 5.6, high; kế hoạch ghi nhánh `claude/dot-28a-luu-gop`. 28c chạy trên máy từ 23:20, phiên `local_02c76ee5-eacf-44dc-950b-756f1e7f109e`, Opus 5.6, medium. 28b giao khi 28a vào main (lời giao cuối kế hoạch; app không cho mở phiên thì dùng agent phụ có worktree). PTA tự rà, tự gộp (N444).
+5. **N442 · Thứ tự khi chủ SP đi vắng:** N434 → 28a, Đợt 29 → ảnh đại diện, 28b, 28c → bấm thử chung (N399) → đợi chủ SP về deploy. MT FIX chạy thử ngay từ 24/12 gần nửa đêm (N445), chạy lại một lượt khi 28a, 28b, 28c đã vào main.
+6. **Bấm thử theo vai (N399):** một lượt chung khi mọi đợt trên đã vào main. Danh sách `docs/superpowers/specs/2026-12-24-bam-thu-cuoi/danh-sach.md`.
 
 ## Phiên con
 
 | Phiên | Id | Đang ở đâu |
 |---|---|---|
-| N434 | cloud `session_01RTBZa1MUwSxUvtTB7kTVnZ` | đang sửa hai lỗi, xem Việc dở 1 |
+| N434 | cloud `session_01RTBZa1MUwSxUvtTB7kTVnZ` | xong, đã vào main, chỉ còn cất |
 | cloud-check | cloud `session_01RTBZa5tGD1zbzZJPhLmVYM` | chỉ chạy kiểm. Từ 21:29 đang đo giờ từng bước của check ở `783c48044` (cho N439), chưa đọc được kết quả |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | rảnh, giữ lại, hẹn chạy thử trước deploy. Dùng chung thư mục chính |
 

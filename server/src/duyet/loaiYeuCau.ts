@@ -44,6 +44,7 @@ import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop } from '../classes/lenhChuye
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongMeetingHuyDuyet, dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
 import { apDungDeNghiHan, donChuongDeNghiHan, huyDuocDoiHan, huyDuyetHan } from '../worklist/deNghiHan.ts';
+import { THE_CHET_SQL, chanDuaVeCho, chayBuocBiBo, dongCuaThe, dongTheoThe, duyetBoBuoc } from '../yThuc/chonBuocSos.ts';
 import { apDungDeNghiBo, chayLaiSauDung, huyQuyetDinhBo, phuDungCua } from '../yThuc/deNghiBo.ts';
 import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
@@ -139,7 +140,9 @@ export type DinhNghiaLoai = {
    */
   hoanTacRut?: { xoa?: (yc: YeuCauRow) => { bang: string; dk: string; args: unknown[] }[]; /** N179 ①: dòng `khiRut` SỬA — chụp để hoàn tác trả lại. */ sua?: (yc: YeuCauRow) => { bang: string; dk: string; args: unknown[] }[];
     kiem?: (p: Principal, yc: YeuCauRow) => void;
-    chan?: (conn: any, yc: YeuCauRow, luc: string) => string | null };
+    chan?: (conn: any, yc: YeuCauRow, luc: string) => string | null;
+    /** N434: `khiRut` còn THÊM dòng (bước chạy lại sinh việc con) — khai như `dao`. */
+    dao?: (yc: YeuCauRow) => DongDao[] };
   /** Điều kiện SQL "đối tượng không còn ý nghĩa" trên bí danh `y` (một biểu thức, không tham số) + lý do hiện trên thẻ. */
   chet?: { sql: string; lyDo: string;
     /** OV-13b: sau khi thẻ tự đóng — đảo bảng nguồn (thẻ đổi PA trả PA gốc). Trong giao dịch của `quetYeuCau`. */
@@ -1212,6 +1215,23 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         neuDuyet: 'Bước thành "Đã bỏ" — GVCN Khôi phục được.',
         mo: `/cong-viec?theo-doi=phoi_hop:${yc.doi_tuong_id}`,
       };
+    },
+  },
+  /* ------------------------------------------------------------ N434 (chủ SP 24/12) · GVCN bỏ bước lúc mở tuyến SOS — đối tượng = dòng "Chọn bước phối hợp", cả lượt một thẻ */
+  {
+    loai: 'bo_buoc_sos',
+    khiDuyet: (p, yc) => duyetBoBuoc(p, yc),
+    tuDuyetKhiHet: [],
+    khiTuChoi: (p, yc) => chayBuocBiBo(p, yc),
+    khiRut: (p, yc) => chayBuocBiBo(p, yc),
+    hoanTacRut: { dao: (yc) => dongCuaThe(yc, true), chan: (_conn, yc, luc) => chanDuaVeCho(yc, luc) },
+    dao: { duyet: (yc) => dongCuaThe(yc, false), tuChoi: (yc) => dongCuaThe(yc, true), chan: (_conn, yc, g) => (yc.trang_thai === 'tu_choi' ? chanDuaVeCho(yc, g.luc) : null) },
+    get chet() { return { sql: THE_CHET_SQL, lyDo: 'Việc đã đổi', sau: dongTheoThe }; },
+    /* Mọi chữ thẻ đã lưu ở `du_lieu` lúc gửi — không câu nạp riêng. */
+    moTa: (yc) => {
+      const d = JSON.parse(yc.du_lieu ?? '{}') as { attemptId?: number; mt?: number; buoc?: { ten: string; lyDo: string }[] }, buoc = d.buoc ?? [];
+      return { tieuDe: `Bỏ ${buoc.map((b) => b.ten).join(', ')}`, phu: d.mt ? `MT${d.mt}` : null, dong: buoc.map((b) => (buoc.length > 1 ? `${b.ten}: “${b.lyDo}”` : `“${b.lyDo}”`)),
+        neuDuyet: 'Bước thành "Đã bỏ" — GVCN Khôi phục được.', mo: `/cong-viec?viec=sos_cha:${d.attemptId}` };
     },
   },
 ];

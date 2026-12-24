@@ -58,6 +58,7 @@ export type KhoiGv = {
   /** PR-03 (K3-01, mockup v39 `.vt-dn`): người xem Duyệt / Từ chối đề nghị hạn ngay ở khối Hạn (việc tay: người giao · Head / QT chi nhánh). */ coTheDuyetHan?: boolean;
   /** Trao đổi với PH "Chờ GV sửa" (TL-1): hạn tạm dừng — không tô quá hạn. */ tamDung?: boolean;
   /** N362 mục 7: Đề nghị bỏ đang chờ Head, hạn đang lùi. */ choBo?: boolean;
+  /** N434: việc "Chọn bước phối hợp" → lượt của nó. */ chonBuoc?: number;
   /** TL-2: hạn do máy tính lại sau khi GV gửi lại (không "đã chỉnh"). */ hanTinhLai?: boolean;
   theoDoi: (Nguoi & { nguon: string; vai: string | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
   /** Đợt 8 · Việc 2: người xem từng giữ việc, nay người khác giữ — dòng "Đã giao cho …" đầu panel. */ daGiaoCho?: string;
@@ -410,10 +411,10 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
           <span className="kgv-ht">
             {/* PTA soi #2719 (N152): không quyền Hoàn thành → nhãn trạng thái tĩnh (như `.nut-khan.tinh`), không nút khoá trông như bấm được. */}
             {/* Đợt 3 (PTA 22/12, K8): việc Đã bỏ — nhãn tĩnh như Đã rút / Đã huỷ, không nút "Chưa hoàn thành". */}
-            {(ht.daRut || g.meeting?.huy || (!gGoc.mo && !ht.xong && !ht.coThe)) && !ht.xong ? <span className="nut-ht tinh">{ht.daRut ? t('Đã rút') : g.meeting?.huy ? t('Đã huỷ') : t('Đã bỏ')}</span>
+            {(ht.daRut || g.meeting?.huy || (!gGoc.mo && !ht.xong && !ht.coThe)) && !ht.xong ? <span className="nut-ht tinh">{ht.daRut ? t('Đã rút') : g.meeting?.huy ? t('Đã huỷ') : g.choBo ? t('Tạm dừng') : t('Đã bỏ')}</span>
               /* N292 ③ (thay N247 ②): một cặp nhãn "Chưa hoàn thành" / "Hoàn thành" (`TrangThaiViec`); bấm bật / tắt như cũ. */
               : <TrangThaiViec xong={ht.xong} dang={dangHt} onClick={ht.coThe ? () => void doiHoanThanh(!ht.xong) : undefined}
-                chu={!gGoc.mo && !ht.xong ? t('Đã bỏ') : phanHt ? t('Chưa hoàn thành · {n} nội dung', { n: phanHt }) : undefined} />}
+                chu={!gGoc.mo && !ht.xong ? (g.choBo ? t('Tạm dừng') : t('Đã bỏ')) : phanHt ? t('Chưa hoàn thành · {n} nội dung', { n: phanHt }) : undefined} />}
             {/* N112: việc chính đã Hoàn thành mà còn việc con mở → "còn n việc con" ngay dưới nút. */}
             {ht.xong && (gGoc.conMo ?? 0) > 0 && <span className="kgv-con">{t('còn {n} việc con', { n: gGoc.conMo })}</span>}
             {chanHt && !ht.xong && <span key={moKq} id={idChan} role="alert" className="kgv-con chan">{thieuHt ? thieuHt : kqHop ? t('Còn thiếu Kết quả ↑') : g.coTheSuaKetQua ? t('Ghi Kết quả trước khi Hoàn thành.') : t('Chờ người phụ trách ghi Kết quả.')}</span>}
@@ -437,7 +438,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         {(g.mo || g.han) && <span className="kgv-o kgv-han">
           <DongHan khoi={(giaTri) => <><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">
             {oHan || (g.deNghiHan && g.mo && !dn && !g.tamDung
-              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? kemGio(ngayHan(g.han), g.gio) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri)}{sauHan}{g.choBo && <span className="text-[13px] text-dim">· {t('chờ duyệt Đề nghị bỏ')}</span>}
+              ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? kemGio(ngayHan(g.han), g.gio) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri)}{sauHan}{g.choBo && gGoc.mo && <span className="text-[13px] text-dim">· {t('chờ duyệt Đề nghị bỏ')}</span>}
             {nutKhan ? <>{nutKhan}<GiuChoKhanDong /></> : <NutKhanDong />}</span></>}
             tamDung={g.tamDung} han={g.han} gio={g.gio ?? null} hanMacDinh={g.hanMacDinh} hanChon={g.hanChon} xong={!g.mo} suaDuoc={g.coTheSuaHan} onLuu={suaHan} onTaiLai={reload} doiNgoai={hanDoi} />
         </span>}
@@ -720,7 +721,7 @@ export function useTimNguoi(lienQuan: readonly { id: number; ten: string | null 
   return useMemo(() => {
     const lq = new Map<number, NguoiTrongDs>();
     for (const n of lienQuan ?? []) if (n.ten && n.id !== bo) lq.set(n.id, { id: n.id, ten: n.ten, nhom: t('Liên quan') });
-    return { goi: timTuLienQuan(lq, cn ?? null, tenCn, new Set(bo ? [bo] : [])), toiThieu: 0 };
+    return { goi: timTuLienQuan(lq, cn ?? null, tenCn, new Set(bo ? [bo] : [])), toiThieu: 0, nguoi: true };
   }, [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
 }
 
@@ -907,7 +908,7 @@ function HopDoiNguoi({ g, thaoTac, onDong, onXong, onXungDot }: { g: KhoiGv; tha
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<Loi | null>(null);
   const tenCn = useTenCn();
-  const [tim] = useState(() => ({ goi: nguonNguoi([g], tenCn), toiThieu: 0 }));
+  const [tim] = useState<TimXa>(() => ({ goi: nguonNguoi([g], tenCn), toiThieu: 0, nguoi: true }));
   const lechMacDinh = g.duocGiao;
   const tenMd = g.macDinh.length ? g.macDinh.map((x) => x.ten).filter(Boolean).join(', ') : t('Head chi nhánh');   // dòng nhắc: người theo luật không tên → nhãn trơn
   const gui = async (userId: number | null, ten: string) => {
@@ -993,15 +994,18 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
     if (!themLai().length) { toast.push('ok', chu); return; }
     toast.hoanTac(chu, () => { void chayTung(themLai(), (g) => thaoTac.themTheoDoi(g, [n.id])); }, { key: `bo-theo-doi:${n.id}` });
   };
+  const vaiCua = (n: Nguoi & { nguon: string; vai: string | null }) =>
+    n.id === toi ? t('bạn') : NHAN_VAI[n.vai ?? n.nguon] ? dich(NHAN_VAI[n.vai ?? n.nguon]) : null;   /* đường không trả vai (Vận hành /mgmt-tasks) → nhãn theo nguồn như trước */
+  const nutBo = (n: Nguoi, lop?: string) => (suaDuoc || n.id === toi) && <button type="button" className={lop}
+    aria-label={n.id === toi ? t('Bỏ theo dõi') : t('Bỏ {ten} khỏi theo dõi', { ten: n.ten ?? '' })} onClick={() => void bo(n)}>✕</button>;
   const chip = (n: Nguoi & { nguon: string; vai: string | null }) => {
     const xBo = suaDuoc || n.id === toi;
-    const vai = n.id === toi ? t('bạn') : NHAN_VAI[n.vai ?? n.nguon] ? dich(NHAN_VAI[n.vai ?? n.nguon]) : null;   /* đường không trả vai (Vận hành /mgmt-tasks) → nhãn theo nguồn như trước */
+    const vai = vaiCua(n);
     return (
       <span key={n.id} className={`${CHIP_NGUOI} !pl-px ${xBo ? 'pr-[3px]' : 'pr-2.5'}`}
         style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
         <AnhNguoi id={n.id} ten={n.ten} co={24} />{n.ten ?? t('(đã xoá)')}{vai && <small className="text-xs text-faint">{vai}</small>}
-        {xBo && <button type="button" className={NUT_X_CHIP}
-          aria-label={n.id === toi ? t('Bỏ theo dõi') : t('Bỏ {ten} khỏi theo dõi', { ten: n.ten ?? '' })} onClick={() => void bo(n)}>✕</button>}
+        {nutBo(n, NUT_X_CHIP)}
       </span>
     );
   };
@@ -1025,13 +1029,15 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
               {moHet && coThem
                 ? <HopThemTheoDoi ds={ds} da={new Set(nguoi.keys())} onDong={() => setMoHet(false)}
                   onThem={async (ids) => { await goi((g) => (g.coTheSuaTheoDoi ? thaoTac.themTheoDoi(g, ids) : null)); setMoHet(false); }} />
-                : <div className="grid gap-2 px-4 py-3">
-                  <span className="flex flex-wrap gap-1.5">{ds1.length ? ds1.map(chip) : <span className="text-sm text-faint">{t('Chưa có người theo dõi')}</span>}</span>
-                  <span className="flex justify-end gap-2">
+                : <>
+                  {/* N438 (mockup v71): mỗi người một hàng ảnh · tên · vai · ✕; không có quyền bỏ thì để trống cột ✕. */}
+                  {ds1.length ? <ul className="hang-nguoi">{ds1.map((n) => <li key={n.id}><AnhNguoi id={n.id} ten={n.ten} /><span className="t">{n.ten ?? t('(đã xoá)')}</span><small>{vaiCua(n)}</small>{nutBo(n)}</li>)}</ul>
+                    : <p className="m-0 px-4 py-3 text-sm text-faint">{t('Chưa có người theo dõi')}</p>}
+                  <div className="flex justify-between gap-2 border-t px-4 py-2.5" style={{ borderColor: 'var(--line)' }}>
                     {coThem && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={() => setMoHet(true)}>{t('+ Thêm người')}</button>}
-                    <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={dong}>{t('Đóng')}</button>
-                  </span>
-                </div>}
+                    <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-[32px]" onClick={dong}>{t('Đóng')}</button>
+                  </div>
+                </>}
             </HopNho>
           )}
         </span>
@@ -1063,9 +1069,9 @@ function HopThemTheoDoi({ ds, da, onDong, onThem }: { ds: KhoiGv[]; da: Readonly
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const tenCn = useTenCn();
-  const [tim] = useState(() => {
+  const [tim] = useState<TimXa>(() => {
     const goc = nguonNguoi(ds, tenCn);
-    return { toiThieu: 0, goi: async (q: string) => (await goc(q)).map((r) => (da.has(r.id) ? { ...r, tat: t('đang theo dõi') } : r)) };
+    return { toiThieu: 0, nguoi: true, goi: async (q: string) => (await goc(q)).map((r) => (da.has(r.id) ? { ...r, tat: t('đang theo dõi') } : r)) };
   });
   const them = async () => {
     setDang(true); setLoi(null);
@@ -1145,6 +1151,8 @@ export function dongLichSuGiao(g: KhoiGv | null | undefined, hn: string, ten?: s
     if (l.truong === 'bao_lai' || l.truong === 'bao_lai_hoan_tac') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'bao_lai' ? t('Báo lại PH') : t('Hoàn tác báo lại PH')}`, phu: l.moi ? [l.moi] : [] };
     /* N273 c2 · c9: việc chính SOS tự xong / mở lại theo việc con · thay bởi lượt SOS mới. */
     if (l.truong === 'tu_xong_con' || l.truong === 'tu_mo_lai_con') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'tu_xong_con' ? t('Tự xong theo việc con') : t('Mở lại theo việc con')}`, phu: [] };
+    /* N434: GVCN chọn bước rồi mở tuyến; quá hạn thì máy mở. `moi` = bước chạy, `cu` = bước bỏ. */
+    if (l.truong === 'chon_buoc') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.nguoi ? t('Mở tuyến') : t('Máy mở đủ bước')}`, phu: [l.moi && dich(l.moi), l.cu && t('Bỏ: {ds}', { ds: dich(l.cu) })].filter(Boolean) as string[] };
     if (l.truong === 'thay') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${t('Thay bởi {mt}', { mt: l.moi ?? '' })}`, phu: [] };
     /* N67: Xếp lịch họp tự xong / về như trước theo Kết quả meeting. */
     if (l.truong === 'tu_xong' || l.truong === 'tu_mo_lai') return { luc: l.luc, nguoi: l.nguoi, tieu: `${dau}${l.truong === 'tu_xong' ? t('Tự xong theo Kết quả') : t('Mở lại theo Kết quả')}`, phu: l.moi ? [dich(l.moi)] : [] };

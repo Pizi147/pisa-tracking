@@ -31,7 +31,7 @@ export type CoordAction = {
   id: number; kind: string; kindLabel: string; customName: string | null; name: string;
   preset: boolean; status: 'pending' | 'done' | 'removed'; statusLabel: string;
   performedOn: string | null; performerName: string | null; note: string | null;
-  removeReasonCode: string | null; removeReasonLabel: string | null; attachmentCount: number;
+  removeReasonCode: string | null; removeReasonLabel: string | null; removeReasonText: string | null; attachmentCount: number;
   /** L3-web: bản đã thấy — gửi lại khi xác nhận; người khác vừa lưu → 409, form giữ chữ đang gõ. */
   updatedAt?: string | null;
   /** OV-12h: hạn xác nhận (meeting CX / GĐCN: ngày tạo + 5) — null với việc khác. */
