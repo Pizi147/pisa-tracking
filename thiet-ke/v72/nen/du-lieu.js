@@ -252,6 +252,16 @@
   const soViec = (vai) => canChuY(vai).filter((x) => x.muc === 'gap').length;
   const chuong = (vai) => canChuY(vai, vai === 'gv' || vai === 'gvbm' ? 'ft' : undefined).slice(0, 3).map((x) => ({ chu: `${hv(x.hv).ten}: ${x.lyDo}`, luc: lop(hv(x.hv).lop).ma, di: `trang=lop&lop=${hv(x.hv).lop}&hv=${x.hv}` }));
 
+  /* Đã nhắc hôm nay chưa, mọi trang đọc chung nhật ký của lam.nhac. viec = dòng việc của viecCua (chắc nhất), hoặc mã / lyDo / viec của nó; bỏ trống = nhắc người đó về HV này việc gì cũng tính.
+     "Nhắc GVCN" và "Trả lời tình hình" là một việc. Chữ không ứng với việc nào thì so đúng chữ. */
+  const khoaNhac = (x) => `${x.ma === 'nhac-gv' ? 'tra-loi' : x.ma}${x.pa || x.vp || x.th || x.ky || ''}`;
+  const nhacUng = (h, v) => typeof v === 'object' ? [v] : viecCua(h).filter((x) => [x.ma, x.lyDo, x.viec].some((y) => khong(y) === khong(v)));
+  const nhacCua = (h, ai) => S.lichSu.filter((y) => y.nhac && y.hv === hv(h).id && y.ngay === NAY && y.nhac.ai === ai);
+  function daNhac(h, ai, viec) {
+    const d = nhacCua(h, ai); if (!viec) return d.length > 0;
+    const k = nhacUng(h, viec).map(khoaNhac); return k.length ? k.every((x) => d.some((y) => y.nhac.viec.includes(x))) : d.some((y) => khong(y.nhac.chu) === khong(viec));
+  }
+
   /* ---------- sửa (gọi trong KHUNG.doi(() => DL.lam.…)) ---------- */
   const vao = (a, id2) => a.find((x) => x.id === +id2), ma = () => ++S.so;
   const lam = {
@@ -276,7 +286,9 @@
     luuCuoiKhoa(h, v) { h = hv(h); h.cuoiKhoa = { buoc: null, lopMoi: '', tu: '2027-01-04', lyDo: '', nhanXet: '', boTro: false, banGiao: true, tt: 'nhap', ai: 'nam', luc: NAY, ...h.cuoiKhoa, ...v }; }, chotCuoiKhoa(ids, ai = 'nam') { for (const i of ids) { const h = hv(i); if (!h.cuoiKhoa?.buoc) this.luuCuoiKhoa(h, { buoc: goiYCuoi(h) }); Object.assign(h.cuoiKhoa, { tt: 'chot', ai, luc: NAY }); } }, huyCuoiKhoa(h) { hv(h).cuoiKhoa.tt = 'nhap'; },
     lichThi(h, v) { Object.assign(hv(h).thi, v); if (v.ngay) hv(h).thi.thang = v.ngay.slice(0, 7); }, ghiKqThi(h, k) { Object.assign(hv(h).thi, { tt: 'co-kq', kq: k }); }, suaHv(h, v) { h = hv(h); Object.assign(h, v, { lienHe: { ...h.lienHe, ...v.lienHe } }); }, ghiChuTvv(h, chu) { hv(h).ghiChuTvv = chu; }, doiTvv(ids, t) { for (const i of ids) hv(i).tvv = t; },
     phanCong(l, ky, gv, tu = null) { l = lop(l); l.choDoi = l.choDoi.filter((c) => c.ky !== ky); if (tu) l.choDoi.push({ ky, gv, tu }); else if (ky === 'GVCN') l.gvcn = gv; else l.gv[ky] = gv; }, xepLich(l, ai) { lop(l).xepLich = ai; }, ketThucLop(l) { Object.assign(lop(l), { kt: true, ktNgay: NAY }); }, moLaiLop(l) { Object.assign(lop(l), { kt: false, ktNgay: null }); },
-    nhac(h, ai, chu) { ls('nam', `Nhắc ${nguoi(ai).ten}: ${chu}`, hv(h).id, hv(h).lop); },
+    nhac(h, ai, viec) { h = hv(h); const v = nhacUng(h, viec), chu = typeof viec === 'object' || v.some((x) => x.ma === viec) ? v[0].lyDo || v[0].chu : viec; ls('nam', `Nhắc ${nguoi(ai).ten}: ${chu}`, h.id, h.lop); S.lichSu[0].nhac = { ai, chu, viec: v.map(khoaNhac) }; },
+    /* Gỡ lời nhắc hôm nay; bỏ trống viec = gỡ hết lời nhắc người đó về HV này. */
+    boNhac(h, ai, viec) { const k = viec && nhacUng(h, viec).map(khoaNhac), bo = nhacCua(h, ai).filter((y) => !viec || (k.length ? y.nhac.viec.some((x) => k.includes(x)) : khong(y.nhac.chu) === khong(viec))); S.lichSu = S.lichSu.filter((y) => !bo.includes(y)); },
   };
 
   /* Tự soát: trả mảng lỗi; [] = đạt. */
@@ -293,6 +305,9 @@
       c(co(N, 'lau-ph'), 'Khả Ngân lâu chưa trao đổi'); goi(N, 'Không nghe máy'); c(co(N, 'lau-ph'), 'Không nghe máy thì vẫn lâu chưa trao đổi'); goi(N, KQ_PH[0]); c(!co(N, 'lau-ph'), 'Gặp PH thì hết lâu chưa trao đổi');
       goi(A, KQ_PH[0]); c(!co(A, 'thi') && co(A, 'thi-hv'), 'Báo PH giờ thi rồi thì hết việc của TVV, còn việc của GVCN'); lam.lichThi(ten(A), { dan: NAY }); c(!co(A, 'thi-hv'), 'Dặn HV rồi thì hết việc'); tra(cu); c(co(A, 'thi') && co(A, 'thi-hv'), 'Hoàn tác trả lại hai việc thi');
       const F = 'Quách Ngọc Lan', kqF = viecCua(ten(F)).find((x) => x.ma === 'bao-kq'); c(kqF?.muc === 'gap' && kqF.ai === 'an' && !co(F, 'lau-ph'), 'Final chưa đạt: TVV báo PH, gấp'); goi(F, 'Hẹn gọi lại'); c(co(F, 'bao-kq'), 'Hẹn gọi lại thì vẫn còn việc báo kết quả'); goi(F, KQ_PH[0]); c(!co(F, 'bao-kq'), 'Gặp PH thì hết việc báo kết quả'); tra(cu); c(co(F, 'bao-kq'), 'Hoàn tác trả lại việc báo kết quả'); }
+    { const T = ten('Lục Bảo Long'), x = viecCua(T).find((y) => y.ma === 'bao-ph'), khac = viecCua(T).find((y) => y.ai !== 'an'), P = S.hvs.find((h) => viecCua(h).some((y) => y.ma === 'nhac-gv')), g = lop(P.lop).gvcn;
+      for (const v of [x, x.ma, x.lyDo, x.viec]) { c(!daNhac(T, 'an', x), 'chưa nhắc'); lam.nhac(T.id, 'an', v); c(daNhac(T.id, 'an', x) && daNhac(T, 'an', x.ma) && daNhac(T, 'an', x.lyDo) && daNhac(T, 'an'), 'nhắc bằng chữ nào mọi trang cũng thấy đã nhắc'); c(!daNhac(T, 'vy') && !(khac && daNhac(T, khac.ai, khac)), 'người khác, việc khác chưa nhắc'); c(S.lichSu[0].viec.startsWith('Nhắc Lương Khánh An: ') && !S.lichSu[0].viec.endsWith(x.ma), 'nhật ký ghi chữ, không ghi mã'); lam.boNhac(T, 'an', x); c(!daNhac(T, 'an'), 'gỡ được lời nhắc'); }
+      lam.nhac(P, g, 'trả lời tình hình'); c(daNhac(P, g, 'nhac-gv') && daNhac(P, g, 'tra-loi'), 'Nhắc GVCN và Trả lời tình hình là một'); lam.nhac(T, 'vy', 'xem lại PA trước ngày thi'); c(daNhac(T, 'vy', 'xem lại PA trước ngày thi') && !daNhac(T, 'vy', 'câu khác'), 'chữ riêng so đúng chữ'); tra(cu); c(!daNhac(P, g), 'Hoàn tác gỡ lời nhắc'); }
     for (const v of ['gv', 'tvv', 'leader']) { const d = canChuY(v); c(d.every((x, i) => !i || x.ma !== d[i - 1].ma || x.ma.startsWith('thi') || uu(x) !== uu(d[i - 1]) || (sos(hv(d[i - 1].hv)).muc || 0) >= (sos(hv(x.hv)).muc || 0)), `${v}: cùng loại việc thì SOS nặng trước`); }
     return l;
   }
@@ -300,6 +315,6 @@
   dung();
   window.DL = { NAY, homNay: NAY, tuanNay: tuan(NAY), thuHaiNay: thuHai(NAY), nguois, KY, TEN_KY, BAC, NHOM_VP, LOAI_PA, BUOC_SOS, MUC_BC, TIEU_CHI, BUOC_CUOI, TT_THI, KQ_PH, tuan, thuHai, cong, cach, khong, conNgay, ngayTu, chuNgay,
     lop, hv, nguoi, tenNguoi: (x) => nguoi(x)?.ten || '', toi, laFt, hvLop, oNhap, tenKy, nganKy, luotMoi, luotKe, luotCuaHv, oDiem, diemKy, overall, kyVong, dat, duoi, sos, canChonBuoc, caseCua, paMo, viPhamCua, vpLichSu, vpQuaCu, bacKe, tinhHinhCua, traoDoiCua, lanCuoiPh, oTrong, tyLe, thieu, goiYCuoi, dsPhanGv, soLopGv,
-    viecCua, canChuY, lechNhip, viecLop, soViec, chuong, lam, chup, tra, datLai: dung, kiem };
+    viecCua, canChuY, lechNhip, daNhac, viecLop, soViec, chuong, lam, chup, tra, datLai: dung, kiem };
   for (const k of ['lops', 'hvs', 'cases', 'viPhams', 'tinhHinhs', 'traoDois', 'lichSu']) Object.defineProperty(window.DL, k, { get: () => S[k], enumerable: true });
 })();
