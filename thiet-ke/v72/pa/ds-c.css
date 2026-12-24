@@ -78,3 +78,8 @@
 .ds-c-nhan { display: inline-flex; flex: none; align-items: center; white-space: nowrap; }
 .ds-c-tu .phu, .ds-c-du { flex: none; white-space: nowrap; }
 .ds-c-tu .o { width: auto; }
+.ds-c-dong .p.xanh { display: flex; justify-content: flex-end; }
+.ds-c-sua { width: calc(100% + 9px); max-width: none; font-weight: 400; text-align: left; white-space: normal; }
+.ds-c-sua::first-line { font-weight: 400; }
+/* hộp vừa mở nằm trên thanh Hoàn tác, nếu không nút Lưu bị che */
+body:has(.ds-c) .k-hop { z-index: 90; }

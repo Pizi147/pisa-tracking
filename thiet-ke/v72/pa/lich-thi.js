@@ -49,16 +49,16 @@
       KHUNG.doi(() => { const c = mo() || DL.lam.themCase(h.id, { ky, moTa: chu, ai: t }); DL.lam.themPa(c.id, { loai, han, ai: t }); }, `${h.ten}: thêm PA ${loai}`); o.xong?.(); }
     if (w) enter(w, luu);
   }
-  const daNhac = (h) => DL.lichSu.some((x) => x.hv === h.id && x.ngay === DL.NAY && x.viec.startsWith('Nhắc'));
+  const daNhac = (h, ai) => DL.lichSu.some((x) => x.hv === h.id && x.ngay === DL.NAY && x.viec.startsWith(`Nhắc ${DL.nguoi(ai).ten}:`));   // xét cả người được nhắc: một HV có thể đang chờ hai người
 
   /* ---------- vẽ ---------- */
   const paChu = (h, tt) => {
     const ds = DL.paMo(h).sort((a, b) => a.han.localeCompare(b.han)), p = ds[0];
-    if (p) return `<div class="mot-dong">${e(p.loai)} (${p.ky})</div><div class="phu mot-dong">${p.han < DL.NAY ? `<span class="do">quá hạn ${-DL.conNgay(p.han)} ngày</span>` : h.thi.tt === 'da-chot' && p.han > h.thi.ngay ? '<span class="do">hạn sau ngày thi</span>' : `hạn ${B.ngay(p.han)}`}${ds.length > 1 ? ` · ${ds.length} PA` : ''}</div>`;
+    if (p) return `<div>${e(p.loai)} (${p.ky})</div><div class="phu mot-dong">${p.han < DL.NAY ? `<span class="do">quá hạn ${-DL.conNgay(p.han)} ngày</span>` : h.thi.tt === 'da-chot' && p.han > h.thi.ngay ? '<span class="do">hạn sau ngày thi</span>' : `hạn ${B.ngay(p.han)}`}${ds.length > 1 ? ` · ${ds.length} PA` : ''}</div>`;
     const n = h.thi.tt === 'da-chot' ? DL.conNgay(h.thi.ngay) : 99; if (!duoi(h) || n < 0 || n > 14) return '<span class="mo">–</span>';
     if (tt.vai === 'gv' || tt.vai === 'gvbm') return B.nut('Case, PA', { co: 'nho', icon: 'them', lam: 'pa', arg: h.id, ten: `Thêm Case, PA cho ${h.ten}` });
     if (tt.vai === 'tvv') { const t = DL.tinhHinhCua(h)[0]; return t && !t.traLoi ? '<span class="phu">Đã hỏi GVCN</span>' : B.nut('Hỏi GVCN', { co: 'nho', lam: 'hoi', arg: h.id, ten: `Hỏi GVCN về ${h.ten}` }); }
-    if (tt.vai === 'leader') return daNhac(h) ? '<span class="phu">Đã nhắc hôm nay</span>' : B.nut('Nhắc GVCN', { co: 'nho', lam: 'nhac', arg: h.id, ten: `Nhắc GVCN về ${h.ten}` });
+    if (tt.vai === 'leader') return daNhac(h, DL.lop(h.lop).gvcn) ? '<span class="phu">Đã nhắc hôm nay</span>' : B.nut('Nhắc GVCN', { co: 'nho', lam: 'nhac', arg: h.id, ten: `Nhắc GVCN về ${h.ten}` });
     return '<span class="phu">Chưa có PA</span>';
   };
   function dong(h, tt) {

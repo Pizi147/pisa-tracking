@@ -19,16 +19,16 @@
   const chuTrung = (g) => (g.trung?.length ? `<span class="phu vang">cùng ca ${e(g.trung[0].ma)}${g.trung.length > 1 ? ` +${g.trung.length - 1}` : ''}</span>` : '');
   const nang = (n, t) => n >= Math.max(12, tb(t) * 1.8);
   const chuTai = (g, t) => `<span class="phu so${nang(g.so, t) ? ' vang' : ''}">${g.so} lớp</span>`;
-  const tuans = () => Array.from({ length: 8 }, (_, i) => { const d = DL.cong(DL.thuHai(DL.NAY), i * 7); return { ma: i ? d : '', ten: i ? DL.tuan(d) : `${DL.tuan(d)}, ngay` }; });
+  const tuans = () => Array.from({ length: 8 }, (_, i) => { const d = DL.cong(DL.thuHai(DL.NAY), i * 7); return { ma: i ? d : '', ten: `${DL.tuan(d)}${['', ', tuần sau'][i] ?? ''}${i ? '' : ', ngay'}` }; });
   const sua = (tt) => tt.vai === 'leader' && tt.mat !== 'kinh-doanh';   // Lead TVV chỉ xem
   const nhap = {}; let tu = '', tuDoi = '', hong = false, t0 = {}, t1 = {};   // {`lop|kỳ`: gv} đang chọn, chưa lưu; từ tuần nào. pc-2 dùng chung
   window.PHANCONG = { nhap, sua, KYS, gvs, mo, thieuKy, trongKy, nang0, tai, tb, tuDay, goiY, chuTrung, cungCa, nang, chuTai, tuans };
 
   const sach = () => { for (const k of Object.keys(nhap)) { const [l, ky] = k.split('|'); if (!DL.lop(l) || (DL.lop(l).gv[ky] || '') === nhap[k]) delete nhap[k]; } };
   const xoa = () => { for (const k in nhap) delete nhap[k]; tu = tuDoi = ''; hong = false; };
-  /* Chỗ đang có GV mà đổi sang người khác: lưu thì qua hộp hẹn tuần như web; chỉ lấp chỗ trống thì lưu ngay. */
+  /* Lấp chỗ trống và đổi GV có tuần riêng, cùng nằm ở thanh lưu: thấy đủ trước khi bấm. */
   const doiGv = () => Object.entries(nhap).map(([k, g]) => { const [id, ky] = k.split('|'), l = DL.lop(id); return { l, ky, g, cu: l.gv[ky] }; }).filter((x) => x.cu);
-  const thanhLuu = () => { const n = Object.keys(nhap).length, c = Object.entries(nhap).filter(([k, g]) => cungCa(DL.lop(k.split('|')[0]), g, nhap).length).length; return n ? `<div class="pc-luu"><span class="hang" style="gap:8px"><b>${n} chỗ chưa lưu</b>${c ? `<span class="vang">${c} cùng ca</span>` : ''}${hong ? '<span class="do" role="alert">Chưa lưu được</span>' : ''}</span>${doiGv().length === n ? '' : `<label class="hang" style="gap:8px"><span class="phu">${doiGv().length ? 'Chỗ trống từ tuần' : 'Từ tuần'}</span>${B.chon(tuans(), tu, { doi: 'tu', ten: 'Từ tuần' })}</label>`}<span class="day hang" style="gap:8px">${B.nut('Bỏ', { loai: 'tron', lam: 'bo' })}${B.nut(hong ? 'Thử lại' : 'Lưu', { loai: 'chinh', lam: 'luu' })}</span></div>` : ''; };
+  const thanhLuu = () => { const n = Object.keys(nhap).length, c = Object.entries(nhap).filter(([k, g]) => cungCa(DL.lop(k.split('|')[0]), g, nhap).length).length; return n ? `<div class="pc-luu"><span class="hang" style="gap:8px"><b>${n} chỗ chưa lưu</b>${c ? `<span class="vang">${c} cùng ca</span>` : ''}${hong ? '<span class="do" role="alert">Chưa lưu được</span>' : ''}</span>${[['tu', 'Chỗ trống từ', tu, n - doiGv().length], ['tuDoi', 'Đổi GV từ', tuDoi, doiGv().length]].filter((x) => x[3]).map(([m, t, v]) => `<label class="hang" style="gap:8px"><span class="phu">${t}</span>${B.chon(tuans(), v, { doi: m, ten: `${t} tuần` })}</label>`).join('')}<span class="day hang" style="gap:8px">${B.nut('Bỏ', { loai: 'tron', lam: 'bo' })}${B.nut(hong ? 'Thử lại' : 'Lưu', { loai: 'chinh', lam: 'luu' })}</span></div>` : ''; };
   const veLai = () => KHUNG.di({}, { thay: true });
   const o = (l, k, tt) => {
     const kh = `${l.id}|${k}`, cu = l.gv[k], moi = nhap[kh], ch = l.choDoi.find((c) => c.ky === k), ten = moi ? DL.nguoi(moi).ngan : cu ? DL.nguoi(cu).ngan : '';
@@ -64,15 +64,10 @@
     w.addEventListener('input', loc);
     w.addEventListener('keydown', (ev) => { const bs = [...w.querySelectorAll('.pc-chon:not([hidden])')], i = bs.indexOf(document.activeElement); if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); ev.stopPropagation(); (bs[i + (ev.key === 'ArrowDown' ? 1 : -1)] || (ev.key === 'ArrowUp' ? w.querySelector('#pc-tim') : bs[0]))?.focus(); } else if (ev.key === 'Enter' && ev.target.id === 'pc-tim') { ev.preventDefault(); bs[0]?.click(); } });
   }
-  const ghi = () => { if (KHUNG.tt.c_thu === 'hong' && !hong) { hong = true; return veLai(); } const x = Object.entries(nhap).map(([k, g]) => { const [l, ky] = k.split('|'); return [l, ky, g, DL.lop(l).gv[ky] ? tuDoi : tu]; }), t = new Set(x.map((y) => y[3])), chung = t.size === 1 && x[0][3]; xoa(); KHUNG.doi(() => { for (const [l, ky, g, d] of x) DL.lam.phanCong(l, ky, g, d || null); }, `Đã lưu ${x.length} chỗ${chung ? `, từ ${DL.tuan(chung)}` : ''}`); };
-  function luu(_, el) {
-    const d = doiGv(); if (hong || !d.length) return ghi();
-    const w = KHUNG.hop(el, `<div class="cot"><div class="h3">Đổi GV</div><table class="pc-doi"><tbody>${d.map((x) => `<tr><th scope="row">${e(x.l.ma)}<div class="phu">${e(DL.tenKy(x.ky, x.l))}</div></th><td>${e(DL.nguoi(x.cu).ngan)} → <b>${e(DL.nguoi(x.g).ngan)}</b></td></tr>`).join('')}</tbody></table>${B.nhan('Từ tuần', B.chon(tuans(), tuDoi, { doi: 'tu', ten: 'Từ tuần' }))}<div>${B.nut('Lưu', { loai: 'chinh', lam: 'luu' })}</div></div>`, { rong: 340, phai: true, ten: 'Đổi GV từ tuần nào', lam: { luu: () => { tuDoi = w.querySelector('select').value; KHUNG.dongHop(); ghi(); }, tu: (_a, s) => { tuDoi = s.value; } } });
-    w?.querySelector('select').focus();
-  }
-  Object.assign(window.PHANCONG, { thanhLuu, luu, xoa, sach, veLai, doiTu: (_, el) => { tu = el.value; } });
+  const ghi = () => { if (KHUNG.tt.c_thu === 'hong' && !hong) { hong = true; return veLai(); } const x = Object.entries(nhap).map(([k, g]) => { const [l, ky] = k.split('|'); const cu = !!DL.lop(l).gv[ky]; return [l, ky, g, cu ? tuDoi : tu, cu]; }), t = new Set(x.map((y) => y[3])), chung = t.size === 1 && x[0][3], tuC = (d) => d ? `từ ${DL.tuan(d)}` : 'ngay', nD = x.filter((y) => y[4]).length, chu = t.size > 1 ? `Đã giao ${x.length - nD} chỗ ${tuC(tu)}, đổi ${nD} GV ${tuC(tuDoi)}` : `Đã lưu ${x.length} chỗ${chung ? `, ${tuC(chung)}` : ''}`; xoa(); KHUNG.doi(() => { for (const [l, ky, g, d] of x) DL.lam.phanCong(l, ky, g, d || null); }, chu); };
+  Object.assign(window.PHANCONG, { thanhLuu, luu: ghi, xoa, sach, veLai, doiTu: (_, el) => { tu = el.value; }, doiTuDoi: (_, el) => { tuDoi = el.value; } });
   PA.them({ ma: 'pc-1', trang: 'pc', ten: 'Phân công ① Lưới lớp × kỹ năng', loi: 'Thấy trọn từng lớp, chỗ thiếu lên đầu.', troGiup: Object.fromEntries(['leader', 'cx'].map((v) => [v, [['Thiếu GV', 'Lớp thiếu nhiều chỗ nhất đứng đầu'], ['Cùng ca', 'GV đã có lớp khác cùng thứ, cùng giờ'], ['Số lớp vàng', 'Dạy nhiều hơn hẳn mức chung']]])), ve, lam: {
-    o: (a, el) => hopGv(el, a), kieu: (_, el) => KHUNG.di({ pc_kieu: el.value || null }, { thay: true }), tu: (_, el) => { tu = el.value; }, bo: () => { xoa(); veLai(); }, luu,
+    o: (a, el) => hopGv(el, a), kieu: (_, el) => KHUNG.di({ pc_kieu: el.value || null }, { thay: true }), tu: (_, el) => { tu = el.value; }, tuDoi: (_, el) => { tuDoi = el.value; }, bo: () => { xoa(); veLai(); }, luu: ghi,
     dien: () => { for (const l of mo()) if (document.getElementById(`pc-${l.id}-L`)) for (const k of thieuKy(l)) nhap[`${l.id}|${k}`] ||= goiY(l, k, nhap)[0].id; veLai(); },
   } });
 })();

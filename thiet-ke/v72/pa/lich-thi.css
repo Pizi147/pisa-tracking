@@ -28,3 +28,4 @@ tr:hover .lt-gc.mo, .lt-gc.mo:is(:focus-visible, [aria-expanded="true"]) { opaci
 .lt-loi, .nhan > .lt-loi { color: rgb(var(--bad-rgb)); font-size: 13px; line-height: 18px; }
 .o[aria-invalid="true"]:focus { border-color: rgb(var(--bad-rgb)); box-shadow: 0 0 0 1px rgb(var(--bad-rgb)); outline: none; }
 .ds-c-o .lt-loi { grid-column: 2; white-space: nowrap; }
+.lt-bang tbody tr[data-muc]:hover > td { background: none; }

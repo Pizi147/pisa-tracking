@@ -3,7 +3,7 @@
 (function () {
   const B = window.BP, e = B.esc, P = window.PHANCONG, { nhap } = P;
   const tenCho = (kh) => { const [l, k] = kh.split('|'); return `${DL.lop(l).ma} · ${DL.tenKy(k, DL.lop(l))}`; };
-  const thieu = () => P.mo().flatMap((l) => P.thieuKy(l).map((k) => `${l.id}|${k}`));
+  const thieu = () => P.mo().sort((a, b) => P.nang0(b) - P.nang0(a)).flatMap((l) => P.thieuKy(l).map((k) => `${l.id}|${k}`));
   /* Đã giao nhưng tuần này chưa ai dạy: vẫn nằm trong danh sách, xuống dưới */
   const sau = () => P.mo().flatMap((l) => P.trongKy(l).map((k) => `${l.id}|${k}`));
   /* Lớp của một GV theo lựa chọn hiện tại: [{kh, sap}] */
@@ -32,7 +32,7 @@
   }
   function giao(kh, g) { nhap[kh] = g; P.sach(); KHUNG.di({ p2_o: null }, { thay: true }); }
   PA.them({ ma: 'pc-2', trang: 'pc', ten: 'Phân công ② Theo GV', loi: 'Thấy ai còn sức dạy, thả lớp vào.', troGiup: Object.fromEntries(['leader', 'cx'].map((v) => [v, [['Thiếu GV', 'Chọn chỗ bên trái, giao GV bên phải, hoặc kéo thả'], ['Cùng ca', 'GV đã có lớp khác cùng thứ, cùng giờ'], ['Thanh vàng', 'Dạy nhiều hơn hẳn mức chung']]])), ve, lam: {
-    o: (kh) => KHUNG.di({ p2_o: KHUNG.tt.p2_o === kh ? null : kh }, { thay: true }), mo: (g) => KHUNG.di({ p2_gv: KHUNG.tt.p2_gv === g ? null : g }, { thay: true }),
-    giao: (g) => giao(KHUNG.tt.p2_o || thieu().find((k) => !nhap[k]), g), thoi: (kh) => { delete nhap[kh]; KHUNG.di({ p2_o: null }, { thay: true }); }, bo: () => { P.xoa(); P.veLai(); }, luu: P.luu, tu: P.doiTu,
+    o: (kh) => KHUNG.di({ p2_o: KHUNG.tt.p2_o === kh ? null : kh, loc: null }, { thay: true }), mo: (g) => KHUNG.di({ p2_gv: KHUNG.tt.p2_gv === g ? null : g }, { thay: true }),
+    giao: (g) => giao(KHUNG.tt.p2_o || thieu().find((k) => !nhap[k]), g), thoi: (kh) => { delete nhap[kh]; KHUNG.di({ p2_o: null }, { thay: true }); }, bo: () => { P.xoa(); P.veLai(); }, luu: P.luu, tu: P.doiTu, tuDoi: P.doiTuDoi,
   } });
 })();
