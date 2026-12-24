@@ -5,6 +5,9 @@
   let giu = [];           // thứ tự lúc mở dòng: lưu xong dòng không nhảy, "HV sau" đúng người
   let locTruoc;           // đổi lọc thì gập dòng, không giữ HV đã bị lọc ra
 
+  let chot = { khoa: '', id: '' };   // lớp tự chọn: giữ đến khi đổi vai, chi nhánh, loại, TVV, phạm vi
+  const khoaLop = (tt) => [tt.vai, tt.mat, tt.cn, tt.ld, tt.tv, tt.pv].join('|');
+
   const vCua = (tt) => C.bangViec(tt);
   /* Tín hiệu một lớp theo vai: số HV có việc, gấp, SOS, thiếu GV. */
   function tinHieu(l, v, tt, loc) {
@@ -17,12 +20,17 @@
   function dsLop(tt, v) {
     const loc = C.dsLoc(tt).length > 0;
     let ds = C.lopDang().filter((l) => (!tt.cn || l.cn === tt.cn) && (!tt.ld || l.loai === tt.ld) && (!tt.tv || DL.hvLop(l.id).some((h) => h.tvv === tt.tv)) && (tt.pv === 'tat-ca' || C.lopToi(l, tt))).map((l) => tinHieu(l, v, tt, loc)).filter((x) => x.hs.length || !C.cuaToiCo(tt));
-    if (loc) ds = ds.filter((x) => x.khop);
+    const giuId = tt.lc || (chot.khoa === khoaLop(tt) ? chot.id : '');
+    if (loc) ds = ds.filter((x) => x.khop || x.l.id === giuId);
     return ds.sort(thuTuLop);
   }
   const tatCa = (tt, v) => C.apLoc(C.phamVi(C.dangHoc(), { ...tt, lc: '' }), v, tt);
   /* Chưa chọn lớp: GV, Leader vào thẳng lớp nhiều chuyện nhất; TVV, CX (nhiều lớp) bắt đầu từ mọi HV của mình. */
-  const lopChon = (tt, ds) => tt.lc === 'tat' ? '' : tt.lc || ((['tvv', 'cx'].includes(tt.vai) || C.kinhDoanh(tt)) && ds.length > 1 ? '' : ds[0]?.l.id || '');
+  const lopChon = (tt, ds) => {
+    if (tt.lc) return tt.lc === 'tat' ? '' : tt.lc;
+    if (chot.khoa !== khoaLop(tt)) chot = { khoa: khoaLop(tt), id: (['tvv', 'cx'].includes(tt.vai) || C.kinhDoanh(tt)) && ds.length > 1 ? '' : ds[0]?.l.id || '' };
+    return chot.id;
+  };
 
   function oLop(x, chon, tt) {
     const cao = x.sos[2] ? 3 : x.sos[1] ? 2 : 1, soSos = x.sos[cao - 1];
@@ -46,9 +54,9 @@
     const t = DL.lanCuoiPh(h), n = t && DL.ngayTu(t.ngay);
     return [lop, `<span class="${!t || n > 30 ? 'vang' : ''}">PH ${!t ? 'chưa gọi' : n === 0 ? 'hôm nay' : `${n} ngày`}</span>`].filter(Boolean).join(' · ');
   };
-  function bangHv(hs, v, tt, motLop) {
-    const cot = [{ an: 'Chọn', rong: '40px' }, { ten: 'Học viên', rong: tt.vai === 'tvv' || C.kinhDoanh(tt) ? '228px' : '208px' }, { ten: 'SOS', rong: '108px' }, { ten: 'Lý do' }, { ten: 'Thi', rong: '96px' }, { ten: 'Bước tiếp', rong: ({ leader: '128px', cx: '156px', tvv: '160px' })[tt.vai] || '184px', luat: tt.vai === 'leader' ? 'DL1' : null }];
-    const thu = hs.map((h) => h.id); C.thuTu(thu);
+  function bangHv(hs, v, tt, motLop, ca = hs) {
+    const cot = [{ an: 'Chọn', rong: '40px' }, { ten: 'Học viên', rong: '228px' }, { ten: 'SOS', rong: '108px' }, { ten: 'Lý do' }, { ten: 'Thi', rong: '96px' }, { ten: 'Bước tiếp', rong: ({ leader: '160px', cx: '156px', tvv: '160px' })[tt.vai] || '184px', luat: tt.vai === 'leader' ? 'DL1' : null }];
+    const thu = hs.map((h) => h.id); C.thuTu(ca.map((h) => h.id));
     const chonHet = thu.length && thu.every((i) => C.chon.has(i));
     return `<table class="bang ds-a-bang ds-b-bang"><colgroup>${cot.map((c) => `<col${c.rong ? ` style="width:${c.rong}"` : ''}>`).join('')}</colgroup><thead><tr>${cot.map((c, i) => `<th scope="col"${c.luat ? ` data-doi-luat="${c.luat}"` : ''}>${i === 0 ? `<input type="checkbox" data-lam="chonHet"${chonHet ? ' checked' : ''} aria-label="Chọn tất cả đang hiện">` : e(c.ten || '')}</th>`).join('')}</tr></thead><tbody data-ds="1">${hs.map((h) => {
       const x = v.get(h.id), dang = mo === h.id;
@@ -75,7 +83,7 @@
       trai = `<nav class="ds-b-trai the" aria-label="Danh sách lớp" data-ds="2"><button type="button" class="ds-b-lop" data-muc="tat" data-lam="chonLop" data-arg="tat" aria-current="${!id}"><span class="hang gian"><b>Tất cả lớp</b><span class="phu so">${lops.length}</span></span></button>${lops.map((y) => oLop(y, y.l.id === id, tt)).join('')}</nav>`;
       phai = `<section class="ds-b-phai" data-khu="danh-sach">${l ? dauLop(l, x, tt) : ''}
         ${C.chon.size ? C.thanhChon(tt) : `<div class="hang xuong" style="gap:8px">${C.chipLoc(goc30, v, id && !C.dsLoc(tt).includes('thieugv') ? { ...tt, boChip: 'thieugv' } : tt)}${C.dsLoc(tt).length || tt.tv ? B.link('Bỏ lọc', { lam: 'boLoc' }) : ''}</div>`}
-        <div class="the">${hien.length ? bangHv(hien, v, tt, !!id) : B.rong(C.dsLoc(tt).length ? 'Không có HV khớp lọc' : 'Lớp chưa có HV', C.dsLoc(tt).length ? B.link('Bỏ lọc', { lam: 'boLoc' }) : '')}${hs.length > hien.length ? `<div class="ds-b-them">${B.link(`Xem thêm ${hs.length - hien.length}`, { lam: 'het' })}</div>` : ''}</div></section>`;
+        <div class="the">${hien.length ? bangHv(hien, v, tt, !!id, hs) : B.rong(C.dsLoc(tt).length ? 'Không có HV khớp lọc' : 'Lớp chưa có HV', C.dsLoc(tt).length ? B.link('Bỏ lọc', { lam: 'boLoc' }) : '')}${hs.length > hien.length ? `<div class="ds-b-them">${B.link(`Xem thêm ${hs.length - hien.length}`, { lam: 'het' })}</div>` : ''}</div></section>`;
     } else if (tim) {
       const k = DL.khong(tt.q.trim()), kq = C.timHv(tt.q), lk = DL.lops.filter((l) => DL.khong(l.ma).includes(k));
       phai = `<section class="ds-b-phai" data-khu="danh-sach">${lk.length ? `<div class="hang xuong" style="gap:8px">${lk.slice(0, 12).map((l) => B.nut(`${l.ma} ›`, { co: 'vua', lam: 'moHoSoLop', arg: l.id })).join('')}</div>` : ''}${C.chon.size ? C.thanhChon(tt) : ''}<div class="the">${kq.length ? bangHv(kq.slice(0, 40), v, tt, false) + (kq.length > 40 ? `<p class="ds-b-them phu so">40 / ${kq.length} HV</p>` : '') : B.rong(`Không thấy “${tt.q}”`, B.link('Bỏ tìm', { lam: 'boTim' }))}</div></section>`;
@@ -98,7 +106,7 @@
     if (xem === 'luu-tru' && !tim) C.luuTru(goc.querySelector('[data-khac]'), tt);
   }
 
-  const moHv = (id) => { if (!mo) giu = [...C.thuTu()]; mo = +id || null; if (!mo) giu = []; KHUNG.di({ dong: mo }, { thay: true }); KHUNG.ve(); if (mo) document.querySelector(`tr[data-muc="${mo}"]`)?.scrollIntoView({ block: 'nearest' }); };
+  const moHv = (id) => { if (!mo) giu = [...C.thuTu()]; mo = +id || null; if (!mo) giu = []; KHUNG.di({ dong: mo }, { thay: true }); KHUNG.ve(); if (mo) document.querySelector(`tr[data-muc="${mo}"]`)?.scrollIntoView({ block: 'start' }); };
   const lam = {
     ...C.LAM_TRANG,
     boLoc: () => KHUNG.di({ loc: null, tv: null }, { thay: true }),
@@ -114,7 +122,6 @@
     moLopId: (id) => KHUNG.moLop(id),
     doiXem: (m) => { C.chon.clear(); mo = null; KHUNG.di({ xem: m, q: null, loc: null, kn: null }); },
     het: () => KHUNG.di({ het: '1' }, { thay: true }),
-    chonHet: (a, el) => { for (const i of C.thuTu()) el.checked ? C.chon.add(i) : C.chon.delete(i); KHUNG.ve(); },
     ganGv: (arg, el) => { const [id, ky] = arg.split(':'), l = DL.lop(id);
       KHUNG.menu(el, [`${DL.nganKy(ky, id)} · ${l.ma}`, ...DL.nguois.filter((n) => n.vai === 'gv').map((n) => ({ ten: `${n.ten} · ${DL.soLopGv(n.id)} lớp`, lam: () => KHUNG.doi(() => DL.lam.phanCong(id, ky, n.id), `Đã gán ${n.ten} dạy ${DL.nganKy(ky, id)} · ${l.ma}`) }))]); },
     menuLop: (id, el) => KHUNG.menu(el, [['tvv', 'leader', 'cx'].includes(KHUNG.tt.vai) && { ten: 'Thêm học viên', lam: () => C.hopThemHv(id) }, { ten: 'Xuất Excel lớp', lam: () => KHUNG.toast(`Đã tải Excel: ${DL.lop(id).ma}`) }, ['leader', 'cx'].includes(KHUNG.tt.vai) && { ten: 'Phân công GV', lam: () => KHUNG.di({ trang: 'pc' }) }].filter(Boolean), { phai: true }),

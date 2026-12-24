@@ -35,6 +35,9 @@
 .ds-a-viec-dau { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; font-weight: 600; text-align: left; }
 .ds-a-viec-than { display: flex; flex-direction: column; gap: 10px; padding: 2px 12px 12px; }
 .ds-a-viec-dau + .ds-a-viec-than { padding-top: 0; }
+.ds-a-ai { flex: none; font-weight: 400; }
+.ds-a-lop-nut { min-height: 0; text-align: left; }
+.ds-a-lop-nut:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .ds-a-viec > .ds-a-viec-than:first-child { padding-top: 12px; }
 .ds-a-noi { padding: 8px 12px; border-radius: 8px; background: var(--lom); }
 .ds-a-hai { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
