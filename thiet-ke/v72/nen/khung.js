@@ -174,10 +174,12 @@
       noi.append(e); $('[data-v="1"]', e).focus();
     });
   }
+  /* Hoàn tác rồi báo một câu; trang đã tự báo thì thôi. */
+  function lui(f) { $('.k-toast', noi)?.remove(); f(); if (!$('.k-toast', noi)) toast('Đã hoàn tác'); }
   function toast(chu, o = {}) {
     $('.k-toast', noi)?.remove(); clearTimeout(htoast);
     const e = document.createElement('div'); e.className = 'k-toast'; e.setAttribute('role', 'status'); e.innerHTML = `<span>${B.esc(chu)}</span>${o.hoanTac ? B.nut('Hoàn tác', { co: 'nho', loai: 'tron' }) : ''}`;
-    if (o.hoanTac) $('button', e).onclick = () => { e.remove(); o.hoanTac(); };
+    if (o.hoanTac) $('button', e).onclick = () => lui(o.hoanTac);
     noi.append(e); htoast = setTimeout(() => e.remove(), o.lau || (o.hoanTac ? 8000 : 3500));
   }
   /* Sửa DL có Hoàn tác: chụp DL → fn() → vẽ lại → toast (hoặc ghi "✓ Đã lưu · Hoàn tác" ngay tại o.tai = selector). */
@@ -189,7 +191,7 @@
     khiVe(() => { const n = o.tai && $(o.tai, khung); if (n) daLuu(n, { hoanTac: ht }); else if (chu) toast(chu, { hoanTac: ht }); });
     return kq;
   }
-  function daLuu(el, o = {}) { el.innerHTML = `<span class="da-luu" role="status">${B.icon('tich', 14)}Đã lưu${o.hoanTac ? ' · <button type="button">Hoàn tác</button>' : ''}</span>`; if (o.hoanTac) $('button', el).onclick = (e) => { e.stopPropagation(); o.hoanTac(); }; }
+  function daLuu(el, o = {}) { el.innerHTML = `<span class="da-luu" role="status">${B.icon('tich', 14)}Đã lưu${o.hoanTac ? ' · <button type="button">Hoàn tác</button>' : ''}</span>`; if (o.hoanTac) $('button', el).onclick = (e) => { e.stopPropagation(); lui(o.hoanTac); }; }
   function datLai() { DL.datLai(); boPanel(); dongHop(); $('.k-toast', noi)?.remove(); ve(); }
   /* Mở một hash trên dữ liệu ban đầu (dùng cho bảng so sánh, trình bày). */
   function moi(h) { DL.datLai(); boPanel(); dongHop(); $('.k-toast', noi)?.remove(); nho.cuon = {}; const g = String(h).startsWith('#') ? h : `#${h}`; if (g !== location.hash) history.pushState(null, '', g); ve({ giu: false }); }
@@ -236,6 +238,10 @@
   }
   function phim(ev) {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); $('#k-tim', khung)?.focus(); return; }
+    if (ev.key === 'Tab' && panelNay && ev.target.closest?.('.k-panel, .k-toast')) {   // Tab quay vòng trong panel, kể cả nút Hoàn tác của tin báo
+      const n = $$('a[href], button, input, select, textarea, [tabindex]', noi).filter((x) => x.closest('.k-panel, .k-toast') && x.tabIndex >= 0 && !x.disabled && x.getClientRects().length && !(x.type === 'radio' && !x.checked && x.name && $(`[name="${CSS.escape(x.name)}"]:checked`, noi)));
+      if (ev.target === n[ev.shiftKey ? 0 : n.length - 1]) { ev.preventDefault(); n[ev.shiftKey ? n.length - 1 : 0].focus(); } return;
+    }
     if (ev.key === 'Escape') { if (hopNay) { const n = hopNay.neo; dongHop(); n?.focus?.(); ev.preventDefault(); } else if (panelNay) { dongPanel(); ev.preventDefault(); } return; }
     const t = ev.target; if (ev.key === 'Enter' && t.matches?.('tr[tabindex], div[data-lam], div[data-di], li[data-lam], li[data-di]')) { ev.preventDefault(); t.click(); return; }
     if (hopNay?.el.contains(t) || t.id === 'k-tim' && hopNay) { if (['ArrowDown', 'ArrowUp'].includes(ev.key)) { const n = $$('button:not([aria-disabled])', hopNay.el); if (!n.length) return; ev.preventDefault(); const i = n.indexOf(t); n[(i + (ev.key === 'ArrowDown' ? 1 : -1) + n.length) % n.length].focus(); } if (t.id === 'k-tim' && ev.key === 'Enter') $('button', hopNay.el)?.click(); return; }
