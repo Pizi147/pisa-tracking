@@ -366,7 +366,8 @@ export function HopKyNang({ anchor, tieuDe, tenHv = tieuDe.split(' · ')[0], maL
   const [hoiDong, setHoiDong] = useState(false);
   const dongHop = useRef(onClose);
   dongHop.current = () => { if (daSua || doiGhi) setHoiDong(true); else onClose(); };
-  useBamNgoai(true, (e) => { if (!(e.target as HTMLElement).closest('[role="dialog"], [role="menu"]')) dongHop.current(); }, box, neo);
+  /* Đợt 26: hộp "Ghi vắng" nhỏ đang mở thì bấm ngoài là việc của hộp đó (giữ Lý do đang gõ), hộp này đứng yên. */
+  useBamNgoai(true, (e) => { if (thaoTac?.t !== 'bao-vang' && !(e.target as HTMLElement).closest('[role="dialog"], [role="menu"]')) dongHop.current(); }, box, neo);
   useEffect(() => {
     /* Esc chỉ đóng lớp TRÊN CÙNG: có hộp / panel modal mở SAU hộp này (trong hộp, hoặc vẽ ra `body` sau nó) thì để lớp đó tự đóng. Panel mở
        TRƯỚC hộp (Lộ trình hồ sơ HV) không chặn — trước đây chặn nên Esc không đóng được hộp ở đó. */

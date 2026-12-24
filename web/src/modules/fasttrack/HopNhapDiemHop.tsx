@@ -148,7 +148,20 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
   const nhanVang = nhapDuoc && !vang && !chanDau(cell) && !doiDiem;   // NHAP-DIEM-b: ô đã có điểm vẫn ghi vắng — máy chủ cất điểm (không hỏi), toast Hoàn tác = Khôi phục
   /* Đợt 26 (N410): nói được trước kết quả → nút ngay dưới ô, ⋯ thôi mục "Vắng". Đang gõ điểm: ẩn mà giữ chỗ, hộp không co lại. */
   const nutVang = nhapDuoc && !vang && !chanDau(cell) && !daLuu ? cell.vangRa ?? null : null;
-  const ghiVang = () => void gui([{ noShow: true }], onTiep ? () => onTiep(true, true) : onDong, 'khac');
+  /* N35: nhận xét MT ≤ 500 khi đã sửa (thành mô tả Case) — báo tại hộp, không gửi, chữ giữ. */
+  const loiNx = doiNx && nx.trim().length > TRAN_CHU.nhanXetMt
+    ? `${t('Nhận xét')}: ${t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TRAN_CHU.nhanXetMt, n: nx.trim().length })}` : null;
+  /** Phần ngoài điểm đã sửa — đi cùng điểm, hoặc thành lệnh sau "-". */
+  const themCua = (coDiemMoi: boolean): SavePatch => ({
+    ...(doiNx ? { nhanXet: nx.trim() || null } : {}),
+    ...(doiNhom ? { nhomNguyenNhan: nhom } : {}),
+    ...(laS && (doiGv || (coDiemMoi && !cungGvCham(gv, gvCu, session?.user?.id))) ? { gvCham: gvChamPayload(gv) } : {}),
+  });
+  const ghiVang = () => {
+    if (loiNx) { setLoi({ cau: loiNx, o: 0 }); return; }
+    const them = themCua(false);
+    void gui([{ noShow: true }, ...(Object.keys(them).length ? [them] : [])], onTiep ? () => onTiep(true, true) : onDong, 'khac');
+  };
   /* KIEM-TAY-1011 (3) · N342: ô "-" ở MT0 / MT cũ (hiện "Đã huỷ") — "Khôi phục" ở ⋯, cùng lệnh gỡ "-" của máy chủ. */
   const boKhongDuThi = nhapDuoc && !vang && cell.noShow?.state === 'khong-du-thi' && !doiDiem;
   /* Hộp có chữ đã gõ chưa gửi = một ô chưa lưu (bảng điểm theo lượt chặn đổi lượt — như hộp lý do cũ). */
@@ -203,18 +216,14 @@ export function HopNhapDiem({ cell, anchor, ctx, onSave, onDong, onTiep, nhanTie
     if (haiKieu) { luoiRef.current?.querySelector<HTMLElement>('input')?.focus(); return; }
     if (dauLai) { setLoi({ cau: t('Đã ghi vắng — muốn gỡ thì bấm Bỏ vắng.'), o: 0 }); return; }
     if (doiDiem && !diem.patch) { setLoi({ cau: diem.loi ?? LOI_SO_CAU, o: diem.o }); return; }
-    /* N35: nhận xét MT ≤ 500 khi đã sửa (thành mô tả Case) — báo tại hộp, không gửi, chữ giữ. */
-    if (doiNx && nx.trim().length > TRAN_CHU.nhanXetMt) { setLoi({ cau: `${t('Nhận xét')}: ${t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TRAN_CHU.nhanXetMt, n: nx.trim().length })}`, o: 0 }); return; }
+    if (loiNx) { setLoi({ cau: loiNx, o: 0 }); return; }
     if (doiDiem && daHuy && !tuanThi && !(diem.patch && 'noShow' in diem.patch)) { setLoi({ cau: t('Chọn tuần Test'), o: null }); return; }
-    const them: SavePatch = {};
-    if (doiNx) them.nhanXet = nx.trim() || null;
-    if (doiNhom) them.nhomNguyenNhan = nhom;
     const coDiemMoi = doiDiem && !!diem.patch && ('criteria' in diem.patch || 'band' in diem.patch || 'rawScore' in diem.patch);
     /* 2.4: S chấm chéo có điểm mới mà chưa có GV chấm hợp lệ — người không phải GV Speaking phải chọn (máy chủ cũng chặn); chữ giữ. */
     if (coDiemMoi && canChonGv) {
       setLoi({ cau: t('Chọn "GV chấm" trước khi lưu (bạn không dạy Speaking).'), o: O_NGUOI_CHAM }); return;
     }
-    if (laS && (doiGv || (coDiemMoi && !cungGvCham(gv, gvCu, session?.user?.id)))) them.gvCham = gvChamPayload(gv);
+    const them = themCua(coDiemMoi);
     const lenh: SavePatch[] = [];
     if (doiDiem && diem.patch) {
       const p: SavePatch = { ...diem.patch, ...(hoiLyDo && lyDo.trim() ? { lyDo: lyDo.trim() } : {}), ...(daHuy && tuanThi && !('noShow' in diem.patch) ? { tuanThi } : {}) };

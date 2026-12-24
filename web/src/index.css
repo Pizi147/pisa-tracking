@@ -1124,7 +1124,6 @@
     [data-pn] .pn-than .luoi-thuong-pn table.bang[data-deu] > * > tr > :last-child:not(:first-child) { padding-right: 16px; }
     [data-pn] .pn-than .luoi-thuong-pn th[data-kieu="diem-ti-le"] { padding-inline: 4px; }
     [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input) { width: 98px; height: 42px; min-width: 0; padding: 0 8px; gap: 4px; border-radius: 9px; }
-    [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input) > input:first-child { font-size: 17px; }
     [data-pn] .pn-than .luoi-thuong-pn td[data-kieu="diem-ti-le"] span:has(> input + span + input) > :is(span, input:last-child) { font-size: 14px; }
     [data-pn] .pn-than .luoi-thuong-pn.o-92 td[data-kieu="diem-ti-le"] span:has(> input + span + input) { width: 92px; }
     .luoi-thuong-pn .o-ba { position: absolute; top: 1px; right: 2px; z-index: 2; }

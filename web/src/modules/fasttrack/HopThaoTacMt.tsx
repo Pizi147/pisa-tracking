@@ -3,7 +3,7 @@ import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { thongBaoVang } from '../cham/thongBaoVang.ts';
 import { guiHuyDiem } from '../cham/huyDiem.ts';
-import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
+import { KhungPanel, Truong, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
@@ -73,6 +73,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
   const [loiMay, setLoiMay] = useState<string | null>(null);
   /** PR-MTGON: Huỷ kỹ năng đã có điểm → máy chủ 409; hỏi "Xoá điểm và huỷ kỹ năng?", lần bấm sau gửi `xoaDiem`. */
   const [xoaDiem, setXoaDiem] = useState(false);
+  useBaoDangSua(!!neo && thaoTac === 'bao-vang' && !!lyDo.trim());   // hộp nhỏ mở từ lưới trong panel: đóng panel thì hỏi trước khi bỏ chữ
   if (!thaoTac) return null;
   const tt = thaoTac;
   const ten = CHU_THAO_TAC[tt];

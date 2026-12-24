@@ -183,8 +183,9 @@ export async function runPrOv11aTests(t: YThucTestKit) {
   }));
 
   check('OV11a-5 · hàm thuần: nút Vắng / Không dự thi, câu thông báo, luật "-" lớp thường, chip Ô MT không dự thi', () => {
-    /* LUAT-34: nút luôn "Vắng" — `chuNutVang` bỏ. N38 L3: MT cũ "-" nói "Không dự thi" (bỏ "Đã huỷ · vắng MT cũ"). */
-    assert(d.chuNutVang === undefined, 'chuNutVang đã bỏ');
+    /* Đợt 26 (N410, thay LUAT-34 "nút luôn Vắng"): nút nói trước kết quả; không nói được thì vẫn "Vắng". N38 L3: MT cũ "-" = huỷ bài. */
+    assert(d.chuNutVang(null, TODAY) === 'Vắng' && d.chuNutVang({ kq: 'doi', tuanMoi: '2026-09-21' }, TODAY) === 'Vắng → W4 SEP'
+      && d.chuNutVang({ kq: 'huy', tuanMoi: null }, TODAY) === 'Vắng → huỷ bài' && d.chuNutVang({ kq: 'khong-du-thi', tuanMoi: null }, TODAY) === 'Vắng → huỷ bài', 'chữ nút Vắng');
     const ten = 'Kiều Thu Trang';
     assert(d.cauDaGhiVang('R', ten, { kq: 'khong-du-thi' }) === 'Đã huỷ R · Kiều Thu Trang', d.cauDaGhiVang('R', ten, { kq: 'khong-du-thi' }));
     assert(d.cauDaGhiVang('R', ten, { kq: 'doi', tuanMoi: 'W4 SEP' }) === 'Đã ghi vắng R · Kiều Thu Trang · dời W4 SEP', d.cauDaGhiVang('R', ten, { kq: 'doi', tuanMoi: 'W4 SEP' }));

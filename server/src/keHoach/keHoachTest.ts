@@ -212,27 +212,23 @@ export function danhSachLop(p: Principal, i: { branchId?: number | null } = {}) 
     return tomTatLopFT({ dangThi: a, chuaXep: [...chua].sort((x, y) => x[0] - y[0]).map(([dot, soEm]) => ({ dot, soEm })), canXepLai: canXepLai.get(classId) ?? 0 });
   };
 
-  /* Lớp thường: tiến độ (một lượt gom) + số em chưa có bài (một câu). */
+  /* Lớp thường: tiến độ (một lượt gom) + số em chưa có bài và HV vắng tuần này (một câu).
+     Đợt 26 (N410): vắng — cùng tập lượt với `luoiThuong`; đi từ dấu của tuần (chỉ mục `idx_scores_no_show`), không quét lượt. */
   const progressAll = classProgressMany(thuongIds);
   const hvChuaCoLich = new Map<number, number>();
   if (thuongIds.length) {
     for (const r of conn
       .prepare(
-        `SELECT e.class_id AS class_id, COUNT(*) AS n
+        `SELECT e.class_id AS class_id, COUNT(*) AS n, NULL AS hv_vang
            FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
           WHERE e.class_id IN (${phOf(thuongIds.length)}) AND ${HV_DANG_HOC_SQL('s')}
             AND NOT EXISTS (
               SELECT 1 FROM assessment_attempts a
                WHERE a.student_id = s.id AND a.class_id = e.class_id AND a.kind IN ('progress', 'final', 'checkpoint') AND a.status != 'cancelled'
                  AND ${LUOT_HIEN_TAI_SQL('a', 's')} AND ${LUOT_LO_TRINH_CUOI_SQL('a', true)})   -- lỗi chủ SP 28/10: bài lộ trình cũ (cả bài nợ — LOP-CU) không tính là "đã có lịch"
-          GROUP BY e.class_id`,
-      )
-      .all(...thuongIds) as any[]) hvChuaCoLich.set(r.class_id, r.n);
-    /* Đợt 26 (N410): HV vắng tuần này của lớp thường — cùng tập lượt với `luoiThuong`; đi từ dấu của tuần (chỉ mục `idx_scores_no_show`), không quét lượt.
-       GV Speaking chỉ thấy MT0 của lớp: không lộ vắng Progress / Final (`chiMt0Lop`). */
-    for (const r of conn
-      .prepare(
-        `SELECT DISTINCT a.class_id AS lop, a.student_id AS hv
+          GROUP BY e.class_id
+         UNION ALL
+         SELECT DISTINCT a.class_id, 0, a.student_id
            FROM assessment_scores sc
            JOIN attempt_skills k ON k.attempt_id = sc.attempt_id AND k.skill = sc.skill
            JOIN report_periods rp ON rp.id = k.planned_period_id
@@ -242,8 +238,10 @@ export function danhSachLop(p: Principal, i: { branchId?: number | null } = {}) 
           WHERE ${VANG_TUAN_THUONG_SQL('sc', 'rp.week_start')} AND a.class_id IN (${phOf(thuongIds.length)})
             AND a.kind IN ('progress', 'final', 'checkpoint') AND a.status != 'cancelled' AND ${LUOT_HIEN_TAI_SQL('a', 's')}`,
       )
-      .all(tuanNay, tuanNay, ...thuongIds) as Array<{ lop: number; hv: number }>) {
-      if (!chiMt0Lop(p, r.lop)) (vangTuan.get(r.lop) ?? vangTuan.set(r.lop, new Set()).get(r.lop)!).add(r.hv);
+      .all(...thuongIds, tuanNay, tuanNay, ...thuongIds) as Array<{ class_id: number; n: number; hv_vang: number | null }>) {
+      if (r.hv_vang === null) hvChuaCoLich.set(r.class_id, r.n);
+      /* GV Speaking chỉ thấy MT0 của lớp: không lộ vắng Progress / Final (`chiMt0Lop`). */
+      else if (!chiMt0Lop(p, r.class_id)) (vangTuan.get(r.class_id) ?? vangTuan.set(r.class_id, new Set()).get(r.class_id)!).add(r.hv_vang);
     }
   }
   /** Lớp thường: `đang tuần 8/8` (chương trình đi riêng ở `chuongTrinh`, hiện cạnh chi nhánh). */

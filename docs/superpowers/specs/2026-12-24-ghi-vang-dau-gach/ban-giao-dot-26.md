@@ -10,27 +10,35 @@ Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `e31d5cd1e` (Đợt 25c).
 |---|---|---|---|
 | 1 · Nói trước kết quả | `f013609e9` | Luật thuần `shared/domain/vang.ts`; máy chủ gắn `vangRa` vào ô nhập được mà chưa có điểm (Nhập điểm, Mock, Kế hoạch Test) | D26-1a…1e |
 | 2 · Ô điểm lớp thường | `ca3266b16` | Tuần mới: ô trống + "vắng W2 SEP". Tuần cũ: "-" + "→ W3 SEP". Xoá trống ở tuần mới không gỡ vắng. Nút nổi "Vắng → …" dưới ô đang có con trỏ | D26-2a…2c |
-| 3 · Mock | `86fa6917b` | Nút "Vắng → …" trong hộp nhập điểm; ⋯ "Bỏ vắng, về …" ở cả tuần thi bù | D26-3a, 3b |
+| 3 · Mock | `86fa6917b` | Nút "Vắng → …" trong hộp nhập điểm; ⋯ "Bỏ vắng, về …" ở cả tuần thi bù | D26-3a, 3b, 4e |
 | 4 · ⋯ và Kết quả lớp thường | `0c2f82d3d` | "Bỏ vắng, về …" có Hoàn tác; "Vắng → …" mở hộp nhỏ tại ô; cột bảng nửa màn | D26-4a…4d |
-| 5 · Hộp kỹ năng của Admin | `14fa9af77` | Vắng mở hộp nhỏ ngay dưới nút, dòng đầu nói kết quả; dưới chip tuần có "vắng W…" | D26-5a, 5b |
+| 5 · Hộp kỹ năng của Admin | `14fa9af77` | Vắng mở hộp nhỏ ngay dưới nút, dòng đầu nói kết quả; dưới chip tuần có "vắng W…" | D26-5a…5c |
 | 6 · Số "Vắng" lớp thường | `5a5dbac66` | Hàng lớp thường có "Vắng · n HV", bằng đúng số hàng khi bấm lọc | D26-6a, 6b; LTQ-5 |
 
-**Số câu SQL** (bộ demo sạch, trước → sau): `/ke-hoach-test/lop?branchId=1` Admin 9 → 10, QL 8 → 9, GV 9 → 10. `/ke-hoach-test/thuong/17` giữ 13. `/ke-hoach-test/ft/3` giữ 12. Ô điểm không thêm câu nào.
+**Số câu SQL** (bộ demo sạch, trước → sau): không đổi ở đâu cả. `/ke-hoach-test/lop?branchId=1` Admin 9 → 9, QL 8 → 8, GV 9 → 9; `/ke-hoach-test/thuong/17` 13; `/ke-hoach-test/ft/3` 12. Ô điểm không thêm câu nào. Không nâng trần nào ở `tocDoDuong.ts`.
+
+**Rà mã một lượt sau sáu việc** (agent rà, mắt mới): bốn lỗi đã sửa, mỗi lỗi có phép đỏ trước rồi xanh.
+- Hoàn tác "Bỏ vắng" quá giờ hoặc của người khác từng rơi về đường ghi "-" thường, có thể huỷ bài. Nay từ chối, không đổi gì (D26-4b).
+- Hộp Mock: bấm "Vắng → …" khi đang gõ nhận xét thì mất nhận xét. Nay gửi kèm (D26-3a, 4e).
+- Hộp kỹ năng: bấm ngoài khi hộp vắng nhỏ đang có Lý do thì cả hộp đóng, mất chữ. Nay hộp ở lại (D26-5c).
+- Nút trong hộp Mock không tới được bằng Tab. Nay tới được.
 
 ## Làm khác kế hoạch
 
 1. **Bảng nửa màn, bốn môn cùng sửa:** ô 92, cột 100, Kết quả 134 (kế hoạch 98 / 106 / 120). Cộng theo kế hoạch ra 684, khung chỉ có 677, ô S bị cắt mép và chữ "✗ Chưa đạt 58%" không vừa cột.
 2. **⋯ ở bảng nửa màn** nằm góc trên phải ô, không xuống tầng dưới: tầng dưới bị nút "Vắng → …" che và làm hàng nhảy.
-3. **Hoàn tác "Bỏ vắng" khi ô đã có điểm** luôn bị từ chối, kể cả khi quá giờ. Kế hoạch coi quá giờ là không có cờ, tức là ghi "-" thường và cất mất điểm.
+3. **Hoàn tác "Bỏ vắng" quá giờ, của người khác, hoặc khi ô đã có điểm** đều bị từ chối, không đổi gì. Kế hoạch (dòng 81) coi quá giờ là không có cờ, tức là ghi "-" thường: có thể huỷ bài hoặc cất mất điểm.
 4. **Ai gỡ được dấu thì Hoàn tác được lần gỡ của mình** (`duocGoDau`). Không đổi quyền. Dấu trả lại ghi người và giờ của lần Hoàn tác.
 5. **Hộp Mock:** mục "Vắng" ở ⋯ còn khi hộp không có nút (ô đã có điểm vẫn ghi vắng được như trước).
 6. **Hồ sơ Mock** cũng đưa `vangRa` vào hộp kỹ năng; kế hoạch chỉ nêu Kế hoạch Test. Thiếu thì cùng một hộp nói hai kiểu.
 7. **Tên môn trong hộp nhỏ** dùng chữ ngắn ("huỷ bài L") như mockup k4, ở mọi nơi mở hộp.
 8. **Dải số của BPXL:** ô "Vắng tuần này" đếm theo loại lớp đang xem, ba ô kia vẫn chỉ Fast Track, để số bằng đúng danh sách bấm ra. BPXL phải đổi loại lớp mới thấy số của loại kia.
 9. **GV Speaking** chỉ thấy MT0 ở lớp thường, nên số vắng = 0 và lưới không có cờ (LTQ-5). Gửi thì lộ HV vắng Progress / Final mà GV đó không được xem.
-10. **Câu đếm vắng** trả từng cặp lớp × HV rồi gom ở mã, thay cho COUNT gộp. Vẫn một câu.
+10. **Đếm vắng không thêm câu SQL.** Kế hoạch cho thêm một câu và nâng trần 1. Tổng quan của Admin cũng gọi danh sách lớp này và đang sát trần, nên phần đếm vắng nối vào câu "HV chưa có bài" sẵn có (`UNION ALL`).
 11. **Câu "Lớp đã kết thúc: huỷ bài L"** trong hộp nhỏ: kế hoạch không nêu ca này.
-12. **D26-5b xanh ngay từ đầu**, vì phần máy chủ của Việc 5 đã xong ở Việc 1.
+12. **D26-5b và D26-4e xanh ngay từ đầu**, vì phần máy chủ đã đúng sẵn.
+13. **Chữ số ô nửa màn 16 px**, mockup vẽ 17: 17 không có trong thang chữ (K-CHU-1, `prChuThi`).
+14. **`prOv11a` OV11a-5 đổi câu kiểm:** câu cũ đòi nút luôn ghi "Vắng" (LUAT-34), N410 thay bằng "Vắng → …".
 
 ## Quyết định nhỏ khi làm
 
@@ -43,12 +51,18 @@ Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `e31d5cd1e` (Đợt 25c).
 - "Bỏ vắng" ở Mock không kèm tuần khi bài đã huỷ vì vắng, hoặc khi task Writing kia đã có điểm. Quản lý đã dời sau lần vắng thì nhãn vẫn nói tuần cũ; câu báo sau khi gỡ nói tuần thật. Muốn nhãn đúng cả ca này phải thêm câu SQL cho từng ô.
 - Đang gõ điểm thì nút trong hộp Mock ẩn mà giữ chỗ, hộp không co.
 - "Bỏ vắng, về …" ở ⋯ lớp thường hiện cả khi xem tuần cũ lẫn tuần mới, cho giống Mock.
+- Lớp thường chỉ hỏi "lớp đã kết thúc chưa" khi có ô cần nói kết quả, không hỏi sẵn cho mọi lượt.
 - Hộp ghi vắng nhỏ đã gõ Lý do thì bấm ngoài hay Esc không đóng, để không mất chữ.
 - `prDl` DL-2: thêm `vangRa` vào danh sách trường ngoài băm. Băm cũ khớp y nguyên, tức mọi trường khác không lệch.
 
 ## Biết mà không sửa
 
 - `regular.ts` (~1423) tính tiến độ môn theo `demoToday()`, không theo ngày truyền vào. Mọi nơi gọi thật đều truyền ngày của máy nên app không sai; phép kiểm phải đặt `demo_date`.
+- MT0 của lớp thường không hiện "vắng W…" ở hộp kỹ năng của Kế hoạch Test.
+- Lớp thường: nút có thể nói "Vắng → W4" mà máy chủ từ chối vì vượt đợt kế tiếp. Chỉ hiện câu lỗi, không đổi dữ liệu.
+- Vắng nối W2 → W3 → W4 chỉ giữ dấu của lần cuối. Muốn giữ đủ phải migrate.
+- "-" ở một task Writing cất điểm của task kia (luật cũ); Hoàn tác trả lại.
+- Vài phép D26 phần giao diện so chữ trong mã nguồn, không mở trình duyệt.
 - Hồ sơ lượt lớp thường: cột Lịch đã có chữ "vắng" (N383, giữ), dưới ô có thêm "vắng W2 SEP".
 - Kế hoạch Test xét quyền ở mức lớp, nên GV bộ môn không có `vangRa` ở đó. Ở Nhập điểm thì có.
 - Hoàn tác "Bỏ vắng": tin "vắng lần 2" của GVCN gửi lại đúng khoá cũ, không phải chuông mới.
@@ -67,7 +81,7 @@ Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `e31d5cd1e` (Đợt 25c).
 5. Kế hoạch Test, Lớp thường: bấm số "Vắng" của một lớp, rồi "Bỏ vắng" khi đang lọc.
 
 **GV (Fast Track)**
-6. Hộp Mock: "Vắng → …" lần 1, sang tuần thi bù ⋯ "Bỏ vắng, về …"; ghi vắng lần 2 (nút đỏ, bài huỷ).
+6. Hộp Mock: "Vắng → …" lần 1, sang tuần thi bù ⋯ "Bỏ vắng, về …"; ghi vắng lần 2 (nút đỏ, bài huỷ); gõ nhận xét rồi bấm "Vắng → …", nhận xét phải còn.
 
 **Admin**
 7. Kế hoạch Test, hộp kỹ năng: bấm Vắng, gõ Lý do, Ghi vắng thật (phiên này mới mở hộp, chưa ghi); Esc đóng hộp nhỏ trước, hộp kỹ năng còn mở.

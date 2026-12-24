@@ -1004,9 +1004,12 @@ export function reportRegularNoShow(
      * tuần mới giữ nguyên tuần đó (`giuLich`), không kéo về tuần cũ.
      */
     const coDiem = !!existing && existing.raw_score !== null && existing.raw_score !== undefined;
-    /* Ô có điểm: Hoàn tác không bao giờ cất điểm, kể cả khi quá giờ. */
-    if (bat && hoanTac && (coDiem || (goVuaRoi && (existing?.no_show_period_id || row.period_code !== goVuaRoi.tuanVe)))) {
-      throw conflict('Lịch hoặc điểm của môn này đã đổi sau lần bỏ vắng — không hoàn tác được.');
+    /* Hoàn tác chỉ trả lại đúng lần Bỏ vắng vừa rồi: không bao giờ cất điểm; quá giờ / của người khác thì thôi, không thành một lần vắng mới. */
+    if (bat && hoanTac) {
+      if (coDiem || (goVuaRoi && (existing?.no_show_period_id || row.period_code !== goVuaRoi.tuanVe))) {
+        throw conflict('Lịch hoặc điểm của môn này đã đổi sau lần bỏ vắng — không hoàn tác được.');
+      }
+      if (!goVuaRoi) throw conflict('Không hoàn tác được nữa.');
     }
     if (bat && coDiem) {
       /* NHAP-DIEM-a (thay hỏi RKC-B): cất điểm ("Khôi phục" một bấm) rồi ghi "-" — web báo kèm Hoàn tác. */
@@ -1088,7 +1091,7 @@ export function reportRegularNoShow(
       conn.prepare('UPDATE attempt_skills SET plan_source_truoc_vang = COALESCE(plan_source_truoc_vang, plan_source) WHERE id = ?').run(row.id);
       /* Dời bằng ĐÚNG hàm dời lịch chung — `force` chỉ vượt được cảnh báo, không bao giờ vượt được chặn. */
       setSkillWeek(p, attemptId, skill, moi.id, {
-        reason: goVuaRoi ? 'Báo "-": hoàn tác bỏ vắng, trả lịch về tuần thi bù.' : lyDo !== undefined ? (lyDo.trim() ? `Báo vắng: ${lyDo.trim()}` : 'Báo vắng') : `Báo "-": HV không làm bài tuần ${tuanLich(cu.weekStart, today)} — môn này dời sang tuần sau (C08).`,
+        reason: goVuaRoi ? 'Báo "-": hoàn tác bỏ vắng, trả lịch về tuần Test bù.' : lyDo !== undefined ? (lyDo.trim() ? `Báo vắng: ${lyDo.trim()}` : 'Báo vắng') : `Báo "-": HV không làm bài tuần ${tuanLich(cu.weekStart, today)} — môn này dời sang tuần sau (C08).`,
         force: true, today, ghiBuDau: true, hoaVaoFinal, nguon: 'vang',
       });
       writeAudit({

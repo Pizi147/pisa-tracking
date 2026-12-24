@@ -74,7 +74,7 @@ export async function runDot26VangTests(t: YThucTestKit) {
     const se = docWeb('web/src/modules/fasttrack/ScoreEntry.tsx'), lt = docWeb('web/src/modules/cham/LuoiThuong.tsx'), mk = docWeb('web/src/modules/cham/MotKyNang.tsx');
     const nut = docWeb('web/src/modules/fasttrack/NutVangNoi.tsx');
     assert(/oVang\(/.test(lt) && /lenhDau\(/.test(se) && !/cell\.dau \?\? cell\.tuanDoiTu/.test(se), 'ô vẽ theo oVang, lệnh theo lenhDau');
-    assert(/tabIndex=\{-1\}/.test(nut) && /onMouseDown=\{\(e\) => e\.preventDefault\(\)\}/.test(nut) && /chuNutVang\(/.test(nut) && /<NutVangNoi/.test(se), 'nút nổi');
+    assert(/tabIndex=\{[^}]*-1\}/.test(nut) && /onMouseDown=\{\(e\) => e\.preventDefault\(\)\}/.test(nut) && /chuNutVang\(/.test(nut) && /<NutVangNoi/.test(se), 'nút nổi');
     assert(/oTrongTuanThuong\(/.test(lt), '"Còn trống" của lưới đi qua oTrongTuanThuong');
     assert(/cell\.diem === null && !cell\.dau\)/.test(lt), 'ô của tuần khác tính cả HV vắng đã dời sang tuần thứ ba');
     assert(/daNhap: rs\.filter\(\(r\) => ketQuaCua\(r, k\)\?\.score != null \|\| !!lichCua\(r, k\)\?\.khongDuThi\)/.test(mk), 'lớp thường: chỉ "không dự thi" là xong');
@@ -89,6 +89,19 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(/nhanVang && !nutVang \? \[\{ key: 'vang'/.test(hop), '⋯ không lặp "Vắng" khi hộp có nút');
     assert(/\(vang \|\| thiBu\) && cell\.daChot!\.goDuoc \? \[\{ key: 'bo-vang', nhan: chuBoVang\(/.test(hop), '"Bỏ vắng" ở ⋯ cả tuần thi bù');
     assert((hop.match(/t\('Bỏ vắng'\)/g) ?? []).length === 0, 'không còn nút "Bỏ vắng" thứ hai trong thân hộp');
+    /* ⋯ bỏ mục "Vắng" khi hộp có nút → nút phải tới được bằng Tab; nút nổi ở lưới thì ngoài thứ tự Tab (bàn phím gõ "-"). */
+    assert(/tabIndex=\{trongHop \? undefined : -1\}/.test(docWeb('web/src/modules/fasttrack/NutVangNoi.tsx')), 'nút trong hộp dùng được bằng bàn phím');
+    /* Bấm "Vắng → …" khi đã gõ nhận xét / chọn người chấm: gửi tiếp như gõ "-" rồi Lưu, không mất chữ. */
+    const gv = hop.slice(hop.indexOf('const ghiVang ='), hop.indexOf('const boKhongDuThi'));
+    assert(/loiNx/.test(gv) && /them = themCua\(false\)/.test(gv) && /\[\{ noShow: true \}, \.\.\.\(Object\.keys\(them\)\.length \? \[them\] : \[\]\)\]/.test(gv), 'nhận xét đi cùng "Vắng"');
+    assert((hop.match(/themCua\(/g) ?? []).length === 2 && !/them\.nhanXet =/.test(hop), 'Lưu và Vắng dựng phần ngoài điểm bằng một hàm');
+  });
+
+  check('D26-5c · web: đang gõ Lý do trong hộp nhỏ mà bấm ra ngoài — hộp kỹ năng không đóng theo; lưới trong panel hỏi trước khi bỏ chữ', () => {
+    const kn = docWeb('web/src/modules/test/keHoach/HopKyNang.tsx'), hop = docWeb('web/src/modules/fasttrack/HopThaoTacMt.tsx');
+    assert(/useBamNgoai\(true, \(e\) => \{ if \(thaoTac\?\.t !== 'bao-vang' && /.test(kn), 'hộp kỹ năng đứng yên khi hộp nhỏ mở');
+    assert(/useBaoDangSua\(!!neo && thaoTac === 'bao-vang' && !!lyDo\.trim\(\)\)/.test(hop), 'hộp nhỏ báo "còn chữ" cho panel chứa lưới');
+    assert(hop.indexOf('useBaoDangSua(!!neo') < hop.indexOf('if (!thaoTac) return null'), 'hook trước mọi `return`');
   });
 
   check('D26-4d · web: ⋯ lớp thường ghi "Vắng → …" + "Bỏ vắng, về …" (lưới và hồ sơ lượt cùng một hàm), Bỏ vắng có Hoàn tác; hộp "Ghi vắng" nhỏ tại ô; Kết quả không nói "dời sang" chính tuần đang xem; nửa màn đủ cột', () => {
@@ -380,17 +393,22 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(nguyen(b.aid, 'writing') === truoc && soLan(b.aid, 'writing') === 2 && tin() === tinTruoc && tinTruoc > 0, `vắng nối: ${nguyen(b.aid, 'writing')} · tin ${tinTruoc} → ${tin()}`);
   }));
 
-  check('D26-4b · Hoàn tác của người khác, hoặc quá giờ: cờ không có tác dụng, đi đúng luật "-" thường; GVCN gỡ được thì Hoàn tác được', () => thu(() => {
+  check('D26-4b · Hoàn tác của người khác, hoặc quá giờ: bị từ chối, không đổi gì (không thành một lần vắng mới); GVCN gỡ được thì Hoàn tác được', () => thu(() => {
     const b = baiThuong();
+    const tuChoi = (p: any, s: string, ten: string) => {
+      const truoc = nguyen(b.aid, s), lan = soLan(b.aid, s), l = loiCua(() => traLai(p, b.aid, s, QUA));
+      assert(l === 'Không hoàn tác được nữa.', `${ten}: "${l}"`);
+      assert(nguyen(b.aid, s) === truoc && soLan(b.aid, s) === lan, `${ten}: không đổi gì`);
+    };
     const bon = ['listening', 'reading', 'writing', 'speaking'];
     const cuaGv = bon.find((s) => oThuong(P.normalSubjectTeacher, b.aid, s, TRONG).canEdit)!;
     const [quaGio, cuaGvcn] = [bon.find((s) => s !== cuaGv)!, bon.find((s) => !oThuong(P.normalCoreTeacher, b.aid, s, TRONG).canEdit) ?? cuaGv];
     vang(QL, b.aid, cuaGv, TRONG); boVang(QL, b.aid, cuaGv, QUA);
-    assert(traLai(P.normalSubjectTeacher, b.aid, cuaGv, QUA).khongDuThi === true, 'người khác: tuần thi đã qua 2 tuần → không dự thi');
+    tuChoi(P.normalSubjectTeacher, cuaGv, 'người khác');
     vang(QL, b.aid, quaGio, TRONG); boVang(QL, b.aid, quaGio, QUA);
     conn.prepare(`UPDATE audit_logs SET created_at = ? WHERE action = 'regular.no_show_cleared' AND entity_id = ? AND entity_label = ?`)
       .run(new Date(Date.now() - 20_000).toISOString(), b.aid, quaGio);
-    assert(traLai(QL, b.aid, quaGio, QUA).khongDuThi === true, 'quá 15 giây');
+    tuChoi(QL, quaGio, 'quá 15 giây');
     const c = baiThuong();
     vang(QL, c.aid, cuaGvcn, TRONG);
     const truoc = nguyen(c.aid, cuaGvcn);
@@ -418,6 +436,21 @@ export async function runDot26VangTests(t: YThucTestKit) {
     vang(QL, b.aid, 'writing', TRONG); boVang(QL, b.aid, 'writing', BU);
     regular.saveRegularScore(QL, b.aid, 'writing', { score: 20, total: 40 }, BU);
     tuChoi('writing', 'vừa có điểm');
+  }));
+
+  check('D26-4e · Mock: nhận xét gửi ngay sau "-" được giữ — lần 1 dời, lần 2 huỷ, cả khi mọi kỹ năng đã huỷ; "-" không bị gỡ', () => thu(() => {
+    const a = luotSach();
+    const nx = (s: string) => one('SELECT comment c, no_show_period_id p FROM assessment_scores WHERE attempt_id = ? AND skill = ?', a, s);
+    const ghi = (s: string, today: string, chu: string) => { attempts.saveScore(QL, a, s, { noShow: true }, today); attempts.saveScore(QL, a, s, { nhanXet: chu }, today); };
+    const o = ['listening', 'reading', 'writing1', 'speaking'];
+    for (const s of o) {
+      ghi(s, TRONG, `${s} lần 1`);
+      assert(nx(s).c === `${s} lần 1` && nx(s).p === W, `${s} lần 1: ${JSON.stringify(nx(s))}`);
+    }
+    for (const s of o) {
+      ghi(s, BU, `${s} lần 2`);
+      assert(nx(s).c === `${s} lần 2` && ky(a, s === 'writing1' ? 'writing' : s).sit_status === 'cancelled', `${s} lần 2: ${JSON.stringify([nx(s), ky(a, s === 'writing1' ? 'writing' : s).sit_status])}`);
+    }
   }));
 
   check('D26-5b · Admin ở Kế hoạch Test: dòng đầu hộp ghi vắng đúng ba câu — dời, vắng lần 2 huỷ, tuần thi đã qua 2 tuần', () => thu(() => {

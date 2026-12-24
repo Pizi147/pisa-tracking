@@ -495,7 +495,7 @@ export function skillCells(
   /* N198: lộ trình FT đã kết thúc — ô không còn là việc / quá hạn của ai; chỉ Head / Quản trị sửa (máy chủ chặn lúc ghi). N199: còn chờ điểm thì như cũ. */
   const ltDong = luotLtChiXem(attempt);
   const khoaLt = ltDong && khoaLtDong(p, attempt, moLtCu);
-  const hetTuan = ltDong || laLopKetThuc(attempt.class_id);   // Đợt 26: "-" ở đây = Không dự thi, như `saveScore`
+  let hetTuan: boolean | undefined;   // Đợt 26: "-" ở đây = Không dự thi, như `saveScore`; hỏi lớp chỉ khi có ô cần nút "Vắng" (danh sách, Công việc: 0 câu)
 
   const { thieuNx: thieuNxCua, xong: xongO } = oXongCua(attempt, rows);
   /* Một kỹ năng đánh giá coi là ĐÃ CÓ ĐIỂM khi mọi ô nhập của nó đã xong (W cần cả W1 và W2; P8: trừ task không học). */
@@ -593,7 +593,7 @@ export function skillCells(
 
     /* Đợt 26 (N410): nút "Vắng → …" nói trước kết quả — chỉ khi người xem ghi "-" vào ô này được và ghi thì có việc xảy ra. */
     const vangRa = !chiDem && canEdit && !hasScore && view.sitStatus !== 'cancelled' && view.sitStatus !== 'absent' && !(row?.no_show_period_id && row.no_show_period_id === view.periodId)
-      ? vangSeRa({ thuong: thuongO, lan: view.absenceMoveCount, tuanThi: view.weekStart, homNay: today, ketThuc: hetTuan }) : null;
+      ? vangSeRa({ thuong: thuongO, lan: view.absenceMoveCount, tuanThi: view.weekStart, homNay: today, ketThuc: hetTuan ??= ltDong || laLopKetThuc(attempt.class_id) }) : null;
 
     return {
       skill,
