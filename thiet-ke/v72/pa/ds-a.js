@@ -98,11 +98,13 @@
   const oHv = (h, phu) => `<div class="hang" style="gap:10px">${B.avatar(h.ten)}<div style="min-width:0"><div class="mot-dong"><b>${e(h.ten)}</b></div>${phu ? `<div class="phu mot-dong">${phu}</div>` : ''}</div></div>`;
   /* Nút "bước tiếp" trên dòng: việc của mình thì làm, của người khác thì Leader nhắc. */
   const TEN_VAI = { gv: 'GV', gvbm: 'GV', tvv: 'TVV', leader: 'Leader', cx: 'CX' };
-  const daNhac = (h, x) => DL.lichSu.some((y) => y.hv === h.id && y.ngay === DL.NAY && y.viec.startsWith('Nhắc') && y.viec.endsWith(`: ${x.lyDo}`));
-  const nutNhac = (h, x, chu) => daNhac(h, x) ? '<span class="phu">Đã nhắc</span>' : B.nut(chu, { co: 'nho', lam: 'nhac', arg: `${h.id}:${x.ma}`, mo: `Nhắc ${ten(x.ai)} · ${TEN_VAI[DL.nguois.find((n) => n.id === x.ai)?.vai] || 'phụ trách'}` });
+  /* Việc "nhắc GVCN" đứng tên TVV nhưng người được nhắc là GVCN. Đã nhắc: đọc chung nhật ký của nền. */
+  const aiNhac = (h, x) => (x.ma === 'nhac-gv' ? lopCua(h).gvcn : x.ai);
+  const daNhac = (h, x) => DL.daNhac(h, aiNhac(h, x), x);
+  const nutNhac = (h, x, chu) => daNhac(h, x) ? '<span class="phu">Đã nhắc</span>' : B.nut(chu, { co: 'nho', lam: 'nhac', arg: `${h.id}:${x.ma}`, mo: `Nhắc ${ten(aiNhac(h, x))} · ${TEN_VAI[DL.nguois.find((n) => n.id === aiNhac(h, x))?.vai] || 'phụ trách'}` });
   const nutViec = (h, v, tt, coNguoi) => {
     if (!v) return '';
-    if (tt.vai === 'leader' && v.ai !== toi(tt)) return nutNhac(h, v, coNguoi ? 'Nhắc' : `Nhắc ${ten(v.ai).split(' ').slice(-1)}`);
+    if (tt.vai === 'leader' && v.ai !== toi(tt)) return nutNhac(h, v, coNguoi && aiNhac(h, v) === v.ai ? 'Nhắc' : `Nhắc ${ten(aiNhac(h, v)).split(' ').slice(-1)}`);
     return B.nut(v.viec, { co: 'nho', lam: 'lamViec', arg: `${h.id}:${v.ma}` });
   };
   /* Không có việc của mình chưa phải là ổn: cho thấy ai đang giữ việc gì. */
@@ -241,7 +243,7 @@
     return h;
   };
   const xoaLoc = { loc: null, q: null, lc: null, tv: null, cn: null, ld: null, kn: null };
-  const nhac = (arg) => { const [id, ma] = String(arg).split(':'), h = DL.hv(+id), x = DL.viecCua(h).find((y) => y.ma === ma); if (x) KHUNG.doi(() => DL.lam.nhac(h, x.ai, x.lyDo), `Đã nhắc ${ten(x.ai)}`, { giuPanel: true }); };
+  const nhac = (arg) => { const [id, ma] = String(arg).split(':'), h = DL.hv(+id), x = DL.viecCua(h).find((y) => y.ma === ma); if (x) KHUNG.doi(() => DL.lam.nhac(h, aiNhac(h, x), x), `Đã nhắc ${ten(aiNhac(h, x))}`, { giuPanel: true }); };
   function hopChon(neo, ds, lam) { KHUNG.menu(neo, ds.map((x) => ({ ten: x.ten, lam: () => lam(x.ma) }))); }
   const lopDang = () => DL.lops.filter((l) => !l.kt);
   function hopChuyen(ids) {
