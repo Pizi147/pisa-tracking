@@ -69,4 +69,112 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
     htcn.hoanTacChuyenNgay(QL, x.hv, r.dao); xoaNho();
     bang([lopBai(xong), lopBai(dang), lopBai(sau)], [x.X, x.X, x.X], 'sau Hoàn tác');
   }));
+
+  /* ------------------------------------------------------------------ b2 + b3 · đổi GV nhiều lần trong ngày */
+  console.log('\nĐỢT 25b — b2 + b3: đổi GV, đổi về, đổi lại trong ngày');
+  const pc: any = await import('../classes/phanCongGv.ts');
+  const lpb: any = await import('../classes/lienPhongBan.ts');
+  const slotsCua = (l: number) => all(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, l).map((r) => ({ userId: r.user_id, skill: r.skill, isCore: r.is_core === 1 }));
+  const doiO = (l: number, o: Record<string, number>) => slotsCua(l).map((x) => { const k = x.isCore ? 'gvcn' : x.skill as string; return { ...x, userId: o[k] ?? x.userId }; });
+  /** Lưu như web: `giao` = ô Giao việc của mọi môn đổi; bỏ trống = theo tích sẵn của hộp. Trả kèm hộp xem trước. */
+  const luu = (l: number, o: Record<string, number>, giao?: boolean, hieuLuc?: any) => {
+    xoaNho();
+    const hop = pc.xemTruocLuu(QL, { lop: [{ classId: l, slots: doiO(l, o) }] }).lop[0]; xoaNho();
+    const tich = hop.cap.filter((c: any) => giao ?? !c.suaNham);
+    const r = pc.luuPhanCong(QL, { ...(hieuLuc ? { hieuLuc } : {}), lop: [{ classId: l, slots: doiO(l, o), ...(giao === undefined ? {} : { banGiao: Object.fromEntries(hop.cap.map((c: any) => [c.khoa, giao])) }) }] }); xoaNho();
+    return { ...r, hop, tich: tich.length as number };
+  };
+  const ten = (u: number) => get('SELECT full_name n FROM users WHERE id = ?', u).n as string;
+  const viecNt = (l: number) => all(`SELECT v.*, COALESCE(v.phu_trach_id, v.nguoi_luat) giu FROM viec_nhan_tin v WHERE class_id = ? AND loai = 'doi_gv' ORDER BY id`, l);
+  const dongNt = (id: number) => { xoaNho(); return lpb.xemNhanTin(P.admin, id).doi.map((x: any) => `${x.khoa}: ${x.gvCu} → ${x.gvMoi}${x.trangThai === 'huy' ? ' ✕' : ''}`); };
+  const cap = (k: string, a: number, b: number, huy = false) => `${k}: ${ten(a)} → ${ten(b)}${huy ? ' ✕' : ''}`;
+  const chinh = (id: number) => get(`SELECT progress, note FROM tasks WHERE tuyen_loai = 'doi_gv' AND tuyen_khoa = ?`, id);
+  const tinNhan = (u: number) => all(`SELECT title FROM notifications WHERE user_id = ? AND kind = 'phan_cong_moi' ORDER BY id`, u).map((r) => r.title as string);
+  const tinViec = (u: number) => all(`SELECT title FROM notifications WHERE user_id = ? AND dedup_key GLOB 'doi-gv:*' AND title LIKE '%Đổi GV%'`, u).length;
+
+  check('D25b-2a · A → B → A → B: người đã dạy lâu rời ô thì ô Giao việc vẫn tích (N407 ③); lần cuối một việc mở, đúng môn vừa đổi; người mới nhận lớp hôm nay rời ô thì tự bỏ tích', () => thu(() => {
+    const { A, B, C, X } = dung();
+    luu(X, { listening: B, reading: B });
+    const v1 = viecNt(X)[0];
+    bang([viecNt(X).length, dongNt(v1.id)], [1, [cap('listening', A, B), cap('reading', C, B)]], 'lần 1');
+    const ve = luu(X, { listening: A, reading: C });
+    bang([ve.hop.cap.map((c: any) => c.suaNham), viecNt(X).map((v) => v.trang_thai)], [[true, true], ['bo']], 'đổi về');
+    const lai = luu(X, { listening: B });
+    bang(lai.hop.cap.map((c: any) => c.suaNham), [false], 'A dạy lâu: ô vẫn tích');
+    const v = viecNt(X);
+    bang([v.map((x) => x.trang_thai), dongNt(v[1].id), chinh(v1.id).progress, tinViec(v[1].giu)], [['bo', 'mo'], [cap('listening', A, B)], 'stopped', 1], 'đổi lại: một việc mở, một tin, không có Reading');
+    pc.hoanTacLuu(QL, { lo: lai.lo }); xoaNho();
+    bang(viecNt(X).map((x) => x.trang_thai), ['bo', 'bo'], 'Hoàn tác đổi lại');
+    pc.hoanTacLuu(QL, { lo: ve.lo }); xoaNho();
+    bang([viecNt(X).map((x) => x.trang_thai), dongNt(v1.id)], [['mo', 'bo'], [cap('listening', A, B), cap('reading', C, B)]], 'Hoàn tác đổi về: việc đầu mở lại');
+  }));
+  check('D25b-2b · đổi lại mà bỏ tích: không việc, không tin; Hoàn tác lần đó cũng không mở lại việc đã đóng', () => thu(() => {
+    const { A, B, X } = dung();
+    luu(X, { listening: B }); luu(X, { listening: A });
+    const giu = viecNt(X)[0].giu;
+    const r = luu(X, { listening: B }, false);
+    bang([r.tich, viecNt(X).map((v) => v.trang_thai), tinViec(giu)], [0, ['bo'], 0], 'bỏ tích');
+    const e = luu(X, { listening: nguoi() }, false);
+    pc.hoanTacLuu(QL, { lo: e.lo }); xoaNho();
+    bang([viecNt(X).map((v) => v.trang_thai), tinViec(giu)], [['bo'], 0], 'Hoàn tác lần đổi sau');
+  }));
+  check('D25b-2c · lớp còn việc Đổi GV mở: lần lưu sau thêm vào việc đó, hộp ghi đúng người đang giữ; Hoàn tác bỏ đúng dòng của lần sau; việc đã xác nhận thì có việc mới', () => thu(() => {
+    const { A, B, C, X } = dung();
+    luu(X, { listening: B });
+    const v = viecNt(X)[0], n0 = chinh(v.id).note, khac = nguoi('scheduler');
+    chay('UPDATE viec_nhan_tin SET phu_trach_id = ? WHERE id = ?', khac, v.id);
+    const r = luu(X, { reading: B });
+    bang([viecNt(X).length, dongNt(v.id), r.hop.bpxl], [1, [cap('listening', A, B), cap('reading', C, B)], ten(khac)], 'thêm môn');
+    bang(chinh(v.id).note.split('\n').length, n0.split('\n').length + 1, 'việc chính thêm một dòng');
+    pc.hoanTacLuu(QL, { lo: r.lo }); xoaNho();
+    bang([viecNt(X)[0].trang_thai, dongNt(v.id), chinh(v.id).note], ['mo', [cap('listening', A, B)], n0], 'Hoàn tác');
+    luu(X, { listening: A }, true);
+    bang([viecNt(X).map((x) => x.trang_thai), dongNt(v.id)], [['mo'], [cap('listening', A, B, true), cap('listening', B, A)]], 'đổi về có tích: vẫn một việc');
+    xoaNho(); lpb.xacNhanNhanTin(P.admin, v.id); xoaNho();
+    luu(X, { reading: B }, true);
+    bang(viecNt(X).map((x) => x.trang_thai), ['xong', 'mo'], 'đã xác nhận → việc mới');
+  }));
+  check('D25b-2d · việc đang mở đã quá hạn: thêm cặp mới thì hạn không nằm trước hôm nay; lịch "Từ tuần" sau không đẩy hạn lùi', () => thu(() => {
+    const { B, X } = dung();
+    luu(X, { listening: B });
+    const v = viecNt(X)[0], tuan = week.ensurePeriod(addDays(T2, 14)).id;
+    luu(X, { reading: B }, true, { loai: 'tuan', tuanId: tuan });
+    bang([viecNt(X).length, viecNt(X)[0].han], [1, v.han], 'lịch tuần sau: giữ hạn sớm');
+    chay('UPDATE viec_nhan_tin SET han = ? WHERE id = ?', addDays(TODAY, -9), v.id);
+    luu(X, { writing1: B }, true);
+    bang([viecNt(X).length, viecNt(X)[0].han], [1, TODAY], 'việc quá hạn');
+  }));
+
+  check('D25b-3a · A → B → A: tin nhận lớp chưa đọc của B gỡ, A không có tin; Hoàn tác trả tin của B. A → B → C: B mất tin, C có tin. Tin đã đọc thì giữ', () => thu(() => {
+    const { A, B, X } = dung(), C2 = nguoi();
+    luu(X, { listening: B });
+    const t = tinNhan(B);
+    bang(t, ['Bạn nhận MB D25B-X · L'], 'B nhận');
+    const ve = luu(X, { listening: A });
+    bang([tinNhan(A), tinNhan(B)], [[], []], 'đổi về A');
+    pc.hoanTacLuu(QL, { lo: ve.lo }); xoaNho();
+    bang([tinNhan(A), tinNhan(B)], [[], t], 'Hoàn tác');
+    luu(X, { listening: C2 });
+    bang([tinNhan(B), tinNhan(C2)], [[], t], 'sang C');
+    chay(`UPDATE notifications SET read_at = ? WHERE user_id = ? AND kind = 'phan_cong_moi'`, NOW, C2);
+    luu(X, { listening: A });
+    bang([tinNhan(A), tinNhan(C2)], [[], t], 'C đã đọc');
+  }));
+  check('D25b-3b · B nhận hai môn rồi mất một: tin chỉ còn môn đang dạy; ô B dạy từ trước không vào tin; người nhận lại sau một ngày thì vẫn có tin', () => thu(() => {
+    const { A, B, X } = dung(), C2 = nguoi();
+    luu(X, { listening: B, reading: B });
+    const r = luu(X, { listening: A });
+    bang(tinNhan(B), ['Bạn nhận MB D25B-X · R'], 'còn Reading');
+    pc.hoanTacLuu(QL, { lo: r.lo }); xoaNho();
+    bang(tinNhan(B), ['Bạn nhận MB D25B-X · L, R'], 'Hoàn tác');
+    luu(X, { listening: A }); luu(X, { speaking: C2 });
+    luu(X, { speaking: A, writing1: A });
+    bang([tinNhan(A), tinNhan(C2)], [['Bạn nhận MB D25B-X · W1'], []], 'A về Speaking (đã dạy) và nhận thêm W1');
+    const y = dung('MB D25B-Z');
+    luu(y.X, { listening: y.B });
+    chay(`UPDATE teacher_assignments SET effective_to = ? WHERE class_id = ? AND effective_to = ?`, addDays(TODAY, -1), y.X, TODAY);
+    chay(`UPDATE teacher_assignments SET effective_from = ? WHERE class_id = ? AND effective_from = ?`, addDays(TODAY, -1), y.X, TODAY);
+    luu(y.X, { listening: y.A });
+    bang([tinNhan(y.A), tinNhan(y.B)], [['Bạn nhận MB D25B-Z · L'], []], 'khác ngày');
+  }));
 }

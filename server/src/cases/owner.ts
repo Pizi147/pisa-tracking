@@ -574,6 +574,7 @@ export function chuyenViecKhiDoi(o: {
   }
   return kq;
 }
+export const tieuDeNhanLop = (code: string, ct: string | null, khoa: readonly string[]) => `Bạn nhận ${code} · ${[...new Set(khoa.map((k) => (k === 'gvcn' ? 'GVCN' : tenMonNgan(ct, k))))].join(', ')}`;
 /**
  * Mỗi GV mới MỘT tin cho lớp (`phan_cong_moi`, cả ô trước trống — PTA 30/10): các ô nhận + số Case / PA người đó vừa đứng tên. Gọi SAU `ghiPhanCong`:
  * Case chưa có người chỉ về GV mới khi phân công đã ghi (`ganChuCaseThieu`). Case giữ ở GV cũ có chuông "Nhận Case" riêng lúc tới lượt (N140).
@@ -583,9 +584,8 @@ export function baoNhanLop(o: { classId: number; ct: string | null; code: string
   for (const moi of new Set(nhanMoi.map((d) => d.nguoiMoi!))) {
     if (moi === o.actorId) continue;
     const ds = nhanMoi.filter((d) => d.nguoiMoi === moi);
-    const o_ = [...new Set(ds.map((d) => (d.khoa === 'gvcn' ? 'GVCN' : tenMonNgan(o.ct, d.khoa))))].join(', ');
     const { soCase, soPa } = o.nhan.get(moi) ?? { soCase: 0, soPa: 0 };
-    notify({ nhom: 'viec', userId: moi, kind: 'phan_cong_moi', title: `Bạn nhận ${o.code} · ${o_}${soCase || soPa ? ` · ${soCase} Case · ${soPa} PA` : ''}`,
+    notify({ nhom: 'viec', userId: moi, kind: 'phan_cong_moi', title: `${tieuDeNhanLop(o.code, o.ct, ds.map((d) => d.khoa))}${soCase || soPa ? ` · ${soCase} Case · ${soPa} PA` : ''}`,
       entityType: 'class', entityId: o.classId, dedupKey: `phan_cong_moi:${ds[0].id ?? `${o.classId}:${o.luc}`}`, duong: `/hoc-vien/lop/${o.classId}` });
   }
 }

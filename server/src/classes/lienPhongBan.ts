@@ -695,21 +695,48 @@ function theoDoiNhanTinLo(cap: readonly [number, number][], boi: number | null):
       ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(J(cap), boi, nowIso());
 }
 
+/** Đợt 25b b2: việc Đổi GV còn mở của các lớp (mỗi lớp nhiều nhất một) + người đang giữ — lúc lưu và hộp xem trước cùng đọc. Một câu. */
+export function viecDoiGvMo(ids: readonly number[]): Map<number, { id: number; giu: number | null }> {
+  return new Map((db().prepare(`SELECT class_id AS c, id, COALESCE(phu_trach_id, nguoi_luat) AS giu FROM viec_nhan_tin WHERE loai = 'doi_gv' AND trang_thai = 'mo' AND class_id IN (${DS_JSON}) ORDER BY id`)
+    .all(J([...ids])) as { c: number; id: number; giu: number | null }[]).map((r) => [r.c, r]));
+}
+/** Dòng "- Reading: A → B · từ …" của các cặp đổi trong việc (mô tả việc chính Đổi GV); `dau` = phần trước tên GV mới. Một câu. */
+function dongMoTaDoi(viec: readonly number[]): Map<number, { lop: string; ds: { dau: string; dong: string }[] }> {
+  const kq = new Map<number, { lop: string; ds: { dau: string; dong: string }[] }>(), homNay = demoToday();
+  for (const c of db().prepare(`SELECT d.viec_id AS v, c.code AS lop, c.programme_code AS ct, p.khoa, uc.full_name AS cu, um.full_name AS moi, p.hieu_luc FROM viec_nhan_tin_dong d
+      JOIN doi_phan_cong p ON p.id = d.doi_id JOIN classes c ON c.id = p.class_id LEFT JOIN users uc ON uc.id = p.nguoi_cu LEFT JOIN users um ON um.id = p.nguoi_moi
+      WHERE d.viec_id IN (${DS_JSON}) ORDER BY d.id`).all(J([...viec])) as { v: number; lop: string; ct: string | null; khoa: string; cu: string | null; moi: string | null; hieu_luc: string }[]) {
+    const dau = `- ${tenO(c.ct, c.khoa)}: ${c.cu ?? '—'} → `;
+    (kq.get(c.v) ?? kq.set(c.v, { lop: c.lop, ds: [] }).get(c.v)!).ds.push({ dau, dong: `${dau}${c.moi ?? '—'} · từ ${tuanLich(c.hieu_luc, homNay)}` });
+  }
+  return kq;
+}
+
 /**
  * TRONG tx của `luuPhanCong` (N73 ②): mỗi lớp có cặp đổi GV tích "Tạo việc bàn giao" → MỘT việc "Nhận thông tin · Đổi GV" của lớp (kể cả "Ngay hôm nay"). Người lưu theo dõi.
+ * Đợt 25b b2: lớp còn việc Đổi GV đang mở (`mo`) → thêm cặp vào việc đó, người đang giữ và việc chính không đổi.
  * Theo LÔ cả lần lưu (nhiều lớp): CVXL các lớp một câu · chèn việc / dòng / theo dõi mỗi loại một câu.
  */
-export function sinhNhanTinDoiGv(p: Principal, ds: readonly { lop: { id: number; branch_id: number | null; ct?: string | null }; doi: readonly { id: number; hieuLuc: string }[] }[]): void {
+export function sinhNhanTinDoiGv(p: Principal, ds: readonly { lop: { id: number; branch_id: number | null; ct?: string | null }; doi: readonly { id: number; hieuLuc: string }[] }[], mo = viecDoiGvMo(ds.map((x) => x.lop.id))): void {
   const co = ds.filter((x) => x.doi.length);
   if (!co.length) return;
   const conn = db();
-  const chon = boChonNhanTin(cvxlCacLop(co.map((x) => x.lop.id)));   // N74: chia lần lượt trong lô (cộng dần)
-  const nguoi = (x: (typeof co)[number]) => chon(x.lop.id, x.lop.branch_id);
   const luc = nowIso(), homNay = demoToday();
-  const viec = conn.prepare(`INSERT INTO viec_nhan_tin (loai, class_id, branch_id, trang_thai, han, nguoi_luat, tao_boi, tao_luc)
-      SELECT 'doi_gv', json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), 'mo', json_extract(j.value, '$[3]'), json_extract(j.value, '$[2]'), ?2, ?3 FROM json_each(?1) j WHERE true RETURNING id, class_id`)
-    .all(J(co.map((x) => [x.lop.id, x.lop.branch_id, nguoi(x), hanNhanTinDoiGv(x.doi.map((d) => d.hieuLuc).sort()[0], homNay)])), p.userId, luc) as { id: number; class_id: number }[];
-  const vid = new Map(viec.map((v) => [v.class_id, v.id]));
+  const han = (x: (typeof co)[number]) => hanNhanTinDoiGv(x.doi.map((d) => d.hieuLuc).sort()[0], homNay);
+  const vid = new Map<number, number>();
+  const cu = co.filter((x) => mo.has(x.lop.id)), moi = co.filter((x) => !mo.has(x.lop.id));
+  if (cu.length) {
+    for (const x of cu) vid.set(x.lop.id, mo.get(x.lop.id)!.id);
+    /* Hạn sớm hơn trong hai hạn; việc đã quá hạn thì tính từ hôm nay (cùng cách việc Chuyển lớp nhận thêm HV). */
+    conn.prepare(`UPDATE viec_nhan_tin SET han = MAX(?2, MIN(han, json_extract(j.value, '$[1]'))) FROM json_each(?1) j WHERE viec_nhan_tin.id = json_extract(j.value, '$[0]')`)
+      .run(J(cu.map((x) => [vid.get(x.lop.id), han(x)])), homNay);
+  }
+  if (moi.length) {
+    const chon = boChonNhanTin(cvxlCacLop(moi.map((x) => x.lop.id)));   // N74: chia lần lượt trong lô (cộng dần)
+    for (const v of conn.prepare(`INSERT INTO viec_nhan_tin (loai, class_id, branch_id, trang_thai, han, nguoi_luat, tao_boi, tao_luc)
+        SELECT 'doi_gv', json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), 'mo', json_extract(j.value, '$[3]'), json_extract(j.value, '$[2]'), ?2, ?3 FROM json_each(?1) j WHERE true RETURNING id, class_id`)
+      .all(J(moi.map((x) => [x.lop.id, x.lop.branch_id, chon(x.lop.id, x.lop.branch_id), han(x)])), p.userId, luc) as { id: number; class_id: number }[]) vid.set(v.class_id, v.id);
+  }
   conn.prepare(`INSERT INTO viec_nhan_tin_dong (viec_id, doi_id, mau) SELECT json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), json_extract(j.value, '$[2]') FROM json_each(?) j WHERE true`)
     .run(J(co.flatMap((x) => x.doi.map((d) => [vid.get(x.lop.id), d.id, d.hieuLuc]))));
   /* Người lưu + phụ trách chính (GVCN lớp → Head — N73 ④) theo dõi tuyến Đổi GV — một câu. */
@@ -720,15 +747,24 @@ export function sinhNhanTinDoiGv(p: Principal, ds: readonly { lop: { id: number;
     return [[v, p.userId], ...(chinh ? [[v, chinh]] : [])] as [number, number][];
   }), p.userId);
   /* S3 L31: việc chính "Đổi GV · {lớp}" (khoá = việc Nhận thông tin; người giao = người lưu phân công) — mô tả liệt kê các cặp đổi (N156). Một câu đọc cặp. */
-  const cap = conn.prepare(`SELECT d.viec_id AS v, c.code AS lop, p.khoa, uc.full_name AS cu, um.full_name AS moi, p.hieu_luc FROM viec_nhan_tin_dong d
-      JOIN doi_phan_cong p ON p.id = d.doi_id JOIN classes c ON c.id = p.class_id LEFT JOIN users uc ON uc.id = p.nguoi_cu LEFT JOIN users um ON um.id = p.nguoi_moi
-      WHERE d.viec_id IN (${DS_JSON}) ORDER BY d.id`).all(J(viec.map((v) => v.id))) as { v: number; lop: string; khoa: string; cu: string | null; moi: string | null; hieu_luc: string }[];
-  taoViecChinh('doi_gv', co.map((x) => {
-    const v = vid.get(x.lop.id)!;
-    const ds = cap.filter((c) => c.v === v);
-    const moTa = [`**${ds[0]?.lop ?? ''}** · đổi GV`, ...ds.map((c) => `- ${tenO(x.lop.ct ?? null, c.khoa)}: ${c.cu ?? '—'} → ${c.moi ?? '—'} · từ ${tuanLich(c.hieu_luc, homNay)}`)].join('\n');
-    return { khoa: v, boi: p.userId, tieuDe: `Đổi GV · ${ds[0]?.lop ?? ''}`, moTa, cn: x.lop.branch_id, lop: x.lop.id, hv: [] };
+  const cap = dongMoTaDoi([...vid.values()]);
+  taoViecChinh('doi_gv', moi.map((x) => {
+    const v = vid.get(x.lop.id)!, c = cap.get(v);
+    return { khoa: v, boi: p.userId, tieuDe: `Đổi GV · ${c?.lop ?? ''}`, moTa: [`**${c?.lop ?? ''}** · đổi GV`, ...(c?.ds ?? []).map((d) => d.dong)].join('\n'), cn: x.lop.branch_id, lop: x.lop.id, hv: [] };
   }));
+  if (!cu.length) return;
+  const chinh = docViecChinh('doi_gv', cu.map((x) => vid.get(x.lop.id)!));
+  for (const x of cu) {
+    const v = vid.get(x.lop.id)!, t = chinh.get(v);
+    if (t) suaMoTaChinh(t.id, (dong) => { const cuoi = dong.map((l) => LA_DONG_DOI.test(l)).lastIndexOf(true); dong.splice(cuoi < 0 ? dong.length : cuoi + 1, 0, ...(cap.get(v)?.ds ?? []).slice(-x.doi.length).map((d) => d.dong)); return dong; });
+  }
+}
+/** Dòng cặp đổi máy viết trong mô tả việc chính Đổi GV. */
+const LA_DONG_DOI = /^- [^:]+: .+ → .+ · từ /;
+function suaMoTaChinh(id: number, sua: (dong: string[]) => string[]): void {
+  const cu = (db().prepare('SELECT note FROM tasks WHERE id = ?').get(id) as { note: string | null }).note ?? '';
+  const moi = sua(cu.split('\n')).join('\n');
+  if (moi !== cu) db().prepare('UPDATE tasks SET note = ? WHERE id = ?').run(moi, id);
 }
 
 /**
@@ -776,13 +812,17 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null, 
   /* S3 L31: việc Nhận thông tin hết cặp (Hoàn tác lưu / Huỷ lịch đổi) → việc chính Đổi GV Dừng hẳn · có cặp lại → mở lại, rồi tự xong / mở lại theo việc con. */
   const co = docViecChinh('doi_gv', JSON.parse(viec));
   if (!co.size) return kq;
-  /* Mô tả việc chính ("- Reading: A → B · từ …") ghi đúng người đang dạy; dòng người dùng đã sửa khác mẫu thì giữ. */
+  /* Mô tả việc chính ("- Reading: A → B · từ …") ghi đúng người đang dạy, bỏ dòng của lần lưu vừa Hoàn tác; dòng người dùng đã sửa khác mẫu thì giữ. */
+  const mat = new Set(rows.filter((x) => !x.doi_tt).map((x) => x.viec_id as number));
+  const con = mat.size ? dongMoTaDoi([...mat]) : null;
   for (const c of co.values()) {
-    const doi = doiTen.filter((x) => x.viec === c.k);
-    if (!doi.length) continue;
-    const cu = (conn.prepare('SELECT note FROM tasks WHERE id = ?').get(c.id) as { note: string | null }).note ?? '';
-    const moi = cu.split('\n').map((l) => { const d = doi.find((x) => l.startsWith(x.dau) && l.includes(' · từ ')); return d ? `${d.dau}${d.ten}${l.slice(l.lastIndexOf(' · từ '))}` : l; }).join('\n');
-    if (moi !== cu) conn.prepare('UPDATE tasks SET note = ? WHERE id = ?').run(moi, c.id);
+    const doi = doiTen.filter((x) => x.viec === c.k), giu = mat.has(c.k) ? con!.get(c.k)?.ds : null;
+    if (!doi.length && !giu) continue;
+    suaMoTaChinh(c.id, (dong) => dong.filter((l) => {
+      if (!giu || !LA_DONG_DOI.test(l)) return true;
+      const i = giu.findIndex((g) => l.startsWith(g.dau));
+      return i >= 0 && !!giu.splice(i, 1);
+    }).map((l) => { const d = doi.find((x) => l.startsWith(x.dau) && l.includes(' · từ ')); return d ? `${d.dau}${d.ten}${l.slice(l.lastIndexOf(' · từ '))}` : l; }));
   }
   const tt = new Map((conn.prepare(`SELECT id, trang_thai FROM viec_nhan_tin WHERE id IN (${DS_JSON})`).all(viec) as { id: number; trang_thai: string }[]).map((r) => [r.id, r.trang_thai]));
   const ds = [...co.values()];
@@ -806,12 +846,16 @@ function nguoiSauDoi(x: { nguoi_cu: number | null; nguoi_moi: number | null; ten
   }
   return nay;
 }
-/** Cặp đổi GV có việc Nhận thông tin cần xét lại khi các ô `o` vừa đổi: việc chưa xác nhận, cặp hiệu lực hôm nay, và (Hoàn tác) cặp đã theo một lần đổi sau. `truoc`: bỏ cặp của chính lần lưu này. */
-export function capCanXet(o: readonly { classId: number; khoa: string }[], homNay: string, c: { hoanTac?: boolean; truoc?: number } = {}): number[] {
+/**
+ * Cặp đổi GV có việc Nhận thông tin cần xét lại khi các ô `o` vừa đổi: việc chưa xác nhận · việc đã xác nhận có cặp hiệu lực hôm nay. `hoanTac` = lúc bắt đầu thao tác đang Hoàn tác: thêm việc tự đóng
+ * từ lúc đó (mở lại) và cặp đã theo một lần đổi sau. Đợt 25b b2: lưu thường không mở lại việc đã tự đóng — hộp không ghi việc thì không có việc. `truoc`: bỏ cặp của chính lần lưu này.
+ */
+export function capCanXet(o: readonly { classId: number; khoa: string }[], homNay: string, c: { hoanTac?: string; truoc?: number } = {}): number[] {
   if (!o.length) return [];
   return (db().prepare(`SELECT DISTINCT d.doi_id AS id FROM json_each(?1) j JOIN doi_phan_cong p ON p.class_id = json_extract(j.value, '$[0]') AND p.trang_thai = 'da_ap' AND p.khoa = json_extract(j.value, '$[1]')
       JOIN viec_nhan_tin_dong d ON d.doi_id = p.id JOIN viec_nhan_tin v ON v.id = d.viec_id
-      WHERE p.id < ?4 AND (v.trang_thai = 'mo' OR v.bo_ly_do = 'het_doi' OR p.hieu_luc = ?2 OR (?3 AND d.mau != p.hieu_luc))`).all(J(o.map((x) => [x.classId, x.khoa])), homNay, c.hoanTac ? 1 : 0, c.truoc ?? Number.MAX_SAFE_INTEGER) as { id: number }[]).map((r) => r.id);
+      WHERE p.id < ?4 AND (v.trang_thai = 'mo' OR (v.bo_ly_do = 'het_doi' AND v.bo_luc >= ?3) OR (v.trang_thai = 'xong' AND (p.hieu_luc = ?2 OR (?3 IS NOT NULL AND d.mau != p.hieu_luc))))`)
+    .all(J(o.map((x) => [x.classId, x.khoa])), homNay, c.hoanTac ?? null, c.truoc ?? Number.MAX_SAFE_INTEGER) as { id: number }[]).map((r) => r.id);
 }
 
 // ---------------------------------------------------------------- panel · Xác nhận · Mở lại
