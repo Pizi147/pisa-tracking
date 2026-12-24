@@ -1,6 +1,6 @@
 import { db, tx } from '../db.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
-import { NGUONG_KY_VONG, ketLuanKyVong, PERMISSIONS, CAU_LIEN_TUC, cungThangTarget, ghepMucTieu, laLienTuc, PROGRAMME_TEMPLATES, boMonLich, chuanHoaHuong, maHocLai, tenMonNgan, dienSanChuyenTiep, kiemDongChuyenTiep, tuanChonDuoc, kyHieuLop, soSanhLop, tachSoLop, nextStepsAfter, programmeOf, tuanHocTai, tuanKhoa, tuanMuonNhatMt0, type DongChuyenTiep, type Huong, type ProgrammeCode } from '../../../shared/domain/index.ts';
+import { NGUONG_KY_VONG, ketLuanKyVong, PERMISSIONS, CAU_LIEN_TUC, cungThangTarget, ghepMucTieu, laLienTuc, PROGRAMME_TEMPLATES, boMonLich, chuanHoaHuong, maHocLai, tenMonNgan, dienSanChuyenTiep, kiemDongChuyenTiep, tuanChonDuoc, kyHieuLop, soSanhLop, tachSoLop, nextStepsAfter, programmeOf, tuanHocTai, tuanKhoa, tuanMuonNhatMt0, type DongChuyenTiep, type Huong, type HuongLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, isIsoDate, notFound } from '../util.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -269,6 +269,12 @@ export function transitionPlan(p: Principal, classId: number) {
     startPeriodId: ensurePeriod(addDays(mondayOf(demoToday()), 7)).id,
   } : null;
 
+  /* Đợt 25b b6 (K8): HV đã sang lớp mới theo quyết định Cuối khoá — việc chốt đã xong mở lại vẫn đủ HV. */
+  const daChuyen = ft ? [] : (conn.prepare(
+    `SELECT l.student_id AS id, s.full_name AS ten, l.huong, d.code AS lopDichMa, l.tuan_bat_dau AS tuan FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id
+       LEFT JOIN classes d ON d.id = l.lop_dich_id WHERE l.lop_nguon_id = ? AND l.boi_canh = 'cuoi-khoa' AND l.trang_thai = 'da_chuyen'`,
+  ).all(classId) as { id: number; ten: string; huong: HuongLenh; lopDichMa: string | null; tuan: string }[]).sort((x, y) => soTenViet(x.ten, y.ten));
+
   const mt0Em = ft ? new Map() : mt0TheoHocVien(students.map((s) => s.id as number));
   /* N36: +3 câu (đã nhớ theo request) — chỉ khi Quản lý ra lệnh được ở lớp thường. */
   const bacEm = new Map(!ft && raLenhDuoc ? [...trangThaiYThuc(students.map((s: any) => s.id as number))].map(([id, e]) => [id, e.bac]) : []);
@@ -323,6 +329,7 @@ export function transitionPlan(p: Principal, classId: number) {
       /** `sua_luc` bản GVCN đang thấy — gửi lại khi Lưu nhận xét (409 nếu người khác vừa sửa, không đè im lặng). */
       nhanXetLuc: nhanXet.get(s.id)?.luc ?? null,
     })),
+    daChuyen,
     /** OV-3b: môn của phiếu bàn giao lớp nguồn (cột Bàn giao: CN + từng môn). */
     monBanGiao: ft ? [] : boMonCt(cls.programme_code ?? null).map((ma) => ({ ma, ngan: tenMonNgan(cls.programme_code ?? null, ma) })),
     /** Lớp này đã từng chuyển tiếp sang đâu chưa — để không mở hai lớp kế tiếp cho một lớp. */

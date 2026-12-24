@@ -29,6 +29,9 @@ import { LOAI_BP_SQL, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3,
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
 import { ghiDeHieuLuc } from '../worklist/ghiDe.ts';
+import { demChotTheoLop } from '../classes/lenhChuyen.ts';
+import { classProgressMany } from '../classes/schedule.ts';
+import { mocLoTrinh } from '../../../shared/domain/chuyenLop.ts';
 import { ganGio, viecTayXongCuaToi } from '../worklist/giaoViec.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
 import { dungHan, mocXong } from '../../../shared/domain/hienThiNgay.ts';
@@ -610,6 +613,25 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
     v.dung = dungHan(r.han_chon, gioHan('sos', r.id, r.han_chon), r.xong_luc);
     out.push(v);
     if (r.xong_boi !== nguoi) daBam.add(v);   // dòng vẫn của người phụ trách
+  }
+  /* 5. Đợt 25b b6: "Chốt lộ trình · {lớp}" đã xong = mọi HV đang học có quyết định (cùng phép đếm việc đang mở) — ngày + người của quyết định Cuối khoá cuối cùng.
+     Dòng của người được giao và người bấm (như mục 4). Huỷ một quyết định thì việc mở lại, dòng tự mất. */
+  const ck = db().prepare(
+    `SELECT g.*, c.code AS ma, v.phu_trach_id AS pt, v.han_chon FROM (SELECT l.lop_nguon_id AS lop, MAX(l.ngay_ra_lenh || printf('%09d', l.id)), l.ngay_ra_lenh AS xong, l.nguoi_ra_lenh AS bam, COUNT(*) AS n
+         FROM lenh_chuyen_lop l WHERE l.boi_canh = 'cuoi-khoa' AND l.trang_thai != 'huy' GROUP BY l.lop_nguon_id) g
+       JOIN classes c ON c.id = g.lop LEFT JOIN viec_chot_lo_trinh v ON v.id = g.lop
+      WHERE g.xong BETWEEN ?2 AND ?3 AND (g.bam IN (SELECT value FROM json_each(?1)) OR v.phu_trach_id IN (SELECT value FROM json_each(?1)))`,
+  ).all(jsAi, w.tu, w.den) as any[];
+  if (ck.length) {
+    const con = demChotTheoLop(ck.map((r) => r.lop)), tienDo = classProgressMany(ck.map((r) => r.lop));
+    for (const r of ck) {
+      if (con.get(r.lop)?.chuaLenh) continue;
+      const nguoi = coAi.has(r.pt) ? r.pt as number : r.bam as number, tuanFinal = tienDo.get(r.lop)?.finalWeekStart;
+      const v = xongDong({ key: `chotft:${r.lop}`, group: 'chot_len_ft', urgency: 'normal', due: r.han_chon ?? (tuanFinal ? mocLoTrinh(tuanFinal).hanChot : null), studentId: null, studentName: `Lớp ${r.ma}`,
+        classId: r.lop, classCode: r.ma, ownerId: nguoi, nguoiBam: r.bam, count: r.n, tieuDe: `Chốt lộ trình · ${r.ma}`, contextLabel: null, actionLabel: '', href: `/hoc-vien/lop/${r.lop}?xem=cuoi-khoa` } as ViecGopDuoc, r.xong);
+      out.push(v);
+      if (r.bam !== nguoi) daBam.add(v);
+    }
   }
   /* XM-2 (v34 .ht-tin): hàng "Hoàn thành · người lúc xong · Phụ trách nay" ở panel — tên người làm + người nay giữ khi khác `p` (một người: thường 0 câu; nhiều người: một câu). */
   const lamCua = (v: ViecXong) => lam.get(v) ?? v.ownerId;

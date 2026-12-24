@@ -177,4 +177,49 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
     luu(y.X, { listening: y.A });
     bang([tinNhan(y.A), tinNhan(y.B)], [['Bạn nhận MB D25B-Z · L'], []], 'khác ngày');
   }));
+
+  /* ------------------------------------------------------------------ b6 · Chốt lộ trình đã xong */
+  console.log('\nĐỢT 25b — b6: Chốt lộ trình đã xong ở Đã hoàn thành, mở được từ link');
+  const dx: any = await import('../phanTich/viecDaXong.ts');
+  const mo: any = await import('../worklist/moViec.ts');
+  const tran: any = await import('../classes/transition.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  const lopThuong = (code: string, kind: string, tuan: number) => {
+    const bat = addDays(T2, -7 * (tuan - 1));
+    return intake.createClass(P.admin, { code, branchId: MB, kind, isFastTrack: false, route: null, startDate: bat, startPeriodId: week.ensurePeriod(bat).id }).id as number;
+  };
+  const hvThuong = (lop: number) => { const sid = hvMoi(lop); chay(`UPDATE learning_cycles SET route = NULL, programme_code = 'FOU', target_score = NULL WHERE student_id = ?`, sid); return sid; };
+  const loiCua = (fn: () => unknown): number => { try { fn(); return 0; } catch (e: any) { return e.status ?? -1; } finally { xoaNho(); } };
+  const dongXong = (p: any, khoa: string) => { xoaNho(); return dx.daXongCua(p, { khoa }).ds.map((v: any) => [v.tieuDe, v.xong, v.count, v.mine !== false, v.nguoiXong]); };
+  check('D25b-6 · chốt đủ HV thì người chốt có dòng ở Đã hoàn thành, link mở được (cả người khác xem được lớp, cả sau khi HV đã rời lớp, vẫn đủ HV); huỷ một quyết định thì dòng mất', () => thu(() => {
+    const X = lopThuong('MB D25B-CK', 'FOU', 11), Y = lopThuong('MB D25B-CB', 'BE', 1), gv = nguoi(), la = nguoi();
+    chay(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,NULL,1,'2026-01-01','active',?)`, gv, X, NOW);
+    const hv = [hvThuong(X), hvThuong(X)], khoa = `chotft:${X}`, tuan = addDays(T2, 7);
+    const chot = (sid: number) => { xoaNho(); const r = lenh.raLenh(QL, { lopNguonId: X, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [{ studentId: sid, huong: 'len_lop', toClassId: Y, tuan }] }); xoaNho(); bang(r.failed, [], 'chốt'); };
+    chot(hv[0]);
+    bang(dongXong(QL, khoa), [], 'còn một HV: chưa xong');
+    bang(mo.moViecTheoKhoa(QL, khoa).xong, undefined, 'việc còn mở'); xoaNho();
+    chot(hv[1]);
+    const dong = [['Chốt lộ trình · MB D25B-CK', TODAY, 2, true, QL.fullName]];
+    bang(dongXong(QL, khoa), dong, 'Đã hoàn thành của người chốt');
+    const moRa = (p: any) => { xoaNho(); const d = mo.moViecTheoKhoa(p, khoa); xoaNho(); return [d.group, d.classId, d.xong, d.nguoiXong, d.mine]; };
+    bang([moRa(QL), moRa(P.admin), moRa(loadPrincipal(gv))], [['chot_len_ft', X, TODAY, QL.fullName, true], ['chot_len_ft', X, TODAY, QL.fullName, false], ['chot_len_ft', X, TODAY, QL.fullName, false]], 'mở từ link');
+    bang(loiCua(() => mo.moViecTheoKhoa(loadPrincipal(la), khoa)), 403, 'GV không dạy lớp');
+    /* Người được giao việc mà người khác chốt: cả hai có dòng. */
+    const khac = nguoi('manager');
+    chay(`INSERT INTO viec_chot_lo_trinh (id, phu_trach_id, tao_luc) VALUES (?,?,?)`, X, khac, NOW);
+    bang([dongXong(loadPrincipal(khac), khoa).length, dongXong(QL, khoa).length], [1, 1], 'người phụ trách và người bấm');
+    chay('DELETE FROM viec_chot_lo_trinh WHERE id = ?', X);
+    const l = all(`SELECT id FROM lenh_chuyen_lop WHERE lop_nguon_id = ? ORDER BY id`, X).map((r) => r.id as number);
+    conn.exec('SAVEPOINT b6');
+    chay(`UPDATE lenh_chuyen_lop SET trang_thai = 'da_chuyen' WHERE lop_nguon_id = ?`, X);
+    chay(`UPDATE enrollments SET status = 'ended' WHERE class_id = ?`, X);
+    bang([dongXong(QL, khoa), moRa(QL)[2]], [dong, TODAY], 'HV đã sang lớp mới');
+    const kh = tran.transitionPlan(QL, X); xoaNho();
+    bang([kh.students.length, kh.daChuyen.map((x: any) => [x.id, x.huong, x.lopDichMa, x.tuan])], [0, hv.map((h) => [h, 'len_lop', 'MB D25B-CB', tuan])], 'panel vẫn đủ HV');
+    conn.exec('ROLLBACK TO b6; RELEASE b6');
+    xoaNho(); lenh.huyLenh(QL, l[1]);
+    bang(dongXong(QL, khoa), [], 'huỷ một quyết định: việc lại mở');
+    bang(mo.moViecTheoKhoa(QL, khoa).xong, undefined, 'mở ra việc đang làm'); xoaNho();
+  }));
 }
