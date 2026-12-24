@@ -407,6 +407,7 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
     assert(/font-normal !text-\[color:var\(--text-dim\)\][^>]*>\{g\.ma\}/.test(hv) && /<li className=\{`\$\{LUOI_CON\}[^`]*pl-3/.test(hv), 'HV của tôi: mã lớp nhạt, tên HV thụt 12 px');
     assert(/it\.group === 'yt_xu_ly' && \(it\.gopHien \? it\.con! : \[it\]\)\.every\(/.test(docSach('web/src/modules/congViec/DanhSachViec.tsx')), 'dòng "n HV": bậc nếu xử lý cũng viền đứt như dòng từng HV');
     assert(/it\.bac && cha\?\.includes\(it\.bac\)/.test(docSach('web/src/modules/congViec/DanhSachViec.tsx')), 'bậc dòng nhóm đã ghi thì dòng từng HV không lặp');
+    assert(/\n {2}\.cv-dau:has\(> \.o-cn\) \{ flex-wrap: wrap; \}/.test(css) && /\n {2}\.cv-dau:has\(> \.o-cn\) > h1 \{ flex: 0 1 auto;/.test(css), 'có ô chi nhánh: hụt chỗ thì xuống hàng, tên trang không co (mọi bề rộng)');
   });
 
   check('UX3 (5) · SkillBoard: hạn ghi kết quả chỉ từ actionDue (followupDue là ngày dự kiến kết thúc, không phải hạn — F11)', () => {
