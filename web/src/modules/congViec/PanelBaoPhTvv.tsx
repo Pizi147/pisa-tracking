@@ -305,7 +305,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   const hopBo = () => {
     if (v.boPhaiDeNghi && v.phoiHopId) return <BoViec id={v.id} deNghi={v.phoiHopId} onDong={() => setBo(false)} onDaBo={() => { setBo(false); lamMoiDeNghi(); }} />;
     const c = chiaTich(v.id, tich);   // N223 [XM-4]: chỉ nội dung đang tích (tích hết = cả việc)
-    return <BoViec id={c.id} ids={c.khac} tieuDe={phanTich ? t('Bỏ {n} nội dung · chọn lý do', { n: phanTich }) : undefined} onDong={() => setBo(false)} onDaBo={() => {
+    return <BoViec id={c.id} ids={c.khac} tieuDe={phanTich ? t('Bỏ {n} nội dung', { n: phanTich }) : undefined} onDong={() => setBo(false)} onDaBo={() => {
       setBo(false); reload(); gv.reload(); onDaLam();
       toast.hoanTac(phanTich ? t('Đã bỏ {n} nội dung', { n: phanTich }) : t('Đã bỏ việc này'), () => {
         khoiPhucBaoPh(c.id, c.khac).then(() => { reload(); gv.reload(); onDaLam(); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));

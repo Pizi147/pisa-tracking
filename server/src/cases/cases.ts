@@ -178,10 +178,10 @@ export const DIEM_DANG_CO = `CASE WHEN m.kind IN ('opened', 'repeat') THEN
   (SELECT CASE WHEN COUNT(*) = 0 THEN m.band ELSE MAX(s.band) END FROM sos_cases mc JOIN assessment_scores s
       ON s.attempt_id = m.attempt_id AND s.skill = COALESCE(mc.category, mc.topic) WHERE mc.id = m.case_id) ELSE m.band END`;
 
-/** N433: mốc mở / chưa đạt tiếp ghi tuần HV thi đúng kỹ năng của Case; tuần gốc chỉ trả khi khác (bài đã dời hoặc thi bù). */
+/** N433: mốc mở / chưa đạt tiếp ghi tuần HV thi đúng kỹ năng của Case; tuần gốc chỉ trả khi sớm hơn tuần thi (bài dời lùi hoặc thi bù). */
 const tuanMoc = (m: any): { tuanThi: string | null; tuanGoc: string | null } => {
   const tuanThi = m.kind === 'opened' || m.kind === 'repeat' ? m.tuan_thi ?? null : null;
-  return { tuanThi, tuanGoc: tuanThi && m.tuan_goc !== tuanThi ? m.tuan_goc ?? null : null };
+  return { tuanThi, tuanGoc: tuanThi && m.tuan_goc < tuanThi ? m.tuan_goc ?? null : null };
 };
 
 /** Các mốc của một Case, cũ trước mới sau — màn Case đọc từ trên xuống là ra câu chuyện. */

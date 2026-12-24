@@ -270,7 +270,7 @@ export function ThanEmBaoPh({ e, em, ten, viecId, goiY, oRef, onLe, onDaBo, noiD
       {bo && (() => {
         if (dn) return <BoViec id={viecId} deNghi={dn} onDong={() => setBo(false)} onDaBo={() => { setBo(false); lamMoiDeNghi(); }} />;
         const c = chiaTich(viecId, e.tich);   // N223 [XM-4]: chỉ nội dung đang tích (tích hết = cả việc)
-        return <BoViec id={c.id} ids={c.khac} tieuDe={e.phan ? t('Bỏ {n} nội dung · chọn lý do', { n: e.phan }) : undefined} onDong={() => setBo(false)} onDaBo={() => {
+        return <BoViec id={c.id} ids={c.khac} tieuDe={e.phan ? t('Bỏ {n} nội dung', { n: e.phan }) : undefined} onDong={() => setBo(false)} onDaBo={() => {
           setBo(false); onDaBo();
           toast.hoanTac(e.phan ? t('Đã bỏ {n} nội dung · {ten}', { n: e.phan, ten }) : t('Đã bỏ việc · {ten}', { ten }),
             () => { khoiPhucBaoPh(c.id, c.khac).then(onDaBo, (err: any) => toast.push('error', err?.message ?? t('Không lưu được'))); }, { key: `bao-ph-bo:${c.id}` });

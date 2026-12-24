@@ -5,7 +5,7 @@ export const EN_N223 = {
   '(lớp cũ)': '(previous class)',
   'Báo lần này · {ten}': 'Cover in this call · {ten}',
   'Bỏ các nội dung này': 'Drop these items',
-  'Bỏ {n} nội dung · chọn lý do': 'Drop {n} items · pick a reason',
+  'Bỏ {n} nội dung': 'Drop {n} items',
   'Bỏ {n} nội dung…': 'Drop {n} items…',
   'Lưu được kết quả rồi bấm Xong': 'Save the result, then press Done',
   'Tuyến ›': 'Trail ›',
