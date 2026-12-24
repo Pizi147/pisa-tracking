@@ -8,4 +8,6 @@ export const EN_DOT27 = {
   'Lý do: {loi}.': 'Reason: {loi}.',
   'ở': 'at',
   'gốc {tuan}': 'original {tuan}',
+  'Hệ thống trả bài nhập nhầm về lớp cũ': 'System returned a wrongly filed test to its old class',
+  'Hoàn tác trả bài về lớp cũ': 'Undid return of test to old class',
 } satisfies Record<string, Dich>;

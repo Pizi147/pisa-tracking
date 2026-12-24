@@ -4,7 +4,7 @@
 export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string }) {
   const { check, assert, conn, P, TODAY, addDays } = t;
   const d: any = await import('../../../shared/domain/index.ts');
-  const fs = await import('node:fs'), path = await import('node:path');
+  const fs = await import('node:fs'), path = await import('node:path'), cp = await import('node:child_process');
   const { ROOT: REPO } = await import('../db.ts');
   const doc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
@@ -208,5 +208,119 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
     const kem = [{ miniTest: { tyLe: 80, ngay: TODAY } }, { decision: 'adjust' }, { decision: 'replace' }, { decision: 'ask_manager' }, { adjust: { soBuoi: 3 } }, { newPlan: { kind: 'tutor' } }, { deXuatPa: { kind: 'tutor' } }];
     bang([kem.map((x) => nut(x)), kem.map((x) => nut({}, x)), nut({}, { decision: 'keep' }, true)], [kem.map(() => false), kem.map(() => false), false], 'không có nút');
     assert(/hoanTac: sua \? \(fMoi && thanCu/.test(doc('web/src/modules/cases/CapNhatTuan.tsx')), 'web dùng đúng hàm này');
+  });
+
+  /* ------------------------------------------------------------------ Việc 6 · trả MT nhập nhầm sang lớp mới về lớp lúc thi */
+  console.log('\nĐỢT 27 — Việc 6: trả bài nhập nhầm về lớp cũ, điểm vẫn hiện ở lớp mới');
+  const TB: any = await import('../ops/traBaiVeLopCu.ts');
+  const hs: any = await import('../students/students.ts');
+  const { bangTheoLuot } = await import('../cham/diemTheoLuot.ts') as any;
+  const { studentProfile } = await import('../students/profile.ts') as any;
+  const { myWork } = await import('../worklist/mywork.ts') as any;
+  const GVCN_LOP = (l: string) => `(SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = ${l} AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1)`;
+  /* Hai HV cùng lớp FT, MỌI bài MT của hai bạn đã chấm xong trước tuần này; lớp đích cùng lộ trình, cùng chi nhánh. */
+  const ung = all(`SELECT a.id, a.student_id sid, a.class_id lop, a.attempt_no so, c.code, c.route, c.branch_id cn, ${GVCN_LOP('c.id')} gvcn FROM assessment_attempts a
+      JOIN classes c ON c.id = a.class_id AND c.status = 'active' AND c.route IS NOT NULL
+      JOIN students s ON s.id = a.student_id AND s.status = 'active' AND s.archived_at IS NULL
+      JOIN enrollments e ON e.student_id = a.student_id AND e.class_id = a.class_id AND e.status = 'active'
+      JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.status = 'active'
+     WHERE a.kind = 'mock' AND a.status = 'done' AND a.lich_su = 0 AND a.o_cho_tu IS NULL
+       AND NOT EXISTS (SELECT 1 FROM attempt_skills k JOIN report_periods r ON r.id = k.planned_period_id WHERE k.attempt_id = a.id AND r.week_start >= ?) ORDER BY a.id`, d.mondayOfDate(TODAY));
+  const cap = ung.flatMap((x) => {
+    const y = ung.find((z) => z.lop === x.lop && z.sid !== x.sid);
+    const dich = y && x.gvcn && get(`SELECT c.id, c.code, ${GVCN_LOP('c.id')} gvcn FROM classes c WHERE c.status = 'active' AND c.route = ? AND c.branch_id = ? AND c.id != ? AND ${GVCN_LOP('c.id')} IS NOT NULL ORDER BY c.id LIMIT 1`, x.route, x.cn, x.lop);
+    return dich ? [{ a: x, b: y, dich }] : [];
+  })[0];
+  assert(cap, 'seed: cần hai HV cùng lớp FT có MT đã chấm + lớp FT khác cùng lộ trình');
+  const { a: A, b: B, dich: DICH } = cap!;
+  const lopBai = (id: number) => get('SELECT class_id c FROM assessment_attempts WHERE id = ?', id).c;
+  const nhatKy = (id: number) => all("SELECT action a, before_json b, after_json s FROM audit_logs WHERE entity_type = 'assessment_attempt' AND entity_id = ? AND action LIKE 'attempt.tra_lop_cu%' ORDER BY id", id);
+  /** Hai HV đã chuyển sang lớp mới; MT thi ở lớp cũ (bài của B là nhập bù) lại đang ghi ở lớp mới. */
+  const nhapNham = () => {
+    for (const x of [A, B]) hs.transferStudent(P.admin, x.sid, DICH.id, TODAY, 'Đổi lịch học', { note: 'Bàn giao' });
+    chay('UPDATE assessment_attempts SET class_id = ?, lich_su = CASE WHEN id = ? THEN 1 ELSE lich_su END WHERE id IN (?, ?)', DICH.id, B.id, A.id, B.id);
+    xoaNho();
+  };
+  const chay6 = <T>(fn: () => T): T => { xoaNho(); const r = fn(); xoaNho(); return r; };
+  const cua = (ds: any[]) => ds.filter((x) => [A.id, B.id].includes(x.id)).map((x) => x.id);
+
+  check('D27-6a · bài thường và bài lịch sử đều về lớp cũ, mỗi bài một dòng nhật ký; chạy thử không ghi gì', () => thu(() => {
+    nhapNham();
+    const xem = chay6(() => TB.tinhTraBai());
+    bang([cua(xem.tra), lopBai(A.id), lopBai(B.id), nhatKy(A.id).length], [[A.id, B.id], DICH.id, DICH.id, 0], 'chạy thử');
+    bang(xem.tra.find((x: any) => x.id === B.id), { id: B.id, cu: B.lop, moi: DICH.id, lichSu: true }, 'bài lịch sử');
+    const r = chay6(() => TB.traBaiVeLopCu());
+    bang([cua(r.tra), lopBai(A.id), lopBai(B.id)], [[A.id, B.id], A.lop, B.lop], 'sau khi ghi');
+    for (const x of [A, B]) bang(nhatKy(x.id), [{ a: 'attempt.tra_lop_cu', b: JSON.stringify({ classId: DICH.id }), s: JSON.stringify({ classId: x.lop }) }], 'nhật ký');
+  }));
+
+  check('D27-6b · sau khi trả: điểm có ở hồ sơ HV, bảng điểm lớp cũ và bảng điểm lớp mới (ghi lớp cũ, không là việc)', () => thu(() => {
+    nhapNham();
+    const hang = (lop: number, x: any) => chay6(() => bangTheoLuot(P.admin, lop, `mt:${x.so}`)).ft.rows.find((r: any) => r.attemptId === x.id);
+    const hoSo = (x: any) => JSON.stringify((chay6(() => studentProfile(P.admin, x.sid)).attempts as any[] ?? []).filter((r) => (r.id ?? r.attemptId) === x.id).map((r) => r.result?.bands ?? r.bands));
+    const truoc = [A, B].map((x) => [JSON.stringify(hang(DICH.id, x)?.result.bands), hoSo(x)]);
+    assert(truoc.every(([l, h]) => l && h.length > 6), `tiền đề: có điểm ở hai nơi ${JSON.stringify(truoc)}`);
+    chay6(() => TB.traBaiVeLopCu());
+    [A, B].forEach((x, i) => {
+      const moi = hang(DICH.id, x);
+      bang([JSON.stringify(moi?.result.bands), moi?.lopCu, hoSo(x)], [truoc[i][0], x.code, truoc[i][1]], `lớp mới + hồ sơ HV #${i}`);
+      assert(moi.cells.every((c: any) => !c.viec && !c.overdue), 'ô ở lớp mới không là việc');
+    });
+    /* Lớp cũ đang chạy chỉ hiện HV đang học (LUOT_HIEN_TAI_SQL): hàng của HV đã chuyển đi đọc như MT-CU-1. */
+    bang([A, B].map((x) => JSON.stringify(hang(x.lop, x)?.result.bands)), truoc.map((x) => x[0]), 'bảng điểm lớp cũ');
+  }));
+
+  check('D27-6c · khác lộ trình, còn kỹ năng chờ, HV không còn học lớp mới → không đổi, có báo lý do', () => {
+    const chiBao = (sua: () => void, ly: RegExp) => thu(() => {
+      nhapNham(); sua(); xoaNho();
+      const r = chay6(() => TB.traBaiVeLopCu());
+      const b = r.chiBao.find((x: any) => x.id === A.id);
+      assert(b && ly.test(b.viSao), `${ly}: ${JSON.stringify(b ?? null)}`);
+      bang([lopBai(A.id), nhatKy(A.id).length], [DICH.id, 0], 'không đổi');
+    });
+    chiBao(() => chay('UPDATE classes SET route = ? WHERE id = ?', A.route === 'LT1' ? 'LT2' : 'LT1', DICH.id), /khác lộ trình/);
+    chiBao(() => chay("DELETE FROM assessment_scores WHERE attempt_id = ? AND skill = 'reading'", A.id), /chờ điểm/);
+    chiBao(() => chay("UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ? AND class_id = ?", TODAY, A.sid, DICH.id), /không còn hiện/);
+  });
+
+  check('D27-6d · hoàn tác trả đúng; bài đã có người chuyển tiếp thì bỏ qua; hoàn tác lần hai đổi 0', () => thu(() => {
+    nhapNham();
+    chay6(() => TB.traBaiVeLopCu());
+    const khac = get('SELECT id FROM classes WHERE id NOT IN (?, ?) ORDER BY id LIMIT 1', A.lop, DICH.id).id;
+    chay('UPDATE assessment_attempts SET class_id = ? WHERE id = ?', khac, B.id);
+    const r = chay6(() => TB.hoanTacTraBai());
+    bang([cua(r.tra), r.boQua, lopBai(A.id), lopBai(B.id)], [[A.id], [B.id], DICH.id, khac], 'hoàn tác');
+    bang(nhatKy(A.id).map((x) => x.a), ['attempt.tra_lop_cu', 'attempt.tra_lop_cu_hoan_tac'], 'nhật ký');
+    bang(chay6(() => TB.hoanTacTraBai()).tra, [], 'lần hai');
+    bang(cua(chay6(() => TB.traBaiVeLopCu()).tra), [A.id], 'trả lại được lần nữa');
+    bang(cua(chay6(() => TB.hoanTacTraBai()).tra), [A.id], 'rồi hoàn tác lần nữa');
+  }));
+
+  check('D27-6e · chạy hai lần: lần hai đổi 0, không thêm nhật ký', () => thu(() => {
+    nhapNham();
+    chay6(() => TB.traBaiVeLopCu());
+    const n = get("SELECT COUNT(*) n FROM audit_logs WHERE action = 'attempt.tra_lop_cu'").n;
+    bang([chay6(() => TB.traBaiVeLopCu()).tra, get("SELECT COUNT(*) n FROM audit_logs WHERE action = 'attempt.tra_lop_cu'").n], [[], n], 'lần hai');
+  }));
+
+  check('D27-6f · Công việc của GVCN hai lớp trước và sau không đổi', () => thu(() => {
+    nhapNham();
+    const viec = () => [A.gvcn, DICH.gvcn].map((u) => chay6(() => myWork(loadPrincipal(u), {})).items.map((x: any) => x.key).sort());
+    const truoc = viec();
+    assert(truoc.some((x) => x.length), 'tiền đề: có việc');
+    assert(cua(chay6(() => TB.traBaiVeLopCu()).tra).length === 2, 'tiền đề: có trả bài');
+    bang(viec(), truoc, 'việc');
+  }));
+
+  check('D27-6g · dòng lệnh: có biến Turso, thiếu PISA_DB, gõ sai → từ chối trước khi mở kho', () => {
+    const goi = (a: string[], env: Record<string, string>) => {
+      const { TURSO_DATABASE_URL: _u, PISA_DB: _d, ...sach } = process.env;
+      const r = cp.spawnSync(process.execPath, [path.join(REPO, 'dist-server/server/src/ops/runTraBaiVeLopCu.js'), ...a], { env: { ...sach, ...env } as any, encoding: 'utf8', timeout: 60_000 });
+      return [r.status, r.stderr];
+    };
+    for (const [a, env, chu] of [[[], { TURSO_DATABASE_URL: 'libsql://x' }, /TỪ CHỐI/], [[], {}, /Thiếu biến PISA_DB/], [[], { PISA_DB: '/khong/co.sqlite' }, /Không có tệp/], [['--ghi'], {}, /Cách gõ/], [['--lam', '--hoan-tac'], {}, /Chọn một/]] as [string[], Record<string, string>, RegExp][]) {
+      const [ma_, loi] = goi(a, env);
+      assert(ma_ === 1 && chu.test(String(loi)), `${a} ${JSON.stringify(env)}: ${ma_} ${loi}`);
+    }
   });
 }
