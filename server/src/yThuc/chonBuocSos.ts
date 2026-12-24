@@ -128,7 +128,7 @@ export function moTuyen(p: Principal, id: number, body: { updatedAt?: unknown; b
       conn.prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ?, performed_by = ? WHERE id = ?`).run(demoToday(), p.userId, id);
     }
     chayHenNgay();   // Head bỏ hết → việc chính tự xong: tin Xong phải nằm trong bản chụp
-    const them = conn.prepare(`SELECT 'viec_bao_ph' AS b, id FROM viec_bao_ph WHERE ${CON} UNION ALL SELECT 'meeting_phan', id FROM meeting_phan WHERE ${CON}
+    const them = conn.prepare(`SELECT 'viec_bao_ph' AS b, id AS id FROM viec_bao_ph WHERE ${CON} UNION ALL SELECT 'meeting_phan', id FROM meeting_phan WHERE ${CON}
         UNION ALL SELECT 'viec_sos_cha', rowid FROM viec_sos_cha WHERE attempt_id = ? UNION ALL SELECT 'viec_giao_lan', id FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND id >= ?
         UNION ALL SELECT 'notifications', id FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND created_at >= ?`)
       .all(a.id, a.id, a.id, a.id, lan, KHOA_XONG_SOS(a.id), `gv:sos:${a.id}:xong;`, luc) as { b: string; id: number }[];
