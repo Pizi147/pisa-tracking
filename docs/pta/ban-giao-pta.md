@@ -57,11 +57,7 @@ Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; hồ 
 
 ## Trước lần deploy tới (không nhắc chủ SP)
 
-**25/12 01:15:** chủ SP đang chuẩn bị deploy, đợi 28b (N447). Tệp sao lưu `pisa-pisatracking-261218-pizi147-2026-12-25-0104.sqlite`. PTA đã thử trên bản chép với main `ec511f6d5`: migrate lần một đạt, lần hai không đổi, `nap-so` đạt, đóng Hải Dương đạt (đã xác nhận xoá, N448). MT FIX đang xem trước lịch MT trên tệp này. Thứ tự trên `mig.sqlite`: migrate hai lần → sửa lịch MT hai chi nhánh → đóng Hải Dương → `nap-so` → `khoi-phuc` sang database mới → `chep-kho-tep` → biến Netlify → deploy.
-
-**25/12, đã xong thêm:** chủ SP đã đặt `MAIL_USER`, `MAIL_APP_PASSWORD` ở Netlify (production), không cần làm lại. Hai tệp duyệt lịch MT đã chốt (3 HV giữ như web, N449) ở `D:\Download\Claude stuff\Pisa tracking web\referrence\sua-lich-mt-25-12\`, dùng tới hết 27/12; kết quả đúng: Monbay sửa 194 HV bỏ qua 2, Uông Bí sửa 70 HV bỏ qua 1. PTA diễn tập trọn chuỗi dữ liệu trên bản chép 01:04 đạt. Còn đợi 28b.
-
-Danh sách migrate ở `trang-thai.md` dòng 5. Đợt 14 thêm `prDot14`; lệnh sửa lịch MT chạy sau migrate, chép bản để dành trước; Đợt 15 cần `MAIL_USER`, `MAIL_APP_PASSWORD` do chủ SP đặt; `npm install` ở thư mục chính (thiếu `nodemailer`); công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`. Lệnh lịch MT Monbay + Uông Bí: diễn tập lại trên main mới, nêu lại danh sách Hải Dương và hỏi một lần (N330 ④).
+**ĐÃ DEPLOY 25/12 02:22**, DB `pisatracking-261225`, main tới #3460 (`grep -n "ĐÃ DEPLOY 25/12" plan.md`). Chưa có 28b: gộp xong thì đợi chủ SP bảo, chỉ cần `git pull`, `npm install`, `netlify deploy --build --prod`, không migrate, không đổi database. MT FIX: chủ SP bảo cất khi xong; cất sau khi chủ SP thấy lịch MT đúng trên web. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
 
 ## Mẹo
 
