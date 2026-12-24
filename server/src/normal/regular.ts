@@ -920,16 +920,27 @@ export function hangLuoiThuong(p: Principal, attemptId: number, classId: number,
 /**
  * Đợt 26: lần Bỏ vắng gần nhất của ô, khi chính người đang bấm vừa làm và còn trong giờ Hoàn tác (`duocHoanTacVang`) — tuần môn đứng trước khi gỡ
  * (`tuanTruoc`), tuần nó về (`tuanVe`), và môn lúc đó đang "Đã huỷ" hay không (`daHuy` — gỡ là mở lại môn). `null`: không có, của người khác, quá giờ, hoặc lần gỡ đó không đổi tuần (gỡ "Không dự thi").
+ * `dauTra`: tuần của dấu vắng trước đó mà lần gỡ đã trả lại (`dauTruocDo`), nếu có.
  */
-function lanBoVangVuaRoi(p: Principal, attemptId: number, skill: string): { tuanTruoc: string; tuanVe: string; daHuy: boolean } | null {
+function lanBoVangVuaRoi(p: Principal, attemptId: number, skill: string): { tuanTruoc: string; tuanVe: string; daHuy: boolean; dauTra: string | null } | null {
   const l = db().prepare(
     `SELECT actor_user_id, created_at, before_json, after_json FROM audit_logs WHERE action = 'regular.no_show_cleared' AND entity_type = 'assessment_attempt'
         AND entity_id = ? AND entity_label = ? ORDER BY id DESC LIMIT 1`,
   ).get(attemptId, skill) as any;
   if (!l || l.actor_user_id !== p.userId || !duocHoanTacVang(l.created_at, Date.now())) return null;
-  const { week: truoc, sitStatus } = JSON.parse(l.before_json), ve = JSON.parse(l.after_json).week;
+  const { week: truoc, sitStatus } = JSON.parse(l.before_json), { week: ve, dauTra } = JSON.parse(l.after_json);
   const tuan = truoc === ve ? null : db().prepare('SELECT week_start FROM report_periods WHERE code = ?').get(truoc) as any;
-  return tuan ? { tuanTruoc: tuan.week_start, tuanVe: ve, daHuy: sitStatus === 'cancelled' } : null;
+  return tuan ? { tuanTruoc: tuan.week_start, tuanVe: ve, daHuy: sitStatus === 'cancelled', dauTra: dauTra ?? null } : null;
+}
+
+/** Đợt 26: dòng điểm chỉ giữ MỘT dấu vắng, nên vắng lần nữa đè mất dấu lần trước — nhật ký của lần ghi nhớ dấu bị đè, gỡ thì trả lại. */
+const dauBiDe = (cu: any, tuan: string | undefined) => (cu?.no_show_period_id && !cu.no_show_cu && tuan ? { dauTruoc: { tuan, id: cu.no_show_period_id, by: cu.no_show_by, at: cu.no_show_at } } : {});
+function dauTruocDo(attemptId: number, skill: string, tuanDau: string): { tuan: string; id: number; by: number | null; at: string | null } | null {
+  const l = db().prepare(
+    `SELECT before_json FROM audit_logs WHERE action = 'regular.no_show' AND entity_type = 'assessment_attempt' AND entity_id = ? AND entity_label = ?
+        AND json_extract(before_json, '$.week') = ? ORDER BY id DESC LIMIT 1`,
+  ).get(attemptId, skill, tuanDau) as any;
+  return l ? JSON.parse(l.before_json).dauTruoc ?? null : null;
 }
 
 /**
@@ -1004,9 +1015,11 @@ export function reportRegularNoShow(
      * tuần mới giữ nguyên tuần đó (`giuLich`), không kéo về tuần cũ.
      */
     const coDiem = !!existing && existing.raw_score !== null && existing.raw_score !== undefined;
+    const tuanCua = (id: number | null) =>
+      (id ? (conn.prepare('SELECT code, week_start FROM report_periods WHERE id = ?').get(id) as any) : null);
     /* Hoàn tác chỉ trả lại đúng lần Bỏ vắng vừa rồi: không bao giờ cất điểm; quá giờ / của người khác thì thôi, không thành một lần vắng mới. */
     if (bat && hoanTac) {
-      if (coDiem || (goVuaRoi && (existing?.no_show_period_id || row.period_code !== goVuaRoi.tuanVe || row.sit_status === 'cancelled'))) {
+      if (coDiem || (goVuaRoi && ((tuanCua(existing?.no_show_period_id ?? null)?.code ?? null) !== goVuaRoi.dauTra || row.period_code !== goVuaRoi.tuanVe || row.sit_status === 'cancelled'))) {
         throw conflict('Lịch hoặc điểm của môn này đã đổi sau lần bỏ vắng — không hoàn tác được.');
       }
       if (!goVuaRoi) throw conflict('Không hoàn tác được nữa.');
@@ -1016,9 +1029,6 @@ export function reportRegularNoShow(
       saveRegularScore(p, attemptId, skill, { score: null, lyDo: 'Ghi vắng' }, today);
       return { ...reportRegularNoShow(p, attemptId, skill, bat, today, lyDo), daCat: true };   // NHAP-DIEM-b: web — Hoàn tác = Khôi phục (điểm về)
     }
-    const tuanCua = (id: number | null) =>
-      (id ? (conn.prepare('SELECT code, week_start FROM report_periods WHERE id = ?').get(id) as any) : null);
-
     if (bat) {
       if (!row.planned_period_id || !row.week_start) {
         throw loi(400, '{skill} chưa có tuần Test nên chưa ghi dấu "-" được.', { skill });
@@ -1027,7 +1037,7 @@ export function reportRegularNoShow(
        * Đã ghi dấu và đã dời rồi: tuần mới CHƯA TỚI thì gọi lại là vô hại, không dời lần hai. Tuần mới ĐÃ TỚI thì đây là
        * một lần vắng MỚI của chính tuần đó (Q4) — đi tiếp xuống dưới: dấu chuyển sang tuần hiện tại, môn dời tiếp.
        */
-      if (existing?.no_show_period_id && existing.no_show_period_id !== row.planned_period_id
+      if (!goVuaRoi && existing?.no_show_period_id && existing.no_show_period_id !== row.planned_period_id
         && String(row.week_start) > today) {
         const tc = tuanCua(existing.no_show_period_id);
         return { moved: false, tuanCu: tc ? tuanLich(tc.week_start, today) : null,
@@ -1037,6 +1047,7 @@ export function reportRegularNoShow(
          tuần Test (N38 mục 3); KHÔNG kéo bài về tuần này (tự dời chỉ khi nhập ĐIỂM sớm). */
       if (!row.week_start || !row.planned_period_id) throw loi(400, '{skill} chưa có tuần Test nên chưa ghi dấu "-" được.', { skill });
       const cu = { id: row.planned_period_id, code: row.period_code, weekStart: row.week_start };
+      const dauCuNho = dauBiDe(existing, tuanCua(existing?.no_show_period_id ?? null)?.code);
       const luat = goVuaRoi ? { khongDuThi: false as const, tuanMoi: goVuaRoi.tuanTruoc }
         : ketThuc ? { khongDuThi: true as const } : luatVangThuong(cu.weekStart, today);
       if (luat.khongDuThi) {
@@ -1055,7 +1066,7 @@ export function reportRegularNoShow(
         }
         writeAudit({
           actorUserId: p.userId, action: 'regular.no_show', entityType: 'assessment_attempt', entityId: attemptId,
-          entityLabel: skill, before: { week: cu.code }, after: { week: cu.code, noShow: true, khongDuThi: true, ...(lyDo?.trim() ? { lyDo: lyDo.trim() } : {}) },
+          entityLabel: skill, before: { week: cu.code, ...dauCuNho }, after: { week: cu.code, noShow: true, khongDuThi: true, ...(lyDo?.trim() ? { lyDo: lyDo.trim() } : {}) },
         });
         return kq();
       }
@@ -1100,7 +1111,7 @@ export function reportRegularNoShow(
       }
       writeAudit({
         actorUserId: p.userId, action: 'regular.no_show', entityType: 'assessment_attempt', entityId: attemptId,
-        entityLabel: skill, before: { week: cu.code }, after: { week: moi.code, noShow: true, ...(goVuaRoi ? { hoanTac: true } : {}) },
+        entityLabel: skill, before: { week: cu.code, ...dauCuNho }, after: { week: moi.code, noShow: true, ...(goVuaRoi ? { hoanTac: true } : {}) },
       });
       /* PR-LT2a (K4-23): vắng cùng môn, cùng bài từ LẦN 2 trở đi → thông báo GVCN (lần 1 thì không). Dedup theo lần.
        * PR-BV: lần vắng = số lần ghi "-" trừ số lần gỡ — gỡ "-" (= hết vắng) không để lần vắng thật sau đó thành "lần 2" oan. */
@@ -1153,13 +1164,14 @@ export function reportRegularNoShow(
     if (hetChuoi) conn.prepare('UPDATE attempt_skills SET plan_source_truoc_vang = NULL WHERE attempt_id = ? AND skill = ?').run(attemptId, skill);
     /* #1418: chuông "vắng lần n" của chính lần "-" vừa gỡ (GVCN) — vắng đó không còn, gỡ tin. */
     if (lanGo >= 2) conn.prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`vang-thuong:${attemptId}:${skill}:${lanGo}`);
+    const tra = coDiem || hetChuoi || !ve ? null : dauTruocDo(attemptId, skill, ve.code);
     conn.prepare(
-      `UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL,
+      `UPDATE assessment_scores SET no_show_period_id = ?, no_show_by = ?, no_show_at = ?, no_show_late = 0, no_show_settled_at = NULL,
               no_show_cu = 0 WHERE id = ?`,
-    ).run(existing.id);
+    ).run(tra?.id ?? null, tra?.by ?? null, tra?.at ?? null, existing.id);
     writeAudit({
       actorUserId: p.userId, action: 'regular.no_show_cleared', entityType: 'assessment_attempt', entityId: attemptId,
-      entityLabel: skill, before: { week: row.period_code, ...(row.sit_status === 'cancelled' ? { sitStatus: 'cancelled' } : {}) }, after: { week: coDiem ? row.period_code : ve?.code ?? null, noShow: false, giuLich: coDiem },
+      entityLabel: skill, before: { week: row.period_code, ...(row.sit_status === 'cancelled' ? { sitStatus: 'cancelled' } : {}) }, after: { week: coDiem ? row.period_code : ve?.code ?? null, noShow: false, giuLich: coDiem, ...(tra ? { dauTra: tra.tuan } : {}) },
     });
     const tuanCu = row.week_start ? tuanLich(row.week_start, today) : null;
     return { moved: doi, tuanCu, tuanMoi: doi && ve ? tuanLich(ve.week_start, today) : tuanCu, result: regularResultOf(attemptId), giuLich: coDiem };

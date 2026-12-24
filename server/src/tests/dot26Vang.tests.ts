@@ -469,6 +469,30 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(loiCua(() => traLai(QL, b.aid, 'reading', BU)) !== '' && het('reading') === huy, 'môn vừa bị huỷ sau lần gỡ: không mở lại');
   }));
 
+  check('D26-4g · lớp thường, vắng lần nữa ở tuần mới rồi Hoàn tác: dấu của lần vắng trước trở lại (người, giờ, tuần) — ô vẫn "vắng W1 NOV", vẫn "Bỏ vắng, về W1 NOV"; cả khi lần sau là "Không dự thi"', () => thu(() => {
+    const b = baiThuong();
+    const het = (s: string) => JSON.stringify([
+      one('SELECT planned_period_id, sit_status, plan_source, plan_source_truoc_vang FROM attempt_skills WHERE attempt_id = ? AND skill = ?', b.aid, s),
+      one('SELECT no_show_period_id, no_show_by, no_show_at, no_show_late, no_show_cu, no_show_settled_at, raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = ?', b.aid, s),
+      oThuong(QL, b.aid, s, BU)]);
+    for (const [s, lanHai] of [['listening', BU], ['reading', '2026-12-07']] as const) {
+      vang(P.admin, b.aid, s, TRONG);
+      const mot = het(s);
+      const r = vang(QL, b.aid, s, lanHai), hai = het(s);
+      assert(!!r.khongDuThi === (s === 'reading') && hai !== mot, `${s}: dựng ca lần hai ${JSON.stringify(r.khongDuThi)}`);
+      boVang(QL, b.aid, s, BU);
+      assert(het(s) === mot && soLan(b.aid, s) === 1, `${s}: Hoàn tác lần hai\n${het(s)}\n≠\n${mot}`);
+    }
+    /* ⋯ "Bỏ vắng" lần hai rồi Hoàn tác, và gỡ nốt lần đầu: chuỗi về đúng từng nấc. */
+    vang(QL, b.aid, 'listening', BU);
+    const hai = nguyen(b.aid, 'listening');
+    boVang(QL, b.aid, 'listening', BU); traLai(QL, b.aid, 'listening', BU);
+    assert(nguyen(b.aid, 'listening') === hai && soLan(b.aid, 'listening') === 2, `Hoàn tác "Bỏ vắng" khi dấu cũ đã trở lại: ${nguyen(b.aid, 'listening')} ≠ ${hai}`);
+    boVang(QL, b.aid, 'listening', BU); boVang(QL, b.aid, 'listening', BU);
+    assert(ky(b.aid, 'listening').week_start === WS && one(`SELECT no_show_period_id x FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`, b.aid).x === null
+      && soLan(b.aid, 'listening') === 0, 'gỡ hết: về tuần đầu, không còn dấu');
+  }));
+
   check('D26-4e · Mock: nhận xét gửi ngay sau "-" được giữ — lần 1 dời, lần 2 huỷ, cả khi mọi kỹ năng đã huỷ; "-" không bị gỡ', () => thu(() => {
     const a = luotSach();
     const nx = (s: string) => one('SELECT comment c, no_show_period_id p FROM assessment_scores WHERE attempt_id = ? AND skill = ?', a, s);
