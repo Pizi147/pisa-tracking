@@ -9,3 +9,14 @@ Chọn bước SOS (N434), chi tiết ở mục "Chờ PTA" của `docs/superpow
 - Nhận 13 chỗ phiên code đã chọn: 1 đến 8 và 10 đến 14.
 - Mục 9: chữ tiếng Anh của nút "Mở tuyến" đổi thành "Open flow" nếu không màn nào khác dùng chung.
 - GVCN hết việc riêng (chỉ còn chờ Head, TVV, CX) thì việc chính sang "Đang theo dõi", đúng luật cũ N206.
+
+Đợt 29, check nhanh (N439), không đụng màn hình:
+
+- Nhận kết quả dù chạy một máy không nhanh hơn; lợi thật là chia hai máy, chờ 6 phút thay vì 10. Không tách thêm tệp kiểm nào.
+
+Ảnh đại diện (N438), chỗ khung v71 không vẽ:
+
+- Panel hộp 720 có ô trạng thái: cột Hạn 220 px thay vì 256, để tên ba chữ đứng một dòng. Ở cửa sổ 1280, lề ô trạng thái 8 px thay vì 16, cùng lý do.
+- Khẩn cấp đang bật vẫn giữ nền và viền đỏ.
+- Vai dài ở hộp chọn người tự xuống dưới tên, không cắt chữ.
+- Ô Phụ trách của Case, chip người ở ô chọn nhiều và dòng Theo dõi của Meeting để như cũ, ngoài kế hoạch.

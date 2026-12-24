@@ -22,12 +22,11 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 ## Việc dở, theo thứ tự
 
 1. **N434 · GVCN chọn bước phối hợp SOS: XONG, vào main 24/12 22:50 (#3447, `32d32d405`).** Check EXIT 0, 9.237 phép. PTA thử trên bản chép: 21/21 thao tác đạt; qua Turso giả Mở tuyến rồi Hoàn tác 6/6 trả đúng từng dòng.
-2. **N438 · Ảnh đại diện:** khung v71 DUYỆT (N441), kế hoạch `docs/superpowers/specs/2026-12-24-avatar/ke-hoach.md`. Đang làm từ 22:55 bằng agent phụ của phiên planning (app không cho mở phiên mới khi chủ SP vắng), nhánh `claude/avatar-khoi-dau`. Phiên planning mất thì xem nhánh, worktree rồi làm tiếp.
-3. **N439 · Làm nhanh hơn:** chủ SP chọn theo khuyến nghị (N441), luật đã đổi. Đợt 29 check nhanh: `docs/superpowers/specs/2026-12-24-tang-toc/ke-hoach.md`, chạy trên máy từ 22:40 (N442), phiên `local_aae7b192-91fd-427f-bd78-1f5492256281`, Opus 5.6, medium; kế hoạch ghi nhánh `claude/dot-29-check-nhanh`.
-4. **N437 · Đợt 28 giảm compute:** chủ SP cho chạy (N441). 28a chạy trên máy từ 22:40 (N442), phiên `local_ec150f63-baca-477a-87a3-a1157b19ab6c`, Opus 5.6, high; kế hoạch ghi nhánh `claude/dot-28a-luu-gop`. 28b giao khi N434 và 28a vào main; 28c cùng lúc 28b. Không hỏi lại chủ SP.
-5. **N442 · Thứ tự khi chủ SP đi vắng:** N434 → 28a, Đợt 29 → ảnh đại diện, 28b, 28c → bấm thử chung (N399) → nhắn MT FIX chạy thử → đợi chủ SP về deploy.
-6. **Kho GitHub:** đang chờ chủ SP trả lời một câu về cài đặt kho, chi tiết ở bộ nhớ `kho-cong-khai-ten-that.md`; không tự đổi.
-7. **Bấm thử theo vai (N399):** một lượt chung khi mọi đợt trên đã vào main. Danh sách `docs/superpowers/specs/2026-12-24-bam-thu-cuoi/danh-sach.md`.
+2. **N438 · Ảnh đại diện: XONG, vào main 24/12 23:55 (#3450, `67daa01de`).** Check EXIT 0, 9.243 phép. Chỗ chưa bấm được ở `ban-giao-avatar.md` mục "Để bấm thử cuối".
+3. **N439 · Đợt 29 check nhanh: XONG, vào main 24/12 23:25 (#3449, `82e4fb787`).** 9.242 phép, không mất phép nào. Một máy không nhanh hơn (khoảng 10 phút); chia hai máy còn 6 phút. Còn nợ: đo trên cloud rồi ghi lại bảng giờ.
+4. **N437 · Đợt 28 giảm compute:** chủ SP cho chạy (N441). 28a chạy trên máy từ 22:40 (N442), phiên `local_ec150f63-baca-477a-87a3-a1157b19ab6c`, Opus 5.6, high; kế hoạch ghi nhánh `claude/dot-28a-luu-gop`. 28c chạy trên máy từ 23:20, phiên `local_02c76ee5-eacf-44dc-950b-756f1e7f109e`, Opus 5.6, medium. 28b giao khi 28a vào main (lời giao cuối kế hoạch; app không cho mở phiên thì dùng agent phụ có worktree). PTA tự rà, tự gộp (N444).
+5. **N442 · Thứ tự khi chủ SP đi vắng:** N434 → 28a, Đợt 29 → ảnh đại diện, 28b, 28c → bấm thử chung (N399) → đợi chủ SP về deploy. MT FIX chạy thử ngay từ 24/12 gần nửa đêm (N445), chạy lại một lượt khi 28a, 28b, 28c đã vào main.
+6. **Bấm thử theo vai (N399):** một lượt chung khi mọi đợt trên đã vào main. Danh sách `docs/superpowers/specs/2026-12-24-bam-thu-cuoi/danh-sach.md`.
 
 ## Phiên con
 
