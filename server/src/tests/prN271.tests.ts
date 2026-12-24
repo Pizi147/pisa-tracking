@@ -249,14 +249,13 @@ export async function runPrN271Tests(t: YThucTestKit) {
     const sau = one('SELECT * FROM sos_cases WHERE id = ?', c.id);
     assert(sau && sau.tam === 0 && sau.status !== 'done' && sau.sos_level === null, `có PA → giữ: ${JSON.stringify(sau && { tam: sau.tam, st: sau.status })}`);
   }));
-  check('N271-f3b → D25a-7e (N406 ④) · Overall đạt khi tạm, có Mô tả → lịch sử "Đã rút (sửa điểm)"; Overall xuống lại → mở lại Case cũ', () => thu(() => {
+  check('N271-f3b · D25a-7e · nhập dần từng kỹ năng, Overall đạt (không sửa điểm nào) → Case tạm theo nhận xét vào Thùng rác như N271 ⑤, không ghi "Đã rút (sửa điểm)"', () => thu(() => {
     dung(luot);
     diem(luot, 'listening', 6);
     const c = caseKn('listening');
+    assert(c?.tam === 1 && !!one('SELECT 1 x FROM case_issues WHERE case_id = ?', c.id), 'tiền đề: Case tạm có Mô tả từ nhận xét');
     for (const s of ['reading', 'writing1', 'writing2', 'speaking']) diem(luot, s, 7);
-    daRut(c.id, 'Overall đạt');
-    diem(luot, 'speaking', 5.5); diem(luot, 'reading', 5);
-    assert(caseKn('listening')?.id === c.id && soCaseL() === 1, `mở lại Case cũ: ${caseKn('listening')?.id}/${c.id} · ${soCaseL()}`);
+    assert(!one('SELECT 1 x FROM sos_cases WHERE id = ?', c.id) && !!racCua(c.id), 'không sửa điểm → Thùng rác');
   }));
 
   check('N271-g · lượt mới còn tạm: nhận xét vào Case MT cũ chưa có mô tả; Case đã có mô tả giữ nguyên', () => thu(() => {

@@ -170,13 +170,13 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     assert(caseEm(luot).filter((x) => x.topic === 'listening').length === 1, 'không Case trùng');
   }));
 
-  check('OV13a-4 · lượt chốt Overall ≥ kỳ vọng (L còn dưới) → Case tạm đã có Mô tả "Đã rút (sửa điểm)" (N406 ④)', () => thu(() => {
+  check('OV13a-4 · lượt chốt Overall ≥ kỳ vọng (L còn dưới) do nhập dần → Case tạm vào Thùng rác (N271 ⑤)', () => thu(() => {
     dung(luot);
     diem(luot, 'listening', 6);
     const tam = caseKn(luot, 'listening');
     assert(!!tam && tam.tam === 1, 'phải có Case tạm L');
     diem(luot, 'reading', 7); diem(luot, 'writing1', 7); diem(luot, 'writing2', 7); diem(luot, 'speaking', 7);
-    assert(cases.caseDetail(QL, tam.id).trangThaiV4.k === 'rut-sua-diem', 'Overall đạt → Case tạm rời danh sách đang mở');
+    assert(!one('SELECT 1 x FROM sos_cases WHERE id = ?', tam.id), 'Overall đạt → Case tạm rời danh sách');
   }));
 
   check('OV13a-5 · A: kỹ năng đạt ở lượt MT sau → PA quy chế "Kết quả cuối" (hạn như kỳ thường) → ghi xong → Hoàn thành Case', () => thu(() => {
