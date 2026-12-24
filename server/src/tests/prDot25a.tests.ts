@@ -213,4 +213,19 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
     bang([lan.get(idCua(a.lanDo))?.lyDo, lan.get(idCua(m))?.lyDo, !!lan.get(idCua(m))?.luc, lan.has(idCua(b.lanDo))], ['Nhắc HV sau giờ, HV hứa…', 'HV tái phạm lần hai trong…', true, false], 'chữ phân biệt');
     assert(/lan=\{lan\.get\(y\.id\)\}/.test(doc('web/src/modules/duyet/DsDuyet.tsx')), 'dòng Chờ duyệt dùng');
   }));
+
+  /* ------------------------------------------------------------------ a8 · chip Ý thức: "Vi phạm chờ" 0 */
+  console.log('\nĐỢT 25a — a8: số vi phạm chờ ở chip Ý thức');
+  const { viecHocVienTheoLop }: any = await import('../classes/dongHocVien.ts');
+  check('D25a-8 · "Vi phạm chờ" đếm cả vi phạm Mới; hết hàng chờ thì 0 và hộp không vẽ dòng', () => thu(() => {
+    const { A, sid, moi: [xuLy, ...moi] } = hvCoLanDo(3);
+    xu.xacNhanXuLy(vai(A), sid, { violationIds: [xuLy], note: NOTE, taoMoi: true, moLuc: new Date().toISOString() });   // có bậc → có chip
+    const lop = get(`SELECT class_id c FROM enrollments WHERE student_id = ?`, sid).c;
+    const hop = () => { xoaNho(); return viecHocVienTheoLop(P.mbManager, { emTheoLop: new Map([[lop, [sid]]]), cases: [], homNay: TODAY }).yThucHop.get(sid); };
+    bang([hop()?.viPhamCho, moi.every((id: number) => cho(sid, id))], [2, true], 'hai vi phạm trong hàng chờ');
+    for (const id of moi) { xoaNho(); viol.deleteViolation(vai(A), id); }
+    bang(hop()?.viPhamCho, 0, 'hết hàng chờ');
+    assert(/y\.viPhamCho > 0 && <>/.test(doc('web/src/modules/students/DanhSachHvLop.tsx')), 'hộp ẩn dòng khi 0');
+  }));
+
 }
