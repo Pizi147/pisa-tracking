@@ -58,6 +58,8 @@ Xếp lại trên `ghep-4`, chỉ A, B và bản ghép, kèm năm điểm:
 | GVCN | A | Ghép | C | B |
 | Lead TVV | Ghép | C | A | B |
 
+Sau khi C sửa, chỉ so C với Ghép cho việc nhắc người: Head C 9·9·8·9·6, Ghép 6·6·7·5·7; Lead TVV C 8·9·8·8·7, Ghép 7·4·7·8·6.
+
 Cột "Chọn" chỉ so A với B; C do người khác thử riêng. C đã sửa đúng hai P0 và sáu P1 của bản 1, hai trong bốn P1 của Lead TVV, và danh sách theo người nay hiện đủ việc, gồm hai em mai thi. A và B: ghi giờ thi thì việc báo SOS còn nguyên.
 
 ## Phân công GV (Head)
