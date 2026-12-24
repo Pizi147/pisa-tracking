@@ -287,4 +287,8 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
     assert(/if \(f\.theXoa\) return <ChoHead/.test(w) && /data\.yeuCauCase && !vw\.canApprove && [^\n]*<ChoHead/.test(w), 'web vẽ dòng');
   }));
 
+  /* ------------------------------------------------------------------ a12 · mã thừa */
+  check('D25a-12 · BangLan.tsx không còn ba phần không ai dùng', () => {
+    assert(!/OBaoPh|BaoPhDu|ViecBaoPhXem/.test(doc('web/src/modules/yThuc/BangLan.tsx')), 'còn mã thừa');
+  });
 }

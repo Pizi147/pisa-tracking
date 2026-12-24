@@ -7,7 +7,6 @@ export const EN_Y_THUC_V2 = {
   'Xảy ra': 'Happened',
   'Bấm để mở · Sửa · Xoá': 'Click to open · Edit · Delete',
   'ghi {ngay}': 'logged {ngay}',
-  'Xem đủ · {n} lần ghi': 'See all · {n} entries',
   'Xem đủ': 'See all',
   'Chờ {vai}': 'Waiting for {vai}',
   'Đề xuất {nhan} · chờ Head': 'Proposed {nhan} · awaiting Head',
