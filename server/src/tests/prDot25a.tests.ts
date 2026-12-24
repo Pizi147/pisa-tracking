@@ -151,4 +151,53 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
     const o = doc('web/src/modules/yThuc/HopLanDangDo.tsx');
     assert(/t\('Tạo lần mới'\)\}\{con > 0 \? ` · \$\{con\}s` : ''\}/.test(o), 'mẫu số giây');
   });
+
+  /* ------------------------------------------------------------------ a5 · Khôi phục vi phạm đã xoá */
+  console.log('\nĐỢT 25a — a5: Khôi phục vi phạm đã xoá');
+  const rac: any = await import('../platform/khoiPhucRac.ts');
+  const thayDaXoa = (p: any, sid: number, loTrinh?: number) => { xoaNho(); return (rac.viPhamDaXoa(p, sid, loTrinh) as any[]).map((x) => x.thungRacId); };
+  const maLoi = (fn: () => unknown) => { xoaNho(); return loiCua(fn)?.status ?? 200; };
+  check('D25a-5a · người xoá, GVCN, Head thấy mục đã xoá và khôi phục được; vi phạm về đúng hàng chờ, mục rời danh sách', () => thu(() => {
+    const { A, sid, moi } = hvCoLanDo(3);
+    const C = nguoi();
+    const lop = get(`SELECT class_id c FROM enrollments WHERE student_id = ?`, sid).c;
+    const xoa = moi.map((id: number) => { xoaNho(); return viol.deleteViolation(vai(A), id).thungRacId as number; });
+    /* A thôi GVCN, còn dạy lớp: không còn sửa được vi phạm, vẫn là người xoá. */
+    chay(`UPDATE teacher_assignments SET is_core = 0 WHERE user_id = ? AND class_id = ?`, A, lop);
+    chay(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, 'writing', 1, '2026-01-01', 'active', ?)`, C, lop, NOW);
+    for (const [ten, p, i] of [['người xoá', vai(A), 0], ['GVCN', vai(C), 1], ['Head', P.mbManager, 2]] as const) {
+      bang(thayDaXoa(p, sid).includes(xoa[i]), true, `${ten} thấy`);
+      bang(maLoi(() => rac.khoiPhucRac(p, xoa[i])), 200, `${ten} khôi phục`);
+      bang([cho(sid, moi[i]), thayDaXoa(p, sid).includes(xoa[i])], [true, false], `${ten}: về hàng chờ, rời danh sách`);
+    }
+    const x = (() => { xoaNho(); return viol.deleteViolation(P.mbManager, moi[0]).thungRacId; })();
+    const d = rac.viPhamDaXoa(P.mbManager, sid)[0];
+    bang([d.thungRacId, d.ngay, d.nhom, d.categories, !!d.xoaBoi], [x, addDays(TODAY, -1), dm.VIOLATION_CATEGORY_LABEL.conduct, ['conduct'], true], 'nội dung dòng');
+  }));
+  check('D25a-5b · người không được phép: GV lớp khác, GV cùng lớp không xoá, Head chi nhánh khác, người xoá đã rời lớp → không thấy, máy chủ chặn 403', () => thu(() => {
+    const { A, sid, moi } = hvCoLanDo(1);
+    const D = nguoi(), F = nguoi();
+    const lop = get(`SELECT class_id c FROM enrollments WHERE student_id = ?`, sid).c;
+    lopFt(`MB D25A-${++so}`, { gvcn: D, listening: D });
+    chay(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, 'speaking', 0, '2026-01-01', 'active', ?)`, F, lop, NOW);
+    const id = (() => { xoaNho(); return viol.deleteViolation(vai(A), moi[0]).thungRacId; })();
+    const khac = accounts.createAccount(P.admin, { email: `d25a.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d25a', fullName: `Thử D25A ${so}`, roles: [{ role: 'manager', branches: [get(`SELECT code FROM branches WHERE code != 'MB' ORDER BY id LIMIT 1`).code] }] }).userId as number;
+    chay(`UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE user_id = ? AND class_id = ?`, addDays(TODAY, -1), A, lop);
+    for (const [ten, u] of [['GV lớp khác', D], ['GV cùng lớp', F], ['Head chi nhánh khác', khac], ['người xoá đã rời lớp', A]] as const) {
+      bang([thayDaXoa(vai(u), sid), maLoi(() => rac.khoiPhucRac(vai(u), id))], [[], 403], ten);
+    }
+    bang(get('SELECT khoi_phuc_luc k FROM thung_rac WHERE id = ?', id).k, null, 'chưa khôi phục');
+  }));
+  check('D25a-5c · quá 30 ngày hoặc đã dọn: không còn trong danh sách; web có nút Khôi phục ở Lịch sử vi phạm', () => {
+    thu(() => {
+      const { A, sid, moi } = hvCoLanDo(1);
+      const id = (() => { xoaNho(); return viol.deleteViolation(vai(A), moi[0]).thungRacId; })();
+      chay(`UPDATE thung_rac SET het_han_luc = ? WHERE id = ?`, NOW, id);
+      bang(thayDaXoa(P.mbManager, sid), [], 'đã dọn');
+      chay(`UPDATE thung_rac SET het_han_luc = NULL, xoa_luc = ? WHERE id = ?`, `${addDays(TODAY, -40)}T00:00:00.000Z`, id);
+      bang(thayDaXoa(P.mbManager, sid), [], 'quá hạn');
+    });
+    assert(/viPhamDaXoa\(principalOf\(req\)/.test(doc('server/src/routes/index.ts')), 'đường đọc xét quyền như lúc bấm');
+    assert(/daXoa/.test(doc('web/src/modules/yThuc/StudentYThucSection.tsx')) && /thung-rac\/\$\{x\.thungRacId\}\/khoi-phuc/.test(doc('web/src/modules/yThuc/StudentYThucSection.tsx')), 'nút ở Lịch sử vi phạm');
+  });
 }

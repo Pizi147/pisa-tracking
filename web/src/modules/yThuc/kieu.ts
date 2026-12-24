@@ -150,6 +150,8 @@ export type YThucHocVien = {
   /** TUYEN-4 (mockup v27 T10a): chuỗi chấm mọi tuyến của em (lần xử lý, lượt Phối hợp…) — khối Vi phạm hồ sơ HV. */
   chuoiTuyen?: TomTuyen[];
   canManage: boolean; canRecord: boolean; canSuaKhai: boolean; coTheKhai: boolean;
+  /** N406 ②: vi phạm đã xoá mà người xem khôi phục được (30 ngày). */
+  daXoa?: { thungRacId: number; ngay: string; nhom: string; categories: string[]; mon: string | null; chiNhac: boolean; xoaBoi: string | null; xoaLuc: string }[];
   /** N304: lộ trình cũ — chỉ đọc. */
   chiXem?: boolean;
   /** N363: lộ trình cũ — người xem thêm / sửa được vi phạm, nhắc nhở của nó. */

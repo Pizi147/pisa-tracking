@@ -1,6 +1,6 @@
 import { db } from '../db.ts';
 import { badRequest, conflict, forbidden } from '../util.ts';
-import { PERMISSIONS } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, kyNangViPham, nhanNhomViPham, nhomViPham, tenMon } from '../../../shared/domain/index.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import { TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
 import { cachXoaCase, loadCase, quyenXoaPa } from '../cases/cases.ts';
@@ -19,7 +19,7 @@ import { GIU_NGAY, docMucRac, khoiPhucMuc, kiemGoc, theTrongRac, type DuLieuRac,
 /**
  * Q-RL2a — quyền + đồng bộ khi KHÔI PHỤC một mục thùng rác. Quyền như thao tác GỐC, xét theo bản ghi cha HIỆN TẠI (đã so dấu nhận diện — `kiemGoc`):
  * Case / PA: người xoá thẳng được (N37 `cachXoaCase` / `quyenXoaPa` = 'ngay' — Case hệ thống, PA quy chế: chỉ QL); vi phạm: người ghi · GVCN · Quản lý
- * của học viên; tệp: quyền gỡ tệp của bản ghi chủ.
+ * của học viên · người xoá (N406 ②); tệp: quyền gỡ tệp của bản ghi chủ.
  * Danh sách "Đã xoá" (Quản trị) chỉ hiện mục người xem khôi phục được (Quản trị: mọi mục, kể cả đã khôi phục / hết hạn).
  */
 const BANG_CHINH: Record<MucRac['loai'], string> = { case: 'sos_cases', pa: 'case_interventions', ket_qua_pa: 'case_followups', vi_pham: 'violations', tep: 'attachments', hoc_vien: 'students', lop: 'classes',
@@ -76,7 +76,8 @@ function kiemQuyen(p: Principal, m: MucRac): void {
   } else if (m.loai === 'vi_pham') {
     const v = dongGoc(m, 'violations');
     requireViewStudent(p, v.student_id);
-    if (!canEditViolation(p, v)) throw forbidden(EDIT_VIOLATION_MESSAGE);
+    /* N406 ②: người xoá khôi phục được mục mình xoá, khi còn xem được HV. */
+    if (m.xoa_boi !== p.userId && !canEditViolation(p, v)) throw forbidden(EDIT_VIOLATION_MESSAGE);
   } else {
     const a = dongGoc(m, 'attachments');
     const q = ownerAccess(a.owner_type, a.owner_id);
@@ -141,6 +142,18 @@ export function danhSachRac(p: Principal, loaiVao?: MucRac['loai'] | readonly Mu
       chiNhanh: m.cn_id != null ? { id: m.cn_id, ten: m.cn_ten ?? '' } : null, lop: m.lop_ma ?? null });
   }
   return out;
+}
+
+/** N406 ②: vi phạm đã xoá của một HV mà người xem khôi phục được (dòng "Đã xoá" ở Lịch sử vi phạm) — cùng quyền với lúc bấm. Một câu + quyền từng mục (vài mục / HV). */
+export function viPhamDaXoa(p: Principal, studentId: number, loTrinh?: number | null) {
+  const ds = db().prepare(`SELECT t.*, u.full_name AS ten_xoa, c.programme_code AS ct FROM thung_rac t LEFT JOIN users u ON u.id = t.xoa_boi LEFT JOIN classes c ON c.id = t.class_id
+      WHERE t.loai = 'vi_pham' AND t.hoc_vien_id = ? AND t.khoi_phuc_luc IS NULL AND t.het_han_luc IS NULL AND t.xoa_luc >= ? ORDER BY t.id DESC`).all(studentId, mocRac()) as (MucRac & { ten_xoa: string | null; ct: string | null })[];
+  return ds.flatMap((m) => {
+    const v = dongGoc(m, 'violations');
+    if (!v || (loTrinh != null && v.cycle_id !== loTrinh) || !coQuyen(p, m)) return [];
+    return [{ thungRacId: m.id, ngay: v.occurred_on as string, nhom: nhanNhomViPham(nhomViPham(v)), categories: nhomViPham(v), mon: kyNangViPham(v).map((s) => tenMon(m.ct, s)).join(' · ') || null,
+      chiNhac: !!v.chi_nhac, xoaBoi: m.ten_xoa, xoaLuc: m.xoa_luc }];
+  });
 }
 
 /** GD-16: số trên tab "Đã xoá" của Lưu trữ — CÙNG tập `danhSachRac` → số tab = số dòng tab. RA-2511: Quản trị (thấy mọi mục) đếm bằng MỘT câu, không xét quyền từng mục. */
