@@ -239,7 +239,8 @@
     for (const h of S.hvs) { if (lopId ? h.lop !== lopId : lop(h.lop).kt) continue; if (vai === 'tvv' && h.tvv !== ai) continue;
       let v = viecCua(h); if (vai === 'gv') v = v.filter((x) => x.mat === 'hoc-thuat' && lop(h.lop).gvcn === ai); else if (vai === 'gvbm') { const k = dsPhanGv(h.lop, ai); v = v.filter((x) => x.mat === 'hoc-thuat' && (x.ai === ai || x.ma === 'thi-hv' && k.length)); } else if (vai === 'tvv') v = v.filter((x) => x.mat === 'kinh-doanh' && x.ai === ai); else if (vai === 'leader') v = v.filter((x) => m === 'ca-hai' || x.mat === m); else if (vai === 'cx') v = v.filter((x) => ['chuyen-di', 'tam-dung', 'kq-thi', 'thi', 'ban-giao'].includes(x.ma));
       if (!v.length) continue; v.sort((a, b) => uu(a) - uu(b)); ra.push({ ...v[0], them: v.slice(1) }); }
-    return ra.sort((a, b) => uu(a) - uu(b) || (a.han || '9') .localeCompare(b.han || '9') || b.them.length - a.them.length);
+    const nang = (x) => x.ma === 'thi' || x.ma === 'thi-hv' ? 0 : sos(hv(x.hv)).muc || 0;   // cùng loại việc: SOS nặng trước; riêng sắp thi thì ngày thi trước
+    return ra.sort((a, b) => uu(a) - uu(b) || nang(b) - nang(a) || (a.han || '9') .localeCompare(b.han || '9') || b.them.length - a.them.length);
   }
   /* Chỗ hai bên lệch nhịp: một bên đã làm, bên kia chưa biết. */
   function lechNhip(lopId) {
@@ -291,6 +292,7 @@
       c(co(N, 'lau-ph'), 'Khả Ngân lâu chưa trao đổi'); goi(N, 'Không nghe máy'); c(co(N, 'lau-ph'), 'Không nghe máy thì vẫn lâu chưa trao đổi'); goi(N, KQ_PH[0]); c(!co(N, 'lau-ph'), 'Gặp PH thì hết lâu chưa trao đổi');
       goi(A, KQ_PH[0]); c(!co(A, 'thi') && co(A, 'thi-hv'), 'Báo PH giờ thi rồi thì hết việc của TVV, còn việc của GVCN'); lam.lichThi(ten(A), { dan: NAY }); c(!co(A, 'thi-hv'), 'Dặn HV rồi thì hết việc'); tra(cu); c(co(A, 'thi') && co(A, 'thi-hv'), 'Hoàn tác trả lại hai việc thi');
       const F = 'Quách Ngọc Lan', kqF = viecCua(ten(F)).find((x) => x.ma === 'bao-kq'); c(kqF?.muc === 'gap' && kqF.ai === 'an' && !co(F, 'lau-ph'), 'Final chưa đạt: TVV báo PH, gấp'); goi(F, 'Hẹn gọi lại'); c(co(F, 'bao-kq'), 'Hẹn gọi lại thì vẫn còn việc báo kết quả'); goi(F, KQ_PH[0]); c(!co(F, 'bao-kq'), 'Gặp PH thì hết việc báo kết quả'); tra(cu); c(co(F, 'bao-kq'), 'Hoàn tác trả lại việc báo kết quả'); }
+    for (const v of ['gv', 'tvv', 'leader']) { const d = canChuY(v); c(d.every((x, i) => !i || x.ma !== d[i - 1].ma || x.ma.startsWith('thi') || uu(x) !== uu(d[i - 1]) || (sos(hv(d[i - 1].hv)).muc || 0) >= (sos(hv(x.hv)).muc || 0)), `${v}: cùng loại việc thì SOS nặng trước`); }
     return l;
   }
   const chup = () => JSON.stringify(S), tra = (x) => { S = JSON.parse(x); };
