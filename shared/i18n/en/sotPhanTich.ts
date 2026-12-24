@@ -50,7 +50,7 @@ export const EN_SOT_PHAN_TICH = {
   'Tính theo nơi HV học lúc làm PA. "Nên dùng" = từ {n} PA, cải thiện từ 70% và cao nhất trong vấn đề.': 'Counted by where the student studied during the PA. "Recommended" = from {n} PA, improved ≥ 70% and highest for the issue.',
   'Chưa có PA do giáo viên thêm có kết quả trong {khoang}. Số có khi PA kết thúc có kết quả — thử khoảng thời gian dài hơn.': 'No teacher-added PA with a result in {khoang}. Numbers appear when a PA ends with a result — try a longer period.',
   'vấn đề khác': 'other issues',
-  'Xếp theo mức SOS hiện tại của Case: Case trượt lại thì PA cũ hiện ở hàng mức mới.': 'Grouped by the current SOS level of the Case: if a Case slips back, its earlier PA show under the new level.',
+  'Xếp theo mức SOS hiện tại của Case: Case chưa đạt tiếp thì PA cũ hiện ở hàng mức mới.': 'Grouped by the current SOS level of the Case: if a Case is still below target, its earlier PA show under the new level.',
   'Chưa có PA theo quy chế có kết quả trong {khoang}. Số có khi PA kết thúc có kết quả — thử khoảng thời gian dài hơn.': 'No required PA with a result in {khoang}. Numbers appear when a PA ends with a result — try a longer period.',
   /* Phân tích GV — panel chấm đúng hạn */
   'tuần Test': 'test week',

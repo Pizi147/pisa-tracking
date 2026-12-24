@@ -24,7 +24,7 @@ import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
 import { doiMocViecTheoDoi, docBanGiaoLo, hoanTacViecDuoc, dongBoViecBanGiao, huyViecTheoDoi, viecBanGiaoGv } from './banGiaoGv.ts';
-import { boChonNhanTin, capCanXet, cvxlCacLop, dongBoNhanTinDoi, sinhNhanTinDoiGv, viecDoiGvMo } from './lienPhongBan.ts';
+import { boChonNhanTin, capCanXet, cvxlCacLop, dongBoNhanTinDoi, sinhNhanTinDoiGv, traHanNhanTin, viecDoiGvMo } from './lienPhongBan.ts';
 
 export type LuuLopVao = { classId: number; slots: TeacherSlot[]; phienBan?: string; banGiao?: Record<string, boolean> };
 /** `viec` = số việc bàn giao mới (PR-B). */
@@ -244,7 +244,9 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
     });
     if (homNay) thuTinNhanLop(ids, g);
     if (homNay ? ntThay.length : moi.length) dongBoTinSapNhan(ids, p.userId);
-    sinhNhanTinDoiGv(p, ntLo, ntLo.some((x) => x.doi.length) ? viecDoiGvMo(ids) : new Map());   // LPB-0: theo lô cả lần lưu
+    const ntMo: ReturnType<typeof viecDoiGvMo> = ntLo.some((x) => x.doi.length) ? viecDoiGvMo(ids) : new Map();
+    if (ntMo.size) g.sua('viec_nhan_tin', `id IN (SELECT value FROM json_each(?))`, JSON.stringify([...ntMo.values()].map((v) => v.id)));   // D27-10: Hoàn tác trả hạn
+    sinhNhanTinDoiGv(p, ntLo, ntMo);   // LPB-0: theo lô cả lần lưu
     /* Đợt 24a mục 5: đổi ngay làm việc Nhận thông tin của lần đổi TRƯỚC ở cùng ô sai người — về GV cũ thì tự đóng, sang người khác thì ghi người đang dạy. */
     dongBoNhanTinDoi(ntThay, p.userId);
     const nt = dongBoNhanTinDoi(homNay && moi.length ? capCanXet(lop.flatMap((l) => l.doi.map((d) => ({ classId: l.classId, khoa: d.khoa }))), hom, { truoc: moi[0] }) : [], p.userId, { hoanTac: true });
@@ -257,6 +259,7 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
       if (nt.mo.length) dongBoTinDoiGv(loCua(nt.mo), p.userId, { gui: true, cotCu: cotCu.map((c) => c.id) });
       dongBoTinDoiGv(loHetViec(cotCu, nt.dong), p.userId, { g });   // đổi về đúng GV cũ: việc bàn giao bị huỷ → gỡ tin "Việc mới" của lần lưu trước
       g.boKhongDoi('sos_cases');
+      g.boKhongDoi('viec_nhan_tin');
       luuGhiDao(conn, { loai: 'phan_cong.luu', bang: 'doi_phan_cong', id: lo, nguoi: p.userId, ghi: g });
     }
     /* Phiên bản sau lưu (2 câu cho cả lô): web sửa lại dòng vừa lưu trước lần khớp lại không bị 409 với chính mình. */
@@ -684,7 +687,8 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
       throw conflict('Không hoàn tác được: việc bàn giao vừa tạo đã có góp ý — sửa trực tiếp ở bảng phân công.');
     }
     conn.pragma('defer_foreign_keys = ON');   // A → B → C: cột bàn giao trỏ lần đổi này được trả về sau khi xoá lần đổi; khoá ngoại kiểm lúc chốt
-    daoLai(conn, g, p.userId);
+    traHanNhanTin(muc, g.luc);
+    daoLai(conn, { ...g, du_lieu: JSON.stringify(muc.filter((m) => m.bang !== 'viec_nhan_tin')) }, p.userId);   // việc BPXL đã đổi người / hạn sau đó không chặn Hoàn tác
     if (dong.some((d) => d.trang_thai === 'cho')) dongBoTinSapNhan(dong.map((d) => d.class_id), p.userId);
     /* Lúc bắt đầu thao tác đang đảo — việc tự đóng từ lúc đó mới mở lại. */
     const tu = muc.filter((m) => m.bang === 'doi_phan_cong').flatMap((m) => m.sau).map((d) => (d.huy_luc ?? d.ap_luc ?? d.tao_luc) as string | undefined).filter((x): x is string => !!x).sort()[0] ?? g.luc;

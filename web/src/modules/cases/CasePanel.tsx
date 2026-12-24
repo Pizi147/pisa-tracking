@@ -1518,7 +1518,7 @@ function DeXuatLai({ iv, studentId, onHuy, onXong }: { iv: any; studentId?: numb
 // ==================================================================== lịch sử cập nhật (thu gọn)
 
 type MucKq = { key: string; on: string; kq: any; pa: number | null; ten: string; moTa?: string };
-type MucMoc = { key: string; on: string; tieuDe: string; dot: string | null; dotHref?: string | null; phai: ReactNode; ghiChu: string | null };
+type MucMoc = { key: string; on: string; /** N433: mốc gắn lượt thi — tuần HV thi + tuần gốc khi khác. */ tuanThi: string | null; tuanGoc: string | null; tieuDe: string; dot: string | null; dotHref?: string | null; phai: ReactNode; ghiChu: string | null };
 type MucLichSu = MucKq | MucMoc;
 type NhomLichSu = { moc: MucMoc } | { ten: string; moTa?: string; pa: number | null; ds: MucKq[] };
 
@@ -1545,10 +1545,16 @@ function DongMoc({ m, homNay, ngan }: { m: MucMoc; homNay: string; ngan: (d: str
   const [mo, setMo] = useState(false);
   /* ponytail: đoán "quá hai dòng" theo số chữ, không đo bề ngang; sai thì chỉ thừa / thiếu dấu mở, chữ ngắn không bao giờ bị gập. */
   const dai = !!m.ghiChu && (m.ghiChu.length > 160 || m.ghiChu.includes('\n'));
+  const dot = m.dot && (m.dotHref ? <Link to={m.dotHref} className="link">{m.dot}</Link> : <span>{m.dot}</span>);
   return (
     <li className="lsc-moc" data-mo={mo || undefined}>
-      <span className="lsc-dau"><b>{m.tieuDe}</b>{m.dot && (m.dotHref ? <Link to={m.dotHref} className="link">{m.dot}</Link> : <span>{m.dot}</span>)}
-        <span className="lsc-ky" title={ngan(m.on)}>{tuanLich(m.on, homNay)}</span></span>
+      {m.tuanThi ? (
+        <span className="lsc-dau"><span><b>{m.tieuDe}</b>{dot && <> {t('ở')} {dot}</>}
+          <span className="lsc-ky"> · {tuanLich(m.tuanThi, homNay)}{m.tuanGoc && ` (${t('gốc {tuan}', { tuan: tuanLich(m.tuanGoc, homNay) })})`}</span></span></span>
+      ) : (
+        <span className="lsc-dau"><b>{m.tieuDe}</b>{dot}
+          <span className="lsc-ky" title={ngan(m.on)}>{tuanLich(m.on, homNay)}</span></span>
+      )}
       <span className="lsc-phai">{m.phai}</span>
       {dai && <MuiDong mo={mo} ten={m.tieuDe} onBam={() => setMo(!mo)} />}
       {m.ghiChu && <div className="lsc-chu lsc-duoi" data-gap={(dai && !mo) || undefined}><ChuNhe chu={m.ghiChu} /></div>}
@@ -1604,7 +1610,7 @@ function DongKetQua({ f, homNay, ngan, ct, moSan = false, onSua, lamMoi }: { f: 
 }
 
 const MILESTONE_TITLE: Record<string, string> = {
-  repeat: t('Trượt lại'),
+  repeat: t('Chưa đạt tiếp'),
   recurrence: t('Tái phát sau khi đã chốt kết thúc'),
   passed: t('Đã đạt kỳ vọng'),
   closed: t('Chốt kết thúc'),
@@ -1687,7 +1693,7 @@ function buildLichSu(data: CaseDetail): MucLichSu[] {
     const ten = MILESTONE_TITLE[m.kind] ?? m.kind;
     const dot = m.attemptNo ? (m.dot ?? `MT${m.attemptNo}`) : null;
     out.push({
-      key: `m${m.id}`, on: m.occurredOn, dot, dotHref: m.href ?? null,
+      key: `m${m.id}`, on: m.occurredOn, tuanThi: m.tuanThi, tuanGoc: m.tuanGoc, dot, dotHref: m.href ?? null,
       tieuDe: (m.kind === 'reopened' || m.kind === 'ket_thuc_pa') && m.actorName ? `${ten} · ${m.actorName}` : ten,
       phai: (
         <>
@@ -1704,7 +1710,7 @@ function buildLichSu(data: CaseDetail): MucLichSu[] {
   }
   /* N331: chọn PA ở MT mới (Thay / Chạy thêm / Giữ) — một dòng dễ đọc. */
   for (const h of data.history ?? []) {
-    if (h.field === 'chon_pa' && h.newValue) out.push({ key: `h${h.id}`, on: ngayTheoGioVN(h.createdAt) ?? h.createdAt, dot: null, tieuDe: h.newValue, phai: null, ghiChu: null });
+    if (h.field === 'chon_pa' && h.newValue) out.push({ key: `h${h.id}`, on: ngayTheoGioVN(h.createdAt) ?? h.createdAt, tuanThi: null, tuanGoc: null, dot: null, tieuDe: h.newValue, phai: null, ghiChu: null });
   }
   for (const f of data.followups ?? []) {
     const iv = f.interventionId ? (data.interventions ?? []).find((x: any) => x.id === f.interventionId) : null;

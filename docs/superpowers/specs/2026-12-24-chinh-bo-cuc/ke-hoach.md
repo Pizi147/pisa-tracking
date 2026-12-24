@@ -80,6 +80,13 @@ Mẫu: `OChiNhanh` / `OMenuChon` / `BranchFilter` ở `web/src/ui/Filters.tsx:~2
 - `NganTongKet.tsx:~359`: thẻ Cuối khoá một hàng, chip hướng và nút "Cuối khoá ›" bên phải.
 - `StudentDetailPage.tsx:599, 731–734`: câu Target đổi rút còn "Target đổi W2 DEC: — → 5.5 (lý do)"; tiêu đề bảng Case và Kết quả Test cùng kiểu. "Dự kiến thi" một nhãn, một chỗ (`DauHoSo.tsx:92`).
 
+### B5 · Hai chỗ chữ sót của Đợt 27 (thêm 24/12 20:02)
+
+Đợt 27 đã vào main 24/12 20:00 (#3439, `4c1a4e3d2`), gộp main vào rồi mới làm.
+
+- Lịch sử Case (`server/src/cases/cases.ts`, `tuanMoc`): chỉ trả `tuanGoc` khi tuần gốc SỚM hơn `tuanThi`. Đang ghi cả khi muộn hơn: "W5 OCT (gốc W3 NOV)", 53 / 94 dòng có tuần gốc trên bản chép. Thêm một ca phép kiểm gốc muộn hơn tuần thi thì không ghi.
+- Tiêu đề "Bỏ {n} nội dung · chọn lý do" (`KhoiEmBaoPh.tsx:273`, `PanelBaoPhTvv.tsx:308`, `shared/i18n/en/n223.ts`) → "Bỏ {n} nội dung" / "Drop {n} items": lý do nay tự gõ.
+
 ## Để sau Đợt 26
 
 Kế hoạch Test (`LopKeHoach.tsx:62`): lớp thiếu GVCN ghi "Chưa có GVCN", cột thẳng như HV & Lớp. Đợt 26 đang sửa tệp này; đưa vào Đợt 27.

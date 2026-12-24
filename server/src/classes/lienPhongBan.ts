@@ -67,6 +67,7 @@ type CachDongBo = {
   /** false: nơi gọi tự đồng bộ khung việc chính một lần cho cả lượt (`dongBoKhungChuyenLop` — huỷ nhiều lệnh). */ khung?: boolean;
   /** Có: gom khoá tin cần gỡ vào đây, nơi gọi gỡ MỘT lần cho cả lượt (`goTinGom`) — nhiều lệnh cùng nằm trong một tin lượt. */ gom?: TinGom;
   /** PR-84: Hoàn tác — việc chính về như trước mà không chuông. */ hoanTac?: boolean;
+  /** D27-10: Hoàn tác lượt lưu — HV về lại việc Nhận thông tin cũ thì hạn việc đó giữ, không tính từ hôm nay. */ giuHan?: boolean;
   /** PR-84: người vừa có tin riêng của thao tác này (`baoNguoiRaCu`; tin "không cần bàn giao" cộng thêm ở dưới) — không thêm tin "Dừng hẳn". */ daBao?: readonly number[];
   /** Lần lưu có mã lượt (panel nhiều HV) — tin việc gom theo lượt, không gộp vào tin cũ chưa đọc (Đợt 25b Q8). */ coLuot?: boolean };
 type TinGom = { khoa: string[]; ph: string[] };
@@ -82,7 +83,7 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
   const can = (c: 'co_tvv' | 'co_nt') => ls.some((l) => l[c] || trangLenh(l, homNay) === 'sinh');
   const gom: TinGom = o.gom ?? { khoa: [], ph: [] };
   if (can('co_tvv')) dongBoBaoPh(ls, homNay, gom);
-  const nt = can('co_nt') ? dongBoNhanTinLenh(ls, boi, homNay) : { moi: [], roi: [] };
+  const nt = can('co_nt') ? dongBoNhanTinLenh(ls, boi, homNay, o.giuHan) : { moi: [], roi: [] };
   const biet = baoKhongBanGiao(ls.filter((l) => trangLenh(l, homNay) === 'tat').map((l) => l.id), boi);
   /* PR-84: quyết định không còn "không bàn giao" (huỷ, Hoàn tác, bật lại) → gỡ tin đã gửi. N305 ②: thôi sinh việc / rời lớp đến → gỡ tin việc của nó. */
   gom.khoa.push(...ls.map((l) => (trangLenh(l, homNay) !== 'tat' ? `cl-khong-bg:${l.id}` : `cl-bg:${l.lop_nguon_id}:${l.id}`)),
@@ -582,10 +583,17 @@ function boTin(boi: number | null) {
   };
 }
 /** N240: `class_id` = lớp đích CỦA DÒNG (dòng cũ không ghi → lớp của việc). */
-const DONG_VIEC = `d.id, d.viec_id, d.lenh_id, d.doi_id, d.mau, COALESCE(d.lop_dich_id, v.class_id) AS class_id, v.trang_thai, v.loai, c.code AS lop, COALESCE(v.phu_trach_id, v.nguoi_luat) AS giu`;
+const DONG_VIEC = `d.id, d.viec_id, d.lenh_id, d.doi_id, d.mau, COALESCE(d.lop_dich_id, v.class_id) AS class_id, v.trang_thai, v.loai, v.han, c.code AS lop, COALESCE(v.phu_trach_id, v.nguoi_luat) AS giu`;
+
+/** D27-10: hạn cũ của việc mà `fn` tính lại hạn, gom cho bản chụp Hoàn tác — lấy từ câu đọc có sẵn của `dongBoNhanTinLenh`, không thêm câu. */
+let hanCu: Map<number, string> | null = null;
+export function gomHanCu<T>(vao: Map<number, string>, fn: () => T): T {
+  hanCu = vao;
+  try { return fn(); } finally { hanCu = null; }
+}
 
 /** Trả em vừa vào bảng (`banGiao`: quyết định trước đó chưa / thôi sinh việc) + khoá tin của em vừa rời bảng (N305 ②). */
-function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string): { moi: { lenh: number; viec: number; banGiao: boolean }[]; roi: string[] } {
+function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string, giuHan = false): { moi: { lenh: number; viec: number; banGiao: boolean }[]; roi: string[] } {
   const conn = db();
   const moi: { lenh: number; viec: number; banGiao: boolean }[] = [], roi: string[] = [];
   const dongs = conn.prepare(`SELECT ${DONG_VIEC} FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id JOIN classes c ON c.id = COALESCE(d.lop_dich_id, v.class_id)
@@ -593,12 +601,13 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string): { mo
   const dich = [...new Set(ls.filter((l) => trangLenh(l, homNay) === 'sinh').map((l) => l.lop_dich_id!))];
   const lop = new Map<number, any>();
   const mo = new Map<number, number>();
+  const hanViec = new Map<number, string>(dongs.map((d) => [d.viec_id, d.han]));
   if (dich.length) {
     for (const c of conn.prepare(`SELECT id, code, branch_id FROM classes WHERE id IN (${DS_JSON})`).all(J(dich)) as any[]) lop.set(c.id, c);
     /* N240: việc đang mở NHẬN lớp đích = việc của lớp đó hoặc việc gộp có dòng ghi lớp đó. */
-    for (const v of conn.prepare(`SELECT COALESCE(d.lop_dich_id, v.class_id) AS c, MAX(v.id) AS id FROM viec_nhan_tin v LEFT JOIN viec_nhan_tin_dong d ON d.viec_id = v.id
+    for (const v of conn.prepare(`SELECT COALESCE(d.lop_dich_id, v.class_id) AS c, MAX(v.id) AS id, v.han FROM viec_nhan_tin v LEFT JOIN viec_nhan_tin_dong d ON d.viec_id = v.id
         WHERE v.loai = 'chuyen_lop' AND v.trang_thai = 'mo' AND (v.class_id IN (SELECT value FROM json_each(?1)) OR d.lop_dich_id IN (SELECT value FROM json_each(?1)))
-        GROUP BY COALESCE(d.lop_dich_id, v.class_id)`).all(J(dich)) as any[]) if (dich.includes(v.c)) mo.set(v.c, v.id);
+        GROUP BY COALESCE(d.lop_dich_id, v.class_id)`).all(J(dich)) as any[]) if (dich.includes(v.c)) { mo.set(v.c, v.id); hanViec.set(v.id, v.han); }
   }
   /* Tên em chỉ cần cho tin "Cập nhật" (việc đã xác nhận) — đọc MỘT lần khi cần. */
   let tenCua: Map<number, string> | null = null;
@@ -675,9 +684,27 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string): { mo
   if (dongViec.size) conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'bo', bo_ly_do = 'het_em', bo_luc = ? WHERE trang_thai = 'mo' AND id IN (${DS_JSON})
       AND NOT EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.viec_id = viec_nhan_tin.id AND ${CON_DONG('d')})`).run(nowIso(), J([...dongViec]));
   for (const v of loMoi.values()) doiHan.delete(v);   // vừa sinh: đã đúng hạn
-  if (doiHan.size) conn.prepare(`UPDATE viec_nhan_tin SET han = ? WHERE trang_thai = 'mo' AND id IN (${DS_JSON})`).run(hanChuNhat(homNay), J([...doiHan]));
+  if (hanCu && !giuHan) for (const v of doiHan) hanCu.set(v, hanCu.get(v) ?? hanViec.get(v)!);
+  if (doiHan.size && !giuHan) conn.prepare(`UPDATE viec_nhan_tin SET han = ? WHERE trang_thai = 'mo' AND id IN (${DS_JSON})`).run(hanChuNhat(homNay), J([...doiHan]));
   theoDoiNhanTinLo([...theoDoi].flatMap(([vid, uids]) => [...uids].map((u) => [vid, u] as [number, number])), boi);
   return { moi, roi };
+}
+
+/**
+ * D27-10: Hoàn tác một lượt lưu → hạn việc Nhận thông tin mà lượt đó tính lại (`muc` của bản ghi đảo) về như trước. Gọi TRƯỚC khi trả quyết định / cặp đổi. Việc đã nhận thêm HV / cặp
+ * của lượt sau (dòng thêm sau dòng của lượt này, lưu sau `luc`) thì giữ hạn đang có. Hạn tự chọn nằm ở `han_chon`, không đụng.
+ * shortcut: hai lượt cùng thêm vào một việc mà hoàn tác lượt TRƯỚC rồi mới lượt sau → hạn dừng ở hạn lượt trước đã đặt; cần đúng cả ca này thì ghi hạn cũ theo từng dòng của việc.
+ */
+export function traHanNhanTin(muc: readonly { bang: string; truoc: any[]; sau: any[] }[], luc: string): void {
+  const cap = muc.filter((m) => m.bang === 'viec_nhan_tin').flatMap((m) => m.truoc.map((d, i) => [d.id, d.han, m.sau[i]?.han])).filter(([, truoc, sau]) => truoc !== sau);
+  if (!cap.length) return;
+  const cua = (bang: string) => J(muc.filter((m) => m.bang === bang).flatMap((m) => m.sau.map((d) => d.id)));
+  db().prepare(`UPDATE viec_nhan_tin SET han = json_extract(j.value, '$[1]') FROM json_each(?1) j
+      WHERE viec_nhan_tin.id = json_extract(j.value, '$[0]') AND viec_nhan_tin.han = json_extract(j.value, '$[2]') AND viec_nhan_tin.trang_thai = 'mo'
+        AND NOT EXISTS (SELECT 1 FROM viec_nhan_tin_dong d LEFT JOIN lenh_chuyen_lop l ON l.id = d.lenh_id LEFT JOIN doi_phan_cong p ON p.id = d.doi_id
+          WHERE d.viec_id = viec_nhan_tin.id AND ${CON_DONG('d')} AND COALESCE(d.mau, '') != 'huy' AND COALESCE(l.sua_luc, p.tao_luc) > ?2
+            AND d.id > (SELECT MAX(x.id) FROM viec_nhan_tin_dong x WHERE x.viec_id = d.viec_id AND (x.lenh_id IN (SELECT value FROM json_each(?3)) OR x.doi_id IN (SELECT value FROM json_each(?4)))))`)
+    .run(J(cap), luc, cua('lenh_chuyen_lop'), cua('doi_phan_cong'));
 }
 
 /** N287: người ra lệnh / lưu = 'tay'; người máy thêm theo vai (GVCN lớp nguồn, CVXL, phụ trách chính) = 'head' → hết vai đó là thôi đọc (`THEO_DOI_CON`).

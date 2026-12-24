@@ -146,7 +146,7 @@ export async function runHanBpxlTests(t: { check: any; assert: any; conn: any; P
   }));
 
   /* ------------------------------------------------------------------ Việc 2 · Nhận thông tin · Đổi GV */
-  check('HB-5 · đổi GV "Từ tuần" cách 3 tuần vào T4 → BPXL Chủ nhật tuần này, Bàn giao Chủ nhật trước tuần dạy; T7 thêm cặp → T3 tuần sau; đổi mốc, bỏ cặp → giữ; hộp Lưu ra cùng hạn', thu(() => {
+  check('HB-5 · đổi GV "Từ tuần" cách 3 tuần vào T4 → BPXL Chủ nhật tuần này, Bàn giao Chủ nhật trước tuần dạy; T7 thêm cặp → T3 tuần sau; đổi mốc → giữ; Hoàn tác cặp vừa thêm → hạn về như trước (D27-10); hộp Lưu ra cùng hạn', thu(() => {
     ngay(T4);
     const l = lopMoi('BE', '2026-11-09', GV[0]), QL = P.mbManager, tuan = (n: string) => ({ loai: 'tuan', tuanId: week.ensurePeriod(n).id });
     for (const k of ['listening', 'reading']) conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,0,'2026-01-01','active',?)`).run(GV[0], l, k, `${T2}T03:00:00.000Z`);
@@ -168,7 +168,7 @@ export async function runHanBpxlTests(t: { check: any; assert: any; conn: any; P
     const y = luu('reading', W1801);
     bang([hanNt(l), y.hop], [['2027-01-05'], [['', '2027-01-17'], ['BPXL', '2027-01-05']]], 'T7 thêm cặp');
     pc.hoanTacLuu(QL, { lo: y.lo }); xoaNho();
-    bang(hanNt(l), ['2027-01-05'], 'cặp thứ hai rời');
+    bang(hanNt(l), ['2027-01-03'], 'Hoàn tác cặp thứ hai');
   }));
 
   /* ------------------------------------------------------------------ Việc 3 · Xếp lịch họp */

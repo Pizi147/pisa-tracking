@@ -398,3 +398,6 @@ export function viecTiepHang(cases: readonly {
     title: [d && d.han !== CHUA_CO_HAN ? d.text : v.chu, nguoi].filter(Boolean).join(' · '),
   };
 }
+
+/** Thứ tự mốc trên "Đường tới Target": theo ngày; cùng ngày thì MT số nhỏ trước, mốc không phải MT (thi thật) giữ sau MT. */
+export const soMoc = (a: { iso: string; so?: number }, b: { iso: string; so?: number }): number => a.iso.localeCompare(b.iso) || (a.so ?? 999) - (b.so ?? 999);
