@@ -138,7 +138,7 @@ export async function runPrDot24bTests(t: any) {
     assert(dichSang('en', '{n} lần', { n: 1 }) === '1 time' && dichSang('en', '{n} lần', { n: 3 }) === '3 times', 'số lần đứng một mình');
     for (const f of ['server/src/cases/hanChuyenLop.ts', 'server/src/worklist/mywork.ts']) assert(!/caseTopicLabel\([^)]*\)+ : 'Case'/.test(doc(f)), `${f}: Case chưa có kỹ năng → "Nhận Case Case"`);
     assert(/v\.chu\.endsWith\('Case'\) \? nhan\.replace\(\/\^Case \?\/, ''\)/.test(doc('web/src/modules/fasttrack/MockDetailPage.tsx')), '"Còn lại" của lượt Test: "Xác nhận Case" + "Case R"');
-    assert(/it\.group === 'mgmt' && it\.classCode && it\.hocVienLienQuan\) return \[tenBoEm\(it\)\]/.test(doc('web/src/modules/congViec/DanhSachViec.tsx')), 'ô HV đã là tên HV → ô chi tiết ghi tên việc');
+    assert(/it\.group === 'mgmt' && it\.classCode && it\.hocVienLienQuan\) return \[tenViec\(tenTrongDong\(it\)\)\]/.test(doc('web/src/modules/congViec/DanhSachViec.tsx')), 'ô HV đã là tên HV → ô chi tiết ghi tên việc');
     assert(/const nhom = v\.nhom && dich\(v\.nhom\)/.test(doc('web/src/modules/yThuc/DongYt31.tsx')), 'nhóm vi phạm ở tab Ý thức');
     for (const f of ['ClassYThucCard', 'StudentYThucSection']) assert(/const gopTen = \(ds: readonly string\[\]\) => \[\.\.\.ds\.map\(dichDu\)/.test(doc(`web/src/modules/yThuc/${f}.tsx`)), `${f}: cột Vi phạm của lịch sử`);
   });

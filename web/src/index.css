@@ -677,7 +677,7 @@
   .hs-ca-bang, .hs-ds-bai { margin: 0; padding: 0; list-style: none; }
   .hs-ca, .hs-ca-dau { display: grid; grid-template-columns: 140px var(--ca-tt, 144px) minmax(0, 1.15fr) minmax(0, 1fr) 184px 142px var(--ca-mo, 34px); align-items: center; gap: 20px; width: 100%; padding: 8px 12px; text-align: left; }
   .hs-ca-dau { padding: 0 12px 8px; border-bottom: 1px solid var(--line); font-size: 12px; line-height: 18px; color: var(--text-faint); }
-  .hs-test .th { position: static; padding: 0 12px 8px; background: none; font-size: 12px; font-weight: 400; line-height: 18px; color: var(--text-faint); }   /* N428: đầu cột Kết quả Test cùng kiểu bảng Case */
+  .hs-test th.th { position: static; padding: 0 12px 8px; background: none; font-size: 12px; font-weight: 400; line-height: 18px; color: var(--text-faint); }   /* N428: đầu cột Kết quả Test cùng kiểu bảng Case */
   .hs-ca { min-height: 60px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--text); }
   .hs-ca:hover { background: var(--surface-2); }
   .hs-ca-dau + li ~ li { border-top: 1px solid var(--line); }

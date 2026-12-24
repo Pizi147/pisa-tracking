@@ -470,13 +470,13 @@ export function trungTenViec(ten: string | null | undefined, x: string): boolean
 /** N428 (B2): "BPXL nhận thông tin · {HV}" ở danh sách → "Nhận thông tin": ô HV, ô Lớp, ô Phụ trách đã ghi ai (`daGhi`). Đổi lúc hiện nên việc cũ đang mở cũng đúng. */
 export function tenViecTrongDong(tieuDe: string, daGhi: readonly (string | null | undefined)[]): string {
   const [dau, ...sau] = tieuDe.split(' · ');
-  return /^(BPXL|GVCN) nhận thông tin$/.test(dau) ? ['Nhận thông tin', ...sau.filter((x) => !daGhi.includes(x) && !/^\d+ HV$/.test(x))].join(' · ') : tieuDe;
+  return /^(BPXL|GVCN) nhận thông tin$/.test(dau) ? [t('Nhận thông tin'), ...sau.filter((x) => !daGhi.includes(x) && !/^\d+ HV$/.test(x))].join(' · ') : tieuDe;
 }
 
 /** N428 (B2): mẩu chữ dòng Báo cáo PH ở Công việc (tuần đứng đầu, không lặp "Báo cáo" của tên mục). `ghiViec`: mục có cả việc viết lẫn việc theo dõi quá hạn. */
 export function mauBaoCaoPh(it: { group: string; contextLabel: string | null }, ghiViec: boolean): string[] {
-  const mau = (it.contextLabel ?? '').split(' · ').filter((x) => x && x !== 'Báo cáo' && x !== 'Báo cáo tháng' && !/^thiếu \d+ HV$/.test(x)).map((x) => x.replace(/^Báo cáo (Progress|Final|Checkpoint)$/, '$1'));
+  const mau = (it.contextLabel ?? '').split(' · ').filter((x) => x && !/^Báo cáo( tháng)?$/.test(x) && !/^thiếu \d+ HV$/.test(x)).map((x) => x.replace(/^Báo cáo (Progress|Final|Checkpoint)$/, '$1'));
   const laTuan = (x: string) => /^W[1-5] [A-Z]{3}( \d{4})?$/.test(x);
   const quaHan = it.group === 'bc_ph_qua_han';
-  return [...mau.filter(laTuan), ...(ghiViec && !quaHan ? ['Viết'] : []), ...mau.filter((x) => !laTuan(x)), ...(ghiViec && quaHan ? ['báo cáo quá hạn'] : [])];
+  return [...mau.filter(laTuan), ...(ghiViec && !quaHan ? [t('Viết')] : []), ...mau.filter((x) => !laTuan(x)), ...(ghiViec && quaHan ? [t('báo cáo quá hạn')] : [])];
 }
