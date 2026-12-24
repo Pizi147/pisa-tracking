@@ -1,4 +1,4 @@
-import { dangGhiGop, db, docTruocGhi, tx } from '../db.ts';
+import { dangGhiGop, db, docTruocGhi, guiHetGhi, tx } from '../db.ts';
 import { conflict, notFound, nowIso, padCode } from '../util.ts';
 import { ghiNhatKy } from './audit.ts';
 import { xoaTepSauGiaoDich } from './attachments.ts';
@@ -321,6 +321,7 @@ export function khoiPhucMuc(nguoi: number, m: MucRac, bangChinh: string, sau?: (
     conn.prepare('UPDATE thung_rac SET khoi_phuc_boi = ?, khoi_phuc_luc = ? WHERE id = ?').run(nguoi, nowIso(), m.id);
     ghiNhatKy({ actorUserId: nguoi, action: `${m.loai}.restore`, entityType: m.loai, entityId: moiId, entityLabel: m.nhan,
       before: null, after: { thungRacId: m.id, idCu: m.doi_tuong_id } });
+    guiHetGhi();   // `khoiPhucCaseRac` bỏ qua mục hỏng: lỗi phải hiện trong giao dịch này
     return moiId;
   });
 }

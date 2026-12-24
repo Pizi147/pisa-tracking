@@ -3,6 +3,7 @@
  * Giữ PA (`giuPaGv`), Head duyệt / hết 3 ngày và các đường Hoàn tác. Luật chọn sẵn, tới mốc, cần Head: `shared/domain/chonPa.ts`.
  */
 import { db } from '../db.ts';
+import { DUNG_GOM } from '../platform/nguCanhRequest.ts';
 import { canHeadDuyetGiu, caseTopicLabel, chonSanPa, daToiMoc, mocChuPa, ngayTheoGioVN, tuanLich, type LuaChonPa, type PaChay } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, conflict, nowIso } from '../util.ts';
@@ -40,7 +41,7 @@ export function paDangChay(p: Principal | null, caseId: number): any[] {
   const duoc = new Map<number, boolean>([[caseId, true]]);
   return ds.filter((g) => {
     if (p && !duoc.has(g.case_id)) {
-      try { caseAccess(g.case_id).requireEdit(p, ''); duoc.set(g.case_id, true); } catch { duoc.set(g.case_id, false); }
+      try { caseAccess(g.case_id).requireEdit(p, ''); duoc.set(g.case_id, true); } catch (e) { if (e === DUNG_GOM) throw e; duoc.set(g.case_id, false); }
     }
     return duoc.get(g.case_id) ?? true;
   });

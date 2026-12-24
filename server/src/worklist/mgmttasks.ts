@@ -26,7 +26,7 @@ import { headGdcnO } from './nguoiNhan.ts';
 import { CON_LAM, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
 import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac, soCvLonNhat } from '../platform/thungRac.ts';
-import { nho } from '../platform/nguCanhRequest.ts';
+import { DUNG_GOM, nho } from '../platform/nguCanhRequest.ts';
 
 /**
  * TIẾN ĐỘ CÔNG VIỆC — công việc quản lý vận hành (mục 8).
@@ -147,7 +147,7 @@ function giuViecCha(p: Principal, t: { cha_loai?: string | null; cha_id?: number
       const v = docViec(docLoai(loai), id);
       /* LPB-1: việc khung — như Xử lý vi phạm, việc đang mở thì chỉ đợt này (dòng bảng phụ 'mo'). N283: việc đã xong vẫn quản việc con của mình. */
       return v.phuTrach.includes(p.userId) && (!v.mo || (v.loai !== 'xu_ly' && !laKhung(v.loai)) || v.row.trang_thai === 'mo');
-    } catch { return false; }
+    } catch (e) { if (e === DUNG_GOM) throw e; return false; }
   });
 }
 /**

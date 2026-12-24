@@ -505,6 +505,11 @@ export function ghiNhe<T>(ten: string, fn: () => T): T {
   gop.nhe = ten;
   try { return fn(); } finally { gop.nhe = truoc; }
 }
+/** Đợt 28a: gửi hết câu ghi đang chờ của `ghiGop` và ném lỗi của chúng tại đây. Ngoài `ghiGop` câu ghi đã chạy ngay nên không làm gì. */
+export function guiHetGhi(): void {
+  const gop = doiHienTai()?.gop;
+  if (gop?.trong && !dangGom) gop.guiHet();
+}
 export function docKhiMo(ds: readonly (() => unknown)[]): void {
   const doi = doiHienTai();
   if (doi?.gop.trong) docTruocGhi(ds);   // đã mở (hàm ghi gọi lồng): đang giữ khoá nên gửi luôn

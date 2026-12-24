@@ -1,6 +1,6 @@
 import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { gioVnHm, ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { DS_JSON, db, docGoi, docKhiMo, docNhoTheoId, docTruoc, docTruocGhi, ghiGop, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
+import { DS_JSON, db, docGoi, docKhiMo, docNhoTheoId, docTruoc, docTruocGhi, ghiGop, guiHetGhi, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { boTroCuaCase, quyenBoTro, type BoTroDto } from './boTro.ts';
 import { HV_CUA_CASE, MINI_TEST_CHO_SQL, khongLamMiniTestTrongTx, ghiMiniTestTrongTx, hoanThanhCaseMiniTestDaDat, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
@@ -5202,7 +5202,7 @@ export function moLaiRoiLam<T>(p: Principal, caseId: number | null | undefined, 
   if (!coTheMoLaiCase(p, loadCase(caseId))) throw forbidden('Case đã hoàn thành — nhờ Head (hoặc người hoàn thành được Case) mở lại Case rồi làm tiếp.');
   if (!daXacNhan(cau)) {
     const thu = { thuXong: true };
-    try { tx(() => { moLaiCase(p, caseId); fn(); throw thu; }); } catch (e) { if (e !== thu) throw e; }
+    try { tx(() => { moLaiCase(p, caseId); fn(); guiHetGhi(); throw thu; }); } catch (e) { if (e !== thu) throw e; }
     canXacNhan(cau, undefined, 'Mở lại và lưu');
   }
   return tx(() => { moLaiCase(p, caseId); return fn(); });

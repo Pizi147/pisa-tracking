@@ -60,7 +60,7 @@ export class KhoGop {
 }
 
 export type KetQuaGhi = { changes: number; lastInsertRowid: number };
-type Buoc = CauDoc & { khoa?: string | null; mot?: boolean; ghi?: boolean; cho?: boolean; nhe?: string | null; xong?: (r: KetQuaGhi & Bang) => void };
+type Buoc = CauDoc & { stt?: number; khoa?: string | null; mot?: boolean; ghi?: boolean; cho?: boolean; nhe?: string | null; xong?: (r: KetQuaGhi & Bang) => void };
 type KetQuaBuoc = { cols: { name: string }[]; rows: GiaTri[][]; affected_row_count: number; last_insert_rowid: string | null };
 
 export class LuongGop {
@@ -72,6 +72,10 @@ export class LuongGop {
   private cho: Buoc[] = [];
   /** Câu ghi gửi sau bị lỗi, nơi gọi nó đã đi qua: dù ai bắt lỗi, giao dịch không được COMMIT. */
   private hong: Error | null = null;
+  /** Thứ tự câu ghi trong giao dịch, để biết câu hỏng (`hongStt`) nằm trong điểm lưu nào: cuộn về điểm lưu có trước nó thì nó coi như chưa chạy, COMMIT được. */
+  private stt = 0;
+  private hongStt = 0;
+  private diemLuu: { ten: string; stt: number }[] = [];
   /** Đang trong `ghiNhe`: câu ghi hỏng chỉ ghi log với tên này, giao dịch đi tiếp. */
   nhe: string | null = null;
   constructor(private bo: BoDoc, private han: () => number, private daDoc: (ds: unknown[][], sql: string) => void) {}
@@ -80,6 +84,7 @@ export class LuongGop {
   mo(sql: string, kem: readonly CauDoc[]): void {
     this.baton = this.toi = this.hong = null;
     this.cho = [];
+    this.diemLuu = [];
     this.kho.xoa();
     try {
       this.gui([{ sql: 'PRAGMA foreign_keys = ON', args: [] }, { sql, args: [], ghi: true }, ...this.cauDoc(kem),
@@ -107,7 +112,7 @@ export class LuongGop {
   ghi(c: CauDoc): KetQuaGhi & Bang {
     this.kho.ghi(c.sql);
     let ra: (KetQuaGhi & Bang) | undefined;
-    const b: Buoc = { ...c, ghi: true, nhe: this.nhe, xong: (r) => { ra = r; } };
+    const b: Buoc = { ...c, ghi: true, stt: ++this.stt, nhe: this.nhe, xong: (r) => { ra = r; } };
     if (/\bRETURNING\b/i.test(c.sql)) { this.gui([...this.lay(), b, ...this.docLai([])]); return ra!; }
     this.cho.push(b);
     b.cho = true;
@@ -118,10 +123,19 @@ export class LuongGop {
     };
     return { get changes() { return lay().changes; }, get lastInsertRowid() { return lay().lastInsertRowid; }, cot: [], dong: [] };
   }
+  /** Gửi mọi câu ghi đang chờ và báo lỗi của chúng NGAY: cho nơi bắt lỗi rồi đi tiếp, hoặc chạy thử rồi cuộn lại. Gọi TRONG `tx` cần cuộn. */
+  guiHet(): void {
+    if (this.cho.length) this.gui([...this.lay(), ...this.docLai([])]);
+    if (this.hong) throw this.hong;
+  }
   /** SAVEPOINT / RELEASE chờ lượt kế tiếp; cặp rỗng bỏ luôn. ROLLBACK TO: câu chưa gửi thì bỏ, đã gửi thì cuộn ngay. */
   diem(sql: string): void {
     const [, lenh, ten] = /^\s*(SAVEPOINT|RELEASE|ROLLBACK\s+TO)\s+(\w+)/i.exec(sql) ?? [];
     if (!lenh) { this.kho.xoa(); this.gui([...this.lay(), { sql, args: [], ghi: true }]); return; }
+    const d = this.diemLuu.map((x) => x.ten).lastIndexOf(ten);
+    if (/^SAVEPOINT$/i.test(lenh)) this.diemLuu.push({ ten, stt: ++this.stt });
+    else if (/^RELEASE$/i.test(lenh)) this.diemLuu.splice(Math.max(d, 0));
+    else if (this.hong && d >= 0 && this.hongStt > this.diemLuu[d].stt) this.hong = null;
     const o = this.cho.map((b) => b.sql).lastIndexOf(`SAVEPOINT ${ten}`);   // tên dùng lại trong một giao dịch (`tx`): SQLite tính điểm lưu mới nhất
     if (/^RELEASE$/i.test(lenh) && o >= 0 && o === this.cho.length - 1) { this.cho.pop(); return; }
     if (!/^ROLLBACK/i.test(lenh)) { this.cho.push({ sql, args: [], ghi: true, cho: true }); return; }
@@ -185,7 +199,7 @@ export class LuongGop {
         const e = loiSql(loi[i]!);
         if (b.nhe && b.cho) console.error(`[ghi nhẹ] ${b.nhe} lỗi:`, e.message);
         else {
-          if (b.cho) this.hong ??= e;
+          if (b.cho && !this.hong) { this.hong = e; this.hongStt = b.stt ?? 0; }
           if (b.ghi || b.xong) sai ??= e;   // câu đọc gửi kèm: bỏ qua
         }
       } else if (!b.nhe) boQua = true;
