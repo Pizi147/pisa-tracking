@@ -580,7 +580,7 @@
   .hs-lui > button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--text-dim); }
   .hs-lui > button > svg { transform: rotate(-90deg); }  .hs-lui > button:first-child > svg { transform: rotate(90deg); }
   .hs-lui > button:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
-  .hs-lui > button:disabled { opacity: .35; }
+  .hs-lui > button:disabled { opacity: .35; cursor: not-allowed; }
   .hs-nut-chu { display: inline-flex; align-items: center; min-height: 28px; padding-inline: 8px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--accent); white-space: nowrap; }
   .hs-nut-chu:hover { background: var(--surface-2); }
   /* Biểu đồ */
@@ -3065,7 +3065,6 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .cv-trang.co-pn .cv-dau > .o-cn > svg:first-child { display: none; }   /* như mockup ở khung hẹp: bỏ hình ghim để tên trang đủ chữ */
     .cv-trang.co-pn:not([data-thu]) .cv-dau { flex-wrap: wrap; }
     .cv-trang.co-pn:not([data-thu]) .cv-dau > h1 { flex: 0 1 auto; max-width: calc(100% - 40px); }
-    .cv-trang.co-pn:not([data-thu]) .cv-dau > .o-cn { order: 3; }   /* ô chi nhánh xuống hàng hai: tên trang không bị cắt */
     .cv-trang.co-pn:not([data-thu]) .cv-m:not(.cv-m-thu) { height: auto; min-height: 36px; padding: 6px 6px 6px 8px; gap: 6px; font-size: 13px; white-space: normal; text-wrap: balance; }
   }
   @media (min-width: 1440px) { .cv-trang { --pn-w: 800px; --rong-ben: 480px; } }
@@ -3124,6 +3123,12 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   @container cv-cot (max-width: 759px) {
     .cv-ten-dai { display: none; }
     .cv-ten-ngan { display: inline; }
+  }
+  /* Không đủ chỗ cho cả tên trang, ô chi nhánh và hai nút (mở panel): ô chi nhánh xuống hàng hai, tên trang không bị cắt. Lề phải để nó luôn đứng riêng hàng. */
+  @container cv-cot (max-width: 519px) {
+    .cv-dau:has(> .o-cn) { flex-wrap: wrap; }
+    .cv-dau:has(> .o-cn) > h1 { flex: 0 1 auto; max-width: calc(100% - 40px); }
+    .cv-dau > .o-cn { order: 3; margin-right: 45%; }
   }
   @container cv-cot (max-width: 420px) {
     .cv-dau { gap: 6px 8px; flex-wrap: wrap; }

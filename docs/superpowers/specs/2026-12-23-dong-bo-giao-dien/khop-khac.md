@@ -133,6 +133,36 @@ Phần css tăng là lớp `.hs-` của Hồ sơ HV mới (khoảng 40 KB); ch�
 | Hồ sơ HV, nút Ghi chú (N412, mockup v66; thay dòng Ghi chú của N407 ⑤) | cạnh Liên hệ, trống thì "+ Ghi chú". Bấm mở hộp gõ được ngay; Lưu xong hộp còn mở, có Hoàn tác; chữ chưa lưu thì bấm ngoài hay Esc không đóng. Chỉ TVV, Lead TVV ở chi nhánh của HV thấy và sửa; máy chủ không gửi Ghi chú cho vai khác, cả trong Lịch sử |
 | Dòng vi phạm đang mở (N412): Trao đổi với PH, Xử lý vi phạm, Sửa vi phạm | mô tả ngay dưới tên lỗi, cùng mép trái, bỏ nhãn "Mô tả" và hàng ngày · người lặp lại; giờ ghi hiện khi rê vào ngày |
 | Panel việc SOS, bảng điểm (chủ SP 24/12: "phần ovr cần rõ hơn là thiếu bao nhiêu điểm so với kỳ vọng lúc đó") | ô Overall ghi điểm, số thiếu và "Kỳ vọng x" của chính lượt thi; số lấy từ bước "Máy báo SOS" của Tuyến đã tải, không thêm request, không sửa máy chủ. Chữ Mô tả ghi điểm khác điểm của lượt thì không ghi phần thiếu |
+| Đầu trang Công việc khi mở panel (Đợt 25c gộp với nhánh) | tên trang luôn đủ chữ, cột mục mở hay thu, từ 1280. Không đủ chỗ thì ô chi nhánh xuống hàng hai; người không có ô chi nhánh giữ một hàng |
 | Công việc mỗi HV một dòng, hộp báo giao việc, Cuối khoá có Hoàn tác | của main; góc bo và khung chờ về hệ chung |
 
 **BỎ có chủ ý:** hộp xác nhận PA hàng loạt (`LoXacNhan`, main đã bỏ ở Đợt 16b), css `.chv-day-*`, `.lo-kn`, dòng hạn trong `DauHoSo` cũ (đã có ở Cần chú ý). Mọi thao tác khác giữ.
+
+**Phép kiểm đã nới:** `prNenTypoMau` K-CHU-1 cho mô tả vi phạm (`.vp-mo`) cỡ 15 theo mockup v66.
+
+### Máy kiểm sau khi kéo main (24/12)
+
+`kiem.mjs` trên mọi tệp web của nhánh: 116 "phải sửa" (42 mục của N412 nằm trong đó). Chạy cùng lệnh trên bản chính: 126. So từng chỗ: 108 có sẵn ở bản chính, 8 của nhánh.
+
+**8 mục của nhánh**
+
+| Chỗ | Kết quả |
+|---|---|
+| Nút lùi / tới ở Hồ sơ HV lúc bị khoá (`.hs-lui`) | sửa: con trỏ thành dấu cấm như nút khác |
+| Hai hình ở `BieuTuong.tsx` | báo nhầm: hàm `khung()` đã khai `aria-hidden` |
+| Ô điểm Hồ sơ HV (`.hs-tk-o`) | báo nhầm: viền bàn phím chung ở `:focus-visible` vẫn có |
+| `.hs-g-chuyen` viền 9 px | báo nhầm: hình tam giác vẽ bằng viền |
+| `CanChuY`, `DongViPham`, `DongYtHv` chỗ bấm không phải nút | báo nhầm: thẻ bọc chặn sự kiện; ngày bấm được là phụ, tên lỗi cạnh đó là nút thật; dòng đã có `role`, `tabIndex`, Enter và Space |
+
+**108 mục có sẵn, theo nhóm (giữ)**
+
+| Nhóm | Số | Lý do |
+|---|---|---|
+| Dấu ⚠, ↔, ☑, 🔒 trong chữ | 35 | cách ghi chung cả app, luôn có chữ đi kèm |
+| Sọc trái 2–3 px | 18 | đánh dấu dòng đang chọn, đang mở, lời trích |
+| Hình thiếu `aria-hidden` | 15 | báo nhầm, như trên |
+| Mất viền focus trên cùng dòng | 14 | hộp chỉ nhận focus bằng code (`tabIndex={-1}`) |
+| Khoá chỉ bằng độ mờ, focus chỉ bằng viền | 12 | nút có `disabled` thật; viền bàn phím chung hoặc vòng sáng ở luật khác |
+| Chỗ bấm không phải nút | 6 | nền mờ đóng hộp, dòng có nút thật bên trong, ô đã có Enter và Space |
+| `overflow-x`, `100vw` | 4 | khoá cuộn khi panel mở; hộp nổi đã trừ lề |
+| Lẻ: `left` ở công tắc, hai `sticky`, giãn chữ, phông biểu tượng | 4 | công tắc 16 px; các `sticky` ở màn khác nhau; phông chỉ cho ký hiệu |
