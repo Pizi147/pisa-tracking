@@ -143,3 +143,5 @@
 .lop-b-goc .sos { font-size: 14px; }
 .lop-b-hop > .h3 { margin-bottom: 10px; }
 .lop-b-goc .gon .lb-tich { grid-row: 1; } .lop-b-goc .gon .lb-d2 { display: none; }
+.lop-b-goc .lb-tich ~ .lb-t1 .lb-d2 { white-space: normal; }
+.lop-b-hop .lb-gt { display: grid; }
