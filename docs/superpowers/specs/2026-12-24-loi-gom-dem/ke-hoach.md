@@ -58,6 +58,9 @@ Nhỏ, làm cùng 24b, trừ dòng ghi "máy chủ".
 | 26 | Dòng nhắc giao được (Khai bậc, Kỳ vọng, năm dòng MT): người được giao tự thêm mình vào Theo dõi thì hết giao vẫn đọc được việc (máy chủ, 22d thấy) | 22d | dùng lại cờ `nhoGiao` cho nhánh dòng nhắc trong `viecCua` (`worklist/theoDoiViec.ts`); làm sau khi 22d vào main |
 | 27 | Hộp xem trước khi Lưu phân công đếm Case theo cách cũ, số có thể khác tin nhận lớp (đợt cuối) | 24d | dùng chung cách đếm của tin nhận lớp |
 | 28 | Dòng Chuyển lớp có hai tuần vào hiện "W3 SEP · vào , W4 SEP" (đợt cuối) | 24c | `DanhSachViec.tsx` |
+| 29 | Tìm tên HV ở Công việc chưa ra dòng Chuyển lớp của BPXL (đợt cuối) | 24b | dòng dựng ở `worklist/giaoViec.ts`: thêm `tenHv` cho `khopTimViec` |
+| 30 | Hộp Lưu phân công: tên việc "Chuyển lớp · Đổi GV" xuống hai dòng vì cột hẹp (đợt cuối) | 24b | độ rộng cột |
+| 31 | `OBaoPh`, `BaoPhDu` không còn nơi dùng (đợt cuối) | 24b | gỡ ở `yThuc/BangLan.tsx` |
 
 Theo dõi, chưa phải lỗi: một phiên cloud gặp `SQLITE_INTERRUPT` một lần khi chạy hai sqld cùng lúc, ở cách lưu CŨ, chạy lại không gặp. Log bản thật có dòng này thì xem tiếp.
 
@@ -86,7 +89,7 @@ Lời luật đầy đủ: `grep -n "^| N401 " plan.md`. Số là số mục ở
 
 Mục ⑤ ⑭ ⑮: giữ như nay. Mục ⑬: đã làm ở Đợt 16c theo câu chủ SP trả lời riêng (hiện cả việc đã xong); Quá hạn và Khẩn cấp chỉ hiện việc chưa xong (N403, phiên 16b).
 
-Phiên: 24a XONG (#3361) · 24d XONG (#3368; máy chủ: mục 6, 16, 17, 21 phần "Sắp nhận", 22, 24, 25) · 22d XONG (#3365): mục 18, 19, 21 phần SĐT · 24c XONG (#3369): chuông và quyền · 24b (giao diện + mục 26, `cloud/dot-24b`, giao 06:15, nền `06fa97230`).
+Phiên: 24a XONG (#3361) · 24d XONG (#3368; máy chủ: mục 6, 16, 17, 21 phần "Sắp nhận", 22, 24, 25) · 22d XONG (#3365): mục 18, 19, 21 phần SĐT · 24c XONG (#3369): chuông và quyền · 24b XONG (#3373): giao diện + mục 26; mục 8, 10 đã hết nhờ 24a.
 
 
 ## PTA cho sửa thêm tệp (24/12)
