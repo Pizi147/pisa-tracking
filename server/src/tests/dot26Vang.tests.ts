@@ -1,8 +1,12 @@
 /**
  * PHÉP KIỂM ĐỢT 26 (N410, mockup `thiet-ke/v65/ghi-vang.html`) — ghi vắng bằng dấu "-":
  *  V1 `vangSeRa` nói trước ĐÚNG kết quả ghi thật; máy chủ gắn `vangRa` cho người ghi được, không cho người chỉ xem · `oVang` ô trống ở tuần mới.
+ *  V2 Ô lớp thường: gõ / xoá ra lệnh gì (`lenhDau`), ô tuần khác, các số "còn trống" khớp nhau; web vẽ theo `oVang`, nút nổi `NutVangNoi`.
  * Mỗi ca dựng trạng thái bằng hàm máy chủ thật trong một giao dịch rồi cuộn lại.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { YThucTestKit } from './yThuc.tests.ts';
 import { LUOT_LO_TRINH_CUOI_SQL } from '../students/tamDung.ts';
 
@@ -42,6 +46,38 @@ export async function runDot26VangTests(t: YThucTestKit) {
     const noi = { movedFromStart: W1S, weekStart: W2S };
     assert(o({ ...noi, tuanXem: W1S }) === JSON.stringify({ hienDau: true, duoi: { chieu: 'den', tuan: W2S } }), 'nối, xem W+1');
     assert(o({ ...noi, tuanXem: W2S }) === JSON.stringify({ hienDau: false, duoi: { chieu: 'tu', tuan: W1S } }), 'nối, xem W+2');
+    /* Dời tay về đúng tuần có dấu (lớp thường giữ dấu): "-" nhưng không "→" chính tuần đó. */
+    assert(o({ weekStart: WS, tuanXem: WS }) === JSON.stringify({ hienDau: true, duoi: null }), `dời về tuần có dấu ${o({ weekStart: WS, tuanXem: WS })}`);
+  });
+
+  check('D26-2a · lenhDau: ô trống ở tuần mới, xoá trống không ra lệnh gỡ; "-" lần đầu / vắng tiếp là ghi; đã dời mà tuần mới chưa tới thì thôi; tuần có dấu xoá "-" là gỡ', () => {
+    const l = (o: object) => d.lenhDau({ chu: '', hienDau: false, daDoi: false, chuaToiTuan: false, goLai: true, ...o });
+    const ca: Array<[string, object, unknown]> = [
+      ['ô chưa vắng, xoá trống', {}, null],
+      ['ô chưa vắng, gõ "-"', { chu: '-' }, 'ghi'],
+      ['ô chưa vắng, chưa tới tuần: báo trước', { chu: '-', chuaToiTuan: true }, 'ghi'],
+      ['tuần mới, xoá trống', { daDoi: true }, null],
+      ['tuần mới, gõ "-"', { daDoi: true, chu: '-' }, 'ghi'],
+      ['tuần mới chưa tới, gõ "-"', { daDoi: true, chu: '-', chuaToiTuan: true }, 'thoi'],
+      ['tuần có dấu, xoá "-"', { daDoi: true, hienDau: true, chuaToiTuan: true }, 'go'],
+      ['tuần có dấu, "-" không gõ lại', { daDoi: true, hienDau: true, chu: '-', goLai: false }, 'thoi'],
+      ['không dự thi, xoá "-"', { hienDau: true }, 'go'],
+      ['gõ số', { daDoi: true, chu: '30' }, null],
+    ];
+    for (const [ten, vao, ra] of ca) assert(l(vao) === ra, `${ten}: ${l(vao)}`);
+  });
+
+  check('D26-2b · web: ô lớp thường vẽ theo oVang, ra lệnh theo lenhDau; nút nổi giữ con trỏ, ngoài thứ tự Tab; lưới và màn một kỹ năng đếm "đã nhập" / ô tuần khác đúng', () => {
+    const doc = (f: string) => fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..'), f), 'utf8').replace(/\r\n/g, '\n');
+    const se = doc('web/src/modules/fasttrack/ScoreEntry.tsx'), lt = doc('web/src/modules/cham/LuoiThuong.tsx'), mk = doc('web/src/modules/cham/MotKyNang.tsx');
+    const nut = doc('web/src/modules/fasttrack/NutVangNoi.tsx');
+    assert(/oVang\(/.test(lt) && /lenhDau\(/.test(se) && !/cell\.dau \?\? cell\.tuanDoiTu/.test(se), 'ô vẽ theo oVang, lệnh theo lenhDau');
+    assert(/tabIndex=\{-1\}/.test(nut) && /onMouseDown=\{\(e\) => e\.preventDefault\(\)\}/.test(nut) && /chuNutVang\(/.test(nut) && /<NutVangNoi/.test(se), 'nút nổi');
+    assert(/oTrongTuanThuong\(/.test(lt), '"Còn trống" của lưới đi qua oTrongTuanThuong');
+    assert(/cell\.diem === null && !cell\.dau\)/.test(lt), 'ô của tuần khác tính cả HV vắng đã dời sang tuần thứ ba');
+    assert(/daNhap: rs\.filter\(\(r\) => ketQuaCua\(r, k\)\?\.score != null \|\| !!lichCua\(r, k\)\?\.khongDuThi\)/.test(mk), 'lớp thường: chỉ "không dự thi" là xong');
+    /* Fast Track giữ nguyên: "-" ở lượt MT là xong ở tuần đó. */
+    assert(/daNhap: cs\.filter\(\(c\) => c\.band !== null \|\| !!c\.noShow\)/.test(mk), 'Fast Track không đổi');
   });
   if (!conn) return;
 
@@ -51,6 +87,9 @@ export async function runDot26VangTests(t: YThucTestKit) {
   const ss: any = await import('../fasttrack/skillSchedule.ts');
   const kh: any = await import('../keHoach/keHoachTest.ts');
   const week: any = await import('../platform/week.ts');
+  const cham: any = await import('../cham/canCham.ts');
+  const dcfg: any = await import('../demoConfig.ts');
+  const debt: any = await import('../worklist/scoreDebt.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
@@ -189,5 +228,53 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(oThuong(QL, b.aid, 'writing', BU).vangRa?.tuanMoi === W2S, 'tới tuần mới thì vắng tiếp được');
     absence.huyDiemKn(QL, a, 'listening', true, null, TRONG);
     assert(!('vangRa' in oMock(QL, a, 'listening', TRONG)) && !('vangRa' in oKh(QL, false, luotMt.student_id, 'listening', TRONG)), 'đã huỷ');
+  }));
+
+  check('D26-2c · vắng W, dời W+1: tuần mới là ô trống (xoá trống không gỡ vắng, tuần môn và dòng điểm đứng yên), xem W+2 là ô của tuần khác; Lịch Test = Còn trống = Chỉ ô còn trống = bài chờ chấm', () => thu(() => {
+    luotSach();   // dọn lịch các tuần dựng ca
+    const b = baiThuong();
+    regular.reportRegularNoShow(QL, b.aid, 'listening', true, TRONG);
+    for (const s of ['reading', 'writing', 'speaking']) regular.saveRegularScore(QL, b.aid, s, { score: 30, total: 40 }, TRONG);
+    /* `regularSheet` lấy tiến độ môn theo ngày của máy, không theo `today` truyền vào. */
+    const toi = (today: string) => { dcfg.setConfig('demo_date', today); xoaNho(); };
+    const o = (tuanXem: string, today: string) => {
+      toi(today);
+      const s = oThuong(QL, b.aid, 'listening', today);
+      return { s, v: d.oVang({ noShow: s.noShow, khongDuThi: s.khongDuThi, movedFromStart: s.movedFromStart, weekStart: s.weekStart, tuanXem }) };
+    };
+    const lenh = (tuanXem: string, today: string, chu: string) => {
+      const { s, v } = o(tuanXem, today);
+      return d.lenhDau({ chu, hienDau: v.hienDau, daDoi: s.noShow && !s.khongDuThi, chuaToiTuan: s.progress === 'upcoming', goLai: true });
+    };
+    const dong = () => JSON.stringify([ky(b.aid, 'listening').week_start, one(`SELECT no_show_period_id, raw_score FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`, b.aid)]);
+    const truoc = dong();
+    assert(!o(W1S, BU).v.hienDau && lenh(W1S, BU, '') === null && lenh(W1S, BU, '-') === 'ghi', `tuần mới ${JSON.stringify([o(W1S, BU), lenh(W1S, BU, ''), lenh(W1S, BU, '-')])}`);
+    assert(o(WS, BU).v.hienDau && lenh(WS, BU, '') === 'go', 'tuần cũ');
+    assert(!o(W2S, BU).v.hienDau && o(W2S, BU).s.weekStart === W1S, 'xem tuần thứ ba: ô của tuần khác');
+    assert(dong() === truoc && ky(b.aid, 'listening').week_start === W1S, 'không lệnh thì không đổi gì');
+
+    /* Bốn chỗ đếm cùng một số ở mỗi tuần. */
+    const so = (tuan: string, tuanId: number, today: string) => {
+      toi(today);
+      const lich = (cham.lichTest(QL, tuanId, null, today, { classId: FOU }).lop as any[]).filter((x) => x.classId === FOU).reduce((n, x) => n + x.conBai, 0);
+      xoaNho();
+      const rows = regular.regularSheet(QL, FOU, undefined, today).rows as any[];
+      const cua = (r: any) => r.skillSchedule.filter((s: any) => d.oTrongTuanThuong(s, r.result.skills.find((x: any) => x.skill === s.skill)?.score ?? null, tuan)).length;
+      const luoi = rows.reduce((n, r) => n + cua(r), 0);
+      const h = rows.find((r) => r.attemptId === b.aid);
+      const no = debt.scoreDebtCells(QL, today, null, [FOU]).filter((c: any) => c.attemptId === b.aid).length;
+      return { lich, luoi, oHv: cua(h), hang: d.hangThuongConTrong(h), no };
+    };
+    const w1 = so(W1S, W1, BU);
+    assert(w1.lich === 1 && w1.luoi === 1 && w1.oHv === 1 && w1.hang === true && w1.no === 1, `tuần mới ${JSON.stringify(w1)}`);
+    assert(so(WS, W, BU).lich === 0 && so(WS, W, BU).luoi === 0, `tuần cũ ${JSON.stringify(so(WS, W, BU))}`);
+    regular.reportRegularNoShow(QL, b.aid, 'listening', true, BU);   // vắng tiếp: W+1 hết ô trống, W+2 chưa tới
+    const w1b = so(W1S, W1, BU);
+    assert(w1b.lich === 0 && w1b.luoi === 0 && w1b.hang === false && w1b.no === 0, `vắng tiếp ${JSON.stringify(w1b)}`);
+    const w2 = so(W2S, W2, QUA);
+    assert(w2.lich === 1 && w2.luoi === 1 && w2.hang === true && w2.no === 1, `tới W+2 ${JSON.stringify(w2)}`);
+    regular.saveRegularScore(QL, b.aid, 'listening', { score: 20, total: 40 }, QUA);
+    const xong = so(W2S, W2, QUA);
+    assert(xong.lich === 0 && xong.luoi === 0 && xong.hang === false && xong.no === 0, `có điểm ${JSON.stringify(xong)}`);
   }));
 }

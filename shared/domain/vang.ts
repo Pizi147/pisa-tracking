@@ -90,7 +90,17 @@ export function oVang(o: { noShow: boolean; khongDuThi: boolean; movedFromStart:
   if (o.khongDuThi) return { hienDau: true, duoi: null };
   if (!o.noShow || !o.movedFromStart) return { hienDau: false, duoi: null };
   if (o.tuanXem !== o.movedFromStart) return { hienDau: false, duoi: { chieu: 'tu', tuan: o.movedFromStart } };
-  return { hienDau: true, duoi: o.weekStart ? { chieu: 'den', tuan: o.weekStart } : null };
+  return { hienDau: true, duoi: o.weekStart && o.weekStart !== o.movedFromStart ? { chieu: 'den', tuan: o.weekStart } : null };
+}
+
+/**
+ * ĐỢT 26 — chữ trong ô số câu đúng ra lệnh gì về dấu "-": `ghi` · `go` (bỏ vắng) · `thoi` (bỏ bản nháp, không gửi) · null (đi đường nhập điểm).
+ * `hienDau` = ô đang hiện "-"; `daDoi` = môn đã dời vì vắng (dù ô ở tuần mới đang trống); `goLai` = người dùng vừa gõ thật.
+ * Ô trống ở tuần mới mà xoá trống → null: không bao giờ gỡ vắng từ một ô không hiện "-".
+ */
+export function lenhDau(o: { chu: string; hienDau: boolean; daDoi: boolean; chuaToiTuan: boolean; goLai: boolean }): 'ghi' | 'go' | 'thoi' | null {
+  if (o.chu === '-') return (o.hienDau && !o.goLai) || (o.daDoi && o.chuaToiTuan) ? 'thoi' : 'ghi';
+  return o.chu === '' && o.hienDau ? 'go' : null;
 }
 
 /**

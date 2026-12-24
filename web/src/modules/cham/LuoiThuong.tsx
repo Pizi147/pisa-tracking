@@ -20,7 +20,7 @@ import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
 import { HangLuoiCtx, ODiemThuong, duongLopLuu, laGiuDiem, laTuChoi, thamSoHang, type SaveOpts } from '../fasttrack/ScoreEntry.tsx';
 import { caseStatusLabel } from '../../lib/format.ts';
 import {
-  CHU_THAO_TAC, CHUONG_TRINH_KHONG_CHIA_MON, HOAN_TAC_VANG_MS, duongDotTest, duongHoSoHocVien, nhanBai, nhanGoiY, ketQuaThuong, ngay, tenMon, tenMonNgan, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
+  CHU_THAO_TAC, CHUONG_TRINH_KHONG_CHIA_MON, HOAN_TAC_VANG_MS, chuDoiVang, duongDotTest, duongHoSoHocVien, mondayOfDate, nhanBai, nhanGoiY, ketQuaThuong, ngay, oTrongTuanThuong, oVang, tenMon, tenMonNgan, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
   type AttemptKind, type ThaoTac, type VangRa,
 } from '@shared/domain/index.ts';
 import { MenuDong } from '../../ui/MenuDong.tsx';
@@ -118,13 +118,19 @@ export const ketQuaCua = (r: Row, k: string) => r.result.skills.find((x) => x.sk
  * MỘT Ô CỦA DÒNG — dữ liệu cho `ODiemThuong`, dùng chung cho lưới và màn điện thoại (MotKyNang) để hai nơi không lệch.
  * `trong` = ô còn phải nhập của người đang xem (cuộn tới em đầu tiên chưa có điểm, Q12). `dung` = môn vắng / đã huỷ phần
  * thi mà chưa có điểm: không là việc; `chuDung` ghi trạng thái (NHAP-DIEM-b: người nhập được ô vẫn có ô nhập).
+ * Đợt 26 (N410): môn vắng vẽ theo `oVang` — tuần có dấu là "-", tuần mới là ô trống. Màn không theo tuần nào (`tuanXem` trống): ô chưa điểm xem ở
+ * tuần này, ô có điểm xem ở chính tuần thi của nó.
  */
-export function oThuong(r: Row, k: string, homNay: string) {
+export function oThuong(r: Row, k: string, homNay: string, tuanXem: string | null = null) {
   const s = lichCua(r, k);
   const kq = ketQuaCua(r, k);
   const canEdit = s?.canEdit ?? false;
   const diem = kq?.score ?? null;
-  const trong = canEdit && diem === null && s?.progress !== 'upcoming'
+  const v = oVang({ noShow: !!s?.noShow, khongDuThi: !!s?.khongDuThi, movedFromStart: s?.movedFromStart ?? null, weekStart: s?.weekStart ?? null,
+    tuanXem: tuanXem ?? (diem !== null && s?.weekStart ? s.weekStart : mondayOfDate(homNay)) });
+  /* Điểm của chính tuần có dấu (dời tay về đó) thắng dấu "-". */
+  const dau = v.hienDau && !(diem !== null && s?.weekStart === s?.movedFromStart);
+  const trong = canEdit && diem === null && !dau && s?.progress !== 'upcoming'
     && s?.progress !== 'cancelled' && s?.progress !== 'absent' && !s?.khongDuThi;
   const dung = diem === null && (s?.progress === 'absent' || s?.progress === 'cancelled');
   const chuDung = !dung ? null : s!.progress === 'absent' ? t('Đã vắng') : t('Đã huỷ');
@@ -132,7 +138,10 @@ export function oThuong(r: Row, k: string, homNay: string) {
   const quaHan = diem === null && s?.overdue && s.deadline ? t('Quá hạn {ngay}', { ngay: ngay(s.deadline, homNay) }) : null;
   const cell = {
     diem, tong: kq?.total ?? null,
-    dau: !!s?.noShow,
+    dau,
+    vang: !v.duoi || (diem !== null && !dau) ? null : v.duoi.chieu === 'tu' ? chuDoiVang(v.duoi.tuan, homNay) : `→ ${tuanLich(v.duoi.tuan, homNay)}`,
+    vangRa: s?.vangRa,
+    oTuanCu: dau && diem !== null,
     khongDuThi: !!s?.khongDuThi,
     goDau: !!s?.goDau,
     tuanDoiTu: s?.noShow ? (s.movedFromStart ? tuanLich(s.movedFromStart, homNay) : t('tuần cũ')) : null,
@@ -294,7 +303,7 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
 
 /**
  * `tuanDangXem` (Lịch Test, PR-UX1 Q10): ô chưa có điểm của môn thi tuần khác → chữ mờ `W4 SEP`, không ô nhập — chưa
- * phải việc của tuần đang xem. Môn mang "-" giữ nguyên ô (có `→ tuần mới`).
+ * phải việc của tuần đang xem. Ô "-" ở đúng tuần vắng giữ nguyên (có `→ tuần mới`).
  */
 export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem = null, anNutTao = false, gon = false, conCho = '' }: {
   data: ThuongSheet; onReload: () => void; kn?: string | null; hv?: number | null; tuanDangXem?: string | null;
@@ -324,7 +333,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
      "Kết quả dưới tên" (G1-11 `gon`); em còn ô trống lên trên, "Đã có điểm · n em" là dòng gập trong CÙNG lưới. Nhóm chốt lúc mở lưới. */
   const trongPanel = useContext(OTrongPanel) && !gon;
   const chiTrong = useContext(ChiOTrongContext);
-  const conOTrong = (r: Row) => skills.some((k) => { const o = oThuong(r, k, data.today); return o.canEdit && o.trong; });
+  const conOTrong = (r: Row) => skills.some((k) => { const o = oThuong(r, k, data.today, tuanDangXem); return o.canEdit && o.trong; });
   const [xongLucMo] = useState(() => new Set(data.rows.filter((r) => !conOTrong(r)).map((r) => r.attemptId)));
   const [moXong, setMoXong] = useState(true);
   /* PANEL-GON (PTA rà #2072): hạn chấm hay gặp nhất của từng môn = hạn ở đầu panel — ô có đúng hạn đó không lặp dòng "Quá hạn …" dưới ô. */
@@ -427,11 +436,11 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
   );
 
   /* SUA-UI #19 (chủ SP 25/11): Lịch Test tuần chỉ hiện em có ÍT NHẤT MỘT môn thi đúng tuần đang xem (hoặc dấu "-" dời từ tuần này); em thi cả bộ ở tuần khác không hiện. */
-  const hienTuan = (r: Row) => !tuanDangXem || data.programme.skills.some((k) => { const w = oThuong(r, k, data.today).s; return w?.weekStart === tuanDangXem || w?.movedFromStart === tuanDangXem; });
-  /* Lịch Test › "Còn trống" (chủ SP 26/11): chỉ em có môn thi ĐÚNG tuần đang xem mà chưa có điểm (không xét quyền sửa; "-" / vắng / huỷ không tính). */
+  const hienTuan = (r: Row) => !tuanDangXem || data.programme.skills.some((k) => { const w = lichCua(r, k); return w?.weekStart === tuanDangXem || w?.movedFromStart === tuanDangXem; });
+  /* Lịch Test › "Còn trống" (chủ SP 26/11): chỉ em có môn thi ĐÚNG tuần đang xem mà chưa có điểm (không xét quyền sửa; không dự thi / vắng / huỷ không tính; môn vắng đã dời tới tuần này thì tính, N410). */
   const trongTuan = (r: Row) => skills.some((k) => {
     const s = lichCua(r, k);
-    return !!tuanDangXem && s?.weekStart === tuanDangXem && !s.noShow && !s.khongDuThi && s.progress !== 'cancelled' && s.progress !== 'absent' && (ketQuaCua(r, k)?.score ?? null) === null;
+    return !!s && oTrongTuanThuong(s, ketQuaCua(r, k)?.score ?? null, tuanDangXem);
   });
   const dsHien = data.rows.filter(hienTuan).filter((r) => !chiTrong || trongTuan(r));
   const dsThieu = dsHien.filter((r) => !xongLucMo.has(r.attemptId));
@@ -568,12 +577,12 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
         )}
       </OBang>
       {sheet.programme.skills.map((k, ci) => {
-        const { s, canEdit, trong, dung, chuDung, quaHan, cell } = oThuong(row, k, homNay);
+        const { s, canEdit, trong, dung, chuDung, quaHan, cell } = oThuong(row, k, homNay, tuanDangXem);
         /*
          * MÔN VẮNG / ĐÃ HUỶ PHẦN THI mà chưa có điểm: không phải một ô trống chờ nhập (không vào việc) — NHAP-DIEM-b: người nhập được ô vẫn có ô
          * nhập (gõ điểm = em đã làm bài), trạng thái ghi dưới ô; người chỉ xem thấy chữ trạng thái.
          */
-        if (tuanDangXem && s?.weekStart && s.weekStart !== tuanDangXem && cell.diem === null && !s.noShow) {
+        if (tuanDangXem && s?.weekStart && s.weekStart !== tuanDangXem && cell.diem === null && !cell.dau) {
           return (
             <OBang key={k} c={cc[k]} className="group relative text-slate-500" data-kn={k} tabIndex={0}
               title={t('{tenMon}: làm bài tuần {tuanLich}', { tenMon: tenMon(sheet.programme.code, k), tuanLich: tuanLich(s.weekStart, homNay) })}>
@@ -612,7 +621,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
         const oDiem = (
           <ODiemThuong
             /* PR-BV (L2): đang xem đúng tuần có dấu "-" mà tuần mới đã có điểm — ô hiện "-" để gỡ được. */
-            cell={{ ...cell, oTuanCu: !!tuanDangXem && s?.movedFromStart === tuanDangXem }}
+            cell={cell}
             tongCot={tongCot(k)}
             /* C9: ô tổng trống hiện sẵn tổng chung của cột (chưa là bản nháp) — gõ số câu đúng là lưu kèm tổng đó. */
             tongLaySan={tongCot(k) !== null}
@@ -659,7 +668,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
                 title={t('{tenMon}: hạn chấm {ngay} đã qua', { tenMon: tenMon(sheet.programme.code, k), ngay: ngay(s!.deadline, homNay) })}>{quaHan}</div>
             )}
             {/* SUA-UI #19 (chủ SP 25/11): Lịch Test theo tuần — ô ĐÃ CÓ ĐIỂM của môn thi tuần KHÁC tuần đang xem: dòng nhỏ ghi tuần thi của môn (đã / sẽ làm vào tuần nào). */}
-            {tuanDangXem && s?.weekStart && s.weekStart !== tuanDangXem && cell.diem !== null && !s.noShow && (
+            {tuanDangXem && s?.weekStart && s.weekStart !== tuanDangXem && cell.diem !== null && !cell.dau && (
               <div className={`mt-px whitespace-nowrap text-center text-xs italic leading-4 tabular-nums text-faint ${gon ? '' : 'pr-8'}`} data-phu-odiem=""
                 title={t('{tenMon}: làm bài tuần {tuanLich}', { tenMon: tenMon(sheet.programme.code, k), tuanLich: tuanLich(s.weekStart, homNay) })}>{tuanLich(s.weekStart, homNay)}</div>
             )}

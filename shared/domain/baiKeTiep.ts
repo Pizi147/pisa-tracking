@@ -20,6 +20,12 @@ export const conThieuFt = (c: ODiemConThieu) =>
 export const oTrongTuanFt = (c: Omit<ODiemConThieu, 'canEdit'> & { weekStart?: string | null }, tuan: string | null | undefined) =>
   !!tuan && c.weekStart === tuan && c.required && c.band === null && !c.noShow && c.progress !== 'cancelled' && c.progress !== 'absent';
 
+/** Như trên cho LỚP THƯỜNG (N410): môn vắng đã dời tới tuần này vẫn là ô trống; "-" còn nằm ở chính tuần thi thì không. */
+export const oTrongTuanThuong = (s: { weekStart: string | null; progress: string; noShow: boolean; movedFromStart: string | null; khongDuThi?: boolean },
+  diem: number | null, tuan: string | null | undefined) =>
+  !!tuan && s.weekStart === tuan && diem === null && !s.khongDuThi && !(s.noShow && s.movedFromStart === s.weekStart)
+  && s.progress !== 'cancelled' && s.progress !== 'absent';
+
 /** `khoa` = attemptId (lưới) hoặc id dòng (Speaking chéo). */
 export type ViTriO = { khoa: number; kyNang: string };
 
