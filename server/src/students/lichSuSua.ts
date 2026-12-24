@@ -1,5 +1,5 @@
 import { db } from '../db.ts';
-import { can, vaiPhVoiEm, type Principal } from '../permissions.ts';
+import { can, vaiPhVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { NHAN_SAU_THI, coONhapLienHe, kyThiCuaChuongTrinh, nhanHanhDongNhatKy, PERMISSIONS, STUDENT_STATUS_LABEL, tuanLich, type LuaChonSauThi, tenRoute } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -83,6 +83,7 @@ export function lichSuSua(p: Principal, studentId: number, q: { loai?: string; t
   if (!conn.prepare('SELECT 1 FROM students WHERE id = ?').get(studentId)) throw notFound('Không tìm thấy học viên');
   if (!xemLichSuHv(p, studentId)) throw forbidden('Chỉ Head, GVCN, Tư vấn viên và CX của HV xem được lịch sử sửa.');
   const anPh = !xemPhCuaEm(p, studentId);   // PR-27 A1: GVCN xem lịch sử nhưng không xem PH
+  const anGhiChu = !xemGhiChuHv(p, studentId);   // N412 a7
   const loai = q.loai || null;
   if (loai && !['thong-tin', 'target', 'trang-thai'].includes(loai)) throw badRequest('Bộ lọc không hợp lệ.');
 
@@ -130,12 +131,14 @@ export function lichSuSua(p: Principal, studentId: number, q: { loai?: string; t
     id: k.id, luc: k.luc, nguoi: k.nguoi, nguon: k.nguon,
     truong: [...k.doi].sort((x, y) => THU_TU.indexOf(x[0]) - THU_TU.indexOf(y[0]))
       .map(([c, [cu, moi]]) => ({ ten: TRUONG[c][0], cu: hien(c, cu, ten, k.ct), moi: hien(c, moi, ten, k.ct) }))
-      .filter((x) => x.cu !== x.moi && !(anPh && TEN_TRUONG_PH.has(x.ten)))
+      .filter((x) => x.cu !== x.moi && !(anPh && TEN_TRUONG_PH.has(x.ten)) && !(anGhiChu && x.ten === TEN_GHI_CHU))
       .filter((x, i, ds) => ds.findIndex((y) => y.ten === x.ten) === i),   // tuần thi + tháng thi cùng đổi (cùng tên) → giữ tuần
   })).filter((d) => d.truong.length);
   return { dong, tiep };
 }
 
+/** N412 a7: Ghi chú của HV — chỉ người qua `xemGhiChuHv` thấy trong lịch sử. */
+export const TEN_GHI_CHU = TRUONG.note[0];
 /** PR-27 A1: trường PH trong lịch sử sửa (tên hiện) + ai xem được — cùng luật `locLienHe` (`coONhapLienHe` theo vai ở chi nhánh em). */
 export const TEN_TRUONG_PH: ReadonlySet<string> = new Set(['parent_name', 'parent_relation', 'parent_phone'].map((c) => TRUONG[c][0]));
 export const xemPhCuaEm = (p: Principal, studentId: number): boolean => coONhapLienHe(vaiPhVoiEm(p, studentId));

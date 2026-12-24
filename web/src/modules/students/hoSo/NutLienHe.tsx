@@ -6,6 +6,9 @@ import { HopNeo } from '../../../ui/HopNeo.tsx';
 import { useToast } from '../../../ui/Toast.tsx';
 import type { BaoPhLan, YThucHocVien } from '../../yThuc/kieu.ts';
 
+/** Nút chữ ở cuối dòng thông tin đầu hồ sơ (Ghi chú, Liên hệ). */
+export const LOP_NUT_DAU = 'inline-flex min-h-[28px] appearance-none items-center gap-1 rounded border-0 bg-transparent p-0 font-medium text-[color:var(--accent)] hover:underline';
+
 export type BaoGanNhat = { ngay: string; viec: string; ketQua: string | null };
 
 /** Lần báo PH thành công mới nhất, đọc từ `/y-thuc` đã nạp: lần xử lý (báo, báo lại) và tình hình GV báo TVV. */
@@ -35,7 +38,7 @@ export function NutLienHe({ l, ten, email, dob, bao, onSua }: { l: LienHe | null
     ...(dob ? [[t('Ngày sinh'), <span className="tabular-nums">{ngay(dob)}</span>] as [string, ReactNode]] : []),
   ];
   return <>
-    <button ref={neo} type="button" className="inline-flex min-h-[28px] appearance-none items-center gap-1 rounded border-0 bg-transparent p-0 font-medium text-[color:var(--accent)] hover:underline" aria-haspopup="dialog" aria-expanded={mo} onClick={() => setMo(!mo)}>{t('Liên hệ')}<IconGap mo={mo} className="h-3 w-3" /></button>
+    <button ref={neo} type="button" className={LOP_NUT_DAU} aria-haspopup="dialog" aria-expanded={mo} onClick={() => setMo(!mo)}>{t('Liên hệ')}<IconGap mo={mo} className="h-3 w-3" /></button>
     {mo && <HopNeo neo={neo} nhan={t('Liên hệ')} rong={436} onNgoai={() => setMo(false)} lop="hs-lien">
       <dl>{hang.map(([n, g]) => <div key={n}><dt>{n}</dt><dd>{g}</dd></div>)}</dl>
       {onSua && <button type="button" className="btn hs-nut" onClick={() => { setMo(false); onSua(); }}>

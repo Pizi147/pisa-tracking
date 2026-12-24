@@ -10,10 +10,11 @@ import { useBamNgoai } from './useBamNgoai.ts';
  */
 type ViTriHop = { top: number; left: number; xuong: boolean; muiX: number; maxH: number | null; canh: boolean };
 
-export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4', mui = false, children }: {
+export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4', mui = false, phai: moc, children }: {
   neo: RefObject<HTMLElement | null>; nhan: string; rong?: number; onNgoai: () => void;
   /** Lớp thân hộp (mặc định lưới đệm 16 px) — hộp Tuần dạy tự kẻ vạch sát mép (`hop-tuan-day`). */ lop?: string;
-  /** Mũi nhỏ chỉ vào giữa ô neo (mockup v20) — lật theo hướng mở. */ mui?: boolean; children: ReactNode;
+  /** Mũi nhỏ chỉ vào giữa ô neo (mockup v20) — lật theo hướng mở. */ mui?: boolean;
+  /** N412: khối lấy mép phải để canh hộp, khi nút neo không đứng sát mép (nút Ghi chú bên trái Liên hệ). Vắng = theo ô neo. */ phai?: RefObject<HTMLElement | null>; children: ReactNode;
 }) {
   const hop = useRef<HTMLDivElement>(null);
   const viTriDang = useRef<ViTriHop | null>(null);
@@ -43,7 +44,8 @@ export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4',
     const trai = vua ? Math.max(8, the.left + 8) : 8;
     const phai = vua ? Math.min(window.innerWidth, the.right) - 8 : window.innerWidth - 8;
     /* Sát mép phải (nút ở góc phải trang) → mép phải hộp thẳng mép phải nút. */
-    const left = canh ? r.left - cach - rong : Math.max(trai, Math.min(mui ? r.left + r.width / 2 - 70 : r.left, phai - rong, ...(r.left + rong > phai && r.right <= phai ? [r.right - rong] : [])));
+    const mep = moc?.current?.getBoundingClientRect().right ?? r.right;
+    const left = canh ? r.left - cach - rong : Math.max(trai, Math.min(mui ? r.left + r.width / 2 - 70 : r.left, phai - rong, ...(r.left + rong > phai && mep <= phai ? [mep - rong] : [])));
     const muiX = r.left + r.width / 2 - left - 6;
     /* So với vị trí ĐÃ VẼ, không đặt state khi không đổi. Không dùng `setViTri(v => …)`: còn một cập nhật treo ở làn ưu tiên thấp (ResizeObserver / cuộn)
      * thì React tính lại hàng đợi từ trạng thái cũ, hàm luôn trả object MỚI → vẽ lại → effect này gọi lại → "Maximum update depth", trang sập

@@ -139,6 +139,7 @@ export default function StudentDetailPage() {
   /** Ngăn Case (Q9) mở do BẤM trong trang (khối PA, ⋮ …) — mở do URL (`?case=`) đọc thẳng từ `p`. */
   const [openCase, setOpenCase] = useState<OpenCase>(null);
   /* Ngăn Case và thẻ Case trong cột đọc cùng `/cases/:id`: lưu ở ngăn chỉ thay dữ liệu của ngăn → đóng thì thẻ đang mở tải lại (chỉ khi đã lưu). */
+  const oNutDau = useRef<HTMLSpanElement>(null);
   const daLuuCase = useRef(false);
   /* UI-HO-SO-HV-2: Case mở NGAY TRONG cột Case & PA (Việc của tôi, chart) — không có trong cột thì Ngăn Case như cũ. Tuần đang rê ở Tiến độ → chart tô cột. */
   const [moCot, setMoCot] = useState<MoCot | null>(null);
@@ -367,8 +368,12 @@ export default function StudentDetailPage() {
       : t('Đang học, tuần {n}', { n: th.tong ? `${th.tuan}/${th.tong}` : String(th.tuan) });
   const caseMo = new Map<number, number>();
   for (const x of (data.cases ?? []) as { cycleId: number | null; status: string }[]) if (x.cycleId && x.status !== 'done') caseMo.set(x.cycleId, (caseMo.get(x.cycleId) ?? 0) + 1);
-  const nutLienHe = <NutLienHe l={data.lienHe} ten={data.fullName} email={data.email} dob={data.dob} bao={yt ? baoPhGanNhat(yt) : undefined}
-    onSua={data.viewer.coTheSuaThongTin ? () => setViecQuanLy('info') : undefined} />;
+  /* N412: Ghi chú (chỉ TVV, Lead TVV của HV) đứng trái Liên hệ; hộp Ghi chú thẳng mép phải của cả khối. */
+  const nutDau = <span ref={oNutDau} className="inline-flex items-center gap-4">
+    {data.viewer.ghiChu && <GhiChuHv key={data.id} studentId={data.id} note={data.note ?? null} phai={oNutDau} />}
+    <NutLienHe l={data.lienHe} ten={data.fullName} email={data.email} dob={data.dob} bao={yt ? baoPhGanNhat(yt) : undefined}
+      onSua={data.viewer.coTheSuaThongTin ? () => setViecQuanLy('info') : undefined} />
+  </span>;
   const sauDoiLt = () => { reload(); loTrinhs.reload(); };
   const nutTask = (noi: 'dau' | 'noi') => mucTask.length > 0 && (
     <NutTask noi={noi} em={{ id: emHs.id, ten: emHs.ten, lopId: emHs.lopId ?? 0, lop: emHs.lop ?? '', tvv: data.tvv?.ten ?? data.consultantName ?? null }}
@@ -512,15 +517,14 @@ export default function StudentDetailPage() {
           {data.archivedAt && !laCu
             ? <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
               <TomTatLuuTru coDuong={!!cy && !cy.ratio} studentId={data.id} target={cy?.target ?? null} kck={!!cy?.khongCamKet} ketThuc={data.status === 'finished' ? null : data.finishedAt ?? null} onDoi={sauDoiLt} />
-              <span className="ml-auto text-sm">{nutLienHe}</span>
+              <span className="ml-auto text-sm">{nutDau}</span>
             </div>
             : <DongThongTin tt={tt} tvv={data.tvv?.ten ?? data.consultantName} mon={cy?.monHoc ?? null}
               ten={gLt?.suaLt ? <TenLoTrinh d={gLt} onDoi={sauDoiLt} /> : null}
               thoiGian={gLt?.thoiGian ?? (cy?.startedAt ? khoangTuan(cy.startedAt, cy.endedAt ?? null, homNay ?? cy.startedAt) : null)}
               cu={laCu ? { lop: gLt?.lop ?? null, lopId: lopLt, onVe: () => chonLt(null) } : null}
               coDuong={!!cy && !!homNay}
-              yThuc={oYThuc} onYThuc={() => setTab('y-thuc')} phai={nutLienHe} />}
-          <GhiChuHv key={data.id} studentId={data.id} note={data.note ?? null} suaDuoc={!!(data.viewer.canEdit || data.viewer.coTheSuaThem)} />
+              yThuc={oYThuc} onYThuc={() => setTab('y-thuc')} phai={nutDau} />}
           <div className="hs-luoi">
             {cy && homNay && <DuongToiTarget cy={cy} attempts={data.attempts} rows={skillRows} homNay={homNay} cu={laCu} lichHien={tt?.thiDuKien} dotId={p.dot} onMoLuot={moLuot} onChonKn={chonKn}
               lichThi={data.viewer.coTheSuaThongTin ? { cycleId: cy.id, tenHv: data.fullName, onDaLuu: reload } : undefined}

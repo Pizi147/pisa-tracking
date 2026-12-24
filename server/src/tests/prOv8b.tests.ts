@@ -15,6 +15,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
   const cycles: any = await import('../fasttrack/cycles.ts');
   const thiThat: any = await import('../loTrinh/thiThat.ts');
   const profile: any = await import('../students/profile.ts');
+  const { lichSuSua }: any = await import('../students/lichSuSua.ts');
   const mywork: any = await import('../worklist/mywork.ts');
   const { lopHocCua } = await import('../classes/loTrinhTiep.ts');
   const { demoToday } = await import('../demoConfig.ts');
@@ -40,6 +41,8 @@ export async function runPrOv8bTests(t: YThucTestKit) {
   const idTvvKhac = tao([{ role: 'consultant', branches: ['MB'] }]);
   const idCx = tao([{ role: 'cx', branches: [] }]);
   const idAdmin = tao([{ role: 'office_admin', branches: ['CP'] }]);
+  const idLead = tao([{ role: 'lead_consultant', branches: ['CP'] }]), idLeadKhac = tao([{ role: 'lead_consultant', branches: ['MB'] }]);
+  const idKiem = tao([{ role: 'cx', branches: [] }, { role: 'consultant', branches: ['CP'] }]);
 
   /* Em FT Cẩm Phả đang học, lộ trình đang chạy có Target; lớp có GVCN. */
   const em = one(`SELECT e.student_id id, e.class_id lop, cy.id cycleId FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN branches b ON b.id = c.branch_id
@@ -71,21 +74,54 @@ export async function runPrOv8bTests(t: YThucTestKit) {
     }
   });
 
-  check('OV8b-GC · N407 ⑤ dòng Ghi chú đầu hồ sơ: ai mở được hồ sơ đều đọc được chữ; cờ sửa của hồ sơ khớp quyền lưu thật từng vai', () => thu(() => {
+  check('OV8b-GC · N412 Ghi chú của HV: chỉ TVV, Lead TVV ở chi nhánh của HV nhận và lưu được; vai khác không nhận trường `note`, lưu 403', () => thu(() => {
     conn.prepare('UPDATE students SET note = ? WHERE id = ?').run('Chữ thử OV8b', em.id);
     const v = V();
-    const ds: [string, any, boolean][] = [['TVV', v.TVV, true], ['CX', v.CX, true], ['QL', P.cpManager, true], ['Admin', v.Admin, false]];
-    for (const [ten, p, sua] of ds) {
+    const gvcn = one("SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'", em.lop)?.u;
+    const gv = one("SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND is_core = 0 AND status = 'active' AND user_id != ?", em.lop, gvcn)?.u;
+    assert(gvcn && gv, `tiền đề: lớp thiếu GVCN / GV: ${gvcn} ${gv}`);
+    const ds: [string, any, boolean][] = [
+      ['TVV', v.TVV, true], ['Lead TVV', loadPrincipal(idLead), true], ['CX kiêm TVV', loadPrincipal(idKiem), true],
+      ['CX', v.CX, false], ['QL', P.cpManager, false], ['QT', P.admin, false], ['Admin', v.Admin, false], ['GVCN', loadPrincipal(gvcn), false], ['GV', loadPrincipal(gv), false],
+    ];
+    for (const [ten, p, co] of ds) {
       xoaNho();
       const d = profile.studentProfile(p, em.id);
-      assert(d.note === 'Chữ thử OV8b', `${ten} không đọc được Ghi chú: ${d.note}`);
-      const co = !!(d.viewer.canEdit || d.viewer.coTheSuaThem);
-      assert(co === sua, `${ten}: cờ sửa ${co}, phải ${sua}`);
-      const e = loi(() => students.updateStudent(p, em.id, { note: 'Chữ thử OV8b' }));
-      assert(sua ? !e : e?.status === 403, `${ten}: cờ sửa ${co} nhưng máy chủ ${e?.status ?? 'cho lưu'}`);
+      assert(('note' in d) === co && d.viewer.ghiChu === co && (!co || d.note === 'Chữ thử OV8b'), `${ten}: note ${JSON.stringify(d.note)}, cờ ${d.viewer.ghiChu}, phải ${co}`);
+      const e = loi(() => students.updateStudent(p, em.id, { note: `Của ${ten}` }));
+      assert(co ? !e && hs().note === `Của ${ten}` : e?.status === 403 && hs().note === 'Chữ thử OV8b', `${ten} lưu: ${e?.status ?? 'được'} · ${hs().note}`);
+      conn.prepare('UPDATE students SET note = ? WHERE id = ?').run('Chữ thử OV8b', em.id);
     }
-    const web = fs.readFileSync('web/src/modules/students/StudentDetailPage.tsx', 'utf8');
-    assert(web.includes('suaDuoc={!!(data.viewer.canEdit || data.viewer.coTheSuaThem)}'), 'dòng Ghi chú phải dùng đúng hai cờ này');
+    /* TVV, Lead TVV chi nhánh khác: không mở được hồ sơ (kể cả khi đường trang hồ sơ nới quyền xem), không sửa được. */
+    for (const p of [v.TVVKhac, loadPrincipal(idLeadKhac)]) {
+      xoaNho();
+      assert(loi(() => profile.studentProfile({ ...p, xemCaCn: true }, em.id))?.status === 403, 'TVV chi nhánh khác mở được hồ sơ');
+      assert(loi(() => students.updateStudent(p, em.id, { note: 'x' }))?.status === 403, 'TVV chi nhánh khác sửa Ghi chú phải 403');
+    }
+  }));
+
+  check('OV8b-GC2 · N412 a6: QL, GVCN, CX lưu Sửa thông tin (đổi email) thì Ghi chú giữ nguyên; web chỉ gửi `note` khi có cờ `ghiChu`', () => thu(() => {
+    conn.prepare('UPDATE students SET note = ? WHERE id = ?').run('Giữ nguyên', em.id);
+    const gvcn = one("SELECT user_id u FROM teacher_assignments WHERE class_id = ? AND is_core = 1 AND status = 'active'", em.lop).u;
+    for (const [i, p] of [P.cpManager, loadPrincipal(gvcn), V().CX].entries()) {
+      xoaNho();
+      students.updateStudent(p, em.id, { fullName: hs().full_name, email: `ov8b.gc${i}@example.com` });
+      assert(hs().note === 'Giữ nguyên' && hs().email === `ov8b.gc${i}@example.com`, `${i}: ${hs().note} · ${hs().email}`);
+    }
+    const web = fs.readFileSync('web/src/modules/students/StudentManagePanel.tsx', 'utf8');
+    assert(web.includes('const ghiChu = !!quyen.ghiChu;') && web.includes('...(ghiChu ? { note: note || null } : {})'), 'hộp Sửa thông tin phải theo đúng cờ của máy chủ');
+    assert(/data\.viewer\.ghiChu && <GhiChuHv/.test(fs.readFileSync('web/src/modules/students/StudentDetailPage.tsx', 'utf8')), 'nút Ghi chú phải theo đúng cờ của máy chủ');
+  }));
+
+  check('OV8b-GC3 · N412 a7: Lịch sử sửa: TVV thấy dòng Ghi chú, QL và CX không', () => thu(() => {
+    const v = V();
+    students.updateStudent(v.TVV, em.id, { note: 'Ghi chú có trong lịch sử', email: 'ov8b.ls@example.com' });
+    const dong = (p: any) => { xoaNho(); return lichSuSua(p, em.id, {}).dong.flatMap((d: any) => d.truong) as { ten: string; moi: string | null }[]; };
+    assert(dong(v.TVV).some((x) => x.ten === 'Ghi chú' && x.moi === 'Ghi chú có trong lịch sử'), 'TVV không thấy dòng Ghi chú');
+    for (const [ten, p] of [['QL', P.cpManager], ['CX', v.CX]] as const) {
+      const d = dong(p);
+      assert(d.some((x) => x.ten === 'Email') && !d.some((x) => x.ten === 'Ghi chú') && !JSON.stringify(d).includes('có trong lịch sử'), `${ten}: ${JSON.stringify(d.slice(0, 4))}`);
+    }
   }));
 
   check('OV8b-2 · Target: TVV có lý do → đổi + Hành trình trước → sau; thiếu lý do → 400; TVV chi nhánh khác → 403; CX đổi được; Admin → 403', () => {
@@ -156,13 +192,14 @@ export async function runPrOv8bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV8b-3 · Ghi chú: TVV / CX sửa được; Admin vẫn 403 (giữ như cũ)', () => {
+  check('OV8b-3 · Ghi chú: TVV sửa và xoá được; CX (N412), Admin 403', () => {
     thu(() => {
       const v = V();
       students.updateStudent(v.TVV, em.id, { note: 'Phụ huynh hẹn gọi lại' });
       assert(hs().note === 'Phụ huynh hẹn gọi lại', `ghi chú: ${hs().note}`);
-      students.updateStudent(v.CX, em.id, { note: null });
-      assert(hs().note === null, 'CX xoá ghi chú không ăn');
+      assert(loi(() => students.updateStudent(v.CX, em.id, { note: null }))?.status === 403 && hs().note === 'Phụ huynh hẹn gọi lại', 'CX xoá ghi chú phải 403');
+      students.updateStudent(v.TVV, em.id, { note: null });
+      assert(hs().note === null, 'TVV xoá ghi chú không ăn');
       assert(loi(() => students.updateStudent(v.Admin, em.id, { note: 'x' }))?.status === 403, 'Admin sửa ghi chú phải 403');
     });
   });
@@ -245,7 +282,7 @@ export async function runPrOv8bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV8b-8 · hồ sơ HV: viewer TVV có coTheSuaThem (Target thẳng, Ghi chú, Kết quả thi thật); Admin không', () => {
+  check('OV8b-8 · hồ sơ HV: viewer TVV có coTheSuaThem (Target thẳng, Kết quả thi thật); Admin không', () => {
     const v = V();
     const a = profile.studentProfile(v.TVV, em.id).viewer;
     assert(a.coTheSuaThem === true && a.canEdit === false && a.canEditCycle === false, `TVV: ${JSON.stringify(a)}`);
