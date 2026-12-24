@@ -10,13 +10,13 @@
  * này là FT hay lớp thường.
  */
 import { notFound } from '../util.ts';
-import { DS_JSON, db, theoLoJson } from '../db.ts';
+import { DS_JSON, db, docTruoc, motLanTinh, theoLoJson } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
   activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
 } from '../permissions.ts';
 import { ASSESSED_SKILLS, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
-import { classScoreSheet, conBaiCanCham, docClassScoreSheet, listAttempts, type MonDoiLich } from '../fasttrack/attempts.ts';
+import { classScoreSheet, conBaiCanCham, docClassScoreSheet, docListAttempts, listAttempts, type AttemptFilters, type MonDoiLich } from '../fasttrack/attempts.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
@@ -26,7 +26,7 @@ import { allProgrammes, cheDoCua, docRegularSheet, dongLopLuoi, isRatioClass, pr
 import { quaHanNhapDiem, skillScoreDeadline, weekInfo } from '../platform/week.ts';
 import { addDays } from '../util.ts';
 import { overdueScoreBai, rowsFor } from '../worklist/metrics.ts';
-import { nguoiGiuO, oCuaToi } from '../worklist/scoreDebt.ts';
+import { giaoCham, nguoiGiuO, oCuaToi } from '../worklist/scoreDebt.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { sExTuan, type DongSEx } from './sExpert.ts';
 import { khoaCuaNguoi } from '../worklist/viecKhoa.ts';
@@ -330,6 +330,12 @@ export type OHanRieng = { periodId: number; attemptId: number; oNhap: string };
  * luật lọc của `need: 'my_scores'` (`conBaiCanCham`): cùng một tập bài với badge "n bài chờ chấm" ở danh sách lớp và với
  * Việc cần làm, nên ba nơi không lệch số. Hàm này chỉ GOM DÒNG theo lớp + đợt + tuần.
  */
+const locNoQuaHan = (f: { branchId?: number | null; classIds: ReadonlySet<number> | null }, tuanTruoc: string): AttemptFilters => ({
+  branchId: f.branchId ?? undefined, classId: f.classIds && f.classIds.size === 1 ? [...f.classIds][0] : undefined,
+  scope: 'managed', chiDangHoc: true, phamViCham: true, phamViLich: true, chiConO: true,
+  /* TD7c: khối 1 + ô hạn riêng chỉ lấy ô thi trước tuần trước (`khoiCham`: tuần trước / tuần này → khối 2, đã có `hangLopTuan`) — lượt khác không nạp. */
+  chiTruocTuan: tuanTruoc,
+});
 export function noQuaHan(
   p: Principal,
   f: { branchId?: number | null; classIds: ReadonlySet<number> | null; lopCuaToi: ReadonlySet<number>; coPhanCong?: boolean; chiEm?: ReadonlySet<number> | null },
@@ -338,12 +344,9 @@ export function noQuaHan(
   if (f.classIds && !f.classIds.size) return { dong: [], hanRieng: [] };
   const tuanHomNay = weekInfo(today).weekStart;
   const tuanTruoc = addDays(tuanHomNay, -7);
-  const motLop = f.classIds && f.classIds.size === 1 ? [...f.classIds][0] : undefined;
   /* PR-UXF-a T65: em Tạm dừng không sinh nợ điểm (Lịch Test + khối Nợ). */
   /* Rà #218 I2: cùng phạm vi khối 2/3 (`scopeXemLuotCham`) — GV Speaking chấm chéo thấy S Mock quá hạn của lớp FT cùng chi nhánh. */
-  const { rows: moiEm } = listAttempts(p, { branchId: f.branchId ?? undefined, classId: motLop, scope: 'managed', chiDangHoc: true, phamViCham: true, phamViLich: true, chiConO: true,
-    /* TD7c: khối 1 + ô hạn riêng chỉ lấy ô thi trước tuần trước (`khoiCham`: tuần trước / tuần này → khối 2, đã có `hangLopTuan`) — lượt khác không nạp. */
-    chiTruocTuan: tuanTruoc });
+  const { rows: moiEm } = listAttempts(p, locNoQuaHan(f, tuanTruoc));
   const rows = f.chiEm ? moiEm.filter((a: any) => f.chiEm!.has(a.studentId)) : moiEm;   // LOC-TVV
   /* Một câu mỗi LỚP (như `isRatioClass` trước đây), không mỗi dòng: cách chấm + mã chương trình. */
   const lopInfo = new Map<number, { mode: CheDo; ct: string | null }>();
@@ -933,22 +936,29 @@ export function lichTest(
   const emTvv = tvv ? emCuaTvv(tvv) : null;
   const ctx = { cs, branchId, today, coPhanCong, lopCuaToi, giuLop, chiLop: lopNo, tvv };
 
-  const lop = hangLopTuan(p, ctx, tuan);
+  const tuanCua = (sql: string, v: unknown) => conn.prepare(`SELECT id, week_start, week_end FROM report_periods WHERE ${sql}`).get(v) as any;
+  const tinhLop = motLanTinh(() => hangLopTuan(p, ctx, tuan)), locNo = { branchId, classIds: lopNo, lopCuaToi, coPhanCong, chiEm: emTvv };
+  const tinhNo = motLanTinh(() => noQuaHan(p, locNo, today));
+  const tinhTruoc = motLanTinh(() => { const truoc = tuanCua('week_start = ?', addDays(tuanNay, -7)); return truoc ? hangLopTuan(p, ctx, truoc) : []; });
+  /* ponytail: mỗi tuần có ô hạn riêng thêm ~3 câu SQL — hiếm (chỉ khi Quản lý dời hạn); gộp `IN` nếu đo thấy nhiều. */
+  const tinhRieng = motLanTinh(() => {
+    const theoTuan = new Map<number, Set<string>>();
+    for (const h of tinhNo().hanRieng) (theoTuan.get(h.periodId) ?? theoTuan.set(h.periodId, new Set()).get(h.periodId)!).add(`${h.attemptId}:${h.oNhap}`);
+    return [...theoTuan].flatMap(([id, cacO]) => { const t = tuanCua('id = ?', id); return t ? hangLopTuan(p, ctx, t, cacO) : []; });
+  });
+  const tinhNhac = motLanTinh(() => mtLichSuChuaNhap(p, { classIds: lopNo ? [...lopNo] : null, branchId, chiEm: emTvv }));
+  const tinhSEx = motLanTinh(() => sExTuan(p, String(tuan.week_start), { branchId, giuLop }, today));
+  const tinhTvv = motLanTinh(() => (chonTvvKhac(p) ? dsTvvTrongPhamVi(p, { branchId }) : null));
+  /* Đợt 28b (N437): các khối không chờ nhau — đi chung lượt mạng. */
+  docTruoc([tinhLop, tinhNo, ...(laTuanNay ? [tinhTruoc, tinhRieng] : []), tinhNhac, tinhSEx, tinhTvv, () => pendingMovesFor([]),
+    ...(lopNo && !lopNo.size ? [] : [() => giaoCham(), ...docListAttempts(p, locNoQuaHan(locNo, addDays(tuanNay, -7))).slice(0, -1)])]);   // bỏ câu phân công: `tinhLop` / `tinhNo` tự đọc đúng lớp thiếu
 
-  const no = noQuaHan(p, { branchId, classIds: lopNo, lopCuaToi, coPhanCong, chiEm: emTvv }, today);
+  const lop = tinhLop();
+  const no = tinhNo();
 
   let chamTuanNay: LopLichTest[] | null = null;
   if (laTuanNay) {
-    const tuanCua = (sql: string, v: unknown) => conn.prepare(`SELECT id, week_start, week_end FROM report_periods WHERE ${sql}`).get(v) as any;
-    const truoc = tuanCua('week_start = ?', addDays(tuanNay, -7));
-    chamTuanNay = truoc ? hangLopTuan(p, ctx, truoc) : [];
-    /* ponytail: mỗi tuần có ô hạn riêng thêm ~3 câu SQL — hiếm (chỉ khi Quản lý dời hạn); gộp `IN` nếu đo thấy nhiều. */
-    const theoTuan = new Map<number, Set<string>>();
-    for (const h of no.hanRieng) (theoTuan.get(h.periodId) ?? theoTuan.set(h.periodId, new Set()).get(h.periodId)!).add(`${h.attemptId}:${h.oNhap}`);
-    for (const [id, cacO] of theoTuan) {
-      const t = tuanCua('id = ?', id);
-      if (t) chamTuanNay.push(...hangLopTuan(p, ctx, t, cacO));
-    }
+    chamTuanNay = [...tinhTruoc(), ...tinhRieng()];
     /* Q4 (chủ sản phẩm 06/10): lớp còn bài trước (theo lớp, tuần mới trước); lớp đã chấm xong xếp cuối — web luôn thu gọn. */
     chamTuanNay.sort((x, y) => Number(x.conBai === 0) - Number(y.conBai === 0) || xepLopCham(x, y) || y.weekStart.localeCompare(x.weekStart));
   }
@@ -984,10 +994,10 @@ export function lichTest(
     no: no.dong,
     chamTuanNay,
     lop,
-    nhacLichSu: mtLichSuChuaNhap(p, { classIds: lopNo ? [...lopNo] : null, branchId, chiEm: emTvv }),
-    sEx: sExTuan(p, String(tuan.week_start), { branchId, giuLop }, today).filter((d) => !emTvv || emTvv.has(d.studentId)),
+    nhacLichSu: tinhNhac(),
+    sEx: tinhSEx().filter((d) => !emTvv || emTvv.has(d.studentId)),
     /* LOC-TVV: ô chọn TVV chỉ cho Head / Quản trị / CX (một câu `dsTvvTrongPhamVi` — LOC-TVV-P2: chỉ TVV trong phạm vi); vai TVV: web dựng ô chọn "TVV" chính mình · Tất cả HV (không cần danh sách). */
-    tvv: chonTvvKhac(p) ? { dang: tvv, ds: dsTvvTrongPhamVi(p, { branchId }) }
+    tvv: chonTvvKhac(p) ? { dang: tvv, ds: tinhTvv() }
       : laVaiTvv(p) ? { dang: tvv, ds: null } : null,
   };
 }

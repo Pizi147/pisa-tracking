@@ -12,7 +12,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 const TRAN = {
   yThucHv: 6, baiTrenLop: 6, baoPh: 12, viecBaoPh: 8,
   roster: 8, cham: 6, dsLuot: 6, bangLuot: 8, yThucLop: 10,
-  luot: 6, lichTest: 6,
+  luot: 9, lichTest: 11,
   tongQuan: 8, tongQuanKem: 8, tvvEm: 8, nguoiChon: 8,
 };
 

@@ -875,7 +875,9 @@ api.get('/attempts', requireAuth, wrap((req) => {
 
 api.get('/attempts/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return attemptSvc.attemptDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'));
+  const p = moXemCaCn(principalOf(req)), id = pInt(req, 'id'), ct = motLanTinh(() => attemptSvc.attemptDetail(p, id));
+  docTruoc([ct, ...attemptSvc.docAttemptDetail(p, id)]);   // Đợt 28b (N437)
+  return ct();
 }));
 
 /** Đợt 9: tuần chọn sẵn ở ô "Thi tuần" (hộp nhập điểm của phần đã huỷ) — chỉ gọi khi mở hộp đó. */

@@ -1,7 +1,7 @@
 import { capNhatConOCho, lopDangHocCua } from './conOCho.ts';
 import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import { docChoSoNghiaVu, ghiSoLuot } from '../phanTich/soNghiaVu.ts';
-import { DS_JSON, db, docGoi, docKhiMo, docTruocGhi, ghiGop, theoLo, theoLoJson, tx } from '../db.ts';
+import { DS_JSON, db, docGoi, docKhiMo, docNho, docTruocGhi, ghiGop, theoLo, theoLoJson, tx } from '../db.ts';
 import { ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { giaoCham, giuOGhi, nguoiGiuO, oCuaToi, phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
@@ -30,7 +30,7 @@ import {
   laLuotMt,
 } from './skillSchedule.ts';
 import {
-  canRequest as canRequestAbsence, chotVangNgay, dauDaChot, duocGoDau, goVangDaChot, pendingMove, rutDeNghiDoi,
+  canRequest as canRequestAbsence, chotVangNgay, dauDaChot, duocGoDau, goVangDaChot, pendingMove, pendingMovesFor, rutDeNghiDoi,
 } from './absence.ts';
 import { docChoCaseCuaO, docChoXetSos, raiseSignalsForResult } from '../cases/sos.ts';
 import { reconcileCorrectedSignals, tinHieuConHieuLuc, withdrawSignalsNoLongerValid } from '../cases/signals.ts';
@@ -43,7 +43,7 @@ import {
   banHuyLuotCua, banMoCuaO, catDiemO, catHuyLuot, dongBanCat, ketQuaHuyCua, traBanDoiVuot, traBanHuyLuot, traYeuCauCat, yeuCauChoCua, type BanHuyLuot,
 } from './ketQuaHuy.ts';
 import { chuanHoaNguoiThucHien } from '../cases/nguoiThucHien.ts';
-import { caseCuaLuot } from '../cases/caseLop.ts';
+import { caseCuaLuot, docCaseCuaLuot } from '../cases/caseLop.ts';
 import { allProgrammes, chuongTrinhCuaLuot, chuongTrinhTyLeCuaLuot, dongLopLuoi, evaluateRegular, isRatioClass, maCtCuaLuot, nguongDatLop, refreshRegularOutcome } from '../normal/regular.ts';
 import { HV_DANG_HOC_SQL, LOP_CON_VIEC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { lamMoiDiemBanChup } from '../loTrinh/banChup.ts';
@@ -1261,9 +1261,27 @@ export function tuanThiCuaO(p: Principal, attemptId: number, skill: string) {
   return { tuan: tuanThiGoiY(attemptId, assessedSkillOf(skill as EntrySkill)) };
 }
 
+const docLuotCt = (attemptId: number) => docNho(`${ATTEMPT_SELECT} WHERE a.id = ?`, attemptId)[0];
+const docBoMon = (attemptId: number) => db()
+  .prepare(
+    `SELECT k.*, u.full_name AS actor_name FROM attempt_skill_skips k
+           LEFT JOIN users u ON u.id = k.created_by WHERE k.attempt_id = ?`,
+  )
+  .all(attemptId) as any[];
+/** Đợt 28b (`docTruoc`): câu đọc của `attemptDetail` không chờ nhau, sau dòng lượt. Khai cả câu kiểm quyền (trong `attemptDetail`) nên người không xem được chỉ tốn câu đọc, vẫn 403. */
+export function docAttemptDetail(p: Principal, id: number): (() => unknown)[] {
+  const co = (f: (a: any) => unknown) => () => { const a = docLuotCt(id); if (a) f(a); }, today = demoToday();
+  return [...[
+    () => scoresOf(id), (a: any) => viewerLuot(p, a, ensureSkillRows(id)), () => dotHoanTat(id, today, []), () => tuanVangCu([id]), () => laMtMoiNhatCuaEm([id]),
+    () => pendingMovesFor([]), () => giaoCham(), (a: any) => nguoiGiuO(a.class_id !== null ? [a.class_id] : [], today), () => lichSuLichCua(id), examPlanOf,
+    (a: any) => lopHienTaiCua(a.student_id, a.class_id), (a: any) => sExCuaHv(p, [a.student_id], today), () => ketQuaHuyCua([id]), khoiPhucCua, () => docBoMon(id), () => scoreHistoryOf(id),
+    (a: any) => a.route && nhanLoTrinhCua(a.cycle_id),
+  ].map((f) => co(f)), ...docCaseCuaLuot(p, () => docLuotCt(id), lichSuCaseCua).map((f) => co(f))];
+}
+
 export function attemptDetail(p: Principal, attemptId: number) {
   const conn = db();
-  const a = conn.prepare(`${ATTEMPT_SELECT} WHERE a.id = ?`).get(attemptId) as any;
+  const a = docLuotCt(attemptId);
   if (!a) throw notFound('Không tìm thấy lượt Mock Test');
   /* LOP-CU: hoặc người xem được lớp em đang học (Hành trình mở lượt lớp cũ) — chỉ xem, ô / nút sửa vẫn theo lớp của lượt. */
   const ctx = { classId: a.class_id, studentId: a.student_id, kind: a.kind };
@@ -1385,12 +1403,7 @@ export function attemptDetail(p: Principal, attemptId: number) {
     lichSuCase: lichSuCaseCua(caseLuot?.map((c) => c.id) ?? []),
     mt0: laMt0(a) ? { sos: kyNangSosMt0(result.bands, a.target_at_attempt ?? null, a.programme_code, kyNangHuy(skillRows)) } : null,
     cells,
-    skips: (conn
-      .prepare(
-        `SELECT k.*, u.full_name AS actor_name FROM attempt_skill_skips k
-           LEFT JOIN users u ON u.id = k.created_by WHERE k.attempt_id = ?`,
-      )
-      .all(attemptId) as any[]),
+    skips: docBoMon(attemptId),
     history,
     /*
      * HỒ SƠ TEST KHÔNG CÒN KHỐI CASE (PR-I, rule book §17.5): vấn đề, phương án và việc gắn với Case nằm ở hồ sơ

@@ -16,6 +16,7 @@ import { can, type Principal } from '../permissions.ts';
 import { listCases, type MappedCase } from './cases.ts';
 import { choDoiPa, conNoCuoi, laPaDeChon, sosCaseStateMany } from './sosState.ts';
 import { mtCuoiCuaLoTrinh } from './sosAuto.ts';
+import { lan } from '../classes/dongHocVien.ts';
 
 export type PaCase = {
   id: number; ten: string; loai: string; batBuoc: boolean; choXacNhan: boolean; choDuyet: boolean; xong: boolean;
@@ -138,10 +139,21 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
  * gốc). Quyền xem như hồ sơ HV / Cần hỗ trợ: `ATTEMPT_VIEW` của lớp + em (GV Speaking chấm chéo xem lượt để chấm nhưng không thấy Case) và Case qua
  * `listCases` (đã lọc phạm vi); N253 (PR-40): Admin chi nhánh xem được (chỉ xem) như hồ sơ HV. `null` = không có khối. Số câu SQL cố định (`chiTietCaseMo`).
  */
-export function caseCuaLuot(p: Principal, a: { id: number; class_id: number | null; student_id: number }): (CaseChiTiet & { lapTu: number | null })[] | null {
+/** Đợt 28b (`docTruoc`): câu đọc của `caseCuaLuot` + dòng Lịch sử của các Case đó (`dongLichSu` = `lichSuCaseCua`). `a` = dòng lượt (hàm: đọc sau). */
+export function docCaseCuaLuot(p: Principal, a: () => { id: number; class_id: number | null; student_id: number }, dongLichSu: (ids: number[]) => unknown): (() => unknown)[] {
+  const ds = lan(() => dongCaseCuaLuot(p, a())), ids = () => (ds() ?? []).map((c) => c.id);
+  return [() => docLapCuaLuot(a().id), () => listCases(p, { studentId: a().student_id }),
+    ...[0, 1, 2, 3].map((i) => () => { const x = ids(); if (x.length) docChiTietCase(x)[i](); }), () => { const x = ids(); if (x.length) dongLichSu(x); }];
+}
+const docLapCuaLuot = (attemptId: number) => db().prepare(`SELECT case_id FROM case_milestones WHERE attempt_id = ? AND kind = 'repeat'`).all(attemptId) as any[];
+function dongCaseCuaLuot(p: Principal, a: { id: number; class_id: number | null; student_id: number }): MappedCase[] | null {
   if (!can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: a.class_id, studentId: a.student_id })) return null;
-  const lap = new Set((db().prepare(`SELECT case_id FROM case_milestones WHERE attempt_id = ? AND kind = 'repeat'`).all(a.id) as any[]).map((r) => r.case_id as number));
-  const ds = listCases(p, { studentId: a.student_id }).rows.filter((c) => c.attemptId === a.id || lap.has(c.id));
+  const lap = new Set(docLapCuaLuot(a.id).map((r) => r.case_id as number));
+  return listCases(p, { studentId: a.student_id }).rows.filter((c) => c.attemptId === a.id || lap.has(c.id));
+}
+export function caseCuaLuot(p: Principal, a: { id: number; class_id: number | null; student_id: number }): (CaseChiTiet & { lapTu: number | null })[] | null {
+  const ds = dongCaseCuaLuot(p, a);
+  if (!ds) return null;
   const ct = chiTietCaseMo(ds);
   return ds.flatMap((c) => {
     const x = ct.get(c.id);
