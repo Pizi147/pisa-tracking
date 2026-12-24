@@ -129,12 +129,15 @@ export function closeCasesBySystem(input: {
     const chup: ChupCaseDong[] = [];
     /* PR-LUI-b: chụp trạng thái PA TRƯỚC khi đóng (một câu cho cả lô Case) — Hoàn tác Kết thúc học mở lại đúng Case / PA này (`moLaiCaseHeThongDong`). */
     const paTheoCase = new Map<number, { id: number; status: string }[]>(), idMo = JSON.stringify(open.map((c) => c.id));
-    const docPa = () => conn.prepare(`SELECT id, case_id, status FROM case_interventions WHERE case_id IN (${DS_JSON}) AND status IN ('planned', 'started') ORDER BY id`).all(idMo) as any[];
-    /* Đợt 28a: Case còn mở đọc một câu trong giao dịch (thay hỏi số dòng đổi sau từng câu ghi) để các câu ghi của mọi Case đi chung lượt. */
-    const docConMo = () => conn.prepare(`SELECT id FROM sos_cases WHERE id IN (${DS_JSON}) AND status != 'done'`).all(idMo) as any[];
-    docTruocGhi([docPa, docConMo]);
-    for (const r of docPa()) paTheoCase.set(r.case_id, [...(paTheoCase.get(r.case_id) ?? []), { id: r.id, status: r.status }]);
-    const conMo = new Set(docConMo().map((r) => r.id as number));
+    /* Đợt 28a: cùng câu đọc luôn Case còn mở (thay hỏi số dòng đổi sau từng câu ghi) để các câu ghi của mọi Case đi chung lượt. */
+    const docMoVaPa = () => conn.prepare(`SELECT sc.id AS case_id, iv.id, iv.status FROM sos_cases sc LEFT JOIN case_interventions iv ON iv.case_id = sc.id AND iv.status IN ('planned', 'started')
+      WHERE sc.id IN (${DS_JSON}) AND sc.status != 'done' ORDER BY iv.id`).all(idMo) as any[];
+    docTruocGhi([docMoVaPa]);
+    const conMo = new Set<number>();
+    for (const r of docMoVaPa()) {
+      conMo.add(r.case_id);
+      if (r.id) paTheoCase.set(r.case_id, [...(paTheoCase.get(r.case_id) ?? []), { id: r.id, status: r.status }]);
+    }
     for (const c of open) {
       const truocPa = paTheoCase.get(c.id) ?? [];
       /* P7 (N12, Q2): PA dừng vì mở Lộ trình mới → nhãn "Kết thúc lộ trình" (N200 ③) (`ket_thuc_lo_trinh`); P8: bỏ môn → "Dừng — không còn học môn".
