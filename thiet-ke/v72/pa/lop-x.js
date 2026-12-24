@@ -182,13 +182,13 @@
         <div class="hang"><label class="hang" style="gap:8px"><span class="phu" style="white-space:nowrap">Từ tuần</span>${B.chon(tuanChon(), chon.cdTu, { doi: 'chonTu', arg: 'cdTu' })}</label><span class="cach"></span>${deXuat || !chon.cdLop ? '' : `<button type="button" class="lx-mo" data-lam="moGiao" data-arg="cd" aria-expanded="${chon.cdMo}" data-doi-luat="L2">${chuGiao(ds())} · ${chon.cdMo ? 'Thu' : 'Xem'}</button>`}</div>${chon.cdMo && chon.cdLop ? bangGiao(ds()) : ''}</div>`; };
     const veLai = (el) => { const c = document.querySelector('[data-cuon="cd"]').scrollTop; vePanel(el); document.querySelector('[data-cuon="cd"]').scrollTop = c; };
     panel({ ten: `${deXuat ? 'Đề xuất chuyển' : 'Chuyển'} ${ids.length > 1 ? `${ids.length} HV` : hs[0].ten}`, phu: cu.ma, rong: 520, ve, lam: { chonLop: (i, el) => { chon.cdLop = i; veLai(el); }, chonTu: (k, el) => { chon.cdTu = el.value; veLai(el); }, moGiao: (_, el) => { chon.cdMo = !chon.cdMo; veLai(el); }, tichGiao: (v, el) => { el.checked ? boGiao.delete(v) : boGiao.add(v); veLai(el); },
-      luuChuyen: () => { if (!chon.cdLop) return oThieu('cdDs', 'Chưa chọn lớp'); const d = DL.lop(chon.cdLop), t = Q().ai, chu = kemGiao(`Chuyển ${ids.length} HV sang ${d.ma} từ ${DL.tuan(chon.cdTu)}`, ds()), bg = !boGiao.has('Bàn giao'); K().dongPanel(true); if (deXuat) return K().doi(() => DL.lam.nhac(ids[0], 'nam', `đề xuất chuyển sang ${d.ma}`), `Đã gửi đề xuất sang ${d.ma}`); tich.clear(); K().doi(() => DL.lam.chuyenLop(ids, { lop: chon.cdLop, tu: chon.cdTu, banGiao: bg, ai: t }), chu); } },
+      luuChuyen: () => { if (!chon.cdLop) return oThieu('cdDs', 'Chưa chọn lớp'); const d = DL.lop(chon.cdLop), t = Q().ai, chu = kemGiao(`Chuyển ${ids.length} HV sang ${d.ma} từ ${DL.tuan(chon.cdTu)}`, ds()), bg = !boGiao.has('Bàn giao'); K().dongPanel(true); if (deXuat) return K().doi(() => DL.lam.nhac(ids[0], 'nam', `đề xuất chuyển sang ${d.ma}`), `Đã gửi đề xuất sang ${d.ma}`); doiLoat(() => DL.lam.chuyenLop(ids, { lop: chon.cdLop, tu: chon.cdTu, banGiao: bg, ai: t }), chu); } },
       chan: B.nut(deXuat ? 'Gửi đề xuất' : 'Chuyển', { loai: 'chinh', lam: 'luuChuyen' }) });
   }
   function panelDung(ids) {
     chon.tdKieu = 'tam'; const hs = ids.map(DL.hv); xoaGo('tdDen', 'tdLy');
     panel({ ten: 'Tạm dừng / Kết thúc học', phu: hs.map((h) => h.ten).join(', '), ve: () => `<div class="cot" style="gap:16px">${nhom('tdKieu', [{ ma: 'tam', ten: 'Tạm dừng' }, { ma: 'het', ten: 'Kết thúc học' }], 'tam')}${chon.tdKieu === 'het' ? '' : B.nhan('Học lại', oNgan('tdDen', 'Ngày', { kieu: 'date', san: DL.cong(NAY, 21) }))}${B.nhan('Lý do', oChu('tdLy', 'Lý do'))}</div>`,
-      lam: { luuDung: () => { if (!lay('tdLy')) return oThieu('tdLy'); const het = chon.tdKieu === 'het', q = Q(), ly = lay('tdLy'), den = lay('tdDen'); K().dongPanel(true); tich.clear(); K().doi(() => het ? ids.forEach((i) => { DL.hv(i).tt = 'xong'; }) : DL.lam.tamDung(ids, { den, lyDo: ly, ai: q.ai }), `${het ? 'Kết thúc học' : 'Tạm dừng'} ${ids.length > 1 ? `${ids.length} HV` : hs[0].ten}`); } }, chan: B.nut('Lưu', { loai: 'chinh', lam: 'luuDung' }) });
+      lam: { luuDung: () => { if (!lay('tdLy')) return oThieu('tdLy'); const het = chon.tdKieu === 'het', q = Q(), ly = lay('tdLy'), den = lay('tdDen'); K().dongPanel(true); doiLoat(() => het ? ids.forEach((i) => { DL.hv(i).tt = 'xong'; }) : DL.lam.tamDung(ids, { den, lyDo: ly, ai: q.ai }), `${het ? 'Kết thúc học' : 'Tạm dừng'} ${ids.length > 1 ? `${ids.length} HV` : hs[0].ten}`); } }, chan: B.nut('Lưu', { loai: 'chinh', lam: 'luuDung' }) });
   }
   function panelSua(id) {
     const h = DL.hv(id), o = [['ten', 'Họ tên', h.ten], ['sdt', 'SĐT HV', h.sdt], ['ns', 'Ngày sinh', h.ns, 'date'], ['truong', 'Trường', h.truong], ['lt', 'Phụ huynh', h.lienHe.ten], ['ls', 'SĐT phụ huynh', h.lienHe.sdt]]; xoaGo(...o.map((x) => `s_${x[0]}`));
@@ -232,6 +232,8 @@
   const di = (doi) => K().di(doi);
   const doiF = (id, fn, chu) => K().doi(fn, chu);   // sửa rồi giữ HV đang mở
   const tich = new Set();
+  /* Hoàn tác trả lại cả các HV đang tích, để chọn lại lớp khác mà không phải tích lại. */
+  const doiLoat = (fn, chu) => { const cu = DL.chup(), t = [...tich]; tich.clear(); K().doi(fn); K().toast(chu, { hoanTac: () => { DL.tra(cu); t.forEach((i) => tich.add(i)); K().ve(); } }); };
 
   const lam = {
     chepSdt: async (s) => { try { await navigator.clipboard.writeText(s); K().toast(`Đã chép ${s}`); } catch { K().toast(`Không chép được, số là ${s}`); } },
