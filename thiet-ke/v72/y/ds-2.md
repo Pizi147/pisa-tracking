@@ -67,14 +67,14 @@ Công việc: việc được giao, có hạn. Tổng quan: số liệu. Trang n
 
 ## Đổi luật (nhãn trên màn, cùng mã với bản đề xuất ghép)
 
-**L1** ghi với PH lúc nào cũng được, một lần xong mọi việc báo PH · **L3** quá 30 ngày chưa trao đổi thì vào Gọi hôm nay · **L5** Leader nhắc tại dòng · **L6** ở nhóm Thiếu GV, chọn là lưu. Hai màn Phân công GV vẫn lưu gộp.
+**L1** ghi với PH lúc nào cũng được, một lần xong mọi việc báo PH · **L3** quá 30 ngày chưa trao đổi thì vào Gọi hôm nay · **L5** Leader nhắc tại dòng · **L6** ở nhóm Thiếu GV, chọn là lưu, tuần bắt đầu chọn ngay trên bảng. Hai màn Phân công GV vẫn lưu gộp.
 
 ## Để chủ SP quyết
 
-1. Web chưa có dữ liệu ca dạy nên không báo được GV trùng ca; gợi ý chỉ dựa vào kỹ năng, lớp đang dạy, số lớp. Có cần nhập ca không?
+1. Web chỉ có lịch lớp, chưa có GV nào dạy buổi nào. Mockup ghi vàng "cùng ca" khi GV đã có lớp khác cùng thứ, cùng giờ và đẩy người đó xuống dưới, không chặn. Có cần nhập buổi dạy từng GV để báo trùng chắc chắn không?
 2. Có đặt số lớp tối đa cho mỗi GV không? Mockup chỉ tô vàng người dạy nhiều hơn hẳn mức chung.
 3. Phân công: nên lấy cách 1 (lưới) làm chính, cách 2 (theo GV) chỉ hơn khi chia lại nhiều lớp đầu kỳ.
 
 ## Skill nào giúp gì, tự chấm
 
-`intent:journey` ra khung "ghi xong sang HV kế"; `intent:blueprint` ra nhóm Lệch nhịp; `brainstorming` ra ba bản phác để chọn; 21st `find` tìm ba lượt, chỉ tham chiếu bố cục, không lấy mã; `impeccable critique` bắt lỗi gọi hụt mất việc, hai bảng lệch nhau; `unslop` bỏ chữ thừa, bớt đỏ. Critique: vòng 1 24/40, vòng 2 26/40, vòng 3 @@/40.
+`intent:journey` ra khung "ghi xong sang HV kế"; `intent:blueprint` ra nhóm Lệch nhịp; `brainstorming` ra ba bản phác để chọn; 21st `find` tìm ba lượt, chỉ tham chiếu bố cục, không lấy mã; `impeccable critique` bắt lỗi gọi hụt mất việc, hai bảng lệch nhau; `unslop` bỏ chữ thừa, bớt đỏ. Critique: vòng 1 24/40, vòng 2 26/40, vòng 3 28/40.

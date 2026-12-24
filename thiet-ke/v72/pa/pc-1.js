@@ -28,7 +28,7 @@
   const veLai = () => KHUNG.di({}, { thay: true });
   const o = (l, k, tt) => {
     const kh = `${l.id}|${k}`, cu = l.gv[k], moi = nhap[kh], ch = l.choDoi.find((c) => c.ky === k), ten = moi ? DL.nguoi(moi).ngan : cu ? DL.nguoi(cu).ngan : '';
-    const nd = moi ? `<b>${e(ten)}</b><span class="phu so${nang(t1[moi], t1) ? ' vang' : ''}">${t0[moi]} → ${t1[moi]} lớp${cu ? `, thay ${e(DL.nguoi(cu).ngan)}` : ''}</span>${chuTrung({ trung: cungCa(l, moi, nhap) })}` : `${ten ? `<span>${e(ten)}</span>` : ch ? '' : '<span class="pc-thieu">Thiếu GV</span>'}${ch ? `<span class="phu">${e(DL.nguoi(ch.gv).ngan)} từ ${DL.tuan(ch.tu)}</span>` : ''}`;
+    const nd = moi ? `<b>${e(ten)}</b><span class="phu so${nang(t1[moi], t1) ? ' vang' : ''}">${t0[moi]} → ${t1[moi]} lớp${cu ? `, thay ${e(DL.nguoi(cu).ngan)}` : ''}</span>${chuTrung({ trung: cungCa(l, moi, nhap) })}` : `${ten ? `<span>${e(ten)}</span>` : ch ? '<span class="do">Trống</span>' : '<span class="pc-thieu">Thiếu GV</span>'}${ch ? `<span class="phu">${e(DL.nguoi(ch.gv).ngan)} từ ${DL.tuan(ch.tu)}</span>` : ''}`;
     const lop = `pc-o${moi ? ' moi' : ''}${!ten && !ch ? ' trong' : ''}`;
     return sua(tt) ? `<button type="button" class="${lop}" id="pc-${l.id}-${k}" data-lam="o" data-arg="${kh}" aria-label="${e(l.ma)}, ${e(DL.tenKy(k, l))}: ${ten || 'thiếu GV'}">${nd}</button>` : `<span class="${lop} xem">${nd}</span>`;
   };
