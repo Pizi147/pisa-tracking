@@ -724,13 +724,28 @@ export function chiXemLopCu(p: Principal, studentId: number, classId: number | n
  * Phân công GVCN bắt đầu từ ngày SAU vẫn tính (lớp chưa khai giảng), đã kết thúc thì không. Một câu mỗi request cho mọi HV sắp vào (0 câu khi không là GVCN lớp nào).
  */
 export function lopDenXem(p: Principal, studentId: number): { lop: string; tuan: string } | null {
+  return lopGvcnConDay(p).length ? xemTruoc(p).hv.get(studentId) ?? null : null;
+}
+const lopGvcnConDay = (p: Principal): number[] => {
   const homNay = demoToday();
-  const lop = p.assignments.filter((a) => a.isCore && (!a.effectiveTo || a.effectiveTo >= homNay)).map((a) => a.classId);
-  if (!lop.length) return null;
-  return nho('hv-den:' + p.userId, () => new Map((db().prepare(
-    `SELECT l.student_id AS sid, c.code AS lop, l.tuan_bat_dau AS tuan FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_dich_id
-      WHERE l.trang_thai = 'cho' AND l.lop_dich_id IN (${DS_JSON})`,
-  ).all(JSON.stringify(lop)) as { sid: number; lop: string; tuan: string }[]).map((r) => [r.sid, { lop: r.lop, tuan: r.tuan }]))).get(studentId) ?? null;
+  return p.assignments.filter((a) => a.isCore && (!a.effectiveTo || a.effectiveTo >= homNay)).map((a) => a.classId);
+};
+/** Hai quyền xem trước đọc CÙNG một câu mỗi request: HV sắp vào lớp mình chủ nhiệm (`lopDenXem`) + lớp mình sắp nhận (`lopSapNhan`). */
+function xemTruoc(p: Principal): { hv: Map<number, { lop: string; tuan: string }>; lop: Map<number, { khoa: string; tu: string }[]> } {
+  return nho('xem-truoc:' + p.userId, () => {
+    const hv = new Map<number, { lop: string; tuan: string }>(), lop = new Map<number, { khoa: string; tu: string }[]>();
+    for (const r of db().prepare(
+      `SELECT 'hv' AS loai, l.student_id AS id, c.code AS chu, l.tuan_bat_dau AS tu, l.id AS stt FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_dich_id
+        WHERE l.trang_thai = 'cho' AND l.lop_dich_id IN (${DS_JSON})
+       UNION ALL SELECT 'lop', d.class_id, d.khoa, d.hieu_luc, d.id FROM doi_phan_cong d JOIN classes c ON c.id = d.class_id AND c.status = 'active'
+        WHERE d.trang_thai = 'cho' AND d.nguoi_moi = ?
+       ORDER BY tu, stt`,
+    ).all(JSON.stringify(lopGvcnConDay(p)), p.userId) as { loai: 'hv' | 'lop'; id: number; chu: string; tu: string }[]) {
+      if (r.loai === 'hv') hv.set(r.id, { lop: r.chu, tuan: r.tu });
+      else (lop.get(r.id) ?? lop.set(r.id, []).get(r.id)!).push({ khoa: r.chu, tu: r.tu });
+    }
+    return { hv, lop };
+  });
 }
 function lopDenTamCo(p: Principal, permission: string, ctx: Ctx): boolean {
   if (p.khongLopCu || !ctx.studentId || (permission !== PERMISSIONS.ATTEMPT_VIEW && permission !== PERMISSIONS.STUDENT_VIEW)) return false;
@@ -744,16 +759,10 @@ export function chiXemLopDen(p: Principal, studentId: number, classId: number | 
 
 /**
  * N407 ② (Đợt 25b): GV SẮP NHẬN LỚP — lịch đổi GV đang chờ (`doi_phan_cong` 'cho') ghi người này là người mới → xem trước lớp đó và HV đang học ở đó. Khuôn `lopDenTamCo`:
- * chỉ `ATTEMPT_VIEW` + `STUDENT_VIEW`, không vào danh sách (`khongLopCu`). Đọc thẳng lịch chờ nên huỷ / thay / Hoàn tác là hết ngay; tới hạn thì phân công thật lo. Một câu mỗi request.
+ * chỉ `ATTEMPT_VIEW` + `STUDENT_VIEW`, không vào danh sách (`khongLopCu`). Đọc thẳng lịch chờ nên huỷ / thay / Hoàn tác là hết ngay; tới hạn thì phân công thật lo. Chung một câu với `lopDenXem`.
  */
 export function lopSapNhan(p: Principal): Map<number, { khoa: string; tu: string }[]> {
-  if (!p.grants.some((g) => g.roleKey === 'teacher')) return new Map();
-  return nho('lop-sap-nhan:' + p.userId, () => {
-    const m = new Map<number, { khoa: string; tu: string }[]>();
-    for (const r of db().prepare(`SELECT d.class_id AS lop, d.khoa, d.hieu_luc AS tu FROM doi_phan_cong d JOIN classes c ON c.id = d.class_id AND c.status = 'active'
-        WHERE d.trang_thai = 'cho' AND d.nguoi_moi = ? ORDER BY d.hieu_luc, d.id`).all(p.userId) as { lop: number; khoa: string; tu: string }[]) (m.get(r.lop) ?? m.set(r.lop, []).get(r.lop)!).push({ khoa: r.khoa, tu: r.tu });
-    return m;
-  });
+  return p.grants.some((g) => g.roleKey === 'teacher') ? xemTruoc(p).lop : new Map();
 }
 function sapNhanCo(p: Principal, permission: string, ctx: Ctx): boolean {
   if (p.khongLopCu || (!ctx.classId && !ctx.studentId) || (permission !== PERMISSIONS.ATTEMPT_VIEW && permission !== PERMISSIONS.STUDENT_VIEW)) return false;
