@@ -1,8 +1,10 @@
 # Bàn giao Đợt 26: ghi vắng bằng dấu "-" (N410)
 
-Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `28c59e157` (có Đợt 25a, 25b, 25c, N420, N424, N425). Sáu việc của `ke-hoach.md` xong mã và phép kiểm. Check đầy đủ trên `40dc68102` (đã có bản sửa lỗi PTA rà): đủ mọi bước của `npm run check`, nửa máy chủ và nửa web chạy song song, cả hai EXIT 0; 9.035 phép máy chủ, 98 phép tốc độ, 5 phép SQLD đều đạt. Sau đó gộp thêm Đợt 25b (chỉ vướng dòng đăng ký ở `run.ts` và `en.ts`, giữ cả hai bên): kiểu, phép kiểm của Đợt 26, Đợt 25b và các nhóm liên quan đều đạt, chưa chạy lại check đầy đủ. Check đầy đủ chạy lại một lần sau khi giao diện mới vào main. Không migrate, không đổi luật dời / huỷ, không đổi quyền, không thêm chuông, không chạm DB thật. Dữ liệu thử là dữ liệu giả tự nạp.
+Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `31128c895` (có giao diện mới `giao-dien-dong-bo`). Sáu việc của `ke-hoach.md` xong mã, phép kiểm và ảnh. Không migrate, không đổi luật dời / huỷ, không đổi quyền, không thêm chuông, không chạm DB thật. Dữ liệu thử là dữ liệu giả tự nạp.
 
-Đang chờ: nhánh `giao-dien-dong-bo` vào main, rồi gộp main lần nữa (thử gộp trước: chỉ vướng `shared/i18n/en.ts` và `web/src/index.css`), chạy lại `npm run check`, chụp ảnh (`ke-hoach.md`, mục "Xong là gì"), chuyển PR sang sẵn sàng duyệt.
+**Check đầy đủ trên `5221793ee`** (chạy từng phần song song, đủ các bước của `npm run check`): **EXIT 0**. Máy chủ 9.103 phép, tốc độ 98, SQLD 5, web (dịch + các bước `kiem-*`) đều đạt; 26 phép D26. Lượt đầu phần máy chủ EXIT 1 vì một phép có sẵn đỏ oan: `prDot21a` GG-3 so hai câu báo có giờ, hai lần lưu rơi vào 17:33 và 17:34. Nhánh này không sửa tệp đó. Chạy riêng ba lần đều xanh, rồi chạy lại trọn phần máy chủ và tốc độ: EXIT 0. Sau commit đó chỉ thêm tài liệu.
+
+**Ảnh: chủ SP đã duyệt 24/12** ("tôi duyệt ảnh nhé"). Từ lúc chụp tới đầu nhánh, mã app không đổi, chỉ thêm phép kiểm và tài liệu. PR đã chuyển sang sẵn sàng duyệt. Còn chờ: PTA thử trên bản chép (mục "Cần PTA thử thêm") rồi gộp.
 
 ## Từng việc
 
@@ -27,6 +29,16 @@ Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `28c59e157` (có Đợt 2
 - Lớp thường, môn đã vắng rồi bị Huỷ điểm: "Bỏ vắng" mở lại môn (như trước), nhưng Hoàn tác không trả lại "Đã huỷ", bài lại thành việc phải chấm. Nay Hoàn tác trả đúng dòng lịch, dòng điểm, lượt và chip như trước khi gỡ (D26-4f, đỏ trước rồi xanh). Trạng thái cũ nằm trong nhật ký của lần gỡ, không thêm câu SQL ở đường đọc lưới.
 - Cùng chỗ đó: môn vừa bị người khác huỷ sau lần gỡ thì Hoàn tác bị từ chối, không âm thầm mở lại môn (D26-4f).
 
+**Sau khi gộp giao diện mới (24/12):** sáu chỗ sửa, chỗ nào thuộc máy chủ hay luật hiện ô thì có phép đỏ trước rồi xanh.
+- Giao diện mới in "–" mờ ở ô Mock chưa có điểm trên trang (hồ sơ lớp, Lịch Test; bảng nửa màn vẫn trống). Ô Mock dời tới vì vắng nay để trống, để không đọc nhầm thành dấu vắng (`b27d81113`, D26-3c).
+- Ô có dòng "→ W3 SEP" từng lệch hàng với ô bên cạnh (`ac0d90231`, D26-2d).
+- Lớp thường vắng nối hai lần: Hoàn tác hoặc Bỏ vắng lần sau thì dấu của lần trước trở lại, trước đây mất (`0050454e2`, D26-4g). Dấu cũ nằm trong nhật ký của lần ghi vắng, không migrate. **Phải sửa một phép kiểm cũ:** `chamDiem` "Q3+Q4" đòi gỡ lần hai là hết dấu; đó là giới hạn cũ (mỗi ô nhớ một dấu), không phải luật trong `plan.md`. Nay phép này đòi: gỡ lần hai thì bài về tuần 2 và dấu lần đầu còn, gỡ nốt thì về tuần đầu và hết dấu.
+- Bo góc ô nửa màn và nút vắng theo thang mới, `--bo-6` (`c2d4362cf`).
+- Ô vừa lưu ở bảng nửa màn mất ⋯ tới khi tải lại. Lỗi của chính nhánh này, nay rê chuột hoặc Tab vào là có (`23db5b973`, D26-2e).
+- Dòng "vắng W2 SEP" ở cột chỉ đọc bị cắt chữ và thấp hơn ô nhập 6–11 px. Nay đủ chữ, ngang hàng (`23db5b973`, D26-2f).
+
+**Đo trên giao diện mới:** năm bảng điểm (nửa màn thường / Fast Track, hồ sơ lớp thường / Fast Track, Lịch Test) không ô nào lệch quá 1 px trong một hàng; cỡ chữ 12 · 13 · 14 · 16; bo 6 hoặc 8.
+
 ## Làm khác kế hoạch
 
 1. **Bảng nửa màn, bốn môn cùng sửa:** ô 92, cột 100, Kết quả 134 (kế hoạch 98 / 106 / 120). Cộng theo kế hoạch ra 684, khung chỉ có 677, ô S bị cắt mép và chữ "✗ Chưa đạt 58%" không vừa cột.
@@ -43,6 +55,10 @@ Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `28c59e157` (có Đợt 2
 12. **D26-5b và D26-4e xanh ngay từ đầu**, vì phần máy chủ đã đúng sẵn.
 13. **Chữ số ô nửa màn 16 px**, mockup vẽ 17: 17 không có trong thang chữ (K-CHU-1, `prChuThi`).
 14. **`prOv11a` OV11a-5 đổi câu kiểm:** câu cũ đòi nút luôn ghi "Vắng" (LUAT-34), N410 thay bằng "Vắng → …".
+
+15. **Cột chỉ đọc ở bảng nửa màn** rộng 90 khi có dòng "vắng …", bình thường vẫn 78 như mockup k1: 78 thì cắt chữ.
+16. **Gõ điểm lần đầu vào ô trống** chỉ hiện ✓ như cũ; mockup k2 bước 3 vẽ "✓ Đã lưu · Hoàn tác".
+17. **Ghi vắng khi đang xem tuần cũ** thì ô hiện "-" kèm "→ W4 SEP"; mockup k2 bước 4 vẽ góc nhìn của tuần mới (ô trống, "vắng W3 SEP").
 
 ## Quyết định nhỏ khi làm
 
@@ -64,8 +80,14 @@ Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `28c59e157` (có Đợt 2
 - `regular.ts` (~1423) tính tiến độ môn theo `demoToday()`, không theo ngày truyền vào. Mọi nơi gọi thật đều truyền ngày của máy nên app không sai; phép kiểm phải đặt `demo_date`.
 - MT0 của lớp thường không hiện "vắng W…" ở hộp kỹ năng của Kế hoạch Test.
 - Lớp thường: nút có thể nói "Vắng → W4" mà máy chủ từ chối vì vượt đợt kế tiếp. Chỉ hiện câu lỗi, không đổi dữ liệu.
-- Vắng nối W2 → W3 → W4 chỉ giữ dấu của lần cuối. Muốn giữ đủ phải migrate.
+- Vắng nối W2 → W3 → W4: ô chỉ hiện dấu của lần cuối; gỡ lần cuối thì dấu lần trước trở lại. Lần vắng ghi trước đợt này không có dấu cũ trong nhật ký nên gỡ ra vẫn như trước.
+- Ô Mock chưa có điểm trên trang in "–" mờ (giao diện mới, C16), dấu vắng là "-". Hai dấu gần giống nhau; đợt này chỉ bỏ "–" ở ô dời tới vì vắng. **Cần chủ SP quyết** có đổi "–" ở các ô còn lại không.
+- Hộp Mock ở tuần thi bù: ô để trống mà dòng Band hiện "-" (main cũng vậy). Chỉ là cách hiện, bấm Lưu không ghi vắng.
+- Nút nổi "Vắng → …" che khoảng 10 px mép trên của ô hàng dưới, đúng ý kế hoạch "không đẩy hàng".
+- Ô đang lưu hoặc lưu lỗi ở bảng nửa màn không có ⋯, nhường chỗ cho "Lưu lại".
+- Console ở Kế hoạch Test có cảnh báo `validateDOMNesting … colgroup`, có sẵn trong main.
 - "-" ở một task Writing cất điểm của task kia (luật cũ); Hoàn tác trả lại.
+- `prDot21a` GG-3 (có sẵn) đỏ oan khi hai lần lưu nằm hai bên mốc đổi phút: hàm `gon` chỉ bỏ giờ ISO, chưa bỏ `dd/mm/yy hh:mm`. Nên sửa ở PR riêng.
 - Vài phép D26 phần giao diện so chữ trong mã nguồn, không mở trình duyệt.
 - Hồ sơ lượt lớp thường: cột Lịch đã có chữ "vắng" (N383, giữ), dưới ô có thêm "vắng W2 SEP".
 - Kế hoạch Test xét quyền ở mức lớp, nên GV bộ môn không có `vangRa` ở đó. Ở Nhập điểm thì có.
@@ -98,3 +120,11 @@ Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `28c59e157` (có Đợt 2
 ## Đã thử trên bản chép (K22, PTA làm 24/12)
 
 Phiên cloud không có bản chép nên PTA thử và báo lại: 38 ô vắng thành ô trống kèm "vắng W…", 75 ô không dự thi vẫn "-", Hoàn tác "Bỏ vắng" 5 ô về đúng, người khác Hoàn tác bị từ chối. Lỗi môn đã huỷ (mục "PTA rà") tìm ra ở lượt này; bản sửa chưa thử lại trên bản chép.
+
+**Cần PTA thử thêm trên bản chép:**
+- Môn đã vắng rồi bị Huỷ điểm: Bỏ vắng, rồi Hoàn tác, phải về "Đã huỷ" (`1b11e9e1c`).
+- Lớp thường: ghi vắng hai lần liền ở một môn, Hoàn tác lần sau, dấu lần trước phải còn (`0050454e2`). Thử cả với một ô đã vắng từ trước đợt này: gỡ ra phải như cũ, không lỗi.
+
+## Ảnh
+
+Cả màn, dữ liệu giả, sáng và tối, đặt cạnh khung mockup: bảng nửa màn 1440 và 1280, sáu bước của một ô, Lịch Test 1440 và 1280, hộp nhỏ của Admin, danh sách lớp thường. Thêm: Nhập điểm Fast Track, hồ sơ lớp, hồ sơ HV, hồ sơ lượt, lịch sử điểm. Không commit (K14), gửi trong phiên.
