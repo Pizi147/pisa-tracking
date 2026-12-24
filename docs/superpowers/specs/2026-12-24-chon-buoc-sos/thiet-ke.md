@@ -1,6 +1,6 @@
 # GVCN chọn bước phối hợp SOS trước khi mở tuyến (N434)
 
-> Trạng thái: **ĐỀ XUẤT, chờ chủ SP duyệt khung và chọn cách A hoặc B.** Chưa code. Khung: `thiet-ke/v70/chon-buoc-sos.html`.
+> Trạng thái: **DUYỆT 24/12 18:31, chủ SP chọn cách B.** Chưa code; kế hoạch `ke-hoach.md` cùng thư mục, làm sau N430 và N427. Khung: `thiet-ke/v70/chon-buoc-sos.html`, dựng theo ô 1, 2, 3B, 4.
 > Lời chủ SP nguyên văn: `grep -n "^| N434 " plan.md`.
 
 ## 1. Mục đích
@@ -32,19 +32,19 @@ Số đo trên bản chép tới 17/12: 124 lần lên SOS, đa số 2–3 bư�
 
 Cách thứ ba đã loại: giữ như nay, chỉ nhắc nút "Đề nghị bỏ". Người khác vẫn nhận việc trước khi GVCN quyết, trái ý chủ SP.
 
-**Chủ SP chọn:** (chờ)
+**Chủ SP chọn:** cách B, 24/12 18:31 ("ok theo lời bạn đi nhé, viết plan cho phần SOS mới luôn").
 
-## 4. Luật (cả hai cách)
+## 4. Luật
 
 1. Bước chọn là việc của GVCN, tên "Chọn bước SOS · MTn", hạn 1 ngày. Panel không có nút Hoàn thành, không có Kết quả, không có "+ Việc con"; khối Tuyến đứng trên Case & phương án.
 2. Mặc định tích hết. Bỏ tích thì hiện một ô chữ ngay dưới dòng đó để GVCN tự gõ lý do, bắt buộc, không có nút chọn sẵn (chủ SP 24/12 18:12). Ô trống hoặc dưới 3 chữ cái thì nút chính tắt.
-3. Nút chính đổi theo lựa chọn: tích hết "Mở tuyến"; có bỏ "Gửi Head duyệt" (cách B: "Mở tuyến" và gửi duyệt cùng lúc).
+3. Nút chính luôn là "Mở tuyến". Có bước bị bỏ thì bấm là vừa mở vừa gửi Head duyệt phần bỏ.
 4. Người duyệt: ai có quyền duyệt hiện nay (Head, GĐCN, Quản trị). Một thẻ ở Chờ duyệt cho mỗi HV, ghi hết các bước bị bỏ kèm lý do. Từ chối thì bước đó vẫn làm.
 5. Head, GĐCN, Quản trị tự chọn thay GVCN thì không cần duyệt.
 6. Mở tuyến xong: việc con sinh cho đúng người, bước "Chọn bước phối hợp" thành bước ✓ đầu tuyến, bước bị bỏ hiện ✕ kèm lý do và Khôi phục.
 7. Trước khi mở, TVV, BPXL, CX, GĐCN không có việc, không có tin.
 
-**Chống kẹt (đề xuất, cần chủ SP gật):** GVCN quá hạn 1 ngày chưa chọn thì máy mở đủ bước. Head quá 3 ngày chưa trả lời thì theo GVCN (N334 đang chạy như vậy).
+**Chống kẹt (duyệt cùng cách B):** hết hạn 1 ngày mà GVCN chưa chọn thì đêm đó máy mở đủ bước. Head quá 3 ngày chưa trả lời thì theo GVCN (N334 đang chạy như vậy).
 
 ## 5. Ca hiếm
 
@@ -70,7 +70,7 @@ Trùng tệp với N430 (hạn BPXL) và N427 (hạng mục) đang chạy → l�
 ## 7. Phép kiểm phải có
 
 - SOS chốt: chỉ GVCN có việc; TVV, BPXL, CX, GĐCN không có dòng, không có tin.
-- Tích hết → đủ việc con, hạn 5 ngày từ lúc bấm. Bỏ một → theo cách chủ SP chọn; thiếu lý do thì máy chủ từ chối.
+- Tích hết → đủ việc con, hạn 5 ngày từ lúc bấm. Bỏ một → bước còn tích chạy ngay, bước bỏ chờ duyệt; thiếu lý do thì máy chủ từ chối.
 - Duyệt / từ chối / rút lại / Head quá 3 ngày / GVCN quá 1 ngày: việc và hạn đúng từng nhánh; bấm hai lần không sinh trùng.
 - Hoàn tác trả đúng như trước; mười ca ở mục 5.
 - Người ngoài chi nhánh không chọn, không duyệt được.
