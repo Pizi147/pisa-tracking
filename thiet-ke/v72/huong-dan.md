@@ -1,6 +1,6 @@
 # Hướng dẫn trình bày Học viên & Lớp
 
-Mở `trinh-bay.html` bằng cách bấm đúp, khoảng 27 phút. Trang tự đi từng bước theo đúng thứ tự dưới đây; phím Page Down sang bước sau, Page Up về bước trước. Bước nào lỡ bấm lạc thì bấm "Tới bước này", dữ liệu trở lại như đầu. Tên người và điểm trong bản này đều là giả.
+Mở `trinh-bay.html` bằng cách bấm đúp, khoảng 28 phút. Trang tự đi từng bước theo đúng thứ tự dưới đây; phím Page Down sang bước sau, Page Up về bước trước. Bước nào lỡ bấm lạc thì bấm "Tới bước này", dữ liệu trở lại như đầu. Tên người và điểm trong bản này đều là giả.
 
 **1. Hiện nay: GVCN mở lớp**, phút 0
 Nhìn: Năm dải thông tin nằm trên bảng HV. Bảng xếp theo thứ tự riêng, HV SOS 3 nằm lẫn ở giữa. Không chỗ nào nói hôm nay làm HV nào trước.
@@ -12,7 +12,7 @@ Nhìn: Gần như cùng một bảng với GVCN. Không thấy lần trao đổi
 Nhìn: Danh sách tự xếp: Gấp, Chưa gấp, rồi các HV khác. Mỗi HV có lý do và một nút làm ngay. Số ở trên bấm được để lọc. Bấm: Bấm số SOS để chỉ còn HV SOS → Bấm lại để thấy cả lớp. **Cần duyệt:** Danh sách xếp theo việc thay cho xếp theo tên.
 
 **4. Xử lý một HV SOS 2** (GVCN), phút 3.5
-Nhìn: Danh sách lớp vẫn ở bên trái. Bước phối hợp đã tích sẵn theo mức SOS. Case và PA nằm ngay dưới, lưu một lần rồi sang HV kế. Bấm: Chọn bước → Chọn nguyên nhân → Gõ mô tả Case → Chọn phương án → Gõ nội dung PA → Lưu, HV kế. **Cần duyệt:** Từ SOS tới PA làm trong một chỗ, không đổi trang.
+Nhìn: Việc cần làm bên trái, điểm MT1 đến MT5 bên phải. Reading và Writing dưới mức cần nên mở sẵn cả hai. Kỹ năng để trống thì không tạo Case. Bấm: Chọn bước → Mở nguyên nhân → Tích một nguyên nhân → Gõ mô tả Case → Chọn phương án → Gõ nội dung PA → Lưu, HV kế. **Cần duyệt:** Từ SOS tới PA làm trong một chỗ, không đổi trang.
 
 **5. Điểm** (GVCN), phút 5
 Nhìn: Bên trái là tỷ lệ đạt từng kỹ năng qua các lượt. Ô còn trống có dấu +. Bấm: Bấm một ô trống, gõ điểm, Enter. **Cần duyệt:** Gộp Phân tích vào Điểm, bỏ tab Phân tích.
@@ -47,19 +47,22 @@ Nhìn: Kết quả cả lớp ở trên, từng HV ở dưới. HV đã chuyển
 **15. Học viên & Lớp: Leader**, phút 16
 Nhìn: Lớp cần để ý nằm trên. Mỗi lớp thấy số SOS, việc quá hạn, chỗ thiếu GV. Bấm: Bấm mục Học viên để thấy HV mọi lớp. **Cần duyệt:** Leader mở vào Lớp; Lead TVV, GV, TVV mở vào Học viên.
 
-**16. Học viên & Lớp: TVV**, phút 17.5
+**16. Theo người: ai đang giữ việc** (Leader), phút 17.5
+Nhìn: Bên trái là người đang giữ việc, trễ nhiều nằm trên. Bên phải là các HV người đó đang giữ. Bấm: Chọn một người khác → Nhắc một lần cho mọi HV gấp. **Cần duyệt:** Đổi luật L5: Leader nhắc theo người, thay cho mở từng lớp.
+
+**17. Học viên & Lớp: TVV**, phút 18.5
 Nhìn: Mọi HV của mình ở mọi lớp, HV cần gọi lên đầu. Bấm một HV là làm ngay cạnh danh sách. Bấm: Lâu chưa trao đổi → Mở HV đầu tiên. **Cần duyệt:** Đổi luật L3: quá 30 ngày chưa trao đổi thì thành việc.
 
-**17. Lịch thi** (TVV), phút 18.5
+**18. Lịch thi** (TVV), phút 19.5
 Nhìn: Xếp theo tuần thi. Điểm mới nhất đứng cạnh Target. Bấm: Chỉ xem HV còn dưới Target. **Cần duyệt:** Xếp theo tuần thay cho xếp theo lớp.
 
-**18. Phân công GV** (Leader), phút 19.5
+**19. Phân công GV** (Leader), phút 20.5
 Nhìn: Chỗ thiếu lên đầu, gợi ý sẵn GV đang rảnh giờ đó. Số lớp mỗi GV luôn thấy bên phải. Bấm: Bấm tên GV gợi ý đầu tiên → Hoàn tác. **Cần duyệt:** Đổi luật L6: chọn là lưu ngay.
 
-**19. Các phương án khác**, phút 20.5
+**20. Các phương án khác**, phút 21.5
 Nhìn: Cùng lớp, cùng dữ liệu, chỉ khác cách bày. A: việc gấp thành khối riêng, bảng ở dưới. B: bảng điểm cả lớp, chọn HV thì làm bên phải. C: hai mặt Học thuật, Phối hợp trên một dòng. Bấm: Mở bản B → Mở bản C → Mở lại bản A. Mở `so-sanh.html`. **Cần duyệt:** Khu nào lấy theo A, B hay C.
 
-**20. Đổi luật và câu cần quyết**, phút 23.5
+**21. Đổi luật và câu cần quyết**, phút 24.5
 Nhìn: Bảy chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. Các câu cần bạn trả lời. Chép lựa chọn rồi dán vào khung chat. Mở `so-sanh.html#doi-luat`. **Cần duyệt:** Bảy chỗ đổi luật và các câu hỏi.
 
 ## Đổi luật
