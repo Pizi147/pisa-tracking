@@ -4,4 +4,5 @@ import type { Dich } from '../en.ts';
 export const EN_DOT25A = {
   'Có người vừa lưu lúc {luc}': 'Someone just saved at {luc}',
   'Lấy bản mới': 'Use the new version',
+  'ở lại Chờ xử lý': 'stays in To handle',
 } satisfies Record<string, Dich>;

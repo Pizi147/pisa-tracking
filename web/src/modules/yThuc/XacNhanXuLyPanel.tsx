@@ -554,7 +554,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     const nhom = dich(v.categoryLabel);
     const cau = ls ? (xl ? (trong ? nhanNho(t('đưa lại vào lần này'), 'ok') : null) : !v.dung && !v.khongXuLy && v.ghiNhanBoiName && v.ghiNhanBoiName !== v.reportedByName ? t('Đã ghi nhận · {ten}', { ten: v.ghiNhanBoiName }) : null)
       : gn ? null
-      : xl && !trong ? nhanNho(bb ? t('bắt buộc · ở lại Chờ xử lý') : t('→ Đã ghi nhận'), 'cho')
+      : xl && !trong ? nhanNho(bb ? t('bắt buộc · ở lại Chờ xử lý') : taoMoi ? t('ở lại Chờ xử lý') : t('→ Đã ghi nhận'), 'cho')
       : tl?.traLai ? nhanNho(t('đã trả lại · chờ {ten} sửa', { ten: tl.traLai.nguoiNhan ?? v.reportedByName ?? t('GV') }), 'tra')
       : bb ? nhanNho(t('bắt buộc'), 'cho') : null;
     const nut = xl ? null

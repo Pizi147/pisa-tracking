@@ -99,4 +99,52 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
     const m = ghiTutor(paTutor(), { soBuoi: null, buoiDuKien: null, buoi: mot });
     bang([m?.soBuoi, m?.buoi?.[0]?.tutor, m?.buoi?.[0]?.nhanXet], [undefined, 'Ms Lan', 'Chữa Section 3 điền bảng'], 'số buổi trống');
   }));
+
+  /* ------------------------------------------------------------------ a3 · a4 · hộp "Tạo lần mới" */
+  console.log('\nĐỢT 25a — a3, a4: hộp "Tạo lần mới"');
+  const viol: any = await import('../yThuc/violations.ts');
+  const xu: any = await import('../yThuc/xuLy.ts');
+  const tt: any = await import('../yThuc/trangThai.ts');
+  const yc: any = await import('../duyet/yeuCau.ts');
+  const NOTE = 'Nhắc HV sau giờ, HV hứa sửa';
+  /** HV có một lần chờ Head và `n` vi phạm mới còn chờ. */
+  const hvCoLanDo = (n: number) => {
+    const A = nguoi(), sid = hvMoi(lopFt(`MB D25A-${++so}`, { gvcn: A, listening: A }));
+    const B = nguoi(); chay(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) SELECT ?, class_id, 'reading', 0, '2026-01-01', 'active', ? FROM enrollments WHERE student_id = ?`, B, NOW, sid);
+    const vp = (ngay: number) => { const id = viol.recordViolation(vai(B), { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDays(TODAY, ngay) }).violation.id as number; xoaNho(); return id; };
+    const m = xu.deXuat(vai(A), sid, { kind: 'meeting_cx', violationIds: [vp(-20)], note: NOTE }).id; xu.guiDeXuat(vai(A), m);
+    const moi = Array.from({ length: n }, () => vp(-1));
+    return { A, sid, moi, lanDo: m as number };
+  };
+  const tr = (sid: number, id: number) => { xoaNho(); return tt.trangThaiYThuc([sid]).get(sid).viPham.get(id).t as string; };
+  const cho = (sid: number, id: number) => ['moi', 'can_xu_ly', 'qua_han'].includes(tr(sid, id));
+  check('D25a-3a · "Tạo lần mới" chỉ tích một: vi phạm không tích ở lại hàng chờ, ở lần xử lý thẳng, đề xuất gửi Head, Head duyệt và Head tự lưu', () => thu(() => {
+    const a = hvCoLanDo(2);
+    xu.xacNhanXuLy(vai(a.A), a.sid, { violationIds: [a.moi[0]], note: NOTE, taoMoi: true, moLuc: new Date().toISOString() });
+    bang([tr(a.sid, a.moi[0]), cho(a.sid, a.moi[1])], ['da_xu_ly', true], `xử lý thẳng (${tr(a.sid, a.moi[1])})`);
+    const b = hvCoLanDo(2);
+    const m = xu.deXuat(vai(b.A), b.sid, { kind: 'meeting_cx', violationIds: [b.moi[0]], note: NOTE, taoMoi: true, moLuc: new Date().toISOString() }).id;
+    xu.guiDeXuat(vai(b.A), m, { taoMoi: true });
+    bang([tr(b.sid, b.moi[0]), cho(b.sid, b.moi[1])], ['cho_duyet', true], `gửi Head (${tr(b.sid, b.moi[1])})`);
+    yc.duyetYeuCau(P.mbManager, get(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ?`, m).id);
+    bang(cho(b.sid, b.moi[1]), true, `Head duyệt (${tr(b.sid, b.moi[1])})`);
+    const lm = get('SELECT COALESCE(updated_at, created_at) luc FROM discipline_measures WHERE id = ?', m).luc;
+    xu.suaLanXuLy(vai(b.A), m, { violationIds: [b.moi[0]], capNhatLuc: lm, kind: 'report_2', note: 'Đổi sang RP2 vì HV tái phạm' });
+    bang(cho(b.sid, b.moi[1]), true, `đổi bậc lần đó (${tr(b.sid, b.moi[1])})`);
+    const c = hvCoLanDo(2);
+    xu.guiDeXuat(P.mbManager, xu.deXuat(P.mbManager, c.sid, { kind: 'meeting_cx', violationIds: [c.moi[0]], note: NOTE, taoMoi: true }).id, { taoMoi: true });
+    bang(cho(c.sid, c.moi[1]), true, `Head tự lưu (${tr(c.sid, c.moi[1])})`);
+  }));
+  check('D25a-3b · đường khác giữ N246: xử lý không qua hộp thì vi phạm bỏ ra là "Đã ghi nhận"', () => thu(() => {
+    const a = hvCoLanDo(0);
+    yc.duyetYeuCau(P.mbManager, get(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ?`, a.lanDo).id);
+    const A = nguoi(), sid = hvMoi(lopFt(`MB D25A-${++so}`, { gvcn: nguoi(), listening: A }));
+    const ds = [0, 1].map(() => viol.recordViolation(vai(A), { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDays(TODAY, -1) }).violation.id as number);
+    xoaNho(); chay(`UPDATE violations SET created_at = '2026-01-01T00:00:00.000Z' WHERE student_id = ?`, sid);
+    xu.xacNhanXuLy(P.mbManager, sid, { violationIds: [ds[0]], note: NOTE, moLuc: new Date().toISOString() });
+    bang(tr(sid, ds[1]), 'da_ghi_nhan', 'không qua hộp');
+  }));
+  check('D25a-3c · web: form mở từ hộp ghi "ở lại Chờ xử lý" cho dòng không tích', () => {
+    assert(/taoMoi \? t\('ở lại Chờ xử lý'\)/.test(doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx')), 'nhãn dòng không tích');
+  });
 }
