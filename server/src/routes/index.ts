@@ -26,6 +26,7 @@ import * as accessSvc from '../yThuc/access.ts';
 import * as xuLySvc from '../yThuc/xuLy.ts';
 import * as loYThucSvc from '../yThuc/lo.ts';
 import * as phoiHopSvc from '../yThuc/phoiHop.ts';
+import * as chonBuocSvc from '../yThuc/chonBuocSos.ts';
 import * as deNghiBoSvc from '../yThuc/deNghiBo.ts';
 import * as hoanThanhSvc from '../worklist/hoanThanh.ts';
 import * as baoPhSvc from '../yThuc/baoPhTvv.ts';
@@ -3062,6 +3063,19 @@ api.post('/phoi-hop-sos/:id/remove', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = (req.body ?? {}) as Record<string, any>;
   return phoiHopSvc.removeCoordination(principalOf(req), pInt(req, 'id'), { reasonCode: b.reasonCode ?? null, reasonText: b.reasonText ?? null });
+}));
+/* N434: GVCN chọn bước phối hợp rồi Mở tuyến (Hoàn tác 60 giây). */
+api.get('/phoi-hop-sos/:id/chon-buoc', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return chonBuocSvc.xemChon(moXemCaCn(principalOf(req)), pInt(req, 'id'));
+}));
+api.post('/phoi-hop-sos/:id/mo-tuyen', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return chonBuocSvc.moTuyen(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+}));
+api.post('/phoi-hop-sos/:id/mo-tuyen/hoan-tac', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return chonBuocSvc.hoanTacMoTuyen(principalOf(req), pInt(req, 'id'));
 }));
 /* GV-1 (N58): Meeting CX / GĐCN — ba phần (Xếp lịch họp · Kết quả meeting · Trao đổi với PH của TVV) cho panel. */
 api.get('/phoi-hop-sos/:id/meeting', requireAuth, wrap((req) => {

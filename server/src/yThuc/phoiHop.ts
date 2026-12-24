@@ -53,8 +53,8 @@ function capText(value: string | null | undefined, max: number, label: string): 
 const ACT_MESSAGE = 'Chỉ giáo viên chủ nhiệm của lớp HV đang học và Head trong phạm vi mới xử lý được việc phối hợp — giáo viên bộ môn chỉ xem.';
 /** GV-1 (N58): người được giao (`phu_trach_id`) làm được đúng việc này; còn lại = GVCN lớp em + Head (`discipline.manage`). */
 /** PR-27 A8: phạm vi TRƯỚC loại / trạng thái — xem được Ý thức của em hoặc làm được việc (người được giao…); ngoài cả hai → 403 như cổng làm, không lộ việc có / loại gì. */
-const kiemPhamVi = (p: Principal, r: Parameters<typeof requireLam>[1]): void => { if (!xemYThucHv(p, r.student_id)) requireLam(p, r); };
-function requireLam(p: Principal, r: { id?: number; student_id: number; phu_trach_id?: number | null; kind?: string; status?: string; created_at?: string; han_chon?: string | null; pb_moc?: number | null }): void {
+export const kiemPhamVi = (p: Principal, r: Parameters<typeof requireLam>[1]): void => { if (!xemYThucHv(p, r.student_id)) requireLam(p, r); };
+export function requireLam(p: Principal, r: { id?: number; student_id: number; phu_trach_id?: number | null; kind?: string; status?: string; created_at?: string; han_chon?: string | null; pb_moc?: number | null }): void {
   if (r.phu_trach_id != null && r.phu_trach_id === p.userId && conLam(p.userId)) return;   // (2) chỉ khi người được giao còn hiệu lực
   if (r.id != null && r.kind && lucHanCuaToi(p, [r as any]).has(r.id)) return;   // N83 (PR-B): GVCN lớp em lúc hạn giữ việc quá hạn
   requireManageDiscipline(p, r.student_id, ACT_MESSAGE);
@@ -128,7 +128,10 @@ export const TU_CHON = { bat: false };
 type LuotSos = { id: number; student_id: number; attempt_no: number; cycle_id?: number | null };
 /** Bước không chạy lúc sinh: mã + chữ lý do; `boi` = người bỏ thẳng (N434 Q8), trống = máy / chờ duyệt. */
 export type BuocBo = { code: string; text: string | null; boi?: number | null };
-const cacDong = (attemptId: number): any[] => db().prepare('SELECT * FROM sos_coordination_actions WHERE attempt_id = ?').all(attemptId) as any[];
+export const cacDong = (attemptId: number): any[] => db().prepare('SELECT * FROM sos_coordination_actions WHERE attempt_id = ?').all(attemptId) as any[];
+/** N434: dòng chọn chỉ xong bằng "Mở tuyến" — không Hoàn thành / Bỏ / Mở lại / đổi hạn như một bước thường. */
+const CHUA_MO = 'Chọn bước phối hợp rồi bấm "Mở tuyến" trước.';
+const chanChon = (r: { kind: string }): void => { if (laChonBuoc(r.kind)) throw badRequest('Bước này chỉ xong khi bấm "Mở tuyến".'); };
 /** N434 Q2: lượt đã mở tuyến = có bước điền sẵn ngoài dòng chọn. */
 export const daChonBuoc = (rows: readonly { kind: string; preset: number }[]): boolean => rows.some((r) => r.preset === 1 && !laChonBuoc(r.kind));
 
@@ -1035,6 +1038,7 @@ export function suaHanPhoiHop(p: Principal, id: number, body: { han?: unknown; h
   const r = loadAction(id);
   /* GV-1 (N58): + người được giao, người giao; việc không hạn đặt hạn được (sửa N34 ②). N167: `daKiem` = đường /giao-viec đã kiểm khung quyền tuyến. */
   if (!o.daKiem && !laNguoiGiao(p, r)) requireLam(p, r);   // AU-2111 P0-01: người giao còn hoạt động + còn vai
+  chanChon(r);
   const { han, hanCu } = docSuaHan(body);   // PR-27 A8: phạm vi trước thân
   if (r.status !== 'pending' && r.status !== 'done') throw badRequest('Việc đã bỏ — không sửa hạn.');   // chủ SP 09/12 chiều: việc đã xong sửa hạn được
   tx(() => {
@@ -1068,6 +1072,8 @@ export function addCoordination(p: Principal, attemptId: number, input: { kind?:
   if (!a) throw notFound('Không tìm thấy lượt Mock Test');
   requireManageDiscipline(p, a.student_id, ACT_MESSAGE);
   if (a.status === 'cancelled') throw badRequest('Lượt Mock Test này đã huỷ — không thêm việc phối hợp được.');
+  const dong = cacDong(attemptId);
+  if (dong.some((r) => laChonBuoc(r.kind)) && !daChonBuoc(dong)) throw conflict(CHUA_MO);
   const kind = String(input.kind ?? '');
   if (!(COORDINATION_KINDS as readonly string[]).includes(kind)) {
     throw loi(400, 'Chọn loại việc: {ds}.', { ds: COORDINATION_KINDS.map((k) => COORDINATION_KIND_LABEL[k]).join(' · ') });
@@ -1116,6 +1122,7 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
   kiemPhamVi(p, r);
   if (laViecTvvBaoPh(r.kind)) throw badRequest(NGUON_TVV);
   requireLam(p, r);
+  chanChon(r);
   if (input.updatedAt !== undefined && (input.updatedAt ?? null) !== (r.updated_at ?? null)) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
   /* RKC-3a: việc NGƯỜI DÙNG bỏ xác nhận thẳng được — tự khôi phục (xoá lý do bỏ) rồi ghi xong, cùng giao dịch; nhật ký giữ trạng thái trước.
      R1-L3: việc HỆ THỐNG bỏ (mức SOS đổi, lượt huỷ) theo điểm — không xác nhận tay, như `moLaiCoordination`. */
@@ -1177,6 +1184,7 @@ export function kiemBo(p: Principal, id: number): any {
   kiemPhamVi(p, r);
   if (laViecTvvBaoPh(r.kind) && !themNham(r)) throw badRequest(NGUON_TVV);
   requireLam(p, r);
+  chanChon(r);
   /* RKC-3a: việc ĐÃ XONG cũng bỏ được (khỏi "Đưa lại" trước) — bản ghi đảo chụp nguyên dòng xong, Khôi phục trả về xong. Việc đã bỏ: không làm gì thêm. */
   if (r.status === 'removed') throw badRequest('Việc này đã bỏ rồi — bấm Khôi phục nếu cần làm lại.');
   return r;
@@ -1418,6 +1426,7 @@ export function moLaiCoordination(p: Principal, id: number): CoordinationAction 
   if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`, 'phoi_hop'))) kiemPhamVi(p, r);
   if (laViecTvvBaoPh(r.kind) && !(themNham(r) && r.status === 'removed')) throw badRequest(NGUON_TVV);
   if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`, 'phoi_hop'))) requireLam(p, r);   // XM-2 N142: người lúc xong
+  chanChon(r);
   if (r.status === 'pending') throw conflict('Việc này đang ở trạng thái Cần xử lý.');   // Q-RL2c: bấm lần hai / đã có người mở lại → 409
   if (r.status === 'removed' && r.remove_reason_code === LY_DO_THI_GAN) { tx(() => hoiThiGan(p, r)); return viewOf(id, p); }   // N165: Khôi phục = thêm tay
   if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code) && r.remove_reason_code !== 'system_thay_mt' && !laTheoCha(r)) {

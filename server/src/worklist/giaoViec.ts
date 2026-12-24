@@ -2116,7 +2116,7 @@ function sinhPhanMeetingMoi(ds: readonly { id: number; phan: string }[], student
 
 /** N295 ⑩: họp vi phạm vừa sinh → người giữ mỗi phần MỘT tin "Việc mới" (một người giữ cả hai: một tin, mở phần Xếp lịch), trừ người bấm; không tên bậc (PR-C). Họp bị bỏ thì tin chưa
  *  đọc ẩn lúc đọc chuông (`TIN_HOP_DA_BO`), mở lại tự hiện. Khoá có giờ tạo: id phần đã xoá được dùng lại. */
-function baoHopMoi(ds: readonly { id: number; phan: string; u: number | null }[], studentId: number, cn: number | null): void {
+export function baoHopMoi(ds: readonly { id: number; phan: string; u: number | null }[], studentId: number, cn: number | null): void {
   if (laNangCap()) return;
   const hv = db().prepare('SELECT full_name AS ten, consultant_user_id AS tvv FROM students WHERE id = ?').get(studentId) as { ten: string; tvv: number | null };
   const boi = nguoiLam(), luc = nowIso(), nhom = new Map<number, { id: number; phan: string }[]>();

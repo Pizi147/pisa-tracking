@@ -8,7 +8,7 @@
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
  */
 import { DS_JSON, datXetConSos, db, tx } from '../db.ts';
-import { PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, hanSos, issueLabel } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC, hanSos, issueLabel } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, type Principal } from '../permissions.ts';
 import type { ViecTiepNguoi } from '../cases/caseLop.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -403,6 +403,11 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
   const boXong = lai && body.nhanh !== true;
   /* N273 c2: việc tự xong (hết việc con / lượt mới thay) cũng Mở lại được — mở đến lần đổi việc con kế tiếp (trigger). */
   if (lai ? c.trangThai === 'mo' : c.trangThai !== 'mo') throw conflict(lai ? 'Việc chính chưa Hoàn thành — không có gì để hoàn tác.' : 'Việc chính đã Hoàn thành.');
+  /* N434: chưa mở tuyến mà Hoàn thành = bỏ mọi bước không ai duyệt. */
+  if (!lai && db().prepare(`SELECT 1 FROM sos_coordination_actions c WHERE c.attempt_id = ?1 AND c.kind = ?2 AND c.status = 'pending'
+      AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions b WHERE b.attempt_id = ?1 AND b.preset = 1 AND b.kind != ?2)`).get(attemptId, KIND_CHON_BUOC)) {
+    throw conflict('Chọn bước phối hợp rồi bấm "Mở tuyến" trước.');
+  }
   /* N295 ⑲: Hoàn tác "Mở lại" — lần mở lại vừa dời hạn (dòng hạn ngay sau dòng mở) thì trả hạn cũ. */
   const [lanHan, lanMo] = !lai && body.nhanh === true
     ? db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? ORDER BY id DESC LIMIT 2`).all(attemptId) as any[] : [];
@@ -420,7 +425,7 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
     else if (!lai) db().prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_theo_cha', remove_reason_text = NULL, removed_by = ?2, removed_at = ?3, updated_at = ?3
         WHERE attempt_id = ?1 AND status = 'pending' AND kind NOT IN (SELECT value FROM json_each(?4)) AND (phu_trach_id = ?2 OR (phu_trach_id IS NULL AND ?5))
           AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'bo_phoi_hop' AND y.trang_thai = 'cho' AND y.doi_tuong_id = sos_coordination_actions.id)`)
-      .run(attemptId, p.userId, luc, JSON.stringify(KHONG_VIEC_GVCN_SOS), c.phuTrach?.id === p.userId ? 1 : 0);
+      .run(attemptId, p.userId, luc, JSON.stringify([...KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC]) /* N434: dòng chọn chờ duyệt đóng theo thẻ */, c.phuTrach?.id === p.userId ? 1 : 0);
     /* Chủ SP 09/12 trưa: bỏ hoàn thành — hạn đã qua → hôm nay + 3 (như `suaHanCha`) · chuông người theo dõi. */
     if (boXong && c.han && c.han < demoToday()) {
       const moi = addDays(demoToday(), 3);
