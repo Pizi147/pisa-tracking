@@ -354,7 +354,7 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
   const { luu, luuHuy, dau, nhanXet, status, lastError, retry, o, loi, luuLai, soLoi, loiNhap, coGuiLai } = useLuuThuong(row.attemptId, onReload, sheet.programme.code, row.studentName);
   const { s, canEdit, trong, dung, chuDung, quaHan, cell } = oThuong(row, k, sheet.today, tuanDangXem);
   /* NHAP-DIEM-b: 375 có ⋯ (Vắng · Huỷ điểm / Khôi phục · Lịch sử…) như lưới — cùng hook. */
-  const { menuO, hopO, lichSuO } = useMenuOThuong(row, sheet, onReload);
+  const { menuO, hopO, lichSuO } = useMenuOThuong(row, sheet, onReload, dau);
   const tenMonO = tenMon(sheet.programme.code, k);
   /*
    * MỘT dòng phụ (G-3): ô mang "-" nói tuần mới (Q17: lớp thường không đếm ngược) → quá hạn chấm → chưa tới tuần thi

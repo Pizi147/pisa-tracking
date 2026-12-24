@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { thongBaoVang } from '../cham/thongBaoVang.ts';
 import { guiHuyDiem } from '../cham/huyDiem.ts';
 import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
+import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { TuanNho, type Tuan } from '../test/keHoach/TuanNho.tsx';
@@ -45,6 +46,8 @@ export type HopThaoTacProps = {
   row: { periodId: number | null; weekStart: string | null; deadline?: string | null; vangRa?: VangRa | null };
   /** Mở từ hộp xếp lịch nổi (`HopKyNang`, z-60): panel nằm trên hộp đó và không thay panel đang mở bên dưới (PR-LM). */
   trongHop?: boolean;
+  /** Đợt 26 (mockup v65 k4): ô / nút vừa bấm — Vắng mở hộp nhỏ ngay dưới nó thay panel; không có thì vẫn panel. */
+  neo?: HTMLElement | null;
   /** Ngữ cảnh ở đầu panel (luật KhungPanel). */
   hocVien?: string | null; lop?: string | null;
   onClose: () => void; onDone: () => void;
@@ -56,7 +59,8 @@ export type HopThaoTacProps = {
  * Máy chủ kiểm lại mọi luật; câu lỗi của máy chủ hiện nguyên văn TRONG panel (không đóng panel, không mất chữ đã gõ).
  * Khung: `KhungPanel` (I4, PR-LM) — chân theo luật S3: chưa sửa "Đóng", đã sửa "Huỷ thay đổi"; thao tác nguy hiểm nút chính đỏ.
  */
-export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, gvcn = false, row, trongHop, hocVien, lop, onClose, onDone }: HopThaoTacProps) {
+export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, gvcn = false, row, trongHop, neo, hocVien, lop, onClose, onDone }: HopThaoTacProps) {
+  const neoRef = useRef(neo ?? null);
   const toast = useToast();
   const lf = useLoiForm();
   const { homNay } = useNgayNghiepVu();
@@ -167,6 +171,25 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
   const nguyHiem = tt === 'bo-ky-nang';
   /* Luật S3: chưa sửa ô nào → "Đóng"; đã sửa → "Huỷ thay đổi". */
   const daSua = lyDo !== '' || han !== '' || (coTuan && (tuan?.periodId ?? null) !== row.periodId);
+
+  /* Đã gõ Lý do thì bấm ngoài / Esc không đóng (không mất chữ); "Đóng" luôn đóng. */
+  if (neo && tt === 'bao-vang') return (
+    <HopNeo neo={neoRef} nhan={`${ten} · ${mon}`} rong={330} lop="px-4 py-3.5" onNgoai={() => { if (!lyDo.trim() && !busy) dong(); }}>
+      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void luu(); }}>
+        <p className={`m-0 text-[16px] font-semibold leading-snug ${row.vangRa && row.vangRa.kq !== 'doi' ? 'text-late' : ''}`}>{cauHeQua(tt, mon, laThuong, row, homNay)}</p>
+        <label className="grid gap-1.5 text-[14px] font-semibold">
+          {t('Lý do')}
+          <input className="field h-[38px] w-full px-3 text-[14px] font-normal" maxLength={500} value={lyDo} disabled={busy} onChange={(e) => setLyDo(e.target.value)}
+            placeholder={t('Ví dụ: HV ốm, phụ huynh đã báo')} />
+        </label>
+        {loiMay && <p className="m-0 text-[13px] font-semibold text-bad" role="alert">{loiMay}</p>}
+        <div className="flex justify-between gap-2">
+          <button type="button" className="btn" disabled={busy} onClick={dong}>{t('Đóng')}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t('Đang lưu…') : t('Ghi vắng')}</button>
+        </div>
+      </form>
+    </HopNeo>
+  );
 
   return (
     <KhungPanel tieuDe={`${ten} · ${mon}`} hocVien={hocVien} lop={lop} onDong={dong} longTrong={trongHop} z={trongHop ? 'z-[70]' : undefined}

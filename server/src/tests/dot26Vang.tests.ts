@@ -90,6 +90,30 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(/\(vang \|\| thiBu\) && cell\.daChot!\.goDuoc \? \[\{ key: 'bo-vang', nhan: chuBoVang\(/.test(hop), '"Bỏ vắng" ở ⋯ cả tuần thi bù');
     assert((hop.match(/t\('Bỏ vắng'\)/g) ?? []).length === 0, 'không còn nút "Bỏ vắng" thứ hai trong thân hộp');
   });
+
+  check('D26-4d · web: ⋯ lớp thường ghi "Vắng → …" + "Bỏ vắng, về …" (lưới và hồ sơ lượt cùng một hàm), Bỏ vắng có Hoàn tác; hộp "Ghi vắng" nhỏ tại ô; Kết quả không nói "dời sang" chính tuần đang xem; nửa màn đủ cột', () => {
+    const luoi = docWeb('web/src/modules/cham/LuoiThuong.tsx'), mot = docWeb('web/src/modules/cham/MotKyNang.tsx');
+    const luot = docWeb('web/src/modules/fasttrack/LuotThuongPage.tsx'), hop = docWeb('web/src/modules/fasttrack/HopThaoTacMt.tsx');
+    /* ⋯: một hàm dựng mục cho cả hai nơi. */
+    const muc = luoi.slice(luoi.indexOf('export function mucThaoTacO('));
+    assert(/x === 'bao-vang' && s\?\.vangRa \? chuNutVang\(s\.vangRa, homNay\) : CHU_THAO_TAC\[x\]/.test(muc), 'chữ "Vắng → …"');
+    assert(/s\?\.noShow && s\.goDau && !s\.khongDuThi/.test(muc) && /key: 'bo-vang', nhan: chuBoVang\(/.test(muc), '"Bỏ vắng" cho người gỡ được dấu');
+    assert(/mucThaoTacO\(/.test(luot) && /luu\.dau\(k, false\)/.test(luot), 'hồ sơ lượt dùng cùng hàm');
+    assert(/useMenuOThuong\(row, sheet, onReload, dau\)/.test(luoi) && /useMenuOThuong\(row, sheet, onReload, dau\)/.test(mot), 'lưới và màn một kỹ năng truyền `dau`');
+    /* Hoàn tác của "Đã bỏ vắng … về …" gửi cờ trả lại dấu; giữ lịch / khôi phục thì không có nút. */
+    assert(/traLai \? \{ noShow: true, hoanTac: true \} : \{ noShow: bat \}/.test(luoi), 'cờ hoanTac');
+    assert(/key: `vang:\$\{attemptId\}:\$\{skill\}`, ms: HOAN_TAC_VANG_MS, demLui: true,\s*hanhDong: \{ nhan: t\('Hoàn tác'\), onBam: \(\) => void dau\(skill, true, undefined, true\) \}/.test(luoi), 'nút Hoàn tác của Bỏ vắng');
+    /* Hộp nhỏ tại ô, dùng lại đúng đường lưu của hộp cũ; panel vẫn còn cho nơi không có ô neo. */
+    assert(/if \(neo && tt === 'bao-vang'\) return \(\s*<HopNeo /.test(hop) && /<KhungPanel /.test(hop), 'HopNeo cho Vắng, KhungPanel cho việc khác');
+    assert(/onSubmit=\{\(e\) => \{ e\.preventDefault\(\); void luu\(\); \}\}/.test(hop) && /t\('Ghi vắng'\)/.test(hop), 'nút Ghi vắng = đường lưu cũ');
+    for (const [ten, src] of [['lưới', luoi], ['hồ sơ lượt', luot]]) assert(/<HopThaoTacMt[\s\S]{0,400}?neo=\{/.test(src), `${ten}: truyền ô neo`);
+    /* Cột Kết quả. */
+    assert(/tuan = mondayOfDate\(sheet\.today\)/.test(luoi) && /s\.weekStart === tuan\b/.test(luoi), 'bỏ "dời sang" khi tuần mới là tuần đang xem');
+    assert((luoi.match(/<KetQua row=\{row\} sheet=\{sheet\} tuan=\{tuanDangXem \?\? undefined\}/g) ?? []).length === 2, 'lưới truyền tuần đang xem');
+    /* Nửa màn: bề rộng cột do lưới đặt, luật chia đều của panel không đè. */
+    const css = docWeb('web/src/index.css');
+    assert(/luoi-thuong-pn/.test(luoi) && /col:where\(:not\(\.luoi-thuong-pn col\)\) \{ width: auto !important; \}/.test(css), 'lưới nửa màn tự đặt bề rộng');
+  });
   if (!conn) return;
 
   const attempts: any = await import('../fasttrack/attempts.ts');
@@ -302,5 +326,77 @@ export async function runDot26VangTests(t: YThucTestKit) {
     attempts.saveScore(QL, a, 'reading', { noShow: true }, BU);
     o = oMock(QL, a, 'reading', BU);
     assert(ky(a, 'reading').sit_status === 'cancelled' && !o.vangRa && o.daChot.goDuoc && o.daChot.doiSang === null, `huỷ thật ${JSON.stringify(o.daChot)}`);
+  }));
+
+  /* Việc 4: Hoàn tác "Bỏ vắng" — so nguyên trạng lịch + dấu của ô trước khi gỡ. */
+  const nguyen = (aid: number, s: string) => JSON.stringify([
+    one('SELECT planned_period_id, sit_status, plan_source, plan_source_truoc_vang FROM attempt_skills WHERE attempt_id = ? AND skill = ?', aid, s),
+    one('SELECT no_show_period_id, no_show_late, no_show_cu, no_show_settled_at IS NOT NULL chot, raw_score, raw_total FROM assessment_scores WHERE attempt_id = ? AND skill = ?', aid, s)]);
+  const soLan = (aid: number, s: string) => one(`SELECT COUNT(CASE WHEN action = 'regular.no_show' THEN 1 END) - COUNT(CASE WHEN action = 'regular.no_show_cleared' THEN 1 END) n
+    FROM audit_logs WHERE entity_type = 'assessment_attempt' AND entity_id = ? AND entity_label = ?`, aid, s).n;
+  const vang = (p: any, aid: number, s: string, today: string) => regular.saveRegularScore(p, aid, s, { noShow: true }, today);
+  const boVang = (p: any, aid: number, s: string, today: string) => regular.saveRegularScore(p, aid, s, { noShow: false }, today);
+  const traLai = (p: any, aid: number, s: string, today: string) => regular.saveRegularScore(p, aid, s, { noShow: true, hoanTac: true }, today);
+  const loiCua = (fn: () => unknown): string => { try { fn(); return ''; } catch (e: any) { return e.message || 'lỗi'; } };
+
+  check('D26-4a · lớp thường: Bỏ vắng rồi Hoàn tác trả đủ dấu, tuần môn, nguồn lịch, số lần vắng — cả khi tuần cũ đã qua 2 tuần và khi đã vắng nối hai lần', () => thu(() => {
+    const b = baiThuong();
+    conn.prepare(`UPDATE attempt_skills SET plan_source = 'auto' WHERE attempt_id = ?`).run(b.aid);
+    for (const [s, today] of [['listening', BU], ['reading', QUA]] as const) {
+      vang(QL, b.aid, s, TRONG);
+      const truoc = nguyen(b.aid, s);
+      assert(boVang(QL, b.aid, s, today).moved && ky(b.aid, s).week_start === WS && ky(b.aid, s).plan_source === 'auto', `${s}: gỡ về tuần cũ`);
+      const r = traLai(QL, b.aid, s, today);
+      assert(r.moved && !r.khongDuThi && r.tuanMoi === 'W2 NOV', `${s}: máy chủ trả ${JSON.stringify([r.moved, r.khongDuThi, r.tuanMoi])}`);
+      assert(nguyen(b.aid, s) === truoc && soLan(b.aid, s) === 1, `${s}: ${nguyen(b.aid, s)} ≠ ${truoc} · lần ${soLan(b.aid, s)}`);
+    }
+    vang(QL, b.aid, 'writing', TRONG); vang(QL, b.aid, 'writing', BU);
+    const truoc = nguyen(b.aid, 'writing');
+    const tin = () => one('SELECT COUNT(*) n FROM notifications WHERE dedup_key = ?', `vang-thuong:${b.aid}:writing:2`).n;
+    const tinTruoc = tin();
+    boVang(QL, b.aid, 'writing', QUA);
+    assert(ky(b.aid, 'writing').week_start === W1S && soLan(b.aid, 'writing') === 1, 'vắng nối: gỡ về tuần trước đó');
+    traLai(QL, b.aid, 'writing', QUA);
+    assert(nguyen(b.aid, 'writing') === truoc && soLan(b.aid, 'writing') === 2 && tin() === tinTruoc && tinTruoc > 0, `vắng nối: ${nguyen(b.aid, 'writing')} · tin ${tinTruoc} → ${tin()}`);
+  }));
+
+  check('D26-4b · Hoàn tác của người khác, hoặc quá giờ: cờ không có tác dụng, đi đúng luật "-" thường; GVCN gỡ được thì Hoàn tác được', () => thu(() => {
+    const b = baiThuong();
+    const bon = ['listening', 'reading', 'writing', 'speaking'];
+    const cuaGv = bon.find((s) => oThuong(P.normalSubjectTeacher, b.aid, s, TRONG).canEdit)!;
+    const [quaGio, cuaGvcn] = [bon.find((s) => s !== cuaGv)!, bon.find((s) => !oThuong(P.normalCoreTeacher, b.aid, s, TRONG).canEdit) ?? cuaGv];
+    vang(QL, b.aid, cuaGv, TRONG); boVang(QL, b.aid, cuaGv, QUA);
+    assert(traLai(P.normalSubjectTeacher, b.aid, cuaGv, QUA).khongDuThi === true, 'người khác: tuần thi đã qua 2 tuần → không dự thi');
+    vang(QL, b.aid, quaGio, TRONG); boVang(QL, b.aid, quaGio, QUA);
+    conn.prepare(`UPDATE audit_logs SET created_at = ? WHERE action = 'regular.no_show_cleared' AND entity_id = ? AND entity_label = ?`)
+      .run(new Date(Date.now() - 20_000).toISOString(), b.aid, quaGio);
+    assert(traLai(QL, b.aid, quaGio, QUA).khongDuThi === true, 'quá 15 giây');
+    const c = baiThuong();
+    vang(QL, c.aid, cuaGvcn, TRONG);
+    const truoc = nguyen(c.aid, cuaGvcn);
+    boVang(P.normalCoreTeacher, c.aid, cuaGvcn, QUA);
+    traLai(P.normalCoreTeacher, c.aid, cuaGvcn, QUA);
+    assert(nguyen(c.aid, cuaGvcn) === truoc, `GVCN (${cuaGvcn}, không nhập được ô)`);
+  }));
+
+  check('D26-4c · tuần mới đã có điểm: Bỏ vắng giữ lịch và điểm; Hoàn tác lúc đó, hoặc khi lịch / điểm đã đổi sau lần gỡ, bị từ chối và không đổi gì', () => thu(() => {
+    const b = baiThuong();
+    const tuChoi = (s: string, ten: string) => {
+      const truoc = nguyen(b.aid, s), lan = soLan(b.aid, s);
+      assert(loiCua(() => traLai(QL, b.aid, s, BU)) !== '', `${ten}: phải từ chối`);
+      assert(nguyen(b.aid, s) === truoc && soLan(b.aid, s) === lan, `${ten}: không đổi gì`);
+    };
+    vang(QL, b.aid, 'listening', TRONG);
+    conn.prepare(`UPDATE assessment_scores SET raw_score = 30, raw_total = 40 WHERE attempt_id = ? AND skill = 'listening'`).run(b.aid);
+    const r = boVang(QL, b.aid, 'listening', BU);
+    assert(r.giuLich === true && !r.moved && ky(b.aid, 'listening').week_start === W1S, 'giữ lịch');
+    assert(one(`SELECT raw_score d FROM assessment_scores WHERE attempt_id = ? AND skill = 'listening'`, b.aid).d === 30, 'giữ điểm');
+    tuChoi('listening', 'đã có điểm');
+    vang(QL, b.aid, 'reading', TRONG); boVang(QL, b.aid, 'reading', BU);
+    ss.setSkillWeek(QL, b.aid, 'reading', W3, { reason: 'Quản lý dời', force: true, today: BU });
+    tuChoi('reading', 'lịch đã đổi');
+    vang(QL, b.aid, 'writing', TRONG); boVang(QL, b.aid, 'writing', BU);
+    regular.saveRegularScore(QL, b.aid, 'writing', { score: 20, total: 40 }, BU);
+    tuChoi('writing', 'vừa có điểm');
   }));
 }
