@@ -385,6 +385,7 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
     /* Không PA nào → "Mới mở"; có PA → trạng thái suy như mọi đường khác (`dongBoTrangThaiCase`). */
     const doi = conn.prepare(`UPDATE sos_cases SET status = 'open', outcome = NULL, outcome_note = NULL, outcome_decision = NULL, outcome_by = NULL, outcome_at = NULL,
                    closed_by = NULL, closed_at = NULL, dismiss_reason_code = NULL, dismiss_reason_text = NULL, system_close_reason = NULL,
+                   sos_level = CASE WHEN tam = 1 THEN NULL ELSE sos_level END, tam = 0,   -- N406 ④: Case tạm đã rút mà mở lại tay = Case thường
                    dedup_key = COALESCE(dedup_key, ?), updated_at = ?
                   WHERE id = ? AND status = 'done'${o.hoanTac ? ' AND outcome_by = ? AND outcome_at >= ?' : ''}`)
       .run(chanMoLaiKhoa(c), nowIso(), caseId, ...(o.hoanTac ? [p.userId, new Date(Date.now() - HOAN_TAC_PHUT * 60_000).toISOString()] : [])).changes;

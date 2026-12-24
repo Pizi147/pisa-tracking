@@ -182,17 +182,61 @@ export async function runPrN271Tests(t: YThucTestKit) {
     assert(!racCua(c.id), 'không vào Thùng rác');
   }));
 
-  check('N271-f2 · hết SOS khi tạm, không PA (có mô tả GV ghi) → Thùng rác, Khôi phục được', () => thu(() => {
+  const soCaseL = () => one(`SELECT COUNT(*) n FROM sos_cases WHERE student_id = ? AND topic = 'listening' AND status != 'done'`, sid).n;
+  const daRut = (id: number, ten: string) => {
+    const c = one('SELECT status, tam, dedup_key FROM sos_cases WHERE id = ?', id);
+    assert(c?.status === 'done' && !racCua(id), `${ten}: Case ở lịch sử, không vào Thùng rác: ${JSON.stringify(c)}`);
+    const v = cases.caseDetail(QL, id).trangThaiV4;
+    assert(v.k === 'rut-sua-diem' && v.chu === 'Đã rút (sửa điểm)', `${ten}: ${JSON.stringify(v)}`);
+  };
+  check('N271-f2 → D25a-7a (N406 ④) · điểm lên đạt khi tạm: có Mô tả → lịch sử "Đã rút (sửa điểm)"; xuống lại → mở lại ĐÚNG Case, không Case thứ hai', () => thu(() => {
     const c = tamL();
-    conn.prepare('UPDATE case_issues SET created_by = ? WHERE case_id = ?').run(QL.userId, c.id);   // mô tả GV sửa riêng
-    diem(luot, 'listening', 7);
+    conn.prepare(`UPDATE case_issues SET created_by = ?, observation = 'GV ghi riêng' WHERE case_id = ?`).run(QL.userId, c.id);   // mô tả GV sửa riêng
+    const tong = () => one('SELECT COUNT(*) n FROM sos_cases WHERE student_id = ?', sid).n as number;
+    const truocN = tong();
+    for (let lan = 1; lan <= 2; lan += 1) {
+      diem(luot, 'listening', 7);
+      daRut(c.id, `lần ${lan}`);
+      assert(soCaseL() === 0, `lần ${lan}: hết Case mở`);
+      diem(luot, 'listening', 5);
+      const lai = caseKn('listening');
+      assert(lai?.id === c.id && lai.tam === 1 && !lai.closed_at && !lai.outcome_note, `lần ${lan}: mở lại Case cũ: ${JSON.stringify(lai && { id: lai.id, tam: lai.tam })}`);
+      assert(soCaseL() === 1 && tong() === truocN, `lần ${lan}: số Case không đổi: ${soCaseL()} · ${tong()}/${truocN}`);
+      assert(one(`SELECT observation o FROM case_issues WHERE case_id = ? AND role = 'primary'`, c.id).o === 'GV ghi riêng', 'mô tả GV còn nguyên');
+    }
+  }));
+  check('D25a-7b · Case tạm chưa có Mô tả → vẫn tự mất (Thùng rác), Khôi phục được', () => thu(() => {
+    dung(luot);
+    diem(luot, 'listening', 5, { nx: null });
+    const c = caseKn('listening');
+    assert(c?.tam === 1 && !one('SELECT 1 x FROM case_issues WHERE case_id = ?', c.id), 'tiền đề: Case tạm trống');
+    diem(luot, 'listening', 7, { nx: null });
     assert(!one('SELECT 1 x FROM sos_cases WHERE id = ?', c.id), 'Case rời danh sách');
     const rac = racCua(c.id);
-    assert(!!rac, 'phải vào Thùng rác');
-    assert(!!one(`SELECT 1 x FROM audit_logs WHERE action = 'case.bo_tam' AND entity_id = ?`, c.id), 'nhật ký case.bo_tam');
+    assert(!!rac && !!one(`SELECT 1 x FROM audit_logs WHERE action = 'case.bo_tam' AND entity_id = ?`, c.id), 'Thùng rác + nhật ký case.bo_tam');
     xoaNho();
     khoiPhucRac(QL, rac.id);
     assert(!!one('SELECT 1 x FROM sos_cases WHERE id = ?', c.id), 'Khôi phục trả lại Case');
+  }));
+  check('D25a-7c · đã rút rồi lượt chốt dưới kỳ vọng → Case cũ mở lại thành Case thật, có hạn + PA quy chế', () => thu(() => {
+    const c = tamL();
+    diem(luot, 'listening', 7);
+    daRut(c.id, 'rút');
+    for (const s of ['reading', 'writing1', 'writing2', 'speaking']) diem(luot, s, 5.5);
+    diem(luot, 'listening', 5);
+    const lai = caseKn('listening');
+    assert(lai?.id === c.id && lai.tam === 0 && !!lai.han_xac_nhan && soCaseL() === 1, `Case thật: ${JSON.stringify(lai && { id: lai.id, tam: lai.tam, han: lai.han_xac_nhan })}`);
+    assert(one(`SELECT COUNT(*) n FROM case_interventions WHERE case_id = ? AND preset = 1 AND status = 'planned'`, c.id).n === 1, 'một PA quy chế chờ');
+  }));
+  check('D25a-7d · Head bấm Mở lại Case đã rút → Case thường, hoàn thành được; điểm xuống lại không sinh Case thứ hai', () => thu(() => {
+    const c = tamL();
+    diem(luot, 'listening', 7);
+    cases.moLaiCase(QL, c.id);
+    xoaNho();
+    const m = one('SELECT status, tam, sos_level FROM sos_cases WHERE id = ?', c.id);
+    assert(m.status !== 'done' && m.tam === 0 && m.sos_level === null && cases.caseDetail(QL, c.id).viewer.canClose, `Case thường: ${JSON.stringify(m)}`);
+    diem(luot, 'listening', 5);
+    assert(soCaseL() === 1 && caseKn('listening').id === c.id, `một Case: ${soCaseL()}`);
   }));
 
   check('N271-f3 · Overall đạt khi tạm, có PA → giữ Case thường', () => thu(() => {
@@ -205,12 +249,14 @@ export async function runPrN271Tests(t: YThucTestKit) {
     const sau = one('SELECT * FROM sos_cases WHERE id = ?', c.id);
     assert(sau && sau.tam === 0 && sau.status !== 'done' && sau.sos_level === null, `có PA → giữ: ${JSON.stringify(sau && { tam: sau.tam, st: sau.status })}`);
   }));
-  check('N271-f3b · Overall đạt khi tạm, không PA → Thùng rác', () => thu(() => {
+  check('N271-f3b → D25a-7e (N406 ④) · Overall đạt khi tạm, có Mô tả → lịch sử "Đã rút (sửa điểm)"; Overall xuống lại → mở lại Case cũ', () => thu(() => {
     dung(luot);
     diem(luot, 'listening', 6);
     const c = caseKn('listening');
     for (const s of ['reading', 'writing1', 'writing2', 'speaking']) diem(luot, s, 7);
-    assert(!one('SELECT 1 x FROM sos_cases WHERE id = ?', c.id) && !!racCua(c.id), 'không PA → Thùng rác');
+    daRut(c.id, 'Overall đạt');
+    diem(luot, 'speaking', 5.5); diem(luot, 'reading', 5);
+    assert(caseKn('listening')?.id === c.id && soCaseL() === 1, `mở lại Case cũ: ${caseKn('listening')?.id}/${c.id} · ${soCaseL()}`);
   }));
 
   check('N271-g · lượt mới còn tạm: nhận xét vào Case MT cũ chưa có mô tả; Case đã có mô tả giữ nguyên', () => thu(() => {

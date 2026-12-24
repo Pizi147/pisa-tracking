@@ -127,24 +127,24 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     assert(sua.title === 'Listening Part 3 yếu' || one('SELECT title FROM sos_cases WHERE id = ?', c.id).title === 'Listening Part 3 yếu', 'sửa tên Case tạm');
   }));
 
-  check('OV13a-2 · trước chốt: ô thành đạt / xoá điểm / bỏ nhận xét → Case tạm xoá hẳn; nhập lại dưới → Case tạm mới', () => thu(() => {
+  check('OV13a-2 · trước chốt: ô thành đạt / xoá điểm → Case tạm đã có Mô tả "Đã rút" (N406 ④); nhập lại dưới → CÙNG Case tạm; Case trống chỉ có tệp → Thùng rác', () => thu(() => {
     dung(luot);
     diem(luot, 'listening', 5);
     const c1 = caseKn(luot, 'listening');
     diem(luot, 'listening', 7);
-    assert(!one('SELECT 1 x FROM sos_cases WHERE id = ?', c1.id), 'đạt → Case tạm phải xoá hẳn');
+    assert(cases.caseDetail(QL, c1.id).trangThaiV4.k === 'rut-sua-diem', 'đạt → Case tạm đã có Mô tả: Đã rút (sửa điểm)');
     diem(luot, 'listening', 5);
     const c2 = caseKn(luot, 'listening');
-    assert(!!c2 && c2.tam === 1, 'nhập lại dưới → Case tạm mới');
+    assert(c2?.id === c1.id && c2.tam === 1, 'nhập lại dưới → mở lại đúng Case tạm cũ');
     diem(luot, 'listening', null);
-    assert(!one('SELECT 1 x FROM sos_cases WHERE id = ?', c2.id), 'xoá điểm → Case tạm xoá hẳn');
+    assert(one('SELECT status FROM sos_cases WHERE id = ?', c2.id).status === 'done', 'xoá điểm → Case tạm đã rút');
     assert(!caseEm(luot).length, `không còn Case: ${caseEm(luot).length}`);
     /* N271 f (thay SOS-TAM-PA Q5): Case tạm có tệp, không PA → Thùng rác (Khôi phục trả lại Case + tệp). */
-    diem(luot, 'listening', 5);
-    const c3 = caseKn(luot, 'listening');
+    diem(luot, 'reading', 5, { nx: null });
+    const c3 = caseKn(luot, 'reading');
     conn.prepare(`INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, uploaded_by, created_at) VALUES ('sos_case', ?, 'link', 'https://vi-du.test/bai', 'Bài làm', ?, ?)`)
       .run(c3.id, QL.userId, new Date().toISOString());
-    diem(luot, 'listening', 7);
+    diem(luot, 'reading', 7, { nx: null });
     assert(!one('SELECT 1 x FROM sos_cases WHERE id = ?', c3.id), 'Case tạm có tệp, không PA → rời danh sách');
     const rac = one(`SELECT id FROM thung_rac WHERE loai = 'case' AND doi_tuong_id = ? ORDER BY id DESC`, c3.id);   // id Case dùng lại sau xoá
     assert(!!rac, 'vào Thùng rác');
@@ -170,13 +170,13 @@ export async function runPrOv13aTests(t: YThucTestKit) {
     assert(caseEm(luot).filter((x) => x.topic === 'listening').length === 1, 'không Case trùng');
   }));
 
-  check('OV13a-4 · lượt chốt Overall ≥ kỳ vọng (L còn dưới) → Case tạm xoá hẳn', () => thu(() => {
+  check('OV13a-4 · lượt chốt Overall ≥ kỳ vọng (L còn dưới) → Case tạm đã có Mô tả "Đã rút (sửa điểm)" (N406 ④)', () => thu(() => {
     dung(luot);
     diem(luot, 'listening', 6);
     const tam = caseKn(luot, 'listening');
     assert(!!tam && tam.tam === 1, 'phải có Case tạm L');
     diem(luot, 'reading', 7); diem(luot, 'writing1', 7); diem(luot, 'writing2', 7); diem(luot, 'speaking', 7);
-    assert(!one('SELECT 1 x FROM sos_cases WHERE id = ?', tam.id), 'Overall đạt → Case tạm xoá hẳn');
+    assert(cases.caseDetail(QL, tam.id).trangThaiV4.k === 'rut-sua-diem', 'Overall đạt → Case tạm rời danh sách đang mở');
   }));
 
   check('OV13a-5 · A: kỹ năng đạt ở lượt MT sau → PA quy chế "Kết quả cuối" (hạn như kỳ thường) → ghi xong → Hoàn thành Case', () => thu(() => {

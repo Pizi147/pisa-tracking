@@ -2,7 +2,7 @@ import { chuCaseTamTheoLop, oCuaHangMuc, phanCongCuaLuot, suggestCaseOwner } fro
 import { db, docTruocGhi } from '../db.ts';
 import {
   ENTRY_SKILLS, ENTRY_SKILL_LABEL,
-  DUOI_KY_VONG_KCK, SOS_LABEL, SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, hanXacNhan, laMt0, luotSinhViec,
+  DUOI_KY_VONG_KCK, SIGNAL_WITHDRAW_SCORE_FIXED, SOS_LABEL, SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, hanXacNhan, laMt0, luotSinhViec,
   type CaseCategory, type EntrySkill, type MilestoneKind, type SosLevel,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -10,7 +10,7 @@ import { addDays, nowIso } from '../util.ts';
 import { lopDayDu, type Principal } from '../permissions.ts';
 import { thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
 import { ghiHanhTrinh, ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
-import { TIN_HIEU_CASE_DA_XOA, caseDongDoXoaSql, raiseSignal, labelOf, tinHieuDaCoCase } from './signals.ts';
+import { TIN_HIEU_CASE_DA_XOA, caseDongDoXoaSql, raiseSignal, labelOf, retireCaseForCorrectedScore, tinHieuDaCoCase } from './signals.ts';
 import { failingEntrySkills, type AttemptResult, type EntryBands } from '../fasttrack/scoring.ts';
 import { resultOf, scoresOf, weekStartOf } from '../fasttrack/attempts.ts';
 import { laLopKetThuc } from '../fasttrack/hoanTat.ts';
@@ -640,17 +640,16 @@ export function xoaSosOverallDat(actor: number | null, attempt: any, result: Att
     ).run(SYSTEM_CLOSE_REASON_LABEL.overall_dat, nowIso(), attempt.id, ...dong);
     if (luatOv1c) closeCasesBySystem({ actorUserId: actor, studentId: attempt.student_id, reason: 'overall_dat', on, caseIds: dong });
     else for (const id of dong) {
-      /* N271 f: Case tạm có PA → giữ; không PA → Thùng rác (Khôi phục được). */
-      if (tamCua(id)) { if (!giuCaseTamDaLam(actor, id, attempt, `Overall ${fmtBand(result.overall)} ≥ kỳ vọng ${fmtBand(result.expectation)}`)) boCaseTamVaoThungRac(id); continue; }
+      if (tamCua(id)) { if (!giuCaseTamDaLam(actor, id, attempt, `Overall ${fmtBand(result.overall)} ≥ kỳ vọng ${fmtBand(result.expectation)}`)) boCaseTam(actor, id, attempt.id, 'đạt theo Overall'); continue; }
       xoaCaseHeThong(conn, id, actor, `${SYSTEM_CLOSE_REASON_LABEL.overall_dat} — HV đạt lại, Case chưa có PA được xác nhận`);
     }
   }
   if (!luatOv1c && giu.length) {
     rutPaChoCuaLuot(giu, attempt.id);   // N331: hết SOS khi GV chưa chọn PA
     paSangKetQuaCuoi(giu, on, actor);   // OV-13a (A): Overall đạt mà Case đã có PA → PA quy chế sang "Kết quả cuối" → Hoàn thành được
-    /* N271 f: Case tạm có PA → Case thường + mốc; không PA → Thùng rác (`giuCaseTamDaLam`). */
+    /* N271 f: Case tạm có PA → Case thường + mốc (`giuCaseTamDaLam`); không PA → `boCaseTam`. */
     for (const r of conn.prepare(`SELECT id FROM sos_cases WHERE tam = 1 AND id IN (${giu.map(() => '?').join(',')})`).all(...giu) as any[]) {
-      if (!giuCaseTamDaLam(actor, r.id, attempt, `Overall ${fmtBand(result.overall)} ≥ kỳ vọng ${fmtBand(result.expectation)}`)) { boCaseTamVaoThungRac(r.id); boRac.add(r.id); }
+      if (!giuCaseTamDaLam(actor, r.id, attempt, `Overall ${fmtBand(result.overall)} ≥ kỳ vọng ${fmtBand(result.expectation)}`)) { boCaseTam(actor, r.id, attempt.id, 'đạt theo Overall'); boRac.add(r.id); }
     }
   }
   for (const id of giu) {
@@ -703,7 +702,16 @@ export function taoCaseTuDong(p: Principal, x: {
   if (up.kind === 'reopened') {
     conn.prepare(`UPDATE case_signals SET status = 'linked', case_id = ?, resolved_at = ?, resolution_note = ?, updated_at = ? WHERE id = ?`)
       .run(up.id, nowIso(), 'Nhập lại điểm sau khi xoá — mở lại Case cũ.', nowIso(), x.signalId);
-    return conn.prepare('SELECT * FROM sos_cases WHERE id = ?').get(up.id);
+    const lai = conn.prepare('SELECT * FROM sos_cases WHERE id = ?').get(up.id) as any;
+    if (!lai.tam) return lai;
+    /* N406 ④: Case tạm đã rút nay mở lại — lượt đã chốt thì thành Case thật; còn tạm thì người phụ trách + mô tả theo hiện tại. */
+    if (!x.tam) chotCaseTam(p.userId, lai, attempt, x.sosLevel, !!x.kck);
+    else {
+      conn.prepare('UPDATE sos_cases SET kck = ? WHERE id = ?').run(x.kck ? 1 : 0, up.id);
+      chuCaseTamTheoLop({ studentIds: [attempt.student_id], actorId: p.userId, luc: nowIso() });
+      dongBoNguyenNhanMt({ caseIds: [up.id] });
+    }
+    return caseTheoId(up.id);
   }
   if (x.tam) {
     conn.prepare('UPDATE sos_cases SET tam = 1, han_xac_nhan = NULL, kck = ?, updated_at = ? WHERE id = ?').run(x.kck ? 1 : 0, nowIso(), up.id);
@@ -786,7 +794,7 @@ export function keHoachCaseTam(attempt: { id: number; student_id: number; cycle_
 const coPaSong = (caseId: number): boolean => !!db().prepare(`SELECT 1 FROM case_interventions WHERE case_id = ? AND status != 'cancelled' LIMIT 1`).get(caseId);
 /**
  * N271 f (chủ SP 18/12, thay SOS-TAM-PA Q5): Case tạm HẾT LÝ DO (không còn SOS) — có PA GV ghi (chưa huỷ) → Case thường (hết tạm, bỏ mức SOS khỏi tên, không hạn,
- * không PA quy chế), PA chạy tiếp (hạn ghi kết quả từ hôm nay), mốc "giữ Case + PA". Không PA → false: nơi gọi bỏ Case vào Thùng rác (cả khi có mô tả / tệp).
+ * không PA quy chế), PA chạy tiếp (hạn ghi kết quả từ hôm nay), mốc "giữ Case + PA". Không PA → false: nơi gọi bỏ Case (`boCaseTam`).
  */
 function giuCaseTamDaLam(actor: number | null, id: number, attempt: { id: number; attempt_no?: number | null } | null, ghiChu: string): boolean {
   const conn = db();
@@ -800,8 +808,26 @@ function giuCaseTamDaLam(actor: number | null, id: number, attempt: { id: number
   return true;
 }
 
-const docChoBoCaseTam = (id: number, hocVienId: number): (() => unknown)[] => [() => coPaSong(id), ...docChoXoaCase(id, hocVienId)];
-/** Bỏ Case tạm thừa (thu hồi tín hiệu, gỡ mốc "Tái diễn" đã ghi vào Case cũ) vào Thùng rác. Case tạm có PA → giữ (`giuCaseTamDaLam`). */
+const caseCoMoTa = (caseId: number) => db().prepare(`SELECT topic FROM sos_cases WHERE id = ? AND (NULLIF(TRIM(summary), '') IS NOT NULL OR EXISTS (SELECT 1 FROM case_issues WHERE case_id = sos_cases.id))`).get(caseId) as { topic: string } | undefined;
+/**
+ * N406 ④ (chủ SP 24/12, thay N271 f phần Thùng rác): Case tạm hết lý do, không PA. Đã có Mô tả → đóng, giữ ở lịch sử "Đã rút (sửa điểm)", thu hồi tín hiệu
+ * để điểm xuống lại thì mở lại đúng Case này (`caseDongDoXoaSql`); trống → Thùng rác, gỡ mốc "Tái diễn" đã ghi vào Case cũ.
+ */
+function boCaseTam(actor: number | null, id: number, attemptId: number, dat: string): void {
+  const c = caseCoMoTa(id);
+  if (!c) {
+    db().prepare(`DELETE FROM case_milestones WHERE kind = 'recurrence' AND attempt_id = ? AND case_id = (SELECT previous_case_id FROM sos_cases WHERE id = ?)`).run(attemptId, id);
+    boCaseTamVaoThungRac(id);
+    return;
+  }
+  const conDiem = scoresOf(attemptId).some((r) => r.skill === c.topic && (r.band != null || r.raw_score != null));
+  retireCaseForCorrectedScore({ userId: actor } as Principal, id, labelOf({ skill: c.topic }), dat, !conDiem, false, { attemptId, skill: c.topic });
+  db().prepare(`UPDATE case_signals SET status = 'withdrawn', withdrawn_reason = ?, updated_at = ? WHERE attempt_id = ? AND case_id = ? AND status = 'linked'`)
+    .run(SIGNAL_WITHDRAW_SCORE_FIXED, nowIso(), attemptId, id);
+}
+
+const docChoBoCaseTam = (id: number, hocVienId: number): (() => unknown)[] => [() => coPaSong(id), () => caseCoMoTa(id), ...docChoXoaCase(id, hocVienId)];
+/** Bỏ Case tạm thừa (thu hồi tín hiệu). Case tạm có PA → giữ (`giuCaseTamDaLam`); còn lại theo `boCaseTam`. */
 function xoaCaseTamThua(actor: number | null, attemptId: number, hocVienId: number, ids: readonly number[]) {
   const conn = db();
   const luot = () => conn.prepare('SELECT id, attempt_no FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
@@ -811,9 +837,7 @@ function xoaCaseTamThua(actor: number | null, attemptId: number, hocVienId: numb
     conn.prepare(`UPDATE case_signals SET status = 'withdrawn', withdrawn_reason = ?, updated_at = ? WHERE attempt_id = ? AND case_id = ? AND status = 'linked'`)
       .run('Case tạm — kỹ năng không còn dưới kỳ vọng trước khi lượt chốt', nowIso(), attemptId, id);
     if (giuCaseTamDaLam(actor, id, a ?? null, 'Kỹ năng không còn dưới kỳ vọng trước khi SOS chốt')) continue;
-    conn.prepare(`DELETE FROM case_milestones WHERE kind = 'recurrence' AND attempt_id = ? AND case_id = (SELECT previous_case_id FROM sos_cases WHERE id = ?)`)
-      .run(attemptId, id);
-    boCaseTamVaoThungRac(id);
+    boCaseTam(actor, id, attemptId, 'đạt kỳ vọng');
   }
 }
 
