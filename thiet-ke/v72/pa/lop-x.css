@@ -1,5 +1,5 @@
 /* Bản đề xuất · Hồ sơ Lớp (lx-). Dùng chung với ds-x. */
-.lx-trang { padding-top: 16px; }
+.lx-trang { padding-top: 16px; padding-bottom: 88px; }
 .lx-dau { display: grid; gap: 8px; margin-bottom: 8px; }
 :is(.lx-trang, .lx-form, .lx-dau, .lx-nhip) .cach { flex: 1; }
 .lx-trang .tabs { margin-inline: 0; } .lx-trang .tabs button:first-child { padding-left: 0; } .lx-trang .tabs button:first-child::after { left: 0; }
@@ -40,7 +40,7 @@
 .lx-ly-chu > .phu { line-height: 18px; }
 .lx-cham { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: transparent; }
 .lx-cham.gap { background: rgb(var(--bad-rgb)); } .lx-cham.som { background: rgb(var(--soon-rgb)); } .lx-cham.biet { box-shadow: inset 0 0 0 1.5px var(--text-faint); }
-.lx-hai-o { display: flex; align-items: center; gap: 8px; } .lx-hai-o > .lx-ly { flex: 1; }
+.lx-hai-o { display: flex; align-items: center; gap: 8px; } .lx-hai-o > .lx-ly { flex: 1; } .lx-ly .do { white-space: nowrap; }
 .lx-nhac { display: inline-flex; align-items: center; gap: 5px; color: rgb(var(--ok-rgb)); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .lx-tenhv { max-width: 100%; font-weight: 600; text-align: left; }
 .lx-tenhv:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
@@ -72,6 +72,7 @@
 .lx-noi { display: grid; gap: 6px; } .lx-noi li { position: relative; padding-left: 16px; line-height: 23px; } .lx-noi li::before { content: ''; position: absolute; left: 2px; top: 9px; width: 5px; height: 5px; border-radius: 50%; background: var(--text-faint); }
 .lx-goi { display: flex; align-items: center; gap: 10px; } .lx-goi b { flex: 1; min-width: 0; }
 .lx-trich { font-size: 15px; line-height: 23px; }
+.lx-het .nut { margin-left: auto; }
 .lx-het { display: flex; align-items: center; gap: 8px; min-height: 40px; color: rgb(var(--ok-rgb)); font-weight: 500; }
 .lx-hai { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px 36px; padding-top: 20px; border-top: 1px solid var(--line); }
 .lx-hai.deu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -84,7 +85,7 @@
 .lx-diem .tong > * { border-top: 1px solid var(--line); font-weight: 600; }
 .lx-buoc { display: flex; gap: 8px; } .lx-buoc li { display: grid; flex: 1; align-content: start; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); font-size: 14px; font-weight: 500; line-height: 20px; }
 .lx-buoc li svg { display: inline-block; margin: -2px 5px 0 0; vertical-align: middle; } .lx-buoc .xong { color: rgb(var(--ok-rgb)); } .lx-buoc .bo { background: none; color: var(--text-faint); font-weight: 400; }
-.lx-chon-lop { max-height: 380px; overflow: auto; margin-inline: -8px; } .lx-chon-lop .dong { min-height: 42px; }
+.lx-chon-lop { max-height: max(300px, calc(100vh - 390px)); overflow: auto; margin-inline: -8px; } .lx-chon-lop .dong { min-height: 42px; }
 
 /* Điểm */
 .lx-diem2 { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px; align-items: start; }
@@ -122,9 +123,9 @@
 /* Hàng loạt */
 .lx-loat { position: sticky; bottom: 16px; z-index: 30; display: flex; align-items: center; gap: 10px; width: max-content; margin: 16px auto 0; padding: 8px 10px 8px 18px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-2); box-shadow: var(--bong-noi); }
 
-.lx-bang { --lx-c-ky: 66px; --lx-c-nut: 176px; --lx-c-ten: 240px; --lx-c-o: 128px; --lx-c-ph: 256px; }
+.lx-bang { --lx-c-ky: 66px; --lx-c-nut: 148px; --lx-c-ten: 240px; --lx-c-o: 128px; --lx-c-ph: 256px; }
 @media (max-width: 1340px) {
-  .lx-bang { --lx-c-ky: 50px; --lx-c-nut: 164px; --lx-c-ten: 214px; --lx-c-o: 116px; --lx-c-ph: 216px; } .lx-bang :is(th, td) { padding-inline: 8px; }
+  .lx-bang { --lx-c-ky: 50px; --lx-c-nut: 136px; --lx-c-ten: 214px; --lx-c-o: 116px; --lx-c-ph: 216px; } .lx-bang :is(th, td) { padding-inline: 8px; }
   .lx-doi { grid-template-columns: 260px minmax(0, 1fr); gap: 16px; } .lx-ban { padding: 18px 18px 20px; } .lx-hai { gap: 20px 24px; }
   .lx-diem2 { grid-template-columns: 290px minmax(0, 1fr); gap: 22px; } .lx-so { min-width: 0; padding-inline: 10px; } .lx-nhip-so { gap: 8px 14px; }
   .lx-form3 { grid-template-columns: 1fr 1fr; } .lx-yt-dau { grid-template-columns: 160px minmax(0, 1fr) 70px 104px 134px; gap: 12px; } .lx-yt .lx-form { padding-left: 184px; }
@@ -136,7 +137,7 @@
 .lx-can { display: flex; flex-wrap: wrap; gap: 4px 22px; line-height: 23px; } .lx-can b { font-weight: 600; }
 
 /* Lỗi ngay dưới ô đang sai */
-.lx-loi { display: block; margin-top: 4px; color: rgb(var(--bad-rgb)); font-size: 14px; line-height: 20px; font-weight: 500; text-align: left; }
+.lx-loi { display: block; scroll-margin: 20px 0 90px; margin-top: 4px; color: rgb(var(--bad-rgb)); font-size: 14px; line-height: 20px; font-weight: 500; text-align: left; }
 .lx-form > .lx-loi { margin-top: -6px; } .hang > .lx-loi { margin: 0; }
 td > .lx-loi { position: absolute; z-index: 5; margin-top: 4px; padding: 4px 10px; border: 1px solid rgb(var(--bad-line-rgb)); border-radius: 6px; background: var(--surface); white-space: nowrap; box-shadow: var(--bong-noi); }
 .lx-sdt { font-weight: 600; } .lx-sdt:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
@@ -145,3 +146,9 @@ td > .lx-loi { position: absolute; z-index: 5; margin-top: 4px; padding: 4px 10p
 .lx-ly-chu > .phu { font-size: 14px; line-height: 20px; }
 .lx-day { position: sticky; bottom: 0; margin: 0 -24px -24px; padding: 12px 24px; border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; background: var(--surface); }
 .lx-trang :is(.lx-so, .lx-viec-dau, .lx-tenhv, .lx-o):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Việc sẽ giao, sửa cả lớp */
+.lx-giao { display: grid; gap: 2px; margin-inline: -8px; }
+.lx-giao-dong { display: grid; grid-template-columns: 18px 132px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px; border-radius: 8px; line-height: 22px; cursor: pointer; } .lx-giao-dong:hover { background: var(--phu-re); }
+.lx-giao-dong input { align-self: center; } .lx-giao-dong b { font-weight: 600; }
+.lx-sua-lop { width: 100%; } .lx-sua-lop th { height: 36px; font-weight: 500; text-align: left; } .lx-sua-lop thead th { color: var(--text-dim); font-size: 13px; } .lx-sua-lop tbody th { max-width: 190px; padding-right: 12px; } .lx-sua-lop td { padding: 4px 0 4px 8px; }
