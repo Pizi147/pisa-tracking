@@ -21,3 +21,9 @@
 .dx-sos { display: grid; grid-template-columns: repeat(3, 26px); justify-content: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .dx-sos .m3 { color: rgb(var(--bad-rgb)); font-weight: 700; } .dx-sos .m2 { color: rgb(var(--sos2-chu-rgb)); } .dx-sos .m1 { color: var(--text); }
 .nut.dx-goi { border-color: var(--accent-line); background: var(--accent-soft); }
+
+/* Theo người */
+.dx-nguoi { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 28px; align-items: start; } .dx-nguoi > section { display: grid; gap: 12px; min-width: 0; } .dx-nguoi > section > header { min-height: 36px; }
+.dx-ng-ds { position: sticky; top: 12px; display: grid; gap: 2px; max-height: calc(100vh - 190px); overflow: auto; padding: 1px; } .dx-ng-ds .dong { min-height: 58px; padding: 8px 12px; } .dx-ng-ds .lx-ly-chu { flex: 1; min-width: 0; } .dx-nho { flex: none; font-size: 14px; white-space: nowrap; } .dx-ng-phu { flex-wrap: nowrap; gap: 8px; } .dx-ng-phu .phu { min-width: 0; }
+.dx-bang-ng td { height: 46px; } .dx-bang-ng .phai { text-align: right; }
+@media (max-width: 1340px) { .dx-nguoi { grid-template-columns: 322px minmax(0, 1fr); gap: 20px; } }
