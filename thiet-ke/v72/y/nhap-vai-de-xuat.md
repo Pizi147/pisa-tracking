@@ -1,26 +1,25 @@
-# Bản đề xuất: đi thử theo vai, so với A, B, C
+# Bản đề xuất: đi thử tám vai, so với A, B, C
 
 **Kết luận** (người thử là AI đóng vai, không phải người dùng thật)
-1. Hồ sơ Lớp: A đều tay nhất, năm vai đều xếp nhất hoặc nhì. Bản đề xuất chưa thắng: Head xếp đầu, ba vai xếp thứ ba, CX xếp cuối.
-2. Học viên & Lớp: năm vai đều dùng được bản đề xuất; TVV và CX nói đổi ngay, vì PH cần gọi và lịch thi của mọi lớp gom vào một chỗ.
-3. Đề xuất thua ở chỗ xử lý một HV: GVCN phải lưu hai lần, TVV bị bắt gõ chữ, CX chốt ngày thi mất 7 lần bấm. A và B gọn hơn ở đúng chỗ này.
-4. Đề xuất hơn ở màn đầu: thoáng, dễ đọc nhất, một bảng thấy cả học thuật và phối hợp.
-5. Khuyên: giữ màn đầu của bản đề xuất, lấy khung xử lý HV của B và cách gọi PH của A.
+1. Học viên & Lớp: tám vai đều làm được việc trên bản đề xuất; TVV và CX nói đổi ngay, GĐCN chờ sửa thứ tự xếp. Đang cho người thử so cạnh nhau với A, B, C.
+2. Hồ sơ Lớp: bản A đều tay nhất, năm vai đều xếp nhất hoặc nhì. Bản đề xuất lúc thử đứng đầu với Head, thứ ba với bốn vai còn lại.
+3. Từ đó bản đề xuất đã sửa đúng 10 trong 12 lỗi, gồm khung xử lý một HV. Mới có CX xếp lại sau khi sửa: từ cuối lên thứ ba.
+4. Còn một lỗi phải sửa trước khi dùng: CX bấm Lưu khi ô ngày trống, màn vẫn báo "Đã lưu ngày thi".
+5. Khuyên: chọn theo kết quả thử thì Hồ sơ Lớp là A. Bản đề xuất đáng chọn khi sửa xong bảng lỗi dưới đây, vì màn đầu dễ đọc nhất.
 
-Thử trên mốc `ghep-1` (A, B, C trong đó cũng chưa phải bản sửa cuối); chỗ nào ghi "đã sửa" là tôi bấm lại trên bản `2342fbafd` hoặc ngay trước đó. Mỗi vai một model, thứ tự mở bốn bản khác nhau.
+Thử trên các mốc `ghep-1`, `ghep-2`, `ghep-3`; bảng lỗi là hiện trạng ở `ghep-3`. A, B, C lúc so chưa phải bản sửa cuối.
 
 ## Xếp hạng Hồ sơ Lớp
-Mỗi vai làm cùng một bài ở cả bốn bản: chỉ ba HV cần trước, xử lý một HV, sang HV kế. Số trong ngoặc: điểm chung / số lần bấm.
+Cùng một người mở cả bốn bản, làm cùng một bài. Trong ngoặc: điểm chung / số lần bấm.
 
 | Vai (model) | Nhất | Nhì | Ba | Tư |
 |---|---|---|---|---|
 | GVCN (Opus) | B (8 / 5) | A (7,5 / 4) | Đề xuất (7 / 7) | C (6,5 / 6) |
 | TVV gọi 15 PH (Fable) | A (9 / 2) | B (8 / 2) | Đề xuất (7 / 4) | C (6 / 2) |
 | Head (Sonnet) | **Đề xuất (8 / 1)** | A (7 / 1) | C (6,5 / 1) | B (6 / 2) |
-| GV bộ môn Speaking (Sonnet) | A (7,5 / 7) | B (7 / 6) | Đề xuất (6 / 11) | C (5 / 10) |
-| CX xếp lịch (Sonnet) | C (8 / 4) | A (7,5 / 4) | B (6 / 3) | Đề xuất (4,5 / 7) |
-
-A được hai vai xếp nhất và không vai nào xếp dưới nhì. B kém nhất với Head vì phải mở từng HV.
+| GV bộ môn (Sonnet) | A (7,5 / 7) | B (7 / 6) | Đề xuất (6 / 11) | C (5 / 10) |
+| CX, `ghep-1` (Sonnet) | C (8 / 4) | A (7,5 / 4) | B (6 / 3) | Đề xuất (4,5 / 7) |
+| CX, `ghep-2` (Opus) | C (8 / 4) | A (7,5 / 4) | Đề xuất (6 / 5) | B (5,5 / 3) |
 
 ## Điểm bản đề xuất
 Thứ tự: việc nào trước · ít bấm · dễ đọc · sang em kế · tin số liệu.
@@ -28,33 +27,28 @@ Thứ tự: việc nào trước · ít bấm · dễ đọc · sang em kế · 
 | Vai | Hồ sơ Lớp | Học viên & Lớp |
 |---|---|---|
 | GVCN | 8·7·8·7·6 | 8·8·8·7·7 |
-| TVV | 7·6·8·7·5 | 8·7·8·8·7 |
-| Head | 8·9·8·8·6 | 7·9·7·8·6 |
 | GV bộ môn | 6·8·7·8·5 | 7·8·8·6·6 |
-| CX | 4·5·7·5·7 | 9·9·8·9·9 |
+| TVV gọi 15 PH | 7·6·8·7·5 | 8·7·8·8·7 |
+| TVV mới (`ghep-3`) | 8·9·7·8·6 | 8·9·7·8·6 |
+| Lead TVV (`ghep-2`) | 8·8·7·7·8 | 8·6·7·8·8 |
+| Head | 8·9·8·8·6 | 7·9·7·8·6 |
+| GĐCN (`ghep-3`) | 7·8·7·7·7 | 5·7·5·6·8 |
+| CX (`ghep-2`) | 5·6·8·6·5 | 8·9·6·9·9 |
 
-## Lỗi còn mở, không có P0
+## Lỗi còn mở, đã kiểm lại
 | Vai | Bấm gì | Thấy gì | Sửa |
 |---|---|---|---|
-| CX, TVV | Tìm "FT 90" ở HV & Lớp rồi mở lớp | Lớp hiện "Không có HV nào" vì chữ tìm đi theo | Bỏ chữ tìm khi sang lớp |
-| Mọi vai | Mở một lớp từ HV & Lớp của bản đề xuất | Ra Hồ sơ Lớp bản A | Mở đúng bản đề xuất |
-| CX | Ô Thi thật "Tháng 2" | Mở khung HV, không có ô ngày, phải vào ⋯ | Bấm ô là chốt ngày, như Lịch thi |
-| CX | Lịch thi, "Lưu, HV kế" khi chưa đổi gì | Vẫn báo "Đã lưu" | Không đổi thì không báo |
-| TVV | "PH đồng ý" khi chưa gõ | Bị chặn "Chưa ghi PH nói gì"; A, B, C đều cho lưu | Cho lưu, hoặc điền sẵn như A |
-| TVV | Mở Lục Bảo Long | Ghi chú "Bố khó tính…" không hiện, nằm sau nút Ghi chú TVV | Hiện sẵn trong khung gọi |
-| TVV | Thẻ "Thi trong 30 ngày" | Ghi 4 mà ra 8 HV, có HV của TVV khác | Giữ phạm vi "Của tôi" |
-| TVV, CX | Màn đầu | Doãn Quỳnh Anh mai thi nằm ở "Không có việc" | Đưa lên đầu, ghi đã nhắc PH ngày nào |
-| GV bộ môn | "+ Case" của HV | Chọn sẵn Reading, người làm Thanh Hải; người mở dạy Speaking | Chọn sẵn kỹ năng và tên người đang mở |
-| GVCN | Xử lý SOS 2 | "Mở tuyến" rồi "Thêm" là hai lần lưu, không sang HV kế* | Một khung, nút "Lưu, HV tiếp" như B |
-| GVCN | Cuối khoá | Báo 11 HV chờ, không nói ai chốt* | Ghi "Leader chốt", đánh dấu dòng nháp |
-| GV bộ môn | HV SOS 2, SOS 3 chưa có Case | "Không còn việc với…"* | Nhắc "chưa có Case Speaking" |
+| Mọi vai | Mở một lớp từ Học viên & Lớp | Ra Hồ sơ Lớp bản A | Mở đúng bản đề xuất |
+| CX | Ô ngày thi trống, bấm Lưu | "Đã lưu ngày thi", em vẫn chưa có ngày; Lịch thi cũng vậy | Trống thì không báo; con trỏ vào sẵn ô ngày |
+| CX | Mở lớp MB FT 901 | Doãn Quỳnh Anh mai thi nằm ở "Không có việc" | Đưa lên đầu như ở vai TVV |
+| CX | Tích HV rồi đổi lọc | HV bị ẩn vẫn còn tích, dễ chuyển lớp nhầm | Đổi lọc thì bỏ tích |
+| GĐCN, Head | Lớp CP ELE 47 | Hai em SOS 3 đang có PA mà ghi "Không có việc" | Ghi "Đang làm", tên việc, hạn |
+| GĐCN | Lọc Quá hạn; Lead TVV: Lâu chưa trao đổi | Em trễ 28 ngày, em 46 ngày nằm giữa danh sách | Lâu nhất lên đầu |
+| Lead TVV | "Thi trong 30 ngày" rồi "Dưới kỳ vọng" | Lọc trước mất, phải dò bằng mắt | Hai lọc cộng nhau |
+| Lead TVV | Lịch thi, Chờ KQ | Không nhắc được TVV phụ trách | Thêm Nhắc |
+| TVV mới | Ghi nhầm "Không nghe máy" | Câu báo tắt sau 8 giây là hết đường hoàn tác | Sửa, xoá ngay ở dòng lịch sử |
+| TVV mới | Hẹn gọi lại 26/12 | Em vẫn đỏ "PH chưa được báo", không thấy hẹn | Ghi "Hẹn gọi 26/12" ở dòng việc |
 
-\* Người thử thấy trên `ghep-1`, tôi chưa bấm lại trên bản mới. Các dòng còn lại tôi đã bấm lại, vẫn còn. Đã sửa đúng: báo cáo PH chưa có nhận xét không còn tính xong · số Lệch nhịp hai trang khớp · nhắc một người, HV vẫn ở Lệch nhịp nếu người kia còn việc.
-
-**P2:** tab Điểm mở sẵn Reading cho GV Speaking · Phân nhóm "Có việc gấp" có lớp mà cột Gấp là "–" (CP FT 924, vì thiếu GV) · danh sách HV của "+ Vi phạm" không có ô tìm · "✓ Đã nhắc" bấm được để gỡ nhưng không giống nút · đang lọc SOS thì nút ghi "Cả lớp 8" dù lớp 20 HV · "Đóng Case" nằm sát "Lưu".
-
-**Thừa:** hàng tên GV theo kỹ năng ở đầu mọi tab (GVCN, TVV); % của kỹ năng khác với GV bộ môn.
-
-**Thiếu:** "thi trong 14 ngày" (GVCN, TVV); chờ bao nhiêu ngày và đã nhắc lúc nào (Head); lần vi phạm trước ngay lúc chọn mức (GVCN).
-
-**Giữ:** cột "Việc kế tiếp" kèm một nút · nhập điểm bằng Enter, tự nhảy ô · Lệch nhịp gom theo người, "Nhắc …, n HV" · Hoàn tác trả đủ chữ đã gõ · Lịch thi theo tuần có số dưới Target, "Lưu, HV kế" · chuyển ba HV một lần, Hoàn tác trả đủ.
+**P2:** nút "Nhắc" không ghi tên người nhận · "Cần gọi" và "Gấp" không rõ khác gì · bấm "11 dưới Target" ra 21 HV · "Dưới kỳ vọng" và "Dưới Target" là một ý.
+**Thừa:** hàng tên GV theo kỹ năng ở đầu lớp (GVCN, TVV); điểm số ở Lịch thi với CX. **Thiếu:** ai xếp lịch, phòng ở đầu lớp (CX); lọc "PH chưa được báo" (Lead TVV); một câu lớp này ổn hay không (GĐCN).
+**Giữ:** "Nhắc" tại chỗ, số nợ còn nguyên · Lịch thi theo tuần, "Lưu, HV kế" · tự sang HV kế, chữ gõ dở không mất.
