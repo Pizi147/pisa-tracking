@@ -89,10 +89,11 @@ export async function runPrDot28cTests(t: YThucTestKit) {
     });
 
     await checkAsync('KEM-3 · /cases/:id kèm bằng chứng = đúng GET /attachments, mọi vai; người xem được Case mà không xem được tệp thì không kèm', async () => {
-      const ca = conn.prepare(`SELECT id FROM sos_cases ORDER BY id LIMIT 1`).get().id as number;
+      const { id: pa, case_id: ca } = conn.prepare(`SELECT id, case_id FROM case_interventions WHERE status != 'cancelled' ORDER BY case_id, id LIMIT 1`).get() as { id: number; case_id: number };
       const duong = `/attachments?ownerType=sos_case&ownerId=${ca}`;
-      const tep = conn.prepare(`INSERT INTO attachments (owner_type, owner_id, kind, display_name, url, uploaded_by, created_at)
-        VALUES ('sos_case', ?, 'link', 'thử 28c', 'https://example.com/a', ?, '2026-01-05T03:00:00.000Z')`).run(ca, nguoi[0].id).lastInsertRowid;
+      const them = (loai: string, cua: number) => Number(conn.prepare(`INSERT INTO attachments (owner_type, owner_id, kind, display_name, url, uploaded_by, created_at)
+        VALUES (?, ?, 'link', 'thử 28c', 'https://example.com/a', ?, '2026-01-05T03:00:00.000Z')`).run(loai, cua, nguoi[0].id).lastInsertRowid);
+      const tep = them('sos_case', ca), tepPa = them('case_intervention', pa);
       const chu = conn.prepare('SELECT owner_user_id AS o FROM sos_cases WHERE id = ?').get(ca).o;
       const sai: string[] = [];
       let kemDuoc = 0, hep = 0;
@@ -102,12 +103,14 @@ export async function runPrDot28cTests(t: YThucTestKit) {
           const token = createSession(id);
           const [c, a] = [await goi(token, `/cases/${ca}`), await goi(token, duong)];
           if (c.ma !== 200) { if ('kem' in c.json) sai.push(`${vai}: ${c.ma} mà có kèm`); continue; }
+          const oPa = s((c.json.interventions as any[]).filter((iv) => iv.tep.length).map((iv) => [iv.id, iv.tep.map((x: any) => x.id)]));
+          if (oPa !== s([[pa, [tepPa]]])) sai.push(`${vai}: tệp của PA lẫn hoặc mất: ${oPa}`);   // tệp Case và tệp PA đọc chung một câu
           if (a.ma === 200) { kemDuoc++; if (s(c.json.kem?.[duong]) !== s(a.json)) sai.push(`${vai}: kèm ≠ GET lẻ`); if (!a.json.rows.length) sai.push(`${vai}: không thấy tệp vừa thêm`); }
           else { hep++; if ('kem' in c.json) sai.push(`${vai}: GET tệp ${a.ma} mà Case vẫn kèm`); }
         }
       } finally {
         conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(chu, ca);
-        conn.prepare('DELETE FROM attachments WHERE id = ?').run(tep);
+        conn.prepare('DELETE FROM attachments WHERE id IN (?, ?)').run(tep, tepPa);
       }
       assert(kemDuoc > 0 && hep > 0, `ca vô nghĩa: ${kemDuoc} vai có kèm, ${hep} vai xem Case mà không xem tệp`);
       assert(!sai.length, sai.join('\n      '));
