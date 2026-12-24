@@ -14,7 +14,8 @@ import {
 } from '../../../shared/domain/index.ts';
 import { badRequest, conflict, forbidden, loi as loiDich, nowIso } from '../util.ts';
 import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
-import { getConfig, nowNghiepVu } from '../demoConfig.ts';
+import { nowNghiepVu } from '../demoConfig.ts';
+import { nhoThamChieu } from './mocHeThong.ts';
 import { writeAudit } from './audit.ts';
 import { DUNG_GOM, layMoc } from './nguCanhRequest.ts';
 import { xemDuocBangQuyDoi } from './bangQuyDoi.ts';
@@ -156,8 +157,17 @@ const NGUONG = taoLoai<NguongThuong>({
 });
 /* Nạp mô-đun này (routes, hàm định kỳ) = mọi hàm luật dùng chung đọc bản trong DB. */
 datNguonHan(HAN.ds);
-datMocHanMeeting(() => getConfig(KHOA_HAN_MEETING));   // PR-63: phần Meeting tạo trước mốc lên bản giữ hạn cũ
-datMocHanBpxl(() => getConfig(KHOA_HAN_BPXL));   // N430: Xếp lịch họp tạo trước mốc giữ hạn cũ
+/** Hai mốc lên bản của hạn phần Meeting, MỘT câu cho cả hai (đường gọi nhiều đọc cả hai: `/my-work`, tuyến); lỗi đọc → không mốc, như `getConfig`. */
+const mocHan = (khoa: string): string => {
+  try {
+    return nhoThamChieu('moc-han-meeting', () => new Map((db().prepare('SELECT key, value FROM demo_config WHERE key IN (?, ?)').all(KHOA_HAN_MEETING, KHOA_HAN_BPXL) as { key: string; value: string }[]).map((r) => [r.key, r.value]))).get(khoa) ?? '';
+  } catch (e) {
+    if (e === DUNG_GOM) throw e;   // docTruoc (db.ts)
+    return '';
+  }
+};
+datMocHanMeeting(() => mocHan(KHOA_HAN_MEETING));   // PR-63: phần Meeting tạo trước mốc lên bản giữ hạn cũ
+datMocHanBpxl(() => mocHan(KHOA_HAN_BPXL));   // N430: Xếp lịch họp tạo trước mốc giữ hạn cũ
 datNguonBand(KY_VONG.ds, NGUONG.ds);
 
 /** Các bản cho phiên đăng nhập (web tính cùng hàm). 0 câu khi không ai sửa. */

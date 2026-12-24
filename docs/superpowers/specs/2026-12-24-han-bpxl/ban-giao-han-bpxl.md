@@ -22,7 +22,7 @@ BPXL tự chọn hạn thì theo hạn đã chọn (HB-3). Không đổi: Trao �
 2. **Panel Chuyển lớp nhận hạn BPXL từ máy chủ** (trường mới `hanNhanTin`), không tự tính ở web như kế hoạch ghi. Lý do: HV đã có trong việc đang mở thì việc đó giữ hạn cũ, web tính theo hôm nay sẽ hiện sai.
 3. **`NhanTinLop` bỏ thêm trường `mo`**, không còn ai dùng.
 4. **`hanChuNhat` nằm ở `display.ts`**, các nơi dùng nhập thẳng; `baoPhTvv.ts` không xuất lại.
-5. **Trần câu tuyến Phối hợp 19 → 20** (`tocDoDuong.ts`): thêm một câu đọc khoá mốc, chỉ ở lần đọc đầu của tiến trình. Bỏ câu đó thì về đúng 19.
+5. **Hai mốc Meeting (PR-63 và N430) đọc chung một câu** (`cauHinh.ts`). Đọc riêng thì `/my-work` vượt trần câu và trần lượt mạng; đọc chung thì bằng main, không nâng trần nào.
 6. **Chụp lại 3 mã băm TD4-a** (`tocDo.run.ts`): tắt riêng dòng luật mới thì cả 11 mã trùng ảnh cũ, nên chênh lệch chỉ do hạn Xếp lịch họp.
 7. **Bấm vào ô giờ thì chọn sẵn chữ**, vì ô nay có "23:59"; gõ là thay luôn, không phải xoá.
 
