@@ -62,11 +62,11 @@ Fable 5.2 đóng Head xếp 1 > 2 > 3, đóng TVV xếp 2 > 1 > 3. Nhận từ T
 ## Đổi luật (gắn nhãn trên màn)
 
 - **L1** Nay mỗi việc báo PH ghi kết quả riêng → một lần trao đổi đóng hết điều đã tích là đã nói. Vì TVV gọi một cuộc nói cả ba chuyện.
-- **L2** Nay mỗi bên chỉ thấy việc của mình → thấy tên việc và số ngày bên kia đang chờ, không thấy ghi chú riêng (N412 giữ nguyên).
+- **L2** Nay muốn nhắc thì mở từng việc rồi gõ @ trong Bình luận → nút "Nhắc" ở hàng (Leader, TVV) gửi chuông, ghi lịch sử HV; giống DL1 của Danh sách HV. Cột Đang chờ không phải đổi luật, chỉ là cách hiện: nay bảng lớp không cho biết bên kia đang chờ gì, phải mở Ý thức hoặc hồ sơ từng HV; quyền xem giữ nguyên (ghi chú TVV vẫn ẩn, N412).
 
 ## Để chủ SP quyết
 
-1. "Đã dặn" và "Nhắn PH" trước ngày thi, nút "Nhắc": có gửi chuông thật không? Mockup chỉ ghi dấu tại hàng.
+1. L2: nút "Nhắc" gửi chuông. "Đã dặn", "Nhắn PH" trước ngày thi chỉ ghi dấu tại hàng, có cần báo ai không?
 2. TVV mở trang ở "HV của tôi", GV ở "Cả lớp", Leader ở "Cả lớp". Leader có muốn mở thẳng ở "Lệch nhịp"?
 3. Thao tác cả lớp nằm ở hàng "Cả lớp", không ở tiêu đề bảng như K4.
 
