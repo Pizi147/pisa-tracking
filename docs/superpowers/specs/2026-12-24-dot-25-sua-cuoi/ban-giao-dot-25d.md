@@ -44,9 +44,9 @@ Trên màn, mục Tuần này: Quản trị "Tất cả" 113 → 100 dòng, Head
 
 ## Script đọc dòng Công việc
 
-Đã đọc cả ba script kế hoạch nêu, không script nào phải sửa:
+Không script nào trong ba script kế hoạch nêu phải sửa:
 
-- `scripts/bam-thu-cong-viec.mjs`: tự bấm dòng thứ hai khi dòng đầu chỉ xổ.
+- `scripts/bam-thu-cong-viec.mjs`: đã chạy cả trên main và trên nhánh, bảng kết quả giống nhau ở cả 7 vai. Khi dòng đầu chỉ xổ, script tự bấm dòng thứ hai. Head và Quản trị ra "không có việc của mình" ở cả hai bản: script chỉ lấy việc của chính người đó.
 - `scripts/do-khung.mjs`: mở panel bằng `?viec=`.
 - `scripts/kiem-khuon-panel.mjs`: không đọc dòng Công việc. Có trong `npm run check`.
 
