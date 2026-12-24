@@ -183,28 +183,30 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
     return { ...o, b: khac[0], c: khac[1], sang, viec, ten, bangPanel, chinh, capNhat, chuong, xacNhan };
   };
 
-  check('D24a-5a · A → B rồi về A bằng tay (mặc định, bỏ tích, có tích): việc A → B tự đóng, việc chính Dừng hẳn, chuông gỡ; Hoàn tác lần đổi về → mở lại đủ', () => {
-    for (const giao of [undefined, false, true]) thu(() => {
+  check('D24a-5a · A → B rồi về A bằng tay, không giao việc: việc A → B tự đóng, việc chính Dừng hẳn, chuông gỡ; Hoàn tác lần đổi về → mở lại đủ. Đổi về có tích (Đợt 25b b2: mỗi lớp một việc mở): vẫn việc đó, thêm dòng B → A', () => {
+    for (const giao of [false, true]) thu(() => {
       const o = oDoi();
       const r1 = o.sang(o.b); const v = o.viec()[0];
       const chuong1 = o.chuong(r1);
       bang([v.trang_thai, chuong1], ['mo', 1], 'đổi A → B');
       const r2 = o.sang(o.a, giao);
-      bang([o.viec()[0].trang_thai, o.viec()[0].bo_ly_do, o.chinh(v.id).progress, o.chuong(r1)], ['bo', 'het_doi', 'stopped', 0], `${giao}: đổi về A`);
-      bang(o.viec().length, giao ? 2 : 1, `${giao}: việc mới chỉ khi có tích`);
-      bang(o.bangPanel(v.id), [`${o.ten(o.a)} → ${o.ten(o.b)} ✕`], `${giao}: panel vẫn đủ nội dung`);
+      if (giao) bang([o.viec().map((x: any) => x.trang_thai), o.bangPanel(v.id), o.chinh(v.id).progress !== 'stopped'], [['mo'], [`${o.ten(o.a)} → ${o.ten(o.b)} ✕`, `${o.ten(o.b)} → ${o.ten(o.a)}`], true], 'có tích: đổi về A');
+      else {
+        bang([o.viec()[0].trang_thai, o.viec()[0].bo_ly_do, o.chinh(v.id).progress, o.chuong(r1)], ['bo', 'het_doi', 'stopped', 0], 'đổi về A');
+        bang([o.viec().length, o.bangPanel(v.id)], [1, [`${o.ten(o.a)} → ${o.ten(o.b)} ✕`]], 'không việc mới, panel vẫn đủ nội dung');
+      }
       pc.hoanTacLuu(QL, { lo: r2.lo }); xoaNho();
       bang([o.viec()[0].trang_thai, o.chinh(v.id).progress !== 'stopped', o.chuong(r1), o.bangPanel(v.id)], ['mo', true, 1, [`${o.ten(o.a)} → ${o.ten(o.b)}`]], `${giao}: Hoàn tác`);
     });
   });
 
-  check('D24a-5b · A → B → C trong ngày, không tích: việc đang mở ghi A → C (panel, mô tả việc chính); về A thì đóng; Hoàn tác từng bước đúng người. Có tích: việc riêng B → C, việc cũ giữ A → B', () => {
+  check('D24a-5b · A → B → C trong ngày, không tích: việc đang mở ghi A → C (panel, mô tả việc chính); về A thì đóng; Hoàn tác từng bước đúng người. Có tích: việc đang mở thêm dòng B → C', () => {
     thu(() => {
       const o = oDoi(); o.sang(o.b); const v = o.viec()[0];
-      const r2 = o.sang(o.c);
+      const r2 = o.sang(o.c, false);
       bang([o.viec().length, o.viec()[0].trang_thai, o.bangPanel(v.id)], [1, 'mo', [`${o.ten(o.a)} → ${o.ten(o.c)}`]], 'sang C');
       assert(o.chinh(v.id).note.includes(`${o.ten(o.a)} → ${o.ten(o.c)} ·`) && !o.chinh(v.id).note.includes(o.ten(o.b)), `mô tả việc chính: ${o.chinh(v.id).note}`);
-      const r3 = o.sang(o.a);
+      const r3 = o.sang(o.a, false);
       bang([o.viec()[0].trang_thai, o.chinh(v.id).progress], ['bo', 'stopped'], 'C về A');
       pc.hoanTacLuu(QL, { lo: r3.lo }); xoaNho();
       bang([o.viec()[0].trang_thai, o.bangPanel(v.id)], ['mo', [`${o.ten(o.a)} → ${o.ten(o.c)}`]], 'Hoàn tác về C');
@@ -213,13 +215,12 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
       assert(o.chinh(v.id).note.includes(`${o.ten(o.a)} → ${o.ten(o.b)} ·`), `mô tả sau Hoàn tác: ${o.chinh(v.id).note}`);
     });
     thu(() => {
-      const o = oDoi(); o.sang(o.b); o.sang(o.a); o.sang(o.c);
-      bang([o.viec().map((x: any) => x.trang_thai), o.bangPanel(o.viec()[0].id)], [['mo'], [`${o.ten(o.a)} → ${o.ten(o.c)}`]], 'A → B → A → C');
+      const o = oDoi(); o.sang(o.b); o.sang(o.a, false); o.sang(o.c, true);   // Đợt 25b b2: việc đã tự đóng không mở lại khi lưu
+      bang([o.viec().map((x: any) => x.trang_thai), o.bangPanel(o.viec()[1].id)], [['bo', 'mo'], [`${o.ten(o.a)} → ${o.ten(o.c)}`]], 'A → B → A → C');
     });
     thu(() => {
       const o = oDoi(); o.sang(o.b); o.sang(o.c, true);
-      const [v1, v2] = o.viec();
-      bang([v1.trang_thai, o.bangPanel(v1.id), v2.trang_thai, o.bangPanel(v2.id)], ['mo', [`${o.ten(o.a)} → ${o.ten(o.b)}`], 'mo', [`${o.ten(o.b)} → ${o.ten(o.c)}`]], 'có tích');
+      bang([o.viec().map((x: any) => x.trang_thai), o.bangPanel(o.viec()[0].id)], [['mo'], [`${o.ten(o.a)} → ${o.ten(o.b)}`, `${o.ten(o.b)} → ${o.ten(o.c)}`]], 'có tích');
     });
   });
 

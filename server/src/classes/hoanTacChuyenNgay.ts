@@ -11,7 +11,7 @@
 import { DS_JSON, chayHenNgay, db, docKhiMo, ghiGop, tx } from '../db.ts';
 import { badRequest, forbidden, loi, notFound } from '../util.ts';
 import { can, type Principal } from '../permissions.ts';
-import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
+import { GhiDao, HOAN_TAC_PHUT, daoDuocLuot, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { PERMISSIONS } from '../../../shared/domain/index.ts';
 import type { DongDao } from '../duyet/loaiYeuCau.ts';
@@ -24,7 +24,7 @@ import { KHOA_GVCN_MOI } from '../worklist/tuyenLe.ts';
 import { hoiBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { moLaiLop } from './xoaKetThucLop.ts';
 import { boDongLuot } from './tinLuotChuyen.ts';
-import { LOAI_TUAN_SAU, goTinDeXuat, hoanTacLenhTuanSau, raLenhCoHoanTac } from './hoanTacLenh.ts';
+import { LOAI_TUAN_SAU, goTinDeXuat, khacQuyetDinh, hoanTacLenhTuanSau, raLenhCoHoanTac } from './hoanTacLenh.ts';
 
 const LOAI = 'lenh.chuyen_ngay';
 const q = (n: number) => Array.from({ length: n }, () => '?').join(',');
@@ -180,6 +180,51 @@ export function chotCaLop(p: Principal, lopId: number, b: { tuanChung?: string |
   if (!sids.length) throw badRequest('Chưa chọn học viên nào để chuyển.');
   const lopIds = [lopId, ...dongs.map((d) => d.toClassId).filter((x): x is number => Number.isInteger(x) && x! > 0)];
   return chuyenNgayCoHoanTac(p, sids, lopIds, ra, (x) => x.daChuyen.length > 0, { bang: 'classes', id: lopId });
+}
+
+/** Các lời gọi của một lần bấm Chốt đi liền nhau (web gửi lần lượt, mỗi lời gọi ≤ 10 s). ponytail: gom theo giờ — hai lần bấm cách nhau dưới 30 s tính là một lượt (nút ghi rõ số HV); cần tách hẳn thì web gửi mã lượt và `ghi_dao` thêm cột. */
+const CUNG_LUOT_MS = 30_000;
+/** HV có quyết định được ghi trong một lần lưu. */
+const hvQuyetDinh = (g: BanGhiDao): number[] => (JSON.parse(g.du_lieu) as { bang: string; sau: any[] }[]).filter((m) => m.bang === 'lenh_chuyen_lop').flatMap((m) => m.sau.filter((d) => !d.__mat).map((d) => d.student_id as number));
+/**
+ * Đợt 25b (Q4, N407): lượt chốt gần nhất của lớp mà người xem còn hoàn tác được — mở lại trang vẫn có nút. Hết khi có HV của lượt được bàn giao, quyết định đã đổi / huỷ,
+ * lượt đã hoàn tác; lượt có Kỳ vọng: 15 phút. Chỉ người đã chốt. Chưa từng chốt → một câu đọc.
+ */
+export function luotChotGanNhat(p: Principal, lopId: number): { dao: number[]; ngay: boolean; ok: number[] } | null {
+  if (!coTheChotLoTrinh(p, lopId)) return null;
+  const conn = db();
+  const dau = conn.prepare(`SELECT id, nguoi, luc, dao_luc FROM ghi_dao WHERE bang = 'classes' AND doi_tuong_id = ? AND loai IN (?, ?, ?) ORDER BY id DESC LIMIT 500`)
+    .all(lopId, LOAI, LOAI_TUAN_SAU, LOAI_KY_VONG) as { id: number; nguoi: number | null; luc: string; dao_luc: string | null }[];
+  const het = dau.findIndex((g, i) => g.nguoi !== p.userId || !!g.dao_luc || (i > 0 && Date.parse(dau[i - 1].luc) - Date.parse(g.luc) > CUNG_LUOT_MS));
+  const ids = dau.slice(0, het < 0 ? dau.length : het).map((g) => g.id);
+  if (!ids.length) return null;
+  let ds = conn.prepare(`SELECT * FROM ghi_dao WHERE id IN (${DS_JSON}) ORDER BY id`).all(JSON.stringify(ids)) as BanGhiDao[];
+  /* Chốt lại HV vừa chốt là lượt MỚI (Hoàn tác về quyết định trước đó): cắt ở lần lưu cũ của HV ấy; Kỳ vọng luôn lưu sau quyết định nên phần đầu còn lại không bắt đầu bằng Kỳ vọng. */
+  const daCo = new Set<number>();
+  let cat = ds.length - 1;   // `findLastIndex` không có ở lib ES2022
+  for (; cat >= 0; cat--) {
+    const hv = hvQuyetDinh(ds[cat]);
+    if (hv.some((s) => daCo.has(s))) break;
+    for (const s of hv) daCo.add(s);
+  }
+  if (cat >= 0) {
+    ds = ds.slice(cat + 1);
+    while (ds[0]?.loai === LOAI_KY_VONG) ds.shift();
+  }
+  if (ds.some((g) => g.loai === LOAI_KY_VONG && Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000)) return null;
+  const muc = ds.flatMap((g) => (JSON.parse(g.du_lieu) as { bang: string; sau: any[] }[]).filter((m) => m.bang === 'lenh_chuyen_lop' || (g.loai === LOAI_KY_VONG && m.bang === 'lo_trinh_tiep_theo'))
+    .flatMap((m) => m.sau.filter((d) => !d.__mat).map((d) => ({ g, bang: m.bang, d }))));
+  const lenhLuu = muc.filter((x) => x.bang === 'lenh_chuyen_lop');
+  const nay = new Map((conn.prepare(`SELECT l.*, (SELECT MAX(b.ghi_luc) FROM ban_giao_mon b WHERE b.lenh_id = l.id) AS mon_luc FROM lenh_chuyen_lop l WHERE l.id IN (${DS_JSON})`)
+    .all(JSON.stringify(lenhLuu.map((x) => x.d.id))) as any[]).map((l) => [l.id, l]));
+  for (const { g, d } of lenhLuu) {
+    const l = nay.get(d.id);
+    if (!l || l.xac_nhan_luc > g.luc || l.mon_luc > g.luc) return null;
+    if (g.loai === LOAI_TUAN_SAU && (l.trang_thai !== 'cho' || khacQuyetDinh(l, d))) return null;
+  }
+  /* "Từ tuần …" đảo theo quyết định (vừa kiểm), không theo từng dòng chụp. */
+  if (!daoDuocLuot(ds.filter((g) => g.loai !== LOAI_TUAN_SAU))) return null;
+  return { dao: ds.map((g) => g.id), ngay: ds.some((g) => g.loai === LOAI), ok: [...new Set(muc.map((x) => x.d.student_id as number))] };
 }
 
 /**

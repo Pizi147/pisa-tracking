@@ -37,6 +37,7 @@ import { tvvConVai } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
+import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
 import { chaCuaLuot, type ChaSos } from './sosCha.ts';
 import { diemSosLuot } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
@@ -684,7 +685,7 @@ function docMon(lopNguon: readonly number[]): { gvbm: Extract<ViecBanGiao, { loa
 function buocMon(m: ReturnType<typeof docMon>, lopId: number, lenh: ReadonlySet<number>, canMon: boolean): BuocNoi[] {
   const cua = m.gvbm.filter((v) => v.lopId === lopId && v.lenhEm.some(([l]) => lenh.has(l)));
   const ra = cua.map((v) => buoc({ khoa: `ban_giao_mon:${v.userId}:${v.mon}`, ten: BUOC_CL.mon(v.monNgan), vaiTen: 'GVBM', themVai: true, trangThai: 'dang', nguoi: m.tenGv.get(v.userId) ?? null,
-    ids: [v.userId], pt: v.giaoTay ? [v.userId] : [], han: v.han ?? null, cungLuc: true, chiTiet: lenh.size > 1 ? `${new Set(v.lenhEm.filter(([l]) => lenh.has(l)).map(([, e]) => e)).size} HV chưa ghi` : 'Chưa ghi', viec: { loai: 'ban_giao_mon', id: v.lopId, mon: v.mon } }));
+    ids: [v.userId], pt: v.giaoTay ? [v.userId] : [], han: v.lenhEm.filter(([l, , h]) => lenh.has(l) && h).map(([, , h]) => h).sort()[0] ?? null, cungLuc: true, chiTiet: lenh.size > 1 ? `${new Set(v.lenhEm.filter(([l]) => lenh.has(l)).map(([, e]) => e)).size} HV chưa ghi` : 'Chưa ghi', viec: { loai: 'ban_giao_mon', id: v.lopId, mon: v.mon } }));
   if (!cua.length && canMon) ra.push(buoc({ khoa: 'ban_giao_mon', ten: 'Bàn giao môn', vaiTen: 'GVBM', themVai: true, trangThai: 'xong', cungLuc: true }));
   return ra;
 }
@@ -719,7 +720,7 @@ function dungChuyenLop(ids: number[], homNay: string, theoLo = false): TuyenNoi[
             ${emCot()}, ${BAO_PH_JSON('b.lenh_chuyen_id = l.id')} AS bp, ${NHAN_TIN_JSON('d.lenh_id = l.id')} AS nt,
             /* LPB-1 (N73 ⑤): khung Bàn giao (GVCN, lớp nguồn) đã giao — người được giao (còn hiệu lực) + hạn đặt tay; cùng câu.
                N287: ô 4 = người được giao của đợt đã xong phiếu này (dòng khung theo LỚP, đợt mới đặt lại tao_luc, đợt sau không tính cho phiếu cũ). */
-            (SELECT json_array(CASE WHEN k.trang_thai = 'mo' AND ${CON_LAM('k.phu_trach_id')} THEN k.phu_trach_id END, ku.full_name, CASE WHEN k.trang_thai = 'mo' THEN k.han_chon END,
+            (SELECT json_array(CASE WHEN k.trang_thai = 'mo' AND ${CON_LAM('k.phu_trach_id')} THEN k.phu_trach_id END, ku.full_name, CASE WHEN k.trang_thai = 'mo' THEN ${HAN_TAY_BG_SQL('ban_giao', 'k', 'l')} END,
                 CASE WHEN k.tao_luc <= l.xac_nhan_luc THEN k.phu_trach_id END) FROM viec_ban_giao k
               LEFT JOIN users ku ON ku.id = k.phu_trach_id WHERE k.id = l.lop_nguon_id AND k.trang_thai != 'bo') AS kbg, l.han_gvbm, ${LENH_BI_THAY_SQL('l')} AS bi_thay,
             ${theoLo ? `(SELECT MIN(x.id) FROM lenh_chuyen_lop x WHERE x.id IN (SELECT value FROM json_each(?1)) AND x.lop_nguon_id = l.lop_nguon_id AND x.ngay_ra_lenh = l.ngay_ra_lenh)` : 'NULL'} AS neo

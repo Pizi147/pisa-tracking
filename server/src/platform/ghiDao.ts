@@ -1,4 +1,5 @@
 import { db, docTruocGhi } from '../db.ts';
+import { boDongLuot } from '../classes/tinLuotChuyen.ts';
 import { conflict, loi, nowIso } from '../util.ts';
 import { LOAI_CUA_BANG, donViec } from '../worklist/giaoViec.ts';
 
@@ -197,6 +198,9 @@ const rowidTao = (muc: readonly Muc[]) => new Set(muc.filter((m) => m.k === 'tao
 /** PR-84: bảng không nơi nào trỏ vào `id`, dòng khác hay thêm → id của dòng đã xoá bị dùng lại KHÔNG phải xung đột: đảo chèn lại với id mới. */
 const ID_TU_DO = new Set(['viec_theo_doi', 'notifications', 'viec_binh_luan_cam_xuc']);   // N360: bảng không cột id, rowid do SQLite cấp lại
 
+/** Đợt 25b (Q8): tin thao tác này gửi mà sau đó đã gỡ hoặc gộp vào tin của lượt sau — không chặn Hoàn tác; dòng của nó trong tin gộp gỡ theo khoá. */
+const tinDaGo = (m: Muc, s: Dong, nay: Dong | undefined) => m.k === 'tao' && m.bang === 'notifications' && nay?.dedup_key !== s.dedup_key;
+
 /**
  * ĐẢO một bản ghi (trong giao dịch của nơi gọi). Mọi dòng hiện tại phải còn đúng "sau" — kiểm HẾT trước khi ghi gì; rồi xoá dòng thêm, trả dòng sửa.
  * Mỗi câu ghi phải đổi đúng số dòng của nó (thiếu → 409); đọc / xoá theo lô (PC-GV-A). Đánh dấu bản ghi đã đảo.
@@ -204,19 +208,22 @@ const ID_TU_DO = new Set(['viec_theo_doi', 'notifications', 'viec_binh_luan_cam_
 export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
   if (g.dao_luc) throw conflict('Thao tác này đã được hoàn tác.');
   const muc = JSON.parse(g.du_lieu) as Muc[];
-  const tao = rowidTao(muc);
+  const tao = rowidTao(muc), tinMat = new Map<unknown, string>();
   for (const m of muc) {
     const co = docTheoRowid(conn, m.bang, m.sau.map((s) => s.__r));
     for (const [i, s] of m.sau.entries()) {
       if (m.k === 'xoa') { if (!ID_TU_DO.has(m.bang) && co.has(s.__r) && !tao.has(`${m.bang}:${s.__r}`)) throw KHAC(m.bang, dongDu(m, i)); continue; }   // dòng đã xoá: rowid phải còn trống
       if (s.__mat) throw KHAC(m.bang, dongDu(m, i));   // dòng đã mất ngay lúc chốt (không đảo được)
+      if (tinDaGo(m, s, co.get(s.__r))) { tinMat.set(s.__r, String(s.dedup_key)); continue; }
       if (!giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!)) throw KHAC(m.bang, dongDu(m, i));
     }
   }
+  if (tinMat.size) boDongLuot({ khoa: [...tinMat.values()], chiLuot: true });
   for (const m of [...muc].reverse()) {
     if (m.k === 'tao') {
-      for (let i = 0; i < m.truoc.length; i += 500) {
-        const lo = m.truoc.slice(i, i + 500).map((d) => d.__r);
+      const them = m.bang === 'notifications' ? m.truoc.filter((d) => !tinMat.has(d.__r)) : m.truoc;
+      for (let i = 0; i < them.length; i += 500) {
+        const lo = them.slice(i, i + 500).map((d) => d.__r);
         if (conn.prepare(`DELETE FROM ${m.bang} WHERE rowid IN (${lo.map(() => '?').join(',')})`).run(...lo).changes !== lo.length) throw KHAC(m.bang, dongDu(m, i));
         /* GV-1 (rà PTA A): dòng VIỆC vừa xoá (Hoàn tác duyệt…) → dọn người theo dõi / lịch sử giao / hạn — id được dùng lại. */
         const loai = LOAI_CUA_BANG[m.bang];
@@ -247,12 +254,25 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
 
 /** Có thể đảo không (để web hiện nút): còn bản ghi + mọi dòng còn đúng "sau". Không ném. */
 export function daoDuoc(g: BanGhiDao | null): boolean {
-  if (!g || g.dao_luc) return false;
+  return !!g && daoDuocLuot([g]);
+}
+/** Nhiều bản ghi của MỘT lượt, đảo mới trước: bản cũ so với dòng SAU KHI đã đảo bản mới hơn (hai bản cùng chạm một dòng vẫn đúng). Mỗi bảng một câu đọc. */
+export function daoDuocLuot(ds: readonly BanGhiDao[]): boolean {
+  if (ds.some((g) => g.dao_luc)) return false;
   const conn = db();
-  const muc = JSON.parse(g.du_lieu) as Muc[], tao = rowidTao(muc);
-  return muc.every((m) => {
-    const co = docTheoRowid(conn, m.bang, m.sau.map((s) => s.__r));
-    return m.sau.every((s) => m.k === 'xoa' ? ID_TU_DO.has(m.bang) || !co.has(s.__r) || tao.has(`${m.bang}:${s.__r}`) : !s.__mat && giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!));
+  const luot = [...ds].sort((a, b) => b.id - a.id).map((g) => JSON.parse(g.du_lieu) as Muc[]);
+  const can = new Map<string, Set<number>>();
+  for (const m of luot.flat()) for (const s of m.sau) (can.get(m.bang) ?? can.set(m.bang, new Set()).get(m.bang)!).add(s.__r as number);
+  const nay = new Map([...can].map(([bang, r]) => [bang, docTheoRowid(conn, bang, [...r])]));
+  return luot.every((muc) => {
+    const tao = rowidTao(muc);
+    const du = muc.every((m) => {
+      const co = nay.get(m.bang)!;
+      return m.sau.every((s) => m.k === 'xoa' ? ID_TU_DO.has(m.bang) || !co.has(s.__r) || tao.has(`${m.bang}:${s.__r}`) : !s.__mat && (tinDaGo(m, s, co.get(s.__r)) || giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!)));
+    });
+    for (const m of muc) if (m.k === 'tao') for (const d of m.truoc) nay.get(m.bang)?.delete(d.__r);
+    for (const m of muc) if (m.k !== 'tao') for (const d of m.truoc) nay.get(m.bang)?.set(d.__r, d);
+    return du;
   });
 }
 

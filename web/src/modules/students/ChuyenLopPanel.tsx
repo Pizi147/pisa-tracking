@@ -17,7 +17,7 @@ import { hoanTacHangLoat } from './hangLoatEm.ts';
 import { dich as dichChu, t } from '@shared/i18n/index.ts';
 import {
   CHU_CHUYEN_LOP, TOI_DA_NHIEU_EM, canHoiTarget, kindCuaBac, nhanLoaiXuLy, chonGuiNhieuEm, docOTarget, chuTuanHoc, chuTyLeXetLai, nguongThuongHienTai, dsLoi, hanBanGiaoLenh, hanTruocTuanVao, kyHieuLop, laChuyenNgay,
-  mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanHopLe, tuanLich, tuanXemTruoc, khiChuyenTheoTuan, tuanVaoLopMacDinh, gopViecSeGiao, nguoiNhan, xepViecSeGiao, type LoiTruong, type LuatTruong, type ViecSeGiao, type MucTieuLenh, bacDu } from '@shared/domain/index.ts';
+  mondayOfDate, ngay, nhanTuanBatDau, phuLopDich, thuNgay, tomTatChuyenEm, tuanChonDuoc, tuanHopLe, tuanLich, tuanXemTruoc, khiChuyenTheoTuan, tuanVaoLopMacDinh, chiaTheoHan, gopViecSeGiao, nguoiNhan, xepViecSeGiao, type LoiTruong, type LuatTruong, type ViecSeGiao, type MucTieuLenh, bacDu } from '@shared/domain/index.ts';
 import { hanDuyetNgay, quyCheChuyenLop, TEN_VIEC_NHAN_TIN } from '@shared/domain/index.ts';
 
 type LopDich = {
@@ -62,31 +62,35 @@ export const daLuuRoi = (c: CuaToi | undefined, g: NoiDungGui): c is CuaToi => !
   && ([['mucTieu', c.mucTieu], ['resetBac', c.resetBac], ['banGiao', c.banGiao], ['theoCuoiKhoa', c.cuoiKhoa]] as const).every(([k, v]) => v === undefined || g[k] === undefined || g[k] === v);
 /** Không có câu trả lời của web (mất mạng, cổng quá giờ, trả dữ liệu lạ): máy chủ có thể đã lưu → không nói "chưa chuyển". */
 export const chuaRo = (e: any): boolean => !e?.status || e.status < 300 || e.status === 502 || e.status === 504;
-/** N291 A: nhiều HV → mỗi người nhận một lần, kèm số HV khi người nhận khác nhau; hạn khác nhau thì kể đủ. */
+/** N291 A: nhiều HV → mỗi người nhận một lần, kèm số HV khi người nhận khác nhau. */
 const gopNguoi = (ds: (string | null)[]): string | null => {
   const dem = new Map<string, number>();
   for (const x of ds) dem.set(x ?? '—', (dem.get(x ?? '—') ?? 0) + 1);
   return dem.size > 1 ? [...dem].map(([x, n]) => `${x} (${t('{n} HV', { n })})`).join(', ') : ds[0];
 };
-const gopHan = (ds: (string | null)[]): string | null => [...new Set(ds.filter((x) => x !== null))].sort().map((x) => ngay(x)).join(', ') || null;
 
 function SeGiao({ ds, thuc, ngayNay, hanVao, tao, onTao, disabled }: { ds: MotSeGiao[]; /** N401 ④: panel duyệt (một HV) không mở hộp báo nữa → bảng kể đúng các việc sẽ sinh. */ thuc?: boolean; ngayNay: boolean; /** N333: hạn Trao đổi với PH, Nhận thông tin theo tuần đang chọn. */ hanVao: string | null; tao: boolean; onTao: (v: boolean) => void; disabled?: boolean }) {
-  /** GVCN và GV bộ môn có thể khác hạn → đủ các hạn. */
-  const hanViec = (x: MotSeGiao, viec: string, thay: string) => { const h = x.viec?.filter((v) => v.viec === viec).map((v) => v.han); return h?.length ? h : [thay]; };
+  const tenNhan = (v: ViecSeGiao) => nguoiNhan(v).map((n) => `${dichChu(n.vai)} ${dichChu(n.ten)}`.trim()).join(', ');
+  /** GVCN và GV bộ môn có thể khác hạn → mỗi hạn một dòng (b12). */
+  const dongHan = (viec: string, ds1: { x: MotSeGiao; ai: string | null; han: string | null }[]) => chiaTheoHan(ds1.map(({ x, ai, han }) => ({ ai, han, viec: han ? x.viec?.filter((v) => v.viec === viec) ?? [] : [] })), tenNhan)
+    .map((d): [string, string | null, string | null] => [dichChu(viec), gopNguoi(d.ai), d.han && ngay(d.han)]);
   const nguoiBg = ({ g, tat }: MotSeGiao) => tat ? t('Không tạo') : `${[...(g.banGiao ? [g.banGiaoGvcn ? t('GVCN {ten}', { ten: g.banGiao }) : t('Head {ten} (lớp chưa có GVCN)', { ten: g.banGiao })] : []), ...g.banGiaoMon.map((x) => t('GV {ten}', { ten: x }))].join(', ')}${g.banGiaoXong ? ` · ${t('đã xác nhận')}` : ''}`;
   const viecThuc = thuc && tao ? ds[0].viec : undefined;
   const hang: [string, string | null, string | null][] = viecThuc ? [
     /* Ô tích luôn ở hàng đầu: không có việc Bàn giao mới thì vẫn còn hàng này. */
     ...(viecThuc.some((v) => v.viec === 'Bàn giao') ? [] : [[t('Bàn giao'), ds[0].g.banGiaoXong ? nguoiBg(ds[0]) : t('Không có việc mới'), null] as [string, string, null]]),
-    ...xepViecSeGiao(viecThuc).map((v): [string, string, string] => [dichChu(v.viec), nguoiNhan(v).map((n) => `${dichChu(n.vai)} ${dichChu(n.ten)}`.trim()).join(', '), ngay(v.han)]),
+    ...xepViecSeGiao(viecThuc).map((v): [string, string, string] => [dichChu(v.viec), tenNhan(v), ngay(v.han)]),
   ] : [
-    [t('Bàn giao'), tao ? gopNguoi(ds.map(nguoiBg)) : t('Không tạo'), tao ? gopHan(ds.flatMap((x) => (x.tat || x.g.banGiaoXong ? [] : hanViec(x, 'Bàn giao', x.hanBanGiao)))) : null],
+    ...(tao ? dongHan('Bàn giao', ds.map((x) => ({ x, ai: nguoiBg(x), han: x.tat || x.g.banGiaoXong ? null : x.hanBanGiao }))) : [[t('Bàn giao'), t('Không tạo'), null] as [string, string, null]]),
     /* Tắt Bàn giao: hai người này chỉ nhận tin, không có việc (chủ SP 07/12, máy chủ `baoKhongBanGiao`). */
     ...(ngayNay ? [] : ([
-      ['Trao đổi với PH', gopNguoi(ds.map(({ g }) => (g.baoPh.ten ? `${g.baoPh.vai} ${g.baoPh.ten}` : null)))],
-      [TEN_VIEC_NHAN_TIN.chuyen_lop, gopNguoi(ds.map(({ g }) => (g.nhanTin ? `BPXL ${g.nhanTin}` : null)))],
-    ] as [string, string | null][]).map(([viec, ai]): [string, string | null, string | null] =>
-      (tao ? [dichChu(viec), ai, hanVao && gopHan(ds.flatMap((x) => hanViec(x, viec, hanVao)))] : [dichChu(viec), ai && t('Chỉ báo tin: {ten}', { ten: ai }), null]))),
+      ['Trao đổi với PH', ({ g }) => (g.baoPh.ten ? `${g.baoPh.vai} ${g.baoPh.ten}` : null)],
+      [TEN_VIEC_NHAN_TIN.chuyen_lop, ({ g }) => (g.nhanTin ? `BPXL ${g.nhanTin}` : null)],
+    ] as [string, (x: MotSeGiao) => string | null][]).flatMap(([viec, ai]): [string, string | null, string | null][] => {
+      if (tao) return dongHan(viec, ds.map((x) => ({ x, ai: ai(x), han: hanVao })));
+      const nguoi = gopNguoi(ds.map(ai));
+      return [[dichChu(viec), nguoi && t('Chỉ báo tin: {ten}', { ten: nguoi }), null]];
+    })),
   ];
   return (
     <section className="mt-3.5 rounded-khung border px-3.5 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
