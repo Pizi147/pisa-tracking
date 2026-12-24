@@ -192,7 +192,7 @@
     const m = new Map(), them = (viec, han, ai2) => { const k = `${viec}|${han}`; m.set(k, { viec, han, ai: [...new Set([...(m.get(k)?.ai || []), ...ai2])] }); };
     for (const { tu, banGiao } of ds) if (banGiao) them('Bàn giao', DL.cong(tu, -1), [`GVCN|${l.gvcn}`, ...Object.values(l.gv).filter((x) => x && x !== l.gvcn).map((x) => `GV|${x}`)]);
     for (const { h, tu } of ds) them('Trao đổi với PH', DL.cong(tu, -1), [h.tvv ? `TVV|${h.tvv}` : 'Lead TVV|diep']);
-    for (const { lop } of ds) them('Chuyển lớp', DL.cong(DL.NAY, 3), [`BPXL|${DL.lop(lop).xepLich || 'duong'}`]);
+    for (const { lop } of ds) if ((DL.lop(lop).xepLich || 'duong') !== ai) them('Chuyển lớp', DL.cong(DL.NAY, 3), [`BPXL|${DL.lop(lop).xepLich || 'duong'}`]);
     return [...m.values()];
   }
   /* Hộp báo giao việc (N367, N390): nút chính chờ 5 giây, "Chỉ …" bấm được ngay. luu(giao, số việc). */
@@ -332,7 +332,7 @@
   }
   function thanhChon() {
     const c = hvs().filter((h) => chonHv.has(h.id)); if (!c.length || !duocChuyen()) return '';
-    return `<div class="lop-a-thanhc" role="region" aria-label="HV đã chọn"><b title="${c.map(goiTen).map(e).join(', ')}">${c.length} HV</b><span class="hang">${c.some((h) => h.chuyenDi) ? nut('Huỷ chuyển lớp', { lam: 'huyNhieu' }) : ''}${nut('Tạm dừng', { lam: 'dungNhieu' })}${nut('Chuyển lớp', { loai: 'chinh', lam: 'chuyenNhieu' })}${nut('', { icon: 'sai', loai: 'tron', ten: 'Bỏ chọn', lam: 'boChon' })}</span></div>`;
+    return `<div class="lop-a-thanhc" role="region" aria-label="HV đã chọn"><b title="${c.map(goiTen).map(e).join(', ')}"${la('cx') ? ' data-doi-luat="A3"' : ''}>${c.length} HV</b><span class="hang">${c.some((h) => h.chuyenDi) ? nut('Huỷ chuyển lớp', { lam: 'huyNhieu' }) : ''}${nut('Tạm dừng', { lam: 'dungNhieu' })}${nut('Chuyển lớp', { loai: 'chinh', lam: 'chuyenNhieu' })}${nut('', { icon: 'sai', loai: 'tron', ten: 'Bỏ chọn', lam: 'boChon' })}</span></div>`;
   }
 
   /* ---------- ý thức ---------- */
@@ -348,13 +348,15 @@
 
   /* ---------- tiến độ trên lớp ---------- */
   function tienDo() {
-    const w = T.a_tuan || DL.thuHaiNay, ws = [-14, -7, 0].map((n) => DL.cong(DL.thuHaiNay, n)), sua2 = la('gv', 'gvbm', 'leader'), k4 = KY, cua = (k) => !la('gvbm') || kyCua().some((x) => x[0] === k);
-    const oTd = (hid, k, cao) => { const o = (hid ? DL.hv(hid).tienDo : l.tienDo)[w]?.[k], i = `t-${hid || 0}-${w}-${k}`; return sua2 && cua(k) ? `<textarea class="o lop-a-tdo" id="${i}" data-lam="tienDo" data-arg="${hid || ''}|${w}|${k}" rows="${cao}" aria-label="${tk(k)}" placeholder="${hid ? '' : 'Dạy gì, lớp làm được tới đâu'}">${e(o?.chu || '')}</textarea><div class="phu" id="s-${i}">${o ? e(ten(o.ai)) : '&nbsp;'}</div>` : `<div>${o ? e(o.chu) : '<span class="mo">–</span>'}</div>${o ? `<div class="phu">${e(ten(o.ai))}</div>` : ''}`; };
+    const w = T.a_tuan || DL.thuHaiNay, ws = [-14, -7, 0].map((n) => DL.cong(DL.thuHaiNay, n)), sua2 = la('gv', 'gvbm', 'leader'), k4 = GV5(), cua = (k) => !la('gvbm') || kyCua().includes(k);
+    /* N263: lớp FT ghi riêng W1, W2; lớp thường một W. Dòng cũ còn ghi chung W thì đọc ở W2. */
+    const doTd = (o, k) => { const x = o.tienDo[w]; return x && (k === 'W2' && !('W2' in x) ? x.W : x[k]); };
+    const oTd = (hid, k, cao) => { const o = doTd(hid ? DL.hv(hid) : l, k), i = `t-${hid || 0}-${w}-${k}`; return sua2 && cua(k) ? `<textarea class="o lop-a-tdo" id="${i}" data-lam="tienDo" data-arg="${hid || ''}|${w}|${k}" rows="${cao}" aria-label="${tk(k)}" placeholder="${hid ? '' : 'Dạy gì, lớp làm được tới đâu'}">${e(o?.chu || '')}</textarea><div class="phu" id="s-${i}">${o ? e(ten(o.ai)) : '&nbsp;'}</div>` : `<div>${o ? e(o.chu) : '<span class="mo">–</span>'}</div>${o ? `<div class="phu">${e(ten(o.ai))}</div>` : ''}`; };
     const rieng = hvs().filter((h) => Object.values(h.tienDo[w] || {}).some(Boolean) || l._a.td.includes(h.id));
     return `<section class="the" data-khu="tien-do"><div class="lop-a-dk"><h2 class="h2">Tiến độ trên lớp</h2>${ws.map((d) => B.loc(d === DL.thuHaiNay ? `${DL.tuan(d)} · tuần này` : DL.tuan(d), d === w, { di: `a_tuan=${d}` })).join('')}</div>
-      <div class="lop-a-tdl">${k4.map((k) => `<div><h3 class="h3">${tk(k)}</h3>${oTd(null, k, 3)}</div>`).join('')}</div>
+      <div class="lop-a-tdl" style="--n:${k4.length}">${k4.map((k) => `<div><h3 class="h3">${tk(k)}</h3>${oTd(null, k, 3)}</div>`).join('')}</div>
       <div class="lop-a-dk"><h3 class="h3">Riêng từng HV</h3>${sua2 ? `<span class="day">${B.chon([{ ma: '', ten: 'Ghi cho HV…' }, ...hvs().filter((h) => h.tt === 'hoc' && !rieng.includes(h)).map((h) => ({ ma: h.id, ten: h.ten }))], '', { doi: 'tdThem', ten: 'Ghi cho HV' })}</span>` : ''}</div>
-      ${rieng.length ? `<div class="lop-a-tdr">${rieng.map((h) => `<div class="lop-a-tdh"><b>${e(h.ten)}</b>${k4.map((k) => `<div>${oTd(h.id, k, 2)}</div>`).join('')}</div>`).join('')}</div>` : '<p class="phu lop-a-le">Tuần này chưa ghi riêng HV nào</p>'}</section>`;
+      ${rieng.length ? `<div class="lop-a-tdr" style="--n:${k4.length}">${rieng.map((h) => `<div class="lop-a-tdh"><b>${e(h.ten)}</b>${k4.map((k) => `<div>${oTd(h.id, k, 2)}</div>`).join('')}</div>`).join('')}</div>` : '<p class="phu lop-a-le">Tuần này chưa ghi riêng HV nào</p>'}</section>`;
   }
 
   /* ---------- phân tích ---------- */
@@ -517,6 +519,7 @@
     doiLuat: [
       { ma: 'A1', khu: 'can-chu-y', nay: 'TVV ghi ở từng việc Trao đổi với PH; chưa có việc thì phải tạo Task trước', doi: 'Ghi trao đổi với PH lúc nào cũng được; một lần ghi đóng mọi việc báo PH đã tích là đã nói', viSao: 'Một cuộc gọi nói đủ vi phạm, điểm và lịch thi, không phải ghi ba lần' },
       { ma: 'A2', khu: 'cuoi-khoa', nay: 'Bước tiếp đã điền sẵn theo Final; lớp mới người chốt tự chọn cho từng HV', doi: 'Lớp mới cũng điền sẵn, đổi được ngay tại dòng', viSao: 'Phần lớn HV đi đúng theo Final, chỉ cần xem kỹ HV khác thường' },
+      { ma: 'A3', khu: 'bang', nay: 'Chuyển lớp xong luôn giao việc Chuyển lớp cho người xếp lịch, kể cả khi đó là người vừa chuyển', doi: 'Người xếp lịch tự chuyển thì không giao việc đó cho chính mình', viSao: 'Việc đã làm xong ngay lúc bấm' },
     ],
     /* Nền hiện các dòng này ở nút "?" đầu trang, theo vai đang mở. */
     troGiup: {

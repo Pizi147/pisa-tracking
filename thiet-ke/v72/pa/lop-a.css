@@ -128,9 +128,9 @@ button.lop-a-ky:hover, button.lop-a-sl:hover { background: var(--surface-2); }
 .lop-a-th + .lop-a-th { border-top: 1px solid var(--line); }
 .lop-a-thh { display: grid; grid-template-columns: 270px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 14px 20px; line-height: 1.5; }
 .lop-a-tl { margin-top: 8px !important; }
-.lop-a-tdl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; padding: 8px 20px 20px; line-height: 1.5; }
+.lop-a-tdl { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 20px; padding: 8px 20px 20px; line-height: 1.5; }
 .lop-a-tdl h3 { margin: 0 0 8px; }
-.lop-a-tdh { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 20px; padding: 12px 20px; border-top: 1px solid var(--line); line-height: 1.5; }
+.lop-a-tdh { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px 20px; padding: 12px 20px; border-top: 1px solid var(--line); line-height: 1.5; }
 .lop-a-tdh > b { grid-column: 1 / -1; font-weight: 600; }
 .lop-a-le { padding: 4px 20px 16px; }
 .lop-a-pt { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; padding: 4px 20px 16px; }
@@ -209,3 +209,4 @@ td > .lop-a-loi { display: block; }
 .nhan > .lop-a-mt { margin: 0; border-color: var(--line); }
 .lop-a-thi { margin-left: -8px; padding: 6px 8px; border-radius: 6px; font: inherit; color: inherit; text-align: left; white-space: nowrap; }
 .lop-a-thi:hover { background: var(--accent-soft); }
+.lop-a-buoc > .phu { white-space: nowrap; }

@@ -55,7 +55,7 @@ Không bớt được: 6a, 7b (nhưng chừa HV có SOS, vi phạm), 9b, 13. Lu�
 | Việc cần làm theo loại, quá hạn, Đã nhận / Sắp chuyển, Đọc bàn giao | gộp vào Cần chú ý và nhãn cạnh tên HV |
 | Tổng hợp, Điểm Test, mở dưới dòng | gộp vào một bảng; Nhập điểm lọc sẵn HV còn ô trống |
 | Chuyển lớp + bàn giao, Tạm dừng, Huỷ chuyển, Quay lại học, chọn nhiều | có; chốt Cuối khoá và chuyển lớp đều hiện hộp việc sẽ giao, "Chỉ chốt" / "Chỉ chuyển lớp" để không giao (N367, N390); Kết thúc học: **chưa vẽ**, giữ như web |
-| Ý thức, Tình hình, Tiến độ, Phân tích, Báo cáo PH, Cuối khoá, Tổng kết | có; Ý thức gom vi phạm và hỏi đáp vào một tab |
+| Ý thức, Tình hình, Tiến độ, Phân tích, Báo cáo PH, Cuối khoá, Tổng kết | có; Ý thức gom vi phạm và hỏi đáp vào một tab · Tiến độ lớp FT tách W1, W2, lớp thường một W (N263) |
 | + Học viên, sửa thông tin cả lớp, đổi GV tại lớp | **chưa vẽ**; đang có ở Học viên & Lớp, giữ như web |
 | Báo cáo: chỉ tiếng Anh, PDF từng HV | **chưa vẽ**; giữ nút như web |
 | Lộ trình FT, Đề xuất sửa | trong ⋯ của HV: "Lịch MT" (tên web đang dùng), "Đề xuất sửa" (GV) · sửa KQ thi cũ: **chưa vẽ**, giữ ở Hồ sơ HV |
@@ -64,7 +64,7 @@ Không bớt được: 6a, 7b (nhưng chừa HV có SOS, vi phạm), 9b, 13. Lu�
 ## 6. Đổi luật (gắn nhãn trên màn)
 
 - **A1** Nay TVV ghi ở từng việc Trao đổi với PH, chưa có việc thì phải tạo Task trước → ghi trao đổi lúc nào cũng được; mỗi điều cần báo là một ô tích, bỏ tích thì việc đó còn nguyên.
-- **A2** Nay bước tiếp đã điền sẵn theo Final, lớp mới phải tự chọn → lớp mới cũng điền sẵn, tích rồi chốt, đổi được tại dòng.
+- **A2** Nay bước tiếp đã điền sẵn theo Final, lớp mới phải tự chọn → lớp mới cũng điền sẵn, tích rồi chốt, đổi được tại dòng. **A3** Nay chuyển lớp xong luôn giao việc "Chuyển lớp" cho người xếp lịch → người xếp lịch tự chuyển thì không giao cho chính mình.
 
 ## 7. Skill, điểm
 
@@ -77,4 +77,4 @@ intent:journey ra câu "mở để biết gì trước" của từng vai · inte
 1. "Nhắc" gửi chuông ngay cho GV / TVV, hay chỉ ghi dấu? Mockup coi là gửi chuông.
 2. A1: các điều cần báo tích sẵn, TVV bỏ tích điều chưa nói. Hay để trống, nói tới đâu tích tới đó?
 3. TVV mở ra "HV của tôi", GV và Leader mở ra cả lớp: đúng ý chưa?
-4. CX tự chuyển lớp vẫn nhận việc "Chuyển lớp" cho chính mình, đúng như web. Bỏ việc này khi người chuyển cũng là người xếp lịch?
+4. A3: đồng ý bỏ việc "Chuyển lớp" giao cho chính người vừa chuyển?
