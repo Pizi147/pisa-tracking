@@ -43,6 +43,12 @@ export function docSoDienThoai(raw: unknown): { sdt: string | null; loi: string 
   return { sdt: s, loi: null };
 }
 
+/** Đợt 25 c12: lỗi ngay ở ô SĐT tài khoản (Quản trị tạo / sửa, tự sửa hồ sơ); số đang lưu gửi lại nguyên thì không báo, như máy chủ. */
+export function loiSdtTaiKhoan(moi: string, cu: string | null = null): string | null {
+  const l = moi === (cu ?? '') ? null : docSoDienThoai(moi).loi;
+  return l && l[0].toUpperCase() + l.slice(1);
+}
+
 /** "Phạm Văn Long (bố)" · "Phạm Văn Long" · "(bố)" · null. */
 export function chuPhuHuynh(l: Pick<LienHe, 'parentName' | 'parentRelation'> | null | undefined): string | null {
   const ten = l?.parentName?.trim() || null;

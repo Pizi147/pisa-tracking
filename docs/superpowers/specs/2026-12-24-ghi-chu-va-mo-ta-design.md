@@ -1,6 +1,6 @@
 # N412 · Ghi chú của HV chỉ TVV thấy, Mô tả vi phạm gọn lại
 
-Trạng thái: CHỜ chủ SP duyệt mockup `thiet-ke/v66/ghi-chu-va-mo-ta.html` (`#toi` = nền tối). Chưa code.
+Trạng thái: chủ SP ĐÃ DUYỆT 24/12 mockup `thiet-ke/v66/ghi-chu-va-mo-ta.html` (`#toi` = nền tối). Đang code.
 Làm ở nhánh `giao-dien-dong-bo` (phiên PTA Design UI/UX, từ `59c38f42d`), vào main cùng bản giao diện mới.
 
 ## Vì sao

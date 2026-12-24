@@ -172,7 +172,7 @@ export function gomChuongViecChinh<T>(fn: () => T): T {
   }
 }
 /** PR-84 · N295 ㉑: gỡ tin chưa đọc "Dừng hẳn" / "Xong" của việc chính khi nó không còn đúng (Hoàn tác, việc con cuối mở lại). */
-export function goTin(ids: readonly number[], s: 'dung' | 'xong', chuaDoc = false): void {
+export function goTin(ids: readonly number[], s: 'dung' | 'xong' | 'giao', chuaDoc = false): void {
   if (!ids.length) return;
   db().prepare(`DELETE FROM notifications WHERE id IN (SELECT n.id FROM json_each(?) j JOIN notifications n ON n.dedup_key >= 'gv:van_hanh:' || j.value || ':${s}:' AND n.dedup_key < 'gv:van_hanh:' || j.value || ':${s};'${chuaDoc ? ' WHERE n.read_at IS NULL' : ''})`).run(J(ids));
 }
