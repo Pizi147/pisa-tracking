@@ -6,7 +6,7 @@
 <title>Trình bày từng bước</title>
 <link rel="stylesheet" href="nen/khung.css">
 <style>
-body{margin:0;background:#050912;overflow:hidden}
+body{margin:0;background:#050912;overflow:clip}
 #tb{position:fixed;left:0;right:0;bottom:0;z-index:9000;background:#10182f;color:#eef2fb;font:400 15px/1.45 'Be Vietnam Pro',system-ui,sans-serif;box-shadow:0 -6px 24px rgb(10 16 34/.28)}
 #tb *{box-sizing:border-box}
 #tb button,#tb a.tb-n{font:inherit;font-size:14px;font-weight:500;height:34px;padding:0 12px;border-radius:8px;border:1px solid #4d5d8a;background:#1c2748;color:#fff;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
@@ -14,7 +14,7 @@ body{margin:0;background:#050912;overflow:hidden}
 #tb button.chinh{background:#fff;color:#141a2b;border-color:#fff;font-weight:600}
 #tb button.chinh:hover{background:#dfe6fb}
 #tb button[aria-pressed=true]{background:#dfe6fb;color:#141a2b}
-#tb button:disabled{ cursor: not-allowed; background: transparent; opacity: .4; }
+#tb button:disabled{ cursor: not-allowed; background: transparent; color: #fff; border-color: #4d5d8a; opacity: .4; }
 #tb :focus-visible{outline:2px solid #ffd166;outline-offset:2px}
 .tb-dau{display:flex;align-items:center;gap:8px;padding:10px 20px 8px}
 .tb-dau b{font-size:17px;margin-right:4px}

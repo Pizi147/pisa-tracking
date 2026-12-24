@@ -68,6 +68,8 @@
 .lx-form { display: grid; gap: 12px; padding: 2px 16px 16px 30px; }
 .lx-form > .doan-chon, .lx-form .doan-chon { justify-self: start; max-width: 100%; }
 .lx-suac { width: calc(100% + 16px); margin-inline: -8px; padding-inline: 8px; border-radius: 6px; text-align: left; } .lx-suac:hover { background: var(--phu-re); }
+.lx-cuon { max-height: 320px; overflow-y: auto; margin: -4px; } #tlO[hidden], #tlDs[hidden] { display: none; }
+.lx-ot { gap: 10px; min-height: 32px; cursor: pointer; } .lx-ot input { width: 18px; height: 18px; accent-color: var(--nhan, #7fb0ff); }
 .lx-nn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; outline: none; }
 .lx-form3 { display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(130px, 1fr) minmax(110px, 1fr) auto; gap: 10px; align-items: center; }
 .lx-tich3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 20px; }
@@ -101,7 +103,7 @@
 .lx-o.trong { border: 1px dashed var(--o-nhap-vien); color: var(--text-dim); }
 
 /* Trên lớp */
-.lx-tl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+.lx-tl { display: grid; grid-template-columns: repeat(var(--cot, 4), minmax(0, 1fr)); gap: 24px; }
 .lx-tl-cot { display: grid; gap: 12px; align-content: start; min-width: 0; } .lx-tl-cot header { min-height: 42px; } .lx-tl-cot textarea { min-height: 96px; } .lx-tl-cot > .nut { justify-self: start; margin-left: -10px; }
 .lx-cu { display: grid; gap: 14px; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--line); line-height: 23px; } .lx-cu b { display: block; color: var(--text-dim); font-size: 14px; }
 
@@ -154,3 +156,4 @@ td > .lx-loi { position: absolute; z-index: 5; margin-top: 4px; padding: 4px 10p
 .lx-giao-dong { display: grid; grid-template-columns: 18px 132px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px; border-radius: 8px; line-height: 22px; cursor: pointer; } .lx-giao-dong:hover { background: var(--phu-re); }
 .lx-giao-dong input { align-self: center; } .lx-giao-dong b { font-weight: 600; }
 .lx-sua-lop { width: 100%; } .lx-sua-lop th { height: 36px; font-weight: 500; text-align: left; } .lx-sua-lop thead th { color: var(--text-dim); font-size: 13px; } .lx-sua-lop tbody th { max-width: 190px; padding-right: 12px; } .lx-sua-lop td { padding: 4px 0 4px 8px; }
+.lx-trang :is(.nut, .lx-mo, .lx-o, .lx-tenhv, [role="tab"]):not(:disabled):active { transform: translateY(1px); }

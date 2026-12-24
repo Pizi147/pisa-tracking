@@ -80,6 +80,7 @@ Nhìn: Sáu chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. C�
 3. **Tỷ lệ đạt của lớp đếm những HV nào?** Bản này giữ luật nay: chỉ đếm HV đủ điểm mọi kỹ năng. Nên có lúc bảng hiện 5 HV dưới kỳ vọng mà tỷ lệ là 11/14.
 4. **SOS 3 chưa có PA có tính là việc gấp không?** Bản này xếp vào Chưa gấp, SOS nặng đứng trước. Tính là gấp thì các HV này lên nhóm Gấp.
 5. **PH không nghe máy hoặc hẹn gọi lại thì HV có còn ở nhóm Gấp không?** Bản này để lại trong nhóm Gấp nhưng xếp xuống cuối nhóm, ghi rõ "Hôm nay không nghe máy" hoặc ngày hẹn.
-6. **Lấy bản nào làm bản chính để dựng lên web?** Đề xuất: bản Đề xuất, sửa theo những chỗ bạn chọn khác ở trên.
+6. **Lưu xong việc của một HV thì có tự sang HV kế không?** Bản này: trao đổi với PH và viết báo cáo thì tự sang. Tạo Case, PA thì đứng lại để bạn xem lại.
+7. **Lấy bản nào làm bản chính để dựng lên web?** Đề xuất: bản Đề xuất, sửa theo những chỗ bạn chọn khác ở trên.
 
 Chọn xong ở `so-sanh.html`, bấm **Chép lựa chọn** rồi dán vào khung chat.
