@@ -51,7 +51,7 @@ import { diemTuEval } from './diemDong.ts';
 import { isYThucMetric, yThucMetric, YTHUC_METRIC_IDS } from '../yThuc/thongKe.ts';
 import { PHOI_HOP_METRIC_IDS, isPhoiHopMetric, phoiHopMetric } from '../yThuc/phoiHop.ts';
 import { locTheoChuongTrinh } from './chuongTrinh.ts';
-import { scoreDebtCells } from './scoreDebt.ts';
+import { docNoDiemCn, scoreDebtCells } from './scoreDebt.ts';
 import { boKetQuaChoMiniTest } from '../normal/cuoiKhoa.ts';
 import { nguoiDayPa, nguoiGiuKetQua } from '../cases/giuKetQua.ts';
 import { caseChuaCoNguoi } from '../cases/owner.ts';
@@ -841,6 +841,23 @@ function locTheoTap(r: MetricResult, giu: ReadonlySet<number>): MetricResult {
   };
 }
 
+/** Chi nhánh mà câu nợ điểm lọc theo: chi nhánh đang chọn, không thì mọi chi nhánh trong phạm vi (null = tất cả). */
+function chiNhanhNoDiem(sc: Scope, branchId: number | null): number[] | null {
+  if (branchId) return [branchId];
+  if (sc.all) return null;
+  const set = new Set<number>(sc.branchIds);
+  if (sc.classIds.length) {
+    for (const r of db().prepare(`SELECT DISTINCT branch_id FROM classes WHERE id IN (${sc.classIds.map(() => '?').join(',')})`)
+      .all(...sc.classIds) as any[]) set.add(r.branch_id);
+  }
+  return [...set];
+}
+/** Đợt 28b (`docTruoc`): câu đọc của `overdueScoreBai` cả chi nhánh không chờ nhau (xem `docNoDiemCn`). */
+export function docNoDiemBai(p: Principal, branchId: number | null, today: string): ReturnType<typeof docNoDiemCn> {
+  const sc = themLopCu(p, scopeFor(p, PERMISSIONS.ATTEMPT_VIEW));
+  return docNoDiemCn(today, sc.none ? [] : chiNhanhNoDiem(sc, branchId));
+}
+
 /**
  * BÀI (ô điểm — PR-UXF-a Q7) QUÁ HẠN nhập, trong phạm vi; id = `baiId`. `scoreDebtCells` chỉ lọc theo chi nhánh; ở đây áp đúng luật của `classScopeSql`:
  * giữ ô khi lớp thuộc chi nhánh được cấp HOẶC là lớp mình dạy. Người vừa dạy lớp vừa có quyền chi nhánh không được nới thành
@@ -855,17 +872,7 @@ export function overdueScoreBai(p: Principal, branchId: number | null, today: st
   const chiTiet: NonNullable<MetricResult['chiTiet']> = new Map();
   const lopCua = new Map<number, number>();
   if (sc.none) return { ids: [], chiTiet, lopCua };
-  const conn = db();
-  let branches: number[] | null = null;
-  if (branchId) branches = [branchId];
-  else if (!sc.all) {
-    const set = new Set<number>(sc.branchIds);
-    if (sc.classIds.length) {
-      for (const r of conn.prepare(`SELECT DISTINCT branch_id FROM classes WHERE id IN (${sc.classIds.map(() => '?').join(',')})`)
-        .all(...sc.classIds) as any[]) set.add(r.branch_id);
-    }
-    branches = [...set];
-  }
+  const branches = chiNhanhNoDiem(sc, branchId);
   /* TD-CHAM: `chiLop` — nơi gọi chỉ cần các lớp này (Lịch Test "Quá hạn chấm"): lọc ngay trong câu nợ điểm, phạm vi quyền dưới giữ nguyên. */
   const cells = scoreDebtCells(p, today, branches, chiLop).filter((x) => caChuaQuaHan || x.overdue);
   const ids = new Set<number>();

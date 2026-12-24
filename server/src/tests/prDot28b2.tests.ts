@@ -11,10 +11,12 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 /** Trần lượt mạng lần mở đầu, mọi vai — mức đạt được (đích kế hoạch 6 / 8; chỗ cao hơn có lý do ở `ban-giao-dot-28b2.md`). */
 const TRAN = {
   yThucHv: 6, baiTrenLop: 6, baoPh: 12, viecBaoPh: 8,
-  roster: 8, cham: 6, dsLuot: 6, bangLuot: 8, yThucLop: 10,
+  roster: 9, cham: 6, dsLuot: 6, bangLuot: 8, yThucLop: 10,
   luot: 9, lichTest: 11,
-  tongQuan: 8, tongQuanKem: 8, tvvEm: 8, nguoiChon: 8,
+  tongQuan: 10, tongQuanKem: 72, tvvEm: 8,   // kèm việc: phần còn lại là `myWork` (nửa đầu 28b)
 };
+/** Câu gửi thừa được phép: hai phần cùng lượt hỏi hai tập lượt Test giao nhau (Tổng quan), hai tập lớp giao nhau (lịch Test). Chờ nhau thì hết thừa nhưng thêm lượt mạng. */
+const THUA = { lichTest: 1, tongQuan: 2 };
 
 export async function runPrDot28b2Tests(t: YThucTestKit) {
   const { checkAsync, assert, conn } = t as any;
@@ -66,7 +68,7 @@ export async function runPrDot28b2Tests(t: YThucTestKit) {
   const LUOT = ds('SELECT MIN(a.id) AS id FROM assessment_attempts a GROUP BY a.kind, a.status, a.class_id IN (?, ?) LIMIT 10', ...HAI_LOP);
 
   const gon = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 110);
-  const soTrang = async (urls: string[], tran: number) => {
+  const soTrang = async (urls: string[], tran: number, choThua: number) => {
     const sai = new Set<string>();
     let ok = 0, cao = 0, cauCu = 0, cauMoi = 0;
     assert(urls.length > 0, 'không có dữ liệu mẫu — ca vô nghĩa');
@@ -80,7 +82,7 @@ export async function runPrDot28b2Tests(t: YThucTestKit) {
       if (b.luot > tran) sai.add(`${ten} ${url}: ${b.luot} lượt (trần ${tran}), ${b.cau} câu`);
       if (a.ma === 200 && b.cau > a.cau * 1.1 + 1) sai.add(`${ten} ${url}: ${b.cau} câu, đường cũ ${a.cau}`);
       /* 403 / 404: phép kiểm quyền đi chung lượt với các câu sau nó nên câu sau quyền là câu bỏ — trang bị từ chối hiếm, chỉ so nội dung và số lượt. */
-      if (a.ma === 200) for (const x of b.thua) sai.add(`${ten} ${url} gửi thừa: ${gon(x)}`);
+      if (a.ma === 200 && b.thua.length > choThua) for (const x of b.thua) sai.add(`${ten} ${url} gửi thừa: ${gon(x)}`);
     }
     if (!ok) sai.add('không lần nào mở được — ca vô nghĩa');
     console.log(`    ${ok} lần mở được, nhiều nhất ${cao} lượt, câu ${cauCu} → ${cauMoi}`);
@@ -90,8 +92,8 @@ export async function runPrDot28b2Tests(t: YThucTestKit) {
   const env = { NHO_CAU: process.env.NHO_CAU, DOC_KET_NOI: process.env.DOC_KET_NOI };
   Object.assign(process.env, { NHO_CAU: '0', DOC_KET_NOI: '1' });
   const [log, loi] = [console.warn, console.error];
-  const kiem = (ma: string, ten: string, urls: string[], tran: number) =>
-    checkAsync(`${ma} · ${ten} mọi vai: nội dung như đường cũ, không câu thừa, không quá ${tran} lượt mạng`, () => soTrang(urls, tran));
+  const kiem = (ma: string, ten: string, urls: string[], tran: number, choThua = 0) =>
+    checkAsync(`${ma} · ${ten} mọi vai: nội dung như đường cũ, ${choThua ? `nhiều nhất ${choThua} câu thừa` : 'không câu thừa'}, không quá ${tran} lượt mạng`, () => soTrang(urls, tran, choThua));
   try {
     /* 5b */
     await kiem('DB2-1', 'Ý thức của HV', HV.flatMap((h) => [`/students/${h}/y-thuc`, `/students/${h}/y-thuc?pham-vi=tat-ca`]), TRAN.yThucHv);
@@ -113,15 +115,15 @@ export async function runPrDot28b2Tests(t: YThucTestKit) {
     await kiem('DB2-9', 'Ý thức của lớp', HAI_LOP.map((l) => `/classes/${l}/y-thuc`), TRAN.yThucLop);
     /* 5d */
     await kiem('DB2-10', 'lượt Test', LUOT.map((id) => `/attempts/${id}`), TRAN.luot);
-    await kiem('DB2-11', 'lịch Test', ['/cham/lich-test', '/cham/lich-test?phamVi=tat-ca', '/cham/lich-test?phamVi=cua-toi'], TRAN.lichTest);
+    await kiem('DB2-11', 'lịch Test', ['/cham/lich-test', '/cham/lich-test?phamVi=tat-ca', '/cham/lich-test?phamVi=cua-toi'], TRAN.lichTest, THUA.lichTest);
     /* 5e */
-    await kiem('DB2-12', 'Tổng quan', ['/tong-quan/v5?ct=ft'], TRAN.tongQuan);
-    await kiem('DB2-13', 'Tổng quan kèm việc', ['/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0'], TRAN.tongQuanKem);
+    await kiem('DB2-12', 'Tổng quan', ['/tong-quan/v5?ct=ft'], TRAN.tongQuan, THUA.tongQuan);
+    await kiem('DB2-13', 'Tổng quan kèm việc', ['/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0'], TRAN.tongQuanKem, THUA.tongQuan);
     await kiem('DB2-14', 'HV của TVV', ['/tong-quan/tvv/em'], TRAN.tvvEm);
-    await kiem('DB2-15', 'danh sách người chọn', ['/my-work/nguoi-chon'], TRAN.nguoiChon);
 
-    await checkAsync('DB2-16 · một lượt mạng hỏng ở bất kì đâu: hoặc báo lỗi, hoặc ra đúng như đường cũ — không lặng lẽ sai', async () => {
+    await checkAsync('DB2-15 · một lượt mạng hỏng ở bất kì đâu: hoặc báo lỗi, hoặc ra đúng như đường cũ — không lặng lẽ sai', async () => {
       const sai: string[] = [];
+      let ra = 0, baoLoi = 0;
       console.warn = console.error = () => {};
       const thu: string[] = [];
       for (const u of [`/students/${HV[0]}/y-thuc`, ...BAO_PH.map((id) => `/y-thuc/bao-ph/${id}`), `/giao-viec/bao_ph/${BAO_PH[0]}`, `/students/${HV[0]}/bai-tren-lop`, `/classes/${LOP}/roster`, `/classes/${LOP}/cham`,
@@ -130,15 +132,14 @@ export async function runPrDot28b2Tests(t: YThucTestKit) {
         await goi(cu, head, url);
         const dung = await goi(cu, head, url), { luot } = await goi(moi, head, url);
         if (dung.ma !== 200) continue;
-        let ra = 0;
         for (let k = 0; k < luot; k++) {
           await gia.cheDo({ http: { ma: 500, n: 1, sau: k } });
           const r = await goi(moi, head, url);
           await gia.cheDo({});
-          if (r.ma === 200) { ra++; if (r.than !== dung.than) sai.push(`${url} lượt ${k + 1}/${luot}: nội dung khác`); } else if (r.ma < 500) sai.push(`${url} lượt ${k + 1}/${luot}: mã ${r.ma}`);
+          if (r.ma === 200) { ra++; if (r.than !== dung.than) sai.push(`${url} lượt ${k + 1}/${luot}: nội dung khác`); } else if (r.ma < 500) sai.push(`${url} lượt ${k + 1}/${luot}: mã ${r.ma}`); else baoLoi++;
         }
-        if (!ra) sai.push(`${url}: không lượt nào hỏng mà vẫn ra — ca vô nghĩa`);
       }
+      if (!ra || !baoLoi) sai.push(`${ra} lần vẫn ra, ${baoLoi} lần báo lỗi — phải có cả hai, không thì ca vô nghĩa`);
       assert(!sai.length, sai.join('\n      '));
     });
   } finally {

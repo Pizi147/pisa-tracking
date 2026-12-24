@@ -21,7 +21,8 @@ import { diemCuaLuot, loadBundle, resultOf } from '../fasttrack/attempts.ts';
 import { listCases } from '../cases/cases.ts';
 import { tomTatCase } from '../classes/hocVienSos.ts';
 import { luotTrongKhoang } from './tongHop.ts';
-import { lopLucThiThat } from './lopLucThi.ts';
+import { docLopLucThi, lopLucThiThat } from './lopLucThi.ts';
+import { lan } from '../classes/dongHocVien.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
 export type LocKetQuaThi = { branchId?: number | null; classId?: number | null; tu: string; den: string };
@@ -180,13 +181,20 @@ export type ThiThatTho = { dong: DongThiThat; kq: KqThi; batDau: string | null }
  * cùng tập này (số = số dòng).
  * ponytail: `coQuyenBuocTiep` hỏi quyền theo từng em — bảng thi thật một khoảng chỉ vài chục hàng. `boQuyen` (chỉ đếm / panel): không hỏi, `coTheChon` false.
  */
+const docThiThat = (f: LocKetQuaThi): any[] => db().prepare(SQL_THI_THAT).all(f.tu, f.den, f.tu, f.den, f.tu, f.den) as any[];
+const chuaCoLop = (ds: any[]) => ds.filter((c) => c.lop_ls == null);
+/** Đợt 28b (`docTruoc`): câu đọc của `ketQuaThiThatKq` không chờ nhau. */
+export function docThiThatKq(p: Principal, f: LocKetQuaThi, o: { boQuyen?: boolean } = {}): (() => unknown)[] {
+  const ds = lan(() => docThiThat(f));
+  return [ds, ...docLopLucThi(() => chuaCoLop(ds())), () => ketQuaThiThatKq(p, f, o)];
+}
 export function thiThatTrongKhoang(p: Principal | null, f: LocKetQuaThi, o: { boQuyen?: boolean } = {}): ThiThatTho[] {
   /* `p` null: Phân tích GV / hồ sơ GV đã kiểm quyền phần giáo viên (`nguCanhPtGv`, `phamViHoSoGv`) — đọc theo chi nhánh của ngữ cảnh. */
   const scope = p ? phamVi(p) : { all: true, branchIds: [] as number[], classIds: [] as number[] };
   const conn = db();
-  const ds = conn.prepare(SQL_THI_THAT).all(f.tu, f.den, f.tu, f.den, f.tu, f.den) as any[];
+  const ds = docThiThat(f);
   /* P12 (E7): lớp LÚC THI — cùng luật Phân tích GV (`lopLucThiThat`). N51: lần thi trước của lộ trình Học tiếp mang lớp đã ghi (cùng id lộ trình — không qua Map). */
-  const lopTheoCy = lopLucThiThat(ds.filter((c) => c.lop_ls == null).map((c) => ({ id: c.id, student_id: c.student_id, ngay: c.ngay_thi ?? null })));
+  const lopTheoCy = lopLucThiThat(chuaCoLop(ds).map((c) => ({ id: c.id, student_id: c.student_id, ngay: c.ngay_thi ?? null })));
   const lopCua = { get: (c: any): number | undefined => (c.lop_ls != null ? c.lop_ls : lopTheoCy.get(c.id)) };
   const lop = new Map<number, { code: string; branch: number }>();
   theoLo([...new Set([...lopTheoCy.values(), ...ds.filter((c) => c.lop_ls != null).map((c) => c.lop_ls as number)])], (lo, ph) => {

@@ -10,17 +10,18 @@
  * Câu đọc không theo danh sách id (Turso ≤ 900 tham số): Case / Ý thức đọc khoảng 14 ngày rồi lọc theo tập em.
  */
 import { CASE_THAT } from '../cases/sosState.ts';
-import { db } from '../db.ts';
+import { db, docTruoc, motLanTinh } from '../db.ts';
 import { PERMISSIONS, VIOLATION_CATEGORY_LABEL, dauNgayVnUtc, thangKeTiep, soTenViet } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boLopCu, can, laTvvCuaEm, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { mondayOf } from '../platform/week.ts';
 import { standingFor } from '../students/standing.ts';
+import { lan } from '../classes/dongHocVien.ts';
 import { thieuThongTinHocVien } from '../classes/hocVienLop.ts';
 import { choBuocTiep } from '../loTrinh/buocTiep.ts';
 import { loTrinhChoKetQuaThi } from '../loTrinh/thiThat.ts';
 import { addDays, badRequest, forbidden } from '../util.ts';
-import { tongQuanTvv } from './tongQuanV5.ts';
+import { docTongQuanTvv, tongQuanTvv } from './tongQuanV5.ts';
 import { rowsFor, type MetricRow } from './metrics.ts';
 import { t } from '../../../shared/i18n/index.ts';
 
@@ -153,7 +154,7 @@ export function emCuaTvv(p: Principal, f: { tvv?: number | null } = {}): { tvv: 
   if (!tvv) throw badRequest('Thiếu TVV.');
   const minh = tvv === p.userId;
   if (!minh && !can(p, PERMISSIONS.CYCLE_EDIT, { anyScope: true })) throw forbidden('Chỉ xem được học viên của chính mình.');
-  const rows = db().prepare(
+  const docEm = () => db().prepare(
     `SELECT s.id, s.full_name AS ten, s.status, COALESCE(c.branch_id, s.branch_id) AS em_branch, c.id AS lop_id, c.code AS lop_ma, cy.exam_date, cy.exam_month, cy.thi_that_ngay, rp.week_start AS tuan_thi
        FROM students s
        LEFT JOIN enrollments e ON e.student_id = s.id AND e.status IN ('active', 'paused')
@@ -162,6 +163,11 @@ export function emCuaTvv(p: Principal, f: { tvv?: number | null } = {}): { tvv: 
        LEFT JOIN report_periods rp ON rp.id = cy.exam_period_id
       WHERE s.consultant_user_id = ? AND s.archived_at IS NULL`,
   ).all(tvv) as any[];
+  /* Đợt 28b (N437): câu đọc không chờ nhau. */
+  const idEm = lan(() => docEm()), chiSo = motLanTinh(() => (minh && laTvv(p) ? { chiSo: tongQuanTvv(p) } : {})), khiCoEm = (f: () => unknown) => () => { if (idEm().length) f(); };
+  docTruoc([docEm, () => napTruocPhamVi(idEm().map((r) => r.id)), khiCoEm(() => standingFor([...new Set(idEm().filter((r) => r.status === 'active').map((r) => r.id as number))])),
+    khiCoEm(() => loTrinhChoKetQuaThi(demoToday())), khiCoEm(() => choBuocTiep()), chiSo, ...(minh && laTvv(p) ? docTongQuanTvv(p) : [])]);
+  const rows = docEm();
   napTruocPhamVi(rows.map((r) => r.id));
   const em = new Map<number, EmTvv>();
   for (const r of rows) {
@@ -187,5 +193,5 @@ export function emCuaTvv(p: Principal, f: { tvv?: number | null } = {}): { tvv: 
     for (const c of choBuocTiep()) { const x = em.get(c.student_id); if (x) x.choBuocTiep = true; }
   }
   const ds = [...em.values()].sort((a, b) => soTenViet(a.ten, b.ten) || a.id - b.id);
-  return { tvv, em: ds, ...(minh && laTvv(p) ? { chiSo: tongQuanTvv(p) } : {}) };
+  return { tvv, em: ds, ...chiSo() };
 }

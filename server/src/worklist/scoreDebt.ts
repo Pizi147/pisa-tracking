@@ -269,6 +269,12 @@ export function docNoDiemLop(p: Principal, today: string, classIds: readonly num
   const ids = lan(() => luotNoDiem(today, null, classIds).map((r) => r.id as number)), khi = (f: () => unknown) => () => { if (ids().length) f(); };
   return [() => scoreDebtCells(p, today, null, classIds), ...docBundle(ids, true), khi(() => giaoCham()), khi(() => pendingMovesFor([]))];
 }
+/** Đợt 28b (`docTruoc`): như trên cho cả chi nhánh, trừ lịch + điểm — nơi gọi nạp chung lô với lượt của mình (`KEM_NO_DIEM`), `luot` = id các lượt nợ, đúng thứ tự. */
+export function docNoDiemCn(today: string, branchIds: number[] | null): { luot: () => number[]; doc: (() => unknown)[] } {
+  const rows = lan(() => (branchIds && !branchIds.length ? [] : luotNoDiem(today, branchIds))), khi = (f: () => unknown) => () => { if (rows().length) f(); };
+  return { luot: () => rows().map((r) => r.id as number),
+    doc: [rows, khi(() => nguoiGiuO([...new Set(rows().map((r) => r.class_id as number))], today)), khi(() => giaoCham()), khi(() => pendingMovesFor([]))] };
+}
 function tinhNoDiem(p: Principal, today: string, branchIds: number[] | null, classIds?: readonly number[], kemTuan = false): DebtCell[] {
   const rows = luotNoDiem(today, branchIds, classIds);
   if (!rows.length) return [];
