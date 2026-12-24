@@ -18,7 +18,20 @@
   const bangViec = (tt) => {
     let ds = DL.canChuY(tt.vai, undefined, { mat: tt.mat });
     if (tt.vai === 'cx') ds = ds.flatMap((x) => { const v = [x, ...x.them].filter((y) => y.ma !== 'ban-giao').map((y) => y.ma === 'thi' ? { ...y, viec: 'Lịch thi' } : y); return v.length ? [{ ...v[0], them: v.slice(1) }] : []; });
+    const loc = dsLoc(tt).filter((k) => HOP[k]);
+    if (loc.length) ds = ds.map((x) => dungViec(x, loc));
     return new Map(ds.map((x) => [x.hv, x]));
+  };
+  /* Đang lọc loại việc nào thì lý do và nút trên dòng là đúng việc đó; độ gấp của HV giữ nguyên. */
+  const HOP = {
+    goi: (y) => CAN_GOI.includes(y.ma), diem: (y) => y.ma === 'nhap-diem', han: (y) => y.han && y.han < DL.NAY, hoi: (y) => y.ma === 'tra-loi' || y.ma === 'nhac-gv',
+    buoc: (y) => y.ma === 'chon-buoc', lau: (y) => y.ma === 'lau-ph', thi14: (y) => y.ma === 'thi' || y.ma === 'thi-hv', thieu: (y) => y.ma === 'thieu',
+    dung: (y) => y.ma === 'tam-dung', chuyen: (y) => y.ma === 'chuyen-di' || y.ma === 'ban-giao', kq: (y) => y.ma === 'kq-thi',
+  };
+  const dungViec = (x, loc) => {
+    const ds = [x, ...x.them], tvv = DL.hv(x.hv).tvv;
+    const y = loc.map((k) => ds.find(HOP[k])).find(Boolean) || (loc.includes('lau') ? ds.find((z) => z.ai === tvv) : null);
+    return !y || y === x ? x : { ...y, muc: x.muc, them: ds.filter((z) => z !== y) };
   };
   /* CX mở việc "thi" là sắp lịch thi, không phải gọi phụ huynh. */
   const maForm = (ma, tt) => tt.vai === 'cx' && ma === 'thi' ? 'lich' : ma;
