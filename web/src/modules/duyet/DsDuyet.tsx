@@ -7,7 +7,7 @@ import { DauQuaHan } from '../../ui/Nhan.tsx';
 import { TheYeuCau } from './TheYeuCau.tsx';
 import { LichSuYeuCau } from './LichSuYeuCau.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
-import { PHAN_LOAI_LABEL, mucHan, nhanThe, ngay as ngayHien, type TheYeuCauDto } from '@shared/domain/index.ts';
+import { PHAN_LOAI_LABEL, mucHan, nhanThe, phanBietLan, ngay as ngayHien, type TheYeuCauDto } from '@shared/domain/index.ts';
 
 /**
  * CHO-DUYET-TAI-CHO (mockup v24 `cong-viec-gon.html` H1 · H2, chủ SP 24/11 — thay khối em + panel duyệt bên phải):
@@ -53,6 +53,7 @@ export function DsDuyet({ ds, tatCa, ...c }: { ds: readonly TheYeuCauDto[]; /** 
     for (const y of tatCa ?? ds) { const k = nhomCua(y); du.set(k, [...(du.get(k) ?? []), y]); }
     return [...m].map(([ten, the]) => [ten, the, du.get(ten) ?? the] as const);
   }, [ds, tatCa]);
+  const lan = useMemo(() => phanBietLan(tatCa ?? ds), [ds, tatCa]);
   return (
     <div className="dyc"><div className="dyc-ds" aria-label={t('Yêu cầu chờ duyệt')}>
       {nhom.map(([ten, the, du]) => {
@@ -61,7 +62,7 @@ export function DsDuyet({ ds, tatCa, ...c }: { ds: readonly TheYeuCauDto[]; /** 
         return (
           <section key={ten} className="dyc-nhom" aria-label={ten}>
             <div className="dyc-dau"><h3>{ten}</h3><span>{t('{n} yêu cầu', { n: du.length }).split(/(\d+)/).map((x, i) => (gan && i === 1 ? <b key={i} className="dyc-gan">{x}</b> : x))}{qua > 0 && <> · <span className="dyc-qua">{t('{quaHan} quá hạn', { quaHan: qua })}</span></>}</span></div>
-            {the.map((y) => <DongYc key={y.id} y={y} nhom={ten} {...c} />)}
+            {the.map((y) => <DongYc key={y.id} y={y} nhom={ten} lan={lan.get(y.id)} {...c} />)}
           </section>
         );
       })}
@@ -73,7 +74,7 @@ const Xo = () => (
   <svg aria-hidden viewBox="0 0 16 16" className="dyc-xo" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6l4 4 4-4" /></svg>
 );
 
-function DongYc({ y, nhom, mo, dangO, nhanId, lenh, dangGui, toi, chon, onBam, onNut, onXong, onO, onThemPa, loi }: { y: TheYeuCauDto; nhom: string } & ChungDsDuyet) {
+function DongYc({ y, nhom, lan, mo, dangO, nhanId, lenh, dangGui, toi, chon, onBam, onNut, onXong, onO, onThemPa, loi }: { y: TheYeuCauDto; nhom: string; lan?: { luc: string; lyDo: string } } & ChungDsDuyet) {
   const { homNay, ngan } = useNgayNghiepVu();
   const ngayHan = useNgayHan();
   const cho = y.trangThai === 'cho';
@@ -105,7 +106,7 @@ function DongYc({ y, nhom, mo, dangO, nhanId, lenh, dangGui, toi, chon, onBam, o
           <span className="dyc-vd"><span className="dyc-lop2">{y.lop ? `${y.lop} · ` : ''}</span>{viecHien}</span>
           <span className="dyc-duoi">
             {y.sos && <span className="dyc-sos2"><ChipSos tinh muc={y.sos.muc} kyNang={y.sos.kyNang} tam={y.sos.tam} dot={y.diemHv?.luot} ten={y.hocVien} /></span>}
-            <span className="dyc-nh">{phu && (chip ? phu.split(' · ').map((p, i) => <span key={i} className="dyc-chip">{p}</span>) : phu)}</span>
+            <span className="dyc-nh">{(phu || lan) && (chip && phu ? phu.split(' · ').map((p, i) => <span key={i} className="dyc-chip">{p}</span>) : [phu, lan && t('gửi {ngay}', { ngay: ngan(lan.luc) }), lan?.lyDo && `“${lan.lyDo}”`].filter(Boolean).join(' · '))}</span>
             <span className="dyc-lq" title={y.nguoiXin && y.vaiNguoiXin ? `${y.nguoiXin} · ${dich(y.vaiNguoiXin)}` : undefined}>{gui}</span>
           </span>
           {cho

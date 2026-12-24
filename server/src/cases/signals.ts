@@ -329,7 +329,7 @@ export function retireCaseForCorrectedScore(
       )
       .run(caseId, c.status, p.userId, nowIso());
     /* PR-BV: MÃ MÁY "đóng do xoá điểm của <lượt>:<kỹ năng>" — không dò theo chữ `outcome_note` (chữ có thể đổi / dịch). Lịch sử Case không hiện ở web. */
-    if (xoa && nguon) {
+    if (nguon && (xoa || c.tam)) {   // N406 ④: Case tạm rút vì sửa điểm lên — điểm xuống lại cũng mở lại đúng Case này
       conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'dong_do_xoa', NULL, ?, ?, ?)`)
         .run(caseId, `${nguon.attemptId}:${nguon.skill ?? ''}`, p.userId, nowIso());
     }

@@ -5,7 +5,7 @@ import { NutLuat } from '../../ui/NutLuat.tsx';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import type { AnhO } from '../../ui/HangAnh.tsx';
 import { TRAN_CHU_DAI, gioVnHm } from '@shared/domain/index.ts';
-import { t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 
 /**
  * CASE-PA-UI — THÀNH PHẦN DÙNG CHUNG của tuyến Case – Phương án – Kết quả PA (mockup `thiet-ke/v16/case-pa.html`, ghi chú mục 7–8, chủ SP duyệt 06/11 #1040).
@@ -69,7 +69,25 @@ const cauLoiLuu = (loi: string | null | undefined) => {
   return /giữ/.test(ly) ? `${ly}.` : `${ly}. ${t('Chữ vẫn giữ.')}`;
 };
 
-export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder, chan = null, goiY, anh, luu, onDong }: {
+/** Đợt 25 a1: bản người khác vừa lưu, máy chủ gửi kèm lỗi 409 của `PATCH /cases/:id`. */
+export type BanCaseMoi = { luc: string; moTa: string | null; nhom: { code: string; label: string }[] };
+export const xungDotCase = (e: any): BanCaseMoi | null => (e?.status === 409 && Array.isArray(e.details?.nhom) ? e.details : null);
+/** Hai người cùng sửa một Case: chữ đang lưu hiện ngay dưới ô, chữ đang gõ giữ nguyên, người dùng tự chọn. */
+export function XungDotCase({ ban, onDe, onLay }: { ban: BanCaseMoi; onDe: () => void; onLay: () => void }) {
+  return (
+    <div role="alert" className="grid gap-1.5 text-[13px]">
+      <span className="tt-luu loi">⚠ {t('Có người vừa lưu lúc {luc}', { luc: gioVnHm(ban.luc) })}</span>
+      {ban.nhom.length > 0 && <span className="text-dim">{ban.nhom.map((x) => dich(x.label)).join(' · ')}</span>}
+      {ban.moTa && <span className="whitespace-pre-line break-words text-sm text-slate-300">{ban.moTa}</span>}
+      <span className="flex flex-wrap gap-2">
+        <button type="button" className="btn btn-sm" onClick={onDe}>{t('Lưu đè')}</button>
+        <button type="button" className="btn btn-sm" onClick={onLay}>{t('Lấy bản mới')}</button>
+      </span>
+    </div>
+  );
+}
+
+export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder, chan = null, goiY, anh, luu, onLayMoi, onDong }: {
   dau: string; toiThieu: number; /** Trần riêng (vd Số buổi) — có thì hiện "n / trần"; không có = N138, chỉ trần kỹ thuật `TRAN_CHU_DAI`, không bộ đếm. */ toiDa?: number; nhan: string;
   /** Ô một dòng (Enter = lưu + đóng). */
   mot?: boolean; placeholder?: string;
@@ -79,7 +97,8 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
   goiY?: ReactNode;
   /** N244 ④ (PR-39): hàng ảnh của ô (Mô tả Case, Nội dung PA) → ô `OSoan` dán / kéo thả ảnh; Esc bỏ cả ảnh mới dán. */
   anh?: AnhO;
-  luu: (v: string) => Promise<unknown>; onDong: () => void;
+  /** `luc` = mốc của bản người khác vừa lưu (bấm "Lưu đè"). */
+  luu: (v: string, luc?: string) => Promise<unknown>; /** Bấm "Lấy bản mới" — nơi gọi tải lại Case. */ onLayMoi?: () => void; onDong: () => void;
 }) {
   const bao = useContext(BaoLuuCase);
   const [v, setV] = useState(dau);
@@ -87,6 +106,7 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
   const [tt, setTt] = useState<'go' | 'dang' | 'da' | 'loi'>('go');
   const [loi, setLoi] = useState<string | null>(null);
   const [luc, setLuc] = useState<string | null>(null);
+  const [khac, setKhac] = useState<BanCaseMoi | null>(null);
   const dang = useRef(false);
   const khung = useRef<HTMLDivElement>(null);
   const o = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
@@ -102,19 +122,22 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
   }, []);
 
   /** Gửi bản đang gõ; `true` = máy chủ đã có đúng chữ này. */
-  const gui = async (): Promise<boolean> => {
+  const gui = async (de?: string): Promise<boolean> => {
     const x = v.trim();
     if (x === daLuu.current) return true;
+    if (khac && !de) return false;   // chờ chọn "Lưu đè" / "Lấy bản mới"
     if (ngan || dai || chan || dang.current) return false;
     dang.current = true; setTt('dang'); setLoi(null); bao({ tt: 'dang' });
     try {
-      await luu(x);
+      await luu(x, de);
+      setKhac(null);
       daLuu.current = x;
       anh?.chot();
       const g = gioLuu();
       setTt('da'); setLuc(g); bao({ tt: 'da', luc: g });
       return true;
     } catch (e: any) {
+      setKhac(xungDotCase(e) ?? khac);
       setTt('loi'); setLoi(e?.message ?? t('Không lưu được')); bao({ tt: 'loi' });
       return false;
     } finally { dang.current = false; }
@@ -131,6 +154,7 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
     if (!chuotDangNhan) onDong();
     else document.addEventListener('pointerup', () => { setTimeout(onDong, 0); }, { once: true });
   };
+  const layMoi = () => { const x = khac?.moTa ?? ''; setV(x); daLuu.current = x.trim(); setKhac(null); setTt('go'); onLayMoi?.(); };
   const ban = () => { setV(daLuu.current); void anh?.huyMoi(); onDong(); };
   const lopO = 'field w-full';
   const coLoi = dai || tt === 'loi';
@@ -148,6 +172,7 @@ export function OGoTuLuu({ dau, toiThieu, toiDa, nhan, mot = false, placeholder,
       )}
       <div className="duoi-o" aria-live="polite">
         {tt === 'dang' ? <span className="tt-luu dang">{t('Đang lưu…')}</span>
+          : khac ? <XungDotCase ban={khac} onDe={() => void gui(khac.luc)} onLay={layMoi} />
           : tt === 'loi' ? <><span className="tt-luu loi">⚠ {cauLoiLuu(loi)}</span>
             <button type="button" className="link-nho" onClick={() => void gui()}>{t('Thử lại')}</button></>
           : dai ? <span className="tt-luu loi">⚠ {t('Dài quá {toiDa} — rút bớt {n} ký tự để lưu', { toiDa: tran, n: n - tran })}</span>

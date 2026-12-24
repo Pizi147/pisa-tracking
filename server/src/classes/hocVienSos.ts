@@ -115,7 +115,7 @@ export function thongTinEm(p: Pick<Principal, 'grants'>, ids: readonly number[])
 
 /** SL2: nhãn lượt + kỹ năng dưới kỳ vọng của lượt "SOS hiện tại" — một chỗ cho Đang SOS và tệp xuất. */
 export const sosCuaLuot = (a: AttemptEval) => ({
-  luot: a.kind === 'mock' ? `MT${a.attemptNo}` : ATTEMPT_KIND_SHORT[a.kind as AttemptKind] ?? a.kind, tuan: a.weekStart ?? '',
+  luot: a.kind === 'mock' ? `MT${a.attemptNo}` : ATTEMPT_KIND_SHORT[a.kind as AttemptKind] ?? a.kind, tuan: a.tuanSos ?? a.weekStart ?? '',
   sosLevel: Math.min(3, a.sosLevel ?? 1), kyNang: Object.entries(a.skills).filter(([, s]) => s.evaluable && s.under).map(([k]) => k),
 });
 
