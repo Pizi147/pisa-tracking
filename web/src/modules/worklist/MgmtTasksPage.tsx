@@ -25,9 +25,9 @@ import { ThemViecCon, TuyenViecChinh, type TuyenCha, type ViecConBuoc } from '..
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
 import type { XemCon } from '../yThuc/viecCuaBuoc.ts';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
-import { OHangMuc, tenHangMuc, type NhomViec, type NoiViec } from './NhomViec.tsx';
+import { ChipHangMuc, type Noi } from './NhomViec.tsx';
 import { fmtDate } from '../../lib/format.ts';
-import { TRAN_CHU_DAI, ngayGioHop, nhanTienDoVh, ngayTheoGioVN } from '@shared/domain/index.ts';
+import { TRAN_CHU_DAI, ngayGioHop, nhanTienDoVh, ngayTheoGioVN, tenNoi } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { BinhLuanViec } from '../congViec/BinhLuanViec.tsx';
@@ -96,14 +96,13 @@ function khoiCua(d: any): KhoiGv {
 }
 
 /** VH-2 (V3): một dòng lịch sử máy chủ (`lichSu`) → chữ hiện. */
-function dongLichSu(l: { truong: string; cu: string | null; moi: string | null; nguoi: string | null }): { tieu: string; phu: string | null; nguoi: string | null } {
+function dongLichSu(l: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; noi?: { hangMuc: string | null; nhom: string | null }[] }): { tieu: string; phu: string | null; nguoi: string | null } {
   const doi = (a: string | null, b: string | null, chuTrong: string) => `${a ?? chuTrong} → ${b ?? chuTrong}`;
   switch (l.truong) {
     case 'giao': return { tieu: t('Giao việc'), phu: l.moi, nguoi: l.nguoi };
     case 'tao_ban_lap': return { tieu: t('Tạo bản lặp'), phu: l.moi, nguoi: t('Máy') };
     case 'assignee_user_id': return { tieu: t('Đổi người phụ trách'), phu: doi(l.cu, l.moi, t('chưa giao')), nguoi: l.nguoi };
-    case 'group_id': return { tieu: t('Đổi nhóm'), phu: doi(l.cu, l.moi, t('Khác')), nguoi: l.nguoi };
-    case 'hang_muc': return { tieu: t('Đổi hạng mục'), phu: doi(l.cu && tenHangMuc(l.cu), l.moi && tenHangMuc(l.moi), t('Khác')), nguoi: l.nguoi };
+    case 'noi': return { tieu: t('Đổi hạng mục'), phu: (l.noi ?? []).map((x) => tenNoi(x.hangMuc, x.nhom)).join(' → '), nguoi: l.nguoi };
     case 'lap': return { tieu: t('Đổi lặp lại'), phu: null, nguoi: l.nguoi };
     case 'lap_dung': return { tieu: l.moi ? t('Dừng lặp') : t('Lặp lại tiếp'), phu: null, nguoi: l.nguoi };
     case 'ket_qua': return { tieu: t('Sửa kết quả'), phu: null, nguoi: l.nguoi };   // CV-M2b · PR-35: chữ ở khối Kết quả, nhật ký chỉ ghi lần sửa
@@ -122,14 +121,12 @@ const DongBc = ({ k, children }: { k: string; children: ReactNode }) => (
  * lý do tuỳ chọn — N59) · Trạng thái + "Cập nhật tiến độ" (5 trạng thái, giữ luật cũ) · Lặp lại + Dừng lặp (Hoàn tác 10 giây) · Mô tả · lớp / HV liên quan ·
  * Việc con (tick = xong) · Tệp (`BangChung` owner `task`) · Case làm căn cứ · Lịch sử (gập). "Sửa công việc" = view kế trong cùng panel.
  */
-export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom, xemCon }: {
+export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemCon }: {
   taskId: number | null; onClose: () => void; onDone: () => void; onTiep?: (() => void) | null;
   /** PR-79: mở từ bước việc con (Công việc, Đang theo dõi) — 403 vẫn có tên · người · hạn + nút về việc chính (N220). */
   xemCon?: XemCon | null;
   /** OV-12e: mở từ panel số liệu — "← Danh sách". */
   quayLai?: { nhan: string; onClick: () => void };
-  /** Nhóm đã nạp ở bảng (ô Hạng mục của "Sửa công việc") — không có thì form tự đọc. */
-  nhom?: readonly NhomViec[];
 }) {
   const { homNay } = useNgayNghiepVu();
   const toast = useToast();
@@ -181,7 +178,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
   /* N204 ④: `khoa` của việc trước — trùng việc chính (`BaoCha`) thì khung gộp một nút "Quay lại việc chính". */
   const veTruoc = chuoi.length ? { nhan: ngan(chuoi[chuoi.length - 1].ten, dt ? 12 : 26), khoa: `mgmt:${chuoi[chuoi.length - 1].truoc}`, onClick: () => setChuoi((c) => c.slice(0, -1)) } : quayLai;
   /* 6c (bảng kê lỗi 9): Sửa việc = view kế trong CÙNG panel (‹ về việc, ✕ đóng cả panel), không mở panel đè. */
-  if (data && editing) return <SuaViec onClose={() => setEditing(false)} dongCa={onClose} task={data} nhom={nhom} onDone={(moi) => { setBan(moi); xong(); }} />;
+  if (data && editing) return <SuaViec onClose={() => setEditing(false)} dongCa={onClose} task={data} onDone={(moi) => { setBan(moi); xong(); }} />;
 
   const patch = (b: object) => ghi(async () => {
     const moi = await api.patch<any>(`/mgmt-tasks/${data.id}`, { ...b, phienBan: data.updatedAt });
@@ -226,7 +223,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, nhom
       if (dung) toast.hoanTac(t('Đã dừng lặp · bản đang mở giữ'), () => { void api.post(`/mgmt-tasks/${lap!.gocId}/lap`, { dung: false }).then(() => { reload(); xong(); }, (e: any) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))); }, { ms: 10_000 });
     } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); }
   };
-  const tenNhom = data ? (data.hangMuc ? tenHangMuc(data.hangMuc) : data.groupName ?? t('Khác')) : null;
+  const tenNhom = data ? tenNoi(data.hangMuc, data.groupName) : null;
   /* chủ SP 03/12: 📎 trên thanh định dạng (Mô tả / Kết quả khi soạn) = đính tệp vào việc (cùng đường /attachments); 🔗 sẵn có = chèn link trong chữ. */
   const nutTep = data?.viewer.canTep ? <button type="button" aria-label={t('Đính tệp vào việc')} title={t('Đính tệp vào việc')} onClick={() => tepRef.current?.()}>
     <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><path d="M10.5 4.5 5.6 9.4a1.6 1.6 0 0 0 2.3 2.3l5-5a3 3 0 0 0-4.3-4.3l-5 5a4.4 4.4 0 0 0 6.2 6.2l4.2-4.2" /></svg></button> : null;
@@ -553,19 +550,18 @@ function OHocVien({ value, onChange, lopId, disabled }: { value: NguoiTrongDs[];
 }
 
 /** Sửa phần mô tả: tên, hạng mục, lớp / HV liên quan, lặp lại, mô tả — không đụng tiến độ. Người · hạn · theo dõi sửa ở khối ba dòng (V3). */
-function SuaViec({ onClose, dongCa, task, onDone, nhom: nhomSan }: {
+function SuaViec({ onClose, dongCa, task, onDone }: {
   /** `onClose` = về view việc (‹, Huỷ, sau lưu); `dongCa` = ✕ / Esc / nền đóng cả panel. */
-  onClose: () => void; dongCa: () => void; task: any; onDone: (moi: any) => void; nhom?: readonly NhomViec[];
+  onClose: () => void; dongCa: () => void; task: any; onDone: (moi: any) => void;
 }) {
   const toast = useToast();
   const lf = useLoiForm();
-  const nhom = useNhom(nhomSan, task.branchId);
   const con = !!task.parentTaskId;
   const goc = !con && (!task.lap || task.lap.gocId === task.id);
-  const noiDau: NoiViec = { groupId: task.groupId ?? null, hangMuc: task.hangMuc ?? null };
+  const noiDau: Noi = { groupId: task.groupId ?? null, hangMuc: task.hangMuc ?? null, tenLoai: task.groupName ?? null };
   const [title, setTitle] = useState(task.title);
   const [loaiViec, setLoaiViec] = useState<string>(task.taskType);
-  const [noi, setNoi] = useState<NoiViec>(noiDau);
+  const [noi, setNoi] = useState<Noi>(noiDau);
   const [note, setNote] = useState(task.note ?? '');
   /* N244: ảnh Mô tả dán ở form sửa tải ngay vào việc; Huỷ bỏ ảnh mới dán (Hoàn tác), Lưu giữ. */
   const anhNote = useAnhO({ ownerType: 'task', ownerId: task.id, khoi: 'mo_ta', tenO: t('Mô tả'), tep: task.tep ?? [] });
@@ -619,7 +615,7 @@ function SuaViec({ onClose, dongCa, task, onDone, nhom: nhomSan }: {
         {!con && (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={t('Hạng mục')} as="div"><OHangMuc nhom={nhom} value={noi} onChange={setNoi} /></Field>
+              <Field label={t('Hạng mục')} as="div"><ChipHangMuc noi={noi} onDoi={setNoi} branchId={task.branchId} /></Field>
               <Field label={t('Loại việc')} as="div"><OLoaiViec value={loaiViec} onChange={setLoaiViec} /></Field>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -644,10 +640,4 @@ function addDaysIso(iso: string, n: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
-}
-
-/** Nhóm cho ô Hạng mục: nhóm bảng đã nạp, không có (mở từ trang Công việc / panel) → MỘT câu `/mgmt-tasks/nhom`. */
-function useNhom(san: readonly NhomViec[] | undefined, branchId: number | null | undefined): readonly NhomViec[] {
-  const r = useApi<{ rows: NhomViec[] }>(san ? null : `/mgmt-tasks/nhom${branchId ? `?branchId=${branchId}` : ''}`, [branchId, !!san]);
-  return san ?? r.data?.rows ?? [];
 }

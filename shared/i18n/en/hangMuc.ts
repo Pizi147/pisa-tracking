@@ -1,4 +1,4 @@
-/** VH-1b (N62, chủ SP 21/11) — giao việc tay vào hạng mục + Mô tả: câu báo của máy chủ. Khoá = chữ Việt. */
+/** VH-1b (N62, chủ SP 21/11) + N427 (chủ SP 24/12) — hạng mục của việc tay: câu báo của máy chủ, hộp chọn, tab Quản trị › Hạng mục; Mô tả việc. Khoá = chữ Việt. */
 export const EN_HANG_MUC = {
   'Hạng mục không hợp lệ — chọn một mục của Công việc hoặc để trống.': 'Invalid category — pick a Work section or leave it empty.',
   'Lớp không hợp lệ.': 'Invalid class.',
@@ -16,4 +16,45 @@ export const EN_HANG_MUC = {
   'Đổi tên việc': 'Rename task',
   'Chỉ việc Vận hành có hạng mục / lớp / học viên liên quan.': 'Only operations tasks have a category / related class / students.',
   'Thiếu mô tả mới (gửi chuỗi rỗng để bỏ).': 'Missing the new description (send an empty string to remove it).',
+  /* N427 — máy chủ. */
+  'Chỉ Head, Quản trị hoặc CX của chi nhánh thêm được hạng mục.': 'Only Head, Admin or CX of the branch can add categories.',
+  'Hạng mục dùng chung chỉ người có quyền toàn hệ thống thêm được — chọn chi nhánh.': 'Shared categories need system-wide access — choose a branch.',
+  'Hạng mục khởi đầu chỉ Quản trị sửa được.': 'Only Admin can edit the starting categories.',
+  'Chỉ Head, Quản trị hoặc CX của chi nhánh sửa được hạng mục này.': 'Only Head, Admin or CX of the branch can edit this category.',
+  'Hạng mục dùng chung chỉ người có quyền toàn hệ thống sửa được.': 'Shared categories can only be edited with system-wide access.',
+  'Hạng mục vừa được người khác sửa — mở lại để xem.': 'Someone just edited this category — reopen to see it.',
+  'Hạng mục phải có tên.': 'The category needs a name.',
+  'Đã có hạng mục cùng tên.': 'A category with this name already exists.',
+  'Không tìm thấy hạng mục.': 'Category not found.',
+  'Hạng mục không hợp lệ.': 'Invalid category.',
+  'Mục này không thuộc hạng mục đã chọn — chọn lại.': 'This item is not in the chosen category — pick again.',
+  'Hạng mục này đã ẩn — chọn hạng mục khác hoặc hiện lại.': 'This category is hidden — choose another one or show it again.',
+  'Hạng mục thuộc chi nhánh khác — chọn hạng mục của chi nhánh việc hoặc hạng mục dùng chung.': "The category belongs to another branch — choose one of the task's branch or a shared one.",
+  /* N427 — nút + hộp "Hạng mục…" ở Công việc › Vận hành, nhật ký. */
+  'Hạng mục…': 'Categories…',
+  'Hạng mục của Vận hành': 'Operations categories',
+  '{n} hạng mục đang dùng': '{n} categories in use',
+  '+ Thêm hạng mục': '+ Add category',
+  'Tên hạng mục': 'Category name',
+  'Đã đổi tên hạng mục': 'Category renamed',
+  'Đã ẩn {ten}': '{ten} hidden',
+  'Không tải được hạng mục — thử lại.': 'Could not load categories — try again.',
+  'Thêm hạng mục': 'Add category',
+  'Đổi tên hạng mục': 'Rename category',
+  'Ẩn hạng mục': 'Hide category',
+  'Hiện hạng mục': 'Show category',
+  /* N427 — Quản trị › Hạng mục. */
+  'Hạng mục công việc': 'Task categories',
+  'Dùng ở': 'Used at',
+  'Việc giao tay': 'Assigned tasks',
+  'Có sẵn': 'Built in',
+  'Đã thêm {ten}': '{ten} added',
+  'Đã hiện {ten}': '{ten} shown again',
+  'Đã ẩn': 'Hidden',
+  /* N427 — trang "?". */
+  'Thêm, đổi tên, ẩn hạng mục công việc': 'Add, rename, hide task categories',
+  'Tài khoản › Quản trị hệ thống › Hạng mục': 'Account › System administration › Categories',
+  'Tab <b>Hạng mục</b>: chọn hạng mục lớn bên trái, bấm <b>+ Thêm hạng mục</b>, gõ tên, chọn nơi dùng.': '<b>Categories</b> tab: pick a main category on the left, click <b>+ Add category</b>, type a name, choose where it is used.',
+  'Bấm tên để đổi; mũi tên để xếp thứ tự; <b>Ẩn</b> khi không dùng nữa (việc cũ giữ nguyên hạng mục).': 'Click a name to rename it; use the arrows to reorder; <b>Hide</b> it when no longer used (old tasks keep their category).',
+  'Việc máy tự sinh không đổi hạng mục.': 'System-generated tasks keep their category.',
 };

@@ -133,5 +133,5 @@ export const EN_QUAN_TRI_V2 = {
   "Tab <b>Hạn mặc định</b> hoặc <b>Band & ngưỡng</b>: bấm ô giá trị, sửa, Enter lưu (Esc để thôi).": "<b>Default deadlines</b> or <b>Bands & thresholds</b> tab: click a value, edit, press Enter to save (Esc to cancel).",
   "Chỉ áp cho cái sinh sau lúc lưu (việc, lộ trình, lớp mới).": 'Applies only to what is created after saving (tasks, routes, new classes).',
   "Sai thì <b>Hoàn tác</b> trên thông báo hoặc <b>Về gốc</b> ở dòng; mọi lần đổi có ở cột <b>Nhật ký</b>.": "Mistake? <b>Undo</b> on the notice or <b>Reset</b> on the row; every change is in the <b>Log</b> column.",
-  "Tài khoản, quyền; cấu hình hệ thống (chương trình, chi nhánh, band, hạn, Case & SOS); thùng rác đã xoá.": "Accounts, permissions; system settings (programmes, branches, bands, deadlines, Case & SOS); deleted-items bin.",
+  "Tài khoản, quyền; cấu hình hệ thống (chương trình, chi nhánh, band, hạn, hạng mục, Case & SOS); thùng rác đã xoá.": "Accounts, permissions; system settings (programmes, branches, bands, deadlines, categories, Case & SOS); deleted-items bin.",
 } satisfies Record<string, Dich>;

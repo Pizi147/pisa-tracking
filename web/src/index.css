@@ -4287,7 +4287,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .vt-hop-ng.vt-hop-an { opacity: 0; pointer-events: none; }
   .vt-hop-ng { width: 320px; max-width: calc(100vw - 16px); padding: 8px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); box-shadow: var(--bong-noi); }
   .vt-kgv > .vt-loi { grid-column: 1 / -1; margin: -2px 16px 6px 96px; font-size: 13px; font-weight: 600; color: var(--danger); }
-  /* chip Hạng mục · Loại việc + hộp hai cột */
+  /* chip Hạng mục + hộp hai cột (N427, v69): hạng mục lớn │ mục nhỏ */
   .vt-hm { display: flex; }
   .vt-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2);
     font-size: 13px; font-weight: 500; color: var(--text-dim); cursor: pointer; }
@@ -4302,12 +4302,11 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .vt-noi-hm .vt-cot + .vt-cot { border-left: 1px solid var(--line); }
   .vt-noi-hm .vt-cuon { display: grid; max-height: 300px; overflow: auto; }
   .vt-noi-hm .vt-noi-dau { padding: 8px 10px 4px; font-size: 12px; font-weight: 600; color: var(--text-faint); }
-  .vt-noi-hm .vt-noi-nhom { padding: 8px 10px 2px; margin-top: 4px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--text-faint); }
-  .vt-noi-hm .vt-cuon > div:first-child .vt-noi-nhom { margin-top: 0; border-top: 0; }
-  .vt-noi-muc { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--bo-6); background: none;
+  .vt-noi-muc { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 0 10px; border: 0; border-radius: var(--bo-6); background: none;
     font-size: 14px; color: var(--text); text-align: left; cursor: pointer; }
   .vt-noi-muc:hover { background: var(--surface-2); }
   .vt-noi-muc[aria-pressed='true'] { color: var(--accent); font-weight: 600; }
+  .vt-noi-hm .vt-cot:first-child .vt-noi-muc[aria-pressed='true'] { background: var(--accent-soft); }
   /* Liên quan · Lặp lại */
   .vt-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 16px 24px; padding-top: 18px; border-top: 1px solid var(--line); }
   .vt-vc { padding-top: 18px; border-top: 1px solid var(--line); }

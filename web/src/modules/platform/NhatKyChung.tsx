@@ -13,7 +13,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { nhanDoiTuongNhatKy, nhanHanhDongNhatKy } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
-type Muc = 'tai-khoan' | 'quyen' | 'mo-sua-lich' | 'chuong-trinh' | 'chi-nhanh' | 'band' | 'han' | 'case-sos';
+type Muc = 'tai-khoan' | 'quyen' | 'mo-sua-lich' | 'chuong-trinh' | 'chi-nhanh' | 'band' | 'han' | 'hang-muc' | 'case-sos';
 type Dong = { id: number; luc: string; nguoi: string; muc: Muc; viec: string; doiTuong: string | null; truong: { ten: string; cu: string | null; moi: string | null }[] };
 type Trang = { dong: Dong[]; tiep: number | null; nguoi: { id: number; ten: string }[]; muc: Muc[] };
 
@@ -21,7 +21,7 @@ type Trang = { dong: Dong[]; tiep: number | null; nguoi: { id: number; ten: stri
 const ngan = (v: string) => (v.length > 80 ? `${v.slice(0, 80)}…` : v);
 const TEN_MUC: Record<Muc, string> = {
   'tai-khoan': t('Tài khoản'), quyen: t('Quyền theo vai trò'), 'mo-sua-lich': t('Mở sửa lịch Test'),
-  'chuong-trinh': t('Chương trình'), 'chi-nhanh': t('Chi nhánh'), band: t('Band & ngưỡng'), han: t('Hạn mặc định'), 'case-sos': 'Case & SOS',
+  'chuong-trinh': t('Chương trình'), 'chi-nhanh': t('Chi nhánh'), band: t('Band & ngưỡng'), han: t('Hạn mặc định'), 'hang-muc': t('Hạng mục'), 'case-sos': 'Case & SOS',
 };
 
 /**
@@ -80,6 +80,13 @@ function NhatKyDs({ muc, datMuc, dayDu }: { muc: Muc | ''; datMuc: (m: string) =
   );
 }
 
+/** N427: đổi hạng mục đọc thành câu — "Thêm Tủ sách vào Vận hành" · "Ẩn Sự kiện hè" · "Đổi tên Tutor kèm → Tutor". */
+const VIEC_HM: Record<string, string> = { 'task_group.create': t('Thêm'), 'task_group.rename': t('Đổi tên'), 'task_group.hide': t('Ẩn'), 'task_group.show': t('Hiện') };
+function CauHangMuc({ d }: { d: Dong }) {
+  const x = d.truong[0], ten = <b>{dich(d.doiTuong ?? '')}</b>;
+  return <span className="break-words">{VIEC_HM[d.viec]} {!x ? ten : d.viec === 'task_group.create' ? <>{ten} {t('vào')} {dich(x.moi ?? '')}</> : <><b>{dich(x.cu ?? '')}</b> → <b>{dich(x.moi ?? '')}</b></>}</span>;
+}
+
 /** Một dòng nhật ký → `DongLs` (⑤ H4): [nhãn mục] NGƯỜI việc · đối tượng · trường cũ → mới. `coMuc` = nhãn mục (Nhật ký chung, panel). */
 function dongLs(d: Dong, coMuc: boolean): DongLs {
   return {
@@ -88,8 +95,8 @@ function dongLs(d: Dong, coMuc: boolean): DongLs {
       <span className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
         {coMuc && <span className="rounded px-1.5 py-px text-xs font-medium text-dim surface-2">{TEN_MUC[d.muc]}</span>}
         <b className="ai">{d.nguoi}</b>
-        <span>{dich(nhanHanhDongNhatKy(d.viec))}{d.doiTuong ? ` · ${dich(nhanDoiTuongNhatKy(d.doiTuong))}` : ''}</span>
-        {d.truong.slice(0, 4).map((x, i) => (
+        {VIEC_HM[d.viec] ? <CauHangMuc d={d} /> : <span>{dich(nhanHanhDongNhatKy(d.viec))}{d.doiTuong ? ` · ${dich(nhanDoiTuongNhatKy(d.doiTuong))}` : ''}</span>}
+        {!VIEC_HM[d.viec] && d.truong.slice(0, 4).map((x, i) => (
           <span key={i} className="break-words">{dich(x.ten)}: {x.cu !== null && <><span className="cu">{ngan(x.cu)}</span> → </>}<span className="moi">{x.moi !== null ? ngan(x.moi) : t('trống')}</span></span>
         ))}
         {d.truong.length > 4 && <span>+{d.truong.length - 4}</span>}

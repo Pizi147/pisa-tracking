@@ -1,4 +1,4 @@
-import { donViDem, HANG_MUC_CV, mucCuaViec, type DongDem } from './tongQuan.ts';
+import { donViDem, HANG_MUC_CV, mucCuaViec, nhanTabCv, tabCuaViec, type DongDem } from './tongQuan.ts';
 import { laViecChamCheo } from './gopViec.ts';
 import { mucHan, type MucHan } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
@@ -10,7 +10,7 @@ import { t } from '../i18n/index.ts';
  */
 export type DongTq = DongDem & {
   group: string; mine: boolean; ownerId: number | null; owner: string | null; classId: number | null; classCode: string | null;
-  due: string | null; kind?: string | null; hangMuc?: string | null; soBai?: number; cn?: number | null; con?: readonly DongTq[] | null; ownerQl?: boolean;
+  due: string | null; kind?: string | null; hangMuc?: string | null; nhomViec?: { id: number; ten: string; thuTu: number } | null; soBai?: number; cn?: number | null; con?: readonly DongTq[] | null; ownerQl?: boolean;
   /** PR-15 K1-02: mã vai người phụ trách (máy chủ `kemVai`). */ ownerVai?: readonly string[] | null;
 };
 
@@ -29,14 +29,15 @@ const VAI_NGAN: [string, string][] = [['teacher', 'GV'], ['consultant', 'TVV'], 
 export const nhanVaiNguoi = (vai: readonly string[] | null | undefined): string | null =>
   VAI_NGAN.filter(([k]) => vai?.includes(k)).slice(0, 2).map(([, n]) => n).join(' · ') || null;
 
-/** Loại ở Tổng quan = mục của Công việc (`mucCuaViec`), riêng Mock / Progress / Checkpoint gộp "chấm" (mockup "3 chấm · 2 Case"). */
-export const loaiTq = (it: { group: string; key: string; kind?: string | null; hangMuc?: string | null }): string => {
+/** Loại ở Tổng quan = mục của Công việc (`mucCuaViec`), riêng Mock / Progress / Checkpoint gộp "chấm" (mockup "3 chấm · 2 Case");
+ *  N427: việc ở Khác hoặc mục tự thêm đếm chung một ô mang tên hạng mục lớn ("2 Vận hành"). */
+export const loaiTq = (it: Parameters<typeof mucCuaViec>[0]): string => {
   const m = mucCuaViec(it);
-  return m === 'mock' || m === 'pf' || m === 'cp' ? 'cham' : m;
+  return m === 'mock' || m === 'pf' || m === 'cp' ? 'cham' : /^(?:khac|nhom:)/.test(m) ? tabCuaViec(it) : m;
 };
 const NHAN_MUC: Record<string, string> = Object.fromEntries(HANG_MUC_CV);
 export const nhanLoaiTq = (k: string): string =>
-  (k === 'cham' ? t('chấm') : k === 'bao-ph-test' ? t('Trao đổi với PH') : k === 'giao' ? t('Việc được giao') : k === 'khac' ? t('Khác') : NHAN_MUC[k] ?? k);
+  (k === 'cham' ? t('chấm') : k === 'bao-ph-test' ? t('Trao đổi với PH') : NHAN_MUC[k] ?? nhanTabCv(k));
 
 export type NhomGv<T> = { ownerId: number | null; owner: string | null; viec: T[]; loai: [string, number][] };
 /** Gom theo người phụ trách: nhiều việc trước, loại nhiều trước; việc chưa ai giữ (`ownerId` null) đứng cuối. */
