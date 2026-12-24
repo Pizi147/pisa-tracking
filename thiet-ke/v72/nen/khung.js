@@ -125,7 +125,7 @@
 
   /* ---------- lớp nổi ---------- */
   let hopNay = null, panelNay = null;
-  function dongHop() { if (!hopNay) return; const h = hopNay; hopNay = null; h.el.remove(); h.neo?.removeAttribute?.('aria-expanded'); if (h.neo?.isConnected && h.el.contains(document.activeElement) === false) h.neo.focus?.({ preventScroll: true }); }
+  function dongHop() { if (!hopNay) return; const h = hopNay; hopNay = null; h.el.remove(); h.neo?.removeAttribute?.('aria-expanded'); if (h.neo?.isConnected && (!document.activeElement || document.activeElement === document.body)) h.neo.focus?.({ preventScroll: true }); }
   /* KHUNG.hop(neo, html | (o)=>…, {rong, lop, lam}): hộp ngay dưới neo; bấm ra ngoài / Esc để đóng. */
   function hop(neo, nd, o = {}) {
     if (hopNay && hopNay.neo === neo && !o.giu) return dongHop();
