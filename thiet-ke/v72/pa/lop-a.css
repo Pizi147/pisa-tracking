@@ -176,7 +176,7 @@ button.lop-a-ky:hover, button.lop-a-sl:hover { background: var(--surface-2); }
 .lop-a-hen { align-items: end; margin-top: 12px; }
 .nhan .lop-a-loi, .lop-a-loi { color: rgb(var(--bad-rgb)); font-size: 13px; }
 .lop-a-2 { align-items: start; }
-.lop-a-lam textarea { field-sizing: content; min-height: 82px; }
+.lop-a-lam textarea:not(.lop-a-mt) { field-sizing: content; min-height: 82px; }
 .lop-a-tru { display: block; font-size: 13px; font-weight: 400; white-space: nowrap; }
 .lop-a-ptn { margin: 14px 0 4px; font-weight: 600; }
 .lop-a-tn { display: flex; flex-direction: column; gap: 10px; line-height: 1.5; }
@@ -210,3 +210,5 @@ td > .lop-a-loi { display: block; }
 .lop-a-thi { margin-left: -8px; padding: 6px 8px; border-radius: 6px; font: inherit; color: inherit; text-align: left; white-space: nowrap; }
 .lop-a-thi:hover { background: var(--accent-soft); }
 .lop-a-buoc > .phu { white-space: nowrap; }
+.lop-a-tc2 { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; white-space: nowrap; }
+.lop-a-tc2 > .nut { padding-inline: 8px; }
