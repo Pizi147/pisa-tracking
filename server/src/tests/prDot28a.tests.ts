@@ -21,7 +21,7 @@ export async function runPrDot28aTests(t: YThucTestKit) {
 async function luuGop(t: YThucTestKit) {
   const { checkAsync, assert, conn } = t as any;
   const { createSession, datGocNhin } = await import('../auth.ts');
-  const { boPhanBc, tieuChiPhan } = await import('../../../shared/domain/index.ts');
+  const { boPhanBc, issuesForTopic, tieuChiPhan } = await import('../../../shared/domain/index.ts');
   console.log('\nĐỢT 28a · Việc 2 · Lưu gửi gộp (N437)');
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const phien = (id: number, k: string): string => { const x = createSession(id); datGocNhin(x, k as any); return x; };
@@ -60,6 +60,7 @@ async function luuGop(t: YThucTestKit) {
     await luuLich();
     await luuBuocTiep();
     await xacNhanPa();
+    await suaCaseLe();
   } finally { k.dong(); }
 
   /** 2a · tự lưu Báo cáo PH (mỗi 1,5 giây khi GV gõ). */
@@ -259,6 +260,62 @@ async function luuGop(t: YThucTestKit) {
     await checkAsync('GB-9 · Xác nhận PA: mất kết nối ở từng câu ghi → báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
       const r = await k.matLuong(xn(PA[6], { description: 'Làm lại đề nghe tuần này, ghi lỗi sai' }));
       assert(!r.sai.length && r.hong >= 2, `${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
+    });
+  }
+
+  /** 2e · Sửa Case (`PATCH /cases/:id`): tên, mức độ, mô tả, nhóm nguyên nhân, kỹ năng; Case chưa xác nhận thì là Xác nhận Case. */
+  async function suaCaseLe() {
+    const sua = (id: number, body: object, ai = HEAD, dongY?: string[]): Goi => ({ ai, method: 'PATCH', url: `/cases/${id}`, body, dongY });
+    const CASE = (dk: string, n: number) => conn.prepare(`SELECT sc.id, sc.topic, sc.goc_programme_code AS ct FROM sos_cases sc JOIN students s ON s.id = sc.student_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+        WHERE s.branch_id = ? AND s.status = 'active' AND sc.tam = 0 AND ${dk} ORDER BY sc.id LIMIT ?`).all(head.cn, n) as { id: number; topic: string; ct: string }[];
+    const CO_NHOM = "EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary')", PA_CU = PA.map((x) => x.ca).join();
+    const MT = CASE(`sc.status = 'in_progress' AND a.kind = 'mock' AND ${CO_NHOM} AND sc.id NOT IN (${PA_CU})`, 4), LE = CASE("sc.status <> 'done' AND sc.origin_kind = 'teacher_report' AND EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id)", 2);
+    const XONG = CASE(`sc.status = 'done' AND a.kind = 'mock' AND ${CO_NHOM}`, 1), CHUA = CASE(`sc.status = 'open' AND a.kind = 'progress' AND NOT ${CO_NHOM} AND sc.id NOT IN (${PA_CU})`, 3);
+    const nhomCua = (topic: string) => issuesForTopic(topic as any, 'FT').map((x: any) => x.code as string).filter((x: string) => !/other$/.test(x));
+    const luc = async (id: number) => (await doc(HEAD, `/cases/${id}`)).capNhatLuc as string;
+    const MOI = 'Nghe sót số và tên riêng ở phần đầu bài';
+
+    await checkAsync('GB-10 · Sửa Case: tên, mức độ, mô tả, nhóm, kỹ năng, Case đã xong, Case chưa xác nhận, không đổi gì, bị chặn → như `GHI_GOP=0`, đúng trần', async () => {
+      const ds: { ten: string; a: TraGhi; b: TraGhi }[] = [], khac: string[] = [];
+      const r = await k.chayDoi(async (lam) => {
+        const luu = async (ten: string, g: Goi) => { const [a, b] = await lam(g); if (a.ma === 200) ds.push({ ten, a, b }); else khac.push(`${ten} ${a.ma} ${a.than.slice(0, 200)}`); };
+        const [gvKhac] = GV.filter((g) => !conn.prepare('SELECT 1 FROM sos_cases sc JOIN enrollments e ON e.student_id = sc.student_id JOIN teacher_assignments ta ON ta.class_id = e.class_id WHERE sc.id = ? AND ta.user_id = ?').get(MT[0].id, g.id));
+        for (const x of MT.slice(0, 3)) {
+          const nh = nhomCua(x.topic);
+          await lam(sua(x.id, { observation: 'ngắn', nhom: nh.slice(0, 1) }));   // 400
+          await luu('sửa', sua(x.id, { title: 'Tên Case mới', urgency: 'urgent' }));
+          await luu('sửa', sua(x.id, { observation: MOI, nhom: nh.slice(0, 2) }));
+          await luu('sửa', sua(x.id, { observation: `${MOI}, chưa kịp ghi`, nhom: nh.slice(1, 2) }));
+          await luu('không đổi', sua(x.id, { title: 'Tên Case mới' }));
+        }
+        await lam(sua(MT[0].id, { title: 'Người ngoài sửa' }, gvKhac.phien));   // 403
+        await lam(sua(MT[0].id, { title: 'Bản cũ', luc: '2000-01-01T00:00:00.000Z' }));   // 409
+        await luu('sửa', sua(XONG[0].id, { title: 'Tên Case đã xong' }));
+        await luu('sửa', sua(LE[0].id, { summary: 'HV sai lặp lại dạng điền số trong hai tuần liền.', title: 'Yếu phần nghe số' }));
+        const doiMon = { topic: 'reading', primaryCode: nhomCua('reading')[0] };
+        const hoi = (await lam(sua(LE[1].id, doiMon)))[0];   // 409: Case có PA, hỏi
+        await luu('đổi kỹ năng', sua(LE[1].id, doiMon, HEAD, [JSON.parse(hoi.than).details?.ma ?? '']));
+        for (const x of CHUA.slice(0, 2)) await luu('xác nhận Case', sua(x.id, { nhom: [issuesForTopic(x.topic as any, x.ct)[0].code], summary: 'HV mất điểm vì thiếu nền ngữ pháp cơ bản.', urgency: 'attention' }));
+      });
+      const sai = [...r.sai, ...[...new Set(ds.map((d) => d.ten))].flatMap((t) => doTran(ds.filter((d) => d.ten === t), TRAN_LUOT_GHI.suaCase[t as keyof typeof TRAN_LUOT_GHI.suaCase] ?? 0, t))];
+      assert(!khac.length && r.ma[400] === 3 && r.ma[403] === 1 && r.ma[409] === 2, `${khac.join('\n        ')} · ${JSON.stringify(r.ma)}`);
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('GB-11 · Sửa Case: người khác lưu xong giữa lúc kiểm quyền và `BEGIN` → 409 kèm bản đang lưu, chữ người trước còn nguyên', async () => {
+      const x = MT[3], gio = '2030-01-01T00:00:00.000Z', g = sua(x.id, { title: 'Người sau', luc: await luc(x.id) });
+      let ma: number[] = [];
+      const chen = await k.chenTruocBegin('UPDATE sos_cases SET title = ?, updated_at = ? WHERE id = ?', ['Người trước', gio, x.id], async () => { ma = [(await k.goi(k.moi, g)).ma, (await k.goi(k.cu, g)).ma]; });
+      const con = [k.moi, k.cu].map((b) => (b.tep.prepare('SELECT title AS t FROM sos_cases WHERE id = ?').get(x.id) as any).t);
+      assert(chen.join() === '1,1' && ma.join() === '409,409' && con.every((t) => t === 'Người trước'), `${chen} · ${ma} · ${con}`);
+    });
+
+    await checkAsync('GB-12 · Sửa Case, Xác nhận Case: mất kết nối ở từng câu ghi → báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
+      const nh = issuesForTopic(CHUA[2].topic as any, CHUA[2].ct)[0].code;
+      for (const g of [sua(MT[3].id, { observation: `${MOI} hai`, nhom: nhomCua(MT[3].topic).slice(0, 2) }), sua(CHUA[2].id, { nhom: [nh], summary: 'HV mất điểm vì thiếu nền ngữ pháp cơ bản.' })]) {
+        const r = await k.matLuong(g);
+        assert(!r.sai.length && r.hong >= 2, `${g.url}: ${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
+      }
     });
   }
 }

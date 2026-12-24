@@ -2750,7 +2750,9 @@ export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
   /* Bước tiếp: trần = số đo cao nhất. Mỗi Case đưa vào / trả khỏi Thùng rác tốn 3–8 lượt (cần id mới, cần biết dòng còn không); đổi lớp ngay là cả lần chuyển lớp + chụp Hoàn tác. */
   buocTiep: { 'chọn': 75, 'Hoàn tác': 79, 'đổi': 52, 'hẹn': 9, 'Huỷ hẹn': 12, 'đổi lớp ngay': 95, 'Hoàn tác đổi lớp': 32, 'sửa ô': 24, 'gửi lại': 8 },
   /* Xác nhận PA: trần = số đo cao nhất. Câu trả lời là cả Case, đọc trong giao dịch (7–9 lượt đọc nối nhau); Thay / Giữ đọc lại PA và lịch sử vừa ghi. */
-  xacNhanPa: { 'xác nhận': 25, 'mở lại Case': 33 } };
+  xacNhanPa: { 'xác nhận': 25, 'mở lại Case': 33 },
+  /* Sửa Case: trần = số đo cao nhất, phần lớn là đọc lại cả Case để trả lời. Đổi kỹ năng còn chốt người lúc xong của cả chi nhánh (`chotTruocDoiNguoi`). */
+  suaCase: { 'sửa': 20, 'không đổi': 16, 'đổi kỹ năng': 33, 'xác nhận Case': 24 } };
 
 /**
  * Đợt 24d lỗi 6: trần LƯỢT MẠNG lần mở đầu trang Học viên & Lớp (`GET /hoc-vien-lop`) qua Turso giả, vai cao nhất, dùng ở prDot20c DC-3.

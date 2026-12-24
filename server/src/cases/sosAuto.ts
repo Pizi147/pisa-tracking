@@ -502,25 +502,31 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
     tenGiua: input.tenGiua === undefined || input.tenGiua === null ? tenGiuaCua(c) : input.tenGiua,
   }, { moTaCu: c.summary, giu: giuNhom });
   const today = demoToday();
+  const docGiuKhep = () => conn.prepare(`SELECT * FROM viec_han_lan WHERE viec_id = ? AND loai = 'cho_khep'`).all(caseId) as Record<string, unknown>[];
+  const docIssues = () => conn.prepare('SELECT id FROM case_issues WHERE case_id = ?').all(caseId) as any[];
+  const docRevCuoi = () => conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM case_intervention_revisions').get() as any;
+  const docPaNhom = () => conn.prepare(`SELECT * FROM case_interventions WHERE kind IN ('bo_tro', 'bo_tro_mien_phi') AND nhom_bo_tro = (SELECT nhom_bo_tro FROM case_interventions
+        WHERE case_id = ? AND kind = 'bo_tro' AND status = 'planned' AND nhom_bo_tro IS NOT NULL ORDER BY id LIMIT 1)`).all(caseId) as any[];
+  const docBoTro = () => conn.prepare(`SELECT id, nhom_bo_tro FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro' AND status = 'planned' AND nhom_bo_tro IS NOT NULL ORDER BY id LIMIT 1`).get(caseId) as any;
+  docKhiMo([docGiuKhep, docIssues, docRevCuoi, docPaNhom, docBoTro]);
   return tx(() => {
     /* N272 a5 (K5): Case GIỮ ở GV cũ chờ khép (HV đã sang FT / lớp thường — N140): xác nhận = xong kỳ cuối → máy khép ngay. Chụp Case + dòng giữ TRƯỚC
        để Hoàn tác mở lại đúng như cũ (không còn 409 "Case đã đóng"). */
-    const giuKhep = conn.prepare(`SELECT * FROM viec_han_lan WHERE viec_id = ? AND loai = 'cho_khep'`).all(caseId) as Record<string, unknown>[];
+    const giuKhep = docGiuKhep();
     const chupKhep: ChupCaseDong | null = giuKhep.length ? { id: caseId, status: c.status, disposition: c.disposition ?? null, disposition_note: c.disposition_note ?? null,
       outcome_note: c.outcome_note ?? null, dedup_key: c.dedup_key ?? null, closed_at: c.closed_at ?? null, closed_by: c.closed_by ?? null,
       pa: conn.prepare(`SELECT id, status FROM case_interventions WHERE case_id = ? AND status IN ('planned', 'started')`).all(caseId) as { id: number; status: string }[] } : null;
     if (rutKtd) rutKhongTheoDoiTrongTx(conn, p, caseId);
     /* HOAN-TAC-XN: chụp trạng thái trước (Case, nhóm đang có, PA cùng nhóm Bổ trợ — `chayPaBoTro` / Sửa PA chạm cả nhóm); cuối giao dịch chỉ giữ PA lần này đổi. */
-    const issuesTruoc = (conn.prepare('SELECT id FROM case_issues WHERE case_id = ?').all(caseId) as any[]).map((x) => x.id as number);
-    const revTu = (conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM case_intervention_revisions').get() as any).m as number;
-    const paTruoc = new Map((conn.prepare(`SELECT * FROM case_interventions WHERE kind IN ('bo_tro', 'bo_tro_mien_phi') AND nhom_bo_tro = (SELECT nhom_bo_tro FROM case_interventions
-        WHERE case_id = ? AND kind = 'bo_tro' AND status = 'planned' AND nhom_bo_tro IS NOT NULL ORDER BY id LIMIT 1)`).all(caseId) as any[]).map((r) => [r.id as number, r]));
+    const issuesTruoc = docIssues().map((x) => x.id as number);
+    const revTu = docRevCuoi().m as number;
+    const paTruoc = new Map(docPaNhom().map((r) => [r.id as number, r]));
     addIssues(caseId, p.userId, { primaryCode, secondaryCodes: nhom.slice(1), observation, topic: c.topic });
     conn.prepare('UPDATE sos_cases SET urgency = ?, summary = ?, title = ?, updated_at = ? WHERE id = ?').run(urgency, moTa, tenGiua, nowIso(), caseId);
     ghiMoc(caseId, 'xac_nhan_case', today, moTa, p.userId, `xac_nhan_case:${caseId}`);
     dongBoTrangThaiCase(caseId);
     /* PR-CT2 (§8): bỏ nộp / duyệt kế hoạch — PA Bổ trợ Giữa khoá chạy ngay (FOU nhóm chung: chỉ môn đã có nguyên nhân). */
-    const bt = conn.prepare(`SELECT id, nhom_bo_tro FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro' AND status = 'planned' AND nhom_bo_tro IS NOT NULL ORDER BY id LIMIT 1`).get(caseId) as any;
+    const bt = docBoTro();
     if (bt) {
       chayPaBoTro(conn, bt.nhom_bo_tro, p.userId, today);
       /* OV-12c: PA sửa tại chỗ — sau khi chạy, đi đúng đường Sửa PA (quyền, nhật ký, áp cả nhóm FOU chung). */
@@ -539,11 +545,11 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
       revIds: (conn.prepare('SELECT id FROM case_intervention_revisions WHERE id > ? AND intervention_id IN (SELECT value FROM json_each(?))').all(revTu, ids) as any[]).map((x) => x.id as number),
       ...(khep ? { khep } : {}),
     };
-    addJourney({
+    ghiHanhTrinh({
       studentId: c.student_id, cycleId: c.cycle_id ?? null, eventType: 'intervention', eventDate: today,
       title: `Xác nhận Case${o.nguon ? CHU_NGUON[o.nguon] : ''}: ${ten}`, detail: moTa, refTable: 'sos_cases', refId: caseId, createdBy: p.userId, dedupKey: `case-confirm:${caseId}`,
     });
-    writeAudit({
+    ghiNhatKy({
       actorUserId: p.userId, action: 'case.confirm', entityType: 'sos_case', entityId: caseId, entityLabel: ten,
       before: { hoanTac }, after: { primaryCode, secondaryCodes: nhom.slice(1), urgency, tenGiua, ...(o.nguon ? { nguon: o.nguon } : {}) },
     });

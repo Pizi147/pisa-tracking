@@ -1,6 +1,6 @@
 import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { gioVnHm, ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { DS_JSON, db, docGoi, docNhoTheoId, docTruoc, docTruocGhi, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
+import { DS_JSON, db, docGoi, docKhiMo, docNhoTheoId, docTruoc, docTruocGhi, ghiGop, laTrungKhoa, theoKhoaGui, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { boTroCuaCase, quyenBoTro, type BoTroDto } from './boTro.ts';
 import { HV_CUA_CASE, MINI_TEST_CHO_SQL, khongLamMiniTestTrongTx, ghiMiniTestTrongTx, hoanThanhCaseMiniTestDaDat, kiemMiniTest, laNguoiGiuMiniTestCuaPa, quyenGhiMiniTest } from '../normal/cuoiKhoa.ts';
@@ -1556,7 +1556,9 @@ function loiCaseVuaDoi(caseId: number, laMt: boolean) {
   });
 }
 
-export function suaCase(p: Principal, caseId: number, input: {
+/** Đợt 28a (N437): cả lần sửa (kể cả nhánh Xác nhận Case) đi giao dịch gộp (`ghiGop`, db.ts); luật và câu ghi ở `suaCaseGoc`. */
+export const suaCase = (...a: Parameters<typeof suaCaseGoc>): ReturnType<typeof suaCaseGoc> => ghiGop(() => suaCaseGoc(...a));
+function suaCaseGoc(p: Principal, caseId: number, input: {
   title?: string | null; summary?: string | null; urgency?: string | null; topic?: string | null;
   primaryCode?: string | null; observation?: string | null;
   /** MO-TA-CASE: nhóm nguyên nhân theo thứ tự chọn (1 = chính, sau = phụ) — như Xác nhận Case; có thì thay `primaryCode` và mọi nhóm phụ. */
@@ -1565,6 +1567,10 @@ export function suaCase(p: Principal, caseId: number, input: {
   luc?: string | null;
 }) {
   const conn = db();
+  const docChinh = () => conn.prepare(`SELECT * FROM case_issues WHERE case_id = ? AND role = 'primary' ORDER BY id LIMIT 1`).get(caseId) as any;
+  const docPhu = () => conn.prepare(`SELECT taxonomy_code FROM case_issues WHERE case_id = ? AND role = 'secondary' ORDER BY id`).all(caseId) as any[];
+  docTruocGhi([() => loadCase(caseId), () => sosCaseState(caseId), () => coTheSuaCase(p, loadCase(caseId)), () => xemDuocCase(p, loadCase(caseId)), docChinh, docPhu, () => maNhomCuaCase(caseId),
+    () => { const x = loadCase(caseId); ctCuaCase(x.goc_programme_code, x.eff_cycle_id); }, () => tenGiuaCua(loadCase(caseId))]);
   const c = loadCase(caseId);
   /* RKC-2a: Case đã hoàn thành sửa thẳng được (tên, mô tả, nhóm…) — có lịch sử `sos_case_history` + nhật ký, Case giữ kết luận. */
   const daXong = c.status === 'done';
@@ -1581,7 +1587,7 @@ export function suaCase(p: Principal, caseId: number, input: {
     }, { nguon: 'sua_case' });
   }
   if (!coTheSuaCase(p, c)) throw forbidden('Bạn không có quyền sửa Case này — nhờ người phụ trách Case, GV dạy đúng môn hoặc Head.');
-  const chinh = conn.prepare(`SELECT * FROM case_issues WHERE case_id = ? AND role = 'primary' ORDER BY id LIMIT 1`).get(caseId) as any;
+  const chinh = docChinh();
   /* Case MT: mô tả đang đi theo nhận xét của bài (`created_by` NULL). Người sửa mô tả / nhóm ở đây → tách hẳn (`created_by` = người sửa), nhận xét sau không đè. */
   const theoNhanXet = st.laMt && !!chinh && chinh.created_by == null;
   const ct = ctCuaCase(c.goc_programme_code, c.eff_cycle_id);
@@ -1607,7 +1613,7 @@ export function suaCase(p: Principal, caseId: number, input: {
   if (nhom?.slice(1).some((x) => !maNhomHopLe(topic, ct, giuMa).has(x))) {
     throw loi(400, 'Phân loại đã chọn không thuộc bộ phân loại của {chuDe}.', { chuDe: caseTopicLabel(topic, ct) }, DANH_MUC_DOI);
   }
-  const phuCu = (conn.prepare(`SELECT taxonomy_code FROM case_issues WHERE case_id = ? AND role = 'secondary' ORDER BY id`).all(caseId) as any[]).map((x) => x.taxonomy_code as string);
+  const phuCu = docPhu().map((x) => x.taxonomy_code as string);
   let khoaMoi: string | null = c.dedup_key ?? null;
   if (doiKyNang) {
     if (c.origin_kind === 'mock') throw badRequest('Case từ kết quả Test — không đổi kỹ năng.');
@@ -1635,8 +1641,10 @@ export function suaCase(p: Principal, caseId: number, input: {
   if (st.laMt && doiMoTa && (nd.observation ?? '').length < CHU_TOI_THIEU_CASE) {   // chủ SP 14/11: Case MT / S dùng ngưỡng chung (trước 10)
     throw loi(400, 'Mô tả Case cần ít nhất {n} ký tự — vấn đề học thuật của kỹ năng.', { n: CHU_TOI_THIEU_CASE });
   }
+  const docLuc = () => conn.prepare('SELECT updated_at FROM sos_cases WHERE id = ?').get(caseId) as any;
+  docKhiMo([docLuc, () => loadCase(caseId), ...(doiKyNang && !daXong ? [() => suggestCaseOwner({ classId: c.class_id ?? null, category: categoryOf(topic) })] : [])]);
   return tx(() => {
-    const ban = (conn.prepare('SELECT updated_at FROM sos_cases WHERE id = ?').get(caseId) as any)?.updated_at ?? null;
+    const ban = docLuc()?.updated_at ?? null;
     if (input.luc !== undefined && (input.luc ?? null) !== ban) throw loiCaseVuaDoi(caseId, st.laMt);
     if (doiKyNang && khoaMoi && !daXong) conn.prepare(`UPDATE sos_cases SET dedup_key = NULL WHERE dedup_key = ? AND status = 'done'`).run(khoaMoi);
     conn.prepare(`UPDATE sos_cases SET title = ?, summary = ?, urgency = ?, topic = ?, category = ?, dedup_key = ?, updated_at = ? WHERE id = ?`)
@@ -1676,7 +1684,7 @@ export function suaCase(p: Principal, caseId: number, input: {
       }
     }
     if (!chinh && nd.primaryCode) dongBoTrangThaiCase(caseId);
-    writeAudit({ actorUserId: p.userId, action: 'case.edit', entityType: 'sos_case', entityId: caseId, entityLabel: caseTitleOf({ ...c, title: nd.tenGiua }),
+    ghiNhatKy({ actorUserId: p.userId, action: 'case.edit', entityType: 'sos_case', entityId: caseId, entityLabel: caseTitleOf({ ...c, title: nd.tenGiua }),
       before: Object.fromEntries(doi.map((k) => [k, truoc[k]])), after: Object.fromEntries(doi.map((k) => [k, sau[k]])) });
     return caseDetail(p, caseId);
   });
