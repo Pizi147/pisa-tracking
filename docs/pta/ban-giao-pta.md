@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nén 147 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list --state all --limit 10` trước.
 
-Số kế tiếp: luật **N441** · mockup **v72** · **Đợt 29** · sổ tay **F22**.
+Số kế tiếp: luật **N453** · mockup **v73** · **Đợt 31** · sổ tay **F23**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -59,7 +59,7 @@ Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; hồ 
 
 **ĐÃ DEPLOY 25/12 02:22**, DB `pisatracking-261225`, main tới #3460 (`grep -n "ĐÃ DEPLOY 25/12" plan.md`). Chưa có 28b: gộp xong thì đợi chủ SP bảo, chỉ cần `git pull`, `npm install`, `netlify deploy --build --prod`, không migrate, không đổi database. Chủ SP đã xem web sau deploy: "ổn hết". **MT FIX giữ nguyên, không cất (chủ SP 25/12 02:30)**; phiên đó đang lập danh sách chỗ phải sửa tay trên web, không gồm điền điểm. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
 
-**Sửa gấp 25/12 03:00 (N450):** nhánh `claude/sua-gap-25-12`, hồ sơ HV mở thẳng Học thuật bị lỗi + nút Xử lý cho vi phạm ở Lịch sử. Không migrate. Gộp xong thì đưa chủ SP ba lệnh deploy ở trên. Tiếp theo N451 (mốc 15 ngày + nhãn "Quá cũ"): PR riêng ngay sau đó, không migrate. 28b-1 xong ở `68e9e775a`, đợi 28b-2 rồi ghép.
+**Sau deploy 25/12, đã vào main, CHƯA deploy:** N450 (#3463: mở Học thuật của HV học vài kỹ năng, nút Xử lý cho vi phạm ở Lịch sử) · N451 (#3466, `7c7707a91`: đã ghi nhận quá 15 ngày vào Lịch sử, nhãn "Quá cũ"; check EXIT 0, 9.285 phép; PTA mở thử form Xử lý, việc Trao đổi với PH, panel Lần xử lý bị trả lại trên bản chép). Cả hai không migrate; chủ SP bảo chưa vội deploy. **Đang chạy đêm 25/12 (N452, Đợt 30):** tám phiên hvl-… vẽ mockup, nhánh chung `mockup/hv-lop-v72`; việc, giờ mốc, câu chờ chủ SP ở `docs/superpowers/specs/2026-12-25-hv-lop-moi/ke-hoach.md`. **28b:** hai nửa xong (`68e9e775a`, `b422a3817`), một phiên cloud ghép vào `claude/dot-28b-ghep`; PTA so trên bản chép thật ở máy rồi mới gộp.
 
 **MT FIX, lịch sử MT:** 111 MT có dòng "Sửa theo DSHS" ghi tuần khác tuần thi đang hiện. Phiên MT FIX đếm và soi: dòng đó ghi tuần gốc, đúng DSHS; tuần thi giữ do dời tay hoặc đã có điểm. Không phải ghi hụt, nhưng người mở lịch sử có thể hiểu nhầm.
 
