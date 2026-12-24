@@ -115,8 +115,10 @@ export type DongChup = { bang: string; dk: string; args: unknown[]; k: 'sua' | '
 /** R2: chạy `fn` có chụp các nhóm `ds` (như `chuyenNgayCoHoanTac`) — dòng `sua` mà `fn` không đổi bị bỏ khỏi bản chụp. */
 export function chayCoChup<T>(conn: any, ds: readonly DongChup[], fn: () => T): { kq: T; g: GhiDao } {
   const g = new GhiDao(conn);
+  const theo = ds.filter((d) => d.k !== 'sua');
+  g.docCho(ds);
   for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
-  const kq = ds.filter((d) => d.k !== 'sua').reduce<() => T>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), fn)();
+  const kq = theo.reduce<() => T>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), () => { const r = fn(); g.docChoSau(theo); return r; })();
   g.xoaThat('viec_theo_doi');   // PR-84: như `chuyenNgayCoHoanTac`
   for (const b of new Set(ds.filter((d) => d.k !== 'them').map((d) => d.bang))) g.boKhongDoi(b);
   return { kq, g };

@@ -85,7 +85,7 @@ export async function moKhungGhiGop(t: YThucTestKit, ten: string) {
       return [a, b];
     },
     /**
-     * Mất luồng ngay trước lượt mang từng câu ghi, và ngay sau khi câu đó chạy (giao dịch bị cuộn lại): mỗi lần hoặc báo lỗi và KHÔNG bảng nào đổi, hoặc 200. Rồi lưu lại
+     * Mất luồng ngay trước lượt mang từng câu ghi, và ngay sau khi câu đó chạy (giao dịch bị cuộn lại): mỗi lần hoặc báo lỗi (giao dịch bị cuộn thì câu đọc sau có thể ra 404) và KHÔNG bảng nào đổi, hoặc 200. Rồi lưu lại
      * phải được và hai bản giống nhau. Trả các chỗ sai và số lần hỏng thật.
      */
     matLuong: async (g: Goi): Promise<{ sai: string[]; hong: number }> => {
@@ -103,7 +103,7 @@ export async function moKhungGhiGop(t: YThucTestKit, ten: string) {
           await moi.gia.cheDo({});
           const doi = [...bang(moi)].filter(([k, ds]) => ds.join('\n') !== truoc.get(k)!.join('\n')).map(([k]) => k);
           if (r.ma === 200) { xong = true; if (!doi.length) sai.push(`${kieu} · ${chu}: báo 200 mà không bảng nào đổi`); }   // câu đi cùng lượt với COMMIT, hoặc sau COMMIT
-          else if (r.ma < 500 || doi.length) sai.push(`${kieu} · ${chu}: ${r.ma} ${r.than.slice(0, 120)}, bảng đã đổi: ${doi.join(', ') || 'không'}`); else hong++;
+          else if (r.ma < 400 || doi.length) sai.push(`${kieu} · ${chu}: ${r.ma} ${r.than.slice(0, 120)}, bảng đã đổi: ${doi.join(', ') || 'không'}`); else hong++;
         }
       } finally { console.error = loi; console.warn = canh; await moi.gia.cheDo({}); }
       if (!xong) { const r = await goi(moi, g); if (r.ma !== mau.ma || mau.ma !== 200) sai.push(`lưu lại: ${r.ma} ${r.than.slice(0, 160)} (bản cũ ${mau.ma})`); }

@@ -41,6 +41,7 @@ async function luuGop(t: YThucTestKit) {
   };
   try {
     await luuBaoCao();
+    await luuLich();
   } finally { k.dong(); }
 
   /** 2a · tự lưu Báo cáo PH (mỗi 1,5 giây khi GV gõ). */
@@ -89,6 +90,60 @@ async function luuGop(t: YThucTestKit) {
     await checkAsync('GB-3 · mất kết nối ở từng câu ghi: báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
       const r = await k.matLuong(than(o[0], o[0].em[3], 'Mất mạng giữa chừng'));
       assert(!r.sai.length && r.hong >= 2, `${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
+    });
+  }
+
+  /** 2b · lưu lịch một đợt Test (`/dot`) và xếp MT mới (`/xep-moi`). */
+  async function luuLich() {
+    const homNay = mot("SELECT value AS v FROM demo_config WHERE key = 'demo_date'").v as string;
+    const tuan = (conn.prepare('SELECT id, substr(week_start, 1, 10) AS w FROM report_periods WHERE substr(week_start, 1, 10) > ? ORDER BY week_start LIMIT 30').all(homNay) as { id: number; w: string }[]);
+    const dot = (loai: string, n: number) => (conn.prepare(`SELECT a.id, a.student_id AS hv, a.class_id AS lop, a.kind, a.attempt_no AS so FROM assessment_attempts a JOIN classes c ON c.id = a.class_id
+        WHERE c.branch_id = ? AND c.status = 'active' AND a.status <> 'cancelled' AND a.lich_su = 0 AND a.kind ${loai} AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = a.student_id AND e.class_id = a.class_id AND e.status = 'active')
+          AND EXISTS (SELECT 1 FROM attempt_skills k JOIN report_periods r ON r.id = k.planned_period_id WHERE k.attempt_id = a.id AND k.required = 1 AND substr(r.week_start, 1, 10) > ?)
+          AND NOT EXISTS (SELECT 1 FROM assessment_scores s WHERE s.attempt_id = a.id AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL)) GROUP BY a.student_id ORDER BY a.id LIMIT ${n}`)
+      .all(head.cn, homNay) as { id: number; hv: number; lop: number; kind: string; so: number }[])
+      .map((a) => ({ ...a, kn: (conn.prepare('SELECT skill, planned_period_id AS p FROM attempt_skills WHERE attempt_id = ? AND required = 1 ORDER BY id').all(a.id) as { skill: string; p: number }[]) }));
+    const FT = dot("= 'mock'", 4), THUONG = dot("NOT IN ('mock', 'mt0')", 3);
+    /** Tuần `i` kể từ cuối danh sách, khác mọi tuần HV đang có bài. */
+    const ranh = (hv: number, i: number) => {
+      const ban = new Set((conn.prepare('SELECT k.planned_period_id AS p FROM attempt_skills k JOIN assessment_attempts a ON a.id = k.attempt_id WHERE a.student_id = ?').all(hv) as any[]).map((x) => x.p));
+      return tuan.filter((x) => !ban.has(x.id)).slice(-1 - i)[0].id;
+    };
+    const guiDot = (id: number, kyNang: object[], them: object = {}, ai = HEAD): Goi => ({ ai, method: 'POST', url: '/ke-hoach-test/dot', body: { attemptId: id, kyNang, force: true, ...them } });
+
+    await checkAsync('GB-4 · Lưu lịch một đợt Test: một kỹ năng, cả đợt, kéo lượt sau, bỏ rồi đưa lại, có Hoàn tác, kèm ghi chú, xếp MT mới, bị chặn → như `GHI_GOP=0`, đúng trần', async () => {
+      const ds: { ten: string; a: TraGhi; b: TraGhi }[] = [], khac: string[] = [];
+      const r = await k.chayDoi(async (lam) => {
+        const luu = async (ten: string, g: Goi) => { const [a, b] = await lam(g); if (a.ma === 200) ds.push({ ten, a, b }); else khac.push(`${ten} ${a.ma} ${a.than.slice(0, 160)}`); return a; };
+        for (const [nhom, lo] of [['FT', FT], ['thường', THUONG]] as const) for (const x of lo) {
+          await luu(`${nhom} một kỹ năng`, guiDot(x.id, [{ skill: x.kn[0].skill, periodId: ranh(x.hv, 0) }]));
+          await luu(`${nhom} cả đợt`, guiDot(x.id, x.kn.map((q) => ({ skill: q.skill, periodId: ranh(x.hv, 1) })), { reason: 'Đổi lịch' }));
+          await luu(`${nhom} có Hoàn tác`, guiDot(x.id, x.kn.map((q) => ({ skill: q.skill, periodId: ranh(x.hv, 2) })), { hoanTac: true }));
+          await luu(`${nhom} kèm ghi chú`, guiDot(x.id, x.kn.map((q) => ({ skill: q.skill, periodId: ranh(x.hv, 3) })), { ghiChu: { classId: x.lop, studentId: x.hv, dot: x.kind === 'mock' ? `mt${x.so}` : x.kind, noiDung: 'Nhớ báo PH' } }));
+          await lam(guiDot(x.id, [{ skill: x.kn[0].skill, periodId: ranh(x.hv, 0) }], {}, GV.find((g) => !conn.prepare('SELECT 1 FROM teacher_assignments WHERE user_id = ? AND class_id = ?').get(g.id, x.lop))!.phien));
+        }
+        for (const x of FT) {
+          await luu('FT bỏ một kỹ năng', guiDot(x.id, [{ skill: x.kn[0].skill, bo: true }], { lyDoBo: 'Miễn' }));
+          await luu('FT đưa lại', guiDot(x.id, [{ skill: x.kn[0].skill, bo: false, periodId: ranh(x.hv, 3) }]));
+          await luu('FT kéo lượt sau', guiDot(x.id, x.kn.map((q) => ({ skill: q.skill, periodId: ranh(x.hv, 4) })), { doiSau: 1 }));
+          await luu('FT xếp MT mới', { ai: HEAD, method: 'POST', url: '/ke-hoach-test/xep-moi', body: { studentId: x.hv, tuan: Object.fromEntries(['listening', 'reading', 'writing', 'speaking'].map((q) => [q, ranh(x.hv, 0)])), force: true } });
+        }
+        await lam(guiDot(999999, [{ skill: 'listening', periodId: tuan[0].id }]));
+      });
+      const nhom = [...new Set(ds.map((d) => d.ten))];
+      const sai = [...r.sai, ...nhom.flatMap((t) => doTran(ds.filter((d) => d.ten === t), TRAN_LUOT_GHI.lich[t.replace(/^(FT|thường) /, '') as keyof typeof TRAN_LUOT_GHI.lich], t))];
+      if (khac.length) console.log(`      không lưu được: ${khac.join('\n        ')}`);
+      assert(nhom.length === 12 && khac.every((x) => / 400 \{"error":"MT\d+ phải trước/.test(x)) && r.ma[403] === FT.length + THUONG.length, `${nhom} · ${khac} · ${JSON.stringify(r.ma)}`);
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('GB-5 · Lưu lịch: mất kết nối ở từng câu ghi (có Hoàn tác, kèm ghi chú, xếp MT mới) → báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
+      const x = THUONG[0], y = dot("= 'mock'", 5)[4], kn = x.kn.map((q) => ({ skill: q.skill, periodId: ranh(x.hv, 5) }));
+      for (const [ten, g] of [['Hoàn tác', guiDot(x.id, kn, { hoanTac: true, ghiChu: { classId: x.lop, studentId: x.hv, dot: x.kind, noiDung: 'Lần hai' } })],
+        ['MT mới', { ai: HEAD, method: 'POST', url: '/ke-hoach-test/xep-moi', body: { studentId: y.hv, tuan: Object.fromEntries(['listening', 'reading', 'writing', 'speaking'].map((q) => [q, ranh(y.hv, 0)])), force: true } }]] as [string, Goi][]) {
+        const r = await k.matLuong(g);
+        assert(!r.sai.length && r.hong >= 2, `${ten}: ${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
+      }
     });
   }
 }

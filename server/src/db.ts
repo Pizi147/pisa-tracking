@@ -506,7 +506,8 @@ export function ghiNhe<T>(ten: string, fn: () => T): T {
 }
 export function docKhiMo(ds: readonly (() => unknown)[]): void {
   const doi = doiHienTai();
-  if (doi && !dangGom) doi.docMo = ds;
+  if (doi?.gop.trong) docTruocGhi(ds);   // đã mở (hàm ghi gọi lồng): đang giữ khoá nên gửi luôn
+  else if (doi && !dangGom) doi.docMo = ds;
 }
 /** `mot`: kết quả chỉ dùng một lần (chụp để Hoàn tác) — bảng nguồn đổi thì không đọc lại. */
 export function docTruocGhi(ds: readonly (() => unknown)[], mot = false): void {

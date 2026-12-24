@@ -7,7 +7,7 @@
  *   N15     Hoàn tác trong `HOAN_TAC_PHUT` phút sau lưu không hỏi khoá cuối tuần (đảo đúng lần vừa lưu); quá hạn → 409, sửa từng ô.
  *   giữ     nhật ký (`audit_logs`) — Lịch sử sửa thấy cả lần lưu lẫn lần Hoàn tác.
  */
-import { db, tx } from '../db.ts';
+import { chayHenNgay, db, ghiGop, tx } from '../db.ts';
 import { badRequest, conflict, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
@@ -51,12 +51,14 @@ export function xepCoHoanTac<T extends object>(p: Principal, doi: { bang: 'class
 }
 
 /** `/dot`, `/xep-moi` một em: chỉ chụp khi web xin (`hoanTac: true` — Xếp theo học viên); ô lẻ không tốn thêm câu nào. `attemptId` → em của lượt. */
-export function emCoHoanTac<T>(p: Principal, bat: unknown, em: { studentId?: number | null; attemptId?: number | null }, fn: () => T): T & { dao?: number } {
+export const emCoHoanTac = <T>(...a: Parameters<typeof motEmCoHoanTac<T>>): T & { dao?: number } => ghiGop(() => motEmCoHoanTac(...a));   // Đợt 28a: cả lần lưu đi giao dịch gộp
+function motEmCoHoanTac<T>(p: Principal, bat: unknown, em: { studentId?: number | null; attemptId?: number | null }, fn: () => T): T & { dao?: number } {
   type R = T & { dao?: number };
   if (bat !== true) return fn() as R;
   const sid = em.studentId ?? (db().prepare('SELECT student_id FROM assessment_attempts WHERE id = ?').get(em.attemptId) as any)?.student_id;
   if (!sid) return fn() as R;
-  return xepCoHoanTac(p, { bang: 'students', id: sid }, [sid], fn as () => T & object);
+  /* Đợt 28a: lịch và bản ghi Hoàn tác cùng một giao dịch (trước: bản ghi lưu sau COMMIT, mất kết nối ở đó thì lịch đã đổi mà báo lỗi). Phần hẹn trước COMMIT chạy trong vùng chụp. */
+  return tx(() => xepCoHoanTac(p, { bang: 'students', id: sid }, [sid], () => { const r = fn(); chayHenNgay(); return r as T & object; }));
 }
 
 /** POST /ke-hoach-test/hoan-tac { dao: id | id[] } — đảo các lần lưu (lần sau trước) trong MỘT giao dịch: tất cả hoặc không. */

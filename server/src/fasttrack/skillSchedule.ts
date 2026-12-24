@@ -653,7 +653,7 @@ export function khongChanThuTu<T>(fn: () => T): T {
 /** N239: tuần hoàn thành các MT khác (chưa huỷ) của lộ trình — MỘT câu; `chuaDiem` = chưa có điểm (vắng không tính là điểm); `tuDong` = chưa điểm + mọi kỹ năng lịch tự động. Chỉ đọc. */
 export function docMtTuanXong(cycleId: number, boId: number): MtTuanXong[] {
   return (db().prepare(
-    `SELECT x.id, x.attempt_no AS no,
+    `SELECT x.id, x.attempt_no AS "no",
             (SELECT MAX(pr.week_start) FROM attempt_skills k JOIN report_periods pr ON pr.id = k.planned_period_id
               WHERE k.attempt_id = x.id AND k.required = 1 AND k.sit_status != 'cancelled') AS tuan,
             (x.status = 'planned' AND NOT EXISTS (SELECT 1 FROM attempt_skills k WHERE k.attempt_id = x.id AND k.plan_source != 'auto')
@@ -1022,11 +1022,13 @@ export function tinhLaiMtCu(attemptId: number, homNay: string): void {
   const conn = db();
   const r = conn.prepare(
     `SELECT (SELECT MAX(p.week_end) FROM attempt_skills ask JOIN report_periods p ON p.id = ask.planned_period_id
-              WHERE ask.attempt_id = a.id AND ask.required = 1 AND ask.sit_status != 'cancelled') AS kt
+              WHERE ask.attempt_id = a.id AND ask.required = 1 AND ask.sit_status != 'cancelled') AS kt, a.lich_su AS ls
        FROM assessment_attempts a WHERE a.id = ? AND a.kind = 'mock'`).get(attemptId) as any;
   if (!r?.kt) return;
   const ls = laMtCu(r.kt, homNay) ? 1 : 0;
-  if (conn.prepare('UPDATE assessment_attempts SET lich_su = ? WHERE id = ? AND lich_su IS NOT ?').run(ls, attemptId, ls).changes) capNhatConOCho([attemptId]);   // TURSO-LOG-1311: cờ "còn ô chờ" phụ thuộc `lich_su` (MT lịch sử FT không chờ điểm)
+  if (r.ls === ls) return;
+  conn.prepare('UPDATE assessment_attempts SET lich_su = ? WHERE id = ?').run(ls, attemptId);
+  capNhatConOCho([attemptId]);   // TURSO-LOG-1311: cờ "còn ô chờ" phụ thuộc `lich_su` (MT lịch sử FT không chờ điểm)
 }
 
 function daysBetween(a: string, b: string): number {
@@ -1190,10 +1192,11 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
      * ô cần nhập bình thường. Lớp thường: "-" là chính lần dời (gỡ "-" trả về tuần cũ) — giữ.
      */
     const tuanTin = xepLai && attempt.kind === 'mock' ? tuanDauVang(attemptId, o) : [];   // B5-08
-    const xoaDau = xepLai ? conn.prepare(
+    const xoaDau = xepLai ? demDauVang(attemptId, o) : 0;   // Đợt 28a: đếm bằng câu đọc (cùng khoá ghi) — hỏi `changes` thì câu ghi phải đi một lượt riêng
+    if (xoaDau) conn.prepare(
       `UPDATE assessment_scores SET no_show_period_id = NULL, no_show_by = NULL, no_show_at = NULL, no_show_late = 0, no_show_settled_at = NULL, no_show_cu = 0
         WHERE attempt_id = ? AND skill IN (${o.map(() => '?').join(',')}) AND no_show_period_id IS NOT NULL`,
-    ).run(attemptId, ...o).changes : 0;
+    ).run(attemptId, ...o);
     if (xepLai) rutDeNghiDoi(attemptId, row.skill);
     for (const t of tuanTin) capNhatTinVang(attempt.class_id, t, false, homNay);   // B5-08: tin vắng bớt em đã xếp lại (hết em → xoá)
     /* N38 L5: có gì được xếp lại (lần vắng, vắng / huỷ, dấu "-" cũ) — ghi lý do nhật ký và tính lại kết quả đợt. */
@@ -1209,7 +1212,7 @@ export function setSkillWeek(p: Principal, attemptId: number, skill: string, per
       baoGvcnDoiLichThuong(p, attempt, period.week_start, homNay);
     }
     if (!opts.khiTao && !opts.ghiBuDau && !opts.khongBaoMt && oldCode !== period.code) baoDoiLichMt(p, attempt, period.week_start, homNay);   // S5 L43
-    writeAudit({
+    ghiNhatKy({
       actorUserId: p.userId, action: 'attempt.skill_week', entityType: 'assessment_attempt',
       entityId: attemptId, entityLabel: `${attempt.kind === 'mock' ? `MT${attempt.attempt_no}` : attempt.kind} · ${skill}`,
       before: { week: oldCode, ...(coXepLai ? { sitStatus: row.sit_status, moveCount: row.absence_move_count } : {}) },
@@ -1228,6 +1231,23 @@ export function kiemDaToiTuanThi(row: { week_start: string | null }, today: stri
   if (!row.week_start) throw badRequest('Chưa xếp tuần Test — chưa nhập điểm được.');
   if (row.week_start.slice(0, 10) > mondayOf(today)) throw loi(400, 'Chưa tới tuần Test {x} — chưa nhập điểm được.', { x: tuanLich(row.week_start, today) });
 }
+
+const demDauVang = (attemptId: number, o: readonly string[]): number => (db().prepare(
+  `SELECT COUNT(*) AS n FROM assessment_scores WHERE attempt_id = ? AND skill IN (${o.map(() => '?').join(',')}) AND no_show_period_id IS NOT NULL`).get(attemptId, ...o) as { n: number }).n;
+
+/** Đợt 28a: các câu đọc của `setSkillWeek` / `setSkillScope` cho nhiều kỹ năng của một lượt, để gửi cùng `BEGIN` (`docKhiMo`, db.ts). `tuan` = thứ Hai của tuần mới. */
+export const docChoDatTuan = (p: Principal, a: { id: number; class_id: number | null; student_id: number; kind: string; attempt_no: number; cycle_id: number },
+  ds: readonly { skill: string; periodId: number; tuan: string }[], today: string): (() => unknown)[] => [
+  () => scoringModeOf(a), () => choSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }), () => docMtTuanXong(a.cycle_id, a.id),
+  () => recomputeCompletionWeek(a.id, null), () => tinhLaiMtCu(a.id, today), () => baoDoiLichMt(p, a, ds[0]?.tuan ?? today, today),
+  ...(a.kind === 'mock' || a.kind === 'mt0' ? [] : [() => baoGvcnDoiLichThuong(p, a, ds[0]?.tuan ?? today, today)]),
+  ...ds.flatMap(({ skill, periodId, tuan }) => {
+    const o = entrySkillsOf(skill as AssessedSkill);
+    return [() => loadOne(a.id, skill), () => db().prepare('SELECT * FROM report_periods WHERE id = ?').get(periodId), () => checkSkillWeekMove({ attemptId: a.id, skill, newWeekStart: tuan }),
+      () => kiemVuot(a.id, tuan), () => demDauVang(a.id, o), () => tuanDauVang(a.id, o), () => rutDeNghiDoi(a.id, skill),
+      () => db().prepare('SELECT code, week_start FROM report_periods WHERE id = ?').get(periodId)];
+  }),
+];
 
 /** Đợt 21: các câu đọc của `doiVeTuanNayNeuChua` khi có dời, để gửi cùng `BEGIN` (`docKhiMo`, db.ts). */
 export const docChoDoiVeTuan = (attemptId: number, skill: string, tuan: string, today: string): (() => unknown)[] => [
@@ -1444,7 +1464,7 @@ export function setSkillScope(
     });
     if (attempt.kind === 'mt0') dauVaoTuMt0(attemptId);   // N340: xoá hết kỹ năng → đầu vào về trống; khôi phục → nối lại
     const cw = recomputeCompletionWeek(attemptId, p.userId);
-    writeAudit({
+    ghiNhatKy({
       actorUserId: p.userId, action: required ? 'attempt.restore_skill' : 'attempt.skip_skill',
       entityType: 'assessment_attempt', entityId: attemptId, entityLabel: `${attemptId} · ${skill}`,
       before: { required: !!row.required, sitStatus: row.sit_status }, after: { required, reason: reason ?? null, boTuan },
