@@ -983,7 +983,8 @@ function NutXoaKetQua({ f, onXong }: { f: { id: number; xoa: 'ngay' | 'xin' | nu
       else hoanTacXoa(toast, r?.thungRacId, t('Đã xoá kết quả PA'), lamMoi);
     } catch (e: any) { toast.push('error', e?.message ?? t('Không xoá được')); } finally { setBusy(false); }
   };
-  return <>{cho}<NutXoa busy={busy} onClick={() => void xoa()}>{f.xoa === 'xin' ? t('Đề nghị Head xoá kết quả') : t('Xoá kết quả')}</NutXoa></>;
+  const nut = <NutXoa busy={busy} onClick={() => void xoa()}>{f.xoa === 'xin' ? t('Đề nghị Head xoá kết quả') : t('Xoá kết quả')}</NutXoa>;
+  return cho ? <span className="flex flex-col items-start gap-2">{cho}{nut}</span> : nut;
 }
 
 /** U02 dòng 7 (N35, `00` 21 "Mô tả dài"): mô tả = đoạn trích vạch trái (`.trich`); dài ≤ 3 dòng + "Xem đầy đủ" tại chỗ — không cắt dữ liệu lưu; nút Dịch nằm trong chữ (ChuDich) như cũ. */
