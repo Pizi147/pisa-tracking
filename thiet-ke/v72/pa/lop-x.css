@@ -128,3 +128,7 @@
   .lx-diem2 { grid-template-columns: 290px minmax(0, 1fr); gap: 22px; } .lx-so { min-width: 0; padding-inline: 10px; } .lx-nhip-so { gap: 8px 14px; }
   .lx-form3 { grid-template-columns: 1fr 1fr; } .lx-yt-dau { grid-template-columns: 160px minmax(0, 1fr) 70px 104px 134px; gap: 12px; } .lx-yt .lx-form { padding-left: 184px; }
 }
+@media (max-width: 1340px) { .lx-ly-chu > .mot-dong:only-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; } }
+.lx-hai-o .lx-ly-chu > .mot-dong:only-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+.lx-chon-hv { margin-inline: -8px; } .lx-chon-hv .dong { min-height: 42px; }
+.k-web:has(.k-toast) .lx-loat, body:has(.k-toast) .lx-loat { bottom: 80px; }

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trình bày từng bước</title>
+<!--NAP-->
+<style>
+#tb{position:fixed;left:0;right:0;bottom:0;z-index:9000;background:#10182f;color:#eef2fb;font:400 15px/1.45 'Be Vietnam Pro',system-ui,sans-serif;box-shadow:0 -6px 24px rgb(10 16 34/.28)}
+#tb *{box-sizing:border-box}
+#tb button,#tb a.tb-n{font:inherit;font-size:14px;font-weight:500;height:34px;padding:0 12px;border-radius:8px;border:1px solid #4d5d8a;background:#1c2748;color:#fff;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+#tb button:hover,#tb a.tb-n:hover{background:#2a3968;border-color:#9cb0ea}
+#tb button.chinh{background:#fff;color:#141a2b;border-color:#fff;font-weight:600}
+#tb button.chinh:hover{background:#dfe6fb}
+#tb button[aria-pressed=true]{background:#dfe6fb;color:#141a2b}
+#tb button:disabled{opacity:.4;cursor:default}
+#tb :focus-visible{outline:2px solid #ffd166;outline-offset:2px}
+.tb-dau{display:flex;align-items:center;gap:8px;padding:10px 20px 8px}
+.tb-dau b{font-size:17px;margin-right:4px}
+.tb-dau .so{color:#b9c5e8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tb-dau .vai{background:#2b3a6b;border-radius:99px;padding:2px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+.tb-dau .day{margin-left:auto;display:flex;gap:8px}
+.tb-than{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.85fr);gap:28px;padding:0 20px 14px;max-height:190px;overflow:auto}
+.tb-than h4{margin:0 0 2px;font-size:13px;font-weight:600;color:#b9c5e8}
+.tb-than ol,.tb-than ul{margin:0;padding-left:20px}
+.tb-than li{margin-top:3px}
+#tb .tb-chi{all:unset;cursor:pointer;border-bottom:1px dashed #8ea2dd}
+#tb .tb-chi:hover{color:#ffd166;border-color:#ffd166}
+#tb .tb-chi:focus-visible{outline:2px solid #ffd166}
+#tb .duyet{color:#ffe3a3}
+#tb.gon .tb-than{display:none}
+#tb-muc{position:absolute;bottom:100%;left:20px;width:560px;max-height:70vh;overflow:auto;background:#10182f;border:1px solid #4d5d8a;border-radius:12px 12px 0 0;padding:10px;display:none}
+#tb-muc.mo{display:block}
+#tb-muc button{display:flex;width:100%;justify-content:flex-start;gap:12px;background:none;border:0;height:36px}
+#tb-muc small{margin-left:auto;font-size:13px;color:#b9c5e8}
+.tb-chi-o{outline:3px solid #e8590c!important;outline-offset:3px;border-radius:6px;animation:tb-nhay .7s 3}
+@keyframes tb-nhay{50%{outline-color:#ffd166}}
+@media (prefers-reduced-motion:reduce){.tb-chi-o{animation:none}}
+</style>
+</head>
+<body>
+<!--THAN-->
+<div id="tb" role="region" aria-label="Các bước trình bày"></div>
+<script>
+/*NOI-DUNG*/
+const BUOC = [];
+/*HET-NOI-DUNG*/
+</script>
+<script>
+(() => {
+  const KHOA = 'pisa-v72-buoc', tb = document.getElementById('tb'), $ = (s, g = document) => g.querySelector(s);
+  const e = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let i = 0, gon = false, ca = false; try { i = Math.min(+localStorage.getItem(KHOA) || 0, BUOC.length - 1); } catch {}
+  const tong = BUOC.reduce((t, b) => t + b.phut, 0);
+  const goc = () => document.getElementById('khung') || document.body.firstElementChild;
+  const chua = () => { document.body.style.paddingBottom = tb.offsetHeight + 24 + 'px'; };
+  const thu = (co) => { ca = co; const g = goc(); g.style.zoom = ''; if (co) { scrollTo(0, 0); const cao = Math.max(g.scrollHeight, g.offsetHeight); g.style.zoom = Math.min(1, (innerHeight - tb.offsetHeight) / cao).toFixed(3); } $('#tb-ca')?.setAttribute('aria-pressed', co); };
+  /* 'sel' hoặc 'sel|chữ' : phần tử đầu tiên khớp, có chứa chữ */
+  const tim = (s) => { const [q, c] = s.split('|'); return [...document.querySelectorAll(q)].find((x) => !tb.contains(x) && x.getClientRects().length && (!c || x.textContent.includes(c))); };
+  const chi = (s) => { if (ca) thu(false); document.querySelectorAll('.tb-chi-o').forEach((x) => x.classList.remove('tb-chi-o')); const o = tim(s); if (!o) return false; o.scrollIntoView({ block: 'center' }); o.classList.add('tb-chi-o'); setTimeout(() => o.classList.remove('tb-chi-o'), 2600); return true; };
+  const ve = () => { const b = BUOC[i], qua = BUOC.slice(0, i).reduce((t, x) => t + x.phut, 0); tb.classList.toggle('gon', gon);
+    tb.innerHTML = `<div id="tb-muc">${BUOC.map((x, n) => `<button data-toi="${n}" ${n === i ? 'aria-pressed="true"' : ''}>${n + 1}. ${e(x.ten)}<small>${e(x.vai || '')}</small></button>`).join('')}</div>
+    <div class="tb-dau"><button data-v="muc">Mục lục</button><span class="so">${i + 1}/${BUOC.length}</span><b>${e(b.ten)}</b>${b.vai ? `<span class="vai">${e(b.vai)}</span>` : ''}<span class="so">phút ${qua}–${qua + b.phut} / ${tong}</span>
+      <div class="day">${b.h ? `<button data-v="lai">Tới bước này</button><button data-v="ca" id="tb-ca" aria-pressed="${ca}">Cả trang</button>${b.khu ? '<button data-v="khoanh">Khoanh vùng</button>' : ''}` : ''}${b.link ? `<a class="tb-n" target="${b.link[2] || '_self'}" href="${b.link[0]}">${e(b.link[1])}</a>` : ''}<button data-v="gon">${gon ? 'Mở lời dẫn' : 'Thu gọn'}</button><button data-v="truoc" ${i ? '' : 'disabled'}>Trước</button><button class="chinh" data-v="sau" ${i < BUOC.length - 1 ? '' : 'disabled'}>Bước sau</button></div></div>
+    <div class="tb-than"><div><h4>Bấm</h4><ol>${(b.bam || []).map((x, n) => `<li>${x.s ? `<button class="tb-chi" data-chi="${n}">${e(x.c)}</button>` : e(x.c)}</li>`).join('') || '<li>Chỉ nhìn, chưa bấm gì</li>'}</ol></div>
+      <div><h4>Nhìn</h4><ul>${(b.nhin || []).map((x) => `<li>${e(x)}</li>`).join('')}</ul></div>
+      <div><h4>Cần bạn duyệt</h4><div class="duyet">${e(b.duyet || 'Chưa cần, bước này để so')}</div></div></div>`; chua(); };
+  const toi = (n) => { i = n; try { localStorage.setItem(KHOA, i); } catch {} const b = BUOC[i]; goc().style.zoom = ''; ca = false; if (b.h) KHUNG.moi(b.h); scrollTo(0, 0); ve(); if (b.ca) requestAnimationFrame(() => thu(true)); };
+  const lam = { sau: () => i < BUOC.length - 1 && toi(i + 1), truoc: () => i && toi(i - 1), lai: () => toi(i), ca: () => thu(!ca), gon: () => { gon = !gon; const c = ca; ve(); c && thu(true); }, muc: () => $('#tb-muc').classList.toggle('mo'),
+    khoanh: () => { if (ca) thu(false); KHUNG.khoanh(BUOC[i].khu); } };
+  tb.addEventListener('click', (ev) => { ev.stopPropagation(); const t = ev.target.closest('button'); if (!t) return; if (t.dataset.v) lam[t.dataset.v](); else if (t.dataset.toi) toi(+t.dataset.toi); else if (t.dataset.chi) { if (!chi(BUOC[i].bam[t.dataset.chi].s)) { t.title = 'Làm bước trước đã'; } } });
+  document.addEventListener('keydown', (ev) => { const f = { PageDown: 'sau', PageUp: 'truoc' }[ev.key]; if (f) { ev.preventDefault(); ev.stopPropagation(); lam[f](); } }, true);
+  addEventListener('resize', chua);
+  window.TB = { toi, tim, BUOC };
+  toi(i);
+})();
+</script>
+</body>
+</html>

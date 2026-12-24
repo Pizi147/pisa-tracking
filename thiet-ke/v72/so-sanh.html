@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>So sánh theo khu vực</title>
+<link rel="stylesheet" href="nen/khung.css">
+<style>
+html{scroll-behavior:auto}
+body.ss{margin:0;background:#f3f5f9;color:#141a2b;font:400 15px/1.5 'Be Vietnam Pro',system-ui,'Segoe UI',sans-serif;min-width:1200px;overflow:auto;height:auto;padding:0}
+.ss *{box-sizing:border-box}
+.ss a{color:#273c8f}
+.ss button{font:inherit;cursor:pointer}
+.ss :focus-visible{outline:2px solid #273c8f;outline-offset:2px}
+.ss h1{font-size:26px;line-height:1.25;margin:0;font-weight:700;letter-spacing:-.01em}
+.ss h2{font-size:20px;margin:0;font-weight:700}
+.ss h3{font-size:18px;margin:0;font-weight:700;scroll-margin-top:84px}
+.ss-dau{padding:28px 32px 8px;max-width:1720px;margin:0 auto}
+.ss-dau p{margin:8px 0 0;max-width:80ch;color:#3a4358}
+.ss-thanh{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #d9deea}
+.ss-thanh>div{max-width:1720px;margin:0 auto;padding:12px 32px;display:flex;align-items:center;gap:12px}
+.ss-thanh b{font-size:15px}
+.ss-day{margin-left:auto;display:flex;gap:8px}
+.ss-nut{height:36px;padding:0 14px;border:1px solid #b0b8cd;border-radius:8px;background:#f2f4f9;color:#141a2b;font-weight:500;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.ss a.ss-nut{color:#141a2b}
+.ss-nut:hover{background:#e6eaf4;border-color:#273c8f}
+.ss-nut.chinh{background:#273c8f;border-color:#273c8f;color:#fff;font-weight:600}
+.ss-nut.chinh:hover{background:#1f3077}
+.ss-nut.nho{height:32px;padding:0 12px;font-size:13px}
+.ss-nav{max-width:1720px;margin:0 auto;padding:16px 32px 0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.ss-nav span{font-size:14px;font-weight:600;margin-right:4px}
+.ss-nav a{height:32px;padding:0 12px;border:1px solid #d0d6e4;border-radius:99px;background:#fff;text-decoration:none;font-size:14px;display:inline-flex;align-items:center;gap:6px;color:#141a2b}
+.ss-nav a:hover{border-color:#273c8f}
+.ss-nav a.co{background:#eef1fa;border-color:#8c9cd6;color:#273c8f;font-weight:600}
+.ss-nav i{flex-basis:100%;height:0}
+.ss main{max-width:1720px;margin:0 auto;padding:8px 32px 40px}
+.khu{padding:32px 0 28px;border-bottom:1px solid #d9deea}
+.khu-dau{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.khu-dau p{margin:0;color:#4a5369}
+.khu-ly{margin:6px 0 0;max-width:110ch}
+.luoi{display:grid;grid-template-columns:repeat(var(--so),minmax(0,1fr));gap:20px;margin-top:18px}
+.o{display:flex;flex-direction:column;min-width:0;position:relative}
+.o-anh{position:relative;display:block;width:100%;aspect-ratio:1440/900;border:1px solid #c6cddd;border-radius:8px;overflow:hidden;background:#fff;padding:0}
+.o-anh:hover{border-color:#273c8f}
+.o-anh img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.o-anh iframe{border:0;width:1440px;height:900px;transform-origin:0 0;pointer-events:none;position:absolute;left:0;top:0}
+.o.chon .o-anh{border:2px solid #273c8f;box-shadow:0 0 0 2px #c9d2f0}
+.o-ten{display:flex;align-items:baseline;gap:8px;margin-top:10px;font-weight:700}
+.o-ten small{font-size:13px;font-weight:500;color:#4a5369}
+.o.x .o-ten{color:#273c8f}
+.o ul{list-style:none;margin:6px 0 0;padding:0;font-size:14px;line-height:1.45}
+.o li{padding-left:18px;position:relative;margin-top:4px}
+.o li::before{position:absolute;left:0;font-weight:700}
+.o li.u::before{content:'+';color:#1c6b43}
+.o li.n::before{content:'−';color:#a3341f}
+.o-bam{font-size:14px;margin:8px 0 0;color:#3a4358}
+.o-bam b{color:#141a2b}
+.o-chan{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:12px}
+.o.chon .nut-chon{background:#273c8f;border-color:#273c8f;color:#fff}
+.o.tt .nut-tt{background:#eef1fa;border-color:#273c8f;color:#273c8f}
+.khu-ghi{margin-top:16px;display:flex;align-items:center;gap:10px;font-size:14px}
+.khu-ghi input{flex:1;max-width:720px;height:36px;border:1px solid #6e7995;border-radius:8px;background:#f5f7fb;padding:0 12px;font:inherit;color:inherit}
+.bang-l{width:100%;border-collapse:collapse;margin-top:14px;background:#fff;border:1px solid #d9deea;border-radius:12px}
+.bang-l th{font-size:14px;text-align:left;font-weight:600;color:#3a4358;padding:10px 14px;border-bottom:1px solid #b0b8cd;background:#f2f4f9}
+.bang-l td{padding:12px 14px;border-bottom:1px solid #e3e7f0;vertical-align:top}
+.bang-l tr:last-child td{border-bottom:0}
+.hai{display:inline-flex;border:1px solid #b0b8cd;border-radius:8px;overflow:hidden;background:#fff}
+.hai button{border:0;background:none;height:34px;padding:0 12px;font-size:14px;white-space:nowrap}
+.hai button+button{border-left:1px solid #d0d6e4}
+.hai button:hover{background:#eef1fa}
+.hai button[aria-pressed=true]{background:#273c8f;color:#fff;font-weight:600}
+.ket{margin-top:36px;scroll-margin-top:84px}
+.ket pre{white-space:pre-wrap;background:#fff;border:1px solid #d9deea;border-radius:12px;padding:18px 20px;font:inherit;margin:14px 0;min-height:80px}
+.to{position:fixed;inset:0;background:rgb(10 16 34/.92);z-index:20;display:none;flex-direction:column;color:#fff}
+.to.mo{display:flex}
+.to-dau{display:flex;align-items:center;gap:12px;padding:10px 20px}
+.to-dau b{font-size:17px}
+.to-dau .ss-nut{background:#ffffff14;border-color:#ffffff55;color:#fff}
+.to-dau .ss-nut[aria-pressed=true]{background:#fff;color:#141a2b}
+.to-dau .ss-day{margin-left:auto}
+.to-than{flex:1;min-height:0;overflow:auto;text-align:center;padding:0 20px 20px}
+.to-than img{max-width:100%;border-radius:8px}
+.to-than iframe{width:1440px;height:900px;border:0;border-radius:8px;background:#fff}
+</style>
+</head>
+<body class="ss">
+<header class="ss-dau">
+  <h1>So sánh theo khu vực</h1>
+  <p>Mỗi hàng là một phần của trang. Chọn bản bạn thích, hoặc lấy bố cục của bản này và cách thao tác của bản khác. Bấm ảnh để xem to, bấm Mở để dùng thử.</p>
+</header>
+<div class="ss-thanh"><div>
+  <b id="dem"></b>
+  <button class="ss-nut nho" id="chon-het">Chọn hết bản đề xuất</button>
+  <div class="ss-day"><a class="ss-nut nho" href="trinh-bay.html">Trình bày</a><a class="ss-nut nho" href="#ket">Lựa chọn của tôi</a><button class="ss-nut chinh nho" data-chep>Chép lựa chọn</button></div>
+</div></div>
+<nav class="ss-nav" id="nav" aria-label="Khu vực"></nav>
+<main id="than"></main>
+<div class="to" id="to" role="dialog" aria-modal="true" aria-label="Xem to"><div class="to-dau"></div><div class="to-than"></div></div>
+<script>
+/* NỘI DUNG — một chỗ sửa */
+/*NOI-DUNG*/
+const BAN = { ht:'Hiện trạng', a:'A', b:'B', c:'C', x:'Đề xuất' };
+const HL = 'Hồ sơ Lớp', HD = 'Học viên & Lớp';
+const KHU = [
+ { k:'dau-trang', nhom:HL, ten:'Đầu trang', hoi:'Lớp này là lớp nào, đang ra sao?', o:{
+  ht:{ h:'trang=lop&pa=hien-trang&vai=gv&lop=ft', u:['Đủ thông tin, không phải tìm'], n:['Năm dải chồng nhau, bảng HV bị đẩy xuống nửa màn','Không dải nào nói HV nào trước'] },
+  x:{"h": "trang=lop&pa=lop-x&lop=ft&vai=gv", "u": ["Hai dòng: tên lớp và GV", "Vào là thấy ngay danh sách HV"], "n": ["Người xếp lịch, thông tin lớp nằm trong ⋯"]} } },
+ { k:'can-chu-y', nhom:HL, ten:'Cần chú ý', hoi:'Hôm nay làm gì trước, vì sao?', o:{
+  ht:{ h:'trang=lop&pa=hien-trang&vai=gv&lop=ft', u:['Có đếm số việc theo loại'], n:['Chỉ có con số, phải bấm vào mới biết HV nào','TVV không có dòng này'] },
+  x:{"h": "trang=lop&pa=lop-x&lop=ft&vai=gv", "u": ["Danh sách tự xếp theo việc, mỗi HV có lý do và nút làm ngay", "Ba vai thấy ba danh sách khác nhau"], "n": ["Không xếp theo tên; tìm một HV thì gõ tên"], "bam": "Ba HV cần trước: <b>0 lần bấm</b>, nay không có chỗ nào nói."} } },
+ { k:'bang', nhom:HL, ten:'Bảng học viên', hoi:'Cả lớp nhìn một lượt', o:{
+  ht:{ h:'trang=lop&pa=hien-trang&vai=gv&lop=ft', u:['Thấy đủ điểm L R W S trên một dòng'], n:['Xếp theo tên, HV SOS 3 nằm lẫn giữa bảng','TVV và GV thấy gần như một bảng'] },
+  x:{"h": "trang=lop&pa=lop-x&lop=ft&vai=leader", "u": ["Một bảng cho mọi vai, cột đổi theo việc của vai", "Leader thấy Học thuật và Phối hợp cạnh nhau"], "n": ["Điểm từng kỹ năng chỉ ghi chỗ dưới kỳ vọng với GV"], "bam": "Leader nhắc người giữ việc: <b>1 lần bấm</b>, nay phải nhắn ngoài app."} } },
+ { k:'chi-tiet', nhom:HL, ten:'Xem một HV', hoi:'Mở một HV, làm xong, sang HV kế', o:{
+  ht:{ h:'trang=lop&pa=hien-trang&vai=gv&lop=ft', u:['Mở ngay dưới dòng, không rời bảng'], n:['Chỉ có điểm, Case và PA; muốn làm việc khác phải vào ⋯ hoặc Hồ sơ HV','Không có nút sang HV kế'] },
+  x:{"h": "trang=lop&pa=lop-x&lop=ft&vai=gv&hv=12", "u": ["Việc cần làm mở sẵn, làm xong sang HV kế ở bên trái", "Học thuật và Phối hợp cùng một màn"], "n": ["Danh sách thu hẹp lại khi mở một HV"], "bam": "SOS 2 từ chọn bước tới PA: <b>3 lần bấm</b>, nay khoảng 9."} } },
+ { k:'diem-test', nhom:HL, ten:'Điểm Test', hoi:'Ô nào còn trống, của ai?', o:{
+  ht:{ h:'trang=lop&pa=hien-trang&vai=gv&lop=ft', u:['Nhập được ngay trong lưới'], n:['Gập ở đáy trang','Báo "còn 4 ô trống" mà không chỉ ô nào'] },
+  x:{"h": "trang=lop&pa=lop-x&lop=ft&vai=gv&tab=diem", "u": ["Ô trống hiện dấu +, có nút nhảy tới từng ô", "Enter lưu và xuống ô trống kế"], "n": ["Mỗi lần xem một lượt test"], "bam": "Một ô điểm: <b>1 lần bấm</b>, nay 3."} } },
+ { k:'tien-do', nhom:HL, ten:'Tiến độ trên lớp', hoi:'Tuần này lớp học gì, HV nào chậm?', o:{
+  ht:{ h:'trang=lop&pa=hien-trang&vai=gv&lop=ft&tab=tien-do', u:['Có ô ghi chung cho cả lớp'], n:['100 ô gạch ngang khi chưa ghi','Ghi một HV phải mở từng ô'] },
+  x:{"h": "trang=lop&pa=lop-x&lop=ft&vai=gv&tab=tren-lop", "u": ["Bốn cột theo kỹ năng, gõ là lưu", "Ba tuần trước nằm ngay dưới"], "n": ["Chỉ hiện HV có ghi chú riêng"], "bam": "Ghi cho cả lớp: <b>0 lần bấm, chỉ gõ</b>, nay 2."} } },
+ { k:'y-thuc', nhom:HL, ten:'Ý thức', hoi:'Vi phạm nào đang chờ, PH hỏi gì?', o:{
+  ht:{ h:'trang=lop&pa=hien-trang&vai=gv&lop=ft&tab=y-thuc', u:['Có đủ lịch sử từng HV'], n:['19 trên 20 dòng ghi "Chưa có vi phạm"','Câu hỏi của TVV nằm ở tab con khác'] },
+  x:{"h": "trang=lop&pa=lop-x&lop=ft&vai=gv&tab=y-thuc", "u": ["Chỉ hiện việc đang chờ, việc của mình lên đầu", "Vi phạm và câu PH hỏi cùng một danh sách"], "n": ["HV không có gì thì không hiện"], "bam": "Xử lý một vi phạm: <b>2 lần bấm</b>, nay 4."} } },
+ { k:'phan-tich', nhom:HL, ten:'Phân tích', hoi:'Kỹ năng nào kéo lớp xuống, vì những HV nào?', o:{
+  ht:{ h:'trang=lop&pa=hien-trang&vai=gv&lop=ft&tab=phan-tich', u:['Thấy từng kỹ năng qua mọi lượt'], n:['Không chỉ ra kỹ năng đáng lo','Nửa màn dưới bỏ trống'] },
+  x:{"h": "trang=lop&pa=lop-x&lop=ft&vai=gv&tab=diem", "u": ["Tỷ lệ đạt cạnh bảng điểm, bấm một ô là thấy đúng những HV đó", "Tự mở sẵn kỹ năng thấp nhất"], "n": ["Không còn tab Phân tích riêng"], "bam": "Từ kỹ năng ra HV: <b>1 lần bấm</b>, nay 3."} } },
+ { k:'bao-cao', nhom:HL, ten:'Báo cáo PH', hoi:'Còn ai chưa viết, viết sao cho nhanh?', o:{
+  ht:{ h:'trang=lop&pa=hien-trang&vai=gv&lop=ft&tab=bao-cao', u:['Thấy phần nào của ai còn thiếu'], n:['Chín nút trên một hàng, 120 ô gạch ngang','Viết xong một HV phải tự tìm HV kế'] },
+  x:{"h": "trang=lop&pa=lop-x&lop=ft&vai=gv&tab=bao-cao", "u": ["Mở thẳng HV đầu tiên còn thiếu", "Lưu là sang HV kế"], "n": ["Không còn lưới 120 ô; tiến độ đọc ở từng phần"], "bam": "Viết ba HV: <b>3 lần bấm</b>, nay 5."} } },
+ { k:'cuoi-khoa', nhom:HL, ten:'Cuối khoá', hoi:'Mỗi HV đi tiếp thế nào?', o:{
+  ht:{ h:'trang=lop&pa=hien-trang&vai=leader&lop=th&tab=cuoi-khoa', u:['Chốt được nhiều HV một lần'], n:['14 ô "Chưa chọn", không có căn cứ cạnh đó','Phải mở lại hồ sơ để nhớ HV học ra sao'] },
+  x:{"h": "trang=lop&pa=lop-x&lop=th&vai=leader&tab=cuoi-khoa", "u": ["Điểm, Case, vi phạm cạnh ô Bước tiếp", "Điền sẵn bước tiếp và lớp mới theo điểm"], "n": ["Bảng rộng, ghi nhận xét phải mở hộp nhỏ"], "bam": "Chốt ba HV: <b>4 lần bấm</b>, nay 11."} } },
+ { k:'tong-ket', nhom:HL, ten:'Tổng kết', hoi:'Lớp đã xong đạt được gì?', o:{
+  ht:{ h:'trang=lop&pa=hien-trang&vai=leader&lop=ft-kt', u:['Có số đạt, chưa đạt, chờ kết quả'], n:['HV đã chuyển lớp vẫn chiếm mười dòng trống','FT và lớp thường khác hẳn nhau'] },
+  x:{"h": "trang=lop&pa=lop-x&lop=ft-kt&vai=leader", "u": ["Ba con số trước, danh sách sau", "HV đã chuyển đi tách khỏi HV học hết khoá"], "n": ["Muốn sửa phải mở lại lớp"]} } },
+ { k:'hang-loat', nhom:HL, ten:'Chọn nhiều HV', hoi:'Làm một việc cho vài HV', o:{
+  ht:{ h:'trang=lop&pa=hien-trang&vai=leader&lop=ft', u:['Có đủ chuyển lớp, tạm dừng, kết thúc'], n:['Phải bấm "Chọn nhiều" trước rồi mới tích được'] },
+  x:{"h": "trang=lop&pa=lop-x&lop=ft&vai=leader", "u": ["Tích ngay trên dòng, thanh thao tác tự hiện"], "n": ["Thanh nổi che một phần dòng cuối"]} } },
+ { k:'chuyen-lop', nhom:HL, ten:'Chuyển lớp', hoi:'Đưa HV sang lớp khác, kèm bàn giao', o:{
+  ht:{ h:'trang=lop&pa=hien-trang&vai=leader&lop=ft', u:['Có ô bàn giao cho cả nhóm'], n:['Một HV thì vào ⋯, nhiều HV thì phải bật Chọn nhiều trước'] },
+  x:{"h": "trang=lop&pa=lop-x&lop=ft&vai=leader", "u": ["Một HV hay nhiều HV cùng một panel", "Hoàn tác được, không hỏi lại"], "n": ["Cần bạn duyệt bỏ hộp hỏi lại"], "bam": "Chuyển ba HV: <b>6 lần bấm</b>, nay 9 (chưa tính Hoàn tác)."} } },
+ { k:'dau-ds', nhom:HD, ten:'Đầu trang và các mục', hoi:'Mở trang thấy gì trước?', o:{
+  ht:{ h:'trang=ds&pa=hien-trang&vai=tvv', u:['Bốn mục rõ tên'], n:['Vai nào mở ra cũng thấy danh sách lớp gập kín'] },
+  x:{"h": "trang=ds&pa=ds-x&vai=leader", "u": ["Mỗi vai mở vào đúng mục hay dùng: Leader vào Lớp, GV và TVV vào Học viên"], "n": ["Đang SOS không còn là mục riêng"]} } },
+ { k:'tim-loc', nhom:HD, ten:'Tìm và lọc', hoi:'Tới đúng HV, đúng lớp', o:{
+  ht:{ h:'trang=ds&pa=hien-trang&vai=tvv', u:['Lọc được gần như mọi thứ'], n:['Chín ô lọc trên hai hàng, nửa số đếm bằng 0'] },
+  x:{"h": "trang=ds&pa=ds-x&vai=tvv", "u": ["Bốn bộ lọc hay dùng kèm số, còn lại trong nút Lọc", "Một ô tìm cả HV và lớp"], "n": ["Mỗi lần chỉ bật được một bộ lọc"], "bam": "HV lâu chưa trao đổi: <b>1 lần bấm</b>, nay không lọc được."} } },
+ { k:'danh-sach', nhom:HD, ten:'Danh sách', hoi:'Lớp nào, HV nào cần để ý?', o:{
+  ht:{ h:'trang=ds&pa=hien-trang&vai=leader', u:['Thấy số SOS từng lớp'], n:['27 dòng gập, nửa phải trống','Muốn thấy HV phải mở từng lớp'] },
+  x:{"h": "trang=ds&pa=ds-x&vai=leader", "u": ["Lớp cần làm lên đầu, thấy ngay lớp nào kẹt Học thuật, lớp nào kẹt Phối hợp"], "n": ["Nhiều cột số, cần quen mắt"], "bam": "Tìm lớp có chuyện: <b>0 lần bấm</b>, nay tự đọc 27 dòng."} } },
+ { k:'sos', nhom:HD, ten:'Đang SOS', hoi:'HV nào gấp nhất, ai đang giữ việc?', o:{
+  ht:{ h:'trang=ds&pa=hien-trang&vai=leader&tab=sos', u:['Có mức, kỹ năng, Case, PA'], n:['Cột Việc cần làm trống','Xếp theo lớp, không theo gấp'] },
+  x:{"h": "trang=ds&pa=ds-x&vai=leader&tab=hoc-vien&loc=sos", "u": ["Cùng danh sách với các HV khác, xếp theo việc gấp", "Thấy ai đang giữ việc và nhắc được ngay"], "n": ["Kỹ năng, Case, PA xem khi mở HV"]} } },
+ { k:'lich-thi', nhom:HD, ten:'Lịch thi', hoi:'Ai sắp thi mà còn dưới Target?', o:{
+  ht:{ h:'trang=ds&pa=hien-trang&vai=tvv&tab=lich-thi', u:['Sửa ngày thi ngay tại ô'], n:['HV thi mai nằm lẫn HV thi tháng sau','Cột Ghi chú gần như trống'] },
+  x:{"h": "trang=ds&pa=ds-x&vai=leader&tab=lich-thi", "u": ["Xếp theo tuần thi, điểm mới nhất cạnh Target", "Lọc riêng HV còn dưới Target"], "n": ["HV chưa chốt ngày nằm cuối trang"], "bam": "Thi gần mà dưới Target: <b>2 lần bấm</b>, nay tự đọc 82 dòng."} } },
+ { k:'phan-cong', nhom:HD, ten:'Phân công GV', hoi:'Lớp nào thiếu GV, ai còn dạy được?', o:{
+  ht:{ h:'trang=ds&pa=hien-trang&vai=leader&tab=phan-cong', u:['Đổi GV ngay tại ô'], n:['Bốn lớp thiếu GV lẫn giữa 27 lớp','Số lớp mỗi GV nằm tận đáy trang'] },
+  x:{"h": "trang=ds&pa=ds-x&vai=leader&tab=phan-cong", "u": ["Chỗ thiếu lên đầu, gợi ý sẵn ba GV dạy kỹ năng đó và ít lớp nhất", "Số lớp mỗi GV luôn thấy bên phải"], "n": ["Gợi ý chưa xét trùng giờ dạy"], "bam": "Lấp một chỗ thiếu: <b>2 lần bấm</b> tính cả mở mục, nay khoảng 6."} } },
+ { k:'mo-ho-so', nhom:HD, ten:'Mở hồ sơ rồi quay lại', hoi:'Về đúng chỗ đang xem?', o:{
+  ht:{ h:'trang=ds&pa=hien-trang&vai=tvv', u:['Quay lại đúng chỗ vừa cuộn'], n:['Mở hồ sơ là rời danh sách: xem năm HV phải đi về năm lần'] },
+  x:{"h": "trang=ds&pa=ds-x&vai=tvv&hv=3", "u": ["Mở HV ngay cạnh danh sách, xem HV kế không phải quay lại"], "n": ["Hồ sơ đầy đủ vẫn là trang riêng"]} } },
+];
+const LUAT = [
+ { ma:'L1', cho:'Trao đổi với PH', h:'trang=lop&pa=lop-x&lop=ft&vai=tvv&hv=3', nay:'TVV chỉ ghi được khi có việc báo PH đang chờ, mỗi việc ghi một lần.', doi:'Ghi bất kỳ lúc nào. Một lần ghi xong mọi việc báo PH đang chờ của HV đó.', viSao:'Một cuộc gọi thường nói hết mọi chuyện của HV.', ai:'TVV, CX' },
+ { ma:'L2', cho:'Chuyển lớp, Cuối khoá', h:'trang=lop&pa=lop-x&lop=ft&vai=leader', nay:'Có hộp hỏi lại trước khi lưu.', doi:'Lưu ngay, có Hoàn tác và khôi phục trong Lịch sử.', viSao:'Bớt một lần bấm mỗi lượt, lỡ tay vẫn quay lại được.', ai:'Leader, TVV, CX' },
+ { ma:'L3', cho:'Lâu chưa trao đổi', h:'trang=ds&pa=ds-x&vai=tvv&loc=lau', nay:'Lâu không liên hệ PH thì không ai được nhắc.', doi:'Quá 30 ngày chưa trao đổi thì thành việc của TVV.', viSao:'HV không SOS vẫn cần được chăm sóc.', ai:'TVV (thêm việc)' },
+ { ma:'L4', cho:'Đạt Target sớm', h:'trang=lop&pa=lop-x&lop=ft&vai=gv', nay:'Không có dấu gì.', doi:'Hiện gợi ý thi sớm, không tự tạo việc.', viSao:'HV sẵn sàng thì không phải chờ.', ai:'GVCN, TVV' },
+ { ma:'L5', cho:'Leader nhắc người giữ việc', h:'trang=lop&pa=lop-x&lop=ft&vai=leader', nay:'Leader thấy việc quá hạn, muốn nhắc phải nhắn ngoài app.', doi:'Bấm Nhắc ngay tại dòng, chuông của người đó hiện tin kèm lý do.', viSao:'Nhắc đúng người, đúng HV trong một lần bấm.', ai:'GV, TVV (thêm tin chuông)' },
+ { ma:'L6', cho:'Phân công GV', h:'trang=ds&pa=ds-x&vai=leader&tab=phan-cong', nay:'Sửa nhiều ô rồi lưu gộp, có hộp hỏi lại.', doi:'Chọn GV là lưu ngay, có Hoàn tác. Vẫn hẹn được tuần đổi.', viSao:'Lấp một chỗ thiếu còn một lần bấm.', ai:'Leader học thuật' },
+];
+const CAU = [
+ { hoi:'Leader gồm những ai?', y:'Bản này tính Head, Lead TVV và Giám đốc chi nhánh. Cả ba mở cùng màn, đổi được sang Học thuật hoặc Kinh doanh.', chon:['Đúng cả ba','Chỉ Head và Lead TVV'] },
+ { hoi:'Leader mở lớp ra thấy mặt nào trước?', y:'Đề xuất: Head thấy Học thuật, Lead TVV thấy Kinh doanh, Giám đốc chi nhánh thấy cả hai.', chon:['Theo chức vụ','Luôn thấy cả hai'] },
+ { hoi:'Lấy bản nào làm bản chính để dựng lên web?', y:'Đề xuất: bản Đề xuất, sửa theo những chỗ bạn chọn khác ở trên.', chon:['Bản đề xuất','Theo từng khu đã chọn'] },
+];
+/*HET-NOI-DUNG*/
+</script>
+<script>
+(() => {
+  const KHOA = 'pisa-v72-lua-chon', $ = (s, g = document) => g.querySelector(s);
+  const e = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let L = {}; try { L = JSON.parse(localStorage.getItem(KHOA)) || {}; } catch {}
+  L.khu ??= {}; L.tt ??= {}; L.ghi ??= {}; L.luat ??= {}; L.cau ??= {};
+  const giu = () => { try { localStorage.setItem(KHOA, JSON.stringify(L)); } catch {} };
+  const ten = (k, m) => k.o[m]?.ten ? `${BAN[m]} · ${k.o[m].ten}` : BAN[m];
+  const duong = (o) => 'index.html#' + o.h;
+
+  const oHtml = (k, m) => { const o = k.o[m]; return `<div class="o ${m}" data-o="${m}">
+    <button class="o-anh" data-to aria-label="Xem to ${e(ten(k, m))}"><img alt="" loading="lazy" src="anh/${k.k}-${m}.webp"></button>
+    <div class="o-ten">${e(BAN[m])}<small>${e(o.ten || '')}</small></div>
+    <ul>${(o.u || []).map((t) => `<li class="u">${e(t)}</li>`).join('')}${(o.n || []).map((t) => `<li class="n">${e(t)}</li>`).join('')}</ul>
+    ${o.bam ? `<p class="o-bam">${o.bam}</p>` : ''}
+    <div class="o-chan"><button class="ss-nut nho nut-chon">Chọn</button><button class="ss-nut nho nut-tt">Chỉ lấy thao tác</button><a class="ss-nut nho" target="mockup" href="${e(duong(o))}">Mở</a></div></div>`; };
+
+  let nhom = '', nav = '';
+  $('#than').innerHTML = KHU.map((k) => {
+    const dau = k.nhom !== nhom ? `<h2 style="margin-top:32px">${e(k.nhom)}</h2>` : '';
+    nav += (k.nhom !== nhom ? `${nhom ? '<i></i>' : ''}<span>${e(k.nhom)}</span>` : '') + `<a href="#${k.k}" data-nav="${k.k}">${e(k.ten)}</a>`; nhom = k.nhom;
+    const ds = Object.keys(BAN).filter((m) => k.o[m]);
+    return `${dau}<section class="khu" data-k="${k.k}"><div class="khu-dau"><h3 id="${k.k}">${e(k.ten)}</h3><p>${e(k.hoi)}</p></div>
+      ${k.ly ? `<p class="khu-ly"><b>Đề xuất:</b> ${k.ly}</p>` : ''}
+      <div class="luoi" style="--so:${ds.length}">${ds.map((m) => oHtml(k, m)).join('')}</div>
+      <label class="khu-ghi">Ghi thêm <input data-ghi value="${e(L.ghi[k.k] || '')}"></label></section>`;
+  }).join('') +
+  `<section class="ket" id="doi-luat"><h2>Đổi luật</h2><table class="bang-l"><thead><tr><th style="width:15%">Chỗ</th><th>Luật nay</th><th>Đổi thành</th><th>Vì sao</th><th style="width:14%">Ảnh hưởng</th><th style="width:190px">Bạn chọn</th></tr></thead><tbody>
+    ${LUAT.map((l) => `<tr data-luat="${l.ma}"><td><b>${e(l.cho)}</b><br><a target="mockup" href="index.html#${e(l.h)}">Mở</a></td><td>${e(l.nay)}</td><td>${e(l.doi)}</td><td>${e(l.viSao)}</td><td>${e(l.ai)}</td><td><span class="hai"><button data-v="Đồng ý">Đồng ý</button><button data-v="Giữ luật cũ">Giữ cũ</button></span></td></tr>`).join('')}</tbody></table></section>
+  <section class="ket" id="cau"><h2>Câu cần bạn quyết</h2><table class="bang-l"><tbody>${CAU.map((c, i) => `<tr data-cau="${i}"><td><b>${e(c.hoi)}</b><br>${e(c.y || '')}</td><td style="width:44%"><span class="hai">${c.chon.map((v) => `<button data-v="${e(v)}">${e(v)}</button>`).join('')}</span></td></tr>`).join('')}</tbody></table></section>
+  <section class="ket" id="ket"><h2>Lựa chọn của tôi</h2><pre id="ket-chu"></pre><button class="ss-nut chinh" data-chep>Chép lựa chọn</button> <button class="ss-nut" id="xoa">Xoá hết</button></section>`;
+  $('#nav').innerHTML = nav + '<i></i><span>Cuối trang</span><a href="#doi-luat">Đổi luật</a><a href="#cau">Câu cần quyết</a><a href="#ket">Lựa chọn của tôi</a>';
+
+  /* ảnh chưa có (bản trong kho) thì nhúng khung sống, chỉ khi cuộn tới */
+  const nhin = new IntersectionObserver((ds) => ds.forEach((d) => { if (!d.isIntersecting) return; nhin.unobserve(d.target);
+    const f = document.createElement('iframe'), k = KHU.find((x) => x.k === d.target.closest('.khu').dataset.k), o = k.o[d.target.closest('.o').dataset.o];
+    f.src = duong(o) + '&gon=1'; f.tabIndex = -1; f.style.transform = `scale(${d.target.clientWidth / 1440})`; d.target.append(f); }), { rootMargin: '200px' });
+  document.querySelectorAll('.o-anh img').forEach((i) => { const hong = () => { const c = i.parentNode; i.remove(); nhin.observe(c); }; i.complete && !i.naturalWidth && i.getAttribute('src') ? hong() : i.addEventListener('error', hong, { once: true }); });
+
+  const chu = () => { const r = [];
+    KHU.forEach((k) => { const c = L.khu[k.k], t = L.tt[k.k], g = L.ghi[k.k]; if (!c && !t && !g) return;
+      r.push(`${k.nhom} · ${k.ten}: ${[c && ten(k, c), t && `thao tác lấy ${ten(k, t)}`, g && `ghi thêm: ${g}`].filter(Boolean).join('; ')}`); });
+    LUAT.forEach((l) => L.luat[l.ma] && r.push(`Đổi luật · ${l.cho}: ${L.luat[l.ma]}`));
+    CAU.forEach((c, i) => L.cau[i] && r.push(`${c.hoi} → ${L.cau[i]}`));
+    return r.join('\n'); };
+  const ve = () => { giu();
+    document.querySelectorAll('.khu').forEach((s) => s.querySelectorAll('.o').forEach((o) => { const c = L.khu[s.dataset.k] === o.dataset.o, t = L.tt[s.dataset.k] === o.dataset.o;
+      o.classList.toggle('chon', c); o.classList.toggle('tt', t); const n = $('.nut-chon', o), m = $('.nut-tt', o); n.textContent = c ? 'Đã chọn' : 'Chọn'; n.setAttribute('aria-pressed', c); m.setAttribute('aria-pressed', t); m.hidden = !L.khu[s.dataset.k] || c; m.style.display = m.hidden ? 'none' : ''; }));
+    document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('co', !!L.khu[a.dataset.nav]));
+    document.querySelectorAll('[data-luat] button').forEach((b) => b.setAttribute('aria-pressed', L.luat[b.closest('tr').dataset.luat] === b.dataset.v));
+    document.querySelectorAll('[data-cau] button').forEach((b) => b.setAttribute('aria-pressed', L.cau[b.closest('tr').dataset.cau] === b.dataset.v));
+    $('#dem').textContent = `Đã chọn ${KHU.filter((k) => L.khu[k.k]).length}/${KHU.length} khu`;
+    $('#ket-chu').textContent = chu() || 'Chưa chọn khu nào.'; };
+  const bat = (o, k, v) => { o[k] === v ? delete o[k] : o[k] = v; };
+
+  /* xem to: phím ← → đổi bản trong cùng khu */
+  let dang = null;
+  const veTo = () => { const { k, m } = dang, ds = Object.keys(BAN).filter((x) => k.o[x]), i = $(`.khu[data-k="${k.k}"] .o.${m} .o-anh img`);
+    $('.to-dau').innerHTML = `<b>${e(k.ten)}</b>${ds.map((x) => `<button class="ss-nut nho" data-xem="${x}" aria-pressed="${x === m}">${e(BAN[x])}</button>`).join('')}<div class="ss-day"><a class="ss-nut nho" target="mockup" href="${e(duong(k.o[m]))}">Mở</a><button class="ss-nut nho" data-dong>Đóng</button></div>`;
+    $('.to-than').innerHTML = i ? `<img alt="" src="${i.src}">` : `<iframe src="${e(duong(k.o[m]))}&gon=1"></iframe>`; };
+  const dong = () => { const v = dang; dang = null; $('#to').classList.remove('mo'); $('.to-than').innerHTML = ''; v?.ve?.focus(); };
+
+  document.addEventListener('click', (ev) => { const t = ev.target, k = KHU.find((x) => x.k === t.closest('.khu')?.dataset.k), m = t.closest('.o')?.dataset.o;
+    if (t.closest('[data-to]')) { dang = { k, m, ve: t.closest('[data-to]') }; $('#to').classList.add('mo'); veTo(); $('.to [data-dong]').focus(); }
+    else if (t.dataset.xem) { dang.m = t.dataset.xem; veTo(); }
+    else if (t.closest('[data-dong]')) dong();
+    else if (t.closest('.nut-chon')) { bat(L.khu, k.k, m); if (L.tt[k.k] === m || !L.khu[k.k]) delete L.tt[k.k]; ve(); }
+    else if (t.closest('.nut-tt')) { bat(L.tt, k.k, m); ve(); }
+    else if (t.closest('[data-luat] button')) { bat(L.luat, t.closest('tr').dataset.luat, t.dataset.v); ve(); }
+    else if (t.closest('[data-cau] button')) { bat(L.cau, t.closest('tr').dataset.cau, t.dataset.v); ve(); }
+    else if (t.id === 'chon-het') { KHU.forEach((x) => { L.khu[x.k] = 'x'; }); L.tt = {}; ve(); }
+    else if (t.id === 'xoa') { const cu = JSON.stringify(L); L = { khu: {}, tt: {}, ghi: {}, luat: {}, cau: {} }; document.querySelectorAll('[data-ghi]').forEach((i) => { i.value = ''; }); ve(); t.textContent = 'Hoàn tác'; t.id = 'lai'; t._cu = cu; }
+    else if (t.id === 'lai') { L = JSON.parse(t._cu); document.querySelectorAll('[data-ghi]').forEach((i) => { i.value = L.ghi[i.closest('.khu').dataset.k] || ''; }); t.id = 'xoa'; t.textContent = 'Xoá hết'; ve(); }
+    else if (t.closest('[data-chep]')) { const n = t.closest('[data-chep]'), s = chu(), xong = () => { n.textContent = 'Đã chép'; setTimeout(() => { n.textContent = 'Chép lựa chọn'; }, 1600); };
+      const tay = () => { const o = document.createElement('textarea'); o.value = s; document.body.append(o); o.select(); document.execCommand('copy'); o.remove(); xong(); };
+      navigator.clipboard ? navigator.clipboard.writeText(s).then(xong, tay) : tay(); }
+  });
+  document.addEventListener('input', (ev) => { if ('ghi' in ev.target.dataset) { L.ghi[ev.target.closest('.khu').dataset.k] = ev.target.value; if (!ev.target.value) delete L.ghi[ev.target.closest('.khu').dataset.k]; giu(); $('#ket-chu').textContent = chu() || 'Chưa chọn khu nào.'; } });
+  document.addEventListener('keydown', (ev) => { if (!dang) return; if (ev.key === 'Escape') return dong();
+    const d = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (!d) return; const ds = Object.keys(BAN).filter((x) => dang.k.o[x]); dang.m = ds[(ds.indexOf(dang.m) + d + ds.length) % ds.length]; veTo(); });
+  ve();
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+})();
+</script>
+</body>
+</html>
