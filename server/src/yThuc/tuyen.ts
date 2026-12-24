@@ -20,7 +20,7 @@ import { gioHanLo } from '../worklist/hanGio.ts';
 import {
   COORDINATION_KINDS, COORDINATION_REMOVE_REASON_LABEL, PERMISSIONS, addDaysIso, tuanLich, laViecTvvBaoPh, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, laMeetingCx, ngay, ngayTheoGioVN, nhanLoaiXuLy, nhanLyDoBo, tenViec,
   buocNgan, coPhieu, LENH_BI_THAY_SQL,
-  BAC_CO_MEETING, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN,
+  BAC_CO_MEETING, LOAI_BP_SQL, veGiBaoPh, fmtBand, VAI_GDCN, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, chiXemLopDen, lopDenXem, laTvvCuaEm, laVaiThat, lopDayDu, napTruocPhamVi, phanCongDangHoatDong, teachesClass, type Principal } from '../permissions.ts';
 import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -39,7 +39,7 @@ import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
 import { chaCuaLuot, type ChaSos } from './sosCha.ts';
-import { diemSosLuot } from './phoiHop.ts';
+import { DOI_TUONG_BO, daChonBuoc, diemSosLuot, type BuocXinBo } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
 import { chiTietCaseMo, viecTiepNguoi } from '../cases/caseLop.ts';
 import { viecBanGiao, type ViecBanGiao } from '../classes/banGiao.ts';
@@ -70,6 +70,7 @@ export type BuocTuyen = {
   /** L14 (mockup c1): nhãn của `noiDung` theo loại bước (Kết quả · Ghi chú · Lý do · Trả lời · Vi phạm) — chỉ gửi cùng `noiDung`; không có = "Nội dung". */
   nhanNd?: NhanNd;
   viec: ViecBuoc | null;
+  /** N434: không tính vào "Xong x/y" (bước Chọn bước phối hợp đã xong, bước bỏ chờ duyệt) · `may`: máy mở tuyến hộ (web ghi "Máy"). */ khongDem?: true; may?: true;
   /** S11 (mockup v35 c1, L14): trường riêng theo loại bước — web hiện ở phần ˅ (chỉ điều dòng chưa ghi). Cùng quyền đọc nội dung của bước; không có thì không gửi. */
   them?: TruongBuoc;
 };
@@ -81,6 +82,8 @@ export type TruongBuoc = {
   /** N314: kỹ năng phải học bị huỷ, không điểm ("L" + mã `huy_vang`). */
   huy?: { kn: string; ma: number }[];
   lichHop?: { ngayGio: string; doi: { tu: string | null; luc: string } | null };
+  /** N434: bước GVCN bỏ, đang chờ duyệt — thẻ Chờ duyệt · hạn duyệt · lý do · người gửi (web: Rút lại). */
+  choBo?: { yc: number; han: string | null; lyDo: string; xin: number };
 };
 export type Tuyen = {
   loai: LoaiTuyen; khoa: string; tieuDe: string;
@@ -142,7 +145,7 @@ const tenGop = (ten: readonly (string | null | undefined)[]): string | null => {
  */
 const coVai = tenBuocTuyen;
 /** PR-20b "tuyến đếm theo bước" + PTA 16/12: "Xong x/y" đếm bước người dùng THẤY — bước con trong dải cùng lúc (Bàn giao chung, từng môn: `cha` + `cungLuc`, gập dưới bước cha) không tính (cùng luật "n bước" ở KhoiTuyen). */
-const demBuoc = (ds: readonly Pick<BuocNoi, 'cha' | 'cungLuc' | 'trangThai'>[]) => { const h = ds.filter((b) => !(b.cha && b.cungLuc)); return { xong: h.filter((b) => b.trangThai === 'xong').length, tong: h.filter((b) => b.trangThai !== 'bo').length }; };   // PR-28 RC08: một hàm tên bước, chung với tiêu đề panel (shared/domain/tenBuoc.ts)
+const demBuoc = (ds: readonly Pick<BuocNoi, 'cha' | 'cungLuc' | 'trangThai' | 'khongDem'>[]) => { const h = ds.filter((b) => !(b.cha && b.cungLuc) && !b.khongDem); return { xong: h.filter((b) => b.trangThai === 'xong').length, tong: h.filter((b) => b.trangThai !== 'bo').length }; };   // PR-28 RC08: một hàm tên bước, chung với tiêu đề panel (shared/domain/tenBuoc.ts)
 type VaoBuoc = Partial<BuocNoi> & Pick<BuocNoi, 'khoa' | 'ten' | 'trangThai'> & { vaiTen?: string; themVai?: boolean };
 const buoc = ({ vaiTen, themVai, ...b }: VaoBuoc): BuocNoi =>
   ({ chiTiet: null, nguoi: null, ngay: null, han: null, cha: null, cungLuc: false, viec: null, ids: [], lam: [], pt: [], nd: null, ...b, ten: coVai(b.ten, vaiTen, themVai) });
@@ -481,14 +484,17 @@ const THU_TU_VIEC = (kind: string) => (laMeetingCx(kind) ? 100 : Math.max(0, (CO
 function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
   if (!ids.length) return [];
   const rows = db().prepare(
-    `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.status, x.performed_on, x.performed_by, x.note, x.created_at, x.updated_at, x.han_chon, x.pb_moc, x.phu_trach_id,
+    `SELECT x.id, x.attempt_id, x.kind, x.custom_name, x.status, x.performed_on, x.performed_by, x.note, x.created_at, x.updated_at, x.han_chon, x.pb_moc, x.phu_trach_id, x.preset,
             x.remove_reason_code, x.remove_reason_text, x.removed_at, x.removed_by, COALESCE(x.performer_name, pu.full_name) AS thuc_ten, ptu.full_name AS pt_ten,
             a.attempt_no, COALESCE(a.kind, 'mock') AS a_kind, (SELECT MAX(c.sos_level) FROM sos_cases c WHERE c.attempt_id = x.attempt_id) AS sos, ${emCot()},
             (SELECT json_array(vc.xong_luc, vc.xong_boi, vu.full_name) FROM viec_sos_cha vc LEFT JOIN users vu ON vu.id = vc.xong_boi WHERE vc.attempt_id = x.attempt_id AND vc.xong_luc IS NOT NULL) AS cha_xong,
             ${MP_JSON('mp.phoi_hop_id = x.id')} AS mp,
             ${BAO_PH_JSON('b.phoi_hop_id = x.id')} AS bp,
             CASE WHEN x.status = 'pending' THEN (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'bo_phoi_hop' AND y.trang_thai = 'cho' AND y.doi_tuong_id = x.id
-              AND (y.han_duyet IS NULL OR y.han_duyet >= ?2 OR date(y.tao_luc, '+7 hours') >= (SELECT value FROM demo_config WHERE key = '${KHOA_TU_DUYET}'))) END AS dn_bo
+              AND (y.han_duyet IS NULL OR y.han_duyet >= ?2 OR date(y.tao_luc, '+7 hours') >= (SELECT value FROM demo_config WHERE key = '${KHOA_TU_DUYET}'))) END AS dn_bo,
+            CASE WHEN x.kind = '${KIND_CHON_BUOC}' THEN (SELECT json_array(l.cu, l.moi, l.boi, lu.full_name, l.luc) FROM viec_giao_lan l LEFT JOIN users lu ON lu.id = l.boi
+              WHERE l.loai = 'sos' AND l.ref_id = x.attempt_id AND l.truong = 'chon_buoc' ORDER BY l.id DESC LIMIT 1) END AS lan_chon,
+            CASE WHEN x.kind = '${KIND_CHON_BUOC}' AND x.status = 'pending' THEN (SELECT json_array(y.id, y.han_duyet, y.nguoi_xin, y.du_lieu) FROM yeu_cau_duyet y WHERE y.loai = 'bo_buoc_sos' AND y.trang_thai = 'cho' AND y.doi_tuong_loai = '${DOI_TUONG_BO}' AND y.doi_tuong_id = x.id) END AS the
        FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id JOIN students s ON s.id = x.student_id LEFT JOIN users tv ON tv.id = s.consultant_user_id
        LEFT JOIN users pu ON pu.id = x.performed_by LEFT JOIN users ptu ON ptu.id = x.phu_trach_id
       WHERE x.attempt_id IN (SELECT value FROM json_each(?1))`,
@@ -510,7 +516,22 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
     const thayMt = (x: any) => x.status === 'removed' && x.remove_reason_code === 'system_thay_mt';   // N331: việc MT cũ vẫn là bước ✕ "Thay bởi MTn" (K8)
     const theoCha = (x: any) => x.status === 'removed' && x.remove_reason_code === 'system_theo_cha';   // N269 ①: khép theo việc chính — bước ✓
     const cx = r0.cha_xong ? JSON.parse(r0.cha_xong) as [string, number | null, string | null] : null;
-    const viec = luot.filter((x) => x.status !== 'removed' || luuTru(x) || thiGan(x) || huyHop(x) || thayMt(x) || theoCha(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
+    /* N434: dòng chọn = bước ĐẦU của tuyến — đang chờ GVCN chọn, hoặc đã xong (ai chọn · mấy bước · ngày). Lượt cũ không có. */
+    const chon = luot.find((x) => laChonBuoc(x.kind)), daMo = !!chon && daChonBuoc(luot);
+    const the = chon?.the ? JSON.parse(chon.the) as [number, string | null, number, string] : null;
+    const boCho = new Map((the ? JSON.parse(the[3]).buoc as BuocXinBo[] : []).map((b) => [b.id, b]));
+    const choBo = (x: any) => x.status === 'removed' && x.remove_reason_code === LY_DO_CHO_DUYET_BO;
+    if (chon && chon.status !== 'removed') {
+      const g = giuGvcn(chon), k = { khoa: `x${chon.id}`, ten: 'Chọn bước phối hợp' };
+      if (!daMo) t.buoc.push({ ...buoc({ ...k, trangThai: 'dang', nguoi: g.nguoi, ids: g.ids, vai: g.vai, han: hanPhoiHop(chon.kind, chon.created_at, chon.han_chon, null), viec: { loai: 'phoi_hop', id: chon.id } }), pt: chon.phu_trach_id ? [chon.phu_trach_id] : [] });
+      else {
+        const [cu, moi, boi, ten, luc] = chon.lan_chon ? JSON.parse(chon.lan_chon) as [string | null, string | null, number | null, string | null, string] : [null, null, null, null, chon.updated_at];
+        /* Tên bước có thể chứa " · " ("Meeting CX/GĐCN · HV") nên đếm theo bước của lượt, không cắt chuỗi. */
+        const n = (s: string | null) => luot.filter((x) => x.preset === 1 && !laChonBuoc(x.kind) && ` · ${s ?? ''} · `.includes(` · ${tenViec(x.kind, x.pb_moc ?? null)} · `)).length;
+        t.buoc.push(buoc({ ...k, trangThai: 'xong', chiTiet: chon.lan_chon ? `${n(moi)}/${n(moi) + n(cu)} bước` : null, nguoi: ten, ...(boi ? { ids: [boi], lam: [boi] } : { may: true }), ...moc(luc), khongDem: true }));
+      }
+    }
+    const viec = luot.filter((x) => !laChonBuoc(x.kind) || (x.status === 'removed' && !daMo)).filter((x) => x.status !== 'removed' || luuTru(x) || thiGan(x) || huyHop(x) || thayMt(x) || theoCha(x) || !String(x.remove_reason_code ?? '').startsWith('system'))
       .sort((a, b) => THU_TU_VIEC(a.kind) - THU_TU_VIEC(b.kind) || a.id - b.id);
     const song = viec.length > 1;
     for (const x of viec) {
@@ -525,6 +546,12 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
         for (const b of buocBaoPh(t, bpNguon, { khoa, ten: tenBp, tvvTen: r0.tvv_ten ?? null, dn: !!x.dn_bo })) t.buoc.push({ ...b, cungLuc: song });
         continue;
       }
+      if (choBo(x)) {   // N434: chờ Head / GĐCN duyệt bỏ — chưa chạy, không đếm
+        const b = boCho.get(x.id);
+        t.buoc.push(buoc({ khoa, ten: laViecTvvBaoPh(x.kind) ? tenBp : tenViec(x.kind, x.pb_moc ?? null), trangThai: 'tam_dung', chiTiet: DN_BO, cungLuc: song, khongDem: true, viec: { loai: 'phoi_hop', id: x.id },
+          ...(the && b ? { nguoi: b.nguoi?.ten ?? null, ids: b.nguoi ? [b.nguoi.id] : [], them: { choBo: { yc: the[0], han: the[1], lyDo: b.lyDo, xin: the[2] } } } : {}) }));
+        continue;
+      }
       const lam = x.status === 'done' ? (x.performed_by ? [x.performed_by] : giuGvcn(x).ids) : [];
       const vx: ViecBuoc = { loai: 'phoi_hop', id: x.id };
       const ptX: number[] = x.phu_trach_id ? [x.phu_trach_id] : [];
@@ -532,8 +559,10 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       /* N164 ① (chủ SP 08/12): dòng Meeting CX/GĐCN là KHUNG (tự xong theo Kết quả họp) — KHÔNG là bước (bấm mở nhầm panel việc con); chỉ hai bước thật Xếp lịch họp ·
          GĐCN/CX ghi kết quả họp (dưới), cùng lúc với các việc con khác. PH của em: panel Xếp lịch họp (`xemLienHePh`). */
       /* Rà #2779 P3-4 (N165 c): Meeting sinh sẵn "Đã bỏ" vì thi thật gần (không phần) → MỘT bước ✕ của dòng Meeting — mở panel để GVCN Khôi phục. */
-      if (thiGan(x)) {
-        t.buoc.push(buoc({ khoa, ten: tenB, trangThai: 'bo', chiTiet: `Đã bỏ · ${COORDINATION_REMOVE_REASON_LABEL.system_thi_gan}`, ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
+      /* N434: Meeting bị bỏ ngay lúc chọn bước cũng chưa có phần nào → cùng một bước ✕. */
+      const boTruocHop = laMeetingCx(x.kind) && x.status === 'removed' && !String(x.remove_reason_code ?? '').startsWith('system') && !ds(x.mp).length;
+      if (thiGan(x) || boTruocHop) {
+        t.buoc.push(buoc({ khoa, ten: boTruocHop ? ten : tenB, trangThai: 'bo', chiTiet: boTruocHop ? daBoVi(x.remove_reason_code, x.remove_reason_text) : `Đã bỏ · ${COORDINATION_REMOVE_REASON_LABEL.system_thi_gan}`, ...moc(x.removed_at), ...giuGvcn(x), cungLuc: song, viec: vx }));
         t.buoc.at(-1)!.pt = ptX;
         t.buoc.at(-1)!.docRieng = (p) => giuBuoc(p, t, t.buoc.find((b) => b.khoa === khoa)!) || theoDoiCon(p, t.cn, `phoi_hop:${x.id}`);
         continue;
@@ -966,7 +995,8 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
       coNoiDung: duoc, khongQuyen: co && !duoc, ...(duoc ? { noiDung: nd!, ...(nhanNd ? { nhanNd } : {}) } : {}), ...(them && doc ? { them } : {}) };   // S11: trường riêng cùng quyền đọc nội dung
   });
   const chinh = t.buoc.filter(khongPhaiCon);
-  const dang = chinh.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung');
+  const moHet = chinh.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung'), dangChay = moHet.filter((b) => !b.khongDem);
+  const dang = dangChay.length ? dangChay : moHet;   // N434: bước chờ duyệt bỏ không tính là bước đang chạy, trừ khi chỉ còn nó
   const cuaToi = dang.find((b) => b.ids.includes(p.userId));
   const dau = cuaToi ?? (dang.length === 1 ? dang[0] : null);
   const ketThuc = !chinh.some((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho');

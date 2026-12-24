@@ -245,12 +245,12 @@ export const HD_GV: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Phối hợp SOS', duong: CV },
       loiTat: ['ho-so-lop', 'ho-so-hv', 'p-phoi-hop'], cung: 'mở cùng bảng phối hợp.',
       khiCo: 'Lượt Mock có SOS của lớp GVCN chủ nhiệm chốt.',
-      buoc: ['Bấm <b>Phối hợp</b> ở dòng lớp.', 'Bấm <b>Xác nhận</b> ở dòng HV, ghi ngày và nội dung.', 'Bấm <b>Lưu</b>; không cần làm: <k>⋯</k> rồi <b>Bỏ việc…</b>.'],
+      buoc: ['HV mới lên SOS: bỏ tích bước không cần, ghi lý do, rồi bấm <b>Mở tuyến</b>.', 'Bấm <b>Xác nhận</b> ở dòng HV, ghi ngày và nội dung.', 'Bấm <b>Lưu</b>; không cần làm: <k>⋯</k> rồi <b>Bỏ việc…</b>.'],
       xong: 'Mọi HV của dòng đã xác nhận hoặc bỏ việc.',
-      han: 'Chỉ việc có hạn trong cấu hình Case & SOS.',
+      han: 'Chọn bước: hết ngày hôm sau, quá hạn máy mở đủ bước.',
       sai: 'Bấm <b>Hoàn tác</b> trong 10 giây; về sau <b>Sửa</b>.',
       khongDuoc: ['Head sửa được.'],
-      sau: 'Cùng lúc: BPXL xếp lịch họp, GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.',
+      sau: 'Bước bị bỏ chờ Head duyệt, bước còn lại chạy ngay.',
       tuKhac: ['phối hợp', 'sos', 'meeting', 'họp phụ huynh', 'coordination'],
     },
     {
@@ -660,7 +660,7 @@ export const HD_GV: HuongDan = {
       khongLam: [{ ten: 'Trao đổi với PH', cua: 'việc của TVV' }, { ten: 'Trao đổi với PH về kết quả Test', cua: 'việc của TVV' }, { ten: 'Kết quả họp', cua: 'việc của GĐCN / CX' }],
       muc: [
         { id: 'pp-xn', viec: 'phoi-hop-sos', ten: 'Phối hợp SOS',
-          buoc: ['Cột Học viên · Đã làm · Kết quả.', 'Bấm <b>Xác nhận</b> ở dòng HV, ghi nội dung, <b>Lưu</b>; cần đổi: <b>Sửa</b>.', 'Không cần làm: <b>Bỏ việc…</b> (ghi lý do).'] },
+          buoc: ['HV mới lên SOS: bỏ tích bước không cần, ghi lý do, rồi bấm <b>Mở tuyến</b>.', 'Cột Học viên · Đã làm · Kết quả.', 'Bấm <b>Xác nhận</b> ở dòng HV, ghi nội dung, <b>Lưu</b>; cần đổi: <b>Sửa</b>.', 'Không cần làm: <b>Bỏ việc…</b> (ghi lý do).'] },
       ],
     },
     {

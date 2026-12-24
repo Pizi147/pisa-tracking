@@ -38,11 +38,12 @@ import { hanHoiTinhHinh, suaCauHoiDuoc, suaTinhHinh } from '../yThuc/tinhHinh.ts
 import { giuViecQl, leadTvvCua, tvvConVai } from './viecTvv.ts';
 import { nguoiGiuYThuc, nhanCoQuyetBac, trangThaiYThuc } from '../yThuc/trangThai.ts';
 import { nguoiLucHan } from '../cases/lucHan.ts';
+import { CHON_DA_MO } from '../cases/sosState.ts';
 import type { WorkItem } from './mywork.ts';
 import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, nguoiNhanTuDong } from './nguoiNhan.ts';
 import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
-import { BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, tenBaoPh, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, tenMon, tuanLich, TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
+import { LY_DO_CHO_DUYET_BO, laChonBuoc, BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, tenBaoPh, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, tenMon, tuanLich, TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
 import { BANG_KHUNG, CN_KHUNG, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
 import { dongMacDinh } from './dongMacDinh.ts';
 import { chuCuaLan, lanCuaViecXong, quyenMoTaLan, suaMoTaLan } from '../yThuc/xuLy.ts';
@@ -1734,6 +1735,7 @@ export type KhoiGiaoViec = {
   /** TL-1 / GV-2: Trao đổi với PH "Chờ GV sửa" — hạn tạm dừng, giao diện không tô quá hạn (`quaHanBaoPh`). */
   tamDung: boolean;
   /** N362 mục 7: bước Phối hợp SOS này có Đề nghị bỏ đang chờ Head — hạn đang lùi (`dungHan`). */ choBo?: true;
+  /** N434: việc này là "Chọn bước phối hợp" → lượt của nó; web mở panel việc chính, không mở panel việc con. */ chonBuoc?: number;
   /** TL-2: hạn đang có do MÁY tính lại khi hết "Chờ GV sửa" (dòng hạn cuối `mac_dinh` = 2, còn đúng hạn chọn) — không hiện như "đã chỉnh". */
   hanTinhLai: boolean;
   theoDoi: (Nguoi & { nguon: Nguon; vai: VaiTheoDoi | null })[]; toiTheoDoi: boolean; coTheDoiNguoi: boolean; coTheSuaTheoDoi: boolean; hoanTacDuoc: boolean;
@@ -1982,7 +1984,8 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   const qLan = lanXong ? quyenMoTaLan(p, lanXong) : null;
   const phBo = v.mo && h.chon ? (loai === 'phoi_hop' ? id : loai === 'bao_ph' || loai === 'meeting' ? r.phoi_hop_id ?? null : null) : null;   // Đề nghị bỏ luôn đặt hạn chọn → việc khác không thêm câu
   return {
-    ...(phBo != null && deNghiBoCua([phBo]).has(phBo) ? { choBo: true as const } : {}),
+    ...((phBo != null && deNghiBoCua([phBo]).has(phBo)) || (loai === 'phoi_hop' && r.status === 'removed' && r.remove_reason_code === LY_DO_CHO_DUYET_BO) ? { choBo: true as const } : {}),   // + N434: bước chờ duyệt bỏ
+    ...(loai === 'phoi_hop' && laChonBuoc(r.kind) ? { chonBuoc: r.attempt_id as number } : {}),
     moTaTuDong,
     tep: tepCuaNhieu(`gv_${loai}`, [id]).get(id) ?? [],
     /* N187: chữ GV ghi trong Mô tả lập sẵn (tên + mô tả vi phạm) — web đoán ngôn ngữ trên phần này để hiện nút Dịch (cả đoạn có khung chữ Việt của máy). */
@@ -2116,7 +2119,7 @@ function sinhPhanMeetingMoi(ds: readonly { id: number; phan: string }[], student
 
 /** N295 ⑩: họp vi phạm vừa sinh → người giữ mỗi phần MỘT tin "Việc mới" (một người giữ cả hai: một tin, mở phần Xếp lịch), trừ người bấm; không tên bậc (PR-C). Họp bị bỏ thì tin chưa
  *  đọc ẩn lúc đọc chuông (`TIN_HOP_DA_BO`), mở lại tự hiện. Khoá có giờ tạo: id phần đã xoá được dùng lại. */
-function baoHopMoi(ds: readonly { id: number; phan: string; u: number | null }[], studentId: number, cn: number | null): void {
+export function baoHopMoi(ds: readonly { id: number; phan: string; u: number | null }[], studentId: number, cn: number | null): void {
   if (laNangCap()) return;
   const hv = db().prepare('SELECT full_name AS ten, consultant_user_id AS tvv FROM students WHERE id = ?').get(studentId) as { ten: string; tvv: number | null };
   const boi = nguoiLam(), luc = nowIso(), nhom = new Map<number, { id: number; phan: string }[]>();
@@ -2509,7 +2512,7 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
     veToi(`SELECT 'phoi_hop', x.id, x.student_id, x.phu_trach_id, x.giao_boi, NULL, x.han_chon, NULL, x.attempt_id, NULL, NULL, x.kind, x.custom_name, NULL, x.pb_moc, x.created_at, NULL, NULL, NULL, NULL, NULL
          FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id
         WHERE x.phu_trach_id = ? AND x.status = 'pending'
-          AND x.kind != 'talk_family' AND a.status != 'cancelled' AND COALESCE(a.kind, 'mock') = 'mock' AND NOT ${LUOT_SAU_THI_SQL('a')}`, 'x'),   // BAOPH-0: nguồn TVV ở viec_bao_ph
+          AND x.kind != 'talk_family' AND NOT ${CHON_DA_MO('x')} AND a.status != 'cancelled' AND COALESCE(a.kind, 'mock') = 'mock' AND NOT ${LUOT_SAU_THI_SQL('a')}`, 'x'),   // BAOPH-0: nguồn TVV ở viec_bao_ph
     /* BAOPH-0 (4.6): Xử lý vi phạm giao cho tôi (N278 ②: bỏ Đã thực hiện) (chỉ mục một phần `idx_viec_xu_ly_giao` / `idx_dm_giao`) — hạn + còn việc theo `trangThaiYThuc` ở dưới. */
     veToi(`SELECT 'xu_ly', x.id, x.student_id, x.phu_trach_id, x.giao_boi, NULL, x.han_chon, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, x.tao_luc, NULL, NULL, NULL, NULL, NULL
          FROM viec_xu_ly x WHERE x.phu_trach_id = ? AND x.trang_thai = 'mo'`, 'x'),

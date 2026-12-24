@@ -93,6 +93,7 @@ export type TrangThaiBuoc = 'xong' | 'dang' | 'cho' | 'bo' | 'tam_dung';
 export type BuocTuyen = {
   khoa: string; ten: string; trangThai: TrangThaiBuoc; chiTiet: string | null; nguoi: string | null; laToi: boolean;
   ngay: string | null; han: string | null; /** N326: giờ của hạn. */ gio?: string | null; cha: string | null; cungLuc: boolean; coNoiDung: boolean; khongQuyen: boolean; noiDung?: string;
+  /** N434: không tính vào "Xong a/b". */ khongDem?: true;
   /** L14 (mockup c1): nhãn của `noiDung` theo loại bước — khớp `NhanNd` ở máy chủ; không có = "Nội dung". */
   nhanNd?: 'ket_qua' | 'ghi_chu' | 'ly_do' | 'tra_loi' | 'vi_pham';
   /** Việc lưu sẵn của bước (máy chủ `ViecBuoc`) — TUYEN-3: panel Đang theo dõi mở nội dung việc đang ở. N152: `xem` = chỉ xem qua tuyến này (panel chỉ đọc). */
@@ -104,6 +105,7 @@ export type BuocTuyen = {
     /** N314: kỹ năng bị huỷ — chữ qua `chuBiHuy`. */
     huy?: { kn: string; ma: number }[];
     lichHop?: { ngayGio: string; doi: { tu: string | null; luc: string } | null };
+    /** N434: bước GVCN bỏ lúc mở tuyến, chờ duyệt — thẻ · hạn duyệt · lý do · người gửi. */ choBo?: { yc: number; han: string | null; lyDo: string; xin: number };
   };
 };
 export type Tuyen = {
@@ -136,6 +138,7 @@ export type ChaSos = {
   /** PR SOS-chính: chi nhánh HV · người theo dõi · việc con tay · quyền thêm việc con. */
   branchId?: number | null; theoDoi?: { id: number; ten: string | null }[];
   viecCon?: { id: number; ten: string; nguoi: string | null; han: string | null; tienDo: string }[]; quanViecCon?: boolean;
+  /** N434: lượt chưa chọn bước — id dòng "Chọn bước phối hợp". */ viecChon?: number | null;
 };
 
 /** TUYEN-0 `tomTat` — chuỗi chấm một tuyến (bảng nhiều em, hồ sơ). */

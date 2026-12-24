@@ -44,6 +44,7 @@ import { PanelTraLai } from './PanelTraLai.tsx';
 import type { CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
 import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
 import { KhoiTuyen, MoViecBuoc, soBuocConMo } from '../yThuc/KhoiTuyen.tsx';
+import { KhoiChonBuoc, useChonBuoc } from '../yThuc/KhoiChonBuoc.tsx';
 import { BangPhoiHop, FormBo, TheDeNghiBo, khoiPhucDuoc, nhanBo } from '../yThuc/BangPhoiHop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
@@ -333,7 +334,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, onTaiLa
       return <PanelPhoiHop key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     case 'phoi_hop_sos':
       /* N91: dòng việc chính "SOS · {HV}" (GVCN hết việc con) → panel Tuyến của lượt (việc chính + mọi việc con). */
-      if (it.key.startsWith('sos_cha:')) return <PanelViecChinhSos key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
+      if (it.key.startsWith('sos_cha:') || (it.phoiHop?.kind === 'chon_buoc_sos' && it.attemptId)) return <PanelViecChinhSos key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
       return <PanelPhoiHop key={it.key} it={it} onDong={onDong} onDaLam={doi} onTiep={onTiep} />;
     /* GV-2 (B2, mockup v22 G8): Xếp lịch họp (BPXL) · Kết quả meeting (CX) — panel Meeting ba phần. */
     case 'meeting_xep_lich': case 'meeting_ket_qua':
@@ -467,18 +468,21 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
  */
 function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam?: () => void; onTiep?: (() => void) | null }) {
   const hn = useNgayNghiepVu().homNay ?? '';
-  const { data, error, reload } = useApi<Tuyen>(`/tuyen/phoi_hop/${soCuaKhoa(it.key)}`, [it.key]);
+  const luot = it.key.startsWith('sos_cha:') ? soCuaKhoa(it.key) : it.attemptId;   // N434: mở từ việc con "Chọn bước phối hợp" → cùng panel này
+  const { data, error, reload } = useApi<Tuyen>(`/tuyen/phoi_hop/${luot}`, [luot]);
   const [ban, setBan] = useState<ChaSos | null>(null);
   useEffect(() => setBan(null), [data]);
   const cha = ban ?? data?.cha ?? null;
+  /* N434: lượt chưa mở tuyến → khối chọn bước thay khối Tuyến; mở xong `/tuyen` tải lại, panel tại chỗ thành việc chính như thường. */
+  const chon = useChonBuoc(cha?.viecChon ?? null);
   /* PTA 09/12 (#2801): mở từ dòng đã tải / Đang theo dõi / link việc con mà lượt không còn việc chính (N134: mọi việc con hệ thống bỏ khi điểm / mức SOS đổi)
      → nói lý do tại chỗ + làm mới Công việc để dòng cũ biến mất. */
   const hetCha = !!data && !data.cha;
   useEffect(() => { if (hetCha) invalidate('/my-work'); }, [hetCha]);
   /* XM #2660 (mockup v33 e3): người không sửa được việc chính (TVV, GV môn…) — chân "Chỉ xem · {GVCN}, Head, GĐCN hoặc QT làm" (máy chủ `chaSua` chặn; PR-38c: + GĐCN, QT theo N253 ②). */
-  const chiXem = !!cha && !cha.coTheSua;
+  const chiXem = !!cha && !cha.coTheSua && !chon.data?.duocChon;
   /* N251: việc chính đã bị dừng (N134 — mức SOS đổi) → trạng thái ở chân, Tuyến của lượt vẫn đủ. */
-  const chan = chanViec({ onDong, onTiep, xem: hetCha ? t('Đã dừng · SOS đã đổi') : chiXem ? t('Chỉ xem · {ai}, Head, GĐCN hoặc QT làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' }) : null });
+  const chan = chanViec({ onDong, onTiep, luong: cha?.viecChon ? <></> : undefined /* nút chính là "Mở tuyến" */, xem: hetCha ? t('Đã dừng · SOS đã đổi') : chiXem ? t('Chỉ xem · {ai}, Head, GĐCN hoặc QT làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' }) : null });
   /* L17 (mockup v35 c1): tiêu đề = chip "SOS n" + "MTn – Tên HV" (tên là link hồ sơ); dòng phụ lớp · tuần thi (bỏ MTn đã lên tiêu đề).
      Mở ngoài Công việc (Đang theo dõi, Case, việc con) dòng không mang số MT / SOS / tuần → lấy từ việc chính máy chủ trả (`cha`). */
   const soMt = it.attemptNo ?? cha?.attemptNo ?? null, mucSos = it.sos ?? cha?.sos ?? null;
@@ -491,7 +495,8 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
       <span>{mt && `${mt} – `}{hvId != null ? <Link className="text-slate-100 no-underline hover:underline" to={duongHoSoHocVien(hvId)}>{tenHv}</Link> : tenHv}</span></>,
   };
   const duong = (x: string) => `/phoi-hop-sos/luot/${cha?.attemptId}/viec-chinh/${x}`;
-  const sau = (c: ChaSos) => { setBan(c); invalidate('/my-work'); return khoiCuaCha(c); };
+  /* N434: Mở lại / Hoàn tác mở lại lượt chưa chọn bước → Tuyến đọc lại (dòng chọn đổi trạng thái). */
+  const sau = (c: ChaSos) => { if (c.viecChon !== cha?.viecChon) invalidate('/tuyen'); setBan(c); invalidate('/my-work'); return khoiCuaCha(c); };
   const thaoTac: ThaoTacKhoi = {
     suaHan: async (g, han, gio) => sau(await api.post<ChaSos>(duong('han'), { han, hanCu: g.hanChon, gio, gioCu: g.gio ?? null })),
     /* K2-21: Hoàn thành → dòng "SOS · HV" đổi ngay (✓ như việc vừa làm); mở lại / Hoàn tác → `BaoDoiViec` (moLai) bỏ dấu dòng. */
@@ -511,10 +516,10 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   };
   return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={dauSos} onDong={onDong} chan={chan}
-      quyChe={{ chu: t('Hoàn thành việc chính không đóng việc con.') }}>
+      quyChe={cha?.viecChon ? undefined : { chu: t('Hoàn thành việc chính không đóng việc con.') }}>
       <div className="pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} />
-          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} thaoTac={thaoTac} chaLoai="sos" tuyen={data} tenHv={tenHv || undefined} />
+          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} thaoTac={thaoTac} chaLoai="sos" tuyen={data} chon={cha.viecChon ? <KhoiChonBuoc c={chon} tuyen={data} /> : undefined} tenHv={tenHv || undefined} />
             : <KhuonThan tuyen={<TuyenViec g={null} tuyen={data} anCha anCase />} />}
       </div>
     </KhungPanel>
@@ -524,13 +529,13 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
 const khoiCuaCha = (c: ChaSos): KhoiGv => ({
   loai: 'phoi_hop', id: c.attemptId, tieuDe: c.ten, studentId: c.studentId, mo: c.trangThai === 'mo', branchId: c.branchId ?? null,
   phuTrach: c.phuTrach ? [c.phuTrach] : [], macDinh: c.phuTrachLuat ? [c.phuTrachLuat] : [], duocGiao: !!c.phuTrachTay, giaoBoi: null, giaoLuc: null,
-  han: c.han, gio: c.gio ?? null, hanMacDinh: c.hanMacDinh, hanChon: c.hanChon, coTheSuaHan: c.coTheSua,
+  han: c.han, gio: c.gio ?? null, hanMacDinh: c.hanMacDinh, hanChon: c.hanChon, coTheSuaHan: c.coTheSua && !c.viecChon,
   theoDoi: (c.theoDoi ?? []).map((x) => ({ ...x, nguon: 'tay', vai: null })), toiTheoDoi: false, coTheDoiNguoi: !!c.coTheDoiPhuTrach, coTheSuaTheoDoi: c.coTheSua,
   hoanTacDuoc: !!c.coTheDoiPhuTrach, moTa: c.moTa && !c.moTaTuDong ? { noiDung: c.moTa, suaBoi: null, suaLuc: '' } : null, moTaTuDong: c.moTaTuDong ? c.moTa : null,
-  coTheSuaMoTa: c.coTheSua, coTheSuaKetQua: c.coTheSua, viecCon: c.viecCon ?? [], quanViecCon: !!c.quanViecCon,
+  coTheSuaMoTa: c.coTheSua, coTheSuaKetQua: c.coTheSua, viecCon: c.viecCon ?? [], quanViecCon: !!c.quanViecCon && !c.viecChon,
   lichSu: c.lichSu.map((l) => ({ ...l, truong: l.truong === 'hoan_thanh' ? 'xong' : l.truong, cuTen: l.cuTen ?? l.ten ?? null, moiTen: l.moiTen ?? l.ten ?? null })),
   /* XM #2660 (e3): không sửa được → không vẽ nút Đang làm (chỉ còn dấu Hoàn thành khi đã xong). */
-  hoanThanh: c.coTheSua || c.trangThai !== 'mo' ? { xong: c.trangThai !== 'mo', coThe: c.coTheSua } : null, conMo: c.conMo,   // N273 c2: tự xong cũng "Mở lại" được
+  hoanThanh: !c.viecChon && (c.coTheSua || c.trangThai !== 'mo') ? { xong: c.trangThai !== 'mo', coThe: c.coTheSua } : null, conMo: c.conMo,   // N273 c2: tự xong cũng "Mở lại" được
   ketQua: c.ketQua ?? null,
 });
 
@@ -684,9 +689,11 @@ function PanelPhoiHop({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: (
     /* PR-38c: hạn ở khối Phụ trách · Hạn chỉ xem (`xemCua`) — không lặp chip ở dòng phụ. */
     ngCanh: <><Link className="ten-ho-so" to={`/hoc-vien/lop/${it.classId}?tab=y-thuc&sub=phoi-hop`}>{it.classCode}</Link>{` · ${tvv ? t('{n} HV cần báo', { n }) : t('{n} HV cần làm', { n })}`}</>,
   });
+  /* N434: việc chọn bước mở từ hồ sơ / link chuông (dòng không mang lượt) → cùng panel việc chính như ở Công việc. */
+  if (gv.g?.chonBuoc) return <PanelViecChinhSos it={{ ...it, attemptId: gv.g.chonBuoc }} onDong={onDong} onDaLam={onDaLam} onTiep={onTiep} />;
   if (mot) return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={ten} dau={dau} onDong={onDong} quyChe={data?.rows.some((r) => r.canAct && !r.summary.complete) ? qc : null}
-      chan={chanViec({ onDong, onTiep, xem: viec1?.a.status === 'removed' ? t('Đã bỏ') : gv.g && !gv.g.hoanThanh?.coThe ? chiXemAi(gv.g) : null })}>
+      chan={chanViec({ onDong, onTiep, xem: viec1?.a.status === 'removed' ? (gv.g?.choBo ? t('Chờ Head duyệt bỏ') : t('Đã bỏ')) : gv.g && !gv.g.hoanThanh?.coThe ? chiXemAi(gv.g) : null })}>
       <div className="pt-4">
         {gv.g ? <ThanViec gv={gv} tuyen={tuyenCon.data} onDaDoi={onDaLam} tenHv={it.studentName || undefined}
           rieng={<>

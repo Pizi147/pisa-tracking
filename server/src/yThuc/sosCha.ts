@@ -8,7 +8,7 @@
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
  */
 import { DS_JSON, datXetConSos, db, tx } from '../db.ts';
-import { PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, hanSos, issueLabel } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC, hanPhoiHop, hanSos, issueLabel } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, type Principal } from '../permissions.ts';
 import type { ViecTiepNguoi } from '../cases/caseLop.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -19,11 +19,12 @@ import { datGioHan, gioHan, gioHanLo, gioMoiCua, hanKemGio } from '../worklist/h
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { giuQuanYThuc, quanYThucNho } from './access.ts';
 import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
-import { CHO_DOI_PA, PA_DE_CHON, UNCONFIRMED_PRESET } from '../cases/sosState.ts';
+import { CHO_DOI_PA, CHON_DA_MO, CHUA_CHON, PA_DE_CHON, SOS_LUC, UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { CHI_NHANH_EM } from './baoPhTvv.ts';
-import { moTaSosTuDong } from './phoiHop.ts';
+import { hoiDong, moTaSosTuDong } from './phoiHop.ts';
 import { LEN_TAY_SQL } from './tuyen.ts';
-import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
+import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
+import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { kiemNguoiNhanLo, laCxThuan, thuSuaXong, vaiHeadQt } from '../worklist/giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type VaiMacDinh } from '../worklist/theoDoiMacDinh.ts';
 
@@ -44,6 +45,7 @@ export type ChaSos = {
   /** Chủ SP 03/12 (dòng "2/4" ↔ Tuyến "Xong 6/6"): tổng việc con — CÙNG `CON_TONG` với dòng Công việc (`dongChaCongViec`); đầu Tuyến SOS đọc số này. */
   conTong: number;
   /** CV-M2b (PTA 02/12): khối Kết quả / ghi chú (`viec_ket_qua` loai 'sos') — GVCN / Head ghi (`coTheSua`), lưu qua `PUT /giao-viec/sos/:id/chu`. */
+  /** N434: chưa mở tuyến → id dòng chọn bước (hạn việc chính đọc và ghi ở dòng đó). */ viecChon?: number;
   ketQua: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null;
   /** `ten`: tên người thêm / bỏ ở dòng `theo_doi`. */
   lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string; ten?: string | null }[];
@@ -76,8 +78,10 @@ const THAY = 'thay:';
 const SOS_LUOT = `(SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn'
   AND EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = cs.attempt_id AND sc.skill = cs.skill AND sc.band IS NOT NULL))`;
 const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND (x.status != 'removed' OR COALESCE(x.remove_reason_code, '') NOT LIKE 'system%' OR x.remove_reason_code = 'system_theo_cha'))`;   // N269 ①: khép theo việc chính vẫn là việc của lượt
+/** N434: lượt chưa mở tuyến mà dòng chọn đóng theo Lưu trữ HV — việc chính coi như tự xong, HV học lại thì Mở lại được. */
+const CHON_LUU_TRU = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.kind = '${KIND_CHON_BUOC}' AND x.status = 'removed' AND x.remove_reason_code = 'system_luu_tru' AND NOT ${CHON_DA_MO('x')})`;
 /** N331 (Đợt 11): lượt mà việc con đều đã "Thay bởi MTn" vẫn mở được việc chính, đủ nội dung (K8). Tách riêng: `LUOT_CO_VIEC_SONG` nằm trong view `v_sos_cha_dem`. */
-const LUOT_XEM_DUOC = `(${LUOT_CO_VIEC_SONG} OR EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.remove_reason_code = 'system_thay_mt'))`;
+const LUOT_XEM_DUOC = `(${LUOT_CO_VIEC_SONG} OR EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.remove_reason_code = 'system_thay_mt') OR ${CHON_LUU_TRU})`;
 const CON_MO = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?2)))
   + (SELECT COUNT(*) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = a.id AND v.trang_thai = 'mo')
   + (SELECT COUNT(*) FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE x.attempt_id = a.id AND x.status != 'removed' AND mp.trang_thai = 'mo')
@@ -187,6 +191,13 @@ export function tomChaSosCuaHv(studentId: number): { attemptId: number; attemptN
 const anDiemMoTa = (p: Principal | undefined, sid: number, moTa: string | null): string | null =>
   moTa && p && !can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { studentId: sid }) ? moTa.split('\n').filter((d) => !/^- (?:Overall|Kỳ vọng tiếp theo)\b/.test(d)).join('\n') : moTa;
 
+/** N434: lượt chưa mở tuyến → việc chính mang hạn của việc chọn và theo GVCN lớp đang học (không theo lớp của lượt). */
+const theoViecChon = (r: any): void => {
+  if (!r.chua_chon) return;
+  const [id, luc, han] = JSON.parse(r.chua_chon) as [number, string, string | null];
+  Object.assign(r, { viec_chon: id, md: hanPhoiHop(KIND_CHON_BUOC, luc, null), han_chon: han, roi: null });
+};
+
 export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?: boolean; boMoTa?: boolean } = {}): Map<number, ChaSos> {
   const out = new Map<number, ChaSos>();
   if (!ids.length) return out;
@@ -198,7 +209,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
             (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS tuan_thi,
             (SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active'
                 AND ta.effective_from <= ?3 AND (ta.effective_to IS NULL OR ta.effective_to >= ?3) WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC, ta.id LIMIT 1) AS gvcn,
-            (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc,
+            ${SOS_LUC} AS sos_luc, ${CHUA_CHON} AS chua_chon, ${CHON_LUU_TRU} AS chon_luu_tru,
             ${ROI_GOC} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = a.class_id) AS cn_goc,   -- N219 A3: HV rời lớp của lượt → người lớp đó giữ
             (SELECT value FROM demo_config WHERE key = '${KHOA_QUA_HAN_CHUNG}') AS moc_b,   -- PR-B (rà #2505 (2)): việc chính xong trước mốc giữ hạn cũ (+ 5)
             ${CON_MO} AS con_mo, ${CON_TONG} AS con_tong, vc.han_chon, vc.xong_luc, vc.ly_do, vc.phu_trach_id AS pt_tay, xu.full_name AS xong_ten, mt.noi_dung AS mo_ta, kq.noi_dung AS kq, kq.sua_luc AS kq_luc, ku.full_name AS kq_ten,
@@ -222,7 +233,8 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
         AND ${LUOT_XEM_DUOC}`,
   ).all(JSON.stringify([...new Set(ids)]), JSON.stringify(KHONG_VIEC_GVCN_SOS), homNay) as any[];
   const tuDong = o.boMoTa ? new Map<number, string>() : moTaSosTuDong(rows.filter((r) => r.mo_ta == null).map((r) => r.id as number));   // `boMoTa`: nơi chỉ đọc người theo dõi (danh sách Đang theo dõi) — bỏ ~6 câu
-  const giuGoc = nguoiGiuCha(rows.map((r) => ({ id: r.id, sid: r.sid, han: r.han_chon ?? hanSos(r.sos_luc), roi: r.roi, cnGoc: r.cn_goc })), homNay);
+  for (const r of rows) theoViecChon(r);
+  const giuGoc = nguoiGiuCha(rows.map((r) => ({ id: r.id, sid: r.sid, han: r.han_chon ?? r.md ?? hanSos(r.sos_luc), roi: r.roi, cnGoc: r.cn_goc })), homNay);
   const gvcnLop = new Map(rows.map((r) => [r.id as number, r.gvcn as number | null]));   // GVCN lớp hôm nay (trước khi thay bằng người giữ)
   for (const r of rows) r.gvcn = giuGoc.get(r.id) ?? r.gvcn;   // người giữ việc chính: lớp gốc (em rời trước hạn / quá hạn) → GVCN hôm nay → Head
   /* N258 (chủ SP 16/12, sửa N253 ①): người theo dõi mặc định việc chính SOS = GVCN · Head CN · GĐCN (bỏ GV khác trong lớp + L04a), trừ người phụ trách — tên đọc chung câu tên phụ trách (0 câu thêm).
@@ -234,11 +246,11 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
     const luat = (r.gvcn ?? headCua(r.cn)) as number | null;
     const pt = (r.pt_tay ?? luat) as number | null;   // N273 c19: Head đổi người phụ trách → người đó, không thì theo luật
     const ketThuc = r.xong_luc ?? null;
-    const md = hanSos(r.sos_luc, !!ketThuc && (r.moc_b == null || (!!r.moc_b && String(ketThuc).slice(0, 10) < String(r.moc_b).slice(0, 10))));
+    const md = r.md ?? hanSos(r.sos_luc, !!ketThuc && (r.moc_b == null || (!!r.moc_b && String(ketThuc).slice(0, 10) < String(r.moc_b).slice(0, 10))));
     const lichSu = (JSON.parse(r.lan ?? '[]') as any[]).filter((l) => l && l.luc).sort((x, y) => String(x.luc).localeCompare(String(y.luc)));
     /* N273 c2 · c9: tự xong / thay bởi lượt mới đọc từ dòng dữ liệu (trigger `TRIGGER_SOS_CHA`, `khepLuotCu`) — không suy từ số việc con. */
     const tuDongKhep = r.ly_do === LY_DO_TU_XONG_SOS || String(r.ly_do ?? '').startsWith(THAY);
-    const trangThai = r.xong_luc ? (tuDongKhep ? 'tu_xong' : 'xong') : 'mo';
+    const trangThai = r.xong_luc ? (tuDongKhep ? 'tu_xong' : 'xong') : r.chon_luu_tru ? 'tu_xong' : 'mo';
     /* N219 A3 mục 2: người giữ lớp gốc. N253 ② · N203: CX thuần chỉ XEM việc chính (quyền Ý thức gộp từ CX không thành người sửa) — cùng luật `giuChinh` ở giaoViec. */
     const coTheSua = !!p && ((quanYThucNho(p, r.sid) && !laCxThuan(p, r.cn ?? null)) || giuQuanYThuc(p, r.sid, giuGoc.get(r.id)) || (r.pt_tay != null && r.pt_tay === p.userId));
     const td: ChaSos['theoDoi'] = JSON.parse(r.td ?? '[]');
@@ -251,6 +263,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
       phuTrachTay: r.pt_tay != null, phuTrachLuat: luat ? { id: luat, ten: tenCua.get(luat) ?? null } : null, coTheDoiPhuTrach: !!p && vaiHeadQt(p, r.cn ?? null),
       moTa: r.mo_ta ?? anDiemMoTa(p, r.sid, tuDong.get(r.id) ?? null), moTaTuDong: r.mo_ta == null, conMo: r.con_mo, conTong: Math.max(r.con_tong ?? 0, r.con_mo), coTheSua, lichSu,
       branchId: r.cn ?? null, theoDoi: td, macDinh: (mdCua.get(r.id) ?? []).map((x) => x.u), viecCon: (JSON.parse(r.vcon ?? '[]') as ChaSos['viecCon']).map((c) => ({ ...c, gio: gioHan('van_hanh', c.id, c.han) })), ...(o.kemCase ? { cases: (JSON.parse(r.cs ?? '[]') as any[]).filter(Boolean).map(caseLuot) } : {}), quanViecCon: coTheSua,
+      ...(r.viec_chon ? { viecChon: r.viec_chon as number } : {}),
       ketQua: r.kq != null ? { noiDung: r.kq, suaBoi: r.kq_ten ?? null, suaLuc: r.kq_luc ?? null } : null,
     });
   }
@@ -377,6 +390,7 @@ export function suaMoTaCha(p: Principal, attemptId: number, body: { moTa?: unkno
 /** GVCN bấm hạn việc chính để gia hạn (`han` null = về mặc định) — KHÔNG dời hạn việc con. So-và-đổi theo `hanCu`. */
 export function suaHanCha(p: Principal, attemptId: number, body: { han?: unknown; hanCu?: unknown; gio?: unknown; gioCu?: unknown }): ChaSos {
   const c = chaSua(p, attemptId);
+  if (c.viecChon) throw conflict('Mở tuyến trước rồi mới đổi được hạn.');   // N434: hạn chọn bước cố định, dời được thì máy không bao giờ tự mở
   const han = body.han == null || body.han === '' ? null : String(body.han);
   if (han !== null && !isIsoDate(han)) throw badRequest('Hạn không hợp lệ (YYYY-MM-DD).');
   const hanCu = body.hanCu == null || body.hanCu === '' ? null : String(body.hanCu);
@@ -393,6 +407,37 @@ export function suaHanCha(p: Principal, attemptId: number, body: { han?: unknown
   return chaCuaLuot([attemptId], p).get(attemptId)!;
 }
 
+/** N434: HV đang học, lượt chưa huỷ, lộ trình chưa đóng — điều kiện mở lại bước / dòng chọn đã đóng theo HV hay lượt. */
+export function kiemHocLai(attemptId: number): void {
+  if (!db().prepare(`SELECT 1 FROM assessment_attempts a JOIN students s ON s.id = a.student_id LEFT JOIN learning_cycles cy ON cy.id = a.cycle_id
+      WHERE a.id = ? AND a.status != 'cancelled' AND ${HV_DANG_HOC_SQL('s')} AND COALESCE(cy.status, 'active') NOT IN ('completed', 'abandoned')`).get(attemptId)) {
+    throw conflict('HV chưa học lại hoặc lượt Test đã đóng, chưa khôi phục được bước này.');
+  }
+}
+const LOAI_MO_LAI_CHON = 'mo_lai_chon';
+/** N434: dòng chọn của lượt CHƯA mở tuyến bị máy đóng vì MT mới thay / Lưu trữ HV. */
+const chonBiDong = (attemptId: number): { id: number } | undefined => db().prepare(`SELECT x.id FROM sos_coordination_actions x WHERE x.attempt_id = ? AND x.kind = '${KIND_CHON_BUOC}' AND x.status = 'removed'
+    AND x.remove_reason_code IN ('system_thay_mt', 'system_luu_tru') AND NOT ${CHON_DA_MO('x')}`).get(attemptId) as { id: number } | undefined;
+/** Mở lại việc chính của lượt chưa mở tuyến: dòng chọn về đang chờ, hạn từ hôm nay. Chụp để Hoàn tác trên toast trả đúng "Thay bởi MTn" / đóng theo Lưu trữ. */
+function moLaiChon(p: Principal, c: ChaSos, chon: { id: number }): ChaSos {
+  const id = c.attemptId;
+  kiemHocLai(id);
+  tx(() => {
+    const g = new GhiDao(db());
+    g.sua('viec_sos_cha', 'attempt_id = ?', id);
+    g.sua('sos_coordination_actions', 'id = ?', chon.id);
+    g.theoDoi('viec_giao_lan', "loai = 'sos' AND ref_id = ?", [id], () => {
+      hoiDong(chon.id, nowIso());
+      db().prepare('UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = ?').run(id);
+      ghiLanSos(id, 'mo_lai', null, null, p.userId);
+    });
+    luuGhiDao(db(), { loai: LOAI_MO_LAI_CHON, bang: 'assessment_attempts', id, nguoi: p.userId, ghi: g });
+    baoSuaCha(c, p, 'mở lại');
+    writeAudit({ actorUserId: p.userId, action: 'sos_cha.mo_lai', entityType: 'assessment_attempt', entityId: id, entityLabel: c.ten, after: { chonBuoc: chon.id } });
+  });
+  return chaCuaLuot([id], p).get(id)!;
+}
+
 /**
  * GVCN bấm Hoàn thành việc chính bất cứ lúc nào (việc con còn mở giữ nguyên — N86) · `hoanTac` = mở lại.
  * PR-10 (K2-02): `nhanh` = Hoàn tác ngay trên toast — về nguyên trạng (hạn giữ, không chuông); không có = "Mở lại" (dời hạn đã qua + chuông; việc con giữ nguyên — N273 c8).
@@ -403,6 +448,20 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
   const boXong = lai && body.nhanh !== true;
   /* N273 c2: việc tự xong (hết việc con / lượt mới thay) cũng Mở lại được — mở đến lần đổi việc con kế tiếp (trigger). */
   if (lai ? c.trangThai === 'mo' : c.trangThai !== 'mo') throw conflict(lai ? 'Việc chính chưa Hoàn thành — không có gì để hoàn tác.' : 'Việc chính đã Hoàn thành.');
+  const chon = lai ? chonBiDong(attemptId) : undefined;
+  if (chon) return moLaiChon(p, c, chon);
+  /* N434: chưa mở tuyến mà Hoàn thành = bỏ mọi bước không ai duyệt. */
+  if (!lai && db().prepare(`SELECT 1 FROM sos_coordination_actions c WHERE c.attempt_id = ?1 AND c.kind = ?2 AND c.status = 'pending'
+      AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions b WHERE b.attempt_id = ?1 AND b.preset = 1 AND b.kind != ?2)`).get(attemptId, KIND_CHON_BUOC)) {
+    const g = body.nhanh === true ? timGhiDao(db(), LOAI_MO_LAI_CHON, 'assessment_attempts', attemptId) : null;
+    if (!g || g.nguoi !== p.userId) throw conflict('Chọn bước phối hợp rồi bấm "Mở tuyến" trước.');
+    tx(() => {
+      daoLai(db(), g, p.userId);
+      thuSuaXong({ loai: 'sos', id: attemptId, tieuDe: c.ten } as any, p, 'mở lại');
+      writeAudit({ actorUserId: p.userId, action: 'sos_cha.hoan_tac_mo_lai', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten });
+    });
+    return chaCuaLuot([attemptId], p).get(attemptId)!;
+  }
   /* N295 ⑲: Hoàn tác "Mở lại" — lần mở lại vừa dời hạn (dòng hạn ngay sau dòng mở) thì trả hạn cũ. */
   const [lanHan, lanMo] = !lai && body.nhanh === true
     ? db().prepare(`SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? ORDER BY id DESC LIMIT 2`).all(attemptId) as any[] : [];
@@ -420,7 +479,7 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
     else if (!lai) db().prepare(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_theo_cha', remove_reason_text = NULL, removed_by = ?2, removed_at = ?3, updated_at = ?3
         WHERE attempt_id = ?1 AND status = 'pending' AND kind NOT IN (SELECT value FROM json_each(?4)) AND (phu_trach_id = ?2 OR (phu_trach_id IS NULL AND ?5))
           AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.loai = 'bo_phoi_hop' AND y.trang_thai = 'cho' AND y.doi_tuong_id = sos_coordination_actions.id)`)
-      .run(attemptId, p.userId, luc, JSON.stringify(KHONG_VIEC_GVCN_SOS), c.phuTrach?.id === p.userId ? 1 : 0);
+      .run(attemptId, p.userId, luc, JSON.stringify([...KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC]) /* N434: dòng chọn chờ duyệt đóng theo thẻ */, c.phuTrach?.id === p.userId ? 1 : 0);
     /* Chủ SP 09/12 trưa: bỏ hoàn thành — hạn đã qua → hôm nay + 3 (như `suaHanCha`) · chuông người theo dõi. */
     if (boXong && c.han && c.han < demoToday()) {
       const moi = addDays(demoToday(), 3);
@@ -563,12 +622,13 @@ export function dongChaCongViec(classIds: readonly number[], caCoConGvcn = false
   /** YT-3 (mockup v30 b4): mức SOS của lượt (`case_signals.sos_level` — cùng mức chip hồ sơ) · tổng việc con · thứ Hai tuần thi. CÙNG câu (câu con), 0 câu thêm. */ sos: number | null; conTong: number; tuanThi: string | null;
   /** N219 A3: em đang học lớp trong tập (`dang`) · ngày rời lớp của lượt + chi nhánh lớp đó (`nguoiGiuCha`). */ dang: boolean; roi: string | null; cnGoc: number | null;
   /** N273 c19: người Head đổi phụ trách (null = theo luật). */ phuTrachId: number | null;
+  /** N434: dòng chọn bước của lượt chưa mở tuyến. */ viecChon: number | null;
   /** N295 ⑳: lần đổi trạng thái cuối là người mở lại. */ moTay: boolean }[] {
   if (!classIds.length) return [];
   const gioHan = gioHanLo();
   return (db().prepare(
     `SELECT a.id, a.attempt_no, a.student_id AS sid, s.full_name AS ten, COALESCE(e.class_id, a.class_id) AS class_id, e.class_id IS NOT NULL AS dang, vc.han_chon, vc.phu_trach_id, vc.attempt_id IS NOT NULL AND ${MO_TAY_SOS} AS mo_tay,
-            ${ROI_GOC} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = a.class_id) AS cn_goc, (SELECT MIN(x.created_at) FROM sos_coordination_actions x WHERE x.attempt_id = a.id) AS sos_luc, ${CON_MO} AS con_mo,
+            ${ROI_GOC} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = a.class_id) AS cn_goc, ${SOS_LUC} AS sos_luc, ${CHUA_CHON} AS chua_chon, ${CON_MO} AS con_mo,
             ${CON_TONG} AS con_tong, ${SOS_LUOT} AS sos,
             (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS tuan_thi
        FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.archived_at IS NULL
@@ -582,8 +642,8 @@ export function dongChaCongViec(classIds: readonly number[], caCoConGvcn = false
       GROUP BY a.id`,   // một lượt một dòng (HV hai ghi danh đang học trong tập lớp)
   ).all(JSON.stringify([...new Set(classIds)]), JSON.stringify(KHONG_VIEC_GVCN_SOS), caCoConGvcn ? 1 : 0) as any[])
     .filter((r) => r.con_mo > 0 || r.mo_tay)   // N295 ⑳: người đã tự mở lại (việc con xong hết) → việc chính vẫn là việc của người phụ trách
-    .map((r) => ({ attemptId: r.id, attemptNo: r.attempt_no, studentId: r.sid, sos: r.sos ?? null, conTong: Math.max(r.con_tong ?? 0, r.con_mo), tuanThi: r.tuan_thi ?? null, ten: r.ten, classId: r.class_id, conMo: r.con_mo,
-      han: r.han_chon ?? hanSos(r.sos_luc), gio: gioHan('sos', r.id, r.han_chon ?? hanSos(r.sos_luc)), hanChon: r.han_chon ?? null, dang: !!r.dang, roi: r.roi ?? null, cnGoc: r.cn_goc ?? null, phuTrachId: r.phu_trach_id ?? null, moTay: !!r.mo_tay }));
+    .map((r) => (theoViecChon(r), { attemptId: r.id, viecChon: (r.viec_chon ?? null) as number | null, attemptNo: r.attempt_no, studentId: r.sid, sos: r.sos ?? null, conTong: Math.max(r.con_tong ?? 0, r.con_mo), tuanThi: r.tuan_thi ?? null, ten: r.ten, classId: r.class_id, conMo: r.con_mo,
+      han: r.han_chon ?? r.md ?? hanSos(r.sos_luc), gio: gioHan('sos', r.id, r.han_chon ?? r.md ?? hanSos(r.sos_luc)), hanChon: r.han_chon ?? null, dang: !!r.dang, roi: r.roi ?? null, cnGoc: r.cn_goc ?? null, phuTrachId: r.phu_trach_id ?? null, moTay: !!r.mo_tay }));
 }
 /** N295 ⑳: lần đổi trạng thái cuối của việc chính SOS là Mở lại (tay / "Để mở"). */
 const MO_TAY_SOS = `COALESCE((SELECT l.truong = 'mo_lai' FROM viec_giao_lan l WHERE l.loai = 'sos' AND l.ref_id = a.id AND l.truong IN ('xong', 'tu_xong_con', 'thay', 'mo_lai') ORDER BY l.id DESC LIMIT 1), 0)`;
