@@ -102,4 +102,6 @@ Nhánh `claude/dot-25c-cong-viec-chuong`, chạy trên cloud.
 
 25a và 25c chạy cùng lúc trên cloud, 25b ở máy. Ba phần không chung tệp mã. Nhánh `giao-dien-dong-bo` có chạm nhẹ `CasePanel.tsx`: ai vào main trước thì bên kia kéo main.
 
-Sau khi ba PR vào main: PTA bấm lại đúng các ca trên, thêm phần lượt đầu chưa thử (tin góc màn, thư nhắc, đổi người cột W2, lượt trộn ba loại, vai CX, sang ngày thật).
+25d (dòng "n HV" ở Công việc, N409) chạy sau khi 25c vào main: `ke-hoach-25d.md`.
+
+Sau khi các PR vào main: PTA bấm lại đúng các ca trên, thêm phần lượt đầu chưa thử (tin góc màn, thư nhắc, đổi người cột W2, lượt trộn ba loại, vai CX, sang ngày thật).
