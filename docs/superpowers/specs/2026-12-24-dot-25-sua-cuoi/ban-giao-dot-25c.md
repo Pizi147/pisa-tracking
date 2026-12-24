@@ -117,7 +117,7 @@ Báo PTA: tệp khởi chạy impeccable trong plugin có xuống dòng kiểu W
 
 ## Cần chủ SP quyết
 
-- **c7:** số ở đầu mục Quá hạn của Admin nay có thể lớn hơn "n quá hạn" ở đầu trang, vì N234 không cộng dòng theo dõi vào số việc. Đề xuất: giữ như vậy, vì dòng theo dõi không phải việc Admin phải làm.
+Không còn. Đã chốt 24/12, c7: số ở mục Quá hạn của Admin có thể lớn hơn "n quá hạn" ở đầu trang, vì N234 không cộng dòng theo dõi. Chủ SP: "Giữ hai số như vậy".
 
 ## Cần PTA thử trên bản chép
 
