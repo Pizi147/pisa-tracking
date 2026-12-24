@@ -58,11 +58,14 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     bang(d.hanDuyetMacDinh('giu_pa_gv', tu), cong(tu, 3), 'PA khác quy chế giữ hạn riêng');
   }));
 
-  check('Dot10-1d · họp: chỉ Xếp lịch họp của vi phạm 3 ngày; Kết quả họp và họp SOS như cũ', () => thu(() => {
+  check('Dot10-1d · họp: việc tạo trước mốc N430 — chỉ Xếp lịch họp của vi phạm 3 ngày; Kết quả họp và họp SOS như cũ', () => thu(() => {
     const { homNay, tu } = lenBan();
     const cu = (phan: string) => d.hanPhanMeeting(phan, tu, false);
-    bang([d.hanPhanMeeting('xep_lich', homNay, true), d.hanPhanMeeting('xep_lich', tu, true)], [cong(homNay, 4), cong(tu, 2)], 'Xếp lịch họp vi phạm');
-    bang([d.hanPhanMeeting('ket_qua', tu, true), cu('xep_lich')], [cu('ket_qua'), cong(tu, 4)], 'họp khác');
+    d.datMocHanBpxl(() => cong(tu, 1));   // N430: từ mốc này Xếp lịch họp = Chủ nhật tuần giao (HB-6, HB-7)
+    try {
+      bang([d.hanPhanMeeting('xep_lich', homNay, true), d.hanPhanMeeting('xep_lich', tu, true)], [cong(homNay, 4), cong(tu, 2)], 'Xếp lịch họp vi phạm');
+      bang([d.hanPhanMeeting('ket_qua', tu, true), cu('xep_lich')], [cu('ket_qua'), cong(tu, 4)], 'họp khác');
+    } finally { d.datMocHanBpxl(() => dm.getConfig(d.KHOA_HAN_BPXL)); }
   }));
 
   check('Dot10-1e · Phối hợp SOS: việc chính 5 → 7, việc con vẫn 5; cửa sổ đọc phủ hạn dài nhất', () => thu(() => {

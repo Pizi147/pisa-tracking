@@ -3,7 +3,8 @@
  * (`gvcn` hoặc kỹ năng), áp các dòng đổi, đếm cho hai bảng tổng hợp, mốc xem tạm / hạn bàn giao. Máy chủ và web dùng chung (một nguồn).
  */
 import { hanTai } from './hanMacDinh.ts';
-import { hanChuNhat, hanTruocTuanVao } from './baoPhTvv.ts';
+import { hanTruocTuanVao } from './baoPhTvv.ts';
+import { hanChuNhat } from './display.ts';
 import { hanTheoNgay } from './cases.ts';
 import { CHUONG_TRINH_KHONG_CHIA_MON, kyNangPhuTrach } from './normal.ts';
 import { gopChonSau409, kiemPhanCong, moRongPhanCong, oPhanCong, type LoiPhanCong, type OPhanCong, type SlotPhanCong } from './phanCong.ts';

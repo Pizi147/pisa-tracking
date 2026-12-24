@@ -17,7 +17,7 @@ import { KHOA_PR_N271 } from '../migrate/prN271.ts';
 import { KHOA_PR_N273_TUYEN } from '../migrate/prN273Tuyen.ts';
 import { KHOA_BAOPH0 } from '../migrate/prBaoPh0.ts';
 import { KHOA_PR_VAN_HANH, dienNhomKhoiDau } from '../migrate/prVanHanh.ts';
-import { KHOA_HAN_MEETING, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_TRA_LAI_MOC, KHOA_YT3 } from '../../../shared/domain/index.ts';
+import { KHOA_HAN_BPXL, KHOA_HAN_MEETING, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_TRA_LAI_MOC, KHOA_YT3 } from '../../../shared/domain/index.ts';
 import { KHOA_CHU_CASE_LOP_MOI } from '../migrate/prChuCaseLopMoi.ts';
 import { KHOA_N219_HAN_HOC_TIEP } from '../migrate/prN219HocTiep.ts';
 import { KHOA_N134 } from '../migrate/prN134.ts';
@@ -154,6 +154,7 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_QUA_HAN_CHUNG, '', now);
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_YT3, '', now);   // YT-3: DB mới — mọi việc Phối hợp xong mang khoá việc con   // PR-B: DB mới — không việc cũ để dời hạn ('' = không mốc lên bản)
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_HAN_MEETING, '', now);   // PR-63: DB mới — mọi phần Meeting theo hạn Case & SOS
+  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_HAN_BPXL, '', now);   // N430: DB mới — mọi Xếp lịch họp hạn Chủ nhật tuần giao
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_CHU_CASE_LOP_MOI, '', now);   // rà soát 03/12 (N83): DB mới — chủ Case theo luật mới từ đầu, không đổi chủ một lần
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N134, '', now);   // N134: DB mới — lượt chốt SOS theo luật đủ điểm từ đầu
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_N182, '', now);   // N182: DB mới — không sinh Case trên lộ trình đã đóng từ đầu

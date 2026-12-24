@@ -122,7 +122,6 @@ export const EN_QUAN_TRI_V2 = {
   "ngày việc sinh": "the day the task starts",
   "ngày lên SOS": "the day SOS starts",
   "Test, SOS, sau họp, Tình hình học tập. Chuyển lớp: Chủ nhật trước tuần HV vào lớp.": "Tests, SOS, after meetings, Learning updates. Class moves: the Sunday before the student joins the class.",
-  "Họp SOS sửa ở Case & SOS.": "SOS meetings are set in Case & SOS.",
   "{ten}: số nguyên từ {a} đến {b}": (b) => `${b.ten}: whole number ${b.a}–${b.b}`,
   "Đã lưu hạn {viec}": (b) => `Saved deadline: ${b.viec}`,
   "Các tab của Quản trị hệ thống ở hàng này.": 'The System admin tabs are in this row.',

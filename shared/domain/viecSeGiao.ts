@@ -1,5 +1,6 @@
 import { coPhieu, hanBanGiaoLenh, canLopDich, type HuongLenh } from './chuyenLop.ts';
-import { hanChuNhat, hanTruocTuanVao } from './baoPhTvv.ts';
+import { hanTruocTuanVao } from './baoPhTvv.ts';
+import { hanChuNhat } from './display.ts';
 import { mondayOfDate } from './week.ts';
 
 /**

@@ -2,6 +2,7 @@
  * PHÉP KIỂM N430 (chủ SP 24/12) — hạn việc máy tạo cho BPXL = Chủ nhật của tuần giao việc, ít nhất 3 ngày (`hanChuNhat`).
  *  · HB-1…HB-4: Nhận thông tin · Chuyển lớp (lúc ra lệnh, HV thêm / rời / đổi tuần, hạn tự chọn, hộp xem trước).
  *  · HB-5: Nhận thông tin · Đổi GV.
+ *  · HB-6…HB-9: Xếp lịch họp (SOS, vi phạm), mốc lên bản.
  * Hạn của vai khác giữ N333: Trao đổi với PH và Bàn giao vẫn theo Chủ nhật trước tuần vào.
  */
 
@@ -17,6 +18,13 @@ export async function runHanBpxlTests(t: { check: any; assert: any; conn: any; P
   const llt: any = await import('../classes/luatLoTrinh.ts');
   const tr: any = await import('../classes/transition.ts');
   const pc: any = await import('../classes/phanCongGv.ts');
+  const gvc: any = await import('../worklist/giaoViec.ts');
+  const mw: any = await import('../worklist/mywork.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts');
+  const viol: any = await import('../yThuc/violations.ts');
+  const xu: any = await import('../yThuc/xuLy.ts');
+  const { migrate } = await import('../migrate.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
   console.log('\nN430 — hạn việc của BPXL');
   const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -160,5 +168,64 @@ export async function runHanBpxlTests(t: { check: any; assert: any; conn: any; P
     bang([hanNt(l), y.hop], [['2027-01-05'], [['', '2027-01-17'], ['BPXL', '2027-01-05']]], 'T7 thêm cặp');
     pc.hoanTacLuu(QL, { lo: y.lo }); xoaNho();
     bang(hanNt(l), ['2027-01-05'], 'cặp thứ hai rời');
+  }));
+
+  /* ------------------------------------------------------------------ Việc 3 · Xếp lịch họp */
+  const datMoc = (v: string) => { dm.setConfig(d.KHOA_HAN_BPXL, v); xoaNho(); };
+  check('HB-6 · Xếp lịch họp tạo T2 → CN: bảy hạn như bảng Luật, SOS và vi phạm bằng nhau; Kết quả họp không đổi', thu(() => {
+    datMoc('');
+    bang(LUAT.map(([n]) => [d.hanPhanMeeting('xep_lich', n, false), d.hanPhanMeeting('xep_lich', n, true)]), LUAT.map(([, h]) => [h, h]), 'bảy ngày');
+    bang([false, true].map((v) => d.hanPhanMeeting('ket_qua', T4, v)), ['2027-01-03', '2027-01-03'], 'Kết quả họp: 5 ngày theo Case & SOS');
+    bang([false, true].map((v) => d.hanPhanMeeting('ket_qua', T6, v)), ['2027-01-05', '2027-01-05'], 'Kết quả họp tạo T6');
+  }));
+  check('HB-7 · mốc 28/12: tạo 27/12 giữ hạn cũ (SOS theo Case & SOS, vi phạm theo Hạn mặc định), tạo 28/12 theo luật mới', thu(() => {
+    datMoc(T2);
+    const cu = (n: number) => d.addDaysIso('2026-12-27', n - 1);
+    bang([d.hanPhanMeeting('xep_lich', '2026-12-27', false), d.hanPhanMeeting('xep_lich', '2026-12-27', true)], [cu(5), cu(d.hanTai('xep_lich_vi_pham', '2026-12-27').ngay)], 'trước mốc');
+    bang([d.hanPhanMeeting('xep_lich', T2, false), d.hanPhanMeeting('xep_lich', T2, true)], ['2027-01-03', '2027-01-03'], 'từ mốc');
+  }));
+  check('HB-8 · migrate hai lần: một khoá, giữ giá trị lần đầu; không bảng nào khác đổi', () => {
+    const bangs = nhieu(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT GLOB 'sqlite_*' AND name != 'demo_config' ORDER BY name`).map((r) => r.name as string);
+    const chup = () => JSON.stringify([bangs.map((b) => mot(`SELECT COUNT(*) n FROM "${b}"`).n), nhieu('SELECT * FROM viec_nhan_tin ORDER BY id'), nhieu('SELECT * FROM meeting_phan ORDER BY id'),
+      nhieu(`SELECT key, value FROM demo_config WHERE key NOT IN (?, 'case_engine_migrated_at') ORDER BY key`, d.KHOA_HAN_BPXL)]);   // khoá thứ hai: dấu giờ migrate vốn ghi lại mỗi lần
+    const khoa = () => nhieu('SELECT value FROM demo_config WHERE key = ?', d.KHOA_HAN_BPXL).map((r) => r.value);
+    const cu = mot('SELECT value v FROM demo_config WHERE key = ?', d.KHOA_HAN_BPXL)?.v, ngayCu = dm.getConfig('demo_date');
+    bang(cu, '', 'DB mới: không mốc');
+    migrate();   // các bước khác đã chạy: nền so sánh
+    try {
+      conn.prepare('DELETE FROM demo_config WHERE key = ?').run(d.KHOA_HAN_BPXL);
+      ngay(T2); const nen = chup();
+      migrate(); xoaNho();
+      bang(khoa(), [T2], 'lần đầu = ngày lên bản');
+      assert(chup() === nen, 'migrate đổi dữ liệu khác');
+      dm.setConfig('demo_date', T6); xoaNho(); migrate();
+      bang(khoa(), [T2], 'lần hai giữ');
+    } finally { datMoc(cu); ngay(ngayCu); }
+  });
+  check('HB-9 · cùng một phần Xếp lịch họp: /my-work, panel, Đang theo dõi, tuyến cùng một hạn (SOS của BPXL, vi phạm giao cho Head), trước và sau mốc', thu(() => {
+    const homNay = dm.demoToday(), t6 = d.addDaysIso(d.mondayOfDate(homNay), 4), luc = `${t6}T03:00:00.000Z`;
+    const sos = mot(`SELECT mp.id, x.attempt_id khoa FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE mp.phan = 'xep_lich' AND mp.trang_thai = 'mo' AND mp.han_chon IS NULL AND x.attempt_id IS NOT NULL AND x.status = 'pending' AND mp.nguoi_luat IS NOT NULL ORDER BY mp.id LIMIT 1`);
+    assert(sos, 'seed: cần Xếp lịch họp SOS đang mở');
+    const sid = mot(`SELECT e.student_id s FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN students s ON s.id = e.student_id AND s.status = 'active' WHERE c.code = 'MB FT 101' AND e.status = 'active'
+      AND NOT EXISTS (SELECT 1 FROM discipline_measures m WHERE m.student_id = e.student_id) ORDER BY 1 LIMIT 1`).s as number;
+    const vp = viol.recordViolation(P.subjectTeacher, { studentId: sid, category: 'homework', ten: 'Không làm bài HB', occurredOn: d.addDaysIso(homNay, -1) }).violation.id; xoaNho();
+    xu.khaiBac(P.coreTeacher, sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' }); xoaNho();
+    const lan = xu.xacNhanXuLy(P.coreTeacher, sid, { violationIds: [vp], performedOn: homNay, performerName: null, note: 'Nhắc nhở và hẹn họp phụ huynh' }).id as number; xoaNho();
+    const vi = mot(`SELECT id FROM meeting_phan WHERE xu_ly_id = ? AND phan = 'xep_lich'`, lan);
+    conn.prepare('UPDATE meeting_phan SET phu_trach_id = ? WHERE id = ?').run(P.mbManager.userId, vi.id);
+    for (const [ai, id, loai, khoa] of [['SOS', sos.id, 'phoi_hop', sos.khoa], ['vi phạm', vi.id, 'vi_pham', lan]] as const) {
+      conn.prepare('UPDATE meeting_phan SET tao_luc = ? WHERE id = ?').run(luc, id);
+      conn.prepare(`INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('meeting', ?, ?, 'tay', ?, ?)`).run(id, P.admin.userId, P.admin.userId, luc);
+      const giu = mot('SELECT COALESCE(phu_trach_id, nguoi_luat) u FROM meeting_phan WHERE id = ?', id).u as number;
+      const cu = d.addDaysIso(t6, (ai === 'SOS' ? 5 : d.hanTai('xep_lich_vi_pham', t6).ngay) - 1);
+      for (const [moc, dung] of [['', d.addDaysIso(t6, 3)], [d.addDaysIso(t6, 1), cu]] as const) {
+        datMoc(moc);
+        const doc = (fn: () => any) => { xoaNho(); return fn(); };
+        bang([doc(() => mw.myWork(loadPrincipal(giu), {}).items.find((x: any) => x.key === `meeting_xep_lich:${id}`)?.due),
+          doc(() => gvc.xemGiaoViec(P.admin, 'meeting', id).han),
+          doc(() => gvc.viecTheoDoi(P.admin).nhom.flatMap((g: any) => [...g.mo, ...g.vuaXong]).find((x: any) => x.loai === 'meeting' && x.refId === id)?.han),
+          doc(() => tuyen.dungTuyen(P.admin, { loai, khoa: String(khoa) }).buoc.find((b: any) => b.viec?.loai === 'meeting' && b.viec.id === id)?.han)], [dung, dung, dung, dung], `${ai} · mốc "${moc}"`);
+      }
+    }
   }));
 }
