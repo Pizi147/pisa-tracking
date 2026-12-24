@@ -136,3 +136,10 @@ export function chuanHoaDan(chu: string): string {
     return dauTang(tang) + r;
   }).join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
 }
+
+/** Ghép hai câu: đúng một dấu chấm ở giữa, câu đầu có sẵn dấu chấm hay không đều được. */
+export const noiCau = (a: string, b: string): string => `${a.replace(/\.\s*$/, '')}. ${b}`;
+
+/** Chữ trong vòng ảnh khi chưa có ảnh: chữ đầu của hai từ cuối ("Lê Thu Hà" → TH). Phần trong ngoặc ("(bạn)") không phải tên. */
+export const chuDauTen = (ten: string | null | undefined): string =>
+  ((ten ?? '').replace(/\([^)]*\)/g, ' ').trim() || '?').split(/\s+/).slice(-2).map((w) => [...w][0]).join('').toUpperCase();

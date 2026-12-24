@@ -4,10 +4,10 @@
  * Đổi lịch thì sửa CẢ hằng số này lẫn `netlify.toml` (phép kiểm so hai chỗ).
  *
  * Việc trong thư = "Của tôi" của trang Công việc, đếm bằng CHÍNH `donViDem` của badge — số quá hạn trong thư bằng số trên web. Chỉ có tên việc, HV, lớp, hạn:
- * tiêu đề việc PA mang cả nội dung PA nên chỉ lấy phần trước " · ". Log chỉ có số đếm và mã người.
+ * tiêu đề việc PA mang cả nội dung PA nên không đưa vào thư. Log chỉ có số đếm và mã người.
  */
 import { db, isInitialised } from '../db.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, gioNay } from '../demoConfig.ts';
 import { cauHinhThu, diaChiWeb } from '../moiTruong.ts';
 import { can, loadPrincipal } from '../permissions.ts';
 import { EMAIL_SUFFIX } from '../platform/accounts.ts';
@@ -17,10 +17,12 @@ import { guiThu, khungThu, type Thu } from '../platform/guiThu.ts';
 import { trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addDays, nowIso } from '../util.ts';
 import { NHOM_VIEC_TVV, myWork, type WorkItem } from '../worklist/mywork.ts';
+import { tenNhomNhac } from '../../../shared/domain/chuong.ts';
 import { ngayNgan } from '../../../shared/domain/display.ts';
+import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { laChaSos, laViecChamCheo, tachViec } from '../../../shared/domain/gopViec.ts';
 import { PERMISSIONS } from '../../../shared/domain/people.ts';
-import { donViDem, laDuyetHanVh, laTheoDoiBc } from '../../../shared/domain/tongQuan.ts';
+import { donViDem, laDuyetHanVh, laTheoDoiBc, tenNganViec } from '../../../shared/domain/tongQuan.ts';
 import { mondayOfDate } from '../../../shared/domain/week.ts';
 
 export const LICH_THU_NHAC = '*/5 0 * * 1';
@@ -30,7 +32,7 @@ const HAN_LUOT_MS = 20_000;
 const GUI_CUNG_LUC = 5;
 const TOI_DA_DONG = 15;
 
-export type DongThu = { ten: string; o: string; due: string | null };
+export type DongThu = { ten: string; o: string; due: string | null; /** N326: giờ của hạn — chỉ để chia nhóm và xếp, không in vào thư. */ gio?: string | null };
 type HaiNhom<T> = { quaHan: T[]; tuanNay: T[] };
 
 /** Dòng "Của tôi" của web → dòng trong thư, đúng đơn vị đếm của badge. Bỏ việc web không tính là việc phải làm (chấm chéo chung, duyệt hạn, dòng theo dõi). */
@@ -38,26 +40,30 @@ export function dongThu(dong: readonly WorkItem[]): DongThu[] {
   return dong.filter((d) => d.mine && !laViecChamCheo(d) && !laDuyetHanVh(d) && !laTheoDoiBc(d)).flatMap((d) => {
     const dv = donViDem([d]);
     /* Dòng gộp đếm một: giữ tên dòng gộp ("Kết quả PA · 2 HV"), hạn là hạn gấp nhất. Đếm nhiều: từng việc con. */
-    return dv.length === 1 ? [{ ...d, due: dv[0].due }] : dv;
+    return dv.length === 1 ? [{ ...d, due: dv[0].due, gio: dv[0].gio }] : dv;
   }).map((d) => {
-    const gop = !!d.con?.length && !laChaSos(d), { ten } = tachViec(d);
+    const gop = !!d.con?.length && !laChaSos(d);
+    /* N376 ③: tên như trang Công việc — tên ngắn của dòng, không có thì tên loại việc; việc được giao giữ tên người giao đặt. */
+    const ten = d.group === 'mgmt' ? tachViec(d).ten : d.ten ?? tenNganViec(d) ?? tenNhomNhac(d);
+    const monBanGiao = /^Bàn giao môn (.+?)(?: · |$)/.exec(d.tieuDe)?.[1];
     const mt = /^mt:(\d+)$/.exec(d.luot ?? '')?.[1];   // hai kỳ, hai bài Writing của cùng HV không ra hai dòng giống hệt nhau
     const kn = d.kn === 'writing1' ? ['W1'] : d.kn === 'writing2' ? ['W2'] : d.kyNang ?? [];
     return {
-      ten: [ten, ...(mt && !/\bMT\d/.test(ten) ? [`MT${mt}`] : []), ...(ten.startsWith('Bàn giao môn') ? [] : kn)].join(' '),   // "Bàn giao môn L" đã nêu môn
+      ten: [ten, ...(mt && !/\bMT\d/.test(ten) ? [`MT${mt}`] : []), ...(monBanGiao ? [monBanGiao] : kn)].join(' '),
       o: (gop ? [d.classCode, d.actionLabel] : [d.studentId !== null ? d.studentName : null, d.classCode]).filter(Boolean).join(' · '),
-      due: d.due,
+      due: d.due, gio: d.gio ?? null,
     };
   });
 }
 
-/** Quá hạn = trước hôm nay; tuần này = hôm nay tới Chủ nhật; việc không hạn và việc tuần sau không vào thư. Hạn sớm đứng trước (thư cắt ở TOI_DA_DONG). */
-export function chiaViec<T extends { due: string | null }>(ds: readonly T[], homNay: string): HaiNhom<T> {
+/** Quá hạn = trước hôm nay, hoặc hôm nay mà đã qua giờ hạn (N326); tuần này = hôm nay tới Chủ nhật; việc không hạn và việc tuần sau không vào thư. Hạn sớm đứng trước (thư cắt ở TOI_DA_DONG). */
+export function chiaViec<T extends { due: string | null; gio?: string | null }>(ds: readonly T[], homNay: string, luc = '00:00'): HaiNhom<T> {
   const chuNhat = addDays(mondayOfDate(homNay), 6);
-  const xep = [...ds].sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''));
+  const xep = [...ds].sort((a, b) => soHanGio(a.due, a.gio, b.due, b.gio));
+  const qua = (d: T) => daQuaHan(d.due, d.gio, homNay, luc);
   return {
-    quaHan: xep.filter((d) => d.due && d.due < homNay),
-    tuanNay: xep.filter((d) => d.due && d.due >= homNay && d.due <= chuNhat),
+    quaHan: xep.filter(qua),
+    tuanNay: xep.filter((d) => d.due && !qua(d) && d.due <= chuNhat),
   };
 }
 
@@ -66,7 +72,7 @@ export function viecCuaThu(userId: number, homNay: string): HaiNhom<DongThu> {
   return trongBoNho(() => {
     const p = loadPrincipal(userId);
     const kq = myWork(p, can(p, PERMISSIONS.WORK_VIEW, { anyScope: true }) ? { nguoi: 'toi' } : { nguoi: 'toi', chiNhom: NHOM_VIEC_TVV }) as { dong?: WorkItem[] };
-    return chiaViec(dongThu(kq.dong ?? []), homNay);
+    return chiaViec(dongThu(kq.dong ?? []), homNay, gioNay());
   });
 }
 

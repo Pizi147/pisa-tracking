@@ -30,8 +30,9 @@ export const EN_VI_PHAM_B = {
   /* L62: chữ dưới dòng việc chính (máy chủ `mywork.ts`) — dịch theo mẫu. */
   'GV ghi {n} vi phạm': 'Teachers logged {n} violations',
   /* N184: một em một lần xử lý đang đi — vi phạm mới gộp vào lần đó. */
-  'có lần {nhan} chưa thực hiện — gộp vi phạm vào lần đó': 'has {nhan} not carried out yet — add the violations to it',
   'Học viên đang có lần xử lý chưa xong — vi phạm mới gộp vào lần đó.': 'The student has an unfinished action — add new violations to it.',
+  /* N384: tối đa 8 mục một lần; có lần còn dở thì lô không chọn hộ. */
+  'Mỗi lần xử lý tối đa 8 vi phạm.': 'Up to 8 violations per action.',
   'Vi phạm mới': 'New violations',
   'Vi phạm mới · {n}': 'New violations · {n}',
   '{ten} đang có {nhan} chưa thực hiện — gộp vào lần này, không tạo lần mới.': '{ten} has {nhan} not carried out yet — add to this action, no new one.',

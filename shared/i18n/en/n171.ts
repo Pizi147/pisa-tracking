@@ -16,7 +16,6 @@ export const EN_N171 = {
   'Kết quả trao đổi với PH · {ten}': 'Parent contact result · {ten}',
   'Mở lại · {ten}': 'Reopen · {ten}',
   'Đã mở lại · {ten}': 'Reopened · {ten}',
-  'PH nói gì, hẹn gì, cần trung tâm làm gì': 'What parents said, agreed, need from the centre',
   'PH đã nắm lịch lớp mới chưa, hỏi gì': 'Do parents know the new class schedule, any questions',
   'TVV chưa ghi': 'Consultant has not written yet',
   'Tuyến · Nhật ký ›': 'Route · Log ›',

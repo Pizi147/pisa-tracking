@@ -637,7 +637,7 @@ function baoGvDich(boi: number, l: any, chua: readonly string[]): Set<number> {
 }
 
 /** TRONG tx: huỷ quyết định → gỡ tin "Đã có bàn giao" (GV lớp đích không còn quyền mở); khôi phục → gửi lại nếu phiếu đã xác nhận. */
-export const thuTinBanGiao = (lenhId: number): void => { db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(KHOA_TIN_DICH(lenhId)); };
+export const thuTinBanGiao = (lenhIds: readonly number[]): void => { db().prepare(`DELETE FROM notifications WHERE dedup_key IN (${DS_JSON})`).run(JSON.stringify(lenhIds.map(KHOA_TIN_DICH))); };
 export function guiLaiTinBanGiao(boi: number, lenhId: number): void {
   const l = docLenhPhieu(lenhId);
   if (l.xac_nhan_luc) baoGvDich(boi, l, JSON.parse(l.tu_dien ?? '{}').gvbmChuaBanGiao ?? []);
@@ -764,10 +764,10 @@ export function suaBanGiao(p: Principal, lenhId: number, nhanXetChung: string): 
 // ==================================================================== VIỆC (Công việc › Vận hành) — gộp theo lớp, đọc theo lô
 
 export type ViecBanGiao =
-  | { loai: 'gvcn'; userId: number; lopId: number; code: string; n: number; daXacNhan: number; chua: string[]; han: string; motEm: { ten: string; lopDich: string | null } | null; emIds: number[];
+  | { loai: 'gvcn'; userId: number; lopId: number; code: string; n: number; daXacNhan: number; chua: string[]; han: string; motEm: { ten: string; lopDich: string | null } | null; emIds: number[]; /** Tên theo `emIds`. */ tenHv: string[];
       /** N126 ⑩ (mockup b6 "Bàn giao → MB BE 05"): lớp đích của việc (mọi em cùng lớp) — nhiều lớp: nối " · ". */ dich: string | null;
       /** LPB-1 (N73 ⑤): việc đã giao — tên người giao. */ giaoBoi?: string | null }
-  | { loai: 'gvbm'; userId: number; lopId: number; code: string; mon: string; monNgan: string; daGhi: number; n: number; han: string; emIds: number[]; dich: string | null;
+  | { loai: 'gvbm'; userId: number; lopId: number; code: string; mon: string; monNgan: string; daGhi: number; n: number; han: string; emIds: number[]; tenHv: string[]; dich: string | null;
       /** N269 ⑪: cặp [lệnh, em] còn chưa ghi — Tuyến khung một lần chuyển lọc theo lệnh của lô (không theo id HV). */ lenhEm: [number, number][];
       /** LPB-1: id khung Bàn giao môn (lớp × môn) — null khi chưa có dòng; việc gộp nhiều môn: của môn đầu. */ khungId?: number | null; giaoBoi?: string | null; /** N287: môn được giao tay cho người này. */ giaoTay?: boolean;
       /** AUDIT-1611 B3-09: còn đúng một em → tên em + lớp đến (như dòng GVCN). */
@@ -930,7 +930,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
         loai: 'gvcn', userId: x.userId, lopId, code: x.code, n: cua.length, daXacNhan: cua.length - chuaXn.length, chua: thieu,
         han: chuaXn.map((l) => l.han_gvcn as string).filter(Boolean).sort()[0] ?? '',
         motEm: cua.length === 1 ? { ten: cua[0].full_name, lopDich: cua[0].dich ?? null } : null,
-        emIds: cua.map((l) => l.student_id as number), dich: dichCua(chuaXn),
+        emIds: cua.map((l) => l.student_id as number), tenHv: cua.map((l) => l.full_name as string), dich: dichCua(chuaXn),
       });
     }
     /* #8 (G4-06, chủ SP 11/11): GVCN dạy luôn môn của em → môn đó viết ngay trong phiếu GVCN (một việc "Bàn giao", không thêm "Bàn giao môn L / R") — lệnh của phiếu
@@ -949,6 +949,7 @@ function viecBanGiaoGoc(userId: number | null, branchId?: number | null, lopIds?
         loai: 'gvbm', userId: x.userId, lopId, code: x.code, ...(x.chiMon.has(m) ? { giaoTay: true } : {}), mon: m, monNgan: tenMonNgan(x.ct, m), daGhi: canGhi.length - chua.length, n: canGhi.length,
         han: chua.map((l) => l.han_gvbm as string).filter(Boolean).sort()[0] ?? '',
         emIds: [...new Set(chua.map((l) => l.student_id as number))],   // PR-39: một HV hai lệnh = một HV (như việc gộp nhiều môn)
+        tenHv: [...new Map(chua.map((l) => [l.student_id, l.full_name as string])).values()],
         lenhEm: chua.map((l) => [l.id as number, l.student_id as number] as [number, number]),
         motEm: chua.length === 1 ? { ten: chua[0].full_name, lopDich: chua[0].dich ?? null } : null, dich: dichCua(chua),
       });
@@ -970,7 +971,7 @@ function gopViecMon(ds: ViecBanGiao[]): ViecBanGiao[] {
     Object.assign(cap, {
       mon: tung.map((x) => x.mon).join(','), monNgan: tung.map((x) => x.monNgan).join(' · '),
       daGhi: cap.daGhi + v.daGhi, n: cap.n + v.n,
-      han: [cap.han, v.han].filter(Boolean).sort()[0] ?? '', emIds: [...new Set([...cap.emIds, ...v.emIds])], lenhEm: [...cap.lenhEm, ...v.lenhEm], tung,
+      han: [cap.han, v.han].filter(Boolean).sort()[0] ?? '', emIds: [...new Set([...cap.emIds, ...v.emIds])], tenHv: [...new Map([...cap.emIds, ...v.emIds].map((id, i) => [id, [...cap.tenHv, ...v.tenHv][i]])).values()], lenhEm: [...cap.lenhEm, ...v.lenhEm], tung,
       dich: [...new Set([cap.dich, v.dich].flatMap((x) => (x ?? '').split(' · ')).filter(Boolean))].join(' · ') || null,
     });
     if (cap.emIds.length !== 1) cap.motEm = null; else cap.motEm ??= v.motEm;

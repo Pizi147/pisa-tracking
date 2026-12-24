@@ -3,7 +3,7 @@ import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
-import { Nhan, type ToneNhan } from '../../ui/Nhan.tsx';
+import { Nhan, O_CHIP_XUONG_DONG, type ToneNhan } from '../../ui/Nhan.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { NHAN_SAU_THI, chuGradeKyThi, chuWDauVao, oWDauVao, diemW12, duongHoSoHocVien, hienTargetKck, ngay, tenKyNang, tenMt0DauVao, tuanLich, type KetQuaKyThi } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -85,7 +85,7 @@ function nhanLuot(l: Luot, ft: boolean): { tone: ToneNhan; chu: string; phu?: st
   if (l.trangThai === 'cancelled') return null;
   if (ft) {
     if (l.ketQua === 'dat') return { tone: 'doing', chu: t('Đạt') };
-    if (l.ketQua === 'chua_dat') return { tone: 'soon', chu: `SOS ${l.sos} · ${l.kyNang.filter((k) => k.dat === false && k.k.length > 2 && !k.k.endsWith('1') && !k.k.endsWith('2')).map((k) => dich(k.nhan)).join(', ')}` };
+    if (l.ketQua === 'chua_dat') return { tone: 'soon', chu: `SOS ${l.sos} ·\u00a0${l.kyNang.filter((k) => k.dat === false && k.k.length > 2 && !k.k.endsWith('1') && !k.k.endsWith('2')).map((k) => dich(k.nhan)).join(', ')}` };
     return null;
   }
   const dat = l.kyNang.filter((k) => k.dat === true).length;
@@ -130,7 +130,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
     <>
       {/* ≥ sm: bảng, cuộn ngang trong khung (không cuộn trang) */}
       <div className="hidden overflow-x-auto rounded-khung border sm:block" style={{ borderColor: 'var(--line)' }}>
-        <table className={`w-full min-w-[560px] text-[13px] [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap ${ft ? '' : '[&_td]:!px-2 [&_th]:!px-2 [&_td:first-child]:!pl-3 [&_th:first-child]:!pl-3 [&_td:last-child]:!pr-3 [&_th:last-child]:!pr-3'}`}>
+        <table className="w-full min-w-[560px] text-[13px] [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap [&_td]:!px-2 [&_th]:!px-2 [&_td:first-child]:!pl-3 [&_th:first-child]:!pl-3 [&_td:last-child]:!pr-3 [&_th:last-child]:!pr-3">
           <thead>
             <tr className="text-left text-[12px] text-slate-400" style={{ background: 'var(--surface-2)' }}>
               <th className="px-3 py-2 font-semibold">{ft ? 'MT' : t('Bài')}</th><th className="px-3 py-2 font-semibold">{t('Lớp')}</th><th className="px-3 py-2 font-semibold">{t('Tuần')}</th>
@@ -156,7 +156,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
               const huy = l.trangThai === 'cancelled'; const nl = laDv(l) ? null : nhanLuot(l, ft);
               return (
                 <tr key={`${l.attemptNo}-${l.kind}`} className={`h-11 border-t ${huy ? 'opacity-70' : ''}`} style={{ borderColor: 'var(--line)' }}>
-                  <td className="whitespace-nowrap px-3 font-bold text-slate-100">{nhanCua(l)}{tag(l) && <span className="ml-1.5 text-xs font-normal text-late">{tag(l)}</span>}</td>
+                  <td className={`px-3 font-bold text-slate-100 ${ft ? '!whitespace-normal' : ''}`}><span className="whitespace-nowrap">{nhanCua(l)}</span>{tag(l) && <> <span className="whitespace-nowrap text-xs font-normal text-late">{tag(l)}</span></>}</td>
                   <td className="px-3 text-slate-300">{l.lop ?? '—'}</td>
                   <td className="whitespace-nowrap px-3 tabular-nums text-slate-300">{l.tuan ?? '—'}</td>
                   {ft ? (
@@ -172,7 +172,7 @@ function BangLuot({ luot, ft, dauVao, thiThat, dvMt0 = false }: { luot: Luot[]; 
                       </span>
                     ))}</td>
                   )}
-                  <td className="px-3 py-1.5 !whitespace-normal">{nl ? <span className="inline-flex flex-wrap items-center gap-x-2"><Nhan tone={nl.tone}>{nl.chu}</Nhan>{nl.phu && <span className="whitespace-nowrap text-[12px] text-slate-500">{nl.phu}</span>}</span> : laDv(l) ? null : <span className="text-slate-500">—</span>}</td>
+                  <td className="px-3 py-1.5 !whitespace-normal">{nl ? <span className={`inline-flex flex-wrap items-center gap-x-2 ${O_CHIP_XUONG_DONG}`}><Nhan tone={nl.tone}>{nl.chu}</Nhan>{nl.phu && <span className="text-[12px] text-slate-500">{nl.phu}</span>}</span> : laDv(l) ? null : <span className="text-slate-500">—</span>}</td>
                 </tr>
               );
             })}

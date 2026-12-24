@@ -112,6 +112,10 @@ export function chuCaseTheoKyNang(classId: number | null, topics: readonly strin
   })) as Record<string, { id: number; ten: string | null } | null>;
 }
 
+/** Case / PA mỗi người vừa thật sự đứng tên trong một lần đổi phân công. */
+export type NhanViec = Map<number, { soCase: number; soPa: number }>;
+const congNhan = (m: NhanViec, u: number, soCase: number, soPa: number) => { const x = m.get(u); m.set(u, { soCase: (x?.soCase ?? 0) + soCase, soPa: (x?.soPa ?? 0) + soPa }); };
+
 /**
  * CV-LOI (02 mục 4.7 A13, X-63): Case còn mở mà CHƯA có người phụ trách → gán theo đúng luật lúc tạo Case (`suggestCaseOwner`: GV môn → GVCN).
  * Gọi trong giao dịch ghi phân công (`ghiPhanCong`) và ở migrate ghi bù dữ liệu cũ. Mỗi lần gán một dòng `sos_case_history` (null → người;
@@ -126,6 +130,8 @@ export function ganChuCaseThieu(o: {
   caseThieu?: readonly { id: number; category: string | null; __cid: number }[];
   /** N83 (PTA rà #2475): ngày chuyển (mốc bước quá hạn + hạn tính lại) — không truyền = hôm nay. */
   ngay?: string;
+  /** Đợt 24d: cộng vào đây Case mỗi người vừa đứng tên (không tính Case tạm) — tin nhận lớp (`baoNhanLop`). */
+  nhan?: NhanViec;
 }): number {
   const conn = db();
   /* Em đang học (không Tạm dừng / Lưu trữ), Case không tạm (Case tạm chưa là việc — OV-13a). `studentIds`: chỉ các em vừa xếp / chuyển lớp.
@@ -161,6 +167,7 @@ export function ganChuCaseThieu(o: {
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'owner_user_id', ?, ?, ?, ?)`)
       .run(r.id, cu === null ? null : String(cu), String(chu), o.actorId, o.luc);
     if (o.nguon) writeAudit({ actorUserId: o.actorId, action: 'case.owner_assign', entityType: 'case', entityId: r.id, after: { ownerUserId: chu, _nguon: o.nguon } });
+    if (o.nhan) congNhan(o.nhan, chu, 1, 0);
     n += 1;
   }
   return n;
@@ -504,8 +511,8 @@ export function chonViecChuyen(classId: number, ct: string | null, doi: readonly
 
 /**
  * ÁP chuyển việc (TRONG tx của lần đổi): Case → người phụ trách mới + `sos_case_history` (owner_user_id); PA → người thực hiện mới
- * (`performer_name` xoá) + lịch sử `pa_performer`. Điểm / bài GV cũ đã chấm không đụng. Mỗi GV mới MỘT thông báo
- * cho lớp (`phan_cong_moi`, cả ô trước trống — PTA 30/10). Đọc / ghi theo lô (một câu mỗi loại, không mỗi Case). Trả số đã chuyển theo ô.
+ * (`performer_name` xoá) + lịch sử `pa_performer`. Điểm / bài GV cũ đã chấm không đụng.
+ * Đọc / ghi theo lô (một câu mỗi loại, không mỗi Case). Trả số đã chuyển theo ô (gồm Case giữ, cho nhật ký). Tin cho GV mới: `baoNhanLop`.
  */
 export function chuyenViecKhiDoi(o: {
   classId: number; ct: string | null; doi: readonly (DoiO & { id?: number })[]; conDay: (userId: number) => ReadonlySet<string>;
@@ -514,8 +521,8 @@ export function chuyenViecKhiDoi(o: {
   chon?: Map<string, ViecChuyen>;
   /** Lưu nhiều lớp: tên người của cả lô (đọc một lần, đọc thêm id còn thiếu) thay cho một câu mỗi lớp. */
   ten?: (ids: readonly number[]) => ReadonlyMap<number, string>;
-  /** N79: chuyển giao SAU HẠN ghi kết quả cuối (`chuyenCaseSauHan`) — lịch sử PA ghi rõ; thông báo GV mới riêng (chỉ khi có Case / PA chuyển). */
-  sauHan?: boolean;
+  /** Đợt 24d: cộng vào đây Case / PA mỗi người vừa đứng tên (Case giữ ở GV cũ không tính) — tin nhận lớp. */
+  nhan?: NhanViec;
   /** N140 PR-A2 (PTA: gom cả lô): lưu nhiều lớp — Case giữ của lớp này GOM vào đây, nơi gọi giữ + thả MỘT lần cho cả lô (`giuVaTha`) sau vòng lớp. */
   gomGiu?: GomGiu;
 }): Map<string, { soCase: number; soPa: number }> {
@@ -552,10 +559,11 @@ export function chuyenViecKhiDoi(o: {
       ghiLs(paCu.map((id) => {
         const x = v.cu.get(`p${id}`)!;
         const tenCu = ten.get(x.u) ?? '—';
-        return [x.caseId, 'pa_performer', tenCu, `${tenCu} → ${ten.get(moi) ?? ''} (phân công ${o.code} · ${nhan(khoa)}${o.sauHan ? ' · chuyển giao sau hạn' : ''})`, o.actorId, o.luc];
+        return [x.caseId, 'pa_performer', tenCu, `${tenCu} → ${ten.get(moi) ?? ''} (phân công ${o.code} · ${nhan(khoa)})`, o.actorId, o.luc];
       }));
     }
-    /* N140 PR-A2: Case giữ không đổi chủ lúc lưu (chờ kỳ cuối / chờ người nhận chọn — chuông "Nhận Case" riêng) nhưng là Case sẽ về người nhận → tính vào thông báo phân công. */
+    if (o.nhan) congNhan(o.nhan, moi, caseCu.length, paCu.length);
+    /* N140 PR-A2: Case giữ không đổi chủ lúc lưu (chờ kỳ cuối / chờ người nhận chọn — chuông "Nhận Case" riêng) → chỉ vào nhật ký, không vào tin nhận lớp. */
     const giu = (v.giu ?? []).map((g) => ({ caseId: g.caseId, nguoiCu: g.u, moc: g.moc, nguoiMoi: g.nguoiMoi }));
     if (o.gomGiu) { o.gomGiu.ds.push(...giu); if (v.xong) o.gomGiu.xong = v.xong; } else if (giu.length) giuVaTha(giu, o.actorId, o.luc, v.xong);
     kq.set(khoa, { soCase: caseCu.length + giu.filter((x) => x.nguoiCu !== x.nguoiMoi).length, soPa: paCu.length });   // PR-08: Case về lại chủ (sửa nhầm) không tính
@@ -564,22 +572,22 @@ export function chuyenViecKhiDoi(o: {
     const lo = ls.slice(i, i + 100);
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES ${lo.map(() => '(?,?,?,?,?,?)').join(',')}`).run(...lo.flat());
   }
-  /* Một thông báo mỗi GV mới của lớp: các ô nhận + số Case / PA chuyển. */
+  return kq;
+}
+/**
+ * Mỗi GV mới MỘT tin cho lớp (`phan_cong_moi`, cả ô trước trống — PTA 30/10): các ô nhận + số Case / PA người đó vừa đứng tên. Gọi SAU `ghiPhanCong`:
+ * Case chưa có người chỉ về GV mới khi phân công đã ghi (`ganChuCaseThieu`). Case giữ ở GV cũ có chuông "Nhận Case" riêng lúc tới lượt (N140).
+ */
+export function baoNhanLop(o: { classId: number; ct: string | null; code: string; doi: readonly (DoiO & { id?: number })[]; actorId: number | null; luc: string; nhan: NhanViec }): void {
+  const nhanMoi = o.doi.filter((d) => d.nguoiMoi !== null && d.nguoiMoi !== d.nguoiCu);
   for (const moi of new Set(nhanMoi.map((d) => d.nguoiMoi!))) {
     if (moi === o.actorId) continue;
     const ds = nhanMoi.filter((d) => d.nguoiMoi === moi);
-    const khoa = [...new Set(ds.map((d) => d.khoa))];
-    const soCase = khoa.reduce((n, k) => n + (kq.get(k)?.soCase ?? 0), 0);
-    const soPa = khoa.reduce((n, k) => n + (kq.get(k)?.soPa ?? 0), 0);
-    if (o.sauHan) {
-      if (soCase || soPa) notify({ nhom: 'viec', userId: moi, kind: 'phan_cong_moi', title: `Bạn nhận ${o.code} · ${khoa.map(nhan).join(', ')} · ${soCase} Case · ${soPa} PA (chuyển giao sau hạn)`,
-        entityType: 'class', entityId: o.classId, dedupKey: `phan_cong_moi:${ds[0].id ?? o.classId}:sau-han`, duong: `/hoc-vien/lop/${o.classId}` });
-      continue;
-    }
-    notify({ nhom: 'viec', userId: moi, kind: 'phan_cong_moi', title: `Bạn nhận ${o.code} · ${khoa.map(nhan).join(', ')}${soCase || soPa ? ` · ${soCase} Case · ${soPa} PA` : ''}`,
+    const o_ = [...new Set(ds.map((d) => (d.khoa === 'gvcn' ? 'GVCN' : tenMonNgan(o.ct, d.khoa))))].join(', ');
+    const { soCase, soPa } = o.nhan.get(moi) ?? { soCase: 0, soPa: 0 };
+    notify({ nhom: 'viec', userId: moi, kind: 'phan_cong_moi', title: `Bạn nhận ${o.code} · ${o_}${soCase || soPa ? ` · ${soCase} Case · ${soPa} PA` : ''}`,
       entityType: 'class', entityId: o.classId, dedupKey: `phan_cong_moi:${ds[0].id ?? `${o.classId}:${o.luc}`}`, duong: `/hoc-vien/lop/${o.classId}` });
   }
-  return kq;
 }
 /** `g` (N140 PR-A2): Case GIỮ ở người nghỉ (không chuyển) — Khôi phục / Hoàn tác bỏ dòng giữ (`moi` = 0). */
 export type GomGiu = { ds: Parameters<typeof giuVaTha>[0][number][]; xong?: ReadonlySet<number> };
@@ -664,7 +672,7 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
   for (const [u, v] of nhan) {
     if (u === actorId) continue;
     const ds = [v.c && `${v.c} Case`, v.p && `${v.p} PA`, v.t && `${v.t} Case chờ xác nhận nguyên nhân`, v.x && `${v.x} lần xử lý`].filter(Boolean).join(' · ');
-    notify({ nhom: 'viec', userId: u, kind: 'case_giao', title: `Bạn nhận việc của ${tenCu().replace(/ \(đã xoá\)$/, '')}: ${ds}`, duong: '/cong-viec', dedupKey: `nguoi_nghi:${userId}:${luc}` });
+    notify({ nhom: 'viec', userId: u, kind: 'case_giao', title: `Bạn nhận việc của ${tenCu().replace(/ \(đã xoá\)$/, '')}: ${ds}`, duong: '/cong-viec', dedupKey: `nguoi_nghi:${userId}:${luc}`, tay: true });
   }
   return kq;
 }

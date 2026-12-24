@@ -25,7 +25,7 @@ type Dong = { khoa: string; hinh: string; ten: string; phu: (string | null | und
  */
 export function CanChuY({ viec, rows, buocTiep, phiaTvv, homNay, dangMo, onLam, onMoCase, onBuocTiep, thay }: {
   viec: { cuaBan: Viec[]; nguoiKhac: Viec[] } | null | undefined; rows: readonly HangCase[] | null | undefined;
-  buocTiep: { chon: string | null; coTheChon: boolean; nguoiChon?: string | null; han?: string | null } | null | undefined;
+  buocTiep: { chon: string | null; coTheChon: boolean; nguoiChon?: string | null; han?: string | null; gio?: string | null } | null | undefined;
   phiaTvv: boolean; homNay: string | null; dangMo?: string | null; onBuocTiep?: () => void; onLam: (x: Viec, ds: Viec[]) => void; onMoCase: (caseId: number) => void;
   /** Đứng chỗ này khi không có gì cần chú ý (Nhận xét cuối của khoá đã xong). */ thay?: ReactNode;
 }) {
@@ -42,14 +42,14 @@ export function CanChuY({ viec, rows, buocTiep, phiaTvv, homNay, dangMo, onLam, 
     const cu = soCuaKhoa(x.key);
     return { khoa: x.key, hinh: HINH[x.loai] ?? 'case-hoc-thuat', ten: bacDu(ten), nut: x.mo ? (x.cuaBan ? nutViec(x).replace(/ ›$/, '') : t('Xem')) : null, mo: dangMo === x.key,
       phu: x.cuaBan ? [...con.map(bacDu), x.the?.[0] ? bacDu(dichChu(x.the[0])) : null] : [x.nguoi.ten],
-      han: x.han && <ChipHan loai={LOAI_HAN_CUA_VIEC[NHOM_PANEL[x.loai] ?? ''] ?? 'viec-van-hanh'} han={x.han} />,
+      han: x.han && <ChipHan loai={LOAI_HAN_CUA_VIEC[NHOM_PANEL[x.loai] ?? ''] ?? 'viec-van-hanh'} han={x.han} gio={x.gio} />,
       bam: x.mo ? () => onLam(x, x.cuaBan ? cuaBan : nguoiKhac) : undefined,
       them: x.loai === 'thi-that' && x.cuaBan && x.mo && cu ? <NutKhongThi cycleId={cu} className="btn btn-sm whitespace-nowrap" /> : null };
   };
   const cases = (rows ?? []).flatMap((r) => r.cases.map((c) => ({ c, label: r.label }))).filter(({ c }) => c.status !== 'done' && lanDau(c.id));
   /* Người xem chọn được bước tiếp mà máy chủ không sinh dòng việc cho họ → vẫn có dòng để bấm. */
   const tuChon = !!onBuocTiep && !!buocTiep && !buocTiep.chon && buocTiep.coTheChon && !cuaBan.some((x) => x.loai === 'buoc-tiep');
-  const cua: Dong[] = [...(tuChon ? [{ khoa: 'chon-buoc-tiep', hinh: 'sau-thi', ten: t('Chọn bước tiếp'), phu: [t('Đã thi')], han: buocTiep.han && <ChipHan loai="viec-van-hanh" han={buocTiep.han} />, nut: t('Chọn'), bam: onBuocTiep }] : []), ...cuaBan.map(dongViec)];
+  const cua: Dong[] = [...(tuChon ? [{ khoa: 'chon-buoc-tiep', hinh: 'sau-thi', ten: t('Chọn bước tiếp'), phu: [t('Đã thi')], han: buocTiep.han && <ChipHan loai="viec-van-hanh" han={buocTiep.han} gio={buocTiep.gio} />, nut: t('Chọn'), bam: onBuocTiep }] : []), ...cuaBan.map(dongViec)];
   const khac: Dong[] = [
     ...nguoiKhac.map(dongViec),
     ...cases.map(({ c, label }): Dong => ({ khoa: `case:${c.id}`, hinh: 'case-hoc-thuat', ten: `Case ${dich(label)}`,

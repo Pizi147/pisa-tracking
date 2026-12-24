@@ -479,19 +479,20 @@ export function nhomEm(e: { ds: readonly TrangThaiVp[]; coDeXuatCho: boolean; xu
  */
 export const quaHanChiXem = (nhom: NhomEm | null, x: { soBatBuoc: number; deXuat: unknown }): boolean => nhom === 'qua_han' && x.soBatBuoc === 0 && !x.deXuat;
 
+/** N384: một lần xử lý tối đa 8 mục, đếm cả vi phạm lẫn nhắc nhở (khác `LO_GHI_VI_PHAM` = số HV một lượt gửi, `VI_PHAM_TOI_DA_DONG` = số dòng một lần ghi). */
+export const VI_PHAM_TOI_DA_LAN = 8;
+
 /**
  * TICK MẶC ĐỊNH của panel Xác nhận xử lý (K3-36, M5): vi phạm chưa xử lý xảy ra từ Thứ Hai tuần trước trở đi + mọi vi phạm Mới +
  * mọi vi phạm bắt buộc (Cần xử lý / Quá hạn — phải xử lý dù cũ). "Đã ghi nhận" cũ hơn vào `cuHon` (không tick, nhóm gập).
+ * N384 luật 13: tick quá `VI_PHAM_TOI_DA_LAN` → giữ những mục xảy ra sớm nhất, phần dư vào `cuHon`.
  */
 export function macDinhTick(ds: readonly { id: number; t: TrangThaiVp; occurredOn: string }[], homNay: string): { tick: number[]; cuHon: number[] } {
   const tu = dauCuaSoLuat3(homNay);
-  const tick: number[] = [];
-  const cuHon: number[] = [];
-  for (const v of ds) {
-    if (v.t === 'da_xu_ly' || v.t === 'cho_duyet') continue;
-    if (v.t !== 'da_ghi_nhan' || v.occurredOn >= tu) tick.push(v.id); else cuHon.push(v.id);
-  }
-  return { tick, cuHon };
+  const cho = ds.filter((v) => v.t !== 'da_xu_ly' && v.t !== 'cho_duyet');
+  const giu = new Set(cho.filter((v) => v.t !== 'da_ghi_nhan' || v.occurredOn >= tu)
+    .sort((a, b) => a.occurredOn.localeCompare(b.occurredOn) || a.id - b.id).slice(0, VI_PHAM_TOI_DA_LAN).map((v) => v.id));
+  return { tick: cho.filter((v) => giu.has(v.id)).map((v) => v.id), cuHon: cho.filter((v) => !giu.has(v.id)).map((v) => v.id) };
 }
 
 /**
@@ -589,3 +590,20 @@ export function locCanLam<T extends { sid: number; cuaToi: boolean }, X extends 
   const con = new Set(giu.flat().map((x) => x.sid));
   return { nhom: giu, xong: xong.filter((x) => !con.has(x.sid)), soEm: cuaToi.size };
 }
+
+/**
+ * N313 ① (thay khung N174 / N190): MÔ TẢ LẬP SẴN của việc vi phạm một dòng "**bậc** · n vi phạm · ngày" — danh sách vi phạm ngay dưới Mô tả đã kể tên, mô tả GV, người ghi.
+ * Bậc kèm ngoặc ("(bậc kế)", "(Nâng bậc)") chỉ đậm tên bậc. `ghiChu` = chữ GVCN người gõ (câu máy tự ghi lọc trước bằng `ghiChuNguoiGo`). `vp` ngày tăng dần.
+ */
+export function moTaViPham(vp: readonly { ngay: string }[], bac: string | null, ghiChu?: string | null): string | null {
+  if (!vp.length) return ghiChu?.trim() || null;
+  const ngay = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  const tu = ngay(vp[0].ngay), den = ngay(vp[vp.length - 1].ngay);
+  const dau = [bac?.replace(/^(.+?)( \([^)]*\))?$/, '**$1**$2'), `${vp.length} vi phạm`, tu === den ? tu : `${tu} – ${den}`].filter(Boolean).join(' · ');
+  const chu = ghiChu ? ghiChu.split(/\r?\n/).map((l) => l.replace(/^\s*[-•]\s+/, '').trim()).filter(Boolean).join(' · ') : '';
+  return chu ? `${dau}\n- **Ghi chú GVCN:** ${chu}` : dau;
+}
+
+/** Cùng câu của {@link moTaViPham}, đếm theo các vi phạm ĐANG TÍCH ở panel Xử lý (`ngay` bất kì thứ tự). */
+export const moTaDangTich = (ngay: readonly string[], bacKe: string | null): string | null =>
+  moTaViPham([...ngay].sort().map((d) => ({ ngay: d })), bacKe && `${bacKe} (bậc kế)`);

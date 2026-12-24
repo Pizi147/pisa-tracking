@@ -52,8 +52,9 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
     return st.id as number;
   };
   const viPham = (sid: number, ngay = -1) => viol.recordViolation(gvbm, { studentId: sid, category: 'conduct', ten: 'Nói chuyện riêng trong giờ', occurredOn: addDays(TODAY, ngay) }).violation.id as number;
-  const xuLy = (sid: number, n = 1) => {
-    const vids = Array.from({ length: n }, (_, i) => viPham(sid, -1 - i));
+  /** N384: ca có lần sau ghi vi phạm của lần sau (`san`) TRƯỚC lần đầu, không thì mục tự vào lần đầu. */
+  const xuLy = (sid: number, n = 1, san?: number[]) => {
+    const vids = san ?? Array.from({ length: n }, (_, i) => viPham(sid, -1 - i));
     const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: vids, performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học, HV hứa sửa' });
     return { vids, mid: m.id as number, bp: mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m.id).id as number };
   };
@@ -180,9 +181,9 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
 
   await checkAsync('TQH-3b · (rà #2503) huỷ khi đã có lần sau → Head + GVCN chuông bậc cũ → mới; đề xuất chờ Head rút hết → huy + thẻ đóng; trả lại cả lần còn mở trên lần huỷ → đóng, đêm sau không lỗi', () => thu(() => {
     /* Lần sau: chuông bậc. */
-    const sid = moiEm(); const { vids, mid } = xuLy(sid, 1);
+    const sid = moiEm(), vpSau = viPham(sid); const { vids, mid } = xuLy(sid, 1);
     const a = tra({ violationId: vids[0] });
-    xuLy(sid, 1);
+    xuLy(sid, 1, [vpSau]);
     quaMoc(a);
     tqh.tuyenQuaHanChiNhanh(cn, TODAY);
     const chuong = hang('SELECT user_id, title FROM notifications WHERE dedup_key = ?', `bac-tinh-lai:${mid}`);
@@ -208,9 +209,9 @@ export async function runPrTuyenQuaHanTests(t: YThucTestKit) {
   }));
 
   await checkAsync('TQH-4 · trả lại cả lần im lặng → máy thu hồi (vi phạm Chưa xử lý, không thẻ Head); HV đã có lần sau → Head + GVCN một chuông bậc cũ → mới', () => thu(() => {
-    const sid = moiEm(); const { vids, mid } = xuLy(sid, 1);
+    const sid = moiEm(), vpSau = viPham(sid); const { vids, mid } = xuLy(sid, 1);
     const a = tra({ measureId: mid });
-    const sau = xuLy(sid, 1);
+    const sau = xuLy(sid, 1, [vpSau]);
     quaMoc(a);
     tqh.tuyenQuaHanChiNhanh(cn, TODAY);
     const r = mot('SELECT * FROM vi_pham_tra_lai WHERE id = ?', a);

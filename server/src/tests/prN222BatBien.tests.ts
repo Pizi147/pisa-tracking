@@ -12,20 +12,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const GOC = fileURLToPath(new URL('../../../../', import.meta.url));
 const nguon = (f: string) => fs.readFileSync(path.join(GOC, f), 'utf8');
 
-/** `lamTaiCho` + `moCaDong` của web (tsx của WorkList chỉ cần một hằng → thay bằng đúng dòng nguồn của nó). */
+/** `lamTaiCho` + `moCaDong` của web. */
 async function napLamTaiCho(): Promise<{ lamTaiCho: (x: any) => boolean; moCaDong: (x: any) => boolean }> {
-  const hang = nguon('web/src/modules/worklist/WorkList.tsx').match(/export const VIEC_LO_Y_THUC\b[^\n]*=([^\n]*);/);
-  if (!hang) throw new Error('Không đọc được VIEC_LO_Y_THUC ở WorkList.tsx');
   const { build } = await import('esbuild' as string);
   const ra = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'z2-ltc-')), 'lamTaiCho.mjs');
-  await build({
-    entryPoints: [path.join(GOC, 'web/src/modules/congViec/lamTaiCho.ts')], bundle: true, format: 'esm', outfile: ra, logLevel: 'silent',
-    alias: { '@shared': path.join(GOC, 'shared') },
-    plugins: [{ name: 'gia-worklist', setup: (b: any) => {
-      b.onResolve({ filter: /WorkList\.tsx$/ }, () => ({ path: 'wl', namespace: 'gia' }));
-      b.onLoad({ filter: /.*/, namespace: 'gia' }, () => ({ contents: `export const VIEC_LO_Y_THUC = ${hang[1]};`, loader: 'js' }));
-    } }],
-  });
+  await build({ entryPoints: [path.join(GOC, 'web/src/modules/congViec/lamTaiCho.ts')], bundle: true, format: 'esm', outfile: ra, logLevel: 'silent', alias: { '@shared': path.join(GOC, 'shared') } });
   const m = await import(pathToFileURL(ra).href);
   fs.rmSync(path.dirname(ra), { recursive: true, force: true });
   return m;

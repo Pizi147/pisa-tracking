@@ -68,6 +68,11 @@ export function gioNay(): string {
   return demoToday() === todayInBusinessTz() ? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(11, 16) : '00:00';
 }
 
+/** N394: mốc giờ gửi kèm phiên — web tính ngày giờ VN theo ĐỒNG HỒ MÁY CHỦ; `ngayDemo` = đang đặt ngày demo, web không tự sang ngày. Bản chính: 0 câu. */
+export function mocPhien(): { bayGio: number; ngayDemo: boolean } {
+  return { bayGio: Date.now(), ngayDemo: !laBanChinh() && isIsoDate(getConfig('demo_date')) };
+}
+
 export function scenarioMode(): ScenarioMode {
   /* Bản chính không có kịch bản giả lập lỗi — và trả sớm để khỏi tốn một lượt mạng tới Turso mỗi lần gọi. */
   if (laBanChinh()) return 'normal';

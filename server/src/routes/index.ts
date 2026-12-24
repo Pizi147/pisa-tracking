@@ -1,7 +1,7 @@
 import { shortDate } from '../../../shared/domain/display.ts';   // N268 ⑤
 import express, { Router, type Request, type Response } from 'express';
 import multer from 'multer';
-import { db, isInitialised, tx } from '../db.ts';
+import { db, docTruoc, isInitialised, tx } from '../db.ts';
 import { cauHinhDay, cauHinhDich, laBanChinh, moDuongDemo } from '../moiTruong.ts';
 import { dangKyDay, docDangKy, huyDay } from '../platform/dayTin.ts';
 import {
@@ -10,7 +10,7 @@ import {
   khoangChiNhanhMacDinh, khoangTuUrl, loiKhoang, mondayOfDate,
   type Role, type TheoDong, type WorkScope,
 } from '../../../shared/domain/index.ts';
-import { demoToday, getConfig, scenarioMode, setConfig } from '../demoConfig.ts';
+import { demoToday, getConfig, mocPhien, scenarioMode, setConfig } from '../demoConfig.ts';
 import { HttpError, badRequest, chuTuDo, forbidden, isIsoDate, loi, notFound, nowIso, toInt } from '../util.ts';
 import { SESSION_COOKIE, createSession, datGocNhin, destroySession, principalOf, requireAuth } from '../auth.ts';
 import { activeAt, bangLop, boVaiBpxl, can, classScopeSql, coVaiCx, cnMacDinhBpxl, laGvSpeaking, loadPrincipal, lopDayDu, moXemCaCn, napTruocPhamVi, permissionSummary, require_, scopeFor, xemTestSos, type Principal } from '../permissions.ts';
@@ -46,7 +46,6 @@ import { laLeadTvv } from '../worklist/viecTvv.ts';
 import * as lienPhongSvc from '../classes/lienPhongBan.ts';
 import * as sosAutoSvc from '../cases/sosAuto.ts';
 import * as doiPaSvc from '../cases/doiPa.ts';
-import * as chonPaSvc from '../cases/chonPa.ts';
 import { bangYThucLop } from '../yThuc/board.ts';
 import { maybeSimulateReadError, maybeSimulateSaveFailure, pInt, qInt, qStr, wrap } from './helpers.ts';
 
@@ -73,6 +72,7 @@ import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import * as tongKetSvc from '../loTrinh/tongKet.ts';
 import * as profileSvc from '../students/profile.ts';
 import { hanhTrinhHocVien } from '../students/hanhTrinh.ts';
+import { baoSapGio } from '../worklist/sapGio.ts';
 import { danhDau, docHet, docNhieu, thongBaoCua, tinChuaDoc, xemChuong, type TabChuong } from '../platform/thongBao.ts';
 import { luiMocQuetSauGhi } from '../platform/mocHeThong.ts';
 import { nhoDoc } from '../platform/boNhoDoc.ts';
@@ -312,6 +312,7 @@ api.get('/demo/session', wrap((req) => {
   if (!isInitialised()) return { authenticated: false, needsSeed: true, demoDate: demoToday(), scenario: 'normal' };
   const p = req.principal;
   if (!p) return { authenticated: false, demoDate: demoToday(), scenario: scenarioMode() };
+  const moc = mocPhien();   // N394: lấy TRƯỚC `demoDate` — đúng nửa đêm thì web cùng lắm hỏi lại một lần
   const conn = db();
   /* PR-TD: một câu IN cho mọi mã lớp của phân công, thay vì một câu mỗi phân công. */
   const maLopCua = new Map<number, string>();
@@ -355,7 +356,7 @@ api.get('/demo/session', wrap((req) => {
         /* K1-45: tên môn theo chương trình lớp, dựng sẵn (FOU "G+V"). */
         nhanMon: a.skill ? tenMonNgan(ctLopCua.get(a.classId) ?? null, a.skill) : null }
     )),
-    demoDate: demoToday(),
+    demoDate: demoToday(), ...moc,
     scenario: scenarioMode(),
     /*
      * Trang mở đầu theo việc thường làm nhất: giáo viên vào thẳng các kỹ năng cần nhập điểm,
@@ -776,7 +777,7 @@ api.get('/my-work/vua-xong', requireAuth, wrap((req) => {
 api.get('/my-work/da-xong', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
-  const loc = { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau'), khoa: qStr(req, 'khoa'), tabAdmin: req.query.tabAdmin === '1' };
+  const loc = { nhom: qStr(req, 'nhom'), q: qStr(req, 'q'), lop: qInt(req, 'lop'), cu: req.query.cu === '1', tu: qStr(req, 'tu'), den: qStr(req, 'den'), sau: qStr(req, 'sau'), khoa: qStr(req, 'khoa'), tabAdmin: req.query.tabAdmin === '1', loai: qStr(req, 'loai'), khung: qStr(req, 'khung'), loc: qStr(req, 'loc') };
   /* N274 (PR-59): Leader xem nhiều người — "Tất cả" (mình + mọi người trong phạm vi) · "gv" = Của GV / TVV / BPXL (người trong phạm vi, không việc quản lý). */
   const kieu = req.query.nguoi === 'tat-ca' || req.query.nguoi === 'gv' ? req.query.nguoi : null;
   if (kieu) {
@@ -1501,6 +1502,15 @@ api.get('/classes/:id/ho-so', requireAuth, wrap((req) => {
   if (!phan.length || phan.some((k) => !(k in PHAN_HO_SO_LOP))) throw badRequest('Phần hồ sơ lớp không hợp lệ.');
   lenhSvc.quetLenhDenHan();
   if (phan.includes('diemTheoLuot')) regularSvc.quetCheckpoint(id);
+  /*
+   * Đợt 20 Việc 3 (N387): câu đọc của các phần được xin không chờ nhau đi chung lượt mạng — chỉ sau khi người xem có quyền xem lớp; mỗi phần vẫn tự kiểm quyền.
+   */
+  if (can(p, PERMISSIONS.ATTEMPT_VIEW, { classId: id })) {
+    const co = (k: string) => phan.includes(k) && !(tuy && boQuaPhanHoSo(k, id));
+    docTruoc([...classSvc.docHoSoLop(p, id, co, () => PHAN_HO_SO_LOP.cases(p, id)),
+      ...(co('diemTheoLuot') ? [() => PHAN_HO_SO_LOP.diemTheoLuot(p, id), () => diemTheoLuotSvc.tomTatLuotCuaLop(id)] : []),
+      ...['viecCuaToi', 'xoaKetThuc'].filter(co).map((k) => () => PHAN_HO_SO_LOP[k](p, id))]);
+  }
   const out: Record<string, unknown> = {};
   for (const k of new Set(phan)) {
     if (tuy && boQuaPhanHoSo(k, id)) { out[k] = { status: 204 }; continue; }
@@ -1653,7 +1663,7 @@ api.get('/classes/:id/y-thuc', requireAuth, wrap((req) => {
   const b = bangYThucLop(p, pInt(req, 'id'));
   return { ...b, chuoiTuyen: tuyenSvc.chuoiYThucLop(p, b) };   // v31 a1: tóm tắt tuyến các dòng còn mở — cùng lời gọi
 }));
-/** OV-13d: chọn nhiều ở tab Ý thức lớp — mọi em đang học + em nào làm được hành động nào (lý do khi không). */
+/** OV-13d: chọn nhiều ở tab Ý thức lớp — mọi em đang học + em nào xác nhận cấp bậc được (lý do khi không). */
 api.get('/classes/:id/y-thuc/lo', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return loYThucSvc.loYThucLop(principalOf(req), pInt(req, 'id'));
@@ -1671,11 +1681,7 @@ api.post('/classes/:id/xep-lich', requireAuth, wrap((req) => {
   return xepLichLopSvc.ganXepLich(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
 api.post('/classes/:id/xep-lich/hoan-tac', requireAuth, wrap((req) => xepLichLopSvc.hoanTacXepLich(principalOf(req), pInt(req, 'id'))));
-/** OV-13d: ba hành động theo lô — mỗi em một giao dịch, kết quả từng em (`em[].ok` / `loi`). */
-api.post('/classes/:id/y-thuc/lo/xu-ly', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return loYThucSvc.loXuLy(principalOf(req), pInt(req, 'id'), yThucBody(req));
-}));
+/** OV-13d: Xác nhận cấp bậc nhiều HV — mỗi em một giao dịch, kết quả từng em (`em[].ok` / `loi`). */
 api.post('/classes/:id/y-thuc/lo/cap-bac', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return loYThucSvc.loCapBac(principalOf(req), pInt(req, 'id'), yThucBody(req));
@@ -1836,7 +1842,7 @@ api.post('/students/:id/y-thuc/xu-ly', requireAuth, wrap((req) => {
   const b = yThucBody(req);
   return xuLySvc.xacNhanXuLy(principalOf(req), pInt(req, 'id'), {
     violationIds: b.violationIds, performedOn: b.performedOn, performerUserId: b.performerUserId, performerName: b.performerName,
-    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo, nhapId: b.nhapId, moLuc: b.moLuc,
+    note: b.note, idempotencyKey: b.idempotencyKey ?? null, bacDaThay: b.bacDaThay, tepBo: b.tepBo, nhapId: b.nhapId, moLuc: b.moLuc, taoMoi: b.taoMoi,
   });
 }));
 /** N146: nháp tệp của Xác nhận xử lý — tải tệp / liên kết riêng trước khi lưu (WL cần bằng chứng lúc chốt). Đóng panel → DELETE /y-thuc/xu-ly/:id. */
@@ -1881,11 +1887,11 @@ api.get('/y-thuc/xu-ly/:id', requireAuth, wrap((req) => {
 api.post('/students/:id/y-thuc/de-xuat', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = yThucBody(req);
-  return xuLySvc.deXuat(principalOf(req), pInt(req, 'id'), { kind: b.kind, customName: b.customName, violationIds: b.violationIds, note: b.note, moLuc: b.moLuc });
+  return xuLySvc.deXuat(principalOf(req), pInt(req, 'id'), { kind: b.kind, customName: b.customName, violationIds: b.violationIds, note: b.note, moLuc: b.moLuc, taoMoi: b.taoMoi });
 }));
 api.post('/y-thuc/xu-ly/:id/gui', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return xuLySvc.guiDeXuat(principalOf(req), pInt(req, 'id'));
+  return xuLySvc.guiDeXuat(principalOf(req), pInt(req, 'id'), { taoMoi: yThucBody(req).taoMoi });
 }));
 /** [XM 5]: Hoàn tác Xác nhận xử lý (toast 10 s) — người vừa lưu, TVV chưa ghi; quá hạn thì Thu hồi. */
 api.post('/y-thuc/xu-ly/:id/hoan-tac', requireAuth, wrap((req) => {
@@ -2147,24 +2153,26 @@ api.get('/hoc-vien-lop', requireAuth, wrap((req, res) => {
      `private, no-cache` + ETag sẵn của Express → trình duyệt hỏi lại kèm If-None-Match, không đổi thì 304 không thân. */
   res.set('Cache-Control', 'private, no-cache');
   const p = principalOf(req);
-  return nhoDoc(`${JSON.stringify(p)}|${req.originalUrl}|${req.get('x-lu-ghi') ?? ''}`, () => trangHocVienLop(req, p));
+  return nhoDoc(`${demoToday()}|${JSON.stringify(p)}|${req.originalUrl}|${req.get('x-lu-ghi') ?? ''}`, () => trangHocVienLop(req, p));
 }));
 function trangHocVienLop(req: Request, p: Principal) {
   attemptSvc.batDiemGon();   // N201: câu điểm lô chỉ đọc cột tính toán (trang không có ô điểm chi tiết)
   /* OV-12f + SL2: góc "Đang SOS" = SOS hiện tại (`hv-sos-hien-tai`) trong phạm vi trang — không lọc tuần (link cũ `tuan=` bỏ qua). */
   const fSos = { phamVi: qStr(req, 'phamVi') ?? null, branchId: qInt(req, 'branchId') ?? null, cnNho: qInt(req, 'cnNho') ?? null, q: qStr(req, 'q') ?? null, tvv: qStr(req, 'tvv') ?? null };
   if (qStr(req, 'goc') === 'sos') return hocVienSosSvc.dangSos(p, fSos);
-  const trang = { ...studentSvc.timLopKhac(p, qStr(req, 'q')), ...hocVienLopSvc.danhSachHocVienLop(p, {
+  const kem = qStr(req, 'kem'), kemSos = (kem === 'sos' || kem === 'sos-dem') && hocVienSosSvc.xemDuocSos(p);
+  const lopKhac = () => studentSvc.timLopKhac(p, qStr(req, 'q'));
+  const ds = hocVienLopSvc.danhSachHocVienLop(p, {
     branchId: qInt(req, 'branchId') ?? null, q: qStr(req, 'q') ?? null, phamVi: qStr(req, 'phamVi') ?? null,
     cnNho: qInt(req, 'cnNho') ?? null, them: qStr(req, 'them') === '1',   // OV-15h2: nhãn Bộ lọc thêm
     tvv: qStr(req, 'tvv') ?? null,   // HV-LOC-TVV: ô TVV (`toi` · id · `-` / `chua` — SV-TVV-VIEC "Bổ sung hồ sơ thiếu" của QL · `tat-ca`)
-  }) };
+  }, { doc: [lopKhac], ...(kemSos ? hocVienSosSvc.docTapSos(p, fSos) : {}) });
+  const trang = { ...lopKhac(), ...ds };
   /* TURSO-1211: `kem=sos` — "Đang SOS" (số trên tab + góc) trong CÙNG request: lượt / điểm / Case đã nạp cho trang dùng lại (bản chép thật: SOS thêm ~50 %
      thay 100 % của request riêng). Không xem được Case → `sos: null` (trước: request riêng 403). */
-  const kem = qStr(req, 'kem');
-  if (kem === 'sos') return { ...trang, sos: hocVienSosSvc.xemDuocSos(p) ? hocVienSosSvc.dangSos(p, fSos) : null };
+  if (kem === 'sos') return { ...trang, sos: kemSos ? hocVienSosSvc.dangSos(p, fSos) : null };
   /* TD-QUET: `kem=sos-dem` — chỉ số trên tab "Đang SOS" (em · lớp · FT · TVV, cùng tập dòng `dangSos`), không Case / PA; bảng tải `goc=sos` khi mở tab. */
-  if (kem === 'sos-dem') return { ...trang, sosDem: hocVienSosSvc.xemDuocSos(p) ? hocVienSosSvc.demSos(p, fSos) : null };
+  if (kem === 'sos-dem') return { ...trang, sosDem: kemSos ? hocVienSosSvc.demSos(p, fSos) : null };
   return trang;
 }
 
@@ -2979,24 +2987,12 @@ api.post('/interventions/:id/giu-pa-gv', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return sosAutoSvc.giuPaGv(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as any);
 }));
-/** N331: ba lựa chọn của từng HV trong nhóm "Chọn PA" — gọi một lần khi mở nhóm (`?ids=1,2,3`). */
-api.get('/interventions/chon-pa', requireAuth, wrap((req) => chonPaSvc.duLieuChonPaNhieu(principalOf(req), String(req.query.ids ?? '').split(',').map(Number))));
-/** OV-13c: Xác nhận PA cùng lúc (dòng gộp Công việc) — mỗi PA một giao dịch, PA lỗi báo riêng. */
-api.post('/interventions/xac-nhan-pa-lo', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return sosAutoSvc.xacNhanPaNhieu(principalOf(req), req.body);
-}));
 /**
- * HOAN-TAC-XN (luật N3): Hoàn tác Xác nhận PA / lô PA / Xác nhận Case — người vừa xác nhận, trong `HOAN_TAC_PA_MS` (+5 s); bị đè / quá giờ → 409. Một PA, Case: trả Case;
- * lô: `{ ids }` (= `ok` của lô xác nhận) → `{ ok, loi }`.
+ * HOAN-TAC-XN (luật N3): Hoàn tác Xác nhận PA / Xác nhận Case — người vừa xác nhận, trong `HOAN_TAC_PA_MS` (+5 s); bị đè / quá giờ → 409. Trả Case.
  */
 api.post('/interventions/:id/hoan-tac-xac-nhan', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return sosAutoSvc.hoanTacXacNhanPa(principalOf(req), pInt(req, 'id'));
-}));
-api.post('/interventions/hoan-tac-xac-nhan-pa-lo', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  return sosAutoSvc.hoanTacXacNhanPaNhieu(principalOf(req), req.body);
 }));
 api.post('/cases/:id/hoan-tac-xac-nhan', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
@@ -3974,6 +3970,11 @@ api.post('/notifications/xem-chuong', requireAuth, wrap((req) => { xemChuong(pri
 /** N235: đánh dấu / bỏ đánh dấu một tin `{ co: boolean }` — chỉ tin của người gọi. */
 api.post('/notifications/:id/danh-dau', requireAuth, wrap((req) => ({ doi: danhDau(principalOf(req).userId, pInt(req, 'id'), req.body?.co) })));
 
+/** Đợt 23 (N397): trang đang mở báo việc của mình còn không quá 1 giờ `{ viec: [{ khoa, nhom }] }` (1–20) — máy chủ kiểm lại rồi ghi tin. */
+api.post('/notifications/sap-gio', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return baoSapGio(principalOf(req), (req.body ?? {}) as Record<string, unknown>);
+}));
 /** PR-VAI-a (Q18): "Đọc hết" — một câu UPDATE, chỉ thông báo của chính người gọi; không xoá dòng. */
 api.post('/notifications/doc-het', requireAuth, wrap((req) => ({ daDoc: docHet(principalOf(req).userId, demoToday()) })));
 /** DON-LUONG A6: đánh dấu đã đọc nhiều dòng một lệnh — ≤ 200 id nguyên dương, chỉ dòng của người gọi. */

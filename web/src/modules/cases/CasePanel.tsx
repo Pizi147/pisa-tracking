@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DongQuyChe, KhungTrongThe, Truong, useBaoDangSua } from '../../ui/KhungPanel.tsx';
+import { NguoiAnh } from '../../ui/AnhNguoi.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
 import { Han } from '../../ui/Han.tsx';
 import { NhatKyPa, VachBuoi } from './FormPa.tsx';
@@ -685,7 +686,7 @@ function PhuTrach({ data, toi, onDoi, reload }: { data: CaseDetail; toi: number 
   return (
     <>
       <GiaTriSua kieu="chon" nhan={t('Đổi người phụ trách')} sua={duoc} mo={moHop} onClick={() => setMoHop(!moHop)}>
-        {ten}{data.ownerUserId && data.ownerUserId === toi ? <span className="ban"> ({t('bạn')})</span> : null}
+        <NguoiAnh id={data.ownerUserId} ten={ten} />{data.ownerUserId && data.ownerUserId === toi ? <span className="ban"> ({t('bạn')})</span> : null}
       </GiaTriSua>
       {daDoi && !moHop && <DaDoi key={daDoi.ten} chu={t('Đã đổi')} hoanTac={daDoi.cu ? () => doi(daDoi.cu!, data.ownerUserId ?? null) : undefined} onXong={() => setDaDoi(null)} />}
       {loi && <span role="alert" className="basis-full text-[13px] text-bad">⚠ {loi}</span>}

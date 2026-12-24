@@ -8,6 +8,7 @@ import { ChipHan } from '../../ui/Nhan.tsx';
 import { CanLam, ChuLuu, LOP_DA_LUU, NutChu, NutHoanTac, TrangThaiLuu, TruongDoc, dauViec, type DaLuuPanel, type TtLuu } from '../../ui/KhuonViec.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { CoHangXong } from '../congViec/KhungViecChung.tsx';
+import { gioVnNay } from '../congViec/gioVn.ts';
 import { DongDangDoi, LuaChonRadio } from '../congViec/PanelBaoPhTvv.tsx';
 import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMoi, loiHocTiep, thanHocTiep, viecHocTiep, type GiaTriDung, type GiaTriHocTiep } from './PanelLoTrinhMoi.tsx';
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
@@ -98,7 +99,7 @@ function KhoiSuaHocTiep({ bt, onSua, tat }: { bt: TrangThaiBuocTiep; onSua: SuaO
 
 const LAM_MOI = ['/students', '/classes', '/hoc-vien-lop', '/cases', '/lo-trinh', '/my-work', '/cycles', '/tong-quan'];
 const lamMoi = () => LAM_MOI.forEach((k) => invalidate(k));
-const gio = () => new Date().toTimeString().slice(0, 5);
+const gio = gioVnNay;
 
 /**
  * SUA-LUU-TRU (chủ SP 07/11): trả kết quả thi thật về bản trước của lần lưu `auditId` — toast Hoàn tác sau lưu (`hoanTac`: đã có người sửa sau → máy chủ 409, không đè)
@@ -150,7 +151,7 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
   const tieuDe = t('Bước tiếp');
   const em = hocVien ?? (bt ? { id: bt.studentId, ten: '' } : null);
   const dau = dauViec({
-    han: bt && !bt.chon && bt.coTheChon ? <ChipHan loai="sau-thi" han={bt.han} /> : null,
+    han: bt && !bt.chon && bt.coTheChon ? <ChipHan loai="sau-thi" han={bt.han} gio={bt.gio} /> : null,
     em: em?.ten ? em : null, lop: lop ?? bt?.lopNay?.code ?? null,   // N251: không "· Đã xong" ở đầu — trạng thái chỉ MỘT dòng (lựa chọn sáng + dòng ngày · người)
   });
   if (lichSu) {

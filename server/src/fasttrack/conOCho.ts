@@ -69,14 +69,17 @@ function capNhat(conn: any, dieuKien: string, args: readonly unknown[]): void {
  * Mỗi lần đổi ghi nhật ký `attempt.doi_lop_tu_dong`. Một câu đọc mỗi lô (đổi thật: thêm câu ghi + nhật ký).
  * ponytail: chừng nào ô cũ còn chờ, ô tuần sau vẫn theo lớp cũ (lượt chỉ có một lớp); cần đúng từng ô ngay cả lúc đó thì phải ghi lớp theo ô.
  */
-function veLopDangHoc(conn: any, ids: readonly number[]): void {
-  const ve = conn.prepare(`SELECT a.id, a.class_id AS cu, e.class_id AS moi FROM assessment_attempts a
+/** Câu chọn của `veLopDangHoc` — CHỈ ĐỌC (`saveScore` gửi trước, Đợt 21). */
+export const lopDangHocCua = (conn: any, ids: readonly number[]): { id: number; cu: number; moi: number }[] =>
+  conn.prepare(`SELECT a.id, a.class_id AS cu, e.class_id AS moi FROM assessment_attempts a
       JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active' AND e.class_id IS NOT a.class_id
      WHERE a.id IN (${DS_JSON}) AND a.status = 'planned' AND a.kind != 'mt0' AND a.lich_su = 0
        AND a.o_cho_tu IS NOT NULL AND a.o_cho_tu != '' AND a.o_cho_tu >= date(substr(e.started_at, 1, 10), '-6 days', 'weekday 1')
        AND EXISTS (SELECT 1 FROM learning_cycles cy WHERE cy.id = a.cycle_id AND cy.status = 'active')
        AND EXISTS (SELECT 1 FROM enrollments eo WHERE eo.student_id = a.student_id AND eo.class_id = a.class_id AND eo.status = 'transferred')
-     ORDER BY a.id, e.id DESC`).all(JSON.stringify(ids)) as { id: number; cu: number; moi: number }[];
+     ORDER BY a.id, e.id DESC`).all(JSON.stringify(ids));
+function veLopDangHoc(conn: any, ids: readonly number[]): void {
+  const ve = lopDangHocCua(conn, ids);
   const mot = [...new Map(ve.map((r) => [r.id, r])).values()];
   if (!mot.length) return;
   conn.prepare(`UPDATE assessment_attempts SET class_id = json_extract(j.value, '$[1]') FROM json_each(?) j WHERE assessment_attempts.id = json_extract(j.value, '$[0]')`)

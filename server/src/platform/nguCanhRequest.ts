@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { xoaBoNhoDoc } from './boNhoDoc.ts';
+import type { CauDoc } from './docTurso.ts';
 
 /**
  * NGỮ CẢNH REQUEST (PR-TD, tốc độ trên Turso). Turso trả lời qua mạng (~20–50 ms mỗi câu) — các trang tổng quan
@@ -45,7 +46,13 @@ type Kho = {
   hoanTac?: readonly number[];
   /** Đợt 19 (N385): kết quả `docTruoc` (db.ts) đã đọc, chờ nơi dùng — khoá câu + tham số; mọi câu ghi bỏ hết. Ở kho GỐC. */
   truoc?: Map<string, CauTruoc>;
+  /** Đợt 21 Việc 6: kết quả các hàm `motLanTinh` (db.ts) đã chạy xong trong `docTruoc`, chờ lượt chạy thật lấy — mọi câu ghi bỏ hết. Ở kho GỐC. */
+  xongThu?: Map<object, unknown>;
+  /** Đợt 20 (N387): câu đọc lần trước của đúng trang này + câu lần này đã dùng (platform/nhoCau.ts). Ở kho GỐC. */
+  nhoCau?: NhoCau;
 };
+/** `cho` = câu của lần trước chưa ai dùng · `dung` = câu lần này đã dùng, thành danh sách của lần sau · `lan` = số lần đã gửi · `kin` = mã phiên, câu mang nó không được nhớ. */
+export type NhoCau = { cho: Map<string, CauDoc>; dung: Map<string, CauDoc>; lan: number; hong?: true; kin?: string };
 export type CauTruoc = { sql: string; dong: unknown[]; xem?: boolean };
 /** Tín hiệu dừng của `docTruoc`: hàm đang được hỏi câu đọc kế tiếp. Nơi `catch` lỗi đọc DB phải ném lại. */
 export const DUNG_GOM = new Error('docTruoc: dừng ở câu đọc đầu tiên');
@@ -149,6 +156,11 @@ export function layMoc(): unknown {
 const khoGoc = (): Kho | undefined => { let s = kho.getStore(); while (s?.cha) s = s.cha; return s; };
 /** Kho gửi trước của request (`tao` = mở nếu chưa có). */
 export const khoTruoc = (tao = false): Map<string, CauTruoc> | undefined => { const s = khoGoc(); return tao && s ? s.truoc ??= new Map() : s?.truoc; };
+/** Kết quả chờ lấy của `motLanTinh` (`tao` = mở nếu chưa có). */
+export const khoXongThu = (tao = false): Map<object, unknown> | undefined => { const s = khoGoc(); return tao && s ? s.xongThu ??= new Map() : s?.xongThu; };
+/** Đợt 20 (N387): danh sách câu của trang đang mở — chỉ request GET đã qua kiểm phiên mới có (`moNhoCau`). */
+export const khoNhoCau = (): NhoCau | undefined => khoGoc()?.nhoCau;
+export const datNhoCau = (n: NhoCau): void => { const s = khoGoc(); if (s) s.nhoCau = n; };
 /** Câu gửi trước chưa ai dùng — phép kiểm báo tên. */
 export const cauTruocChuaDung = (): string[] => [...khoTruoc()?.values() ?? []].filter((c) => !c.xem).map((c) => c.sql);
 
@@ -172,6 +184,7 @@ export const layHoanTac = (): readonly number[] => khoGoc()?.hoanTac ?? [];
 export function ghiNhanBang(sql: string | null | undefined): void {
   if (sql && /^\s*(BEGIN|COMMIT|END|SAVEPOINT|RELEASE)\b/i.test(sql)) return;
   khoTruoc()?.clear();   // Đợt 19: ghi rồi thì kết quả gửi trước là cũ
+  khoXongThu()?.clear();
   const b = sql ? bangDichGhi(sql) : null;
   if (b !== 'demo_sessions') xoaBoNhoDoc();   // CP-HV-LOP: mọi câu ghi (trừ mốc dùng phiên) xoá bộ nhớ đọc theo tiến trình
   const s = khoGoc();
@@ -306,7 +319,8 @@ export function nhoTheoId<T extends object>(tienTo: string, ids: number[], doc: 
   if (!s || s.nho === null) return doc(ids);
   const tb = bang && s.ghi ? (s.theoBang ??= new Map()) : null;
   const lay = (k: string): unknown => (tb ? tb.get(k)?.giaTri : s.nho!.get(k) ?? (bang ? khoNgoai(s, k)?.giaTri : undefined));
-  const thieu = [...new Set(ids)].filter((id) => lay(tienTo + id) === undefined);
+  /* Xếp theo id: hai nơi hỏi cùng một tập khác thứ tự ra cùng một câu (`docTruoc` gửi một lần). */
+  const thieu = [...new Set(ids)].filter((id) => lay(tienTo + id) === undefined).sort((a, b) => a - b);
   if (thieu.length) {
     const moi = doc(thieu);
     for (const id of thieu) {

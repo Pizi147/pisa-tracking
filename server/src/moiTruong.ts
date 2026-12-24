@@ -50,6 +50,8 @@ export function cauHinhDb(env: NodeJS.ProcessEnv = process.env, macDinh = ''): C
 export function docThang(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.DOC_THANG !== '0';
 }
+/** Đợt 21 (N399): thao tác ghi gộp nhiều câu mỗi lượt mạng (platform/giaoDichGop.ts). `GHI_GOP=0` → trở về giao dịch libsql từng câu, không cần sửa mã. */
+export const ghiGopBat = (env: NodeJS.ProcessEnv = process.env): boolean => env.GHI_GOP !== '0';
 
 /** Tên máy chủ của URL database (viết thường). Dùng để so NGUYÊN tên, không so "có chứa". */
 export function tenMayChuDb(url: string): string {

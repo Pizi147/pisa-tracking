@@ -18,7 +18,6 @@ import { kemGio } from '@shared/domain/hienThiNgay.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { OPtGhiDe } from './OPtGhiDe.tsx';
 import { TenGon } from './TenGon.tsx';
-import { nguonEm, nguonLoChung } from './lamTaiCho.ts';
 
 
 
@@ -593,11 +592,9 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   }
   /* N223 (mockup 15/12 ⓪ C): em nhiều nội dung — "n nội dung · nguồn · nguồn…" (đủ nguồn, cắt "…" ở ô; chi tiết bài / bậc ở panel). */
   if (it.noiDung) return [t('{n} nội dung', { n: it.noiDung.so }), ...it.noiDung.nguon.map((x) => dich(x))];
-  /* N223 (mockup k1): dòng lô trộn nguồn — "Phối hợp SOS · Vi phạm" (mỗi nguồn một lần); lô một nguồn giữ chữ cũ. */
-  const nguonLo = it.group === 'bao_ph_yt' && gop ? duyNhat(it.con!.flatMap(nguonEm)) : [];
-  if (nguonLo.length > 1) return nguonLo.map((x) => dich(x));
   if (it.group === 'bo_sung_ho_so') return it.reason ? [it.reason.split(' · ').map((m) => dich(m.replace(/ \d+$/, ''))).join(' · ')] : [];   // d26: reason "Email 1 · Target 1" → "Email · Target"
   if (it.group === 'mgmt' && it.phu) return [it.phu];   // S9 PR 2 (mockup v30 b6): việc chính Chuyển lớp "→ lớp đích · từ tuần" — nguyên chữ máy chủ, không thêm tên loại (đầu nhóm đã có)
+  if (it.group === 'mgmt' && it.classCode && it.hocVienLienQuan) return [tenBoEm(it)];   // ô HV đã ghi tên HV → tên việc ở đây, không "Việc con của: …"
   /* G4-18: dòng vừa xong không ghi tiến độ cũ (bàn giao, việc cả lớp). */
   const boNgucCanh = daXong && (it.group === 'ban_giao' || it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra');
   const lead = ghiLoai && !it.ten ? tenLoaiNgan(it).replace(/^Trao đổi với PH\s*/, '').replace(/^./, (c) => c.toUpperCase()) : '';
@@ -612,16 +609,12 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
     const em = [dau.replace(/^Bàn giao (?!môn )/, ''), ...sauBg].find((x) => x.includes(' → ')) ?? (it.contextLabel?.startsWith('→') ? it.contextLabel : null);
     return [[mon && /\d/.test(mon) ? mon : null, em].filter(Boolean).join(' · ')].filter(Boolean);
   }
-  /* Xử lý vi phạm (cha · con · lẻ): số vi phạm của chính dòng (N126 ③: bậc ở nhãn cạnh tên, máy chủ không ghi "bậc kế tiếp"); cha = tổng số vi phạm của các em. */
-  if (it.group === 'yt_xu_ly') {
-    if (!it.con?.length) return it.phu ? [dich(it.phu)] : daXong ? [t('Xử lý')] : [];   // v35 b2: dòng đã xong (máy chủ không ghi số vi phạm) vẫn ghi việc như mockup
-    const so = it.con.map((c) => Number(/^(\d+) vi phạm/.exec(c.phu ?? '')?.[1] ?? NaN));
-    return so.some(Number.isNaN) ? [] : [t('{n} vi phạm', { n: so.reduce((a, b) => a + b, 0) })];
-  }
+  /* Xử lý vi phạm: số vi phạm của chính dòng (N126 ③: bậc ở nhãn cạnh tên, máy chủ không ghi "bậc kế tiếp"). */
+  if (it.group === 'yt_xu_ly') return it.phu ? [dich(it.phu)] : daXong ? [t('Xử lý')] : [];   // v35 b2: dòng đã xong (máy chủ không ghi số vi phạm) vẫn ghi việc như mockup
   const laThe = (x: string) => LA_SO.test(x);
   /* N128 ④: việc Vận hành — tên việc (có thể chứa " · ") đã là tên dòng; tách mảnh sẽ lặp lại ở dòng phụ. */
-  /* N252 (PR-39): lô Trao đổi với PH — bậc chung của mọi HV (khác bậc → bỏ), cùng hàm đầu panel; trước: bậc của việc đầu → "WL1" ở dòng, "RP1" ở panel. */
-  const phan = it.group === 'mgmt' ? [] : (it.group === 'bao_ph_yt' && it.phu ? (gop ? [it.phu.split(' · ')[0], ...nguonLoChung(it)].join(' · ') : it.phu) : it.tieuDe).split(' · ').map((x) => x.trim());
+  /* N374: dòng Trao đổi với PH nhiều HV chỉ còn Chuyển lớp — một HV báo kèm kết quả Final không đổi chữ của cả dòng. */
+  const phan = it.group === 'mgmt' ? [] : (it.group === 'bao_ph_yt' && it.phu ? (gop ? `${it.phu.split(' · ')[0]} · ${t('Chuyển lớp')}` : it.phu) : it.tieuDe).split(' · ').map((x) => x.trim());
   const meet = it.group.startsWith('meeting_');
   const tenCon = LA_GON.has(it.group) && it.group !== 'phoi_hop_sos' ? [] : phan.map((x, i) => (i === 0 ? x.replace(DONG_TU_DAU, '').trim() : x)).filter((x) => x && x !== it.classCode && x !== t('Công việc quản lý') && !x.startsWith(it.studentName) && !laThe(x) && !MA_TUAN.test(x)).map((x) => tenViec(x))
     /* N126 ⑥ · K6-10: Meeting — "Kết quả meeting CX/GĐCN" (tên cũ) và "GĐCN/CX ghi kết quả họp" (tên bước N164) cùng ý "Kết quả họp" (chữ trùng tên việc bỏ ở `trungTenViec` dưới). */
@@ -636,11 +629,11 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
     /* K2-11: "Quá hạn" (từ "n HV quá hạn" sau khi bỏ số em) — cột hạn đã nói; không lặp trên dòng. */
     .filter((x) => x.toLowerCase() !== t('quá hạn').toLowerCase())
     .filter((x) => !laThe(x) && !/^SOS \d/.test(x) && x !== it.studentName && x !== t('Công việc quản lý') && x !== t('Ý thức') && !deMuc.includes(x) && !trungTenViec(it.ten && dich(it.ten), x));
-  /* LPB-2b (mockup v28 L2a / L2c): Trao đổi với PH · Chuyển lớp — dòng gộp ghi "vào {tuần}" (chỉ khi cả lô cùng một tuần); dòng em ghi hướng · lớp mới ("Lên MB ELE 02"). */
+  /* LPB-2b (mockup v28 L2a / L2c): Trao đổi với PH · Chuyển lớp — dòng gộp ghi "vào {tuần}" (cả dòng cùng một tuần); dòng em ghi hướng · lớp mới ("Lên MB ELE 02"). */
   const sau: string[] = [];
   if (it.group === 'bao_ph_yt') {
-    const vao = [...new Set((it.con ?? [it]).map((c) => c.nhomChuyenLop?.vao ?? null))];
-    const them = gop ? (vao.length === 1 ? vao[0] && t('vào {tuan}', { tuan: vao[0] }) : null) : it.nhomChuyenLop?.chiTiet;
+    const vao = it.nhomChuyenLop?.vao;
+    const them = gop ? vao && t('vào {tuan}', { tuan: vao }) : it.nhomChuyenLop?.chiTiet;
     if (them) sau.push(them);   // sau `xepTin`: mã tuần không bị đẩy lên đầu dòng
   }
   const xep = xepTin(hang, loaiDaNoi, tuanDong(it));
@@ -717,8 +710,8 @@ function NhanDong({ it, daXong, laCon = false }: { it: WorkItem; daXong: boolean
   return <>
     {sos > 0 && !laCon && <NhanSos muc={sos} />}
     {!sos && it.level && (it.level.tone as string) !== 'neutral' && !mucSosTheoNhan(it.level.text) && <Level tone={it.level.tone}>{dich(it.level.text)}</Level>}
-    {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý: viền đứt như "Dự kiến" (dòng gộp: khi mọi việc con đều vậy), bậc đang có viền liền. */}
-    {it.bac && (it.group === 'yt_xu_ly' && (it.con ?? [it]).every((x) => x.actionLabel === 'Ghi nhận / Xử lý')
+    {/* N246 (PTA rà #3047): việc chờ GVCN quyết — bậc là bậc NẾU xử lý: viền đứt như "Dự kiến", bậc đang có viền liền. */}
+    {it.bac && (it.group === 'yt_xu_ly' && it.actionLabel === 'Ghi nhận / Xử lý'
       ? <span className="cv-nhan cv-nhan-dk" title={t('Bậc nếu xử lý')}><span className="sr-only">{t('Bậc nếu xử lý')} </span>{bacDu(it.bac)}</span>
       : <span className="cv-nhan cv-nhan-bac" title={t('Bậc vi phạm')}>{bacDu(it.bac)}</span>)}
     {it.coNhap && <i className="cv-dau-nhap" role="img" aria-label={t('Có nháp')} title={t('Có nháp')} />}

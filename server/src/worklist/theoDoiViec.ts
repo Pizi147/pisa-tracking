@@ -5,6 +5,7 @@
  *     việc TÍNH KHI ĐỌC, không id → bảng phụ `viec_khoa(id, loai, khoa)` cấp id lần đầu có người theo dõi (đọc không tạo dòng).
  *   · `case`  — Case (khoá = id Case).
  * Quyền: thêm / bỏ người khác = người sửa được việc (chấm: người giữ việc hoặc Head lớp — `qlDiem`; Báo cáo PH: người giữ phần hoặc Head / Quản trị — `quyenBc`;
+ * hai loại này thêm người ĐANG ĐƯỢC GIAO đúng khoá, kể cả không dạy lớp — Đợt 22d;
  * Case: `SOS_EDIT` của Case); ai cũng tự bỏ mình. Người được thêm: bất kì ai còn làm việc (`kiemNguoiNhanLo`, N287 ③) — xem được đúng việc đó (`laTheoDoi`).
  * Đọc: MỘT câu (id + người theo dõi + Nhật ký) sau câu kiểm quyền / chi nhánh. Không đụng `/my-work`.
  * N204 ② (chủ SP 11/12 "Bỏ người theo dõi mặc định ở Case - PA", thay PR ① N167): Case — cả Phương án, Kết quả PA (cùng khoá Case) — KHÔNG có người theo dõi
@@ -94,6 +95,7 @@ function xemDuoc(q0: Principal, v: QuyenViec): boolean {
 
 /** Việc của khoá: chi nhánh + người sửa được (một câu lớp / Case). Khoá sai dạng → 400; lớp / Case không có → 404. */
 type ViecKhoa = Omit<QuyenViec, 'loai'> & { loai: LoaiTheoDoiViec | 'no_owner'; khoa: string; refCase: number | null; coTheSua: boolean; xem: boolean; ten: string;
+  /** Đợt 22d: sửa được CHỈ nhờ đang được giao (không quyền sẵn có ở lớp). */ nhoGiao?: boolean;
   /** loai ở `viec_theo_doi` / `viec_giao_lan` · loai ở `viec_khoa`. */ bang: string; lk: string; /** HV của việc theo HV (dòng nhắc MT) — `viec_khoa.hv_id`. */ hvId?: number | null };
 function viecCua(p: Principal, loai: string, khoa: string): ViecKhoa {
   const k = String(khoa ?? '');
@@ -104,11 +106,11 @@ function viecCua(p: Principal, loai: string, khoa: string): ViecKhoa {
     const c = nguCanh(loai, k);
     const g = ghiDeHieuLuc().get(`${loai}|${k}`);
     const lam = lamDuoc(p, c);
-    const coTheSua = (g ? g.pt === p.userId : lam) || doiDuoc(p, c.branchId);
+    const doi = doiDuoc(p, c.branchId), coTheSua = (g ? g.pt === p.userId : lam) || doi;
     const xem = coTheSua || lam || can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, c.classId ? { classId: c.classId } : { studentId: c.studentId });
     /* Việc theo HV: tên không mang tên HV (tên HV ở cột HV của Đang theo dõi, đọc theo `hv_id`). */
     const ma = c.classId ? (db().prepare('SELECT code FROM classes WHERE id = ?').get(c.classId) as { code: string } | undefined)?.code ?? '' : '';
-    return { loai, lopId: c.classId, nguoi: null, branchId: c.branchId, ctx: null, khoa: k, refCase: null, coTheSua, xem, bang: `k:${loai}`, lk: loai, hvId: c.studentId,
+    return { loai, lopId: c.classId, nguoi: null, branchId: c.branchId, ctx: null, khoa: k, refCase: null, coTheSua, xem, nhoGiao: coTheSua && !lam && !doi, bang: `k:${loai}`, lk: loai, hvId: c.studentId,
       ten: ma ? `${TEN_GHI_DE[loai]} · ${ma}` : TEN_GHI_DE[loai] };
   }
   if (loai === 'bc_ph_dot') {
@@ -132,7 +134,10 @@ function viecCua(p: Principal, loai: string, khoa: string): ViecKhoa {
     const lop = db().prepare('SELECT id, branch_id, code FROM classes WHERE id = ?').get(lopId) as { id: number; branch_id: number | null; code: string } | undefined;
     if (!lop) throw notFound('Không tìm thấy lớp của việc.');
     const q: QuyenViec = { loai, lopId: lop.id, nguoi, branchId: lop.branch_id, ctx: null };
-    return { ...q, khoa: k, refCase: null, coTheSua: suaDuoc(p, q), xem: xemDuoc(p, q), bang: loai, lk: loai, ten: `${loai === 'cham' ? 'Nhập điểm' : 'Báo cáo PH'} · ${lop.code}` };
+    /* Đợt 22d: người được giao có thể không dạy lớp. Đọc từ ghi đè ĐÃ LƯU (Head giao), không từ id người trong khoá: khoá do trình duyệt gửi, ai cũng viết được id mình
+       vào đó (`suaDuoc`). Giao lại / hoàn tác → ghi đè đổi → quyền hết theo. Chỉ hỏi khi quyền sẵn có đã hỏng (một câu, nhớ theo request). */
+    const san = suaDuoc(p, q), nhoGiao = !san && ghiDeHieuLuc().get(`${loai}|${k}`)?.pt === p.userId;
+    return { ...q, khoa: k, refCase: null, coTheSua: san || nhoGiao, xem: nhoGiao || xemDuoc(p, q), nhoGiao, bang: loai, lk: loai, ten: `${loai === 'cham' ? 'Nhập điểm' : 'Báo cáo PH'} · ${lop.code}` };
   }
   if (loai === 'case') {
     const id = Number(k);
@@ -213,8 +218,9 @@ export const boTheoDoiViec = (p: Principal, loai: string, khoa: string, uid: num
 function them(p: Principal, v: ViecKhoa, body: { userIds?: unknown }): void {
   const tho = (Array.isArray(body.userIds) ? body.userIds : [body.userIds]).slice(0, 20);
   if (!v.coTheSua) throw forbidden('Chỉ người giữ việc hoặc Head thêm được người theo dõi.');
-  const ds = kiemNguoiNhanLo(tho);
-  if (!ds.length) throw badRequest('Chọn người theo dõi.');
+  /* Đợt 22d: quyền chỉ đến từ việc được giao thì không tự thêm mình — không thì hết giao vẫn đọc được việc với tư cách người theo dõi. */
+  const ds = kiemNguoiNhanLo(tho).filter((id) => !v.nhoGiao || id !== p.userId);
+  if (!ds.length) throw badRequest(v.nhoGiao ? 'Bạn đang giữ việc này. Chọn người khác để theo dõi.' : 'Chọn người theo dõi.');
   /* N287 ③ (PR-83): thêm được BẤT KÌ AI còn làm việc — người được thêm xem ĐÚNG việc này (`laTheoDoi`), không mở quyền lớp / HV. */
   tx(() => {
     const id = idCua(v, true)!;

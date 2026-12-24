@@ -1,14 +1,17 @@
 import { db } from '../db.ts';
-import { tenMon } from '../../../shared/domain/index.ts';
+import { chuMotDong, tenMon } from '../../../shared/domain/index.ts';
 import { CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, xuLyCaseMany } from '../cases/sosState.ts';
 import { demoToday } from '../demoConfig.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
 import { loi } from '../util.ts';
 import { KIND_DA_BO_CHUONG } from '../migrate/prChuongTinBo.ts';
 import { LOAI_BP_SQL } from '../../../shared/domain/baoPhTvv.ts';
+import { xepTin } from '../../../shared/domain/tinChuong.ts';
+import { BANG_VIEC_MO, LOAI_GIAO } from '../worklist/giaoViec.ts';
+import { BANG_KHUNG, khungConMo, laKhung } from '../worklist/khungViec.ts';
 
-/** Chuông trả tối đa bấy nhiêu dòng: MỌI dòng chưa đọc trước, rồi dòng mới nhất (PR-VAI-a Q18). */
-export const THONG_BAO_TOI_DA = 50;
+/** Chuông trả tối đa bấy nhiêu dòng: MỌI dòng chưa đọc trước, rồi dòng mới nhất (PR-VAI-a Q18). Đợt 23: 50 → 200, web gộp theo `gop` + ngày nên cần đủ tin của dòng. */
+export const THONG_BAO_TOI_DA = 200;
 
 /**
  * THÔNG BÁO CỦA MỘT NGƯỜI (R8, PR-Qb) — thêm `student_id`/`attempt_id` bằng LEFT JOIN đúng bảng của
@@ -33,7 +36,7 @@ const CASE_CUA_THE = (y: string) => `(CASE ${y}.doi_tuong_loai WHEN 'sos_case' T
 export const DA_GUI_LAI = (y: string) => `EXISTS (SELECT 1 FROM yeu_cau_duyet y2 WHERE y2.id > ${y}.id AND y2.loai = ${y}.loai AND y2.nguoi_xin IS ${y}.nguoi_xin
     AND y2.hoc_vien_id IS ${y}.hoc_vien_id AND y2.lop_id IS ${y}.lop_id AND ${CASE_CUA_THE('y2')} IS ${CASE_CUA_THE(y)})`;
 
-/** DON-LUONG K42a: dòng "Cần làm" ĐÃ ĐỌC bị dòng mới đẩy khỏi 50 dòng đầu — lấy thêm tối đa bấy nhiêu, xếp sau (thứ tự 50 dòng đầu giữ). */
+/** DON-LUONG K42a: dòng "Cần làm" ĐÃ ĐỌC bị dòng mới đẩy khỏi trang đầu — lấy thêm tối đa bấy nhiêu, xếp sau (thứ tự trang đầu giữ). */
 export const CAN_LAM_DA_DOC_THEM = 20;
 /** Loại thông báo có nhánh `con_viec` = 1 trong `thongBaoCua` (giữ khớp nhánh CASE; `case_signal` lọc theo `entity_type`). */
 /**
@@ -77,12 +80,36 @@ const TIN_HOP_DA_BO = `(n.read_at IS NULL AND ${HOP_DA_BO('n')})`;
 /** N393: tin "thả cảm xúc" ẩn khi bình luận đã xoá (mềm hay cùng việc) — lọc lúc đọc như trên; Hoàn tác thì tin tự hiện, giữ nguyên đã đọc / chưa đọc. */
 const TIN_CX_BL_XOA = (n: string) => `(COALESCE(${n}.dedup_key, '') GLOB 'bl:cx:*' AND NOT EXISTS (SELECT 1 FROM viec_binh_luan vb WHERE vb.id = CAST(substr(${n}.dedup_key, 7) AS INTEGER) AND vb.xoa_luc IS NULL))`;
 
-/* Một mẫu câu cho mọi lượt đọc chuông (50 dòng đầu · dòng Cần làm đã đọc bị đẩy ra · tin chưa đọc của pop-up) — `con_viec`, HV nghỉ học cùng một luật. */
+/**
+ * Đợt 23 · Việc 6 (N397): tin "Sắp tới giờ hạn" (`sap-gio:{loại}:{id}:{ngày giờ}`) ẩn khi việc đã xong / bỏ hoặc giờ hạn không còn đúng mốc trong khoá — lọc lúc đọc như trên, mở lại
+ * thì tin tự hiện. Việc khung tính khi đọc: dòng của nó chỉ đóng ở lượt quét đêm nên trong ngày xét thêm bằng `khungHet`.
+ */
+const SAP_GIO_HET = (n: string): string => {
+  const viec = `substr(${n}.dedup_key, 9, length(${n}.dedup_key) - 25)`, loai = `substr(${viec}, 1, instr(${viec}, ':') - 1)`, id = `CAST(substr(${viec}, instr(${viec}, ':') + 1) AS INTEGER)`;
+  const het = ([...LOAI_GIAO, 'van_hanh'] as const).map((l) => (l === 'buoc_tiep' ? `WHEN 'buoc_tiep' THEN EXISTS (SELECT 1 FROM learning_cycles v WHERE v.id = ${id} AND v.buoc_tiep IS NOT NULL)`
+    : laKhung(l) ? `WHEN '${l}' THEN EXISTS (SELECT 1 FROM ${BANG_KHUNG[l]} v WHERE v.id = ${id} AND v.trang_thai <> 'mo')`
+      : `WHEN '${l}' THEN NOT EXISTS (SELECT 1 FROM ${BANG_VIEC_MO(l)!.bang} v WHERE v.id = ${id} AND ${BANG_VIEC_MO(l)!.mo})`));
+  return `(COALESCE(${n}.dedup_key, '') GLOB 'sap-gio:*' AND (NOT EXISTS (SELECT 1 FROM viec_han_gio g WHERE g.loai = ${loai} AND g.ref_id = ${id} AND g.ngay || ' ' || g.gio = substr(${n}.dedup_key, -16))
+    OR CASE ${loai} WHEN 'sos' THEN EXISTS (SELECT 1 FROM assessment_attempts a LEFT JOIN viec_sos_cha c ON c.attempt_id = a.id WHERE a.id = ${id} AND (a.status = 'cancelled' OR c.xong_luc IS NOT NULL))
+      ${het.join('\n      ')} ELSE 0 END))`;
+};
+/** Tin "Sắp tới giờ hạn" từ hôm nay của việc khung đã hết mà dòng chưa đóng. ponytail: "Đọc hết" không xét tin này — việc mở lại thì tin hiện lại là đã đọc. */
+const khungHet = (ds: readonly { id: number; dedup_key: string | null }[]): number[] => ds.filter((r) => {
+  const m = /^sap-gio:(\w+):(\d+):(\S+)/.exec(r.dedup_key ?? '');
+  return !!m && laKhung(m[1]) && m[3] >= demoToday() && !khungConMo(m[1], Number(m[2]));
+}).map((r) => r.id);
+
+/* Một mẫu câu cho mọi lượt đọc chuông (trang đầu · dòng Cần làm đã đọc bị đẩy ra · tin chưa đọc của pop-up) — `con_viec`, HV nghỉ học cùng một luật. */
 const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
+              /* N401 ⑩: tin cảm xúc lấy chữ bình luận lúc đọc — sửa bình luận thì tin không còn chữ cũ (xepLoai rút gọn). */
+              CASE WHEN COALESCE(x.dedup_key, '') GLOB 'bl:cx:*' THEN (SELECT vb.noi_dung FROM viec_binh_luan vb WHERE vb.id = CAST(substr(x.dedup_key, 7) AS INTEGER)) END AS bl_chu,
+              /* Đợt 23: id HV của tin nhiều HV → tên, bỏ HV nghỉ học / đã xoá; giữ thứ tự lúc gửi. */
+              CASE WHEN x.hv IS NOT NULL THEN (SELECT json_group_array(json_object('id', h.id, 'ten', h.full_name)) FROM json_each(x.hv) j CROSS JOIN students h
+                WHERE h.id = j.value AND h.status IS NOT 'finished') END AS hv_ten,
               (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id
                 WHERE e.student_id = x.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop
          FROM (
-           SELECT n.*,
+           SELECT n.*, nb.full_name AS ten_boi,
                   COALESCE(sc.student_id, cs.student_id, aa.student_id, aa2.student_id, dm.student_id, ycd.hoc_vien_id,
                            CASE WHEN n.entity_type = 'student' THEN n.entity_id END,
                            CASE WHEN n.entity_type = 'viec_bao_ph' THEN (SELECT vb.student_id FROM viec_bao_ph vb WHERE vb.id = n.entity_id) END) AS student_id,
@@ -121,29 +148,47 @@ const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
              LEFT JOIN assessment_attempts aa2 ON aa2.id = smr.attempt_id
              LEFT JOIN discipline_measures dm ON n.entity_type = 'discipline_measure' AND dm.id = n.entity_id
              LEFT JOIN yeu_cau_duyet ycd ON n.entity_type = 'yeu_cau_duyet' AND ycd.id = n.entity_id
+             LEFT JOIN users nb ON nb.id = n.boi
              LEFT JOIN users uu ON n.kind = 'dang_ky' AND n.entity_type = 'user' AND uu.id = n.entity_id
-            WHERE n.user_id = ? AND n.kind NOT IN (${KIND_TU_DONG_CU.map((k) => `'${k}'`).join(', ')}) AND NOT ${TIN_BAO_PH_DA_BO} AND NOT ${TIN_DUYET_DA_XONG} AND NOT ${TIN_HOP_DA_BO} AND NOT ${TIN_CX_BL_XOA('n')} ${trong}
+            WHERE n.user_id = ? AND n.kind NOT IN (${KIND_TU_DONG_CU.map((k) => `'${k}'`).join(', ')}) AND NOT ${TIN_BAO_PH_DA_BO} AND NOT ${TIN_DUYET_DA_XONG} AND NOT ${TIN_HOP_DA_BO} AND NOT ${TIN_CX_BL_XOA('n')} AND NOT ${SAP_GIO_HET('n')} ${trong}
          ) x
          LEFT JOIN students s ON s.id = x.student_id
         WHERE s.status IS NOT 'finished'   -- NGHI-HOC-LUU-TRU (chủ SP 05/11): HV đã nghỉ học không hiện ở chuông; Học lại thì hiện lại
         ${duoi}`;
 
-/** Pop-up tin mới (PR-TB3, N209 4.2): vài tin chưa đọc mới nhất của chuông. */
-export const TIN_MOI_TOI_DA = 5;
+/** Pop-up tin mới (PR-TB3, N209 4.2): vài tin CỦA BẠN chưa đọc mới nhất. */
+export const TIN_MOI_TOI_DA = 8;
 /**
- * PR-TB3: tin CHƯA ĐỌC của chuông (HV nghỉ học bỏ — cùng câu `thongBaoCua`), kèm `/my-work` "Của tôi" (lượt làm mới sẵn có, không request thêm):
- * `ds` = tối đa `TIN_MOI_TOI_DA` tin mới nhất — web so id đã thấy để bật pop-up; `n` = SỐ tin chưa đọc (B2: số chuông + "(n)" trên tab — N209 4.2).
- * MỘT câu (đếm bằng cửa sổ trước khi cắt), chỉ dòng chưa đọc (chỉ mục user_id), ≤ 5 dòng trả. B2: tin việc (giao, SOS, Khẩn…) cũng là tin chuông — khối
- * "Việc cần làm" đã bỏ, việc xem ở Nhắc việc / Công việc.
+ * PR-TB3: tin CHƯA ĐỌC của chuông (HV nghỉ học bỏ — cùng câu `thongBaoCua`), kèm `/my-work` "Của tôi" (lượt làm mới sẵn có, không request thêm). MỘT câu.
+ * Đợt 23 (N397): `n` · `moi` đếm DÒNG sau khi gộp như web vẽ (khoá = `gop` + ngày Việt Nam, không có `gop` thì từng tin); `moi` = dòng có tin tạo SAU lần mở chuông gần nhất
+ * (`users.chuong_xem_luc`, N235) — số trên chuông + "(n)" trên tab. `ds` = `TIN_MOI_TOI_DA` tin của bạn mới nhất, `them` = tin của bạn chưa đọc còn lại.
+ * SQLite không cho COUNT(DISTINCT) làm hàm cửa sổ → đếm từ `tin` đã dựng sẵn; dòng đếm luôn có, kể cả khi không tin nào là của bạn.
  */
-/* N235: `moi` = tin chưa đọc tạo SAU lần mở chuông gần nhất (`users.chuong_xem_luc`) — số "(n)" trên tab + chấm chuông; mở chuông → 0. Cùng câu (0 câu thêm cho `/my-work`). */
-export function tinChuaDoc(userId: number): { n: number; moi: number; ds: any[] } {
-  const rows = db().prepare(`SELECT t.*, COUNT(*) OVER () AS tong_chua_doc,
-      SUM(CASE WHEN t.created_at > COALESCE((SELECT u.chuong_xem_luc FROM users u WHERE u.id = ?), '') THEN 1 ELSE 0 END) OVER () AS tong_moi
-    FROM (${cau('AND n.read_at IS NULL', '')}) t ORDER BY t.id DESC LIMIT ${TIN_MOI_TOI_DA}`).all(userId, userId) as any[];
-  const n = rows[0]?.tong_chua_doc ?? 0, moi = rows[0]?.tong_moi ?? 0;
-  for (const r of rows) { delete r.tong_chua_doc; delete r.tong_moi; }
-  return { n, moi, ds: rows };
+export function tinChuaDoc(userId: number, bo: readonly number[] = []): { n: number; moi: number; them: number; ds: any[] } {
+  const rows = db().prepare(`WITH tin AS MATERIALIZED (${cau('AND n.read_at IS NULL AND n.id NOT IN (SELECT value FROM json_each(?))', '')}),
+      d AS (SELECT MAX(created_at > COALESCE((SELECT u.chuong_xem_luc FROM users u WHERE u.id = ?), '')) AS moi, SUM(cua_ban = 1) AS cua_ban
+              FROM tin GROUP BY CASE WHEN gop IS NULL THEN id ELSE gop || '|' || date(created_at, '+7 hours') END)
+    SELECT c.*, b.* FROM (SELECT COUNT(*) AS tong_dong, SUM(moi) AS tong_moi, SUM(cua_ban) AS tong_cua_ban,
+        (SELECT json_group_array(json_object('id', id, 'dedup_key', dedup_key)) FROM tin WHERE loai = 'sap_gio') AS sap_gio FROM d) c
+      LEFT JOIN (SELECT * FROM tin WHERE cua_ban = 1 ORDER BY id DESC LIMIT ${TIN_MOI_TOI_DA}) b ON 1 = 1 ORDER BY b.id DESC`).all(userId, JSON.stringify(bo), userId) as any[];
+  const { tong_dong, tong_moi, tong_cua_ban, sap_gio } = rows[0];
+  const het = khungHet(JSON.parse(sap_gio));
+  if (het.length) return tinChuaDoc(userId, het);
+  const ds = rows.filter((r) => r.id !== null).map(({ tong_dong: _d, tong_moi: _m, tong_cua_ban: _c, sap_gio: _s, ...r }) => xepLoai(r));
+  return { n: tong_dong, moi: tong_moi ?? 0, them: (tong_cua_ban ?? 0) - ds.length, ds };
+}
+
+/** Đợt 23: `hv` JSON id → `[{ id, ten }]`; tin cũ chưa xếp loại lúc gửi (trước Đợt 23, quá 14 ngày) xếp lúc đọc, `gop` để trống — khớp cách `tinChuaDoc` đếm. */
+function xepLoai(r: any) {
+  if (r.bl_chu !== null) { const chu = [...chuMotDong(r.bl_chu)]; r.body = chu.length > 40 ? `${chu.slice(0, 40).join('').trimEnd()}…` : chu.join('') || null; }
+  delete r.bl_chu;
+  r.hv = r.hv_ten === null ? null : JSON.parse(r.hv_ten);
+  delete r.hv_ten;
+  if (r.loai === null) {
+    const x = xepTin({ kind: r.kind, dedupKey: r.dedup_key ?? '', title: r.title, body: r.body, nhom: null });
+    r.loai = x.loai; r.cua_ban = x.cua_ban;
+  }
+  return r;
 }
 
 /** N235: mở chuông — số "(n)" về 0 (mọi tab trình duyệt: lần `/my-work` kế). MỘT câu ghi, chỉ dòng của chính người gọi. */
@@ -157,7 +202,7 @@ export function danhDau(userId: number, id: number, co: unknown): number {
   return Number(db().prepare('UPDATE notifications SET danh_dau = ? WHERE id = ? AND user_id = ?').run(co ? 1 : 0, id, userId).changes ?? 0);
 }
 
-/** N235: tab của chuông — Tất cả (như trước) · Đang theo dõi (`LA_THEO_DOI`, 50 dòng) · Đã đánh dấu (mọi tin đánh dấu, mới nhất, ≤ `DANH_DAU_TOI_DA`). */
+/** N235: tab của chuông — Tất cả (như trước) · Đang theo dõi (`LA_THEO_DOI`, ≤ `THONG_BAO_TOI_DA`) · Đã đánh dấu (mọi tin đánh dấu, mới nhất, ≤ `DANH_DAU_TOI_DA`). */
 export function thongBaoCua(userId: number, tab: TabChuong = 'tat-ca') {
   if (!(TAB_CHUONG as readonly string[]).includes(tab)) throw loi(400, 'Tab thông báo không hợp lệ.');
   if (tab !== 'tat-ca') {
@@ -181,8 +226,9 @@ export function thongBaoCua(userId: number, tab: TabChuong = 'tat-ca') {
   return hoanThien(rows);
 }
 
-/** Phần chung mọi tab: môn, `con_viec` Ý thức, hạn của dòng. */
-function hoanThien(rows: any[]) {
+/** Phần chung mọi tab: loại tin, môn, `con_viec` Ý thức, hạn của dòng. */
+function hoanThien(tat: any[]) {
+  const het = new Set(khungHet(tat)), rows = tat.filter((r) => !het.has(r.id));
   /* SL1 (N1): hạn của dòng — lưu sẵn (tự động, Case giao) → hạn thẻ duyệt → hạn việc tiếp của Case (`xuLyCaseMany`, một câu mỗi lô). */
   const caseCan = [...new Set(rows.filter((r) => !r.han && r.entity_type === 'sos_case').map((r) => r.entity_id as number))];
   const xl = caseCan.length ? xuLyCaseMany(caseCan, demoToday()) : null;
@@ -190,6 +236,7 @@ function hoanThien(rows: any[]) {
   const emYt = [...new Set(rows.filter((r) => r.kind === 'discipline' && r.entity_type === 'student').map((r) => r.entity_id as number))];
   const yt = emYt.length ? trangThaiYThuc(emYt, demoToday()) : null;
   for (const r of rows) {
+    xepLoai(r);
     r.mon = r.mon_goc ? tenMon(r.ct ?? null, r.mon_goc) : null;
     if (yt && r.kind === 'discipline' && r.entity_type === 'student') {
       const em = yt.get(r.entity_id);
@@ -217,6 +264,6 @@ export function docNhieu(userId: number, vao: unknown, ngay: string | null): num
 export function docHet(userId: number, ngay: string): number {
   return Number(db().prepare(`UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL
       AND NOT (COALESCE(dedup_key, '') GLOB 'duyet-yt:*' AND NOT EXISTS (SELECT 1 FROM yeu_cau_duyet y WHERE y.id = entity_id AND y.trang_thai = 'cho'))
-      AND NOT ${HOP_DA_BO('notifications')} AND NOT ${TIN_CX_BL_XOA('notifications')}`)   /* N279 ②: tin đang ẩn (TIN_DUYET_DA_XONG, TIN_HOP_DA_BO, TIN_CX_BL_XOA) không thành "đã đọc" */
+      AND NOT ${HOP_DA_BO('notifications')} AND NOT ${TIN_CX_BL_XOA('notifications')} AND NOT ${SAP_GIO_HET('notifications')}`)   /* N279 ②: tin đang ẩn (TIN_DUYET_DA_XONG, TIN_HOP_DA_BO, TIN_CX_BL_XOA, SAP_GIO_HET) không thành "đã đọc" */
     .run(ngay, userId).changes ?? 0);
 }

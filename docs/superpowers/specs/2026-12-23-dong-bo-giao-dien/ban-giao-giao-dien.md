@@ -64,6 +64,7 @@ Không bấm thử theo vai ở từng phần (N392, PTA chuyển lời chủ SP
 - N391, nút Đổi ngày ở dải "Sắp chuyển" (đã dựng): đổi tuần rồi Lưu thì dải ghi tuần mới, Hoàn tác về tuần cũ · quyết định chốt ở Cuối khoá đổi tuần thì hướng giữ nguyên, bị đổi thì báo PTA · GVCN không thấy nút · quyết định Tạm dừng / Kết thúc học không có nút.
 - Phần 8: xem lộ trình cũ rồi về lộ trình hiện tại (nhãn "Lộ trình cũ" cạnh tên hiện rồi mất, N401 ⑨) · HV không còn lớp đang học vẫn mở được lớp cũ · viết / sửa Nhận xét cuối.
 - Bước 4: Gia hạn, S Ex, Thêm / Sửa tutor (kể cả sửa từ panel tutor và "+ Thêm «…»" từ panel Gộp), Xuất số buổi: hộp mở cạnh nút, gõ dở rồi đóng thì hỏi trước · Gộp tên rồi Hoàn tác.
+- Kéo main: Học tiếp (giữ lớp, đổi lớp, hẹn tuần) rồi Đổi, không gõ gì, lưu: số giữ nguyên; đổi sang Lộ trình mới / Kết thúc rồi Hoàn tác · Cuối khoá chốt nhiều HV rồi Hoàn tác cả lượt · Chỉ ghi nhận / Xử lý rồi Hoàn tác · hộp "Đưa vào lần xử lý đang có?" · panel Trả lại, Báo PH nhiều HV, lượt Phối hợp SOS đang chờ (chưa có ảnh) · bài không thuộc lộ trình nào hiện ở lộ trình đang học, có link lớp cũ.
 - Đề xuất 2, 3: dòng điểm người đã sửa chữ thì giữ chữ · nhận xét có bản Dịch · việc Báo cáo PH gộp nhiều HV.
 
 ## Phải ghi vào `khop-khac.md` khi viết
@@ -104,9 +105,13 @@ cd $PISA_TAM; MSYS_NO_PATHCONV=1 PISA_TAM=… node D:/…/cong-cu/xem.mjs "ten=q
 
 HV mẫu: 256 · 692 · 140 (8 lần Ý thức) · 432 (6 Case) · 193 (nhiều MT, có tuần dời) · 104 (nhiều bài trên lớp) · 69 (Beginner) · 35 (đã kết thúc) · 823 (lớp thường) · 238 (TVV). Theo vai: gv 168, 164, 261 · gvcn 799, 801 · head 387, 397, 239 · gdcn 545, 495, 494. Id từng vai ở `cong-cu/chung.mjs`.
 
-## Tạm nghỉ 24/12, làm tiếp khi PTA gọi
-1. Kéo main MỘT lần khi Đợt 16, 18, 20, 22, 23, 24 vào hết (gộp thử 24/12: chỉ vướng `DauHoSo.tsx`). Để ý Đợt 16 (`KhoiEmBaoPh.tsx`) và Đợt 23 (chuông mới).
-2. Kiểm rồi sửa: `KhungThiThat.tsx` cho bấm "Đổi" cả khi `suaDuoc = false`. Đọc mã, CHƯA chạy: lưu lại Học tiếp mà không gõ Target thì `thanHocTiep` không gửi Target, máy chủ gỡ lần cũ nên Target về số trước Học tiếp; Kỹ năng học và Số Mock Test cùng kiểu. Lớp đã chuyển thì giữ lớp mới, nhưng tuần bắt đầu nhảy sang tuần bấm Đổi. Hướng sửa: ô không gõ thì gửi giá trị đang hiện.
-3. Nhãn "Lộ trình cũ" (N401 ⑨): tsc web sạch, bấm thử 3 HV đúng. Phép kiểm chọn lọc CHƯA chạy (thiếu RAM).
-4. Check đầy đủ chạy trên cloud, PTA lo. Số css +9,6 % PTA nhận, ghi vào mô tả PR.
-5. Để bấm thử cuối: bài không thuộc lộ trình nào hiện ở lộ trình đang học, có link lớp cũ.
+## Đã kéo main 24/12 (`142ba7ed9`), chờ PTA chạy check đầy đủ và đưa ảnh chủ SP duyệt
+
+1. Gỡ 9 tệp vướng: logic và thao tác theo main, hình theo nhánh. `congViec/XacNhanPaLo.tsx` giữ xoá như main (Đợt 16b). Bảng việc đã làm: `khop-khac.md` phần C.
+2. Nút "Đổi" ở khung thi thật có hai lỗi, đã sửa:
+   - Học tiếp xong, bấm Đổi thì phần chọn bước tiếp biến mất (điểm đã vào lịch sử nên khung tưởng chưa có điểm). Sửa ở `KhungThiThat.tsx`, hàm `buoc`.
+   - Lưu lại mà không gõ thì Target, kỹ năng, Số MT lùi về số trước Học tiếp, cả khi giữ lớp. Sửa ở chỗ gửi (`useThiThat.ts`, hàm chung `giuHocTiep` ở `shared/domain/ketQuaThi.ts`): ô không gõ gửi số đang hiện. Phép kiểm N254-11.
+   - Tin PTA 24/12 ghi "phải về số trước Học tiếp", hiểu ngược với ghi chú gốc của tệp này; đã làm theo ghi chú gốc và báo PTA.
+3. Chưa sửa, thuộc máy chủ: Học tiếp đã đổi lớp, bấm Đổi rồi lưu thì tuần bắt đầu nhảy sang tuần bấm Đổi (đọc mã, chưa chạy thử).
+4. Đã chạy ở máy: `tsc` web, `build:server`, mọi `scripts/kiem-*.mjs`, phép kiểm của các tệp đã đụng. CHƯA chạy `npm run check` đầy đủ (PTA cho chạy trên cloud).
+5. Số css +9,6 % PTA nhận, ghi vào mô tả PR.

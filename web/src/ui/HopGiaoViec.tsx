@@ -62,7 +62,7 @@ function HopGiaoViec({ tieuDe, viec, chi, chinh, luu, huy, onDong }: MoHop & { o
     <Modal open onClose={() => { if (!ban.current) { huy?.(); onDong(); } }} title={tieuDe} width="max-w-[556px]" z="z-[70]"
       footer={<>
         <button type="button" className="btn" disabled={dang !== null} onClick={() => void chay(false)}>{nhan(false, chi)}</button>
-        <button type="button" className="btn btn-primary nut-khoa-giay" disabled={con > 0 || dang !== null} onClick={() => void chay(true)}>{nhan(true, chinh)}{con > 0 && dang === null ? ` (${con})` : ''}</button>
+        <button type="button" className="btn btn-primary nut-khoa-giay" disabled={con > 0 || dang !== null} onClick={() => void chay(true)}>{nhan(true, chinh)}{con > 0 && dang === null ? ` · ${con}s` : ''}</button>
       </>}>
       <div className="-m-5">
         <BangViec viec={xepViecSeGiao(viec)} />

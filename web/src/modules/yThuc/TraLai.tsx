@@ -8,10 +8,11 @@ import { DsLichSu } from '../../ui/LichSuThayDoi.tsx';
 import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, chuTron, hanTraLai, mucHan, nhanLichSuViPham, ngayNgan, tenMon, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongViPham, DsViPham } from './DongViPham.tsx';
-import { DauQuaHan, LOP_MUC_HAN, NhanChoGv } from '../../ui/Nhan.tsx';
+import { DauQuaHan, GioHan, LOP_MUC_HAN, NhanChoGv } from '../../ui/Nhan.tsx';
 import { lucVn } from '../congViec/gioVn.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
+import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 
 /**
  * TRẢ LẠI VI PHẠM (TL-2, luật N61; mockup `thiet-ke/v22/tra-lai-vi-pham.html` T1–T3, T6b, T7b, T8b) — phần dùng chung phía TVV:
@@ -21,14 +22,14 @@ import { useNgayHan } from '../../ui/hanNgan.ts';
  */
 
 /** Yêu cầu trả lại đang mở (`traLaiDangMo` máy chủ) — panel Trao đổi với PH / chi tiết vi phạm đọc cùng câu. */
-export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; nguoiTra: number; lyDo: string; traLuc: string; nhan?: string; nguoiNhan: string | null };
+export type TraLaiMo = { id: number; violationId: number | null; measureId: number | null; han: string; /** N394: giờ của hạn. */ gio?: string | null; nguoiTra: number; lyDo: string; traLuc: string; nhan?: string; nguoiNhan: string | null };
 /** `GET /y-thuc/tra-lai/:id` (máy chủ `xemTraLai`). */
 export type TraLaiView = {
   id: number; studentId: number; tenEm: string; violationId: number | null; measureId: number | null; nhanXuLy: string | null;
   lyDo: string; nguoiTra: { id: number; ten: string | null }; traLuc: string;
   /** TUYEN-0: tuyến của lần xử lý có việc trả lại này. */
   tuyen?: import('./kieu.ts').Tuyen | null;
-  han: string; hanMacDinh: string; quaHan: boolean; trangThai: 'mo' | 'xong' | 'rut'; ketQua: string | null; nhanKetQua: string | null;
+  han: string; /** N394: giờ của hạn. */ gio?: string | null; hanMacDinh: string; quaHan: boolean; trangThai: 'mo' | 'xong' | 'rut'; ketQua: string | null; nhanKetQua: string | null;
   traLoi: string | null; xongLuc: string | null; xongBoi: string | null; phuTrach: { id: number; ten: string | null }[];
   viPham: { id: number; ten: string; moTa: string; skill: string | null; /** N82 */ skills?: string[]; occurredOn: string; classCode: string | null;
     /** N205 A04 */ createdAt: string; updatedAt: string | null }[];
@@ -51,8 +52,6 @@ export const guiTraLai = async (body: { violationId: number } | { measureId: num
 export const rutTraLai = async (id: number) => { const r = await api.post<TraLaiView>(`/y-thuc/tra-lai/${id}/rut`); lamMoiTraLai(); return r; };
 export const hoanTacTraLai = async (id: number) => { await api.post(`/y-thuc/tra-lai/${id}/hoan-tac`); lamMoiTraLai(); };
 
-/** "GV quá hạn n ngày" (T7b) — so hạn sửa với hôm nay nghiệp vụ; 0 = chưa quá. */
-export const soNgayQua = (han: string, hn: string): number => (hn && han < hn ? Math.round((Date.parse(hn) - Date.parse(han)) / 86_400_000) : 0);
 export const loiLyDo = (s: string): string | null => {
   const n = s.trim().length;
   return n >= CHU_TOI_THIEU ? null : t('Cần ít nhất {min} ký tự (đang {n})', { min: CHU_TOI_THIEU, n });
@@ -130,7 +129,8 @@ export function DaiDaLam({ chu, het, onHet, onHoanTac }: { chu: string; het: num
 export function DaiChoGvSua({ y, moTa, hn, onRut }: { y: TraLaiMo; moTa: string; hn: string; onRut: (() => Promise<void>) | null }) {
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
-  const qua = soNgayQua(y.han, hn);
+  const { gioNay } = useNgayNghiepVu();
+  const muc = hn ? mucHan(y.han, hn, y.gio, gioNay) : 'xa', qua = muc === 'qua';
   return (
     <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-khung border px-3 py-2.5 text-sm ${qua ? 'border-late-line bg-late-bg' : 'bg-doing-bg'}`}
       style={qua ? undefined : { borderColor: 'var(--line-strong)' }}>
@@ -138,7 +138,7 @@ export function DaiChoGvSua({ y, moTa, hn, onRut }: { y: TraLaiMo; moTa: string;
         <b className="font-bold">{y.nhan ?? t('Chờ GV sửa')}</b>
         <span className="text-dim">{[moTa, y.nguoiNhan].filter(Boolean).join(' · ')}</span>
         {/* Chủ SP 24/11: hạn sửa = NGÀY tô màu (đỏ khi GV quá hạn), không "GV quá hạn n ngày". */}
-        <span className={`whitespace-nowrap text-[13px] tabular-nums ${hn ? LOP_MUC_HAN[mucHan(y.han, hn)] : LOP_MUC_HAN.xa}`}>{qua > 0 && <DauQuaHan />}{ngayNgan(y.han)}</span>
+        <span className={`inline-flex whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[muc]}`}>{qua && <DauQuaHan />}<span>{ngayNgan(y.han)}<GioHan gio={y.gio} /></span></span>
       </div>
       {onRut ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dang} onClick={() => {
         setDang(true); setLoi(null);

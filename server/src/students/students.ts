@@ -8,7 +8,7 @@ import { demoToday } from '../demoConfig.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, loi } from '../util.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import { can, classScopeSql, laAdminCua, nhomXuLy, quyenHoanTac, quyenTamXuLy, quyenTrangThai, require_, scopeFor, vaiVoiEm, type Principal } from '../permissions.ts';
-import { addJourney, notifyLo, writeAudit } from '../platform/audit.ts';
+import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { CASE_THAT, NOT_UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
 import { datLaiHanCase } from '../cases/sosAuto.ts';
@@ -1283,10 +1283,10 @@ export function updateStudent(p: Principal, studentId: number, patch: any, email
     /* GV-1 (N58): đổi TVV → người theo dõi mặc định (TVV cũ) của việc còn mở chuyển sang TVV mới. */
     if (doiTvv) {
       theoTvvHienTai(studentId);
-      /* S5 L44a (PTA 08/12): đổi TVV → chuông "để biết" cho TVV mới + TVV cũ (không người tự đổi) — một câu chèn theo lô. */
-      const tin = (u: number | null | undefined, body: string) => (u && u !== p.userId ? [{ nhom: 'bo' as const, userId: u, kind: 'doi_tvv', title: `Đổi TVV · ${s.full_name}`, body,
-        entityType: 'student', entityId: studentId, dedupKey: `doi-tvv:${studentId}:${u}:${nowIso()}` }] : []);
-      notifyLo([...tin(patch.consultantUserId, `${p.fullName}: bạn là TVV mới.`), ...tin(s.consultant_user_id, `${p.fullName}: đã chuyển cho TVV khác.`)]);
+      /* Đợt 23 (N397, bật lại tin tắt ở N209): đổi TVV → tin để biết cho TVV MỚI, trừ khi chính họ bấm. TVV cũ không nhận. */
+      const u = patch.consultantUserId;
+      if (u && u !== p.userId) notify({ nhom: 'biet', userId: u, kind: 'doi_tvv', title: `HV mới về bạn · ${patch.fullName ?? s.full_name}`,
+        entityType: 'student', entityId: studentId, hv: [studentId], dedupKey: `doi-tvv:${studentId}:${u}:${nowIso()}` });
     }
   });
   const sau = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;

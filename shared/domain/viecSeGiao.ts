@@ -7,6 +7,8 @@ import { mondayOfDate } from './week.ts';
  * `vai` đứng trước tên ("TVV Lan"); `nguoi` thêm GV bộ môn ở dòng Bàn giao ("GV Lan"); `han` = ngày ISO.
  */
 export type ViecSeGiao = { viec: string; vai: string; nguoi: string[]; han: string };
+/** N401 ⑧: tên việc BPXL nhận thông tin, một chỗ cho hộp báo giao việc, chuông và tiêu đề việc — đúng tên ở Công việc (nhóm "Chuyển lớp"). */
+export const TEN_VIEC_NHAN_TIN = { chuyen_lop: 'Chuyển lớp', doi_gv: 'Chuyển lớp · Đổi GV' } as const;
 
 /** Nhiều HV / nhiều thao tác → một bảng: cùng việc + vai + hạn là một dòng, tên không lặp. Số việc ghi ở tiêu đề hộp = số dòng. */
 export function gopViecSeGiao(ds: readonly ViecSeGiao[]): ViecSeGiao[] {
@@ -82,7 +84,7 @@ export function viecChotLop(n: NguonChotLop, dongs: readonly { sid: number; huon
   const viec = new Map<string, ViecSeGiao>();
   for (const x of lop.values()) {
     const som = [x.han, ...(x.nt?.mo && x.nt.han ? [x.nt.han] : [])].sort()[0], han = x.nt?.hanChon ?? (som > homNay ? som : homNay), v = viec.get(x.khoa);
-    if (!v) viec.set(x.khoa, { viec: 'Nhận thông tin', vai: 'BPXL', nguoi: [x.nguoi], han }); else if (han < v.han) v.han = han;
+    if (!v) viec.set(x.khoa, { viec: TEN_VIEC_NHAN_TIN.chuyen_lop, vai: 'BPXL', nguoi: [x.nguoi], han }); else if (han < v.han) v.han = han;
   }
   return gopViecSeGiao([...ra, ...viec.values()]);
 }

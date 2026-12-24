@@ -11,7 +11,7 @@ import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { CASE_CATEGORY_SKILL, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhoiHop, hanSos, hanThemPa, planDueDate, urgencyFromSos } from '../../../shared/domain/index.ts';
-import { writeAuditLo } from '../platform/audit.ts';
+import { COT_LOAI, cotLoai, DAT_LOAI, writeAuditLo } from '../platform/audit.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
 import { viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
 import { CHO_DOI_PA, UNCONFIRMED_PRESET } from './sosState.ts';
@@ -378,8 +378,8 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
     const moi = r.nguoi_chon ?? chuLop(r.lop ?? null, r.category ?? null);   // PTA rà #2475: người nhận chọn tay (còn làm) trước
     if (moi === null || moi === r.owner_user_id) { bo.push(r.hid); if (k && !khoa.has(k)) khoa.set(k, r.case_id); continue; }
     nhan.push([r.hid, moi, hanXacNhan(homNay, { sosLevel: r.sos_level ?? null, urgency: r.urgency ?? null, thuong: !(r.ft_lop ?? r.ft) }), k]);   // rà #2689 (8): hạn chọn theo lớp em đang học, lớp của lượt khi không lớp
-    bao.push([moi, 'case_giao', `Nhận Case ${r.topic ? caseTopicLabel(r.topic, r.goc_programme_code) : 'Case'} · ${r.full_name ?? 'Học viên'} — Tiếp tục hoặc Dừng hẳn`,
-      'sos_case', r.case_id, `case_nhan:${r.case_id}:${moi}`, luc]);
+    const tin = { nhom: 'viec' as const, kind: 'case_giao', dedupKey: `case_nhan:${r.case_id}:${moi}`, title: `Nhận Case${r.topic ? ` ${caseTopicLabel(r.topic, r.goc_programme_code)}` : ''} · ${r.full_name ?? 'Học viên'} — Tiếp tục hoặc Dừng hẳn` };
+    bao.push([moi, tin.kind, tin.title, 'sos_case', r.case_id, tin.dedupKey, luc, ...cotLoai(tin)]);
     n += 1;
   }
   if (bo.length) conn.prepare(`DELETE FROM viec_han_lan WHERE id IN (SELECT value FROM json_each(?))`).run(JSON.stringify(bo));
@@ -389,8 +389,8 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
         boi = ?1, luc = ?2 FROM json_each(?3) j WHERE viec_han_lan.id = json_extract(j.value, '$[0]')`).run(boi, luc, JSON.stringify(nhan));
   }
   /* như `notify` (platform/audit.ts) — theo lô */
-  chenNhieuDong('INSERT INTO notifications (user_id, kind, title, entity_type, entity_id, dedup_key, created_at)', bao,
-    ' ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title');
+  chenNhieuDong(`INSERT INTO notifications (user_id, kind, title, entity_type, entity_id, dedup_key, created_at, ${COT_LOAI})`, bao,
+    ` ON CONFLICT(user_id, dedup_key) DO UPDATE SET title = excluded.title, ${DAT_LOAI}`);
   return n;
 }
 

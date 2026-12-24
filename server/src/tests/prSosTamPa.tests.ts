@@ -144,12 +144,12 @@ export async function runPrSosTamPaTests(t: YThucTestKit) {
     assert(!!q, 'có PA quy chế chờ');
     const v = viecCua(QL, c.id).find((x: any) => x.group === 'xac_nhan_pa');
     assert(v?.actionLabel === 'Chọn PA' && /^Chọn PA/.test(v.tieuDe) && v.chonPa === true, `việc Chọn PA: ${v?.actionLabel} · ${v?.tieuDe}`);
-    /* CV-M1 (N109 ⑤): Chọn PA gộp dòng Phương án cùng lớp + người như mọi Case; panel lô (`moCaDong` web) bỏ qua dòng có Chọn PA. */
+    /* CV-M1 (N109 ⑤): Chọn PA gộp dòng Phương án cùng lớp + người như mọi Case. */
     assert(dm.khoaGopCua({ ...v, khung: 'ft' })?.startsWith('gop:pa:case:'), 'Chọn PA cùng dòng Phương án');
     const ct = cases.caseDetail(QL, c.id);
     assert(ct.interventions.find((x: any) => x.id === q.id).chonPa?.paChay[0]?.id === g.id, 'caseDetail: PA quy chế có chonPa → PA GV');
-    const lo = sosAuto.xacNhanPaNhieu(QL, { chung: { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' }, ds: [{ id: q.id }] });
-    assert(!lo.ok.length && lo.loi[0]?.ma === 409, `lô không chọn thay GV: ${JSON.stringify(lo)}`);
+    const khongChon = loiCua(() => sosAuto.xacNhanPaQuyChe(QL, q.id, duXacNhan(conn, q.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' })));
+    assert(khongChon?.status === 409, `không gửi lựa chọn thì không chọn thay GV: ${khongChon?.status} ${khongChon?.message}`);
     sosAuto.xacNhanPaQuyChe(QL, q.id, { ...duXacNhan(conn, q.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' }), chon: 'them' });
     xoaNho();
     let gg = one('SELECT * FROM case_interventions WHERE id = ?', g.id);

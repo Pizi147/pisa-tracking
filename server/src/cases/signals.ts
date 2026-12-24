@@ -1,4 +1,4 @@
-import { db, tx } from '../db.ts';
+import { db, docTruocGhi, tx } from '../db.ts';
 import {
   SIGNAL_WITHDRAW_SCORE_FIXED, ngay, signalVerifyDue, tenMon,
   type CaseCategory, type SignalStatus,
@@ -6,7 +6,7 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { nowIso } from '../util.ts';
 import { type Principal } from '../permissions.ts';
-import { notify, writeAudit } from '../platform/audit.ts';
+import { ghiNhatKy, notify } from '../platform/audit.ts';
 import { suggestCaseOwner } from './owner.ts';
 import { PA_QUY_CHE_CHUA_GHI, rutPaChoCuaLuot } from './sosState.ts';
 
@@ -127,18 +127,17 @@ export function raiseSignal(input: {
   const owner = suggestCaseOwner({
     classId: input.classId, category: (input.category as string) ?? null,
   });
-  const info = conn
+  const row = conn   // Đợt 21: `RETURNING *` = dòng vừa chèn, khỏi đọc lại
     .prepare(
       `INSERT INTO case_signals (student_id, cycle_id, attempt_id, class_id, skill, category,
                                  band, expectation, sos_level, detected_on, raised_on, verify_due,
                                  owner_user_id, status, dedup_key, created_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, 'pending', ?,?)`,
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, 'pending', ?,?) RETURNING *`,
     )
-    .run(input.studentId, input.cycleId, input.attemptId, input.classId,
+    .get(input.studentId, input.cycleId, input.attemptId, input.classId,
          input.skill, input.category ?? null,
          input.band ?? null, input.expectation ?? null, input.sosLevel ?? null,
-         input.detectedOn, raisedOn, signalVerifyDue(raisedOn), owner, key, nowIso());
-  const row = conn.prepare('SELECT * FROM case_signals WHERE id = ?').get(Number(info.lastInsertRowid)) as SignalRow;
+         input.detectedOn, raisedOn, signalVerifyDue(raisedOn), owner, key, nowIso()) as SignalRow;
 
   /*
    * BÁO ĐÚNG NGƯỜI PHẢI XÁC MINH, không báo cả lớp. Không có người phù hợp thì không báo
@@ -172,6 +171,11 @@ export function labelOf(s: { skill: string | null; programme_code?: string | nul
 
 // ---------------------------------------------------------------- thu hồi khi sửa điểm
 
+/** Tín hiệu chưa thu hồi của lượt ở các ô `skills` — CHỈ ĐỌC. */
+export const tinHieuConHieuLuc = (attemptId: number, skills: readonly string[]): SignalRow[] => !skills.length ? [] : db()
+  .prepare(`SELECT * FROM case_signals WHERE attempt_id = ? AND skill IN (${skills.map(() => '?').join(',')}) AND status != 'withdrawn'`)
+  .all(attemptId, ...skills) as SignalRow[];
+
 /**
  * THU HỒI NHỮNG TÍN HIỆU KHÔNG CÒN CĂN CỨ SAU KHI ĐIỂM ĐƯỢC SỬA (mục 9.4).
  *
@@ -198,10 +202,7 @@ export function withdrawSignalsNoLongerValid(input: {
   const casesToReview: { caseId: number; signalId: number; label: string; skill: string | null }[] = [];
   if (!input.passingSkills.length) return { withdrawn, casesToReview };
 
-  const ph = input.passingSkills.map(() => '?').join(',');
-  const rows = conn
-    .prepare(`SELECT * FROM case_signals WHERE attempt_id = ? AND skill IN (${ph}) AND status != 'withdrawn'`)
-    .all(input.attemptId, ...input.passingSkills) as SignalRow[];
+  const rows = tinHieuConHieuLuc(input.attemptId, input.passingSkills);
 
   for (const sg of rows) {
     if (sg.status === 'pending') {
@@ -211,7 +212,7 @@ export function withdrawSignalsNoLongerValid(input: {
         )
         .run(input.reason ?? SIGNAL_WITHDRAW_SCORE_FIXED, nowIso(), sg.id);
       withdrawn.push(sg);
-      writeAudit({
+      ghiNhatKy({
         actorUserId: input.actorUserId, action: 'signal.withdrawn', entityType: 'case_signal',
         entityId: sg.id, entityLabel: labelOf(sg),
         before: { status: sg.status }, after: { status: 'withdrawn', reason: input.reason ?? SIGNAL_WITHDRAW_SCORE_FIXED },
@@ -231,46 +232,47 @@ export function withdrawSignalsNoLongerValid(input: {
  * ĐƯỢC GIỮ và chỉ cần xem lại; không có gì cả thì nó chỉ sống nhờ con số vừa được sửa.
  */
 export function caseHasIndependentBasis(caseId: number, excludeAttemptId: number | null): boolean {
+  return docCanCuRieng(caseId, excludeAttemptId).some((dem) => (dem() as any).n > 0);
+}
+/** Năm câu đếm của `caseHasIndependentBasis` — có một câu ra dòng là đủ căn cứ. Tách rời để gửi trước cùng lượt mạng (Đợt 21). */
+function docCanCuRieng(caseId: number, excludeAttemptId: number | null): (() => unknown)[] {
   const conn = db();
-  const otherMilestone = conn
-    .prepare(
-      /* PR-SOS: mốc Xác nhận Case / thẻ Không cần theo dõi không phải căn cứ (như nguyên nhân chọn tay trước đây). */
-      `SELECT COUNT(*) n FROM case_milestones
-        WHERE case_id = ? AND (attempt_id IS NULL OR attempt_id != ?)
-          AND kind NOT IN ('xac_nhan_case', 'xin_khong_theo_doi', 'ql_duyet_khong_theo_doi', 'ql_tu_choi_khong_theo_doi')`,
-    )
-    .get(caseId, excludeAttemptId ?? -1) as any;
-  if (otherMilestone.n > 0) return true;
+  return [
+    () => conn
+      .prepare(
+        /* PR-SOS: mốc Xác nhận Case / thẻ Không cần theo dõi không phải căn cứ (như nguyên nhân chọn tay trước đây). */
+        `SELECT COUNT(*) n FROM case_milestones
+          WHERE case_id = ? AND (attempt_id IS NULL OR attempt_id != ?)
+            AND kind NOT IN ('xac_nhan_case', 'xin_khong_theo_doi', 'ql_duyet_khong_theo_doi', 'ql_tu_choi_khong_theo_doi')`,
+      )
+      .get(caseId, excludeAttemptId ?? -1),
 
-  const work = conn
-    .prepare(
-      `SELECT COUNT(*) n FROM case_interventions
-        WHERE case_id = ? AND status IN ('started', 'completed') AND NOT ${PA_QUY_CHE_CHUA_GHI('case_interventions')}`,
-    )
-    .get(caseId) as any;
-  if (work.n > 0) return true;
+    () => conn
+      .prepare(
+        `SELECT COUNT(*) n FROM case_interventions
+          WHERE case_id = ? AND status IN ('started', 'completed') AND NOT ${PA_QUY_CHE_CHUA_GHI('case_interventions')}`,
+      )
+      .get(caseId),
 
-  /*
-   * PHƯƠNG ÁN ĐIỀN SẴN ĐÃ ĐƯỢC NGƯỜI XÁC NHẬN là quyết định của một người, dù nó còn ở trạng thái "đã lên kế hoạch" (rulebook v3, S08). PA theo
-   * quy chế do MÁY gán (`confirmed_by IS NULL`, PR-N1 Q23) mà chưa có kết quả tuần thì không phải căn cứ — câu `work` ở trên đã loại nó.
-   */
-  const confirmed = conn
-    .prepare(
-      `SELECT COUNT(*) n FROM case_interventions
-        WHERE case_id = ? AND preset = 1 AND confirmed_at IS NOT NULL AND confirmed_by IS NOT NULL AND status != 'cancelled'`,
-    )
-    .get(caseId) as any;
-  if (confirmed.n > 0) return true;
+    /*
+     * PHƯƠNG ÁN ĐIỀN SẴN ĐÃ ĐƯỢC NGƯỜI XÁC NHẬN là quyết định của một người, dù nó còn ở trạng thái "đã lên kế hoạch" (rulebook v3, S08). PA theo
+     * quy chế do MÁY gán (`confirmed_by IS NULL`, PR-N1 Q23) mà chưa có kết quả tuần thì không phải căn cứ — câu thứ hai ở trên đã loại nó.
+     */
+    () => conn
+      .prepare(
+        `SELECT COUNT(*) n FROM case_interventions
+          WHERE case_id = ? AND preset = 1 AND confirmed_at IS NOT NULL AND confirmed_by IS NOT NULL AND status != 'cancelled'`,
+      )
+      .get(caseId),
 
-  const observed = conn
-    .prepare('SELECT COUNT(*) n FROM case_followups WHERE case_id = ?')
-    .get(caseId) as any;
-  if (observed.n > 0) return true;
+    () => conn
+      .prepare('SELECT COUNT(*) n FROM case_followups WHERE case_id = ?')
+      .get(caseId),
 
-  const sources = conn
-    .prepare('SELECT COUNT(*) n FROM case_sources WHERE case_id = ?')
-    .get(caseId) as any;
-  return sources.n > 0;
+    () => conn
+      .prepare('SELECT COUNT(*) n FROM case_sources WHERE case_id = ?')
+      .get(caseId),
+  ];
 }
 
 /**
@@ -289,7 +291,7 @@ export function retireCaseForCorrectedScore(
   nguon: { attemptId: number; skill: string | null } | null = null,
 ) {
   const conn = db();
-  const c = conn.prepare('SELECT * FROM sos_cases WHERE id = ?').get(caseId) as any;
+  const c = caseDu(caseId);
   if (!c || c.status === 'done') return { ok: false };
   /* PR-BV: XOÁ điểm (tẩy ô / Huỷ điểm) — nhập lại vẫn trượt thì mở lại đúng Case này (mã `dong_do_xoa`, `caseDongDoXoaSql`). Thi lại là bài mới → không. */
   const xoa = huy && !thiLai;
@@ -331,7 +333,7 @@ export function retireCaseForCorrectedScore(
       conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'dong_do_xoa', NULL, ?, ?, ?)`)
         .run(caseId, `${nguon.attemptId}:${nguon.skill ?? ''}`, p.userId, nowIso());
     }
-    writeAudit({
+    ghiNhatKy({
       actorUserId: p.userId, action: 'case.retired_score_fixed', entityType: 'sos_case',
       entityId: caseId, entityLabel: label,
       before: { status: c.status }, after: { status: 'done', reason: SIGNAL_WITHDRAW_SCORE_FIXED, cancelledPlans: cancelled },
@@ -366,17 +368,20 @@ export const caseDongDoXoaSql = (sc = 'sc') =>
     AND (SELECT h.field || '|' || COALESCE(h.new_value, '') FROM sos_case_history h WHERE h.case_id = ${sc}.id AND h.field IN ('status', 'dong_do_xoa')
           ORDER BY h.id DESC LIMIT 1) = 'dong_do_xoa|' || ?)`;
 
+const caseDu = (id: number): any => db().prepare('SELECT * FROM sos_cases WHERE id = ?').get(id);
+const chuCase = (id: number): any => db().prepare('SELECT owner_user_id, student_id, status FROM sos_cases WHERE id = ?').get(id);
 function gomTinHieu(p: Principal, attemptId: number, skills: string[], passText: string, huy: boolean, thiLai = false) {
   const conn = db();
   if (!skills.length) return;
   const { withdrawn, casesToReview } = withdrawSignalsNoLongerValid({
     actorUserId: p.userId, attemptId, passingSkills: skills,
   });
+  docTruocGhi(casesToReview.flatMap((c) => [...docCanCuRieng(c.caseId, attemptId), () => chuCase(c.caseId), () => caseDu(c.caseId)]));   // Đợt 21
   for (const item of casesToReview) {
     if (caseHasIndependentBasis(item.caseId, attemptId)) {
       rutPaChoCuaLuot([item.caseId], attemptId);   // N331: GV chưa chọn PA cho lượt này → hết việc Chọn PA, PA đang chạy giữ
       /* Giữ Case, chỉ nhắc xem lại — người phụ trách quyết định có theo tiếp hay không. */
-      const c = conn.prepare('SELECT owner_user_id, student_id, status FROM sos_cases WHERE id = ?').get(item.caseId) as any;
+      const c = chuCase(item.caseId);
       /* Case đã ĐÓNG (không cần theo dõi / chốt kết quả) thì không còn gì để "xem lại" — không nhắc. */
       if (c?.owner_user_id && c.status !== 'done') {
         const st = conn.prepare('SELECT full_name FROM students WHERE id = ?').get(c.student_id) as any;
@@ -395,7 +400,7 @@ function gomTinHieu(p: Principal, attemptId: number, skills: string[], passText:
     }
   }
   if (withdrawn.length) {
-    writeAudit({
+    ghiNhatKy({
       actorUserId: p.userId, action: 'signal.withdrawn_batch', entityType: 'assessment_attempt',
       entityId: attemptId, entityLabel: `${withdrawn.length} Case chờ xác nhận nguyên nhân`,
       after: { reason: SIGNAL_WITHDRAW_SCORE_FIXED, skills: withdrawn.map((w) => w.skill) },

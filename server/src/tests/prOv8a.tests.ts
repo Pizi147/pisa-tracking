@@ -172,7 +172,7 @@ export async function runPrOv8aTests(t: YThucTestKit) {
     assert(hoSo(a.sid).archived_at === null && loTrinh(a.cy).buoc_tiep === null, 'không đổi gì');
   }));
 
-  await checkAsync('OV8a-7 · Không thi → việc + gợi ý Học lại; nhiều HV cùng lớp → một dòng gộp (CV-M1); NGHI-HOC-LUU-TRU: Kết thúc học HV FT đã có kết quả → Lưu trữ, hết việc', () => thu(() => {
+  await checkAsync('OV8a-7 · Không thi → việc + gợi ý Học lại; nhiều HV cùng lớp → mỗi HV một dòng (Đợt 16); NGHI-HOC-LUU-TRU: Kết thúc học HV FT đã có kết quả → Lưu trữ, hết việc', () => thu(() => {
     const lop = taoLop();
     const a = emChoThi(lop);
     thiThatSvc.datKetQuaThiThat(P.admin, a.cy, { khongThi: true });
@@ -188,8 +188,8 @@ export async function runPrOv8aTests(t: YThucTestKit) {
     thiThatSvc.datKetQuaThiThat(P.admin, cy, NHAP4);
     assert(viecBt(QL, sid).length === 1, 'OV-13m: lộ trình còn chạy, đã có kết quả → có việc ngay');
     const dong = ((myWork.myWork(QL, {}) as any).dong as any[]).filter((x: any) => x.group === 'buoc_tiep' && x.classId === lop);
-    /* CV-M1 (N109 ⑤ ⑥, thay UI-CV-TVV "mỗi em một dòng"): Thi thật cùng lớp + người MỘT dòng "n HV", mỗi HV vẫn một việc. */
-    assert(dong.length === 1 && dong[0].con?.length === 2, JSON.stringify(dong.map((x: any) => [x.key, x.con?.length])));
+    /* Đợt 16 (N374, thay CV-M1): Thi thật cùng lớp + người vẫn mỗi HV một dòng. */
+    assert(dong.length === 2 && dong.every((x: any) => !x.con), JSON.stringify(dong.map((x: any) => [x.key, x.con?.length])));
     studentsSvc.setStudentStatus(P.admin, sid, 'finished', NGAY, 'Hết khoá');
     assert(hoSo(sid).archived_at === NGAY && viecBt(QL, sid).length === 0, 'Kết thúc học (nghỉ học): Lưu trữ, hết việc');
   }));

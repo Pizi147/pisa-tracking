@@ -56,7 +56,7 @@ export const EN_C = {
   '{n} môn': (b) => soNhieu(b.n, 'subject', 'subjects'),
   '{n} phần': (b) => soNhieu(b.n, 'part', 'parts'),
   '{n} tuần': (b) => soNhieu(b.n, 'week', 'weeks'),
-  '{n} lần': (b) => (Number(b.n) === 1 ? 'once' : `${b.n} times`),
+  '{n} lần': (b) => soNhieu(b.n, 'time', 'times'),
   '{n} lượt': (b) => soNhieu(b.n, 'attempt', 'attempts'),
   '{n} học viên': (b) => soNhieu(b.n, 'student', 'students'),
   '{n} lớp': (b) => soNhieu(b.n, 'class', 'classes'),

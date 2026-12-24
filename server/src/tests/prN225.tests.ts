@@ -115,6 +115,20 @@ export async function runPrN225Tests(t: any) {
     });
   });
 
+  await checkAsync('D24c-11g (N401 ⑪) · Hoàn tác gỡ tin chưa đọc của đúng lượt vừa chuyển; tin cũ hơn về cùng nhóm bài còn nguyên', async () => {
+    await thu('n225h', () => {
+      doiGv(o.gv, moi);
+      const h = loadPrincipal(head), tin = (uid: number) => conn.prepare(`SELECT title FROM notifications WHERE user_id = ? AND dedup_key LIKE 'doi-cham:%' ORDER BY id`).all(uid).map((n: any) => n.title) as string[];
+      doiNguoiCham(h, body(true, o.gv)); xoaNho();
+      doiNguoiCham(h, body(false, moi)); xoaNho();
+      const cu = [moi, o.gv].map(tin);
+      assert(cu.every((x) => x.length === 2), `dựng, mỗi lượt một tin: ${JSON.stringify(cu)}`);
+      doiNguoiCham(h, body(true, o.gv)); xoaNho();
+      doiNguoiCham(h, body(false, moi, true)); xoaNho();
+      assert(JSON.stringify([moi, o.gv].map(tin)) === JSON.stringify(cu), `sau Hoàn tác: ${JSON.stringify([moi, o.gv].map(tin))}`);
+    });
+  });
+
   await checkAsync('③ Công việc: dòng chấm mang lựa chọn cho người bấm được; người thứ ba không có; Công việc · nợ điểm cùng số sau khi chuyển', async () => {
     await thu('n225g', () => {
       doiGv(o.gv, moi);

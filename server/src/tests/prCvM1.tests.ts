@@ -93,7 +93,7 @@ export async function runPrCvM1Tests(t: YThucTestKit) {
     assert(muc.length === 1 && muc[0].key === 'mo-ta' && muc[0].items.map((x: any) => x.key).join() === 'e,d,a,c,f,b' && muc[0].quaHan === 3, JSON.stringify(muc.map((m: any) => [m.key, m.items.map((x: any) => x.key)])));
   });
 
-  check('CVM1-3 · gộp (N109 ⑥, N332): Case chỉ gộp khi giống hết — loại việc, kỹ năng, lớp, MT, loại PA, người (Kết quả PA thêm cùng hạn — N273 c17); Thi thật một dòng; không gộp việc tay, SOS chính / con, lô, khác người', () => {
+  check('CVM1-3 · gộp (N109 ⑥, N332): Case chỉ gộp khi giống hết — loại việc, kỹ năng, lớp, MT, loại PA, người (Kết quả PA thêm cùng hạn — N273 c17); không gộp Thi thật (Đợt 16), việc tay, SOS chính / con, lô, khác người', () => {
     const ds = [
       v({ key: 'cause:1', group: 'cause', studentId: 1, studentName: 'An', due: '2026-09-20', kyNang: ['L'], sos: 1 }),
       v({ key: 'xem_nx_s:2', group: 'xem_nx_s', studentId: 2, studentName: 'Bình', due: '2026-09-16', kyNang: ['S'], sos: 3, khan: true }),
@@ -118,9 +118,8 @@ export async function runPrCvM1Tests(t: YThucTestKit) {
     assert(con('xem_nx_s:2') === null && con('cause:11') === null, `N332: khác loại việc / khác kỹ năng không gộp: ${con('xem_nx_s:2')} · ${con('cause:11')}`);
     assert(con('support:3') === null && con('xnpa:4') === null, `N332: Thêm PA và Chọn PA không gộp: ${con('support:3')}`);
     assert(con('action:5') === null && con('action:6') === null, `N273 c17: Kết quả PA hai hạn khác → hai dòng riêng: ${con('action:5')}`);
-    assert(con('thi_that:7') === 'buoc_tiep:8,thi_that:7', `Thi thật: ${con('thi_that:7')}`);
-    for (const k of ['mgmt:1', 'meeting_xep_lich:1', 'sos_cha:1', 'bc-ph:1', 'cause:9']) assert(con(k) === null, `${k} không được gộp`);
-    assert(gop.length === 2 && r.length === 2 + 15 /* N273 c17: hai Kết quả PA khác hạn thành hai dòng lẻ; N332: xem_nx_s:2, cause:11, support:3, xnpa:4 đứng riêng */, `số dòng ${r.length}, gộp ${gop.length}`);
+    for (const k of ['thi_that:7', 'buoc_tiep:8', 'mgmt:1', 'meeting_xep_lich:1', 'sos_cha:1', 'bc-ph:1', 'cause:9']) assert(con(k) === null, `${k} không được gộp`);
+    assert(gop.length === 1 && r.length === 1 + 17 /* Đợt 16: thi_that:7, buoc_tiep:8 đứng riêng; N273 c17: hai Kết quả PA khác hạn thành hai dòng lẻ; N332: xem_nx_s:2, cause:11, support:3, xnpa:4 đứng riêng */, `số dòng ${r.length}, gộp ${gop.length}`);
     const g = gop.find((x: any) => x.con.some((c: any) => c.key === 'cause:1'));
     assert(g.due === '2026-09-17' && d.laKhan(g) && g.sos === 3 && g.kyNang.join() === 'L' && g.count === 2, `dòng gộp: hạn ${g.due} · khẩn ${g.khan} · SOS ${g.sos} · ${g.kyNang}`);
     assert(g.tieuDe.startsWith('cause · MB FT 101 · 2 HV'), `tên dòng gộp = tên loại việc: ${g.tieuDe}`);

@@ -1,7 +1,9 @@
 import { DS_JSON, db, laTrungKhoa, theoKhoaGui, theoLo, theoLoJson, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { BRANCH_REPORT_CATEGORIES, ENTRY_SKILLS, PERMISSIONS, chuanKhoaGui, tenMon, tuanLich, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL, TUTOR_REPORT_CATEGORIES, UNIT_STATUSES, ngayTheoGioVN, trangThaiDonVi, trangThaiO, type DueState, type TaskProgress } from '../../../shared/domain/index.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, gioNay } from '../demoConfig.ts';
+import { gioHanLo } from './hanGio.ts';
+import { daQuaHan } from '../../../shared/domain/hienThiNgay.ts';
 import { badRequest, chuTuDo, diffDays, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { can, require_, scopeFor, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -149,6 +151,7 @@ export function meetingBoard(p: Principal, periodId: number, opts: { month?: str
   // (4) nối việc.
   const linksByReport = new Map<number, any[]>();
   if (repIds.length) {
+    const gioHan = gioHanLo(), homNay = demoToday(), luc = gioNay();
     for (const l of conn
       .prepare(
         `SELECT l.unit_report_id, t.id, t.code, t.title, t.progress, t.due_date
@@ -161,7 +164,7 @@ export function meetingBoard(p: Principal, periodId: number, opts: { month?: str
         id: l.id, code: l.code, title: l.title, progress: l.progress,
         progressLabel: TASK_PROGRESS_LABEL[l.progress as keyof typeof TASK_PROGRESS_LABEL] ?? l.progress,
         due: l.due_date ?? null,
-        overdue: !['done', 'stopped'].includes(l.progress) && !!l.due_date && l.due_date < demoToday(),
+        overdue: !['done', 'stopped'].includes(l.progress) && daQuaHan(l.due_date, gioHan('van_hanh', l.id, l.due_date), homNay, luc),
       });
     }
   }
@@ -391,13 +394,13 @@ export function unlinkReportTask(p: Principal, reportId: number, taskId: number)
 
 // ---------------------------------------------------------------- công việc
 
-export function dueState(t: { progress: string; due_date: string | null }, today = demoToday()): DueState {
+/** `gio` = giờ của hạn (N326, `gioHanLo`): quá giờ hạn hôm nay cũng là quá hạn. */
+export function dueState(t: { progress: string; due_date: string | null }, today = demoToday(), gio: string | null = null): DueState {
   /* Rà 25/11 PR 2: "Dừng hẳn" cũng đã khép (`TASK_PROGRESS_CLOSED`, như Công việc) — trước chỉ `done`, việc dừng hẳn vẫn Quá hạn ở Họp tuần. */
   if (TASK_PROGRESS_CLOSED.includes(t.progress as TaskProgress)) return 'closed';
   if (!t.due_date) return 'no_due';
-  const d = diffDays(t.due_date, today);
-  if (d < 0) return 'overdue';
-  if (d <= DUE_SOON_DAYS) return 'due_soon';
+  if (daQuaHan(t.due_date, gio, today, gioNay())) return 'overdue';
+  if (diffDays(t.due_date, today) <= DUE_SOON_DAYS) return 'due_soon';
   return 'on_track';
 }
 
@@ -442,7 +445,7 @@ export function listTasks(p: Principal, f: TaskFilters = {}) {
     )
     .all(...params) as any[];
 
-  const today = demoToday();
+  const today = demoToday(), gioHan = gioHanLo();
   const period = f.periodId ? periodById(f.periodId) : null;
 
   // Người theo dõi đọc một lượt cho cả danh sách, không hỏi lại theo từng việc.
@@ -479,7 +482,7 @@ export function listTasks(p: Principal, f: TaskFilters = {}) {
     unitId: t.reporting_unit_id, unitName: t.unit_name, branchId: t.branch_id,
     assigneeId: t.assignee_user_id, assigneeName: t.assignee_name,
     dueDate: t.due_date, progress: t.progress, note: t.note,
-    dueState: dueState(t, today),
+    dueState: dueState(t, today, gioHan('van_hanh', t.id, t.due_date)),
     periodId: t.period_id, periodCode: t.period_code, periodStart: t.period_start,
     sourceType: t.source_type, sourceSosCaseId: t.source_sos_case_id,
     createdAt: t.created_at, completedAt: t.completed_at,

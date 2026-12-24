@@ -204,7 +204,8 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
       /* Không `invalidate('/cham')`: Lịch Test tự tải lại dải số GỘP 1,5 s sau lần lưu cuối (PR-UX1 Q14) qua `onReload` —
          tải lại mỗi ô làm nặng Turso. Lưới (`/classes/:id/cham`) vẫn tải lại qua `/classes`. */
       /* W1: điểm thường → gộp vô hiệu 1,5 s; "-" (vắng, đổi lịch) → ngay. PR-S6F-a: badge /my-work vẫn tải lại sau khi nhập điểm. */
-      const ds = ['/regular', ...duongLopLuu(hangLuoi), '/attempts', '/students', '/tong-quan', '/my-work'];
+      /* Đợt 20b (N387, D20B-8): sửa đè điểm không hệ quả (`dao`) không đổi việc nào → khỏi gọi lại /my-work. */
+      const ds = ['/regular', ...duongLopLuu(hangLuoi), '/attempts', '/students', '/tong-quan', ...(r?.dao && !r.tuDong ? [] : ['/my-work'])];
       if ('noShow' in body) ds.forEach(invalidate); else invalidateGop(...ds);
       tt.thanhCong(skill);
       thongBaoTuDong(toast, `thuong:${attemptId}:${skill}`, tenMonNgan(ct, skill), tenHv, r?.tuDong);   // rà chặn cứng ⑤

@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 const pw = (await import(pathToFileURL(process.env.LOCALAPPDATA + '/npm-cache/_npx/6bcb61ec6d5aea22/node_modules/playwright/index.mjs').href));
-export const { chromium } = pw; export const BASE = 'http://localhost:5310';
+export const { chromium } = pw; export const BASE = process.env.PISA_WEB ?? 'http://localhost:5310';
 export const VAI = { gv: 30, gvcn: 50, head: 35, gdcn: 40, tvv: 74, ltvv: 81, cx: 70, dp: 88, vp: 56, qt: 85 };
 export async function moVai(trinh, id, rong = 1440, chan = true) {
   const ctx = await trinh.newContext({ viewport: { width: rong, height: 900 } });

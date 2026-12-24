@@ -103,7 +103,7 @@ export function mt0TheoLop(ds: readonly { sid: number; lop: number; ct: string |
 }
 
 /** `ftDangHoc`: lớp FT em đang học (mở bảng Kết quả đầu ra) — false = lớp nguồn, em chưa chuyển (trang Cuối khoá). */
-type LopKyVong = { classId: number; code: string; ftDangHoc: boolean; chua: number[]; choMt0: number; /** CV-5 (N107): lớp BE/ELE nguồn — panel tại chỗ đọc / lưu theo lớp nguồn. */ nguon: number[];
+type LopKyVong = { classId: number; code: string; ftDangHoc: boolean; chua: number[]; /** Tên theo `chua`. */ tenChua: string[]; choMt0: number; /** CV-5 (N107): lớp BE/ELE nguồn — panel tại chỗ đọc / lưu theo lớp nguồn. */ nguon: number[];
   /** CV-5 (PTA rà #2448): dòng cùng nguồn với panel — mã lớp nguồn · số HV của việc (cả HV máy tự Đạt) · lớp FT đích. */ nguonCode: string; tong: number; ftCode: string | null };
 
 /**
@@ -126,7 +126,7 @@ export function lopKyVong(p: Principal, branchId: number | null): LopKyVong[] {
     return [...theoLop.values()].flatMap(({ ds, ...g }) => {
       const chua = ds.filter((e) => !e.ketLuan);
       if (!chua.length || !ds.some((e) => e.mt0 || e.moTay)) return [];
-      return [{ ...g, chua: chua.map((e) => e.id), choMt0: chua.filter((e) => !e.mt0).length, nguon: [...new Set(ds.map((e) => e.lopId))],
+      return [{ ...g, chua: chua.map((e) => e.id), tenChua: chua.map((e) => e.ten), choMt0: chua.filter((e) => !e.mt0).length, nguon: [...new Set(ds.map((e) => e.lopId))],
         nguonCode: [...new Set(ds.map((e) => e.lopCode))].join(', '), tong: ds.length, ftCode: g.ftDangHoc ? g.code : null }];
     }).sort((a, b) => a.code.localeCompare(b.code, 'vi'));
   });
@@ -534,7 +534,7 @@ export function viecPhKetLuanFt(p: Principal, classId: number, ds: readonly { si
 /** Câu báo người sửa khi còn Case Kỳ vọng đã có ghi nhận (giữ). */
 export const luuYGiuCaseKyVong = (giu: number) => (giu ? `Còn ${giu} Case Kỳ vọng đã có ghi nhận — giữ nguyên, người phụ trách xử lý.` : null);
 
-const LOAI_KY_VONG = 'ky_vong.luu';
+export const LOAI_KY_VONG = 'ky_vong.luu';
 /** Nhóm dòng chụp cho Hoàn tác một lần lưu Kỳ vọng — kết luận (em × lớp nguồn) + Case Kỳ vọng của em và các bảng con chúng đổi. */
 function dongChupKyVong(sids: readonly number[], classIds: readonly number[]): DongChup[] {
   const q = (n: number) => Array.from({ length: n }, () => '?').join(',');
@@ -571,6 +571,12 @@ export function hoanTacKyVong(p: Principal, daoVao: unknown) {
   const conn = db();
   const g = conn.prepare('SELECT * FROM ghi_dao WHERE id = ? AND loai = ?').get(Number(daoVao), LOAI_KY_VONG) as BanGhiDao | undefined;
   if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
+  daoKyVong(p, g);
+  return { ok: true as const };
+}
+/** Đảo một lần lưu Kỳ vọng — riêng (`hoanTacKyVong`) hoặc trong lượt chốt Cuối khoá (`hoanTacChuyenNgay`, Đợt 22b). */
+export function daoKyVong(p: Principal, g: BanGhiDao): void {
+  const conn = db();
   if (g.nguoi !== p.userId) throw loi(403, 'Chỉ người vừa lưu Kỳ vọng hoàn tác được.');
   if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw loi(409, 'Đã quá {n} phút — sửa Kỳ vọng trực tiếp.', { n: HOAN_TAC_PHUT });
   tx(() => {
@@ -578,5 +584,4 @@ export function hoanTacKyVong(p: Principal, daoVao: unknown) {
     daoLai(conn, g, p.userId);
     writeAudit({ actorUserId: p.userId, action: 'cuoi_khoa.ky_vong_hoan_tac', entityType: g.bang === 'classes' ? 'class' : 'student', entityId: g.doi_tuong_id, after: { dao: g.id } });
   });
-  return { ok: true as const };
 }

@@ -692,7 +692,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   /* N66 (chủ SP 24/11 "Cho GVCN sửa luôn"): khai / sửa MỚI HƠN lần xử lý xong gần nhất = bậc đã tới (nâng hoặc hạ); lần xử lý mới hơn khai → max. */
   check('N66 · GVCN khai / sửa cấp bậc mọi lúc: hạ về R1 dù đã có R2 → kế R2; nâng WL1 → kế R4; xử lý mới sau khai → max; so-và-đổi 409; GVBM / TVV 403 (hoàn tác lô: KHAI-BAC-LO)', () => {
     const sid = hv();
-    const m1 = xl(gvcn, sid, [ghiVp(gvbm, sid)]); const m2 = xl(gvcn, sid, [ghiVp(gvbm, sid)]);
+    const cho = [1, 2, 3].map(() => ghiVp(gvbm, sid));   // N384: ghi trước mọi lần — ghi khi lần kia còn chờ TVV thì mục tự vào lần đó
+    const m1 = xl(gvcn, sid, [cho[0]]); const m2 = xl(gvcn, sid, [cho[1]]);
     conn.prepare(`UPDATE discipline_measures SET confirmed_at = '2026-01-01T00:00:00.000Z' WHERE id IN (?, ?)`).run(m1.id, m2.id);   // tách mốc rõ ràng (không phụ thuộc mili giây)
     assert(em(sid).bac === 2 && xuLy.yThucHocVien(gvcn, sid).coTheKhai === true, 'đã có RP 1.2 trên web: vẫn có nút khai');
     xuLy.khaiBac(gvcn, sid, { bac: 1, ghiChu: 'Thực ra mới RP 1.1' });
@@ -706,7 +707,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     xuLy.suaKhaiBac(P.mbManager, sid, { bac: 0, ghiChu: 'Chưa có xử lý' });
     conn.prepare(`UPDATE y_thuc_khai_bac SET sua_luc = '2026-02-01T00:00:00.000Z' WHERE student_id = ?`).run(sid);
     assert(em(sid).bac === 0 && em(sid).keTiep.kind === 'report_1', 'hạ về 0 dù đã có hai lần');
-    const m3 = xl(gvcn, sid, [ghiVp(gvbm, sid)]);
+    const m3 = xl(gvcn, sid, [cho[2]]);
     assert(m3.kind === 'report_1' && em(sid).bac === 1 && em(sid).keTiep.kind === 'report_2', `xử lý sau khai: bậc ${em(sid).bac}`);
     assert(xuLy.yThucHocVien(gvcn, sid).dongThoiGian.filter((x: any) => x.loai === 'xu-ly').length >= 3, 'lần xử lý cũ vẫn trong lịch sử');
     /* Quyền: GVBM, TVV 403 — DB không đổi. */
@@ -972,9 +973,10 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   });
   check('YT4 (4) · PR-TB2 (N209 bảng 5, thay K5-16): QL "để biết" khi WL1 / RP 2.1 là nhật ký — không tin; RP 1.1 không báo', () => {
     const sid = hv();
-    const r1 = xl(gvcn, sid, [ghiVp(gvbm, sid)]);
-    xl(gvcn, sid, [ghiVp(gvbm, sid)]);
-    const w1 = xl(gvcn, sid, [ghiVp(gvbm, sid)], thuWl(sid));
+    const cho = [1, 2, 3].map(() => ghiVp(gvbm, sid));   // N384: ghi trước mọi lần
+    const r1 = xl(gvcn, sid, [cho[0]]);
+    xl(gvcn, sid, [cho[1]]);
+    const w1 = xl(gvcn, sid, [cho[2]], thuWl(sid));
     assert(thongBao(P.mbManager.userId, `yt-xu-ly:${r1.id}`).length === 0, 'RP 1.1 không báo');
     const n = thongBao(P.mbManager.userId, `yt-xu-ly:${w1.id}`);
     assert(!n.length && xuLy.xemXuLy(gvcn, w1.id), `PR-TB2: QL vẫn nhận tin WL1: ${JSON.stringify(n)}`);
@@ -1234,8 +1236,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   });
   /* N66 (PTA rà #2016; N278 ② dời từ "Đã thực hiện" về lúc Head duyệt): đề xuất bậc thang tạo trước khi GVCN sửa cấp bậc → Head duyệt 409, đề xuất còn chờ. */
   check('N66 · đề xuất vượt bậc (WL1), GVCN sửa cấp bậc sau đó → Head duyệt 409, đề xuất còn chờ; ngoài thang vẫn duyệt được', () => {
-    const sid = hv(); xl(gvcn, sid, [ghiVp(gvbm, sid)]);
-    const d = deXuatGui(gvcn, sid, 'wl_1', [ghiVp(gvbm, sid)]);
+    const sid = hv(); const cho = [1, 2].map(() => ghiVp(gvbm, sid)); xl(gvcn, sid, [cho[0]]);   // N384: ghi trước mọi lần
+    const d = deXuatGui(gvcn, sid, 'wl_1', [cho[1]]);
     conn.prepare(`UPDATE discipline_measures SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = ?`).run(d.id);
     xuLy.khaiBac(gvcn, sid, { bac: 0, ghiChu: 'Thực ra chưa xử lý lần nào' });
     const l = loiCua(() => yc.duyetYeuCau(P.mbManager, theCho('y_thuc', d.id).id));
@@ -1248,7 +1250,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert((conn.prepare('SELECT status FROM discipline_measures WHERE id = ?').get(d2.id) as any).status === 'done', 'ngoài thang: ghi được');
   });
   check('YT4 (7) · bien-phap-theo-loai: mười loại (+ report_tiep = RP 3.1+, loai-cu cho dòng cũ, Q2) tách riêng; lọc kind; tổng = bien-phap-da-thuc-hien', () => {
-    const sid = hv(); xl(gvcn, sid, [ghiVp(gvbm, sid)]); const r2 = xl(gvcn, sid, [ghiVp(gvbm, sid)]);
+    const sid = hv(); const cho = [1, 2].map(() => ghiVp(gvbm, sid)); xl(gvcn, sid, [cho[0]]); const r2 = xl(gvcn, sid, [cho[1]]);   // N384: ghi trước mọi lần
     const r = ms7('bien-phap-theo-loai');
     assert(Object.keys(r.byKind).join() === [...d.MEASURE_KINDS, 'report_tiep', 'loai-cu'].join(), Object.keys(r.byKind).join());
     assert(r.byKind.report_2.includes(r2.id) && !r.byKind.report_1.includes(r2.id), 'RP 1.2 riêng');
@@ -1422,12 +1424,12 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(/const moDongCho = [^\n]*viecVp\(sid\)[^\n]*setViecMo\(w\)/.test(s), 'D1: dòng chờ quyết mở PanelViec của việc "Vi phạm · {HV}" khi là việc người xem');
     assert(/y-thuc\/ghi-nhan`\)/.test(s) && /toast\.hoanTac\(t\('Đã ghi nhận · \{n\} vi phạm · \{ten\}'/.test(s) && /y-thuc\/ghi-nhan\/hoan-tac`/.test(s), 'E1: Chỉ ghi nhận + Hoàn tác');
     assert(/x\.luat !== 'phai' && x\.luat !== 'phai-khac' && <button/.test(s), 'luật 4.3: bắt buộc thì không "Chỉ ghi nhận"');
-    /* N246 (PTA rà #3066): mỗi em một việc → dòng gộp "6 HV" đếm 6 (không phải 1) — số tab Ý thức = chip = số dòng. */
+    /* N246 (PTA rà #3066): mỗi em một việc → 6 HV đếm 6; Đợt 16: 6 dòng — số tab Ý thức = chip = số dòng. */
     const it = (sid: number, group: string) => ({ key: `${group}:${sid}`, group, studentId: sid, studentName: `HV${sid}`, classId: 10, classCode: 'L10', ownerId: 27, mine: true,
       urgency: 'normal', due: '2026-12-20', contextLabel: 'Ý thức' }) as any;
     for (const g of ['yt_xu_ly', 'yt_thuc_hien', 'yt_hoi_tinh_hinh']) {
       const dong = d.dongNhinThay(d.gopViecTheoLop([1, 2, 3, 4, 5, 6].map((s) => it(s, g)), (x: string) => x));
-      assert(dong.length === 1 && d.donViDem(dong).length === 6, `${g}: 6 HV gộp một dòng nhưng đếm 6 (được ${d.donViDem(dong).length})`);
+      assert(dong.length === 6 && d.donViDem(dong).length === 6, `${g}: 6 HV = 6 dòng = đếm 6 (được ${dong.length} dòng, đếm ${d.donViDem(dong).length})`);
     }
   });
 }

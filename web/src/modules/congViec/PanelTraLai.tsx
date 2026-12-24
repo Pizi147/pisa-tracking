@@ -10,7 +10,7 @@ import { BoLocDoan, ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { CHU_TOI_THIEU, TRAN_CHU_DAI, VI_PHAM_TEN_TOI_DA, bacDu, monViPham, tenMonNgan } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, TRAN_CHU_DAI, VI_PHAM_TEN_TOI_DA, VI_PHAM_TOI_DA_LAN, bacDu, monViPham, tenMonNgan } from '@shared/domain/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { boAnhVuaDan, useAnhO } from '../../ui/HangAnh.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -79,7 +79,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
 
   const tieuDe = caLan && d ? t('Lần xử lý bị trả lại') : t('Vi phạm bị trả lại');
   /* TUYEN-1: hạn chỉ ở khối Phụ trách · Hạn (đầu panel không lặp ngày; còn chip khi khối không tải được). */
-  const dau = dauViec({ han: d && d.trangThai === 'mo' && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={d.han} /> : null, em: d ? { id: d.studentId, ten: d.tenEm } : null, lop,
+  const dau = dauViec({ han: d && d.trangThai === 'mo' && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={d.han} gio={d.gio} /> : null, em: d ? { id: d.studentId, ten: d.tenEm } : null, lop,
     ngCanh: caLan && d?.nhanXuLy ? <ChipBacNho nhan={bacDu(d.nhanXuLy)} /> : d?.lanXuLy ? <ChipBacNho nhan={bacDu(d.lanXuLy.nhan)} /> : null });
   dau.loai = `${t('Việc')} · ${t('Ý thức')}`;
   if (error) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></KhungPanel>;
@@ -106,6 +106,8 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   /* N205 A01: sửa cả lần mà lần xử lý chưa tải / tải lỗi → 'cho' = không gửi (nút khoá, nháp giữ), không rơi sang đường một vi phạm. */
   const duong = c === 'sua' ? duongGuiSua(caLan, !!lan) : null;
   const vChon = chonLan ?? lan?.viPham.map((v) => v.id) ?? [];
+  /* N384: tối đa 8 mục, chỉ chặn THÊM — lần cũ quá 8 vẫn tích lại được mục của chính nó. */
+  const vuotTran = (id: number) => vChon.length >= VI_PHAM_TOI_DA_LAN && [...vChon, id].some((x) => !lan?.viPham.some((v) => v.id === x));
   const vGhiChu = ghiChu ?? lan?.note ?? '';
   const dsVpLan = lan ? [...lan.viPham, ...lan.chuaXuLy].map((v) => banNen(v, daLuu)).sort((a, b) => a.occurredOn.localeCompare(b.occurredOn) || a.id - b.id) : [];
   const loiTenVp = (s: SuaVp) => (!s.ten.trim() ? t('Ghi vi phạm') : s.ten.trim().length > VI_PHAM_TEN_TOI_DA ? t('Tối đa {VI_PHAM_TEN_TOI_DA} ký tự (đang có {n})', { VI_PHAM_TEN_TOI_DA, n: s.ten.trim().length }) : null);
@@ -255,7 +257,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
               Sửa từng vi phạm mở ngay dưới dòng; tệp từ vi phạm; ghi chú GVCN (lần đã thực hiện). Không đổi trang. */}
           {c === 'sua' && caLan && (!lan ? (loiLanTai ? <ErrorState message={loiLanTai.message} hint={loiLanTai.hint} status={loiLanTai.status} onRetry={taiLan} /> : <Skeleton rows={3} />) : (
             <>
-              <Truong nhan={t('Vi phạm của lần · {n}', { n: vChon.length })} as="div" batBuoc loi={lf.loiCua(loiO, 'vi-pham-lan')}>
+              <Truong nhan={t('Vi phạm của lần · {n}', { n: vChon.length < VI_PHAM_TOI_DA_LAN ? vChon.length : `${vChon.length}/${VI_PHAM_TOI_DA_LAN}` })} as="div" batBuoc loi={lf.loiCua(loiO, 'vi-pham-lan')}>
                 <DsViPham id={lf.oId('vi-pham-lan')}>
                   {dsVpLan.map((v) => {
                     const s = suaVp[v.id];
@@ -266,7 +268,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                     const doi = (x: Partial<SuaVp>) => setSuaVp((m) => ({ ...m, [v.id]: { ngay: goc.ngay, ten: goc.ten, moTa: goc.moTa, ...(s?.mon ? { mon: s.mon } : {}), ban: s?.ban ?? banVp(v), ...x } }));
                     return (
                         <DongViPham key={v.id} v={{ ...v, ten: goc.ten, moTa: goc.moTa }} ngay={ngayHan(goc.ngay)} bo={!trong}
-                          truoc={<label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px]" checked={trong} disabled={tt === 'dang'}
+                          truoc={<label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px]" checked={trong} disabled={tt === 'dang' || (!trong && vuotTran(v.id))}
                             onChange={() => setChonLan(trong ? vChon.filter((x) => x !== v.id) : [...vChon, v.id])} aria-label={`${ngayHan(goc.ngay)} ${goc.ten}`} /></label>}
                           nguoi={v.reportedByName} tienTo={dich(v.categoryLabel)}
                           nhan={!lan.viPham.some((x) => x.id === v.id) && t('Chưa xử lý')}

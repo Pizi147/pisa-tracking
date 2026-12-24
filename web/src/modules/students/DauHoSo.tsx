@@ -22,7 +22,7 @@ export type Viec = {
   /** P1-04: id việc Trao đổi với PH — panel Ghi báo PH. */
   viecId?: number;
   /** PR-D: việc họp — panel Meeting theo lần xử lý / lượt SOS. */ xuLyId?: number; phoiHopId?: number;
-  han: string | null; quaHanNgay: number | null; tone: 'danger' | 'warn' | 'info' | 'wait';
+  han: string | null; /** N394: giờ của hạn. */ gio?: string | null; quaHanNgay: number | null; tone: 'danger' | 'warn' | 'info' | 'wait';
   /** GD-7a (V22): độ gấp của hạn — màu viên hạn. */
   gap: 'qua-han' | 'gan' | 'chua' | null;
   nguoi: { id: number | null; ten: string; vai: string | null }; cuaBan: boolean; nut: string;

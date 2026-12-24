@@ -20,7 +20,7 @@ import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { viecCuaBuoc } from './viecCuaBuoc.ts';
 import { TabNho } from './BangLan.tsx';
 import { duongYThucHv, lamMoiYThucCua, type BaoPhLan, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type ViPhamV4, type YThucHocVien } from './kieu.ts';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { HanNgan } from '../../ui/hanNgan.ts';
 import { moBuocChung } from './moBuocChung.ts';
 import { useKhoiPhucLan } from './khoiPhucLan.ts';
@@ -225,13 +225,13 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
   const dongTh = d.tinhHinh.filter((x) => x.trangThai === 'mo').map((x) => ({ x, tom: tomCua('tinh_hinh', String(x.id)) }));
   const soLuotMo = (coord.data?.rows ?? []).filter((r) => !r.summary.complete).length;
   const soTh = dongTh.length + soLuotMo;
-  const hanTom = (ds: readonly (TomTuyen | null | undefined)[]) => ds.map((x) => x?.dangO?.han);
+  const hanTom = (ds: readonly (TomTuyen | null | undefined)[]) => ds.map((x) => x?.dangO);
 
   /* ---------------- Lịch sử vi phạm (lọc loại · nhóm) ---------------- */
   const loaiCua = (x: DongThoiGianYt): Exclude<LocLs, 'tat-ca'> => (x.loai === 'vi-pham' && x.chiNhac && !x.rutLuc ? 'nhac-nho' : 'vi-pham');
   const dongLs = d.dongThoiGian.filter((x) => laDongLs(x) && (!nhomVp || (x.loai === 'vi-pham' && (x.categories ?? [x.category]).includes(nhomVp))));
   /* "Thiếu bài tập ×3" — tên vi phạm của lần gộp theo tên. */
-  const gopTen = (ds: readonly string[]) => [...ds.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
+  const gopTen = (ds: readonly string[]) => [...ds.map(dichDu).reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
   const dongLsHien = dongLs.filter((x) => loc === 'tat-ca' || loaiCua(x) === loc);
   const oNgay = (x: DongThoiGianYt, lop: string) => <span className="hs-yt-ngay">{ngayNgan(x.ngay)}{x.trongChuoi === false && <small>{lop || t('Lớp cũ')}</small>}</span>;
   const daBaoPh = (b: { trangThai: string; ngay: string | null } | null | undefined) => (b?.trangThai === 'xong' && b.ngay ? t('Đã báo PH {ngay}', { ngay: ngayNgan(b.ngay) }) : b?.trangThai === 'mo' ? t('chưa báo PH') : '');

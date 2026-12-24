@@ -9,7 +9,7 @@ import { bangLop, loadPrincipal, type Principal } from '../permissions.ts';
 import { forbidden, notFound } from '../util.ts';
 import { quyenBanGiao, viecBanGiao } from '../classes/banGiao.ts';
 import { giaoCuaDong } from '../../../shared/domain/tongQuan.ts';
-import { khoaGopCu, khoaGopCua } from '../../../shared/domain/gopViec.ts';
+import { khoaGopCu, khoaGopCua, khoaGopTruocDot16 } from '../../../shared/domain/gopViec.ts';
 import { daXongCua } from '../phanTich/viecDaXong.ts';
 import { docViecMo, khoaTuyenCha, type LoaiGiao } from './giaoViec.ts';
 import { duocGiao } from './khungViec.ts';
@@ -195,6 +195,22 @@ function moViecGoc(p: Principal, khoa: string): Dong {
 }
 
 /**
+ * Dòng của một khoá trong danh sách (thứ tự danh sách = gấp nhất trước). Khoá đúng thắng; không có thì link `gop:` đã gửi trước N332 / Đợt 16 → dòng ĐẦU
+ * của nhóm cũ (nhóm nay mỗi HV một dòng). Dòng gộp Chuyển lớp: so theo việc con; việc Chuyển lớp được giao trước đây nằm ở mục Trao đổi với PH (không `nhomChuyenLop`).
+ */
+export function timDongTheoKhoa(dong: readonly WorkItem[], khoa: string): WorkItem | undefined {
+  for (const d of dong) {
+    /* N272 a3: link / F5 tới dòng gộp đã tan (còn một HV → dòng lẻ `action:…`) — dòng lẻ mang khoá gộp đó là CÙNG việc. */
+    if (d.key === khoa || (khoa.startsWith('gop:') && khoaGopCua(d) === khoa)) return d;
+    const c = d.con?.find((x) => x.key === khoa);
+    if (c) return c;
+  }
+  if (!khoa.startsWith('gop:')) return undefined;
+  const khopCu = (x: WorkItem) => [x, { ...x, nhomChuyenLop: null }].some((y) => { const k = khoaGopTruocDot16(y); return k !== null && (k === khoa || khoaGopCu(k) === khoa); });
+  return dong.find((d) => (d.key.startsWith('gop:') ? d.con ?? [] : [d]).some(khopCu));
+}
+
+/**
  * PR-49 ② (PR-45 / PR-48 bấm thử): việc THEO LUẬT của người khác (dòng gộp `gop:…:{lớp}:u{người}`, Nhập điểm, Kết quả PA…) mở theo link — trước đây luôn 404.
  * (1) Việc đã xong: người có thể giữ — sổ người làm (`viec_xong_nguoi`), đuôi `|u{người}` / `:u{người}` của khoá, Kết quả PA (`action:{PA}`, sổ không ghi):
  *     người thực hiện, chủ Case, người ghi / phụ trách kỳ cuối — mỗi người qua cùng cổng + dòng của `/my-work/da-xong?nguoi=` (`gvDangXem` 403 ngoài phạm vi).
@@ -225,15 +241,8 @@ function viecNguoiKhac(p: Principal, khoa: string): Dong {
   }
   const lop = Number(/^gop:[^:]+:[^:]+:(\d+):u\d+/.exec(khoa)?.[1]) || undefined;
   const r = myWork(p, { ...(phamViXemViec(p) ? { nguoi: 'tat-ca' as const, tachCuaToi: true, timLink: true } : {}), ...(lop ? { chiLop: lop } : {}) }) as { dong?: WorkItem[] };
-  /* N332: khoá gộp Case nay thêm loại việc · kỹ năng · MT · loại PA — link chuông gửi trước đó mở dòng ĐẦU khớp phần cũ. */
-  const cu = khoa.startsWith('gop:') && khoaGopCu(khoa) === khoa;
-  for (const d of r.dong ?? []) {
-    /* N272 a3: link / F5 tới dòng gộp đã tan (còn một HV → dòng lẻ `action:…`) — dòng lẻ mang khoá gộp đó là CÙNG việc. */
-    if (d.key === khoa || (khoa.startsWith('gop:') && khoaGopCua(d) === khoa)) return d as unknown as Dong;
-    if (cu && khoaGopCu(khoaGopCua(d) ?? d.key) === khoa) return d as unknown as Dong;
-    const c = (d as { con?: WorkItem[] }).con?.find((x) => x.key === khoa);
-    if (c) return c as unknown as Dong;
-  }
+  const thay = timDongTheoKhoa(r.dong ?? [], khoa);
+  if (thay) return thay as unknown as Dong;
   const xongGiao = giao ? daXongCua(loadPrincipal(giao.pt), { khoa, boTuGiao: true }).ds[0] : undefined;
   if (xongGiao) return { ...xongGiao, owner: giao!.ten, mine: false } as unknown as Dong;
   throw loi ?? notFound('Không tìm thấy việc.');

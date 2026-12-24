@@ -113,9 +113,22 @@ export async function runPrDot15Tests(t: YThucTestKit) {
     assert(nhan.host === 'smtp.gmail.com' && nhan.port === 465 && nhan.secure === true && nhan.auth.pass === 'abcdefghijklmnop' && nhan.connectionTimeout === 8000, 'cấu hình nối');
     assert(nhan.thu.from.name === 'PISA Tracking' && nhan.thu.from.address === that.MAIL_USER && nhan.thu.to === thuMau.toi && nhan.thu.text === thuMau.chu, 'thư');
     const treo = () => ({ sendMail: () => new Promise(() => {}), close() {} });
-    const bd = Date.now();
-    await batLog(async () => { e = await voiEnv(that, () => loiCuaA(() => thuSvc.guiThu(thuMau, { taoNoi: treo, hanMs: 60 }))); });
-    assert(e?.status === 502 && Date.now() - bd < 2000, `treo: ${e?.status} sau ${Date.now() - bd} ms`);
+    /* Đồng hồ giả: chỉ hạn `hanMs` mới kết thúc được lời gọi treo, máy nhanh hay chậm đều một kết quả. */
+    const { mock } = await import('node:test');
+    const nghi = () => new Promise((r) => setImmediate(r));
+    let xongTreo = false;
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      await batLog(async () => {
+        const goi = voiEnv(that, () => loiCuaA(() => thuSvc.guiThu(thuMau, { taoNoi: treo, hanMs: 60 }))).then((x: any) => { e = x; xongTreo = true; });
+        await nghi(); mock.timers.tick(59); await nghi();
+        assert(!xongTreo, 'chưa tới hạn đã trả lời');
+        mock.timers.tick(1); await nghi();
+        assert(xongTreo, 'tới hạn 60 ms mà vẫn treo');
+        await goi;
+      });
+    } finally { mock.timers.reset(); }
+    assert(e?.status === 502, `treo: ${e?.status}`);
     let gui = 0;
     await voiEnv(that, () => thuSvc.guiThu(thuMau, { taoNoi: () => ({ sendMail: async () => { gui += 1; }, close() {} }) }));
     assert(gui === 1, 'gửi được thì không ném');
@@ -661,7 +674,7 @@ export async function runPrDot15Tests(t: YThucTestKit) {
       assert(moiTruong.diaChiWeb({ URL: 'https://pisa.example/' }) === 'https://pisa.example' && moiTruong.diaChiWeb({}) === '' && moiTruong.diaChiWeb({ URL: 'javascript:alert(1)' }) === '', 'địa chỉ web');
     });
 
-    check('D15-5 · Dòng việc trong thư: chỉ phần tên đầu, không kèm nội dung PA; HV · lớp, hoặc lớp · số HV; dòng gộp nhiều HV giữ một dòng', () => {
+    check('D15-5 · Dòng việc trong thư: tên như trang Công việc (N376 ③), không kèm nội dung PA; HV · lớp, hoặc lớp · số HV; dòng gộp nhiều HV giữ một dòng', () => {
       const goc = { studentId: null, studentName: '', classCode: 'FT-1', due: '2026-12-20', urgency: 'overdue', mine: true, actionLabel: '' };
       const x = nhac.dongThu([
         { ...goc, key: 'a', group: 'ghi_ket_qua_pa', tieuDe: 'Kết quả cuối · Học thêm từ vựng chủ đề khó', studentId: 7, studentName: 'HV Một', kyNang: ['R'] },
@@ -672,7 +685,7 @@ export async function runPrDot15Tests(t: YThucTestKit) {
         { ...goc, key: 'nguoi-khac', group: 'mgmt', tieuDe: 'Việc người khác', mine: false },
         { ...goc, key: 'bc-dot:1', group: 'bc_ph_dot', tieuDe: 'Theo dõi Báo cáo PH' },
       ]);
-      assert(JSON.stringify(x.map((d: any) => [d.ten, d.o])) === JSON.stringify([['Kết quả cuối R', 'HV Một · FT-1'], ['Kết quả PA', 'FT-1 · 2 HV'], ['Kết quả cuối MT1 W2', 'HV Một · FT-1'], ['Bàn giao môn L, W1', 'FT-1']]), JSON.stringify(x));
+      assert(JSON.stringify(x.map((d: any) => [d.ten, d.o])) === JSON.stringify([['Kết quả PA R', 'HV Một · FT-1'], ['Kết quả PA', 'FT-1 · 2 HV'], ['Kết quả PA MT1 W2', 'HV Một · FT-1'], ['Bàn giao L, W1', 'FT-1']]), JSON.stringify(x));
     });
 
     check('D15-5 · Tốc độ: đọc việc cho mọi tài khoản dùng bộ nhớ đọc, trung bình dưới 40 câu mỗi người', () => {

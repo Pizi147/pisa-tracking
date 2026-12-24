@@ -12,7 +12,7 @@ import { HOC_TIEP_TRONG, loiHocTiep, thanHocTiep, viecHocTiep, type GiaTriDung, 
 import { diemBanDau, layLaiBanDau, type KyNangThi } from '../diemLanTruoc.tsx';
 import { kemGiao, useHopGiaoViec } from '../../../ui/HopGiaoViec.tsx';
 import { gioVnNay } from '../../congViec/gioVn.ts';
-import { NHAN_SAU_THI, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, luuRoiTiep, type HuongSauThi } from '@shared/domain/index.ts';
+import { NHAN_SAU_THI, giuHocTiep, ketQuaKyThi, ketQuaThiThat, kiemDiemKyThi, kyThiCuaChuongTrinh, luuRoiTiep, type HuongSauThi } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 export const KN = ['l', 'r', 'w', 's'] as const;
@@ -152,7 +152,7 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
     setTt('dang'); setLoi(null);
     try {
       /* "Tạm dừng / Kết thúc học": ô bật → `tam_dung`, tắt → `ket_thuc` (máy chủ ghi như cũ). N51 Học tiếp: hai ô tuỳ chọn Target / Lớp. */
-      const kq2 = await api.post<{ dao?: number }>(`/cycles/${cycleId}/buoc-tiep`, chon === 'hoc_tiep' ? { ...thanHocTiep(hocTiep), ghiChu: ghiChu.trim() || null, ...suaHt, ...(giao === false ? { taoViec: false } : {}) }
+      const kq2 = await api.post<{ dao?: number }>(`/cycles/${cycleId}/buoc-tiep`, chon === 'hoc_tiep' ? { ...giuHocTiep(b), ...thanHocTiep(hocTiep), ghiChu: ghiChu.trim() || null, ...suaHt, ...(giao === false ? { taoViec: false } : {}) }
         : { ...(sua ? { sua: true } : {}), chon: dung.quayLai ? 'tam_dung' : 'ket_thuc', ghiChu: ghiChu.trim() || null, date: dung.ngay || undefined, lyDo: dung.lyDo.trim() || undefined });
       /* P1-07: Học tiếp — chụp KQ lúc lưu (vừa gộp "Lưu điểm · Học tiếp" thì lấy điểm vừa gõ). */
       if (chon === 'hoc_tiep') setChup(coKq ? c : { ...c, thi_that_khong_thi: 0, thi_that_l: diemSo.l, thi_that_r: diemSo.r, thi_that_w: diemSo.w, thi_that_s: diemSo.s, thi_that_ngay: ngayNhap || null, thi_that_nhap_luc: new Date().toISOString() });

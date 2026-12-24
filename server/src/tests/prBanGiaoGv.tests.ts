@@ -363,7 +363,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     xoaNho();
     const pr = { phase: 'running', finalWeekStart: null, startWeekStart: start, totalWeeks: 8 };
     const a = dai.daiLop(loadPrincipal(gA), X, { pr, ft: true, ct: null });
-    assert(a.xemTam && a.xemTam.monNgan.includes('L') && a.xemTam.den === addDays(TODAY, 30) && a.xemTam.banGiao?.tong === 2 && a.xemTam.nguoiMoi.id === gB, JSON.stringify(a.xemTam));
+    assert(a.xemTam && a.xemTam.giao.length === 1 && a.xemTam.giao[0].monNgan.includes('L') && a.xemTam.den === addDays(TODAY, 30) && a.xemTam.banGiao?.tong === 2 && a.xemTam.giao[0].id === gB, JSON.stringify(a.xemTam));
     assert(a.banGiaoGv.length === 1 && a.banGiaoGv[0].vai === 'viet', JSON.stringify(a.banGiaoGv));
     const c = dai.daiLop(loadPrincipal(gC), X, { pr, ft: true, ct: null });
     assert(c.xemTam === null && c.banGiaoGv.length === 0, JSON.stringify(c));
@@ -517,7 +517,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
       const hop = d.viecLuuPc(l.cap.map((c: any) => ({ ...c, bpxl: l.bpxl, head: l.head, giao })), TODAY, TODAY, String);
       const r = luu(X, { reading: gB }, { banGiao: { reading: giao } }); xoaNho();
       const nt = all(`SELECT u.id, u.full_name n, v.han FROM viec_nhan_tin v JOIN users u ON u.id = COALESCE(v.phu_trach_id, v.nguoi_luat) WHERE v.id > ?`, n0);
-      assert(r.viec === 0 && nt.length === (giao ? 1 : 0) && JSON.stringify(hop.map((x: any) => [x.viec, x.nguoi, x.han])) === JSON.stringify(nt.map((x) => ['Nhận thông tin', [x.n], x.han])), `${giao}: ${JSON.stringify({ hop, nt, r })}`);
+      assert(r.viec === 0 && nt.length === (giao ? 1 : 0) && JSON.stringify(hop.map((x: any) => [x.viec, x.nguoi, x.han])) === JSON.stringify(nt.map((x) => ['Chuyển lớp · Đổi GV', [x.n], x.han])), `${giao}: ${JSON.stringify({ hop, nt, r })}`);
       assert(cotCua(v.id).filter((c: any) => c.trang_thai === 'mo').map((c: any) => c.nguoi_moi).join() === String(gB), `${giao}: cột ${JSON.stringify(cotCua(v.id))}`);
       const tin = all(`SELECT user_id u FROM notifications WHERE id > ? AND dedup_key GLOB 'doi-gv:*'`, t0).map((x) => x.u);
       assert(tin.join() === nt.map((x) => x.id).filter((u) => u !== QL.userId).join(), `${giao}: chuông ${tin} ≠ ${nt.map((x) => x.id)} (C = ${gC})`);
@@ -532,7 +532,7 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
       const hop = d.viecLuuPc(l.cap.map((c: any) => ({ ...c, bpxl: l.bpxl, head: l.head, giao: giao ?? !c.suaNham })), TODAY, TODAY, String);
       const r = luu(X, { reading: gC }, giao === undefined ? {} : { banGiao: { reading: giao } }); xoaNho();
       const nt = all(`SELECT u.id, u.full_name n, v.han FROM viec_nhan_tin v JOIN users u ON u.id = COALESCE(v.phu_trach_id, v.nguoi_luat) WHERE v.id > ?`, n0);
-      assert(r.viec === 0 && nt.length === (giao ? 1 : 0) && JSON.stringify(hop.map((x: any) => [x.viec, x.nguoi, x.han])) === JSON.stringify(nt.map((x) => ['Nhận thông tin', [x.n], x.han])), `${giao}: ${JSON.stringify({ cap: l.cap, hop, nt, r })}`);
+      assert(r.viec === 0 && nt.length === (giao ? 1 : 0) && JSON.stringify(hop.map((x: any) => [x.viec, x.nguoi, x.han])) === JSON.stringify(nt.map((x) => ['Chuyển lớp · Đổi GV', [x.n], x.han])), `${giao}: ${JSON.stringify({ cap: l.cap, hop, nt, r })}`);
       assert(l.cap[0].cotMo?.veLai && !viecCua(X).some((x: any) => x.id === v.id && x.trang_thai === 'mo'), `${giao}: việc của C ${JSON.stringify(viecCua(X))}`);
       const tin = all(`SELECT user_id u, dedup_key k FROM notifications WHERE id > ? AND kind = 'giao_viec'`, t0);   // tin "được phân công" của C là đúng, không tính
       const cuC = all(`SELECT title FROM notifications WHERE user_id = ? AND dedup_key GLOB 'doi-gv:*'`, gC);

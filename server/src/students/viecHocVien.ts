@@ -4,7 +4,7 @@ import { CHU_DA_XONG, CHU_THEM_PA, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiK
 import { bangLop, boVaiCx, can, coVaiCx, isCoreTeacherOf, lopCnHet30, type Principal } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
-import { daQuaHan } from '../../../shared/domain/hienThiNgay.ts';
+import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { addDays, diffDays } from '../util.ts';
 import { nguoiGiuYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
 import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
@@ -76,6 +76,33 @@ type Nguon = {
   boSung?: { tvv: number | null; thieu: string[] } | null;
 };
 
+/** Phần đọc của việc HV đang học, theo người xem — `viecCuaHocVien` dùng, `docViecCuaHocVien` gửi trước đúng các lời gọi này. */
+function nguonViec(p: Principal, sid: number, lopId: number | null, today: string) {
+  const giuLop = !!lopId && (isCoreTeacherOf(p, lopId, today) || can(p, PERMISSIONS.CASE_APPROVE, { classId: lopId }));
+  const lopCn = [...new Set([...p.assignments.filter((a) => a.isCore && a.effectiveFrom <= today && (!a.effectiveTo || a.effectiveTo >= today)).map((a) => a.classId), ...lopCnHet30(p, today)])];
+  const lopPh = [...new Set([...(giuLop ? [lopId!] : []), ...lopCn])];
+  return {
+    giuLop,
+    phoiHop: lopPh.length ? () => {
+      const giaoPh: any[] = [];   // GV-1: Phối hợp đã giao — cùng câu, đứng tên người được giao
+      const dongPh = dongPhoiHopTheoViec(lopPh, sid, giuLop ? giaoPh : undefined, { cuTu: addDays(today, -30) });
+      const giu = nguoiGiuPhoiHop<-2 | null>(dongPh, today);
+      return { dongPh, giaoPh, giu };
+    } : null,
+    baoPh: () => viecBaoPhCuaToi(p, { today, tatCa: true, branchId: null, studentId: sid }),
+    nhapDiem: () => viecNhapDiemCuaEm(p, sid, today, lopId),
+    lichSu: lopId && isCoreTeacherOf(p, lopId, today) ? () => mtLichSuChuaNhap(p, { classIds: [lopId] }) : null,
+    tinhHinh: () => viecHoiTinhHinhCuaToi(p, { today, tatCa: false, branchId: null, studentId: sid }),
+    giao: () => viecGiaoChoToi(p, { today, studentId: sid, vanHanh: true }),
+  };
+}
+
+/** Đợt 20 Việc 3 (N387): việc của HV đang học không chờ bảng kỹ năng → hồ sơ gửi trước (`docTruoc`). CX: + phần của vai khác (`boVaiCx`), như `viecCuaHocVien`. */
+export function docViecCuaHocVien(p: Principal, sid: number, lopId: number | null): (() => unknown)[] {
+  const nguoi = [p, ...(coVaiCx(p) ? [boVaiCx(p)].filter((x) => x.grants.length) : [])];
+  return [gioHanLo, ...nguoi.flatMap((x) => { const { giuLop: _, ...doc } = nguonViec(x, sid, lopId, demoToday()); return Object.values(doc).filter((f): f is NonNullable<typeof f> => !!f); })];
+}
+
 /**
  * VIỆC CỦA MỘT EM THEO NGƯỜI (PR-VAI-b Task 2, K3-01) — mọi việc đang mở của em, MỖI VIỆC CÓ NGƯỜI LÀM, cùng luật người làm với Công việc (Q2):
  *   Xác nhận nguyên nhân / Thêm PA / Xác nhận PA → người phụ trách Case · Ghi kết quả PA → người giữ việc (`nguoiGiuKetQua`, đọc từ `plan.nguoiId` của bảng)
@@ -85,15 +112,19 @@ type Nguon = {
  * Thêm hai câu: Trao đổi với PH của em · tên + vai người làm. Em Tạm dừng / đã kết thúc → rỗng (mọi hạn dừng, T65) — trừ "Chọn bước tiếp sau thi" (OV-12a).
  */
 export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }, n: Nguon): { cuaBan: ViecHocVien[]; nguoiKhac: ViecHocVien[] } {
-  const today = demoToday();
+  const today = demoToday(), luc = gioNay(), gioHan = gioHanLo();
+  /** N394: hạn của hai việc sau thi — giờ, số ngày quá, màu cùng một phép so (`daQuaHan`). */
+  const mucHanSt = (loai: 'buoc_tiep' | 'thi_that', id: number, han: string | null) => {
+    const gio = gioHan(loai, id, han), qua = daQuaHan(han, gio, today, luc);
+    return { ...(gio ? { gio } : {}), quaHanNgay: han && han < today ? diffDays(today, han) : null, gap: gapCua(han, today, qua), tone: qua ? 'danger' as const : 'info' as const };
+  };
   /* OV-12a → OV-13m: lộ trình FT có kết quả thi thật (em còn học, Tạm dừng hay đã Kết thúc học) — "Chọn bước tiếp" của người xem; cùng tập + quyền với Công việc
      (`viecBuocTiep`: QL / TVV của chi nhánh). Dòng: "Đã xong · OVR 6.5 · Đạt Target" + nút mở panel Bước tiếp. */
   const bt: ViecHocVien[] = (n.choBuocTiep === false ? [] : viecBuocTiep(p, { today, branchId: null, studentId: sid })).map((v) => {
-    const quaHanNgay = v.due < today ? diffDays(today, v.due) : null;
     /* UI-HO-SO-HV (nợ #515): câu bắt đầu bằng động từ như mọi việc — "Chọn bước tiếp · OVR 6.5 · Đạt Target" (không "Đã xong · …"). */
     const kq = String(v.contextLabel ?? '').replace(new RegExp(`^${CHU_DA_XONG}( · )?`), '');   // contextLabel = nhanDaXong(…) [· đã gia hạn]
-    return { key: v.key, loai: 'buoc-tiep', chu: kq ? `Chọn bước tiếp · ${kq}` : 'Chọn bước tiếp', ...(kq ? { khoa: 'Chọn bước tiếp · {kq}', bien: { kq } } : {}), kyNang: null, caseId: null, paId: null, han: v.due, quaHanNgay, gap: gapCua(v.due, today),
-      tone: quaHanNgay !== null ? 'danger' : 'info', nguoi: { id: p.userId, ten: p.fullName, vai: null }, cuaBan: true, nut: 'Chọn bước tiếp ›', mo: { loai: 'duong', href: v.href } };
+    return { key: v.key, loai: 'buoc-tiep', chu: kq ? `Chọn bước tiếp · ${kq}` : 'Chọn bước tiếp', ...(kq ? { khoa: 'Chọn bước tiếp · {kq}', bien: { kq } } : {}), kyNang: null, caseId: null, paId: null, han: v.due, ...mucHanSt('buoc_tiep', v.cycleId, v.due),
+      nguoi: { id: p.userId, ten: p.fullName, vai: null }, cuaBan: true, nut: 'Chọn bước tiếp ›', mo: { loai: 'duong', href: v.href } };
   });
   /* OV-13q: "Cập nhật kết quả thi thật ›" mở panel Kết quả thi thật ngay trong hồ sơ (`?viec=thi-that`); hạn = hạn sau thi (cùng việc Công việc). */
   const st = n.sauThi;
@@ -105,13 +136,12 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     ? chuKhung(p, false, 'thi_that', st.cycleId, chuViecTvv(p, sid, tvvCuaEm([sid]).get(sid) ?? null, false, cnEm)) : null;
   if (st && chuTt?.mine) {
     const hanTt = hanKqThiThat(st.ngayThi, chuTt.han);   // PR-B (rà #2505 (6)): một hàm hạn với Công việc
-    const quaHanNgay = hanTt && hanTt < today ? diffDays(today, hanTt) : null;
-    bt.push({ key: `thi_that:${st.cycleId}`, loai: 'thi-that', chu: 'Cập nhật kết quả thi thật', kyNang: null, caseId: null, paId: null, han: hanTt, quaHanNgay, gap: gapCua(hanTt, today),
-      tone: quaHanNgay !== null ? 'danger' : 'info', nguoi: { id: p.userId, ten: p.fullName, vai: null }, cuaBan: true, nut: 'Cập nhật kết quả thi thật ›',
+    bt.push({ key: `thi_that:${st.cycleId}`, loai: 'thi-that', chu: 'Cập nhật kết quả thi thật', kyNang: null, caseId: null, paId: null, han: hanTt, ...mucHanSt('thi_that', st.cycleId, hanTt),
+      nguoi: { id: p.userId, ten: p.fullName, vai: null }, cuaBan: true, nut: 'Cập nhật kết quả thi thật ›',
       mo: { loai: 'duong', href: duongHoSoHocVien(sid, { loTrinh: st.cycleId, viec: 'thi-that' }) } });
   }
   if (n.trangThaiEm !== 'active') return { cuaBan: bt, nguoiKhac: [] };
-  const conn = db();
+  const conn = db(), nguon = nguonViec(p, sid, n.lopId, today);
   type Nhap = Omit<ViecHocVien, 'nguoi' | 'cuaBan' | 'quaHanNgay' | 'gap'> & { nguoiId: number | null; vaiChu?: string; cuaBanTheoVai?: boolean; quaHan?: boolean;
     /** TL-1 (rà #1927 (3)): Trao đổi với PH "Chờ GV sửa" — hạn tạm dừng (`quaHanBaoPh`). */ tamDung?: boolean };
   const ds: Nhap[] = [];
@@ -173,14 +203,10 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   /* P1-04 (B2-06): Phối hợp SOS của em — CÙNG hàm, khoá với Công việc. Lượt của lộ trình đã thi thật không vào (N46, trong câu). +1 câu.
      Rà #1788: người giữ lớp em đang học (GVCN hiệu lực · QL lớp — nhận thay khi lớp chưa có GVCN) đọc cả lớp; GVCN (đang / thôi trong 30 ngày) lớp KHÁC chỉ đọc
      việc mình giữ lúc hạn (N83). Vai khác 0 câu. Người giữ: `nguoiGiuPhoiHop` (CÙNG hàm Công việc) — `-2` = GVCN hiệu lực (lớp chưa có GVCN → người xem). */
-  const giuLop = !!n.lopId && (isCoreTeacherOf(p, n.lopId, today) || can(p, PERMISSIONS.CASE_APPROVE, { classId: n.lopId }));
-  const lopCn = [...new Set([...p.assignments.filter((a) => a.isCore && a.effectiveFrom <= today && (!a.effectiveTo || a.effectiveTo >= today)).map((a) => a.classId), ...lopCnHet30(p, today)])];
-  const lopPh = [...new Set([...(giuLop ? [n.lopId!] : []), ...lopCn])];
-  if (lopPh.length) {
-    const giaoPh: any[] = [];   // GV-1: Phối hợp đã giao — cùng câu, đứng tên người được giao
+  const { giuLop, phoiHop } = nguon;
+  if (phoiHop) {
     /* YT-3 (N91 một mô hình): mỗi việc con của GVCN MỘT dòng, CÙNG khoá việc con của Công việc (`phoi_hop_viec:{id}`) → panel việc con khung chung. */
-    const dongPh = dongPhoiHopTheoViec(lopPh, sid, giuLop ? giaoPh : undefined, { cuTu: addDays(today, -30) });
-    const giu = nguoiGiuPhoiHop<-2 | null>(dongPh, today);
+    const { dongPh, giaoPh, giu } = phoiHop();
     for (const l of dongPh) for (const e of l.em) {
       const u = giu(l, e, l.classId === n.lopId && giuLop ? -2 : null);
       if (u == null || (!giuLop && u !== p.userId)) continue;   // GVCN lớp khác: chỉ việc mình giữ lúc hạn
@@ -200,7 +226,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   /* P1-04 (B2-07): Trao đổi với PH về vi phạm / tình hình / sau Meeting CX — CÙNG hàm Công việc (`viecBaoPhCuaToi`: người giữ TVV của em → GVCN / QL), khoá `bao-ph:{id}`.
      `tatCa`: QL thấy cả việc TVV giữ (dòng "người khác"). Người xem không giữ được việc này (GV) → 0 câu; còn lại +1 câu. */
   const coGio = <T extends Parameters<typeof ganGio>[0]>(x: T) => { ganGio(x, today); return x; };   // N326: trước khi gộp
-  for (const v of gomBaoPhTheoEm(coGio(viecBaoPhCuaToi(p, { today, tatCa: true, branchId: null, studentId: sid })))) {   // N223: mỗi em một việc
+  for (const v of gomBaoPhTheoEm(coGio(nguon.baoPh()))) {   // N223: mỗi em một việc
     const tvv = v.group === 'phoi_hop_tvv';
     ds.push({ key: v.key, loai: tvv ? 'phoi-hop-tvv' : 'bao-ph-yt', chu: tvv ? 'Trao đổi với PH · Meeting CX/GĐCN' : v.phu ?? v.tieuDe, kyNang: null, caseId: null, paId: null,
       viecId: v.viecId ?? undefined, han: v.due, gio: v.gio, tone: 'info', nguoiId: v.ownerId, nut: tvv ? 'Ghi KQ' : 'Ghi báo PH', tamDung: !!v.choGvSua,
@@ -252,7 +278,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
 
   /* GD-7a (XM-10): Nhập điểm + Trả lời tình hình của NGƯỜI XEM với em này — cùng hàm với Công việc (`viecNhapDiemCuaEm` = `listAttempts` + `gomBaiNhapDiem`,
      `viecHoiTinhHinhCuaToi`), cùng khoá → hai nơi không lệch; việc xong thì nguồn không còn trả. Chỉ đọc đúng em này (thêm ~2 câu). */
-  for (const v of viecNhapDiemCuaEm(p, sid, today, n.lopId)) {
+  for (const v of nguon.nhapDiem()) {
     const nhieu = (v.soBai ?? 0) > 1;
     ds.push({ key: v.key, loai: 'nhap-diem', chu: 'Nhập điểm',
       the: [...(v.kns ?? []).map((k) => ({ chu: tenMon(n.chuongTrinh, k) })), ...(v.contextLabel ? [{ chu: v.contextLabel }] : []),
@@ -262,14 +288,14 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   }
   /* AUDIT-2111 B2-10: "Nhập điểm MT cũ" (`lich-su:{lớp}`, không hạn) có em này — cùng hàm + cùng khoá với Công việc (`mtLichSuChuaNhap`, một câu, chỉ lớp em).
      Chỉ GVCN của lớp (người giữ ở Công việc); ponytail: lớp chưa có GVCN (QL giữ) không hiện ở đây — cần thêm câu GVCN, `students/:id` QL sát trần. */
-  if (n.lopId && isCoreTeacherOf(p, n.lopId, today)) {
-    for (const l of mtLichSuChuaNhap(p, { classIds: [n.lopId] })) {
+  if (nguon.lichSu) {
+    for (const l of nguon.lichSu()) {
       if (!l.emIds.includes(sid)) continue;
       ds.push({ key: `lich-su:${l.classId}`, loai: 'nhap-diem', chu: 'Nhập điểm MT cũ', the: l.luot.map((x) => ({ chu: `MT${x.so}` })),
         kyNang: null, caseId: null, paId: null, han: null, tone: 'info', quaHan: false, nguoiId: p.userId, nut: 'Nhập điểm ›', mo: { loai: 'duong', href: l.href } });
     }
   }
-  for (const v of viecHoiTinhHinhCuaToi(p, { today, tatCa: false, branchId: null, studentId: sid })) {
+  for (const v of nguon.tinhHinh()) {
     const hoi = String(v.due ? addDays(v.due, -2) : '');   // hạn = ngày hỏi + 2 (`hanHoiTinhHinh`)
     ds.push({ key: v.key, loai: 'tinh-hinh', chu: 'Trả lời tình hình', the: [{ chu: 'TVV hỏi' }, ...(hoi ? [{ chu: `${hoi.slice(8, 10)}/${hoi.slice(5, 7)}` }] : [])],
       kyNang: null, caseId: null, paId: null, han: v.due ?? null, tone: 'info', nguoiId: p.userId, nut: 'Trả lời',
@@ -281,7 +307,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     yt_hoi_tinh_hinh: 'tinh-hinh', meeting_xep_lich: 'phoi-hop-sos', meeting_ket_qua: 'phoi-hop-sos', yt_tra_lai: 'y-thuc', mgmt: 'van-hanh' };   // TL-1: Vi phạm bị trả lại — tab Ý thức
   const coKhoa = new Set(ds.map((x) => x.key));
   const giaoToi = new Set<string>();   // P1-06: việc giao cho người xem / Kết quả meeting của CX — như `/my-work` (`mywork.ts` GV-1)
-  for (const v of gomBaoPhTheoEm(coGio(viecGiaoChoToi(p, { today, studentId: sid, vanHanh: true })))) {   // B2-06: + việc Vận hành có em này (cùng câu)
+  for (const v of gomBaoPhTheoEm(coGio(nguon.giao()))) {   // B2-06: + việc Vận hành có em này (cùng câu)
     if (v.mine) giaoToi.add(v.key);   // khớp `mywork.ts` GV-1 (`if (it.mine)`)
     const hien = ds.find((x) => x.key === v.key);
     if (hien) { hien.nguoiId = p.userId; continue; }
@@ -318,7 +344,6 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     return mon ? `GVBM ${tenMon(n.chuongTrinh, mon)}` : null;
   };
 
-  const luc = gioNay(), gioHan = gioHanLo();
   const ra: ViecHocVien[] = ds.map(({ nguoiId, vaiChu, cuaBanTheoVai, quaHan: qh, tamDung, ...x }) => {
     const g = x.gio || !x.han ? null : giaoCuaDong(x), gio = x.gio ?? (g && gioHan(g[0], g[1], x.han));
     const quaHan = qh || (!!gio && !tamDung && daQuaHan(x.han, gio, today, luc));
@@ -330,8 +355,8 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
       cuaBan: cuaBanTheoVai ?? (x.loai !== 'cho-duyet' && !!id && id === p.userId),
     };
   });
-  /* Quá hạn → hạn sớm → không hạn (T72). */
-  ra.sort((a, b) => (a.han ? 0 : 1) - (b.han ? 0 : 1) || (a.han ?? '').localeCompare(b.han ?? ''));
+  /* Quá hạn → hạn sớm (cùng ngày thì giờ sớm trước) → không hạn (T72). */
+  ra.sort((a, b) => soHanGio(a.han, a.gio, b.han, b.gio));
   const kq = { cuaBan: [...bt, ...ra.filter((x) => x.cuaBan)], nguoiKhac: ra.filter((x) => !x.cuaBan) };
   if (!coVaiCx(p)) return kq;
   /* N52: CX không là chủ việc — "của bạn" chỉ khi vai KHÁC của tài khoản giữ việc; còn lại sang "người khác" (CX làm thay được, không hạn của CX). */

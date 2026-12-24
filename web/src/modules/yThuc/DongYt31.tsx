@@ -5,6 +5,7 @@ import { Bang } from '../../ui/Bang.tsx';
 import { MoViecBuoc } from './KhoiTuyen.tsx';
 import { moDuocBuoc } from './viecCuaBuoc.ts';
 import type { DongThoiGianYt, TomTuyen } from './kieu.ts';
+import { gioNayCua } from '../../lib/dongHo.ts';
 
 /*
  * Mảnh dùng chung của Ý thức (mockup `thiet-ke/v31/dong-bo.html`, N115 + N116): nhãn nhóm việc chờ, ô vi phạm, ô bước và BẢNG LỊCH SỬ của hồ sơ lớp.
@@ -17,8 +18,9 @@ export const nhanLanCho = (x: Extract<DongThoiGianYt, { loai: 'xu-ly' }>): strin
     : x.status !== 'cho_duyet' && (x.baoPh?.trangThai === 'mo' || x.baoLai?.trangThai === 'mo') ? (x.hopMo ? t('Chờ báo PH, họp') : t('Chờ báo PH'))
     : x.status !== 'cho_duyet' && x.hopMo ? t('Chờ họp') : t('Chờ Head duyệt');
 /** PR-D: badge tab con — số = MỌI dòng đang chờ, màu theo hạn (đỏ có quá hạn, vàng có gần hạn); không dòng nào tới hạn → null (viên mờ `so`). */
-export const badgeCho = (n: number, han: readonly (string | null | undefined)[], homNay: string): BadgeTab | null => {
-  const muc = han.map((h) => (h ? mucHan(h, homNay) : 'xa'));
+export type HanGio = { han?: string | null; gio?: string | null } | null | undefined;
+export const badgeCho = (n: number, han: readonly HanGio[], homNay: string): BadgeTab | null => {
+  const gioNay = gioNayCua(homNay), muc = han.map((h) => (h?.han ? mucHan(h.han, homNay, h.gio, gioNay) : 'xa'));
   const quaHan = muc.filter((m) => m === 'qua').length, ganHan = muc.filter((m) => m === 'sap').length;
   return quaHan + ganHan ? { so: n, n, quaHan, ganHan } : null;
 };
@@ -47,8 +49,10 @@ export type VpO = { id: number; ngay: string; ten: string; mon: string | null; s
 /** Một vi phạm (dòng thời gian / danh sách) → dòng ô Vi phạm: loại ngắn (nhóm) · môn L R W S G · 📎. */
 const MON1: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W', writing2: 'W', writing: 'W', speaking: 'S', pronunciation: 'P', grammar: 'G', listening_speaking: 'L+S', reading_writing: 'R+W' };
 /** v42 a1 → N313 ⑥: "BTVN · Nộp thiếu" (nhóm · tên); tên trùng nhóm thì chỉ nhóm. */
-export const vpOCua = (v: { id: number; ngay: string; ten: string; nhom?: string | null; skill?: string | null; skills?: readonly string[]; soTep?: number }): VpO =>
-  ({ id: v.id, ngay: v.ngay, ten: v.nhom && v.ten && v.ten !== v.nhom ? `${v.nhom} · ${v.ten}` : v.nhom || v.ten, mon: [...new Set((v.skills?.length ? v.skills : v.skill ? [v.skill] : []).map((k) => MON1[k] ?? k.slice(0, 1).toUpperCase()))].join(' ') || null, soTep: v.soTep });
+export const vpOCua = (v: { id: number; ngay: string; ten: string; nhom?: string | null; skill?: string | null; skills?: readonly string[]; soTep?: number }): VpO => {
+  const nhom = v.nhom && dich(v.nhom);
+  return { id: v.id, ngay: v.ngay, ten: v.nhom && v.ten && v.ten !== v.nhom ? `${nhom} · ${v.ten}` : nhom || v.ten, mon: [...new Set((v.skills?.length ? v.skills : v.skill ? [v.skill] : []).map((k) => MON1[k] ?? k.slice(0, 1).toUpperCase()))].join(' ') || null, soTep: v.soTep };
+};
 export const KEP = <svg aria-hidden viewBox="0 0 16 16" className="h-[13px] w-[13px] shrink-0 fill-none stroke-current text-dim" strokeWidth={1.5}><path d="M10.5 4.5l-5 5a1.6 1.6 0 0 0 2.3 2.3l5.4-5.4a3 3 0 0 0-4.3-4.3L3.4 7.6a4.3 4.3 0 0 0 6.1 6.1l4-4" /></svg>;
 
 /* N126 ⑤: nền vi phạm đậm hơn nền dòng (dòng cũng sáng khi rê) — không lẫn vào nhau. Viết đủ tên lớp cho Tailwind. */

@@ -3,7 +3,7 @@
  * ① Nhập điểm → ② Tổng kết → ③ Bước tiếp. Logic lưu, Hoàn tác, quyền dùng chung với panel Công việc (`useThiThat`, `useLoTrinhMoi`).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, lopChonLoTrinhMoi, ngayTheoGioVN, tuanChonDuoc, tuanLich, type EntrySkill, type HuongSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
+import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, kemGio, lopChonLoTrinhMoi, ngayTheoGioVN, tuanChonDuoc, tuanLich, type EntrySkill, type HuongSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
 import { khoangTuan } from '@shared/domain/tongKetLoTrinh.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { api, invalidate } from '../../../lib/api.ts';
@@ -249,7 +249,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
         </section>
       );
     }
-    if (!daNhap || (!khongThi && !x.duBon)) return null;   // còn thiếu điểm: chưa mở bước 3
+    if (!doi && (!daNhap || (!khongThi && !x.duBon))) return null;   // còn thiếu điểm: chưa mở bước 3 (Đổi sau Học tiếp: điểm đã vào lịch sử, vẫn mở)
     if (!b.coTheChon) return <section ref={ref}><div className="hs-tk-dau"><h3>{t('Bước tiếp')}</h3></div><p className="hs-tk-cho">{b.nguoiChon ? t('Chờ {ten} chọn', { ten: b.nguoiChon }) : t('Chưa chọn')}</p></section>;
     const goiY = !b.goiY ? null : b.goiY === 'lo_trinh_moi' || b.goiY === 'hoc_tiep' ? b.goiY : 'dung';
     const huong: [HuongSauThi, string, string][] = [['lo_trinh_moi', t('Lộ trình mới'), t('LT1, LT2, RF hoặc khác')], ['hoc_tiep', t('Học tiếp'), t('Giữ {lop}', { lop: tenLt })], ['dung', t('Kết thúc'), t('Vào Lưu trữ')]];
@@ -257,7 +257,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
       <section ref={ref}>
         <div className="hs-tk-dau"><h3>{t('Bước tiếp')}</h3>
           {doi ? <button type="button" className="btn hs-nut" onClick={thoi}>{t('Huỷ thay đổi')}</button>
-            : b.coTheGiaHan && b.han ? <HanBam ten={ngayHan(b.han)} onClick={() => setGiaHan(true)} className="text-slate-400">{t('hạn {ngay}', { ngay: ngayHan(b.han) })}</HanBam> : null}
+            : b.coTheGiaHan && b.han ? <HanBam ten={kemGio(ngayHan(b.han), b.gio)} onClick={() => setGiaHan(true)} className="text-slate-400">{t('hạn {ngay}', { ngay: kemGio(ngayHan(b.han), b.gio) })}</HanBam> : null}
         </div>
         {doi && daLuuK === 'lo_trinh_moi' && !b.hen && !sua && <p className="hs-tk-bao">{t('{lt} chưa có dữ liệu thì được gỡ; đã có thì giữ lại.', { lt: tenLoTrinh(vao?.route ?? ct?.loTrinh) })}</p>}
         {doi && !!b.lanSauGiu?.length && <p className="hs-tk-bao">{t('Đã có dữ liệu lần thi sau ({ds}) — Hoàn tác / Đổi giữ nguyên phần này.', { ds: b.lanSauGiu.map((y) => dich(y)).join(', ') })}</p>}

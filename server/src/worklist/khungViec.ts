@@ -131,3 +131,5 @@ export function ghiNguoiLam(p: Principal, loai: LoaiKhung, id: number | string, 
 /** `khungDoc.ts` đăng ký hàm "việc còn mở" (tệp này là tệp lá — không import ngược). */
 let conMo: ((loai: LoaiKhung, id: number) => boolean) | null = null;
 export const datConMo = (f: (loai: LoaiKhung, id: number) => boolean) => { conMo = f; };
+/** Việc khung còn mở lúc này (không chờ lượt quét ngày) — nhớ trong request, chung khoá với `duocGiao`. Chưa nạp `khungDoc.ts` → coi như còn. */
+export const khungConMo = (loai: LoaiKhung, id: number): boolean => !conMo || nho(`lpb1:con-mo:${loai}:${id}`, () => conMo!(loai, id));

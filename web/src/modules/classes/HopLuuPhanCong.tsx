@@ -251,7 +251,7 @@ export function HopLuuPhanCong({ lop, tuanMacDinh, onQuayLai, onDaLuu, onLoi, ne
       <div className="pc-hop-chan">
         <button type="button" className="btn btn-sm" disabled={busy} onClick={onQuayLai}>{t('Quay lại sửa')}</button>
         <button type="button" className={`btn btn-sm btn-primary ${viec.length ? 'nut-khoa-giay' : ''}`} disabled={busy || !xt || con > 0} onClick={() => void luu()}>
-          {busy ? t('Đang lưu…') : !viec.length ? t('Lưu') : `${t('Lưu và giao việc')}${con > 0 ? ` (${con})` : ''}`}
+          {busy ? t('Đang lưu…') : !viec.length ? t('Lưu') : `${t('Lưu và giao việc')}${con > 0 ? ` · ${con}s` : ''}`}
         </button>
       </div>
     </NoiNeo>

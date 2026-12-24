@@ -9,7 +9,7 @@ import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, TRAN_CHU_DAI, fmtBand, kiemGhiRoKhac, moTaLapDauPanel, reasonNeedsText, ngayNgan } from '@shared/domain/index.ts';
+import { COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, TRAN_CHU_DAI, fmtBand, kiemGhiRoKhac, moTaLapDauPanel, reasonNeedsText, ngayNgan, noiCau } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import type { CaseLuot, TrangThaiBuoc } from '../yThuc/kieu.ts';
 import { KhungCasePa } from './KhoiCasePa.tsx';
@@ -24,7 +24,7 @@ type DongMoTa = { nhan: string; chu?: string; con?: string[]; nhanXet?: NhanXet[
   /** N323: trạng thái từng Case của dòng "Case" (cùng thứ tự `con`). */ tt?: CaseLuot['trangThai'][] };
 export type MoTaBaoPh = { cauDau: string; luot: string; chuaDat: boolean; dong: DongMoTa[]; datMon: { dat: number; tong: number; truot: string[] } | null; /** N314: kỹ năng bị huỷ của lượt Mock. */ huy?: string[] };
 /** N223: một nội dung của việc Trao đổi với PH (máy chủ `NoiDungBaoPh`). */
-export type NoiDung = { id: number; ten: string; chiTiet: string | null; lop: string | null; lopCu: boolean; han: string | null; quaHan: boolean; moi: boolean; moTa: string | null; /** N296: vi phạm của nội dung này (việc gộp: danh sách ở thẻ). */ viPham?: ViPhamBaoPh[];
+export type NoiDung = { id: number; ten: string; chiTiet: string | null; lop: string | null; lopCu: boolean; han: string | null; gio?: string | null; quaHan: boolean; moi: boolean; moTa: string | null; /** N296: vi phạm của nội dung này (việc gộp: danh sách ở thẻ). */ viPham?: ViPhamBaoPh[];
   /** N298 ②: trả lại riêng nội dung này. */ measureId: number | null; /** N301: nhắc nhở — trả lại về GV đã ghi. */ nhacNhoId: number | null; traLai: TraLaiMo[]; coTheTraLai: boolean };
 /** Một em của lô (`GET /y-thuc/bao-ph-lo?ids=`) — trạng thái · Kết quả đã lưu (khối Kết quả; `ketQuaCu` = lần ghi cũ khi chưa có khối) · quyền ghi. */
 export type EmLo = {
@@ -234,8 +234,8 @@ export function MucNhanXetGv({ moTa }: { moTa: MoTaBaoPh }) {
 /**
  * N171 (mockup v35 `thanLo`): THÂN một em của lô — Mô tả · Kết quả trao đổi với PH (ô của RIÊNG em) · chân (Tuyến › · Bỏ việc… · Xong / Mở lại). Không quyền → ô là chữ, không nút.
  */
-export function ThanEmBaoPh({ e, em, ten, nguon, viecId, goiY, oRef, onLe, onDaBo, noiDung, dauLop }: {
-  e: EmBaoPh; em: EmLo; ten: string; nguon: string; viecId: number; goiY: string;
+export function ThanEmBaoPh({ e, em, ten, viecId, goiY, oRef, onLe, onDaBo, noiDung, dauLop }: {
+  e: EmBaoPh; em: EmLo; ten: string; viecId: number; goiY: string;
   /** PR-85 khung ⑤, N312 ③. */ dauLop?: DauLop | null;
   /** N223 (mockup ①): khối "Nội dung" (thẻ từng nội dung) thay Mô tả một nguồn — trên ô Kết quả. */ noiDung?: React.ReactNode;
   oRef?: React.Ref<HTMLTextAreaElement>; onLe?: () => void; onDaBo: () => void;
@@ -254,7 +254,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, goiY, oRef, onLe, onDaB
         : e.xong && e.ngayBao ? <span className="vb-tt da">{t('✓ Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) })}</span> : null;
   return (
     <div className="lo-than">
-      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${nguon} · ${ten}`} phai={lkTuyen} boLap={moTaLapDauPanel(em.moTa, em, dauLop ?? null)} boTuan={!!dauLop?.tuan && em.tuan === dauLop.tuan} />)}
+      {noiDung ?? (em.moTa && <MoTaEmBaoPh moTa={em.moTa} ten={`${t('Chuyển lớp')} · ${ten}`} phai={lkTuyen} boLap={moTaLapDauPanel(em.moTa, em, dauLop ?? null)} boTuan={!!dauLop?.tuan && em.tuan === dauLop.tuan} />)}
       <div className="vb lo-kq">
         <div className="vb-dau"><label htmlFor={id} className="vb-nhan">{t('Kết quả trao đổi với PH · {ten}', { ten })}</label>{nhanTt}</div>
         {sua ? (
@@ -263,7 +263,7 @@ export function ThanEmBaoPh({ e, em, ten, nguon, viecId, goiY, oRef, onLe, onDaB
         ) : <div id={id} className={`vb-nd ${e.chu ? '' : 'trong'}`}>{e.chu ? <ChuNhe chu={e.chu} /> : em.coThe ? t('Chưa có') : t('TVV chưa ghi')}</div>}
         {e.tt?.k === 'loi' && (
           <span role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-late-line bg-late-bg px-3 py-2 text-sm">
-            <b className="text-late">{t('Chưa lưu.')}</b><span className="min-w-0 flex-1">{e.tt.chu} {t('Chữ còn nguyên.')}</span>
+            <b className="text-late">{t('Chưa lưu.')}</b><span className="min-w-0 flex-1">{noiCau(e.tt.chu, t('Chữ còn nguyên.'))}</span>
             <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => void e.ghi()}>{t('Thử lại')}</button>
           </span>
         )}

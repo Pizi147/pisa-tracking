@@ -59,7 +59,7 @@ export async function runPrLopTests(t: YThucTestKit) {
     const s = (userId: number, skill: string | null) => ({ userId, skill, isCore: skill === null });
     const loi = (c: string, k: readonly string[], x: any[]) => d.kiemPhanCong(c, k, x).map((l) => `${l.khoa}:${l.lyDo}`).join(' | ');
     assert(loi('FT', d.ENTRY_SKILLS, [s(1, null), s(2, null), s(1, 'listening')]).startsWith('gvcn:Chỉ chọn một GVCN'), 'hai GVCN');
-    assert(/^gvcn:GVCN phải dạy ít nhất một kỹ năng/.test(loi('FT', d.ENTRY_SKILLS, [s(1, null), s(2, 'listening')])), 'GVCN không dạy');
+    assert(/^gvcn:Phải dạy ít nhất một kỹ năng/.test(loi('FT', d.ENTRY_SKILLS, [s(1, null), s(2, 'listening')])), 'GVCN không dạy');
     assert(/^listening:Mỗi môn một người/.test(loi('BE', d.REGULAR_SKILLS, [s(2, 'listening'), s(3, 'listening')])), 'hai người một môn');
     assert(/^writing1:Lớp không có môn này/.test(loi('BE', d.REGULAR_SKILLS, [s(2, 'writing1')])), 'môn lạ');
     assert(loi('PREFOU', ['tong_hop'], [s(1, null)]) === '' && loi('PREFOU', ['tong_hop'], [s(1, null), s(1, 'tong_hop')]) === '', 'Pre FOU: GVCN đủ');
@@ -112,7 +112,7 @@ export async function runPrLopTests(t: YThucTestKit) {
     const dem = () => (conn.prepare("SELECT COUNT(*) n FROM classes WHERE code LIKE 'MB FT RF 88%'").get() as any).n;
     const truoc = dem();
     assertThrows(() => intakeMod.taoLopVaPhanCong(P.admin, { branchId: mb, chuongTrinh: 'FT', loTrinh: 'RF', so: '881',
-      slots: [{ userId: gv[0], skill: null, isCore: true }, { userId: gv[1], skill: 'listening', isCore: false }] }), /GVCN phải dạy/, 'GVCN không dạy');
+      slots: [{ userId: gv[0], skill: null, isCore: true }, { userId: gv[1], skill: 'listening', isCore: false }] }), /^GVCN: Phải dạy/, 'GVCN không dạy');
     assertThrows(() => intakeMod.taoLopVaPhanCong(P.admin, { branchId: mb, chuongTrinh: 'FT', loTrinh: 'RF', so: '882',
       slots: [{ userId: gv[0], skill: null, isCore: true }, { userId: gv[1], skill: null, isCore: true }] }), /một GVCN/, 'hai GVCN');
     assert(dem() === truoc, 'lớp tàng hình còn sót');

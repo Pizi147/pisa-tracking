@@ -510,7 +510,7 @@ export const HD_GV: HuongDan = {
       dangO: { cau: 'Trang đầu của bạn: việc theo tab bên trái, Lớp của tôi bên phải.' },
       khongLam: [KHONG_XEP_MT, { ten: 'Duyệt yêu cầu', cua: 'việc của Head' }],
       muc: [
-        { id: 'cv-gop', ten: 'Làm cả lớp một lần', buoc: ['Dòng "n HV" mở danh sách HV; làm từng HV hoặc cùng lúc.'] },
+        { id: 'cv-gop', ten: 'Việc có nhiều HV', buoc: ['Dòng "n HV" mở danh sách HV; mỗi HV lưu riêng, xong thì mở HV kế.'] },
         { id: 'cv-qua-han', ten: 'Vì sao việc quá hạn', buoc: ['Qua hạn mà chưa Lưu: chữ đỏ ở cột hạn, nằm đầu mục.', 'Lưu xong là hết quá hạn ở mọi nơi.'] },
         MUC_LOC_CV,
         { id: 'cv-lop', ten: 'Lớp của tôi', buoc: ['Khung phải khi chưa chọn việc (điện thoại: nút <b>Lớp của tôi</b>): mỗi lớp một dòng — bạn dạy gì, Test, <b>Việc cần làm</b>.', 'Bấm một nút việc (Nhập điểm, Case, Ý thức, Vận hành) mở đúng việc đó; bấm tên lớp mở hồ sơ lớp.', 'Dòng <b>Sắp tới</b>: việc trong 7 ngày tới — bấm số mở hộp nhỏ; chưa tính vào số việc.'],

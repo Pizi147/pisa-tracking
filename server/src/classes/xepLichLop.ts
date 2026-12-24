@@ -102,7 +102,7 @@ export function ganXepLich(p: Principal, classId: number, body: { userId?: unkno
         body: phan.length + nt.length ? `${phan.length + nt.length} việc xếp lịch đang mở đã chuyển.` : null, entityType: 'classes', entityId: classId, dedupKey: `xep-lich-lop:${aid}` });
     }
     if (moi && moi !== p.userId) {
-      notify({ nhom: 'viec', userId: moi, kind: 'cap_nhat', title: `Bạn được gán xếp lịch lớp ${lop.code}`, body: null, entityType: 'classes', entityId: classId, dedupKey: `xep-lich-lop:${aid}:moi` });
+      notify({ nhom: 'viec', userId: moi, kind: 'cap_nhat', title: `Bạn được gán xếp lịch lớp ${lop.code}`, body: null, entityType: 'classes', entityId: classId, dedupKey: `xep-lich-lop:${aid}:moi`, tay: true });
     }
     return { xepLich: xemXepLich(classId), hoanTac: gid, soViec: phan.length };   // VAI-1: toast "n việc Xếp lịch họp chuyển theo"
   });

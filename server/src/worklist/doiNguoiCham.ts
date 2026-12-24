@@ -64,22 +64,22 @@ export function doiNguoiCham(p: Principal, body: Record<string, unknown>): LuaCh
     }
     const ma = (db().prepare('SELECT code FROM classes WHERE id = ?').get(classId) as any)?.code ?? '';
     const nhom = `${tuanLich(tuan)} · ${tenMon(lop.ct, mon)} lớp ${ma}`;
-    writeAudit({ actorUserId: p.userId, action: hoanTac ? 'doi_nguoi_cham.hoan_tac' : 'doi_nguoi_cham.doi', entityType: 'class', entityId: classId, entityLabel: nhom,
+    const aid = writeAudit({ actorUserId: p.userId, action: hoanTac ? 'doi_nguoi_cham.hoan_tac' : 'doi_nguoi_cham.doi', entityType: 'class', entityId: classId, entityLabel: nhom,
       before: { mon, tuan, nguoiCham: giu.userId }, after: { mon, tuan, nguoiCham: sang.userId, soBai: bai.length } });
     if (hoanTac) {
-      /* Hoàn tác: gỡ chuông CHƯA ĐỌC của lần đổi (cùng khoá) thay vì gửi chuông mới. */
-      db().prepare(`DELETE FROM notifications WHERE dedup_key = ? AND read_at IS NULL`).run(khoa);
+      /* Hoàn tác: gỡ chuông CHƯA ĐỌC của lần đổi cuối (N401 ⑪: mỗi lần một khoá, tin cũ hơn giữ) thay vì gửi chuông mới. */
+      db().prepare(`DELETE FROM notifications WHERE read_at IS NULL AND dedup_key = (SELECT dedup_key FROM notifications WHERE dedup_key >= ?1 AND dedup_key < ?1 || '}' ORDER BY id DESC LIMIT 1)`).run(khoa);
       return;
     }
     const ten = p.fullName;
     if (sang.userId !== p.userId) {
       notify({ nhom: 'viec', userId: sang.userId, kind: 'giao_viec', title: `${ten} chuyển ${bai.length} bài ${nhom} cho bạn chấm`, entityType: 'class', entityId: classId,
-        dedupKey: khoa, duong: '/cong-viec' });
+        dedupKey: `${khoa}|${aid}`, duong: '/cong-viec', tay: true });
     }
     /* Quản lý bấm (không phải người đang giữ) → báo cả người bị chuyển đi. Tối đa hai chuông. */
     if (giu.userId !== p.userId) {
       notify({ nhom: 'biet', userId: giu.userId, kind: 'giao_viec', title: `${ten} chuyển ${bai.length} bài ${nhom} sang ${sang.ten} chấm`, entityType: 'class', entityId: classId,
-        dedupKey: khoa, duong: '/cong-viec' });
+        dedupKey: `${khoa}|${aid}`, duong: '/cong-viec' });
     }
   });
   return traVe(classId, kn, tuan, { ...lc, theoDangDay: body.theoDangDay });

@@ -17,7 +17,6 @@ export async function runPrS4LuatTests(t: any) {
   const lenh: any = await import('../classes/lenhChuyen.ts');
   const llt: any = await import('../classes/luatLoTrinh.ts');
   const ck: any = await import('../normal/cuoiKhoa.ts');
-  const lo: any = await import('../yThuc/lo.ts');
   const lyc: any = await import('../duyet/loaiYeuCau.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nS4-LUAT · N56 ② Lý do chuyển lớp · ③ Mô tả xử lý tự ghi · ⑤ Tiến bộ rõ · đề xuất 9');
@@ -49,13 +48,13 @@ export async function runPrS4LuatTests(t: any) {
     assert(m.note === mong, `chữ tự ghi: "${m.note}" ≠ "${mong}"`);
   }));
 
-  check('S4-LUAT ③ (rà #1879) · xử lý theo lô, Mô tả chung trống → mỗi HV máy ghi "{BẬC của em} · {vi phạm của em}" (tên = tachTenMoTa như web)', () => thu(() => {
+  check('S4-LUAT ③ (rà #1879) · xử lý từng HV, Mô tả trống → mỗi HV máy ghi "{BẬC của em} · {vi phạm của em}" (tên = tachTenMoTa như web)', () => thu(() => {
     const a = emMoi(), b = emMoi();
     const ghi = (sid: number, ten: string) => viol.recordViolation(P.w1Teacher, { studentId: sid, category: 'homework', ten, skill: 'writing1', occurredOn: d.addDaysIso(TODAY, -1) });
-    ghi(a, 'Quên vở'); ghi(b, 'Đi muộn 20 phút');
-    xoaNho();
-    const kq = lo.loXuLy(P.coreTeacher, LOP, { em: [{ studentId: a }, { studentId: b }], performedOn: TODAY, performerName: 'Cô Thu', note: '' });
-    assert(kq.em.every((x: any) => x.ok !== false), `lô: ${JSON.stringify(kq.em)}`);
+    for (const [sid, ten] of [[a, 'Quên vở'], [b, 'Đi muộn 20 phút']] as const) {
+      const v = ghi(sid, ten).violation.id; xoaNho();
+      xuLy.xacNhanXuLy(P.coreTeacher, sid, { violationIds: [v], performedOn: TODAY, performerName: 'Cô Thu', note: '' });
+    }
     for (const [sid, ten] of [[a, 'Quên vở'], [b, 'Đi muộn 20 phút']] as const) {
       const m = one(`SELECT kind, note FROM discipline_measures WHERE student_id = ? AND status = 'done' ORDER BY id DESC LIMIT 1`, sid);
       assert(m?.note === `**${d.nhanLoaiXuLy(m.kind)}** · ${ten}`, `HV ${sid}: "${m?.note}"`);
@@ -111,9 +110,9 @@ export async function runPrS4LuatTests(t: any) {
     assert(lenh.kiemDeXuatChuyenLop(P.coreTeacher, sid, { lyDo: ' PH xin đổi giờ ' }).lyDo === 'PH xin đổi giờ', 'có lý do');
   }));
 
-  check('S4-LUAT đề xuất 9 · ngưỡng chữ xử lý vi phạm: web (XacNhanXuLyPanel, LoYThucPanel) dùng CHU_TOI_THIEU như máy chủ', () => {
+  check('S4-LUAT đề xuất 9 · ngưỡng chữ xử lý vi phạm: web (XacNhanXuLyPanel) dùng CHU_TOI_THIEU như máy chủ', () => {
     assert(xuLy.MO_TA_MIN === d.CHU_TOI_THIEU, `máy chủ ${xuLy.MO_TA_MIN}`);
-    for (const f of ['XacNhanXuLyPanel.tsx', 'LoYThucPanel.tsx']) {
+    for (const f of ['XacNhanXuLyPanel.tsx']) {
       assert(/const MO_TA_MIN = CHU_TOI_THIEU;/.test(fs.readFileSync(`web/src/modules/yThuc/${f}`, 'utf8')), `${f} chưa dùng CHU_TOI_THIEU`);
     }
   });

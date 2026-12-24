@@ -7,6 +7,7 @@
  * Mỗi ca cuộn lại (`thu`).
  */
 import { emailThu } from '../seed/emailThu.ts';
+import { giuHocTiep } from '../../../shared/domain/ketQuaThi.ts';
 
 export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P: any; TODAY: string; classId: (c: string) => number; addDays: (d: string, n: number) => string }) {
   const { check, assert, conn, P, TODAY, classId } = t;
@@ -240,6 +241,26 @@ export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P:
     const r = loi(() => bt.chonBuocTiep(QL, cy, { ...vao, mucTieu: '8', sua: true }));
     assert(r.status === 409 && lt(cy).buoc_tiep === 'ket_thuc', `panel cũ sửa ô sau khi người khác chọn Kết thúc: ${JSON.stringify(r)}`);
   }));
+  check('N254-11 · nút Đổi: lưu lại Học tiếp mà không gõ gì → Target / kỹ năng / Số MT giữ số đang hiện (giữ lớp, đổi lớp, sửa tại chỗ); gõ ô nào chỉ ô đó đổi', () => {
+    const lop2 = get(`SELECT id FROM classes WHERE branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND is_fast_track = 1 AND id != ? AND status = 'active' ORDER BY id LIMIT 1`, LOP, LOP).id as number;
+    const loiCa: string[] = [];
+    for (const doiLop of [false, true]) for (const sua of doiLop ? [false] : [false, true]) thu(() => {
+      const { cy } = emCoKq();
+      bt.chonBuocTiep(QL, cy, { chon: 'hoc_tiep', mucTieu: '7.5', monDangKy: ['listening', 'reading'], soMt: 5, ...(doiLop ? { lopMoiId: lop2 } : {}) });
+      xoaNho();
+      const nay = () => { const b = bt.trangThaiBuocTiep(QL, cy); return { b, chu: JSON.stringify([b.target, b.monDangKy, b.soMt, b.lopNay.id]) }; };
+      const truoc = nay();
+      if (truoc.b.chiTiet.suaDuoc === doiLop) loiCa.push(`suaDuoc sai khi doiLop=${doiLop}`);
+      const lai = (o: object) => { bt.chonBuocTiep(QL, cy, { ...giuHocTiep(nay().b), chon: 'hoc_tiep', ...(sua ? { sua: true } : {}), ...o }); xoaNho(); };
+      lai({ ghiChu: 'Đổi, không gõ ô nào' });
+      if (nay().chu !== truoc.chu) loiCa.push(`doiLop=${doiLop} sua=${sua}: ${truoc.chu} → ${nay().chu}`);
+      lai({ mucTieu: '8' });
+      if (nay().chu !== truoc.chu.replace(truoc.b.target, '8.0')) loiCa.push(`gõ Target, doiLop=${doiLop} sua=${sua}: ${nay().chu}`);
+    });
+    assert(!Object.keys(giuHocTiep({ chon: 'hoc_tiep', target: '7', soMt: 4, chiTiet: { vao: {} } })).length && !Object.keys(giuHocTiep({ chon: 'hoc_tiep', hen, target: '7', chiTiet: { vao: { mucTieu: '8' } } })).length
+      && !Object.keys(giuHocTiep({ chon: 'tam_dung', target: '7', chiTiet: { vao: { mucTieu: '8' } } })).length, 'lần trước không đặt ô, còn hẹn, hoặc lựa chọn khác: không gửi thêm');
+    assert(!loiCa.length, loiCa.join(' · '));
+  });
   check('N254-10 · N257 chuông Học tiếp: QL chọn → TVV của HV + GVCN lớp nhận (một lần), QL không · sửa ô / Hoàn tác không báo lại · TVV tự chọn → chỉ GVCN nhận', () => thu(() => {
     const { loadPrincipal } = permissions;
     const { sid, cy } = emCoKq();

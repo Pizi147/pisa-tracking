@@ -60,3 +60,10 @@ export function xepDongMock(rows: readonly DongMock[], xep: XepMock): DongMock[]
   const lop = (a: DongMock, b: DongMock) => a.lop.localeCompare(b.lop, 'vi', { numeric: true }) || a.ten.localeCompare(b.ten, 'vi') || a.mt - b.mt || a.attemptId - b.attemptId;
   return [...rows].sort(xep === 'sos' ? (a, b) => (b.sos ?? 0) - (a.sos ?? 0) || lop(a, b) : lop);
 }
+
+/** Chọn lại Học tiếp đã áp (nút Đổi, không còn hẹn): máy chủ gỡ lần cũ rồi áp lại, nên ô không gõ phải gửi kèm số đang hiện,
+ *  không thì Target / kỹ năng / Số MT lùi về trước Học tiếp. Chỉ gửi ô mà lần trước có đặt. */
+export const giuHocTiep = (b: { chon?: string | null; hen?: string | null; target?: string | null; monDangKy?: string[] | null; soMt?: number | null; chiTiet?: { vao: object | null } | null }): { mucTieu?: string; monDangKy?: string[] | null; soMt?: number | null } => {
+  const vao = (b.chon === 'hoc_tiep' && !b.hen ? b.chiTiet?.vao ?? {} : {}) as { mucTieu?: unknown; monDangKy?: unknown; soMt?: unknown };
+  return { ...(vao.mucTieu != null && b.target ? { mucTieu: b.target } : {}), ...(vao.monDangKy !== undefined ? { monDangKy: b.monDangKy ?? null } : {}), ...(vao.soMt !== undefined ? { soMt: b.soMt ?? null } : {}) };
+};

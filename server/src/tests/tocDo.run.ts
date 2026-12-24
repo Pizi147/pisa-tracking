@@ -42,7 +42,7 @@ const { myWork, caseMoTapChaKhiKiem } = await import('../worklist/mywork.ts');  
 const { danhSachHocVienLop, thieuThongTinHocVien } = await import('../classes/hocVienLop.ts');   // GIAM-DOC-0611
 const { mtLichSuChuaNhap } = await import('../cham/canCham.ts');
 const { bangChiNhanh } = await import('../worklist/bangChiNhanh.ts');   // TQ-SOS-CN: `{sos23}`   // GIAM-DOC-0611f
-const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_KHAN_DONG, TRAN_CHA_CON, TRAN_N226, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL, TRAN_BAO_PH_LO_MOI_NGUON } = await import('./tocDoDuong.ts');
+const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_KHAN_DONG, TRAN_SAP_GIO, TRAN_CHA_CON, TRAN_N226, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL, TRAN_BAO_PH_LO_MOI_NGUON } = await import('./tocDoDuong.ts');
 const nguCanhTd = await import('../platform/nguCanhRequest.ts');   // TD-GHI
 const { demoToday: demoToday15d } = await import('../demoConfig.ts');
 
@@ -1786,7 +1786,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL toi 22fa3e9420b8585f · QL tat-ca 920d38e0cbd95373 · QT tat-ca 8e06c3ecae91e7a0 · QT tat-ca cn 95cb87e54dc6abd9.
        Gộp PR-87 / PR-90 (9d551a964): đảo lại đúng dòng đó trong bản build → cả 11 băm trùng băm của 9d551a964 (tocDo EXIT 0).
        Trước (9d551a964): QL tat-ca a5a74b9e6b351c06 · QT tat-ca cd95bce48da8b8ab · QT tat-ca cn be3331ec2f160c2e (QL toi như trên) */
-    'QL toi': '37000fc9f67937b7', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'a5c9dd50f113f2e8', 'GVBM toi': '3a463a4a6dceec98',
+    'QL toi': '0947db62e767fc33', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'd31b8b49adf35079', 'GVBM toi': '3a463a4a6dceec98',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1830,8 +1830,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Đã so JSON ×3 mã trước ↔ sau, 11 góc: lệch CHỈ chuỗi `key` đó (QT tat-ca 5 dòng, QL tat-ca / QT tat-ca cn 2, GVCN / GVCN_THUONG / QL gvcn / GVS 1).
        Ghép main 9a04a7a93 (PR-54): bỏ đuôi `|h` trong bản build → cả 7 băm trùng băm main. Trước (main PR-54): GVCN toi / GVCN_THUONG toi 818d9f563774b4a3 · QL tat-ca fc45df613fbfb342 ·
        QT tat-ca 0d2f7612d562f363 · QT tat-ca cn 579f7ffe6cc7b8e5 · QL gvcn 259a0fca8faf2ea9 · GVS toi 787910c316c72e1e (GVCN toi thay tại chỗ ở dòng băm phía trên) */
-    'GVCN_THUONG toi': 'a5c9dd50f113f2e8', 'ADMIN toi': 'b249f99fb980e078', 'QL tat-ca': '9073c295bada48a6', 'QT tat-ca': 'aef43bf092dd021a',
-    'QT tat-ca cn': 'cf17ffc2f7a3c4a9', 'QL gvcn': '41b504560ed20607', 'GVS toi': 'd02869aa33b8cbaa',
+    'GVCN_THUONG toi': 'd31b8b49adf35079', 'ADMIN toi': 'b249f99fb980e078', 'QL tat-ca': '8d10aa085244b246', 'QT tat-ca': '0ff73604e262c24e',
+    'QT tat-ca cn': '14487c65b762e2d7', 'QL gvcn': '85b803325c798da8', 'GVS toi': 'd02869aa33b8cbaa',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).
@@ -1888,6 +1888,10 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 12 mục 30: chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý CHỈ thêm `phu` = lượt Test ("MT2") ở dòng Xếp lịch họp / Kết quả họp.
        Đã so JSON nền 5446e436d ↔ nhánh, 11 góc: không trường nào khác lệch, không việc nào thêm, mất hay đổi thứ tự.
        Trước: QL toi a2082fabb9b7a593 · QL tat-ca de5aa1fb9ad02c43 · QT tat-ca 68e0bee95dced0cd · QT tat-ca cn 2048d7f02bcb44c2 */
+    /* Đợt 16a (N374): chụp lại 7 băm (QT / GVBM / ADMIN / GVS toi giữ) — đổi CÓ CHỦ Ý: chỉ Case, Nhập điểm, báo PH Chuyển lớp cùng tuần còn chung dòng; việc khác mỗi HV một dòng;
+       `nhomChuyenLop` thêm `tuan`, `huy`. Đã so JSON ×3 trước ↔ sau, 11 góc: cùng việc, dòng không đổi khoá giữ nguyên thứ tự; ngoài hai trường đó chỉ `dong` và số dòng trong `summary` đổi.
+       Trước: QL toi 37000fc9f67937b7 · GVCN toi a5c9dd50f113f2e8 · GVCN_THUONG toi a5c9dd50f113f2e8 · QL tat-ca 9073c295bada48a6 · QT tat-ca aef43bf092dd021a · QT tat-ca cn cf17ffc2f7a3c4a9 · QL gvcn 41b504560ed20607 */
+    /* Đợt 24c (N401 ⑧): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' — đổi CÓ CHỦ Ý CHỈ `tieuDe` việc BPXL "Nhận thông tin · Chuyển lớp · …" → "Chuyển lớp · …" (so JSON main 421024cd5, 11 góc; thay ngược chữ này thì trùng). Trước: QL tat-ca 3d70c535bc92db3b · QT tat-ca 49e74d914124d4ca · QT tat-ca cn 42ea0b25c6a768e7 */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
@@ -1911,7 +1915,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* LPB-1 (N73 ⑤): việc có khung thêm `khungViec` ({ loai, id } cho panel giao việc); băm bỏ trường đó — dữ liệu mẫu không có việc khung đã giao → 11 băm cũ trùng (không chụp lại). */
     /* VAI-1 XM-2: việc TVV về Lead TVV / Head thêm `khongTvv` (lý do); băm bỏ trường đó. Dòng em Chuyển lớp không còn chữ cứng " · chưa có TVV" trong
        `nhomChuyenLop.chiTiet` (web ghi từ `khongTvv`) → chụp lại 4 băm QL / QT (chỉ đổi chuỗi đó). */
-    const bo = (k: string, v: any) => (k === 'kns' || k === 'knsQuaHan' || k === 'theSos' || k === 'lamThay' || k === 'chiXem' || k === 'cn' || k === 'chiNhanh' || k === 'cnAn' || k === 'khungViec' || k === 'khongTvv' ? undefined
+    /* Đợt 24b mục 11: dòng nhiều HV thêm `tenHv` (ô tìm); băm bỏ trường đó → 11 băm cũ trùng (không chụp lại). */
+    const bo = (k: string, v: any) => (k === 'tenHv' || k === 'kns' || k === 'knsQuaHan' || k === 'theSos' || k === 'lamThay' || k === 'chiXem' || k === 'cn' || k === 'chiNhanh' || k === 'cnAn' || k === 'khungViec' || k === 'khongTvv' ? undefined
       : k === 'summary' && v ? Object.fromEntries(Object.entries(v).filter(([x]) => !MOI.has(x))) : v);
     const bam = chayTrongRequest('GET', () => createHash('sha256').update(JSON.stringify(fn(), bo)).digest('hex').slice(0, 16));
     if (ANH[ten] !== bam) sai.push(`'${ten}': '${bam}',`);
@@ -2753,43 +2758,19 @@ await checkAsync('PR-84 · POST /students/:id/transfer tuần sau (1 HV): ra m�
   assert(hoan.status === 200 && moi.n <= TRAN_GHI_LO.chuyenTuanSau && de.n <= TRAN_GHI_LO.chuyenTuanSauDe && hoan.n <= TRAN_GHI_LO.hoanTacTuanSau, `${moi.n} / ${de.n} / ${hoan.n}`);
 });
 
-/* Đợt 11 (N331): ba lựa chọn cả nhóm — gọi một lần khi mở nhóm; 3 Case mẫu được thêm tạm một PA đang chạy để có gì mà chọn (gỡ ngay sau đo). */
-await checkAsync('N331 · GET /interventions/chon-pa (×3): 3 HV ≤ 14 câu SQL / HV', async () => {
-  const ds = conn.prepare(`SELECT iv.id, iv.case_id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.preset = 1 AND iv.confirmed_at IS NULL AND iv.status = 'planned'
-      AND iv.kind != 'bo_tro' AND iv.superseded_by IS NULL AND sc.status != 'done' GROUP BY iv.case_id LIMIT 3`).all() as any[];
-  assert(ds.length > 0, 'không có PA chờ để đo');
-  const luc = new Date().toISOString();
-  const them = ds.map((x) => Number(conn.prepare(`INSERT INTO case_interventions (case_id, kind, status, preset, started_date, created_at, updated_at) VALUES (?, 'extra_homework', 'started', 0, '2026-01-05', ?, ?)`).run(x.case_id, luc, luc).lastInsertRowid));
-  try {
-    const truoc = soCauSql();
-    const { status, json } = await callHttp('QL', 'GET', `/interventions/chon-pa?ids=${ds.map((x) => x.id).join(',')}`);
-    const cau = soCauSql() - truoc;
-    console.log(`      (đo ×3: ${ds.length} HV → ${cau} câu)`);
-    assert(status === 200 && json.length > 0, `kết quả: ${status} ${JSON.stringify(json).slice(0, 300)}`);
-    assert(cau <= 14 * ds.length + 6, `${cau} câu cho ${ds.length} HV`);
-  } finally { for (const id of them) conn.prepare('DELETE FROM case_interventions WHERE id = ?').run(id); }
-});
-
-/* OV-13c (rà #412): Xác nhận PA cùng lúc — web gửi lô ≤ 3 PA mỗi lời gọi (Netlify 10 s); khoá ≤ 45 câu SQL / PA trên dữ liệu ×3. */
-await checkAsync('OV-13c · POST /interventions/xac-nhan-pa-lo (×3): lô 3 PA ≤ 45 câu SQL / PA', async () => {
+/* N374: mỗi HV tự xác nhận PA của mình (`/interventions/:id/xac-nhan-pa`, trả Case) — trần câu SQL cho MỘT lần lưu trên dữ liệu ×3 (đo 24/12: 74, đường có sẵn không đổi). */
+await checkAsync('N374 · POST /interventions/:id/xac-nhan-pa (×3): một HV ≤ 80 câu SQL', async () => {
   const { myWork } = await import('../worklist/mywork.ts');
   const p = PRINCIPAL_CUA.get(USER.QL) ?? loadPrincipal(USER.QL);
-  /* N332: một lô chỉ gồm HV cùng kỹ năng, lớp, MT, loại PA → đo trên nhóm đông nhất. */
-  const nhom = new Map<string, number[]>(), conPa = new Set<number>();   // N331: HV còn PA đang chạy phải gửi lựa chọn
-  for (const x of (chayTrongRequest('GET', () => myWork(p, { nguoi: 'tat-ca' })).items as any[]).filter((v) => v.group === 'xac_nhan_pa')) {
-    if (x.chonPa) conPa.add(x.paId);
-    const k = JSON.stringify([x.kyNang, x.classId, x.mt, x.loaiPa]);
-    nhom.set(k, [...new Set([...(nhom.get(k) ?? []), x.paId as number])]);
-  }
-  const ids = ([...nhom.values()].sort((a, b) => b.length - a.length)[0] ?? []).slice(0, 3);
-  assert(ids.length > 0, 'không có PA chờ xác nhận để đo');
+  const x = (chayTrongRequest('GET', () => myWork(p, { nguoi: 'tat-ca' })).items as any[]).find((v) => v.group === 'xac_nhan_pa');
+  assert(x, 'không có PA chờ xác nhận để đo');
   const truoc = soCauSql();
-  const { status, json } = await callHttp('QL', 'POST', '/interventions/xac-nhan-pa-lo',
-    { chung: { soBuoi: 4, description: 'Hai buổi mỗi tuần, chữa đề bấm giờ, GV gửi nhận xét.' }, ds: ids.map((id) => ({ id, ...(conPa.has(id) ? { chon: 'them' } : {}) })) });
+  const { status, json } = await callHttp('QL', 'POST', `/interventions/${x.paId}/xac-nhan-pa`,
+    { soBuoi: 4, description: 'Hai buổi mỗi tuần, chữa đề bấm giờ, GV gửi nhận xét.', ...(x.chonPa ? { chon: 'them' } : {}) });
   const cau = soCauSql() - truoc;
-  console.log(`      (đo ×3: ${ids.length} PA → ${cau} câu, ${(cau / ids.length).toFixed(1)} câu / PA · ok ${json?.ok?.length} · lỗi ${json?.loi?.length})`);
-  assert(status === 200 && json.ok.length === ids.length, `kết quả: ${status} ${JSON.stringify(json)}`);
-  assert(cau <= 45 * ids.length, `${cau} câu cho ${ids.length} PA (> 45 / PA)`);
+  console.log(`      (đo ×3: ${cau} câu)`);
+  assert(status === 200, `kết quả: ${status} ${JSON.stringify(json).slice(0, 300)}`);
+  assert(cau <= 80, `${cau} câu cho một HV (> 80)`);
 });
 
 /*
@@ -2969,6 +2950,31 @@ await checkAsync(`KC1B · bật Khẩn việc theo luật ≤ ${TRAN_KHAN_DONG.b
     const { khoaCoKhan } = await import('../../../shared/domain/index.ts');
     conn.prepare('DELETE FROM viec_khan_dong WHERE khoa = ?').run(khoaCoKhan(x.key));
     conn.prepare('DELETE FROM notifications WHERE dedup_key LIKE ?').run(`khan-dong:${khoaCoKhan(x.key)}:%`);
+  }
+});
+
+/* Đợt 23 (N397): trang đang mở báo việc còn không quá 1 giờ — 1 việc, 20 việc (ghi 20 tin), báo lại lần hai (0 tin). Xoá sau đo. */
+await checkAsync(`SG1 · báo việc sắp tới giờ hạn ≤ ${TRAN_SAP_GIO.cau} câu, 20 việc không tốn hơn 1 việc`, async () => {
+  const { createMgmtTask } = await import('../worklist/mgmttasks.ts');
+  const { donViec } = await import('../worklist/giaoViec.ts');
+  const { demoToday, gioNay } = await import('../demoConfig.ts');
+  const [due, gio] = new Date(Date.parse(`${demoToday()}T${gioNay()}:00Z`) + 30 * 60_000).toISOString().slice(0, 16).split('T');
+  const ids: number[] = [];
+  try {
+    for (let i = 0; i < 20; i++) ids.push(createMgmtTask(loadPrincipal(USER.QT), { title: `SG1 ${i}`, due, gio, assigneeUserId: USER.GVCN } as any).id);
+    conn.prepare(`UPDATE viec_han_gio SET luc = '2026-01-01T00:00:00.000Z' WHERE loai = 'van_hanh' AND ref_id IN (${ids.join(',')})`).run();
+    const viec = ids.map((id) => ({ khoa: `mgmt:${id}`, nhom: 'mgmt' }));
+    const mot = await doGhi('GVCN', '/notifications/sap-gio', { viec: viec.slice(0, 1) });
+    const du = await doGhi('GVCN', '/notifications/sap-gio', { viec });
+    const lai = await doGhi('GVCN', '/notifications/sap-gio', { viec });
+    console.log(`      (đo: 1 việc ${mot.n} câu · 20 việc ${du.n} câu · báo lại ${lai.n} câu)`);
+    assert(mot.json?.n === 1 && du.json?.n === 19 && lai.json?.n === 0, `số tin: ${JSON.stringify([mot.status, mot.json, du.json, lai.json])}`);
+    assert(du.n <= mot.n && Math.max(mot.n, lai.n) <= TRAN_SAP_GIO.cau, `${mot.n} · ${du.n} · ${lai.n} câu > trần`);
+  } finally {
+    if (ids.length) {
+      conn.prepare(`DELETE FROM notifications WHERE dedup_key GLOB 'sap-gio:*'`).run();
+      donViec('van_hanh', ids); conn.prepare(`DELETE FROM tasks WHERE id IN (${ids.join(',')})`).run();
+    }
   }
 });
 

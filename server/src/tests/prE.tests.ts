@@ -54,8 +54,8 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
   const bac3 = (sid: number) => doc(() => xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' }));
 
   check('PRE-1 · `them` / `bo` tính trên danh sách đang có: hai người cùng thêm không mất mục của nhau; bỏ hết vi phạm thật → chặn; mục đã có / không có → bỏ qua', thu(() => {
-    const sid = em(), a = ghi(sid), m = xuLy(sid, [a]);
-    const b = ghi(sid), c = ghi(sid), n = ghi(sid, { chiNhac: true });
+    const sid = em(), a = ghi(sid);
+    const b = ghi(sid), c = ghi(sid), n = ghi(sid, { chiNhac: true }), m = xuLy(sid, [a]);   // N384: ghi trước lần xử lý — ghi sau thì tự vào lần
     sua(m, { them: [b] }); sua(m, { them: [c, n] }, P.mbManager);
     assert(vp(m) === bo(a, b, c, n), `đủ bốn mục: ${vp(m)}`);
     const truoc = lichSu(b); sua(m, { them: [b], bo: [999999] });
@@ -67,15 +67,14 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
   }));
 
   check('PRE-2 · danh sách thêm (`chuaXuLy`): có vi phạm + nhắc nhở còn chờ, không có nhắc nhở đã rút, mục đã vào lần khác; gửi nhắc nhở đã rút → 400', thu(() => {
-    const sid = em(), a = ghi(sid), m = xuLy(sid, [a]);
-    const b = ghi(sid), n = ghi(sid, { chiNhac: true }), r = ghi(sid, { chiNhac: true });
+    const sid = em(), a = ghi(sid), khac = em(), k = ghi(khac);
+    const b = ghi(sid), n = ghi(sid, { chiNhac: true }), r = ghi(sid, { chiNhac: true }), cu = ghi(sid), m = xuLy(sid, [a]);   // N384: ghi trước lần xử lý
+    conn.prepare('UPDATE violations SET cycle_id = (SELECT id FROM learning_cycles WHERE student_id = ?) WHERE id = ?').run(khac, cu);
     conn.prepare('UPDATE violations SET rut_luc = ? WHERE id = ?').run(new Date().toISOString(), r);
     const ds = () => doc(() => xu.xemXuLy(gvcn, m).chuaXuLy as any[]);
     assert(bo(...ds().map((x) => x.id)) === bo(b, n) && ds().every((x) => x.dangCho), JSON.stringify(ds().map((x) => [x.id, x.dangCho])));
     assert(/đã rút/.test(loi(() => sua(m, { them: [r] }))), 'nhắc nhở đã rút');
-    const khac = em(), k = ghi(khac), cu = ghi(sid);
     assert(/không thuộc học viên này/.test(loi(() => sua(m, { them: [k] }))), 'vi phạm của HV khác');
-    conn.prepare('UPDATE violations SET cycle_id = (SELECT id FROM learning_cycles WHERE student_id = ?) WHERE id = ?').run(khac, cu);
     assert(/lộ trình đã kết thúc/.test(loi(() => sua(m, { them: [cu] }))), 'vi phạm của lộ trình khác');
     sua(m, { them: [n] });
     assert(bo(...ds().map((x) => x.id)) === bo(b), 'đã thêm thì rời danh sách');
@@ -83,8 +82,8 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
   }));
 
   check('PRE-3 · Hoàn tác "thêm vào lần": mục về đúng trạng thái trước (mới · chỉ ghi nhận · nhắc nhở); bỏ ra thường vẫn về cụm chờ', thu(() => {
-    const sid = em(), a = ghi(sid), m = xuLy(sid, [a]);
-    const moi = ghi(sid), gn = ghi(sid), n = ghi(sid, { chiNhac: true });
+    const sid = em(), a = ghi(sid);
+    const moi = ghi(sid), gn = ghi(sid), n = ghi(sid, { chiNhac: true }), m = xuLy(sid, [a]);   // N384: ghi trước lần xử lý
     conn.prepare('UPDATE violations SET ghi_nhan_luc = ?, phan_hoi_ngay = ? WHERE id = ?').run(new Date(Date.now() - 1000).toISOString(), TODAY, gn);
     const cot = () => JSON.stringify(all('SELECT id, khoi_phuc_luc, phan_hoi_ngay, ghi_nhan_luc, rut_luc FROM violations WHERE id IN (?,?,?) ORDER BY id', moi, gn, n));
     const tr = [moi, gn].map((v) => tinh(sid, v)).join('|'), c0 = cot();
@@ -101,11 +100,10 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
 
   check('PRE-4 · TVV đã báo PH (còn họp): thêm → một việc báo PH bổ sung; Hoàn tác → việc bổ sung đóng, không còn việc rỗng; thêm lại rồi bỏ bớt một → việc còn đúng mục còn lại', thu(() => {
     const sid = em(); bac3(sid);
-    const a = ghi(sid), m = xuLy(sid, [a]);
+    const a = ghi(sid), b = ghi(sid), n = ghi(sid, { chiNhac: true }), m = xuLy(sid, [a]);   // N384: ghi trước lần xử lý
     baoPh(sid, one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m).id);
     const l = lan(gvcn, sid, m);
     assert(l.baoPh?.trangThai === 'xong' && l.hopMo && l.dangCho, 'đã báo PH, chưa họp = chưa hoàn tất');
-    const b = ghi(sid), n = ghi(sid, { chiNhac: true });
     const mo = () => all("SELECT id, vi_pham_them v FROM viec_bao_ph WHERE bao_lai_cua = ? AND trang_thai = 'mo'", m);
     sua(m, { them: [b, n] });
     assert(mo().length === 1 && bo(...JSON.parse(mo()[0].v)) === bo(b, n), JSON.stringify(mo()));
