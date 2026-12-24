@@ -15,7 +15,6 @@ export const EN_TB3_NHAC_VIEC = {
   'Nhắc việc, {n} việc': (b) => `Task reminders, ${b.n} ${Number(b.n) === 1 ? 'task' : 'tasks'}`,
   ', {n} muộn': ', {n} late',
   'Nhắc việc, không có việc gấp': 'Task reminders, nothing urgent',
-  'Tin này không có trang để mở.': 'This notification has no page to open.',
   '{n} tin mới': (b) => `${b.n} new ${b.n === 1 || b.n === '1' ? 'notification' : 'notifications'}`,
   /* B2 — hộp chuông (N209 4.2 · N211). */
   'Nhắc tên bạn': 'Mentioned you',

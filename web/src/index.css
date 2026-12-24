@@ -3586,6 +3586,7 @@ th.th.th-phai, td.td.td-phai { text-align: right; }
   .tbc-dong { position: relative; }
   .tbc-dong:hover { background: var(--o-nhap-nen); }
   .tbc-mo { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 16px; align-items: start; width: 100%; padding: 11px 104px 11px 20px; border: 0; background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+  div:is(.tbc-mo, .tbc-ct-mo) { cursor: default; }
   .tbc-dong.biet > .tbc-mo { padding-block: 9px; }
   .tbc-ds > [data-k="tuan-nay"] .tbc-mo { padding-right: 144px; }   /* "Chủ nhật 17:20" dài hơn giờ thường, chừa chỗ mũi tên */
   .tbc-than { min-width: 0; display: grid; }
