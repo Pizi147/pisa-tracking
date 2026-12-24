@@ -102,7 +102,7 @@ export async function runDbGocTests(t: YThucTestKit) {
     assert(JSON.stringify([...chiaThamLam(tg, 2, 3)]) === JSON.stringify([...m]), 'tất định');
   });
 
-  const { docGio, gopGio, GIO_MAC_DINH } = await import('./chayNhom.ts');
+  const { docGio, gopGio, GIO_MAC_DINH, dsDangKy, docChiNhom } = await import('./chayNhom.ts');
 
   check('DG-7 · gopGio: tệp không chạy giữ giờ cũ, tên đã bỏ đăng ký thì mất, tệp mới vào; xếp theo tên, làm tròn 100 ms; nửa check không có nhóm 1 giữ giờ chuỗi cũ', () => {
     const cu = { chuoi: 5000, tep: { b: 200, daXoa: 900, a: 300 } };
@@ -127,5 +127,29 @@ export async function runDbGocTests(t: YThucTestKit) {
       assert(docGio(tep).tep.a === 2 && canhBao.length === 4, 'bảng đúng thì đọc, không cảnh báo');
       assert(Object.keys(docGio().tep).length > 0 && canhBao.length === 4, 'bảng trong kho đọc được');
     } finally { console.warn = cu; fs.rmSync(thuMuc, { recursive: true, force: true }); }
+  });
+
+  check('DG-9 · chia 6 nhóm từ danh sách đăng ký thật: hợp hai nửa = đủ mọi tệp, không tệp nào ở hai nhóm; cùng bảng giờ → cùng cách chia; tệp chuỗi ở nhóm 1', () => {
+    const ds = dsDangKy(), chuoi = new Set(['dbGoc', 'prYt4']), gio = docGio();
+    assert(ds.length > 600 && chuoi.size === ds.filter((x) => chuoi.has(x)).length, `${ds.length} tệp đăng ký`);
+    const chiaRa = () => {
+      const m = chiaThamLam(Object.fromEntries(ds.filter((x) => !chuoi.has(x)).map((x) => [x, gio.tep[x] ?? GIO_MAC_DINH])), gio.chuoi, 6);
+      return [1, 2, 3, 4, 5, 6].map((k) => ds.filter((x) => nhomCuaTep(m, !chuoi.has(x), x) === k));
+    };
+    const nhom = chiaRa();
+    const nua = (cs: number[]) => cs.flatMap((k) => nhom[k - 1]);
+    const hop = [...nua(docChiNhom('1,2,3', 6)), ...nua(docChiNhom('4,5,6', 6))];
+    assert(hop.length === ds.length && new Set(hop).size === ds.length, `hai nửa ${hop.length}, khác nhau ${new Set(hop).size}, đăng ký ${ds.length}`);
+    assert(nhom.every((x) => x.length > 0) && [...chuoi].every((x) => nhom[0].includes(x)), 'nhóm nào cũng có tệp; chuỗi ở nhóm 1');
+    assert(JSON.stringify(chiaRa()) === JSON.stringify(nhom), 'tất định');
+  });
+
+  check('DG-10 · PISA_CHI_NHOM: không đặt → mọi nhóm; số ngoài 1…N, trùng, rỗng, chữ lạ → ném', () => {
+    assert(docChiNhom(undefined, 3).join() === '1,2,3' && docChiNhom('6, 4,5', 6).join() === '4,5,6', 'đọc đúng');
+    for (const sai of ['', ' ', '0', '7', '1,1', '1,,2', '1,2,', 'a', '1.5', '-1']) {
+      let loi = '';
+      try { docChiNhom(sai, 6); } catch (e) { loi = (e as Error).message; }
+      assert(/PISA_CHI_NHOM/.test(loi), `"${sai}" phải bị từ chối`);
+    }
   });
 }

@@ -2,10 +2,11 @@
  * `npm run check` / `npm test` (GON-MA-2, CN-2): chạy `run.js` chia PISA_SO_NHOM nhóm song song (tệp độc lập chia tham lam theo thời gian —
  * `chiaThamLam` trong dbGoc.ts; nhóm 1 còn phần chuỗi; `=1` một tiến trình), cùng lúc với `tocDo.run.js` (database riêng sẵn). In log từng tiến trình theo thứ tự, rồi một
  * dòng tổng như `run.js` cũ. Mã thoát ≠ 0 khi một tiến trình đỏ / chết.
+ * `PISA_SO_NHOM=6 PISA_CHI_NHOM=1,2,3`: máy này chỉ chạy các nhóm đó (`tocDo` đi với nhóm cuối); dòng cuối log `NỬA …` để cộng hai nửa.
  * Giờ từng tệp để chia nhóm: `thoi-gian.json` cạnh tệp này; `PISA_GHI_GIO=1` thì lượt đạt ghi lại giờ vừa đo.
  * Ghi `dist-server/data/lan-cuoi.json` (thời gian + số phép kiểm theo tệp; `PISA_DEM_DONG=1` thêm số dòng mỗi tệp thêm vào DB) để so lần sau.
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -47,11 +48,32 @@ export function dsDangKy(): string[] {
   return [...new Set([...fs.readFileSync(p, 'utf8').matchAll(/bocTep\('(\w+)'/g)].map((m) => m[1]))];
 }
 
+export const SO_NHOM = Math.max(1, Number(process.env.PISA_SO_NHOM) || 3);
+
+/** `PISA_CHI_NHOM=1,2,3` → các nhóm máy này chạy (không đặt = mọi nhóm). Rỗng, trùng, ngoài 1…n thì ném: thà dừng còn hơn lặng lẽ thiếu nhóm. */
+export function docChiNhom(s: string | undefined, n: number): number[] {
+  if (s === undefined) return Array.from({ length: n }, (_, i) => i + 1);
+  const ds = s.split(',').map((x) => x.trim());
+  const so = ds.map(Number);
+  if (!ds.every((x) => /^\d+$/.test(x)) || so.some((k) => k < 1 || k > n) || new Set(so).size !== so.length) {
+    throw new Error(`PISA_CHI_NHOM="${s}" sai: cần các số khác nhau từ 1 đến ${n}, cách nhau dấu phẩy`);
+  }
+  return so.sort((a, b) => a - b);
+}
+
+/** Sha ngắn của mã đang kiểm; cây còn sửa chưa commit thì ghi rõ (hai nửa chỉ cộng được khi cùng commit). */
+function commitDangKiem(): string {
+  const git = (...a: string[]) => spawnSync('git', a, { cwd: DIR, encoding: 'utf8' });
+  const sha = git('rev-parse', '--short', 'HEAD').stdout?.trim() || '?';
+  return sha + (git('status', '--porcelain', '--untracked-files=no').stdout?.trim() ? ' + sửa chưa commit' : '');
+}
+
 /* Chỉ chạy khi gọi thẳng `node …/chayNhom.js`; run.ts và phép kiểm nạp tệp này để lấy các hàm trên. */
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await chayCheck();
 
 async function chayCheck() {
-  const N = Math.max(1, Number(process.env.PISA_SO_NHOM) || 3);
+  const N = SO_NHOM;
+  const CHI = docChiNhom(process.env.PISA_CHI_NHOM, N);   // sai thì ném ngay, chưa chạy gì
   const t0 = Date.now();
 
   /*
@@ -85,8 +107,8 @@ async function chayCheck() {
     return new Promise((r) => c.on('close', (ma, tinHieu) => r({ ten, ma: ma ?? (tinHieu ? 1 : 0), ra, giay: Math.round((Date.now() - t0) / 1000), ms: Date.now() - t0 })));
   }
 
-  const viec = Array.from({ length: N }, (_, i) => chay(`nhóm ${i + 1}/${N}`, 'run.js', { PISA_NHOM: `${i + 1}/${N}` }));
-  viec.push(chay('tốc độ', 'tocDo.run.js', {}));
+  const viec = CHI.map((k) => chay(`nhóm ${k}/${N}`, 'run.js', { PISA_NHOM: `${k}/${N}` }));
+  if (CHI.includes(N)) viec.push(chay('tốc độ', 'tocDo.run.js', {}));
 
   let dat = 0;
   const loi: string[] = [];
@@ -127,5 +149,7 @@ async function chayCheck() {
     : `${dat} đạt, ${loi.length} KHÔNG ĐẠT:\n` + loi.map((f) => '  - ' + f).join('\n'));
   console.log(`${tomTat.join(' | ')} | tổng ${Math.round((Date.now() - t0) / 1000)} s`);
   console.log('='.repeat(60));
+  /* Đếm tệp THẬT SỰ đã chạy (`thoiGian`), so với danh sách đăng ký: hai nửa cùng commit cộng lại đủ tổng mới là một lượt đủ. */
+  console.log(`NỬA ${CHI.join(',')}/${N} · ${Object.keys(thoiGian).length} tệp trên ${dsDangKy().length} · ${dat} phép · commit ${commitDangKiem()}`);
   process.exit(loi.length === 0 ? 0 : 1);
 }
