@@ -1,7 +1,7 @@
 /**
  * PHÉP KIỂM L-2 (PTA 02/12, N83 + N48): SOS hiện tại ở bảng Tổng quan chia lớp bằng MỘT hàm `lopCuaSos`, khớp hồ sơ lớp:
- *   ① FT chuyển giữa khoá → SOS đi theo HV (hàng lớp đang học, không ở hàng lớp cũ) · ② lớp thường lên / chuyển lớp sau Final có SOS → không ở hàng lớp mới, không ở hàng
- *   lớp cũ (HV đã rời — N48), dồn hàng dư "HV đã chuyển lớp" · ③ HV ở nguyên → hàng lớp mình. Σ hàng + hàng dư = tổng; SOS 1 / 2 / 3 cùng hàng với cột SOS;
+ *   ① FT chuyển giữa khoá → SOS đi theo HV (hàng lớp đang học, không ở hàng lớp cũ) · ② lớp thường đã lên lộ trình mới → hết Đang SOS (N424); chuyển lớp trong cùng lộ trình → không ở hàng lớp mới,
+ *   không ở hàng lớp cũ (HV đã rời — N48), dồn hàng dư "HV đã chuyển lớp" · ③ HV ở nguyên → hàng lớp mình. Σ hàng + hàng dư = tổng; SOS 1 / 2 / 3 cùng hàng với cột SOS;
  *   mỗi hàng lớp = SOS của hồ sơ lớp đó (roster).
  */
 export async function runPrSosLopTests(t: any) {
@@ -19,7 +19,7 @@ export async function runPrSosLopTests(t: any) {
   const bang = (p: any, ct: string) => { xoaNho(); return trongBoNho(() => ({ kq: bcn.tinh(p, { branchId: null, ct, chuY: true }), ev: dg.latestAttempts(dg.studentsInScope(p, null), 'valid', demoToday()) })); };
   const hangCua = (kq: any) => kq.hang.flatMap((h: any) => h.lop ?? [h]);
 
-  check('L-2-1 · mỗi HV SOS ở đúng hàng theo luật (③ ở nguyên · ① FT theo lớp đang học · ② lớp thường đã rời → hàng dư); Σ = tổng; SOS 1/2/3 cùng hàng; có ca ②', () => {
+  check('L-2-1 · mỗi HV SOS ở đúng hàng theo luật (③ ở nguyên · ① FT theo lớp đang học · ② lớp thường đã rời → hàng dư); Σ = tổng; SOS 1/2/3 cùng hàng; HV đã lên lớp không còn Đang SOS (N424)', () => {
     let o3 = 0, o2 = 0;
     for (const p of [P.mbManager, P.admin]) for (const ct of d.CHUONG_TRINH) {
       const { kq, ev } = bang(p, ct);
@@ -39,7 +39,7 @@ export async function runPrSosLopTests(t: any) {
       assert(phu.size === kq.tongTap.sos.size && [...kq.tongTap.sos].every((x: number) => phu.has(x)), `${ct}: Σ hàng + hàng dư ≠ tổng SOS`);
     }
     assert(o3 > 0, 'seed phải có ca ③ HV ở nguyên');
-    assert(o2 > 0, 'seed phải có ca ② lớp thường đã lên lớp sau Final có SOS');
+    assert(o2 === 0, `N424: còn ${o2} HV lớp thường đã lên lớp mà Đang SOS theo bài lớp cũ`);
   });
 
   check('L-2-2 · ① FT chuyển giữa khoá: SOS sang hàng lớp FT mới, rời hàng lớp FT cũ', () => {

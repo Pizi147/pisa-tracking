@@ -268,6 +268,25 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
     bang(soCase(), case0, 'không sinh Case');
   }));
 
+  /* ------------------------------------------------------------------ N424 · Đang SOS chỉ lộ trình đang học */
+  check('D25a-14 · HV lớp thường lên lớp mới, chưa có điểm: bài Final của lộ trình cũ không giữ HV ở Đang SOS; mọi HV Đang SOS = chip hàng lớp; số Case không đổi (N424)', () => thu(() => {
+    const ds = all(`SELECT DISTINCT e.student_id s, c.is_fast_track ft FROM enrollments e JOIN students st ON st.id = e.student_id AND st.archived_at IS NULL JOIN classes c ON c.id = e.class_id WHERE e.status = 'active' ORDER BY 1`);
+    const ids = ds.map((x) => x.s as number);
+    const doc2 = () => { xoaNho(); return { dang: new Set<number>(hvSosHienTai(P.admin, null, TODAY).ids), st: standingFor(ids) }; };
+    const lech = () => { const { dang, st } = doc2(); return ids.filter((s) => dang.has(s) !== ((st.get(s)?.sosLevel ?? 0) > 0)); };
+    const case0 = get('SELECT COUNT(*) n, MAX(id) m FROM sos_cases');
+    const dau = doc2();
+    const hv = ds.find((x) => !x.ft && dau.dang.has(x.s) && (dau.st.get(x.s)?.sosLevel ?? 0) > 0 && get(`SELECT 1 x FROM learning_cycles WHERE student_id = ? AND status = 'active'`, x.s))?.s;
+    assert(hv, 'tiền đề: có HV lớp thường đang SOS ở lộ trình đang học');
+    bang(lech(), [], 'bộ demo');
+    chay(`UPDATE learning_cycles SET status = 'completed', ended_at = ? WHERE student_id = ? AND status = 'active'`, TODAY, hv);
+    assert(doc2().dang.has(hv), 'vừa xong lộ trình, chưa lên lớp mới: vẫn Đang SOS theo lộ trình gần nhất');
+    chay(`INSERT INTO learning_cycles (student_id, seq, programme_code, target_score, started_at, status, created_at) SELECT student_id, seq + 1, programme_code, target_score, ?, 'active', ? FROM learning_cycles WHERE student_id = ? ORDER BY seq DESC LIMIT 1`, TODAY, TODAY, hv);
+    assert(!doc2().dang.has(hv), 'đã lên lộ trình mới, chưa có điểm: hết Đang SOS');
+    bang(lech(), [], 'sau khi lên lớp');
+    bang(get('SELECT COUNT(*) n, MAX(id) m FROM sos_cases'), case0, 'không sinh, không xoá Case');
+  }));
+
   /* ------------------------------------------------------------------ a11 · panel Case: dòng "Chờ Head duyệt" */
   console.log('\nĐỢT 25a — a11: dòng Chờ Head duyệt ở panel Case');
   check('D25a-11 · gửi xin xoá kết quả PA: panel Case có thẻ đang chờ thay nút Xoá; rút thì nút trở lại; mọi yêu cầu của Case đều có dòng (N408 ②)', () => thu(() => {
@@ -275,6 +294,7 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
       .find((x: any) => { xoaNho(); try { return cases.caseDetail(vai(x.o), x.c).followups.some((y: any) => y.id === x.id && y.xoa === 'ngay'); } catch { return false; } });
     assert(f, 'tiền đề: kết quả PA người phụ trách xoá được');
     chay(`UPDATE case_interventions SET preset = 1, confirmed_by = ?, confirmed_at = ? WHERE id = (SELECT intervention_id FROM case_followups WHERE id = ?)`, f.o, TODAY, f.id);
+    chay('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?', P.mbManager.userId, f.c);   // N420: người phụ trách xoá thẳng — người xin là GV không phụ trách
     const dong = (p: any) => { xoaNho(); const y = cases.caseDetail(p, f.c).followups.find((x: any) => x.id === f.id); return [y.xoa, y.theXoa?.nguoiXinId ?? null]; };
     bang(dong(vai(f.o)), ['xin', null], 'chưa gửi');
     cases.xoaKetQuaPa(vai(f.o), f.id);
@@ -284,7 +304,7 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
     yc.rutYeuCau(vai(f.o), id);
     bang(dong(vai(f.o)), ['xin', null], 'rút rồi');
     const w = doc('web/src/modules/cases/CasePanel.tsx');
-    assert(/if \(f\.theXoa\) return <ChoHead/.test(w) && /data\.yeuCauCase && !vw\.canApprove && [^\n]*<ChoHead/.test(w), 'web vẽ dòng');
+    assert(/const cho = f\.theXoa && <ChoHead/.test(w) && /data\.yeuCauCase && !vw\.canApprove && [^\n]*<ChoHead/.test(w), 'web vẽ dòng');
   }));
 
   /* ------------------------------------------------------------------ a12 · mã thừa */
