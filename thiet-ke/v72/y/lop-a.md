@@ -24,7 +24,7 @@ Agent đóng GVCN và TVV đều chọn 1. Lấy thêm từ 3 "Lưu, sang HV k�
 | Ý | Chỗ |
 |---|---|
 | Biết làm gì trước, vì sao | "Cần chú ý" (TVV: "Gọi ai trước"): HV, lý do, nút; một HV một dòng, lý do thứ hai ghi thẳng cạnh |
-| Bớt thao tác | Bấm nút hoặc dòng thì làm ngay dưới dòng đó; "Lưu, sang <HV kế>"; mọi lần lưu có Hoàn tác; "Nội dung" điền sẵn từ điều đang tích |
+| Bớt thao tác | Bấm nút hoặc dòng thì làm ngay dưới dòng đó; lưu xong mở HV gấp nhất còn lại, hết gấp mới xuống dòng dưới; mọi lần lưu có Hoàn tác; "Nội dung" điền sẵn từ điều đang tích |
 | Cùng lớp, khác vai thấy khác | Bảng đổi cột: GV thấy L R W S và Case · TVV thấy số PH, lần trao đổi gần nhất · Leader thấy hai bên và "Đang chờ" ai · CX thấy sĩ số, ngày thi |
 | Leader xem hai góc | Công tắc Học thuật / Kinh doanh / Cả hai; lọc "Lệch nhịp"; "Nhắc GVCN Vy · 6 gấp" một bấm |
 | Lớp mạnh yếu ra sao | Khối nhịp lớp bên phải; bấm kỹ năng ra HV chưa đạt |
