@@ -33,7 +33,7 @@
   const tong = (h) => DL.overall(h, DL.luotCuaHv(h));
   const duoiTarget = (h) => DL.laFt(h) && typeof tong(h) === 'number' && tong(h) < h.target.O;
   const conThi = (h) => h.thi.tt === 'da-chot' && h.thi.ngay ? DL.conNgay(h.thi.ngay) : null;
-  const CAN_GOI = ['thi', 'bao-ph', 'sos-ph', 'bao-lai', 'lau-ph'];
+  const CAN_GOI = ['thi', 'bao-ph', 'sos-ph', 'bao-lai', 'bao-kq', 'lau-ph'];
   const LOC = {
     goi: ['Cần gọi PH', (h, v) => moiViec(v).some((x) => CAN_GOI.includes(x.ma))],
     dagoi: ['Đã gọi hôm nay', (h, v, tt) => DL.traoDoiCua(h).some((t) => t.ngay === DL.NAY && (tt.vai !== 'tvv' || t.ai === toi(tt)))],
@@ -139,7 +139,7 @@
     'ghi-chu': (h, x, i) => `<textarea class="o" name="chu" aria-label="Ghi chú riêng TVV">${e(h.ghiChuTvv)}</textarea>${luu('Lưu ghi chú', h, x.ma, i)}`,
     sua: (h, x, i) => `<div class="ds-a-hai">${B.nhan('Tên phụ huynh', o('phTen', `value="${e(h.lienHe.ten)}"`))}${B.nhan('SĐT phụ huynh', o('sdt', `inputmode="tel" value="${e(h.lienHe.sdt)}"`))}${B.nhan('SĐT HV', o('sdtHv', `inputmode="tel" value="${e(h.sdt || '')}"`))}${B.nhan('Trường', o('truong', `value="${e(h.truong || '')}"`))}</div>${luu('Lưu', h, x.ma, i)}`,
   };
-  for (const k of ['thi', 'bao-ph', 'sos-ph', 'bao-lai', 'lau-ph', 'ph']) FORM[k] = formPh;
+  for (const k of ['thi', 'bao-ph', 'sos-ph', 'bao-lai', 'bao-kq', 'lau-ph', 'ph']) FORM[k] = formPh;
   FORM['thi-hv'] = (h, x, i) => h.thi.dan ? `<p class="phu">Đã dặn ${B.ngay(h.thi.dan)}</p>` : `<div class="ds-a-noi">${e(x.lyDo)}</div>${luu('Đã dặn', h, x.ma, i)}`;
   FORM['dat-som'] = (h, x, i) => `<div class="ds-a-noi">${e(x.lyDo)}</div>${luu(`Báo ${ten(h.tvv)}`, h, x.ma, i)}`;
   const THEM = { gv: [['vi-pham', 'Vi phạm'], ['them-pa', 'Case']], gvbm: [['vi-pham', 'Vi phạm'], ['them-pa', 'Case']], tvv: [['ph', 'Trao đổi PH'], ['hoi-gv', 'Hỏi GVCN'], ['lich', 'Lịch thi'], ['sua', 'Sửa thông tin'], ['ghi-chu', 'Ghi chú']], leader: [['ph', 'Trao đổi PH'], ['vi-pham', 'Vi phạm'], ['them-pa', 'Case'], ['lich', 'Lịch thi'], ['sua', 'Sửa thông tin']], cx: [['lich', 'Lịch thi'], ['sua', 'Sửa thông tin']] };
@@ -186,7 +186,7 @@
     const ai = toi(tt), v = (n) => (f(n)?.value || '').trim(), sai = (n, chu) => { const i = f(n); i?.setAttribute('aria-invalid', 'true'); i?.focus(); const than = i?.closest('[data-viec]')?.querySelector('.ds-a-viec-than'); if (than) { if (!than.querySelector('[data-loi]')) (i.closest('.ds-a-kq') || than.lastElementChild).insertAdjacentHTML('afterend', '<p class="do" role="alert" data-loi></p>'); than.querySelector('[data-loi]').textContent = chu; } return false; };
     const xong = (fn, chu) => { KHUNG.doi(fn, chu, { giuPanel: false }); for (const k of [...nhap.keys()]) if (k.startsWith(`${h.id}:${ma}:`)) nhap.delete(k); delete moViec[h.id]; KHUNG.ve(); return true; };
     if (ma === 'nhap-diem') { const t = v('diem').replace(',', '.'); let d; if (DL.laFt(h)) { d = +t; if (!t || !(d >= 0 && d <= 9 && d * 2 % 1 === 0)) return sai('diem', 'Điểm 0–9, bước 0.5'); } else { const m = t.match(/^(\d+)\s*\/\s*(\d+)$/); if (!m || +m[1] > +m[2] || !+m[2]) return sai('diem', 'Nhập đúng/tổng, ví dụ 24/40'); d = [+m[1], +m[2]]; } return xong(() => DL.lam.nhapDiem(h, x.luot, x.ky, d), `Đã lưu điểm ${h.ten}`); }
-    if (['thi', 'bao-ph', 'sos-ph', 'bao-lai', 'lau-ph', 'ph'].includes(ma)) { const kq = f('kq').closest('[data-viec]').querySelector('[name=kq]:checked')?.value; if (!kq) return sai('kq', 'Chọn kết quả'); return xong(() => DL.lam.traoDoi(h, { noiDung: v('noiDung'), kq, kenh: v('kenh'), ai }), kq === 'Không nghe máy' ? `Đã ghi: ${h.ten}, không nghe máy` : `Đã trao đổi với PH của ${h.ten}`); }
+    if (['thi', 'bao-ph', 'sos-ph', 'bao-lai', 'bao-kq', 'lau-ph', 'ph'].includes(ma)) { const kq = f('kq').closest('[data-viec]').querySelector('[name=kq]:checked')?.value; if (!kq) return sai('kq', 'Chọn kết quả'); return xong(() => DL.lam.traoDoi(h, { noiDung: v('noiDung'), kq, kenh: v('kenh'), ai }), kq === 'Không nghe máy' ? `Đã ghi: ${h.ten}, không nghe máy` : `Đã trao đổi với PH của ${h.ten}`); }
     if (ma === 'tra-loi') return v('chu') ? xong(() => DL.lam.traLoi(x.th, v('chu'), ai), 'Đã trả lời') : sai('chu', 'Chưa nhập câu trả lời');
     if (ma === 'chon-buoc') { const chon = $$(f('lyDo').closest('[data-viec]'), '[name=b]:checked').map((c) => c.value); if (chon.length < DL.BUOC_SOS.length && !v('lyDo')) return sai('lyDo', 'Bỏ bước thì ghi lý do'); return xong(() => DL.lam.chonBuoc(h, chon, v('lyDo'), ai), 'Đã chốt bước phối hợp'); }
     if (ma === 'pa') return v('ketQua') ? xong(() => DL.lam.xongPa(x.pa, v('ketQua')), 'Đã xong PA') : sai('ketQua', 'Chưa nhập kết quả');
