@@ -10,6 +10,7 @@ import type { BuocTuyen, Tuyen } from '../yThuc/kieu.ts';
 import { lucVn } from './gioVn.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { KhoiPtHan } from '../../ui/KhoiPtHan.tsx';
+import { DiemLuot } from '../../ui/ChuDinhDang.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import type { DeadlineKind } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -131,12 +132,12 @@ export function ThanViec({ gv, tuyen, khongTuyen, mon, chaLoai, dang, nhatKy, on
   const doi = () => { gv.reload(); onDoi?.(); };
   const cases = khongTuyen ? null : tuyen?.cha?.cases ?? g.tuyen?.cha?.cases ?? null;
   const laToi = dang ?? (chaLoai ? () => false : laBuocCua(g, mon));
-  return <KhoiGiaoViec {...o} g={g} dat={gv.dat} reload={doi}
+  return <DiemLuot.Provider value={(tuyen ?? g.tuyen)?.buoc.find((b) => b.khoa === 'len_sos')?.them?.diem ?? null}><KhoiGiaoViec {...o} g={g} dat={gv.dat} reload={doi}
     casePa={!!cases?.length && <KhoiCasePa cases={cases} nhanLuot={null} gapSan />}
     tuyen={khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anCase dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
     viecCon={<MucViecCon g={g} onDoi={doi} chaLoai={chaLoai} gan={gan} coTuyen uuTien={tuyen?.nguoiIds} />}
     binhLuan={bl === undefined ? <BinhLuanViec loai={chaLoai ?? g.loai} id={g.id} /> : bl && <BinhLuanViec loai={bl.loai} id={bl.id} />}
-    nhatKy={<NhatKyViec g={g} them={nhatKy} />} />;
+    nhatKy={<NhatKyViec g={g} them={nhatKy} />} /></DiemLuot.Provider>;
 }
 
 /**

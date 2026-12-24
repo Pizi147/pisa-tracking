@@ -66,6 +66,7 @@ Không bấm thử theo vai ở từng phần (N392, PTA chuyển lời chủ SP
 - Bước 4: Gia hạn, S Ex, Thêm / Sửa tutor (kể cả sửa từ panel tutor và "+ Thêm «…»" từ panel Gộp), Xuất số buổi: hộp mở cạnh nút, gõ dở rồi đóng thì hỏi trước · Gộp tên rồi Hoàn tác.
 - Kéo main: Học tiếp (giữ lớp, đổi lớp, hẹn tuần) rồi Đổi, không gõ gì, lưu: số giữ nguyên; đổi sang Lộ trình mới / Kết thúc rồi Hoàn tác · Cuối khoá chốt nhiều HV rồi Hoàn tác cả lượt · Chỉ ghi nhận / Xử lý rồi Hoàn tác · hộp "Đưa vào lần xử lý đang có?" · panel Trả lại, Báo PH nhiều HV, lượt Phối hợp SOS đang chờ (chưa có ảnh) · bài không thuộc lộ trình nào hiện ở lộ trình đang học, có link lớp cũ.
 - Dòng Ghi chú (`hoSo/GhiChuHv.tsx`): đã bấm bằng CX (sửa, chặn rời trang, lưu, Hoàn tác, xoá hết), GV và Admin (chỉ đọc). Còn GVCN, Head, TVV; hồ sơ đã lưu trữ và lộ trình cũ.
+- Ô Overall của bảng điểm SOS: đã mở bằng QT và GV ở 1440, 1280 (panel việc chính, việc GVCN meeting). Còn Meeting CX/GĐCN, tab Đang theo dõi, hồ sơ HV.
 - Đề xuất 2, 3: dòng điểm người đã sửa chữ thì giữ chữ · nhận xét có bản Dịch · việc Báo cáo PH gộp nhiều HV.
 
 ## Phải ghi vào `khop-khac.md` khi viết
@@ -117,3 +118,4 @@ HV mẫu: 256 · 692 · 140 (8 lần Ý thức) · 432 (6 Case) · 193 (nhiều 
 3. Chưa sửa, thuộc máy chủ: Học tiếp đã đổi lớp, bấm Đổi rồi lưu thì tuần bắt đầu nhảy sang tuần bấm Đổi (đọc mã, chưa chạy thử).
 4. Đã chạy ở máy: `tsc` web, `build:server`, chín `scripts/kiem-*.mjs` của bộ check, phép kiểm của các tệp đã đụng; `kiem-chong-cat`, `kiem-o-soan`, `kiem-tran-chu` bấm trên web thử, đạt. `kiem-t8-cong-viec` chưa kết luận được: script cần tài khoản 2 là quản lý (dữ liệu seed), bản chép thật là GV. CHƯA chạy `npm run check` đầy đủ (PTA cho chạy trên cloud).
 5. Số css +9,6 % PTA nhận, ghi vào mô tả PR.
+- Kéo main lần hai 24/12 (`01858e0b1`): chỉ tài liệu, không vướng tệp nào. `kiem-t8-cong-viec` trên bản chép chưa kết luận được (dừng giữa chừng); PTA: danh sách Công việc và máy chủ giống main nên không giữ PR.

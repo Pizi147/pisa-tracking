@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { chuanHoaDan, dauTang, docDongDiem, kyHieuDoan, lienKetAnToan, LINK_TRON, phanTichChu, TANG_TOI_DA, type Doan } from '@shared/domain/index.ts';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { chuanHoaDan, dauTang, docDongDiem, fmtBand, kyHieuDoan, lienKetAnToan, LINK_TRON, phanTichChu, soOverall, TANG_TOI_DA, type Doan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { HangAnh, LoiHangAnh, type AnhO, type TepO } from './HangAnh.tsx';
 
@@ -33,10 +33,17 @@ function DoanChu({ ds, trongLink }: { ds: Doan[]; trongLink?: boolean }) {
           : d.k === 'a' && <a key={i} className="link" href={d.href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}><DoanChu ds={d.con} trongLink /></a>))}</>;
 }
 
+/** Điểm · kỳ vọng của lượt trong panel việc (bước "Máy báo SOS" của Tuyến) — ô Overall ghi thiếu bao nhiêu so với kỳ vọng lúc đó. */
+export const DiemLuot = createContext<{ overall: number | null; kyVong: number | null } | null>(null);
+
 /** v60 đề xuất 2 (N375): dòng điểm máy ghi thành từng ô. `nang`: kỹ năng thiếu nhiều nhất. */
 function ODiemMoTa({ o }: { o: NonNullable<ReturnType<typeof docDongDiem>> }) {
+  const luot = useContext(DiemLuot);
   const nhat = Math.max(...o.map((x) => x.thieu));
-  return <li className="chu-o-diem">{o.map((x) => <span key={x.ten} className={x.thieu > 0 && x.thieu === nhat ? 'nang' : undefined}>{x.ten} <b>{x.so ?? t('Đạt')}</b></span>)}</li>;
+  return <li className="chu-o-diem">{o.map((x) => {
+    const ov = x.ten === 'Overall' ? soOverall(x.so, luot) : undefined;
+    return <span key={x.ten} className={x.thieu > 0 && x.thieu === nhat ? 'nang' : undefined}>{x.ten} <b>{x.so ?? t('Đạt')}{ov && <i> {ov}</i>}</b>{ov !== undefined && <> <small>{t('Kỳ vọng {kv}', { kv: fmtBand(luot!.kyVong) })}</small></>}</span>;
+  })}</li>;
 }
 
 /** Hiện chữ đã định dạng (giữ xuống dòng). Dòng `- ` liền nhau = một danh sách. Một dòng = phần tử trong dòng. */

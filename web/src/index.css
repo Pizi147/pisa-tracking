@@ -3381,10 +3381,12 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .chu-ds { margin: 2px 0; padding-left: 20px; list-style: disc; }
   /* v60 đề xuất 2 (N375): dòng điểm trong Mô tả của panel việc thành từng ô. */
   .chu-o-diem { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 8px 0 12px -20px; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; list-style: none; }
-  .chu-o-diem > span { display: grid; gap: 2px; padding: 8px 12px; font-size: 13px; line-height: 18px; color: var(--text-dim); }
+  .chu-o-diem > span { display: grid; align-content: start; gap: 2px; padding: 8px 12px; font-size: 13px; line-height: 18px; color: var(--text-dim); }
   .chu-o-diem > span + span { border-left: 1px solid var(--line-strong); }
   .chu-o-diem b { font-size: 16px; line-height: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
-  .chu-o-diem .nang b { color: rgb(var(--bad-rgb)); }
+  .chu-o-diem .nang b, .chu-o-diem b > i { color: rgb(var(--bad-rgb)); }
+  .chu-o-diem b > i { margin-left: 4px; font-style: normal; font-size: 14px; }
+  .chu-o-diem small { font-size: 13px; white-space: nowrap; }
   /* N188: tầng thụt (Tab) — cùng bước 20px với lề danh sách, ô soạn và chỗ hiện như nhau; mục tầng lẻ chấm rỗng để phân biệt tầng. */
   [data-tang='1'] { margin-left: 20px; } [data-tang='2'] { margin-left: 40px; } [data-tang='3'] { margin-left: 60px; } [data-tang='4'] { margin-left: 80px; }
   li[data-tang='1'], li[data-tang='3'] { list-style-type: circle; } li[data-tang='2'], li[data-tang='4'] { list-style-type: square; }

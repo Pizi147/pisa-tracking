@@ -4,6 +4,8 @@
  * Chỗ chỉ nhận chữ trơn (chuông, Excel, PDF, Dịch) dùng `chuTron`. Link chỉ http / https / mailto (`lienKetAnToan`) — chữ khác giữ nguyên là chữ.
  */
 
+import { fmtBand } from './display.ts';
+
 export type Doan =
   | { k: 'chu'; chu: string }
   | { k: 'b' | 'i' | 'u'; con: Doan[] }
@@ -117,6 +119,13 @@ export function docDongDiem(doan: Doan[]): { ten: string; so: string | null; thi
   const kn = m[2].split(' · ').map((x) => /^([^*]+?) (?:\*\*−([\d.]+)\*\*|đạt kỳ vọng)$/.exec(x));
   if (!kn.every((x) => x) || kn.length + (m[1] ? 1 : 0) < 2) return null;
   return [...m[1] ? [{ ten: 'Overall', so: m[1], thieu: 0 }] : [], ...kn.map((x) => ({ ten: x![1], so: x![2] ? `−${x![2]}` : null, thieu: Number(x![2] ?? 0) }))];
+}
+
+/** Ô Overall của dòng điểm: số so với kỳ vọng của chính lượt đó ("−1.5"; "Đạt" = null). Chữ đang ghi Overall khác điểm của lượt (chữ cũ, đã sửa điểm) → undefined = không ghi. */
+export function soOverall(so: string | null, d: { overall: number | null; kyVong: number | null } | null | undefined): string | null | undefined {
+  if (so == null || d?.overall == null || d.kyVong == null || Number(so) !== d.overall) return undefined;
+  const x = Math.round((d.kyVong - d.overall) * 10) / 10;
+  return x > 0 ? `−${fmtBand(x)}` : null;
 }
 
 /** N244: link trơn trong chữ (`https://…`, `www.…`) — hiện thành link bấm được (chỉ khi HIỆN; chuỗi lưu không đổi). Dấu câu cuối không thuộc link. */
