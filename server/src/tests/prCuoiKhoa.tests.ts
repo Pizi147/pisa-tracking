@@ -332,7 +332,7 @@ export async function runPrCuoiKhoaTests(t: any) {
   /* Trang Cuối khoá (web): kiểm nguồn — chốt "Ngay hôm nay" không hỏi lại, có toast Hoàn tác; Kỳ vọng gửi từng em, Học viên không bắt kỹ năng. */
   check('CK-6 · CuoiKhoaLop: Ngay hôm nay không hộp xác nhận + toast Hoàn tác; Kỳ vọng từng HV; kvLoi giống máy chủ; chân chỉ tính dòng có lệnh', () => {
     const src = fs.readFileSync(path.join(ROOT, 'web/src/modules/classes/CuoiKhoaLop.tsx'), 'utf8') as string;
-    assert(!src.includes('setHoiNgay') && src.includes('hoanTacLuot(ketQua.luot!)') && src.includes('/hoan-tac-chuyen-ngay'), 'chốt Ngay hôm nay phải có Hoàn tác, không hộp hỏi');
+    assert(!src.includes('setHoiNgay') && src.includes('hoanTacLuot(kq.luot!)') && src.includes('/hoan-tac-chuyen-ngay'), 'chốt Ngay hôm nay phải có Hoàn tác, không hộp hỏi');
     assert(src.includes('{ dong: [kvDong(r)] }') && src.includes('kyVong: rieng.filter((r) => laNgay(r)'), 'Kỳ vọng gửi từng HV; HV chuyển ngay gửi kèm lời gọi chuyển (rà PTA ②)');
     assert(!/hoc_sinh' && !x\.kv\.mon/.test(src), 'kvLoi bắt kỹ năng cho Học viên');
     assert(src.includes('coBaoPhKhiChot(huongLenh(r.x)!'), 'danh sách Trao đổi với PH phải dùng coBaoPhKhiChot');

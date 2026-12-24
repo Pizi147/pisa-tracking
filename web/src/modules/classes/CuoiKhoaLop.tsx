@@ -60,6 +60,8 @@ type KeHoach = {
   /** N295 ⑯ (Đợt 3): không chốt được → tên Head chi nhánh lớp (người sẽ chốt). */
   nguoiChot?: string | null;
   /** N367: ai nhận việc nếu chốt (chỉ người chốt được). */ nguonGiao?: NguonChotLop | null;
+  /** Đợt 25b Q4: lượt chốt gần nhất của mình còn hoàn tác được. */ luotChot?: { dao: number[]; ngay: boolean; ok: number[] } | null;
+  /** Đợt 25b b6: HV đã sang lớp mới theo quyết định Cuối khoá. */ daChuyen?: { id: number; ten: string; huong: HuongLenh; lopDichMa: string | null; tuan: string }[];
 };
 
 /** Một lựa chọn ở ô Hướng. `dung` = "Tạm dừng / Kết thúc học" (N11) — `bao_luu` khi tích "Có thể quay lại học", không thì `dung_hoc`. */
@@ -117,6 +119,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const [loi, setLoi] = useState<Record<number, string>>({});
   const loc = (['chua-chot', 'con-ban-giao'].includes(locUrl) || (locUrl === 'loi' && Object.keys(loi).length) ? locUrl : '') as '' | 'chua-chot' | 'con-ban-giao' | 'loi';
   const [ketQua, setKetQua] = useState<{ ok: number; loi: number; loai: 'chot' | 'nhap'; giao?: number; luot?: LuotChot } | null>(null);
+  /** Lượt vừa hoàn tác — không hiện lại trong lúc chờ tải. */
+  const [luotBo, setLuotBo] = useState('');
   /* Đợt 22b: nút chốt ở chân trang, hộp kết quả (có Hoàn tác) ở trên lưới — lớp đông thì cuộn tới hộp. */
   const hopKqRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (ketQua?.luot) hopKqRef.current?.scrollIntoView({ block: 'nearest' }); }, [ketQua]);
@@ -334,6 +338,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       await api.post(`/classes/${classId}/hoan-tac-chuyen-ngay`, { dao: l.dao });
       setSua((m) => ({ ...l.sua, ...m }));
       setKetQua(null);
+      setLuotBo(l.dao.join());
       invalidate('/cases');
       toast.push('ok', l.ngay ? t('Đã hoàn tác — HV về lại {lop}', { lop: d.from.code }) : t('Đã hoàn tác'));
     } catch (e: any) { toast.push('error', e.message); } finally { setBusy(false); lamMoi(); }
@@ -1156,12 +1161,16 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       {dsLe.map(dongThe)}
     </div>
   ));
-  const hopKetQua = ketQua && (
+  /* Đợt 25b Q4 (N407 ④): rời trang rồi mở lại — lượt chốt gần nhất vẫn còn dòng kết quả và nút Hoàn tác. */
+  const luotCu: typeof ketQua = laQl && d.luotChot && d.luotChot.dao.join() !== luotBo
+    ? { ok: d.luotChot.ok.length, loi: 0, loai: 'chot', luot: { ...d.luotChot, huyKv: 0, sua: {} } } : null;
+  const kq = ketQua ?? luotCu;
+  const hopKetQua = kq && (
     <div ref={hopKqRef} role="status" className="flex scroll-my-24 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2 text-[13px] font-semibold" style={{ borderColor: 'var(--line)' }}>
-      {ketQua.ok > 0 && <span className="text-ok">✓ {ketQua.loai === 'nhap' ? t('Đã lưu nháp {n} HV', { n: ketQua.ok }) : kemGiao(t('Đã chốt {n} HV', { n: ketQua.ok }), ketQua.giao ?? 0)}</span>}
-      {ketQua.loi > 0 && <span className="text-late">⚠ {t('{n} HV chưa lưu — xem lý do ở dòng', { n: ketQua.loi })}</span>}
-      {!!ketQua.luot?.huyKv && <span className="text-dim">{t('huỷ {c} Case chưa có ghi nhận', { c: ketQua.luot.huyKv })}</span>}
-      {!!ketQua.luot?.dao.length && <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => hoanTacLuot(ketQua.luot!)}>{t('Hoàn tác')}</button>}
+      {kq.ok > 0 && <span className="text-ok">✓ {kq.loai === 'nhap' ? t('Đã lưu nháp {n} HV', { n: kq.ok }) : kemGiao(t('Đã chốt {n} HV', { n: kq.ok }), kq.giao ?? 0)}</span>}
+      {kq.loi > 0 && <span className="text-late">⚠ {t('{n} HV chưa lưu — xem lý do ở dòng', { n: kq.loi })}</span>}
+      {!!kq.luot?.huyKv && <span className="text-dim">{t('huỷ {c} Case chưa có ghi nhận', { c: kq.luot.huyKv })}</span>}
+      {!!kq.luot?.dao.length && <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => hoanTacLuot(kq.luot!)}>{t('Hoàn tác')}</button>}
     </div>
   );
   const than = (
