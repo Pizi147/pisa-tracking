@@ -16,7 +16,7 @@ Thử trên mốc `lop-c-1`. Lỗi P0/P1 tôi tự bấm lại trên cả bản 
 **P0**: không có.
 
 **P1**
-1. **Gõ mà không vào chữ** (GV bộ môn, luồng 6). Trên lớp: chọn HV, sửa ô "Cả lớp", bấm thẳng sang "Ghi cho HV này" rồi gõ. Màn vẽ lại, con trỏ rơi mất, chữ gõ không vào đâu, không báo gì. Bấm lần hai mới gõ được. Sửa: lưu xong chỉ vẽ lại dòng "Đã lưu", đừng vẽ cả màn; hoặc giữ con trỏ ở ô vừa bấm. Cùng gốc: gõ điểm rồi bấm Tab thì mất con trỏ (Enter thì đúng); Tab nên sang ô trống kế.
+1. **Gõ mà không vào chữ** (GV bộ môn, luồng 6). Trên lớp: sửa ô "Cả lớp", bấm thẳng sang "Ghi cho HV này" rồi gõ thì con trỏ rơi mất. **Đã sửa ở nền** (`310a3b9d5`), thử lại đúng. **Còn phím Tab** (luồng 4): gõ điểm rồi Tab thì mất con trỏ, vì Tab tới nút SOS cùng dòng và nút đó đổi sau khi lưu. Sửa: Tab đi giống Enter, sang ô điểm kế.
 2. **"Chốt 10 HV" chốt cả ba em "Xem lại"** (Head, luồng 12): không lớp mới, không lý do. Sửa: "Điền gợi ý" vẫn điền, nhưng em "Xem lại" ở lại danh sách chờ và nút chỉ đếm em đủ. Nút ghi rõ "Chốt 7 HV". Web hiện có ô "Tuần xem lại" cho em dừng có thể quay lại; bản C chưa có.
 3. **Hai cách đếm "đạt" trên một màn** (Head, lớp thường): Cả lớp ghi 8/13 đạt, bộ lọc ghi "Chưa đạt 8" vì gồm em hụt một kỹ năng (Bình 72%, Linh 70%) và em thiếu điểm. Sửa: bộ lọc đếm theo Final như dòng Cả lớp, em thiếu điểm nằm ở "Thiếu điểm"; muốn giữ em hụt kỹ năng thì đặt tên khác.
 4. **SOS vừa sinh đã "6 ngày"** (GVCN, GV bộ môn, luồng 4): nhập S 5.0 cho Cù Ngọc Mai, hiện ngay "SOS 3 chưa chọn bước 6 ngày". Sửa: đếm từ lúc SOS chốt, hôm nay thì không ghi số ngày.
