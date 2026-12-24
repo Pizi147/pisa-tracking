@@ -100,7 +100,7 @@
 .lop-b-goc .lb-case { display: grid; gap: 2px; padding: 6px 0; border-top: 1px solid var(--line); }
 .lop-b-goc .lb-pa { display: flex; align-items: center; gap: 10px; min-height: 30px; }
 .lop-b-goc .lb-cu summary { color: var(--text-dim); font-size: 15px; cursor: pointer; padding: 4px 0; }
-.lop-b-goc .lb-tto { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; min-height: 36px; } .lop-b-goc .lb-tto > span:first-child { color: var(--text-dim); }
+.lop-b-goc .lb-tto { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; min-height: 36px; } .lop-b-goc .lb-tto > span:first-child { color: var(--text-dim); }
 .lop-b-goc .lb-phan { padding: 0; } .lop-b-goc .lb-phan button { padding: 0 12px; }
 .lop-b-goc .lb-tc { display: grid; } .lop-b-goc .lb-tcd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 42px; border-bottom: 1px solid var(--line); } .lop-b-goc .lb-tcd.dau { color: var(--text-dim); }
 .lop-b-goc .lb-mucs { display: inline-flex; gap: 2px; } .lop-b-goc .lb-mucs button { height: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; color: var(--text-dim); font-size: 15px; white-space: nowrap; }
@@ -145,7 +145,7 @@
 .lop-b-goc .lb-tich ~ .lb-t1 .lb-d2 { white-space: normal; }
 .lop-b-hop .lb-gt { display: grid; }
 .lop-b-goc .lb-sosm { flex-basis: 100%; color: rgb(var(--bad-rgb)); font-size: 15px; line-height: 20px; white-space: nowrap; } .lop-b-goc .lb-od:has(.lb-sosm) { flex-wrap: wrap; justify-content: center; text-align: center; }
-.lop-b-goc .lb-tto .lb-loi { grid-column: 2; }
+.lop-b-goc .lb-tto .lb-loi { grid-column: 2; } .lop-b-goc .lb-dl .da-luu { font-size: 15px; } .lop-b-goc .lb-tto .lb-dl .da-luu { padding-left: 12px; }
 .lop-b-goc .lb-mota { field-sizing: content; resize: none; margin: 0 -9px; width: calc(100% + 18px); } .lop-b-goc textarea.lb-mota:not(:hover, [aria-invalid]) { border-color: transparent; }
 .lop-b-goc .lb-khong { display: grid; gap: 12px; justify-items: start; }
 /* Thanh Hoàn tác nằm góc phải, không che nút của khung (căn trái) và dòng cuối danh sách. */
