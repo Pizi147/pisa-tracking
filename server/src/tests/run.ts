@@ -10634,6 +10634,9 @@ const { runPrDot25aTests } = bocTep('prDot25a', await import('./prDot25a.tests.t
 await runPrDot25aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 const { runPrDot25cTests } = bocTep('prDot25c', await import('./prDot25c.tests.ts'));
 await runPrDot25cTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays } as any);
+/* Đợt 25b (N405, N407): lớp, chuyển lớp, phân công, Cuối khoá. */
+const { runPrDot25bTests } = bocTep('prDot25b', await import('./prDot25b.tests.ts'));
+await runPrDot25bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 26 (N410): ghi vắng bằng dấu "-", một cách cho mọi lớp. */
 const { runDot26VangTests } = bocTep('dot26Vang', await import('./dot26Vang.tests.ts'));
 await runDot26VangTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);

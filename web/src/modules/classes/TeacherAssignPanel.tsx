@@ -180,7 +180,7 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
 
   return (
     <div ref={goc}>
-    <PhanThongTin tieuDe={t('Phân công')} nhanPhu={dangSua && doiNhap.length > 0 ? <span className="pc-nhan-nhap">{t('Nháp · {n} ô đổi', { n: doiNhap.length })}</span> : undefined} suaDuoc={suaDuoc} dangSua={dangSua} daDoi={daDoiPhanCong(banDau.current, chon, fou.gop)} busy={busy} nhanLuu={t('Lưu phân công')} loi={loiLuu}
+    <PhanThongTin tieuDe={t('Phân công')} nhanPhu={dangSua && doiNhap.length > 0 ? <span className="pc-nhan-nhap">{t('Nháp · {n} ô đổi', { n: doiNhap.length })}</span> : undefined} suaDuoc={suaDuoc} dangSua={dangSua} oChon daDoi={daDoiPhanCong(banDau.current, chon, fou.gop)} busy={busy} nhanLuu={t('Lưu phân công')} loi={loiLuu}
       cuonToi={moSua} onSua={() => setDangSua(true)} onHuy={() => { setDangSua(false); setLoiLuu(null); giuChon.current = false; }} onLuu={luu}>
       {!dangSua && (
         <>

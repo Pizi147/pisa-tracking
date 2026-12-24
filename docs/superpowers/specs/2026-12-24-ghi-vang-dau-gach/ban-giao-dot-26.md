@@ -1,6 +1,6 @@
 # Bàn giao Đợt 26: ghi vắng bằng dấu "-" (N410)
 
-Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `d966a1b5f` (có Đợt 25a, 25c, N420, N424). Sáu việc của `ke-hoach.md` xong mã và phép kiểm. Check đầy đủ trên `40dc68102` (đã có bản sửa lỗi PTA rà): đủ mọi bước của `npm run check`, nửa máy chủ và nửa web chạy song song, cả hai EXIT 0; 9.035 phép máy chủ, 98 phép tốc độ, 5 phép SQLD đều đạt. Lần này còn giao diện cũ, nên phải chạy lại sau khi giao diện mới vào main. Không migrate, không đổi luật dời / huỷ, không đổi quyền, không thêm chuông, không chạm DB thật. Dữ liệu thử là dữ liệu giả tự nạp.
+Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `28c59e157` (có Đợt 25a, 25b, 25c, N420, N424, N425). Sáu việc của `ke-hoach.md` xong mã và phép kiểm. Check đầy đủ trên `40dc68102` (đã có bản sửa lỗi PTA rà): đủ mọi bước của `npm run check`, nửa máy chủ và nửa web chạy song song, cả hai EXIT 0; 9.035 phép máy chủ, 98 phép tốc độ, 5 phép SQLD đều đạt. Sau đó gộp thêm Đợt 25b (chỉ vướng dòng đăng ký ở `run.ts` và `en.ts`, giữ cả hai bên): kiểu, phép kiểm của Đợt 26, Đợt 25b và các nhóm liên quan đều đạt, chưa chạy lại check đầy đủ. Check đầy đủ chạy lại một lần sau khi giao diện mới vào main. Không migrate, không đổi luật dời / huỷ, không đổi quyền, không thêm chuông, không chạm DB thật. Dữ liệu thử là dữ liệu giả tự nạp.
 
 Đang chờ: nhánh `giao-dien-dong-bo` vào main, rồi gộp main lần nữa (thử gộp trước: chỉ vướng `shared/i18n/en.ts` và `web/src/index.css`), chạy lại `npm run check`, chụp ảnh (`ke-hoach.md`, mục "Xong là gì"), chuyển PR sang sẵn sàng duyệt.
 
