@@ -13,7 +13,7 @@ import { dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
 import type { Huong, ProgrammeCode } from '../../../shared/domain/index.ts';
 import { dongBoTuLenh } from './loTrinhTiep.ts';
 import { LOI_LENH_HEAD, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
-import { dongBoLienPhongLenh } from './lienPhongBan.ts';
+import { dongBoLienPhongLenh, gomHanCu, traHanNhanTin } from './lienPhongBan.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
 import { boDongLuot } from './tinLuotChuyen.ts';
 import { DE_XUAT_CHO, KHOA_TIN_DOI, chanChuyenLop, demLaiSapNhan, doiTuanVao, huyCacLenh, mt0GiuaKhoa, thongBaoSapNhan } from './lenhChuyen.ts';
@@ -43,11 +43,13 @@ export function raLenhCoHoanTac<T extends { ok: number[] }>(p: Principal, vao: n
     g.sua('lo_trinh_tiep_theo', `${em} AND class_id = ?`, ds, lopNguonId);
     g.xoa('lo_trinh_nhap', `${em} AND class_id = ?`, ds, lopNguonId);
     g.sua('yeu_cau_duyet', `${DE_XUAT_CHO} AND doi_tuong_id IN (${DS_JSON})`, ds);   // đề xuất của GVCN đóng theo lượt lưu (`dongDeXuatCho`)
-    const kq = cu.length === sids.length ? ra() : g.theoDoi('lenh_chuyen_lop', CHO, [ds], ra);
+    const han = new Map<number, string>(), chay = () => gomHanCu(han, ra);   // D27-10: việc BPXL đang mở nhận thêm HV thì hạn tính lại (N430)
+    const kq = cu.length === sids.length ? chay() : g.theoDoi('lenh_chuyen_lop', CHO, [ds], chay);
     if (!kq.ok.length) return kq;
     /* HV của lô không lưu được: quyết định cũ của HV đó không thuộc lượt này. */
     const ok = new Set<unknown>(kq.ok);
     for (const m of g.muc) if (m.k === 'sua' && m.bang === 'lenh_chuyen_lop') m.truoc = m.truoc.filter((l) => ok.has(l.student_id));
+    g.suaDong('viec_nhan_tin', [...han].map(([id, h]) => ({ __r: id, id, han: h })));   // `traHanNhanTin` chỉ cần hạn
     return { ...kq, dao: luuGhiDao(conn, { loai: LOAI_TUAN_SAU, ...(typeof vao === 'number' ? { bang: 'students', id: vao } : { bang: 'classes', id: lopNguonId }), nguoi: p.userId, ghi: g }) };
   }));
 }
@@ -89,6 +91,7 @@ export function hoanTacLenhTuanSau(p: Principal, g: BanGhiDao): { lopId: number 
     });
     const nguon = conn.prepare('SELECT * FROM classes WHERE id = ?').get(lopId) as Dong;
     const homNay = demoToday();
+    traHanNhanTin(JSON.parse(g.du_lieu), g.luc);
     huyCacLenh(p, ds.filter((x) => !x.truoc).map((x) => x.l), 'Hoàn tác');
     const sua = ds.flatMap((x) => (x.truoc ? [{ ...x, truoc: x.truoc }] : []));
     if (sua.length) {
@@ -116,7 +119,7 @@ export function hoanTacLenhTuanSau(p: Principal, g: BanGhiDao): { lopId: number 
       chenNhieuDong(`INSERT OR IGNORE INTO lo_trinh_nhap (${cot.join(', ')})`, nhap.map((n) => cot.map((c) => n[c])));
     }
     boDongLuot({ hv: ds.map((x) => ({ sid: x.sid, tu: x.sau.sua_luc })) });   // N295 ㉕
-    dongBoLienPhongLenh(ds.map((x) => x.l.id as number), p.userId, { hoanTac: true });
+    dongBoLienPhongLenh(ds.map((x) => x.l.id as number), p.userId, { hoanTac: true, giuHan: true });
     demLaiSapNhan(p, nguon as { id: number; code: string }, ds.flatMap((x) => (x.l.lop_dich_id && x.truoc?.lop_dich_id !== x.l.lop_dich_id ? [{ lop: x.l.lop_dich_id, lenh: x.l.id, sid: x.sid }] : [])), homNay);
     const lopCu = [...new Set(ds.map((x) => x.truoc?.lop_dich_id as number | null | undefined).filter((x): x is number => !!x))];
     if (lopCu.length) thongBaoSapNhan(p, nguon, lopCu, new Map((conn.prepare(`SELECT id, code, branch_id FROM classes WHERE id IN (${DS_JSON})`).all(JSON.stringify(lopCu)) as Dong[]).map((d) => [d.id, d])), homNay, true);

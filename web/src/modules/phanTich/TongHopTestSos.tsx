@@ -13,7 +13,7 @@ import { CHIP_VUONG } from '../../ui/Nhan.tsx';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
 import { HangCon, HangNhom } from '../../ui/HangNhom.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
-import { DaiChiSo, DauThe, DINH_TRAI, NutXemToanBo, NutXuat, OChon, RongDau, SO_TRONG_CHIP, SoO as OSo, VaoHangLoc, type ChiSo } from './dungChung.tsx';
+import { DaiChiSo, DauThe, DINH_TRAI, DOAN, doanNut, NutXemToanBo, NutXuat, RongDau, SO_TRONG_CHIP, SoO as OSo, VaoHangLoc, type ChiSo } from './dungChung.tsx';
 import { NganXuatTest } from '../test/NganXuatTest.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
 import { HieuQuaPa } from './HieuQuaPa.tsx';
@@ -22,28 +22,24 @@ import type { SheetDep } from '../../lib/xlsxDep.ts';
 import { NGON_NGU, dich, t } from '@shared/i18n/index.ts';
 import {
   CHUONG_TRINH_LABEL, GOI_Y_XU_LY, THEO_DONG, THEO_DONG_COT_DAU, THEO_DONG_DANH_TU,
-  NHAN_NHOM_CON, bangXuatTongHop, cotSoLieu, cotTheoDuLieu, cotTongHopFor, mauOKetQua, mondayOfDate, ngay, nhanKhoang, nhomCotLabel, nhomCotNhanNgan, oKhongApDung,
+  NHAN_NHOM_CON, NHOM_COT, bangXuatTongHop, cotHienDaLuu, cotSoLieu, cotTheoDuLieu, cotTongHopFor, mauOKetQua, mondayOfDate, ngay, nhanKhoang, nhomCotLabel, nhomCotNhanNgan, oKhongApDung,
   type ChuongTrinh, type CotTongHop, type DongHieuQuaPa, type HieuQuaPaKetQua, type DongTongHop, type KhoangNgay, type MauOKetQua, type NhomCot, type TheoDong, type TongHopKetQua,
 } from '@shared/domain/index.ts';
 
 const KHOA_LUU_COT_HIEN = 'pisa.phan-tich.tong-hop.cot-hien';
-const NHOM_MAC_DINH: readonly NhomCot[] = ['ket-qua', 'ky-nang', 'xu-ly'];
+const KHOA_LUU_COT_HIEN_2 = `${KHOA_LUU_COT_HIEN}.2`;   // N426: khoá mới từ khi có nhóm "So với MT trước"; khoá cũ chỉ đọc
 
 function docCotHien(): Set<NhomCot> {
-  try {
-    const raw = localStorage.getItem(KHOA_LUU_COT_HIEN);
-    if (!raw) return new Set(NHOM_MAC_DINH);
-    const arr = (JSON.parse(raw) as string[]).filter((x): x is NhomCot => (NHOM_MAC_DINH as readonly string[]).includes(x));
-    return arr.length ? new Set(arr) : new Set(NHOM_MAC_DINH);
-  } catch { return new Set(NHOM_MAC_DINH); }
+  try { return cotHienDaLuu(localStorage.getItem(KHOA_LUU_COT_HIEN_2), localStorage.getItem(KHOA_LUU_COT_HIEN)); } catch { return new Set(NHOM_COT); }
 }
 function luuCotHien(s: Set<NhomCot>) {
-  try { localStorage.setItem(KHOA_LUU_COT_HIEN, JSON.stringify([...s])); } catch { /* lỗi thì hiện đủ ba nhóm, không chặn */ }
+  try { localStorage.setItem(KHOA_LUU_COT_HIEN_2, JSON.stringify([...s])); } catch { /* lỗi thì hiện đủ nhóm, không chặn */ }
 }
 
 /** Cột cần chú ý — chỉ đổi màu chữ (G-4: không badge). Thiếu điểm xám đậm (PR-HK2: thay cột Tạm thời cũ). */
 /* PT-b (mockup v19 khung 5a): Thiếu điểm, Chưa chốt PA = "đang chờ" → hộp vàng (`text-soon`, CSS `.o-so-hop`). */
-const MAU_COT: Partial<Record<string, string>> = { chuaDu: 'text-soon', choDuyet: 'text-soon' };
+/* N426 (mockup v68): Tiến bộ xanh, Kém đi đỏ; Giữ nguyên màu số đếm thường. */
+const MAU_COT: Partial<Record<string, string>> = { chuaDu: 'text-soon', choDuyet: 'text-soon', 'st-tien': 'text-kq-vuot', 'st-kem': 'text-kq-duoi' };
 
 /**
  * MÀU Ô KẾT QUẢ TEST (N-1b, Q23; PR-HK2 Q1): số Đạt / SOS 1–3 là BADGE VUÔNG (`CHIP_VUONG`, dáng chip SOS: chữ + nền nhạt + viền) khi có số —
@@ -57,8 +53,8 @@ const CHIP_SO = `${CHIP_VUONG} min-w-[30px] justify-center text-[13px]`;
 
 /** Tuần con của "Theo tuần" mở theo lớp; "Theo lớp" mở theo đợt; "Theo đợt"/"Theo chi nhánh" mở theo lớp. */
 const NHAN_MO_CON: Record<TheoDong, string> = { tuan: t('Mở theo lớp'), lop: t('Mở theo đợt'), dot: t('Mở theo lớp'), cn: t('Mở theo lớp') };
-/** OV-15e (Q6b) → V8-PT: ô "Xếp theo" lên hàng lọc ("Theo tuần ▾"); cùng chữ là tiêu đề thẻ bảng. */
-const NHAN_XEP: Record<TheoDong, string> = { tuan: t('Theo tuần'), lop: t('Theo lớp'), dot: t('Theo đợt Test'), cn: t('Theo chi nhánh') };
+/** N426 (khung v68): ô đoạn "Xem theo" ở đầu thẻ bảng, thứ tự theo khung. */
+const XEM_THEO: [TheoDong, string][] = [['tuan', t('Tuần')], ['dot', t('Đợt Test')], ['lop', t('Lớp')], ['cn', t('Chi nhánh')]];
 const demTheo = (theo: TheoDong, n: number) =>
   theo === 'tuan' ? t('{n} tuần', { n }) : theo === 'lop' ? t('{n} lớp', { n }) : theo === 'dot' ? t('{n} đợt', { n }) : t('{n} chi nhánh', { n });
 /** Thẻ 375 (FT): Kết quả xếp lưới 3 × 2 như mockup — Lượt MT · Đạt · Thiếu điểm / SOS 1 · SOS 2 · SOS 3. */
@@ -156,7 +152,9 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   /** Bề rộng cột (px, bảng cố định bề ngang). FT theo mockup V8: Kết quả 84 · kỹ năng 62 · Xử lý 117. Lớp thường giữ 68 / 96 (22 cột ≤ 1398 px). */
   /* V2 ("cân đối cột hàng"): cột cùng nhóm cùng rộng — Kết quả 84 · Dưới kỳ vọng 72 · Xử lý 116; lớp thường mọi cột số 120. */
   /* PT-b (mockup v19): Xử lý 4 cột (HV có Case · Case tách). NH9 24/11: tổng cột FT ≤ 1238 px (khung 1280 không cuộn ngang) — Xử lý 100 · Kết quả 82 · kỹ năng 48 · cột đầu 184. */
-  const rongCot = (c: CotTongHop) => (laThuong ? 120 : 76);   // NH9: MỌI cột số FT rộng BẰNG NHAU (14 cột × 76 + cột đầu 170 ≤ 1238)
+  /* NH9: MỌI cột số FT rộng BẰNG NHAU. N426 (mockup v68): 17 cột × 62 + cột đầu 170; khung 1280 chia lại theo bề dài nhãn (tổng ≤ 1238, không cuộn ngang). */
+  const rongCot = (c: CotTongHop) => (laThuong ? 'w-[120px]' : `w-[62px] ${c.nhom === 'so-truoc' ? 'max-[1399px]:w-[78px]' : c.khoa === 'choDuyet' ? 'max-[1399px]:w-[76px]'
+    : c.nhom === 'ky-nang' ? 'max-[1399px]:w-[50px]' : 'max-[1399px]:w-[60px]'}`);
   /* PT-b (XM-7): chip SOS ở tiêu đề cột (ô dưới là hộp số trung tính). */
   const nhanCot = (c: CotTongHop) => (!laThuong && (c.khoa === 'sos1' || c.khoa === 'sos2' || c.khoa === 'sos3')
     ? <span className={`${CHIP_VUONG} px-1.5 ${MAU_O[c.khoa]}`}>{dich(c.nhan(ct))}</span> : dich(c.nhan(ct)));
@@ -225,7 +223,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
     return <OSo giaTri={v} nguon={nguon} vung={vung} className={lop} nhan={nhan} tieuDe={`${col.nhomCon ? `${dich(NHAN_NHOM_CON[col.nhomCon])} · ` : ''}${col.nhom === 'ky-nang' ? `${dich(nhomCotNhanNgan('ky-nang', ct))} · ` : ''}${dich(col.nhan(ct))} · ${row.khoa === 'tong' && data ? demTheo(theo, data.hang.length) : row.nhan}`} />;   /* U08-2: ô Tổng → "SOS 2 · 2 tuần"; PT-PANEL (A1m): ô kỹ năng → "Dưới kỳ vọng · L · W5 OCT" */
   };
   const oCell = (row: DongTongHop, col: CotTongHop) => {
-    if (oKhongApDung(col, row.coDot)) return <span className="text-faint">—<span className="sr-only"> {t('Dòng này không có bài loại này')}</span></span>;
+    if (oKhongApDung(col, row.coDot, row.chiMt1)) return <span className="text-faint">—<span className="sr-only"> {col.nhom === 'so-truoc' ? t('MT1, chưa có MT trước') : t('Dòng này không có bài loại này')}</span></span>;
     /* Cột ghép "HV - Case" (PR-HK2 Q1): hai số, mỗi số một nguồn danh sách riêng; màu nhẹ theo token — HV xanh dương, Case xám, "-" mờ. */
     if (col.gop) {
       const [hv, cs] = cotSoLieu(ct).filter((c) => col.gop!.includes(c.khoa));
@@ -242,14 +240,14 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
     const quaHan = col.khoa === 'choDuyet' ? row.o.choDuyetQuaHan ?? 0 : 0;
     /* Chủ SP rà #1490 (bỏ XM-7): FT ô SOS 1 · 2 · 3 là hộp tô màu theo mức (CSS `.so-m1…3`), cùng cỡ hộp số khác; lớp thường giữ chip. */
     if (mau && !laThuong && (col.khoa === 'sos1' || col.khoa === 'sos2' || col.khoa === 'sos3')) return soBam(row, col, undefined, `so-m${col.khoa.slice(3)}`);
-    if (!mau || !laThuong) return <span>{soBam(row, col, undefined, MAU_COT[col.khoa])}{quaHan > 0 && <span className="ml-1 font-bold text-late">· {quaHan}<span className="sr-only"> {t('quá hạn')}</span></span>}</span>;
+    if (!mau || !laThuong) return <span className="relative inline-block">{soBam(row, col, undefined, MAU_COT[col.khoa])}{quaHan > 0 && <span className="absolute left-[calc(100%+1px)] top-1/2 -translate-y-1/2 whitespace-nowrap font-bold text-late">· {quaHan}<span className="sr-only"> {t('quá hạn')}</span></span>}</span>;
     return <span className={`${CHIP_SO} ${MAU_O[mau]}`}>{soBam(row, col, undefined, SO_TRONG_CHIP)}</span>;
   };
 
   /* PR-HK2 (Q1) → V8-PT: "Xuất Excel" thành nút riêng cuối hàng lọc; ⋯ giữ Cột hiện + Xuất kết quả từng lượt. 375: ⋯ gánh cả Xuất bảng này (mockup C1 chỉ có ⋯). */
   const khongXuat = !data || data.hang.length === 0 || !demoDate;
   const lyDoKhongXuat = khongXuat ? t('Chưa có dữ liệu để xuất') : undefined;
-  const nhomCo = NHOM_MAC_DINH.filter((n) => allCols.some((c) => c.nhom === n));
+  const nhomCo = NHOM_COT.filter((n) => allCols.some((c) => c.nhom === n));
   const mucMenu: MucMenu[] = [
     /* PT-LOP-THUONG: lớp thường chỉ còn nhóm Kết quả → không mục "Cột hiện" (một nhóm, tắt là trống bảng). */
     ...(nhomCo.length > 1 ? [
@@ -265,11 +263,12 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
 
   const oSo = (row: DongTongHop) => cols.map((c) => <td key={c.khoa} className={`whitespace-nowrap px-2.5 text-center tabular-nums ${dauNhom.has(c.khoa) ? KE_TRAI : ''}`}>{oCell(row, c)}</td>);
   /** Hàng lớn: tên + dòng phụ (khoảng ngày của tuần) cùng một dòng, chữ phụ mờ (mockup `.phu-o` inline).
-   *  RA-GD-0711c: thiếu chỗ thì phần phụ xuống dòng; dài hơn cả cột (tuần này) thì cắt "…" một dòng, đủ chữ ở title — không đè ô số. */
+   *  RA-GD-0711c: thiếu chỗ thì phần phụ xuống dòng; dài hơn cả cột (tuần này) thì cắt "…" một dòng, đủ chữ ở title — không đè ô số.
+   *  N426: FT có thêm ba cột nên dưới 1400 phần phụ xuống dòng ở MỌI hàng (không hàng một dòng, hàng hai dòng). */
   const tenDong = (row: DongTongHop) => (
     <span className="block min-w-0 [overflow-wrap:anywhere]">
       {row.nhan}
-      {row.phu && <>{' '}<span className="inline-block max-w-full whitespace-nowrap align-bottom text-xs font-normal text-[color:var(--text-faint)]" title={row.phu}>{ngayNganTuan(row.phu)}</span></>}
+      {row.phu && <>{' '}<span className={`inline-block max-w-full whitespace-nowrap align-bottom text-xs font-normal text-[color:var(--text-faint)] ${laThuong ? '' : 'max-[1399px]:block'}`} title={row.phu}>{ngayNganTuan(row.phu)}</span></>}
     </span>
   );
 
@@ -346,7 +345,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   };
 
   /* ---------------- thẻ chỉ số (G7: cùng số với dòng Tổng — cùng `data.tong`, cùng nguồn panel `khoa=tong`) */
-  const tongDong: DongTongHop | null = data ? { khoa: 'tong', nhan: t('Tổng'), o: data.tong, coDot: data.tongCoDot, khongCase: data.tongKhongCase } : null;
+  const tongDong: DongTongHop | null = data ? { khoa: 'tong', nhan: t('Tổng'), o: data.tong, coDot: data.tongCoDot, chiMt1: data.tongChiMt1, khongCase: data.tongKhongCase } : null;
   const cotSo = (k: string) => cotSoLieu(ct).find((c) => c.khoa === k);
   const soTong = (k: string, lop?: string, nhan?: string) => {
     const c = cotSo(k);
@@ -377,11 +376,13 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
 
   /* ⓘ Cách tính đầu thẻ (G9) — thay ⓘ trong `th` nhóm Xử lý và chú giải màu Đạt / SOS: chú giải từng cột (kỹ năng gộp một dòng) + nhóm Xử lý. */
   const kn = allCols.filter((c) => c.nhom === 'ky-nang');
+  const st = allCols.find((c) => c.nhom === 'so-truoc');
   const cachTinh = (
     <dl className="m-0 space-y-1.5">
       {allCols.filter((c) => c.goiY && c.nhom === 'ket-qua').map((c) => (
         <div key={c.khoa}><dt className="inline font-semibold text-slate-200">{c.nhomCon ? `${dich(NHAN_NHOM_CON[c.nhomCon])} · ` : ''}{dich(c.nhan(ct))}: </dt><dd className="m-0 inline">{dich(c.goiY ?? '')}</dd></div>
       ))}
+      {st && <div><dt className="inline font-semibold text-slate-200">{dich(nhomCotLabel('so-truoc', ct))}: </dt><dd className="m-0 inline">{dich(st.goiY ?? '')}</dd></div>}
       {kn[0]?.goiY && (
         <div><dt className="inline font-semibold text-slate-200">{dich(nhomCotLabel('ky-nang', ct))}: </dt><dd className="m-0 inline">{dich(kn[0].goiY.slice(kn[0].goiY.indexOf('—') + 2))}</dd></div>
       )}
@@ -400,34 +401,35 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
       : <RongDau chu={khoang.kieu === 'toan-bo' ? t('Chưa có lượt nào có điểm') : `${t('Chưa có lượt nào có điểm')} ${t('trong {ky}', { ky: nhanKy })}`} nut={<NutXemToanBo />} />
   ) : null;
 
+  /* N426: đầu thẻ (ô "Xem theo") đứng yên khi đang tải / rỗng / lỗi, chỉ ruột thẻ đổi — đổi cách xếp không mất focus bàn phím. */
+  const tai = !error && (loading || !data);
+  const ruot = error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
+    : tai ? <div className="p-4"><Skeleton rows={dienThoai ? 4 : 8} /></div> : rong;
+  const dauBang = (
+    <DauThe ten={t('Xem theo')} dem={!ruot && data ? demTheo(theo, data.hang.length) : undefined} cachTinh={cachTinh} doan={(
+      <div role="group" aria-label={t('Xem theo')} className={DOAN}>
+        {XEM_THEO.filter(([k]) => k !== 'cn' || !anCotChiNhanh || theo === 'cn').map(([k, nhan]) => (
+          <button key={k} type="button" aria-pressed={theo === k} className={doanNut(theo === k)} onClick={() => theo !== k && setTheo(k)}>{nhan}</button>
+        ))}
+      </div>
+    )} />
+  );
+
   return (
     <>
-    <VaoHangLoc o="giua">
-      <OChon className="shrink-0 max-sm:w-[calc(50%-4px)]" value={theo} onChange={(e) => setTheo(e.target.value as TheoDong)} aria-label={t('Xếp theo')}>
-        {THEO_DONG.filter((k) => k !== 'cn' || !anCotChiNhanh).map((k) => <option key={k} value={k}>{NHAN_XEP[k]}</option>)}
-      </OChon>
-    </VaoHangLoc>
     <VaoHangLoc o="phai">
       {/* GD-12a (⑨ L1): ⋯ trước, Xuất Excel luôn cuối hàng (như các tab khác). */}
       {mucMenu.length > 0 && <MenuDong nhan={anPhanRieng ? t('Cột hiện') : t('Cột hiện · Xuất kết quả từng lượt')} muc={mucMenu} mat="⋯" lopNut="btn h-9 min-w-9 justify-center px-0 text-sm font-semibold max-sm:h-11 max-sm:w-11" />}
       {!dienThoai && <NutXuat nhan={t('Xuất Excel')} onClick={xuatExcel} tat={khongXuat} title={lyDoKhongXuat} />}
     </VaoHangLoc>
 
-    {error ? <Card bodyClass="p-0"><ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /></Card>
-      : loading || !data ? (
-        <div className="space-y-3">
-          <DaiChiSo ds={SKEL_SO} cot={laThuong ? 4 : 6} />
-          <Card bodyClass="p-4"><Skeleton rows={dienThoai ? 4 : 8} /></Card>
-        </div>
-      )
-      : !coBang ? <Card bodyClass="p-0">{rong}</Card>
-      : (
-        <div className="space-y-3">
-          <DaiChiSo ds={chiSo} cot={laThuong ? 4 : 6} />
-          {dienThoai ? (
+    <div className="space-y-3">
+      {(tai || (coBang && !error)) && <DaiChiSo ds={tai ? SKEL_SO : chiSo} cot={laThuong ? 4 : 6} />}
+      {dienThoai ? (
             <div className="space-y-3">
-              {/* GD-12a (⑨ B3): 375 cũng có đầu thẻ + ⓘ "Theo tuần" (dải giải thích hết bề ngang). */}
-              <section className="card overflow-clip"><DauThe ten={NHAN_XEP[theo]} dem={demTheo(theo, data.hang.length)} cachTinh={cachTinh} /></section>
+              {/* GD-12a (⑨ B3): 375 cũng có đầu thẻ + ⓘ (dải giải thích hết bề ngang). */}
+              <section className="card overflow-clip">{dauBang}{ruot}</section>
+              {!ruot && data && <>
               <div ref={pt.thanh.dauBang} />
               {pt.cat(data.hang).map(theDong)}
               <article className={THE}>
@@ -438,19 +440,22 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
                 {moTong && tongDong && phanThe(tongDong)}
               </article>
               <PhanTrang {...pt.thanh} duoi />
+              </>}
             </div>
           ) : (
             <Card bodyClass="p-0">
               {/* PT-GON (M3): bỏ dòng phụ "16 lượt MT · Fast Track" — số lượt ở ô chỉ số, chương trình ở hàng lọc. */}
-              <DauThe ten={NHAN_XEP[theo]} dem={demTheo(theo, data.hang.length)} cachTinh={cachTinh} />
+              {dauBang}
+              {ruot}
+              {!ruot && data && <>
               {/* V8-PT: phân trang chỉ dưới bảng (bỏ lặp); neo đầu bảng giữ để lật ở thanh dưới cuộn về đây. */}
               <div ref={pt.thanh.dauBang} />
               <div className="table-scroll bang-dinh bang-dinh-1440">
                 <table className="w-full text-[14px]" style={{ tableLayout: 'fixed' }}>
                   <colgroup>
                     {/* PR-HK2 / OV-14b: lớp thường 22 cột — cột đầu 158 px để cả bảng ≤ 1398 px. FT theo mockup V8: 190 px. */}
-                    <col className={ct === 'thuong' ? 'w-[158px]' : 'w-[170px]'} />
-                    {cols.map((c) => <col key={c.khoa} style={{ width: rongCot(c) }} />)}
+                    <col className={ct === 'thuong' ? 'w-[158px]' : 'w-[178px] max-[1399px]:w-[182px]'} />
+                    {cols.map((c) => <col key={c.khoa} className={rongCot(c)} />)}
                   </colgroup>
                   <thead>
                     <tr>
@@ -485,10 +490,10 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
                 </table>
               </div>
               <div className="px-2"><PhanTrang {...pt.thanh} duoi /></div>
+              </>}
             </Card>
           )}
-        </div>
-      )}
+    </div>
     {/* V2 (đặc tả 4, 9.6): khối "PA nào hiệu quả" (= tab Hiệu quả PA cũ) cùng trang, dưới bảng; link cũ `goc=hieu-qua-pa` cuộn tới `#khoi-pa`. */}
     {!anPhanRieng && <div className="mt-3"><HieuQuaPa branchId={branchId} ct={ct} khoang={khoang} classId={classId} onData={nhanPa} /></div>}
         {moXuat && demoDate && (

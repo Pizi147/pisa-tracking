@@ -859,7 +859,7 @@ export function HoTroHocVienTab() {
   }, [tt, coMucDx, mucs, vuaXong, taiDx.ds, moc7, tabVe, oLai, dai, tim, lopLoc, khung, loai, loc]);   // eslint-disable-line react-hooks/exhaustive-deps
   const mucHien = useMemo(() => ghepMucXong(mucs, ganDay, tt, tabVe, homNay, t('Đã hoàn thành')), [tt, mucs, ganDay, homNay, tabVe]);
   const xongHien = useMemo(() => (ganDay.length ? new Set([...xong, ...ganDay.map((x) => x.key)]) : xong), [xong, ganDay]);
-  /* N128 ④: bảng giao việc riêng đã bỏ — đầu tab Vận hành có "Nhóm…" (quản lý nhóm việc, cùng hộp cũ) thay lối "Tất cả việc đã giao ›". */
+  /* N128 ④: bảng giao việc riêng đã bỏ — đầu tab Vận hành có "Hạng mục…" (cùng hộp cũ) thay lối "Tất cả việc đã giao ›". */
   const cnGrant = [...new Set((session?.grants ?? []).map((g) => g.branchId))];
   const loiVanHanh = <NutNhomViec branchId={branchId} cnMot={cnGrant.length === 1 && cnGrant[0] != null ? cnGrant[0] : null} onDoi={() => invalidate('/my-work')} />;
   /* GV-2 (mockup v22 G8a): BPXL (`trangDauTest`, không dạy lớp) — không khối "Lớp của tôi" / "+ Task" của GV. */
@@ -1266,7 +1266,7 @@ export function HoTroHocVienTab() {
           {tab === 'theo-doi' && <DsTheoDoi chon={theo} onMo={(d) => boChuRoi(() => moTheo(d))} onCo={(d) => { setTheoDong(d); if (khoaTheo(d) !== theo) setParam('theo', khoaTheo(d)); }} onThieu={moTheoDoiThieu} nho={uid != null ? `u${uid}:theo-doi` : undefined}
             cn={cnLoc ?? branchId} khuLoc={khuLocTheo} onDem={setDemTheo} onXoaLoc={xoaLoc} />}
           {data && !data.scopeEmpty && laViec && mucHien.length === 0 && tt !== 'da' && !dxDangTai && (
-            /* Tab "Việc quản lý" rỗng: một dòng + "Nhóm…" (N128 ④: bảng giao việc riêng đã bỏ); "+ Giao việc" đã ở đầu trang. */
+            /* Tab "Việc quản lý" rỗng: một dòng + "Hạng mục…" (N128 ④: bảng giao việc riêng đã bỏ); "+ Giao việc" đã ở đầu trang. */
             /* PTA 08/12 (v34 b6): hộp rỗng không viền — mẫu a6 / b6. v35 a4 (rà A): đang tìm — chỉ thẳng ô nhóm còn việc khớp, rồi việc đã hoàn thành khớp. */
             <Empty title={tim ? t('Không có việc đang làm khớp “{q}”', { q: q.trim() }) : coLoc ? t('Không có việc nào khớp bộ lọc')
               : xemMotGv && tenGvChon ? t('{ten} không còn việc đang làm', { ten: tenGvChon }) : tab === 'van-hanh' && coVanHanh ? (!laQuanLy || nguoi === 'toi' ? t('Không có việc quản lý nào của bạn') : t('Không có việc quản lý nào')) : t('Không còn việc đang mở')}

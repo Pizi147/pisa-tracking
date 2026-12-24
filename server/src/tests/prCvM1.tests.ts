@@ -53,7 +53,7 @@ export async function runPrCvM1Tests(t: YThucTestKit) {
     ['H7', { group: 'ban_giao', key: 'ban_giao:1' }, 'ho-so', 'chuyen-lop'],
     ['H8', { group: 'ban_giao', key: 'ban_giao_mon:1:reading' }, 'ho-so', 'chuyen-lop'],
     ['S1', { group: 'bo_sung_ho_so', key: 'bo_sung:1' }, 'ho-so', 'bo-sung'],
-    ['V1', { group: 'mgmt', key: 'mgmt:1' }, 'van-hanh', 'giao'],
+    ['V1', { group: 'mgmt', key: 'mgmt:1' }, 'van-hanh', 'khac'],   // N427 (chủ SP 24/12): bỏ mục "Việc được giao" — việc tay không hạng mục nằm ở Khác của Vận hành
     ['V2', { group: 'mgmt', key: 'mgmt:2', hangMuc: 'vi-pham' }, 'y-thuc', 'vi-pham'],
   ];
 

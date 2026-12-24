@@ -261,7 +261,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'bao-ph', ten: 'Trao đổi với PH về vi phạm (việc của TVV)', nhom: 'hv', tab: 'y-thuc',
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Trao đổi với PH', duong: CV },
       loiTat: ['p-bao-ph'], cung: 'mở cùng panel.',
-      buoc: ['HV chưa có TVV thì bạn giữ việc Trao đổi với PH; <b>Của GV</b> để thấy cả việc của TVV.', 'Panel <b>Trao đổi với PH</b>: ghi <b>Kết quả</b>, bấm <b>Hoàn thành</b>.', 'Không cần báo: <b>Bỏ việc…</b> chọn lý do; <b>Khôi phục</b> được.'],
+      buoc: ['HV chưa có TVV thì bạn giữ việc Trao đổi với PH; <b>Của GV</b> để thấy cả việc của TVV.', 'Panel <b>Trao đổi với PH</b>: ghi <b>Kết quả</b>, bấm <b>Hoàn thành</b>.', 'Không cần báo: <b>Bỏ việc…</b> ghi lý do; <b>Khôi phục</b> được.'],
       tuKhac: ['báo ph', 'gọi phụ huynh', 'phụ huynh', 'parent call'],
     },
     {
@@ -339,7 +339,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'van-hanh', ten: 'Giao việc, theo dõi vận hành', nhom: 'khac',
       /* N128 ④: bảng giao việc riêng đã bỏ — việc giao tay MỘT nơi: Công việc › Vận hành (Tất cả = việc của mọi người trong phạm vi). */
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành › Tất cả', duong: CV, chi: { hd: 'cv-giao-viec', duong: `${CV}?nguoi=tat-ca&nhom=van-hanh`, chu: 'Nút <b>+ Giao việc</b> ở đầu trang.' } },
-      buoc: ['Mở <b>Công việc</b>, tab <b>Vận hành</b>, chọn <b>Tất cả</b>: việc của mọi người trong phạm vi, chia theo nhóm; <b>Nhóm…</b> tạo, đổi tên, sắp, ẩn nhóm.', 'Bấm dòng mở việc tại chỗ: <b>Phụ trách</b>, <b>Hạn</b>, <b>Khẩn cấp</b>, <b>+ Việc con</b>; người làm <b>Đề nghị hạn mới</b> thì bạn <b>Duyệt</b> ngay ở panel.', 'Việc tự giao cho mình chỉ bạn và người theo dõi thấy.'],
+      buoc: ['Mở <b>Công việc</b>, tab <b>Vận hành</b>, chọn <b>Tất cả</b>: việc của mọi người trong phạm vi, chia theo hạng mục; <b>Hạng mục…</b> thêm, đổi tên, sắp, ẩn hạng mục.', 'Bấm dòng mở việc tại chỗ: <b>Phụ trách</b>, <b>Hạn</b>, <b>Khẩn cấp</b>, <b>+ Việc con</b>; người làm <b>Đề nghị hạn mới</b> thì bạn <b>Duyệt</b> ngay ở panel.', 'Việc tự giao cho mình chỉ bạn và người theo dõi thấy.'],
       tuKhac: ['giao việc', 'giáo trình', 'tutor', 'task', 'operations'],
     },
     {
@@ -600,7 +600,7 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'quan-tri', ten: 'Cấu hình hệ thống', duong: ['/quan-tri'],
-      dangO: { cau: 'Chương trình, chi nhánh, band & ngưỡng, hạn mặc định, Case & SOS (chỉ xem — Quản trị hệ thống sửa) và mục đã xoá.', truoc: { chu: 'Tổng quan', duong: '/' } },
+      dangO: { cau: 'Chương trình, chi nhánh, band & ngưỡng, hạn mặc định, hạng mục, Case & SOS (chỉ xem — Quản trị hệ thống sửa) và mục đã xoá.', truoc: { chu: 'Tổng quan', duong: '/' } },
       muc: [{ id: 'ql-da-xoa', viec: 'khoi-phuc', ten: 'Khôi phục thứ đã xoá', buoc: ['Tab <b>Đã xoá</b>: chọn mục đã xoá, bấm <b>Khôi phục</b>.', 'Mục khôi phục về đúng chỗ cũ; nhật ký ghi lại.'] },
         { id: 'ql-cau-hinh', ten: 'Xem cấu hình hệ thống', buoc: ['Menu Tài khoản › <b>Cấu hình hệ thống</b> — chỉ xem.', 'Hạn mặc định cho biết hạn bạn trả lời thẻ duyệt; chương trình: môn học của KET / PET mặc định L · S · R · W.', 'Cột <b>Nhật ký</b> mỗi tab: <b>Xem tất cả</b> mở nhật ký cấu hình ngay tại trang (lọc Mục, Người).'],
           chi: { hd: 'qt-tab', duong: '/quan-tri', chu: 'Các tab của trang ở hàng này.' } }],

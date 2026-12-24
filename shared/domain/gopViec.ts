@@ -43,7 +43,7 @@ export type ViecGopDuoc = {
   /** OV-13c: thứ Hai tuần thi (Case SOS FT, Nhập điểm) · mức SOS 1/2/3 của Case. */
   tuanThi?: string | null; sos?: number | null;
   /** CV-M1: trường của mục (`mucCuaViec`) + thứ tự dòng (`soSanhDongViec`): loại bài · hạng mục việc tay · lô Chuyển lớp · chi nhánh lớp · Khẩn · việc chính. */
-  kind?: string | null; hangMuc?: string | null;
+  kind?: string | null; hangMuc?: string | null; /** N427: mục tự thêm của việc tay. */ nhomViec?: { id: number; ten: string; thuTu: number } | null;
   /** Báo PH Chuyển lớp: `tuan` = thứ Hai của tuần vào (ISO) · `huy` = báo lại vì huỷ lệnh (không gộp). */
   nhomChuyenLop?: { lopId: number; tuan?: string | null; huy?: boolean } | null; cn?: number | null; khan?: boolean; chaId?: number; /** YT-3: việc con SOS (lồng vào việc chính, không gộp). */ chaSos?: number;
   /** CV-M1: trường riêng của dòng (`WorkItem`) — dòng gộp lấy chung / hợp của các việc. */
@@ -167,16 +167,6 @@ export const soSanhHanLop = (a: DongXep, b: DongXep): number =>
   Number(b.key === KHOA_CHAM_SPEAKING) - Number(a.key === KHOA_CHAM_SPEAKING) || theoHan(a, b) || lopXep(a, b);
 export const soSanhDongViec = (a: DongXep, b: DongXep): number => soSanhHanLop(a, b)
   || (a.studentName && b.studentName ? soTenViet(a.studentName, b.studentName) : 0);
-/**
- * VH-2 (V5) + N135: mục "Việc được giao" — Khẩn → quá hạn → hạn sớm (như mọi mục), cùng hạn thì nhóm của việc Vận hành theo thứ tự Head sắp ("Không phân loại"
- * cuối), rồi thứ tự máy chủ.
- */
-export function xepViecDuocGiao<T extends { urgency?: string; due?: string | null; khan?: boolean; con?: readonly { khan?: boolean }[] | null; nhomViec?: { id: number; thuTu: number } | null }>(ds: readonly T[]): T[] {
-  return ds.map((x, i) => [x, i] as const)
-    .sort(([a, i], [b, j]) => theoHan({ urgency: a.urgency ?? '', due: a.due ?? null, khan: a.khan, con: a.con }, { urgency: b.urgency ?? '', due: b.due ?? null, khan: b.khan, con: b.con })
-      || (a.nhomViec?.thuTu ?? Infinity) - (b.nhomViec?.thuTu ?? Infinity)
-      || (a.nhomViec?.id ?? 0) - (b.nhomViec?.id ?? 0) || i - j).map(([x]) => x);
-}
 const sapViec = (a: ViecGopDuoc, b: ViecGopDuoc) =>
   nang(a.urgency) - nang(b.urgency) || (a.due ?? '9999').localeCompare(b.due ?? '9999') || soTenViet(a.studentName, b.studentName);
 

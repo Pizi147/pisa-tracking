@@ -22,8 +22,8 @@ export async function runPrPtPanelTests(t: YThucTestKit & { P: any }) {
   const f = { ct: 'ft' as const, soTuan: 26, tu: TU, den: DEN, theo: 'tuan' as const };
   const KN = ['l', 'r', 'w1', 'w2', 's'];
   const coDiem = (x: any) => x === null || (typeof x.v === 'number' && 'kq' in x);
-  const dongLuot = (r: any, n: number, ten: string) => {
-    assert(r.bangLuot === true && r.kieu === 'luot', `${ten}: phải bangLuot kiểu luot (${r.kieu})`);
+  const dongLuot = (r: any, n: number, ten: string, kieu = 'luot') => {
+    assert(r.bangLuot === true && r.kieu === kieu, `${ten}: phải bangLuot kiểu ${kieu} (${r.kieu})`);
     assert(r.rows.length === n && r.n === n, `${ten}: ${r.rows.length} dòng ≠ n ${n}`);
     for (const row of r.rows) {
       const l = row.luotDiem;
@@ -80,7 +80,7 @@ export async function runPrPtPanelTests(t: YThucTestKit & { P: any }) {
       for (const h of hang) {
         const n = h.o[c.khoa] ?? 0;
         if (!n) continue;
-        dongLuot(req(() => oTongHop(P.admin, { ...f, khoa: h.khoa, cot: c.khoa })), n, `${h.khoa} × ${c.khoa}`);
+        dongLuot(req(() => oTongHop(P.admin, { ...f, khoa: h.khoa, cot: c.khoa })), n, `${h.khoa} × ${c.khoa}`, c.nhom === 'so-truoc' ? 'so-truoc' : 'luot');   // N426: ba cột so với MT trước có bảng riêng
         so++;
       }
     }

@@ -67,7 +67,7 @@ export const EN_GIAO_VIEC_2 = {
   'Việc này đã có đề nghị bỏ đang chờ Head duyệt.': 'This task already has a drop request waiting for the Head.',
   'Việc đã bỏ rồi.': 'The task is already dropped.',
   /* N170 web: nút + thẻ Đề nghị bỏ */
-  'Đề nghị bỏ…': 'Request to drop…', 'Gửi đề nghị bỏ': 'Send drop request', 'Đề nghị bỏ · chọn lý do': 'Request to drop · pick a reason', 'Việc tạm dừng tối đa 3 ngày chờ Head duyệt': 'The task pauses for up to 3 days while the Head decides',
+  'Đề nghị bỏ…': 'Request to drop…', 'Gửi đề nghị bỏ': 'Send drop request', 'Việc tạm dừng tối đa 3 ngày chờ Head duyệt': 'The task pauses for up to 3 days while the Head decides',
   'Đã gửi đề nghị bỏ — chờ Head duyệt': 'Drop request sent — waiting for the Head', 'Đã rút đề nghị bỏ': 'Drop request withdrawn',
   'Chờ Head duyệt bỏ': 'Waiting for Head to approve the drop', 'Tạm dừng · chờ Head duyệt bỏ': 'Paused · waiting for Head to approve the drop', 'hết {ngay}': 'expires {ngay}',
   'Đề nghị bỏ bước': 'Request to drop a step', 'Hết hạn duyệt, bước chạy lại': 'Approval expired — the step resumes',

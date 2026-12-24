@@ -3,7 +3,7 @@
  * trừ khi người mở bỏ thẳng được (Head / QT) hoặc máy bỏ sẵn vì thi thật gần.
  * Tệp riêng (như `deNghiBo.ts`) để `phoiHop` không nhập `duyet/yeuCau`.
  */
-import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_RUT, LY_DO_THI_GAN, TRAN_CHU_DAI, hanPhoiHop, laChonBuoc, laMeetingCx, laViecTvvBaoPh, sosCoordinationFor, tenViec } from '../../../shared/domain/index.ts';
+import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_RUT, LY_DO_THI_GAN, TRAN_CHU_DAI, duLyDoBuoc, hanPhoiHop, laChonBuoc, laMeetingCx, laViecTvvBaoPh, sosCoordinationFor, tenViec } from '../../../shared/domain/index.ts';
 import { chayHenNgay, db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import type { DongDao, YeuCauRow } from '../duyet/loaiYeuCau.ts';
@@ -69,7 +69,7 @@ function docBo(v: unknown, kinds: readonly string[], thiGan: ReadonlyMap<string,
     if (ra.has(kind)) throw badRequest('Một bước gửi hai lần — tải lại.');
     const chu = typeof x.lyDo === 'string' ? x.lyDo.trim() : '';
     if (!thiGan.has(kind)) {
-      if ((chu.match(/\p{L}/gu) ?? []).length < 3) throw loi(400, 'Ghi lý do bỏ "{ten}" (ít nhất 3 chữ cái).', { ten: tenViec(kind) });
+      if (!duLyDoBuoc(chu)) throw loi(400, 'Ghi lý do bỏ "{ten}" (ít nhất 3 chữ cái).', { ten: tenViec(kind) });
       if (chu.length > TRAN_CHU_DAI) throw loi(400, '{label} quá dài (tối đa {max} ký tự).', { label: 'Lý do', max: TRAN_CHU_DAI });
     }
     ra.set(kind, chu);

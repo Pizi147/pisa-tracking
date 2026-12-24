@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { GIAI_THICH_KCK, KCK, kyNangThiLai, laMt0DauVao, mondayOfDate, ngay, roundToHalf, shortDate, tenBaiThuong, tuanLich } from '@shared/domain/index.ts';
+import { GIAI_THICH_KCK, KCK, kyNangThiLai, laMt0DauVao, mondayOfDate, ngay, roundToHalf, shortDate, soMoc, tenBaiThuong, tuanLich } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { api, invalidate, invalidateGop } from '../../../lib/api.ts';
 import { fmtBand } from '../../../lib/format.ts';
@@ -29,7 +29,7 @@ const pt = (x: number) => `${Math.round(x * 100)}%`;
 
 export type Moc = {
   khoa: string; loai: 'vao' | 'mt' | 'thi'; v: number | null; ten: string; nhan: string; gon: string; tuan: string | null;
-  /** Mốc xếp thứ tự (yyyy-mm-dd). */ iso: string; id?: number; kyVong?: number | null;
+  /** Mốc xếp thứ tự (yyyy-mm-dd). */ iso: string; /** Số MT: hai MT cùng tuần xếp số nhỏ trước. */ so?: number; id?: number; kyVong?: number | null;
   /** "3/4" — Overall tạm, thiếu kỹ năng (N13: không so Kỳ vọng / Target). */ du?: string | null;
   /** Học lại 1–3 kỹ năng: điểm từng kỹ năng, không có Overall. */ rieng?: [BoMon, number][];
   /** Chữ thay điểm: "Chưa có điểm", "Vắng"… */ cho?: string | null;
@@ -52,7 +52,7 @@ export function mocDuong(cy: LoTrinhMoc, attempts: readonly LuotMoc[], homNay: s
       : !hocLai && a.overall == null && co.length ? `${co.length}/${BO_MON.length}` : null;
     const ten = cy.ratio ? tenBaiThuong(attempts, a) : a.kind === 'mt0' ? 'MT0' : `Mock Test ${a.attemptNo}`;
     const coDiem = v != null || (hocLai && co.length > 0);
-    return { khoa: `mt${a.id}`, loai: 'mt', v, ten, nhan: cy.ratio ? ten : `MT ${a.attemptNo}`, gon: cy.ratio ? ten : String(a.attemptNo), tuan: tuanLich(a.weekStart!, homNay), iso: a.weekStart!, id: a.id,
+    return { khoa: `mt${a.id}`, loai: 'mt', v, ten, nhan: cy.ratio ? ten : `MT ${a.attemptNo}`, gon: cy.ratio ? ten : String(a.attemptNo), tuan: tuanLich(a.weekStart!, homNay), iso: a.weekStart!, so: cy.ratio ? undefined : a.attemptNo, id: a.id,
       kyVong: a.expectation, du: thieu, rieng: hocLai && co.length ? co : undefined,
       cho: coDiem ? null : a.vangKn?.length ? t('Vắng') : a.weekStart! < nay ? t('Chưa có điểm') : null };
   });
@@ -65,7 +65,7 @@ export function mocDuong(cy: LoTrinhMoc, attempts: readonly LuotMoc[], homNay: s
   thiThatTruocCua(cy, homNay).forEach((x, i) => { if (x.th !== 'khong') ds.push(thi(x.th, x.ngay ?? '', `thi-truoc${i}`)); });
   const th = thiThatCua(cy, homNay), ngayThi = cy.thiThat?.ngay ?? null;
   if (th && th !== 'khong' && th.loai !== 'du-kien' && !(ngayThi && ngayThi > homNay)) ds.push(thi(th, ngayThi ?? th.tuan ?? homNay, 'thi'));
-  ds.sort((a, c) => a.iso.localeCompare(c.iso));
+  ds.sort(soMoc);
   /* Lộ trình sau một lần thi thật: máy chủ ghi `note` "KQ thi thật dd/mm/yyyy" (`luatLoTrinh.ts`) → mốc đầu là lần thi đó, không phải Đầu vào. */
   const thiCu = b?.source === 'previous_cycle' ? /^KQ thi thật(?: (\d\d)\/(\d\d)\/(\d{4}))?/.exec(b.note ?? '') : null;
   const nhanVao = thiCu ? t('Thi thật') : t('Đầu vào');

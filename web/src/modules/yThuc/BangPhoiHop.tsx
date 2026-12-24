@@ -4,7 +4,6 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
-import { NutChon } from '../../ui/ui.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { DauQuaHan, GioHan, LOP_MUC_HAN, Nhan } from '../../ui/Nhan.tsx';
 import { DongHan } from '../../ui/DongHan.tsx';
@@ -15,13 +14,13 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
-import { OKhac } from '../../ui/OKhac.tsx';
+import { OLyDoBo, useDongLyDo } from '../../ui/OLyDoBo.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { kemGio } from '../../../../shared/domain/hienThiNgay.ts';
 import { useSession } from '../../lib/session.tsx';
 import {
-  COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, GHI_CHU_MEETING_TOI_THIEU, LY_DO_THI_GAN, chuDiem, kiemGhiRoKhac, laMeetingCx,
-  reasonNeedsText, mucHan, ngay as ngayHien, hoanTacXacNhanDuoc, datTheSos, mucDiem, nhanDocTheSos, chuBiHuy, type NguoiChon, soTenViet, HIEN_PH } from '@shared/domain/index.ts';
+  COORDINATION_USER_REMOVE_REASONS, GHI_CHU_MEETING_TOI_THIEU, LY_DO_THI_GAN, chuDiem, laMeetingCx, loiLyDoBo,
+  mucHan, ngay as ngayHien, hoanTacXacNhanDuoc, datTheSos, mucDiem, nhanDocTheSos, chuBiHuy, type NguoiChon, soTenViet, HIEN_PH } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import type { CoordAction, CoordTurn, PhanMeetingTom } from './PhoiHopSosSection.tsx';
 import { chuTomTuyen, HanTomTuyen, TuyenTaiHs } from './DongTuyenHs.tsx';
@@ -448,20 +447,20 @@ export function TheDeNghiBo({ a, onXong }: { a: CoordAction; onXong: () => void 
 }
 
 /**
- * Bỏ việc (lý do chọn nhanh, "Khác" bắt chữ) + Hoàn tác — việc GVCN (`/phoi-hop-sos/:id/remove`) hoặc việc TVV (`/y-thuc/bao-ph/:id/bo`).
+ * Bỏ việc (lý do gõ tay, N434) + Hoàn tác — việc GVCN (`/phoi-hop-sos/:id/remove`) hoặc việc TVV (`/y-thuc/bao-ph/:id/bo`).
  * N170 `deNghi`: việc hệ thống sinh — cùng hộp lý do, gửi "Đề nghị bỏ" (`/de-nghi-bo`, Head duyệt); Hoàn tác = Rút đề nghị.
  */
 export function FormBo({ id, tvv, deNghi = false, onDong, onXong }: { id: number; tvv: number | null; deNghi?: boolean; onDong: () => void; onXong: () => void }) {
   const toast = useToast();
-  const [ly, setLy] = useState('');
   const [chu, setChu] = useState('');
   const [busy, setBusy] = useState(false);
-  const loiChu = reasonNeedsText(ly) ? kiemGhiRoKhac(chu) : null;
+  const loi = loiLyDoBo(chu);
+  const [dong, hopHoi] = useDongLyDo(chu, onDong);
   const bo = async () => {
-    if (!ly || loiChu) return;
+    if (loi || busy) return;
     setBusy(true);
     try {
-      const lyDo = { reasonCode: ly, reasonText: reasonNeedsText(ly) ? chu.trim() : undefined };
+      const lyDo = { reasonCode: 'other', reasonText: chu.trim() };
       if (deNghi) {
         const v = await api.post<CoordAction>(`/phoi-hop-sos/${id}/de-nghi-bo`, lyDo);
         const yc = v?.deNghiBo?.id;
@@ -472,8 +471,8 @@ export function FormBo({ id, tvv, deNghi = false, onDong, onXong }: { id: number
         onXong();
         return;
       }
-      if (tvv) await api.post(`/y-thuc/bao-ph/${tvv}/bo`, { lyDo: ly, lyDoKhac: reasonNeedsText(ly) ? chu.trim() : undefined });
-      else await api.post(`/phoi-hop-sos/${id}/remove`, { reasonCode: ly, reasonText: reasonNeedsText(ly) ? chu.trim() : undefined });
+      if (tvv) await api.post(`/y-thuc/bao-ph/${tvv}/bo`, { lyDo: 'other', lyDoKhac: chu.trim() });
+      else await api.post(`/phoi-hop-sos/${id}/remove`, lyDo);
       toast.hoanTac(t('Đã bỏ việc này'), () => {
         api.post(tvv ? `/y-thuc/bao-ph/${tvv}/khoi-phuc` : `/phoi-hop-sos/${id}/mo-lai`).then(() => { invalidate('/classes'); invalidate('/students'); invalidate('/my-work'); onXong(); },
           (e: any) => toast.push('error', e?.message ?? t('Không lưu được')));
@@ -483,13 +482,13 @@ export function FormBo({ id, tvv, deNghi = false, onDong, onXong }: { id: number
   };
   return (
     <div className="mt-1 grid gap-2 rounded-lg p-2.5" style={{ background: 'var(--surface-2)' }}>
-      <span className="flex flex-wrap gap-1.5">{COORDINATION_USER_REMOVE_REASONS.map((r) => <NutChon key={r} nho chon={ly === r} onClick={() => setLy(r)}>{COORDINATION_REMOVE_REASON_LABEL[r]}</NutChon>)}</span>
-      <OKhac hien={reasonNeedsText(ly)} value={chu} onChange={setChu} goiY={t('Ví dụ: Gia đình xin dời sang tuần sau')} loi={loiChu} />
+      <OLyDoBo value={chu} onChange={setChu} onGui={() => void bo()} onDong={dong} />
       <span className="flex flex-wrap items-center justify-end gap-1.5">
         {deNghi && <span className="mr-auto text-[13px] text-dim">{t('Việc tạm dừng tối đa 3 ngày chờ Head duyệt')}</span>}
-        <button type="button" className="btn btn-sm" onClick={onDong} disabled={busy}>{t('Đóng')}</button>
-        <button type="button" className="btn btn-sm btn-primary" disabled={busy || !ly || !!loiChu} title={!ly ? t('Chọn một lý do.') : loiChu ?? undefined} onClick={() => void bo()}>{deNghi ? t('Gửi đề nghị bỏ') : t('Bỏ việc này')}</button>
+        <button type="button" className="btn btn-sm" onClick={dong} disabled={busy}>{t('Đóng')}</button>
+        <button type="button" className="btn btn-sm btn-primary" disabled={busy || !!loi} title={loi ?? undefined} onClick={() => void bo()}>{deNghi ? t('Gửi đề nghị bỏ') : t('Bỏ việc này')}</button>
       </span>
+      {hopHoi}
     </div>
   );
 }

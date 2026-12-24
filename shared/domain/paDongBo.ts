@@ -235,6 +235,28 @@ export function thanKetQuaTuan(pa: PaKetQua, tuan: string, nguoi: NguoiChon | nu
   };
 }
 
+/** Một bản của lần ghi Kết quả PA (đang lưu, hoặc vừa sửa) — phần quyết định "Hoàn tác được không". */
+type BanKetQua = { decision?: unknown; adjust?: unknown; newPlan?: unknown; miniTest?: unknown; deXuatPa?: unknown };
+/** Bản kèm việc ở nơi khác (Điều chỉnh, PA thay, Xin hỗ trợ, Mini Test, đề xuất PA) — gửi lại thân cũ không dựng lại đủ. */
+const kemHeQua = (x: BanKetQua): boolean => ['adjust', 'replace', 'ask_manager'].includes(String(x.decision))
+  || !!x.adjust || !!x.newPlan || !!x.miniTest || !!x.deXuatPa;
+/**
+ * Đợt 27 (K5): Hoàn tác một lần SỬA kết quả PA = gửi lại thân này (bản trước khi sửa) vào `POST /followups/:id/sua`.
+ * null = không trả lại được trọn vẹn (bản cũ hoặc mới kèm hệ quả, Case đổi trạng thái) → web không đưa nút.
+ */
+export function thanHoanTacSua(pa: PaKetQua, cu: BanKetQua & {
+  outcome: string; note: string; remainingIssue: string; decisionNote: string; observedOn: string; completedOn: string | null; soBuoi: number | null;
+  buoiDuKien?: number | null; buoi?: BuoiTutor[]; nguoiDay: { userId: number | null; ten: string } | null; ketThucVang?: boolean;
+}, moi: BanKetQua, caseDoi: boolean) {
+  if (caseDoi || kemHeQua(cu) || kemHeQua(moi)) return null;
+  return {
+    decision: cu.decision ?? undefined, outcome: cu.outcome, note: cu.note, observedOn: cu.observedOn, completedOn: cu.completedOn ?? undefined,
+    remainingIssue: cu.remainingIssue || undefined, decisionNote: cu.decisionNote || undefined, ...(cu.ketThucVang ? { ketThucVang: true } : {}),
+    ...thanKetQuaTuan(pa, String(cu.soBuoi ?? ''), nguoiCuaPa({ performerUserId: cu.nguoiDay?.userId, performer: cu.nguoiDay?.ten })),
+    ...(canBuoiTutor(pa) ? { buoiDuKien: cu.buoiDuKien ?? null, buoi: cu.buoi ?? [] } : {}),
+  };
+}
+
 // ------------------------------------------------------------------ form PA (web: FormPa — Thêm · Sửa · Thay · Xác nhận PA)
 
 /** Giá trị form PA. Số buổi giữ dạng chữ người gõ; Tên đề xuất chỉ với PA "Khác". */

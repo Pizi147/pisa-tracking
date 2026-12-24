@@ -1,7 +1,7 @@
 /**
  * PHÉP KIỂM VH-1b (N62, chủ SP 21/11 — giao việc tay vào hạng mục + Mô tả, máy chủ; `ke-hoach-pr.md` mục N62):
  *  · Head / CX tạo việc tay có hạng mục chính thống + lớp / HV liên quan; GV 403; hạng mục lạ / lớp / HV chi nhánh khác 400; web cũ (không hangMuc) như trước.
- *  · /my-work: việc tay có hạng mục nằm ĐÚNG mục / tab đó (`mucCuaViec`, `tabCuaViec`) kèm "{tên} giao"; việc con theo cha; không hạng mục → "Việc được giao".
+ *  · /my-work: việc tay có hạng mục nằm ĐÚNG mục / tab đó (`mucCuaViec`, `tabCuaViec`) kèm "{tên} giao"; việc con theo cha; không hạng mục → Vận hành › Khác (N427).
  *  · Sửa hạng mục (Head / CX; người phụ trách 403) · chuyển chi nhánh bỏ lớp cũ · bản lặp chép hạng mục + lớp.
  *  · Mô tả việc N58: người phụ trách / người giao / Head / CX sửa, người theo dõi chỉ đọc, 409 so-và-đổi, ≤ 500, lịch sử, id dùng lại không thừa hưởng.
  *  · migrate prHangMuc hai lần + tự lành.
@@ -114,7 +114,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     assert(e?.status === 409 && e?.details?.canXacNhan === true, `dừng hẳn việc cha còn việc con → hỏi: ${e?.status} ${JSON.stringify(e?.details)}`);
   }));
 
-  await checkAsync('VH1b-2 · /my-work: việc tay có hạng mục vào ĐÚNG mục / tab (kèm "{tên} giao"), việc con theo cha; không hạng mục → Việc được giao', () => thu(async () => {
+  await checkAsync('VH1b-2 · /my-work: việc tay có hạng mục vào ĐÚNG mục / tab (kèm "{tên} giao"), việc con theo cha; không hạng mục → Vận hành › Khác (N427)', () => thu(async () => {
     const v = tao(ql, { hangMuc: 'bao-ph', classId: lop, assigneeUserId: gvcn.userId, due: addDays(TODAY, 2) });
     const con = tao(ql, { parentTaskId: v.id, title: 'Con hạng mục', assigneeUserId: gvbm.userId });
     const k = tao(ql, { assigneeUserId: gvcn.userId });
@@ -126,7 +126,7 @@ export async function runPrHangMucTests(t: YThucTestKit) {
     const c = viecCua(gvbm, `mgmt:${con.id}`);
     assert(c && c.hangMuc === 'bao-ph', 'việc con theo hạng mục cha');
     const b = viecCua(gvcn, `mgmt:${k.id}`);
-    assert(b && !b.hangMuc && d.mucCuaViec(b) === 'giao' && d.tabCuaViec(b) === 'van-hanh', 'không hạng mục → Việc được giao');
+    assert(b && !b.hangMuc && d.mucCuaViec(b) === 'khac' && d.tabCuaViec(b) === 'van-hanh', 'không hạng mục → Vận hành › Khác (N427: bỏ mục "Việc được giao")');
     for (const [hm, tab] of [['mock', 'cham-diem'], ['mo-ta', 'case-hoc-thuat'], ['thi-that', 'ho-so']] as const) {
       const x = viecCua(gvcn, `mgmt:${tao(ql, { hangMuc: hm, assigneeUserId: gvcn.userId }).id}`);
       assert(d.mucCuaViec(x) === hm && d.tabCuaViec(x) === d.nhomViecCua(hm === 'mock' ? 'score' : hm === 'mo-ta' ? 'cause' : 'thi_that') && d.tabCuaViec(x) === tab, `${hm}: ${d.tabCuaViec(x)}`);

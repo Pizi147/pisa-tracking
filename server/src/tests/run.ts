@@ -92,7 +92,7 @@ const THOI_GIAN_MS: Record<string, number> = {
   prUiCongViec: 100, prUiLichTuan: 100, prLuatNxMt: 100, prUiHoSoGv: 100, prSuaChamLai: 100, prDiemTieuChi: 100, prUiChung: 100, prChonLop: 100,
   prKhoaLich: 100, prMoSuaLichTest: 100, r1LuuTiep: 100, r1SuaNho: 100, r1NoNho: 100, tenChiSo: 100, r1NoCu: 100, uiChartD: 100, prSvBaiLop2: 100, prTienDoLop: 100, prKhungNganXep: 100,
   prPilotViec: 100, pr6cPanelAp: 100, prHslMayChu: 100, prHslLt: 100, prLuotTenGv: 100, prLuotKhoiPhuc: 100, prQuyenLichMt: 100, prKhtGon: 100,
-  prSuaNhoQuyen: 100, prSuaNhoUi: 100, donMa: 100, prTabA11y: 100, prSuaLichLop: 100, prYtGon: 100, prYtBaoPh: 100, prYtDeXuat: 100, prHead: 100, prN70: 300, prMatChu: 100, prN239: 300,
+  prSuaNhoQuyen: 100, prSuaNhoUi: 100, donMa: 100, prTabA11y: 100, prSuaLichLop: 100, prYtGon: 100, prYtBaoPh: 100, prYtDeXuat: 100, prHead: 100, prN70: 300, prMatChu: 100, prN239: 300, hangMuc2: 900,
 };
 let quaTk = false;
 /** Gán khi nạp `dbGoc.ts` (sau seed) — bocTep đầu tiên gọi sau đó. */
@@ -10648,9 +10648,17 @@ await runPrDot25dTests({ check, assert, conn, TODAY, addDays } as any);
 /* Đợt 26 (N410): ghi vắng bằng dấu "-", một cách cho mọi lớp. */
 const { runDot26VangTests } = bocTep('dot26Vang', await import('./dot26Vang.tests.ts'));
 await runDot26VangTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 27 (N422, N432, N433, N434): gom sửa lỗi. */
+const { runPrDot27Tests } = bocTep('prDot27', await import('./prDot27.tests.ts'));
+await runPrDot27Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* N430: hạn việc của BPXL = Chủ nhật tuần giao việc; ô giờ để trống là 23:59. */
 const { runHanBpxlTests } = bocTep('hanBpxl', await import('./hanBpxl.tests.ts'));
 await runHanBpxlTests({ check, assert, conn, P } as any);
+/* N427: hạng mục công việc hai tầng, thêm tay ở Quản trị. */
+const { runHangMuc2Tests } = bocTep('hangMuc2', await import('./hangMuc2.tests.ts'));
+await runHangMuc2Tests({ checkAsync, assert, conn, TODAY, P, addDays } as any);
+const { runSoTruocTests } = bocTep('soTruoc', await import('./soTruoc.tests.ts'));
+await runSoTruocTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 const { runPrN434Tests } = bocTep('prN434', await import('./prN434.tests.ts'));
 await runPrN434Tests({ check, assert, conn, P, TODAY } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */

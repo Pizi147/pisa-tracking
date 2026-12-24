@@ -9,7 +9,8 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'attachment.add': 'Thêm bằng chứng', 'attachment.delete': 'Xoá bằng chứng',
   'attempt.absence_move': 'Dời lịch Test vì vắng', 'attempt.absence_move_undo': 'Huỷ quyết định dời lịch Test', 'attempt.absence_auto_move': 'Hệ thống tự dời do vắng lần 1', 'attempt.cancel': 'Huỷ cả lượt MT',
   'attempt.cancel_appointment': 'Huỷ lịch Test môn', 'attempt.doi_lop_tu_dong': 'Hệ thống chuyển bài sang lớp HV đang học',
-  'attempt.ve_lop_luc_thi': 'Hệ thống trả bài về lớp lúc thi', 'attempt.ve_lop_luc_thi_khoi_phuc': 'Khôi phục lớp của bài (bỏ trả về lớp lúc thi)', 'attempt.cancel_part': 'Huỷ phần còn lại của lượt',
+  'attempt.ve_lop_luc_thi': 'Hệ thống trả bài về lớp lúc thi', 'attempt.ve_lop_luc_thi_khoi_phuc': 'Khôi phục lớp của bài (bỏ trả về lớp lúc thi)',
+  'attempt.tra_lop_cu': 'Hệ thống trả bài nhập nhầm về lớp cũ', 'attempt.tra_lop_cu_hoan_tac': 'Hoàn tác trả bài về lớp cũ', 'attempt.cancel_part': 'Huỷ phần còn lại của lượt',
   'attempt.unschedule': 'Huỷ lịch lượt (bỏ tuần, giữ lượt)',
   'attempt.huy_vang': 'Huỷ kỹ năng (vắng 2 lần)',
   'attempt.huy_tay': 'Huỷ điểm',   // GD-11c: một tên với ⋯ "Huỷ điểm" (NHAP-DIEM-a) — dòng nhật ký cũ cũng đọc tên mới
@@ -74,8 +75,8 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'measure.remove_violation': 'Bỏ vi phạm khỏi PA',
   'mgmt_task.tu_xong': 'Xong việc con cuối, việc chính tự xong', 'mgmt_task.de_mo': 'Để mở việc chính', 'mgmt_task.hoan_tac_tu_xong': 'Hoàn tác việc chính tự xong',   // N295 ㉑
   'mgmt_task.create': 'Tạo công việc quản lý', 'mgmt_task.edit': 'Sửa công việc quản lý', 'mgmt_task.hoan_tac_giao': 'Hoàn tác đổi người phụ trách công việc', 'mgmt_task.xoa': 'Xoá công việc (Thùng rác)', 'mgmt_task.lap': 'Tạo việc lặp lại theo kỳ',
-  'mgmt_task.dung_lap': 'Dừng lặp công việc', 'mgmt_task.tiep_lap': 'Hoàn tác Dừng lặp', 'task_group.create': 'Tạo nhóm công việc', 'task_group.rename': 'Đổi tên nhóm công việc',
-  'task_group.hide': 'Ẩn nhóm công việc', 'task_group.show': 'Hiện nhóm công việc',   // VH-1
+  'mgmt_task.dung_lap': 'Dừng lặp công việc', 'mgmt_task.tiep_lap': 'Hoàn tác Dừng lặp', 'task_group.create': 'Thêm hạng mục', 'task_group.rename': 'Đổi tên hạng mục',
+  'task_group.hide': 'Ẩn hạng mục', 'task_group.show': 'Hiện hạng mục',   // VH-1, N427
   'mt.xuat_excel': 'Xuất Excel kết quả Test', 'ke_hoach.xuat_excel': 'Xuất Excel Kế hoạch Test', 'lich_thi.luu': 'Lưu kết luận lịch thi', 'hoc_vien.xuat_excel': 'Xuất Excel danh sách học viên', 'ke_hoach.xuat_diem': 'Xuất điểm Test',
   'regular.no_show': 'Báo vắng', 'regular.no_show_cleared': 'Bỏ báo vắng', 'regular.plan': 'Xếp lịch bài lớp thường',
   'request.approve': 'Duyệt yêu cầu', 'request.decline': 'Từ chối yêu cầu', 'request.answer': 'Trả lời Xin ý kiến', 'request.undo': 'Huỷ quyết định duyệt',

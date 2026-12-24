@@ -440,6 +440,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Công việc', vai: ['QL', 'QT', 'GVCN', 'CX'], url: '/mgmt-tasks' },   // VH-1 (N59): CX xem bảng Vận hành
   /* VH-1: hộp Nhóm công việc — một câu nhóm của phạm vi. */
   { trang: 'Công việc', vai: ['QL', 'QT', 'CX'], url: '/mgmt-tasks/nhom' },
+  { trang: 'Quản trị', vai: ['QT', 'QL'], url: '/mgmt-tasks/nhom?dem=1' },   // N427: Quản trị › Hạng mục (một câu đếm)
   /* VH-1b (N62): khối giao việc N58 (Phụ trách · Hạn · Theo dõi · Mô tả) — panel một việc. */
   { trang: 'Công việc · khối giao việc', vai: ['QL', 'QT', 'TVV'], url: '/giao-viec/bao_ph/{viecBaoPh}' },
   { trang: 'Công việc · khối giao việc Xử lý vi phạm (BAOPH-0)', vai: ['QL', 'QT'], url: '/giao-viec/xu_ly/{emXl}' },
@@ -520,6 +521,7 @@ export const DUONG_DO: MucDo[] = [
   /* PT-PANEL (PR-1, 05/11): panel BẢNG có điểm — chỉ khi MỞ; dòng lượt + điểm theo lô (`dongLuotDiemCua`). */
   { trang: 'Phân tích · panel bảng', vai: ['QL', 'QT'], url: '/phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=kn:listening' },
   { trang: 'Phân tích · panel bảng', vai: ['QL', 'QT'], url: '/phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=luot' },
+  { trang: 'Phân tích · panel bảng', vai: ['QL', 'QT'], url: '/phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=st-giu' },   // N426: hai lượt mỗi dòng, một lần gọi
   /* PT-LOP-THUONG (PR-2): panel bài lớp thường + Đạt Test GV lớp thường. */
   { trang: 'Phân tích · panel bảng', vai: ['QL', 'QT'], url: '/phan-tich/tong-hop/o?ct=thuong&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=luot' },
   { trang: 'Phân tích · panel bảng', vai: ['QL', 'QT'], url: '/phan-tich/giao-vien/o?cn={cn}&ct=thuong&gv={gv}&tu=2026-03-02&den=2026-09-14&cot=ket-qua' },
@@ -579,6 +581,7 @@ export const DUONG_DO: MucDo[] = [
   /* QTV2-HAN: tab Hạn mặc định — bản đang dùng (nhớ đệm) + 30 lần đổi; cột Nhật ký 8 dòng. */
   { trang: 'Quản trị', vai: ['QT', 'QL'], url: '/admin/cau-hinh/han' },
   { trang: 'Quản trị', vai: ['QT', 'QL'], url: '/admin/nhat-ky?muc=han&gioi-han=8' },
+  { trang: 'Quản trị', vai: ['QT', 'QL'], url: '/admin/nhat-ky?muc=hang-muc&gioi-han=8' },   // N427
   /* QTV2-BAND: tab Band & ngưỡng — hai khối (bản đang dùng nhớ đệm + 30 lần đổi) + cột Nhật ký mục Band 8 dòng. */
   { trang: 'Quản trị', vai: ['QT', 'QL'], url: '/admin/cau-hinh/ky-vong-ft' },
   { trang: 'Quản trị', vai: ['QT', 'QL'], url: '/admin/cau-hinh/nguong-thuong' },
@@ -737,6 +740,7 @@ export const TRAN: Record<string, number> = {
   'QL /phan-tich/tong-hop/o?ct=thuong&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=luot': 22, 'QT /phan-tich/tong-hop/o?ct=thuong&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=luot': 22, 'QL /phan-tich/giao-vien/o?cn=1&ct=thuong&gv=7&tu=2026-03-02&den=2026-09-14&cot=ket-qua': 22, 'QT /phan-tich/giao-vien/o?cn=1&ct=thuong&gv=7&tu=2026-03-02&den=2026-09-14&cot=ket-qua': 22,   // PT-LOP-THUONG: đo 12 · 12 · 13 · 13
   'QL /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=kn:listening': 22, 'QT /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=kn:listening': 22,   // PT-PANEL: đo 12
   'QL /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=luot': 21, 'QT /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=luot': 21,   // PT-PANEL: đo 11
+  'QL /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=st-giu': 22, 'QT /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=st-giu': 22,   // N426: đo 12
   'QL /phan-tich/bao-cao/o?ct=ft&branchId=1&kieu=tuan&tu=2026-03-02&den=2026-09-20&o=tien-bo:writing1:tang': 36, 'QT /phan-tich/bao-cao/o?ct=ft&branchId=1&kieu=tuan&tu=2026-03-02&den=2026-09-20&o=tien-bo:writing1:tang': 36,   // PT-PANEL: đo 28
   'QL /phan-tich/bao-cao/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-20&o=dat-mt': 28, 'QT /phan-tich/bao-cao/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-20&o=dat-mt': 28,   // PT-PANEL: đo 18
   'QL /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&tu=2026-03-02&den=2026-09-14&cot=tien-bo': 24, 'QT /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&tu=2026-03-02&den=2026-09-14&cot=tien-bo': 24,   // PT-PANEL: đo 15
@@ -749,6 +753,7 @@ export const TRAN: Record<string, number> = {
   'QT /admin/nhat-ky': 14, 'QL /admin/nhat-ky': 14, 'QT /admin/nhat-ky?muc=chi-nhanh': 14, 'QL /admin/nhat-ky?muc=chi-nhanh': 14, 'QT /admin/don-vi': 13, 'QL /admin/don-vi': 13, 'QT /admin/nhat-ky?muc=chi-nhanh&gioi-han=8': 13, 'QL /admin/nhat-ky?muc=chi-nhanh&gioi-han=8': 13,
   /* QTV2-HAN: Hạn mặc định — trần = max(đo+10, ⌈đo×1,3⌉). */
   'QT /admin/cau-hinh/han': 13, 'QL /admin/cau-hinh/han': 13, 'QT /admin/nhat-ky?muc=han&gioi-han=8': 13, 'QL /admin/nhat-ky?muc=han&gioi-han=8': 13,
+  'QT /admin/nhat-ky?muc=hang-muc&gioi-han=8': 13, 'QL /admin/nhat-ky?muc=hang-muc&gioi-han=8': 13,   // N427: đo 3
   /* QTV2-BAND — trần = max(đo+10, ⌈đo×1,3⌉). */
   'QT /admin/cau-hinh/ky-vong-ft': 13, 'QL /admin/cau-hinh/ky-vong-ft': 13, 'QT /admin/cau-hinh/nguong-thuong': 13, 'QL /admin/cau-hinh/nguong-thuong': 13,
   'QT /admin/nhat-ky?muc=band&gioi-han=8': 13, 'QL /admin/nhat-ky?muc=band&gioi-han=8': 13,
@@ -953,6 +958,7 @@ export const TRAN: Record<string, number> = {
   'QT /mgmt-tasks': 17,
   'CX /mgmt-tasks': 17,   // VH-1: đo 8 (main QL / QT 6: +1 người theo dõi, +1 nhóm)
   'QL /mgmt-tasks/nhom': 10, 'QT /mgmt-tasks/nhom': 10, 'CX /mgmt-tasks/nhom': 10,   // VH-1: đo 3
+  'QT /mgmt-tasks/nhom?dem=1': 11, 'QL /mgmt-tasks/nhom?dem=1': 11,   // N427: đo 4 (+1 câu đếm)
   'QL /giao-viec/xu_ly/{emXl}': 25, 'QT /giao-viec/xu_ly/{emXl}': 24,   // BAOPH-0 (4.6): đo 13 (trạng thái Ý thức của em + việc con) → đo + 10 · L61 (N158): cụm vi phạm + trả lại mở + Trao đổi với PH (Head trả lại được) đo 12 → 16
   'QL /giao-viec/bao_ph/{viecBaoPh}': 22, 'QT /giao-viec/bao_ph/{viecBaoPh}': 22, 'TVV /giao-viec/bao_ph/{viecBaoPh}': 22,   // N244: đo 22 (+1 câu ảnh Mô tả / Kết quả của việc — `tepCuaNhieu`, một câu cho cả khối, không theo số ô) · PR-16 ④ (N238): TVV đo 20 → 21 (+1 câu nội dung đã báo cùng lần — `noiDungDaBao`, một câu cho mọi em, chỉ khi việc đã xong) · PR ① (N173): TVV đo 19 → 20 (+1 câu người giữ vai — người theo dõi mặc định của việc con lẻ; QL · QT đo 21 · 20 trong trần) · VH-1b: đo 10 · 10 · 8 (+1 câu Mô tả); BAOPH-0: đo 11 (+1 câu việc con) · CV-M2b (N103): +1 câu (mô tả lập sẵn việc chính SOS đọc việc con theo vai — một câu, không theo số việc): đo 20 · 19 · 19
   'QL /attachments?ownerType=violation&ownerId={vp}': 13, 'QT /attachments?ownerType=violation&ownerId={vp}': 11, 'TVV /attachments?ownerType=violation&ownerId={vp}': 13,   // NHẸ HƠN PR-2b: đo 7 · 5 · 7 (tệp vi phạm khi mở dòng)
@@ -1628,6 +1634,7 @@ export const TRAN_DONG: Record<string, number> = {
   /* PT-PANEL (PR-1, 05/11): panel bảng có điểm — max(đo + 50, ⌈đo × 1,3⌉); phần thêm (lượt theo id + điểm) ≈ +4 dòng so panel cũ (đo dat-mt 911 → 915). */
   'QL /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=kn:listening': 1085, 'QT /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=kn:listening': 1893,
   'QL /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=luot': 1161, 'QT /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=luot': 2104,
+  'QL /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=st-giu': 1034, 'QT /phan-tich/tong-hop/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-14&khoa=tong&cot=st-giu': 1921,   // N426: đo 795 · 1477
   'QL /phan-tich/bao-cao/o?ct=ft&branchId=1&kieu=tuan&tu=2026-03-02&den=2026-09-20&o=tien-bo:writing1:tang': 2075, 'QT /phan-tich/bao-cao/o?ct=ft&branchId=1&kieu=tuan&tu=2026-03-02&den=2026-09-20&o=tien-bo:writing1:tang': 2075,
   'QL /phan-tich/bao-cao/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-20&o=dat-mt': 1566, 'QT /phan-tich/bao-cao/o?ct=ft&kieu=tuan&tu=2026-03-02&den=2026-09-20&o=dat-mt': 2885,
   'QL /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&tu=2026-03-02&den=2026-09-14&cot=tien-bo': 1091, 'QT /phan-tich/giao-vien/o?cn=1&ct=ft&gv=7&tu=2026-03-02&den=2026-09-14&cot=tien-bo': 1091,
@@ -2202,6 +2209,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /mgmt-tasks?hang=qua-han': 144,   // VH-1: đo 94 (main 42)
   'QT /mgmt-tasks?hang=qua-han': 172,   // VH-1: đo 122 (main 68)
   'QL /mgmt-tasks/nhom': 55, 'QT /mgmt-tasks/nhom': 55, 'CX /mgmt-tasks/nhom': 55,   // VH-1: hộp Nhóm — đo 5 (1 câu nhóm)
+  'QT /mgmt-tasks/nhom?dem=1': 60, 'QL /mgmt-tasks/nhom?dem=1': 60,   // N427: nhóm + một dòng mỗi hạng mục có việc
   'QL /giao-viec/xu_ly/{emXl}': 78, 'QT /giao-viec/xu_ly/{emXl}': 78,   // BAOPH-0 (4.6): đo 28 → đo + 50
   'QL /giao-viec/bao_ph/{viecBaoPh}': 58, 'QT /giao-viec/bao_ph/{viecBaoPh}': 58, 'TVV /giao-viec/bao_ph/{viecBaoPh}': 56,   // VH-1b: đo 8 · 8 · 6
   'QL /attachments?ownerType=violation&ownerId={vp}': 55, 'QT /attachments?ownerType=violation&ownerId={vp}': 53, 'TVV /attachments?ownerType=violation&ownerId={vp}': 55,   // NHẸ HƠN PR-2b: đo 5 · 3 · 5
@@ -2243,7 +2251,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /phan-tich/hieu-qua-pa?gv={gv}&tu=2026-08-31&den=2026-09-14': 166,   // đo 116
   'QT /phan-tich/hieu-qua-pa?gv={gv}&tu=2026-08-31&den=2026-09-14': 215,   // đo 165
   'QL /phan-tich/tong-hop?ct=ft': 819,   // đo 630
-  'QT /phan-tich/tong-hop?ct=ft': 1012,   // đo 778
+  'QT /phan-tich/tong-hop?ct=ft': 1296,   // N426: 1012 + 284 dòng thêm (đo 771 → 1055, một câu đọc MT liền trước)
   'QL /phan-tich/tong-hop?ct=thuong&theo=dot': 658,   // đo 506
   'QT /phan-tich/tong-hop?ct=thuong&theo=dot': 879,   // đo 676
   'GVCN /phan-tich/giao-vien?cn={cn}&ct=ft': 51,   // đo 1
@@ -2323,6 +2331,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /admin/cau-hinh/han': 51,   // đo 1
   'QT /admin/nhat-ky?muc=han&gioi-han=8': 51,   // đo 1
   'QL /admin/nhat-ky?muc=han&gioi-han=8': 51,   // đo 1
+  'QT /admin/nhat-ky?muc=hang-muc&gioi-han=8': 51, 'QL /admin/nhat-ky?muc=hang-muc&gioi-han=8': 51,   // N427: đo 1
   'QT /admin/cau-hinh/ky-vong-ft': 51,   // đo 1
   'QL /admin/cau-hinh/ky-vong-ft': 51,   // đo 1
   'QT /admin/cau-hinh/nguong-thuong': 51,   // đo 1

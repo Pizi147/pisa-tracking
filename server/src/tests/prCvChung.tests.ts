@@ -4,7 +4,7 @@
  *    GVCN (giữ việc chính) · Head đổi thẳng (N119 ③); Lead BPXL / Lead TVV đổi thẳng (N133); việc không thuộc SOS giữ như cũ.
  *  · Thi thật: hạn ở panel = hạn dòng Công việc (`hanKqThiThat`).
  *  · Tuyến trả lại vi phạm: người trả không phải "Bạn" ở bước GV sửa.
- *  · Khẩn lên đầu mục "Việc được giao" (`xepViecDuocGiao`) · chuông dùng tên tab Công việc ("Vận hành").
+ *  · Khẩn lên đầu mục của việc tay (N427: xếp như mọi mục, `soSanhDongViec`) · chuông dùng tên tab Công việc ("Vận hành").
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
 
@@ -117,14 +117,17 @@ export async function runPrCvChungTests(t: YThucTestKit) {
     assert(b2?.laToi === true, `GV ghi (người nhận) không thấy "Bạn": ${JSON.stringify(b2)}`);
   }));
 
-  check('CVC-6 · Khẩn lên đầu mục "Việc được giao" (trước nhóm Head sắp); chuông dùng tên tab "Vận hành"', () => {
-    const ds = [{ key: 'a', nhomViec: { id: 1, thuTu: 0 } }, { key: 'b', nhomViec: { id: 2, thuTu: 1 }, khan: true }, { key: 'c', nhomViec: null }, { key: 'd', nhomViec: { id: 1, thuTu: 0 } }];
-    assert(d.xepViecDuocGiao(ds).map((x: any) => x.key).join('') === 'badc', d.xepViecDuocGiao(ds).map((x: any) => x.key).join(''));
+  /* N427 (chủ SP 24/12): bỏ mục "Việc được giao" và cách xếp riêng theo nhóm Head sắp — việc tay nằm trong mục nhỏ của nó, xếp như mọi mục. */
+  check('CVC-6 · Khẩn lên đầu mục của việc tay; mỗi mục nhỏ một khối theo thứ tự Quản trị sắp, Khác cuối; chuông dùng tên tab "Vận hành"', () => {
+    const v = (key: string, o: any = {}) => ({ key, group: 'mgmt', urgency: 'normal', due: null, ...o });
+    const gt = { id: 1, ten: 'Giáo trình', thuTu: 0 };
+    const muc = d.chiaMucTab([v('d'), v('c', { khan: true }), v('b', { nhomViec: { id: 2, ten: 'Tutor', thuTu: 1 } }), v('a', { nhomViec: gt }), v('e', { nhomViec: gt, khan: true })]);
+    assert(muc.map((m: any) => `${m.label}:${m.items.map((x: any) => x.key).join('')}`).join(' ') === 'Giáo trình:ea Tutor:b Khác:cd', JSON.stringify(muc.map((m: any) => [m.label, m.items.map((x: any) => x.key)])));
     const tab = d.gomViecTheoTab([{ key: 'm', group: 'mgmt', urgency: 'normal', mine: true, studentId: null, con: null }] as any);
     assert(tab.length === 1 && tab[0].ten === d.nhanTabCv(tab[0].tab) && tab[0].ten !== 'Việc quản lý', JSON.stringify(tab.map((x: any) => x.ten)));
   });
 
-  check('CVC-7 · N135: mọi mục Khẩn → quá hạn → hạn sớm → cùng hạn theo lớp → HV (Chấm bài, Phối hợp SOS, Việc được giao)', () => {
+  check('CVC-7 · N135: mọi mục Khẩn → quá hạn → hạn sớm → cùng hạn theo lớp → HV (Chấm bài, Phối hợp SOS, việc tay)', () => {
     const k = (ds: any[]) => ds.map((x: any) => x.key).join(' ');
     /* Chấm bài · Mock Test (ảnh chủ SP 03/12): hạn 02/12 không được nằm giữa hai dòng 09/12 vì xếp theo lớp. */
     const cham = [{ key: 'a9', group: 'score', urgency: 'normal', due: '2026-12-09', classCode: 'CP FT 101' }, { key: 'b2', group: 'score', urgency: 'normal', due: '2026-12-02', classCode: 'CP FT 137' },
@@ -134,9 +137,8 @@ export async function runPrCvChungTests(t: YThucTestKit) {
     const sos = [{ key: 'x', urgency: 'normal', due: '2026-12-05', classCode: 'MB FT 101', studentName: 'Vũ An' }, { key: 'y', urgency: 'normal', due: '2026-12-05', classCode: 'MB FT 101', studentName: 'Lê Bình' },
       { key: 'z', urgency: 'normal', due: '2026-12-20', classCode: 'MB FT 105', khan: true }, { key: 'w', urgency: 'normal', due: null, classCode: 'MB FT 100' }];
     assert(k([...sos].sort(d.soSanhDongViec)) === 'z x y w', `Phối hợp SOS: ${k([...sos].sort(d.soSanhDongViec))}`);
-    /* Việc được giao: hạn trước nhóm Head sắp. */
-    const giao = [{ key: 'g1', due: '2026-12-10', urgency: 'normal', nhomViec: { id: 1, thuTu: 0 } }, { key: 'g2', due: '2026-12-03', urgency: 'normal', nhomViec: { id: 2, thuTu: 1 } },
-      { key: 'g3', due: '2026-12-03', urgency: 'normal', nhomViec: { id: 1, thuTu: 0 } }, { key: 'g4', due: '2026-12-20', urgency: 'normal', khan: true, nhomViec: null }];
-    assert(k(d.xepViecDuocGiao(giao)) === 'g4 g3 g2 g1', `Việc được giao: ${k(d.xepViecDuocGiao(giao))}`);
+    /* N427: việc tay trong một mục xếp như mọi mục (trước: hạn rồi nhóm Head sắp). */
+    const giao = [{ key: 'g1', due: '2026-12-10', urgency: 'normal' }, { key: 'g2', due: '2026-12-03', urgency: 'normal' }, { key: 'g4', due: '2026-12-20', urgency: 'normal', khan: true }].map((x) => ({ ...x, group: 'mgmt', nhomViec: { id: 1, ten: 'Giáo trình', thuTu: 0 } }));
+    assert(k(d.chiaMucTab(giao)[0].items) === 'g4 g2 g1', `việc tay: ${k(d.chiaMucTab(giao)[0].items)}`);
   });
 }

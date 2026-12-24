@@ -5,7 +5,7 @@
 import { t } from '../i18n/index.ts';
 import { nhomViecCua } from './tongQuan.ts';
 
-export type KieuBangLuot = 'luot' | 'tang-giam' | 'bai-thuong' | 'vi-pham' | 'pa' | 'thi-that' | 'viec';
+export type KieuBangLuot = 'luot' | 'tang-giam' | 'bai-thuong' | 'vi-pham' | 'pa' | 'thi-that' | 'viec' | 'so-truoc';
 export type KnLuot = 'l' | 'r' | 'w1' | 'w2' | 's';
 export type KqDiem = 'vuot' | 'bang' | 'duoi' | null;
 
@@ -19,6 +19,16 @@ export type DongLuotDiem = {
   /** N314: ô không điểm của kỹ năng phải học bị huỷ → mã lý do (`huy_vang`); web vẽ chip "Đã huỷ". */
   huyKn?: Partial<Record<KnLuot, number>>;
 };
+
+/** N426: MT liền trước của một lượt FT (`muc` 0 = Đạt, 1–3 = SOS) và mức của chính lượt (`mucSau`); điểm của lượt sau nằm ở `luotDiem`. */
+export type DongSoTruoc = { attemptId: number; mt: number; tuan: string; muc: number; mucSau: number; ovr: number | null };
+/** Nhóm trong danh sách "So với MT trước", theo thứ tự hiện. */
+export const NHOM_SO_TRUOC = { het: t('Hết SOS'), nhe: t('Nhẹ hơn'), tang: t('Vẫn SOS, tăng điểm'), chua: t('Vẫn SOS, chưa tăng'), dat: t('Vẫn đạt'), nang: t('Nặng hơn'), moi: t('Mới SOS') } as const;
+export type NhomSoTruoc = keyof typeof NHOM_SO_TRUOC;
+export const nhomSoTruoc = (s: DongSoTruoc, ovrSau: number | null): NhomSoTruoc =>
+  s.mucSau < s.muc ? (s.mucSau === 0 ? 'het' : 'nhe')
+    : s.mucSau > s.muc ? (s.muc === 0 ? 'moi' : 'nang')
+    : s.muc === 0 ? 'dat' : s.ovr !== null && (ovrSau ?? 0) > s.ovr ? 'tang' : 'chua';
 
 /** Ô Tăng / Giữ / Giảm: điểm MỘT kỹ năng lượt trước → lượt sau (cùng em), chênh, kỳ vọng của lượt sau. `kn` = nhãn ngắn ("W1"). */
 export type DongTangGiam = {

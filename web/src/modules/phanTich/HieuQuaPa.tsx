@@ -239,7 +239,7 @@ export function HieuQuaPa(props: PhamViPhanTich & { onData?: (d: HieuQuaPaKetQua
                     {/* PT-GON (M4): "bắt buộc · không so, không xếp hạng" từ dòng phụ đầu thẻ vào ⓘ. */}
                     <p className="m-0">{t('bắt buộc · không so, không xếp hạng')}</p>
                     {cachDoc}
-                    {props.ct === 'ft' && <p className="m-0">{t('Xếp theo mức SOS hiện tại của Case: Case trượt lại thì PA cũ hiện ở hàng mức mới.')}</p>}
+                    {props.ct === 'ft' && <p className="m-0">{t('Xếp theo mức SOS hiện tại của Case: Case chưa đạt tiếp thì PA cũ hiện ở hàng mức mới.')}</p>}
                   </>
                 )} />
               {dongQc.length === 0
