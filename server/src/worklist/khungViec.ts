@@ -39,7 +39,7 @@ const CN_LOP = (lop: string) => `(SELECT cl_.branch_id FROM classes cl_ WHERE cl
 export const CN_KHUNG = (loai: LoaiKhung, v: string): string =>
   loai === 'ban_giao_mon' ? CN_LOP(`${v}.lop_id`) : loai === 'ban_giao_gv' ? CN_LOP(`${v}.class_id`) : KHUNG_LOP.has(loai) ? CN_LOP(`${v}.id`) : CN_EM(SID_KHUNG[loai](v));
 
-export type GiaoKhung = { loai: LoaiKhung; id: number; pt: number | null; han: string | null; giaoTen: string | null; sid: number | null; lop: number | null; mon: string | null;
+export type GiaoKhung = { loai: LoaiKhung; id: number; pt: number | null; han: string | null; /** Lúc đặt `han` (dòng lịch sử hạn cuối). */ hanLuc: string | null; giaoTen: string | null; sid: number | null; lop: number | null; mon: string | null;
   /** Rà #2280 vòng 3: người được giao đã làm (dòng còn 'mo' — Hoàn tác ngắn) + trường đã lưu (Bổ sung hồ sơ). */ lamBoi: number | null; lamTruong: string[];
   /** PTA 28/11 (a): chi nhánh hiện tại của việc (Head / GĐCN theo dõi mặc định việc đã giao — tab Đang theo dõi). */ cn: number | null;
   /** PR ① (L01a): lớp đang học của em (việc về một em) — GVBM theo dõi mặc định; việc của lớp → []. */ lopEm: number[] };
@@ -55,19 +55,19 @@ const docGiao = (): { khung: Map<string, GiaoKhung>; sos: { luot: number; lop: n
     const ve = LOAI_KHUNG.map((l) => {
       const b = BANG_KHUNG[l];
       return `SELECT '${l}' AS loai, v.id AS id, CASE WHEN v.phu_trach_id IS NOT NULL AND ${CON_LAM('v.phu_trach_id')} THEN v.phu_trach_id END AS pt,
-          v.han_chon AS han, v.giao_boi, ${SID_KHUNG[l]('v')} AS sid, ${CN_KHUNG(l, 'v')} AS cn, ${l === 'ban_giao_mon' ? 'v.lop_id' : 'NULL'} AS lop, ${l === 'ban_giao_mon' ? 'v.mon' : 'NULL'} AS mon,
+          v.han_chon AS han, CASE WHEN v.han_chon IS NOT NULL THEN (SELECT MAX(h_.luc) FROM viec_han_lan h_ WHERE h_.loai = '${l}' AND h_.viec_id = v.id) END AS han_luc, v.giao_boi, ${SID_KHUNG[l]('v')} AS sid, ${CN_KHUNG(l, 'v')} AS cn, ${l === 'ban_giao_mon' ? 'v.lop_id' : 'NULL'} AS lop, ${l === 'ban_giao_mon' ? 'v.mon' : 'NULL'} AS mon,
           ${l === 'ban_giao_gv' ? 'NULL AS lam_boi, NULL AS lam_truong' : 'v.lam_boi AS lam_boi, v.lam_truong AS lam_truong'},
           ${KHUNG_LOP.has(l) ? 'NULL' : `(SELECT group_concat(e_.class_id) FROM enrollments e_ WHERE e_.student_id = ${SID_KHUNG[l]('v')} AND e_.status = 'active')`} AS lop_em
         FROM ${b} v WHERE v.trang_thai = 'mo' AND (v.phu_trach_id IS NOT NULL OR v.han_chon IS NOT NULL)`;
     });
     /* N287: việc chính SOS đang mở có người giao — cùng câu, không thêm câu nào ở Công việc. */
-    ve.push(`SELECT 'sos_cha', v.attempt_id, v.phu_trach_id, NULL, NULL, NULL, NULL, (SELECT a_.class_id FROM assessment_attempts a_ WHERE a_.id = v.attempt_id), NULL, NULL, NULL, NULL
+    ve.push(`SELECT 'sos_cha', v.attempt_id, v.phu_trach_id, NULL, NULL, NULL, NULL, NULL, (SELECT a_.class_id FROM assessment_attempts a_ WHERE a_.id = v.attempt_id), NULL, NULL, NULL, NULL
         FROM viec_sos_cha v WHERE v.xong_luc IS NULL AND v.phu_trach_id IS NOT NULL`);
     const sos: { luot: number; lop: number | null; pt: number }[] = [];
     const m = new Map<string, GiaoKhung>();
     for (const r of db().prepare(`SELECT x.*, g.full_name AS giao_ten FROM (${ve.join(' UNION ALL ')}) x LEFT JOIN users g ON g.id = x.giao_boi`).all() as any[]) {
       if (r.loai === 'sos_cha') { sos.push({ luot: r.id, lop: r.lop ?? null, pt: r.pt }); continue; }
-      const g: GiaoKhung = { loai: r.loai, id: r.id, pt: r.pt ?? null, han: r.han ?? null, giaoTen: r.pt ? r.giao_ten ?? null : null, sid: r.sid ?? null, lop: r.lop ?? null, mon: r.mon ?? null,
+      const g: GiaoKhung = { loai: r.loai, id: r.id, pt: r.pt ?? null, han: r.han ?? null, hanLuc: r.han_luc ?? null, giaoTen: r.pt ? r.giao_ten ?? null : null, sid: r.sid ?? null, lop: r.lop ?? null, mon: r.mon ?? null,
         lamBoi: r.pt && r.lam_boi === r.pt ? r.lam_boi : null, lamTruong: r.lam_truong ? JSON.parse(r.lam_truong) : [], cn: r.cn ?? null,
         lopEm: r.lop_em ? String(r.lop_em).split(',').map(Number) : [] };
       m.set(khoa(g.loai, g.id), g);
@@ -79,6 +79,11 @@ export const giaoKhung = (): Map<string, GiaoKhung> => docGiao().khung;
 /** N287: việc chính SOS đang mở giao cho `uid` (lượt + lớp của lượt). */
 export const sosGiaoCho = (uid: number): { luot: number; lop: number | null }[] => docGiao().sos.filter((s) => s.pt === uid);
 export const giaoCua = (loai: LoaiKhung, id: number | string): GiaoKhung | undefined => giaoKhung().get(khoa(loai, id));
+/** Q1 (N407): hạn đặt tay của việc Bàn giao một lớp chỉ cho các quyết định có trước lúc đặt; HV chuyển sau giữ hạn theo tuần chuyển của mình. */
+export const hanTayCho = (g: Pick<GiaoKhung, 'han' | 'hanLuc'> | undefined, lenhTaoLuc: string): string | null => (g?.han && !(g.hanLuc && lenhTaoLuc > g.hanLuc) ? g.han : null);
+/** Cùng luật `hanTayCho` ở SQL: `v` = dòng khung, `l` = quyết định chuyển lớp. */
+export const HAN_TAY_BG_SQL = (loai: 'ban_giao' | 'ban_giao_mon', v: string, l: string): string =>
+  `CASE WHEN ${l}.tao_luc > (SELECT MAX(h_.luc) FROM viec_han_lan h_ WHERE h_.loai = '${loai}' AND h_.viec_id = ${v}.id) THEN NULL ELSE ${v}.han_chon END`;
 /** Việc khung giao cho `uid` (còn hiệu lực) của các loại `loai`. */
 export const giaoChoNguoi = (uid: number, ...loai: LoaiKhung[]): GiaoKhung[] => [...new Set(giaoKhung().values())].filter((g) => g.pt === uid && loai.includes(g.loai));
 

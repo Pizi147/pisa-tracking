@@ -8433,9 +8433,8 @@ const prnLatestValid = (branchCode: string | null) => {
       `SELECT a.id, a.kind, a.lich_su, a.created_at, pr.week_end FROM assessment_attempts a LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
         WHERE a.student_id = ? AND a.status != 'cancelled'
           AND EXISTS (SELECT 1 FROM assessment_scores x WHERE x.attempt_id = a.id AND (x.band IS NOT NULL OR x.raw_score IS NOT NULL))
-          /* OV-11f (PT-3): HV có lộ trình FAST TRACK đang chạy — chỉ lượt của lộ trình đó (không rơi về Final lớp thường cũ). */
-          AND (NOT EXISTS (SELECT 1 FROM learning_cycles f WHERE f.student_id = a.student_id AND f.status = 'active' AND f.route IS NOT NULL)
-               OR a.cycle_id = (SELECT MAX(f.id) FROM learning_cycles f WHERE f.student_id = a.student_id AND f.status = 'active' AND f.route IS NOT NULL))
+          /* N424: chỉ lượt của lộ trình đang học (không có thì lộ trình gần nhất) — không rơi về Final lớp cũ. */
+          AND a.cycle_id = (SELECT f.id FROM learning_cycles f WHERE f.student_id = a.student_id ORDER BY f.status = 'active' DESC, f.seq DESC LIMIT 1)
         ORDER BY a.cycle_id DESC, a.attempt_no DESC, a.id DESC`,
     ).all(s.id) as any[])[0];
     if (!a) continue;
@@ -10630,8 +10629,14 @@ await runPrDot24bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, dm:
 /* Đợt 16a (N374): mỗi HV một dòng, link khoá gộp cũ, số đếm. */
 const { runPrDot16aTests } = bocTep('prDot16a', await import('./prDot16a.tests.ts'));
 await runPrDot16aTests({ check, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 25a (N405–N408): vi phạm, Case, điểm, số SOS. */
+const { runPrDot25aTests } = bocTep('prDot25a', await import('./prDot25a.tests.ts'));
+await runPrDot25aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 const { runPrDot25cTests } = bocTep('prDot25c', await import('./prDot25c.tests.ts'));
 await runPrDot25cTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays } as any);
+/* Đợt 25b (N405, N407): lớp, chuyển lớp, phân công, Cuối khoá. */
+const { runPrDot25bTests } = bocTep('prDot25b', await import('./prDot25b.tests.ts'));
+await runPrDot25bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 25d (N409): Công việc chung dòng "n HV" khi hiển thị. */
 const { runPrDot25dTests } = bocTep('prDot25d', await import('./prDot25d.tests.ts'));
 await runPrDot25dTests({ check, assert, conn, TODAY, addDays } as any);

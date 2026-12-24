@@ -37,7 +37,7 @@ export function HopLanDangDo({ lan, trangThai, muc, tick, onVao, onTaoMoi, onMoL
     try { await onVao([...chon]); } catch (e: any) { setLoi(e?.status ? e.message : t('Mất mạng, chưa đưa vào được.')); setBusy(false); }
   };
   const nutMoi = (
-    <button type="button" className={`btn nut-khoa-giay${du ? ' btn-primary' : ''}`} disabled={con > 0 || !n || busy} onClick={() => onTaoMoi([...chon])}>{t('Tạo lần mới')}{con > 0 ? ` (${con})` : ''}</button>
+    <button type="button" className={`btn nut-khoa-giay${du ? ' btn-primary' : ''}`} disabled={con > 0 || !n || busy} onClick={() => onTaoMoi([...chon])}>{t('Tạo lần mới')}{con > 0 ? ` · ${con}s` : ''}</button>
   );
   return (
     <Modal open onClose={() => { if (!busy) onDong(); }} title={du ? t('Cần tạo lần xử lý mới') : t('Đưa vào lần xử lý đang có?')} width="max-w-[520px]" z="z-[70]"

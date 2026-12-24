@@ -1,9 +1,9 @@
 import { db } from '../db.ts';
 import { badRequest, conflict, forbidden } from '../util.ts';
-import { PERMISSIONS } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, kyNangViPham, nhanNhomViPham, nhomViPham, tenMon } from '../../../shared/domain/index.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import { TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
-import { cachXoaCase, loadCase, quyenXoaPa } from '../cases/cases.ts';
+import { cachXoaCase, loadCase, quyenXoaKetQua, quyenXoaPa } from '../cases/cases.ts';
 import { EDIT_VIOLATION_MESSAGE, canEditViolation, canManageDiscipline, laLanLoTrinhCu, requireViewStudent } from '../yThuc/access.ts';
 import { GHI_CHU_KHOI_PHUC_XU_LY, khoiPhucXuLyHuy } from '../yThuc/tuyenQuaHan.ts';
 import { chotHanXuLy } from '../yThuc/trangThai.ts';
@@ -19,7 +19,7 @@ import { GIU_NGAY, docMucRac, khoiPhucMuc, kiemGoc, theTrongRac, type DuLieuRac,
 /**
  * Q-RL2a — quyền + đồng bộ khi KHÔI PHỤC một mục thùng rác. Quyền như thao tác GỐC, xét theo bản ghi cha HIỆN TẠI (đã so dấu nhận diện — `kiemGoc`):
  * Case / PA: người xoá thẳng được (N37 `cachXoaCase` / `quyenXoaPa` = 'ngay' — Case hệ thống, PA quy chế: chỉ QL); vi phạm: người ghi · GVCN · Quản lý
- * của học viên; tệp: quyền gỡ tệp của bản ghi chủ.
+ * của học viên · người xoá (N406 ②); tệp: quyền gỡ tệp của bản ghi chủ.
  * Danh sách "Đã xoá" (Quản trị) chỉ hiện mục người xem khôi phục được (Quản trị: mọi mục, kể cả đã khôi phục / hết hạn).
  */
 const BANG_CHINH: Record<MucRac['loai'], string> = { case: 'sos_cases', pa: 'case_interventions', ket_qua_pa: 'case_followups', vi_pham: 'violations', tep: 'attachments', hoc_vien: 'students', lop: 'classes',
@@ -55,10 +55,10 @@ function kiemQuyen(p: Principal, m: MucRac): void {
     const c = loadCase(dongGoc(m, 'case_interventions').case_id);   // Case HIỆN TẠI (đã so dấu — đúng Case lúc xoá)
     if (quyenXoaPa(p, dongGoc(m, 'case_interventions'), c) !== 'ngay') throw forbidden('Chỉ Head hoặc người xoá được PA này mới khôi phục được.');
   } else if (m.loai === 'ket_qua_pa') {
-    /* VIEC-SAU-LOGIC: như Xoá kết quả PA (`quyenXoaPa` = 'ngay') theo PA HIỆN TẠI; xoá lần GẦN NHẤT (PA đã về trước) mà PA đã ghi lần mới → không khôi phục (PA đã đi tiếp). */
+    /* VIEC-SAU-LOGIC: như Xoá kết quả PA (`quyenXoaKetQua` = 'ngay') theo PA HIỆN TẠI; xoá lần GẦN NHẤT (PA đã về trước) mà PA đã ghi lần mới → không khôi phục (PA đã đi tiếp). */
     const f = dongGoc(m, 'case_followups');
     const iv = db().prepare('SELECT * FROM case_interventions WHERE id = ?').get(f.intervention_id) as any;
-    if (quyenXoaPa(p, iv, loadCase(iv.case_id)) !== 'ngay') throw forbidden('Chỉ Head hoặc người xoá được kết quả PA này mới khôi phục được.');
+    if (quyenXoaKetQua(p, iv, loadCase(iv.case_id)) !== 'ngay') throw forbidden('Chỉ Head hoặc người xoá được kết quả PA này mới khôi phục được.');
     const paDaDao = duLieu(m).ban.some((b) => b.k === 'sua' && b.bang === 'case_interventions');   // lần xoá đã đưa PA về trước lần ghi
     /* So theo lúc ghi, không theo id: id đã xoá có thể được lần ghi mới dùng lại (không AUTOINCREMENT). */
     if (paDaDao && db().prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? AND created_at >= ? LIMIT 1').get(iv.id, m.xoa_luc)) {
@@ -76,7 +76,8 @@ function kiemQuyen(p: Principal, m: MucRac): void {
   } else if (m.loai === 'vi_pham') {
     const v = dongGoc(m, 'violations');
     requireViewStudent(p, v.student_id);
-    if (!canEditViolation(p, v)) throw forbidden(EDIT_VIOLATION_MESSAGE);
+    /* N406 ②: người xoá khôi phục được mục mình xoá, khi còn xem được HV. */
+    if (m.xoa_boi !== p.userId && !canEditViolation(p, v)) throw forbidden(EDIT_VIOLATION_MESSAGE);
   } else {
     const a = dongGoc(m, 'attachments');
     const q = ownerAccess(a.owner_type, a.owner_id);
@@ -143,10 +144,22 @@ export function danhSachRac(p: Principal, loaiVao?: MucRac['loai'] | readonly Mu
   return out;
 }
 
-/** GD-16: số trên tab "Đã xoá" của Lưu trữ — CÙNG tập `danhSachRac` → số tab = số dòng tab. RA-2511: Quản trị (thấy mọi mục) đếm bằng MỘT câu, không xét quyền từng mục. */
-export function demRac(p: Principal, loaiVao: MucRac['loai'] | readonly MucRac['loai'][]): { n: number } {
+/** N406 ②: vi phạm đã xoá của một HV mà người xem khôi phục được (dòng "Đã xoá" ở Lịch sử vi phạm) — cùng quyền với lúc bấm. Một câu + quyền từng mục (vài mục / HV). */
+export function viPhamDaXoa(p: Principal, studentId: number, loTrinh?: number | null) {
+  const ds = db().prepare(`SELECT t.*, u.full_name AS ten_xoa, c.programme_code AS ct FROM thung_rac t LEFT JOIN users u ON u.id = t.xoa_boi LEFT JOIN classes c ON c.id = t.class_id
+      WHERE t.loai = 'vi_pham' AND t.hoc_vien_id = ? AND t.khoi_phuc_luc IS NULL AND t.het_han_luc IS NULL AND t.xoa_luc >= ? ORDER BY t.id DESC`).all(studentId, mocRac()) as (MucRac & { ten_xoa: string | null; ct: string | null })[];
+  return ds.flatMap((m) => {
+    const v = dongGoc(m, 'violations');
+    if (!v || (loTrinh != null && v.cycle_id !== loTrinh) || !coQuyen(p, m)) return [];
+    return [{ thungRacId: m.id, ngay: v.occurred_on as string, nhom: nhanNhomViPham(nhomViPham(v)), categories: nhomViPham(v), mon: kyNangViPham(v).map((s) => tenMon(m.ct, s)).join(' · ') || null,
+      chiNhac: !!v.chi_nhac, xoaBoi: m.ten_xoa, xoaLuc: m.xoa_luc }];
+  });
+}
+
+/** GD-16: số trên tab "Đã xoá" của Lưu trữ — CÙNG tập `danhSachRac` → số tab = số dòng tab. RA-2511: Quản trị (thấy mọi mục) đếm bằng MỘT câu, không xét quyền từng mục. `branchId` như ô chi nhánh của tab (web lọc trên 300 mục đã tải). */
+export function demRac(p: Principal, loaiVao: MucRac['loai'] | readonly MucRac['loai'][], branchId?: number | null): { n: number } {
   const loai = typeof loaiVao === 'string' ? [loaiVao] : loaiVao;
-  if (!can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true })) return { n: danhSachRac(p, loai).length };
-  const n = (db().prepare(`SELECT COUNT(*) AS n FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')})`).get(mocRac(), ...loai) as { n: number }).n;
-  return { n: Math.min(n, TRAN_DS_RAC) };
+  if (!can(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true })) return { n: danhSachRac(p, loai).filter((m) => !branchId || m.chiNhanh?.id === branchId).length };
+  return db().prepare(`SELECT COUNT(*) AS n FROM (SELECT branch_id FROM thung_rac WHERE xoa_luc >= ? AND loai IN (${loai.map(() => '?').join(',')}) ORDER BY id DESC LIMIT ${TRAN_DS_RAC})${branchId ? ' WHERE branch_id = ?' : ''}`)
+    .get(mocRac(), ...loai, ...(branchId ? [branchId] : [])) as { n: number };
 }

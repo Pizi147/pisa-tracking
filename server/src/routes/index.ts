@@ -1653,7 +1653,9 @@ api.get('/students/:id/y-thuc', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = moXemCaCn(principalOf(req));
   const v = xuLySvc.yThucHocVien(p, pInt(req, 'id'), { phamVi: qStr(req, 'pham-vi') === 'tat-ca' ? 'tat-ca' : 'chuoi', loTrinh: qInt(req, 'lo-trinh') });
-  return { ...v, ...(v.chiXem ? {} : tuyenSvc.tuyenCuaEm(p, v.studentId)) };   // TUYEN-0: tuyến "đang chờ xử lý" (panel Xử lý) + chuỗi chấm mọi tuyến của em
+  /* N406 ②: chỉ hồ sơ HV (`tat-ca`) có Lịch sử vi phạm. Quyền theo người đăng nhập như lúc bấm Khôi phục. */
+  const daXoa = v.phamVi === 'tat-ca' ? khoiPhucRacSvc.viPhamDaXoa(principalOf(req), v.studentId, v.chiXem ? qInt(req, 'lo-trinh') : null) : [];
+  return { ...v, ...(daXoa.length ? { daXoa } : {}), ...(v.chiXem ? {} : tuyenSvc.tuyenCuaEm(p, v.studentId)) };   // TUYEN-0: tuyến "đang chờ xử lý" (panel Xử lý) + chuỗi chấm mọi tuyến của em
 }));
 
 /** Tab Ý thức của lớp — hai khung (M6): em theo nhóm + dòng thời gian cả lớp. Một request cho cả tab. */
@@ -2577,7 +2579,8 @@ api.get('/classes/:id/transition/lop-khac', requireAuth, wrap((req) => transitio
 api.get('/classes/:id/transition', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   lenhSvc.quetLenhDenHan();
-  return transitionSvc.transitionPlan(principalOf(req), pInt(req, 'id'));
+  const p = principalOf(req), id = pInt(req, 'id');
+  return { ...transitionSvc.transitionPlan(p, id), luotChot: hoanTacChuyenNgaySvc.luotChotGanNhat(p, id) };
 }));
 
 /**
@@ -3597,7 +3600,7 @@ const loaiRac = (v: string | undefined) => {
 };
 api.get('/thung-rac', requireAuth, wrap((req) => khoiPhucRacSvc.danhSachRac(principalOf(req), loaiRac(qStr(req, 'loai')))));
 /* GD-16: số tab "Đã xoá" ở Lưu trữ khi mở trang (danh sách chỉ nạp khi bấm tab). `loai` lạ → bỏ qua (null). */
-api.get('/thung-rac/dem', requireAuth, wrap((req) => khoiPhucRacSvc.demRac(principalOf(req), loaiRac(qStr(req, 'loai')) ?? ['hoc_vien'])));
+api.get('/thung-rac/dem', requireAuth, wrap((req) => khoiPhucRacSvc.demRac(principalOf(req), loaiRac(qStr(req, 'loai')) ?? ['hoc_vien'], qInt(req, 'branchId'))));
 api.post('/thung-rac/:id/khoi-phuc', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return khoiPhucRacSvc.khoiPhucRac(principalOf(req), pInt(req, 'id'));

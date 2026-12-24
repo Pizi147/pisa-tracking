@@ -30,7 +30,7 @@ import { DongXinYKien } from './DongXinYKien.tsx';
 import { DongBuoiTutor, tungBuoi } from './BuoiTutorO.tsx';
 import type { BuoiTutor, TheYeuCauDto } from '@shared/domain/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
-import { nhatKyPa, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
+import { nhatKyPa, ngayNgan, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { FormDoiPa, useDoiPa } from './DoiPa.tsx';
 import { BaoHoanTac, BaoHoanTacPa, CanLam, NUT_MO, NutChu, TruongDoc, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
@@ -43,7 +43,7 @@ import { HoanThanhCasePanel, ThemPaPanel } from './ThaoTacCase.tsx';
 import { ChonNhom } from '../fasttrack/NhanXet.tsx';
 import { OKhac } from '../../ui/OKhac.tsx';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
-import { BaoLuuCase, DaDoi, DaiDaXoa, GiaTriSua, LyDoChan, NutXoa, OGoTuLuu, gioLuu } from './TaiCho.tsx';
+import { BaoLuuCase, DaDoi, DaiDaXoa, GiaTriSua, LyDoChan, NutXoa, OGoTuLuu, XungDotCase, gioLuu, xungDotCase, type BanCaseMoi } from './TaiCho.tsx';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { ChuDich } from '../../ui/ChuDich.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
@@ -416,16 +416,16 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       {/* CV-3 (d4 · d4a): Case chưa có nguyên nhân, người sửa được → "Nhóm nguyên nhân *" + hàng chip trần (không nút "Chưa có", không hộp lồng); đã có → ô một hàng. */}
       {!primary && suaCase && !s ? <>
         <p className="cs-nhan">{t('Nhóm nguyên nhân')}<span aria-hidden className="text-bad"> *</span></p>
-        <NguyenNhan data={data} sua tran nhap={{ v: nhomNhap, dat: setNhomNhap }} onDoi={nhan} />
+        <NguyenNhan data={data} sua tran nhap={{ v: nhomNhap, dat: setNhomNhap }} onDoi={nhan} reload={reload} />
       </> : (
         <div className="cs-hop">
           <span className="cs-hop-nhan">{t('Nguyên nhân')}</span>
-          <span className="cs-hop-gt"><NguyenNhan data={data} sua={suaCase && !s} nhap={!primary ? { v: nhomNhap, dat: setNhomNhap } : null} onDoi={nhan} /></span>
+          <span className="cs-hop-gt"><NguyenNhan data={data} sua={suaCase && !s} nhap={!primary ? { v: nhomNhap, dat: setNhomNhap } : null} onDoi={nhan} reload={reload} /></span>
         </div>
       )}
       <p className="cs-nhan">{t('Mô tả')}{!moTaXong && (suaCase || !!s) && <span aria-hidden className="text-bad"> *</span>}</p>
       <div className="cs-mo-ta">
-        <MoTaCase data={data} sua={suaCase || !!s} viec={nhanViec} tuMo={dichMo?.loai === 'mo-ta' || (dichMo === null && viecMoTa)} nhomNhap={nhomNhap} onDoi={nhan} onXong={lamMoi}
+        <MoTaCase data={data} sua={suaCase || !!s} viec={nhanViec} tuMo={dichMo?.loai === 'mo-ta' || (dichMo === null && viecMoTa)} nhomNhap={nhomNhap} onDoi={nhan} reload={reload} onXong={lamMoi}
           tep={(bc.data?.rows ?? []) as TepO[]} onDoiTep={bc.reload} />
         {/* GD-4b Q13: việc Mô tả Case (Case MT chưa có mô tả) — dòng quy chế ngay dưới ô (ô tự lưu, không hàng nút). */}
         {primary?.observation && primary.moTaTuMt && <span className="nguon basis-full">{t('theo nhận xét {mt}', { mt: primary.moTaTuMt })}</span>}
@@ -615,6 +615,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       )}
       {dauKhoi && !dauKhoi.an && dauKhoi.sau}
       {/* CV-3 (N106): MỘT mạch ① Case → ② Phương án · n → ③ Kết luận — vòng số / ✓ theo chặng (`data-tt`). */}
+      {data.yeuCauCase && !vw.canApprove && <div className="muc"><ChoHead chu={t('Chờ Head duyệt không theo dõi')} yc={data.yeuCauCase} onXong={lamMoi} /></div>}
       <div className="cs-mach">
         {caseMuc}
         {(dsPa.length > 0 || themPaDuoc || !choXacNhan || boTroXn) && paMuc}
@@ -703,7 +704,7 @@ function PhuTrach({ data, toi, onDoi, reload }: { data: CaseDetail; toi: number 
  * Nguyên nhân (v16 n1): thẻ nhóm (chính trước); người sửa được Case bấm → chọn nhóm ngay dưới (thứ tự chọn — 1 = chính), lưu khi chọn; "Khác" (Case không phải MT)
  * mở ô Ghi rõ. Case MT chưa có mô tả: nhóm giữ tạm, lưu CÙNG mô tả (`nhap`).
  */
-function NguyenNhan({ data, sua, nhap, onDoi, tran = false }: { data: CaseDetail; sua: boolean; nhap: { v: string[]; dat: (v: string[]) => void } | null; onDoi: (d: CaseDetail) => void;
+function NguyenNhan({ data, sua, nhap, onDoi, reload, tran = false }: { data: CaseDetail; sua: boolean; nhap: { v: string[]; dat: (v: string[]) => void } | null; onDoi: (d: CaseDetail) => void; reload: () => void;
   /** CV-3 (d4): chưa có nhóm — chỉ hàng chip (chọn là lưu / giữ cùng Mô tả), không nút mở, không hộp. */ tran?: boolean }) {
   const bao = useContext(BaoLuuCase);
   const goc = [...data.issues.filter((i) => i.role === 'primary'), ...data.issues.filter((i) => i.role === 'secondary')];
@@ -715,15 +716,17 @@ function NguyenNhan({ data, sua, nhap, onDoi, tran = false }: { data: CaseDetail
   const [loi, setLoi] = useState<string | null>(null);
   const laMt = !!data.sos?.laMt;
   const canGhiRo = !laMt && !nhap && !!v[0] && laKhac(v[0]);
-  const luu = async (nhom: string[], ro: string) => {
+  const [khac, setKhac] = useState<BanCaseMoi | null>(null);
+  const luu = async (nhom: string[], ro: string, luc?: string) => {
     if (nhap) { nhap.dat(nhom); return; }
     if (!nhom.length || (!laMt && laKhac(nhom[0]) && ro.trim().length < KHAC_TOI_THIEU)) return;
     setLoi(null); bao({ tt: 'dang' });
     try {
-      const d = await api.patch<CaseDetail>(`/cases/${data.id}`, { luc: data.capNhatLuc, nhom, ...(!laMt && laKhac(nhom[0]) ? { observation: ro.trim() } : {}) });
-      bao({ tt: 'da', luc: gioLuu() }); onDoi(d);
-    } catch (e: any) { bao({ tt: 'loi' }); setLoi(e?.message ?? t('Không lưu được')); }
+      const d = await api.patch<CaseDetail>(`/cases/${data.id}`, { luc: luc ?? data.capNhatLuc, nhom, ...(!laMt && laKhac(nhom[0]) ? { observation: ro.trim() } : {}) });
+      setKhac(null); bao({ tt: 'da', luc: gioLuu() }); onDoi(d);
+    } catch (e: any) { const x = xungDotCase(e); setKhac(x); bao({ tt: 'loi' }); if (!x) setLoi(e?.message ?? t('Không lưu được')); }
   };
+  const hopKhac = khac && <XungDotCase ban={khac} onDe={() => void luu(v, ghiRo, khac.luc)} onLay={() => { setV(khac.nhom.map((x) => x.code)); setGhiRo(khac.moTa ?? ''); setKhac(null); reload(); }} />;
   const nhanCua = (code: string) => issuesForTopic(data.topic ?? '', data.chuongTrinh ?? null).find((i) => i.code === code)?.label ?? code;
   const hien = nhap ? nhap.v.map((c) => ({ code: c, label: nhanCua(c) })) : goc.map((x) => ({ code: x.code, label: x.label }));
   if (tran) return (
@@ -732,6 +735,7 @@ function NguyenNhan({ data, sua, nhap, onDoi, tran = false }: { data: CaseDetail
       <OKhac hien={canGhiRo} value={ghiRo} onChange={setGhiRo} goiY={t('Ví dụ: Chưa quen dạng bài mới')} onBlur={() => void luu(v, ghiRo)} />
       {canGhiRo && ghiRo.trim().length < KHAC_TOI_THIEU && <span className="text-[13px] text-soon">{t('Ghi rõ ít nhất {n} ký tự để lưu', { n: KHAC_TOI_THIEU })}</span>}
       {nhap && nhap.v.length > 0 && <span className="text-[13px] text-faint">{t('lưu cùng Mô tả')}</span>}
+      {hopKhac}
       {loi && <span role="alert" className="text-[13px] text-bad">⚠ {loi}</span>}
     </div>
   );
@@ -751,6 +755,7 @@ function NguyenNhan({ data, sua, nhap, onDoi, tran = false }: { data: CaseDetail
           <ChonNhom skill={data.topic ?? ''} ct={data.chuongTrinh ?? null} value={v} onChange={(x) => { setV(x); if (!(!laMt && x[0] && laKhac(x[0]))) void luu(x, ghiRo); }} />
           <OKhac hien={canGhiRo} value={ghiRo} onChange={setGhiRo} goiY={t('Ví dụ: Chưa quen dạng bài mới')} onBlur={() => void luu(v, ghiRo)} />
           {canGhiRo && ghiRo.trim().length < KHAC_TOI_THIEU && <span className="text-[13px] text-soon">{t('Ghi rõ ít nhất {n} ký tự để lưu', { n: KHAC_TOI_THIEU })}</span>}
+          {hopKhac}
           {loi && <span role="alert" className="text-[13px] text-bad">⚠ {loi}</span>}
           <span className="flex justify-end"><button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => { if (canGhiRo) void luu(v, ghiRo); setMoHop(false); }}>{t('Xong')}</button></span>
         </div></div>
@@ -764,8 +769,8 @@ function NguyenNhan({ data, sua, nhap, onDoi, tran = false }: { data: CaseDetail
  * (bút) → ô gõ tự lưu 15–300 / MT ≥ 10 (N35). Case MT: mô tả = quan sát của nhóm chính; Case khác: tóm tắt Case. S chấm chéo (N8 ③): nhận xét chấm chéo ngay dưới —
  * "Dùng nhận xét này" (1 bấm) hoặc gõ mô tả của mình (= Xác nhận Case, cách "viết").
  */
-function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong, tep, onDoiTep }: {
-  data: CaseDetail; sua: boolean; viec: ReactNode; tuMo: boolean; nhomNhap: string[]; onDoi: (d: CaseDetail) => void; onXong: () => void;
+function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, reload, onXong, tep, onDoiTep }: {
+  data: CaseDetail; reload: () => void; sua: boolean; viec: ReactNode; tuMo: boolean; nhomNhap: string[]; onDoi: (d: CaseDetail) => void; onXong: () => void;
   /** N244 ④ (PR-39): tệp của Case (cùng lần đọc Bằng chứng — không request thêm) → hàng ảnh của ô Mô tả. */ tep: readonly TepO[]; onDoiTep: () => void;
 }) {
   const anh = useAnhO({ ownerType: 'sos_case', ownerId: data.id, khoi: 'mo_ta', tenO: t('Mô tả'), tep, onDoi: onDoiTep });
@@ -791,11 +796,11 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong, tep, onDoiTe
   /* N272 a2: hẹn giờ tự lưu của ô giữ `luu` cũ — đọc nhóm MỚI NHẤT qua ref; chọn thêm nhóm trong lúc đang gửi → gửi tiếp trước khi báo "Đã lưu". */
   const nhomRef = useRef(nhomNhap);
   nhomRef.current = nhomNhap;
-  const luu = async (x: string) => {
+  const luu = async (x: string, luc?: string) => {
     const nhom = nhomRef.current;
     /* Case không phải MT, nhóm "Khác": chữ Ghi rõ = chính mô tả. */
     const kem = (n: string[]) => (chinh ? {} : { nhom: n, ...(!laMt && laKhac(n[0]) ? { observation: x } : {}) });
-    const body = { luc: data.capNhatLuc, ...(laMt ? { observation: x } : { summary: x }), ...kem(nhom) };
+    const body = { luc: luc ?? data.capNhatLuc, ...(laMt ? { observation: x } : { summary: x }), ...kem(nhom) };
     let d = await api.patch<CaseDetail>(`/cases/${data.id}`, body);
     if (!chinh && nhomRef.current.join() !== nhom.join() && nhomRef.current.length) d = await api.patch<CaseDetail>(`/cases/${data.id}`, { luc: d.capNhatLuc, ...kem(nhomRef.current) });
     onDoi(d);
@@ -818,7 +823,7 @@ function MoTaCase({ data, sua, viec, tuMo, nhomNhap, onDoi, onXong, tep, onDoiTe
     </div>
   ) : go ? (
     <OGoTuLuu dau={chu} toiThieu={toiThieu} nhan={t('Mô tả')} placeholder={t('HV vướng gì ở {kn}? Gõ ở đây', { kn: data.categoryLabel ?? '' })}
-      chan={!chinh && !s && !nhomNhap.length ? t('Chọn Nguyên nhân ở trên để lưu') : null} goiY={viec} anh={anh} luu={luu} onDong={() => setGo(false)} />
+      chan={!chinh && !s && !nhomNhap.length ? t('Chọn Nguyên nhân ở trên để lưu') : null} goiY={viec} anh={anh} luu={luu} onLayMoi={reload} onDong={() => setGo(false)} />
   ) : chu && !s ? (
     sua ? <GiaTriSua kieu="chu" nhan={t('Sửa mô tả')} onClick={() => setGo(true)}><ChuDich chu={chu} nguon={laMt && chinh ? { bang: 'case_issues', id: chinh.id, cot: 'observation' } : { bang: 'sos_cases', id: data.id, cot: 'summary' }} /></GiaTriSua>
       : <MoTaGon dai={chu.length > 180}><ChuDich chu={chu} nguon={laMt && chinh ? { bang: 'case_issues', id: chinh.id, cot: 'observation' } : { bang: 'sos_cases', id: data.id, cot: 'summary' }} /></MoTaGon>
@@ -953,11 +958,21 @@ function RutLai({ id, onXong }: { id: number; onXong: () => void }) {
   return <>{loi && <span role="alert" className="text-[13px] text-bad">⚠ {loi}</span>}<button type="button" className="link-nho" disabled={busy} onClick={() => void rut()}>{busy ? t('Đang lưu…') : t('Rút lại')}</button></>;
 }
 
-/** "Xoá kết quả" (v16 d2 · n5) — cờ máy chủ `f.xoa`: 'ngay' vào Thùng rác + toast Hoàn tác; 'xin' (PA quy chế) gửi QL duyệt. Bị chặn → câu máy chủ. */
-function NutXoaKetQua({ f, onXong }: { f: { id: number; xoa: 'ngay' | 'xin' | null }; onXong: () => void }) {
+/** N408 ②: đã gửi Head, chờ duyệt — cùng khuôn dòng "Chờ Head duyệt xoá PA"; người gửi rút được. */
+function ChoHead({ chu, yc, onXong }: { chu: string; yc: TheYeuCauDto; onXong: () => void }) {
+  const toi = useSession().session?.user?.id ?? null;
+  return (
+    <div className="cho-xoa w-full"><span><b>{chu}</b> · {t('gửi {ngay}', { ngay: ngayNgan(yc.taoLuc) })}</span>
+      {yc.nguoiXinId === toi && <span className="phai"><RutLai id={yc.id} onXong={onXong} /></span>}</div>
+  );
+}
+
+/** "Xoá kết quả" (v16 d2 · n5) — cờ máy chủ `f.xoa`: 'ngay' vào Thùng rác + toast Hoàn tác; 'xin' (PA quy chế, không phụ trách Case — N420) gửi QL duyệt; đang chờ: dòng trạng thái, người xoá thẳng được vẫn có nút. Bị chặn → câu máy chủ. */
+function NutXoaKetQua({ f, onXong }: { f: { id: number; xoa: 'ngay' | 'xin' | null; theXoa?: TheYeuCauDto | null }; onXong: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  if (!f.xoa) return null;
+  const cho = f.theXoa && <ChoHead chu={t('Chờ Head duyệt xoá kết quả')} yc={f.theXoa} onXong={onXong} />;
+  if (!f.xoa || (cho && f.xoa === 'xin')) return cho || null;
   const lamMoi = () => { invalidate('/cases'); invalidate('/students'); invalidate('/my-work'); invalidate('/yeu-cau'); invalidate('/tong-quan'); onXong(); };
   const xoa = async () => {
     setBusy(true);
@@ -968,7 +983,8 @@ function NutXoaKetQua({ f, onXong }: { f: { id: number; xoa: 'ngay' | 'xin' | nu
       else hoanTacXoa(toast, r?.thungRacId, t('Đã xoá kết quả PA'), lamMoi);
     } catch (e: any) { toast.push('error', e?.message ?? t('Không xoá được')); } finally { setBusy(false); }
   };
-  return <NutXoa busy={busy} onClick={() => void xoa()}>{f.xoa === 'xin' ? t('Đề nghị Head xoá kết quả') : t('Xoá kết quả')}</NutXoa>;
+  const nut = <NutXoa busy={busy} onClick={() => void xoa()}>{f.xoa === 'xin' ? t('Đề nghị Head xoá kết quả') : t('Xoá kết quả')}</NutXoa>;
+  return cho ? <span className="flex flex-col items-start gap-2">{cho}{nut}</span> : nut;
 }
 
 /** U02 dòng 7 (N35, `00` 21 "Mô tả dài"): mô tả = đoạn trích vạch trái (`.trich`); dài ≤ 3 dòng + "Xem đầy đủ" tại chỗ — không cắt dữ liệu lưu; nút Dịch nằm trong chữ (ChuDich) như cũ. */

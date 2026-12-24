@@ -246,11 +246,12 @@ export async function runPrS3CauConTests(t: any) {
       for (const r of all(
         /* PANEL-MC: `lop_nguong_dat` — câu mới mang thêm ngưỡng lớp (cột của `classes` đã nối), câu cũ dựng lại cùng cột để so. */
         /* N201: câu mới bỏ 9 cột chỉ màn chi tiết lượt đọc — câu cũ dựng lại cùng tập cột để so. */
-        `SELECT a.id, a.cycle_id, a.student_id, a.attempt_no, a.kind, a.class_id, a.planned_period_id, a.status, a.target_at_attempt, a.deadline_override,
+        `SELECT a.id, a.cycle_id, a.student_id, a.attempt_no, a.kind, a.class_id, a.planned_period_id, a.status,
+                COALESCE(a.target_at_attempt, (SELECT cy.target_score FROM learning_cycles cy WHERE cy.id = a.cycle_id)) AS target_at_attempt,   /* N408 ①: dựng lại để so */ a.deadline_override,
                 a.created_at, a.lich_su, a.kck_at_attempt, a.o_cho_tu, a.route_at_attempt, a.bo_mon, c.programme_code, c.nguong_dat AS lop_nguong_dat, pr.week_start AS period_start, pr.week_end AS period_end, pr.code AS period_code,   /* TD-HVL-2: cột mới (cùng phép nối), dựng lại để so */
                 (SELECT cy.route FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS route, (SELECT cy.khong_cam_ket FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS cy_kck,
                 (SELECT cy.programme_code FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS cy_programme_code,   /* LECH-KHONG-LOP: cột mới, dựng lại để so */
-                (SELECT cy2.id FROM learning_cycles cy2 WHERE cy2.student_id = a.student_id AND cy2.status = 'active' AND cy2.route IS NOT NULL ORDER BY cy2.id DESC LIMIT 1) AS cy_ft_dang_chay,
+                (SELECT cy2.id FROM learning_cycles cy2 WHERE cy2.student_id = a.student_id ORDER BY cy2.status = 'active' DESC, cy2.seq DESC LIMIT 1) AS cy_dang_hoc,
                 ${CO_DIEM_SQL('a')} AS _co_diem
            FROM assessment_attempts a LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
           WHERE a.student_id IN (${ids.map(() => '?').join(',')}) AND a.status != 'cancelled'`, ...ids)) {
@@ -273,16 +274,16 @@ export async function runPrS3CauConTests(t: any) {
       if (JSON.stringify([...moi.keys()]) !== JSON.stringify([...cu.keys()])) sai.push(`thứ tự HV (${tap.length})`);
       for (const [sid, ds] of cu) if (theoId(ds) !== theoId(moi.get(sid) ?? [])) sai.push(`HV ${sid}`);
     }
-    const ft = [...luotCu(ids).values()].flat().filter((r) => r.cy_ft_dang_chay).length;
-    return { sai, ft };
+    const cu = [...luotCu(ids).values()].flat().filter((r) => r.cycle_id !== r.cy_dang_hoc).length;
+    return { sai, cu };
   };
-  check('S3-d · attemptsNewestFirst: lộ trình nối + lộ trình FT một lần mỗi HV = câu con theo từng lượt cũ — mọi HV, nhiều tập / thứ tự (+ hai lộ trình FT đang chạy, lộ trình hết FT / đóng)', () => {
+  check('S3-d · attemptsNewestFirst: lộ trình nối + lộ trình đang học một lần mỗi HV = câu con theo từng lượt cũ — mọi HV, nhiều tập / thứ tự (+ hai lộ trình FT đang chạy, lộ trình hết FT / đóng)', () => {
     const r1 = soLuot();
-    assert(!r1.sai.length && r1.ft > 20, `DB kiểm: lượt có lộ trình FT ${r1.ft} · lệch ${r1.sai.slice(0, 4).join(' | ')}`);
+    assert(!r1.sai.length && r1.cu > 20, `DB kiểm: lượt của lộ trình cũ ${r1.cu} · lệch ${r1.sai.slice(0, 4).join(' | ')}`);
     giaoDich(() => {
       conn.prepare(`UPDATE learning_cycles SET route = NULL WHERE id IN (SELECT id FROM learning_cycles WHERE route IS NOT NULL ORDER BY id LIMIT 3)`).run();
       conn.prepare(`UPDATE learning_cycles SET status = 'completed' WHERE id IN (SELECT id FROM learning_cycles WHERE status = 'active' AND route IS NOT NULL ORDER BY id DESC LIMIT 3)`).run();
-      /* Em có lộ trình cũ đã đóng → mở lại cùng lúc với lộ trình đang chạy (nếu ràng buộc cho phép): phải chọn id lớn nhất. */
+      /* Em có lộ trình cũ đã đóng → mở lại cùng lúc với lộ trình đang chạy (nếu ràng buộc cho phép): phải chọn thứ tự lớn nhất. */
       try {
         conn.prepare(`UPDATE learning_cycles SET status = 'active', route = COALESCE(route, 'A') WHERE id IN (SELECT o.id FROM learning_cycles o
           WHERE o.status != 'active' AND EXISTS (SELECT 1 FROM learning_cycles n WHERE n.student_id = o.student_id AND n.status = 'active' AND n.id > o.id) ORDER BY o.id LIMIT 3)`).run();

@@ -263,7 +263,7 @@ function OYThuc({ h, g, lop, onXuLy }: { h: HvGon; g: HangHv; lop: LopGon | unde
       <dl className="hop-dl">
         <dt>{t('Cần làm')}</dt>
         <dd>{!cl ? '—' : (cl.han ?? null) ? <ChipHan loai="xu-ly-vi-pham" han={cl.han!} /> : t('Bắt buộc xử lý')}</dd>
-        <dt>{t('Vi phạm chờ')}</dt><dd className="tabular-nums">{y.viPhamCho}</dd>
+        {y.viPhamCho > 0 && <><dt>{t('Vi phạm chờ')}</dt><dd className="tabular-nums">{y.viPhamCho}</dd></>}
         <dt>{t('Mốc')}</dt><dd>{chip}</dd>
         <dt>{t('Lần này')}</dt><dd>{bacDu(dich(y.lanNay))}</dd>
         {y.baoPh && <><dt>{t('Trao đổi với PH')}</dt><dd>{t('lần {lan}', { lan: bacDu(dich(y.baoPh.lan)) })} <span className={`vh ${y.baoPh.xong ? 'vh-xong' : 'vh-chua'}`}>

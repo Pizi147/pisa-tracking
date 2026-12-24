@@ -38,6 +38,8 @@ export type AttemptEval = {
   studentId: number;
   kind: string;
   weekStart: string | null;
+  /** Tuần thi muộn nhất của các kỹ năng ĐANG dưới kỳ vọng (cột "Từ" Đang SOS) — `weekStart` là tuần hoàn tất cả bài, kỹ năng dời kéo nó sang tương lai. */
+  tuanSos?: string;
   attemptNo: number;
   /** Đủ điểm mọi kỹ năng bắt buộc. */
   complete: boolean;
@@ -161,32 +163,34 @@ export function attemptsNewestFirst(studentIds: number[]): Map<number, any[]> {
 /** Cột của câu dưới, đúng thứ tự (`docGoi`) — thêm cột vào câu thì thêm vào đây. */
 const COT_LUOT_HV = ['id', 'cycle_id', 'student_id', 'attempt_no', 'kind', 'class_id', 'planned_period_id', 'status', 'target_at_attempt', 'deadline_override',
   'created_at', 'lich_su', 'kck_at_attempt', 'o_cho_tu', 'route_at_attempt', 'bo_mon', 'programme_code', 'lop_nguong_dat', 'period_start', 'period_end', 'period_code',
-  'route', 'cy_kck', 'cy_programme_code', 'cy_ft_dang_chay', '_co_diem'] as const;
+  'route', 'cy_kck', 'cy_programme_code', 'cy_dang_hoc', '_co_diem'] as const;
 function attemptsNewestFirstGoc(studentIds: number[]): Map<number, any[]> {
   const out = new Map<number, any[]>();
   /* TQ-QT-NHE: một tham số JSON cho cả tập em (trước lô 400 em — Tổng quan QT toàn hệ thống ~820 em = 3 câu); thứ tự dòng không đổi kết quả (xếp lại dưới). */
   if (studentIds.length) {
     const ph = DS_JSON, json = JSON.stringify(studentIds);
     for (const r of docGoi(
-        /* S3: lộ trình của lượt nối một lần (trước: hai câu con cùng dòng), lộ trình FT đang chạy đọc một lần mỗi EM (trước: câu con theo từng lượt). */
+        /* S3: lộ trình của lượt nối một lần (trước: hai câu con cùng dòng), lộ trình đang học đọc một lần mỗi EM (trước: câu con theo từng lượt). */
         /* PANEL-MC: `lop_nguong_dat` — ngưỡng lớp đi cùng câu lượt, `evaluateAttemptRow` không hỏi riêng bảng lớp (`nguongDatLop`). */
         /* TD-HVL-2: `period_code` cho `standingFor` (đọc lượt từ đây — cùng phép nối tuần, không thêm dòng đọc). */
         /* N201 (cắt cột): bỏ 9 cột chỉ màn chi tiết lượt đọc (câu riêng `ATTEMPT_SELECT`) — plan_source, cancel_reason, cancelled_at (lượt huỷ đã lọc),
            deadline_override_by / _at / _reason, note, created_by, updated_at. Thêm cột vào bảng lượt mà danh sách cần thì thêm vào đây. */
-        `SELECT a.id, a.cycle_id, a.student_id, a.attempt_no, a.kind, a.class_id, a.planned_period_id, a.status, a.target_at_attempt, a.deadline_override,
+        /* N408 ①: bài chưa có Target (điền sau khi đã thi) → Target của lộ trình, như `standingFor` — hàng lớp và Đang SOS bằng nhau. Chỉ đường ĐỌC danh sách; sinh Case (`resultOf`) giữ Target của bài. */
+        `SELECT a.id, a.cycle_id, a.student_id, a.attempt_no, a.kind, a.class_id, a.planned_period_id, a.status, COALESCE(a.target_at_attempt, cy.target_score) AS target_at_attempt, a.deadline_override,
                 a.created_at, a.lich_su, a.kck_at_attempt, a.o_cho_tu, a.route_at_attempt, a.bo_mon,
                 c.programme_code, c.nguong_dat AS lop_nguong_dat, pr.week_start AS period_start, pr.week_end AS period_end, pr.code AS period_code,
                 cy.route AS route, cy.khong_cam_ket AS cy_kck, cy.programme_code AS cy_programme_code,
-                /* OV-11f (PT-3): lộ trình FAST TRACK đang chạy của HV (nếu có) — SOS / dưới kỳ vọng chỉ đọc lượt của lộ trình này, không rơi về Final lớp thường cũ. */
-                ft.id AS cy_ft_dang_chay,
+                /* N424 (rộng hơn OV-11f, cả lớp thường): lộ trình đang học, không có thì lộ trình gần nhất — chọn như standingFor; SOS / dưới kỳ vọng chỉ đọc lượt của lộ trình này. */
+                dh.id AS cy_dang_hoc,
                 /* TD7: lượt không ô nào có band / điểm thô thì chắc chắn scored = 0 — latestAttempts bỏ qua, không nạp lịch + điểm. */
                 ${CO_DIEM_SQL('a')} AS _co_diem
            FROM assessment_attempts a
            LEFT JOIN classes c ON c.id = a.class_id
            LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
            LEFT JOIN learning_cycles cy ON cy.id = a.cycle_id
-           LEFT JOIN (SELECT student_id, MAX(id) AS id FROM learning_cycles WHERE student_id IN (${ph}) AND status = 'active' AND route IS NOT NULL
-                       GROUP BY student_id) ft ON ft.student_id = a.student_id
+           /* SQLite: cột id đi theo dòng có MAX. */
+           LEFT JOIN (SELECT student_id, id, MAX((status = 'active') * 1000000 + seq) FROM learning_cycles WHERE student_id IN (${ph})
+                       GROUP BY student_id) dh ON dh.student_id = a.student_id
           WHERE a.student_id IN (${ph}) AND a.status != 'cancelled'`,
         COT_LUOT_HV, json, json)) {
       if (!out.has(r.student_id)) out.set(r.student_id, []);
@@ -204,7 +208,7 @@ function attemptsNewestFirstGoc(studentIds: number[]): Map<number, any[]> {
 /** Lọc không cần điểm / lịch kỹ năng (đọc ngay trên dòng lượt). */
 function quaLocNhanh(a: any, kieu: 'valid' | 'due', today: string): boolean {
   if (kieu === 'due') return !!(a.period_start && a.period_start <= today);
-  if (a.cy_ft_dang_chay && a.cycle_id !== a.cy_ft_dang_chay) return false;   // OV-11f (PT-3): như `standingFor`
+  if (a.cycle_id !== a.cy_dang_hoc) return false;   // N424: như `standingFor`
   return !!a._co_diem;   // TD7: không band / điểm thô → scored = 0, như vòng cũ bỏ qua
 }
 
@@ -272,6 +276,7 @@ export function latestAttempts(studentIds: number[], pick: 'valid' | 'due', toda
         }
         chon.set(sid, {
           attemptId: a.id, studentId: sid, kind: a.kind, weekStart: a.period_start ?? null, attemptNo: a.attempt_no, ...ev,
+          tuanSos: (bundle.skillRows.get(a.id) ?? []).filter((k) => ev.skills[k.skill]?.under && k.week_start).map((k) => k.week_start!).sort().at(-1),
           kck: luotKck(a),
         });
       }
