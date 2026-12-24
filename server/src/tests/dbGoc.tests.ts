@@ -1,4 +1,7 @@
 /** PHÉP KIỂM CN-1 — DB gốc (`dbGoc.ts`): tệp `DOC_LAP` chạy trên bản chép DB ngay sau seed, không lọt sang / từ DB chuỗi. */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import Database from 'libsql';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
@@ -97,5 +100,32 @@ export async function runDbGocTests(t: YThucTestKit) {
     assert(nhomCuaTep(m, true, 'x') === 1, 'tệp độc lập chưa có trong bảng chia → nhóm 1');
     assert([...chiaThamLam(tg, 2, 1).values()].every((k) => k === 1), 'một nhóm → mọi tệp 1');
     assert(JSON.stringify([...chiaThamLam(tg, 2, 3)]) === JSON.stringify([...m]), 'tất định');
+  });
+
+  const { docGio, gopGio, GIO_MAC_DINH } = await import('./chayNhom.ts');
+
+  check('DG-7 · gopGio: tệp không chạy giữ giờ cũ, tên đã bỏ đăng ký thì mất, tệp mới vào; xếp theo tên, làm tròn 100 ms; nửa check không có nhóm 1 giữ giờ chuỗi cũ', () => {
+    const cu = { chuoi: 5000, tep: { b: 200, daXoa: 900, a: 300 } };
+    const g = gopGio(cu, { chuoi: 6049, tep: { b: 1234, c: 7 } }, ['c', 'b', 'a', 'b', 'chuaChay']);
+    assert(JSON.stringify(g) === JSON.stringify({ chuoi: 6000, tep: { a: 300, b: 1200, c: 100 } }), JSON.stringify(g));
+    assert(gopGio(cu, { tep: {} }, ['a']).chuoi === 5000, 'không đo chuỗi → giữ');
+  });
+
+  check('DG-8 · docGio: bảng giờ thiếu / hỏng / sai dạng → cảnh báo, mọi tệp tính mặc định, không ném', () => {
+    const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'z2-gio-'));
+    const tep = path.join(thuMuc, 'gio.json');
+    const canhBao: string[] = [];
+    const cu = console.warn;
+    console.warn = (...x: unknown[]) => { canhBao.push(x.join(' ')); };
+    try {
+      for (const noiDung of [null, '{ hỏng', '{}', '{"chuoi":1,"tep":{"a":"x"}}']) {
+        if (noiDung !== null) fs.writeFileSync(tep, noiDung);
+        assert(JSON.stringify(docGio(tep)) === JSON.stringify({ chuoi: GIO_MAC_DINH, tep: {} }), `${noiDung}`);
+      }
+      assert(canhBao.length === 4, `${canhBao.length} cảnh báo`);
+      fs.writeFileSync(tep, '{"chuoi":1,"tep":{"a":2}}');
+      assert(docGio(tep).tep.a === 2 && canhBao.length === 4, 'bảng đúng thì đọc, không cảnh báo');
+      assert(Object.keys(docGio().tep).length > 0 && canhBao.length === 4, 'bảng trong kho đọc được');
+    } finally { console.warn = cu; fs.rmSync(thuMuc, { recursive: true, force: true }); }
   });
 }
