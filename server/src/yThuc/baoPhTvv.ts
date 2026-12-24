@@ -10,7 +10,7 @@
  * Quyền ghi kiểm ở MÁY CHỦ: TVV của em / TVV cùng chi nhánh làm thay (chủ SP 22/10), hoặc QL / Quản trị trong phạm vi em. GV / GVCN / CX không ghi.
  */
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
-import { DS_JSON, db, docNho, tx } from '../db.ts';
+import { DS_JSON, db, docKhiMo, docNho, docTruocGhi, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import {
   COORDINATION_USER_REMOVE_REASONS, nhanLyDoBo, KET_QUA_BAO_PH, PERMISSIONS,
@@ -33,14 +33,14 @@ import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac } from './trangThai.ts';
 import { laNangCap, nguoiLam } from '../platform/nguCanhRequest.ts';
 import type { BoChup } from '../platform/thungRac.ts';
-import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoHopBo, baoTheoDoi, baoTheoDoiLo, type TinTheoDoi, docViec, donViec, duongTinViec, ghiLan, goTinHopBo, kinVeCon, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam } from '../worklist/giaoViec.ts';
+import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoHopBo, baoTheoDoi, baoTheoDoiLo, type TinTheoDoi, docTheoDoiLo, docViec, donViec, duongTinViec, ghiLan, goTinHopBo, kinVeCon, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam } from '../worklist/giaoViec.ts';
 import { banChupBaoPh, deNghiBoCua, moTaBaoPhLo, nhanXetSosLuot, noiDungNguonTvv, type DeNghiBo, type MoTaBaoPh } from './phoiHop.ts';
 import { traHanKhiMoLai } from './deNghiBo.ts';
 import { CN_EM, SUA_LA_GVCN_SQL } from '../worklist/hieuLuc.ts';
 export { SUA_LA_GVCN_SQL };
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
 import { gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
-import { giuChinhSos, goTinTuXongSos } from './sosCha.ts';
+import { giuChinhSos, goTinTuXongSos, mocTuXongSos } from './sosCha.ts';
 /** LPB-0: tên việc nguồn chuyển lớp (khớp `NHAN_BAO_PH_CL.moi`, lienPhongBan — hằng chữ để không đọc vòng import lúc nạp). */
 const NHAN_CHUYEN_LOP = 'Chuyển lớp';
 
@@ -922,7 +922,7 @@ function gopVe(ve: readonly string[]): string {
  * Mỗi việc kiểm quyền + trạng thái riêng; lỗi một việc → cả lần ghi lui (một giao dịch).
  */
 /** `o.traVe = false` (CV-M2b — nút trạng thái tự trả phần đổi): không dựng lại màn từng việc. */
-export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: unknown; ngay?: unknown; ghiChu?: unknown; khoa?: unknown; xuLyLuc?: unknown }, o: { traVe?: boolean } = {}): { ok: true; viec: ViecBaoPhView[] } {
+export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: unknown; ngay?: unknown; ghiChu?: unknown; khoa?: unknown; xuLyLuc?: unknown }, o: { traVe?: boolean; /** Đợt 28b: câu đọc nơi gọi biết trước, đi cùng BEGIN. */ doc?: readonly (() => unknown)[] } = {}): { ok: true; viec: ViecBaoPhView[] } {
   const ids = [...new Set((Array.isArray(v.viecIds) ? v.viecIds : [v.viecIds]).map(Number))];
   if (!ids.length || ids.length > 50 || ids.some((x) => !Number.isInteger(x) || x <= 0)) throw badRequest('Chọn việc Trao đổi với PH cần ghi.');
   chanKhacLoai(ids);   // N280 ②: mọi đường ghi nhiều nội dung (ô Hoàn thành chung · form Meeting)
@@ -944,6 +944,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
     for (const id of ids) requireGhi(p, loadViec(id));
     return { ok: true, viec: o.traVe === false ? [] : ids.map((id) => xemViecBaoPh(p, id)) };
   }
+  docKhiMo([mocTuXongSos, ...(o.doc ?? [])]);   // Đợt 28b: đi cùng BEGIN (`loadViec` có `date('now')` nên không khai trước được)
   tx(() => {
     /* N279 ④: một lần bấm báo nhiều nội dung của một HV = MỘT sự việc → gom tin, gửi sau vòng lặp: mỗi người một tin mỗi HV, kể đủ nội dung. */
     const moLaiSos: (number | null)[] = [];
@@ -999,6 +1000,7 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
       writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph', entityType: 'discipline_measure', entityId: x.measure_id,
         entityLabel: `${x.student_code} · Trao đổi với PH · ${x.nhan}`, before: { trangThai: x.trang_thai }, after: { trangThai: sau, ketQua, ngay, ghiChu } });
     }
+    docTruocGhi([...docTheoDoiLo('bao_ph', tinXong.map((x) => x.id)), ...(tinGvcn.size ? [() => tinVpChuaDoc([...tinGvcn.values()].map((x) => x.tin.entityId as number))] : []), () => dongBoViecChinh({ baoPh: ids, boi: p.userId })]);
     baoTheoDoiLo('bao_ph', tinXong, p.userId, (ds) => tenBaoPh(gopVe((ds as typeof tinXong).map((d) => d.ve)), (ds as typeof tinXong)[0].ten).slice(0, 200));
     if (tinGvcn.size) {
       const cu = tinVpChuaDoc([...tinGvcn.values()].map((x) => x.tin.entityId as number));

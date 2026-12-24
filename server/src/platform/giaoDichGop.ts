@@ -23,7 +23,7 @@ export const SQL_XOA_LAN = `SELECT lower(p."table") AS cha, lower(m.name) AS con
 const DOC_KEM_TOI_DA = 4;
 
 type Bang = { cot: string[]; dong: unknown[][] };
-/** `mot`: câu chỉ dùng một lần (chụp để Hoàn tác) — hết hạn thì không đọc lại kèm. */
+/** `mot`: câu chỉ dùng một lần (chụp để Hoàn tác) — hết hạn thì không đọc lại kèm; câu có chú thích "mot" ở cuối cũng vậy (Đợt 28b). */
 type O = CauDoc & { chu: Set<string>; kq?: Bang; thua: number; mot?: boolean };
 
 export class KhoGop {
@@ -47,7 +47,7 @@ export class KhoGop {
   }
   /** Câu đã mất hiệu lực, đọc lại cùng lượt với câu đang cần. */
   hetHan(tru: ReadonlySet<string | null>): [string, CauDoc][] {
-    return [...this.kho].flatMap(([k, o]): [string, CauDoc][] => (o.kq || o.mot || tru.has(k) || o.thua++ >= DOC_KEM_TOI_DA ? [] : [[k, o]]));
+    return [...this.kho].flatMap(([k, o]): [string, CauDoc][] => (o.kq || o.mot || o.sql.endsWith("/* mot */") || tru.has(k) || o.thua++ >= DOC_KEM_TOI_DA ? [] : [[k, o]]));
   }
   /** Trước mỗi câu ghi: bỏ kết quả của câu đọc nhắc tới bảng sắp đổi, kể cả bảng do trigger ghi và dòng con xoá theo. Câu không rõ bảng → bỏ hết. */
   ghi(sql: string): void {

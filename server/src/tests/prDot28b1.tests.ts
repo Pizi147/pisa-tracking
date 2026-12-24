@@ -7,6 +7,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot28b1Tests(t: YThucTestKit) {
   await quetMotLuot(t);
+  await hoanThanhGop(t);
 }
 
 async function quetMotLuot(t: YThucTestKit) {
@@ -167,6 +168,155 @@ async function quetMotLuot(t: YThucTestKit) {
       const [a, b] = await im(async () => [await mo(k.moi, HEAD), await mo(k.moi, HEAD)]);
       const m = (k.moi.tep.prepare("SELECT khoa FROM moc_he_thong WHERE khoa LIKE 'quet:%' AND ngay = ?").all(homNay(k.moi)) as any[]).length;
       assert(nhan(a.cau) === 1 && nhan(b.cau) === 0 && m === 4, `${nhan(a.cau)} · ${nhan(b.cau)} · ${m} mốc sang ngày`);
+    });
+  } finally { k.dong(); }
+}
+
+/** Việc 4: nút Hoàn thành và ba khối chữ của năm loại việc liên phòng ban, so với bản `GHI_GOP=0`. */
+async function hoanThanhGop(t: YThucTestKit) {
+  const { checkAsync, assert, conn, P } = t as any;
+  const { createSession } = await import('../auth.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const thSvc: any = await import('../yThuc/tinhHinh.ts');
+  console.log('\nĐỢT 28b · Việc 4 · Hoàn thành và ba khối chữ gửi gộp (N437)');
+  const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const ids = (sql: string) => (conn.prepare(sql).all() as any[]).map((r) => r.id as number);
+  const QT = createSession(P.admin.userId);
+  const cn = mot("SELECT ur.user_id AS id, ur.branch_id AS cn FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'manager' AND ur.branch_id IS NOT NULL ORDER BY ur.id LIMIT 1");
+  const HEAD = createSession(cn.id);
+  /* Một câu TVV hỏi GVCN (dữ liệu mẫu không có). */
+  const em = mot("SELECT s.id, s.consultant_user_id AS tvv FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.status = 'active' WHERE s.status = 'active' AND s.consultant_user_id IS NOT NULL ORDER BY s.id LIMIT 1");
+  xoaNho();
+  const hoi = thSvc.guiTinhHinh(loadPrincipal(em.tvv), { chieu: 'tvv_gvcn', studentIds: [em.id], noiDung: 'HV học trên lớp thế nào?' }).ids as number[];
+  xoaNho();
+  const VIEC: [string, number[]][] = [
+    ['bao_ph', ids(`SELECT id FROM (SELECT v.id, ROW_NUMBER() OVER (PARTITION BY v.phoi_hop_id IS NULL, v.lenh_chuyen_id IS NULL, v.nhac_nho_id IS NULL ORDER BY v.id) AS n FROM viec_bao_ph v
+        JOIN students s ON s.id = v.student_id WHERE v.trang_thai = 'mo' AND s.archived_at IS NULL) WHERE n <= 2 ORDER BY id`)],
+    ['phoi_hop', ids(`SELECT id FROM (SELECT x.id, ROW_NUMBER() OVER (PARTITION BY x.kind ORDER BY x.id) AS n FROM sos_coordination_actions x JOIN students s ON s.id = x.student_id
+        WHERE x.status = 'pending' AND s.archived_at IS NULL AND x.kind NOT IN ('talk_family', 'bao_ph_tvv')) WHERE n <= 2 ORDER BY id`)],
+    ['meeting', ids("SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY phan ORDER BY id) AS n FROM meeting_phan WHERE trang_thai = 'mo') WHERE n <= 2 ORDER BY id")],
+    ['tinh_hinh', hoi],
+    ['nhan_tin', ids("SELECT id FROM viec_nhan_tin WHERE trang_thai = 'mo' ORDER BY id LIMIT 2")],
+  ];
+  const k = await moKhungGhiGop(t, 'dot28b1-ht');
+  const CHU = 'Đã trao đổi 15 phút, HV hứa nộp bài đúng hạn và học thêm từ vựng.';
+  try {
+    await checkAsync('HT-1 · năm loại việc: ghi Kết quả, Hoàn thành, bấm đôi, Mở lại, sửa chữ, Hoàn tác nhanh cho câu trả lời và dữ liệu y như cũ', async () => {
+      const luot = new Map<string, string[]>(), cao: Record<string, number> = {}, cau = [0, 0], nhieu: string[] = [];
+      const kq = await k.chayDoi(async (lam) => {
+        for (const [loai, ds] of VIEC) for (const [i, id] of ds.entries()) {
+          const ai = i % 2 ? HEAD : QT;
+          const gui = async (ten: string, duong: 'chu' | 'hoan-thanh', body: object) => {
+            const [a, b] = await lam({ ai, method: duong === 'chu' ? 'PUT' : 'POST', url: `/giao-viec/${loai}/${id}/${duong}`, body });
+            cau[0] += a.cau.length; cau[1] += b.cau.length;
+            if (a.ma === 200) cao[loai] = Math.max(cao[loai] ?? 0, a.luot);
+            if (a.luot > b.luot) nhieu.push(`${loai} ${id} ${ten}: ${b.luot} → ${a.luot}`);
+            const key = `${loai} · ${ten}`; luot.set(key, [...(luot.get(key) ?? []), `${b.ma === 200 ? '' : `(${b.ma}) `}${b.luot}→${a.luot}`]);
+            if (process.env.VET?.split(',').includes(loai) && !i) console.log(`--- ${key} ${a.ma} ${a.luot}\n${k.vet(a)}`);
+          };
+          await gui('thiếu chữ', 'hoan-thanh', { xong: true });
+          await gui('trả về', 'hoan-thanh', { xong: false });
+          await gui('ghi KQ', 'chu', { khoi: 'ket_qua', noiDung: CHU, noiDungCu: null });
+          await gui('chữ cũ lệch', 'chu', { khoi: 'ket_qua', noiDung: 'x', noiDungCu: 'khác' });
+          await gui('xong', 'hoan-thanh', { xong: true });
+          await gui('bấm đôi', 'hoan-thanh', { xong: true });
+          await gui('sửa KQ khi xong', 'chu', { khoi: 'ket_qua', noiDung: `${CHU} Thêm.`, noiDungCu: CHU });
+          await gui('mở lại nhanh', 'hoan-thanh', { xong: false, nhanh: true });
+          await gui('xong lần 2', 'hoan-thanh', { xong: true });
+          await gui('mở lại', 'hoan-thanh', { xong: false });
+          await gui('xong nhanh', 'hoan-thanh', { xong: true, nhanh: true });
+          await gui('mở lại 2', 'hoan-thanh', { xong: false });
+          await gui('mô tả', 'chu', { khoi: 'mo_ta', noiDung: 'Gọi trước 18 giờ.', noiDungCu: null });
+          await gui('mô tả chính', 'chu', { khoi: 'mo_ta_chinh', noiDung: 'Theo sát HV tuần này.', noiDungCu: null });
+          await gui('xoá KQ', 'chu', { khoi: 'ket_qua', noiDung: '', noiDungCu: `${CHU} Thêm.` });
+        }
+      });
+      if (process.env.VET) for (const [k2, v] of luot) console.log(`      ${k2}: ${v.join('  ')}`);
+      console.log(`      lượt cao nhất ${JSON.stringify(cao)} · số câu cả chuỗi ${cau[1]} → ${cau[0]}`);
+      const TRAN: Record<string, number> = { bao_ph: 38, phoi_hop: 36, meeting: 32, tinh_hinh: 26, nhan_tin: 20 };
+      const vuot = [...Object.entries(cao).filter(([l, n]) => n > TRAN[l]).map(([l, n]) => `${l}: ${n} lượt > ${TRAN[l]}`), ...nhieu, ...(cau[0] > cau[1] * 1.1 ? [`số câu ${cau[1]} → ${cau[0]}, quá 10 %`] : [])];
+      assert(!vuot.length, vuot.join('\n      '));
+      assert(!kq.sai.length && VIEC.every(([, ds]) => ds.length), `${JSON.stringify(kq.ma)} ${JSON.stringify(VIEC)}\n      ${kq.sai.join('\n      ')}`);
+    });
+
+    /* Mỗi loại ba việc còn mở chưa dùng ở HT-1, đã có Kết quả trên cả hai bản. */
+    const BANG = { bao_ph: ['viec_bao_ph', 'trang_thai', 'mo', 'phoi_hop_id IS NOT NULL'], phoi_hop: ['sos_coordination_actions', 'status', 'pending', "kind NOT IN ('talk_family', 'bao_ph_tvv')"], meeting: ['meeting_phan', 'trang_thai', 'mo', "phan = 'ket_qua'"] } as const;
+    type L = keyof typeof BANG;
+    const conMo = (loai: L, n: number): number[] => (k.moi.tep.prepare(`SELECT id FROM ${BANG[loai][0]} WHERE ${BANG[loai][1]} = '${BANG[loai][2]}' AND ${BANG[loai][3]} AND id NOT IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT ?`)
+      .all(JSON.stringify(VIEC.find(([l]) => l === loai)![1]), n) as any[]).map((r) => r.id);
+    const bam = (loai: L, id: number, xong: boolean) => ({ ai: QT, method: 'POST', url: `/giao-viec/${loai}/${id}/hoan-thanh`, body: { xong } });
+    const chu = (loai: L, id: number, noiDung: string, cu: string | null) => ({ ai: QT, method: 'PUT', url: `/giao-viec/${loai}/${id}/chu`, body: { khoi: 'ket_qua', noiDung, noiDungCu: cu } });
+    const LOAI = Object.keys(BANG) as L[], TT = (loai: L, id: number) => (k.moi.tep.prepare(`SELECT ${BANG[loai][1]} AS t FROM ${BANG[loai][0]} WHERE id = ?`).get(id) as any).t as string;
+
+    await checkAsync('HT-2 · người khác vừa đổi việc đúng lúc bấm Hoàn thành / Mở lại: câu trả lời và dữ liệu y như cũ, không đè', async () => {
+      const sai: string[] = [];
+      for (const loai of LOAI) {
+        const [b, cot, mo] = BANG[loai], [id] = conMo(loai, 1), gio = loai === 'phoi_hop' ? 'updated_at' : loai === 'meeting' ? 'xong_luc' : 'bo_luc', xong = loai === 'phoi_hop' ? 'done' : 'xong';
+        for (const [ten, g, sql, sau, ma] of [
+          ['xong', bam(loai, id, true), `UPDATE ${b} SET ${cot} = '${xong}', ${gio} = '2099-01-01T00:00:00.000Z' WHERE id = ?`, xong, loai === 'bao_ph' ? 200 : 409],
+          ['mở lại', bam(loai, id, false), `UPDATE ${b} SET ${cot} = '${mo}' WHERE id = ?`, mo, loai === 'bao_ph' ? 200 : 409]] as const) {
+          let hai: any[] = [];
+          const r = await k.chayDoi(async (lam) => {
+            if (ten === 'xong') await lam(chu(loai, id, CHU, null));
+            const chen = await k.chenTruocBegin(sql, [id], async () => { hai = await lam(g); });
+            if (chen.some((n) => !n)) sai.push(`${loai} ${ten}: chưa chen được (${chen})`);
+          });
+          if (r.sai.length || hai[0].ma !== ma || TT(loai, id) !== sau) sai.push(`${loai} ${id} ${ten}: ${hai[0].ma} ${hai[0].than.slice(0, 120)} · ${TT(loai, id)}\n      ${r.sai.join('\n      ')}`);
+        }
+      }
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('HT-3 · mất kết nối ở từng câu ghi (Kết quả, Hoàn thành, Mở lại): báo lỗi và không lưu dở, bấm lại được, dữ liệu như bản cũ', async () => {
+      const sai: string[] = [], hong: number[] = [];
+      for (const loai of LOAI) {
+        const id = conMo(loai, 2)[1];
+        for (const [ten, g] of [['chữ', chu(loai, id, CHU, null)], ['xong', bam(loai, id, true)], ['mở lại', bam(loai, id, false)]] as const) {
+          const r = await k.matLuong(g);
+          hong.push(r.hong);
+          if (r.sai.length || !r.hong) sai.push(`${loai} ${id} ${ten} (hỏng ${r.hong}): ${r.sai.join('\n      ')}`);
+        }
+      }
+      console.log(`      số lần làm hỏng: ${hong.join(' ')}`);
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('HT-4 · câu ghi nhật ký hỏng: báo lỗi như cũ, không dòng nào đổi; hết hỏng thì bấm lại được', async () => {
+      const sai: string[] = [], haiBan = (sql: string) => { for (const b of [k.moi, k.cu]) b.tep.prepare(sql).run(); };
+      for (const loai of LOAI) {
+        const id = conMo(loai, 3)[2];
+        const r = await k.chayDoi(async (lam) => {
+          await lam(chu(loai, id, CHU, null));
+          for (const xong of [true, false]) {
+            const truoc = k.bang(k.moi), loi = console.error;
+            haiBan("CREATE TRIGGER zz_hong BEFORE INSERT ON audit_logs BEGIN SELECT RAISE(ABORT, 'hỏng thử'); END");
+            console.error = () => {};
+            try {
+              const [a] = await lam(bam(loai, id, xong));
+              const doi = [...k.bang(k.moi)].filter(([t, ds]) => ds.join('\n') !== truoc.get(t)!.join('\n')).map(([t]) => t);
+              if (a.ma < 400 || doi.length) sai.push(`${loai} ${id} ${xong}: ${a.ma}, bảng đã đổi: ${doi.join(', ')}`);
+            } finally { console.error = loi; haiBan('DROP TRIGGER zz_hong'); }
+            const [b] = await lam(bam(loai, id, xong));
+            if (b.ma !== 200) sai.push(`${loai} ${id} ${xong} bấm lại: ${b.ma} ${b.than.slice(0, 160)}`);
+          }
+        });
+        sai.push(...r.sai);
+      }
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('HT-5 · Trao đổi với PH "Cùng báo" nhiều việc của một HV: xong, mở lại cả lô y như cũ; việc của HV khác bị chặn', async () => {
+      const id = (k.moi.tep.prepare("SELECT id FROM viec_bao_ph WHERE trang_thai = 'mo' AND measure_id IS NOT NULL AND phoi_hop_id IS NULL AND tinh_hinh_id IS NULL ORDER BY id LIMIT 1").get() as any).id as number, cot = (k.moi.tep.prepare("SELECT name FROM pragma_table_info('viec_bao_ph') WHERE name != 'id'").all() as any[]).map((r) => r.name).join(', ');
+      const cung = [0, 1].map(() => [k.moi, k.cu].map((b) => Number(b.tep.prepare(`INSERT INTO viec_bao_ph (${cot}) SELECT ${cot.replace(/\bmeasure_id\b/, 'NULL').replace('bao_lai_cua', 'measure_id')} FROM viec_bao_ph WHERE id = ?`).run(id).lastInsertRowid))[0]);
+      const khac = (k.moi.tep.prepare("SELECT id FROM viec_bao_ph WHERE trang_thai = 'mo' AND student_id != (SELECT student_id FROM viec_bao_ph WHERE id = ?) LIMIT 1").get(id) as any).id;
+      const ma: number[] = [];
+      const r = await k.chayDoi(async (lam) => {
+        const dang = k.moi.tep.prepare("SELECT noi_dung AS n FROM viec_ket_qua WHERE loai = 'bao_ph' AND ref_id = ?").get(id) as any;
+        if (!dang?.n) await lam(chu('bao_ph', id, CHU, null));
+        for (const [xong, c] of [[true, [khac]], [true, cung], [false, cung]] as const) { const [a] = await lam({ ...bam('bao_ph', id, xong), body: { xong, cung: c } }); ma.push(a.ma); }
+      });
+      assert(!r.sai.length && ma.join() === '400,200,200', `${ma} ${[id, ...cung]}\n      ${r.sai.join('\n      ')}`);
     });
   } finally { k.dong(); }
 }

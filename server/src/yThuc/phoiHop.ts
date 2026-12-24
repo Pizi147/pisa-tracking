@@ -1,4 +1,4 @@
-import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
+import { DS_JSON, db, docKhiMo, docTruocGhi, theoLo, theoLoJson, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL, loiLyDoBo, nhanLyDoBo,
@@ -26,10 +26,10 @@ import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop } fr
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
 import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireViewClass, requireViewStudent, xemYThucHv } from './access.ts';
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh } from './baoPhTvv.ts';
-import { CON_LAM, baoTheoDoi, conLam, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { CON_LAM, baoTheoDoi, conLam, docTheoDoiLo, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
-import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, giuChinhSos, goTinTuXongSos, goTuXongSos, khepLuotCu, LUOT_MOCK_TRUOC } from './sosCha.ts';
-import { nho } from '../platform/nguCanhRequest.ts';
+import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, docGiuChinhSos, giuChinhSos, goTinTuXongSos, goTuXongSos, khepLuotCu, LUOT_MOCK_TRUOC, mocTuXongSos } from './sosCha.ts';
+import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 
 /**
  * PHỐI HỢP SOS — việc của GVCN sau một lượt Mock Test Fast Track có SOS (rulebook v3, PR-T; `thiet-ke/SOS_VA_PHOI_HOP_V3.md` §5).
@@ -732,6 +732,7 @@ export function dongBoPhoiHopTheoKetQuaMeeting(actionId: number, suKien: 'xong' 
   }
 }
 
+const viecTvvCua = (phoiHopId: number) => db().prepare('SELECT id, trang_thai, bo_ly_do FROM viec_bao_ph WHERE phoi_hop_id = ?').get(phoiHopId) as { id: number; trang_thai: string; bo_ly_do: string | null } | undefined;
 /**
  * N273 c4 (chủ SP 18/12, tuyến không tuần tự — thay "việc TVV sinh khi GVCN xác nhận / Meeting xong"): TRONG tx, sau mọi lần một dòng phối hợp sinh / đổi trạng thái.
  * Dòng còn hiệu lực (chờ hoặc xong) → việc TVV của bước TVV (cấu hình `buocTvv`) có ngay + hai phần Meeting; dòng bị bỏ → phần chưa xong và việc TVV còn mở "Đã bỏ" (hệ thống),
@@ -740,7 +741,7 @@ export function dongBoPhoiHopTheoKetQuaMeeting(actionId: number, suKien: 'xong' 
 export function dongBoViecTvv(id: number, truoc: string | null): void {
   const r = loadAction(id);
   if (laViecTvvBaoPh(r.kind)) return;
-  const v = db().prepare('SELECT id, trang_thai, bo_ly_do FROM viec_bao_ph WHERE phoi_hop_id = ?').get(id) as { id: number; trang_thai: string; bo_ly_do: string | null } | undefined;
+  const v = viecTvvCua(id);
   if (r.status === 'removed') {
     dongPhanMeeting(id);
     /* Rà PTA (5): không xoá dòng (id có thể bị dùng lại; chuông / bản ghi đảo còn trỏ id) — việc còn mở → "Đã bỏ" lý do hệ thống; việc đã xong / người dùng đã bỏ giữ nguyên. */
@@ -1146,11 +1147,18 @@ export function addCoordination(p: Principal, attemptId: number, input: { kind?:
  */
 export function confirmCoordination(p: Principal, id: number, input: { performedOn?: string | null; note?: string | null; performerName?: string | null;
   /** L3-web: `updatedAt` của bản panel đã thấy (null = việc chưa từng sửa). Không gửi (web cũ) → chỉ so-và-đổi trong giao dịch như R1. */ updatedAt?: string | null }): CoordinationAction {
+  ghiXongPhoiHop(p, id, input);
+  return viewOf(id, p);
+}
+/** Đợt 28b: phần ghi của `confirmCoordination` — nút trạng thái tự trả phần đổi nên không dựng lại màn. */
+export function ghiXongPhoiHop(p: Principal, id: number, input: Parameters<typeof confirmCoordination>[2]): void {
   const r = loadAction(id);
-  kiemPhamVi(p, r);
-  if (laViecTvvBaoPh(r.kind)) throw badRequest(NGUON_TVV);
-  requireLam(p, r);
-  chanChon(r);
+  trongBoNho(() => {   // ba lần kiểm hỏi cùng một lớp của HV
+    kiemPhamVi(p, r);
+    if (laViecTvvBaoPh(r.kind)) throw badRequest(NGUON_TVV);
+    requireLam(p, r);
+    chanChon(r);
+  });
   if (input.updatedAt !== undefined && (input.updatedAt ?? null) !== (r.updated_at ?? null)) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
   /* RKC-3a: việc NGƯỜI DÙNG bỏ xác nhận thẳng được — tự khôi phục (xoá lý do bỏ) rồi ghi xong, cùng giao dịch; nhật ký giữ trạng thái trước.
      R1-L3: việc HỆ THỐNG bỏ (mức SOS đổi, lượt huỷ) theo điểm — không xác nhận tay, như `moLaiCoordination`. */
@@ -1169,6 +1177,7 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
       /* YT-3 rà PTA (7): `thieuNoiDung` — panel việc con chỉ chuyển lỗi NÀY thành "Ghi Kết quả trước khi Hoàn thành" (lỗi 400 khác hiện nguyên văn). */
       : toiThieu <= 1 ? badRequest('Ghi Nội dung: đã làm gì, HV / gia đình phản hồi gì.', { thieuNoiDung: true }) : loi(400, 'Cần ít nhất {n} ký tự để lưu', { n: toiThieu }, { thieuNoiDung: true });
   }
+  docKhiMo([mocTuXongSos]);
   tx(() => {
     /* PR-PHH: bản chụp 4 nội dung bằng CHÍNH `turnsOf` đang dùng để hiển thị, tính như sau khi xong (ngày thực hiện) — trước UPDATE, cùng giao dịch. */
     const chup = r.kind === 'bao_ph_tvv'
@@ -1181,6 +1190,7 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
       )
       .run(input.performedOn, who ? null : p.userId, who || null, note || null, chup ? JSON.stringify(chup) : null, nowIso(), id, r.status, r.updated_at ?? null).changes;
     if (doi !== 1) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
+    if (r.status !== 'done') docTruocGhi([...docGiuChinhSos(id, r.attempt_id), ...docTheoDoiLo('phoi_hop', [id]), () => dongBoViecTvv(id, r.status), () => viecTvvCua(id)]);
     const aid = writeAudit({
       actorUserId: p.userId, action: 'sos_coordination.confirm', entityType: 'sos_coordination_action', entityId: id,
       entityLabel: `${r.kind}${r.custom_name ? ` · ${r.custom_name}` : ''}`,
@@ -1190,7 +1200,6 @@ export function confirmCoordination(p: Principal, id: number, input: { performed
     if (r.status !== 'done') baoTheoDoi('phoi_hop', id, p.userId, { suKien: 'ket_qua', tieuDe: tieuDeViec(r), chiTiet: note || 'Xong', khoa: aid, studentId: r.student_id, ...giuChinhSos(id) });   // GV-1: lần xong đầu, không mỗi lần sửa
     dongBoViecTvv(id, r.status);
   });
-  return viewOf(id, p);
 }
 
 /**
@@ -1449,6 +1458,10 @@ const themNham = (r: { id: number; preset: number }): boolean =>
  * Việc HỆ THỐNG bỏ (mức SOS đổi, lượt huỷ) theo điểm — không khôi phục tay. Số liệu Phối hợp đọc trạng thái hiện tại nên tự đếm lại.
  */
 export function moLaiCoordination(p: Principal, id: number): CoordinationAction {
+  ghiMoLaiPhoiHop(p, id);
+  return viewOf(id, p);
+}
+export function ghiMoLaiPhoiHop(p: Principal, id: number): void {
   const r = loadAction(id);
   const xong = r.status === 'done' || laTheoCha(r);   // PR-68: bước khép theo việc chính = đã xong
   if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`, 'phoi_hop'))) kiemPhamVi(p, r);
@@ -1456,7 +1469,7 @@ export function moLaiCoordination(p: Principal, id: number): CoordinationAction 
   if (!(xong && laNguoiLucXong(p.userId, `phoi-hop-giao-xong:${id}`, 'phoi_hop'))) requireLam(p, r);   // XM-2 N142: người lúc xong
   chanChon(r);
   if (r.status === 'pending') throw conflict('Việc này đang ở trạng thái Cần xử lý.');   // Q-RL2c: bấm lần hai / đã có người mở lại → 409
-  if (r.status === 'removed' && r.remove_reason_code === LY_DO_THI_GAN) { tx(() => hoiThiGan(p, r)); return viewOf(id, p); }   // N165: Khôi phục = thêm tay
+  if (r.status === 'removed' && r.remove_reason_code === LY_DO_THI_GAN) { tx(() => hoiThiGan(p, r)); return; }   // N165: Khôi phục = thêm tay
   if (r.status === 'removed' && !(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(r.remove_reason_code) && r.remove_reason_code !== 'system_thay_mt' && !laTheoCha(r)) {
     throw badRequest('Việc này do hệ thống bỏ theo điểm — không khôi phục tay được; điểm / lượt về như cũ thì việc tự mở lại.');
   }
@@ -1482,7 +1495,6 @@ export function moLaiCoordination(p: Principal, id: number): CoordinationAction 
     boNguoiLucXong(`phoi-hop-giao-xong:${id}`);   // XM-2
     goTinTuXongSos({ phoiHop: [id] });   // N295 ㉑
   });
-  return viewOf(id, p);
 }
 
 // ---------------------------------------------------------------- chỉ số (đặc tả §8)
