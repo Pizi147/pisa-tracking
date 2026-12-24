@@ -74,7 +74,8 @@ Nhánh `claude/dot-25a-vi-pham-case`. Phép kiểm mới ở `server/src/tests/p
 **Chú thích `ponytail:` / `shortcut:` mới:** không có.
 
 ## Kiểm đã chạy
-- `npm run check` đầy đủ trên `514d38c`: **đang chạy, chưa có kết quả**.
+- `npm run check` đầy đủ trên `514d38c` (đã gộp origin/main có 25c): **EXIT 0**. 9012 phép máy chủ, trong đó 98 phép tốc độ, và 5 phép SQLD đều đạt, SQLD không bị bỏ qua; đủ 9 bước `kiem-*`. Sau đó chỉ thêm tệp bàn giao này.
+- Phép mới của đợt: 23 (D25a-1a … D25a-13).
 - Chạy riêng đã xanh: `prDot25a`, `prN271`, `prOv13a`, `prSosTamPa`, `prSos`, `prS3CauCon`.
 - Máy kiểm giao diện (`kiem.mjs`): Hallmark và 21st chạy được, chỗ báo đều có từ trước, trừ ký hiệu ⚠ theo mẫu báo lỗi sẵn có. **Impeccable KHÔNG KIỂM ĐƯỢC** (phải tải thêm tệp chạy).
 - Ảnh trước / sau 1440, dữ liệu demo, để ngoài kho. Dòng "Chờ Head duyệt không theo dõi" (a11) chưa có ảnh.
