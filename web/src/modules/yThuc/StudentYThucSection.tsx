@@ -19,7 +19,7 @@ import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { viecCuaBuoc } from './viecCuaBuoc.ts';
 import { TabNho } from './BangLan.tsx';
 import { duongYThucHv, lamMoiYThucCua, type BaoPhLan, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type ViPhamV4, type YThucHocVien } from './kieu.ts';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { HanNgan } from '../../ui/hanNgan.ts';
 import { moBuocChung } from './moBuocChung.ts';
 import { useKhoiPhucLan } from './khoiPhucLan.ts';
@@ -229,7 +229,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
   const loaiCua = (x: DongThoiGianYt): Exclude<LocLs, 'tat-ca'> => (x.loai === 'vi-pham' && x.chiNhac && !x.rutLuc ? 'nhac-nho' : 'vi-pham');
   const dongLs = d.dongThoiGian.filter((x) => laDongLs(x) && (!nhomVp || (x.loai === 'vi-pham' && (x.categories ?? [x.category]).includes(nhomVp))));
   /* "Thiếu bài tập ×3" — tên vi phạm của lần gộp theo tên. */
-  const gopTen = (ds: readonly string[]) => [...ds.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
+  const gopTen = (ds: readonly string[]) => [...ds.map(dichDu).reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
   const NUT_LS = `min-h-6 appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-medium text-[color:var(--text)] hover:decoration-current focus-visible:decoration-current max-sm:min-h-11 ${MO_LAN}`;
   const nutVp = (id: number, chu: ReactNode) => (
     <button type="button" className={NUT_LS} aria-expanded={vpMo?.id === id}
@@ -238,7 +238,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
   const ls = dongLs.filter((x) => loc === 'tat-ca' || loaiCua(x) === loc).map((x): DongLs31 => {
     if (x.loai === 'vi-pham') {
       const nguoi = nguoiVp(x);
-      return { key: `v${x.id}`, ngay: x.ngay, vua: lsVua.includes(x.id), cu: x.trongChuoi === false ? lopVp.get(x.id) ?? '' : undefined, viPham: nutVp(x.id, x.mon ? `${x.nhom || x.viPham} · ${x.mon}` : x.nhom || x.viPham), baoPh: x.nhacPh?.trangThai === 'xong' && x.nhacPh.ngay ? { ngay: x.nhacPh.ngay } : null,
+      return { key: `v${x.id}`, ngay: x.ngay, vua: lsVua.includes(x.id), cu: x.trongChuoi === false ? lopVp.get(x.id) ?? '' : undefined, viPham: nutVp(x.id, [dichDu(x.nhom || x.viPham), x.mon].filter(Boolean).join(' · ')), baoPh: x.nhacPh?.trangThai === 'xong' && x.nhacPh.ngay ? { ngay: x.nhacPh.ngay } : null,
         daXuLy: <span className="text-dim">{x.rutLuc ? `${t('Đã rút · GV không phản hồi')} · ${ngayNgan(x.rutLuc)}`
           : x.khongXuLy ? `${t('Không xử lý · {ngay}', { ngay: ngayNgan(x.khongXuLy.luc) })} · «${x.khongXuLy.lyDo}»`
           : [x.chiNhac ? t('Nhắc nhở') : t('Đã ghi nhận'), nguoi].filter(Boolean).join(' · ')}</span> };

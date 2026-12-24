@@ -29,7 +29,7 @@ import { HopTinhHinh, NoiDungTinhHinh, type CheDoHop } from './TinhHinh.tsx';
 import { duongYThucHv, lamMoiYThucCua, type BangLo, type BangYThucLop, type BaoPhLan, type DongEm, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { HanNgan } from '../../ui/hanNgan.ts';
 import { moBuocChung, type EmTuyen } from './moBuocChung.ts';
 import { useKhoiPhucLan } from './khoiPhucLan.ts';
@@ -320,7 +320,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   };
 
   /* ---------------- Lịch sử của em — bảng 4 cột Ngày · Vi phạm · Kết quả · Trao đổi với PH (v42 a8) ---------------- */
-  const gopTen = (ds: readonly string[]) => [...ds.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
+  const gopTen = (ds: readonly string[]) => [...ds.map(dichDu).reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
   const NUT_LS = 'appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-medium text-[color:var(--text)] underline-offset-2 hover:underline max-sm:min-h-11';
   const ketQuaVp = (x: VpDongTg): ReactNode => x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngayNgan(x.rutLuc)}</span>
     : x.chiNhac ? <span className="text-dim">{t('Chỉ nhắc nhở')}</span>
@@ -330,7 +330,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     : <span><span className="text-ok">✓ {t('Đã ghi nhận')}</span>{[x.xemBoi, x.xemLuc ? ngayNgan(x.xemLuc).slice(0, 5) : null].filter(Boolean).map((s) => ` · ${s}`).join('')}</span>;
   const dongLs = (rows: DongThoiGianYt[], vpm: Map<number, VpDong>): DongLs31[] => rows.filter((x) => laDongLs(x)).map((x): DongLs31 => {
     if (x.loai === 'vi-pham') {
-      const ten = x.mon ? `${x.nhom || x.viPham} · ${x.mon}` : x.nhom || x.viPham;
+      const ten = [dichDu(x.nhom || x.viPham), x.mon].filter(Boolean).join(' · ');
       return { key: `v${x.id}`, ngay: x.ngay, baoPh: x.nhacPh?.trangThai === 'xong' && x.nhacPh.ngay ? { ngay: x.nhacPh.ngay } : null, cu: x.trongChuoi === false ? x.lopCu ?? '' : undefined,
         viPham: <button type="button" className={NUT_LS} aria-expanded={vpMo?.id === x.id} onClick={(e) => moVp(x, e.currentTarget)}>{ten}</button>,
         daXuLy: ketQuaVp(x) };
@@ -359,7 +359,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const ganNhat = (sid: number): { gan: ReactNode; kq: ReactNode } | null => {
     const x = lsDaNap(sid).sort((a, b) => b.ngay.localeCompare(a.ngay))[0];
     if (!x) return null;
-    if (x.loai === 'vi-pham') return { gan: `${ngayNgan(x.ngay).slice(0, 5)} · ${x.chiNhac ? `${t('Nhắc nhở')}: ` : ''}${x.nhom || x.viPham}`, kq: ketQuaVp(x) };
+    if (x.loai === 'vi-pham') return { gan: `${ngayNgan(x.ngay).slice(0, 5)} · ${x.chiNhac ? `${t('Nhắc nhở')}: ` : ''}${dichDu(x.nhom || x.viPham)}`, kq: ketQuaVp(x) };
     return { gan: [ngayNgan(x.ngay).slice(0, 5), gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => v.nhom || v.ten) : x.tenViPham)].filter(Boolean).join(' · '),
       kq: x.status === 'thu_hoi' ? <DaThuHoi onMo={() => xemXl(x.id)} khoiPhuc={x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />} /> : `${tenBac(x.nhan)} · ${ngayNgan(x.ngay).slice(0, 5)}` };
   };

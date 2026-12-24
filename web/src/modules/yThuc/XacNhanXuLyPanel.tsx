@@ -13,7 +13,7 @@ import { BoLocDoan, ErrorState, NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
   CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, luuRoiTiep, hanBaoPh, hanDuyetNgay, THANG, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngayNgan, quyCheXuLy,
-  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron, laChoXuLy, dotDaXong, TEN_GHI_NHAN_XU_LY, VI_PHAM_TOI_DA_LAN,
+  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron, laChoXuLy, dotDaXong, TEN_GHI_NHAN_XU_LY, VI_PHAM_TOI_DA_LAN, moTaDangTich,
 } from '@shared/domain/index.ts';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { MuiTenGap } from './NhanViPham.tsx';
@@ -455,6 +455,9 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   /* "Chèn" và chữ máy tự ghi khi Mô tả trống (N56 ③, `moTaTuDong` máy chủ) — cùng một câu: bậc kế · các vi phạm đang chọn. */
   const cauChen = chon.size ? [bacKe ? `**${dich(bacKe.nhan)}**` : null,   // N156: ĐÚNG câu máy ghi (`xuLy.ts` moTaTuDong) — bậc đậm
     [...new Set([...chon].map((id) => theoId.get(id)?.ten).filter(Boolean))].join(', ')].filter(Boolean).join(' · ') : '';
+  /* Mô tả lập sẵn của máy chủ đếm MỌI mục đang chờ; đang tích thì đếm đúng số mục sẽ vào lần này (cùng hàm, cùng câu). */
+  const moTaTich = xl && chon.size ? moTaDangTich([...chon].flatMap((id) => theoId.get(id)?.occurredOn ?? []), bacKe?.nhan ?? null) : null;
+  const gvTich = moTaTich && gv.g?.moTaTuDong ? { ...gv, g: { ...gv.g, moTaTuDong: moTaTich } } : gv;
   const du = chon.size >= VI_PHAM_TOI_DA_LAN;   // N384: đủ 8 mục → ô chưa tích mờ đi
   const doi = (id: number) => setChon((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else if (n.size < VI_PHAM_TOI_DA_LAN) n.add(id); return n; });
   /** L61: cờ Trả lại + yêu cầu đang mở của từng vi phạm — đi cùng khối giao việc (không request thêm). */
@@ -745,7 +748,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
       } : chanViec({ onDong, onTiep, xem: d.canManage ? null : chiXemAi(gv.g) })}>
       {/* N293: khuôn chung; phần riêng = khối vi phạm (ngay dưới Mô tả) + form xử lý. */}
       <div className="pt-4">
-        {gv.g ? <ThanViec gv={gv} tuyen={tuyenVe} onDaDoi={onDone} tenHv={d.ten} rieng={khoiVp} oHt={oHt} /> : <KhuonThan rieng={khoiVp} tuyen={<TuyenViec g={null} tuyen={tuyenVe} />} />}
+        {gv.g ? <ThanViec gv={gvTich} tuyen={tuyenVe} onDaDoi={onDone} tenHv={d.ten} rieng={khoiVp} oHt={oHt} /> : <KhuonThan rieng={khoiVp} tuyen={<TuyenViec g={null} tuyen={tuyenVe} />} />}
       </div>
     </KhungPanel>
     {hoiLan && <HopLanDangDo lan={d.lanDo!} trangThai={lanDoCho(d)} muc={mucHop} tick={tickThem ?? dotGn?.map((v) => v.id) ?? []} onVao={vaoLanDo} onTaoMoi={(ids) => { setTaoMoi(true); vaoForm(ids); }} onMoLan={() => setXemLan(true)} onDong={thoiXl} />}

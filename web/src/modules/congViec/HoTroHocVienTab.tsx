@@ -63,7 +63,7 @@ import {
   LOC_NHANH, viecKeTiepVong, chenTheoViTri, choDaiVuaLuu, soMucPanel, type LocNhanh, type BadgeTab, type MauMuc, mauMuc, demDongViec, laViecChamCheo,
   LOC_NGUOI_VIEC, LOC_NGUOI_VIEC_LABEL, LOAI_HAN_CUA_VIEC, INTERVENTION_KIND_LABEL, khopNguoiViec, boViecLacKhoiUrl, dongCuaToi, type DemYeuCau, type LocNguoiViec,
   NHAN_LOAI_VIEC, giaoCuaDong, type PaDangChay, viecGapCuaGv, tabCuaAdmin, tabAdminCua, NHAN_TAB_ADMIN, gopDiemAdmin, addDaysIso, coDichLienKetCongViec,
-  khoaDongGiao,
+  khoaDongGiao, khopTimViec,
 } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -355,8 +355,7 @@ export function HoTroHocVienTab() {
   }, [tatCaViec, giu, xong, dai, oLai]);
 
   const cuaLopLoc = (it: WorkItem) => !lopLoc || it.classId === lopLoc || !!it.con?.some((c) => c.classId === lopLoc);
-  const khopTim = (it: WorkItem) => !tim || [it.studentName, it.classCode, it.tieuDe, ...(it.con ?? []).flatMap((c) => [c.conTen, c.classCode])]
-    .some((s) => !!s && boDau(s).toLowerCase().includes(tim));
+  const khopTim = (it: WorkItem) => !tim || khopTimViec(it, tim);
   const theoKhungGoc = (ds: WorkItem[]) => ds.filter((it) => (khung === 'tat-ca' || !it.khung || it.khung === khung) && (!loai || it.group === loai));
   const theoKhung = (ds: WorkItem[]) => theoKhungGoc(ds).filter((it) => cuaLopLoc(it) && khopTim(it));
   const items = useMemo(() => theoKhung(tatCaViec), [tatCaViec, khung, loai, lopLoc, tim]);   // eslint-disable-line react-hooks/exhaustive-deps

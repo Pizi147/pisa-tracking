@@ -378,7 +378,7 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
     const moi = r.nguoi_chon ?? chuLop(r.lop ?? null, r.category ?? null);   // PTA rà #2475: người nhận chọn tay (còn làm) trước
     if (moi === null || moi === r.owner_user_id) { bo.push(r.hid); if (k && !khoa.has(k)) khoa.set(k, r.case_id); continue; }
     nhan.push([r.hid, moi, hanXacNhan(homNay, { sosLevel: r.sos_level ?? null, urgency: r.urgency ?? null, thuong: !(r.ft_lop ?? r.ft) }), k]);   // rà #2689 (8): hạn chọn theo lớp em đang học, lớp của lượt khi không lớp
-    const tin = { nhom: 'viec' as const, kind: 'case_giao', dedupKey: `case_nhan:${r.case_id}:${moi}`, title: `Nhận Case ${r.topic ? caseTopicLabel(r.topic, r.goc_programme_code) : 'Case'} · ${r.full_name ?? 'Học viên'} — Tiếp tục hoặc Dừng hẳn` };
+    const tin = { nhom: 'viec' as const, kind: 'case_giao', dedupKey: `case_nhan:${r.case_id}:${moi}`, title: `Nhận Case${r.topic ? ` ${caseTopicLabel(r.topic, r.goc_programme_code)}` : ''} · ${r.full_name ?? 'Học viên'} — Tiếp tục hoặc Dừng hẳn` };
     bao.push([moi, tin.kind, tin.title, 'sos_case', r.case_id, tin.dedupKey, luc, ...cotLoai(tin)]);
     n += 1;
   }

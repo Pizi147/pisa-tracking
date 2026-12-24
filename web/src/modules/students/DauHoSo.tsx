@@ -142,7 +142,7 @@ export function DongLienHe({ l, email, dob, tvv }: { l: LienHe | null | undefine
 /** Viên hạn (V22, ⑤ B1 `.han-v`): CÙNG `ChipHan vien` với dòng Công việc — đỏ quá hạn · vàng gần tới · xám chưa tới, chỉ màu. Không hạn → trống (trình đọc màn nghe). */
 function HanGap({ x }: { x: Viec }) {
   if (!x.han) return <span className="sr-only">{t('không hạn')}</span>;
-  return <ChipHan vien loai={LOAI_HAN_CUA_VIEC[NHOM_PANEL[x.loai] ?? ''] ?? 'viec-van-hanh'} han={x.han} gioMau={x.gio} />;
+  return <ChipHan vien loai={LOAI_HAN_CUA_VIEC[NHOM_PANEL[x.loai] ?? ''] ?? 'viec-van-hanh'} han={x.han} gio={x.gio} />;
 }
 
 /* ③ K1 `.vl-luoi .viec.dt-lop`: [ô vuông 28 | tên + lý do cạnh tên | hạn 150 | nút 118] từ 640 px, dòng 44 px (chủ SP 20/12); 375 [ô | tên + lý do, hạn dưới | ›] — chạm cả dòng. */

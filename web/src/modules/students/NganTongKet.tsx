@@ -85,7 +85,7 @@ function nhanLuot(l: Luot, ft: boolean): { tone: ToneNhan; chu: string; phu?: st
   if (l.trangThai === 'cancelled') return null;
   if (ft) {
     if (l.ketQua === 'dat') return { tone: 'doing', chu: t('Đạt') };
-    if (l.ketQua === 'chua_dat') return { tone: 'soon', chu: `SOS ${l.sos} · ${l.kyNang.filter((k) => k.dat === false && k.k.length > 2 && !k.k.endsWith('1') && !k.k.endsWith('2')).map((k) => dich(k.nhan)).join(', ')}` };
+    if (l.ketQua === 'chua_dat') return { tone: 'soon', chu: `SOS ${l.sos} ·\u00a0${l.kyNang.filter((k) => k.dat === false && k.k.length > 2 && !k.k.endsWith('1') && !k.k.endsWith('2')).map((k) => dich(k.nhan)).join(', ')}` };
     return null;
   }
   const dat = l.kyNang.filter((k) => k.dat === true).length;

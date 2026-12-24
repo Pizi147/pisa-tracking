@@ -10621,6 +10621,9 @@ await runPrDot24dTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as
 /* Đợt 22d (N395): người được giao việc ngoài lớp sửa được ô Theo dõi · SĐT lúc tạo tài khoản. */
 const { runPrDot22dTests } = bocTep('prDot22d', await import('./prDot22d.tests.ts'));
 await runPrDot22dTests({ check, assert, conn, P } as any);
+/* Đợt 24b (N401 ④ ⑥ ⑦ ⑫): gom lỗi nhỏ trên màn. */
+const { runPrDot24bTests } = bocTep('prDot24b', await import('./prDot24b.tests.ts'));
+await runPrDot24bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, dm: await import('../../../shared/domain/index.ts') } as any);
 /* Đợt 16a (N374): mỗi HV một dòng, link khoá gộp cũ, số đếm. */
 const { runPrDot16aTests } = bocTep('prDot16a', await import('./prDot16a.tests.ts'));
 await runPrDot16aTests({ check, assert, conn, P, TODAY, addDays } as any);

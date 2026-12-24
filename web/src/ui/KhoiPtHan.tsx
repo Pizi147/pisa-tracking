@@ -24,7 +24,7 @@ export function KhoiPtHan({ pt, ptId, han, gio, loaiHan, theoDoi, oHan }: { /** 
       <span className="kgv-o kgv-pt"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt">{typeof pt === 'string' || !pt ? <NguoiAnh id={pt ? ptId : null} ten={(pt as string) || '—'} /> : pt}</span></span>
       {theoDoi && <span className="kgv-o kgv-theo">{theoDoi}</span>}
       <span className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span>
-        <span className="kgv-gt">{oHan || (han ? <ChipHan loai={loaiHan} han={han} gioMau={gio} /> : <span className="text-faint">{t('Chưa có hạn')}</span>)}<NutKhanDong /></span></span>
+        <span className="kgv-gt">{oHan || (han ? <ChipHan loai={loaiHan} han={han} gio={gio} /> : <span className="text-faint">{t('Chưa có hạn')}</span>)}<NutKhanDong /></span></span>
     </div>
   );
 }

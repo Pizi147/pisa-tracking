@@ -380,6 +380,8 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
   const nguoiNhap = (s as { nguoiNhap?: string | null }).nguoiNhap ?? null;
   const bamDong = (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('button, a, input, select, textarea, [role="dialog"], [role="menu"]')) onMo(); };
   const nhanXetDuoc = !huy && (s.nhanXetDuoc ?? canEdit);
+  /* Đợt 24b (14): `DauO` mặc định neo tuyệt đối vào ô bảng; hàng này là lưới, không neo được → đứng cạnh ô, sau ô để ô không xê dịch. */
+  const dauO = <DauO lon tt={luu.o[k]} loi={luu.loi[k]} onLuuLai={() => luu.luuLai(k)} />;
   return (
     <div className={`border-t ${mo ? 'bg-white/[0.025]' : ''}`} style={{ borderColor: 'var(--line)' }}>
       <div id={`kn-${k}`} role="row" onClick={bamDong} className={`${LUOI_MON} cursor-pointer scroll-mt-4 px-3 py-2.5`}>
@@ -391,12 +393,13 @@ function DongMon({ d, k, homNay, chiDoc, hep, luu, mo, thaoTac, caseChu, onMo, o
         </div>
         <div role="cell" aria-colindex={3} className={`justify-self-end md:col-start-3 md:row-start-1 md:justify-self-start ${luu.o[k] === 'loi' ? `rounded-md ${VIEN_LOI}` : ''}`} data-kn={k}>
           <span className="inline-flex flex-col items-end gap-0.5 md:items-start">
-            <span className="inline-flex items-center gap-1">
-              <DauO lon={hep} tt={luu.o[k]} loi={luu.loi[k]} onLuuLai={() => luu.luuLai(k)} />
+            <span className="inline-flex flex-wrap items-center gap-1">
+              {hep && dauO}
               {dung ? <span className="text-xs text-slate-500">—</span> : (
                 <ODiemThuong lon={hep} tongLaySan cell={cell} tongCot={null} canEdit={canEdit && !chiDoc} tenMon={ten} tenHv={r.studentName}
                   onSave={(p, o) => luu.luu(k, p, o)} onDau={(bat, ht) => luu.dau(k, bat, ht)} onLoiNhap={(x) => luu.loiNhap(k, x)} />
               )}
+              {!hep && dauO}
             </span>
             {/* Kết quả bằng chữ, không chỉ màu (G12): "✗ Chưa đạt · 25%" — ô cỡ lớn (375) tự có "Chưa đạt · 25%" dưới hai số. */}
             {coDiem && !hep && datPhanTram(cell.ketQua, cell.tiLe) && (

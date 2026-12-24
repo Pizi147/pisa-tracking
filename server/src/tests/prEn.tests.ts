@@ -621,6 +621,7 @@ const CHO_PHEP_D: { file: string; text: RegExp }[] = [
   ...['KhaiBacPanel', 'StudentYThucSection', 'ThangYThuc', 'XacNhanXuLyPanel'].map((f) => ({ file: `web/src/modules/yThuc/${f}.tsx`, text: /^lớp thường$/ })),   // so với chuoi.nhan máy chủ gửi
   { file: 'web/src/modules/students/NganCase.tsx', text: /^(Xác nhận Case|Mô tả Case|Xác nhận PA|Kết quả cuối)$/ },
   { file: 'shared/domain/cases.ts', text: /^(Không còn hợp lệ do sửa điểm|Bỏ qua|Chỉnh khi xác nhận gợi ý tự động)$/ },   // hằng máy chủ ghi vào DB
+  { file: 'shared/domain/yThuc.ts', text: /^(\{[^}]*\} vi phạm|\{[^}]*\} \(bậc kế\)|\{[^}]*\}\s*(\\n)?- \*\*Ghi chú GVCN:\*\* \{[^}]*\})$/ },   // câu Mô tả lập sẵn, máy chủ gửi đúng câu này (nội dung, không phải nhãn)
   { file: 'web/src/modules/yThuc/ClassYThucCard.tsx', text: /^Chưa báo$/ },   // UI-Y-THUC-LOP: so với nhanTrangThai máy chủ gửi
 ];
 /** Câu lỗi máy chủ GV gặp trên đường Case / Ý thức (đợt d). */

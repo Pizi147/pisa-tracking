@@ -19,7 +19,7 @@ import {
   TRAN_CHU_DAI, bacDu,
 } from '@shared/domain/index.ts';
 import { OSoan } from '../../ui/ChuDinhDang.tsx';
-import { useAnhO, type AnhO } from '../../ui/HangAnh.tsx';
+import { boAnhVuaDan, useAnhO, type AnhO } from '../../ui/HangAnh.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { xungDotCua } from '../congViec/traLaiNhap.ts';
@@ -88,6 +88,8 @@ export function RecordViolationPanel({
   const [chiNhac, setChiNhac] = useState(false);
   /** N205 A04: phiên bản vi phạm đang sửa (lúc mở; sau 409 = bản người dùng vừa được xem). */
   const [ban, setBan] = useState<string | null>(null);
+  /** Nội dung đang lưu ngay TRƯỚC lần Lưu này (lúc mở; sau 409 = bản của người vừa sửa) — Hoàn tác trả đúng nó. */
+  const nen = useRef<Record<string, unknown>>({});
   /** N244: hàng ảnh ô Mô tả — mỗi dòng một hook (trong `DongViPham`), đăng ký theo `key` dòng. `anhDo[key]`: ghi mới = có ảnh · sửa = còn ảnh đang tải / lỗi. */
   const anhO = useRef(new Map<number, AnhO>());
   const [anhDo, setAnhDo] = useState<Record<number, boolean>>({});
@@ -107,6 +109,7 @@ export function RecordViolationPanel({
     if (!open) return;
     if (violation) {
       setHocVien([studentId]); setMoTaRieng({}); setTep([]); setLuu(null); setDaGhi(null); setBan(violation.updatedAt ?? violation.createdAt);
+      nen.current = { categories: violation.categories ?? [violation.category], skills: violation.skills ?? (violation.skill ? [violation.skill] : []), occurredOn: violation.occurredOn, ten: violation.ten, description: violation.moTa, chiNhac: !!violation.chiNhac };
       setDong([{ key: 1, ngay: violation.occurredOn, mon: violation.skills ?? (violation.skill ? [violation.skill] : []), daChonMon: true, nhom: violation.categories ?? [violation.category], ten: violation.ten, moTa: violation.moTa }]);
     } else {
       reset();
@@ -144,6 +147,17 @@ export function RecordViolationPanel({
     for (const id of ids) { try { await xoaViPham(toast, id, true); } catch { hong++; } }
     onDone?.();
     toast.push(hong ? 'error' : 'ok', hong ? t('Chưa rút được {n} vi phạm', { n: hong }) : t('Đã hoàn tác'), { key: 'ghi-vi-pham' });
+  };
+  /** Hoàn tác một lần SỬA: gửi lại nội dung cũ kèm phiên bản vừa lưu — người khác đã sửa tiếp thì máy chủ từ chối (409), không ghi đè. */
+  const hoanTacSua = async (id: number, cu: Record<string, unknown>, banVuaLuu: string, anhVua: number[]) => {
+    try {
+      await api.patch(`/violations/${id}`, { ...cu, capNhatLuc: banVuaLuu });
+      await boAnhVuaDan(anhVua);
+      toast.push('ok', t('Đã hoàn tác'), { key: 'ghi-vi-pham' });
+    } catch (e: any) {
+      toast.push('error', xungDotCua(e) ? t('Không hoàn tác được: người khác vừa sửa vi phạm này') : e.message, { key: 'ghi-vi-pham' });
+    }
+    lamMoiCache(); onDone?.();
   };
   /** Tin sau khi ghi. N384: mục đã tự vào lần còn dở → nói vào lần nào, mở được lần đó ngay trên tin. */
   const baoDaGhi = (cau: string, ids: number[], mo = true) => {
@@ -229,11 +243,12 @@ export function RecordViolationPanel({
     try {
       if (editing && violation) {
         const d = dong[0];
-        await api.patch(`/violations/${violation.id}`, { categories: d.nhom, skills: d.mon, occurredOn: d.ngay || undefined, ten: d.ten.trim(), description: d.moTa.trim(), chiNhac,
+        const moi = await api.patch<{ createdAt: string; updatedAt: string | null }>(`/violations/${violation.id}`, { categories: d.nhom, skills: d.mon, occurredOn: d.ngay || undefined, ten: d.ten.trim(), description: d.moTa.trim(), chiNhac,
           capNhatLuc: ban ?? undefined });
-        for (const o of anhO.current.values()) o.chot();
+        const anhVua = [...anhO.current.values()].flatMap((o) => o.chot()), cu = nen.current, banMoi = moi.updatedAt ?? moi.createdAt;
         lamMoiCache();
-        toast.push('ok', t('Đã lưu vi phạm'));
+        if (banMoi === ban && !anhVua.length) toast.push('ok', t('Đã lưu vi phạm'));   // không đổi gì → không có gì để hoàn tác
+        else toast.hoanTac(t('Đã lưu vi phạm'), () => void hoanTacSua(violation.id, cu, banMoi, anhVua), { key: 'ghi-vi-pham' });
         onDone?.(); onClose();
         return;
       }
@@ -244,7 +259,7 @@ export function RecordViolationPanel({
     } catch (e: any) {
       /* N205 A04: người khác vừa sửa — form giữ nguyên chữ, báo bản mới; Lưu lần nữa (theo phiên bản vừa xem) = ghi bản của bạn. */
       const x = xungDotCua(e);
-      if (x) { setBan(x.capNhatLuc); lamMoiCache(); toast.push('error', t('Vừa có người sửa thành «{ten}» — chữ của bạn còn nguyên; bấm Lưu lần nữa để ghi bản của bạn', { ten: x.ten })); }
+      if (x) { setBan(x.capNhatLuc); nen.current = { categories: x.categories, skills: x.skills, occurredOn: x.occurredOn, ten: x.ten, description: x.moTa, chiNhac: x.chiNhac }; lamMoiCache(); toast.push('error', t('Vừa có người sửa thành «{ten}» — chữ của bạn còn nguyên; bấm Lưu lần nữa để ghi bản của bạn', { ten: x.ten })); }
       else toast.push('error', e.message);
       setLuu(null);
     } finally { setBusy(false); }

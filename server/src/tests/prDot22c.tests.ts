@@ -131,7 +131,7 @@ export async function runPrDot22cTests(t: any) {
     });
 
     check('22C-12e · "Lưu đè": danh sách việc đổi so với lần trả lời hộp → hỏi lại; panel nhiều HV nhớ theo từng HV', () => {
-      assert(panel.includes('if (viecGiao.length && daHoi.current?.viec !== viec)') && panel.includes('daHoi.current = { viec, giao }; return luu(giao, de);'), 'một HV');
+      assert(panel.includes('if (!duyet && viecGiao.length && daHoi.current?.viec !== viec)') && panel.includes('daHoi.current = { viec, giao }; return luu(giao, de);'), 'một HV');
       assert(panel.includes('cu?.viec === JSON.stringify(viecCua(dsGui[0]))') && panel.includes('daHoi.current[r.e.studentId] = { viec: JSON.stringify(viecCua(r)), giao }'), 'nhiều HV');
       assert(!panel.includes('giaoRef'), 'không còn lựa chọn giữ mãi');
     });

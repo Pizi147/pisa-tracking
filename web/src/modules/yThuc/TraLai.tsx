@@ -8,7 +8,7 @@ import { DsLichSu } from '../../ui/LichSuThayDoi.tsx';
 import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, chuTron, hanTraLai, mucHan, nhanLichSuViPham, ngayNgan, tenMon, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DongViPham, DsViPham } from './DongViPham.tsx';
-import { DauQuaHan, LOP_MUC_HAN, NhanChoGv } from '../../ui/Nhan.tsx';
+import { DauQuaHan, GioHan, LOP_MUC_HAN, NhanChoGv } from '../../ui/Nhan.tsx';
 import { lucVn } from '../congViec/gioVn.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
@@ -138,7 +138,7 @@ export function DaiChoGvSua({ y, moTa, hn, onRut }: { y: TraLaiMo; moTa: string;
         <b className="font-bold">{y.nhan ?? t('Chờ GV sửa')}</b>
         <span className="text-dim">{[moTa, y.nguoiNhan].filter(Boolean).join(' · ')}</span>
         {/* Chủ SP 24/11: hạn sửa = NGÀY tô màu (đỏ khi GV quá hạn), không "GV quá hạn n ngày". */}
-        <span className={`whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[muc]}`}>{qua && <DauQuaHan />}{ngayNgan(y.han)}</span>
+        <span className={`inline-flex whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[muc]}`}>{qua && <DauQuaHan />}<span>{ngayNgan(y.han)}<GioHan gio={y.gio} /></span></span>
       </div>
       {onRut ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dang} onClick={() => {
         setDang(true); setLoi(null);

@@ -483,7 +483,7 @@ export function noteMeasureChange(violationId: number, oldMeasureId: number | nu
 const VUA_SUA_VP = 'Vi phạm vừa được người khác sửa — xem bản mới rồi lưu lại.';
 const banMoiVp = (r: any) => {
   const tm = tachTenMoTa(r.ten, r.description, r.category);
-  return { capNhatLuc: (r.updated_at ?? r.created_at) as string, ten: tm.ten, moTa: tm.moTa, occurredOn: r.occurred_on as string, skills: kyNangViPham(r) };
+  return { capNhatLuc: (r.updated_at ?? r.created_at) as string, ten: tm.ten, moTa: tm.moTa, occurredOn: r.occurred_on as string, skills: kyNangViPham(r), categories: nhomViPham(r), chiNhac: !!r.chi_nhac };
 };
 
 export function editViolation(p: Principal, id: number, patch: {

@@ -374,6 +374,7 @@ const EN_D_WEB = {
   'Đã ghi vi phạm cho {length} học viên': (b) => `Incident logged for ${so(b.length, 'student', 'students')}`,
   'Chưa lưu học viên này.': 'This student is not saved.',
   'Đã lưu vi phạm': 'Incident saved',
+  'Không hoàn tác được: người khác vừa sửa vi phạm này': 'Cannot undo: someone else just edited this incident',
   'Sửa vi phạm': 'Edit incident',
   'Ghi vi phạm': 'Log incident',
   'Không xử lý vi phạm': 'Incident not handled',
