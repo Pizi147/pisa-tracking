@@ -6,7 +6,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { BoLocDoan, Card, Empty, ErrorState, Info, NutChon, Outcome, Skeleton, Status, Th } from '../../ui/ui.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { CHIP_TRON } from '../../ui/Nhan.tsx';
-import { WeekPicker, nhoChiNhanh, resolveWeek, useChiNhanhMacDinh, usePeriodWindow } from '../../ui/Filters.tsx';
+import { OMenuChon, WeekPicker, nhoChiNhanh, resolveWeek, useChiNhanhMacDinh, usePeriodWindow } from '../../ui/Filters.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { SignalList } from './SignalList.tsx';
@@ -123,6 +123,7 @@ export function MeetingBoard() {
   /* `cn` chỉ có hiệu lực khi là một lựa chọn ĐANG HIỆN: link của Quản trị mở ở tài khoản QL (không có bộ lọc) thì về Tất cả,
      không lọc ngầm. */
   const cn = luaChonCn.some((m) => m.key === cnUrl) ? cnUrl : 'tat-ca';
+  const tenCn = (m: { key: string; nhan: string }) => (m.key === 'tat-ca' ? t('Tất cả chi nhánh') : dich(m.nhan));
   const cnBranchId = /^\d+$/.test(cn) ? Number(cn) : null;
   const soVanDaGiao = useManagerTaskCount(periodId, cn);
   const soTinHieuDangTon = useSignalCount(periodId, cnBranchId);
@@ -140,7 +141,7 @@ export function MeetingBoard() {
   return (
     <div className="space-y-4">
       {/* L2.1: Tuần · Kỳ · link trên một hàng (≥ 640 px), link căn phải; < 640 px các cụm tự xuống dòng.
-          Lọc chi nhánh (chỉ ai thấy ≥ 3 lựa chọn — thực tế là Quản trị hệ thống) nằm hàng riêng ngay dưới: 7 nút không vừa chung một hàng. */}
+          Lọc chi nhánh (chỉ ai thấy ≥ 3 lựa chọn — thực tế là Quản trị hệ thống) nằm hàng riêng ngay dưới, cùng ô chi nhánh với mọi trang (N431). */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="w-full sm:w-[25rem]"><WeekPicker periodId={periodId} onPeriod={setPeriodId} label={null} /></div>
@@ -154,16 +155,14 @@ export function MeetingBoard() {
           <Link to="/cong-viec/van-hanh?tao=1" className="link text-xs sm:ml-auto">{t('Giao việc ở Công việc ›')}</Link>
         </div>
         {luaChonCn.length > 0 && (
-          <div className="flex min-w-0 max-w-full items-center gap-1.5">
-            <span className="shrink-0 text-xs text-slate-400">{t('Chi nhánh')}</span>
-            {/* Mỗi chi nhánh đúng một đơn vị → bỏ số đếm từng nút (toàn "2" là nhiễu); D9-a: chọn chi nhánh hiện kèm Tutor part-time. */}
-            <div className="min-w-0 flex-1"><BoLocDoan ariaLabel={t('Lọc chi nhánh')} value={cn} onChange={(k) => {
-              if (k !== 'tutor') nhoChiNhanh(uid, k === 'tat-ca' ? null : Number(k));   // Tutor không phải chi nhánh — không nhớ
-              datParam('cn', k === 'tat-ca' ? null : k);
-            }}
-              muc={luaChonCn.map((m) => ({ key: m.key, nhan: dich(m.nhan),
-                title: /^\d+$/.test(m.key) && luaChonCn.some((x) => x.key === 'tutor') ? t('{ten} kèm Tutor part-time', { ten: m.nhan }) : undefined }))} /></div>
-          </div>
+          <OMenuChon nhan={t('Chi nhánh')} ten={tenCn(luaChonCn.find((m) => m.key === cn)!)} lop={cn === 'tat-ca' ? '' : 'o-cn-loc'}
+            muc={luaChonCn.map((m) => ({ key: m.key, nhan: tenCn(m), dangChon: m.key === cn, keTruoc: m.key === 'tutor',
+              /* D9-a: chọn chi nhánh hiện kèm Tutor part-time. */
+              title: /^\d+$/.test(m.key) && luaChonCn.some((x) => x.key === 'tutor') ? t('{ten} kèm Tutor part-time', { ten: m.nhan }) : undefined,
+              onChon: () => {
+                if (m.key !== 'tutor') nhoChiNhanh(uid, m.key === 'tat-ca' ? null : Number(m.key));   // Tutor không phải chi nhánh — không nhớ
+                datParam('cn', m.key === 'tat-ca' ? null : m.key);
+              } }))} />
         )}
       </div>
 

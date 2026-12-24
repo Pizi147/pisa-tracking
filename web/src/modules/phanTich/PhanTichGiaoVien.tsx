@@ -133,7 +133,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
       if (h.id === ID_CHUA_PC) return k === 'pt' ? null : nhom !== 'chamDiem' || k !== 'chua' ? GACH : null;
       if (!x) return <span className="text-slate-500" title={t('Chưa có dữ liệu')}>—</span>;
       const m = x.dung + x.muon + x.chua;
-      if (k === 'pt') return m ? <span className="font-semibold tabular-nums text-[color:var(--text)]">{Math.round((100 * x.dung) / m)} %</span> : GACH;
+      if (k === 'pt') return m ? <span className="text-lg font-semibold tabular-nums text-[color:var(--text)]">{Math.round((100 * x.dung) / m)} %</span> : GACH;
       /* PT-SO-LOI: `tt` = tab mở sẵn (Chưa làm · Làm muộn · Đúng hạn) — mỗi ô một khoá panel. PT-a: tiêu đề = người · nhóm (trạng thái ở tab). */
       const nguon = `${nguonO(h, nhom === 'chamDiem' ? 'cham-diem' : 'viec-dung-han', d.cn?.id)}&tt=${k}`;
       const tieuDe = `${d.cn ? `${h.ten} · ${d.cn.ten}` : h.ten} · ${nhom === 'chamDiem' ? t('Chấm Test') : t('Việc')}`;
@@ -149,7 +149,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
       /* PT-a: hộp % + phân số mờ cùng dòng (`.cap-so`: hộp căn phải, phân số căn trái — mọi dòng thẳng nhau). */
       return (
         <span className="cap-so">
-          {cnMo === null ? <span className="font-semibold tabular-nums">{v.percent} %</span>
+          {cnMo === null ? <span className="text-lg font-semibold tabular-nums">{v.percent} %</span>
             : <OSo giaTri={x.mau} nhan={`${v.percent} %`} nguon={nguonO(h, ft ? 'dat-mt' : 'ket-qua', cnMo)} tieuDe={`${c.nhan} · ${d.cn ? `${h.ten} · ${d.cn.ten}` : h.ten}`} />}
           <span>{x.dat}/{x.mau}</span>
         </span>
@@ -164,10 +164,12 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
     if (!tong || !ds.length) return phuGv(d.h);
     return [d.h.mon, ds.length > 1 ? t('{n} chi nhánh', { n: ds.length }) : ds[0].ten].filter(Boolean).join(' · ');
   };
+  /* N431 A3: "›" (20 + khe 6) nằm trong 26 px chừa sẵn ở cột tên của MỌI dòng + tiêu đề (`chuaMo`) → tên thẳng một cột dù có "›" hay không. */
+  const chuaMo = tong ? '[&_th[data-kieu=ten]]:pl-[38px] [&_tr:not(.hang-con)>td[data-kieu=ten]]:pl-[38px]' : '';
   const nutMo = (id: number, ten: string, n: number) => (
     <button type="button" aria-expanded={mo.has(id)} aria-label={t('{ten} — tách {n} chi nhánh', { ten, n })}
       onClick={() => setMo((s) => { const x = new Set(s); if (x.has(id)) x.delete(id); else x.add(id); return x; })}
-      className="inline-flex h-6 w-5 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[color:var(--text-dim)]"><MuiChev mo={mo.has(id)} /></button>
+      className="inline-flex h-6 w-5 sm:-ml-[26px] cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[color:var(--text-dim)]"><MuiChev mo={mo.has(id)} /></button>
   );
   /* PT-a (mockup v19 khung 1a): hai hàng chân — "Chưa phân công" (bài chưa có GV) và "S chéo chung" (chưa ai nhận) — số ở đúng cột Chưa làm của Chấm Test,
      cột khác "—", cột % trống. Tất cả chi nhánh: ▸ tách từng chi nhánh. Màn 375 vẽ thẻ (`theRieng`). */
@@ -293,7 +295,7 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
               <DauThe ten={tong ? t('Giáo viên · tất cả chi nhánh') : t('Giáo viên')} dem={t('{n} GV', { n: nguoi.length })}
                 phai={<Link to={lienKet} className="whitespace-nowrap text-sm font-semibold text-[color:var(--accent)] no-underline hover:underline">{t('Thi thật theo GV')} ›</Link>}
                 cachTinh={t('Tỉ lệ = đúng hạn / (đúng hạn + muộn + chưa làm). S chéo chung: chưa ai nhận, không vào tỉ lệ.')} />
-              <div className="[&_tbody_td]:h-[52px] [&_tfoot_td]:h-[52px] [&_thead_th]:whitespace-normal [&_thead_th]:align-bottom [&_th[data-co-nhom]]:border-l-2 [&_th[data-co-nhom]]:border-[color:var(--line-strong)] [&_th[data-co-nhom]]:text-[color:var(--text)] [&_th[data-co-nhom]]:shadow-none">
+              <div className={`${chuaMo} [&_tbody_td]:h-[52px] [&_tfoot_td]:h-[52px] [&_thead_th]:whitespace-normal [&_thead_th[data-kieu=phan-tram]]:px-1 [&_thead_th]:align-bottom [&_th[data-co-nhom]]:border-l-2 [&_th[data-co-nhom]]:border-[color:var(--line-strong)] [&_th[data-co-nhom]]:text-[color:var(--text)] [&_th[data-co-nhom]]:shadow-none`}>
                 <Bang ten={t('Giáo viên — Chấm Test và Việc')} cot={cot} hang={[...dong, ...(chuaPc && dienThoai ? [chuaPc] : []), ...(sChungDong && dienThoai ? [sChungDong] : [])]} cuoi={nguoi.length || !(timCo || chonGv) ? hangCpc : undefined} theRieng={theRieng} khoa={(d) => d.khoa} oCua={oCua} phuCua={phuCua} deu khung={false} theLuoi xep={xep}
                   lopHang={(d) => (d.con ? 'hang-con' : d.khoa === 'chua-pc' || d.khoa === 's-chung' ? 'tong' : '')}
                   rong={{ tieuDe: timCo ? t('Không GV nào khớp "{q}"', { q: timCo }) : t('Không có giáo viên nào có {khung} trong khoảng này.', { khung: ft ? t('lớp Fast Track') : t('lớp thường') }),
