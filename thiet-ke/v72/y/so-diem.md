@@ -49,7 +49,7 @@ Lỗi còn mở: không bản nào còn P0. Hồ sơ Lớp A, B, C không còn P
 | GVCN | A | Ghép | C | B |
 | Lead TVV | Ghép | C | A | B |
 
-Cột "Chọn" chỉ so A với B; C do người khác thử riêng. C đã sửa đúng hai P0 và sáu P1 của bản 1, hai trong bốn P1 của Lead TVV. Còn một: danh sách theo người chỉ có việc lệch nhịp, sót hai em mai thi. A và B còn một: nhắc giờ thi thì việc báo SOS cũng mất.
+Cột "Chọn" chỉ so A với B; C do người khác thử riêng. C đã sửa đúng hai P0 và sáu P1 của bản 1, hai trong bốn P1 của Lead TVV, và danh sách theo người nay hiện đủ việc, gồm hai em mai thi. A và B: ghi giờ thi thì việc báo SOS còn nguyên.
 
 ## Phân công GV (Head)
 | Cách 1 | Cách 2 | Chọn |
@@ -90,7 +90,7 @@ Hiện nay: đếm từ mã, đường ngắn nhất, cách đếm ghi ở `nhap
 Luồng 14 dài hơn hiện nay ở A và C: từ bảng phải mở dòng HV rồi mới sang Hồ sơ HV.
 
 ## Đang thấy
-1. **Hồ sơ Lớp:** A đều tay nhất, năm vai đều xếp nhất hoặc nhì. B mạnh ở khung xử lý một HV và "sang em kế". Bản ghép dễ đọc nhất; khung xử lý một HV đã gộp một lần lưu từ `ghep-2`, GVCN chưa chấm lại.
+1. **Hồ sơ Lớp:** trên `ghep-4`, A nhất với GVCN, GV bộ môn, CX; bản ghép nhất với TVV. Điểm và số bấm ở `nhap-vai-de-xuat.md`.
 2. **HV & Lớp:** bản ghép đứng đầu: bốn vai mở cả bốn bản đều xếp nhất hoặc nhì. TVV vẫn thích C hơn khi gọi PH, GVCN thích A hơn.
 3. **"Tin số liệu" thấp nhất ở hầu hết bản.** Số "gấp" lệch giữa hai trang nền đã sửa. Còn lại: tỷ lệ đạt chỉ tính HV đủ điểm mà không nói rõ.
 
