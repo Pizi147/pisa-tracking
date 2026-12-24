@@ -5,7 +5,7 @@ import {
   LEGACY_REGULAR_SKILL_MAP, nhanDonVi, nguongMiniTest, NHAN_NHOM_CON, PERMISSIONS, daiCuoiKhoa, khoaDot,
   nhanDot, soSanhLop, thuTuDot, tuDauKhoang, type ChiSo, type ChuongTrinh, type CotTongHop, type DongTongHop, type TheoDong, type TongHopKetQua,
 } from '../../../shared/domain/index.ts';
-import { cotExcel, cotTongHopFor } from '../../../shared/domain/phanTich.ts';
+import { cotExcel, cotTongHopFor, soVoiLuotTruoc } from '../../../shared/domain/phanTich.ts';
 import { ngay, tuanLich } from '../../../shared/domain/hienThiNgay.ts';
 import { badRequest, forbidden } from '../util.ts';
 import { classScopeSql, scopeFor, type Principal } from '../permissions.ts';
@@ -143,10 +143,33 @@ export function phanLoaiCacLuot(attempts: readonly any[]): Map<number, LuotPhanL
   return out;
 }
 
+/**
+ * N426: MT đã chấm nằm NGOÀI bảng (khoảng tuần, lớp, chi nhánh khác) của các lộ trình có lượt trong bảng — CHỈ để so mức SOS, không vào cột nào. MỘT câu,
+ * chỉ hỏi lộ trình thiếu MT liền trước trong bảng (theo chỉ mục `cycle_id, attempt_no`); giữ đúng lượt gần nhất trước mỗi lượt để không nạp thừa điểm.
+ */
+function luotTruocNgoai(attempts: readonly any[]): any[] {
+  const mock = attempts.filter((a) => a.kind === 'mock');
+  const co = new Set(mock.map((a) => `${a.cycle_id}:${a.attempt_no}`));
+  const thieu = [...new Set(mock.filter((a) => a.attempt_no > 1 && !co.has(`${a.cycle_id}:${a.attempt_no - 1}`)).map((a) => a.cycle_id as number))];
+  if (!thieu.length) return [];
+  const trong = new Set(mock.map((a) => a.id));
+  const theoLoTrinh = new Map<number, any[]>();
+  for (const a of luotTrongKhoang(`a.cycle_id IN (${DS_JSON}) AND a.kind = 'mock' AND a.status != 'cancelled'
+          AND EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = a.id AND (sc.band IS NOT NULL OR sc.raw_score IS NOT NULL))`, [JSON.stringify(thieu)])) {
+    if (!trong.has(a.id)) theoLoTrinh.set(a.cycle_id, [...(theoLoTrinh.get(a.cycle_id) ?? []), a]);
+  }
+  const giu = new Map<number, any>();
+  for (const a of mock) {
+    const truoc = (theoLoTrinh.get(a.cycle_id) ?? []).filter((x) => x.attempt_no < a.attempt_no).sort((x, y) => y.attempt_no - x.attempt_no)[0];
+    if (truoc) giu.set(truoc.id, { ...truoc, is_fast_track: 1 });   // luôn xếp Đạt / SOS 1–3, dù lúc đó HV không ở lớp FT
+  }
+  return [...giu.values()];
+}
+
 type CoDot = { giua: boolean; cuoi: boolean; checkpoint: boolean };
 /** PT-PANEL: ô đếm HV (`kn:*`, `hvCoCase`) → lượt làm em vào ô, mới nhất (tuần, rồi id) — panel bảng hiện điểm CHÍNH lượt đó. */
 type LuotEm = Map<string, Map<number, { id: number; tuan: string }>>;
-type DongRaw = { khoa: string; nhan: string; phu?: string; tuanNay?: boolean; tap: Tap; luotEm: LuotEm; sortKey: readonly unknown[]; con: Map<string, DongRaw>; coDot: CoDot; cn: Set<number> };
+type DongRaw = { khoa: string; nhan: string; phu?: string; tuanNay?: boolean; tap: Tap; luotEm: LuotEm; sortKey: readonly unknown[]; con: Map<string, DongRaw>; coDot: CoDot; cn: Set<number>; coMt2: boolean };
 function ganLuotEm(m: LuotEm, khoa: string, em: number, a: { id: number; week_start: string }) {
   const x = m.get(khoa) ?? m.set(khoa, new Map()).get(khoa)!;
   const cu = x.get(em);
@@ -173,7 +196,13 @@ function tinh(p: Principal, f: FilterTongHop) {
   where.push('c.is_fast_track = ?'); args.push(f.ct === 'ft' ? 1 : 0);
 
   const attempts = luotTrongKhoang(where.join(' AND '), args);
-  const phanLoai = phanLoaiCacLuot(attempts);
+  const laThuong = f.ct === 'thuong';
+  const luotNgoai = laThuong ? [] : luotTruocNgoai(attempts);
+  const phanLoai = phanLoaiCacLuot([...attempts, ...luotNgoai]);
+  /* Lượt KCK không có mức SOS nhưng vẫn là "MT liền trước": giữ chỗ (null) để lượt sau không so nhảy qua nó. */
+  const soTruoc = laThuong ? new Map<number, { truoc: number; kq: string }>() : soVoiLuotTruoc([...attempts, ...luotNgoai]
+    .filter((a) => a.kind === 'mock' && (phanLoai.has(a.id) || luotKck(a)))
+    .map((a) => ({ id: a.id, cycleId: a.cycle_id, attemptNo: a.attempt_no, loai: phanLoai.get(a.id)?.loai ?? null })));
 
   /** Xem nhiều hơn một chi nhánh thì dòng lớp cần thêm tên chi nhánh mới phân biệt được (không chọn một chi nhánh cụ thể). */
   const manyBranches = !f.branchId;
@@ -216,11 +245,11 @@ function tinh(p: Principal, f: FilterTongHop) {
   const dongOf = (a: any): { cha: DongRaw; con: DongRaw } => {
     const par = chaCua(a);
     let cha = hangMap.get(par.khoa);
-    if (!cha) { cha = { khoa: par.khoa, nhan: par.nhan, phu: par.phu, tuanNay: par.tuanNay, tap: new Map(), luotEm: new Map(), sortKey: par.sortKey, con: new Map(), coDot: coDotMoi(), cn: new Set() }; hangMap.set(par.khoa, cha); }
+    if (!cha) { cha = { khoa: par.khoa, nhan: par.nhan, phu: par.phu, tuanNay: par.tuanNay, tap: new Map(), luotEm: new Map(), sortKey: par.sortKey, con: new Map(), coDot: coDotMoi(), cn: new Set(), coMt2: false }; hangMap.set(par.khoa, cha); }
     const chi = conCua(a);
     const khoaChi = `${par.khoa}|${chi.khoa}`;
     let con = cha.con.get(khoaChi);
-    if (!con) { con = { khoa: khoaChi, nhan: chi.nhan, tap: new Map(), luotEm: new Map(), sortKey: chi.sortKey, con: new Map(), coDot: coDotMoi(), cn: new Set() }; cha.con.set(khoaChi, con); }
+    if (!con) { con = { khoa: khoaChi, nhan: chi.nhan, tap: new Map(), luotEm: new Map(), sortKey: chi.sortKey, con: new Map(), coDot: coDotMoi(), cn: new Set(), coMt2: false }; cha.con.set(khoaChi, con); }
     cha.cn.add(a.branch_id); con.cn.add(a.branch_id);
     dongCua.set(a.id, { cha: par.khoa, con: khoaChi });
     return { cha, con };
@@ -229,7 +258,7 @@ function tinh(p: Principal, f: FilterTongHop) {
   const tongTap: Tap = new Map();
   const tongLuotEm: LuotEm = new Map();
   const tongCoDot = coDotMoi();
-  const laThuong = f.ct === 'thuong';
+  let tongCoMt2 = false;
   const cuoiDaDem: number[] = [];   // bài Final Test đã vào bảng → Mini Test gắn đúng dòng của nó
   for (const a of attempts) {
     const { cha, con } = dongOf(a);
@@ -240,6 +269,9 @@ function tinh(p: Principal, f: FilterTongHop) {
     /* PT-LOP-THUONG (XM-2): bài Checkpoint chỉ vào nhóm Checkpoint của Excel — không vào Bài kiểm tra, Thiếu điểm, số HV. */
     if (laThuong && a.kind === 'checkpoint') { if (pl.loai.startsWith('cp-')) for (const tap of [cha.tap, con.tap, tongTap]) them(tap, pl.loai, a.id); continue; }
     for (const tap of [cha.tap, con.tap, tongTap]) { them(tap, 'luot', a.id); them(tap, pl.loai, a.id); }
+    const st = soTruoc.get(a.id);
+    if (st) for (const tap of [cha.tap, con.tap, tongTap]) them(tap, st.kq, a.id);
+    if (a.attempt_no > 1) cha.coMt2 = con.coMt2 = tongCoMt2 = true;
     them(tongTap, 'hvLuot', a.student_id);   // V8-PT-2: "16 HV" ở thẻ Lượt MT — cùng tập lượt, +0 câu
     for (const kn of pl.kyNangDuoi) {
       for (const tap of [cha.tap, con.tap, tongTap]) them(tap, `kn:${kn}`, a.student_id);
@@ -298,7 +330,7 @@ function tinh(p: Principal, f: FilterTongHop) {
   }
 
   const scopeEmpty = !scope.all && scope.branchIds.length === 0 && scope.classIds.length === 0;
-  return { theo: f.theo, ct: f.ct, hang, tongTap, tongLuotEm, tongCoDot: laThuong ? tongCoDot : undefined, scopeEmpty, phanLoai };
+  return { theo: f.theo, ct: f.ct, hang, tongTap, tongLuotEm, tongCoDot: laThuong ? tongCoDot : undefined, tongCoMt2, scopeEmpty, phanLoai, soTruoc };
 }
 
 const soCuaTap = (tap: Tap, cols: readonly string[]): Record<string, number> =>
@@ -335,11 +367,11 @@ export function tongHop(p: Principal, f: FilterTongHop, r = tinh(p, f), goc: Pri
   const cols = cotTongHopFor(r.ct).map((c) => c.khoa);
   const oCols = [...cotExcel(r.ct).map((c) => c.khoa), 'choDuyetQuaHan'];   // PT-LOP-THUONG: tính cả cột Excel cũ (Checkpoint, Mini Test, Xử lý)   // cột ghép "HV - Case" mang hai số: hvCoCase và case
   const gon = (d: DongRaw): DongTongHop => ({
-    khoa: d.khoa, nhan: d.nhan, phu: d.phu, ...(d.tuanNay !== undefined ? { tuanNay: d.tuanNay } : {}), o: soCuaTap(d.tap, oCols), ...(r.ct === 'thuong' ? { coDot: d.coDot } : {}), ...(ngoai(d.cn) ? { khongCase: true } : {}),
+    khoa: d.khoa, nhan: d.nhan, phu: d.phu, ...(d.tuanNay !== undefined ? { tuanNay: d.tuanNay } : {}), o: soCuaTap(d.tap, oCols), ...(r.ct === 'thuong' ? { coDot: d.coDot } : d.coMt2 ? {} : { chiMt1: true }), ...(ngoai(d.cn) ? { khongCase: true } : {}),
     con: (d as any).conSorted?.length ? (d as any).conSorted.map(gon) : undefined,
   });
   return { theo: r.theo, ct: r.ct, cot: cols, hang: r.hang.map(gon), tong: soCuaTap(r.tongTap, oCols), soHv: r.tongTap.get('hvLuot')?.size ?? 0, tongCoDot: r.tongCoDot, scopeEmpty: r.scopeEmpty,
-    ...(ngoai(r.hang.flatMap((h) => [...h.cn])) ? { tongKhongCase: true } : {}) };
+    ...(r.ct === 'ft' && !r.tongCoMt2 ? { tongChiMt1: true } : {}), ...(ngoai(r.hang.flatMap((h) => [...h.cn])) ? { tongKhongCase: true } : {}) };
 }
 
 /** Chữ ngắn của cột kỹ năng đang xét (cột tô nền ở panel bảng) — khoá `kn:<kỹ năng>`. */

@@ -153,13 +153,14 @@ export function thuTuDot(khoa: string): number {
 
 // ------------------------------------------------------------------ cột bảng Tổng hợp (P10, Q14, Q17, Q18)
 
-export type NhomCot = 'ket-qua' | 'ky-nang' | 'xu-ly';
+export type NhomCot = 'ket-qua' | 'so-truoc' | 'ky-nang' | 'xu-ly';
 const NHAN_NHOM_KY_NANG: Record<ChuongTrinh, string> = {
   ft: 'Dưới kỳ vọng theo kỹ năng (đếm HV)',
   thuong: 'Chưa đạt theo môn (đếm HV)',
 };
 export function nhomCotLabel(nhom: NhomCot, ct: ChuongTrinh): string {
   if (nhom === 'ket-qua') return 'Kết quả Test';
+  if (nhom === 'so-truoc') return 'So với MT trước';
   if (nhom === 'xu-ly') return 'Xử lý (tình trạng hiện tại)';
   return NHAN_NHOM_KY_NANG[ct];
 }
@@ -171,6 +172,7 @@ const DONG_TU_KY_NANG: Record<ChuongTrinh, string> = {
 /** Nhãn NGẮN của nhóm cột (đầu đề bảng, menu "Cột hiện") — cùng luật ct với `nhomCotLabel`, chỉ ngắn hơn. */
 export function nhomCotNhanNgan(nhom: NhomCot, ct: ChuongTrinh): string {
   if (nhom === 'ket-qua') return 'Kết quả';
+  if (nhom === 'so-truoc') return 'So với MT trước';
   if (nhom === 'xu-ly') return 'Xử lý';
   return ct === 'ft' ? 'Dưới kỳ vọng' : 'Chưa đạt';
 }
@@ -209,6 +211,31 @@ const COT_KET_QUA: CotTongHop[] = [
   { khoa: 'chuaDu', nhom: 'ket-qua', donVi: 'dot-test', nhan: () => 'Thiếu điểm',
     goiY: 'Lượt còn thiếu điểm ít nhất một kỹ năng — gồm SOS tạm (chưa chốt): mức còn có thể đổi khi vào thêm điểm.' },
 ];
+/** N426 (chỉ Fast Track): mức SOS của lượt so với MT liền trước. Ba cột đếm LƯỢT, ghi ở dòng của MT sau (`soVoiLuotTruoc`). */
+export type KqSoTruoc = 'st-tien' | 'st-giu' | 'st-kem';
+export const GOI_Y_SO_TRUOC = 'So mức SOS với MT đã chấm liền trước của chính HV trong cùng lộ trình, kể cả khi MT đó ở ngoài khoảng đang xem hoặc ở lớp khác. Mức nhẹ đi là Tiến bộ, bằng là Giữ nguyên (gồm Đạt → Đạt), nặng hơn là Kém đi. Một trong hai MT thiếu điểm thì không so, nên ba cột cộng lại ít hơn Lượt MT.';
+const COT_SO_TRUOC: (CotTongHop & { khoa: KqSoTruoc })[] = [
+  { khoa: 'st-tien', nhom: 'so-truoc', donVi: 'dot-test', nhan: () => 'Tiến bộ', goiY: GOI_Y_SO_TRUOC },
+  { khoa: 'st-giu', nhom: 'so-truoc', donVi: 'dot-test', nhan: () => 'Giữ nguyên', goiY: GOI_Y_SO_TRUOC },
+  { khoa: 'st-kem', nhom: 'so-truoc', donVi: 'dot-test', nhan: () => 'Kém đi', goiY: GOI_Y_SO_TRUOC },
+];
+export const laSoTruoc = (cot: string): cot is KqSoTruoc => COT_SO_TRUOC.some((c) => c.khoa === cot);
+const MUC_SOS: Record<string, number> = { dat: 0, sos1: 1, sos2: 2, sos3: 3 };
+/**
+ * N426: `luot` = các MT ĐÃ CHẤM (`loai` = `phanLoaiLuot`; null = KCK). Mỗi lượt so với lượt liền trước theo `attemptNo` trong cùng lộ trình; một trong hai
+ * không có mức chốt (thiếu điểm, KCK) thì không so, KHÔNG nhảy qua để so với lượt xa hơn.
+ */
+export function soVoiLuotTruoc(luot: readonly { id: number; cycleId: number; attemptNo: number; loai: string | null }[]): Map<number, { truoc: number; kq: KqSoTruoc }> {
+  const out = new Map<number, { truoc: number; kq: KqSoTruoc }>();
+  const xep = [...luot].sort((a, b) => a.cycleId - b.cycleId || a.attemptNo - b.attemptNo);
+  for (let i = 1; i < xep.length; i++) {
+    const truoc = xep[i - 1], sau = xep[i];
+    const cu = MUC_SOS[truoc.loai ?? ''], moi = MUC_SOS[sau.loai ?? ''];
+    if (truoc.cycleId !== sau.cycleId || cu === undefined || moi === undefined) continue;
+    out.set(sau.id, { truoc: truoc.id, kq: moi < cu ? 'st-tien' : moi > cu ? 'st-kem' : 'st-giu' });
+  }
+  return out;
+}
 /**
  * PR-Pb2-a (P4, K1-19, Q12): khung lớp thường KHÔNG có chữ SOS. Giữa khoá đếm MÔN trượt; Cuối khoá theo 4 dải % tổng (`daiCuoiKhoa`);
  * Thiếu điểm; Σ ba nhóm đó = cột Bài. Mini Test đếm HỌC VIÊN, gắn dòng của bài Cuối khoá sinh ra nó (`tu_attempt_id`) — không cộng vào Bài.
@@ -239,8 +266,9 @@ export function cotKetQuaCong(ct: ChuongTrinh): string[] {
  * (bài Checkpoint không vào Bài, không vào Thiếu điểm). Excel giữ đủ cột cũ (`cotExcel`).
  */
 const COT_KET_QUA_THUONG_MAN = COT_KET_QUA_THUONG.filter((c) => c.nhomCon !== 'checkpoint' && c.nhomCon !== 'mini');
-/** Ô không áp dụng (dòng không có bài loại đó) → web và Excel ghi "—" thay vì 0. */
-export function oKhongApDung(c: CotTongHop, coDot: CoDot | undefined): boolean {
+/** Ô không áp dụng (dòng không có bài loại đó; N426: dòng chỉ có MT1) → web và Excel ghi "—" thay vì 0. */
+export function oKhongApDung(c: CotTongHop, coDot: CoDot | undefined, chiMt1?: boolean): boolean {
+  if (c.nhom === 'so-truoc') return !!chiMt1;
   if (!coDot || !c.nhomCon) return false;
   return c.nhomCon === 'giua' ? !coDot.giua : c.nhomCon === 'checkpoint' ? !coDot.checkpoint : !coDot.cuoi;
 }
@@ -289,11 +317,11 @@ export function cotKyNangFor(ct: ChuongTrinh): CotTongHop[] {
   }));
 }
 
-/** Toàn bộ cột của bảng Tổng hợp, đúng thứ tự hiển thị: Lượt + Kết quả · Dưới kỳ vọng theo kỹ năng · Xử lý. */
+/** Toàn bộ cột của bảng Tổng hợp, đúng thứ tự hiển thị: Lượt + Kết quả · So với MT trước (FT, N426) · Dưới kỳ vọng theo kỹ năng · Xử lý. */
 export function cotTongHopFor(ct: ChuongTrinh): CotTongHop[] {
   return ct === 'thuong'
     ? [COT_LUOT_THUONG, ...COT_KET_QUA_THUONG_MAN]
-    : [COT_LUOT, ...COT_KET_QUA, ...cotKyNangFor(ct), ...COT_XU_LY];
+    : [COT_LUOT, ...COT_KET_QUA, ...COT_SO_TRUOC, ...cotKyNangFor(ct), ...COT_XU_LY];
 }
 const tachGop = (cs: readonly CotTongHop[]) => cs.flatMap((c) => (c.gop ? [COT_HV_CO_CASE, COT_CASE] : [c]));
 /** Cột SỐ LIỆU thật (máy chủ giữ tập ID, Excel xuất, nguồn mở danh sách): như `cotTongHopFor` nhưng cột ghép tách lại thành hai. */
@@ -432,6 +460,8 @@ export type DongTongHop = {
   tuanNay?: boolean;
   /** N218: dòng ngoài phạm vi Phân tích thật của người xem — ô Case hiện số, không bấm được. */
   khongCase?: boolean;
+  /** N426: mọi lượt trong dòng là MT1 (hoặc MT0) — không có MT trước để so, nhóm "So với MT trước" hiện "—". */
+  chiMt1?: boolean;
 };
 export type TongHopKetQua = {
   theo: TheoDong; ct: ChuongTrinh; cot: string[];
@@ -443,6 +473,7 @@ export type TongHopKetQua = {
   tongCoDot?: CoDot;
   scopeEmpty: boolean;
   tongKhongCase?: boolean;
+  tongChiMt1?: boolean;
 };
 
 /** Tổng hợp vấn đề HV (PR-UX4): hàng lớn = kỹ năng (hoặc nhóm nguyên nhân chung), hàng con = nhóm nguyên nhân (hoặc kỹ năng · nhóm nguyên nhân). */
@@ -530,12 +561,12 @@ export function bangXuatTongHop(
   out.push(['', ...cols.map((c) => (c.nhomCon ? NHAN_NHOM_CON[c.nhomCon] : nhomCotLabel(c.nhom, kq.ct)))]);
   out.push([THEO_DONG_COT_DAU[kq.theo], ...cols.map((c) => c.nhan(kq.ct))]);
   const dong = (r: DongTongHop, thut: boolean) =>
-    [`${thut ? '  ' : ''}${r.nhan}${r.phu ? ` · ${r.phu}` : ''}`, ...cols.map((c) => (oKhongApDung(c, r.coDot) ? '—' : r.o[c.khoa] ?? 0))];
+    [`${thut ? '  ' : ''}${r.nhan}${r.phu ? ` · ${r.phu}` : ''}`, ...cols.map((c) => (oKhongApDung(c, r.coDot, r.chiMt1) ? '—' : r.o[c.khoa] ?? 0))];
   for (const r of kq.hang) {
     out.push(dong(r, false));
     for (const con of r.con ?? []) out.push(dong(con, true));
   }
-  out.push([`Tổng ${kq.hang.length} ${THEO_DONG_DANH_TU[kq.theo]}`, ...cols.map((c) => (oKhongApDung(c, kq.tongCoDot) ? '—' : kq.tong[c.khoa] ?? 0))]);
+  out.push([`Tổng ${kq.hang.length} ${THEO_DONG_DANH_TU[kq.theo]}`, ...cols.map((c) => (oKhongApDung(c, kq.tongCoDot, kq.tongChiMt1) ? '—' : kq.tong[c.khoa] ?? 0))]);
   return out;
 }
 
