@@ -1,6 +1,6 @@
 # Bàn giao Đợt 26: ghi vắng bằng dấu "-" (N410)
 
-Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `e31d5cd1e` (Đợt 25c). Sáu việc của `ke-hoach.md` xong mã và phép kiểm. Không migrate, không đổi luật dời / huỷ, không đổi quyền, không thêm chuông, không chạm DB thật. Dữ liệu thử là dữ liệu giả tự nạp.
+Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `3329e84ff` (có Đợt 25a, 25c). Sáu việc của `ke-hoach.md` xong mã và phép kiểm. `npm run check` đầy đủ trên `8575f7f85`: EXIT 0, 9.032 phép máy chủ, 98 phép tốc độ, 5 phép SQLD đều đạt. Không migrate, không đổi luật dời / huỷ, không đổi quyền, không thêm chuông, không chạm DB thật. Dữ liệu thử là dữ liệu giả tự nạp.
 
 Đang chờ: nhánh `giao-dien-dong-bo` vào main, rồi gộp main lần nữa, chạy lại `npm run check`, chụp ảnh (`ke-hoach.md`, mục "Xong là gì"), chuyển PR sang sẵn sàng duyệt.
 
