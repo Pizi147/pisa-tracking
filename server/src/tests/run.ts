@@ -10630,6 +10630,9 @@ await runPrDot24bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, dm:
 /* Đợt 16a (N374): mỗi HV một dòng, link khoá gộp cũ, số đếm. */
 const { runPrDot16aTests } = bocTep('prDot16a', await import('./prDot16a.tests.ts'));
 await runPrDot16aTests({ check, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 25b (N405, N407): lớp, chuyển lớp, phân công, Cuối khoá. */
+const { runPrDot25bTests } = bocTep('prDot25b', await import('./prDot25b.tests.ts'));
+await runPrDot25bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
