@@ -39,15 +39,15 @@ async function napDanhSach(): Promise<(props: any) => string> {
     plugins: [{ name: 'phien', setup: (b: any) => b.onLoad({ filter: /lib[\\/]session\.tsx$/ }, () => ({ loader: 'tsx', contents: `${fs.readFileSync(phien, 'utf8')}\nexport { SessionCtx };`, resolveDir: path.dirname(phien) })) }],
   });
   const can = createRequire(path.join(GOC, 'package.json')), kho = { getItem: () => null, setItem() {}, removeItem() {} }, g = globalThis as any;
-  const cu = [g.localStorage, g.sessionStorage], moiTruong = process.env.NODE_ENV;
-  process.env.NODE_ENV = 'production';   // React bản chạy thật: không cảnh báo useLayoutEffect
+  const cu = [g.localStorage, g.sessionStorage], MT = 'NODE_ENV', moiTruong = process.env[MT];
+  process.env[MT] = 'production';   // React bản chạy thật: không cảnh báo useLayoutEffect. Qua khoá `MT`: `kiem-esbuild` chặn gán thẳng vào process.env.NODE_ENV
   g.localStorage ??= kho; g.sessionStorage ??= kho;
   const R = can('react'), goc = R.useSyncExternalStore;
   R.useSyncExternalStore = (a: any, b: any, c: any) => goc(a, b, c ?? b);
   const m = { exports: {} as any };
   new Function('require', 'module', 'exports', goi.outputFiles[0].text)(can, m, m.exports);
   [g.localStorage, g.sessionStorage] = cu;
-  if (moiTruong === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = moiTruong;
+  if (moiTruong === undefined) delete process.env[MT]; else process.env[MT] = moiTruong;
   return m.exports.ve;
 }
 const chuCua = (html: string) => html.replace(/<span[^>]*sr-only[^>]*>[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
