@@ -305,7 +305,8 @@ Chủ SP duyệt 23/12/2026 (N372, N375), mockup `thiet-ke/v60/dong-bo.html` ph�
 - **Hộp hỏi giữa màn**: tên 16 đậm, ✕ `NUT_DONG` 36 cách mép 8, hai nút dồn phải, nút chính ngoài cùng và ghi đúng việc. Chỉ cho hậu quả lớn hoặc dễ mất chữ.
 - **Đang chọn, đang mở**: nền `--accent-soft` + viền 1 px `--accent` đủ bốn cạnh. Bỏ vạch trái 3 px (thay HTT-6).
 - **Đầu bảng**: nền `surface-2`, vạch dưới `--line-strong`; giữa hai cụm cột có vạch dọc.
-- **Ảnh đại diện**: `AnhNguoi`, tròn: 24 trong dòng · 28 ở thanh trên và bình luận · 40 ở menu tài khoản · 72 ở hồ sơ cá nhân.
+- **Ảnh đại diện**: `AnhNguoi`, tròn: 24 trong dòng · 28 ở thanh trên và bình luận · 40 ở menu tài khoản · 72 ở hồ sơ cá nhân. Không viền: nền `--accent-soft`, chữ `--accent`; trên thanh đầu nền trắng chữ xanh; trên dòng đang chọn nền `--surface` (N438, khung v71).
+- **Ô trong panel việc**: đang điền thì có khung, đang xem thì không; ô sửa được hiện nền nhạt khi rê chuột, giữ ▾. Mọi ô cao 32, cột Hạn cố định để các việc thẳng nhau (N438).
 - **Dải số** `.dai-cs`: số 20 / 28 đậm, nhãn nhạt ngay cạnh.
 - **Màu dữ liệu** hồng Mock Test, xanh trên lớp và ô nền đỏ dưới kỳ vọng: chỉ ở Hồ sơ HV.
 

@@ -21,17 +21,17 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 ## Việc dở, theo thứ tự
 
-1. **N434 · GVCN chọn bước phối hợp SOS** (cloud, `task_aac4725e`, nhánh `claude/chon-buoc-sos`, đầu nhánh `630737ca0` lúc 21:26, đã xong cả sáu việc, chưa có PR lúc 21:39). Có PR thì: đo tệp trùng với main · rà diff bằng `/code-review high` (duyệt, quyền, Hoàn tác, hàm đêm) · thử phần đổi sau `b4ae07ab6` trên bản chép · gửi ảnh, chủ SP duyệt mới gộp. Máy chủ ở `b4ae07ab6` đã thử 21/21 đạt. Kế hoạch `docs/superpowers/specs/2026-12-24-chon-buoc-sos/ke-hoach.md`, khung v70. Chủ SP muốn kịp đêm 24/12; quá 23h chưa có PR, hoặc thử lỗi ở duyệt / Hoàn tác, thì để bản sau.
-2. **N438 · Ảnh đại diện:** khung v71 chờ duyệt, `docs/superpowers/specs/2026-12-24-avatar/thiet-ke.md`. Duyệt xong: sửa `DESIGN.md` một dòng, viết kế hoạch code, giao cloud sau khi N434 vào main.
-3. **N439 · Làm nhanh hơn:** đề xuất ở `docs/superpowers/specs/2026-12-24-tang-toc/de-xuat.md`, chờ chủ SP chọn. Chọn xong: sửa K12, K13, E1, E2, F18, rồi giao PR sửa script check (Đợt 29).
-4. **N437 · Đợt 28 giảm compute:** kế hoạch đủ, chờ chủ SP cho chạy. 28a chạy được ngay trên cloud, lời giao ở mục 9 của `docs/superpowers/specs/2026-12-24-giam-compute-triet-de/ke-hoach.md`; 28b sau N434 và 28a; 28c cùng lúc 28b.
+1. **N434 · GVCN chọn bước phối hợp SOS** (cloud `session_01RTBZa1MUwSxUvtTB7kTVnZ`, nhánh `claude/chon-buoc-sos`, đầu nhánh `838a752d2` lúc 22:05, chưa có PR). Đã rà `/code-review high` hai lượt ở `a3fda3dcb`, thử 21/21 đạt trên bản chép, tuyến đang mở không đổi dòng nào, panel và thẻ Chờ duyệt khớp khung v70. Hai lỗi đã gửi phiên N434 lúc 22:02, chờ sửa: lượt chưa chọn bước bị MT mới thay thì kẹt hẳn (`phoiHop.ts` `chanChon`); bước Trao đổi với PH đang chờ duyệt bỏ thì kẹt khi MT mới thay (`shared/domain/sos.ts` `boTheoThe` thiếu `system_thay_mt`). 14 mục "Chờ PTA" đã trả lời: nhận hết, mục 9 đổi bản tiếng Anh nếu khoá không dùng chung. Có PR thì: đọc phần sửa, chạy lại `bt/n434-thu/ket.mjs` và `ket2.mjs` trên bản chép, gửi ảnh, chủ SP duyệt mới gộp. Chủ SP muốn kịp đêm 24/12; quá 23h chưa có PR, hoặc lỗi ở duyệt / Hoàn tác, thì để bản sau.
+2. **N438 · Ảnh đại diện:** khung v71 DUYỆT 24/12 (N441). Kế hoạch code `docs/superpowers/specs/2026-12-24-avatar/ke-hoach.md`; giao cloud ngay khi N434 vào main (Opus 5.6, high), lời giao ở cuối kế hoạch.
+3. **N439 · Làm nhanh hơn:** chủ SP chọn theo khuyến nghị (N441), luật đã đổi. Đợt 29 check nhanh: `docs/superpowers/specs/2026-12-24-tang-toc/ke-hoach.md`, giao cloud 24/12 tối (Opus 5.6, medium), nhánh `claude/dot-29-check-nhanh`.
+4. **N437 · Đợt 28 giảm compute:** chủ SP cho chạy (N441). 28a giao cloud 24/12 tối (Opus 5.6, high), nhánh `claude/dot-28a-luu-gop`. 28b giao khi N434 và 28a vào main; 28c cùng lúc 28b. Không hỏi lại chủ SP.
 5. **Bấm thử theo vai (N399):** một lượt chung khi mọi đợt trên đã vào main. Danh sách `docs/superpowers/specs/2026-12-24-bam-thu-cuoi/danh-sach.md`.
 
 ## Phiên con
 
 | Phiên | Id | Đang ở đâu |
 |---|---|---|
-| N434 | cloud `task_aac4725e` | đang làm, xem Việc dở 1 |
+| N434 | cloud `session_01RTBZa1MUwSxUvtTB7kTVnZ` | đang sửa hai lỗi, xem Việc dở 1 |
 | cloud-check | cloud `session_01RTBZa5tGD1zbzZJPhLmVYM` | chỉ chạy kiểm. Từ 21:29 đang đo giờ từng bước của check ở `783c48044` (cho N439), chưa đọc được kết quả |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | rảnh, giữ lại, hẹn chạy thử trước deploy. Dùng chung thư mục chính |
 
@@ -39,7 +39,7 @@ Các phiên cloud Bố cục A, B · Đợt 26, 27 · Hạng mục · Bảng SOS
 
 ## Đang chờ chủ SP
 
-Khung avatar v71 · chọn trong đề xuất N439 · cho chạy 28a. Bốn chỗ của 25b, chủ SP không nói thì giữ như nay: chuyển từng HV thì người Trao đổi với PH nhận mỗi HV một tin · Bàn giao mỗi lớp một dòng, lấy hạn sớm nhất · GV sắp nhận mở lớp từ tin · đã đọc "Sắp nhận" rồi huỷ thì không có tin huỷ.
+Ba mục N437, N438, N439 đã duyệt (N441). Bốn chỗ của 25b, chủ SP không nói thì giữ như nay: chuyển từng HV thì người Trao đổi với PH nhận mỗi HV một tin · Bàn giao mỗi lớp một dòng, lấy hạn sớm nhất · GV sắp nhận mở lớp từ tin · đã đọc "Sắp nhận" rồi huỷ thì không có tin huỷ.
 
 Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; hồ sơ năm HV trước khi chạy lệnh lịch MT (Monbay dòng 216; Uông Bí dòng 29, 72, 162, 166).
 
