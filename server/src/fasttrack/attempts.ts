@@ -208,6 +208,20 @@ export function laMtMoiNhatCuaEm(attemptIds: number[]): Set<number> {
 }
 const MT_MOI_NHAT_CHO = 'mt-moi-nhat-cho';
 
+const docCaseLuot = (attemptIds: number[]) => nhoTheoId('case-luot:', attemptIds, (ids) => docTheoLo<any>(ids,
+    (ph) => `SELECT c.attempt_id, MIN(c.id) AS id,
+                MAX(c.sos_level) AS sos_level,
+                MIN(CASE c.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END) AS st,
+                MAX(COALESCE(iv.completed_date, iv.started_date)) AS last_done
+           FROM sos_cases c
+           /* TD6: nối thẳng theo Case (idx_intervention_case) — bảng con gộp cũ đọc MỌI PA mỗi lần gọi. MIN / MAX không đổi khi dòng Case lặp. */
+           LEFT JOIN case_interventions iv ON iv.case_id = c.id AND iv.status != 'cancelled'
+          WHERE c.attempt_id IN (${ph}) AND c.tam = 0   /* OV-13a: Case tạm không vào số đếm / cột Case (SOS-TAM-PA: có cả ô chưa nhận xét) */
+          GROUP BY c.attempt_id`));
+/** Đợt 28b (`docTruoc`): ba câu của `loadBundle` không chờ nhau. */
+export const docBundle = (ids: () => number[], boCase = false): (() => unknown)[] =>
+  [loadSkillRows, diemCuaLuot, ...(boCase ? [] : [docCaseLuot])].map((f) => () => { const ds = ids(); if (ds.length) f(ds); });
+
 /** TD7: `boCase` — người gọi không đọc `bundle.cases` (đánh giá lượt mới nhất) thì bỏ câu Case theo lượt. */
 export function loadBundle(attemptIds: number[], o: { boCase?: boolean } = {}): AttemptBundle {
   const bundle: AttemptBundle = { scores: new Map(), skips: new Map(), skillRows: new Map(), cases: new Map() };
@@ -233,16 +247,7 @@ export function loadBundle(attemptIds: number[], o: { boCase?: boolean } = {}): 
    * Một lượt nay sinh NHIỀU vấn đề (mỗi kỹ năng một cái), nên gộp lại thành một dòng tóm tắt cho lượt: mức cao nhất, và mốc mới nhất đã thực
    * sự xảy ra. Người dùng phải nhìn một lượt là biết đã được làm hay chưa; không có gì thì nói thẳng "chưa có follow-up".
    */
-  if (!o.boCase) for (const [id, [r]] of nhoTheoId('case-luot:', attemptIds, (ids) => docTheoLo<any>(ids,
-    (ph) => `SELECT c.attempt_id, MIN(c.id) AS id,
-                MAX(c.sos_level) AS sos_level,
-                MIN(CASE c.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END) AS st,
-                MAX(COALESCE(iv.completed_date, iv.started_date)) AS last_done
-           FROM sos_cases c
-           /* TD6: nối thẳng theo Case (idx_intervention_case) — bảng con gộp cũ đọc MỌI PA mỗi lần gọi. MIN / MAX không đổi khi dòng Case lặp. */
-           LEFT JOIN case_interventions iv ON iv.case_id = c.id AND iv.status != 'cancelled'
-          WHERE c.attempt_id IN (${ph}) AND c.tam = 0   /* OV-13a: Case tạm không vào số đếm / cột Case (SOS-TAM-PA: có cả ô chưa nhận xét) */
-          GROUP BY c.attempt_id`))) {
+  if (!o.boCase) for (const [id, [r]] of docCaseLuot(attemptIds)) {
     const status = r.st === 0 ? 'open' : r.st === 1 ? 'in_progress' : 'done';
     bundle.cases.set(id, {
       id: r.id, status, sos_level: r.sos_level,
@@ -827,11 +832,18 @@ const ATTEMPT_SELECT = `
     LEFT JOIN branches b ON b.id = c.branch_id
     LEFT JOIN report_periods pr ON pr.id = a.planned_period_id`;
 
-export function listAttempts(p: Principal, f: AttemptFilters = {}) {
+/** Đợt 28b (`docTruoc`): câu đọc của `listAttempts` — danh sách lượt, rồi lịch · điểm · Case · người giữ · ghi đè đi chung. */
+export function docListAttempts(p: Principal, f: AttemptFilters = {}): (() => unknown)[] {
+  const rows = () => dongLuot(p, f).rows ?? [];
+  return [() => listAttempts(p, f), ...docBundle(() => rows().map((r) => r.id)),
+    () => { const lop = rows().map((r) => r.class_id).filter((id): id is number => id !== null); if (lop.length) phanCongDangHieuLuc([...new Set(lop)], demoToday()); }];
+}
+/** Danh sách lượt theo bộ lọc; `rows: null` = khỏi đọc. */
+function dongLuot(p: Principal, f: AttemptFilters): { rows: any[] | null; scopeEmpty: boolean } {
   const scope = f.phamViLich ? scopeLichTest(p) : f.phamViCham ? scopeXemLuotCham(p) : themLopCu(p, scopeFor(p, PERMISSIONS.ATTEMPT_VIEW));   // VAI-0: khối quá hạn Lịch Test cùng phạm vi hàng lớp   // N71 · Q2: + lớp GV cũ còn bài chưa chấm
   /* LOP-THUONG-QUYEN: đường chấm còn đọc lượt MT0 của lớp thường mà GV Speaking chấm S chéo — chỉ lượt `mt0`, không Progress / Final. */
   const lopMt0 = f.phamViCham && !scope.all ? lopMt0ChoGvSpeaking(p).filter((id) => !scope.classIds.includes(id)) : [];
-  if (scope.none && !lopMt0.length) return { rows: [], scopeEmpty: true };
+  if (scope.none && !lopMt0.length) return { rows: null, scopeEmpty: true };
   const conn = db();
   const cs = classScopeSql(scope);
   /* Danh sách `?,?,…` như `classScopeSql` (S5: json_each đổi kế hoạch câu). */
@@ -851,7 +863,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
   if (f.branchId) { where.push('c.branch_id = ?'); params.push(f.branchId); }
   if (f.classId) { where.push('a.class_id = ?'); params.push(f.classId); }
   if (f.classIds) {
-    if (!f.classIds.length) return { rows: [], scopeEmpty: false };
+    if (!f.classIds.length) return { rows: null, scopeEmpty: false };
     where.push(`a.class_id IN (${DS_JSON})`); params.push(JSON.stringify(f.classIds));
   }
   /* PR-S6F-a Q2: một điều kiện "em đang học" — cả danh sách "cần chấm" (`my_scores`), đích của badge "n bài chờ chấm" (số = danh sách). */
@@ -891,6 +903,13 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
         UNION ALL ${CHON} WHERE ${w} AND a.planned_period_id IS NULL AND a.status = 'planned' AND a.lich_su = 0 AND (a.o_cho_tu IS NULL OR a.o_cho_tu > ?)
         ORDER BY period_start DESC, full_name, id`).all(...params, today, ...params, today)
     : conn.prepare(`${CHON} WHERE ${w} ORDER BY pr.week_start DESC, s.full_name, a.id`).all(...params)) as any[];
+  return { rows, scopeEmpty: false };
+}
+
+export function listAttempts(p: Principal, f: AttemptFilters = {}) {
+  const dong = dongLuot(p, f), rows = dong.rows;
+  if (!rows) return { rows: [], scopeEmpty: dong.scopeEmpty };
+  const today = demoToday();
 
   const lopLuot = rows.map((r) => r.class_id).filter((id): id is number => id !== null);
   datGoiY('lop-giu-o', lopLuot);   // PR-21b: quyền nhập ô trong `loadBundle` (`laNguoiGiuO`) nạp người giữ cho cả tập lớp một lần

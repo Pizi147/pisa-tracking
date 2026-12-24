@@ -1,3 +1,4 @@
+import { nho } from './nguCanhRequest.ts';
 import { db } from '../db.ts';
 import { badRequest, conflict, forbidden } from '../util.ts';
 import { PERMISSIONS, kyNangViPham, nhanNhomViPham, nhomViPham, tenMon } from '../../../shared/domain/index.ts';
@@ -116,7 +117,7 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
 }
 
 const TRAN_DS_RAC = 300;
-const mocRac = () => new Date(Date.now() - (GIU_NGAY + 1) * 86_400_000).toISOString();
+const mocRac = () => nho('moc-rac', () => new Date(Date.now() - (GIU_NGAY + 1) * 86_400_000).toISOString());   // Đợt 28b: một mốc cho cả request GET — đọc trước và lần chạy thật cùng tham số
 
 /** Quản trị › Đã xoá: mục trong `GIU_NGAY` ngày (cả đã khôi phục — lịch sử), mới trước; Quản trị thấy mọi mục, người khác chỉ mục mình khôi phục được. */
 export function danhSachRac(p: Principal, loaiVao?: MucRac['loai'] | readonly MucRac['loai'][] | null) {

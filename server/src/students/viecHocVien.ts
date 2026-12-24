@@ -1,7 +1,7 @@
 import { chuKhung } from '../worklist/khungViec.ts';
 import { db } from '../db.ts';
 import { CHU_DA_XONG, CHU_THEM_PA, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiKetQua, nhanLoaiXuLy, tenMon, type DaiHocVien, nhanBaiThuong } from '../../../shared/domain/index.ts';
-import { bangLop, boVaiCx, can, coVaiCx, isCoreTeacherOf, lopCnHet30, type Principal } from '../permissions.ts';
+import { activeAt, bangLop, boVaiCx, can, coVaiCx, isCoreTeacherOf, lopCnHet30, type Principal } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
 import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
@@ -13,6 +13,7 @@ import { chuViecTvv, laLeadTvv, tvvCuaEm } from '../worklist/viecTvv.ts';
 const LOAI_TVV: ReadonlySet<string> = new Set(['bao-ph-yt', 'phoi-hop-tvv', 'bo-sung', 'buoc-tiep', 'thi-that']);   // 'bao-ph' = Phối hợp được giao — không phải việc TVV
 import { hanGhiKetQuaToi, viecNhapDiemCuaEm } from '../worklist/mywork.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
+import { docListAttempts } from '../fasttrack/attempts.ts';
 import { mtLichSuChuaNhap } from '../cham/canCham.ts';
 import type { SauThiEm } from '../loTrinh/thiThat.ts';
 import { duongHoSoHocVien, hanKqThiThat, quaHanBaoPh } from '../../../shared/domain/index.ts';
@@ -100,7 +101,9 @@ function nguonViec(p: Principal, sid: number, lopId: number | null, today: strin
 /** Đợt 20 Việc 3 (N387): việc của HV đang học không chờ bảng kỹ năng → hồ sơ gửi trước (`docTruoc`). CX: + phần của vai khác (`boVaiCx`), như `viecCuaHocVien`. */
 export function docViecCuaHocVien(p: Principal, sid: number, lopId: number | null): (() => unknown)[] {
   const nguoi = [p, ...(coVaiCx(p) ? [boVaiCx(p)].filter((x) => x.grants.length) : [])];
-  return [gioHanLo, ...nguoi.flatMap((x) => { const { giuLop: _, ...doc } = nguonViec(x, sid, lopId, demoToday()); return Object.values(doc).filter((f): f is NonNullable<typeof f> => !!f); })];
+  const nhapDiem = !!lopId && (p.assignments.some((a) => a.classId === lopId && activeAt(a, demoToday())) || can(p, PERMISSIONS.SCORE_EDIT, { classId: lopId }));   // cổng của `viecNhapDiemCuaEm`
+  const [, , , caseLuot, phanCong] = docListAttempts(p, { studentId: sid, chiDangHoc: true, chiConO: true });   // lịch và điểm: hồ sơ HV đã khai cho mọi lượt của em
+  return [gioHanLo, ...(nhapDiem ? [caseLuot, phanCong] : []), ...nguoi.flatMap((x) => { const { giuLop: _, ...doc } = nguonViec(x, sid, lopId, demoToday()); return Object.values(doc).filter((f): f is NonNullable<typeof f> => !!f); })];
 }
 
 /**

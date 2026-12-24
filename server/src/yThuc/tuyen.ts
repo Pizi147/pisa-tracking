@@ -33,15 +33,15 @@ import { quanYThucNho, studentCtx, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG, SUA_LA_GVCN_SQL, nhanChoSua } from './baoPhTvv.ts';
 import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
 import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, tenGhiDeMap, vaiMeetingXemTruoc, vaiQuanLy, vaiQuanLyLam, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
-import { tvvConVai } from '../worklist/viecTvv.ts';
+import { tvvConVai, vaiTvvConHieuLuc } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
-import { chaCuaLuot, type ChaSos } from './sosCha.ts';
+import { caseTrongDong, chaCuaLuot, docChaCuaLuot, type ChaSos } from './sosCha.ts';
 import { DOI_TUONG_BO, daChonBuoc, diemSosLuot, type BuocXinBo } from './phoiHop.ts';
 import { listCases } from '../cases/cases.ts';
-import { chiTietCaseMo, viecTiepNguoi } from '../cases/caseLop.ts';
+import { chiTietCaseMo, docChiTietCase, viecTiepNguoi } from '../cases/caseLop.ts';
 import { viecBanGiao, type ViecBanGiao } from '../classes/banGiao.ts';
 
 /* LPB-0 (N73 ④, 4.7): + `chuyen_lop` khoá = id lệnh chuyển lớp (một em) · `doi_gv` khoá = id việc Nhận thông tin · Đổi GV (một lần lưu × lớp — không em). */
@@ -388,17 +388,23 @@ function dungViPham(ids: number[], homNay: string): TuyenNoi[] {
 }
 
 /** Tuyến "đang chờ xử lý" của em (chưa có lần xử lý): bắt buộc xử lý (luật 3 vi phạm / 2 tuần · yêu cầu xử lý) hoặc N246 chờ GVCN quyết (có việc) → GVCN · rồi Trao đổi với PH. */
+const emChoXuLy = (sids: number[], homNay: string) => {
+  const tt = trangThaiYThuc(sids, homNay);
+  return { tt, can: sids.filter((sid) => { const em = tt.get(sid); return !!em && (em.soBatBuoc > 0 || (em.soMoi > 0 && em.conViecXuLy)); }) };
+};
+const viPhamCho = ({ tt, can }: ReturnType<typeof emChoXuLy>): any[] => {
+  const vIds = can.flatMap((sid) => { const em = tt.get(sid)!; return em.dsViPham.filter((v) => { const k = em.viPham.get(v.id); return !!k && laChoXuLy(k); }).map((v) => v.id); });   // K6-01: cùng cụm "Chờ xử lý" của panel
+  return db().prepare(`SELECT v.id, v.student_id AS sid, COALESCE(NULLIF(v.ten, ''), v.description) AS ten, v.occurred_on AS ngay, v.reported_by AS boi, u.full_name AS boi_ten
+      FROM violations v LEFT JOIN users u ON u.id = v.reported_by WHERE v.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(vIds)) as any[];
+};
 function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
   if (!sids.length) return [];
-  const tt = trangThaiYThuc(sids, homNay);
-  const can = sids.filter((sid) => { const em = tt.get(sid); return !!em && (em.soBatBuoc > 0 || (em.soMoi > 0 && em.conViecXuLy)); });
+  const cho = emChoXuLy(sids, homNay), { tt, can } = cho;
   if (!can.length) return [];
-  const vIds = can.flatMap((sid) => { const em = tt.get(sid)!; return em.dsViPham.filter((v) => { const k = em.viPham.get(v.id); return !!k && laChoXuLy(k); }).map((v) => v.id); });   // K6-01: cùng cụm "Chờ xử lý" của panel
   const emR = db().prepare(`SELECT ${emCot()}, xl.phu_trach_id AS xl_pt, xpu.full_name AS xl_pt_ten, xl.han_chon AS xl_han FROM students s LEFT JOIN users tv ON tv.id = s.consultant_user_id
       LEFT JOIN viec_xu_ly xl ON xl.id = s.id AND xl.trang_thai = 'mo' LEFT JOIN users xpu ON xpu.id = xl.phu_trach_id WHERE s.id IN (SELECT value FROM json_each(?1))`)
     .all(JSON.stringify(can), homNay) as any[];
-  const vR = db().prepare(`SELECT v.id, v.student_id AS sid, COALESCE(NULLIF(v.ten, ''), v.description) AS ten, v.occurred_on AS ngay, v.reported_by AS boi, u.full_name AS boi_ten
-      FROM violations v LEFT JOIN users u ON u.id = v.reported_by WHERE v.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(vIds)) as any[];
+  const vR = viPhamCho(cho);
   /* PR-35 RC05 (N83 · N219 A3): quá hạn → GVCN lúc hạn; em rời lớp gốc trước hạn → GVCN lớp gốc — bước "Xử lý vi phạm" cùng nguồn với danh sách + panel (`nguoiGiuYThuc`).
      Tên: lấy từ GVCN đã đọc; một câu chỉ cho người giữ khác GVCN hiện tại (hiếm). */
   const giuA3 = nguoiGiuYThuc(new Map(can.map((sid) => [sid, tt.get(sid)!])), homNay);
@@ -1194,6 +1200,7 @@ export function xemViecQuaTuyen(p: Principal, k: KhoaTuyen, loai: unknown, id: n
 /** N91: tuyến Phối hợp SOS (Mock) một tuyến → kèm việc chính (một câu + lô điểm cho mô tả lập sẵn); tuyến khác / Trao đổi với PH về kết quả Test lớp thường: không có. */
 /* K2-08 (rà 16/12, thay chủ SP 03/12): đầu Tuyến SOS "Xong n/m" đếm theo BƯỚC của tuyến đủ (`xuat`: mọi bước kể cả bước chờ) — khớp nhãn "Cùng lúc · m bước",
    mẫu số không đổi khi bước sau mới sinh. Bước máy "Máy báo SOS" không tính. */
+const caseCuaCha = (p: Principal, sid: number, cua: readonly { id: number }[]) => { const ids = new Set(cua.map((c) => c.id)); return listCases(p, { studentId: sid }).rows.filter((c) => ids.has(c.id)); };
 const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => {
   const t = xuat(p, tn);
   /* PR-20b (N242): khung việc chính của lần chuyển (cùng câu `TU_CHINH.ban_giao` của giaoViec: lệnh trong lô của neo) — một câu, chỉ khi mở một tuyến. */
@@ -1208,8 +1215,7 @@ const kemCha = (p: Principal, tn: TuyenNoi): Tuyen => {
   /* XM #2660 (e1b, XM-5): "Việc tiếp · người · hạn" của từng Case — CÙNG lần gọi panel (không gọi theo dòng); lô `chiTietCaseMo` (số câu cố định, cùng luật việc tiếp
      với HV & Lớp / hồ sơ lớp) trên Case trong phạm vi người xem (`listCases`, bộ nhớ phạm vi của request). */
   if (cha?.cases?.length && t.em) {
-    const ids = new Set(cha.cases.map((c) => c.id));
-    const ds = listCases(p, { studentId: t.em.id }).rows.filter((c) => ids.has(c.id));
+    const ds = caseCuaCha(p, t.em.id, cha.cases);
     const ct = chiTietCaseMo(ds); const giu = new Map(ds.map((c) => [c.id, c.ownerName ?? null])); const hn = demoToday();
     cha.cases = cha.cases.map((c) => { const x = ct.get(c.id); return { ...c, viecTiep: x ? viecTiepNguoi(x, giu.get(c.id) ?? null, hn) : null }; });
   }
@@ -1271,6 +1277,16 @@ export const XL_CUA_VI_PHAM = (v: string, luc: string) => `COALESCE((SELECT MAX(
 
 /** Trường `tuyen` của đường panel — tuyến ngoài quyền → null (không lộ khung). `k` đã biết (panel đọc sẵn) thì 0 câu tìm khoá (P2-9). */
 export const tuyenTheoKhoa = (p: Principal, k: KhoaTuyen | null): Tuyen | null => { const t = k ? themViecCon(dungLo([k]))[0] : null; return t && xemKhung(p, t) ? kemCha(p, t) : null; };
+/** Đợt 28b (`docTruoc`): câu đọc của `tuyenTheoKhoa` không chờ nhau, khi đã biết khoá và HV. */
+export function docTuyen(p: Principal, k: KhoaTuyen, sid: number): (() => unknown)[] {
+  const ra: (() => unknown)[] = [() => tuyenTheoKhoa(p, k), () => napTruocPhamVi([sid])];
+  if (k.loai !== 'phoi_hop') return ra;
+  const luot = Number(k.khoa), kemCase = () => { napTruocPhamVi([sid]); return can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { studentId: sid }); };
+  /* Case của lượt đọc thẳng từ dòng việc chính, khỏi chờ dựng xong việc chính. */
+  const dsCase = () => { const c = kemCase() ? caseTrongDong(luot) : []; return c.length ? caseCuaCha(p, sid, c) : []; };
+  const chiTiet = (i: number) => () => { const ids = dsCase().filter((c) => c.studentId !== null).map((c) => c.id); if (ids.length) docChiTietCase(ids)[i](); };
+  return [...ra, ...docChaCuaLuot(() => luot, p, kemCase), () => diemSosLuot(luot), ...docChiTietCase([]).map((_, i) => chiTiet(i))];
+}
 export const tuyenCuaViec = (p: Principal, loai: LoaiViecTuyen, id: number): Tuyen | null => tuyenTheoKhoa(p, khoaCuaViec(loai, id));
 /** Khoá tuyến từ panel Trao đổi với PH đã đọc (`xemViecBaoPh`): lần xử lý / báo lại / tình hình đọc thẳng; việc sau Phối hợp cần lượt → một câu. */
 export function khoaBaoPh(v: { id: number; measureId: number | null; tinhHinhId: number | null; phoiHopId: number | null; boiCanh?: { xuLyId?: number | null }; chuyenLop?: { lenhId: number; neo?: number } | null }): KhoaTuyen | null {
@@ -1306,17 +1322,29 @@ export const tomTat = (t: Tuyen): TomTuyen => {
  * Hồ sơ HV › Ý thức & Phối hợp (+ panel Xử lý vi phạm): tuyến "đang chờ xử lý" đầy đủ + chuỗi chấm mọi tuyến của em (lần xử lý, lượt Phối hợp, tình hình,
  * sửa cấp bậc). MỘT câu tìm khoá + câu dựng theo loại.
  */
-export function tuyenCuaEm(p: Principal, sid: number): { tuyen: Tuyen | null; chuoiTuyen: TomTuyen[] } {
-  const keys = (db().prepare(`SELECT 'vi_pham' AS l, id AS k FROM discipline_measures WHERE student_id = ?1 AND status NOT IN ('nhap', 'rut')
+const khoaCuaEm = (p: Principal, sid: number): KhoaTuyen[] =>
+  (db().prepare(`SELECT 'vi_pham' AS l, id AS k FROM discipline_measures WHERE student_id = ?1 AND status NOT IN ('nhap', 'rut')
       UNION ALL SELECT DISTINCT 'phoi_hop', attempt_id FROM sos_coordination_actions WHERE student_id = ?1
       UNION ALL SELECT 'tinh_hinh', id FROM tinh_hinh_hoc_tap WHERE student_id = ?1
       UNION ALL SELECT 'cap_bac', id FROM yeu_cau_duyet WHERE loai = 'sua_khai_bac' AND doi_tuong_id = ?1`).all(sid) as { l: LoaiTuyen; k: number }[])
     .filter((r) => r.l === 'vi_pham' || xemYThucHv(p, sid))   // N287: người được giao việc Vi phạm mà không xem được HV → chỉ tuyến Vi phạm
     .map((r) => ({ loai: r.l, khoa: String(r.k) }));
-  const ra = dungTuyenLo(p, [{ loai: 'vi_pham', khoa: `em${sid}` }, ...keys]);
+export function tuyenCuaEm(p: Principal, sid: number): { tuyen: Tuyen | null; chuoiTuyen: TomTuyen[] } {
+  const ra = dungTuyenLo(p, [{ loai: 'vi_pham', khoa: `em${sid}` }, ...khoaCuaEm(p, sid)]);
   const cho = ra.find((t) => t.khoa === `em${sid}`) ?? null;
   return { tuyen: cho, chuoiTuyen: ra.map(tomTat) };
 }
+
+/** Đợt 28b (`docTruoc`): câu đọc của `dungTuyenLo` không chờ nhau — mỗi loại tuyến một câu dựng, bảng vai · theo dõi · khẩn đọc một lần. `keys` là hàm (khoá đọc từ câu trước). */
+export function docTuyenLo(p: Principal, keys: () => readonly KhoaTuyen[]): (() => unknown)[] {
+  const LOAI: LoaiTuyen[] = ['vi_pham', 'phoi_hop', 'tinh_hinh', 'cap_bac'], homNay = demoToday();
+  const cho = () => keys().filter((k) => k.khoa.startsWith('em')).map((k) => Number(k.khoa.slice(2)));
+  return [() => dungTuyenLo(p, keys()).map(tomTat), ...LOAI.map((l) => () => dungLo(keys().filter((k) => k.loai === l && !k.khoa.startsWith('em')))),
+    () => dungChoXuLy(cho(), homNay), () => { const c = emChoXuLy(cho(), homNay); if (c.can.length) { viPhamCho(c); vaiTvvConHieuLuc(); } },
+    ...[() => theoDoiCua(p), nguoiVai, () => headCua(null), khanCua].map((f) => () => { if (keys().some((k) => !k.khoa.startsWith('em')) || emChoXuLy(cho(), homNay).can.length) f(); })];
+}
+export const docTuyenEm = (p: Principal, sid: number): (() => unknown)[] => [() => tuyenCuaEm(p, sid),
+  ...docTuyenLo(p, () => { napTruocPhamVi([sid]); return [{ loai: 'vi_pham', khoa: `em${sid}` }, ...khoaCuaEm(p, sid)]; })];
 
 /**
  * Hồ sơ lớp › Ý thức (v31 a1, dòng `DongYt31`): tóm tắt tuyến (chuỗi chấm · bước đang ở · việc của bước · hạn) của MỌI tuyến còn mở trong bảng — HV chờ xử lý

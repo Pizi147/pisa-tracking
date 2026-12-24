@@ -1481,6 +1481,7 @@ api.put('/classes/:id/danh-gia-dau-ra/:studentId', requireAuth, wrap((req) => {
 api.get('/classes/:id/roster', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   if (qStr(req, 'chiId') === '1') return classSvc.rosterIds(principalOf(req), pInt(req, 'id'));   // id + tên cho Trước/Sau (PR-TD2-b)
+  docTruoc(classSvc.docClassRoster(principalOf(req), pInt(req, 'id'), qStr(req, 'q')));
   return rosterTrang(principalOf(req), pInt(req, 'id'), qStr(req, 'q'));
 }));
 /*
@@ -1683,7 +1684,10 @@ api.get('/students/:id/violations', requireAuth, wrap((req) => {
 api.get('/students/:id/y-thuc', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = moXemCaCn(principalOf(req));
-  const v = xuLySvc.yThucHocVien(p, pInt(req, 'id'), { phamVi: qStr(req, 'pham-vi') === 'tat-ca' ? 'tat-ca' : 'chuoi', loTrinh: qInt(req, 'lo-trinh') });
+  const sid = pInt(req, 'id'), o = { phamVi: qStr(req, 'pham-vi') === 'tat-ca' ? 'tat-ca' as const : 'chuoi' as const, loTrinh: qInt(req, 'lo-trinh') };
+  docTruoc([...xuLySvc.docYThucHocVien(p, sid, o), ...(o.loTrinh == null ? tuyenSvc.docTuyenEm(p, sid) : []),
+    ...(o.phamVi === 'tat-ca' && o.loTrinh == null ? [() => khoiPhucRacSvc.viPhamDaXoa(principalOf(req), sid, null)] : [])]);
+  const v = xuLySvc.yThucHocVien(p, sid, o);
   /* N406 ②: chỉ hồ sơ HV (`tat-ca`) có Lịch sử vi phạm. Quyền theo người đăng nhập như lúc bấm Khôi phục. */
   const daXoa = v.phamVi === 'tat-ca' ? khoiPhucRacSvc.viPhamDaXoa(principalOf(req), v.studentId, v.chiXem ? qInt(req, 'lo-trinh') : null) : [];
   return { ...v, ...(daXoa.length ? { daXoa } : {}), ...(v.chiXem ? {} : tuyenSvc.tuyenCuaEm(p, v.studentId)) };   // TUYEN-0: tuyến "đang chờ xử lý" (panel Xử lý) + chuỗi chấm mọi tuyến của em
@@ -2069,6 +2073,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
 api.get('/y-thuc/bao-ph/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = moXemCaCn(principalOf(req));
+  baoPhSvc.docTruocBaoPh(p, pInt(req, 'id'));
   const v = baoPhSvc.xemViecBaoPh(p, pInt(req, 'id'));
   return { ...v, tuyen: tuyenSvc.tuyenTheoKhoa(p, tuyenSvc.khoaBaoPh(v)) };   // TUYEN-0: khoá tuyến đọc từ panel (không câu tìm khoá)
 }));
@@ -3129,6 +3134,7 @@ api.get('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = moXemCaCn(principalOf(req));
   const loai = giaoViecSvc.docLoai(req.params.loai);
+  docTruoc(giaoViecSvc.docGiaoViec(p, loai, pInt(req, 'id')));
   const g = giaoViecSvc.xemGiaoViec(p, loai, pInt(req, 'id'));
   /* LPB-0 (N73): việc BPXL Nhận thông tin — bảng em / cặp GV + tuyến (Đổi GV: một tuyến). Chuyển lớp: tuyến lô qua khung việc chính (`khungChinh` — panel tải `/tuyen` một lần, không tính hai lần ở đây; lô cũ chưa có khung → tuyến lô gửi kèm) — PR-28 (RC01) bỏ chuỗi chấm từng em. */
   if (loai === 'nhan_tin') {
@@ -3607,7 +3613,9 @@ api.get('/students/:id/s-expert', requireAuth, wrap((req) => {
 }));
 api.get('/students/:id/bai-tren-lop', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return baiLopSvc.dsBaiTrenLop(moXemCaCn(principalOf(req)), pInt(req, 'id'));
+  const p = moXemCaCn(principalOf(req)), id = pInt(req, 'id');
+  docTruoc(baiLopSvc.docBaiTrenLop(p, id));
+  return baiLopSvc.dsBaiTrenLop(p, id);
 }));
 api.post('/students/:id/bai-tren-lop', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

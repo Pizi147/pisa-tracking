@@ -9,7 +9,7 @@ import { CHU_CON_LAM } from './owner.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 
 /** Rà A2 (1): tài khoản KHÔNG còn làm (cùng `CHU_CON_LAM` của "Case chưa có người") — một câu, nhớ theo bảng; 0 câu khi không dòng nào có chủ. */
-const chuNghi = (): ReadonlySet<number> => nhoTheoBang(['users', 'user_roles'], 'a2-chu-nghi', () =>
+export const chuNghi = (): ReadonlySet<number> => nhoTheoBang(['users', 'user_roles'], 'a2-chu-nghi', () =>
   new Set((db().prepare(`SELECT u.id FROM users u WHERE NOT ${CHU_CON_LAM('u.id')}`).all() as { id: number }[]).map((r) => r.id)));
 
 export { nguoiLucHan };

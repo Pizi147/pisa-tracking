@@ -857,6 +857,11 @@ export function docHoSoLop(p: Principal, classId: number, co: (phan: string) => 
     if (co('cases')) docCases();
   }];
 }
+/** Đợt 28b (`docTruoc`): câu đọc của `classRoster` — cùng bộ với phần bảng HV của hồ sơ lớp. */
+export function docClassRoster(p: Principal, classId: number, q?: string): (() => unknown)[] {
+  const hv = lan(() => hocVienCuaLop(p, classId, q));
+  return [() => classRoster(p, classId, q), ...docDongRoster(p, classId, hv), () => hv().students.length && listCases(p, { classId, anSauThi: true })];
+}
 /** Trang tổng quan một lớp: thông tin lớp, phân công, và những việc cần chú ý. */
 export function classOverview(p: Principal, classId: number) {
   return trongBoNho(() => classOverviewThat(p, classId));

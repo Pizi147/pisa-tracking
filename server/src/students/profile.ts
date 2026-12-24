@@ -6,16 +6,16 @@ import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { addDays, diffDays, notFound } from '../util.ts';
-import { boVaiBpxl, can, chiXemLopCu, chiXemCaCn, chiXemLopDen, laAdminCua, require_, vaiVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, chiXemLopCu, chiXemCaCn, chiXemLopDen, laAdminCua, napTruocPhamVi, require_, vaiVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
 import { diemCuaLuot, entryBandsOf, kckCuaLuot, routeCuaLuot, scoresOf, skipsOf, tuanVangCu } from '../fasttrack/attempts.ts';
 import { assessedBands, boTaskTrong, evaluateAttempt, expectationFor } from '../fasttrack/scoring.ts';
 import { evaluateRegular, isRatioClass, nguongDatLop, isRatioCycle, programmeByCode, programmeCodeOfCycle, programmeOfClass } from '../normal/regular.ts';
 import { cycleById, cyclesOf, currentCycle, examPlanOf, targetRevisions } from '../fasttrack/cycles.ts';
-import { ghiDuocPaMany, parseMetrics, skillSupportBoard } from '../cases/cases.ts';
+import { docBangKyNang, ghiDuocPaMany, parseMetrics, skillSupportBoard } from '../cases/cases.ts';
 import { missingForStudent } from '../classes/schedule.ts';
 import { lopHocCua } from '../classes/loTrinhTiep.ts';
 import { daiHocVien } from '../classes/daiChuyenLop.ts';
-import { cuoiKhoaTheoHocVien, emConMiniTest, emLenFtTu, miniTestCuaHocVien, quyenGhiMiniTest, type EmCuoiKhoa } from '../normal/cuoiKhoa.ts';
+import { cuoiKhoaTheoHocVien, docCuoiKhoaHv, emConMiniTest, emLenFtTu, miniTestCuaHocVien, quyenGhiMiniTest, type EmCuoiKhoa } from '../normal/cuoiKhoa.ts';
 import { mt0TheoLop } from '../normal/kyVong.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
 import { boTaskCuaDong, lichGopCua, loadSkillRows, monLuotSql, tuanTheoId } from '../fasttrack/skillSchedule.ts';
@@ -29,7 +29,7 @@ import { thiThatCuaCycle } from '../loTrinh/banChup.ts';
 import { coDauVao, dsTvv } from './students.ts';
 import { dauVaoCua } from '../loTrinh/dauVao.ts';
 import { laGvLopDangHoc } from '../duyet/deXuatSua.ts';
-import { trangThaiYThuc } from '../yThuc/trangThai.ts';
+import { docTrangThai, trangThaiYThuc } from '../yThuc/trangThai.ts';
 
 /**
  * HỒ SƠ HỌC VIÊN — phần trả lời câu hỏi "em này đang thế nào" trong khoảng ba mươi giây.
@@ -556,7 +556,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   const docDeXuat = () => conn.prepare(`SELECT id, nguoi_xin, ly_do, du_lieu FROM yeu_cau_duyet
         WHERE loai = 'sua_thong_tin' AND doi_tuong_loai = 'student:target' AND doi_tuong_id = ? AND trang_thai = 'cho' ORDER BY id DESC LIMIT 1`).get(studentId) as any;
   const docYThuc = () => (xemYThucHv(p, studentId) ? trangThaiYThuc([studentId], demoToday()).get(studentId) ?? null : null);
-  docTruoc([() => cyclesOf(studentId), docGhiDanh, () => s.consultant_user_id && docTvv(), docDeXuat, () => khoangTamDung([studentId])]);
+  docTruoc([() => cyclesOf(studentId), docGhiDanh, () => s.consultant_user_id && docTvv(), docDeXuat, () => khoangTamDung([studentId]), () => napTruocPhamVi([studentId])]);
 
   const allCycles = cyclesOf(studentId);
   /* N198: nhãn lộ trình FT theo thứ tự cùng loại (đếm trên danh sách đã nạp, không thêm câu). */
@@ -582,6 +582,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   const enrollments = docGhiDanh();
   const current = enrollments.find((e) => e.status === 'active') ?? null;
   /* TOC-4: `activeClassOf` (ghi danh `active`, id lớn nhất) tính từ dòng vừa đọc — khỏi một câu. */
+  for (const c of allCycles as any[]) datNho(`chu-ky:${c.id}`, { route: c.route, khong_cam_ket: c.khong_cam_ket, status: c.status, programme_code: c.programme_code });   // `chuKyHoc`: khỏi một câu
   datNho(`lop-dang-hoc:${studentId}`, enrollments.filter((e) => e.status === 'active').sort((a, b) => b.id - a.id)[0]?.class_id ?? null);
   /* PR-VAI-b (KIỂM 5): Tạm dừng chuyển ghi danh sang `paused` nhưng em GIỮ lớp — đầu hồ sơ (lớp · GVCN · khoá) đọc ghi danh đó, không "Chưa xếp lớp". */
   const lopDangGiu = current ?? (s.status === 'inactive' ? enrollments.find((e) => e.status === 'paused') ?? null : null);
@@ -650,12 +651,27 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
         .all(...lo) as any[]); });
     return out;
   };
+  /* Cuối khoá lớp thường (`docCuoiKhoa`) và tuần kết thúc: đúng điều kiện nơi dùng. */
+  const lopTyLe = current && !current.is_fast_track && !laLienTuc({ moc_lap: current.class_moc_lap }) && isRatioClass(current.class_id) ? current : null;
+  const docCk: (() => unknown)[] = !lopTyLe ? [] : [...docCuoiKhoaHv(lopTyLe.class_id, [studentId]),
+    ...(['FOU', 'BE', 'ELE'].includes(lopTyLe.class_programme_code) ? [() => emLenFtTu(studentId, lopTyLe.class_id), () => mt0TheoLop([{ sid: studentId, lop: lopTyLe.class_id, ct: lopTyLe.class_programme_code }])] : [])];
+  /** Tuần cuối của lộ trình lớp thường: tuần bắt đầu + số tuần chương trình. */
+  const tuanCuoi = () => {
+    if (!selected) return null;
+    const tpl = programmeByCode(selected.programme_code ?? programmeCodeOfCycle(selected.id));
+    if (!isRatioCycle(selected) || !tpl?.weeks || !selected.start_period_id) return null;
+    const start = tuanTheoId([selected.start_period_id]).get(selected.start_period_id);
+    if (!start?.week_start) return null;
+    const d = new Date(`${start.week_start}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + (tpl.weeks - 1) * 7);
+    return ensurePeriod(d.toISOString().slice(0, 10));
+  };
   const cuaLuot = (fn: (ids: number[]) => unknown) => () => { const ids = docLuot().map((a) => a.id as number); if (ids.length) fn(ids); };
   const cuaCase = (fn: (ids: readonly number[]) => unknown) => () => fn(docCase().map((c) => c.id as number));
   docTruoc([docLuot, docCase, cuaLuot(docCaseCuaLuot), cuaLuot(docLich), cuaLuot(diemCuaLuot),
     () => { for (const a of docLuot()) if (chamTyLe(a, ctCuaLuot({ ...a, cy_programme_code: selected!.programme_code }))) docDiemTyLe(a.id); }, docYThuc, docTvvChon, () => daiHocVien(p, studentId), docGvcn, docNhapThiThat, docSauThi, docBuocTiep, docLopHoc, docCuoiKhoa, () => xemCase && miniTestCuaHocVien([studentId]), () => selected?.start_period_id && tuanTheoId([selected.start_period_id]),
     () => selected?.route && docThiThatTruoc(), () => selected && targetRevisions(selected.id), cuaCase(docDiemTuCham), cuaCase(docDaiPa), cuaCase(docMocPa),
-    () => skillSupportBoard(p, studentId, selected?.id ?? null), ...(s.status === 'active' ? docViecCuaHocVien(p, studentId, current?.class_id ?? null) : [])]);
+    ...docBangKyNang(p, studentId, selected?.id ?? null), ...docTrangThai([studentId]).map((f) => () => { if (xemYThucHv(p, studentId)) f(); }), ...docCk, tuanCuoi, ...(s.status === 'active' ? docViecCuaHocVien(p, studentId, current?.class_id ?? null) : [])]);
 
   // --------------------------------------------------------- lượt đánh giá của lộ trình
   const attemptRows = docLuot();
@@ -1046,17 +1062,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
         programmeName: programmeByCode(
           selected.programme_code ?? programmeCodeOfCycle(selected.id),
         )?.name ?? null,
-        endWeek: (() => {
-          const tpl = programmeByCode(selected.programme_code ?? programmeCodeOfCycle(selected.id));
-          if (!isRatioCycle(selected) || !tpl?.weeks || !selected.start_period_id) return null;
-          const start = conn
-            .prepare('SELECT week_start FROM report_periods WHERE id = ?')
-            .get(selected.start_period_id) as any;
-          if (!start?.week_start) return null;
-          const d = new Date(`${start.week_start}T00:00:00Z`);
-          d.setUTCDate(d.getUTCDate() + (tpl.weeks - 1) * 7);
-          return ensurePeriod(d.toISOString().slice(0, 10));
-        })(),
+        endWeek: tuanCuoi(),
         /* Lịch MT hệ thống đề xuất, và những lượt người đã chốt tay thì ghi rõ là giữ nguyên. */
         baseline,
         outcome: selected.outcome

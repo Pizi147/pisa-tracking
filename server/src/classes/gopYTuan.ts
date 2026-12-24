@@ -20,6 +20,13 @@ export function docLop(classId: number): Lop {
   return c;
 }
 
+/** GV có phân công của lớp — câu của `cotCua`, tách để đọc trước (Đợt 28b). */
+export const gvCuaLopGopY = (classId: number, today: string) => db().prepare(
+    `SELECT ta.skill, u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
+      WHERE ta.class_id = ? AND ta.status = 'active' AND ta.skill IS NOT NULL AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)
+      ORDER BY ta.skill, u.full_name`,
+  ).all(classId, today, today) as { skill: string; full_name: string }[];
+
 /**
  * Cột của lớp (FT L R W S; lớp thường theo môn chương trình) + GV phân công + người xem ghi được không.
  * `tach` (N263, Tiến độ trên lớp): FT tách W → W1 · W2 như bàn giao (`boMonBanGiaoCt`) — GV W1 chỉ W1, GV W2 chỉ W2, GV Writing chung cả hai.
@@ -31,11 +38,7 @@ export function cotCua(p: Principal, c: Lop, today: string, tach = false): CotGo
   const cuaToi = laGv ? p.assignments.filter((a) => a.classId === c.id && activeAt(a, today)).map((a) => a.skill) : [];
   const w12 = (s: string | null) => s === 'writing1' || s === 'writing2';
   const day = (k: string, s: string | null) => s === k || (k === 'writing' && w12(s)) || (w12(k) && s === 'writing');
-  const gv = db().prepare(
-    `SELECT ta.skill, u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
-      WHERE ta.class_id = ? AND ta.status = 'active' AND ta.skill IS NOT NULL AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?)
-      ORDER BY ta.skill, u.full_name`,
-  ).all(c.id, today, today) as { skill: string; full_name: string }[];
+  const gv = gvCuaLopGopY(c.id, today);
   return (tach ? boMonBanGiaoCt(c.programme_code) : boMonCt(c.programme_code)).map((k) => ({
     skill: k, nhan: tenMonNgan(c.programme_code, k),
     gv: [...new Set(gv.filter((g) => day(k, g.skill)).map((g) => g.full_name))],

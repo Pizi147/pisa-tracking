@@ -21,7 +21,7 @@ import { ngayTheoGioVN,
   CHU_TOI_THIEU, nhanNhomViPham, type MeasureKind, type TheYeuCauDto, type ViecSeGiao, type ViolationCategory,
   TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, CHU_WL_DUYET_THIEU, laWl, viPhamDangCho, VI_PHAM_TOI_DA_LAN,
 } from '../../../shared/domain/index.ts';
-import { boVaiCx, can, duyetYThuc, type Principal } from '../permissions.ts';
+import { boVaiCx, can, duyetYThuc, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { baoHeadDuyet, notify, notifyLo, quanLyCua, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
@@ -50,9 +50,9 @@ function requireLamViecYThuc(p: Principal, studentId: number, message: string, p
 }
 const ptXuLy = (studentId: number) => () =>
   (db().prepare(`SELECT phu_trach_id AS pt FROM viec_xu_ly WHERE id = ? AND trang_thai = 'mo'`).get(studentId) as { pt: number | null } | undefined)?.pt;
-import { chotHanXuLy, daVaoLan, ghiPhanHoi, nguoiGiuYThuc, trangThaiLoTrinhCu, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
+import { chotHanXuLy, daVaoLan, docTrangThai, ghiPhanHoi, nguoiGiuYThuc, trangThaiLoTrinhCu, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { addHistory, noteMeasureChange, violationsByIds, type ViolationView } from './violations.ts';
-import { dongThoiGian, hangCuaEm, type DongEm, type DongThoiGianYt } from './board.ts';
+import { docDongThoiGian, dongThoiGian, hangCuaEm, type DongEm, type DongThoiGianYt } from './board.ts';
 import { chotYeuCau, ghiLoiTuDuyet, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
 import { purgeAttachmentsOf, tepCacViPham, tepLanXuLy, xoaTepSauGiaoDich, type AttachmentRow } from '../platform/attachments.ts';
 import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
@@ -509,17 +509,29 @@ export function lanCuaViecXong(studentId: number): LanMoTa | null {
 }
 /** Chữ người gõ đang hiện của lần (không kèm dòng Bậc) — null = chưa ai gõ, dùng câu lập sẵn. `ten` = tên vi phạm của lần. */
 export const chuCuaLan = (m: Pick<LanMoTa, 'kind' | 'note' | 'tay'>, ten: readonly string[]): string | null => m.tay?.trim() || ghiChuNguoiGo(m, ten) || null;
+/** Có phải đọc việc chính để biết quyền sửa mô tả không: null = khỏi đọc (sửa được) · 'khong' = không sửa được. */
+function xetMoTaLan(p: Principal, m: Pick<LanMoTa, 'id' | 'student_id' | 'status'>): { quan: boolean } | 'khong' | null {
+  const quan = canManageDiscipline(p, m.student_id) || lamXuLyDuocGiao(p, m as any);
+  const vai = (...k: string[]) => p.grants.some((g) => k.includes(g.roleKey));
+  if (quan && !vai('cx')) return null;
+  /* Đọc việc chính (~15 câu) chỉ khi người xem có thể là người của nó: Head / Quản trị, được giao / đã giao, hoặc từng là GVCN của HV. */
+  if (!quan && !vai('manager', 'system_admin') && !db().prepare(`SELECT 1 WHERE EXISTS (SELECT 1 FROM viec_xu_ly WHERE id = ?1 AND ?2 IN (phu_trach_id, giao_boi))
+        OR EXISTS (SELECT 1 FROM enrollments e JOIN teacher_assignments a ON a.class_id = e.class_id AND a.is_core = 1 WHERE e.student_id = ?1 AND a.user_id = ?2)`).get(m.student_id, p.userId)) return 'khong';
+  if (!quan && lanChiXemGvcnCu(p.userId, [m.id]).has(m.id)) return 'khong';   // N401 ①: Phụ trách việc đã xong mà là GVCN lớp thường cũ
+  return { quan };
+}
+/** Đợt 28b (`docTruoc`): câu đọc của `quyenMoTaLan` — trạng thái Ý thức của việc chính đi cùng dòng việc. */
+export function docQuyenMoTaLan(p: Principal, lan: () => Pick<LanMoTa, 'id' | 'student_id' | 'status'> | null): (() => unknown)[] {
+  const can = () => { const m = lan(); if (m?.status !== 'done') return null; const q = xetMoTaLan(p, m); return q && q !== 'khong' ? m : null; };
+  return [() => { const m = lan(); if (m) quyenMoTaLan(p, m); }, ...[0, 1, 2].map((i) => () => { const m = can(); if (m) docTrangThai([m.student_id])[i](); })];
+}
 /** Quyền tính trên VIỆC CHÍNH: luật sửa lần xử lý (trừ CX thuần, như SOS) HOẶC người của việc Xử lý (chỉ lần mới nhất). Người chỉ giữ việc con → đọc. */
 export function quyenMoTaLan(p: Principal, m: Pick<LanMoTa, 'id' | 'student_id' | 'status'>): { coTheSua: boolean; khoa?: string } {
   if (m.status !== 'done') return { coTheSua: false };
-  const quan = canManageDiscipline(p, m.student_id) || lamXuLyDuocGiao(p, m as any);
-  const vai = (...k: string[]) => p.grants.some((g) => k.includes(g.roleKey));
-  if (!quan || vai('cx')) {
-    /* Đọc việc chính (~15 câu) chỉ khi người xem có thể là người của nó: Head / Quản trị, được giao / đã giao, hoặc từng là GVCN của HV. */
-    if (!quan && !vai('manager', 'system_admin') && !db().prepare(`SELECT 1 WHERE EXISTS (SELECT 1 FROM viec_xu_ly WHERE id = ?1 AND ?2 IN (phu_trach_id, giao_boi))
-        OR EXISTS (SELECT 1 FROM enrollments e JOIN teacher_assignments a ON a.class_id = e.class_id AND a.is_core = 1 WHERE e.student_id = ?1 AND a.user_id = ?2)`).get(m.student_id, p.userId)) return { coTheSua: false };
-    if (!quan && lanChiXemGvcnCu(p.userId, [m.id]).has(m.id)) return { coTheSua: false };   // N401 ①: Phụ trách việc đã xong mà là GVCN lớp thường cũ
-    const vc = docViec('xu_ly', m.student_id);
+  const q = xetMoTaLan(p, m);
+  if (q === 'khong') return { coTheSua: false };
+  if (q) {
+    const { quan } = q, vc = docViec('xu_ly', m.student_id);
     if (!(quan && !laCxThuan(p, vc.branchId)) && !(quyenTuyen(p, vc)
       && !db().prepare("SELECT 1 FROM discipline_measures WHERE student_id = ? AND id > ? AND status IN ('done', 'cho_duyet', 'da_duyet')").get(m.student_id, m.id))) return { coTheSua: false };
   }
@@ -862,7 +874,26 @@ function yThucLoTrinhCu(p: Principal, hv: ReturnType<typeof hocVien>, em: EmYThu
   };
 }
 
-export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chuoi' | 'tat-ca'; /** N304: lộ trình hồ sơ đang mở (`?lo-trinh=`). */ loTrinh?: number } = {}): YThucHocVien {
+type TuyChonYThuc = { phamVi?: 'chuoi' | 'tat-ca'; /** N304: lộ trình hồ sơ đang mở (`?lo-trinh=`). */ loTrinh?: number };
+const viPhamCuaEm = (em: EmYThuc) => violationsByIds(em.dsViPham.map((v) => v.id));
+/** Một câu: thẻ Báo QL đang chờ + tên GVCN ("Người xử lý", UI-3 — câu con theo khoá chính) + người xem đang được giao việc này (N287). */
+const dongMot = (p: Principal, studentId: number, em: EmYThuc, nguoiGiu: number | null) => db().prepare(
+  `SELECT EXISTS (SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_y_thuc' AND doi_tuong_loai = 'hoc_vien_y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho') AS bao,
+            (SELECT full_name FROM users WHERE id = ?) AS gvcn, ${DUOC_GIAO_VP_SQL} AS giao`,
+).get(studentId, nguoiGiu ?? em.gvcnId ?? 0, studentId, p.userId, p.userId) as { bao: number; gvcn: string | null; giao: number };
+const giuViPham = (studentId: number, trang: Map<number, EmYThuc>, homNay: string) => (trang.get(studentId)!.conViecXuLy ? nguoiGiuYThuc(trang, homNay).get(`x:${studentId}`) ?? null : null);
+/** Đợt 28b (`docTruoc`): câu đọc không chờ nhau của `yThucHocVien` — quyền vẫn kiểm nguyên ở lần chạy thật. Mở lộ trình khác (`lo-trinh`): chỉ khai phần chung. */
+export function docYThucHocVien(p: Principal, sid: number, o: TuyChonYThuc): (() => unknown)[] {
+  const homNay = demoToday(), trang = () => trangThaiYThuc([sid], homNay), xem = () => { napTruocPhamVi([sid]); return xemYThucHv(p, sid); };
+  const chung = [() => yThucHocVien(p, sid, o), () => napTruocPhamVi([sid]), () => { napTruocPhamVi([sid]); if (!canManageDiscipline(p, sid)) vaiKhaiBacEm(p.userId, sid); }, ...docTrangThai([sid], homNay),
+    () => { if (xem()) tinhHinhCuaEm(p, [sid], homNay); }];
+  if (o.loTrinh != null) return chung;
+  const tuyChon = () => ({ chiTrongChuoi: !(xem() && o.phamVi === 'tat-ca'), danhDauChuoi: xem() && o.phamVi === 'tat-ca', p, homNay, kqHop: xem() });
+  return [...chung, () => viPhamCuaEm(trang().get(sid)!), () => dongMot(p, sid, trang().get(sid)!, giuViPham(sid, trang(), homNay)), ...docDongThoiGian([sid], trang, tuyChon)];
+}
+
+export function yThucHocVien(p: Principal, studentId: number, o: TuyChonYThuc = {}): YThucHocVien {
+  napTruocPhamVi([studentId]);
   const hv = hocVien(studentId);
   /* N287: người được giao việc Vi phạm mở được panel dù không xem được HV — chỉ đợt này, không Tình hình. */
   const quyenGoc = canManageDiscipline(p, studentId);
@@ -882,19 +913,15 @@ export function yThucHocVien(p: Principal, studentId: number, o: { phamVi?: 'chu
   const em = trang.get(studentId)!;
   const phamVi = xemHv && o.phamVi === 'tat-ca' ? 'tat-ca' : 'chuoi';
   const trongChuoi = (cycleId: number | null) => phamVi === 'tat-ca' || !em.chuoi.length || (cycleId != null && em.chuoi.includes(cycleId));
-  const tatCa = violationsByIds(em.dsViPham.map((v) => v.id)).sort((a, b) => b.occurredOn.localeCompare(a.occurredOn) || b.id - a.id);
+  const tatCa = viPhamCuaEm(em).sort((a, b) => b.occurredOn.localeCompare(a.occurredOn) || b.id - a.id);
   /* Vi phạm chưa đóng luôn hiện (kể cả ghi ở chuỗi trước) — việc còn dở không được giấu theo phạm vi. */
   const viPham = tatCa.filter((v) => trongChuoi(v.cycleId) || (v.trangThai !== 'da_xu_ly' && v.trangThai !== 'cho_duyet'));
   /* RC03 (a) + N219 A3: người GIỮ việc Vi phạm (em rời lớp gốc trước hạn / quá hạn / Head làm thay) — cùng hàm với Công việc (`nguoiGiuYThuc`) và quyền máy chủ
      (`requireLamViecYThuc`): panel cho họ nút Chỉ ghi nhận / Xác nhận xử lý, "Người xử lý" là họ. Khai bậc / sửa khai vẫn theo quyền gốc (máy chủ chỉ mở việc đó). */
-  const nguoiGiu = em.conViecXuLy ? nguoiGiuYThuc(trang, homNay).get(`x:${studentId}`) ?? null : null;
+  const nguoiGiu = giuViPham(studentId, trang, homNay);
   const demNhom = new Map<string, number>();
   for (const v of viPham) for (const c of v.categories) demNhom.set(c, (demNhom.get(c) ?? 0) + 1);   // N82: vi phạm nhiều nhóm đếm ở mỗi nhóm
-  /* Một câu: thẻ Báo QL đang chờ + tên GVCN ("Người xử lý", UI-3 — câu con theo khoá chính) + người xem đang được giao việc này (N287). */
-  const mot = db().prepare(
-    `SELECT EXISTS (SELECT 1 FROM yeu_cau_duyet WHERE loai = 'bao_len_y_thuc' AND doi_tuong_loai = 'hoc_vien_y_thuc' AND doi_tuong_id = ? AND trang_thai = 'cho') AS bao,
-            (SELECT full_name FROM users WHERE id = ?) AS gvcn, ${DUOC_GIAO_VP_SQL} AS giao`,
-  ).get(studentId, nguoiGiu ?? em.gvcnId ?? 0, studentId, p.userId, p.userId) as { bao: number; gvcn: string | null; giao: number };
+  const mot = dongMot(p, studentId, em, nguoiGiu);
   const canManage = quyenGoc || !!mot.giao || giuQuanYThuc(p, studentId, nguoiGiu);
   const daBaoQl = !!mot.bao;
   /* UI-3 (mockup K3 "2 tệp ›"): số tệp bằng chứng của các vi phạm đang hiện — một câu theo lô (một em, vài dòng). */
