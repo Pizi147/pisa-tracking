@@ -1,4 +1,4 @@
-import { DS_JSON, db, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
+import { DS_JSON, db, docKhiMo, docTruoc, docTruocGhi, ghiGop, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
 import { CHA_TUYEN_COT, coTuyenDung, docTuyenCha, dongBoViecChinh, goTin, theoDoiViecChinh, tuyenCua } from './tuyenChinh.ts';
 import { lucTuXong } from './tuXong.ts';
 import { daBoTheoLichSu, type NguoiMacDinh } from './theoDoiMacDinh.ts';
@@ -26,7 +26,7 @@ import { headGdcnO } from './nguoiNhan.ts';
 import { CON_LAM, TU_GIAO_SQL, conLam, laTuGiao } from './hieuLuc.ts';
 import { GhiDao, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { BoChup, ghiThungRac, soCvLonNhat } from '../platform/thungRac.ts';
-import { nho } from '../platform/nguCanhRequest.ts';
+import { DUNG_GOM, nho } from '../platform/nguCanhRequest.ts';
 
 /**
  * TIẾN ĐỘ CÔNG VIỆC — công việc quản lý vận hành (mục 8).
@@ -147,7 +147,7 @@ function giuViecCha(p: Principal, t: { cha_loai?: string | null; cha_id?: number
       const v = docViec(docLoai(loai), id);
       /* LPB-1: việc khung — như Xử lý vi phạm, việc đang mở thì chỉ đợt này (dòng bảng phụ 'mo'). N283: việc đã xong vẫn quản việc con của mình. */
       return v.phuTrach.includes(p.userId) && (!v.mo || (v.loai !== 'xu_ly' && !laKhung(v.loai)) || v.row.trang_thai === 'mo');
-    } catch { return false; }
+    } catch (e) { if (e === DUNG_GOM) throw e; return false; }
   });
 }
 /**
@@ -883,6 +883,30 @@ const donKhung = (v: ReturnType<typeof docViec>) => {
 /** Một công việc, kèm việc con, lịch sử cập nhật, lịch sử dời hạn, các Case làm căn cứ, người theo dõi, nhóm, lặp lại, tệp. */
 export function mgmtTaskDetail(p: Principal, taskId: number) {
   const conn = db();
+  /* Đợt 28a (N437): câu đọc không chờ nhau, để gửi trước (`docTruoc`, db.ts) — thân hàm gọi đúng các hàm này. */
+  const docSubs = () => conn.prepare('SELECT * FROM tasks WHERE parent_task_id = ? ORDER BY due_date IS NULL, due_date, id').all(taskId) as any[];
+  const docTd = () => conn.prepare(`SELECT t.user_id, t.nguon, u.full_name FROM viec_theo_doi t LEFT JOIN users u ON u.id = t.user_id
+      WHERE t.loai = 'van_hanh' AND t.ref_id = ? AND t.nguon != 'qua_han' ORDER BY t.id`).all(taskId) as any[];   // PR-B: báo quá hạn không hiện ở ô Theo dõi
+  /* VH-2 (V3): lịch sử đổi người · nhóm · hạng mục · lặp (`task_history`, cùng câu với lịch sử hạn) + theo dõi (`viec_giao_lan`) — +1 câu. */
+  const docHist = () => conn.prepare(`SELECT h.*, us.full_name AS actor_name FROM task_history h LEFT JOIN users us ON us.id = h.actor_user_id
+      WHERE h.task_id = ? ORDER BY h.id ASC`).all(taskId) as any[];
+  const docLanTd = () => conn.prepare(`SELECT l.truong, l.cu, l.moi, l.luc, u.full_name AS nguoi FROM viec_giao_lan l LEFT JOIN users u ON u.id = l.boi
+      WHERE l.loai = 'van_hanh' AND l.ref_id = ? ORDER BY l.id`).all(taskId) as any[];
+  const docCha = (id: number) => conn.prepare(`SELECT c.id, c.title, g.hang_muc, COALESCE(c.class_id, g.class_id) AS class_id, ${CHA_TUYEN_COT('c')}
+          FROM tasks c LEFT JOIN tasks g ON g.id = ${GOC_VH('c.id')} WHERE c.id = ?`).get(id) as any;
+  const docHv = () => conn.prepare(`SELECT s.id, s.full_name AS ten, (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop
+        FROM task_students x JOIN students s ON s.id = x.student_id WHERE x.task_id = ? ORDER BY s.full_name`).all(taskId) as { id: number; ten: string; lop: string | null }[];
+  const docTep = () => conn.prepare(`SELECT a.id, a.kind, a.display_name, a.url, a.mime_type, a.size_bytes, a.uploaded_by, u.full_name AS uploader_name, a.created_at, a.khoi
+        FROM attachments a LEFT JOIN users u ON u.id = a.uploaded_by WHERE a.owner_type = 'task' AND a.owner_id = ? ORDER BY a.id`).all(taskId) as any[];
+  const docCapNhat = () => conn.prepare(`SELECT u.*, us.full_name AS actor_name FROM task_updates u
+           LEFT JOIN users us ON us.id = u.actor_user_id
+          WHERE u.task_id = ? ORDER BY u.updated_on DESC, u.id DESC`).all(taskId) as any[];
+  const docCase = () => conn.prepare(`SELECT sc.id, sc.title, s.full_name AS student_name
+           FROM task_case_links l JOIN sos_cases sc ON sc.id = l.case_id
+          LEFT JOIN students s ON s.id = sc.student_id
+          WHERE l.task_id = ? ORDER BY sc.id`).all(taskId) as any[];
+  docTruoc([gioHanLo, () => docTask(taskId), () => quyenXem(p, docTask(taskId)), () => { const c = docTask(taskId).parent_task_id; return c && docCha(c); },
+    docSubs, docTd, docHist, docLanTd, docHv, docTep, docCapNhat, docCase]);
   const gioHan = gioHanLo();
   const t = docTask(taskId);
   /*
@@ -893,16 +917,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
   if (!q.xem) throw forbidden('Công việc này không được giao cho bạn.');
   const coQuyen = q.quanLy;
 
-  const subs = conn
-    .prepare('SELECT * FROM tasks WHERE parent_task_id = ? ORDER BY due_date IS NULL, due_date, id')
-    .all(taskId) as any[];
-  const td = conn.prepare(`SELECT t.user_id, t.nguon, u.full_name FROM viec_theo_doi t LEFT JOIN users u ON u.id = t.user_id
-      WHERE t.loai = 'van_hanh' AND t.ref_id = ? AND t.nguon != 'qua_han' ORDER BY t.id`).all(taskId) as any[];   // PR-B: báo quá hạn không hiện ở ô Theo dõi
-  /* VH-2 (V3): lịch sử đổi người · nhóm · hạng mục · lặp (`task_history`, cùng câu với lịch sử hạn) + theo dõi (`viec_giao_lan`) — +1 câu. */
-  const hist = conn.prepare(`SELECT h.*, us.full_name AS actor_name FROM task_history h LEFT JOIN users us ON us.id = h.actor_user_id
-      WHERE h.task_id = ? ORDER BY h.id ASC`).all(taskId) as any[];
-  const lanTd = conn.prepare(`SELECT l.truong, l.cu, l.moi, l.luc, u.full_name AS nguoi FROM viec_giao_lan l LEFT JOIN users u ON u.id = l.boi
-      WHERE l.loai = 'van_hanh' AND l.ref_id = ? ORDER BY l.id`).all(taskId) as any[];
+  const subs = docSubs(), td = docTd(), hist = docHist(), lanTd = docLanTd();
   const soNguoi = (v: unknown) => (v != null && /^\d+$/.test(String(v)) ? Number(v) : null);
   const md = macDinhVh(t, lanTd).con.filter((x) => !td.some((r) => r.user_id === x.u));   // PR ① (N167): việc chính — người theo dõi mặc định tính khi đọc
   const ids = [...new Set([t.assignee_user_id, t.help_user_id, t.created_by, ...subs.map((x) => x.assignee_user_id), ...md.map((x) => x.u),
@@ -968,8 +983,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     /** VH-1b (N62): hạng mục, lớp + học viên liên quan (`note` = Mô tả của việc tay). */
     /* Việc con theo hạng mục / lớp của việc cha → việc GỐC (CHA-CON, nhiều tầng) — cùng luật `/my-work` (COALESCE). Cùng câu: việc cha (link "Việc chính" ở panel). */
     ...(() => {
-      const cha = t.parent_task_id ? conn.prepare(`SELECT c.id, c.title, g.hang_muc, COALESCE(c.class_id, g.class_id) AS class_id, ${CHA_TUYEN_COT('c')}
-          FROM tasks c LEFT JOIN tasks g ON g.id = ${GOC_VH('c.id')} WHERE c.id = ?`).get(t.parent_task_id) as any : null;
+      const cha = t.parent_task_id ? docCha(t.parent_task_id) : null;
       const lopId = t.class_id ?? cha?.class_id ?? null;
       const hm = (cha ? cha.hang_muc : t.hang_muc) ?? null;
       return { hangMuc: hm ? chuanHangMuc(hm) : null, classId: lopId,
@@ -981,8 +995,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     /** N222 ② (B2): việc con tay gắn việc chính KHÁC loại (`cha_loai`) — "‹ Quay lại việc chính" + khối Tuyến của việc chính (cùng khoá tuyến panel việc chính đọc). */
     chaViec: t.cha_loai && t.cha_id ? chaViecCua(p, t.cha_loai, t.cha_id) : null,
     /** PR-C: + lớp đang học — đầu panel việc một HV ghi "HV · lớp" như việc máy. */
-    hocVien: conn.prepare(`SELECT s.id, s.full_name AS ten, (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop
-        FROM task_students x JOIN students s ON s.id = x.student_id WHERE x.task_id = ? ORDER BY s.full_name`).all(taskId) as { id: number; ten: string; lop: string | null }[],
+    hocVien: docHv(),
     taskType: t.task_type,
     branchId: t.branch_id,
     parentTaskId: t.parent_task_id ?? null,
@@ -1010,8 +1023,7 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
     lichSu,
     /** VH-1: lặp lại của việc gốc (bản theo kỳ đọc việc gốc) — `ky` = kỳ của bản này. */
     lap: goc?.lap_kieu ? { ...lapCua(goc)!, dung: !!goc.lap_dung_luc, gocId: goc.id, ky: t.lap_ky ?? null } : null,
-    tep: (conn.prepare(`SELECT a.id, a.kind, a.display_name, a.url, a.mime_type, a.size_bytes, a.uploaded_by, u.full_name AS uploader_name, a.created_at, a.khoi
-        FROM attachments a LEFT JOIN users u ON u.id = a.uploaded_by WHERE a.owner_type = 'task' AND a.owner_id = ? ORDER BY a.id`).all(taskId) as any[])
+    tep: docTep()
       .map((a) => ({ id: a.id, kind: a.kind, displayName: a.display_name, href: a.kind === 'link' ? a.url : `/api/attachments/${a.id}/download`,
         mimeType: a.mime_type ?? null, sizeBytes: a.size_bytes ?? null, uploadedBy: a.uploaded_by, uploadedByName: a.uploader_name ?? null, createdAt: a.created_at, khoi: a.khoi ?? null })),
     openSubTitles: openSubs.map((x) => x.title as string),
@@ -1022,26 +1034,13 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
       stopReason: x.stop_reason ?? null,
       overdue: !closed(x.progress) && quaHanVh(x, today, gioHan),
     })),
-    updates: (conn
-      .prepare(
-        `SELECT u.*, us.full_name AS actor_name FROM task_updates u
-           LEFT JOIN users us ON us.id = u.actor_user_id
-          WHERE u.task_id = ? ORDER BY u.updated_on DESC, u.id DESC`,
-      )
-      .all(taskId) as any[]).map((u) => ({
+    updates: docCapNhat().map((u) => ({
         id: u.id, on: u.updated_on, progress: u.progress,
         progressLabel: TASK_PROGRESS_LABEL[u.progress as TaskProgress] ?? u.progress,
         note: u.note ?? null, by: u.actor_name ?? null,
       })),
     /* Case làm CĂN CỨ — chỉ để tra, không điều khiển gì (mục 8.7). */
-    cases: conn
-      .prepare(
-        `SELECT sc.id, sc.title, s.full_name AS student_name
-           FROM task_case_links l JOIN sos_cases sc ON sc.id = l.case_id
-          LEFT JOIN students s ON s.id = sc.student_id
-          WHERE l.task_id = ? ORDER BY sc.id`,
-      )
-      .all(taskId) as any[],
+    cases: docCase(),
     viewer: {
       canEdit: coQuyen,
       /** N167: sửa tên + mô tả tại chỗ — Head / QT / CX / GĐCN · người giữ việc cha · người giao · người phụ trách (cùng điều kiện `editMgmtTask`). */
@@ -1558,7 +1557,8 @@ const tenCua = (uid: number | null) => (uid ? (db().prepare('SELECT full_name FR
  * Không có đường nào sửa thẳng `progress` mà không để lại dấu vết: một bảng tiến độ mà không
  * biết ai đổi lúc nào thì đến cuối quý không ai dựng lại được chuyện gì đã xảy ra.
  */
-export function updateMgmtTask(p: Principal, taskId: number, input: {
+export const updateMgmtTask = (...a: Parameters<typeof updateMgmtTaskGoc>): ReturnType<typeof updateMgmtTaskGoc> => ghiGop(() => updateMgmtTaskGoc(...a));   // Đợt 28a (N437): giao dịch gộp (db.ts)
+function updateMgmtTaskGoc(p: Principal, taskId: number, input: {
   progress: string; note?: string | null; reason?: string | null;
   on?: string | null; reviewOn?: string | null;
   /** PR-Ra Q10: người cần hỗ trợ khi Tạm ngưng — một tài khoản (nhóm nhân_vien) hoặc người ngoài. */
@@ -1569,6 +1569,7 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
   nhanh?: boolean;
 }) {
   const conn = db();
+  docTruocGhi([() => docTask(taskId), () => coTheCapNhat(p, docTask(taskId)), () => chiTheoDoiVh(p, docTask(taskId))]);
   const t = docTask(taskId);
   kiemPhienBan(t, input.phienBan);
 
@@ -1633,6 +1634,7 @@ export function updateMgmtTask(p: Principal, taskId: number, input: {
     }
   }
 
+  docKhiMo([() => ensurePeriod(on)]);
   return tx(() => {
     const before = t.progress;
     /* VH-1: so-và-đổi theo lần sửa đã đọc — hai người lưu cùng lúc: người sau 409. */

@@ -3,6 +3,7 @@
  * Giữ PA (`giuPaGv`), Head duyệt / hết 3 ngày và các đường Hoàn tác. Luật chọn sẵn, tới mốc, cần Head: `shared/domain/chonPa.ts`.
  */
 import { db } from '../db.ts';
+import { DUNG_GOM } from '../platform/nguCanhRequest.ts';
 import { canHeadDuyetGiu, caseTopicLabel, chonSanPa, daToiMoc, mocChuPa, ngayTheoGioVN, tuanLich, type LuaChonPa, type PaChay } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, conflict, nowIso } from '../util.ts';
@@ -40,7 +41,7 @@ export function paDangChay(p: Principal | null, caseId: number): any[] {
   const duoc = new Map<number, boolean>([[caseId, true]]);
   return ds.filter((g) => {
     if (p && !duoc.has(g.case_id)) {
-      try { caseAccess(g.case_id).requireEdit(p, ''); duoc.set(g.case_id, true); } catch { duoc.set(g.case_id, false); }
+      try { caseAccess(g.case_id).requireEdit(p, ''); duoc.set(g.case_id, true); } catch (e) { if (e === DUNG_GOM) throw e; duoc.set(g.case_id, false); }
     }
     return duoc.get(g.case_id) ?? true;
   });
@@ -123,10 +124,13 @@ export function ghiLichSuChon(q: any, chon: LuaChonPa, ds: readonly any[], actor
 
 /** Phần nhật ký của một lần chọn: PA khác bị đổi (ảnh TRƯỚC) + dòng lịch sử vừa ghi — `traChonPa` đảo đúng chừng này. */
 export type NhatKyChon = { paDoi: { id: number; caseId: number; truoc: AnhPa }[]; lichSu: number[] };
+const dongLichSuCuoi = (): number => ((db().prepare('SELECT MAX(id) m FROM sos_case_history').get() as any).m ?? 0) as number;
+/** Đợt 28a (N437): câu đọc của một lần chọn PA quanh PA chờ `q` — khai cho `docKhiMo`; hàm có câu ghi thì chạy thử dừng trước câu đó. */
+export const docChoChonPa = (p: Principal, q: any): (() => unknown)[] => [() => rutTheCu([q.case_id], p.userId), () => paDangChay(p, q.case_id), dongLichSuCuoi, () => ghiLichSuChon(q, 'them', [], p.userId)];
 /** Chạy `lam` (đổi các PA trong `ds`), trả phần nhật ký: chỉ PA thật sự đổi. */
 export function theoDoiChon(ds: readonly any[], caseId: number, lam: () => void): NhatKyChon {
   const conn = db();
-  const tu = ((conn.prepare('SELECT MAX(id) m FROM sos_case_history').get() as any).m ?? 0) as number;
+  const tu = dongLichSuCuoi();
   lam();
   const sau = new Map((conn.prepare('SELECT * FROM case_interventions WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(ds.map((g) => g.id))) as any[]).map((r) => [r.id as number, chupPa(r)]));
   const paDoi = ds.map((g) => ({ id: g.id as number, caseId: g.case_id as number, truoc: chupPa(g) })).filter((x) => JSON.stringify(x.truoc) !== JSON.stringify(sau.get(x.id)));

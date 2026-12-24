@@ -8,7 +8,7 @@ import Database from 'libsql';
 import { tepDbDangDung } from './banSaoDb.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
-export type TursoGia = { url: string; dem(): Promise<{ luot: number; noi: number; cau: string[] }>; cheDo(m: object): Promise<void>; dong(): void };
+export type TursoGia = { url: string; dem(): Promise<{ luot: number; noi: number; cau: string[]; dau: number[] }>; cheDo(m: object): Promise<void>; dong(): void };
 export async function moTursoGia(tep: string, treMs = 0): Promise<TursoGia> {
   const ma = fileURLToPath(new URL(`./hranaGia.${import.meta.url.endsWith('.ts') ? 'ts' : 'js'}`, import.meta.url));
   const con: ChildProcess = spawn(process.execPath, [ma, tep, String(treMs)], { stdio: ['ignore', 'pipe', 'inherit', 'ipc'] });

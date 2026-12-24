@@ -1,9 +1,9 @@
-import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
+import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docTruocGhi, theoLo, tx } from '../db.ts';
 import { SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, laViecTvvBaoPh, type SystemCloseReason } from '../../../shared/domain/index.ts';
 import { addDays, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
-import { addJourney, writeAudit } from '../platform/audit.ts';
+import { addJourney, ghiHanhTrinh, ghiNhatKy, writeAudit } from '../platform/audit.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { dongBoViecTvv } from '../yThuc/phoiHop.ts';
 import { LY_DO_KHI_MO_LAI } from './sosState.ts';
@@ -110,16 +110,17 @@ export function closeCasesBySystem(input: {
     (!input.cycleIds?.length || (cycleId !== null && input.cycleIds.includes(cycleId)))
     && (!input.programme || programmeOfCase({ ...row, cycle_id: cycleId }) === input.programme);
 
-  const open = (conn
+  const docMo = () => conn
     .prepare(
       `SELECT sc.*, COALESCE(sc.cycle_id, a.cycle_id) AS eff_cycle_id, ${CO_MINI_TEST_LEN_FT_SQL} AS co_mt_ft FROM sos_cases sc
          LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
         WHERE COALESCE(sc.student_id, a.student_id) = ? AND sc.status != 'done' ORDER BY sc.id`,
     )
-    .all(input.studentId) as any[]).filter((c) => inScope(c.eff_cycle_id ?? null, c) && (!input.caseIds || input.caseIds.includes(c.id)) && !input.boQua?.has(c.id));
-  const pendingSignals = input.caseIds ? [] : (conn
-    .prepare(`SELECT * FROM case_signals WHERE student_id = ? AND status = 'pending' ORDER BY id`)
-    .all(input.studentId) as any[]).filter((s) => inScope(s.cycle_id ?? null, { category: s.category, topic: s.skill, attempt_id: s.attempt_id }));
+    .all(input.studentId) as any[];
+  const docTin = () => conn.prepare(`SELECT * FROM case_signals WHERE student_id = ? AND status = 'pending' ORDER BY id`).all(input.studentId) as any[];
+  if (!input.caseIds) docTruocGhi([docMo, docTin]);
+  const open = docMo().filter((c) => inScope(c.eff_cycle_id ?? null, c) && (!input.caseIds || input.caseIds.includes(c.id)) && !input.boQua?.has(c.id));
+  const pendingSignals = input.caseIds ? [] : docTin().filter((s) => inScope(s.cycle_id ?? null, { category: s.category, topic: s.skill, attempt_id: s.attempt_id }));
 
   if (!open.length && !pendingSignals.length) return { closedCaseIds: [], withdrawnSignalIds: [], chup: [] };
 
@@ -127,31 +128,35 @@ export function closeCasesBySystem(input: {
     const closed: number[] = [];
     const chup: ChupCaseDong[] = [];
     /* PR-LUI-b: chụp trạng thái PA TRƯỚC khi đóng (một câu cho cả lô Case) — Hoàn tác Kết thúc học mở lại đúng Case / PA này (`moLaiCaseHeThongDong`). */
-    const paTheoCase = new Map<number, { id: number; status: string }[]>();
-    theoLo(open.map((c) => c.id as number), (lo, ph) => {
-      for (const r of conn.prepare(`SELECT id, case_id, status FROM case_interventions WHERE case_id IN (${ph}) AND status IN ('planned', 'started')`).all(...lo) as any[]) {
-        paTheoCase.set(r.case_id, [...(paTheoCase.get(r.case_id) ?? []), { id: r.id, status: r.status }]);
-      }
-    });
+    const paTheoCase = new Map<number, { id: number; status: string }[]>(), idMo = JSON.stringify(open.map((c) => c.id));
+    /* Đợt 28a: cùng câu đọc luôn Case còn mở (thay hỏi số dòng đổi sau từng câu ghi) để các câu ghi của mọi Case đi chung lượt. */
+    const docMoVaPa = () => conn.prepare(`SELECT sc.id AS case_id, iv.id, iv.status FROM sos_cases sc LEFT JOIN case_interventions iv ON iv.case_id = sc.id AND iv.status IN ('planned', 'started')
+      WHERE sc.id IN (${DS_JSON}) AND sc.status != 'done' ORDER BY iv.id`).all(idMo) as any[];
+    docTruocGhi([docMoVaPa]);
+    const conMo = new Set<number>();
+    for (const r of docMoVaPa()) {
+      conMo.add(r.case_id);
+      if (r.id) paTheoCase.set(r.case_id, [...(paTheoCase.get(r.case_id) ?? []), { id: r.id, status: r.status }]);
+    }
     for (const c of open) {
       const truocPa = paTheoCase.get(c.id) ?? [];
       /* P7 (N12, Q2): PA dừng vì mở Lộ trình mới → nhãn "Kết thúc lộ trình" (N200 ③) (`ket_thuc_lo_trinh`); P8: bỏ môn → "Dừng — không còn học môn".
          Vẫn `cancelled` nên không vào Hiệu quả PA. */
-      const cancelled = conn
+      conn
         .prepare(
           `UPDATE case_interventions SET status = 'cancelled', closed_reason = ?, updated_at = ?
             WHERE case_id = ? AND status IN ('planned', 'started')`,
         )
-        .run(input.reason === 'ket_thuc_lo_trinh' || input.reason === 'khong_con_hoc_mon' ? input.reason : 'system_closed', nowIso(), c.id).changes;
-      const changed = conn
+        .run(input.reason === 'ket_thuc_lo_trinh' || input.reason === 'khong_con_hoc_mon' ? input.reason : 'system_closed', nowIso(), c.id);
+      conn
         .prepare(
           `UPDATE sos_cases SET status = 'done', closed_at = ?, closed_by = NULL, system_close_reason = ?,
                   disposition = COALESCE(disposition, 'other'), disposition_note = COALESCE(disposition_note, ?),
                   outcome_note = ?, dedup_key = NULL, updated_at = ?
             WHERE id = ? AND status != 'done'`,
         )
-        .run(input.on, input.reason, label, `Hệ thống đóng · ${label}`, nowIso(), c.id).changes;
-      if (!changed) continue;
+        .run(input.on, input.reason, label, `Hệ thống đóng · ${label}`, nowIso(), c.id);
+      if (!conMo.has(c.id)) continue;
       conn
         .prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'status', ?, 'done', ?, ?)`)
         .run(c.id, c.status, input.actorUserId, nowIso());
@@ -161,14 +166,14 @@ export function closeCasesBySystem(input: {
            VALUES (?, 'closed', ?, ?, ?, ?, ?) ON CONFLICT(dedup_key) DO NOTHING`,
         )
         .run(c.id, input.on, `Hệ thống đóng · ${label}`, input.actorUserId, nowIso(), `system_close:${c.id}`);
-      addJourney({
+      ghiHanhTrinh({
         studentId: input.studentId, cycleId: c.eff_cycle_id ?? null, eventType: 'case_closed', eventDate: input.on,
         title: `Hệ thống đóng Case · ${label}`, detail: null,
         refTable: 'sos_cases', refId: c.id, createdBy: input.actorUserId, dedupKey: `case_system_close:${c.id}`,
       });
-      writeAudit({
+      ghiNhatKy({
         actorUserId: input.actorUserId, action: 'case.system_close', entityType: 'sos_case', entityId: c.id, entityLabel: label,
-        before: { status: c.status }, after: { status: 'done', reason: input.reason, cancelledPlans: cancelled },
+        before: { status: c.status }, after: { status: 'done', reason: input.reason, cancelledPlans: truocPa.length },
       });
       closed.push(c.id);
       chup.push({
@@ -180,7 +185,7 @@ export function closeCasesBySystem(input: {
       conn
         .prepare(`UPDATE case_signals SET status = 'withdrawn', withdrawn_reason = ?, updated_at = ? WHERE id = ? AND status = 'pending'`)
         .run(label, nowIso(), s.id);
-      writeAudit({
+      ghiNhatKy({
         actorUserId: input.actorUserId, action: 'signal.withdrawn', entityType: 'case_signal', entityId: s.id, entityLabel: label,
         before: { status: 'pending' }, after: { status: 'withdrawn', reason: label },
       });

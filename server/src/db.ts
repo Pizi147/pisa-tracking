@@ -435,6 +435,7 @@ export function db(): Database.Database {
  * lô, từng câu chạy lẻ và tự báo lỗi như cũ.
  */
 export function docTruoc(viec: readonly (() => unknown)[]): void {
+  if (doiHienTai()) return docTruocGhi(viec);   // Đợt 28a (N437): hàm đọc gọi trong `ghiGop` (vd. `caseDetail` cuối lần lưu) — gửi qua kho của giao dịch
   const c = db(), bo = nguonDoc.get(c);
   if (!bo || !coNho() || c.inTransaction || dangGom) return;
   let con = [...viec];
@@ -504,9 +505,15 @@ export function ghiNhe<T>(ten: string, fn: () => T): T {
   gop.nhe = ten;
   try { return fn(); } finally { gop.nhe = truoc; }
 }
+/** Đợt 28a: gửi hết câu ghi đang chờ của `ghiGop` và ném lỗi của chúng tại đây. Ngoài `ghiGop` câu ghi đã chạy ngay nên không làm gì. */
+export function guiHetGhi(): void {
+  const gop = doiHienTai()?.gop;
+  if (gop?.trong && !dangGom) gop.guiHet();
+}
 export function docKhiMo(ds: readonly (() => unknown)[]): void {
   const doi = doiHienTai();
-  if (doi && !dangGom) doi.docMo = ds;
+  if (doi?.gop.trong) docTruocGhi(ds);   // đã mở (hàm ghi gọi lồng): đang giữ khoá nên gửi luôn
+  else if (doi && !dangGom) doi.docMo = ds;
 }
 /** `mot`: kết quả chỉ dùng một lần (chụp để Hoàn tác) — bảng nguồn đổi thì không đọc lại. */
 export function docTruocGhi(ds: readonly (() => unknown)[], mot = false): void {

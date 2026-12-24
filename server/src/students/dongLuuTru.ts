@@ -6,11 +6,11 @@
  * (`moLaiViecLuuTru`, chỉ dòng còn mang dấu hệ thống). Id lưu ở nhật ký `student.status` của lần đó. Gọi trong giao dịch của nơi gọi.
  * Không đóng (luật / dữ liệu): ghi KQ thi thật (chủ SP giữ); vi phạm chưa xử lý và Mini Test chưa có trạng thái để đóng — ẩn khỏi việc khi em Lưu trữ như cũ.
  */
-import { db, theoLo } from '../db.ts';
+import { db, docTruocGhi, theoLo } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
-import { boCaseTamVaoThungRac } from '../cases/cases.ts';
-import { docMucRac, khoiPhucMuc, theTrongRac } from '../platform/thungRac.ts';
+import { boCaseTamVaoThungRac, docChoXoaCase } from '../cases/cases.ts';
+import { docChoKhoiPhuc, docMucRac, khoiPhucMuc, theTrongRac } from '../platform/thungRac.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
 import { notifyLo } from '../platform/audit.ts';
 import { sauMoLaiHopViPham } from '../worklist/giaoViec.ts';
@@ -46,27 +46,39 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
   /* Một câu đọc + một lần bỏ mỗi Case; sau đó `closeCasesBySystem` chỉ còn rút tín hiệu chờ (không còn Case mở). */
   const caseMo = caseVaoRac ? db().prepare(`SELECT c.id, ou.id AS u, c.topic, s.full_name AS hv FROM sos_cases c JOIN students s ON s.id = c.student_id
       LEFT JOIN users ou ON ou.id = c.owner_user_id AND ou.status = 'active' AND ou.deleted_at IS NULL WHERE c.student_id = ? AND c.status != 'done'`).all(studentId) as { id: number; u: number | null; topic: string | null; hv: string }[] : [];
+  docTruocGhi(caseMo.flatMap((c) => docChoXoaCase(c.id, studentId)));   // Đợt 28a: mọi Case đọc chung lượt
   const thungRac = caseMo.map((c) => boCaseTamVaoThungRac(c.id));
   notifyLo(caseMo.flatMap((c, i) => c.u && c.u !== actorUserId ? [{ nhom: 'biet' as const, userId: c.u, kind: 'case_giao', title: `Case ${c.topic ? caseTopicLabel(c.topic) : 'Ý thức'} vào Thùng rác · ${c.hv} · HV Tạm dừng`,
     entityType: 'student', entityId: studentId, dedupKey: KHOA_CASE_RAC(thungRac[i]), duong: duongHoSoHocVien(studentId) }] : []));
   const cs = lyDoCase ? closeCasesBySystem({ actorUserId, studentId, reason: lyDoCase, on: ngay }) : null;
-  const phoiHop = idCua(`SELECT id FROM sos_coordination_actions WHERE student_id = ? AND status = 'pending'`, studentId);
-  const meeting = [...(phoiHop.length ? idCua(`SELECT id FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`, JSON.stringify(phoiHop)) : []),
-    ...idCua(`SELECT id FROM meeting_phan WHERE trang_thai = 'mo' AND xu_ly_id IS NOT NULL AND student_id = ?`, studentId)];   // N282: Meeting của lần xử lý vi phạm
-  const baoPh = idCua(`SELECT id FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo'`, studentId);
-  const tinhHinh = idCua(`SELECT id FROM tinh_hinh_hoc_tap WHERE student_id = ? AND trang_thai = 'mo'`, studentId);
-  const traLai = idCua(`SELECT id FROM vi_pham_tra_lai WHERE student_id = ? AND trang_thai = 'mo'`, studentId);
-  const giaoXuLy = idCua(`SELECT id FROM viec_xu_ly WHERE id = ? AND trang_thai = 'mo'`, studentId);
-  const khung = db().prepare(`SELECT 'viec_chot_ngay_thi' AS bang, id AS id FROM viec_chot_ngay_thi WHERE trang_thai = 'mo' AND id IN (SELECT id FROM learning_cycles WHERE student_id = ?1)
+  /* Đợt 28a: câu đọc không chờ nhau đi một lượt (chỉ trong giao dịch gộp). */
+  const docPhoiHop = () => idCua(`SELECT id FROM sos_coordination_actions WHERE student_id = ? AND status = 'pending'`, studentId);
+  const docMeetingXuLy = () => idCua(`SELECT id FROM meeting_phan WHERE trang_thai = 'mo' AND xu_ly_id IS NOT NULL AND student_id = ?`, studentId);   // N282: Meeting của lần xử lý vi phạm
+  const docBaoPh = () => idCua(`SELECT id FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo'`, studentId);
+  const docTinhHinh = () => idCua(`SELECT id FROM tinh_hinh_hoc_tap WHERE student_id = ? AND trang_thai = 'mo'`, studentId);
+  const docTraLai = () => idCua(`SELECT id FROM vi_pham_tra_lai WHERE student_id = ? AND trang_thai = 'mo'`, studentId);
+  const docGiaoXuLy = () => idCua(`SELECT id FROM viec_xu_ly WHERE id = ? AND trang_thai = 'mo'`, studentId);
+  const docKhung = () => db().prepare(`SELECT 'viec_chot_ngay_thi' AS bang, id AS id FROM viec_chot_ngay_thi WHERE trang_thai = 'mo' AND id IN (SELECT id FROM learning_cycles WHERE student_id = ?1)
       UNION ALL SELECT 'viec_buoc_tiep', id FROM viec_buoc_tiep WHERE trang_thai = 'mo' AND lam_boi IS NULL AND id IN (SELECT id FROM learning_cycles WHERE student_id = ?1)   -- rà #2280 v3
       UNION ALL SELECT 'viec_bo_sung_ho_so', id FROM viec_bo_sung_ho_so WHERE trang_thai = 'mo' AND id = ?1
       UNION ALL SELECT 'viec_xep_lich_mt', id FROM viec_xep_lich_mt WHERE trang_thai = 'mo' AND id IN (SELECT iv.id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
         WHERE sc.student_id = ?1)`).all(studentId) as { bang: string; id: number }[];
-  const viecTay = db().prepare(`SELECT t.id, t.progress FROM tasks t WHERE t.progress NOT IN ('done', 'stopped') AND t.tuyen_loai IS NULL AND t.parent_task_id IS NULL AND t.cha_loai IS NULL
+  const docViecTay = () => db().prepare(`SELECT t.id, t.progress FROM tasks t WHERE t.progress NOT IN ('done', 'stopped') AND t.tuyen_loai IS NULL AND t.parent_task_id IS NULL AND t.cha_loai IS NULL
       AND t.id IN (SELECT task_id FROM task_students WHERE student_id = ?1)
       AND NOT EXISTS (SELECT 1 FROM task_students ts JOIN students s ON s.id = ts.student_id WHERE ts.task_id = t.id AND ts.student_id != ?1 AND s.status = 'active')`)
     .all(studentId) as { id: number; progress: string }[];
-  const xuLy = db().prepare(`SELECT id, status FROM discipline_measures WHERE student_id = ? AND status IN ('cho_duyet', 'da_duyet')`).all(studentId) as { id: number; status: string }[];
+  const docXuLy = () => db().prepare(`SELECT id, status FROM discipline_measures WHERE student_id = ? AND status IN ('cho_duyet', 'da_duyet')`).all(studentId) as { id: number; status: string }[];
+  docTruocGhi([docPhoiHop, docMeetingXuLy, docBaoPh, docTinhHinh, docTraLai, docGiaoXuLy, docKhung, docViecTay, docXuLy]);
+  const phoiHop = docPhoiHop();
+  const meeting = [...(phoiHop.length ? idCua(`SELECT id FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`, JSON.stringify(phoiHop)) : []),
+    ...docMeetingXuLy()];
+  const baoPh = docBaoPh();
+  const tinhHinh = docTinhHinh();
+  const traLai = docTraLai();
+  const giaoXuLy = docGiaoXuLy();
+  const khung = docKhung();
+  const viecTay = docViecTay();
+  const xuLy = docXuLy();
   const theDuyet = xuLy.length ? idCua(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND trang_thai = 'cho' AND doi_tuong_loai = 'discipline_measure'
       AND doi_tuong_id IN (SELECT value FROM json_each(?))`, JSON.stringify(xuLy.map((m) => m.id))) : [];
   const sosMo = phoiHop.length || baoPh.length ? idCua(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x WHERE (x.id IN (SELECT value FROM json_each(?1))
@@ -96,6 +108,7 @@ export function dongViecLuuTru(actorUserId: number | null, studentId: number, ng
  */
 export function khoiPhucCaseRac(actorUserId: number | null, ids: readonly number[] | undefined): number[] {
   const ve: number[] = [];
+  docTruocGhi((ids ?? []).flatMap(docChoKhoiPhuc));   // Đợt 28a
   for (const id of ids ?? []) {
     try { const m = docMucRac(id); ve.push(khoiPhucMuc(actorUserId as number, m, 'sos_cases', (_, anh) => moiHanThe(theTrongRac(m, anh)))); } catch { /* savepoint đã cuộn phần của mục này */ }
     db().prepare('DELETE FROM notifications WHERE dedup_key = ? AND read_at IS NULL').run(KHOA_CASE_RAC(id));

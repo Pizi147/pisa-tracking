@@ -13,7 +13,7 @@ import {
   type Principal,
 } from '../permissions.ts';
 import { bpxlVuongDiem, chanBpxlCoDiem, choHuyKhoiPhucLichTest, choKhoiPhucLuot, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
-import { addJourney, notify, ghiNhatKy, writeAudit } from '../platform/audit.ts';
+import { addJourney, ghiHanhTrinh, notify, ghiNhatKy, writeAudit } from '../platform/audit.ts';
 import { baoTheoDoi } from '../worklist/giaoViec.ts';
 import {
   ScoreError, assessedSkillOf, bandFromCriteria, bandFromRaw, entrySkillsOf, evaluateAttempt,
@@ -1462,6 +1462,14 @@ export function lopCuaLuot(p: Principal, a: { student_id: number; class_id: numb
 /**
  * Tạo một lượt MT. Quản lý chốt TUẦN — và tuần là thứ duy nhất phải khai.
  */
+/** Đợt 28a: các câu đọc của `createAttempt` khi đã biết lộ trình và số MT, để gửi cùng `BEGIN` (`docKhiMo`, db.ts). */
+export const docChoTaoLuot = (p: Principal, i: { studentId: number; cycleId: number; attemptNo: number; periodId: number }): (() => unknown)[] => [
+  () => db().prepare('SELECT * FROM students WHERE id = ?').get(i.studentId), () => cycleById(i.cycleId), () => luotSoCuaLoTrinh(i.cycleId), () => demoToday(),
+  () => choSuaLichTest(p, { classId: (db().prepare(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1`).get(i.studentId) as any)?.class_id ?? null, studentId: i.studentId }),
+  () => db().prepare('SELECT * FROM report_periods WHERE id = ?').get(i.periodId),
+  () => db().prepare('SELECT * FROM assessment_attempts WHERE cycle_id = ? AND attempt_no = ?').get(i.cycleId, i.attemptNo),
+];
+
 export function createAttempt(p: Principal, input: {
   studentId: number; cycleId?: number; attemptNo?: number;
   periodId: number; note?: string | null;
@@ -1516,6 +1524,7 @@ export function createAttempt(p: Principal, input: {
       .run(cycle.id, student.id, attemptNo, kind, classId, period.id, cycle.target_score, input.note ?? null, p.userId, nowIso(),
         !mt0 && laMtCu(period.week_end, demoToday()) ? 1 : 0);
     const id = Number(info.lastInsertRowid);
+    docTruocGhi([() => ensureSkillRows(id), () => docMtTuanXong(cycle.id, id), () => boMonCuaLuot(conn, id), () => skipsOf(id)]);
     /*
      * Bốn dòng lịch kỹ năng được dựng NGAY khi tạo đợt, tất cả cùng tuần vừa chọn và mang
      * dấu 'auto'. Xếp cả đợt vào một tuần là trường hợp phổ biến nhất; tách R/L/W với
@@ -1524,12 +1533,12 @@ export function createAttempt(p: Principal, input: {
     ensureSkillRows(id);
     thuTu(id);
     logSchedule(id, { action: 'created', field: 'planned_period', newValue: period.code, actor: p.userId });
-    addJourney({
+    ghiHanhTrinh({
       studentId: student.id, eventType: 'mock_scheduled', eventDate: period.week_start,
       title: `Lên kế hoạch MT${attemptNo} · ${period.code}`,
       refTable: 'assessment_attempts', refId: id, createdBy: p.userId,
     });
-    writeAudit({ actorUserId: p.userId, action: 'attempt.create', entityType: 'assessment_attempt', entityId: id,
+    ghiNhatKy({ actorUserId: p.userId, action: 'attempt.create', entityType: 'assessment_attempt', entityId: id,
       entityLabel: `${student.student_code} MT${attemptNo}`, after: { period: period.code } });
     return conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(id);
   });
@@ -2289,6 +2298,8 @@ const oCoTruocKhiDong = (a: { cycle_ended_at?: string | null }, s: { nhap_dau_ng
 /** `chiGhiDiem` (N363): đường GHI ĐIỂM vào lượt lộ trình đã kết thúc truyền `luotChiGhiDiem` — không tín hiệu / Case. Đường lịch giữ như cũ. */
 export function refreshOutcome(p: Principal, attemptId: number, thiLai = false, chiGhiDiem = false) {
   const conn = db();
+  /* Đợt 28a: câu đọc đầu của hàm đi một lượt; đã có trong kho của giao dịch (`docChoLuuDiem`) thì không gửi lại. */
+  docTruocGhi([() => lamMoiDiemBanChup(conn, [attemptId]), () => { const a = luotVaEm(attemptId); if (a) resultOf(a, scoresOf(attemptId), skipsOf(attemptId)); }, () => scoresOf(attemptId), () => skipsOf(attemptId)]);
   lamMoiDiemBanChup(conn, [attemptId]);   // PR-TK (TK-5): lộ trình đã đóng → bản chụp theo điểm mới
   /* RA-2511: trạng thái em đọc CÙNG câu nạp lượt — `raiseSignalsForResult` bỏ sinh Case cho em đã Kết thúc học, không thêm câu. */
   const fresh = luotVaEm(attemptId);
@@ -2493,6 +2504,12 @@ function docChoLuuDiem(p: Principal, a: any, skill: string, hang: number | null,
     ...docChoSoNghiaVu(id, a.student_id),
   ];
 }
+
+/** Đợt 28a: các câu đọc của phần tự chạy trước COMMIT sau một lần đổi lịch (mốc PA quy chế, sổ nghĩa vụ). */
+export const docChoSoSauLich = (a: { id: number; student_id: number; class_id: number | null }, skills: readonly string[], today: string): (() => unknown)[] => [
+  () => hvCuaMoc([a.id], []), () => dienMocQuyChe({ studentIds: [a.student_id] }), () => a.class_id && phanCongDangHieuLuc([a.class_id], today), () => giaoCham(),
+  () => loadSkillRows([a.id]), ...skills.map((s) => () => pendingMove(a.id, s)), ...docChoSoNghiaVu(a.id, a.student_id),
+];
 
 /** Đợt 21 (N399): cả lần lưu đi giao dịch gộp (`ghiGop`, db.ts) — Turso nhận nhiều câu mỗi lượt mạng; luật và câu ghi ở `luuDiem`. */
 export const saveScore = (...a: Parameters<typeof luuDiem>): ReturnType<typeof luuDiem> => ghiGop(() => luuDiem(...a));

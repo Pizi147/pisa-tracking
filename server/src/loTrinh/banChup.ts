@@ -5,7 +5,7 @@
  * làm lệch số cũ. Mọi con số tính bằng hàm có sẵn (`evaluateAttempt`, `evaluateRegular`, `ketQuaThiThat`, `daiCuoiKhoa`) — không có luật thứ hai.
  * `ghiBanChup` chạy trong giao dịch của nơi đóng; lỗi → cả giao dịch đóng lùi lại (không có lộ trình đóng mà thiếu bản chụp).
  */
-import { theoLo } from '../db.ts';
+import { docTruocGhi, theoLo } from '../db.ts';
 import {
   ASSESSED_SKILLS, boMonTheoLuot, daGhiLuot, daiCuoiKhoa, huongTiep, ketQuaThiThat, type AssessedSkill, type LyDoDong,
 } from '../../../shared/domain/index.ts';
@@ -126,18 +126,30 @@ function ghiMotLo(conn: any, ids: number[], o: BanChupVao): number[] {
     for (const r of rows) { const l = m.get(r[khoa]) ?? []; l.push(r); m.set(r[khoa], l); }
     return m;
   };
-  const cycles = hoi<any>((ph) => `SELECT * FROM learning_cycles WHERE id IN (${ph})`, ids);
+  /* Đợt 28a: câu đọc không chờ nhau đi một lượt (chỉ trong giao dịch gộp). */
+  const docLt = () => hoi<any>((ph) => `SELECT * FROM learning_cycles WHERE id IN (${ph})`, ids);
+  const docLuot = () => hoi<any>((ph) => `SELECT a.*, rp.week_start AS period_start FROM assessment_attempts a LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
+      WHERE a.cycle_id IN (${ph}) ORDER BY a.cycle_id, a.attempt_no, a.id`, ids);
+  const docLan = () => hoi<any>((ph) => `SELECT cycle_id, MAX(lan) AS m FROM ban_chup_lo_trinh WHERE cycle_id IN (${ph}) GROUP BY cycle_id`, ids);
+  docTruocGhi([docLt, docLuot, docLan]);
+  const cycles = docLt();
   if (!cycles.length) return [];
   const sids = [...new Set(cycles.map((c) => c.student_id as number))];
-  const attempts = hoi<any>((ph) => `SELECT a.*, rp.week_start AS period_start FROM assessment_attempts a LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
-      WHERE a.cycle_id IN (${ph}) ORDER BY a.cycle_id, a.attempt_no, a.id`, ids);
+  const attempts = docLuot();
   const luotCua = gom(attempts, 'cycle_id');
 
   const baseIds = cycles.map((c) => c.baseline_attempt_id as number | null).filter((x): x is number => !!x);
   const idLuot = attempts.map((a) => a.id as number);
-  const diemCua = gom(hoi<any>((ph) => `SELECT * FROM assessment_scores WHERE attempt_id IN (${ph})`, [...new Set([...idLuot, ...baseIds])]), 'attempt_id');
-  const batBuocCua = gom(hoi<any>((ph) => `SELECT attempt_id, skill, required, bo_task, scope_reason, sit_status, ${monLuotSql('attempt_skills')} AS mon_luot FROM attempt_skills WHERE attempt_id IN (${ph})`, idLuot), 'attempt_id');
-  const boCu = gom(hoi<any>((ph) => `SELECT attempt_id, skill FROM attempt_skill_skips WHERE attempt_id IN (${ph})`, idLuot), 'attempt_id');
+  const docDiem = () => hoi<any>((ph) => `SELECT * FROM assessment_scores WHERE attempt_id IN (${ph})`, [...new Set([...idLuot, ...baseIds])]);
+  const docKyNang = () => hoi<any>((ph) => `SELECT attempt_id, skill, required, bo_task, scope_reason, sit_status, ${monLuotSql('attempt_skills')} AS mon_luot FROM attempt_skills WHERE attempt_id IN (${ph})`, idLuot);
+  const docBoCu = () => hoi<any>((ph) => `SELECT attempt_id, skill FROM attempt_skill_skips WHERE attempt_id IN (${ph})`, idLuot);
+  const docCase = () => hoi<any>((ph) => `SELECT id, attempt_id, topic FROM sos_cases WHERE attempt_id IN (${ph}) ORDER BY id`, idLuot);
+  const docGhiDanh = () => hoi<any>((ph) => `SELECT student_id, class_id, started_at FROM enrollments WHERE student_id IN (${ph}) ORDER BY id`, sids);
+  const docKyVong = () => hoi<any>((ph) => `SELECT student_id, class_id, ky_vong_dat FROM lo_trinh_tiep_theo WHERE student_id IN (${ph})`, sids);
+  docTruocGhi([docDiem, docKyNang, docBoCu, docCase, docGhiDanh, docKyVong, nguongDatKhacMacDinh]);
+  const diemCua = gom(docDiem(), 'attempt_id');
+  const batBuocCua = gom(docKyNang(), 'attempt_id');
+  const boCu = gom(docBoCu(), 'attempt_id');
   /** Cùng luật `skipsOf`: có dòng `attempt_skills` thì lấy dòng không bắt buộc; không có thì bảng cũ. */
   const boQuaCua = (id: number): string[] => {
     const rows = batBuocCua.get(id);
@@ -145,21 +157,24 @@ function ghiMotLo(conn: any, ids: number[], o: BanChupVao): number[] {
     return (boCu.get(id) ?? []).map((r) => r.skill).filter((s) => (ASSESSED_SKILLS as readonly string[]).includes(s));
   };
   const caseCua = new Map<string, number>();
-  for (const r of hoi<any>((ph) => `SELECT id, attempt_id, topic FROM sos_cases WHERE attempt_id IN (${ph}) ORDER BY id`, idLuot)) {
+  for (const r of docCase()) {
     caseCua.set(`${r.attempt_id}:${gocKyNang(r.topic)}`, r.id);
   }
 
   const lopCuoiCua = new Map<number, number>();
-  for (const e of hoi<any>((ph) => `SELECT student_id, class_id, started_at FROM enrollments WHERE student_id IN (${ph}) ORDER BY id`, sids)) {
+  for (const e of docGhiDanh()) {
     if (e.started_at < o.ngay || !lopCuoiCua.has(e.student_id)) lopCuoiCua.set(e.student_id, e.class_id);
   }
   const nguongKhac = nguongDatKhacMacDinh();
   /* N219 A3 (N214, HV 362): lớp ghi danh LÚC ĐÓNG trước lớp của lượt thi cuối — em chuyển RF 12 → RF 13 rồi Tạm dừng: lượt thi còn ở RF 12 nhưng lộ trình đóng ở RF 13. */
   const lopCuoi = (c: any): number | null => o.lopId ?? lopCuoiCua.get(c.student_id) ?? (luotCua.get(c.id) ?? []).filter((a) => a.class_id).at(-1)?.class_id ?? null;
   const idLop = [...new Set([...attempts.map((a) => a.class_id), ...cycles.map(lopCuoi)].filter((x): x is number => !!x))];
+  const docLop = () => hoi<any>((ph) => `SELECT id, code, branch_id, programme_code FROM classes WHERE id IN (${ph})`, idLop);
+  const docPhanCong = () => hoi<any>((ph) => `SELECT ta.*, u.full_name AS ten FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id WHERE ta.class_id IN (${ph})`, idLop);
+  docTruocGhi([docLop, docPhanCong]);
   const lopTheoId = new Map<number, any>();
-  for (const l of hoi<any>((ph) => `SELECT id, code, branch_id, programme_code FROM classes WHERE id IN (${ph})`, idLop)) lopTheoId.set(l.id, l);
-  const phanCong = gom(hoi<any>((ph) => `SELECT ta.*, u.full_name AS ten FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id WHERE ta.class_id IN (${ph})`, idLop), 'class_id');
+  for (const l of docLop()) lopTheoId.set(l.id, l);
+  const phanCong = gom(docPhanCong(), 'class_id');
   const moiNhat = (rows: any[]) => rows.sort((a, b) => b.effective_from.localeCompare(a.effective_from))[0] ?? null;
   const hieuLuc = (r: any, ngay: string) => r.effective_from <= ngay && (!r.effective_to || r.effective_to >= ngay);
   const gvCua = (classId: number | null, kyNang: string, ngay: string) => (classId
@@ -167,11 +182,11 @@ function ghiMotLo(conn: any, ids: number[], o: BanChupVao): number[] {
   const gvcnCua = (classId: number | null, ngay: string) => (classId
     ? moiNhat((phanCong.get(classId) ?? []).filter((r) => r.is_core && hieuLuc(r, ngay))) : null);
   const kyVongDat = new Map<string, any>();
-  for (const r of hoi<any>((ph) => `SELECT student_id, class_id, ky_vong_dat FROM lo_trinh_tiep_theo WHERE student_id IN (${ph})`, sids)) kyVongDat.set(`${r.student_id}:${r.class_id}`, r);
+  for (const r of docKyVong()) kyVongDat.set(`${r.student_id}:${r.class_id}`, r);
   const cungEm = o.lyDo === 'lo_trinh_moi' && o.routeMoi === undefined
     ? gom(hoi<any>((ph) => `SELECT student_id, seq, route FROM learning_cycles WHERE student_id IN (${ph}) ORDER BY seq`, sids), 'student_id') : new Map<number, any[]>();
   const lanCuoi = new Map<number, number>();
-  for (const r of hoi<any>((ph) => `SELECT cycle_id, MAX(lan) AS m FROM ban_chup_lo_trinh WHERE cycle_id IN (${ph}) GROUP BY cycle_id`, ids)) lanCuoi.set(r.cycle_id, r.m);
+  for (const r of docLan()) lanCuoi.set(r.cycle_id, r.m);
 
   const ngayGhi = nowIso();
   /* Chương trình: hỏi một lần cho mỗi mã (không mỗi lộ trình — số câu SQL không tăng theo số em). */

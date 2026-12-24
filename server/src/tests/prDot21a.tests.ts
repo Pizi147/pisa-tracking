@@ -418,6 +418,13 @@ export async function runPrDot21aTests(t: YThucTestKit) {
           if (r.e || con() !== mong) sai.push(`${ca}: ${r.e} · còn ${con()}, mong ${mong}`);
           moi.tep.exec('DELETE FROM zz_cha WHERE id >= 10');
         }
+        /* Đợt 28a: phần tự gửi hết (`guiHetGhi`) trong `tx` rồi hỏng, nơi gọi bỏ qua → chỉ phần đó cuộn, giao dịch vẫn lưu; câu hỏng nằm NGOÀI `tx` đó thì vẫn không COMMIT. */
+        const thuPhan = (truoc: () => void) => thu(() => { truoc(); try { dbMod.tx(() => { them(71); them(1); dbMod.guiHetGhi(); }); } catch { /* bỏ qua phần hỏng */ } them(72); });
+        const phan = await thuPhan(() => them(70));
+        if (phan.e || con() !== '70,72') sai.push(`phần hỏng bỏ qua được: ${phan.e} · còn ${con()}, mong 70,72`);
+        moi.tep.exec('DELETE FROM zz_cha WHERE id >= 10');
+        const ngoai = await thuPhan(() => { them(70); them(2); });
+        if (!ngoai.e || con() !== null) sai.push(`câu hỏng ngoài phần đó: ${ngoai.e} · còn ${con()}`);
         const haiNhe = await thu(() => { dbMod.ghiNhe('phụ 1', () => them(1)); dbMod.ghiNhe('phụ 2', () => them(60)); });
         if (haiNhe.e || con() !== '60') sai.push(`hai phần phụ khác nhau: ${haiNhe.e} · còn ${con()}`);
         moi.tep.exec('DELETE FROM zz_cha WHERE id >= 10');

@@ -10633,6 +10633,9 @@ await runPrN434Tests({ check, assert, conn, P, TODAY } as any);
 /* Bố cục phần B (N428): chữ rút gọn. */
 const { runPrBoCucBTests } = bocTep('prBoCucB', await import('./prBoCucB.tests.ts'));
 await runPrBoCucBTests({ check, assert } as any);
+/* Đợt 28a (N437): khuôn câu đọc dùng chung, lưu gửi gộp. */
+const { runPrDot28aTests } = bocTep('prDot28a', await import('./prDot28a.tests.ts'));
+await runPrDot28aTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

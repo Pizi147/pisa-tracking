@@ -5,17 +5,18 @@
  * Turso: mở tab ≈ 6 câu (lớp đã nhớ, tiến độ, phân công, em, bản ghi đợt); mở panel ≈ 5 câu (+ điểm gốc một câu); lưu một ô = 1 ghi + 1 nhật ký.
  */
 import { tuanKnSql } from '../fasttrack/mt0.ts';
-import { DS_JSON, chenNhieuDong, db, docGoi, theoLoJson, tx } from '../db.ts';
+import { DS_JSON, chenNhieuDong, db, docGoi, docKhiMo, docTruocGhi, ghiGop, theoLoJson, tx } from '../db.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { GV_CON_DAY_SQL, activeAt, lopDayDu, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
 import { coNho, goiY, nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { kyVongCuaLuot } from '../fasttrack/attempts.ts';
-import { writeAudit, writeAuditLo } from '../platform/audit.ts';
+import { ghiNhatKy, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
 import { classProgressMany, tienDoMocLop, type ClassProgress } from './schedule.ts';
+import { allProgrammes } from '../normal/regular.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { khoaCuaNguoi, type VaiCuaViec } from '../worklist/viecKhoa.ts';
 import { doiDuoc, ghiDeHieuLuc } from '../worklist/ghiDe.ts';
@@ -413,8 +414,9 @@ export function napChung(p: Principal, classId: number, dotMa?: string | null) {
  * xem được ĐÚNG đợt + phần đó; người phụ trách viết được (Việc 3), người theo dõi chỉ xem. Đợt → phần → vai (phụ trách thắng).
  * Hai câu khoá + (chỉ khi có khoá) đợt / phân công của lớp — nơi gọi chỉ gọi khi quyền sẵn có đã hỏng.
  */
+const khoaViecBc = (uid: number, lop: number) => [() => khoaCuaNguoi(uid, ['bc_ph'], `bc-ph:*:${lop}:*`), () => khoaCuaNguoi(uid, ['bc_ph_qh'], `bc-ph-qh:${lop}:*`)];
 function quaViecBc(uid: number, c: Lop, homNay: string): Map<string, Map<string, VaiCuaViec>> {
-  const khoa = [...khoaCuaNguoi(uid, ['bc_ph'], `bc-ph:*:${c.id}:*`), ...khoaCuaNguoi(uid, ['bc_ph_qh'], `bc-ph-qh:${c.id}:*`)];
+  const khoa = khoaViecBc(uid, c.id).flatMap((f) => f());
   const m = new Map<string, Map<string, VaiCuaViec>>();
   const dot = khoa.length ? dotCuaLop(c, homNay) : null;
   if (!dot) return m;
@@ -590,7 +592,10 @@ export function lichSuBaoCaoPh(p: Principal, classId: number, dotMa: string | nu
 }
 
 /** PUT /classes/:id/bao-cao-ph — lưu MỘT (đợt, em, phần): mức, đặt sẵn, ô chữ, điểm sửa tay. Sửa sau hạn được (không khoá cứng); đợt chưa mở thì chặn. */
-export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
+export const luuBaoCaoPh = (...a: Parameters<typeof luuMotO>): ReturnType<typeof luuMotO> => ghiGop(() => luuMotO(...a));   // Đợt 28a (N437): giao dịch gộp
+function luuMotO(p: Principal, classId: number, body: any) {
+  docTruocGhi([() => docLop(classId), () => docTuyChinhDot([classId]), () => dongPcBc([classId]), () => tienDoMocLop(classId), () => docGhiDanhBc(classId), demoToday, allProgrammes,
+    ...(p.assignments.some((a) => a.classId === classId) ? [] : khoaViecBc(p.userId, classId))]);
   const c = docLop(classId);
   const homNay = demoToday();
   const q = quyenBc(p, c, homNay);
@@ -609,7 +614,7 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   if (!toi && !q.vietHo) throw forbidden('Bạn không được phân công viết phần này.');
   const sid = toInt(body?.studentId);
   /* BO-BAO-CAO-PH: em vừa bị bỏ đợt này vẫn lưu được (panel đang mở — chữ đang gõ không mất); em bỏ không tính "lớp đủ". */
-  const emDot = emCuaDot(c, d0.bo, d, homNay, true);
+  const emDot = emCuaDot(c, d0.bo, d, homNay, true, docGhiDanhBc(classId));
   if (!sid || !emDot.some((e) => e.id === sid)) throw badRequest('Học viên không có trong đợt báo cáo này');
 
   const khoaTc = new Set(tieuChiPhan(ph).map((x) => x.khoa));
@@ -640,14 +645,16 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
   const du = phanDu(ph, b) ? 1 : 0;
   const luc = nowIso();
   /* N172: lịch sử — MỘT câu đọc bản đang lưu + dòng lịch sử cuối của ô; đọc + ghi lịch sử + ghi bài cùng MỘT giao dịch (hai người lưu cùng ô: lịch sử không lệch bài; bài lỗi → lịch sử cuộn lại). */
-  tx(() => {
-    const cu = db().prepare(
+  const banDangLuu = () => db().prepare(
       `SELECT b.id, b.muc, b.dat_san, b.chu, b.diem_sua, b.bo_diem, b.sua_luc, u.full_name AS sua_ten, l.id AS ls_id, l.nguoi AS ls_nguoi, l.luc AS ls_luc, l.kieu AS ls_kieu
          FROM (SELECT ? AS dot, ? AS sid, ? AS phan) k
          LEFT JOIN bao_cao_ph b ON b.dot = k.dot AND b.student_id = k.sid AND b.phan = k.phan
          LEFT JOIN users u ON u.id = b.sua_boi
          LEFT JOIN bao_cao_ph_ls l ON l.id = (SELECT MAX(id) FROM bao_cao_ph_ls WHERE dot = k.dot AND student_id = k.sid AND phan = k.phan)`,
     ).get(d.ma, sid, ph.khoa) as any;
+  docKhiMo([banDangLuu]);
+  tx(() => {
+    const cu = banDangLuu();
     /* PR-11 (K10-01): so-và-đổi — `suaLuc` = mốc ô web đang thấy (null = ô trống); ô đã được lưu sau mốc đó → 409, không đè. So trong CÙNG giao dịch
        (BEGIN IMMEDIATE) với câu đọc sẵn có — không thêm vòng đọc. Thân không có `suaLuc` (đường cũ) thì không so. */
     if (body && 'suaLuc' in body && (cu?.sua_luc ?? null) !== (body.suaLuc ?? null)) {
@@ -666,9 +673,9 @@ export function luuBaoCaoPh(p: Principal, classId: number, body: any) {
        ON CONFLICT (dot, student_id, phan) DO UPDATE SET class_id = excluded.class_id, muc = excluded.muc, dat_san = excluded.dat_san, chu = excluded.chu,
          diem_sua = excluded.diem_sua, du = excluded.du, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc, bo_diem = excluded.bo_diem`,
     ).run(classId, d.ma, sid, ph.khoa, JSON.stringify(muc), JSON.stringify(datSan), chu, diemSua, du, p.userId, luc, boDiem ? 1 : 0);
+    ghiNhatKy({ actorUserId: p.userId, action: 'bao_cao_ph.luu', entityType: 'student', entityId: sid, entityLabel: c.code,
+      after: { dot: d.ma, phan: ph.khoa, du: !!du, vietHo: !toi, ...(boDiem ? { boDiem } : {}) } });
   });
-  writeAudit({ actorUserId: p.userId, action: 'bao_cao_ph.luu', entityType: 'student', entityId: sid, entityLabel: c.code,
-    after: { dot: d.ma, phan: ph.khoa, du: !!du, vietHo: !toi, ...(boDiem ? { boDiem } : {}) } });
   return { du: !!du, suaLuc: luc };
 }
 
