@@ -18,13 +18,13 @@
   /* Cuộc gọi mới nhất, kể cả không nghe máy; hôm nay đã nói được với PH chưa. */
   const goiCuoi = (h) => DL.traoDois.reduce((a, t) => t.hv === h.id && (!a || t.ngay >= a.ngay) ? t : a, null), HUT = ['Hẹn gọi lại', 'Không nghe máy'], daNoi = (h) => DL.traoDois.some((t) => t.hv === h.id && t.ngay === DL.NAY && !HUT.includes(t.kq)), doiSau = (y) => ['cho', 'lai'].includes(y.r?.[0].ma);
   const saiThi = (h) => { const n = ngThi(h); return n === 0 || n === 1; };
-  const TT = ['mai', 'bao-lai', 'thi', 'hen', 'sos-ph', 'bao-ph', 'tra-loi', 'duyet-buoc', 'chon-buoc', 'pa', 'xu-ly', 'case', 'thi-hv', 'kq-thi', 'nhac-gv', 'lau-ph', 'thieu', 'ban-giao', 'lai', 'cho'];
+  const TT = ['mai', 'bao-lai', 'thi', 'hen', 'sos-ph', 'bao-ph', 'bao-kq', 'tra-loi', 'duyet-buoc', 'chon-buoc', 'pa', 'xu-ly', 'case', 'thi-hv', 'kq-thi', 'nhac-gv', 'lau-ph', 'thieu', 'ban-giao', 'lai', 'cho'];
   const uu = (r) => r.ma === 'lai' ? 99 : (r.muc === 'gap' ? 0 : r.muc === 'cho' ? 200 : 100) + TT.indexOf(r.ma);
   function lyDo(h, tt) {
     const t = toi(tt), l = DL.lop(h.lop), v = DL.viecCua(h), n = ngThi(h); let r;
     if (tt.vai === 'tvv') {
       const lc = goiCuoi(h), cho = lc?.hen > DL.NAY, lai = lc?.ngay === DL.NAY && lc.hen === DL.NAY;
-      r = v.filter((x) => x.mat === 'kinh-doanh' && x.ai === t && ['sos-ph', 'bao-ph', 'bao-lai', 'nhac-gv', 'lau-ph', 'thieu', 'kq-thi'].includes(x.ma));
+      r = v.filter((x) => x.mat === 'kinh-doanh' && x.ai === t && ['sos-ph', 'bao-ph', 'bao-lai', 'bao-kq', 'nhac-gv', 'lau-ph', 'thieu', 'kq-thi'].includes(x.ma));
       if (lc?.hen && !cho && !lai) r.push({ ma: 'hen', muc: 'gap', lyDo: `Hẹn gọi lại ${B.ngay(lc.hen)}` });
       if (n !== null && n >= 0 && n <= SAP && !daNoi(h)) { const d = L().diemMoi(h); r.push({ ma: n <= 1 ? 'mai' : 'thi', muc: n <= 7 ? 'gap' : 'som', lyDo: `${n > 1 ? `Thi ${DL.chuNgay(h.thi.ngay)}` : n ? 'Mai thi' : 'Thi hôm nay'}${d.thieu > 0 ? `, thiếu ${B.so(d.thieu)}` : ''}` }); }
       if (lai) return [{ ma: 'lai', muc: 'cho', lyDo: `${n ? 'Mai thi' : 'Thi hôm nay'}, gọi lại hôm nay` }, ...r.sort((a, b) => uu(a) - uu(b))];   // sát ngày thi: chưa nói được thì vẫn là việc của hôm nay
@@ -35,9 +35,9 @@
     }
     return r.sort((a, b) => uu(a) - uu(b));
   }
-  const O_NHOM = { mai: 'goi', cho: 'goi', lai: 'goi', thi: 'thi', 'kq-thi': 'thi', 'sos-ph': 'goi', 'bao-ph': 'goi', hen: 'goi', 'lau-ph': 'goi', thieu: 'goi', 'bao-lai': 'gvb', 'nhac-gv': 'gvb', 'tra-loi': 'ph', 'chon-buoc': 'case', pa: 'case', case: 'case', 'ban-giao': 'case', 'xu-ly': 'vp' };
+  const O_NHOM = { mai: 'goi', cho: 'goi', lai: 'goi', thi: 'thi', 'kq-thi': 'thi', 'sos-ph': 'goi', 'bao-ph': 'goi', 'bao-kq': 'goi', hen: 'goi', 'lau-ph': 'goi', thieu: 'goi', 'bao-lai': 'gvb', 'nhac-gv': 'gvb', 'tra-loi': 'ph', 'chon-buoc': 'case', pa: 'case', case: 'case', 'ban-giao': 'case', 'xu-ly': 'vp' };
   const TEN = { goi: 'Gọi hôm nay', thi: 'Sắp thi', gvb: 'GV vừa báo', ph: 'PH chờ trả lời', case: 'Case, PA', vp: 'Vi phạm', diem: 'Còn điểm trống' };
-  const TOM = { mai: 'mai thi', lai: 'gọi lại hôm nay', 'sos-ph': 'SOS chưa báo PH', 'bao-ph': 'vi phạm chưa báo PH', hen: 'đến hẹn gọi lại', 'lau-ph': `quá ${CAN_GOI} ngày chưa gọi`, thieu: 'thiếu thông tin', thi: 'thi trong 7 ngày', 'kq-thi': 'chờ KQ', 'bao-lai': 'chờ báo lại PH', 'nhac-gv': 'GVCN chưa trả lời', 'tra-loi': 'TVV đang chờ', 'chon-buoc': 'chưa chọn bước', pa: 'PA quá hạn', case: 'chưa có Case', 'ban-giao': 'HV mới vào', 'xu-ly': 'chưa xử lý' };
+  const TOM = { mai: 'mai thi', lai: 'gọi lại hôm nay', 'sos-ph': 'SOS chưa báo PH', 'bao-ph': 'vi phạm chưa báo PH', 'bao-kq': 'kết quả chưa báo PH', hen: 'đến hẹn gọi lại', 'lau-ph': `quá ${CAN_GOI} ngày chưa gọi`, thieu: 'thiếu thông tin', thi: 'thi trong 7 ngày', 'kq-thi': 'chờ KQ', 'bao-lai': 'chờ báo lại PH', 'nhac-gv': 'GVCN chưa trả lời', 'tra-loi': 'TVV đang chờ', 'chon-buoc': 'chưa chọn bước', pa: 'PA quá hạn', case: 'chưa có Case', 'ban-giao': 'HV mới vào', 'xu-ly': 'chưa xử lý' };
 
   /* GV: lớp dạy hôm nay lên trước, trong lớp vẫn nặng trước */
   const gioNay = (l) => { const [t, g] = l.lich.split(', '), d = new Date(DL.NAY).getUTCDay(); return t.includes(d ? String(d + 1) : 'CN') ? g : ''; };
@@ -88,7 +88,7 @@
   }
   const kPh = (h, r) => khoi('Nói với PH', `<dl class="ds-c-noi">${noiPh(h, r).map(([a, b]) => `<dt>${e(a)}</dt><dd${a === 'Lần trước' && r.some((x) => x.ma === 'lau-ph') ? ' data-doi-luat="L3"' : ''}>${e(b)}</dd>`).join('')}</dl>
     <div class="ds-c-ghi">${oChu(`ph|${h.id}`, 'PH nói gì')}${B.chon(['Gọi điện', 'Zalo', 'Gặp trực tiếp'], kenh, { doi: 'kenh', ten: 'Kênh', co: ' ' })}</div>
-    <div class="hang" style="gap:8px"><span class="ds-c-nhan"${r.some((x) => ['sos-ph', 'bao-ph', 'bao-lai'].includes(x.ma)) ? ' data-doi-luat="L1"' : ''}>Kết quả</span>${B.nut('PH đồng ý', { lam: 'ph', arg: 'PH đồng ý' })}${B.nut('Cần suy nghĩ', { lam: 'ph', arg: 'PH cần suy nghĩ' })}${B.nut('Hẹn gọi lại', { lam: 'hen' })}${B.nut('Không nghe máy', { lam: 'ph', arg: 'Không nghe máy' })}</div>`, { ma: 'ph' });
+    <div class="hang" style="gap:8px"><span class="ds-c-nhan"${r.some((x) => ['sos-ph', 'bao-ph', 'bao-kq', 'bao-lai'].includes(x.ma)) ? ' data-doi-luat="L1"' : ''}>Kết quả</span>${B.nut('PH đồng ý', { lam: 'ph', arg: 'PH đồng ý' })}${B.nut('Cần suy nghĩ', { lam: 'ph', arg: 'PH cần suy nghĩ' })}${B.nut('Hẹn gọi lại', { lam: 'hen' })}${B.nut('Không nghe máy', { lam: 'ph', arg: 'Không nghe máy' })}</div>`, { ma: 'ph' });
   const kThieu = (h) => khoi('Bổ sung', `<div class="ds-c-doi">${DL.thieu(h).map((x) => oChu(`tt|${h.id}|${x}`, x, x === 'Ngày sinh' ? { goiY: 'dd/mm/yy' } : {})).join('')}</div><div>${B.nut('Lưu', { lam: 'bosung' })}</div>`, { ma: 'thieu' });
   function kCase(h, tt) {
     const ks = kyThieuCase(h, tt); if (!ks.length) return ''; const ky = ks.includes(caseKy[h.id]) ? caseKy[h.id] : ks[0];
@@ -170,7 +170,7 @@
     return { co, chi, ds: ds.sort((a, b) => m.get(a) - m.get(b) || a.ten.split(' ').at(-1).localeCompare(b.ten.split(' ').at(-1), 'vi')) };
   }
   const gonLy = (s) => s.replace('Thi ngày mai', 'Mai thi').replace('GVCN đã trả lời câu PH hỏi', 'Chưa báo lại PH').replace(/^SOS \d(, | đã chốt, )/, '').replace(/^./, (c) => c.toUpperCase());
-  const VIEC = { 'sos-ph': 'SOS chưa báo PH', 'bao-ph': 'RP chưa báo PH', 'bao-lai': 'chưa báo lại PH', 'tra-loi': 'PH chờ trả lời', pa: 'PA quá hạn', 'chon-buoc': 'chưa chọn bước', 'xu-ly': 'vi phạm chưa xử lý', 'thi-hv': 'sắp thi, dưới Target', thi: 'sắp thi', 'sos-hv': 'chưa meeting', 'sos-hop': 'chờ kết quả họp', 'them-pa': 'chưa có PA', case: 'chưa có Case', 'duyet-buoc': 'xin bỏ bước', 'nhap-diem': 'thiếu điểm', 'lau-ph': 'lâu chưa gọi PH', thieu: 'thiếu thông tin', 'kq-thi': 'chờ KQ', 'nhac-gv': 'GVCN chưa trả lời', 'ban-giao': 'mới vào' };
+  const VIEC = { 'sos-ph': 'SOS chưa báo PH', 'bao-ph': 'RP chưa báo PH', 'bao-lai': 'chưa báo lại PH', 'bao-kq': 'chưa báo kết quả', 'tra-loi': 'PH chờ trả lời', pa: 'PA quá hạn', 'chon-buoc': 'chưa chọn bước', 'xu-ly': 'vi phạm chưa xử lý', 'thi-hv': 'sắp thi, dưới Target', thi: 'sắp thi', 'sos-hv': 'chưa meeting', 'sos-hop': 'chờ kết quả họp', 'them-pa': 'chưa có PA', case: 'chưa có Case', 'duyet-buoc': 'xin bỏ bước', 'nhap-diem': 'thiếu điểm', 'lau-ph': 'lâu chưa gọi PH', thieu: 'thiếu thông tin', 'kq-thi': 'chờ KQ', 'nhac-gv': 'GVCN chưa trả lời', 'ban-giao': 'mới vào' };
   /* Việc đầu tiên của một HV; bảng Lớp đếm đúng các việc này nên hai bảng luôn khớp. */
   const viec1 = (h, tt) => { const xs = DL.viecCua(h).filter((v) => v.muc !== 'biet' && (tt.vai === 'tvv' ? v.ai === h.tvv && v.mat === 'kinh-doanh' : tt.vai === 'gv' ? v.mat === 'hoc-thuat' : tt.vai === 'gvbm' ? v.ai === toi(tt) : tt.mat === 'ca-hai' || tt.vai === 'cx' || v.mat === tt.mat)); return xs.find((v) => v.muc === 'gap') || xs[0] || (DL.duoi(h).some((k) => !caseMo(h, k)) ? { ma: 'case', muc: 'som', lyDo: 'Chưa có Case' } : null); };
   const canLam = (h, tt) => { const x = viec1(h, tt); return x ? `<span class="ds-c-can${x.muc === 'gap' ? ' do' : ''}">${e(x.ma === 'lau-ph' ? 'Gọi PH' : gonLy(x.lyDo))}</span>` : '<span class="mo">–</span>'; };

@@ -3,7 +3,7 @@
 (function () {
   const B = window.BP, e = B.esc, SUA = ['tvv', 'leader', 'cx'];
   const toi = (tt) => DL.toi(tt.vai, tt.mat).id;
-  const cua = (tt) => { const t = toi(tt); return DL.hvs.filter((h) => { const l = DL.lop(h.lop); return !l.kt && DL.laFt(h) && (tt.vai === 'tvv' ? h.tvv === t : tt.vai === 'gv' ? l.gvcn === t : tt.vai === 'gvbm' ? DL.dsPhanGv(l.id, t).length > 0 : true); }); };
+  const cua = (tt) => { const t = toi(tt); return DL.hvs.filter((h) => { const l = DL.lop(h.lop); return !l.kt && DL.laFt(h) && (!tt.cn || l.cn === tt.cn) && (!tt.lc || h.lop === tt.lc) && (!tt.tv || h.tvv === tt.tv) && (tt.vai === 'tvv' ? h.tvv === t : tt.vai === 'gv' ? l.gvcn === t : tt.vai === 'gvbm' ? DL.dsPhanGv(l.id, t).length > 0 : true); }); };
   const khop = (h, q) => !q || [h.ten, DL.lop(h.lop).ma, DL.tenNguoi(h.tvv), DL.tenNguoi(DL.lop(h.lop).gvcn)].some((x) => DL.khong(x).includes(q));
 
   /* ---------- ngày: một ô hiện dd/mm/yy, nhận dd/mm/yy, dd/mm/yyyy hoặc mm/yyyy (N121) ---------- */
