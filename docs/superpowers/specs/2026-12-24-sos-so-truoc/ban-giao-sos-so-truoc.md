@@ -1,6 +1,6 @@
 # Bàn giao · SOS so với MT trước (N426)
 
-Nhánh `claude/sos-so-truoc`. Kế hoạch: `ke-hoach.md`; đối chiếu khung: `khop-khac.md`. Số PR, sha và kết quả check ở mô tả PR. **Ảnh đã được duyệt trong phiên 24/12 (PR 3430). Chưa gộp: còn chờ PTA đo lại số trên bản chép.** Không migrate, không sửa dữ liệu cũ.
+Nhánh `claude/sos-so-truoc`. Kế hoạch: `ke-hoach.md`; đối chiếu khung: `khop-khac.md`. Số PR, sha và kết quả check ở mô tả PR. **Ảnh đã được duyệt trong phiên 24/12 (PR 3430). PTA đã đo trên bản chép, số khớp khung. Chưa gộp: PTA gộp.** Không migrate, không sửa dữ liệu cũ.
 
 ## Đã làm
 
