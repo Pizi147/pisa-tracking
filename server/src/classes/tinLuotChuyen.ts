@@ -85,12 +85,12 @@ function ghiLuot(u: number, khoa: string, cu: readonly DongLuot[], moi: readonly
  * Đợt 25b (Q8, N408 ③): bấm từng HV mà người nhận còn tin CHƯA ĐỌC về đúng việc đó → thêm dòng vào tin cũ ("Bàn giao · 3 HV"), không thêm tin.
  */
 export type ViecLuot = { u: number; sid: number; hv: string; khoa: string; chu: string; lop: number };
-export function baoViecLuot(boi: number | null, ds: readonly ViecLuot[], /** panel nhiều HV gửi kèm mã lượt: `gomTinLuot` gom sau */ coLuot = false): void {
+export function baoViecLuot(boi: number | null, ds: readonly ViecLuot[], /** có thể còn tin cũ của HV khác về cùng việc; false = không đọc tin cũ */ coTinCu: boolean): void {
   const theo = new Map<number, ViecLuot[]>(), luc = nowIso();
   for (const v of ds) if (v.u !== boi) (theo.get(v.u) ?? theo.set(v.u, []).get(v.u)!).push(v);
   const le: Parameters<typeof notifyLo>[0][number][] = [];
   const tungHv = [...theo].filter(([, vs]) => new Set(vs.map((v) => v.sid)).size === 1);
-  const cho = tinChuaDoc(coLuot ? [] : tungHv.flatMap(([, vs]) => vs));
+  const cho = tinChuaDoc(coTinCu ? tungHv.flatMap(([, vs]) => vs) : []);
   for (const [u, vs] of theo) {
     if (tungHv.some(([x]) => x === u)) {
       for (const v of vs) if (!themVaoTinCu(cho.get(`${u}|${v.khoa}`), v, luc)) le.push({ nhom: 'viec', userId: u, kind: 'giao_viec', title: `Việc mới · ${VIEC[dauKhoa(v.khoa)].ten} · ${v.hv}`, body: v.chu, entityType: 'student', entityId: v.sid,
@@ -110,7 +110,7 @@ type TinCu = { id: number; k: string; body: string; sid: number | null; hv: stri
 /** Tin chưa đọc mới nhất của người nhận về cùng việc (`{người}|{khoá}` → tin): tin lẻ của HV khác hoặc tin gộp. Một câu cho cả lượt, đi chỉ mục (người, khoá). */
 function tinChuaDoc(vs: readonly ViecLuot[]): Map<string, TinCu> {
   if (!vs.length) return new Map();
-  const rows = db().prepare(`SELECT j.key AS i, n.id, n.dedup_key AS k, n.body, n.entity_id AS sid, s.full_name AS hv, n.created_at AS luc FROM json_each(?) j CROSS JOIN notifications n LEFT JOIN students s ON s.id = n.entity_id AND n.entity_type = 'student'
+  const rows = db().prepare(`SELECT j.key AS i, n.id AS id, n.dedup_key AS k, n.body AS body, n.entity_id AS sid, s.full_name AS hv, n.created_at AS luc FROM json_each(?) j CROSS JOIN notifications n LEFT JOIN students s ON s.id = n.entity_id AND n.entity_type = 'student'
       WHERE n.user_id = json_extract(j.value, '$[0]') AND n.dedup_key >= json_extract(j.value, '$[1]') AND n.dedup_key < json_extract(j.value, '$[1]') || ':' AND n.dedup_key != json_extract(j.value, '$[2]') AND n.read_at IS NULL
     UNION ALL SELECT j.key, n.id, n.dedup_key, n.body, NULL, NULL, n.created_at FROM json_each(?) j CROSS JOIN notifications n
       WHERE n.user_id = json_extract(j.value, '$[0]') AND n.dedup_key >= '${DAU}' AND n.dedup_key < 'cl-luot;' AND n.read_at IS NULL AND instr(n.body, '"' || json_extract(j.value, '$[1]')) ORDER BY 2`)

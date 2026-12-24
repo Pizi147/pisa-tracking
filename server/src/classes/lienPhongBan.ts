@@ -102,9 +102,11 @@ export function dongBoLienPhongLenh(lenhIds: readonly number[], boi: number | nu
 function baoViecMoi(moi: readonly { lenh: number; viec: number; banGiao: boolean }[], boi: number | null, homNay: string, coLuot = false): void {
   if (!moi.length || laNangCap()) return;
   const rows = new Map((db().prepare(`SELECT l.id, l.student_id AS sid, l.lop_nguon_id AS ln, l.tuan_bat_dau AS tuan, l.xac_nhan_luc AS xn, s.full_name AS hv, cn.code AS nguon, cd.code AS dich,
-      (SELECT json_group_object(v.id, COALESCE(v.phu_trach_id, v.nguoi_luat)) FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id WHERE d.lenh_id = l.id) AS giu
+      (SELECT json_group_object(v.id, COALESCE(v.phu_trach_id, v.nguoi_luat)) FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id WHERE d.lenh_id = l.id) AS giu,
+      (EXISTS (SELECT 1 FROM lenh_chuyen_lop k WHERE k.lop_nguon_id = l.lop_nguon_id AND k.id != l.id)
+        OR EXISTS (SELECT 1 FROM viec_nhan_tin_dong d JOIN viec_nhan_tin_dong k ON k.viec_id = d.viec_id AND k.id != d.id WHERE d.lenh_id = l.id)) AS co_khac
     FROM lenh_chuyen_lop l JOIN students s ON s.id = l.student_id JOIN classes cn ON cn.id = l.lop_nguon_id JOIN classes cd ON cd.id = l.lop_dich_id WHERE l.id IN (${DS_JSON})`)
-    .all(J(moi.map((x) => x.lenh))) as { id: number; sid: number; ln: number; tuan: string; xn: string | null; hv: string; nguon: string; dich: string; giu: string }[]).map((r) => [r.id, r]));
+    .all(J(moi.map((x) => x.lenh))) as { id: number; sid: number; ln: number; tuan: string; xn: string | null; hv: string; nguon: string; dich: string; giu: string; co_khac: number }[]).map((r) => [r.id, r]));
   const lop = [...new Set([...rows.values()].map((r) => r.ln))], chinh = phuTrachChinh(lop);
   const giuBg = new Map(lop.map((c) => [c, giaoCua('ban_giao', c)?.pt ?? chinh.get(c)?.id ?? null]));   // một lần mỗi lớp, không theo số HV
   const lopBg = [...new Set(moi.filter((x) => x.banGiao && !rows.get(x.lenh)!.xn).map((x) => rows.get(x.lenh)!.ln))];
@@ -115,7 +117,7 @@ function baoViecMoi(moi: readonly { lenh: number; viec: number; banGiao: boolean
     const giu = giuBg.get(r.ln);
     return [{ u: (JSON.parse(r.giu) as Record<string, number | null>)[viec], khoa: `cl-nt:${viec}:${lenh}` },
       ...(banGiao && !r.xn ? [...new Set([giu, ...(gvbm.get(lenh) ?? [])])].map((u) => ({ u, khoa: `cl-bg:${r.ln}:${lenh}` })) : [])].flatMap((x) => (x.u ? [{ ...chung, u: x.u, khoa: x.khoa }] : []));
-  }), coLuot);
+  }), !coLuot && [...rows.values()].some((r) => r.co_khac));   // Q8: lớp / việc chưa có lượt chuyển nào khác → không có tin cũ để gộp
 }
 
 /** N204 H1 (migration `prN204Khung`): đồng bộ khung việc chính của các lô chứa `lenhIds` — tên, HV, trạng thái (câu: `viecChinhLenh`). */

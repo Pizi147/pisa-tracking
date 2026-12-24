@@ -19,7 +19,7 @@ import { db } from '../db.ts';
 import { nhoCaRequest } from '../platform/nguCanhRequest.ts';
 import { bangLop, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
-import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
+import { HV_DANG_HOC_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { LA_CASE_MT, LA_CASE_SOS } from '../cases/sosState.ts';
 import { COT_SAU_THI, NGAY_CO_KQ, ngayCoKq } from '../loTrinh/cotSauThi.ts';
 import { HV_TUNG_HOC_SQL, tuNgayKhaiBac } from '../worklist/mywork.ts';
@@ -29,8 +29,7 @@ import { LOAI_BP_SQL, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3,
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
 import { gomBaiNhapDiem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
 import { ghiDeHieuLuc } from '../worklist/ghiDe.ts';
-import { demChotTheoLop } from '../classes/lenhChuyen.ts';
-import { classProgressMany } from '../classes/schedule.ts';
+import { tuanFinalCacLop } from '../classes/schedule.ts';
 import { mocLoTrinh } from '../../../shared/domain/chuyenLop.ts';
 import { ganGio, viecTayXongCuaToi } from '../worklist/giaoViec.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
@@ -597,13 +596,23 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
   /* 4. XM SVX (chủ SP 09/12): việc chính "SOS · {HV}" đã xong — một câu; panel `PanelViecChinhSos` tự nạp chi tiết. PR-68 (N278 ①): dòng của người phụ trách
      (Head giao `phu_trach_id`, không thì GVCN lớp em lúc xong) VÀ người bấm (`xong_boi`) — việc tự xong / thay MTn / người khác bấm thay vẫn ở Đã hoàn thành người phụ trách.
      ponytail: người phụ trách = GVCN lớp em lúc xong, bỏ nhánh lớp gốc của `nguoiGiuCha` (em rời lớp) — đọc `nguoiGiuCha` nếu chủ SP báo lệch. */
-  for (const r of db().prepare(
-    `SELECT * FROM (SELECT vc.attempt_id AS id, vc.xong_boi, vc.xong_luc, vc.han_chon, a.attempt_no, a.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma,
+  const chinh = db().prepare(
+    `SELECT * FROM (SELECT 'sos' AS loai, vc.attempt_id AS id, vc.xong_boi AS xong_boi, vc.xong_luc AS xong_luc, vc.han_chon AS han_chon, a.attempt_no AS attempt_no, a.student_id AS hv, s.full_name AS ten, l.id AS lop, l.code AS ma, NULL AS n,
             COALESCE(vc.phu_trach_id, ${gvLop('l.id', "date(vc.xong_luc, '+7 hours')", null)}) AS pt
        FROM viec_sos_cha vc JOIN assessment_attempts a ON a.id = vc.attempt_id JOIN students s ON s.id = a.student_id
        LEFT JOIN classes l ON l.id = ${lopEm('a.student_id', 'a.class_id')}
-      WHERE vc.xong_luc >= ?2) WHERE xong_boi IN (SELECT value FROM json_each(?1)) OR pt IN (SELECT value FROM json_each(?1))`,
-  ).all(jsAi, addDaysIso(w.tu, -1)) as any[]) {
+      WHERE vc.xong_luc >= ?2
+     UNION ALL   -- mục 5
+     SELECT 'chot', g.lop, g.bam, g.xong, v.han_chon, NULL, NULL, NULL, g.lop, c.code, g.n, v.phu_trach_id
+       FROM (SELECT l.lop_nguon_id AS lop, MAX(l.ngay_ra_lenh || printf('%09d', l.id)), l.ngay_ra_lenh AS xong, l.nguoi_ra_lenh AS bam, COUNT(*) AS n
+         FROM lenh_chuyen_lop l WHERE l.boi_canh = 'cuoi-khoa' AND l.trang_thai != 'huy' GROUP BY l.lop_nguon_id) g
+       JOIN classes c ON c.id = g.lop LEFT JOIN viec_chot_lo_trinh v ON v.id = g.lop
+      WHERE g.xong BETWEEN ?3 AND ?4 AND NOT EXISTS (SELECT 1 FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = g.lop AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')}
+        AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop x WHERE x.student_id = e.student_id AND x.trang_thai = 'cho'))   -- còn HV chưa có quyết định: việc còn mở (cùng luật demChotTheoLop)
+     ) WHERE xong_boi IN (SELECT value FROM json_each(?1)) OR pt IN (SELECT value FROM json_each(?1))`,
+  ).all(jsAi, addDaysIso(w.tu, -1), w.tu, w.den) as any[];
+  for (const r of chinh) {
+    if (r.loai !== 'sos') continue;
     const xong = ngayTheoGioVN(r.xong_luc);
     if (!xong || !trong(xong)) continue;
     const nguoi = coAi.has(r.pt) ? r.pt as number : r.xong_boi as number;   // Leader xem cả hai người: một dòng, của người phụ trách
@@ -614,23 +623,17 @@ export function viecXongCua(p: Principal, w: { tu: string; den: string }, ai: re
     out.push(v);
     if (r.xong_boi !== nguoi) daBam.add(v);   // dòng vẫn của người phụ trách
   }
-  /* 5. Đợt 25b b6: "Chốt lộ trình · {lớp}" đã xong = mọi HV đang học có quyết định (cùng phép đếm việc đang mở) — ngày + người của quyết định Cuối khoá cuối cùng.
+  /* 5. Đợt 25b b6: "Chốt lộ trình · {lớp}" đã xong = mọi HV đang học có quyết định (đọc chung câu mục 4) — ngày + người của quyết định Cuối khoá cuối cùng.
      Dòng của người được giao và người bấm (như mục 4). Huỷ một quyết định thì việc mở lại, dòng tự mất. */
-  const ck = db().prepare(
-    `SELECT g.*, c.code AS ma, v.phu_trach_id AS pt, v.han_chon FROM (SELECT l.lop_nguon_id AS lop, MAX(l.ngay_ra_lenh || printf('%09d', l.id)), l.ngay_ra_lenh AS xong, l.nguoi_ra_lenh AS bam, COUNT(*) AS n
-         FROM lenh_chuyen_lop l WHERE l.boi_canh = 'cuoi-khoa' AND l.trang_thai != 'huy' GROUP BY l.lop_nguon_id) g
-       JOIN classes c ON c.id = g.lop LEFT JOIN viec_chot_lo_trinh v ON v.id = g.lop
-      WHERE g.xong BETWEEN ?2 AND ?3 AND (g.bam IN (SELECT value FROM json_each(?1)) OR v.phu_trach_id IN (SELECT value FROM json_each(?1)))`,
-  ).all(jsAi, w.tu, w.den) as any[];
+  const ck = chinh.filter((r) => r.loai === 'chot');
   if (ck.length) {
-    const con = demChotTheoLop(ck.map((r) => r.lop)), tienDo = classProgressMany(ck.map((r) => r.lop));
+    const final = tuanFinalCacLop(ck.map((r) => r.lop));
     for (const r of ck) {
-      if (con.get(r.lop)?.chuaLenh) continue;
-      const nguoi = coAi.has(r.pt) ? r.pt as number : r.bam as number, tuanFinal = tienDo.get(r.lop)?.finalWeekStart;
+      const nguoi = coAi.has(r.pt) ? r.pt as number : r.xong_boi as number, tuanFinal = final.get(r.lop);
       const v = xongDong({ key: `chotft:${r.lop}`, group: 'chot_len_ft', urgency: 'normal', due: r.han_chon ?? (tuanFinal ? mocLoTrinh(tuanFinal).hanChot : null), studentId: null, studentName: `Lớp ${r.ma}`,
-        classId: r.lop, classCode: r.ma, ownerId: nguoi, nguoiBam: r.bam, count: r.n, tieuDe: `Chốt lộ trình · ${r.ma}`, contextLabel: null, actionLabel: '', href: `/hoc-vien/lop/${r.lop}?xem=cuoi-khoa` } as ViecGopDuoc, r.xong);
+        classId: r.lop, classCode: r.ma, ownerId: nguoi, nguoiBam: r.xong_boi, count: r.n, tieuDe: `Chốt lộ trình · ${r.ma}`, contextLabel: null, actionLabel: '', href: `/hoc-vien/lop/${r.lop}?xem=cuoi-khoa` } as ViecGopDuoc, r.xong_luc);
       out.push(v);
-      if (r.bam !== nguoi) daBam.add(v);
+      if (r.xong_boi !== nguoi) daBam.add(v);
     }
   }
   /* XM-2 (v34 .ht-tin): hàng "Hoàn thành · người lúc xong · Phụ trách nay" ở panel — tên người làm + người nay giữ khi khác `p` (một người: thường 0 câu; nhiều người: một câu). */
