@@ -110,8 +110,9 @@ HV mẫu: 256 · 692 · 140 (8 lần Ý thức) · 432 (6 Case) · 193 (nhiều 
 1. Gỡ 9 tệp vướng: logic và thao tác theo main, hình theo nhánh. `congViec/XacNhanPaLo.tsx` giữ xoá như main (Đợt 16b). Bảng việc đã làm: `khop-khac.md` phần C.
 2. Nút "Đổi" ở khung thi thật có hai lỗi, đã sửa:
    - Học tiếp xong, bấm Đổi thì phần chọn bước tiếp biến mất (điểm đã vào lịch sử nên khung tưởng chưa có điểm). Sửa ở `KhungThiThat.tsx`, hàm `buoc`.
-   - Lưu lại mà không gõ thì Target, kỹ năng, Số MT lùi về số trước Học tiếp, cả khi giữ lớp. Sửa ở chỗ gửi (`useThiThat.ts`, hàm chung `giuHocTiep` ở `shared/domain/ketQuaThi.ts`): ô không gõ gửi số đang hiện. Phép kiểm N254-11.
-   - Tin PTA 24/12 ghi "phải về số trước Học tiếp", hiểu ngược với ghi chú gốc của tệp này; đã làm theo ghi chú gốc và báo PTA.
+   - Lưu lại mà không gõ thì Target, kỹ năng, Số MT lùi về số trước Học tiếp, cả khi giữ lớp. Sửa ở chỗ gửi (`useThiThat.ts`, hàm chung `giuHocTiep` ở `shared/domain/ketQuaThi.ts`): ô không gõ gửi số đang hiện. Phép kiểm N254-11, Hoàn tác N254-12.
+   - Panel Bước tiếp cũ (`PanelBuocTiep.tsx`, mở từ Công việc) lỗi cùng kiểu: Target / kỹ năng / Số MT đã sửa ở hồ sơ, rồi sửa một ô khác ở panel thì lùi về số lúc chọn Học tiếp. Sửa bằng cùng hàm, phép kiểm N254-13. `PanelSauThi.tsx` lưu qua `useThiThat` nên đã có.
+   - Tin PTA 24/12 ghi "phải về số trước Học tiếp", hiểu ngược với ghi chú gốc của tệp này; PTA xác nhận làm theo ghi chú gốc (ô không gõ giữ số đang hiện; ô xoá trống theo cách cũ của ô đó).
 3. Chưa sửa, thuộc máy chủ: Học tiếp đã đổi lớp, bấm Đổi rồi lưu thì tuần bắt đầu nhảy sang tuần bấm Đổi (đọc mã, chưa chạy thử).
-4. Đã chạy ở máy: `tsc` web, `build:server`, mọi `scripts/kiem-*.mjs`, phép kiểm của các tệp đã đụng. CHƯA chạy `npm run check` đầy đủ (PTA cho chạy trên cloud).
+4. Đã chạy ở máy: `tsc` web, `build:server`, chín `scripts/kiem-*.mjs` của bộ check, phép kiểm của các tệp đã đụng; `kiem-chong-cat`, `kiem-o-soan`, `kiem-tran-chu` bấm trên web thử, đạt. `kiem-t8-cong-viec` chưa kết luận được: script cần tài khoản 2 là quản lý (dữ liệu seed), bản chép thật là GV. CHƯA chạy `npm run check` đầy đủ (PTA cho chạy trên cloud).
 5. Số css +9,6 % PTA nhận, ghi vào mô tả PR.

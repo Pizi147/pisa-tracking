@@ -7,6 +7,7 @@
  * Mỗi ca cuộn lại (`thu`).
  */
 import { emailThu } from '../seed/emailThu.ts';
+import fs from 'node:fs';
 import { giuHocTiep } from '../../../shared/domain/ketQuaThi.ts';
 
 export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P: any; TODAY: string; classId: (c: string) => number; addDays: (d: string, n: number) => string }) {
@@ -16,6 +17,7 @@ export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P:
   const thiThat: any = await import('../loTrinh/thiThat.ts');
   const bt: any = await import('../loTrinh/buocTiep.ts');
   const permissions: any = await import('../permissions.ts');
+  const { updateCycle } = await import('../fasttrack/cycles.ts');
   const classes: any = await import('../classes/classes.ts');
   const profile: any = await import('../students/profile.ts');
   const dcfg: any = await import('../demoConfig.ts');
@@ -261,6 +263,39 @@ export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P:
       && !Object.keys(giuHocTiep({ chon: 'tam_dung', target: '7', chiTiet: { vao: { mucTieu: '8' } } })).length, 'lần trước không đặt ô, còn hẹn, hoặc lựa chọn khác: không gửi thêm');
     assert(!loiCa.length, loiCa.join(' · '));
   });
+  check('N254-12 · Đổi mà không gõ rồi Hoàn tác tới hết: Target / kỹ năng / Số MT về số trước Học tiếp, lớp như Hoàn tác khi không qua Đổi (giữ lớp, đổi lớp, sửa tại chỗ)', () => {
+    const lop2 = get(`SELECT id FROM classes WHERE branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND is_fast_track = 1 AND id != ? AND status = 'active' ORDER BY id LIMIT 1`, LOP, LOP).id as number;
+    const loiCa: string[] = [];
+    for (const doiLop of [false, true]) for (const sua of doiLop ? [false] : [false, true]) thu(() => {
+      const { cy } = emCoKq();
+      const nay = () => { xoaNho(); const b = bt.trangThaiBuocTiep(QL, cy); return { b, chu: JSON.stringify([b.target, b.monDangKy, b.soMt, b.lopNay?.id]) }; };
+      const goc = nay().chu;
+      bt.chonBuocTiep(QL, cy, { chon: 'hoc_tiep', mucTieu: '7.5', monDangKy: ['listening', 'reading'], soMt: 5, ...(doiLop ? { lopMoiId: lop2 } : {}) });
+      const lan1 = nay().chu;
+      conn.exec('SAVEPOINT kd'); bt.boChonBuocTiep(QL, cy); const khongDoi = nay().chu; conn.exec('ROLLBACK TO kd');
+      bt.chonBuocTiep(QL, cy, { ...giuHocTiep(nay().b), chon: 'hoc_tiep', ghiChu: 'Đổi', ...(sua ? { sua: true } : {}) });
+      bt.boChonBuocTiep(QL, cy, true);
+      if (nay().chu !== lan1) loiCa.push(`Hoàn tác lần Đổi, doiLop=${doiLop} sua=${sua}: ${lan1} → ${nay().chu}`);
+      for (let i = 0; i < 3 && nay().b.chon; i++) bt.boChonBuocTiep(QL, cy);
+      const so3 = (x: string) => JSON.stringify(JSON.parse(x).slice(0, 3));
+      if (nay().b.chon || nay().chu !== khongDoi || so3(nay().chu) !== so3(goc)) loiCa.push(`Hoàn tác hết, doiLop=${doiLop} sua=${sua}: ${goc} → ${nay().chu}, không qua Đổi ${khongDoi} (${nay().b.chon})`);
+    });
+    assert(!loiCa.length, loiCa.join(' · '));
+  });
+  check('N254-13 · panel Bước tiếp sửa một ô sau khi Target / kỹ năng / Số MT đã sửa ở chỗ khác: ô không đụng giữ số đang hiện', () => thu(() => {
+    const { cy } = emCoKq();
+    const nay = () => { xoaNho(); return bt.trangThaiBuocTiep(QL, cy); };
+    bt.chonBuocTiep(QL, cy, { chon: 'hoc_tiep', mucTieu: '7.5', monDangKy: ['listening', 'reading'], soMt: 5 });
+    updateCycle(QL, cy, { targetScore: '8', lyDo: 'Sửa ở hồ sơ' });
+    conn.prepare(`UPDATE learning_cycles SET mon_dang_ky = '["listening","speaking"]', so_mt = 6 WHERE id = ?`).run(cy);
+    const b = nay(), chu = (x: any) => JSON.stringify([x.target, x.monDangKy, x.soMt]);
+    const cu = (() => { conn.exec('SAVEPOINT cu'); bt.chonBuocTiep(QL, cy, { ...b.chiTiet.vao, thiTiep: hen.slice(0, 7), sua: true }); const r = chu(nay()); conn.exec('ROLLBACK TO cu'); xoaNho(); return r; })();
+    bt.chonBuocTiep(QL, cy, { ...b.chiTiet.vao, ...giuHocTiep(b), thiTiep: hen.slice(0, 7), sua: true });
+    assert(chu(nay()) === chu(b), `${chu(b)} → ${chu(nay())} (không kèm số đang hiện: ${cu})`);
+    console.log(`      (đo: gửi lại lựa chọn cũ không kèm số đang hiện ${chu(b)} → ${cu})`);
+    const web = fs.readFileSync('web/src/modules/students/PanelBuocTiep.tsx', 'utf8');
+    assert(web.includes('...vao, ...giuHocTiep(bt), ...them'), 'PanelBuocTiep.suaO phải gửi kèm số đang hiện');
+  }));
   check('N254-10 · N257 chuông Học tiếp: QL chọn → TVV của HV + GVCN lớp nhận (một lần), QL không · sửa ô / Hoàn tác không báo lại · TVV tự chọn → chỉ GVCN nhận', () => thu(() => {
     const { loadPrincipal } = permissions;
     const { sid, cy } = emCoKq();
