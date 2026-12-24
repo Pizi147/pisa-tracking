@@ -3,6 +3,7 @@
  *  · HB-1…HB-4: Nhận thông tin · Chuyển lớp (lúc ra lệnh, HV thêm / rời / đổi tuần, hạn tự chọn, hộp xem trước).
  *  · HB-5: Nhận thông tin · Đổi GV.
  *  · HB-6…HB-9: Xếp lịch họp (SOS, vi phạm), mốc lên bản.
+ *  · HB-10: ô giờ, hạn không giờ hiện 23:59.
  * Hạn của vai khác giữ N333: Trao đổi với PH và Bàn giao vẫn theo Chủ nhật trước tuần vào.
  */
 
@@ -228,4 +229,13 @@ export async function runHanBpxlTests(t: { check: any; assert: any; conn: any; P
       }
     }
   }));
+
+  /* ------------------------------------------------------------------ Việc 4 · Ô giờ */
+  check('HB-10 · ô giờ: có ngày mà không giờ → "23:59", chưa có ngày → trống; gõ 23:59 hoặc xoá trống → lưu không giờ; giờ khác giữ, giờ sai vẫn báo; docGio không đổi', () => {
+    bang([d.gioHienO(T2, null), d.gioHienO(T2, undefined), d.gioHienO(null, null), d.gioHienO('', null), d.gioHienO(T2, '14:30'), d.gioHienO(null, '14:30'), d.gioHienO(T2, '23:59')],
+      ['23:59', '23:59', '', '', '14:30', '14:30', '23:59'], 'hiện');
+    bang(['23:59', '2359', '23h59', ' ', '', '14', '14:30', '00:00'].map(d.gioLuu), [null, null, null, null, null, '14:00', '14:30', '00:00'], 'lưu');
+    assert(d.gioLuu('25:00') === undefined && d.gioLuu('abc') === undefined, 'giờ sai');
+    bang(d.docGio('23:59'), '23:59', 'docGio');
+  });
 }

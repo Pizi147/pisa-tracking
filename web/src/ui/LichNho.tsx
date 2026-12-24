@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as PhimReact, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  addDaysIso, buocLich, chotTuan, docONgay, goiYGanDay, hienONgay, loiKhoangNgay, luoiThang, mondayOfDate, ngay, owningMonthOf, THU_NGAN, tuanLich,
+  addDaysIso, buocLich, chotTuan, docONgay, gioLuu, GIO_HET_NGAY, goiYGanDay, hienONgay, loiKhoangNgay, luoiThang, mondayOfDate, ngay, owningMonthOf, THU_NGAN, tuanLich,
   type KieuONgay, type LuatONgay,
 } from '@shared/domain/index.ts';
 import { useGiuFocus } from './giuFocus.ts';
@@ -31,8 +31,8 @@ const THANG = /^\d{4}-\d{2}$/;
 const p2 = (x: number) => String(x).padStart(2, '0');
 const NUT_DAU = 'btn btn-sm flex-none justify-center px-0 min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px]';
 
-/** Giờ chọn nhanh ở cột giờ ('' = hết ngày); giờ lẻ thì gõ ở ô. */
-const GIO = ['', ...Array.from({ length: 15 }, (_, i) => `${p2(i + 8)}:00`)];
+/** Giờ chọn nhanh ở cột giờ (cuối cột 23:59 = hết ngày, N430); giờ lẻ thì gõ ở ô. */
+const GIO = [...Array.from({ length: 15 }, (_, i) => `${p2(i + 8)}:00`), GIO_HET_NGAY];
 
 type ViTri = { top: number; left: number; width: number };
 
@@ -318,7 +318,7 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
 
 /** N326: cột giờ của hạn — cao bằng lưới ngày, tự cuộn tới giờ đang chọn; một ô nhận Tab, ↑ ↓ đi từng giờ. Giờ lẻ đang chọn (14:30) xen đúng chỗ. */
 function CotGio({ gio, onGio }: { gio: string | null; onGio: (gio: string | null) => void }) {
-  const chon = gio ?? '';
+  const chon = gio ?? GIO_HET_NGAY;
   const ds = GIO.includes(chon) ? GIO : [...GIO, chon].sort();
   const cot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -336,9 +336,9 @@ function CotGio({ gio, onGio }: { gio: string | null; onGio: (gio: string | null
     <div className="relative -my-3 -mr-3 border-l" style={{ borderColor: 'var(--line)' }}>
       <div ref={cot} role="group" aria-label={t('Giờ')} onKeyDown={phim} className="absolute inset-0 flex flex-col gap-0.5 overflow-y-auto overscroll-contain p-2">
         {ds.map((g) => (
-          <button key={g} type="button" tabIndex={g === chon ? 0 : -1} aria-pressed={g === chon} onClick={() => onGio(g || null)}
+          <button key={g} type="button" tabIndex={g === chon ? 0 : -1} aria-pressed={g === chon} onClick={() => onGio(gioLuu(g) ?? null)}
             className={`min-h-[44px] flex-none whitespace-nowrap rounded text-center text-[13px] tabular-nums sm:min-h-[32px] ${g === chon
-              ? 'bg-[color:var(--accent-soft)] font-semibold text-slate-100 ring-1 ring-inset ring-[color:var(--accent)]' : 'bam text-slate-200'}`}>{g || t('Hết ngày')}</button>
+              ? 'bg-[color:var(--accent-soft)] font-semibold text-slate-100 ring-1 ring-inset ring-[color:var(--accent)]' : 'bam text-slate-200'}`}>{g}</button>
         ))}
       </div>
     </div>
