@@ -1,6 +1,6 @@
 # Bàn giao Đợt 28c · Việc 6 và 7 (N437)
 
-Nhánh `claude/dot-28c-mo-app-67bd17`, đã gộp main `82e4fb787` (Đợt 29). PR nháp, chưa gộp, chưa deploy. Lúc làm 28a chưa vào main; không sửa tệp nào 28a đang giữ.
+Nhánh `claude/dot-28c-mo-app-67bd17`, đã gộp main `32e470b1a`. Check đầy đủ EXIT 0 (9252 phép kiểm) trên bản gộp main `82e4fb787`; sau đó main thêm hai PR giao diện và tài liệu không trùng tệp, chạy lại dựng, `tsc`, chín `kiem-*`, phép kiểm lẻ và tốc độ theo E2. PR nháp, chưa gộp, chưa deploy. Lúc làm 28a chưa vào main; không sửa tệp nào 28a đang giữ.
 
 | Phần | Commit | Đã làm |
 |---|---|---|
