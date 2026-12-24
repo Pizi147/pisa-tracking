@@ -19,7 +19,7 @@
     ['nam', 'Vũ Thành Nam', 'head'], ['diep', 'Hồ Ngọc Diệp', 'lead'], ['khiem', 'Trịnh Gia Khiêm', 'gdcn'], ['duong', 'Cao Thuỳ Dương', 'cx'], ['bich', 'Ông Ngọc Bích', 'admin'],
   ].map(([id, ten, vai]) => ({ id, ten, vai, ngan: ten.split(' ').slice(-2).join(' '), chuc: { gv: 'Giáo viên', tvv: 'Tư vấn viên', head: 'Head học thuật', lead: 'Lead TVV', gdcn: 'Giám đốc chi nhánh', cx: 'CX', admin: 'Admin' }[vai] }));
   const TEN_KY = { Chung: 'Chung', L: 'Listening', R: 'Reading', W: 'Writing', W1: 'Writing Task 1', W2: 'Writing Task 2', S: 'Speaking' };
-  const TRU = { MT1: 1.5, MT2: 1.5, MT3: 1, MT4: 1, MT5: .5, MT6: .5, MT7: 0, MT8: 0 };
+  const TRU = { MT1: 1, MT2: .5 };   // luật đang chạy: MT1 trừ 1, MT2 trừ 0,5, từ MT3 bằng Target
   const BAC = ['RP 1.1', 'RP 1.2', 'WL1', 'RP 2.1 + M', 'RP 2.2', 'WL2', 'RP 3.1'];
   const NHOM_VP = [['Chuyên cần', ['Đi muộn', 'Nghỉ không phép', 'Về sớm']], ['BTVN', ['Không nộp BTVN', 'Nộp thiếu BTVN', 'Nộp BTVN muộn']], ['Thái độ / hành vi', ['Dùng điện thoại trong giờ', 'Nói chuyện riêng', 'Thái độ chưa đúng mực']], ['Kỷ luật lớp học', ['Không mang tài liệu', 'Làm việc riêng', 'Không tham gia hoạt động']], ['Khác', []]].map(([ten, goiY]) => ({ ten, goiY }));
   const LOAI_PA = ['Xếp tự học', 'Học Tutor', 'Điều chỉnh cách dạy', 'Tăng cường bài tập', 'Hỗ trợ học thuật', 'Dời lịch thi', 'Meeting CX/GĐCN'];
@@ -66,23 +66,26 @@
     const themHv = (o) => { const i = ++id, ph = `Phụ huynh ${o.ten.split(' ').slice(-1)}`; daCo.add(o.ten);
       const h = { id: i, tvv: 'an', ns: iso(Date.UTC(2009 + i % 4, i * 5 % 12, 1 + i * 7 % 28)), truong: TRUONG[i % 5], sdt: `0900 000 ${String(i).padStart(3, '0')}`, lienHe: { ten: ph, qh: i % 3 ? 'Mẹ' : 'Bố', sdt: `0900 111 ${String(i).padStart(3, '0')}` }, tt: 'hoc', vao: null, diem: {}, thi: { ngay: null, thang: null, tt: 'chua-chot', ghiChu: '', kq: null }, buoc: null, chuyenTu: null, chuyenDi: null, tamDung: null, tienDo: {}, baoCao: {}, cuoiKhoa: null, ghiChuTvv: '', huongTiep: '', ...o };
       hvs.push(h); return h; };
-    const tg = (O) => ({ O, L: O, R: O, W: O - .5, S: O - .5 });
+    const tg = (O) => ({ O, L: O, R: O, W: O, S: O });   // app chỉ có một Target cho cả bốn kỹ năng
+    /* Điểm gõ tay dưới đây viết theo mốc cũ; dời cả chuỗi theo lượt cuối để ai đạt vẫn đạt đúng luật. */
+    const MOC = { MT1: 1.5, MT2: 1.5, MT3: 1, MT4: 1, MT5: .5, MT6: .5 };
+    const doiMoc = (O, diem) => { const c = Object.keys(diem).at(-1); if (!c) return diem; for (const l in diem) for (const k in diem[l]) if (typeof diem[l][k] === 'number') diem[l][k] = kep(diem[l][k] + O - (TRU[c] ?? 0) - Math.max(4, O - (k === 'L' || k === 'R' ? 0 : .5) - (MOC[c] ?? 0)), 2.5, 9); return diem; };
     /* Điểm các lượt trước suy từ lượt cuối + xu hướng. */
     const truoc = (cuoi, luots, xu) => { const o = {}, n = luots.length; luots.forEach((l, i) => { const xa = n - 1 - i; o[l] = {}; for (const [j, k] of Object.keys(cuoi).entries()) { const v = cuoi[k]; if (xa === 0) { o[l][k] = v; continue; } const goc = typeof v === 'number' ? v : cuoi.L; o[l][k] = kep(nua(goc + (xu === 'len' ? -.5 * Math.ceil((xa + j % 2) / 2) : xu === 'xuong' ? .5 * Math.min(2, Math.floor((xa + j % 2) / 2 + .5)) : (xa + j) % 3 === 0 ? -.5 : 0)), 2.5, 8.5); } }); return o; };
     const M5 = ['MT1', 'MT2', 'MT3', 'MT4', 'MT5'];
 
     /* ---- MB FT 901: 20 HV, có nhân vật ---- */
     const F = [
-      ['Mạc Gia Hân', 'an', 6.5, [6, 5.5, 5, 5, 5], 'xuong', '2027-01-23'], ['Khúc Nhật Minh', 'chi', 6.5, [6, 5.5, 5.5, 5, 5.5], '', '2027-02-06'], ['Doãn Quỳnh Anh', 'an', 6.5, [6.5, 6, 5.5, 5.5, 5.5], 'len', '2026-12-26'],
+      ['Mạc Gia Hân', 'an', 6.5, [6, 5.5, 5, 5, 5], 'xuong', '2027-01-23'], ['Khúc Nhật Minh', 'chi', 6.5, [6, 5.5, 5.5, 5, 5.5], '', '2027-02-06'], ['Doãn Quỳnh Anh', 'an', 6.5, [6, 6, 5.5, 5.5, 4], 'len', '2026-12-26'],
       ['Lục Bảo Long', 'an', 6, [5.5, 6, 5, 5, 5], '', '2027-01-30'], ['Quách Tường Vi', 'an', 6.5, [6, 6, 5.5, 5.5, 5], 'len', '2027-01-16'], ['Nghiêm Phúc Khang', 'chi', 6.5, [7, 7, 6, 6.5, 6.5], 'len', '2027-01-16'],
       ['Tống Khả Ngân', 'an', 6, [5.5, 5.5, 5, 5, 5.5], '', null], ['Thân Minh Triết', 'tram', 6, [5.5, 5.5, 5, 5, 5], 'len', null], ['Bạch Thuỳ Linh', 'chi', 7, [7, 6.5, 6, 6, 6], '', '2027-01-30'], ['Giáp Hoàng Sơn', 'an', 6, [5.5, 5.5, 4.5, 5, 5], 'len', null],
       ['Viên Diệu Thảo', 'tram', 6, [5, 5, 4.5, 4.5, 5], '', null], ['Ninh Đức Duy', 'an', 6.5, [6, 5.5, 5.5, 5.5, null], '', '2027-02-06'], ['Âu Hải Đăng', 'chi', 6, [6, 5.5, 5, 5.5, null], 'len', '2027-01-23'], ['Cù Ngọc Mai', 'an', 6.5, [5.5, 5.5, 5.5, 5.5, null], 'xuong', '2027-01-23'],
       ['Kiều Thanh Tùng', 'tram', 6, [5.5, 5, 5, 5, 5], '', null], ['Thạch Yến Nhi', 'chi', 7, [7, 6.5, 6, 6.5, 6.5], 'len', '2027-01-16'], ['Phó Anh Kiệt', 'an', 6.5, [6, 6, 5, 5, 5.5], '', '2027-02-06'], ['Lã Phương Uyên', 'tram', 7, [6.5, 6.5, 6, 6, null], '', '2027-01-30'],
       ['Đàm Trọng Nghĩa', 'chi', 6.5, [6, 6, 5.5, 'huy', 5.5], '', '2027-01-23'], ['Hứa Kim Ngọc', 'tram', 6, [6, 6, 5.5, 5.5, 6], 'len', '2026-12-19'],
-    ].map(([ten, tvv, O, d, xu, thi]) => { const h = themHv({ ten, tvv, lop: 'ft', target: tg(O), dauVao: null, diem: truoc({ L: d[0], R: d[1], W1: d[2], W2: d[3], S: d[4] }, M5, xu) }); h.dauVao = { L: nua(d[0] - 1), R: nua(d[1] - 1), W: 4, S: 4 }; if (thi) h.thi = { ngay: thi, thang: thi.slice(0, 7), tt: thi < NAY ? 'cho-kq' : 'da-chot', ghiChu: '', kq: null }; else h.thi.thang = '2027-02'; return h; });
+    ].map(([ten, tvv, O, d, xu, thi]) => { const h = themHv({ ten, tvv, lop: 'ft', target: tg(O), dauVao: null, diem: doiMoc(O, truoc({ L: d[0], R: d[1], W1: d[2], W2: d[3], S: d[4] }, M5, xu)) }); h.dauVao = { L: nua(d[0] - 1), R: nua(d[1] - 1), W: 4, S: 4 }; if (thi) h.thi = { ngay: thi, thang: thi.slice(0, 7), tt: thi < NAY ? 'cho-kq' : 'da-chot', ghiChu: '', kq: null }; else h.thi.thang = '2027-02'; return h; });
     const [han, minh, anh, long, vi, khang, ngan, triet, linhHv, sonHv, thao, duy, dang, mai, tung, nhi, kiet, uyen, nghia, ngocHv] = F;
     const buocMo = (h, luc, o = {}) => { h.buoc = { luc, tt: 'mo', ds: BUOC_SOS.map((b) => ({ ma: b.ma, chon: !(o.bo || []).includes(b.ma), lyDo: (o.bo || []).includes(b.ma) ? o.lyDo || '' : '', xong: (o.xong || {})[b.ma] || null })) }; };
-    buocMo(han, '2026-12-19', { xong: { hv: '2026-12-21' } }); buocMo(vi, '2026-12-19', { bo: ['hop'], lyDo: 'Thi trong 21 ngày', xong: { hv: '2026-12-20', ph: '2026-12-22' } }); buocMo(tung, '2026-12-19', { xong: { hv: '2026-12-22', ph: '2026-12-22' } }); buocMo(kiet, '2026-12-19', { bo: ['hop'], lyDo: 'Đã họp tháng 11', xong: { hv: '2026-12-21', ph: '2026-12-23' } });
+    buocMo(han, '2026-12-19', { xong: { hv: '2026-12-21' } }); buocMo(vi, '2026-12-19', { bo: ['hop'], lyDo: 'Thi trong 21 ngày', xong: { hv: '2026-12-20', ph: '2026-12-22' } }); buocMo(anh, '2026-12-19', { bo: ['hop'], lyDo: 'Thi trong 21 ngày', xong: { hv: '2026-12-21', ph: '2026-12-21' } }); buocMo(tung, '2026-12-19', { xong: { hv: '2026-12-22', ph: '2026-12-22' } }); buocMo(kiet, '2026-12-19', { bo: ['hop'], lyDo: 'Đã họp tháng 11', xong: { hv: '2026-12-21', ph: '2026-12-23' } });
     han.ghiChuTvv = 'Mẹ làm ca tối, chỉ nghe máy 11:30 – 13:00. Muốn biết con cần học thêm gì trước Tết. Đã hỏi hai lần về lịch học Tutor.'; long.ghiChuTvv = 'Bố khó tính, nên nói việc làm được trước rồi mới nói vi phạm.'; anh.ghiChuTvv = 'Thi lần 2. Lần 1 được 5.5.'; vi.ghiChuTvv = 'Mẹ hay nhắn Zalo buổi sáng.';
     triet.chuyenTu = { lop: 'mb-ft-904', ma: 'MB FT 904', ngay: '2026-12-21', daDoc: false, chu: 'Nghe tốt, viết còn thiếu ý ở Task 2. Bạn ngại nói trước lớp, nên cho nói theo cặp trước. PH muốn nhận tin vào tối Chủ nhật.' }; triet.vao = '2026-12-21';
     linhHv.chuyenDi = { lop: 'cp-ft-923', ma: 'CP FT 923', tu: '2027-01-04', banGiao: true, ai: 'chi' }; sonHv.lienHe = { ten: '', qh: '', sdt: '' }; sonHv.ns = null; sonHv.truong = '';
@@ -98,7 +101,7 @@
 
     /* ---- Hai lớp đã kết thúc ---- */
     [['Phùng Đăng Khoa', 6.5, 7], ['Kiều Hà Phương', 6.5, 6.5], ['Thân Bảo Ngân', 7, 7], ['Cù Minh Hiếu', 6, 5.5], ['Đàm Thuỳ Chi', 6.5, 6.5], ['Hứa Gia Kiên', 6, 6.5], ['Lã Tuệ Lâm', 7, 6.5], ['Nghiêm Hồng Nhung', 6, 6], ['Tạ Việt Hưng', 6.5, null], ['Mạc Thanh Vân', 6, 6.5], ['Lương Tấn Phát', 6.5, 6], ['Ninh Cẩm Tú', 7, 7.5]].forEach(([ten, O, kqO], i) => {
-      const n = kqO || O, d = { L: n + (i % 2 ? .5 : 0), R: n, W1: n - .5, W2: n - .5, S: n - (i % 3 ? 0 : .5) }, h = themHv({ ten, lop: 'ft-kt', tvv: ['an', 'chi', 'tram'][i % 3], tt: 'xong', target: tg(O), dauVao: { L: 4.5, R: 4.5, W: 4, S: 4, O: 4.5 }, diem: truoc(d, LU_FT.map((x) => x[0]), 'len') });
+      const n = kqO || O, d = { L: n + (i % 2 ? .5 : 0), R: n, W1: n - .5, W2: n - .5, S: n - (i % 3 ? 0 : .5) }, h = themHv({ ten, lop: 'ft-kt', tvv: ['an', 'chi', 'tram'][i % 3], tt: 'xong', target: tg(O), dauVao: { L: 4.5, R: 4.5, W: 4, S: 4, O: 4.5 }, diem: doiMoc(O, truoc(d, LU_FT.map((x) => x[0]), 'len')) });
       h.thi = kqO ? { ngay: '2026-09-26', thang: '2026-09', tt: 'co-kq', ghiChu: '', kq: { O: kqO, L: d.L, R: d.R, W: n - .5, S: d.S, lan: 1 } } : { ngay: null, thang: null, tt: 'khong-thi', ghiChu: 'Gia đình chuyển nơi ở', kq: null };
       h.huongTiep = kqO === null ? 'Kết thúc học' : kqO >= O ? (i % 2 ? 'Đạt Target, dừng học' : 'Học tiếp lớp nâng cao') : 'Ôn thi lại, MB FT 912'; });
     [['Quách Hải Yên', 82, 'len-lop'], ['Viên Quốc Thịnh', 74, 'len-lop'], ['Giáp Mỹ Duyên', 58, 'hoc-lai'], ['Doãn Trí Dũng', 91, 'len-ft'], ['Tống Lan Chi', 71, 'len-lop'], ['Lục Hữu Tín', 66, 'xem-lai'], ['Thạch Diễm My', 77, 'len-lop'], ['Bạch Công Minh', 69, 'len-lop'], ['Khúc Ái Vân', 85, 'len-lop'], ['Âu Nhật Tân', 47, 'ket-thuc']].forEach(([ten, f, b], i) => {
@@ -142,7 +145,7 @@
       const ft = l.loai === 'ft', tv = l.cn === 'MB' ? ['an', 'chi', 'tram'] : ['lam', 'hoa'], xong = l.luots.filter((x) => x.tt === 'xong').map((x) => x.ma);
       for (let i = 0; i < CO[li]; i++) {
         const O = boc([5.5, 6, 6, 6.5, 6.5, 7]), yeu = r(), n = O - .5, so2 = yeu < .5 ? 0 : yeu < .73 ? 1 : yeu < .9 ? 2 : 3; let d = {};
-        if (ft) { const c = { L: n, R: n, W1: n - .5, W2: n - .5, S: n - .5 }; if (yeu < .12) { c.L += .5; c.R += .5; c.W2 += .5; c.S += .5; } ['W', 'S', 'R', 'L'].slice((i + li) % 2, ((i + li) % 2) + so2).forEach((k) => { if (k === 'W') { c.W1 -= .5; c.W2 -= .5; } else c[k] -= .5; }); if (xong.length) { const t0 = +xong.at(-1).slice(2); for (const k in c) c[k] = kep(c[k] - (t0 <= 4 ? .5 : 0), 3, 8); if (r() < .12) c.S = null; d = truoc(c, xong, boc(['len', 'len', '', 'xuong'])); } }
+        if (ft) { const c = { L: n, R: n, W1: n - .5, W2: n - .5, S: n - .5 }; if (yeu < .12) { c.L += .5; c.R += .5; c.W2 += .5; c.S += .5; } ['W', 'S', 'R', 'L'].slice((i + li) % 2, ((i + li) % 2) + so2).forEach((k) => { if (k === 'W') { c.W1 -= .5; c.W2 -= .5; } else c[k] -= .5; }); if (xong.length) { const t0 = +xong.at(-1).slice(2); for (const k in c) c[k] = kep(c[k] - (t0 <= 4 ? .5 : 0), 3, 8); if (r() < .12) c.S = null; d = doiMoc(O, truoc(c, xong, boc(['len', 'len', '', 'xuong']))); } }
         else if (xong.length) { const p = 52 + Math.floor(r() * 42); d.Progress = { L: kq(kep(p + 5, 0, 98), 30), R: kq(p - 6, 30), W: kq(p, 40), S: kq(kep(p + 3, 0, 98), 20) }; }
         const h = themHv({ ten: ngauTen(), lop: l.id, tvv: tv[(i + li) % tv.length], target: ft ? tg(O) : { chu: { BE: 'ELE', ELE: 'FOU', FOU: 'FT' }[l.ct] }, diem: d, dauVao: ft ? { L: O - 1.5, R: O - 1.5, W: 4, S: 4 } : null });
         td(h, cong(NAY, -Math.floor(r() * 34) - 1), boc(['Báo điểm lượt gần nhất', 'Hỏi thăm việc học ở nhà', 'Nhắc lịch thi thật', 'Báo lịch học tuần tới']), boc(KQ_PH.slice(0, 3)), boc(['Gọi điện', 'Zalo']));
@@ -172,7 +175,7 @@
   const oDiem = (h, l, k) => hv(h)?.diem[l]?.[k] ?? null;   // ô nhập thô (W1, W2 riêng)
   const diemKy = (h, l, k) => { const d = hv(h)?.diem[l]; if (!d) return null; if (k !== 'W' || !laFt(h)) return d[k] ?? null; if (d.W1 === 'huy' || d.W2 === 'huy') return 'huy'; return d.W1 == null || d.W2 == null ? null : nua((d.W1 + 2 * d.W2) / 3); };
   const overall = (h, l) => { h = hv(h); const v = KY.map((k) => diemKy(h, l, k)); if (laFt(h)) return v.every((x) => typeof x === 'number') ? Math.floor((v.reduce((a, b) => a + b, 0) / 4) * 2 + .5) / 2 : null; return v.every(Array.isArray) ? Math.round(v.reduce((a, x) => a + x[0], 0) / v.reduce((a, x) => a + x[1], 0) * 100) : null; };
-  const kyVong = (h, l, k) => { h = hv(h); return laFt(h) ? Math.max(4, (k === 'O' ? h.target.O : h.target[k]) - (TRU[l] ?? 0)) : 70; };
+  const kyVong = (h, l, k) => { h = hv(h); return laFt(h) ? h.target[k] - (TRU[l] ?? 0) : 70; };
   const dat = (h, l, k) => { const v = k === 'O' ? overall(h, l) : diemKy(h, l, k); if (v === null || v === 'huy') return null; return laFt(h) ? v >= kyVong(h, l, k) : (Array.isArray(v) ? v[0] / v[1] * 100 : v) >= 70; };
   const luotCuaHv = (h) => { h = hv(h); return lop(h.lop).luots.filter((l) => l.tt === 'xong' && h.diem[l.ma]).at(-1)?.ma || null; };
   const duoi = (h, l = luotCuaHv(h)) => l ? KY.filter((k) => dat(h, l, k) === false) : [];
@@ -215,7 +218,7 @@
     if (h.thi.tt === 'cho-kq') them('kq-thi', 'som', 'kinh-doanh', h.tvv, `Thi ${window.BP ? BP.ngay(h.thi.ngay) : h.thi.ngay}, chờ KQ`, 'Ghi KQ thi thật');
     if (h.chuyenDi) them('chuyen-di', 'biet', 'kinh-doanh', h.tvv, `Sang ${h.chuyenDi.ma} từ ${tuan(h.chuyenDi.tu)}`, 'Xem chuyển lớp');
     if (h.tt === 'tam-dung') them('tam-dung', 'biet', 'kinh-doanh', h.tvv, `Tạm dừng đến ${BP.ngay(h.tamDung.den)}`, 'Xem');
-    if (laFt(h) && ov !== null && ov >= h.target.O && h.thi.tt !== 'cho-kq') them('dat-som', 'biet', 'hoc-thuat', l.gvcn, `Đạt Target ${h.target.O.toFixed(1)} ở ${luot}`, 'Bàn thi sớm');
+    if (laFt(h) && ov !== null && ov > h.target.O && !s.muc && !s.tam && h.thi.tt !== 'cho-kq') them('dat-som', 'biet', 'hoc-thuat', l.gvcn, `Vượt Target ${h.target.O.toFixed(1)} ở ${luot}`, 'Bàn thi sớm');
     return r2;
   }
   const THU = { gap: 0, som: 1, biet: 2 }, SOM = ['thi', 'thi-hv', 'chon-buoc', 'pa', 'sos-hv', 'bao-lai', 'bao-ph', 'sos-ph', 'tra-loi', 'xu-ly', 'duyet-buoc'];
@@ -268,7 +271,7 @@
   function kiem() {
     const l = [], c = (ok, t) => ok || l.push(t), f = hvLop('ft'), dem = (m) => f.filter((h) => viecCua(h).some((x) => x.ma === m)).length, thu = S.hvs.filter((h) => !lop(h.lop).kt);
     c(f.length === 20, 'MB FT 901 phải 20 HV'); c(hvLop('th').length === 14, 'MB BE 91 phải 14 HV'); c(S.lops.filter((x) => !x.kt && x.loai === 'ft').length === 27, '27 lớp FT'); c(S.lops.filter((x) => !x.kt && x.loai === 'th').length === 9, '9 lớp thường'); c(new Set(S.hvs.map((h) => h.ten)).size === S.hvs.length, 'trùng tên HV');
-    const ten = (t) => S.hvs.find((h) => h.ten === t); c(sos(ten('Mạc Gia Hân')).muc === 3, 'Hân SOS 3'); c(canChonBuoc(ten('Khúc Nhật Minh')) && sos(ten('Khúc Nhật Minh')).muc === 2, 'Minh SOS 2 chưa chọn bước'); c(sos(ten('Cù Ngọc Mai')).tam && sos(ten('Cù Ngọc Mai')).muc === 2, 'Mai SOS 2 tạm'); c(sos(ten('Quách Tường Vi')).muc === 1, 'Vi SOS 1'); c(overall(ten('Doãn Quỳnh Anh'), 'MT5') === 6, 'Anh Overall 6.0');
+    const ten = (t) => S.hvs.find((h) => h.ten === t); c(sos(ten('Mạc Gia Hân')).muc === 3, 'Hân SOS 3'); c(['L', 'R', 'W', 'S', 'O'].every((k) => kyVong(ten('Mạc Gia Hân'), 'MT5', k) === 6.5) && kyVong(ten('Mạc Gia Hân'), 'MT1', 'L') === 5.5 && kyVong(ten('Mạc Gia Hân'), 'MT2', 'L') === 6, 'kỳ vọng MT1 trừ 1, MT2 trừ 0,5, từ MT3 bằng Target'); c(canChonBuoc(ten('Khúc Nhật Minh')) && sos(ten('Khúc Nhật Minh')).muc === 2, 'Minh SOS 2 chưa chọn bước'); c(sos(ten('Cù Ngọc Mai')).tam && sos(ten('Cù Ngọc Mai')).muc === 2, 'Mai SOS 2 tạm'); c(sos(ten('Quách Tường Vi')).muc === 1, 'Vi SOS 1'); c(overall(ten('Doãn Quỳnh Anh'), 'MT5') === 6, 'Anh Overall 6.0');
     for (const m of ['pa', 'chon-buoc', 'thi', 'bao-ph', 'tra-loi', 'dat-som', 'lau-ph', 'ban-giao', 'chuyen-di', 'thieu', 'tam-dung', 'xu-ly', 'bao-lai', 'kq-thi']) c(dem(m) >= 1, `thiếu nhân vật ${m}`); c(dem('nhap-diem') === 4, `MT5 phải trống 4 ô, đang ${dem('nhap-diem')}`);
     c(thu.filter((h) => h.thi.tt === 'da-chot' && tuan(h.thi.ngay) === 'W4 DEC').length === 7, 'W4 DEC phải 7 HV thi'); c(thu.filter((h) => h.thi.tt === 'cho-kq').length === 2, '2 HV chờ KQ'); c(S.lops.filter((x) => Object.values(x.gv).some((g) => !g)).length === 5, '5 lớp thiếu GV'); c(S.lops.every((x) => x.gvcn), 'lớp nào cũng có GVCN');
     for (const v of ['gv', 'gvbm', 'tvv', 'leader', 'cx']) { const d = canChuY(v, 'ft'); c(d.length > 0, `canChuY(${v}) rỗng`); c(d.every((x) => x.lyDo.length <= 45), `lyDo dài quá 45 ký tự (${v})`); } c(tuan(NAY) === 'W4 DEC', 'tuần này W4 DEC'); c(goiYCuoi(S.hvs.find((h) => h.ten === 'Tống Quang Dũng')) === 'hoc-lai', 'gợi ý Cuối khoá');
