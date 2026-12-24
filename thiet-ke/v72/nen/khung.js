@@ -66,12 +66,17 @@
       <button type="button" class="k-tron" data-k="chuong" aria-label="Thông báo, ${ch.length} mới">${B.icon('chuong', 20)}${ch.length ? `<span class="cham">${ch.length}</span>` : ''}</button>
       <button type="button" class="k-toi" data-k="toi">${B.avatar(n.ten)}<span>${B.esc(n.ngan || n.ten)}</span>${B.icon('xuong', 14)}</button></div>`;
   }
+  /* Đang bấm chuột hoặc Tab thì hoãn vẽ: thay màn giữa chừng là mất cú bấm và con trỏ của ô kế. */
+  let dangBam = false, hoan = null, sauVe = [];
+  function tha() { dangBam = false; setTimeout(() => { if (hoan && !dangBam) ve(hoan); }, 0); }
+  function khiVe(fn) { hoan ? sauVe.push(fn) : fn(); }
   /* Vẽ lại: giữ cuộn của main và mọi [data-cuon], giữ focus + con trỏ ô đang gõ (theo id hoặc data-go). */
   function ve({ giu = true, tra = false } = {}) {
     tt = kieu(doc(location.hash)); tt.pa = paCua(tt);
+    if (hoan) { giu &&= hoan.giu; tra ||= hoan.tra; } if (dangBam) { hoan = { giu, tra }; return; } hoan = null;
     if (tt.pa && tt.pa !== 'hien-trang') nho.pa[tt.trang] = tt.pa;
     khung.toggleAttribute('data-gon', tt.gon === '1'); khung.dataset.luat = tt.luat === '0' ? '0' : '1'; khung.dataset.vai = tt.vai; khung.toggleAttribute('data-ht', tt.pa === 'hien-trang');
-    const f = document.activeElement, nhoF = f && than.contains(f) ? { id: f.id, go: f.dataset.go, lam: f.dataset.lam, arg: f.dataset.arg, muc: f.dataset.muc, a: f.selectionStart, b: f.selectionEnd } : null;
+    const f = document.activeElement, oPanel = !!panelNay?.el.contains(f), nhoF = f && (oPanel || than.contains(f)) ? { id: f.id, go: f.dataset.go, lam: f.dataset.lam, arg: f.dataset.arg, muc: f.dataset.muc, a: f.selectionStart, b: f.selectionEnd } : null;
     const c = tra ? nho.cuon[location.hash] : giu ? { m: main.scrollTop, k: $$('[data-cuon]', than).map((e) => [e.dataset.cuon, e.scrollTop, e.scrollLeft]) } : null;
     veTrinh(); veDau();
     const moi = document.createElement('div'); moi.className = 'k-than'; than.replaceWith(moi); than = moi;
@@ -82,12 +87,13 @@
     nhanLuat(than);
     main.scrollTop = c ? c.m : 0;
     if (c) for (const [k, t, l] of c.k) { const e = $(`[data-cuon="${CSS.escape(k)}"]`, than); if (e) { e.scrollTop = t; e.scrollLeft = l; } }
-    if (nhoF) {
-      const q = nhoF.id ? `#${CSS.escape(nhoF.id)}` : nhoF.go ? `[data-go="${CSS.escape(nhoF.go)}"]` : nhoF.muc !== undefined ? `[data-muc="${CSS.escape(nhoF.muc)}"]` : nhoF.lam ? `[data-lam="${CSS.escape(nhoF.lam)}"]${nhoF.arg !== undefined ? `[data-arg="${CSS.escape(nhoF.arg)}"]` : ''}` : null;
-      const e = q && $(q, than); if (e) { e.focus({ preventScroll: true }); if (nhoF.a != null) try { e.setSelectionRange(nhoF.a, nhoF.b); } catch { /* ô không có con trỏ */ } }
-    }
     if (panelNay) vePanel();
+    if (nhoF && !(oPanel && panelNay?.el.contains(f))) {
+      const q = nhoF.id ? `#${CSS.escape(nhoF.id)}` : nhoF.go ? `[data-go="${CSS.escape(nhoF.go)}"]` : nhoF.muc !== undefined ? `[data-muc="${CSS.escape(nhoF.muc)}"]` : nhoF.lam ? `[data-lam="${CSS.escape(nhoF.lam)}"]${nhoF.arg !== undefined ? `[data-arg="${CSS.escape(nhoF.arg)}"]` : ''}` : null;
+      const e = q && $(q, oPanel && panelNay ? panelNay.el : than); if (e) { e.focus({ preventScroll: true }); if (nhoF.a != null) try { e.setSelectionRange(nhoF.a, nhoF.b); } catch { /* ô không có con trỏ */ } }
+    }
     if (tt.khu) khoanh(tt.khu, true);
+    for (const g of sauVe.splice(0)) g();
     document.dispatchEvent(new CustomEvent('khung-ve-xong', { detail: { tt: { ...tt } } }));
   }
   function nhanLuat(g) {
@@ -180,8 +186,7 @@
     if (kq === false) return false;
     if (panelNay && o.giuPanel !== true) panelNay.do = false;
     ve(); const ht = () => { DL.tra(cu); ve(); };
-    const n = o.tai && $(o.tai, khung);
-    if (n) daLuu(n, { hoanTac: ht }); else if (chu) toast(chu, { hoanTac: ht });
+    khiVe(() => { const n = o.tai && $(o.tai, khung); if (n) daLuu(n, { hoanTac: ht }); else if (chu) toast(chu, { hoanTac: ht }); });
     return kq;
   }
   function daLuu(el, o = {}) { el.innerHTML = `<span class="da-luu" role="status">${B.icon('tich', 14)}Đã lưu${o.hoanTac ? ' · <button type="button">Hoàn tác</button>' : ''}</span>`; if (o.hoanTac) $('button', el).onclick = (e) => { e.stopPropagation(); o.hoanTac(); }; }
@@ -246,6 +251,8 @@
     khung = o || $('#khung') || document.body.appendChild(document.createElement('div')); khung.classList.add('k-khung');
     khung.innerHTML = '<div class="k-trinh" role="toolbar" aria-label="Trình bày mockup"></div><div class="k-web"><header class="k-dau thanh-xanh"></header><main class="k-main" tabindex="-1"><div class="k-than"></div></main><div class="k-noi"></div></div>';
     main = $('.k-main', khung); than = $('.k-than', khung); noi = $('.k-noi', khung); goc0 = khung;
+    addEventListener('pointerdown', (ev) => { if (!ev.button) dangBam = true; }, true); for (const k of ['pointerup', 'pointercancel', 'blur', 'click', 'keyup']) addEventListener(k, (ev) => { if (k !== 'blur' || ev.target === window) tha(); }, true);
+    addEventListener('keydown', (ev) => { if (ev.key === 'Tab') { dangBam = true; setTimeout(tha, 0); } }, true); addEventListener('change', (ev) => { if (ev.target.matches?.('select')) tha(); }, true);
     khung.addEventListener('click', bam); document.addEventListener('keydown', phim);
     khung.addEventListener('change', (ev) => { const e = ev.target; if (e.matches('[data-k-pa]')) return di({ trang: window.PA.lay(e.value).trang, pa: e.value }); if (e.matches('[data-k-lop]')) return di({ lop: e.value }); if (e.dataset.doi) goi(e.dataset.doi, e, ev); else if (e.dataset.lam && e.matches('input, select, textarea')) goi(e.dataset.lam, e, ev); });
     /* Ô gõ: data-go="ten" → pa.go.ten(giá trị, ô) ; không có thì ghi thẳng vào hash khoá đó. */
