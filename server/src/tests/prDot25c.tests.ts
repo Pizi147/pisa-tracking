@@ -135,7 +135,7 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     nhu(chuDong([tin({ loai: 'giao', cua_ban: 1, ten_boi: 'Lan', title: 'Việc được giao cho bạn: Nhập điểm · MB FT01' })], '2026-12-24'), '**Lan** giao bạn | Nhập điểm · MB FT01', 'tin cũ');
   });
 
-  /* ------------------------------------------------------------------ c7 dòng đợt Báo cáo PH đã qua hạn */
+  /* ------------------------------------------------------------------ c7 dòng đợt Báo cáo PH đã qua hạn · c8 Nhắc việc đếm như Công việc */
   const d: any = await import('../../../shared/domain/index.ts');
   check('D25c-7 · c7: dòng theo dõi Báo cáo PH của Admin đã qua hạn nằm ở mục Quá hạn, có số ở đầu mục; số quá hạn đầu trang vẫn không cộng (N234)', () => {
     const b = (key: string, due: string) => ({ key, group: 'bc_ph_dot', urgency: 'normal', due, studentId: null, mine: true });
@@ -143,5 +143,23 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     nhu(d.chiaMucHan(ds, '2026-12-24').map((m: any) => [m.key, m.items.map((x: any) => x.key).join(' ')]), [['han-qua', 'v bc-dot:1'], ['han-hom-nay', 'bc-dot:2'], ['han-tuan-nay', 'bc-dot:3']], 'mục');
     nhu([d.quaHanMuc('han-qua', d.donViDem(ds.slice(0, 1).concat(ds[3])), '2026-12-24'), d.quaHanMuc('van-hanh', d.donViDem(ds), '2026-12-24')], [2, 1], 'số đầu mục');
     nhu(d.demDongViec(ds, '2026-12-24').quaHan, 1, 'đầu trang');
+  });
+  check('D25c-8a · c8: số ở Nhắc việc = số Công việc: dòng gộp nhiều HV đếm từng HV, PA của một HV một dòng, đếm 1; "Duyệt hạn" không đếm', () => {
+    const v = (key: string, o: Record<string, unknown>) => ({ key, group: 'cause', urgency: 'overdue', due: '2026-12-20', mine: true, studentId: 1, ...o });
+    const bao = (n: number) => v(`b${n}`, { group: 'bao_ph_yt', loaiBaoPh: 'chuyen_lop', studentId: n });
+    const pa = (n: number) => v(`p${n}`, { group: 'ghi_ket_qua_pa', studentId: 7 });
+    const ds = [v('gop:bao', { studentId: null, group: 'bao_ph_yt', loaiBaoPh: 'chuyen_lop', con: [bao(1), bao(2), bao(3)] }), v('gop:pa', { studentId: null, group: 'ghi_ket_qua_pa', con: [pa(1), pa(2)] }),
+      v('mgmt-han:1', { group: 'mgmt', studentId: null }), v('le', {}), v('nay', { urgency: 'today', due: '2026-12-24' })];
+    const k = d.chiaNhacViec(ds, '2026-12-24', '09:00'), c = d.demDongViec(ds, '2026-12-24');
+    nhu([d.demNhacViec('muon', k.muon), d.demNhacViec('nay', k.nay), k.n], [c.quaHan, c.homNay, c.quaHan + c.homNay], 'số');
+    nhu([c.quaHan, k.muon.map((x: any) => x.key).sort()], [5, ['gop:bao', 'gop:pa', 'le', 'mgmt-han:1']], 'dòng');
+  });
+  check('D25c-8b · c8: dữ liệu demo, mọi người: số Nhắc việc = quá hạn + hôm nay của Công việc', () => {
+    const lech: string[] = [];
+    for (const { id } of all(`SELECT id FROM users WHERE status = 'active' AND deleted_at IS NULL`)) {
+      const ds = mw.myWork(p(id)).dong as any[], c = d.demDongViec(d.dongCuaToi(ds), TODAY), k = d.chiaNhacViec(ds, TODAY, '00:00');
+      if (k.n !== c.quaHan + c.homNay || d.demNhacViec('muon', k.muon) !== c.quaHan) lech.push(`${id}: Nhắc ${k.n}, Công việc ${c.quaHan} + ${c.homNay}`);
+    }
+    nhu(lech, [], 'lệch');
   });
 }

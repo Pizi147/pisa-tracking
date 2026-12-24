@@ -13,7 +13,7 @@ import { PanelViec } from '../congViec/PanelViec.tsx';
 import { duongDoiTrang, lamTaiCho } from '../congViec/lamTaiCho.ts';
 import { IC_DONG, ThanTin, chuCau } from './HopChuong.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { MUC_NHAC_VIEC, cauDong, chiaNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan,
+import { MUC_NHAC_VIEC, cauDong, chiaNhacViec, demNhacViec, dongNhac, gomNhacViec, gopTin, duongThongBao, laBiTraLai, laGanHan, laKhan, moDuocThongBao, ngayNgan,
   type DemYeuCau, type DongTin, type MucNhacViec, type TinHien } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
@@ -92,7 +92,7 @@ export function NhacViec({ dong, tinMoi, dem }: { dong: readonly WorkItem[] | un
     for (const [k, x] of xong) if (!con.has(k)) ra[x.muc].push(x.it);
     return ra;
   }, [chia, xong]);
-  const so = (m: MucNhacViec) => muc[m].filter((x) => !xong.has(x.key)).length + duyet[m];
+  const so = (m: MucNhacViec) => demNhacViec(m, muc[m].filter((x) => !xong.has(x.key))) + duyet[m];
 
   const moHop = () => {
     setTab('qt'); setMo(true);
