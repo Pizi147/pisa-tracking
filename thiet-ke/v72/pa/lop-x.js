@@ -33,7 +33,7 @@
   const luuChu = (ids, fn, chu, toi) => { const cu = DL.chup(), c = Object.fromEntries(ids.map((i) => [i, go[i]])), h = location.hash; xoaGo(...ids); K().doi(fn); if (toi) K().di(toi); K().toast(chu, { hoanTac: () => { DL.tra(cu); Object.assign(go, c); history.replaceState(null, '', h); K().ve(); } }); };
 
   /* ---------- việc của một HV theo vai ---------- */
-  const PH = ['thi', 'bao-ph', 'sos-ph', 'bao-lai', 'lau-ph'];
+  const PH = ['thi', 'bao-ph', 'sos-ph', 'bao-lai', 'bao-kq', 'lau-ph'];
   const daNhacThi = (h) => DL.traoDoiCua(h).some((t) => DL.ngayTu(t.ngay) <= 7 && /giờ thi/.test(t.noiDung));
   const locXong = (h, v) => v.filter((x) => !(h.xongX || {})[x.ma] && !(x.ma === 'thi' && daNhacThi(h)));
   function viecVai(l, tt = K().tt) {
@@ -219,7 +219,7 @@
     { ma: 'L2', khu: 'hang-loat', nay: 'Chuyển lớp, Cuối khoá có hộp hỏi lại trước khi lưu.', doi: 'Lưu ngay, có nút Hoàn tác và khôi phục trong Lịch sử.', viSao: 'Bớt một lần bấm cho mỗi lượt. Lỡ tay vẫn quay lại được.' },
     { ma: 'L3', khu: 'can-chu-y', nay: 'Lâu không liên hệ PH thì không ai được nhắc.', doi: 'Quá 30 ngày chưa trao đổi với PH thì thành việc của TVV.', viSao: 'HV không SOS vẫn cần được chăm sóc, tránh PH lâu không nghe gì từ trung tâm.' },
     { ma: 'L4', khu: 'can-chu-y', nay: 'HV đạt Target sớm không có dấu gì.', doi: 'Đạt Target sớm thì hiện gợi ý thi sớm, không tự tạo việc.', viSao: 'Bớt thời gian chờ của HV đã sẵn sàng.' },
-    { ma: 'L5', khu: 'can-chu-y', nay: 'Leader thấy việc quá hạn nhưng phải nhắn ngoài app.', doi: 'Leader bấm Nhắc ngay tại dòng, chuông của người đó hiện tin kèm lý do.', viSao: 'Nhắc đúng người, đúng HV trong một lần bấm.' },
+    { ma: 'L5', khu: 'can-chu-y', nay: 'Muốn nhắc phải mở từng việc rồi gõ @ trong Bình luận.', doi: 'Leader bấm Nhắc ngay tại dòng, chuông của người đó hiện tin kèm lý do.', viSao: 'Nhắc đúng người, đúng HV trong một lần bấm.' },
     { ma: 'L6', khu: 'phan-cong', nay: 'Phân công GV lưu gộp rồi hỏi lại.', doi: 'Chọn GV là lưu ngay, có Hoàn tác. Vẫn hẹn được tuần đổi.', viSao: 'Lấp một chỗ thiếu còn một lần bấm.' }];
   const luat = (...m) => LUAT.filter((x) => m.includes(x.ma));
   window.LX = { panel, luuChu, loiDiem, toiDa, boLoi, luat, Q, viecVai, mucCua, ban, F, lam, go: goX, chu: go, chon, lay, oChu, oNgan, nhom, xoaGo, tich, tenHv, mau, nhacNut, thiCua, oO, lanPh, ngan, goi, so1, panelChuyen, panelDung, panelSua, panelThi, panelLichSu, panelForm, docDiem, tuanChon, T2, xongX, PH, oThieu };

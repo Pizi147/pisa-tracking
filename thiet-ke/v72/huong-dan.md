@@ -70,7 +70,7 @@ Nhìn: Sáu chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. C�
 | L2 · Chuyển lớp, Cuối khoá | Có hộp hỏi lại trước khi lưu. | Lưu ngay, có Hoàn tác và khôi phục trong Lịch sử. | Leader, TVV, CX |
 | L3 · Lâu chưa trao đổi | Lâu không liên hệ PH thì không ai được nhắc. | Quá 30 ngày chưa trao đổi thì thành việc của TVV. | TVV (thêm việc) |
 | L4 · Đạt Target sớm | Không có dấu gì. | Hiện gợi ý thi sớm, không tự tạo việc. | GVCN, TVV |
-| L5 · Leader nhắc người giữ việc | Leader thấy việc quá hạn, muốn nhắc phải nhắn ngoài app. | Bấm Nhắc ngay tại dòng, chuông của người đó hiện tin kèm lý do. | GV, TVV (thêm tin chuông) |
+| L5 · Leader nhắc người giữ việc | Muốn nhắc phải mở từng việc rồi gõ @ trong Bình luận. | Bấm Nhắc ngay tại dòng, chuông của người đó hiện tin kèm lý do. | GV, TVV (thêm tin chuông) |
 | L6 · Phân công GV | Sửa nhiều ô rồi lưu gộp, có hộp hỏi lại. | Chọn GV là lưu ngay, có Hoàn tác. Vẫn hẹn được tuần đổi. | Leader học thuật |
 
 ## Câu cần bạn quyết
