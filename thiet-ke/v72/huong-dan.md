@@ -81,7 +81,7 @@ Nhìn: Bảy chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. C
 3. **Tỷ lệ đạt của lớp đếm những HV nào?** Bản này giữ luật nay: chỉ đếm HV đủ điểm mọi kỹ năng. Nên có lúc bảng hiện 5 HV dưới kỳ vọng mà tỷ lệ là 11/14.
 4. **SOS 3 chưa có PA có tính là việc gấp không?** Bản này xếp vào Chưa gấp, SOS nặng đứng trước. Tính là gấp thì các HV này lên nhóm Gấp.
 5. **PH không nghe máy hoặc hẹn gọi lại thì HV có còn ở nhóm Gấp không?** Bản này để lại trong nhóm Gấp nhưng xếp xuống cuối nhóm, ghi rõ "Không nghe máy" hoặc ngày hẹn.
-6. **Lưu xong việc của một HV thì có tự sang HV kế không?** Bản này: trao đổi với PH và viết báo cáo thì tự sang. Tạo Case, PA thì đứng lại để bạn xem lại.
+6. **Lưu xong việc của một HV thì có tự sang HV kế không?** Bản này: trao đổi với PH xong thì tự sang. Case, PA và báo cáo có hai nút: một nút lưu rồi sang HV kế, một nút lưu rồi đứng lại.
 7. **Bấm Nhắc thì người kia nhận thế nào?** Bản này gửi một tin vào chuông của người đó, kèm tên HV và lý do.
 8. **Xếp GV đang dạy lớp khác cùng giờ thì sao?** Bản này báo trùng lớp nào nhưng vẫn cho xếp. GV gợi ý thì luôn là người rảnh.
 9. **TVV mở lớp ra thấy HV của mình trước hay cả lớp?** Bản này: HV của mình trước, bấm Cả lớp để thấy hết. Web nay hiện cả lớp.
