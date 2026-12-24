@@ -88,6 +88,6 @@ Nhìn: Bảy chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. C
 10. **Chốt cuối khoá có chốt cả HV không được tích không?** Web nay chốt luôn mọi HV đã sẵn sàng dù không tích. Bản này chỉ chốt HV được tích.
 11. **PH đồng ý hoặc cần suy nghĩ thì có bắt ghi PH nói gì không?** Bản này bắt ghi, như luật nay. Bản A, B, C điền sẵn nội dung, không gõ vẫn lưu được. Đề xuất giữ, vì GV cần đọc PH nói gì.
 12. **"Nhắn PH", "Dặn HV" có tự gửi tin không?** Không. Người làm tự nhắn hoặc gọi, bấm nút là đánh dấu đã làm.
-13. **Lấy bản nào làm bản chính để dựng lên web?** Đề xuất: lấy bản Đề xuất, sửa theo những chỗ bạn chọn khác ở trên. Kết quả thử nằm ở mục "Ai thích bản nào".
+13. **Lấy bản nào làm bản chính để dựng lên web?** Học viên & Lớp: nên lấy bản Đề xuất. Hồ sơ Lớp: người thử thích bản A hơn ở ba vai, bản Đề xuất hơn ở TVV và Head. Bản Đề xuất đã sửa theo góp ý đó nhưng chưa ai thử lại. Xem mục "Ai thích bản nào".
 
 Chọn xong ở `so-sanh.html`, bấm **Chép lựa chọn** rồi dán vào khung chat.
