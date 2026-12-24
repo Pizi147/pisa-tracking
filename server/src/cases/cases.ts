@@ -2542,7 +2542,7 @@ function tamDungTuCua(student: { id: number; status: string } | null | undefined
 export function kiemXemCase(p: Principal, caseId: number) {
   /* PR-PA (§8): người giữ việc Kết quả của một PA trong Case xem được Case (vd. chủ Case khi lớp mới chưa phân công môn). */
   /* N207 ②: kèm cột hạn kỳ (`hanKqPaHieuLuc`) — thiếu thì kỳ quá hạn không về người LÚC HẠN (N83) như Công việc: GV cũ có việc ở "Của tôi" mà Case báo không ghi được. */
-  const docIv = () => db().prepare(`SELECT id, nhom_bo_tro, status, closed_reason, performer_user_id, kind, action_due, started_date, cycle_started_on, so_buoi
+  const docIv = () => db().prepare(`SELECT id, nhom_bo_tro, status, closed_reason, performer_user_id, kind, preset, action_due, started_date, cycle_started_on, so_buoi
     FROM case_interventions WHERE case_id = ?`).all(caseId) as any[];
   docTruoc([() => loadCase(caseId), docIv, () => giuCuaCase(loadCase(caseId), docIv()), () => docIv().length && caseDangGiu()]);
   const c = loadCase(caseId), ivCuaCase = docIv(), giu = giuCuaCase(c, ivCuaCase);
@@ -2629,6 +2629,8 @@ export function caseDetail(p: Principal, caseId: number) {
         WHERE f.case_id = ? ORDER BY f.observed_on DESC, f.id DESC`,
     )
     .all(caseId) as any[];
+  /* N408 ②: chỉ kết quả của PA quy chế mới phải xin xoá — Case không có thì không thêm câu. */
+  const docTheKq = (fu = docTheoDoi()) => { const qc = new Set(ivCuaCase.filter(laPaQuyChe).map((r) => r.id)); return qc.size ? theCuaDoiTuong('case_followup', fu.filter((f) => qc.has(f.intervention_id)).map((f) => f.id)) : []; };
   const docBuoi = () => conn.prepare(`SELECT b.followup_id, ${COT_BUOI} FROM case_followup_buoi b JOIN case_followups f ON f.id = b.followup_id
       WHERE f.case_id = ? ORDER BY b.followup_id, b.buoi_so`).all(caseId) as any[];
   const docLichSu = () => conn
@@ -2650,7 +2652,7 @@ export function caseDetail(p: Principal, caseId: number) {
   const moiPa = (fn: (iv: any) => unknown) => () => docPa().forEach(fn);
   docTruoc([docHv, docLoTrinh, docNhom, docNxPhuTrach, docOS, docNguyenNhanTheoLuot, docDaDay, docDoiPa, docPa, docTheoDoi, docBuoi, docLichSu, docBanGiao,
     () => coTenSos && docSoMt(), () => c.owner_user_id && docTen(c.owner_user_id), () => c.reported_by && docTen(c.reported_by),
-    () => c.goc_programme_code || ctCuaCase(docLoTrinh()?.programme_code, c.eff_cycle_id), () => lichSuDieuChinhCuaCase(caseId), () => theCuaDoiTuong('intervention', idPa), () => theCuaDoiTuong('sos_case', [caseId]),
+    () => c.goc_programme_code || ctCuaCase(docLoTrinh()?.programme_code, c.eff_cycle_id), () => lichSuDieuChinhCuaCase(caseId), () => theCuaDoiTuong('intervention', idPa), () => theCuaDoiTuong('sos_case', [caseId]), () => docTheKq(),
     () => (c.status !== 'done' ? chanHoanThanhCua(caseId) : coTheMoLaiCase(p, c) && chanMoLai(c)), () => sosCaseState(caseId), () => tepCuaNhieu('case_intervention', idPa), () => tomChaSosCuaHv(c.eff_student_id), () => tamDungTuCua(docHv()),
     () => luotCuaCase(caseId), () => doiChuCua(p, caseId), () => milestonesOf(caseId), () => boTroCuaCase([caseId]),
     ...idPa.flatMap((id) => {
@@ -2860,6 +2862,7 @@ export function caseDetail(p: Principal, caseId: number) {
   for (const b of docBuoi()) {
     buoiCua.set(b.followup_id, [...(buoiCua.get(b.followup_id) ?? []), buoiTuDong(b)]);
   }
+  const theKq = docTheKq(dongFu);
   const followups = dongFu.map((f) => ({
       id: f.id, interventionId: f.intervention_id, observedOn: f.observed_on,
       observerName: f.observer_name ?? null, outcome: f.outcome, note: f.note,
@@ -2882,6 +2885,8 @@ export function caseDetail(p: Principal, caseId: number) {
       suaDuoc: (f.observer_user_id === p.userId || quanLyCase || phuTrachCase()) && khoaSua(f) !== null && (khoaSua(f) === 'xem-lai' || moiNhat.get(khoaSua(f)) === f.id),
       /** VIEC-SAU-LOGIC (N37): ⋯ "Xoá" của dòng Kết quả PA — cùng cờ Xoá PA của PA đó ('ngay' · 'xin' · null). Không đọc thêm. */
       xoa: f.intervention_id ? (interventions.find((iv) => iv.id === f.intervention_id)?.xoa ?? null) : null,
+      /** N408 ②: thẻ xin xoá kết quả này đang chờ Head (dòng trạng thái thay nút Xoá). */
+      theXoa: theKq.find((y) => y.doiTuongId === f.id && y.loai === 'xin_xoa' && y.trangThai === 'cho') ?? null,
     }));
 
   const hoanThanh = c.status === 'done' ? null : chanHoanThanhCua(caseId);

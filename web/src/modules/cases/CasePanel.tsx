@@ -30,7 +30,7 @@ import { DongXinYKien } from './DongXinYKien.tsx';
 import { DongBuoiTutor, tungBuoi } from './BuoiTutorO.tsx';
 import type { BuoiTutor, TheYeuCauDto } from '@shared/domain/index.ts';
 import type { CaseLuot } from '../yThuc/kieu.ts';
-import { nhatKyPa, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
+import { nhatKyPa, ngayNgan, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { FormDoiPa, useDoiPa } from './DoiPa.tsx';
 import { BaoHoanTac, BaoHoanTacPa, CanLam, NUT_MO, NutChu, TruongDoc, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
@@ -615,6 +615,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
       )}
       {dauKhoi && !dauKhoi.an && dauKhoi.sau}
       {/* CV-3 (N106): MỘT mạch ① Case → ② Phương án · n → ③ Kết luận — vòng số / ✓ theo chặng (`data-tt`). */}
+      {data.yeuCauCase && !vw.canApprove && <div className="muc"><ChoHead chu={t('Chờ Head duyệt không theo dõi')} yc={data.yeuCauCase} onXong={lamMoi} /></div>}
       <div className="cs-mach">
         {caseMuc}
         {(dsPa.length > 0 || themPaDuoc || !choXacNhan || boTroXn) && paMuc}
@@ -957,10 +958,20 @@ function RutLai({ id, onXong }: { id: number; onXong: () => void }) {
   return <>{loi && <span role="alert" className="text-[13px] text-bad">⚠ {loi}</span>}<button type="button" className="link-nho" disabled={busy} onClick={() => void rut()}>{busy ? t('Đang lưu…') : t('Rút lại')}</button></>;
 }
 
+/** N408 ②: đã gửi Head, chờ duyệt — cùng khuôn dòng "Chờ Head duyệt xoá PA"; người gửi rút được. */
+function ChoHead({ chu, yc, onXong }: { chu: string; yc: TheYeuCauDto; onXong: () => void }) {
+  const toi = useSession().session?.user?.id ?? null;
+  return (
+    <div className="cho-xoa w-full"><span><b>{chu}</b> · {t('gửi {ngay}', { ngay: ngayNgan(yc.taoLuc) })}</span>
+      {yc.nguoiXinId === toi && <span className="phai"><RutLai id={yc.id} onXong={onXong} /></span>}</div>
+  );
+}
+
 /** "Xoá kết quả" (v16 d2 · n5) — cờ máy chủ `f.xoa`: 'ngay' vào Thùng rác + toast Hoàn tác; 'xin' (PA quy chế) gửi QL duyệt. Bị chặn → câu máy chủ. */
-function NutXoaKetQua({ f, onXong }: { f: { id: number; xoa: 'ngay' | 'xin' | null }; onXong: () => void }) {
+function NutXoaKetQua({ f, onXong }: { f: { id: number; xoa: 'ngay' | 'xin' | null; theXoa?: TheYeuCauDto | null }; onXong: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  if (f.theXoa) return <ChoHead chu={t('Chờ Head duyệt xoá kết quả')} yc={f.theXoa} onXong={onXong} />;
   if (!f.xoa) return null;
   const lamMoi = () => { invalidate('/cases'); invalidate('/students'); invalidate('/my-work'); invalidate('/yeu-cau'); invalidate('/tong-quan'); onXong(); };
   const xoa = async () => {

@@ -268,4 +268,23 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
     bang(soCase(), case0, 'không sinh Case');
   }));
 
+  /* ------------------------------------------------------------------ a11 · panel Case: dòng "Chờ Head duyệt" */
+  console.log('\nĐỢT 25a — a11: dòng Chờ Head duyệt ở panel Case');
+  check('D25a-11 · gửi xin xoá kết quả PA: panel Case có thẻ đang chờ thay nút Xoá; rút thì nút trở lại; mọi yêu cầu của Case đều có dòng (N408 ②)', () => thu(() => {
+    const f = all(`SELECT f.id, f.case_id c, s.owner_user_id o FROM case_followups f JOIN sos_cases s ON s.id = f.case_id WHERE s.status != 'done' AND s.owner_user_id IS NOT NULL AND f.intervention_id IS NOT NULL ORDER BY f.id`)
+      .find((x: any) => { xoaNho(); try { return cases.caseDetail(vai(x.o), x.c).followups.some((y: any) => y.id === x.id && y.xoa === 'ngay'); } catch { return false; } });
+    assert(f, 'tiền đề: kết quả PA người phụ trách xoá được');
+    chay(`UPDATE case_interventions SET preset = 1, confirmed_by = ?, confirmed_at = ? WHERE id = (SELECT intervention_id FROM case_followups WHERE id = ?)`, f.o, TODAY, f.id);
+    const dong = (p: any) => { xoaNho(); const y = cases.caseDetail(p, f.c).followups.find((x: any) => x.id === f.id); return [y.xoa, y.theXoa?.nguoiXinId ?? null]; };
+    bang(dong(vai(f.o)), ['xin', null], 'chưa gửi');
+    cases.xoaKetQuaPa(vai(f.o), f.id);
+    bang(dong(vai(f.o)), ['xin', f.o], 'đang chờ');
+    xoaNho();
+    const id = cases.caseDetail(vai(f.o), f.c).followups.find((x: any) => x.id === f.id).theXoa.id;
+    yc.rutYeuCau(vai(f.o), id);
+    bang(dong(vai(f.o)), ['xin', null], 'rút rồi');
+    const w = doc('web/src/modules/cases/CasePanel.tsx');
+    assert(/if \(f\.theXoa\) return <ChoHead/.test(w) && /data\.yeuCauCase && !vw\.canApprove && [^\n]*<ChoHead/.test(w), 'web vẽ dòng');
+  }));
+
 }
