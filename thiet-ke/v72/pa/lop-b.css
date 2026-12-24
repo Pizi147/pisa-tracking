@@ -83,9 +83,9 @@
 .lop-b-goc .lb-buoc { display: grid; } .lop-b-goc .lb-buoc .tich { align-items: center; min-height: 38px; border-bottom: 1px solid var(--line); } .lop-b-goc .lb-buoc .tich input { margin: 0; }
 .lop-b-goc .ly-do { padding-top: 10px; } .lop-b-goc .lb-buoc:not(:has(.tich input:not(:checked))) .ly-do { display: none; }
 .lop-b-goc .lb-cfs { display: grid; gap: 8px; }
-.lop-b-goc .lb-cf { display: grid; grid-template-columns: 74px minmax(0, 1fr) 140px 110px; gap: 8px; align-items: center; }
-.lop-b-goc .lb-cf .o { height: 32px; font-size: 15px; } .lop-b-goc .lb-cf .lb-loi { grid-column: 2 / -1; }
-.lop-b-goc .lb-hai { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.lop-b-goc .lb-cf { display: grid; grid-template-columns: 74px minmax(0, 1fr) 132px 118px; gap: 8px; align-items: center; } .lop-b-goc .lb-cf > :nth-child(2) { grid-column: 2 / -1; } .lop-b-goc .lb-cf select:first-of-type { grid-column: 2; }
+.lop-b-goc .lb-cf .o { height: 32px; font-size: 15px; } .lop-b-goc .lb-cf textarea.o { height: auto; min-height: 32px; padding: 4px 10px; field-sizing: content; resize: none; } .lop-b-goc .lb-cf .lb-loi { grid-column: 2 / -1; }
+.lop-b-goc .lb-hai { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; } .lop-b-goc .lb-hai:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; }
 .lop-b-goc .lb-gian { flex: 1; min-width: 0; }
 .lop-b-goc blockquote { display: grid; gap: 4px; padding: 10px 14px !important; border-radius: 8px; background: var(--surface-2); }
 .lop-b-goc .lb-luuy { padding: 8px 12px !important; border-radius: 8px; background: rgb(var(--soon-bg-rgb)); }
@@ -126,7 +126,6 @@
 @media (max-width: 1360px) {
   .lop-b-goc { --trai: 300px; }
   .lop-b-goc .lb-c { padding-inline: 7px; } .lop-b-goc .lb-2cot { gap: 28px; } .lop-b-goc .lb-dai { gap: 6px; padding-inline: 12px; }
-  .lop-b-goc .lb-cf { grid-template-columns: 70px minmax(0, 1fr) 126px; } .lop-b-goc .lb-cf .o:nth-child(2) { grid-column: 2 / 4; } .lop-b-goc .lb-cf select:first-of-type { grid-column: 2; }
 }
 .k-main:has(> .lop-b-goc), .k-main:has(> * > .lop-b-goc) { overflow: hidden; scrollbar-gutter: auto; }
 .lop-b-goc .lb-duong text { paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
