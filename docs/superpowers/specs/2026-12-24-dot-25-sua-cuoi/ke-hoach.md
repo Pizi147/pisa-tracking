@@ -2,7 +2,7 @@
 
 Mục tiêu: sửa hết lỗi của lượt bấm thử chung 24/12 cùng các mục dồn lại từ đêm 24/12, trong ba PR không chạm tệp của nhau.
 
-Trạng thái: Q1–Q5 ĐÃ DUYỆT (N407). Q6, Q7, Q8 (việc a10, a11 và phần Q8 của b14) CHỜ CHỦ SP: chưa làm tới khi PTA báo. Các việc khác chạy.
+Trạng thái: Q1–Q8 ĐÃ DUYỆT (N407, N408). Ba phiên 25a, 25b, 25c đang chạy, làm đủ mọi việc trong bảng.
 
 Nguồn: N405, N406, N407 (`grep -n "^| N40[567] " plan.md`) · mục 27–34 ở `../2026-12-24-loi-gom-dem/ke-hoach.md` · bốn báo cáo bấm thử (tóm tắt ở tệp này; ảnh có tên HV nên chỉ nằm trên máy Phong).
 
@@ -18,7 +18,7 @@ Nguồn: N405, N406, N407 (`grep -n "^| N40[567] " plan.md`) · mục 27–34 �
 - Trước khi mở PR: kéo main, `npm run check` đầy đủ trên cloud. PR chờ chủ SP duyệt.
 - Bàn giao: `ban-giao-dot-25<a|b|c>.md` ở thư mục này, có mục "Để bấm thử cuối".
 
-## Chờ chủ SP
+## Chủ SP đã duyệt (N407, N408)
 
 | # | Hiện nay | Khuyến nghị | Phần |
 |---|---|---|---|
@@ -69,7 +69,7 @@ Nhánh `claude/dot-25b-lop-chuyen-lop`, chạy ở máy Phong (cần bản chép
 | b11 | Tìm tên HV ở Công việc không ra dòng Chuyển lớp của BPXL (mục 29) | Ra | `giaoViec.ts`, thêm `tenHv` |
 | b12 | Panel chuyển lớp viết hai hạn liền nhau; đóng phân công hỏi "Bỏ chữ đang gõ?" | Tách hai hạn; hỏi "Bỏ thay đổi?" | panel chuyển lớp, trang Phân công |
 | b13 | A3 (N405 ③): máy tự huỷ quyết định chuyển vì HV đã rời lớp cũ, GV lớp đến không biết | Báo như khi có người huỷ | `server/src/classes/lenhChuyen.ts` |
-| b14 | Q1, Q2, Q3, Q4 (đã duyệt); Q8 chờ | Theo bảng trên | `lenhChuyen.ts`, `phanCongGv.ts`, `HopLuuPhanCong.tsx:158`, trang Cuối khoá |
+| b14 | Q1, Q2, Q3, Q4, Q8 (đã duyệt) | Theo bảng trên | `lenhChuyen.ts`, `phanCongGv.ts`, `HopLuuPhanCong.tsx:158`, trang Cuối khoá |
 | b15 | Học tiếp đã đổi lớp, bấm Đổi rồi lưu mà không sửa tuần: tuần bắt đầu có thể nhảy sang tuần bấm Đổi (mới đọc mã, chưa tái hiện) | Tái hiện trước. Không gõ thì giữ tuần cũ | `server/src/loTrinh/buocTiep.ts` khoảng 779 |
 
 ## Phần 25c · Công việc, chuông, tài khoản
