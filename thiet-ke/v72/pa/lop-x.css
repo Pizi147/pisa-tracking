@@ -54,6 +54,7 @@
 .lx-ve { display: flex; align-items: center; gap: 6px; flex: none; height: 32px; margin-bottom: 6px; padding: 0 10px 0 6px; border-radius: 8px; color: var(--accent); font-size: 14px; font-weight: 600; align-self: flex-start; }
 .lx-ve:hover { background: var(--phu-re); }
 .lx-ban { min-width: 0; padding: 20px 24px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.lx-vt { display: flex; align-items: center; gap: 4px; margin-left: 6px; } .lx-vt .phu { margin-right: 2px; white-space: nowrap; }
 .lx-ban-dau { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .lx-ten-to { font-size: 20px; font-weight: 700; line-height: 28px; }
 .lx-tom { font-size: 15px; }
