@@ -20,14 +20,17 @@ export async function runPrRa20bTests(t: any) {
     assert(typeof ttMod.hanThucHienTu('2026-12-10T03:00:00.000Z') === 'string' && ttMod.hanThucHienTu(null) === null, 'hạn');
   });
 
-  check('RA20b-4 · K2-08 (PTA chọn A): demBuocSos số câu HẰNG theo lô — 1 dòng SOS = nhiều dòng; 0 dòng → 0 câu; /my-work chỉ gọi khi có dòng SOS; số = tuyến', () => {
+  check('RA20b-4 · K2-08 (PTA chọn A): demBuocSos số câu HẰNG theo lô — 1 dòng SOS = nhiều dòng; 0 dòng → 0 câu; /my-work chỉ hỏi cho lượt SOS có thể thành dòng; số = tuyến', () => {
     const ids = (conn.prepare(`SELECT DISTINCT attempt_id AS a FROM sos_coordination_actions ORDER BY attempt_id LIMIT 6`).all() as { a: number }[]).map((r) => r.a);
     assert(ids.length >= 3, `bộ mẫu ít lượt SOS: ${ids.length}`);
     const cau = (x: number[]) => { let n = 0; xoaNho(); chayTrongRequest('GET', () => { const c0 = soCauSql(); tuyen.demBuocSos(x); n = soCauSql() - c0; }); xoaNho(); return n; };
     const mot = cau(ids.slice(0, 1)), nhieu = cau(ids);
     assert(mot === nhieu && mot > 0, `1 dòng ${mot} câu · ${ids.length} dòng ${nhieu} câu`);
     assert(cau([]) === 0, 'không dòng SOS: 0 câu');
-    assert(/if \(dongSos\.length\) \{\s*const dem = demBuocSos\(/.test(fs.readFileSync('server/src/worklist/mywork.ts', 'utf8')), '/my-work chỉ gọi demBuocSos khi có dòng SOS');
+    /* Đợt 28b: câu này đi ở pha đọc trước, một lần cho các lượt có thể thành dòng SOS (không có lượt nào → 0 câu, như trên). */
+    const mw = fs.readFileSync('server/src/worklist/mywork.ts', 'utf8');
+    assert(/if \(dongSos\.length\) \{\s*const dem = docDemSos\(/.test(mw), '/my-work chỉ lấy số bước khi có dòng SOS');
+    assert(mw.split('demBuocSos(').length === 2 && /docDemSos = motLanTinh\(\(\) => demBuocSos\(dsCha\.filter\(\(c\) => \(c\.conMo \|\| c\.phuTrachId != null \|\| c\.moTay\)/.test(mw), '/my-work hỏi số bước một lần, chỉ cho lượt SOS có thể thành dòng');
     const dem = tuyen.demBuocSos(ids); xoaNho();
     for (const a of ids) {
       const t = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(a) }); xoaNho();

@@ -31,6 +31,7 @@ import { CON_LAM, baoTheoDoi, conLam, docTheoDoiLo, dongPhanMeeting, laNguoiGiao
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, docGiuChinhSos, giuChinhSos, goTinTuXongSos, goTuXongSos, khepLuotCu, LUOT_MOCK_TRUOC, mocTuXongSos } from './sosCha.ts';
 import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
+import { PHOI_HOP_METRIC_IDS } from './chiSoPhoiHop.ts';
 
 /**
  * PHỐI HỢP SOS — việc của GVCN sau một lượt Mock Test Fast Track có SOS (rulebook v3, PR-T; `thiet-ke/SOS_VA_PHOI_HOP_V3.md` §5).
@@ -1523,7 +1524,7 @@ export function ghiMoLaiPhoiHop(p: Principal, id: number): void {
 
 // ---------------------------------------------------------------- chỉ số (đặc tả §8)
 
-export const PHOI_HOP_METRIC_IDS = ['phoi-hop-luot-sos', 'phoi-hop-dang-xu-ly', 'phoi-hop-hoan-thanh', 'phoi-hop-qua-han'] as const;
+export { PHOI_HOP_METRIC_IDS };
 export const isPhoiHopMetric = (id: string): boolean => (PHOI_HOP_METRIC_IDS as readonly string[]).includes(id);
 
 /**
