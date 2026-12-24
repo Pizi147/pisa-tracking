@@ -220,6 +220,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **F17** Tiết kiệm token: báo cáo session code tối đa 15 dòng; planning trả lời ngắn, không chép lại diff; đọc tệp lớn bằng grep / từng đoạn · plan 1.3b, 1.3c.
 - **F18** Câu hỏi của session con về hết PTA Plan: session con không hỏi thẳng chủ SP, không để nút / câu hỏi ở phiên mình, gom vào báo cáo cuối lượt kèm đề xuất. PTA tự trả lời câu kỹ thuật / đã có luật, câu cần chủ SP đưa về chat ngay trong lượt; mỗi báo cáo có mục "Đang chờ bạn" · N309, 21/12.
 - **F19** Kế hoạch viết đủ trước, rồi chia thành việc nhỏ hợp lý, mỗi việc một phiên: bảng chia việc ghi rõ làm gì, tệp được sửa / cấm sửa, nền, mở khi nào; hai việc chạy cùng lúc không chung tệp; việc cuối gộp cả đợt, một check, một PR; bấm thử để tới khi xong mọi đợt (K13, N399). Các việc chung một tệp thì để một phiên · N386, 23/12.
+- **F20** Phiên planning KHÔNG BAO GIỜ tự cất khi chủ SP chưa nói; chỉ phiên khác mới tự cất khi PR gộp xong ("những session khác thôi, session plan không bao giờ tự archive khi tôi không nói gì"). App có mục tự cất khi PR gộp, planning gộp PR tài liệu liên tục nên bị tính là xong: phiên planning mới mở thì ghim ngay (`set_pinned` "self"), phiên đã ghim không bị tự cất · chủ SP 24/12.
 
 ## G. Bẫy kỹ thuật (đã gặp — đừng lặp)
 - **G1** Bản chính có cột `ACTION` / `KEY` viết hoa, seed thì không → phép kiểm xanh mà bản thật lỗi 409 · 07/11 → D15.

@@ -187,6 +187,12 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
       bang([thayDaXoa(vai(u), sid), maLoi(() => rac.khoiPhucRac(vai(u), id))], [[], 403], ten);
     }
     bang(get('SELECT khoi_phuc_luc k FROM thung_rac WHERE id = ?', id).k, null, 'chưa khôi phục');
+    /* N425: người xoá đã rời lớp → GVCN mới và Head vẫn khôi phục được mục đó. */
+    chay(`UPDATE teacher_assignments SET is_core = 1 WHERE user_id = ? AND class_id = ?`, F, lop);
+    for (const [ten, p] of [['GVCN mới', vai(F)], ['Head', P.mbManager]] as const) bang(thayDaXoa(p, sid).includes(id), true, `${ten} thấy`);
+    bang(maLoi(() => rac.khoiPhucRac(vai(F), id)), 200, 'GVCN mới khôi phục');
+    const id2 = (() => { xoaNho(); return viol.deleteViolation(vai(F), moi[0]).thungRacId; })();
+    bang(maLoi(() => rac.khoiPhucRac(P.mbManager, id2)), 200, 'Head khôi phục');
   }));
   check('D25a-5c · quá 30 ngày hoặc đã dọn: không còn trong danh sách; web có nút Khôi phục ở Lịch sử vi phạm', () => {
     thu(() => {
