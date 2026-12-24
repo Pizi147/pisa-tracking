@@ -43,31 +43,27 @@ Công việc: việc được giao, có hạn. Tổng quan: số liệu. Trang n
 
 | Luồng | Nay | C |
 |---|---|---|
-| Tìm một HV theo tên | 1–2 | 2, hoặc 1 bằng ô tìm trên cùng |
+| Tìm một HV theo tên; mở Hồ sơ Lớp rồi quay lại | 1–2; 2 | 2, hoặc 1 bằng ô tìm trên cùng; 2 |
 | Thi hai tuần tới, dưới Target | 1 rồi đọc 82 dòng | 1, còn đúng 3 HV |
 | TVV: ai lâu chưa liên hệ | không có | 0 (trong Gọi hôm nay) hoặc 2 (lọc cả 49 HV) |
 | Leader: lớp nào có chuyện | 2, đọc 27 dòng | 2, lớp nhiều việc gấp nằm trên, ghi rõ việc gì |
 | Lớp thiếu GV, gán GV | ~6 | 2 |
-| Mở Hồ sơ Lớp, quay lại | 2 | 2 |
 | TVV ghi đã trao đổi, HV kế | ~3, thêm 2 mỗi HV | 1 mỗi HV |
 
 ## Đối chiếu mục 4
 
 | Đang có | Ở C |
 |---|---|
-| Tất cả, Đang SOS, Lịch thi, Phân công GV | Tất cả HV, Lịch thi, Phân công GV; Đang SOS thành nút lọc |
+| Tất cả, Đang SOS, Tạm dừng, Lịch thi, Phân công GV | HV & Lớp, Lịch thi, Phân công GV; SOS thành nút lọc, Tạm dừng là chip ở dòng HV |
 | Chi nhánh, Fast Track / thường, lọc lớp, tìm | gộp một ô chọn, một ô tìm |
 | Lọc TVV | **bỏ**: gõ tên TVV vào ô tìm |
 | Thi tháng này, Sắp thi, chờ KQ | Lịch thi theo tuần, nhóm Chờ KQ lên đầu |
 | Có việc quá hạn, Case / PA, Kỹ năng, Kết quả gần nhất, khoảng thời gian | **bỏ nút lọc**: đã là nhóm việc hoặc cột |
-| Tạm dừng | chip ở dòng HV, không có nút lọc riêng |
 | Dải lớp gập mở | bảng Lớp riêng: SOS, đạt kỳ vọng, việc cần làm, GV thiếu; Đã kết thúc là nút lọc |
 | Hỗ trợ, Ý thức, Việc cần làm | một cột Cần làm, theo vai |
-| Panel một HV | khung bên phải; Tất cả HV thì mở thẳng hồ sơ |
-| + Học viên, Xuất Excel | có |
+| Panel một HV; + Học viên; Xuất Excel | khung bên phải, ở bảng HV thì mở thẳng hồ sơ; hai nút kia có |
 | Dán Excel, Lưu trữ, + Lớp, ⋯ của lớp | **chưa vẽ**; giữ như web |
-| Lịch thi: sửa ngày tại ô, Không thi, ghi chú, KQ | có, thêm lọc Dưới Target |
-| Phân công: lưu gộp, chờ đổi từ tuần, số lớp mỗi GV | có ở cả hai cách |
+| Lịch thi (sửa ngày tại ô, Không thi, ghi chú, KQ); Phân công (lưu gộp, đổi từ tuần, số lớp mỗi GV) | có đủ; Lịch thi thêm lọc Dưới Target |
 
 ## Đổi luật (nhãn trên màn, cùng mã với bản đề xuất ghép)
 
@@ -78,3 +74,7 @@ Công việc: việc được giao, có hạn. Tổng quan: số liệu. Trang n
 1. Web chưa có dữ liệu ca dạy nên không báo được GV trùng ca; gợi ý chỉ dựa vào kỹ năng, lớp đang dạy, số lớp. Có cần nhập ca không?
 2. Có đặt số lớp tối đa cho mỗi GV không? Mockup chỉ tô vàng người dạy nhiều hơn hẳn mức chung.
 3. Phân công: nên lấy cách 1 (lưới) làm chính, cách 2 (theo GV) chỉ hơn khi chia lại nhiều lớp đầu kỳ.
+
+## Skill nào giúp gì, tự chấm
+
+`intent:journey` ra khung "ghi xong sang HV kế"; `intent:blueprint` ra nhóm Lệch nhịp; `brainstorming` ra ba bản phác để chọn; 21st `find` tìm ba lượt, chỉ tham chiếu bố cục, không lấy mã; `impeccable critique` bắt lỗi gọi hụt mất việc, hai bảng lệch nhau; `unslop` bỏ chữ thừa, bớt đỏ. Critique: vòng 1 24/40, vòng 2 26/40, vòng 3 @@/40.

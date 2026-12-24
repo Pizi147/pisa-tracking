@@ -27,7 +27,7 @@
       r = v.filter((x) => x.mat === 'kinh-doanh' && x.ai === t && ['sos-ph', 'bao-ph', 'bao-lai', 'nhac-gv', 'lau-ph', 'thieu', 'kq-thi'].includes(x.ma));
       if (lc?.hen && !cho && !lai) r.push({ ma: 'hen', muc: 'gap', lyDo: `Hẹn gọi lại ${B.ngay(lc.hen)}` });
       if (n !== null && n >= 0 && n <= SAP && !daNoi(h)) { const d = L().diemMoi(h); r.push({ ma: n <= 1 ? 'mai' : 'thi', muc: n <= 7 ? 'gap' : 'som', lyDo: `${n > 1 ? `Thi ${DL.chuNgay(h.thi.ngay)}` : n ? 'Mai thi' : 'Thi hôm nay'}${d.thieu > 0 ? `, thiếu ${B.so(d.thieu)}` : ''}` }); }
-      if (lai) return [{ ma: 'lai', muc: 'cho', lyDo: `${lc.kq === 'Không nghe máy' ? 'Không nghe máy, gọi' : 'Hẹn gọi'} lại hôm nay` }, ...r.sort((a, b) => uu(a) - uu(b))];   // sát ngày thi: chưa nói được thì vẫn là việc của hôm nay
+      if (lai) return [{ ma: 'lai', muc: 'cho', lyDo: `${n ? 'Mai thi' : 'Thi hôm nay'}, gọi lại hôm nay` }, ...r.sort((a, b) => uu(a) - uu(b))];   // sát ngày thi: chưa nói được thì vẫn là việc của hôm nay
       if (cho) return r.some((x) => x.ma !== 'mai' && x.ma !== 'thi') || lc.ngay === DL.NAY ? [{ ma: 'cho', muc: 'cho', lyDo: `Gọi lại ${B.ngay(lc.hen)}` }, ...r.sort((a, b) => uu(a) - uu(b))] : [];   // chưa nói được với PH thì vẫn là việc, chỉ dời ngày
     } else {
       r = v.filter((x) => x.mat === 'hoc-thuat' && (tt.vai === 'gv' ? ['chon-buoc', 'pa', 'xu-ly', 'tra-loi', 'ban-giao'].includes(x.ma) : x.ma === 'pa') && (x.ai === t || tt.vai === 'gv'));
@@ -89,7 +89,7 @@
   const kPh = (h, r) => khoi('Nói với PH', `<dl class="ds-c-noi">${noiPh(h, r).map(([a, b]) => `<dt>${e(a)}</dt><dd${a === 'Lần trước' && r.some((x) => x.ma === 'lau-ph') ? ' data-doi-luat="L3"' : ''}>${e(b)}</dd>`).join('')}</dl>
     <div class="ds-c-ghi">${oChu(`ph|${h.id}`, 'PH nói gì')}${B.chon(['Gọi điện', 'Zalo', 'Gặp trực tiếp'], kenh, { doi: 'kenh', ten: 'Kênh', co: ' ' })}</div>
     <div class="hang" style="gap:8px"><span class="ds-c-nhan"${r.some((x) => ['sos-ph', 'bao-ph', 'bao-lai'].includes(x.ma)) ? ' data-doi-luat="L1"' : ''}>Kết quả</span>${B.nut('PH đồng ý', { lam: 'ph', arg: 'PH đồng ý' })}${B.nut('Cần suy nghĩ', { lam: 'ph', arg: 'PH cần suy nghĩ' })}${B.nut('Hẹn gọi lại', { lam: 'hen' })}${B.nut('Không nghe máy', { lam: 'ph', arg: 'Không nghe máy' })}</div>`, { ma: 'ph' });
-  const kThieu = (h) => khoi('Bổ sung', `<div class="ds-c-doi">${DL.thieu(h).map((x) => oChu(`tt|${h.id}|${x}`, x, x === 'Ngày sinh' ? { goiY: 'dd/mm/yyyy' } : {})).join('')}</div><div>${B.nut('Lưu', { lam: 'bosung' })}</div>`, { ma: 'thieu' });
+  const kThieu = (h) => khoi('Bổ sung', `<div class="ds-c-doi">${DL.thieu(h).map((x) => oChu(`tt|${h.id}|${x}`, x, x === 'Ngày sinh' ? { goiY: 'dd/mm/yy' } : {})).join('')}</div><div>${B.nut('Lưu', { lam: 'bosung' })}</div>`, { ma: 'thieu' });
   function kCase(h, tt) {
     const ks = kyThieuCase(h, tt); if (!ks.length) return ''; const ky = ks.includes(caseKy[h.id]) ? caseKy[h.id] : ks[0];
     return khoi('Thêm Case, PA', `${ks.length > 1 ? B.doan(ks.map((k) => ({ ma: k, ten: kyDiem(h, k), lam: 'caseKy' })), ky) : `<p>${e(kyDiem(h, ky))}</p>`}${oChu(`case|${h.id}|${ky}`, 'Mô tả Case')}
@@ -115,7 +115,7 @@
   }
   function ben(h, tt) {
     const l = DL.lop(h.lop), v = [...DL.traoDoiCua(h).map((t) => ({ d: t.ngay, a: t.ai, c: t.noiDung || t.kenh, k: t.kq })), ...DL.tinhHinhCua(h).filter((t) => t.traLoi || tt.vai === 'leader' || tt.vai === 'cx').map((t) => ({ d: t.traLoi?.ngay || t.ngay, a: t.traLoi?.ai || t.ai, c: t.traLoi?.chu || t.hoi, k: t.traLoi ? 'Trả lời' : 'Hỏi GVCN' })), ...DL.caseCua(h).map((c) => ({ d: c.tao, a: c.ai, c: c.moTa, k: `Case ${c.ky}` }))].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 4);
-    return `<aside class="ds-c-ben">${tt.vai === 'tvv' || tt.vai === 'cx' ? `<div><div class="phu">${e(h.lienHe.qh || 'PH')} · ${e(h.lienHe.ten)}</div><div class="ds-c-sdt">${h.lienHe.sdt ? `<a href="tel:${e(h.lienHe.sdt.replace(/\s/g, ''))}">${B.icon('goi')}${e(h.lienHe.sdt)}</a>` : '<span class="do">Chưa có SĐT</span>'}</div></div>` : ''}
+    return `<aside class="ds-c-ben">${tt.vai === 'tvv' || tt.vai === 'cx' ? `<div><div class="phu">${[h.lienHe.qh || 'PH', h.lienHe.ten].filter(Boolean).map(e).join(' · ')}</div><div class="ds-c-sdt">${h.lienHe.sdt ? `<a href="tel:${e(h.lienHe.sdt.replace(/\s/g, ''))}">${B.icon('goi')}${e(h.lienHe.sdt)}</a>` : '<span class="do">Chưa có SĐT</span>'}</div></div>` : ''}
       <div class="ds-c-hai">${tt.vai === 'tvv' ? '' : `<div><div class="phu">TVV</div>${e(DL.nguoi(h.tvv).ngan)}</div>`}${tt.vai === 'gv' ? '' : `<div><div class="phu">GVCN</div>${e(DL.nguoi(l.gvcn).ngan)}</div>`}${(h.thi.ngay || h.thi.thang) && !(tt.vai === 'tvv' && ngThi(h) >= 0 && ngThi(h) !== null && ngThi(h) <= SAP && !daNoi(h)) ? `<div><div class="phu">Thi</div>${h.thi.ngay ? B.ngay(h.thi.ngay) : `${h.thi.thang.slice(5)}/${h.thi.thang.slice(0, 4)}`}</div>` : ''}</div>
       <div><div class="phu ds-c-tieu">Gần đây</div>${v.length ? `<ol class="ds-c-gan">${v.map((x) => `<li><div class="phu">${B.ngay(x.d)} · ${e(DL.nguoi(x.a)?.ngan || '')} · ${e(x.k)}</div>${e(x.c)}</li>`).join('')}</ol>` : '<p class="mo">Chưa có gì</p>'}</div></aside>`;
   }
