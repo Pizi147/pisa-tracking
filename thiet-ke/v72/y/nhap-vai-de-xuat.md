@@ -5,7 +5,7 @@
 2. Học viên & Lớp: khuyên lấy C làm nền. TVV xếp C nhất; Head, Lead TVV chọn C hơn bản đề xuất ở việc nhắc người, hai lần liền. GVCN thích A và bản đề xuất hơn C một chút.
 3. Hồ sơ Lớp: không bản nào thắng ở mọi vai. Đề xuất nhất với Head, TVV; A nhất với GV bộ môn, CX; B nhất với GVCN.
 4. Khuyên lấy bản đề xuất làm nền cho Hồ sơ Lớp, với điều kiện: sửa lỗi mất chữ, và khung thêm Case / PA bớt ô, phương án là nút bấm thẳng như B. Bản đề xuất tốn khoảng 14 bấm, B tốn 8.
-5. Chưa chắc: C mới được so lại ở việc nhắc người, chưa so lại cả trang sau khi sửa; CX, GV bộ môn chưa thử C ở Học viên & Lớp.
+5. Chưa chắc: A đã sửa để thêm Case hai kỹ năng trong một khung sau khi GVCN chấm 5, chưa ai chấm lại. C mới được so lại ở việc nhắc người, chưa so lại cả trang sau khi sửa; CX, GV bộ môn chưa thử C ở Học viên & Lớp.
 
 Mỗi vai mỗi lần là một người thử khác, nên lệch nửa điểm chưa nói lên gì. Bảng lỗi kiểm lại trên bản `ghep-8`.
 
