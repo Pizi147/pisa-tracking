@@ -508,7 +508,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
   console.log('\nGD-17c · Quản trị — Tài khoản, Case & SOS, Mở sửa lịch Test, Đã xoá');
   check('GD-17c · Tài khoản ô chọn thường một dáng + badge mờ; Case & SOS "Ẩn" / "+ Thêm nhóm" là nút, tên nhóm ô có viền; Mở sửa lịch Test là công tắc + Hoàn tác; Đã xoá câu 30 ngày vào ⓘ', () => {
     const ac = doc('web/src/modules/platform/AccountsAdmin.tsx');
-    assert(!/ChonDangNut|<select className="field w-36"/.test(ac) && (ac.match(/<OChonThuong /g) ?? []).length >= 4 && /<BadgeMo so=\{pending\.length\} \/>/.test(ac), 'Tài khoản: ô chọn / badge');
+    assert(!/ChonDangNut|<select className="field w-36"/.test(ac) && (ac.match(/<OChonThuong /g) ?? []).length >= 3 && /<OMenuChon nhan=\{t\('Chi nhánh'\)\}/.test(ac) && /<BadgeMo so=\{pending\.length\} \/>/.test(ac), 'Tài khoản: ô chọn / badge');
     assert(!/<select className="field w-44/.test(doc('web/src/modules/platform/SuaVaiChiNhanh.tsx')), 'hộp sửa vai còn select.field');
     const bd = doc('web/src/modules/platform/cauHinh/BangDanhSach.tsx');
     assert(!/btn-ghost[^"]*"[^>]*>\{t\('Ẩn'\)\}/.test(bd) && !/btn-ghost[^\n]*\+ \{n\.themChu\}/.test(bd) && !/aria-hidden className="text-slate-500">✎/.test(bd), 'Case & SOS: "Ẩn" / "+ Thêm nhóm" là nút, tên không ✎');

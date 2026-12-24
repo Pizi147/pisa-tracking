@@ -5,6 +5,7 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { BoLocDoan, Card, ErrorState, Field, Forbidden, Info, LoiTaiNho, NutChon, Skeleton, Th} from '../../ui/ui.tsx';
 import { OChon as OChonThuong } from '../phanTich/dungChung.tsx';
+import { OMenuChon } from '../../ui/Filters.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { IconGap } from '../../ui/BieuTuong.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
@@ -149,13 +150,11 @@ export function AccountsAdmin() {
     <input className="field w-full min-w-0 sm:w-56" type="search" placeholder={t('Tên, mã hoặc email')} aria-label={t('Tìm tài khoản')}
       value={loc3.q} maxLength={100} onChange={(e) => datLoc({ q: e.target.value })} />
   );
-  /* GD-17c (mockup ⑩ K1, R10.1 · ⑤ A6): Chi nhánh / Vai trò / Nhóm theo là danh sách ngắn cố định → MỘT dáng ô chọn thường (`OChonThuong`). */
+  /* N431: Chi nhánh cùng ô với mọi trang (`OMenuChon`; lọc theo mã, có "Toàn hệ thống"). Vai trò / Nhóm theo là danh sách ngắn cố định → ô chọn thường (`OChonThuong`, GD-17c). */
+  const mucCn = [{ gt: 'tat-ca', ten: t('Tất cả chi nhánh') }, ...(branches.data ?? []).map((b) => ({ gt: b.code, ten: b.name })), { gt: 'toan-he-thong', ten: t('Toàn hệ thống') }];
   const chonCn = (
-    <OChonThuong aria-label={t('Chi nhánh')} value={loc3.chiNhanh} onChange={(e) => datLoc({ chiNhanh: e.target.value })}>
-      <option value="tat-ca">{t('Chi nhánh: Tất cả')}</option>
-      {(branches.data ?? []).map((b) => <option key={b.id} value={b.code}>{b.name}</option>)}
-      <option value="toan-he-thong">{t('Toàn hệ thống')}</option>
-    </OChonThuong>
+    <OMenuChon nhan={t('Chi nhánh')} ten={mucCn.find((m) => m.gt === loc3.chiNhanh)?.ten ?? mucCn[0].ten} lop={loc3.chiNhanh === 'tat-ca' ? '' : 'o-cn-loc'}
+      muc={mucCn.map((m) => ({ key: m.gt, nhan: m.ten, dangChon: m.gt === loc3.chiNhanh, keTruoc: m.gt === 'toan-he-thong', onChon: () => datLoc({ chiNhanh: m.gt }) }))} />
   );
   const chonVai = (
     <OChonThuong aria-label={t('Vai trò')} value={loc3.vai} onChange={(e) => datLoc({ vai: e.target.value })}>

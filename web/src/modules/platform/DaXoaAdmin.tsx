@@ -10,6 +10,7 @@ import { BadgeMo } from '../../ui/Nhan.tsx';
 import { theoChiNhanh } from '../../ui/theoChiNhanh.ts';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { IconGap } from '../../ui/BieuTuong.tsx';
+import { OChiNhanh } from '../../ui/Filters.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { OChon as OChonThuong } from '../phanTich/dungChung.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -147,6 +148,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
           className="absolute right-1 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded border-0 bg-transparent text-dim hover:text-[color:var(--text)] max-sm:h-11 max-sm:w-11">✕</button>}
       </label>
   );
+  const oCn = dsCn.length > 1 && <OChiNhanh branches={dsCn.map((b) => ({ id: b.id, name: b.ten }))} branchId={cnDung === 'tat-ca' ? null : Number(cnDung)} onBranch={(id) => setCnQt(id === null ? 'tat-ca' : String(id))} />;
   const soKhop = dangLoc && <span className="text-[13px] text-dim"><b className="tabular-nums text-slate-100">{khop.length}</b> / <span className="tabular-nums">{tatCa.length}</span></span>;
   /* 375: ô tìm + nút "Lọc n" mở hộp chọn Loại / Chi nhánh (mẫu Quản trị › Tài khoản) — hàng chip không đẩy danh sách xuống. */
   const hangLoc = data && data.length > 0 && (dienThoai ? (
@@ -168,12 +170,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
               {dsLoai.map((l) => <option key={l} value={l}>{nhanLoai(l)} ({tatCa.filter((m) => m.loai === l).length})</option>)}
             </OChonThuong>
           )}
-          {dsCn.length > 1 && (
-            <OChonThuong aria-label={t('Chi nhánh')} value={cnDung} onChange={(e) => setCnQt(e.target.value)}>
-              <option value="tat-ca">{t('Chi nhánh: Tất cả')}</option>
-              {dsCn.map((b) => <option key={b.id} value={String(b.id)}>{b.ten}</option>)}
-            </OChonThuong>
-          )}
+          {oCn}
         </div>
       )}
       {soKhop}
@@ -185,10 +182,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
         <BoLocDoan ariaLabel={t('Loại')} value={loaiDung} onChange={setLoaiQt}
           muc={[{ key: 'tat-ca', nhan: t('Tất cả'), so: tatCa.length }, ...dsLoai.map((l) => ({ key: l as string, nhan: nhanLoai(l), so: tatCa.filter((m) => m.loai === l).length }))]} />
       )}
-      {dsCn.length > 1 && (
-        <BoLocDoan ariaLabel={t('Chi nhánh')} value={cnDung} onChange={setCnQt}
-          muc={[{ key: 'tat-ca', nhan: t('Tất cả chi nhánh') }, ...dsCn.map((b) => ({ key: String(b.id), nhan: b.ten }))]} />
-      )}
+      {oCn}
       {soKhop}
     </div>
   ));

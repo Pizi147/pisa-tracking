@@ -412,7 +412,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   /* Đổi chi nhánh: "Tôi" giữ (em của tôi trong phạm vi mới); một TVV cụ thể thì bỏ (danh sách TVV theo chi nhánh — như ô TVV Lịch Test). */
   const giuToi: Record<string, string | null> = tvvDang === 'toi' ? { tvv: 'toi' } : typeof tvvDang === 'number' ? { tvv: null } : {};
   const oXem = pv && (mucPv.length + (coCn ? Math.max(cnDs.length, 1) : 0) > 1) && (
-    <OMenuChon nhan={t('Chi nhánh')} ten={mucXem.find((x) => x.gt === giaTriXem)?.ten ?? t('Chọn')} lop="max-sm:w-full"
+    <OMenuChon nhan={t('Chi nhánh')} ten={mucXem.find((x) => x.gt === giaTriXem)?.ten ?? t('Chọn')} lop={`max-sm:w-full ${pv.dangDung === 'chi-nhanh' ? 'o-cn-loc' : ''}`}
       muc={mucXem.map((m, i) => ({ key: m.gt, nhan: m.ten, dangChon: m.gt === giaTriXem, keTruoc: i > 0 && m.gt.startsWith('pv:') && mucXem[i - 1].gt.startsWith('cn:'),
         onChon: () => {
           if (m.gt === giaTriXem) return;
