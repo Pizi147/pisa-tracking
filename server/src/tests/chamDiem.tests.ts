@@ -89,7 +89,7 @@ export async function runChamDiemTests(t: YThucTestKit) {
     eq(nh(2, false, true), 'chua-du', 'Thiếu điểm, các môn đã chấm đều đạt → Chưa đủ điểm');
     eq(nh(4, true, true), 'dat', 'Đủ điểm, đạt → ✓');
     eq(nh(4, true, false), 'truot', 'Đủ điểm, trượt → ✗');
-    eq(d.ketQuaThuong({ dat: 0, daCham: 0, tong: 4, thieu: ['L', 'R', 'W', 'S'] }).chinh, 'Chưa nhập điểm', 'Chưa có gì');
+    eq(d.ketQuaThuong({ dat: 0, daCham: 0, tong: 4, thieu: ['L', 'R', 'W', 'S'] }).chinh, '—', 'Chưa có gì');
     assert(d.ketQuaThuong({ dat: 0, daCham: 0, tong: 4, thieu: ['L', 'R', 'W', 'S'] }).phu === null,
       'Chưa nhập môn nào thì không liệt kê cả bốn môn (G-3)');
   });

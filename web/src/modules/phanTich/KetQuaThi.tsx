@@ -131,26 +131,32 @@ export function KetQuaThi(pv: PhamViPhanTich) {
           : loading || !data || !tk ? <Card bodyClass="p-4"><Skeleton rows={8} /></Card>
           : (
             <>
-              {/* PTA rà #1681 (⑨ C1 / E2): một hàng ba cột cố định — thẻ kết quả (kỳ rỗng: câu ngắn TRONG khung) │ Không thi · Chưa có KQ │ Sắp thi · còn SOS. */}
-              <div className={`grid items-stretch gap-3 ${oSapThi ? 'lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]'}`}>
+              {/* N431 A3: hai hàng cùng lưới cột 440 — thẻ kết quả │ Không thi · Chưa có KQ; Từng kỹ năng + Sắp thi · còn SOS │ Theo GV. Kỳ rỗng: Sắp thi ngay dưới câu ngắn. */}
+              <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_440px]">
                 {rows.length ? <KhoiKetQua tk={tk} tongThe={tongThe} onTongThe={setTongThe} so={so} /> : (
-                  <section className="flex min-w-0 flex-col gap-2 rounded-xl border px-4 pb-4 pt-3" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
-                    <span className="text-[13px] font-medium text-[color:var(--text-dim)]">{t('Kết quả thi thật')}<i className="font-normal not-italic text-[color:var(--text-faint)]"> · {t('trong kỳ')}</i></span>
-                    <p className="m-0 text-sm text-[color:var(--text-dim)]">{t('Chưa có kết quả thi thật nào trong {ky}', { ky: nhanKhoang(pv.khoang).chinh.replace(/ /g, ' ') })}</p>
-                    <span><NutXemToanBo /></span>
-                  </section>
+                  <div className="grid min-w-0 content-start gap-3">
+                    <section className="flex min-w-0 flex-col gap-2 rounded-xl border px-4 pb-4 pt-3" style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}>
+                      <span className="text-[13px] font-medium text-[color:var(--text-dim)]">{t('Kết quả thi thật')}<i className="font-normal not-italic text-[color:var(--text-faint)]"> · {t('trong kỳ')}</i></span>
+                      <p className="m-0 text-sm text-[color:var(--text-dim)]">{t('Chưa có kết quả thi thật nào trong {ky}', { ky: nhanKhoang(pv.khoang).chinh.replace(/ /g, ' ') })}</p>
+                      <span><NutXemToanBo /></span>
+                    </section>
+                    {oSapThi}
+                  </div>
                 )}
                 <DaiChiSo cot={1} ds={[
                   { ten: t('Không thi'), ky: t('trong kỳ'), gt: so(tk.tong.khongThi, 'tong:khong-thi', t('Không thi')), mau: t('không vào %') },
                   { ten: t('Chưa có KQ'), ky: t('hiện tại'), gt: data.chuaCoKq ? <OSo giaTri={data.chuaCoKq} nguon={`/tong-quan/chi-nhanh-v2/o?${query}&ct=ft&o=chua-co-kq`} tieuDe={t('Chưa có KQ')} vung="chi-so" className="text-soon" /> : <span className="font-medium text-faint">0</span>, mau: t('đã qua ngày thi') },
                 ]} />
-                {oSapThi}
               </div>
               {rows.length > 0 && (
                 <>
-              {tk.gv && !dienThoai
-                ? <div className="grid items-start gap-3" style={{ gridTemplateColumns: 'minmax(0, 440px) minmax(0, 1fr)' }}><BangKyNang tk={tk} so={so} /><BangGv gv={tk.gv} so={so} /></div>
-                : <><BangKyNang tk={tk} so={so} />{tk.gv && <BangGv gv={tk.gv} so={so} />}</>}
+              {dienThoai ? <><BangKyNang tk={tk} so={so} />{oSapThi}{tk.gv && <BangGv gv={tk.gv} so={so} />}</>
+                : tk.gv ? (
+                  <div className="grid items-start gap-3" style={{ gridTemplateColumns: 'minmax(0, 440px) minmax(0, 1fr)' }}>
+                    <div className="grid min-w-0 gap-3"><BangKyNang tk={tk} so={so} />{oSapThi}</div>
+                    <BangGv gv={tk.gv} so={so} />
+                  </div>
+                ) : <div className={`grid items-start gap-3 ${oSapThi ? 'lg:grid-cols-[minmax(0,1fr)_440px]' : ''}`}><BangKyNang tk={tk} so={so} />{oSapThi}</div>}
               <DanhSach rows={rows} homNay={homNay} pt={pt_} />
                 </>
               )}
@@ -177,7 +183,7 @@ function BangKyNang({ tk, so }: { tk: ThongKeThiThatWeb; so: So }) {
         </>} />
       <table className="w-full" style={{ tableLayout: 'fixed' }}>
         <colgroup><col style={{ width: dienThoai ? 40 : 66 }} /><col /><col /><col /><col /><col /></colgroup>
-        <thead><tr>
+        <thead><tr className="[&>.text-center]:px-0.5">
           <th className="th">{dienThoai ? 'KN' : t('Kỹ năng')}</th><th className="th text-center">HV</th>
           {MUC.map((m) => <th key={m} className="th text-center">{NHAN_MUC[m]}</th>)}
           <th className="th text-center">{dienThoai ? 'TB' : t('Điểm TB')}</th>
@@ -207,8 +213,10 @@ function BangKyNang({ tk, so }: { tk: ThongKeThiThatWeb; so: So }) {
   );
 }
 
+const TOI_DA_GV_KN = 2;
 const cachTinhGv = (
   <>
+    <p className="m-0 mb-1">{t('Mỗi kỹ năng hiện {n} GV dạy nhiều tuần nhất.', { n: TOI_DA_GV_KN })}</p>
     <p className="m-0">{t('Mỗi GV đếm HV mình từng dạy kỹ năng đó có KQ trong kỳ, trừ KCK. Một HV có thể tính cho nhiều GV.')}</p>
     <p className="m-0 mt-1">{t('Điểm kỹ năng GV dạy so Target: trên = Vượt · bằng = Đạt · dưới = Chưa đạt.')}</p>
     <p className="m-0 mt-1">{t('W1 / W2: cùng band W thi thật. GV có Chưa đạt cao trước.')}</p>
@@ -225,7 +233,6 @@ const oPct = (g: DongGvThiWeb, m: MucThi, so: So) => {
  * gập sau "+ n GV" của CHÍNH kỹ năng đó, bấm mở tại chỗ ("Thu gọn" ở cuối nhóm). Không ngưỡng, số liệu từng ô không đổi. Không cột Tuần dạy (% tuần dạy chỉ ở hộp / panel từng em).
  * Cột: Kỹ năng (≥ 640) · Giáo viên · HV · Vượt · Đạt · Chưa đạt · Điểm TB — năm cột số rộng BẰNG NHAU, số căn giữa (NH9). 375: đầu nhóm là tên kỹ năng, GV + "TB x" dưới tên.
  */
-const TOI_DA_GV_KN = 2;
 const nomTong = (gv: DongGvThiWeb[]) => new Set(gv.map((g) => g.userId)).size;
 function useGvKn(gv: DongGvThiWeb[]) {
   const [mo, setMo] = useState<ReadonlySet<string>>(() => new Set());
@@ -246,7 +253,7 @@ function BangGv({ gv, so }: { gv: DongGvThiWeb[]; so: So }) {
   const soCot = dienThoai ? 4 : 5;
   return (
     <Card bodyClass="p-0">
-      <DauThe ten={t('Theo GV')} dem={t('{n} GV', { n: nomTong(gv) })} phu={dienThoai ? undefined : `${t('trừ KCK')} · ${t('mỗi kỹ năng {n} GV dạy nhiều tuần nhất', { n: TOI_DA_GV_KN })}`} cachTinh={cachTinhGv} />
+      <DauThe ten={t('Theo GV')} dem={t('{n} GV', { n: nomTong(gv) })} phu={dienThoai ? undefined : `${t('trừ KCK')} · ${t('{n} GV / kỹ năng', { n: TOI_DA_GV_KN })}`} cachTinh={cachTinhGv} />
       {!nhom.length ? <p className="m-0 p-4 text-sm text-dim">{t('Chưa có phân công kỹ năng cho HV thi trong khoảng này.')}</p> : (
         <div className="table-scroll">
           <table className="w-full" style={{ tableLayout: 'fixed' }}>
@@ -330,7 +337,7 @@ function DanhSach({ rows, homNay, pt: phan }: { rows: DongThiThat[]; homNay: str
             <span className="ml-auto shrink-0">{chipMuc(r)}</span>
           </div>
           <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-dim">
-            <span>{oLop(r.lop, r.classId)}</span><span>{r.khongThi ? t('Không thi') : `${t('thi')} ${ngay(r.ngayThi, homNay).slice(0, 5)}`}{r.thiLai && ` · ${thiLai(r.thiLai)}`}</span>
+            <span>{oLop(r.lop, r.classId)}</span><span>{r.khongThi ? t('Không thi') : `${t('thi')} ${ngay(r.ngayThi, homNay)}`}{r.thiLai && ` · ${thiLai(r.thiLai)}`}</span>
             <span className="tabular-nums">OVR <b className="text-[color:var(--text)]">{fmtBand(r.ovr)}</b></span><span className="tabular-nums">Target {r.target}</span>
           </div>
           {!r.khongThi && <div className="flex flex-wrap gap-x-3 text-sm font-medium">{KN4.map((k) => <span key={k} className="inline-flex items-center gap-1">{NHAN_KN[k]} {diem(r, k)}</span>)}</div>}
@@ -345,9 +352,9 @@ function DanhSach({ rows, homNay, pt: phan }: { rows: DongThiThat[]; homNay: str
       <div className="table-scroll bang-dinh">
         <table className="w-full" style={{ tableLayout: 'fixed', minWidth: 1000 }}>
           <colgroup>
-            <col style={{ width: '20%' }} /><col style={{ width: '7%' }} />
+            <col style={{ width: '19%' }} /><col style={{ width: '9%' }} />
             {KN4.map((k) => <col key={k} style={{ width: '6.5%' }} />)}
-            <col style={{ width: '6.5%' }} /><col style={{ width: '6.5%' }} /><col style={{ width: '17%' }} /><col style={{ width: '17%' }} />
+            <col style={{ width: '6.5%' }} /><col style={{ width: '6.5%' }} /><col style={{ width: '17%' }} /><col style={{ width: '16%' }} />
           </colgroup>
           <thead><tr>
             <th className="th sticky-col">{t('Học viên')}</th><th className="th">{t('Ngày thi')}</th>
@@ -367,7 +374,7 @@ function DanhSach({ rows, homNay, pt: phan }: { rows: DongThiThat[]; homNay: str
                   {ds.map((r) => (
                     <tr key={r.cycleId} className="row-hover [&>td]:h-11">
                       <td className="td sticky-col"><Link to={`/hoc-vien/${r.studentId}`} className={`text-[14px] font-semibold ${LINK_CHU}`}>{r.ten}</Link></td>
-                      <td className="td text-dim tabular-nums">{r.khongThi ? '—' : ngay(r.ngayThi, homNay).slice(0, 5)}</td>
+                      <td className="td text-dim">{r.khongThi ? '—' : <span className="tabular-nums">{ngay(r.ngayThi, homNay)}</span>}</td>
                       {KN4.map((k) => <td key={k} className="td text-center">{diem(r, k)}</td>)}
                       <td className="td text-center">{diem(r, 'ovr')}</td>
                       <td className="td text-center tabular-nums text-dim">{r.target}</td>

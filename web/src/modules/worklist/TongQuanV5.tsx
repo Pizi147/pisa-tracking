@@ -34,16 +34,15 @@ export { thamSoTq } from './duongTongQuan.ts';   // TQ-QT-NHE A2: chuyển sang 
 
 /* ───────────── khung chung ───────────── */
 
-/** Đầu trang một hàng: "Tổng quan" · phạm vi · mã tuần (· kỳ số liệu — SUA-CHAM-LAI L6: ghi MỘT lần cho cả trang) — bộ chọn (chi nhánh, khung) bên phải. */
+/** Đầu trang một hàng: "Tổng quan" · mã tuần (N431: chi nhánh chỉ ở ô chọn) (· kỳ số liệu — SUA-CHAM-LAI L6: ghi MỘT lần cho cả trang) — bộ chọn (chi nhánh, khung) bên phải. */
 /** AUDIT-UI B1 (chủ SP 08/11): link không có chỗ khác (ô số, menu) đứng cạnh tiêu đề — thay thẻ "Điều hướng". */
 export type LienKetTq = { to: string; nhan: string; goiY?: string };
-export function DauTrangTq({ phamVi, ben, ky, lienKet }: { phamVi: ReactNode; ben?: ReactNode; ky?: { tu: string; den: string } | null; lienKet?: LienKetTq[] }) {
+export function DauTrangTq({ ben, ky, lienKet }: { ben?: ReactNode; ky?: { tu: string; den: string } | null; lienKet?: LienKetTq[] }) {
   const { homNay } = useNgayNghiepVu();
   return (
     <header className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2">
       <h1 className="m-0 text-[20px] font-bold leading-[1.3] text-slate-100">{t('Tổng quan')}</h1>
-      {/* AUDIT-UI TQ1: GV không có phạm vi (tên chính mình đã ở nút tài khoản) → bắt đầu bằng mã tuần, không "·" thừa. */}
-      <span className="text-sm text-slate-400 max-sm:basis-full">{phamVi}{homNay && <>{phamVi ? ' · ' : ''}<b className="font-bold text-[color:var(--accent)]">{tuanLich(homNay)}</b></>}
+      <span className="text-sm text-slate-400 max-sm:basis-full">{homNay && <b className="font-bold text-[color:var(--accent)]">{tuanLich(homNay)}</b>}
         {ky && <> · {t('kỳ {ky}', { ky: kyChu(ky) })}</>}</span>
       {(ben || !!lienKet?.length) && (
         <span className="flex flex-wrap items-center gap-x-3.5 gap-y-2 max-sm:w-full sm:ml-auto">
