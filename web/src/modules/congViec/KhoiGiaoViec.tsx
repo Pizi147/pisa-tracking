@@ -401,7 +401,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
           <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={() => setLoi(null)}>{t('Đóng')}</button>
         </p>
       )}
-      {/* CV-2 (N113, mockup v30 `.kgv3`): ô Trạng thái riêng bên trái (cao hai hàng) · bên phải hàng 1 Phụ trách · Theo dõi, hàng 2 Hạn + Khẩn cấp ngay cạnh ngày.
+      {/* CV-2 (N113, mockup v30 `.kgv3`): ô Trạng thái riêng bên trái (cao hai hàng) · bên phải hàng 1 Phụ trách · Hạn + Khẩn cấp ngay cạnh ngày, hàng 2 Theo dõi (N413).
           Việc có luồng riêng (không nút trạng thái — N105): chỉ phần bên phải. Nhãn cùng bề rộng → giá trị hai hàng thẳng cột. */}
       <div role="group" aria-label={t('Trạng thái, phụ trách, hạn, theo dõi')} className={`kgv ${ht || oHt ? 'co-ht' : ''} ${chiHan ? 'chi-han' : ''}`}>
         {oHt && <span className="kgv-ht">{oHt}</span>}
@@ -1015,7 +1015,7 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
         <span className="kgv-gt">
           {coThem || ds1.length
             ? <button ref={nut} type="button" className="o-bam" aria-haspopup="dialog" aria-expanded={hop} aria-label={t('Người theo dõi: {ds}', { ds: ds1.map((n) => n.ten).join(', ') || t('Chưa có') })}
-              onClick={() => { setHop(true); if (!ds1.length && coThem) setMoHet(true); }}>{ds1.length ? <span className="ds-nguoi">{ds1.slice(0, 2).map((n) => <span key={n.id} className="nguoi-anh"><AnhNguoi id={n.id} ten={n.ten} co={24} /><b>{ngan(n)}</b></span>)}{ds1.length > 2 && <b>+{ds1.length - 2}</b>}</span>
+              onClick={() => { setHop(true); if (!ds1.length && coThem) setMoHet(true); }}>{ds1.length ? <span className="ds-nguoi">{ds1.slice(0, 4).map((n) => <span key={n.id} className="nguoi-anh"><AnhNguoi id={n.id} ten={n.ten} co={24} /><b>{ngan(n)}</b></span>)}{ds1.length > 4 && <b className="du-rong">+{ds1.length - 4}</b>}{ds1.length > 2 && <b className="du-hep">+{ds1.length - 2}</b>}</span>
                 : <span className="text-faint">{t('Thêm người')}</span>}<span aria-hidden className="mui">▾</span></button>
             : <span className="text-sm text-faint">{t('Chưa có')}</span>}
           {hop && (
