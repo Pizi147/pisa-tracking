@@ -7,4 +7,6 @@ export const EN_DOT25B = {
   'Bạn nhận {mon} từ {tuan}': 'You will teach {mon} from {tuan}',
   /* Hộp Lưu phân công */
   'Chờ nhận': 'To accept',
+  /* Dải Sắp nhận ở hồ sơ lớp */
+  'bàn giao {a}/{b} đã xác nhận': 'handover {a}/{b} confirmed',
 } satisfies Record<string, Dich>;

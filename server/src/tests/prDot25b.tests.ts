@@ -442,6 +442,17 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
     }
   });
 
+  /* ------------------------------------------------------------------ b5 · dải Sắp nhận */
+  const cdl: any = await import('../classes/daiChuyenLop.ts');
+  check('D25b-5 · dải Sắp nhận: HV vào hai tuần khác nhau thì mỗi tuần một đoạn, đúng lớp nguồn; ≤ 3 HV thì có tên', () => thu(() => {
+    const x = dung(), y = dung('MB D25B-Y'), z = dung('MB D25B-Z'), h2 = hvMoi(x.X), [t1, t2] = [tuanSau(1).ngay, tuanSau(2).ngay];
+    chuyen(x.hv, x.X, z.X, t2); chuyen(y.hv, y.X, z.X, t1);
+    const doc = () => { xoaNho(); return cdl.daiLop(loadPrincipal(QL.userId), z.X, { pr: null, ft: true, ct: null }).sapNhan.dot.map((d: any) => [d.tuan, d.n, d.tuLop.map((l: any) => l.id), d.hv.map((h: any) => h.id)]); };
+    bang(doc(), [[t1, 1, [y.X], [y.hv]], [t2, 1, [x.X], [x.hv]]], 'hai tuần');
+    chuyen(h2, x.X, z.X, t1); chuyen(hvMoi(x.X), x.X, z.X, t2);
+    bang(doc(), [[t1, 2, [y.X, x.X], []], [t2, 2, [x.X], []]], '4 HV: chỉ số');
+  }));
+
   /* ------------------------------------------------------------------ b10 · hộp Lưu phân công */
   console.log('\nĐỢT 25b — b10: hộp Lưu phân công đếm như tin nhận lớp, kê đủ lớp');
   const caseMo = (sid: number, mon: string | null, chu: number | null) => Number(chay(`INSERT INTO sos_cases (student_id, category, topic, owner_user_id, status, created_at, origin_kind) VALUES (?,?,?,?, 'open', ?, 'teacher_report')`, sid, mon, mon ?? 'listening', chu, NOW).lastInsertRowid);

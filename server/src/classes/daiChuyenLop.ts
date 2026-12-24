@@ -122,7 +122,9 @@ function daiLopGoc(p: Principal, classId: number, o: { pr: TienDoMoc; ft: boolea
   /* PR-85 (N305): "Sắp nhận" ghi tên HV (≤ 3); bấm mở hồ sơ khi người xem có quyền xem HV ở lớp đang học. */
   /* N268 ②: phần "đã xác nhận" chỉ tính HV có phiếu; nút Xem mở lớp nguồn có phiếu đã xác nhận (lớp không phiếu mở ra rỗng). */
   const coBg = dsSap.filter((r) => !!r.h), xnBg = coBg.filter((r) => !!r.e);
-  const sapNhan = nhom(dsSap) && { ...nhom(dsSap)!, phieu: coBg.length, daXacNhan: xnBg.length, lopXem: (xnBg[0]?.a ?? null) as number | null, hv: dsSap.length <= 3 ? dsSap.map((r) => ({ id: r.f as number, ten: r.g as string, mo: can(p, PERMISSIONS.STUDENT_VIEW, { classId: r.a as number }) })) : [] };
+  const hvSap = (ds: any[]) => (dsSap.length <= 3 ? ds.map((r) => ({ id: r.f as number, ten: r.g as string, mo: can(p, PERMISSIONS.STUDENT_VIEW, { classId: r.a as number }) })) : []);
+  const sapNhan = nhom(dsSap) && { ...nhom(dsSap)!, phieu: coBg.length, daXacNhan: xnBg.length, lopXem: (xnBg[0]?.a ?? null) as number | null, hv: hvSap(dsSap),
+    dot: [...new Set(dsSap.map((r) => r.d as string))].sort().map((tuan) => { const ds = dsSap.filter((r) => r.d === tuan), g = nhom(ds)!; return { tuan, n: g.n, tuLop: g.tuLop, hv: hvSap(ds) }; }) };
   const daNhan = nhom(rows.filter((r) => r.k === 'dich' && r.c === 'da_chuyen'));
   /* BAN-GIAO-2: lớp nguồn — lệnh đã chuyển ≤ 14 ngày khi dải Bàn giao đã hết (xác nhận đủ): người viết vẫn có chỗ mở / sửa phiếu. */
   /* Dải "Đã chuyển" (hết đợt chờ): đợt mới nhất (cùng hàm) — panel mở không chọn em cũng ra đúng đợt này. */

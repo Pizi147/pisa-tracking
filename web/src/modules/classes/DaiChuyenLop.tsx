@@ -79,10 +79,14 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
       {dai.sapNhan && (
         <Dai nhan={t('Sắp nhận')}
           nut={dai.sapNhan.lopXem ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onBanGiao({ lop: dai.sapNhan!.lopXem!, sap: true })}>{t('Xem')}</button> : undefined}>
-          {dai.sapNhan.hv.length ? dai.sapNhan.hv.map((x, i) => <span key={x.id}>{i > 0 && ', '}{x.mo ? <Link className="font-semibold text-slate-100 hover:underline" to={duongHoSoHocVien(x.id)}>{x.ten}</Link> : <b className="text-slate-100">{x.ten}</b>}</span>)
-            : <b className="tabular-nums text-slate-100">{t('{n} HV', { n: dai.sapNhan.n })}</b>} {dai.sapNhan.phieu
-              ? t('từ {lop} vào lớp từ {tuan} · bàn giao {a}/{b} đã xác nhận', { lop: dai.sapNhan.tuLop.map((l) => l.code).join(', '), tuan: tuanLich(dai.sapNhan.tuan, h), a: dai.sapNhan.daXacNhan, b: dai.sapNhan.phieu })
-              : t('từ {lop} vào lớp từ {tuan}', { lop: dai.sapNhan.tuLop.map((l) => l.code).join(', '), tuan: tuanLich(dai.sapNhan.tuan, h) })}
+          {/* b5: mỗi tuần vào lớp một dòng — HV vào khác tuần không gộp dưới tuần sớm nhất. */}
+          {dai.sapNhan.dot.map((d, k) => (
+            <span key={d.tuan} className={k > 0 ? 'block' : undefined}>
+              {d.hv.length ? d.hv.map((x, i) => <span key={x.id}>{i > 0 && ', '}{x.mo ? <Link className="font-semibold text-slate-100 hover:underline" to={duongHoSoHocVien(x.id)}>{x.ten}</Link> : <b className="text-slate-100">{x.ten}</b>}</span>)
+                : <b className="tabular-nums text-slate-100">{t('{n} HV', { n: d.n })}</b>} {t('từ {lop} vào lớp từ {tuan}', { lop: d.tuLop.map((l) => l.code).join(', '), tuan: tuanLich(d.tuan, h) })}
+              {k === dai.sapNhan!.dot.length - 1 && !!dai.sapNhan!.phieu && ` · ${t('bàn giao {a}/{b} đã xác nhận', { a: dai.sapNhan!.daXacNhan, b: dai.sapNhan!.phieu })}`}
+            </span>
+          ))}
         </Dai>
       )}
       {/* BAN-GIAO-2: em đã vào lớp ≤ 14 ngày — GV lớp mới đọc bàn giao (mỗi lớp cũ một nút; thường chỉ một). */}
