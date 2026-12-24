@@ -129,7 +129,7 @@
 
 .lx-bang { --lx-c-ky: 66px; --lx-c-nut: 148px; --lx-c-ten: 240px; --lx-c-o: 128px; --lx-c-ph: 256px; }
 @media (max-width: 1340px) {
-  .lx-bang { --lx-c-ky: 50px; --lx-c-nut: 136px; --lx-c-ten: 214px; --lx-c-o: 116px; --lx-c-ph: 216px; } .lx-bang :is(th, td) { padding-inline: 8px; }
+  .lx-bang { --lx-c-ky: 50px; --lx-c-nut: 136px; --lx-c-ten: 214px; --lx-c-o: 116px; --lx-c-ph: 148px; } .lx-rong { display: none; } .lx-bang :is(th, td) { padding-inline: 8px; }
   .lx-doi { grid-template-columns: 260px minmax(0, 1fr); gap: 16px; } .lx-ban { padding: 18px 18px 20px; } .lx-hai { gap: 20px 24px; }
   .lx-diem2 { grid-template-columns: 290px minmax(0, 1fr); gap: 22px; } .lx-so { min-width: 0; padding-inline: 10px; } .lx-nhip-so { gap: 8px 14px; }
   .lx-form3 { grid-template-columns: 1fr 1fr; } .lx-yt-dau { grid-template-columns: 160px minmax(0, 1fr) 70px 104px 134px; gap: 12px; } .lx-yt .lx-form { padding-left: 184px; }
@@ -158,3 +158,4 @@ td > .lx-loi { position: absolute; z-index: 5; margin-top: 4px; padding: 4px 10p
 .lx-sua-lop { width: 100%; } .lx-sua-lop th { height: 36px; font-weight: 500; text-align: left; } .lx-sua-lop thead th { color: var(--text-dim); font-size: 13px; } .lx-sua-lop tbody th { max-width: 190px; padding-right: 12px; } .lx-sua-lop td { padding: 4px 0 4px 8px; }
 .lx-trang :is(.nut, .lx-mo, .lx-o, .lx-tenhv, [role="tab"]):not(:disabled):active { transform: translateY(1px); }
 button.lx-nhac { border: 0; background: none; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-family: inherit; } button.lx-nhac:hover { background: rgb(var(--ok-rgb) / .12); }
+.lx-noi li.co { padding-left: 0; } .lx-noi li.co::before { display: none; } .lx-noi .tich { min-height: 24px; padding: 0; } .lx-noi .tich input { margin-top: 4px; }
