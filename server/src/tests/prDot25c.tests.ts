@@ -2,6 +2,8 @@
  * PHÉP KIỂM ĐỢT 25c (docs/superpowers/specs/2026-12-24-dot-25-sua-cuoi/ke-hoach.md, "Phần 25c"): c1–c3 tin khi việc bị rút lại · c4 giờ hạn · c5 tin giao bài chấm, Báo cáo PH.
  * Tên trong ca là tên giả.
  */
+import fs from 'node:fs';
+
 export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string }) {
   const { check, assert, conn, P, TODAY, addDays } = t;
   console.log('\nĐỢT 25c — Công việc, chuông, tài khoản');
@@ -162,4 +164,38 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     }
     nhu(lech, [], 'lệch');
   });
+
+  /* ------------------------------------------------------------------ c11 Hoàn tác Kết thúc học kèm "Tạo việc" */
+  const thv: any = await import('../students/trangThaiHv.ts');
+  const students: any = await import('../students/students.ts');
+  const { emailThu } = await import('../seed/emailThu.ts');
+  const TVV = get(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active' AND ur.branch_id = ? ORDER BY ur.user_id LIMIT 1`, MB).u as number;
+  const ketThucCoViec = (ten: string) => {
+    const L = lop('MB D25C-H');
+    const sid = intake.commitIntake(P.mbManager, { classId: L, rows: [{ fullName: ten, email: emailThu(), dob: '2010-01-01', target: 6.5 }], taoViec: false }).studentIds[0] as number;
+    chay('UPDATE students SET consultant_user_id = ? WHERE id = ?', TVV, sid);
+    xoaNho(); thv.doiTrangThai(P.mbManager, sid, { status: 'finished', date: TODAY, reason: 'Nghỉ', huyLenh: true, taoViec: true });
+    const cha = get(`SELECT id FROM tasks WHERE tuyen_loai = 'dung_hoc' AND tuyen_khoa = ?`, sid).id as number;
+    const con = all('SELECT id, title, assignee_user_id AS u FROM tasks WHERE parent_task_id = ? ORDER BY id', cha);
+    assert(con.length === 2 && con[0].u === TVV, JSON.stringify(con));
+    const tinViec = () => [cha, ...con.map((c) => c.id)].flatMap((id) => tinCua(`gv:van_hanh:${id}:*`));
+    const lui = () => { xoaNho(); students.hoanTacKetThuc(P.mbManager, sid); };
+    return { cha, con, tinViec, lui };
+  };
+  check('D25c-11a · c11: Hoàn tác Kết thúc học, chưa ai đọc "Việc mới" → thu hết tin, không ai nhận "Dừng hẳn"; việc vẫn Dừng hẳn', thu(() => {
+    const k = ketThucCoViec('Người Thử K');
+    assert(k.tinViec().length === 2, 'trước: hai tin Việc mới, được ' + JSON.stringify(k.tinViec()));
+    k.lui();
+    nhu(k.tinViec(), [], 'tin còn lại');
+    assert([k.cha, ...k.con.map((c) => c.id)].every((id) => get('SELECT progress g FROM tasks WHERE id = ?', id).g === 'stopped'), 'việc phải Dừng hẳn');
+  }));
+  check('D25c-11b · c11: TVV đã đọc "Việc mới" → nhận đúng một tin "Dừng hẳn" của việc mình giữ; người chưa đọc không nhận gì; việc giao lại thì tính người đang giữ', thu(() => {
+    const k = ketThucCoViec('Người Thử L'), [a, b] = k.con;
+    doc(TVV, `gv:van_hanh:${a.id}:giao:*`);
+    k.lui();
+    nhu(k.tinViec(), [`${TVV}: Việc mới · ${a.title} [đã đọc]`, `${TVV}: Dừng hẳn · ${a.title}`], 'tin');
+    const m = tinMan(TVV, `gv:van_hanh:${a.id}:dung:`)[0];
+    assert(m.body === 'Hoàn tác Kết thúc học' && !!duongThongBao(m), `${m.body} | ${duongThongBao(m)}`);
+    assert(!tinCua(`gv:van_hanh:${b.id}:*`).length, 'BPXL chưa đọc');
+  }));
 }
