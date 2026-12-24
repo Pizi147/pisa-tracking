@@ -73,7 +73,8 @@ export function lamTaiCho(it: WorkItem): boolean {
  */
 /* OV-13g: Speaking chấm chéo KHÔNG mở lưới cả tuần — bấm mở danh sách lớp, mỗi lớp "Chấm" → panel nhập điểm S (mockup OV-13 §3b). */
 /* CV-M1 (N109 ⑤): Case cùng mục + lớp + người gộp một dòng dù khác loại việc / kỳ — panel cả dòng chỉ khi mọi việc cùng loại (Kết quả PA: cùng kỳ, Xác nhận PA: không "Chọn PA"); khác thì danh sách HV. */
-export const moCaDong = (it: WorkItem): boolean => !!it.con?.length && !laViecChamCheo(it) && (NHOM_CASE_LO.has(it.group)
+/* Đợt 25d (N409): dòng "n HV" chỉ để nhìn (`gopHien`) — bấm thì xổ từng HV, không panel nhiều HV. */
+export const moCaDong = (it: WorkItem): boolean => !!it.con?.length && !it.gopHien && !laViecChamCheo(it) && (NHOM_CASE_LO.has(it.group)
   /* CV-3b (N106, mockup v30 d4 · d4b · d5c): việc Case gộp nhiều HV — MỌI loại trong cùng mục (Phương án = Thêm PA + Xác nhận PA + Chọn PA; Kết quả PA = kỳ + Mini Test)
      → khung lô (HV trái + thân Case phải), mỗi HV mở đúng phần của việc mình. Thay lưới cùng kỳ (GD-20c) và bung "n HV ˅" (XM-1 CV-1). */
   ? it.con.every((c) => NHOM_CASE_LO.has(c.group) && c.caseId !== null)

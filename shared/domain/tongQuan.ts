@@ -46,7 +46,7 @@ export const nhomCuaViec = (it: { group: string; key?: string; hangMuc?: string 
  * được vẽ thành từng việc dưới tên em (`xepTheoEm`) nên đếm từng việc. Bài Speaking chấm chéo không là việc của ai (T03) → không đếm.
  * MỌI số việc (badge, Công việc, Tổng quan, hồ sơ GV / lớp) đi qua hàm này — cùng số mọi nơi. `canLamNgay` = quá hạn + gần hạn (N148 — badge, chuông, ô "Của tôi").
  */
-export type DongDem = { key: string; studentId: number | null; urgency: string; con?: readonly DongDem[] | null };
+export type DongDem = { key: string; studentId: number | null; urgency: string; con?: readonly DongDem[] | null; /** Đợt 25d: dòng "n HV" chỉ để nhìn. */ gopHien?: true };
 export const dongNhinThay = <T extends DongDem>(ds: readonly T[]): T[] =>
   ds.flatMap((d) => (d.con?.length && !laChaSos(d as { key?: unknown }) && d.con.every((c) => c.studentId !== null && c.studentId === d.con![0].studentId) ? (d.con as T[]) : [d]));   // YT-3: việc chính SOS giữ dòng
 /**
@@ -60,6 +60,7 @@ type DongDemDu = DongDem & { due?: string | null } & Partial<Parameters<typeof k
 export function donViDem<T extends DongDem>(ds: readonly T[]): T[] {
   const nang = (u: string) => (u === 'overdue' ? 0 : u === 'today' ? 1 : 2);
   return ds.flatMap((d) => {
+    if (d.con?.length && d.gopHien) return [...d.con] as T[];   // Đợt 25d (N409): dòng "n HV" chỉ để nhìn — đếm từng việc như khi chưa chung dòng
     if (!d.con?.length || laChaSos(d)) return [d];   // N139: việc chính SOS = MỘT dòng, đếm MỘT (việc con không hiện, không cộng)
     /* N269 ⑤ (chủ SP 18/12): dòng gộp của mục Phương án / Kết quả PA = MỘT — số đầu nhóm = số dòng đang hiện (như N266), không đếm theo việc (CV-M1). */
     if ((d.con as unknown as DongDemDu[]).every((c) => MUC_PA.has(c.group ?? ''))) return [[...d.con].sort((a, b) => nang(a.urgency) - nang(b.urgency) || ((a as DongDemDu).due ?? '9999').localeCompare((b as DongDemDu).due ?? '9999'))[0] as unknown as T];
@@ -266,7 +267,8 @@ export const tenNganViec = (it: { group: string; key: string; nhomChuyenLop?: un
   ?? TEN_NGAN[it.group] ?? (it.group === 'bao_ph_yt' && it.nhomChuyenLop ? t('Trao đổi với PH') : null);
 
 /** Mã mục của một việc (`MUC_CV`) — MỘT nguồn cho mục, nhóm (`tabCuaViec`) và gộp dòng (`khoaGopCua`). */
-export function mucCuaViec(it: { group: string; key: string; kind?: string | null; hangMuc?: string | null; nhomChuyenLop?: unknown; xuLyId?: number }): MaMuc {
+export function mucCuaViec(it: { group: string; key: string; kind?: string | null; hangMuc?: string | null; nhomChuyenLop?: unknown; xuLyId?: number; gopHien?: true; con?: readonly unknown[] | null }): MaMuc {
+  if (it.gopHien && it.con?.length) return mucCuaViec(it.con[0] as typeof it);   // Đợt 25d: dòng "n HV" theo mục của việc trong nó
   /* VH-1b (N62): việc tay nằm trong mục của hạng mục (khoá cũ đổi sang mục mới). */
   if (it.hangMuc && laHangMucCv(it.hangMuc)) return chuanHangMuc(it.hangMuc) as MaMuc;
   if (laViecChamCheo(it)) return 'cham-cheo';
@@ -305,19 +307,20 @@ const KHOANG_HAN = [
 export const cachTuan = (ngay: string, moc: string): number =>
   Math.round((Date.parse(mondayOfDate(ngay.slice(0, 10))) - Date.parse(mondayOfDate(moc.slice(0, 10)))) / (7 * 86_400_000));
 const thuTuMuc = (x: { group: string; key: string }) => MUC_CV.findIndex(([m]) => m === mucCuaViec(x));
+/** Khoảng hạn (`KHOANG_HAN`) của một dòng — mục ở "Mọi việc" và khoá chung dòng (`gopDeHien`). */
+export const khoangHan = (x: { key: string; urgency: string; due?: string | null }, homNay: string): string => {
+  if (x.urgency === 'overdue' || theoDoiQuaHan(x, homNay)) return 'han-qua';
+  if (!x.due) return 'han-khong';
+  if (x.due.slice(0, 10) <= homNay) return 'han-hom-nay';
+  const n = cachTuan(x.due, homNay);
+  return n === 0 ? 'han-tuan-nay' : n === 1 ? 'han-tuan-sau' : 'han-sau';
+};
 /** N337: chia dòng theo HẠN (cạnh `chiaMucTab` chia theo loại); trong khoảng theo `soSanhDongViec`. Hạn đã qua mà máy chủ không tính quá hạn → Hôm nay (không mất dòng). */
 export function chiaMucHan<T extends ViecGom & { key: string; urgency: string; due?: string | null }>(dong: readonly T[], homNay: string): MucTab<T>[] {
-  const khoang = (x: T): string => {
-    if (x.urgency === 'overdue' || theoDoiQuaHan(x, homNay)) return 'han-qua';
-    if (!x.due) return 'han-khong';
-    if (x.due.slice(0, 10) <= homNay) return 'han-hom-nay';
-    const n = cachTuan(x.due, homNay);
-    return n === 0 ? 'han-tuan-nay' : n === 1 ? 'han-tuan-sau' : 'han-sau';
-  };
   /* Đợt 16 (N374): cùng hạn, cùng lớp thì cùng loại việc đứng liền nhau — "Việc tiếp ›" đi hết HV của một loại mới sang loại khác. */
   const xep = (a: T, b: T) => soSanhHanLop(a, b) || ((a as { classCode?: string | null }).classCode ? thuTuMuc(a) - thuTuMuc(b) : 0) || soSanhDongViec(a, b);
   return KHOANG_HAN.map(([key, label]) => {
-    const items = dong.filter((x) => khoang(x) === key).sort(xep);
+    const items = dong.filter((x) => khoangHan(x, homNay) === key).sort(xep);
     return { key, label, items, quaHan: key === 'han-qua' ? items.length : 0 };
   }).filter((m) => m.items.length > 0);
 }
