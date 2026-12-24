@@ -56,9 +56,8 @@ Fable 5.2 đóng Head xếp 1 > 2 > 3, đóng TVV xếp 2 > 1 > 3. Nhận từ T
 | Tiến độ, Ý thức, Tình hình, Báo cáo PH, Cuối khoá, Tổng kết | có, tab riêng khi cần viết nhiều |
 | ⋯ dòng HV, chọn nhiều | có; chọn nhiều cho Leader, TVV, CX |
 | Báo cáo: chỉ tiếng Anh, PDF từng HV | **chưa vẽ**; giữ nút như web |
-| Xoá lớp | **bỏ** ở đây, để ở Học viên & Lớp: hiếm và nguy hiểm |
 | Vi phạm theo HV | gộp: việc chưa xong ở Đang chờ, đủ danh sách khi mở HV và ở tab Ý thức |
-| Lộ trình FT, Đề xuất sửa | **bỏ**: mở Hồ sơ HV, một bấm |
+| Lộ trình FT, Đề xuất sửa, Xoá lớp | **bỏ**: hai việc đầu ở Hồ sơ HV, xoá lớp ở Học viên & Lớp vì hiếm và nguy hiểm |
 
 ## Đổi luật (gắn nhãn trên màn)
 
