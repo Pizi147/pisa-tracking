@@ -19,6 +19,7 @@
 .ds-a-nhom th .phu { white-space: nowrap; }
 .ds-a-mui { display: grid; place-items: center; width: 28px; height: 28px; margin: 0 -2px 0 -4px; border-radius: 4px; color: var(--text-dim); }
 .ds-a-mui:hover { background: var(--phu-re); color: var(--text); }
+.ds-a-mui:active { transform: translateY(1px); }
 .ds-a-them td { text-align: center; }
 .ds-a-cham { flex: none; width: 8px; height: 8px; border-radius: 50%; }
 .ds-a-cham.gap { background: rgb(var(--bad-rgb)); }
