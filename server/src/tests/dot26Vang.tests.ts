@@ -438,6 +438,26 @@ export async function runDot26VangTests(t: YThucTestKit) {
     tuChoi('writing', 'vừa có điểm');
   }));
 
+  check('D26-4f · môn đã vắng rồi bị Huỷ điểm: Bỏ vắng → Hoàn tác trả lại "Đã huỷ" — nguyên dòng lịch, dòng điểm, lượt và ô lưới; môn vừa bị huỷ sau lần gỡ thì từ chối', () => thu(() => {
+    const b = baiThuong();
+    const dong = (sql: string, ...x: any[]) => { const { updated_at, no_show_at, ...con } = one(sql, ...x); return con; };   // hai mốc giờ là của lần ghi, không phải trạng thái
+    const het = (s: string) => JSON.stringify([
+      dong('SELECT * FROM attempt_skills WHERE attempt_id = ? AND skill = ?', b.aid, s),
+      dong('SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = ?', b.aid, s),
+      dong('SELECT * FROM assessment_attempts WHERE id = ?', b.aid), oThuong(QL, b.aid, s, BU)]);
+    vang(QL, b.aid, 'listening', TRONG);
+    absence.huyDiemKn(QL, b.aid, 'listening', true, null, BU);
+    assert(ky(b.aid, 'listening').sit_status === 'cancelled' && ky(b.aid, 'listening').huy_vang === 2 && oThuong(QL, b.aid, 'listening', BU).sitStatus === 'cancelled', 'dựng ca: đã huỷ, dấu "-" còn');
+    const truoc = het('listening');
+    assert(boVang(QL, b.aid, 'listening', BU).moved && ky(b.aid, 'listening').sit_status === 'scheduled', 'bỏ vắng: môn mở lại');
+    traLai(QL, b.aid, 'listening', BU);
+    assert(het('listening') === truoc, `sau Hoàn tác\n${het('listening')}\n≠ trước\n${truoc}`);
+    vang(QL, b.aid, 'reading', TRONG); boVang(QL, b.aid, 'reading', BU);
+    absence.huyDiemKn(QL, b.aid, 'reading', true, null, BU);
+    const huy = het('reading');
+    assert(loiCua(() => traLai(QL, b.aid, 'reading', BU)) !== '' && het('reading') === huy, 'môn vừa bị huỷ sau lần gỡ: không mở lại');
+  }));
+
   check('D26-4e · Mock: nhận xét gửi ngay sau "-" được giữ — lần 1 dời, lần 2 huỷ, cả khi mọi kỹ năng đã huỷ; "-" không bị gỡ', () => thu(() => {
     const a = luotSach();
     const nx = (s: string) => one('SELECT comment c, no_show_period_id p FROM assessment_scores WHERE attempt_id = ? AND skill = ?', a, s);

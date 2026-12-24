@@ -1,6 +1,6 @@
 # Bàn giao Đợt 26: ghi vắng bằng dấu "-" (N410)
 
-Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `3329e84ff` (có Đợt 25a, 25c). Sáu việc của `ke-hoach.md` xong mã và phép kiểm. `npm run check` đầy đủ trên `8575f7f85`: EXIT 0, 9.032 phép máy chủ, 98 phép tốc độ, 5 phép SQLD đều đạt. Không migrate, không đổi luật dời / huỷ, không đổi quyền, không thêm chuông, không chạm DB thật. Dữ liệu thử là dữ liệu giả tự nạp.
+Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `3329e84ff` (có Đợt 25a, 25c). Sáu việc của `ke-hoach.md` xong mã và phép kiểm. `npm run check` đầy đủ trên `8575f7f85`: EXIT 0, 9.032 phép máy chủ, 98 phép tốc độ, 5 phép SQLD đều đạt. Sau đó mới sửa một lỗi PTA rà (dưới), chỉ chạy phép kiểm của đợt; check đầy đủ chạy lại khi gộp main lần cuối. Không migrate, không đổi luật dời / huỷ, không đổi quyền, không thêm chuông, không chạm DB thật. Dữ liệu thử là dữ liệu giả tự nạp.
 
 Đang chờ: nhánh `giao-dien-dong-bo` vào main, rồi gộp main lần nữa, chạy lại `npm run check`, chụp ảnh (`ke-hoach.md`, mục "Xong là gì"), chuyển PR sang sẵn sàng duyệt.
 
@@ -11,7 +11,7 @@ Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `3329e84ff` (có Đợt 2
 | 1 · Nói trước kết quả | `f013609e9` | Luật thuần `shared/domain/vang.ts`; máy chủ gắn `vangRa` vào ô nhập được mà chưa có điểm (Nhập điểm, Mock, Kế hoạch Test) | D26-1a…1e |
 | 2 · Ô điểm lớp thường | `ca3266b16` | Tuần mới: ô trống + "vắng W2 SEP". Tuần cũ: "-" + "→ W3 SEP". Xoá trống ở tuần mới không gỡ vắng. Nút nổi "Vắng → …" dưới ô đang có con trỏ | D26-2a…2c |
 | 3 · Mock | `86fa6917b` | Nút "Vắng → …" trong hộp nhập điểm; ⋯ "Bỏ vắng, về …" ở cả tuần thi bù | D26-3a, 3b, 4e |
-| 4 · ⋯ và Kết quả lớp thường | `0c2f82d3d` | "Bỏ vắng, về …" có Hoàn tác; "Vắng → …" mở hộp nhỏ tại ô; cột bảng nửa màn | D26-4a…4d |
+| 4 · ⋯ và Kết quả lớp thường | `0c2f82d3d` | "Bỏ vắng, về …" có Hoàn tác; "Vắng → …" mở hộp nhỏ tại ô; cột bảng nửa màn | D26-4a…4d, 4f |
 | 5 · Hộp kỹ năng của Admin | `14fa9af77` | Vắng mở hộp nhỏ ngay dưới nút, dòng đầu nói kết quả; dưới chip tuần có "vắng W…" | D26-5a…5c |
 | 6 · Số "Vắng" lớp thường | `5a5dbac66` | Hàng lớp thường có "Vắng · n HV", bằng đúng số hàng khi bấm lọc | D26-6a, 6b; LTQ-5 |
 
@@ -22,6 +22,10 @@ Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `3329e84ff` (có Đợt 2
 - Hộp Mock: bấm "Vắng → …" khi đang gõ nhận xét thì mất nhận xét. Nay gửi kèm (D26-3a, 4e).
 - Hộp kỹ năng: bấm ngoài khi hộp vắng nhỏ đang có Lý do thì cả hộp đóng, mất chữ. Nay hộp ở lại (D26-5c).
 - Nút trong hộp Mock không tới được bằng Tab. Nay tới được.
+
+**PTA rà và thử trên bản chép (24/12):** một lỗi, đã sửa.
+- Lớp thường, môn đã vắng rồi bị Huỷ điểm: "Bỏ vắng" mở lại môn (như trước), nhưng Hoàn tác không trả lại "Đã huỷ", bài lại thành việc phải chấm. Nay Hoàn tác trả đúng dòng lịch, dòng điểm, lượt và chip như trước khi gỡ (D26-4f, đỏ trước rồi xanh). Trạng thái cũ nằm trong nhật ký của lần gỡ, không thêm câu SQL ở đường đọc lưới.
+- Cùng chỗ đó: môn vừa bị người khác huỷ sau lần gỡ thì Hoàn tác bị từ chối, không âm thầm mở lại môn (D26-4f).
 
 ## Làm khác kế hoạch
 
@@ -67,6 +71,7 @@ Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `3329e84ff` (có Đợt 2
 - Kế hoạch Test xét quyền ở mức lớp, nên GV bộ môn không có `vangRa` ở đó. Ở Nhập điểm thì có.
 - Hoàn tác "Bỏ vắng": tin "vắng lần 2" của GVCN gửi lại đúng khoá cũ, không phải chuông mới.
 - Gỡ "Không dự thi" không có Hoàn tác riêng.
+- Hoàn tác "Bỏ vắng" ở môn đã huỷ: chip về "Đã huỷ", nhưng câu báo vẫn là câu ghi vắng thường ("dời sang …").
 - Cột Kết quả nửa màn trống khi chưa đủ điểm (N98), như cũ.
 - Nút Vắng của kỹ năng ở tuần chưa tới vẫn mờ, như cũ.
 - Bản impeccable trong plugin `thiet-ke` xuống dòng kiểu Windows nên `sh` không chạy. Đã chạy bằng bản có sẵn trong repo (`.claude/skills/impeccable`).
@@ -90,6 +95,6 @@ Nhánh `claude/dot-26-ghi-vang`, đã gộp main tới `3329e84ff` (có Đợt 2
 **Quản lý, BPXL**
 9. Kế hoạch Test, Lớp thường: số "Vắng" ở hàng lớp và ở dải số bằng số hàng bấm ra.
 
-## Cần thử trên bản chép (K22, PTA)
+## Đã thử trên bản chép (K22, PTA làm 24/12)
 
-Phiên cloud không có bản chép. Trên `mig.sqlite` chép ra scratchpad: 34 ô đang hiện sẵn "-" ở tuần mới phải thành ô trống kèm "vắng …"; bỏ vắng rồi Hoàn tác trên ba ô thật, so dấu, tuần môn, nguồn lịch trước và sau.
+Phiên cloud không có bản chép nên PTA thử và báo lại: 38 ô vắng thành ô trống kèm "vắng W…", 75 ô không dự thi vẫn "-", Hoàn tác "Bỏ vắng" 5 ô về đúng, người khác Hoàn tác bị từ chối. Lỗi môn đã huỷ (mục "PTA rà") tìm ra ở lượt này; bản sửa chưa thử lại trên bản chép.
