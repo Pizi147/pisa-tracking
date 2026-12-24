@@ -34,3 +34,17 @@
 | D4 Lớp nào có chuyện | tự đọc 27 dòng, ba trang | 2 | 0 | 0 | Chỉ có số SOS và thiếu GV |
 | D5 Gán GV | Phân công GV › Thiếu GV › ô › GV › Lưu › xác nhận | ~6 | 0 | 0 | |
 | D6 Mở lớp rồi quay lại | mã lớp › ‹ Học viên & Lớp | 2 | 0 | 2 | Giữ bộ lọc và chỗ cuộn; lớp đang mở có thể bị gập lại |
+
+## Hai người chấm màn web hiện nay (mốc để so)
+
+Màn tĩnh tên giả `pa=hien-trang`, nên "ít bấm" và "sang em kế" chỉ tham khảo.
+
+| Người thử (model) | Việc nào trước | Ít bấm | Dễ đọc | Sang em kế | Tin số liệu |
+|---|---|---|---|---|---|
+| GVCN bận (Sonnet) | 6 | 8 | 6 | 4 | 4 |
+| TVV gọi 15 PH (Haiku) | 4 | 7 | 6 | 3 | 6 |
+
+- 5 giây: cả hai dừng mắt ở "SOS 3 · 1" rồi tự dò bảng ra Mạc Gia Hân. TVV không biết em nào của mình.
+- GVCN: tab Phân tích ghi Reading MT5 11/14, bảng điểm có 5 em dưới kỳ vọng trên 19. Đây là luật nay (chỉ đếm em đủ Overall; Overall đạt thì mọi kỹ năng tính đạt), nhưng chỉ ghi trong dấu ⓘ nên người xem tưởng số sai.
+- Không hiểu: "Thiếu 1", "SOS 1 tạm", "3/4 kỹ năng", "57 % 8/14" khi lớp 19 em.
+- Nên giữ: ✓ ✗ tô màu từng điểm, chip SOS kèm kỹ năng hụt, ngày thi ngay trong bảng.
