@@ -902,7 +902,7 @@ function thiHanhMotNhom(g: { lop_nguon_id: number; tuan_bat_dau: string; boi_can
         ${sids ? `AND l.student_id IN (SELECT value FROM json_each(?))` : ''}`,
   ).all(g.lop_nguon_id, g.tuan_bat_dau, g.boi_canh, homNay, ...(sids ? [JSON.stringify(sids)] : [])) as any[];
   const mat = ds.filter((l) => !l.enr_id && !l.tam_dung), giu = ds.filter((l) => !l.enr_id && l.tam_dung), con = ds.filter((l) => l.enr_id);
-  if (mat.length) huyHeThong(mat, 'HV không còn học lớp nguồn lúc thi hành');   // Q8
+  if (mat.length) huyHeThong(mat, 'HV không còn học lớp nguồn lúc thi hành', homNay);   // Q8
   if (giu.length) conn.prepare(`UPDATE lenh_chuyen_lop SET thu_ngay = ? WHERE id IN (${inHang(giu.map((l) => l.id))})`).run(homNay, ...giu.map((l) => l.id));
   if (!con.length) return { mat, giu, con, loiDong: [] };
   danhDau(con.map((l) => l.id as number), nowIso());
@@ -959,11 +959,16 @@ export function quetLenhDenHan(homNay = demoToday()): void {
 
 const inHang = (ids: readonly number[]) => ids.map(() => '?').join(',');
 
-function huyHeThong(mat: any[], lyDo: string) {
-  const ids = mat.map((l) => l.id as number);
+/** Máy huỷ (mọi `mat` cùng một lớp nguồn). N405 ③: tin "Sắp nhận" ở lớp đến đếm lại, ai đã đọc nhận "không chuyển tới nữa" — như khi có người bấm huỷ (`huyLenh`). */
+function huyHeThong(mat: any[], lyDo: string, homNay: string) {
+  const ids = mat.map((l) => l.id as number), lopNguon = mat[0].lop_nguon_id as number;
   db().prepare(`UPDATE lenh_chuyen_lop SET trang_thai = 'huy', huy_luc = ?, ly_do_huy = ?, sua_luc = ? WHERE trang_thai = 'cho' AND id IN (${inHang(ids)})`)
     .run(nowIso(), lyDo, nowIso(), ...ids);
   dongBoLienPhongLenh(ids, null);   // LPB-0
+  const di = mat.filter((l) => l.lop_dich_id).map((l) => ({ lop: l.lop_dich_id, lenh: l.id, sid: l.student_id }));
+  if (!di.length) return;
+  const { code, cn } = db().prepare('SELECT code, branch_id AS cn FROM classes WHERE id = ?').get(lopNguon) as { code: string; cn: number };
+  demLaiSapNhan(vaiHeThong([cn], []), { id: lopNguon, code }, di, homNay);
 }
 
 /** Đánh dấu TRƯỚC khi chuyển; `AND trang_thai = 'cho'` để lượt song song không đánh dấu lần hai. */

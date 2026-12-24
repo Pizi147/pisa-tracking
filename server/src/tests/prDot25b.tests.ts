@@ -389,4 +389,56 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
     luu(X, { speaking: A }, false, t2.hl);
     bang(tinSap(A), [], 'không đổi người thì không tin');
   }));
+
+  /* ------------------------------------------------------------------ b4 + b11 · dòng việc của BPXL */
+  console.log('\nĐỢT 25b — b4, b11: dòng Đổi GV đếm HV, tìm tên HV ra dòng Chuyển lớp');
+  const { khopTimViec }: any = await import('../../../shared/domain/index.ts');
+  const { boDau }: any = await import('../../../shared/huongDan/kieu.ts');
+  const dongCn = (id: number) => { xoaNho(); const u = get('SELECT COALESCE(phu_trach_id, nguoi_luat) u FROM viec_nhan_tin WHERE id = ?', id).u; return mw.myWork(loadPrincipal(u), {}).items.find((x: any) => x.key === `nhan_tin:${id}`); };
+  const tenHv = (sid: number) => get('SELECT full_name n FROM students WHERE id = ?', sid).n as string;
+  check('D25b-4 · đổi 2 ô ở lớp 3 HV: dòng Đổi GV ghi 3 HV (không phải số ô); lớp hết HV vẫn còn dòng', () => thu(() => {
+    const { B, X, hv } = dung(); hvMoi(X); hvMoi(X);
+    luu(X, { listening: B, reading: B }, true);
+    const v = viecNt(X)[0];
+    bang([dongNt(v.id).length, dongCn(v.id)?.count], [2, 3], 'hai ô, ba HV');
+    chay('UPDATE students SET archived_at = ? WHERE id = ?', TODAY, hv);
+    bang(dongCn(v.id)?.count, 2, 'HV Lưu trữ không đếm');
+    chay(`UPDATE enrollments SET status = 'completed', ended_at = ? WHERE class_id = ?`, TODAY, X);
+    bang(dongCn(v.id)?.count, 0, 'lớp hết HV: việc vẫn mở thì dòng vẫn còn');
+  }));
+  check('D25b-11 · gõ tên HV ở Công việc ra dòng Chuyển lớp của lớp đến; HV đã huỷ quyết định hoặc Lưu trữ thì không', () => thu(() => {
+    const { X, hv } = dung(), Y = dung('MB D25B-Y').X, h2 = hvMoi(X), h3 = hvMoi(X), sau = tuanSau(1).ngay;
+    const l = [hv, h2, h3].map((h) => chuyen(h, X, Y, sau));
+    const id = get(`SELECT id FROM viec_nhan_tin WHERE class_id = ? AND loai != 'doi_gv' AND trang_thai = 'mo'`, Y).id as number;
+    const ra = () => { const d = dongCn(id); return [hv, h2, h3].map((h) => !!d && khopTimViec(d, boDau(tenHv(h)).toLowerCase())); };
+    bang([ra(), dongCn(id).count, dongCn(id).contextLabel], [[true, true, true], 3, `Chuyển lớp · vào ${maT(sau)}`], 'ba HV');
+    xoaNho(); lenh.huyLenh(QL, l[1]);
+    chay('UPDATE students SET archived_at = ? WHERE id = ?', TODAY, h3);
+    bang(ra(), [true, false, false], 'huỷ, Lưu trữ');
+  }));
+
+  /* ------------------------------------------------------------------ b13 · máy tự huỷ quyết định */
+  console.log('\nĐỢT 25b — b13: HV đã rời lớp cũ, máy tự huỷ quyết định chuyển lớp');
+  check('D25b-13 · máy tự huỷ: GV lớp đến nhận y như khi có người bấm huỷ (đã đọc: tin không chuyển tới nữa; chưa đọc: số giảm); không còn ai thì gỡ', () => {
+    /** `may` = máy tự huỷ khi tới tuần; ngược lại người ra lệnh bấm huỷ. Trả tin GVCN (đã đọc) và GV khác (chưa đọc) của lớp đến. */
+    const chayThu = (may: boolean, caHai: boolean) => thu(() => {
+      const { X, hv } = dung(), y = dung('MB D25B-Y'), h2 = hvMoi(X), sau = tuanSau(1).ngay;
+      const l = [hv, h2].map((h) => chuyen(h, X, y.X, sau));
+      chay(`UPDATE notifications SET read_at = ? WHERE user_id = ? AND dedup_key GLOB 'sap_nhan:*'`, NOW, y.A);
+      const di = caHai ? [0, 1] : [0];
+      if (may) {
+        for (const i of di) chay(`UPDATE enrollments SET status = 'completed', ended_at = ? WHERE student_id = ? AND status = 'active'`, TODAY, [hv, h2][i]);
+        if (!caHai) chay(`UPDATE lenh_chuyen_lop SET tuan_bat_dau = ? WHERE id = ?`, addDays(sau, 7), l[1]);   // HV kia chưa tới tuần
+        xoaNho(); bang(lenh.thiHanhLenhDenHan(sau).huy, di.length, 'máy huỷ');
+      } else for (const i of di) { xoaNho(); lenh.huyLenh(QL, l[i]); }
+      xoaNho();
+      const tin = (u: number) => all(`SELECT title, read_at IS NOT NULL d FROM notifications WHERE user_id = ? AND (dedup_key GLOB 'sap_nhan:*' OR dedup_key GLOB 'khong-toi:*') ORDER BY title`, u).map((r) => [r.title.replace(/HV \d+/, 'HV'), r.d]);
+      return [tin(y.A), tin(y.C)];
+    });
+    for (const caHai of [false, true]) {
+      const nguoiHuy = chayThu(false, caHai);
+      assert(nguoiHuy[0].some((x: any) => /không chuyển tới/.test(x[0])), `tiền đề: ${JSON.stringify(nguoiHuy)}`);
+      bang(chayThu(true, caHai), nguoiHuy, caHai ? 'huỷ cả hai' : 'huỷ một');
+    }
+  });
 }
