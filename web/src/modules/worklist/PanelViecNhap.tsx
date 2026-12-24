@@ -17,15 +17,15 @@ import { TepCho, loiChonTep, taiTepCho, type TepChoMuc } from '../../ui/TepCho.t
 import { IconCanhBao, IconKhan, IconMoRong } from '../../ui/BieuTuong.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { HANG_MUC_CV, HOP_DON_VI_BAT, NHOM_VIEC_LABEL, TRAN_CHU_DAI, addDaysIso, moiKhoaGui, nhomCuaMucCv, type NguoiChon, type NhomViec as NhomCv } from '@shared/domain/index.ts';
+import { HOP_DON_VI_BAT, TRAN_CHU_DAI, addDaysIso, moiKhoaGui, type NguoiChon } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
 import { NganViecVanHanh, THU_DU, THU_NGAN, useTimNguoi } from './MgmtTasksPage.tsx';
-import { tenHangMuc, type NhomViec } from './NhomViec.tsx';
+import { ChipHangMuc, type Noi, type NhomViec } from './NhomViec.tsx';
 
 /**
  * N226 (mockup v39 `viec-tay.html` a0–a5 · 01-thiet-ke 6.1–6.3): "+ Giao việc" = PANEL VIỆC ở trạng thái NHÁP — cùng khối, cùng thứ tự với panel đã giao
- * (tên · Phụ trách · Theo dõi · Hạn · Khẩn · Hạng mục · Loại việc · Mô tả 📎 · Liên quan · Lặp lại · Việc con). Giao việc = MỘT `POST /mgmt-tasks` (việc con đi
+ * (tên · Phụ trách · Theo dõi · Hạn · Khẩn · Hạng mục · Mô tả 📎 · Liên quan · Lặp lại · Việc con). Giao việc = MỘT `POST /mgmt-tasks` (việc con đi
  * cùng `viecCon`, một giao dịch) → panel chuyển sang đã giao TẠI CHỖ (`NganViecVanHanh`, đọc bản máy chủ vừa trả — không GET thêm).
  * Mở panel: 0 request (ô người / HV / lớp / Hạng mục chỉ gọi khi gõ / mở).
  */
@@ -80,7 +80,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   const lapMoi = (): LapNhap => ({ kieu: 'khong', thu: [thuIso(homNay)], ngay: String(Number(homNay.slice(8, 10))) });
   const [v, setV] = useState<Nhap>(() => ({ ten: '', nguoi: null, han: '', gio: null, theo: [], khan: false, moTa: '', lq: [], lap: lapMoi() }));
   const sua = (x: Partial<Nhap>) => setV((c) => ({ ...c, ...x }));
-  /* L-VT4: không chọn Hạng mục → Vận hành (null); không chọn Loại việc → Khác (null). Mở từ báo cáo kỳ họp: nhóm đã biết (đọc nhóm một lần). */
+  /* N427: không chọn → Vận hành › Khác (null). Mở từ báo cáo kỳ họp: nhóm đã biết (đọc nhóm một lần). */
   const [noi, setNoi] = useState<Noi | null>(null);
   const nhomSan = useApi<{ rows: NhomViec[] }>(defaultGroup && !noi ? '/mgmt-tasks/nhom' : null, [defaultGroup, !noi]);
   const gSan = defaultGroup ? nhomSan.data?.rows.find((x) => String(x.id) === defaultGroup || x.khoa === defaultGroup) : null;
@@ -308,54 +308,6 @@ function ONutNguoi({ chu, anh, trong, sai, nhan, children }: { chu: string | nul
         </NoiTren>
       )}
     </>
-  );
-}
-
-type Noi = { hangMuc: string | null; groupId: number | null; tenLoai: string | null };
-/** Thứ tự nhóm trong hộp Hạng mục (mockup v39 `HM`): Vận hành trước, rồi Ý thức · Hồ sơ · Chấm bài · Case. */
-const NHOM_HM: NhomCv[] = ['van-hanh', 'y-thuc', 'ho-so', 'cham-diem', 'case-hoc-thuat'];
-
-/** Chip "Hạng mục · Loại việc" (01-thiet-ke 6.5): bấm → hộp hai cột (Hạng mục │ Loại việc của hạng mục). Nhóm chỉ đọc khi mở hộp (một GET). */
-function ChipHangMuc({ noi, onDoi }: { noi: Noi; onDoi: (v: Noi) => void }) {
-  const [mo, setMo] = useState(false);
-  const [hm, setHm] = useState<string | null>(noi.hangMuc);
-  const goc = useRef<HTMLDivElement>(null);
-  const nut = useRef<HTMLButtonElement>(null);
-  useBamNgoai(mo, () => setMo(false), goc);
-  const dong = () => { setMo(false); nut.current?.focus(); };   // trả focus về chip
-  const nhom = useApi<{ rows: NhomViec[] }>(mo ? '/mgmt-tasks/nhom' : null, [mo]);
-  const tenHm = (k: string | null) => (k ? tenHangMuc(k) : t('Vận hành'));
-  const loai = (nhom.data?.rows ?? []).filter((g) => !g.an && (g.hangMuc ?? null) === hm);
-  const chon = (groupId: number | null, tenLoai: string | null) => { onDoi({ hangMuc: hm, groupId, tenLoai }); dong(); };
-  const muc = (on: boolean, nhan: string, onClick: () => void, k?: string) => (
-    <button key={k ?? nhan} type="button" aria-pressed={on} className="vt-noi-muc" onClick={onClick}><span className="truncate">{nhan}</span>{on && <span aria-hidden>✓</span>}</button>
-  );
-  return (
-    <div ref={goc} className="vt-hm relative" onKeyDownCapture={(e) => { if (e.key === 'Escape' && mo) { e.stopPropagation(); dong(); } }}>
-      <button ref={nut} type="button" className="vt-chip" aria-haspopup="dialog" aria-expanded={mo} title={t('Hạng mục · Loại việc')} onClick={() => { setHm(noi.hangMuc); setMo(!mo); }}>
-        <span className="sr-only">{t('Hạng mục · Loại việc')}: </span><b>{tenHm(noi.hangMuc)}</b><span aria-hidden className="vt-cham">·</span>{noi.tenLoai ? dich(noi.tenLoai) : t('Khác')}<span aria-hidden className="vt-mui">▾</span>
-      </button>
-      {mo && (
-        <div role="dialog" aria-label={t('Đổi Hạng mục · Loại việc')} className="vt-noi-hm">
-          <div className="vt-cot"><span className="vt-noi-dau">{t('Hạng mục')}</span>
-            <div className="vt-cuon">
-              {NHOM_HM.map((n) => (
-                <div key={n} role="group" aria-label={NHOM_VIEC_LABEL[n]} className="grid">
-                  <span className="vt-noi-nhom">{NHOM_VIEC_LABEL[n]}</span>
-                  {[...(n === 'van-hanh' ? [null] : []), ...HANG_MUC_CV.filter(([k]) => nhomCuaMucCv(k) === n).map(([k]) => k)].map((k) => muc(hm === k, tenHm(k), () => setHm(k), k ?? 'vh'))}
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="vt-cot"><span className="vt-noi-dau">{t('Loại việc · {x}', { x: tenHm(hm) })}</span>
-            {nhom.loading && !nhom.data ? <span className="px-2.5 py-2 text-[13px] text-dim">{t('Đang tải…')}</span>
-              : nhom.error ? <button type="button" className="link px-2.5 py-2 text-left text-[13px]" onClick={nhom.reload}>{t('Chưa tải được — thử lại')}</button>
-              : <>{loai.map((g) => muc(noi.groupId === g.id && noi.hangMuc === hm, dich(g.ten), () => chon(g.id, g.ten), String(g.id)))}
-                {muc(noi.groupId === null && noi.hangMuc === hm, t('Khác'), () => chon(null, null))}</>}
-          </div>
-        </div>
-      )}
-    </div>
   );
 }
 

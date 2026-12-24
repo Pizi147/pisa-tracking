@@ -1,4 +1,4 @@
-/** VH-1b (N62, chủ SP 21/11) — giao việc tay vào hạng mục + Mô tả: câu báo của máy chủ. Khoá = chữ Việt. */
+/** VH-1b (N62, chủ SP 21/11) + N427 (chủ SP 24/12) — hạng mục của việc tay: câu báo của máy chủ, hộp chọn, tab Quản trị › Hạng mục; Mô tả việc. Khoá = chữ Việt. */
 export const EN_HANG_MUC = {
   'Hạng mục không hợp lệ — chọn một mục của Công việc hoặc để trống.': 'Invalid category — pick a Work section or leave it empty.',
   'Lớp không hợp lệ.': 'Invalid class.',
@@ -16,4 +16,19 @@ export const EN_HANG_MUC = {
   'Đổi tên việc': 'Rename task',
   'Chỉ việc Vận hành có hạng mục / lớp / học viên liên quan.': 'Only operations tasks have a category / related class / students.',
   'Thiếu mô tả mới (gửi chuỗi rỗng để bỏ).': 'Missing the new description (send an empty string to remove it).',
+  /* N427 — máy chủ. */
+  'Chỉ Head, Quản trị hoặc CX của chi nhánh thêm được hạng mục.': 'Only Head, Admin or CX of the branch can add categories.',
+  'Hạng mục dùng chung chỉ người có quyền toàn hệ thống thêm được — chọn chi nhánh.': 'Shared categories need system-wide access — choose a branch.',
+  'Hạng mục khởi đầu chỉ Quản trị sửa được.': 'Only Admin can edit the starting categories.',
+  'Chỉ Head, Quản trị hoặc CX của chi nhánh sửa được hạng mục này.': 'Only Head, Admin or CX of the branch can edit this category.',
+  'Hạng mục dùng chung chỉ người có quyền toàn hệ thống sửa được.': 'Shared categories can only be edited with system-wide access.',
+  'Hạng mục vừa được người khác sửa — mở lại để xem.': 'Someone just edited this category — reopen to see it.',
+  'Hạng mục phải có tên.': 'The category needs a name.',
+  'Đã có hạng mục cùng tên.': 'A category with this name already exists.',
+  'Không tìm thấy hạng mục.': 'Category not found.',
+  'Hạng mục không hợp lệ.': 'Invalid category.',
+  'Mục này không thuộc hạng mục đã chọn — chọn lại.': 'This item is not in the chosen category — pick again.',
+  'Hạng mục này đã ẩn — chọn hạng mục khác hoặc hiện lại.': 'This category is hidden — choose another one or show it again.',
+  'Hạng mục thuộc chi nhánh khác — chọn hạng mục của chi nhánh việc hoặc hạng mục dùng chung.': "The category belongs to another branch — choose one of the task's branch or a shared one.",
+  'Việc máy tự sinh không đổi hạng mục.': 'System-generated tasks keep their category.',
 };

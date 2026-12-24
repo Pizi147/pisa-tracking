@@ -1,71 +1,61 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { api } from '../../lib/api.ts';
+import { useSession } from '../../lib/session.tsx';
+import { useApi } from '../../lib/useApi.ts';
+import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { NUT_DONG } from '../../ui/KhungPanel.tsx';
-import { ChonNguoi, type NguoiTrongDs } from '../../ui/PeoplePicker.tsx';
 import { useToast } from '../../ui/Toast.tsx';
-import { HANG_MUC_CV, chuanHangMuc } from '@shared/domain/index.ts';
+import { chuanHangMuc, lonCuaHangMuc, mucNhoCua, NHOM_VIEC_LABEL, tenNoiNho, type NhomViec as NhomCv } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
-/** VH-1: nhóm tự đặt của bảng Vận hành (`task_groups`). `n` = số việc (sau lọc) — chỉ có khi đọc từ `/mgmt-tasks`. */
+/** Mục tự thêm (`task_groups`). `n` = số việc (sau lọc) — chỉ có khi đọc từ `/mgmt-tasks`. */
 export type NhomViec = { id: number; ten: string; thuTu: number; an: boolean; branchId: number | null; khoa: string | null; coTheSua: boolean; n?: number;
-  /** N226: hạng mục chứa loại việc này (null = Vận hành). */ hangMuc?: string | null };
+  /** `hang_muc` lưu ở việc thuộc mục này (null = Vận hành). */ hangMuc: string | null; /** Tên chi nhánh của mục riêng chi nhánh. */ tenCn: string | null };
 
-/** Nơi một việc tay nằm (N62): nhóm tự đặt (`groupId`) HOẶC hạng mục chính thống (`hangMuc`); cả hai null = "Không phân loại". */
-export type NoiViec = { groupId: number | null; hangMuc: string | null };
-export const KHONG_PHAN_LOAI: NoiViec = { groupId: null, hangMuc: null };
+/** Chỗ một việc tay nằm (N427): `hangMuc` + `groupId` (mục tự thêm) — gửi CẢ hai; cả hai null = Vận hành › Khác. */
+export type Noi = { hangMuc: string | null; groupId: number | null; tenLoai: string | null };
+/** Thứ tự năm hạng mục lớn (mockup v69): hộp chọn và Quản trị. */
+export const NHOM_HM: readonly NhomCv[] = ['van-hanh', 'y-thuc', 'ho-so', 'cham-diem', 'case-hoc-thuat'];
 
-export const tenHangMuc = (k: string) => { const m = HANG_MUC_CV.find(([x]) => x === chuanHangMuc(k)); return m ? dich(m[1]) : k; };
-
-/* Ô chọn dùng `ChonNguoi ds` (ô có tìm chung, nhóm có nhãn): id dương = nhóm, âm = hạng mục (vị trí trong `HANG_MUC_CV`), KPL = Không phân loại. */
-const KPL = -100000;
-const idHangMuc = (k: string) => -1 - HANG_MUC_CV.findIndex(([x]) => x === k);
-
-/**
- * Ô "HẠNG MỤC" của form giao việc (N62 + V2b): hai nhóm lựa chọn có tiêu đề — Tự đặt (nhóm Vận hành, "Không phân loại" cuối nhóm)
- * │ Chính thống (mục của Công việc → việc nằm trong mục đó ở Công việc người nhận). Nhóm ẩn không còn trong ô (V4); việc cũ đang ở nhóm ẩn vẫn hiện tên nhóm đó.
- */
-export function OHangMuc({ nhom, value, onChange, id, chiTuDat }: {
-  nhom: readonly NhomViec[]; value: NoiViec; onChange: (v: NoiViec) => void; id?: string;
-  /** Việc con theo hạng mục của việc cha — chỉ chọn nhóm (máy chủ bỏ qua hạng mục của việc con). */ chiTuDat?: boolean;
-}) {
-  /* Tự đặt (nhóm Vận hành, "Không phân loại" cuối nhóm — V2b) trước: lựa chọn thường dùng ở bảng Vận hành; Chính thống (N62) sau, cùng ô có tìm. */
-  const ds: NguoiTrongDs[] = [
-    ...nhom.filter((g) => !g.an || g.id === value.groupId).map((g) => ({ id: g.id, ten: g.ten, nhom: t('Tự đặt'), phu: g.n != null ? t('{n} việc', { n: g.n }) : undefined })),
-    { id: KPL, ten: t('Khác'), nhom: t('Tự đặt') },
-    ...(chiTuDat ? [] : HANG_MUC_CV.map(([k, ten]) => ({ id: idHangMuc(k), ten: dich(ten), nhom: t('Chính thống') }))),
-  ];
-  const chon = value.hangMuc ? ds.find((x) => x.id === idHangMuc(value.hangMuc!)) : value.groupId ? ds.find((x) => x.id === value.groupId) : null;
+/** Chip "Hạng mục" (N427, mockup v69): bấm → hộp hai cột (năm hạng mục lớn │ mục nhỏ). Bấm cột trái chỉ đổi cột phải; bấm mục nhỏ là chọn và đóng. Mục tự thêm đọc khi mở hộp (một GET). */
+export function ChipHangMuc({ noi, onDoi, branchId }: { noi: Noi; onDoi: (v: Noi) => void; /** Việc đã có chi nhánh: chỉ mục dùng chung + của chi nhánh đó. */ branchId?: number | null }) {
+  const [mo, setMo] = useState(false);
+  const [lon, setLon] = useState<NhomCv>('van-hanh');
+  const goc = useRef<HTMLDivElement>(null);
+  const nut = useRef<HTMLButtonElement>(null);
+  const { branchCount } = useSession();
+  useBamNgoai(mo, () => setMo(false), goc);
+  const dong = () => { setMo(false); nut.current?.focus(); };   // trả focus về chip
+  const nhom = useApi<{ rows: NhomViec[] }>(mo ? `/mgmt-tasks/nhom${branchId ? `?branchId=${branchId}` : ''}` : null, [mo, branchId]);
+  const dang = noi.groupId !== null ? `nhom:${noi.groupId}` : noi.hangMuc ? chuanHangMuc(noi.hangMuc) : 'khac';
+  const muc = mucNhoCua(lon, (nhom.data?.rows ?? []).filter((g) => !g.an || g.id === noi.groupId));
   return (
-    <ChonNguoi id={id} ds={ds} nhom="nhan_vien" choToi={false} choNgoai={false} xBo macDinhTrong={t('Khác')}
-      placeholder={t('Gõ tên nhóm')} ariaLabel={t('Hạng mục')} tieuDe={t('Hạng mục')}
-      value={chon && chon.id !== KPL ? { kieu: 'tai_khoan', id: chon.id, ten: chon.ten } : null}
-      onChange={(v) => {
-        const so = v?.kieu === 'tai_khoan' ? v.id : KPL;
-        if (so === KPL) onChange(KHONG_PHAN_LOAI);
-        else if (so < 0) onChange({ groupId: null, hangMuc: HANG_MUC_CV[-1 - so][0] });
-        else onChange({ groupId: so, hangMuc: null });
-      }} />
-  );
-}
-
-/** A2-06 (AUDIT-2111, N45): lọc "Nhóm" của bảng Vận hành — ô có tìm như ô Hạng mục (danh sách dài, không cố định); giá trị = tham số `nhom` của địa chỉ
-    (id nhóm · `m:<hạng mục>` · `none` · khoá nhóm cũ). Trống = Mọi nhóm. */
-export function OLocNhom({ nhom, hangMuc, value, onChange }: { nhom: readonly NhomViec[]; hangMuc: readonly string[]; value: string; onChange: (v: string | null) => void }) {
-  const ds: NguoiTrongDs[] = [
-    ...nhom.map((g) => ({ id: g.id, ten: g.ten, nhom: t('Tự đặt') })),
-    { id: KPL, ten: t('Khác'), nhom: t('Tự đặt') },
-    ...hangMuc.map((k) => ({ id: idHangMuc(k), ten: tenHangMuc(k), nhom: t('Chính thống') })),
-  ];
-  const so = !value ? null : value === 'none' ? KPL : value.startsWith('m:') ? idHangMuc(value.slice(2)) : /^\d+$/.test(value) ? Number(value) : nhom.find((g) => g.khoa === value)?.id ?? null;
-  const chon = so == null ? null : ds.find((x) => x.id === so) ?? null;
-  return (
-    <ChonNguoi ds={ds} nhom="nhan_vien" choToi={false} choNgoai={false} xBo gon macDinhTrong={t('Mọi nhóm')} placeholder={t('Gõ tên nhóm')} ariaLabel={t('Nhóm')} tieuDe={t('Nhóm')}
-      value={chon ? { kieu: 'tai_khoan', id: chon.id, ten: chon.ten } : null}
-      onChange={(v) => {
-        const id = v?.kieu === 'tai_khoan' ? v.id : null;
-        onChange(id == null ? null : id === KPL ? 'none' : id < 0 ? `m:${HANG_MUC_CV[-1 - id][0]}` : String(id));
-      }} />
+    <div ref={goc} className="vt-hm relative" onKeyDownCapture={(e) => { if (e.key === 'Escape' && mo) { e.stopPropagation(); dong(); } }}>
+      <button ref={nut} type="button" className="vt-chip" aria-haspopup="dialog" aria-expanded={mo} title={t('Hạng mục')} onClick={() => { setLon(lonCuaHangMuc(noi.hangMuc)); setMo(!mo); }}>
+        <span className="sr-only">{t('Hạng mục')}: </span><b>{NHOM_VIEC_LABEL[lonCuaHangMuc(noi.hangMuc)]}</b><span aria-hidden className="vt-cham">·</span>{tenNoiNho(noi.hangMuc, noi.tenLoai)}<span aria-hidden className="vt-mui">▾</span>
+      </button>
+      {mo && (
+        <div role="dialog" aria-label={t('Hạng mục')} className="vt-noi-hm">
+          <div className="vt-cot"><span className="vt-noi-dau">{t('Hạng mục')}</span>
+            {NHOM_HM.map((n) => (
+              <button key={n} type="button" aria-pressed={lon === n} className="vt-noi-muc" onClick={() => setLon(n)}><span className="truncate">{NHOM_VIEC_LABEL[n]}</span>{lon === n && <span aria-hidden>›</span>}</button>
+            ))}
+          </div>
+          <div className="vt-cot"><span className="vt-noi-dau">{NHOM_VIEC_LABEL[lon]}</span>
+            {nhom.loading && !nhom.data ? <span className="px-2.5 py-2 text-[13px] text-dim">{t('Đang tải…')}</span> : (
+              <div className="vt-cuon">
+                {muc.map((m) => (
+                  <button key={m.khoa} type="button" aria-pressed={m.khoa === dang} className="vt-noi-muc" onClick={() => { onDoi({ hangMuc: m.hangMuc, groupId: m.nhom?.id ?? null, tenLoai: m.nhom?.ten ?? null }); dong(); }}>
+                    <span className="truncate">{dich(m.ten)}{branchCount > 1 && m.nhom?.tenCn && <span className="font-normal text-faint"> · {m.nhom.tenCn}</span>}</span>{m.khoa === dang && <span aria-hidden>✓</span>}</button>
+                ))}
+                {nhom.error && <button type="button" className="link px-2.5 py-2 text-left text-[13px]" onClick={nhom.reload}>{t('Chưa tải được — thử lại')}</button>}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -99,7 +89,7 @@ export function HopNhomViec({ neo, nhom: dau, branchId, onDong }: {
   const luuTen = () => {
     if (!sua || dang) return;
     const ten = sua.ten.trim();
-    if (!ten) { setLoi(t('Nhóm phải có tên.')); return; }
+    if (!ten) { setLoi(t('Hạng mục phải có tên.')); return; }
     if (sua.id === 'moi') {
       void goi(() => api.post<{ rows: NhomViec[] }>('/mgmt-tasks/nhom', { ten, branchId }));
       return;

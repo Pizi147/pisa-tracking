@@ -257,6 +257,9 @@ export const laHangMucCv = (k: unknown): k is string => typeof k === 'string' &&
 
 /** N427: hạng mục lớn của một `hang_muc` đã lưu (việc hoặc mục tự thêm); không có = Vận hành. */
 export const lonCuaHangMuc = (hm: string | null | undefined): NhomViec => (hm && nhomCuaMucCv(chuanHangMuc(hm))) || 'van-hanh';
+/** N427: chỗ một việc tay nằm, đủ hai phần "hạng mục lớn · mục nhỏ" — chip, đầu panel, lịch sử. */
+export const tenNoi = (hm: string | null | undefined, tenNhom: string | null | undefined): string => `${nhanTabCv(lonCuaHangMuc(hm))} · ${tenNoiNho(hm, tenNhom)}`;
+export const tenNoiNho = (hm: string | null | undefined, tenNhom: string | null | undefined): string => dich(tenNhom || nhanMucCv(hm ? chuanHangMuc(hm) : 'khac'));
 /** N427: `hang_muc` của mục "Khác" = của mục tự thêm trong hạng mục lớn đó (Vận hành: null). */
 export const khacCua = (lon: NhomViec): string | null => HANG_MUC_CV.find(([k]) => k.startsWith('khac-') && nhomCuaMucCv(k) === lon)?.[0] ?? null;
 /** N427: MỤC NHỎ chọn được của một hạng mục lớn — có sẵn → tự thêm (dòng `task_groups`, đã sắp theo thứ tự) → Khác. Một danh sách cho hộp chọn và Quản trị.

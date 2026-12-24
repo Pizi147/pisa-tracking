@@ -111,4 +111,40 @@ export async function runHangMuc2Tests(t: any) {
     nhu(d.gopLuuTru(ds).map((m: any) => m.label), ['Ý thức & phối hợp · Khác', 'Vận hành · Khác'], 'Lưu trữ');
     nhu(d.chiaMucTab(ds.filter((x) => x.key === `mgmt:${a}`)).map((m: any) => m.label), ['Khác'], 'một hạng mục lớn');
   }));
+
+  /** Chỗ của một việc đọc lại từ panel: "hạng mục lớn · mục nhỏ" + cột đã lưu. */
+  const cho = (id: number) => { const v = mg.mgmtTaskDetail(ql, id), r = mot('SELECT hang_muc, group_id FROM tasks WHERE id = ?', id); return { ten: d.tenNoi(v.hangMuc, v.groupName), luu: [r.hang_muc, r.group_id] }; };
+  const lsNoi = (id: number) => (mg.mgmtTaskDetail(ql, id).lichSu as any[]).filter((l) => ['noi', 'hang_muc', 'group_id'].includes(l.truong)).map((l) => (l.noi ?? []).map((x: any) => d.tenNoi(x.hangMuc, x.nhom)).join(' → '));
+
+  await checkAsync('HM-5 · tạo và sửa việc ở mục có sẵn, mục tự thêm, Khác của cả năm hạng mục lớn: lưu đúng hang_muc + group_id, đọc lại đúng chữ; mỗi lần lưu một dòng lịch sử "A → B"', () => thu(() => {
+    const sua = tao(ql).id, mongLs: string[] = [];
+    let truoc = 'Vận hành · Khác';
+    for (const lon of Object.keys(LUAT)) {
+      them(qt, lon, `Chung ${lon}`);
+      const muc = d.mucNhoCua(lon, mg.listNhom(ql).rows);
+      for (const m of [muc[0], muc.find((x: any) => x.ten === `Chung ${lon}`), muc[muc.length - 1]]) {
+        const mong = { ten: `${d.nhanTabCv(lon)} · ${m.ten}`, luu: [m.hangMuc, m.nhom?.id ?? null] }, gui = { hangMuc: m.hangMuc, groupId: m.nhom?.id ?? null };
+        nhu(cho(tao(ql, gui).id), mong, `tạo ở ${mong.ten}`);
+        mg.editMgmtTask(ql, sua, gui);
+        nhu(cho(sua), mong, `sửa sang ${mong.ten}`);
+        mongLs.push(`${truoc} → ${mong.ten}`); truoc = mong.ten;
+      }
+    }
+    nhu(lsNoi(sua), mongLs, 'lịch sử');
+  }));
+
+  await checkAsync('HM-6 · mục của hạng mục khác, mục đã ẩn, mục của chi nhánh khác, khoá lạ → máy chủ từ chối, câu dùng chữ "hạng mục", việc không đổi', () => thu(() => {
+    const kt = them(qt, 'y-thuc', 'Khen thưởng'), an = them(qt, 'y-thuc', 'Đã ẩn'), cn = them(qt, 'y-thuc', 'Của Cẩm Phả', CP);
+    mg.suaNhom(qt, an.id, { an: true });
+    const id = tao(ql).id, soViec = mot('SELECT COUNT(*) n FROM tasks').n;
+    for (const [ten, gui] of [['hạng mục khác', { hangMuc: 'khac-hs', groupId: kt.id }], ['gửi thiếu hạng mục', { groupId: kt.id }], ['đã ẩn', { hangMuc: 'khac-yt', groupId: an.id }],
+      ['chi nhánh khác', { hangMuc: 'khac-yt', groupId: cn.id }], ['không có', { hangMuc: 'khac-yt', groupId: 999999 }], ['khoá lạ', { hangMuc: 'giao' }]] as [string, Record<string, unknown>][]) {
+      for (const f of [() => tao(ql, gui), () => mg.editMgmtTask(ql, id, gui)]) {
+        let e: any = null;
+        try { f(); } catch (x) { e = x; }
+        assert(e?.status === 400 && /hạng mục/i.test(e.message) && !/nhóm|loại việc/i.test(e.message), `${ten}: ${e?.status} ${e?.message}`);
+      }
+    }
+    nhu([cho(id).ten, mot('SELECT COUNT(*) n FROM tasks').n], ['Vận hành · Khác', soViec], 'việc không đổi, không sinh việc');
+  }));
 }
