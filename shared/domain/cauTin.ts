@@ -103,19 +103,23 @@ function tach(n: TinHien, title = n.title ?? ''): Tach {
   return { dau, viec: con.length && x.viec !== x.loai ? x.viec : '', hv: x.hv, ghi };
 }
 
-const HAN_TRONG_CHU = /(?:hạn|trước|hạn mới:|hạn sớm hơn,) (?:(\d{2}:\d{2}) )?(?:T\d |CN )?(\d{2})\/(\d{2})(?:\/(\d{2,4}))?/i;
+const HAN_TRONG_CHU = /(?:hạn|trước|hạn mới:|hạn sớm hơn,) (?:(\d{2}:\d{2}) )?(?:T\d |CN )?(\d{2})\/(\d{2})(?:\/(\d{2,4}))?(?: (\d{2}:\d{2}))?/i;   // giờ đứng trước ngày, hoặc sau ngày (`hanTin`)
 /** Thân là lời người gõ → không dò hạn trong đó. */
 const THAN_LA_LOI: ReadonlySet<LoaiTinChuong> = new Set(['nhac_ten', 'binh_luan', 'xin_han', 'tra_lai', 'da_sua_vp', 'vp_doi', 'lam_lai_bg', 'loi_may', 'yc_kq']);
 function hanCua(n: TinHien): { ngay: string; gio: string | null } | null {
   const khoa = /^sap-gio:.*(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(n.dedup_key ?? '');
   if (khoa) return { ngay: khoa[1], gio: khoa[2] };
-  if (n.han) return { ngay: n.han.slice(0, 10), gio: /[T ](\d{2}:\d{2})/.exec(n.han)?.[1] ?? null };
   const m = HAN_TRONG_CHU.exec(n.title ?? '') ?? (THAN_LA_LOI.has(n.loai) ? null : HAN_TRONG_CHU.exec(n.body ?? ''));
+  const gio = m?.[1] ?? m?.[5] ?? null;
+  if (n.han) {   // cột hạn thường chỉ có ngày: giờ lấy ở chữ, khi chữ nói đúng ngày đó
+    const ngay = n.han.slice(0, 10);
+    return { ngay, gio: /[T ](\d{2}:\d{2})/.exec(n.han)?.[1] ?? (m && ngay.slice(5) === `${m[3]}-${m[2]}` ? gio : null) };
+  }
   if (!m) return null;
   const ghi = ngayTheoGioVN(n.created_at) ?? '';
   /* Thiếu năm: năm của lúc gửi; tháng đã lùi quá nửa năm thì là năm sau (tin tháng 12, hạn tháng 1). */
   const nam = m[4] ? (m[4].length === 2 ? `20${m[4]}` : m[4]) : String(Number(ghi.slice(0, 4)) + (Number(ghi.slice(5, 7)) - Number(m[3]) > 6 ? 1 : 0));
-  return { ngay: `${nam}-${m[3]}-${m[2]}`, gio: m[1] ?? null };
+  return { ngay: `${nam}-${m[3]}-${m[2]}`, gio };
 }
 
 const dam = (s: string) => s.split('**').map((chu, i) => ({ chu, dam: i % 2 === 1 })).filter((x) => x.chu);
@@ -142,7 +146,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
   const ai = n.ten_boi, than = n.body && !n.body.trimStart().startsWith('{') ? n.body : null, manh = than ? than.split(' · ') : [];
   const h = hanCua(n);
   const han: CauTin['duoi'] = !h ? [] : h.ngay === homNay ? [{ chu: h.gio ? t('hạn {gio} hôm nay', { gio: h.gio }) : t('hạn hôm nay'), mau: h.gio && h.gio < gioNay ? 'qua' : 'hom-nay' }]
-    : [{ chu: t('hạn {d}', { d: ngayNgan(h.ngay) }), ...(h.ngay < homNay ? { mau: 'qua' as const } : {}) }];
+    : [{ chu: t('hạn {d}', { d: h.gio ? `${h.gio} ${ngayNgan(h.ngay)}` : ngayNgan(h.ngay) }), ...(h.ngay < homNay ? { mau: 'qua' as const } : {}) }];
   const mau_ = (...ds: (string | null | undefined)[]): CauTin['duoi'] => ds.filter((s): s is string => !!s).map((chu) => ({ chu: dich(chu) }));
   const hv = d.soHv > 1 ? null : hvs[0]?.ten ?? n.ten_hv;
   const tenHv = hvs.length > 1 && hvs.length < 3 && !nhieu ? hvs.map((e) => e.ten).join(', ') : d.soHv > 1 ? t('{n} HV', { n: d.soHv }) : hv;

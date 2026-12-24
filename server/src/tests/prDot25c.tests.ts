@@ -98,4 +98,16 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     assert(gopTin([m, tin({ loai: 'dung', gop: 'dung', title: 'Dừng hẳn · X', created_at: m.created_at })], true).length === 2, 'gộp chung với đã dừng');
   }));
 
+  /* ------------------------------------------------------------------ c4 giờ hạn */
+  check('D25c-4 · c4: việc giao có giờ → chuông ghi giờ (hạn hôm nay, ngày khác, việc lặp, tin cũ có cột hạn); không giờ thì như cũ', thu(() => {
+    const id = viecTay({ due: TODAY, gio: '23:30' });
+    assert(/hạn 23:30 hôm nay/.test(chuDong(tinMan(A, `gv:van_hanh:${id}:`))), chuDong(tinMan(A, `gv:van_hanh:${id}:`)));
+    const nay = '2026-12-24', g = (o: any) => chuDong([tin({ loai: 'giao', cua_ban: 1, ten_boi: 'Lan', title: 'Việc mới · In đề', ...o })], nay);
+    nhu(g({ body: 'Được giao cho Lan · hạn 24/12 09:00' }), '**Lan** giao bạn | In đề | hạn 09:00 hôm nay(qua)', 'qua giờ');
+    nhu(g({ body: 'Được giao cho Lan · hạn 26/12 14:00' }), '**Lan** giao bạn | In đề | hạn 14:00 26/12/26', 'ngày khác');
+    nhu(g({ body: 'Hạn 24/12 14:00', han: '2026-12-24' }), '**Lan** giao bạn | In đề | hạn 14:00 hôm nay(hom-nay)', 'cột hạn chỉ có ngày');
+    nhu(g({ body: 'Hạn 24/12' }), '**Lan** giao bạn | In đề | hạn hôm nay(hom-nay)', 'không giờ');
+    nhu(g({ title: 'Việc mới · In đề · hạn 26/12 14:00' }), '**Lan** giao bạn | In đề | hạn 14:00 26/12/26', 'trong tiêu đề');
+  }));
+
 }
