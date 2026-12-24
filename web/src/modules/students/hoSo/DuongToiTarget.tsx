@@ -121,7 +121,7 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
   const mt = ds.filter((d) => d.loai === 'mt'), nhieu = n > 9;
   const nhanLich = lichHien ? dich(lichHien.nhan) : null;
   const daThi = ds.some((d) => d.khoa === 'thi');
-  const chuLich = lichHien ? <>{nhanLich} <b>{lichHien.gt}</b></> : <NhanLich loai="chua">{t('Chưa có lịch')}</NhanLich>;
+  const chuLich = lichHien ? <>{nhanLich} <b>{lichHien.gt}</b></> : <>{t('Thi thật')} <NhanLich loai="chua">{t('Chưa có lịch')}</NhanLich></>;
 
   const moc = (d: Moc, k: number) => {
     const hienTuan = n < 8 || k === 0 || d.loai === 'thi' || k === iNay || (k === iNay + 1 && mot > 62);
