@@ -583,7 +583,14 @@ function boTin(boi: number | null) {
   };
 }
 /** N240: `class_id` = lớp đích CỦA DÒNG (dòng cũ không ghi → lớp của việc). */
-const DONG_VIEC = `d.id, d.viec_id, d.lenh_id, d.doi_id, d.mau, COALESCE(d.lop_dich_id, v.class_id) AS class_id, v.trang_thai, v.loai, c.code AS lop, COALESCE(v.phu_trach_id, v.nguoi_luat) AS giu`;
+const DONG_VIEC = `d.id, d.viec_id, d.lenh_id, d.doi_id, d.mau, COALESCE(d.lop_dich_id, v.class_id) AS class_id, v.trang_thai, v.loai, v.han, c.code AS lop, COALESCE(v.phu_trach_id, v.nguoi_luat) AS giu`;
+
+/** D27-10: hạn cũ của việc mà `fn` tính lại hạn, gom cho bản chụp Hoàn tác — lấy từ câu đọc có sẵn của `dongBoNhanTinLenh`, không thêm câu. */
+let hanCu: Map<number, string> | null = null;
+export function gomHanCu<T>(vao: Map<number, string>, fn: () => T): T {
+  hanCu = vao;
+  try { return fn(); } finally { hanCu = null; }
+}
 
 /** Trả em vừa vào bảng (`banGiao`: quyết định trước đó chưa / thôi sinh việc) + khoá tin của em vừa rời bảng (N305 ②). */
 function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string, giuHan = false): { moi: { lenh: number; viec: number; banGiao: boolean }[]; roi: string[] } {
@@ -594,12 +601,13 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string, giuHa
   const dich = [...new Set(ls.filter((l) => trangLenh(l, homNay) === 'sinh').map((l) => l.lop_dich_id!))];
   const lop = new Map<number, any>();
   const mo = new Map<number, number>();
+  const hanViec = new Map<number, string>(dongs.map((d) => [d.viec_id, d.han]));
   if (dich.length) {
     for (const c of conn.prepare(`SELECT id, code, branch_id FROM classes WHERE id IN (${DS_JSON})`).all(J(dich)) as any[]) lop.set(c.id, c);
     /* N240: việc đang mở NHẬN lớp đích = việc của lớp đó hoặc việc gộp có dòng ghi lớp đó. */
-    for (const v of conn.prepare(`SELECT COALESCE(d.lop_dich_id, v.class_id) AS c, MAX(v.id) AS id FROM viec_nhan_tin v LEFT JOIN viec_nhan_tin_dong d ON d.viec_id = v.id
+    for (const v of conn.prepare(`SELECT COALESCE(d.lop_dich_id, v.class_id) AS c, MAX(v.id) AS id, v.han FROM viec_nhan_tin v LEFT JOIN viec_nhan_tin_dong d ON d.viec_id = v.id
         WHERE v.loai = 'chuyen_lop' AND v.trang_thai = 'mo' AND (v.class_id IN (SELECT value FROM json_each(?1)) OR d.lop_dich_id IN (SELECT value FROM json_each(?1)))
-        GROUP BY COALESCE(d.lop_dich_id, v.class_id)`).all(J(dich)) as any[]) if (dich.includes(v.c)) mo.set(v.c, v.id);
+        GROUP BY COALESCE(d.lop_dich_id, v.class_id)`).all(J(dich)) as any[]) if (dich.includes(v.c)) { mo.set(v.c, v.id); hanViec.set(v.id, v.han); }
   }
   /* Tên em chỉ cần cho tin "Cập nhật" (việc đã xác nhận) — đọc MỘT lần khi cần. */
   let tenCua: Map<number, string> | null = null;
@@ -676,6 +684,7 @@ function dongBoNhanTinLenh(ls: Lenh[], boi: number | null, homNay: string, giuHa
   if (dongViec.size) conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'bo', bo_ly_do = 'het_em', bo_luc = ? WHERE trang_thai = 'mo' AND id IN (${DS_JSON})
       AND NOT EXISTS (SELECT 1 FROM viec_nhan_tin_dong d WHERE d.viec_id = viec_nhan_tin.id AND ${CON_DONG('d')})`).run(nowIso(), J([...dongViec]));
   for (const v of loMoi.values()) doiHan.delete(v);   // vừa sinh: đã đúng hạn
+  if (hanCu && !giuHan) for (const v of doiHan) hanCu.set(v, hanCu.get(v) ?? hanViec.get(v)!);
   if (doiHan.size && !giuHan) conn.prepare(`UPDATE viec_nhan_tin SET han = ? WHERE trang_thai = 'mo' AND id IN (${DS_JSON})`).run(hanChuNhat(homNay), J([...doiHan]));
   theoDoiNhanTinLo([...theoDoi].flatMap(([vid, uids]) => [...uids].map((u) => [vid, u] as [number, number])), boi);
   return { moi, roi };

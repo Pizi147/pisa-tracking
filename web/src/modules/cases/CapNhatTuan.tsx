@@ -421,15 +421,17 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
          máy chủ kiểm quyền + chặn như Sửa). */
       /* PR-64 (K5): Case vừa hoàn thành cùng lần bấm cũng có Hoàn tác — mở lại Case (cửa sổ ngắn của người vừa hoàn thành) rồi đảo lần ghi; Case do Mini Test của
          lần này đóng: đảo lần ghi tự mở lại. Kết quả đổi thành nháp (máy chủ) — không mất chữ. */
-      const fMoi = (ct?.followups ?? []).filter((f: any) => f.interventionId === pa.id).reduce((m: any, f: any) => (!m || f.id > m.id ? f : m), null);
+      const lanCuoiGhi = (ct?.followups ?? []).filter((f: any) => f.interventionId === pa.id).reduce((m: any, f: any) => (!m || f.id > m.id ? f : m), null);
       /* Đợt 27 (K5): lần SỬA hoàn tác = gửi lại bản trước vào lần ghi mới nhất (đổi lựa chọn thì lần ghi mang id mới) — không gọi `/hoan-tac`, đường đó xoá hẳn lần ghi. */
+      const fMoi = sua ? null : lanCuoiGhi;
       const thanCu = sua ? thanHoanTacSua(paKq, sua.giaTri, body, ct?.status !== sua.ttCase) : null;
       const moCase = daHt && !mayXong && hoanThanhCase ? hoanThanhCase.caseId : null;
       const hanKe = (ct?.interventions ?? []).find((x: any) => x.id === pa.id)?.actionDue ?? null;
       (diTiep && tiep ? tiep.lam : onSaved)({
         chu: daHt || (pa.gvCuCuoi && pa.gvCuDongCase && outcome !== 'insufficient' && !sua) ? t('Đã lưu kết quả · đã hoàn thành Case') : pa.gvCuCuoi && !sua ? DA_LUU.end : loiHt ? t('Đã lưu kết quả · chưa hoàn thành Case: {loi}', { loi: loiHt }) : sua ? t('Đã sửa kết quả') : lanCuoi ? t('Đã lưu kết quả cuối — PA theo quy chế kết thúc') : deXuat ? t('Đã lưu · gửi Head duyệt đổi PA') : DA_LUU[decision as PlanDecision],
         phu: [dich(outcomeLabelFor(outcome)), hanKe && !lanCuoi ? t('hạn kế {ngay}', { ngay: ngan(hanKe) }) : null].filter(Boolean).join(' · '),
-        hoanTac: sua ? (fMoi && thanCu ? async () => { await api.post(`/followups/${fMoi.id}/sua`, thanCu); lamMoi(true); } : undefined) : fMoi ? async () => { if (moCase) await api.post(`/cases/${moCase}/mo-lai`, { hoanTac: true }); await api.post(`/followups/${fMoi.id}/hoan-tac`, {}); lamMoi(true); } : undefined,
+        hoanTac: fMoi ? async () => { if (moCase) await api.post(`/cases/${moCase}/mo-lai`, { hoanTac: true }); await api.post(`/followups/${fMoi.id}/hoan-tac`, {}); lamMoi(true); }
+          : lanCuoiGhi && thanCu ? async () => { await api.post(`/followups/${lanCuoiGhi.id}/sua`, thanCu); lamMoi(true); } : undefined,
       });
     } catch (e: any) {
       /* Chân v3: lỗi một dòng + Thử lại; chữ đã gõ giữ nguyên. N03: phiên khác vừa lưu nháp khác → cho xem bản đó trước khi chốt (chưa ghi gì).

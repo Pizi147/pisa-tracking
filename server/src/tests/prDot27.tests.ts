@@ -207,7 +207,7 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
     bang([nut({}), nut({ decision: 'end', completedOn: TODAY })], [true, true], 'bản thường có nút');
     const kem = [{ miniTest: { tyLe: 80, ngay: TODAY } }, { decision: 'adjust' }, { decision: 'replace' }, { decision: 'ask_manager' }, { adjust: { soBuoi: 3 } }, { newPlan: { kind: 'tutor' } }, { deXuatPa: { kind: 'tutor' } }];
     bang([kem.map((x) => nut(x)), kem.map((x) => nut({}, x)), nut({}, { decision: 'keep' }, true)], [kem.map(() => false), kem.map(() => false), false], 'không có nút');
-    assert(/hoanTac: sua \? \(fMoi && thanCu/.test(doc('web/src/modules/cases/CapNhatTuan.tsx')), 'web dùng đúng hàm này');
+    assert(/: lanCuoiGhi && thanCu \? async/.test(doc('web/src/modules/cases/CapNhatTuan.tsx')), 'web dùng đúng hàm này');
   });
 
   /* ------------------------------------------------------------------ Việc 6 · trả MT nhập nhầm sang lớp mới về lớp lúc thi */
