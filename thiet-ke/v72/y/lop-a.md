@@ -5,7 +5,7 @@
 | Vai | Mở để | Thấy ngay | Để sau |
 |---|---|---|---|
 | GVCN, GV bộ môn (5 phút trước giờ dạy) | biết HV nào trước, vì sao đứng trên HV kia | SOS chưa chọn bước, PA quá hạn, câu PH hỏi, ô điểm trống, vi phạm chờ; kỹ năng kéo lớp xuống | ngày thi xa, lượt cũ, HV đang ổn |
-| TVV (một buổi gọi 15 PH) | biết gọi ai trước, nói gì | HV của mình, số PH, lần trao đổi gần nhất, GV vừa làm gì mà PH chưa biết, ngày thi | điểm từng lượt, Case, HV của TVV khác. Lưới điểm thay bằng câu "Writing thiếu 1.0", nói được với PH |
+| TVV (một buổi gọi 15 PH) | biết gọi ai trước, nói gì | HV của mình, số PH, lần trao đổi gần nhất, GV vừa làm gì mà PH chưa biết, ngày thi | điểm từng lượt, Case, HV của TVV khác. Lưới điểm thay bằng câu "Writing thiếu 1.0" |
 | Leader (Head, GĐCN, Lead TVV) | biết việc nào kẹt, kẹt ở ai | GV đã làm mà PH chưa biết, PH hỏi mà GV chưa trả lời, bước chờ duyệt | nội dung từng Case, từng lần gọi |
 | CX | xếp lịch, chuyển lớp | sĩ số, tạm dừng, sắp chuyển, ngày thi | điểm, Case |
 
@@ -24,8 +24,8 @@ Agent đóng GVCN và TVV đều chọn 1. Lấy thêm từ 3 "Lưu, sang HV k�
 
 | Ý | Chỗ |
 |---|---|
-| Biết làm gì trước, vì sao | "Cần chú ý" (TVV: "Gọi ai trước"): HV, lý do, nút; một HV một dòng, việc còn lại ghi "và n việc nữa" |
-| Bớt thao tác | Bấm nút hoặc dòng thì làm ngay dưới dòng đó; "Lưu, sang <HV kế>"; mọi lần lưu có Hoàn tác; "Nội dung" nói với PH điền sẵn |
+| Biết làm gì trước, vì sao | "Cần chú ý" (TVV: "Gọi ai trước"): HV, lý do, nút; một HV một dòng, lý do thứ hai ghi thẳng cạnh |
+| Bớt thao tác | Bấm nút hoặc dòng thì làm ngay dưới dòng đó; "Lưu, sang <HV kế>"; mọi lần lưu có Hoàn tác; "Nội dung" điền sẵn từ điều đang tích |
 | Cùng lớp, khác vai thấy khác | Bảng đổi cột: GV thấy L R W S và Case · TVV thấy số PH, lần trao đổi gần nhất · Leader thấy hai bên và "Đang chờ" ai · CX thấy sĩ số, ngày thi |
 | Leader xem hai góc | Công tắc Học thuật / Kinh doanh / Cả hai; lọc "Lệch nhịp"; "Nhắc GVCN Vy · 6 gấp" một bấm |
 | Lớp mạnh yếu ra sao | Khối nhịp lớp bên phải; bấm kỹ năng ra HV chưa đạt |
@@ -64,17 +64,17 @@ Không bớt được: 5a, 6b, 7a, 9a, 9b. Luồng 11, 12 tính cả hộp việ
 
 ## 6. Đổi luật (gắn nhãn trên màn)
 
-- **A1** Nay TVV ghi ở từng việc Trao đổi với PH, chưa có việc thì phải tạo Task trước → ghi trao đổi lúc nào cũng được, ghi xong thì mọi việc báo PH đang chờ của HV đó tự xong. Một cuộc gọi nói đủ vi phạm, điểm, lịch thi.
+- **A1** Nay TVV ghi ở từng việc Trao đổi với PH, chưa có việc thì phải tạo Task trước → ghi trao đổi lúc nào cũng được; mỗi điều cần báo là một ô tích, bỏ tích thì việc đó còn nguyên.
 - **A2** Nay bước tiếp đã điền sẵn theo Final, lớp mới phải tự chọn → lớp mới cũng điền sẵn, tích rồi chốt, đổi được tại dòng.
 
 ## 7. Skill, điểm
 
 intent:journey ra câu "mở để biết gì trước" của từng vai · intent:wireframe ra ba phác thảo · 21st: mượn hàng việc có nút bên phải từ Item Action List · impeccable layout: một điểm nhìn, cột cân; critique: chấm bằng agent chưa biết mã · kiem.mjs: 0 phải sửa, 0 nên xem · unslop: soát ảnh.
-**Critique (agent chưa biết mã chấm): 26 → 28 → 29/40, chưa tới 35.** Không P0, P1. Lỗi vòng 3 đã sửa: nút nhắc ghi đúng người chưa nhắc, cột Đang chờ khớp khối trên, số đạt khớp bảng, GVCN chưa trả lời PH từ 1 ngày là Gấp ở mọi vai, nút "?" có hướng dẫn theo vai. Các sửa này chưa chấm lại.
-**Tự làm tạm, chờ nền:** việc TVV báo kết quả Progress / Final lớp thường (N72); chữ trong nút "?". **Không làm:** nhắc riêng HV trượt nhiều lượt khi PA chưa tới hạn, vì đó là thêm luật mới.
+**Critique (agent chưa biết mã chấm): 26 → 28 → 29/40, chưa tới 35.** Bản 2 sửa theo `nhap-vai-lop-a-1.md` (một P0, sáu P1, phần lớn P2), chưa chấm lại.
+**Góp ý không làm:** bỏ hộp "9 HV của tôi" (ba số ở đó không có ở lọc) · bỏ bốn thanh kỹ năng, dãy SOS, Nhập điểm với Head (web đang có, K11) · nhắc riêng HV trượt nhiều lượt khi PA chưa tới hạn (thêm luật mới).
 
 ## 8. Để chủ SP quyết
 
 1. "Nhắc" gửi chuông ngay cho GV / TVV, hay chỉ ghi dấu? Mockup coi là gửi chuông.
-2. A1: một lần ghi đóng hết việc báo PH, hay phải tích từng điều đã nói? (Lớp C chọn cách tích.)
+2. A1: các điều cần báo tích sẵn, TVV bỏ tích điều chưa nói. Hay để trống, nói tới đâu tích tới đó?
 3. TVV mở ra "HV của tôi", GV và Leader mở ra cả lớp: đúng ý chưa?

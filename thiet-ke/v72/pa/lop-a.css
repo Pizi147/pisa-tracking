@@ -177,8 +177,6 @@ button.lop-a-ky:hover, button.lop-a-sl:hover { background: var(--surface-2); }
 .lop-a-2 { align-items: start; }
 .lop-a-lam textarea { field-sizing: content; min-height: 82px; }
 .lop-a-tru { display: block; font-size: 13px; font-weight: 400; white-space: nowrap; }
-.lop-a-gd { display: grid; grid-template-columns: 112px 1fr; gap: 12px; padding: 6px 0; line-height: 1.45; }
-.lop-a-gd + .h3 { margin-top: 12px; }
 .lop-a-ptn { margin: 14px 0 4px; font-weight: 600; }
 .lop-a-tn { display: flex; flex-direction: column; gap: 10px; line-height: 1.5; }
 .lop-a-tn .tich { align-items: flex-start; }
