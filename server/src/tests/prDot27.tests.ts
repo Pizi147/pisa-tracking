@@ -323,4 +323,13 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
       assert(ma_ === 1 && chu.test(String(loi)), `${a} ${JSON.stringify(env)}: ${ma_} ${loi}`);
     }
   });
+
+  /* ------------------------------------------------------------------ Việc 7 · Đường tới Target: hai MT cùng tuần */
+  console.log('\nĐỢT 27 — Việc 7: thứ tự mốc, lớp thiếu GVCN');
+  check('D27-7 · MT4, MT3 cùng tuần → MT3 trước; thi thật cùng ngày sau MT; khác tuần theo tuần; lớp thiếu GVCN ghi "Chưa có GVCN"', () => {
+    const ds = [{ iso: '2026-12-14', so: 5 }, { iso: '2026-12-07', so: 4 }, { iso: '2026-12-07', so: 3 }, { iso: '2026-12-07' }, { iso: '2026-11-30', so: 6 }];
+    bang(ds.sort(d.soMoc).map((x) => x.so ?? 'thi'), [6, 3, 4, 'thi', 5], 'thứ tự');
+    assert(doc('web/src/modules/students/hoSo/DuongToiTarget.tsx').includes('ds.sort(soMoc)'), 'web dùng đúng hàm này');
+    assert(doc('web/src/modules/test/keHoach/LopKeHoach.tsx').includes(": t('Chưa có GVCN')}"), 'Kế hoạch Test');
+  });
 }
