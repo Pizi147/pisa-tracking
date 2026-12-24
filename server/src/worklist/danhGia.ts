@@ -180,7 +180,7 @@ function attemptsNewestFirstGoc(studentIds: number[]): Map<number, any[]> {
                 a.created_at, a.lich_su, a.kck_at_attempt, a.o_cho_tu, a.route_at_attempt, a.bo_mon,
                 c.programme_code, c.nguong_dat AS lop_nguong_dat, pr.week_start AS period_start, pr.week_end AS period_end, pr.code AS period_code,
                 cy.route AS route, cy.khong_cam_ket AS cy_kck, cy.programme_code AS cy_programme_code,
-                /* N422 (rộng hơn OV-11f, cả lớp thường): lộ trình đang học, không có thì lộ trình gần nhất — chọn như standingFor; SOS / dưới kỳ vọng chỉ đọc lượt của lộ trình này. */
+                /* N423 (rộng hơn OV-11f, cả lớp thường): lộ trình đang học, không có thì lộ trình gần nhất — chọn như standingFor; SOS / dưới kỳ vọng chỉ đọc lượt của lộ trình này. */
                 dh.id AS cy_dang_hoc,
                 /* TD7: lượt không ô nào có band / điểm thô thì chắc chắn scored = 0 — latestAttempts bỏ qua, không nạp lịch + điểm. */
                 ${CO_DIEM_SQL('a')} AS _co_diem
@@ -208,7 +208,7 @@ function attemptsNewestFirstGoc(studentIds: number[]): Map<number, any[]> {
 /** Lọc không cần điểm / lịch kỹ năng (đọc ngay trên dòng lượt). */
 function quaLocNhanh(a: any, kieu: 'valid' | 'due', today: string): boolean {
   if (kieu === 'due') return !!(a.period_start && a.period_start <= today);
-  if (a.cycle_id !== a.cy_dang_hoc) return false;   // N422: như `standingFor`
+  if (a.cycle_id !== a.cy_dang_hoc) return false;   // N423: như `standingFor`
   return !!a._co_diem;   // TD7: không band / điểm thô → scored = 0, như vòng cũ bỏ qua
 }
 
