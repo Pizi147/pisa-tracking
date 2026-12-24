@@ -16,12 +16,14 @@
 .lop-b-goc .lb-dong { display: grid; grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--line); }
 .lop-b-goc .lb-cots { grid-template-columns: var(--cot); }
 .lop-b-goc.ca .lb-dong { grid-template-columns: var(--trai) var(--cot); }
-.lop-b-goc .lb-ten { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 52px; padding: 4px 12px 4px 16px; cursor: pointer; }
+.lop-b-goc .lb-ten { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-content: center; align-items: center; column-gap: 8px; min-width: 0; min-height: 52px; padding: 4px 12px 4px 16px; cursor: pointer; }
 .lop-b-goc .gon .lb-ten { min-height: 42px; } .lop-b-goc .ca-lop .lb-ten { min-height: 44px; }
 .lop-b-goc.ca .lb-ten { border-right: 1px solid var(--line); }
 .lop-b-goc .lb-ten:hover { background: var(--phu-re); }
 .lop-b-goc .lb-ten:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.lop-b-goc .lb-t1 { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lop-b-goc .lb-t1 { display: contents; } .lop-b-goc .lb-ten b { grid-area: 1 / 1; } .lop-b-goc .lb-d2 { grid-area: 2 / 1 / 3 / -1; }
+.lop-b-goc .lb-ten > .xanh { grid-area: 1 / 2; } .lop-b-goc .lb-ten > button { grid-area: 1 / 3; }
+.lop-b-goc .lb-ten:has(> .lb-tich) { grid-template-columns: auto minmax(0, 1fr) auto auto; } .lop-b-goc .lb-tich { grid-area: 1 / 1 / 3 / 2; } .lop-b-goc .lb-tich ~ .lb-t1 b { grid-area: 1 / 2; } .lop-b-goc .lb-tich ~ .lb-t1 .lb-d2 { grid-area: 2 / 2 / 3 / -1; } .lop-b-goc .lb-tich ~ .xanh { grid-area: 1 / 3; } .lop-b-goc .lb-tich ~ button { grid-area: 1 / 4; }
 .lop-b-goc .lb-t1 b { font-weight: 600; }
 .lop-b-goc .lb-d2 { color: var(--text-dim); line-height: 20px; } .lop-b-goc [data-khu="can-chu-y"] .lb-dong:not(.xong) .lb-d2 { color: var(--text); }
 .lop-b-goc .lb-d2:empty { display: none; }
@@ -135,7 +137,9 @@
 /* ô ghi trong bảng: nền nhạt cho biết gõ được, không vẽ khung */
 .lop-b-goc input.lb-o.vien:not(:hover, :focus) { background: color-mix(in srgb, var(--surface) 55%, transparent); }
 .lop-b-goc.ca .lb-dong .diem.dat { color: var(--text); }
-.lop-b-goc .lb-loi { flex-basis: 100%; color: rgb(var(--bad-rgb)); font-size: 15px; line-height: 20px; white-space: nowrap; } .lop-b-goc .lb-od:has(.lb-loi) { flex-wrap: wrap; justify-content: center; text-align: center; }
+.lop-b-goc .lb-loi, .lop-b-hop .lb-loi { flex-basis: 100%; color: rgb(var(--bad-rgb)); font-size: 15px; line-height: 20px; white-space: nowrap; } .lop-b-goc .lb-od:has(.lb-loi) { flex-wrap: wrap; justify-content: center; text-align: center; }
 .lop-b-goc .lb-lechnhip .vang { color: rgb(var(--soon-rgb)); }
 .lop-b-goc .lb-cots .lb-thut, .lop-b-goc .ca-lop .lb-thut { padding-left: 19px; }
 .lop-b-goc .sos { font-size: 14px; }
+.lop-b-hop > .h3 { margin-bottom: 10px; }
+.lop-b-goc .gon .lb-tich { grid-row: 1; } .lop-b-goc .gon .lb-d2 { display: none; }
