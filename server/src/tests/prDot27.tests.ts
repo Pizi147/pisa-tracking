@@ -421,6 +421,8 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
   const hl: any = await import('../classes/hoanTacLenh.ts');
   const hn: any = await import('../classes/hoanTacChuyenNgay.ts');
   const pc: any = await import('../classes/phanCongGv.ts');
+  const dai: any = await import('../classes/daiChuyenLop.ts');
+  const nh: any = await import('../../../web/src/modules/congViec/nguoiHien.ts');
   /* Hạn theo ngày giao (N430): T3 29/12 → 03/01 · T6 01/01 → 04/01 · T7 02/01 → 05/01. `CU`: việc có trước N430, đã quá hạn. */
   const [T3, T6, T7] = ['2026-12-29', '2027-01-01', '2027-01-02'], [H3, H6, H7] = ['2027-01-03', '2027-01-04', '2027-01-05'], CU = '2026-12-07';
   const W18 = '2027-01-18';
@@ -529,4 +531,49 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
       bang([hanNt(dich), hanNt(l)], [[TAY], [TAY]], `Hoàn tác, đặt ${truoc ? 'trước' : 'sau'}`);
     }
   }));
+
+  /* ------------------------------------------------------------------ Phép kiểm còn thiếu của việc đã làm */
+  console.log('\nĐỢT 27 — phép kiểm bù: N391 nút Đổi ngày, N411 ô Overall SOS, N413 ô Theo dõi');
+  check('D27-N391 · dải Sắp chuyển: nút Đổi ngày có khi quyết định có lớp chuyển đến và còn huỷ được; Tạm dừng, Kết thúc, người chỉ xem, quyết định đã huỷ thì không', thuNgay(() => {
+    ngay(T3);
+    const { nguon, dich } = dungLop(), [a, b, c] = [hvMoi(nguon), hvMoi(nguon), hvMoi(nguon)];
+    const nut = (p: any, sid: number) => { xoaNho(); const x = dai.daiHocVien(p, sid); return x ? [x.nut.includes('huy-lenh'), d.coDoiNgay(x)] : null; };
+    const ra = (sid: number, huong: string) => {
+      const r = lenh.raLenh(QL, { lopNguonId: nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [{ studentId: sid, huong, tuan: W18, lyDo: 'Gia đình xin nghỉ', ngayXemLai: '2027-03-01' }] });
+      assert(r.ok.length === 1, `${huong}: ${JSON.stringify(r.failed)}`); xoaNho();
+    };
+    chuyen(nguon, a, dich); ra(b, 'bao_luu'); ra(c, 'dung_hoc');
+    bang([nut(QL, a), nut(loadPrincipal(GV10[0]), a)], [[true, true], [false, false]], 'lên lớp: Quản lý | GVCN chỉ xem');
+    bang([nut(QL, b), nut(QL, c)], [[true, false], [true, false]], 'Tạm dừng | Kết thúc');
+    lenh.huyLenh(QL, get('SELECT id FROM lenh_chuyen_lop WHERE student_id = ?', a).id, 'Thử');
+    bang(nut(QL, a), null, 'đã huỷ: không còn dải');
+  }));
+  check('D27-N411 · panel SOS: ô Overall ghi phần thiếu và kỳ vọng của đúng lượt; sửa điểm sau đó thì chữ cũ không ghi phần thiếu, chữ mới ghi theo điểm mới', () => thu(() => {
+    /** Như panel: điểm của lượt lấy ở bước "Máy báo SOS", ô Overall đọc từ chữ Mô tả. */
+    const cuaLuot = (id: number) => { xoaNho(); return (tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(id) }).buoc as any[]).find((x) => x.khoa === 'len_sos')?.them?.diem ?? null; };
+    const chu = (id: number): string | null => {
+      xoaNho();
+      for (const dong of (ph.moTaSosTuDong([id]).get(id) ?? '').split('\n')) { const o = d.docDongDiem(d.phanTichDong(dong.replace(/^- /, ''))); if (o) return o.find((x: any) => x.ten === 'Overall')?.so ?? null; }
+      return null;
+    };
+    const ds = all(`SELECT DISTINCT x.attempt_id id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND COALESCE(a.kind, 'mock') = 'mock'
+        JOIN students s ON s.id = x.student_id AND s.archived_at IS NULL WHERE x.status != 'removed' ORDER BY 1`)
+      .map(({ id }) => { xoaNho(); return { id, x: ph.diemSosLuot(id), chu: chu(id) }; }).filter((v) => v.x?.kyVong != null && v.chu != null && v.x.kyVong > v.x.overall);
+    const A = ds[0], B = ds.find((v) => v.x.kyVong !== A?.x.kyVong);
+    assert(A && B, `seed: cần hai lượt SOS khác kỳ vọng (${JSON.stringify(ds.map((v) => v.x.kyVong))})`);
+    for (const v of [A, B!]) {
+      const L = cuaLuot(v.id);
+      bang([L.overall, L.kyVong], [v.x.overall, v.x.kyVong], `lượt ${v.id}`);
+      bang(d.soOverall(v.chu, L), `−${d.fmtBand(Math.round((v.x.kyVong - v.x.overall) * 10) / 10)}`, `phần thiếu lượt ${v.id}`);
+    }
+    chay("UPDATE assessment_scores SET raw_score = 4, band = 2.5 WHERE attempt_id = ? AND skill IN ('listening', 'reading')", A.id);
+    const L = cuaLuot(A.id);
+    assert(L && L.overall !== A.x.overall, `điểm đã đổi: ${JSON.stringify(L)}`);
+    bang([d.soOverall(A.chu, L), d.soOverall(chu(A.id), L)], [undefined, `−${d.fmtBand(Math.round((L.kyVong - L.overall) * 10) / 10)}`], 'chữ cũ | chữ mới');
+  }));
+  check('D27-N413 · ô Theo dõi: bốn người đầu rồi "+n"; bốn người trở xuống thì không có "+n"', () => {
+    const ds = [1, 2, 3, 4, 5, 6];
+    bang([6, 5, 4, 1, 0].map((n) => { const x = nh.nguoiHien(ds.slice(0, n), 4); return [x.hien.length, x.du]; }), [[4, 2], [4, 1], [4, 0], [1, 0], [0, 0]], 'số người hiện, số gộp');
+    assert(/const rong = nguoiHien\(ds1, 4\), hep = nguoiHien\(ds1, 2\);/.test(doc('web/src/modules/congViec/KhoiGiaoViec.tsx')), 'panel dùng 4 người, bản hẹp 2');
+  });
 }

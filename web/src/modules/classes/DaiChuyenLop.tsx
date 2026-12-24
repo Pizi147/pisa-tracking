@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Han } from '../../ui/Han.tsx';
-import { CHU_CHUYEN_LOP, duongHoSoHocVien, mondayOfDate, ngay, ngayNgan, shortDate, thuNgay, tuanLich, type DaiHocVien, type DaiLop } from '@shared/domain/index.ts';
+import { CHU_CHUYEN_LOP, coDoiNgay, duongHoSoHocVien, mondayOfDate, ngay, ngayNgan, shortDate, thuNgay, tuanLich, type DaiHocVien, type DaiLop } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 
 /**
@@ -157,7 +157,7 @@ export function DaiHocVienChuyen({ dai, homNay, onLam }: {
   const nut = [
     dai.nut.includes('ban-giao') ? nutBtn('ban-giao', t('Bàn giao')) : null,
     dai.nut.includes('ban-giao-mon') && dai.mon ? nutBtn('ban-giao-mon', t('Bàn giao môn {mon}', { mon: dai.mon.ngan })) : null,
-    dai.nut.includes('huy-lenh') && dai.lopDich ? nutBtn('doi-ngay', t('Đổi ngày')) : null,   // N391: ai huỷ được quyết định thì đổi được ngày, ở panel Chuyển lớp
+    coDoiNgay(dai) ? nutBtn('doi-ngay', t('Đổi ngày')) : null,
     dai.nut.includes('huy-lenh') ? nutBtn('huy-lenh', dich(CHU_CHUYEN_LOP.huy)) : null,
     dai.nut.includes('doc-ban-giao') ? nutBtn('doc-ban-giao', t('Đọc bàn giao')) : null,
     dai.nut.includes('hoan-tac-chuyen') ? nutBtn('hoan-tac-chuyen', t('Hoàn tác chuyển lớp')) : null,   // N273 c13: lệnh Chuyển ngay
