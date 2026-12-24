@@ -3024,8 +3024,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .ck-lg[data-m="pan"] { --ck-g: 6px; --ck-kc: 8px; --ck-fin: 76px; }
   .ck-fin :is(button, span) { white-space: nowrap; }
   .ck-lg[data-m="trang"] { --ck-g: 2px; --ck-kc: 14px; --ck-fin: 96px; }
-  .ck-lg[data-m="pan"][data-k="3"] { --ck-ten: minmax(176px, 1fr); --ck-sau: repeat(3, 112px); }
-  .ck-lg[data-m="trang"][data-k="3"] { --ck-ten: minmax(260px, 1fr); --ck-sau: minmax(150px, 200px) minmax(150px, 200px) minmax(110px, 130px); }   /* NH9: tên co giãn, Bước tiếp = Lớp mới, Tuần (mã tuần ngắn) hẹp — cột cuối sát mép phải, không chừa khoảng trống */
+  .ck-lg[data-m="pan"][data-k="3"] { --ck-ten: minmax(176px, 1fr); --ck-sau: 106px 122px 138px; }   /* Đợt 22b: đủ chữ "MB ELE 102" (74 px) và mã tuần rộng nhất "W1 MAR 2027" (98 px) */
+  .ck-lg[data-m="trang"][data-k="3"] { --ck-ten: minmax(260px, 1fr); --ck-sau: minmax(150px, 200px) minmax(150px, 200px) 150px; }   /* NH9: tên co giãn, Bước tiếp = Lớp mới, Tuần vừa đủ mã có năm "W3 JAN 2027" + nút lịch (Đợt 22b) — cột cuối sát mép phải, không chừa khoảng trống */
   .ck-lg[data-k="doc"] { --ck-sau: minmax(170px, 1fr) minmax(200px, 2fr); }
   /* ô tìm lớp trong ô 112 px: bỏ kính lúp + dòng phụ để đủ chữ "Chọn lớp" / mã lớp (dòng phụ vẫn ở danh sách xổ) — chủ SP: không cắt chữ. */
   .ck-lg .oc { min-height: 34px; padding: 0 4px 0 8px; gap: 4px; font-size: 13px; }
@@ -3058,6 +3058,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .ck-r > :is(.ck-bt, .ck-lop, .ck-tuan, .ck-hd, .ck-nx):not(:has(select, input, .oc)) { padding-left: var(--ck-in); }
   .ck-lg select.field { padding-left: 4px; }
   .ck-lg .ck-tuan input { padding-left: 8px; }
+  .ck-lg[data-m="pan"] .ck-tuan input { padding-right: 28px; }
   /* N126 ⑭ (v25 A1): dòng TRONG dải nhóm — ô Lớp mới / Tuần mờ (không viền) để cả nhóm đọc thành một khối; rê / gõ mới hiện khung. */
   .ck-g > .ck-g .ck-r :is(.ck-lop, .ck-tuan) :is(select.field, input.field, .oc) { border-color: transparent; background: transparent; box-shadow: none; }
   .ck-g > .ck-g .ck-r :is(.ck-lop, .ck-tuan) :is(select.field, input.field, .oc):is(:hover, :focus, :focus-within) { border-color: var(--line-strong); background: var(--surface); }

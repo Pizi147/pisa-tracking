@@ -758,7 +758,7 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     ngay(T4); khoa6(T4); const c = chuyen6(W1801); chiCon(c.id); const h = the(c.id).han_duyet;
     const r = htl.raLenhCoHoanTac(HEAD, c.s, c.nguon, () => lenh.raLenh(HEAD, { lopNguonId: c.nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: [{ studentId: c.s, huong: 'len_lop', toClassId: c.dich, tuan: W1801 }] })); xoaNho();
     assert(r.dao && the(c.id).trang_thai !== 'cho', 'lệnh trả lời thẻ');
-    ngay(cong(h, 1)); htl.hoanTacLenhTuanSau(HEAD, c.s, mot('SELECT * FROM ghi_dao WHERE id = ?', r.dao)); xoaNho(); quet();
+    ngay(cong(h, 1)); htl.hoanTacLenhTuanSau(HEAD, mot('SELECT * FROM ghi_dao WHERE id = ?', r.dao)); xoaNho(); quet();
     bang([the(c.id).trang_thai, the(c.id).han_duyet], ['cho', d.hanDuyetChuyenLop(W1801, cong(h, 1))], 'thẻ');
   });
   cho6('Dot10-7d · người gửi sửa nội dung: hạn như thẻ mới gửi hôm nay, kể cả thẻ còn hạn; lưu không đổi gì thì giữ; thẻ gửi trước ngày áp dụng thì giữ', () => {

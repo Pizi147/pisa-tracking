@@ -12,7 +12,7 @@ import { conLaiMs } from '../platform/hanGio.ts';
 import { mondayOf } from '../platform/week.ts';
 import { reviseTarget } from '../fasttrack/cycles.ts';
 import { demoToday } from '../demoConfig.ts';
-import { addJourney, notify, notifyLo, writeAudit } from '../platform/audit.ts';
+import { addJourney, notify, notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { xepTin } from '../../../shared/domain/tinChuong.ts';
 import { chotYeuCau, taoYeuCau, vaiHeThong } from '../duyet/yeuCau.ts';
 import { applyTransition } from './transition.ts';
@@ -583,30 +583,40 @@ export function mt0GiuaKhoa(p: Principal, lopId: number, hang: readonly { sid: n
   })));
 }
 
-export function huyMotLenh(p: Principal, l: any, why: string | null): void {
-  const conn = db();
+/** TRONG tx: huỷ các quyết định đang chờ `ls` (một câu mỗi bảng, không theo số HV). KHÔNG tính lại bổ trợ Final / MT0 — nơi gọi tính một lần cho cả lô. */
+export function huyCacLenh(p: Principal, ls: readonly any[], why: string | null): void {
+  if (!ls.length) return;
+  const conn = db(), luc = nowIso(), sids = JSON.stringify(ls.map((l) => l.student_id));
   const r = conn.prepare(
-    `UPDATE lenh_chuyen_lop SET trang_thai = 'huy', huy_boi = ?, huy_luc = ?, ly_do_huy = ?, sua_luc = ? WHERE id = ? AND trang_thai = 'cho'`,
-  ).run(p.userId, nowIso(), why, nowIso(), l.id);
-  if (!r.changes) throw conflict('Quyết định chuyển lớp vừa được thi hành hoặc đã huỷ.');
-  if (l.xac_nhan_luc) thuTinBanGiao(l.id);   // chỉ phiếu đã xác nhận mới có tin gửi GV lớp đến
-  /* OV-13m: lệnh của Bước tiếp "Lộ trình mới · Lớp khác" bị huỷ (ở đâu cũng vậy) → lộ trình về "Chọn bước tiếp", không kẹt ở lựa chọn không còn lệnh. */
-  const bt = conn.prepare(`SELECT id, buoc_tiep_hen FROM learning_cycles WHERE student_id = ? AND buoc_tiep = 'lo_trinh_moi' AND json_extract(buoc_tiep_json, '$.lenhId') = ?`).get(l.student_id, l.id) as any;
-  if (bt) {
+    `UPDATE lenh_chuyen_lop SET trang_thai = 'huy', huy_boi = ?, huy_luc = ?, ly_do_huy = ?, sua_luc = ? WHERE id IN (${DS_JSON}) AND trang_thai = 'cho'`,
+  ).run(p.userId, luc, why, luc, JSON.stringify(ls.map((l) => l.id)));
+  if (r.changes !== ls.length) throw conflict('Quyết định chuyển lớp vừa được thi hành hoặc đã huỷ.');
+  const daXn = ls.filter((l) => l.xac_nhan_luc).map((l) => l.id as number);
+  if (daXn.length) thuTinBanGiao(daXn);   // chỉ phiếu đã xác nhận mới có tin gửi GV lớp đến
+  /* OV-13m: lệnh của Bước tiếp "Lộ trình mới · Lớp khác" bị huỷ (ở đâu cũng vậy) → lộ trình về "Chọn bước tiếp", không kẹt ở lựa chọn không còn lệnh.
+     ponytail: ghi theo từng lộ trình — lệnh loại này ra từng HV một, không ra theo lô Cuối khoá. */
+  const cuaLenh = new Map(ls.map((l) => [l.id, l]));
+  for (const bt of conn.prepare(`SELECT id, student_id, buoc_tiep_hen, json_extract(buoc_tiep_json, '$.lenhId') AS lenh FROM learning_cycles WHERE student_id IN (${DS_JSON}) AND buoc_tiep = 'lo_trinh_moi'`).all(sids) as any[]) {
+    if (cuaLenh.get(bt.lenh)?.student_id !== bt.student_id) continue;
     conn.prepare('UPDATE learning_cycles SET buoc_tiep = NULL, buoc_tiep_luc = NULL, buoc_tiep_boi = NULL, buoc_tiep_json = NULL, buoc_tiep_hen = NULL WHERE id = ?').run(bt.id);
-    addJourney({ studentId: l.student_id, cycleId: bt.id, eventType: 'buoc_tiep', eventDate: demoToday(), title: 'Sau thi: huỷ hẹn Lộ trình mới', detail: why,
+    addJourney({ studentId: bt.student_id, cycleId: bt.id, eventType: 'buoc_tiep', eventDate: demoToday(), title: 'Sau thi: huỷ hẹn Lộ trình mới', detail: why,
       refTable: 'learning_cycles', refId: bt.id, createdBy: p.userId, dedupKey: `buoc_tiep:${bt.id}:${nowIso()}` });
     writeAudit({ actorUserId: p.userId, action: 'cycle.buoc_tiep', entityType: 'learning_cycle', entityId: bt.id,
       before: { buocTiep: 'lo_trinh_moi', buocTiepHen: bt.buoc_tiep_hen ?? null }, after: { buocTiep: null, buocTiepHen: null, _nguon: 'Huỷ quyết định chuyển lớp' } });
   }
+  const ten = new Map((conn.prepare(`SELECT id, full_name FROM students WHERE id IN (${DS_JSON})`).all(sids) as any[]).map((h) => [h.id, h.full_name as string]));
+  writeAuditLo(ls.map((l) => ({ actorUserId: p.userId, action: 'lenh_chuyen.huy', entityType: 'student', entityId: l.student_id, entityLabel: ten.get(l.student_id) ?? null, before: { huong: l.huong, tuan: l.tuan_bat_dau }, after: { lyDo: why } })));
+}
+
+export function huyMotLenh(p: Principal, l: any, why: string | null): void {
+  const conn = db();
+  huyCacLenh(p, [l], why);
   if (l.boi_canh === 'cuoi-khoa') dongBoCheTaiFinal(p, l.lop_nguon_id, [l.student_id]);   // PR-CT2 (§8): không còn quyết định → huỷ bổ trợ Final chưa ai đụng
   /* N20: huỷ Lên FT Cuối khoá (cả T6–CN — không qua khoá cuối tuần) → MT0 chưa điểm huỷ theo, như khi sửa sang hướng khác (`dongBoMt0`). */
   if (l.boi_canh === 'cuoi-khoa' && l.huong === 'fast_track') {
     const ma = (conn.prepare('SELECT programme_code FROM classes WHERE id = ? AND is_fast_track = 0').get(l.lop_nguon_id) as any)?.programme_code;
     if (ma) dongBoMt0(p.userId, [{ studentId: l.student_id, classId: l.lop_nguon_id, ma, huong: 'chua_quyet', mucTieu: null }]);
   } else if (l.boi_canh === 'giua-khoa') mt0GiuaKhoa(p, l.lop_nguon_id, [{ sid: l.student_id, len: false, tuLen: l.huong === 'fast_track', mucTieu: null, doiTuan: true }]);
-  const hv = conn.prepare('SELECT full_name FROM students WHERE id = ?').get(l.student_id) as any;
-  writeAudit({ actorUserId: p.userId, action: 'lenh_chuyen.huy', entityType: 'student', entityId: l.student_id, entityLabel: hv?.full_name ?? null, before: { huong: l.huong, tuan: l.tuan_bat_dau }, after: { lyDo: why } });
 }
 
 export function huyLenh(p: Principal, id: number, lyDo?: string | null): void {

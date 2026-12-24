@@ -10345,6 +10345,9 @@ await runPrN198Tests({ check, checkAsync, assert, conn, P, TODAY, classId } as a
 /* Đợt 13 (chủ SP 23/12, N362–N367): sửa lộ trình cũ, Mô tả trước PA, Lưu trữ theo lớp, mục nhỏ. */
 const { runPrDot13Tests } = bocTep('prDot13', await import('./prDot13.tests.ts'));
 await runPrDot13Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 22b: chốt Cuối khoá có Hoàn tác cả lượt; lớp chi nhánh khác không chốt được báo ngay. */
+const { runPrDot22bTests } = bocTep('prDot22b', await import('./prDot22b.tests.ts'));
+await runPrDot22bTests({ check, assert, conn, P } as any);
 /* N203 (chủ SP 10/12): việc / Case quá hạn > 30 ngày tự đóng (thử · ghi · mở lại); việc học thuật không cho CX. */
 const { runPrN203Tests } = bocTep('prN203', await import('./prN203.tests.ts'));
 await runPrN203Tests({ check, assert, conn, P, TODAY } as any);

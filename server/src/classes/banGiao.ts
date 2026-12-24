@@ -637,7 +637,7 @@ function baoGvDich(boi: number, l: any, chua: readonly string[]): Set<number> {
 }
 
 /** TRONG tx: huỷ quyết định → gỡ tin "Đã có bàn giao" (GV lớp đích không còn quyền mở); khôi phục → gửi lại nếu phiếu đã xác nhận. */
-export const thuTinBanGiao = (lenhId: number): void => { db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(KHOA_TIN_DICH(lenhId)); };
+export const thuTinBanGiao = (lenhIds: readonly number[]): void => { db().prepare(`DELETE FROM notifications WHERE dedup_key IN (${DS_JSON})`).run(JSON.stringify(lenhIds.map(KHOA_TIN_DICH))); };
 export function guiLaiTinBanGiao(boi: number, lenhId: number): void {
   const l = docLenhPhieu(lenhId);
   if (l.xac_nhan_luc) baoGvDich(boi, l, JSON.parse(l.tu_dien ?? '{}').gvbmChuaBanGiao ?? []);
