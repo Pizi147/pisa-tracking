@@ -4,38 +4,88 @@ Trái là danh sách HV xếp theo việc, phải là chỗ làm. Lưu xong tự
 
 ## Từng vai mở lớp để làm gì
 
-**GVCN**
-- Để làm gì: 5 phút trước giờ dạy, giải quyết vài em rồi vào lớp.
-- Câu hỏi đầu: em nào trước, vì sao.
-- Thấy ngay: tên, mức SOS, một câu lý do, ô để làm.
-- Để sau: lịch sử điểm, hành trình, ngày thi của em còn xa.
-- Làm tại chỗ: chọn bước SOS, Case / PA, kết quả PA, xử lý vi phạm, điểm trống, trả lời PH, báo cáo PH.
-
-**TVV**
-- Để làm gì: gọi phụ huynh từng em một, không lục lại.
-- Câu hỏi đầu: em nào của tôi cần gọi trước, gọi để nói gì.
-- Thấy ngay: số của PH, lần trao đổi trước, ba ý để nói (điểm, GV đang làm gì, vi phạm chưa báo), ngày thi.
-- Để sau: điểm từng lượt, PA chi tiết.
-- Làm tại chỗ: ghi kết quả cuộc gọi, hỏi GVCN, chốt ngày thi, điền thông tin thiếu, chuyển lớp.
-- Không thấy: ghi chú nội bộ của GV; nút nhập điểm, Case.
-
-**Leader**
-- Để làm gì: tìm chỗ hai bên lệch nhịp.
-- Câu hỏi đầu: học thuật xong mà PH chưa biết ở em nào, và ngược lại.
-- Thấy ngay: ai đang giữ việc, trễ mấy ngày, hai mặt cạnh nhau của cùng một em.
-- Để sau: từng ô điểm.
-- Làm tại chỗ: nhắc đúng người, chuyển lớp có bàn giao, chốt Cuối khoá.
+| Vai | Để làm gì · câu hỏi đầu | Thấy ngay | Để sau | Làm tại chỗ |
+|---|---|---|---|---|
+| GVCN | 5 phút trước giờ dạy · em nào trước, vì sao | tên, SOS, một câu lý do, ô để làm | hành trình, ngày thi còn xa | bước SOS, Case / PA, vi phạm, điểm trống, trả lời PH, báo cáo PH |
+| GV bộ môn | nhập điểm kỹ năng mình · còn ai trống | ô trống của mình | kỹ năng khác | điểm, Case, PA, phần báo cáo của mình |
+| TVV | gọi PH từng nhà · gọi ai, nói gì | số PH, điều cần nói, lần trước, ngày thi | điểm từng lượt | ghi cuộc gọi, hỏi GVCN, thông tin thiếu, chuyển lớp |
+| Leader | tìm chỗ lệch nhịp · ai đang giữ việc | bên xong, bên chưa, trễ mấy ngày | từng ô điểm | nhắc, làm thay, chuyển lớp, chốt cuối khoá |
+| CX | xếp lịch, chuyển lớp · ai sắp thi, sắp chuyển | ngày thi, lớp mới | không thấy điểm | huỷ chuyển, người xếp lịch |
 
 ## Ba phác thảo đã cân nhắc
 
-| Phác thảo | Được | Hỏng | TVV · GVCN chấm |
+| Phác thảo | Được | Hỏng | TVV · GVCN chấm /10 |
 |---|---|---|---|
-| 1 · Hộp thư: danh sách trái, một em bên phải, bảng điểm ở tab khác | sang em kế nhanh | mở lớp thấy phần phải trống; muốn so nhiều em phải đổi tab | 5 · 7 |
-| 2 · Theo loại việc: loại việc → các em → chỗ làm | làm một loạt cùng loại nhanh | một em nhiều việc gặp lại nhiều lần, TVV gọi một nhà hai lần | 3 · 6 |
-| 3 · Bảng co lại: mở lớp là bảng, bấm một em thì bảng thu thành danh sách | liếc được cả lớp | bảng nhảy chỗ; 20 dòng số trông như nhau | 5 · 8 |
+| 1 · Hộp thư: danh sách trái, một HV bên phải, bảng điểm ở tab khác | sang HV kế nhanh | mở lớp thấy phần phải trống, so nhiều HV phải đổi tab | 5 · 7 |
+| 2 · Theo loại việc: loại việc → các HV → chỗ làm | làm một loạt cùng loại nhanh | HV nhiều việc gặp lại nhiều lần, TVV gọi một nhà hai lần | 3 · 6 |
+| 3 · Bảng co lại: bấm một HV thì bảng thu thành danh sách | liếc được cả lớp | bảng nhảy chỗ, 20 dòng số trông như nhau | 5 · 8 |
 
-Người chấm: agent Sonnet 5.6 đóng chị TVV gọi 15 phụ huynh và cô GVCN còn 5 phút.
+**Chốt: 3 lai 1, danh sách đứng yên.** Cột trái không đổi chỗ, không đổi bề rộng. Chưa chọn HV thì bên phải là cột số của cả lớp, nối liền từng dòng tên. Chọn một HV thì đúng khoảng đó thành chỗ làm. Mượn của 2: bấm "Ô trống 4" hay "14/19 đạt" thì chỉ còn các HV đó.
 
-**Chốt: 3 lai 1, danh sách đứng yên.** Cột trái không đổi chỗ, không đổi bề rộng. Chưa chọn ai thì bên phải là cột điểm của cả lớp, nối liền từng dòng tên. Chọn một em thì đúng khoảng đó thành chỗ làm.
-Mượn từ 1: ba nhóm Làm ngay · Chờ · Ổn. Mượn từ 2: bấm "4 ô trống" hay "Writing" thì danh sách chỉ còn các em đó.
-Riêng TVV: nhóm việc là cuộc gọi, bên phải có số PH, điều cần nói, lần trước nói gì, rồi mới tới điểm.
+Ba câu đề bài hỏi:
+- So nhiều HV ở đâu: ngay màn đầu, và ở từng tab khi chưa chọn HV. Esc hoặc "Cả lớp" để quay lại.
+- 1280 có đủ rộng: đủ. Cột trái còn 300 px, đo 420 màn không tràn, không đè.
+- Người chỉ liếc lớp: không phải chọn HV nào.
+
+## Ý trong yêu cầu → chỗ trong mockup
+
+| Yêu cầu | Chỗ |
+|---|---|
+| Mở ra biết việc nào trước, vì sao | nhóm Làm ngay · Tuần này, dòng lý do dưới tên |
+| Xong một HV, dễ sang HV kế | lưu là sang HV gấp kế tiếp; phím ↑ ↓; "HV tiếp" |
+| Ít thao tác hơn | bảng số lần bấm bên dưới |
+| TVV: em nào của tôi, ai cần gọi, bước tiếp | chỉ HV của mình; số PH, điều cần nói, lần trước nói gì |
+| GV: lớp tiến bộ thế nào, em nào yếu kỹ năng gì | dòng "Cả lớp" có số từng kỹ năng, bấm số để lọc; tab Phân tích |
+| Leader: hai góc nhìn, chỗ cần phối hợp | nhóm Lệch nhịp; "GVCN đã trả lời › TVV chưa báo lại PH"; Nhắc · Làm thay; đổi Học thuật / Kinh doanh |
+| Phong cách Hồ sơ Học viên | cùng màu, chữ, bảng điểm, Case; đầu trang một dòng |
+| Hàng loạt, chuyển lớp, cuối khoá | Chọn nhiều; tab Cuối khoá chốt cả lớp hoặc từng HV |
+| Lớp thường, FT, đã kết thúc | bốn lớp ở thanh chọn; lớp kết thúc mở ra Tổng kết |
+
+## Số lần bấm (hôm nay → B)
+
+| Việc | Hôm nay | B | Việc | Hôm nay | B |
+|---|---|---|---|---|---|
+| Thấy HV cần trước | không có | 0 | Báo cáo PH, mỗi HV | 2–4 | 2–3 |
+| Kỹ năng kéo lớp xuống | 3 | 1 | TVV gọi, ghi, sang HV kế | ~3 | 1–2 |
+| Chọn bước SOS, thêm Case và PA | ~9 | 2 | Hỏi · trả lời · đọc | 3 · 3 · 1–2 | 3 · 2 · 1 |
+| Nhập nốt 4 điểm trống | 3 | 1 | Nhắc 3 chỗ lệch | không có | 4 |
+| Ghi vi phạm · xử lý | 4 · 4 | 3 · 2 | Chuyển 3 HV có bàn giao | 10 | 6, kèm Hoàn tác |
+| Tiến độ cả lớp, một HV | 3–4 | 3 | Chốt cuối khoá cả lớp | 11 | 2 |
+| Xem lớp đã kết thúc | 3 | 0 | Mở hồ sơ rồi về đúng chỗ | 3 | 2 |
+
+Số B đo bằng kịch bản tự bấm, chưa phải người thật. Ô gõ chữ không tính.
+
+## Đối chiếu mục 4
+
+| Hiện có | Ở B |
+|---|---|
+| Lớp trước / sau, GV từng kỹ năng, chờ đổi GV, xếp lịch | đầu trang; GV mở từ tên GVCN |
+| Lượt mới nhất, đạt lượt gần nhất, SOS, quá hạn, sắp chuyển | ô chọn lượt, dòng Cả lớp, các ô lọc |
+| Việc cần làm theo loại | **gộp** vào danh sách HV, mỗi HV một lý do |
+| + Task | **bỏ**, thành + Case, + Vi phạm, Hỏi GVCN trong khung HV |
+| Mở rộng dưới dòng, Kết quả đầu ra, Điểm Test của lớp | **gộp** vào khung HV, Tổng kết, tab Học viên |
+| Tiến độ theo tuần, Ý thức, Phân tích, Báo cáo PH | mỗi thứ một tab |
+| Thông tin lớp, sửa thông tin HV | tab Thông tin (TVV, Leader, CX) |
+| Cuối khoá, Tổng kết | có tab; chốt nhiều HV, nháp, huỷ chốt |
+| Tạm dừng, Kết thúc học, chuyển, đề xuất chuyển, KQ thi, Không thi | ⋯ của HV; Chọn nhiều |
+| Xuất Excel, Lịch sử, Kết thúc / Mở lại lớp | ⋯ của lớp |
+| + Học viên, Xoá HV, Xoá lớp, Đề xuất sửa, PDF từng HV | **chưa vẽ**; khi làm thật giữ nguyên trong ⋯ |
+
+## Đổi luật
+
+Không đổi luật nào.
+
+@@DIEM@@
+
+## Skill nào giúp gì
+
+- thiet-ke: giữ một tuyến. intent:journey: phím tắt, sửa tại chỗ, xong thì đi tiếp. hallmark: bộ lọc và HV nằm trên địa chỉ nên quay lại đúng chỗ; màu nhấn chỉ cho việc chính.
+- astryx `table-inbox`, 21st "Email Application" và "Support Inbox": danh sách cố định cạnh chỗ làm.
+- impeccable critique và unslop: xem mục điểm.
+
+## Để chủ SP quyết
+
+1. Lưu xong tự sang HV kế: giữ (khuyên dùng), hay ở lại chờ bấm "HV tiếp"?
+2. TVV mở lớp chỉ thấy HV của mình, HV khác nằm sau một dòng bấm mở: đúng ý chưa?
+3. Leader có nút "Làm thay" cạnh "Nhắc": giữ cả hai (khuyên dùng), hay chỉ Nhắc?
+4. Việc cần làm của lớp không còn khối riêng, đã thành thứ tự HV: chấp nhận không?
