@@ -2,7 +2,7 @@
 
 Mục tiêu: bảng Phân tích › SOS của Fast Track có thêm nhóm cột "So với MT trước" (Tiến bộ · Giữ nguyên · Kém đi), bấm số mở danh sách HV; ô xếp theo tuần / đợt Test / lớp / chi nhánh nằm ngay đầu bảng và nổi hơn.
 
-Trạng thái: chủ SP đã duyệt bảng ghép và đổi tên ba cột (24/12). Ô xếp vẽ lại trong cùng khung, **chờ chủ SP xem rồi mới giao**.
+Trạng thái: **chủ SP duyệt hết ảnh 24/12 chiều** (bảng ghép, tên ba cột, ô "Xem theo"). Panel Kém đi chưa vẽ riêng: làm cùng dáng panel Tiến bộ.
 
 - Đọc trước: `grep -nE "^\| (N426|N218|N77|N57|N299) " plan.md`; khung `thiet-ke/v68/sos-ghep-bang-cu.html` (4 màn: đợt Test, tuần, panel Tiến bộ, panel Giữ nguyên; sáng và tối).
 - Phiên: cloud, Opus 5.6 · effort high. Phương án B: Sonnet 5.6 · high. Nhánh `claude/sos-so-truoc` từ main.

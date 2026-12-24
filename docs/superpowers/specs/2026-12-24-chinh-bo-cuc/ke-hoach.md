@@ -2,7 +2,7 @@
 
 Mục tiêu: sửa các chỗ lệch hàng, thừa chữ, khó phân biệt mà lượt rà bằng Fable 5.2 tìm ra; mọi ô chọn chi nhánh một dáng; thông báo góc màn gọn lại.
 
-Trạng thái: chủ SP duyệt giao diện mới và bảo rà lại (24/12). Ảnh trước / sau đã vẽ, **chờ chủ SP xem rồi mới giao**. Riêng ô chi nhánh (Việc A1) chủ SP đã chốt dáng.
+Trạng thái: **chủ SP duyệt hết ảnh trước / sau 24/12 chiều.** Phần A giao ngay; phần B chờ PR Hạng mục (N427) vào main.
 
 - Đọc trước: `grep -nE "^\| (N428|N429|N431|N328|N397|N415) " plan.md`; `DESIGN.md` mục "Luật V6" và "Luật đồng bộ v60".
 - Hai phiên, hai PR, chạy cùng lúc được (chỉ chung `index.css`, khác khối):
