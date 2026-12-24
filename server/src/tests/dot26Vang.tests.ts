@@ -114,6 +114,16 @@ export async function runDot26VangTests(t: YThucTestKit) {
     const css = docWeb('web/src/index.css');
     assert(/luoi-thuong-pn/.test(luoi) && /col:where\(:not\(\.luoi-thuong-pn col\)\) \{ width: auto !important; \}/.test(css), 'lưới nửa màn tự đặt bề rộng');
   });
+  check('D26-5a · web: hộp kỹ năng Kế hoạch Test — Vắng mở hộp nhỏ ngay dưới nút vừa bấm, dưới chip tuần có "vắng W…"; hồ sơ Mock đưa cùng kết quả vào hộp', () => {
+    const hop = docWeb('web/src/modules/test/keHoach/HopKyNang.tsx'), hs = docWeb('web/src/modules/fasttrack/MockDetailPage.tsx');
+    assert(/onClick=\{\(e\) => \{ if \(m\.duoc && !busy\) onMuc\(m\.muc, e\.currentTarget\); \}\}/.test(hop), 'nút đưa chính nó làm ô neo');
+    assert(/cauHeQua\(tt, tenMonNgan\(ct, skill\), laThuong, row, homNay\)/.test(docWeb('web/src/modules/fasttrack/HopThaoTacMt.tsx')), 'mockup: "huỷ bài L", không "Listening"');
+    assert(/setThaoTac\(\{ t: muc, k, neo: nut \}\)/.test(hop) && /<HopThaoTacMt[\s\S]{0,500}?neo=\{thaoTac\.neo\}/.test(hop), 'chuyền ô neo tới HopThaoTacMt');
+    assert(/o\?\.doiTu && !daDoiTuan/.test(hop) && /chuDoiVang\(o\.doiTu, homNay\)/.test(hop), '"vắng W…" dưới chip tuần');
+    /* Quyền giữ nguyên: còn thay đổi chưa lưu thì Vắng mờ. */
+    assert(/coSua && m\.duoc && \(m\.muc === 'bao-vang'/.test(hop), 'coSua như cũ');
+    assert(/vangRa: o\.find\(\(c\) => c\.vangRa\)\?\.vangRa/.test(hs), 'hồ sơ Mock: hộp kỹ năng cũng nói đúng kết quả');
+  });
   if (!conn) return;
 
   const attempts: any = await import('../fasttrack/attempts.ts');
@@ -398,5 +408,16 @@ export async function runDot26VangTests(t: YThucTestKit) {
     vang(QL, b.aid, 'writing', TRONG); boVang(QL, b.aid, 'writing', BU);
     regular.saveRegularScore(QL, b.aid, 'writing', { score: 20, total: 40 }, BU);
     tuChoi('writing', 'vừa có điểm');
+  }));
+
+  check('D26-5b · Admin ở Kế hoạch Test: dòng đầu hộp ghi vắng đúng ba câu — dời, vắng lần 2 huỷ, tuần thi đã qua 2 tuần', () => thu(() => {
+    const a = luotSach();
+    const cau = (today: string) => { const o = oKh(P.admin, false, luotMt.student_id, 'listening', today); return d.cauVangRa('L', o.vangRa, o.tuan, today); };
+    assert(cau(TRONG) === 'Dời L sang W2 NOV', cau(TRONG));
+    absence.baoVang(P.admin, a, 'listening', null, TRONG);
+    assert(oKh(P.admin, false, luotMt.student_id, 'listening', BU).doiTu !== null, 'có `doiTu` để vẽ "vắng W1 NOV"');
+    assert(cau(BU) === 'Vắng lần 2: huỷ bài L', cau(BU));
+    luotSach();
+    assert(cau(QUA) === 'Đã qua 2 tuần: huỷ bài L', cau(QUA));
   }));
 }

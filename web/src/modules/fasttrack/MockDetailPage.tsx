@@ -664,6 +664,7 @@ function knHop(d: Detail): KnO {
       ...oKyNangTuLich(r, khongDuThiTuO(d.cells, r.skill)),
       khoa: r.sitStatus === 'cancelled' ? 'đã huỷ' : coDiem ? 'đã có điểm' : r.sitStatus === 'sat' ? 'đã làm bài' : null,
       ...(bands.length ? { diem: bands.map((b) => fmtBand(b)).join(' / ') } : {}),
+      vangRa: o.find((c) => c.vangRa)?.vangRa,
     };
   }
   return kn;

@@ -12,7 +12,7 @@ import { useKhoaCuoiTuan, useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { addDaysStr } from '../../lib/format.ts';
 import { Nhan } from '../../ui/Nhan.tsx';
 import {
-  CAU_TUAN_DA_QUA, CHU_THAO_TAC, canLyDo, cauDaGhiVang, kiemLyDoThaoTac, kiemTuanXep, laMtCuKyNang, tuanDaQua, cauVangRa, mondayOfDate, ngay, tenMon, tuanLich, type KetQuaVang,
+  CAU_TUAN_DA_QUA, CHU_THAO_TAC, canLyDo, cauDaGhiVang, kiemLyDoThaoTac, kiemTuanXep, laMtCuKyNang, tuanDaQua, cauVangRa, mondayOfDate, ngay, tenMon, tenMonNgan, tuanLich, type KetQuaVang,
   type LoiTruong, type ThaoTac, type VangRa,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -176,7 +176,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
   if (neo && tt === 'bao-vang') return (
     <HopNeo neo={neoRef} nhan={`${ten} · ${mon}`} rong={330} lop="px-4 py-3.5" onNgoai={() => { if (!lyDo.trim() && !busy) dong(); }}>
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void luu(); }}>
-        <p className={`m-0 text-[16px] font-semibold leading-snug ${row.vangRa && row.vangRa.kq !== 'doi' ? 'text-late' : ''}`}>{cauHeQua(tt, mon, laThuong, row, homNay)}</p>
+        <p className={`m-0 text-[16px] font-semibold leading-snug ${row.vangRa && row.vangRa.kq !== 'doi' ? 'text-late' : ''}`}>{cauHeQua(tt, tenMonNgan(ct, skill), laThuong, row, homNay)}</p>
         <label className="grid gap-1.5 text-[14px] font-semibold">
           {t('Lý do')}
           <input className="field h-[38px] w-full px-3 text-[14px] font-normal" maxLength={500} value={lyDo} disabled={busy} onChange={(e) => setLyDo(e.target.value)}
