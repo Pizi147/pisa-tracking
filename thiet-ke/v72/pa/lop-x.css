@@ -46,7 +46,7 @@
 .lx-tenhv:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Bàn làm việc */
-.lx-doi { display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: 20px; align-items: start; }
+.lx-doi { scroll-margin-top: 12px; display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: 20px; align-items: start; }
 .lx-ds-trai { position: sticky; top: 12px; display: flex; flex-direction: column; max-height: calc(100vh - 150px); min-width: 0; }
 .lx-ds-trai > div { overflow: auto; min-height: 0; padding: 1px 6px 1px 1px; }
 .lx-ds-trai .dong { align-items: flex-start; gap: 8px; min-height: 44px; padding: 8px 10px; }

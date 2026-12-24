@@ -84,7 +84,7 @@
     goc.innerHTML = `<div class="trang lx-trang"><header class="hang" style="gap:12px;margin-bottom:8px" data-khu="dau-trang"><h1 class="h1">Học viên & Lớp</h1><span class="cach"></span>${xemPc || q.v === 'tvv' ? B.chon([{ ma: '', ten: 'Mọi chi nhánh' }, ...CN], tt.cn || '', { doi: 'cn', ten: 'Chi nhánh', co: 'vua dx-sel' }) + B.chon([{ ma: '', ten: 'Mọi chương trình' }, { ma: 'ft', ten: 'Fast Track' }, { ma: 'th', ten: 'Lớp thường' }], tt.loai || '', { doi: 'loai', ten: 'Chương trình', co: 'vua dx-sel' }) : ''}${q.chuyen ? B.nut('Thêm', { icon: 'them', co: 'vua', loai: 'chinh', lam: 'them' }) : ''}${B.nut('Xuất', { icon: 'tai', co: 'vua', lam: 'xuat' })}</header>
       ${B.tabs(ds.map((x) => ({ ...x, di: `tab=${x.ma === md ? '' : x.ma}&hv=&lam=&loc=&tim=&xem=&gv=&het=` })), tab)}<div class="lx-than">${tab === 'lich-thi' ? '<div id="dxLt"></div>' : { 'hoc-vien': tabHv, lop: tabLop, 'phan-cong': tabPc }[tab](tt, q)}</div>
       ${tich.size ? `<div class="lx-loat" data-khu="hang-loat"><b class="so">${tich.size} HV</b>${B.nut(q.chuyen ? 'Chuyển lớp' : 'Đề xuất chuyển lớp', { co: 'vua', loai: 'chinh', lam: 'chuyenLoat' })}${q.chuyen ? B.nut('Tạm dừng / Kết thúc học', { co: 'vua', lam: 'dungLoat' }) : ''}${B.nut('Bỏ chọn', { co: 'vua', loai: 'tron', lam: 'boTich' })}</div>` : ''}</div>`;
-    if (tt.lam) X.troChu();
+    if (tt.lam) X.troChu(); X.dauHv();
     if (tab === 'lich-thi') LICHTHI.ve(goc.querySelector('#dxLt'), tt);
   }
   PA.them({ ma: 'ds-x', trang: 'ds', ten: 'Đề xuất', loi: 'Cùng danh sách và bàn làm việc với Hồ sơ Lớp, mở ra đúng việc của từng vai', lam, go: { ...X.go, tim: (v) => K().di({ tim: v }, { thay: true }) }, doiLuat: X.luat('L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7'), troGiup: X.troGiup, ve });

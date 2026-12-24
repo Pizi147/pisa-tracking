@@ -20,6 +20,8 @@
   for (const loai of ['mousedown', 'click']) addEventListener(loai, (ev) => { const b = ev.target.closest?.('[data-lam], [data-di], button'), k = b ? `${b.dataset.lam}|${b.dataset.arg}|${b.dataset.di}` : ''; if (ev.detail && bam && Date.now() - luc < 600 && k !== bam.k && Math.hypot(ev.clientX - bam.x, ev.clientY - bam.y) < 30) { ev.preventDefault(); ev.stopImmediatePropagation(); } else if (loai === 'click') bam = ev.detail ? { x: ev.clientX, y: ev.clientY, k } : null; }, true);
   /* Vẽ xong thì đặt con trỏ: ô chữ của việc đang mở, hết việc thì nút HV kế. Nút kế trong một cột: giữ đúng vị trí. */
   const troChu = () => setTimeout(() => { const o = document.querySelector('.lx-viec.mo-ra :is(textarea, input:not([type=checkbox]))') || document.querySelector('.lx-het .nut'); if (o && (!document.activeElement?.isConnected || document.activeElement === document.body)) o.focus({ preventScroll: true }); });
+  /* Sang HV khác mà tên HV đã cuộn khuất thì kéo về đầu khung. */
+  let hvCu = ''; const dauHv = () => { const t = document.querySelector('.lx-doi .lx-ten-to')?.textContent || ''; if (t && hvCu && t !== hvCu) setTimeout(() => { const d = document.querySelector('.lx-doi'), m = d?.closest('.k-main'); if (m && d.querySelector('.lx-ten-to').getBoundingClientRect().top < m.getBoundingClientRect().top) d.scrollIntoView({ block: 'start' }); }); hvCu = t; };
   const giuCot = (chon, arg) => { const d = [...document.querySelectorAll(chon)], i = Math.max(0, d.findIndex((x) => x.dataset.arg === String(arg))); setTimeout(() => { const m = document.querySelectorAll(chon); m[Math.min(i, m.length - 1)]?.focus({ preventScroll: true }); }); };
 
   /* ---------- chữ đang gõ: giữ qua mọi lần vẽ lại ---------- */
@@ -308,7 +310,7 @@
     { ma: 'L6', khu: 'phan-cong', nay: 'Chọn GV rồi phải bấm Lưu; đổi GV thì thêm hộp chọn ngày và giao việc.', doi: 'Chọn GV là lưu ngay, có Hoàn tác. Tuần đổi và Bàn giao chọn ngay trong hộp đang mở.', viSao: 'Lấp một chỗ thiếu còn một lần bấm.' },
     { ma: 'L7', khu: 'can-chu-y', nay: 'Trước ngày thi thật không có việc nào.', doi: 'Trong 7 ngày trước ngày thi, TVV có việc nhắn PH giờ thi. HV còn dưới Target thì GVCN có thêm việc dặn HV.', viSao: 'HV sắp thi không bị quên, HV còn thiếu điểm được dặn đúng kỹ năng.' }];
   const luat = (...m) => LUAT.filter((x) => m.includes(x.ma));
-  window.LX = { K, troChu, giuCot, quaHan, goiDo, phNay, panel, luuChu, loiDiem, toiDa, boLoi, luat, conGiao, viecGiao, bangGiao, chuGiao, kemGiao, boGiao, panelSuaLop, thuSos, Q, viecVai, mucCua, ban, F, lam, go: goX, chu: go, chon, lay, oChu, oNgan, nhom, xoaGo, tich, tenHv, mau, nhacNut, thiCua, oO, lanPh, ngan, goi, so1, panelChuyen, panelDung, panelSua, panelThi, panelLichSu, panelForm, docDiem, tuanChon, T2, xongX, PH, oThieu };
+  window.LX = { K, troChu, dauHv, giuCot, quaHan, goiDo, phNay, panel, luuChu, loiDiem, toiDa, boLoi, luat, conGiao, viecGiao, bangGiao, chuGiao, kemGiao, boGiao, panelSuaLop, thuSos, Q, viecVai, mucCua, ban, F, lam, go: goX, chu: go, chon, lay, oChu, oNgan, nhom, xoaGo, tich, tenHv, mau, nhacNut, thiCua, oO, lanPh, ngan, goi, so1, panelChuyen, panelDung, panelSua, panelThi, panelLichSu, panelForm, docDiem, tuanChon, T2, xongX, PH, oThieu };
 })();
 
 /* ================= Trang Hồ sơ Lớp ================= */
@@ -511,7 +513,7 @@
     goc.innerHTML = `<div class="trang lx-trang">${dauTrang(l, tt, q)}${B.tabs(ds.map((x) => ({ ...x, di: `tab=${x.ma === ds[0].ma ? '' : x.ma}&hv=&lam=&loc=&tim=&mo=` })), tab)}<div class="lx-than">${{ 'hoc-vien': tabHv, diem: tabDiem, 'tren-lop': tabTrenLop, 'y-thuc': tabYThuc, 'bao-cao': tabBaoCao, 'cuoi-khoa': tabCuoi, 'tong-ket': tabTongKet }[tab](l, tt, q)}</div>
       ${tich.size ? `<div class="lx-loat" data-khu="hang-loat"><b class="so">${tich.size} HV</b>${tab === 'cuoi-khoa' ? B.nut(`Chốt ${tich.size} HV`, { loai: 'chinh', co: 'vua', lam: 'chotCk' }) + `<button type="button" class="lx-mo" data-lam="giaoCk">${X.chuGiao(giaoCk([...tich]))} · Xem</button>` : `${q.chuyen ? B.nut('Chuyển lớp', { co: 'vua', loai: 'chinh', lam: 'chuyenLoat' }) + B.nut('Tạm dừng / Kết thúc học', { co: 'vua', lam: 'dungLoat' }) : B.nut('Đề xuất chuyển lớp', { co: 'vua', loai: 'chinh', lam: 'chuyenLoat' })}${[...tich].some((i) => DL.hv(i)?.chuyenDi) && q.chuyen ? B.nut('Huỷ chuyển lớp', { co: 'vua', lam: 'huyLoat' }) : ''}`}${B.nut('Bỏ chọn', { co: 'vua', loai: 'tron', lam: 'boTich' })}</div>` : ''}</div>`;
     const o = goc.querySelector('#oDiem'); if (o) { o.focus(); o.select(); }
-    if (tt.lam) X.troChu();
+    if (tt.lam) X.troChu(); X.dauHv();
   }
 
   /* Lưu ô điểm đang gõ. Enter: ô trống kế cùng cột; ↓: HV dưới; Tab: ô trống kế. Đang sửa điểm cũ thì Enter lưu rồi thôi. */
