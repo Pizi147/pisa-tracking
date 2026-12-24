@@ -214,3 +214,9 @@ td > .lop-a-loi { display: block; }
 .lop-a-buoc > .phu { white-space: nowrap; }
 .lop-a-tc2 { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; white-space: nowrap; }
 .lop-a-tc2 > .nut { padding-inline: 8px; }
+.lop-a-kpa { display: grid; gap: 8px; }
+.lop-a-kpa textarea.o:not(.lop-a-mt) { min-height: 60px; }
+.lop-a-kpd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+.lop-a-kpd > label { display: flex; align-items: center; gap: 8px; }
+.lop-a-kpd input { width: 148px; }
+.lop-a-kpa + .lop-a-kpa { margin-top: 10px; }
