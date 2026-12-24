@@ -8769,6 +8769,8 @@ await runDieuChinhPaTests({ check, checkAsync, assert, assertThrows, conn, TODAY
 
 const { runBanChinhTests } = bocTep('banChinh', await import('./banChinh.tests.ts'));
 await runBanChinhTests({ check, checkAsync, assert, assertThrows, conn, admin: P.admin });
+const { runBanChinhSaoLuuTests } = bocTep('banChinhSaoLuu', await import('./banChinh.tests.ts'));
+await runBanChinhSaoLuuTests({ check, checkAsync, assert, assertThrows, conn, admin: P.admin });
 
 // ==================================================================== PR-O (khung 4 khu vực + hàm ngày/tuần G-6)
 

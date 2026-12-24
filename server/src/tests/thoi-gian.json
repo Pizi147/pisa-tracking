@@ -2,7 +2,8 @@
   "chuoi": 152900,
   "tep": {
     "anToan": 14500,
-    "banChinh": 59100,
+    "banChinh": 29100,
+    "banChinhSaoLuu": 27500,
     "caseLo": 100,
     "cauHinhCaseSos": 100,
     "chamDiem": 2000,
