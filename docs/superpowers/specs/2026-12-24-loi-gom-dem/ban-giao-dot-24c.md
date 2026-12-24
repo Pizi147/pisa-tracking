@@ -1,6 +1,6 @@
 # Bàn giao Đợt 24c: chuông và quyền (N401 ① ⑧ ⑩ ⑪)
 
-Nhánh `claude/peaceful-sagan-5y2zuf` (PTA đặt tên `cloud/dot-24c`, phiên cloud chỉ được đẩy nhánh này). Tách từ main `1458b084f`, đã gộp main `4d4d5c4cd` (Đợt 16b, 22d). Không mở PR, không migrate, không đổi bố cục.
+Nhánh `claude/peaceful-sagan-5y2zuf` (PTA đặt tên `cloud/dot-24c`, phiên cloud chỉ được đẩy nhánh này). Tách từ main `1458b084f`, đã gộp main `4d4d5c4cd` (Đợt 16b, 22d) và Đợt 24d (nội dung main `421024cd5`). Không mở PR, không migrate, không đổi bố cục.
 
 | Mục | Commit |
 |---|---|
@@ -9,6 +9,8 @@ Nhánh `claude/peaceful-sagan-5y2zuf` (PTA đặt tên `cloud/dot-24c`, phiên c
 | ⑩ Tin cảm xúc kèm chữ bình luận | `2620caf49` |
 | ⑪ Hoàn tác đổi người gỡ tin | `098c04f07` |
 | Gộp main | `1acb14a3c` |
+| PTA ghép Đợt 24d | `ea9b0b6be` |
+| ⑧ Chụp lại ba ảnh Công việc | `ae9ca10a7` |
 
 Lúc gộp chỉ vướng `tests/run.ts`: hai bên cùng thêm một tệp phép kiểm, giữ cả hai.
 
@@ -77,13 +79,23 @@ Phần giao diện của ⑪ chỉ là gửi thêm một cờ khi bấm Hoàn t�
 
 ## Kết quả check
 
-`npm run check` đầy đủ ở `1acb14a3c`: đang chạy, chưa có kết quả.
+`npm run check` đầy đủ ở `ae9ca10a7`: **EXIT 0**, 646 giây. Sau đó chỉ sửa tệp này.
+
+- Phép kiểm máy chủ: 8940 đạt, 0 đỏ. Tốc độ: 98 đạt.
+- sqld: 5 đạt, không bỏ qua.
+- Kiểm kiểu web và 9 bước `kiem-*` (esbuild, hook, band, tên HV, chữ "em", trao đổi PH, css, hộp neo, khuôn panel): đạt.
+
+Lượt trước ở `1acb14a3c` ra EXIT 1: 8930 đạt, 1 đỏ (TD4-a, ảnh chụp danh sách Công việc). Nguyên nhân là ⑧ đổi tên việc mà chưa chụp lại. Đã so 11 góc nhìn của bản ghép với main `421024cd5`: chỉ ba góc "Tất cả" (QL, QT, QT cn) khác, và chỉ khác "Nhận thông tin · Chuyển lớp" thành "Chuyển lớp". Đã cập nhật ba mã, không đổi mã chạy.
+
+Khi mở PR, GitHub sẽ báo xung đột ở `server/src/tests/run.ts`, vì main có Đợt 24d dạng một commit gộp. Giữ bản của nhánh này: đã đủ phép kiểm của hai đợt.
 
 ## Mô tả PR (nháp)
 
 **Đợt 24c: chuông và quyền (N401 ① ⑧ ⑩ ⑪).** GVCN lớp thường cũ chỉ xem lần xử lý khi HV đã lên FT; việc BPXL nhận thông tin mang một tên ở mọi nơi báo; tin cảm xúc kèm chữ đầu của bình luận; đổi người rồi Hoàn tác thì tin chưa đọc của lượt đó được gỡ.
 
 Mã luật: K1, K5, K6, K18, K19, K20.
+
+**Check:** `npm run check` đầy đủ ở `ae9ca10a7` EXIT 0, 646 giây: 8940 phép đạt, 0 đỏ; tốc độ 98 đạt; sqld 5 đạt; kiểm kiểu web và 9 bước `kiem-*` đạt. Ba ảnh chụp Công việc (TD4-a) chụp lại vì ⑧ đổi tên việc của BPXL, không việc nào thêm, mất hay đổi thứ tự.
 
 | Mã câu | Trả lời | Phép kiểm |
 |---|---|---|
