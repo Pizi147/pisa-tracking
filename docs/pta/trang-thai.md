@@ -2,7 +2,7 @@
 
 > Đọc ĐẦU TIÊN sau mỗi lần compact / session planning mới (plan.md 1.3c). Cập nhật ở mỗi mốc. Không chép lại luật (plan.md 1.6) — chỉ con trỏ + việc đang dở.
 
-Cập nhật: 24/12, 10:05. Main: code tới #3375: Đợt 1–24 + N403, hết các đợt trong hàng. Web chạy bản deploy 18/12 02:29 (DB `pisatracking-261218`). Lần deploy tới (chỉ khi chủ SP bảo): migrate prDot23, prN315, prN317, prDot3ViecKhoa, prFinalMt0, prDot10Han, prDot10Gio, prDot11Case (Việc 7 phải lên trước 18/01/2027), migratePaCuMocLuot, prDot14, prDot15, prDot17 và các migrate của đợt chưa vào; thử Đợt 19, 20 trên Turso THỬ; lệnh sửa lịch MT (N348) và `dong-chi-nhanh -- HD` (N330, hỏi lại số lớp / HV / tài khoản ngay trước khi xoá). Luật tới **N404**. Phiên planning: "PTA Plan" `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41`; đọc `docs/pta/ban-giao-pta.md`.
+Cập nhật: 24/12, 10:05. Main: code tới #3375: Đợt 1–24 + N403, hết các đợt trong hàng. Web chạy bản deploy 18/12 02:29 (DB `pisatracking-261218`). Lần deploy tới (chỉ khi chủ SP bảo): migrate prDot23, prN315, prN317, prDot3ViecKhoa, prFinalMt0, prDot10Han, prDot10Gio, prDot11Case (Việc 7 phải lên trước 18/01/2027), migratePaCuMocLuot, prDot14, prDot15, prDot17 và các migrate của đợt chưa vào; thử Đợt 19, 20 trên Turso THỬ; lệnh sửa lịch MT (N348) và `dong-chi-nhanh -- HD` (N330, hỏi lại số lớp / HV / tài khoản ngay trước khi xoá). Luật tới **N405**. Phiên planning: "PTA Plan" `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41`; đọc `docs/pta/ban-giao-pta.md`.
 
 **Đêm 24/12 (N398, N402, N404):** uỷ quyền tự gộp chỉ cho đêm đó, nay đã hết: PR code lại chờ chủ SP duyệt. Mọi đợt đã vào main; bấm thử chung theo vai (N399) chạy từ 10:00 ngày 24/12, bốn mảng: Công việc và chuông · Vi phạm, Case, điểm · Lớp, chuyển lớp, Cuối khoá · đường nhanh qua Turso giả. Ít phiên, phần gần xong trước, RAM trống ≥ 2 GB mới gọi thêm; check đầy đủ chạy trên cloud. Ảnh các PR đã gộp cất ở scratchpad `anh-sang-mai`.
 
@@ -13,7 +13,7 @@ Cập nhật: 24/12, 10:05. Main: code tới #3375: Đợt 1–24 + N403, hết 
 | 20, 21 | `2026-12-23-giam-compute/ke-hoach-toi-da.md` | Đợt 20 XONG (#3352, #3357, #3359). 21a XONG (#3363), so trên bản chép dữ liệu thật: 140 bảng, 0 chỗ khác; tắt gấp bằng biến `GHI_GOP=0`. Việc 6 XONG (#3371; đo lại trên bản chép thật 24/12: Công việc "Tất cả" của Quản trị hơn 900 còn 459 ms, GVCN 101, TVV 52, Head 181 ms; gói "Tất cả" 143 KB khi nén, giữ nguyên). Việc 4 HOÃN: lợi trần khoảng 1 credit một ngày, dễ hiện số cũ; xem lại khi có log 24 giờ sau lần deploy tới (`ban-giao-dot-21c.md`) |
 | 22 | `2026-12-24-loi-co-san/` | 22a (#3361), 22c (#3358) XONG. 22b (Cuối khoá, kèm mục 9 của Đợt 24) XONG (#3375, chủ SP duyệt ảnh 24/12). 22d (Việc 5, SĐT, `PRC-16`, sqld) XONG (#3365). Việc 10 XONG (#3366) |
 | 23 | `2026-12-24-lam-lai-thong-bao/` | XONG, vào main (#3364) |
-| 24 | `2026-12-24-loi-gom-dem/` | 24a XONG (#3361). 24d XONG (#3368). 24c XONG (#3369). 24b XONG (#3373). Đợt sửa cuối: mục 27–34 của kế hoạch + lỗi của lượt bấm thử chung |
+| 24 | `2026-12-24-loi-gom-dem/` | 24a XONG (#3361). 24d XONG (#3368). 24c XONG (#3369). 24b XONG (#3373). Đợt sửa cuối: Đợt 25, `2026-12-24-dot-25-sua-cuoi/ke-hoach.md` |
 
 **PTA quyết 24/12:** mockup vẽ chữ 15 px thì web làm 16/22 theo thang 12·13·14·16·20·26 (`prNenTypoMau` K-CHU-1 chặn cỡ khác).
 
