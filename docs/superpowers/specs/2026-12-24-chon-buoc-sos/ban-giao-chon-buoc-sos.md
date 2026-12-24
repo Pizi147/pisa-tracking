@@ -23,7 +23,7 @@ Nhánh `claude/chon-buoc-sos`. Làm đủ Việc 1 đến Việc 6. Phép kiểm
 
 ## Chờ PTA
 
-Mỗi mục đã làm theo cách ít đổi nhất. Cần đổi thì nói.
+PTA đã nhận cách làm ở mục 1–8 và 10–14 (24/12). Mục 9 giữ như cũ, lý do ghi ở mục đó.
 
 1. **HV chuyển lớp sau khi mở tuyến.** Lúc chưa chọn, việc chọn theo GVCN lớp mới. Mở tuyến rồi thì việc chính và các bước theo luật sẵn có (N219 A3), nên trước hạn có thể về GVCN lớp cũ. Kế hoạch ghi cả hai cách.
 2. **Ai được mở tuyến.** Người đang giữ việc, GVCN lúc hạn, Quản lý. GVCN cũ còn mở được nếu việc quá hạn vẫn do họ giữ; đặc tả mục 5 ghi "theo GVCN mới".
@@ -31,14 +31,18 @@ Mỗi mục đã làm theo cách ít đổi nhất. Cần đổi thì nói.
 4. **Hạn việc chính lúc chưa chọn** bằng hạn việc chọn và không ai đổi được: dời được thì máy không bao giờ tự mở. Mở tuyến rồi tính lại từ lúc mở, lúc đó sửa hạn như cũ. Riêng "Học tiếp" vẫn kéo hạn chọn dài ra.
 5. **Bỏ hết bước mà còn chờ duyệt:** hạn việc chính vẫn tính từ lúc mở tuyến.
 6. **SOS mất rồi trở lại khi chưa chọn:** hạn chọn tính lại từ hôm trở lại.
-7. **SOS mất, lượt bị huỷ hoặc HV Lưu trữ lúc thẻ đang chờ:** thẻ tự đóng, bước giữ "đã bỏ" lý do hệ thống. HV học lại thì GVCN bấm Khôi phục ở bước đó để chạy; máy không tự chạy lại. Riêng SOS mất rồi trở lại vì sửa điểm: bước tự chạy theo luật sẵn có và lý do GVCN đã gõ mất.
+7. **SOS mất, lượt bị huỷ, HV Lưu trữ hoặc MT mới thay lúc thẻ đang chờ:** thẻ tự đóng, bước giữ "đã bỏ" lý do hệ thống. Khi HV đang học thì GVCN bấm Khôi phục ở bước đó để chạy; máy không tự chạy lại. Riêng SOS mất rồi trở lại vì sửa điểm: bước tự chạy theo luật sẵn có và lý do GVCN đã gõ mất.
 8. **Lượt chỉ có việc GVCN tự thêm** mà chưa có việc chọn: coi là tuyến cũ, không hỏi chọn bước (đúng chữ Q2).
-9. **Bản tiếng Anh:** "Mở tuyến" là "Open route" theo khoá có sẵn, còn chữ "Tuyến" ở chỗ khác là "Flow".
+9. **Bản tiếng Anh:** "Mở tuyến" là "Open route" theo khoá có sẵn, còn chữ "Tuyến" ở chỗ khác là "Flow". Giữ nguyên vì màn Ý thức lớp (`NhomYThucLop.tsx`) cũng dùng khoá này.
 10. **Head giao tay.** Giao việc chính lúc chưa chọn: GVCN vẫn giữ việc chọn. Giao chính việc chọn: người được giao giữ tới khi mở tuyến.
 11. **Hoàn tác "Mở tuyến" bị chặn** khi việc vừa sinh đã có người ghi, bình luận, thêm tệp, đổi giờ hạn hoặc thêm việc con.
 12. **Head mở tuyến thay GVCN:** GVCN không có tin riêng.
 13. **Điểm sửa trong lúc GVCN đang mở panel** làm bộ bước khác đi: bấm Mở tuyến thì báo "Các bước vừa đổi theo điểm" và tải lại, không chạy bước GVCN chưa thấy.
 14. **Lượt của lộ trình đã có kết quả thi thật** mà chưa chọn bước: máy không tự mở (việc đó đã ẩn khỏi Công việc).
+
+## Lượt chưa chọn bước mà bị đóng
+
+MT mới thay, hoặc HV Lưu trữ rồi học lại: việc chính của lượt hiện "Hoàn thành". GVCN / Head bấm vào đó để mở lại, danh sách bước hiện lại, hạn chọn tính từ hôm nay. Hoàn tác trả đúng như trước. HV chưa học lại, lượt đã huỷ hoặc lộ trình đã đóng thì chưa mở lại được. Điểm sửa hết SOS thì không mở tay được; điểm về SOS thì máy tự hỏi lại.
 
 ## Sửa ở mã chung
 

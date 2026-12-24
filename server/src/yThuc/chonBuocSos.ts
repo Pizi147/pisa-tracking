@@ -13,14 +13,14 @@ import type { Principal } from '../permissions.ts';
 import { notifyLo, writeAudit } from '../platform/audit.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { trongBoNho } from '../platform/nguCanhRequest.ts';
-import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
+import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
 import { badRequest, conflict, loi, notFound, nowIso } from '../util.ts';
 import { baoHopMoi, chonNguoiLuat, nguoiMeeting } from '../worklist/giaoViec.ts';
 import { gvcnCuaEm } from './access.ts';
 import { CHI_NHANH_EM, dongBoViecTvvLuot, nguoiGiuBaoPh } from './baoPhTvv.ts';
 import { DOI_TUONG_BO, LOAI_BO_PHOI_HOP, boThang, boThiGan, cacDong, chuBuocXinBo, daChonBuoc, dongBoViecTvv, goBuocKhoiThe, hoiDong, kiemPhamVi, loadAction, moLaiCoordination, requireLam, sinhBuoc,
   viewOf, type BuocBo, type BuocXinBo, type CoordinationAction } from './phoiHop.ts';
-import { KHOA_XONG_SOS, chaCuaLuot, goTinTuXongSos } from './sosCha.ts';
+import { KHOA_XONG_SOS, chaCuaLuot, goTinTuXongSos, hoanThanhCha, kiemHocLai } from './sosCha.ts';
 
 const LOAI = 'chon_buoc_sos';
 const HOAN_TAC_GIAY = 60;
@@ -286,17 +286,16 @@ const boLucMo = (r: any): boolean => r.status === 'removed' && r.preset === 1 &&
 const nguoiXinThe = (chonId: number): number | undefined => (db().prepare(`SELECT nguoi_xin AS u FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(chonId) as { u: number } | undefined)?.u;
 /** Khôi phục / Đưa lại một bước. Bước bỏ lúc mở tuyến → chạy như Q7 (cả Trao đổi với PH: TVV chưa từng có việc); còn trong thẻ đang chờ thì lấy khỏi thẻ. Bước khác: như cũ. */
 export function moLaiBuoc(p: Principal, id: number): CoordinationAction {
-  if (!boLucMo(loadAction(id))) return moLaiCoordination(p, id);
+  const r0 = loadAction(id);
+  if (laChonBuoc(r0.kind) && r0.status === 'removed' && ['system_thay_mt', 'system_luu_tru'].includes(r0.remove_reason_code)) { hoanThanhCha(p, r0.attempt_id, { hoanTac: true }); return viewOf(id, p); }   // cùng "Mở lại" việc chính
+  if (!boLucMo(r0)) return moLaiCoordination(p, id);
   tx(() => {
     const r = loadAction(id);
     kiemPhamVi(p, r);
     requireLam(p, r);
     const chon = cacDong(r.attempt_id).find((x) => laChonBuoc(x.kind)), dangCho = r.remove_reason_code === LY_DO_CHO_DUYET_BO;
     if (!boLucMo(r) || (dangCho && chon?.status !== 'pending')) throw conflict('Việc vừa được người khác cập nhật — tải lại.');
-    if (boTheoThe(r.remove_reason_code, r.remove_reason_text) && !db().prepare(`SELECT 1 FROM assessment_attempts a JOIN students s ON s.id = a.student_id LEFT JOIN learning_cycles cy ON cy.id = a.cycle_id
-        WHERE a.id = ? AND a.status != 'cancelled' AND ${HV_DANG_HOC_SQL('s')} AND COALESCE(cy.status, 'active') NOT IN ('completed', 'abandoned')`).get(r.attempt_id)) {
-      throw conflict('HV chưa học lại hoặc lượt Test đã đóng, chưa khôi phục được bước này.');
-    }
+    if (boTheoThe(r.remove_reason_code, r.remove_reason_text)) kiemHocLai(r.attempt_id);
     chayBuoc(p.userId, [r]);
     if (dangCho && !goBuocKhoiThe(r.attempt_id, id)) {
       chotYeuCau(db(), { loai: 'bo_buoc_sos', doiTuongLoai: DOI_TUONG_BO, doiTuongId: chon.id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: nguoiXinThe(chon.id) === p.userId ? LY_DO_RUT : LY_DO_KHOI_PHUC_BUOC });

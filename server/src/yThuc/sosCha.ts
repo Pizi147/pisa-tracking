@@ -19,11 +19,12 @@ import { datGioHan, gioHan, gioHanLo, gioMoiCua, hanKemGio } from '../worklist/h
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { giuQuanYThuc, quanYThucNho } from './access.ts';
 import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
-import { CHO_DOI_PA, CHUA_CHON, PA_DE_CHON, SOS_LUC, UNCONFIRMED_PRESET } from '../cases/sosState.ts';
+import { CHO_DOI_PA, CHON_DA_MO, CHUA_CHON, PA_DE_CHON, SOS_LUC, UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { CHI_NHANH_EM } from './baoPhTvv.ts';
-import { moTaSosTuDong } from './phoiHop.ts';
+import { hoiDong, moTaSosTuDong } from './phoiHop.ts';
 import { LEN_TAY_SQL } from './tuyen.ts';
-import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
+import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
+import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { kiemNguoiNhanLo, laCxThuan, thuSuaXong, vaiHeadQt } from '../worklist/giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type VaiMacDinh } from '../worklist/theoDoiMacDinh.ts';
 
@@ -77,8 +78,10 @@ const THAY = 'thay:';
 const SOS_LUOT = `(SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn'
   AND EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = cs.attempt_id AND sc.skill = cs.skill AND sc.band IS NOT NULL))`;
 const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND (x.status != 'removed' OR COALESCE(x.remove_reason_code, '') NOT LIKE 'system%' OR x.remove_reason_code = 'system_theo_cha'))`;   // N269 ①: khép theo việc chính vẫn là việc của lượt
+/** N434: lượt chưa mở tuyến mà dòng chọn đóng theo Lưu trữ HV — việc chính coi như tự xong, HV học lại thì Mở lại được. */
+const CHON_LUU_TRU = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.kind = '${KIND_CHON_BUOC}' AND x.status = 'removed' AND x.remove_reason_code = 'system_luu_tru' AND NOT ${CHON_DA_MO('x')})`;
 /** N331 (Đợt 11): lượt mà việc con đều đã "Thay bởi MTn" vẫn mở được việc chính, đủ nội dung (K8). Tách riêng: `LUOT_CO_VIEC_SONG` nằm trong view `v_sos_cha_dem`. */
-const LUOT_XEM_DUOC = `(${LUOT_CO_VIEC_SONG} OR EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.remove_reason_code = 'system_thay_mt'))`;
+const LUOT_XEM_DUOC = `(${LUOT_CO_VIEC_SONG} OR EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.remove_reason_code = 'system_thay_mt') OR ${CHON_LUU_TRU})`;
 const CON_MO = `(SELECT COUNT(*) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending' AND x.kind NOT IN (SELECT value FROM json_each(?2)))
   + (SELECT COUNT(*) FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE x.attempt_id = a.id AND v.trang_thai = 'mo')
   + (SELECT COUNT(*) FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id WHERE x.attempt_id = a.id AND x.status != 'removed' AND mp.trang_thai = 'mo')
@@ -206,7 +209,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
             (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS tuan_thi,
             (SELECT ta.user_id FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active'
                 AND ta.effective_from <= ?3 AND (ta.effective_to IS NULL OR ta.effective_to >= ?3) WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC, ta.id LIMIT 1) AS gvcn,
-            ${SOS_LUC} AS sos_luc, ${CHUA_CHON} AS chua_chon,
+            ${SOS_LUC} AS sos_luc, ${CHUA_CHON} AS chua_chon, ${CHON_LUU_TRU} AS chon_luu_tru,
             ${ROI_GOC} AS roi, (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = a.class_id) AS cn_goc,   -- N219 A3: HV rời lớp của lượt → người lớp đó giữ
             (SELECT value FROM demo_config WHERE key = '${KHOA_QUA_HAN_CHUNG}') AS moc_b,   -- PR-B (rà #2505 (2)): việc chính xong trước mốc giữ hạn cũ (+ 5)
             ${CON_MO} AS con_mo, ${CON_TONG} AS con_tong, vc.han_chon, vc.xong_luc, vc.ly_do, vc.phu_trach_id AS pt_tay, xu.full_name AS xong_ten, mt.noi_dung AS mo_ta, kq.noi_dung AS kq, kq.sua_luc AS kq_luc, ku.full_name AS kq_ten,
@@ -247,7 +250,7 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
     const lichSu = (JSON.parse(r.lan ?? '[]') as any[]).filter((l) => l && l.luc).sort((x, y) => String(x.luc).localeCompare(String(y.luc)));
     /* N273 c2 · c9: tự xong / thay bởi lượt mới đọc từ dòng dữ liệu (trigger `TRIGGER_SOS_CHA`, `khepLuotCu`) — không suy từ số việc con. */
     const tuDongKhep = r.ly_do === LY_DO_TU_XONG_SOS || String(r.ly_do ?? '').startsWith(THAY);
-    const trangThai = r.xong_luc ? (tuDongKhep ? 'tu_xong' : 'xong') : 'mo';
+    const trangThai = r.xong_luc ? (tuDongKhep ? 'tu_xong' : 'xong') : r.chon_luu_tru ? 'tu_xong' : 'mo';
     /* N219 A3 mục 2: người giữ lớp gốc. N253 ② · N203: CX thuần chỉ XEM việc chính (quyền Ý thức gộp từ CX không thành người sửa) — cùng luật `giuChinh` ở giaoViec. */
     const coTheSua = !!p && ((quanYThucNho(p, r.sid) && !laCxThuan(p, r.cn ?? null)) || giuQuanYThuc(p, r.sid, giuGoc.get(r.id)) || (r.pt_tay != null && r.pt_tay === p.userId));
     const td: ChaSos['theoDoi'] = JSON.parse(r.td ?? '[]');
@@ -404,6 +407,37 @@ export function suaHanCha(p: Principal, attemptId: number, body: { han?: unknown
   return chaCuaLuot([attemptId], p).get(attemptId)!;
 }
 
+/** N434: HV đang học, lượt chưa huỷ, lộ trình chưa đóng — điều kiện mở lại bước / dòng chọn đã đóng theo HV hay lượt. */
+export function kiemHocLai(attemptId: number): void {
+  if (!db().prepare(`SELECT 1 FROM assessment_attempts a JOIN students s ON s.id = a.student_id LEFT JOIN learning_cycles cy ON cy.id = a.cycle_id
+      WHERE a.id = ? AND a.status != 'cancelled' AND ${HV_DANG_HOC_SQL('s')} AND COALESCE(cy.status, 'active') NOT IN ('completed', 'abandoned')`).get(attemptId)) {
+    throw conflict('HV chưa học lại hoặc lượt Test đã đóng, chưa khôi phục được bước này.');
+  }
+}
+const LOAI_MO_LAI_CHON = 'mo_lai_chon';
+/** N434: dòng chọn của lượt CHƯA mở tuyến bị máy đóng vì MT mới thay / Lưu trữ HV. */
+const chonBiDong = (attemptId: number): { id: number } | undefined => db().prepare(`SELECT x.id FROM sos_coordination_actions x WHERE x.attempt_id = ? AND x.kind = '${KIND_CHON_BUOC}' AND x.status = 'removed'
+    AND x.remove_reason_code IN ('system_thay_mt', 'system_luu_tru') AND NOT ${CHON_DA_MO('x')}`).get(attemptId) as { id: number } | undefined;
+/** Mở lại việc chính của lượt chưa mở tuyến: dòng chọn về đang chờ, hạn từ hôm nay. Chụp để Hoàn tác trên toast trả đúng "Thay bởi MTn" / đóng theo Lưu trữ. */
+function moLaiChon(p: Principal, c: ChaSos, chon: { id: number }): ChaSos {
+  const id = c.attemptId;
+  kiemHocLai(id);
+  tx(() => {
+    const g = new GhiDao(db());
+    g.sua('viec_sos_cha', 'attempt_id = ?', id);
+    g.sua('sos_coordination_actions', 'id = ?', chon.id);
+    g.theoDoi('viec_giao_lan', "loai = 'sos' AND ref_id = ?", [id], () => {
+      hoiDong(chon.id, nowIso());
+      db().prepare('UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = ?').run(id);
+      ghiLanSos(id, 'mo_lai', null, null, p.userId);
+    });
+    luuGhiDao(db(), { loai: LOAI_MO_LAI_CHON, bang: 'assessment_attempts', id, nguoi: p.userId, ghi: g });
+    baoSuaCha(c, p, 'mở lại');
+    writeAudit({ actorUserId: p.userId, action: 'sos_cha.mo_lai', entityType: 'assessment_attempt', entityId: id, entityLabel: c.ten, after: { chonBuoc: chon.id } });
+  });
+  return chaCuaLuot([id], p).get(id)!;
+}
+
 /**
  * GVCN bấm Hoàn thành việc chính bất cứ lúc nào (việc con còn mở giữ nguyên — N86) · `hoanTac` = mở lại.
  * PR-10 (K2-02): `nhanh` = Hoàn tác ngay trên toast — về nguyên trạng (hạn giữ, không chuông); không có = "Mở lại" (dời hạn đã qua + chuông; việc con giữ nguyên — N273 c8).
@@ -414,10 +448,19 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
   const boXong = lai && body.nhanh !== true;
   /* N273 c2: việc tự xong (hết việc con / lượt mới thay) cũng Mở lại được — mở đến lần đổi việc con kế tiếp (trigger). */
   if (lai ? c.trangThai === 'mo' : c.trangThai !== 'mo') throw conflict(lai ? 'Việc chính chưa Hoàn thành — không có gì để hoàn tác.' : 'Việc chính đã Hoàn thành.');
+  const chon = lai ? chonBiDong(attemptId) : undefined;
+  if (chon) return moLaiChon(p, c, chon);
   /* N434: chưa mở tuyến mà Hoàn thành = bỏ mọi bước không ai duyệt. */
   if (!lai && db().prepare(`SELECT 1 FROM sos_coordination_actions c WHERE c.attempt_id = ?1 AND c.kind = ?2 AND c.status = 'pending'
       AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions b WHERE b.attempt_id = ?1 AND b.preset = 1 AND b.kind != ?2)`).get(attemptId, KIND_CHON_BUOC)) {
-    throw conflict('Chọn bước phối hợp rồi bấm "Mở tuyến" trước.');
+    const g = body.nhanh === true ? timGhiDao(db(), LOAI_MO_LAI_CHON, 'assessment_attempts', attemptId) : null;
+    if (!g || g.nguoi !== p.userId) throw conflict('Chọn bước phối hợp rồi bấm "Mở tuyến" trước.');
+    tx(() => {
+      daoLai(db(), g, p.userId);
+      thuSuaXong({ loai: 'sos', id: attemptId, tieuDe: c.ten } as any, p, 'mở lại');
+      writeAudit({ actorUserId: p.userId, action: 'sos_cha.hoan_tac_mo_lai', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten });
+    });
+    return chaCuaLuot([attemptId], p).get(attemptId)!;
   }
   /* N295 ⑲: Hoàn tác "Mở lại" — lần mở lại vừa dời hạn (dòng hạn ngay sau dòng mở) thì trả hạn cũ. */
   const [lanHan, lanMo] = !lai && body.nhanh === true

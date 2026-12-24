@@ -624,6 +624,71 @@ export async function runPrN434Tests(t: any) {
     });
   });
 
+  /** MT sau lượt mẫu vừa chốt SOS → việc chưa làm của lượt mẫu khép "Thay bởi MTn". */
+  const mtSau = () => {
+    const cot = all('PRAGMA table_info(assessment_attempts)').map((c) => c.name).filter((c) => c !== 'id' && c !== 'attempt_no').join(', ');
+    const id = Number(conn.prepare(`INSERT INTO assessment_attempts (attempt_no, ${cot}) SELECT (SELECT MAX(attempt_no) + 1 FROM assessment_attempts WHERE student_id = ?1), ${cot} FROM assessment_attempts WHERE id = ?2`)
+      .run(luot.student_id, luot.id).lastInsertRowid);
+    const moi = get('SELECT * FROM assessment_attempts WHERE id = ?', id);
+    dongBo(MUC, moi); goi(() => yc.quetYeuCau(TODAY));
+    return moi;
+  };
+  const CACH_MO = [['Mở lại việc chính', (p: any) => cha.hoanThanhCha(p, luot.id, { hoanTac: true })], ['Khôi phục dòng chọn', (p: any) => cb.moLaiBuoc(p, dongChon().id)]] as [string, (p: any) => unknown][];
+
+  check('N434-3m · lượt chưa chọn bước bị MT mới thay, hoặc đóng vì Lưu trữ rồi HV học lại: Mở lại việc chính / Khôi phục thì chọn lại được từ hôm nay; Hoàn tác về đúng như trước', () => {
+    const datHv = (tt: string) => conn.prepare('UPDATE students SET status = ? WHERE id = ?').run(tt, luot.student_id);
+    const cuHv = get('SELECT status FROM students WHERE id = ?', luot.student_id).status;
+    const luuTru = () => { goi(() => dongViecLuuTru(head.userId, luot.student_id, TODAY, 'luu_tru')); };
+    for (const [ten, lam] of CACH_MO) for (const p of [gv, head]) for (const [vi, dong_, ma_] of [['MT mới', mtSau, 'system_thay_mt'], ['Lưu trữ', luuTru, 'system_luu_tru']] as [string, () => unknown, string][]) thu(() => {
+      const o = `${ten} · ${vi} · #${p.userId}`;
+      boThiThat(); lenSos(); luiNgay(6); dong_();
+      assert(dongChon().status === 'removed' && dongChon().remove_reason_code === ma_ && viecChinh() !== 'mo', `${o}: chưa dựng được ca kẹt ${JSON.stringify(dongChon())}`);
+      const truoc = anhBang();
+      datHv('paused');
+      assert(ma(() => lam(p)) >= 400 && anhBang() === truoc, `${o}: HV không học mà mở được`);
+      datHv(cuHv);
+      goi(() => lam(p));
+      const c = dongChon(), han = d.addDaysIso(TODAY, 1), v = goi(() => cha.chaCuaLuot([luot.id]).get(luot.id));
+      assert(c.status === 'pending' && !c.remove_reason_code && !c.remove_reason_text && !c.removed_at, `${o}: dòng chọn ${JSON.stringify(c)}`);
+      assert(d.hanPhoiHop(c.kind, c.created_at, c.han_chon) === han && v.trangThai === 'mo' && v.han === han && v.viecChon === c.id, `${o}: việc chính ${JSON.stringify({ tt: v.trangThai, han: v.han, chon: v.viecChon })}`);
+      assert(goi(() => cb.xemChon(p, c.id)).buoc.length === KS.length, `${o}: danh sách bước rỗng`);
+      goi(() => cha.hoanThanhCha(p, luot.id, { nhanh: true }));
+      assert(anhBang() === truoc, `${o}: Hoàn tác khác lúc trước:\n        ${khacNhau(truoc, anhBang())}`);
+      goi(() => lam(p));
+      dongBo(MUC);
+      assert(dongChon().status === 'pending', `${o}: lưu lại điểm đóng mất dòng chọn`);
+      mo(p);
+      assert(dongChon().status === 'done' && buocCua().length === KS.length && viecChinh() === 'mo', `${o}: Mở tuyến ${buocCua().map((x) => `${x.kind}:${x.status}`)}`);
+    });
+    for (const [ten, lam] of CACH_MO) thu(() => {
+      boThiThat(); lenSos(); dongBo(0);
+      const truoc = anhBang();
+      assert(ma(() => lam(gv)) >= 400 && anhBang() === truoc, `${ten}: điểm đổi hết SOS mà mở lại được`);
+    });
+    thu(() => {
+      boThiThat(); lenSos(); mtSau();
+      for (const [ten, lam] of CACH_MO) assert(ma(() => lam(loadPrincipal(luot.tvv))) === 403, `${ten}: TVV mở lại được`);
+    });
+  });
+
+  check('N434-3n · bước đang chờ duyệt bỏ mà MT mới thay: Khôi phục được, chạy đủ việc con từ hôm nay (cả Trao đổi với PH); bước đang chạy bị thay vẫn Khôi phục như cũ', () => {
+    for (const kind of [MEETING, 'talk_family']) thu(() => {
+      const the = choDuyet([kind]); luiNgay(2); mtSau();
+      const b = buoc(kind);
+      assert(theCua(the.id).trang_thai === 'tu_dong' && b.remove_reason_code === 'system_thay_mt' && b.remove_reason_text === LY && dongChon().status === 'done', `${kind}: ${JSON.stringify(b)}`);
+      const tin = mocTin();
+      goi(() => cb.moLaiBuoc(gv, b.id)); coViecCon(kind, tin);
+    });
+    thu(() => {
+      boThiThat(); lenSos(); mo(gv); luiNgay(2);
+      const cu = buocCua().find((x) => x.status === 'pending' && !d.laMeetingCx(x.kind) && x.kind !== 'talk_family');
+      mtSau();
+      assert(buoc(cu.kind).remove_reason_code === 'system_thay_mt' && ma(() => cb.moLaiBuoc(gv, buoc('talk_family').id)) === 400, 'việc TVV đang chạy bị thay: TVV khôi phục, không phải GVCN');
+      goi(() => cb.moLaiBuoc(gv, cu.id));
+      assert(buoc(cu.kind).status === 'pending' && buoc(cu.kind).created_at === cu.created_at, `bước đang chạy bị thay: hạn đổi ${JSON.stringify(buoc(cu.kind))}`);
+    });
+  });
+
   // ---------------------------------------------------------------- Việc 4: máy mở sau hạn
   const { doiChieuSo } = await import('../ops/doiChieuSo.ts');
   const dem = () => goi(() => cb.moBuocQuaHan(luot.cn, TODAY) as number);
