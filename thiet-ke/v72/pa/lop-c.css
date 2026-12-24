@@ -46,7 +46,7 @@
 .lc-b td { white-space: nowrap; } .lc-b td.o-cho, .lc-duoi > td, .lc-b td.o-loi, .k-tk td { white-space: normal; }
 .k-gv td.b-giua, .k-tvv td.b-giua, .k-doi td.b-giua { padding-inline: 16px; } .lc-b th.h-cho { padding-left: 26px; } .k-yt th.h-cho { padding-left: 18px; }
 .lc-2 { display: grid; gap: 0; min-width: 0; } .lc-ten { gap: 10px; flex-wrap: nowrap; min-width: 0; } .lc-ten .lc-2 { flex: 1; }
-.lc-b .phu, .lc-ct .phu { font-size: 14px; } .lc-tich { flex: none; width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+.lop-c .phu, .lop-c .nhan > span, .lc-hop .nhan > span { font-size: 14px; } .lc-tich { flex: none; width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
 .lc-ky { white-space: nowrap; }
 .lc-k { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 3px; padding: 0 4px; border-radius: 5px; background: var(--surface-3); font-size: 13px; font-weight: 600; }
 .lc-sua { width: 100%; min-height: 34px; padding: 2px 6px; margin-left: -6px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; align-content: center; cursor: pointer; } .lc-sua:hover { background: var(--surface-3); }
@@ -75,7 +75,8 @@
 .k-gv .lan:not(.toi):not(.xong), .k-tvv .lan:not(.toi):not(.xong) { min-height: 20px; padding-block: 0; background: none; } .k-gv .lan:not(.toi):not(.gom) .chu, .k-tvv .lan:not(.toi):not(.gom) .chu, .k-gv .lan:not(.toi) .ng, .k-tvv .lan:not(.toi) .ng { font-size: 14px; }
 .lc-b > thead { position: sticky; top: var(--lc-tren, 0); z-index: 3; background: var(--bg); }
 .lc-loc { position: sticky; top: 0; z-index: 4; background: var(--bg); } .lc-b [data-diem], .lc-b tr[data-muc], .lc-duoi { scroll-margin: 130px 0 24px; }
-.lc-bao { color: rgb(var(--bad-rgb)); font-size: 14px; } .lc-b td.o-d { position: relative; } .lc-b .o-d .lc-bao { position: absolute; z-index: 2; top: calc(100% - 6px); left: 4px; padding: 3px 10px; border-radius: 7px; background: var(--surface-3); box-shadow: 0 6px 18px rgb(0 0 0 / .3); white-space: nowrap; }
+.lc-bao { color: rgb(var(--bad-rgb)); font-size: 14px; } .lc-b td.o-d { position: relative; } .lc-b .o-d .lc-bao { position: absolute; z-index: 2; bottom: 3px; left: 4px; padding: 3px 10px; border-radius: 7px; background: var(--surface-3); box-shadow: 0 6px 18px rgb(0 0 0 / .3); white-space: nowrap; }
+.lc-b tr:has(.o-d .lc-bao) > td { padding-bottom: 34px; }
 .lc-gian { flex: 1; } .lc-gian input { flex: 1; min-width: 0; }
 
 .lc-vach td { height: 34px; padding: 12px 4px 4px; color: var(--text-dim); font-size: 14px; }
