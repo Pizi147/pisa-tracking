@@ -13,7 +13,7 @@ import { BoLocDoan, ErrorState, NutChon } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import {
   CHU_TOI_THIEU, KHAC_TOI_THIEU, MEASURE_KIND_LABEL, duongHoSoHocVien, addDaysIso, mondayOfDate, QUY_CHE_KHONG_XU_LY, bacDu, luuRoiTiep, hanBaoPh, hanDuyetNgay, THANG, dsLoi, hanTheoNgay, kiemGhiRoKhac, ngayNgan, quyCheXuLy,
-  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron, laChoXuLy, dotDaXong, TEN_GHI_NHAN_XU_LY, VI_PHAM_TOI_DA_LAN, moTaViPham,
+  TRAN_CHU_DAI, CHU_WL_CAN_BANG_CHUNG, laWl, chuTron, laChoXuLy, dotDaXong, TEN_GHI_NHAN_XU_LY, VI_PHAM_TOI_DA_LAN, moTaDangTich,
 } from '@shared/domain/index.ts';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { MuiTenGap } from './NhanViPham.tsx';
@@ -456,8 +456,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const cauChen = chon.size ? [bacKe ? `**${dich(bacKe.nhan)}**` : null,   // N156: ĐÚNG câu máy ghi (`xuLy.ts` moTaTuDong) — bậc đậm
     [...new Set([...chon].map((id) => theoId.get(id)?.ten).filter(Boolean))].join(', ')].filter(Boolean).join(' · ') : '';
   /* Mô tả lập sẵn của máy chủ đếm MỌI mục đang chờ; đang tích thì đếm đúng số mục sẽ vào lần này (cùng hàm, cùng câu). */
-  const ngayTich = [...chon].flatMap((id) => theoId.get(id)?.occurredOn ?? []).sort().map((ngay) => ({ ngay }));
-  const moTaTich = xl && chon.size ? moTaViPham(ngayTich, bacKe ? `${bacKe.nhan} (bậc kế)` : null) : null;
+  const moTaTich = xl && chon.size ? moTaDangTich([...chon].flatMap((id) => theoId.get(id)?.occurredOn ?? []), bacKe?.nhan ?? null) : null;
   const gvTich = moTaTich && gv.g?.moTaTuDong ? { ...gv, g: { ...gv.g, moTaTuDong: moTaTich } } : gv;
   const du = chon.size >= VI_PHAM_TOI_DA_LAN;   // N384: đủ 8 mục → ô chưa tích mờ đi
   const doi = (id: number) => setChon((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else if (n.size < VI_PHAM_TOI_DA_LAN) n.add(id); return n; });

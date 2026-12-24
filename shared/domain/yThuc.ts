@@ -603,3 +603,7 @@ export function moTaViPham(vp: readonly { ngay: string }[], bac: string | null, 
   const chu = ghiChu ? ghiChu.split(/\r?\n/).map((l) => l.replace(/^\s*[-•]\s+/, '').trim()).filter(Boolean).join(' · ') : '';
   return chu ? `${dau}\n- **Ghi chú GVCN:** ${chu}` : dau;
 }
+
+/** Cùng câu của {@link moTaViPham}, đếm theo các vi phạm ĐANG TÍCH ở panel Xử lý (`ngay` bất kì thứ tự). */
+export const moTaDangTich = (ngay: readonly string[], bacKe: string | null): string | null =>
+  moTaViPham([...ngay].sort().map((d) => ({ ngay: d })), bacKe && `${bacKe} (bậc kế)`);

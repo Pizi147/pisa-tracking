@@ -155,8 +155,9 @@ export async function runPrDot24bTests(t: any) {
     const vp = ['2026-10-01', '2026-10-03', '2026-10-05'].map((ngay) => ({ ngay }));
     assert(moTaViPham(vp, 'RP1 (bậc kế)') === '**RP1** (bậc kế) · 3 vi phạm · 01/10 – 05/10', moTaViPham(vp, 'RP1 (bậc kế)'));
     assert(moTaViPham(vp.slice(0, 1), null) === '1 vi phạm · 01/10', 'một mục, chưa có bậc');
+    assert(t.dm.moTaDangTich(['2026-10-05', '2026-10-01'], 'RP1') === '**RP1** (bậc kế) · 2 vi phạm · 01/10 – 05/10', 'đang tích hai mục, tích ngược ngày');
     const s = doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx');
-    assert(/const moTaTich = xl && chon\.size \? moTaViPham\(/.test(s) && /<ThanViec gv=\{gvTich\}/.test(s), 'panel vẽ mô tả theo ô đang tích');
+    assert(/const moTaTich = xl && chon\.size \? moTaDangTich\(/.test(s) && /<ThanViec gv=\{gvTich\}/.test(s), 'panel vẽ mô tả theo ô đang tích');
     for (const f of ['hslFt', 'viPhamB']) assert(!/'Lịch gốc'|gộp vi phạm vào lần đó'/.test(doc(`shared/i18n/en/${f}.ts`)), `${f}: còn câu thừa`);
   });
 
