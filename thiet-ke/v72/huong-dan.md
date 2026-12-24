@@ -1,0 +1,82 @@
+# Hướng dẫn trình bày Học viên & Lớp
+
+Mở `trinh-bay.html` bằng cách bấm đúp, khoảng 27 phút. Trang tự đi từng bước theo đúng thứ tự dưới đây; phím Page Down sang bước sau, Page Up về bước trước. Bước nào lỡ bấm lạc thì bấm "Tới bước này", dữ liệu trở lại như đầu. Tên người và điểm trong bản này đều là giả.
+
+**1. Hiện nay: GVCN mở lớp**, phút 0
+Nhìn: Năm dải thông tin nằm trên bảng HV. Bảng xếp theo thứ tự riêng, HV SOS 3 nằm lẫn ở giữa. Không chỗ nào nói hôm nay làm HV nào trước.
+
+**2. Hiện nay: TVV mở cùng lớp**, phút 1
+Nhìn: Gần như cùng một bảng với GVCN. Không thấy lần trao đổi cuối với PH, không thấy ai cần gọi.
+
+**3. Đề xuất: GVCN mở cùng lớp**, phút 2
+Nhìn: Danh sách tự xếp: Cần làm, Nên làm, rồi các HV khác. Mỗi HV có lý do và một nút làm ngay. Số ở trên bấm được để lọc. Bấm: Bấm số SOS để chỉ còn HV SOS → Bấm lại để thấy cả lớp. **Cần duyệt:** Danh sách xếp theo việc thay cho xếp theo tên.
+
+**4. Xử lý một HV SOS 2** (GVCN), phút 3.5
+Nhìn: Danh sách lớp vẫn ở bên trái. Bước phối hợp đã tích sẵn theo mức SOS. Mở tuyến xong thì hiện ngay ô thêm Case và PA. Bấm: Chọn bước phối hợp → Mở tuyến → Gõ một Case → Lưu. **Cần duyệt:** Từ SOS tới PA làm trong một chỗ, không đổi trang.
+
+**5. Điểm** (GVCN), phút 5
+Nhìn: Bên trái là tỷ lệ đạt từng kỹ năng qua các lượt. Ô còn trống có dấu +. Bấm: Bấm một ô trống, gõ điểm, Enter. **Cần duyệt:** Gộp Phân tích vào Điểm, bỏ tab Phân tích.
+
+**6. Trên lớp** (GVCN), phút 6
+Nhìn: Mỗi kỹ năng một ô cho cả lớp. Chỉ hiện HV có điều riêng, không còn 100 ô gạch ngang. Bấm: Gõ vào ô Listening, bấm ra ngoài là lưu. **Cần duyệt:** Ghi chung cho lớp, HV nào khác thì thêm riêng.
+
+**7. Ý thức** (GVCN), phút 7
+Nhìn: Vi phạm chờ xử lý và câu PH hỏi nằm chung một danh sách. Việc của mình ở trên. Bấm: Xử lý một vi phạm → Lưu. **Cần duyệt:** Gộp Vi phạm và Tình hình học tập.
+
+**8. Báo cáo PH** (GVCN), phút 8
+Nhìn: Mở thẳng HV đầu tiên còn thiếu. Điểm, Case, vi phạm của HV ở ngay trên ô viết. Bấm: Gõ một nhận xét → Lưu, sang HV kế. **Cần duyệt:** Viết lần lượt từng HV thay cho lưới 120 ô.
+
+**9. Đề xuất: TVV mở cùng lớp**, phút 9
+Nhìn: Vẫn lớp đó, danh sách khác: ai cần gọi, vì sao. Có lần trao đổi cuối, kết quả và ngày thi. Bấm: Bấm Cả lớp để thấy HV của TVV khác. **Cần duyệt:** TVV mở ra thấy HV của mình trước.
+
+**10. Trao đổi với PH** (TVV), phút 10
+Nhìn: Mọi điều cần nói với PH gom một chỗ. Ghi một lần là xong hết các việc báo PH đang chờ của HV. Lưu xong tự sang HV kế. Bấm: Bấm nút ở HV đầu tiên → Gõ nội dung → Lưu, sang HV kế. **Cần duyệt:** Đổi luật L1: một lần ghi cho cả cuộc gọi.
+
+**11. Đề xuất: Leader mở cùng lớp**, phút 11.5
+Nhìn: Học thuật và Phối hợp của từng HV cạnh nhau. Lệch nhịp: bên này đã làm, bên kia chưa. Mỗi dòng có nút nhắc đúng người đang giữ việc. Bấm: Bấm Lệch nhịp → Nhắc người giữ việc. **Cần duyệt:** Đổi luật L5: Leader nhắc ngay tại dòng.
+
+**12. Chuyển ba HV** (Leader), phút 13
+Nhìn: Tích HV là thanh thao tác hiện ra. Lưu xong có Hoàn tác, không hỏi lại. Bấm: Tích ba HV → Chuyển lớp → Chọn lớp đầu tiên → Chuyển → Hoàn tác. **Cần duyệt:** Đổi luật L2: bỏ hộp hỏi lại.
+
+**13. Cuối khoá lớp thường** (Leader), phút 14
+Nhìn: Bước tiếp và lớp mới điền sẵn theo điểm. Điểm, Case, vi phạm nằm cùng dòng làm căn cứ. Bấm: Tích một HV → Chốt. **Cần duyệt:** Điền sẵn, Leader chỉ sửa HV khác thường.
+
+**14. Lớp đã kết thúc** (Leader), phút 15
+Nhìn: Kết quả cả lớp ở trên, từng HV ở dưới. HV đã chuyển lớp không chiếm dòng. Bấm: Xem lớp thường đã kết thúc. **Cần duyệt:** Lớp FT và lớp thường dùng chung một khung Tổng kết.
+
+**15. Học viên & Lớp: Leader**, phút 16
+Nhìn: Lớp cần để ý nằm trên. Mỗi lớp thấy số SOS, việc quá hạn, chỗ thiếu GV. Bấm: Bấm mục Học viên để thấy HV mọi lớp. **Cần duyệt:** Leader mở vào Lớp; GV và TVV mở vào Học viên.
+
+**16. Học viên & Lớp: TVV**, phút 17.5
+Nhìn: Mọi HV của mình ở mọi lớp, HV cần gọi lên đầu. Bấm một HV là làm ngay cạnh danh sách. Bấm: Lâu chưa trao đổi → Mở HV đầu tiên. **Cần duyệt:** Đổi luật L3: quá 30 ngày chưa trao đổi thì thành việc.
+
+**17. Lịch thi** (TVV), phút 18.5
+Nhìn: Xếp theo tuần thi. Điểm mới nhất đứng cạnh Target. Bấm: Chỉ xem HV còn dưới Target. **Cần duyệt:** Xếp theo tuần thay cho xếp theo lớp.
+
+**18. Phân công GV** (Leader), phút 19.5
+Nhìn: Chỗ thiếu lên đầu, có sẵn ba GV gợi ý. Số lớp mỗi GV luôn thấy bên phải. Bấm: Bấm tên GV gợi ý đầu tiên → Hoàn tác. **Cần duyệt:** Đổi luật L6: chọn là lưu ngay.
+
+**19. Các phương án khác**, phút 20.5
+Nhìn: Cùng lớp, cùng dữ liệu, chỉ khác cách bày. Chỗ nào thích hơn thì chọn ở trang So sánh. Mở `so-sanh.html`. **Cần duyệt:** Khu nào lấy theo A, B hay C.
+
+**20. Đổi luật và câu cần quyết**, phút 23.5
+Nhìn: Sáu chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. Ba câu cần bạn trả lời. Chép lựa chọn rồi dán vào khung chat. Mở `so-sanh.html#doi-luat`. **Cần duyệt:** Sáu chỗ đổi luật và ba câu hỏi.
+
+## Đổi luật
+
+| Chỗ | Luật nay | Đổi thành | Ảnh hưởng |
+|---|---|---|---|
+| L1 · Trao đổi với PH | TVV chỉ ghi được khi có việc báo PH đang chờ, mỗi việc ghi một lần. | Ghi bất kỳ lúc nào. Một lần ghi xong mọi việc báo PH đang chờ của HV đó. | TVV, CX |
+| L2 · Chuyển lớp, Cuối khoá | Có hộp hỏi lại trước khi lưu. | Lưu ngay, có Hoàn tác và khôi phục trong Lịch sử. | Leader, TVV, CX |
+| L3 · Lâu chưa trao đổi | Lâu không liên hệ PH thì không ai được nhắc. | Quá 30 ngày chưa trao đổi thì thành việc của TVV. | TVV (thêm việc) |
+| L4 · Đạt Target sớm | Không có dấu gì. | Hiện gợi ý thi sớm, không tự tạo việc. | GVCN, TVV |
+| L5 · Leader nhắc người giữ việc | Leader thấy việc quá hạn, muốn nhắc phải nhắn ngoài app. | Bấm Nhắc ngay tại dòng, chuông của người đó hiện tin kèm lý do. | GV, TVV (thêm tin chuông) |
+| L6 · Phân công GV | Sửa nhiều ô rồi lưu gộp, có hộp hỏi lại. | Chọn GV là lưu ngay, có Hoàn tác. Vẫn hẹn được tuần đổi. | Leader học thuật |
+
+## Câu cần bạn quyết
+
+1. **Leader gồm những ai?** Bản này tính Head, Lead TVV và Giám đốc chi nhánh. Cả ba mở cùng màn, đổi được sang Học thuật hoặc Kinh doanh.
+2. **Leader mở lớp ra thấy mặt nào trước?** Đề xuất: Head thấy Học thuật, Lead TVV thấy Kinh doanh, Giám đốc chi nhánh thấy cả hai.
+3. **Lấy bản nào làm bản chính để dựng lên web?** Đề xuất: bản Đề xuất, sửa theo những chỗ bạn chọn khác ở trên.
+
+Chọn xong ở `so-sanh.html`, bấm **Chép lựa chọn** rồi dán vào khung chat.

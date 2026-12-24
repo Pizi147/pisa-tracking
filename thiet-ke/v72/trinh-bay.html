@@ -50,9 +50,9 @@ body{margin:0;background:#050912;overflow:hidden}
 <script>
 /*NOI-DUNG*/
 const BUOC = [
- { ten:'Hiện nay: GVCN mở lớp', vai:'GVCN', phut:1, ca:1, h:'trang=lop&pa=hien-trang&vai=gv&lop=ft',
+ { ten:'Hiện nay: GVCN mở lớp', vai:'GVCN', phut:1, ca:1, cao:1300, h:'trang=lop&pa=hien-trang&vai=gv&lop=ft',
    nhin:['Năm dải thông tin nằm trên bảng HV','Bảng xếp theo thứ tự riêng, HV SOS 3 nằm lẫn ở giữa','Không chỗ nào nói hôm nay làm HV nào trước'], bam:[] },
- { ten:'Hiện nay: TVV mở cùng lớp', vai:'TVV', phut:1, ca:1, h:'trang=lop&pa=hien-trang&vai=tvv&lop=ft',
+ { ten:'Hiện nay: TVV mở cùng lớp', vai:'TVV', phut:1, ca:1, cao:1300, h:'trang=lop&pa=hien-trang&vai=tvv&lop=ft',
    nhin:['Gần như cùng một bảng với GVCN','Không thấy lần trao đổi cuối với PH, không thấy ai cần gọi'], bam:[] },
  { ten:'Đề xuất: GVCN mở cùng lớp', vai:'GVCN', phut:1.5, ca:1, khu:'bang', h:'trang=lop&pa=lop-x&vai=gv&lop=ft',
    nhin:['Danh sách tự xếp: Cần làm, Nên làm, rồi các HV khác','Mỗi HV có lý do và một nút làm ngay','Số ở trên bấm được để lọc'],
@@ -117,7 +117,7 @@ const BUOC = [
   const tong = BUOC.reduce((t, b) => t + b.phut, 0);
   const goc = () => document.getElementById('khung') || document.body.firstElementChild;
   /* khung mockup nằm trọn trên thanh lời dẫn; Cả trang = kéo khung cao bằng nội dung rồi thu nhỏ (không dưới 60 %) */
-  const chua = () => { const g = goc(), con = innerHeight - tb.offsetHeight; g.style.cssText = `height:${con}px`; if (ca) { const m = g.querySelector('.k-main'), cao = m ? g.offsetHeight - m.clientHeight + m.scrollHeight : con, z = Math.min(1, Math.max(.6, con / cao)); g.style.cssText = `zoom:${z.toFixed(3)};height:${con / z}px;width:${innerWidth}px;margin:0 auto`; } $('#tb-ca')?.setAttribute('aria-pressed', ca); };
+  const chua = () => { const g = goc(), con = innerHeight - tb.offsetHeight; g.style.cssText = `height:${con}px`; if (ca) { const m = g.querySelector('.k-main'), cao = BUOC[i].cao || (m ? g.offsetHeight - m.clientHeight + m.scrollHeight : con), z = Math.min(1, Math.max(.6, con / cao)); g.style.cssText = `zoom:${z.toFixed(3)};height:${con / z}px;width:${innerWidth}px;margin:0 auto`; } $('#tb-ca')?.setAttribute('aria-pressed', ca); };
   const thu = (co) => { ca = co; chua(); };
   /* 'sel' hoặc 'sel|chữ' : phần tử đầu tiên khớp, có chứa chữ */
   const tim = (s) => { const [q, c] = s.split('|'); return [...document.querySelectorAll(q)].find((x) => !tb.contains(x) && x.getClientRects().length && (!c || x.textContent.includes(c))); };
