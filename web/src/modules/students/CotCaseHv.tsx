@@ -55,7 +55,8 @@ export function tinhCase(c: CaseCard, r: SkillBoardRow, { attempts, ratio, homNa
   const phuPa = paHien?.soBuoi ? t('{n}/{m} buổi', { n: paHien.daDay ?? 0, m: paHien.soBuoi }) : !dong(c) && pa?.mocChu && !pa.name.includes(pa.mocChu) ? dich(pa.mocChu) : null;
   const d = diemCase(c, r.category, attempts, ratio);
   const tuan = c.openedOn ? `${tuanLich(c.openedOn, homNay)} – ${dong(c) ? (c.closedOn ? tuanLich(c.closedOn, homNay) : '…') : t('nay')}` : '';
-  const tt = <NhanTrangThai cham t={dong(c) ? 'da-huy' : 'qua-han'} chu={dich(c.trangThaiV4.chu)} title={dich(c.trangThaiV4.chu)} />;   // mockup v57: đang mở = vàng, đã đóng = xám
+  const chuTt = dich(c.trangThaiV4.chu);
+  const tt = <NhanTrangThai cham t={dong(c) ? 'da-huy' : 'qua-han'} chu={chuTt.split(' · ')[0]} title={chuTt} />;   // mockup v57: đang mở = vàng, đã đóng = xám
   return { nguoi, chuHan, ten, lyDo, paHien, chuPa, phuPa, d, tuan, tt };
 }
 

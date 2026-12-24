@@ -143,7 +143,7 @@ function PanelDsViec({ tieuDe, phu, nhom, chan, onDong }: { tieuDe: string; phu?
 
 const TOI_DA_LOAI = 3;
 const COT_GV: readonly CotBang[] = [
-  /* K1-13: cột Loại co giãn (chip "+n" không rơi dòng riêng), cột Người cố định. */
+  /* K1-13: cột Loại co giãn (chip "+n" không rơi dòng riêng), cột Người 36 % bề ngang (`index.css`, `tq-gv`): tên và nhãn vai cùng dòng. */
   { key: 'gv', nhan: t('Người'), kieu: 'ten', rong: 240 }, { key: 'qh', nhan: t('Quá hạn'), kieu: 'so', rong: 88 }, { key: 'loai', nhan: t('Loại'), kieu: 'chu', linhHoat: true },
 ];
 function LoaiGv({ loai, onLoai }: { loai: [string, number][]; onLoai: (k: string) => void }) {
@@ -187,7 +187,7 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
   const an = nhom.slice(hien.length);
   const anGv = an.filter((g) => g.ownerId !== null).length;
   const lopCua = (ds: Dong[]) => [...new Set(ds.map((x) => x.classCode).filter(Boolean))].slice(0, 3).join(' · ');
-  const tenGvO = (g: (typeof nhom)[number]) => (g.ownerId ? <span className="inline-flex flex-wrap items-center gap-x-1.5"><Link to={`/giao-vien/${g.ownerId}`} className="ten-ho-so font-semibold">{tenGv(g)}</Link><ChipVai g={g} /></span>
+  const tenGvO = (g: (typeof nhom)[number]) => (g.ownerId ? <span className="mb-0.5 inline-flex flex-wrap items-center gap-x-1.5"><Link to={`/giao-vien/${g.ownerId}`} className="ten-ho-so font-semibold">{tenGv(g)}</Link><ChipVai g={g} /></span>
     : <span className="font-semibold italic text-dim">{tenGv(g)}</span>);
   const soGvO = (g: (typeof nhom)[number]) => (
     <button type="button" onClick={() => moGv(g)} className={`${VUNG_BAM_SO} cursor-pointer rounded border-0 bg-transparent px-2 text-base font-bold tabular-nums text-late hover:underline`}
