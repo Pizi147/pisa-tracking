@@ -30,7 +30,7 @@ Nhìn: Mở thẳng HV đầu tiên còn thiếu. Điểm, Case, vi phạm của
 Nhìn: Vẫn lớp đó, danh sách khác: ai cần gọi, vì sao. Có lần trao đổi cuối, kết quả và ngày thi. HV sắp thi đứng đầu, có việc nhắn PH giờ thi. Bấm: Bấm Cả lớp để thấy HV của TVV khác. **Cần duyệt:** TVV thấy HV của mình trước; đổi luật L7: có việc trước ngày thi.
 
 **10. Trao đổi với PH** (TVV), phút 10
-Nhìn: Mọi điều cần nói với PH gom một chỗ. Ghi một lần là xong các việc đó, điều chưa nói thì bỏ tích. Không gõ cũng lưu được, máy ghi sẵn các điều đã nói. Bấm: Bấm nút ở HV đầu tiên → Bấm kết quả: lưu rồi sang HV kế. **Cần duyệt:** Đổi luật L1: một lần ghi cho cả cuộc gọi.
+Nhìn: Mọi điều cần nói với PH gom một chỗ. Ghi một lần là xong các việc đó, điều chưa nói thì bỏ tích. Ghi chú về PH và lần trao đổi trước nằm ngay trên ô ghi. Bấm: Bấm nút ở HV đầu tiên → Gõ PH nói gì → Bấm kết quả: lưu rồi sang HV kế. **Cần duyệt:** Đổi luật L1: một lần ghi cho cả cuộc gọi.
 
 **11. Đề xuất: Leader mở cùng lớp**, phút 11.5
 Nhìn: Học thuật và Phối hợp của từng HV cạnh nhau. Lệch nhịp: bên này đã làm, bên kia chưa. Mỗi việc có nút nhắc đúng người đang giữ. Bấm: Bấm Lệch nhịp → Nhắc người giữ việc. **Cần duyệt:** Đổi luật L5: Leader nhắc ngay tại dòng.
@@ -66,7 +66,7 @@ Nhìn: Bảy chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. C
 
 | Chỗ | Luật nay | Đổi thành | Ảnh hưởng |
 |---|---|---|---|
-| L1 · Trao đổi với PH | TVV ghi ở từng việc Trao đổi với PH. Chưa có việc thì phải tạo Task trước. | Ghi bất kỳ lúc nào. Một lần ghi xong mọi việc báo PH đang chờ của HV đó. Điều nào chưa nói thì bỏ tích để giữ lại. | TVV, CX |
+| L1 · Trao đổi với PH | TVV ghi ở từng việc Trao đổi với PH. Chưa có việc thì phải tạo Task trước. | Ghi bất kỳ lúc nào. Một lần ghi xong mọi việc báo PH đang chờ của HV đó. Điều nào chưa nói thì bỏ tích để giữ lại. PH đồng ý hoặc cần suy nghĩ thì vẫn phải ghi PH nói gì. Riêng "Không nghe máy" và "Hẹn gọi lại" thì không phải ghi, trong khi luật nay lần nào cũng bắt ghi. | TVV, CX |
 | L2 · Chuyển lớp, Cuối khoá | Mở hộp Giao việc, nút chính chờ 5 giây. | Việc sẽ giao hiện sẵn cạnh nút, bấm Xem để bỏ bớt. Bấm Chuyển hoặc Chốt là xong, có Hoàn tác. | Leader, TVV, CX |
 | L3 · Lâu chưa trao đổi | Lâu không liên hệ PH thì không ai được nhắc. | Quá 30 ngày chưa trao đổi thì thành việc của TVV. | TVV (thêm việc) |
 | L4 · Đạt Target sớm | Không có dấu gì. | Hiện gợi ý thi sớm, không tự tạo việc. | GVCN, TVV |
@@ -86,7 +86,8 @@ Nhìn: Bảy chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. C
 8. **Xếp GV đang dạy lớp khác cùng giờ thì sao?** Bản này báo trùng lớp nào nhưng vẫn cho xếp. GV gợi ý thì luôn là người rảnh.
 9. **TVV mở lớp ra thấy HV của mình trước hay cả lớp?** Bản này: HV của mình trước, bấm Cả lớp để thấy hết. Web nay hiện cả lớp.
 10. **Chốt cuối khoá có chốt cả HV không được tích không?** Web nay chốt luôn mọi HV đã sẵn sàng dù không tích. Bản này chỉ chốt HV được tích.
-11. **"Nhắn PH", "Dặn HV" có tự gửi tin không?** Không. Người làm tự nhắn hoặc gọi, bấm nút là đánh dấu đã làm.
-12. **Lấy bản nào làm bản chính để dựng lên web?** Đề xuất: bản Đề xuất, sửa theo những chỗ bạn chọn khác ở trên. Lượt thử trước do máy đóng vai: ở Học viên & Lớp, năm vai đều dùng được bản này; ở Hồ sơ Lớp, chỉ Head xếp nó đầu, các vai khác thích A, B hoặc C hơn vì xử lý một HV gọn hơn. Các chỗ bị chê đã sửa, chưa cho thử lại.
+11. **PH đồng ý hoặc cần suy nghĩ thì có bắt ghi PH nói gì không?** Bản này bắt ghi, như luật nay. Bản A, B, C điền sẵn nội dung, không gõ vẫn lưu được. Đề xuất giữ, vì GV cần đọc PH nói gì.
+12. **"Nhắn PH", "Dặn HV" có tự gửi tin không?** Không. Người làm tự nhắn hoặc gọi, bấm nút là đánh dấu đã làm.
+13. **Lấy bản nào làm bản chính để dựng lên web?** Đề xuất: lấy bản Đề xuất, sửa theo những chỗ bạn chọn khác ở trên. Kết quả thử nằm ở mục "Ai thích bản nào".
 
 Chọn xong ở `so-sanh.html`, bấm **Chép lựa chọn** rồi dán vào khung chat.
