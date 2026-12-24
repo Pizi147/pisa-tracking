@@ -215,8 +215,6 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
   const trongPanel = useContext(OTrongPanel);
   const haiTangNgoai = useContext(OHaiTang);
   const haiTang = trongPanel || haiTangNgoai;
-  /* v60 C16: ô chưa có điểm trên trang ghi "–" mờ như ô lớp thường; panel việc giữ nguyên (ô trơn). */
-  const oTrongChu = <span className={trongPanel ? 'text-transparent' : 'text-[color:var(--text-dim)]'} aria-hidden>{trongPanel ? '0' : '–'}</span>;
   const vangGoc = oVangCua(cell, hop.tuanXem);
   if (cell.khongHoc) return <OKhongHoc nhan={skillLabel(cell.skill)} />;   // P8: môn em không học — không phải nút
   const h = hienO(cell, vangGoc);
@@ -227,6 +225,10 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
   const so = <span className="whitespace-nowrap"><span className={`${h.kieu ? '' : `text-[14px] font-bold ${lopKq(kq)}`}`}>{h.chu}</span>{soCau}</span>;
   /* MỘT dòng phụ (04 mục 7): vắng lần n / đếm ngược "-" > chữ thứ hai của ô > n câu (thiếu nhận xét = viền vàng, không chữ). */
   const thiBu = !!cell.daChot?.doiSang && !vangGoc;
+  /* v60 C16: ô chưa có điểm trên trang ghi "–" mờ như ô lớp thường; panel việc giữ nguyên (ô trơn).
+     Đợt 26 (N410): bài dời tới vì vắng cũng là ô trơn — hiện sẵn "–" ở tuần mới thì GV tưởng đã ghi vắng. */
+  const oTron = trongPanel || thiBu || !!cell.doiTu;
+  const oTrongChu = <span className={oTron ? 'text-transparent' : 'text-[color:var(--text-dim)]'} aria-hidden>{oTron ? '0' : '–'}</span>;
   const coDongDau = (thiBu && !!cell.daChot) || (cell.noShow?.state === 'khong-co-bai' && !cell.daChot);
   const phu = coDongDau && !(anVang && thiBu) ? <DongDau cell={cell} thiBu={thiBu} />
     /* NEN-SUA (nợ #544): ô đã có điểm ở tuần thi bù giữ "vắng W3 SEP" (thay "n câu"). */
