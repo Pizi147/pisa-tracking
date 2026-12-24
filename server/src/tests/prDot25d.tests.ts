@@ -2,10 +2,25 @@
  * PHÉP KIỂM ĐỢT 25d (N409, docs/superpowers/specs/2026-12-24-dot-25-sua-cuoi/ke-hoach-25d.md): Công việc chung dòng "n HV" khi HIỂN THỊ, làm riêng từng HV.
  * Tên trong ca là tên giả.
  */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as d from '../../../shared/domain/index.ts';
 import { loadPrincipal } from '../permissions.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { GROUP_META, myWork } from '../worklist/mywork.ts';
+
+const GOC = fileURLToPath(new URL('../../../../', import.meta.url));
+/** Nạp thẳng một tệp của web (như `prN222BatBien`: đóng gói bằng esbuild, không chép tay). */
+async function napWeb(tep: string): Promise<any> {
+  const { build } = await import('esbuild' as string);
+  const ra = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'd25d-')), 'm.mjs');
+  await build({ entryPoints: [path.join(GOC, 'web/src/modules/congViec', tep)], bundle: true, format: 'esm', outfile: ra, logLevel: 'silent', alias: { '@shared': path.join(GOC, 'shared') } });
+  const m = await import(pathToFileURL(ra).href);
+  fs.rmSync(path.dirname(ra), { recursive: true, force: true });
+  return m;
+}
 
 export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; TODAY: string; addDays: (d: string, n: number) => string }) {
   const { check, assert, conn, TODAY, addDays } = t;
@@ -85,5 +100,43 @@ export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; 
     }
     console.log(`      seed: ${truoc} dòng → ${sau} dòng, ${nhom} nhóm`);
     assert(nhom > 0 && sau < truoc, 'seed phải có nhóm để kiểm');
+  });
+
+  /* ------------------------------------------------------------------ Việc 2 · danh sách, "Việc tiếp ›" */
+  const { moCaDong } = await napWeb('lamTaiCho.ts'), { xepDeHien } = await napWeb('vuaXong.ts');
+  /** Một mục như trang Công việc vẽ: `vt` = chỗ đã nhớ của từng việc; việc vừa xong ở cuối. */
+  const xep = (ds: any[], vt = new Map(ds.map((x, i) => [x.key, i] as [string, number])), xong: string[] = []) => ({ vt, ds: xepDeHien([...ds].sort((a, b) => vt.get(a.key)! - vt.get(b.key)!), TODAY, new Set(xong), vt) as any[] });
+  const trai = (ds: any[]) => ds.flatMap((x) => (x.con && !moCaDong(x) ? x.con : [x])).map((x) => ({ ...x, nhom: 'tat-ca' }));
+  const ph = (key: string, o: any = {}) => v(key, { viecId: key.charCodeAt(0), ...o });
+  check('D25d-2a · bấm dòng "n HV" không mở panel nhiều HV; Chuyển lớp làm chung vẫn mở', () => {
+    const cl = d.gopViecTheoLop([ph('a', { loaiBaoPh: 'chuyen_lop', nhomChuyenLop: { lopId: 10, tuan: TODAY } }), ph('b', { loaiBaoPh: 'chuyen_lop', nhomChuyenLop: { lopId: 10, tuan: TODAY } })] as any, (g) => g)[0];
+    nhu([moCaDong(gop([ph('a'), ph('b')])[0]), moCaDong(cl)], [false, true], 'moCaDong');
+  });
+  check('D25d-2b · "Việc tiếp ›" đi hết từng HV của nhóm rồi mới sang dòng sau; HV trong nhóm đang gập là việc còn ẩn, vẫn tới được', () => {
+    const { ds } = xep([ph('x', { classId: 9 }), ph('a'), ph('b'), ph('y', { classId: 11 }), ph('c')]);
+    const di = trai(ds);
+    const ke = (tu: string, hien: string, xong = '') => d.viecTiepTheo(di, tu, (z: any) => !xong.includes(z.key), (z: any) => hien.includes(z.key))?.key ?? null;
+    nhu(hinh(ds), ['x', '[abc]', 'y'], 'danh sách');
+    nhu([ke('x', 'xabcy'), ke('a', 'xabcy'), ke('b', 'xabcy'), ke('c', 'xabcy')], ['a', 'b', 'c', 'y'], 'nhóm đang xổ');
+    nhu([ke('x', 'xy'), ke('y', 'xy', 'x'), ke('x', 'x')], ['y', 'a', 'a'], 'nhóm đang gập');
+  });
+  check('D25d-2c · xong HV giữa: ở cuối nhóm, số còn 2; xong HV đầu: nhóm đứng yên; xong cả ba: hết dòng nhóm, ba dòng ở cuối mục', () => {
+    const vao = [ph('a'), ph('y', { classId: 11 }), ph('b'), ph('z', { classId: 12 }), ph('c')];
+    const sau = (xong: string[]) => { const r = xep(vao, undefined, xong).ds; return [hinh(r).join(' '), r[0].actionLabel]; };
+    nhu([sau(['b']), sau(['a']), sau(['a', 'b', 'c'])], [['[acb] y z', '2 HV'], ['[bca] y z', '2 HV'], ['y z a b c', 'Mở']], 'sau khi lưu');
+  });
+  check('D25d-2d · HV đầu rời nhóm (đổi hạn, hoàn tất) → nhóm không nhảy; hoàn tác → về đúng chỗ cũ; việc đang mở đã rời danh sách vẫn đi tiếp đúng dòng sau', () => {
+    const vao = [ph('a'), ph('y', { classId: 11 }), ph('b'), ph('z', { classId: 12 }), ph('c')];
+    const { vt } = xep(vao);
+    nhu(hinh(xep(vao.filter((x) => x.key !== 'a'), vt).ds), ['[bc]', 'y', 'z'], 'a rời nhóm');
+    nhu(hinh(xep(vao.filter((x) => !'ab'.includes(x.key)), vt).ds), ['c', 'y', 'z'], 'nhóm còn một HV');
+    xep(vao, vt, ['a']);
+    nhu(hinh(xep(vao, vt).ds), ['[abc]', 'y', 'z'], 'hoàn tác a');
+    const di = trai(xep(vao.filter((x) => x.key !== 'y'), vt).ds);
+    nhu(d.chenTheoViTri(di, ph('y', { classId: 11 }), (x: any) => vt.get(x.key)).map((x: any) => x.key).join(''), 'abcyz', 'y đã rời danh sách');
+  });
+  check('D25d-2e · trang Công việc: gộp ở cả hai chỗ trả về của danh sách; việc trong nhóm không hiện lại ở phần đã xong', () => {
+    const m = fs.readFileSync(path.join(GOC, 'web/src/modules/congViec/HoTroHocVienTab.tsx'), 'utf8');
+    nhu([(m.match(/items: xepMuc\(/g) ?? []).length, /const coSan = new Set\(mucs\.flatMap\(\(m\) => phang\(m\.items\)/.test(m)], [2, true], 'mã trang');
   });
 }

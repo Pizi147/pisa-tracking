@@ -34,6 +34,8 @@ export type WorkItem = {
   /** PR-Ra Q5: chỉ dòng có người phụ trách là TÀI KHOẢN KHÁC người xem, và người xem là QL/QT. */
   /** PR-GOP (§5): dòng gộp "Loại việc · lớp · n em" — các việc thật bên trong (mỗi việc giữ nút, hạn riêng). */
   con?: (WorkItem & { conTen: string; conPhu: string })[];
+  /** Đợt 25d (N409): dòng "n HV" web tự xếp để nhìn (`gopDeHien`) — máy chủ không trả. */
+  gopHien?: true;
   /** OV-5a: PA của việc (Kết quả PA, Xác nhận PA, Mini Test) · Nhập điểm: mã lượt (`mt:2`) + kỹ năng — panel Công việc mở đúng chỗ. */
   paId?: number | null; luot?: string; kn?: string; soBai?: number;
   /** GD-1: việc chung Chấm Speaking — số bài quá hạn của nhóm (đầu tab). */
