@@ -967,7 +967,7 @@ function ChoHead({ chu, yc, onXong }: { chu: string; yc: TheYeuCauDto; onXong: (
   );
 }
 
-/** "Xoá kết quả" (v16 d2 · n5) — cờ máy chủ `f.xoa`: 'ngay' vào Thùng rác + toast Hoàn tác; 'xin' (PA quy chế, không phụ trách Case — N415) gửi QL duyệt; đang chờ: dòng trạng thái, người xoá thẳng được vẫn có nút. Bị chặn → câu máy chủ. */
+/** "Xoá kết quả" (v16 d2 · n5) — cờ máy chủ `f.xoa`: 'ngay' vào Thùng rác + toast Hoàn tác; 'xin' (PA quy chế, không phụ trách Case — N420) gửi QL duyệt; đang chờ: dòng trạng thái, người xoá thẳng được vẫn có nút. Bị chặn → câu máy chủ. */
 function NutXoaKetQua({ f, onXong }: { f: { id: number; xoa: 'ngay' | 'xin' | null; theXoa?: TheYeuCauDto | null }; onXong: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);

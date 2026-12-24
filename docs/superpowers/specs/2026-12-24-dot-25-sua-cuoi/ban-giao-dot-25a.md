@@ -23,7 +23,7 @@ Nhánh `claude/dot-25a-vi-pham-case`. Phép kiểm mới ở `server/src/tests/p
 - **Đang SOS ghi "Từ W1 FEB 2027": có gốc, đã sửa.** Cột "Từ" lấy tuần muộn nhất của cả bài, nên một kỹ năng dời sang tháng 2 kéo mốc theo. Nay lấy tuần thi muộn nhất của các kỹ năng đang dưới kỳ vọng. Tệp xuất danh sách cũng đổi theo. Không thêm câu SQL. Phép kiểm D25a-13.
 - **Case ghi W3 DEC, bảng điểm W4 DEC: đúng luật, không sửa.** Case ghi tuần thi của đúng kỹ năng đó (N383). Bảng điểm ghi tuần xong cả bài, tức tuần muộn nhất. Hai số khác nhau khi các kỹ năng thi khác tuần.
 
-### Bổ sung sau khi vào main (N415, PR riêng)
+### Bổ sung sau khi vào main (N420, PR riêng)
 - **Người phụ trách Case tự xoá kết quả PA, không cần Head.** Trước đây kết quả của PA theo quy chế dùng chung quyền với xoá PA nên phải xin Head. Nay có quyền riêng `quyenXoaKetQua`, dùng cho nút, lúc xoá và lúc khôi phục. Thẻ xin xoá đang chờ thì tự đóng; Hoàn tác mở lại thẻ. Xoá PA và xoá Case không đổi. Phép kiểm: XCP-8, XCP-12 (`prXoaCasePa`), D25a-11.
 - Case chưa có người phụ trách: GV vẫn phải xin Head như cũ.
 - Để bấm thử cuối: GV phụ trách xoá kết quả của PA theo quy chế rồi bấm Hoàn tác; GV không phụ trách Case đó vẫn thấy "Đề nghị Head xoá kết quả".
