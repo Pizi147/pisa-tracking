@@ -78,4 +78,4 @@ Nhánh `claude/dot-25a-vi-pham-case`. Phép kiểm mới ở `server/src/tests/p
 - Phép mới của đợt: 23 (D25a-1a … D25a-13).
 - Chạy riêng đã xanh: `prDot25a`, `prN271`, `prOv13a`, `prSosTamPa`, `prSos`, `prS3CauCon`.
 - Máy kiểm giao diện (`kiem.mjs`): Hallmark và 21st chạy được, chỗ báo đều có từ trước, trừ ký hiệu ⚠ theo mẫu báo lỗi sẵn có. **Impeccable KHÔNG KIỂM ĐƯỢC** (phải tải thêm tệp chạy).
-- Ảnh trước / sau 1440, dữ liệu demo: 9 cặp, để ngoài kho, đã mở xem. a2, a7, a10, a12 không đổi hình.
+- Ảnh trước / sau 1440, dữ liệu demo: 9 cặp, để ngoài kho; đã mở xem cả 9 ảnh mới, ảnh cũ mới xem của a1. a2, a7, a10, a12 không đổi hình.
