@@ -43,7 +43,7 @@ export const MAU_SO_VOI_TRUOC = { bad: 'text-bad', ok: 'text-ok', muted: 'text-f
 
 /** Ô đoạn của hàng lọc (`.doan`): cao 36 (375: 44, hết bề rộng), chữ 14, viền ô nhập; mục đang chọn nền nhấn nhạt + chữ đậm + vạch đáy nhấn. */
 export const DOAN = 'inline-flex h-9 shrink-0 overflow-hidden rounded-lg border border-[color:var(--o-nhap-vien)] max-sm:h-[46px] max-sm:w-full';
-export const doanNut = (bat: boolean) => `inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap border-0 px-3 text-sm [&+button]:border-l [&+button]:border-[color:var(--o-nhap-vien)] max-sm:flex-1 max-sm:px-1.5 max-sm:text-[14px] ${
+export const doanNut = (bat: boolean) => `focus-visible:!outline-offset-[-2px] inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap border-0 px-3 text-sm [&+button]:border-l [&+button]:border-[color:var(--o-nhap-vien)] max-sm:flex-1 max-sm:px-1.5 max-sm:text-[14px] ${
   bat ? 'bg-[color:var(--accent-soft)] font-bold text-[color:var(--text)] shadow-[inset_0_-2px_0_var(--accent)]' : 'bg-[color:var(--o-nhap-nen)] font-medium text-[color:var(--text-dim)] hover:text-[color:var(--text)]'}`;
 
 /** Ô chọn thường (⑤ A6) — chuyển sang `ui/OChonThuong.tsx` (GD-17: Quản trị dùng chung); giữ tên `OChon` ở Phân tích. */
@@ -132,13 +132,14 @@ export function DaiChiSo({ ds, cot, ba375 = false }: { ds: ChiSo[]; /** Số c�
  * GD-12a (⑨ B5 / B6 / Y2, R9.2 — thay `title` rê chuột): ⓘ mở DẢI ngay dưới đầu thẻ (đẩy bảng xuống, không che cột), có ✕; Esc / ✕ / bấm ⓘ lần nữa đóng;
  * vùng chạm 44 ở 375.
  */
-export function DauThe({ ten, dem, phu, phai, cachTinh }: { ten: ReactNode; dem?: ReactNode; phu?: ReactNode; phai?: ReactNode; cachTinh?: ReactNode }) {
+export function DauThe({ ten, doan, dem, phu, phai, cachTinh }: { ten: ReactNode; /** N426: ô đoạn đổi cách xếp, ngay sau tên. */ doan?: ReactNode; dem?: ReactNode; phu?: ReactNode; phai?: ReactNode; cachTinh?: ReactNode }) {
   const [mo, setMo] = useState(false);
   const id = useId();
   return (
     <>
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b px-4 py-3 max-sm:px-3" style={{ borderColor: 'var(--line)' }}>
       <h2 className="m-0 text-[14px] font-bold text-[color:var(--text)]">{ten}</h2>
+      {doan}
       {dem != null && (
         <span className="inline-flex h-[22px] items-center whitespace-nowrap rounded border px-[7px] text-xs font-semibold tabular-nums text-[color:var(--text)]"
           style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>{dem}</span>

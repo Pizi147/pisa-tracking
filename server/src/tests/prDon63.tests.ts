@@ -23,6 +23,7 @@ export async function runPrDon63Tests(t: any) {
   const hanMd: any = await import('../../../shared/domain/index.ts');
   const csGoc: any = await import('../../../shared/domain/cauHinhCaseSos.ts');
   const csSv: any = await import('../platform/cauHinhCaseSos.ts');
+  const { mocHan }: any = await import('../platform/cauHinh.ts');
   const web = { hanMd: (await import('node:fs')).readFileSync(new URL('../../../../web/src/modules/platform/HanMacDinhAdmin.tsx', import.meta.url), 'utf8') };
   if (!conn) return;
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -134,8 +135,8 @@ export async function runPrDon63Tests(t: any) {
       assert(hp('xep_lich', '2026-10-01') === '2026-10-07' && hp('ket_qua', '2026-10-01') === '2026-10-07', 'tạo từ mốc → Case & SOS');
     } finally {
       csGoc.datNguonCauHinh({ hienTai: csSv.cauHinhDangDung, theoPb: csSv.cauHinhTheoId });
-      hanMd.datMocHanMeeting(() => getConfig(hanMd.KHOA_HAN_MEETING));
-      hanMd.datMocHanBpxl(() => getConfig(hanMd.KHOA_HAN_BPXL));
+      hanMd.datMocHanMeeting(() => mocHan(hanMd.KHOA_HAN_MEETING));
+      hanMd.datMocHanBpxl(() => mocHan(hanMd.KHOA_HAN_BPXL));
     }
     assert(!web.hanMd.includes("'meeting_xep_lich'") && !web.hanMd.includes("'meeting_ket_qua'"), 'màn Hạn mặc định không còn hai dòng Meeting');
   });
