@@ -165,7 +165,7 @@ Số dòng trong tệp này lấy ở main `48b8287d3`. Main đã đi tiếp: **
 ## Xong là gì
 
 1. Mọi phép `N434-…` đạt.
-2. Gộp `origin/main` mới nhất rồi check đầy đủ trên chính máy cloud: `npm ci` → `npm i --no-save --ignore-scripts @sqld/linux-x64` → `npm run check`, log ra tệp. Đạt = EXIT 0, mọi kiem-* xanh, không có dòng "SQLD: BỎ QUA".
+2. (24/12 20:02) Đợt 27 đã vào main (#3439). Gộp sẽ vướng `yThuc/phoiHop.ts`, `tests/run.ts`, `shared/i18n/en.ts`: giữ cả hai bên; ô lý do dùng chung `web/src/ui/OLyDoBo.tsx` và hàm kiểm chữ của Đợt 27. Gộp `origin/main` mới nhất rồi check đầy đủ trên chính máy cloud: `npm ci` → `npm i --no-save --ignore-scripts @sqld/linux-x64` → `npm run check`, log ra tệp. Đạt = EXIT 0, mọi kiem-* xanh, không có dòng "SQLD: BỎ QUA".
 3. PR nháp vào `main`, tên "GVCN chọn bước phối hợp SOS rồi tuyến mới mở (N434)". Mô tả có: bảng truy vết khung → thành phần → ảnh · bảng `mã câu | trả lời | phép kiểm` theo `docs/pta/cau-hoi-logic.md` (K19) · số câu trước / sau của lưu điểm, `/my-work`, hai đường mới · kết quả máy kiểm · chú thích `ponytail:` · mục "Để bấm thử cuối" (GVCN, Head, GĐCN, TVV, BPXL, CX).
 4. `ban-giao-chon-buoc-sos.md` và `khop-khac.md` cùng thư mục.
 5. PTA thử tiếp trên bản chép dữ liệu thật: tuyến đang mở không đổi một dòng.
