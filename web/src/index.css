@@ -1710,6 +1710,7 @@
     .pn-bang .bang > tbody > tr > td { padding-top: 0.45rem; padding-bottom: 0.45rem; }
     /* N426 (khung v68): danh sách "So với MT trước" — cột cố định, tên lấy phần còn lại; dòng nhóm 38 không vạch trái. */
     .pn-bang .bang-st .bang { table-layout: fixed; }
+    .pn-bang .bang-st .bang :is(th, td)[data-kieu="ten"] { width: auto; white-space: normal; }
     [data-pn] .pn-than .bang-st table.bang[data-deu] col[data-cot] { width: auto !important; }
     [data-pn] .pn-than .bang-st table.bang[data-deu] col[data-cot="mt"] { width: 112px !important; }
     [data-pn] .pn-than .bang-st table.bang[data-deu] col[data-cot="sos"] { width: 156px !important; }
@@ -1720,7 +1721,7 @@
     [data-pn] .pn-than .bang-st table.bang[data-deu] > * > tr > :is(th, td) { padding-left: 12px; padding-right: 8px; }
     [data-pn] .pn-than .bang-st table.bang[data-deu] > * > tr > :is(th, td)[data-kieu="so"] { padding-left: 0; padding-right: 16px; text-align: right; }
     [data-pn] .bang-st .bang tr.hang-nhom-lop > td { height: 38px; border-top: 1px solid var(--line); }
-    [data-pn] .bang-st .bang tr.hang-nhom-lop > td:first-child { box-shadow: none; }
+    [data-pn] .bang-st .bang tr.hang-nhom-lop > td:first-child { box-shadow: inset 0 -1px 0 var(--line); }
   }
   .bang td[data-kieu="chip"] { white-space: nowrap; }
   /* S2 (PTA Tutor 20/11): BẢNG ĐỌC (`.bang-doc` — "Kết quả đã ghi" panel Tutor): KHÔNG theo chuẩn hàng 44 / 64 — chữ đủ, xuống dòng tự nhiên,

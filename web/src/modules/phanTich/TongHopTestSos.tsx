@@ -154,7 +154,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   /* PT-b (mockup v19): Xử lý 4 cột (HV có Case · Case tách). NH9 24/11: tổng cột FT ≤ 1238 px (khung 1280 không cuộn ngang) — Xử lý 100 · Kết quả 82 · kỹ năng 48 · cột đầu 184. */
   /* NH9: MỌI cột số FT rộng BẰNG NHAU. N426 (mockup v68): 17 cột × 62 + cột đầu 170; khung 1280 chia lại theo bề dài nhãn (tổng ≤ 1238, không cuộn ngang). */
   const rongCot = (c: CotTongHop) => (laThuong ? 'w-[120px]' : `w-[62px] ${c.nhom === 'so-truoc' ? 'max-[1399px]:w-[78px]' : c.khoa === 'choDuyet' ? 'max-[1399px]:w-[76px]'
-    : c.nhom === 'ky-nang' ? 'max-[1399px]:w-[54px]' : 'max-[1399px]:w-[60px]'}`);
+    : c.nhom === 'ky-nang' ? 'max-[1399px]:w-[50px]' : 'max-[1399px]:w-[60px]'}`);
   /* PT-b (XM-7): chip SOS ở tiêu đề cột (ô dưới là hộp số trung tính). */
   const nhanCot = (c: CotTongHop) => (!laThuong && (c.khoa === 'sos1' || c.khoa === 'sos2' || c.khoa === 'sos3')
     ? <span className={`${CHIP_VUONG} px-1.5 ${MAU_O[c.khoa]}`}>{dich(c.nhan(ct))}</span> : dich(c.nhan(ct)));
@@ -263,11 +263,12 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
 
   const oSo = (row: DongTongHop) => cols.map((c) => <td key={c.khoa} className={`whitespace-nowrap px-2.5 text-center tabular-nums ${dauNhom.has(c.khoa) ? KE_TRAI : ''}`}>{oCell(row, c)}</td>);
   /** Hàng lớn: tên + dòng phụ (khoảng ngày của tuần) cùng một dòng, chữ phụ mờ (mockup `.phu-o` inline).
-   *  RA-GD-0711c: thiếu chỗ thì phần phụ xuống dòng; dài hơn cả cột (tuần này) thì cắt "…" một dòng, đủ chữ ở title — không đè ô số. */
+   *  RA-GD-0711c: thiếu chỗ thì phần phụ xuống dòng; dài hơn cả cột (tuần này) thì cắt "…" một dòng, đủ chữ ở title — không đè ô số.
+   *  N426: FT có thêm ba cột nên dưới 1400 phần phụ xuống dòng ở MỌI hàng (không hàng một dòng, hàng hai dòng). */
   const tenDong = (row: DongTongHop) => (
     <span className="block min-w-0 [overflow-wrap:anywhere]">
       {row.nhan}
-      {row.phu && <>{' '}<span className="inline-block max-w-full whitespace-nowrap align-bottom text-xs font-normal text-[color:var(--text-faint)]" title={row.phu}>{ngayNganTuan(row.phu)}</span></>}
+      {row.phu && <>{' '}<span className={`inline-block max-w-full whitespace-nowrap align-bottom text-xs font-normal text-[color:var(--text-faint)] ${laThuong ? '' : 'max-[1399px]:block'}`} title={row.phu}>{ngayNganTuan(row.phu)}</span></>}
     </span>
   );
 
@@ -453,7 +454,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
                 <table className="w-full text-[14px]" style={{ tableLayout: 'fixed' }}>
                   <colgroup>
                     {/* PR-HK2 / OV-14b: lớp thường 22 cột — cột đầu 158 px để cả bảng ≤ 1398 px. FT theo mockup V8: 190 px. */}
-                    <col className={ct === 'thuong' ? 'w-[158px]' : 'w-[170px]'} />
+                    <col className={ct === 'thuong' ? 'w-[158px]' : 'w-[178px] max-[1399px]:w-[182px]'} />
                     {cols.map((c) => <col key={c.khoa} className={rongCot(c)} />)}
                   </colgroup>
                   <thead>
