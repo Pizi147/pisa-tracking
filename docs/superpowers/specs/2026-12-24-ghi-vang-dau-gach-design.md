@@ -1,6 +1,6 @@
 # Ghi vắng bằng dấu "-": một cách cho mọi lớp (N410, Đợt 26)
 
-Mockup: `thiet-ke/v65/ghi-vang.html` (nền tối: thêm `#toi` vào địa chỉ). Trạng thái: **chờ chủ SP duyệt mockup**, chưa viết kế hoạch, chưa code.
+Mockup: `thiet-ke/v65/ghi-vang.html` (nền tối: thêm `#toi` vào địa chỉ). Trạng thái: **chủ SP đã duyệt mockup 24/12**. Kế hoạch: `2026-12-24-ghi-vang-dau-gach/ke-hoach.md`.
 
 ## Vì sao
 GV gõ "-" thì bài dời sang tuần sau, nhưng ô ở tuần sau đã hiện sẵn "-". GV không biết đó là dấu của tuần trước, xoá đi thì mất lần vắng và bài chạy về tuần cũ. Nút Vắng của lớp thường nằm trong ⋯ nên ít người thấy. Admin bấm Vắng ở Kế hoạch Test không biết lần này dời hay huỷ.

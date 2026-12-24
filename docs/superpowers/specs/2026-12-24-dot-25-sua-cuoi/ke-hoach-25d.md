@@ -2,7 +2,7 @@
 
 Mục tiêu: cùng lớp, cùng loại việc thì danh sách Công việc có một dòng "n HV". Bấm dòng thì xổ ra tên từng HV ngay tại chỗ, bấm HV nào mở việc của HV đó.
 
-Trạng thái: chủ SP ĐÃ DUYỆT cách làm (N409, 24/12 "đúng rồi nhé, như bạn đề xuất, viết plan đi"). Mở phiên khi 25c vào main, vì cùng sửa `DanhSachViec.tsx` và `HoTroHocVienTab.tsx`.
+Trạng thái: chủ SP ĐÃ DUYỆT cách làm (N409, 24/12 "đúng rồi nhé, như bạn đề xuất, viết plan đi"). Đã mở phiên cloud 24/12 sau khi 25c vào main (`5feed20a8`), vì cùng sửa `DanhSachViec.tsx` và `HoTroHocVienTab.tsx`.
 
 - Phiên: `dot-25d`, cloud, Opus 5.6 · high. Phương án B: Sonnet 5.6 · high. Nhánh `claude/dot-25d-chung-dong` từ main.
 - Skill: `karpathy-guidelines`, `ponytail` (lite), `thiet-ke` loại A. Không cần mockup (K10): mẫu dòng xổ (`DongA`, `DongCon`, `.cvA-con`) đang có. Không gọi agent bấm thử.

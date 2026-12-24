@@ -5,7 +5,7 @@ import { daBoTheoLichSu, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import {
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
   TASK_PROGRESS_NEEDS_REASON, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh,
-  type DongVanHanh, type HangSo, type TaskGroup, type TaskProgress, type TrangThaiLoc,
+  tinRutViec, type DongVanHanh, type HangSo, type TaskGroup, type TaskProgress, type TrangThaiLoc,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
 import { chaCuaLuot, goTinTuXongSos } from '../yThuc/sosCha.ts';
@@ -19,7 +19,7 @@ import { ensurePeriod } from '../platform/week.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, laNguoiTheoDoi, themConDuoc, themTheoDoiChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, type Chinh, type SuKien } from './giaoViec.ts';
+import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, damBaoDong, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, laNguoiTheoDoi, themConDuoc, themTheoDoiChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, duongTinViec, type Chinh, type SuKien } from './giaoViec.ts';
 import { chaKhoa, khoaCuaId, quyenKhoaCha, trangThaiNhac, type LoaiNhac } from './theoDoiViec.ts';
 import { laKhung, type LoaiKhung } from './khungViec.ts';
 import { headGdcnO } from './nguoiNhan.ts';
@@ -2012,12 +2012,21 @@ function hoanTacGiaoVh(p: Principal, t: any) {
   if (g.nguoi !== p.userId || !(coQuyenViec(p, t) || giuViecCha(p, t) || quyenXem(p, t).xem) || !laHieuLuc(p.userId, t.branch_id ?? null)) throw forbidden('Chỉ người vừa đổi người phụ trách hoàn tác được.');
   if (Date.now() - Date.parse(g.luc) > HOAN_TAC_GIAO_MS) throw badRequest('Quá thời gian Hoàn tác — đổi lại người phụ trách bằng nút Đổi.');
   return tx(() => {
-    daoLai(db(), g, p.userId);
+    /* N405 ⑩: tin của lượt mà người nhận ĐÃ ĐỌC thì ở lại (bỏ khỏi bản đảo), họ nhận thêm tin báo hoàn tác; tin chưa đọc `daoLai` gỡ như cũ. */
+    const muc = JSON.parse(g.du_lieu) as { bang: string; truoc: { __r: number }[]; sau: { __r: number }[] }[];
+    const tinLuot = muc.find((m) => m.bang === 'notifications'), ds = (tinLuot?.truoc ?? []).map((d) => d.__r);
+    const daDoc = db().prepare('SELECT id, user_id AS u FROM notifications WHERE id IN (SELECT value FROM json_each(?)) AND read_at IS NOT NULL').all(JSON.stringify(ds)) as { id: number; u: number }[];
+    if (tinLuot && daDoc.length) for (const k of ['truoc', 'sau'] as const) tinLuot[k] = tinLuot[k].filter((d) => !daDoc.some((x) => x.id === d.__r));
+    daoLai(db(), daDoc.length ? { ...g, du_lieu: JSON.stringify(muc) } : g, p.userId);
     const sau = docTask(t.id);
     db().prepare(`INSERT INTO task_history (task_id, field, old_value, new_value, reason, actor_user_id, created_at) VALUES (?,?,?,?,?,?,?)`)
       .run(t.id, 'assignee_user_id', t.assignee_user_id ? String(t.assignee_user_id) : null, sau.assignee_user_id ? String(sau.assignee_user_id) : null, null, p.userId, nowIso());
-    writeAudit({ actorUserId: p.userId, action: 'mgmt_task.hoan_tac_giao', entityType: 'task', entityId: t.id, entityLabel: t.title,
+    const aid = writeAudit({ actorUserId: p.userId, action: 'mgmt_task.hoan_tac_giao', entityType: 'task', entityId: t.id, entityLabel: t.title,
       before: { assignee: t.assignee_user_id }, after: { assignee: sau.assignee_user_id } });
+    const bao1 = (u: number | null, title: string, nhom: 'viec' | 'biet') => { if (u && u !== p.userId && daDoc.some((x) => x.u === u)) notify({ nhom, userId: u, kind: 'giao_viec', title,
+      dedupKey: `gv:van_hanh:${t.id}:giao:${aid}:${u}`, duong: duongTinViec('van_hanh', t.id, nhom === 'viec', u), han: nhom === 'viec' ? sau.due_date : null }); };
+    bao1(t.assignee_user_id, tinRutViec.hoanTac(sau.title), 'biet');
+    bao1(sau.assignee_user_id, tinRutViec.veLai(sau.title), 'viec');
     return mgmtTaskDetail(p, t.id);
   });
 }
@@ -2140,7 +2149,7 @@ export function xoaViec(p: Principal, taskId: number): { ok: true; thungRacId: n
     chup.chay(`DELETE FROM tasks WHERE id ${IN}`, ds);   // một câu: khoá ngoại cha ⇄ con kiểm cuối câu
     const thungRacId = ghiThungRac(conn, { loai: 'viec', doiTuongId: taskId, nhan: `Việc ${t.code} · ${t.title}`, branchId: t.branch_id ?? null, nguoi: p.userId, chup });
     /* PR-64 (đề xuất PTA): người nhận việc (và việc con) biết việc của mình đã bị xoá — Khôi phục gỡ tin (`khoiPhucRac`). Không link: việc không còn. */
-    for (const r of nhan) notify({ nhom: 'biet', userId: r.u, kind: 'giao_viec', title: `${p.fullName ?? 'Ai đó'} đã xoá việc · ${t.title}`, dedupKey: `xoa-vh:${taskId}` });
+    for (const r of nhan) notify({ nhom: 'biet', userId: r.u, kind: 'giao_viec', title: tinRutViec.xoa(p.fullName ?? 'Ai đó', t.title), dedupKey: `xoa-vh:${taskId}`, gop: 'dung_xoa' });
     writeAudit({ actorUserId: p.userId, action: 'mgmt_task.xoa', entityType: 'task', entityId: taskId, entityLabel: t.title, before: { code: t.code, title: t.title }, after: { thungRacId } });
     return { ok: true as const, thungRacId };
   });

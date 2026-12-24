@@ -16,7 +16,7 @@ import { BadgeMo, CHIP_VUONG, ChipKy } from '../../ui/Nhan.tsx';
 import { ChonKyNang } from './ProfilePage.tsx';
 import { useSession } from '../../lib/session.tsx';
 import {
-  BO_LOC_TAI_KHOAN_TRONG, KY_NANG_TAI_KHOAN, PERMISSION_LABEL, PHAN_LOAI_TAI_KHOAN, ROLES, ROLE_LABEL, VAI_CN_TUY_CHON, coQuyenCapRieng, docBoLocTaiKhoan, dsLoi, duocCapRieng,
+  BO_LOC_TAI_KHOAN_TRONG, KY_NANG_TAI_KHOAN, PERMISSION_LABEL, PHAN_LOAI_TAI_KHOAN, ROLES, ROLE_LABEL, VAI_CN_TUY_CHON, coQuyenCapRieng, docBoLocTaiKhoan, dsLoi, duocCapRieng, loiSdtTaiKhoan,
   ghiBoLocTaiKhoan, locTaiKhoan, ngay, nhomTaiKhoan, phanLoaiTaiKhoan, roleLabel, type BoLocTaiKhoan, type LoiTruong, type Role,
 } from '@shared/domain/index.ts';
 import { HangNhom } from '../../ui/HangNhom.tsx';
@@ -599,10 +599,12 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
   const lf = useLoiForm();
   const email = form.email.trim().toLowerCase();
   const [trung, setTrung] = useState<string | null>(null);
+  const sdtSai = !editing && loiSdtTaiKhoan(form.phone);
   const loi: LoiTruong[] = [
     ...(!editing ? dsLoi([{ khoa: 'ho-ten', nhan: t('Họ và tên'), toiThieu: 1 }], { 'ho-ten': form.fullName }) : []),
     ...(!editing && !email.endsWith('.pisa@gmail.com') ? [{ khoa: 'email', nhan: t('Email đăng nhập'), lyDo: email ? t('Phải có đuôi .pisa@gmail.com') : t('Chưa điền') }]
       : !editing && trung === email ? [{ khoa: 'email', nhan: t('Email đăng nhập'), lyDo: t('Đã có tài khoản dùng email này') }] : []),
+    ...(sdtSai ? [{ khoa: 'sdt', nhan: t('Số điện thoại'), lyDo: dich(sdtSai) }] : []),
     ...(!editing && form.password.length < 6 ? [{ khoa: 'mat-khau', nhan: t('Mật khẩu ban đầu'), lyDo: t('Cần ít nhất {toiThieu} ký tự (đang có {n})', { toiThieu: 6, n: form.password.length }) }] : []),
     ...(!editing && payloadRoles().length === 0 ? [{ khoa: 'vai-tro', nhan: t('Vai trò'), lyDo: t('Cấp ít nhất một vai trò') }] : []),
     /* OV-11b (QT-1): vai (trừ Quản trị, CX) chưa chọn chi nhánh — máy chủ cũng chặn 400. */
@@ -662,8 +664,8 @@ function AccountDialog({ account, branches, loiCn, onClose, onDone }: {
                   <NutSaoChep chu={form.password} nhan={t('Chép mật khẩu ban đầu')} />
                 </span>
               </Field>
-              <Field label={t('Số điện thoại')}>
-                <input className="field w-full" maxLength={20} value={form.phone}
+              <Field label={t('Số điện thoại')} loi={lf.loiCua(loi, 'sdt')}>
+                <input className="field w-full" type="tel" maxLength={20} {...lf.o(loi, 'sdt')} value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })} />
               </Field>
             </div>
@@ -765,10 +767,12 @@ function SuaThongTinPanel({ account, onClose, onDone }: { account: Account; onCl
   const email = form.email.trim().toLowerCase();
   /** Email máy chủ báo trùng (409) — lỗi dưới ô cho tới khi đổi sang email khác. */
   const [trung, setTrung] = useState<string | null>(null);
+  const sdtSai = loiSdtTaiKhoan(form.phone, account.phone);
   const loi: LoiTruong[] = [
     ...dsLoi([{ khoa: 'ho-ten', nhan: t('Họ và tên'), toiThieu: 1 }], { 'ho-ten': form.fullName.trim() }),
     ...(!email.endsWith('.pisa@gmail.com') ? [{ khoa: 'email', nhan: t('Email đăng nhập'), lyDo: email ? t('Phải có đuôi .pisa@gmail.com') : t('Chưa điền') }]
       : trung === email ? [{ khoa: 'email', nhan: t('Email đăng nhập'), lyDo: t('Đã có tài khoản khác dùng') }] : []),
+    ...(sdtSai ? [{ khoa: 'sdt', nhan: t('Số điện thoại'), lyDo: dich(sdtSai) }] : []),
   ];
   const save = async () => {
     lf.bam();
@@ -805,8 +809,8 @@ function SuaThongTinPanel({ account, onClose, onDone }: { account: Account; onCl
         <Field label={t('Email đăng nhập')} required loi={lf.loiCua(loi, 'email')}>
           <input className="field w-full" type="email" {...lf.o(loi, 'email')} {...o('email')} />
         </Field>
-        <Field label={t('Số điện thoại')}>
-          <input className="field w-full" type="tel" maxLength={20} {...o('phone')} />
+        <Field label={t('Số điện thoại')} loi={lf.loiCua(loi, 'sdt')}>
+          <input className="field w-full" type="tel" maxLength={20} {...lf.o(loi, 'sdt')} {...o('phone')} />
         </Field>
         <div className="sm:col-span-2">
           <Field label={t('Email khác')}>
