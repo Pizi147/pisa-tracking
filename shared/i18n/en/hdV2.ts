@@ -120,7 +120,7 @@ export const EN_HD_V2 = {
   // ---------------------------------------------------------------- GV · màn
   'Số của bạn và các lớp bạn dạy, chủ nhiệm.': 'Your numbers and the classes you teach or lead.',
   'Mọi việc của bạn, quá hạn ở đầu.': 'All your tasks, overdue first.',
-  'Làm cả lớp một lần': 'Do a whole class at once',
+  'Việc có nhiều HV': 'Tasks with several students',
   'Đề nghị bạn đã gửi Head và kết quả.': 'Requests you sent the Head and their results.',
   'Xem Test của một tuần và gõ điểm lớp bạn dạy.': 'See one week’s Tests and type scores for your classes.',
   'Bấm dòng lớp: lưới điểm mở ngay dưới.': 'Click a class row: the score grid opens right below.',

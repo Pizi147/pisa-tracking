@@ -349,7 +349,6 @@ export async function runPrDot13Tests(t: any) {
   // ------------------------------------------------------------------ Việc 2 · chưa có Mô tả thì chưa làm PA (N364)
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const doiPaMod: any = await import('../cases/doiPa.ts');
-  const chonPaMod: any = await import('../cases/chonPa.ts');
   const CAU_MO_TA = 'Viết Mô tả Case trước rồi mới chọn PA.';
   /** Mã + câu lỗi. */
   const loiCau = (fn: () => unknown): string => { xoaNho(); try { fn(); return 'ok'; } catch (e: any) { return `${e.status ?? 'lỗi mã'} ${e.message}`; } finally { xoaNho(); } };
@@ -367,15 +366,13 @@ export async function runPrDot13Tests(t: any) {
   };
   const nhomCua = (kn: string) => [dm.issuesForTopic(kn).find((i: any) => !dm.laKhac(i.code)).code];
 
-  check('N364 · Case chưa có Mô tả: chọn, thêm, giữ, đề xuất PA đều bị chặn 400 đúng một câu, kể cả chọn nhiều HV và gọi thẳng; không ghi gì', thu(() => {
+  check('N364 · Case chưa có Mô tả: chọn, thêm, giữ, đề xuất PA đều bị chặn 400 đúng một câu, kể cả gọi thẳng; không ghi gì', thu(() => {
     const q = paCho(), truoc = demBang();
     biChan('Chọn PA', () => sosAuto.xacNhanPaQuyChe(q.gv, q.id, { description: 'Nghe chép 15 phút mỗi ngày' }));
     biChan('+ Thêm PA', () => cases.recordIntervention(q.gv, q.case_id, PA_MOI));
     biChan('+ Thêm PA (Head)', () => cases.recordIntervention(P.mbManager, q.case_id, PA_MOI));
     biChan('Giữ PA', () => sosAuto.giuPaGv(q.gv, q.id, {}));
     biChan('Đề xuất PA khác', () => doiPaMod.deXuatDoiPa(q.gv, q.id, { kind: 'teaching_adjust', lyDo: 'HV cần đổi cách học hẳn', description: 'Đổi cách chữa bài nghe' }));
-    const nhieu = sosAuto.xacNhanPaNhieu(q.gv, { chung: { description: 'Nghe chép 15 phút mỗi ngày' }, ds: [{ id: q.id }] });
-    assert(!nhieu.ok.length && nhieu.loi[0].ma === 400 && nhieu.loi[0].loi === CAU_MO_TA, JSON.stringify(nhieu));
     assert(doi(truoc) === '', `có ghi: ${doi(truoc)}`);
   }));
   check('N364 · viết Mô tả xong là làm được PA ngay; mô tả theo nhận xét MT cũng tính là có', thu(() => {
@@ -408,7 +405,7 @@ export async function runPrDot13Tests(t: any) {
     const kq = loiCau(() => sosAuto.apDungGiuPaGv(q.id, null, {}));
     assert(!kq.includes(CAU_MO_TA), kq);
   }));
-  check('N364 · Chọn PA nhiều HV: HV cùng nhóm thiếu Mô tả vẫn có dòng (kèm Case để viết tại chỗ); HV khác lưu được; viết xong thì hết "thiếu"', thu(() => {
+  check('N364 · hai HV cùng nhóm, một HV thiếu Mô tả: HV kia lưu được; HV thiếu bị chặn, viết Mô tả xong thì chọn PA được', thu(() => {
     /* Hai HV cùng lớp, kỹ năng, MT, loại PA, người phụ trách; cả hai còn PA cũ đang chạy; một HV chưa có Mô tả. */
     const a = paCho(), em = one('SELECT * FROM assessment_attempts WHERE id = ?', a.aid);
     const chep = (bang: string, goc: any, doiCot: Record<string, unknown>) => {
@@ -425,15 +422,12 @@ export async function runPrDot13Tests(t: any) {
       .run(c, a.own, addDays(TODAY, -7), addDays(TODAY, 7), TODAY);
     conn.prepare("INSERT INTO case_issues (case_id, role, taxonomy_code, observation, created_by, created_at) VALUES (?, 'primary', ?, 'Chưa bắt được từ khoá', ?, ?)").run(a.case_id, nhomCua(a.topic)[0], a.own, TODAY);
     xoaNho();
-    const xem = () => { xoaNho(); return chonPaMod.duLieuChonPaNhieu(a.gv, [a.id]) as any[]; };
-    let ds = xem();
-    assert(ds.length === 2 && !ds[0].thieu && ds[1].id === q2 && ds[1].thieu.caseId === c2 && ds[1].thieu.hvId === hv2 && !!ds[1].thieu.hv, JSON.stringify(ds));
-    const kq = sosAuto.xacNhanPaNhieu(a.gv, { chung: { description: 'Nghe chép 15 phút mỗi ngày' }, ds: [{ id: a.id, chon: 'them' }, { id: q2, chon: 'them' }] });
-    assert(kq.ok.join() === String(a.id) && kq.loi.length === 1 && kq.loi[0].id === q2 && kq.loi[0].loi === CAU_MO_TA, JSON.stringify(kq));
+    const chon = (id: number) => loiCau(() => sosAuto.xacNhanPaQuyChe(a.gv, id, { description: 'Nghe chép 15 phút mỗi ngày', chon: 'them' } as any));
+    assert(chon(a.id) === 'ok', 'HV đủ Mô tả lưu được');
+    biChan('HV thiếu Mô tả', () => sosAuto.xacNhanPaQuyChe(a.gv, q2, { description: 'Nghe chép 15 phút mỗi ngày', chon: 'them' } as any));
     cases.suaCase(a.gv, c2, { observation: 'Chưa nghe kịp số liệu', nhom: nhomCua(a.topic) }); xoaNho();
-    ds = chonPaMod.duLieuChonPaNhieu(a.gv, [q2]);
-    assert(ds.length === 1 && !ds[0].thieu, JSON.stringify(ds));
-    assert(sosAuto.xacNhanPaNhieu(a.gv, { chung: { description: 'Nghe chép 15 phút mỗi ngày' }, ds: [{ id: q2, chon: 'them' }] }).ok.length === 1, 'viết xong thì chọn được');
+    const sau = chon(q2);
+    assert(sau === 'ok', `viết xong thì chọn được: ${sau}`);
   }));
   check('N364 · Case do chuyển lên FT chưa có Mô tả: máy đã chạy bổ trợ (không chặn); người thêm PA thì phải có Mô tả', thu(() => {
     const c = Number(conn.prepare(`INSERT INTO sos_cases (student_id, category, topic, title, status, origin_kind, owner_user_id, detected_at, created_at, updated_at)
@@ -564,7 +558,7 @@ export async function runPrDot13Tests(t: any) {
       else if (v.loai === 'gvbm' && v.emIds.includes(sid)) ra.set(`bgm${v.userId}`, { viec: 'Bàn giao', nguoi: `GV ${ten(v.userId)}`, han: v.han });
     for (const v of all("SELECT * FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo' AND lenh_chuyen_id IS NOT NULL", sid)) ra.set(`ph${v.id}`, { viec: 'Trao đổi với PH', nguoi: ten(v.phu_trach_id ?? bph.nguoiGiuBaoPh(sid, v.nguoi_luat)[0])!, han: v.han_chon ?? v.han });
     for (const v of all(`SELECT v.*, d.lop_dich_id dich FROM viec_nhan_tin_dong d JOIN viec_nhan_tin v ON v.id = d.viec_id JOIN lenh_chuyen_lop l ON l.id = d.lenh_id
-      WHERE l.student_id = ? AND v.trang_thai = 'mo' AND COALESCE(d.mau, '') NOT IN ('x', 'huy', 'ngay', 'tat')`, sid)) ra.set(`nt${v.id}:${v.dich}`, { viec: 'Nhận thông tin', nguoi: ten(v.phu_trach_id ?? v.nguoi_luat)!, han: v.han_chon ?? v.han });
+      WHERE l.student_id = ? AND v.trang_thai = 'mo' AND COALESCE(d.mau, '') NOT IN ('x', 'huy', 'ngay', 'tat')`, sid)) ra.set(`nt${v.id}:${v.dich}`, { viec: 'Chuyển lớp', nguoi: ten(v.phu_trach_id ?? v.nguoi_luat)!, han: v.han_chon ?? v.han });
     xoaNho();
     return ra;
   };
@@ -592,7 +586,7 @@ export async function runPrDot13Tests(t: any) {
   };
   const emLop = (lop: number, n = 1) => all(`SELECT e.student_id id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.archived_at IS NULL
     AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = e.student_id AND l.trang_thai = 'cho') ORDER BY e.student_id LIMIT ?`, lop, n).map((r) => r.id as number);
-  const BA = ['Bàn giao', 'Trao đổi với PH', 'Nhận thông tin'];
+  const BA = ['Bàn giao', 'Trao đổi với PH', 'Chuyển lớp'];
 
   for (const [tu, den] of [['MB FT 101', 'MB FT 102'], ['MB BE 03', 'MB BE 04'], ['MB BE 03', 'MB FT 101'], ['MB FT 102', 'MB BE 04']] as const) {
     check(`N367 · Chuyển lớp ${tu} → ${den}: việc trong hộp = việc thật sinh ra (tên, người, hạn), từ tuần sau và Ngay hôm nay`, () => {
@@ -610,7 +604,7 @@ export async function runPrDot13Tests(t: any) {
     const x0 = llt.xemChuyenLop(P.mbManager, sid, ld), T = x0.tuanChon as string[];
     const lenhId = () => one("SELECT id FROM lenh_chuyen_lop WHERE student_id = ? AND trang_thai = 'cho'", sid).id as number;
     thu(() => { chuyen(P.mbManager, sid, ld, T[0], true); soChuyen('đổi tuần', sid, L, ld, 2, []); })();
-    thu(() => { chuyen(P.mbManager, sid, ld, T[0], true); soChuyen('đổi lớp', sid, L, ld2, 2, ['Nhận thông tin']); })();
+    thu(() => { chuyen(P.mbManager, sid, ld, T[0], true); soChuyen('đổi lớp', sid, L, ld2, 2, ['Chuyển lớp']); })();
     thu(() => { chuyen(P.mbManager, sid, ld, T[0], false); soChuyen('bật lại', sid, L, ld, 1, BA); })();
     thu(() => { chuyen(P.mbManager, sid, ld, T[0], true); chuyen(P.mbManager, sid, ld, T[0], false); soChuyen('tắt rồi bật', sid, L, ld, 2, BA); })();
     thu(() => { chuyen(P.mbManager, sid2, ld, T[0], true); soChuyen('vào việc đang mở', sid, L, ld, 3, BA); })();
@@ -805,7 +799,7 @@ export async function runPrDot13Tests(t: any) {
     assert(JSON.stringify(hai.map((x: any) => x.nguoi)) === '[["N1","GVCN N5","Head H"],["X","Y"]]', JSON.stringify(hai));
     const cu = { ...goc, cotMo: { nguoiCuViec: 7, veLai: false } };
     assert(v([{ ...goc, giao: false }]).length === 0 && v([{ ...cu, giao: false }]).length === 0 && v([{ ...cu, bpxl: null }]).length === 0, 'bỏ tích vẫn kể việc');
-    assert(v([cu]).map((x: any) => `${x.viec} ${x.nguoi}`).join() === 'Nhận thông tin X', `việc cũ còn mở: chỉ BPXL nhận việc · ${JSON.stringify(v([cu]))}`);
+    assert(v([cu]).map((x: any) => `${x.viec} ${x.nguoi}`).join() === 'Chuyển lớp · Đổi GV X', `việc cũ còn mở: chỉ BPXL nhận việc · ${JSON.stringify(v([cu]))}`);
     assert(v([goc], sau).every((x: any) => x.han === addDays(sau, -1)) && hai[0].han === dm.hanViecBanGiaoGv(TODAY, TODAY) && hai[1].han === dm.hanNhanTinDoiGv(TODAY, TODAY), 'hạn khác hàm máy chủ');
     const c = (ngayNay: boolean) => JSON.stringify(dm.casePaLuuPc([goc, goc], ngayNay).map((x: any) => [x.giu, x.ai, x.soCase, x.soPa]));
     assert(c(true) === '[[true,[1],4,0],[false,[2],2,2]]' && c(false) === '[[true,[1],6,0],[false,[2],0,2]]', c(true) + c(false));

@@ -520,6 +520,18 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
 
   const nutMenuTrang = <MenuDong nhan={t('Thao tác trang')} muc={menuTrang} lopNut="btn h-9 w-9 shrink-0 justify-center !px-0 font-bold max-sm:h-11 max-sm:w-11" />;
 
+  /* XM-1 (PTA 03/11, mockup khu F): đường đi tiếp khi tìm / lọc không ra — chỉ đổi bộ lọc trên URL, cùng đường danh sách. "Mọi chi nhánh" chỉ khi vai có mục đó. */
+  const nutTim = dangLoc ? (
+    <span className="flex flex-wrap justify-center gap-2">
+      {q.trim() && coThePv.includes('tat-ca') && pv?.dangDung !== 'tat-ca' && (
+        <button type="button" className="btn btn-sm" onClick={() => setParam({ phamVi: 'tat-ca', cn: null, branchId: null })}>{t('Tìm ở Mọi chi nhánh')}</button>
+      )}
+      {q.trim() && khung !== 'tat-ca' && (
+        <button type="button" className="btn btn-sm" onClick={() => { const k = khung === 'ft' ? 'thuong' : 'ft'; nhoKhung(k); setParam({ khung: k }); }}>{khung === 'ft' ? t('Tìm ở Lớp thường') : t('Tìm ở Fast Track')}</button>
+      )}
+      <button type="button" className="btn btn-sm" onClick={boLoc}>{q.trim() ? t('Bỏ tìm') : t('Bỏ lọc')}</button>
+    </span>
+  ) : undefined;
   return (
     <div className="page space-y-3">
       {/* Đầu trang một hàng (mockup U04): tên · Xem · Fast Track / Lớp thường · phải: Xuất Excel · + Thêm học viên · ⋯. 375: Xuất + Thêm vào ⋯ (B26). */}
@@ -627,24 +639,18 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
             : laVai && tvvDang === 'toi' && dsEm.length === 0 && !q.trim() ? (
               <Empty title={t('Chưa có học viên nào của bạn')}
                 action={<button type="button" className="btn btn-sm" onClick={() => setParam({ tvv: 'tat-ca', ...(pv?.dangDung === 'cua-toi' ? { phamVi: null } : {}) })}>{t('Xem tất cả')}</button>} />
+            ) : !data.scopeEmpty && nhomLop.length === 0 && data.lopKhac ? (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                <span className="text-sm text-slate-300">{t('Không có trong lớp của bạn')}</span>
+                {nutTim}
+              </div>
             ) : data.scopeEmpty || nhomLop.length === 0 ? (
-              <Empty title={data.scopeEmpty ? (session?.roles?.includes('teacher') ? t('Chưa được phân công lớp nào') : t('Bạn chưa được cấp phạm vi nào')) : data.lopKhac ? t('Không có trong lớp của bạn') : q.trim() ? t('Không có học viên nào khớp “{q}”', { q: q.trim() }) : t('Không có học viên nào khớp')}
-                action={dangLoc ? (
-                  /* XM-1 (PTA 03/11, mockup khu F): đường đi tiếp — chỉ đổi bộ lọc trên URL, cùng đường danh sách. "Mọi chi nhánh" chỉ khi vai có mục đó. */
-                  <span className="flex flex-wrap justify-center gap-2">
-                    {q.trim() && coThePv.includes('tat-ca') && pv?.dangDung !== 'tat-ca' && (
-                      <button type="button" className="btn btn-sm" onClick={() => setParam({ phamVi: 'tat-ca', cn: null, branchId: null })}>{t('Tìm ở Mọi chi nhánh')}</button>
-                    )}
-                    {q.trim() && khung !== 'tat-ca' && (
-                      <button type="button" className="btn btn-sm" onClick={() => { const k = khung === 'ft' ? 'thuong' : 'ft'; nhoKhung(k); setParam({ khung: k }); }}>{khung === 'ft' ? t('Tìm ở Lớp thường') : t('Tìm ở Fast Track')}</button>
-                    )}
-                    <button type="button" className="btn btn-sm" onClick={boLoc}>{q.trim() ? t('Bỏ tìm') : t('Bỏ lọc')}</button>
-                  </span>
-                ) : undefined} />
+              <Empty title={data.scopeEmpty ? (session?.roles?.includes('teacher') ? t('Chưa được phân công lớp nào') : t('Bạn chưa được cấp phạm vi nào')) : q.trim() ? t('Không có học viên nào khớp “{q}”', { q: q.trim() }) : t('Không có học viên nào khớp')}
+                action={nutTim} />
             ) : (
               <>
-                {dienThoai ? <TheHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} onDoi={lamMoi} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} />
-                  : <BangHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} onDoi={lamMoi} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} viecDaTai={work.data !== null || !!work.error} />}
+                {dienThoai ? <TheHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} moXuLy={thaoTac.moXuLy} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} />
+                  : <BangHvGon nhom={nhomHien} lop={lop} viec={viecHien} nguCanh={dsHocVien} onMoViec={moViec} moXuLy={thaoTac.moXuLy} mucCua={thaoTac.mucCua} vai={vaiBang} tim={q} tvv={vai === 'tvv'} viecDaTai={work.data !== null || !!work.error} />}
                 {/* Phân trang chỉ cuối bảng (B-04 cũ — bỏ bản lặp trên). */}
                 {nhomLop.length > pt.thanh.co && <div className="border-t px-3" style={{ borderColor: 'var(--line)' }}><PhanTrang {...pt.thanh} duoi /></div>}
               </>

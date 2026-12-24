@@ -16,14 +16,15 @@
  */
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, loaiBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, ngayNgan, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, anQuaHan30, quaHanBaoPh, tenViec, laChoXuLy, hanThucHienTuMoc, nhanDotNgan } from '../../../shared/domain/index.ts';
+import type { LoaiNhanTin } from '../classes/lienPhongBan.ts';
+import { PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, loaiBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, ngayNgan, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, nhomChuyenLopCua, anQuaHan30, quaHanBaoPh, tenViec, laChoXuLy, hanThucHienTuMoc, nhanDotNgan } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, laTvvCuaEm, laVaiThat, loadPrincipal, phanCongDangHoatDong, type Principal } from '../permissions.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi, notFound, nowIso } from '../util.ts';
 import { demoToday, gioNay, nowNghiepVu } from '../demoConfig.ts';
 import { datGioHan, gioHan, gioHanLo, gioMoiCua, hanKemGio, hanTin } from './hanGio.ts';
 import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { notify, notifyLo, nguoiVaiCuaChiNhanh, quanLyCuaChiNhanh, writeAudit, type NhomTin, type TinMoi } from '../platform/audit.ts';
-import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
+import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import { laNangCap, nguoiLam, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu } from '../platform/mocHeThong.ts';
@@ -41,7 +42,7 @@ import type { WorkItem } from './mywork.ts';
 import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, nguoiNhanTuDong } from './nguoiNhan.ts';
 import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
-import { BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, tenBaoPh, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, tenMon, tuanLich } from '../../../shared/domain/index.ts';
+import { BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, tenBaoPh, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, tenMon, tuanLich, TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
 import { BANG_KHUNG, CN_KHUNG, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
 import { dongMacDinh } from './dongMacDinh.ts';
 import { chuCuaLan, lanCuaViecXong, quyenMoTaLan, suaMoTaLan } from '../yThuc/xuLy.ts';
@@ -390,7 +391,7 @@ function docViecNhanTin(id: number): Viec {
   const luat = r.nguoi_luat ?? headCua(branchId);
   const macDinh = luat ? [luat] : [];
   const pt: number | null = r.pt_con ?? null;
-  const tieuDe = `Nhận thông tin · ${r.loai === 'doi_gv' ? 'Đổi GV' : 'Chuyển lớp'} · ${r.lop_code}`;
+  const tieuDe = `${TEN_VIEC_NHAN_TIN[r.loai as LoaiNhanTin]} · ${r.lop_code}`;
   return { loai: 'nhan_tin', id, row: r, studentId: null, tenEm: r.lop_code, tvv: null, gvcn: null, branchId, mo: r.trang_thai === 'mo', tieuDe, pt, macDinh, phuTrach: pt ? [pt] : macDinh };
 }
 
@@ -878,7 +879,8 @@ export function baoTheoDoi(loai: LoaiTheoDoi, refId: number, boi: number, o: { s
   /** N273 c3: người nhận theo luật của sự kiện (người giữ việc chính khi bước con có kết quả, người vừa mất việc, người giao, người dự họp) — nhận `biet`
    *  dù sự kiện không báo người theo dõi; link `duongRieng` (vd mở thẳng việc chính) hoặc như người theo dõi. */ rieng?: readonly (number | null | undefined)[]; duongRieng?: string;
   /** N312 ②: người có việc riêng nối tiếp — tin mở thẳng việc đó (người → link), thắng mọi link khác. */ duongNguoi?: ReadonlyMap<number, string>;
-  /** Đợt 3 · Việc 12 (PTA 21/12): tiêu đề tin riêng theo người (người giữ Kết quả họp: "Đến lượt bạn · Kết quả họp · {HV}"), thắng nhãn sự kiện. */ tieuNguoi?: ReadonlyMap<number, string> }): Set<number> {
+  /** Đợt 3 · Việc 12 (PTA 21/12): tiêu đề tin riêng theo người (người giữ Kết quả họp: "Đến lượt bạn · Kết quả họp · {HV}"), thắng nhãn sự kiện. */ tieuNguoi?: ReadonlyMap<number, string>;
+  /** Đợt 23: người giao tay (không phải máy sinh việc) → người nhận việc thấy loại "giao". */ tay?: boolean }): Set<number> {
   return baoTheoDoiLo(loai, [{ ...o, id: refId }], boi).get(refId) ?? new Set();
 }
 export type TinTheoDoi = Parameters<typeof baoTheoDoi>[3] & { id: number };
@@ -929,7 +931,7 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
       if (truoc && o.duongRieng !== truoc.viec[0]?.duongRieng && !truoc.tin.dedupKey!.endsWith('+')) truoc.tin.dedupKey += '+';
       if (truoc) { truoc.viec.push(o); truoc.tin.title = `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${gop(truoc.viec)}`; continue; }
       tin.push({ nhom, userId: uid, kind: 'giao_viec', title: o.tieuNguoi?.get(uid) ?? `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${kin?.ten ?? o.tieuDe}`, body: kin && !o.bl ? null : o.chiTiet?.slice(0, 160) ?? null,
-        entityType: o.studentId ? 'student' : null, entityId: o.studentId ?? null, dedupKey: `gv:${loai}:${o.id}:${o.suKien}:${o.khoa}`,
+        entityType: o.studentId ? 'student' : null, entityId: o.studentId ?? null, dedupKey: `gv:${loai}:${o.id}:${o.suKien}:${o.khoa}`, tay: o.tay, cuaBan: o.traLoi?.includes(uid),
         duong: o.duongNguoi?.get(uid) ?? (laRieng ? o.duongRieng : null) ?? o.duong ?? `${duongTinViec(loai, o.id, giu.has(`${o.id}:${uid}`), uid)}${o.bl ? `&bl=${o.bl}` : ''}` });
       dau.set(`${uid}:${o.studentId}`, { tin: tin.at(-1)!, viec: kin ? [] : [o] });
     }
@@ -937,13 +939,14 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
   notifyLo(tin);
   return ra;
 }
+const khungSua = (ms: number) => Math.floor(ms / 1_800_000);
 /**
  * Chủ SP 09/12 trưa (PTA #2817): sửa việc ĐÃ XONG / bỏ hoàn thành → chuông người theo dõi + người giữ việc (trừ người sửa): "A đã sửa <mục> · <việc>".
  * Cùng người sửa cùng việc trong một khung 30 phút → MỘT chuông (khoá `gv:…:sua:{người}:{khung}` — `notifyLo` cập nhật chữ, đưa lên đầu, về chưa đọc).
  * ponytail: khung 30 phút theo đồng hồ (không trượt) — sửa lúc :29 rồi :31 thành hai chuông; đủ để không dội chuông khi sửa nhiều ô.
  */
 export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
-  const khoa = `${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, dau = `${p.fullName ?? 'Ai đó'} đã `;
+  const khoa = `${p.userId}:${khungSua(Date.now())}`, dau = `${p.fullName ?? 'Ai đó'} đã `;
   /* S8 (PTA 09/12): chuông gộp GIỮ đủ việc đã làm trong khung — "A đã sửa kết quả, bỏ hoàn thành · việc" (trước: chữ mới đè chữ cũ). MỘT câu đọc. */
   const cu = (db().prepare(`SELECT title FROM notifications WHERE dedup_key = ? ORDER BY id DESC LIMIT 1`).get(`gv:${v.loai}:${v.id}:sua:${khoa}`) as { title: string } | undefined)?.title;
   const duoi = ` · ${v.tieuDe}`;
@@ -953,15 +956,19 @@ export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
     studentId: v.studentId, them: [...v.phuTrach, ...themMacDinh(v)], phuTrach: v.phuTrach }], p.userId).get(v.id) ?? new Set();
 }
 /** Agent PR-38c · Cần thiết 5 (PTA 16/12): Hoàn tác thao tác vừa báo bằng {@link baoSuaXong} → thu hồi `muc` khỏi chuông gộp của người đó (còn mục khác thì
- *  chỉ bỏ mục này, hết mục thì xoá chuông). Khoá theo chỉ mục `dedup_key` (GLOB tiền tố). */
-export function thuSuaXong(v: Viec, p: Principal, muc: string): void {
-  const dau = `${p.fullName ?? 'Ai đó'} đã `, duoi = ` · ${v.tieuDe}`;
-  for (const r of db().prepare(`SELECT id, title FROM notifications WHERE dedup_key GLOB ?`).all(`gv:${v.loai}:${v.id}:sua:${p.userId}:*`) as { id: number; title: string }[]) {
+ *  chỉ bỏ mục này, hết mục thì xoá chuông). Khoá theo chỉ mục `dedup_key` (GLOB tiền tố).
+ *  N401 ⑪: có `luc` = chỉ khung của lượt lúc đó, chỉ tin CHƯA ĐỌC. Trả người có tin vừa rút. */
+export function thuSuaXong(v: Viec, p: Pick<Principal, 'userId' | 'fullName'>, muc: string, luc?: string): number[] {
+  const dau = `${p.fullName ?? 'Ai đó'} đã `, duoi = ` · ${v.tieuDe}`, da: number[] = [];
+  for (const r of db().prepare(`SELECT id, title, user_id FROM notifications WHERE dedup_key GLOB ?${luc ? ' AND read_at IS NULL' : ''}`)
+    .all(`gv:${v.loai}:${v.id}:sua:${p.userId}:${luc ? khungSua(Date.parse(luc)) : '*'}`) as { id: number; title: string; user_id: number }[]) {
     if (!r.title.startsWith(dau) || !r.title.endsWith(duoi)) continue;
+    da.push(r.user_id);
     const ds = r.title.slice(dau.length, -duoi.length).split(', ').filter((x) => x !== muc);
     if (ds.length) db().prepare('UPDATE notifications SET title = ? WHERE id = ?').run(`${dau}${ds.join(', ')}${duoi}`, r.id);
     else db().prepare('DELETE FROM notifications WHERE id = ?').run(r.id);
   }
+  return da;
 }
 /** Việc đã xong (khung: dòng đã đóng; việc có nút Hoàn thành: đã bấm). */
 export const daXong = (v: Viec): boolean => !v.mo || laXong(v);
@@ -1116,8 +1123,8 @@ export function doiPhuTrach(p: Principal, loai: LoaiGiao, id: number, body: { us
     ghiLan(loai, id, 'phu_trach', v.pt, moi, p.userId);
     const aid = writeAudit({ actorUserId: p.userId, action: moi === null ? 'giao_viec.mac_dinh' : 'giao_viec.giao', entityType: bang, entityId: id,
       entityLabel: v.tieuDe, before: { phuTrach: v.pt }, after: { phuTrach: moi } });
-    const tenMoi = moi === null ? 'theo luật' : (db().prepare('SELECT full_name FROM users WHERE id = ?').get(moi) as any)?.full_name ?? '';
-    const daBao = v.mo ? baoTheoDoi(loai, id, p.userId, { suKien: 'giao', tieuDe: v.tieuDe, chiTiet: `Phụ trách: ${tenMoi}`, khoa: aid, studentId: v.studentId, them: themMacDinh(v) })
+    const tenMoi = moi === null ? 'theo luật' : tenNguoi(moi);
+    const daBao = v.mo ? baoTheoDoi(loai, id, p.userId, { suKien: 'giao', tay: moi !== null, tieuDe: v.tieuDe, chiTiet: `Phụ trách: ${tenMoi}`, khoa: aid, studentId: v.studentId, them: themMacDinh(v) })
       : baoSuaXong(v, p, `đổi phụ trách: ${tenMoi}`);   // chủ SP 09/12 chiều: việc đã xong — chuông "A đã sửa" gộp 30 phút
     /* (10) người vừa NHẬN (theo luật khi về mặc định) và người vừa MẤT việc — mỗi người một tin, không trùng tin theo dõi, không gửi chính người làm. */
     const nhanMoi = moi === null ? v.macDinh : [];
@@ -1143,6 +1150,19 @@ function baoHeadChotHo(p: Principal, v: ReturnType<typeof docViec>, loai: LoaiGi
   } else db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ? AND read_at IS NULL').run(head, khoa);
 }
 
+const tenNguoi = (id: number): string => (db().prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? '';
+/**
+ * N401 ⑪: gỡ tin CHƯA ĐỌC của đúng lượt đổi người `g` (khoá mang id nhật ký của lượt; việc đã xong: mục trong tin gộp "A đã sửa"). Trả người vừa được gỡ — họ chưa biết lượt đó
+ * nên không cần tin nào nữa. Mỗi lượt ghi một bản đảo + một dòng nhật ký, nên lượt thứ n từ cuối của bên này là lượt thứ n từ cuối của bên kia. Gọi TRƯỚC khi ghi nhật ký hoàn tác.
+ */
+function goTinLuot(v: Viec, g: BanGhiDao): Set<number> {
+  const k = (db().prepare(`SELECT ? || id AS k FROM audit_logs WHERE entity_type = ? AND action IN ('giao_viec.giao', 'giao_viec.mac_dinh') AND entity_id = ? ORDER BY id DESC
+      LIMIT 1 OFFSET (SELECT COUNT(*) FROM ghi_dao WHERE loai = ? AND bang = ? AND doi_tuong_id = ? AND id > ?)`).get(`gv:${v.loai}:${v.id}:giao:`, g.bang, v.id, g.loai, g.bang, v.id, g.id) as { k: string } | undefined)?.k;
+  const da = k ? (db().prepare(`DELETE FROM notifications WHERE (dedup_key = ?1 OR (dedup_key > ?1 || ':' AND dedup_key < ?1 || ';')) AND read_at IS NULL RETURNING user_id`).all(k) as { user_id: number }[]).map((r) => r.user_id) : [];
+  if (!v.mo && g.nguoi) da.push(...thuSuaXong(v, { userId: g.nguoi, fullName: tenNguoi(g.nguoi) }, `đổi phụ trách: ${v.pt === null ? 'theo luật' : tenNguoi(v.pt)}`, g.luc));
+  return new Set(da);
+}
+
 /** Hoàn tác lần đổi người gần nhất (người đã đổi, hoặc người đổi được) — 409 khi sau đó đã có thay đổi. */
 export function hoanTacGiao(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoViec | { ok: true } {
   const v = docViec(loai, id);
@@ -1152,14 +1172,14 @@ export function hoanTacGiao(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoV
   if (!coTheDoiNguoi(p, v) && !laNguoiGiao(p, { giao_boi: g.nguoi })) throw forbidden('Chỉ người đã đổi, Head, Quản trị hoặc CX hoàn tác được.');
   tx(() => {
     daoLai(db(), g, p.userId);
-    const sau = docViec(loai, id);
+    const sau = docViec(loai, id), chuaBiet = goTinLuot(v, g);
     baoHeadChotHo(p, sau, loai, id, sau.pt);
     ghiLan(loai, id, 'phu_trach', v.pt, sau.pt, p.userId);
     const aid = writeAudit({ actorUserId: p.userId, action: 'giao_viec.hoan_tac', entityType: BANG[loai], entityId: id, entityLabel: v.tieuDe,
       before: { phuTrach: v.pt }, after: { phuTrach: sau.pt } });
-    /* (10) người vừa mất việc (bị hoàn tác) + người nhận lại. */
-    tinRieng(sau.phuTrach.filter((u) => !v.phuTrach.includes(u)), p.userId, v, 'Việc về lại bạn', aid, 'viec');
-    tinRieng(v.phuTrach.filter((u) => !sau.phuTrach.includes(u)), p.userId, v, 'Đã hoàn tác giao việc', aid);
+    /* (10) người vừa mất việc (bị hoàn tác) + người nhận lại — trừ người chưa đọc tin của lượt vừa hoàn tác. */
+    tinRieng(sau.phuTrach.filter((u) => !v.phuTrach.includes(u) && !chuaBiet.has(u)), p.userId, v, 'Việc về lại bạn', aid, 'viec');
+    tinRieng(v.phuTrach.filter((u) => !sau.phuTrach.includes(u) && !chuaBiet.has(u)), p.userId, v, 'Đã hoàn tác giao việc', aid);
   });
   /* AU-2111 R1: đã đảo xong mà người làm không còn quyền xem khối → không trả 403 ngay sau thao tác thành công (như `boTheoDoi`). */
   try { return xemGiaoViec(p, loai, id); } catch { return { ok: true }; }
@@ -1407,7 +1427,7 @@ const VAI_CX_HOP = `r.key = 'cx' AND ur.status = 'active' AND u.status = 'active
  * N282 TRONG tx: dòng CX máy tự thêm của họp VI PHẠM đang mở theo CX HIỆN TẠI (như `theoDoiVaiBaoPh`) — HV đổi chi nhánh (`studentIds`), đổi vai (`userId`), phần vừa mở lại
  * (`ids`). Hai câu cho cả tập. Người thêm tay giữ; người đã tự bỏ không thêm lại; họp SOS và phần đã xong / đã bỏ không đụng.
  */
-function theoDoiCxMeeting(o: { userId?: number; studentIds?: readonly number[]; ids?: readonly number[] }): number {
+export function theoDoiCxMeeting(o: { userId?: number; studentIds?: readonly number[]; ids?: readonly number[] }): number {
   const a = o.userId ?? JSON.stringify(o.studentIds ?? o.ids);
   const mo = `mp.trang_thai = 'mo' AND mp.xu_ly_id IS NOT NULL${o.studentIds ? ` AND mp.student_id IN (${DS_JSON})` : o.ids ? ` AND mp.id IN (${DS_JSON})` : ''}`;
   /* Thường gặp: không có họp vi phạm nào đang mở → một câu đọc, không hai câu ghi (chuyển lớp cả lô). */
@@ -1456,7 +1476,7 @@ export function theoDoiVaiBaoPh(o: { userId?: number; studentIds?: readonly numb
   const bo = db().prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND nguon IN ('head', 'cx') AND them_boi IS NULL
       AND ${o.userId != null ? `user_id = ? AND EXISTS (SELECT 1 FROM viec_bao_ph b_ WHERE b_.id = viec_theo_doi.ref_id AND b_.trang_thai = 'mo')` : `ref_id IN (${viecMo})`}
       AND NOT EXISTS (SELECT 1 FROM viec_bao_ph v JOIN students s ON s.id = v.student_id, ${NGUOI_VAI} WHERE v.id = viec_theo_doi.ref_id AND ur.user_id = viec_theo_doi.user_id
-        AND (CASE viec_theo_doi.nguon WHEN 'head' THEN r.key IN ('manager', '${VAI_GDCN}') ELSE r.key IN ('cx', 'lead_consultant') END) AND ${VAI_THEO_DOI_BAO_PH('v', 's')})`).run(...ps).changes;
+        AND (CASE viec_theo_doi.nguon WHEN 'head' THEN r.key IN ('manager', '${VAI_GDCN}') ELSE r.key IN ('cx', 'lead_consultant') END) AND ${VAI_THEO_DOI_BAO_PH('v', 's')})`).run(...ps);
   /* Một người vừa Head vừa CX → một dòng `head` (MAX). Người phụ trách hiện tại của việc không thành người theo dõi. */
   const them = db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)
       SELECT 'bao_ph', v.id, ur.user_id, MAX(CASE WHEN r.key IN ('manager', '${VAI_GDCN}') THEN 'head' ELSE 'cx' END), NULL, ? FROM viec_bao_ph v JOIN students s ON s.id = v.student_id, ${NGUOI_VAI}
@@ -1464,12 +1484,13 @@ export function theoDoiVaiBaoPh(o: { userId?: number; studentIds?: readonly numb
          AND ${o.userId != null ? 'ur.user_id = ?' : o.studentIds ? `v.student_id IN (${DS_JSON})` : '1'}
          AND ur.user_id IS NOT v.phu_trach_id AND ${VAI_THEO_DOI_BAO_PH('v', 's')} AND ${DA_BO_THEO_DOI('v')}
        GROUP BY v.id, ur.user_id
-      ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(nowIso(), ...ps).changes;
+      ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(nowIso(), ...ps);
   const don = o.userId == null && !o.studentIds ? db().prepare(`DELETE FROM viec_theo_doi WHERE loai = 'bao_ph' AND nguon IN ('head', 'cx') AND them_boi IS NULL
       AND ref_id IN (SELECT id FROM viec_bao_ph b_ WHERE b_.trang_thai != 'mo'
         AND COALESCE(b_.bo_luc, (SELECT MAX(l.ghi_luc) FROM viec_bao_ph_lan l WHERE l.viec_id = b_.id), b_.tao_luc) < ?)`).run(new Date(Date.now() - 7 * 86_400_000).toISOString()).changes : 0;
   /* N282: họp vi phạm theo cùng chỗ gọi; không đối số = migrate trên DB có thể chưa có cột `xu_ly_id` → bỏ qua. */
-  return bo + them + don + (o.userId != null || o.studentIds ? theoDoiCxMeeting(o) : 0);
+  const cx = o.userId != null || o.studentIds ? theoDoiCxMeeting(o) : 0;
+  return bo.changes + them.changes + don + cx;   // Đợt 21: hỏi số dòng sau cùng — giao dịch gộp gửi cả ba câu một lượt
 }
 
 // ---------------------------------------------------------------- hạn
@@ -2476,10 +2497,10 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
   const ve: string[] = [
     veToi(`SELECT 'bao_ph' AS loai, v.id AS id, v.student_id AS student_id, v.phu_trach_id AS phu_trach_id, v.giao_boi AS giao_boi, v.han AS han, v.han_chon AS han_chon, v.nhan AS nhan,
               v.phoi_hop_id AS ph_id, v.tinh_hinh_id AS th_id, CASE WHEN v.vi_pham_them IS NULL THEN v.bao_lai_cua ELSE -v.bao_lai_cua END AS bl, COALESCE(m.kind, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id)) AS kind, m.custom_name AS ten, ${MOI_SQL('v')} AS so_lan,   -- N223: ô so_lan của vế bao_ph = cờ nội dung mới (vế khác dùng ô này cho số khác)
-              /* TUYEN-2 (rà PTA #2273 P2-1): nguồn × đợt như /my-work theo luật (nguonBaoPh) — pb = lượt (MTn) của nguồn TVV · tao / phan = lớp MỚI lệnh chuyển lớp (N193; phan = JSON [mã, tuần vào], khác NULL = việc Chuyển lớp). */
+              /* TUYEN-2 (rà PTA #2273 P2-1): nguồn × đợt như /my-work theo luật (nguonBaoPh) — pb = lượt (MTn) của nguồn TVV · tao / phan = lớp MỚI lệnh chuyển lớp (N193; phan = JSON [mã, tuần vào, hướng, mã lớp cũ, lenh_mau], khác NULL = việc Chuyển lớp). */
               (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS pb,
               (SELECT l.lop_dich_id FROM lenh_chuyen_lop l WHERE l.id = v.lenh_chuyen_id) AS tao,
-              CASE WHEN v.lenh_chuyen_id IS NOT NULL THEN COALESCE((SELECT json_array(c.code, l.tuan_bat_dau) FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_dich_id WHERE l.id = v.lenh_chuyen_id), '[]') END AS phan,
+              CASE WHEN v.lenh_chuyen_id IS NOT NULL THEN COALESCE((SELECT json_array(c.code, l.tuan_bat_dau, l.huong, (SELECT n.code FROM classes n WHERE n.id = l.lop_nguon_id), v.lenh_mau) FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_dich_id WHERE l.id = v.lenh_chuyen_id), '[]') END AS phan,
               NULL AS vai_id, NULL AS bo_trong,   -- N297: dòng Công việc không mang ngày giờ họp
               ${SU_KIEN_TAM_DUNG_SQL('v.student_id')} AS quay_lai,   -- rà 25/11 PR 2 (N34 ③): Trao đổi với PH = sự kiện Tạm dừng / Quay lại (JSON, khoangTuSuKien); Vận hành dùng cột này cho tên HV
               CASE WHEN v.tra_lai_id IS NOT NULL THEN CASE WHEN ${SUA_LA_GVCN_SQL('v.tra_lai_id', 'v.student_id')} THEN 'gvcn' ELSE 'gv' END END AS cho   -- N295 ⑭ (chữ, không trùng cho = 1 của Vận hành)
@@ -2763,7 +2784,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
     })();
     return { ...chung, studentId: null, studentName: `${ten} · ${r.nhan}`, classId: r.bl, classCode: r.nhan, cn: r.pb ?? null, key: `nhan_tin:${r.id}`, group: 'nhan_tin',
       urgency: urgencyOf(han, today), count: r.so_lan, contextLabel: [ten, ct].filter(Boolean).join(' · '),
-      reason: 'Xem thông tin để xếp lịch rồi bấm Xác nhận đã nhận', tieuDe: `Nhận thông tin · ${ten} · ${r.nhan}`, phu: ten, actionLabel: 'Xác nhận',
+      reason: 'Xem thông tin để xếp lịch rồi bấm Xác nhận đã nhận', tieuDe: `${TEN_VIEC_NHAN_TIN[r.kind as LoaiNhanTin]} · ${r.nhan}`, phu: ten, actionLabel: 'Xác nhận',
       href: `/cong-viec?viec=nhan_tin:${r.id}`, due: han, statusLabel: CHUA_HT, viecId: r.id };
   }
   if (r.loai === 'bao_ph') {
@@ -2771,7 +2792,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
     const han = hanBaoPhHieuLuc(r.han, loaiPh, khoangTuSuKien(r.quay_lai), r.han_chon);
     const nhan = r.ph_id || r.th_id ? r.nhan : r.kind ? `${nhanLoaiXuLy(r.kind, r.ten ?? null)}${r.bl ? (r.bl < 0 ? ' bổ sung' : ' đã thu hồi') : ''}`   /* N159: bl âm = việc Báo PH bổ sung (vế UNION giữ số cột) */ : r.nhan;
     const meeting = r.ph_id != null && !laViecTvvBaoPh(r.kind ?? '');   // BAOPH-0: Trao đổi gia đình / kết quả Test là Trao đổi với PH thường
-    const [lopMoi, tuan] = r.phan != null ? JSON.parse(r.phan) as [string?, string?] : [];
+    const [lopMoi, tuan, huong, lopCu, mau] = r.phan != null ? JSON.parse(r.phan) as (string | undefined)[] : [];
     const g = meeting ? null : nguonBaoPh({ phKind: r.ph_id != null ? r.kind : null, phLuot: r.pb ?? null, nhan: r.nhan, lenh: r.phan != null, tuan, lopMoi: r.tao && lopMoi ? { id: r.tao, code: lopMoi } : null });
 
     /* N126 ⑰b: "về gì" cùng hàm dòng theo luật (`viecBaoPhCuaToi`): SOS có lượt, vi phạm "Vi phạm · {bậc}", tình hình / chuyển lớp nhãn máy ghi. */
@@ -2780,6 +2801,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
       ...chung, ...(g?.lop ? { classId: g.lop.id, classCode: g.lop.code } : {}),
       _em: { lop: r.class_id ? { id: r.class_id, code: r.class_code } : null, moi: !!r.so_lan,
         loai: loaiBaoPh({ phoiHopId: r.ph_id, phKind: r.kind, lenhChuyenId: r.phan != null ? 1 : null, tinhHinhId: r.th_id, nhacNhoId: r.kind ? null : 1 }) },   // N301: không bậc, không nguồn khác = nhắc nhở   // N223: gom theo em (`gomBaoPhTheoEm`)
+      ...(r.phan != null ? { nhomChuyenLop: nhomChuyenLopCua({ lopId: r.tao, ma: lopMoi, tuan, huong, nguon: lopCu, mau }, today) } : {}),   // Đợt 16: gộp như dòng theo luật
       key: `bao-ph:${r.id}`, group: meeting ? 'phoi_hop_tvv' : 'bao_ph_yt', urgency: r.cho ? 'normal' : urgencyOf(han, today),   /* `quaHanBaoPh`: đang chờ GV sửa không quá hạn */ contextLabel: meeting ? null : ve,
       reason: meeting ? `Đã có kết quả ${nhan} — báo PH kết quả buổi họp và ghi lại` : 'Báo phụ huynh và ghi kết quả',   // B5-04: sinh khi GĐCN/CX ghi kết quả họp
       tieuDe: meeting ? `Trao đổi với PH · Meeting CX/GĐCN · ${r.full_name}` : `Trao đổi với PH · ${ve} · ${r.full_name}`, phu: meeting ? null : `Trao đổi với PH · ${ve}`,
@@ -3111,7 +3133,7 @@ export function viecTheoDoi(p: Principal): { nhom: { loai: LoaiTheoDoi; ten: str
     if (loai === 'nhan_tin') {
       /* LPB-0: việc của lớp — người theo luật chốt lúc sinh (một người). */
       tt = r.nt_tt; han = r.nt_han; luc = r.nt_luc; r.class_code = r.nt_lop; r.full_name = null;
-      tieuDe = `Nhận thông tin · ${r.nt_loai === 'doi_gv' ? 'Đổi GV' : 'Chuyển lớp'} · ${r.nt_lop}`; nhan = tt === 'xong' ? DA_HT : tt === 'bo' ? 'Đã đóng' : CHUA_HT;
+      tieuDe = `${TEN_VIEC_NHAN_TIN[r.nt_loai as LoaiNhanTin]} · ${r.nt_lop}`; nhan = tt === 'xong' ? DA_HT : tt === 'bo' ? 'Đã đóng' : CHUA_HT;
       ptLuat = r.nt_nl_ten ?? 'BPXL chi nhánh'; luatLaToi = r.nt_nl === p.userId;
     } else if (loai === 'bao_ph') {
       tt = r.b_tt; han = tt === 'mo' ? hanBaoPhHieuLuc(r.b_han, r.b_loai, khoangTuSuKien(r.b_dung), r.b_hc) : r.b_hc ?? r.b_han; luc = tt === 'bo' ? r.b_bo : r.b_xong;

@@ -57,6 +57,12 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
   };
   const xuLy = (sid: number, ids: number[], note: string) => { const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, performerName: null, note }); xoaNho(); return { mid: m.id as number, bp: one('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m.id).id as number }; };
   const CHU = 'Nhắc nhở HV sau giờ học, HV hứa sửa';
+  /** N384: mục ghi lúc lần `mid` còn việc mở thì tự vào lần đó — GVCN bỏ ra để mục về hàng chờ. */
+  const ghiCho = (sid: number, mid: number, ten: string) => {
+    const cu = all('SELECT violation_id v FROM measure_violations WHERE measure_id = ?', mid).map((r) => r.v), id = ghiVp(sid, ten);
+    doc(() => xu.suaViPhamXuLy(gvcn, mid, { violationIds: cu }));
+    return id;
+  };
   const lan1 = (note = CHU) => { const sid = emMoi(); return { sid, ...xuLy(sid, [ghiVp(sid)], note) }; };
   /** Report 4 + Meeting: hai phần Meeting vi phạm. */
   const lanHop = () => { const sid = emMoi(); const vp = ghiVp(sid); xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' }); xoaNho(); const x = { sid, ...xuLy(sid, [vp], CHU) };
@@ -109,12 +115,12 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
 
   check('PRC-3 · Sửa lần CŨ: chữ lần mới còn nguyên; việc Xử lý đang mở (vi phạm mới) giữ Mô tả của nó', thu(() => {
     const x = lan1('Chữ của lần một đây');
-    const y = { sid: x.sid, ...xuLy(x.sid, [ghiVp(x.sid, 'Đi muộn PRC')], 'Chữ của lần hai đây') };
+    const y = { sid: x.sid, ...xuLy(x.sid, [ghiCho(x.sid, x.mid, 'Đi muộn PRC')], 'Chữ của lần hai đây') };
     doc(() => sua(gvcn, x, 'Lần một đã sửa', 'Chữ của lần một đây'));
     assert(note(x.mid) === 'Lần một đã sửa' && note(y.mid) === 'Chữ của lần hai đây' && chinh(tvv, y).moTa === 'Chữ của lần hai đây' && chinh(tvv, x).moTa === 'Lần một đã sửa', `${note(x.mid)} | ${note(y.mid)}`);
     assert(khoi(gvcn, 'xu_ly', x.sid).moTa.noiDung === 'Chữ của lần hai đây', 'việc đã xong đọc lần mới nhất');
     /* Vi phạm mới → việc Xử lý mở lại (chưa có dòng `viec_xu_ly` của đợt này). */
-    ghiVp(x.sid, 'Nói chuyện PRC');
+    ghiCho(x.sid, y.mid, 'Nói chuyện PRC');
     assert(khoi(gvcn, 'xu_ly', x.sid).mo === true && !khoi(gvcn, 'xu_ly', x.sid).lanMoTa, 'việc mở: Mô tả của việc, không phải của lần');
     doc(() => sua(gvcn, x, 'Lần một sửa khi việc đang mở', 'Lần một đã sửa'));
     assert(chinh(tvv, x).moTa === 'Lần một sửa khi việc đang mở', chinh(tvv, x).moTa);
@@ -127,7 +133,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
   check('PRC-4 · Đợt sau "Chỉ ghi nhận" có gõ chữ: việc TVV của lần trước không hiện chữ đợt sau, sửa lần trước không xoá chữ đợt sau; không gõ chữ thì lần trước vẫn chữ của mình', thu(() => {
     for (const coChu of [true, false]) {
       const x = lan1();
-      ghiVp(x.sid, 'Quên sách PRC');
+      ghiCho(x.sid, x.mid, 'Quên sách PRC');
       if (coChu) doc(() => gv.suaMoTa(gvcn, 'xu_ly', x.sid, { moTa: 'Chữ đợt ghi nhận', moTaCu: '' }));
       conn.prepare("UPDATE discipline_measures SET created_at = datetime(created_at, '-1 day') WHERE id = ?").run(x.mid);
       doc(() => xu.chiGhiNhan(gvcn, x.sid));
@@ -248,7 +254,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
   check('PRC-10 · Đã rút (bốn mã): Hoàn thành, cùng báo, ghi ở bảng Phối hợp đều 400, việc vẫn `bo`, không thêm lần báo, không tin; panel `daRut` đủ nội dung; người bỏ tay thì vẫn ghi lại được', thu(() => {
     for (const lyDo of ['system_bo_sung_rut', 'system_huy', 'system_rut', 'system_rut_tinh_hinh', 'nguoi_bo']) {
       const x = lan1(); kq(x.bp);
-      const y = xuLy(x.sid, [ghiVp(x.sid, 'Đi muộn PRC')], 'Lần hai nhắc HV đi đúng giờ');
+      const y = xuLy(x.sid, [ghiCho(x.sid, x.mid, 'Đi muộn PRC')], 'Lần hai nhắc HV đi đúng giờ');
       conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ? WHERE id = ?").run(lyDo, x.bp);
       const lan = () => all('SELECT 1 FROM viec_bao_ph_lan WHERE viec_id = ?', x.bp).length;
       const k = khoi(P.admin, 'bao_ph', x.bp);
@@ -346,7 +352,7 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     const sid = emMoi(); const y = xuLy(sid, [ghiVp(sid), ghiVp(sid, 'Quên sách PRC')], ''); co('GVCN không viết chữ', khoi(tvv, 'bao_ph', y.bp), 2);
     const h = lanHop(); co('họp vi phạm', khoi(P.admin, 'meeting', h.kq.id), 1);
     /* Việc gộp (N280 ②): danh sách nằm ở từng thẻ nội dung. */
-    const z = xuLy(sid, [ghiVp(sid, 'Đi muộn PRC')], CHU);
+    const z = xuLy(sid, [ghiCho(sid, y.mid, 'Đi muộn PRC')], CHU);
     const nd = doc(() => bp.xemViecBaoPh(tvv, z.bp)).noiDung;
     assert(nd.length === 2 && nd.every((m: any) => m.viPham.length && m.viPham.every((v: any) => v.ten)) && nd.reduce((n: number, m: any) => n + m.viPham.length, 0) === 3, JSON.stringify(nd));
   }));
@@ -373,7 +379,8 @@ export async function runPrCTests(t: { check: any; assert: any; conn: any; P: an
     assert(all('SELECT 1 FROM notifications WHERE id > ? AND user_id = ?', id0, TVV).length === 1, 'TVV nhận tin Đổi kết quả');
     assert(khoi(P.admin, 'meeting', h.xep.id).lichSu.some((l: any) => `${l.moi}`.includes('15:00')), 'Nhật ký việc họp');
     const { tuyen: _t, ...than } = khoi(tvv, 'bao_ph', h.bp);
-    for (const cam of ['15:00', '09:00']) assert(!JSON.stringify(than).includes(cam), `khối việc TVV lộ ${cam}`);
+    /* Cấm cả câu, không cấm riêng giờ: khối có mốc `luc`, chạy đúng phút :09:00 / :15:00 thì trùng. */
+    for (const cam of ['Họp 15:00 thứ năm', 'Họp 09:00 thứ hai']) assert(!JSON.stringify(than).includes(cam), `khối việc TVV lộ ${cam}`);
   }));
 
   // ------------------------------------------------------------------ lỗi bấm thử

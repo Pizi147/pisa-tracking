@@ -61,8 +61,12 @@ export const BUSINESS_TZ = 'Asia/Ho_Chi_Minh';
 
 /* RA-2711: dựng Intl.DateTimeFormat tốn ~0,1 ms — trước dựng lại mỗi lần gọi (mỗi lần kiểm quyền gọi `demoToday`): GĐCN /my-work ~400 ms CPU chỉ ở đây. */
 const NGAY_VN = new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+/* Đợt 21 Việc 6: mỗi lần kiểm quyền hỏi một lần, hàng nghìn lần mỗi request (~11 % thời gian tính `/my-work` của GV) — nhớ theo giờ UTC: VN lệch chẵn 7 giờ nên ngày chỉ đổi ở đầu giờ. */
+let ngayTheoGio = { gio: NaN, ngay: '' };
 export function todayInBusinessTz(luc: Date = new Date()): string {
-  return NGAY_VN.format(luc);
+  const gio = Math.floor(luc.getTime() / 3_600_000);
+  if (gio !== ngayTheoGio.gio) ngayTheoGio = { gio, ngay: NGAY_VN.format(luc) };
+  return ngayTheoGio.ngay;
 }
 
 export function isIsoDate(v: unknown): v is string {

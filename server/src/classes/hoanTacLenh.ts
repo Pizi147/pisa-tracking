@@ -2,7 +2,7 @@
  * PR-84 (N291, chủ SP 20/12): Hoàn tác ngay sau khi lưu quyết định "Từ tuần …" (panel: mỗi HV một bản ghi `dao`; Đợt 22b: chốt Cuối khoá — cả lô một bản ghi). Chỉ chụp dòng quyết định và phần đi
  * kèm của chính nó (không chụp cả chục bảng như "Ngay hôm nay"). Người khác đã sửa / huỷ, hoặc HV đã sang lớp → 409 nói ai, không đụng dữ liệu.
  */
-import { DS_JSON, chenNhieuDong, db, tx } from '../db.ts';
+import { DS_JSON, chenNhieuDong, db, ghiGop, tx } from '../db.ts';
 import { loi, conflict, forbidden, nowIso } from '../util.ts';
 import { type Principal } from '../permissions.ts';
 import { GhiDao, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
@@ -32,8 +32,9 @@ export const khacQuyetDinh = (a: Dong, b: Dong, boCot: readonly string[] = []): 
  * Đợt 22b) → gắn lớp nguồn. Mỗi bảng một câu đọc, không theo số HV.
  */
 export function raLenhCoHoanTac<T extends { ok: number[] }>(p: Principal, vao: number | readonly number[], lopNguonId: number, ra: () => T): T & { dao?: number } {
-  const conn = db(), sids = [vao].flat(), ds = JSON.stringify(sids), em = `student_id IN (${DS_JSON})`, CHO = `${em} AND trang_thai = 'cho'`;
-  return tx(() => {
+  const sids = [vao].flat(), ds = JSON.stringify(sids), em = `student_id IN (${DS_JSON})`, CHO = `${em} AND trang_thai = 'cho'`;
+  return ghiGop(() => tx(() => {   // Đợt 21 (N399): giao dịch gộp (db.ts)
+    const conn = db();
     const g = new GhiDao(conn);
     g.sua('lenh_chuyen_lop', CHO, ds);
     const cu = (g.muc[0]?.truoc ?? []) as Dong[], ck = cu.filter((l) => l.boi_canh === 'cuoi-khoa').map((l) => l.id);
@@ -48,7 +49,7 @@ export function raLenhCoHoanTac<T extends { ok: number[] }>(p: Principal, vao: n
     const ok = new Set<unknown>(kq.ok);
     for (const m of g.muc) if (m.k === 'sua' && m.bang === 'lenh_chuyen_lop') m.truoc = m.truoc.filter((l) => ok.has(l.student_id));
     return { ...kq, dao: luuGhiDao(conn, { loai: LOAI_TUAN_SAU, ...(typeof vao === 'number' ? { bang: 'students', id: vao } : { bang: 'classes', id: lopNguonId }), nguoi: p.userId, ghi: g }) };
-  });
+  }));
 }
 
 const tenNguoi = (id: number | null | undefined) => (id ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? 'Người khác' : 'Hệ thống');
@@ -116,9 +117,9 @@ export function hoanTacLenhTuanSau(p: Principal, g: BanGhiDao): { lopId: number 
     }
     boDongLuot({ hv: ds.map((x) => ({ sid: x.sid, tu: x.sau.sua_luc })) });   // N295 ㉕
     dongBoLienPhongLenh(ds.map((x) => x.l.id as number), p.userId, { hoanTac: true });
-    demLaiSapNhan(nguon, ds.filter((x) => x.truoc?.lop_dich_id !== x.l.lop_dich_id).map((x) => x.l.lop_dich_id), homNay);
+    demLaiSapNhan(p, nguon as { id: number; code: string }, ds.flatMap((x) => (x.l.lop_dich_id && x.truoc?.lop_dich_id !== x.l.lop_dich_id ? [{ lop: x.l.lop_dich_id, lenh: x.l.id, sid: x.sid }] : [])), homNay);
     const lopCu = [...new Set(ds.map((x) => x.truoc?.lop_dich_id as number | null | undefined).filter((x): x is number => !!x))];
-    if (lopCu.length) thongBaoSapNhan(p, nguon, lopCu, new Map((conn.prepare(`SELECT id, code, branch_id FROM classes WHERE id IN (${DS_JSON})`).all(JSON.stringify(lopCu)) as Dong[]).map((d) => [d.id, d])), homNay);
+    if (lopCu.length) thongBaoSapNhan(p, nguon, lopCu, new Map((conn.prepare(`SELECT id, code, branch_id FROM classes WHERE id IN (${DS_JSON})`).all(JSON.stringify(lopCu)) as Dong[]).map((d) => [d.id, d])), homNay, true);
     const dx = ds.flatMap((x) => (x.deXuat ? [x.deXuat] : []));
     if (dx.length) {
       /* GVCN đã gửi đề xuất mới trong lúc đó → giữ cái mới (mỗi HV một đề xuất chờ). */

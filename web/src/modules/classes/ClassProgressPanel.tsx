@@ -164,7 +164,7 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
   );
 
   return (
-    <PhanThongTin tieuDe={tieuDe} suaDuoc={suaDuoc && !!data} dangSua={dangSua} busy={busy} loi={loiLuu}
+    <PhanThongTin tieuDe={tieuDe} suaDuoc={suaDuoc && !!data} dangSua={dangSua} daDoi={touched} busy={busy} loi={loiLuu}
       onSua={() => setDangSua(true)} onHuy={huy} onLuu={save}>
       {error ? <p className="m-0 text-xs text-rose-200">{error.message}</p> : loading || !data ? <Skeleton rows={3} /> : !dangSua ? (
         <>

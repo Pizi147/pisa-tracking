@@ -13,8 +13,6 @@ export const EN_CV_6 = {
   /* N126 ⑲ */
   'HV chưa có bậc — dùng Không xử lý': 'No level yet — use No action',
   'HV chưa có bậc để giữ': 'No level yet to keep',
-  'Không nâng…': 'Keep level…',
-  'Xử lý · {n} HV': 'Action · {n} students',
   'Không nâng bậc cho {ten}': 'Keep level for {ten}',
   /* Rà chặn ⑤ */
   'Để trống: máy ghi bậc · vi phạm': 'Leave empty: the system writes level · violations',

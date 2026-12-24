@@ -5,11 +5,12 @@ import { ngayTheoGioVN,
   CHO_TAO_PRE_FOU, ENTRY_SKILLS, PERMISSIONS, PROGRAMME_TEMPLATES, chuanHoaMaLop, ghepMaLop, khoaMaLopSql, kiemSoLop,
   moRongPhanCong, programmeOf, laLienTuc, type ProgrammeCode, TOI_DA_DONG_TAO_LOP, type LoiDong, type Route, type SlotPhanCong,
   NGAY_SINH_TOI_THIEU, canNamGan, chuTargetKck, chuanOTarget, hienTargetKck, tachKck, docDongDan, docEmail, docNgayNhap, laDongTieuDe, laMtCu, nhanCotNhap, mtDaThiChuaQua, tuanBatDauMacDinh, soMtCan, tuanHocCuaMt, tuanLich, type CachDoc, type VanDeNhap,
-  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA, type ViecSeGiao,
+  docTargetKyThi, kyThiCuaChuongTrinh, ROUTE_KHAC, luuMonCt, maLoTrinhNgan, maLoTrinhNhap, tenMonNgan, tenRoute, TEN_LO_TRINH_TOI_DA, hanTheoNgay, HAN_KHAI_BAC_NGAY, type ViecSeGiao,
 } from '../../../shared/domain/index.ts';
 import { boMonThuong, docMon, duocDoiMon } from '../fasttrack/monDangKy.ts';
 import { demoToday } from '../demoConfig.ts';
-import { docTaoViec, dungTuyenLe, seGiaoTuyenLe, tuyenLe } from '../worklist/tuyenLe.ts';
+import { TUYEN_LE, docTaoViec, dungTuyenLe, seGiaoTuyenLe, tuyenLe } from '../worklist/tuyenLe.ts';
+import { phuTrachChinh } from './lienPhongBan.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong } from './classes.ts';
 import { allProgrammes, mocChupVaoLop, programmeByCode, taoBaiThuongMacDinh } from '../normal/regular.ts';
 import { activeRouteCodes } from '../platform/sysconfig.ts';
@@ -17,7 +18,7 @@ import { HttpError, addDays, badRequest, conflict, forbidden, isIsoDate, kiemKie
 import { xoaHocVien } from '../students/xoaHocVien.ts';
 import { HOAN_TAC_PHUT } from '../platform/ghiDao.ts';
 import { can, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
-import { writeAudit, writeAuditLo } from '../platform/audit.ts';
+import { notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { ensurePeriods, mondayOf, periodById } from '../platform/week.ts';
 import { taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
 import { lichMtCua } from './schedule.ts';
@@ -554,14 +555,39 @@ export function hoanTacNhap(p: Principal, nhapVao: unknown, homNayIso = nowIso()
     catch (er: any) { kq.failed.push({ studentId: id, message: er?.message ?? 'Không xoá được.' }); }
   }
   /* S3 L32: cả lô đã gỡ → việc HV mới của lô Dừng hẳn (còn em nào ở lại thì việc giữ). */
-  if (kq.ok.length && !kq.failed.length) tx(() => dungTuyenLe('hv_moi', nhap, 'Hoàn tác thêm HV', '', p.userId));
+  if (kq.ok.length && !kq.failed.length) tx(() => {
+    dungTuyenLe('hv_moi', nhap, 'Hoàn tác thêm HV', '', p.userId);
+    conn.prepare('DELETE FROM notifications WHERE dedup_key GLOB ?').run(`doi-tvv:lo:${nhap}:*`);
+  });
   return kq;
+}
+
+/**
+ * Đợt 23 (N397): HV thêm vào có sẵn TVV → mỗi TVV MỘT tin để biết cho cả lô (trừ người bấm). TVV đã nhận tin khác của lô (cũng là GVCN / BPXL / Head của lớp — `tuyenLe`) thì thôi.
+ * `luc` = lúc giao dịch bắt đầu ghi. Không TVV nào → 0 câu.
+ */
+function baoTvvMoi(p: Principal, cls: { id: number; code: string }, nhap: number, em: readonly { id: number; ten: string; tvv: number | null }[], luc: string): void {
+  const theo = new Map<number, { id: number; ten: string }[]>();
+  for (const e of em) if (e.tvv && e.tvv !== p.userId) theo.set(e.tvv, [...(theo.get(e.tvv) ?? []), e]);
+  if (!TUYEN_LE.bat || !theo.size) return;
+  const daBao = new Set((db().prepare('SELECT DISTINCT user_id AS u FROM notifications WHERE user_id IN (SELECT value FROM json_each(?)) AND created_at >= ?').all(JSON.stringify([...theo.keys()]), luc) as { u: number }[]).map((r) => r.u));
+  notifyLo([...theo].filter(([u]) => !daBao.has(u)).map(([userId, ds]) => ({ nhom: 'biet', userId, kind: 'doi_tvv', title: `HV mới về bạn · ${ds.length === 1 ? ds[0].ten : `${ds.length} HV`} · ${cls.code}`,
+    hv: ds.map((e) => e.id), dedupKey: `doi-tvv:lo:${nhap}:${userId}`,
+    ...(ds.length === 1 ? { entityType: 'student', entityId: ds[0].id } : { entityType: 'class', entityId: cls.id, duong: `/hoc-vien/lop/${cls.id}` }) })));
 }
 
 /** Đợt 13 (N367): xem trước ở panel + việc sẽ giao nếu thêm, cho hộp báo. `rows` rỗng = không có quyền thêm ở lớp này → không kể người nhận. `commitIntake` không đi qua đây. */
 export function xemTruocNhap(p: Principal, input: Parameters<typeof previewIntake>[1] & { classId: number | null }): IntakePreview & { viec: ViecSeGiao[] } {
   const r = previewIntake(p, input);
-  return { ...r, viec: r.rows.length && input.classId ? seGiaoTuyenLe(p.userId, 'hv_moi', [input.classId]).get(input.classId) ?? [] : [] };
+  if (!r.rows.length || !input.classId) return { ...r, viec: [] };
+  const viec = [...seGiaoTuyenLe(p.userId, 'hv_moi', [input.classId]).get(input.classId) ?? []];
+  /* N401 ③: có HV đã học từ trước tuần này → Công việc sinh thêm việc Xác nhận cấp bậc (cùng mốc `HV_TUNG_HOC_SQL`), hộp phải kể đủ. */
+  const homNay = demoToday(), tuan = mondayOf(homNay);
+  if (r.rows.some((x) => x.startWeek && x.startWeek < tuan && x.fullName && !x.issues.some((i) => i.muc === 'loi'))) {
+    const giu = phuTrachChinh([input.classId]).get(input.classId);
+    if (giu) viec.push({ viec: 'Xác nhận cấp bậc vi phạm HV cũ', vai: giu.gvcn ? 'GVCN' : 'Head', nguoi: [giu.ten], han: hanTheoNgay(homNay, HAN_KHAI_BAC_NGAY) });
+  }
+  return { ...r, viec };
 }
 
 /** N47 (chủ SP 16/11): mặc định của `commitIntake` cho lớp đã chạy là TUẦN NÀY — seed demo giữ tuần khai giảng như dữ liệu demo cũ (phép kiểm dựa vào). */
@@ -631,6 +657,7 @@ export function commitIntake(
     /* Đọc lại khoá TRONG giao dịch (đã giữ khoá ghi): hai lời gọi song song cùng khoá — lời gọi sau thấy kết quả của lời gọi trước. */
     const vuaGhi = daGhi();
     if (vuaGhi) return vuaGhi;
+    const luc = nowIso();
     const ok: typeof preview.rows = [];
     for (const r of preview.rows) {
       /* Chỉ LỖI chặn dòng; lưu ý (trùng hồ sơ, cột bị bỏ qua, thiếu target) không chặn. */
@@ -765,6 +792,7 @@ export function commitIntake(
       dong: ok.map((r) => `- **${r.fullName ?? ''}**${[r.baselineScore != null && r.baselineScore !== '' ? `Đầu vào ${r.baselineScore}` : null,
         r.target != null && r.target !== '' ? `Target ${r.target}` : null, r.examDate ? `Dự kiến thi ${ngayNgan(String(r.examDate))}` : null].filter(Boolean).map((x) => ` · ${x}`).join('')}`),
       tao: docTaoViec('hv_moi', input.taoViec) });
+    if (out.nhap) baoTvvMoi(p, cls, out.nhap, ok.map((r, i) => ({ id: studentIds[i], ten: r.fullName ?? '', tvv: r.consultantUserId ?? null })), luc);
     if (key) {
       donKhoaGuiCu(conn, nowIso());
       conn.prepare('INSERT OR REPLACE INTO demo_config (key, value, updated_at) VALUES (?,?,?)')

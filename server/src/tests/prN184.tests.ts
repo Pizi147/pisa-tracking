@@ -14,7 +14,6 @@ export async function runPrN184Tests(t: YThucTestKit) {
   const { boLichTuTao } = await import('./luotThu.ts');
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
-  const lo: any = await import('../yThuc/lo.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -38,9 +37,8 @@ export async function runPrN184Tests(t: YThucTestKit) {
   const duyet = (mid: number) => { yc.duyetYeuCau(P.mbManager, mot(`SELECT id FROM yeu_cau_duyet WHERE loai = 'y_thuc' AND doi_tuong_id = ? ORDER BY id DESC`, mid).id); xoaNho(); };
   const vpLan = (mid: number) => (conn.prepare('SELECT violation_id FROM measure_violations WHERE measure_id = ? ORDER BY violation_id').all(mid) as any[]).map((r) => r.violation_id as number);
   const soLan = (sid: number) => mot(`SELECT COUNT(*) n FROM discipline_measures WHERE student_id = ? AND status NOT IN ('nhap', 'rut')`, sid).n as number;
-  const dongLo = (sid: number) => { const b = lo.loYThucLop(gvcn, lop); xoaNho(); return b.em.find((e: any) => e.studentId === sid); };
 
-  check('N184-1 · Lần chờ Head duyệt: Xác nhận · Đề xuất mới · Gửi nháp lập trước → 409 kèm lanDangDi, không tạo lần; hồ sơ + lô báo lần đang đi; vi phạm mới gộp vào lần đó', () => {
+  check('N184-1 · Lần chờ Head duyệt: Xác nhận · Đề xuất mới · Gửi nháp lập trước → 409 kèm lanDangDi, không tạo lần; hồ sơ báo lần đang đi; vi phạm mới gộp vào lần đó', () => {
     const sid = moiEm();
     const a = viPham(sid, -3);
     const truoc = nhap(sid, [a], P.mbManager);   // nháp của Head lập TRƯỚC khi GVCN gửi lần khác (cùng người thì máy chủ dọn nháp cũ)
@@ -56,7 +54,6 @@ export async function runPrN184Tests(t: YThucTestKit) {
     assert(soLan(sid) === n, 'không tạo lần mới');
     const hs = xu.yThucHocVien(gvcn, sid); xoaNho();
     assert(hs.lanDangDi?.id === mid && hs.lanDangDi.status === 'cho_duyet', `hồ sơ: ${JSON.stringify(hs.lanDangDi)}`);
-    assert(dongLo(sid)?.xuLy.duoc === false, 'lô không xử lý em có lần đang đi');
     const v = xu.xemXuLy(gvcn, mid); xoaNho();
     assert(v.coTheSua && v.chuaXuLy.some((x: any) => x.id === c), 'panel lần đang đi thấy vi phạm mới chờ gộp');
     xu.suaViPhamXuLy(gvcn, mid, { violationIds: [b, c] }); xoaNho();
@@ -66,9 +63,10 @@ export async function runPrN184Tests(t: YThucTestKit) {
   check('N184-2 · N278 ② (PR-70): Head duyệt = xong ngay, Trao đổi với PH còn mở → không còn lần đang đi, vi phạm mới tạo lần mới được', () => {
     const sid = moiEm();
     const mid = gui(nhap(sid, [viPham(sid, -3)]));
+    const c = viPham(sid, -2);   // N384 luật 7: ghi lúc lần kia chờ Head → ở hàng chờ, Head duyệt vẫn ở đó
     duyet(mid); xoaNho();
     assert(mot('SELECT status FROM discipline_measures WHERE id = ?', mid).status === 'done', 'duyệt = xong');
-    const c = viPham(sid, -2);
+    assert(!vpLan(mid).includes(c), 'Head duyệt mà máy tự đưa mục chờ vào lần');
     const bp = mot('SELECT trang_thai FROM viec_bao_ph WHERE measure_id = ?', mid);
     assert(bp?.trang_thai === 'mo', `Trao đổi với PH còn mở: ${JSON.stringify(bp)}`);
     const hs = xu.yThucHocVien(gvcn, sid); xoaNho();

@@ -14,7 +14,7 @@ import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
 import {
   NGOAI_THANG, bacCuaLoai, bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
   type MeasureStatus, type NhanYThucEm, type NhomEm, type TrangThaiViPhamKq, type TrangThaiVp, type ViPhamVao,
-  nhomViPham, hanThucHienTuMoc, tenRoute
+  nhomViPham, hanThucHienTuMoc, tenRoute, maTuan, nhanLoaiXuLy, VI_PHAM_TOI_DA_LAN
 } from '../../../shared/domain/index.ts';
 
 export type XuLyEm = {
@@ -26,6 +26,8 @@ export type XuLyEm = {
   thayCho: number | null;
   /** N66: mốc ghi "xong" (`confirmed_at`, thiếu thì `created_at`) — so với mốc khai / sửa cấp bậc. */
   moc: string | null;
+  /** N384: lần `done` còn việc Trao đổi với PH hoặc phần họp đang mở (việc báo bổ sung không tính). */
+  conMo: boolean;
 };
 export type ViPhamEm = { id: number; category: string; /** N82: mọi nhóm (`nhom_ds` hoặc [category]). */ categories: string[]; occurredOn: string; reportedOn: string; ghiNhanLuc: string | null; cycleId: number | null; classId: number | null;
   /** N158: lúc ghi (dấu thời gian) · lúc Khôi phục từ Lịch sử gần nhất (null = chưa / đã Hoàn tác). */ createdAt: string; khoiPhucLuc: string | null;
@@ -87,9 +89,14 @@ export type EmYThuc = {
   /**
    * N184 (chủ SP 10/12, PTA chốt): LẦN XỬ LÝ ĐANG ĐI — chờ Head duyệt hoặc đã duyệt chưa "Đã thực hiện" (phần GVCN chưa xong; không tính đề xuất đổi bậc
    * của lần đã xong). Một em chỉ một lần đang đi: có thì không tạo lần mới — vi phạm mới gộp vào lần này. Lần `done` còn Trao đổi với PH mở KHÔNG tính.
-   * Dữ liệu cũ có hai lần → lần cũ nhất.
+   * N384: có thể hai lần cùng đi (tạo lần mới khi lần kia còn dở) → lần MỚI nhất.
    */
   lanDangDi: { id: number; kind: string; customName: string | null; status: 'cho_duyet' | 'da_duyet' } | null;
+  /**
+   * N384 luật 5: LẦN CÒN DỞ của lộ trình đang học — chờ Head, đã duyệt chưa xong, hoặc đã xong mà Trao đổi với PH / họp còn mở. Nhiều lần → lần mới nhất chưa đủ 8 mục
+   * (đủ hết thì mới nhất). Đang chờ đổi bậc → chính đề xuất đó (`choHead`), không phải lần cũ.
+   */
+  lanDo: { id: number; nhan: string; status: 'cho_duyet' | 'da_duyet' | 'done'; choHead: boolean; tuan: string; soMuc: number } | null;
   /** K2-06 (N184, N246): còn việc "Vi phạm / Xử lý vi phạm" — có vi phạm bắt buộc HOẶC chờ GVCN quyết, không Tạm dừng, không đề xuất chờ duyệt, không lần đang đi
    *  (vi phạm mới gộp vào lần đó — một em một việc). MỘT điều kiện cho /my-work, khối việc, chuông, hồ sơ. */
   conViecXuLy: boolean;
@@ -141,7 +148,7 @@ export function trangThaiYThuc(studentIds: readonly number[], homNay = demoToday
 export function trangThaiLoTrinhCu(sid: number, cycleId: number, homNay: string): EmYThuc | null {
   const cu = napLo([sid], homNay, cycleId).get(sid)!;
   return !cu.chuoi.length ? null : { ...cu, viPham: trangThaiYThuc([sid], homNay).get(sid)!.viPham, nhom: null, han: null, hanXem: null, hanXl: null, soMoi: 0, soBatBuoc: 0, soYeuCau: 0,
-    deXuat: null, lanDangDi: null, daDuyet: [], coChoDuyet: false, conViecXuLy: false };
+    deXuat: null, lanDangDi: null, lanDo: null, daDuyet: [], coChoDuyet: false, conViecXuLy: false };
 }
 
 /** `xemLt` (N304): tính như thể HV đang ở lộ trình này. */
@@ -155,7 +162,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
    *   loai 0: a = category · b = occurred_on · c = reported_on · d = ghi_nhan_luc · e = class_id · f = yeu_cau_xu_ly · g = khong_xu_ly_luc (LG-12) · h = khong_xu_ly_vuot (N50 câu 5) · i = nhom_ds (N82)
    *           j = created_at · k = khoi_phuc_luc (N158)
    *   loai 1: a = kind · b = status · c = performed_on · d = quyet_luc · e = violation_id · f = custom_name · g = created_at · h = hạn thẻ chờ · i = confirmed_at (N66)
-   *           j = mo_luc (N159)
+   *           j = mo_luc (N159) · con_mo (N384)
    */
   const vp = new Map<number, ViPhamEm[]>();
   const xl = new Map<number, Map<number, XuLyEm>>();
@@ -163,12 +170,14 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
     /* VIEC-NHO 2: MỌI cột vế đầu có AS (cả cột trần `id`) — Turso đặt tên cột khác libsql file (như `scoreHistoryOf` #256; DTL1). */
     `SELECT 0 AS loai, id AS id, student_id AS student_id, cycle_id AS cycle_id,
             category AS a, occurred_on AS b, reported_on AS c, ghi_nhan_luc AS d, class_id AS e, yeu_cau_xu_ly AS f, khong_xu_ly_luc AS g, khong_xu_ly_vuot AS h, nhom_ds AS i,
-            created_at AS j, khoi_phuc_luc AS k
+            created_at AS j, khoi_phuc_luc AS k, NULL AS con_mo
        FROM violations WHERE student_id IN (${ph}) AND chi_nhac = 0   /* TINH-HINH: nhắc nhở ngoài luật, bậc, việc */
      UNION ALL
      SELECT 1, m.id, m.student_id, m.cycle_id, m.kind, m.status, m.performed_on, m.quyet_luc, mv.violation_id, m.custom_name, m.created_at,
             (SELECT y.han_duyet FROM yeu_cau_duyet y WHERE y.loai = 'y_thuc' AND y.doi_tuong_loai = 'discipline_measure'
-                AND y.doi_tuong_id = m.id AND y.trang_thai = 'cho'), m.confirmed_at, m.mo_luc, m.thay_cho
+                AND y.doi_tuong_id = m.id AND y.trang_thai = 'cho'), m.confirmed_at, m.mo_luc, m.thay_cho,
+            CASE WHEN m.status = 'done' THEN EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.measure_id = m.id AND b.trang_thai = 'mo')
+              OR EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = m.id AND mp.trang_thai = 'mo') END
        FROM discipline_measures m LEFT JOIN measure_violations mv ON mv.measure_id = m.id
       WHERE m.student_id IN (${ph}) AND m.status NOT IN ('nhap', 'rut')
      ORDER BY 1, 6, 2`).all(json, json) as any[]) {
@@ -182,7 +191,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
     let m = theoEm.get(r.id);
     if (!m) {
       m = { id: r.id, kind: r.a, customName: r.f ?? null, status: r.b, performedOn: r.c ?? null,
-        quyetLuc: r.d ?? null, cycleId: r.cycle_id ?? null, createdAt: r.g, violationIds: [], hanDuyet: r.h ?? null, moc: r.i ?? r.g ?? null, moLuc: r.j ?? null, thayCho: r.k ?? null };
+        quyetLuc: r.d ?? null, cycleId: r.cycle_id ?? null, createdAt: r.g, violationIds: [], hanDuyet: r.h ?? null, moc: r.i ?? r.g ?? null, moLuc: r.j ?? null, thayCho: r.k ?? null, conMo: !!r.con_mo };
       theoEm.set(r.id, m);
     }
     if (r.e != null) m.violationIds.push(r.e);
@@ -268,8 +277,14 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
     const bb = batBuocTu(vao);
     const mocLop = [g.batDau?.slice(0, 10), quayLai.get(sid)?.slice(0, 10)].filter((x): x is string => !!x).sort().pop() ?? null;
     const dd = xlTinh.filter((m) => (m.status === 'cho_duyet' || m.status === 'da_duyet') && !m.thayCho
-      && !truocQl(m.status === 'da_duyet' ? m.quyetLuc ?? m.createdAt : m.createdAt)).sort((a, b) => a.id - b.id)[0];
+      && !truocQl(m.status === 'da_duyet' ? m.quyetLuc ?? m.createdAt : m.createdAt)).sort((a, b) => b.id - a.id)[0];
     const lanDangDi = dd ? { id: dd.id, kind: dd.kind, customName: dd.customName, status: dd.status as 'cho_duyet' | 'da_duyet' } : null;
+    const doiBac = new Set(xlTinh.filter((m) => m.status === 'cho_duyet').map((m) => m.thayCho));
+    const dangDo = xlTinh.filter((m) => (m.status === 'done' ? m.conMo : (m.status === 'cho_duyet' || m.status === 'da_duyet') && !truocQl(m.status === 'da_duyet' ? m.quyetLuc ?? m.createdAt : m.createdAt))
+      && !doiBac.has(m.id)).sort((a, b) => b.id - a.id);
+    const ld = dangDo.find((m) => m.violationIds.length < VI_PHAM_TOI_DA_LAN) ?? dangDo[0];
+    const lanDo = !ld ? null : { id: ld.id, nhan: nhanLoaiXuLy(ld.kind, ld.customName), status: ld.status as 'cho_duyet' | 'da_duyet' | 'done', choHead: ld.status === 'cho_duyet',
+      tuan: maTuan(ld.performedOn ?? ngayVN(ld.quyetLuc ?? ld.createdAt)!).ma, soMuc: ld.violationIds.length };
     const xong = dsXl.filter((m) => m.status === 'done' && m.performedOn).map((m) => m.performedOn!).sort().pop() ?? null;
     /* N273 c14 (thay N269 ⑩): chuyển lớp mọi kiểu → hạn tính lại từ `mocLop` (ngày vào lớp mới). */
     const n = { homNay, mocLop, tamDung: g.tamDung, dangDi: !!lanDangDi, xongGanNhat: xong };
@@ -325,7 +340,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
       nhom: nhomEm({ ds, coDeXuatCho: !!dx, xuLyGanNhat: xong }, homNay),
       han: minHan(batBuoc), soMoi: moi.length, soBatBuoc: batBuoc.length, hanXem: minHan(moi), hanXl: minHan([...batBuoc, ...moi]), soYeuCau, theoLuat, batBuocLuat: new Set(luat.keys()),
       deXuat: dx ? { id: dx.id, kind: dx.kind, customName: dx.customName, status: dx.status, han: hanDx, quaHan: dxQuaHan } : null,
-      daDuyet, coChoDuyet: !!choDuyet, lanDangDi, conViecXuLy: !g.tamDung && batBuoc.length + moi.length > 0 && !choDuyet && !lanDangDi,
+      daDuyet, coChoDuyet: !!choDuyet, lanDangDi, lanDo, conViecXuLy: !g.tamDung && batBuoc.length + moi.length > 0 && !choDuyet && !lanDangDi,
       /* N219 A3 + N246: lớp gốc = lớp vi phạm SỚM NHẤT còn chờ (bắt buộc hoặc chờ GVCN quyết). */
       gocXl: [...viPham].filter(([, x]) => x.t === 'can_xu_ly' || x.t === 'moi' || x.t === 'qua_han').map(([id]) => lopVp.get(id)).find((x) => x != null) ?? null,
       xuLyGanNhat: xong, mocLop,

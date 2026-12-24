@@ -116,7 +116,7 @@ export async function runPrGocPhanCongTests(t: YThucTestKit) {
     const l = lopMa('CP FT 137');
     const c = { ...d.chonCuaLop(l), listening: ID.phong };
     const loi = d.kiemDongPc(l, c, gv);
-    assert(loi.length === 1 && loi[0].khoa === 'gvcn' && /^GVCN phải dạy ít nhất một kỹ năng/.test(loi[0].lyDo), JSON.stringify(loi));
+    assert(loi.length === 1 && loi[0].khoa === 'gvcn' && /^Phải dạy ít nhất một kỹ năng/.test(loi[0].lyDo), JSON.stringify(loi));
     assert(d.kiemDongPc(l, { ...c, gvcn: ID.phong }, gv).length === 0, 'GVCN Phong');
   });
   check('C4 · slotsDongPc: Pre FOU chỉ gửi GVCN; FT gửi GVCN + 5 ô; ô trống không gửi; chonCuaLop ↔ slotsDongPc khớp doiTheoO = []', () => {

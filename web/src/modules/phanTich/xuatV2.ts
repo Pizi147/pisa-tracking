@@ -1,5 +1,6 @@
 import { CHUONG_TRINH_LABEL, maTuan, ngayTep, nhanKhoang, type ChuongTrinh, type KhoangNgay } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
+import { chuChuaLam, chuLamMuon } from '@shared/i18n/chuTre.ts';
 import { api } from '../../lib/api.ts';
 import { taiXlsxDep, type MauXlsx, type OXlsx, type SheetDep } from '../../lib/xlsxDep.ts';
 
@@ -51,7 +52,7 @@ export function sheetDanhSach(rows: readonly any[], gv?: (r: any) => string | nu
   if (rows.length && rows.every((r) => r.dongViec)) {
     const coCn = rows.some((r) => r.dongViec.chiNhanh);
     const tt = (v: any): OXlsx => (v.trangThai === 'dung' ? { v: t('Đúng hạn'), mau: 'dat' }
-      : v.trangThai === 'muon' ? { v: t('Làm muộn {n} ngày', { n: v.treNgay ?? 0 }), mau: 'sos1' } : { v: t('Chưa làm · quá {n} ngày', { n: v.treNgay ?? 0 }), mau: 'chua-dat' });
+      : v.trangThai === 'muon' ? { v: chuLamMuon(v.treNgay), mau: 'sos1' } : { v: chuChuaLam(v.treNgay), mau: 'chua-dat' });
     return { ten, coDinhCot: false,
       dau: [[...(gv ? [t('Giáo viên')] : []), t('Loại'), t('Việc'), t('Học viên'), t('Lớp'), t('Hạn'), t('Ngày làm'), t('Trạng thái'), ...(coCn ? [t('Chi nhánh')] : [])]],
       hang: rows.map((r) => { const v = r.dongViec; return [...(gv ? [gv(r) ?? t('Chưa phân công')] : []), v.tab === 'cham' ? t('Chấm Test') : t('Việc'), v.ten, v.em?.ten ?? '', v.lop?.ma ?? '',

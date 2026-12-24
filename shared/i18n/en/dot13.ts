@@ -11,7 +11,6 @@ export const EN_DOT13 = {
   'Ghi vào lộ trình cũ: một học viên mỗi lần.': 'Past pathway: record one student at a time.',
   'Viết Mô tả Case trước rồi mới chọn PA.': 'Write the case description first, then choose a PA.',
   'Viết Mô tả': 'Write description',
-  'Thiếu Mô tả': 'No description',
   '{ds} xếp tay, giữ nguyên': '{ds} set by hand, unchanged',
   '{ds} giữ nguyên': '{ds} unchanged',
   'chưa chọn lớp thì web không tự duyệt': 'no class chosen, so it will not auto-approve',

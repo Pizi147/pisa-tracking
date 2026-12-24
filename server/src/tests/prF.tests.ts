@@ -174,7 +174,7 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
 
   check('PRF-8 · web: form Xử lý tích sẵn (chờ quyết + ghi nhận + nhắc nhở), không ô Ngày / Người, "Mô tả cho TVV", Tuyến ghi bậc đang chọn; nút Xử lý ở dòng Đã ghi nhận', () => {
     const x = doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx');
-    assert(x.includes('setChon(new Set([...con.filter(laCho).map((v) => v.id), ...gn, ...them]));') && x.includes("t('Đã ghi nhận, nhắc nhở')"), 'tích sẵn cả cụm');
+    assert(x.includes('setChon(new Set(tichSan([...con.filter(laCho), ...ghiNhac(d),') && x.includes("t('Đã ghi nhận, nhắc nhở')"), 'tích sẵn cả cụm, tối đa 8 (N384)');
     assert(!/ngayTh\b|ChonNguoi|ONgay|performedOn|Ghi chú xử lý/.test(x) && x.includes("t('Mô tả cho TVV')"), 'bỏ Ngày / Người, nhãn Mô tả cho TVV');
     assert(/const tuyenVe = [^\n]*quaHeadDuyet\(tuyenPanel, d\.qlApThang \? null : soNgayQl, /.test(x), 'Tuyến theo bậc đang chọn, cả khi áp thẳng');
     assert(x.includes('!chiGhi && (') && /const tuyenXl: Tuyen \| null = xl && !d\.tuyen && vpTich\.length/.test(x), 'chỉ còn vi phạm đã ghi nhận: không báo trống, vẫn có Tuyến');

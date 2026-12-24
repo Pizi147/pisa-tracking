@@ -3,7 +3,7 @@
  *
  * Lỗi `no such savepoint: sp_1` chỉ có khi libsql NỐI MẠNG (Hrana); file SQLite cục bộ không bị nên `run.js` không bắt được. Phép kiểm này dựng
  * `sqld` (máy chủ của Turso) trên cổng cục bộ rồi chạy mã THẬT của `db.ts` qua Hrana. Tìm sqld: biến `SQLD_BIN`, rồi `node_modules/@sqld/linux-x64/sqld`
- * (cài bằng `npm i --no-save @sqld/linux-x64` trên Linux), rồi `sqld` trong PATH. KHÔNG có sqld → in SKIP và thoát 0 (không làm `npm run check` đỏ).
+ * (cài bằng `npm i --no-save @sqld/linux-x64` trên Linux), rồi `sqld` trong PATH. KHÔNG có sqld → in "SQLD: BỎ QUA" và thoát 0 (không làm `npm run check` đỏ).
  * `PISA_SQLD_THU_FILE=1`: chạy cùng kịch bản trên FILE cục bộ (không cần sqld) — chỉ để thử chính kịch bản; không chứng minh gì về Hrana.
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
@@ -17,7 +17,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const CHE_DO_FILE = process.env.PISA_SQLD_THU_FILE === '1';
 
 function timSqld(): string | null {
-  const ung = [process.env.SQLD_BIN, path.join(ROOT, 'node_modules', '@sqld', 'linux-x64', 'sqld')];
+  /* Chạy bản đã build thì `ROOT` là `dist-server`, không có `node_modules` → tìm thêm ở thư mục đang chạy (gốc repo khi `npm run check`). */
+  const ung = [process.env.SQLD_BIN, ...[ROOT, process.cwd()].map((d) => path.join(d, 'node_modules', '@sqld', 'linux-x64', 'sqld'))];
   for (const p of ung) if (p && fs.existsSync(p)) return p;
   const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['sqld'], { encoding: 'utf8' });
   const dong = r.status === 0 ? r.stdout.split(/\r?\n/)[0].trim() : '';

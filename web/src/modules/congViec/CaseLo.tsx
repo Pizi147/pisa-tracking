@@ -1,12 +1,11 @@
 import { useContext, useEffect, useState } from 'react';
 import { invalidate } from '../../lib/api.ts';
-import { HienLaiPanel, KhungPanel, NutTiep, KhungTrongCot, KhungTrongThe, boChuRoi } from '../../ui/KhungPanel.tsx';
+import { HienLaiPanel, KhungPanel, NutTiep, KhungTrongCot, boChuRoi } from '../../ui/KhungPanel.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { NguoiAnh } from '../../ui/AnhNguoi.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import { NganCase, type DaXoaCase } from '../students/NganCase.tsx';
 import { DaiDaXoa } from '../cases/TaiCho.tsx';
-import { XacNhanPaLo } from './XacNhanPaLo.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { gomTheoCase, khoaCaseLo } from '@shared/domain/index.ts';
 import { tenKyNangViec } from '@shared/domain/index.ts';
@@ -46,8 +45,7 @@ const viecCua = (g: string): 'xac-nhan' | 'ghi-nhan-xet' | 'xac-nhan-pa' | 'them
  * PR-45 (chủ SP 16/12): HV có ≥ 2 PA cùng Case (cùng kỹ năng) → MỘT nút kỹ năng (`gomTheoCase`, thứ tự L → R → W → S); thân Case vẫn đủ mọi PA, mỗi PA một
  * nút "Ghi kết quả". N266 (chủ SP 17/12): Kết quả PA KHÔNG gộp ghi — trái mỗi HV MỘT dòng tên (✓ khi mọi PA của HV đã lưu), không ô tick / Ghi nhanh lô.
  * Thân Case dựng lại theo Case → đổi HV / kỹ năng / HV tiếp / đóng khi còn chữ chưa lưu đi qua `boChuRoi` (hộp "Bỏ chữ?", K5 — agent bấm thử N266).
- * Chân: "còn n / N HV" · "HV tiếp ›"; Phương án thêm "Xác nhận cả n HV" mở form lô sẵn có (`XacNhanPaLo`: nội dung chung + riêng từng HV, HV lỗi giữ lại
- * + Thử lại, Hoàn tác) ngay trong thân.
+ * Chân: "còn n / N HV" · "HV tiếp ›". N374 (chủ SP 23/12): mỗi HV tự lưu ở thân Case của mình, không còn bảng ghi một lần cho nhiều HV.
  * Danh sách HV chốt lúc mở (Công việc tải lại không làm nhảy). Thay lưới `LuoiKetQuaPa` và bung "n HV ˅" của Mô tả Case.
  */
 export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; loai: LoaiLo; onDong: () => void; onDaLam: () => void; onTiep?: (() => void) | null }) {
@@ -61,14 +59,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const [chon, setChon] = useState<string>((ds.find((x) => !dau.xong.has(x.key)) ?? ds[0])?.key ?? '');
   const [xong, setXong] = useState<ReadonlySet<string>>(dau.xong);
   useEffect(() => { nhoNhom.set(it.key, { ds, xong }); }, [xong]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /* N331 (mockup v53): nhóm "Chọn PA" mở thẳng bảng mỗi HV một dòng ba lựa chọn; "‹ Từng HV" về thân Case từng HV. */
   const laChon = loai === 'xac-nhan-pa' && ds.every((x) => x.chonPa);
-  const [cheDo, setCheDo] = useState<'mot' | 'lo'>(() => (laChon && new Set(ds.filter((x) => !dau.xong.has(x.key)).map((x) => x.studentId)).size > 1 ? 'lo' : 'mot'));
-  /* K5: bảng nhiều HV và thân Case từng HV, đã mở thì GIỮ GẮN (ẩn) tới khi đóng panel — qua lại không mất chữ, lựa chọn, dải Hoàn tác. */
-  const [daXem, setDaXem] = useState({ lo: cheDo === 'lo', mot: cheDo === 'mot' });
-  const sang = (c: 'mot' | 'lo') => { setCheDo(c); setDaXem((d) => (d[c] ? d : { ...d, [c]: true })); };
-  const [dangGui, setDangGui] = useState(false);
-  const [bangChon, setBangChon] = useState(laChon);
   /* Đóng sau "Bỏ chữ, đóng": gỡ thân Case trước (form lồng trong thân gỡ nguồn nháp của nó), rồi mới đóng — không bị hộp "rời đi" hỏi lần hai. */
   const [dong, setDong] = useState(false);
   /* ✕ / Esc (khung ngoài hoặc thân Case): còn chữ ở BẤT KỲ thân nào đang giữ (kể cả HV đang ẩn) → hỏi tại thân đó (mở lại đúng HV) rồi mới đóng. */
@@ -85,7 +76,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const sauHv = () => {
     const i = hvs.findIndex((x) => x.studentId === em?.studentId);
     const ke = [...hvs.slice(i + 1), ...hvs.slice(0, i)].find((x) => !hvXong(x.studentId));
-    if (ke) { moNhom(cuaHv(ke.studentId)); sang('mot'); } else if (onTiep) boChuRoi(onTiep);
+    if (ke) moNhom(cuaHv(ke.studentId)); else if (onTiep) boChuRoi(onTiep);
   };
   /* Mở một nhóm (HV / Case): PA đầu còn chờ ghi, hết thì PA đầu. */
   const moNhom = (cac: Em[]) => setChon((cac.find((x) => !xong.has(x.key)) ?? cac[0]).key);
@@ -115,10 +106,10 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
       <p className="cs-lo-dau">{t('HV · {n}', { n: hvs.length })}</p>
       {hvs.map((h) => {
         const cac = cuaHv(h.studentId);
-        const dang = cac.some((x) => x.key === em?.key) && cheDo === 'mot';
+        const dang = cac.some((x) => x.key === em?.key);
         return (
           <div key={h.key} role="listitem" className={`cs-lo-hv ${dang ? 'dang' : ''}`}>
-            <button type="button" className="cs-lo-ten" aria-current={dang ? 'true' : undefined} disabled={dangGui} onClick={() => { moNhom(cac); sang('mot'); }}>
+            <button type="button" className="cs-lo-ten" aria-current={dang ? 'true' : undefined} onClick={() => moNhom(cac)}>
               <span className="ten-hv min-w-0">{h.studentName}</span>
               {hvXong(h.studentId) && <span className="text-ok" aria-label={t('Đã lưu')}>✓</span>}
             </button>
@@ -136,16 +127,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
   const daMoDu = kEm && !daMo.includes(kEm) ? [...daMo, kEm] : daMo;
   /* Tab: tên kỹ năng; tên việc chỉ khi khác tiêu đề panel (vd "Mini Test" trong nhóm Kết quả PA) — tiêu đề đã ghi việc (chủ SP 16/12). */
   const tenNhomViec = (g: string) => g === 'no_plan' || g === 'xac_nhan_pa' ? 'Phương án' : g === 'ghi_ket_qua_pa' ? 'Kết quả PA' : g === 'mini_test' ? 'Mini Test' : g === 'nhan_case' ? 'Nhận Case' : 'Mô tả Case';
-  const bang = !dong && daXem.lo && loai === 'xac-nhan-pa' && (
-    <div hidden={cheDo !== 'lo'}><HienLaiPanel.Provider value={cheDo === 'lo' ? null : () => sang('lo')}><KhungTrongThe.Provider value>
-      <XacNhanPaLo it={{ ...it, con: ds.filter((x) => x.group === 'xac_nhan_pa') }} xongNgoai={xong} onGui={setDangGui} onBangChon={setBangChon} onDong={() => sang('mot')} onDaLam={() => {}} onXong={(ids, da) => {
-        const ks = ds.filter((x) => ids.includes(x.paId ?? 0)).map((x) => x.key);
-        setXong((s) => new Set(da ? [...s, ...ks] : [...s].filter((k) => !ks.includes(k))));
-        if (da) baoXong(ks);
-      }} />
-    </KhungTrongThe.Provider></HienLaiPanel.Provider></div>
-  );
-  const than = !dong && daXem.mot && em ? (
+  const than = !dong && em ? (
     <>
       {cacCase.length > 1 && (
         <div className="cs-lo-tab" role="tablist" aria-label={t('Kỹ năng')} onKeyDown={phimHangTab}>
@@ -181,7 +163,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
           if (!x) return null;
           const xXong = nhomCua(x).every((y) => xong.has(y.key));
           return (
-            <div key={k} hidden={k !== kEm}><HienLaiPanel.Provider value={k === kEm && cheDo === 'mot' ? null : () => { setChon(x.key); sang('mot'); }}>
+            <div key={k} hidden={k !== kEm}><HienLaiPanel.Provider value={k === kEm ? null : () => setChon(x.key)}>
               <NganCase caseId={x.caseId!} paId={x.paId ?? null} viec={xXong && viecCua(x.group) === 'ghi-ket-qua' ? 'da-ghi-ket-qua' : viecCua(x.group)} hocVien={x.studentName} lop={x.classCode}
                 onClose={dongPanel} onChanged={(paId) => daLuu(x, paId)} anPhuTrach
                 onDaXoa={(d) => { setDaXoa((m) => ({ ...m, [k]: d })); const ks = nhomCua(x).map((y) => y.key); setXong((s2) => new Set([...s2, ...ks])); }} />
@@ -193,17 +175,11 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
     </>
   ) : null;
 
-  const soXnLo = new Set(ds.filter((x) => !xong.has(x.key) && x.group === 'xac_nhan_pa').map((x) => x.studentId)).size;   // đếm HV (không đếm Case)
-  const nutLo = loai === 'xac-nhan-pa' && cheDo === 'mot' && soXnLo > (daXem.lo ? 0 : 1)   // bảng đã mở thì luôn có đường quay lại
-    ? <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-[36px]" onClick={() => sang('lo')}>{laChon ? t('Chọn cả · {n} HV', { n: soXnLo }) : t('Xác nhận cả · {n} HV', { n: soXnLo })}</button>
-    : undefined;
   const chan = {
     trai: <span className="text-[13px] text-dim">{t('còn {n} / {m} HV', { n: conLai, m: hvs.length })}</span>,
-    phu: <>{cheDo === 'mot' && hvs.length > 1 && conLai > 0 && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={sauHv}>{t('HV tiếp ›')}</button>}
-      {!nutLo && onTiep && conLai === 0 && <NutTiep onClick={onTiep} />}</>,
-    chinh: nutLo,
+    phu: <>{hvs.length > 1 && conLai > 0 && <button type="button" className="btn min-h-[44px] sm:min-h-[36px]" onClick={sauHv}>{t('HV tiếp ›')}</button>}
+      {onTiep && conLai === 0 && <NutTiep onClick={onTiep} />}</>,
   };
-  const caNgang = bangChon && cheDo === 'lo';   // bảng ba lựa chọn dùng cả bề ngang, không cột HV
   const phu = [it.classCode, (it.luot ?? it.mt)?.replace(/^(?:mt:|mock)(\d+)$/i, 'MT$1'), it.sos ? `SOS ${it.sos}` : null].filter(Boolean) as string[];
   return (
     <KhungPanel hd="ngan-case" tieuDe={`${tenViec} · ${t('{n} HV', { n: hvs.length })}`} onDong={dongPanel} chan={chan}
@@ -211,13 +187,13 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
       {/* Khối đầu chung của việc (như khối giao việc N113): người phụ trách dòng việc · hạn — mỗi HV giữ người / hạn riêng trong thân Case. */}
       <div className="kgv mt-4">
         <div className="kgv-o"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><NguoiAnh id={it.owner ? it.ownerId : toiId} ten={it.owner ?? (toi ? `${toi} (${t('bạn')})` : t('Bạn'))} /></span></div>
-        {cheDo === 'mot' && td.o && <div className="kgv-o kgv-theo">{td.o}</div>}
+        {td.o && <div className="kgv-o kgv-theo">{td.o}</div>}
         <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} /> : <span className="text-faint">—</span>}
-          {cheDo === 'mot' && <KhanDongCtx.Provider value={khan}><NutKhanDong /></KhanDongCtx.Provider>}</span></div>
+          <KhanDongCtx.Provider value={khan}><NutKhanDong /></KhanDongCtx.Provider></span></div>
       </div>
-      <div className={caNgang ? '' : 'cs-lo pt-4'}>
-        {!caNgang && <CotDsHv rong={240}>{danhSach}</CotDsHv>}
-        <div className="cs-lo-than min-w-0">{bang}<div hidden={cheDo === 'lo'}>{than}</div></div>
+      <div className="cs-lo pt-4">
+        <CotDsHv rong={240}>{danhSach}</CotDsHv>
+        <div className="cs-lo-than min-w-0">{than}</div>
       </div>
     </KhungPanel>
   );

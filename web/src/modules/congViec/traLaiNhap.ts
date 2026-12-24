@@ -24,5 +24,5 @@ export const banNen = <V extends { id: number; updatedAt: string | null; created
 };
 
 /** N205 A04: bản mới máy chủ gửi kèm 409 "vừa có người sửa" (`editViolation`); lỗi khác → null. */
-export type BanMoiVp = { capNhatLuc: string; ten: string; moTa: string; occurredOn: string; skills: string[] };
+export type BanMoiVp = { capNhatLuc: string; ten: string; moTa: string; occurredOn: string; skills: string[]; categories: string[]; chiNhac: boolean };
 export const xungDotCua = (e: any): BanMoiVp | null => (e?.status === 409 && typeof e.details?.capNhatLuc === 'string' ? e.details : null);

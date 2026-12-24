@@ -229,6 +229,55 @@ export async function runPrDot19Tests(t: YThucTestKit) {
       assert((await gia.dem()).luot === 0 && chay === 0, 'không gửi');
     });
 
+    /* Đợt 21 Việc 6: `motLanTinh` — lượt chạy thử tới hết thì lượt thật nhận luôn kết quả, đúng một lần. */
+    await checkAsync('D21-6a · hàm bọc motLanTinh: chạy thử xong thì lượt thật không tính lại, lần gọi sau tính như thường; ngoài docTruoc / tệp cục bộ như cũ', async () => {
+      const c = mo();
+      const tao = () => { const d = { xong: 0 }; return { d, fn: dbMod.motLanTinh(() => { const r = [...doc2(1), ...doc2(2)]; d.xong++; return r; }) }; };
+      const dung = ta([...conn.prepare(SQL2).all(1), ...conn.prepare(SQL2).all(2)]);
+      const x = tao();
+      const dem = voiKetNoi(c, () => chayTrongRequest('GET', () => {
+        dbMod.docTruoc([x.fn, () => [x.fn(), doc2(99), doc2(1)]]);
+        const n = [x.d.xong], r = [x.fn()]; n.push(x.d.xong);
+        r.push(x.fn()); n.push(x.d.xong);
+        assert(r.every((y) => ta(y) === dung), ta(r));
+        assert(r[0] !== r[1], 'hai lần gọi thật không dùng chung một mảng');
+        return n;
+      })) as number[];
+      assert(dem.join() === '1,1,2', `số lần tính ${dem.join()}`);
+      const y = tao();
+      voiKetNoi(c, () => chayTrongRequest('GET', () => { y.fn(); y.fn(); }));
+      chayTrongRequest('GET', () => { dbMod.docTruoc([y.fn, y.fn]); y.fn(); });
+      assert(y.d.xong === 3, `không chạy thử: tính ${y.d.xong} lần`);
+    });
+    await checkAsync('D21-6c · ngày nghiệp vụ nhớ theo giờ = định dạng thẳng ở hai bên mọi mốc nửa đêm VN, hỏi lùi / tới xen kẽ; ngày hỏng vẫn ném lỗi', async () => {
+      const { todayInBusinessTz } = await import('../util.ts');
+      const thang = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' });
+      const NUA_DEM = Date.UTC(2026, 11, 31, 17);
+      for (const lech of [-1, 0, 1, -3_600_001, 3_599_999, 3_600_000, -86_400_000, 86_399_999, 0, -1]) {
+        const d = new Date(NUA_DEM + lech);
+        assert(todayInBusinessTz(d) === thang.format(d), `${d.toISOString()}: ${todayInBusinessTz(d)}`);
+      }
+      assert(loiCua(() => todayInBusinessTz(new Date(NaN))) instanceof RangeError, 'ngày hỏng phải ném lỗi');
+    });
+    await checkAsync('D21-6b · ghi xen giữa, hàm lỗi, hàm nuốt tín hiệu → lượt thật tính lại, không nhận kết quả cũ', async () => {
+      const c = mo();
+      const cu = process.env.PISA_DONG_BANG_NHO; delete process.env.PISA_DONG_BANG_NHO;
+      try {
+        const doc = dbMod.motLanTinh(() => doc2(2));
+        const r = voiKetNoi(c, () => chayTrongRequest('GET', () => { dbMod.docTruoc([doc, () => doc2(1)]); c.prepare('UPDATE zz_dot19 SET ten = ? WHERE id = ?').run('mới', 2); return doc(); })) as any[];
+        assert(r[0].ten === 'mới', `ghi xen giữa: ${ta(r)}`);
+        const loi = dbMod.motLanTinh(() => { doc2(1); throw new Error('lỗi thật'); });
+        const e = loiCua(() => voiKetNoi(c, () => chayTrongRequest('GET', () => { dbMod.docTruoc([loi, () => doc2(2)]); return loi(); })));
+        assert(e?.message === 'lỗi thật', `hàm lỗi: ${e?.message}`);
+        const nuot = dbMod.motLanTinh(() => { try { return doc2(1).length; } catch { return -1; } });
+        const n = voiKetNoi(c, () => chayTrongRequest('GET', () => { dbMod.docTruoc([nuot, () => doc2(2)]); return nuot(); }));
+        assert(n === 1, `nuốt tín hiệu: ${n}`);
+      } finally {
+        if (cu !== undefined) process.env.PISA_DONG_BANG_NHO = cu;
+        conn.prepare('UPDATE zz_dot19 SET ten = NULL WHERE id = ?').run(2);
+      }
+    });
+
     const { loadPrincipal } = await import('../permissions.ts');
     const { myWork } = await import('../worklist/mywork.ts');
     const { demoToday } = await import('../demoConfig.ts');

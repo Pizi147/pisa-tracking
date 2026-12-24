@@ -40,10 +40,8 @@ export async function runPrRa36bTests(t: { check: (ten: string, f: () => void) =
     assert(/macDinhGhim\.current\?\.uid !== uid/.test(s) && /const macDinhCx = macDinhGhim\.current\?\.v \?\? 'toi'/.test(s), 'mặc định CX còn đổi giữa chừng');
   });
 
-  check('R36b-12 + N280 · chân không chứa nút Hoàn thành của khối (chỉ ở thân); Xác nhận xử lý lô ở chân', () => {
+  check('R36b-12 + N280 · chân không chứa nút Hoàn thành của khối (chỉ ở thân)', () => {
     const kp = doc('web/src/ui/KhungPanel.tsx');
     assert(!/htChan|haNutPhu|htRieng/.test(kp), 'KhungPanel còn tự thêm nút Hoàn thành ở chân');
-    const lo = doc('web/src/modules/yThuc/LoYThucPanel.tsx');
-    assert(!/v3: true/.test(lo) && /chinh: xongHet \? undefined : nutChinh/.test(lo) && !/max-sm:hidden">\{nutChinh\}/.test(lo), 'Xác nhận xử lý lô chưa ở chân');
   });
 }

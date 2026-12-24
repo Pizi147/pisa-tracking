@@ -116,7 +116,7 @@ export function KhoiNoiDung({ ds, dangTich, tich, daBao, onTich, onTuyen, trongL
                   {bo && !cho && <span className="nd-o-lai">{t('ở lại việc')}</span>}
                   {daBao ? <span className="nd-da">{t('Đã báo {ngay}', { ngay: daBao })}</span>
                     : x.han && cho ? <span className="whitespace-nowrap text-sm font-semibold text-soon">{t('dừng · {ngay}', { ngay: ngayHan(x.han) })}</span>
-                    : x.han && <span className="nd-han" title={ngayHan(x.han)}><span className="lb">{t('Hạn')}</span><ChipHan chuThuong loai="viec-van-hanh" han={x.han} gioMau={x.gio} /></span>}
+                    : x.han && <span className="nd-han" title={ngayHan(x.han)}><span className="lb">{t('Hạn')}</span><ChipHan chuThuong loai="viec-van-hanh" han={x.han} gio={x.gio} /></span>}
                   {nutTra}{coTuyen && tuyen}
                 </span>
               </div>
@@ -224,7 +224,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   ];
   const dau = {
     /* TUYEN-1 (mockup v27 khung base): hạn chỉ ở khối Phụ trách · Hạn — đầu panel không lặp ngày (còn chip khi khối không tải được). */
-    ...dauViec({ em, lop: it.classCode, han: v && v.trangThai === 'mo' && !v.choGvSua && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={v.han} gioMau={v.gio} /> : null,
+    ...dauViec({ em, lop: it.classCode, han: v && v.trangThai === 'mo' && !v.choGvSua && !gv.g ? <ChipHan chuThuong loai="viec-van-hanh" han={v.han} gio={v.gio} /> : null,
       ngCanh: gop ? null : chipNguon(gv.g) ?? (cl?.maTuan ? t('Vào {tuan}', { tuan: cl.maTuan }) : null) }),
     ghim: mucMenu.length ? <MenuDong giuMenu nhan={t('Thao tác phụ')} muc={mucMenu} lopNut={NUT_DONG} /> : null,   // A3-16: ⋯ cạnh ✕, không rơi dòng · NHẸ HƠN: cùng ô 36 × 36 với ✕
   };

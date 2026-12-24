@@ -11,7 +11,7 @@ import { notifyLo } from '../platform/audit.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { KHONG_TVV_SQL, headCua } from '../worklist/nguoiNhan.ts';
-import { CHO_MAI_TU_NGAY_GHI, addDaysIso, duongHoSoHocVien, hanBaoPh, nhanNhomViPham, nhomViPham } from '../../../shared/domain/index.ts';
+import { CHO_MAI_TU_NGAY_GHI, VI_PHAM_TOI_DA_LAN, addDaysIso, duongHoSoHocVien, hanBaoPh, nhanNhomViPham, nhomViPham } from '../../../shared/domain/index.ts';
 import { CHI_NHANH_EM, chotLeadBaoPh, type LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { dongBoTamDung } from './traLai.ts';
 import { datDongBoNhacNho, daVaoLan, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
@@ -80,7 +80,8 @@ function doiChieu(sids: readonly number[], o: TuyChon): void {
     const cho = hang.filter((r) => r.tt !== 'mo' && !r.luuTru && du(r));
     if (!cho.length || (!mo && !(o.dem && cho.some((r) => r.moc! <= addDaysIso(homNay, -NGAY_CHO))))) continue;
     const han = mo?.han ?? hanBaoPh(homNay, 'nhac_nho'), hanChon = mo?.hanChon ?? null;
-    for (const r of cho) {
+    /* N384 (N325): một việc tối đa 8 mục, mục cũ trước; phần dư chờ việc sau. Hàng về do Hoàn tác (trên) không bị giới hạn. */
+    for (const r of cho.slice(0, Math.max(0, VI_PHAM_TOI_DA_LAN - hang.filter((x) => x.tt === 'mo').length))) {
       const id = r.id ?? Number(conn.prepare(`INSERT INTO viec_bao_ph (nhac_nho_id, student_id, nhan, han, han_chon, trang_thai, tao_luc) VALUES (?, ?, 'Nhắc nhở', ?, ?, 'mo', ?)`)
         .run(r.vp, sid, han, hanChon, luc).lastInsertRowid);
       /* Hàng đã rời (thu hồi, Head từ chối) dùng lại: giữ bình luận, người theo dõi; hạn và giờ tạo mới. */
@@ -146,7 +147,7 @@ export function tinViPhamTvv(ids: readonly number[], lai = false): void {
     const hv = [...new Map(rs.map((r) => [r.sid as number, r.ten as string])).entries()], mot = hv.length === 1;
     return { nhom: 'biet' as const, userId: nhan.get(rs[0].sid)!, kind: 'discipline_de_biet', entityType: mot ? 'student' : 'class', entityId: mot ? hv[0][0] : rs[0].cid,
       title: `${rs[0].nhac ? 'Nhắc nhở' : 'Vi phạm mới'} · ${mot ? hv[0][1] : `${hv.length} HV`} · ${nhanNhomViPham([...new Set(rs.flatMap((r) => nhomViPham(r)))])} · ${rs[0].ghi_ten} ghi`,
-      dedupKey: KHOA_TIN + JSON.stringify(rs.map((r) => r.id)), duong: mot || !rs[0].cid ? duongHoSoHocVien(hv[0][0], { tab: 'y-thuc' }) : `/hoc-vien/lop/${rs[0].cid}?tab=y-thuc` };
+      dedupKey: KHOA_TIN + JSON.stringify(rs.map((r) => r.id)), hv: hv.map(([id]) => id), duong: mot || !rs[0].cid ? duongHoSoHocVien(hv[0][0], { tab: 'y-thuc' }) : `/hoc-vien/lop/${rs[0].cid}?tab=y-thuc` };
   }));
 }
 

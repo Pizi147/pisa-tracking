@@ -1,4 +1,4 @@
-import { DS_JSON, db, docNhoTheoId, henTruocCommit, theoLo, tx } from '../db.ts';
+import { DS_JSON, db, docNhoTheoId, ghiNhe, henTruocCommit, theoLo, tx } from '../db.ts';
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { maNhomHopLe, cauHinh, DANH_MUC_DOI,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, CONFIRM_EDIT_REASON, URGENCY_LEVELS, academicSupportFor, caseTopicLabel, coNguoiPa, issueBranchOf, MOC_QUY_CHE_SOS, tenMonNgan,
@@ -7,15 +7,14 @@ import { maNhomHopLe, cauHinh, DANH_MUC_DOI,
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, conflict, diffDays, isIsoDate, loi, forbidden, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
-import { addJourney, baoHeadDuyet, notify, writeAudit } from '../platform/audit.ts';
+import { addJourney, baoHeadDuyet, ghiHanhTrinh, ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
 import { suggestCaseOwner } from './owner.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { routeCuaLuot } from '../fasttrack/attempts.ts';
 import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhanCase, ctCuaCase, maNhomCuaCase, moLaiRoiLam, suaPa } from './cases.ts';
 import { chenPa } from './taoPa.ts';
 import { mondayOf } from '../platform/week.ts';
-import { conLaiMs } from '../platform/hanGio.ts';
-import { chotYeuCau, rutYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
+import { chotYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
 import { pbCuaLuot, dongBoBaoPhCuaBai } from '../yThuc/phoiHop.ts';
 import { CHO_DOI_PA, LA_CASE_MT, LY_DO_DU_PA, PA_GV_MO, PA_QUY_CHE_CHUA_GHI, TOI_DA_PA_CHAY, UNCONFIRMED_PRESET, choDoiPa, donPaChoCu, dongBoTrangThaiCase, kiemCoMoTa, soPaDangChay, sosCaseState } from './sosState.ts';
 import { COT_PA_XAC_NHAN, chanTraChonPa, chupPa, conPaChay, ghiLichSuChon, keoPaToiMoc, ngayTinhMoc, paBiThay, paDangChay, paVuaXong, rutTheCu, sangPaChay, thayPa, theoDoiChon, traChonPa, traPa } from './chonPa.ts';
@@ -99,6 +98,9 @@ function chenPaCho(input: Parameters<typeof createPresetPlan>[0], mocTuLuot: num
   return chenPa(db(), [{ caseId: input.caseId, kind: p.kind, description: p.description, performerUserId: performer, status: 'planned', preset: true, mocQuyChe: p.span, mocTuLuot }])[0];
 }
 
+export const lopVaEmCua = (attemptId: number): any => db().prepare('SELECT class_id, student_id FROM assessment_attempts WHERE id = ?').get(attemptId);
+export const tenHvCua = (studentId: number): any => db().prepare('SELECT full_name FROM students WHERE id = ?').get(studentId);
+
 /**
  * ĐỒNG BỘ PA QUY CHẾ CHỜ XÁC NHẬN với mức SOS hiện tại của lượt (PR-N1 Q24, PR-SOS).
  *
@@ -127,7 +129,7 @@ export function resyncUnconfirmedPresets(
     /* TURSO-LOG-1311 (Turso Top Queries 12/11: 40 lần × 38,6 K dòng): đi từ mốc của lượt (`idx_milestone_attempt`) — trước quét mọi PA chờ xác nhận;
        xếp theo id như thứ tự cũ (đọc PA theo `idx_iv_cho_xac_nhan` = id). */
     .all(attempt.id) as any[]).sort((x, y) => x.id - y.id);
-  const luot = rows.length ? db().prepare('SELECT class_id, student_id FROM assessment_attempts WHERE id = ?').get(attempt.id) as any : null;
+  const luot = rows.length ? lopVaEmCua(attempt.id) : null;
   for (const iv of rows) {
     /* PR-PA (§8): đổi loại thì người theo loại mới — Tự học không người; Tutor chưa có người → GVBM đúng kỹ năng (như lúc dựng). */
     const nguoi = coNguoiPa(p.kind) ? iv.performer_user_id ?? (iv.performer_name ? null : suggestCaseOwner({ classId: luot?.class_id ?? null, category: iv.category, studentId: luot?.student_id ?? null })) : null;
@@ -353,9 +355,9 @@ export function announceAutoCase(input: {
   /** PR-LT2a: Giữa khoá lớp thường — tên Case dựng sẵn (không `[MT n]`/`[SOS n]`) + chữ hành trình riêng. */
   ten?: string; dot?: 'giua-khoa';
 }) {
-  const st = db().prepare('SELECT full_name FROM students WHERE id = ?').get(input.studentId) as any;
+  const st = tenHvCua(input.studentId);
   const ten = input.ten ?? tenCaseSos({ mt: input.attemptNo, giua: `${input.skillLabel} không đạt`, sos: input.sosLevel, kck: input.kck });
-  addJourney({
+  ghiHanhTrinh({
     studentId: input.studentId, cycleId: input.cycleId, eventType: 'case_opened', eventDate: input.detectedOn,
     title: input.dot === 'giua-khoa' ? `Progress Test tự tạo Case ${ten}` : `SOS tự tạo Case ${ten}`,
     detail: input.kck ? (input.dot === 'giua-khoa' ? 'HV KCK dưới kỳ vọng — Case nhẹ: GV xác nhận Case, không hạn, không PA Bổ trợ.'
@@ -364,7 +366,7 @@ export function announceAutoCase(input: {
     refTable: 'sos_cases', refId: input.caseId, createdBy: input.actorUserId,
     dedupKey: `case_open:${input.caseId}`,
   });
-  writeAudit({
+  ghiNhatKy({
     actorUserId: input.actorUserId, action: input.dot ? 'case.auto_from_giua_khoa' : 'case.auto_from_sos', entityType: 'sos_case', entityId: input.caseId,
     entityLabel: `${st?.full_name ?? ''} · ${input.skillLabel}`, after: { attemptNo: input.attemptNo, sosLevel: input.sosLevel },
   });
@@ -677,17 +679,20 @@ export function henDienMoc(o: { luot?: readonly (number | null | undefined)[]; l
   for (const x of o.hv ?? []) choMoc.hv.add(x);
   if (!henTruocCommit('moc-quy-che', xaMoc)) xaMoc();
 }
+/** Học viên của các lượt / lớp chờ điền mốc — CHỈ ĐỌC (`saveScore` gửi trước, Đợt 21). */
+export const hvCuaMoc = (luot: readonly number[], lop: readonly number[]): number[] =>
+  (db().prepare(`SELECT student_id AS id FROM assessment_attempts WHERE id IN (SELECT value FROM json_each(?))
+          UNION SELECT student_id FROM enrollments WHERE status = 'active' AND class_id IN (SELECT value FROM json_each(?))`)
+    .all(JSON.stringify(luot), JSON.stringify(lop)) as any[]).map((r) => r.id);
 function xaMoc(): void {
   const luot = [...choMoc.luot], lop = [...choMoc.lop], hv = new Set(choMoc.hv);
   choMoc.luot.clear(); choMoc.lop.clear(); choMoc.hv.clear();
   if (!luot.length && !lop.length && !hv.size) return;
   try {
     if (luot.length || lop.length) {
-      for (const r of db().prepare(`SELECT student_id AS id FROM assessment_attempts WHERE id IN (SELECT value FROM json_each(?))
-          UNION SELECT student_id FROM enrollments WHERE status = 'active' AND class_id IN (SELECT value FROM json_each(?))`)
-        .all(JSON.stringify(luot), JSON.stringify(lop)) as any[]) hv.add(r.id);
+      for (const id of hvCuaMoc(luot, lop)) hv.add(id);
     }
-    if (hv.size) dienMocQuyChe({ studentIds: [...hv] });
+    if (hv.size) ghiNhe('moc-quy-che', () => dienMocQuyChe({ studentIds: [...hv] }));
   } catch (e) { console.error('[moc-quy-che] điền mốc sau đổi lịch lỗi (đêm điền lại)', e); }
 }
 /**
@@ -755,7 +760,7 @@ export type VaoXacNhanPa = {
 export function xacNhanPaQuyChe(p: Principal, interventionId: number, input: VaoXacNhanPa, o: XacNhanTrongLo = {}): ReturnType<typeof xacNhanPaQuyCheGoc> {
   if (input.chon != null && !(LUA_CHON_PA as readonly unknown[]).includes(input.chon)) throw badRequest('Lựa chọn PA không hợp lệ.');
   if (input.chon === 'giu') return giuPaGv(p, interventionId, input, o);
-  /* Rà chặn cứng ⑦: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch. Lô / ghi kết quả (`chiGhi`) giữ câu chặn như cũ. */
+  /* Rà chặn cứng ⑦: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch. Ghi kết quả (`chiGhi`) giữ câu chặn như cũ. */
   if (o.chiGhi) return xacNhanPaQuyCheGoc(p, interventionId, input, o);
   return moLaiRoiLam(p, caseCuaPa(interventionId), 'Case đã hoàn thành — mở lại Case rồi xác nhận PA?', () => xacNhanPaQuyCheGoc(p, interventionId, input, o));
 }
@@ -849,78 +854,18 @@ function batDauHopLe(v: unknown, homNay: string): string {
   return v;
 }
 
-type ThanXacNhanPa = Parameters<typeof xacNhanPaQuyChe>[2];
-const KHOA_NGUOI = ['performerSelf', 'performerUserId', 'performerName'] as const;
-export const TRAN_XAC_NHAN_PA_LO = 50;
-/** Rà #412: ~40 câu / PA — còn dưới 4 s của lời gọi (Netlify 10 s) thì không mở PA tiếp, trả về `chuaLam` để web gửi tiếp. */
-const DUNG_KHI_CON_MS = 4_000;
-
-/** N332: PA làm cùng lúc phải cùng kỹ năng · lớp · lượt MT · loại PA (`iv` PA, `sc` Case, `a` lượt của Case) — cùng lớp như `eff_class_id` của dòng việc. */
-export const KHOA_LO_PA = `(COALESCE(sc.topic, '') || '|' || COALESCE(a.class_id, (SELECT e.class_id FROM enrollments e WHERE e.student_id = COALESCE(sc.student_id, a.student_id) AND e.status = 'active' LIMIT 1), 0)
-  || '|' || COALESCE(a.kind || COALESCE(a.attempt_no, ''), '') || '|' || iv.kind)`;
-/**
- * XÁC NHẬN PA CÙNG LÚC (OV-13c, mockup OV-13 §3a): `chung` (Nội dung *, ngày bắt đầu, người dạy) áp cho mọi PA trong `ds`; mỗi phần tử
- * `{ id, ...riêng }` thắng `chung`. Người dạy chung KHÔNG đè PA đã có người (chỉ điền PA còn trống); người riêng thì đặt lại.
- * Mỗi PA một giao dịch qua đúng `xacNhanPaQuyChe` (quyền, luật, nhật ký như một em): PA lỗi báo riêng kèm mã HTTP, PA khác vẫn xong
- * (mẫu Duyệt hàng loạt `duyetNhieu`). PA ĐÃ xác nhận (gửi lại sau mạng chập) tính là xong. Gần hết giờ lời gọi → PA còn lại vào `chuaLam`.
- */
-export function xacNhanPaNhieu(p: Principal, body: unknown): { ok: number[]; loi: { id: number; loi: string; ma: number }[]; chuaLam: number[] } {
-  const b = (body ?? {}) as { chung?: ThanXacNhanPa; ds?: unknown };
-  const chung = b.chung && typeof b.chung === 'object' ? b.chung : {};
-  if (!Array.isArray(b.ds) || !b.ds.length || b.ds.length > TRAN_XAC_NHAN_PA_LO) throw loi(400, 'Chọn từ 1 đến {n} PA để xác nhận.', { n: TRAN_XAC_NHAN_PA_LO });
-  const ok: number[] = [];
-  const hong: { id: number; loi: string; ma: number }[] = [];
-  const ds = new Map<number, ThanXacNhanPa>();
-  for (const x of b.ds as any[]) {
-    const id = x && typeof x === 'object' ? x.id : x;
-    if (!(Number.isInteger(id) && id > 0)) { hong.push({ id, loi: 'Mã PA không hợp lệ.', ma: 400 }); continue; }
-    if (!ds.has(id)) ds.set(id, x && typeof x === 'object' ? x : {});
-  }
-  const chuaLam: number[] = [];
-  if (!ds.size) return { ok, loi: hong, chuaLam };
-  /* Một câu cho cả lô: PA nào đã có người dạy (không đè bằng người chung) · PA nào đã xác nhận. */
-  const ids = [...ds.keys()];
-  const hien = new Map((db().prepare(`SELECT iv.id, iv.case_id, iv.confirmed_at, iv.closed_reason, iv.superseded_by,
-        (iv.performer_user_id IS NOT NULL OR COALESCE(TRIM(iv.performer_name), '') != '') AS co_nguoi, ${KHOA_LO_PA} AS khoa_lo
-      FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
-     WHERE iv.id IN (${ids.map(() => '?').join(',')})`).all(...ids) as any[]).map((r) => [r.id as number, r]));
-  if (new Set([...hien.values()].map((r) => r.khoa_lo)).size > 1) throw loi(400, 'Chỉ làm cùng lúc các HV cùng kỹ năng, lớp, MT và loại PA.');   // N332: từ chối CẢ lô trước khi ghi
-  const nguoiChung = KHOA_NGUOI.some((k) => k in chung) ? Object.fromEntries(KHOA_NGUOI.filter((k) => k in chung).map((k) => [k, (chung as any)[k]])) : null;
-  for (const [id, rieng] of ds) {
-    const con = conLaiMs();
-    if (con !== null && con < DUNG_KHI_CON_MS) { chuaLam.push(id); continue; }
-    /* Gửi lại sau mạng chập: PA đã xác nhận (bởi lô trước, hoặc người khác) là xong, không phải lỗi. Quyền xem vẫn qua `caseAccess`. */
-    const da = hien.get(id);
-    if (da?.confirmed_at || (da?.superseded_by && (rieng as any).chon === 'giu')) {   // Giữ đã xong / đã gửi Head: gửi lại cũng là xong
-      try { caseAccess(da.case_id).requireEdit(p, EDIT_MESSAGE); ok.push(id); } catch (e: any) { hong.push({ id, loi: e?.message ?? 'Không xác nhận được.', ma: e?.status ?? 403 }); }
-      continue;
-    }
-    const { id: _bo, ...r } = rieng as any;
-    const coNguoiRieng = KHOA_NGUOI.some((k) => k in r);
-    const than: ThanXacNhanPa = {
-      description: typeof r.description === 'string' && r.description.trim() ? r.description : chung.description,
-      batDau: r.batDau ?? chung.batDau,
-      ...(r.soBuoi !== undefined ? { soBuoi: r.soBuoi } : chung.soBuoi !== undefined ? { soBuoi: chung.soBuoi } : {}),
-      ...(coNguoiRieng ? Object.fromEntries(KHOA_NGUOI.filter((k) => k in r).map((k) => [k, r[k]])) : nguoiChung && !hien.get(id)?.co_nguoi ? nguoiChung : {}),
-      ...(r.chon !== undefined ? { chon: r.chon, thayIds: r.thayIds, lyDo: r.lyDo } : {}),   // N331: chọn theo TỪNG HV
-    };
-    try { xacNhanPaQuyChe(p, id, than, { chiGhi: true }); ok.push(id); } catch (e: any) { hong.push({ id, loi: e?.message ?? 'Không xác nhận được.', ma: e?.status ?? 500 }); }
-  }
-  return { ok, loi: hong, chuaLam };
-}
-
 // ---------------------------------------------------------------- HOAN-TAC-XN: Hoàn tác Xác nhận PA · Xác nhận Case (luật N3)
 
 /**
  * Kiểm chung của các đường Hoàn tác xác nhận — gọi TRONG giao dịch. Chỉ người đã xác nhận lần gần nhất (`action`) → không thì 403 (kiểm trước); nhật ký MỚI
- * NHẤT của đối tượng phải là chính lần đó — có gì ghi sau (Sửa PA, Sửa Case, đã hoàn tác…) → 409; trong `HOAN_TAC_PA_MS` + 5 s (+ `themMs`) → không thì 409.
+ * NHẤT của đối tượng phải là chính lần đó — có gì ghi sau (Sửa PA, Sửa Case, đã hoàn tác…) → 409; trong `HOAN_TAC_PA_MS` + 5 s → không thì 409.
  */
-export function nhatKyXacNhan(p: Principal, entityType: string, id: number, action: string, buocTiep: 'Sửa PA nếu cần.' | 'Sửa Case nếu cần.', themMs = 0): { nk: any; truoc: any; sau: any } {
+export function nhatKyXacNhan(p: Principal, entityType: string, id: number, action: string, buocTiep: 'Sửa PA nếu cần.' | 'Sửa Case nếu cần.'): { nk: any; truoc: any; sau: any } {
   const nk = db().prepare('SELECT * FROM audit_logs WHERE entity_type = ? AND action = ? AND entity_id = ? ORDER BY id DESC LIMIT 1').get(entityType, action, id) as any;
   if (nk && nk.actor_user_id !== p.userId) throw loi(403, 'Chỉ người vừa xác nhận hoàn tác được. {buoc}', { buoc: buocTiep });
   const cuoi = db().prepare('SELECT id FROM audit_logs WHERE entity_type = ? AND entity_id = ? ORDER BY id DESC LIMIT 1').get(entityType, id) as any;
   if (!nk || cuoi?.id !== nk.id) throw loi(409, 'Không còn hoàn tác được — đã có thay đổi sau lần xác nhận. {buoc}', { buoc: buocTiep });
-  if (!duocHoanTacPa(nk.created_at, Date.now(), themMs)) throw loi(409, 'Đã quá thời gian hoàn tác. {buoc}', { buoc: buocTiep });
+  if (!duocHoanTacPa(nk.created_at, Date.now())) throw loi(409, 'Đã quá thời gian hoàn tác. {buoc}', { buoc: buocTiep });
   let truoc: any = null, sau: any = null;
   try { truoc = JSON.parse(nk.before_json ?? 'null'); sau = JSON.parse(nk.after_json ?? 'null'); } catch { /* nhật ký hỏng — chặn dưới */ }
   if (!truoc?.hoanTac) throw loi(409, 'Lần xác nhận này ghi trước khi có Hoàn tác. {buoc}', { buoc: buocTiep });
@@ -950,15 +895,15 @@ export function chanPaSauXacNhan(conn: any, nk: { id: number; created_at: string
  * HOÀN TÁC XÁC NHẬN PA (HOAN-TAC-XN, dải "✓ Đã xác nhận PA · Hoàn tác") — đảo `xacNhanPaQuyChe`: PA về đúng như trước (chờ xác nhận; mô tả, người,
  * số buổi, ngày, hạn cũ — `before.hoanTac`), bỏ bản lịch sử "sửa lúc xác nhận" + mốc Hành trình; Case đồng bộ lại → việc "Xác nhận PA" hiện lại cùng hạn
  * (hạn ở Case, không đổi), việc "Ghi kết quả" mất. Quyền như Xác nhận PA + chỉ người vừa xác nhận. Chặn (409): quá giờ · đã có kết quả · PA đổi sau đó ·
- * Case đã đóng. Nhật ký `case.preset.confirm_undo`. Trả Case (`chiGhi`: không trả).
+ * Case đã đóng. Nhật ký `case.preset.confirm_undo`. Trả Case.
  */
-export function hoanTacXacNhanPa(p: Principal, interventionId: number, o: { chiGhi?: boolean; themMs?: number } = {}) {
+export function hoanTacXacNhanPa(p: Principal, interventionId: number) {
   const conn = db();
   const iv = conn.prepare('SELECT * FROM case_interventions WHERE id = ?').get(interventionId) as any;
   if (!iv) throw notFound('Không tìm thấy phương án.');
   caseAccess(iv.case_id).requireEdit(p, EDIT_MESSAGE);
   return tx(() => {
-    const { nk, truoc, sau } = nhatKyXacNhan(p, 'case_intervention', interventionId, 'case.preset.confirm', 'Sửa PA nếu cần.', o.themMs);
+    const { nk, truoc, sau } = nhatKyXacNhan(p, 'case_intervention', interventionId, 'case.preset.confirm', 'Sửa PA nếu cần.');
     if ((conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(iv.case_id) as any)?.status === 'done') throw conflict('Case đã đóng — Mở lại Case trước.');
     if (conn.prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? LIMIT 1').get(interventionId)) throw conflict('PA đã có kết quả — không hoàn tác được; sửa kết quả nếu cần.');
     const chan = chanTraChonPa(conn, nk, sau);
@@ -970,7 +915,7 @@ export function hoanTacXacNhanPa(p: Principal, interventionId: number, o: { chiG
     dongBoTrangThaiCase(iv.case_id);
     writeAudit({ actorUserId: p.userId, action: 'case.preset.confirm_undo', entityType: 'case_intervention', entityId: interventionId,
       entityLabel: `Case ${iv.case_id} · ${iv.kind}`, before: sau, after: truoc.hoanTac });
-    return o.chiGhi ? null : caseDetail(p, iv.case_id);
+    return caseDetail(p, iv.case_id);
   });
 }
 
@@ -1000,25 +945,6 @@ export function traXacNhanNgam(p: Principal, interventionId: number): boolean {
   writeAudit({ actorUserId: p.userId, action: 'case.preset.confirm_undo', entityType: 'case_intervention', entityId: interventionId,
     entityLabel: `Case ${iv.case_id} · ${iv.kind}`, before: sau, after: truoc.hoanTac });
   return true;
-}
-
-/** Lô xác nhận chạy tới khi còn `DUNG_KHI_CON_MS` của lời gọi 10 s — PA đầu lô xác nhận sớm hơn lúc web hiện dải chừng ấy. */
-const LO_XAC_NHAN_MS = 10_000 - DUNG_KHI_CON_MS;
-/** HOÀN TÁC XÁC NHẬN PA CÙNG LÚC (dải sau `xacNhanPaNhieu`): `ids` = `ok` của lô; mỗi PA một giao dịch qua `hoanTacXacNhanPa` (N334: PA Giữ đã gửi Head → Rút thẻ), PA lỗi báo riêng kèm mã HTTP. */
-export function hoanTacXacNhanPaNhieu(p: Principal, body: unknown): { ok: number[]; loi: { id: unknown; loi: string; ma: number }[] } {
-  const ids = (body as { ids?: unknown } | null)?.ids;
-  if (!Array.isArray(ids) || !ids.length || ids.length > TRAN_XAC_NHAN_PA_LO) throw loi(400, 'Chọn từ 1 đến {n} PA để hoàn tác.', { n: TRAN_XAC_NHAN_PA_LO });
-  const ok: number[] = [];
-  const hong: { id: unknown; loi: string; ma: number }[] = [];
-  for (const id of new Set(ids)) {
-    if (!(Number.isInteger(id) && (id as number) > 0)) { hong.push({ id, loi: 'Mã PA không hợp lệ.', ma: 400 }); continue; }
-    try {
-      const the = db().prepare(`SELECT id FROM yeu_cau_duyet WHERE loai = 'giu_pa_gv' AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ? AND trang_thai = 'cho'`).get(id) as any;
-      if (the) rutYeuCau(p, the.id); else hoanTacXacNhanPa(p, id as number, { chiGhi: true, themMs: LO_XAC_NHAN_MS });
-      ok.push(id as number);
-    } catch (e: any) { hong.push({ id, loi: e?.message ?? 'Không hoàn tác được.', ma: e?.status ?? 500 }); }
-  }
-  return { ok, loi: hong };
 }
 
 /**

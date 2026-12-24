@@ -15,7 +15,7 @@ export const EN_N194 = {
   'Đã lưu sửa bình luận': 'Comment edit saved',
   'Đã xoá bình luận': 'Comment deleted',
   'Chưa tải được bình luận.': 'Could not load comments.',
-  'Chưa gửi được — chữ còn nguyên.': 'Not sent — your text is kept.',
+  'Chưa gửi được': 'Not sent',
   'Không lưu được — chữ còn nguyên.': 'Not saved — your text is kept.',
   'Chưa xoá được.': 'Could not delete.',
   'Bình luận trống — gõ nội dung rồi gửi.': 'Comment is empty — type something, then send.',

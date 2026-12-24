@@ -9,7 +9,7 @@ import { kyGhiKetQua, type DeadlineKind } from './display.ts';
 import { mucHan, soHanGio } from './hienThiNgay.ts';
 import { t } from '../i18n/index.ts';
 import { mondayOfDate } from './week.ts';
-import { KHOA_CHAM_SPEAKING, gopViecTheoLop, khoaDemCu, laChaSos, laCuaDong, laViecChamCheo, laViecLichMt, longViecConSos, soSanhDongViec, type ViecGopDuoc } from './gopViec.ts';
+import { KHOA_CHAM_SPEAKING, gopViecTheoLop, khoaDemCu, laChaSos, laCuaDong, laViecChamCheo, laViecLichMt, longViecConSos, soSanhDongViec, soSanhHanLop, type ViecGopDuoc } from './gopViec.ts';
 
 // ------------------------------------------------------------------ chương trình
 /* PR-Pb2-a (Q31-1, T60): chỉ còn hai khung, FT trước. Nút "Cả hai" đã bỏ — khối không theo kỹ năng gộp bằng `null`. */
@@ -299,6 +299,7 @@ const KHOANG_HAN = [
 /** Số tuần (thứ Hai → Chủ nhật) từ tuần chứa `moc` tới tuần chứa `ngay`; âm = trước. Nhận cả chuỗi có giờ. */
 export const cachTuan = (ngay: string, moc: string): number =>
   Math.round((Date.parse(mondayOfDate(ngay.slice(0, 10))) - Date.parse(mondayOfDate(moc.slice(0, 10)))) / (7 * 86_400_000));
+const thuTuMuc = (x: { group: string; key: string }) => MUC_CV.findIndex(([m]) => m === mucCuaViec(x));
 /** N337: chia dòng theo HẠN (cạnh `chiaMucTab` chia theo loại); trong khoảng theo `soSanhDongViec`. Hạn đã qua mà máy chủ không tính quá hạn → Hôm nay (không mất dòng). */
 export function chiaMucHan<T extends ViecGom & { key: string; urgency: string; due?: string | null }>(dong: readonly T[], homNay: string): MucTab<T>[] {
   const khoang = (x: T): string => {
@@ -308,8 +309,10 @@ export function chiaMucHan<T extends ViecGom & { key: string; urgency: string; d
     const n = cachTuan(x.due, homNay);
     return n === 0 ? 'han-tuan-nay' : n === 1 ? 'han-tuan-sau' : 'han-sau';
   };
+  /* Đợt 16 (N374): cùng hạn, cùng lớp thì cùng loại việc đứng liền nhau — "Việc tiếp ›" đi hết HV của một loại mới sang loại khác. */
+  const xep = (a: T, b: T) => soSanhHanLop(a, b) || ((a as { classCode?: string | null }).classCode ? thuTuMuc(a) - thuTuMuc(b) : 0) || soSanhDongViec(a, b);
   return KHOANG_HAN.map(([key, label]) => {
-    const items = dong.filter((x) => khoang(x) === key).sort(soSanhDongViec);
+    const items = dong.filter((x) => khoang(x) === key).sort(xep);
     return { key, label, items, quaHan: key === 'han-qua' ? items.length : 0 };
   }).filter((m) => m.items.length > 0);
 }

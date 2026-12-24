@@ -126,12 +126,6 @@ export async function runPrRaLuongTests(t: YThucTestKit) {
     } finally { if (kq?.ok?.length) hl.chay(P.mbManager, { viec: 'hoan-tac-tam-dung', studentIds: kq.ok }); }
   });
 
-  check('RA-LUONG-11 · Ý thức cả lớp: lưu được một phần → giữ nháp + còn "đã sửa" (đóng thì hỏi) — không mất chữ đang gõ của HV chưa lưu', () => {
-    const nguon = fsMod.readFileSync('web/src/modules/yThuc/LoYThucPanel.tsx', 'utf8') as string;
-    assert(/if \(coOk\) \{ if \(!coLoi\) xoaNhap\(\);/.test(nguon), 'xoá nháp cả khi còn HV chưa lưu');
-    assert(/daSua: \(!soOk \|\| soLoi > 0\)/.test(nguon), 'còn HV chưa lưu mà panel không coi là đã sửa');
-  });
-
   check('RA-LUONG-13 · Thêm học viên: bỏ dòng đã thêm theo dòng ĐÃ GỬI (đối tượng), không theo chỉ số lưới lúc trả về — sửa / dán đè trong lúc chờ không mất dòng', () => {
     const nguon = fsMod.readFileSync('web/src/modules/students/IntakePanel.tsx', 'utf8') as string;
     assert(/const gui = rows;/.test(nguon) && /rows: gui(\.map\(coSoMt\))?,/.test(nguon) && /rs\.filter\(\(x\) => !daThem\.has\(x\)\)/.test(nguon), 'commit chưa chụp dòng đã gửi');
