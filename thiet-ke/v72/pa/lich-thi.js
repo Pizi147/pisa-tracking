@@ -51,7 +51,7 @@
       KHUNG.doi(() => { const c = mo() || DL.lam.themCase(h.id, { ky, moTa: chu, ai: t }); DL.lam.themPa(c.id, { loai, han, ai: t }); }, `${h.ten}: thêm PA ${loai}`); o.xong?.(); }
     if (w) enter(w, luu);
   }
-  const NHAC_PA = 'xem lại PA trước ngày thi', daNhac = (h, ai, chu) => DL.lichSu.some((x) => x.hv === h.id && x.ngay === DL.NAY && x.viec.startsWith(`Nhắc ${DL.nguoi(ai).ten}:${chu ? ` ${chu}` : ''}`));   // xét cả người được nhắc và việc: một HV có thể đang chờ hai người, hai việc
+  const NHAC_PA = 'xem lại PA trước ngày thi', daNhac = DL.daNhac;   // nhật ký nhắc chung của nền
 
   /* ---------- vẽ ---------- */
   const paChu = (h, tt) => {
