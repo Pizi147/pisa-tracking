@@ -15,7 +15,7 @@ Cột Ghép: bản đề xuất ở mốc `ghep-1`, trừ chỗ ghi khác.
 | Lead TVV | – | – | – | – | 8·8·7·7·8 (ghep-2) |
 | GĐCN | – | – | – | – | 7·8·7·7·7 (ghep-3) |
 
-Lỗi còn mở: B có một P0 với Head, không nhắc được người giữ việc trễ nhất. Bốn lỗi của CX và GV bộ môn ở B đã sửa đúng ở `lop-b-5`. A có một P1 với GVCN: bấm "Case / PA" thì khung chọn bước mất. C không còn P1 mà tôi biết. Bản ghép: xem `nhap-vai-de-xuat.md`.
+Lỗi còn mở: B có một P0 với Head, không nhắc được người giữ việc trễ nhất. Bốn lỗi của CX và GV bộ môn ở B đã sửa đúng ở `lop-b-5`. A đã gộp chọn bước và Case / PA vào một khung, tôi bấm lại đúng (`ff6073ebf`); điểm 7 của GVCN là chấm trước bản này. C không còn P1 mà tôi biết. Bản ghép: xem `nhap-vai-de-xuat.md`.
 
 **Xếp hạng khi cùng một người mở cả bốn bản** (đáng tin hơn điểm rời ở trên):
 
