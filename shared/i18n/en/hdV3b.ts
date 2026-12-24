@@ -254,7 +254,7 @@ export const EN_HD_V3B = {
   'Trao đổi với PH về vi phạm (việc của TVV)': 'Log the parent call for an incident (counsellor’s task)',
   'Công việc › Ý thức & Phối hợp › Trao đổi với PH': 'Tasks › Conduct & SOS › Parent call',
   'HV chưa có TVV thì bạn giữ việc; chọn <b>Của GV</b> để thấy cả việc của TVV: mở <b>Công việc</b>, tab <b>Ý thức & Phối hợp</b>, mục <b>Trao đổi với PH</b>.': 'A student without a counsellor is yours; pick <b>Teachers’</b> to see the counsellors’ tasks too: open <b>Tasks</b>, tab <b>Conduct & SOS</b>, section <b>Parent call</b>.',
-  'Không cần báo: <b>Bỏ việc…</b> chọn lý do; <b>Khôi phục</b> được.': 'No need to call: <b>Drop task…</b> pick a reason; <b>Restore</b> works.',
+  'Không cần báo: <b>Bỏ việc…</b> ghi lý do; <b>Khôi phục</b> được.': 'No need to call: <b>Drop task…</b> type a reason; <b>Restore</b> works.',
   'Duyệt đang mở': 'Approval open',
   'Một thẻ chờ bạn quyết: duyệt, từ chối hoặc trả lời.': 'One card for you to decide: approve, decline or reply.',
   'Đọc thẻ (“Nếu duyệt: …”), bấm <b>Duyệt</b> (hoặc <b>Duyệt…</b> khi cần chọn thêm) hoặc <b>Từ chối…</b> kèm lý do.': 'Read the card (“If approved: …”), press <b>Approve</b> (or <b>Approve…</b> when more is needed) or <b>Decline…</b> with a reason.',

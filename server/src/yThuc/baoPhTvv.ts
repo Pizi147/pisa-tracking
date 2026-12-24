@@ -13,7 +13,7 @@ import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { DS_JSON, db, docNho, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import {
-  COORDINATION_REMOVE_REASON_LABEL, COORDINATION_USER_REMOVE_REASONS, KET_QUA_BAO_PH, PERMISSIONS,
+  COORDINATION_USER_REMOVE_REASONS, nhanLyDoBo, KET_QUA_BAO_PH, PERMISSIONS,
   GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, buocTvvViec, laMeetingCx, laViecTvvBaoPh, tenViec, quaHanBaoPh, VIOLATION_CATEGORY_LABEL, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc, nhanLoaiXuLy, nhomChuyenLopCua, reasonNeedsText, tachTenMoTa, tuanLich, nguonBaoPh, type KetQuaBaoPh,
   nhomViPham, kyNangViPham,
 } from '../../../shared/domain/index.ts';
@@ -82,8 +82,8 @@ const KHONG_THEO_PHOI_HOP: ReadonlySet<string> = new Set(['system_luu_tru', 'sys
 /** PHOI-HOP-V2: việc TVV sau Meeting CX đóng vì GVCN đưa Meeting về Cần xử lý / bỏ — xác nhận lại thì mở lại (`phoiHop.ts dongBoViecTvv`). */
 export const LY_DO_MEETING_MO_LAI = 'system_meeting_mo_lai';
 type LyDoHeThong = keyof typeof LY_DO_HE_THONG;
-const nhanLyDo = (code: string | null): string | null =>
-  code ? (LY_DO_HE_THONG as Record<string, string>)[code] ?? (COORDINATION_REMOVE_REASON_LABEL as Record<string, string>)[code] ?? code : null;
+const nhanLyDo = (code: string | null, chu?: string | null): string | null =>
+  code ? (LY_DO_HE_THONG as Record<string, string>)[code] ?? nhanLyDoBo(code, chu) : null;
 
 /** Tên bậc của việc — đọc từ lần xử lý (rà #516: loại đổi thì tên theo); lần xử lý đã xoá (rút) → tên lưu lúc sinh việc. YT-BAO-PH: việc báo lại → "{bậc} đã thu hồi".
  *  N159: việc Báo PH bổ sung (`vi_pham_them`) → "{bậc} bổ sung". */
@@ -802,7 +802,7 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     han, gio, quaHan: v.trang_thai === 'mo' && quaHanBaoPh(han, homNay, v.tra_lai_id, gio, gioNay()), trangThai: v.trang_thai, nhanTrangThai: v.trang_thai === 'mo' && v.tra_lai_id ? nhanChoSua(!!v.sua_gvcn) : nhanTrangThai,
     hanMacDinh, hanChon: v.han_chon ?? null, coTheSuaHan: (v.trang_thai === 'mo' || v.trang_thai === 'xong') && xl === 'con' && coTheSuaHan(p, v), lichSuHan: lichSuHan('bao_ph', id),
     xuLy: xl, nhanXuLy: xl === 'con' ? null : LY_DO_HE_THONG[`system_${xl}` as LyDoHeThong],
-    bo: v.trang_thai === 'bo' ? { lyDo: v.bo_ly_do, nhan: nhanLyDo(v.bo_ly_do), chu: v.bo_ly_do_chu ?? null, luc: v.bo_luc } : null,
+    bo: v.trang_thai === 'bo' ? { lyDo: v.bo_ly_do, nhan: nhanLyDo(v.bo_ly_do, v.bo_ly_do_chu), chu: v.bo_ly_do_chu ?? null, luc: v.bo_luc } : null,
     /* SĐT phụ huynh chỉ cho người làm việc (TVV / QL) — người chỉ xem trạng thái (GV) không cần. */
     lan, lienHe: ghi ? { ten: v.parent_name ?? null, quanHe: v.parent_relation ?? null, sdt: v.parent_phone ?? null } : { ten: null, quanHe: null, sdt: null },
     coTheGhi: xl === 'con' && ghi,   // RKC-3a: việc đã bỏ vẫn ghi được (ghi = mở lại theo kết quả)
@@ -1014,12 +1014,12 @@ export function ghiKetQuaBaoPh(p: Principal, v: { viecIds?: unknown; ketQua?: un
   return { ok: true, viec: o.traVe === false ? [] : ids.map((id) => xemViecBaoPh(p, id)) };
 }
 
-/** Kết thúc ngoại lệ (thao tác phụ): lý do bỏ sẵn có, "Khác" bắt chữ. Chỉ việc đang mở. */
+/** Kết thúc ngoại lệ (thao tác phụ): lý do gõ tay (`other`; mã chọn sẵn cũ vẫn nhận). Chỉ việc đang mở. */
 export function boViecBaoPh(p: Principal, id: number, v: { lyDo?: unknown; lyDoKhac?: unknown }): ViecBaoPhView {
   const lyDo = String(v.lyDo ?? '');
   if (!(COORDINATION_USER_REMOVE_REASONS as readonly string[]).includes(lyDo)) throw badRequest('Chọn lý do bỏ việc.');
   const chu = chuTuDo(v.lyDoKhac, 'Lý do', 2000);
-  if (reasonNeedsText(lyDo) && !chu) throw badRequest('Ghi rõ lý do "Khác".');
+  if (reasonNeedsText(lyDo) && !chu) throw badRequest('Lý do: Cần ghi rõ.');
   const x = loadViec(id);
   requireGhi(p, x);
   if (x.trang_thai !== 'mo') throw badRequest('Chỉ bỏ được việc đang mở.');
@@ -1035,7 +1035,7 @@ export function boViecBaoPh(p: Principal, id: number, v: { lyDo?: unknown; lyDoK
       nguonTheoViecTvv(p, x, 'bo', { lyDo, lyDoChu: reasonNeedsText(lyDo) ? chu : null });
     }
     luuGhiDao(db(), { loai: LOAI_BO, bang: 'viec_bao_ph', id, nguoi: p.userId, ghi: g });
-    baoTheoDoi('bao_ph', id, p.userId, { suKien: 'bo', tieuDe: tenBaoPh(veCua(x), x.full_name), chiTiet: nhanLyDo(lyDo), khoa: nowIso(), studentId: x.student_id });
+    baoTheoDoi('bao_ph', id, p.userId, { suKien: 'bo', tieuDe: tenBaoPh(veCua(x), x.full_name), chiTiet: nhanLyDo(lyDo, chu), khoa: nowIso(), studentId: x.student_id });
     writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_bo', entityType: 'discipline_measure', entityId: x.measure_id,
       entityLabel: `${x.student_code} · bỏ Trao đổi với PH · ${x.nhan}`, before: { trangThai: 'mo' }, after: { trangThai: 'bo', lyDo, chu } });
     dongBoViecChinh({ baoPh: [id] , boi: p.userId });   // S3 D1

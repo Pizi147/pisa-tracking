@@ -2,7 +2,7 @@
  * N170 (chủ SP 08/12 tối, PTA chốt) — "Đề nghị bỏ" việc Phối hợp SOS HỆ THỐNG sinh: thẻ Chờ duyệt `bo_phoi_hop` (mẫu "Đề nghị đổi hạn" N119 — `deNghiHan.ts`).
  * Tệp riêng (không trong `phoiHop.ts`) để `phoiHop` không nhập `duyet/yeuCau` — vòng nhập đó làm `metrics.ts` chạy trước khi `phoiHop` khởi tạo xong.
  */
-import { COORDINATION_REMOVE_REASON_LABEL, addDaysIso, hanDuyetMacDinh, hanPhanMeeting, hanPhoiHop, laMeetingCx, laViecTvvBaoPh, ngayTheoGioVN, type CoordinationRemoveReason } from '../../../shared/domain/index.ts';
+import { addDaysIso, hanDuyetMacDinh, hanPhanMeeting, hanPhoiHop, laMeetingCx, laViecTvvBaoPh, ngayTheoGioVN, nhanLyDoBo } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import type { Principal } from '../permissions.ts';
 import { db, tx } from '../db.ts';
@@ -21,10 +21,9 @@ export function deNghiBo(p: Principal, id: number, input: { reasonCode?: unknown
   const r = kiemDeNghi(p, id);
   if (boThang(p, r)) throw badRequest('Bạn bỏ thẳng được việc này — bấm Bỏ.');
   const { code, text } = kiemLyDoBo(input);
-  const nhan = COORDINATION_REMOVE_REASON_LABEL[code as CoordinationRemoveReason];
   tx(() => {
     const yc = taoYeuCau(db(), { loai: 'bo_phoi_hop', doiTuongLoai: DOI_TUONG_BO, doiTuongId: id, hocVienId: r.student_id, nguoiXin: p.userId,
-      lyDo: text ? `${nhan}: ${text}` : nhan, duLieu: { reasonCode: code, reasonText: text || null, ten: tieuDeViec(r), attemptId: r.attempt_id, ...dungHan(r) } });
+      lyDo: nhanLyDoBo(code, text) ?? code, duLieu: { reasonCode: code, reasonText: text || null, ten: tieuDeViec(r), attemptId: r.attempt_id, ...dungHan(r) } });
     if (yc === null) throw conflict('Việc này đã có đề nghị bỏ đang chờ Head duyệt.');
     writeAudit({ actorUserId: p.userId, action: 'request.create', entityType: 'yeu_cau_duyet', entityId: yc, entityLabel: `Đề nghị bỏ · ${tieuDeViec(r)}`,
       after: { viec: id, reasonCode: code, reasonText: text || null } });

@@ -10646,6 +10646,9 @@ await runPrDot25dTests({ check, assert, conn, TODAY, addDays } as any);
 /* Đợt 26 (N410): ghi vắng bằng dấu "-", một cách cho mọi lớp. */
 const { runDot26VangTests } = bocTep('dot26Vang', await import('./dot26Vang.tests.ts'));
 await runDot26VangTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 27 (N422, N432, N433, N434): gom sửa lỗi. */
+const { runPrDot27Tests } = bocTep('prDot27', await import('./prDot27.tests.ts'));
+await runPrDot27Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

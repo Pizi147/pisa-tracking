@@ -84,7 +84,7 @@ export const VIEC_TVV: ViecHd[] = [
     loiChinh: { man: 'cong-viec', chu: 'Công việc › Trao đổi với PH', duong: CV },
     loiTat: ['p-bao-ph'], cung: 'mở cùng panel.',
     buoc: ['Trong panel Trao đổi với PH về vi phạm, bấm <b>Sửa hạn</b> › chọn <b>Hạn mới</b> › <b>Lưu hạn</b>; <b>Về mặc định</b> được, không trần, không xin duyệt.',
-      'Không cần báo nữa: <b>Thao tác phụ</b> › <b>Bỏ việc…</b>, chọn lý do; <b>Hoàn tác</b> hoặc <b>Khôi phục</b> được.'],
+      'Không cần báo nữa: <b>Thao tác phụ</b> › <b>Bỏ việc…</b>, ghi lý do; <b>Hoàn tác</b> hoặc <b>Khôi phục</b> được.'],
     tuKhac: ['hạn', 'gia hạn', 'bỏ việc', 'deadline', 'extend'],
   },
   {
@@ -453,7 +453,7 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
     /* N317 ④ (chủ SP 21/12 "Giữ, sửa hướng dẫn"): việc báo kết quả lớp cũ không tự đóng khi HV lên lớp; nguồn bao_ph_tvv → TVV bỏ thẳng (không qua Đề nghị bỏ). */
     id: 'bao-ket-qua-lop-cu', ten: 'Việc báo kết quả của lớp cũ',
     may: ['HV chuyển lớp hay lên FT: việc Trao đổi với PH về kết quả Progress / Final của lớp cũ vẫn giữ tới khi bạn báo xong.', 'Dòng việc ghi mã lớp của bài, không phải lớp mới.'],
-    ban: 'Gọi PH, ghi <b>Kết quả</b>, bấm <b>Hoàn thành</b>; PH đã biết qua kênh khác: ghi vậy rồi <b>Hoàn thành</b>, hoặc <b>Thao tác phụ</b> › <b>Bỏ việc…</b>, chọn lý do.',
+    ban: 'Gọi PH, ghi <b>Kết quả</b>, bấm <b>Hoàn thành</b>; PH đã biết qua kênh khác: ghi vậy rồi <b>Hoàn thành</b>, hoặc <b>Thao tác phụ</b> › <b>Bỏ việc…</b>, ghi lý do.',
     tuKhac: ['lớp cũ', 'đã chuyển lớp', 'lên ft', 'việc cũ', 'kết quả final', 'báo final', 'báo progress'],
   },
 ];

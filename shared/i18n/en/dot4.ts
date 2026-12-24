@@ -45,6 +45,6 @@ export const EN_DOT4 = {
   'HV chuyển lớp hay lên FT: việc Trao đổi với PH về kết quả Progress / Final của lớp cũ vẫn giữ tới khi bạn báo xong.':
     'Student transfers or moves to FT: the parent call about the old class’s Progress / Final result stays until you finish it.',
   'Dòng việc ghi mã lớp của bài, không phải lớp mới.': 'The task row shows the class of the test, not the new class.',
-  'Gọi PH, ghi <b>Kết quả</b>, bấm <b>Hoàn thành</b>; PH đã biết qua kênh khác: ghi vậy rồi <b>Hoàn thành</b>, hoặc <b>Thao tác phụ</b> › <b>Bỏ việc…</b>, chọn lý do.':
-    'Call the parent, write the <b>Result</b>, click <b>Done</b>; parent already knows another way: write that, then <b>Done</b>, or <b>More actions</b> › <b>Drop task…</b>, pick a reason.',
+  'Gọi PH, ghi <b>Kết quả</b>, bấm <b>Hoàn thành</b>; PH đã biết qua kênh khác: ghi vậy rồi <b>Hoàn thành</b>, hoặc <b>Thao tác phụ</b> › <b>Bỏ việc…</b>, ghi lý do.':
+    'Call the parent, write the <b>Result</b>, click <b>Done</b>; parent already knows another way: write that, then <b>Done</b>, or <b>More actions</b> › <b>Drop task…</b>, type a reason.',
 } as const;
