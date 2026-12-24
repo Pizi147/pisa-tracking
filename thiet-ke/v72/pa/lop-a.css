@@ -27,9 +27,9 @@
 .lop-a-them { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 40px; padding: 0 20px 0 42px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 15px; cursor: pointer; border-radius: 0 0 12px 12px; }
 .lop-a-them:hover { background: var(--surface-2); color: var(--text); }
 .lop-a-on { display: flex; align-items: center; gap: 8px; padding: 8px 20px 14px; color: rgb(var(--ok-rgb)); }
-.lop-a-xong { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 8px 20px 4px; font-size: 15px; color: var(--text); }
+.lop-a-xong { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 4px 20px; background: var(--surface); font-size: 15px; color: var(--text); }
 .lop-a-xong > .bieu, .lop-a-xong > svg { color: rgb(var(--ok-rgb)); flex: none; }
-.lop-a > .lop-a-xong { margin: 0; }
+.lop-a > .lop-a-xong { padding: 4px 0; background: var(--bg); }
 
 /* Vùng làm ngay dưới dòng */
 .lop-a-lam { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; padding: 16px 20px 20px 42px; background: var(--surface-2); }
@@ -72,7 +72,7 @@
 .lop-a-odiem { width: 64px; text-align: center; }
 
 /* Nhịp lớp */
-.lop-a-nhip { padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; }
+.lop-a-nhip { position: sticky; top: 16px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; }
 .lop-a-nhip > .h2, .lop-a-nhip > .hang { margin-bottom: 6px; }
 .lop-a-h3 { margin: 12px 0 2px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
 .lop-a-ky, .lop-a-sl { display: grid; align-items: center; gap: 12px; min-height: 40px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 15px; text-align: left; }
@@ -101,7 +101,7 @@ button.lop-a-ky:hover, button.lop-a-sl:hover { background: var(--surface-2); }
 .lop-a-o1 input { width: 17px; height: 17px; accent-color: var(--accent); }
 .lop-a-khung { padding: 14px 20px 20px; background: var(--surface-2); display: flex; flex-direction: column; gap: 12px; white-space: normal; text-align: left; }
 .lop-a .bang tr.duoi > td { padding: 0; }
-.lop-a-khung .lop-a-xong { margin: 0; }
+.lop-a-khung .lop-a-xong { position: static; min-height: 0; padding: 0; background: none; }
 .lop-a-cuoi { margin-top: auto; justify-content: space-between; }
 .lop-a-lich tr.can > * { color: var(--text-dim); border-top: 1px solid var(--line); }
 .lop-a-ba { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .9fr); gap: 32px; }
@@ -187,3 +187,17 @@ button.lop-a-ky:hover, button.lop-a-sl:hover { background: var(--surface-2); }
 .lop-a-ods { display: block; font-size: 13px; font-weight: 600; color: rgb(var(--bad-rgb)); }
 .lop-a-ods.het { color: rgb(var(--ok-rgb)); }
 .lop-a-odiem ~ [data-lam="hoanO"] { margin: 0 -34px 0 4px; }
+.lop-a-od { flex-wrap: wrap; }
+.lop-a-od { position: relative; }
+.lop-a-od > .lop-a-loi { position: absolute; top: 100%; right: 0; white-space: nowrap; }
+.lop-a-od:has(.lop-a-loi) { margin-bottom: 20px; }
+td > .lop-a-loi { display: block; }
+.lop-a-odiem[aria-invalid] { border-color: rgb(var(--bad-rgb)); background: rgb(var(--bad-bg-rgb)); }
+.lop-a-dang, .lop-a-khung { scroll-margin-top: 48px; }
+.lop-a-tren.mot { grid-template-columns: minmax(0, 1fr); }
+.lop-a tr:has(.lop-a-tru) > th { padding-block: 8px; line-height: 1.35; vertical-align: baseline; }
+.lop-a-nhac > .phu { white-space: nowrap; }
+.lop-a-kem { padding: 10px 20px 0 42px; background: var(--surface-2); }
+.lop-a-kem > div { display: grid; grid-template-columns: minmax(0, 1fr) 150px 120px 230px; gap: 14px; align-items: center; min-height: 42px; border-bottom: 1px solid var(--line); }
+.lop-a-kem > .dang > :first-child { font-weight: 600; }
+.lop-a-kn { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
