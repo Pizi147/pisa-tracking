@@ -2,6 +2,8 @@
 
 Thử trên mốc `lop-a-2`. Lỗi cũ tôi cho máy bấm lại từng cái; vai mới là CX xếp lịch (Sonnet, cùng model với CX ở Lớp C).
 
+Cập nhật: hai P1 dưới đây đã sửa ở mốc `lop-a-3`, tôi bấm lại: có lọc "Chưa chốt ngày 5", "Chờ KQ 1"; mô tả Case là ô sửa được. "Thi trong 30 ngày" cũng đã xếp theo ngày thi.
+
 ## P0 và sáu P1 của bản 1
 | Lỗi | Kết quả bấm lại |
 |---|---|

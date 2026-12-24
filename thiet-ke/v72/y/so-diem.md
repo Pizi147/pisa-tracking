@@ -1,7 +1,7 @@
 # So điểm các phương án
 
 Người thử là máy đóng vai, không phải người dùng thật. Điểm 1–10 theo thứ tự: **việc nào trước · ít bấm · dễ đọc · sang em kế · tin số liệu**. Mỗi vai do một model chấm, nên chênh 1 điểm chưa nói lên gì; đọc cùng lỗi và số lần bấm.
-Bản này còn thiếu: bản ghép, HV & Lớp C bản 2, Lớp B với vai CX.
+Bản này còn thiếu: bản ghép, Lớp B với vai CX.
 
 ## Hồ sơ Lớp, theo vai
 | Vai | Hiện nay (màn tĩnh) | A bản 1 | B | C | Ghép |
@@ -12,19 +12,19 @@ Bản này còn thiếu: bản ghép, HV & Lớp C bản 2, Lớp B với vai CX
 | Head sáng thứ Hai | – | 8·8·7·6·7 | 8·8·7·9·6 | 8·9·7·7·6 | chưa thử |
 | CX xếp lịch | – | 8·8·8·7·8 (bản 2) | chưa thử | 7·8·6·7·7 (bản 2) | chưa thử |
 
-Lỗi còn mở: A bản 2 đã sửa đúng P0 và sáu P1 cũ, còn hai P1. B bản 1 không có P0, năm P1. C đã hết P0 và P1.
+Lỗi còn mở: A hết P0 và P1 từ bản 3. B bản 1 không có P0, năm P1. C đã hết P0 và P1.
 
 ## Học viên & Lớp, theo vai
 | Vai | A | B | C | Ghép | Chọn |
 |---|---|---|---|---|---|
 | Head | 6·7·6·7·5 | 9·8·8·7·6 | 8·8·8·7·5 | chưa thử | B |
 | GVCN | 7·7·7·8·6 | 6·8·8·8·6 | 7·8·8·7·6 | chưa thử | B |
-| Lead TVV | 8·8·8·8·6 | 6·7·7·6·7 | chưa thử | chưa thử | A |
+| Lead TVV | 8·8·8·8·6 | 6·7·7·6·7 | 8·9·7·7·5 (bản sửa) | chưa thử | A |
 | TVV mới | 7·6·5·–·5 | – | chưa thử | chưa thử | chỉ thử A |
 | TVV gọi 15 PH | – | – | 8·9·7·9·5 | chưa thử | chỉ thử C |
 | GĐCN (bản 2) | 7·7·6·7·5 | 8·7·7·8·5 | chưa thử | chưa thử | B |
 
-Cột "Chọn" chỉ so A với B; C do người khác thử riêng. C bản 1 còn hai P0, đang chờ bản sửa.
+Cột "Chọn" chỉ so A với B; C do người khác thử riêng. C đã sửa đúng hai P0 và sáu P1 của bản 1, còn bốn P1 mới của Lead TVV.
 
 ## Phân công GV (Head)
 | Cách 1 | Cách 2 | Chọn |
