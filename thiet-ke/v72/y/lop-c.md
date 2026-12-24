@@ -22,7 +22,7 @@ Một lưới cho mọi vai. Bên trái Học thuật, bên phải Phối hợp,
 | Yêu cầu | Chỗ |
 |---|---|
 | Biết làm gì trước và vì sao | Lưới xếp "Cần trước": lý do, số ngày, nút trong cùng một ô |
-| Ít thao tác hơn | Nút ở hàng; xong thì hàng đứng yên, hiện "✓ … · Hoàn tác"; TVV ghi xong mở HV kế |
+| Ít thao tác hơn | Nút ở hàng; xong thì hàng đứng yên, hiện "✓ … · Hoàn tác"; TVV ghi xong mở HV kế; GVCN đang mở một HV mà hết việc của mình cũng vậy. Dòng vừa lưu luôn còn thấy, không vừa màn thì báo ở dưới kèm Hoàn tác |
 | Cùng lớp, khác vai | Cột nở co theo vai, thông tin chung cùng vị trí |
 | Leader xem cả hai góc | Lọc Lệch nhịp; công tắc Học thuật / Kinh doanh / Cả hai |
 | Hai bên nói chuyện với nhau | Mở HV: "Hai bên theo tuần", GV bên trái, TVV bên phải, chỗ thiếu có khung gạch |
@@ -43,7 +43,7 @@ Bấm máy 25/12 bản 3 (`moc/lop-c-3`), đếm theo đầu `nhap-vai-hien-tran
 | 6a Tiến độ lớp / 6b một HV | 2 / 4 | 2 / 4 | | 13 Lớp đã kết thúc | 2 | 2, đường vào như nay |
 | 7a Báo cáo ba HV / 7b Đặt nhanh | 8 / 2 | 6 / 2 | | 14 Hồ sơ HV, quay lại | 2 | **3**, giữ hàng đang mở |
 
-Không nhanh hơn: 5a, 6a, 6b, 7b, 13. Luồng 14 thêm một bấm vì bấm tên là mở HV tại chỗ, từ đó mới sang hồ sơ. 8 không phải gõ vì máy ghi sẵn điều đã tích. Luồng 3 trước ghi 4 vì hộp thiếu Nguyên nhân và Nội dung PA mà web bắt buộc; nay đủ hai ô nên là 6.
+Không nhanh hơn: 5a, 6a, 6b, 7b, 13. Luồng 14 thêm một bấm vì bấm tên là mở HV tại chỗ, từ đó mới sang hồ sơ. 7b chỉ đặt mức như web, phần đó thành "Dở"; gõ nhận xét trong hộp thì mới xong. 8 không phải gõ vì máy ghi sẵn điều đã tích. Luồng 3 trước ghi 4 vì hộp thiếu Nguyên nhân và Nội dung PA mà web bắt buộc; nay đủ hai ô nên là 6.
 
 ## Đối chiếu mục 4
 
@@ -77,4 +77,4 @@ intent:philosopher lật ra câu "ai đang giữ" thay cho "HV yếu hay khoẻ"
 
 Người chấm độc lập (Fable), năm lần: 28, 30, 32, 33 rồi **35/40**, không P0, không P1; chấm trước hai vòng đi thử, chưa chấm lại. Đã sửa: lọc Lệch nhịp chỉ còn việc lệch, nút nhắc một kiểu ở mọi dòng và nút gộp; nền đỏ chỉ cho Overall và chỗ thiếu rất xa; SOS và Case một cột; "chưa có Case" gom một dòng (N409); GVCN thấy 10 HV ở 1440 × 900 (trước 6 đến 7); chữ "Chú giải"; điểm gõ sai thì con trỏ ở lại, báo ngay dưới ô. Không theo: đưa Đang chờ lên cạnh tên (mất ý hai mặt); bỏ bốn đường kỹ năng; gộp hai nút nhắc; đổi tên W1, W2 (giữ như web).
 **Bốn người đi thử, vòng 1**, năm P1 đã sửa: bấm sang ô khác hay Tab không mất con trỏ; "Chốt 7 HV" không gồm HV Xem lại, có tuần xem lại; "Chưa đạt" đếm theo điểm chung; SOS vừa có thì không ghi số ngày; GV bộ môn có lọc "Yếu S". Cũng sửa: báo xong cạnh nút vừa bấm, hoàn tác từng ô điểm, giờ thi và SĐT phụ huynh hiện ở hàng cần gọi và điền tại chỗ, bộ lọc còn thấy khi cuộn, lớp đã kết thúc bấm "3 Thiếu" để lọc. Chưa theo: thêm chuyên cần, Case, nhận xét vào bảng Cuối khoá (mở HV là thấy, thêm cột thì chật; chuyên cần thì mockup chưa có dữ liệu); bỏ hàng Cả lớp với TVV (một chỗ cho mọi vai); Hoàn tác của nút Nhắc nằm ở thanh dưới, để hàng không cao lên.
-**Vòng 2, thêm CX**: năm P1 cũ bấm lại đều đúng; hai P1 mới đã sửa: lớp đến có lịch, giờ, phòng, lớp cùng lịch đứng trước; mọi hộp mở từ hàng đều ghi tên HV và hàng đó sáng lên. Ngày thi mở thành một dải ngay dưới hàng, đẩy HV khác xuống, không che ai. Tab Trên lớp ở lớp FT tách W1, W2 (N263), lớp thường một W. P2 đã sửa: lọc "Chờ KQ"; chốt ngày xong thì hàng mờ, vẫn Hoàn tác được; lịch, phòng ở đầu trang; CX và Leader sửa lịch, phòng ngay trong Thông tin lớp; chốt một ngày cho nhiều HV; Shift+Tab về ô trước; CX không còn Overall, SOS, bảng điểm. Chưa làm: hồ sơ HV cho CX chỉ có bảng Mock Test, vì đó là trang của nền.
+**Vòng 2, thêm CX**: năm P1 cũ bấm lại đều đúng; hai P1 mới đã sửa: lớp đến có lịch, giờ, phòng, lớp cùng lịch đứng trước; mọi hộp mở từ hàng đều ghi tên HV và hàng đó sáng lên. Ngày thi mở thành một dải ngay dưới hàng, đẩy HV khác xuống, không che ai. Tab Trên lớp ở lớp FT tách W1, W2 (N263), lớp thường một W. P2 đã sửa: lọc "Chờ KQ"; chốt ngày xong thì hàng mờ, vẫn Hoàn tác được; lịch, phòng ở đầu trang; CX và Leader sửa lịch, phòng ngay trong Thông tin lớp; chốt một ngày cho nhiều HV; Shift+Tab về ô trước; CX không còn Overall, SOS, bảng điểm. Chưa làm: hồ sơ HV cho CX chỉ có bảng Mock Test, vì đó là trang của nền. **So bốn bản**: một P1 đã sửa: báo cáo PH chỉ có mức, chưa có chữ thì là "Dở", không tính xong (đúng web). Dữ liệu mẫu còn ghi chung W ở lớp FT thì đọc là W2.
