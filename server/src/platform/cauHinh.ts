@@ -158,7 +158,7 @@ const NGUONG = taoLoai<NguongThuong>({
 /* Nạp mô-đun này (routes, hàm định kỳ) = mọi hàm luật dùng chung đọc bản trong DB. */
 datNguonHan(HAN.ds);
 /** Hai mốc lên bản của hạn phần Meeting, MỘT câu cho cả hai (đường gọi nhiều đọc cả hai: `/my-work`, tuyến); lỗi đọc → không mốc, như `getConfig`. */
-const mocHan = (khoa: string): string => {
+export const mocHan = (khoa: string): string => {
   try {
     return nhoThamChieu('moc-han-meeting', () => new Map((db().prepare('SELECT key, value FROM demo_config WHERE key IN (?, ?)').all(KHOA_HAN_MEETING, KHOA_HAN_BPXL) as { key: string; value: string }[]).map((r) => [r.key, r.value]))).get(khoa) ?? '';
   } catch (e) {
