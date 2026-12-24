@@ -108,8 +108,8 @@ export function HopNhomViec({ neo, nhom: dau, dem = {}, branchId, onDong }: {
   /* Mục ẩn gom cuối; trong mỗi phần giữ thứ tự máy chủ. ▲▼ chỉ đổi chỗ trong cùng phạm vi (máy chủ) — mép phần tắt nút. */
   const hien = [...ds.filter((g) => !g.an), ...ds.filter((g) => g.an)];
   const dangDung = ds.filter((g) => !g.an).length;
-  const NUT = 'btn btn-sm min-h-[44px] sm:min-h-[30px]';
-  const VUONG = `${NUT} min-w-[44px] justify-center px-0 sm:w-[30px] sm:min-w-[30px]`;
+  const NUT = 'btn btn-sm justify-center min-h-[44px] sm:min-h-[30px]';
+  const VUONG = `${NUT} min-w-[44px] px-0 sm:w-[30px] sm:min-w-[30px]`;
   const oSua = (id: number | 'moi') => sua?.id === id && (
     <input ref={o} className="field h-[34px] min-h-0 py-1 text-sm" maxLength={60} value={sua.ten} aria-label={t('Tên hạng mục')} disabled={dang}
       onChange={(e) => setSua({ id, ten: e.target.value })}
@@ -151,7 +151,7 @@ export function HopNhomViec({ neo, nhom: dau, dem = {}, branchId, onDong }: {
                       onClick={() => void goi(patch(g.id, { doi: 1 }), { chu: t('Đã đổi thứ tự'), f: patch(g.id, { doi: -1 }) })}><MuiTen h="xuong" /></button>
                     {dangSua
                       ? <button type="button" className={NUT} disabled={dang} onClick={() => { setSua(null); setLoi(null); }}>{t('Huỷ đổi tên')}</button>
-                      : <button type="button" className={NUT} disabled={dang || !!sua} onClick={() => void goi(patch(g.id, { an: true }), { chu: t('Đã ẩn {ten}', { ten: g.ten }), f: patch(g.id, { an: false }) })}>{t('Ẩn')}</button>}
+                      : <button type="button" className={`${NUT} min-w-[50px]`} disabled={dang || !!sua} onClick={() => void goi(patch(g.id, { an: true }), { chu: t('Đã ẩn {ten}', { ten: g.ten }), f: patch(g.id, { an: false }) })}>{t('Ẩn')}</button>}
                   </span>
                 )}
               </div>

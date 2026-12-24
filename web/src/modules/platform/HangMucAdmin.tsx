@@ -14,6 +14,8 @@ import { dich, t } from '@shared/i18n/index.ts';
 type Nhap = { id: number | 'moi'; ten: string; cn: number | null; cu: string | null; loi?: string };
 
 const O = 'td h-[50px] !py-1.5 first:!pl-[18px] last:!pr-[18px]';
+/* Khung v69 canh số sang phải, sát cột nút; bảng chung của app căn giữa (`td.tabular-nums`). */
+const SO_PHAI = { textAlign: 'right' } as const;
 const NUT = 'btn btn-sm !h-7 px-2.5';
 const VUONG = `${NUT} w-7 justify-center !px-0`;
 
@@ -129,7 +131,7 @@ export function HangMucAdmin() {
             : <span className={`break-words ${g?.an ? 'font-medium' : 'font-semibold'}`}>{dich(m.ten)}</span>}
         </td>
         <td className={O}>{g?.tenCn ?? t('Mọi chi nhánh')}</td>
-        <td className={`${O} text-right tabular-nums`}>{dem && (dem[m.khoa] ?? 0)}</td>
+        <td className={`${O} !pr-0 tabular-nums`} style={SO_PHAI}>{dem && (dem[m.khoa] ?? 0)}</td>
         <td className={`${O} text-right`}>{g ? nutCua(g) : <span className="text-faint">{t('Có sẵn')}</span>}</td>
       </tr>
     );
@@ -150,8 +152,8 @@ export function HangMucAdmin() {
             ))}
           </div>
           <table className="w-full table-fixed border-collapse">
-            <colgroup><col /><col className="w-[180px]" /><col className="w-[112px]" /><col className="w-[164px]" /></colgroup>
-            <thead><tr>{[t('Tên'), t('Dùng ở'), t('Việc giao tay')].map((c, i) => <th key={c} scope="col" className={`th !static ${i === 0 ? '!pl-[18px]' : ''} ${i === 2 ? 'text-right' : ''}`}>{c}</th>)}
+            <colgroup><col /><col className="w-[160px] min-[1400px]:w-[192px]" /><col className="w-[108px]" /><col className="w-[186px]" /></colgroup>
+            <thead><tr>{[t('Tên'), t('Dùng ở'), t('Việc giao tay')].map((c, i) => <th key={c} scope="col" className={`th !static ${i === 0 ? '!pl-[18px]' : ''} ${i === 2 ? '!pr-0' : ''}`} style={i === 2 ? SO_PHAI : undefined}>{c}</th>)}
               <th scope="col" className="th !static"><span className="sr-only">{t('Thao tác')}</span></th></tr></thead>
             <tbody className="[&>tr:last-child>td]:border-b-0">
               {muc.slice(0, -1).map(dong)}
