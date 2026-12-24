@@ -171,3 +171,6 @@ button.lx-nhac { border: 0; background: none; padding: 6px 8px; border-radius: 8
 .lx-ct { padding: 12px 8px 4px; }
 .lx-ds-trai .dong[aria-selected="true"]:hover { background: var(--accent-soft); }
 .lx-sat { margin-left: -10px; } .lx-day .lx-sat { margin-left: -12px; }
+/* Hai kỹ năng cùng mở thì nút Lưu vẫn nằm trọn trong màn 1440 × 900. */
+.lx-ban:has(.lx-hai-cot) { padding-top: 14px; } .lx-ban:has(.lx-hai-cot) .lx-ban-dau { margin-bottom: 10px; }
+.lx-cot-viec .lx-form { gap: 9px; } .lx-cot-viec .lx-ky { row-gap: 6px; } .lx-cot-viec .lx-ky + .lx-ky { margin-top: 2px; } .lx-cot-viec .lx-buoc-ds .tich { min-height: 28px; } .lx-cot-viec .lx-kem { gap: 8px; padding-top: 9px; }

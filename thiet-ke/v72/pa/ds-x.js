@@ -111,7 +111,9 @@
       ${B.tabs(ds.map((x) => ({ ...x, di: `tab=${x.ma === md ? '' : x.ma}&hv=&lam=&loc=&loc2=&tim=&xem=&gv=&het=&nguoi=` })), tt.tab === 'nguoi' ? 'nguoi' : tab)}<div class="lx-than">${tab === 'lich-thi' ? '<div id="dxLt"></div>' : { 'hoc-vien': tabHv, lop: tabLop, nguoi: tabNguoi, 'phan-cong': tabPc }[tab](tt, q)}</div>
       ${tich.size ? `<div class="lx-loat" data-khu="hang-loat"><b class="so">${tich.size} HV</b>${B.nut(q.chuyen ? 'Chuyển lớp' : 'Đề xuất chuyển lớp', { co: 'vua', loai: 'chinh', lam: 'chuyenLoat' })}${q.chuyen ? B.nut('Tạm dừng / Kết thúc học', { co: 'vua', lam: 'dungLoat' }) : ''}${B.nut('Bỏ chọn', { co: 'vua', loai: 'tron', lam: 'boTich' })}</div>` : ''}</div>`;
     if (tt.lam) X.troChu(); X.dauHv();
-    if (tab === 'lich-thi') LICHTHI.ve(goc.querySelector('#dxLt'), tt);
+    if (tab === 'lich-thi') { const o = goc.querySelector('#dxLt'); LICHTHI.ve(o, tt);
+      /* Bấm "11 dưới Target" ở một tuần thì ra đúng 11 HV đó. */
+      o.addEventListener('click', (ev) => { if (!ev.target.closest('.lt-dai .do')) return; ev.stopPropagation(); K().di({ lt_tuan: ev.target.closest('[data-arg]').dataset.arg, lt_duoi: '1' }, { thay: true }); }); }
   }
   PA.them({ ma: 'ds-x', trang: 'ds', ten: 'Đề xuất', loi: 'Cùng danh sách và bàn làm việc với Hồ sơ Lớp, mở ra đúng việc của từng vai', lam, go: { ...X.go, timGv: (v) => document.querySelectorAll('.dx-gv .dong').forEach((b) => { b.hidden = !DL.khong(b.firstChild.textContent).includes(DL.khong(v)); }), tim: (v) => K().di({ tim: v }, { thay: true }) }, doiLuat: X.luat('L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7'), troGiup: X.troGiup, ve });
 })();
