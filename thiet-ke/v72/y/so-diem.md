@@ -1,7 +1,7 @@
 # So điểm các phương án
 
 Người thử là máy đóng vai, không phải người dùng thật. Điểm 1–10 theo thứ tự: **việc nào trước · ít bấm · dễ đọc · sang em kế · tin số liệu**. Mỗi vai do một model chấm, nên chênh 1 điểm chưa nói lên gì; đọc cùng lỗi và số lần bấm.
-Cột Ghép: bản đề xuất ở mốc `ghep-1`, trừ chỗ ghi khác. Còn thiếu: Lớp B chấm riêng với vai CX.
+Cột Ghép: bản đề xuất ở mốc `ghep-1`, trừ chỗ ghi khác.
 
 ## Hồ sơ Lớp, theo vai
 | Vai | Hiện nay (màn tĩnh) | A bản 1 | B | C | Ghép |
@@ -10,12 +10,12 @@ Cột Ghép: bản đề xuất ở mốc `ghep-1`, trừ chỗ ghi khác. Còn 
 | GV bộ môn Speaking | – | 5·5·6·5·4, hiểu nhầm bảng (bản 2 đã sửa) | 7·6·5·7·6 | 6·8·7·8·6 | 6·8·7·8·5 |
 | TVV gọi 15 PH | 4·7·6·3·6 | 9·9·7·9·4 | 8·8·8·9·7 | 7·7·6·8·7 | 7·6·8·7·5 |
 | Head sáng thứ Hai | – | 8·8·7·6·7 | 8·8·7·9·6 | 8·9·7·7·6 | 8·9·8·8·6 |
-| CX xếp lịch | – | 8·8·8·7·8 (bản 2) | chưa thử | 7·8·6·7·7 (bản 2) | 5·6·8·6·5 (ghep-2) |
+| CX xếp lịch | – | 8·8·8·7·8 (bản 2) | 7·6·7·4·6 (ghep-4) | 7·8·6·7·7 (bản 2) | 5·6·8·6·5 (ghep-2) |
 | TVV mới | – | – | – | – | 8·9·7·8·6 (ghep-3) |
 | Lead TVV | – | – | – | – | 8·8·7·7·8 (ghep-2) |
 | GĐCN | – | – | – | – | 7·8·7·7·7 (ghep-3) |
 
-Lỗi còn mở: không bản nào còn P0. Hồ sơ Lớp A, B, C không còn P1 mà tôi biết. Bản ghép còn 10 lỗi, xem `nhap-vai-de-xuat.md`.
+Lỗi còn mở: không bản nào còn P0. Hồ sơ Lớp A và C không còn P1 mà tôi biết. B còn hai với CX: ghi ngày thi không báo đã lưu, "HV tiếp" không tới em còn việc. Bản ghép: xem `nhap-vai-de-xuat.md`.
 
 **Xếp hạng khi cùng một người mở cả bốn bản** (đáng tin hơn điểm rời ở trên):
 
@@ -27,6 +27,15 @@ Lỗi còn mở: không bản nào còn P0. Hồ sơ Lớp A, B, C không còn P
 | GV bộ môn | A | B | Ghép | C |
 | CX (ghep-1) | C | A | B | Ghép |
 | CX (ghep-2) | C | A | Ghép | B |
+
+Xếp lại trên `ghep-4`, chỉ A, B và bản ghép, kèm năm điểm:
+
+| Vai | Nhất | Nhì | Ba |
+|---|---|---|---|
+| GVCN | A 9·8·8·8·9 | B 8·9·7·9·6 | Ghép 8·6·8·8·8 |
+| TVV | Ghép 8·9·8·6·7 | B 7·8·7·9·7 | A 8·8·6·5·8 |
+| GV bộ môn | A 7·8·8·7·8 | Ghép 8·6·7·9·7 | B 6·6·7·6·7 |
+| CX | A 8·9·7·9·8 | Ghép 7·7·9·8·7 | B 7·6·7·4·6 |
 
 ## Học viên & Lớp, theo vai
 | Vai | A | B | C | Ghép | Chọn |
