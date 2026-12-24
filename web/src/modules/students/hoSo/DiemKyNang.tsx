@@ -44,7 +44,8 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
   const sEx = useApi<SEx[]>(chonTrang === 'speaking' || cy.monDangKy?.every((k) => k === 'speaking') ? `/students/${studentId}/s-expert` : null, [studentId, chonTrang, cy.id]);
   const p = diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketThuc, sEx: sEx.data ?? [] });
   const { ratio, mon, nay, ds, moc, coOvr, tenKn, tu, den, dl, thiCua, luotCua, fmt, mucDat, o, daDo, chuyen } = p;
-  const kn = chonTrang === OVERALL && !coOvr ? ds[0]?.category ?? OVERALL : chonTrang;
+  /* N450: kỹ năng trang đưa vào không có trong lộ trình (bấm Case của môn không học) → về Overall / môn đầu, không vẽ môn không có. */
+  const kn = ds.some((r) => r.category === chonTrang) ? chonTrang : coOvr ? OVERALL : ds[0]?.category ?? OVERALL;
   const hang = kn === OVERALL ? null : ds.find((r) => r.category === kn) ?? null;
 
   /* Cùng đường với khối Bài trên lớp bên dưới (trang đã tải trước) — hai hook dùng chung một lời gọi. */

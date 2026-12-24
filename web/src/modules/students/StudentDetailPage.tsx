@@ -16,7 +16,7 @@ import { TenLoTrinh, type DongCacLoTrinh } from './CacLoTrinh.tsx';
 import { BangHanhTrinh, LopDaHoc } from './hoSo/BangHanhTrinh.tsx';
 import { CanChuY } from './hoSo/CanChuY.tsx';
 import { DiemKyNang } from './hoSo/DiemKyNang.tsx';
-import type { LoTrinhHs, LuotHs } from './hoSo/oDiem.tsx';
+import { rowsCuaLoTrinh, type LoTrinhHs, type LuotHs } from './hoSo/oDiem.tsx';
 import type { MoKhung } from './hoSo/KhungThiThat.tsx';
 import { DuongToiTarget } from './hoSo/DuongToiTarget.tsx';
 import { LoTrinhCu, type LtCu } from './hoSo/loTrinhCu.tsx';
@@ -296,7 +296,7 @@ export default function StudentDetailPage() {
    * Ô ĐIỂM ĐANG CHỌN (UI-HO-SO-HV, `10` mục 5): bấm ô ở đầu trang = đổi kỹ năng của Hành trình + Case & PA (về tab Học thuật nếu đang ở tab khác).
    * Chưa bấm: `?kn=` của liên kết, không thì kỹ năng có Case gấp nhất (`dauHoSo.o.hocThuat`), không thì Overall.
    */
-  const rowsFt = (skillRows ?? []).filter((r) => !r.tuLopTruoc);
+  const rowsFt = cy ? rowsCuaLoTrinh(skillRows ?? [], cy) : [];   // N450: không tự mở môn HV không đăng ký ở lộ trình này
   /* Mặc định (N373): GV mở đúng môn mình dạy ở lớp này; vai khác mở kỹ năng thiếu nhiều nhất. `?dot=` (mở đúng lần đo) → Overall. */
   const mucThieu = (r: SkillBoardRow) => (r.ratio ? (r.score != null && r.total ? r.score / r.total : 9) : r.gap ?? 9);
   const macDinh = rowsFt.find((r) => phanCong.some((x) => x.classId === data.currentClass?.id && !!x.skill && khopKn(x.skill, r.category as ChonKn)))

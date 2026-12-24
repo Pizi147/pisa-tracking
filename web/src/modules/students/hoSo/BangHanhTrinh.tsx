@@ -10,7 +10,7 @@ import { HopNeo } from '../../../ui/HopNeo.tsx';
 import { useToast } from '../../../ui/Toast.tsx';
 import { ErrorState, Skeleton } from '../../../ui/ui.tsx';
 import type { SkillBoardRow } from '../../cases/SkillBoard.tsx';
-import { ChiTietViPham } from '../../yThuc/ChiTietViPham.tsx';
+import { ChiTietViPham, conXuLyDuoc } from '../../yThuc/ChiTietViPham.tsx';
 import type { DongThoiGianYt, ViPhamV4, YThucHocVien } from '../../yThuc/kieu.ts';
 import { usePanelYThuc } from '../../yThuc/panelYThuc.tsx';
 import type { DongCacLoTrinh } from '../CacLoTrinh.tsx';
@@ -194,7 +194,8 @@ export function BangHanhTrinh({ hv, tenLt, cy, attempts, rows, lopQua, loTrinhs,
       {vpMo && (
         <HopNeo neo={{ current: vpMo.neo }} nhan={t('Chi tiết vi phạm')} onNgoai={() => setVpMo(null)}>
           <div className="grid gap-0.5"><b className="text-sm font-bold text-[color:var(--text)]">{vpMo.v.ten}</b><span className="text-xs text-dim">{[ngayNgan(vpMo.v.occurredOn), vpMo.v.reportedByName].filter(Boolean).join(' · ')}</span></div>
-          <ChiTietViPham violationId={vpMo.v.id} chiXem={yThuc?.chiXem} onSua={(v) => { setVpMo(null); moYt({ loai: 'sua', v, studentName: hv.ten }); }} onDaXoa={() => { setVpMo(null); onDoi(); }} onMoXuLy={(id) => { setVpMo(null); moYt({ loai: 'xem', id }); }} />
+          <ChiTietViPham violationId={vpMo.v.id} chiXem={yThuc?.chiXem} onSua={(v) => { setVpMo(null); moYt({ loai: 'sua', v, studentName: hv.ten }); }} onDaXoa={() => { setVpMo(null); onDoi(); }} onMoXuLy={(id) => { setVpMo(null); moYt({ loai: 'xem', id }); }}
+            onXuLy={yThuc?.canManage && conXuLyDuoc(yThuc.dongThoiGian, vpMo.v.id) ? () => { setVpMo(null); moYt({ loai: 'xu-ly', studentId: vpMo.v.studentId, tick: [vpMo.v.id] }); } : undefined} />
         </HopNeo>
       )}
     </section>
