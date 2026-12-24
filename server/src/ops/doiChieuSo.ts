@@ -13,6 +13,7 @@ import { quenNhoCauHinh } from '../platform/cauHinhCaseSos.ts';
 import { baoQuaHanViecTay, taoViecLap } from '../worklist/mgmttasks.ts';
 import { huyQuaHan30 } from '../fasttrack/absence.ts';
 import { dienMocQuyChe } from '../cases/sosAuto.ts';
+import { moBuocQuaHan } from '../yThuc/chonBuocSos.ts';
 import { nhacNhoDem } from '../yThuc/nhacNho.ts';
 import { tuyenQuaHanChiNhanh } from '../yThuc/tuyenQuaHan.ts';
 import { baoQuaHanToanHt, goQuaHanDaXong, quaHanChiNhanh } from '../worklist/quaHan.ts';
@@ -74,6 +75,8 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     ghiSoLuot(ids);
     /* N301: nhắc nhở chờ đủ 3 ngày → việc của TVV, TRƯỚC sổ (việc mới vào sổ cùng đêm). Lỗi không làm hỏng đối chiếu; đêm sau bắt lại. */
     try { nhacNhoDem(b.id, homNay); } catch (e) { console.error('[doi-chieu-so] nhắc nhở lỗi', b.id, e); }
+    /* N434 Q10: GVCN quá hạn chưa chọn bước Phối hợp SOS → máy mở đủ, TRƯỚC sổ (việc mới vào sổ cùng đêm). Lỗi không làm hỏng đối chiếu; đêm sau bắt lại. */
+    try { moBuocQuaHan(b.id, homNay); } catch (e) { console.error('[doi-chieu-so] mở bước SOS quá hạn lỗi', b.id, e); }
     ghiSoViecChiNhanh(b.id);
     /* Tuyến quá hạn PR-A (N125, spec 02/12 4.2): SAU sổ (trễ ghi trước) — trả lại im lặng quá mốc → máy rút / thu hồi; lần `huy` quá 3 ngày → Thùng rác.
        Lỗi không làm hỏng đối chiếu; đêm sau bắt lại. */

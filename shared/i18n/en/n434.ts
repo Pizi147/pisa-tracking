@@ -21,6 +21,10 @@ export const EN_N434 = {
   'Bước này chỉ xong khi bấm "Mở tuyến".': 'This step is only completed by pressing "Open route".',
   'Bước đã có người làm. Đề nghị bỏ từng bước nếu vẫn muốn bỏ.': 'Someone has already worked on a step. Request to drop steps one by one if you still want to.',
   'Bước thành "Đã bỏ" — GVCN Khôi phục được.': 'The step becomes "Dropped". The homeroom teacher can restore it.',
+  'Máy mở đủ bước': 'System opened all steps',
+  'Quá hạn chọn bước': 'Step choice overdue',
+  'Bỏ: {ds}': 'Dropped: {ds}',
   'Chọn bước phối hợp SOS, mở tuyến': 'SOS coordination steps chosen, route opened',
   'Hoàn tác mở tuyến SOS': 'SOS route opening undone',
+  'Máy mở đủ bước phối hợp SOS': 'System opened all SOS coordination steps',
 } satisfies Record<string, Dich>;

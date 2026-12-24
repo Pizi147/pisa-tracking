@@ -587,4 +587,83 @@ export async function runPrN434Tests(t: any) {
     goi(() => cb.moLaiBuoc(gv, buoc('talk_family').id)); coViecCon('talk_family', tin);
     assert(theCua(the.id).trang_thai === 'tu_dong' && dongChon().status === 'done', 'thẻ hết bước mà chưa đóng');
   }));
+
+  // ---------------------------------------------------------------- Việc 4: máy mở sau hạn
+  const { doiChieuSo } = await import('../ops/doiChieuSo.ts');
+  const dem = () => goi(() => cb.moBuocQuaHan(luot.cn, TODAY) as number);
+  /** SOS chốt `n` ngày trước, GVCN chưa chọn. */
+  const chuaChon = (n: number) => { lenSos(); luiNgay(n); return dongChon(); };
+  const mayMo = (id = luot.id) => all("SELECT * FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong = 'chon_buoc'", id);
+  /** Làm hỏng việc sinh bước của một lượt (null = mọi lượt). */
+  const chanLuot = (id: number | null) => conn.exec(`CREATE TEMP TRIGGER hong_n434 BEFORE INSERT ON sos_coordination_actions WHEN ${id === null ? '1' : `NEW.attempt_id = ${id}`} BEGIN SELECT RAISE(ABORT, 'hỏng thử'); END`);
+  const imLang = <T>(fn: () => T): { kq: T; loi: number } => { const cu = console.error; let loi = 0; console.error = () => { loi += 1; }; try { return { kq: fn(), loi }; } finally { console.error = cu; } };
+
+  check('N434-4a · hôm nay = hạn: chưa mở; quá hạn: máy mở đủ bước, việc con + tin, hạn từ hôm nay, lịch sử "Máy", GVCN đúng một tin; Meeting sát ngày thi vẫn bỏ sẵn', () => {
+    thu(() => {
+      boThiThat(); chuaChon(1);
+      const truoc = anhBang();
+      dem();
+      assert(anhBang() === truoc, `đúng ngày hạn mà máy đã mở:\n        ${khacNhau(truoc, anhBang())}`);
+      luiNgay(1);
+      const tin = mocTin();
+      dem();
+      const c = dongChon();
+      assert(c.status === 'done' && c.performed_by === null && c.performed_on === TODAY, `dòng chọn: ${JSON.stringify(c)}`);
+      assert(buocCua().length === KS.length && viecChinh() === 'mo' && theCho().length === 0, `bước: ${buocCua().map((x) => `${x.kind}:${x.status}`)}`);
+      for (const k of KS) coViecCon(k, tin);
+      const ls = mayMo(), cua = tinMoi(tin).filter((n) => n.user_id === luot.gvcn && /máy mở/i.test(n.title));
+      assert(ls.length === 1 && ls[0].boi === null && ls[0].cu === null && KS.every((k) => ls[0].moi.includes(d.tenViec(k))), `lịch sử: ${JSON.stringify(ls)}`);
+      assert(d.nhanHanhDongNhatKy('sos_coordination.may_mo').startsWith('Máy mở đủ bước') && get("SELECT COUNT(*) n FROM audit_logs WHERE action = 'sos_coordination.may_mo' AND actor_user_id IS NULL AND entity_id = ?", luot.id).n === 1, 'nhật ký thiếu "Máy mở đủ bước"');
+      assert(cua.length === 1 && cua[0].duong === `/cong-viec?viec=sos_cha:${luot.id}`, `tin GVCN: ${JSON.stringify(cua)}`);
+    });
+    thu(() => {
+      thiThatSau(10); chuaChon(2);
+      dem();
+      const b = buoc(MEETING);
+      assert(b.status === 'removed' && b.remove_reason_code === d.LY_DO_THI_GAN && KS.filter((k) => k !== MEETING).every((k) => buoc(k).status === 'pending') && mayMo()[0].cu.includes(d.tenViec(MEETING)), `Meeting sát ngày thi: ${JSON.stringify(b)}`);
+    });
+  });
+
+  check('N434-4b · chạy đêm hai lần: không trùng; tuyến GVCN đã mở (cả khi thẻ đang chờ) thì máy không đụng', () => {
+    thu(() => { boThiThat(); chuaChon(3); dem(); const sau = anhBang(); dem(); assert(anhBang() === sau && mayMo().length === 1, khacNhau(sau, anhBang())); });
+    thu(() => { choDuyet(); luiNgay(5); const sau = anhBang(); dem(); assert(anhBang() === sau, khacNhau(sau, anhBang())); });
+  });
+
+  check('N434-4c · lớp chưa có GVCN: máy vẫn mở đủ bước; chi nhánh khác không đụng', () => thu(() => {
+    boThiThat(); chuaChon(2);
+    conn.prepare("UPDATE teacher_assignments SET status = 'ended' WHERE class_id = ? AND is_core = 1").run(luot.lop);
+    const truoc = anhBang();
+    goi(() => cb.moBuocQuaHan(get('SELECT id FROM branches WHERE id != ? ORDER BY id', luot.cn).id, TODAY));
+    assert(anhBang() === truoc, 'chi nhánh khác mà mở');
+    dem();
+    assert(dongChon().status === 'done' && KS.every((k) => buoc(k).status === 'pending'), 'lớp chưa có GVCN: chưa mở');
+  }));
+
+  check('N434-4d · một lượt lỗi không chặn lượt khác, không chặn sổ việc; bước máy mở vào sổ ngay đêm đó', () => {
+    const khac = ung.find((a) => a.id !== luot.id && a.student_id !== luot.student_id && a.cn === luot.cn && (() => { const r = resultOf(a); return !!r.sosLevel && !r.kckDuoi && !kckCuaLuot(a); })());
+    assert(khac, 'seed: cần hai lượt SOS cùng chi nhánh');
+    thu(() => {
+      boThiThat(); chuaChon(3);
+      xoaViec(khac.id); dongBo(resultOf(khac).sosLevel, khac);
+      conn.prepare("UPDATE sos_coordination_actions SET created_at = strftime('%Y-%m-%dT%H:%M:%fZ', created_at, '-3 days') WHERE attempt_id = ?").run(khac.id);
+      chanLuot(luot.id);
+      const { loi } = imLang(dem);
+      assert(loi === 1 && dongChon().status === 'pending' && buocCua().length === 0, `lượt hỏng phải còn nguyên (log ${loi} lỗi)`);
+      assert(get("SELECT status FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'chon_buoc_sos'", khac.id).status === 'done', 'lượt lành bị chặn theo');
+    });
+    const so = () => all("SELECT khoa FROM nghia_vu WHERE loai = 'viec' AND chi_nhanh = ? AND khong_tinh IS NULL AND xong_luc IS NULL", luot.cn).map((r) => r.khoa as string);
+    const demDu = () => goi(() => doiChieuSo(TODAY, [luot.cn], false));
+    thu(() => {
+      boThiThat(); chuaChon(3); conn.prepare("DELETE FROM nghia_vu WHERE loai = 'viec' AND chi_nhanh = ?").run(luot.cn);
+      demDu();
+      const ds = so(), phan = all('SELECT id FROM meeting_phan WHERE phoi_hop_id = ?', buoc(MEETING).id);
+      assert(phan.length === 2 && phan.every((x) => ds.some((k) => k.startsWith('viec:meeting_') && k.endsWith(`:${x.id}`))), `việc Meeting chưa vào sổ: ${ds.filter((k) => k.includes('meeting')).slice(0, 6)}`);
+    });
+    thu(() => {
+      boThiThat(); chuaChon(3); conn.prepare("DELETE FROM nghia_vu WHERE loai = 'viec' AND chi_nhanh = ?").run(luot.cn);
+      chanLuot(null);
+      imLang(demDu);
+      assert(dongChon().status === 'pending' && so().length > 0, 'lỗi mở bước làm hỏng sổ việc');
+    });
+  });
 }

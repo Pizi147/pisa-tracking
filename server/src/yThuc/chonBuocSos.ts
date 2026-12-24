@@ -3,23 +3,23 @@
  * trừ khi người mở bỏ thẳng được (Head / QT) hoặc máy bỏ sẵn vì thi thật gần.
  * Tệp riêng (như `deNghiBo.ts`) để `phoiHop` không nhập `duyet/yeuCau`.
  */
-import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_RUT, LY_DO_THI_GAN, TRAN_CHU_DAI, laChonBuoc, laMeetingCx, laViecTvvBaoPh, sosCoordinationFor, tenViec } from '../../../shared/domain/index.ts';
+import { KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, LY_DO_RUT, LY_DO_THI_GAN, TRAN_CHU_DAI, hanPhoiHop, laChonBuoc, laMeetingCx, laViecTvvBaoPh, sosCoordinationFor, tenViec } from '../../../shared/domain/index.ts';
 import { chayHenNgay, db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import type { DongDao, YeuCauRow } from '../duyet/loaiYeuCau.ts';
 import { chotYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
 import { resultOf, routeCuaLuot } from '../fasttrack/attempts.ts';
 import type { Principal } from '../permissions.ts';
-import { writeAudit } from '../platform/audit.ts';
+import { notifyLo, writeAudit } from '../platform/audit.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { trongBoNho } from '../platform/nguCanhRequest.ts';
 import { badRequest, conflict, loi, notFound, nowIso } from '../util.ts';
 import { baoHopMoi, chonNguoiLuat, nguoiMeeting } from '../worklist/giaoViec.ts';
 import { gvcnCuaEm } from './access.ts';
-import { dongBoViecTvvLuot, nguoiGiuBaoPh } from './baoPhTvv.ts';
+import { CHI_NHANH_EM, dongBoViecTvvLuot, nguoiGiuBaoPh } from './baoPhTvv.ts';
 import { DOI_TUONG_BO, LOAI_BO_PHOI_HOP, boThang, boThiGan, cacDong, chuBuocXinBo, daChonBuoc, dongBoViecTvv, goBuocKhoiThe, hoiDong, kiemPhamVi, loadAction, moLaiCoordination, requireLam, sinhBuoc,
   viewOf, type BuocBo, type BuocXinBo, type CoordinationAction } from './phoiHop.ts';
-import { KHOA_XONG_SOS, goTinTuXongSos } from './sosCha.ts';
+import { KHOA_XONG_SOS, chaCuaLuot, goTinTuXongSos } from './sosCha.ts';
 
 const LOAI = 'chon_buoc_sos';
 const HOAN_TAC_GIAY = 60;
@@ -135,6 +135,35 @@ export function moTuyen(p: Principal, id: number, body: { updatedAt?: unknown; b
       after: { chay: kinds.filter((k) => !bo.has(k)), bo: [...bo].map(([kind, b]) => ({ kind, code: b.code, text: b.text })) } });
   });
   return { id, attemptId: a.id, choDuyet: cho.length > 0, hoanTacGiay: HOAN_TAC_GIAY };
+}
+
+/**
+ * Q10 — hàm đêm, MỘT chi nhánh (`doiChieuSo`): việc chọn quá hạn (hôm nay > hạn) mà GVCN chưa chọn → máy mở đủ bước như GVCN bấm lúc này (Meeting sát ngày thi vẫn bỏ
+ * sẵn), không thẻ, người phụ trách việc chính một tin. Mỗi lượt một giao dịch: lượt lỗi chỉ ghi log, đêm sau thử lại. Trả số lượt đã mở.
+ */
+export function moBuocQuaHan(branchId: number, homNay: string): number {
+  const ds = db().prepare(`SELECT c.* FROM sos_coordination_actions c JOIN students s ON s.id = c.student_id
+      WHERE c.kind = '${KIND_CHON_BUOC}' AND c.status = 'pending' AND ${CHI_NHANH_EM} = ?
+        AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions b WHERE b.attempt_id = c.attempt_id AND b.preset = 1 AND b.kind != c.kind)`).all(branchId) as any[];
+  let n = 0;
+  for (const r of ds.filter((x) => (hanPhoiHop(x.kind, x.created_at, x.han_chon) ?? homNay) < homNay)) {
+    try {
+      tx(() => {
+        const { a, muc, kinds, thiGan } = bangCuaLuot(r), luc = nowIso();
+        if (!kinds.length) return;
+        const ten = (ks: readonly string[]) => ks.map((k) => tenViec(k, r.pb_moc ?? null)).join(' · ') || null, chayKind = kinds.filter((k) => !thiGan.has(k));
+        baoMeeting(sinhBuoc(a, muc, { bo: thiGan }), r.student_id);
+        db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES ('sos', ?, 'chon_buoc', ?, ?, NULL, ?)`).run(a.id, ten([...thiGan.keys()]), ten(chayKind), luc);
+        db().prepare(`UPDATE sos_coordination_actions SET status = 'done', performed_on = ?, performed_by = NULL, updated_at = ? WHERE id = ?`).run(homNay, luc, r.id);
+        writeAudit({ actorUserId: null, action: 'sos_coordination.may_mo', entityType: 'assessment_attempt', entityId: a.id, entityLabel: `MT${a.attempt_no} · Chọn bước phối hợp`, after: { chay: chayKind, bo: [...thiGan.keys()] } });
+        const c = chaCuaLuot([a.id], undefined, { boMoTa: true }).get(a.id);
+        if (c?.phuTrach) notifyLo([{ nhom: 'biet', userId: c.phuTrach.id, kind: 'giao_viec', title: `Máy mở đủ bước · ${c.ten}`, body: 'Quá hạn chọn bước', entityType: 'student', entityId: c.studentId,
+          dedupKey: `gv:sos:${a.id}:may_mo:${luc}`, duong: `/cong-viec?viec=sos_cha:${a.id}` }]);
+        n += 1;
+      });
+    } catch (e) { console.error('[mo-buoc-sos] lượt lỗi', r.attempt_id, e); }
+  }
+  return n;
 }
 
 /**

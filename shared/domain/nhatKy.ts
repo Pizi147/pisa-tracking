@@ -103,7 +103,7 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'signal.raised': 'Có Case chờ xác nhận nguyên nhân', 'signal.withdrawn': 'Rút Case chờ xác nhận nguyên nhân', 'signal.withdrawn_batch': 'Rút Case chờ xác nhận nguyên nhân hàng loạt',
   'sos_coordination.add': 'Thêm việc phối hợp SOS', 'sos_coordination.confirm': 'Xác nhận việc phối hợp SOS',
   'sos_coordination.remove': 'Bỏ việc phối hợp SOS', 'sos_coordination.reopen': 'Đưa lại / khôi phục việc phối hợp', 'sos_coordination.sync': 'Cập nhật việc phối hợp SOS',
-  'sos_coordination.mo_tuyen': 'Chọn bước phối hợp SOS, mở tuyến', 'sos_coordination.mo_tuyen_hoan_tac': 'Hoàn tác mở tuyến SOS',
+  'sos_coordination.mo_tuyen': 'Chọn bước phối hợp SOS, mở tuyến', 'sos_coordination.may_mo': 'Máy mở đủ bước phối hợp SOS', 'sos_coordination.mo_tuyen_hoan_tac': 'Hoàn tác mở tuyến SOS',
   'sos_coordination.huy_quyet_dinh_bo': 'Huỷ quyết định bỏ bước phối hợp SOS',   // PR-10 B1-10
   'sos_coordination.hoan_tac_mo_lai': 'Hoàn tác mở lại việc phối hợp SOS',   // PR-68: về "theo việc chính"
   'student.archive': 'Lưu trữ học viên', 'student.create': 'Thêm học viên', 'student.bulk_add': 'Thêm học viên hàng loạt', 'student.delete': 'Xoá học viên',
