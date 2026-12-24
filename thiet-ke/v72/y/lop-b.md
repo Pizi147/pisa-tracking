@@ -54,7 +54,7 @@ Số B do kịch bản tự bấm đếm, không tính ô gõ chữ.
 | Việc cần làm theo loại | **gộp** vào danh sách HV, mỗi HV một lý do |
 | + Task | **giữ**, ở đầu trang: Case, Vi phạm / Nhắc nhở, Tình hình học tập (TVV: Hỏi tình hình); đang mở HV nào thì ghi luôn cho HV đó |
 | Mở rộng dưới dòng, Kết quả đầu ra, Điểm Test của lớp | **gộp** vào khung HV, Tổng kết, tab Học viên |
-| Tiến độ theo tuần, Ý thức, Phân tích, Báo cáo PH | mỗi thứ một tab |
+| Tiến độ theo tuần, Ý thức, Phân tích, Báo cáo PH | mỗi thứ một tab; Tiến độ lớp FT tách W1, W2 theo GV từng cột, lớp thường một W |
 | Thông tin lớp, sửa thông tin HV; Cuối khoá, Tổng kết | tab Thông tin (TVV, Leader, CX); tab riêng, chốt nhiều HV, nháp, huỷ chốt |
 | Tạm dừng, Quay lại học, Kết thúc học, chuyển, đề xuất chuyển, KQ thi, Không thi, Lộ trình FT, Đề xuất sửa, Xoá HV | ⋯ của HV; Chọn nhiều |
 | Thêm HV, Khôi phục HV, Xuất Excel, Lịch sử, Kết thúc / Mở lại / Xoá lớp | ⋯ của lớp, theo quyền từng vai |
