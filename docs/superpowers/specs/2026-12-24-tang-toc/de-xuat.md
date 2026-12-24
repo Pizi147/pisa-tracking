@@ -1,6 +1,6 @@
 # Làm nhanh hơn, bớt việc cho chủ SP (N439)
 
-Bản đề xuất, 24/12/2026 tối. Chưa đổi luật cứng nào; chủ SP chọn xong mới sửa `CLAUDE.md`, sổ tay và viết kế hoạch code.
+Bản đề xuất, 24/12/2026 tối. **Chủ SP chọn theo khuyến nghị 24/12 (N441):** luật đã đổi trong `CLAUDE.md` và sổ tay (E1, E2, F18, F22); việc code ở `ke-hoach.md` cùng thư mục.
 
 ## Số đo
 

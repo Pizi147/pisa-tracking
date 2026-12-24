@@ -1,6 +1,6 @@
 # Ảnh đại diện và khối đầu việc (N438)
 
-Khung: `thiet-ke/v71/avatar.html`. **Chờ chủ SP duyệt.** Duyệt xong mới viết kế hoạch code và giao; code đụng `KhoiGiaoViec.tsx` nên làm sau khi N434 vào main.
+Khung: `thiet-ke/v71/avatar.html`. **Chủ SP DUYỆT 24/12 (N441).** Kế hoạch code: `ke-hoach.md`. Code đụng `KhoiGiaoViec.tsx` nên làm sau khi N434 vào main.
 
 ## Vì sao trông lôm côm
 
