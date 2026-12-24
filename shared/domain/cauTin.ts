@@ -81,10 +81,10 @@ const DAU: Record<LoaiTinChuong, [BieuTuongTin, MauTin]> = {
 };
 
 /** Đoạn đầu tiêu đề chỉ nói lại loại tin (câu đã nói) → bỏ. Đoạn lạ thì giữ, thà thừa chữ còn hơn mất. */
-const DAU_BO = new RegExp(`^(?:${['Việc mới', 'Đến lượt bạn', 'Mọi việc con đã xong', 'Đề nghị hạn mới', 'Quá hạn', 'Khẩn cấp', 'Sắp tới giờ hạn', 'Có kết quả', 'Xong', 'Dừng hẳn', 'Đã bỏ việc', 'Đổi người phụ trách',
+const DAU_BO = new RegExp(`^(?:${['Việc mới', 'Đến lượt bạn', 'Mọi việc con đã xong', 'Đề nghị hạn mới', 'Quá hạn', 'Khẩn cấp', 'Sắp tới giờ hạn', 'Có kết quả', 'Xong', 'Dừng hẳn', 'Đã bỏ việc', 'Đổi người phụ trách', 'Đã hoàn tác giao việc', 'Việc về lại bạn',
   'Vi phạm mới', 'Nhắc nhở mới', 'Yêu cầu xử lý', 'Cần xử lý', 'Không xử lý vi phạm', 'Vi phạm bị trả lại', 'Lần xử lý bị trả lại', 'Cần làm lại bàn giao', 'HV mới', 'Nhận xét Speaking chấm chéo', 'TVV hỏi tình hình học tập',
   'GVCN đã trả lời tình hình học tập', 'GV đã sửa', 'GV đã trả lời', 'GV đã xoá vi phạm', 'GVCN đã thu hồi', 'TVV đã rút yêu cầu', 'Gửi lại, không sửa',
-  '.+ (?:trả lời bình luận|bình luận|nhắc bạn trong bình luận|đã thả cảm xúc|đã sửa kết quả|đã bỏ hoàn thành|đã xong)'].join('|')})$`);
+  '.+ (?:trả lời bình luận|bình luận|nhắc bạn trong bình luận|đã thả cảm xúc|đã sửa kết quả|đã bỏ hoàn thành|đã xong|đã xoá việc)'].join('|')})$`);
 const DOAN_HAN = /^(?:hạn|trước|ghi nhận hoặc xử lý trước) (?:\d{2}:\d{2} )?(?:T\d |CN )?\d{2}\/\d{2}/;
 
 type Tach = { dau: string; viec: string; hv: string | null; ghi: string | null };
@@ -266,6 +266,11 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
       const m = /^(.+?) (đã .+)$/.exec(x.dau);
       return m && / · /.test(n.title) ? ra(`**${ai ?? m[1]}** ${dich(m[2])}`, null, mau_(viecHv)) : nguyenChu();
     }
+  }
+  if (d.loai === 'doi_nguoi' && !nhieu && x.dau === 'Đã hoàn tác giao việc') return biet(`**${t('Đã hoàn tác giao việc')}**`, [], { viec: dich(viecHv) });
+  if (d.loai === 'dung' && d.ds.every((m) => / đã xoá việc · /.test(m.title ?? ''))) {
+    if (nhieu) return biet(t('**{n} việc** đã xoá', { n: d.ds.length }));
+    return ra(t('**{x}** đã xoá việc', { x: ai ?? x.dau.replace(/ đã xoá việc$/, '') }), viecHv, mau_(n.lop));
   }
   const cauViec = CAU_VIEC[d.loai];
   if (cauViec) {

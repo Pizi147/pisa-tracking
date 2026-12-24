@@ -1,0 +1,101 @@
+/**
+ * PHÉP KIỂM ĐỢT 25c (docs/superpowers/specs/2026-12-24-dot-25-sua-cuoi/ke-hoach.md, "Phần 25c"): c1–c3 tin khi việc bị rút lại · c4 giờ hạn · c5 tin giao bài chấm, Báo cáo PH.
+ * Tên trong ca là tên giả.
+ */
+export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string }) {
+  const { check, assert, conn, P, TODAY, addDays } = t;
+  console.log('\nĐỢT 25c — Công việc, chuông, tài khoản');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const week: any = await import('../platform/week.ts');
+  const tb: any = await import('../platform/thongBao.ts');
+  const ghiDe: any = await import('../worklist/ghiDe.ts');
+  const mg: any = await import('../worklist/mgmttasks.ts');
+  const mw: any = await import('../worklist/mywork.ts');
+  const { headCua } = await import('../worklist/nguoiNhan.ts');
+  const { gopTin, cauDong, duongThongBao }: any = await import('../../../shared/domain/index.ts');
+  const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const chay = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const p = (u: number) => { xoaNho(); return loadPrincipal(u); };
+  const NOW = new Date().toISOString();
+  const MB = get(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+  const [A, B, C] = all(`SELECT DISTINCT ur.user_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+     WHERE r.key = 'teacher' AND ur.status = 'active' AND ur.branch_id = ? AND u.status = 'active' AND u.deleted_at IS NULL ORDER BY ur.user_id LIMIT 3`, MB).map((r) => r.user_id as number);
+  const HEAD = headCua(MB)!;
+  const doc = (u: number, khoa: string) => chay('UPDATE notifications SET read_at = ? WHERE user_id = ? AND dedup_key GLOB ?', NOW, u, khoa);
+  const tinCua = (khoa: string) => all('SELECT user_id AS u, title, read_at AS r FROM notifications WHERE dedup_key GLOB ? ORDER BY id', khoa).map((n) => `${n.u}: ${n.title}${n.r ? ' [đã đọc]' : ''}`);
+  const nhu = (a: unknown, b: unknown, cho: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${cho}:\n      được ${JSON.stringify(a)}\n      mong ${JSON.stringify(b)}`);
+  /** Dòng chuông như trên màn: "**đậm** thường | việc | mẩu · mẩu(màu)". */
+  const chuDong = (ds: any[], nay = TODAY, gio = '09:35') => {
+    const d = gopTin(ds, true); assert(d.length === 1, `phải ra một dòng, được ${d.length}`);
+    const c = cauDong(d[0], nay, gio);
+    return [c.dau.map((x: any) => (x.dam ? `**${x.chu}**` : x.chu)).join(''), c.viec ?? '', c.duoi.map((x: any) => x.chu + (x.mau ? `(${x.mau})` : '')).join(' · ')].join(' | ').replace(/( \| )+$/, '');
+  };
+  let so = 0;
+  const tin = (o: Record<string, unknown>): any => ({
+    id: ++so, kind: 'giao_viec', title: '', body: null, dedup_key: `k:${so}`, duong: null, entity_type: null, entity_id: null, created_at: '2026-12-24T02:00:00.000Z', read_at: null, danh_dau: 0,
+    student_id: null, ten_hv: null, lop: null, han: null, loai: 'khac', cua_ban: 0, gop: null, boi: null, ten_boi: null, hv: null, ...o,
+  });
+  const tinMan = (u: number, khoa: string) => { xoaNho(); return (tb.thongBaoCua(u) as any[]).filter((n) => String(n.dedup_key).startsWith(khoa)); };
+
+  /* ------------------------------------------------------------------ c1 việc tính lúc đọc */
+  const lop = (code: string) => {
+    const DAU = week.mondayOf(addDays(TODAY, -70));
+    const id = intake.createClass(P.admin, { code, branchId: MB, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: DAU, startPeriodId: week.ensurePeriod(DAU).id }).id as number;
+    chay(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,NULL,1,?,'active',?)`, A, id, DAU, NOW);
+    return id;
+  };
+  const doiKhoa = (loai: string, khoa: string, tu: number | null, sang: number | null, hoanTac = false) => ghiDe.doiGhiDe(p(HEAD), loai, { khoa, userId: sang, phuTrachCu: tu, ...(hoanTac ? { hoanTac } : {}) });
+  const khoaTin = (khoa: string) => `ghi-de:${get('SELECT id FROM viec_khoa WHERE khoa = ?', khoa).id}:*`;
+
+  check('D25c-1a · c1: B đọc tin giao rồi bị Hoàn tác → "Đã hoàn tác giao việc · {việc}"; người trước đã đọc → "Việc về lại bạn"; Về mặc định bằng tay giữ câu cũ', thu(() => {
+    const khoa = `khai_bac:${lop('MB D25C-K')}`, ten = 'Xác nhận cấp bậc vi phạm · MB D25C-K';
+    doiKhoa('khai_bac', khoa, null, B); const k = khoaTin(khoa); doc(B, k);
+    const cu = tinCua(k);
+    doiKhoa('khai_bac', khoa, B, null, true);
+    nhu(tinCua(k), [...cu, `${B}: Đã hoàn tác giao việc · ${ten}`], 'B đã đọc');
+    doiKhoa('khai_bac', khoa, null, B); doc(B, k); doiKhoa('khai_bac', khoa, B, C); doc(B, k); doc(C, k);
+    const hai = tinCua(k); doiKhoa('khai_bac', khoa, C, B, true);
+    nhu(tinCua(k).slice(hai.length).sort(), [`${B}: Việc về lại bạn · ${ten}`, `${C}: Đã hoàn tác giao việc · ${ten}`].sort(), 'cả hai đã đọc');
+    const ba = tinCua(k); doiKhoa('khai_bac', khoa, B, null);
+    assert(tinCua(k).slice(ba.length).every((x) => x.startsWith(`${B}: Việc chuyển sang`)) && tinCua(k).length === ba.length + 1, `Về mặc định bằng tay: ${JSON.stringify(tinCua(k).slice(ba.length))}`);
+  }));
+  check('D25c-1b · c1: câu trên chuông nêu việc, không ghép "đổi người phụ trách"', () => {
+    nhu(chuDong([tin({ loai: 'doi_nguoi', gop: 'doi_nguoi', ten_boi: 'Lan Phương', title: 'Đã hoàn tác giao việc · Nhập điểm Reading · MT3 · MB FT01' })], '2026-12-24'),
+      '**Đã hoàn tác giao việc** | Nhập điểm Reading · MT3 · MB FT01 | Lan Phương', 'một tin');
+  });
+
+  /* ------------------------------------------------------------------ c2 việc giao tay */
+  const viecTay = (o: Record<string, unknown> = {}) => mg.createMgmtTask(p(HEAD), { title: 'Dọn kho sách', branchId: MB, assigneeUserId: A, due: addDays(TODAY, 5), ...o }).id as number;
+  const doiVh = (id: number, o: Record<string, unknown>) => mg.editMgmtTask(p(HEAD), id, o);
+  check('D25c-2 · c2: việc giao tay, người nhận đã đọc rồi bị Hoàn tác → tin cũ còn, thêm một tin; chưa đọc → gỡ, không báo', thu(() => {
+    const id = viecTay(), k = `gv:van_hanh:${id}:*`;
+    const goc = tinCua(k); assert(goc.length === 1 && goc[0].startsWith(`${A}: Việc mới`), `dựng: ${JSON.stringify(goc)}`);
+    doiVh(id, { assigneeUserId: B }); assert(tinCua(k).length === 3, `dựng đổi: ${JSON.stringify(tinCua(k))}`);
+    doiVh(id, { hoanTacGiao: true }); nhu(tinCua(k), goc, 'chưa ai đọc');
+    doiVh(id, { assigneeUserId: B }); doc(B, k); const cu = tinCua(k).filter((x) => x.startsWith(`${B}:`));
+    doiVh(id, { hoanTacGiao: true });
+    nhu(tinCua(k), [...goc, ...cu, `${B}: Đã hoàn tác giao việc · Dọn kho sách`], 'B đã đọc, A chưa');
+    doiVh(id, { assigneeUserId: C }); doc(A, k); doiVh(id, { hoanTacGiao: true });
+    assert(tinCua(k).at(-1) === `${A}: Việc về lại bạn · Dọn kho sách` && !tinCua(k).some((x) => x.startsWith(`${C}:`)), `A đã đọc, C chưa: ${JSON.stringify(tinCua(k))}`);
+    assert(get('SELECT assignee_user_id AS x FROM tasks WHERE id = ?', id).x === A, 'việc về A');
+    const [m] = tinMan(B, `gv:van_hanh:${id}:`);
+    assert(m.loai === 'doi_nguoi' && chuDong([m]).startsWith('**Đã hoàn tác giao việc** | Dọn kho sách'), `trên chuông: ${m.loai} ${chuDong([m])}`);
+  }));
+
+  /* ------------------------------------------------------------------ c3 xoá việc */
+  check('D25c-3 · c3: tin xoá việc "(người) đã xoá việc · (tên việc)", không có trang; hai việc gộp thành số; không gộp với "đã dừng"', thu(() => {
+    const id = viecTay(); xoaNho(); mg.xoaViec(p(HEAD), id);
+    const [m] = tinMan(A, `xoa-vh:${id}`), ten = p(HEAD).fullName;
+    assert(m && duongThongBao(m) === null, 'không có trang');
+    assert(chuDong([m]).startsWith(`**${ten}** đã xoá việc | Dọn kho sách`), chuDong([m]));
+    const id2 = viecTay({ title: 'In đề' }); mg.xoaViec(p(HEAD), id2);
+    const hai = [m, ...tinMan(A, `xoa-vh:${id2}`)];
+    assert(chuDong(hai) === '**2 việc** đã xoá', chuDong(hai));
+    assert(gopTin([m, tin({ loai: 'dung', gop: 'dung', title: 'Dừng hẳn · X', created_at: m.created_at })], true).length === 2, 'gộp chung với đã dừng');
+  }));
+
+}

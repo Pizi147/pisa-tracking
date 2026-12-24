@@ -12,7 +12,7 @@
  */
 import { db, tx } from '../db.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
-import { PERMISSIONS, VAI_GDCN } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, VAI_GDCN, tinRutViec } from '../../../shared/domain/index.ts';
 import { bangLop, can, isCoreTeacherOf, loadPrincipal, teachesClass, type Principal } from '../permissions.ts';
 import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { notify, writeAudit, type NhomTin } from '../platform/audit.ts';
@@ -205,7 +205,7 @@ export function xemHopGhiDe(p: Principal, loai: unknown, khoa: unknown): HopGhiD
 
 /**
  * Đổi người (`userId` null = Về mặc định). `phuTrachCu` = người được giao lúc mở hộp (null = theo luật) — người khác vừa đổi → 409.
- * Hoàn tác (web) = gọi lại với người cũ + `hoanTac: true` → gỡ tin CHƯA ĐỌC của lượt vừa đổi, người vừa được gỡ không nhận thêm tin (N401 ⑪).
+ * Hoàn tác (web) = gọi lại với người cũ + `hoanTac: true` → gỡ tin CHƯA ĐỌC của lượt vừa đổi, người vừa được gỡ không nhận thêm tin (N401 ⑪); người đã đọc nhận câu `tinRutViec` (N405 ⑩).
  */
 export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown; userId?: unknown; phuTrachCu?: unknown; hoanTac?: unknown }): HopGhiDe {
   const c = nguCanh(loaiVao, body.khoa);
@@ -230,9 +230,10 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
     db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?, ?, 'phu_trach', ?, ?, ?, ?)`)
       .run(c.loai, id, ptNay == null ? null : String(ptNay), moi == null ? null : String(moi), p.userId, luc);
     /* Chỉ khi lượt cuối đúng là lượt đang hoàn tác (đổi TỪ `moi`) — người khác đổi xen giữa thì là một lần đổi thường. */
-    const chuaBiet = new Set(body.hoanTac !== true ? [] : (db().prepare(`DELETE FROM notifications WHERE read_at IS NULL AND dedup_key = (SELECT ?3 || a.id FROM audit_logs a
-        WHERE a.id = (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'viec_khoa' AND action IN ('ghi_de.giao', 'ghi_de.mac_dinh') AND entity_id = ?1) AND json_extract(a.before_json, '$.phuTrach') IS ?2)
-        RETURNING user_id`).all(id, moi, `ghi-de:${id}:`) as { user_id: number }[]).map((r) => r.user_id));
+    const luot = body.hoanTac !== true ? undefined : (db().prepare(`SELECT a.id FROM audit_logs a
+        WHERE a.id = (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'viec_khoa' AND action IN ('ghi_de.giao', 'ghi_de.mac_dinh') AND entity_id = ?1) AND json_extract(a.before_json, '$.phuTrach') IS ?2`)
+      .get(id, moi) as { id: number } | undefined)?.id;
+    const chuaBiet = new Set(!luot ? [] : (db().prepare('DELETE FROM notifications WHERE read_at IS NULL AND dedup_key = ? RETURNING user_id').all(`ghi-de:${id}:${luot}`) as { user_id: number }[]).map((r) => r.user_id));
     const aid = writeAudit({ actorUserId: p.userId, action: moi === null ? 'ghi_de.mac_dinh' : 'ghi_de.giao', entityType: 'viec_khoa', entityId: id,
       entityLabel: TEN[c.loai], before: { khoa: c.khoa, phuTrach: ptNay }, after: { khoa: c.khoa, phuTrach: moi } });
     /* Bấm thử Đợt 7: tin mở đúng việc (`?viec=` khoá) + mã lớp trong tiêu đề (người nhận biết việc nào). */
@@ -242,9 +243,9 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
       if (uid === p.userId || chuaBiet.has(uid)) return;
       notify({ nhom, userId: uid, kind: 'giao_viec', title, entityType: 'viec_khoa', entityId: id, dedupKey: `ghi-de:${id}:${aid}`, duong, tay });
     };
-    if (moi !== null) tin(moi, `Việc được giao cho bạn: ${ten}`, 'viec', `/cong-viec?viec=${encodeURIComponent(c.khoa)}`, true);
+    if (moi !== null) tin(moi, luot ? tinRutViec.veLai(ten) : `Việc được giao cho bạn: ${ten}`, 'viec', `/cong-viec?viec=${encodeURIComponent(c.khoa)}`, !luot);
     /* Đợt 8 · Việc 2: người vừa mất việc cũng mở thẳng việc (panel "Đã giao cho …"). Về mặc định (`moi` null) thì không còn ghi đè để mở theo khoá → trang Công việc như cũ. */
-    if (ptNay !== null && ptNay !== moi) tin(ptNay, `Việc chuyển sang ${tenMoi ?? 'người theo luật'}: ${ten}`, 'biet', moi !== null ? `/cong-viec?viec=${encodeURIComponent(c.khoa)}` : '/cong-viec');
+    if (ptNay !== null && ptNay !== moi) tin(ptNay, luot ? tinRutViec.hoanTac(ten) : `Việc chuyển sang ${tenMoi ?? 'người theo luật'}: ${ten}`, 'biet', moi !== null ? `/cong-viec?viec=${encodeURIComponent(c.khoa)}` : '/cong-viec');
   });
   return xemHopGhiDe(p, c.loai, c.khoa);
 }
