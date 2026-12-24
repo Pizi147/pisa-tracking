@@ -1,6 +1,6 @@
-import { useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { taiTruoc, useApi } from '../../lib/useApi.ts';
+import { useApi } from '../../lib/useApi.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
@@ -13,7 +13,7 @@ import { useSession } from '../../lib/session.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
 import { KhanDongCtx, useKhanViec } from '../../ui/NutKhanDong.tsx';
 import { useTheoDoiViec } from '../congViec/theoDoiViec.tsx';
-import { ThanCase, duongBangChungCase, tenNganCase, type BaoThanCase, type CaseDetail, type DichCase, type ViewCase } from '../cases/CasePanel.tsx';
+import { ThanCase, tenNganCase, type BaoThanCase, type CaseDetail, type DichCase, type ViewCase } from '../cases/CasePanel.tsx';
 import { BaoLuuCase, DaiDaXoa, GiaTriSua, gioLuu, type TtLuuCase } from '../cases/TaiCho.tsx';
 import { ChipHan, HanViecXong } from '../../ui/Nhan.tsx';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
@@ -92,8 +92,6 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   const { homNay } = useNgayNghiepVu();
   const vai = useSession().session?.roles ?? [];
   const { data, error, reload, setData } = useApi<CaseDetail>(`/cases/${caseId}`);
-  /* TD-NGUOI: bằng chứng của Case (`ThanCase` đọc khi có Case) gọi CÙNG LÚC với Case — trước: chờ Case về mới gọi, thêm một lượt mạng. */
-  useEffect(() => { taiTruoc(duongBangChungCase(caseId)); }, [caseId]);
   const trongCot = useContext(KhungTrongCot);
   const viecXong = useContext(HanViecXong);   // PR-62: mở từ việc đã xong → ô Hạn = hạn của việc đó
   /* L53 (chủ SP 07/12): mở NGOÀI Công việc (hồ sơ HV, lớp, chuông…) — cùng ô Theo dõi + Nhật ký + Khẩn như Công việc; nơi mở đã cấp (Công việc, khung lô) thì dùng của nơi mở.

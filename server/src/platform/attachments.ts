@@ -189,6 +189,12 @@ export function tepCuaNhieu(ownerType: AttachmentOwnerType, ownerIds: readonly n
   return out;
 }
 
+/** Đợt 28c: tệp của Case + của các PA trong Case — MỘT câu. Nơi gọi đã kiểm quyền xem. */
+export function tepCaseVaPa(caseId: number, idPa: readonly number[]): AttachmentRow[] {
+  return (db().prepare(`${SELECT} WHERE (a.owner_type = 'sos_case' AND a.owner_id = ?)
+     OR (a.owner_type = 'case_intervention' AND a.owner_id IN (SELECT value FROM json_each(?))) ORDER BY a.id`).all(caseId, JSON.stringify(idPa)) as any[]).map(shape);
+}
+
 // ---------------------------------------------------------------- thêm
 
 const cleanName = (s: string) => s.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 200);

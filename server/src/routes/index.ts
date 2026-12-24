@@ -75,7 +75,7 @@ import * as profileSvc from '../students/profile.ts';
 import { hanhTrinhHocVien } from '../students/hanhTrinh.ts';
 import { baoSapGio } from '../worklist/sapGio.ts';
 import { danhDau, docHet, docNhieu, thongBaoCua, tinChuaDoc, xemChuong, type TabChuong } from '../platform/thongBao.ts';
-import { luiMocQuetSauGhi } from '../platform/mocHeThong.ts';
+import { luiMocQuetSauGhi, quetConHan } from '../platform/mocHeThong.ts';
 import { nhoDoc } from '../platform/boNhoDoc.ts';
 import * as tongQuanQlSvc from '../worklist/tongQuanQl.ts';   // OV-15h1
 import * as tongQuanV5Svc from '../worklist/tongQuanV5.ts';   // UI-TONG-QUAN
@@ -315,6 +315,28 @@ api.get('/demo/accounts', wrap(() => {
   });
 }));
 
+/**
+ * Đợt 28c: phần kèm phiên lúc MỞ APP (`?kem=1`), mỗi khoá là một GET và giá trị là đúng câu trả lời của GET đó, web nạp vào bản nhớ (`getChung`) nên
+ * khỏi gọi riêng. Phần nào lỗi thì bỏ phần đó: phiên vẫn trả, web tự gọi lẻ như cũ.
+ */
+const kemPhien = (p: Principal): Record<string, unknown> => {
+  const phan: [string, () => unknown][] = [['/ref/branches', () => chiNhanhXem(p)]];
+  /* Đến lượt quét yêu cầu thì để GET lẻ quét: phiên chặn màn đầu, không gánh lượt quét (có lúc ~1 s). */
+  if (navOf(p).workApprove && quetConHan('quet:yeu-cau', demoToday())) phan.push(['/yeu-cau/dem?cuaToi=1', () => yeuCauSvc.demYeuCau(p, { branchId: null, cuaToi: true })]);
+  return Object.fromEntries(phan.flatMap(([duong, doc]) => { try { return [[duong, doc()]]; } catch (e) { console.warn('[kem-phien]', duong, e); return []; } }));
+};
+/** Như `GET /ref/branches` không `muc` (phép kiểm KEM-1 so từng vai). */
+const chiNhanhXem = (p: Principal) => {
+  const all = db().prepare("SELECT id, code, name FROM branches WHERE status='active' ORDER BY id").all() as { id: number }[];
+  const scope = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
+  if (scope.all || p.grants.some((g) => g.roleKey === 'scheduler')) return all;
+  const quaLop = scope.classIds.length
+    ? (db().prepare(`SELECT DISTINCT branch_id AS id FROM classes WHERE id IN (${scope.classIds.map(() => '?').join(',')})`).all(...scope.classIds) as { id: number }[]).map((r) => r.id)
+    : [];
+  const duoc = new Set([...scope.branchIds, ...quaLop]);
+  return all.filter((b) => duoc.has(b.id));
+};
+
 api.get('/demo/session', wrap((req) => {
   if (!isInitialised()) return { authenticated: false, needsSeed: true, demoDate: demoToday(), scenario: 'normal' };
   const p = req.principal;
@@ -325,19 +347,20 @@ api.get('/demo/session', wrap((req) => {
   const maLopCua = new Map<number, string>();
   const ctLopCua = new Map<number, string | null>();
   const lopIds = [...new Set(p.assignments.map((a) => a.classId))];
-  if (lopIds.length) {
-    for (const r of conn
-      .prepare(`SELECT id, code, programme_code FROM classes WHERE id IN (${lopIds.map(() => '?').join(',')})`)
-      .all(...lopIds) as any[]) {
-      maLopCua.set(r.id, r.code);
-      ctLopCua.set(r.id, r.programme_code ?? null);
-    }
+  const docLop = () => (lopIds.length ? conn.prepare(`SELECT id, code, programme_code FROM classes WHERE id IN (${lopIds.map(() => '?').join(',')})`).all(...lopIds) as any[] : []);
+  const docEmail = () => (conn.prepare('SELECT email FROM users WHERE id = ?').get(p.userId) as { email: string | null }).email;
+  /* Đợt 28c: hàm vừa dậy chưa nhớ cấu hình, chương trình, lớp — hỏi chung một lượt thay vì từng câu. Đã nhớ thì các hàm này không hỏi gì. */
+  docTruoc([docLop, docEmail, moSuaLichTestSvc.dangMoSuaLichTest, cauHinhSvc.dsBanHan, cauHinhSvc.dsBanKyVong, cauHinhSvc.dsBanNguong,
+    () => cauHinhCaseSosSvc.cauHinhDangDung('nguyen_nhan'), regularSvc.allProgrammes, () => khungPhamVi(p), () => navOf(p), ...(req.query.kem === '1' ? [() => chiNhanhXem(p)] : [])]);
+  for (const r of docLop()) {
+    maLopCua.set(r.id, r.code);
+    ctLopCua.set(r.id, r.programme_code ?? null);
   }
   return {
     authenticated: true,
     /* N376: email của chính người đang đăng nhập — hộp đăng nhập lại điền sẵn. Đọc ở đây (1 câu theo khoá chính), không gắn vào principal. */
     user: { id: p.userId, code: p.code, fullName: p.fullName, title: p.title,
-      email: (conn.prepare('SELECT email FROM users WHERE id = ?').get(p.userId) as { email: string | null }).email },
+      email: docEmail() },
     /* PR-EN: ngôn ngữ của tài khoản (null = chưa chọn) — web đồng bộ với máy (`web/src/lib/session.tsx`). */
     ngonNgu: p.ngonNgu ?? null,
     /* HD3-1: số phiên bản Hướng dẫn đã xem — nhỏ hơn phiên bản nội dung → chấm trên nút "?" + dải "Có gì mới". */
@@ -394,6 +417,7 @@ api.get('/demo/session', wrap((req) => {
     cauHinh: { nguyen_nhan: cauHinhCaseSosSvc.cauHinhDangDung('nguyen_nhan'), phuong_an: cauHinhCaseSosSvc.cauHinhDangDung('phuong_an'), moc_sos: cauHinhCaseSosSvc.cauHinhDangDung('moc_sos') },
     /* MON-CT-1311 PR 2: bộ môn THẬT từng chương trình lớp thường (Quản trị sửa được) cho `boMonLich` ở web — nhớ theo tiến trình, 0 câu khi không ai sửa. */
     boMonCt: Object.fromEntries([...regularSvc.allProgrammes().values()].filter((x) => x.scoringMode === 'ratio').map((x) => [x.code, x.skills])),
+    ...(req.query.kem === '1' ? { kem: kemPhien(p) } : {}),
   };
 }));
 
@@ -2967,7 +2991,7 @@ api.get('/tong-quan/chi-nhanh/sos23', requireAuth, wrap((req) => {
 
 /** P14 DICH (N19): dịch chữ GV nhập — máy chủ tự đọc chữ theo (bang, cot) cố định, quyền như đường đọc (gồm hồ sơ "Chỉ xem", N368 ④); không ghi đè chữ gốc. */
 api.post('/dich', requireAuth, wrap((req) => dichSvc.dich(moXemCaCn(principalOf(req)), req.body ?? {})));
-api.get('/cases/:id', requireAuth, wrap((req) => caseSvc.caseDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'))));
+api.get('/cases/:id', requireAuth, wrap((req) => caseSvc.caseDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'), true)));
 
 /** Ghi một tác động. Một Case có nhiều tác động. */
 api.post('/cases/:id/interventions', requireAuth, wrap((req) => {

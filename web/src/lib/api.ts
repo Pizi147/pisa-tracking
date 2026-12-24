@@ -257,6 +257,9 @@ export const api = {
   putTep: <T,>(path: string, tep: Blob) => request<T>('PUT', path, tep, true),
 };
 
+/** Đợt 28c: đặt sẵn bản nhớ của đường tĩnh (phần kèm phiên). */
+export const datBanTinh = (path: string, d: unknown) => { cache.set(path, d); };
+
 export async function cachedGet<T>(path: string): Promise<T> {
   if (cache.has(path)) return cache.get(path) as T;
   /* Đổi tài khoản / ghi trúng tiền tố lúc đang chờ → không lưu bản cũ (rà #254, PR-CACHE). */

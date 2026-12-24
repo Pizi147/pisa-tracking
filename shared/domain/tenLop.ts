@@ -54,19 +54,28 @@ export function tachSoLop(code: string, maCn: string): string | null {
   const r = tachDuoi(code, maCn);
   return typeof r === 'string' ? null : r.so;
 }
+type KhoaXep = { cn: string; bac: number; so: number; chu: string; kh: string };
+const daTach = new Map<string, KhoaXep>();
+/** Khoá xếp của một tên lớp, nhớ theo tên (chỉ phụ thuộc chuỗi tên): Công việc "Tất cả" xếp vài nghìn dòng trên vài trăm tên, tách lại mỗi lần so tốn ~40 ms. */
+function khoaXep(code: string): KhoaXep {
+  const co = daTach.get(code);
+  if (co) return co;
+  const cn = code.trim().split(/[\s-]+/)[0] ?? '';
+  const r = tachDuoi(code, cn);
+  const k = typeof r === 'string'
+    ? { cn, bac: 99, so: Number.MAX_SAFE_INTEGER, chu: code, kh: '' }
+    : { cn, bac: thuTuKyHieu(r.kh), so: parseInt(r.so, 10), chu: r.so.replace(/^\d+/, ''), kh: r.kh as string };
+  if (daTach.size >= 5000) daTach.clear();
+  daTach.set(code, k);
+  return k;
+}
 export type LopSapXep = { code: string; branchId?: number | null };
 /** Chỉ để SẮP XẾP hiển thị — đọc ký hiệu từ tên là được ở đây (không dùng kết quả này cho luật, K2-24). */
 /** `soGiam`: số lớp lớn trước (Lưu trữ — chủ SP 12/11); chi nhánh, ký hiệu vẫn theo thứ tự thường. */
 export function soSanhLop(a: LopSapXep, b: LopSapXep, soGiam = false): number {
   if ((a.branchId ?? 0) !== (b.branchId ?? 0)) return (a.branchId ?? 0) - (b.branchId ?? 0);
-  const khoa = (x: LopSapXep) => {
-    const cn = x.code.trim().split(/[\s-]+/)[0] ?? '';
-    const r = tachDuoi(x.code, cn);
-    return typeof r === 'string'
-      ? { cn, bac: 99, so: Number.MAX_SAFE_INTEGER, chu: x.code, kh: '' }
-      : { cn, bac: thuTuKyHieu(r.kh), so: parseInt(r.so, 10), chu: r.so.replace(/^\d+/, ''), kh: r.kh as string };
-  };
-  const x = khoa(a); const y = khoa(b);
+  if (a.code === b.code) return 0;
+  const x = khoaXep(a.code); const y = khoaXep(b.code);
   const so = soGiam ? y.so - x.so || y.chu.localeCompare(x.chu) : x.so - y.so || x.chu.localeCompare(y.chu);
   return x.cn.localeCompare(y.cn) || x.bac - y.bac || (x.kh ?? '').localeCompare(y.kh ?? '') || so || a.code.localeCompare(b.code);
 }
