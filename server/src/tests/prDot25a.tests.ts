@@ -268,8 +268,8 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
     bang(soCase(), case0, 'không sinh Case');
   }));
 
-  /* ------------------------------------------------------------------ N423 · Đang SOS chỉ lộ trình đang học */
-  check('D25a-14 · HV lớp thường lên lớp mới, chưa có điểm: bài Final của lộ trình cũ không giữ HV ở Đang SOS; mọi HV Đang SOS = chip hàng lớp; số Case không đổi (N423)', () => thu(() => {
+  /* ------------------------------------------------------------------ N424 · Đang SOS chỉ lộ trình đang học */
+  check('D25a-14 · HV lớp thường lên lớp mới, chưa có điểm: bài Final của lộ trình cũ không giữ HV ở Đang SOS; mọi HV Đang SOS = chip hàng lớp; số Case không đổi (N424)', () => thu(() => {
     const ds = all(`SELECT DISTINCT e.student_id s, c.is_fast_track ft FROM enrollments e JOIN students st ON st.id = e.student_id AND st.archived_at IS NULL JOIN classes c ON c.id = e.class_id WHERE e.status = 'active' ORDER BY 1`);
     const ids = ds.map((x) => x.s as number);
     const doc2 = () => { xoaNho(); return { dang: new Set<number>(hvSosHienTai(P.admin, null, TODAY).ids), st: standingFor(ids) }; };

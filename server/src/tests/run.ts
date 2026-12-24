@@ -8433,7 +8433,7 @@ const prnLatestValid = (branchCode: string | null) => {
       `SELECT a.id, a.kind, a.lich_su, a.created_at, pr.week_end FROM assessment_attempts a LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
         WHERE a.student_id = ? AND a.status != 'cancelled'
           AND EXISTS (SELECT 1 FROM assessment_scores x WHERE x.attempt_id = a.id AND (x.band IS NOT NULL OR x.raw_score IS NOT NULL))
-          /* N423: chỉ lượt của lộ trình đang học (không có thì lộ trình gần nhất) — không rơi về Final lớp cũ. */
+          /* N424: chỉ lượt của lộ trình đang học (không có thì lộ trình gần nhất) — không rơi về Final lớp cũ. */
           AND a.cycle_id = (SELECT f.id FROM learning_cycles f WHERE f.student_id = a.student_id ORDER BY f.status = 'active' DESC, f.seq DESC LIMIT 1)
         ORDER BY a.cycle_id DESC, a.attempt_no DESC, a.id DESC`,
     ).all(s.id) as any[])[0];
