@@ -198,4 +198,25 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     assert(m.body === 'Hoàn tác Kết thúc học' && !!duongThongBao(m), `${m.body} | ${duongThongBao(m)}`);
     assert(!tinCua(`gv:van_hanh:${b.id}:*`).length, 'BPXL chưa đọc');
   }));
+
+  /* ------------------------------------------------------------------ c12 SĐT tài khoản một luật */
+  const accounts: any = await import('../platform/accounts.ts');
+  const ma = (fn: () => void): number => { try { fn(); return 200; } catch (e: any) { return e.status ?? 500; } };
+  check('D25c-12 · c12: SĐT tài khoản một luật 8–15 chữ số ở đăng ký, Quản trị tạo, Quản trị sửa, tự sửa hồ sơ; số cũ gửi lại nguyên thì cho qua', thu(() => {
+    let n = 0;
+    const duong: Record<string, (s: string) => void> = {
+      'đăng ký': (s) => accounts.kiemDangKy({ email: `d25c.dk${++n}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d25c', fullName: 'Người Thử', phone: s, branches: ['MB'] }),
+      'Quản trị tạo': (s) => accounts.createAccount(P.admin, { email: `d25c.${++n}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d25c', fullName: 'Người Thử', phone: s, roles: [{ role: 'teacher', branches: ['MB'] }] }),
+      'Quản trị sửa': (s) => accounts.adminUpdateAccount(P.admin, C, { phone: s }),
+      'tự sửa': (s) => accounts.updateProfile(p(B), { phone: s }),
+    };
+    const so: [string, number][] = [['1234567', 400], ['12345678', 200], ['+84 912 345 678', 200], ['123456789012345', 200], ['1234567890123456', 400], ['0912 abc 345', 400], ['', 200]];
+    nhu(Object.entries(duong).map(([ten, f]) => [ten, ...so.map(([s]) => ma(() => f(s)))]), Object.keys(duong).map((ten) => [ten, ...so.map(([, m]) => m)]), 'mã trả về');
+    chay('UPDATE users SET phone = ? WHERE id = ?', 'số cũ', B);
+    nhu(ma(() => accounts.updateProfile(p(B), { phone: 'số cũ', fullName: 'Người Thử' })), 200, 'số cũ gửi lại');
+  }));
+  check('D25c-12b · c12: lỗi ngay ở ô SĐT tài khoản cùng luật máy chủ; số đang lưu gửi lại nguyên thì không báo', () => {
+    nhu(['', '12345678', '+84 912 345 678', '1234567', '0912 abc 345'].map((s) => !!d.loiSdtTaiKhoan(s)), [false, false, false, true, true], 'báo lỗi');
+    nhu([!!d.loiSdtTaiKhoan('số cũ', 'số cũ'), !!d.loiSdtTaiKhoan('số khác', 'số cũ')], [false, true], 'số cũ');
+  });
 }

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { db, tx } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { cauHinhThu } from '../moiTruong.ts';
-import { ENTRY_SKILLS, PERMISSIONS, duocCapRieng, lyDoCamCapRieng, roleLabel, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, chuanSdt, docSoDienThoai } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, PERMISSIONS, duocCapRieng, lyDoCamCapRieng, roleLabel, ROLE_LABEL, VAI_CN_TUY_CHON, VAI_DANG_KY, docSoDienThoai } from '../../../shared/domain/index.ts';
 import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, loi, notFound, nowIso, padCode } from '../util.ts';
 import { laNgonNgu } from '../../../shared/i18n/index.ts';
 import { COT_PRINCIPAL, laGvSpeaking, principalTuDong, require_, type Principal } from '../permissions.ts';
@@ -693,10 +693,8 @@ export function updateProfile(p: Principal, input: {
       conn.prepare('UPDATE users SET full_name = ? WHERE id = ?').run(name, p.userId);
     }
     if (input.phone !== undefined) {
-      const sdt = chuTuDo(input.phone, 'Điện thoại', 20);
-      /* PR-24 (K1-22): số mới phải đọc được; số cũ gửi lại nguyên (form luôn gửi kèm) thì cho qua. */
-      if (sdt && sdt !== u.phone && chuanSdt(sdt) === false) throw badRequest('SĐT cần 9–11 chữ số.');
-      conn.prepare('UPDATE users SET phone = ? WHERE id = ?').run(sdt, p.userId);
+      /* PR-24 (K1-22): số mới phải đọc được (N405 ②: cùng luật đăng ký, Quản trị); số cũ gửi lại nguyên (form luôn gửi kèm) thì cho qua. */
+      if (input.phone !== u.phone) conn.prepare('UPDATE users SET phone = ? WHERE id = ?').run(docSdt(input.phone), p.userId);
     }
     if (input.skills !== undefined) {
       /* QUYEN-KY-NANG (chủ SP 10/11, B' 7): GV chỉ xem kỹ năng — gửi lại đúng bộ đang có (form cũ luôn gửi kèm) thì bỏ qua, khác → 403. */

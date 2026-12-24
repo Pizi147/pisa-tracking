@@ -5,7 +5,7 @@ import { useSession } from '../../lib/session.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { Card, ChuDam, ErrorState, Field, Info, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { skillLabel, skillShort } from '../../lib/format.ts';
-import { ENTRY_SKILLS, chuanSdt, nhanPhamVi } from '@shared/domain/index.ts';
+import { ENTRY_SKILLS, loiSdtTaiKhoan, nhanPhamVi } from '@shared/domain/index.ts';
 import { batDay, tatDay, useDayTin } from '../../lib/dayTin.ts';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
@@ -84,7 +84,7 @@ export default function ProfilePage() {
   };
   const set = (patch: Partial<typeof d>) => setDraft({ ...d, ...patch });
   /* K1-22: chỉ bắt lỗi số VỪA SỬA — số cũ gõ kiểu khác không chặn lưu ô khác (máy chủ cùng luật). */
-  const sdtSai = d.phone !== (data.phone ?? '') && chuanSdt(d.phone) === false;
+  const loiSdt = loiSdtTaiKhoan(d.phone, data.phone);
   const toggleSkill = (k: string) => {
     const next = new Set(d.skills);
     if (next.has(k)) next.delete(k); else next.add(k);
@@ -148,7 +148,7 @@ export default function ProfilePage() {
             <Field label={t('Họ và tên')} required>
               <input className="field w-full" value={d.fullName} onChange={(e) => set({ fullName: e.target.value })} />
             </Field>
-            <Field label={t('Số điện thoại')} loi={sdtSai ? t('SĐT cần 9–11 chữ số.') : null}>
+            <Field label={t('Số điện thoại')} loi={loiSdt && dich(loiSdt)}>
               <input className="field w-full" value={d.phone} onChange={(e) => set({ phone: e.target.value })} />
             </Field>
           </div>
@@ -171,7 +171,7 @@ export default function ProfilePage() {
           )}
           {/* K1-54: Lưu ở CHÂN thẻ — sau khi đã đọc hết các ô, không lẫn với tiêu đề. */}
           <div className="flex justify-end border-t pt-3" style={{ borderColor: 'var(--line)' }}>
-            <button className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !draft || sdtSai} onClick={save}>{t('Lưu')}</button>
+            <button className="btn btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !draft || !!loiSdt} onClick={save}>{t('Lưu')}</button>
           </div>
         </div>
       </Card>
