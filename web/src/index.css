@@ -1768,6 +1768,7 @@
   .bang th[data-sang] { color: var(--accent-strong); }   /* cột đang mở từ Lịch Test / việc */
   .bang .bang-phu { display: block; font-size: 12px; line-height: 1.4; color: var(--text-faint); font-weight: 400; }
   [data-hd=tq-gv] col[data-cot=gv] { width: 36% !important; }   /* đè 240 px trên <col>: tên + nhãn vai một dòng, cột Loại vẫn đủ chỗ ở 1280 */
+  [data-hd=tq-gv] .bang td[data-kieu="ten"] .bang-phu { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }   /* N431 A2: lớp · chi nhánh một dòng, đủ chữ ở `title` */
   .bang .bang-chu-thich { font-size: 12px; font-weight: 400; color: var(--text-faint); }
   .bang .bang-dv { font-weight: 500; color: var(--text-faint); }   /* AUDIT-UI B1: đơn vị cột, cùng cỡ tiêu đề (mockup `.dv`) */
   /* Cột đầu mỗi nhóm (`tach`): vạch dọc đậm chạy suốt bảng — đọc ngay đâu là Hành chính, đâu là Học thuật. */

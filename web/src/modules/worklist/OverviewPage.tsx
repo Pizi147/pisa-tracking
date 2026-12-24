@@ -41,10 +41,10 @@ export default function OverviewPage() {
   if (vai === 'gv' || vai === 'tvv') return <Navigate to={`/cong-viec${params.toString() ? `?${params}` : ''}`} replace />;
   const congTac = <CongTacKhung v8 trang="tong-quan" value={khung} onChange={(k) => setKhung(k === 'thuong' ? 'thuong' : 'ft')} />;
   const chiNhanh = <BranchFilter hetHang branchId={branchId} onBranch={setBranchId} />;   // PTA rà #1710: 375 rộng cả hàng
-  const trang = (phamVi: string, than: React.ReactNode, ben?: React.ReactNode, ky?: { tu: string; den: string } | null) => (
+  const trang = (than: React.ReactNode, ben?: React.ReactNode, ky?: { tu: string; den: string } | null) => (
     /* GD-14 (⑧ T1–T7): số bấm được trong bảng = hộp viền (`.o-so-hop`, như Phân tích); số to ô chỉ số giữ dáng chữ. */
     <div className="page tq-v8 o-so-hop space-y-4">
-      <DauTrangTq phamVi={phamVi} ben={ben} ky={ky}
+      <DauTrangTq ben={ben} ky={ky}
         lienKet={lienKetTq(vai === 'ql' && v5.data && !v5.data.lop ? 'qt' : vai, { id: session?.user?.id, cn: branchId, ky: v5.data?.ky, motCn: !!v5.data?.lop })} />
       {than}
     </div>
@@ -54,18 +54,17 @@ export default function OverviewPage() {
      rỗng đúng chữ ("Chưa được phân công lớp nào"), không request. Head tutor dạy lớp = có thêm vai Giáo viên → vai 'gv' ở trên. */
   /* N56 ⑦ (chủ SP 20/11): tài khoản CHỈ có vai Head tutor → trang đầu mở thẳng Tutor (thay câu "nhờ Quản trị cấp thêm vai Giáo viên" — A3-17);
      người kèm vai GV đi nhánh 'gv' ở trên (N43). Không có Tutor (GV chưa có lớp) → khung rỗng như cũ. */
-  if (vai === 'ht') return nav?.tutor ? <Navigate to="/tutor" replace /> : trang('', <LopCuaToi dong={[]} dangTai={false} loi={null} onMo={() => {}} />);
+  if (vai === 'ht') return nav?.tutor ? <Navigate to="/tutor" replace /> : trang(<LopCuaToi dong={[]} dangTai={false} loi={null} onMo={() => {}} />);
   /*
    * NHẸ HƠN PR-3 (mockup v23 T1–T4): Head / QL · Quản trị · Admin · CX cùng khung "Cần xử lý" + khối chính; một GET `/tong-quan/v5` (SOS, Tình hình) +
    * `/my-work` Công việc "Tất cả" (Head / QT / Admin) — Admin bỏ khối Mock Test + Lịch sắp tới ([XM-P3-3]; Lịch tuần ở link đầu trang).
    */
   const d = v5.data;
-  const phamVi = d?.tenChiNhanh ?? t('Tất cả chi nhánh');
   const than = v5.error ? <ErrorState message={v5.error.message} hint={v5.error.hint} status={v5.error.status} onRetry={v5.reload} />
     : !d ? <Skeleton rows={8} />
       : vai === 'cx' ? <TongQuanCx d={d} congTac={congTac} />
         : vai === 'admin' ? <TongQuanAdmin d={d} congTac={congTac} />
           : <TongQuanHead d={d} congTac={congTac} />;
   /* [XM 4] chủ SP 11/11: CX giữ quyền sửa (+ Thêm học viên, + Lớp, Sửa thông tin) → đầu trang không ghi "chỉ xem". */
-  return trang(phamVi, than, <><OViecCuaToi lienKet />{chiNhanh}</>);
+  return trang(than, <><OViecCuaToi lienKet />{chiNhanh}</>);
 }
