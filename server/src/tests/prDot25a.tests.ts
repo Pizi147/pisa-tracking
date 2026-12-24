@@ -291,4 +291,18 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
   check('D25a-12 · BangLan.tsx không còn ba phần không ai dùng', () => {
     assert(!/OBaoPh|BaoPhDu|ViecBaoPhXem/.test(doc('web/src/modules/yThuc/BangLan.tsx')), 'còn mã thừa');
   });
+
+  /* ------------------------------------------------------------------ soi thêm · cột "Từ" của Đang SOS */
+  console.log('\nĐỢT 25a — soi thêm: cột "Từ" ở Đang SOS');
+  const { dangSos }: any = await import('../classes/hocVienSos.ts');
+  check('D25a-13 · một kỹ năng của bài dời sang W1 FEB 2027: cột "Từ" vẫn là tuần thi của kỹ năng đang dưới kỳ vọng, không theo tuần dời', () => thu(() => {
+    const ky = (d: string) => week.ensurePeriod(d);
+    const dong = () => { xoaNho(); return dangSos(P.mbManager, {}).rows; };
+    const r = dong().find((x: any) => x.ft && x.kyNang.length && all(`SELECT 1 x FROM attempt_skills WHERE attempt_id = ? AND required = 1 AND sit_status != 'cancelled' AND skill NOT IN (SELECT value FROM json_each(?))`, x.attemptId, JSON.stringify(x.kyNang)).length);
+    assert(r, 'tiền đề: HV đang SOS có kỹ năng khác');
+    const thi = ky(addDays(T2, -7)), sau = ky('2027-02-01');
+    chay(`UPDATE attempt_skills SET planned_period_id = CASE WHEN skill IN (SELECT value FROM json_each(?)) THEN ? ELSE ? END WHERE attempt_id = ?`, JSON.stringify(r.kyNang), thi.id, sau.id, r.attemptId);
+    chay(`UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?`, sau.id, r.attemptId);
+    bang(dong().find((x: any) => x.attemptId === r.attemptId)?.tuan, addDays(T2, -7), 'cột Từ');
+  }));
 }

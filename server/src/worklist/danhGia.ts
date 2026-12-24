@@ -38,6 +38,8 @@ export type AttemptEval = {
   studentId: number;
   kind: string;
   weekStart: string | null;
+  /** Tuần thi muộn nhất của các kỹ năng ĐANG dưới kỳ vọng (cột "Từ" Đang SOS) — `weekStart` là tuần hoàn tất cả bài, kỹ năng dời kéo nó sang tương lai. */
+  tuanSos?: string;
   attemptNo: number;
   /** Đủ điểm mọi kỹ năng bắt buộc. */
   complete: boolean;
@@ -273,6 +275,7 @@ export function latestAttempts(studentIds: number[], pick: 'valid' | 'due', toda
         }
         chon.set(sid, {
           attemptId: a.id, studentId: sid, kind: a.kind, weekStart: a.period_start ?? null, attemptNo: a.attempt_no, ...ev,
+          tuanSos: (bundle.skillRows.get(a.id) ?? []).filter((k) => ev.skills[k.skill]?.under && k.week_start).map((k) => k.week_start!).sort().at(-1),
           kck: luotKck(a),
         });
       }
