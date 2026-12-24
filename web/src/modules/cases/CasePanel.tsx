@@ -22,7 +22,7 @@ import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import {
   CASE_OUTCOMES, CASE_OUTCOME_LABEL, FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU,
-  chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, demBuoi, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, outcomeLabelFor,
+  chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, demBuoi, dongPhuPa, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, outcomeLabelFor,
   kyGhiKetQua, moGhiKqTu, tenMon, thanSuaPa, toiKyGhi, tuanLich,
   type GiaTriPa, type TrangThai,
 } from '@shared/domain/index.ts';
@@ -1066,11 +1066,8 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
   /* Nhãn nháp bấm được (mở form ghi) khi chưa tới kỳ và người xem ghi được; tới kỳ thì nút "Ghi kết quả" đã mở form — nhãn chỉ là chữ. */
   const nhapBam = !!chuNhap && ghiDuoc && !toiKy && !mo;
   const mocChu = iv.chonPa?.quyChe ?? iv.mocChu;
-  const phu = [iv.preset ? [t('Theo quy chế'), mocChu ? dich(mocChu) : null].filter(Boolean).join(' · ') : null,
-    coNguoiDay(iv.kind) && iv.performer ? `${nhanNguoiDay(iv.kind) === 'Người dạy' ? t('người dạy') : t('thực hiện')} ${iv.performer}` : null,
-    dem ? t('{da}/{tong} buổi', { da: dem.da, tong: dem.tong }) : null, chuTutor,
-    fGan ? t('KQ {tuan}', { tuan: tuanLich(fGan.observedOn, homNay) }) : null,
-    !dangChay && iv.startedDate && iv.completedDate ? chuKhoangPa({ startedOn: iv.startedDate, completedOn: iv.completedDate }, homNay) : null].filter(Boolean).join(' · ')
+  const phu = dongPhuPa({ quyChe: !!iv.preset, mocChu, tu: dangChay ? null : iv.startedDate, den: dangChay ? null : iv.completedDate, ketQua: fGan?.observedOn ?? null,
+    nguoi: coNguoiDay(iv.kind) ? iv.performer : null, buoi: [dem ? t('{da}/{tong} buổi', { da: dem.da, tong: dem.tong }) : null, chuTutor] }, homNay)
     .replace(/\b(KQ|W\d) /g, '$1\u00a0');   // K7: mã tuần "W5 DEC" / "KQ W2 DEC" không ngắt giữa (PR-45; PR-62 thêm "KQ")
 
   /* Trạng thái = nút làm việc khi tới việc của người xem; còn lại viên xám + chấm màu (V4 ③). */

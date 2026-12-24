@@ -81,8 +81,10 @@ export function KetLuanKhoa({ studentId, studentName, lop, classId, ct, cuoiKhoa
     } catch (e: any) { toast.push('error', e.message); }
   };
   return (
-    <section id="ket-luan-khoa" aria-label={t('Kết luận khoá')} className="card hs-the space-y-1.5">
-      {/* PR-85 khung ⑥ (unslop 20/12): đủ điểm → bốn ô có nhãn (Final Test · Kỹ năng · Kỳ vọng · Lớp); "Pass" là badge cạnh %; nhãn hướng dài giữ dòng riêng. */}
+    <section id="ket-luan-khoa" aria-label={t('Kết luận khoá')} className="card hs-the">
+      {/* N428: một hàng, kết quả bên trái, hướng gợi ý và nút bên phải. */}
+      <div className="flex flex-wrap items-center gap-x-10 gap-y-3">
+      {/* PR-85 khung ⑥ (unslop 20/12): đủ điểm → bốn ô có nhãn (Final Test · Kỹ năng · Kỳ vọng · Lớp); "Pass" là badge cạnh %; nhãn hướng nằm bên phải. */}
       {h.pct ? (
         <div className="flex flex-wrap gap-x-10 gap-y-3">
           <O nhan={t('Final Test')}><b className="text-lg font-bold tabular-nums text-slate-100">{h.pct}</b>{h.nhan === 'Pass' && <Level tone={TONE[h.tone]}>{h.nhan}</Level>}</O>
@@ -105,8 +107,6 @@ export function KetLuanKhoa({ studentId, studentName, lop, classId, ct, cuoiKhoa
           {cuoiKhoa.daChuyen && cuoiKhoa.lop && <span className="text-xs text-slate-500">{t('lớp {lop} (đã chuyển)', { lop: cuoiKhoa.lop })}</span>}
         </div>
       )}
-      {/* Nhãn hướng gợi ý có thể dài ("Lên ELE + bổ trợ miễn phí …"): chip được xuống dòng thay vì đẩy trang tràn ngang ở 375 px (PR-UXD). */}
-      {h.nhan && h.nhan !== 'Pass' && <div className="[&>span]:max-w-full [&>span]:whitespace-normal [&>span]:rounded-xl"><Level tone={TONE[h.tone]}>{h.nhan}</Level></div>}
       {h.kyVong && !h.pct && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <span className="text-slate-400">{h.kyVong.nhan}</span>
@@ -121,11 +121,12 @@ export function KetLuanKhoa({ studentId, studentName, lop, classId, ct, cuoiKhoa
           )}
         </div>
       )}
-      {!cuoiKhoa.daChuyen && classId && (
-        <div>
-          <Link className="btn btn-sm min-h-[44px] sm:min-h-0" to={duongLoTrinhLop(classId, studentId)}>{t('Cuối khoá ›')}</Link>
-        </div>
-      )}
+      {/* Nhãn hướng gợi ý có thể dài ("Lên ELE + bổ trợ miễn phí …"): chip được xuống dòng thay vì đẩy trang tràn ngang (PR-UXD). */}
+      <div className="ml-auto flex min-w-0 flex-1 basis-64 items-center justify-end gap-3">
+        {h.nhan && h.nhan !== 'Pass' && <div className="min-w-0 [&>span]:max-w-full [&>span]:whitespace-normal [&>span]:rounded-xl"><Level tone={TONE[h.tone]}>{h.nhan}</Level></div>}
+        {!cuoiKhoa.daChuyen && classId && <Link className="btn btn-sm min-h-[44px] flex-none sm:min-h-0" to={duongLoTrinhLop(classId, studentId)}>{t('Cuối khoá ›')}</Link>}
+      </div>
+      </div>
       {moKhongDat && (
         <PanelKhongDat studentId={studentId} studentName={studentName} lop={lop} ct={ct} monTruot={cuoiKhoa.kyVongMt0?.monTruot ?? []}
           ban={cuoiKhoa.ketLuanFt} onDong={() => setMoKhongDat(false)} onXong={() => { setMoKhongDat(false); onDoi(); }} />

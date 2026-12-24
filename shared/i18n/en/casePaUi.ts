@@ -60,7 +60,6 @@ export const EN_CASE_PA_UI = {
   'lưu cùng Mô tả': 'saved with the description',
   'người dạy': 'teacher',
   'theo điểm Test': 'from the Test score',
-  'thực hiện': 'done by',
   'việc của bạn': 'your task',
   'việc của {ten}': 'task of {ten}',
   'vào Thùng rác': 'moved to the Bin',

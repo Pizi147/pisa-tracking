@@ -89,7 +89,7 @@ export function DongThongTin({ tt, tvv, mon, coDuong, yThuc, onYThuc, thoiGian, 
       {thi}
       {tt?.lopThuong && target}
       {thiThat}
-      {!cu && tt?.thiIelts && <Nv n={t('Thi IELTS dự kiến')} g={<span className="tabular-nums">{tt.thiIelts}</span>} />}
+      {!cu && tt?.thiIelts && <Nv n={t('Dự kiến thi')} g={<span className="tabular-nums">{tt.thiIelts}</span>} />}
       {phai && <span className="ml-auto">{phai}</span>}
     </div>
   </>;
