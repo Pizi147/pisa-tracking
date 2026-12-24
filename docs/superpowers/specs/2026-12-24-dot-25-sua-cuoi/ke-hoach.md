@@ -2,7 +2,7 @@
 
 Mục tiêu: sửa hết lỗi của lượt bấm thử chung 24/12 cùng các mục dồn lại từ đêm 24/12, trong ba PR không chạm tệp của nhau.
 
-Trạng thái: Q1–Q5 ĐÃ DUYỆT (N407). Q6, Q7, Q8 (việc a10, a11 và phần Q8 của b14) CHỜ CHỦ SP: chưa làm tới khi PTA báo. Các việc khác chạy.
+Trạng thái: Q1–Q8 ĐÃ DUYỆT (N407, N408). 25c XONG, vào main (#3387). 25a, 25b đang chạy, làm đủ mọi việc trong bảng.
 
 Nguồn: N405, N406, N407 (`grep -n "^| N40[567] " plan.md`) · mục 27–34 ở `../2026-12-24-loi-gom-dem/ke-hoach.md` · bốn báo cáo bấm thử (tóm tắt ở tệp này; ảnh có tên HV nên chỉ nằm trên máy Phong).
 
@@ -18,7 +18,7 @@ Nguồn: N405, N406, N407 (`grep -n "^| N40[567] " plan.md`) · mục 27–34 �
 - Trước khi mở PR: kéo main, `npm run check` đầy đủ trên cloud. PR chờ chủ SP duyệt.
 - Bàn giao: `ban-giao-dot-25<a|b|c>.md` ở thư mục này, có mục "Để bấm thử cuối".
 
-## Chờ chủ SP
+## Chủ SP đã duyệt (N407, N408)
 
 | # | Hiện nay | Khuyến nghị | Phần |
 |---|---|---|---|
@@ -69,7 +69,7 @@ Nhánh `claude/dot-25b-lop-chuyen-lop`, chạy ở máy Phong (cần bản chép
 | b11 | Tìm tên HV ở Công việc không ra dòng Chuyển lớp của BPXL (mục 29) | Ra | `giaoViec.ts`, thêm `tenHv` |
 | b12 | Panel chuyển lớp viết hai hạn liền nhau; đóng phân công hỏi "Bỏ chữ đang gõ?" | Tách hai hạn; hỏi "Bỏ thay đổi?" | panel chuyển lớp, trang Phân công |
 | b13 | A3 (N405 ③): máy tự huỷ quyết định chuyển vì HV đã rời lớp cũ, GV lớp đến không biết | Báo như khi có người huỷ | `server/src/classes/lenhChuyen.ts` |
-| b14 | Q1, Q2, Q3, Q4 (đã duyệt); Q8 chờ | Theo bảng trên | `lenhChuyen.ts`, `phanCongGv.ts`, `HopLuuPhanCong.tsx:158`, trang Cuối khoá |
+| b14 | Q1, Q2, Q3, Q4, Q8 (đã duyệt) | Theo bảng trên | `lenhChuyen.ts`, `phanCongGv.ts`, `HopLuuPhanCong.tsx:158`, trang Cuối khoá |
 | b15 | Học tiếp đã đổi lớp, bấm Đổi rồi lưu mà không sửa tuần: tuần bắt đầu có thể nhảy sang tuần bấm Đổi (mới đọc mã, chưa tái hiện) | Tái hiện trước. Không gõ thì giữ tuần cũ | `server/src/loTrinh/buocTiep.ts` khoảng 779 |
 
 ## Phần 25c · Công việc, chuông, tài khoản
@@ -84,7 +84,7 @@ Nhánh `claude/dot-25c-cong-viec-chuong`, chạy trên cloud.
 | c4 | Tin giao việc có giờ chỉ ghi "hạn hôm nay" | Có giờ thì ghi giờ | `cauTin.ts`, nơi dựng tin |
 | c5 | Tin giao bài chấm và Báo cáo PH lặp "Việc được giao cho bạn", thiếu MT, tuần, kỹ năng, hạn | Một câu, đủ các ý đó | `ghiDe.ts`, `cauTin.ts` |
 | c6 | "Việc tiếp ›" ở dòng cuối đang hiện thì nhảy lên đầu | Đi tới dòng kế phía sau, kể cả dòng sau "Xem thêm"; hết nhóm mới vòng lên | `web/src/modules/congViec/HoTroHocVienTab.tsx` (`keTiep`) |
-| c7 | Admin: nhóm "Hôm nay" có dòng hạn 15/12 | Quá hạn thì vào Quá hạn | `server/src/classes/theoDoiBcPh.ts`, `server/src/worklist/mywork.ts` khoảng 2024 |
+| c7 | Admin: nhóm "Hôm nay" có dòng hạn 15/12 | Quá hạn thì vào Quá hạn. Số đầu trang vẫn không cộng dòng theo dõi (N234), chủ SP 24/12: "Giữ hai số như vậy" | `server/src/classes/theoDoiBcPh.ts`, `server/src/worklist/mywork.ts` khoảng 2024 |
 | c8 | Nhắc việc ghi 32, Công việc ghi 39 quá hạn (TVV) | Tìm cách đếm hai bên rồi dùng một cách | nút Nhắc việc |
 | c9 | Tổng quan 291 quá hạn, Công việc 304 (Head) | Đếm lại 13 việc lệch. Đúng là việc quản lý và chấm chéo thì giữ (luật 17/12, `tongQuanVai.ts:23`); khác thì báo PTA | chỉ đọc |
 | c10 | Dòng Chuyển lớp hai tuần ghi "W3 SEP · vào , W4 SEP" (mục 28); dòng Báo cáo PH trống dòng tên (mục 32); việc tay không gắn HV bị cắt tên | Chữ liền, không dòng trống, tên đủ | `DanhSachViec.tsx` |
@@ -102,4 +102,6 @@ Nhánh `claude/dot-25c-cong-viec-chuong`, chạy trên cloud.
 
 25a và 25c chạy cùng lúc trên cloud, 25b ở máy. Ba phần không chung tệp mã. Nhánh `giao-dien-dong-bo` có chạm nhẹ `CasePanel.tsx`: ai vào main trước thì bên kia kéo main.
 
-Sau khi ba PR vào main: PTA bấm lại đúng các ca trên, thêm phần lượt đầu chưa thử (tin góc màn, thư nhắc, đổi người cột W2, lượt trộn ba loại, vai CX, sang ngày thật).
+25d (dòng "n HV" ở Công việc, N409) chạy sau khi 25c vào main: `ke-hoach-25d.md`.
+
+Sau khi các PR vào main: PTA bấm lại đúng các ca trên, thêm phần lượt đầu chưa thử (tin góc màn, thư nhắc, đổi người cột W2, lượt trộn ba loại, vai CX, sang ngày thật).

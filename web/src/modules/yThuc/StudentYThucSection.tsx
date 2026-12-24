@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
-import { api } from '../../lib/api.ts';
+import { api, invalidate } from '../../lib/api.ts';
 import { BoLocDoan, ErrorState, LoiTaiNho, Skeleton } from '../../ui/ui.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
@@ -18,7 +18,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { viecCuaBuoc } from './viecCuaBuoc.ts';
 import { TabNho } from './BangLan.tsx';
-import { duongYThucHv, lamMoiYThucCua, type BaoPhLan, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type ViPhamV4, type YThucHocVien } from './kieu.ts';
+import { duongYThucHv, lamMoiYThuc, lamMoiYThucCua, type BaoPhLan, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type ViPhamV4, type YThucHocVien } from './kieu.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { HanNgan } from '../../ui/hanNgan.ts';
 import { moBuocChung } from './moBuocChung.ts';
@@ -161,6 +161,13 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
   const vpCua = (ids: readonly number[]) => ids.map((id) => vpTheoId.get(id)).filter((v): v is VpO => !!v).sort((a, b) => b.ngay.localeCompare(a.ngay));
   const xemXl = (id: number) => mo({ loai: 'xem', id });
   const khoiPhuc = async (x: XuLyDong) => { setDangKp(true); try { await khoiPhucLan({ id: x.id, studentId, nhan: x.nhan }); } finally { setDangKp(false); } };
+  /* N406 ②: khôi phục vi phạm đã xoá (Thùng rác 30 ngày) — xoá lại được như mọi vi phạm. */
+  const khoiPhucVp = async (x: NonNullable<YThucHocVien['daXoa']>[number]) => {
+    setDangKp(true);
+    try { await api.post(`/thung-rac/${x.thungRacId}/khoi-phuc`); lamMoiYThuc(); invalidate('/thung-rac'); toast.push('ok', t('Đã khôi phục')); }
+    catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); }
+    finally { setDangKp(false); }
+  };
   const xls = d.dongThoiGian.filter((x): x is XuLyDong => x.loai === 'xu-ly');
   const xlTheoId = new Map(xls.map((x) => [x.id, x]));
   const moVp = (v: VpO, nut: HTMLElement) => setVpMo((c) => (c?.id === v.id ? null : { id: v.id, neo: { current: nut } }));
@@ -252,6 +259,10 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
         {x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />}{x.ketQuaHop && <KetQuaHopDong kq={x.ketQuaHop} />}</>,
       baoPh: b?.trangThai === 'xong' && b.ngay ? { ngay: b.ngay } : b?.trangThai === 'mo' ? t('chưa báo') : null };
   });
+  const lsXoa = (d.daXoa ?? []).filter((x) => (!nhomVp || x.categories.includes(nhomVp)) && (loc === 'tat-ca' || (x.chiNhac ? 'nhac-nho' : 'vi-pham') === loc)).map((x): DongLs31 => ({
+    key: `r${x.thungRacId}`, ngay: x.ngay, daXoa: true, baoPh: null, viPham: <span className="text-[13px] text-dim">{[dichDu(x.nhom), x.mon].filter(Boolean).join(' · ')}</span>,
+    daXuLy: <><span className="text-dim">{[t('Đã xoá'), x.xoaBoi, ngayNgan(ngayTheoGioVN(x.xoaLuc) ?? x.xoaLuc.slice(0, 10))].filter(Boolean).join(' · ')}</span>
+      <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[26px]" disabled={dangKp} aria-label={t('Khôi phục vi phạm {ngay}', { ngay: ngayNgan(x.ngay) })} onClick={() => void khoiPhucVp(x)}>{t('Khôi phục')}</button></> }));
   const lsTh = d.tinhHinh.filter((x) => x.trangThai !== 'mo').map((x): DongLs31 => {
     const lan = x.baoPh?.trangThai === 'xong' ? x.baoPh.lan : null, xl = daXuLyTinhHinh(x, homNay);
     return { key: `th${x.id}`, ngay: ngayTheoGioVN(x.taoLuc) ?? x.taoLuc.slice(0, 10), daXuLy: nguoiTh(x), baoPh: lan ? { ngay: lan.ngay } : null,
@@ -349,7 +360,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
       <section id={`yt-ls-${studentId}`} className={`${THE} scroll-mt-24`} style={VACH} aria-label={t('Lịch sử vi phạm')}>
         <div className={DAU_THE} style={{ borderColor: 'var(--line)' }}><h3 className="m-0 text-[16px] font-bold text-[color:var(--text)]">{t('Lịch sử vi phạm')}</h3></div>
         <div className="px-4 py-3 max-sm:px-3">
-          <BangLs31 dong={ls}
+          <BangLs31 dong={lsXoa.length ? [...ls, ...lsXoa].sort((a, b) => b.ngay.localeCompare(a.ngay)) : ls}
             loc={<>
               <BoLocDoan v8 ariaLabel={t('Lọc theo loại')} value={loc} onChange={(k) => setLoc(k)}
                 /* Gọn một hàng (PTA rà #2450) — số dòng của lựa chọn ở "n lần" ngay cạnh. */

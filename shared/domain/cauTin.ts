@@ -81,15 +81,16 @@ const DAU: Record<LoaiTinChuong, [BieuTuongTin, MauTin]> = {
 };
 
 /** Đoạn đầu tiêu đề chỉ nói lại loại tin (câu đã nói) → bỏ. Đoạn lạ thì giữ, thà thừa chữ còn hơn mất. */
-const DAU_BO = new RegExp(`^(?:${['Việc mới', 'Đến lượt bạn', 'Mọi việc con đã xong', 'Đề nghị hạn mới', 'Quá hạn', 'Khẩn cấp', 'Sắp tới giờ hạn', 'Có kết quả', 'Xong', 'Dừng hẳn', 'Đã bỏ việc', 'Đổi người phụ trách',
+const DAU_BO = new RegExp(`^(?:${['Việc mới', 'Đến lượt bạn', 'Mọi việc con đã xong', 'Đề nghị hạn mới', 'Quá hạn', 'Khẩn cấp', 'Sắp tới giờ hạn', 'Có kết quả', 'Xong', 'Dừng hẳn', 'Đã bỏ việc', 'Đổi người phụ trách', 'Đã hoàn tác giao việc', 'Việc về lại bạn',
   'Vi phạm mới', 'Nhắc nhở mới', 'Yêu cầu xử lý', 'Cần xử lý', 'Không xử lý vi phạm', 'Vi phạm bị trả lại', 'Lần xử lý bị trả lại', 'Cần làm lại bàn giao', 'HV mới', 'Nhận xét Speaking chấm chéo', 'TVV hỏi tình hình học tập',
   'GVCN đã trả lời tình hình học tập', 'GV đã sửa', 'GV đã trả lời', 'GV đã xoá vi phạm', 'GVCN đã thu hồi', 'TVV đã rút yêu cầu', 'Gửi lại, không sửa',
-  '.+ (?:trả lời bình luận|bình luận|nhắc bạn trong bình luận|đã thả cảm xúc|đã sửa kết quả|đã bỏ hoàn thành|đã xong)'].join('|')})$`);
+  '.+ (?:trả lời bình luận|bình luận|nhắc bạn trong bình luận|đã thả cảm xúc|đã sửa kết quả|đã bỏ hoàn thành|đã xong|đã xoá việc)'].join('|')})$`);
 const DOAN_HAN = /^(?:hạn|trước|ghi nhận hoặc xử lý trước) (?:\d{2}:\d{2} )?(?:T\d |CN )?\d{2}\/\d{2}/;
 
 type Tach = { dau: string; viec: string; hv: string | null; ghi: string | null };
 /** Tiêu đề máy chủ → đoạn đầu (nguyên chữ) + việc + HV. `truongTin` tách HV và lớp; ở đây chỉ bỏ các đoạn câu đã nói. */
-function tach(n: TinHien, title = n.title ?? ''): Tach {
+function tach(n: TinHien, tieuDe = n.title ?? ''): Tach {
+  const title = tieuDe.replace(/^Việc được giao cho bạn: /, 'Việc mới · ');   // tin gửi trước Đợt 25
   const doan = title.split(' · '), dau = doan[0];
   if (doan.length > 1 && DAU_BO.test(dau)) doan.shift();
   let ghi: string | null = null;
@@ -103,19 +104,23 @@ function tach(n: TinHien, title = n.title ?? ''): Tach {
   return { dau, viec: con.length && x.viec !== x.loai ? x.viec : '', hv: x.hv, ghi };
 }
 
-const HAN_TRONG_CHU = /(?:hạn|trước|hạn mới:|hạn sớm hơn,) (?:(\d{2}:\d{2}) )?(?:T\d |CN )?(\d{2})\/(\d{2})(?:\/(\d{2,4}))?/i;
+const HAN_TRONG_CHU = /(?:hạn|trước|hạn mới:|hạn sớm hơn,) (?:(\d{2}:\d{2}) )?(?:T\d |CN )?(\d{2})\/(\d{2})(?:\/(\d{2,4}))?(?: (\d{2}:\d{2}))?/i;   // giờ đứng trước ngày, hoặc sau ngày (`hanTin`)
 /** Thân là lời người gõ → không dò hạn trong đó. */
 const THAN_LA_LOI: ReadonlySet<LoaiTinChuong> = new Set(['nhac_ten', 'binh_luan', 'xin_han', 'tra_lai', 'da_sua_vp', 'vp_doi', 'lam_lai_bg', 'loi_may', 'yc_kq']);
 function hanCua(n: TinHien): { ngay: string; gio: string | null } | null {
   const khoa = /^sap-gio:.*(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(n.dedup_key ?? '');
   if (khoa) return { ngay: khoa[1], gio: khoa[2] };
-  if (n.han) return { ngay: n.han.slice(0, 10), gio: /[T ](\d{2}:\d{2})/.exec(n.han)?.[1] ?? null };
   const m = HAN_TRONG_CHU.exec(n.title ?? '') ?? (THAN_LA_LOI.has(n.loai) ? null : HAN_TRONG_CHU.exec(n.body ?? ''));
+  const gio = m?.[1] ?? m?.[5] ?? null;
+  if (n.han) {   // cột hạn thường chỉ có ngày: giờ lấy ở chữ, khi chữ nói đúng ngày đó
+    const ngay = n.han.slice(0, 10);
+    return { ngay, gio: /[T ](\d{2}:\d{2})/.exec(n.han)?.[1] ?? (m && ngay.slice(5) === `${m[3]}-${m[2]}` ? gio : null) };
+  }
   if (!m) return null;
   const ghi = ngayTheoGioVN(n.created_at) ?? '';
   /* Thiếu năm: năm của lúc gửi; tháng đã lùi quá nửa năm thì là năm sau (tin tháng 12, hạn tháng 1). */
   const nam = m[4] ? (m[4].length === 2 ? `20${m[4]}` : m[4]) : String(Number(ghi.slice(0, 4)) + (Number(ghi.slice(5, 7)) - Number(m[3]) > 6 ? 1 : 0));
-  return { ngay: `${nam}-${m[3]}-${m[2]}`, gio: m[1] ?? null };
+  return { ngay: `${nam}-${m[3]}-${m[2]}`, gio };
 }
 
 const dam = (s: string) => s.split('**').map((chu, i) => ({ chu, dam: i % 2 === 1 })).filter((x) => x.chu);
@@ -142,7 +147,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
   const ai = n.ten_boi, than = n.body && !n.body.trimStart().startsWith('{') ? n.body : null, manh = than ? than.split(' · ') : [];
   const h = hanCua(n);
   const han: CauTin['duoi'] = !h ? [] : h.ngay === homNay ? [{ chu: h.gio ? t('hạn {gio} hôm nay', { gio: h.gio }) : t('hạn hôm nay'), mau: h.gio && h.gio < gioNay ? 'qua' : 'hom-nay' }]
-    : [{ chu: t('hạn {d}', { d: ngayNgan(h.ngay) }), ...(h.ngay < homNay ? { mau: 'qua' as const } : {}) }];
+    : [{ chu: t('hạn {d}', { d: h.gio ? `${h.gio} ${ngayNgan(h.ngay)}` : ngayNgan(h.ngay) }), ...(h.ngay < homNay ? { mau: 'qua' as const } : {}) }];
   const mau_ = (...ds: (string | null | undefined)[]): CauTin['duoi'] => ds.filter((s): s is string => !!s).map((chu) => ({ chu: dich(chu) }));
   const hv = d.soHv > 1 ? null : hvs[0]?.ten ?? n.ten_hv;
   const tenHv = hvs.length > 1 && hvs.length < 3 && !nhieu ? hvs.map((e) => e.ten).join(', ') : d.soHv > 1 ? t('{n} HV', { n: d.soHv }) : hv;
@@ -266,6 +271,11 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
       const m = /^(.+?) (đã .+)$/.exec(x.dau);
       return m && / · /.test(n.title) ? ra(`**${ai ?? m[1]}** ${dich(m[2])}`, null, mau_(viecHv)) : nguyenChu();
     }
+  }
+  if (d.loai === 'doi_nguoi' && !nhieu && x.dau === 'Đã hoàn tác giao việc') return biet(`**${t('Đã hoàn tác giao việc')}**`, [], { viec: dich(viecHv) });
+  if (d.loai === 'dung' && d.ds.every((m) => / đã xoá việc · /.test(m.title ?? ''))) {
+    if (nhieu) return biet(t('**{n} việc** đã xoá', { n: d.ds.length }));
+    return ra(t('**{x}** đã xoá việc', { x: ai ?? x.dau.replace(/ đã xoá việc$/, '') }), viecHv, mau_(n.lop));
   }
   const cauViec = CAU_VIEC[d.loai];
   if (cauViec) {

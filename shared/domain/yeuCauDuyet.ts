@@ -240,6 +240,15 @@ export function nhanTrangThaiYc(tt: TrangThaiYc, tuDuyet = false): { t: TrangTha
   }
 }
 
+/** N406 ③: HV có từ hai lần xử lý cùng chờ duyệt → mỗi thẻ thêm ngày gửi + vài chữ đầu của lý do. Thẻ khác không có trong Map. */
+export function phanBietLan(ds: readonly Pick<TheYeuCauDto, 'id' | 'loai' | 'trangThai' | 'hocVienId' | 'taoLuc' | 'lyDo'>[]): Map<number, { luc: string; lyDo: string }> {
+  const cho = ds.filter((y) => y.loai === 'y_thuc' && y.trangThai === 'cho' && y.hocVienId != null);
+  return new Map(cho.filter((y) => cho.some((x) => x.id !== y.id && x.hocVienId === y.hocVienId)).map((y) => {
+    const chu = (y.lyDo ?? '').trim().split(/\s+/).filter(Boolean);
+    return [y.id, { luc: y.taoLuc, lyDo: chu.slice(0, 6).join(' ') + (chu.length > 6 ? '…' : '') }];
+  }));
+}
+
 /** N334: nhãn của MỘT thẻ — thẻ web tự làm theo người gửi vì quá hạn (không ai duyệt) ghi "Tự duyệt · quá hạn", khác "Đã duyệt · tự duyệt" (Head duyệt yêu cầu của mình). */
 export const tuLamTheoNguoiGui = (y: Pick<TheYeuCauDto, 'trangThai' | 'nguoiDuyet' | 'lyDoDong'>): boolean =>
   y.trangThai === 'duyet' ? !y.nguoiDuyet : y.trangThai === 'tu_dong' && (y.lyDoDong === LY_DO_TU_CHOT_Y_THUC || y.lyDoDong === LY_DO_TU_CHOT_PA);
