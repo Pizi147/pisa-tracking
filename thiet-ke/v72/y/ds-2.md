@@ -74,5 +74,7 @@ Cách 2, lớp giao từ tuần sau vẫn cộng ngay vào số lớp của GV: 
 
 Phiếu bản 2 (Lead TVV): đã sửa lỗi 1 (Lệch nhịp giữ nguyên số, ghi "n đã nhắc") và lỗi 4 (mặt Kinh doanh nói PH đã được báo chưa, nút chính nhắc TVV); bỏ được từng lời nhắc. Chờ nền và bản ghép: lỗi 2 (Lệch nhịp chưa gồm kết quả Progress, Final; tạm nói rõ ở "?"); lỗi 3 (mỗi trang ghi "đã nhắc" một nơi): Lớp C, Lịch thi đã đọc `DL.daNhac` chung của nền, các trang Lớp do phiên giữ tệp đổi. "14 ngày tới" giữ đúng 14 ngày, HV thi ngày thứ 15 xem ở Lịch thi. Chưa lọc theo TVV.
 
+Thử bản đề xuất (Head, TVV): số quá hạn của một người ở Lệch nhịp nay gồm cả việc không lệch nhịp, ghi việc lâu nhất, bấm vào người thấy bảng "Quá hạn khác" và nhắc luôn; TVV thấy "PH n ngày trước" ở từng dòng và nút "Vừa gọi: tên HV" để mở lại sau khi câu Hoàn tác đã tắt.
+
 ## Skill nào giúp gì, tự chấm
 `intent:journey` ra khung "ghi xong sang HV kế"; `intent:blueprint` ra nhóm Lệch nhịp; `brainstorming` ra ba bản phác để chọn; 21st `find` tìm ba lượt, chỉ tham chiếu bố cục, không lấy mã; `impeccable critique` bắt lỗi gọi hụt mất việc, hai bảng lệch nhau; `unslop` bỏ chữ thừa, bớt đỏ. Critique: vòng 1 24/40, vòng 2 26/40, vòng 3 28/40, vòng 4 29/40, vòng 5 30/40, vòng 6 32/40, vòng 7 33/40 (không P0, hai P1: HV đã xong mở ra trống, kết quả meeting không xem lại được). Bản 2 đã sửa hai P1 và tám P2 của vòng 7, chưa chấm lại; **chưa đạt mức 35/40**.
