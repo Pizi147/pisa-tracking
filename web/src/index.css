@@ -114,7 +114,7 @@
     /* PR-TB3 Nhắc việc (mockup `thiet-ke/2026-12-12-nhac-viec/`): số trên nút (đỏ khi có Muộn) · bóng nút / hộp / pop-up · lớp phủ tấm đáy 375. */
     --nv-so-nen: #eaf1fb;  --nv-so-chu: #0a1a3a;  --nv-do-nen: #7a2b26;  --nv-do-chu: #ffe1dc;  --nv-do-vien: #b4544a;
     --nv-bong-nut: 0 10px 24px -6px rgb(0 0 0 / .6), 0 2px 6px rgb(0 0 0 / .4);  --nv-bong-hop: 0 18px 40px -8px rgb(0 0 0 / .6), 0 2px 6px rgb(0 0 0 / .35);
-    --nv-bong-pu: 0 16px 36px -8px rgb(0 0 0 / .65), 0 2px 6px rgb(0 0 0 / .4);  --nv-phu: rgb(0 0 0 / .6);
+    --nv-bong-pu: 0 16px 36px -8px rgb(0 0 0 / .65), 0 2px 6px rgb(0 0 0 / .4);  --nv-phu: rgb(0 0 0 / .6);  --nv-nen-pu: var(--surface-2);
     /* NEN (HTT-1, HTT-2): phủ rê chuột lên chính phần tử bấm được · dò hàng bảng dày không bấm được. */
     --phu-re: rgb(var(--phu-rgb) / .08);  --phu-do: rgb(var(--phu-rgb) / .035);
     --nut-hover: #16264a;      --o-nhap-nen: #070d1c;        --o-nhap-tat: #070e1e;   --o-nhap-vien: #7a8cb3;
@@ -175,7 +175,7 @@
     --phu-rgb: 17 26 66;
     --nv-so-nen: #22406c;  --nv-so-chu: #ffffff;  --nv-do-nen: #9b2c1f;  --nv-do-chu: #ffffff;  --nv-do-vien: #9b2c1f;
     --nv-bong-nut: 0 10px 24px -6px rgb(0 0 0 / .6), 0 2px 6px rgb(0 0 0 / .4);  --nv-bong-hop: 0 18px 40px -8px rgb(0 0 0 / .6), 0 2px 6px rgb(0 0 0 / .35);
-    --nv-bong-pu: 0 16px 36px -8px rgb(0 0 0 / .65), 0 2px 6px rgb(0 0 0 / .4);  --nv-phu: rgb(0 0 0 / .6);
+    --nv-bong-pu: 0 12px 32px -8px rgb(17 26 66 / .22), 0 2px 6px rgb(17 26 66 / .10);  --nv-phu: rgb(0 0 0 / .6);  --nv-nen-pu: var(--surface);
     --phu-re: rgb(var(--phu-rgb) / .07);
     --nut-hover: #f0f2f8;  --o-nhap-nen: #f5f7fb;  --o-nhap-tat: #e9edf4;  --o-nhap-vien: #6e7995;
     /* N136: nền ô khác thẻ trắng (trước TRÙNG #fff); viền 4,4 : 1 với thẻ · 4,0 : 1 với --surface-2; gợi ý 4,6 : 1 (chữ đã gõ 16,2 : 1). */
@@ -4095,9 +4095,10 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 
   /* Tin góc màn (N397): một tin = dáng dòng trong hộp chuông; từ hai tin = dòng hai hàng (ai làm gì · việc) + "+n tin nữa". */
   .nv .pu { position: fixed; right: var(--nv-mep); bottom: calc(var(--nv-day) + var(--nv-co) + 12px); z-index: 45; width: 440px; max-width: calc(100vw - 2 * var(--nv-mep));
-    padding: 6px 0; border-radius: 12px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--nv-bong-pu); color: var(--text); font-size: 16px; line-height: 22px;
+    padding: 6px 0; border-radius: 12px; background: var(--nv-nen-pu); border: 1px solid var(--line-strong); box-shadow: var(--nv-bong-pu); color: var(--text); font-size: 16px; line-height: 22px;
     font-variant-numeric: tabular-nums; animation: nv-pu-vao .2s cubic-bezier(.2, .8, .2, 1) both, nv-pu-ra .4s ease-in 6s forwards; }
   .nv .pu .tbc-mo { padding-right: 48px; }
+  .nv .pu .tbc-anh em { border-color: var(--nv-nen-pu); }
   .nv .pu.tbc-nhieu .tbc-mo:hover { background: var(--o-nhap-nen); }
   .nv .pu .tbc-loi { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .nv .pu.tbc-nhieu .tbc-mo { padding-block: 8px; }
@@ -4180,6 +4181,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .tbc-than { min-width: 0; display: grid; }
   .tbc-cau { color: var(--text-dim); }
   .tbc-cau b { font-weight: 600; color: var(--text); }
+  .tbc-cau b.sos { color: rgb(var(--late-rgb)); }
   .tbc-dong.biet .tbc-cau { color: var(--text); }
   .tbc-viec { font-size: 16px; line-height: 24px; font-weight: 600; text-wrap: balance; }
   .tbc-viec > span { display: inline-block; }
