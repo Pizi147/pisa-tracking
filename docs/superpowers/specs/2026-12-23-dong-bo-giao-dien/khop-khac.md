@@ -130,6 +130,7 @@ Phần css tăng là lớp `.hs-` của Hồ sơ HV mới (khoảng 40 KB); ch�
 | Hồ sơ HV, khung thi thật | nút Đổi mở lại đủ ô sau Học tiếp; ô không gõ giữ số đang hiện |
 | Ý thức HV, Ý thức lớp, Phối hợp SOS | thao tác mới của main (Chỉ ghi nhận, Xử lý, đưa vào lần đang có, Hoàn tác), hình của nhánh |
 | Hộp chuông, tin góc màn (Đợt 23) | bo góc 12 theo `DESIGN.md`, mockup v64 vẽ 14 |
+| Hồ sơ HV, dòng Ghi chú (N407 ⑤, thêm ngoài mockup v57) | có chữ thì một dòng dưới dòng thông tin, trống thì không có dòng; đúng quyền ô Ghi chú của hộp Sửa thông tin thì bấm là sửa, người khác chỉ đọc; dài thì rút gọn, bấm để xem đủ |
 | Công việc mỗi HV một dòng, hộp báo giao việc, Cuối khoá có Hoàn tác | của main; góc bo và khung chờ về hệ chung |
 
 **BỎ có chủ ý:** hộp xác nhận PA hàng loạt (`LoXacNhan`, main đã bỏ ở Đợt 16b), css `.chv-day-*`, `.lo-kn`, dòng hạn trong `DauHoSo` cũ (đã có ở Cần chú ý). Mọi thao tác khác giữ.

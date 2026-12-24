@@ -181,6 +181,7 @@
  "web/src/modules/students/hoSo/CanChuY.tsx",
  "web/src/modules/students/hoSo/DiemKyNang.tsx",
  "web/src/modules/students/hoSo/DuongToiTarget.tsx",
+ "web/src/modules/students/hoSo/GhiChuHv.tsx",
  "web/src/modules/students/hoSo/HangLoTrinh.tsx",
  "web/src/modules/students/hoSo/KhungThiThat.tsx",
  "web/src/modules/students/hoSo/NhanXetCuoi.tsx",

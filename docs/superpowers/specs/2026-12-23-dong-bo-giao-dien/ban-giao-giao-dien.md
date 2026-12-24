@@ -65,6 +65,7 @@ Không bấm thử theo vai ở từng phần (N392, PTA chuyển lời chủ SP
 - Phần 8: xem lộ trình cũ rồi về lộ trình hiện tại (nhãn "Lộ trình cũ" cạnh tên hiện rồi mất, N401 ⑨) · HV không còn lớp đang học vẫn mở được lớp cũ · viết / sửa Nhận xét cuối.
 - Bước 4: Gia hạn, S Ex, Thêm / Sửa tutor (kể cả sửa từ panel tutor và "+ Thêm «…»" từ panel Gộp), Xuất số buổi: hộp mở cạnh nút, gõ dở rồi đóng thì hỏi trước · Gộp tên rồi Hoàn tác.
 - Kéo main: Học tiếp (giữ lớp, đổi lớp, hẹn tuần) rồi Đổi, không gõ gì, lưu: số giữ nguyên; đổi sang Lộ trình mới / Kết thúc rồi Hoàn tác · Cuối khoá chốt nhiều HV rồi Hoàn tác cả lượt · Chỉ ghi nhận / Xử lý rồi Hoàn tác · hộp "Đưa vào lần xử lý đang có?" · panel Trả lại, Báo PH nhiều HV, lượt Phối hợp SOS đang chờ (chưa có ảnh) · bài không thuộc lộ trình nào hiện ở lộ trình đang học, có link lớp cũ.
+- Dòng Ghi chú (`hoSo/GhiChuHv.tsx`): đã bấm bằng CX (sửa, chặn rời trang, lưu, Hoàn tác, xoá hết), GV và Admin (chỉ đọc). Còn GVCN, Head, TVV; hồ sơ đã lưu trữ và lộ trình cũ.
 - Đề xuất 2, 3: dòng điểm người đã sửa chữ thì giữ chữ · nhận xét có bản Dịch · việc Báo cáo PH gộp nhiều HV.
 
 ## Phải ghi vào `khop-khac.md` khi viết

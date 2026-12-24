@@ -20,6 +20,7 @@ import type { LoTrinhHs, LuotHs } from './hoSo/oDiem.tsx';
 import type { MoKhung } from './hoSo/KhungThiThat.tsx';
 import { DuongToiTarget } from './hoSo/DuongToiTarget.tsx';
 import { LoTrinhCu, type LtCu } from './hoSo/loTrinhCu.tsx';
+import { GhiChuHv } from './hoSo/GhiChuHv.tsx';
 import { NhanXetCuoi } from './hoSo/NhanXetCuoi.tsx';
 import { HangLoTrinh, loTrinhNay, tenLt, type LoTrinhCua } from './hoSo/HangLoTrinh.tsx';
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
@@ -519,6 +520,7 @@ export default function StudentDetailPage() {
               cu={laCu ? { lop: gLt?.lop ?? null, lopId: lopLt, onVe: () => chonLt(null) } : null}
               coDuong={!!cy && !!homNay}
               yThuc={oYThuc} onYThuc={() => setTab('y-thuc')} phai={nutLienHe} />}
+          <GhiChuHv key={data.id} studentId={data.id} note={data.note ?? null} suaDuoc={!!(data.viewer.canEdit || data.viewer.coTheSuaThem)} />
           <div className="hs-luoi">
             {cy && homNay && <DuongToiTarget cy={cy} attempts={data.attempts} rows={skillRows} homNay={homNay} cu={laCu} lichHien={tt?.thiDuKien} dotId={p.dot} onMoLuot={moLuot} onChonKn={chonKn}
               lichThi={data.viewer.coTheSuaThongTin ? { cycleId: cy.id, tenHv: data.fullName, onDaLuu: reload } : undefined}

@@ -2,6 +2,7 @@
  * PHÉP KIỂM PR-OV8b — quyền TVV (chủ SP 13/10): sửa mọi thông tin HV kể cả Target (có lý do) và ghi chú, Tạm dừng / Quay lại / Thôi học (+ Hoàn tác),
  * nhập kết quả thi thật; ô TVV chỉ TVV cùng chi nhánh; học thuật vẫn của GV / QL (gọi thẳng API → 403). CX như TVV mọi chi nhánh. Admin giữ như cũ.
  */
+import fs from 'node:fs';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrOv8bTests(t: YThucTestKit) {
@@ -69,6 +70,23 @@ export async function runPrOv8bTests(t: YThucTestKit) {
       assert(!can(v.TVV, q, { studentId: em.id }) && can(v.CX, q, { studentId: em.id }) === cxCo, `TVV không được có / CX ${cxCo ? 'phải' : 'không được'} có ${q}`);
     }
   });
+
+  check('OV8b-GC · N407 ⑤ dòng Ghi chú đầu hồ sơ: ai mở được hồ sơ đều đọc được chữ; cờ sửa của hồ sơ khớp quyền lưu thật từng vai', () => thu(() => {
+    conn.prepare('UPDATE students SET note = ? WHERE id = ?').run('Chữ thử OV8b', em.id);
+    const v = V();
+    const ds: [string, any, boolean][] = [['TVV', v.TVV, true], ['CX', v.CX, true], ['QL', P.cpManager, true], ['Admin', v.Admin, false]];
+    for (const [ten, p, sua] of ds) {
+      xoaNho();
+      const d = profile.studentProfile(p, em.id);
+      assert(d.note === 'Chữ thử OV8b', `${ten} không đọc được Ghi chú: ${d.note}`);
+      const co = !!(d.viewer.canEdit || d.viewer.coTheSuaThem);
+      assert(co === sua, `${ten}: cờ sửa ${co}, phải ${sua}`);
+      const e = loi(() => students.updateStudent(p, em.id, { note: 'Chữ thử OV8b' }));
+      assert(sua ? !e : e?.status === 403, `${ten}: cờ sửa ${co} nhưng máy chủ ${e?.status ?? 'cho lưu'}`);
+    }
+    const web = fs.readFileSync('web/src/modules/students/StudentDetailPage.tsx', 'utf8');
+    assert(web.includes('suaDuoc={!!(data.viewer.canEdit || data.viewer.coTheSuaThem)}'), 'dòng Ghi chú phải dùng đúng hai cờ này');
+  }));
 
   check('OV8b-2 · Target: TVV có lý do → đổi + Hành trình trước → sau; thiếu lý do → 400; TVV chi nhánh khác → 403; CX đổi được; Admin → 403', () => {
     thu(() => {

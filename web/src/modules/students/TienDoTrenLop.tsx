@@ -44,13 +44,13 @@ const HOAN_TAC_MS = 10_000;
 export const duongBai = (studentId: number) => `/students/${studentId}/bai-tren-lop`;
 
 /** Vừa ghi / sửa / xoá: tải lại đúng đường API đó, báo "✓ Đã lưu · Hoàn tác" 10 giây. Dùng ở thẻ, ở nút đầu hồ sơ, ở nhận xét của biểu đồ và ở Nhận xét cuối. */
-export function useVuaLuu(duong: string) {
+export function useVuaLuu(duong: string, lamMoi: () => void = () => invalidate(duong)) {
   const [vua, setVua] = useState<VuaLuu | null>(null);
   const [loi, setLoi] = useState<string | null>(null);
   useEffect(() => { if (!vua) return undefined; const h = setTimeout(() => setVua(null), HOAN_TAC_MS); return () => clearTimeout(h); }, [vua]);
-  const xong = (x: VuaLuu) => { setLoi(null); setVua(x); invalidate(duong); };
+  const xong = (x: VuaLuu) => { setLoi(null); setVua(x); lamMoi(); };
   const hoanTac = async () => {
-    try { await vua!.hoanTac(); setVua(null); setLoi(null); invalidate(duong); } catch (e: any) { setLoi(e?.message ?? t('Chưa hoàn tác được')); }
+    try { await vua!.hoanTac(); setVua(null); setLoi(null); lamMoi(); } catch (e: any) { setLoi(e?.message ?? t('Chưa hoàn tác được')); }
   };
   const bao = vua && (
     <p className="hs-da-luu" role="status">✓ {vua.chu}<button type="button" className="hs-nut-chu" onClick={() => void hoanTac()}>{t('Hoàn tác')}</button>{loi && <span className="text-bad" role="alert">{loi}</span>}</p>

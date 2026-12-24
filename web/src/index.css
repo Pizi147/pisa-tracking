@@ -438,6 +438,14 @@
   .hs-tt > .nv { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
   .hs-tt > .nv > u { color: var(--text-faint); text-decoration: none; }
   .hs-tt > .nv > b { color: var(--text); font-weight: 500; }
+  /* N407 ⑤: dòng Ghi chú của HV. Một dòng, chữ dài rút gọn. */
+  .hs-ghi-chu { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; font-size: 14px; line-height: 22px; }
+  .hs-ghi-chu > u { flex: none; color: var(--text-faint); text-decoration: none; }
+  .hs-ghi-chu .chu { display: block; min-width: 0; overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+  .hs-ghi-chu .chu.mo-het { max-width: 90ch; overflow-wrap: anywhere; white-space: pre-line; }
+  .hs-ghi-chu > .bam { min-width: 0; margin: -2px -8px; padding: 2px 8px; border-radius: 8px; text-align: left; }
+  .hs-ghi-chu > .bam:hover { background: var(--surface-2); }
+  .hs-ghi-chu > .hs-da-luu { flex: none; }  .hs-ghi-chu > .hs-da-luu > button { min-height: 22px; }
   /* Dưới dòng thông tin: đường tới Target | Cần chú ý. */
   .hs-luoi { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
   .hs-luoi:empty { display: none; }
