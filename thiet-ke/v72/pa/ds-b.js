@@ -35,12 +35,12 @@
   function dauLop(l, x, tt) {
     const gv = Object.entries(l.gv).map(([k, g]) => g ? `<span><span class="phu">${DL.nganKy(k, l.id)}</span> ${e(C.ten(g))}</span>` : tt.vai === 'leader' ? `<button type="button" class="chip bad" data-lam="ganGv" data-arg="${l.id}:${k}" data-khu="phan-cong">Thiếu ${DL.nganKy(k, l.id)}</button>` : `<span class="chip bad">Thiếu ${DL.nganKy(k, l.id)}</span>`).join('');
     return `<div class="ds-b-dau"><h2 class="h2">${e(l.ma)}</h2><span class="phu">Tuần ${l.tuanThu}/${l.tongTuan} · GVCN ${e(C.ten(l.gvcn))}${l.lich ? ` · ${e(l.lich)}` : ''}</span><span class="day"></span>
-      ${B.nut('Hồ sơ Lớp', { lam: 'moHoSoLop', arg: l.id, khu: 'mo-ho-so' })}${B.nut('Lớp kế', { icon: 'phai', lam: 'lopKe', arg: l.id })}<button type="button" class="nut tron vuong" data-lam="menuLop" data-arg="${l.id}" aria-label="Thêm thao tác ${e(l.ma)}">${B.icon('ba', 16)}</button>
+      ${C.nutXepLich(l, tt)}${B.nut('Hồ sơ Lớp', { lam: 'moHoSoLop', arg: l.id, khu: 'mo-ho-so' })}${B.nut('Lớp kế', { icon: 'phai', lam: 'lopKe', arg: l.id })}<button type="button" class="nut tron vuong" data-lam="menuLop" data-arg="${l.id}" aria-label="Thêm thao tác ${e(l.ma)}">${B.icon('ba', 16)}</button>
       <div class="ds-b-gv">${gv}</div></div>`;
   }
 
   function bangHv(hs, v, tt, motLop) {
-    const cot = [{ an: 'Chọn', rong: '40px' }, { ten: 'Học viên', rong: '236px' }, { ten: 'SOS', rong: '108px' }, { ten: 'Lý do' }, { ten: 'Thi', rong: '108px' }, { ten: 'Bước tiếp', rong: '172px', luat: tt.vai === 'leader' ? 'DL1' : null }];
+    const cot = [{ an: 'Chọn', rong: '40px' }, { ten: 'Học viên', rong: '208px' }, { ten: 'SOS', rong: '108px' }, { ten: 'Lý do' }, { ten: 'Thi', rong: '96px' }, { ten: 'Bước tiếp', rong: '172px', luat: tt.vai === 'leader' ? 'DL1' : null }];
     const thu = hs.map((h) => h.id); C.thuTu(thu);
     const chonHet = thu.length && thu.every((i) => C.chon.has(i));
     return `<table class="bang ds-a-bang ds-b-bang"><colgroup>${cot.map((c) => `<col${c.rong ? ` style="width:${c.rong}"` : ''}>`).join('')}</colgroup><thead><tr>${cot.map((c, i) => `<th scope="col"${c.luat ? ` data-doi-luat="${c.luat}"` : ''}>${i === 0 ? `<input type="checkbox" data-lam="chonHet"${chonHet ? ' checked' : ''} aria-label="Chọn tất cả đang hiện">` : e(c.ten || '')}</th>`).join('')}</tr></thead><tbody data-ds="1">${hs.map((h) => {
