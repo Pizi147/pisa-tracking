@@ -35,6 +35,16 @@ export async function runPrHvLopViecTests(t: YThucTestKit) {
     assert(/\.kgv\.co-ht \{ grid-template-columns: max-content minmax\(0, 1fr\); \}/.test(giua) && /\.kgv-ht \{ grid-row: 1 \/ span 3; \}/.test(giua), 'panel 560–639: ô trạng thái phải ở bên trái');
   });
 
+  /* N438 (mockup v71): đang xem thì không khung, đang điền thì có. Cột Hạn đứng một chỗ ở mọi việc. */
+  check('N438 · khối đầu panel việc: ô bấm không viền, cột Hạn 256 px từ 640, việc nháp giữ khung', () => {
+    const css = doc('web/src/index.css');
+    const rong = [...css.matchAll(/@container pn \(min-width: 640px\) \{([\s\S]*?)\n  \}/g)].map((x) => x[1]).join('\n');
+    assert(rong.includes('.kgv:not(.vt-kgv) { grid-template-columns: minmax(0, 1fr) 256px; }') && rong.includes('.kgv.co-ht { grid-template-columns: max-content minmax(0, 1fr) 256px; }'), 'cột Hạn phải 256 px');
+    assert(!/@container pn \(min-width: 640px\) and \(max-width: (?:7[2-9]|[89]\d)\dpx\) \{[^@]*?\.kgv[^{]*\{[^}]*grid-template-columns/.test(css), 'còn luật đổi cột Hạn theo bề rộng panel');
+    assert(/\n  \.kgv:not\(\.vt-kgv\) :is\(button\.o-bam, \.sd, \.cvA-pt-bam, \.nut-khan\) \{[^}]*border: 0;/.test(css), 'ô bấm trong khối đầu còn viền');
+    assert(/\n\.o-bam \{[^}]*border: 1px solid var\(--line-strong\)/.test(css) && !/\.vt-kgv \.o-bam \{[^}]*border: 0/.test(css), 'việc nháp (và ô bấm chỗ khác) phải còn viền');
+  });
+
   /* U04 (mockup V11 duyệt 03/11, chủ SP "vừa 1280"): ⋯ cột cuối, Việc của tôi giãn, các cột khác cố định — thay H1 cũ (Việc 300 mép phải). */
   check('U04 · COT_HV: Việc của tôi giãn ngay trước ⋯ (cột cuối); cột cố định cộng ≤ 960 (vừa 1280)', () => {
     const m = /const COT_HV: CotBang\[\] = \[([\s\S]*?)\n\];/.exec(ds);

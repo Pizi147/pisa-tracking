@@ -300,7 +300,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
               )}
               <span className="flex flex-wrap items-center gap-2" role="group" aria-label="TVV">
                 <span className="text-xs text-slate-400">TVV</span>
-                <span className="w-44"><ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} ds={d.tvv} placeholder={t('Chọn')} ariaLabel={t('TVV áp cho HV đã chọn')}
+                <span className="w-44"><ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} anh ds={d.tvv} placeholder={t('Chọn')} ariaLabel={t('TVV áp cho HV đã chọn')}
                   value={apTvv ? { kieu: 'tai_khoan', id: apTvv, ten: d.tvv.find((x) => x.id === apTvv)?.ten ?? `#${apTvv}` } : null}
                   onChange={(x) => setApTvv(x?.kieu === 'tai_khoan' ? x.id : null)} /></span>
                 <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={!chon.size || !apTvv} aria-label={t('Áp TVV cho {n} HV', { n: chon.size })}
@@ -369,7 +369,7 @@ export function SuaCaLopPanel({ classId, onClose, onDone }: { classId: number; o
                                 <span className="min-w-0 flex-1">
                                   {c.key === 'consultantUserId' ? (
                                     <>
-                                      <ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} ds={d.tvv} choTrong={t('— Chưa chọn —')} placeholder={t('Chọn')}
+                                      <ChonNguoi nhom="nhan_vien" choToi={false} choNgoai={false} anh ds={d.tvv} choTrong={t('— Chưa chọn —')} placeholder={t('Chọn')}
                                         ariaLabel={nhan} invalid={!!loi}
                                         value={v ? { kieu: 'tai_khoan', id: Number(v), ten: d.tvv.find((t) => t.id === Number(v))?.ten ?? `#${v}` } : null}
                                         onChange={(x) => datO(r.studentId, c.key, x?.kieu === 'tai_khoan' ? String(x.id) : '')} />
