@@ -59,7 +59,7 @@ Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; hồ 
 
 **ĐÃ DEPLOY 25/12 02:22**, DB `pisatracking-261225`, main tới #3460 (`grep -n "ĐÃ DEPLOY 25/12" plan.md`). Chưa có 28b: gộp xong thì đợi chủ SP bảo, chỉ cần `git pull`, `npm install`, `netlify deploy --build --prod`, không migrate, không đổi database. Chủ SP đã xem web sau deploy: "ổn hết". **MT FIX giữ nguyên, không cất (chủ SP 25/12 02:30)**; phiên đó đang lập danh sách chỗ phải sửa tay trên web, không gồm điền điểm. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
 
-**Sửa gấp 25/12 03:00 (N450):** nhánh `claude/sua-gap-25-12`, hồ sơ HV mở thẳng Học thuật bị lỗi + nút Xử lý cho vi phạm ở Lịch sử. Không migrate. Gộp xong thì đưa chủ SP ba lệnh deploy ở trên. Chờ chủ SP trả lời hai câu [XM] của N450. 28b-1 xong ở `68e9e775a`, đợi 28b-2 rồi ghép.
+**Sửa gấp 25/12 03:00 (N450):** nhánh `claude/sua-gap-25-12`, hồ sơ HV mở thẳng Học thuật bị lỗi + nút Xử lý cho vi phạm ở Lịch sử. Không migrate. Gộp xong thì đưa chủ SP ba lệnh deploy ở trên. Tiếp theo N451 (mốc 15 ngày + nhãn "Quá cũ"): PR riêng ngay sau đó, không migrate. 28b-1 xong ở `68e9e775a`, đợi 28b-2 rồi ghép.
 
 **MT FIX, lịch sử MT:** 111 MT có dòng "Sửa theo DSHS" ghi tuần khác tuần thi đang hiện. Phiên MT FIX đếm và soi: dòng đó ghi tuần gốc, đúng DSHS; tuần thi giữ do dời tay hoặc đã có điểm. Không phải ghi hụt, nhưng người mở lịch sử có thể hiểu nhầm.
 
