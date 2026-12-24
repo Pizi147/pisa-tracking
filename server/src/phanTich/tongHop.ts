@@ -5,7 +5,7 @@ import {
   LEGACY_REGULAR_SKILL_MAP, nhanDonVi, nguongMiniTest, NHAN_NHOM_CON, PERMISSIONS, daiCuoiKhoa, khoaDot,
   nhanDot, soSanhLop, thuTuDot, tuDauKhoang, type ChiSo, type ChuongTrinh, type CotTongHop, type DongTongHop, type TheoDong, type TongHopKetQua,
 } from '../../../shared/domain/index.ts';
-import { cotExcel, cotTongHopFor, soVoiLuotTruoc } from '../../../shared/domain/phanTich.ts';
+import { cotExcel, cotTongHopFor, MUC_SOS, soVoiLuotTruoc } from '../../../shared/domain/phanTich.ts';
 import { ngay, tuanLich } from '../../../shared/domain/hienThiNgay.ts';
 import { badRequest, forbidden } from '../util.ts';
 import { classScopeSql, scopeFor, type Principal } from '../permissions.ts';
@@ -395,7 +395,7 @@ function dongMoHoSo(p: Principal, donVi: ChiSo['donVi'], ids: number[]): Set<num
 
 /** Danh sách của MỘT ô — tính lại bằng chính `tinh`, nên danh sách luôn đúng bằng con số (G-10). */
 export function oTongHop(p: Principal, f: FilterTongHop & { khoa: string; cot: string }, goc: Principal = p):
-  { n: number; tieuDe: string; rows: MetricRow[]; bangLuot?: boolean; kieu?: 'luot' | 'bai-thuong'; knNhan?: string | null; nguong?: number | null; cachTinh?: string | null; chiNhanh?: string | null } {
+  { n: number; tieuDe: string; rows: MetricRow[]; bangLuot?: boolean; kieu?: 'luot' | 'bai-thuong' | 'so-truoc'; knNhan?: string | null; nguong?: number | null; cachTinh?: string | null; chiNhanh?: string | null } {
   /* PT-LOP-THUONG: tra cả cột Excel cũ (Checkpoint, Mini Test, Xử lý lớp thường) — đường / link cũ vẫn mở panel cũ, không lỗi. */
   /* Phân tích V2 · Chi nhánh lớp thường: ô "Đạt Test" = HỢP hai ô đạt của bảng (Progress "Đạt hết" + Final "Từ 70%") — cùng tập, không tính lại. */
   const hop = f.ct === 'thuong' && f.cot === 'dat-test' ? ['gk-dat', 'ck-dat'] : null;
@@ -421,11 +421,14 @@ export function oTongHop(p: Principal, f: FilterTongHop & { khoa: string; cot: s
   const ids = [...new Set((hop ?? [f.cot]).flatMap((k) => [...(tap!.get(k) ?? [])]))].sort((a, b) => a - b);
   const tieuDe = hop ? `${ids.length} ${nhanDonVi(cotDef.donVi, f.ct)} — Đạt Test · ${nhanDong}`
     : `${ids.length} ${nhanDonVi(cotDef.donVi, f.ct)} — ${cotDef.nhomCon ? `${NHAN_NHOM_CON[cotDef.nhomCon]} · ` : ''}${cotDef.nhan(f.ct)} · ${nhanDong}`;
+  const mucCua = (id: number) => MUC_SOS[r.phanLoai.get(id)?.loai ?? ''] ?? 0;
   if (ngoai && !laCase) {
     /* N218 + N77 ("ẩn điểm, chỉ lịch"): chỉ tên, lớp, lượt, mức SOS — không điểm, không band. Ngoài chi nhánh gán thì không link hồ sơ. */
     const em = luotEm?.get(f.cot);
+    const chuMuc = (id: number) => (mucCua(id) ? `SOS ${mucCua(id)}` : 'Đạt');
     const rows = rowsFor(cotDef.donVi, ids, undefined, undefined, false, false).map((row) => {
       const muc = r.phanLoai.get(cotDef.donVi === 'dot-test' ? row.id : em?.get(row.id)?.id ?? 0)?.loai;
+      if (cotDef.nhom === 'so-truoc') return { ...row, sub: [row.sub, `${chuMuc(r.soTruoc.get(row.id)!.truoc)} → ${chuMuc(row.id)}`].filter(Boolean).join(' · ') };   // N426: chỉ mức của hai lượt
       return muc?.startsWith('sos') ? { ...row, sub: [row.sub, `SOS ${muc.slice(3)}`].filter(Boolean).join(' · ') } : row;
     });
     const mo = dongMoHoSo(goc, cotDef.donVi, ids);
@@ -436,6 +439,17 @@ export function oTongHop(p: Principal, f: FilterTongHop & { khoa: string; cot: s
   /* PT-LOP-THUONG (PR-2, mockup v13 A3): ô lớp thường (đều là ô bài) → bảng bài có điểm theo môn của chương trình. */
   if (f.ct === 'thuong' && cotDef.donVi === 'dot-test') return panelBaiThuong(ids, tieuDe, cotDef.goiY ?? null, f.branchId);
   if (f.ct === 'thuong') return { n: ids.length, tieuDe, rows };   // Mini Test (đếm HV, chỉ còn ở Excel): panel cũ
+  /* N426: ô "So với MT trước" — điểm của lượt sau và lượt trước lấy trong MỘT lần gọi. */
+  if (cotDef.nhom === 'so-truoc') {
+    const ld = dongLuotDiemCua(p, ids.flatMap((id) => [id, r.soTruoc.get(id)!.truoc]));
+    return {
+      n: ids.length, tieuDe, bangLuot: true, kieu: 'so-truoc', chiNhanh: tenChiNhanh(f.branchId),
+      rows: rows.map((row) => {
+        const tr = ld.get(r.soTruoc.get(row.id)!.truoc)!;
+        return { ...row, luotDiem: ld.get(row.id), soTruoc: { attemptId: tr.attemptId, mt: tr.mt, tuan: tr.tuan, muc: mucCua(tr.attemptId), mucSau: mucCua(row.id), ovr: tr.ovr?.v ?? null } } as MetricRow;
+      }),
+    };
+  }
   /* PT-PANEL (PR-1): mọi ô FT không phải Case → panel BẢNG có điểm. Ô lượt: chính lượt; ô đếm HV: lượt làm em vào ô (`luotEm`). */
   const em = luotEm?.get(f.cot);
   const luotCua = (id: number) => (cotDef.donVi === 'dot-test' ? id : em?.get(id)?.id ?? null);

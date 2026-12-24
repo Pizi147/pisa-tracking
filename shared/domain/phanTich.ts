@@ -230,7 +230,7 @@ const COT_SO_TRUOC: (CotTongHop & { khoa: KqSoTruoc })[] = [
   { khoa: 'st-kem', nhom: 'so-truoc', donVi: 'dot-test', nhan: () => 'Kém đi', goiY: GOI_Y_SO_TRUOC },
 ];
 export const laSoTruoc = (cot: string): cot is KqSoTruoc => COT_SO_TRUOC.some((c) => c.khoa === cot);
-const MUC_SOS: Record<string, number> = { dat: 0, sos1: 1, sos2: 2, sos3: 3 };
+export const MUC_SOS: Record<string, number> = { dat: 0, sos1: 1, sos2: 2, sos3: 3 };
 /**
  * N426: `luot` = các MT ĐÃ CHẤM (`loai` = `phanLoaiLuot`; null = KCK). Mỗi lượt so với lượt liền trước theo `attemptNo` trong cùng lộ trình; một trong hai
  * không có mức chốt (thiếu điểm, KCK) thì không so, KHÔNG nhảy qua để so với lượt xa hơn.

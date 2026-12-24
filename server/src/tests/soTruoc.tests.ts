@@ -5,8 +5,11 @@
 export async function runSoTruocTests(t: { check: any; checkAsync: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string }) {
   const { check, assert, conn, P, TODAY, addDays } = t;
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  const { tongHop, luotTrongKhoang, phanLoaiCacLuot } = await import('../phanTich/tongHop.ts');
+  const { tongHop, oTongHop, luotTrongKhoang, phanLoaiCacLuot } = await import('../phanTich/tongHop.ts');
   const { bangXuatTongHop, cotHienDaLuu, cotTongHopFor, soVoiLuotTruoc } = await import('../../../shared/domain/phanTich.ts');
+  const { nhomSoTruoc } = await import('../../../shared/domain/bangLuot.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const { loadPrincipal, xemTestSos } = await import('../permissions.ts');
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const util: any = await import('../util.ts');
@@ -173,5 +176,57 @@ export async function runSoTruocTests(t: { check: any; checkAsync: any; assert: 
     bang(hien(null, '["ket-qua","xu-ly"]'), ['ket-qua', 'so-truoc', 'xu-ly'], 'lựa chọn cũ + nhóm mới');
     bang(hien('["ket-qua"]', '["ket-qua","xu-ly"]'), ['ket-qua'], 'đã tắt nhóm mới thì tôn trọng');
     bang([hien('hỏng', null), hien('[]', '["lạ"]')], [[...NHOM].sort(), [...NHOM].sort()], 'dữ liệu hỏng / rỗng: đủ nhóm');
+  });
+
+  /* Mọi ô của nhóm mới trên bảng: dòng, dòng con, Tổng. */
+  const oCua = (kq: any) => [...kq.hang.flatMap((h: any) => [h, ...(h.con ?? [])]), { khoa: 'tong', o: kq.tong }].flatMap((h: any) => ST.map((cot) => ({ khoa: h.khoa as string, cot, so: h.o[cot] as number })));
+  const mo = (o: Record<string, unknown>): any => { xoaNho(); return oTongHop(P.admin, f(o)); };
+
+  check('ST-7 · bấm số: số dòng = số ở ô, cả bốn cách xếp, dòng con và Tổng; mức trước → sau đúng cột', () => {
+    let dem = 0;
+    for (const theo of THEO) for (const { khoa, cot, so: n } of oCua(xem({ theo }))) {
+      if (!n) continue;
+      const r = mo({ theo, khoa, cot });
+      bang([r.kieu, r.n, r.rows.length], ['so-truoc', n, n], `${theo} ${khoa} ${cot}`);
+      for (const { luotDiem: s, soTruoc: x } of r.rows) {
+        assert(s.studentId && x.attemptId !== s.attemptId && x.mt < s.mt && s.ovr && x.ovr !== null && s.kyVong !== null, `${khoa} ${cot}: dòng thiếu dữ liệu ${JSON.stringify([s.attemptId, x])}`);
+        bang(x.mucSau < x.muc ? 'st-tien' : x.mucSau > x.muc ? 'st-kem' : 'st-giu', cot, `${khoa}: mức ${x.muc} → ${x.mucSau}`);
+      }
+      dem++;
+    }
+    assert(dem > 20, `quá ít ô có số để kiểm: ${dem}`);
+  });
+
+  check('ST-8 · nhóm trong danh sách: đúng luật tăng điểm theo OVR, mỗi dòng đúng một nhóm của cột', () => {
+    const n = (muc: number, mucSau: number, truoc: number, sau: number) => nhomSoTruoc({ attemptId: 1, mt: 1, tuan: '', muc, mucSau, ovr: truoc }, sau);
+    bang([n(3, 0, 5, 6), n(3, 1, 5, 5), n(2, 2, 5, 5.5), n(2, 2, 5, 5), n(2, 2, 5, 4.5), n(0, 0, 6, 7), n(1, 2, 5, 6), n(0, 1, 6, 5)],
+      ['het', 'nhe', 'tang', 'chua', 'chua', 'dat', 'nang', 'moi'], 'luật nhóm');
+    const DUNG = { 'st-tien': ['het', 'nhe'], 'st-giu': ['tang', 'chua', 'dat'], 'st-kem': ['nang', 'moi'] };
+    thu(() => {
+      const X = lopFt('MB FT ST8', MB);
+      const cap = (a: number, b: number | number[]) => { const h = hvMoi(X); mt(h, X, 1, addDays(T2, -14), a); mt(h, X, 2, addDays(T2, -7), b); };
+      cap(3, 0); cap(3, 1); cap(3, 3); cap(3, [5, 5, 5, 6]); cap(0, 0); cap(1, 3); cap(0, 1);
+      const kq = xem({ classId: X });
+      bang(stCua(kq.tong), [2, 3, 2], 'lớp thử');
+      for (const cot of ST) bang(mo({ classId: X, khoa: 'tong', cot }).rows.map((r: any) => nhomSoTruoc(r.soTruoc, r.luotDiem.ovr.v)).sort(), [...DUNG[cot]].sort(), cot);
+    });
+  });
+
+  check('ST-9 · Chuyên viên Xếp lịch xem ngoài phạm vi Phân tích: chỉ mức SOS của hai lượt, không điểm, không kỳ vọng', () => {
+    thu(() => {
+      const X = lopFt('MB FT ST9', MB);
+      for (const [x, y] of [[3, 1], [2, 2], [0, 1]]) { const h = hvMoi(X); mt(h, X, 1, addDays(T2, -14), x); mt(h, X, 2, addDays(T2, -7), y); }
+      const id = accounts.createAccount(P.admin, { email: `st9${accounts.EMAIL_SUFFIX}`, password: 'matkhau-st9', fullName: 'Thử ST Xếp lịch', roles: [{ role: 'scheduler', branches: ['MB'] }] }).userId;
+      const goc = loadPrincipal(id), p = xemTestSos(goc);
+      const CAM = /"(luotDiem|soTruoc|baiThuong|diemHv|diemCase|ovr|overall|band|kyVong|nguong)":|\d\.\d/;
+      for (const cot of ST) {
+        xoaNho();
+        const r: any = oTongHop(p, f({ theo: 'cn', khoa: 'tong', cot }), goc);
+        assert(r.n > 0 && r.rows.length === r.n && !r.kieu && !r.bangLuot, `${cot}: ${r.n} dòng, kiểu ${r.kieu}`);
+        assert(!CAM.test(JSON.stringify(r)), `${cot}: lộ điểm ${JSON.stringify(r).match(CAM)?.[0]}`);
+        assert(r.rows.every((x: any) => /(Đạt|SOS [123]) → (Đạt|SOS [123])$/.test(x.sub)), `${cot}: thiếu mức hai lượt, "${r.rows[0].sub}"`);
+        assert(CAM.test(JSON.stringify(mo({ theo: 'cn', khoa: 'tong', cot }))), 'Quản trị vẫn thấy điểm');
+      }
+    });
   });
 }
