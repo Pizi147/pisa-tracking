@@ -19,6 +19,7 @@ export const EN_VI_PHAM_B = {
   'Mô tả cho TVV': 'Description for the counsellor',
   'Lưu và xử lý': 'Save and handle',
   'Vừa ghi': 'Just logged',
+  'Quá cũ': 'Too old',
   'Đã ghi nhận, nhắc nhở': 'Noted, reminders',
   'Đã lưu vi phạm — {n} tệp chưa tải được': 'Incident saved — {n} files failed to upload',
   'Trả lại {ten}': 'Return to {ten}',

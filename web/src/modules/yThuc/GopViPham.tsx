@@ -4,7 +4,7 @@ import { DauMuc } from '../../ui/DauMuc.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { bacDu, laChoXuLy, ngayNgan, VI_PHAM_TOI_DA_LAN } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { DongViPham, DsViPham } from './DongViPham.tsx';
+import { DongViPham, DsViPham, nhanVp } from './DongViPham.tsx';
 import { choCon, tichSan } from './chonLan.ts';
 import type { XuLyView } from './kieu.ts';
 
@@ -20,7 +20,7 @@ export function GopViPham({ m, dangCho, het, tickThem, onDoi }: { m: XuLyView; d
   const khoa = `${con}:${ds.map((v) => v.id).join(',')}`;
   const [chon, setChon] = useState<ReadonlySet<number>>(new Set());
   const [busy, setBusy] = useState(false);
-  useEffect(() => setChon(new Set(tichSan(ds.filter((v) => ds.length === 1 || tickThem?.includes(v.id) || (v.dangCho && (v.chiNhac || laChoXuLy({ t: v.trangThai, dung: v.dung })))), tickThem ?? [], con))), [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setChon(new Set(tichSan(ds.filter((v) => (ds.length === 1 && !v.quaCu) || tickThem?.includes(v.id) || (v.dangCho && (v.chiNhac || laChoXuLy({ t: v.trangThai, dung: v.dung })))), tickThem ?? [], con))), [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!ds.length) return null;
 
   const dat = (body: { them?: number[]; bo?: number[]; hoanTac?: true }) => api.patch(`/discipline-measures/${m.id}/vi-pham`, body).then(onDoi);
@@ -43,11 +43,11 @@ export function GopViPham({ m, dangCho, het, tickThem, onDoi }: { m: XuLyView; d
           {busy ? t('Đang lưu…') : t('Thêm · {n}', { n: chon.size })}
         </button>} />
       <DsViPham>
-        {/* N236: một mục thì không ô tích (không có gì để chọn). */}
+        {/* N236: một mục thì không ô tích (không có gì để chọn); N451: mục quá cũ luôn có ô, tự tích mới vào. */}
         {ds.map((v) => (
-          <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} tienTo={dich(v.categoryLabel)} nguoi={v.reportedByName} nhan={v.chiNhac ? t('Nhắc nhở') : undefined}
+          <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} tienTo={dich(v.categoryLabel)} nguoi={v.reportedByName} nhan={nhanVp(v)}
             nut={<span aria-hidden="true" />}
-            truoc={ds.length < 2 ? undefined : <label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px] accent-[color:var(--accent)]" checked={chon.has(v.id)}
+            truoc={ds.length < 2 && !v.quaCu ? undefined : <label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px] accent-[color:var(--accent)]" checked={chon.has(v.id)}
               disabled={busy || (du && !chon.has(v.id))} onChange={() => doi(v.id)} aria-label={t('Thêm: {ten} {ngay}', { ten: v.ten, ngay: ngayNgan(v.occurredOn) })} /></label>} />
         ))}
       </DsViPham>

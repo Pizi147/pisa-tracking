@@ -24,12 +24,16 @@ export type O = { v: number | null; kv: number | null; chu: string; duoi: boolea
 export const pt = (v: number) => `${Math.round(v)}%`;
 export const chenhChu = (d: number, ratio: boolean) => (ratio ? `${Math.round(d)}%` : fmtBand(d)!);
 
+/** N450: kỹ năng thuộc lộ trình đang xem — có học (`monDangKy`), khoá thường, hoặc đã có điểm. Kỹ năng ngoài tập này không có dòng điểm nào để vẽ. */
+export const rowsCuaLoTrinh = (rows: readonly SkillBoardRow[], cy: { monDangKy?: readonly string[] | null }): SkillBoardRow[] =>
+  rows.filter((r) => !r.tuLopTruoc && (!cy.monDangKy || r.ratio || cy.monDangKy.includes(r.category) || r.band !== null));
+
 export function diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketThuc, sEx }: {
   cy: LoTrinhHs; attempts: LuotHs[]; rows: SkillBoardRow[]; lopQua: LopQua[]; /** Mọi lộ trình của HV: hai lộ trình sát ngày không đếm trùng một bài. */ loTrinhs: readonly LtTuan[];
   homNay: string; ketThuc: string | null; /** S Ex của Speaking (khối điểm gọi khi chọn Speaking). */ sEx?: SEx[];
 }) {
   const ratio = cy.ratio, mon = cy.monDangKy ?? null, nay = mondayOfDate(homNay);
-  const ds = rows.filter((r) => !r.tuLopTruoc && (!mon || r.ratio || mon.includes(r.category) || r.band !== null));
+  const ds = rowsCuaLoTrinh(rows, cy);
   /* Đã thi / đã kết thúc: lượt chưa điểm từ ngày đó trở đi không còn là lượt sắp tới (A3-21). */
   const chot = cy.thiThat?.ngay ?? ketThuc;
   const luot = attempts.filter((a) => a.status !== 'cancelled' && (!chot || a.scored || !a.weekStart || a.weekStart < chot));

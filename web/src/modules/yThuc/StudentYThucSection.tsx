@@ -10,7 +10,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { TEN_GHI_NHAN_XU_LY, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, bacDu, laDongLs, ngayNgan, ngayTheoGioVN, quaHanChiXem, type BadgeTab, type ViolationCategory } from '@shared/domain/index.ts';
 import { usePanelYThuc } from './panelYThuc.tsx';
-import { ChiTietViPham } from './ChiTietViPham.tsx';
+import { ChiTietViPham, conXuLyDuoc } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
 import { HopTinhHinh, NoiDungTinhHinh, daXuLyTinhHinh, type CheDoHop } from './TinhHinh.tsx';
 import { ChipBacNho, DaThuHoi, KetQuaHopDong, NutKhoiPhucLan, badgeCho, nhanLanCho, vpOCua, type VpO } from './DongYt31.tsx';
@@ -403,7 +403,8 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
             );
           })()}
           <ChiTietViPham violationId={vpMo.id} chiXem={d.chiXem} onSua={(vv) => { setVpMo(null); mo({ loai: 'sua', v: vv, studentName: d.ten }); }}
-            onDaXoa={() => { setVpMo(null); reload(); }} onMoXuLy={(id) => { setVpMo(null); xemXl(id); }} />
+            onDaXoa={() => { setVpMo(null); reload(); }} onMoXuLy={(id) => { setVpMo(null); xemXl(id); }}
+            onXuLy={d.canManage && conXuLyDuoc(d.dongThoiGian, vpMo.id) ? () => { setVpMo(null); mo({ loai: 'xu-ly', studentId, tick: [vpMo.id] }); } : undefined} />
         </HopNeo>
       )}
       {baoPh && (

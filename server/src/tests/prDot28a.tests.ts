@@ -667,7 +667,7 @@ async function khuonChung(t: YThucTestKit) {
   const lamAm = async (ds: readonly Gv[]) => { for (const x of ds) { const k = createSession(x.gv); for (const [, u] of TRANG) { moc(); await goi(k, u(x), false); } } quen(); };
 
   try {
-    await checkAsync('KC-1 · ba GVCN khác lớp: người thứ ba mở lần đầu bớt lượt mạng ở mọi trang trên 8 lượt, trang đã ít lượt (Đợt 28b) không thêm quá một, nội dung như `NHO_CAU=0`', async () => {
+    await checkAsync('KC-1 · ba GVCN khác lớp: người thứ ba mở lần đầu bớt lượt mạng ở mọi trang trên 8 lượt, trang đã ít lượt (Đợt 28b) không thêm quá một, `/my-work` quá hai, nội dung như `NHO_CAU=0`', async () => {
       assert(BA.length === 3, `thiếu dữ liệu mẫu: ${GVCN.length} GVCN`);
       await lamAm(BA);
       const sai: string[] = [], do_: string[] = [];
