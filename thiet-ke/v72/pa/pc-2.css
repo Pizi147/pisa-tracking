@@ -1,0 +1,26 @@
+.pc-2-hai { display: grid; grid-template-columns: minmax(330px, 30%) 1fr; gap: 24px; align-items: start; }
+.pc-2-hai h2 { padding: 0 12px; }
+.pc-2-ds { display: grid; gap: 2px; margin-top: 10px; }
+.pc-2-h { margin-top: 20px; }
+.pc-2-cho { display: flex; align-items: center; gap: 4px; padding-right: 8px; border-radius: 8px; }
+.pc-2-cho[draggable] { cursor: grab; }
+.pc-2-cho.chon { background: var(--accent-soft); }
+.pc-2-cho:not(.chon):hover { background: var(--phu-re); }
+.pc-2-nd { display: grid; flex: 1; gap: 2px; min-width: 0; padding: 9px 4px 9px 12px; border-radius: 8px; font-size: 15px; text-align: left; }
+.pc-2-phai { padding: 20px 12px 12px; border-radius: 12px; background: var(--surface); }
+.pc-2-dau { padding: 0 12px 10px 0; }
+.pc-2-gv { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(120px, 1.2fr) 60px 108px 72px; align-items: center; column-gap: 16px; padding: 4px 12px; border-top: 1px solid var(--line); }
+.pc-2-gv.tha { border-radius: 8px; background: var(--accent-soft); }
+.pc-2-ten { display: grid; min-width: 0; min-height: 48px; align-content: center; border-radius: 6px; font-size: 15px; text-align: left; }
+.pc-2-ten:not(:disabled):hover b { color: var(--accent); }
+.pc-2-ten:disabled { cursor: default; opacity: 1; }
+.pc-2-tai { position: relative; height: 8px; border-radius: 4px; background: var(--surface-3); }
+.pc-2-tai i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.pc-2-tai.nang i { background: rgb(var(--soon-rgb)); }
+.pc-2-tai u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text-dim); }
+.pc-2-so { font-size: 15px; text-align: right; }
+.pc-2-gv .phai { text-align: right; }
+.pc-2-lop { display: flex; grid-column: 1 / -1; flex-wrap: wrap; gap: 6px; padding: 4px 0 12px; }
+.pc-2-lop span.loc { cursor: default; }
+.pc-2-nhom { padding: 12px 12px 8px; }
+.pc-2-nhom + .pc-2-gv { border-top: 0; }
