@@ -163,7 +163,7 @@ button.lop-a-ky:hover, button.lop-a-sl:hover { background: var(--surface-2); }
 
 .lop-a-phan button:active, .lop-a-lnv:active, .lop-a-muc5 button:active { transform: translateY(1px); }
 .lop-a-nhac { display: flex; gap: 6px; }
-.lop-a-nhac > .nut { flex: 1; justify-content: center; padding-inline: 8px; }
+.lop-a-nhac > .nut { flex: 1; justify-content: center; padding-inline: 6px; }
 .lop-a-goi.hai { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lop-a-goi.hai .lop-a-sdt { display: block; white-space: nowrap; }
 .lop-a-goi.hai .lop-a-nhieu { flex-wrap: nowrap; }
@@ -171,3 +171,4 @@ button.lop-a-ky:hover, button.lop-a-sl:hover { background: var(--surface-2); }
 .nhan .lop-a-loi, .lop-a-loi { color: rgb(var(--bad-rgb)); font-size: 13px; }
 .lop-a-2 { align-items: start; }
 .lop-a-lam textarea { field-sizing: content; min-height: 82px; }
+.lop-a-tru { display: block; font-size: 13px; font-weight: 400; white-space: nowrap; }
