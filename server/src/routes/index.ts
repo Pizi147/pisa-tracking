@@ -2991,14 +2991,7 @@ api.get('/tong-quan/chi-nhanh/sos23', requireAuth, wrap((req) => {
 
 /** P14 DICH (N19): dịch chữ GV nhập — máy chủ tự đọc chữ theo (bang, cot) cố định, quyền như đường đọc (gồm hồ sơ "Chỉ xem", N368 ④); không ghi đè chữ gốc. */
 api.post('/dich', requireAuth, wrap((req) => dichSvc.dich(moXemCaCn(principalOf(req)), req.body ?? {})));
-api.get('/cases/:id', requireAuth, wrap((req) => {
-  const p = moXemCaCn(principalOf(req)), id = pInt(req, 'id');
-  const docTep = () => attachmentSvc.listAttachments(p, 'sos_case', id);
-  const ca = caseSvc.caseDetail(p, id, [docTep]);
-  /* Đợt 28c: kèm bằng chứng = đúng câu trả lời của GET `/attachments` của Case này. Quyền xem tệp hẹp hơn quyền xem Case → không kèm, web gọi lẻ và nhận lỗi như cũ. */
-  try { return { ...ca, kem: { [`/attachments?ownerType=sos_case&ownerId=${id}`]: { rows: docTep() } } }; }
-  catch (e) { if (e instanceof HttpError && e.status === 403) return ca; throw e; }
-}));
+api.get('/cases/:id', requireAuth, wrap((req) => caseSvc.caseDetail(moXemCaCn(principalOf(req)), pInt(req, 'id'), true)));
 
 /** Ghi một tác động. Một Case có nhiều tác động. */
 api.post('/cases/:id/interventions', requireAuth, wrap((req) => {
