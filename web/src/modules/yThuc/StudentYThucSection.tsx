@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
-import { api } from '../../lib/api.ts';
+import { api, invalidate } from '../../lib/api.ts';
 import { BoLocDoan, ErrorState, LoiTaiNho, Skeleton } from '../../ui/ui.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
@@ -19,7 +19,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { viecCuaBuoc } from './viecCuaBuoc.ts';
 import { TabNho } from './BangLan.tsx';
-import { duongYThucHv, lamMoiYThucCua, type BaoPhLan, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type ViPhamV4, type YThucHocVien } from './kieu.ts';
+import { duongYThucHv, lamMoiYThuc, lamMoiYThucCua, type BaoPhLan, type DongThoiGianYt, type TinhHinhView, type TomTuyen, type ViPhamV4, type YThucHocVien } from './kieu.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { HanNgan } from '../../ui/hanNgan.ts';
 import { moBuocChung } from './moBuocChung.ts';
@@ -162,6 +162,13 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
   const vpCua = (ids: readonly number[]) => ids.map((id) => vpTheoId.get(id)).filter((v): v is VpO => !!v).sort((a, b) => b.ngay.localeCompare(a.ngay));
   const xemXl = (id: number) => mo({ loai: 'xem', id });
   const khoiPhuc = async (x: XuLyDong) => { setDangKp(true); try { await khoiPhucLan({ id: x.id, studentId, nhan: x.nhan }); } finally { setDangKp(false); } };
+  /* N406 ②: khôi phục vi phạm đã xoá (Thùng rác 30 ngày) — xoá lại được như mọi vi phạm. */
+  const khoiPhucVp = async (x: NonNullable<YThucHocVien['daXoa']>[number]) => {
+    setDangKp(true);
+    try { await api.post(`/thung-rac/${x.thungRacId}/khoi-phuc`); lamMoiYThuc(); invalidate('/thung-rac'); toast.push('ok', t('Đã khôi phục')); }
+    catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); }
+    finally { setDangKp(false); }
+  };
   const xls = d.dongThoiGian.filter((x): x is XuLyDong => x.loai === 'xu-ly');
   const moVp = (v: VpO, nut: HTMLElement) => setVpMo((c) => (c?.id === v.id ? null : { id: v.id, neo: { current: nut } }));
   const khoangNgay = (ds: VpO[]) => {
@@ -288,6 +295,20 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
     );
   };
   const lsTh = d.tinhHinh.filter((x) => x.trangThai !== 'mo').sort((a, b) => b.taoLuc.localeCompare(a.taoLuc));
+  /* N406 ②: vi phạm đã xoá đứng đúng chỗ theo ngày, tên nhạt, không tính vào "n lần". */
+  const lsXoa = (d.daXoa ?? []).filter((x) => (!nhomVp || x.categories.includes(nhomVp)) && (loc === 'tat-ca' || (x.chiNhac ? 'nhac-nho' : 'vi-pham') === loc)).map((x) => ({ ngay: x.ngay, dong: (
+    <DongYtHv key={`r${x.thungRacId}`}>
+      <span className="hs-yt-ngay">{ngayNgan(x.ngay)}</span>
+      <span className="font-medium">{dichDu(x.nhom)}{x.mon ? ` ${x.mon}` : ''}</span>
+      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        {t('Đã xoá {ngay}', { ngay: ngayNgan(ngayTheoGioVN(x.xoaLuc) ?? x.xoaLuc.slice(0, 10)) })}
+        <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[26px]" disabled={dangKp} aria-label={t('Khôi phục vi phạm {ngay}', { ngay: ngayNgan(x.ngay) })} onClick={() => void khoiPhucVp(x)}>{t('Khôi phục')}</button>
+      </span>
+      <span />
+      <span className="hs-yt-cuoi">{x.xoaBoi}</span>
+    </DongYtHv>
+  ) }));
+  const lsDong = lsXoa.length ? [...dongLsHien.map((x, i) => ({ ngay: x.ngay, dong: ls[i] })), ...lsXoa].sort((a, b) => b.ngay.localeCompare(a.ngay)).map((x) => x.dong) : ls;
 
   /* ---------------- Cấp bậc ---------------- */
   const daToi = [...d.dongThang].reverse().find((b) => b.trangThai === 'qua' || b.trangThai === 'khai');
@@ -361,7 +382,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
               muc={[{ key: 'tat-ca', nhan: t('Tất cả') }, { key: 'vi-pham', nhan: t('Vi phạm') }, { key: 'nhac-nho', nhan: t('Nhắc nhở') }]} />
           </span>
         </div>
-        {ls.length ? <ul className="hs-yt-ds" data-kieu="ls">{ls}</ul>
+        {lsDong.length ? <ul className="hs-yt-ds" data-kieu="ls">{lsDong}</ul>
           : <p className="m-0 text-sm text-dim">{loc === 'tat-ca' && !nhomVp ? t('Chưa có vi phạm nào') : t('Không có mục nào khớp')}</p>}
       </section>
       </>}

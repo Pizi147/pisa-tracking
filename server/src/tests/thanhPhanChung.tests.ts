@@ -466,7 +466,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
   console.log('\nGD-16 · Lưu trữ (mockup ⑩)');
   check('GD-16 · Lưu trữ: 3 tab có số (Đã xoá đếm một câu khi mở trang, danh sách chỉ khi bấm tab); chia chi nhánh; học viên theo lớp cuối; câu 30 ngày vào ⓘ; thứ tự máy chủ giữ', () => {
     const s = doc('web/src/modules/students/LuuTruPage.tsx');
-    assert(/key: 'xoa', label: t\('Đã xoá'\), so: demXoa\.data\?\.n/.test(s) && /useApi<\{ n: number \}>\('\/thung-rac\/dem\?loai=hoc_vien,viec'\)/.test(s), 'tab Đã xoá có số từ /thung-rac/dem');
+    assert(/key: 'xoa', label: t\('Đã xoá'\), so: demXoa\.data\?\.n/.test(s) && /useApi<\{ n: number \}>\(`\/thung-rac\/dem\?loai=hoc_vien,viec\$\{branchId/.test(s), 'tab Đã xoá có số từ /thung-rac/dem');
     assert(/\{tab === 'xoa' && <DaXoaAdmin loai="hoc_vien"/.test(s), 'danh sách Đã xoá chỉ gắn ở tab Đã xoá (nạp khi bấm)');
     assert(/theoChiNhanh\(data\?\.lop/.test(s) && /theoChiNhanh\(data\?\.hocVien/.test(s), 'chưa chia theo chi nhánh');
     assert(/s\.lopCuoiId != null \? String\(s\.lopCuoiId\) : 'chua'/.test(s) && /'hang-nhom-lop'/.test(s), 'học viên chưa nhóm theo lớp cuối (dải trong bảng)');
@@ -476,8 +476,8 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/<NutLuat label=\{t\('Đã xoá'\)\}>\{t\('Giữ 30 ngày, sau đó xoá hẳn\.'\)\}<\/NutLuat>/.test(dx), 'câu 30 ngày phải vào ⓘ ở Lưu trữ');
     assert(/useApi<MucRac\[\]>\(loai \? `\/thung-rac\?loai=\$\{taiCung \?\? loai\}` : '\/thung-rac'\)/.test(dx), 'một loại → máy chủ lọc loại');
     const kp = doc('server/src/platform/khoiPhucRac.ts');
-    assert(/\$\{loai \? ` AND t\.loai IN \(\$\{loai\.map\(\(\) => '\?'\)\.join\(','\)\}\)` : ''\}/.test(kp) && /if \(!can\(p, PERMISSIONS\.ADMIN_CONFIG, \{ anyScope: true \}\)\) return \{ n: danhSachRac\(p, loai\)\.length \};/.test(kp)
-      && /SELECT COUNT\(\*\) AS n FROM thung_rac WHERE xoa_luc >= \? AND loai IN \(/.test(kp), 'đếm cùng tập danh sách (một câu, lọc loại trong SQL)');
+    assert(/\$\{loai \? ` AND t\.loai IN \(\$\{loai\.map\(\(\) => '\?'\)\.join\(','\)\}\)` : ''\}/.test(kp) && /if \(!can\(p, PERMISSIONS\.ADMIN_CONFIG, \{ anyScope: true \}\)\) return \{ n: danhSachRac\(p, loai\)\.filter\(\(m\) => !branchId \|\| m\.chiNhanh\?\.id === branchId\)\.length \};/.test(kp)
+      && /SELECT COUNT\(\*\) AS n FROM \(SELECT branch_id FROM thung_rac WHERE xoa_luc >= \? AND loai IN \(/.test(kp), 'đếm cùng tập danh sách (một câu, lọc loại trong SQL)');
     const lt = doc('server/src/classes/luuTru.ts');
     assert(/lopCuoiId: lopCuoiCua\.get\(s\.id\)\?\.id \?\? null/.test(lt) && /branchId: r\.branch_id/.test(lt), 'máy chủ trả branchId / lopCuoiId');
   });

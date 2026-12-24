@@ -1,16 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { useApi } from '../../lib/useApi.ts';
-import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
-import { chuMotDong, nhanMocViPham, ngayNgan, bacDu, type BadgeTab, ngayTheoGioVN } from '@shared/domain/index.ts';
+import { chuMotDong, nhanMocViPham, ngayNgan, type BadgeTab } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { BadgeViec } from './khoiYThuc.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
-import { HanBam } from '../../ui/HanBam.tsx';
 import { TenDich } from '../../ui/ChuDich.tsx';
-import { lucVn } from '../congViec/gioVn.ts';
-import type { BaoPhLan } from './kieu.ts';
 
 /**
  * Ý THỨC V2 (mockup `thiet-ke/2026-11-11-y-thuc-v2/y-thuc-v2.html`, chủ SP duyệt 11/11) — "MỘT LẦN = MỘT KHỐI, MỘT VI PHẠM = MỘT DÒNG".
@@ -176,81 +170,6 @@ export function OBuoc({ badge, phu }: { badge: ReactNode; phu?: (ReactNode | nul
       {badge}
       {(phu ?? []).filter(Boolean).map((p, i) => <span key={i} className="text-xs text-slate-400">{p}</span>)}
     </span>
-  );
-}
-
-/**
- * Ô ③ TVV báo PH của ĐÚNG lần (Y-THUC-V2). GV đọc trạng thái + Nội dung; "Xem đủ ▾" mở mọi lần ghi tại chỗ (`onXemDu`).
- * `null` = lần chưa có việc (chưa lưu xử lý / dữ liệu cũ).
- */
-export function OBaoPh({ b, homNay, tvv, moDu, onXemDu, onSuaHan }: {
-  b: BaoPhLan | null | undefined; homNay: string; tvv?: string | null; moDu?: boolean; onXemDu?: () => void;
-  /** G3-20: "Sửa hạn" cạnh hạn cho mọi vai có quyền (`b.coTheSuaHan`) — cùng chỗ với TVV, không sau "Xem đủ". */ onSuaHan?: () => void;
-}) {
-  if (!b) return <span className="text-slate-500">—</span>;
-  const chuaLh = b.lan?.ketQua === 'chua_lien_he';
-  const badge = b.trangThai === 'xong' ? <BadgeViec tong="xong">{b.ngay ? t('Đã báo {ngay}', { ngay: ngayNgan(b.ngay) }) : t('Đã báo PH')}</BadgeViec>
-    : b.trangThai === 'bo' ? <BadgeViec tong="xam">{t('Đã bỏ')}</BadgeViec>
-    : <BadgeViec tong={b.quaHan ? 'qua' : 'cho'}>{chuaLh ? t('Chưa liên hệ được · lần {n}', { n: b.soLan }) : t('Chưa báo')}</BadgeViec>;
-  return (
-    <span className="flex flex-col items-start gap-[5px]">
-      {badge}
-      {b.trangThai === 'mo' && b.lan && <span className="text-xs tabular-nums text-slate-400">{t('ghi {ngay}', { ngay: ngayNgan(b.lan.ngay) })}</span>}
-      {b.trangThai === 'mo' && (
-        <span className="text-xs tabular-nums text-slate-400">
-          {/* Chủ SP 26/11: bấm chính hạn để sửa (không nút "Sửa hạn"). */}
-          {b.coTheSuaHan && onSuaHan ? <HanBam ten={ngayNgan(b.han)} onClick={onSuaHan} className="max-sm:min-h-[44px]">{t('hạn {ngay}', { ngay: ngayNgan(b.han) })}</HanBam> : t('hạn {ngay}', { ngay: ngayNgan(b.han) })}
-          {tvv ? ` · ${t('TVV {ten}', { ten: tvv })}` : ''}
-        </span>
-      )}
-      {b.trangThai === 'xong' && tvv && <span className="text-xs text-slate-400">{t('TVV {ten}', { ten: tvv })}</span>}
-      {/* Trích Nội dung (2 dòng) — chủ SP 11/11: một ô Nội dung cho mọi kết quả. */}
-      {b.lan?.noiDung && (
-        <span className="grid w-full grid-cols-[62px_minmax(0,1fr)] gap-x-2 text-[13px] leading-snug">
-          <span className="text-xs leading-5 text-slate-500">{t('Nội dung')}</span><span className="line-clamp-2 text-slate-100">{b.lan.noiDung}</span>
-        </span>
-      )}
-      {b.soLan > 0 && onXemDu && (
-        <button type="button" aria-expanded={!!moDu} onClick={onXemDu}
-          className="link min-h-[28px] appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold max-sm:min-h-[44px]">
-          {moDu ? `▴ ${t('Thu gọn')}` : b.soLan > 1 ? `${t('Xem đủ · {n} lần ghi', { n: b.soLan })} ▾` : `${t('Xem đủ')} ▾`}
-        </button>
-      )}
-    </span>
-  );
-}
-
-type ViecBaoPhXem = {
-  id: number; nhan: string; han: string; trangThai: 'mo' | 'xong' | 'bo'; hanChon: string | null; coTheSuaHan: boolean;
-  lan: { ketQua: string; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null; luc: string }[];
-  bo: { nhan: string | null; chu: string | null } | null;
-};
-/** "Xem đủ" Trao đổi với PH — mọi lần ghi của TVV (mới nhất trước). Gọi `GET /y-thuc/bao-ph/:id` CHỈ khi mở (máy chủ kiểm quyền xem em). */
-export function BaoPhDu({ id, homNay, onSuaHan }: { id: number; homNay: string; onSuaHan?: () => void }) {
-  const { data: v, error, reload } = useApi<ViecBaoPhXem>(`/y-thuc/bao-ph/${id}`, [id]);
-  if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
-  if (!v) return <Skeleton rows={2} />;
-  const ds = [...v.lan].reverse();
-  return (
-    <div className="grid gap-2.5 rounded-khung border px-4 py-3" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
-      <div className="flex flex-wrap items-center gap-2.5">
-        <h4 className="m-0 text-[14px] font-bold text-slate-100">{t('Trao đổi với PH · lần {nhan}', { nhan: bacDu(dich(v.nhan)) })}</h4>
-        {v.trangThai === 'mo' && (() => {
-          const chu = t('hạn {ngay}', { ngay: ngayNgan(v.han) });
-          const the = 'rounded-md px-2 text-xs font-semibold leading-[22px] text-slate-400 surface-2';
-          return v.coTheSuaHan && onSuaHan ? <HanBam ten={ngayNgan(v.han)} onClick={onSuaHan}>{chu}</HanBam> : <span className={the}>{chu}</span>;
-        })()}
-      </div>
-      {v.bo && <p className="m-0 text-[13px] text-slate-400">{t('Đã bỏ')}{v.bo.nhan ? ` · ${bacDu(dich(v.bo.nhan))}` : ''}{v.bo.chu ? ` · ${v.bo.chu}` : ''}</p>}
-      {ds.length === 0 ? <p className="m-0 text-[13px] text-slate-500">{t('Chưa có lần ghi nào.')}</p> : ds.map((l, i) => (
-        <div key={i} className={`grid gap-x-4 gap-y-1.5 py-2 text-sm sm:grid-cols-[120px_180px_minmax(0,1fr)] ${i ? 'border-t' : ''}`} style={{ borderColor: 'var(--line)' }}>
-          <span className="text-[13px] font-semibold tabular-nums text-slate-400">{lucVn(l.luc)}{l.nguoi && <span className="block text-xs font-medium text-slate-500">{l.nguoi}</span>}</span>
-          <span className="flex flex-col items-start gap-1"><BadgeViec tong={l.ketQua === 'da_bao' ? 'xong' : 'cho'}>{dich(l.nhan)}</BadgeViec>
-            {l.ngay !== ngayTheoGioVN(l.luc) && <span className="text-xs tabular-nums text-slate-500">{t('ngày {ngay}', { ngay: ngayNgan(l.ngay) })}</span>}</span>
-          <span className="grid grid-cols-[86px_minmax(0,1fr)] gap-x-3"><span className="text-[13px] text-slate-500">{t('Nội dung')}</span><span className="whitespace-pre-line break-words text-slate-100">{l.ghiChu || '—'}</span></span>
-        </div>
-      ))}
-    </div>
   );
 }
 

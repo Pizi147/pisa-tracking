@@ -245,7 +245,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Học viên & Lớp', vai: MOI_VAI, url: '/hoc-vien-lop/ids' },   // PR-TD2-b: Trước/Sau của hồ sơ lớp
   { trang: 'Học viên & Lớp', vai: MOI_VAI, url: '/hoc-vien-lop/luu-tru?branchId={cn}' },
   /* GD-16: Lưu trữ — số tab Đã xoá khi mở trang (một câu, chỉ mục học viên) · danh sách Đã xoá khi bấm tab. */
-  { trang: 'Lưu trữ', vai: MOI_VAI, url: '/thung-rac/dem?loai=hoc_vien,viec' },
+  { trang: 'Lưu trữ', vai: MOI_VAI, url: '/thung-rac/dem?loai=hoc_vien,viec&branchId=1' },
   { trang: 'Lưu trữ · Đã xoá', vai: MOI_VAI, url: '/thung-rac?loai=hoc_vien,viec' },
 
   // ---------------------------------------------------------------- Hồ sơ lớp (FT)
@@ -1236,9 +1236,9 @@ export const TRAN: Record<string, number> = {
   'QT /students/1/y-thuc': 28,   // N246: HV 1 có việc Vi phạm chờ GVCN quyết → người giữ việc (`nguoiGiuYThuc`, "Người xử lý" + nút của người giữ — RC03 a): QT đo 24 → 26, trần như vai khác
   'GVCN /students/1/y-thuc': 29,
   'GVBM /students/1/y-thuc': 33,   // N269 ③: như trên — đo 28; Đợt 3: +1 vai Khai bậc của người được giao (N287 ③), +2 tên người sẽ chọn Bước tiếp (N295 ⑮) — đo 31
-  'QL /students/1/y-thuc?pham-vi=tat-ca': 29,
-  'QT /students/1/y-thuc?pham-vi=tat-ca': 28,   // N246: như trên
-  'GVCN /students/1/y-thuc?pham-vi=tat-ca': 29,
+  'QL /students/1/y-thuc?pham-vi=tat-ca': 30,   // Đợt 25a: +1 câu đọc vi phạm đã xoá (N406 ②, nút Khôi phục) — ba vai như nhau
+  'QT /students/1/y-thuc?pham-vi=tat-ca': 29,   // N246: như trên
+  'GVCN /students/1/y-thuc?pham-vi=tat-ca': 30,
   'GVBM /students/1/y-thuc?pham-vi=tat-ca': 33,   // N269 ③ — đo 28; Đợt 3: như trên — đo 31
   /* PR-CL (B2): + câu sĩ số (QL/QT), branchCode cùng câu lớp — đo 08/10 QL 14 / QT 13 / GVCN 13; min(trần cũ, max(đo+10, ⌈đo×1,3⌉)) = trần cũ. */
   'QL /chuyen-lop/lop-dich?studentId=1': 23,
@@ -1377,11 +1377,11 @@ export const TRAN: Record<string, number> = {
   'GVBM /hoc-vien-lop/em/{hv}': 34,   // đo 24 · PR-30 25
   'GVCN_THUONG /hoc-vien-lop/em/{hv}': 34,   // đo 24 · PR-30 25
   'QT /hoc-vien-lop/em/{hv}': 30,   // đo 20 · PR-30 22
-  'QL /thung-rac/dem?loai=hoc_vien,viec': 13,   // đo 3
-  'GVCN /thung-rac/dem?loai=hoc_vien,viec': 13,   // đo 3
-  'GVBM /thung-rac/dem?loai=hoc_vien,viec': 13,   // đo 3
-  'GVCN_THUONG /thung-rac/dem?loai=hoc_vien,viec': 13,   // đo 3
-  'QT /thung-rac/dem?loai=hoc_vien,viec': 13,   // đo 3
+  'QL /thung-rac/dem?loai=hoc_vien,viec&branchId=1': 13,   // đo 3
+  'GVCN /thung-rac/dem?loai=hoc_vien,viec&branchId=1': 13,   // đo 3
+  'GVBM /thung-rac/dem?loai=hoc_vien,viec&branchId=1': 13,   // đo 3
+  'GVCN_THUONG /thung-rac/dem?loai=hoc_vien,viec&branchId=1': 13,   // đo 3
+  'QT /thung-rac/dem?loai=hoc_vien,viec&branchId=1': 13,   // đo 3
   'QL /thung-rac?loai=hoc_vien,viec': 13,   // đo 3
   'GVCN /thung-rac?loai=hoc_vien,viec': 13,   // đo 3
   'GVBM /thung-rac?loai=hoc_vien,viec': 13,   // đo 3
@@ -1914,11 +1914,11 @@ export const TRAN_DONG: Record<string, number> = {
   'GVBM /hoc-vien-lop/luu-tru?branchId={cn}': 61,   // đo 11
   'GVCN_THUONG /hoc-vien-lop/luu-tru?branchId={cn}': 61,   // đo 11
   'QT /hoc-vien-lop/luu-tru?branchId={cn}': 61,   // đo 11
-  'QL /thung-rac/dem?loai=hoc_vien,viec': 51,   // đo 1
-  'GVCN /thung-rac/dem?loai=hoc_vien,viec': 51,   // đo 1
-  'GVBM /thung-rac/dem?loai=hoc_vien,viec': 51,   // đo 1
-  'GVCN_THUONG /thung-rac/dem?loai=hoc_vien,viec': 51,   // đo 1
-  'QT /thung-rac/dem?loai=hoc_vien,viec': 51,   // đo 1
+  'QL /thung-rac/dem?loai=hoc_vien,viec&branchId=1': 51,   // đo 1
+  'GVCN /thung-rac/dem?loai=hoc_vien,viec&branchId=1': 51,   // đo 1
+  'GVBM /thung-rac/dem?loai=hoc_vien,viec&branchId=1': 51,   // đo 1
+  'GVCN_THUONG /thung-rac/dem?loai=hoc_vien,viec&branchId=1': 51,   // đo 1
+  'QT /thung-rac/dem?loai=hoc_vien,viec&branchId=1': 51,   // đo 1
   'QL /thung-rac?loai=hoc_vien,viec': 51,   // đo 1
   'GVCN /thung-rac?loai=hoc_vien,viec': 51,   // đo 1
   'GVBM /thung-rac?loai=hoc_vien,viec': 51,   // đo 1

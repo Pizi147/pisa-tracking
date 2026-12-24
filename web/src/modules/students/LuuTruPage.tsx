@@ -107,7 +107,7 @@ export default function LuuTruPage() {
   })();
   const { data, loading, error, reload, cu } = useApi<DuLieuLuuTru>(qs, [], { giuCu: true });
   /* GD-16: số tab "Đã xoá" khi mở trang (+1 câu); danh sách thùng rác chỉ nạp khi bấm tab (`DaXoaAdmin` gắn ở tab đó). */
-  const demXoa = useApi<{ n: number }>('/thung-rac/dem?loai=hoc_vien,viec');   // PR-03 (K3-10): + việc tay đã xoá (người giao khôi phục được)
+  const demXoa = useApi<{ n: number }>(`/thung-rac/dem?loai=hoc_vien,viec${branchId ? `&branchId=${branchId}` : ''}`);   // PR-03 (K3-10): + việc tay đã xoá (người giao khôi phục được)
 
   /* L24 (XM-10, mockup v35 f0 – f4): tab Công việc — việc ĐÃ XONG cũ hơn 30 ngày của tôi (hoặc GV `nguoi` từ Công việc), chỉ tải khi mở tab. Tìm (ô chung)
      + Ngày hoàn thành Từ – Đến lọc ở máy chủ; `dem` = số khớp từng nhóm (ô nhóm); danh sách chỉ của nhóm đang chọn, "Xem thêm" theo lượt. */

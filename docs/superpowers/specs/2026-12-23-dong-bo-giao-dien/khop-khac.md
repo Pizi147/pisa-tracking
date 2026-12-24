@@ -134,6 +134,8 @@ Phần css tăng là lớp `.hs-` của Hồ sơ HV mới (khoảng 40 KB); ch�
 | Dòng vi phạm đang mở (N412): Trao đổi với PH, Xử lý vi phạm, Sửa vi phạm | mô tả ngay dưới tên lỗi, cùng mép trái, bỏ nhãn "Mô tả" và hàng ngày · người lặp lại; giờ ghi hiện khi rê vào ngày |
 | Panel việc SOS, bảng điểm (chủ SP 24/12: "phần ovr cần rõ hơn là thiếu bao nhiêu điểm so với kỳ vọng lúc đó") | ô Overall ghi điểm, số thiếu và "Kỳ vọng x" của chính lượt thi; số lấy từ bước "Máy báo SOS" của Tuyến đã tải, không thêm request, không sửa máy chủ. Chữ Mô tả ghi điểm khác điểm của lượt thì không ghi phần thiếu |
 | Khối đầu panel việc (N413, chủ SP 24/12) | hàng 1 Phụ trách · Hạn · Khẩn cấp, hàng 2 Theo dõi cả bề ngang, bốn người rồi "+n". Áp cho mọi khối có Theo dõi, kể cả Case và việc chấm; đề nghị hạn ở hàng cuối. Panel hẹp dưới 640 vẫn hai người; việc nháp "+ Giao việc" giữ cách xếp v39 |
+| Lịch sử vi phạm, dòng đã xoá (Đợt 25a, N406 ②) | dòng mẫu mới: ngày · tên nhạt · "Đã xoá dd/mm/yy" + Khôi phục · người xoá; đứng theo ngày, không tính vào "n lần". Máy chủ không gửi mô tả nên không có dòng mô tả |
+| Lịch sử Case, kết quả đang chờ Head duyệt xoá (Đợt 25a, N408 ②) | dải "Chờ Head duyệt xoá kết quả" xuống hàng riêng; trước đó ép chữ bên cạnh thành cột hẹp và đè lên |
 | Đầu trang Công việc khi mở panel (Đợt 25c gộp với nhánh) | tên trang luôn đủ chữ, cột mục mở hay thu, từ 1280. Không đủ chỗ thì ô chi nhánh xuống hàng hai; người không có ô chi nhánh giữ một hàng |
 | Công việc mỗi HV một dòng, hộp báo giao việc, Cuối khoá có Hoàn tác | của main; góc bo và khung chờ về hệ chung |
 

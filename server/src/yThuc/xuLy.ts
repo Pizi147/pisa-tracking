@@ -211,6 +211,9 @@ export function kiemMoLuc(v: unknown): string | null {
   return iso > now ? now : iso;
 }
 
+/** N406 ①: lần tạo từ hộp "Tạo lần mới" không bỏ vi phạm nào ra — mốc mở sớm hơn mọi vi phạm nên mục không tích ở lại hàng chờ (`boRaTu`). Đường khác giữ N246. */
+const MO_LUC_GIU_CHO = '1970-01-01T00:00:00.000Z';
+
 /** QL biết các bậc thư cảnh cáo / meeting (K5-16, Q18) — Report 1/2 không báo. */
 const BAC_BAO_QL: ReadonlySet<string> = new Set(['wl_1', 'report_4_meeting', 'wl_2']);
 
@@ -258,7 +261,7 @@ export function luuXuLy(p: Principal, hv: { full_name: string; student_code: str
       `INSERT INTO discipline_measures (student_id, cycle_id, class_id, kind, status, owner_user_id, note, performed_on, performed_by,
                                         performer_name, confirmed_by, confirmed_at, idempotency_key, created_at, created_by, tep_bo, mo_luc)
        VALUES (?,?,?,?, 'done', ?,?,?,?,?,?,?,?,?,?,?,?)`,
-    ).run(studentId, em.cycleId, em.lopId, ke.kind, p.userId, note, performedOn, nguoi.by, nguoi.ten, p.userId, nowIso(), key, nowIso(), p.userId, ghiTepBo(tepBo), kiemMoLuc(v.moLuc));
+    ).run(studentId, em.cycleId, em.lopId, ke.kind, p.userId, note, performedOn, nguoi.by, nguoi.ten, p.userId, nowIso(), key, nowIso(), p.userId, ghiTepBo(tepBo), v.taoMoi === true ? MO_LUC_GIU_CHO : kiemMoLuc(v.moLuc));
     const mId = Number(info.lastInsertRowid);
     const link = db().prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)');
     for (const vid of ids) { link.run(mId, vid, p.userId, nowIso()); noteMeasureChange(vid, null, mId, p.userId); }
@@ -1195,7 +1198,7 @@ export function deXuat(p: Principal, studentId: number, v: { kind?: unknown; cus
     const info = db().prepare(
       `INSERT INTO discipline_measures (student_id, cycle_id, class_id, kind, custom_name, status, owner_user_id, note, created_at, created_by, mo_luc)
        VALUES (?,?,?,?,?, 'nhap', ?,?,?,?,?)`,
-    ).run(studentId, em.cycleId, em.lopId, kind, customName, p.userId, note, nowIso(), p.userId, kiemMoLuc(v.moLuc));
+    ).run(studentId, em.cycleId, em.lopId, kind, customName, p.userId, note, nowIso(), p.userId, v.taoMoi === true ? MO_LUC_GIU_CHO : kiemMoLuc(v.moLuc));
     const id = Number(info.lastInsertRowid);
     const link = db().prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)');
     for (const vid of ids) link.run(id, vid, p.userId, nowIso());
@@ -1585,9 +1588,9 @@ function guiThayThe(p: Principal, m: any, hv: { student_code: string }, r: any, 
     if (!db().prepare('UPDATE discipline_measures SET updated_at = ? WHERE id = ? AND COALESCE(updated_at, created_at) = ?').run(nowIso(), m.id, d.luc).changes) throw conflict(VUA_SUA);
     const id = Number(db().prepare(
       `INSERT INTO discipline_measures (student_id, cycle_id, class_id, kind, custom_name, status, owner_user_id, note, performed_on, performed_by, performer_name, tep_bo,
-         created_at, created_by, updated_at, thay_cho) VALUES (?,?,?,?,?, 'cho_duyet', ?,?,?,?,?,?,?,?,?,?)`,
+         created_at, created_by, updated_at, thay_cho, mo_luc) VALUES (?,?,?,?,?, 'cho_duyet', ?,?,?,?,?,?,?,?,?,?,?)`,
     ).run(m.student_id, m.cycle_id, m.class_id, d.kind, d.customName, m.owner_user_id, d.note, d.performedOn, d.nguoi.by, d.nguoi.ten, ghiTepBo(tepBo),
-      nowIso(), p.userId, nowIso(), m.id).lastInsertRowid);
+      nowIso(), p.userId, nowIso(), m.id, m.mo_luc === MO_LUC_GIU_CHO ? MO_LUC_GIU_CHO : null).lastInsertRowid);
     const link = db().prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)');
     for (const vid of d.moi) link.run(id, vid, p.userId, nowIso());
     const em = emCua(m.student_id);
