@@ -200,4 +200,17 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
     assert(/viPhamDaXoa\(principalOf\(req\)/.test(doc('server/src/routes/index.ts')), 'đường đọc xét quyền như lúc bấm');
     assert(/daXoa/.test(doc('web/src/modules/yThuc/StudentYThucSection.tsx')) && /thung-rac\/\$\{x\.thungRacId\}\/khoi-phuc/.test(doc('web/src/modules/yThuc/StudentYThucSection.tsx')), 'nút ở Lịch sử vi phạm');
   });
+
+  /* ------------------------------------------------------------------ a6 · hai lần xử lý cùng chờ duyệt */
+  console.log('\nĐỢT 25a — a6: hai lần xử lý của một HV cùng chờ duyệt');
+  check('D25a-6 · HV có hai lần cùng chờ: mỗi thẻ có ngày gửi và vài chữ đầu của lý do; HV một lần thì không thêm chữ', () => thu(() => {
+    const a = hvCoLanDo(1), b = hvCoLanDo(0);
+    const m = xu.deXuat(vai(a.A), a.sid, { kind: 'meeting_cx', violationIds: [a.moi[0]], note: 'HV tái phạm lần hai trong tuần, đã nhắc hai lần', taoMoi: true }).id; xu.guiDeXuat(vai(a.A), m, { taoMoi: true });
+    xoaNho();
+    const the = yc.theCuaDoiTuong('discipline_measure', [a.lanDo, m, b.lanDo]);
+    const idCua = (x: number) => the.find((y: any) => y.doiTuongId === x).id;
+    const lan = dm.phanBietLan(the);
+    bang([lan.get(idCua(a.lanDo))?.lyDo, lan.get(idCua(m))?.lyDo, !!lan.get(idCua(m))?.luc, lan.has(idCua(b.lanDo))], ['Nhắc HV sau giờ, HV hứa…', 'HV tái phạm lần hai trong…', true, false], 'chữ phân biệt');
+    assert(/lan=\{lan\.get\(y\.id\)\}/.test(doc('web/src/modules/duyet/DsDuyet.tsx')), 'dòng Chờ duyệt dùng');
+  }));
 }
