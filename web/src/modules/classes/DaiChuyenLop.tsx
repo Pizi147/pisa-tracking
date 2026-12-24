@@ -84,9 +84,10 @@ export function DaiLopChuyen({ dai, homNay, onChuyenTiep, onBanGiao, onBanGiaoGv
             <span key={d.tuan} className={k > 0 ? 'block' : undefined}>
               {d.hv.length ? d.hv.map((x, i) => <span key={x.id}>{i > 0 && ', '}{x.mo ? <Link className="font-semibold text-slate-100 hover:underline" to={duongHoSoHocVien(x.id)}>{x.ten}</Link> : <b className="text-slate-100">{x.ten}</b>}</span>)
                 : <b className="tabular-nums text-slate-100">{t('{n} HV', { n: d.n })}</b>} {t('từ {lop} vào lớp từ {tuan}', { lop: d.tuLop.map((l) => l.code).join(', '), tuan: tuanLich(d.tuan, h) })}
-              {k === dai.sapNhan!.dot.length - 1 && !!dai.sapNhan!.phieu && ` · ${t('bàn giao {a}/{b} đã xác nhận', { a: dai.sapNhan!.daXacNhan, b: dai.sapNhan!.phieu })}`}
             </span>
           ))}
+          {/* Số của cả dải: nhiều tuần thì đứng dòng riêng, không đọc nhầm là của tuần cuối. */}
+          {!!dai.sapNhan.phieu && <span className={dai.sapNhan.dot.length > 1 ? 'block first-letter:uppercase' : 'before:content-["_·_"]'}>{t('bàn giao {a}/{b} đã xác nhận', { a: dai.sapNhan.daXacNhan, b: dai.sapNhan.phieu })}</span>}
         </Dai>
       )}
       {/* BAN-GIAO-2: em đã vào lớp ≤ 14 ngày — GV lớp mới đọc bàn giao (mỗi lớp cũ một nút; thường chỉ một). */}
