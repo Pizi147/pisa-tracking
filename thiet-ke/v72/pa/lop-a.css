@@ -180,3 +180,12 @@ button.lop-a-ky:hover, button.lop-a-sl:hover { background: var(--surface-2); }
 .lop-a-gd { display: grid; grid-template-columns: 112px 1fr; gap: 12px; padding: 6px 0; line-height: 1.45; }
 .lop-a-gd + .h3 { margin-top: 12px; }
 .lop-a-ptn { margin: 14px 0 4px; font-weight: 600; }
+.lop-a-tn { display: flex; flex-direction: column; gap: 10px; line-height: 1.5; }
+.lop-a-tn .tich { align-items: flex-start; }
+.lop-a-tn .tich input { margin-top: 4px; }
+.lop-a-hoin { display: flex; align-items: end; gap: 8px; }
+.lop-a-hoin .nhan { flex: 1; }
+.lop-a-odiem.trong { border-color: rgb(var(--soon-rgb)); background: rgb(var(--soon-bg-rgb)); }
+.lop-a-ods { display: block; font-size: 13px; font-weight: 600; color: rgb(var(--bad-rgb)); }
+.lop-a-ods.het { color: rgb(var(--ok-rgb)); }
+.lop-a-odiem ~ [data-lam="hoanO"] { margin: 0 -34px 0 4px; }
