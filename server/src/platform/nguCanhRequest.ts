@@ -46,6 +46,8 @@ type Kho = {
   hoanTac?: readonly number[];
   /** Đợt 19 (N385): kết quả `docTruoc` (db.ts) đã đọc, chờ nơi dùng — khoá câu + tham số; mọi câu ghi bỏ hết. Ở kho GỐC. */
   truoc?: Map<string, CauTruoc>;
+  /** Đợt 21 Việc 6: kết quả các hàm `motLanTinh` (db.ts) đã chạy xong trong `docTruoc`, chờ lượt chạy thật lấy — mọi câu ghi bỏ hết. Ở kho GỐC. */
+  xongThu?: Map<object, unknown>;
   /** Đợt 20 (N387): câu đọc lần trước của đúng trang này + câu lần này đã dùng (platform/nhoCau.ts). Ở kho GỐC. */
   nhoCau?: NhoCau;
 };
@@ -154,6 +156,8 @@ export function layMoc(): unknown {
 const khoGoc = (): Kho | undefined => { let s = kho.getStore(); while (s?.cha) s = s.cha; return s; };
 /** Kho gửi trước của request (`tao` = mở nếu chưa có). */
 export const khoTruoc = (tao = false): Map<string, CauTruoc> | undefined => { const s = khoGoc(); return tao && s ? s.truoc ??= new Map() : s?.truoc; };
+/** Kết quả chờ lấy của `motLanTinh` (`tao` = mở nếu chưa có). */
+export const khoXongThu = (tao = false): Map<object, unknown> | undefined => { const s = khoGoc(); return tao && s ? s.xongThu ??= new Map() : s?.xongThu; };
 /** Đợt 20 (N387): danh sách câu của trang đang mở — chỉ request GET đã qua kiểm phiên mới có (`moNhoCau`). */
 export const khoNhoCau = (): NhoCau | undefined => khoGoc()?.nhoCau;
 export const datNhoCau = (n: NhoCau): void => { const s = khoGoc(); if (s) s.nhoCau = n; };
@@ -180,6 +184,7 @@ export const layHoanTac = (): readonly number[] => khoGoc()?.hoanTac ?? [];
 export function ghiNhanBang(sql: string | null | undefined): void {
   if (sql && /^\s*(BEGIN|COMMIT|END|SAVEPOINT|RELEASE)\b/i.test(sql)) return;
   khoTruoc()?.clear();   // Đợt 19: ghi rồi thì kết quả gửi trước là cũ
+  khoXongThu()?.clear();
   const b = sql ? bangDichGhi(sql) : null;
   if (b !== 'demo_sessions') xoaBoNhoDoc();   // CP-HV-LOP: mọi câu ghi (trừ mốc dùng phiên) xoá bộ nhớ đọc theo tiến trình
   const s = khoGoc();

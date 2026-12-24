@@ -6,7 +6,7 @@ import { cauHinhDb, choPhepSeedTurso, coCoBanChinh, docThang, ghiGopBat } from '
 import { moDocTurso, thanhDong, type BoDoc, type CauDoc } from './platform/docTurso.ts';
 import { KhoGop, LuongGop, SQL_XOA_LAN } from './platform/giaoDichGop.ts';
 import { chanGiaoDichNeuSapHetGio, conLaiMs, KHONG_MO_GIAO_DICH_KHI_CON_MS } from './platform/hanGio.ts';
-import { bangDichGhi, coNho, daGhiDb, demCau, demDong, demGhi, DUNG_GOM, ghiNhanBang, khoNhoCau, khoTruoc, layHoanTac, nho, nhoTheoId, quenTheoBang, xoaNho, xoaNhoNeuRequestGhi } from './platform/nguCanhRequest.ts';
+import { bangDichGhi, coNho, daGhiDb, demCau, demDong, demGhi, DUNG_GOM, ghiNhanBang, khoNhoCau, khoTruoc, khoXongThu, layHoanTac, nho, nhoTheoId, quenTheoBang, xoaNho, xoaNhoNeuRequestGhi } from './platform/nguCanhRequest.ts';
 import { ghiCauDaDung, guiNhoCau, khoaCau } from './platform/nhoCau.ts';
 import { demThamSo } from './platform/thamSo.ts';
 import { HttpError } from './util.ts';
@@ -447,7 +447,7 @@ export function docTruoc(viec: readonly (() => unknown)[]): void {
       try { v(); xong = true; } catch { /* dừng ở câu cần đọc, hoặc lỗi thật: lần chạy thật tự báo */ } finally { dangGom = null; }
       const nuot = soDung > (xong ? 0 : 1);   // chạy hết dù đã dừng, hoặc dừng hơn một lần: hàm nuốt tín hiệu → có thể đã nhớ giá trị sai
       if (nuot) {
-        xoaNho();
+        xoaNho(); khoXongThu()?.clear();
         if (process.env.PISA_DONG_BANG_NHO === '1') throw new Error(`docTruoc: hàm nuốt tín hiệu dừng (phải ném lại DUNG_GOM) — ${ds[0]?.sql.slice(0, 80) ?? 'câu ghi'}`);
       }
       const k = ds.length ? khoaCau(ds[0].sql, ds[0].args) : null;
@@ -458,6 +458,20 @@ export function docTruoc(viec: readonly (() => unknown)[]): void {
     if (!gui.size) return;
     try { guiTruoc(bo, [...gui.values()]); } catch (e) { console.warn(`[turso] gửi trước ${gui.size} câu hỏng, đọc lẻ từng câu: ${(e as Error).message}`); return; }
   }
+}
+
+/**
+ * Đợt 21 Việc 6: bọc hàm vừa nằm trong `docTruoc` vừa được gọi thật ngay sau đó — chạy thử tới hết thì lượt thật NHẬN LUÔN kết quả ấy (một lần), khỏi tính lại từ đầu
+ * (trước: nửa thời gian tính của `/my-work`). Có câu ghi xen giữa, chưa chạy tới hết, hoặc không có `docTruoc` (tệp cục bộ) → tính như cũ. Phải dùng CÙNG hàm đã bọc ở hai nơi.
+ */
+export function motLanTinh<T>(fn: () => T): () => T {
+  const boc = (): T => {
+    const thu = !!dangGom, kho = khoXongThu(thu);
+    const v = kho?.has(boc) ? kho.get(boc) as T : fn();
+    if (thu) kho?.set(boc, v); else kho?.delete(boc);
+    return v;
+  };
+  return boc;
 }
 
 /*
