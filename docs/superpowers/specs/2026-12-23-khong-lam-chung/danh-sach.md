@@ -19,7 +19,7 @@ Việc vốn của cả lớp, không phải gộp nhiều HV, để nguyên: Nh
 
 Nút "+ Task" chọn nhiều HV lúc ghi vi phạm, báo tình hình (tối đa 8 HV) để nguyên: đây là lúc tạo, mỗi HV ra một việc riêng.
 
-## B. Lẻ từng HV
+## B. Lẻ từng HV (N409, 24/12: hiện chung một dòng "n HV", làm riêng từng HV; Đợt 25d)
 
 | Việc | Vì sao không trùng |
 |---|---|
