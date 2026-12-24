@@ -55,9 +55,9 @@ Fable 5.2 đóng Head xếp 1 > 2 > 3, đóng TVV xếp 2 > 1 > 3. Nhận từ T
 | Tab Phân tích, Điểm Test | tan vào hàng "Cả lớp"; Nhập điểm là nút |
 | Tiến độ, Ý thức, Tình hình, Báo cáo PH, Cuối khoá, Tổng kết | có, tab riêng khi cần viết nhiều |
 | ⋯ dòng HV, chọn nhiều | có; chọn nhiều cho Leader, TVV, CX |
-| Báo cáo: chỉ tiếng Anh, PDF từng HV | **chưa vẽ**; giữ nút như web |
+| Báo cáo: Ghi điểm, Chỉ tiếng Anh, Excel, PDF | có, đúng chỗ như web; HV đủ phần thì có Xem, PDF, Excel riêng |
 | Vi phạm theo HV | gộp: việc chưa xong ở Đang chờ, đủ danh sách khi mở HV và ở tab Ý thức |
-| Lộ trình FT, Đề xuất sửa, Xoá lớp | **bỏ**: hai việc đầu ở Hồ sơ HV, xoá lớp ở Học viên & Lớp vì hiếm và nguy hiểm |
+| Lộ trình FT, Đề xuất sửa, Xoá lớp | có, cuối ⋯; lớp còn HV thì chưa xoá được, như web |
 
 ## Đổi luật (gắn nhãn trên màn)
 
@@ -77,4 +77,4 @@ intent:philosopher lật ra câu "ai đang giữ" thay cho "HV yếu hay khoẻ"
 ## Tự chấm
 
 Người chấm độc lập (Fable) cho bản dựng đầu **28/40**, hai lỗi P1. Đã sửa: lọc Lệch nhịp chỉ còn việc lệch, có "Nhắc Vy 4" gộp; điểm kỹ năng chỉ đỏ chữ, nền đỏ dành cho Overall và chỗ thiếu rất xa; số lọc nhỏ lại; SOS và Case một cột; lớp thường gom "6 HV chưa có Case" (N409); hàng tiêu đề đứng yên khi cuộn; "Hai bên theo tuần" bỏ điểm MT trùng bảng.
-Không theo: đưa Đang chờ lên cạnh tên (mất ý hai mặt); bỏ bốn đường kỹ năng (cần để thấy lớp tiến hay lùi).
+Chấm lại **30/40**, còn một P1. PTA rà thêm năm điều. Đã sửa cả hai: nút nhắc một kiểu ở mọi dòng; bỏ mũi tên nhỏ; hàng thấp hơn (GVCN thấy 10 HV ở 1440 × 900, trước 6 đến 7); việc chung hai bên gộp một dòng; "chưa có Case" gom ở cả "Cả lớp" và "Chờ tôi"; nút "?" chú giải màu; nút Chốt chỉ đếm HV chốt được. Bản này chưa chấm lại điểm. Không theo: đưa Đang chờ lên cạnh tên (mất ý hai mặt); bỏ bốn đường kỹ năng (cần để thấy lớp tiến hay lùi); đổi W1, W2 thành Wr1, Wr2 (giữ tên như web).
