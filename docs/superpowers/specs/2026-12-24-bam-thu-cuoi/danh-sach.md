@@ -13,6 +13,7 @@ Bấm một lượt khi N434 và Bố cục B đã vào main (hoặc chủ SP b�
 | GVCN | SOS vừa chốt: việc "Chọn bước SOS"; mở tuyến đủ bước; bỏ một bước có lý do; Hoàn tác trong 60 giây; Rút lại | N434 |
 | Head, GĐCN | Thẻ "Bỏ bước SOS": duyệt, từ chối, Hoàn tác quyết định; tự chọn thay GVCN | N434 |
 | TVV, BPXL, CX | Trước khi mở tuyến không có việc, không có tin; sau khi mở có đúng việc của mình, hạn tính từ lúc mở | N434 |
+| GVCN, Head | Quá hạn chọn (máy mở đủ bước), MT mới thay lúc chưa chọn rồi bấm Hoàn thành để mở lại; Hoàn tác khi bước vừa sinh đã có người ghi thì bị chặn, có lời báo | N434 |
 | TVV | Nhóm "n HV": làm lần lượt bằng "Việc tiếp ›", Hoàn tác HV đầu, làm hết nhóm | 25d#1–3 |
 | GVCN, Head | Nhóm "Ghi nhận / Xử lý"; mở một HV trong nhóm từ chuông và Nhắc việc | 25d#4–5 |
 | GVCN, TVV | Bỏ việc phối hợp, bỏ việc Trao đổi với PH: gõ lý do, Esc, Hoàn tác | 27#1–2 |
@@ -83,5 +84,5 @@ Bấm một lượt khi N434 và Bố cục B đã vào main (hoặc chủ SP b�
 - giao diện: mô tả PR 3419 và `2026-12-23-dong-bo-giao-dien/ban-giao-giao-dien.md`
 - bố cục: `2026-12-24-chinh-bo-cuc/ban-giao-bo-cuc-a.md`, `ban-giao-bo-cuc-b.md`
 - N426: `2026-12-24-sos-so-truoc/ban-giao-sos-so-truoc.md` · hạng mục: `2026-12-24-hang-muc/ban-giao-hang-muc.md` · hạn BPXL: `2026-12-24-han-bpxl/ban-giao-han-bpxl.md`
-- N434: `2026-12-24-chon-buoc-sos/ke-hoach.md`, đối chiếu lại khi có `ban-giao-chon-buoc-sos.md`
+- N434: `2026-12-24-chon-buoc-sos/ban-giao-chon-buoc-sos.md`
 - 16c, 20, 20c: `2026-12-23-khong-lam-chung/`, `2026-12-23-giam-compute/` · 22b, 22c: `2026-12-24-loi-co-san/` · 24a: `2026-12-24-loi-gom-dem/` · n394: `2026-12-24-gio-han/`
