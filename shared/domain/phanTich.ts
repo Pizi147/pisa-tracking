@@ -177,6 +177,16 @@ export function nhomCotNhanNgan(nhom: NhomCot, ct: ChuongTrinh): string {
   return ct === 'ft' ? 'Dưới kỳ vọng' : 'Chưa đạt';
 }
 
+export const NHOM_COT: readonly NhomCot[] = ['ket-qua', 'so-truoc', 'ky-nang', 'xu-ly'];
+/** Nhóm cột đang bật từ hai chuỗi trình duyệt đã lưu. N426: chỉ có bản cũ (trước nhóm "So với MT trước") → lựa chọn cũ cộng nhóm mới. Hỏng / rỗng → đủ nhóm. */
+export function cotHienDaLuu(moi: string | null, cu: string | null): Set<NhomCot> {
+  try {
+    const luu = JSON.parse(moi ?? cu ?? '[]') as string[];
+    const ds = NHOM_COT.filter((n) => luu.includes(n));
+    return new Set(ds.length ? NHOM_COT.filter((n) => ds.includes(n) || (moi === null && n === 'so-truoc')) : NHOM_COT);
+  } catch { return new Set(NHOM_COT); }
+}
+
 export type CotTongHop = {
   khoa: string; nhom: NhomCot; donVi: 'dot-test' | 'hoc-vien' | 'case';
   nhan: (ct: ChuongTrinh) => string;

@@ -6,7 +6,7 @@ export async function runSoTruocTests(t: { check: any; checkAsync: any; assert: 
   const { check, assert, conn, P, TODAY, addDays } = t;
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { tongHop, luotTrongKhoang, phanLoaiCacLuot } = await import('../phanTich/tongHop.ts');
-  const { cotTongHopFor, soVoiLuotTruoc } = await import('../../../shared/domain/phanTich.ts');
+  const { bangXuatTongHop, cotHienDaLuu, cotTongHopFor, soVoiLuotTruoc } = await import('../../../shared/domain/phanTich.ts');
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const util: any = await import('../util.ts');
@@ -155,5 +155,23 @@ export async function runSoTruocTests(t: { check: any; checkAsync: any; assert: 
     assert(cotTongHopFor('thuong').every((c) => c.nhom !== 'so-truoc'), 'cột lớp thường');
     bang([thuong.them, ft.them], [0, 1], 'số câu lấy lượt trước (lớp thường · Fast Track)');
     bang(cotTongHopFor('ft').map((c) => c.khoa).slice(6, 10), [...ST, 'kn:listening'], 'nhóm mới ngay sau Kết quả');
+  });
+
+  check('ST-6 · Excel có ba cột ngay sau Thiếu điểm, đúng số từng dòng, hàng MT1 "—"; "Cột hiện" đã lưu trước đây vẫn thấy nhóm mới', () => {
+    const NHOM = ['ket-qua', 'so-truoc', 'ky-nang', 'xu-ly'] as const;
+    for (const theo of THEO) {
+      const kq = xem({ theo }), aoa = bangXuatTongHop(kq, new Set(NHOM), 'thử');
+      const dau = aoa.findIndex((r) => r.includes('Tiến bộ')), i = aoa[dau].indexOf('Tiến bộ');
+      bang(aoa[dau].slice(i - 1, i + 3), ['Thiếu điểm', 'Tiến bộ', 'Giữ nguyên', 'Kém đi'], `${theo}: đầu cột`);
+      const dong = kq.hang.flatMap((h) => [h, ...(h.con ?? [])]).map((h) => (h.chiMt1 ? ['—', '—', '—'] : stCua(h.o)));
+      bang(aoa.slice(dau + 1).map((r) => r.slice(i, i + 3)), [...dong, stCua(kq.tong)], `${theo}: số`);
+    }
+    assert(xem({ theo: 'dot' }).hang.some((h) => h.chiMt1), 'demo phải có hàng MT1');
+    assert(!bangXuatTongHop(xem(), new Set(['ket-qua', 'xu-ly']), 'thử').some((r) => r.includes('Tiến bộ')), 'tắt nhóm thì Excel cũng bỏ');
+    const hien = (moi: string | null, cu: string | null) => [...cotHienDaLuu(moi, cu)].sort();
+    bang(hien(null, null), [...NHOM].sort(), 'chưa lưu gì: đủ nhóm');
+    bang(hien(null, '["ket-qua","xu-ly"]'), ['ket-qua', 'so-truoc', 'xu-ly'], 'lựa chọn cũ + nhóm mới');
+    bang(hien('["ket-qua"]', '["ket-qua","xu-ly"]'), ['ket-qua'], 'đã tắt nhóm mới thì tôn trọng');
+    bang([hien('hỏng', null), hien('[]', '["lạ"]')], [[...NHOM].sort(), [...NHOM].sort()], 'dữ liệu hỏng / rỗng: đủ nhóm');
   });
 }
