@@ -258,12 +258,10 @@ export default function TutorPage() {
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : loading || !data ? <div className="card p-4"><Skeleton rows={8} /></div> : (
           <div className="card overflow-clip">
-            {/* Thanh đầu bảng: số người dạy · khoảng — danh bạ trống (bản chính) thì câu một dòng + Tải danh sách / Thêm tutor (R2.10, mockup E1). */}
+            {/* Thanh đầu bảng: số người dạy · khoảng — danh bạ trống (bản chính) thì câu một dòng (N431 A4: hai nút Tải danh sách / Thêm tutor ở đầu trang, không lặp). */}
             <div className="flex min-h-[44px] flex-wrap items-center gap-2 border-b py-1 pl-4 pr-3 text-sm text-slate-400" style={{ borderColor: 'var(--line)' }}>
-              {!coTutor && danhBa
-                ? <><span>{t('Chưa có tutor trong danh sách')}</span><span className="flex-1" />
-                  <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setHop('tai')}>{t('Tải danh sách')}</button>
-                  <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setHop('them')}>{t('Thêm tutor')}</button></>
+              {!coTutor && danhBa && !rows.length
+                ? <span>{t('Chưa có tutor trong danh sách')}</span>
                 : <span><b className="font-semibold tabular-nums text-slate-100">{rows.length}</b> {t('người dạy')}<span className="sm:hidden"> · {khoangChu}</span></span>}
             </div>
             {rows.length > 0 && <div className="px-3"><PhanTrang {...pt.thanh} /></div>}

@@ -96,7 +96,7 @@ export function ketQuaThuong(i: { dat: number; daCham: number; tong: number; thi
 } {
   /* MH7: Pre FOU không chia môn — chỉ % tổng. Làm tròn CHỈ để hiện; đạt/không xét trên tỷ lệ chính xác ở máy chủ. */
   if (i.khongChiaMon && i.tyLe != null) return { chinh: `${Math.round(i.tyLe * 100)}%`, phu: null };
-  if (i.daCham === 0) return { chinh: t('Chưa nhập điểm'), phu: null };
+  if (i.daCham === 0) return { chinh: '—', phu: null };   // N431 A4: chưa có điểm → gạch mờ
   const du = i.daCham >= i.tong;
   return {
     chinh: du ? t('{dat}/{tong} môn đạt', { dat: i.dat, tong: i.tong }) : t('{dat}/{daCham} môn đạt', { dat: i.dat, daCham: i.daCham }),

@@ -10,6 +10,7 @@ import { BadgeMo } from '../../ui/Nhan.tsx';
 import { theoChiNhanh } from '../../ui/theoChiNhanh.ts';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { IconGap } from '../../ui/BieuTuong.tsx';
+import { OChiNhanh } from '../../ui/Filters.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { OChon as OChonThuong } from '../phanTich/dungChung.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -65,18 +66,24 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
   };
 
   const COT: CotBang[] = [
-    ...(loai ? [] : [{ key: 'loai', nhan: t('Loại'), kieu: 'chu', rong: 96 } as CotBang]),
-    { key: 'muc', nhan: loai === 'hoc_vien' ? t('Học viên') : loai === 'viec' ? t('Việc') : t('Mục'), kieu: 'ten', rong: loai === 'hoc_vien' ? 300 : 400 },
+    ...(loai ? [] : [{ key: 'loai', nhan: t('Loại'), kieu: 'chu', rong: 110 } as CotBang]),
+    { key: 'muc', nhan: loai === 'hoc_vien' ? t('Học viên') : loai === 'viec' ? t('Việc') : t('Mục'), kieu: 'ten', ...(loai ? { rong: loai === 'hoc_vien' ? 300 : 400 } : { linhHoat: true }) },
     ...(loai === 'hoc_vien' ? [{ key: 'lop', nhan: t('Lớp lúc xoá'), kieu: 'chu', rong: 130 } as CotBang] : []),
-    { key: 'ai', nhan: t('Người xoá'), kieu: 'chu', rong: 170 },
+    { key: 'ai', nhan: t('Người xoá'), kieu: 'chu', rong: loai ? 170 : 180 },
     /* PR-03: ngày + giờ / ngày đủ 4 số năm không xuống dòng, không cắt (110 / 150 px làm "14/01/202 | 7"). */
     { key: 'luc', nhan: t('Lúc xoá'), kieu: 'chu', rong: 170 },
     { key: 'den', nhan: t('Giữ đến'), kieu: 'tuan', rong: 120 },
-    { key: 'nut', nhan: '', kieu: 'nut', rong: 280 },
+    { key: 'nut', nhan: '', kieu: 'nut', rong: loai ? 280 : 120 },
   ];
+  const chuKhoiPhuc = (m: MucRac) => t('Đã khôi phục · {ten} · {ngay}', { ten: m.khoiPhucBoi ?? '—', ngay: fmtDate(m.khoiPhucLuc) });
   const oCua = (m: MucRac, c: CotBang) => {
-    if (c.key === 'loai') return <span className="text-[13px] text-slate-400">{nhanLoai(m.loai)}</span>;
-    if (c.key === 'muc') return m.hocVienId ? <Link className="ten-hv ten-ho-so" to={`/hoc-vien/${m.hocVienId}`}>{m.nhan}</Link> : m.nhan;
+    if (c.key === 'loai') return <span className="whitespace-normal text-[13px] text-slate-400">{nhanLoai(m.loai)}</span>;
+    if (c.key === 'muc') {
+      /* N431 A4: Quản trị — tên mục đậm, phần sau dấu " · " (tên HV, mã) chữ thường. */
+      const cat = loai ? -1 : m.nhan.indexOf(' · ');
+      const chu = cat < 0 ? m.nhan : <>{m.nhan.slice(0, cat)}<span className="font-normal">{m.nhan.slice(cat)}</span></>;
+      return m.hocVienId ? <Link className="ten-hv ten-ho-so" to={`/hoc-vien/${m.hocVienId}`}>{chu}</Link> : chu;
+    }
     if (c.key === 'lop') return m.lop ?? '—';
     if (c.key === 'ai') return m.xoaBoi ?? t('Hệ thống');   // K8-11: máy xoá (vd SOS tự đóng) — cùng chữ với nhật ký
     if (c.key === 'luc') return <span className="tabular-nums">{fmtDateTime(m.xoaLuc)}</span>;
@@ -86,7 +93,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
         {dang === m.id ? t('Đang khôi phục…') : t('Khôi phục')}
       </button>
     ) : <span className="text-[13px] text-slate-500">{m.khoiPhucLuc
-      ? t('Đã khôi phục · {ten} · {ngay}', { ten: m.khoiPhucBoi ?? '—', ngay: fmtDate(m.khoiPhucLuc) })
+      ? loai ? chuKhoiPhuc(m) : '—'   // Quản trị: dòng phụ dưới tên mục (cột nút 120 px)
       : m.hetHanLuc ? t('Đã xoá hẳn') : '—'}</span>;
   };
 
@@ -147,6 +154,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
           className="absolute right-1 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded border-0 bg-transparent text-dim hover:text-[color:var(--text)] max-sm:h-11 max-sm:w-11">✕</button>}
       </label>
   );
+  const oCn = dsCn.length > 1 && <OChiNhanh branches={dsCn.map((b) => ({ id: b.id, name: b.ten }))} branchId={cnDung === 'tat-ca' ? null : Number(cnDung)} onBranch={(id) => setCnQt(id === null ? 'tat-ca' : String(id))} />;
   const soKhop = dangLoc && <span className="text-[13px] text-dim"><b className="tabular-nums text-slate-100">{khop.length}</b> / <span className="tabular-nums">{tatCa.length}</span></span>;
   /* 375: ô tìm + nút "Lọc n" mở hộp chọn Loại / Chi nhánh (mẫu Quản trị › Tài khoản) — hàng chip không đẩy danh sách xuống. */
   const hangLoc = data && data.length > 0 && (dienThoai ? (
@@ -168,12 +176,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
               {dsLoai.map((l) => <option key={l} value={l}>{nhanLoai(l)} ({tatCa.filter((m) => m.loai === l).length})</option>)}
             </OChonThuong>
           )}
-          {dsCn.length > 1 && (
-            <OChonThuong aria-label={t('Chi nhánh')} value={cnDung} onChange={(e) => setCnQt(e.target.value)}>
-              <option value="tat-ca">{t('Chi nhánh: Tất cả')}</option>
-              {dsCn.map((b) => <option key={b.id} value={String(b.id)}>{b.ten}</option>)}
-            </OChonThuong>
-          )}
+          {oCn}
         </div>
       )}
       {soKhop}
@@ -185,10 +188,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
         <BoLocDoan ariaLabel={t('Loại')} value={loaiDung} onChange={setLoaiQt}
           muc={[{ key: 'tat-ca', nhan: t('Tất cả'), so: tatCa.length }, ...dsLoai.map((l) => ({ key: l as string, nhan: nhanLoai(l), so: tatCa.filter((m) => m.loai === l).length }))]} />
       )}
-      {dsCn.length > 1 && (
-        <BoLocDoan ariaLabel={t('Chi nhánh')} value={cnDung} onChange={setCnQt}
-          muc={[{ key: 'tat-ca', nhan: t('Tất cả chi nhánh') }, ...dsCn.map((b) => ({ key: String(b.id), nhan: b.ten }))]} />
-      )}
+      {oCn}
       {soKhop}
     </div>
   ));
@@ -202,7 +202,7 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
       </div>
       {hangLoc}
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={6} /> : (
-        <Bang ten={t('Đã xoá')} cot={COT} hang={khop} khoa={(m) => m.id} oCua={oCua} lopHang={(m) => (m.khoiPhucDuoc ? '' : 'opacity-70')}
+        <Bang ten={t('Đã xoá')} cot={COT} hang={khop} khoa={(m) => m.id} oCua={oCua} phuCua={(m, c) => (c.key === 'muc' && m.khoiPhucLuc ? chuKhoiPhuc(m) : null)} lopHang={(m) => (m.khoiPhucDuoc ? '' : 'opacity-70')}
           rong={{ tieuDe: dangLoc ? t('Không có mục nào khớp bộ lọc.') : t('Không có mục nào đã xoá trong 30 ngày.') }} />
       )}
     </div>

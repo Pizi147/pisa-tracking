@@ -273,7 +273,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
               ) : (
                 <>
                   {dienThoai && hangXep375}
-                  <div className="[&_tbody_td]:h-[52px] [&_thead_th]:whitespace-normal [&_thead_th]:align-bottom [&_th[data-co-nhom]]:text-[color:var(--text)]">
+                  <div className="[&_th[data-kieu=ten]]:pl-[38px] [&_tbody_td]:h-[52px] [&_thead_th]:whitespace-normal [&_thead_th]:align-bottom [&_th[data-co-nhom]]:text-[color:var(--text)]">
                     <Bang ten={t('Bảng vận hành — mỗi người một dòng')} cot={cot} hang={dong} khoa={(d) => d.khoa} oCua={oCua} theRieng={theRieng} deu khung={false}
                       xep={xep} cuoi={hangChan ?? undefined} lopHang={(d) => (d.con ? 'hang-con' : '')} />
                   </div>

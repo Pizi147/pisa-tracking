@@ -173,7 +173,7 @@ export function Bang<H>({ ten, cot, hang, khoa, oCua = () => null, phuCua, congC
                   aria-sort={xep?.cot === c.key ? (xep.chieu === 'tang' ? 'ascending' : 'descending') : undefined}
                   className={`th ${c.kieu === 'ten' ? 'sticky-col' : ''}`}>
                   {xep?.duoc.includes(c.key)
-                    ? <NutXep nhan={c.nhan} phu={c.dv} dang={xep.cot === c.key} chieu={xep.chieu} onClick={() => xep.onXep(c.key)} className={c.kieu === 'ten' ? 'justify-items-start text-left' : 'justify-items-center'} />
+                    ? <NutXep nhan={c.nhan} phu={c.dv} dang={xep.cot === c.key} chieu={xep.chieu} onClick={() => xep.onXep(c.key)} className={c.kieu === 'ten' ? '-ml-1 justify-items-start text-left' : 'justify-items-center'} />
                     : <>{c.nhan}{c.dv && <span className="bang-dv"> · {c.dv}</span>}{c.phu && <span className="bang-chu-thich"> {c.phu}</span>}</>}
                 </th>
               ))}

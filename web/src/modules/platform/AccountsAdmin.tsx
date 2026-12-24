@@ -5,6 +5,7 @@ import { api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { BoLocDoan, Card, ErrorState, Field, Forbidden, Info, LoiTaiNho, NutChon, Skeleton, Th} from '../../ui/ui.tsx';
 import { OChon as OChonThuong } from '../phanTich/dungChung.tsx';
+import { OMenuChon } from '../../ui/Filters.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { IconGap } from '../../ui/BieuTuong.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
@@ -109,7 +110,7 @@ export function AccountsAdmin() {
   const phanLoai = phanLoaiTaiKhoan(goc);
   /* J10: theo tập gốc, không theo tập đã lọc — cột không nhảy khi gõ tìm. */
   const hienQuyenRieng = coQuyenCapRieng(goc);
-  const soCot = hienQuyenRieng ? 6 : 5;
+  const soCot = hienQuyenRieng ? 7 : 6;
   const datParams = (moi: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
     for (const [k, v] of Object.entries(moi)) { if (v) next.set(k, v); else next.delete(k); }
@@ -117,6 +118,16 @@ export function AccountsAdmin() {
   };
   const datLoc = (moi: Partial<BoLocTaiKhoan>) => datParams(ghiBoLocTaiKhoan({ ...loc3, ...moi }));
   const xoaLoc = () => datParams(ghiBoLocTaiKhoan(BO_LOC_TAI_KHOAN_TRONG));
+  const chipLoc = (
+    <>
+      {PHAN_LOAI_TAI_KHOAN.filter((k) => phanLoai[k] || loc3.phanLoai === k).map((k) => (
+        <NutChon key={k} nho chon={loc3.phanLoai === k} onClick={() => datLoc({ phanLoai: loc3.phanLoai === k ? null : k })}>
+          {NHAN_PHAN_LOAI[k]} <span className="tabular-nums text-slate-400">{phanLoai[k]}</span>
+        </NutChon>
+      ))}
+      {dangLoc && <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0 sm:ml-auto" onClick={xoaLoc}>{t('Xoá lọc')}</button>}
+    </>
+  );
   const nhom = nhomTheo ? nhomTaiKhoan(rows, nhomTheo, new Map((branches.data ?? []).map((b) => [b.code, b.name])), (r) => dich(roleLabel(r)), loc3) : null;
   const hang = (u: Account, key: string | number) => (
     <HangTaiKhoan key={key} u={u} hienQuyenRieng={hienQuyenRieng} tai={taiDong} onSua={() => setEditing(u)} onSuaTt={() => setSuaTt(u)} onXoa={() => setXoaId(u.id)} onKhoiPhuc={() => void khoiPhuc(u)}
@@ -149,13 +160,11 @@ export function AccountsAdmin() {
     <input className="field w-full min-w-0 sm:w-56" type="search" placeholder={t('Tên, mã hoặc email')} aria-label={t('Tìm tài khoản')}
       value={loc3.q} maxLength={100} onChange={(e) => datLoc({ q: e.target.value })} />
   );
-  /* GD-17c (mockup ⑩ K1, R10.1 · ⑤ A6): Chi nhánh / Vai trò / Nhóm theo là danh sách ngắn cố định → MỘT dáng ô chọn thường (`OChonThuong`). */
+  /* N431: Chi nhánh cùng ô với mọi trang (`OMenuChon`; lọc theo mã, có "Toàn hệ thống"). Vai trò / Nhóm theo là danh sách ngắn cố định → ô chọn thường (`OChonThuong`, GD-17c). */
+  const mucCn = [{ gt: 'tat-ca', ten: t('Tất cả chi nhánh') }, ...(branches.data ?? []).map((b) => ({ gt: b.code, ten: b.name })), { gt: 'toan-he-thong', ten: t('Toàn hệ thống') }];
   const chonCn = (
-    <OChonThuong aria-label={t('Chi nhánh')} value={loc3.chiNhanh} onChange={(e) => datLoc({ chiNhanh: e.target.value })}>
-      <option value="tat-ca">{t('Chi nhánh: Tất cả')}</option>
-      {(branches.data ?? []).map((b) => <option key={b.id} value={b.code}>{b.name}</option>)}
-      <option value="toan-he-thong">{t('Toàn hệ thống')}</option>
-    </OChonThuong>
+    <OMenuChon nhan={t('Chi nhánh')} ten={mucCn.find((m) => m.gt === loc3.chiNhanh)?.ten ?? mucCn[0].ten} lop={loc3.chiNhanh === 'tat-ca' ? '' : 'o-cn-loc'}
+      muc={mucCn.map((m) => ({ key: m.gt, nhan: m.ten, dangChon: m.gt === loc3.chiNhanh, keTruoc: m.gt === 'toan-he-thong', onChon: () => datLoc({ chiNhanh: m.gt }) }))} />
   );
   const chonVai = (
     <OChonThuong aria-label={t('Vai trò')} value={loc3.vai} onChange={(e) => datLoc({ vai: e.target.value })}>
@@ -224,19 +233,14 @@ export function AccountsAdmin() {
         {/* PR-BC L3: hàng lọc ngay dưới tiêu đề Card, trên bảng (≥ 640 px; điện thoại: hàng tìm + "Lọc" ở trên). */}
         {!dienThoai && (
           <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3" style={{ borderColor: 'var(--line)' }}>
-            {oTim}{chonCn}{chonVai}{chonKyNang}{chonNhom}
+            {oTim}{chonCn}{chonVai}{chonKyNang}{chonNhom}{chipLoc}
           </div>
         )}
         {/* AUDIT-UI C2: chip đếm 0 không lọc được gì → ẩn (đang chọn thì vẫn hiện để bỏ chọn); không còn gì thì bỏ cả hàng. */}
-        {(dangLoc || PHAN_LOAI_TAI_KHOAN.some((k) => phanLoai[k])) && <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2" style={{ borderColor: 'var(--line)' }}>
+        {dienThoai && (dangLoc || PHAN_LOAI_TAI_KHOAN.some((k) => phanLoai[k])) && <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2" style={{ borderColor: 'var(--line)' }}>
           {/* Điện thoại không có tiêu đề thẻ "Tài khoản n / m" — số khớp hiện ở đây khi đang lọc. */}
-          {dienThoai && dangLoc && <span className="text-[13px] tabular-nums text-slate-400">{t('{n} / {m} tài khoản', { n: rows.length, m: goc.length })}</span>}
-          {PHAN_LOAI_TAI_KHOAN.filter((k) => phanLoai[k] || loc3.phanLoai === k).map((k) => (
-            <NutChon key={k} nho chon={loc3.phanLoai === k} onClick={() => datLoc({ phanLoai: loc3.phanLoai === k ? null : k })}>
-              {NHAN_PHAN_LOAI[k]} <span className="tabular-nums text-slate-400">{phanLoai[k]}</span>
-            </NutChon>
-          ))}
-          {dangLoc && <button type="button" className="btn btn-sm btn-ghost min-h-[44px] sm:min-h-0 sm:ml-auto" onClick={xoaLoc}>{t('Xoá lọc')}</button>}
+          {dangLoc && <span className="text-[13px] tabular-nums text-slate-400">{t('{n} / {m} tài khoản', { n: rows.length, m: goc.length })}</span>}
+          {chipLoc}
         </div>}
         {dienThoai ? (
           rows.length === 0 ? (
@@ -258,9 +262,9 @@ export function AccountsAdmin() {
           {/* K8-02 (mockup v21 K1): cột cố định — bảng vừa khung 1280 / 1440, không tràn ngang; Vai (và Quyền cấp riêng khi có) chia phần còn lại. */}
           <table className="w-full table-fixed text-sm">
             <colgroup>
-              <col style={{ width: 220 }} /><col style={{ width: 270 }} /><col />
+              <col style={{ width: hienQuyenRieng ? 200 : 220 }} /><col style={{ width: hienQuyenRieng ? 236 : 270 }} /><col />
               {hienQuyenRieng && <col />}
-              <col style={{ width: 250 }} /><col style={{ width: loc === 'da-xoa' ? 200 : 112 }} />
+              <col style={{ width: 224 }} /><col style={{ width: 80 }} /><col style={{ width: loc === 'da-xoa' ? 200 : 112 }} />
             </colgroup>
             <thead>
               <tr>
@@ -270,6 +274,8 @@ export function AccountsAdmin() {
                 {/* J10: không ai có quyền cấp riêng thì ẩn cả cột (form Sửa vẫn cấp được). */}
                 {hienQuyenRieng && <Th hint={t('Quyền cấp thêm cho riêng người này, CỘNG vào quyền của vai chứ không thay thế.')}>{t('Quyền cấp riêng')}</Th>}
                 <Th hint={t('Kỹ năng người này phụ trách được — gợi ý khi phân công. Có S và vai GV thì chấm S Mock lớp FT ở chi nhánh của vai GV.')}>{t('Kỹ năng')}</Th>
+                {/* OV-14c: ai được tính là GV Speaking chấm chéo (kỹ năng S hoặc dạy S lớp FT, có vai GV) — vì sao một GV thấy / không thấy bài S. */}
+                <Th hint={CHU_CHAM_S}>{t('Chấm S')}</Th>
                 <th className="th" />
               </tr>
             </thead>
@@ -326,6 +332,7 @@ export function AccountsAdmin() {
   );
 }
 
+const CHU_CHAM_S = t('Kỹ năng Speaking hoặc dạy Speaking lớp FT — chấm S Mock mọi lớp FT chi nhánh của vai GV');
 const NHAN_PHAN_LOAI: Record<(typeof PHAN_LOAI_TAI_KHOAN)[number], string> = {
   'chua-vai': t('Chưa có vai trò'), 'chua-email': t('Chưa có email'), 'chua-ky-nang': t('Chưa có kỹ năng'),
 };
@@ -378,22 +385,29 @@ function HangTaiKhoan({ u, hienQuyenRieng, tai, onSua, onSuaTt, onXoa, onDuyetLa
         </td>
       )}
       <td className="td text-xs text-slate-400">
-        {/* AUDIT-UI QT4: chip ngắn L · R · W1 … (tên đủ ở title) + "Chấm S" cùng hàng — hàng cao đều. */}
+        {/* AUDIT-UI QT4: chip ngắn L · R · W1 … (tên đủ ở title) — hàng cao đều; N431 A4: "Chấm S" cột riêng. */}
         <span className="flex flex-wrap items-center gap-1">
           <OKyNang u={u} tai={tai}>{u.skills.length ? <ChipKyNang skills={u.skills} /> : '—'}</OKyNang>
-          {/* OV-14c: ai được tính là GV Speaking chấm chéo (kỹ năng S hoặc dạy S lớp FT, có vai GV) — vì sao một GV thấy / không thấy bài S. */}
-          {u.chamSpeaking && <Info title={t('Kỹ năng Speaking hoặc dạy Speaking lớp FT — chấm S Mock mọi lớp FT chi nhánh của vai GV')}>{t('Chấm S')}</Info>}
         </span>
       </td>
+      <td className="td text-sm text-dim">{u.chamSpeaking && <span role="img" aria-label={t('Chấm S')} title={CHU_CHAM_S}>✓</span>}</td>
       <td className="td whitespace-nowrap"><NutTaiKhoan u={u} onSua={onSua} onSuaTt={onSuaTt} onXoa={onXoa} onDuyetLai={onDuyetLai} onKhoiPhuc={onKhoiPhuc} /></td>
     </tr>
   );
 }
 
-/** Chip vai · chi nhánh — chung cho hàng bảng và thẻ 375. */
+/** Chip vai · chi nhánh — chung cho hàng bảng và thẻ 375. N431 A4: cùng vai nhiều chi nhánh = một chip, thứ tự như máy chủ trả. */
 function ChipVai({ u, khongDuyet }: { u: Account; khongDuyet: boolean }) {
   if (u.roles.length === 0) return khongDuyet ? null : <span className="text-xs text-slate-500">{t('chưa có vai trò')}</span>;
-  return <>{u.roles.map((g, i) => <Info key={i}>{dich(roleLabel(g.role) || g.roleName)} · {g.branchName ?? t('Toàn hệ thống')}</Info>)}</>;
+  const theoVai = new Map<string, string[]>();
+  for (const g of u.roles) {
+    const vai = dich(roleLabel(g.role) || g.roleName);
+    theoVai.set(vai, [...(theoVai.get(vai) ?? []), g.branchName ?? t('Toàn hệ thống')]);
+  }
+  /* Chip nhiều chi nhánh dài hơn cột thì xuống dòng trong chip, không tràn sang cột bên. */
+  return <>{[...theoVai].map(([vai, cn]) => (
+    <span key={vai} className="inline-flex max-w-full [&>span]:h-auto [&>span]:whitespace-normal [&>span]:py-0.5 [&>span]:leading-4"><Info>{vai} · {cn.join(', ')}</Info></span>
+  ))}</>;
 }
 const ChipKyNang = ({ skills }: { skills: string[] }) => <>{skills.map((s) => <span key={s} title={skillLabel(s)}><ChipKy k={skillShort(s)} /></span>)}</>;
 
@@ -445,7 +459,7 @@ function TheTaiKhoan(p: ThaoTacTk & { tai: TaiDong }) {
         {khongDuyet && <Info pending title={u.declineReason ?? undefined}>{t('Không duyệt')}</Info>}
         <OVai u={u} tai={tai}><ChipVai u={u} khongDuyet={khongDuyet} /></OVai>
         <OKyNang u={u} tai={tai}>{u.skills.length ? <ChipKyNang skills={u.skills} /> : <span className="text-xs text-slate-500">{t('chưa có kỹ năng')}</span>}</OKyNang>
-        {u.chamSpeaking && <Info title={t('Kỹ năng Speaking hoặc dạy Speaking lớp FT — chấm S Mock mọi lớp FT chi nhánh của vai GV')}>{t('Chấm S')}</Info>}
+        {u.chamSpeaking && <Info title={CHU_CHAM_S}>{t('Chấm S')}</Info>}
         {u.extra.map((x, i) => <Info key={`q${i}`}>{dich(x.name)}{x.branchCode ? ` · ${x.branchCode}` : ` · ${t('toàn hệ thống')}`}</Info>)}
       </div>
       {khongDuyet && u.declineReason && <span className="text-xs text-slate-400">{u.declineReason}</span>}
