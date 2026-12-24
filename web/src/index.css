@@ -2753,6 +2753,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     .lt-luoi .bang > colgroup > col:last-child { width: 180px !important; }
     .lt-luoi .bang { min-width: 0 !important; table-layout: fixed; }
     .lt-luoi .bang > :is(thead, tbody) > tr > :first-child { padding-left: 36px; }
+    /* N431 A4: lớp thường 4 môn — tên 20 %, bốn môn + Kết quả 16 % (trước: L, R 164 px, W, S rộng gấp đôi). */
+    .lt-luoi .luoi-thuong .bang > colgroup:has(> col:nth-child(6):last-child) > col { width: 16% !important; }
+    .lt-luoi .luoi-thuong .bang > colgroup:has(> col:nth-child(6):last-child) > col:first-child { width: 20% !important; }
   }
   /* Ảnh chủ SP 06/12 ①: ô L / R "✓ 5.0 · 17/40" (≈ 105 px + lề 24) không vừa cột chia đều (113 px ở 1280). K5-04: ô sửa được (2 ô số + "/" + ⋯) ≈ 158 px
      → 164 = COT_MON của LuoiThuong, ⋯ không tràn sang ô R. 1024–1279 chưa đủ chỗ: giữ chia đều như cũ. */
