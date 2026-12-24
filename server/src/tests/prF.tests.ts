@@ -153,6 +153,15 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
     assert(!lan().dangCho && !dong(sid, v)?.dangCho, 'TVV đã báo PH → Lịch sử');
   }));
 
+  check('PRF-N450: vi phạm đã ghi nhận đang nằm ở Lịch sử → vẫn xử lý được, vào đúng lần mới', thu(() => {
+    const sid = em(), v = ghi(sid, { p: gvcn });
+    conn.prepare("UPDATE violations SET reported_on = '2026-12-01', occurred_on = ? WHERE id = ?").run(addDays(TODAY, -40), v); xoaNho();
+    assert(dong(sid, v).trangThai === 'da_ghi_nhan' && !dong(sid, v).dangCho, 'đang ở Lịch sử');
+    const r = xuLy(sid, [v]); xoaNho();
+    const lan: any = xem(sid).dongThoiGian.find((x: any) => x.loai === 'xu-ly' && x.id === r.id);
+    assert(lan?.viPhamIds.includes(v) && dong(sid, v)?.trangThai !== 'da_ghi_nhan', 'vào lần xử lý mới');
+  }));
+
   check('PRF-10 · bấm thử đợt 1: GVCN tự ghi sau khi xử lý → việc đã xong vẫn giữ chữ của lần; "Chỉ ghi nhận" ở form → sang đợt mới; thẻ Chờ duyệt đếm vi phạm đang ở trong lần', thu(() => {
     const sid = em(), r = xuLy(sid, [ghi(sid)]);
     conn.prepare("UPDATE discipline_measures SET created_at = '2026-01-01T00:00:00.000Z' WHERE id = ?").run(r.id);

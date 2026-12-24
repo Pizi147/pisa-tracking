@@ -10,7 +10,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { bacDu, dauCuaSoLuat3, dongTab, laDongLs, laViecChamCheo, mucHan, ngayNgan, soHanGio, tabCuaViec, type NhomEm } from '@shared/domain/index.ts';
 import { DauHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 import { usePanelYThuc } from './panelYThuc.tsx';
-import { ChiTietViPham } from './ChiTietViPham.tsx';
+import { ChiTietViPham, conXuLyDuoc } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
 import { ThangYThuc } from './ThangYThuc.tsx';
 import { ChipLoc } from './khoiYThuc.tsx';
@@ -77,7 +77,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const [moLs, setMoLs] = useState<ReadonlySet<number>>(new Set());
   const [moHv, setMoHv] = useState<number | null>(() => Number(params.get('hv')) || null);
   /* v31 a2b: hộp mô tả + tệp của MỘT vi phạm (bấm dòng vi phạm) · panel việc của bước (danh sách việc lớp của người xem — `useViecLop`, bản đã tải). */
-  const [vpMo, setVpMo] = useState<{ id: number; neo: RefObject<HTMLElement | null> } | null>(null);
+  const [vpMo, setVpMo] = useState<{ id: number; neo: RefObject<HTMLElement | null>; /** Dòng vừa bấm ở Lịch sử (có thể chưa nằm trong bảng lớp). */ dong?: DongThoiGianYt } | null>(null);
   const [viecMo, setViecMo] = useState<WorkItem | null>(null);
   const [truocLop, setTruocLop] = useState<WorkItem | null>(null);   // KC-3 (critique P2-1): "‹" về việc trước
   const viecLop = useViecLop(classId);
@@ -208,7 +208,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     return moBuocChung(v, { ...em, ten: em.ten || tenEm(em.id), lop: em.lop ?? d.classCode },
       (w) => { if (viecMo && viecMo.key !== w.key) setTruocLop(viecMo); setViecMo(w); }, (chu) => toast.push('error', chu));
   };
-  const moVp = (v: { id: number }, nut: HTMLElement) => setVpMo((c) => (c?.id === v.id ? null : { id: v.id, neo: { current: nut } }));
+  const moVp = (v: { id: number }, nut: HTMLElement, dong?: DongThoiGianYt) => setVpMo((c) => (c?.id === v.id ? null : { id: v.id, neo: { current: nut }, dong }));
 
   /* ---------------- Ô Học viên (tên · chip bậc · "Lịch sử · n" — v31 a1) ---------------- */
   const tenBac = (n: string) => bacDu(dich(n));   // N126 ③: nhãn ngắn RP1 · WL1 · RP4+M — một hàm
@@ -332,7 +332,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     if (x.loai === 'vi-pham') {
       const ten = [dichDu(x.nhom || x.viPham), x.mon].filter(Boolean).join(' · ');
       return { key: `v${x.id}`, ngay: x.ngay, baoPh: x.nhacPh?.trangThai === 'xong' && x.nhacPh.ngay ? { ngay: x.nhacPh.ngay } : null, cu: x.trongChuoi === false ? x.lopCu ?? '' : undefined,
-        viPham: <button type="button" className={NUT_LS} aria-expanded={vpMo?.id === x.id} onClick={(e) => moVp(x, e.currentTarget)}>{ten}</button>,
+        viPham: <button type="button" className={NUT_LS} aria-expanded={vpMo?.id === x.id} onClick={(e) => moVp(x, e.currentTarget, x)}>{ten}</button>,
         daXuLy: ketQuaVp(x) };
     }
     const b = x.baoPh;
@@ -572,7 +572,11 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
             );
           })()}
           <ChiTietViPham violationId={vpMo.id} onSua={(vv) => { setVpMo(null); mo({ loai: 'sua', v: vv, studentName: tra.vp.get(vpMo.id)?.ten ?? '' }); }}
-            onDaXoa={() => { setVpMo(null); lamMoi(); }} onMoXuLy={(id) => { setVpMo(null); xemXl(id); }} />
+            onDaXoa={() => { setVpMo(null); lamMoi(); }} onMoXuLy={(id) => { setVpMo(null); xemXl(id); }}
+            onXuLy={(() => {
+              const x = vpMo.dong ?? d.dongThoiGian.find((y) => y.loai === 'vi-pham' && y.id === vpMo.id);
+              return d.canManage && x && conXuLyDuoc([x], vpMo.id) ? () => { setVpMo(null); mo({ loai: 'xu-ly', studentId: x.studentId, tick: [x.id] }); } : undefined;
+            })()} />
         </HopNeo>
       )}
       {loMo && (
