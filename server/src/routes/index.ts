@@ -346,19 +346,20 @@ api.get('/demo/session', wrap((req) => {
   const maLopCua = new Map<number, string>();
   const ctLopCua = new Map<number, string | null>();
   const lopIds = [...new Set(p.assignments.map((a) => a.classId))];
-  if (lopIds.length) {
-    for (const r of conn
-      .prepare(`SELECT id, code, programme_code FROM classes WHERE id IN (${lopIds.map(() => '?').join(',')})`)
-      .all(...lopIds) as any[]) {
-      maLopCua.set(r.id, r.code);
-      ctLopCua.set(r.id, r.programme_code ?? null);
-    }
+  const docLop = () => (lopIds.length ? conn.prepare(`SELECT id, code, programme_code FROM classes WHERE id IN (${lopIds.map(() => '?').join(',')})`).all(...lopIds) as any[] : []);
+  const docEmail = () => (conn.prepare('SELECT email FROM users WHERE id = ?').get(p.userId) as { email: string | null }).email;
+  /* Đợt 28c: hàm vừa dậy chưa nhớ cấu hình, chương trình, lớp — hỏi chung một lượt thay vì từng câu. Đã nhớ thì các hàm này không hỏi gì. */
+  docTruoc([docLop, docEmail, moSuaLichTestSvc.dangMoSuaLichTest, cauHinhSvc.dsBanHan, cauHinhSvc.dsBanKyVong, cauHinhSvc.dsBanNguong,
+    () => cauHinhCaseSosSvc.cauHinhDangDung('nguyen_nhan'), regularSvc.allProgrammes, () => khungPhamVi(p), () => navOf(p), ...(req.query.kem === '1' ? [() => chiNhanhXem(p)] : [])]);
+  for (const r of docLop()) {
+    maLopCua.set(r.id, r.code);
+    ctLopCua.set(r.id, r.programme_code ?? null);
   }
   return {
     authenticated: true,
     /* N376: email của chính người đang đăng nhập — hộp đăng nhập lại điền sẵn. Đọc ở đây (1 câu theo khoá chính), không gắn vào principal. */
     user: { id: p.userId, code: p.code, fullName: p.fullName, title: p.title,
-      email: (conn.prepare('SELECT email FROM users WHERE id = ?').get(p.userId) as { email: string | null }).email },
+      email: docEmail() },
     /* PR-EN: ngôn ngữ của tài khoản (null = chưa chọn) — web đồng bộ với máy (`web/src/lib/session.tsx`). */
     ngonNgu: p.ngonNgu ?? null,
     /* HD3-1: số phiên bản Hướng dẫn đã xem — nhỏ hơn phiên bản nội dung → chấm trên nút "?" + dải "Có gì mới". */

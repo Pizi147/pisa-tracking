@@ -20,8 +20,8 @@ export async function runPrDot28cTests(t: YThucTestKit) {
   const gia = await moTursoGia(tepDbDangDung());
   const moi: Database.Database = dbMod.moKetNoiTurso(gia.url, 'gia');
   const may = createApp().listen(0);
-  const goi = async (token: string, url: string) => {
-    dbMod.datKetNoiChoPhepKiem(moi);
+  const goi = async (token: string, url: string, noi = moi) => {
+    dbMod.datKetNoiChoPhepKiem(noi);
     await gia.dem();
     try {
       const r = await fetch(`http://127.0.0.1:${(may.address() as any).port}/api${url}`, { headers: { cookie: `${SESSION_COOKIE}=${token}` } });
@@ -53,6 +53,21 @@ export async function runPrDot28cTests(t: YThucTestKit) {
         if (kem.luot > thuong.luot) sai.push(`${vai}: ${thuong.luot} → ${kem.luot} lượt mạng`);
       }
       assert(coDem > 0 && coDem < nguoi.length, 'phải có cả vai duyệt lẫn vai không duyệt');
+      assert(!sai.length, sai.join('\n      '));
+    });
+
+    await checkAsync('KEM-9 · Việc 7.2: phiên đầu tiên của hàm vừa dậy (kết nối mới, chưa nhớ gì) ≤ 10 lượt mạng, kèm hay không, trả đúng bản lúc ấm', async () => {
+      const { nhoTienTrinh } = await import('../platform/nhoCau.ts');
+      const sai: string[] = [];
+      for (const { vai, id } of nguoi) for (const url of ['/demo/session', '/demo/session?kem=1']) {
+        const token = createSession(id);
+        moc();
+        const am = await goi(token, url);
+        nhoTienTrinh.clear();
+        const lanh = await goi(token, url, dbMod.moKetNoiTurso(gia.url, 'gia'));
+        if (s({ ...lanh.json, bayGio: 0 }) !== s({ ...am.json, bayGio: 0 })) sai.push(`${vai} ${url}: khác bản lúc ấm`);
+        if (lanh.luot > 10) sai.push(`${vai} ${url}: ${lanh.luot} lượt`);
+      }
       assert(!sai.length, sai.join('\n      '));
     });
 
