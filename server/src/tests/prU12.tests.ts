@@ -19,7 +19,6 @@ export async function runPrU12Tests(t: YThucTestKit) {
   const d: any = await import('../../../shared/domain/index.ts');
   const src = doc('web/src/modules/students/StudentDetailPage.tsx');
   const ratio = than(src, 'RatioAttempts');
-  const ielts = than(src, 'IeltsAttempts');
   const ketQua = than(src, 'KetQuaThuongO');
   console.log('\nPR-U12 · Bảng kết quả lớp thường theo mẫu Mock Test');
 
@@ -33,13 +32,11 @@ export async function runPrU12Tests(t: YThucTestKit) {
     assert(d.tenBaiThuong(mot, mot[0]) === 'Progress Test', 'một bài → không số');
   });
 
-  check('PR-U12 (1) · RatioAttempts: ô Bài là Link tới bảng điểm đợt, không còn "Bảng điểm đợt ›"; hai bảng cùng gọi NhanDot', () => {
-    assert(ratio.length > 0 && ielts.length > 0, 'không tìm thấy hàm');
+  check('PR-U12 (1) · RatioAttempts: ô Bài là Link tới bảng điểm đợt, không còn "Bảng điểm đợt ›"; gọi NhanDot (23/12: bảng Mock Test riêng đã bỏ)', () => {
+    assert(ratio.length > 0, 'không tìm thấy hàm');
     assert(!ratio.includes('Bảng điểm đợt ›'), 'còn link "Bảng điểm đợt ›" riêng');
     assert(ratio.includes('<Link to={attemptHref(a)}'), 'ô Bài chưa là Link');
     assert(ratio.includes('<NhanDot a={a}'), 'RatioAttempts chưa gọi NhanDot');
-    assert(ielts.includes('<NhanDot a={a}'), 'IeltsAttempts chưa gọi NhanDot');
-    assert(!ielts.includes('const nhanCua'), 'IeltsAttempts còn chép nhãn riêng');
     assert(!/SOS/.test(ratio.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'lớp thường không có chữ SOS (§20.6)');
   });
 

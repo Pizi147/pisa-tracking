@@ -16,7 +16,7 @@ import { ChipSos } from '../../ui/ChipSos.tsx';
  * Nằm ở: Học viên & Lớp › hồ sơ học viên › tab Hành trình · trên trục tuần.
  *
  * Mỗi lớp em học một thẻ (cũ → mới, mới nhất bên phải): lớp · số tuần / tuần học · GVCN · Tạm dừng · kết quả Test · Case (khung rỗng) với PA
- * (khối đặc, ký hiệu kết quả) · vì sao sang lớp sau. KHÔNG việc, hạn, người giữ việc (ở tab Học thuật và trục tuần). Bấm thẻ / "Xem trục tuần"
+ * (khối đặc, ký hiệu kết quả) · vì sao sang lớp sau. KHÔNG việc, hạn, người giữ việc (ở tab Học thuật và trục tuần). Bấm thẻ / "Xem lộ trình"
  * → trục bên dưới chuyển tới giai đoạn của chương (Q16). < 640 px: chương đang học mở sẵn, chương cũ một dòng, mới nhất trên cùng.
  */
 
@@ -101,7 +101,7 @@ export function ChuongLop({ chuong, lapLai, homNay, onChon }: {
       )}
 
       {lapLai.map((l) => (
-        <p key={l.kyNang} className="m-0 flex items-start gap-2.5 rounded-[10px] px-3 py-[9px] text-[13px] text-slate-200" style={{ background: 'var(--surface-2)' }}>
+        <p key={l.kyNang} className="m-0 flex items-start gap-2.5 rounded-khung px-3 py-[9px] text-[13px] text-slate-200" style={{ background: 'var(--surface-2)' }}>
           <span className="mt-[3px] text-late"><IconCanhBao /></span>
           <span><b className="font-semibold">{t('Lặp lại qua các lớp:')}</b> {t('{kn} có Case ở {lop}.', { kn: dich(l.kyNang), lop: l.lop.join(', ').replace(/, ([^,]*)$/, ` ${t('và')} $1`) })}</span>
         </p>
@@ -124,7 +124,7 @@ function TheChuong({ c, homNay, onChon }: { c: ChuongWeb; homNay: string; onChon
         <span className={`text-[12px] font-bold tracking-[.05em] ${c.dangHoc ? 'text-[color:var(--accent)]' : 'text-slate-400'}`}>{dich(c.nhan)}</span>
         {/* Bàn phím: mã lớp là nút (cả thẻ bấm được bằng chuột) — Tab tới được mọi chương, không lồng liên kết ghim vào nút. */}
         <button type="button" className="self-start rounded border-0 bg-transparent p-0 text-left text-[14px] font-bold leading-tight text-slate-100"
-          title={t('Xem trục tuần {lop}', { lop: c.code })} onClick={(e) => { e.stopPropagation(); onChon(c); }}>{c.code}</button>
+          title={t('Xem lộ trình {lop}', { lop: c.code })} onClick={(e) => { e.stopPropagation(); onChon(c); }}>{c.code}</button>
         {/* N71 (chủ SP 25/11): lớp cũ → hồ sơ lớp ("›" = đổi trang); chỉ khi người xem mở được lớp đó. */}
         {c.xemLop && <Link to={`/hoc-vien/lop/${c.classId}`} onClick={(e) => e.stopPropagation()} className="self-start text-[12px] text-slate-400 no-underline hover:text-[color:var(--accent)] hover:underline">{t('Hồ sơ lớp ›')}</Link>}
         <span className="text-[12px] tabular-nums text-slate-400">{khiChuong(c, homNay)}</span>
@@ -197,7 +197,7 @@ function TheChuong({ c, homNay, onChon }: { c: ChuongWeb; homNay: string; onChon
         ) : (
           <span className="flex items-center justify-between gap-2">
             <span className="text-[12px] text-slate-400">{t('đang học')}</span>
-            <button type="button" className="btn btn-sm" onClick={(e) => { e.stopPropagation(); onChon(c); }}>{t('Xem trục tuần')}</button>
+            <button type="button" className="btn btn-sm" onClick={(e) => { e.stopPropagation(); onChon(c); }}>{t('Xem lộ trình')}</button>
           </span>
         )}
       </div>

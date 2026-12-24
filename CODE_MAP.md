@@ -38,8 +38,8 @@ sau đó viết tắt. Luật thuần (không đụng DB, máy chủ và web cù
 | Học viên & Lớp › góc Phân công GV (QL · Quản trị sửa, CX xem) | `web/src/modules/students/GocPhanCongGv.tsx` · `phanCongGv/{BangLopPc,OGv,TongHopPc,TheLopPc,ThanhLuuPc}.tsx` · hộp Lưu / Chờ đổi `web/src/modules/classes/HopLuuPhanCong.tsx` · hàm thuần `shared/domain/phanCongGv.ts` (`locLopPc`, `nhomLopPc`, `cotLop`, `hangTongHop`, `kiemDongPc`) | `GET /hoc-vien-lop/phan-cong` · `POST /phan-cong/{xem-truoc,luu,hoan-tac,cho/doi-moc,cho/huy}` → `server/src/classes/phanCongGv.ts` |
 | Panel một em (Học viên & Lớp) | `web/src/modules/students/PanelMotEm.tsx` | `GET /hoc-vien-lop/em/:id` → `server/src/classes/hocVienSos.ts` (`panelMotEm`) |
 | Học viên & Lớp theo vai (TVV · CX · Admin) | `web/src/modules/students/HocVienTheoVai.tsx` | `GET /hoc-vien-lop/theo-vai` → `server/src/classes/hocVienTheoVai.ts` |
-| Hồ sơ một học viên | `web/src/modules/students/{StudentDetailPage,DauHoSo,HanhTrinhKyNang,BieuDoD,CotCaseHv}.tsx` | `GET /students/:id` → `server/src/students/profile.ts` (`dauHoSo`) |
-| Tab Lộ trình & lớp | `web/src/modules/students/{HanhTrinh,ChuongLop}.tsx` | `server/src/students/hanhTrinh.ts` |
+| Hồ sơ một học viên | `web/src/modules/students/{StudentDetailPage,DauHoSo,CotCaseHv}.tsx`, `hoSo/` (mỗi khối một tệp) | `GET /students/:id` → `server/src/students/profile.ts` (`dauHoSo`) |
+| Tab Hành trình | `web/src/modules/students/hoSo/BangHanhTrinh.tsx`, `ChuongLop.tsx` | `server/src/students/hanhTrinh.ts` |
 | Ngăn Case (một panel đổi view: case · ghi kết quả · thêm PA · hoàn thành) | `web/src/modules/students/NganCase.tsx` · `web/src/modules/cases/{CasePanel,CapNhatTuan,ThaoTacCase}.tsx` | `GET /cases/:id` → `server/src/cases/cases.ts` (`caseDetail`) |
 | Màn một Case `/hoc-thuat/case/:id` | `web/src/modules/cases/CaseBoardPage.tsx` (`CaseRoutePage`) · `CasePanel.tsx` (`ThanCase`) | `server/src/cases/cases.ts` (`caseDetail`, `listCases`) |
 | Hồ sơ lớp (đầu trang, tab, ⋮, thanh Việc cần làm) | `web/src/modules/classes/{ClassOverviewPage,DauTrangLop,TabHocVienLop,BangHoSoLop,ThanhViecLop}.tsx` | `/classes/:id/overview` · `/classes/:id/roster` · `/classes/:id/viec-theo-em` → `server/src/classes/{classes,viecTheoEm}.ts` |
@@ -152,8 +152,8 @@ Dựng **từ hành trình học viên**, viết tay, không sinh ngẫu nhiên.
 | Đầu hồ sơ, thanh việc, bốn ô | `web/src/modules/students/DauHoSo.tsx` · `server/src/students/{profile,viecHocVien}.ts` · `shared/domain/hoSoHocVien.ts` (`parseHoSoTab`, `ketQuaTestGanNhat`) |
 | Tuần học thứ n, khoảng Tạm dừng, "em đang học" | `shared/domain/hienThiNgay.ts` (`tuanHocFt`, `chuTuanHoc`) · `server/src/students/tamDung.ts` (`khoangTamDung`, `HV_DANG_HOC_SQL`) |
 | Ngày / tuần hiển thị | `shared/domain/hienThiNgay.ts` (`ngay`, `tuanLich`, `tuanKhoa`) · trục tuần biểu đồ `shared/domain/trucTuan.ts` |
-| Hành trình theo kỹ năng (biểu đồ, Case & PA cột phải) | `web/src/modules/students/{HanhTrinhKyNang,BieuDoD,CotCaseHv}.tsx` |
-| Tab Lộ trình & lớp (lưới, chuỗi ▲▼, PA theo tầng, chương theo lớp) | `web/src/modules/students/HanhTrinh.tsx` (`KhoiPa`) · `shared/domain/hanhTrinh.ts` (`chuoiDiem`, `nhanGhim`, `xepTang`, `chiaChuong`) · `server/src/students/hanhTrinh.ts` |
+| Điểm từng kỹ năng (biểu đồ, bảng, Case & PA) | `web/src/modules/students/hoSo/{DiemKyNang,BieuDoHaiDuong,oDiem}.tsx`, `hoSo/duLieuKn.ts`, `CotCaseHv.tsx` |
+| Tab Hành trình (bảng một lộ trình, chương theo lớp) | `web/src/modules/students/hoSo/BangHanhTrinh.tsx`, `ChuongLop.tsx` · `shared/domain/hanhTrinh.ts` (`chuoiDiem`, `nhanGhim`, `xepTang`, `chiaChuong`) · `server/src/students/hanhTrinh.ts` |
 | Link "MT2 · Speaking" | `shared/domain/duongHoSo.ts` (`duongDotTest`, `docKnMock`) |
 | Bài trên lớp (không vào MT / KPI) | `web/src/modules/students/TienDoTrenLop.tsx` · `shared/domain/baiTrenLop.ts` · `server/src/students/baiTrenLop.ts` (`themBaiTrenLop`) |
 | Sửa thông tin một em (Target, TVV, đầu vào, liên hệ) | `web/src/modules/students/StudentManagePanel.tsx` (`ThongTinPanel`) · `shared/domain/{quanLyHocVien,lienHe}.ts` · `server/src/students/students.ts` |
@@ -320,7 +320,7 @@ Chỉ Case **học thuật**. Bảng `sos_cases`; Ý thức là module riêng.
 | Muốn sửa | Mở tệp |
 |---|---|
 | Danh sách việc của người xem, chín nhóm | `server/src/worklist/mywork.ts` (`GROUP_META`, `viecCuaNguoi`) |
-| Gộp việc theo lớp / tuần · thứ tự dòng (CV-M1: mục + lớp + người + loại panel; Khẩn → lớp → hạn) | `shared/domain/gopViec.ts` (`gopViecTheoLop`, `khoaGopCua`, `soSanhDongViec`) · phép kiểm `prCvM1.tests.ts` |
+| Gộp việc theo lớp / tuần · thứ tự dòng (CV-M1: mục + lớp + người + loại panel; Khẩn → lớp → hạn) | `shared/domain/gopViec.ts` (`gopViecTheoLop`, `khoaGopCua`, `soSanhDongViec`) · dòng "n HV" chỉ để hiện, làm riêng từng HV (N409): `gopDeHien`, web xếp ở `vuaXong.ts` (`xepDeHien`) · phép kiểm `prCvM1.tests.ts`, `prDot25d.tests.ts` |
 | Năm nhóm + mục Công việc (CV-M1), tên ngắn dòng | `shared/domain/tongQuan.ts` (`NHOM_VIEC`, `mucCuaViec`, `tabCuaViec`, `chiaMucTab`, `tenNganViec`) · ô kỹ năng `kyHieuKyNang` (`normal.ts`) · EN `shared/i18n/en/cvM1.ts` |
 | Dòng việc, nhóm việc, vạch hạn | `web/src/modules/congViec/DanhSachViec.tsx` · `web/src/modules/worklist/WorkList.tsx` · `shared/domain/congViec.ts` (`xepTheoEm`, `chiaVachHan`) |
 | Panel làm tại chỗ theo loại việc | `web/src/modules/congViec/PanelViec.tsx` (`PanelViec`) · khuôn `web/src/ui/KhuonViec.tsx` · `web/src/modules/worklist/LamDongSoLieu.tsx` |

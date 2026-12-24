@@ -358,6 +358,7 @@ export const EN_A = {
   'Chưa có kế hoạch thi IELTS': 'No IELTS exam plan yet',
   'Chưa chốt tuần thi nên chưa đếm ngược': 'Exam week not set, so no countdown',
   'Huỷ thay đổi': 'Discard changes',
+  '+ Ghi chú': '+ Note', 'Chỉ Tư vấn viên của HV sửa được Ghi chú.': 'Only this student’s consultant can edit the note.',
   'Xoá': 'Delete',
   '(không bắt buộc)': '(optional)',
 

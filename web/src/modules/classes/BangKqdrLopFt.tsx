@@ -257,7 +257,7 @@ function HopChot({ em, ct, neo, onDong, onXong }: { em: Em; ct: string; neo: HTM
           const tat = k !== 'dat' && datMoc;
           return (
             <button key={k} type="button" role="radio" aria-checked={chon === k} disabled={tat || busy} title={tat ? lyDoTat : undefined} onClick={() => setChon(k)}
-              className={`grid min-h-[44px] content-center gap-0.5 rounded-[10px] border px-3 py-2 text-left appearance-none disabled:cursor-not-allowed disabled:opacity-50 ${chon === k
+              className={`grid min-h-[44px] content-center gap-0.5 rounded-khung border px-3 py-2 text-left appearance-none disabled:cursor-not-allowed disabled:opacity-50 ${chon === k
                 ? 'border-[color:var(--accent)] bg-[color:var(--accent-soft)] shadow-[0_0_0_1px_var(--accent)]' : 'border-[color:var(--line-strong)] surface-2 hover:border-[color:var(--accent)]'}`}>
               <span className="flex items-center gap-2 text-sm font-semibold text-slate-100">
                 <span aria-hidden className={`h-3.5 w-3.5 shrink-0 rounded-full border-[1.5px] ${chon === k ? 'border-[4px] border-[color:var(--accent)]' : 'border-[color:var(--o-vien,var(--line-strong))]'}`} />{ten}
@@ -275,7 +275,7 @@ function HopChot({ em, ct, neo, onDong, onXong }: { em: Em; ct: string; neo: HTM
             {REGULAR_SKILLS.map((s) => (
               /* Chip chọn chuẩn (như "✓ Chọn nhiều"): viền + nền nhấn, ✓ là chữ trong chip, trước tên. */
               <button key={s} type="button" aria-pressed={mon.includes(s)} title={dich(tenMon(ct, s))}
-                className={`btn h-[30px] min-w-[44px] justify-center px-2.5 text-[13px] max-sm:h-11 ${mon.includes(s) ? '!border-[color:var(--accent)] !bg-[color:var(--accent-soft)] text-[color:var(--accent)]' : ''}`}
+                className={`btn h-8 min-w-[44px] justify-center px-2.5 text-[13px] max-sm:h-11 ${mon.includes(s) ? '!border-[color:var(--accent)] !bg-[color:var(--accent-soft)] text-[color:var(--accent)]' : ''}`}
                 onClick={() => setMon((m) => (m.includes(s) ? m.filter((x) => x !== s) : REGULAR_SKILLS.filter((x) => x === s || m.includes(x))))}>
                 {mon.includes(s) && <span aria-hidden>✓&nbsp;</span>}{NGAN[s]}
               </button>

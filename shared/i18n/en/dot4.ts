@@ -2,8 +2,8 @@
 export const EN_DOT4 = {
   'Chuyển từ {tuan}': 'Transfer from {tuan}',   // PTA 21/12: nút hộp Chuyển lớp ghi tuần
   'PH muốn HV sang lớp khác: bạn tự chuyển, không cần nhờ Head.': 'Parent wants another class: you transfer the student yourself, no need to ask the Head.',
-  'Lộ trình đã kết thúc ghi nhầm: tab <b>Lộ trình & lớp</b>, khối <b>Các lộ trình</b>, bấm tên lộ trình, chọn lại; chỉ đổi tên, có <b>Hoàn tác</b>.':
-    'Finished pathway recorded wrong: tab <b>Pathways & classes</b>, block <b>Pathways</b>, click the pathway name, pick again; only the name changes, with <b>Undo</b>.',
+  'Lộ trình đã kết thúc ghi nhầm: bấm lộ trình đó ở hàng lộ trình đầu hồ sơ, bấm tên ở dòng <b>Lộ trình</b>, chọn lại; chỉ đổi tên, có <b>Hoàn tác</b>.':
+    'Finished pathway recorded wrong: click it in the pathway row at the top of the profile, click the name on the <b>Pathway</b> line, pick again; only the name changes, with <b>Undo</b>.',
   'HV chuyển lớp, PH xin chuyển': 'Student transfers, parent asks to transfer',
   'Progress, Final chưa có điểm theo lịch lớp mới; lớp mới đã qua mốc thì huỷ.': 'Progress and Final without scores follow the new class schedule; cancelled if the new class is past that point.',
   'Từ FT sang lớp thường: việc Phối hợp SOS của lộ trình FT tự đóng.': 'FT to regular class: SOS coordination tasks of the FT pathway close on their own.',
@@ -26,14 +26,14 @@ export const EN_DOT4 = {
   'Case chưa có PA vẫn có người giữ.': 'A Case without a PA still has a holder.',
   'Khối <b>Case & phương án</b> (hồ sơ HV, panel Trao đổi với PH) › dòng kỹ năng › dòng <b>Việc tiếp</b>: việc · người giữ · hạn; chỉ Head đổi người giữ (bấm tên), bạn cần đổi thì nhắn Head.':
     'Block <b>Cases & PAs</b> (student profile, parent-call panel) › skill row › line <b>Next task</b>: task · holder · due; only the Head changes the holder (click the name), need a change: message the Head.',
-  'Lộ trình đã kết thúc: chỉ sửa tên (bấm tên ở <b>Các lộ trình</b>); lịch, kỳ vọng, SOS giữ nguyên.': 'Finished pathway: only the name can be fixed (click it in <b>Pathways</b>); schedule, expectations, SOS stay.',
+  'Lộ trình đã kết thúc: chỉ sửa tên (bấm tên ở dòng <b>Lộ trình</b> đầu hồ sơ); lịch, kỳ vọng, SOS giữ nguyên.': 'Finished pathway: only the name can be fixed (click it on the <b>Pathway</b> line at the top of the profile); schedule, expectations, SOS stay.',
   'Nhờ Head: dời hạn chấm, Target, môn học.': 'Ask the Head: extend marking due, Target, subjects.',
   'Hồ sơ HV › <b>⋯</b> › <b>Chuyển lớp…</b> (HV ở lớp thuộc chi nhánh bạn; lớp đến chi nhánh nào cũng được); quyết định lộ trình Head đã chốt thì nhờ Head sửa.':
     'Student profile › <b>⋯</b> › <b>Class transfer…</b> (student in a class of your branch; the new class can be in any branch); pathway decisions the Head has confirmed: ask the Head.',
   'Lộ trình cũ ghi nhầm': 'Old pathway recorded wrong',
   'Lộ trình đã kết thúc chỉ sửa tên (LT1 · LT2 · LT3 · RF); lịch, kỳ vọng, SOS giữ nguyên.': 'A finished pathway only gets its name fixed (LT1 · LT2 · LT3 · RF); schedule, expectations, SOS stay.',
-  'Hồ sơ HV, tab <b>Lộ trình & lớp</b>, khối <b>Các lộ trình</b>: bấm tên lộ trình, chọn lại; bấm nhầm: <b>Hoàn tác</b>.':
-    'Student profile, tab <b>Pathways & classes</b>, block <b>Pathways</b>: click the pathway name, pick again; wrong click: <b>Undo</b>.',
+  'Hồ sơ HV: bấm lộ trình cũ ở hàng lộ trình đầu trang, bấm tên ở dòng <b>Lộ trình</b>, chọn lại; bấm nhầm: <b>Hoàn tác</b>.':
+    'Student profile: click the old pathway in the row at the top, click the name on the <b>Pathway</b> line, pick again; wrong click: <b>Undo</b>.',
   'Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, viết hộ báo cáo PH, sửa thông tin HV, đổi lộ trình (cả lộ trình đã kết thúc ghi nhầm), chuyển lớp HV chi nhánh bạn, sửa lịch lớp thường, xuất Excel và báo cáo PH.':
     'Can: schedule / move tests, delete / restore Mocks, enter / edit scores, write parent reports for teachers, edit student info, change pathway (also a finished one recorded wrong), transfer students of your branch, edit regular class schedule, export Excel and parent reports.',
   'Chỉ Head: dời hạn chấm, Target, môn học, quyết định lộ trình tiếp theo.': 'Heads only: extend marking due, Target, subjects, next-pathway decisions.',

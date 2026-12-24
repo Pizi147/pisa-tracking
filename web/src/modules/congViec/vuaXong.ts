@@ -1,5 +1,5 @@
 /* Tệp thuần (không React, không .tsx) — kiểm máy chủ CVM2b-10 nạp thẳng. Hook tải "Đã hoàn thành": `useDaXong.ts`. */
-import { chiaMucTab, chiaTuanXong, type LocNhanh } from '../../../../shared/domain/index.ts';
+import { chiaMucTab, chiaTuanXong, gopDeHien, NHAN_LOAI_VIEC, type DongGop, type LocNhanh, type ViecGopDuoc } from '../../../../shared/domain/index.ts';
 /**
  * VX-WEB (PTA 02/12): mục "Vừa xong" = việc vừa xong TRONG PHIÊN (dải đã hết, trước — mới nhất) + việc máy chủ trả (chỉ khi mở mục)
  * thuộc đúng tab (`loc`), bỏ khoá đã có — việc vừa lưu chưa kịp vào bản máy chủ không biến mất / nhấp nháy. `may` null = chưa tải.
@@ -14,6 +14,32 @@ export type TrangThaiCv = 'chua' | 'da' | 'tat';
 export const trangThaiTu = (tt: string | null): TrangThaiCv => (tt === 'da' || tt === 'chua' ? tt : 'tat');
 /** N403: ở Tất cả, Quá hạn và Khẩn cấp chỉ có việc chưa xong — danh sách, số và cột đọc trạng thái này; ô Trạng thái vẫn hiện lựa chọn. */
 export const trangThaiXem = (tt: TrangThaiCv, loc: LocNhanh): TrangThaiCv => (tt === 'tat' && (loc === 'qua-han' || loc === 'khan') ? 'chua' : tt);
+
+/**
+ * Đợt 25d (N409): các việc ĐÃ XẾP của một mục → xếp HV dưới dòng "n HV" (`gopDeHien`), rồi dòng vừa xong xuống cuối mục (L20). Gộp trước khi đưa xuống cuối: HV đầu
+ * vừa xong thì nhóm vẫn đứng chỗ cũ. `vt` = chỗ đã nhớ của từng việc: HV trong nhóm nhớ chỗ của nhóm, nên HV đầu rời đi hay nhóm tan thì các HV còn lại không nhảy.
+ */
+export function xepDeHien<T extends ViecGopDuoc>(items: readonly T[], homNay: string, xong: ReadonlySet<string>, vt: Map<string, number>): (T | DongGop<T>)[] {
+  const ra = gopDeHien(items, (g) => NHAN_LOAI_VIEC[g] ?? g, homNay, xong);
+  for (const x of ra as DongGop<T>[]) if (x.gopHien) {
+    const con = x.con.map((c) => c.key).sort((a, b) => vt.get(a)! - vt.get(b)!), dau = vt.get(con[0])!;
+    con.forEach((k, i) => vt.set(k, dau + i * 1e-9));   // nhỏ hơn bước 1e-6 của dòng mới chen vào
+  }
+  return [...ra.filter((x) => !xong.has(x.key)), ...ra.filter((x) => xong.has(x.key))];
+}
+
+/** N409: việc của HV trong nhóm "n HV" → khoá dòng nhóm. Dòng nhóm đang trên màn thì HV bên trong là "đang hiện" dù nhóm gập: "Việc tiếp ›" đi đúng thứ tự, không bỏ qua cả nhóm. */
+export const dongCuaViec = <T extends ViecGopDuoc>(items: readonly DongGop<T>[]): ReadonlyMap<string, string> =>
+  new Map(items.flatMap((x) => (x.gopHien ? x.con!.map((c) => [c.key, x.key] as const) : [])));
+
+/** N409: nhóm "n HV" nào đang xổ. Bình thường nhớ nhóm người dùng MỞ; đang tìm thì nhóm xổ sẵn nên nhớ nhóm người dùng GẬP (`tim:`). */
+export const nhomDangXo = (s: ReadonlySet<string>, k: string, dangTim: boolean): boolean => s.has(dangTim ? `tim:${k}` : k) !== dangTim;
+export const datNhomXo = (s: ReadonlySet<string>, k: string, mo: boolean, dangTim: boolean): ReadonlySet<string> => {
+  if (nhomDangXo(s, k, dangTim) === mo) return s;
+  const ra = new Set(s), khoa = dangTim ? `tim:${k}` : k;
+  if (!ra.delete(khoa)) ra.add(khoa);
+  return ra;
+};
 
 type Muc<T> = { key: string; label: string; items: T[]; quaHan: number };
 /**

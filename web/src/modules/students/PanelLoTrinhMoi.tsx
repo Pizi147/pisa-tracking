@@ -89,7 +89,7 @@ export const thanHocTiep = (v: GiaTriHocTiep) => ({
   ...(v.thi ? { thiTiep: v.thi } : {}), ...(v.mon !== undefined ? { monDangKy: v.mon } : {}),
   ...(v.batDau !== 'ngay' ? { batDau: v.batDau } : {}), ...(v.soMt !== undefined ? { soMt: v.soMt.trim() ? Number(v.soMt.trim()) : null } : {}),
 });
-const loiSoMtCua = (soMt: string | undefined) => (soMt?.trim() && !/^(?:[1-9]|1\d|20)$/.test(soMt.trim()) ? t('Số lượng MT: số nguyên 1–20') : null);
+export const loiSoMtCua = (soMt: string | undefined) => (soMt?.trim() && !/^(?:[1-9]|1\d|20)$/.test(soMt.trim()) ? t('Số lượng MT: số nguyên 1–20') : null);
 /** N254 (PTA 16/12): Target sai báo ngay tại ô — cùng luật máy chủ `docTarget` (0–9 bước 0.5, có thể kèm KCK). Trống = giữ / chưa có. */
 export const loiTargetCua = (tg: string | null | undefined) => {
   const m = /^(\d+(?:[.,]\d+)?)?\s*(kck)?$/i.exec(tg?.trim() ?? '');
@@ -126,7 +126,7 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
   const loiTg = loiTargetCua(v.tg);
   let so = 0;
   return (
-    <div className="flex flex-col gap-3.5 rounded-[10px] border p-3.5" style={{ borderColor: 'var(--line-strong)', background: nen }}>
+    <div className="flex flex-col gap-3.5 rounded-khung border p-3.5" style={{ borderColor: 'var(--line-strong)', background: nen }}>
       {/* Chủ SP 21/11: Target là MỘT ô điểm điền sẵn Target cũ — sửa thẳng, không nút "giữ / Sửa / Giữ Target"; để nguyên = giữ. */}
       {buoc(++so, 'Target', (
         <div className="flex flex-wrap items-center gap-2.5 text-[14px]">
@@ -172,17 +172,9 @@ export function KhoiHocTiep({ bt, v, onChange, loTrinh, bamLuu, disabled, nen = 
   );
 }
 
-/**
- * LỘ TRÌNH MỚI (P7 SV-LO-TRINH, N12 — mockup V6 `lo-trinh-moi.html` k1–k3; P8: bước "2 Môn học" mặc định môn lộ trình cũ): một panel một luồng, thay nội dung panel Bước tiếp
- * (‹ Bước tiếp, không panel lồng panel). 1 Lộ trình LT1 · LT2 · RF · Khác (Tên bắt buộc) — LT kế tiếp chọn sẵn (LT1 → LT2) · 3 Target giữ + Sửa (Khác: không bắt buộc,
- * "Bỏ Target") · 4 Bắt đầu Ngay / Thứ Hai · 5 Lớp Giữ / Lớp khác (chỉ lớp đúng loại; lớp đang giữ sai loại → lỗi tại ô + nút tắt kèm lý do) · "Khi lưu, web sẽ" do
- * máy chủ tính (cùng hàm lúc lưu). Lỗi lưu giữ mọi lựa chọn + Thử lại.
- */
-export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSaved }: {
-  bt: TrangThaiBuocTiep; hocVien: { id: number; ten: string } | null; lop?: string | null;
-  quayLai?: { nhan: string; onClick: () => void; cung?: boolean }; dau?: { han?: ReactNode; dong2: ReactNode[] };
-  onClose: () => void; onSaved: (x: DaLuuPanel) => void;
-}) {
+/** Ô nhập, xem trước và lưu của Lộ trình mới. Hai chỗ vẽ: `PanelLoTrinhMoi` (panel Công việc) và khung Thi thật ở Hồ sơ HV (N373), một bộ luật. */
+export function useLoTrinhMoi({ bt, hocVien, onSaved, mo = true }: { bt: TrangThaiBuocTiep; hocVien: { id: number; ten: string } | null; onSaved: (x: DaLuuPanel, /** Số việc vừa giao từ hộp. */ soViec: number) => void;
+  /** false = chưa chọn "Lộ trình mới": chưa gọi xem trước. */ mo?: boolean }) {
   const { homNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
   const [route, setRoute] = useState<string | null>(null);   // null = lộ trình gợi ý của máy chủ
@@ -211,7 +203,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
     ...(lopKhac && lopMoiId ? { lopMoiId: String(lopMoiId) } : {}), ...(batDau !== 'ngay' ? { batDau } : {}), ...(tgMoi ? { mucTieu: tgMoi } : {}),
     ...(mon !== undefined ? { mon: (mon ?? ENTRY_SKILLS).join(',') } : {}),
   }).toString();
-  const xem = useApi<XemTruoc>(`/cycles/${bt.cycleId}/lo-trinh-moi/xem-truoc${q ? `?${q}` : ''}`, [q]);
+  const xem = useApi<XemTruoc>(mo ? `/cycles/${bt.cycleId}/lo-trinh-moi/xem-truoc${q ? `?${q}` : ''}` : null, [q, mo]);
   const r = route ?? xem.data?.routeGoiY ?? null;
   const dsLop = useApi<{ lop: LopDich[] }>(lopKhac ? `/students/${bt.studentId}/hoc-lai/lop-dich` : null, [lopKhac, bt.studentId]);
   /* Lớp đích hợp lệ (luật chung `kiemLopLoTrinhMoi`: mọi lớp FT — lộ trình theo em) — tìm mã lớp đã chọn. */
@@ -232,19 +224,24 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
   const viecGiao = seGiao ? xem.data?.viec ?? [] : [];
   const choXem = seGiao && !xem.data;   // chưa biết sẽ giao việc gì → chưa cho lưu (như Chuyển lớp)
   const hop = useHopGiaoViec();
-  const luu = async (giao?: boolean) => {
+  /** `sua`: sửa ô của Lộ trình mới ĐÃ LƯU (khung thi thật, nút Đổi) — cùng thân, máy chủ chỉ đổi ô; Hoàn tác trả ô cũ.
+   *  `giao`: trả lời từ hộp giao việc (lỗi ném lại cho hộp hiện). Sửa ô không đụng Lớp / Bắt đầu / Tạo việc thì giữ câu trả lời cũ, không hỏi lại. */
+  const luu = async (sua = false, giao?: boolean) => {
+    const cu = bt.chiTiet?.vao, khongHoi = sua && !!cu && (lopKhac ? lopMoiId : null) === (cu.lopMoiId ?? null)
+      && (batDau === (cu.batDau ?? 'ngay') || cu.taoViec === false) && (lopKhac || !taoViec || !!cu.taoViec);
     setBamLuu(true); lf.bam();
     if (lyDoTat || !r || choXem) return;
-    if (viecGiao.length && giao === undefined) {
-      hop.mo({ tieuDe: t('Lộ trình mới và giao {n} việc', { n: viecGiao.length }), viec: viecGiao, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu });
+    if (viecGiao.length && giao === undefined && !khongHoi) {
+      hop.mo({ tieuDe: t('Lộ trình mới và giao {n} việc', { n: viecGiao.length }), viec: viecGiao, chi: t('Chỉ lưu'), chinh: t('Lưu và giao việc'), luu: (g) => luu(sua, g) });
       return;
     }
     setTt('dang'); setLoi(null);
     try {
       const kq = await api.post<{ dao?: number }>(`/cycles/${bt.cycleId}/buoc-tiep`, {
         chon: 'lo_trinh_moi', route: r, batDau, ...(khac ? { routeTen: ten.trim(), boTarget } : {}), ...(lopKhac && lopMoiId ? { lopMoiId } : {}), ...(tgMoi ? { mucTieu: tgMoi } : {}),
-        ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}), ...(!lopKhac ? { taoViec: taoViec && giao !== false } : giao === false ? { taoViec: false } : {}),
-        ...(!khac && soMt.trim() ? { soMt: Number(soMt.trim()) } : {}),
+        ...(mon !== undefined ? { monDangKy: mon } : {}), ...(thi ? { thiTiep: thi } : {}),
+        ...(!lopKhac ? { taoViec: taoViec && giao !== false } : giao === false || (giao === undefined && khongHoi && cu?.taoViec === false) ? { taoViec: false } : {}),
+        ...(!khac && soMt.trim() ? { soMt: Number(soMt.trim()) } : {}), ...(sua ? { sua: true, ghiChu: cu?.ghiChu } : {}),
       });
       setTt(null);
       const lopDich = lopKhac ? lopDung.find((l) => l.id === lopMoiId)?.code ?? null : xem.data?.lopGiu?.code ?? null;
@@ -252,15 +249,40 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
         chu: kemGiao(hen ? t('Đã hẹn {lt}', { lt: `FT ${tenLt}` }) : t('Đã mở {lt}', { lt: `FT ${tenLt}` }), giao ? viecGiao.length : 0),
         phu: [hocVien?.ten, lopDich, hen ? t('bắt đầu {tuan}', { tuan: tuanLich(hen, hn) }) : null].filter(Boolean).join(' · ') || null,
         /* VH3 (#2): lớp khác + ngay = đã chuyển lớp — Hoàn tác qua bản chụp `dao` (như Học tiếp đổi lớp, giới hạn phút ở máy chủ); còn lại gỡ lựa chọn. */
-        hoanTac: lopKhac && !hen
+        hoanTac: sua ? () => (kq?.dao ? api.post(`/cycles/${bt.cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao: kq.dao }) : api.del(`/cycles/${bt.cycleId}/buoc-tiep?sua=1`)).then(() => undefined)
+          : lopKhac && !hen
           ? (kq?.dao ? () => api.post(`/cycles/${bt.cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao: kq.dao }).then(() => undefined) : undefined)
           : () => api.del(`/cycles/${bt.cycleId}/buoc-tiep`).then(() => undefined),
-      });
+      }, giao ? viecGiao.length : 0);
     } catch (e: any) { if (giao !== undefined) { setTt(null); throw e; } setTt('loi'); setLoi(e?.message ?? null); }
   };
-
   /* Lớp đang giữ sai loại (máy chủ báo) → nút tắt NGAY kèm lý do (k2); thiếu tên / chưa chọn lớp → báo sau khi bấm. */
   const tat = !!(xem.data?.loi && !loiTen && !lopKhac) || !!loiMon || (bamLuu && !!lyDoTat);
+  /* Khung thi thật: giữ lựa chọn đang làm dở khi đóng khung, và điền sẵn lựa chọn đã lưu khi Đổi. */
+  const nhap = { route, ten, tg, boTarget, mon, batDau, thi, soMt, lopKhac, lopMoiId, taoViec };
+  const datNhap = (x: Partial<typeof nhap>) => {
+    if ('route' in x) setRoute(x.route ?? null);
+    if (x.ten !== undefined) setTen(x.ten); if (x.tg !== undefined) setTg(x.tg); if (x.boTarget !== undefined) setBoTarget(x.boTarget);
+    if ('mon' in x) setMon(x.mon); if (x.batDau !== undefined) setBatDau(x.batDau); if (x.thi !== undefined) setThi(x.thi); if (x.soMt !== undefined) setSoMt(x.soMt);
+    if (x.lopKhac !== undefined) setLopKhac(x.lopKhac); if ('lopMoiId' in x) setLopMoiId(x.lopMoiId ?? null); if (x.taoViec !== undefined) setTaoViec(x.taoViec);
+  };
+  return { nhap, datNhap, route, setRoute, ten, setTen, tg, setTg, boTarget, setBoTarget, mon, setMon, batDau, setBatDau, thi, setThi, soMt, setSoMt, lopKhac, setLopKhac, lopMoiId, setLopMoiId,
+    taoViec, setTaoViec, tt, loi, bamLuu, lf, khac, xem, r, dsLop, loiMon, loiSoMt, loiTg, loiLop, lyDoTat, hen, tenLt, nutChinh, loiO, luu, tat, hop: hop.hop, choXem };
+}
+
+/**
+ * LỘ TRÌNH MỚI (P7 SV-LO-TRINH, N12 — mockup V6 `lo-trinh-moi.html` k1–k3; P8: bước "2 Môn học" mặc định môn lộ trình cũ): một panel một luồng, thay nội dung panel Bước tiếp
+ * (‹ Bước tiếp, không panel lồng panel). 1 Lộ trình LT1 · LT2 · RF · Khác (Tên bắt buộc) — LT kế tiếp chọn sẵn (LT1 → LT2) · 3 Target giữ + Sửa (Khác: không bắt buộc,
+ * "Bỏ Target") · 4 Bắt đầu Ngay / Thứ Hai · 5 Lớp Giữ / Lớp khác (chỉ lớp đúng loại; lớp đang giữ sai loại → lỗi tại ô + nút tắt kèm lý do) · "Khi lưu, web sẽ" do
+ * máy chủ tính (cùng hàm lúc lưu). Lỗi lưu giữ mọi lựa chọn + Thử lại.
+ */
+export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSaved }: {
+  bt: TrangThaiBuocTiep; hocVien: { id: number; ten: string } | null; lop?: string | null;
+  quayLai?: { nhan: string; onClick: () => void; cung?: boolean }; dau?: { han?: ReactNode; dong2: ReactNode[] };
+  onClose: () => void; onSaved: (x: DaLuuPanel) => void;
+}) {
+  const { setRoute, ten, setTen, tg, setTg, boTarget, setBoTarget, mon, setMon, batDau, setBatDau, thi, setThi, soMt, setSoMt, lopKhac, setLopKhac, lopMoiId, setLopMoiId,
+    taoViec, setTaoViec, tt, loi, bamLuu, lf, khac, xem, r, dsLop, loiMon, loiSoMt, loiTg, loiLop, lyDoTat, nutChinh, loiO, luu, tat, hop, choXem } = useLoTrinhMoi({ bt, hocVien, onSaved });
   const nut = <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => void luu()} disabled={tt === 'dang' || tat || choXem}>{nutChinh}</button>;
   return (
     <KhungPanel hd="lo-trinh" tieuDe={t('Lộ trình mới')} dau={dau} quayLai={quayLai} onDong={onClose} quyChe={quyCheLoTrinhMoi()}
@@ -269,7 +291,7 @@ export function PanelLoTrinhMoi({ bt, hocVien, lop, quayLai, dau, onClose, onSav
         trai: choXem && xem.error ? <LoiTaiNho chu={dich(xem.error.message)} onRetry={xem.reload} className="" />
           : tat && lyDoTat ? <span className="text-[13px] text-slate-400">{lyDoTat}</span> : <TrangThaiLuu tt={tt ?? 'nhap'} loi={loi} onThuLai={() => void luu()} />,
       }}>
-      {hop.hop}
+      {hop}
       <div className="flex flex-col gap-3.5 pt-3">
         {buoc(1, t('Lộ trình'), (
           <>

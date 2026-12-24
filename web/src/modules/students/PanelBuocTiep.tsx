@@ -14,7 +14,7 @@ import { HOC_TIEP_TRONG, KhoiDung, KhoiHocTiep, KhoiLoTrinhDaLuu, PanelLoTrinhMo
 import { kemGiao, useHopGiaoViec } from '../../ui/HopGiaoViec.tsx';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { CHU_DA_XONG, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuMon, kemGio, tenRoute, tuanLich, type HuongSauThi, type LuaChonSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, HUONG_SAU_THI, NHAN_HUONG_SAU_THI, NHAN_SAU_THI, ROUTE_KHAC, chuMon, giuHocTiep, kemGio, tenRoute, tuanLich, type HuongSauThi, type LuaChonSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { HopGiaHan } from './HopGiaHan.tsx';
 import { HanBam } from '../../ui/HanBam.tsx';
@@ -208,8 +208,8 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
     const vao = bt.chiTiet?.vao;
     if (!vao) return;
     const luu = async (giao?: boolean) => {
-      /* Hộp trả lời cho lần đổi này thay lựa chọn "Chỉ lưu" cũ trong `vao`. */
-      const r = await api.post<{ dao?: number }>(`/cycles/${cycleId}/buoc-tiep`, { ...vao, ...them, ...(giao === undefined ? {} : { taoViec: giao ? undefined : false }), sua: true });
+      /* Hộp trả lời cho lần đổi này thay lựa chọn "Chỉ lưu" cũ trong `vao`. Học tiếp đã áp: Target / kỹ năng / Số MT có thể đã sửa ở hồ sơ, gửi số đang hiện. */
+      const r = await api.post<{ dao?: number }>(`/cycles/${cycleId}/buoc-tiep`, { ...vao, ...giuHocTiep(bt), ...them, ...(giao === undefined ? {} : { taoViec: giao ? undefined : false }), sua: true });
       const dao = r?.dao;
       setLuuO({ o, tt: 'da', luc: gio(), hoanTac: () => (dao ? api.post(`/cycles/${cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao }) : api.del(`/cycles/${cycleId}/buoc-tiep?sua=1`)).then(xongSua) });
       xongSua();

@@ -225,7 +225,7 @@ function ChiTietLop({ d, lop, onLui, onDong, onDoiNguoi }: { d: PanelDot; lop: L
               oCua={(e, c) => (c.key === 'ten' ? e.ten : !can(e, c.key) ? <span className="bc-tt ko">{t('Không cần')}</span>
                 : b.vietHo || b.phan.some((p) => p.khoa === c.key && cotMinhViet(p)) ? (
                   <button type="button" data-o={`${e.id}:${c.key}`} aria-label={`${e.ten} · ${c.nhan} · ${t(O_TT[e.o[c.key] ?? 'chua'][2])}`} onClick={() => moO(c.key, e.id)}
-                    className="-mx-1 inline-flex min-h-[32px] appearance-none items-center rounded-md border-0 bg-transparent px-1 hover:bg-[color:var(--accent-soft)]"><OTt o={e.o[c.key]} /></button>
+                    className="-mx-1 inline-flex min-h-[32px] appearance-none items-center rounded-lg border-0 bg-transparent px-1 hover:bg-[color:var(--accent-soft)]"><OTt o={e.o[c.key]} /></button>
                 ) : <OTt o={e.o[c.key]} />)}
               cuoi={(
                 <tr className="hang-du">

@@ -100,7 +100,7 @@ export function TabHocVienLop({ lop, cheDo: cheDoUrl, moChon, onCheDo, onDoi, on
   );
   const nutChon = coTheChon ? (
     <button type="button" aria-pressed={chon.bat} onClick={chon.batTat}
-      className={`btn h-[30px] px-2.5 text-[13px] max-sm:h-11 ${chon.bat ? 'bg-[color:var(--accent-soft)] text-[color:var(--accent)]' : ''}`}>{chon.bat ? '✓ ' : ''}{t('Chọn nhiều')}</button>
+      className={`btn h-8 px-2.5 text-[13px] max-sm:h-11 ${chon.bat ? 'bg-[color:var(--accent-soft)] text-[color:var(--accent)]' : ''}`}>{chon.bat ? '✓ ' : ''}{t('Chọn nhiều')}</button>
   ) : null;
   const trongThe = cheDo === 'diem' || cheDo === 'tien-do';
   /* HSL-LUU-TRU (chủ SP 10/11): lớp đã kết thúc hiện cả em đã lưu trữ (nhãn "Lưu trữ") — số dòng = "n HV" đầu trang = tab Tổng kết. */
@@ -157,7 +157,7 @@ function EmCuaToiOLop({ lop }: { lop: HoSoLop }) {
   const em = data.rows.filter((r) => r.lop?.id === lop.id);
   const so = (f: (r: (typeof em)[number]) => boolean) => em.filter(f).length;
   return (
-    <section aria-label={t('Ở lớp này · học viên của tôi')} className="rounded-[10px] bg-[color:var(--surface-2)] px-3 py-2.5 text-[13px] text-slate-200">
+    <section aria-label={t('Ở lớp này · học viên của tôi')} className="rounded-khung bg-[color:var(--surface-2)] px-3 py-2.5 text-[13px] text-slate-200">
       <h2 className="m-0 mb-1.5 text-[12px] font-bold  text-slate-400">{t('Ở lớp này · học viên của tôi')}</h2>
       {em.length ? (
         <>

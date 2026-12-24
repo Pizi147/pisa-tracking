@@ -201,7 +201,7 @@ function DongGop({ ds, bung, onBam }: { ds: DongTd[]; bung: boolean; onBam: () =
   return (
     <div onClick={onBam} className="cvA-v">
       <span className="cvA-lop">{ds[0].classCode}</span>
-      <span className="cvA-ai"><button type="button" className="cvA-ten !font-semibold" aria-expanded={bung} onClick={(e) => { e.stopPropagation(); onBam(); }}>
+      <span className="cvA-ai"><button type="button" className="cvA-ten" aria-expanded={bung} onClick={(e) => { e.stopPropagation(); onBam(); }}>
         {t('{n} HV', { n: ds.length })}
         <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d={bung ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg></button></span>
       <span className="cvA-ct" title={chuEm[0].viec}>{chuEm[0].viec}</span>
@@ -222,7 +222,7 @@ function DongTheoDoiViec({ d, chon, onMo }: { d: DongTd; chon: boolean; onMo: ()
   return (
     <div data-khoa={khoaTd(d)} onClick={onMo} className={`cvA-v ${d.studentName || d.classCode ? '' : 'cvA-kl'} ${chon ? 'dang-chon' : ''}`}>
       <span className="cvA-lop">{d.classCode}</span>
-      <span className="cvA-ai"><button type="button" className={`cvA-ten ${d.studentName ? '' : '!font-semibold'}`} title={tenCot(d) || undefined} aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onMo(); }}>
+      <span className="cvA-ai"><button type="button" className="cvA-ten" title={tenCot(d) || undefined} aria-current={chon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); onMo(); }}>
         {d.trangThai === 'xong' && <span aria-hidden className="cvA-dx-dau">✓</span>}<span><TenGon ten={tenCot(d)} /></span></button>{sos ? <NhanSos muc={sos} /> : null}{d.khan && d.trangThai === 'mo' && <DauKhan />}</span>
       <span className="cvA-ct" title={viec || undefined}>{viec}</span>
       <span className="cvA-pt" title={nguoi || undefined}><TenGon ten={nguoi ?? ''} /></span>

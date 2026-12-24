@@ -9,7 +9,7 @@ import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { OChiNhanh, docChiNhanhDaNho, nhoChiNhanh, type Branch } from '../../ui/Filters.tsx';
+import { OChiNhanh, OMenuChon, docChiNhanhDaNho, nhoChiNhanh, type Branch } from '../../ui/Filters.tsx';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
 import { CHIP_SOS, ChipBadgeLop, Nhan, lopSos } from '../../ui/Nhan.tsx';
 import { BoChonThoiGian } from '../phanTich/BoChonThoiGian.tsx';
@@ -403,28 +403,23 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const coCn = pvChon.includes('chi-nhanh');
   const mucPv = pvChon.filter((v) => v !== 'chi-nhanh');
   const giaTriXem = pv ? (pv.dangDung === 'chi-nhanh' ? `cn:${pv.chiNhanh ?? ''}` : `pv:${pv.dangDung}`) : '';
-  /* GD-13a (⑥ K2, R6.2): ô chọn có tìm cùng dáng ô lọc (nhãn · giá trị · ▾), nhóm Chi nhánh · Khác — giữ URL `phamVi` / `cn`. */
+  /* v60 A15: cùng ô chi nhánh của Công việc và Test (menu), chi nhánh trước, phạm vi khác sau vạch — giữ URL `phamVi` / `cn`. */
   const mucXem = [
-    ...coCn ? cnDs.map((b) => ({ gt: `cn:${b.id}`, ten: b.name, nhom: t('Chi nhánh') })) : [],
+    ...coCn ? cnDs.map((b) => ({ gt: `cn:${b.id}`, ten: b.name })) : [],
     /* GD-13c: tab Phân công GV không có "Mọi chi nhánh" / phạm vi khác (một bảng = một chi nhánh). */
-    ...(goc === 'phan-cong' && coCn ? [] : mucPv).map((v) => ({ gt: `pv:${v}`, ten: v === 'tat-ca' ? t('Mọi chi nhánh') : dich(PHAM_VI_NHAN[v]), nhom: t('Khác') })),
+    ...(goc === 'phan-cong' && coCn ? [] : mucPv).map((v) => ({ gt: `pv:${v}`, ten: v === 'tat-ca' ? t('Mọi chi nhánh') : dich(PHAM_VI_NHAN[v]) })),
   ];
-  const iXem = mucXem.findIndex((x) => x.gt === giaTriXem);
   /* Đổi chi nhánh: "Tôi" giữ (em của tôi trong phạm vi mới); một TVV cụ thể thì bỏ (danh sách TVV theo chi nhánh — như ô TVV Lịch Test). */
   const giuToi: Record<string, string | null> = tvvDang === 'toi' ? { tvv: 'toi' } : typeof tvvDang === 'number' ? { tvv: null } : {};
   const oXem = pv && (mucPv.length + (coCn ? Math.max(cnDs.length, 1) : 0) > 1) && (
-    <div className="w-max min-w-[210px] max-w-full max-sm:w-full max-sm:min-w-0 max-sm:[&_.nh]:hidden">
-      <ChonNguoi nhan={t('Chi nhánh')} gon nhom="nhan_vien" choToi={false} choNgoai={false} ariaLabel={t('Chi nhánh')} placeholder={t('Gõ tên chi nhánh…')}
-        value={iXem >= 0 ? { kieu: 'tai_khoan', id: iXem + 1, ten: mucXem[iXem].ten } : null} macDinhTrong={t('Chọn')}
-        ds={mucXem.map((x, k) => ({ id: k + 1, ten: x.ten, nhom: x.nhom }))}
-        onChange={(v) => {
-          const gt = v?.kieu === 'tai_khoan' ? mucXem[v.id - 1]?.gt : null;
-          if (!gt || gt === giaTriXem) return;
-          const [k, x] = gt.split(':');
+    <OMenuChon nhan={t('Chi nhánh')} ten={mucXem.find((x) => x.gt === giaTriXem)?.ten ?? t('Chọn')} lop="max-sm:w-full"
+      muc={mucXem.map((m, i) => ({ key: m.gt, nhan: m.ten, dangChon: m.gt === giaTriXem, keTruoc: i > 0 && m.gt.startsWith('pv:') && mucXem[i - 1].gt.startsWith('cn:'),
+        onChon: () => {
+          if (m.gt === giaTriXem) return;
+          const [k, x] = m.gt.split(':');
           if (k === 'cn') { chiNhanhCho.current = Number(x); setParam({ phamVi: 'chi-nhanh', cn: x, branchId: null, ...giuToi }); }
           else setParam({ phamVi: x, cn: null, branchId: null, ...giuToi });
-        }} />
-    </div>
+        } }))} />
   );
   /*
    * HV-LOC-TVV (chủ SP 28/11): ô "TVV ▾" — Tôi (người xem có em phụ trách; mặc định của TVV, = "HV của tôi" cũ) · từng TVV của chi nhánh · Chưa có TVV · Tất cả

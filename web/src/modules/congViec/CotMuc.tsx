@@ -60,7 +60,7 @@ export function CotMuc({ nhom, chon, thu, onThu, onChon }: { nhom: readonly (rea
               return (
                 <button key={x.key} type="button" className={`cv-m ${x.mo && x.key !== chon ? 'cv-m-mo' : ''}`} aria-current={x.key === chon || undefined} data-hd={`cv-nhom-${x.key}`} onClick={() => onChon(x.key)}
                   aria-label={x.so ? `${x.nhan} · ${x.key === 'duyet' || x.key === 'yeu-cau' ? t('{n} yêu cầu', { n: x.so }) : t('{n} việc', { n: x.so })}${x.mau ? ` · ${x.key === 'yeu-cau' ? t('có yêu cầu bị từ chối') : x.mau === 'do' ? t('có việc quá hạn') : t('có việc gần hạn')}` : ''}` : x.nhan}>
-                  {ten}{!!x.so && <span aria-hidden className={`cv-m-so ${x.mau ?? ''}`}>{thu && x.so > 99 ? '99+' : x.so}</span>}
+                  {ten}{!!x.so && <span aria-hidden className={`cv-m-so ${x.mau ?? ''}`} data-dai={x.so > 999 || undefined}>{thu && x.so > 99 ? '99+' : x.so}</span>}
                 </button>
               );
             })}

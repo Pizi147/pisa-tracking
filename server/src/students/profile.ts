@@ -6,7 +6,7 @@ import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { addDays, diffDays, notFound } from '../util.ts';
-import { boVaiBpxl, can, chiXemLopCu, chiXemCaCn, chiXemLopDen, laAdminCua, require_, vaiVoiEm, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, chiXemLopCu, chiXemCaCn, chiXemLopDen, laAdminCua, require_, vaiVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
 import { diemCuaLuot, entryBandsOf, kckCuaLuot, routeCuaLuot, scoresOf, skipsOf, tuanVangCu } from '../fasttrack/attempts.ts';
 import { assessedBands, boTaskTrong, evaluateAttempt, expectationFor } from '../fasttrack/scoring.ts';
 import { evaluateRegular, isRatioClass, nguongDatLop, isRatioCycle, programmeByCode, programmeCodeOfCycle, programmeOfClass } from '../normal/regular.ts';
@@ -952,7 +952,8 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     bangKyNang: board,
     id: s.id, studentCode: s.student_code, fullName: s.full_name, dob: s.dob, email: s.email ?? null,
     status: s.status, finishedAt: s.finished_at, archivedAt: s.archived_at,
-    consultantName: s.consultant_name, note: s.note,
+    consultantName: s.consultant_name,
+    ...(xemGhiChuHv(p, studentId) ? { note: s.note } : {}),   // N412 a5: vai khác không nhận trường này
     /** OV-10b: liên hệ — mọi vai xem được (dòng Liên hệ đầu hồ sơ), không bắt buộc. */
     lienHe: locLienHe({ phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null } satisfies LienHe, vaiVoiEm(p, studentId)),   // PR-27 A1
     /** PR-OV2b: TVV = người (`consultant_user_id`); `consultantName` là chữ cũ, chỉ để đọc ("Ghi cũ: …"). */
@@ -1149,11 +1150,13 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
         coTheNhapThiThat: docNhapThiThat(),
         /** OV-10b: ô nhập Liên hệ ở Sửa thông tin — QL, Quản trị, TVV, CX, Admin; GV không thấy (máy chủ vẫn nhận theo `student.edit_info`). */
         nhapLienHe: coONhapLienHe(vaiVoiEm(p, studentId)) && (can(p, PERMISSIONS.STUDENT_EDIT, { studentId }) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId })),
+        /** N412 a4: nút Ghi chú + ô Ghi chú ở Sửa thông tin — TVV, Lead TVV ở chi nhánh em. */
+        ghiChu: xemGhiChuHv(p, studentId),
         /* PR-DUYET (T44): target / lộ trình — Quản lý. GV của lớp không có quyền này thì gửi "Đề xuất sửa". */
         canEditCycle: can(p, PERMISSIONS.CYCLE_EDIT, { studentId }),
         /** QUYEN-CN: ô tích KCK — cùng luật máy chủ (`loiDoiTarget`): QL / Quản trị hoặc vai TVV ở CHI NHÁNH EM. */
         doiKck: duocDoiKck(vaiVoiEm(p, studentId), can(p, PERMISSIONS.CYCLE_EDIT, { studentId })),
-        /* OV-8b: TVV / CX — Target sửa thẳng (có lý do), Ghi chú, Kết quả thi thật (`student.edit_more`). */
+        /* OV-8b: TVV / CX — Target sửa thẳng (có lý do), Kết quả thi thật (`student.edit_more`). */
         coTheSuaThem: can(p, PERMISSIONS.STUDENT_EDIT_MORE, { studentId }),
         /** [XM-C1] (chủ SP 13/11): ô Tuần bắt đầu ở Sửa thông tin — cùng luật máy chủ `updateCycle`: QL, Quản trị, GVCN, TVV chi nhánh em (CX, Admin không). */
         doiTuanBatDau: duocDoiMon(p, { studentId }),

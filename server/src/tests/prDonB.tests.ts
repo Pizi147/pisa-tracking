@@ -268,7 +268,7 @@ export async function runPrDonBTests(t: YThucTestKit) {
       assert(/viecCuaBuoc(<\w+>)?\(/.test(mr) && !/mo\(\{ loai: 'xu-ly'/.test(mr) && !/mo\(\{ loai: 'da-thuc-hien'/.test(mr) && !/che: \{ loai: 'tra-loi'/.test(mr), `${f}: moRieng còn panel Ý thức cũ`);
       assert(/<PanelViec /.test(c), `${f}: chưa mở PanelViec`);
     }
-    assert(/moRieng\?\.\(\{ \.\.\.o\.viec, han: o\.han \}/.test(doc('web/src/modules/yThuc/DongYt31.tsx')), 'OBuoc31 truyền hạn của bước');
+    assert(/moRieng\?\.\(\{ \.\.\.o\.viec, han: o\.han \}/.test(doc('web/src/modules/yThuc/DongYtHv.tsx')), 'NutBuoc truyền hạn của bước');   // N373: ô bước của hồ sơ HV nằm ở DongYtHv
   });
 
   // ------------------------------------------------------------------ khối A · mã cũ Dọn-a / S3 để lại

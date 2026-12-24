@@ -63,8 +63,8 @@ export async function runPrMauKqTests(t: YThucTestKit) {
     assert(!sai.length, `chưa đạt còn vàng: ${sai.join(', ')}`);
   });
 
-  check('MK-6 · lớp thường pass / fail: kqSo trả "dat" (xanh dương), ODiem đọc "Đạt"', () => {
-    assert(/dat \? \(v >= kv - 1e-9 \? 'dat' : 'duoi'\)/.test(doc('web/src/modules/students/BieuDoD.tsx')), 'kqSo');
+  check('MK-6 · lớp thường pass / fail: mức đạt tô xanh dương, ODiem đọc "Đạt"', () => {
+    assert(/x\.v >= dich_ - 1e-9 \? <span className="font-medium text-kq-bang">/.test(doc('web/src/modules/students/hoSo/DiemKyNang.tsx')), 'hồ sơ HV: đạt = xanh dương');   // 23/12: thay kqSo của biểu đồ cũ
     assert(/kq === 'dat' \? t\('Đạt'\)/.test(doc('web/src/ui/ODiem.tsx')), 'ODiem chữ Đạt');
   });
 

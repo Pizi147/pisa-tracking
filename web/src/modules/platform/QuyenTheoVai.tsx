@@ -90,7 +90,7 @@ export function QuyenTheoVai({ onDaLuu }: { onDaLuu: () => void }) {
       {[...d.vai.map((v) => ({ key: v.key, ten: dich(v.ten), soNguoi: v.soNguoi as number | null })), { key: GVCN, ten: t('GVCN'), soNguoi: null }].map((v) => (
         <li key={v.key} className={v.key === GVCN ? 'mt-1 border-t pt-1' : ''} style={{ borderColor: 'var(--line)' }}>
           <button type="button" aria-current={vai === v.key} onClick={() => setVai(v.key)}
-            className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-2 rounded-lg border-0 px-3 py-2 text-left cursor-pointer ${vai === v.key ? 'bg-[color:var(--accent-soft)] shadow-[inset_3px_0_0_var(--accent)]' : 'bg-transparent hover:bg-[color:var(--accent-soft)]'}`}>
+            className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-2 rounded-lg border-0 px-3 py-2 text-left cursor-pointer ${vai === v.key ? 'bg-[color:var(--accent-soft)] shadow-[inset_0_0_0_1px_var(--accent)]' : 'bg-transparent hover:bg-[color:var(--accent-soft)]'}`}>
             <span className="text-[14px] font-semibold text-slate-100">{v.ten}</span>
             <span className="row-span-2 text-[13px] tabular-nums text-slate-400">{t('{n} quyền', { n: soQuyen(v.key) })}</span>
             <span className="text-[13px] text-slate-400">{v.soNguoi === null ? t('tự có theo chủ nhiệm') : t('{n} tài khoản', { n: v.soNguoi })}</span>
@@ -109,7 +109,7 @@ export function QuyenTheoVai({ onDaLuu }: { onDaLuu: () => void }) {
     const daDoi = !laGvcn && doi.has(khoa(vai, p.key));
     const bamDuoc = !laGvcn && !ly && !busy;
     return (
-      <li key={p.key} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-t px-4 py-2 max-sm:min-h-[56px] ${daDoi ? 'bg-[color:var(--accent-soft)] shadow-[inset_3px_0_0_var(--accent)]' : ''}`} style={{ borderColor: 'var(--line)' }}>
+      <li key={p.key} className={`do-hang grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-t px-4 py-2 max-sm:min-h-[56px] ${daDoi ? 'bg-[color:var(--accent-soft)]' : ''}`} style={{ borderColor: 'var(--line)' }}>
         <span className="flex min-w-0 items-center gap-1 text-[14px] text-slate-100">
           <span className="min-w-0">{dich(p.ten)}</span>
           {giai && <NutLuat label={dich(p.ten)}>{giai}</NutLuat>}

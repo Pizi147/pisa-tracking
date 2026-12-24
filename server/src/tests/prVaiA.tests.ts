@@ -647,10 +647,10 @@ export async function runPrVaiATests(t: YThucTestKit) {
     const src = fs.readFileSync(pathM.join(REPO, 'server/src/worklist/mywork.ts'), 'utf8');
     assert(!src.includes("key: `target:"), 'mywork còn việc Điền target');
     const hs = fs.readFileSync(pathM.join(REPO, 'web/src/modules/students/StudentDetailPage.tsx'), 'utf8');
-    /* GD-7 (③ K5): nhắc ở ô Target của dòng thông tin — "Chưa có" màu nhắc + "Đề xuất sửa" (`DongThongTin deXuatTarget`). */
-    const dau = fs.readFileSync(pathM.join(REPO, 'web/src/modules/students/DauHoSo.tsx'), 'utf8');
-    assert(/deXuatTarget=\{data\.viewer\.coTheDeXuatSua && data\.missing\?\.some\([^)]*\) => m\.key === 'target'\) \? \(\) => setViecQuanLy\('de-xuat-sua'\)/.test(hs)
-      && dau.includes("text-soon\">{t('Chưa có')}") && dau.includes("onClick={deXuatTarget}>{t('Đề xuất sửa')}"),
+    /* N373 phần 2: ô Target dời từ dòng thông tin sang mốc cuối của "Đường tới Target": người sửa được thấy "Điền Target", GV lớp thấy "Đề xuất sửa", người khác thấy "Chưa có". */
+    const duong = fs.readFileSync(pathM.join(REPO, 'web/src/modules/students/hoSo/DuongToiTarget.tsx'), 'utf8');
+    assert(/data\.viewer\.coTheDeXuatSua \? \(\) => setViecQuanLy\('de-xuat-sua'\)/.test(hs) && /chuDienTarget=\{data\.viewer\.coTheSuaThongTin \? t\('Điền Target'\) : t\('Đề xuất sửa'\)\}/.test(hs)
+      && duong.includes('T == null && onDienTarget ?') && duong.includes("!onDienTarget && t('Chưa có')"),
       'hồ sơ HV: GV lớp thấy ô Target "Chưa có" + Đề xuất sửa');
     eq(['MB FT 10', 'MB FT 9'].sort((a, b) => d.soSanhLop({ code: a }, { code: b })), ['MB FT 9', 'MB FT 10'], 'soSanhLop');
   });

@@ -48,7 +48,7 @@ export function PhanTrang({ duoi, ...p }: ThanhPhanTrang & { duoi?: boolean }) {
   /* Nút số trang: ≤ 7 trang hiện đủ; nhiều hơn → 1 … quanh trang này … cuối. Điện thoại: "n / m". */
   const so = p.soTrang <= 7 ? Array.from({ length: p.soTrang }, (_, i) => i + 1)
     : [...new Set([1, p.trang - 1, p.trang, p.trang + 1, p.soTrang].filter((x) => x >= 1 && x <= p.soTrang))];
-  const nut = 'inline-flex min-h-[44px] min-w-[36px] items-center justify-center rounded-md border-0 px-2 text-xs tabular-nums sm:min-h-[30px] sm:min-w-[30px]';
+  const nut = 'inline-flex min-h-[44px] min-w-[36px] items-center justify-center rounded-lg border-0 px-2 text-[13px] tabular-nums sm:min-h-[32px] sm:min-w-[32px]';
   return (
     <nav ref={duoi ? undefined : p.dauBang} aria-label={duoi ? t('Phân trang cuối bảng') : t('Phân trang')}
       className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 py-1.5 text-xs text-slate-400 print:hidden">

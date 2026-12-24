@@ -215,6 +215,8 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
   const trongPanel = useContext(OTrongPanel);
   const haiTangNgoai = useContext(OHaiTang);
   const haiTang = trongPanel || haiTangNgoai;
+  /* v60 C16: ô chưa có điểm trên trang ghi "–" mờ như ô lớp thường; panel việc giữ nguyên (ô trơn). */
+  const oTrongChu = <span className={trongPanel ? 'text-transparent' : 'text-[color:var(--text-dim)]'} aria-hidden>{trongPanel ? '0' : '–'}</span>;
   const vangGoc = oVangCua(cell, hop.tuanXem);
   if (cell.khongHoc) return <OKhongHoc nhan={skillLabel(cell.skill)} />;   // P8: môn em không học — không phải nút
   const h = hienO(cell, vangGoc);
@@ -238,8 +240,8 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
     const noi = (
       <span className={`inline-flex items-baseline gap-1 tabular-nums ${vang || h.kieu ? 'text-xs text-slate-500' : ''} ${lon ? 'text-base' : ''}`}
         title={h.kieu === 'huy' ? h.doc : cell.noShow?.text ?? lyDoChiDoc(cell)}>
-        {/* OV-15b: ô của người khác chưa có điểm = trống (không "—"). */}
-        {vang ? t('Vắng') : h.kieu === 'huy' ? <ChipDaHuy ly={lyDoHuyO(cell)} /> : h.kieu === 'trong' ? <span className="sr-only">{t('Chưa có')}</span>
+        {/* v60 C16: ô chỉ xem chưa có điểm cũng ghi "–" trên trang; trong panel để trống như cũ (OV-15b). */}
+        {vang ? t('Vắng') : h.kieu === 'huy' ? <ChipDaHuy ly={lyDoHuyO(cell)} /> : h.kieu === 'trong' ? <>{!trongPanel && oTrongChu}<span className="sr-only">{t('Chưa có')}</span></>
           /* Ảnh chủ SP 06/12 ①: chỗ ✓ bên trái có khoảng đệm cân bên phải → số đúng tâm cột (trước lệch 9 px); ô có "· n/40" không đệm (cột 132 không đủ). */
           : <>{kyHieu}{haiDong ? <span className={`text-[14px] font-bold ${lopKq(kq)}`}>{h.chu}</span> : so}{kyHieu && !soCau && <span className="inline-block w-[14px] shrink-0" aria-hidden />}</>}
       </span>
@@ -268,7 +270,7 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
         <button ref={setNeo} type="button" aria-expanded={mo} aria-haspopup="dialog" aria-label={nhanO} title={tieuDeO} onClick={() => onMo(!mo)}
           className={`o-sua grid ${trongPanel ? 'min-h-11 w-[68px] max-w-full' /* Đợt 9: "vắng W3 NOV" xuống dòng, không đè ô bên */ : 'h-11 min-w-[68px] max-w-full px-1.5 [&_[data-phu-odiem]]:whitespace-nowrap'} place-content-center justify-items-center leading-[1.15] tabular-nums [&_[data-phu-odiem]]:!mx-0 ${h.kieu && h.kieu !== 'trong' ? KIEU_O[h.kieu] : ''} ${mo ? '!border-[color:var(--accent)] shadow-[0_0_0_3px_var(--accent-soft)]' : cell.thieuNhanXet ? VIEN_THIEU_NX : ''}`}>
           {/* Chủ SP 14/11: số CĂN GIỮA ô — không chừa chỗ ký hiệu khi ô không có ✓ / ✗. */}
-          <span className="inline-flex items-baseline whitespace-nowrap">{kq && kyHieu}{h.kieu === 'trong' ? <span className="text-transparent" aria-hidden>0</span>
+          <span className="inline-flex items-baseline whitespace-nowrap">{kq && kyHieu}{h.kieu === 'trong' ? oTrongChu
             : <span className={h.kieu ? '' : `text-[14px] font-bold ${lopKq(kq)}`}>{h.chu}</span>}</span>
           {h.kieu === 'trong' ? null : phu ?? cau}
         </button>
@@ -283,7 +285,7 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
         className={`o-sua inline-flex max-w-full items-center justify-center gap-1 tabular-nums ${lon ? 'min-h-[44px] min-w-[60px] text-base font-semibold' : `h-8 px-1.5 ${RAW_KN.includes(cell.skill) ? 'w-[106px]' : 'min-w-16'}`} ${h.kieu ? KIEU_O[h.kieu] : ''} ${mo ? '!border-[color:var(--accent)]' : cell.thieuNhanXet ? VIEN_THIEU_NX : ''}`}
         title={tieuDeO}
         onClick={() => onMo(!mo)}>
-        {kyHieu}{h.kieu === 'trong' ? <span className="text-transparent" aria-hidden>0</span> : so}
+        {kyHieu}{h.kieu === 'trong' ? oTrongChu : so}
       </button>
       {phu}
       {mo && neo && <HopNhapDiem cell={cell} anchor={neo} onDong={() => onMo(false)} {...hop} />}

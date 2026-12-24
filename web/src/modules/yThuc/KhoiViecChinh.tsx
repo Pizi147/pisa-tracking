@@ -40,7 +40,7 @@ export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuy�
   const daXong = cha.trangThai !== 'mo';   // N284: tự xong cũng là xong (máy chủ chặn Hoàn thành lần hai)
   const sua0 = cha.coTheSua && cha.trangThai !== 'xong';
   return (
-    <section className="grid gap-2 rounded-[10px] border px-3 py-2" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }} aria-label={t('Việc chính')}>
+    <section className="grid gap-2 rounded-khung border px-3 py-2" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }} aria-label={t('Việc chính')}>
       <div className="flex min-h-[28px] flex-wrap items-center gap-x-2.5 gap-y-1">
         <h3 className="m-0 text-[14px] font-bold">{t('Việc chính')} · {dich(cha.ten)}</h3>
         <span className="min-w-0 text-[13px] text-dim">{[cha.phuTrach?.ten ? t('Phụ trách {ten}', { ten: cha.phuTrach.ten }) : null, trangThai].filter(Boolean).join(' · ')}</span>
@@ -63,8 +63,8 @@ export function KhoiViecChinh({ cha: goc, conMo }: { cha: ChaSos; /** theo Tuy�
         </div>
       ) : cha.coTheSua ? (   /* chủ SP 09/12 trưa: Mô tả sửa được cả khi đã xong; hạn vẫn khoá */
         <button type="button" className="m-0 whitespace-pre-line break-words border-0 bg-transparent p-0 text-left text-sm" title={t('Bấm để sửa mô tả việc chính')}
-          onClick={() => { setNd(cha.moTa ?? ''); setSua(true); }}>{cha.moTa ? <ChuNhe chu={cha.moTa} /> : t('Chưa có mô tả')}</button>
-      ) : cha.moTa && <div className="m-0 whitespace-pre-line break-words text-sm"><ChuNhe chu={cha.moTa} /></div>}
+          onClick={() => { setNd(cha.moTa ?? ''); setSua(true); }}>{cha.moTa ? <ChuNhe oDiem chu={cha.moTa} /> : t('Chưa có mô tả')}</button>
+      ) : cha.moTa && <div className="m-0 whitespace-pre-line break-words text-sm"><ChuNhe oDiem chu={cha.moTa} /></div>}
       {!sua && <HangAnh o={anh} coTheGo={goAnh} />}
     </section>
   );

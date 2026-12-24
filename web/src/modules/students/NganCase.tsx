@@ -283,7 +283,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
         )}
         {!daXoa && tuyenCase.data && <div className="pt-4"><KhoiTuyen tuyen={tuyenCase.data} anCha anCase /></div>}
         {HIEN_PH && laTvvCx && ph && (chuPhuHuynh(ph) || ph.parentPhone) && !daXoa && (
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[10px] border px-3 py-2.5 text-sm text-slate-200" style={{ borderColor: 'var(--line)' }}>
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-khung border px-3 py-2.5 text-sm text-slate-200" style={{ borderColor: 'var(--line)' }}>
             <span className="w-full text-[13px] text-slate-500">{t('Phụ huynh')}</span>
             <span className="min-w-0 flex-1">{[chuPhuHuynh(ph), ph.parentPhone].filter(Boolean).join(' · ')}</span>
             {ph.parentPhone && <a className="btn min-h-[44px] sm:min-h-[36px]" href={`tel:${ph.parentPhone.replace(/\s+/g, '')}`}>{t('Gọi')}</a>}
@@ -321,7 +321,7 @@ function SuaTenCase({ data, onDoi, onDong }: { data: CaseDetail; onDoi: (d: Case
     finally { setBusy(false); }
   };
   return (
-    <div className="mt-3 flex flex-col gap-2.5 rounded-[10px] border p-3 sm:max-w-[460px]" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>
+    <div className="mt-3 flex flex-col gap-2.5 rounded-khung border p-3 sm:max-w-[460px]" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>
       <label className="flex flex-col gap-1"><span className="text-[13px] font-semibold">{t('Tên Case')}</span>
         <input className="field w-full" maxLength={80} value={title} autoFocus onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onDong(); } else if (e.key === 'Enter') { e.preventDefault(); void xong(); } }} /></label>

@@ -601,9 +601,9 @@ export const HD_GV: HuongDan = {
       muc: [
         { id: 'hv-ghi-mini', viec: 'ghi-mini-test', ten: 'Kết quả PA cuối · Mini Test', buoc: ['Tab <b>Học thuật</b>: thẻ PA Bổ trợ › <b>Kết quả PA</b> lần cuối.', 'Gõ số câu đúng / tổng, lưu.'] },
         { id: 'hv-viec', ten: 'Việc cần làm · + Task', buoc: ['Thanh <b>Việc cần làm</b>: mọi việc của bạn với HV, quá hạn lên đầu; bấm dòng mở panel tại hồ sơ.', '<b>+ Task</b> đầu hồ sơ: <b>Case</b> · <b>Vi phạm / Nhắc nhở</b> · <b>Tình hình học tập</b> — HV điền sẵn, không chọn lại.', 'HV chưa có Target: ô <b>Target</b> ghi <b>Chưa có</b> · <b>Đề xuất sửa</b> (GV lớp gửi Head / TVV).'] },
-        { id: 'hv-hoc-thuat', ten: 'Tab Học thuật', buoc: ['Ô điểm <b>Overall · L · R · W1 · W2 · S</b>: bấm một ô đổi kỹ năng cho cả phần dưới.', '<b>Hành trình</b>: điểm từng MT của kỹ năng, kỳ vọng dạng bậc thang mờ.', '<b>Tiến độ trên lớp</b>: ghi / sửa / xoá bài trên lớp (không vào MT).'] },
+        { id: 'hv-hoc-thuat', ten: 'Tab Học thuật', buoc: ['<b>Điểm từng kỹ năng</b>: bấm một kỹ năng để xem biểu đồ của kỹ năng đó.', '<b>Đường tới Target</b>: Overall từng MT so với Target và lịch thi.', '<b>Tiến độ trên lớp</b>: ghi / sửa / xoá bài trên lớp (không vào MT).'] },
         { id: 'hv-y-thuc', ten: 'Tab Ý thức & Phối hợp', buoc: ['Hai tab: <b>Vi phạm / Nhắc nhở</b> · <b>Tình hình học tập</b> (gồm Phối hợp SOS); số = đang chờ.', '<b>Vi phạm đang chờ</b> ở trên: chưa xử lý, chờ báo PH / họp, ghi nhận và nhắc nhở trong 30 ngày; xong hết thì sang <b>Lịch sử vi phạm</b>.', 'Lần xử lý sai: mở lần đó, <b>Thu hồi…</b> ghi lý do; áp ngay, có Hoàn tác.'] },
-        { id: 'hv-hanh-trinh', ten: 'Tab Lộ trình & lớp', buoc: ['Lưới tuần theo lớp: chương đang học, mọi lượt Test, Case / PA theo tuần.'] },
+        { id: 'hv-hanh-trinh', ten: 'Tab Hành trình', buoc: ['Mọi lần Test, Case, Ý thức theo thời gian, mới ở trên; bấm tên lần Test hoặc Case để xem thêm.'] },
       ],
     },
     {

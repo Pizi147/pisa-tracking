@@ -27,11 +27,11 @@ export async function runPrSuaLuuTruBTests(t: { check: any; assert: any; conn: a
     return sid;
   };
 
-  check('SLT-b1 · HV Kết thúc học (Lưu trữ): QL sửa họ tên, ngày sinh, email, ghi chú, liên hệ → lưu + nhật ký student.update', () => thu(() => {
+  check('SLT-b1 · HV Kết thúc học (Lưu trữ): QL sửa họ tên, ngày sinh, email, liên hệ → lưu + nhật ký student.update', () => thu(() => {
     const sid = emKetThuc();
-    students.updateStudent(QL, sid, { fullName: 'Thử Sửa Lưu Trữ', dob: '2008-03-04', email: 'slt.b1@vidu.vn', note: 'Ghi chú sau Kết thúc', phone: '0912000222', parentName: 'Mẹ An' });
-    const s = get('SELECT full_name, dob, email, note, phone, parent_name, status, archived_at FROM students WHERE id = ?', sid);
-    assert(s.full_name === 'Thử Sửa Lưu Trữ' && s.dob === '2008-03-04' && s.email === 'slt.b1@vidu.vn' && s.note === 'Ghi chú sau Kết thúc' && s.phone === '0912000222' && s.parent_name === 'Mẹ An', JSON.stringify(s));
+    students.updateStudent(QL, sid, { fullName: 'Thử Sửa Lưu Trữ', dob: '2008-03-04', email: 'slt.b1@vidu.vn', phone: '0912000222', parentName: 'Mẹ An' });
+    const s = get('SELECT full_name, dob, email, phone, parent_name, status, archived_at FROM students WHERE id = ?', sid);
+    assert(s.full_name === 'Thử Sửa Lưu Trữ' && s.dob === '2008-03-04' && s.email === 'slt.b1@vidu.vn' && s.phone === '0912000222' && s.parent_name === 'Mẹ An', JSON.stringify(s));
     assert(s.status === 'finished' && s.archived_at, 'trạng thái / Lưu trữ bị đổi');
     assert(get(`SELECT 1 FROM audit_logs WHERE action = 'student.update' AND entity_type = 'student' AND entity_id = ?`, sid), 'thiếu nhật ký (Hoàn tác / Lịch sử)');
   }));

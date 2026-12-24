@@ -1355,8 +1355,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   check('YT4 (9) · Tab lớp V5: bảng theo HV theo nhóm, chi tiết mở dưới hàng; không còn bốn chip, hai chế độ, ô tick, khoảng ngày', () => {
     const s = docW(`${YT}/ClassYThucCard.tsx`);
     /* YT-a (mockup v19, chủ SP duyệt #1482): một em một khối (KhoiEm), mỗi lần một dòng (DongLan), lịch sử tại chỗ (KhungLs), thang ở chip bậc (ThangEm). */
-    /* v31 a1 (chủ SP duyệt 02/12): một HV một khối (KhoiEm), mỗi tuyến một dòng (DongYt31 — cùng hồ sơ HV), lịch sử bảng 4 cột (BangLs31), thang ở chip bậc (ThangEm). */
-    /* v42 (N246, chủ SP duyệt 16/12): nhóm theo việc — dòng Chờ quyết (DongCho) · Đang xử lý (DongDang + DongYt31) · Các HV khác (DongKhac). */
+    /* v31 a1 (chủ SP duyệt 02/12): một HV một khối (KhoiEm), mỗi tuyến một dòng, lịch sử bảng 4 cột (BangLs31), thang ở chip bậc (ThangEm). */
+    /* v42 (N246, chủ SP duyệt 16/12): nhóm theo việc — dòng Chờ quyết (DongCho) · Đang xử lý (DongDang) · Các HV khác (DongKhac). */
     assert(/<DongCho/.test(s) && /<DongDang/.test(s) && /<DongKhac/.test(s) && /<DauCotDang/.test(s) && /<BuocGon/.test(s) && /<BangLs31/.test(s) && /function ThangEm/.test(s), 'bảng theo HV');   // PR-D (v44 D6): dòng đang chờ 3 cột Vi phạm · Hạn · Bước đang làm
     assert(!/BO_LOC_PHU|hopBoLocPhu|tuNgayTheoKhoang|byTime|type="checkbox"|Theo thời gian/.test(s), 'bộ lọc v3');
     assert(/params\.get\('mo'\)/.test(s) && /t\('Tình hình học tập'\)/.test(s), '?mo, tab con Tình hình học tập');
@@ -1379,9 +1379,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(/const thuong = thuongVao \?\? d\.chuoi\.nhan === 'lớp thường'/.test(s) && !/thuong = false/.test(s), 'tự biết lớp thường');
     /* SOS-YT (30/11): việc `yt_xem` đã bỏ (LG-11) — panel PanelXemViPham gỡ cùng mã chết. */
   });
-  check('YT4 (10) · Tab HV (ĐB-1 mockup v31 b1–b6 + N126 ㉖): HAI tab con (PR-D N289: Vi phạm / Nhắc nhở · Tình hình học tập gồm Phối hợp SOS; `sub=phoi-hop` cũ vẫn mở đúng) · khối Cấp bậc + Vi phạm đang chờ (DongYt31) · Lịch sử vi phạm luôn thấy, xem HẾT (không "Cả lịch sử"; dòng cũ mờ + nhãn lớp), lọc loại, không ô tick', () => {
+  check('YT4 (10) · Tab HV (ĐB-1 mockup v31 b1–b6 + N126 ㉖): HAI tab con (PR-D N289: Vi phạm / Nhắc nhở · Tình hình học tập gồm Phối hợp SOS; `sub=phoi-hop` cũ vẫn mở đúng) · khối Cấp bậc + Vi phạm đang chờ (N373 mockup v57: dòng DongYtHv thay DongYt31 + đầu cột) · Lịch sử vi phạm luôn thấy, xem HẾT (không "Cả lịch sử"; dòng cũ mờ + nhãn lớp), lọc loại, không ô tick', () => {
     const s = docW(`${YT}/StudentYThucSection.tsx`);
-    assert(/<TabNho value=\{phan\}/.test(s) && /phan === 'tinh-hinh' \? <>/.test(s) && /<KhoiPhoiHop coord=\{coord\}/.test(s) && /'phoi-hop'/.test(s) && /<DongYt31/.test(s) && /<DauCot31 ngayO/.test(s) && /t\('Cấp bậc'\)/.test(s) && !/'Cả lịch sử'/.test(s) && /duongYThucHv\(studentId, loTrinh\)/.test(s) && /`\/students\/\$\{id\}\/y-thuc\?pham-vi=tat-ca/.test(docW(`${YT}/kieu.ts`)) && ['XacNhanXuLyPanel', 'KhaiBacPanel'].every((f) => /duongYThucHv\(studentId\)/.test(docW(`${YT}/${f}.tsx`))) && /x\.trongChuoi === false/.test(s) && /t\('Vi phạm đang chờ'\)/.test(s) && !/Ý thức đang chờ/.test(s) && /<BangLs31/.test(s) && !/<LichSuGap/.test(s) && !/t\('Cả quá trình'\)/.test(s), 'bố cục');
+    assert(/<TabNho value=\{phan\}/.test(s) && /phan === 'tinh-hinh' \? <>/.test(s) && /<KhoiPhoiHop coord=\{coord\}/.test(s) && /'phoi-hop'/.test(s) && /<DongYtHv/.test(s) && /t\('Cấp bậc'\)/.test(s) && !/'Cả lịch sử'/.test(s) && /duongYThucHv\(studentId, loTrinh\)/.test(s) && /`\/students\/\$\{id\}\/y-thuc\?pham-vi=tat-ca/.test(docW(`${YT}/kieu.ts`)) && ['XacNhanXuLyPanel', 'KhaiBacPanel'].every((f) => /duongYThucHv\(studentId\)/.test(docW(`${YT}/${f}.tsx`))) && /x\.trongChuoi === false/.test(s) && /t\('Vi phạm đang chờ'\)/.test(s) && !/Ý thức đang chờ/.test(s) && /data-kieu="ls"/.test(s) && !/<LichSuGap/.test(s) && !/t\('Cả quá trình'\)/.test(s), 'bố cục');
     assert(/key: 'vi-pham'/.test(s) && /key: 'nhac-nho'/.test(s) && /key: 'tinh-hinh'/.test(s) && !/type="checkbox"|coCotChon/.test(s), 'lọc, không tick');
     assert(!/violation-warning/.test(docW('web/src/modules/students/StudentDetailPage.tsx')), 'hồ sơ không gọi violation-warning');
   });

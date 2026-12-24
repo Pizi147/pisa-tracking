@@ -67,7 +67,7 @@ export function HopSEx({ studentId, ten, dong, onDong, onXong }: {
   };
 
   return (
-    <Modal open onClose={busy ? () => {} : onDong} viecChuaLuu={t('Nhận xét')} daSua={!busy && (nhanXet.trim() !== (dong?.nhanXet ?? '').trim() || diem !== (dong?.diem != null ? String(dong.diem) : ''))} width="max-w-md" title={`${dong ? t('S Ex') : t('+ S Ex')} · ${ten}`}
+    <Modal open onClose={busy ? () => {} : onDong} viecChuaLuu={t('Nhận xét')} daSua={!busy && (nhanXet.trim() !== (dong?.nhanXet ?? '').trim() || diem !== (dong?.diem != null ? String(dong.diem) : ''))} width="max-w-md" neo={{ rong: 400, nhan: t('S Ex') }} title={`${dong ? t('S Ex') : t('+ S Ex')} · ${ten}`}
       footer={(
         <>
           {dong?.sua && <button type="button" className="btn btn-danger mr-auto min-h-[44px] sm:min-h-0" disabled={busy || !!khoaXoa} title={khoaXoa ?? undefined} onClick={() => void xoa()}>{t('Xoá')}</button>}

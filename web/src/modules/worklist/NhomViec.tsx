@@ -130,7 +130,7 @@ export function HopNhomViec({ neo, nhom: dau, branchId, onDong }: {
         <button type="button" className={`${NUT_DONG} -mr-1`} aria-label={t('Đóng')} onClick={() => onDong(daDoi.current)}>✕</button>
       </div>
       <div className="grid gap-3 px-4 pb-4">
-        <div className="grid overflow-clip rounded-[10px] border" style={{ borderColor: 'var(--line)' }}>
+        <div className="grid overflow-clip rounded-khung border" style={{ borderColor: 'var(--line)' }}>
           {hien.map((g, i) => {
             const cung = (j: number) => hien[j] && hien[j].an === g.an && hien[j].branchId === g.branchId;
             const dangSua = sua?.id === g.id;

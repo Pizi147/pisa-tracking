@@ -161,5 +161,13 @@ export async function runNenGiaoDienTests(t: YThucTestKit) {
     kho.dong('B');
     assert(kho.dangMo() === null, 'Đóng B thì không còn panel nào');
   });
-}
 
+  check('N375 · dòng điểm máy ghi thành từng ô; chữ người dùng sửa thì giữ nguyên', () => {
+    const doc = (c: string) => d.docDongDiem(d.phanTichDong(c));
+    const o = doc('Overall **4.5:** Listening **−2.0** · Writing Task 1 **−0.5** · Speaking đạt kỳ vọng');
+    assert(JSON.stringify(o?.map((x) => [x.ten, x.so, x.thieu])) === JSON.stringify([['Overall', '4.5', 0], ['Listening', '−2.0', 2], ['Writing Task 1', '−0.5', 0.5], ['Speaking', null, 0]]), `ô điểm: ${JSON.stringify(o)}`);
+    const L = { overall: 4.5, kyVong: 6 };
+    assert(d.soOverall('4.5', L) === '−1.5' && d.soOverall('4.5', { ...L, kyVong: 4.5 }) === null && d.soOverall('5.0', L) === undefined && d.soOverall('4.5', { ...L, kyVong: null }) === undefined && d.soOverall('4.5', null) === undefined, 'Overall ghi thiếu so với kỳ vọng của lượt; chữ cũ lệch điểm thì không ghi');
+    for (const c of ['Overall **4.5**', 'Listening **−2.0**', 'Overall **4.5:** Listening **−2.0** · xem lại bài', '**GVCN:** GVCN meeting với HV.', 'Kỳ vọng tiếp theo: MT3 · W3 DEC · **6.0** · Target **6.0**']) assert(doc(c) === null, `giữ chữ: ${c}`);
+  });
+}

@@ -174,8 +174,8 @@ export async function runPrUiHvLopTests(t: Kit) {
   });
 
   check('A-4 (N53) · aria-label ô điểm thi thật ở hồ sơ HV đi qua fmtBand ("S 7.0")', () => {
-    const src = fs.readFileSync(path.join(REPO, 'web/src/modules/students/StudentDetailPage.tsx'), 'utf8');
-    assert(src.includes('nhan={`${k.toUpperCase()} ${fmtBand(kq.diem[k])}`}') && !src.includes('${k.toUpperCase()} ${kq.diem[k]}'), 'nhãn đọc màn còn ghép số thô');   // N254: `kqCua` dùng chung cho mọi hàng Thi thật
+    const src = fs.readFileSync(path.join(REPO, 'web/src/modules/students/hoSo/oDiem.tsx'), 'utf8');   // 23/12: ô điểm thi thật của hồ sơ nằm ở `ODiem`
+    assert(src.includes('(v: number) => fmtBand(v)!') && src.includes('· ${m.nhan}: ${x.chu}`') && /<OTuanDay [^>]*nhan=\{nhan\}/.test(src), 'nhãn đọc màn còn ghép số thô');
   });
 
   check('A-5 (N11) · mô tả quyền student.edit_more dùng MỘT tên "Tạm dừng / Kết thúc học" (không còn "Thôi học")', () => {

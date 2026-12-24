@@ -13,6 +13,7 @@ import type { ExamPlan } from '../../../../shared/domain/index.ts';
 import { KetQuaDot } from '../../ui/KetQuaDot.tsx';
 import { DauKetQua, lopKq } from '../../ui/BieuTuong.tsx';
 import { MenuDong, NUT_BA_CHAM_DAU, type MucMenu } from '../../ui/MenuDong.tsx';
+import { OMenuChon } from '../../ui/Filters.tsx';
 import { KhungPanel, Truong } from '../../ui/KhungPanel.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
@@ -426,7 +427,7 @@ export default function MockDetailPage() {
           <span className="mt-1 block">
             {d.result.overall !== null ? <ODiemOverall band={d.result.overall} kyVong={d.result.expectation} />
               : d.result.khongDuBoMon ? <NhanKq kq="thieu" title={t('HV không học đủ bốn kỹ năng ở lượt này')}>{t('Không đủ bộ môn')}</NhanKq>
-              : <span className="text-xl font-bold leading-none text-slate-600">—</span>}
+              : <span className="text-[26px] font-bold leading-none text-slate-600">—</span>}
           </span>
         </div>
         <div className="flex min-w-0 flex-col gap-1 sm:pt-4">
@@ -506,7 +507,7 @@ function ODiemOverall({ band, kyVong }: { band: number; kyVong: number | null })
   return (
     <span className="flex items-center gap-1.5">
       {kq && <DauKetQua kq={kq} />}
-      <span className={`text-xl font-bold leading-none tabular-nums ${lopKq(kq) || 'text-slate-100'}`}>{fmtBand(band)}</span>
+      <span className={`text-[26px] font-bold leading-none tabular-nums ${lopKq(kq) || 'text-slate-100'}`}>{fmtBand(band)}</span>
     </span>
   );
 }
@@ -633,11 +634,8 @@ export function ChonDot({ hienTai, ds, homNay, onChon }: {
     return `${ten} · ${tuan}${r.status === 'cancelled' ? ` · ${attemptStatusLabel(r.status)}` : ''}`;
   };
   return (
-    <select className="field w-auto max-w-full min-w-44" value={hienTai} aria-label={t('Chọn đợt khác của học viên này')}
-      title={t('Mở đợt khác của cùng học viên')}
-      onChange={(e) => { const r = xep.find((x) => x.id === Number(e.target.value)); if (r && r.id !== hienTai) onChon(r); }}>
-      {xep.map((r) => <option key={r.id} value={r.id}>{nhan(r)}</option>)}
-    </select>
+    <OMenuChon nhan={t('Chọn đợt khác của học viên này')} ten={nhan(xep.find((r) => r.id === hienTai)!)} bieuTuong={null}
+      muc={xep.map((r) => ({ key: String(r.id), nhan: nhan(r), dangChon: r.id === hienTai, onChon: () => { if (r.id !== hienTai) onChon(r); } }))} />
   );
 }
 
@@ -1022,7 +1020,7 @@ function BangKetQuaLuot({ d, homNay, chiDoc, moKn, onMoKn, moO, onMoO, save, onD
 }
 
 /** Nút ⋯ của dòng kỹ năng / môn (mockup ⑦ C1 · C3): cao bằng nút chính cạnh nó (30), điện thoại ô vuông 44. FT + lớp thường dùng chung. */
-export const NUT_BA_CHAM_DONG = `${NUT_BA_CHAM_DAU} h-[30px] w-9 max-md:h-11 max-md:w-11`;
+export const NUT_BA_CHAM_DONG = `${NUT_BA_CHAM_DAU} h-7 w-9 max-md:h-11 max-md:w-11`;
 
 /** Mũi mở / thu dòng kỹ năng (mockup ⑦ "›", xoay xuống khi mở) — FT + lớp thường. */
 export function MuiMoDong({ mo }: { mo: boolean }) {

@@ -75,7 +75,7 @@ export async function runPrSangTests(t: YThucTestKit) {
     const thieu: string[] = [];
     for (const m of goc.matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/gi)) {
       const [, ten, giaTri] = m;
-      if (ten === 'font-sans' || /^(var\(|rgb\(var\()/.test(giaTri.trim())) continue;
+      if (ten === 'font-sans' || /^bo-\d/.test(ten) /* v60: bậc bo góc, không phải màu */ || /^(var\(|rgb\(var\()/.test(giaTri.trim())) continue;
       if (!new RegExp(`--${ten}\\s*:`).test(khoiSang)) thieu.push(ten);
     }
     assert(thieu.length === 0, `khối sáng thiếu: ${thieu.join(', ')}`);

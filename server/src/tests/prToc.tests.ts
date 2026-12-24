@@ -128,8 +128,9 @@ export async function runPrTocTests(t: YThucTestKit) {
   check('TOC (3) · Thông tin HV: ô chữ sai kiểu → 400, ngày sinh trước 1900 → 400; tuần bắt đầu / dự kiến thi ngoài khoảng → 400', () => {
     const sid = (conn.prepare(`SELECT id FROM students WHERE full_name = 'Tốc Lô Một'`).get() as any).id;
     const cy = conn.prepare('SELECT * FROM learning_cycles WHERE student_id = ?').get(sid) as any;
+    const coTvv = { ...P.admin, grants: [...P.admin.grants, { ...P.admin.grants[0], roleKey: 'consultant', vaiThat: undefined, branchId: null }] };   // N412: ô Ghi chú chỉ TVV sửa
     for (const [k, v] of [['fullName', { a: 1 }], ['note', ['x']], ['email', 1], ['consultantName', {}]] as const) {
-      ma400(() => updateStudent(P.admin, sid, { [k]: v }), /không hợp lệ/, `HV ${k}`);
+      ma400(() => updateStudent(coTvv, sid, { [k]: v }), /không hợp lệ/, `HV ${k}`);
     }
     ma400(() => updateStudent(P.admin, sid, { dob: '1899-12-31' }), /Ngày sinh.*1900/, 'ngày sinh 1899');
     assert((updateStudent(P.admin, sid, { dob: '1900-01-01' }) as any).dob === '1900-01-01', 'ngày sinh 1900 hợp lệ');

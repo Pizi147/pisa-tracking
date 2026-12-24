@@ -10,8 +10,8 @@ import { dich, t } from '@shared/i18n/index.ts';
  */
 function Dai({ nhan, do: doHan, children, nut }: { nhan: string; do?: boolean; children: ReactNode; nut?: ReactNode }) {
   return (
-    <div role="status" className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border px-3 py-2 text-sm ${
-      doHan ? 'border-late-line bg-late-bg' : ''}`} style={doHan ? undefined : { borderColor: 'var(--line)', background: 'var(--surface-2, transparent)' }}>
+    <div role="status" className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-khung border py-2 pl-4 pr-3 text-sm ${
+      doHan ? 'border-late-line bg-late-bg' : ''}`} style={doHan ? undefined : { borderColor: 'var(--line)', background: 'var(--surface)' }}>
       {/* PR-18 (K9-04): nhãn dài ("Bàn giao R, W2 cho <GV>, <GV>…") ở 375 được co + xuống dòng — trước `shrink-0` đẩy dải tràn 41 px. */}
       <span className={`min-w-0 break-words font-bold sm:shrink-0 ${doHan ? 'text-late' : 'text-slate-100'}`}>{nhan}</span>
       {/* Dưới sm (375 px): chữ một dòng riêng, nút xuống dưới — không ép ba cột dồn chữ (PR-S5F-a, mockup 20). */}
@@ -146,17 +146,18 @@ function DaiDoiGv({ dai, h, onMo }: { dai: DaiLop; h: string; onMo?: (id: number
 
 /** Hồ sơ học viên, ngay dưới dòng thông tin đầu trang: E — "Sắp chuyển" (từ lúc có lệnh) hoặc "Đã chuyển" (14 ngày sau khi chuyển). */
 export function DaiHocVienChuyen({ dai, homNay, onLam }: {
-  dai: DaiHocVien | null; homNay: string | null; onLam: (viec: DaiHocVien['nut'][number]) => void;
+  dai: DaiHocVien | null; homNay: string | null; onLam: (viec: DaiHocVien['nut'][number] | 'doi-ngay') => void;
 }) {
   if (!dai) return null;
   const h = homNay ?? '';
   const bg = dai.banGiao;
-  const nutBtn = (k: DaiHocVien['nut'][number], nhan: string) => (
+  const nutBtn = (k: Parameters<typeof onLam>[0], nhan: string) => (
     <button key={k} type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => onLam(k)}>{nhan}</button>
   );
   const nut = [
     dai.nut.includes('ban-giao') ? nutBtn('ban-giao', t('Bàn giao')) : null,
     dai.nut.includes('ban-giao-mon') && dai.mon ? nutBtn('ban-giao-mon', t('Bàn giao môn {mon}', { mon: dai.mon.ngan })) : null,
+    dai.nut.includes('huy-lenh') && dai.lopDich ? nutBtn('doi-ngay', t('Đổi ngày')) : null,   // N391: ai huỷ được quyết định thì đổi được ngày, ở panel Chuyển lớp
     dai.nut.includes('huy-lenh') ? nutBtn('huy-lenh', dich(CHU_CHUYEN_LOP.huy)) : null,
     dai.nut.includes('doc-ban-giao') ? nutBtn('doc-ban-giao', t('Đọc bàn giao')) : null,
     dai.nut.includes('hoan-tac-chuyen') ? nutBtn('hoan-tac-chuyen', t('Hoàn tác chuyển lớp')) : null,   // N273 c13: lệnh Chuyển ngay

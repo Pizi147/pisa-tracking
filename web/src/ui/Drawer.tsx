@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useGiuFocus } from './giuFocus.ts';
+import { NUT_DONG } from './khungPanelChung.ts';
+import { HopNeo } from './HopNeo.tsx';
 import { t } from '@shared/i18n/index.ts';
 
 /** E-6: hàm đóng CÓ HỎI của `Modal` — nút "Đóng" ở chân hộp dùng `NutDongHop` để cùng đường với nền / Esc / ✕. */
@@ -9,7 +11,7 @@ export function NutDongHop({ children, ...rest }: Omit<ButtonHTMLAttributes<HTML
   return <button type="button" {...rest} onClick={dong ?? undefined}>{children}</button>;
 }
 
-export function Modal({ open, onClose, title, children, footer, width = 'max-w-lg', z = 'z-50', daSua = false, viecChuaLuu }: {
+export function Modal({ open, onClose, title, children, footer, width = 'max-w-lg', z = 'z-50', daSua = false, viecChuaLuu, neo }: {
   open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; width?: string;
   /** Lớp z — hộp mở TRÊN một popover `z-[60]` (HopKyNang) cần cao hơn. */
   z?: string;
@@ -17,22 +19,52 @@ export function Modal({ open, onClose, title, children, footer, width = 'max-w-l
   daSua?: boolean;
   /** Tên phần đang gõ trong câu hỏi ("{viec} chưa lưu…"); bỏ trống = "Lý do". */
   viecChuaLuu?: string;
+  /** Đồng bộ v60 (B1–B4): form ngắn → HỘP CẠNH NÚT (`HopNeo`), neo vào nút vừa bấm; cùng đường đóng có hỏi. Không có nút để neo thì vẫn là hộp giữa màn. */
+  neo?: { rong: number; nhan: string };
 }) {
   const [hoi, setHoi] = useState(false);
+  /* Nút vừa bấm = ô đang focus lúc vẽ đầu (như `useGiuFocus`); mục của danh sách nổi sẽ mất khi danh sách đóng nên không neo vào đó. */
+  const [nut] = useState(() => {
+    const o = document.activeElement;
+    return neo && o instanceof HTMLElement && o !== document.body && !o.closest('[data-noi-tren], [role="listbox"]') ? o : null;
+  });
   const dong = hoi ? () => {} : daSua ? () => setHoi(true) : onClose;
   useEffect(() => {
-    if (!open) return;
+    if (!open || nut) return;   // hộp neo tự nghe Esc
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) dong(); };   // Esc đã có nơi xử lý (vd Esc vừa mở chính hộp này từ panel) → không đóng ngay
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, dong]);
+  }, [open, dong, nut]);
 
   if (!open) return null;
+  const hopHoi = hoi && <HopBoChu viec={viecChuaLuu ?? t('Lý do')} nut={t('Bỏ chữ, đóng')} onO={() => setHoi(false)} onBo={() => { setHoi(false); onClose(); }} />;
+  if (neo && nut) return (
+    <DongHop.Provider value={dong}>
+      <HopNeo neo={{ current: nut }} nhan={neo.nhan} rong={neo.rong} onNgoai={dong} lop="flex flex-col">
+        <RuotHop onClose={dong} title={title} footer={footer}>{children}</RuotHop>
+        {hopHoi}
+      </HopNeo>
+    </DongHop.Provider>
+  );
   return (
     <DongHop.Provider value={dong}>
       <KhungModal onClose={dong} title={title} footer={footer} width={width} z={z}>{children}</KhungModal>
-      {hoi && <HopBoChu viec={viecChuaLuu ?? t('Lý do')} nut={t('Bỏ chữ, đóng')} onO={() => setHoi(false)} onBo={() => { setHoi(false); onClose(); }} />}
+      {hopHoi}
     </DongHop.Provider>
+  );
+}
+
+/** Đầu (tên + ✕) · thân · chân — chung cho hộp giữa màn và hộp cạnh nút. */
+function RuotHop({ onClose, title, children, footer, idTen }: { onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; idTen?: string }) {
+  return (
+    <>
+      <header className="flex items-center justify-between gap-3 py-2 pl-5 pr-2 border-b" style={{ borderColor: 'var(--line)' }}>
+        <h2 id={idTen} className="m-0 text-[16px] font-bold leading-6 text-slate-100">{title}</h2>
+        <button type="button" data-dong-hop className={NUT_DONG} onClick={onClose} aria-label={t('Đóng')}>✕</button>
+      </header>
+      <div className="p-5 overflow-y-auto">{children}</div>
+      {footer && <footer className="px-5 py-3 border-t flex justify-end gap-2" style={{ borderColor: 'var(--line)' }}>{footer}</footer>}
+    </>
   );
 }
 
@@ -48,12 +80,7 @@ function KhungModal({ onClose, title, children, footer, width, z }: {
     <div className={`fixed inset-0 !mt-0 ${z} flex items-center justify-center p-4`} style={{ bottom: 'var(--ban-phim, 0px)' }} role="dialog" aria-modal="true" aria-labelledby={idTen}>
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
       <div ref={khung} tabIndex={-1} className={`relative w-full ${width} card shadow-2xl max-h-full flex flex-col -outline-offset-2`}>
-        <header className="flex items-center justify-between px-5 py-3 border-b" style={{ borderColor: 'var(--line)' }}>
-          <h2 id={idTen} className="m-0 text-[16px] font-bold leading-6 text-slate-100">{title}</h2>
-          <button className="btn btn-sm btn-ghost min-h-[44px] min-w-[44px] justify-center sm:min-h-0 sm:min-w-0" onClick={onClose} aria-label={t('Đóng')}>✕</button>
-        </header>
-        <div className="p-5 overflow-y-auto">{children}</div>
-        {footer && <footer className="px-5 py-3 border-t flex justify-end gap-2" style={{ borderColor: 'var(--line)' }}>{footer}</footer>}
+        <RuotHop onClose={onClose} title={title} footer={footer} idTen={idTen}>{children}</RuotHop>
       </div>
     </div>
   );
@@ -62,7 +89,8 @@ function KhungModal({ onClose, title, children, footer, width, z }: {
 /** T16 (mockup `cong-viec.html` `.hop-hoi`): hộp nhỏ, "Ở lại" là nút chính và nhận focus; bỏ chữ là nút thường nói rõ việc sẽ làm. `tieuDe` + `than`: nháp không phải chữ gõ. */
 export function HopBoChu({ viec, tieuDe, than, nut, onO, onBo }: { viec?: string; tieuDe?: string; than?: string; nut: string; onO: () => void; onBo: () => void }) {
   const oLai = useRef<HTMLButtonElement>(null);
-  useEffect(() => { oLai.current?.focus(); }, []);   // sau effect giữ focus của Modal (con chạy trước) — focus vào "Ở lại"
+  /* sau effect giữ focus của Modal (con chạy trước) — focus vào "Ở lại". Hỏi vì bấm ra ngoài hộp cạnh nút: trình duyệt dời focus sang chỗ vừa bấm SAU effect này → đặt lại một nhịp sau. */
+  useEffect(() => { oLai.current?.focus(); const h = setTimeout(() => oLai.current?.focus(), 0); return () => clearTimeout(h); }, []);
   return (
     <Modal open onClose={onO} title={tieuDe ?? t('Bỏ chữ đang gõ?')} width="max-w-[420px]" z="z-[70]"
       footer={<>

@@ -328,6 +328,12 @@ export const vaiPhVoiEm = (p: Pick<Principal, 'grants'>, studentId: number): str
   const tq = nhap.find((g) => g.branchId === null && (g.roleKey === 'system_admin' || g.roleKey === 'manager' || g.roleKey === 'consultant'));   // vai nhập được BẤT KỂ vai kèm (CX / Admin kiêm GV thì không — `vaiXemHocVien`)
   return !nhap.length ? [] : tq ? [tq.roleKey] : vaiVoiEm(p, studentId);
 };
+/**
+ * N412 a4: Ghi chú của HV (`students.note`, lộ trình TVV đã tư vấn) — chỉ TVV và Lead TVV ở chi nhánh của em thấy và sửa; người nhiều vai có một vai đó là đủ.
+ * Lead TVV mang `roleKey: 'cx'` nên xét vai THẬT, không dùng `vaiVoiEm` (CX không được xem). Không vai nào hợp → false, 0 câu SQL.
+ */
+export const xemGhiChuHv = (p: Pick<Principal, 'grants'>, studentId: number): boolean =>
+  p.grants.some((g) => (laVaiThat(g, 'consultant') || laVaiThat(g, 'lead_consultant')) && (g.branchId === null || branchesOfStudent(studentId).includes(g.branchId)));
 
 /**
  * N48 (rà bảo mật #1804): lớp em "đang giữ" cho quyền theo PHÂN CÔNG khi ngữ cảnh chỉ có em — ghi danh đang học / tạm dừng + ghi danh CUỐI CÙNG của em

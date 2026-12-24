@@ -35,7 +35,6 @@ export const EN_TRA_LAI_2 = {
   'Vào Đã xoá 30 ngày · khôi phục được': 'Goes to Deleted for 30 days · can be restored',
   'Vì sao giữ nguyên — TVV dùng để báo PH': 'Why you keep it — the consultant uses this to report to parents',
   'Về {ten}': 'To {ten}',
-  'buổi {mon}': '{mon} lesson',
   'hạn sửa {ngay}': 'fix by {ngay}',
   'về {ten}': 'to {ten}',
   '{ten} trả': 'returned by {ten}',

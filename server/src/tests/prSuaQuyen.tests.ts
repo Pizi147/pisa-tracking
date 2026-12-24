@@ -176,7 +176,8 @@ export async function runPrSuaQuyenTests(t: any) {
     assert(pn.includes('const coForm = !!data?.coSua || !!dangSua;') && pn.includes('{coForm ? (') && !pn.includes('{data.coSua ? ('), 'form nhận xét chưa theo coForm (Head bấm Sửa không có form)');
     assert(pn.includes('onClick={() => moSua(n)}') && pn.includes('chuaLuu ? setHoiSua(n) : apSua(n)') && pn.includes('<HopBoChu '), 'Sửa nhận xét đè chữ đang gõ không hỏi');
     const hp = nguon('web/src/modules/tutor/HopTutor.tsx');
-    assert((hp.match(/<Modal open onClose=\{onDong\}[^>]*daSua=\{/g) ?? []).length === 2, 'hộp Thêm / Sửa tutor hoặc Gộp tên chưa có daSua');
+    /* v60 B5: Gộp tên là panel 720 (`chan.daSua`), hộp Thêm / Sửa vẫn `Modal` (neo cạnh nút). */
+    assert(/<Modal open onClose=\{onDong\}[^>]*daSua=\{/.test(hp) && /<KhungPanel [\s\S]{0,160}daSua: muc\.length > 0 && !gui/.test(hp), 'hộp Thêm / Sửa tutor hoặc Gộp tên chưa có daSua');
     assert(!nguon('web/src/modules/cases/BuoiTutorO.tsx').includes('maxLength={Math.max(TRAN_NOI_DUNG_TUTOR')
       && nguon('web/src/modules/cases/CapNhatTuan.tsx').includes('toiDa: TRAN_NOI_DUNG_TUTOR'), 'Nội dung buổi tutor còn cắt lặng / không báo trần tại ô');
   });

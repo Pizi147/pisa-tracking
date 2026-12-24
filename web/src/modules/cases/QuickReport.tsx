@@ -22,6 +22,7 @@ import {
   nguoiThanhPayload, nguoiThieu, tuanLich, type NguoiChon, dsLoi, type LuatTruong, TRAN_CHU, laKhac, kiemGhiRoKhac, KHAC_TOI_THIEU, CHU_TOI_THIEU_CASE, quyCheBaoCase,
 } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
+import { GhiVaoLtCu } from '../students/hoSo/loTrinhCu.tsx';
 
 /** `ids`: các Case nhận tệp (người xem sửa được); `chu`: câu báo khi lưu nhiều Case một lần (CASE-NHIEU). */
 type DaLuu = { id: number; tieuDe: string; gop: boolean; canEdit: boolean; viecTiep?: { chu: string; han: string | null } | null; ids: number[]; boTep?: boolean; chu?: string };
@@ -555,6 +556,7 @@ export function QuickReport({
           </button>
         ),
       }}>
+      {!!cycleId && <GhiVaoLtCu />}
       <Khoi tieuDe={t('Case')}
         luat={mode === 'backfill'
           ? t('Nhập bù không có hạn và không tính vào tỷ lệ hiệu quả: đây là trí nhớ, không phải PA đang chạy. Không tạo bài đánh giá, không có mức SOS.')
