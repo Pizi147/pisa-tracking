@@ -157,3 +157,4 @@ td > .lx-loi { position: absolute; z-index: 5; margin-top: 4px; padding: 4px 10p
 .lx-giao-dong input { align-self: center; } .lx-giao-dong b { font-weight: 600; }
 .lx-sua-lop { width: 100%; } .lx-sua-lop th { height: 36px; font-weight: 500; text-align: left; } .lx-sua-lop thead th { color: var(--text-dim); font-size: 13px; } .lx-sua-lop tbody th { max-width: 190px; padding-right: 12px; } .lx-sua-lop td { padding: 4px 0 4px 8px; }
 .lx-trang :is(.nut, .lx-mo, .lx-o, .lx-tenhv, [role="tab"]):not(:disabled):active { transform: translateY(1px); }
+button.lx-nhac { border: 0; background: none; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-family: inherit; } button.lx-nhac:hover { background: rgb(var(--ok-rgb) / .12); }
