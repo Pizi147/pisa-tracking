@@ -142,4 +142,11 @@ export async function runPrDot24bTests(t: any) {
     assert(/const nhom = v\.nhom && dich\(v\.nhom\)/.test(doc('web/src/modules/yThuc/DongYt31.tsx')), 'nhóm vi phạm ở tab Ý thức');
     for (const f of ['ClassYThucCard', 'StudentYThucSection']) assert(/const gopTen = \(ds: readonly string\[\]\) => \[\.\.\.ds\.map\(dichDu\)/.test(doc(`web/src/modules/yThuc/${f}.tsx`)), `${f}: cột Vi phạm của lịch sử`);
   });
+
+  check('24B-20 · Chữ xuống dòng không để lại "·" cuối dòng: đầu cột Nhận xét chung (Theo dõi Báo cáo PH), chip SOS ở Tổng kết FT', () => {
+    const bc = doc('web/src/modules/congViec/PanelTheoDoiBc.tsx');
+    assert(!bc.includes("'GVCN · '") && bc.includes("? 'GVCN\\n' : ''"), 'GVCN một dòng, ngày một dòng');
+    const tk = doc('web/src/modules/students/NganTongKet.tsx');
+    assert(!tk.includes('`SOS ${l.sos} · ${') && tk.includes('`SOS ${l.sos} ·\\u00a0${'), 'dấu · dính với kỹ năng đầu');
+  });
 }
