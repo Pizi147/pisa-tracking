@@ -1,6 +1,7 @@
 /**
  * PHÉP KIỂM N430 (chủ SP 24/12) — hạn việc máy tạo cho BPXL = Chủ nhật của tuần giao việc, ít nhất 3 ngày (`hanChuNhat`).
  *  · HB-1…HB-4: Nhận thông tin · Chuyển lớp (lúc ra lệnh, HV thêm / rời / đổi tuần, hạn tự chọn, hộp xem trước).
+ *  · HB-5: Nhận thông tin · Đổi GV.
  * Hạn của vai khác giữ N333: Trao đổi với PH và Bàn giao vẫn theo Chủ nhật trước tuần vào.
  */
 
@@ -15,6 +16,7 @@ export async function runHanBpxlTests(t: { check: any; assert: any; conn: any; P
   const lenh: any = await import('../classes/lenhChuyen.ts');
   const llt: any = await import('../classes/luatLoTrinh.ts');
   const tr: any = await import('../classes/transition.ts');
+  const pc: any = await import('../classes/phanCongGv.ts');
   console.log('\nN430 — hạn việc của BPXL');
   const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -132,5 +134,31 @@ export async function runHanBpxlTests(t: { check: any; assert: any; conn: any; P
       so('vào việc đã tự chọn hạn', c);
       bang(hanNt(dich), ['2027-01-12'], `${n} · tự chọn`);
     }
+  }));
+
+  /* ------------------------------------------------------------------ Việc 2 · Nhận thông tin · Đổi GV */
+  check('HB-5 · đổi GV "Từ tuần" cách 3 tuần vào T4 → BPXL Chủ nhật tuần này, Bàn giao Chủ nhật trước tuần dạy; T7 thêm cặp → T3 tuần sau; đổi mốc, bỏ cặp → giữ; hộp Lưu ra cùng hạn', thu(() => {
+    ngay(T4);
+    const l = lopMoi('BE', '2026-11-09', GV[0]), QL = P.mbManager, tuan = (n: string) => ({ loai: 'tuan', tuanId: week.ensurePeriod(n).id });
+    for (const k of ['listening', 'reading']) conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,0,'2026-01-01','active',?)`).run(GV[0], l, k, `${T2}T03:00:00.000Z`);
+    hv(l);
+    const slots = (skill: string) => nhieu(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, l).map((r) => ({ userId: r.skill === skill ? GV[1] : r.user_id, skill: r.skill, isCore: r.is_core === 1 }));
+    const luu = (skill: string, vao: string) => {
+      const lop = [{ classId: l, slots: slots(skill) }]; xoaNho();
+      const x = pc.xemTruocLuu(QL, { lop }).lop[0]; xoaNho();
+      const hop = d.viecLuuPc(x.cap.map((c: any) => ({ ...c, bpxl: x.bpxl, head: x.head, giao: true })), vao, dm.demoToday(), String).map((v: any) => [v.vai, v.han]);
+      const r = pc.luuPhanCong(QL, { lop, hieuLuc: tuan(vao) }); xoaNho();
+      return { hop, lo: r.lo };
+    };
+    const hanBg = () => nhieu('SELECT han FROM ban_giao_gv WHERE class_id = ? ORDER BY id', l).map((r) => r.han);
+    const x = luu('listening', W1801);
+    bang([hanNt(l), hanBg(), x.hop], [['2027-01-03'], ['2027-01-17'], [['', '2027-01-17'], ['BPXL', '2027-01-03']]], 'T4');
+    pc.doiMocCho(QL, nhieu(`SELECT id FROM doi_phan_cong WHERE class_id = ? AND trang_thai = 'cho'`, l).map((r) => r.id), tuan(W2501)); xoaNho();
+    bang(hanNt(l), ['2027-01-03'], 'đổi mốc hiệu lực');
+    ngay(T7);
+    const y = luu('reading', W1801);
+    bang([hanNt(l), y.hop], [['2027-01-05'], [['', '2027-01-17'], ['BPXL', '2027-01-05']]], 'T7 thêm cặp');
+    pc.hoanTacLuu(QL, { lo: y.lo }); xoaNho();
+    bang(hanNt(l), ['2027-01-05'], 'cặp thứ hai rời');
   }));
 }

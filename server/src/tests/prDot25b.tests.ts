@@ -74,6 +74,7 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
   console.log('\nĐỢT 25b — b2 + b3: đổi GV, đổi về, đổi lại trong ngày');
   const pc: any = await import('../classes/phanCongGv.ts');
   const lpb: any = await import('../classes/lienPhongBan.ts');
+  const { hanChuNhat }: any = await import('../../../shared/domain/index.ts');
   const slotsCua = (l: number) => all(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, l).map((r) => ({ userId: r.user_id, skill: r.skill, isCore: r.is_core === 1 }));
   const doiO = (l: number, o: Record<string, number>) => slotsCua(l).map((x) => { const k = x.isCore ? 'gvcn' : x.skill as string; return { ...x, userId: o[k] ?? x.userId }; });
   /** Lưu như web: `giao` = ô Giao việc của mọi môn đổi; bỏ trống = theo tích sẵn của hộp. Trả kèm hộp xem trước. */
@@ -134,7 +135,7 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
     luu(X, { reading: B }, true);
     bang(viecNt(X).map((x) => x.trang_thai), ['xong', 'mo'], 'đã xác nhận → việc mới');
   }));
-  check('D25b-2d · việc đang mở đã quá hạn: thêm cặp mới thì hạn không nằm trước hôm nay; lịch "Từ tuần" sau không đẩy hạn lùi', () => thu(() => {
+  check('D25b-2d · việc đang mở đã quá hạn: thêm cặp mới thì hạn tính lại từ hôm nay; lịch "Từ tuần" sau không đẩy hạn lùi (N430)', () => thu(() => {
     const { B, X } = dung();
     luu(X, { listening: B });
     const v = viecNt(X)[0], tuan = week.ensurePeriod(addDays(T2, 14)).id;
@@ -142,7 +143,7 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
     bang([viecNt(X).length, viecNt(X)[0].han], [1, v.han], 'lịch tuần sau: giữ hạn sớm');
     chay('UPDATE viec_nhan_tin SET han = ? WHERE id = ?', addDays(TODAY, -9), v.id);
     luu(X, { writing1: B }, true);
-    bang([viecNt(X).length, viecNt(X)[0].han], [1, TODAY], 'việc quá hạn');
+    bang([viecNt(X).length, viecNt(X)[0].han], [1, hanChuNhat(TODAY)], 'việc quá hạn');
   }));
 
   check('D25b-3a · A → B → A: tin nhận lớp chưa đọc của B gỡ, A không có tin; Hoàn tác trả tin của B. A → B → C: B mất tin, C có tin. Tin đã đọc thì giữ', () => thu(() => {

@@ -488,15 +488,15 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     voiXacNhan(() => lenh.khoiPhucLenh(P.mbManager, [lenh5(a).id])); xoaNho();
     bang([lenh5(a).tuan_bat_dau, ...ba(a, dich2)], [W1101, ...bon('2027-01-10')], 'khôi phục dời tuần');
   }));
-  check('Dot10-5h · đổi GV từ tuần sau: Bàn giao và Nhận thông tin hạn Chủ nhật trước tuần GV mới dạy; đổi ngay như trước; dời mốc → hạn theo', cl(() => {
+  check('Dot10-5h · đổi GV từ tuần sau: Bàn giao hạn Chủ nhật trước tuần GV mới dạy, dời mốc → hạn theo; Nhận thông tin theo ngày lưu, dời mốc → giữ (N430); đổi ngay như trước', cl(() => {
     const { dich, dich2 } = dung5();
     const slot = (u: number) => [{ userId: u, skill: null, isCore: true }, { userId: u, skill: 'listening', isCore: false }];
     const luu = (l: number, u: number, hieuLuc: unknown) => { const r = pc.luuPhanCong(P.mbManager, { lop: [{ classId: l, slots: slot(u) }], hieuLuc }); xoaNho(); return r; };
     luu(dich, GV5[0], { loai: 'tuan', tuanId: week.ensurePeriod(W1101).id });
     const han = (l: number) => [mot('SELECT han FROM ban_giao_gv WHERE class_id = ? ORDER BY id DESC LIMIT 1', l)?.han, bpxl5(l)[0]?.han];
-    bang(han(dich), ['2027-01-10', '2027-01-10'], 'từ tuần');
+    bang(han(dich), ['2027-01-10', d.hanChuNhat(T4)], 'từ tuần');
     pc.doiMocCho(P.mbManager, nhieu(`SELECT id FROM doi_phan_cong WHERE class_id = ? AND trang_thai = 'cho'`, dich).map((r) => r.id), { loai: 'tuan', tuanId: week.ensurePeriod(W1801).id }); xoaNho();
-    bang(han(dich), ['2027-01-17', '2027-01-17'], 'dời mốc');
+    bang(han(dich), ['2027-01-17', d.hanChuNhat(T4)], 'dời mốc');
     luu(dich2, GV5[0], { loai: 'hom-nay' });
     bang(han(dich2), [d.hanBanGiaoGv(T4), d.hanChuNhat(T4)], 'đổi ngay');
   }));

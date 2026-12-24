@@ -18,7 +18,7 @@
  */
 import { DS_JSON, chenNhieuDong, db, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
-import { LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanNhanTinDoiGv, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { LUAT_QUA_HAN, PERMISSIONS, TEN_VIEC_NHAN_TIN, CO_PHIEU_SQL, dongBanGiao, hanBanGiaoLenh, hanBaoPh, hanChuNhat, hanTruocTuanVao, lenhDemHv, mondayOfDate, tenMon, tuanLich, tuanXemTruoc, type NguonChotLop, type NhanTinLop, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { baoViecLuot, boDongLuot } from './tinLuotChuyen.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -717,21 +717,19 @@ export function sinhNhanTinDoiGv(p: Principal, ds: readonly { lop: { id: number;
   const co = ds.filter((x) => x.doi.length);
   if (!co.length) return;
   const conn = db();
-  const luc = nowIso(), homNay = demoToday();
-  const han = (x: (typeof co)[number]) => hanNhanTinDoiGv(x.doi.map((d) => d.hieuLuc).sort()[0], homNay);
+  const luc = nowIso(), han = hanChuNhat(demoToday());   // N430: không theo tuần GV mới dạy
   const vid = new Map<number, number>();
   const cu = co.filter((x) => mo.has(x.lop.id)), moi = co.filter((x) => !mo.has(x.lop.id));
   if (cu.length) {
     for (const x of cu) vid.set(x.lop.id, mo.get(x.lop.id)!.id);
-    /* Hạn sớm hơn trong hai hạn; việc đã quá hạn thì tính từ hôm nay (cùng cách việc Chuyển lớp nhận thêm HV). */
-    conn.prepare(`UPDATE viec_nhan_tin SET han = MAX(?2, MIN(han, json_extract(j.value, '$[1]'))) FROM json_each(?1) j WHERE viec_nhan_tin.id = json_extract(j.value, '$[0]')`)
-      .run(J(cu.map((x) => [vid.get(x.lop.id), han(x)])), homNay);
+    /* Nhận thêm cặp: tính lại từ hôm nay (cùng cách việc Chuyển lớp nhận thêm HV). */
+    conn.prepare(`UPDATE viec_nhan_tin SET han = ? WHERE id IN (${DS_JSON})`).run(han, J(cu.map((x) => vid.get(x.lop.id))));
   }
   if (moi.length) {
     const chon = boChonNhanTin(cvxlCacLop(moi.map((x) => x.lop.id)));   // N74: chia lần lượt trong lô (cộng dần)
     for (const v of conn.prepare(`INSERT INTO viec_nhan_tin (loai, class_id, branch_id, trang_thai, han, nguoi_luat, tao_boi, tao_luc)
-        SELECT 'doi_gv', json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), 'mo', json_extract(j.value, '$[3]'), json_extract(j.value, '$[2]'), ?2, ?3 FROM json_each(?1) j WHERE true RETURNING id, class_id`)
-      .all(J(moi.map((x) => [x.lop.id, x.lop.branch_id, chon(x.lop.id, x.lop.branch_id), han(x)])), p.userId, luc) as { id: number; class_id: number }[]) vid.set(v.class_id, v.id);
+        SELECT 'doi_gv', json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), 'mo', ?4, json_extract(j.value, '$[2]'), ?2, ?3 FROM json_each(?1) j WHERE true RETURNING id, class_id`)
+      .all(J(moi.map((x) => [x.lop.id, x.lop.branch_id, chon(x.lop.id, x.lop.branch_id)])), p.userId, luc, han) as { id: number; class_id: number }[]) vid.set(v.class_id, v.id);
   }
   conn.prepare(`INSERT INTO viec_nhan_tin_dong (viec_id, doi_id, mau) SELECT json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), json_extract(j.value, '$[2]') FROM json_each(?) j WHERE true`)
     .run(J(co.flatMap((x) => x.doi.map((d) => [vid.get(x.lop.id), d.id, d.hieuLuc]))));
@@ -801,10 +799,6 @@ export function dongBoNhanTinDoi(doiIds: readonly number[], boi: number | null, 
   const mo = conn.prepare(`UPDATE viec_nhan_tin SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL WHERE trang_thai = 'bo' AND bo_ly_do = 'het_doi' AND id IN (${DS_JSON}) AND ${CON} RETURNING id`).all(viec) as { id: number }[];
   const capCua = (v: { id: number }[]) => rows.filter((r) => v.some((x) => x.id === r.viec_id)).map((r) => r.doi_id as number);
   const kq = { dong: capCua(dong), mo: capCua(mo) };
-  /* N333: đổi mốc hiệu lực → hạn việc còn mở theo cặp còn hiệu lực sớm nhất ("Từ tuần"); cặp sớm nhất đã / đang áp dụng → giữ hạn. */
-  if (mau.length) conn.prepare(`UPDATE viec_nhan_tin SET han = COALESCE((SELECT date(MIN(p.hieu_luc), '-1 day') FROM viec_nhan_tin_dong d JOIN doi_phan_cong p ON p.id = d.doi_id
-      WHERE d.viec_id = viec_nhan_tin.id AND p.trang_thai IN ('cho', 'da_ap') GROUP BY d.viec_id HAVING MIN(p.hieu_luc) > ?1), han) WHERE trang_thai = 'mo' AND id IN (SELECT value FROM json_each(?2))`)
-    .run(demoToday(), J([...new Set(rows.filter((r) => mau.some(([id]) => id === r.id)).map((r) => r.viec_id))]));
   /* S3 L31: việc Nhận thông tin hết cặp (Hoàn tác lưu / Huỷ lịch đổi) → việc chính Đổi GV Dừng hẳn · có cặp lại → mở lại, rồi tự xong / mở lại theo việc con. */
   const co = docViecChinh('doi_gv', JSON.parse(viec));
   if (!co.size) return kq;
