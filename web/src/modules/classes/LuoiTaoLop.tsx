@@ -351,7 +351,7 @@ function DongThe({ t: dong, i, soDong, busy, routes, dsCt, branches, gv, hienLoi
               <O1 key={x.khoa} nhan={x.nhan} htmlFor={idO(x.khoa)} loi={l}>
                 {/* PR-O-CHON: gõ tên rồi chọn ở danh sách bên dưới — đúng danh sách GV của chi nhánh dòng này. */}
                 <ChonNguoi id={idO(x.khoa)} nhom="giao_vien" choToi={false} choNgoai={false} invalid={!!l}
-                  ariaLabel={t('{nhan}: chọn giáo viên', { nhan: x.nhan })} choTrong={t('— Chưa chọn —')} ds={dsChon}
+                  ariaLabel={t('{nhan}: chọn giáo viên', { nhan: x.nhan })} choTrong={t('— Chưa chọn —')} anh ds={dsChon}
                   value={(() => { const id = d.chon[x.khoa]; const g = id ? dsChon.find((z) => z.id === id) : undefined;
                     return id ? { kieu: 'tai_khoan' as const, id, ten: g?.ten ?? '…', phu: g?.phu } : null; })()}
                   onChange={(v) => { const u = v?.kieu === 'tai_khoan' ? v.id : '';   // B5-15: chọn GVCN điền sẵn ô môn như panel một lớp (cùng `dienTheoGvcn`)

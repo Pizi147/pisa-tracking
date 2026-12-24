@@ -143,7 +143,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **D7** Chỉ `git add <tệp>`; fetch + gộp origin/main trước khi commit; soi `--stat` xem có tệp ngoài phạm vi không · 15/11 · #1734 suýt xoá 82 tệp mockup.
 - **D8** Gộp commit theo đúng thứ tự: fetch → rebase origin/main → kiểm is-ancestor → reset --soft → commit. Thấy tệp lạ thì dừng · 02–03/12 · #2592 gỡ nhầm #2591 [MT 19].
 - **D9** Session code chạy `npm run check` đầy đủ trước khi mở PR, sau khi đã đưa nhánh lên origin/main mới nhất; lượt này tính là check chung · 31/10; 16/11; trang-thai [MT 15].
-- **D10** Chỉ báo check "đạt" khi thấy dòng EXIT 0 VÀ mọi bước kiem-* sau phần máy chủ đều qua · 05/11; 26/11 · từng báo sai 2 lần.
+- **D10** Chỉ báo check "đạt" khi thấy dòng EXIT 0 VÀ mọi bước kiem-* sau phần máy chủ đều qua Từ Đợt 29: dòng cuối `CHECK ĐẠT` và bảng giờ liệt kê đủ bước. Chia hai máy: `PISA_SO_NHOM=6 PISA_CHI_NHOM=1,2,3` và `=4,5,6`; chỉ tính là một lượt đủ khi cả hai đạt, dòng `NỬA …` cùng commit, số tệp cộng lại bằng tổng · 05/11; 26/11 · từng báo sai 2 lần.
 - **D11** RAM:
   - ban ngày (chủ SP đang dùng máy): cả máy chạy 1 check;
   - RAM còn trống ≥ 2 GB: được 2 check;

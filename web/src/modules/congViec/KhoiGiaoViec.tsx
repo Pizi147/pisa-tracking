@@ -721,7 +721,7 @@ export function useTimNguoi(lienQuan: readonly { id: number; ten: string | null 
   return useMemo(() => {
     const lq = new Map<number, NguoiTrongDs>();
     for (const n of lienQuan ?? []) if (n.ten && n.id !== bo) lq.set(n.id, { id: n.id, ten: n.ten, nhom: t('Liên quan') });
-    return { goi: timTuLienQuan(lq, cn ?? null, tenCn, new Set(bo ? [bo] : [])), toiThieu: 0 };
+    return { goi: timTuLienQuan(lq, cn ?? null, tenCn, new Set(bo ? [bo] : [])), toiThieu: 0, nguoi: true };
   }, [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
 }
 
@@ -908,7 +908,7 @@ function HopDoiNguoi({ g, thaoTac, onDong, onXong, onXungDot }: { g: KhoiGv; tha
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<Loi | null>(null);
   const tenCn = useTenCn();
-  const [tim] = useState(() => ({ goi: nguonNguoi([g], tenCn), toiThieu: 0 }));
+  const [tim] = useState<TimXa>(() => ({ goi: nguonNguoi([g], tenCn), toiThieu: 0, nguoi: true }));
   const lechMacDinh = g.duocGiao;
   const tenMd = g.macDinh.length ? g.macDinh.map((x) => x.ten).filter(Boolean).join(', ') : t('Head chi nhánh');   // dòng nhắc: người theo luật không tên → nhãn trơn
   const gui = async (userId: number | null, ten: string) => {
@@ -994,15 +994,18 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
     if (!themLai().length) { toast.push('ok', chu); return; }
     toast.hoanTac(chu, () => { void chayTung(themLai(), (g) => thaoTac.themTheoDoi(g, [n.id])); }, { key: `bo-theo-doi:${n.id}` });
   };
+  const vaiCua = (n: Nguoi & { nguon: string; vai: string | null }) =>
+    n.id === toi ? t('bạn') : NHAN_VAI[n.vai ?? n.nguon] ? dich(NHAN_VAI[n.vai ?? n.nguon]) : null;   /* đường không trả vai (Vận hành /mgmt-tasks) → nhãn theo nguồn như trước */
+  const nutBo = (n: Nguoi, lop?: string) => (suaDuoc || n.id === toi) && <button type="button" className={lop}
+    aria-label={n.id === toi ? t('Bỏ theo dõi') : t('Bỏ {ten} khỏi theo dõi', { ten: n.ten ?? '' })} onClick={() => void bo(n)}>✕</button>;
   const chip = (n: Nguoi & { nguon: string; vai: string | null }) => {
     const xBo = suaDuoc || n.id === toi;
-    const vai = n.id === toi ? t('bạn') : NHAN_VAI[n.vai ?? n.nguon] ? dich(NHAN_VAI[n.vai ?? n.nguon]) : null;   /* đường không trả vai (Vận hành /mgmt-tasks) → nhãn theo nguồn như trước */
+    const vai = vaiCua(n);
     return (
       <span key={n.id} className={`${CHIP_NGUOI} !pl-px ${xBo ? 'pr-[3px]' : 'pr-2.5'}`}
         style={{ borderColor: 'var(--line-strong)', background: 'var(--surface-2)' }}>
         <AnhNguoi id={n.id} ten={n.ten} co={24} />{n.ten ?? t('(đã xoá)')}{vai && <small className="text-xs text-faint">{vai}</small>}
-        {xBo && <button type="button" className={NUT_X_CHIP}
-          aria-label={n.id === toi ? t('Bỏ theo dõi') : t('Bỏ {ten} khỏi theo dõi', { ten: n.ten ?? '' })} onClick={() => void bo(n)}>✕</button>}
+        {nutBo(n, NUT_X_CHIP)}
       </span>
     );
   };
@@ -1026,13 +1029,15 @@ export function DongTheoDoi({ ds, dat, reload, rieng, gon, thaoTac = thaoTacChun
               {moHet && coThem
                 ? <HopThemTheoDoi ds={ds} da={new Set(nguoi.keys())} onDong={() => setMoHet(false)}
                   onThem={async (ids) => { await goi((g) => (g.coTheSuaTheoDoi ? thaoTac.themTheoDoi(g, ids) : null)); setMoHet(false); }} />
-                : <div className="grid gap-2 px-4 py-3">
-                  <span className="flex flex-wrap gap-1.5">{ds1.length ? ds1.map(chip) : <span className="text-sm text-faint">{t('Chưa có người theo dõi')}</span>}</span>
-                  <span className="flex justify-end gap-2">
+                : <>
+                  {/* N438 (mockup v71): mỗi người một hàng ảnh · tên · vai · ✕; không có quyền bỏ thì để trống cột ✕. */}
+                  {ds1.length ? <ul className="hang-nguoi">{ds1.map((n) => <li key={n.id}><AnhNguoi id={n.id} ten={n.ten} /><span className="t">{n.ten ?? t('(đã xoá)')}</span><small>{vaiCua(n)}</small>{nutBo(n)}</li>)}</ul>
+                    : <p className="m-0 px-4 py-3 text-sm text-faint">{t('Chưa có người theo dõi')}</p>}
+                  <div className="flex justify-between gap-2 border-t px-4 py-2.5" style={{ borderColor: 'var(--line)' }}>
                     {coThem && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={() => setMoHet(true)}>{t('+ Thêm người')}</button>}
-                    <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={dong}>{t('Đóng')}</button>
-                  </span>
-                </div>}
+                    <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-[32px]" onClick={dong}>{t('Đóng')}</button>
+                  </div>
+                </>}
             </HopNho>
           )}
         </span>
@@ -1064,9 +1069,9 @@ function HopThemTheoDoi({ ds, da, onDong, onThem }: { ds: KhoiGv[]; da: Readonly
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
   const tenCn = useTenCn();
-  const [tim] = useState(() => {
+  const [tim] = useState<TimXa>(() => {
     const goc = nguonNguoi(ds, tenCn);
-    return { toiThieu: 0, goi: async (q: string) => (await goc(q)).map((r) => (da.has(r.id) ? { ...r, tat: t('đang theo dõi') } : r)) };
+    return { toiThieu: 0, nguoi: true, goi: async (q: string) => (await goc(q)).map((r) => (da.has(r.id) ? { ...r, tat: t('đang theo dõi') } : r)) };
   });
   const them = async () => {
     setDang(true); setLoi(null);

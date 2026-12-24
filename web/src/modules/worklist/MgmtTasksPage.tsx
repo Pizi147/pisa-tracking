@@ -517,7 +517,7 @@ export function useTimNguoi(cn: number | null, cungVoi: number | null = null, uu
   const cung = useRef(cungVoi);
   cung.current = cungVoi;
   const [tim] = useState<TimXa>(() => ({
-    toiThieu: 0,
+    toiThieu: 0, nguoi: true,
     goi: async (q) => {
       const qs = new URLSearchParams({ q: q.trim(), nhom: 'giao_viec' });
       if (ref.current) qs.set('chiNhanh', String(ref.current));
