@@ -13,7 +13,7 @@ const TRAN = {
   yThucHv: 6, baiTrenLop: 6, baoPh: 12, viecBaoPh: 8,
   roster: 9, cham: 6, dsLuot: 6, bangLuot: 8, yThucLop: 10,
   luot: 9, lichTest: 11,
-  tongQuan: 10, tongQuanKem: 72, tvvEm: 8,   // kèm việc: phần còn lại là `myWork` (nửa đầu 28b)
+  tongQuan: 10, tongQuanKem: 30, tvvEm: 8,   // kèm việc: gồm cả `myWork`
 };
 /** Câu gửi thừa được phép: hai phần cùng lượt hỏi hai tập lượt Test giao nhau (Tổng quan), hai tập lớp giao nhau (lịch Test). Chờ nhau thì hết thừa nhưng thêm lượt mạng. */
 const THUA = { lichTest: 1, tongQuan: 2 };
