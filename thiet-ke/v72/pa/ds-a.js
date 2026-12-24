@@ -144,7 +144,7 @@
       <button type="button" class="ds-a-viec-dau" data-lam="moViec" data-arg="${h.id}:${x.ma}" aria-expanded="${mo === x.ma}">${x.muc ? `<span class="ds-a-cham ${x.muc}"></span>` : ''}<span class="mot-dong">${e(tieu)}</span><span class="day">${B.icon(mo === x.ma ? 'len' : 'xuong', 16)}</span></button>
       ${mo === x.ma ? `<div class="ds-a-viec-than">${FORM[x.ma]?.(h, x, i, tt) || ''}</div>` : ''}</div>`;
     const luot = s.luot, oK = luot && h.diem[luot] ? DL.KY : [];
-    const vp = DL.viPhamCua(h).filter((v) => !DL.vpLichSu(v)), pa = DL.paMo(h), th = DL.tinhHinhCua(h)[0], lc = DL.lanCuoiPh(h);
+    const vp = DL.viPhamCua(h).filter((v) => !DL.vpLichSu(v)), pa = DL.paMo(h), th = DL.tinhHinhCua(h)[0], lc = DL.traoDoiCua(h)[0];
     const hocThuat = tt.vai !== 'tvv' || tt.mat !== 'kinh-doanh';
     el.innerHTML = `<div class="ds-a-xem" data-hv-o="${h.id}">
       <div class="hang xuong" style="gap:8px 16px">${B.sos(s, h.id)}<button type="button" class="link" data-lam="moLop" data-arg="${h.id}" data-khu="mo-ho-so">${e(l.ma)} ›</button><span class="phu">TVV ${e(ten(h.tvv))} · Target ${ft ? so(h.target.O) : e(h.target.chu)}${ft ? ` · Thi ${thiChu(h)}` : ''}</span></div>
