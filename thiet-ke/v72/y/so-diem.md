@@ -39,6 +39,7 @@ Xếp lại trên `ghep-4`, chỉ A, B và bản ghép, kèm năm điểm:
 | GVCN (ghep-5) | B 8·9·8·9·9 | A 9·5·8·6·8 | Ghép 7·6·7·7·7 |
 | Head (ghep-5) | Ghép 7·9·7·7·8 | A 9·7·9·8·7 | B 6·3·7·8·5 |
 | Head (`1d37a8cc1`) | Ghép 8·9·8·8·6 | A 8·8·8·7·7 | B 6·5·7·8·7 |
+| GVCN (ghep-8) | B 8·9·8·9·8 | Ghép 9·4·7·7·7 | A 8·4·7·6·5, chưa xong bài |
 
 ## Học viên & Lớp, theo vai
 | Vai | A | B | C | Ghép | Chọn |
@@ -61,7 +62,7 @@ Xếp lại trên `ghep-4`, chỉ A, B và bản ghép, kèm năm điểm:
 | GVCN | A | Ghép | C | B |
 | Lead TVV | Ghép | C | A | B |
 
-Sau khi C sửa, chỉ so C với Ghép cho việc nhắc người: Head C 9·9·8·9·6, Ghép 6·6·7·5·7; Lead TVV C 8·9·8·8·7, Ghép 7·4·7·8·6.
+Sau khi C sửa, chỉ so C với Ghép cho việc nhắc người: Head C 9·9·8·9·6, Ghép 6·6·7·5·7; Lead TVV C 8·9·8·8·7, Ghép 7·4·7·8·6. Trên `ghep-8`: Head C 8·7·7·7·5, Ghép 5·5·7·6·6; Lead TVV C 8·6·8·7·5, Ghép 7·5·6·8·4.
 
 Cột "Chọn" chỉ so A với B; C do người khác thử riêng. C đã sửa đúng hai P0 và sáu P1 của bản 1, hai trong bốn P1 của Lead TVV, và danh sách theo người nay hiện đủ việc, gồm hai em mai thi. A và B: ghi giờ thi thì việc báo SOS còn nguyên.
 
@@ -104,8 +105,8 @@ Hiện nay: đếm từ mã, đường ngắn nhất, cách đếm ghi ở `nhap
 Luồng 14 dài hơn hiện nay ở A và C: từ bảng phải mở dòng HV rồi mới sang Hồ sơ HV.
 
 ## Đang thấy
-1. **Hồ sơ Lớp:** A và bản ghép ngang nhau (cộng năm vai, lần mới nhất: 37,5 và 37,5; B 34,5). Ghép nhất với Head, TVV; A nhất với GV bộ môn, CX; B nhất với GVCN.
-2. **HV & Lớp:** bốn vai so bốn bản đều xếp bản ghép nhất hoặc nhì. C sửa xong thì Head và Lead TVV thích C hơn cho việc nhắc người.
+1. **Hồ sơ Lớp:** ba bản gần nhau (cộng năm vai, lần mới nhất: Ghép 36,5, A 35,5, B 34; các vai chấm ở mốc khác nhau). Ghép nhất với Head, TVV; A nhất với GV bộ môn, CX; B nhất với GVCN.
+2. **HV & Lớp:** nghiêng về C. TVV xếp C nhất; Head, Lead TVV chọn C hơn Ghép ở việc nhắc người, hai lần liền, kể cả khi Ghép đã có mục Theo người.
 3. **"Tin số liệu" thấp nhất ở hầu hết bản.** Số "gấp" lệch giữa hai trang nền đã sửa. Còn lại: tỷ lệ đạt chỉ tính HV đủ điểm mà không nói rõ.
 
 ## Chờ chủ SP
