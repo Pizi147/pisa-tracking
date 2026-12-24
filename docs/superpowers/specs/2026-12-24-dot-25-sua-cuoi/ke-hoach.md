@@ -2,7 +2,7 @@
 
 Mục tiêu: sửa hết lỗi của lượt bấm thử chung 24/12 cùng các mục dồn lại từ đêm 24/12, trong ba PR không chạm tệp của nhau.
 
-Trạng thái: Q1–Q8 ĐÃ DUYỆT (N407, N408). Ba phiên 25a, 25b, 25c đang chạy, làm đủ mọi việc trong bảng.
+Trạng thái: Q1–Q8 ĐÃ DUYỆT (N407, N408). 25c XONG, vào main (#3387). 25a, 25b đang chạy, làm đủ mọi việc trong bảng.
 
 Nguồn: N405, N406, N407 (`grep -n "^| N40[567] " plan.md`) · mục 27–34 ở `../2026-12-24-loi-gom-dem/ke-hoach.md` · bốn báo cáo bấm thử (tóm tắt ở tệp này; ảnh có tên HV nên chỉ nằm trên máy Phong).
 
