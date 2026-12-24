@@ -83,3 +83,5 @@
 .ds-c-sua::first-line { font-weight: 400; }
 /* hộp vừa mở nằm trên thanh Hoàn tác, nếu không nút Lưu bị che */
 body:has(.ds-c) .k-hop { z-index: 90; }
+/* thông báo nằm dưới danh sách, không che nút của khung đang làm */
+body:has(.ds-c-lam) .k-toast { left: 24px; max-width: max(340px, 30vw); transform: none; }

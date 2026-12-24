@@ -49,7 +49,7 @@
       KHUNG.doi(() => { const c = mo() || DL.lam.themCase(h.id, { ky, moTa: chu, ai: t }); DL.lam.themPa(c.id, { loai, han, ai: t }); }, `${h.ten}: thêm PA ${loai}`); o.xong?.(); }
     if (w) enter(w, luu);
   }
-  const daNhac = (h, ai) => DL.lichSu.some((x) => x.hv === h.id && x.ngay === DL.NAY && x.viec.startsWith(`Nhắc ${DL.nguoi(ai).ten}:`));   // xét cả người được nhắc: một HV có thể đang chờ hai người
+  const NHAC_PA = 'xem lại PA trước ngày thi', daNhac = (h, ai, chu) => DL.lichSu.some((x) => x.hv === h.id && x.ngay === DL.NAY && x.viec.startsWith(`Nhắc ${DL.nguoi(ai).ten}:${chu ? ` ${chu}` : ''}`));   // xét cả người được nhắc và việc: một HV có thể đang chờ hai người, hai việc
 
   /* ---------- vẽ ---------- */
   const paChu = (h, tt) => {
@@ -58,7 +58,7 @@
     const n = h.thi.tt === 'da-chot' ? DL.conNgay(h.thi.ngay) : 99; if (!duoi(h) || n < 0 || n > 14) return '<span class="mo">–</span>';
     if (tt.vai === 'gv' || tt.vai === 'gvbm') return B.nut('Case, PA', { co: 'nho', icon: 'them', lam: 'pa', arg: h.id, ten: `Thêm Case, PA cho ${h.ten}` });
     if (tt.vai === 'tvv') { const t = DL.tinhHinhCua(h)[0]; return t && !t.traLoi ? '<span class="phu">Đã hỏi GVCN</span>' : B.nut('Hỏi GVCN', { co: 'nho', lam: 'hoi', arg: h.id, ten: `Hỏi GVCN về ${h.ten}` }); }
-    if (tt.vai === 'leader') return daNhac(h, DL.lop(h.lop).gvcn) ? '<span class="phu">Đã nhắc hôm nay</span>' : B.nut('Nhắc GVCN', { co: 'nho', lam: 'nhac', arg: h.id, ten: `Nhắc GVCN về ${h.ten}` });
+    if (tt.vai === 'leader') return daNhac(h, DL.lop(h.lop).gvcn, NHAC_PA) ? '<span class="phu">Đã nhắc hôm nay</span>' : B.nut('Nhắc GVCN', { co: 'nho', lam: 'nhac', arg: h.id, ten: `Nhắc GVCN về ${h.ten}` });
     return '<span class="phu">Chưa có PA</span>';
   };
   function dong(h, tt) {
@@ -70,12 +70,12 @@
       <td>${oNg}<div class="phu" id="lt-luu-${h.id}">${phu}</div></td>
       <td class="giua"><b class="lt-diem ${d.thieu === null ? 'mo' : d.thieu > 0 ? 'do' : 'xanh'}">${d.o === null ? '–' : B.so(d.o)}</b><div class="phu">${d.luot ? `${d.luot} · ${d.tuan}` : ''}</div></td>
       <td class="giua"><b class="lt-diem">${B.so(h.target.O)}</b></td>
-      <td>${d.thieu === null ? '<span class="mo">Chưa đủ điểm</span>' : d.thieu > 0 ? `<b class="do so">${B.so(d.thieu)}</b>` : '<span class="xanh">Đạt</span>'}${kys.length && d.thieu > 0 ? `<div class="phu mot-dong">${kys.map((k) => `${DL.nganKy(k, h)} ${B.so(DL.diemKy(h, d.luot, k))}`).join(' · ')}</div>` : ''}</td>
+      <td>${d.thieu === null ? '<span class="mo">Chưa đủ điểm</span>' : d.thieu > 0 ? `<b class="do so">${B.so(d.thieu)}</b>` : '<span class="xanh">Đạt</span>'}${kys.length && d.thieu > 0 ? `<div class="phu">${kys.map((k) => `${DL.nganKy(k, h)} ${B.so(DL.diemKy(h, d.luot, k))}`).join(' · ')}</div>` : ''}</td>
       <td>${cuoi}</td>
       <td>${tt.vai === 'tvv' ? '' : `<div class="mot-dong">${e(DL.nguoi(h.tvv).ngan)}</div>`}${tt.vai === 'gv' ? '' : `<div class="${tt.vai === 'tvv' ? '' : 'phu '}mot-dong">${e(DL.nguoi(l.gvcn).ngan)}</div>`}</td>
       <td>${sua ? `<button type="button" class="lt-sua lt-gc${t.ghiChu ? '' : ' mo'}" data-lam="ghichu" data-arg="${h.id}" aria-label="Ghi chú lịch thi của ${e(h.ten)}">${e(t.ghiChu || 'Thêm')}</button>` : `<span class="phu">${e(t.ghiChu)}</span>`}</td></tr>`;
   }
-  const COT = [['HV', ''], ['Ngày thi', '150px'], ['Mới nhất', '124px', 'giua'], ['Target', '76px', 'giua'], ['Còn thiếu', '172px'], ['Đang làm', '176px'], ['TVV, GVCN', '124px'], ['Ghi chú', '15%']];
+  const COT = [['HV', ''], ['Ngày thi', '116px'], ['Mới nhất', '124px', 'giua'], ['Target', '76px', 'giua'], ['Còn thiếu', '172px'], ['Đang làm', '176px'], ['TVV, GVCN', '124px'], ['Ghi chú', '15%']];
   function ve(goc, tt) {
     goc.dataset.nhung = 'lt'; const q = DL.khong((tt.loc || '').trim()), tat = cua(tt).filter((h) => khop(h, q)), dai = xepNhom(tat), chon = dai.some((g) => g.ma === tt.lt_tuan) ? tt.lt_tuan : '', loc = tt.lt_duoi === '1';
     const nhom = dai.filter((g) => chon ? g.ma === chon : g.ma !== 'co-kq' && g.ma !== 'khong-thi').map((g) => ({ ...g, ds: loc ? g.ds.filter(duoi) : g.ds })).filter((g) => g.ds.length), so = nhom.reduce((a, g) => a + g.ds.length, 0);
@@ -107,11 +107,11 @@
     function luu(lai) { const s = os.find((o) => so(o) === null); if (s) return loi(s, 'Điểm 0 đến 9'); if (lai !== true && hong(w.querySelector('.cot').lastElementChild, () => luu(true))) return; const O = tong(), kq = { O, lan: 1 }; os.forEach((o) => { kq[o.dataset.ky] = so(o); }); KHUNG.dongHop(); KHUNG.doi(() => DL.lam.ghiKqThi(h.id, kq), `${h.ten}: KQ ${B.so(O)}, ${O >= h.target.O ? 'đạt Target' : `thiếu ${B.so(h.target.O - O)}`}`); }
   }
 
-  PA.them({ ma: 'lt', trang: 'lt', ten: 'Lịch thi theo tuần', loi: 'Thi gần nhất trước, điểm mới nhất cạnh Target.', troGiup: Object.fromEntries(['gv', 'gvbm', 'tvv', 'leader', 'cx'].map((v) => [v, [['Mới nhất', 'Overall lượt test gần nhất, kèm tuần thi'], ['Còn thiếu', 'Target trừ điểm mới nhất'], ['PA', 'Việc giúp HV đạt điểm, nằm trong Case']]])), ve, lam: {
+  PA.them({ ma: 'lt', trang: 'lt', ten: 'Lịch thi theo tuần', loi: 'Thi gần nhất trước, điểm mới nhất cạnh Target.', troGiup: Object.fromEntries(['gv', 'gvbm', 'tvv', 'leader', 'cx'].map((v) => [v, [['Mới nhất', 'Overall lượt test gần nhất, kèm tuần thi'], ['Còn thiếu', 'Target trừ điểm mới nhất'], ['SOS', 'Điểm dưới mức cần, 3 là nặng nhất'], ['PA', 'Việc giúp HV đạt điểm, nằm trong Case']]])), ve, lam: {
     tuan: (m) => KHUNG.di({ lt_tuan: KHUNG.tt.lt_tuan === m ? null : m }, { thay: true }), duoi: () => KHUNG.di({ lt_duoi: KHUNG.tt.lt_duoi === '1' ? null : '1' }, { thay: true }), bo: () => KHUNG.di({ lt_tuan: null, lt_duoi: null }, { thay: true }),
     ngay: (id, el) => hopNgay(el, id), ghichu: (id, el) => hopNgay(el, id, true), kq: (id, el) => hopKq(el, id), pa: (id, el) => hopPa(el, id, KHUNG.tt),
     hoi: (id) => { const h = DL.hv(id), d = diemMoi(h); KHUNG.doi(() => DL.lam.hoiTinhHinh(h.id, `Thi ${B.ngay(h.thi.ngay)}, còn thiếu ${B.so(d.thieu)}. Đang có PA nào?`, toi(KHUNG.tt)), `Đã hỏi GVCN về ${h.ten}`); },
-    nhac: (id) => { const h = DL.hv(id), g = DL.lop(h.lop).gvcn; KHUNG.doi(() => DL.lam.nhac(h.id, g, `thi ${DL.chuNgay(h.thi.ngay)}, chưa có PA`), `Đã nhắc ${DL.nguoi(g).ngan} về ${h.ten}`); },
+    nhac: (id) => { const h = DL.hv(id), g = DL.lop(h.lop).gvcn; KHUNG.doi(() => DL.lam.nhac(h.id, g, NHAC_PA), `Đã nhắc ${DL.nguoi(g).ngan} về ${h.ten}`); },
   } });
-  window.LICHTHI = { ve, hopPa, oNgay, docNgay, vn, enter, loi, daNhac, diemMoi, duoi, cua, nhomCua };
+  window.LICHTHI = { ve, hopPa, oNgay, docNgay, vn, enter, loi, daNhac, NHAC_PA, diemMoi, duoi, cua, nhomCua };
 })();
