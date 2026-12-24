@@ -20,6 +20,7 @@
 
   /* ---------- việc của từng HV theo vai ---------- */
   const GOI = ['bao-ph', 'sos-ph', 'bao-lai', 'thi', 'bao-kq', 'lau-ph'], khoa = (j) => `${j.ma}-${j.pa || j.vp || j.th || j.ky || 0}`;
+  const nhacAi = (j) => j.ma === 'nhac-gv' ? DL.tinhHinhs.find((x) => x.id === j.th).toi : j.ai;
   function tinhViec() {
     V = new Map(); if (L.kt) return;
     const lech = new Map(la('leader') ? DL.lechNhip(L.id).map((x) => [`${x.hv}.${khoa(x)}`, x]) : []);
@@ -29,7 +30,8 @@
         if (j.ma.startsWith('sos-') && h.buoc?.luc === NAY && j.muc === 'gap') j.muc = 'som';
         if (GOI.includes(j.ma) && h._goi && j.muc === 'gap') { j.muc = 'som'; j.lyDo = h._goi; j.hoan = h._goi; }
         if (la('leader')) { const x = lech.get(`${h.id}.${j.k}`); if (x) { j.ben = x.ben; j.benKia = x.benKia; } j.goc = j.muc; j.muc = x ? 'gap' : j.muc === 'biet' ? 'biet' : 'som'; }
-        if (h._nhac?.[j.k]) { j.muc = 'som'; j.daNhac = h._nhac[j.k]; j.hoan = `Đã nhắc ${ngan(j.daNhac)}`; }
+        /* Người được nhắc thì việc vẫn gấp như cũ. */
+        if (nhacAi(j) !== toi().id && DL.daNhac(h, nhacAi(j), j)) { j.muc = 'som'; j.daNhac = nhacAi(j); j.hoan = `Đã nhắc ${ngan(j.daNhac)}`; }
         if (j.ma === 'them-pa' && h.buoc?.luc === NAY && Q.ht) j.hoan = `Còn PA ${thieuPa(h).join(', ')}`;
         return j;
       }).sort((a, b) => ({ gap: 0, som: 1, biet: 2 }[a.muc] - { gap: 0, som: 1, biet: 2 }[b.muc]));
@@ -272,7 +274,7 @@
     'sos-hop': (h) => `${go(`g${h.id}-mp`, 'Kết quả họp', '', { dong: 3 })}<div class="lb-nut">${nutLuu('Ghi kết quả', 'xongBuoc', `${h.id}|hop`)}</div>`,
     'duyet-buoc': (h) => { const b = h.buoc.ds.filter((x) => !x.chon); return `<p>GVCN bỏ ${e(b.map((x) => DL.BUOC_SOS.find((y) => y.ma === x.ma).ten).join(', '))}. Lý do: ${e(b[0]?.lyDo || '')}</p><div class="lb-nut">${nutLuu('Duyệt', 'duyet', h.id)}${B.nut('Trả lại', { lam: 'traBuoc', arg: h.id })}</div>`; },
     'ban-giao': (h) => `<blockquote>${e(h.chuyenTu.chu)}<span class="phu">${e(h.chuyenTu.ma)}, vào lớp ${B.ngay(h.chuyenTu.ngay)}</span></blockquote><div class="lb-nut">${nutLuu('Đã đọc', 'docBg', h.id)}</div>`,
-    'nhac-gv': (h, j) => { const t = DL.tinhHinhs.find((x) => x.id === j.th); return `<blockquote>${e(t.hoi)}<span class="phu">Gửi ${e(ngan(t.toi))} ngày ${B.ngay(t.ngay)}</span></blockquote><div class="lb-nut">${j.daNhac ? nhacR(h, j) : nutLuu(`Nhắc ${ngan(t.toi)}`, 'nhac', `${h.id}|${j.k}|${t.toi}|Trả lời tình hình`)}</div>`; },
+    'nhac-gv': (h, j) => { const t = DL.tinhHinhs.find((x) => x.id === j.th); return `<blockquote>${e(t.hoi)}<span class="phu">Gửi ${e(ngan(t.toi))} ngày ${B.ngay(t.ngay)}</span></blockquote><div class="lb-nut">${j.daNhac ? nhacR(h, j) : nutLuu(`Nhắc ${ngan(t.toi)}`, 'nhac', `${h.id}|${j.k}`)}</div>`; },
     bao: (h) => `${go(`g${h.id}-bao`, `${goiTen(h)} đang học thế nào`, '', { dong: 3 })}<div class="lb-nut">${nutLuu(`Gửi ${ngan(h.tvv)}`, 'baoTvv', h.id)}${B.nut('Thôi', { loai: 'tron', di: 'v=' })}</div>`,
     hoi: (h) => `${go(`g${h.id}-hoi`, 'PH muốn biết gì', '', { dong: 3 })}<div class="lb-nut">${nutLuu(`Gửi ${ngan(L.gvcn)}`, 'hoi', h.id)}${B.nut('Thôi', { loai: 'tron', di: 'v=' })}</div>`,
     thieu: (h) => `<div class="lb-hai">${!h.lienHe.sdt ? B.nhan('Phụ huynh', oChu(`g${h.id}-tn`, 'Tên', h.lienHe.ten)) + B.nhan('SĐT PH', oChu(`g${h.id}-ts`, '09…')) : ''}${!h.ns ? B.nhan('Ngày sinh', oChu(`g${h.id}-tb`, 'dd/mm/yy')) : ''}${!h.truong ? B.nhan('Trường', oChu(`g${h.id}-tt`, 'Trường')) : ''}</div><div class="lb-nut">${nutLuu('Lưu, HV tiếp', 'boSung', h.id)}</div>`,
@@ -303,7 +305,7 @@
       ${khac.length ? `<div class="lb-khac">${khac.map((j) => `${j.daNhac ? '<div class="lb-khacd">' : ''}<button type="button" class="dong" ${F[j.ma] ? `data-di="v=${j.k}"` : 'disabled'}><span class="mot-dong" style="flex:1">${e(j.lyDo)}</span><span class="phu">${j.daNhac ? `Đã nhắc ${e(ngan(j.daNhac))}` : e(la('leader') ? ngan(j.ai) : j.viec)}</span></button>${j.daNhac ? `${B.nut('Hoàn tác', { co: 'nho', loai: 'tron', lam: 'boNhac', arg: `${h.id}|${j.k}`, ten: `Hoàn tác nhắc ${ngan(j.daNhac)}` })}</div>` : ''}`).join('')}</div>` : ''}`;
   }
   const nhacR = (h, j) => `<span class="hang" style="gap:4px"><span class="xanh hang" style="gap:4px">${B.icon('tich', 16)}Đã nhắc ${e(ngan(j.daNhac))}</span>${B.nut('Hoàn tác', { loai: 'tron', lam: 'boNhac', arg: `${h.id}|${j.k}` })}</span>`;
-  const khoiNhac = (h, j) => `${j.ben && ['chon-buoc', 'tra-loi'].includes(j.ma) ? `<div class="lb-lechnhip"><span><b>${e(j.ben)}</b> ${e(j.lyDo)}</span>${B.icon('phai', 16)}<span class="vang">${e(j.benKia)}</span></div>` : j.ben ? `<div class="lb-lechnhip"><span><span class="xanh">${B.icon('tich', 16)}</span>${e(j.benKia)}</span>${B.icon('phai', 16)}<span><b>${e(j.ben)}</b> ${e(j.ma === 'bao-lai' ? 'chưa báo lại PH' : j.lyDo)}</span></div>` : `<p class="lb-ly">${e(j.lyDo)}</p>`}<div class="lb-nut">${j.daNhac ? nhacR(h, j) : nutLuu(`Nhắc ${ngan(j.ai)}`, 'nhac', `${h.id}|${j.k}|${j.ai}|${j.viec}`)}${B.nut('Làm thay', { di: `v=${j.k}` })}</div>`;
+  const khoiNhac = (h, j) => `${j.ben && ['chon-buoc', 'tra-loi'].includes(j.ma) ? `<div class="lb-lechnhip"><span><b>${e(j.ben)}</b> ${e(j.lyDo)}</span>${B.icon('phai', 16)}<span class="vang">${e(j.benKia)}</span></div>` : j.ben ? `<div class="lb-lechnhip"><span><span class="xanh">${B.icon('tich', 16)}</span>${e(j.benKia)}</span>${B.icon('phai', 16)}<span><b>${e(j.ben)}</b> ${e(j.ma === 'bao-lai' ? 'chưa báo lại PH' : j.lyDo)}</span></div>` : `<p class="lb-ly">${e(j.lyDo)}</p>`}<div class="lb-nut">${j.daNhac ? nhacR(h, j) : nutLuu(`Nhắc ${ngan(nhacAi(j))}`, 'nhac', `${h.id}|${j.k}`)}${B.nut('Làm thay', { di: `v=${j.k}` })}</div>`;
 
   /* ---------- mảnh thông tin cạnh khối việc ---------- */
   const muc = (ten, nd, khu = '', phai = '') => `<section class="lb-muc"${khu ? ` data-khu="${khu}"` : ''}><div class="hang gian"><h3 class="h3">${e(ten)}</h3>${phai}</div>${nd}</section>`;
@@ -441,8 +443,8 @@
     xongBuoc(a) { const [id, b] = tach(a), h = DL.hv(+id), t = doc(`g${id}-${b === 'hv' ? 'mh' : 'mp'}`); luu(h, () => { DL.lam.xongBuoc(h.id, b); lichSu(h, `${b === 'hv' ? 'Meeting với HV' : 'Họp CX / GĐCN'}${t ? `: ${t}` : ''}`); }, 'đã ghi kết quả'); },
     duyet(a) { luu(DL.hv(+a), () => DL.lam.duyetBuoc(+a, toi().id), 'đã duyệt'); }, traBuoc(a) { luu(DL.hv(+a), () => { DL.hv(+a).buoc = null; }, 'đã trả lại GVCN'); },
     docBg(a) { luu(DL.hv(+a), () => DL.lam.docBanGiao(+a), 'đã đọc bàn giao'); }, huyChuyen(a) { KHUNG.doi(() => DL.lam.huyChuyen([+a]), 'Đã huỷ chuyển lớp'); }, hocLai(a) { KHUNG.doi(() => DL.lam.hocLai(+a), `${goiTen(DL.hv(+a))}: đã quay lại học`); },
-    nhac(a) { const [id, k, ai, chu] = tach(a), h = DL.hv(+id); luu(h, () => { DL.lam.nhac(h.id, ai, chu); (DL.hv(+id)._nhac ||= {})[k] = ai; }, `đã nhắc ${ngan(ai)}`); },
-    boNhac(a) { const [id, k] = tach(a); KHUNG.doi(() => { const x = DL.hv(+id), i = DL.lichSu.findIndex((y) => y.hv === x.id && y.viec.startsWith(`Nhắc ${DL.tenNguoi(x._nhac[k])}`)); delete x._nhac[k]; if (i >= 0) DL.lichSu.splice(i, 1); }, `${goiTen(DL.hv(+id))}: đã gỡ lời nhắc`); },
+    nhac(a) { const [id, k] = tach(a), h = DL.hv(+id), j = viecHv(h).find((x) => x.k === k); luu(h, () => DL.lam.nhac(h.id, nhacAi(j), j), `đã nhắc ${ngan(nhacAi(j))}`); },
+    boNhac(a) { const [id, k] = tach(a), h = DL.hv(+id), j = viecHv(h).find((x) => x.k === k); KHUNG.doi(() => DL.lam.boNhac(h.id, nhacAi(j), j), `${goiTen(h)}: đã gỡ lời nhắc`); },
     hoi(a) { const t = doc(`g${a}-hoi`); if (!t) return loiO(`g${a}-hoi`); luu(DL.hv(+a), () => DL.lam.hoiTinhHinh(+a, t, toi().id), `đã hỏi ${ngan(L.gvcn)}`, { di: { hv: +a } }); },
     goi(a) { const [id, kq] = tach(a), h = DL.hv(+id), noi = dieuNoi(h), chua = noi.filter((x) => o1(`#g${id}-n${x[2]}`)?.checked === false).map((x) => x[2]), nd = [...noi.filter((x) => !chua.includes(x[2])).map((x) => x[0]), doc(`g${id}-goi`)].filter(Boolean).join('. ') || 'Đã gọi', hen = kq === 'Hẹn gọi lại' ? docNgay(doc(`g${id}-hen`)) : null; if (kq === 'Hẹn gọi lại' && !hen) return loiO(`g${id}-hen`, 'dd/mm/yy'); if (hen && hen < NAY) return loiO(`g${id}-hen`, 'Ngày đã qua');
       luu(h, () => { const x = DL.hv(+id); if (hen || kq === 'Không nghe máy') { DL.lam.traoDoi(x.id, { noiDung: doc(`g${id}-goi`) || kq, kq, ai: toi().id, hen }); x._goi = hen ? `Hẹn gọi lại ${B.ngay(hen)}` : `Không nghe máy, gọi lại ${B.ngay(ngayMai)}`; } else { DL.lam.traoDoi(x.id, { noiDung: nd, kq, ai: toi().id }); x._goi = ''; /* điều chưa tích thì vẫn còn phải nói */ for (const c of chua) { if (c === 'sos') { const b = x.buoc.ds.find((y) => y.ma === 'ph'); b.xong = null; } if (/^vp/.test(c)) Object.assign(DL.viPhams.find((y) => y.id === +c.slice(2)), { tt: 'bao-ph', baoPh: null }); if (/^th/.test(c) && c !== 'thi') DL.tinhHinhs.find((y) => y.id === +c.slice(2)).daBao = false; } x._conThi = chua.includes('thi'); x._conKq = chua.includes('kq'); } }, hen ? `hẹn gọi lại ${B.ngay(hen)}` : kq === 'Không nghe máy' ? 'không nghe máy' : 'đã trao đổi với PH'); },
