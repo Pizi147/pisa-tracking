@@ -28,9 +28,13 @@ Nhánh `claude/dot-25a-vi-pham-case`. Phép kiểm mới ở `server/src/tests/p
 - Case chưa có người phụ trách: GV vẫn phải xin Head như cũ.
 - Để bấm thử cuối: GV phụ trách xoá kết quả của PA theo quy chế rồi bấm Hoàn tác; GV không phụ trách Case đó vẫn thấy "Đề nghị Head xoá kết quả".
 
+### Bổ sung: Đang SOS chỉ lộ trình đang học (N424, PR riêng)
+- **Lỗi:** HV lớp thường lên lớp mới, chưa có điểm, vẫn ở Đang SOS theo bài Final của lớp cũ; chip ở hàng lớp thì không. Bộ demo lệch 7 HV.
+- **Sửa ở gốc:** câu đọc lượt (`attemptsNewestFirstGoc`) chọn lộ trình như `standingFor`; mọi nơi dùng `latestAttempts` đi cùng. 0 câu SQL thêm, không đụng đường sinh Case.
+- **Phép kiểm:** D25a-14 (thấy đỏ rồi xanh); L-2-1 đổi theo luật mới; S3-d so lại với câu con.
+
 ## Cần chủ SP quyết
-1. **HV lớp thường vừa lên lớp:** Đang SOS vẫn đếm theo bài Final của lộ trình cũ, còn chip ở hàng lớp chỉ xem lộ trình đang học, nên hai số lệch nhau. Lệch này có từ trước, N408 ① chỉ nói về Target. Khuyến nghị: Đang SOS cũng chỉ tính lộ trình đang học, vì hàng lớp là nơi GV nhìn hằng ngày.
-2. **Vi phạm đã xoá, người xoá đã rời lớp:** hiện không còn khôi phục được, vì người đó không xem được HV nữa. GVCN và Head vẫn khôi phục được. Khuyến nghị: giữ như vậy.
+1. **Vi phạm đã xoá, người xoá đã rời lớp:** hiện không còn khôi phục được, vì người đó không xem được HV nữa. GVCN và Head vẫn khôi phục được. Khuyến nghị: giữ như vậy.
 
 ## Cần PTA thử trên bản chép
 1. **a10:** 14 HV, 18 bài có Target điền sau khi thi. Ở từng lớp Fast Track, số Đang SOS bằng chip hàng lớp; tổng số Case trước và sau khi mở trang bằng nhau.
@@ -38,6 +42,7 @@ Nhánh `claude/dot-25a-vi-pham-case`. Phép kiểm mới ở `server/src/tests/p
 3. **a5:** vi phạm đã xoá trong 30 ngày hiện ở Lịch sử vi phạm của HV, đúng chi nhánh.
 4. **a9:** với chi nhánh từng ghi "Đã xoá 31" mà mở ra 0 dòng: hai số bằng nhau.
 5. **Cột "Từ":** Đang SOS không còn dòng nào ghi tuần ở tương lai khi kỹ năng dưới kỳ vọng đã thi.
+6. **N424:** ở mọi lớp, số Đang SOS bằng số chip SOS ở hàng lớp; ghi lại số Đang SOS toàn hệ thống trước và sau (sẽ giảm); tổng số Case không đổi.
 
 ## Để bấm thử cuối
 1. Hai GV cùng mở một Case, sửa Mô tả rồi lần lượt lưu. Người sau thấy chữ người trước, chữ mình còn nguyên; thử cả "Lưu đè" và "Lấy bản mới".
@@ -62,7 +67,7 @@ Nhánh `claude/dot-25a-vi-pham-case`. Phép kiểm mới ở `server/src/tests/p
 | F3 | Máy chủ kiểm quyền Khôi phục cả lúc đọc lẫn lúc ghi: GV lớp khác, GV cùng lớp không xoá, Head chi nhánh khác đều 403 | D25a-5b |
 | F4 | Người xoá rời lớp thì GVCN, Head khôi phục | D25a-5a, 5b |
 | G2 | Đang SOS lấy Target của đúng lộ trình của bài | D25a-10 |
-| H1 | Đang SOS và hàng lớp cùng cách lấy Target ở lớp Fast Track; số tab Đã xoá cùng tập với danh sách. Còn lệch ở lớp thường, xem "Cần chủ SP quyết" 1 | D25a-8, 9, 10 |
+| H1 | Đang SOS và hàng lớp cùng Target, cùng lộ trình (N424); số tab Đã xoá cùng tập với danh sách | D25a-8, 9, 10, 14 |
 | H2 | Bấm tab Đã xoá mở đúng số dòng đã ghi | D25a-9 |
 | U5 | Bỏ dòng "Vi phạm chờ 0" | D25a-8 |
 

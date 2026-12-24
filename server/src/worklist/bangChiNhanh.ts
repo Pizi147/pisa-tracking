@@ -282,7 +282,7 @@ export function sos23ChiNhanh(p: Principal, f: { branchId: number | null; ids: r
  * L-2 (PTA 02/12, N83 + N48): MỘT hàm "lớp của SOS hiện tại" — lượt SOS = lượt mới nhất hợp lệ (`latestAttempts`, cùng lời gọi của `hvSosHienTai` → trúng bộ nhớ request):
  *   · lượt ở chính lớp đang học (HV ở nguyên) → lớp đó;
  *   · FT chuyển giữa khoá (lớp của lượt FT, lớp đang học FT) → SOS ĐI THEO HV (như Mock đi theo) → lớp đang học — cùng hồ sơ lớp (roster `standingFor` theo HV);
- *   · lớp thường lên / chuyển lớp sau Final có SOS → lượt thuộc lớp phát sinh, mà hàng lớp cũ không đếm HV đã rời (N48, khớp hồ sơ lớp cũ) và lớp mới chưa có lượt
+ *   · lớp thường chuyển lớp trong cùng lộ trình (lên lộ trình mới thì hết Đang SOS — N424) → lượt thuộc lớp phát sinh, mà hàng lớp cũ không đếm HV đã rời (N48, khớp hồ sơ lớp cũ) và lớp mới chưa có lượt
  *     → `null`: không vào hàng lớp nào, dồn hàng dư "HV đã chuyển lớp" (Σ hàng = tổng);
  *   · lượt không gắn lớp → lớp đang học.
  * Hai câu cho cả tập (lớp của lượt · ghi danh đang học); FT / thường từ `bangLop` (nhớ tiến trình).
