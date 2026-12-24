@@ -243,4 +243,29 @@ export async function runPrDot25aTests(t: { check: any; checkAsync: any; assert:
     assert(rac.demRac(P.admin, 'hoc_vien', cn[1]).n >= 2, 'có dữ liệu để so');
   }));
 
+  /* ------------------------------------------------------------------ a10 · Target điền sau khi đã thi */
+  console.log('\nĐỢT 25a — a10: Đang SOS và chip hàng lớp cùng Target');
+  const { hvSosHienTai }: any = await import('../worklist/danhGia.ts');
+  const { standingFor }: any = await import('../students/standing.ts');
+  check('D25a-10 · bài chưa có Target, lộ trình có: Đang SOS = chip hàng lớp ở từng lớp; số Case không đổi (N408 ①)', () => thu(() => {
+    const lop = all(`SELECT e.class_id c, e.student_id s FROM enrollments e JOIN students st ON st.id = e.student_id AND st.archived_at IS NULL JOIN classes c ON c.id = e.class_id AND c.is_fast_track = 1 WHERE e.status = 'active' ORDER BY 1, 2`);
+    const ids = [...new Set(lop.map((x) => x.s as number))];
+    const soCase = () => get('SELECT COUNT(*) n, MAX(id) m FROM sos_cases');
+    const doc2 = () => {
+      xoaNho();
+      const sos = hvSosHienTai(P.admin, null, TODAY), dang = new Set<number>(sos.ids ?? [...sos.tamThoi, ...sos.ketQuaCuoi]);
+      const st = standingFor(ids);
+      const dem = (co: (s: number) => boolean) => { const m: Record<string, number> = {}; for (const x of lop) if (co(x.s)) m[x.c] = (m[x.c] ?? 0) + 1; return m; };
+      return { dang: dem((s) => dang.has(s)), chip: dem((s) => (st.get(s)?.sosLevel ?? 0) > 0), tap: dang };
+    };
+    const truoc = doc2(), case0 = soCase();
+    const mat = [...truoc.tap].filter((s) => get(`SELECT 1 x FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.target_score IS NOT NULL WHERE a.student_id = ? AND a.kind = 'mock' AND a.target_at_attempt IS NOT NULL`, s));
+    assert(mat.length > 0, 'tiền đề: có HV đang SOS theo Target');
+    for (const s of mat) chay(`UPDATE assessment_attempts SET target_at_attempt = NULL WHERE student_id = ? AND kind = 'mock'`, s);
+    const sau = doc2();
+    bang(sau.dang, sau.chip, 'từng lớp');
+    assert(mat.some((s) => sau.tap.has(s)), 'HV thiếu Target ở bài vẫn ở Đang SOS');
+    bang(soCase(), case0, 'không sinh Case');
+  }));
+
 }
