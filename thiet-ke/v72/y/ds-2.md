@@ -2,10 +2,10 @@
 
 ## Từng vai cần gì
 
-**TVV.** Mở để biết gọi ai trước. Cần thấy cùng lúc: HV nào, vì sao, số của ai, nói gì với PH. Một HV có ba lý do thì gọi một lần nói hết. Ghi xong phải sang HV kế ngay. Thứ thừa: 27 dòng lớp gập, cột điểm từng kỹ năng. Thứ thiếu nay: lâu chưa trao đổi, GV vừa làm gì mà PH chưa biết.
-**GVCN, GV bộ môn.** Năm phút trước giờ dạy: HV SOS nào chưa có Case, ô điểm nào còn trống, TVV đang hỏi gì. Làm được tại dòng, không vào từng lớp. GV bộ môn chỉ thấy kỹ năng mình dạy. Thứ thừa: Phân công GV, số HV từng lớp.
+**TVV.** Mở để biết gọi ai trước. Cần thấy cùng lúc: HV nào, vì sao, số của ai, nói gì với PH. Một HV có ba lý do thì gọi một lần nói hết, ghi xong sang HV kế ngay. Thừa: 27 dòng lớp gập. Thiếu: lâu chưa gọi, GV vừa làm gì mà PH chưa biết. Gọi hụt thì vẫn là việc: HV mai thi hẹn lại trong hôm nay, HV khác sang mai.
+**GVCN, GV bộ môn.** Năm phút trước giờ dạy: HV mai thi, rồi lớp dạy hôm nay theo giờ; ai chưa có Case, ô điểm nào trống, TVV đang hỏi gì. Làm tại chỗ, không vào từng lớp. GV bộ môn chỉ thấy kỹ năng mình dạy. Thứ thừa: Phân công GV.
 **Leader.** Một mặt học thuật, một mặt tư vấn của cùng HV, chỗ nào hai bên lệch nhau và ai đang giữ. Lớp thiếu GV. HV sắp thi còn dưới Target. Muốn nhắc đúng người ngay tại dòng. Không cần đọc từng điểm.
-**CX.** HV nào chưa chốt ngày thi, thi xong chưa có kết quả, lớp nào thiếu người. Chốt ngày hàng loạt tại ô. Xem phân công nhưng không sửa. Không cần Case, PA.
+**CX.** Lớp nào chưa có người xếp lịch, HV nào chờ KQ, chưa chốt ngày thi, lớp nào thiếu GV. Chốt ngày tại ô. Xem phân công nhưng không sửa. Không cần Case, PA.
 
 ## Hai bên phối hợp (blueprint rút gọn)
 
@@ -33,10 +33,10 @@ Công việc: việc được giao, có hạn. Tổng quan: số liệu. Trang n
 |---|---|
 | Vừa mở biết làm gì trước, vì sao | Nhóm đầu và HV đầu mở sẵn; dòng hai của mỗi HV là lý do |
 | Xong một HV, sang HV kế dễ | Ghi là sang; Hoàn tác đưa về đúng HV cũ |
-| TVV: phụ trách ai, cần gọi ai, bước tiếp | Gọi hôm nay, Sắp thi, GV vừa báo; "Nói với PH" soạn sẵn từ dữ liệu |
-| GV: HV nào cần hỗ trợ, ở kỹ năng nào | Chưa có Case, Còn điểm trống, PH chờ trả lời; GV bộ môn chỉ thấy kỹ năng mình |
+| TVV: phụ trách ai, cần gọi ai, bước tiếp | Gọi hôm nay (gồm HV sắp thi), GV vừa báo; "Nói với PH" soạn sẵn, SOS chưa báo đứng đầu |
+| GV: HV nào cần hỗ trợ, ở kỹ năng nào | PH chờ trả lời; Case, PA; Vi phạm; Còn điểm trống; GV bộ môn chỉ thấy kỹ năng mình |
 | Leader: hai góc nhìn, chỗ phải phối hợp | Lệch nhịp xếp theo người đang giữ, có Bên kia và nút Nhắc; công tắc Học thuật / Kinh doanh |
-| Tìm, lọc, mở hồ sơ, quay lại | Tất cả HV: HV / Lớp, năm nút lọc; quay lại đúng bộ lọc, chỗ cuộn, dòng vừa mở |
+| Tìm, lọc, mở hồ sơ, quay lại | HV & Lớp: bảng HV, bảng Lớp, bốn nút lọc; quay lại đúng bộ lọc, chỗ cuộn, dòng vừa mở |
 | Lịch thi, Phân công GV theo quyền | GV không thấy Phân công; CX thấy, không sửa; TVV chốt ngày HV của mình |
 
 ## Số lần bấm (bấm máy 25/12): nay → C
@@ -46,7 +46,7 @@ Công việc: việc được giao, có hạn. Tổng quan: số liệu. Trang n
 | Tìm một HV theo tên | 1–2 | 2, hoặc 1 bằng ô tìm trên cùng |
 | Thi hai tuần tới, dưới Target | 1 rồi đọc 82 dòng | 1, còn đúng 3 HV |
 | TVV: ai lâu chưa liên hệ | không có | 0 (trong Gọi hôm nay) hoặc 2 (lọc cả 49 HV) |
-| Leader: lớp nào có chuyện | 2, đọc 27 dòng | 2, lớp có HV gấp nằm trên |
+| Leader: lớp nào có chuyện | 2, đọc 27 dòng | 2, lớp nhiều việc gấp nằm trên, ghi rõ việc gì |
 | Lớp thiếu GV, gán GV | ~6 | 2 |
 | Mở Hồ sơ Lớp, quay lại | 2 | 2 |
 | TVV ghi đã trao đổi, HV kế | ~3, thêm 2 mỗi HV | 1 mỗi HV |
@@ -61,7 +61,7 @@ Công việc: việc được giao, có hạn. Tổng quan: số liệu. Trang n
 | Thi tháng này, Sắp thi, chờ KQ | Lịch thi theo tuần, nhóm Chờ KQ lên đầu |
 | Có việc quá hạn, Case / PA, Kỹ năng, Kết quả gần nhất, khoảng thời gian | **bỏ nút lọc**: đã là nhóm việc hoặc cột |
 | Tạm dừng | chip ở dòng HV, không có nút lọc riêng |
-| Dải lớp gập mở | bảng Lớp riêng: HV, HV gấp, GV còn thiếu; Đã kết thúc là nút lọc |
+| Dải lớp gập mở | bảng Lớp riêng: SOS, đạt kỳ vọng, việc cần làm, GV thiếu; Đã kết thúc là nút lọc |
 | Hỗ trợ, Ý thức, Việc cần làm | một cột Cần làm, theo vai |
 | Panel một HV | khung bên phải; Tất cả HV thì mở thẳng hồ sơ |
 | + Học viên, Xuất Excel | có |

@@ -6,18 +6,21 @@
   const cua = (tt) => { const t = toi(tt); return DL.hvs.filter((h) => { const l = DL.lop(h.lop); return !l.kt && DL.laFt(h) && (tt.vai === 'tvv' ? h.tvv === t : tt.vai === 'gv' ? l.gvcn === t : tt.vai === 'gvbm' ? DL.dsPhanGv(l.id, t).length > 0 : true); }); };
   const khop = (h, q) => !q || [h.ten, DL.lop(h.lop).ma, DL.tenNguoi(h.tvv), DL.tenNguoi(DL.lop(h.lop).gvcn)].some((x) => DL.khong(x).includes(q));
 
-  /* ---------- ngày: một ô nhận dd/mm/yyyy hoặc mm/yyyy (N121) ---------- */
-  const p4 = (n) => +n < 100 ? 2000 + +n : +n, vn = (d) => d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '';
+  /* ---------- ngày: một ô hiện dd/mm/yy, nhận dd/mm/yy, dd/mm/yyyy hoặc mm/yyyy (N121) ---------- */
+  const p4 = (n) => +n < 100 ? 2000 + +n : +n, vn = (d) => d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(2, 4)}` : '';
   function docNgay(s) {
     s = String(s).trim(); let m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})$/);
     if (m) { const d = `${p4(m[3])}-${B.p2(m[2])}-${B.p2(m[1])}`, t = new Date(`${d}T00:00:00Z`); return !isNaN(t) && t.toISOString().slice(0, 10) === d ? { ngay: d, thang: d.slice(0, 7) } : null; }
     m = s.match(/^(\d{1,2})[/.-](\d{4})$/); return m && +m[1] >= 1 && +m[1] <= 12 ? { ngay: null, thang: `${m[2]}-${B.p2(m[1])}` } : null;
   }
   /* Ô ngày: gõ được, có nút lịch của máy. */
-  const oNgay = (id, gt, o = {}) => `<span class="lt-ngay"><input class="o" id="${id}" value="${e(gt)}" inputmode="numeric" autocomplete="off" placeholder="${e(o.goiY || 'dd/mm/yyyy')}"${o.ten ? ` aria-label="${e(o.ten)}"` : ''}><button type="button" class="nut tron vuong" data-lt-lich="${id}" aria-label="Mở lịch">${B.icon('lich')}</button><input type="date" tabindex="-1" aria-hidden="true"></span>`;
+  const oNgay = (id, gt, o = {}) => `<span class="lt-ngay"><input class="o" id="${id}" value="${e(gt)}" inputmode="numeric" autocomplete="off" placeholder="${e(o.goiY || 'dd/mm/yy')}"${o.ten ? ` aria-label="${e(o.ten)}"` : ''}><button type="button" class="nut tron vuong" data-lt-lich="${id}" aria-label="Mở lịch">${B.icon('lich')}</button><input type="date" tabindex="-1" aria-hidden="true"></span>`;
   document.addEventListener('click', (ev) => { const n = ev.target.closest('[data-lt-lich]'); if (!n) return; const d = n.nextElementSibling, o = document.getElementById(n.dataset.ltLich), c = docNgay(o.value); d.value = c?.ngay || (c ? `${c.thang}-01` : ''); d.onchange = () => { o.value = vn(d.value); o.dispatchEvent(new Event('input', { bubbles: true })); o.focus(); }; try { d.showPicker(); } catch { o.focus(); } });
   const enter = (o, fn) => o.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.matches('input')) { ev.preventDefault(); fn(); } });
-  const loi = (o) => { o.setAttribute('aria-invalid', 'true'); o.focus(); };
+  /* Báo lỗi ngay dưới ô, gõ lại là hết. */
+  const hetLoi = (o) => { o.removeAttribute('aria-invalid'); o.closest('.nhan, .ds-c-o')?.querySelector('.lt-loi')?.remove(); };
+  const loi = (o, chu) => { hetLoi(o); o.setAttribute('aria-invalid', 'true'); if (chu) o.closest('.nhan, .ds-c-o')?.insertAdjacentHTML('beforeend', `<span class="lt-loi" role="alert">${e(chu)}</span>`); o.focus(); };
+  document.addEventListener('input', (ev) => { if (ev.target.matches?.('[aria-invalid]')) hetLoi(ev.target); });
 
   /* ---------- nhóm ---------- */
   const diemMoi = (h) => { const l = DL.luotCuaHv(h), o = l ? DL.overall(h, l) : null, x = l && DL.lop(h.lop).luots.find((y) => y.ma === l); return { luot: l, tuan: x ? x.tuan : '', o, thieu: o === null ? null : h.target.O - o }; };
@@ -40,7 +43,7 @@
         ${B.nhan('PA', `<select class="o" id="lt-loai">${DL.LOAI_PA.slice(0, 5).map((x) => `<option>${e(x)}</option>`).join('')}</select>`)}
         <div class="nhan"><span>Hạn</span>${oNgay('lt-han', vn(h.thi.tt === 'da-chot' && h.thi.ngay > DL.NAY && h.thi.ngay <= DL.cong(DL.NAY, 7) ? DL.cong(h.thi.ngay, -1) : DL.cong(DL.NAY, 7)), { ten: 'Hạn' })}</div>
         <div>${B.nut('Thêm', { loai: 'chinh', lam: 'luu' })}</div></div>`; }
-    function luu() { const m = w.querySelector('#lt-mota'), n = w.querySelector('#lt-han'), han = docNgay(n.value)?.ngay; if (m && !m.value.trim()) return loi(m); if (!han) return loi(n); const loai = w.querySelector('#lt-loai').value, chu = m?.value.trim(); KHUNG.dongHop();
+    function luu() { const m = w.querySelector('#lt-mota'), n = w.querySelector('#lt-han'), han = docNgay(n.value)?.ngay; if (m && !m.value.trim()) return loi(m, 'Chưa mô tả Case'); if (!han) return loi(n, 'Ghi ngày dạng 31/12/26'); const loai = w.querySelector('#lt-loai').value, chu = m?.value.trim(); KHUNG.dongHop();
       KHUNG.doi(() => { const c = mo() || DL.lam.themCase(h.id, { ky, moTa: chu, ai: t }); DL.lam.themPa(c.id, { loai, han, ai: t }); }, `${h.ten}: thêm PA ${loai}`); o.xong?.(); }
     if (w) enter(w, luu);
   }
@@ -76,7 +79,7 @@
     const nhom = dai.filter((g) => chon ? g.ma === chon : g.ma !== 'co-kq' && g.ma !== 'khong-thi').map((g) => ({ ...g, ds: loc ? g.ds.filter(duoi) : g.ds })).filter((g) => g.ds.length), so = nhom.reduce((a, g) => a + g.ds.length, 0);
     const rieng = tt.trang === 'lt';
     goc.innerHTML = `<div class="${rieng ? 'trang ' : ''}cot lt" data-khu="lich-thi" style="gap:16px">
-      ${rieng ? `<div class="hang gian"><h1 class="h1">Lịch thi</h1><div style="width:260px">${B.oTim(tt.loc || '', { goiY: 'Tìm HV, lớp, TVV' })}</div></div>` : ''}
+      ${rieng ? `<div class="hang" style="gap:20px"><h1 class="h1">Lịch thi</h1><div style="width:280px">${B.oTim(tt.loc || '', { goiY: 'Lọc theo HV, lớp, TVV' })}</div></div>` : ''}
       ${tt.lt_gon ? '' : `<div class="lt-dai" role="group" aria-label="Tuần thi">${dai.map((g) => { const k = g.ds.filter(duoi).length, tuan = !THU[g.ma]; return `<button type="button" aria-pressed="${g.ma === chon}" data-lam="tuan" data-arg="${g.ma}" class="${g.ma === 'cho-kq' ? 'cho' : ''}"><span>${tenNhom(g.ma)}</span><b class="so">${g.ds.length}</b><span class="phu">${(tuan || g.ma === 'chua-chot') && k ? `<span class="do">${k} dưới Target</span>` : tuan ? 'đều đạt' : 'HV'}</span></button>`; }).join('')}</div>`}
       <div class="hang gian"><div class="hang">${B.loc('Dưới Target', loc, { lam: 'duoi', so: (chon ? dai.find((g) => g.ma === chon).ds : tat.filter((h) => !['co-kq', 'khong-thi'].includes(nhomCua(h)))).filter(duoi).length })}${chon ? B.nut('Mọi tuần', { loai: 'tron', co: 'vua', lam: 'tuan', arg: chon }) : ''}</div>${loc || chon || q ? `<span class="phu">${so} HV</span>` : ''}</div>
       ${so ? `<table class="bang lt-bang"><colgroup>${COT.map((c) => `<col${c[1] ? ` style="width:${c[1]}"` : ''}>`).join('')}</colgroup><thead><tr>${COT.map((c) => `<th scope="col" class="${c[2] || ''}">${c[0] === 'TVV, GVCN' ? { tvv: 'GVCN', gv: 'TVV' }[tt.vai] || c[0] : c[0]}</th>`).join('')}</tr></thead>${nhom.map((g) => { const k = g.ds.filter(duoi).length, n = THU[g.ma] ? null : Math.round(DL.cach(DL.thuHaiNay ?? DL.thuHai(DL.NAY), g.ma) / 7); return `<tbody data-ds="1"><tr class="lt-nhom"><th colspan="8" scope="rowgroup"><b>${tenNhom(g.ma)}</b> <span>${n === null ? '' : n === 0 ? 'tuần này · ' : n === 1 ? 'tuần sau · ' : `${n} tuần nữa · `}${g.ds.length} HV${k ? ` · ${k} dưới Target` : ''}</span></th></tr>${g.ds.map((h) => dong(h, tt)).join('')}</tbody>`; }).join('')}</table>` : B.rong(loc ? 'Không có HV nào dưới Target ở đây' : 'Không có HV nào', loc || chon ? B.nut('Bỏ lọc', { lam: 'bo' }) : '')}</div>`;
@@ -86,11 +89,11 @@
   function hopNgay(neo, id, oGhi) {
     const h = DL.hv(id), t = h.thi, cu = nhomCua(h), hang = [...document.querySelectorAll('.lt-bang tr[data-muc]')].map((x) => +x.dataset.muc), ke = hang[hang.indexOf(+id) + 1], gt = t.ngay ? vn(t.ngay) : t.thang ? `${t.thang.slice(5)}/${t.thang.slice(0, 4)}` : '';
     const w = KHUNG.hop(neo, `<div class="cot"><div class="h3">${e(h.ten)}</div>
-      <div class="nhan"><span>Ngày hoặc tháng thi</span>${oNgay('lt-vao', gt, { goiY: '16/01/2027 hoặc 01/2027', ten: 'Ngày hoặc tháng thi' })}</div>${B.nhan('Ghi chú', `<input class="o" id="lt-ghi" value="${e(t.ghiChu)}" autocomplete="off">`)}
+      <div class="nhan"><span>Ngày hoặc tháng thi</span>${oNgay('lt-vao', gt, { goiY: '16/01/27 hoặc 01/2027', ten: 'Ngày hoặc tháng thi' })}</div>${B.nhan('Ghi chú', `<input class="o" id="lt-ghi" value="${e(t.ghiChu)}" autocomplete="off">`)}
       <div class="hang" style="gap:8px">${B.nut('Lưu', { loai: 'chinh', lam: 'luu' })}${ke ? B.nut('Lưu, HV kế', { lam: 'luuKe' }) : ''}<span class="day">${t.tt === 'khong-thi' ? '' : B.nut('Không thi', { loai: 'tron', lam: 'khong' })}</span></div></div>`, { rong: 360, phai: !!oGhi, ten: `Lịch thi của ${h.ten}`, lam: { luu: () => luu(false), luuKe: () => luu(true), khong: () => ghi({ tt: 'khong-thi' }, `${h.ten}: không thi`) } });
     if (!w) return; const o = w.querySelector(oGhi ? '#lt-ghi' : '#lt-vao'); o.focus(); o.select(); enter(w, () => luu(cu === 'chua-chot' && !!ke));
     function ghi(v, chu, sang) { KHUNG.dongHop(); KHUNG.doi(() => DL.lam.lichThi(h.id, v), chu, nhomCua({ ...h, thi: { ...t, ...v } }) === cu ? { tai: `#lt-luu-${h.id}` } : {}); if (sang) document.getElementById(`lt-o-${ke}`)?.click(); }
-    function luu(sang) { const o2 = w.querySelector('#lt-vao'), chu = o2.value.trim(), ghiChu = w.querySelector('#lt-ghi').value.trim(), d = chu ? docNgay(chu) : { ngay: null, thang: null }; if (!d) return loi(o2);
+    function luu(sang) { const o2 = w.querySelector('#lt-vao'), chu = o2.value.trim(), ghiChu = w.querySelector('#lt-ghi').value.trim(), d = chu ? docNgay(chu) : { ngay: null, thang: null }; if (!d) return loi(o2, 'Ghi ngày 16/01/27 hoặc tháng 01/2027');
       if (t.tt === 'khong-thi' && !chu) return ghi({ ghiChu }, '', sang);
       ghi({ ...d, ghiChu, tt: d.ngay ? d.ngay < DL.NAY ? 'cho-kq' : 'da-chot' : 'chua-chot' }, `${h.ten}: ${d.ngay ? `thi ${B.ngay(d.ngay)}, ${DL.tuan(d.ngay)}` : 'chưa chốt ngày'}`, sang); }
   }
@@ -99,7 +102,7 @@
     if (!w) return; const os = [...w.querySelectorAll('[data-ky]')], so = (o) => { const v = Number(o.value.trim().replace(',', '.')); return o.value.trim() && v >= 0 && v <= 9 && v * 2 % 1 === 0 ? v : null; };
     const tong = () => { const v = os.map(so); return v.includes(null) ? null : Math.floor(v.reduce((a, b) => a + b, 0) / 4 * 2 + .5) / 2; };
     w.addEventListener('input', () => { const o = tong(); w.querySelector('.lt-o').textContent = o === null ? '–' : B.so(o); }); enter(w, luu);
-    function luu() { const s = os.find((o) => so(o) === null); if (s) return loi(s); const O = tong(), kq = { O, lan: 1 }; os.forEach((o) => { kq[o.dataset.ky] = so(o); }); KHUNG.dongHop(); KHUNG.doi(() => DL.lam.ghiKqThi(h.id, kq), `${h.ten}: KQ ${B.so(O)}, ${O >= h.target.O ? 'đạt Target' : `thiếu ${B.so(h.target.O - O)}`}`); }
+    function luu() { const s = os.find((o) => so(o) === null); if (s) return loi(s, 'Điểm 0 đến 9'); const O = tong(), kq = { O, lan: 1 }; os.forEach((o) => { kq[o.dataset.ky] = so(o); }); KHUNG.dongHop(); KHUNG.doi(() => DL.lam.ghiKqThi(h.id, kq), `${h.ten}: KQ ${B.so(O)}, ${O >= h.target.O ? 'đạt Target' : `thiếu ${B.so(h.target.O - O)}`}`); }
   }
 
   PA.them({ ma: 'lt', trang: 'lt', ten: 'Lịch thi theo tuần', loi: 'Thi gần nhất trước, điểm mới nhất cạnh Target.', ve, lam: {

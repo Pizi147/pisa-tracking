@@ -25,3 +25,5 @@ tr:hover .lt-gc.mo, .lt-gc.mo:is(:focus-visible, [aria-expanded="true"]) { opaci
 .lt-kq { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-items: end; }
 .lt-kq .o-diem { width: 100%; }
 .lt-o { font-size: 20px; line-height: 32px; font-variant-numeric: tabular-nums; }
+.lt-loi, .nhan > .lt-loi { color: rgb(var(--bad-rgb)); font-size: 13px; line-height: 18px; }
+.ds-c-o .lt-loi { grid-column: 2; white-space: nowrap; }
