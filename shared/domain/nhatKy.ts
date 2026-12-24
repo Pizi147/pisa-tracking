@@ -9,7 +9,7 @@ const NHAN_NHAT_KY: Record<string, string> = {
   'attachment.add': 'Thêm bằng chứng', 'attachment.delete': 'Xoá bằng chứng',
   'attempt.absence_move': 'Dời lịch Test vì vắng', 'attempt.absence_move_undo': 'Huỷ quyết định dời lịch Test', 'attempt.absence_auto_move': 'Hệ thống tự dời do vắng lần 1', 'attempt.cancel': 'Huỷ cả lượt MT',
   'attempt.cancel_appointment': 'Huỷ lịch Test môn', 'attempt.doi_lop_tu_dong': 'Hệ thống chuyển bài sang lớp HV đang học',
-  'attempt.ve_lop_luc_thi': 'Hệ thống trả bài về lớp lúc thi', 'attempt.ve_lop_luc_thi_khoi_phuc': 'Khôi phục lớp của bài (bỏ trả về lớp lúc thi)', 
+  'attempt.ve_lop_luc_thi': 'Hệ thống trả bài về lớp lúc thi', 'attempt.ve_lop_luc_thi_khoi_phuc': 'Khôi phục lớp của bài (bỏ trả về lớp lúc thi)',
   'attempt.tra_lop_cu': 'Hệ thống trả bài nhập nhầm về lớp cũ', 'attempt.tra_lop_cu_hoan_tac': 'Hoàn tác trả bài về lớp cũ', 'attempt.cancel_part': 'Huỷ phần còn lại của lượt',
   'attempt.unschedule': 'Huỷ lịch lượt (bỏ tuần, giữ lượt)',
   'attempt.huy_vang': 'Huỷ kỹ năng (vắng 2 lần)',
