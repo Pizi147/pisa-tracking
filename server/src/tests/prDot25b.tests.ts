@@ -444,6 +444,7 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
 
   /* ------------------------------------------------------------------ b5 · dải Sắp nhận */
   const cdl: any = await import('../classes/daiChuyenLop.ts');
+  const { chiaTheoHan } = await import('../../../shared/domain/viecSeGiao.ts');
   check('D25b-5 · dải Sắp nhận: HV vào hai tuần khác nhau thì mỗi tuần một đoạn, đúng lớp nguồn; ≤ 3 HV thì có tên', () => thu(() => {
     const x = dung(), y = dung('MB D25B-Y'), z = dung('MB D25B-Z'), h2 = hvMoi(x.X), [t1, t2] = [tuanSau(1).ngay, tuanSau(2).ngay];
     chuyen(x.hv, x.X, z.X, t2); chuyen(y.hv, y.X, z.X, t1);
@@ -452,6 +453,13 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
     chuyen(h2, x.X, z.X, t1); chuyen(hvMoi(x.X), x.X, z.X, t2);
     bang(doc(), [[t1, 2, [y.X, x.X], []], [t2, 2, [x.X], []]], '4 HV: chỉ số');
   }));
+
+  /* ------------------------------------------------------------------ b12 · panel chuyển lớp */
+  check('D25b-12 · khối việc tự giao: việc có hai hạn thành hai dòng, mỗi dòng đúng người; cùng hạn thì một dòng', () => {
+    const v = (vai: string, nguoi: string, han: string) => ({ viec: 'Bàn giao', vai, nguoi: [nguoi], han }), ten = (x: any) => x.nguoi.join(), h1 = addDays(T2, 3), h2 = addDays(T2, 6);
+    bang(chiaTheoHan([{ viec: [v('GVCN', 'A', h2), v('', 'GV B', h1)], ai: 'A, GV B', han: h2 }], ten), [{ han: h1, ai: ['GV B'] }, { han: h2, ai: ['A'] }], 'một HV, hai hạn');
+    bang(chiaTheoHan([{ viec: [v('GVCN', 'A', h1)], ai: 'GVCN A', han: h2 }, { viec: [], ai: 'GVCN C', han: h1 }, { viec: [], ai: 'Không tạo', han: null }], ten), [{ han: h1, ai: ['GVCN A', 'GVCN C'] }, { han: null, ai: ['Không tạo'] }], 'nhiều HV');
+  });
 
   /* ------------------------------------------------------------------ b10 · hộp Lưu phân công */
   console.log('\nĐỢT 25b — b10: hộp Lưu phân công đếm như tin nhận lớp, kê đủ lớp');

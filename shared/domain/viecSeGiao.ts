@@ -20,6 +20,15 @@ export function gopViecSeGiao(ds: readonly ViecSeGiao[]): ViecSeGiao[] {
   return [...theo.values()];
 }
 
+/** Đợt 25b b12: khối "việc tự giao" ở panel — mỗi hạn một dòng kèm đúng người. Một HV mà việc có nhiều hạn thì lấy người theo từng việc; một hạn thì giữ `ai`. */
+export function chiaTheoHan(ds: readonly { viec: readonly ViecSeGiao[]; ai: string | null; han: string | null }[], ten: (v: ViecSeGiao) => string): { han: string | null; ai: (string | null)[] }[] {
+  const dong = ds.flatMap(({ viec, ai, han }) => {
+    const cac = [...new Set(viec.map((v) => v.han))];
+    return cac.length > 1 ? cac.map((h) => ({ han: h as string | null, ai: viec.filter((v) => v.han === h).map(ten).join(', ') as string | null })) : [{ han: cac[0] ?? han, ai }];
+  });
+  return [...new Set(dong.map((x) => x.han))].sort((a, b) => (a ?? '9').localeCompare(b ?? '9')).map((h) => ({ han: h, ai: dong.filter((x) => x.han === h).map((x) => x.ai) }));
+}
+
 /** Thứ tự dòng trong hộp: các việc giữ nguyên thứ tự, cùng một việc thì hạn sớm đứng trên. */
 export function xepViecSeGiao(ds: readonly ViecSeGiao[]): ViecSeGiao[] {
   const thu = [...new Set(ds.map((v) => v.viec))];

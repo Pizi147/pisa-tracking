@@ -9,4 +9,6 @@ export const EN_DOT25B = {
   'Chờ nhận': 'To accept',
   /* Dải Sắp nhận ở hồ sơ lớp */
   'bàn giao {a}/{b} đã xác nhận': 'handover {a}/{b} confirmed',
+  /* Panel thông tin lớp, đóng khi phân công chưa lưu */
+  '{viec} chưa lưu — thay đổi sẽ mất.': '{viec} not saved: your changes will be lost.',
 } satisfies Record<string, Dich>;

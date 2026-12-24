@@ -77,12 +77,13 @@ function useTapCoChu(): [boolean, (o: string, co: boolean) => void, () => void] 
 }
 
 /** 6c (bảng kê lỗi 5): form nằm trong CON của `KhungPanel` (không qua `chan`) báo "còn chữ chưa lưu" lên panel gần nhất → ✕ / Esc / nền hỏi một lần. */
-const BaoSuaPanel = createContext<((o: string, co: boolean) => void) | null>(null);
-export function useBaoDangSua(co: boolean) {
-  const bao = useContext(BaoSuaPanel);
+const BaoSuaPanel = createContext<((o: string, co: boolean) => void) | null>(null), BaoChuGo = createContext<((o: string, co: boolean) => void) | null>(null);
+/** `oChon`: form chỉ có ô chọn (Phân công) — không có chữ gõ, hộp hỏi "Bỏ thay đổi?" (Đợt 25b b12). */
+export function useBaoDangSua(co: boolean, oChon = false) {
+  const bao = useContext(BaoSuaPanel), baoGo = useContext(BaoChuGo);
   const o = useId();
-  useEffect(() => { bao?.(o, co); }, [bao, o, co]);
-  useEffect(() => () => bao?.(o, false), [bao, o]);
+  useEffect(() => { bao?.(o, co); baoGo?.(o, co && !oChon); }, [bao, baoGo, o, co, oChon]);
+  useEffect(() => () => { bao?.(o, false); baoGo?.(o, false); }, [bao, baoGo, o]);
 }
 /** Đợt 12 mục 17: form trong panel đã có nháp lưu trên máy chủ — "Bỏ chữ" không xoá nháp đó, hộp hỏi phải nói đúng. */
 const BaoNhapGiu = createContext<((o: string, co: boolean) => void) | null>(null);
@@ -402,7 +403,9 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   useEffect(() => { if (quyChe) ghiQuyCheMo({ chu: quyChe.chu, chiTiet: quyChe.chiTiet }); }, [quyChe?.chu, quyChe?.chiTiet]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* 6c (lỗi 5): form trong con báo qua `useBaoDangSua` — chữ chỉ ở state như `chan.daSua`. */
   const [conSua, baoSua] = useTapCoChu();
+  const [conGo, baoGo] = useTapCoChu();
   const daSua = !!chan?.daSua || !!daSuaRieng || conSua || (!trongKhung && !!nhap?.coChu);
+  const chiOChon = conSua && !conGo && !chan?.daSua && !daSuaRieng && !nhap?.coChu;
   const [conNhapGiu, baoNhapGiu] = useTapCoChu();
   const trai = typeof chan?.trai === 'function' ? chan.trai(daSua) : chan?.trai;
   const [xongViec, setXongViec] = useState(false);
@@ -626,7 +629,7 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         {/* AUDIT-LOI F06: luật cuộn theo loại khung. Nổi: thân cuộn riêng, chặn cuộn xuyên xuống nền. Tại chỗ: cuộn riêng khi bị giới hạn cao (lg),
             hết thì cuộn tiếp trang. Trong cột: cao theo nội dung, không cuộn riêng — `overscroll-contain` trên khung không cuộn được vẫn nuốt
             bánh xe chuột, trỏ vào Case là trang đứng yên. */}
-        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><BaoDuongCha.Provider value={setDuongCha}><BaoMucDau.Provider value={baoMucDau}><MucDauNgoai.Provider value={null}><BaoXongPanel.Provider value={setXongViec}><GacRoiPanel.Provider value={trongCot ? null : dkGac}><KheChan.Provider value={taoKhe ? kheMoi : kheNgoai}><BaoNhapGiu.Provider value={baoNhapGiu}><BaoSuaPanel.Provider value={baoSua}>{children}</BaoSuaPanel.Provider></BaoNhapGiu.Provider></KheChan.Provider></GacRoiPanel.Provider></BaoXongPanel.Provider></MucDauNgoai.Provider></BaoMucDau.Provider></BaoDuongCha.Provider></BocThanPanel.Provider></div>
+        <div id={vungTab?.id} role={vungTab ? 'tabpanel' : undefined} aria-label={vungTab?.nhan} className={`pn-than min-h-0 flex-1 ${trongThe || la720 ? 'px-0' : 'px-4 sm:px-5'} ${trongCot ? 'pb-1' : taiCho ? 'pb-4 overflow-y-auto' : la720 ? 'overflow-y-auto overscroll-contain' : 'pb-4 overflow-y-auto overscroll-contain'}`}>{cvNgoai?.dai && <div className="pt-3">{cvNgoai.dai}</div>}<BocThanPanel.Provider value={null}><BaoDuongCha.Provider value={setDuongCha}><BaoMucDau.Provider value={baoMucDau}><MucDauNgoai.Provider value={null}><BaoXongPanel.Provider value={setXongViec}><GacRoiPanel.Provider value={trongCot ? null : dkGac}><KheChan.Provider value={taoKhe ? kheMoi : kheNgoai}><BaoNhapGiu.Provider value={baoNhapGiu}><BaoSuaPanel.Provider value={baoSua}><BaoChuGo.Provider value={baoGo}>{children}</BaoChuGo.Provider></BaoSuaPanel.Provider></BaoNhapGiu.Provider></KheChan.Provider></GacRoiPanel.Provider></BaoXongPanel.Provider></MucDauNgoai.Provider></BaoMucDau.Provider></BaoDuongCha.Provider></BocThanPanel.Provider></div>
         {chan?.v3 && (
           /* Tại chỗ ở 375 (thẻ trong `main` cuộn): chân dính đáy, sát trên thanh điều hướng dưới — mép dính tính từ đệm `pb-20` (80 px) của `main`,
              thanh dưới cao 57 px + vùng an toàn → lùi 23 px. */
@@ -663,7 +666,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
             </div>
           </footer>
         )}
-        {hoi && <HopBoChu viec={tieuDe} than={nhapGiu || conNhapGiu ? t('{viec}: chữ chưa lưu sẽ mất, nháp đã lưu vẫn còn.', { viec: tieuDe }) : undefined}
+        {hoi && chiOChon && <HopBoChu tieuDe={t('Bỏ thay đổi?')} than={t('{viec} chưa lưu — thay đổi sẽ mất.', { viec: tieuDe })} nut={t('Bỏ thay đổi')} onO={() => { setHoi(null); hoi.o?.(); }} onBo={boChu} />}
+        {hoi && !chiOChon && <HopBoChu viec={tieuDe} than={nhapGiu || conNhapGiu ? t('{viec}: chữ chưa lưu sẽ mất, nháp đã lưu vẫn còn.', { viec: tieuDe }) : undefined}
           nut={hoi.nut} onO={() => { setHoi(null); hoi.o?.(); }} onBo={boChu} />}
     </>
   );
