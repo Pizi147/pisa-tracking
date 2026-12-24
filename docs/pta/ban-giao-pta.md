@@ -38,7 +38,7 @@ Không đụng nhóm "PISA LMS - Phong" và phiên "Lập kế hoạch gói T3".
 
 ## Đang chờ chủ SP
 
-0. (24/12 tối) Hai PR nháp #3430 (SOS so MT trước), #3431 (hạn BPXL): PTA thử xong thì đưa duyệt. N434 đã chốt cách B, chờ N430 và N427 vào main rồi mới giao.
+0. (24/12 tối) #3431 (hạn BPXL) đã vào main; #3430 (SOS so MT trước) chủ SP đã duyệt gộp, check lại đạt thì gộp. N434 chủ SP cho chạy 24/12 18:57, đang làm trên cloud.
 
 1. (Xong) Đợt 17 đã duyệt và gộp.
 2. (Xong) Ba câu Đợt 14: duyệt theo khuyến nghị (N388).
