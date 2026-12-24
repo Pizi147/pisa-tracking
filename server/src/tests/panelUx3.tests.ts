@@ -399,6 +399,13 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
     assert(!/NUT_LS = '[^']*underline/.test(lop) && /\[data-kieu=ls\] \.hs-yt-vp:is\(:hover, \[aria-expanded=true\]\) \{ text-decoration: none/.test(docSach('web/src/index.css')), 'cột Vi phạm của Lịch sử không gạch dưới');
   });
 
+  check('N415 · Công việc: mã lớp chữ thường màu phụ, tên HV đậm; HV của tôi: dòng lớp nền nhạt, tên HV thụt vào', () => {
+    const css = docSach('web/src/index.css'), hv = docSach('web/src/modules/congViec/HvCuaToi.tsx');
+    assert(/\n\s*\.cvA-lop \{ font-size: 13px; font-weight: 400;[^}]*color: var\(--text-dim\)/.test(css) && /\n\s*\.cvA-ten \{[^}]*font-weight: 700/.test(css), 'mã lớp 400, tên HV 700');
+    assert(/:is\(\.cvA-con, \.cvA-xong\) \.cvA-ten \{ font-weight: 600; \}/.test(css), 'tên trong nhóm xổ ra 600');
+    assert(/font-normal !text-\[color:var\(--text-dim\)\][^>]*>\{g\.ma\}/.test(hv) && /<li className=\{`\$\{LUOI_CON\}[^`]*pl-3/.test(hv), 'HV của tôi: mã lớp nhạt, tên HV thụt 12 px');
+  });
+
   check('UX3 (5) · SkillBoard: hạn ghi kết quả chỉ từ actionDue (followupDue là ngày dự kiến kết thúc, không phải hạn — F11)', () => {
     /* PR-VAI-b (Task 6): `nextStepOf` chuyển thành hàm thuần `viecTiepHang` (shared). DON-MA: `SkillBoard()` (bảng 4 cột) đã xoá, không còn nơi gọi để soi. */
     const src = docSach('shared/domain/hoSoHocVien.ts');

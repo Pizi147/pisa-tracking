@@ -2904,7 +2904,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-sub > ul:first-child > li:first-child > .cvA-sub > .cvA-v { border-top: 0; }
   .cvA-v:hover { background-image: linear-gradient(var(--phu-re), var(--phu-re)); }
   .cvA-v:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }
-  .cvA-lop { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; letter-spacing: .01em; color: var(--text-dim); }
+  /* N415 (chủ SP 24/12, mẫu "Chữ nhạt"): mã lớp chữ thường màu phụ, tên HV đậm. */
+  .cvA-lop { font-size: 13px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; letter-spacing: .01em; color: var(--text-dim); }
   .cvA-ai { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); white-space: nowrap; }
   .cvA-ten > span:not(.cvA-dx-dau) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   /* Đợt 25 c10: ô HV ghi tên việc → đủ chữ. */
@@ -2917,7 +2918,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-ma { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 500; color: var(--text-faint); }   /* N307: ≤ 3 mã lớp thiếu sau "Thiếu n lớp" */
   .cvA-ai > .cvA-ten ~ :not(.cvA-ma) { flex: none; }   /* mọi bề ngang: tên cắt "…", nhãn S / RP / nháp còn đủ */
   .cvA-dx-dau { flex: none; color: var(--ok); }
-  .cvA-ten { display: inline-flex; align-items: center; gap: 4px; min-width: 0; appearance: none; border: 0; background: transparent; padding: 0; margin: 0; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
+  .cvA-ten { display: inline-flex; align-items: center; gap: 4px; min-width: 0; appearance: none; border: 0; background: transparent; padding: 0; margin: 0; font: inherit; font-weight: 700; color: inherit; text-align: left; cursor: pointer; }
+  :is(.cvA-con, .cvA-xong) .cvA-ten { font-weight: 600; }
   .cvA-ten:focus-visible { outline: none; }
   a.cvA-ten, .cvA-ai a { text-decoration: none; }
   .cvA-ai a:hover { color: var(--accent); text-decoration: underline; }
