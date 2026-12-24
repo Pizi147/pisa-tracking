@@ -77,7 +77,7 @@ Danh sách thao tác từng màn theo vai (mốc "trước" cho bước 5) có t
 | C7 | Thêm học viên, Tạo nhiều lớp, Xếp nhiều MT | Phủ kín cả màn, không thấy trang phía sau; Tạo một lớp lại là panel | 3 hộp cao cả màn | G5 | hỏi ở v60 | 4.3, 4.5 |
 | C8 | Chi tiết Mock Test, lượt Test | Ô điểm cao 34 viền bàn phím riêng; chọn đợt là ô chọn mặc định của trình duyệt | 26 ô | N136 giữ ô điểm riêng | màn | 4.5 |
 | C15 | Test, lịch tuần | Ba vạch trái 3 px: đầu nhóm Quá hạn chấm, lớp đang mở, bảng điểm của lớp đó | 3 chỗ | E ⑨: dòng đang mở là nền và viền | màn | 4.5 |
-| C16 | Test, lịch tuần | Ô chưa có điểm để trống; hồ sơ lớp ghi "–" | cả bảng | một nghĩa một cách ghi; đề nghị "–" | màn | 4.5 |
+| C16 | Test, lịch tuần | Ô chưa có điểm để trống; hồ sơ lớp ghi "–" | cả bảng | một nghĩa một cách ghi; đề nghị "–" (**chủ SP 24/12 đổi: ô lưới điểm để trống**, N410) | màn | 4.5 |
 | C9 | Test, lịch tuần | Hộp chọn tuần có hàng nút "Tuần này, Tuần trước, 2 tuần trước" | 1 thành phần, dùng cả ở Tutor | K7 chỉ cấm hàng nút cho ô ngày; tuần thì chưa nói | hỏi ở v60 | 4.1 |
 | C10 | Kế hoạch Test | Ký hiệu kỹ năng nhỏ 21 px bo 4, đổi khi rê không rõ | 125 chỗ | A4 | màn | 4.5 |
 | C11 | Hồ sơ cá nhân | Chọn kỹ năng cao 26,3, không đổi khi rê | 7 chỗ | A1, A4 | màn | 4.6 |
