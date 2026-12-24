@@ -16,7 +16,7 @@ import { useKhoaGiay } from '../../ui/khoaGiay.ts';
 import { CHU_TOI_THIEU, TRAN_CHU_DAI, bacDu, duongHoSoHocVien, hanDuyetNgay, kindCuaBac, ngay as ngayHien, ngayNgan, ngayTheoGioVN, nhanLoaiXuLy, quyCheThuHoi } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { duongYThucHv, lamMoiYThuc, type BuocTuyen, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
-import { DongViPham, DsViPham } from './DongViPham.tsx';
+import { DongViPham, DsViPham, nhanVp } from './DongViPham.tsx';
 import { GopViPham } from './GopViPham.tsx';
 import { useKhoiPhucLan } from './khoiPhucLan.ts';
 import { BaoDoiViec, OChu, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
@@ -141,7 +141,7 @@ export function XuLyDaXong({ studentId: emId, lan, vpIds = [], lop, dau: dauTai,
       <DauMuc chu={t('Vi phạm')} so={vp.length} phai={themKhac && <button type="button" className={nutMuc} onClick={() => setThuHet(true)}>{t('Thêm vi phạm')}</button>} />
       {vp.length === 0 ? <p className="m-0 text-[13px] text-dim">{t('Vi phạm đã bị xoá — lần xử lý vẫn giữ, bậc không lùi.')}</p> : (
         <DsViPham>{vp.map((v) => (
-          <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} tienTo={dich(v.categoryLabel)} nguoi={v.reportedByName} nhan={v.chiNhac ? t('Nhắc nhở') : undefined}
+          <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} tienTo={dich(v.categoryLabel)} nguoi={v.reportedByName} nhan={nhanVp(v)}
             nut={suaVp && vp.length > 1 && (v.chiNhac || soThat > 1) ? <button type="button" className={nutMuc} disabled={busy} aria-label={t('Bỏ khỏi lần xử lý: {ten}', { ten: v.ten })} onClick={() => void boVp(v)}>{t('Bỏ')}</button>
               : suaVp ? <span aria-hidden="true" /> : undefined /* K9: giữ cột nút để "Người ghi" thẳng với bảng Vi phạm mới */} />
         ))}</DsViPham>

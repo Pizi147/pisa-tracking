@@ -7,7 +7,7 @@ import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { DsLichSu } from '../../ui/LichSuThayDoi.tsx';
 import { CHU_TOI_THIEU, VIOLATION_CATEGORY_LABEL, chuTron, hanTraLai, mucHan, nhanLichSuViPham, ngayNgan, type ViolationCategory } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { DongViPham, DsViPham } from './DongViPham.tsx';
+import { DongViPham, DsViPham, NhanQuaCu } from './DongViPham.tsx';
 import { DauQuaHan, GioHan, LOP_MUC_HAN, NhanChoGv } from '../../ui/Nhan.tsx';
 import { lucVn } from '../congViec/gioVn.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -37,7 +37,7 @@ export type TraLaiView = {
   lanXuLy: { id: number; nhan: string; soViPham: number } | null;
   coTheRut: boolean; hoanTacDuoc: boolean; coTheLam: boolean; coTheXoa: boolean; coTheThuHoi: boolean;
 };
-export type ViPhamBaoPh = { id: number; ngay: string; ten: string; moTa: string; skill: string | null; /** N82 */ skills?: string[]; /** PR-2b: mã nhóm (`violations.category`; N82: nhiều nhóm cách dấu phẩy). */ nhom?: string | null; nguoiGhi?: string | null; ghiLuc?: string | null; daSua?: boolean; /** N313 ①: số tệp (không có = chưa biết, vẫn hỏi `/attachments` khi mở). */ soTep?: number };
+export type ViPhamBaoPh = { id: number; ngay: string; ten: string; moTa: string; skill: string | null; /** N82 */ skills?: string[]; /** PR-2b: mã nhóm (`violations.category`; N82: nhiều nhóm cách dấu phẩy). */ nhom?: string | null; nguoiGhi?: string | null; ghiLuc?: string | null; daSua?: boolean; /** N313 ①: số tệp (không có = chưa biết, vẫn hỏi `/attachments` khi mở). */ soTep?: number; /** N451 */ quaCu?: true };
 
 /** Sau mọi thao tác trả lại: danh sách việc + hồ sơ HV + tab Ý thức + chuông đọc lại. */
 const KHOA_TRA_LAI = ['/my-work', '/tong-quan', '/students', '/y-thuc', '/classes', '/violations', '/notifications', '/giao-viec'];
@@ -251,7 +251,7 @@ function DongVp({ x, mo, cho, hn, traLaiDuoc, dangNhap, onBam, onNhap, onTraLai 
   const the = cho ? <TheChoGv chu={cho.nhan} /> : x.daSua ? t('đã sửa') : undefined;
   return (
     <DongViPham v={x} ngay={ngayHan(x.ngay)} gioGhi={x.ghiLuc ? lucVn(x.ghiLuc) : undefined} tienTo={x.nhom?.split(',').map((c) => dich(VIOLATION_CATEGORY_LABEL[c as ViolationCategory] ?? c)).join(' · ')}
-      nguoi={x.nguoiGhi} nhan={the} nut={nut} dangMo={mo} onMo={onBam} chiTiet={<ChiTietVp x={x} cho={cho} hn={hn} />}>
+      nguoi={x.nguoiGhi} nhan={x.quaCu ? <><NhanQuaCu /> {the}</> : the} nut={nut} dangMo={mo} onMo={onBam} chiTiet={<ChiTietVp x={x} cho={cho} hn={hn} />}>
       {dangNhap && <KhoiTraLai khoa={String(x.id)} veAi={x.nguoiGhi ?? null} hn={hn} onHuy={() => onNhap(false)} onGui={onTraLai} />}
     </DongViPham>
   );

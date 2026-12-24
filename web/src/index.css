@@ -4057,6 +4057,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .vp-ten > svg { display: inline-block; margin-left: 7px; margin-right: -15px; vertical-align: middle;   /* N313 ⑥: 7 px + 8 px mũi tên nằm trong đệm phải — không rơi một mình xuống dòng */ color: rgb(var(--text-faint-rgb)); }
   .vp-nhan { font-size: 13px; color: rgb(var(--text-dim-rgb)); }
   .vp-moi { display: inline-block; padding: 0 7px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font-size: 12px; line-height: 18px; font-weight: 600; }
+  .vp-cu { display: inline-block; padding: 0 7px; border: 1px solid rgb(var(--soon-line-rgb)); border-radius: 4px; background: rgb(var(--soon-bg-rgb)); color: rgb(var(--soon-rgb)); font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; }
   .vp-duoi { margin-top: 2px; font-size: 13px; line-height: 18px; color: rgb(var(--text-dim-rgb)); }
   .vp-dong.nhat :is(.vp-ngay, .vp-nguoi, .vp-ten), .vp-dong.bo :is(.vp-ngay, .vp-nguoi, .vp-ten) { color: rgb(var(--text-faint-rgb)); }
   .vp-dong:is(.nhat, .bo) .vp-ten { font-weight: 500; }

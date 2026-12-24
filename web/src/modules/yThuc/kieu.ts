@@ -15,7 +15,7 @@ export type ViPhamV4 = {
   /** PR-LUI-a1: `ten` = Vi phạm (dòng chính), `moTa` = Mô tả (có thể rỗng). */
   ten: string; moTa: string; description: string; /** Nhắc nhở (không tính bậc). */ chiNhac?: boolean;
   trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; quaHanNgay: number | null; lyDoQuaHan: 'xu-ly' | 'xem' | null;
-  ghiNhanLuc: string | null; ghiNhanBoiName: string | null;
+  ghiNhanLuc: string | null; ghiNhanBoiName: string | null; /** N451: nhãn "Quá cũ". */ quaCu?: true;
   /** LG-12 / GD-19: người ghi yêu cầu GVCN xử lý · GVCN "Không xử lý" (null = chưa / đã Hoàn tác). Máy chủ cũ không trả → undefined. */
   yeuCauXuLy?: boolean; khongXuLy?: { luc: string; lyDo: string; boiName: string | null } | null;
   /** Lưu trữ (26/11): vi phạm Dừng (trước lần quay lại học) — không đếm "Trong 2 tuần", khớp `soBatBuoc` máy chủ. */

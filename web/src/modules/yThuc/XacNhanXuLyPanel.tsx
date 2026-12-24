@@ -20,7 +20,7 @@ import { MuiTenGap } from './NhanViPham.tsx';
 import { DUONG_LAM_MOI_Y_THUC, duongYThucHv, lamMoiYThucTheo, type VaoLan, type ViPhamV4, type XuLyView, type YThucHocVien } from './kieu.ts';
 import { HopLanDangDo } from './HopLanDangDo.tsx';
 import { tichSan } from './chonLan.ts';
-import { DongViPham, DsViPham, NhomViPham } from './DongViPham.tsx';
+import { DongViPham, DsViPham, NhanQuaCu, NhomViPham } from './DongViPham.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { KhoiTuyen } from './KhoiTuyen.tsx';
 import type { BuocTuyen, Tuyen } from './kieu.ts';
@@ -59,7 +59,7 @@ const laCho = (v: ViPhamV4) => laChoXuLy({ t: v.trangThai, dung: v.dung });   //
  * PR-F (N289 F5): ghi nhận + nhắc nhở còn ở "Vi phạm đang chờ" (cờ `dangCho` máy chủ) — tích sẵn cùng cụm chờ quyết. Nhắc nhở không nằm trong `viPham`
  * (ngoài luật) nên lấy từ dòng thời gian; ngoài lộ trình đang học thì máy chủ không nhận → bỏ.
  */
-type VpDong = Pick<ViPhamV4, 'id' | 'ten' | 'moTa' | 'skill' | 'skills' | 'occurredOn' | 'reportedByName' | 'categoryLabel' | 'yeuCauXuLy' | 'khongXuLy' | 'ghiNhanBoiName' | 'dung'> & { chiNhac?: boolean };
+type VpDong = Pick<ViPhamV4, 'id' | 'ten' | 'moTa' | 'skill' | 'skills' | 'occurredOn' | 'reportedByName' | 'categoryLabel' | 'yeuCauXuLy' | 'khongXuLy' | 'ghiNhanBoiName' | 'dung' | 'quaCu'> & { chiNhac?: boolean };
 const ghiNhac = (d: YThucHocVien): VpDong[] => d.dongThoiGian.flatMap((x) => (x.loai !== 'vi-pham' || !x.dangCho || x.trangThai !== 'da_ghi_nhan' || x.trongChuoi === false ? []
   : [d.viPham.find((v) => v.id === x.id) ?? { id: x.id, ten: x.viPham, moTa: x.moTa, skill: x.skill, skills: x.skills ?? [], occurredOn: x.ngay, reportedByName: x.nguoiGhi, categoryLabel: x.nhom, ghiNhanBoiName: null, chiNhac: true }]));
 /** N386: lần còn dở đang chờ gì — theo việc còn lại, như nhãn nhóm "đang chờ" của hồ sơ (`nhanLanCho`). */
@@ -549,7 +549,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     const tl = traCua.get(v.id);
     /* mockup v35 `dongVp`: bỏ tích → đi đâu (N246: Đã ghi nhận ngay) · đã trả lại · bắt buộc (RC03 (b): không lặp tên người ghi). Lịch sử: Đã ghi nhận · người / Không xử lý. */
     /* N302 ①: loại trạng thái đứng trước loại vi phạm, "Vừa ghi" sau tên, câu dài xuống dưới tên. */
-    const nhan = xl && vuaGhi && tickThem?.includes(v.id) ? <span className="vp-moi">{t('Vừa ghi')}</span> : null;
+    const nhan = xl && vuaGhi && tickThem?.includes(v.id) ? <span className="vp-moi">{t('Vừa ghi')}</span> : v.quaCu ? <NhanQuaCu /> : null;
     const loaiTt = ls ? (xl ? null : v.dung ? t('Đã dừng (Lưu trữ)') : v.khongXuLy ? t('Không xử lý') : t('Đã ghi nhận')) : gn ? (v.chiNhac ? t('Nhắc nhở') : t('Đã ghi nhận')) : null;
     const nhom = dich(v.categoryLabel);
     const cau = ls ? (xl ? (trong ? nhanNho(t('đưa lại vào lần này'), 'ok') : null) : !v.dung && !v.khongXuLy && v.ghiNhanBoiName && v.ghiNhanBoiName !== v.reportedByName ? t('Đã ghi nhận · {ten}', { ten: v.ghiNhanBoiName }) : null)
@@ -563,7 +563,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     const ten = tl?.nguoiGhi ?? v.reportedByName;
     /* N313 ①: nhóm Chờ xử lý — dòng có lời GV mở sẵn (`moSan`); Đã ghi nhận / lịch sử không. */
     return (
-      <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} bo={xl && !trong} nhat={gn} nguoi={v.reportedByName} moSan={!ls && !gn && !!v.moTa?.trim()}
+      <DongViPham key={v.id} v={v} ngay={ngayNgan(v.occurredOn)} bo={xl && !trong && !ls} nhat={gn} nguoi={v.reportedByName} moSan={!ls && !gn && !!v.moTa?.trim()}
         truoc={xl ? <label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px] accent-[color:var(--accent)]" checked={trong} disabled={!trong && du} onChange={() => doi(v.id)}
           aria-label={t('Đưa vào xử lý: {ten} {ngay}', { ten: v.ten, ngay: ngayNgan(v.occurredOn) })} /></label> : undefined}
         tienTo={loaiTt ? [loaiTt, nhom !== v.ten && nhom].filter(Boolean).join(' · ') : nhom} nhan={nhan} nut={nut} duoi={cau}>
