@@ -8,6 +8,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 export async function runPrDot28b1Tests(t: YThucTestKit) {
   await quetMotLuot(t);
   await hoanThanhGop(t);
+  await congViecMotLuot(t);
 }
 
 async function quetMotLuot(t: YThucTestKit) {
@@ -318,5 +319,52 @@ async function hoanThanhGop(t: YThucTestKit) {
       });
       assert(!r.sai.length && ma.join() === '400,200,200', `${ma} ${[id, ...cung]}\n      ${r.sai.join('\n      ')}`);
     });
+  } finally { k.dong(); }
+}
+
+/** Việc 5a: Công việc, Đã hoàn thành, Học viên theo vai, việc của một lớp khi bộ nhớ máy chủ còn trống. "Cũ" = mở thẳng tệp: `docTruoc` không gửi gì, mỗi câu đọc tại chỗ. */
+async function congViecMotLuot(t: YThucTestKit) {
+  const { checkAsync, assert, conn } = t as any;
+  const { createSession } = await import('../auth.ts');
+  const { nhoTienTrinh, cungKhuon }: any = await import('../platform/nhoCau.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  console.log('\nĐỢT 28b · Việc 5a · Bốn đường Công việc đọc theo lô (N437)');
+  const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const vai = (k: string) => createSession(mot("SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id WHERE r.key = ? AND ur.status = 'active' AND u.status = 'active' ORDER BY ur.user_id LIMIT 1", k).id);
+  const V: Record<string, string> = { QL: vai('manager'), QT: vai('system_admin'), GV: vai('teacher'), TVV: vai('consultant'), CX: vai('cx'), Admin: vai('office_admin'),
+    GVCN: createSession(mot('SELECT user_id AS id FROM teacher_assignments WHERE is_core = 1 GROUP BY user_id ORDER BY COUNT(*) DESC, user_id LIMIT 1').id) };
+  const lop = mot("SELECT id FROM classes WHERE code = 'MB FT 101'").id as number;
+  /** Trần lượt mạng lúc bộ nhớ trống = đo + 2. */
+  const DUONG: Record<string, [string, Record<string, number>][]> = {
+    '5a-1 · Công việc': [
+      ['/my-work', { QL: 19, QT: 12, GV: 21, GVCN: 16, TVV: 7, CX: 6, Admin: 6 }],
+      ['/my-work?nguoi=tat-ca', { QL: 19, QT: 20, CX: 17, Admin: 5 }],
+      ['/my-work?nguoi=tat-ca&cuaToi=0', { QL: 24, QT: 24, CX: 19, Admin: 5 }],
+    ],
+    '5a-2 · Đã hoàn thành và Lưu trữ': [
+      ['/my-work/da-xong', { QL: 13, QT: 14, GV: 13, GVCN: 13, TVV: 10, CX: 13, Admin: 10 }],
+      ['/my-work/da-xong?nguoi=tat-ca', { QL: 16, QT: 17, CX: 16 }],
+      ['/my-work/da-xong?nguoi=gv', { QL: 17, QT: 17 }],
+      ['/my-work/da-xong?cu=1', { QL: 12, GVCN: 12, TVV: 10 }],
+      ['/my-work/da-xong?q=ng', { GVCN: 14 }],
+    ],
+    '5a-3 · Học viên theo vai': [['/hoc-vien-lop/theo-vai', { TVV: 13, CX: 13 }], ['/hoc-vien-lop/theo-vai?theoTrang=1', { TVV: 14, CX: 14 }]],
+    '5a-4 · Việc của một lớp': [[`/classes/${lop}/viec-theo-em`, { QL: 18, QT: 18, GV: 15, GVCN: 15, CX: 7 }], [`/classes/${lop}/viec-theo-em?chi=toi`, { QL: 18, GVCN: 15, CX: 7 }]],
+  };
+  const k = await moKhungGhiGop(t, 'dot28b1-5a');
+  const thang = { ...k.moi, c: k.moi.tep };
+  const lanh = async (b: Ban, ai: string, url: string) => { nhoTienTrinh.clear(); cungKhuon.clear(); xoaNho(); return k.goi(b, { ai, method: 'GET', url }); };
+  try {
+    for (const [ten, ds] of Object.entries(DUONG)) {
+      await checkAsync(`${ten}: từng vai thấy y như đọc từng câu, số lượt mạng không quá trần`, async () => {
+        const sai: string[] = [];
+        for (const [url, tran] of ds) for (const [v, n] of Object.entries(tran)) {
+          const moi = await lanh(k.moi, V[v], url), cu = await lanh(thang, V[v], url);
+          if (moi.ma !== 200 || cu.ma !== 200 || moi.than !== cu.than) sai.push(`${v} ${url}: ${moi.ma} | ${cu.ma}, nội dung ${moi.than === cu.than ? 'giống' : 'khác'}`);
+          if (moi.luot > n) sai.push(`${v} ${url}: ${moi.luot} lượt / ${moi.cau.length} câu, trần ${n}${process.env.VET ? `\n${k.vet(moi)}` : ''}`);
+        }
+        assert(!sai.length, sai.join('\n      '));
+      });
+    }
   } finally { k.dong(); }
 }

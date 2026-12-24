@@ -97,7 +97,7 @@ function canDecide(p: Principal, attempt: any): boolean {
  * PR-DUYET (K5-28): nhớ THEO REQUEST (`nho`), không còn biến sống suốt tiến trình — trên Netlify nhiều tiến trình chạy song song,
  * sổ của tiến trình này không biết tiến trình kia vừa ghi. `nho` chỉ nhớ trong GET và tự xoá khi request ghi bất cứ gì.
  */
-function indexOfPending(): Map<string, MoveRequest> {
+export function indexOfPending(): Map<string, MoveRequest> {
   /* TOC-PUT: request ghi (lưu điểm) nhớ tới câu ghi chạm hai bảng nguồn — trước hỏi lại ở MỖI ô của hàng lưới / sổ nghĩa vụ. */
   return nhoTheoBang(['skill_move_requests', 'report_periods'], 'de-nghi-doi', () => {
     const rows = db()
