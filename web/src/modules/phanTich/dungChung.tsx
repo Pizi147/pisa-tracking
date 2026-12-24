@@ -132,13 +132,14 @@ export function DaiChiSo({ ds, cot, ba375 = false }: { ds: ChiSo[]; /** Số c�
  * GD-12a (⑨ B5 / B6 / Y2, R9.2 — thay `title` rê chuột): ⓘ mở DẢI ngay dưới đầu thẻ (đẩy bảng xuống, không che cột), có ✕; Esc / ✕ / bấm ⓘ lần nữa đóng;
  * vùng chạm 44 ở 375.
  */
-export function DauThe({ ten, dem, phu, phai, cachTinh }: { ten: ReactNode; dem?: ReactNode; phu?: ReactNode; phai?: ReactNode; cachTinh?: ReactNode }) {
+export function DauThe({ ten, doan, dem, phu, phai, cachTinh }: { ten: ReactNode; /** N426: ô đoạn đổi cách xếp, ngay sau tên. */ doan?: ReactNode; dem?: ReactNode; phu?: ReactNode; phai?: ReactNode; cachTinh?: ReactNode }) {
   const [mo, setMo] = useState(false);
   const id = useId();
   return (
     <>
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b px-4 py-3 max-sm:px-3" style={{ borderColor: 'var(--line)' }}>
       <h2 className="m-0 text-[14px] font-bold text-[color:var(--text)]">{ten}</h2>
+      {doan}
       {dem != null && (
         <span className="inline-flex h-[22px] items-center whitespace-nowrap rounded border px-[7px] text-xs font-semibold tabular-nums text-[color:var(--text)]"
           style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)' }}>{dem}</span>

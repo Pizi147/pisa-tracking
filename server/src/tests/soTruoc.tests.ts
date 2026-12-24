@@ -3,7 +3,7 @@
  * Dữ liệu thử dựng trong giao dịch rồi ROLLBACK (`thu`), phần so toàn bảng chạy trên bộ demo.
  */
 export async function runSoTruocTests(t: { check: any; checkAsync: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string }) {
-  const { check, assert, conn, P, TODAY, addDays } = t;
+  const { check, checkAsync, assert, conn, P, TODAY, addDays } = t;
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { tongHop, oTongHop, luotTrongKhoang, phanLoaiCacLuot } = await import('../phanTich/tongHop.ts');
   const { bangXuatTongHop, cotHienDaLuu, cotTongHopFor, soVoiLuotTruoc } = await import('../../../shared/domain/phanTich.ts');
@@ -228,5 +228,21 @@ export async function runSoTruocTests(t: { check: any; checkAsync: any; assert: 
         assert(CAM.test(JSON.stringify(mo({ theo: 'cn', khoa: 'tong', cot }))), 'Quản trị vẫn thấy điểm');
       }
     });
+  });
+
+  await checkAsync('ST-10 · ô "Xem theo": link cũ `theo=dot` vẫn mở đúng cách xếp, cả lớp thường; tham số lạ về Tuần; màn vẫn ghi `theo` như trước', async () => {
+    const { createApp } = await import('../app.ts');
+    const may = createApp().listen(0);
+    try {
+      const goc = `http://127.0.0.1:${(may.address() as any).port}/api`;
+      const vao = await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: P.admin.userId }) });
+      const cookie = (vao.headers.get('set-cookie') ?? '').split(';')[0];
+      for (const ct of ['ft', 'thuong']) for (const [theo, mong] of [['dot', 'dot'], ['lop', 'lop'], ['cn', 'cn'], ['tuan', 'tuan'], ['la-gi', 'tuan']]) {
+        const kq: any = await (await fetch(`${goc}/phan-tich/tong-hop?ct=${ct}&theo=${theo}`, { headers: { cookie } })).json();
+        bang([kq.theo, kq.hang.length > 0 && kq.hang.every((h: any) => h.khoa.startsWith(`${mong}:`))], [mong, true], `${ct} theo=${theo}`);
+      }
+    } finally { may.close(); }
+    const web = (await import('node:fs')).readFileSync(`${process.cwd()}/web/src/modules/phanTich/TongHopTestSos.tsx`, 'utf8');
+    assert(web.includes("next.delete('theo'); else next.set('theo', v)") && web.includes('aria-pressed={theo === k}') && !web.includes('OChon'), 'ô đoạn phải dùng đúng tham số `theo` cũ, không còn ô thả xuống');
   });
 }
