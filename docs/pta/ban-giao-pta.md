@@ -57,6 +57,8 @@ Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; hồ 
 
 ## Trước lần deploy tới (không nhắc chủ SP)
 
+**25/12 01:15:** chủ SP đang chuẩn bị deploy, đợi 28b (N447). Tệp sao lưu `pisa-pisatracking-261218-pizi147-2026-12-25-0104.sqlite`. PTA đã thử trên bản chép với main `ec511f6d5`: migrate lần một đạt, lần hai không đổi, `nap-so` đạt, đóng Hải Dương đạt (đã xác nhận xoá, N448). MT FIX đang xem trước lịch MT trên tệp này. Thứ tự trên `mig.sqlite`: migrate hai lần → sửa lịch MT hai chi nhánh → đóng Hải Dương → `nap-so` → `khoi-phuc` sang database mới → `chep-kho-tep` → biến Netlify → deploy.
+
 Danh sách migrate ở `trang-thai.md` dòng 5. Đợt 14 thêm `prDot14`; lệnh sửa lịch MT chạy sau migrate, chép bản để dành trước; Đợt 15 cần `MAIL_USER`, `MAIL_APP_PASSWORD` do chủ SP đặt; `npm install` ở thư mục chính (thiếu `nodemailer`); công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`. Lệnh lịch MT Monbay + Uông Bí: diễn tập lại trên main mới, nêu lại danh sách Hải Dương và hỏi một lần (N330 ④).
 
 ## Mẹo
