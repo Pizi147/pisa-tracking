@@ -2754,7 +2754,9 @@ export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
   /* Sửa Case: trần = số đo cao nhất, phần lớn là đọc lại cả Case để trả lời. Đổi kỹ năng còn chốt người lúc xong của cả chi nhánh (`chotTruocDoiNguoi`). */
   suaCase: { 'sửa': 20, 'không đổi': 16, 'đổi kỹ năng': 33, 'xác nhận Case': 24 },
   /* Kết quả PA: Thay còn thêm PA mới (`recordIntervention`, trả lời cả Case một lần nữa); lần cuối còn ghi Mini Test và khép Case. */
-  ketQuaPa: { 'giữ nguyên': 21, 'Tutor': 17, 'Thay': 29, 'Kết thúc': 16, 'lần cuối': 23 } };
+  ketQuaPa: { 'giữ nguyên': 21, 'Tutor': 17, 'Thay': 29, 'Kết thúc': 16, 'lần cuối': 23 },
+  /* Việc 2g: trần = số đo cao nhất. Trạng thái HV gồm đóng / trả Case, chốt hạn Ý thức, việc Tạo kèm; chuyển lớp gộp từ Đợt 21. Vi phạm nhiều HV chưa gộp (mã ở `yThuc/`). */
+  conLai: { trangThai: { 'Tạm dừng': 36, 'không đổi': 3, 'Quay lại': 39, 'Kết thúc': 53 }, banGiaoMon: { 'ghi': 9 }, viecTay: { 'cập nhật': 19 }, chuyenLop: { 'tuần sau': 59, 'ngay': 94 } } };
 
 /**
  * Đợt 24d lỗi 6: trần LƯỢT MẠNG lần mở đầu trang Học viên & Lớp (`GET /hoc-vien-lop`) qua Turso giả, vai cao nhất, dùng ở prDot20c DC-3.

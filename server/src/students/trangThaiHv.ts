@@ -6,14 +6,14 @@
  *    lộ trình đã đóng (tạm dừng sau thi) / em kết thúc có KQ thi thật → panel Lộ trình mới; em kết thúc giữa khoá → đường Học lại sẵn có.
  */
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { db, theoLo, tx } from '../db.ts';
+import { db, docKhiMo, docTruocGhi, ghiGop, theoLo, tx } from '../db.ts';
 import { boChuongKetThuc, docTaoViec, gomKetThucHoc, seGiaoTuyenLe, tuyenLe, tuyenLeHv } from '../worklist/tuyenLe.ts';
 import { LOI_TUAN_BAT_DAU, PERMISSIONS, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, cungThangTarget, duongHoSoHocVien, luuMon, routeGoiYLoTrinhMoi, targetLenFt, tenRoute, tuanHopLe, tuanLich, type MonVao, type ViecSeGiao, type MucTieuLenh } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, loi, nowIso } from '../util.ts';
 import { can, loadPrincipal, nhomXuLy, quyenTamXuLy, quyenTrangThai, require_, type Principal } from '../permissions.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
-import { apThiMonQuayLai, hocLai, loTrinhDoKetThuc, setStudentStatus, transferStudent } from './students.ts';
+import { apThiMonQuayLai, docChoTrangThai, hocLai, loTrinhDoKetThuc, setStudentStatus, transferStudent } from './students.ts';
 import { LOI_LENH_HEAD, huyLenh, khoaLenhNguoiKhac, khoiPhucLenh, quyenLenh, thiHanhLenhKhiQuayLai } from '../classes/lenhChuyen.ts';
 import { danhSachLopDich, docTenKhac, lopDichHopLe } from '../classes/luatLoTrinh.ts';
 import { docTarget } from '../fasttrack/cycles.ts';
@@ -131,6 +131,8 @@ function dungGiuaChung(studentId: number): { lop: number; ten: string; tvv: numb
   return r && !r.da_thi && r.ls !== 'finished' ? { lop: r.lop, ten: r.ten, tvv: r.tvv ?? null } : null;
 }
 
+const trangThaiCua = (id: number): string | undefined => (db().prepare('SELECT status FROM students WHERE id = ?').get(id) as any)?.status;
+
 /** PR-09: em đã ở trạng thái đích trước khi bấm — một em (`doiTrangThai`) và hàng loạt (`khongDoi`) cùng câu. */
 export const KHONG_DOI = 'Đã ở trạng thái này từ trước — không đổi gì.';
 
@@ -146,12 +148,15 @@ export function thongBaoTrangThai(s: { status: string; archived_at: string | nul
  * POST /students/:id/status — như `setStudentStatus`. Tạm dừng / Kết thúc học khi em có quyết định chuyển lớp chờ: RKC (B) — huỷ quyết định cùng giao dịch.
  * Hộp đã nêu dòng "Huỷ quyết định…" thì gửi `huyLenh: true` (không hỏi lại); đường khác → hỏi một câu. Người không huỷ được quyết định → câu chỉ đường.
  */
-export function doiTrangThai(p: Principal, studentId: number, b: { status: 'active' | 'inactive' | 'finished'; date?: string; reason?: string; endKind?: any; huyLenh?: boolean; taoViec?: unknown }) {
+/** Đợt 28a (N437): cả lần đổi đi giao dịch gộp (`ghiGop`, db.ts); luật và câu ghi ở hàm dưới. */
+export const doiTrangThai = (...a: Parameters<typeof doiTrangThaiGoc>): ReturnType<typeof doiTrangThaiGoc> => ghiGop(() => doiTrangThaiGoc(...a));
+function doiTrangThaiGoc(p: Principal, studentId: number, b: { status: 'active' | 'inactive' | 'finished'; date?: string; reason?: string; endKind?: any; huyLenh?: boolean; taoViec?: unknown }) {
+  docTruocGhi([() => trangThaiCua(studentId), ...docChoTrangThai(studentId), ...(b.status === 'finished' ? [() => lenhChoCua(studentId), () => dungGiuaChung(studentId)] : [])]);
   /* K11-02: ngoài phạm vi → 403 TRƯỚC câu chặn quyết định (không lộ); cùng cổng hộp xem trước. Người đổi được (`quyenTrangThai`) không hỏi thêm. */
   if (!quyenTrangThai(p, studentId)) require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
   /* PR-09 (B4-02): em ĐÃ ở trạng thái đích (người khác vừa làm · Thử lại) → không ghi, không chuông, `khongDoi` để web không mời Hoàn tác (sẽ đảo việc người khác).
      `setStudentStatus` vẫn chạy để kiểm quyền + ngày như mọi lần lưu (cùng trạng thái → trả em, không ghi). */
-  if ((db().prepare('SELECT status FROM students WHERE id = ?').get(studentId) as any)?.status === b.status) {
+  if (trangThaiCua(studentId) === b.status) {
     return { ...(setStudentStatus(p, studentId, b.status, b.date ?? demoToday(), b.reason) as any), khongDoi: true, thongBao: KHONG_DOI };
   }
   const l = b.status === 'finished' ? lenhChoCua(studentId) : null;   // N273 c1: Tạm dừng giữ quyết định chuyển lớp (lúc quay lại học mới thi hành)
@@ -160,6 +165,7 @@ export function doiTrangThai(p: Principal, studentId: number, b: { status: 'acti
   if (l && !b.huyLenh) canXacNhan('HV đang có quyết định chuyển lớp chờ {x} — huỷ quyết định rồi lưu?', { x: tuanLich(l.tuan_bat_dau, demoToday()) }, 'Huỷ quyết định và lưu');
   /* N177: Kết thúc học giữa chừng + tích "Tạo việc" → việc chính "Kết thúc học" + TVV báo PH · BPXL gỡ lịch MT; họ không nhận thêm chuông Kết thúc học. */
   const dung = b.status === 'finished' && docTaoViec('dung_hoc', b.taoViec) ? dungGiuaChung(studentId) : null;
+  docKhiMo([() => quyenTrangThai(p, studentId), ...docChoTrangThai(studentId)]);
   return gomKetThucHoc(p.userId, () => tx(() => {
     if (l) huyLenh(p, l.id, LY_DO_HUY_THEO_TRANG_THAI);
     const s = setStudentStatus(p, studentId, b.status, b.date ?? demoToday(), b.reason, b.endKind ?? null) as any;

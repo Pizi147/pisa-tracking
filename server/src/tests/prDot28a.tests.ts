@@ -62,6 +62,7 @@ async function luuGop(t: YThucTestKit) {
     await xacNhanPa();
     await suaCaseLe();
     await luuKetQua();
+    await conLai();
   } finally { k.dong(); }
 
   /** 2a · tự lưu Báo cáo PH (mỗi 1,5 giây khi GV gõ). */
@@ -371,6 +372,107 @@ async function luuGop(t: YThucTestKit) {
     await checkAsync('GB-15 · Kết quả PA: mất kết nối ở từng câu ghi → báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
       const r = await k.matLuong(ghi(BT[1], { decision: 'ask_manager', decisionNote: 'Nhờ Head xem giúp hướng tiếp theo' }));
       assert(!r.sai.length && r.hong >= 2, `${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
+    });
+  }
+  /** 2g · Trạng thái HV, chuyển lớp, bàn giao môn, vi phạm nhiều HV, việc giao tay. */
+  async function conLai() {
+    const HV = (lop: number) => (k.moi.tep.prepare("SELECT s.id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active' ORDER BY s.id").all(lop) as { id: number }[]).map((x) => x.id);
+    const LOP = (dk: string) => (k.moi.tep.prepare(`SELECT c.id, COUNT(*) AS n FROM classes c JOIN enrollments e ON e.class_id = c.id AND e.status = 'active' WHERE c.branch_id = ? AND c.status = 'active' AND ${dk}
+      AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.lop_nguon_id = c.id AND l.trang_thai = 'cho') GROUP BY c.id HAVING n >= 5 ORDER BY n DESC, c.id`).all(head.cn) as { id: number }[]).map((x) => x.id);
+    const FT = LOP('c.is_fast_track = 1')[0], TH = LOP("c.is_fast_track = 0 AND c.programme_code = 'FOU'");
+    const LENH = k.moi.tep.prepare(`SELECT l.id, l.student_id AS hv, l.lop_nguon_id AS lop, l.huong FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_nguon_id WHERE l.trang_thai = 'cho' AND c.branch_id = ? ORDER BY l.id`)
+      .all(head.cn) as { id: number; hv: number; lop: number; huong: string }[];
+    const gui = (method: string, url: string, body: object, ai = HEAD, dongY?: string[]): Goi => ({ ai, method, url, body, dongY });
+    const doi = (hv: number, status: string, them: object = {}, ai = HEAD) => gui('POST', `/students/${hv}/status`, { status, date: homNay, reason: 'Gia đình có việc bận', ...them }, ai);
+    /** Chạy các lần lưu của một phép kiểm: 200 thì đo lượt theo tên, còn lại ghi vào `khac`. */
+    const soLuu = async (nhom: keyof typeof TRAN_LUOT_GHI.conLai, viec: (luu: (ten: string, g: Goi) => Promise<TraGhi>, chan: (ma: number, g: Goi) => Promise<unknown>) => Promise<unknown>) => {
+      const ds: { ten: string; a: TraGhi; b: TraGhi }[] = [], khac: string[] = [];
+      const r = await k.chayDoi(async (lam) => viec(
+        async (ten, g) => { const [a, b] = await lam(g); if (a.ma === 200) ds.push({ ten, a, b }); else khac.push(`${ten} ${g.url} ${a.ma} ${a.than.slice(0, 200)}`); return a; },
+        async (ma, g) => { const [a] = await lam(g); if (a.ma !== ma) khac.push(`chờ ${ma}: ${g.url} ${a.ma} ${a.than.slice(0, 200)}`); }));
+      const tran = TRAN_LUOT_GHI.conLai[nhom] as Record<string, number>;
+      const sai = [...khac, ...r.sai, ...[...new Set(ds.map((d) => d.ten))].flatMap((t) => doTran(ds.filter((d) => d.ten === t), tran[t] ?? 0, `${nhom} · ${t}`))];
+      assert(!sai.length, sai.join('\n      '));
+    };
+
+    await checkAsync('GB-16 · Trạng thái HV: Tạm dừng, Quay lại học, Kết thúc học, kèm Tạo việc, huỷ quyết định chuyển lớp, không đổi, bị chặn → như `GHI_GOP=0`, đúng trần', async () => {
+      const ft = HV(FT), th = HV(TH[0]), coLenh = LENH.at(-1)!.hv;
+      await soLuu('trangThai', async (luu, chan) => {
+        for (const x of [ft[0], th[0]]) {
+          await luu('Tạm dừng', doi(x, 'inactive'));
+          await luu('không đổi', doi(x, 'inactive'));
+          await luu('Quay lại', doi(x, 'active'));
+        }
+        await luu('Tạm dừng', doi(ft[1], 'inactive', { taoViec: true }));
+        await luu('Kết thúc', doi(ft[2], 'finished'));
+        await luu('Kết thúc', doi(th[1], 'finished', { taoViec: true }));
+        await luu('Kết thúc', doi(coLenh, 'finished', { huyLenh: true }));
+        await chan(400, doi(ft[3], 'inactive', { date: '2099-01-01' }));
+        await chan(403, doi(ft[3], 'finished', {}, GV.find((g) => !GV.some((y) => y.id === g.id && y.lop === FT))?.phien ?? 'x'));
+      });
+    });
+
+    await checkAsync('GB-17 · Bàn giao môn: GV đúng môn, Head viết hộ, sửa câu, phiếu đã chụp, bị chặn → như `GHI_GOP=0`, đúng trần', async () => {
+      const l = LENH.filter((x) => x.huong === 'len_lop'), ghi = (id: number, mon: string, noiDung: string, ai = HEAD) => gui('PUT', `/lenh-chuyen/${id}/ban-giao-mon`, { mon, noiDung }, ai);
+      const xong = (k.moi.tep.prepare("SELECT l.id FROM lenh_chuyen_lop l JOIN classes c ON c.id = l.lop_nguon_id WHERE l.tu_dien IS NOT NULL AND c.branch_id = ? ORDER BY l.id LIMIT 1").get(head.cn) as any).id as number;
+      const gv = GV.find((g) => g.lop === l[0].lop && g.mon)!;
+      await soLuu('banGiaoMon', async (luu, chan) => {
+        await luu('ghi', ghi(l[0].id, gv.mon!, 'Theo kịp lớp, còn chậm ở phần cuối', gv.phien));
+        await luu('ghi', ghi(l[0].id, gv.mon!, 'Theo kịp lớp', gv.phien));
+        await luu('ghi', ghi(l[1].id, 'speaking', 'Nói được câu dài'));
+        await luu('ghi', ghi(xong, 'listening', 'Nghe tốt hơn đầu khoá'));
+        await chan(400, ghi(l[0].id, 'listening', ''));
+        await chan(400, ghi(l[0].id, 'mon-la', 'x'));
+        await chan(404, ghi(999999, 'listening', 'x'));
+      });
+    });
+
+    await checkAsync('GB-18 · Việc giao tay: xong, mở lại, Hoàn tác, việc con cuối xong, bị chặn → như `GHI_GOP=0`, đúng trần', async () => {
+      const nguoi = GV[0], tao = async (them: object) => { const [a, b] = [await k.goi(k.moi, gui('POST', '/mgmt-tasks', { title: 'Chuẩn bị phòng thi', assigneeUserId: nguoi.id, branchId: head.cn, due: homNay, ...them })), await k.goi(k.cu, gui('POST', '/mgmt-tasks', { title: 'Chuẩn bị phòng thi', assigneeUserId: nguoi.id, branchId: head.cn, due: homNay, ...them }))];
+        assert(a.ma === 200 && b.ma === 200, `tạo việc: ${a.ma} ${a.than.slice(0, 200)}`); return JSON.parse(a.than).id as number; };
+      const cha = await tao({}), con = await tao({ parentTaskId: cha }), cap = (id: number, progress: string, them: object = {}, ai = nguoi.phien) => gui('POST', `/mgmt-tasks/${id}/update`, { progress, ...them }, ai);
+      await soLuu('viecTay', async (luu, chan) => {
+        const p0 = JSON.parse((await k.goi(k.moi, { ai: HEAD, method: 'GET', url: `/mgmt-tasks/${con}` })).than).updatedAt ?? null;
+        await luu('cập nhật', cap(con, 'doing', { note: 'Đã đặt phòng' }));
+        await chan(409, cap(con, 'done', { phienBan: `${p0}x` }));
+        await luu('cập nhật', cap(con, 'done'));
+        await luu('cập nhật', cap(con, 'doing', { nhanh: true }));
+        await luu('cập nhật', cap(con, 'done', { nhanh: true }));
+        await luu('cập nhật', cap(cha, 'doing', {}, HEAD));
+        await chan(400, cap(con, 'paused'));
+        await chan(403, cap(con, 'done', {}, GV.find((g) => g.id !== nguoi.id)!.phien));
+      });
+    });
+
+    await checkAsync('GB-19 · Chuyển lớp một HV: từ tuần sau, sửa quyết định, ngay hôm nay → như `GHI_GOP=0`, đúng trần', async () => {
+      const x = HV(TH[1]), den = TH[0], sau = (n: number) => { const d = new Date(`${homNay}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7) + 7 * n); return d.toISOString().slice(0, 10); };
+      const chuyen = (hv: number, tuan: string, them: object = {}) => gui('POST', `/students/${hv}/transfer`, { toClassId: den, tuan, lyDo: 'Đổi giờ học', ...them });
+      await soLuu('chuyenLop', async (luu, chan) => {
+        await luu('tuần sau', chuyen(x[0], sau(0)));
+        await luu('tuần sau', chuyen(x[0], sau(1), { luuDe: true }));
+        await luu('ngay', chuyen(x[1], homNay));
+        await chan(400, chuyen(x[2], sau(0), { toClassId: TH[1] }));
+      });
+    });
+
+    await checkAsync('GB-20 · nhóm 2g: người khác vừa sửa trước `BEGIN` → việc giao tay 409, giữ bản của người trước', async () => {
+      const t0 = k.moi.tep.prepare("SELECT id FROM tasks WHERE title = 'Chuẩn bị phòng thi' AND parent_task_id IS NULL ORDER BY id DESC LIMIT 1").get() as { id: number }, moc = '2030-01-01T00:00:00.000Z';
+      let ma: number[] = [];
+      const g = gui('POST', `/mgmt-tasks/${t0.id}/update`, { progress: 'done' });
+      for (const b of [k.moi, k.cu]) b.tep.prepare("UPDATE tasks SET progress = 'doing', completed_at = NULL WHERE id = ?").run(t0.id);
+      const chen = await k.chenTruocBegin('UPDATE tasks SET updated_at = ? WHERE id = ?', [moc, t0.id], async () => { ma = [(await k.goi(k.moi, g)).ma, (await k.goi(k.cu, g)).ma]; });
+      const con = [k.moi, k.cu].map((b) => b.tep.prepare('SELECT updated_at AS u, progress AS p FROM tasks WHERE id = ?').get(t0.id) as any);
+      assert(chen.join() === '1,1' && ma.join() === '409,409' && con.every((c) => c.u === moc && c.p !== 'done'), `${chen} · ${ma} · ${JSON.stringify(con)}`);
+    });
+
+    await checkAsync('GB-21 · nhóm 2g: mất kết nối ở từng câu ghi → báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
+      const sai: string[] = [];
+      for (const [ten, g] of [['trạng thái', doi(HV(FT)[5], 'inactive')], ['bàn giao môn', gui('PUT', `/lenh-chuyen/${LENH.filter((x) => x.huong === 'len_lop')[2].id}/ban-giao-mon`, { mon: 'speaking', noiDung: 'Nói trôi hơn' })],
+        ['việc giao tay', gui('POST', `/mgmt-tasks/${(k.moi.tep.prepare("SELECT id FROM tasks WHERE title = 'Chuẩn bị phòng thi' AND parent_task_id IS NOT NULL ORDER BY id DESC LIMIT 1").get() as any).id}/update`, { progress: 'doing' })]] as [string, Goi][]) {
+        const r = await k.matLuong(g);
+        if (r.sai.length || r.hong < 2) sai.push(`${ten}: ${r.hong} lần hỏng · ${r.sai.join(' · ')}`);
+      }
+      assert(!sai.length, sai.join('\n      '));
     });
   }
 }

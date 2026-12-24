@@ -1,6 +1,6 @@
 import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { boMonBanGiaoCt, boMonCt } from '../normal/regular.ts';
-import { DS_JSON, db, theoLo, theoLoJson, tx } from '../db.ts';
+import { DS_JSON, db, docKhiMo, docTruocGhi, ghiGop, theoLo, theoLoJson, tx } from '../db.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { baoSuaXong, docViec, thuSuaXong } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
@@ -10,7 +10,7 @@ import {
 import { addDays, badRequest, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { GV_CON_DAY_SQL, bangLop, boVaiBpxl, boVaiCx, can, chiXemCaCn, phanCongDaNap, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
-import { addJourney, notify, notifyLo, writeAudit } from '../platform/audit.ts';
+import { addJourney, ghiNhatKy, notify, notifyLo, writeAudit } from '../platform/audit.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import type { DiemHv, PhieuBanGiaoDto, PhieuEm, PhieuMon, TuDien } from '../../../shared/domain/index.ts';
 import { standingFor, standingLine, type Standing } from '../students/standing.ts';
@@ -472,7 +472,9 @@ function chuaBanGiaoCua(l: { id: number; lop_nguon_id: number; lop_dich_id: numb
 }
 
 /** Một dòng môn (UPSERT). GVBM đúng môn ghi; GVCN (hoặc Quản lý khi thay được) điền thay → `dien_thay`. OV-7a / OV-13h: sau xác nhận vẫn sửa được, cả sau ngày chuyển lớp (chủ SP 15/10). */
-export function ghiMon(p: Principal, lenhId: number, mon: string, noiDung: string): void {
+export const ghiMon = (...a: Parameters<typeof ghiMonGoc>): void => ghiGop(() => ghiMonGoc(...a));   // Đợt 28a (N437): giao dịch gộp (db.ts)
+function ghiMonGoc(p: Principal, lenhId: number, mon: string, noiDung: string): void {
+  docTruocGhi([() => docLenhPhieu(lenhId), () => { const x = docLenhPhieu(lenhId); quyenBanGiao(p, x, mon, { ct: x.ct }); }]);
   const l = docLenhPhieu(lenhId);
   const q = quyenBanGiao(p, l, mon, { ct: l.ct });
   const qlSua = !!l.xac_nhan_luc && coTheRaLenh(boVaiCx(p), l.lop_nguon_id);
@@ -486,23 +488,26 @@ export function ghiMon(p: Principal, lenhId: number, mon: string, noiDung: strin
   const text = String(noiDung ?? '').trim();
   if (!text) throw badRequest('Viết một câu bàn giao.');
   if (text.length > TRAN_CHU_DAI) throw badRequest('Câu bàn giao tối đa 10 000 ký tự.');   // N138
+  const docCu = () => db().prepare('SELECT noi_dung FROM ban_giao_mon WHERE lenh_id = ? AND mon = ?').get(lenhId, mon) as any;
+  const docTuDien = () => (db().prepare('SELECT tu_dien FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as any).tu_dien as string | null;
+  docKhiMo([docCu, docTuDien, () => docTuDien() && chuaBanGiaoCua(l)]);
   tx(() => {
     /* Rà #2280 P1-A: người được giao (không vai) đã làm → giữ quyền sửa lại / Hoàn tác. */
     if (q.quaGiaoMon) ghiNguoiLam(p, 'ban_giao_mon', `${l.lop_nguon_id}:${mon}`);
     else if (q.quaGiaoGvcn) ghiNguoiLam(p, 'ban_giao', l.lop_nguon_id);
-    const cu = db().prepare('SELECT noi_dung FROM ban_giao_mon WHERE lenh_id = ? AND mon = ?').get(lenhId, mon) as any;
+    const cu = docCu();
     db().prepare(
       `INSERT INTO ban_giao_mon (lenh_id, mon, noi_dung, nguoi_ghi, dien_thay, ghi_luc) VALUES (?,?,?,?,?,?)
        ON CONFLICT (lenh_id, mon) DO UPDATE SET noi_dung = excluded.noi_dung, nguoi_ghi = excluded.nguoi_ghi, dien_thay = excluded.dien_thay, ghi_luc = excluded.ghi_luc,
          lam_lai = 0`,
     ).run(lenhId, mon, text, p.userId, q.gvbmDungMon ? 0 : 1, mocNghiepVu());   // ngày nghiệp vụ (bản demo: ngày demo + giờ thật)
-    const tuDien = (db().prepare('SELECT tu_dien FROM lenh_chuyen_lop WHERE id = ?').get(lenhId) as any).tu_dien as string | null;   // đọc trong tx: không đè bản chụp mới hơn
+    const tuDien = docTuDien();   // đọc trong tx: không đè bản chụp mới hơn
     if (tuDien) {
       /* Phiếu đã chụp: "GVBM chưa bàn giao" đếm lại — phần tự điền giữ bản chụp. */
       const chup = JSON.parse(tuDien);
       db().prepare('UPDATE lenh_chuyen_lop SET tu_dien = ?, sua_luc = ? WHERE id = ?').run(JSON.stringify({ ...chup, gvbmChuaBanGiao: chuaBanGiaoCua(l) }), mocNghiepVu(), lenhId);
     }
-    writeAudit({ actorUserId: p.userId, action: 'ban_giao.ghi_mon', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
+    ghiNhatKy({ actorUserId: p.userId, action: 'ban_giao.ghi_mon', entityType: 'student', entityId: l.student_id, entityLabel: l.full_name,
       before: cu ? { lenhId, mon, noiDung: cu.noi_dung } : undefined, after: { lenhId, mon, noiDung: text, dienThay: !q.gvbmDungMon } });
     if (!cu) dongBoViecChinh({ lenh: [lenhId], boi: p.userId });   // N204 H3: Bàn giao môn là bước của khung chuyển lớp — môn cuối ghi xong → khung tự xong
   });
