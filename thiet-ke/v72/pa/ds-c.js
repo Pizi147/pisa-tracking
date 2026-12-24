@@ -37,7 +37,7 @@
   }
   const O_NHOM = { mai: 'goi', cho: 'goi', lai: 'goi', thi: 'thi', 'kq-thi': 'thi', 'sos-ph': 'goi', 'bao-ph': 'goi', hen: 'goi', 'lau-ph': 'goi', thieu: 'goi', 'bao-lai': 'gvb', 'nhac-gv': 'gvb', 'tra-loi': 'ph', 'chon-buoc': 'case', pa: 'case', case: 'case', 'ban-giao': 'case', 'xu-ly': 'vp' };
   const TEN = { goi: 'Gọi hôm nay', thi: 'Sắp thi', gvb: 'GV vừa báo', ph: 'PH chờ trả lời', case: 'Case, PA', vp: 'Vi phạm', diem: 'Còn điểm trống' };
-  const TOM = { mai: 'mai thi', 'sos-ph': 'SOS chưa báo PH', 'bao-ph': 'vi phạm chưa báo PH', hen: 'đến hẹn gọi lại', 'lau-ph': `quá ${CAN_GOI} ngày chưa gọi`, thieu: 'thiếu thông tin', thi: 'thi trong 7 ngày', 'kq-thi': 'chờ KQ', 'bao-lai': 'chờ báo lại PH', 'nhac-gv': 'GVCN chưa trả lời', 'tra-loi': 'TVV đang chờ', 'chon-buoc': 'chưa chọn bước', pa: 'PA quá hạn', case: 'chưa có Case', 'ban-giao': 'HV mới vào', 'xu-ly': 'chưa xử lý' };
+  const TOM = { mai: 'mai thi', lai: 'gọi lại hôm nay', 'sos-ph': 'SOS chưa báo PH', 'bao-ph': 'vi phạm chưa báo PH', hen: 'đến hẹn gọi lại', 'lau-ph': `quá ${CAN_GOI} ngày chưa gọi`, thieu: 'thiếu thông tin', thi: 'thi trong 7 ngày', 'kq-thi': 'chờ KQ', 'bao-lai': 'chờ báo lại PH', 'nhac-gv': 'GVCN chưa trả lời', 'tra-loi': 'TVV đang chờ', 'chon-buoc': 'chưa chọn bước', pa: 'PA quá hạn', case: 'chưa có Case', 'ban-giao': 'HV mới vào', 'xu-ly': 'chưa xử lý' };
 
   /* GV: lớp dạy hôm nay lên trước, trong lớp vẫn nặng trước */
   const gioNay = (l) => { const [t, g] = l.lich.split(', '), d = new Date(DL.NAY).getUTCDay(); return t.includes(d ? String(d + 1) : 'CN') ? g : ''; };
@@ -50,7 +50,7 @@
       const g = {}; for (const h of hs) { const r = lyDo(h, tt); if (!r.length) continue; const m = O_NHOM[r[0].ma]; (g[m] ||= []).push({ id: String(h.id), hv: h, r }); }
       for (const m of tt.vai === 'tvv' ? ['goi', 'thi', 'gvb'] : ['ph', 'case', 'vp']) {
         const ds = (g[m] || []).sort((a, b) => uu(a.r[0]) - uu(b.r[0]) || (a.r[0].ma === 'thi' ? ngThi(a.hv) - ngThi(b.hv) : DL.sos(b.hv).muc - DL.sos(a.hv).muc || b.r.length - a.r.length)); if (!ds.length) continue;
-        const r0 = ds[0].r[0].ma, lam = ds.filter((x) => x.r[0].ma !== 'cho').length, dem = (k) => ds.filter((x) => x.r.some((y) => y.ma === k) && (k !== 'thi' || ngThi(x.hv) <= 7)).length, n = dem(r0), so = r0 === 'mai' ? dem('sos-ph') : 0; if (!lam) continue;
+        const r0 = ds[0].r[0].ma, lam = ds.filter((x) => x.r[0].ma !== 'cho').length, dem = (k) => ds.filter((x) => x.r[0].ma !== 'cho' && x.r.some((y) => y.ma === k) && (k !== 'thi' || ngThi(x.hv) <= 7)).length, n = dem(r0), so = r0 === 'mai' ? dem('sos-ph') : 0; if (!lam) continue;
         them(m, TEN[m], 'hv', tt.vai === 'tvv' ? ds : theoLop(ds), so ? `${n} mai thi, ${so} SOS chưa báo` : n === lam ? TOM[r0] : n ? `${n} ${TOM[r0]}` : '', ds[0].r[0].muc === 'gap'); ra.at(-1).so = lam;
       }
       if (tt.vai !== 'tvv') { const o = {}; for (const h of DL.hvs) for (const x of DL.viecCua(h)) if (x.ma === 'nhap-diem' && (x.ai === t || tt.vai === 'gv' && DL.lop(h.lop).gvcn === t)) (o[`${h.lop}|${x.luot}`] ||= []).push(x); const ds = Object.entries(o).map(([id, o2]) => ({ id, o: o2 })), n = ds.reduce((a, x) => a + x.o.length, 0); if (n) { them('diem', TEN.diem, 'diem', ds, `${ds.length} lớp`, false); ra.at(-1).so = n; } }
