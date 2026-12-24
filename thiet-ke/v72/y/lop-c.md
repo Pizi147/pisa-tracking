@@ -60,7 +60,7 @@ Không nhanh hơn: 5a, 6a, 6b, 7b, 13. Luồng 14 thêm một bấm vì bấm t�
 ## Đổi luật (gắn nhãn trên màn)
 
 - **L1** Nay mỗi việc báo PH ghi kết quả riêng → một lần trao đổi đóng hết điều đã tích là đã nói. Vì TVV gọi một cuộc nói cả ba chuyện. Gồm cả báo kết quả bài kiểm lớp thường; điều bỏ tích thì việc còn; "Hẹn gọi lại", "Không nghe máy" không đóng việc nào.
-- **L2** Nay muốn nhắc thì mở từng việc rồi gõ @ trong Bình luận → nút "Nhắc" ở hàng (Leader, TVV) gửi chuông, ghi lịch sử HV; giống DL1 của Danh sách HV. Cột Đang chờ không phải đổi luật, chỉ là cách hiện: nay bảng lớp không cho biết bên kia đang chờ gì, phải mở Ý thức hoặc hồ sơ từng HV; quyền xem giữ nguyên (ghi chú TVV vẫn ẩn, N412).
+- **L2** Nay muốn nhắc thì mở từng việc rồi gõ @ trong Bình luận → nút "Nhắc" ở hàng (Leader, TVV) gửi chuông, ghi lịch sử HV, có "Bỏ"; nhắc ở trang nào thì mọi trang thấy "Đã nhắc"; giống DL1 của Danh sách HV. Cột Đang chờ không phải đổi luật, chỉ là cách hiện: nay bảng lớp không cho biết bên kia đang chờ gì, phải mở Ý thức hoặc hồ sơ từng HV; quyền xem giữ nguyên (ghi chú TVV vẫn ẩn, N412).
 
 ## Để chủ SP quyết
 

@@ -143,6 +143,8 @@
 .lc-2o { display: grid !important; grid-template-columns: minmax(0, 1fr) 130px; gap: 12px !important; justify-items: stretch !important; } .lc-hop > div.nhan { justify-items: stretch !important; } .lc-hop .nhan[hidden] { display: none !important; }
 .lc-dai:not(:has(.k-hop)) { display: none; } .lc-dai > td { padding: 0 0 12px !important; background: var(--accent-soft); white-space: normal; } .lc-dai .k-hop { position: static; width: auto; max-height: none; overflow: visible; border: 0; border-radius: 0; box-shadow: none; background: none; padding: 4px 16px 0 30px; }
 .lc-dai .lc-hop { display: grid; grid-template-columns: 150px 200px minmax(0, 1fr) auto; gap: 8px 16px; align-items: end; } .lc-dai .h3 { grid-column: 1 / -1; } .lc-dai .lc-hopc { position: static; margin: 0; padding: 0; background: none; } .lc-dai .nhan { align-self: start; }
+.lc-dn { display: inline-flex; align-items: baseline; gap: 8px; padding-right: 8px; white-space: nowrap; }
+.lc-dn > * { font-size: 14px; line-height: 24px; margin: 0; padding: 0; }
 @media (min-width: 1361px) { .k-cx th.h-cho { padding-left: 18px; } }
 .lc-b tr.roi > td { opacity: .55; } .lc-b tr.roi > td.o-cho, .lc-b tr.roi:hover > td, .lc-b tr.roi:focus-within > td { opacity: 1; } .lc-b tr:has(td [aria-expanded=true]) > td { background: var(--accent-soft); }
 .lc-cl .dong { display: grid; grid-template-columns: 17px minmax(0, 1fr) minmax(0, 1.2fr) 124px; } .lc-cl .dong > :last-child { text-align: right; }
