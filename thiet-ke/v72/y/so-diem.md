@@ -40,7 +40,16 @@ Lỗi còn mở: không bản nào còn P0. Hồ sơ Lớp A, B, C không còn P
 | GV bộ môn | – | – | – | 7·8·8·6·6 | chỉ thử bản ghép |
 | CX xếp lịch | – | – | – | 8·9·6·9·9 (ghep-2) | chỉ thử bản ghép |
 
-Cột "Chọn" chỉ so A với B; C do người khác thử riêng. C đã sửa đúng hai P0 và sáu P1 của bản 1, bốn P1 mới của Lead TVV phiên C báo đã sửa, tôi chưa bấm lại.
+**Xếp hạng khi cùng một người mở cả bốn bản** (`ghep-3`):
+
+| Vai | Nhất | Nhì | Ba | Tư |
+|---|---|---|---|---|
+| Head | Ghép | B | A | C |
+| TVV | C | Ghép | A | B |
+| GVCN | A | Ghép | C | B |
+| Lead TVV | Ghép | C | A | B |
+
+Cột "Chọn" chỉ so A với B; C do người khác thử riêng. C đã sửa đúng hai P0 và sáu P1 của bản 1, hai trong bốn P1 của Lead TVV. Còn một: danh sách theo người chỉ có việc lệch nhịp, sót hai em mai thi. A và B còn một: nhắc giờ thi thì việc báo SOS cũng mất.
 
 ## Phân công GV (Head)
 | Cách 1 | Cách 2 | Chọn |
@@ -50,39 +59,39 @@ Cột "Chọn" chỉ so A với B; C do người khác thử riêng. C đã sử
 Gán hai chỗ trống: 5 và 3 lần bấm. Đổi GV từ tuần sau: 6 và 9.
 
 ## Số lần bấm
-Hiện nay: đếm từ mã, đường ngắn nhất, cách đếm ghi ở `nhap-vai-hien-trang.md`. A do máy tự đi; B do phiên làm bản B tự đếm. C do người thử đi thật nên có thể dư vài lần; dấu * là chưa đếm lại theo cách chung.
+Hiện nay: đếm từ mã, đường ngắn nhất, cách đếm ghi ở `nhap-vai-hien-trang.md`. A do máy tự đi; B do phiên làm bản B tự đếm. C và Ghép do người thử đi thật nên có thể dư vài lần, Ghép phần lớn đo ở `ghep-1`; dấu * là chưa đếm lại theo cách chung.
 
 | Luồng | Hiện nay | A | B | C | Ghép |
 |---|---|---|---|---|---|
-| 1 Ba HV cần trước | 1, chỉ xếp SOS | 0 | 0 | 0–1 | |
-| 2 Kỹ năng kéo lớp xuống | 2 | 1 | 1 | 1 | |
-| 3 SOS 2 tới HV kế | 15 (có Case: 9) | 4 | 2 | 5* | |
-| 4 Bốn ô điểm trống | 6 | 1 | 1 | 1–2 | |
-| 5a / 5b Ghi / xử lý vi phạm | 5 / 3 | 4 / 2 | 3 / 2 | 5* cả hai | |
-| 6a / 6b Tiến độ lớp / một HV | 2 / 4 | 2 / 3 | 3 cả hai | 5* cả hai | |
-| 7a / 7b Báo cáo PH ba HV / đặt nhanh | 8 / 2 | 5 / 2 | 2–3 mỗi HV | ~8* một HV | |
-| 8 TVV ghi trao đổi, 3 HV | 9 | 4 | 1–2 mỗi HV | 11* cho 8 HV | |
-| 9 Hỏi, trả lời, đọc | 4 + 3 + 1–2 | 3 + 3 + 1 | 3 + 2 + 1 | 7* | |
-| 10 Lệch nhịp, nhắc ba chỗ | 12, phải tự tìm | 2 | 4 | 4 | |
-| 11 Chuyển ba HV, hoàn tác | 10 | 9 | 6 | 7 | |
-| 12 Cuối khoá | 8 cho ba HV, 5 cả nhóm | 6 cho ba HV, 4 cả nhóm | 3 cả lớp | 4 cả lớp | |
-| 13 Lớp đã kết thúc | 2 | 2 | 0 | 0 | |
-| 14 Hồ sơ HV rồi quay lại | 2 | 3 | 2 | 4 | |
+| 1 Ba HV cần trước | 1, chỉ xếp SOS | 0 | 0 | 0–1 | 0–2* |
+| 2 Kỹ năng kéo lớp xuống | 2 | 1 | 1 | 1 | 2* |
+| 3 SOS 2 tới HV kế | 15 (có Case: 9) | 4 | 2 | 5* | 7* (trước khi gộp khung) |
+| 4 Bốn ô điểm trống | 6 | 1 | 1 | 1–2 | 1* |
+| 5a / 5b Ghi / xử lý vi phạm | 5 / 3 | 4 / 2 | 3 / 2 | 5* cả hai | 3* / 5* |
+| 6a / 6b Tiến độ lớp / một HV | 2 / 4 | 2 / 3 | 3 cả hai | 5* cả hai | 4–5* |
+| 7a / 7b Báo cáo PH ba HV / đặt nhanh | 8 / 2 | 5 / 2 | 2–3 mỗi HV | ~8* một HV | 13* cả bài |
+| 8 TVV ghi trao đổi, 3 HV | 9 | 4 | 1–2 mỗi HV | 11* cho 8 HV | 9* cho 4 PH |
+| 9 Hỏi, trả lời, đọc | 4 + 3 + 1–2 | 3 + 3 + 1 | 3 + 2 + 1 | 7* | 7* |
+| 10 Lệch nhịp, nhắc ba chỗ | 12, phải tự tìm | 2 | 4 | 4 | 5* |
+| 11 Chuyển ba HV, hoàn tác | 10 | 9 | 6 | 7 | 7* |
+| 12 Cuối khoá | 8 cho ba HV, 5 cả nhóm | 6 cho ba HV, 4 cả nhóm | 3 cả lớp | 4 cả lớp | 3* cả lớp |
+| 13 Lớp đã kết thúc | 2 | 2 | 0 | 0 | 0 |
+| 14 Hồ sơ HV rồi quay lại | 2 | 3 | 2 | 4 | 2–5* |
 
 | Bài ở HV & Lớp | Hiện nay | A | B | C | Ghép |
 |---|---|---|---|---|---|
-| D1 Tìm theo tên | 1–2 | 1–2 | 1–2 | 2 | |
-| D2 Thi hai tuần tới, dưới Target | 1, tự đọc 82 dòng | 1–4 | 1–3 | 1–2 | |
-| D3 Ai lâu chưa liên hệ | không có | 1–2 | 1–3 | 2 | |
-| D4 Lớp nào có chuyện | 2, tự đọc 27 dòng | 2 | 0 | 2 | |
-| D5 Gán GV | 4 | 3 | 4–5 | | |
-| D6 Mở lớp rồi quay lại | 2 | 2–3 | 2–3 | 2–3 | |
+| D1 Tìm theo tên | 1–2 | 1–2 | 1–2 | 2 | 1–2* |
+| D2 Thi hai tuần tới, dưới Target | 1, tự đọc 82 dòng | 1–4 | 1–3 | 1–2 | 1* |
+| D3 Ai lâu chưa liên hệ | không có | 1–2 | 1–3 | 2 | 1* |
+| D4 Lớp nào có chuyện | 2, tự đọc 27 dòng | 2 | 0 | 2 | 0–1* |
+| D5 Gán GV | 4 | 3 | 4–5 | | 2* |
+| D6 Mở lớp rồi quay lại | 2 | 2–3 | 2–3 | 2–3 | 2–4* |
 
 Luồng 14 dài hơn hiện nay ở A và C: từ bảng phải mở dòng HV rồi mới sang Hồ sơ HV.
 
 ## Đang thấy
-1. **Hồ sơ Lớp:** A đều tay nhất, năm vai đều xếp nhất hoặc nhì. B mạnh ở khung xử lý một HV và "sang em kế". Bản ghép dễ đọc nhất nhưng xử lý một HV còn nhiều bước.
-2. **HV & Lớp:** ba trên bốn người thử cả hai bản chọn B vì cột lớp có số gấp; Lead TVV chọn A.
+1. **Hồ sơ Lớp:** A đều tay nhất, năm vai đều xếp nhất hoặc nhì. B mạnh ở khung xử lý một HV và "sang em kế". Bản ghép dễ đọc nhất; khung xử lý một HV đã gộp một lần lưu từ `ghep-2`, GVCN chưa chấm lại.
+2. **HV & Lớp:** bản ghép đứng đầu: bốn vai mở cả bốn bản đều xếp nhất hoặc nhì. TVV vẫn thích C hơn khi gọi PH, GVCN thích A hơn.
 3. **"Tin số liệu" thấp nhất ở hầu hết bản.** Số "gấp" lệch giữa hai trang nền đã sửa. Còn lại: tỷ lệ đạt chỉ tính HV đủ điểm mà không nói rõ.
 
 ## Chờ chủ SP
