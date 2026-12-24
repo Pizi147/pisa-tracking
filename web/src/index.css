@@ -3794,6 +3794,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 .tn-ds > li.tb.chon-b:hover:not(:has(:disabled)) { background: var(--accent-soft); }
 .tn-ds > li.tb.chon-b .tb-ten { padding-left: 22px; font-weight: 600; cursor: pointer; align-self: stretch; display: flex; align-items: center; }
 .tn-ds > li.tb.chon-b:has(:disabled) > :is(input, .tb-ten) { cursor: default; }
+.tn-ds > li.tb.chon-b .tb-ct { grid-column: 4 / -1; }
 .tn-ds > li.tb.chon-b.tat :is(.tb-ten, .tb-ng, .tb-ct, .tb-phu2) { color: var(--text-faint); font-weight: 400; }
 .tn-ds > li.chon-ld { display: block; min-height: 0; padding: 2px 0 8px 56px; contain: inline-size; }
 .chon-nut { display: flex; justify-content: flex-end; padding-top: 12px; }

@@ -66,7 +66,7 @@ export function KhoiChonBuoc({ c, tuyen }: { c: ReturnType<typeof useChonBuoc>; 
             <li className={`tb con chon-b${tich ? '' : ' tat'}`}>
               <input type="checkbox" id={o} checked={tich} disabled={!duocChon || c.dang} onChange={() => c.doiTich(b)} />
               <label className="tb-ten" htmlFor={o}>{ten}</label>
-              <span className="tb-ng">{b.nguoi[0]?.id === toi ? <span className="ban">{ng}</span> : ng}</span><span className="tb-ct">{ct}</span><span className="tb-ngay" /><span />
+              <span className="tb-ng">{b.nguoi[0]?.id === toi ? <span className="ban">{ng}</span> : ng}</span><span className="tb-ct">{ct}</span>
               <span className="tb-phu2">{[ng, ct].filter(Boolean).join(' · ')}</span>
             </li>
             {duocChon && c.canLyDo(b) && <li className="chon-ld">
