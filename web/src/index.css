@@ -3007,6 +3007,9 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cv-ten-viec, .cv-them { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .cv-them { flex-shrink: 1000000; }   /* thiếu chỗ thì cắt phần phụ ở cuối trước, tên việc giữ đủ chữ (mockup v54) */
   .cv-ten-viec { color: var(--text); }
+  /* N428: lý do trao đổi với PH, "Nhận thông tin" là chữ chính; tên việc đứng trước mờ. Dòng đã xong giữ màu mờ chung. */
+  .cvA-v:not(.cvA-dx) .cv-them[data-chinh] { font-weight: 500; color: var(--text); }
+  .cv-ten-viec:has(+ .cv-them[data-chinh]) { color: var(--text-dim); }
   .cv-luot { font-weight: 600; color: var(--text); }
   .cv-viec { font-weight: 600; color: var(--text); }   /* góp ý GV 03/12 C3: "Xác nhận PA" / "Thêm PA" đầu dòng mục Phương án */
   .cv-tuan { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-faint); }
@@ -3059,6 +3062,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 @layer components {
   .cv-trang .cvA { grid-template-columns: minmax(99px, max-content) minmax(0, 1fr) minmax(0, 1.25fr) var(--cot-han, 118px); column-gap: 12px; }
   .cv-trang .cvA.co-pt { grid-template-columns: minmax(99px, max-content) minmax(0, 1fr) minmax(0, 1.35fr) 168px 124px; column-gap: 16px; }
+  /* N428: không có cột phải (khung rộng) thì cột HV dừng ở 280, cột Việc lấy phần còn lại. */
+  @container (min-width: 900px) { .cv-trang .cvA:not(.co-pt) { grid-template-columns: minmax(99px, max-content) minmax(0, 280px) minmax(0, 1fr) var(--cot-han, 118px); } }
   /* Yêu cầu của tôi: cột tên vừa đúng tên, Thông tin lấy hết phần còn lại; dài quá thì xuống dòng, không "…" (1440 có cột "Lớp của tôi" bên phải). */
   @container (min-width: 641px) { .cv-trang .cvA.cvA-yc { grid-template-columns: minmax(88px, max-content) max-content minmax(0, 1fr) var(--cot-han, 118px); } }
   .cv-trang .cvA-yc .cvA-ct { white-space: normal; }
@@ -3141,15 +3146,20 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     /* Màn thấp hơn cột mục: cột tự cuộn. ponytail: khi đó thẻ tên bị cắt, tên vẫn có ở aria-label. */
     @media (max-height: 620px) { .cv-muc-ds { max-height: calc(100dvh - 52px); overflow-y: auto; } }
   }
-  /* Lớp của tôi ở màn 1280 (khung 360–419): Lớp · Dạy trên Test · chip. */
-  @container (min-width: 360px) and (max-width: 419px) {
-    .lct.lct { grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 12px; }
-    .lct > div > :nth-child(3) { display: none; }
-    .lct > div i { display: inline; }
+  /* Lớp của tôi (N428): Lớp · Dạy trên Test · chip. Chip rộng bằng nhau 92 px, hai cột từ khung 420; một chip đứng cột phải. */
+  @container (min-width: 360px) {
+    .lct { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 12px; }
     .lct li { row-gap: 2px; }
     .lct li > :is(:nth-child(1), :nth-child(4)) { grid-row: 1 / 3; }
     .lct li > :nth-child(2) { grid-area: 1 / 2; align-self: end; }
     .lct li > :nth-child(3) { grid-area: 2 / 2; align-self: start; }
+    .lct li > :nth-child(4) { grid-column: 3; }
+    .lct-chip { display: grid; grid-template-columns: minmax(92px, max-content); justify-content: end; gap: 4px; }
+  }
+  @container (min-width: 420px) {
+    .lct { column-gap: 8px; }
+    .lct-chip { grid-template-columns: repeat(2, minmax(92px, max-content)); }
+    .lct-chip > :only-child { grid-column: 2; }
   }
   @media (min-width: 1024px) and (max-width: 1439px) {
     [data-hd='cv-pham-vi'] [role='group'] > button { padding-inline: 9px; }   /* mockup v54 màn 1280: đủ mọi bộ lọc một hàng */
