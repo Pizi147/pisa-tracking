@@ -149,4 +149,14 @@ export async function runPrDot24bTests(t: any) {
     const tk = doc('web/src/modules/students/NganTongKet.tsx');
     assert(!tk.includes('`SOS ${l.sos} · ${') && tk.includes('`SOS ${l.sos} ·\\u00a0${'), 'dấu · dính với kỹ năng đầu');
   });
+
+  check('24B-23 · Mô tả máy tự ghi của Xử lý vi phạm đếm đúng số đang tích; hai câu dịch thừa đã bỏ', () => {
+    const { moTaViPham } = t.dm;
+    const vp = ['2026-10-01', '2026-10-03', '2026-10-05'].map((ngay) => ({ ngay }));
+    assert(moTaViPham(vp, 'RP1 (bậc kế)') === '**RP1** (bậc kế) · 3 vi phạm · 01/10 – 05/10', moTaViPham(vp, 'RP1 (bậc kế)'));
+    assert(moTaViPham(vp.slice(0, 1), null) === '1 vi phạm · 01/10', 'một mục, chưa có bậc');
+    const s = doc('web/src/modules/yThuc/XacNhanXuLyPanel.tsx');
+    assert(/const moTaTich = xl && chon\.size \? moTaViPham\(/.test(s) && /<ThanViec gv=\{gvTich\}/.test(s), 'panel vẽ mô tả theo ô đang tích');
+    for (const f of ['hslFt', 'viPhamB']) assert(!/'Lịch gốc'|gộp vi phạm vào lần đó'/.test(doc(`shared/i18n/en/${f}.ts`)), `${f}: còn câu thừa`);
+  });
 }

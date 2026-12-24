@@ -28,7 +28,7 @@ import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung,
 import type { WorkItem } from '../worklist/mywork.ts';
 import { khongTvvCua, laLeadTvv, tvvConVai, tvvHieuLuc } from '../worklist/viecTvv.ts';
 import { KHONG_TVV_SQL, chonLanLuot, conVaiO, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
-import { BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, loaiBaoPh, tenBaoPh, veGiBaoPh, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, loaiBaoPh, moTaViPham, tenBaoPh, veGiBaoPh, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac } from './trangThai.ts';
 import { laNangCap, nguoiLam } from '../platform/nguCanhRequest.ts';
@@ -667,18 +667,8 @@ export function viPhamXuLy(measureId: number | null, ids?: readonly number[]): V
       nguoiGhi: r.nguoi_ghi ?? null, ghiLuc: r.created_at ?? null, daSua: !!r.da_sua, soTep: r.so_tep as number };
   });
 }
-/**
- * N313 ① (thay khung N174 / N190): MÔ TẢ LẬP SẴN của việc vi phạm một dòng "**bậc** · n vi phạm · ngày" — danh sách vi phạm ngay dưới Mô tả đã kể tên, mô tả GV, người ghi.
- * Bậc kèm ngoặc ("(bậc kế)", "(Nâng bậc)") chỉ đậm tên bậc. `ghiChu` = chữ GVCN người gõ (câu máy tự ghi lọc trước bằng `ghiChuNguoiGo`). `vp` ngày tăng dần.
- */
-export function moTaViPham(vp: readonly Pick<ViPhamXuLy, 'ngay'>[], bac: string | null, ghiChu?: string | null): string | null {
-  if (!vp.length) return ghiChu?.trim() || null;
-  const ngay = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-  const tu = ngay(vp[0].ngay), den = ngay(vp[vp.length - 1].ngay);
-  const dau = [bac?.replace(/^(.+?)( \([^)]*\))?$/, '**$1**$2'), `${vp.length} vi phạm`, tu === den ? tu : `${tu} – ${den}`].filter(Boolean).join(' · ');
-  const chu = ghiChu ? ghiChu.split(/\r?\n/).map((l) => l.replace(/^\s*[-•]\s+/, '').trim()).filter(Boolean).join(' · ') : '';
-  return chu ? `${dau}\n- **Ghi chú GVCN:** ${chu}` : dau;
-}
+/* `moTaViPham`: `shared/domain/yThuc.ts` (panel Xử lý vi phạm dùng cùng hàm theo ô đang tích). */
+export { moTaViPham };
 
 /** Ghi chú lần xử lý do NGƯỜI gõ — câu máy tự ghi "**bậc** · vi phạm" (`moTaTuDong` ở xuLy.ts) → ''. `ten` = tên vi phạm của lần. */
 export function ghiChuNguoiGo(r: { kind: string; note: string | null }, ten: readonly string[]): string {
