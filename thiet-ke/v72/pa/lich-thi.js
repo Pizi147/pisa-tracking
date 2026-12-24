@@ -18,8 +18,10 @@
   document.addEventListener('click', (ev) => { const n = ev.target.closest('[data-lt-lich]'); if (!n) return; const d = n.nextElementSibling, o = document.getElementById(n.dataset.ltLich), c = docNgay(o.value); d.value = c?.ngay || (c ? `${c.thang}-01` : ''); d.onchange = () => { o.value = vn(d.value); o.dispatchEvent(new Event('input', { bubbles: true })); o.focus(); }; try { d.showPicker(); } catch { o.focus(); } });
   const enter = (o, fn) => o.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.matches('input')) { ev.preventDefault(); fn(); } });
   /* Báo lỗi ngay dưới ô, gõ lại là hết. */
-  const hetLoi = (o) => { o.removeAttribute('aria-invalid'); o.closest('.nhan, .ds-c-o')?.querySelector('.lt-loi')?.remove(); };
-  const loi = (o, chu) => { hetLoi(o); o.setAttribute('aria-invalid', 'true'); if (chu) o.closest('.nhan, .ds-c-o')?.insertAdjacentHTML('beforeend', `<span class="lt-loi" role="alert">${e(chu)}</span>`); o.focus(); };
+  /* hàng ô điểm: một câu lỗi chung dưới cả hàng để các ô không lệch nhau */
+  const hangDiem = (o) => o.closest('.lt-kq, .ds-c-kq'), loiHang = (r) => r.nextElementSibling?.matches('.lt-loi') ? r.nextElementSibling : null;
+  const hetLoi = (o) => { o.removeAttribute('aria-invalid'); const r = hangDiem(o); if (r) { if (!r.querySelector('[aria-invalid]')) loiHang(r)?.remove(); return; } o.closest('.nhan, .ds-c-o')?.querySelector('.lt-loi')?.remove(); };
+  const loi = (o, chu) => { hetLoi(o); o.setAttribute('aria-invalid', 'true'); const r = hangDiem(o); if (r) { if (!loiHang(r)) r.insertAdjacentHTML('afterend', `<div class="lt-loi" role="alert">${e(chu)}</div>`); } else if (chu) o.closest('.nhan, .ds-c-o')?.insertAdjacentHTML('beforeend', `<span class="lt-loi" role="alert">${e(chu)}</span>`); o.focus(); };
   /* c_thu=hong: thử cảnh mất mạng. Hộp vẫn mở, chữ còn nguyên, bấm Thử lại là lưu. */
   const hong = (sau, lai) => { if (KHUNG.tt.c_thu !== 'hong') return false; if (!sau.nextElementSibling?.matches('.lt-hong')) { sau.insertAdjacentHTML('afterend', `<div class="lt-hong hang" role="alert" style="gap:8px"><span class="do">Chưa lưu được</span>${B.nut('Thử lại', { co: 'nho' })}</div>`); } const n = sau.nextElementSibling.querySelector('button'); n.onclick = lai; n.focus(); return true; };
   document.addEventListener('input', (ev) => { if (ev.target.matches?.('[aria-invalid]')) hetLoi(ev.target); });
@@ -104,7 +106,7 @@
     if (!w) return; const os = [...w.querySelectorAll('[data-ky]')], so = (o) => { const v = Number(o.value.trim().replace(',', '.')); return o.value.trim() && v >= 0 && v <= 9 && v * 2 % 1 === 0 ? v : null; };
     const tong = () => { const v = os.map(so); return v.includes(null) ? null : Math.floor(v.reduce((a, b) => a + b, 0) / 4 * 2 + .5) / 2; };
     w.addEventListener('input', () => { const o = tong(); w.querySelector('.lt-o').textContent = o === null ? '–' : B.so(o); }); enter(w, luu);
-    function luu(lai) { const s = os.find((o) => so(o) === null); if (s) return loi(s, 'Điểm 0 đến 9'); if (lai !== true && hong(w.querySelector('.cot').lastElementChild, () => luu(true))) return; const O = tong(), kq = { O, lan: 1 }; os.forEach((o) => { kq[o.dataset.ky] = so(o); }); KHUNG.dongHop(); KHUNG.doi(() => DL.lam.ghiKqThi(h.id, kq), `${h.ten}: KQ ${B.so(O)}, ${O >= h.target.O ? 'đạt Target' : `thiếu ${B.so(h.target.O - O)}`}`); }
+    function luu(lai) { const s = os.filter((o) => so(o) === null).reverse(); if (s.length) return s.forEach((o) => loi(o, 'Từ 0 đến 9, bước 0.5')); if (lai !== true && hong(w.querySelector('.cot').lastElementChild, () => luu(true))) return; const O = tong(), kq = { O, lan: 1 }; os.forEach((o) => { kq[o.dataset.ky] = so(o); }); KHUNG.dongHop(); KHUNG.doi(() => DL.lam.ghiKqThi(h.id, kq), `${h.ten}: KQ ${B.so(O)}, ${O >= h.target.O ? 'đạt Target' : `thiếu ${B.so(h.target.O - O)}`}`); }
   }
 
   PA.them({ ma: 'lt', trang: 'lt', ten: 'Lịch thi theo tuần', loi: 'Thi gần nhất trước, điểm mới nhất cạnh Target.', troGiup: Object.fromEntries(['gv', 'gvbm', 'tvv', 'leader', 'cx'].map((v) => [v, [['Mới nhất', 'Overall lượt test gần nhất, kèm tuần thi'], ['Còn thiếu', 'Target trừ điểm mới nhất'], ['SOS', 'Điểm dưới mức cần, 3 là nặng nhất'], ['PA', 'Việc giúp HV đạt điểm, nằm trong Case']]])), ve, lam: {
