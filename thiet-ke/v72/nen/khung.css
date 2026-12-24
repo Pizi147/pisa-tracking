@@ -367,8 +367,10 @@ button.sos:hover { filter: brightness(1.12); }
 .k-hoi p { margin-top: 8px; color: var(--text-dim); } .k-hoi footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 .k-toast { position: absolute; left: 50%; bottom: 24px; z-index: 80; display: flex; align-items: center; gap: 14px; min-height: 44px; max-width: calc(100% - 48px); padding: 6px 8px 6px 16px; transform: translateX(-50%); border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-2); box-shadow: var(--bong-noi); font-size: 14px; font-weight: 500; }
 .da-luu { display: inline-flex; align-items: center; gap: 6px; color: rgb(var(--ok-rgb)); font-size: 13px; font-weight: 500; white-space: nowrap; } .da-luu button { color: var(--accent); font-weight: 600; }
-.k-nhung-ht { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
-.k-than[data-ht] { position: absolute; inset: 0; }
+.k-nhung-ht { display: block; width: 100%; flex: 1; min-height: 0; border: 0; background: var(--bg); }
+.k-khung[data-ht] .k-dau { display: none; } /* màn cũ có sẵn thanh menu của nó */
+.k-than[data-ht] { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.k-ht-thanh { padding: 8px 20px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .vi-tri { display: flex; align-items: center; gap: 8px; }
 .ve-lai { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px 0 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); color: var(--accent); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .ve-lai:hover { border-color: var(--accent-line); background: var(--nut-hover); }

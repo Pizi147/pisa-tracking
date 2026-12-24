@@ -70,7 +70,7 @@
   function ve({ giu = true, tra = false } = {}) {
     tt = kieu(doc(location.hash)); tt.pa = paCua(tt);
     if (tt.pa && tt.pa !== 'hien-trang') nho.pa[tt.trang] = tt.pa;
-    khung.toggleAttribute('data-gon', tt.gon === '1'); khung.dataset.luat = tt.luat === '0' ? '0' : '1'; khung.dataset.vai = tt.vai;
+    khung.toggleAttribute('data-gon', tt.gon === '1'); khung.dataset.luat = tt.luat === '0' ? '0' : '1'; khung.dataset.vai = tt.vai; khung.toggleAttribute('data-ht', tt.pa === 'hien-trang');
     const f = document.activeElement, nhoF = f && than.contains(f) ? { id: f.id, go: f.dataset.go, lam: f.dataset.lam, arg: f.dataset.arg, muc: f.dataset.muc, a: f.selectionStart, b: f.selectionEnd } : null;
     const c = tra ? nho.cuon[location.hash] : giu ? { m: main.scrollTop, k: $$('[data-cuon]', than).map((e) => [e.dataset.cuon, e.scrollTop, e.scrollLeft]) } : null;
     veTrinh(); veDau();
@@ -103,14 +103,18 @@
   function nhung(o, ma) { const p = window.PA.lay(ma); o.dataset.nhung = ma; if (!p) { o.innerHTML = B.rong('Phần này chưa có trong mockup.'); return; } p.ve(o, tt); }
 
   /* ---------- hiện trạng ---------- */
+  /* Màn cũ theo sáng / tối của khung. Mở bằng file:// chưa đóng gói thì trình duyệt chặn: màn cũ giữ nền sáng. */
+  function mauHt(i) { try { i.contentDocument.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'; } catch { /* khác nguồn */ } }
   function veHienTrang() {
     than.dataset.ht = ''; const q = { trang: tt.trang, lop: tt.lop, vai: tt.vai, tab: tt.tab || '' };
     const ml = window.HIEN_TRANG || [], diemKhop = (x) => (x.trang === q.trang ? 100 : -99) + (x.trang !== 'lop' || x.lop === q.lop ? 20 : 0) + (x.vai === q.vai ? 6 : x.vai === 'leader' && q.vai !== 'tvv' || x.vai === 'gv' && q.vai === 'gvbm' ? 3 : 0) + ((x.tab || '') === q.tab ? 10 : 0);
     const cung = ml.filter((x) => x.trang === q.trang), hop = cung.slice().sort((a, b) => diemKhop(b) - diemKhop(a))[0];
     if (!hop) { than.innerHTML = B.rong('Chưa chụp màn hiện nay của trang này.'); return; }
+    const nhom = cung.filter((x) => x.lop === hop.lop && x.vai === hop.vai);
+    if (nhom.length > 1) than.innerHTML = `<div class="k-ht-thanh"><span class="doan-chon" role="group" aria-label="Màn hiện nay">${nhom.map((x) => `<button type="button" data-di="tab=${x.tab}" aria-pressed="${x === hop}">${B.esc(((t) => t[0].toUpperCase() + t.slice(1))(x.ten.replace(/ · [^·]*$/, '').replace(/^.*?, /, '')))}</button>`).join('')}</span></div>`;
     const i = document.createElement('iframe'); i.className = 'k-nhung-ht'; i.title = `Màn hiện nay: ${hop.ten}`;
     const n = window.HIEN_TRANG_HTML?.[hop.tep]; n ? i.srcdoc = n : i.src = `${window.HIEN_TRANG_GOC || 'nen/hien-trang/'}${hop.tep}`;
-    than.append(i);
+    i.onload = () => mauHt(i); than.append(i);
   }
 
   /* ---------- lớp nổi ---------- */
@@ -203,7 +207,7 @@
     chuong: (el) => { const c = DL.chuong(tt.vai); hop(el, `<div class="h3" style="padding:6px 12px">Thông báo</div>${c.map((x) => `<button type="button" class="dong" data-di="${B.esc(x.di)}"><span style="flex:1;min-width:0">${B.esc(x.chu)}<br><span class="phu">${B.esc(x.luc)}</span></span></button>`).join('') || B.rong('Không có thông báo mới')}`, { lop: 'k-menu', rong: 380, phai: true, lay: false }); },
     phim: (el) => hop(el, `<div class="h3" style="margin-bottom:8px">Phím tắt</div>${[['Ctrl K', 'Tìm HV, lớp'], ['↑ ↓', 'Dòng trước, dòng sau'], ['Enter', 'Mở dòng đang chọn'], ['Esc', 'Đóng hộp, đóng panel']].map(([a, b]) => `<div class="hang" style="min-height:30px"><b style="width:72px">${a}</b><span>${b}</span></div>`).join('')}`, { rong: 280, phai: true, lay: false }),
   };
-  function theme(t) { t ? document.documentElement.dataset.theme = t : delete document.documentElement.dataset.theme; try { localStorage.v72Theme = t; } catch { /* file:// chặn */ } }
+  function theme(t) { t ? document.documentElement.dataset.theme = t : delete document.documentElement.dataset.theme; try { localStorage.v72Theme = t; } catch { /* file:// chặn */ } const i = than && $('.k-nhung-ht', than); if (i) mauHt(i); }
   function tim(o) {
     const q = DL.khong(o.value.trim()); if (!q) return dongHop();
     const l = DL.lops.filter((x) => DL.khong(x.ma).includes(q)).slice(0, 4), h = DL.hvs.filter((x) => DL.khong(x.ten).includes(q)).slice(0, 8);
