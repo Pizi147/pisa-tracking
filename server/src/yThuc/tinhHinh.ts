@@ -278,12 +278,8 @@ export function hoanTacTraLoi(p: Principal, id: number): { ok: true } {
   return { ok: true };
 }
 
-/**
- * Tình hình của các em (mới nhất trước) — tab Ý thức & Phối hợp lớp / HV. MỘT câu mỗi lô (chỉ mục `idx_tinh_hinh_hv`), thêm một câu Tạm dừng chỉ khi có việc TVV mở.
- */
-export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = demoToday()): TinhHinhView[] {
-  if (!ids.length) return [];
-  const rows = db().prepare(
+/** Dòng Tình hình của các em (câu đọc của `tinhHinhCuaEm`). */
+export const dongTinhHinh = (ids: readonly number[]): any[] => (ids.length ? db().prepare(
     `SELECT t.*, s.consultant_user_id, gu.full_name AS nguoi_gui_ten, tu.full_name AS tra_loi_ten, tv.full_name AS tvv_ten,
             CASE WHEN t.trang_thai = 'mo' AND t.chieu = 'tvv_gvcn' THEN ${ROI_LOP_SQL('t.student_id', 't.class_id')} END AS roi,
             (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = t.class_id) AS cn_goc,
@@ -292,8 +288,15 @@ export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = dem
        FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id LEFT JOIN users gu ON gu.id = t.nguoi_gui LEFT JOIN users tu ON tu.id = t.tra_loi_boi
        LEFT JOIN users tv ON tv.id = s.consultant_user_id LEFT JOIN viec_bao_ph b ON b.tinh_hinh_id = t.id
       WHERE t.student_id IN (${DS_JSON}) ORDER BY t.tao_luc DESC, t.id DESC`,
-  ).all(JSON.stringify(ids)) as any[];
-  if (rows.length) napTruocPhamVi(ids);   // quyền hỏi phạm vi từng em
+  ).all(JSON.stringify(ids)) as any[] : []);
+/** Em mà `tinhHinhCuaEm` hỏi quyền (dòng đã rút chỉ hỏi khi còn việc Trao đổi với PH mở). */
+export const emHoiQuyen = (rows: readonly any[]): number[] => rows.filter((r) => r.trang_thai !== 'rut' || r.bp_tt === 'mo').map((r) => r.student_id);
+/**
+ * Tình hình của các em (mới nhất trước) — tab Ý thức & Phối hợp lớp / HV. MỘT câu mỗi lô (chỉ mục `idx_tinh_hinh_hv`), thêm một câu Tạm dừng chỉ khi có việc TVV mở.
+ */
+export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = demoToday(), rows = dongTinhHinh(ids)): TinhHinhView[] {
+  if (!ids.length) return [];
+  napTruocPhamVi(emHoiQuyen(rows));   // quyền hỏi phạm vi từng em
   const mo = rows.filter((r) => r.bp_tt === 'mo');
   const khoang = mo.length ? khoangTamDung(mo.map((r) => r.student_id)) : {};
   const ql = (sid: number) => can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: sid });

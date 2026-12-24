@@ -11,7 +11,7 @@ import { daVaoLan, docTrangThai, emCuaLop, trangThaiYThuc, type EmYThuc } from '
 import { violationsOfStudents } from './violations.ts';
 import { LY_DO_NHAC_ROI_SQL, SUA_LA_GVCN_SQL, nhanChoSua, coTheGhi, coTheSuaHan, nhanTrangThaiBaoPh } from './baoPhTvv.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
-import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
+import { dongTinhHinh, emHoiQuyen, tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
 
 /**
  * TAB Ý THỨC CỦA LỚP — HAI KHUNG (mockup M6, K2-38, PR-YT4).
@@ -317,13 +317,17 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
 
 const docSosMo = (ids: readonly number[]) => (ids.length ? db().prepare(`SELECT DISTINCT x.student_id AS hv, x.attempt_id AS luot FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND a.status != 'cancelled'
         WHERE x.status = 'pending' AND x.student_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids)) as { hv: number; luot: number }[] : []);
+const emConMo = (dong: readonly any[]): number[] => dong.filter((r) => r.trang_thai === 'mo').map((r) => r.student_id);
+/** Bảng lớp và lô Tuyến của nó hỏi quyền từng em: nạp phạm vi MỘT lần cho em có hàng, việc mở, câu hỏi hoặc SOS mở (em không có gì thì không đọc). */
+const napPhamViBang = (trang: Map<number, EmYThuc>, baoPh: readonly any[], tinhHinh: readonly any[], sosMo: readonly { hv: number }[]) =>
+  napTruocPhamVi([...[...trang.values()].filter((x) => x.nhom).map((x) => x.studentId), ...emConMo(baoPh), ...emHoiQuyen(tinhHinh), ...sosMo.map((x) => x.hv)]);
 /** Đợt 28b (`docTruoc`): câu đọc của `bangYThucLop` không chờ nhau. */
 export function docBangYThucLop(p: Principal, classId: number, homNay = demoToday()): (() => unknown)[] {
   const ids = emCuaLop(classId), trang = () => trangThaiYThuc(ids, homNay);
   if (!ids.length) return [];
   return [...docTrangThai(ids, homNay), () => tenTvvCacEm(ids, trang().get(ids[0])?.gvcnId ?? 0),
     ...docDongThoiGian(ids, trang, () => ({ danhDauChuoi: true, giuLoTrinhCu: lopDayDu().get(classId)?.status === 'finished', p, homNay, kqHop: true })),
-    () => { if (dongBaoPhMoi(ids).some((r) => r.trang_thai === 'mo')) napTruocPhamVi(ids); }, () => tinhHinhCuaEm(p, ids, homNay), () => docSosMo(ids)];
+    () => { napPhamViBang(trang(), dongBaoPhMoi(ids), dongTinhHinh(ids), docSosMo(ids)); return tinhHinhCuaEm(p, ids, homNay); }, () => docSosMo(ids)];
 }
 /** Tên, mã, TVV các em + tên GVCN `gvcnId` (câu con hằng). */
 const tenTvvCacEm = (ids: readonly number[], gvcnId: number): any[] => {
@@ -353,7 +357,9 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
   }
   const nhom = Object.fromEntries(NHOM_EM.map((k) => [k, [] as DongEm[]])) as Record<NhomEm, DongEm[]>;
   const giaoCho = new Map<number, number>();   // em → người được giao việc Trao đổi với PH đang mở (N58)
-  const baoPh = baoPhMoiNhat(p, ids, homNay, giaoCho);
+  const dongBp = dongBaoPhMoi(ids), dongTh = dongTinhHinh(ids), sosMo = docSosMo(ids);
+  napPhamViBang(trang, dongBp, dongTh, sosMo);
+  const baoPh = baoPhMoiNhat(p, ids, homNay, giaoCho, dongBp);
   const choBaoPh: DongEm[] = [];
   const choThuHoi: DongEm[] = [];
   const dongCuaEm = new Map<number, DongEm>();
@@ -387,7 +393,7 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
     }
   }
   const dong = dongThoiGian(ids, trang, { danhDauChuoi: true, giuLoTrinhCu: cls.status === 'finished', p, homNay, kqHop: true });   // `requireViewClass`: BPXL không vào được
-  const tinhHinh = tinhHinhCuaEm(p, ids, homNay);
+  const tinhHinh = tinhHinhCuaEm(p, ids, homNay, dongTh);
   /* PR-D: dòng đang chờ + vi phạm của lần đang chờ luôn gửi đủ; trần 150 chỉ cắt phần còn lại (Lịch sử). */
   const cuaLanCho = new Set(dong.flatMap((x) => (x.loai === 'xu-ly' && x.dangCho ? x.viPhamIds : [])));
   let conLai = DONG_THOI_GIAN_TOI_DA;
@@ -415,7 +421,7 @@ export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()
     catLs: dong.length > dongGui.length,
     tinhHinh,
     /* PR-D: số HV trên tab "Tình hình học tập" (lượt SOS chỉ tải khi mở tab) — còn việc phối hợp chờ làm = lượt chưa xong (`coordinationSummary`). */
-    sosMo: docSosMo(ids),
+    sosMo,
     coTheBao: can(boVaiCx(p), PERMISSIONS.VIOLATION_RECORD, { classId }),   // A3-06: CX hỏi như TVV (N52), không mẫu GV báo
     coTheHoi: p.roleKeys.some((k) => VAI_PHIA_TVV.has(k)) || coTheDuyet,   // N52: CX hỏi tình hình như TVV
   };
@@ -443,10 +449,10 @@ export function hangCuaEm(p: Principal, em: EmYThuc, ten: string, maHv: string, 
 
 /** Việc Trao đổi với PH của mỗi em (một câu cho cả lớp): việc còn MỞ cũ nhất (gấp nhất), không còn việc mở thì việc mới nhất — rà 25/11 PR 2: trước lấy MAX(id), việc cũ còn mở bị giấu.
  *  Hạn hiệu lực trừ ngày tạm dừng như panel TVV. */
-function baoPhMoiNhat(p: Principal, ids: readonly number[], homNay: string, giaoCho?: Map<number, number>): Map<number, NonNullable<DongEm['baoPh']>> {
+function baoPhMoiNhat(p: Principal, ids: readonly number[], homNay: string, giaoCho?: Map<number, number>, dong = dongBaoPhMoi(ids)): Map<number, NonNullable<DongEm['baoPh']>> {
   const out = new Map<number, NonNullable<DongEm['baoPh']>>();
-  const khoang = khoangTamDung(ids), gioHan = gioHanLo(), dong = dongBaoPhMoi(ids);
-  if (dong.some((r) => r.trang_thai === 'mo')) napTruocPhamVi(ids);   // `coTheGhi` hỏi phạm vi từng em
+  const khoang = khoangTamDung(ids), gioHan = gioHanLo();
+  napTruocPhamVi(emConMo(dong));   // `coTheGhi` hỏi phạm vi từng em — chỉ em còn việc mở
   for (const r of dong) {
       const han = hanBaoPhHieuLuc(r.han, 'vi_pham', khoang[r.student_id], r.han_chon);
       if (r.trang_thai === 'mo' && r.phu_trach_id != null) giaoCho?.set(r.student_id, r.phu_trach_id);
