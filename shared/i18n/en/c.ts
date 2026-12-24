@@ -528,8 +528,6 @@ export const EN_C = {
   'Tiến độ và hỗ trợ theo kỹ năng': 'Progress and support by skill',
   'Bấm một hàng để mở chi tiết ngay bên dưới': 'Click a row to open details below',
   'Chưa có lượt đánh giá nào trong lộ trình này': 'No test attempts in this pathway yet',
-  'Target đã đổi {n} lần — lần gần nhất {tuan}:': (b) => `Target changed ${Number(b.n) === 1 ? 'once' : `${b.n} times`} — latest ${b.tuan}:`,
-  'Các lượt đã chốt vẫn giữ kỳ vọng tính theo Target lúc đó.': 'Locked attempts keep the expected band from the Target at that time.',
   'Kết luận lộ trình:': 'Pathway outcome:',
   'Chưa ghi điểm đầu vào.': 'No entry score yet.',
   'Hành trình học tập': 'Learning journey',

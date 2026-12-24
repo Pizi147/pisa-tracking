@@ -133,10 +133,8 @@ export function NutChipViec({ c, ngu, onBam }: { c: ChipViec; ngu?: string; onBa
   );
 }
 
-/* CV-1 (mockup v30 a1 `.lct`): bảng bốn cột Lớp · Dạy · Test · Việc cần làm — cột chữ chia theo phần, chip việc căn mép phải. Khung < 360 px (375): mỗi lớp hai hàng; 360–419 (màn 1280, mockup v54): Dạy trên, Test dưới, chung một cột (`.lct`).
- * THẲNG CỘT (chủ SP 08/12): MỘT lưới cho cả bảng — `LUOI` trên khung, tiêu đề + mọi dòng là subgrid, nên mép trái mỗi cột thẳng mọi dòng (trước: mỗi dòng
- * tự co cột theo chữ của nó → lệch tới 100 px). Lớp, Test, chip giữ đủ chữ một dòng; Dạy nhận phần còn lại, chật thì xuống dòng giữa các phần (không cắt). */
-const LUOI = 'grid grid-cols-[minmax(max-content,1fr)_minmax(0,1fr)_minmax(max-content,1.4fr)_max-content] gap-x-2';
+/* N428 (B2, thay bốn cột của mockup v30 a1): ba cột Lớp · Dạy (Test ngay dưới) · Việc cần làm; bề rộng cột và chip ở `.lct` (`index.css`). Khung < 360 px (375): mỗi lớp hai hàng.
+ * THẲNG CỘT (chủ SP 08/12): MỘT lưới cho cả bảng — `.lct` trên khung, tiêu đề + mọi dòng là subgrid, nên mép trái mỗi cột thẳng mọi dòng. */
 const LUOI_CON = 'col-span-full grid grid-cols-subgrid';
 const COT = `${LUOI_CON} items-center px-[var(--ben-dem,16px)]`;
 /* Khung < 360 px: lớp viết THẲNG trong chuỗi (Tailwind không sinh lớp ghép động — `${HEP}:flex` cũ không có CSS, 375 ra mỗi ô một dòng). */
@@ -157,9 +155,9 @@ export function LopCuaToi({ dong, onMo, dangTai, loi }: {
       {loi ? <div className="p-4">{loi}</div>
         : dangTai ? <div className="p-4"><Skeleton rows={4} /></div>
           : chuaPhanCong ? <p className="m-0 px-4 py-6 text-[14px] text-dim">{session?.assignments?.length ? t('Không có lớp nào đang mở.') : t('Chưa được phân công lớp nào')}</p>
-            : <div className={`lct ${LUOI} [@container(max-width:359px)]:block`}>
+            : <div className="lct">
               <div className={`${COT} min-h-[32px] border-b text-xs font-semibold text-faint [@container(max-width:359px)]:hidden`} style={{ borderColor: 'var(--line)' }} aria-hidden>
-                <span>{t('Lớp')}</span><span>{t('Dạy')}<i className="hidden not-italic"> · {t('Test')}</i></span><span>{t('Test')}</span><span className="text-right">{t('Việc cần làm')}</span>
+                <span>{t('Lớp')}</span><span>{t('Dạy')} · {t('Test')}</span><span className="text-right">{t('Việc cần làm')}</span>
               </div>
               <ul className={`${LUOI_CON} m-0 list-none p-0 [@container(max-width:359px)]:block`}>
                 {dong.map((d, i) => <DongLop key={d.classId} d={d} dau={i === 0} onMo={onMo} />)}
@@ -182,9 +180,9 @@ function DongLop({ d, dau, onMo }: { d: Dong; dau: boolean; onMo: (x: WorkItem) 
       </span>
       {/* PTA 08/12: không cắt vai dạy — chật thì xuống dòng giữa các phần ("GVCN ·" / "Tổng hợp"), mỗi phần nguyên một khối. */}
       <span className={`min-w-0 text-[color:var(--text)] ${nhat ? '!text-dim' : ''}`}>{day.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<span className="whitespace-nowrap">{p}{i < day.length - 1 && ' ·'}</span></Fragment>)}</span>
-      <span className={`min-w-0 whitespace-nowrap ${d.test?.han ? 'text-[color:var(--text)]' : 'text-dim'} [@container(max-width:359px)]:order-1 [@container(max-width:359px)]:basis-full [@container(max-width:359px)]:empty:hidden`}>{d.test?.chu}</span>
+      <span className={`min-w-0 ${d.test?.han ? 'text-[color:var(--text)]' : 'text-dim'} [@container(max-width:359px)]:order-1 [@container(max-width:359px)]:basis-full [@container(max-width:359px)]:empty:hidden`}>{d.test?.chu.replace(/(W\d) /g, '$1\u00a0')}</span>
       {/* 375: chip thành hàng ngang dưới Test, mép trái thẳng mã lớp (trước: chip xếp dọc bên phải, hàng cao 160 px). */}
-      <span className={`flex flex-col items-end gap-1 [@container(max-width:359px)]:order-2 [@container(max-width:359px)]:basis-full [@container(max-width:359px)]:flex-row [@container(max-width:359px)]:flex-wrap [@container(max-width:359px)]:items-start [@container(max-width:359px)]:gap-2 [@container(max-width:359px)]:pt-1 [@container(max-width:359px)]:empty:hidden`}>
+      <span className={`lct-chip [@container(max-width:359px)]:order-2 [@container(max-width:359px)]:flex [@container(max-width:359px)]:basis-full [@container(max-width:359px)]:flex-wrap [@container(max-width:359px)]:items-start [@container(max-width:359px)]:gap-2 [@container(max-width:359px)]:pt-1 [@container(max-width:359px)]:empty:hidden`}>
         {d.chip.map((c) => <NutChipLop key={c.tab} c={c} ngu={d.code} onBam={() => onMo(c.dau)} />)}
       </span>
     </li>
@@ -195,7 +193,7 @@ function DongLop({ d, dau, onMo }: { d: Dong; dau: boolean; onMo: (x: WorkItem) 
 function NutChipLop({ c, ngu, onBam }: { c: ChipViec; ngu: string; onBam: () => void }) {
   return (
     <button type="button" onClick={onBam} title={c.doc} aria-label={[`${c.quaHan ? `${t('Quá hạn')}: ` : ''}${c.nhan} · ${c.so}`, ngu, c.doc].join(' · ')}
-      className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded border px-2 text-[12px] font-semibold max-sm:h-11 max-sm:px-3 ${c.quaHan
+      className={`inline-flex h-6 items-center justify-between gap-1.5 whitespace-nowrap rounded border px-2 text-[12px] font-semibold max-sm:h-11 max-sm:px-3 ${c.quaHan
         ? 'border-late-line bg-late-bg text-late hover:brightness-110' : 'bg-transparent text-dim hover:border-[color:var(--accent)] hover:bg-[color:var(--accent-soft)]'}`}
       style={c.quaHan ? undefined : { borderColor: 'var(--line-strong)' }}>
       {c.nhan}<b className={`tabular-nums ${c.quaHan ? '' : 'text-[color:var(--text)]'}`}>{c.so}</b>

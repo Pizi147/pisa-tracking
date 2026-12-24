@@ -12,7 +12,7 @@ import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
   CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHanDong, tuanLich, type MucTab,
-  trungTenViec, tenMucCua, mauMuc,
+  trungTenViec, tenMucCua, mauMuc, mauBaoCaoPh, tenViecTrongDong,
 } from '@shared/domain/index.ts';
 import { kemGio } from '@shared/domain/hienThiNgay.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -434,6 +434,7 @@ const tenBoEmGoc = (it: WorkItem) => {
   return vi.split(' · ').filter((x) => !x.startsWith(it.studentName)).join(' · ') || vi;
 };
 export const tenBoEm = (it: WorkItem) => tenViec(tenBoEmGoc(it));
+const tenTrongDong = (it: WorkItem) => tenViecTrongDong(tenBoEmGoc(it), [it.hocVienLienQuan, it.classCode]);
 /** GD-1b (chủ SP lời 24, `04-thiet-ke.md` mục 14; mockup ⑤ B): MỌI dòng việc một dạng "Lớp · tên việc ngắn" — kể cả việc của một em (tên em là thẻ phụ). */
 /** U01 #15: tên việc máy chủ đã ghép "{thao tác} · {kỹ năng}" (`mywork.ts sauCham`) — web chỉ dịch. */
 /* N126 ③: tên bậc trong tên việc dạng ngắn — "Trao đổi với PH · RP1", "WL1". */
@@ -601,7 +602,8 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   if (it.noiDung) return [t('{n} nội dung', { n: it.noiDung.so }), ...it.noiDung.nguon.map((x) => dich(x))];
   if (it.group === 'bo_sung_ho_so') return it.reason ? [it.reason.split(' · ').map((m) => dich(m.replace(/ \d+$/, ''))).join(' · ')] : [];   // d26: reason "Email 1 · Target 1" → "Email · Target"
   if (it.group === 'mgmt' && it.phu) return [it.phu];   // S9 PR 2 (mockup v30 b6): việc chính Chuyển lớp "→ lớp đích · từ tuần" — nguyên chữ máy chủ, không thêm tên loại (đầu nhóm đã có)
-  if (it.group === 'mgmt' && it.classCode && it.hocVienLienQuan) return [tenBoEm(it)];   // ô HV đã ghi tên HV → tên việc ở đây, không "Việc con của: …"
+  if (it.group === 'mgmt' && it.classCode && it.hocVienLienQuan) return [tenViec(tenTrongDong(it))];   // ô HV đã ghi tên HV → tên việc ở đây, không "Việc con của: …"
+  if (it.group === 'bao_cao_ph' || it.group === 'bc_ph_qua_han') return mauBaoCaoPh(it, ghiLoai).map((x) => dich(x));
   /* G4-18: dòng vừa xong không ghi tiến độ cũ (bàn giao, việc cả lớp). */
   const boNgucCanh = daXong && (it.group === 'ban_giao' || it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra');
   const lead = ghiLoai && !it.ten ? tenLoaiNgan(it).replace(/^Trao đổi với PH\s*/, '').replace(/^./, (c) => c.toUpperCase()) : '';
@@ -696,7 +698,9 @@ function OChiTiet({ it, chu, diem, tenO, mk, ghiMuc = false }: { it: WorkItem; c
   const tenMuc = !ghiMuc || viec || (it.group === 'mgmt' && mk.startsWith('khac')) || (ten && it.group !== 'ghi_ket_qua_pa') || (luot && !/^MT/.test(luot)) ? null : mk === 'khac' ? tenLoaiNgan(it) : tenMucCua(it);
   const them = mtThi ? mtThi[2] ?? '' : cha ? (it.conTong ? `· ${it.conXong ?? 0}/${it.conTong}` : '') : luot ? '' : chu.split(' · ')
     .map((x) => (ten && /họp$/i.test(ten) ? x.replace(/^họp\s+/i, '') : x))   // chủ SP 03/12: "Kết quả họp · họp 26/11" → "Kết quả họp · 26/11"
-    .filter((x) => x && x !== viec && !trungTenViec(ten, x) && !trungTenViec(tenMuc, x) && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
+    .filter((x) => x && x !== viec && !trungTenViec(ten, x) && !trungTenViec(tenMuc, x) && x !== (mk && nhanMucCv(mk)) && !(tenMuc && x === t('báo cáo quá hạn')) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
+  /* N428 (B2): lý do trao đổi và "Nhận thông tin" là chữ cần đọc — tên việc đứng trước mờ đi. */
+  const chinh = (tenMuc ?? ten) === t('Trao đổi với PH') || (it.group === 'mgmt' && them.startsWith(t('Nhận thông tin')));
   return (
     <span className="cv-kt">
       {tenMuc && <span className="cv-ten-viec">{tenMuc}</span>}
@@ -704,7 +708,7 @@ function OChiTiet({ it, chu, diem, tenO, mk, ghiMuc = false }: { it: WorkItem; c
       {ten && (it.group === 'ghi_ket_qua_pa' ? <b className="cv-ten-viec cv-viec">{ten}</b> : <span className="cv-ten-viec">{ten}</span>)}{/* v35 a3: loại PA đậm như mockup */}
       {luot && <b className="cv-luot">{luot}</b>}
       {tuan && <span className="cv-tuan">{tuan}</span>}
-      {them && <span className="cv-them" data-giu={cha || soNd || (tenMuc ?? ten) === t('Trao đổi với PH') ? '' : undefined}>{/* danh sách gọn vẫn giữ: tiến độ việc con, số nội dung, lý do trao đổi (hai dòng cùng HV khỏi giống hệt nhau) */}{soNd && them.startsWith(`${soNd} `) ? <><b className="font-bold text-[var(--text)] tabular-nums">{soNd}</b>{them.slice(soNd.length)}</> : them}
+      {them && <span className="cv-them" data-giu={cha || soNd || chinh ? '' : undefined} data-chinh={chinh ? '' : undefined}>{/* danh sách gọn vẫn giữ: tiến độ việc con, số nội dung, lý do trao đổi (hai dòng cùng HV khỏi giống hệt nhau) */}{soNd && them.startsWith(`${soNd} `) ? <><b className="font-bold text-[var(--text)] tabular-nums">{soNd}</b>{them.slice(soNd.length)}</> : them}
         {it.noiDung?.moi && <span className="font-semibold text-accent"> · {t('mới')}</span>}</span>}{/* N223 (mockup ⓪): số nội dung đậm · "mới" = có nội dung cộng sau lần ghi kết quả gần nhất */}
       {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn" title={TEN_KN[k] ?? dich(k)}>{dich(k)}</span>)}</span>}
     </span>
@@ -779,7 +783,7 @@ function DongA({ it, ghiLoai, mk, ghiMuc = false, cha, ...dong }: ChungDong & { 
   /* PTA rà #2326: có lý do TVV → ô chi tiết giữ cụm đầu để dòng một tầng; đủ chữ ở title + panel. CV-1: bỏ "{tên} giao" (N94), "Có nháp" / "việc chính khẩn" (N98 — dấu nhìn). */
   const chu = ghepChu([...(kt ? ct.slice(0, 1) : ct), tvv]);
   /* Việc Vận hành có lớp (vd Chuyển lớp): ô HV = HV liên quan, không có thì tên việc (trước: ô trống). */
-  const tenNut = dotBc ? dich(it.statusLabel) : tenViecKl ? tenViec(tenBoEmGoc(it)) : motBs ? motBs.ten : aiChu ?? (it.group === 'mgmt' ? it.hocVienLienQuan ?? tenViec(tenBoEmGoc(it)) : t('Cả lớp'));   // không HV, không số HV = việc của cả lớp
+  const tenNut = dotBc ? dich(it.statusLabel) : tenViecKl ? tenViec(tenBoEmGoc(it)) : motBs ? motBs.ten : aiChu ?? (it.group === 'mgmt' ? it.hocVienLienQuan ?? tenViec(tenTrongDong(it)) : t('Cả lớp'));   // không HV, không số HV = việc của cả lớp
   /* Đợt 25 c10: ô HV đang ghi TÊN VIỆC → hiện đủ chữ (chiếm cả cột Việc khi cột đó trống, dài nữa thì xuống dòng), không rút như tên người. */
   const laTenViec = tenViecKl || (it.group === 'mgmt' && !aiChu && !it.hocVienLienQuan);
   return (

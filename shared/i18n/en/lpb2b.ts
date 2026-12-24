@@ -3,8 +3,6 @@ import type { Dich } from '../en.ts';
 
 export const EN_LPB2B = {
   'Sau khi lưu · việc tự giao': 'After saving · tasks created',
-  'Chuyển lớp · máy điền sẵn': 'Class transfer · auto-filled',
-  'Huỷ chuyển lớp · máy điền sẵn': 'Transfer cancelled · auto-filled',
   'thứ Hai {ngay}': (b) => `Monday ${b.ngay}`,
   'GV bộ môn': 'Subject teachers',
   'Chuyển hôm nay: không sinh việc Trao đổi với PH, Chuyển lớp (BPXL).': 'Moving today: no Talk with parents or Class transfer (BPXL) task is created.',

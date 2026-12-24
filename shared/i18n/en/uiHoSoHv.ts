@@ -11,7 +11,6 @@ export const EN_UI_HO_SO_HV = {
   'Hành trình · {kn}': 'Journey · {kn}',
   'Case & phương án · {kn}': 'Cases & plans · {kn}',
   'Thang điểm': 'Out of',
-  'Thi IELTS dự kiến': 'Planned IELTS exam',
   'Thu gọn ▴': 'Collapse ▴',
   'Tiến độ trên lớp': 'Class progress',
   'Tên bài': 'Task name',

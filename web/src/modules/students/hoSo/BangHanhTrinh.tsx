@@ -31,12 +31,13 @@ const CHO_YT = new Set(['moi', 'can_xu_ly', 'qua_han', 'cho_duyet']);
  * từng kỹ năng · Case mở từ lần đó · Ý thức cho tới lần sau (`catLoTrinh`). Thi thật ở hàng sáng trên cùng kèm bước tiếp; vào lớp, chuyển lớp, tạm dừng là hàng mảnh.
  * Dựng từ hồ sơ đã nạp, mở tab không gọi máy chủ. Mỗi lúc một hàng mở: nhận xét của lần đo, hoặc một Case.
  */
-export function BangHanhTrinh({ hv, tenLt, cy, attempts, rows, lopQua, loTrinhs, homNay, ketThuc, tamDung, yThuc, xemYt, khongXemCase, dongLt, buocTiep, nhapDiem, onNhapDiem, onTongKet, onBuocTiep, onMoCase, onDoi, ketQuaMt, ketQuaThi }: {
+export function BangHanhTrinh({ hv, tenLt, cy, attempts, rows, lopQua, loTrinhs, homNay, ketThuc, tamDung, yThuc, xemYt, khongXemCase, dongLt, buocTiep, nhapDiem, onNhapDiem, onTongKet, onBuocTiep, onMoCase, onDoi, thiODau, ketQuaMt, ketQuaThi }: {
   hv: { id: number; ten: string; lop?: string | null }; tenLt: string; cy: LoTrinhHs; attempts: LuotHs[]; rows: SkillBoardRow[]; lopQua: LopQua[]; loTrinhs: { id: number; startedAt: string | null; endedAt?: string | null }[];
   homNay: string; ketThuc: string | null; tamDung?: { tu: string; den: string | null }[];
   yThuc: YThucHocVien | null; /** Máy chủ quyết: không xem được Ý thức thì không có cột đó. */ xemYt: boolean; khongXemCase: boolean;
   /** Dòng của lộ trình này ở `/students/:id/lo-trinh` (đã đóng / đã thi mới có) · bước tiếp của hồ sơ. */ dongLt: DongCacLoTrinh | null; buocTiep: TrangThaiBuocTiep | null;
   nhapDiem: boolean; onNhapDiem: () => void; onTongKet?: () => void; onBuocTiep: () => void; onMoCase: (caseId: number) => void; onDoi: () => void;
+  /** Đầu hồ sơ đã ghi Dự kiến thi (lớp thường) → bảng không nhắc lại. */ thiODau?: boolean;
   ketQuaMt: (a: any) => ReactNode; ketQuaThi: (th: ThiThatD) => ReactNode;
 }) {
   const p = diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketThuc });
@@ -64,7 +65,7 @@ export function BangHanhTrinh({ hv, tenLt, cy, attempts, rows, lopQua, loTrinhs,
   /* ---- các hàng, mới ở trên ---- */
   const vao = moc.find((m) => m.khoa === 'vao'), hang: Moc[] = [...moc.filter((m) => m !== vao)].reverse();
   hang.push(vao ?? { khoa: 'vao', loai: 'vao', v: null, ten: t('Đầu khoá'), nhan: '', gon: '', tuan: null, iso: '' });
-  const thi = p.thNay, chuaThi = thi === 'khong' ? { ten: t('Thi thật'), phu: '', chu: t('Không thi') } : thi && !moc.some((m) => m.khoa === 'thi') ? { ten: t('Dự kiến thi'), phu: thi.nhan, chu: null } : null;
+  const thi = p.thNay, chuaThi = thi === 'khong' ? { ten: t('Thi thật'), phu: '', chu: t('Không thi') } : thi && !thiODau && !moc.some((m) => m.khoa === 'thi') ? { ten: t('Dự kiến thi'), phu: thi.nhan, chu: null } : null;
   const mtMoi = hang.find((m) => m.loai === 'mt' && co(m));
 
   /* ---- hàng mảnh: vào lớp, chuyển lớp, tạm dừng ---- */

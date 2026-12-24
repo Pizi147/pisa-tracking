@@ -219,7 +219,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
     }
     case 'sos': {
       const sos = / · /.test(n.title ?? '');
-      return ra(sos ? dich(x.dau) : 'SOS', sos ? noi(...x.viec.split(' · ').filter((s) => s !== dich(x.dau)), hv) || nguyen : nguyen, [...mau_(n.lop, ...manh), ...han]);
+      return ra(!sos ? 'SOS' : /^SOS \d/.test(x.dau) ? `**${x.dau}**` : dich(x.dau), sos ? noi(...x.viec.split(' · ').filter((s) => s !== dich(x.dau)), hv) || nguyen : nguyen, [...mau_(n.lop, ...manh), ...han]);
     }
     case 'xu_ly_vp': return ra(t('Cần xử lý vi phạm'), viecHv, [...mau_(ai ?? x.ghi, n.lop), ...han]);
     case 'head_duyet': return ra(t('Head đã duyệt'), viecHv.replace(/^Head đã duyệt /, ''), [...mau_(n.lop), ...han]);
@@ -288,6 +288,10 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
   if (cauHv && (tenHv || nhieu)) return biet(cauHv(d.soHv > 1 ? t('{n} HV', { n: d.soHv }) : tenHv ?? t('{n} HV', { n: d.soHv })));
   return nguyenChu();
 }
+
+/** Nhiều tin góc màn cùng hiện (N429): mã lớp đứng sau câu. Tin gộp nhiều lớp, hoặc câu / việc đã có mã lớp, thì không thêm. */
+export const lopGon = (d: DongTin, c: CauTin): string | null =>
+  d.lop.length === 1 && !`${c.dau.map((x) => x.chu).join('')} ${c.viec ?? ''}`.includes(d.lop[0]) ? d.lop[0] : null;
 
 /** Các hàng khi trải: mỗi HV của mỗi tin một hàng, mới trước. `dau` = hàng đầu của tin (chỗ đặt nút đánh dấu). */
 export function hangTrai(d: DongTin, homNay?: string): HangTin[] {

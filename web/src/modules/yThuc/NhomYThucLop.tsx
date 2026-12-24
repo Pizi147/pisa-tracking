@@ -40,9 +40,9 @@ export function HanO({ han, gio, homNay }: { han: string; gio?: string | null; h
   return <span className={`inline-flex whitespace-nowrap text-left text-[13px] tabular-nums ${LOP_MUC_HAN[m]}`}>{m === 'qua' && <DauQuaHan />}<span>{ngayNgan(han)}<GioHan gio={gio} /></span></span>;
 }
 
-/** Đầu cột nhóm "Chờ quyết" (≥ 640 px khung). `lam`: người xem có nút Chỉ ghi nhận / Xử lý. */
-const LUOI_CHO = '[@container(min-width:640px)]:grid-cols-[200px_minmax(0,1fr)_96px]';
-const LUOI_CHO_LAM = '[@container(min-width:640px)]:grid-cols-[200px_minmax(0,1fr)_96px_220px]';
+/** Đầu cột nhóm "Chờ quyết" (≥ 640 px khung). Cột tên 260 px, khung hẹp co về 200 — mọi nhóm của tab dùng CÙNG công thức để thẳng cột. `lam`: người xem có nút Chỉ ghi nhận / Xử lý. */
+const LUOI_CHO = '[@container(min-width:640px)]:grid-cols-[clamp(200px,22cqw,260px)_minmax(0,1fr)_96px]';
+const LUOI_CHO_LAM = '[@container(min-width:640px)]:grid-cols-[clamp(200px,22cqw,260px)_minmax(0,1fr)_96px_220px]';
 export function DauCotCho({ lam }: { lam: boolean }) {
   return (
     <div aria-hidden className={`hidden gap-x-4 border-b px-4 pb-1.5 pt-2 text-xs font-semibold text-faint [@container(min-width:640px)]:grid ${lam ? LUOI_CHO_LAM : LUOI_CHO}`} style={VIEN}>
@@ -86,7 +86,7 @@ export function DongCho({ id, ten, hv, cho, ghi, luat, phu, han, homNay, nut, la
         className={`grid min-h-14 grid-cols-[minmax(0,1fr)_max-content] gap-x-3 gap-y-2 px-4 py-2.5 max-sm:px-3 [@container(min-width:640px)]:items-baseline [@container(min-width:640px)]:gap-x-4 ${lam ? LUOI_CHO_LAM : LUOI_CHO} ${onMo ? 'cursor-pointer hover:bg-[color:var(--accent-soft)]' : ''} ${mo ? 'shadow-[inset_3px_0_0_var(--accent)]' : ''}`}>
         <span className="col-start-1 row-start-1 min-w-0">{hv}</span>
         <span className="col-span-2 row-start-2 grid min-w-0 gap-0.5 [@container(min-width:640px)]:col-span-1 [@container(min-width:640px)]:col-start-2 [@container(min-width:640px)]:row-start-1">
-          <span className="text-xs font-semibold text-faint">{t('{n} vi phạm chờ xử lý', { n: cho.length })}{ghi.length > 0 && ` · ${t('{n} đã ghi nhận trong 2 tuần', { n: ghi.length })}`}</span>
+          {(cho.length !== 1 || ghi.length > 0) && <span className="text-xs font-semibold text-faint">{[cho.length !== 1 && t('{n} vi phạm chờ xử lý', { n: cho.length }), ghi.length > 0 && t('{n} đã ghi nhận trong 2 tuần', { n: ghi.length })].filter(Boolean).join(' · ')}</span>}
           <DsVpCho ds={[...cho, ...ghi]} dangMo={dangMoVp} onMo={onMoVp} />
           <CauLuat luat={luat} />
           {phu}
@@ -109,7 +109,7 @@ export const CauLuat = ({ luat }: { luat: LuatCho }) => !luat ? null : (
   </span>
 );
 
-const LUOI_DANG = 'grid-cols-[minmax(0,1fr)] [@container(min-width:640px)]:grid-cols-[216px_minmax(0,1fr)]';
+const LUOI_DANG = 'grid-cols-[minmax(0,1fr)] [@container(min-width:640px)]:grid-cols-[calc(16px+clamp(200px,22cqw,260px))_minmax(0,1fr)]';
 const LUOI_KHOI = 'grid-cols-[minmax(0,1fr)] [@container(min-width:640px)]:grid-cols-[minmax(0,1fr)_96px_220px]';
 /** Đầu cột "Vi phạm đang chờ" (mockup v44 D6) — thẳng cột với nhóm "Chờ bạn quyết". */
 export const DauCotDang = () => (
@@ -153,7 +153,7 @@ export function DongDang({ id, ten, hv, khoi, homNay, mo, cuoi }: { id: string; 
 export function DongKhac({ id, hv, gan, kq, mo, cuoi }: { id: string; hv: ReactNode; gan: ReactNode | null; kq?: ReactNode; mo: boolean; cuoi?: ReactNode }) {
   return (
     <div id={id} className={`scroll-mt-24 border-t first:border-t-0 ${mo ? 'shadow-[inset_3px_0_0_var(--accent)]' : ''}`} style={VIEN}>
-      <div className="grid min-h-12 gap-x-4 gap-y-1.5 px-4 py-2 max-sm:px-3 [@container(min-width:640px)]:grid-cols-[200px_minmax(0,1fr)] [@container(min-width:640px)]:items-baseline">
+      <div className="grid min-h-12 gap-x-4 gap-y-1.5 px-4 py-2 max-sm:px-3 [@container(min-width:640px)]:grid-cols-[clamp(200px,22cqw,260px)_minmax(0,1fr)] [@container(min-width:640px)]:items-baseline">
         <span className="min-w-0">{hv}</span>
         {gan ? <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px]"><span className="text-dim">{gan}</span>{kq && <span className="text-[color:var(--text)]">{kq}</span>}</span>
           : <span className="text-[13px] text-faint">{t('Chưa có vi phạm')}</span>}
@@ -165,7 +165,7 @@ export function DongKhac({ id, hv, gan, kq, mo, cuoi }: { id: string; hv: ReactN
 
 /** Lịch sử mở dưới dòng em (≥ 640: thẳng cột Vi phạm). */
 export function KhungLsEm({ children }: { children: ReactNode }) {
-  return <div className="border-t border-dashed px-4 pb-3.5 pt-1 max-sm:px-3 [@container(min-width:640px)]:pl-[232px]" style={{ ...VIEN, background: 'var(--surface)' }}>{children}</div>;
+  return <div className="border-t border-dashed px-4 pb-3.5 pt-1 max-sm:px-3 [@container(min-width:640px)]:pl-[calc(32px+clamp(200px,22cqw,260px))]" style={{ ...VIEN, background: 'var(--surface)' }}>{children}</div>;
 }
 
 /** Chip loại lượt Tình hình: "Báo tình hình" (GV → TVV) · "TVV hỏi" (TVV → GVCN) — chữ + nền, không chỉ màu. */
@@ -177,7 +177,7 @@ export function ChipLuot({ hoi }: { hoi: boolean }) {
   );
 }
 
-const LUOI_TH = '[@container(min-width:640px)]:grid-cols-[200px_minmax(0,1fr)_260px]';
+const LUOI_TH = '[@container(min-width:640px)]:grid-cols-[clamp(200px,22cqw,260px)_minmax(0,1fr)_260px]';
 /** Dòng một lượt (Tình hình · SOS) — v42 b1: Học viên | chip + nội dung + người · ngày | kết quả / nút / hạn. `duoi`: khối mở dưới dòng (tuyến SOS). */
 export function DongLuot({ ten, giua, phai, mo = false, duoi }: { ten: ReactNode; giua: ReactNode; phai: ReactNode; mo?: boolean; duoi?: ReactNode }) {
   return (
