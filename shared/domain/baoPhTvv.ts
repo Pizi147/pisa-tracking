@@ -57,15 +57,6 @@ export function nguonBaoPh(r: { phKind?: string | null; phLuot?: number | null; 
   return null;
 }
 export const hanBaoPh = (luu: string, loai: LoaiBaoPh): string => { const d = ngayTheoGioVN(luu) ?? luu.slice(0, 10); return addDaysIso(d, ngayCongBaoPh(loai, d)); };
-/**
- * LPB-0 (N73 ③, chủ SP 26/11): hạn "Chủ nhật gần nhất" của việc liên phòng ban (Trao đổi với PH · Chuyển lớp, Nhận thông tin · Chuyển lớp / Đổi GV) —
- * sinh T2–T5 → Chủ nhật tuần đó; cách Chủ nhật ≤ 2 ngày thì 3 ngày: T6 → T2, T7 → T3, CN → T4 tuần sau. Ngày giờ VN.
- */
-export const hanChuNhat = (sinh: string): string => {
-  const d = ngayTheoGioVN(sinh) ?? sinh.slice(0, 10);
-  const thu = new Date(`${d}T00:00:00Z`).getUTCDay();   // 0 = Chủ nhật
-  return addDaysIso(d, thu >= 1 && thu <= 4 ? 7 - thu : 3);
-};
 /** N333 (chủ SP 22/12): hạn các việc chuyển lớp / đổi GV "Từ tuần …" = Chủ nhật TRƯỚC tuần vào, không sớm hơn hôm nay. Vào T2 11/01 → CN 10/01. */
 export const hanTruocTuanVao = (tuanVao: string, homNay: string): string => {
   const cn = addDaysIso(mondayOfDate(tuanVao.slice(0, 10)), -1);

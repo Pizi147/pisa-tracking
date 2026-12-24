@@ -12,7 +12,7 @@
 import { cacBanHan, hanTai } from './hanMacDinh.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import type { InterventionKind } from './cases.ts';
-import { daysBetween, ngayTheoGioVN } from './display.ts';
+import { daysBetween, hanChuNhat, ngayTheoGioVN } from './display.ts';
 import { dich, t } from '../i18n/index.ts';
 import { cauHinhPb, tenHien, type MocSos, type Viec } from './cauHinhCaseSos.ts';
 import { tenLoaiPa } from './cases.ts';
@@ -181,8 +181,14 @@ export const KHOA_HAN_MEETING = 'pr_han_meeting_case_sos_da_chay';
 let mocHanMeeting: () => string = () => '';
 /** Máy chủ đặt nguồn mốc (`KHOA_HAN_MEETING`); phép kiểm / web: không mốc. */
 export function datMocHanMeeting(f: (() => string) | null): void { mocHanMeeting = f ?? (() => ''); }
+/** N430 (chủ SP 24/12): khoá `demo_config` — GIÁ TRỊ = ngày lên bản; Xếp lịch họp tạo TRƯỚC mốc giữ hạn cũ, '' = không mốc (DB mới). */
+export const KHOA_HAN_BPXL = 'n430_han_bpxl_da_chay';
+let mocHanBpxl: () => string = () => '';
+/** Như `datMocHanMeeting`, cho `KHOA_HAN_BPXL`. */
+export function datMocHanBpxl(f: (() => string) | null): void { mocHanBpxl = f ?? (() => ''); }
 /**
  * Hạn MẶC ĐỊNH của một phần Meeting CX / GĐCN (Xếp lịch họp · Kết quả họp): ngày tạo phần (`ngay`, YYYY-MM-DD — lúc lên SOS, N91) + (n − 1), tính cả ngày đó.
+ * N430: Xếp lịch họp (việc của BPXL, SOS và vi phạm) = `hanChuNhat` ngày tạo; phần tạo trước mốc N430 và Kết quả họp theo các dòng dưới.
  * PR-63 (PTA 18/12, N91): n = hạn dòng Meeting CX ở Case & SOS (bản đang dùng); cấu hình "không hạn" → 5. Phần tạo TRƯỚC mốc lên bản giữ Hạn mặc định cũ (5 / 14).
  * Không ghi vào `han_chon` (cột đó chỉ giữ hạn người dùng sửa); `/my-work`, tab Đang theo dõi, panel, tuyến cùng gọi hàm này.
  * ponytail: MỘT hạn cho mọi nơi — dòng "Meeting CX · HV" (`cx_meeting_student`) của bản đang dùng, không theo `kind` / bản chụp `pb_moc` của từng dòng (vài câu không có hai cột đó):
@@ -190,6 +196,7 @@ export function datMocHanMeeting(f: (() => string) | null): void { mocHanMeeting
  */
 export function hanPhanMeeting(phan: string, ngay: string, viPham: boolean): string {
   const d0 = ngay.slice(0, 10);
+  if (phan === 'xep_lich' && d0 >= mocHanBpxl()) return hanChuNhat(d0);
   /* N325: Xếp lịch họp của lần xử lý vi phạm có hạn riêng; phần tạo trước mốc PR-63 giữ hạn cũ ở dưới. */
   if (viPham && phan === 'xep_lich' && d0 >= mocHanMeeting()) return addDaysIso(d0, hanTai('xep_lich_vi_pham', d0).ngay - 1);
   const n = d0 < mocHanMeeting() ? hanTai(phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua', d0).ngay : viecCua('cx_meeting_student')?.hanNgay ?? HAN_MEETING_CX_NGAY;

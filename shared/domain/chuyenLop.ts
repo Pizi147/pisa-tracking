@@ -6,14 +6,14 @@
  * cũ xác nhận (hạn `hanBanGiao`, gốc 7 ngày, tính cả ngày ra lệnh). Một nguồn cho máy chủ và web.
  */
 import { hanTai, lechTuThuHai } from './hanMacDinh.ts';
-import { hanChuNhat, hanTruocTuanVao } from './baoPhTvv.ts';
+import { hanTruocTuanVao } from './baoPhTvv.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import type { HuongGoiY } from './cuoiKhoa.ts';
 import { NORMAL_LADDER } from './fasttrack.ts';
 import type { Huong } from './lenLop.ts';
 import type { ProgrammeCode } from './normal.ts';
 import { tuanLich } from './hienThiNgay.ts';
-import { shortDate } from './display.ts';
+import { hanChuNhat, shortDate } from './display.ts';
 import { mondayOfDate } from './week.ts';
 import { NGON_NGU, t } from '../i18n/index.ts';
 import { kyHieuLop } from './tenLop.ts';

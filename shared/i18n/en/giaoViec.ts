@@ -67,9 +67,7 @@ export const EN_GIAO_VIEC = {
   'Hạn không hợp lệ (YYYY-MM-DD).': 'Invalid due date (YYYY-MM-DD).',
   'Giờ hạn không hợp lệ (HH:MM).': 'Invalid due time (HH:MM).',
   'Giờ chưa đúng, ví dụ 14:00': 'Invalid time, e.g. 14:00',
-  'Hết ngày': 'End of day',
   'Giờ': 'Time',
-  'giờ': 'time',
   'Chọn ngày trước khi chọn giờ.': 'Choose a date before the time.',
   /* PTA 30/11: Huỷ họp / Khôi phục họp / Báo lại PH */
   'Chỉ BPXL, người được giao hoặc Head huỷ được họp.': 'Only the scheduler, the assignee or Head can cancel the meeting.',

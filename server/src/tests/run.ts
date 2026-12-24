@@ -10646,6 +10646,9 @@ await runPrDot25dTests({ check, assert, conn, TODAY, addDays } as any);
 /* Đợt 26 (N410): ghi vắng bằng dấu "-", một cách cho mọi lớp. */
 const { runDot26VangTests } = bocTep('dot26Vang', await import('./dot26Vang.tests.ts'));
 await runDot26VangTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays, classId } as any);
+/* N430: hạn việc của BPXL = Chủ nhật tuần giao việc; ô giờ để trống là 23:59. */
+const { runHanBpxlTests } = bocTep('hanBpxl', await import('./hanBpxl.tests.ts'));
+await runHanBpxlTests({ check, assert, conn, P } as any);
 const { runSoTruocTests } = bocTep('soTruoc', await import('./soTruoc.tests.ts'));
 await runSoTruocTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */

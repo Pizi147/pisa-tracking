@@ -804,7 +804,8 @@ export async function runPrDot13Tests(t: any) {
     const cu = { ...goc, cotMo: { nguoiCuViec: 7, veLai: false } };
     assert(v([{ ...goc, giao: false }]).length === 0 && v([{ ...cu, giao: false }]).length === 0 && v([{ ...cu, bpxl: null }]).length === 0, 'bỏ tích vẫn kể việc');
     assert(v([cu]).map((x: any) => `${x.viec} ${x.nguoi}`).join() === 'Chuyển lớp · Đổi GV X', `việc cũ còn mở: chỉ BPXL nhận việc · ${JSON.stringify(v([cu]))}`);
-    assert(v([goc], sau).every((x: any) => x.han === addDays(sau, -1)) && hai[0].han === dm.hanViecBanGiaoGv(TODAY, TODAY) && hai[1].han === dm.hanNhanTinDoiGv(TODAY, TODAY), 'hạn khác hàm máy chủ');
+    /* N430 (chủ SP 24/12): BPXL theo ngày lưu, không theo tuần GV mới dạy; Bàn giao giữ N333. */
+    assert(JSON.stringify(v([goc], sau).map((x: any) => x.han)) === JSON.stringify([addDays(sau, -1), dm.hanChuNhat(TODAY)]) && hai[0].han === dm.hanViecBanGiaoGv(TODAY, TODAY) && hai[1].han === dm.hanChuNhat(TODAY), 'hạn khác hàm máy chủ');
     const c = (ngayNay: boolean) => JSON.stringify(dm.casePaLuuPc([goc, goc], [{ nguoi: 2, soCase: 1, soPa: 0 }], ngayNay).map((x: any) => [x.loai, x.ai, x.soCase, x.soPa]));   // Đợt 25b b10: "nhận" = số ở tin nhận lớp; Case GV cũ thả ra thì chờ nhận
     assert(c(true) === '[["giu",[1],4,0],["nhan",[2],1,2],["cho",[2],2,0]]' && c(false) === '[["giu",[1],6,0],["nhan",[2],1,2]]', c(true) + c(false));
   });

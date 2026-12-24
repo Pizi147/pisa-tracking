@@ -29,10 +29,9 @@ const DONG: { ma: MaHan; nhom: string; viec: string; tu: string; ai: string; hie
   { ma: 'xu_ly_vi_pham', nhom: t('Ý thức'), viec: t('Xử lý vi phạm'), tu: t('ngày Head duyệt'), ai: t('GVCN'), hien: (v) => ngay(v.ngay) },
   { ma: 'bao_ph_vi_pham', nhom: t('Ý thức'), viec: t('Trao đổi với PH sau xử lý vi phạm'), tu: t('ngày GVCN lưu'), ai: t('TVV của HV'), hien: (v) => ngay(v.ngay), luat: t('N1, N2 · ngày lưu là ngày 1 · gồm T7, CN · hết 23:59.') },
   { ma: 'bao_ph_khac', nhom: t('Ý thức'), viec: t('Trao đổi với PH việc khác'), tu: t('ngày việc sinh'), ai: t('TVV của HV'), hien: (v) => ngay(v.ngay), luat: t('Test, SOS, sau họp, Tình hình học tập. Chuyển lớp: Chủ nhật trước tuần HV vào lớp.') },
-  { ma: 'xep_lich_vi_pham', nhom: t('Ý thức'), viec: t('Xếp lịch họp vi phạm'), tu: t('ngày việc sinh'), ai: 'BPXL', hien: (v) => ngay(v.ngay), luat: t('Họp SOS sửa ở Case & SOS.') },
   { ma: 'sos_chinh', nhom: t('Ý thức'), viec: t('Phối hợp SOS'), tu: t('ngày lên SOS'), ai: t('GVCN'), hien: (v) => ngay(v.ngay) },
   { ma: 'tra_lai_vi_pham', nhom: t('Ý thức'), viec: t('Vi phạm bị trả lại'), tu: t('ngày TVV trả lại'), ai: t('GV ghi / GVCN'), hien: (v) => ngay(v.ngay), luat: t('N61 · ngày trả là ngày 1 · chờ GV sửa thì hạn Trao đổi với PH tạm dừng.') },
-  /* PR-63 (PTA 18/12): bỏ hai dòng Meeting CX / GĐCN — hạn Xếp lịch họp · Kết quả họp theo dòng Meeting CX ở Quản trị › Case & SOS (một hạn một chỗ sửa). */
+  /* PR-63 (PTA 18/12): bỏ hai dòng Meeting CX / GĐCN — hạn Kết quả họp theo dòng Meeting CX ở Quản trị › Case & SOS (một hạn một chỗ sửa). N430: Xếp lịch họp = Chủ nhật tuần giao, không chỗ sửa. */
   { ma: 'chot_lo_trinh', nhom: t('Lộ trình & lớp'), viec: t('Chốt lộ trình lớp thường'), tu: t('tuần Final'), ai: t('Head'), hien: (v) => `${THU[v.thu]} ${TUAN[v.tuanLech]}`, luat: t('N20 · nhắc từ T2 tuần trước Final.') },
   { ma: 'ban_giao_doi_gv', nhom: t('Lộ trình & lớp'), viec: t('Bàn giao đổi GV'), tu: t('ngày đổi GV'), ai: t('GV cũ'), hien: (v) => t('{a} ngày · còn xem {b}', { a: v.ngay, b: v.xemNgay }), luat: t('N29 · GV cũ còn xem lớp cũ thêm số ngày này. Đổi từ tuần sau: hạn Chủ nhật trước tuần GV mới dạy.') },
   { ma: 'buoc_tiep_sau_thi', nhom: t('Lộ trình & lớp'), viec: t('Bước tiếp sau thi thật'), tu: t('ngày có KQ thi'), ai: t('TVV của HV'), hien: (v) => ngay(v.ngay), luat: 'N6' },

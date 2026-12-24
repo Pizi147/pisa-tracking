@@ -536,10 +536,11 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(await ma(() => gv.doiPhuTrach(tvv, 'bao_ph', bp, { userId: tutor.userId, phuTrachCu: null })) === null, 'máy chủ nhận Head tutor');
   }));
 
-  await checkAsync('GV2-3 · (chủ SP 22/11) hạn mặc định phần Meeting: Xếp lịch họp · Kết quả meeting 5 ngày (PR-63: theo dòng Meeting CX ở Case & SOS), tính cả ngày xác nhận; không ghi han_chon; /my-work + panel + tab theo dõi cùng hạn; Sửa hạn rồi Về mặc định', () => thu(async () => {
+  await checkAsync('GV2-3 · (chủ SP 22/11) hạn mặc định phần Meeting: Xếp lịch họp Chủ nhật tuần giao (N430) · Kết quả meeting 5 ngày (PR-63: theo dòng Meeting CX ở Case & SOS), tính cả ngày xác nhận; không ghi han_chon; /my-work + panel + tab theo dõi cùng hạn; Sửa hạn rồi Về mặc định', () => thu(async () => {
     const { xep, kq } = meeting(moiEm());
+    const { hanChuNhat } = await import('../../../shared/domain/index.ts');
     const gx = gv.xemGiaoViec(ql, 'meeting', xep.id), gk = gv.xemGiaoViec(ql, 'meeting', kq.id);
-    assert(gx.han === addDays(TODAY, 4) && gx.hanMacDinh === gx.han && gx.hanChon === null, `Xếp lịch họp: ${gx.han} ≠ ${addDays(TODAY, 4)}`);
+    assert(gx.han === hanChuNhat(TODAY) && gx.hanMacDinh === gx.han && gx.hanChon === null, `Xếp lịch họp: ${gx.han} ≠ ${hanChuNhat(TODAY)}`);
     assert(gk.han === addDays(TODAY, 4) && gk.hanChon === null, `Kết quả meeting: ${gk.han} ≠ ${addDays(TODAY, 4)}`);
     assert(mot('SELECT han_chon FROM meeting_phan WHERE id = ?', kq.id).han_chon === null, 'hạn mặc định không ghi vào han_chon');
     xoaNho();
