@@ -15,7 +15,7 @@ import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import {
   COORDINATION_USER_REMOVE_REASONS, nhanLyDoBo, KET_QUA_BAO_PH, PERMISSIONS,
   GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, buocTvvViec, laMeetingCx, laViecTvvBaoPh, tenViec, quaHanBaoPh, VIOLATION_CATEGORY_LABEL, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc, nhanLoaiXuLy, nhomChuyenLopCua, reasonNeedsText, tachTenMoTa, tuanLich, nguonBaoPh, type KetQuaBaoPh,
-  nhomViPham, kyNangViPham,
+  nhomViPham, kyNangViPham, laQuaCu, ngayTheoGioVN,
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coQuyenBuocTiep, laTvvCuaEm, loadPrincipal, scopeFor, type Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -649,7 +649,8 @@ export type NoiDungBaoPh = { id: number; ten: string; chiTiet: string | null; lo
 /** Vi phạm của lần xử lý (ngày tăng dần) — `noiDung` một câu ("Không làm bài tập về nhà (09/09, 10/09)") + danh sách cho panel tách trường. */
 /** NHẸ HƠN PR-2b: `nhom` = mã nhóm vi phạm (`violations.category`, đã đọc cùng câu) — panel Trao đổi với PH mở dòng hiện "Nhóm". */
 export type ViPhamXuLy = { id: number; ngay: string; ten: string; moTa: string; skill: string | null; /** N82 */ skills: string[]; nhom: string; nguoiGhi: string | null; ghiLuc: string | null; daSua: boolean;
-  /** N313 ①: số tệp của vi phạm (cùng câu) — dòng mở sẵn chỉ gọi `/attachments` khi > 0. */ soTep: number };
+  /** N313 ①: số tệp của vi phạm (cùng câu) — dòng mở sẵn chỉ gọi `/attachments` khi > 0. */ soTep: number;
+  /** N451: đã ghi nhận từ lâu rồi mới đưa vào lần xử lý → nhãn "Quá cũ"; đếm tới lúc đưa vào lần đầu nên không tự hiện thêm. */ quaCu?: true };
 /** L61: `ids` (vi phạm chưa vào lần xử lý — cụm của việc Xử lý vi phạm / vi phạm bị trả lại) thay cho `measureId` — cùng câu, cùng chữ. */
 export function viPhamXuLy(measureId: number | null, ids?: readonly number[]): ViPhamXuLy[] {
   if (ids ? !ids.length : !measureId) return [];
@@ -657,14 +658,15 @@ export function viPhamXuLy(measureId: number | null, ids?: readonly number[]): V
   return (db().prepare(
     `SELECT x.id, x.ten, x.description, x.category, x.nhom_ds, x.occurred_on, x.skill, x.ky_nang_ds, x.created_at, u.full_name AS nguoi_ghi,
         EXISTS (SELECT 1 FROM violation_history h WHERE h.violation_id = x.id AND h.field = 'tra_lai_da_sua') AS da_sua,
-        (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'violation' AND a.owner_id = x.id) AS so_tep
+        (SELECT COUNT(*) FROM attachments a WHERE a.owner_type = 'violation' AND a.owner_id = x.id) AS so_tep,
+        x.reported_on, CASE WHEN x.ghi_nhan_luc IS NOT NULL THEN (SELECT MIN(z.added_at) FROM measure_violations z WHERE z.violation_id = x.id) END AS vao_luc
       FROM ${ids ? `violations x LEFT JOIN users u ON u.id = x.reported_by WHERE x.id IN (${DS_JSON})`
         : 'measure_violations mv JOIN violations x ON x.id = mv.violation_id LEFT JOIN users u ON u.id = x.reported_by WHERE mv.measure_id = ?'} ORDER BY x.occurred_on, x.id`,
   ).all(ids ? JSON.stringify(ids) : measureId) as any[]).map((r) => {
     const tm = tachTenMoTa(r.ten, r.description, r.category);   // VI-PHAM-MO: cùng chữ với các danh sách vi phạm khác; mô tả mở tại chỗ, không request thêm
     return { id: r.id as number, ngay: r.occurred_on as string, ten: tm.ten || ((VIOLATION_CATEGORY_LABEL as Record<string, string>)[r.category] ?? String(r.category)), moTa: tm.moTa, skill: r.skill ?? null, skills: kyNangViPham(r), nhom: nhomViPham(r).join(','),   /* N82: mọi nhóm, dấu phẩy */
      
-      nguoiGhi: r.nguoi_ghi ?? null, ghiLuc: r.created_at ?? null, daSua: !!r.da_sua, soTep: r.so_tep as number };
+      nguoiGhi: r.nguoi_ghi ?? null, ghiLuc: r.created_at ?? null, daSua: !!r.da_sua, soTep: r.so_tep as number, ...(r.vao_luc && laQuaCu(r.reported_on, ngayTheoGioVN(r.vao_luc)!) ? { quaCu: true as const } : {}) };
   });
 }
 /* `moTaViPham`: `shared/domain/yThuc.ts` (panel Xử lý vi phạm dùng cùng hàm theo ô đang tích). */

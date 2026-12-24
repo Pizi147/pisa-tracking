@@ -3,10 +3,11 @@ import { bacDu, ngayNgan, VI_PHAM_TOI_DA_LAN } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { Modal } from '../../ui/Drawer.tsx';
 import { useKhoaGiay } from '../../ui/khoaGiay.ts';
+import { NhanQuaCu } from './DongViPham.tsx';
 import { choCon, tichSan, tranChon } from './chonLan.ts';
 import type { LanDo } from './kieu.ts';
 
-export type MucCho = { id: number; ten: string; occurredOn: string; chiNhac?: boolean };
+export type MucCho = { id: number; ten: string; occurredOn: string; chiNhac?: boolean; quaCu?: true };
 
 /**
  * N386 (khung `thiet-ke/v62/hop-lan-dang-do.html`): bấm xử lý khi HV có lần xử lý còn dở → hỏi đưa vào lần đó hay tạo lần mới.
@@ -66,7 +67,7 @@ export function HopLanDangDo({ lan, trangThai, muc, tick, onVao, onTaoMoi, onMoL
                   {!mot && <input type="checkbox" className="block h-[18px] w-[18px] accent-[color:var(--accent)]" checked={trong} disabled={het || busy} onChange={() => doi(v.id)} />}
                   <time className={`whitespace-nowrap tabular-nums ${het ? '' : 'text-dim'}`}>{ngayNgan(v.occurredOn)}</time>
                   <span className="min-w-0 [overflow-wrap:anywhere]">{v.ten}</span>
-                  {v.chiNhac && <span className="text-dim">{t('Nhắc nhở')}</span>}
+                  {v.quaCu ? <NhanQuaCu /> : v.chiNhac && <span className="text-dim">{t('Nhắc nhở')}</span>}
                 </label>
               </li>
             );

@@ -55,6 +55,7 @@ export type ViolationView = {
   /** Quá hạn vì bắt buộc chưa xử lý (`xu-ly`) hay vì GVCN chưa quyết (`xem`, N246) — chỉ `xem` còn "Chỉ ghi nhận" được. */
   lyDoQuaHan: 'xu-ly' | 'xem' | null;
   ghiNhanLuc: string | null; ghiNhanBoiName: string | null;
+  /** N451: nhãn "Quá cũ" — chỉ `yThucHocVien` và `xemXuLy` điền. */ quaCu?: true;
   createdAt: string; updatedAt: string | null;
   /** TINH-HINH: "Chỉ nhắc nhở" — ngoài luật 3 vi phạm / 2 tuần, bậc, việc; nhãn "Nhắc nhở", trạng thái trung tính `da_ghi_nhan` (không hạn). */
   chiNhac: boolean;

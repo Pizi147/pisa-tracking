@@ -15,7 +15,8 @@ import { OSoan } from '../../ui/ChuDinhDang.tsx';
 import { boAnhVuaDan, useAnhO } from '../../ui/HangAnh.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { XuLyView } from '../yThuc/kieu.ts';
-import { DongViPham, DsViPham } from '../yThuc/DongViPham.tsx';
+import { MuiTenGap } from '../yThuc/NhanViPham.tsx';
+import { DongViPham, DsViPham, NhanQuaCu } from '../yThuc/DongViPham.tsx';
 import { TepTuViPham } from '../yThuc/TepTuViPham.tsx';
 import { lucVn } from './gioVn.ts';
 import { useGiaoViec } from './KhoiGiaoViec.tsx';
@@ -70,6 +71,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   const [tepBo, setTepBo] = useNhap<number[] | undefined>('tep-bo', undefined);
   const [suaVp, setSuaVp] = useNhap<Record<number, SuaVp>>('sua-vi-pham', {});
   const [moVp, setMoVp] = useState<number | null>(null);
+  const [moCu, setMoCu] = useState(false);
   /* N205 A04: phiên bản vi phạm lúc gõ chữ đầu (một vi phạm) · A03: bản máy chủ trả sau mỗi PATCH đã lưu (cả lần) · A04: bản mới kèm 409 — hiện dưới dòng. */
   const [banMot, setBanMot] = useNhap<string | null>('ban-vi-pham', null);
   const [daLuu, setDaLuu] = useState<Record<number, ViPhamV4>>({});
@@ -110,6 +112,8 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   const vuotTran = (id: number) => vChon.length >= VI_PHAM_TOI_DA_LAN && [...vChon, id].some((x) => !lan?.viPham.some((v) => v.id === x));
   const vGhiChu = ghiChu ?? lan?.note ?? '';
   const dsVpLan = lan ? [...lan.viPham, ...lan.chuaXuLy].map((v) => banNen(v, daLuu)).sort((a, b) => a.occurredOn.localeCompare(b.occurredOn) || a.id - b.id) : [];
+  /** N451: vi phạm quá cũ chưa vào lần này — gập, mở ra mới tích được. */
+  const cuGap = !lan ? [] : dsVpLan.filter((v) => v.quaCu && !lan.viPham.some((x) => x.id === v.id) && !chonLan?.includes(v.id)).map((v) => v.id);
   const loiTenVp = (s: SuaVp) => (!s.ten.trim() ? t('Ghi vi phạm') : s.ten.trim().length > VI_PHAM_TEN_TOI_DA ? t('Tối đa {VI_PHAM_TEN_TOI_DA} ký tự (đang có {n})', { VI_PHAM_TEN_TOI_DA, n: s.ten.trim().length }) : null);
   const vpLoi = suaLan ? Object.entries(suaVp).find(([, s]) => loiTenVp(s)) : undefined;
   const loiO = [
@@ -259,7 +263,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
             <>
               <Truong nhan={t('Vi phạm của lần · {n}', { n: vChon.length < VI_PHAM_TOI_DA_LAN ? vChon.length : `${vChon.length}/${VI_PHAM_TOI_DA_LAN}` })} as="div" batBuoc loi={lf.loiCua(loiO, 'vi-pham-lan')}>
                 <DsViPham id={lf.oId('vi-pham-lan')}>
-                  {dsVpLan.map((v) => {
+                  {dsVpLan.filter((v) => moCu || !cuGap.includes(v.id)).map((v) => {
                     const s = suaVp[v.id];
                     const trong = vChon.includes(v.id);
                     const goc: SuaVp & { mon: string[] } = { ngay: s?.ngay ?? v.occurredOn, mon: s?.mon ?? v.skills ?? (v.skill ? [v.skill] : []), ten: s?.ten ?? v.ten, moTa: s?.moTa ?? v.moTa };
@@ -271,7 +275,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                           truoc={<label className="-m-3 block cursor-pointer p-3"><input type="checkbox" className="block h-[18px] w-[18px]" checked={trong} disabled={tt === 'dang' || (!trong && vuotTran(v.id))}
                             onChange={() => setChonLan(trong ? vChon.filter((x) => x !== v.id) : [...vChon, v.id])} aria-label={`${ngayHan(goc.ngay)} ${goc.ten}`} /></label>}
                           nguoi={v.reportedByName} tienTo={dich(v.categoryLabel)}
-                          nhan={!lan.viPham.some((x) => x.id === v.id) && t('Chưa xử lý')}
+                          nhan={<>{!lan.viPham.some((x) => x.id === v.id) && t('Chưa xử lý')} {v.quaCu && <NhanQuaCu />}</>}
                           nut={lan.canManage && <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-xs sm:min-h-0" aria-expanded={moSua}
                             onClick={() => setMoVp(moSua ? null : v.id)}>{moSua ? t('Thu gọn') : t('Sửa')}</button>}
                           duoi={s ? t('Đã sửa, lưu khi gửi lại') : daLuu[v.id] ? t('Đã lưu') : undefined}>
@@ -283,6 +287,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
                     );
                   })}
                 </DsViPham>
+                {cuGap.length > 0 && <button type="button" className="btn btn-sm mt-2 min-h-[44px] justify-self-start sm:min-h-[30px]" aria-expanded={moCu} onClick={() => setMoCu((x) => !x)}>{t('Vi phạm khác')} · {cuGap.length} <MuiTenGap mo={moCu} /></button>}
               </Truong>
               <TepTuViPham studentId={d.studentId} ids={vChon} bo={new Set(tepBo ?? lan.tepBo)} onBo={(x) => setTepBo([...x])} khoa={tt === 'dang'} />
               {lan.status === 'done' && (

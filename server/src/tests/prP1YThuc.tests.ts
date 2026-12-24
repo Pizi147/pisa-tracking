@@ -97,17 +97,17 @@ export async function runPrP1YThucTests(t: any) {
     assert(/emLop/.test(nguon('web/src/modules/yThuc/ClassYThucCard.tsx')) && /LsTai/.test(nguon('web/src/modules/yThuc/ClassYThucCard.tsx')), 'web dùng emLop + đọc lịch sử HV khi bị cắt');
   });
 
-  check('PR-D · viPhamDangCho: từng loại dòng đang chờ tới khi nào (ghi trước 20/12/26: 30 ngày còn chờ, ngày 31 vào Lịch sử)', () => {
+  check('PR-D · viPhamDangCho: từng loại dòng đang chờ tới khi nào (N451: đã ghi nhận chờ 15 ngày từ ngày ghi, ngày 16 vào Lịch sử)', () => {
     const H = '2026-12-20';
     const vp = (o: object) => d.viPhamDangCho({ loai: 'vi-pham', ngay: H, trangThai: 'da_ghi_nhan', ...o }, H);
-    assert(vp({ ngay: '2026-11-21' }) && vp({ ngay: '2026-11-20' }) && !vp({ ngay: '2026-11-19' }), 'ghi nhận: 29 · 30 ngày còn chờ, 31 ngày vào Lịch sử');
-    assert(vp({ chiNhac: true }) && !vp({ chiNhac: true, ngay: '2026-11-19' }), 'nhắc nhở cùng mốc 30 ngày');
-    /* N302 ②: ghi từ 20/12/26 → ở đang chờ tới khi vào lần xử lý; tính theo ngày GHI, không theo ngày xảy ra. */
+    assert(vp({ ngay: '2026-12-06' }) && vp({ ngay: '2026-12-05' }) && !vp({ ngay: '2026-12-04' }), 'ghi nhận: 14 · 15 ngày còn chờ, 16 ngày vào Lịch sử');
+    assert(vp({ chiNhac: true }) && !vp({ chiNhac: true, ngay: '2026-12-04' }), 'nhắc nhở cũ (không có việc) cùng mốc 15 ngày');
+    /* N451: tính theo ngày GHI, không theo ngày xảy ra; nhắc nhở ghi từ 20/12/26 ở đang chờ tới khi TVV trao đổi xong / vào lần (N301). */
     for (const chiNhac of [false, true]) {
       const sau = (n: number, o: object) => d.viPhamDangCho({ loai: 'vi-pham', trangThai: 'da_ghi_nhan', chiNhac, ...o }, d.addDaysIso(H, n));
-      for (const n of [0, 31, 90, 400]) assert(sau(n, { ngay: H, ngayGhi: H }), `ghi ${H}: sau ${n} ngày vẫn đang chờ`);
+      for (const n of [0, 15, 16, 90, 400]) assert(sau(n, { ngay: H, ngayGhi: H }) === (chiNhac || n <= 15), `ghi ${H}, chiNhac ${chiNhac}: sau ${n} ngày`);
       assert(sau(0, { ngay: d.addDaysIso(H, -40), ngayGhi: H }), 'ghi hôm nay cho buổi 40 ngày trước: vẫn đang chờ');
-      assert(!sau(31, { ngay: H, ngayGhi: '2026-12-19' }) && sau(30, { ngay: H, ngayGhi: '2026-12-19' }), 'ghi trước mốc: giữ 30 ngày');
+      assert(!sau(15, { ngay: H, ngayGhi: '2026-12-19' }) && sau(14, { ngay: H, ngayGhi: '2026-12-19' }), 'ghi 19/12: chờ đủ 15 ngày');
       for (const o of [{ rutLuc: H }, { dung: true }, { khongXuLy: { luc: H } }, { trangThai: 'da_xu_ly' }]) assert(!sau(0, { ngay: H, ngayGhi: H, ...o }), `ra khỏi đang chờ: ${JSON.stringify(o)}`);
     }
     for (const t of ['moi', 'can_xu_ly', 'qua_han']) assert(vp({ trangThai: t, ngay: '2026-01-01' }), `${t}: chờ GVCN quyết, không hết theo ngày`);

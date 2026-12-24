@@ -15,6 +15,7 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
   const board: any = await import('../yThuc/board.ts');
+  const bp: any = await import('../yThuc/baoPhTvv.ts');
   const { moViecTheoKhoa } = await import('../worklist/moViec.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
   const { createApp } = await import('../app.ts') as any;
@@ -138,13 +139,13 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
     assert(ma(() => moViecTheoKhoa(gvcn, `yt-xong:${sid}:2020-01-01`)) === 404, 'ngày không có việc');
   }));
 
-  check('PRF-9 · N302 ②: GVCN tự lưu (ghi từ 20/12/26) → ở "Vi phạm đang chờ" dù buổi đã 40 ngày; vào lần xử lý → theo lần, báo PH xong → Lịch sử; ghi trước mốc giữ 30 ngày', thu(() => {
+  check('PRF-9 · N451: GVCN tự lưu → ở "Vi phạm đang chờ" 15 ngày từ ngày GHI dù buổi đã 40 ngày; vào lần xử lý → theo lần, báo PH xong → Lịch sử', thu(() => {
     const sid = em(), v = ghi(sid, { p: gvcn }), n = ghi(sid, { chiNhac: true });
     const dat = (ngayGhi: string) => { conn.prepare('UPDATE violations SET reported_on = ?, occurred_on = ? WHERE id IN (?, ?)').run(ngayGhi, addDays(TODAY, -40), v, n); xoaNho(); };
-    dat('2026-12-19');
-    for (const id of [v, n]) assert(dong(sid, id).trangThai === 'da_ghi_nhan' && !dong(sid, id).dangCho, 'ghi trước mốc, quá 30 ngày → Lịch sử như cũ');
-    dat('2026-12-20');
-    for (const id of [v, n]) assert(dong(sid, id).trangThai === 'da_ghi_nhan' && dong(sid, id).dangCho, 'ghi từ mốc → vẫn đang chờ');
+    dat(addDays(TODAY, -16));
+    for (const id of [v, n]) assert(dong(sid, id).trangThai === 'da_ghi_nhan' && !dong(sid, id).dangCho, 'ghi quá 15 ngày → Lịch sử');
+    dat(addDays(TODAY, -15));
+    for (const id of [v, n]) assert(dong(sid, id).trangThai === 'da_ghi_nhan' && dong(sid, id).dangCho, 'ghi 15 ngày → vẫn đang chờ');
     const lopThay = board.bangYThucLop(gvcn, lop).dongThoiGian.find((x: any) => x.loai === 'vi-pham' && x.id === v); xoaNho();
     assert(lopThay?.dangCho, 'hồ sơ lớp cùng cờ');
     const r = xuLy(sid, [v, n]), lan = () => xem(sid).dongThoiGian.find((x: any) => x.loai === 'xu-ly' && x.id === r.id);
@@ -153,13 +154,23 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
     assert(!lan().dangCho && !dong(sid, v)?.dangCho, 'TVV đã báo PH → Lịch sử');
   }));
 
-  check('PRF-N450: vi phạm đã ghi nhận đang nằm ở Lịch sử → vẫn xử lý được, vào đúng lần mới', thu(() => {
-    const sid = em(), v = ghi(sid, { p: gvcn });
-    conn.prepare("UPDATE violations SET reported_on = '2026-12-01', occurred_on = ? WHERE id = ?").run(addDays(TODAY, -40), v); xoaNho();
-    assert(dong(sid, v).trangThai === 'da_ghi_nhan' && !dong(sid, v).dangCho, 'đang ở Lịch sử');
-    const r = xuLy(sid, [v]); xoaNho();
+  check('PRF-N450 · N451: vi phạm quá cũ ở Lịch sử → có nhãn, không vào hàng chờ, vẫn xử lý được; lần xử lý và việc của TVV giữ nhãn, không tự hiện thêm theo thời gian', thu(() => {
+    const sid = em(), cu = ghi(sid, { p: gvcn }), moi = ghi(sid, { p: gvcn });
+    const dat = (id: number, n: number) => { conn.prepare('UPDATE violations SET reported_on = ?, occurred_on = ? WHERE id = ?').run(addDays(TODAY, -n), addDays(TODAY, -n), id); xoaNho(); };
+    dat(cu, 20); dat(moi, 10);
+    const vp = (id: number) => xem(sid).viPham.find((x: any) => x.id === id);
+    assert(dong(sid, cu).trangThai === 'da_ghi_nhan' && !dong(sid, cu).dangCho && vp(cu).quaCu, 'cũ: Lịch sử, có nhãn');
+    assert(dong(sid, moi).dangCho && !vp(moi).quaCu, 'mới: hàng chờ, không nhãn');
+    const r = xuLy(sid, [cu, moi]); xoaNho();
     const lan: any = xem(sid).dongThoiGian.find((x: any) => x.loai === 'xu-ly' && x.id === r.id);
-    assert(lan?.viPhamIds.includes(v) && dong(sid, v)?.trangThai !== 'da_ghi_nhan', 'vào lần xử lý mới');
+    assert(lan?.viPhamIds.includes(cu) && dong(sid, cu)?.trangThai !== 'da_ghi_nhan', 'vào lần xử lý mới');
+    dat(moi, 15);   // cận dưới: 15 ngày lúc xử lý → không nhãn
+    const vaoLan = (n: number) => { conn.prepare('UPDATE measure_violations SET added_at = ? WHERE measure_id = ?').run(`${addDays(TODAY, -n)}T03:00:00.000Z`, r.id); xoaNho(); };   // giờ máy ≠ ngày thử
+    vaoLan(0);
+    const nhan = (ds: any[]) => ds.filter((x) => x.quaCu).map((x) => x.id).join();
+    assert(nhan(xu.xemXuLy(gvcn, r.id).viPham) === String(cu) && nhan(bp.viPhamXuLy(r.id)) === String(cu) && nhan(bp.viPhamXuLy(null, [cu, moi])) === String(cu), 'panel lần và việc TVV: chỉ vi phạm cũ có nhãn');
+    vaoLan(15);
+    assert(!nhan(bp.viPhamXuLy(r.id)), 'nhãn đếm tới lúc đưa vào lần, không đếm tới hôm nay');
   }));
 
   check('PRF-10 · bấm thử đợt 1: GVCN tự ghi sau khi xử lý → việc đã xong vẫn giữ chữ của lần; "Chỉ ghi nhận" ở form → sang đợt mới; thẻ Chờ duyệt đếm vi phạm đang ở trong lần', thu(() => {
