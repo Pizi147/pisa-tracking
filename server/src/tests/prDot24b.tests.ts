@@ -159,4 +159,41 @@ export async function runPrDot24bTests(t: any) {
     assert(/const moTaTich = xl && chon\.size \? moTaViPham\(/.test(s) && /<ThanViec gv=\{gvTich\}/.test(s), 'panel vẽ mô tả theo ô đang tích');
     for (const f of ['hslFt', 'viPhamB']) assert(!/'Lịch gốc'|gộp vi phạm vào lần đó'/.test(doc(`shared/i18n/en/${f}.ts`)), `${f}: còn câu thừa`);
   });
+
+  /* Mục 26 (Đợt 22d thấy): dòng nhắc giao được — quyền chỉ đến từ ghi đè thì không tự thêm mình vào Theo dõi được, hết giao là hết đọc. */
+  {
+    const { conn, P } = t;
+    const accounts: any = await import('../platform/accounts.ts');
+    const td: any = await import('../worklist/theoDoiViec.ts');
+    const ma = (fn: () => unknown): number => { try { fn(); return 200; } catch (e: any) { if (e?.status) return e.status; throw e; } };
+    const id = (sql: string) => conn.prepare(sql).get()?.id as number | undefined;
+    const MB = `(SELECT id FROM branches WHERE code = 'MB')`, HV = `SELECT e.student_id FROM enrollments e JOIN classes c ON c.id = e.class_id AND c.branch_id = ${MB} WHERE e.status = 'active'`;
+    const LOAI: [string, string, string][] = [
+      ['khai_bac', 'khai_bac', `SELECT id FROM classes WHERE branch_id = ${MB} LIMIT 1`], ['ky_vong', 'kyvong', `SELECT id FROM classes WHERE branch_id = ${MB} LIMIT 1`],
+      ['mt_cu', 'lich-su', `SELECT id FROM classes WHERE branch_id = ${MB} LIMIT 1`], ['mt_trung', 'mt-trung', `SELECT id FROM students WHERE id IN (${HV}) LIMIT 1`],
+      ['xep_lai_vang', 'xep-lai-vang', `SELECT id FROM assessment_attempts WHERE student_id IN (${HV}) LIMIT 1`], ['mt_thi', 'mt-thi', `SELECT id FROM learning_cycles WHERE student_id IN (${HV}) LIMIT 1`],
+      ['du_kien_thi', 'moc', `SELECT iv.id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE sc.student_id IN (${HV}) LIMIT 1`],
+    ];
+    let so = 0;
+    for (const [loai, tt, sql] of LOAI) check(`24B-26 · ${loai}: người được giao không tự thêm mình vào Theo dõi; hết giao thì không đọc được nữa`, () => {
+      conn.exec('BEGIN IMMEDIATE');
+      try {
+        xoaNho();
+        const nguon = id(sql);
+        assert(nguon, `seed: thiếu ${loai} ở MB`);
+        const tk = (role = 'teacher') => loadPrincipal(accounts.createAccount(P.admin, { email: `dot24b.${loai}.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-dot24b', fullName: `DOT24B ${so}`, roles: [{ role, branches: ['MB'] }] }).userId as number);
+        const nhan = tk(), khach = tk(), khoa = `${tt}:${nguon}`;
+        const docDuoc = (p: any) => { xoaNho(); return ma(() => td.docKhoiKhoa(p, loai, khoa)); };
+        const them = (p: any, ds: number[]) => { xoaNho(); return ma(() => td.themTheoDoiKhoa(p, loai, khoa, { userIds: ds })); };
+        assert(docDuoc(nhan) === 403, 'chưa giao: phải 403');
+        conn.prepare('INSERT INTO viec_khoa (loai, khoa, tao_luc, phu_trach_id) VALUES (?, ?, ?, ?)').run(loai, khoa, `${t.TODAY}T01:00:00.000Z`, nhan.userId);
+        assert(docDuoc(nhan) === 200, 'được giao: đọc được');
+        assert(them(nhan, [nhan.userId]) === 400, 'tự thêm mình');
+        assert(them(nhan, [nhan.userId, khach.userId]) === 200 && docDuoc(khach) === 200, 'chọn kèm người khác: người khác vẫn được thêm');
+        assert(them(P.mbManager, [P.mbManager.userId]) === 200, 'Head có quyền sẵn: vẫn tự theo dõi được');
+        conn.prepare('UPDATE viec_khoa SET phu_trach_id = NULL WHERE loai = ? AND khoa = ?').run(loai, khoa);
+        assert(docDuoc(nhan) === 403, 'hết giao mà vẫn đọc được');
+      } finally { conn.exec('ROLLBACK'); xoaNho(); }
+    });
+  }
 }

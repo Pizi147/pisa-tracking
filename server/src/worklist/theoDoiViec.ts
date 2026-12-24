@@ -106,11 +106,11 @@ function viecCua(p: Principal, loai: string, khoa: string): ViecKhoa {
     const c = nguCanh(loai, k);
     const g = ghiDeHieuLuc().get(`${loai}|${k}`);
     const lam = lamDuoc(p, c);
-    const coTheSua = (g ? g.pt === p.userId : lam) || doiDuoc(p, c.branchId);
+    const doi = doiDuoc(p, c.branchId), coTheSua = (g ? g.pt === p.userId : lam) || doi;
     const xem = coTheSua || lam || can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, c.classId ? { classId: c.classId } : { studentId: c.studentId });
     /* Việc theo HV: tên không mang tên HV (tên HV ở cột HV của Đang theo dõi, đọc theo `hv_id`). */
     const ma = c.classId ? (db().prepare('SELECT code FROM classes WHERE id = ?').get(c.classId) as { code: string } | undefined)?.code ?? '' : '';
-    return { loai, lopId: c.classId, nguoi: null, branchId: c.branchId, ctx: null, khoa: k, refCase: null, coTheSua, xem, bang: `k:${loai}`, lk: loai, hvId: c.studentId,
+    return { loai, lopId: c.classId, nguoi: null, branchId: c.branchId, ctx: null, khoa: k, refCase: null, coTheSua, xem, nhoGiao: coTheSua && !lam && !doi, bang: `k:${loai}`, lk: loai, hvId: c.studentId,
       ten: ma ? `${TEN_GHI_DE[loai]} · ${ma}` : TEN_GHI_DE[loai] };
   }
   if (loai === 'bc_ph_dot') {
