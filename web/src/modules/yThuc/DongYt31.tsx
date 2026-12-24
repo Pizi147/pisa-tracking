@@ -233,7 +233,7 @@ export function DongLuot31({ ten, tom }: { ten: ReactNode; tom: TomTuyen }) {
 }
 
 /** Một dòng bảng lịch sử. `bac` = nhãn bậc (chip) trước `daXuLy`; `baoPh` = ngày đã báo PH (✓) hoặc chữ. */
-export type DongLs31 = { key: string; ngay: string; viPham: ReactNode; bac?: string | null; /** Đợt 6: bấm chip bậc mở lần xử lý. */ moBac?: () => void; daXuLy: ReactNode; baoPh: { ngay: string } | string | null; vua?: boolean;
+export type DongLs31 = { key: string; ngay: string; viPham: ReactNode; bac?: string | null; /** Đợt 6: bấm chip bậc mở lần xử lý. */ moBac?: () => void; daXuLy: ReactNode; baoPh: { ngay: string } | string | null; vua?: boolean; /** N406 ②: vi phạm đã xoá — không tính vào "n lần". */ daXoa?: true;
   /** N126 ㉖b: dòng của lộ trình / lớp cũ — mờ + nhãn lớp dưới ngày ('' = không rõ lớp → "Lớp cũ"). */ cu?: string };
 
 /**
@@ -244,7 +244,7 @@ export function BangLs31({ dong, loc, ten = t('Lịch sử vi phạm'), cot = [t
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-        <span className="text-[13px] tabular-nums text-dim">{t('{n} lần', { n: dong.length })}</span>
+        <span className="text-[13px] tabular-nums text-dim">{t('{n} lần', { n: dong.filter((x) => !x.daXoa).length })}</span>
         {loc}
       </div>
       {/* Chia cột theo % (cột chữ đầu của `Bang` là cột co giãn, còn lại 240 px → lệch) · chữ xuống dòng, không "…" (PTA rà #2450). */}
