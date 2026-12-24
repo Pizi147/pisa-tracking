@@ -78,7 +78,6 @@ export const EN_SOT_QUAN_TRI = {
   'Lọc tài khoản': 'Filter accounts',
   '+ Tạo tài khoản': '+ New account',
   'Tên, mã hoặc email': 'Name, code or email',
-  'Chi nhánh: Tất cả': 'Branch: All',
   'Vai trò: Tất cả': 'Role: All',
   'Lọc kỹ năng': 'Filter skills',
   'Nhóm theo': 'Group by',

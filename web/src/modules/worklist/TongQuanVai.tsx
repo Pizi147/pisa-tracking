@@ -69,7 +69,7 @@ function OCan({ ten, so, phu, onBam, to, o, nguy }: { ten: string; so: number | 
   return <div className={`${lop} ${o ? 'ca-o' : ''}`}>{than}</div>;
 }
 const HangO = ({ children, n }: { children: ReactNode; n: number }) => (
-  <div data-hd="tq-can-xu-ly" className={`grid grid-cols-2 gap-3 ${n >= 4 ? 'lg:grid-cols-4' : n === 3 ? 'lg:grid-cols-3' : ''} max-lg:[&>*:last-child:nth-child(odd)]:col-span-2`}>{children}</div>
+  <div data-hd="tq-can-xu-ly" className={`grid grid-cols-2 gap-4 ${n >= 4 ? 'lg:grid-cols-4' : n === 3 ? 'lg:grid-cols-3' : ''} max-lg:[&>*:last-child:nth-child(odd)]:col-span-2`}>{children}</div>
 );
 /** Hạn sớm nhất của một tập việc (dòng phụ ô). */
 const hanSom = (ds: readonly Dong[]) => ds.map((x) => x.due).filter((x): x is string => !!x).sort()[0] ?? null;
@@ -150,17 +150,17 @@ function LoaiGv({ loai, onLoai }: { loai: [string, number][]; onLoai: (k: string
   const [het, setHet] = useState(false);
   const hien = het ? loai : loai.slice(0, TOI_DA_LOAI);
   return (
-    <span className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
+    <span className={`flex flex-wrap items-center gap-x-1 gap-y-1 text-sm ${het ? '' : 'sm:flex-nowrap'}`}>
       {hien.map(([k, n], i) => (
-        <span key={k} className="inline-flex items-center whitespace-nowrap">
+        <span key={k} className={`inline-flex items-center whitespace-nowrap ${!het && i === hien.length - 1 ? 'sm:min-w-0' : 'shrink-0'}`}>
           {i > 0 && <span className="px-1 text-faint" aria-hidden>·</span>}
-          <button type="button" onClick={() => onLoai(k)} className={`${VUNG_BAM_SO} cursor-pointer rounded border-0 bg-transparent px-0.5 text-slate-200 hover:underline`}>
-            <b className="tabular-nums text-slate-100">{n}</b> {nhanLoaiTq(k)}
+          <button type="button" onClick={() => onLoai(k)} className={`${VUNG_BAM_SO} cursor-pointer max-w-full rounded border-0 bg-transparent px-0.5 text-slate-200 hover:underline`} title={`${n} ${nhanLoaiTq(k)}`}>
+            <span className="block truncate"><b className="tabular-nums text-slate-100">{n}</b> {nhanLoaiTq(k)}</span>
           </button>
         </span>
       ))}
       {!het && loai.length > TOI_DA_LOAI && (
-        <button type="button" onClick={() => setHet(true)} className={`${CHIP_VUONG} ${VUNG_BAM_SO} ml-1 cursor-pointer bg-transparent text-dim hover:text-slate-100`}
+        <button type="button" onClick={() => setHet(true)} className={`${CHIP_VUONG} ${VUNG_BAM_SO} ml-1 shrink-0 cursor-pointer bg-transparent text-dim hover:text-slate-100`}
           aria-label={t('Thêm {n} loại', { n: loai.length - TOI_DA_LOAI })}>+{loai.length - TOI_DA_LOAI}</button>
       )}
     </span>
@@ -190,7 +190,7 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
   const tenGvO = (g: (typeof nhom)[number]) => (g.ownerId ? <span className="mb-0.5 inline-flex flex-wrap items-center gap-x-1.5"><Link to={`/giao-vien/${g.ownerId}`} className="ten-ho-so font-semibold">{tenGv(g)}</Link><ChipVai g={g} /></span>
     : <span className="font-semibold italic text-dim">{tenGv(g)}</span>);
   const soGvO = (g: (typeof nhom)[number]) => (
-    <button type="button" onClick={() => moGv(g)} className={`${VUNG_BAM_SO} cursor-pointer rounded border-0 bg-transparent px-2 text-base font-bold tabular-nums text-late hover:underline`}
+    <button type="button" onClick={() => moGv(g)} className={`${VUNG_BAM_SO} cursor-pointer rounded border-0 bg-transparent px-2 text-sm font-semibold tabular-nums text-late hover:underline`}
       aria-label={t('{ten}: {n} việc quá hạn', { ten: tenGv(g), n: g.viec.length })}>{g.viec.length}</button>
   );
   const moGv = (g: (typeof nhom)[number], loai?: string) => onMo({
@@ -273,7 +273,7 @@ function LopCanChuYC({ hang, cot, sos, sosCt, onMo, xemHet }: { hang: HangLop<Do
               ...(sos ? [{ key: 'sos', nhan: dt ? NHAN_NGAN.sos : NHAN_COT.sos.replace('–', '⁠–⁠'), goiY: sosCt ? `${NHAN_COT.sos} · ${sosCt}` : NHAN_COT.sos, kieu: 'so' as const, rong: 62 }] : [])]}
             oCua={(h, c) => {
               if (c.key === 'lop') return <Link to={`/hoc-vien/lop/${h.classId}`} className="ten-ho-so whitespace-nowrap font-semibold">{h.classCode}</Link>;
-              if (c.key === 'sos') { const x = sos?.get(h.classId); return x?.n ? <OSo giaTri={x.n} tieuDe={`${t('SOS 2–3')} · ${h.classCode}`} nguon={`/tong-quan/chi-nhanh/sos23?ids=${x.ids.join(',')}`} className="so-chinh text-sm font-semibold" /> : null; }
+              if (c.key === 'sos') { const x = sos?.get(h.classId); return x?.n ? <OSo giaTri={x.n} tieuDe={`${t('SOS 2–3')} · ${h.classCode}`} nguon={`/tong-quan/chi-nhanh/sos23?ids=${x.ids.join(',')}`} className="so-chinh !text-[14px] !font-semibold" /> : null; }
               const k = c.key as CotLop;
               return <OMaTran o={h.o[k]} cot={k} lop={h.classCode} onBam={() => moO(h, k)} />;
             }} />
@@ -393,6 +393,7 @@ export function TongQuanHead({ d, congTac }: { d: TongQuanV5Data; congTac: React
   const hop = useHop(pvDuyet, duyet && tongPhamVi > 0);
   const choN = hop.data ? hop.data.dem['tat-ca'] : dem && !tongPhamVi ? 0 : null;
   const coKhoiDuyet = duyet && (choN ?? tongPhamVi) > 0;   // chưa có hộp: theo công tắc → khối hiện Skeleton, không nhảy bố cục
+  const cotTq = coKhoiDuyet ? 'contents min-[1100px]:flex min-[1100px]:flex-col min-[1100px]:gap-4' : 'contents';
   const viec = { data: d.viec ? { dong: d.viec as Dong[] } : null };
   const cn = useApi<{ id: number; name: string }[]>(d.branchId ? null : '/ref/branches').data;
   const [panel, setPanel] = useState<MoPanel | null>(null);
@@ -423,11 +424,15 @@ export function TongQuanHead({ d, congTac }: { d: TongQuanV5Data; congTac: React
           o={<span className="text-[26px] font-bold leading-none"><OSo giaTri={s2 + s3} tieuDe={t('HV SOS cần chú ý')} nguon={nguonSosTong(d)} className="so-chinh text-late" /></span>} />
       </HangO>
       {!viec.data ? null : (
-        <div className="flex flex-col gap-4">
-          {/* 375 (mockup T1b): Lớp cần chú ý → Giáo viên → Chờ duyệt → Tình hình — hai lưới thành `contents`, thứ tự bằng `order`. */}
-          <div className={`grid items-stretch gap-4 max-sm:contents ${coKhoiDuyet ? 'min-[1100px]:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]' : ''}`}>
-            <div className="max-sm:order-2"><KhoiGiaoVien quaHan={quaHan} tenCn={tenCn} onMo={setPanel} /></div>
-            {coKhoiDuyet && <div className="max-sm:order-3">{hop.error ? <ErrorState message={hop.error.message} onRetry={hop.reload} /> : !hop.data ? <Skeleton rows={3} /> : (
+        /* N431 A2: ≥ 1100 mỗi cột xếp chồng riêng (Tình hình ngay dưới Chờ duyệt); không có Chờ duyệt → Người quá hạn rộng cả hàng.
+           Hẹp hơn: một cột, thứ tự bằng `order`; 375 (mockup T1b) Lớp cần chú ý → Giáo viên → Chờ duyệt → Tình hình. */
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 min-[1100px]:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+          <div className={cotTq}>
+            <div className={`order-1 max-sm:order-2 ${coKhoiDuyet ? '' : 'min-[1100px]:col-span-2'}`}><KhoiGiaoVien quaHan={quaHan} tenCn={tenCn} onMo={setPanel} /></div>
+            <div className="order-3 max-sm:order-1"><LopCanChuYC hang={hang} cot={['case', 'diem', 'meeting']} sos={sos} sosCt={CHUONG_TRINH_LABEL[d.ct]} onMo={setPanel} xemHet={congViec('')} /></div>
+          </div>
+          <div className={cotTq}>
+            {coKhoiDuyet && <div className="order-2 max-sm:order-3">{hop.error ? <ErrorState message={hop.error.message} onRetry={hop.reload} /> : !hop.data ? <Skeleton rows={3} /> : (
               <Card bodyClass="p-0" className="h-full" title={t('Chờ duyệt')}
                 action={<Link to="/cong-viec?nhom=duyet" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[color:var(--accent)] no-underline hover:underline sm:min-h-0">{t('Công việc')} ›</Link>}>
                 <DongDuyet ds={hop.data.the.slice(0, 5)} onMo={(y) => setDuyetMo({ dau: y })} />
@@ -435,10 +440,7 @@ export function TongQuanHead({ d, congTac }: { d: TongQuanV5Data; congTac: React
                   onClick={() => setDuyetMo({ dau: null })}>{t('+ {n} yêu cầu', { n: hop.data.the.length - 5 })}</button>}
               </Card>
             )}</div>}
-          </div>
-          <div className="grid items-stretch gap-4 max-sm:contents min-[1100px]:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-            <div className="max-sm:order-1"><LopCanChuYC hang={hang} cot={['case', 'diem', 'meeting']} sos={sos} sosCt={CHUONG_TRINH_LABEL[d.ct]} onMo={setPanel} xemHet={congViec('')} /></div>
-            <div className="max-sm:order-4"><TinhHinh d={d} congTac={congTac} /></div>
+            <div className="order-4"><TinhHinh d={d} congTac={congTac} /></div>
           </div>
         </div>
       )}

@@ -94,11 +94,14 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
       <td className="text-center tabular-nums"><OSo giaTri={x.viPham} nguon={nguon(x.khoa, 'vi-pham')} tieuDe={t('{ten} · vi phạm', { ten: x.nhan })} /></td>
       <td className="text-center tabular-nums"><OSo giaTri={x.chuaXuLy} nguon={nguon(x.khoa, 'chua-xu-ly')} tieuDe={t('{ten} · chưa xử lý', { ten: x.nhan })} className={mauCx(x)} /></td>
       <td className="text-center tabular-nums">
-        <OSo giaTri={x.hvCoViPham} nguon={nguon(x.khoa, 'hv-co-vi-pham')} tieuDe={t('{ten} · học viên có vi phạm', { ten: x.nhan })} />
-        {!con && x.siSo !== null && <span className="font-normal text-slate-400">/{x.siSo}</span>}
+        {/* N431 A3: số đứng đúng trục cột, "/sĩ số" treo bên phải (không đẩy số lệch). */}
+        <span className="relative inline-block">
+          <OSo giaTri={x.hvCoViPham} nguon={nguon(x.khoa, 'hv-co-vi-pham')} tieuDe={t('{ten} · học viên có vi phạm', { ten: x.nhan })} />
+          {!con && x.siSo !== null && <span className="absolute left-full top-1/2 -translate-y-1/2 text-[13px] font-normal text-[color:var(--text-faint)]">/{x.siSo}</span>}
+        </span>
       </td>
       <td className="text-center">{soVoi(x)}</td>
-      <td className="truncate text-xs font-normal text-slate-300">{x.gvcn ?? ''}</td>
+      <td className="truncate px-3 text-xs font-normal text-slate-300">{x.gvcn ?? ''}</td>
     </>
   );
   const tenLopCell = (x: DongLopViPham) => (
