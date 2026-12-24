@@ -843,7 +843,8 @@
   .hs-yt-hai { display: grid; gap: 4px; justify-items: start; min-width: 0; padding-block: 10px; color: var(--text); }
   .hs-yt-hai > em { font-style: normal; font-size: 13px; line-height: 20px; color: var(--text-dim); overflow-wrap: anywhere; }
   .hs-yt-vp { max-width: 100%; border-radius: 4px; font-weight: 600; text-align: left; color: var(--text); overflow-wrap: anywhere; }
-  .hs-yt-vp:hover, .hs-yt-vp[aria-expanded=true] { text-decoration: underline; text-underline-offset: 5px; }
+  .hs-yt-vp:hover, .hs-yt-vp[aria-expanded=true] { text-decoration: underline; text-underline-offset: 4px; }
+  .hs-yt-ds[data-kieu=ls] .hs-yt-vp:is(:hover, [aria-expanded=true]) { text-decoration: none; color: var(--accent); }
   .hs-yt-vp[data-vua] { background: var(--accent-soft); }
   .hs-yt-ngay { display: grid; color: var(--text-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .hs-yt-ngay > small { font-size: 12px; line-height: 16px; }

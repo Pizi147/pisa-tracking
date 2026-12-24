@@ -13,7 +13,7 @@ import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
 import type { CoordTurn } from './PhoiHopSosSection.tsx';
 import { HopTinhHinh, NoiDungTinhHinh, daXuLyTinhHinh, type CheDoHop } from './TinhHinh.tsx';
-import { DaThuHoi, KetQuaHopDong, NutKhoiPhucLan, badgeCho, nhanLanCho, vpOCua, type VpO } from './DongYt31.tsx';
+import { ChipBacNho, DaThuHoi, KetQuaHopDong, NutKhoiPhucLan, badgeCho, nhanLanCho, vpOCua, type VpO } from './DongYt31.tsx';
 import { BacYt, ChuBuoc, DongYtHv, Noi, NutBuoc, TenVp } from './DongYtHv.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
@@ -261,14 +261,14 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
       <DongYtHv key={`x${x.id}`} cu={cu} onMo={() => xemXl(x.id)}>
         {oNgay(x, x.viPhamIds.map((id) => lopVp.get(id)).find(Boolean) ?? '')}
         <span className="hs-yt-hai">
-          <button type="button" className="hs-yt-vp hs-tu" title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => nhomVpCua.get(v.id) ?? v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>
+          <button type="button" className="hs-yt-vp" title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds).map((v) => nhomVpCua.get(v.id) ?? v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>
           {x.ketQuaHop && <em><KetQuaHopDong kq={x.ketQuaHop} /></em>}
           {lan?.noiDung && <em>{t('Kết quả: {x}', { x: lan.noiDung })}</em>}
         </span>
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           {x.status === 'thu_hoi' ? <DaThuHoi onMo={() => xemXl(x.id)} khoiPhuc={x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />} />   /* N313 ② */
             : x.status === 'cho_duyet' ? <BadgeDuKien nhan={x.nhan} />   /* N304: lộ trình cũ — đề xuất chờ Head ở Lịch sử, như dòng đang chờ */
-            : <><BacYt nhan={tenBac(x.nhan)} day={dich(x.nhan)} onMo={() => xemXl(x.id)} />{x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />}</>}
+            : <><span className="flex" title={dich(x.nhan)}><ChipBacNho nhan={tenBac(x.nhan)} onMo={() => xemXl(x.id)} /></span>{x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />}</>}
           {!!x.soTep && <span>{t('{soTep} tệp', { soTep: x.soTep })}</span>}
         </span>
         <span>{daBaoPh(x.baoPh)}</span>

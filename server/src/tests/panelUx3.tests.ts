@@ -390,12 +390,13 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
     const hv = docSach('web/src/modules/yThuc/StudentYThucSection.tsx');
     const dong = /<DongYtHv key=\{`x\$\{x\.id\}`\}[\s\S]*?<\/DongYtHv>/.exec(hv)?.[0] ?? '';
     assert(/^<DongYtHv [^\n]*onMo=\{\(\) => xemXl\(x\.id\)\}>/.test(dong), 'hồ sơ HV: bấm cả dòng phải mở lần xử lý');
-    assert(/className="hs-yt-vp hs-tu"[^\n]*onClick=\{\(\) => xemXl\(x\.id\)\}/.test(dong) && /<BacYt [^\n]*onMo=\{\(\) => xemXl\(x\.id\)\}/.test(dong), 'hồ sơ HV: vi phạm và bậc phải là nút (bàn phím), cùng gạch chấm');
+    assert(/className="hs-yt-vp"[^\n]*onClick=\{\(\) => xemXl\(x\.id\)\}/.test(dong) && /<ChipBacNho [^\n]*onMo=\{\(\) => xemXl\(x\.id\)\}/.test(dong), 'hồ sơ HV: vi phạm là nút, bậc là badge bấm được');
     const le = /<DongYtHv key=\{`v\$\{x\.id\}`\}[^\n]*/.exec(hv)?.[0] ?? '';
     assert(le && !le.includes('onMo'), 'vi phạm lẻ không có tuyến, giữ hộp chi tiết');
     assert(/!tuNut\(e\) && !window\.getSelection\(\)\?\.toString\(\)/.test(docSach('web/src/modules/yThuc/DongYtHv.tsx')), 'bấm nút trong dòng hoặc bôi chữ không được mở');
     const lop = docSach('web/src/modules/yThuc/ClassYThucCard.tsx'); const i = lop.indexOf('return { key: `x${x.id}`');
-    assert(i > 0 && /viPham: <button type="button" className=\{NUT_LS\}[^\n]*onClick=\{\(\) => xemXl\(x\.id\)\}/.test(lop.slice(i, i + 1500)), 'hồ sơ lớp: ô Vi phạm phải mở lần xử lý');
+    assert(i > 0 && /viPham: <button type="button" className=\{NUT_LS\}[^\n]*onClick=\{\(\) => xemXl\(x\.id\)\}/.test(lop.slice(i, i + 1500)) && /moBac: \(\) => xemXl\(x\.id\)/.test(lop.slice(i, i + 1500)), 'hồ sơ lớp: ô Vi phạm và badge bậc phải mở lần xử lý');
+    assert(!/NUT_LS = '[^']*underline/.test(lop) && /\[data-kieu=ls\] \.hs-yt-vp:is\(:hover, \[aria-expanded=true\]\) \{ text-decoration: none/.test(docSach('web/src/index.css')), 'cột Vi phạm của Lịch sử không gạch dưới');
   });
 
   check('UX3 (5) · SkillBoard: hạn ghi kết quả chỉ từ actionDue (followupDue là ngày dự kiến kết thúc, không phải hạn — F11)', () => {

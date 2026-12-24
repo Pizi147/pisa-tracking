@@ -321,7 +321,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
 
   /* ---------------- Lịch sử của em — bảng 4 cột Ngày · Vi phạm · Kết quả · Trao đổi với PH (v42 a8) ---------------- */
   const gopTen = (ds: readonly string[]) => [...ds.map(dichDu).reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
-  const NUT_LS = 'appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-medium text-[color:var(--text)] underline-offset-2 hover:underline max-sm:min-h-11';
+  const NUT_LS = 'appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-medium text-[color:var(--text)] hover:text-[color:var(--accent)] max-sm:min-h-11';
   const ketQuaVp = (x: VpDongTg): ReactNode => x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngayNgan(x.rutLuc)}</span>
     : x.chiNhac ? <span className="text-dim">{t('Chỉ nhắc nhở')}</span>
     : x.khongXuLy ? <span className="text-dim" title={`${ngayNgan(x.khongXuLy.luc)} · «${x.khongXuLy.lyDo}»`}>{t('Không xử lý')}</span>
@@ -338,9 +338,10 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     const b = x.baoPh;
     return { key: `x${x.id}`, ngay: x.ngay, cu: x.trongChuoi === false ? rows.flatMap((y) => (y.loai === 'vi-pham' && x.viPhamIds.includes(y.id) && y.lopCu ? [y.lopCu] : []))[0] ?? '' : undefined,
       viPham: <button type="button" className={NUT_LS} title={t('Xem lần xử lý')} onClick={() => xemXl(x.id)}>{gopTen(x.viPhamIds.length ? vpCua(x.viPhamIds, undefined, vpm).map((v) => v.nhom || v.ten) : x.tenViPham) || t('{n} vi phạm', { n: x.soViPham })}</button>,
-      /* v42 a8 (PTA chốt): Kết quả lần xử lý = "RP2 · 21/11" — link mở lần xử lý (tuyến, N238); đã thu hồi: `DaThuHoi` (N313 ②). */
+      /* N423 (chủ SP 24/12): bậc là badge bấm mở lần xử lý (tuyến, N238), không lặp ngày của cột Ngày; đã thu hồi: `DaThuHoi` (N313 ②). */
+      bac: x.status === 'thu_hoi' ? null : tenBac(x.nhan), moBac: () => xemXl(x.id),
       daXuLy: x.status === 'thu_hoi' ? <DaThuHoi onMo={() => xemXl(x.id)} khoiPhuc={x.coTheKhoiPhuc && <NutKhoiPhucLan nhan={tenBac(x.nhan)} busy={dangKp} onClick={() => void khoiPhuc(x)} />} />
-        : <span className="flex flex-wrap items-center"><span><button type="button" className="link appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-semibold max-sm:min-h-11" onClick={() => xemXl(x.id)}>{tenBac(x.nhan)} · {ngayNgan(x.ngay).slice(0, 5)}</button>{x.soTep ? <span className="text-dim"> · {t('{soTep} tệp', { soTep: x.soTep })}</span> : null}</span>{x.ketQuaHop && <KetQuaHopDong kq={x.ketQuaHop} />}</span>,
+        : <>{!!x.soTep && <span className="text-dim">{t('{soTep} tệp', { soTep: x.soTep })}</span>}{x.ketQuaHop && <KetQuaHopDong kq={x.ketQuaHop} />}</>,
       baoPh: b?.trangThai === 'xong' && b.ngay ? { ngay: b.ngay } : b?.trangThai === 'mo' ? t('chưa báo') : null };
   }).sort((a, b) => b.ngay.localeCompare(a.ngay));
   /* v42 ma1: ở 375 nút "Lịch sử" nằm CUỐI thẻ em (dưới nút) — ≥ 640 vẫn dưới tên (`hvEm`). */
