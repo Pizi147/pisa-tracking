@@ -805,8 +805,8 @@ export async function runPrDot13Tests(t: any) {
     assert(v([{ ...goc, giao: false }]).length === 0 && v([{ ...cu, giao: false }]).length === 0 && v([{ ...cu, bpxl: null }]).length === 0, 'bỏ tích vẫn kể việc');
     assert(v([cu]).map((x: any) => `${x.viec} ${x.nguoi}`).join() === 'Chuyển lớp · Đổi GV X', `việc cũ còn mở: chỉ BPXL nhận việc · ${JSON.stringify(v([cu]))}`);
     assert(v([goc], sau).every((x: any) => x.han === addDays(sau, -1)) && hai[0].han === dm.hanViecBanGiaoGv(TODAY, TODAY) && hai[1].han === dm.hanNhanTinDoiGv(TODAY, TODAY), 'hạn khác hàm máy chủ');
-    const c = (ngayNay: boolean) => JSON.stringify(dm.casePaLuuPc([goc, goc], ngayNay).map((x: any) => [x.giu, x.ai, x.soCase, x.soPa]));
-    assert(c(true) === '[[true,[1],4,0],[false,[2],2,2]]' && c(false) === '[[true,[1],6,0],[false,[2],0,2]]', c(true) + c(false));
+    const c = (ngayNay: boolean) => JSON.stringify(dm.casePaLuuPc([goc, goc], [{ nguoi: 2, soCase: 1, soPa: 0 }], ngayNay).map((x: any) => [x.loai, x.ai, x.soCase, x.soPa]));   // Đợt 25b b10: "nhận" = số ở tin nhận lớp; Case GV cũ thả ra thì chờ nhận
+    assert(c(true) === '[["giu",[1],4,0],["nhan",[2],1,2],["cho",[2],2,0]]' && c(false) === '[["giu",[1],6,0],["nhan",[2],1,2]]', c(true) + c(false));
   });
   check('N367 · Đổi GV: người bàn giao và BPXL mỗi người một tin mỗi lần lưu (hai lớp vẫn một tin); người bấm không nhận; Hoàn tác / huỷ lịch gỡ tin, Hoàn tác huỷ thì tin về', () => {
     const ls = all(`SELECT DISTINCT c.id FROM classes c JOIN teacher_assignments a ON a.class_id = c.id AND a.status = 'active' AND a.skill = 'reading' WHERE c.branch_id = ? AND c.status != 'finished' AND c.is_fast_track = 1

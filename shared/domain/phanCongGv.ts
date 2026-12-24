@@ -125,7 +125,9 @@ export type CapXemTruoc = DoiO & { nhan: string; soCase: number; soPa: number; n
   suaNham: boolean };
 export type XemTruocLuu = { lop: { classId: number; code: string; soEm: number; cap: CapXemTruoc[];
   /** Đợt 13 (N367): người nhận việc Nhận thông tin của lớp (cùng hàm lúc lưu). */ bpxl?: string | null;
-  /** Head chi nhánh nhận việc Bàn giao khi GV cũ và GVCN đều nghỉ. */ head?: string | null }[] };
+  /** Head chi nhánh nhận việc Bàn giao khi GV cũ và GVCN đều nghỉ. */ head?: string | null;
+  /** Đợt 25b b10: ô đổi không có việc bàn giao (Chưa có → B, A → Chưa có) — hộp vẫn kê. */ doiKhac: (DoiO & { nhan: string })[];
+  /** Đợt 25b b10: người vừa nhận ô đứng tên thêm ngoài `cap` (Case chưa có người, PA theo GVCN) — cùng số với tin nhận lớp. */ nhanThem: { nguoi: number; soCase: number; soPa: number }[] }[] };
 
 /** Cặp đổi trong hộp Lưu phân công: thêm người nhận theo lớp + ô "Giao việc" còn tích. */
 export type CapLuuPc = CapXemTruoc & { bpxl?: string | null; head?: string | null; giao: boolean };
@@ -138,16 +140,19 @@ export function viecLuuPc(cap: readonly CapLuuPc[], hieuLuc: string, homNay: str
     { viec: TEN_VIEC_NHAN_TIN.doi_gv, vai: 'BPXL', nguoi: [...new Set(giao.flatMap((c) => (c.bpxl ? [c.bpxl] : [])))], han: hanNhanTinDoiGv(hieuLuc, homNay) },
   ].filter((v) => v.nguoi.length);
 }
-/** N382: Case GV cũ giữ tới hết kỳ cuối (`giu`) · Case, PA GV mới nhận; gộp theo người. Đổi từ tuần sau: mọi Case đi đường giữ (N140). */
-export function casePaLuuPc(cap: readonly CapXemTruoc[], homNay: boolean): { ai: number[]; soCase: number; soPa: number; giu: boolean }[] {
-  const m = new Map<string, { ai: number[]; soCase: number; soPa: number; giu: boolean }>();
-  const them = (giu: boolean, ai: number[], soCase: number, soPa: number) => {
+export type CasePaPc = { ai: number[]; soCase: number; soPa: number; /** `giu`: GV cũ giữ tới hết kỳ cuối · `nhan`: đứng tên ngay khi đổi (= số ở tin nhận lớp) · `cho`: chờ GV mới bấm Tiếp tục / Dừng hẳn. */ loai: 'giu' | 'nhan' | 'cho' };
+/** N382, Đợt 25b b10: Case / PA đang mở đi về đâu, gộp theo người. Đổi từ tuần sau: mọi Case đi đường giữ (N140). */
+export function casePaLuuPc(cap: readonly CapXemTruoc[], nhanThem: XemTruocLuu['lop'][number]['nhanThem'], homNay: boolean): CasePaPc[] {
+  const m = new Map<string, CasePaPc>();
+  const them = (loai: CasePaPc['loai'], ai: number[], soCase: number, soPa: number) => {
     if (!soCase && !soPa) return;
-    const k = `${giu}|${ai}`, v = m.get(k) ?? { ai, soCase: 0, soPa: 0, giu };
+    const k = `${loai}|${ai}`, v = m.get(k) ?? { ai, soCase: 0, soPa: 0, loai };
     v.soCase += soCase; v.soPa += soPa; m.set(k, v);
   };
-  for (const c of cap) them(true, c.nguoiGiu, homNay ? c.soGiu : c.soCase, 0);
-  for (const c of cap) if (c.nguoiMoi !== null) them(false, [c.nguoiMoi], homNay ? c.soTha : 0, c.soPa);
+  for (const c of cap) them('giu', c.nguoiGiu, homNay ? c.soGiu : c.soCase, 0);
+  for (const c of cap) them('nhan', [c.nguoiMoi!], 0, c.soPa);
+  for (const x of nhanThem) them('nhan', [x.nguoi], x.soCase, x.soPa);
+  if (homNay) for (const c of cap) them('cho', [c.nguoiMoi!], c.soTha, 0);
   return [...m.values()];
 }
 

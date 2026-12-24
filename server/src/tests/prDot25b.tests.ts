@@ -441,4 +441,34 @@ export async function runPrDot25bTests(t: { check: any; checkAsync: any; assert:
       bang(chayThu(true, caHai), nguoiHuy, caHai ? 'huỷ cả hai' : 'huỷ một');
     }
   });
+
+  /* ------------------------------------------------------------------ b10 · hộp Lưu phân công */
+  console.log('\nĐỢT 25b — b10: hộp Lưu phân công đếm như tin nhận lớp, kê đủ lớp');
+  const caseMo = (sid: number, mon: string | null, chu: number | null) => Number(chay(`INSERT INTO sos_cases (student_id, category, topic, owner_user_id, status, created_at, origin_kind) VALUES (?,?,?,?, 'open', ?, 'teacher_report')`, sid, mon, mon ?? 'listening', chu, NOW).lastInsertRowid);
+  const paMo = (cid: number, nguoiLam: number) => chay(`INSERT INTO case_interventions (case_id, kind, performer_user_id, status, created_at) VALUES (?, 'teaching_adjust', ?, 'started', ?)`, cid, nguoiLam, NOW);
+  /** Số "nhận ngay" của từng người ở hộp · số ở tin nhận lớp của họ · số chờ nhận ở hộp · số Case chờ nhận thật. */
+  const dmPc = await import('../../../shared/domain/phanCongGv.ts');
+  const soNhan = (hop: any, us: number[]) => {
+    const r = dmPc.casePaLuuPc(hop.cap, hop.nhanThem, true), cua = (loai: string, u: number) => r.filter((x) => x.loai === loai && x.ai[0] === u).reduce((n, x) => [n[0] + x.soCase, n[1] + x.soPa], [0, 0]);
+    return us.map((u) => ({ hop: cua('nhan', u), tin: /(\d+) Case · (\d+) PA/.exec(tinNhan(u)[0] ?? '')?.slice(1).map(Number) ?? [0, 0], cho: cua('cho', u)[0], choThat: get(`SELECT COUNT(*) n FROM viec_han_lan WHERE loai = 'cho_nhan' AND nguoi_moi = ?`, u).n }));
+  };
+  check('D25b-10a · số Case, PA GV mới nhận ở hộp = số ở tin nhận lớp: có Case chưa có người, PA theo GVCN mới; Case GV cũ thả ra ghi riêng là chờ nhận', () => thu(() => {
+    const { A, B, C, D, X, hv } = dung(), E = nguoi();
+    caseMo(hv, 'reading', null); caseMo(hv, 'reading', null);      // về GV Reading mới
+    caseMo(hv, null, null);                                          // về GVCN mới
+    caseMo(hv, 'speaking', null);                                    // về A: không đổi ô, không có tin
+    paMo(caseMo(hv, 'reading', C), C);                                        // C thả ra, B chọn nhận
+    paMo(caseMo(hv, 'speaking', A), C);                              // PA của C, Case của A: C rời lớp
+    paMo(caseMo(hv, null, D), C);                                    // PA Case không kỹ năng → GVCN mới
+    const { hop } = luu(X, { reading: B, listening: E, gvcn: E });
+    const n = soNhan(hop, [B, E]);
+    for (const x of n) { bang(x.hop, x.tin, `hộp ≠ tin: ${JSON.stringify(n)}`); bang(x.cho, x.choThat, `chờ nhận: ${JSON.stringify(n)}`); }
+    bang(n.map((x) => [x.hop, x.cho]), [[[2, 0], 1], [[1, 1], 0]], 'số từng người');
+  }));
+  check('D25b-10b · hộp kê đủ mọi lớp có đổi: ô Chưa có → B và A → Chưa có vẫn có dòng', () => thu(() => {
+    const x = dung(), y = dung('MB D25B-Y');
+    chay(`DELETE FROM teacher_assignments WHERE class_id = ? AND skill = 'reading'`, y.X); xoaNho();
+    const r = pc.xemTruocLuu(QL, { lop: [{ classId: x.X, slots: doiO(x.X, { listening: x.B }).filter((s) => s.skill !== 'speaking') }, { classId: y.X, slots: [...slotsCua(y.X), { userId: y.B, skill: 'reading', isCore: false }] }] });
+    bang(r.lop.map((l: any) => [l.cap.map((c: any) => c.nhan), l.doiKhac.map((c: any) => [c.nhan, c.nguoiCu, c.nguoiMoi])]), [[['L'], [['S', x.A, null]]], [[], [['R', null, y.B]]]], 'ô đổi từng lớp');
+  }));
 }

@@ -1560,10 +1560,10 @@
   /* N390 (khung v63): hộp Lưu phân công, Chờ đổi, hộp báo giao việc — mỗi khối một bảng nhỏ có tên cột trên dải nền nhạt, kẻ ngang giữa các dòng; giữa hai khối kẻ đậm hơn. */
   .pc-b { font-size: 16px; line-height: 22px; }
   :is(.pc-b, .pc-hl) + .pc-b { border-top: 1px solid var(--line-strong); }
-  .pc-h, .pc-r { display: grid; column-gap: 16px; padding: 0 20px; grid-template-columns: 132px minmax(0, 1fr) 84px; }
+  .pc-h, .pc-r { display: grid; column-gap: 16px; padding: 0 20px; grid-template-columns: 168px minmax(0, 1fr) 84px; }   /* 168: "Chuyển lớp · Đổi GV" một dòng */
   .pc-b-doi > :is(.pc-h, .pc-r) { grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) 72px; }
-  .pc-b-giu > :is(.pc-h, .pc-r) { grid-template-columns: 132px minmax(0, 1fr) 128px; }
-  .pc-b-cu > :is(.pc-h, .pc-r) { grid-template-columns: 132px minmax(0, 1fr) 140px; }
+  .pc-b-giu > :is(.pc-h, .pc-r) { grid-template-columns: 168px minmax(0, 1fr) 128px; }
+  .pc-b-cu > :is(.pc-h, .pc-r) { grid-template-columns: 168px minmax(0, 1fr) 140px; }
   .pc-h { min-height: 32px; align-items: center; background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-dim); }
   .pc-r { min-height: 44px; padding-top: 9px; padding-bottom: 9px; align-items: start; overflow-wrap: anywhere; }
   .pc-r + .pc-r { border-top: 1px solid var(--line); }

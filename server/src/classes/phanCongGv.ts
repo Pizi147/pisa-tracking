@@ -18,7 +18,7 @@ import { HttpError, badRequest, canXacNhan, conflict, forbidden, loi, notFound, 
 import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
 import { classProgressMany } from './schedule.ts';
-import { baoNhanLop, tenCacO, tieuDeNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type NhanViec, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
+import { GVCN_LOP, baoNhanLop, caseThieuSeVe, tenCacO, tieuDeNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type NhanViec, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
 import { LOAI_CHO_SQL, kyCuoiXong } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
@@ -805,8 +805,9 @@ export function xemTruocLuu(p: Principal, body: { lop?: unknown }): XemTruocLuu 
     if (!full && doi.some((d) => d.khoa === 'gvcn')) throw forbidden('GVCN chỉ đổi được GV bộ môn. Đổi GVCN thì nhờ Head chi nhánh.', { classId });
     const sau = moRongPhanCong(ct, kyNang, apDoi(cu, doi, kyNang));
     const conDay = (u: number) => new Set(sau.filter((s) => s.userId === u && !s.isCore && s.skill).map((s) => s.skill!));
-    return { classId, c, ct, doi, cu, chon: chonViecChuyen(classId, ct, doi, conDay) };
+    return { classId, c, ct, doi, cu, sau, chon: chonViecChuyen(classId, ct, doi, conDay, sau.find((s) => s.isCore)?.userId ?? null) };
   });
+  const caseVe = caseThieuSeVe(new Map(lop.map((l) => [l.classId, l.sau])));   // Đợt 25b b10: Case chưa có người về ai, như lúc lưu
   /* N140 (PR-08 B3-02): Case sẽ về người nhận (không tính Case về lại chính chủ — sửa nhầm) — kỳ cuối xét MỘT lần cho cả lô, mốc hôm nay (cùng hàm lúc lưu). */
   const veNguoiNhan = (v: ViecChuyen | undefined) => (v?.giu ?? []).filter((x) => x.u !== x.nguoiMoi);
   const xong = kyCuoiXong(lop.flatMap((l) => [...l.chon.values()].flatMap((v) => veNguoiNhan(v).map((x) => ({ caseId: x.caseId, moc: homNay })))));
@@ -818,19 +819,23 @@ export function xemTruocLuu(p: Principal, body: { lop?: unknown }): XemTruocLuu 
   const head = new Map([...new Set(coCap.map((l) => l.c.branch_id as number))].map((cn) => [cn, headCua(cn)]));
   const tenNt = new Map((db().prepare(`SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...nhanTin.values(), ...head.values()])) as any[]).map((u) => [u.id as number, u.full_name as string]));
   return {
-    lop: lop.map(({ classId, c, ct, doi, cu, chon }) => {
+    lop: lop.map(({ classId, c, ct, doi, cu, sau, chon }) => {
       const gvcn = cu.find((s) => s.isCore)?.userId ?? null;
       const cap = doi.filter(laCapBanGiao);
+      const nhanO = (k: string) => (k === 'gvcn' ? 'GVCN' : tenMonNgan(ct, k)), gvcnSau = sau.find((s) => s.isCore)?.userId, paGvcn = chon.get(GVCN_LOP)?.paIds.length ?? 0;
       const xep = duocXepCua(xepNho, c.branch_id, [...cap.map((d) => d.nguoiCu!), ...(gvcn !== null ? [gvcn] : [])]);
       return {
         classId, code: c.code, soEm: tienDo.get(classId)?.activeStudents ?? 0, bpxl: tenNt.get(nhanTin.get(classId) ?? 0) ?? null, head: tenNt.get(head.get(c.branch_id) ?? 0) ?? null,
+        doiKhac: doi.filter((d) => !laCapBanGiao(d)).map((d) => ({ ...d, nhan: nhanO(d.khoa) })),
+        nhanThem: [...new Set(doi.flatMap((d) => (d.nguoiMoi !== null ? [d.nguoiMoi] : [])))]
+          .map((u) => ({ nguoi: u, soCase: caseVe.get(classId)?.get(u) ?? 0, soPa: u === gvcnSau ? paGvcn : 0 })).filter((x) => x.soCase || x.soPa),
         cap: cap.map((d) => {
           const v = chon.get(d.khoa);
           const giu = veNguoiNhan(v);
           const soTha = giu.filter((x) => xong.has(x.caseId)).length;   // N140: mọi Case đi đường giữ (caseIds luôn rỗng)
           const soGiu = giu.length - soTha;
           return {
-            ...d, nhan: d.khoa === 'gvcn' ? 'GVCN' : tenMonNgan(ct, d.khoa),
+            ...d, nhan: nhanO(d.khoa),
             soCase: soGiu + soTha, soGiu, soTha, nguoiGiu: [...new Set(giu.map((x) => x.u))], soPa: v?.paIds.length ?? 0,
             nguoiViet: nguoiVietBanGiao({ cuNghi: xep.get(d.nguoiCu!) === 'nghi', nguoiCu: d.nguoiCu!, gvcn, gvcnNghi: gvcn !== null && xep.get(gvcn) === 'nghi' }),
             cotMo: ((c) => (c ? { nguoiCuViec: c.nguoi_cu as number, veLai: c.nguoi_cu === d.nguoiMoi } : null))(

@@ -4,7 +4,7 @@ import { LOAI_CHO_SQL, PA_KHONG_THEO_CHU, caseDangGiu, dungLaiKhoa, giuVaTha } f
 
 export { banGiaoCaseCho, giuVaTha, henChuyenCase, veLaiNguoiCu } from './hanChuyenLop.ts';
 import { demoToday } from '../demoConfig.ts';
-import { ngayTheoGioVN, CASE_CATEGORY_SKILL, MON_GOP, PERMISSIONS, caseThuocO, caseTopicLabel, categoryOf, laCapBanGiao, tenMonNgan, type DoiO } from '../../../shared/domain/index.ts';
+import { ngayTheoGioVN, CASE_CATEGORY_SKILL, MON_GOP, PERMISSIONS, caseThuocO, caseTopicLabel, categoryOf, laCapBanGiao, tenMonNgan, type DoiO, type SlotPhanCong } from '../../../shared/domain/index.ts';
 import { can, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -171,6 +171,28 @@ export function ganChuCaseThieu(o: {
     n += 1;
   }
   return n;
+}
+
+/**
+ * Đợt 25b b10: Case chưa có người → mỗi người sẽ đứng tên mấy Case nếu lưu phân công `sau` (KHÔNG ghi), cùng luật `ganChuCaseThieu`. Một câu đọc cho cả lô.
+ * HV đã rời lớp của lượt: Case về người giữ lúc rời, không theo lần lưu này → không đếm.
+ */
+export function caseThieuSeVe(sau: ReadonlyMap<number, readonly SlotPhanCong[]>): Map<number, Map<number, number>> {
+  const kq = new Map<number, Map<number, number>>(), ids = [...sau.keys()];
+  if (!ids.length) return kq;
+  const rows = db().prepare(`SELECT DISTINCT sc.id, sc.category, cur.class_id AS lop FROM sos_cases sc ${NOI_CASE_MO}
+    AND cur.class_id IN (${inHang(ids)}) AND (a.class_id IS NULL OR a.class_id = cur.class_id) AND ${KHONG_CHU_SQL}`).all(...ids) as { id: number; category: string | null; lop: number }[];
+  if (!rows.length) return kq;
+  const conVai = new Set((db().prepare(`SELECT DISTINCT c.id || '|' || ur.user_id AS k FROM classes c JOIN user_roles ur ON ur.status = 'active' AND (ur.branch_id IS NULL OR ur.branch_id = c.branch_id)
+    WHERE c.id IN (${inHang(ids)}) AND ur.user_id IN (SELECT value FROM json_each(?))`).all(...ids, JSON.stringify([...sau.values()].flat().map((s) => s.userId))) as { k: string }[]).map((r) => r.k));   // E-3: như `phanCongLop`
+  for (const r of rows) {
+    const ds = sau.get(r.lop)!.filter((s) => conVai.has(`${r.lop}|${s.userId}`)).map((s) => ({ user_id: s.userId, skill: s.skill, is_core: s.isCore ? 1 : 0, ten: null }));
+    const chu = chonChuCase(ds, r.category)?.user_id;
+    if (chu === undefined) continue;
+    const m = kq.get(r.lop) ?? new Map<number, number>();
+    kq.set(r.lop, m.set(chu, (m.get(chu) ?? 0) + 1));
+  }
+  return kq;
 }
 
 /** N271 d: Case tạm đang mở của em đang học — lớp `?1` (null = mọi lớp) hoặc các em trong `theoEm`. */
