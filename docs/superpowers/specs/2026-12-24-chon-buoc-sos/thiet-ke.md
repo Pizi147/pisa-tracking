@@ -37,7 +37,7 @@ Cách thứ ba đã loại: giữ như nay, chỉ nhắc nút "Đề nghị bỏ
 ## 4. Luật (cả hai cách)
 
 1. Bước chọn là việc của GVCN, tên "Chọn bước SOS · MTn", hạn 1 ngày. Panel không có nút Hoàn thành, không có Kết quả, không có "+ Việc con"; khối Tuyến đứng trên Case & phương án.
-2. Mặc định tích hết. Bỏ tích thì phải chọn lý do ở ngay dưới dòng đó (bốn lý do của "Đề nghị bỏ"; "Khác" kèm ô chữ). Chưa đủ lý do thì nút chính tắt.
+2. Mặc định tích hết. Bỏ tích thì hiện một ô chữ ngay dưới dòng đó để GVCN tự gõ lý do, bắt buộc, không có nút chọn sẵn (chủ SP 24/12 18:12). Ô trống hoặc dưới 3 chữ cái thì nút chính tắt.
 3. Nút chính đổi theo lựa chọn: tích hết "Mở tuyến"; có bỏ "Gửi Head duyệt" (cách B: "Mở tuyến" và gửi duyệt cùng lúc).
 4. Người duyệt: ai có quyền duyệt hiện nay (Head, GĐCN, Quản trị). Một thẻ ở Chờ duyệt cho mỗi HV, ghi hết các bước bị bỏ kèm lý do. Từ chối thì bước đó vẫn làm.
 5. Head, GĐCN, Quản trị tự chọn thay GVCN thì không cần duyệt.
