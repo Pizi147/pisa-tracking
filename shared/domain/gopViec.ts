@@ -45,7 +45,7 @@ export type ViecGopDuoc = {
   /** CV-M1: trường của mục (`mucCuaViec`) + thứ tự dòng (`soSanhDongViec`): loại bài · hạng mục việc tay · lô Chuyển lớp · chi nhánh lớp · Khẩn · việc chính. */
   kind?: string | null; hangMuc?: string | null; /** N427: mục tự thêm của việc tay. */ nhomViec?: { id: number; ten: string; thuTu: number } | null;
   /** Báo PH Chuyển lớp: `tuan` = thứ Hai của tuần vào (ISO) · `huy` = báo lại vì huỷ lệnh (không gộp). */
-  nhomChuyenLop?: { lopId: number; tuan?: string | null; huy?: boolean } | null; cn?: number | null; khan?: boolean; chaId?: number; /** YT-3: việc con SOS (lồng vào việc chính, không gộp). */ chaSos?: number;
+  nhomChuyenLop?: { lopId: number; tuan?: string | null; huy?: boolean } | null; cn?: number | null; khan?: boolean; chaId?: number; /** YT-3: việc con SOS (lồng vào việc chính, không gộp). */ chaSos?: number; /** N434: việc chính SOS chưa chọn bước — nhiều HV cùng lớp gộp một dòng "n HV". */ chonBuoc?: true;
   /** CV-M1: trường riêng của dòng (`WorkItem`) — dòng gộp lấy chung / hợp của các việc. */
   ten?: string; kyNang?: string[]; bac?: string;
   gio?: string | null; choGvSua?: boolean; xuLyId?: number;
@@ -264,8 +264,8 @@ export function gopViecTheoLop<T extends ViecGopDuoc>(items: readonly T[], nhan:
 
 /** Đợt 25d: khoá sáu điều của dòng "n HV" (lớp · loại việc · lý do · người phụ trách · khoảng hạn · Khẩn); việc đứng riêng → null. Mục (`mucCuaViec`) tách Meeting của vi phạm khỏi Meeting của SOS. */
 const khoaHien = (it: ViecGopDuoc & { con?: readonly { khan?: boolean }[] | null }, homNay: string): string | null =>
-  (it.classId === null || it.studentId === null || it.con || PANEL_CASE.has(it.group) || it.group === 'score' || it.group === 'mgmt' || laChaSos(it) || it.loaiBaoPh === 'chuyen_lop' || it.nhomChuyenLop ? null
-    : `hien:${mucCuaViec(it)}:${it.group}:${it.classId}:u${it.ownerId ?? 0}|l${it.loaiBaoPh ?? ''}|n${it.ten ?? ''}|${khoangHan(it, homNay)}|${laKhan(it) ? 'khan' : ''}`);
+  (it.classId === null || it.studentId === null || (it.con && !it.chonBuoc) || PANEL_CASE.has(it.group) || it.group === 'score' || it.group === 'mgmt' || (laChaSos(it) && !it.chonBuoc) || it.loaiBaoPh === 'chuyen_lop' || it.nhomChuyenLop ? null
+    : `hien:${mucCuaViec(it)}:${it.chonBuoc ? 'chon_buoc' : it.group}:${it.classId}:u${it.ownerId ?? 0}|l${it.loaiBaoPh ?? ''}|n${it.ten ?? ''}|${khoangHan(it, homNay)}|${laKhan(it) ? 'khan' : ''}`);
 /**
  * Đợt 25d (N409): các dòng ĐÃ XẾP của một mục → cùng danh sách, HV giống cả sáu điều (`khoaHien`) nằm dưới một dòng "n HV" đứng ở chỗ việc đầu tiên. Chỉ để nhìn: `con` là
  * chính các việc đó, mở và lưu riêng. Dòng nhóm chỉ mang trường mọi HV đều giống; phần khác nhau ở dòng từng HV.
@@ -285,7 +285,7 @@ export function gopDeHien<T extends ViecGopDuoc>(items: readonly T[], nhan: (gro
     const chay = chua.filter((x) => !x.choGvSua);
     const som = [...(chay.length ? chay : chua)].sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || (a.gio ?? '99').localeCompare(b.gio ?? '99'))[0];
     const con = [...chua, ...nhom.filter((x) => xong.has(x.key))].map((x) => conCua(x));
-    return [{ ...dongNhom(chung, chua, con, k, nhan(it.group)), due: som.due, gio: som.gio, gopHien: true,
+    return [{ ...dongNhom(chung, chua, con, k, it.chonBuoc ? t('Chọn bước SOS') : nhan(it.group)), due: som.due, gio: som.gio, gopHien: true,
       sos: chung.sos, kyNang: nhom.every((x) => `${x.kyNang}` === `${it.kyNang}`) ? it.kyNang : undefined }];   // mức SOS, kỹ năng: giống hết mới lên dòng nhóm (không mức cao nhất, không hợp)
   });
 }

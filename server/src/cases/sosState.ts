@@ -297,3 +297,5 @@ export const SOS_LUC = `(SELECT COALESCE(MIN(CASE WHEN x.kind != 'chon_buoc_sos'
     MIN(CASE WHEN x.kind != 'chon_buoc_sos' THEN x.created_at END), MIN(x.created_at)) FROM sos_coordination_actions x WHERE x.attempt_id = a.id)`;
 /** N434 Q3: dòng `x` là dòng chọn của lượt ĐÃ mở tuyến (còn `pending` chỉ vì chờ duyệt bước bỏ) — không là việc, không hạn, không vào số đếm. */
 export const CHON_DA_MO = (x: string): string => `(${x}.kind = 'chon_buoc_sos' AND EXISTS (SELECT 1 FROM sos_coordination_actions bc WHERE bc.attempt_id = ${x}.attempt_id AND bc.preset = 1 AND bc.kind != 'chon_buoc_sos'))`;
+/** N434: dòng chọn của lượt `a` CHƯA mở tuyến → `[id, created_at, han_chon]` (JSON), không có → NULL. Lúc đó việc chính = việc chọn bước: cùng hạn, theo GVCN lớp đang học. */
+export const CHUA_CHON = `(SELECT json_array(x.id, x.created_at, x.han_chon) FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.kind = 'chon_buoc_sos' AND x.status = 'pending' AND NOT ${CHON_DA_MO('x')})`;

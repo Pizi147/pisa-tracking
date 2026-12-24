@@ -3,6 +3,9 @@ import type { Dich } from '../en.ts';
 
 export const EN_N434 = {
   'Chọn bước phối hợp': 'Choose coordination steps',
+  'Chọn bước SOS': 'Choose SOS steps',
+  'Chọn bước SOS · {ten}': 'Choose SOS steps · {ten}',
+  '{n}/{m} bước': '{n}/{m} steps',
   'Chờ duyệt bỏ': 'Awaiting approval to drop',
   'Bỏ bước SOS': 'Drop SOS step',
   'Việc này không phải bước Chọn bước phối hợp.': 'This task is not the Choose coordination steps step.',

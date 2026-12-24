@@ -86,7 +86,7 @@ export async function runPrN434Tests(t: any) {
     const han = d.hanPhoiHop('chon_buoc_sos', ds[0].created_at, null, ds[0].pb_moc);
     assert(han === d.addDaysIso(d.ngayTheoGioVN(ds[0].created_at), 1), `hạn việc chọn (Q10): ${han}`);
     const cv = cha.chaCuaLuot([luot.id]).get(luot.id);
-    assert(cv?.trangThai === 'mo' && cv.han === d.hanSos(ds[0].created_at), `việc chính lúc chờ chọn: ${JSON.stringify({ tt: cv?.trangThai, han: cv?.han })}`);
+    assert(cv?.trangThai === 'mo' && cv.han === han, `việc chính lúc chờ chọn: ${JSON.stringify({ tt: cv?.trangThai, han: cv?.han })}`);
   }));
 
   check('N434-1b · MT mới SOS: việc chưa làm của MT trước khép "Thay bởi MTn" ngay lúc sinh dòng chọn', () => thu(() => {
@@ -666,4 +666,210 @@ export async function runPrN434Tests(t: any) {
       assert(dongChon().status === 'pending' && so().length > 0, 'lỗi mở bước làm hỏng sổ việc');
     });
   });
+
+  /* ------------------------------------------------------------------ Việc 5 · các nơi đọc */
+  const ty: any = await import('../yThuc/tuyen.ts');
+  const { datLaiHanKhiHocTiep: hocTiep } = await import('../cases/hanChuyenLop.ts');
+  const { nhomTheoLoai } = { nhomTheoLoai: (g: string) => d.NHAN_LOAI_VIEC[g] ?? g };
+  const cuaToi = (uid: number) => goi(() => myWork(loadPrincipal(uid), {}) as any);
+  const dongSos = (uid: number, id = luot.id) => (cuaToi(uid).dong as any[]).filter((x) => x.key === `sos_cha:${id}`);
+  const chonCua = (uid: number) => khoaViec(uid).filter((k) => k === `phoi_hop_viec:${dongChon().id}`).length;
+  const buocGvcn = () => buocCua().filter((x) => x.status === 'pending' && !d.laMeetingCx(x.kind) && x.kind !== 'talk_family');
+  const tuyen = (p = gv) => goi(() => ty.dungTuyen(p, { loai: 'phoi_hop', khoa: String(luot.id) }) as any);
+  /** Số việc của GVCN ở tab Công việc · Tổng quan / badge · chuông — phải cùng một số. */
+  const baSo = () => {
+    const kq = cuaToi(luot.gvcn), dong = d.dongCuaToi(kq.dong), tab = d.demDongViec(dong);
+    const loai = d.gomViecChuong(kq.dong, TODAY) as any[];
+    const chuong = [loai.reduce((n, l) => n + l.n, 0), loai.reduce((n, l) => n + l.quaHan + l.ganHan, 0)];
+    assert(tab.n === kq.summary.viec && chuong[0] === tab.n && chuong[1] === kq.summary.canLamNgay, `tab ${tab.n} · Tổng quan ${kq.summary.viec} / ${kq.summary.canLamNgay} · chuông ${chuong}`);
+    return tab.n as number;
+  };
+
+  check('N434-5a · số việc GVCN: tab = Tổng quan = chuông lúc chưa chọn, chờ duyệt, đã duyệt; mỗi lượt SOS một việc, bước của GVCN xong hết thì hết việc dù thẻ còn chờ', () => {
+    thu(() => {
+      boThiThat(); xoaViec(luot.id);
+      const nen = baSo();
+      lenSos();
+      assert(baSo() === nen + 1, `chưa chọn: ${baSo()} (nền ${nen})`);
+      const [r] = dongSos(luot.gvcn);
+      assert(r?.chonBuoc === true && r.tieuDe === `Chọn bước SOS · ${r.studentName}` && r.contextLabel.startsWith(`MT${luot.attempt_no}`), `dòng chưa chọn: ${JSON.stringify([r?.tieuDe, r?.contextLabel, r?.chonBuoc])}`);
+      assert(r.due === d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 1), `hạn dòng chưa chọn: ${r.due}`);
+      assert(chonCua(luot.gvcn) === 1, 'GVCN không giữ việc chọn');
+      const the = choDuyet();
+      assert(baSo() === nen + 1, `chờ duyệt: ${baSo()}`);
+      const [s] = dongSos(luot.gvcn);
+      assert(!s.chonBuoc && s.tieuDe === `SOS · ${s.studentName}` && s.due === d.hanSos(buocGvcn()[0].created_at), `đã chọn: ${JSON.stringify([s.tieuDe, s.due, s.chonBuoc])}`);
+      assert(chonCua(luot.gvcn) === 0, 'dòng chọn đã mở vẫn là việc');
+      goi(() => yc.duyetYeuCau(head, the.id));
+      assert(baSo() === nen + 1 && chonCua(luot.gvcn) === 0, `đã duyệt: ${baSo()}`);
+    });
+    thu(() => {
+      boThiThat(); xoaViec(luot.id);
+      const nen = baSo();
+      choDuyet(); lamXong(buocGvcn().map((x) => x.kind));
+      assert(baSo() === nen && dongSos(luot.gvcn).length === 0 && viecChinh() === 'mo', `GVCN hết bước, thẻ còn chờ: ${baSo()} việc (nền ${nen}), việc chính ${viecChinh()}`);
+      conn.prepare("UPDATE sos_coordination_actions SET created_at = strftime('%Y-%m-%dT%H:%M:%fZ', created_at, '-20 days') WHERE id = ?").run(dongChon().id);
+      assert(baSo() === nen, 'dòng chọn chờ duyệt thành việc quá hạn');
+    });
+  });
+
+  const lopKhac = get(`SELECT c.id, ta.user_id AS gvcn FROM classes c JOIN teacher_assignments ta ON ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active'
+    WHERE c.branch_id = ? AND c.status = 'active' AND c.is_fast_track = 1 AND c.id != ? AND ta.user_id != ?
+      AND NOT EXISTS (SELECT 1 FROM teacher_assignments t2 WHERE t2.class_id = ? AND t2.user_id = ta.user_id AND t2.status = 'active') ORDER BY c.id LIMIT 1`, luot.cn, luot.lop, luot.gvcn, luot.lop);
+
+  check('N434-5a2 · cùng lớp hai HV chưa chọn: một dòng "2 HV" mở ra từng HV, đếm 2; người được Head giao việc chính không thấy chữ "Chọn bước"', () => {
+    const ban = ung.find((a) => a.lop === luot.lop && a.student_id !== luot.student_id && resultOf(a).sosLevel && !resultOf(a).kckDuoi && !kckCuaLuot(a));
+    assert(ban, 'seed: cần hai HV SOS cùng lớp');
+    thu(() => {
+      boThiThat(); xoaViec(ban.id); xoaViec(luot.id);
+      const nen = baSo();
+      lenSos(); dongBo(resultOf(ban).sosLevel, ban);
+      assert(baSo() === nen + 2, `đếm: ${baSo()} (nền ${nen})`);
+      const hai = [...dongSos(luot.gvcn), ...dongSos(luot.gvcn, ban.id)];
+      const ra = d.gopDeHien(hai, nhomTheoLoai, TODAY) as any[];
+      assert(ra.length === 1 && ra[0].gopHien && ra[0].con.length === 2 && ra[0].chonBuoc === true && /2 HV/.test(ra[0].tieuDe) && /Chọn bước SOS/.test(ra[0].tieuDe), `dòng nhóm: ${JSON.stringify(ra.map((x) => [x.tieuDe, x.con?.length]))}`);
+      assert(d.donViDem(ra).length === 2 && new Set(ra[0].con.map((c: any) => c.key)).size === 2, 'nhóm phải đếm từng HV');
+      mo(gv);
+      assert((d.gopDeHien([...dongSos(luot.gvcn), ...dongSos(luot.gvcn, ban.id)], nhomTheoLoai, TODAY) as any[]).every((x) => !x.gopHien), 'việc chính đã mở vẫn đứng riêng');
+    });
+    thu(() => {
+      boThiThat(); lenSos();
+      const khac = loadPrincipal(lopKhac.gvcn);
+      conn.prepare('INSERT INTO viec_sos_cha (attempt_id, phu_trach_id) VALUES (?, ?) ON CONFLICT(attempt_id) DO UPDATE SET phu_trach_id = excluded.phu_trach_id').run(luot.id, khac.userId);
+      const [r] = dongSos(khac.userId);
+      assert(r && !r.chonBuoc && r.tieuDe.startsWith('SOS · ') && chonCua(khac.userId) === 0, `người được giao: ${JSON.stringify([r?.tieuDe, r?.chonBuoc])}`);
+      assert(chonCua(luot.gvcn) === 1, 'GVCN mất việc chọn khi Head giao việc chính');
+    });
+  });
+
+  const doiGvcn = (lop: number, moi: number) => {
+    conn.prepare("UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND is_core = 1 AND status = 'active'").run(d.addDaysIso(TODAY, -1), lop);
+    const cot = all('PRAGMA table_info(teacher_assignments)').map((c) => c.name).filter((c) => !['id', 'user_id', 'status', 'effective_from', 'effective_to'].includes(c));
+    conn.prepare(`INSERT INTO teacher_assignments (user_id, status, effective_from, effective_to, ${cot.join(', ')}) SELECT ?, 'active', ?, NULL, ${cot.join(', ')} FROM teacher_assignments WHERE class_id = ? AND is_core = 1 ORDER BY id DESC LIMIT 1`).run(moi, TODAY, lop);
+  };
+  check('N434-5a3 · việc chọn bước Head giao tay: người được giao có việc lúc chưa chọn, mở tuyến có bước chờ duyệt thì hết việc', () => thu(() => {
+    boThiThat(); lenSos();
+    conn.prepare('UPDATE sos_coordination_actions SET phu_trach_id = ? WHERE id = ?').run(lopKhac.gvcn, dongChon().id);
+    assert(chonCua(lopKhac.gvcn) === 1 && chonCua(luot.gvcn) === 0, `chưa chọn: được giao ${chonCua(lopKhac.gvcn)}, GVCN ${chonCua(luot.gvcn)}`);
+    choDuyet();   // dựng lượt lại từ đầu → giao lại
+    conn.prepare('UPDATE sos_coordination_actions SET phu_trach_id = ? WHERE id = ?').run(lopKhac.gvcn, dongChon().id);
+    assert(dongChon().status === 'pending' && chonCua(lopKhac.gvcn) === 0, 'đã mở tuyến mà việc chọn vẫn ở người được giao');
+  }));
+
+  check('N434-5b · đổi GVCN khi chưa chọn: người mới thấy và mở được tuyến, người cũ không còn việc, không mở được', () => thu(() => {
+    assert(lopKhac, 'seed: cần GVCN khác cùng chi nhánh');
+    boThiThat(); lenSos(); doiGvcn(luot.lop, lopKhac.gvcn);
+    assert(chonCua(lopKhac.gvcn) === 1 && dongSos(lopKhac.gvcn)[0]?.chonBuoc === true, 'GVCN mới không thấy việc chọn');
+    assert(chonCua(luot.gvcn) === 0 && dongSos(luot.gvcn).length === 0, 'GVCN cũ còn việc chọn');
+    assert(ma(() => mo(loadPrincipal(luot.gvcn))) === 403, 'GVCN cũ vẫn mở được tuyến');
+    assert(ma(() => mo(loadPrincipal(lopKhac.gvcn))) === 0 && buocCua().length >= 3, 'GVCN mới không mở được tuyến');
+  }));
+
+  check('N434-5c · HV chuyển lớp khi chưa chọn: việc chọn và việc chính theo GVCN lớp mới, GVCN lớp cũ không còn', () => thu(() => {
+    boThiThat(); lenSos();
+    const cot = all('PRAGMA table_info(enrollments)').map((c) => c.name).filter((c) => !['id', 'class_id', 'status', 'started_at', 'ended_at'].includes(c));
+    conn.prepare(`INSERT INTO enrollments (class_id, status, started_at, ended_at, ${cot.join(', ')}) SELECT ?, 'transferred', started_at, ?, ${cot.join(', ')} FROM enrollments WHERE student_id = ? AND class_id = ? AND status = 'active'`).run(lopKhac.id, TODAY, luot.student_id, luot.lop);
+    /* dòng vừa chép mang lớp mới: đổi vai hai dòng — dòng cũ đóng ở lớp cũ, dòng mới đang học lớp mới. */
+    const moi = get("SELECT id FROM enrollments WHERE student_id = ? AND class_id = ? AND status = 'transferred' ORDER BY id DESC LIMIT 1", luot.student_id, lopKhac.id).id;
+    conn.prepare("UPDATE enrollments SET status = 'transferred', ended_at = ? WHERE student_id = ? AND class_id = ? AND status = 'active'").run(TODAY, luot.student_id, luot.lop);
+    conn.prepare("UPDATE enrollments SET status = 'active', ended_at = NULL, started_at = ? WHERE id = ?").run(TODAY, moi);
+    assert(chonCua(lopKhac.gvcn) === 1 && dongSos(lopKhac.gvcn)[0]?.chonBuoc === true, `GVCN lớp mới: ${chonCua(lopKhac.gvcn)} việc chọn, ${dongSos(lopKhac.gvcn).length} dòng`);
+    assert(chonCua(luot.gvcn) === 0 && dongSos(luot.gvcn).length === 0, 'GVCN lớp cũ còn việc chọn');
+    assert(goi(() => cha.chaCuaLuot([luot.id]).get(luot.id)).phuTrach.id === lopKhac.gvcn, 'việc chính chưa theo GVCN lớp mới');
+    assert(ma(() => mo(loadPrincipal(lopKhac.gvcn))) === 0, 'GVCN lớp mới không mở được tuyến');
+  }));
+
+  check('N434-5d · hồ sơ HV, bảng Phối hợp SOS, báo cáo phoi-hop-*: dòng chọn không là một bước; lượt chưa chọn / chờ duyệt vẫn là "đang xử lý"', () => {
+    const luotO = (ds: any[]) => ds.find((x) => x.attemptId === luot.id);
+    const dongLop = () => (goi(() => ph.dongPhoiHopLop([luot.lop])) as any[])[0]?.pendingCount ?? 0;
+    let nenLop = 0;
+    const bao = (id: string) => (goi(() => ph.phoiHopMetric(head, id, {}).ids) as number[]).includes(luot.id);
+    const xem = (ten: string, soBuoc: number, xong: boolean) => {
+      for (const [noi, r] of [['hồ sơ HV', luotO(goi(() => ph.coordinationOfStudent(gv, luot.student_id).rows))], ['bảng lớp', luotO(goi(() => ph.coordinationOfClass(gv, luot.lop, { includeDone: true }).rows))]] as [string, any][]) {
+        assert(r && r.actions.length === soBuoc && !r.actions.some((x: any) => x.kind === 'chon_buoc_sos'), `${ten} · ${noi}: ${JSON.stringify(r?.actions.map((x: any) => x.kind))}`);
+        assert(r.summary.complete === xong, `${ten} · ${noi}: complete ${r.summary.complete}`);
+      }
+      assert(bao('phoi-hop-dang-xu-ly') === !xong && bao('phoi-hop-hoan-thanh') === xong && bao('phoi-hop-luot-sos'), `${ten}: báo cáo đang ${bao('phoi-hop-dang-xu-ly')} xong ${bao('phoi-hop-hoan-thanh')}`);
+      assert(dongLop() === nenLop + (xong ? 0 : 1), `${ten}: dòng lớp ${dongLop()} (nền ${nenLop})`);
+    };
+    thu(() => {
+      boThiThat(); xoaViec(luot.id); nenLop = dongLop(); lenSos(); xem('chưa chọn', 0, false);
+      const the = choDuyet(); xem('chờ duyệt', KS.length, false);
+      luiNgay(30);
+      assert(!bao('phoi-hop-qua-han') || buocGvcn().length > 0, 'quá hạn');
+      lamXong(KS.filter((k) => k !== MEETING)); xem('bước còn lại xong, thẻ chờ', KS.length, false);
+      assert(!bao('phoi-hop-qua-han'), 'dòng chọn chờ duyệt bị tính quá hạn');
+      goi(() => yc.duyetYeuCau(head, the.id)); xem('đã duyệt', KS.length, true);
+    });
+    thu(() => {   // SOS hết khi chưa chọn: lượt không còn là "chưa xong"
+      boThiThat(); lenSos(); dongBo(0 as any); if (dongChon().status !== 'removed') dongBo(null as any);
+      assert(dongChon().status === 'removed', 'dòng chọn chưa khép');
+      const r = luotO(goi(() => ph.coordinationOfClass(gv, luot.lop, {}).rows));
+      assert(!r, 'lượt hết SOS còn ở "chưa hoàn thành"');
+    });
+  });
+
+  check('N434-5d2 · Tuyến: bước đầu "Chọn bước phối hợp" (người · 2/3 bước · ngày; máy mở = "Máy"); bước bỏ "Chờ Head duyệt bỏ" kèm hạn + lý do; "Xong n/m" không đếm hai thứ đó', () => {
+    thu(() => {
+      boThiThat(); lenSos();
+      const t = tuyen(), ds = t.buoc.filter((b: any) => b.khoa !== 'len_sos');
+      assert(ds.length === 1 && ds[0].ten === 'Chọn bước phối hợp' && ds[0].trangThai === 'dang' && ds[0].laToi && ds[0].han === d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 1) && !ds[0].cungLuc, `chưa chọn: ${JSON.stringify(ds)}`);
+      const the = choDuyet();
+      const xem = (p = gv) => { const x = tuyen(p), b = x.buoc.filter((y: any) => y.khoa !== 'len_sos'); return { x, dau: b[0], bo: b.find((y: any) => y.them?.choBo), con: b.slice(1) }; };
+      const { x, dau, bo, con } = xem();
+      assert(dau.ten === 'Chọn bước phối hợp' && dau.trangThai === 'xong' && dau.chiTiet === `${KS.length - 1}/${KS.length} bước` && dau.nguoi === gv.fullName && dau.laToi && dau.ngay === d.ngayTheoGioVN(new Date().toISOString()) && !dau.cungLuc, `bước đầu: ${JSON.stringify(dau)}`);
+      assert(bo && bo.trangThai === 'tam_dung' && bo.chiTiet === 'Chờ Head duyệt bỏ' && bo.han === null && bo.viec?.id === buoc(MEETING).id, `bước chờ duyệt: ${JSON.stringify(bo)}`);
+      assert(JSON.stringify(bo.them.choBo) === JSON.stringify({ yc: the.id, han: the.han_duyet, lyDo: LY, xin: luot.gvcn }), `thẻ ở bước: ${JSON.stringify(bo.them.choBo)}`);
+      assert(con.filter((b: any) => !b.them?.choBo).every((b: any) => b.trangThai === 'dang'), 'bước còn tích không chạy');
+      const dem = con.filter((b: any) => !b.them?.choBo && !(b.cha && b.cungLuc)).length;
+      assert(x.xong === 0 && x.tong === dem && x.buoc.filter((b: any) => b.khongDem).length === 2, `Xong ${x.xong}/${x.tong}, cần 0/${dem}`);
+      const r = dongSos(luot.gvcn)[0];
+      assert(r.conXong === 0 && r.conTong === dem, `dòng Công việc ${r.conXong}/${r.conTong}`);
+      assert(xem(loadPrincipal(luot.tvv)).dau.nguoi === gv.fullName, 'TVV không thấy ai chọn');
+      goi(() => yc.duyetYeuCau(head, the.id));
+      const sau = tuyen();
+      assert(sau.buoc.find((b: any) => b.viec?.id === buoc(MEETING).id && b.viec?.loai === 'phoi_hop')?.trangThai === 'bo' && sau.tong === dem, `đã duyệt: ${sau.xong}/${sau.tong}`);
+    });
+    thu(() => {   // tích hết · máy mở · lượt cũ
+      boThiThat(); lenSos(); mo(gv);
+      assert(tuyen().buoc.find((b: any) => b.khoa !== 'len_sos').chiTiet === `${KS.length}/${KS.length} bước`, 'tích hết');
+      chuaChon(3); imLang(dem);
+      const m = tuyen().buoc.find((b: any) => b.khoa !== 'len_sos');
+      assert(m.ten === 'Chọn bước phối hợp' && m.trangThai === 'xong' && m.nguoi === null && !m.laToi && m.may === true, `máy mở: ${JSON.stringify(m)}`);
+      xoaViec(luot.id); ph.TU_CHON.bat = true; dongBo(MUC); ph.TU_CHON.bat = false;
+      assert(!tuyen().buoc.some((b: any) => /Chọn bước/.test(b.ten)), 'lượt cũ không có bước chọn');
+    });
+  });
+
+  check('N434-5e · `/my-work` của GVCN: ba lúc không nhiều câu hơn lượt cũ', () => thu(() => {
+    boThiThat();
+    const so = () => { xoaNho(); return chayTrongRequest('GET', () => { const a = soCauSql(); myWork(loadPrincipal(luot.gvcn), {}); return soCauSql() - a; }) as number; };
+    xoaViec(luot.id); ph.TU_CHON.bat = true; dongBo(MUC); ph.TU_CHON.bat = false; so();
+    const cu = so();
+    lenSos(); const chua = so();
+    const the = choDuyet(); const cho = so();
+    goi(() => yc.duyetYeuCau(head, the.id)); const xong = so();
+    assert(chua <= cu && cho <= cu && xong <= cu, `số câu: lượt cũ ${cu} · chưa chọn ${chua} · chờ duyệt ${cho} · đã duyệt ${xong}`);
+    console.log(`     /my-work GVCN: lượt cũ ${cu} · chưa chọn ${chua} · chờ duyệt ${cho} · đã duyệt ${xong} câu`);
+  }));
+
+  check('N434-5f · việc chính lúc chưa chọn: hạn = hạn việc chọn; sửa hạn là sửa hạn việc chọn, mở tuyến rồi hạn việc chính về 5 ngày từ lúc mở; Học tiếp không kéo hạn đó', () => thu(() => {
+    boThiThat(); lenSos();
+    const c = goi(() => cha.chaCuaLuot([luot.id], gv).get(luot.id)), md = d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 1);
+    assert(c.han === md && c.hanMacDinh === md && c.hanChon === null, `hạn: ${JSON.stringify([c.han, c.hanMacDinh, c.hanChon])}`);
+    const moi = d.addDaysIso(TODAY, 3), ban = dongChon().updated_at;
+    const sua = goi(() => cha.suaHanCha(gv, luot.id, { han: moi, hanCu: null }));
+    assert(sua.han === moi && dongChon().han_chon === moi && dongChon().updated_at === ban, `sửa hạn: ${sua.han} · dòng chọn ${dongChon().han_chon}`);
+    assert(!get('SELECT han_chon FROM viec_sos_cha WHERE attempt_id = ?', luot.id)?.han_chon, 'hạn đặt ở việc chính sẽ còn sau khi mở');
+    assert(dongSos(luot.gvcn)[0].due === moi, 'dòng Công việc chưa theo hạn mới');
+    assert(ma(() => cha.suaHanCha(gv, luot.id, { han: md, hanCu: null })) === 409, 'hạn cũ phải 409');
+    /* Học tiếp dời hạn: chỉ hạn việc chọn dài ra (chọn sau 20 ngày → + 1 ngày), không ghi hạn 5 ngày lên việc chính. */
+    const sau = d.addDaysIso(TODAY, 20);
+    hocTiep(luot.student_id, luot.cycle_id, sau, null, 'n434-5f');
+    assert(dongChon().han_chon === d.addDaysIso(sau, 1) && !get('SELECT han_chon FROM viec_sos_cha WHERE attempt_id = ?', luot.id)?.han_chon
+      && !get(`SELECT 1 FROM viec_han_lan WHERE loai = 'hoc_tiep:sos_cha.han_chon' AND viec_id = ? AND luc = 'n434-5f'`, luot.id), `Học tiếp: dòng chọn ${dongChon().han_chon}`);
+    mo(gv);
+    const s = goi(() => cha.chaCuaLuot([luot.id], gv).get(luot.id));
+    assert(s.han === d.hanSos(buocGvcn()[0].created_at) && s.hanChon === null, `sau khi mở: ${s.han}`);
+  }));
 }

@@ -14,7 +14,7 @@ import { CASE_CATEGORY_SKILL, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh
 import { COT_LOAI, cotLoai, DAT_LOAI, writeAuditLo } from '../platform/audit.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
 import { viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
-import { CHON_DA_MO, CHO_DOI_PA, SOS_LUC, UNCONFIRMED_PRESET } from './sosState.ts';
+import { CHON_DA_MO, CHO_DOI_PA, CHUA_CHON, SOS_LUC, UNCONFIRMED_PRESET } from './sosState.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import type { Ctx } from '../permissions.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
@@ -128,7 +128,8 @@ function hanPhoiHopHocTiep(conn: any, cycleId: number, ngay: string): [string, n
   const moiCha = hanSos(ngay)!;
   for (const a of conn.prepare(`SELECT a.id, vc.han_chon, ${SOS_LUC} AS sos_luc
       FROM assessment_attempts a LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id WHERE a.id IN (${LUOT}) AND vc.xong_luc IS NULL
-        AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending')`).all(cycleId) as any[]) {
+        AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending')
+        AND ${CHUA_CHON} IS NULL`).all(cycleId) as any[]) {   // N434: chưa mở tuyến thì hạn việc chính là hạn việc chọn (dời ở vòng trên)
     const cu = a.han_chon ?? hanSos(a.sos_luc);
     if (cu && moiCha > cu) ds.push(['hoc_tiep:sos_cha.han_chon', a.id, a.han_chon ?? null, moiCha]);
   }
