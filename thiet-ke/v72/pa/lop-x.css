@@ -67,6 +67,7 @@
 .lx-mo { color: var(--accent); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .lx-form { display: grid; gap: 12px; padding: 2px 16px 16px 30px; }
 .lx-form > .doan-chon, .lx-form .doan-chon { justify-self: start; max-width: 100%; }
+.lx-nn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; outline: none; }
 .lx-form3 { display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(130px, 1fr) minmax(110px, 1fr) auto; gap: 10px; align-items: center; }
 .lx-tich3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 20px; }
 .lx-noi { display: grid; gap: 6px; } .lx-noi li { position: relative; padding-left: 16px; line-height: 23px; } .lx-noi li::before { content: ''; position: absolute; left: 2px; top: 9px; width: 5px; height: 5px; border-radius: 50%; background: var(--text-faint); }

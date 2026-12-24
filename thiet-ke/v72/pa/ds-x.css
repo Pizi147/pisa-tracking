@@ -3,6 +3,7 @@
 .lx-lop { font-weight: 500; }
 .dx-lops { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .dx-lops button { display: grid; min-width: 168px; padding: 8px 14px; border-radius: 8px; background: var(--surface); } .dx-lops button:hover { background: var(--surface-2); }
+.dx-lops [aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--accent-line); background: var(--surface-2); }
 .dx-bang td { height: 46px; } .dx-bang th:first-child, .dx-bang td:first-child { padding-right: 8px; }
 .dx-pc { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 32px; align-items: start; }
 .dx-thieu { padding: 14px 18px 10px; border-radius: 12px; background: var(--surface-2); } .dx-thieu .h2 { margin-bottom: 6px; }
