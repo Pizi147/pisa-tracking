@@ -20,7 +20,7 @@ import { quyenBc, tenPhanCuaViec } from '../classes/baoCaoPh.ts';
 import { CN_EM, CON_LAM, conLam } from './hieuLuc.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { headCua } from './nguoiNhan.ts';
-import { ghiNhanKhoa } from './theoDoiViec.ts';
+import { ghiNhanKhoa, trangThaiNhac } from './theoDoiViec.ts';
 import type { WorkGroupKey, WorkItem } from './mywork.ts';
 
 export const LOAI_GHI_DE = ['khai_bac', 'ky_vong', 'bc_ph', 'bc_ph_qh', 'mt_cu', 'mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi', 'cham'] as const;
@@ -219,6 +219,7 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
   if (moi === ptNay) return xemHopGhiDe(p, c.loai, c.khoa);
   if (moi !== null && !conLam(moi)) throw badRequest('Người này không còn làm việc — chọn người khác.');
   const tenMoi = moi === null ? null : (db().prepare('SELECT full_name FROM users WHERE id = ?').get(moi) as any)?.full_name ?? null;
+  const viec = c.loai === 'cham' || c.loai === 'bc_ph' || c.loai === 'bc_ph_qh' ? trangThaiNhac(c.loai, c.khoa)?.it : undefined;
   tx(() => {
     const luc = nowIso();
     chotTruocDoiNguoi({ cns: [c.branchId] });   // XM-2 (rà PTA 3): việc tính lúc đọc vừa xong trước lượt ghi sổ giữ người lúc xong
@@ -238,12 +239,13 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
       entityLabel: TEN[c.loai], before: { khoa: c.khoa, phuTrach: ptNay }, after: { khoa: c.khoa, phuTrach: moi } });
     /* Bấm thử Đợt 7: tin mở đúng việc (`?viec=` khoá) + mã lớp trong tiêu đề (người nhận biết việc nào). */
     const lop = c.classId ? (db().prepare('SELECT code FROM classes WHERE id = ?').get(c.classId) as any)?.code ?? null : null;
-    const ten = [TEN[c.loai], lop].filter(Boolean).join(' · ');
+    /* Đợt 25c: bài chấm / Báo cáo PH nêu đủ kỹ năng hoặc phần · lượt · tuần hoặc đợt. */
+    const ten = [viec?.tieuDe ? [viec.tieuDe, c.loai === 'bc_ph' && viec.kyNang].filter(Boolean).join(' ') : TEN[c.loai], c.loai === 'cham' && viec?.luotNhan, viec?.contextLabel, lop].filter(Boolean).join(' · ');
     const tin = (uid: number, title: string, nhom: NhomTin, duong: string, tay = false) => {
       if (uid === p.userId || chuaBiet.has(uid)) return;
-      notify({ nhom, userId: uid, kind: 'giao_viec', title, entityType: 'viec_khoa', entityId: id, dedupKey: `ghi-de:${id}:${aid}`, duong, tay });
+      notify({ nhom, userId: uid, kind: 'giao_viec', title, entityType: 'viec_khoa', entityId: id, dedupKey: `ghi-de:${id}:${aid}`, duong, tay, han: nhom === 'viec' ? viec?.due : null });
     };
-    if (moi !== null) tin(moi, luot ? tinRutViec.veLai(ten) : `Việc được giao cho bạn: ${ten}`, 'viec', `/cong-viec?viec=${encodeURIComponent(c.khoa)}`, !luot);
+    if (moi !== null) tin(moi, luot ? tinRutViec.veLai(ten) : `Việc mới · ${ten}`, 'viec', `/cong-viec?viec=${encodeURIComponent(c.khoa)}`, !luot);
     /* Đợt 8 · Việc 2: người vừa mất việc cũng mở thẳng việc (panel "Đã giao cho …"). Về mặc định (`moi` null) thì không còn ghi đè để mở theo khoá → trang Công việc như cũ. */
     if (ptNay !== null && ptNay !== moi) tin(ptNay, luot ? tinRutViec.hoanTac(ten) : `Việc chuyển sang ${tenMoi ?? 'người theo luật'}: ${ten}`, 'biet', moi !== null ? `/cong-viec?viec=${encodeURIComponent(c.khoa)}` : '/cong-viec');
   });

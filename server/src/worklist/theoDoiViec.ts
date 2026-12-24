@@ -310,12 +310,12 @@ export function quyenKhoaCha(p: Principal, id: number): { sua: boolean; xem: boo
  * Dòng nhắc còn mở ⇔ CÙNG hàm Công việc còn sinh đúng khoá (Khai bậc / Kỳ vọng: lượt "Tất cả" của Head chi nhánh lớp, chỉ nhóm + lớp đó; Theo dõi BC đợt:
  * `dongTheoDoiBcPh` đã nhớ). null = đã xong. Dùng ở tab Đang theo dõi, khuôn (`tt`) và việc con lặp (việc chính còn mở).
  */
-export function trangThaiNhac(loai: Exclude<LoaiNhac, 'no_owner'>, khoa: string, today = demoToday()): TrangThaiNhac | null {
+export function trangThaiNhac(loai: Exclude<LoaiNhac, 'no_owner'> | LoaiGhiDe, khoa: string, today = demoToday()): TrangThaiNhac | null {
   return trangThaiNhacNhieu([{ loai, khoa }], today).get(khoa) ?? null;
 }
 type TrangThaiNhac = { han: string | null; pt: string | null; ptId: number | null; nhan: string | null; /** Dòng Công việc (dòng nhắc ghi đè) — panel mở từ Đang theo dõi. */ it?: WorkItem };
 /** Như `trangThaiNhac` cho nhiều dòng (tab Đang theo dõi, K18 không N+1): một lượt `dongTheoDoiBcPh` cho mọi chi nhánh; một lượt Công việc mỗi (Head, nhóm) — một lớp thì chỉ lớp đó. */
-export function trangThaiNhacNhieu(ds: readonly { loai: Exclude<LoaiNhac, 'no_owner'>; khoa: string }[], today = demoToday()): Map<string, TrangThaiNhac | null> {
+export function trangThaiNhacNhieu(ds: readonly { loai: Exclude<LoaiNhac, 'no_owner'> | LoaiGhiDe; khoa: string }[], today = demoToday()): Map<string, TrangThaiNhac | null> {
   const kq = new Map<string, TrangThaiNhac | null>();
   const bc = ds.filter((x) => x.loai === 'bc_ph_dot');
   const cns = [...new Set(bc.map((x) => Number(/^bc-dot:(\d+):/.exec(x.khoa)?.[1])).filter((n) => n > 0))];

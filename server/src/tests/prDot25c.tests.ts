@@ -110,4 +110,28 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     nhu(g({ title: 'Việc mới · In đề · hạn 26/12 14:00' }), '**Lan** giao bạn | In đề | hạn 14:00 26/12/26', 'trong tiêu đề');
   }));
 
+  /* ------------------------------------------------------------------ c5 giao bài chấm, Báo cáo PH */
+  const dong = (() => { xoaNho(); return (mw.myWork(P.mbManager, { nguoi: 'tat-ca' }).items as any[]).flatMap((x) => [x, ...(x.con ?? [])]); })();
+  const maLop = (id: number) => get('SELECT code FROM classes WHERE id = ?', id).code as string;
+  check('D25c-5a · c5: tin giao bài chấm một câu, đủ kỹ năng · MT · tuần · lớp · hạn, không lặp "Việc được giao cho bạn"', thu(() => {
+    const it = dong.find((x) => /^score:\d+\|mock\|p\d+\|u[1-9]\d*$/.test(x.key) && x.due); assert(it, 'seed: cần một dòng Nhập điểm Mock');
+    const nhan = [A, B, C].find((u) => u !== it.ownerId)!;
+    doiKhoa('cham', it.key, null, nhan);
+    const [m] = tinMan(nhan, 'ghi-de:');
+    const mt = [...new Set(all('SELECT DISTINCT a.attempt_no AS n FROM assessment_attempts a WHERE a.id = ?', it.attemptId).map((r) => `MT${r.n}`))];
+    assert(m.title.startsWith(`Việc mới · ${it.tieuDe} · `) && mt.every((x) => m.title.includes(x)) && m.title.includes(it.contextLabel) && m.title.endsWith(maLop(it.classId)), m.title);
+    assert(m.han === it.due, `hạn ${m.han}, việc ${it.due}`);
+    const c = chuDong([{ ...m, ten_boi: 'Lan' }]);
+    assert(!/Việc được giao|Việc mới/.test(c) && c.includes('giao bạn') && /hạn/.test(c), c);
+  }));
+  check('D25c-5b · c5: tin giao Báo cáo PH có đợt, phần, lớp, hạn', thu(() => {
+    const it = dong.find((x) => x.group === 'bao_cao_ph' && /^bc-ph:[1-9]\d*:/.test(x.key)); assert(it, 'seed: cần một dòng Báo cáo PH');
+    const nhan = [A, B, C].find((u) => u !== it.ownerId)!;
+    doiKhoa('bc_ph', it.key, null, nhan);
+    const [m] = tinMan(nhan, 'ghi-de:');
+    assert(m.title.startsWith('Việc mới · Viết Báo cáo PH ') && m.title.includes(` · ${it.contextLabel} · `) && m.title.endsWith(maLop(it.classId)) && m.han === it.due, `${m.title} | ${m.han} ≠ ${it.due}`);
+  }));
+  check('D25c-5c · c5: tin cũ trong sổ "Việc được giao cho bạn: X" chỉ hiện X', () => {
+    nhu(chuDong([tin({ loai: 'giao', cua_ban: 1, ten_boi: 'Lan', title: 'Việc được giao cho bạn: Nhập điểm · MB FT01' })], '2026-12-24'), '**Lan** giao bạn | Nhập điểm · MB FT01', 'tin cũ');
+  });
 }

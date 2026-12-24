@@ -89,7 +89,8 @@ const DOAN_HAN = /^(?:hạn|trước|ghi nhận hoặc xử lý trước) (?:\d{
 
 type Tach = { dau: string; viec: string; hv: string | null; ghi: string | null };
 /** Tiêu đề máy chủ → đoạn đầu (nguyên chữ) + việc + HV. `truongTin` tách HV và lớp; ở đây chỉ bỏ các đoạn câu đã nói. */
-function tach(n: TinHien, title = n.title ?? ''): Tach {
+function tach(n: TinHien, tieuDe = n.title ?? ''): Tach {
+  const title = tieuDe.replace(/^Việc được giao cho bạn: /, 'Việc mới · ');   // tin gửi trước Đợt 25
   const doan = title.split(' · '), dau = doan[0];
   if (doan.length > 1 && DAU_BO.test(dau)) doan.shift();
   let ghi: string | null = null;

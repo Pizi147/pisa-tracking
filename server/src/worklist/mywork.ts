@@ -125,6 +125,7 @@ export type WorkItem = {
    * không nói của bài nào thì người nhận phải mở ra mới biết mình đang được nhắc chuyện gì.
    */
   contextLabel: string | null;
+  /** Nhập điểm: lượt của dòng ("MT1, MT4") — tin giao bài chấm nêu lượt, dòng Công việc chỉ ghi tuần (N39). */ luotNhan?: string;
   /**
    * SỐ HỌC VIÊN trong một dòng việc gom (mục 2.2 · 3.3).
    *
@@ -894,6 +895,7 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
       classId: first.classId, classCode: first.classCode,
       attemptId: first.attemptId, attemptNo: first.attemptNo, caseId: null, level: null,
       /* N39 (chủ SP 05/11): Mock theo tuần + lớp — dòng con chỉ ghi tuần ("Speaking · W3 OCT · 2 bài"), bỏ danh sách "MT1, MT4". */
+      luotNhan: luotCua,
       contextLabel: !first.weekStart ? luotCua : (first.kind ?? 'mock') === 'mock' ? tuanLich(first.weekStart) : `${luotCua} ${tuanLich(first.weekStart)}`,
       count: students.size,
       reason: skills,
