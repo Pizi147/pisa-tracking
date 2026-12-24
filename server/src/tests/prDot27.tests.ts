@@ -124,4 +124,29 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
     const sot = [...quet('web/src'), ...quet('shared')].filter((f) => /\bt\((['"`])(?:(?!\1).)*rượt lại/.test(doc(f)) || (f.includes('i18n/en') && /^\s*'[^']*rượt lại/m.test(doc(f))));
     bang(sot, [], 'tệp còn chữ');
   });
+
+  /* ------------------------------------------------------------------ Việc 3 · việc nào ra việc nấy */
+  console.log('\nĐỢT 27 — Việc 3: Trao đổi với PH đã xong chỉ hiện nội dung cùng loại');
+  /** Hai việc đã xong ghi chung một lần gọi PH (như dữ liệu trước N280): `nguon` = cột nguồn từng việc. */
+  const ghiChung = (nguon: Record<string, unknown>[]) => {
+    const luc = `${TODAY}T03:00:00.000Z`;
+    return nguon.map((o) => {
+      const cot = { student_id: luot.student_id, nhan: 'Thử D27', han: TODAY, trang_thai: 'xong', tao_luc: luc, ...o };
+      const id = Number(chay(`INSERT INTO viec_bao_ph (${Object.keys(cot).join(', ')}) VALUES (${Object.keys(cot).map(() => '?').join(', ')})`, ...Object.values(cot)).lastInsertRowid);
+      chay(`INSERT INTO viec_bao_ph_lan (viec_id, ket_qua, ngay, ghi_chu, ghi_boi, ghi_luc) VALUES (?, 'da_bao', ?, 'Đã báo mẹ HV cả hai việc', ?, ?)`, id, TODAY, P.admin.userId, luc);
+      return id;
+    });
+  };
+  const ndCua = (id: number) => { xoaNho(); return (bp.xemViecBaoPh(P.admin, id).noiDung as any[]).map((x) => x.id); };
+  const viecHop = () => { lenSos(); return Number(chay(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, preset, status, created_at) VALUES (?, ?, 'cx_meeting_student', 0, 'done', ?)`, luot.id, luot.student_id, TODAY).lastInsertRowid); };
+  check('D27-3a · vi phạm + Meeting SOS ghi chung một lần → mở từng việc không thấy nội dung của việc kia', () => thu(() => {
+    const [vp, hop] = ghiChung([{}, { phoi_hop_id: viecHop() }]);
+    const loai = (id: number) => bp.loaiHang(get('SELECT v.*, x.kind ph_kind FROM viec_bao_ph v LEFT JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id WHERE v.id = ?', id));
+    assert(loai(vp) !== loai(hop), `tiền đề: hai loại khác nhau — ${loai(vp)}`);
+    bang([ndCua(vp), ndCua(hop)], [[], []], 'nội dung');
+  }));
+  check('D27-3b · hai việc cùng loại vẫn gộp (N238), việc khác loại ghi cùng lần không lẫn vào', () => thu(() => {
+    const [a, b, hop] = ghiChung([{}, {}, { phoi_hop_id: viecHop() }]);
+    bang([ndCua(a), ndCua(b), ndCua(hop)], [[a, b], [a, b], []], 'nội dung');
+  }));
 }

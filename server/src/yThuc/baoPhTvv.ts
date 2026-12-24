@@ -874,12 +874,14 @@ export const khoaNd = (sid: number, loai: LoaiBaoPh) => `${sid}|${loai}`;
  * ponytail: "cùng lần" = cùng người ghi · ngày · ghi chú, giờ ghi cách nhau < 5 giây (`ghiKetQuaBaoPh` ghi từng việc trong một giao dịch, không mã lô); thêm cột lô nếu cần chính xác tuyệt đối.
  */
 function noiDungDaBao(p: Principal, id: number, homNay: string): NoiDungBaoPh[] {
-  const rows = (db().prepare(`SELECT x.*, ${TD_BAO_PH}, (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = x.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop_hien, ${CHO_THU_HOI},
+  const cungLan = (db().prepare(`SELECT x.*, ${TD_BAO_PH}, (SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = x.student_id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1) AS lop_hien, ${CHO_THU_HOI},
       '9999' AS ghi_cuoi
     FROM (${CAU_VIEC} WHERE v.trang_thai = 'xong' AND v.id IN (SELECT l2.viec_id FROM viec_bao_ph_lan l1 JOIN viec_bao_ph_lan l2 ON l2.ket_qua = 'da_bao' AND l2.ghi_boi = l1.ghi_boi
         AND l2.ngay = l1.ngay AND l2.ghi_chu IS l1.ghi_chu AND abs(julianday(l2.ghi_luc) - julianday(l1.ghi_luc)) * 86400 < 5
       WHERE l1.id = (SELECT MAX(z.id) FROM viec_bao_ph_lan z WHERE z.viec_id = ? AND z.ket_qua = 'da_bao'))) x
     WHERE x.student_id = (SELECT student_id FROM viec_bao_ph WHERE id = ?) ORDER BY x.id`).all(p.userId, id, id) as any[]).filter((r) => thayNoiDung(p, r));
+  const nay = cungLan.find((r) => r.id === id);
+  const rows = cungLan.filter((r) => nay && loaiHang(r) === loaiHang(nay));   // N422: việc nào ra việc nấy — lần ghi chung trước N280 từng gộp nhiều loại
   return rows.length < 2 ? [] : ganTraLai(rows.map((r, i) => noiDungCua(p, r, i, homNay, undefined, null)));
 }
 /** N298 ②: yêu cầu trả lại đang mở của mọi nội dung — MỘT câu, chỉ khi có nội dung từ lần xử lý. */
