@@ -144,7 +144,7 @@
   function menu(neo, muc, o = {}) {
     const ds2 = muc.filter(Boolean);
     const e = hop(neo, ds2.map((m, i) => typeof m === 'string' ? `<div class="nhom">${B.esc(m)}</div>` : `<button type="button" role="${m.chon === undefined ? 'menuitem' : 'menuitemradio'}" ${m.chon === undefined ? '' : `aria-checked="${!!m.chon}"`} data-i="${i}" class="${m.nguy ? 'nguy' : ''}"${m.tat ? ' aria-disabled="true"' : ''}>${m.icon ? B.icon(m.icon, 16) : ''}<span>${B.esc(m.ten)}${m.vi ? `<br><span class="phu">${B.esc(m.vi)}</span>` : ''}</span>${m.chon ? `<span class="day">${B.icon('tich', 16)}</span>` : ''}</button>`).join(''), { ...o, lop: 'k-menu', vai: 'menu' });
-    e?.addEventListener('click', (ev) => { const b = ev.target.closest('[data-i]'); if (!b || b.getAttribute('aria-disabled')) return; const m = ds2[+b.dataset.i]; dongHop(); m.lam?.(m.arg); });
+    e?.addEventListener('click', (ev) => { const b = ev.target.closest('[data-i]'); if (!b || b.getAttribute('aria-disabled')) return; const m = ds2[+b.dataset.i]; ev.stopPropagation(); dongHop(); m.lam?.(m.arg); });   // nổi tiếp tới bam() thì hộp vừa mở bị tắt
     return e;
   }
   /* KHUNG.panel({ten, phu, ve(el), chan:html, rong, nhap}) — ve được gọi lại sau mỗi lần dữ liệu đổi. Đang gõ dở thì hỏi trước khi đóng. */
