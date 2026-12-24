@@ -63,7 +63,7 @@ Khuyên: **A**. Một chỗ cho mọi vai, TVV và Leader không phải chọn l
 **DL1** — nút "Nhắc" của Leader gửi chuông cho người phải làm, ghi lịch sử HV. Nay muốn nhắc thì nhắn ngoài web.
 
 ## Điểm tự chấm
-Chấm lần 1 (impeccable critique): A 24/40, B 22/40. Đã sửa hết P1 và đa số P2; chưa chấm lại.
+impeccable critique: lần 1 A 24/40, B 22/40; lần 2 A 26/40, B 24/40 (không P0, 8 P1). Đã sửa 8 P1; **chưa chấm lại, chưa đạt cổng 35**.
 
 ## Skill giúp gì
 thiet-ke: tuyến các bước · intent:organize: nhóm, tên, lọc ra 0 và tìm không ra · astryx (mẫu bảng lọc): thanh chọn thay thanh lọc, ô chi tiết bên · 21st find (#25159, #39966, #2681): dòng hai tầng, thanh công cụ bảng.
@@ -76,3 +76,5 @@ thiet-ke: tuyến các bước · intent:organize: nhóm, tên, lọc ra 0 và t
 ## Còn thiếu, góp ý chưa làm
 - Lịch thi là phần chung của phiên C, chưa lọc theo chi nhánh, lớp, TVV: cách xem Lịch thi ẩn các bộ lọc đó.
 - Giữ cả xếp "Ngày thi" lẫn cách xem "Lịch thi" (đầu bài yêu cầu); hai ô tìm (ô đầu web của nền); chữ chip 12px, phụ 13px do `nen/khung.css`.
+- Lưu xong báo bằng toast "Hoàn tác", chưa có "✓ Đã lưu" ngay tại ô.
+- B: thẻ SOS mở ô bên, thẻ Lớp mở dưới dòng (bảng SOS dùng chung với A).
