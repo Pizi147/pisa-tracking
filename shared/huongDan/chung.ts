@@ -19,9 +19,9 @@ export const VIEC_DUOC_GIAO: ViecHd = {
   id: 'viec-duoc-giao', ten: 'Làm việc được giao', nhom: 'khac', tab: 'van-hanh', viecWeb: ['mgmt'],
   loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành', duong: CV },
   khiCo: 'Có người giao việc cho bạn bằng nút + Task.',
-  buoc: ['Bấm dòng việc: panel mở bên phải, đọc <b>Mô tả</b>.', 'Làm xong bấm <b>Hoàn thành</b>; cần thêm thời gian thì <b>Đề nghị hạn mới</b>.', 'Cần hỏi người giao: viết ở <b>Bình luận</b>.'],
+  buoc: ['Bấm dòng việc: panel mở bên phải, đọc <b>Mô tả</b>.', 'Làm xong bấm dấu tròn <b>Chưa hoàn thành</b>; cần thêm thời gian thì <b>Đề nghị hạn mới</b>.', 'Cần hỏi người giao: viết ở <b>Bình luận</b>.'],
   han: 'Do người giao đặt, ghi ở dòng việc.',
-  sai: 'Bấm <b>Mở lại</b> để làm tiếp.',
+  sai: 'Bấm lại dấu tròn <b>Hoàn thành</b> để mở việc.',
   tuKhac: ['việc giao', 'việc được giao', 'đề nghị hạn', 'bình luận', 'task', 'comment'],
 };
 
@@ -39,6 +39,6 @@ export const MUC_LOC_CV: MucHd = {
   id: 'cv-loc', ten: 'Lọc việc',
   buoc: ['Hàng lọc: ô tìm, <b>Mọi lớp</b>, <b>Trạng thái</b> (<b>Chưa xong</b> · <b>Đã xong</b> · <b>Tất cả</b>); đang mở việc thì gom vào <b>Lọc</b>.',
     'Cột bên trái: <b>Khẩn cấp</b> khi có việc khẩn; việc xong hơn 30 ngày ở <b>Lưu trữ ›</b>.',
-    'Tab <b>Đang theo dõi</b>, nút <b>Đã giao</b>: chỉ hiện việc bạn giao cho người khác.'],
+    'Cột bên trái: mục <b>Đang theo dõi</b>, nút <b>Đã giao</b> chỉ hiện việc bạn giao cho người khác.'],
   chi: { hd: 'cv-pham-vi', duong: CV, chu: 'Lọc việc ở hàng này.' },
 };
