@@ -101,6 +101,19 @@ export const HD_ADMIN: HuongDan = {
       tuKhac: ['lịch lớp', 'tuần final', 'tuần progress', 'khai giảng', 'class schedule'],
     },
     {
+      /* N461 (chủ SP 25/12): Admin đổi GVCN và GV bộ môn của lớp trong chi nhánh, như Head. */
+      id: 'doi-gv-lop', ten: 'Đổi GV của lớp', nhom: 'hv',
+      tep: ['web/src/modules/classes/DauTrangLop.tsx', 'web/src/modules/classes/HopLuuPhanCong.tsx'],
+      loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › hàng tên GV đầu trang' },
+      loiTat: ['hoc-vien'], tatThem: ['Học viên & Lớp › Phân công GV'],
+      khiCo: 'Lớp trong chi nhánh cần đổi GVCN hoặc GV bộ môn.',
+      buoc: ['Bấm hàng tên GV, bấm <b>Đổi</b> cạnh tên, chọn GV mới.', 'Lưu, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.'],
+      sai: 'Bấm <b>Hoàn tác</b> ngay sau khi lưu; lịch hẹn: <b>Huỷ lịch đổi</b>.',
+      khongDuoc: ['Lớp đã kết thúc: nhờ Head mở lại.'],
+      sau: 'GV mới, GV cũ nhận tin và bàn giao.',
+      tuKhac: ['đổi gv', 'đổi gvcn', 'phân công gv', 'giáo viên', 'assign teacher'],
+    },
+    {
       id: 'sua-hv', ten: 'Sửa thông tin học viên, đổi lộ trình', nhom: 'hv',
       loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › ⋯ › Sửa thông tin' },
       loiTat: ['p-sua-thong-tin'],
@@ -136,7 +149,7 @@ export const HD_ADMIN: HuongDan = {
     { nhip: 'Hằng ngày', viec: ['xem-so-mt', 'xem-gv-tre', 'xem-chuong'] },
     { nhip: 'Sau tuần Test', viec: ['nhap-ho', 'xem-lich-test'] },
     { nhip: 'Hằng tháng', viec: ['xuat-bc-ph', 'phan-tich'] },
-    { nhip: 'Khi có', viec: ['giao-viec', 'viec-duoc-giao', 'xep-lich', 'xuat-test', 'sua-hv', 'sua-lich-lop', 'lich-thi', 'tim-kiem'] },
+    { nhip: 'Khi có', viec: ['giao-viec', 'viec-duoc-giao', 'xep-lich', 'xuat-test', 'sua-hv', 'sua-lich-lop', 'doi-gv-lop', 'lich-thi', 'tim-kiem'] },
   ],
   /* HD3-5: tab "Trường hợp" của Admin — nguồn từng câu ở `docs/anh/hd3-5-admin/khop-khac.md`. */
   tinhHuong: [
@@ -224,7 +237,8 @@ export const HD_ADMIN: HuongDan = {
       id: 'hoc-vien', ten: 'Học viên & Lớp', duong: [HV],
       dangO: { cau: 'Tìm HV, lớp trong chi nhánh; xem nhanh một HV.', sau: { chu: 'Lịch Test tuần', duong: TEST } },
       khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }],
-      muc: [mucGv('hoc-vien', 'hv-tim'), { id: 'ad-hvl-goc', ten: 'Xem và lọc', buoc: ['Ô <b>Xem</b>: phạm vi chi nhánh của bạn; tab <b>Tất cả</b> · <b>Lịch thi</b>.', 'Bấm dòng HV mở panel một HV.'], chi: { hd: 'hvl-goc', duong: HV, chu: 'Tab và lọc của trang ở hàng này.' } }],
+      muc: [mucGv('hoc-vien', 'hv-tim'), { id: 'ad-hvl-goc', ten: 'Xem và lọc', buoc: ['Ô <b>Xem</b>: phạm vi chi nhánh của bạn; tab <b>Tất cả</b> · <b>Lịch thi</b> · <b>Phân công GV</b>.', 'Bấm dòng HV mở panel một HV.'], chi: { hd: 'hvl-goc', duong: HV, chu: 'Tab và lọc của trang ở hàng này.' } },
+        { id: 'ad-hvl-phan-cong', viec: 'doi-gv-lop', ten: 'Phân công GV', buoc: ['Tab <b>Phân công GV</b>: mọi lớp đang chạy của chi nhánh; bấm ô, chọn GV.', '<b>Lưu</b> cuối dòng, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.', 'Ô <b>Chờ đổi</b>: <b>Đổi ngày</b> hoặc <b>Huỷ lịch đổi</b>.'] }],
     },
     {
       id: 'ho-so-lop', ten: 'Hồ sơ lớp', duong: ['/hoc-vien/lop'],
@@ -233,6 +247,7 @@ export const HD_ADMIN: HuongDan = {
       muc: [
         { id: 'ad-lop-xem', ten: 'Xem lớp', buoc: ['Tab <b>Học viên</b>: bảng HV của lớp.', 'Cuối trang: <b>Điểm Mock Test của lớp</b>.'] },
         { id: 'ad-lop-sua-lich', viec: 'sua-lich-lop', ten: 'Sửa lịch lớp thường', buoc: ['<b>⋯ › Thông tin lớp</b>: tuần khai giảng, Progress, Final.'] },
+        { id: 'ad-lop-doi-gv', viec: 'doi-gv-lop', ten: 'Đổi GV của lớp', buoc: ['Bấm hàng tên GV đầu trang, bấm <b>Đổi</b> cạnh tên.', 'Chọn GV mới, lưu, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.'] },
         { id: 'ad-lop-bc-ph', viec: 'xuat-bc-ph', ten: 'Báo cáo PH của lớp', buoc: ['Tab <b>Báo cáo PH</b>: chọn <b>Đợt báo cáo</b>; <b>Xuất PDF lớp</b> · <b>Xuất Excel lớp</b>.', '<b>+ Đợt báo cáo</b> · <b>Không báo cáo đợt này</b>.'] },
       ],
     },
@@ -336,7 +351,7 @@ export const HD_ADMIN: HuongDan = {
   ],
   luat: [
     ...luatGv('han-cham', 'dau-gach'),
-    { id: 'ad-luat-quyen', ten: 'Admin làm / không làm', buoc: ['Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, viết hộ báo cáo PH, sửa thông tin HV, đổi lộ trình (cả lộ trình đã kết thúc ghi nhầm), chuyển lớp HV chi nhánh bạn, sửa lịch lớp thường, xuất Excel và báo cáo PH.', 'Huỷ / khôi phục lượt: khi công tắc <b>Mở sửa lịch Test</b> bật.', 'Chỉ Head: dời hạn chấm, Target, môn học, quyết định lộ trình tiếp theo.', 'Case, Ý thức, Phối hợp: chỉ xem.'] },
+    { id: 'ad-luat-quyen', ten: 'Admin làm / không làm', buoc: ['Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, viết hộ báo cáo PH, sửa thông tin HV, đổi lộ trình (cả lộ trình đã kết thúc ghi nhầm), chuyển lớp HV chi nhánh bạn, sửa lịch lớp thường, đổi GV của lớp chi nhánh bạn, xuất Excel và báo cáo PH.', 'Huỷ / khôi phục lượt: khi công tắc <b>Mở sửa lịch Test</b> bật.', 'Chỉ Head: dời hạn chấm, Target, môn học, quyết định lộ trình tiếp theo.', 'Case, Ý thức, Phối hợp: chỉ xem.'] },
   ],
   tu: HD_GV.tu.filter((x) => ['MT (Mock Test)', 'Lớp thường (không phải FT)', 'Kỳ vọng', 'SOS 1 · 2 · 3', 'GVCN · GVBM', 'Chấm Speaking', 'KCK', 'Mã tuần', 'Head'].includes(x.ten)),
 };

@@ -31,7 +31,7 @@ const bang = (a: ChonDongPc, b: ChonDongPc) => Object.keys({ ...a, ...b }).every
  * "cũ → mới". Sửa theo DÒNG: đổi ô → dòng nháp (kiểm ba luật ngay, `kiemDongPc` = hàm máy chủ) → Lưu (hộp hiệu lực + bàn giao khi có cặp A → B).
  * Sau lưu KHÔNG tải lại cả bảng: dòng nhận bức tranh vừa gửi + phiên bản mới, `invalidateGop` khớp lại một lần. 409 / 400 có `classId` → giữ MỌI nháp, lỗi đúng dòng.
  * Dòng nháp nhớ bản gốc (`GocNhapPc`); Lưu gửi phiên bản của bản gốc; bản mới về khác phiên bản → gộp ba bản (rà #726: không trả lại thay đổi người khác).
- * QL / Quản trị sửa; CX chỉ xem (máy chủ 403 với GV / TVV).
+ * QL / Quản trị / Admin chi nhánh sửa; CX chỉ xem (máy chủ 403 với GV / TVV).
  */
 export function GocPhanCongGv({ branchId, khung, q, onQ, coTheTaoLop, onTaoLop, chonCn }: {
   branchId: number | null; khung: 'tat-ca' | 'ft' | 'thuong'; q: string; onQ: (q: string) => void;

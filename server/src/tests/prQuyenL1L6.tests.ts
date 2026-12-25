@@ -64,8 +64,8 @@ export async function runPrQuyenL1L6Tests(t: any) {
     assert(classes.classOverview(P.mbManager, lop).viewer.canSuaLoTrinh === true && !classes.classOverview(admin, lop).viewer.canSuaLoTrinh, 'chọn nhiều = cycle.edit');
   }));
 
-  check('L3 · L6 · góc Phân công GV theo vai CX (kể cả vai kép); đường /ref/people đã bỏ', () => {
-    assert(/coGocPc = laVaiQuanLy\(session\?\.roles\) \|\| !!session\?\.roles\?\.includes\('cx'\)/.test(doc('web/src/modules/students/StudentsPage.tsx')), 'StudentsPage: coGocPc');
+  check('L3 · L6 · góc Phân công GV theo vai CX, Admin (N461), kể cả vai kép; đường /ref/people đã bỏ', () => {
+    assert(/coGocPc = laVaiQuanLy\(session\?\.roles\) \|\| !!session\?\.roles\?\.some\(\(r\) => r === 'cx' \|\| r === 'office_admin'\)/.test(doc('web/src/modules/students/StudentsPage.tsx')), 'StudentsPage: coGocPc');
     assert(!doc('server/src/routes/index.ts').includes("'/ref/people'"), 'còn route /ref/people');
   });
 

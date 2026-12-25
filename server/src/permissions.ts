@@ -966,6 +966,13 @@ export function laAdminCua(p: Principal, ctx: Ctx): boolean {
   return p.grants.some((g) => g.roleKey === 'office_admin' && grantCovers(g, ctx));
 }
 
+/**
+ * N461 (chủ SP 25/12): ai đổi được GV của lớp — `class.assign`, hoặc Admin đúng chi nhánh ở lớp đang chạy (lớp đã kết thúc phải Mở lại trước, đòi `class.edit`).
+ * Quyền HẸP: không cấp `class.assign` cho Admin vì quyền đó còn mở sửa kỹ năng hồ sơ GV, gán BPXL, việc "Case chưa có người".
+ */
+export const phanCongGvDuoc = (p: Principal, ctx: Ctx): boolean => can(p, PERMISSIONS.CLASS_ASSIGN, ctx)
+  || (laAdminCua(p, ctx) && !(ctx.classId && lopDayDu().get(ctx.classId)?.status === 'finished'));
+
 /** N286 (chủ SP 19/12): TVV (`consultant`) được gán chi nhánh của em / lớp — chỉ mở Chuyển lớp (`duocChuyenLop`); tách khỏi `laAdminCua` để không kéo quyền khác của Admin. */
 export function laTvvChiNhanh(p: Principal, ctx: Ctx): boolean {
   return p.grants.some((g) => g.roleKey === 'consultant' && grantCovers(g, ctx));

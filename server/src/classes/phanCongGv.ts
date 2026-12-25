@@ -10,7 +10,7 @@ import {
   type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu, soTenViet, TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf, periodById } from '../platform/week.ts';
-import { bangLop, can, loadPrincipal, require_, type Principal } from '../permissions.ts';
+import { bangLop, can, loadPrincipal, phanCongGvDuoc, require_, type Principal } from '../permissions.ts';
 import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { DUNG_GOM, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
@@ -135,8 +135,8 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
   const lop: LopChuan[] = trongBoNho(() => vao.map((l) => {
     const classId = Number(l.classId);
     const c = cls.get(classId);
-    const full = can(p, PERMISSIONS.CLASS_ASSIGN, { classId });
-    if (!full) require_(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId, branchId: c.branch_id }, 'Chỉ Head hoặc GVCN của lớp mới phân công giáo viên.');
+    const full = phanCongGvDuoc(p, { classId });
+    if (!full) require_(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId, branchId: c.branch_id }, 'Chỉ Head, Admin hoặc GVCN của lớp mới phân công giáo viên.');
     /* P1-05 (AUDIT-2111 B1-03): thiếu / sai danh sách → 400 — không coi là "lớp không ai dạy" (từng kết thúc hết phân công của lớp). */
     if (!Array.isArray(l.slots)) throw badRequest('Thiếu danh sách phân công — tải lại phân công lớp rồi lưu.');
     const prog = progCua(classId);
@@ -593,12 +593,12 @@ export function quetDoiDenHan(homNay = demoToday()): void {
   nho(`ap-doi-pc:${homNay}`, () => { try { apDoiDenHan(homNay, QUET_DOI); } catch (e) { if (e === DUNG_GOM) throw e; console.error('[phan-cong] quét khi đọc', e); } return true; });
 }
 
-/** Quyền trên các dòng đổi (lịch chờ / một lần lưu): như lưu — QL mọi ô; GVCN chỉ ô bộ môn lớp mình. */
+/** Quyền trên các dòng đổi (lịch chờ / một lần lưu): như lưu — QL, Admin chi nhánh mọi ô; GVCN chỉ ô bộ môn lớp mình. */
 function kiemQuyenDong(p: Principal, rows: { class_id: number; khoa: string }[]) {
   for (const r of rows) {
-    if (can(p, PERMISSIONS.CLASS_ASSIGN, { classId: r.class_id })) continue;
+    if (phanCongGvDuoc(p, { classId: r.class_id })) continue;
     if (r.khoa !== 'gvcn' && can(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId: r.class_id })) continue;
-    throw forbidden('Chỉ Head (hoặc GVCN với ô bộ môn lớp mình) mới đổi được phân công này.', { classId: r.class_id });
+    throw forbidden('Chỉ Head, Admin (hoặc GVCN với ô bộ môn lớp mình) mới đổi được phân công này.', { classId: r.class_id });
   }
 }
 
@@ -627,7 +627,7 @@ export function doiMocCho(p: Principal, ids: unknown, hieuLuc: HieuLucVao | unde
     if (homNay) {
       theoDoiMoi(g, ['teacher_assignments', 'sos_case_history', 'notifications'], () => {
         for (const classId of new Set(rows.map((r) => r.class_id as number))) {
-          apDoiLop(p, classId, rows.filter((r) => r.class_id === classId), ngay, { g, via: can(p, PERMISSIONS.CLASS_ASSIGN, { classId }) ? 'quan_ly' : 'gvcn' });
+          apDoiLop(p, classId, rows.filter((r) => r.class_id === classId), ngay, { g, via: phanCongGvDuoc(p, { classId }) ? 'quan_ly' : 'gvcn' });
         }
       });
       conn.prepare(`UPDATE doi_phan_cong SET trang_thai = 'da_ap', hieu_luc = ?, ap_luc = ?, xem_den = CASE WHEN nguoi_cu IS NULL OR nguoi_moi IS NULL OR nguoi_moi = nguoi_cu THEN NULL ELSE ? END, loi = NULL, thu_ngay = NULL
@@ -706,15 +706,15 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
 
 /* ================= A6 · góc Phân công GV (đọc theo chi nhánh) · xem trước hộp Lưu ================= */
 
-/** Thấy góc: QL / Quản trị (`class.assign` phủ chi nhánh — cũng là quyền sửa) + CX (chỉ xem). GV, TVV, Admin MT không. */
+/** Thấy góc: QL / Quản trị / Admin chi nhánh (`phanCongGvDuoc` — cũng là quyền sửa, N461) + CX (chỉ xem). GV, TVV không. */
 export function quyenPhanCongGv(p: Principal, branchId: number): { xem: boolean; sua: boolean } {
-  const sua = can(p, PERMISSIONS.CLASS_ASSIGN, { branchId });
+  const sua = phanCongGvDuoc(p, { branchId });
   return { xem: sua || p.grants.some((g) => g.roleKey === 'cx' && (g.branchId === null || g.branchId === branchId)), sua };
 }
 
 /** Chi nhánh người xem mở được góc (grant toàn hệ thống → mọi chi nhánh). */
 function chiNhanhXem(p: Principal): number[] {
-  const gr = p.grants.filter((g) => g.roleKey === 'cx' || (g.roleKey !== 'teacher' && g.permissions.has(PERMISSIONS.CLASS_ASSIGN)));
+  const gr = p.grants.filter((g) => g.roleKey === 'cx' || g.roleKey === 'office_admin' || (g.roleKey !== 'teacher' && g.permissions.has(PERMISSIONS.CLASS_ASSIGN)));
   if (gr.some((g) => g.branchId === null)) return (db().prepare('SELECT id FROM branches ORDER BY id').all() as any[]).map((r) => r.id as number);
   return [...new Set(gr.map((g) => g.branchId as number))];
 }
@@ -729,12 +729,12 @@ export function trangPhanCongGv(p: Principal, branchId: number | null): TrangPha
   let cn = branchId;
   if (cn === null) {
     const ds = chiNhanhXem(p);
-    if (!ds.length) throw forbidden('Phân công GV dành cho Head.');
+    if (!ds.length) throw forbidden('Phân công GV dành cho Head và Admin.');
     if (ds.length > 1) return { chiNhanh: null, canChonChiNhanh: true, sua: false, homNay, lop: [], gv: [] };
     cn = ds[0];
   }
   const q = quyenPhanCongGv(p, cn);
-  if (!q.xem) throw forbidden('Phân công GV dành cho Head.');
+  if (!q.xem) throw forbidden('Phân công GV dành cho Head và Admin.');
   quetDoiDenHan(homNay);
   const conn = db();
   const b = conn.prepare('SELECT id, code FROM branches WHERE id = ?').get(cn) as any;
@@ -802,8 +802,8 @@ export function xemTruocLuu(p: Principal, body: { lop?: unknown }): XemTruocLuu 
   const lop = vao.map((l) => {
     const classId = Number(l.classId);
     const c = cls.get(classId);
-    const full = can(p, PERMISSIONS.CLASS_ASSIGN, { classId });
-    if (!full) require_(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId, branchId: c.branch_id }, 'Chỉ Head hoặc GVCN của lớp mới phân công giáo viên.');
+    const full = phanCongGvDuoc(p, { classId });
+    if (!full) require_(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId, branchId: c.branch_id }, 'Chỉ Head, Admin hoặc GVCN của lớp mới phân công giáo viên.');
     const prog = progCua(classId);
     const ct = prog?.code ?? null;
     const kyNang: string[] = prog?.skills ?? [...ENTRY_SKILLS];
