@@ -6,7 +6,7 @@ import { addDays, badRequest, forbidden } from '../util.ts';
 import { bangLop, lopDayDu, type Principal } from '../permissions.ts';
 import { demoToday } from '../demoConfig.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
-import { bangChiNhanh, chiNhanhCuaBang, docBangChiNhanh } from './bangChiNhanh.ts';
+import { bangChiNhanh, chiNhanhCuaBang, docBangChiNhanh, requireBang } from './bangChiNhanh.ts';
 import { gioHanLo } from './hanGio.ts';
 import { tenChiNhanhNho } from '../platform/mocHeThong.ts';
 import { docDatVaKqMt, tapDatMt, tapKqMt, tapThiThangNayLop, tapThiThangNayTvv } from '../phanTich/baoCao.ts';
@@ -47,6 +47,7 @@ const tang = (m: Map<number, number>, k: number | undefined) => { if (k !== unde
 
 export function tongQuanV5(p: Principal, f: { branchId?: number | null; ct: ChuongTrinh; ky?: { tu: string; den: string } | null;
   /** NHẸ HƠN PR-3 (PTA rà #2002, Turso): Tổng quan v23 chỉ hiện SOS + Tình hình — bảng không tính Case / dưới kỳ vọng / nợ điểm (các số đó = 0 trong kết quả). */ gon?: boolean }): TongQuanV5 {
+  requireBang(p);
   const homNay = demoToday();
   /* UI-PHAN-TICH: Báo cáo HV gọi CHÍNH hàm này với khoảng đang chọn — số Báo cáo = số Tổng quan khi cùng kỳ. */
   const ky = f.ky ?? khoangMacDinh(homNay);

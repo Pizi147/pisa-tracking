@@ -66,11 +66,33 @@ Không đường nào có tổng câu tăng quá 10 %.
 
 ## Điểm cần biết khi rà
 
-- **Quyền không bớt.** Phép kiểm quyền và các câu sau nó được khai chung một lô, nhưng lần chạy thật vẫn kiểm quyền trước khi trả dữ liệu. Đổi lại, lần bị 403 / 404 đọc thừa: Ý thức HV 8 → 27 câu, Trao đổi với PH 6 → 27, giao việc 10 → 21, Ý thức lớp 2 → 19, Tổng quan 1 → 4.
-- **Phép kiểm "không câu thừa" có ba ngoại lệ do tôi đặt:** mã 403 / 404 không xét; Tổng quan cho tối đa 2 câu thừa, lịch Test 1 câu. Hai chỗ sau là hai phần cùng lượt hỏi hai tập giao nhau; bắt chờ nhau thì hết thừa nhưng thêm lượt mạng.
+- **Quyền không bớt.** Lần bị 403 / 404 từng đọc thừa (Ý thức HV 8 → 27 câu, Trao đổi với PH 6 → 27, giao việc 10 → 21, Ý thức lớp 2 → 19, Tổng quan 1 → 4). Đã sửa sau khi vào main, xem "Sửa sau 28b".
+- **Phép kiểm "không câu thừa" có ba ngoại lệ do tôi đặt:** mã 403 / 404 không xét (từ N453 có xét: không được nhiều câu hơn đường cũ); Tổng quan cho tối đa 2 câu thừa, lịch Test 1 câu. Hai chỗ sau là hai phần cùng lượt hỏi hai tập giao nhau; bắt chờ nhau thì hết thừa nhưng thêm lượt mạng.
 - **Hai hàm thật được sửa để hết hỏi quyền từng HV:** `baoPhMoiNhat` (`yThuc/board.ts`) và `tinhHinhCuaEm` (`yThuc/tinhHinh.ts`) gọi `napTruocPhamVi` trước. Bảng lớp nạp một lần cho HV có hàng, việc mở, câu hỏi hoặc SOS mở; nạp cả lớp thì vượt trần dòng đọc 450 (đo 451–455), nay 434–438.
-- Còn lại là tách hàm để khai được câu đọc, không đổi kết quả. `db.ts` không sửa.
+- Còn lại là tách hàm để khai được câu đọc, không đổi kết quả. `db.ts` không sửa ở 28b; N453 thêm `docTruocSauCong`.
 - Ý thức HV mở lộ trình khác (`?lo-trinh=`) chỉ đọc trước phần chung.
+
+## Sửa sau 28b (N453): kiểm quyền trước, đọc trước dữ liệu sau
+
+`docTruocSauCong(cổng, việc, kèm)` ở `db.ts`: chạy cửa quyền tới khi qua mới gửi câu dữ liệu. Cửa quyền là đúng hàm mà lần chạy thật gọi, nên quyền, mã lỗi và câu báo không đổi. `kèm` chỉ khai câu mà lần chạy thật cũng đọc trước khi báo lỗi quyền.
+
+| Trang | Câu khi bị từ chối: không đọc trước → 28b → nay | Lượt cao nhất khi mở được: 28b → nay |
+|---|---|---|
+| Ý thức HV | 11 → 29 → 9 | 6 → 7 |
+| Trao đổi với PH | 5 → 27 → 5 | 10 → 11 |
+| Giao việc | 9 → 21 → 8 | 8 → 9 |
+| Bài trên lớp | 3 → 9 → 3 | 3 → 5 |
+| Chấm của lớp | 3 → 11 → 3 | 5 → 6 |
+| Danh sách lượt | 4 → 13 → 4 | 4 → 5 |
+| Điểm một lượt | 4 → 17 → 4 | 7 → 8 |
+| Ý thức lớp | 4 → 19 → 3 | 10 → 11 |
+| Lượt Test | 7 → 24 → 7 | 9 → 10 |
+| Việc vận hành | 10 → 18 → 10 | 10 |
+| Tổng quan, cả kèm việc | 1 → 4 → 1 | 10 và 29, không đổi |
+
+Số đo trên dữ liệu phép kiểm. Trần lượt nới thêm 1 ở bốn trang: Ý thức HV 7, giao việc 9, Ý thức lớp 11, lượt Test 10.
+
+Để nguyên: `/cases/<mã không có>` đọc 2 → 3 câu; `/classes/:id/diem-theo-luot/<lượt lớp chưa có>` của người có quyền đọc 5 → 7 câu. Sửa hai chỗ này thì mọi lần mở trang thêm một lượt.
 
 ## Phép kiểm
 
