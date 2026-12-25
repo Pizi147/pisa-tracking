@@ -9,13 +9,13 @@ import { Nhan } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { Empty, Skeleton } from '../../ui/ui.tsx';
 import {
-  chonKhiDoiTach, daDoiPhanCong, doiTheoO, gopChonSau409, kiemPhanCong, laCapBanGiao, moRongPhanCong, nenTachFou, nhomGiaoVienBoMon, slotsTuO, tenMon, tenMonNgan, tuanLich,
+  chonKhiDoiTach, daDoiPhanCong, doiTheoO, gopChonSau409, kiemPhanCong, laCapBanGiao, luuNgayDuoc, moRongPhanCong, nenTachFou, nhomGiaoVienBoMon, oTrongPc, slotsTuO, tenMon, tenMonNgan, tuanLich,
   type DoiChoPc, type KetQuaLuuPc,
 } from '@shared/domain/index.ts';
 import { LuoiPhanCong, NutTachFou, loiTaiO, useTachFou } from './ClassCreatePanel.tsx';
 import { DongXem, PhanThongTin } from './ThongTinLopPanel.tsx';
 import { TenGiaoVien } from './TenGiaoVien.tsx';
-import { HopLuuPhanCong, luuThang, type LopLuuPc } from './HopLuuPhanCong.tsx';
+import { DongLuuO, HopLuuPhanCong, luuThang, type LopLuuPc, type LuuTaiO } from './HopLuuPhanCong.tsx';
 import type { HoSoLop } from './DauTrangLop.tsx';
 import { t } from '@shared/i18n/index.ts';
 
@@ -28,6 +28,7 @@ import { t } from '@shared/i18n/index.ts';
  * Dữ liệu cũ có nhiều người một ô (trước luật, Q11): hiện cả tên, bắt chọn lại một người, không tự bỏ ai.
  * Gửi lên NGUYÊN bức tranh đang hiển thị (`{ slots }`), không gửi từng thao tác: hai người sửa cùng lúc thì kết quả vẫn là
  * một trong hai bức tranh.
+ * Đợt 36b (N487 ③): ô TRỐNG chọn một người, không ô nào khác đang dở (`luuNgayDuoc`) → lưu ngay, phần vẫn mở, "✓ Đã lưu · Hoàn tác" dưới ô.
  */
 
 type Teachers = {
@@ -61,6 +62,16 @@ export function DongChoDoi({ cho, ct, homNay, className = '' }: { cho: ChoDoiLop
   );
 }
 
+/** Bức tranh `GET /teachers` sau khi lưu ngay một ô: người giữ nguyên ô giữ dòng cũ, ô mới lấy tên ở danh sách ứng viên. */
+const bucTranh = (d: Teachers, slots: LopLuuPc['slots']): Pick<Teachers, 'core' | 'bySkill'> => {
+  const dong = (id: number, cu?: { userId: number; name: string; from: string }) => cu ?? { userId: id, name: d.candidates.find((c) => c.id === id)?.name ?? '…', from: '' };
+  const ds = moRongPhanCong(d.programmeCode, d.skills, slots);
+  return {
+    core: ds.filter((s) => s.isCore).map((s) => dong(s.userId, d.core.find((c) => c.userId === s.userId))),
+    bySkill: ds.filter((s) => !s.isCore).map((s) => ({ ...dong(s.userId, d.bySkill.find((c) => c.userId === s.userId && c.skill === s.skill)), skill: s.skill! })),
+  };
+};
+
 export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }: {
   lop: HoSoLop; suaDuoc: boolean; moSua?: boolean; onDone: () => void;
   /** AUDIT-1611 B3-11: "gvcn" hoặc mã kỹ năng bấm "Đổi" ở dải GV — ô đó (kể cả ô gộp FOU chứa kỹ năng) mở sẵn danh sách chọn. */
@@ -69,9 +80,9 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
   const [dangSua, setDangSua] = useState(moSua && suaDuoc);
-  const { data, loading, error, reload } = useApi<Teachers>(dangSua ? `/classes/${lop.id}/teachers` : null, [dangSua]);
-  /** 409 → tải lại bức tranh mới, gộp với lựa chọn đang sửa (`gopChonSau409`): giữ ô đã sửa, ô chưa sửa theo bản mới. */
-  const giuChon = useRef(false);
+  const { data, loading, error, refreshing, reload, setData } = useApi<Teachers>(dangSua ? `/classes/${lop.id}/teachers` : null, [dangSua]);
+  /** Đã nạp trong lượt sửa này → bản tải lại (409, vừa lưu ô, Hoàn tác) GỘP với lựa chọn đang sửa (`gopChonSau409`): giữ ô đã sửa, ô chưa sửa theo bản mới. */
+  const daNap = useRef(false);
   /** Bức tranh (theo môn, chưa gộp FOU) lúc mở / lần tải gần nhất — gốc để biết ô nào người dùng đã sửa. */
   const banDau = useRef<Record<string, number | ''>>({});
   const [chon, setChon] = useState<Record<string, number | ''>>({});
@@ -79,6 +90,10 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
   const [nhieuNguoi, setNhieuNguoi] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
   const [loiLuu, setLoiLuu] = useState<string | null>(null);
+  /** Đợt 36b: ô lưu ngay theo khoá ô; `khoa`: đang lưu ngay (`luu`) hoặc đã Hoàn tác, chờ bản mới (`tra`). */
+  const [oLuu, setOLuu] = useState<Record<string, LuuTaiO>>({});
+  const [khoa, setKhoa] = useState<'luu' | 'tra' | null>(null);
+  useEffect(() => { if (!refreshing) setKhoa((k) => (k === 'tra' ? null : k)); }, [refreshing]);
   const [moDaDay, setMoDaDay] = useState(false);
   /** Hộp Lưu (hiệu lực + bàn giao) đang mở: bức tranh chốt lúc bấm Lưu; hộp neo cạnh panel Thông tin lớp. */
   const [hop, setHop] = useState<{ slots: LopLuuPc['slots']; neo: HTMLElement | null } | null>(null);
@@ -96,18 +111,20 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
     const ds = [...theoO];
     setNhieuNguoi(Object.fromEntries(ds.filter(([, a]) => a.length > 1).map(([k, a]) => [k, a.map((x) => x.name)])));
     const c: Record<string, number | ''> = Object.fromEntries(ds.filter(([, a]) => a.length === 1).map(([k, a]) => [k, a[0].userId]));
-    if (giuChon.current) {
-      giuChon.current = false;
+    if (daNap.current) {
       const theoLuoi = (x: Record<string, number | ''>) => (fou.gop && !fou.tach ? chonKhiDoiTach(x, fou.gop, false) : x);
       const g = gopChonSau409(theoLuoi(banDau.current), theoLuoi(c), chon);
       banDau.current = c;
       setChon(g.chon);
+      const m = theoLuoi(c);
+      setOLuu((s) => Object.fromEntries(Object.entries(s).filter(([k, x]) => x.tt !== 'loi' || (g.chon[k] ?? '') !== (m[k] ?? ''))));
       if (g.xung.length) {
         const nhan = g.xung.map((k) => fou.oList.find((o) => o.khoa === k)?.nhan ?? k).join(', ');
         setLoiLuu(t('{nhan}: người khác vừa đổi ô này — kiểm lại rồi lưu.', { nhan }));
       }
       return;
     }
+    daNap.current = true;
     banDau.current = c;
     /* Q31-5: FOU mà L, R, G+V cùng người (hoặc trống) → 2 ô; khác người → mở sẵn tách. */
     const tach = nenTachFou(data.programmeCode, data.bySkill);
@@ -153,18 +170,58 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
       });
     } else toast.push('ok', text);
     invalidateGop('/classes', '/my-work', '/hoc-vien-lop/phan-cong');
-    setHop(null); setDangSua(false);
+    setHop(null); thoat();
     onDone();
   };
+  const thoat = () => { setDangSua(false); setLoiLuu(null); setOLuu({}); daNap.current = false; };
   /** Lỗi lưu: giữ nguyên lựa chọn đang sửa; 409 → tải bức tranh mới, gộp lại (`gopChonSau409`). */
   const baoLoiLuu = (e: unknown) => {
     const m = e instanceof Error ? e.message : t('Không lưu được');
     setHop(null); setBusy(false); setLoiLuu(m); toast.push('error', m);
-    if (e instanceof ApiError && e.status === 409) { giuChon.current = true; reload(); }
+    if (e instanceof ApiError && e.status === 409) reload();
+  };
+  /** Đợt 36b: chọn `k` = `moi[k]` có lưu ngay được không (`luuNgayDuoc`, cùng hàm góc Phân công GV). */
+  const luuNgay = (k: string, moi: Record<string, number | ''>) => {
+    const o = oList.find((x) => x.khoa === k)!;
+    const mon = o.gop ?? [k];
+    const loiMoi = kiemPhanCong(data!.programmeCode, data!.skills, slotsTuO(oList, moi));
+    return luuNgayDuoc({
+      oTrong: oTrongPc(o, banDau.current), coLichCho: (lop.phanCongCho ?? []).some((c) => mon.includes(c.khoa)), nhieuNguoi: Object.keys(nhieuNguoi).length > 0,
+      chon: moi[k] ? Number(moi[k]) : null, loi: loiMoi[0]?.lyDo ?? null, dongCoNhap: daDoiPhanCong(banDau.current, { ...moi, [k]: '' }, fou.gop),
+    });
+  };
+  const luuO = async (k: string, moi: Record<string, number | ''>) => {
+    const dat = (x: LuuTaiO) => setOLuu((s) => ({ ...s, [k]: x }));
+    const s0 = slotsTuO(oList, moi);
+    setLoiLuu(null); setKhoa('luu'); dat({ tt: 'dang' });
+    const lamTuoi = () => { invalidateGop('/classes', '/my-work', '/hoc-vien-lop/phan-cong'); onDone(); };
+    try {
+      const kq = await luuThang([{ classId: lop.id, slots: s0, phienBan: data!.phienBan ?? '' }]);
+      /* Nhận bức tranh + phiên bản mới ngay: chọn tiếp ô kế không phải chờ bản tải lại. */
+      setData((d) => ({ ...d!, ...bucTranh(d!, s0), phienBan: kq.lop[0]?.phienBan ?? d!.phienBan }), true);
+      setKhoa(null);
+      dat({ tt: 'da', hoanTac: kq.lo === null ? undefined : async () => {
+        setKhoa('tra');
+        try { await api.post('/phan-cong/hoan-tac', { lo: kq.lo }); } catch (e) { setKhoa(null); throw e; }
+        reload(); lamTuoi();
+      } });
+      lamTuoi();
+    } catch (e) {
+      setKhoa(null);
+      if (e instanceof ApiError && e.huy) { setOLuu((s) => { const x = { ...s }; delete x[k]; return x; }); return; }   // tự đóng hộp "Mở lại lớp": còn nháp, không phải lỗi
+      dat({ tt: 'loi', loi: e instanceof Error ? e.message : t('Không lưu được') });
+      if (e instanceof ApiError && e.status === 409) reload();
+    }
+  };
+  const chonO = (k: string, v: number | '') => {
+    const moi = { ...chon, [k]: v };
+    setChon(moi);
+    setOLuu((s) => Object.fromEntries(Object.entries(s).filter(([x, y]) => x !== k && y.tt !== 'loi')));
+    if (luuNgay(k, moi)) void luuO(k, moi);
   };
   const luu = async () => {
     if (!data || oLoi.length) { lf.bam(); setLoiLuu(oLoi[0] ? `${oLoi[0].nhan}: ${loiO(oLoi[0].khoa)}` : null); return; }
-    setLoiLuu(null);
+    setLoiLuu(null); setOLuu((s) => Object.fromEntries(Object.entries(s).filter(([, x]) => x.tt !== 'loi')));
     const doi = doiNhap;
     /* Có cặp A → B: cùng hộp hiệu lực + bàn giao với góc Phân công GV; không cặp (Chưa có → B, bỏ người): lưu thẳng, hôm nay. */
     if (doi.some(laCapBanGiao)) {
@@ -181,8 +238,8 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
 
   return (
     <div ref={goc}>
-    <PhanThongTin tieuDe={t('Phân công')} nhanPhu={dangSua && doiNhap.length > 0 ? <span className="pc-nhan-nhap">{t('Nháp · {n} ô đổi', { n: doiNhap.length })}</span> : undefined} suaDuoc={suaDuoc} dangSua={dangSua} oChon daDoi={daDoiPhanCong(banDau.current, chon, fou.gop)} busy={busy} nhanLuu={t('Lưu phân công')} loi={loiLuu}
-      cuonToi={moSua} onSua={() => setDangSua(true)} onHuy={() => { setDangSua(false); setLoiLuu(null); giuChon.current = false; }} onLuu={luu}>
+    <PhanThongTin tieuDe={t('Phân công')} nhanPhu={dangSua && !khoa && doiNhap.length > 0 ? <span className="pc-nhan-nhap">{t('Nháp · {n} ô đổi', { n: doiNhap.length })}</span> : undefined} suaDuoc={suaDuoc} dangSua={dangSua} oChon daDoi={daDoiPhanCong(banDau.current, chon, fou.gop)} xong={!!khoa || !daDoiPhanCong(banDau.current, chon, fou.gop)} busy={busy || !!khoa} nhanLuu={t('Lưu phân công')} loi={loiLuu}
+      cuonToi={moSua} onSua={() => setDangSua(true)} onHuy={thoat} onLuu={luu}>
       {!dangSua && (
         <>
         <DongXem dong={[
@@ -210,7 +267,9 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
             <LuoiPhanCong oList={oSua} chon={chon} nguoi={nguoi} loi={loiO} oId={lf.oId} chiXem={!suaMay} chuongTrinh={data.programmeCode}
               oMo={oMo ? oSua.find((o) => (oMo === 'gvcn' ? o.laGvcn : o.khoa === oMo || o.skill === oMo || o.gop?.includes(oMo)))?.khoa ?? null : null}
               nhanTrong={(k) => nhieuNguoi[k]?.join(' · ')}
-              onChon={(khoa, v) => setChon((c) => ({ ...c, [khoa]: v }))} />
+              khoa={!!khoa} duoi={(k) => oLuu[k] && <DongLuuO x={oLuu[k]} onHoanTac={() => setOLuu((s) => { const x = { ...s }; delete x[k]; return x; })}
+                onThuLai={() => { if (luuNgay(k, chon)) void luuO(k, chon); else void luu(); }} />}
+              onChon={chonO} />
           )}
           <NutTachFou fou={fou} chiXem={!suaMay} />
           <p className="m-0 flex items-center gap-1 text-xs text-slate-500">
