@@ -1,5 +1,7 @@
 # Hướng dẫn trình bày Học viên & Lớp
 
+Muốn tự xem từng trang thì mở ba tệp `1-Ho-so-Lop.html`, `2-Hoc-vien-va-Lop.html`, `3-Phan-cong-GV.html`: hàng nút trên cùng đổi bản, người xem và màn; nút ở "Thử bấm" viền vàng chỗ bấm được.
+
 Mở `trinh-bay.html` bằng cách bấm đúp, khoảng 28 phút. Trang tự đi từng bước theo đúng thứ tự dưới đây; phím Page Down sang bước sau, Page Up về bước trước. Bước nào lỡ bấm lạc thì bấm "Tới bước này", dữ liệu trở lại như đầu. Tên người và điểm trong bản này đều là giả.
 
 **1. Hiện nay: GVCN mở lớp**, phút 0

@@ -1,0 +1,15 @@
+/* Thanh của ba tệp bấm thử (1-, 2-, 3-): ngoài website, màu trung tính. */
+.k-trinh { display: grid; gap: 8px; min-height: 0; padding: 10px 20px 12px; white-space: normal; }
+.bt-hang { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; }
+.bt-ten { font-size: 20px; font-weight: 700; color: #fff; }
+.k-trinh .doan { border-radius: 8px; }
+.k-trinh .bt-ban button { height: 40px; padding: 0 16px; font-size: 15px; font-weight: 600; }
+.k-trinh .bt-ban button[aria-pressed="true"] { background: #ffd35c; color: #171717; }
+.bt-hang > .bt-nhom { display: flex; align-items: center; gap: 8px; color: #b4b4b4; font-size: 14px; }
+.k-trinh .bt-nhom button { height: 32px; padding: 0 12px; font-size: 14px; }
+.k-trinh .bt-lai { height: 40px; margin-left: auto; padding: 0 14px; border: 1px solid #5a5a5a; border-radius: 8px; font-size: 14px; }
+.bt-noi { margin: 0; color: #f0f0f0; font-size: 15px; }
+.bt-noi b { color: #ffd35c; }
+.k-trinh .bt-thu button { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid #7a6a35; border-radius: 8px; color: #ffe39a; font-size: 14px; }
+.bt-cho { outline: 3px solid #ffd35c !important; outline-offset: 3px; border-radius: 6px; }
+@media (max-width: 1340px) { .k-trinh { padding: 8px 12px 10px; } .bt-hang { gap: 8px 12px; } .k-trinh .bt-ban button { padding: 0 11px; font-size: 14px; } .bt-ten { font-size: 18px; } }
