@@ -229,16 +229,29 @@ Cả hệ thống lúc đó có 23 lượt MT0 chưa có điểm S mà HV đã �
 
 Chủ SP đã duyệt v74 kèm sửa và trả lời 22 câu (25/12 tối). Mọi dòng dưới chờ **khung v75**; luật theo `luat-moi.md`.
 
-| PR | Việc | Chờ |
-|---|---|---|
-| P6, P7 | Test đủ chỗ làm; Công việc còn một dòng Chấm Test. **Bắt buộc (N475):** HV đã sang lớp mới thì bài chưa chấm ở lớp cũ hiện tên HV, "MT0", lớp đang học; tìm và lọc theo lớp cũ hay lớp mới đều ra | khung v75 |
-| P8 | Phiếu MT, danh sách từng đợt, N468 ② | khung v75 |
-| P9 | Form Kết quả một ô có mẫu, bỏ dòng buổi tutor, rồi gỡ `/tutors/chon` | khung v75 (chữ mẫu đã chốt: 4, 4a, 4b, 4c) |
-| P10 | PA đang chạy sang 4 tuần | không chờ khung: chủ SP đồng ý (câu 7), làm được ngay |
-| P11, P12 | GVCN chọn kỹ năng; Case trong tuyến SOS | khung v75; hạn chờ câu 1 ở `cau-hoi-2.md` |
-| P13, P14 | Đầu Hồ sơ HV; khối Công việc ở hai hồ sơ | khung v75 |
-| P15 | Một loại vi phạm | khung v75 |
-| P16 | Đổi tên loại PA "Học Tutor" thành "Kèm 1-1 với GV" | không chờ khung (câu 1), làm được ngay |
-| P17 | MT 4.1 | xếp cuối (câu 19: không SOS, không vào Báo cáo PH) |
+Bảng viết lại 25/12 23:55 theo 12 màn của `khung-v75.md` (bảng cũ viết theo v74, thiếu bảy phần). Mỗi màn có ít nhất một dòng ở đây; thêm màn thì thêm dòng.
+
+| PR | Màn v75 | Việc | Chờ |
+|---|---|---|---|
+| P1 | 1 | Danh sách Học Viên: mỗi lớp một nhóm, lọc ô tích | duyệt v75 |
+| P2 | 2 | Công việc: cây hạng mục mới, một dòng Chấm Test. Admin có góc nhìn của tôi / của GV / tất cả (N487) | duyệt v75 |
+| P6, P7 | 3 | Test đủ chỗ làm, hộp chấm có Vắng · huỷ, khối "Chưa chấm đủ", quá hạn chấm hết dòng 0 bài. **Bắt buộc (N475):** HV đã sang lớp mới thì bài chưa chấm ở lớp cũ hiện tên HV, "MT0", lớp đang học; tìm và lọc theo lớp cũ hay lớp mới đều ra | duyệt v75 |
+| 35e | 3 | Bài quá 30 ngày (N484) | duyệt v75 |
+| P9 | 4 | Mô tả Case, Kết quả PA có mẫu, quyết định bắt buộc. Kèm A10 (`viec-sot.md`): sửa PA có Hoàn tác | duyệt v75 |
+| P11, P12 | 5 | GVCN chọn kỹ năng và bước; Case trong tuyến SOS; Đang theo dõi. Kèm A9: người theo dõi xử lý vi phạm thấy dòng | duyệt v75 |
+| **P18** | 5 | **Duyệt của Head làm lại (chủ SP 25/12, góp ý 5.4): một khung cho mọi loại thẻ**, đủ 14 loại đang chạy, tách rõ Hiện tại, Đề nghị, Lý do, Căn cứ, Duyệt thì, Từ chối thì, Quá hạn. Dòng "Quá hạn" theo N334: web tự làm theo người gửi, trừ Xin ý kiến | duyệt v75 |
+| P13 | 6 | Đầu Hồ sơ HV, Hành trình một dòng thời gian | duyệt v75 |
+| P14 | 6, 8 | Khối Công việc ở hai hồ sơ, có "Việc khác với HV này · n" | duyệt v75 |
+| P19 | 7 | Vi phạm: khung có nút Xử lý ở mọi vi phạm, ô đề xuất nâng bậc của GV (phần bỏ "Chỉ nhắc nhở" đã ở 35b) | duyệt v75 |
+| P8 | 8 | Hồ sơ Lớp: thẻ đầu, trang Mock Test một bảng theo tên HV, mở ra MT cũ (N487 ④); phiếu MT, N468 ② | duyệt v75 |
+| P20 | 8 | Phân tích lớp | duyệt v75 |
+| P21 | 9 | Phân tích SOS: kỹ năng × phương án | duyệt v75 |
+| P22 | 10 | Tổng quan: khối "Chưa chấm đủ" | duyệt v75 |
+| P23 | 11 | Chuyển lớp, bàn giao: ô "Tạo bàn giao" | duyệt v75 |
+| P17 | 3, 8 | MT 4.1 | xếp cuối (câu 19: không SOS, không vào Báo cáo PH) |
+
+Màn 12 (việc nào hiện ở đâu) là bảng tra, không phải một PR. P10, P15, P16 đã sang Đợt 35.
+
+**Từng góp ý của chủ SP (`loi-chu-sp-2.md`) nằm ở dòng nào:** 1 → P1 (và trang mặc định của GV) · 2 → P2 · 3.1 → P6, P22 · 3.2 → P2 · 4 → P9 · 5.1, 5.2 → P11, P12 · 5.3 → 35a (hạn họp), P12 (khung Case) · **5.4 → P18** · 6.1, 6.2, 6.4, 6.5, 6.7 → P13 · 6.3 → P14 · 6.6 → P23 · 7.1, 7.3 → P19 · 7.2 → 35b, P19 · 7.4 → 35b · 8.1, 8.4 → P14 · 8.2, 8.3 → P8 · 8.5 → P20 · 9 → P21 · 12 → P8. Vẽ xong v75: một agent đọc nguyên văn từng góp ý, mở bản vẽ, ghi có / chưa; gộp xong mỗi PR thì làm lại với web.
 
 Trùng tệp và rủi ro của từng PR: `ghi-chep/R3-luat-ma.md` mục C. Luật phải giữ khi dời màn: mục A3.

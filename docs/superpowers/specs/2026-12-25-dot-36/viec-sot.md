@@ -37,6 +37,6 @@ Nhỏ, sửa cùng lúc: vừa xong hết việc mà đang lọc thì hiện "Kh
 ## D. PTA tự lo, không hỏi
 
 - 22 đề xuất giao diện của N270 (17/12) chưa trình: lọc lại trên v75, ý nào còn đúng thì đưa vào kế hoạch sau v75.
-- Bảng P6 đến P17 viết theo v74: viết lại từ `khung-v75.md` mục 4. Khung còn thiếu dòng "Việc khác với HV này" và mốc "MT 4.1": nhắc khi rà bản vẽ.
+- Bảng việc sau v75 (`ke-hoach.md` của góp ý buổi họp) đã viết lại đủ 12 màn 25/12 23:55 (N488). Khung còn thiếu dòng "Việc khác với HV này" và mốc "MT 4.1": nhắc khi rà bản vẽ.
 - Sổ Công việc: bảng "Từ hay gặp" thêm "nhóm", "vi phạm khác lần xử lý", đưa lên đầu (18/12).
 - Khoảng 17 ý nhỏ PTA ghi mà chưa kiểm mã: `kq5.md` mục D, chép vào `docs/pta/ban-giao-pta.md` "Biết mà chưa làm".
