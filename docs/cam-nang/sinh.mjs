@@ -30,10 +30,10 @@ function viec(v) {
 const bang = (lop, dau, hang) => `<table class="${lop}"><thead><tr>${dau.map((x) => `<th>${c(x)}</th>`).join('')}</tr></thead><tbody>${hang.map((h) => `<tr>${h.map((x, i) => (i ? `<td>${c(x)}</td>` : `<th>${c(x)}</th>`)).join('')}</tr>`).join('')}</tbody></table>`;
 const khoi = {
   viecTrang: (k) => `<h2>${c(k.ten ?? 'Việc của bạn')}</h2>${bang('b-viec', ['Việc', 'Khi nào có', 'Hạn', 'Ai làm tiếp'], k.hang)}${k.them ? `<p class="them">${c(k.them)}</p>` : ''}`,
-  nham: (k) => `<h2>Dễ nhầm</h2>${bang('b-nham', ['', 'Là gì', 'Ai ghi', 'Việc của ai', 'Hạn', 'Xong thì sao'], NHAM)}<p class="ba-tu">${c(BA_TU)}</p><h4>Gặp thế này thì dùng cái nào</h4>${bang('b-gap', ['Bạn gặp', 'Làm'], k.gap)}`,
-  viec: (k) => `<h2>${c(k.ten ?? 'Từng việc')}</h2>${k.ds.map((v) => (v.nhom ? `<h4 class="nhom">${c(v.nhom)}</h4>` : viec(v))).join('')}`,
+  nham: (k) => `<h2>Dễ nhầm</h2>${bang('b-nham', ['', 'Là gì', 'Ai ghi', 'Việc của ai', 'Hạn', 'Xong thì sao'], NHAM)}<p class="ba-tu">${c(BA_TU)}</p><h3 class="muc">Gặp thế này thì dùng cái nào</h3>${bang('b-gap', ['Bạn gặp', 'Làm'], k.gap)}`,
+  viec: (k) => `<h2>${c(k.ten ?? 'Từng việc')}</h2>${k.ds.map((v) => (v.nhom ? `<h3 class="nhom">${c(v.nhom)}</h3>` : viec(v))).join('')}`,
   bang: (k) => `<h2>${c(k.ten)}</h2>${bang(k.lop ?? 'b-gap', k.dau, k.hang)}`,
-  cuoi: (k) => `<div class="cuoi"><h2>Trường hợp hay gặp</h2>${bang('b-gap', ['Bạn gặp', 'Làm'], k.gap)}${k.khong ? `<h4>Không phải việc của bạn</h4>${bang('b-gap', ['Việc', 'Người làm'], k.khong)}` : ''}</div>`,
+  cuoi: (k) => `<div class="cuoi"><h2>Trường hợp hay gặp</h2>${bang('b-gap', ['Bạn gặp', 'Làm'], k.gap)}${k.khong ? `<h3 class="muc">Không phải việc của bạn</h3>${bang('b-gap', ['Việc', 'Người làm'], k.khong)}` : ''}</div>`,
 };
 function cuon(m) {
   const phan = m.phan.map((p, i) => `<section class="phan">${i === 0 ? `<header class="bia"><p>PISA TRACKING</p><h1>${c(m.ten)}</h1><div><span>${c(m.vai)}</span><span>Theo web ngày 25/12/2026</span></div></header>` : ''}${p.ten ? `<h1 class="vai">${c(p.ten)}</h1>` : ''}${p.khoi.map((k) => `<div class="khoi k-${k.loai}">${khoi[k.loai](k)}</div>`).join('')}</section>`).join('');

@@ -14,18 +14,19 @@
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { font: 400 9.6pt/1.42 BVP, "Be Vietnam Pro", Arial, sans-serif; color: var(--chu); background: #fff; }
 b { font-weight: 700; }
-h1, h2, h3, h4 { font-weight: 700; line-height: 1.25; break-after: avoid; }
+h1, h2, h3 { text-wrap: balance; font-weight: 700; line-height: 1.25; break-after: avoid; }
 
 .phan + .phan, .k-nham, .k-viec, .k-bang { break-before: page; }
+.phan + .phan .k-viec { break-before: auto; margin-top: 5mm; }
 .bia { background: var(--xanh); color: #fff; padding: 5mm 6mm; margin-bottom: 5mm; }
 .bia p { font-weight: 700; font-size: 8.5pt; letter-spacing: .06em; }
 .bia h1 { font-size: 21pt; margin: 1mm 0 1.5mm; }
 .bia div { display: flex; justify-content: space-between; font-size: 9.6pt; }
 h1.vai { font-size: 17pt; color: var(--xanh); margin-bottom: 4mm; }
 h2 { font-size: 13.5pt; color: var(--xanh); margin-bottom: 2.5mm; }
-h4 { font-size: 10.5pt; margin: 4.5mm 0 1.8mm; }
-h4.nhom { font-size: 12pt; color: var(--xanh); margin: 0 0 3mm; }
-.viec + h4.nhom { margin-top: 6mm; }
+h3.muc { font-size: 10.5pt; margin: 4.5mm 0 1.8mm; }
+h3.nhom { font-size: 12pt; color: var(--xanh); margin: 0 0 3mm; }
+.viec + h3.nhom { margin-top: 6mm; }
 
 table { width: 100%; border-collapse: collapse; font-size: 9pt; line-height: 1.38; }
 thead th { text-align: left; font-weight: 600; font-size: 8.2pt; color: var(--nhat); padding: 0 2.5mm 1.2mm 0; border-bottom: .5mm solid var(--xanh); }
@@ -41,17 +42,17 @@ tr { break-inside: avoid; }
 .them { margin-top: 3mm; color: var(--nhat); }
 
 .viec { break-inside: avoid; margin-bottom: 4.5mm; padding-top: 2.5mm; border-top: .25mm solid var(--vien); }
-.k-viec > h2 + .viec, h4.nhom + .viec { border-top: 0; padding-top: 0; }
+.k-viec > h2 + .viec, h3.nhom + .viec { border-top: 0; padding-top: 0; }
 .viec h3 { font-size: 11pt; }
 .duong { color: var(--nhat); font-size: 8.6pt; margin: .3mm 0 2mm; }
 figure img { display: block; width: 100%; border: .25mm solid var(--vien); }
-.viec.doc { display: grid; grid-template-columns: var(--anh, 118mm) 1fr; column-gap: 5mm; }
+.viec.doc { display: grid; grid-template-columns: var(--anh, 118mm) minmax(0, 1fr); column-gap: 5mm; }
 .viec.doc > h3, .viec.doc > .duong { grid-column: 1 / -1; }
 .duoi { display: grid; grid-template-columns: 1.35fr 1fr; column-gap: 7mm; margin-top: 2.5mm; }
 .viec.chu { max-width: 150mm; }
 ol { list-style: none; counter-reset: b; }
 li { counter-increment: b; position: relative; padding-left: 6.2mm; margin-bottom: 1.7mm; }
-li::before { content: counter(b); position: absolute; left: 0; top: .15mm; width: 4.4mm; height: 4.4mm; border-radius: 50%; background: var(--hong); color: #fff; font-weight: 700; font-size: 7.6pt; line-height: 4.4mm; text-align: center; }
+li::before { content: counter(b); position: absolute; left: 0; top: .15mm; width: 4.4mm; height: 4.4mm; border-radius: 50%; background: #dc2563; color: #fff; font-weight: 700; font-size: 7.6pt; line-height: 4.4mm; text-align: center; }
 .xong, .nham { font-size: 9pt; margin-top: 1.6mm; }
 .ben .xong { margin-top: 2.8mm; padding-top: 2.2mm; border-top: .25mm solid var(--vien); }
 .xong i, .nham i { font-style: normal; font-weight: 600; color: var(--nhat); }
