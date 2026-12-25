@@ -619,11 +619,11 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(nk.map((x: any) => `${x.ngay}|${x.ai}|${x.chu}`).join('\n') === [
       '2026-10-08|Ngô Bảo Nam|Sửa PA · Số buổi 10 → 8 · Nội dung đổi',
       `2026-10-06|Phạm Thu Trang|Kết quả ${tuan} · dạy 3 buổi`,
-      '2026-09-29|Web|Tạo "Học Tutor" · 10 buổi',   // TU1: PA Tutor không hiện người dạy
+      '2026-09-29|Web|Tạo "Kèm 1-1 với GV" · 10 buổi',   // TU1: PA Tutor không hiện người dạy
     ].join('\n'), `nhật ký: ${JSON.stringify(nk)}`);
     assert(d.soDongNhatKyPa(pa, kq) === 3, 'đếm nhật ký');
     const tayKhongNguoi = d.nhatKyPa({ id: 9, kind: 'tutor', performer: null, recordedBy: 'Lê Minh Khoa', createdAt: '2026-10-01T03:00:00Z' }, [], TODAY);
-    assert(tayKhongNguoi.length === 1 && tayKhongNguoi[0].ai === 'Lê Minh Khoa' && tayKhongNguoi[0].chu === 'Tạo "Học Tutor"', JSON.stringify(tayKhongNguoi));
+    assert(tayKhongNguoi.length === 1 && tayKhongNguoi[0].ai === 'Lê Minh Khoa' && tayKhongNguoi[0].chu === 'Tạo "Kèm 1-1 với GV"', JSON.stringify(tayKhongNguoi));
   });
 
   check('PA17 · Kết quả (luật thuần web): đếm sau khi lưu còn / đủ / vượt; lỗi + thân khối đếm; không người dạy lưu được (PR-CT2); Điều chỉnh xoá Người dạy', () => {

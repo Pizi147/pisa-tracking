@@ -10667,6 +10667,9 @@ await runPrDot34Tests({ check, assert, conn, P } as any);
 /* Đợt 33b (N469): Kết quả PA 4 tuần một lần, chỉ PA mới. */
 const { runPrDot33bTests } = bocTep('prDot33b', await import('./prDot33b.tests.ts'));
 await runPrDot33bTests({ check, assert, conn, P, classId } as any);
+/* Đợt 35b (N479): một loại vi phạm, bỏ việc TVV nhắc nhở, "Kèm 1-1 với GV". */
+const { runPrDot35VpTests } = bocTep('prDot35Vp', await import('./prDot35Vp.tests.ts'));
+await runPrDot35VpTests({ check, checkAsync, assert, conn, P, TODAY: demoToday(), addDays, classId } as any);
 /* Đợt 37c (N489): Gia hạn sau thi, S Ex, tài khoản, hồ sơ cá nhân lưu xong Hoàn tác được. */
 const { runPrDot37cTests } = bocTep('prDot37c', await import('./prDot37c.tests.ts'));
 await runPrDot37cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
