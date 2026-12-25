@@ -95,7 +95,7 @@ export const EN_HD_V3A = {
   'Bấm <b>Viết …</b> ở cột phần của bạn (GV môn viết môn mình, GVCN viết phần Chung).': 'Tap <b>Write …</b> in your part’s column (subject teachers write their subject, the core teacher writes the General part).',
   'Chữ tự lưu khi rời ô; <b>Lưu · HV tiếp ›</b> sang HV kế. Admin xuất gửi phụ huynh.': 'Text saves when you leave the field; <b>Save & next student ›</b> moves on. Admin exports it for parents.',
   'Chốt hướng ở trang Cuối khoá': 'Decide routes on the End of course page',
-  'việc của Head, Admin, TVV': 'task of the Head, Admin, consultant',
+  'việc của Head, Admin, TVV, CX': 'task of the Head, Admin, consultant, CX',
   '<b>Kỹ năng tôi dạy</b>: mỗi lớp một dòng — Đạt kỳ vọng Test, Tiến bộ, bài chờ chấm.': '<b>Skills I teach</b>: one row per class — Test expectation met, Progress, tests to mark.',
   '<b>Lớp tôi chủ nhiệm</b>: Dưới kỳ vọng, SOS hiện tại, Case, Thi tháng này; bấm số mở danh sách HV.': '<b>My homeroom classes</b>: Below expectation, current SOS, Cases, Exams this month; tap a number for the students.',
   'Mọi việc của bạn theo tab, quá hạn ở đầu.': 'All your tasks by tab, overdue first.',

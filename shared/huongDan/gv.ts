@@ -501,7 +501,7 @@ export const HD_GV: HuongDan = {
     { ten: 'Trao đổi với PH về vi phạm', cua: 'việc của TVV', tuKhac: ['phụ huynh', 'gọi', 'parent'] },
     { ten: 'Chốt ngày thi', cua: 'việc của TVV', tuKhac: ['ngày thi', 'exam date'] },
     { ten: 'Chọn bước tiếp sau thi', cua: 'việc của TVV', tuKhac: ['bước tiếp', 'lộ trình mới', 'next step'] },
-    { ten: 'Xuất báo cáo PH', cua: 'việc của Head, Admin, TVV', tuKhac: ['xuất báo cáo', 'export report'] },
+    { ten: 'Xuất báo cáo PH', cua: 'việc của Head, Admin, TVV, CX', tuKhac: ['xuất báo cáo', 'export report'] },
   ],
   man: [
     {
@@ -689,7 +689,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'p-bao-cao-ph', ten: 'Báo cáo PH đang viết', duong: [], panel: 'bao-cao-ph', the: 'bao-cao-ph',
       dangO: { cau: 'Phần báo cáo phụ huynh của bạn, từng HV.' },
-      khongLam: [{ ten: 'Xuất báo cáo PH', cua: 'việc của Head, Admin, TVV' }],
+      khongLam: [{ ten: 'Xuất báo cáo PH', cua: 'việc của Head, Admin, TVV, CX' }],
       muc: [
         { id: 'pbc-viet', viec: 'bao-cao-ph', ten: 'Viết Báo cáo PH',
           buoc: ['Điểm tự điền từ lượt Test; bạn ghi nhận xét theo tiêu chí.', 'Chữ tự lưu khi rời ô; <b>Lưu · HV tiếp ›</b> sang HV kế.'] },

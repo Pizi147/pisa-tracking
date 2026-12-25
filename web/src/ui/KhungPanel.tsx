@@ -121,7 +121,7 @@ export function NutTiep({ onClick, chinh = true }: { onClick: () => void; chinh?
 }
 /** RC10 (PR-36): khe nút ở chân panel ngoài cùng — form lồng trong thẻ (Xác nhận PA, Kết quả PA trong panel Case) đưa hàng nút lưu xuống đây,
  *  nút lưu thấy ngay khi mở (không nằm dưới nếp gấp). `null` = không có panel ngoài → form giữ hàng nút tại chỗ (dính đáy vùng cuộn, `.hang-luu-dinh`). */
-type Khe = { el: HTMLElement | null; chu: string | null; giu: (id: string) => void; tha: (id: string) => void };
+type Khe = { el: HTMLElement | null; /** Chân đã có nút Đóng của panel. */ dong: boolean; chu: string | null; giu: (id: string) => void; tha: (id: string) => void };
 const KheChan = createContext<Khe | null>(null);
 /** `can` = form này muốn đưa nút xuống chân. Nhiều form cùng mở (Case Listening + Reading xếp chồng, hai PA cùng HV) → form mở SAU CÙNG (người dùng
  *  vừa bấm) nhận khe, form khác giữ nút tại chỗ — chân không bao giờ lưu nhầm form (bấm thử PR-36: Lưu nháp ở chân ghi rỗng vào PA đầu);
@@ -387,7 +387,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
   const [hangKhe, setHangKhe] = useState<string[]>([]);
   const giuKhe = useCallback((id: string) => setHangKhe((h) => (h.includes(id) ? h : [...h, id])), []);
   const thaKhe = useCallback((id: string) => setHangKhe((h) => h.filter((x) => x !== id)), []);
-  const kheMoi = useMemo<Khe>(() => ({ el: kheRieng, chu: hangKhe.at(-1) ?? null, giu: giuKhe, tha: thaKhe }), [kheRieng, hangKhe.at(-1), giuKhe, thaKhe]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const coDong = !!chan && !chan.v3 && chan.huy !== null;
+  const kheMoi = useMemo<Khe>(() => ({ el: kheRieng, dong: coDong, chu: hangKhe.at(-1) ?? null, giu: giuKhe, tha: thaKhe }), [kheRieng, coDong, hangKhe.at(-1), giuKhe, thaKhe]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* RC10: panel ngoài cùng tạo khe nút ở chân; form trong thẻ có chân thường (không v3) đưa hàng nút vào khe đó. */
   const taoKhe = !trongCot;
   const kheThe = useKheChan(trongThe && !!chan && !chan.v3);
@@ -645,7 +646,8 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
         {kheThe && chan && createPortal(<>
           {chan.xoa && <button type="button" className="btn btn-danger min-h-[44px] sm:min-h-0" onClick={chan.xoa.onClick}>{chan.xoa.nhan ?? t('Xoá')}</button>}
           {trai ? <span className="flex min-w-0 items-center gap-2 text-[13px]">{trai}</span> : null}
-          {huy && nutHuy(huy, chan)}{chan.phu}{chan.chinh}
+          {/* Đợt 38: chân đã có "Đóng" của panel → form chưa sửa không vẽ "Đóng" thứ hai; đã sửa thì "Huỷ thay đổi" như cũ. */}
+          {huy && (chan.huy || chan.daSua || !kheNgoai?.dong) && nutHuy(huy, chan)}{chan.phu}{chan.chinh}
         </>, kheThe)}
         {kheThe && chan?.conThieu?.length ? <DongCanSua muc={chan.conThieu} /> : null}
         {chan && !chan.v3 && !kheThe && (
