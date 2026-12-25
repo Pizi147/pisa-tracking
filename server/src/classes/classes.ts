@@ -7,7 +7,7 @@ import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
 import { ganChuCaseThieu, type NhanViec } from '../cases/owner.ts';
 import {
-  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, require_, scopeFor, vaiTaiChiNhanh,
+  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, phanCongGvDuoc, require_, scopeFor, vaiTaiChiNhanh,
   type Principal,
 } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -934,10 +934,10 @@ function classOverviewThat(p: Principal, classId: number) {
     status: cls.status as string, finishedAt: cls.finished_at ?? null,
     summary,
     skills: skills.map((s) => ({ skill: s.skill, sessionsPerWeek: s.sessions_per_week })),
-    /** PR-D: ô có lịch đổi chờ — `loi` (lần áp trước bị chặn) chỉ Quản lý (`class.assign`) thấy. Lớp đã kết thúc: không. */
+    /** PR-D: ô có lịch đổi chờ — `loi` (lần áp trước bị chặn) chỉ người đổi được GV của lớp (`phanCongGvDuoc`) thấy. Lớp đã kết thúc: không. */
     phanCongCho: finished ? [] : choVaGopY.filter((r) => r.gy === 0).map((r): DoiChoPc & { tenCu: string | null; tenMoi: string | null } => ({
       id: r.id, khoa: r.khoa, nguoiCu: r.nguoi_cu, nguoiMoi: r.nguoi_moi, hieuLuc: r.hieu_luc,
-      loi: can(p, PERMISSIONS.CLASS_ASSIGN, { classId }) ? r.loi : null, tenCu: r.ten_cu, tenMoi: r.ten_moi,
+      loi: phanCongGvDuoc(p, { classId }) ? r.loi : null, tenCu: r.ten_cu, tenMoi: r.ten_moi,
     })),
     coreTeachers: assignments.filter((a) => a.is_core === 1).map((a) => ({ id: a.user_id, name: a.full_name })),
     skillTeachers: assignments.filter((a) => a.skill).map((a) => ({ skill: a.skill, id: a.user_id, name: a.full_name })),
@@ -1006,9 +1006,11 @@ function classOverviewThat(p: Principal, classId: number) {
       /* OV-13p: "+ Học viên" = `student.add`; `coTheSuaHocVien` = `student.edit` (thao tác dòng GVCN / QL: đề xuất chuyển lớp, lộ trình). */
       canAddStudents: can(p, PERMISSIONS.STUDENT_ADD, { classId }),
       coTheSuaHocVien: can(p, PERMISSIONS.STUDENT_EDIT, { classId }),
-      canAssign: can(p, PERMISSIONS.CLASS_ASSIGN, { classId }),
+      canAssign: phanCongGvDuoc(p, { classId }),
+      /** N461: ô Xếp lịch (gán BPXL) theo `class.assign` — Admin đổi được GV nhưng không gán BPXL. */
+      canGanXepLich: can(p, PERMISSIONS.CLASS_ASSIGN, { classId }),
       /** PR-QU (A): GVCN đổi được GV bộ môn lớp mình — nút Phân công hiện khi `canAssign || canAssignSubject`. */
-      canAssignSubject: can(p, PERMISSIONS.CLASS_ASSIGN, { classId }) || can(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId }),
+      canAssignSubject: phanCongGvDuoc(p, { classId }) || can(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId }),
       /** Sửa tuần khai giảng và hai mốc kiểm tra — Admin CN và Quản lý CN (mục 7.6). */
       canEditProgress: can(p, PERMISSIONS.CLASS_EDIT, { classId }),
       /** RA-2511 Q3 (N52): ô Chương trình / Lịch MT mặc định ở Thông tin lớp — CX không đổi (`duocDoiChuongTrinhLop`). */
@@ -1096,20 +1098,22 @@ export function teacherCandidatesBranch(branchId: number, classId: number | null
 /**
  * GIÁO VIÊN CÓ THỂ PHÂN CÔNG (`GET /ref/teachers`) — cho form Tạo lớp (lớp chưa tồn tại) và GVCN phân công bộ môn.
  * Quản lý: theo phạm vi `class.assign` (lọc `branchId` nếu gửi). PR-QU (A): người không có `class.assign` chỉ hỏi được cho CHÍNH lớp mình
- * chủ nhiệm (`classId`) — trả GV của chi nhánh lớp đó; không có lớp / không phải GVCN → 403. Kèm số lớp mỗi người đang dạy.
+ * chủ nhiệm (`classId`) — trả GV của chi nhánh lớp đó; không có lớp / không phải GVCN → 403. N461: Admin hỏi được trong chi nhánh mình. Kèm số lớp mỗi người đang dạy.
  */
 export function giaoVienPhanCong(p: Principal, q: { branchId?: number; classId?: number }) {
   let cn: number[] | null;
-  if (!can(p, PERMISSIONS.CLASS_ASSIGN, { anyScope: true })) {
-    const lop = q.classId ? db().prepare('SELECT branch_id FROM classes WHERE id = ?').get(q.classId) as any : null;
-    if (!lop || !can(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId: q.classId! })) {
-      throw forbidden('Chỉ Head hoặc GVCN của lớp mới xem được danh sách giáo viên để phân công.');
-    }
+  const quanLy = can(p, PERMISSIONS.CLASS_ASSIGN, { anyScope: true });
+  const admin = p.grants.filter((g) => g.roleKey === 'office_admin').map((g) => g.branchId);
+  const lop = !quanLy && q.classId ? db().prepare('SELECT branch_id FROM classes WHERE id = ?').get(q.classId) as any : null;
+  if (lop && can(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId: q.classId! })) {
     cn = [lop.branch_id];
+  } else if (!quanLy && !admin.length) {
+    throw forbidden('Chỉ Head, Admin hoặc GVCN của lớp mới xem được danh sách giáo viên để phân công.');
   } else {
     /* PR-Dọn (quét #9): chi nhánh hỏi phải nằm trong phạm vi phân công của người xem; không gửi → mọi chi nhánh trong phạm vi. */
     const scope = scopeFor(p, PERMISSIONS.CLASS_ASSIGN);
-    cn = scope.all ? (q.branchId ? [q.branchId] : null) : scope.branchIds.filter((b) => !q.branchId || b === q.branchId);
+    const trong = [...new Set([...scope.branchIds, ...admin.filter((b): b is number => b !== null)])];
+    cn = scope.all || admin.includes(null) ? (q.branchId ? [q.branchId] : null) : trong.filter((b) => !q.branchId || b === q.branchId);
     if (cn && !cn.length) return [];
   }
   return (db()
@@ -1139,7 +1143,7 @@ export function classTeachers(p: Principal, classId: number) {
   require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
 
   const prog = programmeOfClass(classId);
-  const canAssign = can(p, PERMISSIONS.CLASS_ASSIGN, { classId });
+  const canAssign = phanCongGvDuoc(p, { classId });
   /** PR-QU (A): GVCN lớp này — sửa được ô GV bộ môn, ô GVCN chỉ đọc. */
   const canAssignSubject = canAssign || can(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId });
 

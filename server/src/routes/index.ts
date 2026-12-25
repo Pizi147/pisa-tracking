@@ -2220,7 +2220,7 @@ function trangHocVienLop(req: Request, p: Principal) {
   return trang;
 }
 
-/** PC-GV-A: góc Phân công GV — cả chi nhánh một lần (QL / Quản trị sửa, CX xem; GV / TVV 403). */
+/** PC-GV-A: góc Phân công GV — cả chi nhánh một lần (QL / Quản trị / Admin chi nhánh sửa, CX xem; GV / TVV 403). */
 api.get('/hoc-vien-lop/phan-cong', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return phanCongGvSvc.trangPhanCongGv(principalOf(req), qInt(req, 'branchId') ?? null);

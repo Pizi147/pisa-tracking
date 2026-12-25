@@ -1,13 +1,13 @@
 # Đợt 32 (25/12/2026): một nút + Task, người viết Báo cáo PH, ngày sinh, Admin đổi GV
 
 Luật: `grep -n "^| N45[89]\|^| N46[01]" plan.md`. Khung: `thiet-ke/v73/` (dựng tệp bấm được: `node thiet-ke/v73/dung.mjs <thư mục ra>`).
-Ba phần, mỗi phần một phiên, một nhánh, một PR nháp; phần nào xong trước gộp trước, chỉ gộp khi chủ SP duyệt.
+Ba phần, mỗi phần một phiên, một nhánh, một PR nháp; phần nào xong trước gộp trước. Chủ SP duyệt cả ba phần 25/12 (N463).
 
 | Phần | Việc | Chạy ở | Model · effort | B |
 |---|---|---|---|---|
 | 32a | N458 nút + Task · N460 ngày sinh | cloud, ngay | Opus 5.6 · medium | Sonnet 5.6 · high |
 | 32c | N461 Admin đổi GV của lớp | cloud, ngay | Opus 5.6 · high | Sonnet 5.6 · high |
-| 32b | N459 người viết từng cột, từng HV | cloud, sau khi chủ SP duyệt v73 | Opus 5.6 · high | Opus 5.6 · medium |
+| 32b | N459 người viết từng cột, từng HV | cloud, sau khi 32a vào main (v73 đã duyệt 25/12, N463) | Opus 5.6 · high | Opus 5.6 · medium |
 
 Trùng tệp: 32a và 32b cùng sửa `TabBaoCaoPh.tsx` nên 32b bắt đầu từ main đã có 32a. 32a tránh `DanhSachViec.tsx` (Đợt 31 đang sửa). Mọi phần ghép `origin/main` trước khi check.
 
@@ -74,6 +74,11 @@ Hiện trạng: khoá ghi đè `bc-ph:{GV}:{lớp}:{đợt}` nên đổi một n
 6. **Nhiều người một cột** (hai GV cùng kỹ năng): đầu cột mỗi tên một dòng như nay; chọn người mới thì người đó giữ cả cột.
 7. **Đổi khi đã viết:** bài đã viết và nháp giữ nguyên, tên người đã viết trong lịch sử không đổi; chỉ đổi người chịu phần còn lại. Đợt đã chốt / quá hạn: vẫn đổi được như nay.
 8. HV chuyển lớp, "Không báo cáo", GV nghỉ việc: HV đi thì dòng riêng không còn tác dụng, về lại thì dùng tiếp; người viết nghỉ việc thì rơi về mức dưới (cột, rồi luật).
+9. **Tin ở chuông (N463):** theo mẫu `doiGhiDe` (`worklist/ghiDe.ts`), dùng lại `notify` / `notifyLo`, `tinRutViec`.
+   - Người nhận ô: "Việc mới · Báo cáo PH {cột} · {đợt} · {lớp}" (đổi riêng một HV thì thêm tên HV), bấm mở đúng dòng việc của họ. Người thôi viết: "Việc chuyển sang {tên}: Báo cáo PH {cột} · {đợt} · {lớp}".
+   - Mỗi (người, lớp, đợt) một tin: đổi thêm cột / HV khi tin chưa đọc thì sửa tin đó cho đúng phần họ đang giữ, không thêm tin; người nhận trả hết ô khi chưa đọc thì gỡ tin.
+   - "Về mặc định": người theo luật nhận lại cũng có tin, người vừa thôi cũng có tin.
+   - Hoàn tác: tin chưa đọc thì gỡ hoặc sửa lại; đã đọc thì gửi câu `tinRutViec`. Người bấm không nhận tin của chính mình. Migrate không gửi tin nào.
 
-Phép kiểm (K19, K22): đổi L không động Chung / W2 · đổi riêng 1 HV không động cột · về mặc định · Hoàn tác từng mức · hai người đổi cùng lúc · số đếm Công việc của từng người = số ô họ giữ · Phân tích GV tính nợ đúng người · Theo dõi Báo cáo PH khớp · quyền viết theo người mới · migrate chạy hai lần không đổi gì thêm.
+Phép kiểm (K19, K22): đổi L không động Chung / W2 · đổi riêng 1 HV không động cột · về mặc định · Hoàn tác từng mức · hai người đổi cùng lúc · số đếm Công việc của từng người = số ô họ giữ · Phân tích GV tính nợ đúng người · Theo dõi Báo cáo PH khớp · quyền viết theo người mới · migrate chạy hai lần không đổi gì thêm · tin: người nhận, người thôi, về mặc định, đổi ba cột liền chỉ một tin, Hoàn tác trước và sau khi đọc, người bấm không nhận, migrate không sinh tin.
 **Tốc độ + compute 32b:** một câu đọc `bao_cao_ph_nguoi` theo lớp + đợt mỗi trang, một câu cho cả `/my-work`, không hỏi từng ô; đo `/my-work` GV và Head trước / sau, trần ở `tocDoDuong.ts`. PTA rà `/code-review high`.

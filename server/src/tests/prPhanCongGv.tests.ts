@@ -544,13 +544,14 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     const giu = new Set(tr.lop.flatMap((l: any) => l.slots.map((s: any) => s.userId)));
     assert(tr.gv.every((g: any) => ungVien.has(g.id) || giu.has(g.id)) && [...ungVien].every((id) => tr.gv.some((g: any) => g.id === id)), 'gv');
   }));
-  check('A6 · CX đọc được (sua = false); GVCN, GVBM, TVV, Admin MT → 403', () => thu(() => {
+  check('A6 · CX đọc được (sua = false); GVCN, GVBM, TVV → 403; Admin chi nhánh sửa được (N461)', () => thu(() => {
     const cx = loadPrincipal(nguoi([{ role: 'cx', branches: [] }]));
     const tr = pc.trangPhanCongGv(cx, MB);
     assert(tr.sua === false && tr.lop.length > 0, 'CX xem');
     const adminMt = loadPrincipal(nguoi([{ role: 'office_admin', branches: ['MB'] }]));
+    assert(pc.trangPhanCongGv(adminMt, MB).sua === true, 'Admin sửa');
     const tvv = loadPrincipal(nguoi([{ role: 'consultant', branches: ['MB'] }]));
-    for (const [ten, p] of [['GVCN', loadPrincipal(gA)], ['GVBM', loadPrincipal(gC)], ['TVV', tvv], ['Admin MT', adminMt]] as const) {
+    for (const [ten, p] of [['GVCN', loadPrincipal(gA)], ['GVBM', loadPrincipal(gC)], ['TVV', tvv]] as const) {
       const e = maLoi(() => pc.trangPhanCongGv(p, MB));
       assert(e?.status === 403, `${ten} phải 403, được ${e?.status}`);
     }
