@@ -36,7 +36,7 @@ export async function runPrUiHoSoLopTests(t: any) {
     assert(viecTheoEmCuaLop(P.coreTeacher, LOP).cuaToi.length > 0, 'seed: GVCN MB FT 101 cần có việc ở lớp');
   });
 
-  check('HSL-2b · Học viên & Lớp: ?kieu=tiep = việc tiếp theo cùng hàm badge lớp — số HV có việc đỏ = soEmQuaHan của hồ sơ lớp; ngoài phạm vi 403', () => {
+  check('HSL-2b · Danh sách học sinh: ?kieu=tiep = việc tiếp theo cùng hàm badge lớp — số HV có việc đỏ = soEmQuaHan của hồ sơ lớp; ngoài phạm vi 403', () => {
     for (const p of [P.admin, P.coreTeacher, P.mbManager]) {
       const v = viecTiepTheoCuaLop(p, LOP).viecTiep;
       const doEm = Object.values(v).filter((ds: any) => ds.some((x: any) => x.tone === 'danger')).length;

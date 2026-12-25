@@ -5,7 +5,7 @@ export const EN_DOT32C = {
   'Chỉ Head, Admin hoặc GVCN của lớp mới phân công giáo viên.': 'Only a Head, an Admin or the class\'s core teacher can assign teachers.',
   'Đổi GV của lớp': 'Change a class\'s teacher',
   'Hồ sơ lớp › hàng tên GV đầu trang': 'Class profile › teacher row at the top',
-  'Học viên & Lớp › Phân công GV': 'Students & Classes › Teacher assignment',
+  'Danh sách học sinh › Phân công GV': 'Student list › Teacher assignment',
   'Lớp trong chi nhánh cần đổi GVCN hoặc GV bộ môn.': 'A class in your branch needs a new core or subject teacher.',
   'Bấm hàng tên GV, bấm <b>Đổi</b> cạnh tên, chọn GV mới.': 'Click the teacher row, click <b>Change</b> next to a name, pick the new teacher.',
   'Lưu, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.': 'Save, then choose <b>Today</b> or <b>From week</b>.',

@@ -10,7 +10,7 @@ const doc = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 export async function runPrLuiBTests(t: YThucTestKit) {
   const { check, checkAsync, assert, conn, TODAY, P, addDays, classId } = t;
   const d: any = await import('../../../shared/domain/index.ts');
-  console.log('\nPR-LUI-b · Đường lui Học viên & Lớp');
+  console.log('\nPR-LUI-b · Đường lui Danh sách học sinh');
 
   check('LUIb-1 · menu ⋮: "Quay lại học" (P7 — đường Học lại cũ) hiện đúng khi có quyền hocLai và HV đã kết thúc; GVCN không có', () => {
     const quyen = (o: Record<string, boolean>) => ({ lopHoc: { quyen: { ghiLoTrinhTiep: false, chuyenLop: false, tamDung: false, quayLai: false, ketThuc: false, luuTru: false, boLuuTru: false, ...o } } });
@@ -327,7 +327,7 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     assert(h.includes("chiaLo(ids, viec === 'xoa' ? LO_XOA_EM : LO_HANG_LOAT_EM)") && h.includes("'/hang-loat-hoc-vien'") && h.includes('VIEC_NGUOC[viec]'), 'runner');
     assert(/catch \(e: any\) \{[\s\S]*break;/.test(h), 'lỗi giữa chừng phải dừng và ghi phần còn lại là chưa lưu');
   });
-  check('LUIb-17 · web: thanh dính đáy, panel xem trước, ô chọn ở cả bảng FT và bảng lớp thường; đủ chữ đã duyệt; Học viên & Lớp chỉ có ô chọn để Xuất (OV-15h2)', () => {
+  check('LUIb-17 · web: thanh dính đáy, panel xem trước, ô chọn ở cả bảng FT và bảng lớp thường; đủ chữ đã duyệt; Danh sách học sinh chỉ có ô chọn để Xuất (OV-15h2)', () => {
     const t = doc('web/src/modules/classes/TabHocVienLop.tsx');
     assert(t.includes('Chọn nhiều học viên') && t.includes('useChonNhieu') && t.includes('ThanhChonNhieu') && t.includes("cheDo === 'diem'") && t.includes('canPlanWeek'), 'nút + thanh ở tab Học viên, chỉ Quản lý, chỉ cách xem Điểm');
     for (const chu of ["'Tạm dừng / Kết thúc học'", "'Huỷ chuyển lớp'", '<HopTamDungKetThuc']) assert(t.includes(chu), `thiếu việc ${chu}`);   // P7: một mục thay Lưu trữ + Kết thúc học
@@ -339,7 +339,7 @@ export async function runPrLuiBTests(t: YThucTestKit) {
     assert(p.includes('!l.ft'), 'Học lại hàng loạt chỉ sang lớp thường');
     assert(doc('web/src/modules/classes/BangHoSoLop.tsx').includes('OChon') && doc('web/src/modules/classes/BangDiemLopThuong.tsx').includes('OChon'), 'ô chọn ở cả hai bảng');
     /* UI-HV-LOP (khu d, `10` mục 4): Học viên & Lớp bỏ cột tick — "Xuất" lấy đúng phạm vi bộ lọc (không thanh chọn). */
-    assert(!/<ThanhChonNhieu/.test(doc('web/src/modules/students/StudentsPage.tsx')), 'Học viên & Lớp không còn thanh chọn');
+    assert(!/<ThanhChonNhieu/.test(doc('web/src/modules/students/StudentsPage.tsx')), 'Danh sách học sinh không còn thanh chọn');
   });
   check('LUIb-18 → P7 · web Lưu trữ › Học viên: nút Chọn nhiều học viên, thanh dính đáy "Quay lại học", nút Quay lại học mỗi dòng đi đúng hướng máy chủ', () => {
     const l = doc('web/src/modules/students/LuuTruPage.tsx');

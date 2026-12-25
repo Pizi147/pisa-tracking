@@ -354,7 +354,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const pv = data?.phamVi;
   const lopDangLoc = chiLop ? lop.get(chiLop) : null;
   const tenCn = pv?.dangDung === 'chi-nhanh' ? (branches.data ?? []).find((b) => b.id === pv.chiNhanh)?.name ?? null : null;
-  const dsHocVien: NguCanhDs = { loai: 'hoc-vien', nhan: t('Học viên & Lớp'), ids: goc === 'sos' ? sosRows.map((r) => r.studentId) : hvLoc.map((h) => h.id) };
+  const dsHocVien: NguCanhDs = { loai: 'hoc-vien', nhan: t('Danh sách học sinh'), ids: goc === 'sos' ? sosRows.map((r) => r.studentId) : hvLoc.map((h) => h.id) };
   /* L5 (PTA 24/10): số trên trang = dòng đang thấy — tab, dải, phân trang VÀ Xuất. */
   const idsXuat = goc === 'tat-ca' || goc === 'phan-cong' ? [...new Set(hvLoc.map((h) => h.id))]
     : goc === 'sos' ? [...new Set(sosRows.map((r) => r.studentId))] : idsLichThi;
@@ -531,7 +531,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
     <div className="page space-y-3">
       {/* Đầu trang một hàng (mockup U04): tên · Xem · Fast Track / Lớp thường · phải: Xuất Excel · + Thêm học viên · ⋯. 375: Xuất + Thêm vào ⋯ (B26). */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="m-0 mr-1 text-[20px] font-bold text-slate-100">{t('Học viên & Lớp')}</h1>
+        <h1 className="m-0 mr-1 text-[20px] font-bold text-slate-100">{t('Danh sách học sinh')}</h1>
         {!dienThoai && oXem}
         {!dienThoai && chonKhung}
         <div className="ml-auto flex items-center gap-2">

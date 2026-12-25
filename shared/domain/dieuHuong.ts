@@ -55,7 +55,7 @@ export type KhuVucMuc = { key: KhuVuc; to: string; label: string; labelNgan: str
 
 export const KHU_VUC: readonly KhuVucMuc[] = [
   { key: 'tong-quan', to: '/', label: t('Tổng quan'), labelNgan: t('Tổng quan') },
-  { key: 'hoc-vien', to: '/hoc-vien', label: t('Học viên & Lớp'), labelNgan: t('Học viên') },
+  { key: 'hoc-vien', to: '/hoc-vien', label: t('Danh sách học sinh'), labelNgan: t('Học sinh') },
   { key: 'test', to: '/test', label: t('Test'), labelNgan: t('Test') },
   /* Thứ tự chủ SP chốt 20/10 (đánh giá 10.0 I.2): Công việc trước Phân tích. OV-15e: Phân tích là mục thanh trên. */
   { key: 'cong-viec', to: '/cong-viec', label: t('Công việc'), labelNgan: t('Công việc') },

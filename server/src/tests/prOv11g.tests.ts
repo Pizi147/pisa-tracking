@@ -32,7 +32,7 @@ export async function runPrOv11gTests(t: YThucTestKit) {
   const d: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nPR-OV11g · Học viên & Lớp · hồ sơ lớp: Thiếu thông tin, HV Kết thúc học, lớp đã kết thúc, một mẫu số');
+  console.log('\nPR-OV11g · Danh sách học sinh · hồ sơ lớp: Thiếu thông tin, HV Kết thúc học, lớp đã kết thúc, một mẫu số');
 
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');
@@ -56,7 +56,7 @@ export async function runPrOv11gTests(t: YThucTestKit) {
       WHERE e.class_id = ? AND s.status = 'active' AND s.archived_at IS NULL ORDER BY s.id`, lop).map((r) => r.id as number);
   const trangQl = () => hvl.danhSachHocVienLop(QL, { phamVi: 'chi-nhanh', branchId: mb });
 
-  check('OV11g-1 · Q3: HV thiếu email (hoặc ngày sinh) vào "Thiếu thông tin" — chip Học viên & Lớp QL = ô Tổng quan CX cùng chi nhánh', () => thu(() => {
+  check('OV11g-1 · Q3: HV thiếu email (hoặc ngày sinh) vào "Thiếu thông tin" — chip Danh sách học sinh QL = ô Tổng quan CX cùng chi nhánh', () => thu(() => {
     const [a, b] = emDangHoc(FT101);
     run(`UPDATE students SET email = NULL, dob = '2008-01-01' WHERE id = ?`, a);
     run(`UPDATE students SET email = 'b@gmail.com', dob = NULL WHERE id = ?`, b);

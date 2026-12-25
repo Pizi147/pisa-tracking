@@ -220,7 +220,7 @@ export async function runPrVaiMoiTests(t: any) {
     assert(it.length === 1, JSON.stringify(it));
   }));
 
-  check('VM-10 · (rà I1) BPXL: Lịch Test tuần mọi chi nhánh, nhưng KHÔNG xem hồ sơ lượt / Học viên & Lớp chi nhánh khác', () => {
+  check('VM-10 · (rà I1) BPXL: Lịch Test tuần mọi chi nhánh, nhưng KHÔNG xem hồ sơ lượt / Danh sách học sinh chi nhánh khác', () => {
     xoaNho();
     const a = loadPrincipal(bpA);
     assert(scopeLichTest(a).all && !scopeXemLuotCham(a).all, 'Lịch Test tuần mọi chi nhánh; Điểm theo lớp (bảng 403 CN khác) không liệt kê');

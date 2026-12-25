@@ -44,7 +44,7 @@ export async function runPrOv10cTests(t: YThucTestKit) {
 
   check('OV10c-0 · dữ liệu thử đủ (5 HV FT Cẩm Phả)', () => { assert(em.length === 5, `HV: ${em.length}`); });
 
-  check('OV10c-1 · TVV: phạm vi "HV của tôi"; Tạm dừng, Thiếu thông tin, Cần chú ý đúng HV; Thiếu thông tin = chip của Học viên & Lớp', () => {
+  check('OV10c-1 · TVV: phạm vi "HV của tôi"; Tạm dừng, Thiếu thông tin, Cần chú ý đúng HV; Thiếu thông tin = chip của Danh sách học sinh', () => {
     thu(() => {
       giao();
       const tvv = loadPrincipal(idTvv);
@@ -77,7 +77,7 @@ export async function runPrOv10cTests(t: YThucTestKit) {
     assert(r.ids['cho-buoc-tiep'].length === tap.size, `CX mọi chi nhánh phải thấy đủ ${tap.size}: ${r.ids['cho-buoc-tiep'].length}`);
   });
 
-  check('OV10c-3 · CX: mọi chi nhánh; chọn chi nhánh thì chỉ chi nhánh đó; Thiếu thông tin = chip Học viên & Lớp cùng phạm vi', () => {
+  check('OV10c-3 · CX: mọi chi nhánh; chọn chi nhánh thì chỉ chi nhánh đó; Thiếu thông tin = chip Danh sách học sinh cùng phạm vi', () => {
     const cx = loadPrincipal(idCx);
     const tatCa = soHocVien(cx);
     assert(tatCa.phamVi === 'tat-ca', `phạm vi: ${tatCa.phamVi}`);

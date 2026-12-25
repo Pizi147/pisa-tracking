@@ -162,7 +162,7 @@ export const VIEC_TVV: ViecHd[] = [
   },
   {
     id: 'loc-hv', ten: 'Lọc nhóm HV cần theo dõi', nhom: 'hv',
-    loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › lọc', duong: HV, chi: { hd: 'hvl-goc', duong: HV, chu: 'Góc nhìn và lọc phụ ở hàng này.' } },
+    loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh › lọc', duong: HV, chi: { hd: 'hvl-goc', duong: HV, chu: 'Góc nhìn và lọc phụ ở hàng này.' } },
     buoc: ['Ô <b>Xem</b>: <b>HV của tôi</b> (mặc định, khi bạn có HV được gán) hoặc một chi nhánh; đoạn <b>Tất cả</b> · <b>Đang SOS</b> · <b>Lịch thi</b>.',
       'Chip: <b>Thi tháng này</b> · <b>Tạm dừng</b> · <b>Sắp thi</b> · <b>Có việc quá hạn</b>; <b>Bộ lọc thêm</b> › <b>Theo vai</b>: <b>Thiếu thông tin</b> · <b>Chờ chọn bước tiếp</b>.',
       'Bấm <b>tên</b> HV mở hồ sơ; <b>⋯</b> cuối dòng: <b>Hỏi tình hình học tập</b>, <b>Sửa thông tin</b>, <b>Kết quả thi thật</b>…'],
@@ -170,9 +170,9 @@ export const VIEC_TVV: ViecHd[] = [
   },
   {
     id: 'them-hv', ten: 'Thêm lớp, thêm học viên', nhom: 'hv',
-    loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › + Thêm học viên', duong: HV },
+    loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh › + Thêm học viên', duong: HV },
     loiTat: ['p-them-hv'], cung: 'mở cùng panel.',
-    buoc: ['Mở <b>Học viên & Lớp</b>: <b>+ Thêm học viên</b> (một HV, hoặc <b>Dán vùng bảng từ Excel / Google Sheets</b> rồi <b>Đọc nội dung đã dán</b>).',
+    buoc: ['Mở <b>Danh sách học sinh</b>: <b>+ Thêm học viên</b> (một HV, hoặc <b>Dán vùng bảng từ Excel / Google Sheets</b> rồi <b>Đọc nội dung đã dán</b>).',
       'Lớp mới: <b>⋯</b> › <b>Thao tác trang</b> › <b>+ Lớp mới</b>. Ở một lớp: <b>⋯</b> › <b>+ Học viên</b> (lớp điền sẵn).', 'Dán Excel chỉ để thêm học viên. Phân công giáo viên do Head làm.'],
     tuKhac: ['lớp mới', 'dán excel', 'import', 'new student', 'new class', 'thêm HV'],
   },
@@ -192,9 +192,9 @@ export const VIEC_TVV: ViecHd[] = [
   },
   {
     id: 'xuat-ds', ten: 'Xuất Excel danh sách học viên', nhom: 'khac',
-    loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › Xuất Excel', duong: HV, chi: { hd: 'hvl-xuat', duong: HV, chu: 'Nút <b>Xuất Excel</b> ở đầu trang.' } },
+    loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh › Xuất Excel', duong: HV, chi: { hd: 'hvl-xuat', duong: HV, chu: 'Nút <b>Xuất Excel</b> ở đầu trang.' } },
     loiTat: ['p-xuat-ds'], cung: 'mở cùng ngăn.',
-    buoc: ['Mở <b>Học viên & Lớp</b>, đặt bộ lọc, bấm <b>Xuất Excel</b>.', 'Khối <b>Mẫu</b>: <b>Danh sách</b> hoặc <b>Báo cáo PH</b> (chọn <b>Tháng</b>); bấm nút xuất.'],
+    buoc: ['Mở <b>Danh sách học sinh</b>, đặt bộ lọc, bấm <b>Xuất Excel</b>.', 'Khối <b>Mẫu</b>: <b>Danh sách</b> hoặc <b>Báo cáo PH</b> (chọn <b>Tháng</b>); bấm nút xuất.'],
     tuKhac: ['excel', 'xuất', 'export', 'báo cáo ph', 'danh sách'],
   },
   {
@@ -223,11 +223,11 @@ const VIEC_RIENG_TVV: ViecHd[] = [
     /* N108 (chủ SP 01/12): không còn là việc ở Công việc — Lịch thi + hồ sơ HV ghi "Chưa chốt ngày thi", HV đó lên đầu (không quá hạn, không đếm). */
     id: 'chot-ngay-thi', ten: 'Chốt ngày thi', nhom: 'hv',
     tep: ['web/src/modules/students/GocLichThi.tsx', 'web/src/modules/students/HangLichThi.tsx'],
-    loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › Lịch thi', duong: HV },
+    loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh › Lịch thi', duong: HV },
     khiCo: 'HV FT đã tới tháng Dự kiến thi mà chưa có ngày thi.',
     buoc: ['Tab <b>Lịch thi</b>: HV <b>Chưa chốt ngày thi</b> ở đầu danh sách.', 'Bấm ô lịch thi: gõ <b>dd/mm/yyyy</b> (ngày thi) hoặc <b>mm/yyyy</b> (tháng dự kiến).'],
     xong: 'Có ngày thi, hoặc đã dời sang tháng mới.',
-    sai: 'Sửa ngày ở Học viên & Lớp, góc Lịch thi.',
+    sai: 'Sửa ngày ở Danh sách học sinh, góc Lịch thi.',
     khongDuoc: ['HV chưa có TVV: Head chi nhánh làm.'],
     sau: 'Hôm sau ngày thi → việc Cập nhật kết quả thi thật.',
     tuKhac: ['ngày thi', 'lịch thi', 'dời tháng', 'exam date'],
@@ -301,7 +301,7 @@ const chiTvvMuc = (cx: boolean, x: MucHd[]): MucHd[] => (cx ? [] : x);
 /** Màn chung TVV / CX: Hồ sơ HV (CX: Kết quả thi thật là lối chính, không Bước tiếp / Lộ trình), Hồ sơ lớp, Hồ sơ cá nhân, Hướng dẫn, Lưu trữ… */
 export const manHoSoHv = (cx = false): ManHd => ({
   id: 'ho-so-hv', ten: 'Hồ sơ học viên', duong: [`${HV}/`],
-  dangO: { cau: cx ? 'Một HV: điểm, Case, ý thức, lộ trình; sửa thông tin, Tạm dừng, ghi kết quả thi thật.' : 'Một HV: điểm, Case, ý thức, lộ trình; sửa thông tin, Tạm dừng, kết quả thi thật, bước tiếp.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+  dangO: { cau: cx ? 'Một HV: điểm, Case, ý thức, lộ trình; sửa thông tin, Tạm dừng, ghi kết quả thi thật.' : 'Một HV: điểm, Case, ý thức, lộ trình; sửa thông tin, Tạm dừng, kết quả thi thật, bước tiếp.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
   khongLam: [KHONG_GV, KHONG_QL],
   muc: [
     { id: 'tvv-hv-nut', ten: 'Nút trên đầu hồ sơ', buoc: cx
@@ -319,7 +319,7 @@ export const manHoSoHv = (cx = false): ManHd => ({
 /** Hồ sơ lớp: TVV có tab Báo cáo PH + khối "Ở lớp này"; CX không. */
 const manHoSoLop = (cx = false): ManHd => ({
   id: 'ho-so-lop', ten: 'Hồ sơ lớp', duong: [`${HV}/lop`],
-  dangO: { cau: cx ? 'Một lớp: HV, điểm các lượt (chỉ xem); sửa thông tin cả lớp.' : 'Một lớp: HV, điểm các lượt (chỉ xem); sửa thông tin cả lớp; báo cáo PH.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+  dangO: { cau: cx ? 'Một lớp: HV, điểm các lượt (chỉ xem); sửa thông tin cả lớp.' : 'Một lớp: HV, điểm các lượt (chỉ xem); sửa thông tin cả lớp; báo cáo PH.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
   khongLam: [KHONG_GV, KHONG_QL],
   muc: [
     { id: 'tvv-lop-sua', viec: 'sua-hv', ten: 'Sửa thông tin cả lớp', buoc: ['⋯ <b>Thao tác khác</b> › <b>Sửa thông tin học viên</b>: bảng cả lớp, sửa nhiều HV một lần.',
@@ -334,7 +334,7 @@ const manHoSoLop = (cx = false): ManHd => ({
 
 const MAN_LUU_TRU: ManHd = {
   id: 'luu-tru', ten: 'Lưu trữ', duong: ['/hoc-vien/luu-tru'],
-  dangO: { cau: 'Lớp đã kết thúc và HV đã Tạm dừng / Kết thúc học — để xem lại, sửa thông tin, cho HV Tạm dừng quay lại học.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+  dangO: { cau: 'Lớp đã kết thúc và HV đã Tạm dừng / Kết thúc học — để xem lại, sửa thông tin, cho HV Tạm dừng quay lại học.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
   khongLam: [{ ten: 'Mở lại lớp, khôi phục thứ đã xoá', cua: 'việc của Head' }],
   muc: [{ id: 'lt-xem', ten: 'Xem HV, lớp đã lưu trữ', buoc: ['Tab <b>Lớp đã kết thúc</b> (nút <b>Tổng kết</b>) · <b>Học viên đã lưu trữ</b> (<b>Sửa thông tin</b> · <b>Quay lại học</b> · <b>Tổng kết</b>).',
     'HV Tạm dừng quay lại học được (cả nhiều HV: <b>Chọn nhiều học viên</b>); HV Kết thúc học do Head mở lại.', 'Kết quả thi thật nhập ở hồ sơ HV, kể cả khi đã lưu trữ.'] }, { id: 'tvv-lt-viec', ten: 'Việc đã xong hơn 30 ngày', buoc: ['Tab <b>Công việc</b>: theo nhóm việc · đợt MT · HV · lớp · tháng.', '<b>Tìm trong Lưu trữ…</b> · <b>Ngày hoàn thành</b> · bấm dòng mở việc.'] }],
@@ -342,7 +342,7 @@ const MAN_LUU_TRU: ManHd = {
 
 const MAN_LUOT_TEST: ManHd = {
   id: 'luot-test', ten: 'Hồ sơ lượt Test', duong: ['/mock-test', '/luot-test'],
-  dangO: { cau: 'Điểm một lượt Test của một HV — chỉ xem.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+  dangO: { cau: 'Điểm một lượt Test của một HV — chỉ xem.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
   khongLam: [{ ten: 'Nhập điểm, dời lịch Test', cua: 'việc của GV' }, { ten: 'Xếp, dời lịch Test', cua: 'việc của Head' }],
   muc: [{ id: 'lt-diem', ten: 'Đọc điểm lượt Test', buoc: ['Điểm từng kỹ năng, nhận xét, Case của lượt; không có ô nhập.', 'Mở từ ô điểm ở hồ sơ HV; mọi thay đổi ở khối <b>Lịch sử · n</b> cuối trang.'] }],
 };
@@ -591,7 +591,7 @@ export const HD_TVV: HuongDan = {
       /* UI-CV-TVV (C05): TVV có Công việc — chỉ việc của mình. */
       id: 'cong-viec', ten: 'Công việc', duong: [CV, '/'],   // `/` chuyển thẳng sang Công việc (GD-8, như GV GD-1)
       /* GD-8 (mockup v21 ④): trang đầu TVV — dải 5 chỉ số trên, việc trái, HV của tôi phải; "+ Task" = Hỏi tình hình học tập. */
-      dangO: { cau: 'Trang đầu của bạn: năm chỉ số, việc của bạn (Trao đổi với PH, sau thi, bổ sung hồ sơ) và HV của tôi.', sau: { chu: 'Học viên & Lớp', duong: HV } },
+      dangO: { cau: 'Trang đầu của bạn: năm chỉ số, việc của bạn (Trao đổi với PH, sau thi, bổ sung hồ sơ) và HV của tôi.', sau: { chu: 'Danh sách học sinh', duong: HV } },
       khongLam: [KHONG_GV, KHONG_QL],
       muc: [{ id: 'tvv-cv-nhom', ten: 'Cách làm một việc', buoc: ['Bấm dòng HV: panel mở bên phải, làm xong không rời trang; <b>Việc tiếp ›</b> sang việc kế.',
         'Hạn: Trao đổi với PH về vi phạm {han:bao_ph_vi_pham}, việc khác {han:bao_ph_khac}; KQ thi thật {hang:kq_thi_that} tính cả ngày thi; Bước tiếp sau thi {han:buoc_tiep_sau_thi} từ ngày có kết quả; Bổ sung hồ sơ không hạn.', 'Chỉ có việc của bạn; Head mới xem việc người khác.'] },
@@ -601,7 +601,7 @@ export const HD_TVV: HuongDan = {
       { id: 'tvv-cv-lead', ten: 'Lead TVV', buoc: ['Ô <b>Của tôi · Của TVV · Tất cả</b>: xem việc của TVV trong đội; một người: chọn ở ô cạnh đó.'] }],
     },
     {
-      id: 'hoc-vien', ten: 'Học viên & Lớp', duong: [HV],
+      id: 'hoc-vien', ten: 'Danh sách học sinh', duong: [HV],
       dangO: { cau: 'Tìm HV, lớp; thêm lớp, học viên; xuất Excel; xem nhanh một HV không rời trang.', truoc: { chu: 'Công việc', duong: CV } },
       khongLam: [KHONG_GV, KHONG_QL],
       muc: [
@@ -614,7 +614,7 @@ export const HD_TVV: HuongDan = {
     /* SUA-2211-B2 (chủ SP 22/11): TVV chỉ XEM Lịch Test tuần (test.view) — không Kế hoạch Test, không nhập điểm, không xếp lịch. */
     {
       id: 'lich-test', ten: 'Lịch Test tuần', duong: ['/test', '/test/lich', '/nhap-diem', '/bang-diem-thuong'],
-      dangO: { cau: 'Test của một tuần: lớp có Test, bài chưa chấm.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+      dangO: { cau: 'Test của một tuần: lớp có Test, bài chưa chấm.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
       khongLam: [KHONG_GV, KHONG_QL],
       muc: [{ id: 'tvv-lt', ten: 'Xem Test tuần', buoc: ['Chọn tuần ở <b>‹ W3 SEP ›</b> hoặc <b>Tuần này</b>; bấm dòng lớp mở lưới điểm để xem.',
         'Nhập điểm, xếp / dời lịch Test là việc của GV, Admin.'] }],

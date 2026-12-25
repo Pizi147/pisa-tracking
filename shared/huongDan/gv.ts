@@ -345,9 +345,9 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'lich-thi', ten: 'Xem lịch thi, xuất danh sách', nhom: 'hv',
-      loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › Lịch thi', duong: '/hoc-vien', chi: { hd: 'hvl-goc', duong: '/hoc-vien', chu: 'Bấm <b>Lịch thi</b> ở hàng này.' } },
+      loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh › Lịch thi', duong: '/hoc-vien', chi: { hd: 'hvl-goc', duong: '/hoc-vien', chu: 'Bấm <b>Lịch thi</b> ở hàng này.' } },
       loiTat: ['p-xuat-ds'],
-      buoc: ['Mở <b>Học viên & Lớp</b>, góc <b>Lịch thi</b>.', '<b>Xuất Excel</b> ở đầu trang: xuất đúng danh sách đang lọc.'],
+      buoc: ['Mở <b>Danh sách học sinh</b>, góc <b>Lịch thi</b>.', '<b>Xuất Excel</b> ở đầu trang: xuất đúng danh sách đang lọc.'],
       tuKhac: ['excel', 'xuất', 'export', 'ngày thi'],
     },
     /* ---------------------------------------------------------------- Lịch Test */
@@ -563,7 +563,7 @@ export const HD_GV: HuongDan = {
       ],
     },
     {
-      id: 'hoc-vien', ten: 'Học viên & Lớp', duong: ['/hoc-vien'],
+      id: 'hoc-vien', ten: 'Danh sách học sinh', duong: ['/hoc-vien'],
       dangO: { cau: 'Tìm HV, lớp; xem nhanh một HV không rời trang.', sau: { chu: 'Công việc', duong: CV } },
       khongLam: [{ ten: 'Duyệt / chuyển lớp', cua: 'việc của Head' }],
       muc: [
@@ -579,13 +579,13 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'luu-tru', ten: 'Lưu trữ', duong: ['/hoc-vien/luu-tru'],
-      dangO: { cau: 'Lớp đã kết thúc và HV đã tạm dừng / kết thúc học — để xem lại.', truoc: { chu: 'Học viên & Lớp', duong: '/hoc-vien' } },
+      dangO: { cau: 'Lớp đã kết thúc và HV đã tạm dừng / kết thúc học — để xem lại.', truoc: { chu: 'Danh sách học sinh', duong: '/hoc-vien' } },
       khongLam: [{ ten: 'Khôi phục thứ đã xoá', cua: 'việc của Head' }],
       muc: [{ id: 'lt-xem', ten: 'Xem lớp, HV đã lưu trữ', buoc: ['Tab <b>Lớp đã kết thúc</b> · <b>Học viên đã lưu trữ</b> (theo lớp cuối); chỉ lớp bạn từng dạy.', 'Bấm HV mở hồ sơ; HV tạm dừng quay lại: hồ sơ › <b>⋯ › Quay lại học</b> (GVCN).'] }, { id: 'lt-viec', ten: 'Việc đã xong hơn 30 ngày', buoc: ['Tab <b>Công việc</b>: theo nhóm việc · đợt MT · HV · lớp · tháng.', '<b>Tìm trong Lưu trữ…</b> · <b>Ngày hoàn thành</b> · bấm dòng mở việc.'] }],
     },
     {
       id: 'ho-so-lop', ten: 'Hồ sơ lớp', duong: ['/hoc-vien/lop'],
-      dangO: { cau: 'Một lớp: HV, điểm các lượt, ý thức, báo cáo PH.', truoc: { chu: 'Học viên & Lớp', duong: '/hoc-vien' } },
+      dangO: { cau: 'Một lớp: HV, điểm các lượt, ý thức, báo cáo PH.', truoc: { chu: 'Danh sách học sinh', duong: '/hoc-vien' } },
       khongLam: [KHONG_XEP_MT],
       muc: [
         { id: 'lop-nhap-diem', viec: 'nhap-diem', ten: 'Nhập điểm MT · Progress · Final', buoc: ['Bấm nút <b>Nhập điểm</b> đầu trang, hoặc <b>⋯</b> ở dòng HV › <b>Nhập điểm</b>.', 'Chọn lượt và môn, gõ điểm.'] },
@@ -596,7 +596,7 @@ export const HD_GV: HuongDan = {
     {
       /* Đặc tả 9.4: tab theo tham số → một mục, chia khối theo tab trong "Việc làm ở đây". */
       id: 'ho-so-hv', ten: 'Hồ sơ học viên', duong: ['/hoc-vien/'],
-      dangO: { cau: 'Một HV: điểm, Case, ý thức, lộ trình.', truoc: { chu: 'Học viên & Lớp', duong: '/hoc-vien' } },
+      dangO: { cau: 'Một HV: điểm, Case, ý thức, lộ trình.', truoc: { chu: 'Danh sách học sinh', duong: '/hoc-vien' } },
       khongLam: [{ ten: 'Duyệt đề xuất PA', cua: 'việc của Head' }, { ten: 'Duyệt / chuyển lớp', cua: 'việc của Head' }],
       muc: [
         { id: 'hv-ghi-mini', viec: 'ghi-mini-test', ten: 'Kết quả PA cuối · Mini Test', buoc: ['Tab <b>Học thuật</b>: thẻ PA Bổ trợ › <b>Kết quả PA</b> lần cuối.', 'Gõ số câu đúng / tổng, lưu.'] },

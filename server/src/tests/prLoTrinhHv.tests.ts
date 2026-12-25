@@ -240,7 +240,7 @@ export async function runPrLoTrinhHvTests(t: YThucTestKit) {
     assert(one(`SELECT 1 x FROM journey_events WHERE student_id = ? AND title = 'Bắt đầu lộ trình RF'`, r.studentIds[1]), 'Hành trình theo lộ trình HV');
   }));
 
-  check('LTHV-11 · Học viên & Lớp (#9): ô Lộ trình ghi mã lộ trình khi khác lộ trình lớp (0 câu thêm) — cùng lộ trình lớp thì không', () => thu(() => {
+  check('LTHV-11 · Danh sách học sinh (#9): ô Lộ trình ghi mã lộ trình khi khác lộ trình lớp (0 câu thêm) — cùng lộ trình lớp thì không', () => thu(() => {
     const lop = lopMoi('LT1', W(-7));
     const r = intake.commitIntake(P.mbManager, { classId: lop, rows: ['', 'RF'].map((route) => ({ fullName: `LTHV HV ${++so}`, target: 6.5, startWeek: W(-7), email: emailThu(), dob: '2010-01-01', route })) });
     const hv = hvl.danhSachHocVienLop(P.mbManager, { phamVi: 'chi-nhanh', q: 'MB LTHV' }).hocVien;

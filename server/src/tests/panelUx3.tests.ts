@@ -22,7 +22,7 @@ export const docSach = (rel: string) => boChuThich(doc(rel));
 export async function runPanelUx3Tests(t: YThucTestKit) {
   const { check, assert } = t;
   const d = await import('../../../shared/domain/index.ts');
-  console.log('\nPR-UX3 · Panel Học viên & Lớp + badge còn lại');
+  console.log('\nPR-UX3 · Panel Danh sách học sinh + badge còn lại');
 
   // ==================================================================== 1. Bộ chọn ngày / tuần / tháng (hàm thuần)
 

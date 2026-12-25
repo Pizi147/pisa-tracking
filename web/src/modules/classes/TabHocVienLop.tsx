@@ -167,7 +167,7 @@ function EmCuaToiOLop({ lop }: { lop: HoSoLop }) {
             <span aria-hidden className="text-slate-500">·</span><Nhan tone="muted">{t('Case mới')}</Nhan><span className="tabular-nums">{so((r) => !!r.chuY?.caseMoi?.length)}</span>
             <span aria-hidden className="text-slate-500">·</span><Nhan tone="soon">{t('Tạm dừng')}</Nhan><span className="tabular-nums">{so((r) => r.status === 'inactive')}</span>
           </p>
-          <Link to={`/hoc-vien?q=${encodeURIComponent(lop.code)}`} className="link mt-1.5 inline-flex min-h-[44px] items-center sm:min-h-0">{t('Xem từng HV ở Học viên & Lớp')}</Link>
+          <Link to={`/hoc-vien?q=${encodeURIComponent(lop.code)}`} className="link mt-1.5 inline-flex min-h-[44px] items-center sm:min-h-0">{t('Xem từng HV ở Danh sách học sinh')}</Link>
         </>
       ) : <p className="m-0 text-slate-400">{t('Lớp này chưa có học viên nào của bạn.')}</p>}
     </section>

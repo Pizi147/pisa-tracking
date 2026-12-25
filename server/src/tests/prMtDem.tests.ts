@@ -61,7 +61,7 @@ export async function runPrMtDemTests(t: { check: any; assert: any; conn: any; P
     assert(!d.thieuMt(3, 3) && !d.thieuMt(2, 2) && d.thieuMt(2, 3) && !d.thieuMt(5, 0), 'thieuMt');
   });
 
-  check('MTD-3 · Học viên & Lớp: MT1–3 xong + MT4 chưa xếp tuần → loTrinh 3/4; huỷ MT4 → 3/3; HV chưa có lượt → 0/0', () => thu(() => {
+  check('MTD-3 · Danh sách học sinh: MT1–3 xong + MT4 chưa xếp tuần → loTrinh 3/4; huỷ MT4 → 3/3; HV chưa có lượt → 0/0', () => thu(() => {
     const a = em(MB_FT);
     for (const n of [1, 2, 3]) a.luot(n, { xong: true, tuan: t.addDays(tuanNay, -7 * (8 - n)) });
     const mt4 = a.luot(4, { tuan: null });

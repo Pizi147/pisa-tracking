@@ -13,7 +13,7 @@ export async function runPrOv15h2Tests(t: YThucTestKit) {
   const { getConfig, setConfig } = await import('../demoConfig.ts');
   const { createApp } = await import('../app.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nOV-15h2 · Học viên & Lớp + xuất + dọn (qua HTTP)');
+  console.log('\nOV-15h2 · Danh sách học sinh + xuất + dọn (qua HTTP)');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];

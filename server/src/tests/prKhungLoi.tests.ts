@@ -12,7 +12,7 @@ export async function runPrKhungLoiTests(t: any) {
   const QL = { ...d.NAV_RONG, overview: true, students: true, analysis: true, test: true, testSchedule: true, work: true, workSupport: true, tutor: true };
   const keys = (ds: any[]) => ds.map((k) => k.key).join(',');
 
-  check('KL-1 · thứ tự menu 20/10: Tổng quan → Học viên & Lớp → Test → Công việc → Phân tích → Tutor (TU12: Tutor mở lại, sau Phân tích)', () => {
+  check('KL-1 · thứ tự menu 20/10: Tổng quan → Danh sách học sinh → Test → Công việc → Phân tích → Tutor (TU12: Tutor mở lại, sau Phân tích)', () => {
     assert(keys(d.khuVucHienThi(QL)) === 'tong-quan,hoc-vien,test,cong-viec,phan-tich', keys(d.khuVucHienThi(QL)));
   });
 

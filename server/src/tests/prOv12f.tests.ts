@@ -16,7 +16,7 @@ export async function runPrOv12fTests(t: YThucTestKit) {
   const d: any = await import('../../../shared/domain/index.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nPR-OV12f · Học viên & Lớp ba góc nhìn: Đang SOS theo tuần, quyền theo vai, panel một HV');
+  console.log('\nPR-OV12f · Danh sách học sinh ba góc nhìn: Đang SOS theo tuần, quyền theo vai, panel một HV');
 
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');

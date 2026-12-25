@@ -238,7 +238,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
     assert(d.mauOKetQua('chuaDu', 3) === null && d.mauOKetQua('hvCase', 3) === null, 'chuaDu / hvCase không tô nền');
   });
 
-  console.log('\nPR-HK2 · Task 5 · điện thoại: thanh trên 23C, demo bar một dòng, Học viên & Lớp');
+  console.log('\nPR-HK2 · Task 5 · điện thoại: thanh trên 23C, demo bar một dòng, Danh sách học sinh');
 
   check('C16a · thanh trên: logo PISA mọi cỡ (NEN-V5 thay chữ PISA / "PISA Tracking"); Tìm / Thông báo / Tài khoản không viền, biểu tượng 20, số chuông đè góc', () => {
     const app = doc('web/src/App.tsx');
@@ -276,7 +276,7 @@ export async function runPrHk2Tests(t: YThucTestKit) {
     assert(/max-sm:py-1\b/.test(s), 'demo bar điện thoại py-1 (≤ 53 px)');
   });
 
-  check('C19a · Học viên & Lớp: ô tìm "Lọc trong danh sách này…"; "+ Lớp mới" / "+ Học viên" max-sm:hidden và có trong MenuDong "Thao tác trang" (chỉ < 640 px)', () => {
+  check('C19a · Danh sách học sinh: ô tìm "Lọc trong danh sách này…"; "+ Lớp mới" / "+ Học viên" max-sm:hidden và có trong MenuDong "Thao tác trang" (chỉ < 640 px)', () => {
     const s = doc('web/src/modules/students/StudentsPage.tsx');
     /* UI-HV-LOP (khu d): ô tìm "Tìm học viên, lớp"; đầu trang Xuất + "+ Thêm học viên" (max-sm:hidden, vào ⋯ ở < 640 px); "+ Lớp mới" trong ⋯. */
     assert(/placeholder=\{t\('Tìm học viên, lớp'\)\}/.test(s), 'placeholder ô tìm');

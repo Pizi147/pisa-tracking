@@ -66,8 +66,8 @@ export const HD_BPXL: HuongDan = {
     },
     {
       id: 'xem-hv', ten: 'Xem học viên, lớp, lịch thi', nhom: 'hv',
-      loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp', duong: HV },
-      buoc: ['Mở <b>Học viên & Lớp</b>: ô <b>Xem</b> theo chi nhánh của bạn; tab <b>Lịch thi</b> xem lịch thi thật.', 'Bấm tên HV hoặc lớp mở hồ sơ (chỉ xem).'],
+      loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh', duong: HV },
+      buoc: ['Mở <b>Danh sách học sinh</b>: ô <b>Xem</b> theo chi nhánh của bạn; tab <b>Lịch thi</b> xem lịch thi thật.', 'Bấm tên HV hoặc lớp mở hồ sơ (chỉ xem).'],
       tuKhac: ['học viên', 'lớp', 'lịch thi', 'thi thật', 'student'],
     },
   ],
@@ -109,24 +109,24 @@ export const HD_BPXL: HuongDan = {
       muc: [{ id: 'xl-nd', ten: 'Xem lượt Test', buoc: ['Xem điểm, lịch từng kỹ năng; dời lịch ở Kế hoạch Test.'] }],
     },
     {
-      id: 'hoc-vien', ten: 'Học viên & Lớp', duong: [HV],
+      id: 'hoc-vien', ten: 'Danh sách học sinh', duong: [HV],
       dangO: { cau: 'Học viên, lớp và lịch thi trong phạm vi của bạn (chỉ xem).', sau: { chu: 'Kế hoạch Test', duong: KH } },
       khongLam: [KHONG[1]],
       muc: [],
     },
     {
       id: 'ho-so-lop', ten: 'Hồ sơ lớp', duong: ['/hoc-vien/lop'],
-      dangO: { cau: 'Một lớp: học viên, lịch, điểm (chỉ xem; lớp thường sửa được lịch).', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+      dangO: { cau: 'Một lớp: học viên, lịch, điểm (chỉ xem; lớp thường sửa được lịch).', truoc: { chu: 'Danh sách học sinh', duong: HV } },
       muc: [],
     },
     {
       id: 'ho-so-hv', ten: 'Hồ sơ học viên', duong: ['/hoc-vien/'],
-      dangO: { cau: 'Một HV: học thuật, lộ trình, lịch thi (chỉ xem).', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+      dangO: { cau: 'Một HV: học thuật, lộ trình, lịch thi (chỉ xem).', truoc: { chu: 'Danh sách học sinh', duong: HV } },
       muc: [{ id: 'xl-hv', ten: 'Xem hồ sơ HV', buoc: ['Các tab chỉ xem (không có Ý thức, Case); dời lịch MT của HV ở Kế hoạch Test.'] }],
     },
     {
       id: 'luu-tru', ten: 'Lưu trữ', duong: ['/hoc-vien/luu-tru'],
-      dangO: { cau: 'Lớp đã kết thúc, học viên đã lưu trữ (chỉ xem).', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+      dangO: { cau: 'Lớp đã kết thúc, học viên đã lưu trữ (chỉ xem).', truoc: { chu: 'Danh sách học sinh', duong: HV } },
       muc: [{ id: 'xl-luu-tru', ten: 'Xem Lưu trữ', buoc: ['Bấm tên HV hoặc lớp mở hồ sơ.'] }, { id: 'xl-lt-viec', ten: 'Việc đã xong hơn 30 ngày', buoc: ['Tab <b>Công việc</b>: theo nhóm việc · đợt MT · HV · lớp · tháng.', '<b>Tìm trong Lưu trữ…</b> · <b>Ngày hoàn thành</b> · bấm dòng mở việc.'] }],
     },
     {
@@ -152,7 +152,7 @@ export const HD_BPXL: HuongDan = {
     },
   ],
   luat: [
-    { id: 'xl-luat-quyen', ten: 'BPXL làm / không làm', buoc: ['Làm: xếp / dời lịch MT, + MT, S Ex; sửa tuần khai giảng, Progress, Final lớp thường.', 'Chỉ xem: Lịch Test tuần, Học viên & Lớp, Lịch thi thật.', 'Xoá / Khôi phục lượt MT và kỹ năng: được khi chưa có điểm; đã có điểm thì không.', 'Không: điểm, thông tin HV, Case, Ý thức.', 'Phân tích: chỉ bảng Test + SOS, không có điểm.'] },
+    { id: 'xl-luat-quyen', ten: 'BPXL làm / không làm', buoc: ['Làm: xếp / dời lịch MT, + MT, S Ex; sửa tuần khai giảng, Progress, Final lớp thường.', 'Chỉ xem: Lịch Test tuần, Danh sách học sinh, Lịch thi thật.', 'Xoá / Khôi phục lượt MT và kỹ năng: được khi chưa có điểm; đã có điểm thì không.', 'Không: điểm, thông tin HV, Case, Ý thức.', 'Phân tích: chỉ bảng Test + SOS, không có điểm.'] },
   ],
   tu: [],
 };

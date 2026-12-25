@@ -70,7 +70,7 @@ export async function runPrKhungTests(t: Pick<YThucTestKit, 'check' | 'assert'>)
     assert(/maskImage: matMep\(mep\)/.test(ht) && /onScroll=\{doMep\}/.test(ht) && /overflow-x-auto/.test(ht), 'HangTab thiếu mép mờ khi tràn (vuốt ngang)');
   });
 
-  check('K7 · Học viên & Lớp: đầu cột dính sát mép <main> (md:-top-5), hàng lớp mở dính ngay dưới (top trừ đệm)', () => {
+  check('K7 · Danh sách học sinh: đầu cột dính sát mép <main> (md:-top-5), hàng lớp mở dính ngay dưới (top trừ đệm)', () => {
     /* UI-HV-LOP (Q-7): Học viên & Lớp không còn khối tiêu đề theo lớp — đầu cột dính do `Bang dinh` (bảng danh sách gọn). */
     assert(/\bdinh \/>/.test(doc('web/src/modules/students/DanhSachHvLop.tsx')), 'bảng danh sách chưa dính đầu cột');
     const css = doc('web/src/index.css');

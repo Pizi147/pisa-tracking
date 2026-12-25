@@ -18,7 +18,7 @@ const than = (src: string, mo: string) => {
 
 export async function runPrHvLopViecTests(t: YThucTestKit) {
   const { check, assert } = t;
-  console.log('\nHV-LOP-VIEC · Học viên & Lớp: cột Việc hẹp mép phải');
+  console.log('\nHV-LOP-VIEC · Danh sách học sinh: cột Việc hẹp mép phải');
   const d: any = await import('../../../shared/domain/index.ts');
   const ds = doc('web/src/modules/students/DanhSachHvLop.tsx');
   const trang = doc('web/src/modules/students/StudentsPage.tsx');

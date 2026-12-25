@@ -305,7 +305,7 @@ export default function LuuTruPage() {
         {/* L24: đến từ Công việc ("Tìm trong Lưu trữ ›") → quay lại đúng nguồn (bộ lọc, nhóm, vị trí cuộn) bằng lịch sử; mở thẳng link thì về Công việc. */}
         {tuCv
           ? <button type="button" className="nut-ve" onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/cong-viec'))}><span aria-hidden>‹</span><span>{t('Công việc')}</span></button>
-          : <button type="button" className="nut-ve" onClick={() => navigate('/hoc-vien')}><span aria-hidden>‹</span><span>{t('Học viên & Lớp')}</span></button>}
+          : <button type="button" className="nut-ve" onClick={() => navigate('/hoc-vien')}><span aria-hidden>‹</span><span>{t('Danh sách học sinh')}</span></button>}
       </div>
       {/* GD-16 (mockup ⑩ L1): một hàng — "Lưu trữ" · Xem (ô chi nhánh; tự ẩn khi chỉ một chi nhánh) · ô tìm bên phải; 375 một cột. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

@@ -45,7 +45,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
     eq(d.sapCanXuLy(dem, true), [], 'đếm > 0 vẫn không lên Cần xử lý');
   });
 
-  check('VAI-a (1c) · lop-thieu-gv-mon: hai đường — cùng tập với badge "Thiếu GV" ở Học viên & Lớp (QL MB, Quản trị); bớt GV thì vào, trả lại thì ra', () => {
+  check('VAI-a (1c) · lop-thieu-gv-mon: hai đường — cùng tập với badge "Thiếu GV" ở Danh sách học sinh (QL MB, Quản trị); bớt GV thì vào, trả lại thì ra', () => {
     const coLop = () => metricsSvc.metricSet(P.mbManager, 'lop-thieu-gv-mon', {}).ids.includes(classId('MB FT 101'));
     const truoc = coLop();   // phép kiểm trước trong cùng harness có thể đã bớt GV khác của lớp này
     const khoiPhuc = botGv('MB FT 101', ['writing1']);

@@ -39,7 +39,7 @@ export async function runHocVienLopTests(t: YThucTestKit) {
   const REPO = pathMod.resolve(fileURLToPath(new URL('../../../../', import.meta.url)));
   const eq = (got: unknown, want: unknown, m: string) =>
     assert(JSON.stringify(got) === JSON.stringify(want), `${m}: ${JSON.stringify(got)} ≠ ${JSON.stringify(want)}`);
-  console.log('\nPR-Qa · Học viên & Lớp + Hồ sơ lớp');
+  console.log('\nPR-Qa · Danh sách học sinh + Hồ sơ lớp');
 
   // ------------------------------------------------------------------ Task 1 · G-6
 
@@ -359,7 +359,7 @@ export async function runHocVienLopTests(t: YThucTestKit) {
     assert(c.rows.length === 1 && c.hocVien.length === soEm, `Tìm mã lớp: ${c.rows.length} lớp, ${c.hocVien.length}/${soEm} HV`);
   });
 
-  check('D-01 (N46) · MỘT lớp: hộp lớp (Học viên & Lớp) = "n Case đang mở" đầu hồ sơ lớp = tổng cột Case; HV đã có KQ thi thật thì cả ba cùng bớt', () => {
+  check('D-01 (N46) · MỘT lớp: hộp lớp (Danh sách học sinh) = "n Case đang mở" đầu hồ sơ lớp = tổng cột Case; HV đã có KQ thi thật thì cả ba cùng bớt', () => {
     const lop = hvl.danhSachHocVienLop(P.admin, {}).rows.find((x: any) => x.code === 'MB FT 101');
     const ba = () => {
       const r = hvl.danhSachHocVienLop(P.admin, {}).rows.find((x: any) => x.id === lop.id).soCaseMo as number;

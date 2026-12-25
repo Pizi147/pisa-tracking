@@ -136,7 +136,7 @@ export async function runPrOv13qTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ 3 · không hạn ở mọi nơi
-  await checkAsync('Q13-3 · chờ kết quả: giai đoạn không hạn, việc Cập nhật KQ thi thật hạn 14 ngày cùng hàm ở Công việc · Tổng quan TVV (ô Đã thi · chờ kết quả, Sắp thi không còn HV) · Học viên & Lớp TVV / CX · panel một HV · hồ sơ', async () => {
+  await checkAsync('Q13-3 · chờ kết quả: giai đoạn không hạn, việc Cập nhật KQ thi thật hạn 14 ngày cùng hàm ở Công việc · Tổng quan TVV (ô Đã thi · chờ kết quả, Sắp thi không còn HV) · Danh sách học sinh TVV / CX · panel một HV · hồ sơ', async () => {
     const x = em({ exam_date: addDays(TODAY, -2) });
     await voiMayChu(TODAY, async (goi) => {
       const v = await viec(goi, TVV, 'thi_that', x.sid);
@@ -308,7 +308,7 @@ export async function runPrOv13qTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ 8 · câu SQL
-  check('Q13-8 · EXPLAIN: câu việc thi thật / bước tiếp / Học viên & Lớp / migrate không SCAN learning_cycles hay journey_events cho từng HV', () => {
+  check('Q13-8 · EXPLAIN: câu việc thi thật / bước tiếp / Danh sách học sinh / migrate không SCAN learning_cycles hay journey_events cho từng HV', () => {
     const cau: [string, unknown[]][] = [
       [thiThat.SQL_CHO_KET_QUA_THI, [TODAY]], [buocTiep.SQL_CHO_BUOC_TIEP, []],
       [`SELECT s.id, ${thiThat.cotSauThi('cy', 'rp')} FROM students s

@@ -26,7 +26,7 @@ export const EN_OV15B = {
   /* Hướng dẫn — màn "Nhập điểm một lớp" (shared/huongDan/gv.ts), admin / qt bước mở lưới */
   'Nhập điểm một lớp': 'Enter scores for a class',
   'Mở panel Nhập điểm': 'Open the Enter scores panel',
-  'Học viên & Lớp: <b>⋯</b> ở hàng lớp › <b>Nhập điểm</b>; hoặc nút <b>Nhập điểm</b> ở hồ sơ lớp.': 'Students & Classes: <b>⋯</b> on the class row › <b>Enter scores</b>; or the <b>Enter scores</b> button on the class profile.',
+  'Danh sách học sinh: <b>⋯</b> ở hàng lớp › <b>Nhập điểm</b>; hoặc nút <b>Nhập điểm</b> ở hồ sơ lớp.': 'Student list: <b>⋯</b> on the class row › <b>Enter scores</b>; or the <b>Enter scores</b> button on the class profile.',
   'Trong panel: chọn lượt (MT1, MT2…) và môn (<b>Tất cả · L · R · W1 · W2 · S</b>); <b>Chỉ ô còn trống</b> để nhập nốt.': 'In the panel: pick the test (MT1, MT2…) and skill (<b>All · L · R · W1 · W2 · S</b>); <b>Empty cells only</b> to finish entering.',
   'Mở lưới điểm (bấm dòng lớp ở Lịch Test, hoặc <b>⋯</b> hàng lớp › <b>Nhập điểm</b>).': 'Open the score grid (click a class row in Schedule / Marking, or <b>⋯</b> on the class row › <b>Enter scores</b>).',
   'Mở lưới điểm của lớp (Test › Lịch Test, hoặc ⋯ hàng lớp › Nhập điểm).': 'Open the class score grid (Tests › Test schedule, or ⋯ on the class row › Enter scores).',

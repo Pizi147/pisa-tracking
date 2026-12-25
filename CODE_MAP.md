@@ -33,11 +33,11 @@ sau đó viết tắt. Luật thuần (không đụng DB, máy chủ và web cù
 | Công việc (một danh sách, panel làm tại chỗ `?viec=`) | `web/src/modules/congViec/{CongViecPage,HoTroHocVienTab,DanhSachViec,PanelViec}.tsx` | `GET /my-work` → `server/src/worklist/mywork.ts` |
 | Công việc của TVV (Báo PH · Sau thi · Chốt ngày thi; Sau thi = MỘT panel `PanelSauThi`: KQ thi thật + Bước tiếp Tạm dừng / Học tiếp / Lộ trình mới) | `web/src/modules/congViec/{PanelBaoPhTvv,PanelBaoPhNhieu,PanelSauThi}.tsx` | `server/src/worklist/viecTvv.ts` · `server/src/yThuc/baoPhTvv.ts` |
 | Hộp Chờ duyệt · Yêu cầu của tôi | `web/src/modules/duyet/{HopChoDuyet,TheYeuCau,YeuCauCuaToi}.tsx` | `GET /yeu-cau` → `server/src/duyet/{yeuCau,loaiYeuCau}.ts` |
-| Học viên & Lớp (góc Tất cả · Đang SOS · Cần làm · Lịch thi, dải lớp) | `web/src/modules/students/{StudentsPage,DanhSachHvLop,BangHocVienLop}.tsx` (+ `BangSos.tsx`: chỉ kiểu `DongSos` / `TrangSos` / `CaseTomTat`, `ViecTiepDong`) | `GET /hoc-vien-lop` → `server/src/classes/hocVienLop.ts` · `hocVienSos.ts` (`dangSos`) |
+| Danh sách học sinh (góc Tất cả · Đang SOS · Cần làm · Lịch thi, dải lớp) | `web/src/modules/students/{StudentsPage,DanhSachHvLop,BangHocVienLop}.tsx` (+ `BangSos.tsx`: chỉ kiểu `DongSos` / `TrangSos` / `CaseTomTat`, `ViecTiepDong`) | `GET /hoc-vien-lop` → `server/src/classes/hocVienLop.ts` · `hocVienSos.ts` (`dangSos`) |
 | Hỏi khi rời trang còn nháp (`useBlocker` + `beforeunload`) | `web/src/ui/chanRoiNhap.tsx` · data router ở `web/src/main.tsx` · phép kiểm `prChanRoiNhap.tests.ts` |
-| Học viên & Lớp › góc Phân công GV (QL · Quản trị sửa, CX xem) | `web/src/modules/students/GocPhanCongGv.tsx` · `phanCongGv/{BangLopPc,OGv,TongHopPc,TheLopPc,ThanhLuuPc}.tsx` · hộp Lưu / Chờ đổi `web/src/modules/classes/HopLuuPhanCong.tsx` · hàm thuần `shared/domain/phanCongGv.ts` (`locLopPc`, `nhomLopPc`, `cotLop`, `hangTongHop`, `kiemDongPc`) | `GET /hoc-vien-lop/phan-cong` · `POST /phan-cong/{xem-truoc,luu,hoan-tac,cho/doi-moc,cho/huy}` → `server/src/classes/phanCongGv.ts` |
-| Panel một em (Học viên & Lớp) | `web/src/modules/students/PanelMotEm.tsx` | `GET /hoc-vien-lop/em/:id` → `server/src/classes/hocVienSos.ts` (`panelMotEm`) |
-| Học viên & Lớp theo vai (TVV · CX · Admin) | `web/src/modules/students/HocVienTheoVai.tsx` | `GET /hoc-vien-lop/theo-vai` → `server/src/classes/hocVienTheoVai.ts` |
+| Danh sách học sinh › góc Phân công GV (QL · Quản trị sửa, CX xem) | `web/src/modules/students/GocPhanCongGv.tsx` · `phanCongGv/{BangLopPc,OGv,TongHopPc,TheLopPc,ThanhLuuPc}.tsx` · hộp Lưu / Chờ đổi `web/src/modules/classes/HopLuuPhanCong.tsx` · hàm thuần `shared/domain/phanCongGv.ts` (`locLopPc`, `nhomLopPc`, `cotLop`, `hangTongHop`, `kiemDongPc`) | `GET /hoc-vien-lop/phan-cong` · `POST /phan-cong/{xem-truoc,luu,hoan-tac,cho/doi-moc,cho/huy}` → `server/src/classes/phanCongGv.ts` |
+| Panel một em (Danh sách học sinh) | `web/src/modules/students/PanelMotEm.tsx` | `GET /hoc-vien-lop/em/:id` → `server/src/classes/hocVienSos.ts` (`panelMotEm`) |
+| Danh sách học sinh theo vai (TVV · CX · Admin) | `web/src/modules/students/HocVienTheoVai.tsx` | `GET /hoc-vien-lop/theo-vai` → `server/src/classes/hocVienTheoVai.ts` |
 | Hồ sơ một học viên | `web/src/modules/students/{StudentDetailPage,DauHoSo,CotCaseHv}.tsx`, `hoSo/` (mỗi khối một tệp) | `GET /students/:id` → `server/src/students/profile.ts` (`dauHoSo`) |
 | Lớp đã học (cuối tab Học thuật) | `web/src/modules/students/hoSo/LopDaHoc.tsx`, `ChuongLop.tsx` | `server/src/students/hanhTrinh.ts` |
 | Ngăn Case (một panel đổi view: case · ghi kết quả · thêm PA · hoàn thành) | `web/src/modules/students/NganCase.tsx` · `web/src/modules/cases/{CasePanel,CapNhatTuan,ThaoTacCase}.tsx` | `GET /cases/:id` → `server/src/cases/cases.ts` (`caseDetail`) |
@@ -171,7 +171,7 @@ Dựng **từ hành trình học viên**, viết tay, không sinh ngẫu nhiên.
 | Hạn sau thi + Gia hạn | `web/src/modules/students/HopGiaHan.tsx` · `server/src/loTrinh/thiThat.ts` (`datHanSauThi`, `sauThiCuaEm`) · `cotSauThi.ts` (tệp lá, tránh vòng import) |
 | Kết luận khoá + Mini Test | `web/src/modules/students/KetLuanKhoa.tsx` · `server/src/normal/cuoiKhoa.ts` (`ghiMiniTest`) |
 | Panel Lộ trình: lịch MT tại hàng | `web/src/modules/students/{StudentPlanPanel,HangLichMt}.tsx` · `server/src/keHoach/keHoachTest.ts` → `lichMtLoTrinh` |
-| Bộ demo H1–H4 Học viên & Lớp | `server/src/seed/hvlSeed.ts` (`buildHvlDemo`) |
+| Bộ demo H1–H4 Danh sách học sinh | `server/src/seed/hvlSeed.ts` (`buildHvlDemo`) |
 
 ### Lớp học
 

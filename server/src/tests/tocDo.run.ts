@@ -892,7 +892,7 @@ check('GIAM-DOC-0711a · napCaseMo tập cha theo chi nhánh: myWork mọi tài 
   assert(moi < cu - 50, `QL một chi nhánh vẫn đọc Case mở cả hệ thống: ${cu} → ${moi} dòng`);
 });
 
-check('GIAM-DOC-0611 · cờ Thiếu thông tin (chip TVV / CX) = cờ của danh sách Học viên & Lớp — mọi tài khoản × phạm vi × chi nhánh', () => {
+check('GIAM-DOC-0611 · cờ Thiếu thông tin (chip TVV / CX) = cờ của danh sách Danh sách học sinh — mọi tài khoản × phạm vi × chi nhánh', () => {
   const sai: string[] = [];
   for (const uid of TOAN_BO_TK) {
     const p = PRINCIPAL_CUA.get(uid)!;
@@ -2135,7 +2135,7 @@ await checkAsync('TURSO-1211 (×3) · 9 câu Công việc / Tổng quan / hồ s
 
 /* TURSO-1211 (mục C): `/hoc-vien-lop?kem=sos` = danh sách + Đang SOS trong một request — JSON từng phần y hệt hai request riêng; Admin / không xem Case: `sos: null`.
    `doSql` giữ mốc quét còn hạn — lượt quét nền không chen giữa ba lần gọi. */
-await checkAsync('TURSO-1211 (×3) · Học viên & Lớp kem=sos: trang + Đang SOS y hệt hai request riêng (mọi vai), Admin sos null', async () => {
+await checkAsync('TURSO-1211 (×3) · Danh sách học sinh kem=sos: trang + Đang SOS y hệt hai request riêng (mọi vai), Admin sos null', async () => {
   const loi: string[] = [];
   for (const vai of [...MOI_VAI, 'TVV', 'CX', 'ADMIN'] as Vai[]) {
     const gop = await doSql(vai, 'GET', '/hoc-vien-lop?kem=sos');
@@ -2176,7 +2176,7 @@ await checkAsync('TD-QUET (×3) · Hồ sơ lớp một GET: mỗi phần trùng
 });
 
 /* TD-QUET (17/11): `kem=sos-dem` = trang y hệt + số tab Đang SOS = chiếu (em · lớp · FT · TVV) của đúng các dòng bảng `goc=sos` (cùng thứ tự tập em); Admin null. */
-await checkAsync('TD-QUET (×3) · Học viên & Lớp kem=sos-dem: trang y hệt, sosDem = chiếu dòng Đang SOS (mọi vai), Admin null', async () => {
+await checkAsync('TD-QUET (×3) · Danh sách học sinh kem=sos-dem: trang y hệt, sosDem = chiếu dòng Đang SOS (mọi vai), Admin null', async () => {
   const loi: string[] = [];
   for (const vai of [...MOI_VAI, 'TVV', 'CX', 'ADMIN'] as Vai[]) {
     const dem = await doSql(vai, 'GET', '/hoc-vien-lop?kem=sos-dem');

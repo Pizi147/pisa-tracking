@@ -64,7 +64,7 @@ export async function runPrOv5bTests(t: YThucTestKit) {
 
   check('OV5b (6) · không có nguồn → trang cha đúng từng loại hồ sơ', () => {
     const cha = (l: string, o: any = {}) => d.trangCha(l, o);
-    assert(cha('hoc-vien').url === '/hoc-vien' && cha('hoc-vien').ten === 'Học viên & Lớp', 'HV');
+    assert(cha('hoc-vien').url === '/hoc-vien' && cha('hoc-vien').ten === 'Danh sách học sinh', 'HV');
     assert(cha('lop').url === '/hoc-vien', 'lớp');
     assert(cha('mt', { studentId: 12 }).url === '/hoc-vien/12' && cha('case', { studentId: 12 }).url === '/hoc-vien/12', 'MT, Case → hồ sơ HV');
     assert(cha('gv', { nav: { phanTichGv: true, admin: true } }).url === '/phan-tich?goc=giao-vien', 'GV · QL → Phân tích');
@@ -88,7 +88,7 @@ export async function runPrOv5bTests(t: YThucTestKit) {
     assert(n('/cong-viec/van-hanh') === 'Công việc | Bảng giao việc', n('/cong-viec/van-hanh'));
     assert(n('/') === 'Tổng quan' && n('/test/lich?periodId=5') === 'Lịch Test tuần' && n('/test/diem-lop') === 'Điểm theo lớp', 'Tổng quan, Test');
     assert(n('/phan-tich?goc=hieu-qua-pa') === 'Phân tích | SOS', n('/phan-tich?goc=hieu-qua-pa'));   // Phân tích V2: Hiệu quả PA gộp vào SOS
-    assert(n('/hoc-vien?q=Minh') === 'Học viên & Lớp | “Minh”', n('/hoc-vien?q=Minh'));
+    assert(n('/hoc-vien?q=Minh') === 'Danh sách học sinh | “Minh”', n('/hoc-vien?q=Minh'));
     assert(n('/hoc-vien/12') === 'Hồ sơ học viên' && n('/trang-la') === 'Trang trước', 'mặc định');
   });
 }

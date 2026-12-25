@@ -5,7 +5,7 @@
  */
 export async function runPrHvLocTvvTests(t: any) {
   const { checkAsync, check, assert, conn, P } = t;
-  console.log('\nHV-LOC-TVV · ô TVV ở Học viên & Lớp');
+  console.log('\nHV-LOC-TVV · ô TVV ở Danh sách học sinh');
   const { createApp } = await import('../app.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const hvl: any = await import('../classes/hocVienLop.ts');

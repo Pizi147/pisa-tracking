@@ -13,7 +13,7 @@ export const NHOM_QUYEN: { key: NhomQuyenKey; ten: string }[] = [
   { key: 'diem', ten: 'Điểm & đánh giá' },
   { key: 'case_sos', ten: 'Case/SOS' },
   { key: 'y_thuc', ten: 'Ý thức' },
-  { key: 'hv_lop', ten: 'Học viên & Lớp' },
+  { key: 'hv_lop', ten: 'Danh sách học sinh' },
   { key: 'duyet', ten: 'Duyệt' },
   { key: 'van_hanh', ten: 'Vận hành & báo cáo' },
   { key: 'quan_tri', ten: 'Quản trị' },

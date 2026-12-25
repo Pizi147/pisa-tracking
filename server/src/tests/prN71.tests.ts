@@ -170,7 +170,7 @@ export async function runPrN71Tests(t: any) {
             assert(tim.some((c: any) => c.id === fou && c.ket_thuc === true), `ô tìm: GV ${u} không tìm được lớp cũ`);
             assert(!(await (await goi(u, '/ref/classes')).json() as any[]).some((c: any) => c.id === fou), '/ref/classes không tham số giữ như cũ (chỉ lớp đang chạy)');
             xoaNho();
-            assert(danhSachLuuTru(loadPrincipal(u)).lop.some((c: any) => c.id === fou), `Học viên & Lớp › Lưu trữ: GV ${u} không thấy lớp cũ`);
+            assert(danhSachLuuTru(loadPrincipal(u)).lop.some((c: any) => c.id === fou), `Danh sách học sinh › Lưu trữ: GV ${u} không thấy lớp cũ`);
             const ht: any = await (await goi(u, `/students/${sids[1]}/hanh-trinh`)).json();
             assert(JSON.stringify(ht).includes(`"classId":${fou},"code":"${ma}"`) && /"xemLop":true/.test(JSON.stringify(ht)), `hồ sơ HV: chương lớp cũ không có link hồ sơ lớp (GV ${u})`);
             const lt = JSON.stringify(await (await goi(u, '/cham/lich-test')).json());

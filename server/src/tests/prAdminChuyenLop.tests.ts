@@ -186,7 +186,7 @@ export async function runPrAdminChuyenLopTests(t: any) {
     /* Trang Học viên & Lớp: cờ `/hoc-vien-lop` cho cùng menu. */
     xoaNho();
     const r = hvl.danhSachHocVienLop(ad, { q: 'MB FT 101', branchId: one(`SELECT id FROM branches WHERE code = 'MB'`).id }).rows.find((x: any) => x.id === lop('MB FT 101'));
-    assert(r && dongCua(r.viewer, { status: 'active', ft: true }).join() === kFt.join(), `Học viên & Lớp: ${r && dongCua(r.viewer, { status: 'active', ft: true })}`);
+    assert(r && dongCua(r.viewer, { status: 'active', ft: true }).join() === kFt.join(), `Danh sách học sinh: ${r && dongCua(r.viewer, { status: 'active', ft: true })}`);
     /* Em tạm dừng: còn Kết thúc học (cùng mục) + (N224) Quay lại học — như hồ sơ. */
     tt.doiTrangThai(ad, a, { status: 'inactive', reason: 'Thử' });
     xoaNho();

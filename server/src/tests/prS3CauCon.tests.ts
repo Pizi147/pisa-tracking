@@ -20,7 +20,7 @@ export async function runPrS3CauConTests(t: any) {
   const cs: any = await import('../cases/cases.ts');
   const { xoaNho, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const { demoToday } = await import('../demoConfig.ts');
-  console.log('\nS3 · bỏ câu con theo dòng: TVV, Học viên & Lớp, phụ liệu Case, lượt mới nhất');
+  console.log('\nS3 · bỏ câu con theo dòng: TVV, Danh sách học sinh, phụ liệu Case, lượt mới nhất');
 
   const today = demoToday();
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -124,7 +124,7 @@ export async function runPrS3CauConTests(t: any) {
     }
     return { sai, dem };
   };
-  check('S3-b · Học viên & Lớp: sáu số lượt (một câu con đọc lượt một lần) = sáu câu con cũ — dòng SQL (cả thứ tự) và cả trang, mọi người dùng × mọi phạm vi × lọc chưa TVV (+ lượt Final / MT0 / huỷ / huỷ hết kỹ năng / chưa tuần / HV không lộ trình)', () => {
+  check('S3-b · Danh sách học sinh: sáu số lượt (một câu con đọc lượt một lần) = sáu câu con cũ — dòng SQL (cả thứ tự) và cả trang, mọi người dùng × mọi phạm vi × lọc chưa TVV (+ lượt Final / MT0 / huỷ / huỷ hết kỹ năng / chưa tuần / HV không lộ trình)', () => {
     const r1 = soHvl();
     assert(!r1.sai.length && r1.dem.dong > 100, `DB kiểm: ${JSON.stringify(r1.dem)} · lệch ${r1.sai.slice(0, 4).join(' | ')}`);
     giaoDich(() => {

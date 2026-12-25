@@ -270,7 +270,7 @@ export const METRICS: readonly ChiSo[] = [
     id: 'lop-thieu-gv-mon', ten: 'Lớp thiếu giáo viên môn',
     cauHoi: 'Bao nhiêu lớp đang mở có môn/kỹ năng chưa được phân công giáo viên?',
     donVi: 'lop',
-    tapDuDieuKien: 'Lớp đang mở trong phạm vi người xem được phân công giáo viên, có ít nhất một môn của chương trình chưa có giáo viên đang dạy — cùng hàm với badge "Thiếu GV" ở Học viên & Lớp. Pre FOU không chia môn (GVCN dạy luôn) nên không tính.',
+    tapDuDieuKien: 'Lớp đang mở trong phạm vi người xem được phân công giáo viên, có ít nhất một môn của chương trình chưa có giáo viên đang dạy — cùng hàm với badge "Thiếu GV" ở Danh sách học sinh. Pre FOU không chia môn (GVCN dạy luôn) nên không tính.',
     thoiGian: 'hien-trang', khuTrung: 'Mỗi lớp chỉ đếm 1 lần', drilldown: '/metrics/lop-thieu-gv-mon',
   },
   /* PR-MT0 (T5b) → PR-LCb: việc "Chốt lộ trình · lớp" của Quản lý (mã giữ tên cũ) — hết khi mọi em có quyết định chuyển lớp. */

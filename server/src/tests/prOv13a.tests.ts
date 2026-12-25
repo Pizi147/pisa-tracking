@@ -323,7 +323,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
 
   /* Rà #406 (2): Case tạm KHÔNG vào bất kỳ số đếm nào — cùng DB, cùng điểm, có / không Case tạm → mọi trang số liệu trả JSON giống hệt.
      Qua HTTP như bản chính (không bọc giao dịch: mỗi request tự xong) — dựng rồi dọn ở cuối. */
-  await checkAsync('OV13a-11 · Case tạm không vào số đếm: Tổng quan, metrics, Tổng hợp, Học viên & Lớp, hồ sơ lớp, Danh sách Case, hồ sơ GV, Công việc — có / không Case tạm như nhau', async () => {
+  await checkAsync('OV13a-11 · Case tạm không vào số đếm: Tổng quan, metrics, Tổng hợp, Danh sách học sinh, hồ sơ lớp, Danh sách Case, hồ sơ GV, Công việc — có / không Case tạm như nhau', async () => {
     const cu = getConfig('demo_date');
     const may = createApp().listen(0);
     const cong = (may.address() as any).port as number;

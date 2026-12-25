@@ -6,7 +6,7 @@ import { chupHoacSo } from './soGoc.ts';
 
 export async function runPrTlHvlTests(t: any) {
   const { check, checkAsync, assert, P } = t;
-  console.log('\nTL-HVL · Học viên & Lớp, hồ sơ lớp dùng chung ghi danh / Case / lượt');
+  console.log('\nTL-HVL · Danh sách học sinh, hồ sơ lớp dùng chung ghi danh / Case / lượt');
   const { db } = await import('../db.ts');
   const { chayTrongRequest, soDongSql } = await import('../platform/nguCanhRequest.ts');
   const { loadPrincipal } = await import('../permissions.ts');

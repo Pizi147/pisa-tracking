@@ -209,41 +209,41 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Công việc · Giao việc', vai: ['QL', 'QT'], url: '/classes?gon=1' },
 
   // ---------------------------------------------------------------- Học viên & Lớp
-  { trang: 'Học viên & Lớp', vai: MOI_VAI, url: '/classes' },
-  { trang: 'Học viên & Lớp', vai: ['QL', 'QT'], url: '/classes?branchId={cn}' },
-  { trang: 'Học viên & Lớp', vai: MOI_VAI, url: '/hoc-vien-lop' },
-  { trang: 'Học viên & Lớp', vai: ['QL', 'QT'], url: '/hoc-vien-lop?phamVi=chi-nhanh&branchId={cn}' },
-  { trang: 'Học viên & Lớp · Bộ lọc thêm', vai: ['QL'], url: '/hoc-vien-lop?phamVi=chi-nhanh&branchId={cn}&them=1' },   // OV-15h2: nhãn Case / PA · kết quả · tuần
+  { trang: 'Danh sách học sinh', vai: MOI_VAI, url: '/classes' },
+  { trang: 'Danh sách học sinh', vai: ['QL', 'QT'], url: '/classes?branchId={cn}' },
+  { trang: 'Danh sách học sinh', vai: MOI_VAI, url: '/hoc-vien-lop' },
+  { trang: 'Danh sách học sinh', vai: ['QL', 'QT'], url: '/hoc-vien-lop?phamVi=chi-nhanh&branchId={cn}' },
+  { trang: 'Danh sách học sinh · Bộ lọc thêm', vai: ['QL'], url: '/hoc-vien-lop?phamVi=chi-nhanh&branchId={cn}&them=1' },   // OV-15h2: nhãn Case / PA · kết quả · tuần
   /* OV-10b: Học viên & Lớp của TVV / CX (mỗi em một dòng, chip = chipHocVien) — TVV "HV của tôi" / Cả chi nhánh, CX mọi / một chi nhánh. */
-  { trang: 'Học viên & Lớp TVV / CX', vai: ['TVV', 'CX'], url: '/hoc-vien-lop/theo-vai' },
-  { trang: 'Học viên & Lớp TVV', vai: ['TVV'], url: '/hoc-vien-lop/theo-vai?phamVi=chi-nhanh' },
-  { trang: 'Học viên & Lớp CX', vai: ['CX'], url: '/hoc-vien-lop/theo-vai?branchId={cn}' },
-  { trang: 'Học viên & Lớp Admin', vai: ['ADMIN'], url: '/hoc-vien-lop' },
+  { trang: 'Danh sách học sinh TVV / CX', vai: ['TVV', 'CX'], url: '/hoc-vien-lop/theo-vai' },
+  { trang: 'Danh sách học sinh TVV', vai: ['TVV'], url: '/hoc-vien-lop/theo-vai?phamVi=chi-nhanh' },
+  { trang: 'Danh sách học sinh CX', vai: ['CX'], url: '/hoc-vien-lop/theo-vai?branchId={cn}' },
+  { trang: 'Danh sách học sinh Admin', vai: ['ADMIN'], url: '/hoc-vien-lop' },
   /* HV-LOC-TVV (chủ SP 28/11): ô "TVV ▾" — máy chủ lọc (Chưa có TVV · TVV bỏ "Tôi" xem Tất cả · theo vai cùng lọc). */
-  { trang: 'Học viên & Lớp · ô TVV', vai: ['QL', 'TVV'], url: '/hoc-vien-lop?tvv=-' },
-  { trang: 'Học viên & Lớp · ô TVV', vai: ['TVV'], url: '/hoc-vien-lop?tvv=tat-ca' },
-  { trang: 'Học viên & Lớp · ô TVV', vai: ['TVV', 'CX'], url: '/hoc-vien-lop/theo-vai?theoTrang=1&tvv=-' },
+  { trang: 'Danh sách học sinh · ô TVV', vai: ['QL', 'TVV'], url: '/hoc-vien-lop?tvv=-' },
+  { trang: 'Danh sách học sinh · ô TVV', vai: ['TVV'], url: '/hoc-vien-lop?tvv=tat-ca' },
+  { trang: 'Danh sách học sinh · ô TVV', vai: ['TVV', 'CX'], url: '/hoc-vien-lop/theo-vai?theoTrang=1&tvv=-' },
   /* OV-12f: góc Đang SOS (tuần mặc định · Toàn bộ 8 tuần) + panel một em; Admin không có góc này (403). */
-  { trang: 'Học viên & Lớp · Đang SOS', vai: [...MOI_VAI, 'TVV', 'CX'], url: '/hoc-vien-lop?goc=sos' },
-  { trang: 'Học viên & Lớp · Đang SOS', vai: ['QL', 'QT', 'CX'], url: '/hoc-vien-lop?goc=sos&tuan=tat-ca' },
-  { trang: 'Học viên & Lớp · Đang SOS', vai: ['ADMIN'], url: '/hoc-vien-lop?goc=sos', maChuDich: { ADMIN: 403 } },
+  { trang: 'Danh sách học sinh · Đang SOS', vai: [...MOI_VAI, 'TVV', 'CX'], url: '/hoc-vien-lop?goc=sos' },
+  { trang: 'Danh sách học sinh · Đang SOS', vai: ['QL', 'QT', 'CX'], url: '/hoc-vien-lop?goc=sos&tuan=tat-ca' },
+  { trang: 'Danh sách học sinh · Đang SOS', vai: ['ADMIN'], url: '/hoc-vien-lop?goc=sos', maChuDich: { ADMIN: 403 } },
   /* TURSO-1211: trang Học viên & Lớp mở = danh sách + Đang SOS CÙNG request (`kem=sos`); Admin: `sos: null`. */
-  { trang: 'Học viên & Lớp', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/hoc-vien-lop?kem=sos' },
+  { trang: 'Danh sách học sinh', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/hoc-vien-lop?kem=sos' },
   /* TD-QUET (17/11): trang mở = danh sách + SỐ tab Đang SOS (`kem=sos-dem`); bảng SOS `goc=sos` chỉ khi mở tab. */
-  { trang: 'Học viên & Lớp', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/hoc-vien-lop?kem=sos-dem' },
-  { trang: 'Học viên & Lớp · panel một HV', vai: MOI_VAI, url: '/hoc-vien-lop/em/{hv}' },
+  { trang: 'Danh sách học sinh', vai: [...MOI_VAI, 'TVV', 'CX', 'ADMIN'], url: '/hoc-vien-lop?kem=sos-dem' },
+  { trang: 'Danh sách học sinh · panel một HV', vai: MOI_VAI, url: '/hoc-vien-lop/em/{hv}' },
   { trang: 'Hồ sơ HV CX / Admin', vai: ['CX', 'ADMIN'], url: '/students/{hv}' },
-  { trang: 'Học viên & Lớp', vai: MOI_VAI, url: '/hoc-vien-lop/luu-tru' },
+  { trang: 'Danh sách học sinh', vai: MOI_VAI, url: '/hoc-vien-lop/luu-tru' },
   /* OV-15f: góc Lịch thi — em có tháng dự kiến thi chọn + em chưa có dự kiến (lọc tháng ngay trong SQL), kết luận ở cột `learning_cycles.lich_thi_*`. */
-  { trang: 'Học viên & Lớp · Lịch thi', vai: ['QL', 'QT', 'GVCN', 'GVBM', 'TVV', 'CX'], url: '/hoc-vien-lop/lich-thi?thang=2026-10,2026-11' },
+  { trang: 'Danh sách học sinh · Lịch thi', vai: ['QL', 'QT', 'GVCN', 'GVBM', 'TVV', 'CX'], url: '/hoc-vien-lop/lich-thi?thang=2026-10,2026-11' },
   /* PC-GV-A: góc Phân công GV — cả chi nhánh MỘT GET (số câu cố định, không theo số lớp); GV / TVV 403. */
-  { trang: 'Học viên & Lớp · Phân công GV', vai: ['QL', 'QT', 'CX', 'GVCN', 'GVBM', 'TVV'], url: '/hoc-vien-lop/phan-cong?branchId={cn}', maChuDich: { GVCN: 403, GVBM: 403, TVV: 403 } },
+  { trang: 'Danh sách học sinh · Phân công GV', vai: ['QL', 'QT', 'CX', 'GVCN', 'GVBM', 'TVV'], url: '/hoc-vien-lop/phan-cong?branchId={cn}', maChuDich: { GVCN: 403, GVBM: 403, TVV: 403 } },
   /* PR-B: phiếu bàn giao khi đổi GV (MB FT 101, đã xác nhận, chưa chụp — đường tự điền sống, nặng nhất) — số câu không theo số em. */
   { trang: 'Bàn giao đổi GV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/ban-giao-gv/{bgGv}' },
   /* BAN-GIAO-NHAN (05/11): một phiếu chuyển lớp đã xác nhận, đọc theo lệnh — panel tại hồ sơ HV (dải Đã chuyển, thẻ chương, chuông của GV lớp mới). */
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT'], url: '/lenh-chuyen/{lenhBg}/ban-giao' },
-  { trang: 'Học viên & Lớp', vai: MOI_VAI, url: '/hoc-vien-lop/ids' },   // PR-TD2-b: Trước/Sau của hồ sơ lớp
-  { trang: 'Học viên & Lớp', vai: MOI_VAI, url: '/hoc-vien-lop/luu-tru?branchId={cn}' },
+  { trang: 'Danh sách học sinh', vai: MOI_VAI, url: '/hoc-vien-lop/ids' },   // PR-TD2-b: Trước/Sau của hồ sơ lớp
+  { trang: 'Danh sách học sinh', vai: MOI_VAI, url: '/hoc-vien-lop/luu-tru?branchId={cn}' },
   /* GD-16: Lưu trữ — số tab Đã xoá khi mở trang (một câu, chỉ mục học viên) · danh sách Đã xoá khi bấm tab. */
   { trang: 'Lưu trữ', vai: MOI_VAI, url: '/thung-rac/dem?loai=hoc_vien,viec&branchId=1' },
   { trang: 'Lưu trữ · Đã xoá', vai: MOI_VAI, url: '/thung-rac?loai=hoc_vien,viec' },
@@ -554,7 +554,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Hồ sơ HV', vai: MOI_VAI, url: '/students/{hv}/phoi-hop-sos' },
   { trang: 'Hồ sơ HV', vai: MOI_VAI, url: '/students/{hv}/s-expert' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'GVCN'], url: '/cycles/{loTrinhHv}/suggested-mocks' },
-  { trang: 'Học viên & Lớp · Lịch thi', vai: ['QL', 'GVCN'], url: '/hoc-vien-lop/lich-thi/{loTrinhHv}/lich-su' },
+  { trang: 'Danh sách học sinh · Lịch thi', vai: ['QL', 'GVCN'], url: '/hoc-vien-lop/lich-thi/{loTrinhHv}/lich-su' },
   { trang: 'Hồ sơ lớp FT · Báo cáo PH', vai: ['QL', 'QT'], url: '/bao-cao-ph/lop?branchId={cn}' },
   { trang: 'Hồ sơ lớp FT', vai: ['QL', 'QT'], url: '/classes/{lopFT}/teachers' },
   { trang: 'Tổng quan V5 · panel', vai: ['ADMIN'], url: '/tong-quan/gv-tre' },

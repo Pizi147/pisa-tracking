@@ -81,7 +81,7 @@ export function buocMoi(chong: BuocVe[], o: { tu: BuocVe | null; den: string; ki
 
 /** Mở thẳng bằng link / tải lại trang: về trang cha như trước PR này. */
 export function trangCha(loai: LoaiHoSo, o: { studentId?: number | null; tenHv?: string | null; nav?: { phanTichGv?: boolean; admin?: boolean; overview?: boolean; work?: boolean } | null } = {}): TenTrang & { url: string } {
-  const hvLop = { url: '/hoc-vien', ten: t('Học viên & Lớp') };
+  const hvLop = { url: '/hoc-vien', ten: t('Danh sách học sinh') };
   switch (loai) {
     case 'mt': case 'luot': case 'case':
       return o.studentId ? { url: `/hoc-vien/${o.studentId}`, ten: o.tenHv ? t('Hồ sơ {ten}', { ten: o.tenHv }) : TEN_HO_SO['hoc-vien'] } : hvLop;
@@ -125,7 +125,7 @@ export function tenNguon(url: string): TenTrang {
   }
   const test = /^\/test(?:\/([^/]+))?$/.exec(p);
   if (test) return { ten: TEN_TAB_TEST[test[1] ?? ''] ?? t('Test') };
-  if (p === '/hoc-vien') return { ten: t('Học viên & Lớp'), chiTiet: q.get('q') ? `“${q.get('q')}”` : undefined };
+  if (p === '/hoc-vien') return { ten: t('Danh sách học sinh'), chiTiet: q.get('q') ? `“${q.get('q')}”` : undefined };
   if (p === '/hoc-vien/luu-tru') return { ten: t('Lưu trữ') };
   if (p === '/quan-tri') return { ten: t('Quản trị') };
   if (p === '/ho-so-ca-nhan') return { ten: t('Hồ sơ cá nhân') };

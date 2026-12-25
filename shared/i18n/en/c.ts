@@ -442,7 +442,7 @@ export const EN_C = {
   'Chọn nhiều học viên': 'Select students',
   'Ở lớp này · học viên của tôi': 'In this class · my students',
   'Case mới': 'New case',
-  'Xem từng HV ở Học viên & Lớp': 'See each in Students & Classes',
+  'Xem từng HV ở Danh sách học sinh': 'See each in Student list',
   'Lớp này chưa có học viên nào của bạn.': 'None of your students are in this class.',
   'Không có học viên nào đang có Case mở': 'No students with open cases',
   '{n} Case chờ Head duyệt': (b) => `${soNhieu(b.n, 'case', 'cases')} awaiting Head`,

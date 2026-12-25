@@ -218,7 +218,7 @@ export async function runPrOv11eTests(t: YThucTestKit) {
   }));
 
   check('OV11e-7 · HL-6: hồ sơ lớp → Điểm theo lớp thêm bước hồ sơ lớp; đổi lượt giữ; về hồ sơ lớp cắt đúng bước', () => {
-    const ds = { url: '/hoc-vien?view=lop', ten: 'Học viên & Lớp', cuon: 0 };
+    const ds = { url: '/hoc-vien?view=lop', ten: 'Danh sách học sinh', cuon: 0 };
     const lop = { url: '/hoc-vien/lop/3', ten: 'Hồ sơ lớp', cuon: 120 };
     const vao = d.buocMoi([ds], { tu: lop, den: '/test/diem-lop?lop=3', kieu: 'PUSH' });
     assert(vao.chong.length === 2 && vao.chong[1].url === lop.url, JSON.stringify(vao));

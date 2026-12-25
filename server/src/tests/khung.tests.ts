@@ -117,7 +117,7 @@ export async function runKhungTests(t: YThucTestKit) {
     assert(keys({ ...GV, overview: false }) === 'cong-viec,hoc-vien,test', `GV không Tổng quan: ${keys({ ...GV, overview: false })}`);
     assert(keys(nav({ overview: true, students: true })) === 'tong-quan,hoc-vien', 'Không có Test/Công việc thì không hiện');
     const labels = d.KHU_VUC.map((k) => `${k.label}|${k.labelNgan}`).join(',');
-    assert(labels === 'Tổng quan|Tổng quan,Học viên & Lớp|Học viên,Test|Test,Công việc|Công việc,Phân tích|Phân tích,Tutor|Tutor', `Chữ: ${labels}`);
+    assert(labels === 'Tổng quan|Tổng quan,Danh sách học sinh|Học viên,Test|Test,Công việc|Công việc,Phân tích|Phân tích,Tutor|Tutor', `Chữ: ${labels}`);
   });
 
   check('PR-O · Khu vực của một đường dẫn (tô sáng đúng mục trên thanh)', () => {
