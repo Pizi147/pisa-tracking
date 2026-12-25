@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { nhanCanSua, type LoiTruong } from '@shared/domain/index.ts';
 
-/** Một ô cần sửa ở chân form: `oId` để nút "n ô cần sửa ↑" nhảy tới ô đó. Chuỗi trơn (form cũ) vẫn nhận. */
-export type MucThieu = { nhan: string; lyDo?: string; oId?: string };
+/** Một ô cần sửa ở chân form: `oId` để nút "n ô cần sửa ↑" nhảy tới ô đó. Chuỗi trơn (form cũ) vẫn nhận. `noiRo`: câu nói thẳng thiếu gì, hiện ngay ở chân. */
+export type MucThieu = { nhan: string; lyDo?: string; oId?: string; noiRo?: string };
 
 /**
  * D11: lỗi dưới ô (`Truong`, `Field`) nối vào ô bằng `aria-describedby` — trình đọc màn hình đọc lý do khi vào ô. Một chỗ cho mọi nơi
@@ -75,6 +75,7 @@ export function DongCanSua({ muc }: { muc: (string | MucThieu)[] }) {
   if (chan) {
     return <div className="px-4 pt-2 text-right text-xs text-slate-400" role="status">{muc.map((m) => (m as MucThieu).lyDo).join(' · ')}</div>;
   }
+  const noiRo = muc.map((m) => (typeof m === 'string' ? null : m.noiRo)).find(Boolean);
   const toiO = () => {
     const dau = muc.find((m): m is MucThieu => typeof m !== 'string' && !!m.oId);
     const el = (dau && document.getElementById(dau.oId!))
@@ -85,7 +86,7 @@ export function DongCanSua({ muc }: { muc: (string | MucThieu)[] }) {
   return (
     <div ref={ref} className="px-4 pt-2 text-right" role="status">
       <button type="button" onClick={toiO} title={muc.map((m) => (typeof m === 'string' ? m : m.nhan)).join(' · ')}
-        className="appearance-none border-0 bg-transparent p-0 text-xs text-slate-500 hover:text-slate-300">{nhanCanSua(muc.length)}</button>
+        className="appearance-none border-0 bg-transparent p-0 text-xs text-slate-500 hover:text-slate-300">{noiRo && muc.length === 1 ? `${noiRo} ↑` : [nhanCanSua(muc.length), noiRo].filter(Boolean).join(' · ')}</button>
     </div>
   );
 }

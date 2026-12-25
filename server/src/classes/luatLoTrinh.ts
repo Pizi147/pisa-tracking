@@ -10,7 +10,7 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, forbidden, notFound, nowIso } from '../util.ts';
 import { LOI_LENH_HEAD, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
-import { ganChuCaseThieu } from '../cases/owner.ts';
+import { chuCaseTheoKyNang, ganChuCaseThieu } from '../cases/owner.ts';
 import { sauDoiChiNhanhEm } from '../worklist/giaoViec.ts';
 import { nguoiVaoLop } from '../worklist/nguoiNhan.ts';
 import { seGiaoChuyenLop } from './lienPhongBan.ts';
@@ -166,31 +166,11 @@ export function danhSachLopDich(boQuaLopId: number, demHocVien = false) {
 
 // ---------------------------------------------------------------- người nhận Case gợi ý (Q14)
 
-/** Mỗi Case đang mở → người gợi ý nhận ở lớp chuyển đến: GV đúng môn → GVCN lớp chuyển đến → giữ người cũ (null). */
+/** Mỗi Case đang mở → người gợi ý nhận ở lớp chuyển đến: GV đúng môn → GVCN lớp chuyển đến → giữ người cũ (null). Cùng luật tạo Case (`chuCaseTheoKyNang`: còn vai ở chi nhánh lớp, Writing chung N208). */
 export function nguoiNhanGoiY(caseRows: readonly { id: number; category: string | null }[], toClassId: number): Map<number, { id: number; ten: string } | null> {
-  const out = new Map<number, { id: number; ten: string } | null>();
-  if (!caseRows.length) return out;
-  const conn = db();
-  const bySkill = new Map<string, { id: number; ten: string }>();
-  for (const r of conn
-    .prepare(
-      `SELECT ta.skill, u.id, u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
-        WHERE ta.class_id = ? AND ta.status = 'active' AND ta.skill IS NOT NULL`,
-    )
-    .all(toClassId) as any[]) {
-    bySkill.set(r.skill, { id: r.id, ten: r.full_name });
-  }
-  const gvcnRow = conn
-    .prepare(
-      `SELECT u.id, u.full_name FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id
-        WHERE ta.class_id = ? AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1`,
-    )
-    .get(toClassId) as any;
-  const gvcn = gvcnRow ? { id: gvcnRow.id, ten: gvcnRow.full_name } : null;
-  for (const c of caseRows) {
-    out.set(c.id, (c.category ? bySkill.get(c.category) : null) ?? gvcn ?? null);
-  }
-  return out;
+  if (!caseRows.length) return new Map();
+  const chu = chuCaseTheoKyNang(toClassId, caseRows.map((c) => c.category ?? ''));
+  return new Map(caseRows.map((c) => [c.id, chu[c.category ?? ''] as { id: number; ten: string } | null]));
 }
 
 // ---------------------------------------------------------------- thông báo nơi nhận (Q21)

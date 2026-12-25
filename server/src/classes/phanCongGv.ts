@@ -19,7 +19,7 @@ import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
 import { classProgressMany } from './schedule.ts';
 import { GVCN_LOP, baoNhanLop, caseThieuSeVe, tenCacO, tieuDeNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type NhanViec, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
-import { CHUONG_NHAN_CU_SQL, LOAI_CHO_SQL, caseMatNguoiNhan, goChuongNhanCu, kyCuoiXong } from '../cases/hanChuyenLop.ts';
+import { CHUONG_NHAN_CU_SQL, LOAI_CHO_SQL, kyCuoiXong, traVeGiu } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
@@ -459,16 +459,6 @@ function giuCaLo(g: GhiDao, gom: GomGiu, boi: number, luc: string): void {
 
 /** Ô vừa để trống (người cũ → không ai) của một lớp. */
 const capTrong = (classId: number, doi: readonly DoiO[]) => doi.filter((d) => d.nguoiCu !== null && d.nguoiMoi === null).map((d) => ({ classId, userId: d.nguoiCu! }));
-/** Đợt 32f (N465): gỡ GV / Hoàn tác xếp GV mà lớp không còn ai nhận → Case đang chờ người đó về lại "giữ ở GV cũ" (mốc, khoá chống trùng không đổi), gỡ chuông chưa đọc. */
-function traVeGiu(cap: readonly { classId: number; userId: number }[], g?: GhiDao): void {
-  const ids = caseMatNguoiNhan(cap);
-  if (!ids.length) return;
-  const j = JSON.stringify(ids), dk = `loai IN ('cho_chuyen', 'cho_nhan') AND viec_id IN (SELECT value FROM json_each(?))`;
-  g?.sua('viec_han_lan', dk, j);
-  db().prepare(`UPDATE viec_han_lan SET loai = 'cho_chuyen', nguoi_moi = NULL, han_moi = ngay WHERE ${dk}`).run(j);
-  g?.xoa('notifications', `read_at IS NULL AND ${CHUONG_NHAN_CU_SQL}`, j);
-  goChuongNhanCu(ids);
-}
 
 const rowidCuoi = (bang: string) => (db().prepare(`SELECT COALESCE(MAX(rowid), 0) AS m FROM ${bang}`).get() as { m: number }).m;
 const docChoTheoDoi = (bang: readonly string[]) => bang.map((b) => () => rowidCuoi(b));
