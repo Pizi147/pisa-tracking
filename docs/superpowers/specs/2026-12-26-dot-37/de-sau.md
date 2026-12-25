@@ -8,9 +8,11 @@
 
 **Chờ Đợt 35 vào main:** chuông Khẩn của Case đã xoá bấm ra "Không tìm thấy việc" · tab Cuối khoá của TVV có ô tích mà không có nút.
 
-**Chờ Đợt 36 vào main:** chữ "vào , W4 SEP" · chữ Bước tiếp bị cắt · sang Lưu trữ mất lọc lớp, tìm "MT0".
+**Chờ Đợt 36 vào main:** ba ý, nay ở **Đợt 46**, `../2026-12-26-dot-46/ke-hoach.md`.
 
 **Chưa kiểm được bằng đọc mã, soi khi bấm thử cuối:** Dán Excel năm 2 số · Hoàn tác đổi người Vận hành giữ tin đã đọc · link cũ "Không tìm thấy việc" · Quá hạn xem lại lớp · Admin mở link việc chính · tìm tên HV ở dòng Chuyển lớp của BPXL · mô tả vi phạm máy tự ghi · tự bỏ theo dõi rồi Hoàn tác báo 400 · Hoàn tác "Bỏ vắng" môn đã huỷ · `followups/hoan-tac` khoảng 60 câu · Báo cáo họp đã nộp không về nháp.
 - Quay lại học về lớp cũ mà quyết định **Bảo lưu / Dừng học** đã tới tuần: chưa có bản ghi đảo như quyết định chuyển lớp (37a ý 2). Mới đọc mã, chưa dựng ca; làm cùng đợt sau có đụng `students/trangThaiHv.ts`.
 
 **Đợt 45 (26/12) đã dựng lại 14 ý "chưa kiểm được" và "chờ Đợt 35":** 10 ý sai thật đã sửa, 4 ý đúng (Hoàn tác đổi người Vận hành, Quá hạn xem lại lớp cũ, BPXL tìm tên HV, sửa báo cáo họp). Bốn câu còn lại chờ chủ SP: HV quay lại học mà quyết định Bảo lưu / Dừng học đã tới tuần thì có bỏ quyết định đó không · người chỉ theo dõi việc Vận hành có tự bỏ được không (N58 nói được, mã chặn) · tin "Bạn thôi {lớp}" sau 30 ngày bấm ra 403 · tin nhập điểm cũ của lớp đã kết thúc còn 1 HV trống không mở được.
+
+**Thêm từ 35c và 36c (26/12), chờ chủ SP:** HV quay lại học thì hạn Thêm PA của Case chưa có PA có tính lại không (khuyên có) · chi nhánh chưa có TVV nào để gán thì Head vẫn ghi được Kết quả báo PH, để việc không kẹt (36c đã làm vậy, khuyên giữ).

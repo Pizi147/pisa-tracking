@@ -55,6 +55,11 @@ Bấm một lượt khi N434 và Bố cục B đã vào main (hoặc chủ SP b�
 | Head | Đổi người đang dạy: vẫn Nháp, hộp hỏi ngày; hai người cùng sửa một lớp; mất mạng lúc lưu một ô rồi Thử lại | 36b#3, #7, #8 |
 | TVV, Head | Học tiếp kèm đổi lớp, mở lại từ hồ sơ lớp › ⋯ › Kết quả thi thật, từ hồ sơ HV › Tổng kết và từ Công việc: Hoàn tác; quá 15 phút thì hết nút. **Nút ở chân panel Sau thi chưa chụp được ảnh** | 36b#5, #9 |
 | BPXL | Dời MT1 không tích, MT2, MT3 đứng yên; dời tới tuần đã có MT2 thì chặn, tích ô thì lưu được, Hoàn tác trả đủ | 36b#6 |
+| Admin, Head | Lớp thường: thêm HV có Số lượng MT (gõ, dán Excel), sửa, xoá trống; chuyển lên FT, chốt cả lớp ở Cuối khoá thì đủ số lượt MT; Hoàn tác | 36a#1–3 |
+| Head | Việc "Xếp lịch MT": mở từng HV trong dòng nhiều HV, Áp lịch, Hoàn tác; giảm Số lượng MT thì việc hết; so với "Chưa đủ MT" ở Kế hoạch Test; vai khác không thấy | 36a#4–7 |
+| Head, TVV | Việc "Gán TVV": chọn, mất mạng rồi Thử lại, Hoàn tác khi đang gõ Bình luận; nhóm Chuyển lớp có HV có và chưa có TVV; từ Cần chú ý của hồ sơ HV | 36c#1–5, #9 |
+| TVV khác, Lead TVV, GVCN | HV chưa có TVV: làm thay ghi được, Lead ghi được và gán được, GVCN chỉ xem | 36c#6–8 |
+| Mọi vai | Công việc: tìm và lọc một lớp, làm xong việc cuối, xoá lọc | 36c#10 |
 | Head | HV Tạm dừng có Case › Quay lại học sang lớp khác › Hoàn tác: Case lại vào Thùng rác, hết việc Quay lại học; làm lại với HV Kết thúc học sang chi nhánh khác | 37a |
 | Head | Quay lại sang lớp khác, bình luận vào việc Quay lại học rồi Hoàn tác: báo lý do, bình luận còn; Chuyển lớp ngay cũng vậy (bình luận vào việc Báo PH vừa sinh) | 37a |
 | Head | HV Tạm dừng có quyết định chuyển lớp đã tới tuần › Quay lại học về lớp cũ › Hoàn tác: về Tạm dừng, quyết định lại chờ | 37a |
@@ -123,5 +128,5 @@ Bấm một lượt khi N434 và Bố cục B đã vào main (hoặc chủ SP b�
 - bố cục: `2026-12-24-chinh-bo-cuc/ban-giao-bo-cuc-a.md`, `ban-giao-bo-cuc-b.md`
 - N426: `2026-12-24-sos-so-truoc/ban-giao-sos-so-truoc.md` · hạng mục: `2026-12-24-hang-muc/ban-giao-hang-muc.md` · hạn BPXL: `2026-12-24-han-bpxl/ban-giao-han-bpxl.md`
 - N434: `2026-12-24-chon-buoc-sos/ban-giao-chon-buoc-sos.md`
-- 35b: `2026-12-25-dot-35/ban-giao-35b.md` · 35a, 35d: `ban-giao-35{a,d}.md` cùng thư mục · 36b: `2026-12-25-dot-36/ban-giao-36b.md` · 37a, 37b, 37d: `2026-12-26-dot-37/ban-giao-37{a,b,d}.md` · 38: `2026-12-26-dot-38/ban-giao.md` · 35c: `2026-12-25-dot-35/ban-giao-35c.md` (**seed lại demo trước khi bấm thử**)
+- 35b: `2026-12-25-dot-35/ban-giao-35b.md` · 35a, 35d: `ban-giao-35{a,d}.md` cùng thư mục · 36a, 36b, 36c: `2026-12-25-dot-36/ban-giao-36{a,b,c}.md` · 37a, 37b, 37d: `2026-12-26-dot-37/ban-giao-37{a,b,d}.md` · 38: `2026-12-26-dot-38/ban-giao.md` · 35c: `2026-12-25-dot-35/ban-giao-35c.md` (**seed lại demo trước khi bấm thử**)
 - 16c, 20, 20c: `2026-12-23-khong-lam-chung/`, `2026-12-23-giam-compute/` · 22b, 22c: `2026-12-24-loi-co-san/` · 24a: `2026-12-24-loi-gom-dem/` · n394: `2026-12-24-gio-han/`
