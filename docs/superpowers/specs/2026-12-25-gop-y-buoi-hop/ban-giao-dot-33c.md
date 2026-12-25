@@ -15,11 +15,13 @@ Nhánh `claude/dot-33c-nguoi-theo-doi`. Máy chủ, một nhãn vai, chữ hư�
 ## Số đo trên seed (trước → sau, lượt gọi thứ hai)
 `/my-work`: thêm 0 câu, thêm 8 dòng đọc, số việc không đổi với mọi người. Lần đọc đầu của một tiến trình thêm một câu (bảng phân công GV, sau đó nhớ).
 
-| Đang theo dõi | Câu | Dòng hiện |
+"Dòng trên màn" đếm như tab hiện: việc con đã nằm trong một dòng tuyến thì không đếm lại.
+
+| Đang theo dõi | Câu | Dòng trên màn |
 |---|---|---|
 | Head · GĐCN · GVCN | 20 → 20 · 21 → 21 · 21 → 21 | không đổi |
-| GVBM (9 người có đổi số câu) | 6–20 → 7–20 | 3 người +6, 1 người +1, còn lại không đổi |
-| TVV (6 người) | 5–14 → 8–26 | +0 đến +6 |
+| GVBM (9 người có đổi số câu) | 6–20 → 7–20 | 2 người +1, còn lại không đổi (dòng Trao đổi với PH rời nay nằm trong dòng SOS) |
+| TVV (6 người) | 5–14 → 8–26 | 5 → 10 · 5 → 11 · 0 → 1 · 0 → 1 · hai người vẫn 0 |
 | Admin · BPXL | 11 → 11 · 14 → 15 | không đổi (seed không có Xếp lịch MT đã giao) |
 
 ## [XM]
@@ -34,6 +36,7 @@ Nhánh `claude/dot-33c-nguoi-theo-doi`. Máy chủ, một nhãn vai, chữ hư�
 9. Đổi GV: việc không gắn HV nào nên không có TVV. Chuyển lớp nhiều HV có thể có nhiều TVV; mỗi TVV thấy tên mọi HV trong lượt (vốn xem được HV cả chi nhánh).
 10. Việc "Lần xử lý bị trả lại" thuộc nhóm vi phạm nên TVV cũng theo dõi.
 11. Người theo dõi mới đọc được bình luận trong hệ việc (N220).
+12. Công cụ, không thuộc 33c: trên Linux `npm run check` in thiếu phần cuối của log `chayNhom` (mất dòng tổng số phép); số thật xem ở `dist-server/data/lan-cuoi.json`.
 
 ## PTA thử trên bản chép
 `mig.sqlite` không có ở máy cloud; số đo trên là seed. Đo lại `/my-work/theo-doi` của một TVV nhiều HV và một GVBM nhiều lớp.
