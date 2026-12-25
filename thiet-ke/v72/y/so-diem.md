@@ -15,7 +15,7 @@ Cột Ghép: bản đề xuất ở mốc `ghep-1`, trừ chỗ ghi khác.
 | Lead TVV | – | – | – | – | 8·8·7·7·8 (ghep-2) |
 | GĐCN | – | – | – | – | 7·8·7·7·7 (ghep-3) |
 
-Lỗi còn mở: B hết P0 của Head, tôi bấm lại đúng ở `lop-b-6`. Bốn lỗi của CX và GV bộ môn ở B đã sửa đúng ở `lop-b-5`. A hết P1 của Head: nút ở dòng nay chỉ nhắc một người, Hoàn tác riêng từng lời nhắc, tôi bấm lại đúng (`3bba036eb`); điểm 7,5 của Head là chấm trước bản này. A thêm Case cho nhiều kỹ năng trong một khung, tôi bấm lại đúng (`bd334efb5`); điểm 5 của GVCN là chấm trước bản này. A đã gộp chọn bước và Case / PA vào một khung, tôi bấm lại đúng (`ff6073ebf`); điểm 7 của GVCN là chấm trước bản này. C không còn P1 mà tôi biết. Bản ghép: xem `nhap-vai-de-xuat.md`.
+Lỗi còn mở: B hết P0 của Head, tôi bấm lại đúng ở `lop-b-6`. Bốn lỗi của CX và GV bộ môn ở B đã sửa đúng ở `lop-b-5`. A hết P1 của Head: nút ở dòng nay chỉ nhắc một người, Hoàn tác riêng từng lời nhắc, tôi bấm lại đúng (`3bba036eb`); Head chấm lại 6,5. A thêm Case cho nhiều kỹ năng trong một khung, tôi bấm lại đúng (`bd334efb5`); GVCN chấm lại 8,5. A đã gộp chọn bước và Case / PA vào một khung, tôi bấm lại đúng (`ff6073ebf`); điểm 7 của GVCN là chấm trước bản này. C không còn P1 mà tôi biết. Bản ghép: xem `nhap-vai-de-xuat.md`.
 
 **Xếp hạng khi cùng một người mở cả bốn bản** (đáng tin hơn điểm rời ở trên):
 
@@ -40,6 +40,8 @@ Xếp lại trên `ghep-4`, chỉ A, B và bản ghép, kèm năm điểm:
 | Head (ghep-5) | Ghép 7·9·7·7·8 | A 9·7·9·8·7 | B 6·3·7·8·5 |
 | Head (`1d37a8cc1`) | Ghép 8·9·8·8·6 | A 8·8·8·7·7 | B 6·5·7·8·7 |
 | GVCN (ghep-8) | B 8·9·8·9·8 | Ghép 9·4·7·7·7 | A 8·4·7·6·5, chưa xong bài |
+| GVCN (`fa46add2f`) | A 9·9·8·9·8 | B 7·9·8·8·8 | Ghép 8·5·7·8·8 |
+| Head (`fa46add2f`) | B 9·9·7·9·6 | Ghép 6·9·7·7·7 | A 7·9·8·7·6 |
 
 ## Học viên & Lớp, theo vai
 | Vai | A | B | C | Ghép | Chọn |
@@ -105,7 +107,7 @@ Hiện nay: đếm từ mã, đường ngắn nhất, cách đếm ghi ở `nhap
 Luồng 14 dài hơn hiện nay ở A và C: từ bảng phải mở dòng HV rồi mới sang Hồ sơ HV.
 
 ## Đang thấy
-1. **Hồ sơ Lớp:** ba bản gần nhau (cộng năm vai, lần mới nhất: Ghép 36,5, A 35,5, B 34; các vai chấm ở mốc khác nhau). Ghép nhất với Head, TVV; A nhất với GV bộ môn, CX; B nhất với GVCN.
+1. **Hồ sơ Lớp:** nghiêng về A (cộng năm vai, lần mới nhất: A 38, Ghép 36, B 35; các vai chấm ở mốc khác nhau). A nhất với GVCN, GV bộ môn, CX; B nhất với Head; Ghép nhất với TVV.
 2. **HV & Lớp:** nghiêng về C. TVV xếp C nhất; Head, Lead TVV chọn C hơn Ghép ở việc nhắc người, hai lần liền, kể cả khi Ghép đã có mục Theo người.
 3. **"Tin số liệu" thấp nhất ở hầu hết bản.** Số "gấp" lệch giữa hai trang nền đã sửa. Còn lại: tỷ lệ đạt chỉ tính HV đủ điểm mà không nói rõ.
 
