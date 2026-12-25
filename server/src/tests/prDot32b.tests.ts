@@ -20,6 +20,8 @@ export async function runPrDot32bTests(t: YThucTestKit) {
   const { moViecTheoKhoa }: any = await import('../worklist/moViec.ts');
   const { migratePrDot32b } = await import('../migrate/prDot32b.ts');
   const { demoToday }: any = await import('../demoConfig.ts');
+  const { soCauSql, chayTrongRequest } = await import('../platform/nguCanhRequest.ts');
+  const { TRAN_GHI_LO }: any = await import('./tocDoDuong.ts');
 
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -150,6 +152,7 @@ export async function runPrDot32bTests(t: YThucTestKit) {
     assert(viet(C, k1, h1) === 200 && viet(C, k1, h2) === 403 && viet(A, k1, h1) === 403 && viet(A, k1, h2) === 200, 'quyền từng ô');
     xoaNho(); const ph = bc.phanBaoCaoPh(loadPrincipal(A), cid, dot, k1);
     assert(ph.em.find((e: any) => e.id === h1).viet === false && ph.em.find((e: any) => e.id === h1).nguoi.id === C && ph.em.find((e: any) => e.id === h2).viet === true, 'panel viết: từng HV');
+    xoaNho(); assert(bc.phanBaoCaoPh(loadPrincipal(QL), cid, dot, k1).em.every((e: any) => e.viet === true), 'Head / QT viết thay được ô của mọi HV, kể cả HV đã giao riêng');
     khopSo([A, C]);
     doi(QL, k1, null, D, null);
     assert(oNguoi().get(`${k1}|${h1}`) === String(C) && oNguoi().get(`${k1}|${h2}`) === String(D), 'đổi cột: HV đổi riêng giữ người riêng');
@@ -260,5 +263,21 @@ export async function runPrDot32bTests(t: YThucTestKit) {
     const tenA = mot('SELECT full_name AS t FROM users WHERE id = ?', A).t;
     assert(tin(A).at(-1).title === `Việc mới · ${viec}` && !tin(A).at(-1).doc && tin(C).at(-1).title.startsWith('Việc chuyển sang ') && tin(C).at(-1).title.includes(tenA), JSON.stringify([tin(A).at(-1), tin(C).at(-1)]));
     const n = tin(QL).length; doi(QL, k1, null, QL, null); assert(tin(QL).length === n, 'người bấm tự nhận: không tin');
+  }));
+
+  check('D32b-13 · Web: ô của mình xét theo TỪNG HV — HV đã giao người khác viết riêng không tính; quản lý viết được thì mọi ô', () => {
+    const A = { id: 1, ten: 'A' }, B = { id: 2, ten: 'B' }, cot = { khoa: 'writing1', nguoi: [A], duocGiao: false };
+    const thuong = { nguoi: {} }, rieng = { nguoi: { writing1: B } }, khac = { nguoi: { listening: B } };
+    assert(dm.nguoiCuaO(cot, thuong)[0] === A && dm.nguoiCuaO(cot, rieng)[0] === B && dm.nguoiCuaO(cot, khac)[0] === A, 'người của ô');
+    assert(dm.oMinhViet(cot, thuong, 1) && !dm.oMinhViet(cot, rieng, 1) && dm.oMinhViet(cot, rieng, 2) && !dm.oMinhViet(cot, thuong, 2) && !dm.oMinhViet(cot, thuong, null), 'ô của mình');
+    assert(dm.oMinhViet({ ...cot, duocGiao: true }, rieng, 9), 'quản lý viết hộ');
+  });
+  check('D32b-14 · Tốc độ: mở hộp chọn, đổi cả cột, đổi riêng một HV, Hoàn tác ≤ trần câu SQL', () => thu(() => {
+    const C = taiKhoan('do').userId as number, p = loadPrincipal(QL);
+    const dem = (tran: number, ten: string, fn: () => any, ghi = true) => { xoaNho(); let n = 0; const r = chayTrongRequest(ghi ? 'POST' : 'GET', () => { const c0 = soCauSql(), x = fn(); n = soCauSql() - c0; return x; }); console.log(`    đo ${ten}: ${n} câu`); assert(n <= tran, `${ten}: ${n} câu > ${tran}`); return r; };
+    dem(TRAN_GHI_LO.chonNguoiVietBc, 'mở hộp chọn', () => nv.chonNguoiViet(p, cid, dot, k1, null), false);
+    const r = dem(TRAN_GHI_LO.doiNguoiVietBc, 'đổi cả cột', () => nv.doiNguoiViet(p, cid, { dot, phan: k1, userId: C, nguoiCu: null }));
+    dem(TRAN_GHI_LO.doiNguoiVietBc, 'đổi riêng một HV', () => nv.doiNguoiViet(p, cid, { dot, phan: k1, studentId: hvCua(k1)[0], userId: A, nguoiCu: null }));
+    dem(TRAN_GHI_LO.doiNguoiVietBc, 'Hoàn tác', () => nv.doiNguoiViet(p, cid, { dot, hoanTac: r.luot }));
   }));
 }

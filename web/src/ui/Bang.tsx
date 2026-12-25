@@ -29,10 +29,10 @@ const VienNhom = createContext<ReadonlyMap<string, 'dau' | 'cuoi' | 'ca'>>(new M
  * MỘT BẢNG CHO CẢ HỆ (BANG-0, 04 mục 6). `<table>` chỉ được viết ở đây (phép kiểm BANG-3). Kiểu cột (`shared/domain/bang.ts`) quyết định
  * căn + rộng px, gắn CÙNG `data-kieu` lên `th` và `td` → CSS `.bang [data-kieu]` căn cả hai, tiêu đề và ô không thể lệch.
  * Hàng 44 px (một dòng) / 64 px (ô nào có dòng phụ `data-phu-odiem` — `phuCua` hoặc `ODiem`), mọi ô thẳng TÂM dọc (NH9 24/11, thay "chung đường cơ sở"). Công cụ (lọc, Xuất…) ở NGOÀI khung, trên viền bảng.
- * Tiêu đề chỉ nhận chữ (`nhan`, `phu`) — cấm ô nhập / nút trong `th`; NGOẠI LỆ duy nhất: nút xếp cột (`xep`, N123). < 640 px: thẻ từ cùng định nghĩa cột.
+ * Tiêu đề chỉ nhận chữ (`nhan`, `phu`) — cấm ô nhập / nút trong `th`; NGOẠI LỆ: nút xếp cột (`xep`, N123), tên người viết Báo cáo PH (`phuDau`, N459). < 640 px: thẻ từ cùng định nghĩa cột.
  * Hàng bấm được (`onHang`) = `.bam` + Enter; đang mở = `.dang-mo`; bảng ≥ 8 cột không bấm = dò hàng `.do-hang`.
  */
-export function Bang<H>({ ten, cot, hang, khoa, oCua = () => null, phuCua, congCu, onHang, dangMo, rong, day, chat, hangRieng, cuoi, the375 = true, dinh, khung = true, deu, lopHang, sauThe, theRieng, theLuoi, xep }: {
+export function Bang<H>({ ten, cot, hang, khoa, oCua = () => null, phuCua, congCu, onHang, dangMo, rong, day, chat, hangRieng, cuoi, the375 = true, dinh, khung = true, deu, lopHang, sauThe, theRieng, theLuoi, xep, phuDau }: {
   /** Tên bảng cho trình đọc màn + công cụ đo `do-bang`. */
   ten: string;
   cot: readonly DinhNghiaCot[];
@@ -75,6 +75,8 @@ export function Bang<H>({ ten, cot, hang, khoa, oCua = () => null, phuCua, congC
   theLuoi?: boolean;
   /** N123: tiêu đề cột trong `xep.duoc` là nút xếp (+ `aria-sort` cột đang xếp). */
   xep?: XepBang;
+  /** Đợt 32b (N459, khung v73): dòng thứ hai của tiêu đề do nơi gọi vẽ, thay `phu` — CHỈ tên người viết Báo cáo PH bấm được ở đầu cột. */
+  phuDau?: (c: DinhNghiaCot) => ReactNode;
 }) {
   const rongCua = (c: DinhNghiaCot) => (deu && c.rong ? c.rong : rongCot(c, cot));
   const dienThoai = useDienThoai();
@@ -174,7 +176,7 @@ export function Bang<H>({ ten, cot, hang, khoa, oCua = () => null, phuCua, congC
                   className={`th ${c.kieu === 'ten' ? 'sticky-col' : ''}`}>
                   {xep?.duoc.includes(c.key)
                     ? <NutXep nhan={c.nhan} phu={c.dv} dang={xep.cot === c.key} chieu={xep.chieu} onClick={() => xep.onXep(c.key)} className={c.kieu === 'ten' ? '-ml-1 justify-items-start text-left' : 'justify-items-center'} />
-                    : <>{c.nhan}{c.dv && <span className="bang-dv"> · {c.dv}</span>}{c.phu && <span className="bang-chu-thich"> {c.phu}</span>}</>}
+                    : <>{c.nhan}{c.dv && <span className="bang-dv"> · {c.dv}</span>}{phuDau?.(c) ?? (c.phu && <span className="bang-chu-thich"> {c.phu}</span>)}</>}
                 </th>
               ))}
             </tr>

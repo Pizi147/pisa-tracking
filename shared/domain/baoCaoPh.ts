@@ -182,6 +182,10 @@ export function phanCuaViecBc<T extends { gv: readonly { id: number }[]; cuaToi:
 
 /** N388 ①: cột người xem tự viết ở tab lớp — phần của mình (`cuaToi`) hoặc của việc đang được giao (`duocGiao`, máy chủ tính). `phanCuaViecBc` vẫn chỉ xét `cuaToi`: việc của mình không gồm phần được giao thêm. */
 export const cotMinhViet = (p: { cuaToi: boolean; duocGiao: boolean }): boolean => p.cuaToi || p.duocGiao;
+/** Đợt 32b: người viết MỘT ô ở trang — riêng HV đó (`em.nguoi`), không có thì người của cột. */
+export const nguoiCuaO = (p: { khoa: string; nguoi: readonly NguoiViet[] }, em: { nguoi: Record<string, NguoiViet> }): readonly NguoiViet[] => (em.nguoi[p.khoa] ? [em.nguoi[p.khoa]] : p.nguoi);
+/** Đợt 32b: ô người `uid` tự viết — hẹp hơn `cotMinhViet` khi cột có HV đổi người riêng. */
+export const oMinhViet = (p: { khoa: string; nguoi: readonly NguoiViet[]; duocGiao: boolean }, em: { nguoi: Record<string, NguoiViet> }, uid: number | null): boolean => p.duocGiao || nguoiCuaO(p, em).some((g) => g.id === uid);
 
 /** Đợt 32b (N459): một dòng `bao_cao_ph_nguoi` của đúng lớp × đợt. `hv` null = cả cột. Nơi đọc đã bỏ người nghỉ việc. */
 export type NguoiViet = { id: number; ten: string };

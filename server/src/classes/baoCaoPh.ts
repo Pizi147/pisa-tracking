@@ -604,7 +604,7 @@ export function phanBaoCaoPh(p: Principal, classId: number, dotMa: string | null
       const r = bg.get(`${d.ma}:${e.id}`);
       const t = truoc && bg.get(`${truoc.ma}:${e.id}`);
       return {
-        id: e.id, ten: e.ten, dob: e.dob, nguoi: rieng.get(e.id) ?? null, viet: vietHet || vietCua.has(e.id), banGhi: r ? docBanGhi(r) : null, du: !!r?.du,
+        id: e.id, ten: e.ten, dob: e.dob, nguoi: rieng.get(e.id) ?? null, viet: q.vietHo || vietHet || vietCua.has(e.id), banGhi: r ? docBanGhi(r) : null, du: !!r?.du,
         mucTruoc: t ? docBanGhi(t).muc : null, goc: goc.get(e.id) ?? null,
         sua: r ? { ten: r.sua_ten ?? null, luc: r.sua_luc } : null,
       };
