@@ -32,11 +32,12 @@ export type DuLieuRac = { ban: Ban[]; tep: string[]; goc?: Goc[]; phu?: Record<s
  * PR-03 (PTA rà #2982): số lớn nhất của mã việc `CV-…` — cả việc đang có lẫn việc đã xoá còn khôi phục được (MỘT câu; mục `viec` theo chỉ mục `loai`).
  * Mã mới không lấy lại mã trong Đã xoá: trước đây xoá việc mang số lớn nhất → việc tạo sau nhận lại mã đó (hai việc cùng mã, khôi phục vỡ UNIQUE `code`).
  */
-export const soCvLonNhat = (conn: any): number => (conn.prepare(`SELECT MAX(
+/** `mot`: nơi gọi chỉ hỏi một lần trong giao dịch gộp — `tasks` đổi thì không đọc lại. */
+export const soCvLonNhat = (conn: any, mot = false): number => (conn.prepare(`SELECT MAX(
     COALESCE((SELECT MAX(CAST(substr(code, 4) AS INTEGER)) FROM tasks WHERE code GLOB 'CV-[0-9]*'), 0),
     COALESCE((SELECT MAX(CAST(substr(json_extract(d.value, '$.code'), 4) AS INTEGER)) FROM thung_rac t, json_each(t.du_lieu, '$.ban') b, json_each(b.value, '$.dong') d
       WHERE t.loai = 'viec' AND t.khoi_phuc_luc IS NULL AND t.het_han_luc IS NULL AND json_extract(b.value, '$.bang') = 'tasks'
-        AND json_extract(d.value, '$.code') GLOB 'CV-[0-9]*'), 0)) AS n`).get() as { n: number }).n;
+        AND json_extract(d.value, '$.code') GLOB 'CV-[0-9]*'), 0)) AS n${mot ? ' /* mot */' : ''}`).get() as { n: number }).n;
 
 // ---------------------------------------------------------------- lược đồ (nhớ theo kết nối)
 type Fk = { con: string; cot: string; cha: string; den: string; khi: string };

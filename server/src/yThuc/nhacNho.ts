@@ -114,7 +114,7 @@ const CHUA_VAO_VIEC = `v.rut_luc IS NULL AND NOT EXISTS (SELECT 1 FROM viec_bao_
 /** Các dòng tin vi phạm gửi TVV của những người trong mảng JSON `?` (chỉ mục `dedup_key` theo người). */
 const TIN_CUA = `json_each(?) u JOIN notifications n ON n.user_id = u.value AND n.dedup_key >= '${KHOA_TIN}' AND n.dedup_key < 'vp-tvv;'`;
 /** Người nhận của từng HV: TVV; chưa có TVV → Lead TVV gán chi nhánh (sớm nhất) → Head. ponytail: Lead nhận tin có thể khác Lead được chia việc sau này (chia theo số việc lúc sinh). */
-function nguoiNhanTin(sids: readonly number[]): Map<number, number> {
+export function nguoiNhanTin(sids: readonly number[]): Map<number, number> {
   const ds = db().prepare(`SELECT s.id, ${CHI_NHANH_EM} AS cn, CASE WHEN ${KHONG_TVV_SQL('s')} THEN NULL ELSE s.consultant_user_id END AS tvv,
         CASE WHEN ${KHONG_TVV_SQL('s')} THEN (SELECT ur.user_id FROM user_roles ur JOIN roles rl ON rl.id = ur.role_id JOIN users lu ON lu.id = ur.user_id WHERE rl.key = 'lead_consultant'
           AND ur.status = 'active' AND lu.status = 'active' AND lu.deleted_at IS NULL AND ur.branch_id = ${CHI_NHANH_EM} ORDER BY ur.created_at, ur.id LIMIT 1) END AS lead

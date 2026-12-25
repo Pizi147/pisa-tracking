@@ -82,3 +82,17 @@ Hiện trạng: khoá ghi đè `bc-ph:{GV}:{lớp}:{đợt}` nên đổi một n
 
 Phép kiểm (K19, K22): đổi L không động Chung / W2 · đổi riêng 1 HV không động cột · về mặc định · Hoàn tác từng mức · hai người đổi cùng lúc · số đếm Công việc của từng người = số ô họ giữ · Phân tích GV tính nợ đúng người · Theo dõi Báo cáo PH khớp · quyền viết theo người mới · migrate chạy hai lần không đổi gì thêm · tin: người nhận, người thôi, về mặc định, đổi ba cột liền chỉ một tin, Hoàn tác trước và sau khi đọc, người bấm không nhận, migrate không sinh tin.
 **Tốc độ + compute 32b:** một câu đọc `bao_cao_ph_nguoi` theo lớp + đợt mỗi trang, một câu cho cả `/my-work`, không hỏi từng ô; đo `/my-work` GV và Head trước / sau, trần ở `tocDoDuong.ts`. PTA rà `/code-review high`.
+
+## 32d · GV cũ luôn có tin khi đổi GV của lớp (N464)
+
+Hiện trạng: GV mới luôn có tin (`baoNhanLop` khi áp, `dongBoTinSapNhan` khi hẹn tuần). GV cũ chỉ có tin qua việc Bàn giao (`dongBoTinDoiGv`), nên không có tin khi: bỏ ô tích, đổi thành Chưa có, người vừa nhận trong ngày bị đổi tiếp (B → C).
+
+1. **Ai, ô nào:** mỗi (GV cũ, lớp, tuần hiệu lực) MỘT tin cho các ô người đó thôi giữ theo `doi_phan_cong` trạng thái `cho` hoặc `da_ap`, `nguoi_moi` khác `nguoi_cu`. BỎ ô có cột Bàn giao đang mở mà người viết là chính GV cũ (đã có tin việc). Bỏ người đang thao tác, người đã nghỉ.
+2. **Chữ:** đổi ngay "Bạn thôi {lớp} · {ô}"; hẹn tuần "Sắp thôi {lớp} · {ô} từ {mã tuần}". Dòng phụ: "GV mới: {tên}" (nhiều người thì kèm ô), Chưa có người thì để trống. Tên ô qua `tenCacO`. Nhóm tin `biet`.
+3. **Bấm vào tin:** mở trang GV cũ còn xem được. Còn quyền xem lớp (dạy ô khác, `xem_den`) → Hồ sơ Lớp; không còn → không dẫn vào màn báo lỗi quyền (theo cách tin không đường dẫn sẵn có, không thì `/cong-viec`).
+4. **Theo thay đổi sau đó:** huỷ lịch, đổi mốc, lịch bị thay, Hoàn tác, đổi về trong ngày → tin CHƯA ĐỌC được gỡ hoặc sửa cho khớp; đã đọc thì giữ, như `dongBoTinSapNhan` / `thuTinNhanLop`. Lịch tới hạn được áp: không gửi lại lần hai. Tin không làm Hoàn tác bị chặn.
+5. **Một hàm** cạnh `dongBoTinSapNhan`, gọi SAU `dongBoViecBanGiao` ở lưu, huỷ, đổi mốc, Hoàn tác. Không đổi giao diện, không đổi quyền, không migrate.
+
+Từng vai: GV cũ thấy tin ở chuông; Head, Admin, GVCN đổi người như cũ, không thêm bước; GV mới và BPXL như nay.
+Phép kiểm (K19): bỏ ô tích → có tin; có Bàn giao đủ ô → chỉ tin việc; hai ô, một ô có Bàn giao → tin chỉ ghi ô còn lại; đổi thành Chưa có → có tin; A → B → C trong ngày: B hết tin nhận, có tin thôi; A → B → A trong ngày: A không còn tin thôi; hẹn tuần rồi huỷ → gỡ tin chưa đọc; hẹn tuần rồi áp → vẫn một tin; Hoàn tác → gỡ; GVCN tự nhường ô → không tin cho mình; nhiều lớp một lần lưu; người đã nghỉ → không tin; bấm tin không ra 403.
+**Tốc độ + compute 32d:** tối đa thêm 2 lượt đọc / gửi cho cả lần lưu nhiều lớp, không theo số lớp; trần ở `tocDoDuong.ts`. Cloud, Opus 5.6 · medium (phương án B Sonnet 5.6 · high). PTA rà rồi gộp.

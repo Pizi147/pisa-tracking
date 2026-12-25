@@ -24,18 +24,21 @@ function docTheoRowid(conn: any, bang: string, rowids: readonly unknown[]): Map<
   return co;
 }
 
-const CHUP = (bang: string, dk: string) => `SELECT rowid AS __r, * FROM ${bang} WHERE ${dk}`;
-const ROWID = (bang: string, dk: string) => `SELECT rowid AS r FROM ${bang} WHERE ${dk}`;
+/* `mot`: chụp trước thao tác, dùng một lần (db.ts `docKhiMo`). */
+const CHUP = (bang: string, dk: string) => `SELECT rowid AS __r, * FROM ${bang} WHERE ${dk} /* mot */`;
+const ROWID = (bang: string, dk: string) => `SELECT rowid AS r FROM ${bang} WHERE ${dk} /* mot */`;
 const ROWID_SAU = (bang: string, dk: string) => `SELECT rowid AS __r FROM ${bang} WHERE ${dk}`;
 
 export class GhiDao {
   muc: Muc[] = [];
   constructor(private conn: any) {}
-  /** Đợt 21: gửi trước, một lượt, các câu mà `sua` / `xoa` / `theoDoi` sắp hỏi (`docTruocGhi`, db.ts). */
-  docCho(ds: readonly DongChup[]): void {
-    docTruocGhi(ds.flatMap((d) => [...(d.k !== 'them' ? [() => this.conn.prepare(CHUP(d.bang, d.dk)).all(...d.args)] : []),
-      ...(d.k !== 'sua' ? [() => this.conn.prepare(ROWID(d.bang, d.dk)).all(...d.args)] : [])]), true);
+  /** Các câu mà `sua` / `xoa` / `theoDoi` sắp hỏi, để khai cho `docKhiMo`. */
+  cauCho(ds: readonly DongChup[]): (() => unknown)[] {
+    return ds.flatMap((d) => [...(d.k !== 'them' ? [() => this.conn.prepare(CHUP(d.bang, d.dk)).all(...d.args)] : []),
+      ...(d.k !== 'sua' ? [() => this.conn.prepare(ROWID(d.bang, d.dk)).all(...d.args)] : [])]);
   }
+  /** Đợt 21: gửi trước, một lượt, các câu ấy (`docTruocGhi`, db.ts). */
+  docCho(ds: readonly DongChup[]): void { docTruocGhi(this.cauCho(ds), true); }
   /** Đợt 21: như trên cho lần hỏi SAU thao tác của `theoDoi`. */
   docChoSau(ds: readonly Pick<DongChup, 'bang' | 'dk' | 'args'>[]): void {
     docTruocGhi(ds.map((d) => () => this.conn.prepare(ROWID_SAU(d.bang, d.dk)).all(...d.args)), true);
@@ -134,6 +137,7 @@ const SO_PHU = /^(viec_(theo_doi|giao_lan|han_lan|mo_ta|ten|ket_qua|khan|binh_lu
  */
 export function chupKhac<T>(conn: any, ds: readonly DongChup[], fn: () => T): { kq: T; g: GhiDao } {
   const doc = (d: DongChup) => conn.prepare(`SELECT rowid AS __r, * FROM ${d.bang} WHERE ${d.dk}`).all(...d.args) as Dong[];
+  docTruocGhi(ds.map((d) => () => doc(d)), true);
   const truoc = new Map<string, Map<unknown, Dong>>();
   for (const d of [...ds.filter((x) => !SO_PHU.test(x.bang)), ...ds.filter((x) => SO_PHU.test(x.bang))]) {
     if (!truoc.has(d.bang)) truoc.set(d.bang, new Map());
@@ -141,6 +145,7 @@ export function chupKhac<T>(conn: any, ds: readonly DongChup[], fn: () => T): { 
   }
   const kq = fn();
   const tao: Muc[] = [], sua: Muc[] = [], xoa: Muc[] = [];
+  docTruocGhi([...[...truoc].map(([bang, cu]) => () => docTheoRowid(conn, bang, [...cu.keys()])), ...ds.filter((d) => d.k !== 'sua').map((d) => () => doc(d))], true);
   for (const [bang, cu] of truoc) {
     const nay = docTheoRowid(conn, bang, [...cu.keys()]);
     const moi = new Map<unknown, Dong>();
@@ -205,6 +210,9 @@ const ID_TU_DO = new Set(['viec_theo_doi', 'notifications', 'viec_binh_luan_cam_
 /** Đợt 25b (Q8): tin thao tác này gửi mà sau đó đã gỡ hoặc gộp vào tin của lượt sau — không chặn Hoàn tác; dòng của nó trong tin gộp gỡ theo khoá. */
 const tinDaGo = (m: Muc, s: Dong, nay: Dong | undefined) => m.k === 'tao' && m.bang === 'notifications' && nay?.dedup_key !== s.dedup_key;
 
+/** Đợt 28d: câu đọc của `daoLai`, để khai cho `docKhiMo`. */
+export const cauDaoLai = (conn: any, g: BanGhiDao): (() => unknown)[] => (JSON.parse(g.du_lieu) as Muc[]).map((m) => () => docTheoRowid(conn, m.bang, m.sau.map((s) => s.__r)));
+
 /**
  * ĐẢO một bản ghi (trong giao dịch của nơi gọi). Mọi dòng hiện tại phải còn đúng "sau" — kiểm HẾT trước khi ghi gì; rồi xoá dòng thêm, trả dòng sửa.
  * Mỗi câu ghi phải đổi đúng số dòng của nó (thiếu → 409); đọc / xoá theo lô (PC-GV-A). Đánh dấu bản ghi đã đảo.
@@ -223,12 +231,15 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
     }
   }
   if (tinMat.size) boDongLuot({ khoa: [...tinMat.values()], chiLuot: true });
+  const kiem: (() => void)[] = [];   // Đợt 28d: các câu xoá dòng thêm đi một lượt, kiểm số dòng ngay sau đó
   for (const m of [...muc].reverse()) {
+    if (m.k !== 'tao') for (const k of kiem.splice(0)) k();
     if (m.k === 'tao') {
       const them = m.bang === 'notifications' ? m.truoc.filter((d) => !tinMat.has(d.__r)) : m.truoc;
       for (let i = 0; i < them.length; i += 500) {
         const lo = them.slice(i, i + 500).map((d) => d.__r);
-        if (conn.prepare(`DELETE FROM ${m.bang} WHERE rowid IN (${lo.map(() => '?').join(',')})`).run(...lo).changes !== lo.length) throw KHAC(m.bang, dongDu(m, i));
+        const xoa = conn.prepare(`DELETE FROM ${m.bang} WHERE rowid IN (${lo.map(() => '?').join(',')})`).run(...lo);
+        kiem.push(() => { if (xoa.changes !== lo.length) throw KHAC(m.bang, dongDu(m, i)); });
         /* GV-1 (rà PTA A): dòng VIỆC vừa xoá (Hoàn tác duyệt…) → dọn người theo dõi / lịch sử giao / hạn — id được dùng lại. */
         const loai = LOAI_CUA_BANG[m.bang];
         if (loai) donViec(loai, lo.map(Number));
@@ -255,6 +266,7 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
       }
     }
   }
+  for (const k of kiem) k();
   conn.prepare('UPDATE ghi_dao SET dao_luc = ?, dao_boi = ? WHERE id = ? AND dao_luc IS NULL').run(nowIso(), nguoi, g.id);
 }
 

@@ -13,7 +13,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
  * Trần lượt mạng lần mở đầu, mọi vai (kế hoạch Việc 3). Hồ sơ lớp: kế hoạch 25, `hoSo` là mức đạt được — riêng `myWork` của "Việc của tôi" đọc nối đuôi 20–24 lượt
  * (`hoSoViec`), PTA cho dừng ở đây thay vì chẻ hàm đó; phần còn lại của hồ sơ là `hoSoBang`.
  */
-const TRAN_LUOT = { case: 15, hv: 20, hvLop: TRAN_LUOT_HV_LOP.mac, hvLopSos: TRAN_LUOT_HV_LOP.kemSos, hvLopTim: TRAN_LUOT_HV_LOP.tim, hoSo: 32, hoSoBang: 12, hoSoViec: 24 };
+const TRAN_LUOT = { case: 10, caseThe: 8, hv: 20, hvLop: TRAN_LUOT_HV_LOP.mac, hvLopSos: TRAN_LUOT_HV_LOP.kemSos, hvLopTim: TRAN_LUOT_HV_LOP.tim, hoSo: 32, hoSoBang: 12, hoSoViec: 24 };
 
 export async function runPrDot20cTests(t: YThucTestKit) {
   const { checkAsync, assert, conn } = t as any;
@@ -68,7 +68,7 @@ export async function runPrDot20cTests(t: YThucTestKit) {
   const HO_SO = [LOP, LOP_THUONG].flatMap((l) => [`/classes/${l}/ho-so?phan=${FT}&tuy=1`]);
 
   const gon = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 110);
-  const soTrang = async (urls: string[], tran: number) => {
+  const soTrang = async (urls: string[], tran: number, moDuoc = VAI.length) => {
     const sai = new Set<string>();
     let ok = 0, cao = 0;
     await goi(moi, VAI[0][1], urls[0]);   // bảng dùng chung cả tiến trình (lớp, chương trình, cấu hình) nạp một lần, như đường cũ
@@ -81,7 +81,7 @@ export async function runPrDot20cTests(t: YThucTestKit) {
       if (b.luot > tran) sai.add(`${ten} ${url}: ${b.luot} lượt (trần ${tran}), ${b.cau} câu`);
       for (const x of b.thua) sai.add(`${ten} ${url} gửi thừa: ${gon(x)}`);
     }
-    if (ok < VAI.length) sai.add(`chỉ ${ok} lần mở được — ca vô nghĩa`);
+    if (ok < moDuoc) sai.add(`chỉ ${ok} lần mở được — ca vô nghĩa`);
     console.log(`    ${ok} lần mở được, nhiều nhất ${cao} lượt`);
     assert(!sai.size, [...sai].slice(0, 30).join('\n      '));
   };
@@ -111,11 +111,30 @@ export async function runPrDot20cTests(t: YThucTestKit) {
     }
   };
 
+  /** Đợt 28d Việc 5: một Case có PA đang chạy, kèm hai thẻ của PA (đã trả lời, đang chờ) và một thẻ của Case — mỗi thẻ đủ người xin, người duyệt, HV, lớp. Xong trả lại. */
+  const coThe = async (fn: (id: number) => Promise<void>) => {
+    const ca = conn.prepare(`SELECT sc.id, sc.student_id AS hv, e.class_id AS lop, MIN(iv.id) AS pa FROM sos_cases sc JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active' AND e.class_id = ?
+      JOIN case_interventions iv ON iv.case_id = sc.id WHERE sc.status <> 'done' GROUP BY sc.id ORDER BY SUM(iv.status = 'started') DESC, sc.id LIMIT 1`).get(LOP) as { id: number; hv: number; lop: number; pa: number } | undefined;
+    assert(ca, 'không có Case mẫu — ca vô nghĩa');
+    const them: number[] = [], luc = '2026-01-05T02:00:00.000Z';
+    const the = (loai: string, dt: string, id: number, tt: string, duyet: number | null) => them.push(Number(conn.prepare(`INSERT INTO yeu_cau_duyet (loai, phan_loai, doi_tuong_loai, doi_tuong_id, hoc_vien_id, lop_id, chi_nhanh_id,
+      nguoi_xin, ly_do, trang_thai, nguoi_duyet, tao_luc, xu_ly_luc) VALUES (?, 'hoc_vu', ?, ?, ?, ?, ?, ?, 'thử 28d', ?, ?, ?, ?)`).run(loai, dt, id, ca!.hv, ca!.lop, CN, day(LOP, 1), tt, duyet, luc, duyet ? luc : null).lastInsertRowid));
+    try {
+      the('xin_y_kien', 'intervention', ca!.pa, 'da_tra_loi', vai('manager'));
+      the('de_xuat_pa', 'intervention', ca!.pa, 'cho', null);
+      the('xin_xoa', 'sos_case', ca!.id, 'cho', null);
+      const r = JSON.parse((await goi(cu, VAI.find(([ten]) => ten === 'Head')![1], `/cases/${ca!.id}`)).than);
+      assert(JSON.stringify(r).split('thử 28d').length > 3, 'Case phải ra đủ ba thẻ — ca vô nghĩa');
+      await fn(ca!.id);
+    } finally { for (const id of them) conn.prepare('DELETE FROM yeu_cau_duyet WHERE id = ?').run(id); }
+  };
+
   const env = { NHO_CAU: process.env.NHO_CAU, DOC_KET_NOI: process.env.DOC_KET_NOI };
   Object.assign(process.env, { NHO_CAU: '0', DOC_KET_NOI: '1' });
   const [log, loi] = [console.warn, console.error];
   try {
     await checkAsync(`DC-1 · trang Case mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.case} lượt mạng`, () => soTrang(CASE.map((id) => `/cases/${id}`), TRAN_LUOT.case));
+    await checkAsync(`DC-1b · trang Case có thẻ Xin ý kiến, Đề xuất PA và thẻ của Case, mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.caseThe} lượt mạng`, () => coThe((id) => soTrang([`/cases/${id}`], TRAN_LUOT.caseThe, VAI.length - 1)));
     await checkAsync(`DC-2 · hồ sơ HV mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.hv} lượt mạng`, () => soTrang(HV.map((id) => `/students/${id}`), TRAN_LUOT.hv));
     await checkAsync(`DC-3 · HV theo lớp mọi vai: nội dung như đường cũ, không câu thừa, không quá ${TRAN_LUOT.hvLop} lượt mạng (kèm số SOS ${TRAN_LUOT.hvLopSos}, tìm ${TRAN_LUOT.hvLopTim})`, async () => {
       await soTrang(['/hoc-vien-lop', '/hoc-vien-lop?goc=sos', '/hoc-vien-lop?tvv=-'], TRAN_LUOT.hvLop);

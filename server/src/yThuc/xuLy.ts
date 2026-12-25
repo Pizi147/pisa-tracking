@@ -13,7 +13,7 @@
  * tăng bậc = Đề xuất với bậc ≤ bậc hiện tại. [XM 5] (PTA 11/11, thay B15): Hoàn tác 10 s ở toast (`hoanTacXuLy`); quá hạn thì Thu hồi.
  */
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
-import { DS_JSON, db, tx } from '../db.ts';
+import { DS_JSON, db, docTruocGhi, tx } from '../db.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { ngayTheoGioVN,
   NGOAI_THANG, PERMISSIONS, THANG, VIOLATION_CATEGORY_LABEL, XU_LY_STATUS_LABEL,
@@ -59,7 +59,7 @@ import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
 import { dongBoNhacNho } from './nhacNho.ts';
 import { donViec } from '../worklist/giaoViec.ts';
 import { dong as dongTraLai, dongBoTamDung, dongTheoDuongSanCo, ketQuaGuiLai, load as loadTraLai, moLaiTraLaiKhiHoanTacThuHoi, requireLam as requireLamTraLai, xoaTraLaiCuaXuLy } from './traLai.ts';
-import { MO_TA_TAY_SQL, boSungBaoPh, coTheGhi, dongViecTheoXuLy, ghiChuNguoiGo, meetingDaGhi, moLaiViecTheoXuLy, moTaViPham, seGiaoBaoLai, sinhViecBaoPh, viPhamXuLy } from './baoPhTvv.ts';
+import { MO_TA_TAY_SQL, boSungBaoPh, coTheGhi, docBoSungBaoPh, dongViecTheoXuLy, ghiChuNguoiGo, meetingDaGhi, moLaiViecTheoXuLy, moTaViPham, seGiaoBaoLai, sinhViecBaoPh, viPhamXuLy } from './baoPhTvv.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 
 /** PR-49 ⑦ (bấm thử PR-48): câu chặn chung nói đúng người làm được — trước kết bằng "giáo viên bộ môn chỉ đọc" cả khi người bị chặn là TVV / GVCN cũ; cổng có cả người được giao việc (`requireLamViecYThuc`). */
@@ -1392,6 +1392,7 @@ const vuaBoRa = (p: Principal, measureId: number, them: readonly number[]): bool
   (db().prepare(`SELECT COUNT(DISTINCT violation_id) AS n FROM violation_history WHERE violation_id IN (${DS_JSON}) AND field = 'measure' AND old_value = ? AND new_value IS NULL AND actor_user_id = ? AND created_at > ?`)
     .get(JSON.stringify(them), String(measureId), p.userId, new Date(Date.now() - HOAN_TAC_SUA_LAN_MS).toISOString()) as { n: number }).n === them.length;
 
+const docViecCuaLan = (lanId: number) => db().prepare('SELECT id FROM viec_bao_ph WHERE measure_id = ?').get(lanId) as { id: number } | undefined;
 /**
  * TRONG tx (Sửa vi phạm · Sửa cả lần): vi phạm của lần `cu` → `moi`. Thêm: cùng em, chưa nằm trong lần xử lý khác. Mỗi thay đổi một dòng lịch sử vi phạm;
  * vi phạm rời lần về cụm chờ từ lúc này; Trao đổi với PH "Chờ GV sửa" tính lại. Hạn xử lý + nhật ký + `updated_at` ở nơi gọi.
@@ -1417,7 +1418,7 @@ function doiViPhamLan(p: Principal, m: any, cu: readonly number[], moi: readonly
       AND NOT EXISTS (SELECT 1 FROM measure_violations mv WHERE mv.violation_id = violations.id)`).run(JSON.stringify(tra), demoToday());   // như `hoanTacXuLy`
   ghiPhanHoi(them);
   /* TL-1 (rà #1927 (2)): vi phạm vào / ra lần xử lý → "Chờ GV sửa" của Trao đổi với PH theo yêu cầu còn mở của lần đó (hết dừng → tính lại hạn). */
-  const bp = db().prepare('SELECT id FROM viec_bao_ph WHERE measure_id = ?').get(measureId) as { id: number } | undefined;
+  const bp = docViecCuaLan(measureId);
   if (bp) dongBoTamDung([bp.id], p.userId, true);
   if (bo.length) dongBoNhacNho([m.student_id], { ve: bo });   // N301: nhắc nhở bỏ ra → về việc cũ của TVV, hạn cũ (thêm vào thì `chotHanXuLy` ở nơi gọi đóng)
   return { them, bo };
@@ -1468,10 +1469,13 @@ export function tuVaoLan(p: Principal, moi: ReadonlyMap<number, readonly number[
         AND (m.status = 'da_duyet' OR (m.status = 'done' AND (EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.measure_id = m.id AND b.trang_thai = 'mo')
           OR EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.xu_ly_id = m.id AND mp.trang_thai = 'mo'))))
         AND NOT EXISTS (SELECT 1 FROM discipline_measures d WHERE d.thay_cho = m.id AND d.status = 'cho_duyet')`).all(JSON.stringify(lan), JSON.stringify([...moi.values()].flat())) as any[];
-  for (const m of ds) {
+  const vao = ds.flatMap((m) => {
     const cu = JSON.parse(m.dang_co) as number[], duoc = new Set(JSON.parse(m.vao_duoc) as number[]);
     const them = moi.get(m.student_id)!.filter((x) => duoc.has(x)).slice(0, Math.max(0, VI_PHAM_TOI_DA_LAN - cu.length));
-    if (!them.length) continue;
+    return them.length ? [{ m, cu, them }] : [];
+  });
+  docTruocGhi(vao.flatMap(({ m, them }) => [...docTrangThai([m.student_id]), () => kiemViPhamThem(m, them), () => docViecCuaLan(m.id), ...docBoSungBaoPh(m.id, them)]));
+  for (const { m, cu, them } of vao) {
     const sau = [...cu, ...them], nhan = nhanLoaiXuLy(m.kind, m.custom_name);
     doiViPhamLan(p, m, cu, sau);
     db().prepare('UPDATE discipline_measures SET updated_at = ? WHERE id = ?').run(nowIso(), m.id);

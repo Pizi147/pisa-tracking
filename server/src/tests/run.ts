@@ -10645,6 +10645,9 @@ await runPrDot28b2Tests({ checkAsync, assert, conn } as any);
 /* Đợt 32a (N458, N460): menu + Task theo vai, ngày sinh. */
 const { runPrDot32aTests } = bocTep('prDot32a', await import('./prDot32a.tests.ts'));
 await runPrDot32aTests({ check, assert, conn, P } as any);
+/* Đợt 28d (N456): các lần lưu Đợt 28a còn để lại gửi gộp. */
+const { runPrDot28dTests } = bocTep('prDot28d', await import('./prDot28d.tests.ts'));
+await runPrDot28dTests({ checkAsync, assert, conn } as any);
 /* Đợt 32c (N461): Admin đổi GV của lớp — quyền hẹp, kèm phép kiểm từ chối. */
 const { runPrDot32cTests } = bocTep('prDot32c', await import('./prDot32c.tests.ts'));
 await runPrDot32cTests({ checkAsync, assert, conn, P, TODAY, addDays } as any);
