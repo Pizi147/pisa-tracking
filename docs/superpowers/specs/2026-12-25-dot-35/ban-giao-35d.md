@@ -17,6 +17,8 @@ Nhánh `claude/dot-35d-admin-chot`. Không migrate, không cấp quyền mới c
 
 **Phép kiểm:** `prDot35Admin.tests.ts` D35-1 đến D35-10; `prCuoiKhoa.tests.ts` CK-15, CK-15b, CK-16. Chạy lẻ: `npm run build:server`, rồi `PISA_CHI_TEP=prDot35Admin,prCuoiKhoa node dist-server/server/src/tests/run.js`. CK-16 (chốt 2 / 5, Hoàn tác, chốt nốt) xanh ngay từ đầu: máy chủ vốn đã đúng, phép kiểm này để giữ. Phần nút trên web chỉ có phép kiểm đọc mã nguồn và ảnh.
 
+**Tốc độ:** không thêm câu nào vào `/my-work`, Công việc, chuông, Tổng quan. Lưu hộp MT khi bỏ một kỹ năng: bản đầu 19 lượt mạng, sửa còn trong trần 17 (GB-4 của `prDot28a`, không nới trần). Hoàn tác xoá kỹ năng có điểm tính lại kết quả lượt ngay trong giao dịch, chưa đo trên Turso.
+
 **Tệp sửa ngoài danh sách của Việc 9, 10:** `keHoach/hoanTacLich.ts` (Hoàn tác trả Case) · `keHoach/keHoachTest.ts` (thứ tự xử lý trong một lần lưu) · `seed/xlmtSeed.ts` (dữ liệu demo gặp câu hỏi mới) · `HopKyNang.tsx` (một dòng chú thích).
 
 ## [XM]
