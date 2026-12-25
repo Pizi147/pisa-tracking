@@ -426,6 +426,37 @@ export async function runPrDot35AdminTests(t: any) {
       const r = await boS(x.id, [CAU_CHOT]);
       assert(r.ma === 200 && x.mo() > 0 && !cha()?.xong_luc, 'xoá lại: việc chính phải còn mở');
     });
+    /* PTA 26/12 ([XM] 9): "Khôi phục" kỹ năng ở hộp MT rồi Hoàn tác — trước đây 409 vì dòng `attempt_skill_skips` mất mà bản chụp ghi là "sửa". */
+    const luuKn = (id: number, kn: Record<string, boolean>, xn: string[] = []) => goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id, kyNang: Object.entries(kn).map(([skill, bo]) => ({ skill, bo })), hoanTac: true }, xn);
+    const hoanTacNhieu = (dao: number[]) => goi(ID.adminMb, '/ke-hoach-test/hoan-tac', { dao });
+    const KP: [string, () => number, string[]][] = [
+      ['kỹ năng trống, lượt còn chờ điểm', () => luot({ listening: 7 }), []],
+      ['kỹ năng trống cuối, máy đã chốt lượt', () => luot(BA), [CAU_CHOT]],
+      ['kỹ năng đã có điểm', () => luot({ listening: 4, speaking: 5 }), [CAU_DIEM]],
+    ];
+    for (const [ten, dung, xn] of KP) await checkAsync(`D35-24 · Khôi phục ở hộp MT rồi Hoàn tác, ${ten}: xoá → lưu → khôi phục → lưu → hoàn tác 2 rồi 1 (hai lần bấm, hoặc một lần) → cả DB về y như trước từng lần lưu`, async () => {
+      /* Xoá kỹ năng có điểm rồi Hoàn tác để lại bản điểm cất ĐÃ ĐÓNG (luật có sẵn, như D35-14). */
+      const lechDau = (x: ReturnType<typeof caDb>) => (xn[0] === CAU_DIEM ? lechTruCat(x) : lech(x, caDb()));
+      const id = dung(), a = caDb(), r1 = await luuKn(id, { speaking: true }, xn), b = caDb();
+      assert(r1.ma === 200 && batBuoc(id, 'speaking') === 0, `xoá: ${r1.ma} ${r1.loi}`);
+      const r2 = await luuKn(id, { speaking: false });
+      assert(r2.ma === 200 && batBuoc(id, 'speaking') === 1 && !!r2.kq.dao, `khôi phục: ${r2.ma} ${r2.loi}`);
+      const h2 = await hoanTac(r2.kq.dao), l2 = lech(b, caDb());
+      assert(h2.ma === 200 && !l2.length, `hoàn tác khôi phục: ${h2.ma} ${h2.loi}\n      ${l2.join('\n      ').slice(0, 2500)}`);
+      const h1 = await hoanTac(r1.kq.dao), l1 = lechDau(a);
+      assert(h1.ma === 200 && !l1.length, `hoàn tác xoá: ${h1.ma} ${h1.loi}\n      ${l1.join('\n      ').slice(0, 2500)}`);
+      const x1 = await luuKn(id, { speaking: true }, xn), x2 = await luuKn(id, { speaking: false }), h = await hoanTacNhieu([x1.kq.dao, x2.kq.dao]), l = lechDau(a);
+      assert(x1.ma === 200 && x2.ma === 200 && h.ma === 200 && !l.length, `một lần: ${h.ma} ${h.loi}\n      ${l.join('\n      ').slice(0, 2500)}`);
+    });
+    await checkAsync('D35-25 · Khôi phục S và xoá L trong cùng lần lưu rồi Hoàn tác → y như trước; HV khác vừa bị xoá kỹ năng (SQLite cấp lại đúng id cũ) không làm Hoàn tác bị chặn, dòng của HV đó còn nguyên', async () => {
+      const id = luot({ reading: 6 }), r0 = await luuKn(id, { speaking: true }), a = caDb(), r = await luuKn(id, { speaking: false, listening: true }), h = await hoanTac(r.kq?.dao), l = lech(a, caDb());
+      assert(r0.ma === 200 && r.ma === 200 && h.ma === 200 && !l.length, `cùng lần lưu: ${r.ma} ${r.loi} · ${h.ma} ${h.loi}\n      ${l.join('\n      ').slice(0, 2500)}`);
+      const khac = luot({ reading: 6 }), dong = (x: number) => one('SELECT * FROM attempt_skill_skips WHERE attempt_id = ?', x), cu = dong(id);
+      const r2 = await luuKn(id, { speaking: false }), r3 = await luuKn(khac, { speaking: true }), cuaKhac = dong(khac);
+      assert(r2.ma === 200 && r3.ma === 200 && cuaKhac.id === cu.id, `dựng dữ liệu: id phải trùng (${cuaKhac?.id} / ${cu?.id})`);
+      const h2 = await hoanTac(r2.kq.dao), ve = dong(id);
+      assert(h2.ma === 200 && batBuoc(id, 'speaking') === 0 && ve?.skill === 'speaking' && ve.created_at === cu.created_at && JSON.stringify(dong(khac)) === JSON.stringify(cuaKhac), `id bị dùng lại: ${h2.ma} ${h2.loi}`);
+    });
   } finally { await new Promise((r) => may.close(r)); }
 
   check('D35-7 · lớp thường: Admin bị chặn như Head, câu chặn như cũ', () => {

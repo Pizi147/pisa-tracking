@@ -51,6 +51,8 @@ export function xepCoHoanTac<T extends object>(p: Principal, doi: { bang: 'class
   daLuu: (kq: T) => boolean = () => true): T & { dao?: number } {
   const conn = db();
   const { kq, g } = chayCoChup(conn, dongLich(sids), fn);
+  /* Khôi phục kỹ năng XOÁ dòng bảng cũ này → đảo chèn lại (PTA 26/12: trước đây 409). Chỉ bảng này của `dongLich` có dòng bị xoá; lần lưu không khôi phục thì không thêm câu nào. */
+  if (g.muc.some((m) => m.k === 'sua' && m.bang === 'attempt_skill_skips')) g.xoaThat('attempt_skill_skips');
   if (!daLuu(kq) || g.rong) return kq;
   return { ...kq, dao: luuGhiDao(conn, { loai: LOAI, bang: doi.bang, id: doi.id, nguoi: p.userId, ghi: g }) };
 }
