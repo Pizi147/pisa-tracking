@@ -50,3 +50,11 @@ Trước và sau, mỗi màn một cặp: HV Fast Track đang học; HV Fast Tra
 ## Giao
 
 Opus 5.6 · medium. Phương án B: Sonnet 5.6 · high. Một phiên, một nhánh, một PR nháp, chờ chủ SP xem ảnh. Skill: `thiet-ke` (loại A), `karpathy-guidelines`, `/ponytail lite`.
+
+## Việc kèm: "Xem thêm" theo nhóm (N457)
+
+- Tệp: `web/src/modules/congViec/DanhSachViec.tsx`. `CumXong` với `chiCuoi` là chân của mục `xong-*` cuối cùng trong `nhom`. Mục đó đang gập (`dangGap`) và đã tải được việc (`tai.ds` có) thì không vẽ `CumXong`.
+- Giữ khi: chưa tải xong, lỗi tải lần đầu, không có mục `xong-*` nào (bộ lọc không khớp mà máy chủ còn lượt sau).
+- `DanhSachLuuTru`: mọi mục đều gập thì ẩn nút "Xem thêm".
+- Phép kiểm: dựng danh sách với mục `xong-het` gập rồi mở, còn lượt sau: gập không có "Xem thêm", mở có; lọc Đã hoàn thành với mục tuần cuối; không có mục nào thì nút còn.
+- Tốc độ + compute: không thêm lời gọi máy chủ.
