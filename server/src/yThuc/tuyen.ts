@@ -35,7 +35,7 @@ import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
 import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, tenGhiDeMap, vaiMeetingXemTruoc, vaiQuanLy, vaiQuanLyLam, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
 import { tvvConVai, vaiTvvConHieuLuc } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
-import { conVaiO as giuVaiO, headCua } from '../worklist/nguoiNhan.ts';
+import { conVaiO as giuVaiO, headCua, laTvvO } from '../worklist/nguoiNhan.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
 import { HAN_TAY_BG_SQL } from '../worklist/khungViec.ts';
 import { caseTrongDong, chaCuaLuot, docChaCuaLuot, type ChaSos } from './sosCha.ts';
@@ -1463,29 +1463,48 @@ function tuyenTheoDoi(p: Principal): TheoDoiTho[] {
     if (r.nguon === 'lam') g.lam = moi(g.lam, r.luc);
     else { if (r.nguon === 'tay') g.tay = moi(g.tay, r.luc); if (r.viec) g.viec.push(r.viec); }
   }
-  /* N258 (chủ SP 16/12): mỗi SOS MỘT dòng — việc chính SOS có người theo dõi mặc định GVCN · Head CN · GĐCN TÍNH KHI ĐỌC (không dòng `viec_theo_doi`).
-     Ứng viên: lượt SOS của HV ở chi nhánh tôi giữ Head / GĐCN hoặc lớp tôi là GVCN, còn mở / mới đổi trong 7 ngày; giữ đúng người mặc định bằng `chaCuaLuot`
-     (cùng luật panel: trừ người phụ trách, trừ người đã bỏ). 0 câu với vai khác. */
-  for (const id of sosMacDinh(p, addDaysIso(goc, -7))) {
-    const key = `phoi_hop:${id}`;
-    const g = gom.get(key) ?? gom.set(key, { k: { loai: 'phoi_hop', khoa: String(id) }, lam: null, tay: null, viec: [] }).get(key)!;
-    if (!g.viec.includes(`sos:${id}`)) g.viec.push(`sos:${id}`);
+  /* N258 (chủ SP 16/12) · N470: mỗi SOS MỘT dòng — việc chính SOS có người theo dõi mặc định GVCN · GVBM · TVV · Head CN · GĐCN TÍNH KHI ĐỌC (không dòng `viec_theo_doi`).
+     Ứng viên: lượt SOS của HV ở chi nhánh tôi giữ Head / GĐCN, lớp tôi dạy hoặc HV tôi là TVV, còn mở / mới đổi trong 7 ngày; giữ đúng người mặc định bằng `chaCuaLuot`
+     (cùng luật panel: trừ người phụ trách, người đang giữ bước, người đã bỏ). 0 câu với vai khác. */
+  const tu7 = addDaysIso(goc, -7);
+  for (const [loai, khoa, viec] of [...sosMacDinh(p, tu7).map((id) => ['phoi_hop', String(id), `sos:${id}`] as const), ...viPhamMacDinh(p, tu7)]) {
+    const key = `${loai}:${khoa}`;
+    const g = gom.get(key) ?? gom.set(key, { k: { loai, khoa }, lam: null, tay: null, viec: [] }).get(key)!;
+    if (!g.viec.includes(viec)) g.viec.push(viec);
   }
   return [...gom.values()];
 }
 
-/** Lượt SOS mà tôi là người theo dõi MẶC ĐỊNH việc chính (N258), chưa có dòng theo dõi riêng. */
+/**
+ * N470: Xử lý vi phạm / Đã thực hiện của HV tôi là TVV — panel tính người theo dõi khi đọc (`macDinhCua`), tab dựng dòng tuyến tương ứng: còn mở hoặc xong trong 7 ngày, trừ
+ * việc tôi đã bỏ (T1); đang giữ một bước thì `theoDoiTuyen` bỏ. Không phải TVV: 0 câu.
+ */
+function viPhamMacDinh(p: Principal, tu: string): (readonly ['vi_pham', khoa: string, viec: string])[] {
+  if (!p.roleKeys.includes('consultant')) return [];
+  const chuaBo = (loai: string, id: string) => `NOT COALESCE((SELECT x.moi IS NULL FROM viec_giao_lan x WHERE x.loai = '${loai}' AND x.ref_id = ${id} AND x.truong = 'theo_doi' AND (x.cu = ?2 OR x.moi = ?2) ORDER BY x.id DESC LIMIT 1), 0)`;
+  const ds = (db().prepare(`SELECT s.id AS sid, NULL AS xl, ${CHI_NHANH_EM} AS cn FROM students s
+       WHERE s.consultant_user_id = ?1 AND EXISTS (SELECT 1 FROM violations v WHERE v.student_id = s.id AND v.chi_nhac = 0) AND ${chuaBo('xu_ly', 's.id')}
+     UNION ALL SELECT s.id, m.id, ${CHI_NHANH_EM} FROM students s JOIN discipline_measures m ON m.student_id = s.id
+       WHERE s.consultant_user_id = ?1 AND (m.status = 'da_duyet' OR (m.status = 'done' AND COALESCE(m.updated_at, m.created_at) >= ?3)) AND ${chuaBo('da_thuc_hien', 'm.id')}`)
+    .all(p.userId, String(p.userId), tu) as { sid: number; xl: number | null; cn: number | null }[]).filter((r) => laTvvO(p.userId, r.cn));
+  const cho = ds.filter((r) => r.xl == null).map((r) => r.sid);
+  return [...(cho.length ? emChoXuLy(cho, demoToday()).can : []).map((sid) => ['vi_pham', `em${sid}`, `xu_ly:${sid}`] as const),
+    ...ds.flatMap((r) => (r.xl == null ? [] : [['vi_pham', String(r.xl), `da_thuc_hien:${r.xl}`] as const]))];
+}
+
+/** Lượt SOS mà tôi là người theo dõi MẶC ĐỊNH việc chính (N258, N470), chưa có dòng theo dõi riêng. */
 function sosMacDinh(p: Principal, tu: string): number[] {
   const cn = [...new Set(p.grants.filter((g) => g.branchId != null && (laVaiThat(g, 'manager') || laVaiThat(g, VAI_GDCN))).map((g) => g.branchId))];
   const homNay = demoToday();
-  const lop = [...new Set(phanCongDangHoatDong().filter((r) => r.userId === p.userId && r.isCore && r.effectiveFrom <= homNay && (r.effectiveTo == null || r.effectiveTo >= homNay))
+  const lop = [...new Set(phanCongDangHoatDong().filter((r) => r.userId === p.userId && r.effectiveFrom <= homNay && (r.effectiveTo == null || r.effectiveTo >= homNay))
     .map((r) => r.classId))];
-  if (!cn.length && !lop.length) return [];
+  if (!cn.length && !lop.length && !p.roleKeys.includes('consultant')) return [];
   /* Ứng viên = tuyến còn hoạt động: dòng Phối hợp còn chờ / việc con (Trao đổi với PH · phần Meeting · việc tay) còn mở / đổi hoặc việc chính xong trong 7 ngày.
      KHÔNG cắt theo riêng việc chính đã Xong — `theoDoiTuyen` lọc theo cả tuyến (kết thúc > 7 ngày thì ẩn), CÙNG luật với dòng theo dõi tay (bấm thử PR-25: Head tay ↔ Head mặc định thấy khác). */
   const ids = (db().prepare(`WITH cn_(id) AS (SELECT value FROM json_each(?1)),
       lop_(id) AS (SELECT value FROM json_each(?2) UNION SELECT c.id FROM classes c WHERE c.branch_id IN (SELECT id FROM cn_)),
-      hv(sid) AS (SELECT e.student_id FROM enrollments e WHERE e.class_id IN (SELECT id FROM lop_) AND e.status = 'active' UNION SELECT s.id FROM students s WHERE s.branch_id IN (SELECT id FROM cn_))
+      hv(sid) AS (SELECT e.student_id FROM enrollments e WHERE e.class_id IN (SELECT id FROM lop_) AND e.status = 'active' UNION SELECT s.id FROM students s WHERE s.branch_id IN (SELECT id FROM cn_)
+        UNION SELECT s.id FROM students s WHERE s.consultant_user_id = ?4)   -- N470: HV tôi là TVV
     SELECT DISTINCT x.attempt_id AS id FROM hv JOIN sos_coordination_actions x ON x.student_id = hv.sid LEFT JOIN viec_sos_cha vc ON vc.attempt_id = x.attempt_id
      WHERE x.attempt_id IS NOT NULL AND (x.status = 'pending' OR COALESCE(x.removed_at, x.updated_at, x.created_at) >= ?3 OR vc.xong_luc >= ?3
          OR EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.phoi_hop_id = x.id AND v.trang_thai = 'mo')
@@ -1559,12 +1578,13 @@ function gopLo(ra: DongTheoDoiTuyen[]): DongTheoDoiTuyen[] {
  * `an` = khoá việc N58 của các tuyến đó — đường lọc khỏi `nhom` (P1-3). Theo dõi suy ra không là quyền đọc: ngoài quyền (C3) thì bỏ.
  */
 export function theoDoiTuyen(p: Principal, them: ReadonlyMap<string, string[]> = new Map()): { tuyen: DongTheoDoiTuyen[]; an: Set<string> } {
-  const an = new Set<string>(), anSos: string[] = [];
+  const an = new Set<string>(), anSos: string[] = [], macDinh = new Map<string, string[]>();   // `macDinh`: việc trong `them` chỉ theo dõi mặc định (không dòng `viec_theo_doi`)
   const ds0 = tuyenTheoDoi(p);
   /* N298 ⑦: việc tôi theo dõi thuộc một lần xử lý (`them`: khoá tuyến → việc) → gom vào dòng tuyến đó; chưa có dòng thì dựng — một HV một lần xử lý MỘT dòng. */
   for (const [k, viec] of them) {
-    const d = ds0.find((x) => `${x.k.loai}:${x.k.khoa}` === k);
-    if (d) d.viec.push(...viec.filter((v) => !d.viec.includes(v)));
+    const d = ds0.find((x) => `${x.k.loai}:${x.k.khoa}` === k), them0 = viec.filter((v) => !d?.viec.includes(v));
+    macDinh.set(k, them0);
+    if (d) d.viec.push(...them0);
     else { const i = k.indexOf(':'); ds0.push({ k: { loai: k.slice(0, i) as LoaiTuyen, khoa: k.slice(i + 1) }, lam: null, tay: null, viec: [...viec] }); }
   }
   if (!ds0.length) return { tuyen: [], an };
@@ -1590,7 +1610,10 @@ export function theoDoiTuyen(p: Principal, them: ReadonlyMap<string, string[]> =
     const lam = t.buoc.filter((b) => b.lam.includes(p.userId));
     const lamKhiMo = !!d.lam && lam.length > 0 && (!x.ketThuc || lam.some((b) => lamTruocKetThuc(t.buoc, x.ketThucLuc, b)));
     if (!lamKhiMo && !d.viec.length) continue;
-    if (x.ketThuc ? (x.ketThucLuc ?? '') < tu : t.buoc.some((b) => khongPhaiCon(b) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung') && b.ids.includes(p.userId))) continue;
+    if (x.ketThuc ? (x.ketThucLuc ?? '') < tu : t.buoc.some((b) => khongPhaiCon(b) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung') && b.ids.includes(p.userId))) {
+      if (!x.ketThuc && t.tvv === p.userId) for (const v of macDinh.get(`${t.loai}:${t.khoa}`) ?? []) an.add(v);   // N470: TVV đang giữ một bước → việc khác của tuyến không thành dòng rời; việc có dòng theo dõi riêng (tự giao, thêm tay — N287) vẫn hiện
+      continue;
+    }
     const dang = t.buoc.filter((b) => khongPhaiCon(b) && b.trangThai === 'dang');
     const som = dang.filter((b) => b.han).map((b) => ({ han: b.han, gio: gioCua(b).gio ?? null })).sort((a, b) => soHanGio(a.han, a.gio, b.han, b.gio))[0], han = som?.han ?? null, gio = som?.gio ?? null;
     ra.push({ loai: t.loai, khoa: t.khoa, tieuDe: x.tieuDe, studentId: t.em?.id ?? null, studentName: t.em?.ten ?? null, classCode: t.em?.lop ?? t.lop?.code ?? null, cn: t.cn,

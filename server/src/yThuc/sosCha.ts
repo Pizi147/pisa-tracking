@@ -25,8 +25,8 @@ import { hoiDong, moTaSosTuDong } from './phoiHop.ts';
 import { LEN_TAY_SQL } from './tuyen.ts';
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
-import { kiemNguoiNhanLo, laCxThuan, thuSuaXong, vaiHeadQt } from '../worklist/giaoViec.ts';
-import { daBoTheoLichSu, theoDoiMacDinh, type VaiMacDinh } from '../worklist/theoDoiMacDinh.ts';
+import { kiemNguoiNhanLo, laCxThuan, nguoiGiuHop, thuSuaXong, vaiHeadQt } from '../worklist/giaoViec.ts';
+import { daBoTheoLichSu, theoDoiMacDinh, type NguoiMacDinh, type VaiMacDinh } from '../worklist/theoDoiMacDinh.ts';
 
 export type ChaSos = {
   /** L17: số MT · cấp SOS · tuần thi (YYYY-MM-DD) của lượt — tiêu đề panel việc chính khi mở ngoài Công việc. */
@@ -51,7 +51,7 @@ export type ChaSos = {
   lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string; ten?: string | null }[];
   /** PR SOS-chính (PTA 02/12): chi nhánh của HV (người nhận việc con / người theo dõi) · người theo dõi (`viec_theo_doi` loai 'sos') · việc con tay (`tasks.cha_loai` 'sos'). */
   branchId: number | null;
-  /** PR ① (N167, L01a) · N258: `vai` + `nguon: 'mac_dinh'` = người theo dõi mặc định (GVCN · Head CN · GĐCN — tính khi đọc, không dòng). */
+  /** PR ① (N167, L01a) · N258 · N470: `vai` + `nguon: 'mac_dinh'` = người theo dõi mặc định (GVCN · GVBM · TVV · Head CN · GĐCN — tính khi đọc, không dòng). */
   theoDoi: { id: number; ten: string | null; vai?: VaiMacDinh; nguon?: 'mac_dinh' }[];
   /** PR ①: người mặc định kể cả người đã bỏ (T1) — thêm / bỏ dùng, web không cần. */
   macDinh: number[];
@@ -198,9 +198,23 @@ const theoViecChon = (r: any): void => {
   Object.assign(r, { viec_chon: id, md: hanPhoiHop(KIND_CHON_BUOC, luc, null), han_chon: han, roi: null });
 };
 
+/** N470: người đang giữ một bước còn mở của lượt `a` (HV `s`): việc GVCN giao người khác · Trao đổi với PH (người được giao, không thì TVV) · việc con tay · Case. JSON. */
+const GIU_BUOC_JSON = `(SELECT json_group_array(u_) FROM (SELECT x.phu_trach_id AS u_ FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending'
+    UNION ALL SELECT COALESCE(v.phu_trach_id, s.consultant_user_id) FROM sos_coordination_actions x JOIN viec_bao_ph v ON v.phoi_hop_id = x.id WHERE x.attempt_id = a.id AND v.trang_thai = 'mo'
+    UNION ALL SELECT t.assignee_user_id FROM tasks t WHERE t.cha_loai = 'sos' AND t.cha_id = a.id AND t.progress NOT IN ('done', 'stopped')
+    UNION ALL SELECT c.owner_user_id FROM case_signals g JOIN sos_cases c ON c.id = g.case_id WHERE g.attempt_id = a.id AND g.status != 'withdrawn' AND c.tam = 0 AND c.status != 'done'))`;
+/** Phần Meeting còn mở của lượt `a` cho `nguoiGiuHop`. */
+const HOP_MO_JSON = `(SELECT json_group_array(json_array(mp.phan, mp.phu_trach_id, mp.nguoi_luat)) FROM sos_coordination_actions x JOIN meeting_phan mp ON mp.phoi_hop_id = x.id
+    WHERE x.attempt_id = a.id AND x.status != 'removed' AND mp.trang_thai = 'mo')`;
+/** Người theo dõi mặc định của dòng việc chính `r` (`dongChaCuaLuot`): GVBM theo lớp HV ĐANG học (N256 ②), không theo lớp của lượt. */
+const macDinhSos = (r: any, gvcn: number | null | undefined, phuTrach: number | null): NguoiMacDinh[] => theoDoiMacDinh({ nhom: 'sos', cn: r.cn ?? null, gvcn, lop: JSON.parse(r.lop_em), tvv: [r.tvv], tru: [phuTrach],
+  giuBuoc: [...JSON.parse(r.giu_buoc), ...nguoiGiuHop(r.hop_mo, r.cn ?? null, r.tvv)] });
+
 /** Dòng việc chính của các lượt — `chaCuaLuot` sửa tại chỗ nên không nhớ; `docChaCuaLuot` khai cùng câu. */
 const dongChaCuaLuot = (ids: readonly number[], kemCase: boolean): any[] => db().prepare(
     `SELECT a.id, a.student_id AS sid, s.full_name AS ten, ${CHI_NHANH_EM} AS cn,
+            -- N470: TVV · lớp đang học · người giữ bước (người theo dõi mặc định) — cùng câu, 0 câu thêm
+            s.consultant_user_id AS tvv, (SELECT json_group_array(e.class_id) FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active') AS lop_em, ${GIU_BUOC_JSON} AS giu_buoc, ${HOP_MO_JSON} AS hop_mo,
             -- L17 (tiêu đề panel việc chính "SOS n · MTn – HV" ở mọi đường mở): số MT · cấp SOS · tuần thi — cùng câu, 0 câu thêm
             a.attempt_no AS mt_so, ${SOS_LUOT} AS sos_muc,
             (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS tuan_thi,
@@ -234,7 +248,7 @@ export const caseTrongDong = (luot: number): { id: number }[] => (JSON.parse(don
 /** Đợt 28b (`docTruoc`): các câu sau dòng việc chính không chờ nhau. */
 export const docChaCuaLuot = (idLuot: () => number | null | undefined, p: Principal, kemCase: () => boolean): (() => unknown)[] => {
   const dong = () => { const l = idLuot(); return l ? dongChaCuaLuot([l], kemCase())[0] : undefined; };
-  return [() => { const l = idLuot(); if (l) chaCuaLuot([l], p, { kemCase: kemCase() }); }, () => { const r = dong(); if (r) theoDoiMacDinh({ nhom: 'sos', cn: r.cn ?? null, gvcn: r.gvcn, tru: [r.pt_tay ?? r.gvcn ?? headCua(r.cn)] }); },
+  return [() => { const l = idLuot(); if (l) chaCuaLuot([l], p, { kemCase: kemCase() }); }, () => { const r = dong(); if (r) macDinhSos(r, r.gvcn, r.pt_tay ?? r.gvcn ?? headCua(r.cn)); },
     () => { const r = dong(); if (r && r.mo_ta == null) moTaSosTuDong([r.id]); }];
 };
 
@@ -248,9 +262,9 @@ export function chaCuaLuot(ids: readonly number[], p?: Principal, o: { kemCase?:
   const giuGoc = nguoiGiuCha(rows.map((r) => ({ id: r.id, sid: r.sid, han: r.han_chon ?? r.md ?? hanSos(r.sos_luc), roi: r.roi, cnGoc: r.cn_goc })), homNay);
   const gvcnLop = new Map(rows.map((r) => [r.id as number, r.gvcn as number | null]));   // GVCN lớp hôm nay (trước khi thay bằng người giữ)
   for (const r of rows) r.gvcn = giuGoc.get(r.id) ?? r.gvcn;   // người giữ việc chính: lớp gốc (em rời trước hạn / quá hạn) → GVCN hôm nay → Head
-  /* N258 (chủ SP 16/12, sửa N253 ①): người theo dõi mặc định việc chính SOS = GVCN · Head CN · GĐCN (bỏ GV khác trong lớp + L04a), trừ người phụ trách — tên đọc chung câu tên phụ trách (0 câu thêm).
+  /* N470 (chủ SP 25/12, sửa N258): người theo dõi mặc định việc chính SOS = GVCN · Head CN · GĐCN · GVBM lớp HV đang học · TVV, trừ người phụ trách; GVBM / TVV đang giữ một bước thì thôi (đã ở "Của tôi") — tên đọc chung câu tên phụ trách (0 câu thêm).
      Bước con của tuyến (Case · PA · Kết quả PA) không tự thêm ai — mỗi SOS một dòng ở "Đang theo dõi". */
-  const mdCua = new Map(rows.map((r) => [r.id as number, theoDoiMacDinh({ nhom: 'sos', cn: r.cn ?? null, gvcn: gvcnLop.get(r.id), tru: [r.pt_tay ?? r.gvcn ?? headCua(r.cn)] })]));
+  const mdCua = new Map(rows.map((r) => [r.id as number, macDinhSos(r, gvcnLop.get(r.id), r.pt_tay ?? r.gvcn ?? headCua(r.cn))]));
   const nguoi = [...rows.flatMap((r) => [r.gvcn ?? headCua(r.cn), r.pt_tay]), ...[...mdCua.values()].flat().map((x) => x.u)].filter(Boolean) as number[];
   const tenCua = new Map<number, string>(nguoi.length ? (db().prepare(`SELECT id, full_name FROM users WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(nguoi)])) as any[]).map((u) => [u.id, u.full_name]) : []);
   for (const r of rows) {
