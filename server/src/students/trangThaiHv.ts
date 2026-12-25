@@ -496,7 +496,7 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
   /* Nhóm xử lý TRƯỚC lượt này: HV có thể đã sang chi nhánh khác nên hỏi theo lớp cũ; đảo xong hỏi lại đúng `nhomXuLy`. */
   const lopCu = { classId: cuoi.before?.classId as number };
   if (!coQuyenBuocTiepCtx(p, lopCu) && !laAdminCua(p, lopCu)) throw forbidden(LY_DO_HOAN_TAC);
-  if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw conflict(`Đã quá ${HOAN_TAC_PHUT} phút — dùng Chuyển lớp hoặc Tạm dừng ở hồ sơ HV.`);
+  if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw loi(409, 'Đã quá {n} phút — dùng Chuyển lớp hoặc Tạm dừng ở hồ sơ HV.', { n: HOAN_TAC_PHUT });
   return ghiGop(() => tx(() => {
     const conn = db();
     conn.pragma('defer_foreign_keys = ON');

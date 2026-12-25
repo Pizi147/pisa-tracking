@@ -86,6 +86,7 @@ export const EN_P7_SV_LO_TRINH = {
   'Vào lại {lop} tuần này · đẩy tiếp MT · giữ bậc vi phạm': 'Back in {lop} this week · MTs carry on · violation level kept',
   'Vào lại {lop} tuần này · bậc vi phạm về 0': 'Back in {lop} this week · violation level reset to 0',
   'Cách quay lại': 'How to return',
+  'Đã quá {n} phút — dùng Chuyển lớp hoặc Tạm dừng ở hồ sơ HV.': 'More than {n} minutes have passed — transfer or pause the student from their profile.',
   'Bạn không làm được việc này với học viên nào đã chọn.': 'You cannot do this for any of the selected students.',
   'Đang tạm dừng': 'Paused',
   'Lớp chuyển đến nằm ngoài chi nhánh của bạn.': 'The target class is outside your branch.',
