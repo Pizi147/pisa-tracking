@@ -15,7 +15,7 @@ export const EN_GD19 = {
   'Không xử lý · {ngay}': 'Not handled · {ngay}',
   '{n} vi phạm trong 2 tuần': (b) => `${b.n} incident(s) in 2 weeks`,
   /* Hướng dẫn "?" (GV). */
-  'Ô <b>Môn</b> tự điền khi bạn dạy một môn.': 'The <b>Subject</b> box fills itself when you teach one subject.',
+  'Lỗi nhẹ: bật <b>Chỉ nhắc nhở</b> rồi <b>Lưu nhắc nhở</b>; không cần xử lý, 3 ngày sau TVV báo PH.': 'Minor: turn on <b>Reminder only</b>, then <b>Save reminder</b>; no handling needed, the consultant tells parents 3 days later.',
   '<b>Lưu</b>. GVCN nhận tin ở chuông; đủ 3 vi phạm trong 2 tuần thì GVCN phải xử lý.': '<b>Save</b>. The homeroom teacher gets an update; 3 incidents within 2 weeks must be handled.',
   'Vi phạm <b>được yêu cầu xử lý</b>: <b>Xác nhận xử lý</b>, hoặc <b>Không xử lý</b> kèm lý do (người ghi nhận tin; vi phạm vẫn tính vào 3 vi phạm / 2 tuần). Head đã duyệt đề xuất xử lý: <b>Lưu · Đã thực hiện</b>.': 'Incident <b>flagged for action</b>: <b>Confirm action</b>, or <b>Not handled</b> with a reason (the recorder gets an update; the incident still counts toward 3 incidents / 2 weeks). Head approved the proposed action: <b>Save · Done</b>.',
   'Bấm chuông: <b>Việc cần làm</b> — mỗi tab Công việc một thanh, số việc, quá hạn tô đỏ; bấm thanh mở <b>Công việc</b> đúng tab.': 'Click the bell: <b>To do</b> — one bar per Tasks tab, task count, overdue in red; click a bar to open that tab in <b>Tasks</b>.',

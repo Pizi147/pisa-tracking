@@ -8,7 +8,7 @@ export const EN_SOT_HOP_QL = {
   'Đang mở': 'Open',
   'Mọi trạng thái': 'All statuses',
   'Phần này dành cho Quản trị hệ thống và Head chi nhánh': 'This section is for system admins and branch Heads',
-  'Việc được giao cho bạn vẫn hiện ở Tổng quan và mở được từ thông báo.': 'Tasks assigned to you still show on Overview and open from notifications.',
+  'Việc được giao cho bạn vẫn hiện ở Tổng quan và mở được từ thông báo.': 'Tasks assigned to you still show on Home and open from notifications.',
   'Bốn con số này chồng nhau có chủ ý — một việc Tạm ngưng đã tới ngày xem lại cũng có thể vừa quá hạn.': 'These four numbers overlap on purpose — a paused task due for review can also be overdue.',
   'Nhóm:': 'Group:',
   'Trạng thái:': 'Status:',
