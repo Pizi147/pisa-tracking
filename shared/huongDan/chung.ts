@@ -8,8 +8,8 @@ const CV = '/cong-viec';
 
 export const GIAO_VIEC: ViecHd = {
   id: 'giao-viec', ten: 'Giao việc', nhom: 'khac', tab: 'van-hanh',
-  loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'cv-giao-viec', duong: CV, chu: 'Bấm <b>+ Giao việc</b> để giao việc cho người khác hoặc cho mình.' } },
-  buoc: ['Bấm <b>+ Giao việc</b>, gõ <b>Tên việc</b>, chọn <b>Phụ trách</b> và <b>Hạn</b>.', 'Cần thì bật <b>Khẩn cấp</b>, chọn <b>Lặp lại</b>, thêm <b>+ Việc con</b>.', 'Bấm <b>Giao việc</b>.'],
+  loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'cv-giao-viec', duong: CV, chu: 'Bấm <b>+ Task</b> để giao việc cho người khác hoặc cho mình.' } },
+  buoc: ['Bấm <b>+ Task</b> (có menu thì chọn <b>Việc tuỳ chỉnh</b>), gõ <b>Tên việc</b>, chọn <b>Phụ trách</b> và <b>Hạn</b>.', 'Cần thì bật <b>Khẩn cấp</b>, chọn <b>Lặp lại</b>, thêm <b>+ Việc con</b>.', 'Bấm <b>Giao việc</b>.'],
   xong: 'Người phụ trách thấy việc ở Công việc; bạn đổi hạn, người phụ trách ngay trong panel việc.',
   sai: 'Mở việc, sửa ngay ở ô; giao nhầm thì <b>Xoá việc</b> (có Hoàn tác).',
   tuKhac: ['giao việc', 'việc tay', 'lặp lại', 'việc con', 'assign', 'task', 'repeat'],
@@ -18,7 +18,7 @@ export const GIAO_VIEC: ViecHd = {
 export const VIEC_DUOC_GIAO: ViecHd = {
   id: 'viec-duoc-giao', ten: 'Làm việc được giao', nhom: 'khac', tab: 'van-hanh', viecWeb: ['mgmt'],
   loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành', duong: CV },
-  khiCo: 'Có người giao việc cho bạn bằng nút + Giao việc.',
+  khiCo: 'Có người giao việc cho bạn bằng nút + Task.',
   buoc: ['Bấm dòng việc: panel mở bên phải, đọc <b>Mô tả</b>.', 'Làm xong bấm <b>Hoàn thành</b>; cần thêm thời gian thì <b>Đề nghị hạn mới</b>.', 'Cần hỏi người giao: viết ở <b>Bình luận</b>.'],
   han: 'Do người giao đặt, ghi ở dòng việc.',
   sai: 'Bấm <b>Mở lại</b> để làm tiếp.',

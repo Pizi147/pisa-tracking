@@ -10,6 +10,7 @@
  *
  * Kỹ năng mình được phân công đứng trước; kỹ năng khác vẫn chọn được để đối chiếu, nhưng ô chỉ đọc.
  */
+import { NgaySinh } from '../classes/TenEm.tsx';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -109,8 +110,8 @@ function useDiChuyen() {
 }
 
 /** Một dòng học viên: tên + TỐI ĐA một dòng phụ ngắn bên trái (G-3), một ô to bên phải. */
-function DongHv({ studentId, active, ten, href, nhanLuot, ds, phu, phuTitle, phuDo = false, luu, children, nhan, thi, mo = false, thuong = false }: {
-  studentId: number; active: boolean; ten: string; href: string;
+function DongHv({ studentId, active, ten, dob, href, nhanLuot, ds, phu, phuTitle, phuDo = false, luu, children, nhan, thi, mo = false, thuong = false }: {
+  studentId: number; active: boolean; ten: string; dob?: string | null; href: string;
   /** TEN-HV-LINK: nhãn link hồ sơ lượt ('MT2', 'Progress Test') — tên em mở hồ sơ HV. */
   nhanLuot: string;
   /** R1-LUU-TIEP: danh sách lượt nguồn cho hồ sơ MT ("Lưu · em tiếp ›"). */
@@ -139,6 +140,7 @@ function DongHv({ studentId, active, ten, href, nhanLuot, ds, phu, phuTitle, phu
           {nhan && <div className="mt-0.5">{nhan}</div>}
         </div>
         <div className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-slate-500 min-w-0 tabular-nums">
+          <NgaySinh dob={dob} />
           {!anLuot && <Link className="link whitespace-nowrap text-[13px] font-normal max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-start max-sm:pt-0.5" to={href} state={ds ? { ds } : undefined}>{nhanLuot} ›</Link>}
           <span className={`truncate ${phuDo ? 'text-rose-300' : ''}`} title={phuTitle}>{phu}</span>
           {luu}
@@ -231,7 +233,7 @@ function MotKyNangFt({ data, onReload, kn, hv, hangMo, tuanDangXem, onHet, conNg
         {hangMo.map((h) => (
           <li key={`mo-${h.studentId}`} data-hv={h.studentId} className="px-3 py-2 min-h-[60px] border-t text-slate-500"
             style={{ borderColor: 'var(--line)' }}>
-            <div><Link className="ten-hv text-slate-500 no-underline hover:underline" to={`/hoc-vien/${h.studentId}`}>{h.ten}</Link></div>
+            <div><Link className="ten-hv text-slate-500 no-underline hover:underline" to={`/hoc-vien/${h.studentId}`}>{h.ten}</Link><NgaySinh dob={h.dob} /></div>
             <div className="text-xs text-slate-400">{h.chu}</div>
           </li>
         ))}
@@ -255,7 +257,7 @@ function DongFt({ row, k, nhieuMt, lop, active, onReload, gvMacDinh, mo, hop, ds
   const phu = [kv !== null ? t('KV {x}', { x: fmtBand(kv) }) : null, row.lopCu ?? null]   // MT-CU-CHUYEN-LOP: MT thi ở lớp FT cũ
     .filter(Boolean).join(' · ');
   return (
-    <DongHv studentId={row.studentId} active={active} ten={row.studentName} href={duongDotTest({ id: row.attemptId }, k)} nhanLuot={`MT${row.attemptNo}`} ds={dsLuot}
+    <DongHv studentId={row.studentId} active={active} ten={row.studentName} dob={row.dob} href={duongDotTest({ id: row.attemptId }, k)} nhanLuot={`MT${row.attemptNo}`} ds={dsLuot}
       phu={phu} phuTitle={kv !== null ? t('Kỳ vọng (KV) của lượt này: {fmtBand}', { fmtBand: fmtBand(kv) }) : undefined}
       luu={<DauLuu lon status={status} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} />}
       mo={!!row.ngungHoc}
@@ -371,7 +373,7 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
     ?? (cell.chuaToiTuan && cell.tuanHienTai ? t('Làm bài {tuan}', { tuan: cell.tuanHienTai }) : null)
     ?? '';   // SUA-UI #4: kết quả đã nằm dưới ô điểm (`lon`), không lặp ở dòng phụ dưới tên
   return (
-    <DongHv studentId={row.studentId} active={active} ten={row.studentName} href={duongDotTest({ id: row.attemptId, kind: row.kind.split(':')[0], classId: sheet.class.id }, k)} nhanLuot={nhanBai(row.kind)} thuong
+    <DongHv studentId={row.studentId} active={active} ten={row.studentName} dob={row.dob} href={duongDotTest({ id: row.attemptId, kind: row.kind.split(':')[0], classId: sheet.class.id }, k)} nhanLuot={nhanBai(row.kind)} thuong
       phu={phu} phuTitle={tenMonO}
       luu={<DauLuu lon status={status} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} />}
       thi={row.skillSchedule.filter((x) => x.progress !== 'cancelled' && x.progress !== 'skipped')

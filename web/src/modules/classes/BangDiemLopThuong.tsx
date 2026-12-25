@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useThamSoUrl } from '../../lib/quayLai.ts';
 import { ODiem } from '../../ui/ODiem.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
-import { ChipLoc, KHOI, MUC_H, NutHoSoEm, TenEm, bamHang } from './BangHoSoLop.tsx';
+import { ChipLoc, KHOI, MUC_H, NgaySinh, NutHoSoEm, TenEm, bamHang } from './BangHoSoLop.tsx';
 import { NhomHvCu, type HvCu } from './HvCu.tsx';
 import { tachViec, viecCase, type CanHoTro, type CaseCua } from './BangCanHoTro.tsx';
 import { useApi } from '../../lib/useApi.ts';
@@ -20,7 +20,7 @@ import { MissingBadge } from '../students/MissingBadge.tsx';
 import { CanhBaoYThuc } from './CanhBaoYThuc.tsx';
 import { nhapDiemCua, useThaoTacDongHocVien, type QuyenDong } from './thaoTacDongHocVien.tsx';
 import { OChon, OChonTatCa, type ChonNhieu } from '../students/chonNhieuHocVien.tsx';
-import { HIEN_PH, ATTEMPT_KIND_SHORT, CHUONG_TRINH_KHONG_CHIA_MON, kyThiCuaChuongTrinh, idTrungTen, OUTCOME_TONE, outcomeLabelFor, GIAI_THICH_KCK, KCK, duongHoSoHocVien, dongTabHocVien, khoaBai, locCanHoTro, nhanBai, oChuanMon, oWDauVao, chuWDauVao, tenMon, tenMonNgan, tuanLich, type AttemptKind, type LienHe } from '@shared/domain/index.ts';
+import { HIEN_PH, ATTEMPT_KIND_SHORT, CHUONG_TRINH_KHONG_CHIA_MON, kyThiCuaChuongTrinh, OUTCOME_TONE, outcomeLabelFor, GIAI_THICH_KCK, KCK, duongHoSoHocVien, dongTabHocVien, khoaBai, locCanHoTro, nhanBai, oChuanMon, oWDauVao, chuWDauVao, tenMon, tenMonNgan, tuanLich, type AttemptKind, type LienHe } from '@shared/domain/index.ts';
 import { OPhuHuynh } from '../students/HocVienTheoVai.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -107,7 +107,6 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   if (error) return <p className="m-0 text-xs text-rose-200">{error.message}</p>;
   if (loading || !data) return <Skeleton rows={4} />;
   const tatCa = dongTabHocVien(data, daKetThuc);
-  const trungTen = idTrungTen(tatCa);   // K4-18
   /* Cả lớp cùng mới vào tuần này: ẩn nhãn "mới vào" (như `BangHoSoLop`). */
   const dangHoc = tatCa.filter((s) => s.status === 'active');
   const caLopMoi = dangHoc.length > 1 && dangHoc.every((s) => s.moiVao);
@@ -211,13 +210,14 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   const nganCase = ngan && (
     <NganCase caseId={ngan.caseId} paId={ngan.paId} viec={ngan.viec} hocVien={ngan.em} lop={maLop} onClose={() => { setNgan(null); tai(); }} onChanged={tai} />
   );
-  const tenEm = (s: DongThuong) => <TenEm s={s} mo={mo === s.id} onMo={() => moTen(s.id)} ds={ds} trung={trungTen.has(s.id) ? s : null} />;
+  const tenEm = (s: DongThuong) => <TenEm s={s} mo={mo === s.id} onMo={() => moTen(s.id)} ds={ds} />;
   /* HSL-THUONG (như FT `nhanPhu`): dòng dưới tên — TVV khác TVV chính của lớp · "mới vào W3 SEP" chữ mờ · thiếu thông tin · Ý thức · Kết thúc vì. */
   /* GD-6 (lời 25 ý 3): không TVV dưới tên — TVV ở phần mở rộng em. */
   const dongPhu = (s: DongThuong) => {
-    if (!s.archived && (!s.moiVao || caLopMoi) && !s.missing.length && !s.canhBaoYThuc && !s.ketThucVi && !s.dangBoTro) return null;
+    if (!s.dob && !s.archived && (!s.moiVao || caLopMoi) && !s.missing.length && !s.canhBaoYThuc && !s.ketThucVi && !s.dangBoTro) return null;
     return (
-      <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+      <span className="-mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+        <NgaySinh dob={s.dob} />
         {s.archived && <Nhan tone="muted">{t('Lưu trữ')}</Nhan>}
         {s.moiVao && !caLopMoi && <span className="whitespace-nowrap text-[12px] text-faint">{t('mới vào')} {tuanLich(homNay, homNay)}</span>}
         <MissingBadge items={s.missing} gon /><CanhBaoYThuc cb={s.canhBaoYThuc} />
@@ -347,7 +347,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
             <Fragment key={s.id}>
             <tr onClick={bamHang(() => moTen(s.id))} className={`row-hover cursor-pointer ${mo === s.id ? 'dang-mo' : ''} ${lopHang(s)}`}>
               {/* 640–1023 px: bảng cuộn ngang TRONG vùng bảng, cột tên dính (mỗi lớp một bảng nên không bám cả trang). */}
-              <td className="td sticky-col h-12 !overflow-visible">{oTen(s)}</td>
+              <td className="td sticky-col h-12 !py-1.5 !overflow-visible">{oTen(s)}</td>
               {oSauTen(s, menu(s))}
             </tr>
             {mo === s.id && (

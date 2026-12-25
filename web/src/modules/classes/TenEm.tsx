@@ -9,8 +9,8 @@ import { t } from '@shared/i18n/index.ts';
  * TEN-HV-LINK (chủ SP 07/11): tên em = link mở hồ sơ HV (mang `state.ds` — Trước / Sau, Quay lại về lớp); nút ▾ cạnh tên (Tab + Enter) hoặc
  * bấm phần còn lại của hàng / thẻ (`bamHang`) = mở / đóng vùng mở rộng ngay dưới hàng.
  */
-export function TenEm({ s, mo, onMo, ds, trung }: { s: { id: number; fullName: string; xemHoSo?: boolean }; mo: boolean; onMo: () => void; ds: NguCanhDs; /** K4-18: em trùng tên trong lớp — ngày sinh dưới tên (`ChuTrungTen`). */ trung?: { dob?: string | null } | null }) {
-  const hang = (
+export function TenEm({ s, mo, onMo, ds }: { s: { id: number; fullName: string; xemHoSo?: boolean }; mo: boolean; onMo: () => void; ds: NguCanhDs }) {
+  return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-0.5">
       {/* GV-CU-BO-TRO [XM-2]: người dạy bổ trợ chỉ xem lớp mới — em khác chữ thường, không link (máy chủ `xemHoSo: false`). */}
       {s.xemHoSo === false
@@ -21,13 +21,15 @@ export function TenEm({ s, mo, onMo, ds, trung }: { s: { id: number; fullName: s
       </button>
     </span>
   );
-  return trung ? <span className="inline-flex min-w-0 max-w-full flex-col items-start">{hang}<ChuTrungTen dob={trung.dob} /></span> : hang;
 }
 
-/** K4-18: hai em cùng họ tên trong lớp — chữ phụ ngày sinh (không in mã HV: luật OV-13f / C24); thiếu ngày sinh thì nói rõ để bổ sung. */
-export function ChuTrungTen({ dob }: { dob?: string | null }) {
-  return <span className="whitespace-nowrap text-xs tabular-nums text-faint">{dob ? t('Sinh {ngay}', { ngay: ngay(dob) }) : t('Chưa có ngày sinh')}</span>;
+/** N460: ngày sinh mờ dưới tên HV ở chỗ phải nhận đúng HV để viết / nhập / chọn (thay chữ "Sinh …" chỉ khi trùng tên, K4-18); chưa có thì không có dòng. */
+export function NgaySinh({ dob }: { dob?: string | null }) {
+  return dob ? <span className="block whitespace-nowrap text-xs font-normal leading-4 tabular-nums text-faint" title={t('Ngày sinh')}>{ngay(dob)}</span> : null;
 }
+
+/** N460: dòng phụ của ô chọn HV — "{lớp / tình trạng} · {ngày sinh}". */
+export const phuHv = (chu: string | null | undefined, dob?: string | null) => [chu, dob && ngay(dob)].filter(Boolean).join(' · ') || undefined;
 
 const VUNG_BAM = 'a,button,input,select,textarea,label,summary,[role="button"],[role="menuitem"],[role="checkbox"],[tabindex]';
 /** Bấm vào hàng / thẻ mà không trúng link, nút, ô nhập (và không trong popover cổng, không đang bôi chữ) = `onMo`. */

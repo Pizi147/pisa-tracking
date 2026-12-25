@@ -15,6 +15,7 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { ChuLuu, type TtLuu } from '../../ui/KhuonViec.tsx';
 import { ODiem } from '../../ui/ODiem.tsx';
+import { NgaySinh } from './TenEm.tsx';
 import { HopDotBaoCaoPh, guiDotBc, lamMoiBaoCaoPh } from './HopDotBaoCaoPh.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
 import { ChipHan, Nhan } from '../../ui/Nhan.tsx';
@@ -53,11 +54,11 @@ export type TrangBc = {
 };
 /** BC-PH-KY-NANG: `khong` = phần em không cần làm — 'khong_hoc' (môn đăng ký FT) · 'bo' (Head / Quản trị / Admin bỏ kỹ năng). */
 type EmBc = {
-  id: number; ten: string; o: Record<string, OBc>; bo: { ten: string | null; luc: string } | null; khong: Record<string, 'khong_hoc' | 'bo'>;
+  id: number; ten: string; dob?: string | null; o: Record<string, OBc>; bo: { ten: string | null; luc: string } | null; khong: Record<string, 'khong_hoc' | 'bo'>;
   /** Kỹ năng em không học (môn đăng ký, trước ghi đè) · kỹ năng không học mà Head / QT / Admin đã chọn "Cần báo cáo" (PTA chốt 28/11). */
   khongHoc: string[]; ghiDe: string[];
 };
-type EmPhan = { id: number; ten: string; banGhi: BanGhiBc | null; du: boolean; mucTruoc: Record<string, MucBc> | null; goc: DiemGocBc | null; sua: { ten: string | null; luc: string } | null };
+type EmPhan = { id: number; ten: string; dob?: string | null; banGhi: BanGhiBc | null; du: boolean; mucTruoc: Record<string, MucBc> | null; goc: DiemGocBc | null; sua: { ten: string | null; luc: string } | null };
 type DuLieuPhan = { lop: { id: number; ma: string }; dot: { ma: string; nhan: string; han: string }; dotTruoc: string | null; phan: string; viet: boolean; vietHo: boolean; ft: boolean; em: EmPhan[] };
 type Mo = { phan: string; em: number };
 type DotSapMo = { ma: string; id: number; nhan: string; ten: string | null; mo: string; han: string };
@@ -452,7 +453,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
             ...(data.xuat ? [{ key: 'xuat', nhan: t('Xuất'), kieu: 'nut', rong: 112 } as CotBang] : []),
           ]}
           oCua={(e, c) => {
-            if (c.key === 'ten') return <span className="inline-flex min-w-0 items-center gap-3">{oTick(e)}<Link className="ten-hv ten-ho-so" to={`/hoc-vien/${e.id}`}>{e.ten}</Link></span>;
+            if (c.key === 'ten') return <span className="inline-flex min-w-0 items-center gap-3">{oTick(e)}<span className="block min-w-0"><Link className="ten-hv ten-ho-so" to={`/hoc-vien/${e.id}`}>{e.ten}</Link><NgaySinh dob={e.dob} /></span></span>;
             /* BO-BAO-CAO-PH: dòng em đã bỏ — ô phần "–" mờ (không viết, không đếm), không Xuất; tick để Khôi phục. */
             if (e.bo) return c.key === 'xuat' ? null : <><span aria-hidden>–</span><span className="sr-only">{t('Không báo cáo')}</span></>;
             if (c.key === 'xuat') {
@@ -945,7 +946,7 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, onDoi, p
                       <button type="button" aria-current={e.id === em.id || undefined} onClick={() => setChon(e.id)}
                         aria-label={`${e.ten}${du ? ` · ${t('Đủ')}` : nhap ? ` · ${t('Nháp')}` : ''}`}
                         className={`flex min-h-[44px] w-full appearance-none items-center gap-2 border-0 px-3 py-1.5 text-left text-sm font-semibold text-slate-100 hover:bg-[color:var(--accent-soft)] ${e.id === em.id ? 'bg-[color:var(--accent-soft)] shadow-[inset_3px_0_0_var(--accent)]' : 'bg-transparent'} ${nhap ? 'outline-dashed outline-1 -outline-offset-4 outline-[color:rgb(var(--soon-rgb))]' : ''}`}>
-                        <span className="min-w-0 flex-1">{e.ten}</span>
+                        <span className="min-w-0 flex-1 leading-tight">{e.ten}<NgaySinh dob={e.dob} /></span>
                         {du && <span aria-hidden className="shrink-0 text-[14px] font-bold text-ok">✓</span>}
                       </button>
                     </li>

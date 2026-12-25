@@ -23,7 +23,8 @@ import type { TinhTrangXoaKetThuc } from './XoaKetThucLopPanel.tsx';
 import { TAB_HO_SO_LOP_NHAN, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, vaiXemHocVien, khungCua, laVaiQuanLy, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, ngay } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { duongViecLop, useViecLop } from './ThanhViecLop.tsx';
-import { NutTask, type EmLop, type LoaiTask } from '../congViec/NutTask.tsx';
+import { NutTask, type EmLop } from '../congViec/NutTask.tsx';
+import type { LoaiTask } from '../congViec/mucTask.ts';
 import { XepLichLop, type NguoiXepLich } from './XepLichLop.tsx';
 import { duongDiemTheoLuot, type DanhSachLuot } from '../cham/LuoiChamLop.tsx';
 import type { RosterRow } from '../students/ClassRoster.tsx';
@@ -231,7 +232,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
     return [dau, ...ds.filter((g) => g !== cung)];
   })();
   const nhomDu: NhomGiaoVien[] = [...(gvcn ? [{ nhan: t('GVCN'), title: t('Giáo viên chủ nhiệm'), id: gvcn.id, ten: gvcn.name, kyNang: [] }] : []), ...nhom];
-  const loaiTask: LoaiTask[] = [...(data.viewer.canReportCase ? ['case' as const] : []), ...(data.viewer.canRecordViolation ? ['vi-pham' as const, 'tinh-hinh' as const] : [])];
+  const loaiTask: LoaiTask[] = data.status === 'finished' ? [] : [...(data.viewer.canReportCase ? ['case' as const] : []), ...(data.viewer.canRecordViolation ? ['vi-pham' as const, 'tinh-hinh' as const] : [])];
   const coSo = !!tomTat && (!!tomTat.luot || !!tomTat.dat || tomTat.sos.length > 0);
   const coBadge = bConLai.hien.length > 0 || bConLai.an.length > 0;
 
@@ -271,12 +272,10 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
           <div className="ml-auto flex items-center gap-2 [[role=group]+&]:ml-0 max-sm:order-3 max-sm:ml-0 max-sm:w-full max-sm:[&>button:not([aria-haspopup])]:flex-1">
             {data.viewer.canEnterScores && (data.status !== 'finished' || data.viewer.coTheSuaDiemKetThuc) && <button type="button" className={NUT_DAU_HO_SO} onClick={() => moLuoiDiemLop(data.id)}>{t('Nhập điểm')}</button>}
             {/* GD-6 (mockup ② K1, R2.2): "+ Task" (Case · Vi phạm / Nhắc nhở · Tình hình học tập) thay "+ Case" — mục theo quyền, chọn em trong lớp
-                từ `/roster` đã nạp ([XM-7], không request). Lớp đã kết thúc: không nút ([XM-9]). */}
-            {loaiTask.length > 0 && data.status !== 'finished' && <>
-              <NutTask noi="dau" lopId={data.id} muc={loaiTask} dsEm={tomTat?.emTask} onXong={lamMoiBang} />
-              {/* 375 (K8, R2.9): "+ Task" nút tròn nổi trên thanh tab dưới — như trang đầu ①. */}
-              <NutTask noi="noi" lopId={data.id} muc={loaiTask} dsEm={tomTat?.emTask} onXong={lamMoiBang} />
-            </>}
+                từ `/roster` đã nạp ([XM-7], không request). N458: luôn có "Việc tuỳ chỉnh"; lớp đã kết thúc chỉ còn mục đó. */}
+            <NutTask noi="dau" lopId={data.id} maLop={data.code} muc={loaiTask} dsEm={tomTat?.emTask} onXong={lamMoiBang} />
+            {/* 375 (K8, R2.9): "+ Task" nút tròn nổi trên thanh tab dưới — như trang đầu ①. */}
+            <NutTask noi="noi" lopId={data.id} maLop={data.code} muc={loaiTask} dsEm={tomTat?.emTask} onXong={lamMoiBang} />
             <MenuDong muc={menu} nhan={t('Thao tác khác')} lopNut={NUT_BA_CHAM} />
           </div>} />
       {data.status === 'finished' && (
@@ -366,7 +365,7 @@ function useTomTatLop(data: HoSoLop, homNay: string | null) {
   const l = (ds.data?.luot ?? []).filter((x) => !x.lichSu && x.ma !== 'mt:0' && x.ma !== 'thuong:mt0' && x.tuanStart && x.tuanStart <= homNayTuan).sort((a, b) => (b.tuanStart ?? '').localeCompare(a.tuanStart ?? ''))[0];
   /* GD-6 "+ Task": em đang học của lớp cho bước chọn em (dòng phụ = tình trạng, như chữ dưới tên ở bảng). */
   const emTask: EmLop[] = em.map((r) => ({ id: r.id, ten: r.fullName, lopId: data.id, lop: data.code, tvv: r.tvv ?? null,
-    phu: (r.sosLevel ?? 0) > 0 ? `SOS ${Math.min(r.sosLevel ?? 0, 3)}` : r.sosLevel === 0 ? t('Đạt') : t('Chưa có kết quả') }));
+    phu: (r.sosLevel ?? 0) > 0 ? `SOS ${Math.min(r.sosLevel ?? 0, 3)}` : r.sosLevel === 0 ? t('Đạt') : t('Chưa có kết quả'), dob: r.dob }));
   return { sos, sosDong, emTask, dat, luot: l ? `${dich(l.nhan)} · ${tuanLich(l.tuanStart!, homNayTuan)}` : null };
 }
 

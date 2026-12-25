@@ -361,13 +361,6 @@ const THU_TU_BADGE: Record<'gv' | 'ql', readonly BadgeLop['key'][]> = {
  * B4, K2-06, T53 Q5 (PR-HVL): badge hộp lớp / đầu hồ sơ lớp THEO VAI. Bỏ "Case mở" (vào Cần hỗ trợ); gộp `het-khoa` +
  * `chua-lo-trinh` thành `xep-lop`; thêm `cho-duyet` (yêu cầu chờ Quản lý) và `qua-han` (em có việc quá hạn). Hiện 2, còn lại "+n" (MenuDong).
  */
-/** K4-18: id các em cùng họ tên (không phân biệt hoa thường, khoảng trắng) trong một danh sách — bảng lớp ghi ngày sinh dưới tên để phân biệt (không in mã HV: C24). */
-export function idTrungTen(ds: { id: number; fullName: string }[]): Set<number> {
-  const theoTen = new Map<string, number[]>();
-  for (const e of ds) { const k = e.fullName.trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi'); theoTen.set(k, [...(theoTen.get(k) ?? []), e.id]); }
-  return new Set([...theoTen.values()].filter((x) => x.length > 1).flat());
-}
-
 export function badgeLop(c: {
   vai: 'gv' | 'ql';
   needsPlacement: boolean; canXepLop: number; missingSkills: readonly string[];

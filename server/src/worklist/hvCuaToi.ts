@@ -153,7 +153,7 @@ export function soHocVien(p: Principal, f: { branchId?: number | null } = {}): S
  * không kèm chỉ số. Lời 40: trường theo trạng thái — đã nhập ngày thi thật / Kết thúc học thì không còn lịch thi dự kiến; SOS chỉ em đang học.
  */
 export type EmTvv = {
-  id: number; ten: string; status: 'active' | 'inactive' | 'finished'; lop: { id: number; ma: string }[];
+  id: number; ten: string; dob?: string | null; status: 'active' | 'inactive' | 'finished'; lop: { id: number; ma: string }[];
   /** Lịch thi chưa thi: ngày đã chốt, hoặc tuần / tháng dự kiến (đúng một khoá). */
   thi?: { ngay: string } | { tuan: string } | { thang: string };
   sos?: number; choKq?: true; choBuocTiep?: true;
@@ -164,7 +164,7 @@ export function emCuaTvv(p: Principal, f: { tvv?: number | null } = {}): { tvv: 
   const minh = tvv === p.userId;
   if (!minh && !can(p, PERMISSIONS.CYCLE_EDIT, { anyScope: true })) throw forbidden('Chỉ xem được học viên của chính mình.');
   const docEm = () => db().prepare(
-    `SELECT s.id, s.full_name AS ten, s.status, COALESCE(c.branch_id, s.branch_id) AS em_branch, c.id AS lop_id, c.code AS lop_ma, cy.exam_date, cy.exam_month, cy.thi_that_ngay, rp.week_start AS tuan_thi
+    `SELECT s.id, s.full_name AS ten, s.dob, s.status, COALESCE(c.branch_id, s.branch_id) AS em_branch, c.id AS lop_id, c.code AS lop_ma, cy.exam_date, cy.exam_month, cy.thi_that_ngay, rp.week_start AS tuan_thi
        FROM students s
        LEFT JOIN enrollments e ON e.student_id = s.id AND e.status IN ('active', 'paused')
        LEFT JOIN classes c ON c.id = e.class_id
@@ -185,7 +185,7 @@ export function emCuaTvv(p: Principal, f: { tvv?: number | null } = {}): { tvv: 
       if (!can(boLopCu(p), PERMISSIONS.STUDENT_VIEW, { studentId: r.id })) continue;
       /* AUDIT-2111 (sau #1948): TVV cũ (vai TVV không còn phủ chi nhánh em) không còn em đó trong "em của tôi" — quyền đã nạp ở trên, 0 câu. */
       if (minh && !laTvvCuaEm(p, { consultant_user_id: tvv, student_id: r.id, em_branch: r.em_branch ?? undefined })) continue;   // cùng cách tính với /my-work
-      x = { id: r.id, ten: r.ten, status: r.status, lop: [] };
+      x = { id: r.id, ten: r.ten, dob: r.dob ?? null, status: r.status, lop: [] };
       /* Như chip `sap-thi`: dòng đầu của em mang lịch thi; ngày > tuần > tháng. */
       if (r.status !== 'finished' && !r.thi_that_ngay) {
         const thi = r.exam_date ? { ngay: r.exam_date } : r.tuan_thi ? { tuan: r.tuan_thi } : r.exam_month ? { thang: r.exam_month } : null;

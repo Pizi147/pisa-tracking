@@ -14,6 +14,7 @@ import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelVietBc, nguoiVietPhan, tenCotBc, type TrangBc } from '../classes/TabBaoCaoPh.tsx';
+import { NgaySinh } from '../classes/TenEm.tsx';
 import { guiDotBc, lamMoiBaoCaoPh } from '../classes/HopDotBaoCaoPh.tsx';
 
 /** Máy chủ `panelDotBc` (N234 PR-C). */
@@ -222,7 +223,7 @@ function ChiTietLop({ d, lop, onLui, onDong, onDoiNguoi }: { d: PanelDot; lop: L
                 { key: 'ten', nhan: t('Học viên'), phu: `${t('{n} HV', { n: em.length })}${soKhong ? ` · ${t('{n} không cần', { n: soKhong })}` : ''}`, kieu: 'ten', rong: 160 },
                 ...b.phan.map((p): CotBang => ({ key: p.khoa, nhan: tenPhan(p), kieu: 'so', rong: 90, phu: `${tenCotBc(p).replaceAll(', ', ',\n')}\n${p.khoa === 'chung' && p.nguoi.every((n) => p.gv.some((g) => g.id === n.id)) ? 'GVCN\n' : ''}${ngayHien(lop.han)}` })),
               ]}
-              oCua={(e, c) => (c.key === 'ten' ? e.ten : !can(e, c.key) ? <span className="bc-tt ko">{t('Không cần')}</span>
+              oCua={(e, c) => (c.key === 'ten' ? <>{e.ten}<NgaySinh dob={e.dob} /></> : !can(e, c.key) ? <span className="bc-tt ko">{t('Không cần')}</span>
                 : b.vietHo || b.phan.some((p) => p.khoa === c.key && cotMinhViet(p)) ? (
                   <button type="button" data-o={`${e.id}:${c.key}`} aria-label={`${e.ten} · ${c.nhan} · ${t(O_TT[e.o[c.key] ?? 'chua'][2])}`} onClick={() => moO(c.key, e.id)}
                     className="-mx-1 inline-flex min-h-[32px] appearance-none items-center rounded-lg border-0 bg-transparent px-1 hover:bg-[color:var(--accent-soft)]"><OTt o={e.o[c.key]} /></button>

@@ -17,8 +17,6 @@ export const EN_GD6_HO_SO_LOP = {
   'Thiếu thông tin · {n}': 'Missing info · {n}',
   'Thiếu GVCN': 'No homeroom teacher',   // PR-18 (K4-12)
   'Thiếu GVCN, GV {mon}': 'No homeroom teacher, no teacher {mon}',
-  'Sinh {ngay}': 'Born {ngay}',   // PR-18 (K4-18): chữ phụ khi trùng tên
-  'Chưa có ngày sinh': 'No date of birth',
   'Thiếu tuần đầu': 'No start week',
   'Lớp chưa có tuần bắt đầu': 'Class has no start week',
   'Head {ten} (lớp chưa có GVCN)': 'Head {ten} (class has no homeroom teacher)',   // PR-18 (K4-05)

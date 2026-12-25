@@ -404,12 +404,12 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
   });
 
   console.log('\nGD-6 · Hồ sơ lớp (mockup ②)');
-  check('GD-6 · đầu trang: "+ Task" (lopId + HV của lớp đã nạp, mục theo quyền) thay "+ Case"; bản nổi 375; lớp đã kết thúc không nút', () => {
+  check('GD-6 · đầu trang: "+ Task" (lopId + HV của lớp đã nạp, mục theo quyền) thay "+ Case"; bản nổi 375; N458: lớp đã kết thúc chỉ còn "Việc tuỳ chỉnh"', () => {
     const s = doc('web/src/modules/classes/DauTrangLop.tsx');
     assert(!/>\+ Case<\/button>/.test(s), 'còn nút "+ Case" ở đầu hồ sơ lớp');
-    assert(/<NutTask noi="dau" lopId=\{data\.id\} muc=\{loaiTask\} dsEm=\{tomTat\?\.emTask\} onXong=\{lamMoiBang\} \/>/.test(s), 'thiếu "+ Task" đầu trang');
+    assert(/<NutTask noi="dau" lopId=\{data\.id\} maLop=\{data\.code\} muc=\{loaiTask\} dsEm=\{tomTat\?\.emTask\} onXong=\{lamMoiBang\} \/>/.test(s), 'thiếu "+ Task" đầu trang');
     assert(/<NutTask noi="noi" lopId=\{data\.id\}/.test(s), 'thiếu "+ Task" nút nổi 375');
-    assert(/loaiTask\.length > 0 && data\.status !== 'finished'/.test(s), '[XM-9] lớp đã kết thúc vẫn có "+ Task"');
+    assert(/loaiTask: LoaiTask\[\] = data\.status === 'finished' \? \[\] :/.test(s), 'lớp đã kết thúc vẫn có Case / Vi phạm / Tình hình');
     assert(/canReportCase \? \['case'/.test(s) && /canRecordViolation \? \['vi-pham'/.test(s), 'mục "+ Task" không theo quyền');
     const n = doc('web/src/modules/congViec/NutTask.tsx');
     assert(/const timTaiCho: TimXa \| null = dsEm \?/.test(n) && /t\('Lớp này'\)/.test(n), '[XM-7] chọn HV ở hồ sơ lớp phải lọc tại chỗ, nhóm "Lớp này"');

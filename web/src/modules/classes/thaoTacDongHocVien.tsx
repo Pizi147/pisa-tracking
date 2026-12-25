@@ -17,11 +17,12 @@ const QuickReport = lazyHop(() => import('../cases/QuickReport.tsx').then((x) =>
 const XacNhanXuLyPanel = lazyHop(() => import('../yThuc/XacNhanXuLyPanel.tsx').then((x) => x.XacNhanXuLyPanel));
 const RecordViolationPanel = lazyHop(() => import('../yThuc/RecordViolationPanel.tsx').then((x) => x.RecordViolationPanel));
 const PanelSauThi = lazyHop(() => import('../congViec/PanelSauThi.tsx').then((x) => x.PanelSauThi));
+const PanelViecNhap = lazyHop(() => import('../worklist/PanelViecNhap.tsx').then((x) => x.PanelViecNhap));
 const PanelNhapDiemLop = lazyHop(() => import('../cham/PanelNhapDiemLop.tsx').then((x) => x.PanelNhapDiemLop));
 
 /** GD-13a: mục thuộc nhóm "+ Task" của ⋯ dòng — tên như menu nút "+ Task" (chủ SP 14/11, lời 17). */
-const LA_TASK = new Set<string>(['case', 'vi-pham', 'tinh-hinh']);
-const TEN_TASK: Partial<Record<string, string>> = { case: t('Case'), 'vi-pham': t('Vi phạm / Nhắc nhở'), 'tinh-hinh': t('Tình hình học tập') };
+const LA_TASK = new Set<string>(['viec-rieng', 'case', 'vi-pham', 'tinh-hinh']);
+const TEN_TASK: Partial<Record<string, string>> = { 'viec-rieng': t('Việc tuỳ chỉnh'), case: t('Case'), 'vi-pham': t('Vi phạm / Nhắc nhở'), 'tinh-hinh': t('Tình hình học tập') };
 
 /**
  * `coTheChuyenTiep` = `class.edit` ở lớp (Quản lý — ra quyết định chuyển lớp); người chỉ có `coTheSuaHocVien` (GVCN) thì Đề xuất chuyển lớp.
@@ -95,7 +96,7 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
 }): { mucCua: (d: DongChoMenu, lop?: LopCuaDong) => MucMenu[]; panels: ReactNode; moCase: (id: number, ten: string) => void; moXuLy: (d: Pick<DongChoMenu, 'id' | 'ten' | 'maLop'>) => void } {
   const navigate = useNavigate();
   const [mo, setMo] = useState<{
-    viec: 'case' | 'vi-pham' | 'xu-ly-y-thuc' | 'sua-thong-tin' | 'chuyen-lop' | 'de-xuat-chuyen-lop' | 'nhap-diem' | 'tinh-hinh' | 'ghi-kq-thi'; id: number; ten: string; quanLy?: ViecQuanLy; lop?: string | null;
+    viec: 'viec-rieng' | 'case' | 'vi-pham' | 'xu-ly-y-thuc' | 'sua-thong-tin' | 'chuyen-lop' | 'de-xuat-chuyen-lop' | 'nhap-diem' | 'tinh-hinh' | 'ghi-kq-thi'; id: number; ten: string; quanLy?: ViecQuanLy; lop?: string | null;
     nhap?: { classId: number; luot: string | null };
     cycleId?: number;
     /** PR-F: "Lưu và xử lý" — vi phạm vừa ghi, tích sẵn ở form Xử lý. */ tick?: number[]; /** N384: `tick` đã tự vào lần này. */ vaoLan?: { id: number; nhan: string };
@@ -129,26 +130,26 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
     /* Hằng ngày. TVV / CX / Admin (`theoVai`): "Hỏi tình hình học tập" + Ghi KQ thi thật (quyền như máy chủ `coTheGhi` ≈ cờ `suaThem` đã nạp, 0 câu đọc trước). */
     /* Chủ SP 26/11: "Ghi KQ thi thật" — em Đã thi · chờ KQ (máy chủ `choKq`). "Kết quả thi thật" (quản lý) mở cùng panel Sau thi — có thì không lặp. */
     const ghiKq = !!d.ghiKqThi && !ql.some((m) => m.key === 'outcome');
-    const ngay: string[] = quyen.theoVai
+    const ngay: string[] = ['viec-rieng', ...(quyen.theoVai
       ? [...((d.suaThem ?? !!quyen.coTheSuaThem) && dangHoc ? ['tinh-hinh'] : []), ...(ghiKq ? ['ghi-kq-thi'] : [])]
       : mucMenuDongHocVien({
         dangHoc: d.dangHoc, coTheGhiViPham: quyen.coTheGhiViPham, coTheBaoCase: quyen.coTheBaoCase,
         coTheXuLyYThuc: (quyen.coTheXuLyYThuc ?? quyen.coTheGhiViPham) && !!d.xuLyYThuc, coTheNhapDiem: quyen.coTheNhapDiem && d.nhapDiem !== null,
         coTheGhiKqThi: ghiKq,
-      }).flatMap((k): string[] => (k === 'vi-pham' && d.dangHoc ? [k, 'tinh-hinh'] : [k]));   // HVL-TINH-HINH: GV / QL BÁO TVV — cùng quyền ghi vi phạm
+      }).flatMap((k): string[] => (k === 'vi-pham' && d.dangHoc ? [k, 'tinh-hinh'] : [k])))];   // HVL-TINH-HINH: GV / QL BÁO TVV — cùng quyền ghi vi phạm
     const hangNgay = ngay.flatMap((k, i): MucMenu[] => [
-      /* GD-13a (mockup ⑥ K1, ⑤ H2): Case · Vi phạm / Nhắc nhở · Tình hình dưới tiêu đề nhóm "+ Task"; mục sau nhóm kẻ vạch. */
-      ...(i === 0 && LA_TASK.has(k) ? [{ key: 'nhom-task', nhan: t('+ Task'), tieuDe: true, keTruoc: false, onChon: () => undefined }] : []),
+      /* GD-13a (mockup ⑥ K1, ⑤ H2): Case · Vi phạm / Nhắc nhở · Tình hình dưới tiêu đề nhóm "+ Task"; mục sau nhóm kẻ vạch. N458: đầu nhóm "Việc tuỳ chỉnh", mọi vai. */
+      ...(i === 0 ? [{ key: 'nhom-task', nhan: t('+ Task'), tieuDe: true, keTruoc: false, onChon: () => undefined }] : []),
       {
         key: k,
         nhan: k === 'nhap-diem' && d.nhapDiem ? d.nhapDiem.nhan : k === 'tinh-hinh' && quyen.theoVai ? t('Hỏi tình hình học tập') : TEN_TASK[k] ?? MUC_MENU_DONG_NHAN[k as MucMenuDong],
-        keTruoc: i > 0 && LA_TASK.has(ngay[i - 1]) && !LA_TASK.has(k),
+        keTruoc: i === 1 || (i > 1 && LA_TASK.has(ngay[i - 1]) && !LA_TASK.has(k)),   // N458: vạch dưới "Việc tuỳ chỉnh", vạch sau nhóm + Task
         onChon: () => {
           /* Nhập điểm: ở hồ sơ lớp cuộn tới lưới điểm (đúng lượt); trang khác (Học viên & Lớp) mở panel lớp tại chỗ (OV-15b). */
           if (k === 'ghi-kq-thi') { if (d.ghiKqThi) setMo({ viec: 'ghi-kq-thi', id: d.id, ten: d.ten, lop: d.maLop, cycleId: d.ghiKqThi.cycleId }); }
           else if (k === 'nhap-diem') { if (d.nhapDiem && !moLuoiDiemLop(d.nhapDiem.classId, { luot: d.nhapDiem.luot })) setMo({ viec: 'nhap-diem', id: d.id, ten: d.ten, lop: d.maLop, nhap: { classId: d.nhapDiem.classId, luot: d.nhapDiem.luot } }); }
           else if (k === 'tinh-hinh') moTinhHinh(d, !!quyen.theoVai);
-          else setMo({ viec: k as 'case' | 'vi-pham' | 'xu-ly-y-thuc', id: d.id, ten: d.ten, lop: d.maLop });
+          else setMo({ viec: k as 'viec-rieng' | 'case' | 'vi-pham' | 'xu-ly-y-thuc', id: d.id, ten: d.ten, lop: d.maLop });
         },
       },
     ]);
@@ -164,6 +165,7 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
   const maLop = mo?.lop ?? bang.maLop;   // Đợt 10 việc 8: mã lớp LÚC BẤM — danh sách nhiều lớp tải lại, HV sang lớp khác thì panel vẫn đứng yên
   const panels = (
     <>
+      {mo?.viec === 'viec-rieng' && <PanelViecNhap key={mo.id} onDong={() => setMo(null)} onDone={() => invalidate('/my-work')} lienQuan={[{ id: mo.id, ten: mo.ten }]} />}
       <QuickReport open={mo?.viec === 'case'} onClose={() => setMo(null)}
         studentId={mo?.id ?? 0} studentName={mo?.ten} lop={maLop} onDone={xong} />
       <RecordViolationPanel open={mo?.viec === 'vi-pham'} onClose={() => setMo(null)}

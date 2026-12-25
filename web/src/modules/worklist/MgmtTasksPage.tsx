@@ -37,6 +37,7 @@ import {
   quyCheViecGiao, quyCheViecLap,
   type LoiTruong, type NguoiChon, type TrangThai, ngay,
 } from '@shared/domain/index.ts';
+import { phuHv } from '../classes/TenEm.tsx';
 
 /** VH-1: lặp lại của việc gốc — `ngay`: thứ ISO (T2 = 1 … CN = 7) hoặc MỘT ngày trong tháng. */
 type Lap = { kieu: 'tuan' | 'thang'; ngay: number[]; dung?: boolean; gocId?: number; ky?: string | null };
@@ -533,7 +534,7 @@ export function useTimNguoi(cn: number | null, cungVoi: number | null = null, uu
   return tim;
 }
 
-type Em = { id: number; ten: string; lop: string; lopId: number };
+type Em = { id: number; ten: string; lop: string; lopId: number; dob?: string | null };
 /** Ô học viên liên quan (N62, tuỳ chọn): chọn nhiều, tìm em trong phạm vi (`/tim/hoc-vien`, một câu mỗi lần gõ ≥ 2 chữ). Có lớp → chỉ em lớp đó. */
 function OHocVien({ value, onChange, lopId, disabled }: { value: NguoiTrongDs[]; onChange: (v: NguoiTrongDs[]) => void; lopId: number | null; disabled?: boolean }) {
   const lop = useRef(lopId);
@@ -541,7 +542,7 @@ function OHocVien({ value, onChange, lopId, disabled }: { value: NguoiTrongDs[];
   const [tim] = useState(() => ({
     toiThieu: 2, goiY: t('Gõ ít nhất 2 chữ của tên HV'),
     goi: async (q: string) => (await api.get<Em[]>(`/tim/hoc-vien?q=${encodeURIComponent(q)}`))
-      .filter((e) => !lop.current || e.lopId === lop.current).slice(0, 12).map((e) => ({ id: e.id, ten: e.ten, phu: e.lop })),
+      .filter((e) => !lop.current || e.lopId === lop.current).slice(0, 12).map((e) => ({ id: e.id, ten: e.ten, phu: phuHv(e.lop, e.dob) })),
   }));
   return (
     <ChonNguoi value={null} onChange={() => {}} nhom="nhan_vien" choToi={false} choNgoai={false} tim={tim} disabled={disabled}

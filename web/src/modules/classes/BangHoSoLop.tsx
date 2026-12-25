@@ -27,11 +27,11 @@ import type { CaseDetail } from '../cases/CasePanel.tsx';
 import {
   CASE_CATEGORY_LABEL, GIAI_THICH_KCK, INTERVENTION_KIND_LABEL, KCK, OUTCOME_TONE, chipSosTuKetQua, dangChay, dongTieuChi, duongDotTest, duongHoSoHocVien, ketQuaGanNhat,
   lyDoChuaDu, tenRoute, nhanThang, outcomeLabelFor, soKyVong, tuanLich, dongTabHocVien, type DinhNghiaCot, type EntrySkill, type KetQuaVao, type LichThi, type NguCanhDs, ngay,
-  HIEN_PH, khoaLichThi, oWDauVao, idTrungTen, tenMt0DauVao,
+  HIEN_PH, khoaLichThi, oWDauVao, tenMt0DauVao,
 } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { NutDiemMt } from '../fasttrack/NutDiemMt.tsx';
-import { TenEm, ChuTrungTen, bamHang } from './TenEm.tsx';
+import { TenEm, NgaySinh, bamHang } from './TenEm.tsx';
 import { NhomHvCu, type HvCu } from './HvCu.tsx';
 
 /** Một dòng `GET /cases?classId=` (MappedCase) — phần bảng lớp đọc. */
@@ -136,7 +136,6 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   for (const c of cases.data?.rows ?? []) if (c.studentId !== null && c.status !== 'done') caseCua.set(c.studentId, [...(caseCua.get(c.studentId) ?? []), c]);
   const tatCa = dongTabHocVien(roster.data, daKetThuc);
   const kq = new Map(tatCa.map((r) => [r.id, ketQua(r)]));
-  const trungTen = idTrungTen(tatCa);
   const dem = { 'tat-ca': tatCa.length, sos: tatCa.filter((r) => kq.get(r.id) === 'sos').length, thieu: tatCa.filter((r) => kq.get(r.id) === 'thieu').length };
   /* N180: Kết quả SOS (mức cao trước) → đạt → chưa đủ dữ liệu; HV không xét (KCK dưới, đã nghỉ) như ô trống — cuối. Điểm: ô trống / không học cuối. */
   const giaTri = (r: Hang, k: string): number | null => {
@@ -213,9 +212,9 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
         <span className="inline-flex min-w-0 items-center gap-1.5">
           {chon?.bat && <OChon chon={chon} id={r.id} ten={r.fullName} />}
           <span className="flex min-w-0 flex-col items-start">
-            <TenEm s={r} mo={mo?.sid === r.id} onMo={() => moTen(r)} ds={ngCanh} trung={trungTen.has(r.id) ? r : null} />
+            <TenEm s={r} mo={mo?.sid === r.id} onMo={() => moTen(r)} ds={ngCanh} />
             {/* Dòng dưới tên (mockup v10 `.chip-phu`): TVV (chữ mờ) · mới vào (chữ) · thiếu thông tin · Ý thức — chỉ việc cần làm có màu. */}
-            {(ltKhac(r) || r.archived || hienMoi(r) || r.missing.length > 0 || r.canhBaoYThuc) && <span className="mt-0.5 flex flex-wrap items-center gap-1.5">{chuLt(r)}{nhanPhu(r)}</span>}
+            {(r.dob || ltKhac(r) || r.archived || hienMoi(r) || r.missing.length > 0 || r.canhBaoYThuc) && <span className="-mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5"><NgaySinh dob={r.dob} />{chuLt(r)}{nhanPhu(r)}</span>}
           </span>
         </span>
       );
@@ -246,7 +245,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
       <div className="flex cursor-pointer flex-col gap-2" onClick={bamHang(() => moTen(r))}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
           <span className="inline-flex min-w-0 items-center gap-2.5 text-[14px]">{chon?.bat && <OChon chon={chon} id={r.id} ten={r.fullName} />}
-            <span className="flex min-w-0 flex-col items-start"><TenEm s={r} mo={mo?.sid === r.id} onMo={() => moTen(r)} ds={ngCanh} trung={trungTen.has(r.id) ? r : null} />{ltKhac(r) && <span className="flex flex-wrap gap-1.5">{chuLt(r)}</span>}</span></span>
+            <span className="flex min-w-0 flex-col items-start"><TenEm s={r} mo={mo?.sid === r.id} onMo={() => moTen(r)} ds={ngCanh} /><NgaySinh dob={r.dob} />{ltKhac(r) && <span className="flex flex-wrap gap-1.5">{chuLt(r)}</span>}</span></span>
           {o(r, 'kq')}
           <MenuDong muc={r.archived ? [] : tt.mucCua({ id: r.id, ten: r.fullName, dangHoc: r.status === 'active', nhapDiem: nhapDiemCua(classId, false, r.timeline as any), status: r.status, xuLyYThuc: !!r.canhBaoYThuc, tvv: r.tvv ?? null })}
             lopNut={NUT_BA_CHAM} />
@@ -610,7 +609,7 @@ export function ChipLoc({ chon, so, onBam, children }: { chon: boolean; so: numb
   );
 }
 
-export { TenEm, ChuTrungTen, bamHang } from './TenEm.tsx';
+export { TenEm, NgaySinh, bamHang } from './TenEm.tsx';
 
 /**
  * Kết quả lượt của em: SOS (thay "Chưa đạt" — không hai badge) · Đạt · Chưa đủ dữ liệu; em KCK / đã kết thúc giữ kết luận cũ (`KetLuan`).

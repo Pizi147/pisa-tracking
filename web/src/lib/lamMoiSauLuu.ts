@@ -24,7 +24,8 @@ export function lamMoiSuaHoSo(em: { id: number }, khoaDoi: string[], doiKhac: bo
   invalidate('/hoc-vien-lop');
   invalidate('/tong-quan');
   /* Theo đường đang gắn, không theo lớp hiện tại của em: trang lớp cũ vẫn liệt kê em đã sang lớp khác. `viec-theo-em` do `DauTrangLop` tự gọi theo `/my-work`. */
-  for (const p of duongDangGan()) if (/^\/classes\/\d+\/roster(\?|$)/.test(p)) invalidateDung(p.split('?')[0]);
+  const bang = khoaDoi.includes('dob') ? /^\/classes\/\d+\/(roster|bao-cao-ph|cham|diem-theo-luot)(\?|$)/ : /^\/classes\/\d+\/roster(\?|$)/;   // N460: ngày sinh hiện dưới tên ở Báo cáo PH, lưới điểm
+  for (const p of duongDangGan()) if (bang.test(p)) invalidateDung(p.split('?')[0]);
   invalidateGop('/my-work');
   return true;
 }

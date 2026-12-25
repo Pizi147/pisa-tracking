@@ -19,7 +19,7 @@ export async function runPrDot20bTests(t: YThucTestKit) {
 
   /* ---------- web ---------- */
   const GAN = ['/students/3', '/students/3/y-thuc?pham-vi=tat-ca', '/students/3/bai-tren-lop', '/students/30', '/students?q=an', '/hoc-vien-lop?phamVi=chi-nhanh',
-    '/classes/7/overview', '/classes/7/roster', '/classes/7/hv-cu', '/classes/7/viec-theo-em?chi=toi', '/classes/7/xep-lich', '/classes/7/diem-theo-luot', '/tong-quan', '/my-work'];
+    '/classes/7/overview', '/classes/7/roster', '/classes/7/hv-cu', '/classes/7/viec-theo-em?chi=toi', '/classes/7/xep-lich', '/classes/7/diem-theo-luot', '/classes/7/cham?kind=mt', '/classes/7/bao-cao-ph?dot=T8', '/tong-quan', '/my-work'];
   /** Chạy `f` khi các đường GAN đang gắn; trả đường bị gọi lại (gồm vô hiệu gộp). */
   const biGoi = (f: () => unknown): string[] => {
     const go = GAN.map((p) => ua.ganDuong(p));
@@ -34,9 +34,10 @@ export async function runPrDot20bTests(t: YThucTestKit) {
   check('D20B-1 · sửa Ghi chú: chỉ gọi lại hồ sơ đúng em', () => {
     giong(biGoi(() => assert(lm.lamMoiSuaHoSo(EM, ['note'], false) === true, 'phải là lần làm mới hẹp')), ['/students/3']);
   });
-  check('D20B-2 · sửa SĐT / ngày sinh / email / phụ huynh: thêm danh sách HV, bảng lớp, việc; không gọi overview, xếp lịch, điểm theo lượt, đường con của em', () => {
+  check('D20B-2 · sửa SĐT / ngày sinh / email / phụ huynh: thêm danh sách HV, bảng lớp, việc; ngày sinh thêm Báo cáo PH, lưới điểm (N460); không gọi overview, xếp lịch, đường con của em', () => {
     const can = ['/students/3', '/students?q=an', '/hoc-vien-lop?phamVi=chi-nhanh', '/classes/7/roster', '/tong-quan', '/my-work'];
-    for (const k of ['phone', 'dob', 'email', 'parentName', 'parentRelation', 'parentPhone']) giong(biGoi(() => lm.lamMoiSuaHoSo(EM, [k], false)), can);
+    giong(biGoi(() => lm.lamMoiSuaHoSo(EM, ['dob'], false)), [...can.slice(0, 4), '/classes/7/diem-theo-luot', '/classes/7/cham?kind=mt', '/classes/7/bao-cao-ph?dot=T8', ...can.slice(4)]);
+    for (const k of ['phone', 'email', 'parentName', 'parentRelation', 'parentPhone']) giong(biGoi(() => lm.lamMoiSuaHoSo(EM, [k], false)), can);
   });
   check('D20B-3 · đổi họ tên, TVV, hoặc kèm lộ trình / điểm đầu vào, hoặc không rõ ô nào đổi: tải rộng như cũ', () => {
     const [ds, khac]: [string[][], boolean[]] = [[['fullName'], ['phone', 'consultantUserId'], ['note'], []], [false, false, true, false]];
@@ -102,7 +103,7 @@ export async function runPrDot20bTests(t: YThucTestKit) {
       const cu = (await goi(QT, `/students/${sid}`)).j;
       const ghiChuCu = (conn.prepare('SELECT note FROM students WHERE id = ?').get(sid) as any).note;
       for (const than of [{ note: 'Ghi chú thử đợt 20b' }, { phone: '0912345678' }, { dob: '2009-03-04' }, { email: 'dot20b@example.com' }, { parentName: 'Phụ huynh thử', parentPhone: '0987654321' }]) {
-        const ds = 'note' in than ? [...ngoai, ...chiNgoaiGhiChu] : ngoai;
+        const ds = 'note' in than ? [...ngoai, ...chiNgoaiGhiChu] : 'dob' in than ? ngoai.filter((u) => !/(diem-theo-luot|bao-cao-ph)$/.test(u)) : ngoai;   // N460: ngày sinh có gọi lại hai đường này (D20B-2)
         const a = await chup(VAI, ds);
         /* N412: Ghi chú chỉ TVV sửa; người khác lưu ô khác thì trả lời cũng không kèm Ghi chú. */
         const r = await goi('note' in than ? TVV : QT, `/students/${sid}`, 'PATCH', than);
