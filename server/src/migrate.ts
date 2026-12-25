@@ -232,6 +232,7 @@ import { migratePrDot15 } from './migrate/prDot15.ts';
 import { migratePrDot14 } from './migrate/prDot14.ts';
 import { migratePrDot17 } from './migrate/prDot17.ts';
 import { migratePrDot23, migratePrDot23Cot } from './migrate/prDot23.ts';
+import { migratePrDot32b } from './migrate/prDot32b.ts';
 
 /**
  * Nâng cấp database ĐANG CÓ lên schema mới, không xoá dữ liệu. PR-SO (DEP-gỡ): nhánh nâng cấp từ mô hình `mock_attempts` (trước overhaul)
@@ -828,6 +829,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDot17(conn, applied));
   /* Đợt 23 (N397): xếp loại tin 14 ngày gần nhất — cuối danh sách, sau mọi bước có thể sinh tin. */
   buoc(() => migratePrDot23(conn, applied));
+  /* Đợt 32b (N459): bảng bao_cao_ph_nguoi + ghi đè Báo cáo PH cũ → từng cột. Không gửi tin. */
+  buoc(() => migratePrDot32b(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };
