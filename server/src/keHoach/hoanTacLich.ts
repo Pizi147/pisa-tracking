@@ -74,7 +74,7 @@ function kiemQuyenTraDiem(p: Principal, g: BanGhiDao): void {
     .flatMap((m) => m.truoc.filter((t, i) => coDiem(t) && !coDiem(m.sau[i])).map((t) => t.attempt_id as number)))];
   if (!luot.length) return;
   const ds = db().prepare('SELECT DISTINCT class_id, student_id FROM assessment_attempts WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(luot)) as { class_id: number | null; student_id: number }[];
-  if (ds.some((a) => !duocBoKyNang(p, { classId: a.class_id, studentId: a.student_id }))) throw forbidden('Lần lưu này có xoá điểm — chỉ Head, Admin hoàn tác được.');
+  if (ds.some((a) => !duocBoKyNang(p, { classId: a.class_id, studentId: a.student_id }))) throw forbidden('Lần lưu này xoá kỹ năng đã có điểm: chỉ Head, Admin hoàn tác được.');
 }
 const coDiem = (d: any) => (d?.band ?? d?.raw_score ?? null) !== null;
 
