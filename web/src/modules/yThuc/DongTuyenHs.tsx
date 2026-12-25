@@ -3,18 +3,17 @@ import { useApi } from '../../lib/useApi.ts';
 import { ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { DauQuaHan, GioHan } from '../../ui/Nhan.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
-import { buocNgan, mucHan, ngayNgan } from '@shared/domain/index.ts';
-import { dich, t } from '@shared/i18n/index.ts';
+import { mucHan, ngayNgan } from '@shared/domain/index.ts';
+import { t } from '@shared/i18n/index.ts';
 import { ChuoiCham, KhoiTuyen } from './KhoiTuyen.tsx';
 import { MoCaseTaiCho } from '../congViec/KhoiCasePa.tsx';
 import { NganCase } from '../students/NganCaseLuoi.tsx';
 import type { TomTuyen, Tuyen } from './kieu.ts';
 
-/** "Đang ở {bước ngắn} · {người}" / "Xong {ngày}" — cùng khuôn dòng Đang theo dõi (TUYEN-3). */
+/** "Xong {ngày}" khi tuyến đã kết thúc. Đợt 36c (B1): đang chạy thì không ghi bước đang ở và tên người — chuỗi chấm và hạn đã nói. */
 export function chuTomTuyen(tom: TomTuyen): string {
-  if (tom.ketThuc) return tom.ketThucLuc ? `${t('Xong')} ${ngayNgan(tom.ketThucLuc)}` : t('Xong');
-  if (!tom.dangO) return '';
-  return [`${t('Đang ở')} ${dich(buocNgan(tom.dangO.ten))}`, tom.dangO.nguoi].filter(Boolean).join(' · ');
+  if (!tom.ketThuc) return '';
+  return tom.ketThucLuc ? `${t('Xong')} ${ngayNgan(tom.ketThucLuc)}` : t('Xong');
 }
 
 /** Hạn của bước đang ở (tô theo mức gần / quá). */
@@ -48,7 +47,7 @@ export function TuyenTaiHs({ loai, khoa }: { loai: string; khoa: string }) {
 }
 
 /**
- * DÒNG MỘT TUYẾN Ở HỒ SƠ (TUYEN-4, mockup v27 T10a): tên (lần xử lý / lượt) · chuỗi chấm · "Đang ở … / Xong …" · hạn · ˅ — bấm mở khối Tuyến ngay dưới.
+ * DÒNG MỘT TUYẾN Ở HỒ SƠ (TUYEN-4, mockup v27 T10a): tên (lần xử lý / lượt) · chuỗi chấm · "Xong …" (đang chạy thì ô trống, giữ cột) · hạn · ˅ — bấm mở khối Tuyến ngay dưới.
  * Một kiểu cho khối Vi phạm hồ sơ HV (Phối hợp dùng cùng các phần trong dải lượt của `BangPhoiHopHoSo`).
  */
 export function DongTuyenHs({ tom, ten, moSan = false }: { tom: TomTuyen; ten: ReactNode; moSan?: boolean }) {

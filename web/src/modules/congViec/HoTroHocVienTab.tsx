@@ -163,7 +163,7 @@ export function HoTroHocVienTab() {
   const macDinhCx = macDinhGhim.current?.v ?? 'toi';
   /* VAI-1 (N75, mockup v29 V3c): GĐCN (chỉ nhận Kết quả meeting) mở như CX — có việc → "Của tôi", không → "Tất cả". Kiêm Head thật thì như Head. */
   const laGdcn = !!session?.grants?.some((g) => g.vaiThat === 'branch_director') && !session?.grants?.some((g) => g.role === 'manager' && !g.vaiThat);
-  /* K3-25: phạm vi MẶC ĐỊNH theo vai (CX / GĐCN / Lead BPXL không việc → Tất cả) — so với đây mới tính là "lọc" ("Khớp:", số trên nút Lọc). */
+  /* K3-25: phạm vi MẶC ĐỊNH theo vai (CX / GĐCN / Lead BPXL không việc → Tất cả) — so với đây mới tính là "lọc" (số trên nút Lọc). */
   const nguoiMacDinh = laCx || laGdcn || laLeadBpxl ? macDinhCx : 'toi';
   const nguoi = laQuanLy ? thamSoNguoi(params.get('nguoi') ?? (chiChamDiem ? null : nguoiDaNho(uid) ?? nguoiMacDinh)) : 'tat-ca';
   /* UI-CV-TVV (mockup `tvv.html`): TVV — chỉ việc của mình, chia nhóm theo việc TVV (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ). */
@@ -1027,10 +1027,10 @@ export function HoTroHocVienTab() {
     : tab === 'theo-doi' ? { n: demTheo, chu: t('việc đang theo dõi'), quaHan: 0 }
     : !laViec ? null
       : { n: soDau.n, chu: tt === 'da' ? t('việc đã xong · 30 ngày') : tt === 'tat' ? t('việc') : t('việc đang làm'), quaHan: soDau.quaHan };
-  /* Đợt 34: số việc không đếm mục Speaking (luật cũ) — số 0 mà mục Speaking còn dòng khớp thì không vẽ "Khớp: 0". */
+  /* Đợt 34: số việc không đếm mục Speaking (luật cũ) — số 0 mà mục Speaking còn dòng khớp thì không vẽ số 0. */
   const elDem = dem && !(tt === 'chua' && !dem.n && !dangTim) && !(laViec && tt !== 'da' && dem.n === 0 && trongTab.some((x) => laViecChamCheo(x) && khopLocNhanh(x, loc, homNay))) && (
     <span className="cv-dem text-dim" data-hd="cv-tom" aria-live="polite">
-      {dangTim && (laViec || tab === 'theo-doi') && <>{t('Khớp:')} </>}<b className="font-semibold tabular-nums text-[color:var(--text)]">{dem.n ?? '–'}</b> {dem.chu}
+      <b className="font-semibold tabular-nums text-[color:var(--text)]">{dem.n ?? '–'}</b> {dem.chu}
       {dem.quaHan > 0 && <> · <span className="font-semibold text-late"><b className="tabular-nums">{dem.quaHan}</b> {t('quá hạn')}</span></>}
     </span>
   );
@@ -1256,7 +1256,7 @@ export function HoTroHocVienTab() {
           {data && !data.scopeEmpty && laViec && mucHien.length === 0 && tt !== 'da' && !dxDangTai && (
             /* Tab "Việc quản lý" rỗng: một dòng + "Hạng mục…" (N128 ④: bảng giao việc riêng đã bỏ); "+ Task" đã ở đầu trang. */
             /* PTA 08/12 (v34 b6): hộp rỗng không viền — mẫu a6 / b6. v35 a4 (rà A): đang tìm — chỉ thẳng ô nhóm còn việc khớp, rồi việc đã hoàn thành khớp. */
-            <Empty title={tim ? t('Không có việc đang làm khớp “{q}”', { q: q.trim() }) : coLoc ? t('Không có việc nào khớp bộ lọc')
+            <Empty title={tim ? t('Không có việc đang làm khớp “{q}”', { q: q.trim() }) : coLoc ? (vuaXong.some((x) => theoKhung([x]).length > 0 && khopLocNhanh(x, loc, homNay)) ? t('Không còn việc đang mở') : t('Không có việc nào khớp bộ lọc'))
               : xemMotGv && tenGvChon ? t('{ten} không còn việc đang làm', { ten: tenGvChon }) : tab === 'van-hanh' && coVanHanh ? (!laQuanLy || nguoi === 'toi' ? t('Không có việc quản lý nào của bạn') : t('Không có việc quản lý nào')) : t('Không còn việc đang mở')}
               action={nhomKhop.length || goiXong ? <div className="flex flex-col items-center gap-2">
                 {nhomKhop.length > 0 && <div className="flex flex-wrap justify-center gap-2">{nhomKhop.map((x) => (
