@@ -20,6 +20,8 @@ export const EN_PHAN_CONG_GV = {
   'Case vừa đổi người phụ trách — tải lại rồi lưu.': 'A Case owner just changed — reload and save again.',
   'PA vừa đổi người thực hiện — tải lại rồi lưu.': 'An action plan performer just changed — reload and save again.',
   'Không hoàn tác được: ô này đã có lần đổi mới hơn — sửa trực tiếp ở bảng phân công.': 'Cannot undo: this slot has a newer change — edit it directly in the assignment table.',
+  'Không hoàn tác được: lớp này có ô lưu sau. Hoàn tác ô lưu sau trước.': 'Cannot undo: this class has a slot saved later. Undo the later slot first.',
+  'Không hoàn tác được — {lop} · {o}: {lyDo}. Hoàn tác ô lưu sau trước.': 'Cannot undo — {lop} · {o}: {lyDo}. Undo the later slot first.',
   /* PC-GV-C · góc Phân công GV (web) */
   "(tính cả nháp)": "(including drafts)",
   "({n} đã nghỉ)": "({n} left)",
@@ -36,7 +38,6 @@ export const EN_PHAN_CONG_GV = {
   "Chờ đổi · {lop}": "Pending change · {lop}",
   "Chờ đổi · {tuan}": "Pending change · {tuan}",
   "Cách dùng": "How to use",
-  "Bấm ô đổi GV, rồi Lưu cuối dòng. Phím: mũi tên, Enter mở, Esc đóng.": 'Click a cell to change the teacher, then Save at the row end. Keys: arrows, Enter opens, Esc closes.',
   "GV cũ": "Previous teacher",
   "GV khác · {cn}": "Other teachers · {cn}",
   "GV mới": "New teacher",

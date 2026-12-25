@@ -4,6 +4,7 @@ import { api } from '../../lib/api.ts';
 import { resolveWeek } from '../../ui/Filters.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { BangHop, BangViec, DongHop3 } from '../../ui/HopGiaoViec.tsx';
+import { ChuLuu, NutHoanTac } from '../../ui/KhuonViec.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { useGiuFocus } from '../../ui/giuFocus.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -74,6 +75,24 @@ export type LopLuuPc = { classId: number; code: string; slots: SlotPhanCong[]; p
 /** Lưu không cặp A → B (Chưa có → B, A → Chưa có, đổi qua lại cùng người): hôm nay, không hộp. */
 export function luuThang(lop: readonly Omit<LopLuuPc, 'code'>[]): Promise<KetQuaLuuPc> {
   return api.post<KetQuaLuuPc>('/phan-cong/luu', { lop: lop.map((l) => ({ classId: l.classId, slots: l.slots, phienBan: l.phienBan })), hieuLuc: { loai: 'hom-nay' } });
+}
+
+/** Đợt 36b (N487 ③): trạng thái của MỘT ô trống chọn là lưu — `hoanTac` có khi máy chủ trả khoá Hoàn tác (`lo`). */
+export type LuuTaiO = { tt: 'dang' | 'da' | 'loi'; loi?: string; hoanTac?: () => Promise<void> };
+/** Dòng ngay dưới ô vừa lưu: Đang lưu… · "✓ Đã lưu · Hoàn tác" · câu lỗi + Thử lại (ô giữ người vừa chọn). */
+export function DongLuuO({ x, onThuLai, onHoanTac }: { x: LuuTaiO; onThuLai: () => void; onHoanTac: () => void }) {
+  if (x.tt === 'loi') {
+    return (
+      <span className="pc-loi-o" role="alert">{t('Không lưu được: {loi}', { loi: x.loi ?? '' })}{' '}
+        <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 text-[12px] font-semibold sm:min-h-0" onClick={onThuLai}>{t('Thử lại')}</button>
+      </span>
+    );
+  }
+  return (
+    <span className="mx-[9px] mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px]">
+      <ChuLuu tt={x.tt} />{x.tt === 'da' && <NutHoanTac hoanTac={x.hoanTac} onHoanTac={onHoanTac} />}
+    </span>
+  );
 }
 
 const KHOA_NHO = 'pc-hieu-luc';
