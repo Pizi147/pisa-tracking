@@ -21,6 +21,23 @@ const gon = (s: string) => s.replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?Z
   .replace(/[0-9a-f]{32,}/g, 'H').replace(/mã [0-9a-f]{8}|"ma":"[0-9a-f]{8}"/g, 'M');
 const BANG_GHI = /^\s*((?:INSERT(?: OR \w+)? INTO|REPLACE INTO|UPDATE|DELETE FROM) \w+)/i;
 
+/**
+ * Đọc mọi bảng của một DB (tên → các dòng đã qua `gon`, xếp thứ tự), để gọi lại nhiều lần: SQLite gộp cả bảng thành một chuỗi (`quote` giữ đúng kiểu và giá trị),
+ * chuỗi y hệt lần trước thì dùng lại các dòng cũ — phần lớn bảng không đổi giữa hai lần gọi. Bảng tạo hay thêm cột giữa chừng: câu gộp dựng lại theo `sql` của bảng.
+ */
+export function docMoiBang(d: Database.Database, gon: (s: string) => string): () => Map<string, string[]> {
+  const nho = new Map<string, { sql: string; cau: string; k: string | null; ds: string[] }>();
+  return () => new Map((d.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string; sql: string }[]).map(({ name, sql }) => {
+    const cu = nho.get(name), co = cu?.sql === sql ? cu : undefined;
+    const cau = co?.cau ?? `SELECT group_concat(${(d.prepare('SELECT name FROM pragma_table_info(?)').all(name) as any[]).map((x) => `quote("${x.name}")`).join(" || ',' || ")}, char(10)) AS k FROM "${name}"`;
+    const k = (d.prepare(cau).get() as any).k as string | null;
+    if (co && co.k === k) return [name, co.ds];
+    const ds = (d.prepare(`SELECT * FROM "${name}"`).all() as any[]).map((r) => gon(JSON.stringify(r))).sort();
+    nho.set(name, { sql, cau, k, ds });
+    return [name, ds];
+  }));
+}
+
 export async function moKhungGhiGop(t: YThucTestKit, ten: string) {
   const { conn } = t as any;
   const dbMod: any = await import('../db.ts');
@@ -56,8 +73,7 @@ export async function moKhungGhiGop(t: YThucTestKit, ten: string) {
       if (truoc === undefined) delete process.env.GHI_GOP; else process.env.GHI_GOP = truoc;
     }
   };
-  const bang = (b: Ban): Map<string, string[]> => new Map((b.tep.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as any[])
-    .map(({ name }) => [name, (b.tep.prepare(`SELECT * FROM "${name}"`).all() as any[]).map((r) => gon(JSON.stringify(r))).sort()]));
+  const doc = new Map([moi, cu].map((b) => [b, docMoiBang(b.tep, gon)])), bang = (b: Ban) => doc.get(b)!();
   const khacBang = (): string[] => {
     const [a, b] = [bang(moi), bang(cu)];
     return [...a].flatMap(([k, ds]) => { const x = b.get(k)!; const i = ds.findIndex((r, j) => r !== x[j]); return i < 0 && ds.length === x.length ? [] : [`${k}: ${ds.length} | ${x.length} dòng · ${ds[i]?.slice(0, 300)} | ${x[i]?.slice(0, 300)}`]; });

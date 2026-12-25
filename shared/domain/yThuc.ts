@@ -559,7 +559,7 @@ export function oThang(dong: readonly { kind: string; nhan: string; trangThai: '
 export const laDongLs = (x: { loai: string; status?: string; trangThai?: string; dangCho?: boolean }) => !x.dangCho
   && (x.loai === 'xu-ly' ? ['done', 'thu_hoi', 'cho_duyet', 'da_duyet'].includes(x.status ?? '') : x.trangThai === 'da_ghi_nhan' || x.trangThai === 'moi');
 
-/** N301: nhắc nhở GHI từ ngày này ở "Vi phạm đang chờ" tới khi TVV trao đổi xong / vào lần xử lý; ghi trước thì không sinh việc, theo mốc `NGAY_CHO_GHI_NHAN`. */
+/** N301: việc nhắc nhở cũ và tin vi phạm cho TVV chỉ áp cho mục GHI từ ngày này. */
 export const CHO_MAI_TU_NGAY_GHI = '2026-12-20';
 /** N451 (chủ SP 25/12): đã ghi nhận + ghi quá 15 ngày → Lịch sử, nhãn "Quá cũ". Chưa ghi nhận thì chờ mãi. */
 export const NGAY_CHO_GHI_NHAN = 15;
@@ -567,11 +567,11 @@ export const NGAY_CHO_GHI_NHAN = 15;
 export const laQuaCu = (ngayGhi: string, den: string): boolean => ngayCach(ngayGhi, den) > NGAY_CHO_GHI_NHAN;
 /**
  * PR-D (N280 ④.1) — MỘT luật "Vi phạm đang chờ" cho hồ sơ HV và hồ sơ lớp; máy chủ gắn cờ `dangCho` từng dòng, web chỉ đọc cờ.
- *   Vi phạm: chờ GVCN quyết → tới khi quyết · ghi nhận → tới khi vào lần xử lý, tối đa `NGAY_CHO_GHI_NHAN` ngày từ ngày ghi (N451) · nhắc nhở ghi từ `CHO_MAI_TU_NGAY_GHI` → tới khi vào lần xử lý · nhắc nhở trong việc Trao đổi với PH → tới khi việc xong / bị bỏ (N301) · đã rút / Dừng / Không xử lý → Lịch sử · đã vào một lần xử lý → chỉ hiện ở dòng của lần.
+ *   Vi phạm: chờ GVCN quyết → tới khi quyết · ghi nhận → tới khi vào lần xử lý, tối đa `NGAY_CHO_GHI_NHAN` ngày từ ngày ghi (N451) · nhắc nhở (N479, chỉ còn dòng cũ): còn trong việc Trao đổi với PH đang mở thì chờ, không thì Lịch sử · đã rút / Dừng / Không xử lý → Lịch sử · đã vào một lần xử lý → chỉ hiện ở dòng của lần.
  *   Lần xử lý: chờ Head, Head đã duyệt → chờ · đã chốt → tới khi TVV báo PH xong VÀ mọi phần Meeting xong (không việc / việc bị bỏ → Lịch sử ngay) · thu hồi → tới khi báo lại PH xong.
  */
 export function viPhamDangCho(x: {
-  loai: string; ngay: string; /** Vi phạm: ngày GHI (`reported_on`), khác ngày xảy ra. */ ngayGhi?: string; trangThai?: string; chiNhac?: boolean; rutLuc?: string; dung?: boolean; khongXuLy?: unknown; nhacPh?: { trangThai: string };
+  loai: string; ngay: string; /** Vi phạm: ngày GHI (`reported_on`), khác ngày xảy ra. */ ngayGhi?: string; trangThai?: string; chiNhac?: boolean; rutLuc?: string; dung?: boolean; khongXuLy?: unknown; nhacPh?: { trangThai: string } | null;
   status?: string; baoPh?: { trangThai: string } | null; baoLai?: { trangThai: string } | null; hopMo?: boolean;
 }, homNay: string): boolean {
   if (x.loai === 'xu-ly') {
@@ -580,7 +580,7 @@ export function viPhamDangCho(x: {
     return x.status === 'done' && (x.baoPh?.trangThai === 'mo' || !!x.hopMo);
   }
   if (x.trangThai === 'da_ghi_nhan') return !x.rutLuc && !x.dung && !x.khongXuLy
-    && (x.nhacPh ? x.nhacPh.trangThai === 'mo' : (!!x.chiNhac && (x.ngayGhi ?? '') >= CHO_MAI_TU_NGAY_GHI) || !laQuaCu(x.ngayGhi ?? x.ngay, homNay));
+    && (x.chiNhac ? x.nhacPh?.trangThai === 'mo' : !laQuaCu(x.ngayGhi ?? x.ngay, homNay));
   return x.trangThai === 'moi' || x.trangThai === 'can_xu_ly' || x.trangThai === 'qua_han';
 }
 

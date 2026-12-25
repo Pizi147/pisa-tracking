@@ -14,7 +14,6 @@ import { baoQuaHanViecTay, taoViecLap } from '../worklist/mgmttasks.ts';
 import { huyQuaHan30 } from '../fasttrack/absence.ts';
 import { dienMocQuyChe } from '../cases/sosAuto.ts';
 import { moBuocQuaHan } from '../yThuc/chonBuocSos.ts';
-import { nhacNhoDem } from '../yThuc/nhacNho.ts';
 import { tuyenQuaHanChiNhanh } from '../yThuc/tuyenQuaHan.ts';
 import { baoQuaHanToanHt, goQuaHanDaXong, quaHanChiNhanh } from '../worklist/quaHan.ts';
 import { dongQuaHan30, viecQuaHan30TuSo } from '../worklist/dongQuaHan30.ts';
@@ -73,8 +72,6 @@ export function doiChieuSo(homNay = demoToday(), viecCn?: readonly number[], coL
     const truoc = chup(BAI_CUA, JSON.stringify(ids));
     const viecTruoc = chup(`SELECT ${COT} FROM nghia_vu WHERE loai IN ('viec', 'bcph') AND chi_nhanh = ?`, b.id);
     ghiSoLuot(ids);
-    /* N301: nhắc nhở chờ đủ 3 ngày → việc của TVV, TRƯỚC sổ (việc mới vào sổ cùng đêm). Lỗi không làm hỏng đối chiếu; đêm sau bắt lại. */
-    try { nhacNhoDem(b.id, homNay); } catch (e) { console.error('[doi-chieu-so] nhắc nhở lỗi', b.id, e); }
     /* N434 Q10: GVCN quá hạn chưa chọn bước Phối hợp SOS → máy mở đủ, TRƯỚC sổ (việc mới vào sổ cùng đêm). Lỗi không làm hỏng đối chiếu; đêm sau bắt lại. */
     try { moBuocQuaHan(b.id, homNay); } catch (e) { console.error('[doi-chieu-so] mở bước SOS quá hạn lỗi', b.id, e); }
     ghiSoViecChiNhanh(b.id);

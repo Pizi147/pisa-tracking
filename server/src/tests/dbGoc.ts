@@ -29,6 +29,18 @@ export function chupDbGoc(): string {
   return GOC;
 }
 
+/** Để lại DB gốc + số đếm email cho tiến trình khác; đổi tên sau cùng nên thấy tệp là tệp đã đủ. */
+export function ghiGocSan(tep: string): void {
+  fs.writeFileSync(tep + '.email', String(emailGoc));
+  fs.copyFileSync(GOC, tep + '.dang-chep');
+  fs.renameSync(tep + '.dang-chep', tep);
+}
+/** Thay `runSeed()`: chép bản đã để lại vào DB_PATH. Gọi trước lần `db()` đầu tiên. */
+export function napGocSan(tep: string): void {
+  fs.copyFileSync(tep, DB_PATH);
+  datSoEmailThu(Number(fs.readFileSync(tep + '.email', 'utf8')));
+}
+
 /** Mở bản chép mới của DB gốc và cho `db()` trỏ vào đó; `dong()` trả kết nối + tệp cũ, đóng, dọn. */
 export function moBanGoc(ten: string): { conn: Database.Database; tep: string; dong: (giuMo?: boolean) => void } {
   const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), `z2-goc-${ten}-`));
@@ -36,6 +48,7 @@ export function moBanGoc(ten: string): { conn: Database.Database; tep: string; d
   fs.copyFileSync(GOC, tep);
   const conn = new Database(tep);
   conn.pragma('journal_mode = WAL');
+  conn.pragma('synchronous = OFF');   // tệp tạm, mất điện thì bỏ: khỏi chờ ổ cứng mỗi lần commit
   conn.pragma('foreign_keys = ON');
   const cu = db();
   const tepCu = tepDbDangDung();
@@ -57,22 +70,4 @@ export function moBanGoc(ten: string): { conn: Database.Database; tep: string; d
   return { conn, tep, dong };
 }
 
-/**
- * CN-2: chia tệp độc lập vào nhóm 1…n THAM LAM — tệp lâu trước, mỗi tệp vào nhóm đang nhẹ nhất; nhóm 1 khởi đầu bằng `chuoiMs` (phần chuỗi).
- * Thuần (không đọc DB) — run.ts gọi lúc nạp, mọi nhóm ra cùng kết quả.
- */
-export function chiaThamLam(thoiGian: Record<string, number>, chuoiMs: number, n: number): Map<string, number> {
-  const tai = Array.from({ length: Math.max(1, n) }, (_, i) => (i === 0 ? chuoiMs : 0));
-  const ra = new Map<string, number>();
-  for (const [ten, ms] of Object.entries(thoiGian).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
-    const k = tai.indexOf(Math.min(...tai));
-    tai[k] += ms;
-    ra.set(ten, k + 1);
-  }
-  return ra;
-}
-
-/** CN-3a: nhóm của MỘT tệp — tệp chuỗi (không độc lập) luôn nhóm 1; tệp độc lập theo `chia`, chưa có trong `chia` (chưa đăng ký) → 1. */
-export function nhomCuaTep(chia: ReadonlyMap<string, number>, docLap: boolean, ten: string): number {
-  return docLap ? chia.get(ten) ?? 1 : 1;
-}
+export { chiaThamLam, nhomCuaTep } from './chiaNhom.ts';

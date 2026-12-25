@@ -51,8 +51,8 @@ export async function runCauHinhCaseSosTests(t: YThucTestKit) {
       const v = dm.DEFAULT_SOS_COORDINATION[Math.min(hangV, 4)][s].join(',');
       assert(dm.sosCoordinationFor(n, s, route).join(',') === v, `việc MT${n} ${route} SOS ${s}: ${dm.sosCoordinationFor(n, s, route)} ≠ ${v}`);
     }
-    assert(dm.academicSupportFor(1, 1).description === 'Tự học · 1 tháng' && dm.academicSupportFor(2, 3).description === 'Tutor · đến MT3'
-      && dm.academicSupportFor(3, 1).description === 'Tutor · đến lúc thi', 'mô tả PA quy chế giữ chữ cũ');
+    assert(dm.academicSupportFor(1, 1).description === 'Tự học · 1 tháng' && dm.academicSupportFor(2, 3).description === 'Kèm 1-1 · đến MT3'
+      && dm.academicSupportFor(3, 1).description === 'Kèm 1-1 · đến lúc thi', 'mô tả PA quy chế');
     for (const k of Object.keys(dm.NHAN_LOAI_PA_GOC)) assert(dm.INTERVENTION_KIND_LABEL[k] === dm.NHAN_LOAI_PA_GOC[k], `nhãn PA ${k}`);
     for (const k of dm.COORDINATION_KINDS) assert(dm.COORDINATION_KIND_LABEL[k] === dm.NHAN_VIEC_GOC[k], `nhãn việc ${k}`);
     const kinds = dm.interventionKindsFor();
@@ -228,7 +228,7 @@ export async function runCauHinhCaseSosTests(t: YThucTestKit) {
     d.muc.find((m: any) => m.ma === 'extra_homework').an = true;
     const r = svc.luuCauHinh(P.admin, 'phuong_an', { duLieu: d, tuPhienBan: 0 });
     assert(dm.isProposalKind('pa.m1') && dm.coSoBuoi('pa.m1') && dm.nhanNguoiDay('pa.m1') === 'Người dạy', 'cờ PA mới');
-    assert(dm.INTERVENTION_KIND_LABEL.tutor === 'Học Tutor 1 kèm 1' && dm.tenLoaiPa('tutor', null) === 'Học Tutor', 'đổi tên: hiện tên mới, bản gốc giữ tên cũ');
+    assert(dm.INTERVENTION_KIND_LABEL.tutor === 'Học Tutor 1 kèm 1' && dm.tenLoaiPa('tutor', null) === 'Kèm 1-1 với GV', 'đổi tên: hiện tên mới, bản gốc giữ tên cũ');
     const kinds = dm.interventionKindsFor();
     assert(kinds.proposals.includes('pa.m1') && !kinds.selfServe.includes('extra_homework'), `danh sách chọn: ${JSON.stringify(kinds)}`);
     const c = taoCase(moiEm(), 'student.listening.language');

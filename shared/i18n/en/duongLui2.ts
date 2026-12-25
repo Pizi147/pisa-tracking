@@ -20,7 +20,7 @@ export const EN_DUONG_LUI_2 = {
   'Học viên ở chi nhánh khác — Head chi nhánh của HV nhập điểm.': "The student is in another branch — that branch's Head enters the score.",
   'Quyết định đã thi hành — HV đã sang lớp mới. Muốn đổi: Chuyển lớp lại từ lớp hiện tại của HV.': 'The decision has been carried out — the student is in the new class. To change it: move the student again from their current class.',
   'Việc này do hệ thống đóng theo lần xử lý — muốn mở lại: Thu hồi lần xử lý ở tab Ý thức của HV.': "The system closed this task with the disciplinary action — to reopen it: withdraw the action in the student's Conduct tab.",
-  'Vi phạm đã nằm trong một lần xử lý — muốn đổi thành nhắc nhở: Thu hồi lần xử lý đó trước (tab Ý thức).': 'The incident is part of a disciplinary action — to turn it into a reminder: withdraw that action first (Conduct tab).',
+  'Đã bỏ "Chỉ nhắc nhở". Tải lại trang rồi ghi lại.': '"Reminder only" has been removed. Reload the page and log it again.',
   'Head đã trả lời câu hỏi Xin hỗ trợ — muốn hỏi thêm: gửi Xin hỗ trợ mới.': 'The Head has answered the help request — to ask more: send a new help request.',
   'HV đang có 3 vi phạm trong 2 tuần — phải Xác nhận xử lý theo luật, không ghi "Không xử lý" được (Head vượt được).': 'The student has 3 incidents in 2 weeks — the rule requires Confirm action; "No action" cannot be recorded (a Head can override).',
   'HV đang có 3 vi phạm trong 2 tuần — vẫn "Không xử lý" (bỏ qua luật xử lý)?': 'The student has 3 incidents in 2 weeks — still record "No action" (skip the action rule)?',
