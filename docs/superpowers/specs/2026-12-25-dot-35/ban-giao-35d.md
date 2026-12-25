@@ -30,7 +30,7 @@ Nhánh `claude/dot-35d-admin-chot`. Không migrate, không cấp quyền mới c
 
 ## [XM]
 1. **Câu "Lượt đủ điểm…" hỏi cả Head và BPXL**, vì chung một đường. PTA đã quyết: giữ.
-2. **Đã quyết 25/12: rút Case chưa ai làm khi Hoàn tác** (xem Đã làm). Chỉ áp cho nút Hoàn tác ngay sau lần lưu. Tự bấm "Khôi phục" kỹ năng sau đó vẫn không rút Case, như cũ. PTA ghi luật này vào `plan.md` 1.6 (tệp không giao cho 35d).
+2. **Đã quyết 25/12: rút Case chưa ai làm khi Hoàn tác** (xem Đã làm). Chỉ áp cho nút Hoàn tác ngay sau lần lưu. Tự bấm "Khôi phục" kỹ năng sau đó vẫn không rút Case, như cũ. Đã có trong `plan.md` (N492 ②).
 3. **Thi lại hàng loạt rồi Hoàn tác:** điểm về nhưng Case cũ không mở lại. Có từ trước, không sửa ở đây vì mở lại đúng Case cần thêm luật.
 4. **Hai kỹ năng có điểm xoá cùng lần lưu:** hỏi một câu chung, không nêu tên kỹ năng.
 5. **HV đã sang chi nhánh khác, lượt ở lớp cũ:** nút Xoá vẫn sáng với Admin lớp cũ nhưng bấm thì 403. Head cũng vậy từ trước.
