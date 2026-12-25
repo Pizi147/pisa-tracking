@@ -58,6 +58,19 @@ Bấm một lượt khi N434 và Bố cục B đã vào main (hoặc chủ SP b�
 | Head | HV Tạm dừng có Case › Quay lại học sang lớp khác › Hoàn tác: Case lại vào Thùng rác, hết việc Quay lại học; làm lại với HV Kết thúc học sang chi nhánh khác | 37a |
 | Head | Quay lại sang lớp khác, bình luận vào việc Quay lại học rồi Hoàn tác: báo lý do, bình luận còn; Chuyển lớp ngay cũng vậy (bình luận vào việc Báo PH vừa sinh) | 37a |
 | Head | HV Tạm dừng có quyết định chuyển lớp đã tới tuần › Quay lại học về lớp cũ › Hoàn tác: về Tạm dừng, quyết định lại chờ | 37a |
+| TVV, GVCN | Mở lớp, tab Cuối khoá: TVV không còn ô tích; GVCN còn ô tích, chọn rồi ghi nhận xét được | Đợt 45 |
+| TVV | Dán Excel thêm HV, ngày sinh "05/03/09" ra 05/03/2009 | Đợt 45 |
+| Head | HV Bảo lưu có quyết định Bảo lưu / Dừng học đã tới tuần › Quay lại học về lớp cũ › Hoàn tác | Đợt 45 |
+| Admin | Bấm tin cũ về đợt Báo cáo PH đã đủ và vi phạm đã xong: ra đúng panel | Đợt 45 |
+| GVCN | Lần xử lý có 2 vi phạm, để máy tự ghi mô tả: bỏ một, đổi tên một, xoá rồi khôi phục thì mô tả đi theo; mô tả tự gõ thì giữ | Đợt 45 |
+| Mọi vai | Chỉ theo dõi SOS, Case, Nhập điểm: tự bỏ theo dõi rồi Hoàn tác | Đợt 45 |
+| GV | Môn đã huỷ đang có dấu vắng (Mock và lớp thường): Bỏ vắng rồi Hoàn tác, về lại "Đã huỷ · vắng" | Đợt 45 |
+| GVCN | Nhập kết quả PA rồi Hoàn tác: Case về như trước, kể cả khi quyết định là Tutor hoặc Mini Test; nhóm bổ trợ có Mini Test Khẩn, xoá Case thì tin Khẩn của người dạy PA mất | Đợt 45 |
+| GV | Mở Case mới, ghi nguyên nhân: hạn Thêm PA giống nhau ở Công việc, panel Case, hồ sơ HV (mở T2 đến T4: Chủ nhật; T5: T2 tuần sau) | 35c |
+| GVCN | Tuyến SOS mới: bước GVCN và việc chính đúng hạn; bỏ bước họp thì việc chính về bước còn lại, Hoàn tác thì trở lại; tuyến mở từ trước ngày lên bản giữ hạn cũ | 35c |
+| TVV | Trao đổi với PH của tuyến SOS mới; HV Tạm dừng một tuần rồi quay lại: không sớm hơn hạn cũ (thử trên bản chép thật, không thử trên demo) | 35c |
+| Head | Ra lệnh chuyển lớp thứ Sáu, vào lớp tuần sau: hạn bàn giao thứ Hai, hộp Chuyển lớp và việc của GV cùng ngày | 35c |
+| Admin | Hạn mặc định: sửa "còn xem" của Bàn giao đổi GV, Hoàn tác. Case & SOS: sửa tên một việc phối hợp; đổi "Hạn Kết quả họp vi phạm" ở dòng Meeting CX/GĐCN · HV rồi tải lại | 35c |
 
 ## Mảng 3 · Lớp, chuyển lớp, đổi GV, hồ sơ HV
 
@@ -110,5 +123,5 @@ Bấm một lượt khi N434 và Bố cục B đã vào main (hoặc chủ SP b�
 - bố cục: `2026-12-24-chinh-bo-cuc/ban-giao-bo-cuc-a.md`, `ban-giao-bo-cuc-b.md`
 - N426: `2026-12-24-sos-so-truoc/ban-giao-sos-so-truoc.md` · hạng mục: `2026-12-24-hang-muc/ban-giao-hang-muc.md` · hạn BPXL: `2026-12-24-han-bpxl/ban-giao-han-bpxl.md`
 - N434: `2026-12-24-chon-buoc-sos/ban-giao-chon-buoc-sos.md`
-- 35b: `2026-12-25-dot-35/ban-giao-35b.md` · 35a, 35d: `ban-giao-35{a,d}.md` cùng thư mục · 36b: `2026-12-25-dot-36/ban-giao-36b.md` · 37a, 37b, 37d: `2026-12-26-dot-37/ban-giao-37{a,b,d}.md` · 38: `2026-12-26-dot-38/ban-giao.md`
+- 35b: `2026-12-25-dot-35/ban-giao-35b.md` · 35a, 35d: `ban-giao-35{a,d}.md` cùng thư mục · 36b: `2026-12-25-dot-36/ban-giao-36b.md` · 37a, 37b, 37d: `2026-12-26-dot-37/ban-giao-37{a,b,d}.md` · 38: `2026-12-26-dot-38/ban-giao.md` · 35c: `2026-12-25-dot-35/ban-giao-35c.md` (**seed lại demo trước khi bấm thử**)
 - 16c, 20, 20c: `2026-12-23-khong-lam-chung/`, `2026-12-23-giam-compute/` · 22b, 22c: `2026-12-24-loi-co-san/` · 24a: `2026-12-24-loi-gom-dem/` · n394: `2026-12-24-gio-han/`
