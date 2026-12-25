@@ -10671,6 +10671,9 @@ await runPrDot33dTests({ check, checkAsync, assert, conn, P, TODAY: demoToday(),
 /* Đợt 33b (N469): Kết quả PA 4 tuần một lần, chỉ PA mới. */
 const { runPrDot33bTests } = bocTep('prDot33b', await import('./prDot33b.tests.ts'));
 await runPrDot33bTests({ check, assert, conn, P, classId } as any);
+/* Đợt 37c (N489): Gia hạn sau thi, S Ex, tài khoản, hồ sơ cá nhân lưu xong Hoàn tác được. */
+const { runPrDot37cTests } = bocTep('prDot37c', await import('./prDot37c.tests.ts'));
+await runPrDot37cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
