@@ -66,7 +66,7 @@ Bản chép lời thô chỉ ở máy chủ SP, không vào kho: `C:\Users\Admin
 5. Mẫu mô tả Case và mẫu kết quả.
 6. Khối công việc chung ở Hồ sơ Lớp và Hồ sơ HV.
 
-**C3. Chủ SP chưa trả lời, đừng coi là đồng ý:** Nguyên nhân Case giữ hay bỏ · ghi trao đổi với HV · tên "Danh sách học sinh", bộ lọc ô tích, bảng lớp chỉ hiện thông tin nền · GV có thấy phần trao đổi với PH của TVV không · bảy chỗ đổi luật L1–L7 và các câu ở mục 11 của Đợt 30.
+**C3. Chủ SP chưa trả lời, đừng coi là đồng ý:** bộ lọc ô tích và bảng lớp chỉ hiện thông tin nền · bảy chỗ đổi luật L1–L7 và các câu ở mục 11 của Đợt 30. (Bốn câu khác đã trả lời: mục E.)
 
 ## D. Luật và chỗ đang chạy bị đụng
 
@@ -80,3 +80,19 @@ Bản chép lời thô chỉ ở máy chủ SP, không vào kho: `C:\Users\Admin
 | Theo dõi việc HV đủ người | N258 (SOS mặc định GVCN, Head, GĐCN; bước con không tự thêm ai), N412 | GV theo dõi việc của HV có thấy phần riêng của TVV không; số dòng "Đang theo dõi" tăng |
 | Khối công việc ở hồ sơ | N458, N409, N374 | Một nguồn dữ liệu với Công việc, không đếm hai lần |
 | Mockup | N452, K10–K12, K15, K16 | Làm lại từ màn đang chạy |
+
+## E. Chủ SP trả lời thêm bốn câu (25/12 chiều, ở phiên tóm tắt ghi âm)
+
+Trả lời bốn câu "chưa trả lời" ở C3 theo thứ tự: ô Nguyên nhân của Case giữ hay bỏ · có bắt GV ghi trao đổi với HV không · đổi tên thành "Danh sách học sinh" và cách hiện bảng lớp · GV có thấy phần TVV trao đổi với PH không. Nguyên văn:
+
+> Ô nguyên nhân giữ
+> Vẫn đang yêu cầu cập nhật kết quả meeting với HV mà
+> Đổi tên ok
+> Vẫn phải thấy vì họ là trong tuyến theo dõi của công việc đấy, có thể nhìn thấy tổng thể cả công việc chính lẫn công việc con mà, hiện tại như thế đúng không? thì nên giữ như thế
+
+| Câu | Chốt | Mã nay (phiên ghi đọc mã 25/12, chưa mở web) |
+|---|---|---|
+| Nguyên nhân Case | Giữ | Bắt buộc chọn (`sosAuto.ts:435`). Chủ SP không nói gì về thôi bắt buộc, nên giữ như nay |
+| Trao đổi với HV | Giữ như nay, không thêm bước | GVCN meeting với HV phải ghi Nội dung mới Hoàn thành được, mức tối thiểu theo cấu hình mốc SOS (`phoiHop.ts:1184–1190`) |
+| Tên trang | Đổi "Học viên & Lớp" thành "Danh sách học sinh" | Chỉ mới đồng ý TÊN; bộ lọc ô tích và bảng lớp chưa trả lời |
+| GV thấy việc Trao đổi với PH của TVV | Thấy: cả tuyến, việc chính lẫn việc con | Đúng ở tuyến và panel việc: ai xem được HV thì đọc được khung và nội dung từng bước (`tuyen.ts:952`, `:1189`). **Một chỗ đang giấu:** khối Cần chú ý ở Hồ sơ HV chỉ cho phía TVV thấy (`CanChuY.tsx:14–15`, `:37`, N354, N373 ⑤) → trái lời này. Ghi chú riêng của TVV (N412) chủ SP không nhắc tới, giữ nguyên |

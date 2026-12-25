@@ -1,0 +1,42 @@
+.hs-so{gap:12px 36px}
+.y4-nut{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin-inline:-8px;padding-inline:8px;border:0;border-radius:8px;background:none;font:inherit;font-size:16px;color:var(--text);cursor:pointer;white-space:nowrap}
+.y4-nut:hover{background:var(--surface-2)}
+.y4-nut b{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+.y4-nut .mui{font-style:normal;font-size:11px;color:var(--text-dim)}
+.y4-s{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:6px;font-size:15px;font-weight:700}
+.y4-mui{flex:none;align-self:center;color:var(--text-dim)}
+.y4-hop{list-style:none;margin:0;padding:6px 16px}
+.y4-hop li{display:grid;grid-template-columns:112px minmax(0,1fr) 124px 68px;gap:14px;align-items:center;min-height:48px;padding:6px 0;font-size:14px;line-height:20px}
+.y4-hop li+li{border-top:1px solid var(--line)}
+.y4-hop span,.y4-hop em{color:var(--text-dim)}.y4-hop em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.y4-hop .cho span:nth-child(2){color:rgb(var(--soon-rgb));font-weight:600}
+.y4-dem .hs-diem{padding-bottom:24px}
+.y4-con{font-size:16px;font-weight:700;color:var(--danger)}
+.y4-nam{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 0 0;border-top:1px solid var(--line)}
+.y4-nam>div{padding:14px 0 10px 20px;border-left:1px solid var(--line);min-width:0}
+.y4-nam>div:first-child{padding-left:0;border-left:0}
+.y4-nam dt{font-size:14px;line-height:20px;color:var(--text-dim)}
+.y4-nam dd{display:flex;align-items:center;min-height:48px;margin:0;font-size:16px}
+.y4-nam dd>b{font-size:34px;font-weight:700;line-height:48px;font-variant-numeric:tabular-nums}
+.y4-nam dd.phu{min-height:20px;gap:6px;font-size:14px;color:var(--text-dim)}.y4-nam dd.phu i{font-style:normal;font-weight:600;color:rgb(var(--bad-rgb))}
+.y4-mt{min-height:32px;margin:-4px -6px;padding:0 6px;border:0;border-radius:6px;background:none;font:inherit;color:var(--accent);font-weight:600;cursor:pointer}
+.y4-mt:hover{background:var(--accent-soft)}
+.y4-phieu{font-size:15px}
+.y4-ovr{display:flex;align-items:center;gap:16px;color:var(--text-dim)}
+.y4-ovr>b{font-size:44px;line-height:48px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.y4-ovr strong{font-weight:600;color:var(--text)}
+.y4-kn{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.y4-kn li{display:grid;grid-template-columns:96px 196px minmax(0,1fr) 88px 60px;align-items:center;gap:16px;min-height:68px;padding:10px 0;border-bottom:1px solid var(--line)}
+.y4-kn li>b{font-weight:600}.y4-kn em{display:block;font-style:normal;font-size:13px;font-weight:400;color:var(--text-dim)}
+.y4-ds{display:flex;gap:10px}.y4-ds>span{display:flex;align-items:center;gap:6px}.y4-ds small{font-size:13px;color:var(--text-dim)}
+.y4-d{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:72px;height:44px;border:1px solid var(--line-strong);border-radius:8px;background:none;font:inherit;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer}
+button.y4-d:hover{background:var(--surface-2)}.y4-d i{font-style:normal;font-size:14px}
+.y4-d.xem{border-color:transparent;cursor:default}.y4-d.trong{font-size:14px;font-weight:600;color:var(--text-dim);border-style:dashed}.y4-d.xem.trong{border-color:transparent}
+.y4-go{width:72px!important;height:44px;text-align:center;font-size:18px;font-weight:700}
+.y4-nx{min-height:44px;margin:0 -8px;padding:6px 8px;border:0;border-radius:8px;background:none;font:inherit;line-height:22px;text-align:left;color:var(--text)}
+button.y4-nx{cursor:pointer}button.y4-nx:hover{background:var(--surface-2)}span.y4-nx{display:block;min-height:0}.y4-nx b{margin-right:8px}
+.y4-phieu>[role=group]{justify-self:start}
+.y4-gx{width:100%;font-size:15px;line-height:22px}
+.y4-ca{font-size:14px;font-weight:600}.y4-ct{text-align:right;font-size:13px;color:var(--text-dim);white-space:nowrap}
+.y4-m{min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;font:inherit;font-size:14px;text-align:left;color:var(--text);cursor:pointer}.y4-m:hover{background:var(--surface-2)}
+.y4-ovr b.text-faint{font-size:18px;font-weight:400}
