@@ -94,6 +94,8 @@ Tra ở đây: lời nào của chủ SP thay luật cũ nào. Đọc trước k
 
 ## 8. Hạn
 
+**Đã vào main 26/12: #3540 (Đợt 35c).** "Tối thiểu 4 ngày" = ngày sinh + 4: mở thứ Năm thì hạn thứ Hai tuần sau.
+
 Chỉ việc sinh từ ngày lên bản theo hạn mới, việc đang mở giữ hạn cũ (N325). Kết quả họp, GVCN gặp HV, việc chính, Chọn bước, Thêm PA đang được tính lại mỗi lần đọc: mã phải ghi mốc ngày, nếu không việc cũ và số đúng hạn cũ đổi theo.
 
 | Việc | Hạn mới | Lời gốc | Thay luật cũ |
