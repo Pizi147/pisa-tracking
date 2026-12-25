@@ -19,6 +19,8 @@ export async function runPrDot28dTests(t: YThucTestKit) {
   const quanTri = mot("SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'system_admin' ORDER BY ur.id LIMIT 1");
   const ADMIN = phien(quanTri.id, 'system_admin'), cnKhac = mot("SELECT id FROM branches WHERE status = 'active' AND id <> ? ORDER BY id LIMIT 1", head.cn).id as number;
   const homNay = mot("SELECT value AS v FROM demo_config WHERE key = 'demo_date'").v as string;
+  const MOI_VAI = (conn.prepare(`SELECT r.key AS vai, MIN(ur.user_id) AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id
+      WHERE ur.status = 'active' AND u.status = 'active' GROUP BY r.key`).all() as { vai: string; id: number }[]).map((x) => ({ ...x, phien: createSession(x.id) }));
   const k = await moKhungGhiGop(t, 'dot28d');
   const docHet = (sql: string, ...a: unknown[]) => k.moi.tep.prepare(sql).all(...a) as any[], doc1 = (sql: string, ...a: unknown[]) => docHet(sql, ...a)[0];
   const haiBan = (sql: string, ...a: unknown[]) => { for (const b of [k.moi, k.cu]) b.tep.prepare(sql).run(...a); };
@@ -60,6 +62,7 @@ export async function runPrDot28dTests(t: YThucTestKit) {
     await suaKetQua();
     await taoViec();
     await suaViec();
+    await chiNhanh();
   } finally { k.dong(); }
 
   /** Việc 1 · Ghi vi phạm cho nhiều HV / nhiều vi phạm cho một HV (`POST /violations/nhieu`). */
@@ -350,6 +353,26 @@ export async function runPrDot28dTests(t: YThucTestKit) {
         const r = await k.matLuong(sua(id, b));
         assert(!r.sai.length && r.hong >= 2, `${Object.keys(b)}: ${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
       }
+    });
+  }
+
+  /** Việc 6 · `GET /ref/branches`: hai biến thể trả đúng phạm vi từng vai (phần kèm phiên = câu trả lời không `muc`: KEM-1 ở prDot28c). */
+  async function chiNhanh() {
+    await checkAsync('GD-14 · Danh sách chi nhánh mọi vai: không `muc` = phạm vi xem, `muc=tao-lop` = nơi được mở lớp kèm quyền phân công', async () => {
+      const cn = docHet("SELECT id, code, name FROM branches WHERE status = 'active' ORDER BY id"), sai: string[] = [];
+      const xem = async (ai: string, muc = '') => { const r = await k.goi(k.moi, { ai, method: 'GET', url: `/ref/branches${muc}` }); return r.ma === 200 ? r.than : `mã ${r.ma}`; };
+      assert(MOI_VAI.length >= 8 && cn.length >= 2, `${MOI_VAI.length} vai, ${cn.length} chi nhánh — ca vô nghĩa`);
+      for (const { vai, id, phien: ai } of MOI_VAI) {
+        const [thuong, taoLop] = [await xem(ai), await xem(ai, '?muc=tao-lop')];
+        const cua = docHet('SELECT DISTINCT branch_id AS id, branch_id IS NULL AS het FROM user_roles WHERE user_id = ? AND status = \'active\'', id), het = cua.some((x) => x.het) || vai === 'scheduler';
+        const lop = docHet("SELECT DISTINCT c.branch_id AS id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.user_id = ? AND ta.status = 'active'", id);
+        const mong = cn.filter((b) => vai !== 'head_tutor' && (het || [...cua, ...lop].some((x) => x.id === b.id)));   // Head Tutor không có `attempt.view`
+        if (thuong !== JSON.stringify(mong)) sai.push(`${vai}: ${thuong} ≠ ${JSON.stringify(mong)}`);
+        if ((JSON.parse(taoLop) as any[]).some((b) => typeof b.phanCong !== 'boolean' || !cn.some((c) => c.id === b.id && c.name === b.name))) sai.push(`${vai} tạo lớp: ${taoLop}`);
+        if (vai === 'system_admin' && taoLop !== JSON.stringify(cn.map((b) => ({ ...b, phanCong: true })))) sai.push(`${vai} tạo lớp phải đủ chi nhánh: ${taoLop}`);
+        if (vai === 'teacher' && taoLop !== '[]') sai.push(`${vai} không được mở lớp: ${taoLop}`);
+      }
+      assert(!sai.length, sai.join('\n      '));
     });
   }
 }

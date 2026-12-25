@@ -325,11 +325,12 @@ const kemPhien = (p: Principal): Record<string, unknown> => {
   if (navOf(p).workApprove && quetConHan('quet:yeu-cau', demoToday())) phan.push(['/yeu-cau/dem?cuaToi=1', () => yeuCauSvc.demYeuCau(p, { branchId: null, cuaToi: true })]);
   return Object.fromEntries(phan.flatMap(([duong, doc]) => { try { return [[duong, doc()]]; } catch (e) { console.warn('[kem-phien]', duong, e); return []; } }));
 };
-/** Như `GET /ref/branches` không `muc` (phép kiểm KEM-1 so từng vai). */
+const moiChiNhanh = () => db().prepare("SELECT id, code, name FROM branches WHERE status='active' ORDER BY id").all() as { id: number }[];
+/** Chi nhánh người này xem được: `GET /ref/branches` không `muc` và phần kèm phiên. */
 const chiNhanhXem = (p: Principal) => {
-  const all = db().prepare("SELECT id, code, name FROM branches WHERE status='active' ORDER BY id").all() as { id: number }[];
+  const all = moiChiNhanh();
   const scope = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
-  if (scope.all || p.grants.some((g) => g.roleKey === 'scheduler')) return all;
+  if (scope.all || p.grants.some((g) => g.roleKey === 'scheduler')) return all;   // VAI-1 (N77): BPXL xếp lịch mọi chi nhánh — ô Chi nhánh của Test liệt kê đủ
   const quaLop = scope.classIds.length
     ? (db().prepare(`SELECT DISTINCT branch_id AS id FROM classes WHERE id IN (${scope.classIds.map(() => '?').join(',')})`).all(...scope.classIds) as { id: number }[]).map((r) => r.id)
     : [];
@@ -515,23 +516,15 @@ api.put('/demo/config', requireAuth, wrap((req) => {
 
 api.get('/ref/branches', requireAuth, wrap((req) => {
   const p = principalOf(req);
-  const all = db().prepare("SELECT id, code, name FROM branches WHERE status='active' ORDER BY id").all() as any[];
   /*
    * PR-QU (B): panel "+ Lớp mới" chỉ bày chi nhánh người này có `class.create`. OV-13p: `phanCong` = `class.assign` ở chi nhánh đó — web hiện khối
    * Phân công theo cờ này (TVV / CX không có), không đoán qua lỗi 403 của `/ref/teachers`.
    */
   if (req.query.muc === 'tao-lop') {
-    const duoc = new Set(hocVienLopSvc.chiNhanhTaoLop(p));
+    const all = moiChiNhanh(), duoc = new Set(hocVienLopSvc.chiNhanhTaoLop(p));
     return all.filter((b) => duoc.has(b.id)).map((b) => ({ ...b, phanCong: can(p, PERMISSIONS.CLASS_ASSIGN, { branchId: b.id }) }));
   }
-  const scope = scopeFor(p, PERMISSIONS.ATTEMPT_VIEW);
-  if (scope.all || p.grants.some((g) => g.roleKey === 'scheduler')) return all;   // VAI-1 (N77): BPXL xếp lịch mọi chi nhánh — ô Chi nhánh của Test liệt kê đủ
-  const viaClass = scope.classIds.length
-    ? (db().prepare(`SELECT DISTINCT branch_id AS id FROM classes WHERE id IN (${scope.classIds.map(() => '?').join(',')})`)
-        .all(...scope.classIds) as any[]).map((r) => r.id)
-    : [];
-  const allowed = new Set([...scope.branchIds, ...viaClass]);
-  return all.filter((b) => allowed.has(b.id));
+  return chiNhanhXem(p);
 }));
 
 /** DOC-IT-4: phép kiểm bật → đọc mọi lớp rồi lọc trong mã như trước, để so JSON. */
