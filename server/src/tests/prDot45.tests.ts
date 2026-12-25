@@ -95,4 +95,39 @@ export async function runPrDot45Tests(t: any) {
     }
     assert(dan('05/03', '05/03/27', '21/09/26').includes('"dob"'), 'thiếu năm phải báo lỗi');
   });
+
+  /* Ý 6 */
+  const td: any = await import('../classes/theoDoiBcPh.ts');
+  const bcPh: any = await import('../classes/baoCaoPh.ts');
+  const dx: any = await import('../phanTich/viecDaXong.ts');
+  const { setConfig }: any = await import('../demoConfig.ts');
+  const { KHOA_MOC_BC_PH_VIEC_GV }: any = await import('../migrate/prBcPhViecGv.ts');
+  check('45-6 · Admin: tin "đủ n / n lớp" của Theo dõi Báo cáo PH quá 7 ngày sau hạn vẫn mở được đợt đã xong (N251); Đã hoàn thành vẫn chỉ giữ 7 ngày', () => {
+    const MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+    const ad = one(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'office_admin' AND ur.branch_id = ? ORDER BY ur.user_id LIMIT 1`, MB).id as number;
+    try {
+      thu(() => {
+        const den = (ngay: string) => { setConfig('demo_date', ngay); xoaNho(); };
+        den('2026-12-25'); setConfig(KHOA_MOC_BC_PH_VIEC_GV, '2026-11-01'); xoaNho();
+        const dot = () => (td.dongTheoDoiBcPh([MB], '2026-12-25') as any[]).find((r) => r.ten === 'Báo cáo tháng · Tháng 12' && !r.hanRieng);
+        for (const l of dot().lop) {
+          const tr = bcPh.trangBaoCaoPh(P.admin, l.id, 'thang:2026-12');
+          for (const e of tr.em) for (const ph of tr.phan) conn.prepare(`INSERT INTO bao_cao_ph (class_id, dot, student_id, phan, du, sua_luc) VALUES (?, 'thang:2026-12', ?, ?, 1, '2026-12-25T03:00:00.000Z')
+            ON CONFLICT (dot, student_id, phan) DO UPDATE SET du = 1, sua_luc = excluded.sua_luc`).run(l.id, e.id, ph.khoa);
+        }
+        xoaNho();
+        const { key, han, thieu } = dot();
+        assert(thieu === 0, 'tiền đề: đợt đủ');
+        td.tinTheoDoiBcPh(MB, '2026-12-25'); xoaNho();
+        const khoa = new URL(`http://a${one('SELECT duong FROM notifications WHERE user_id = ? AND dedup_key = ?', ad, `bc_ph_dot:xong:${key}`).duong}`).searchParams.get('viec');
+        const o30 = () => (dx.daXongCua(loadPrincipal(ad), {}).ds as any[]).some((x) => x.key === key);
+        for (const [so, thay] of [[7, true], [8, false]] as const) {
+          den(addDays(han, so));
+          assert(o30() === thay, `Đã hoàn thành ở ngày ${so} sau hạn: ${!thay}`);
+          const e = loiCua(() => { const d = mv.moViecTheoKhoa(loadPrincipal(ad), khoa); assert(d.key === key && d.xong === '2026-12-25', JSON.stringify(d)); td.panelDotBc(loadPrincipal(ad), d.key); });
+          assert(!e, `bấm tin ở ngày ${so} sau hạn: ${e?.status} ${e?.message}`);
+        }
+      })();
+    } finally { setConfig('demo_date', TODAY); xoaNho(); }
+  });
 }

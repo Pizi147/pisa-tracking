@@ -747,10 +747,10 @@ export function daXongCua(x: Principal, o: LocDaXong) {
     ? { tu: o.tu && o.tu > MOC_XA ? o.tu : MOC_XA, den: o.den && o.den < truocMoc ? o.den : truocMoc }
     : { tu: o.khoa ? MOC_XA : moc, den: homNay };   // N251 ①: tra một việc theo khoá (`/my-work/mo`) — mọi ngày xong, cả việc đã sang Lưu trữ
   let ds = w.tu > w.den ? [] : viecXongCua(x, w, o.ai);
-  /* N234 PR-C: dòng Admin theo dõi Báo cáo PH đã đủ hết — ở đây tới 7 ngày sau hạn đợt (PTA chọn: thấy dòng vừa xong, không giữ mãi). Không vào Lưu trữ. */
+  /* N234 PR-C: dòng Admin theo dõi Báo cáo PH đã đủ hết — ở đây tới 7 ngày sau hạn đợt (PTA chọn: thấy dòng vừa xong, không giữ mãi). Không vào Lưu trữ. Mở theo khoá (tin cũ): mọi ngày, như N251 ①. */
   const cnAd = o.cu || (o.ai && !o.ai.includes(x.userId)) ? [] : cnTheoDoiBc(x, ['office_admin']);
   if (cnAd.length) {
-    ds = [...ds, ...dongTheoDoiBcPh(cnAd, homNay).filter((d) => !d.thieu && d.xong && homNay <= addDaysIso(d.han, 7)).map((d) => ({
+    ds = [...ds, ...dongTheoDoiBcPh(cnAd, homNay).filter((d) => !d.thieu && d.xong && (o.khoa || homNay <= addDaysIso(d.han, 7))).map((d) => ({
       ...truongDongBc(d), khung: null, ownerId: x.userId, xong: d.xong!, dung: d.xong! <= d.han,
     }) as ViecXong)];
   }
