@@ -11,3 +11,4 @@
 **Chờ Đợt 36 vào main:** chữ "vào , W4 SEP" · chữ Bước tiếp bị cắt · sang Lưu trữ mất lọc lớp, tìm "MT0".
 
 **Chưa kiểm được bằng đọc mã, soi khi bấm thử cuối:** Dán Excel năm 2 số · Hoàn tác đổi người Vận hành giữ tin đã đọc · link cũ "Không tìm thấy việc" · Quá hạn xem lại lớp · Admin mở link việc chính · tìm tên HV ở dòng Chuyển lớp của BPXL · mô tả vi phạm máy tự ghi · tự bỏ theo dõi rồi Hoàn tác báo 400 · Hoàn tác "Bỏ vắng" môn đã huỷ · `followups/hoan-tac` khoảng 60 câu · Báo cáo họp đã nộp không về nháp.
+- Quay lại học về lớp cũ mà quyết định **Bảo lưu / Dừng học** đã tới tuần: chưa có bản ghi đảo như quyết định chuyển lớp (37a ý 2). Mới đọc mã, chưa dựng ca; làm cùng đợt sau có đụng `students/trangThaiHv.ts`.
