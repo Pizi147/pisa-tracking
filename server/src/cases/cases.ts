@@ -2034,8 +2034,10 @@ function xepBuPaGoc(p: Principal, interventionId: number, o: { lui?: boolean }) 
     const g = new GhiDao(conn);
     g.sua('case_interventions', `id IN (${ds.map(() => '?').join(',')})`, ...ds.map((r) => r.id));
     for (const r of ds) {
-      conn.prepare('UPDATE case_interventions SET action_due = ?, followup_due = ?, updated_at = ? WHERE id = ?')
-        .run(r.action_due ? addDays(r.action_due, 7) : r.action_due, (r.preset === 1 || r.kind === 'bo_tro_mien_phi') && r.followup_due ? addDays(r.followup_due, 7) : r.followup_due, nowIso(), r.id);
+      const no = r.ky_4_tuan_tu && r.action_due?.slice(0, 10) === r.ky_4_tuan_tu;   // Đợt 35a: dời lần đang nợ thì M dời theo, kỳ sau vẫn đủ 4 tuần
+      conn.prepare('UPDATE case_interventions SET action_due = ?, followup_due = ?, ky_4_tuan_tu = ?, updated_at = ? WHERE id = ?')
+        .run(r.action_due ? addDays(r.action_due, 7) : r.action_due, (r.preset === 1 || r.kind === 'bo_tro_mien_phi') && r.followup_due ? addDays(r.followup_due, 7) : r.followup_due,
+          no ? addDays(r.ky_4_tuan_tu, 7) : r.ky_4_tuan_tu, nowIso(), r.id);
     }
     if (iv.kind === 'bo_tro_mien_phi' && iv.nhom_bo_tro) {
       const mts = conn.prepare(`SELECT id, ngay_du_kien, han FROM mini_test m WHERE nhom_bo_tro = ? AND student_id = ? AND ${MINI_TEST_CHO_SQL()}`).all(iv.nhom_bo_tro, c.eff_student_id) as any[];

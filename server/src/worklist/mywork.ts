@@ -436,8 +436,8 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   ghi_ket_qua_pa: {
     label: 'Kết quả PA',
-    /* HD3-1: kỳ chèn từ Hạn mặc định; bản gốc (2) giữ đúng chữ cũ "hai tuần" (ảnh chụp JSON TD4). N469: PA bắt đầu trước ngày đổi kỳ giữ kỳ cũ. */
-    get hint() { const k = hanTai('ghi_kq_pa').kyTuan; return chenHan(`Kết quả PA ghi ${k === 2 ? 'hai tuần một lần' : `${k} tuần một lần (PA cũ giữ kỳ cũ)`}, xong trước hết {han:ghi_kq_pa.thu} sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.`); },
+    /* HD3-1: kỳ chèn từ Hạn mặc định; bản gốc (2) giữ đúng chữ cũ "hai tuần" (ảnh chụp JSON TD4). */
+    get hint() { const k = hanTai('ghi_kq_pa').kyTuan; return chenHan(`Kết quả PA ghi ${k === 2 ? 'hai tuần một lần' : `${k} tuần một lần`}, xong trước hết {han:ghi_kq_pa.thu} sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.`); },
   },
 
   /* --------------------------------------------- những nghĩa vụ khác, vẫn phải thấy được */

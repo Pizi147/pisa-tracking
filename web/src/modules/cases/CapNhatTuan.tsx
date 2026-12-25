@@ -24,7 +24,7 @@ import { CHU_TOI_THIEU_CASE, CASE_OUTCOMES, CASE_OUTCOME_LABEL, nhanNguoiDay,
   canBuoiTutor, TIEU_CHI_TUTOR, coNguoiDay, coSoBuoiKy, coTongBuoi, demSauKetQua, kiemSoBuoiKy, kiemSoBuoiTuan, soBuoiTu, type BuoiTutor, giaTriCuaPa, loiFormPa, loiKetQuaTuan, nguoiCuaPa, paMoi, paPayload, tachKhac, thanHoanTacSua, thanKetQuaTuan, thanSuaPa,
   type GiaTriPa,
 } from '@shared/domain/index.ts';
-import { fmtDateGioVn, hanDuyetNgay, hoanThanhCaseBatSan, kyDai, moGhiKqTu, nguongMiniTest, quyCheGhiKetQua, soNgayKyKqPa, toiKyGhi, type PaKy } from '@shared/domain/index.ts';
+import { fmtDateGioVn, hanDuyetNgay, hoanThanhCaseBatSan, moGhiKqTu, nguongMiniTest, quyCheGhiKetQua, soNgayKyCuaHan, toiKyGhi, type PaKy } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { chuPtMiniTest, tyLeMiniTest } from './miniTestCau.ts';
 
@@ -302,7 +302,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const thanDc = thanSuaPa(dc, gocDc, { moi: '', cu: null });
 
   /* N469: PA kỳ dài nói đúng kỳ của nó; PA 1–2 tuần giữ chữ như trước. */
-  const soTuan = pa.ky && kyDai(pa.ky.batDau, pa.ky.soBuoi) ? soNgayKyKqPa(pa.ky.batDau, pa.ky.soBuoi) / 7 : 2;
+  const soTuan = pa.ky && pa.actionDue ? Math.max(14, soNgayKyCuaHan(pa.ky, pa.actionDue)) / 7 : 2;
 
   /* Ô lỗi (YC-12.5.2): lý do dưới ô, chân chỉ đếm "n ô cần sửa ↑". Luật giữ như bản cũ. */
   const LUAT: LuatTruong[] = [

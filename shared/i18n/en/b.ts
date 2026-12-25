@@ -1022,7 +1022,7 @@ const EN_B_MAY = {
   'Thiếu PA học thuật': 'No PA yet',
   'Vấn đề đã mở nhưng chưa ai ghi sẽ làm gì cho HV.': 'An issue is open but nobody has said what will be done.',
   'Kết quả PA ghi hai tuần một lần, xong trước hết {thu} sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.': 'PA results are recorded every two weeks, by the end of the {thu} after the period (periods count from the PA start). The period reaching the PA end point is the Final result: conclude the PA.',
-  'Kết quả PA ghi {n} tuần một lần (PA cũ giữ kỳ cũ), xong trước hết {thu} sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.': 'PA results are recorded every {n} weeks (earlier PAs keep their old period), by the end of the {thu} after the period (periods count from the PA start). The period reaching the PA end point is the Final result: conclude the PA.',
+  'Kết quả PA ghi {n} tuần một lần, xong trước hết {thu} sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.': 'PA results are recorded every {n} weeks, by the end of the {thu} after the period (periods count from the PA start). The period reaching the PA end point is the Final result: conclude the PA.',
   'Chưa có người phụ trách': 'No owner yet',
   'Case đang mở mà chưa ai nhận điều phối. Chọn người phụ trách trước, vì mọi việc sau đó đều treo vào chỗ này.': 'An open case has nobody coordinating it. Pick an owner first — everything after depends on it.',
   'Chốt lộ trình': 'Set pathway',

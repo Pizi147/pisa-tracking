@@ -229,4 +229,119 @@ export async function runPrDot35PaTests(t: any) {
     cases.suaPa(P.admin, b.id, { soBuoi: 6 }); xoaNho();
     bang([iv(b.id).action_due, M(b.id)], ['2027-01-07', '2027-01-07'], 'lại nhiều buổi');
   }));
+
+  /* ---------------------------------------------------------------- Việc 2: mọi nơi đọc hạn */
+  const metrics: any = await import('../worklist/metrics.ts');
+  const mywork: any = await import('../worklist/mywork.ts');
+  const tongQuan: any = await import('../worklist/tongQuan.ts');
+  const caseLop: any = await import('../cases/caseLop.ts');
+  const hcl: any = await import('../cases/hanChuyenLop.ts');
+  const hieuQua: any = await import('../phanTich/hieuQuaPa.ts');
+  const profile: any = await import('../students/profile.ts');
+  const { khoiPhucRac } = await import('../platform/khoiPhucRac.ts') as any;
+  const { loadPrincipal } = await import('../permissions.ts') as any;
+  const { trongBoNho } = await import('../platform/nguCanhRequest.ts') as any;
+  const loi = (fn: () => unknown): any => { try { fn(); return null; } catch (e) { return e; } };
+  const cns = all('SELECT id FROM branches ORDER BY id').map((r) => r.id as number);
+  const soNghiaVu = (hn: string) => { xoaNho(); return trongBoNho(() => [...metrics.nghiaVuKetQuaPa(P.admin, cns, hn).ct.entries()]) as [number, any][]; };
+  const viecCua = (id: number) => { xoaNho(); return (mywork.myWork(P.admin, { nguoi: 'tat-ca', kemQuaHan30: true }).items as any[]).find((x) => x.key === `action:${id}`); };
+  const hm = (id: number) => { const x = iv(id); return [x.action_due, x.ky_4_tuan_tu]; };
+  /** PA lên bản khi đang nợ 05/01/27, ghi đúng hạn → hạn 04/02/27, M = 05/01/27 đã qua. */
+  const daGhi = () => {
+    donCase(); const id = pa('2026-12-07', '2027-01-05'); lenBan();
+    sang('2027-01-05'); cases.updateResult(P.admin, id, KQ); xoaNho();
+    bang(hm(id), ['2027-02-04', '2027-01-05'], 'tiền đề: ghi lần đang nợ');
+    return id;
+  };
+
+  check('35a-26 · M đã qua, hạn 04/02/27: Công việc, panel, hồ sơ HV, tab Case của lớp, PA đang chạy, Tổng quan, sổ nghĩa vụ, hiệu quả PA cùng một hạn; ghi sớm bị chặn', () => thu(LEN_BAN, () => {
+    const id = daGhi();
+    sang('2027-01-20');
+    const e = loi(() => cases.updateResult(P.admin, id, KQ));
+    const gv = loadPrincipal(caseThu.gv);
+    const chay = (tongQuan.sapToiCuaGv(gv).paDangChay as any[]).filter((x) => x.paId === id).map((x) => x.han);
+    bang([e?.status >= 400 && e.status < 500, viecCua(id), chay], [true, undefined, ['2027-02-04']], 'giữa kỳ');
+    sang('2027-02-03');
+    const v = viecCua(id), x = cases.caseDetail(P.admin, caseThu.id).interventions.find((i: any) => i.id === id);
+    const hs = profile.studentProfile(P.admin, caseThu.sid).dauHoSo.viec;
+    const dong = [...(hs.cuaBan ?? []), ...(hs.nguoiKhac ?? [])].filter((y: any) => String(y.key).includes(String(id))).map((y: any) => y.han);
+    const lop = caseLop.chiTietCaseMo(cases.listCases(P.admin, { studentId: caseThu.sid }).rows).get(caseThu.id).viecTiep;
+    bang([v?.due, x.actionDue, dong, lop.han], ['2027-02-04', '2027-02-04', ['2027-02-04'], '2027-02-04'], 'Công việc, panel, hồ sơ, tab Case');
+    bang([d.kyGhiKetQua(v.due, '2027-02-03', v.ky), d.kyGhiKetQua(x.actionDue, '2027-02-03', x.ky)], ['W1–W4 JAN', 'W1–W4 JAN'], 'chữ kỳ');
+    sang('2027-02-06');
+    const tq = metrics.metricSet(P.admin, 'pa-can-cap-nhat', {}).chiTiet?.get(id)?.han;
+    const so = soNghiaVu('2027-02-06').filter(([, y]) => y.iv === id);
+    const hq = hieuQua.dongNghiaVu(so.map(([k]) => k), new Set(), '2027-02-06').map((r: any) => r.pa.han);
+    bang([viecCua(id)?.due, tq, so.map(([, y]) => y.han), hq], ['2027-02-04', ['2027-02-04'], ['2027-01-05', '2027-02-04'], ['2027-01-05', '2027-02-04']], 'quá hạn');
+  }));
+
+  check('35a-27 · Xếp bù lần đang nợ: hạn và M cùng +7, lần sau đủ 4 tuần; Hoàn tác trả cả hai; xếp bù kỳ sau thì M đứng yên', () => thu(LEN_BAN, () => {
+    donCase(); const id = pa('2026-12-07', '2027-01-05'); lenBan();
+    cases.xepBuPa(P.admin, id); xoaNho(); bang(hm(id), ['2027-01-12', '2027-01-12'], 'xếp bù');
+    cases.xepBuPa(P.admin, id, { lui: true }); xoaNho(); bang(hm(id), ['2027-01-05', '2027-01-05'], 'Hoàn tác');
+    cases.xepBuPa(P.admin, id); sang('2027-01-12'); cases.updateResult(P.admin, id, KQ); xoaNho();
+    bang(hm(id), ['2027-02-11', '2027-01-12'], 'ghi sau xếp bù');
+    cases.xepBuPa(P.admin, id); xoaNho(); bang(hm(id), ['2027-02-18', '2027-01-12'], 'xếp bù kỳ 4 tuần');
+  }));
+
+  check('35a-28 · Hoàn tác lần ghi: hạn về lần đang nợ, M giữ; ghi lại ra đúng hạn cũ', () => thu(LEN_BAN, () => {
+    const id = daGhi();
+    cases.hoanTacKetQua(P.admin, one('SELECT id FROM case_followups WHERE intervention_id = ? ORDER BY id DESC', id).id); xoaNho();
+    bang([...hm(id), viecCua(id)?.due], ['2027-01-05', '2027-01-05', '2027-01-05'], 'Hoàn tác');
+    cases.updateResult(P.admin, id, KQ); xoaNho();
+    bang(hm(id), ['2027-02-04', '2027-01-05'], 'ghi lại');
+  }));
+
+  check('35a-29 · Tạm dừng rồi quay lại, chuyển lớp: đủ 4 tuần từ ngày đó, thứ Năm; ghi xong thì kỳ kế cũng là hạn sau đó', () => {
+    for (const [ten, doi] of [['quay lại', (n: string) => sosAuto.datLaiHanCase(caseThu.sid, n)], ['chuyển lớp', (n: string) => hcl.datLaiHanKhiChuyenLop([{ caseId: caseThu.id, nguoiCu: caseThu.gv }], n, null)]] as const) {
+      thu(LEN_BAN, () => {
+        donCase(); const id = pa('2026-12-07', '2027-01-05'); lenBan();
+        sang('2026-12-30'); doi('2026-12-30'); xoaNho(); bang(hm(id), ['2027-01-28', '2027-01-05'], `${ten} khi chưa tới hạn đang nợ`);
+      });
+      thu(LEN_BAN, () => {
+        const id = daGhi();
+        sang('2027-01-13'); doi('2027-01-13'); xoaNho(); bang(hm(id), ['2027-02-11', '2027-01-05'], `${ten} ở kỳ 4 tuần`);
+        sang('2027-02-11'); cases.updateResult(P.admin, id, KQ); xoaNho();
+        assert(iv(id).action_due > '2027-02-11' && new Date(`${iv(id).action_due}T00:00:00Z`).getUTCDay() === 4, `${ten}, kỳ kế: ${iv(id).action_due}`);
+      });
+    }
+  });
+
+  check('35a-30 · PA xoá trước ngày lên bản, khôi phục sau: M theo ngày lên bản, ghi xong sang 4 tuần', () => thu('2026-12-20', () => {
+    donCase(); conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_PR_DOT35_PA);
+    const id = pa('2026-12-07', '2027-01-05');
+    const r = cases.xoaPa(P.admin, id); xoaNho();
+    sang(LEN_BAN); lenBan();
+    sang('2027-01-04');
+    const moi = khoiPhucRac(P.admin, r.thungRacId).doiTuongId; xoaNho();
+    bang(hm(moi), ['2027-01-05', '2027-01-05'], 'khôi phục');
+    cases.updateResult(P.admin, moi, KQ); xoaNho();
+    bang(hm(moi), ['2027-02-04', '2027-01-05'], 'ghi');
+  }));
+
+  check('35a-31 · Số cũ không đổi: mọi dòng sổ nghĩa vụ có hạn tới M (chưa tới hạn, quá một kỳ, quá trên 30 ngày, cả bộ demo) giống hệt trước migrate, hôm nay và sau đó', () => thu(LEN_BAN, () => {
+    donCase();
+    const id = [pa('2026-12-07', '2027-01-05'), pa('2026-11-23', '2026-12-08'), pa('2026-09-07', '2026-10-06')];
+    const ngay = [LEN_BAN, '2027-01-06', '2027-02-20'];
+    const chup = () => ngay.map((n) => { sang(n); return soNghiaVu(n); });
+    const truoc = chup(); sang(LEN_BAN); lenBan(); const sau = chup();
+    const m = new Map(all('SELECT id, ky_4_tuan_tu m FROM case_interventions').map((r) => [r.id, r.m as string | null]));
+    bang(id.map((x) => m.get(x)), ['2027-01-05', '2026-12-22', '2026-12-15'], 'M');
+    const loc = (ds: [number, any][]) => ds.filter(([, x]) => !m.get(x.iv) || x.han <= m.get(x.iv)!).map((x) => JSON.stringify(x));
+    ngay.forEach((n, i) => {
+      const a = loc(truoc[i]), b = loc(sau[i]);
+      assert(id.every((x) => (n === LEN_BAN && x === id[0]) || a.some((r) => r.includes(`"iv":${x}`))), `tiền đề ${n}: ba PA có dòng`);
+      const lech = [...a.filter((r) => !b.includes(r)), '→', ...b.filter((r) => !a.includes(r))];
+      assert(JSON.stringify(a) === JSON.stringify(b), `${n}: ${lech.length - 1} dòng đổi: ${lech.slice(0, 4).join(' ')}`);
+    });
+    assert(truoc[2].length > sau[2].length, `sau M ít kỳ hơn: ${truoc[2].length} → ${sau[2].length}`);
+  }));
+
+  const { HUONG_DAN } = await import('../../../shared/huongDan/index.ts') as any;
+  const fs: any = await import('node:fs');
+  check('35a-32 · Chữ: không nơi nào còn nói "PA cũ giữ kỳ cũ"; form Ghi kết quả lấy số tuần theo hạn đang ghi', () => thu('2027-01-20', () => {
+    const chu = JSON.stringify([mywork.huongDanNhomViec('ghi_ket_qua_pa'), HUONG_DAN]);
+    assert(chu.includes('Kết quả PA ghi 4 tuần một lần, xong') && !chu.includes('kỳ cũ'), chu.match(/.{60}kỳ cũ.{20}/)?.[0] ?? 'thiếu câu kỳ PA');
+    assert(/soNgayKyCuaHan\(pa\.ky, pa\.actionDue\)/.test(fs.readFileSync('web/src/modules/cases/CapNhatTuan.tsx', 'utf8')), 'CapNhatTuan: số tuần theo hạn');
+  }));
 }
