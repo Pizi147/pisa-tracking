@@ -1,13 +1,13 @@
 /** GD-7 (Overhaul V6, hồ sơ HV — mockup ③): chữ mới của thanh Việc cần làm, + Task, tab Ý thức. Khoá = chữ Việt trên web. */
 export const EN_GD7 = {
   '+ Vi phạm': '+ Incident',
-  'Bấm <b>+ Case cho …</b> ở khối <b>Case & phương án</b> (hoặc <b>+ Task › Case</b> đầu hồ sơ).': 'Tap <b>+ Case for …</b> in the <b>Cases & PAs</b> block (or <b>+ New task › Case</b> at the top of the profile).',
-  'Việc cần làm · + Task': 'To do · + New task',
-  'Thanh <b>Việc cần làm</b>: mọi việc của bạn với HV, quá hạn lên đầu; bấm dòng mở panel tại hồ sơ.': 'The <b>To do</b> bar: all your tasks for the student, overdue first; click a row to open the panel in the profile.',
+  'Bấm <b>+ Case</b> ở khối <b>Case & phương án</b> (hoặc <b>+ Task › Case</b> đầu hồ sơ).': 'Tap <b>+ Case</b> in the <b>Cases & PAs</b> block (or <b>+ New task › Case</b> at the top of the profile).',
+  'Cần chú ý · + Task': 'Needs attention · + New task',
+  'Khối <b>Cần chú ý</b>: mọi việc của bạn với HV, quá hạn lên đầu; bấm dòng mở panel tại hồ sơ.': 'The <b>Needs attention</b> block: all your tasks for the student, overdue first; click a row to open the panel in the profile.',
   '<b>+ Task</b> đầu hồ sơ: <b>Việc tuỳ chỉnh</b> · <b>Case</b> · <b>Vi phạm</b> · <b>Tình hình học tập</b> — HV điền sẵn, không chọn lại.': '<b>+ New task</b> at the top: <b>Custom task</b> · <b>Case</b> · <b>Incident</b> · <b>Learning update</b> — the student is filled in.',
   'HV chưa có Target: ô <b>Target</b> ghi <b>Chưa có</b> · <b>Đề xuất sửa</b> (GV lớp gửi Head / TVV).': 'No Target yet: the <b>Target</b> cell shows <b>Not set</b> · <b>Suggest edit</b> (class teachers send it to the Head / counsellor).',
   '<b>Vi phạm đang chờ</b> ở trên: chưa xử lý, chờ báo PH / họp, đã ghi nhận trong 15 ngày; xong hoặc quá cũ thì sang <b>Lịch sử vi phạm</b>, bấm vào đó vẫn <b>Xử lý</b> được.': '<b>Open incidents</b> on top: not handled, awaiting a parent report / meeting, items noted in the last 15 days; done or too old ones move to <b>Incident history</b>, where you can still <b>handle</b> them.',
   '+ Task › Case đầu hồ sơ': '+ New task › Case at the top of the profile',
-  'Thanh <b>Việc cần làm</b> đầu hồ sơ: bấm dòng mở panel ngay tại hồ sơ.': 'The <b>To do</b> bar at the top of the profile: click a row to open the panel in place.',
+  'Khối <b>Cần chú ý</b> đầu hồ sơ: bấm dòng mở panel ngay tại hồ sơ.': 'The <b>Needs attention</b> block at the top of the profile: click a row to open the panel in place.',
   '<b>+ Task</b> đầu hồ sơ: <b>Hỏi tình hình học tập</b> — gửi GVCN của HV.': '<b>+ New task</b> at the top: <b>Ask about learning</b> — sent to the homeroom teacher.',
 };

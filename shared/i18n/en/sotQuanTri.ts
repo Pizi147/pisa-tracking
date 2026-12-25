@@ -146,10 +146,10 @@ export const EN_SOT_QUAN_TRI = {
 
   /* CatalogAdmin */
   'Chương trình mới': 'New programme',
-  'liên tục': 'continuous',
+  'liên tục': 'ongoing',
   't{n}': 'w{n}',
-  'Checkpoint mỗi {n} tuần': (b) => `Checkpoint every ${so(b.n, 'week', 'weeks')}`,
-  'MT{i} tuần {w}': 'MT{i} week {w}',
+  'Checkpoint mỗi {n} tuần': (b) => `Checkpoint every ${so(b.n, 'wk', 'wks')}`,
+  'MT{i} tuần {w}': 'MT{i} wk {w}',
   'Chương trình là cấu hình chung của cả trung tâm, nên chỉ Quản trị sửa được.': 'Programmes are centre-wide settings, so only admins can edit them.',
   'ngừng dùng': 'retired',
   'Cách chấm': 'Scoring',
@@ -286,7 +286,7 @@ export const EN_SOT_QUAN_TRI = {
   'Thêm học viên vào lớp': 'Add students to classes',
   'Vào Test': 'Open Test',
   'Vào Công việc': 'Open Tasks',
-  'Xem Tổng quan số liệu và Phân tích': 'View Overview and Analysis',
+  'Xem Tổng quan số liệu và Phân tích': 'View Home and Analysis',
   'Xem phần giáo viên (Phân tích theo GV, hồ sơ GV)': 'View teacher pages (analysis by teacher, teacher profiles)',
   'Xem tiến trình công việc': 'View task progress',
   'Cập nhật báo cáo và ghi chú': 'Update reports and notes',

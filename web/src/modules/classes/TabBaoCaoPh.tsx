@@ -87,7 +87,9 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
   /** RA-LOI-0611 (PTA 06/11): đợt đang xem đủ mọi em mọi phần? — tính từ bảng đã nạp + ô vừa lưu, không thêm request (chip "quá hạn" trên tab tắt tại chỗ). */
   onDuHet?: (dot: string, du: boolean) => void;
 }) {
-  const { data, loading, error, reload, setData } = useApi<TrangBc>(duongTrang(lopId, dot), [lopId, dot]);
+  const { data: tho, loading, error, reload, setData } = useApi<TrangBc>(duongTrang(lopId, dot), [lopId, dot]);
+  /* Tên phần đến từ máy chủ bằng tiếng Việt ("Chung", "Nhận xét chung") — dịch một chỗ cho mọi nơi vẽ. */
+  const data = useMemo(() => tho && { ...tho, phan: tho.phan.map((p) => ({ ...p, ngan: dich(p.ngan), ten: dich(p.ten) })) }, [tho]);
   const dotDang = useRef<string | null>(null);   // N281: đợt đang vẽ (null = đã rời tab)
   useEffect(() => { dotDang.current = data?.dot ?? null; return () => { dotDang.current = null; }; }, [data?.dot]);
   const [mo, setMo] = useState<Mo | null>(null);

@@ -254,7 +254,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
     <header className="flex flex-col gap-2 pb-1">
       {/* PR-DH (Q-0310-4): Quay lại + Lớp trước/sau theo danh sách vừa mở; mở thẳng bằng link thì theo các lớp cùng khung ở Học viên & Lớp. */}
       <ThanhTruocSau loai="lop" id={data.id} cha={trangCha('lop')} ten={t('Hồ sơ lớp {lop}', { lop: data.code })}
-        chiTiet={CHE_DO_NHAN[sp.get('che-do') as CheDoHocVien] ?? (sp.get('tab') === 'bao-cao-ph' && data.baoCaoPh ? data.baoCaoPh.tab : TAB_HO_SO_LOP_NHAN[sp.get('tab') as TabHoSoLop])}
+        chiTiet={CHE_DO_NHAN[sp.get('che-do') as CheDoHocVien] ?? (sp.get('tab') === 'bao-cao-ph' && data.baoCaoPh ? dich(data.baoCaoPh.tab) : TAB_HO_SO_LOP_NHAN[sp.get('tab') as TabHoSoLop])}
         duong={(cid) => `/hoc-vien/lop/${cid}${sp.get('tab') ? `?tab=${sp.get('tab')}` : ''}`}
         dsDuPhong={async () => {
           const r = await api.get<{ rows: { id: number; scoringMode: string | null }[] }>('/hoc-vien-lop/ids');   // PR-TD2-b: không tải cả trang
