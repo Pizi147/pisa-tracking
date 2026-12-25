@@ -114,7 +114,13 @@ export async function runPrCpHvLopTests(t: YThucTestKit) {
         ua.taiTruoc('/hoc-vien-lop');
         assert(soGoi('/hoc-vien-lop') === 1, 'quá 5 phút phải gọi lại');
         tra('/hoc-vien-lop', {});
-      } finally { Date.now = gocNow; }
+      } finally {
+        Date.now = gocNow;
+        /* Ghi giả theo giờ thật: `luGhi` của api.ts không để lại mốc tương lai cho tệp chạy sau (prDot28c treo ở KEM-4). */
+        const veGioThat = api.api.put('/classes/1/bao-cao-ph', {});
+        tra('/classes/1/bao-cao-ph', {}, 'PUT');
+        await veGioThat;
+      }
     });
   } finally { globalThis.fetch = goc; Date.now = gocNow; }
 }

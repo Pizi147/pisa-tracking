@@ -208,7 +208,10 @@ export function hanPhanMeeting(phan: string, ngay: string, viPham: boolean): str
   /* N325: Xếp lịch họp của lần xử lý vi phạm có hạn riêng; phần tạo trước mốc PR-63 giữ hạn cũ ở dưới. */
   if (viPham && phan === 'xep_lich' && d0 >= mocHanMeeting()) return addDaysIso(d0, hanTai('xep_lich_vi_pham', d0).ngay - 1);
   const n = d0 < mocHanMeeting() ? hanTai(phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua', d0).ngay : viecCua('cx_meeting_student')?.hanNgay ?? HAN_MEETING_CX_NGAY;
-  return addDaysIso(d0, n - 1);
+  const han = addDaysIso(d0, n - 1);
+  /* Đợt 34: họp rồi mới có kết quả — Kết quả họp không đến hạn trước Xếp lịch họp (việc tạo T2, T3: 5 ngày rơi trước Chủ nhật tuần đó). */
+  const xep = phan === 'ket_qua' && d0 >= mocHanBpxl() ? hanChuNhat(d0) : han;
+  return xep > han ? xep : han;
 }
 /** N91 (chủ SP 30/11): việc con của một lần lên SOS — hạn 5 ngày tính từ lúc lên SOS (`created_at` của dòng); cấu hình riêng của Quản trị (CAU-HINH-CASE-SOS `hanNgay`) thắng. */
 export const HAN_SOS_CON_NGAY = 5;

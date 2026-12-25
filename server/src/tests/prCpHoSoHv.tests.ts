@@ -60,7 +60,13 @@ export async function runPrCpHoSoHvTests(t: YThucTestKit) {
         ua.taiTruoc('/students/5');
         assert(soGoi('/students/5') === 1, 'có ghi sau bản tải: phải gọi lại');
         tra('/students/5', {});
-      } finally { Date.now = gocNow; }
+      } finally {
+        Date.now = gocNow;
+        /* Ghi giả theo giờ thật: `luGhi` của api.ts không để lại mốc tương lai cho tệp chạy sau (prDot28c treo ở KEM-4). */
+        const veGioThat = api.api.patch('/students/7', {});
+        tra('/students/7', {}, 'PATCH');
+        await veGioThat;
+      }
     });
   } finally { globalThis.fetch = goc; Date.now = gocNow; }
 }

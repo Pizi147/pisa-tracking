@@ -638,6 +638,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrTurso1211(conn, applied));
   /* G3-17 (chủ SP 13/11): chuông cũ "Báo phụ huynh qua TVV" → "Trao đổi với PH về kết quả Test" (đổi chữ MỘT lần). */
   buoc(() => migratePrG317(conn, applied));
+  /* N83 (PTA 01/12): cột viec_han_lan.nguoi_moi — người nhận đã chọn của Case chờ chuyển. TRƯỚC hai bước đổi môn dưới: `apDoiMon` đọc cột này (Đợt 34). */
+  buoc(() => migratePrChoChuyen(conn, applied));
   /* MON-CT-1311 (chủ SP 13/11): KET / PET còn bộ 4 môn P13 → L+S, R+W qua đường Quản trị đổi môn (đổi dữ liệu MỘT lần, khoá demo_config). */
   buoc(() => migratePrMonCt1311(conn, applied));
   /* KET-PET-4KN (chủ SP 29/11): KET / PET còn L+S, R+W → L · S · R · W ghi điểm riêng, lượt chỉ có lịch tay cũng đổi (đổi dữ liệu MỘT lần, khoá demo_config). */
@@ -706,8 +708,6 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrCvM2(conn, applied));
   /* PR Theo dõi việc (PTA 02/12): bảng viec_khoa — id cho việc chấm / Báo cáo PH (người theo dõi + Nhật ký). */
   buoc(() => migratePrTheoDoiViec(conn, applied));
-  /* N83 (PTA 01/12): cột viec_han_lan.nguoi_moi — người nhận đã chọn của Case chờ chuyển. */
-  buoc(() => migratePrChoChuyen(conn, applied));
   /* Tuyến quá hạn PR-A (N125): violations.rut_luc + (một lần) trả lại đã quá mốc tự rút → hạn mới từ ngày lên bản. */
   buoc(() => migratePrTuyenQuaHan(conn, applied));
   /* Rà chuông 02/12 (PTA): tin cũ chưa đọc của loại đã bỏ chuông (huy_vang N38, cham_cheo_qua_han T18) → đã đọc, một lần (chạy lặp: 0 dòng). */

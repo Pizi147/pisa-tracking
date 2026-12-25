@@ -309,6 +309,9 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     if (sel && !dauKhoi?.an && !(data.interventions ?? []).some((x: any) => x.id === dichPa && x.chonPa)) box.current?.querySelector<HTMLElement>(sel)?.scrollIntoView({ block: 'nearest' });   // CV-3b: trong khung lô không cuộn (danh sách HV + khối đầu giữ trong tầm mắt)
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* Bấm Hoàn thành Case: form dài hơn nút vừa bấm, mở ra bị chân panel cắt ngang ô chữ → đưa cả form vào tầm nhìn. */
+  useEffect(() => { if (hoanThanh && !dauKhoi?.an) box.current?.querySelector<HTMLElement>('[data-ket-luan]')?.scrollIntoView({ block: 'nearest' }); }, [hoanThanh]);   // eslint-disable-line react-hooks/exhaustive-deps
+
   const lamMoi = () => { reload(); onChanged?.(); };
   const baoHtPa = useContext(BaoHoanTacPa);
   /* S5 (chỗ 5): lưu nháp KQ PA (`baoNhapPa`, máy chủ trả bản nháp) → đặt vào PA của Case đang mở, không tải lại `/cases`. */

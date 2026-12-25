@@ -274,10 +274,10 @@ export async function runPrHdTests(t: any) {
     const { tvv, cx } = hd.HUONG_DAN;
     for (const [vai, h] of [['tvv', tvv], ['cx', cx]] as [string, any][]) assert(h.lam?.length && h.viec.length === 0 && h.tuan?.length, `${vai} chưa chuyển sang HD-V2`);
     assert(!fs.existsSync(path.join(ROOT, 'shared/huongDan/gvCu.ts')), 'gvCu.ts còn');
-    /* Nhãn đúng mã main: nhóm Công việc của TVV (`NHOM_CV_TVV_LABEL`), nút đầu Hồ sơ HV của TVV / CX (`NHAN_VIEC_QUAN_LY`, không phải ⋯ — `vaiXemHocVien`). */
-    const { NHOM_CV_TVV_LABEL } = await import('../../../shared/domain/tongQuan.ts');
+    /* Nhãn đúng mã main: nhóm Công việc của TVV (`NHOM_VIEC_LABEL`: cột trái chung mọi vai, Đợt 34), nút đầu Hồ sơ HV của TVV / CX (`NHAN_VIEC_QUAN_LY`, không phải ⋯ — `vaiXemHocVien`). */
+    const { NHOM_VIEC_LABEL } = await import('../../../shared/domain/tongQuan.ts');
     const { NHAN_VIEC_QUAN_LY } = await import('../../../shared/domain/quanLyHocVien.ts');
-    const nhom = Object.values(NHOM_CV_TVV_LABEL) as string[];
+    const nhom = Object.values(NHOM_VIEC_LABEL) as string[];
     const nut = Object.values(NHAN_VIEC_QUAN_LY) as string[];
     const LOI: Record<string, Record<string, string>> = {
       tvv: { 'xem-viec': 'cong-viec', 'bao-ph': 'cong-viec', 'chot-ngay-thi': 'hoc-vien', 'thi-that': 'cong-viec', 'buoc-tiep': 'cong-viec', 'bo-sung': 'cong-viec', 'sua-hv': 'ho-so-hv', 'tam-dung': 'ho-so-hv', 'xem-case': 'ho-so-hv', 'xem-thi-thang': 'cong-viec', 'loc-hv': 'hoc-vien' },
@@ -289,7 +289,7 @@ export async function runPrHdTests(t: any) {
     }
     for (const [vai, h] of [['tvv', tvv], ['cx', cx]] as [string, any][]) for (const v of h.lam) {
       const [dau, cuoi] = v.loiChinh.chu.split(' › ').filter((x: string) => x !== '⋯');
-      if (dau === 'Công việc' && cuoi) assert(nhom.includes(cuoi), `${vai} ${v.id}: nhóm Công việc "${cuoi}" không có ở NHOM_CV_TVV_LABEL`);
+      if (dau === 'Công việc' && cuoi) assert(nhom.includes(cuoi), `${vai} ${v.id}: nhóm Công việc "${cuoi}" không có ở NHOM_VIEC_LABEL`);
       if (dau === 'Hồ sơ HV' && cuoi && !cuoi.includes('&')) assert(nut.includes(cuoi) || cuoi === 'Ý thức & Phối hợp', `${vai} ${v.id}: nút "${cuoi}" không có ở NHAN_VIEC_QUAN_LY`);
     }
     /* N52 (chủ SP 18/11) + N58 / N63 (21/11): CX có màn Công việc (xem / làm thay); lối chính ở đó chỉ ba thẻ giao việc (trả lại, đổi người, đang theo dõi); chọn bước tiếp là việc của QL / TVV. */
@@ -424,7 +424,7 @@ export async function runPrHdTests(t: any) {
    * HD-NHAN: chữ đậm `<b>…</b>` trong bước / Chỉ cho tôi là NHÃN NÚT — phải có trong chuỗi của web/src + shared + server/src (trừ huongDan, tests), bỏ "…", " ›" cuối.
    * Vai đã đối chiếu: B / C thêm vai của mình vào NHAN_VAI. MAU_CHU = chữ mẫu không phải nhãn (mã tuần, phím, số hạn).
    */
-  const NHAN_VAI = ['gv', 'ql', 'admin', 'tvv', 'cx'];
+  const NHAN_VAI = ['gv', 'ql', 'qt', 'admin', 'tvv', 'cx', 'bpxl'];
   const MAU_CHU = new Set(['-', '?', '/', 'Ctrl K', 'Enter', 'Esc', '‹ W3 SEP ›', 'W2 OCT', '10', '8', '⋯']);   // HD3-6 (15 mục 8.2): bỏ '2 tuần', '5 ngày', '3 ngày', 'Thứ Ba', 'Thứ Tư' — hạn là mã chèn
   check('HD-NHAN · chữ đậm trong hướng dẫn (vai đã đối chiếu) là nhãn có thật trong nguồn web', () => {
     let nguon = '';
@@ -540,6 +540,34 @@ export async function runPrHdTests(t: any) {
     const sai = [...thay].filter((x) => !CHO_CAM.has(x));
     const het = [...CHO_CAM].filter((x) => !thay.has(x));
     assert(!sai.length && !het.length, [sai.length ? `nhãn đã bỏ: ${sai.join(' · ')}` : '', het.length ? `đã sửa — bỏ khỏi CHO_CAM: ${het.join(' · ')}` : ''].join(' '));
+  });
+
+  /*
+   * HD-D34 (Đợt 34, chủ SP 25/12): tên nút cũ không còn ở MỌI vai (kể cả Quản trị): chữ đậm, và đường dẫn ở lối chính / lối tắt. Nhãn mới thì bản Anh phải in
+   * đậm đúng tên nút tiếng Anh trên web. "Xác nhận xử lý" vẫn là mục thật ở ⋯ dòng HV nên không cấm; tên thẻ "Sửa hạn, bỏ việc…" là tên việc, không phải nút.
+   */
+  const CU_D34 = ['Ghi KQ', 'Sửa hạn', 'Lưu hạn', 'Thao tác phụ', 'Thao tác trang', '+ Lớp mới', 'Xác nhận đã nhận', 'XOÁ', 'Lưu không xử lý', 'GV chấm quá hạn', 'Bài quá hạn'];
+  const MOI_D34 = ['Chưa hoàn thành', 'Kết quả / ghi chú', 'Bỏ việc…', 'Báo cáo tháng/tuần', '+ Lớp', '+ MT', 'Lưu xử lý', 'Chỉ ghi nhận', 'Người quá hạn', 'Điểm chưa đủ', 'Lớp cần chú ý', 'Nhận lớp', 'Bỏ nhận', 'Chưa ai nhận'];
+  await checkAsync('HD-D34 · không còn tên nút cũ ở mọi vai; bản Anh gọi đúng tên nút mới', async () => {
+    const { BANG_EN } = await import('../../../shared/i18n/tuDien.ts');
+    const en = BANG_EN as Record<string, unknown>;
+    const chuoi: string[] = [];
+    const gom = (x: unknown): void => { if (typeof x === 'string') chuoi.push(x); else if (x && typeof x === 'object') Object.values(x).forEach(gom); };
+    gom(hd.HUONG_DAN);
+    const dam = (s: string) => [...s.matchAll(/<b>([^<]+)<\/b>/g)].flatMap((m) => m[1].split(' › ')).map((x) => x.trim());
+    const loi: string[] = [];
+    for (const s of new Set(chuoi)) {
+      const nhan = dam(s);
+      /* đường dẫn "A › B": từng khúc cũng là tên trên màn */
+      const khuc = s.includes('<b>') ? nhan : s.split(/ › | · /).map((x) => x.trim());
+      for (const c of CU_D34) if (nhan.includes(c) || (s.includes(' › ') && khuc.includes(c))) loi.push(`cũ "${c}": ${s.slice(0, 70)}`);
+      const anh = en[s];
+      for (const n of MOI_D34) if (nhan.includes(n)) {
+        assert(typeof en[n] === 'string', `"${n}" chưa có bản Anh`);
+        if (typeof anh !== 'string' || !dam(anh).includes(en[n] as string)) loi.push(`EN "${n}" → "${en[n]}": ${String(anh).slice(0, 90)}`);
+      }
+    }
+    assert(!loi.length, loi.join(' · '));
   });
 
   /* HD-HAN: dòng Hạn của thẻ không gõ tay số ngày / tuần / thứ — chỉ mã chèn `{han:…}` (15 mục 4.4); mọi mã chèn ở mọi dòng phải đọc được. */
