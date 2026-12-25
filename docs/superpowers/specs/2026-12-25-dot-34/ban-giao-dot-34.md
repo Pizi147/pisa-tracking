@@ -20,7 +20,7 @@ Dòng kế hoạch bỏ vì đã hết đúng hoặc sai một phần:
 
 | Lỗi | Dựng lại | Đã sửa |
 |---|---|---|
-| Hạn Kết quả họp sớm hơn Xếp lịch họp | giao 14/09: họp 20/09, kết quả 18/09 | `hanPhanMeeting` lấy ngày muộn hơn giữa 5 ngày và Chủ nhật tuần giao; phép `HB-6b`; phép cũ `GV2-3` chốt cứng 5 ngày nên đổi theo |
+| Hạn Kết quả họp sớm hơn Xếp lịch họp | giao 14/09: họp 20/09, kết quả 18/09 | `hanPhanMeeting` lấy ngày muộn hơn giữa 5 ngày và Chủ nhật tuần giao; phép `HB-6b`; phép cũ `GV2-3` chốt cứng 5 ngày nên đổi theo; ảnh chụp Công việc `TD4-a` chụp lại 4 góc, chỉ hạn của 5 việc Kết quả họp đổi |
 | Quản trị › Chương trình, ô chữ tràn cột | 1440 và 1280 | chia lại cột, Nhật ký đứng cạnh từ 1400 px; máy đo 0 chỗ tràn ở cả hai cỡ |
 | "Khớp: 0" khi còn dòng Speaking | GV chấm chéo, tìm "Chấm Speaking" | không vẽ số 0 khi mục Speaking còn dòng khớp |
 | Xử lý mức WL thiếu tệp | Vượt bậc › WL1 › Lưu | chân nói thêm "Thiếu tệp thư WL" |
@@ -32,7 +32,7 @@ Dòng kế hoạch bỏ vì đã hết đúng hoặc sai một phần:
 - [XM-1] **Nút tròn Nhắc việc che Nhận lớp.** Cuộn hết trang thì hàng cuối không bị che (đo 5 cỡ màn, FT và lớp thường: 0 nút bị che; trang đã chừa 88 px). Chỉ che hàng đang nằm dưới nút khi cuộn dở. Muốn hết hẳn phải lùi cột nút vào trong, trái luật cột cuối sát mép phải (K9). Khuyến nghị: giữ nguyên.
 - [XM-2] **Admin ở hộp MT.** Xoá cả lượt đi theo quyền sửa lịch Test (Admin có), Xoá từng kỹ năng đi theo `attempt.skip_skill` (Admin không có, phép `OV10a-3` chốt). Bảng 1.6 không có luật nào nói Admin xoá từng kỹ năng. Đụng quyền nên không tự đổi. Khuyến nghị: cho Admin xoá từng kỹ năng, vì Admin đã xoá được cả lượt.
 
-**Thấy thêm, ngoài kế hoạch:** form Hoàn thành Case có hai nút "Đóng" cùng hàng (một của panel, một của form) · bản tiếng Anh còn "33 HV", "12/20 HV" ở đầu hồ sơ lớp · `BangPhoiHop.tsx:295` còn chữ "Chưa có TVV — GVCN báo", trái N72 ⑤ / N76b.
+**Thấy thêm, ngoài kế hoạch:** `npm run check` khi đỏ có thể mất log của nhóm 2, 3: `chayNhom` gọi `process.exit` lúc log còn trong ống, chỉ thấy "ĐỎ" mà không thấy phép nào (chạy riêng với `PISA_CHI_NHOM` và ghi ra tệp thì đủ) · form Hoàn thành Case có hai nút "Đóng" cùng hàng (một của panel, một của form) · bản tiếng Anh còn "33 HV", "12/20 HV" ở đầu hồ sơ lớp · `BangPhoiHop.tsx:295` còn chữ "Chưa có TVV — GVCN báo", trái N72 ⑤ / N76b.
 
 ## Phần 3 · Bàn giao Case (xong)
 
