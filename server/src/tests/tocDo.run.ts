@@ -3151,4 +3151,5 @@ console.log('='.repeat(60));
 
 closeDb();
 server.close();
+await (await import('./chayNhom.ts')).xaLog();
 process.exit(failures.length === 0 ? 0 : 1);

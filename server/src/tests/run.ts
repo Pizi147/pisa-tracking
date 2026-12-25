@@ -11,7 +11,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { boLichTuTao, chotSan, duXacNhan } from './luotThu.ts';
 import { emailThu } from '../seed/emailThu.ts';
-import { GIU_CHUOI } from './chayNhom.ts';
+import { GIU_CHUOI, xaLog } from './chayNhom.ts';
 
 /*
  * Dọn rác thư mục tạm của các lần `npm run check` trước (tiền tố `z2-`, xem server/src/tests/banChinh.tests.ts):
@@ -10673,6 +10673,7 @@ if (NHOM === 1) {
 for (const x of (await import('../db.ts')).loiKhoGop) failures.push(`[giao dịch gộp] kho câu đọc giữ kết quả cũ: ${x}`);   // N399
 if (process.env.PISA_NHOM) {
   console.log('@@KQ ' + JSON.stringify({ dat: passed, loi: failures, thoiGian, soPhep, dongThem, docLap: [...chia.values()].filter((k) => k === NHOM).length, maxRssMb: Math.round(process.resourceUsage().maxRSS / 1024) }));
+  await xaLog();
   process.exit(failures.length === 0 ? 0 : 1);
 }
 console.log(`\n${'='.repeat(60)}`);
@@ -10680,5 +10681,6 @@ console.log(failures.length === 0
   ? `TẤT CẢ ${passed} KIỂM TRA ĐỀU ĐẠT`
   : `${passed} đạt, ${failures.length} KHÔNG ĐẠT:\n` + failures.map((f) => '  - ' + f).join('\n'));
 console.log('='.repeat(60));
+await xaLog();
 process.exit(failures.length === 0 ? 0 : 1);
 

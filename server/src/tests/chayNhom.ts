@@ -30,6 +30,9 @@ export const GIU_CHUOI = new Set([
   'luatMayChu',       // keHoachTest dùng lượt nó tạo (cùng sosV3) — dò chia đôi CN-2
 ]);
 
+/** Chờ log ra hết rồi mới thoát: đầu ra là ống thì `process.exit` ngay sau `console.log` làm cụt phần cuối (cả dòng `@@KQ` của gói). */
+export const xaLog = async (): Promise<void> => { for (const o of [process.stdout, process.stderr]) await new Promise<void>((r) => { o.write('', () => r()); }); };
+
 /** Bảng giờ để chia nhóm: `chuoi` = phần chuỗi của nhóm 1 (seed + phần viết thẳng của run.ts + tệp `GIU_CHUOI`), `tep` = từng tệp độc lập (ms). */
 export type Gio = { chuoi: number; tep: Record<string, number> };
 /** Tệp chưa có giờ tính 1 giây. */
@@ -65,7 +68,7 @@ export function dsDangKy(): string[] {
 }
 
 export const SO_NHOM = Math.max(1, Number(process.env.PISA_SO_NHOM) || 3);
-/** Số tiến trình chạy cùng lúc. RAM trống, trừ phần các tiến trình mới mở (< 15 giây) còn sắp chiếm, dưới `RAM_GB` thì chưa mở thêm. */
+/** Số tiến trình chạy cùng lúc. RAM trống, trừ phần các tiến trình mới mở (< 45 giây) còn sắp chiếm, dưới `RAM_GB` thì chưa mở thêm. */
 const LUONG = Math.max(2, Number(process.env.PISA_LUONG) || Math.min(6, os.availableParallelism()));
 const RAM_GB = 2.2, RAM_MOI_GB = 0.4;
 /** Vùng nhớ mới của V8 nhỏ lại: mỗi tiến trình bớt khoảng 150 MB, giờ chạy không tăng (đo 25/12). */
@@ -196,7 +199,7 @@ async function chayCheck() {
     while (goi.length) {
       const ram = os.freemem() / 2 ** 30;
       ramThap = Math.min(ramThap, ram);
-      const moiMo = mo.filter((t) => Date.now() - t < 15_000).length;
+      const moiMo = mo.filter((t) => Date.now() - t < 45_000).length;
       if (dangChay.size < LUONG && (dangChay.size < 2 || ram - moiMo * RAM_MOI_GB > RAM_GB)) {
         mo.push(Date.now());
         const k = choTrong.pop()!;
@@ -226,5 +229,6 @@ async function chayCheck() {
   console.log('='.repeat(60));
   /* Đếm tệp THẬT SỰ đã chạy (`thoiGian`), so với danh sách đăng ký: hai nửa cùng commit cộng lại đủ tổng mới là một lượt đủ. */
   console.log(`NỬA ${CHI.join(',')}/${N} · ${Object.keys(thoiGian).length} tệp trên ${dsDangKy().length} · ${dat} phép · commit ${commitDangKiem()}`);
+  await xaLog();
   process.exit(loi.length === 0 ? 0 : 1);
 }
