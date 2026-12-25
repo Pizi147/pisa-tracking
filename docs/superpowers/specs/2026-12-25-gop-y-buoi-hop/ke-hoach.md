@@ -9,6 +9,7 @@ Luật: `grep -n "^| N46[789]\|^| N47[0-3]" plan.md`. Lời chủ SP: `loi-chu-s
 | 33a | N468 ① dòng điểm lặp · N473 GV thấy Trao đổi với PH · N471 Test mở đúng tuần · N472 gỡ quản lý Tutor · N473 tên trang "Danh sách học sinh" | cloud | Opus 5.6 · medium | Sonnet 5.6 · high |
 | 33b | N469 Kết quả PA 4 tuần một lần, chỉ PA mới | cloud | Opus 5.6 · high | Opus 5.6 · medium |
 | 33c | N470 người theo dõi | cloud | Opus 5.6 · high | Sonnet 5.6 · high |
+| **33d (gấp)** | N475 GV tìm thấy bài MT0 của HV đã sang lớp mới | cloud | Opus 5.6 · medium | Sonnet 5.6 · high |
 
 Mỗi phần một phiên, một nhánh, một PR nháp, chạy cùng lúc được. Trùng tệp nhẹ: 33a đổi tên trang ở nhiều tệp nên **việc đổi tên là commit cuối, làm bằng script, ghép `origin/main` rồi chạy lại script**; 33b và 33c cùng có thể chạm `shared/huongDan/gv.ts` (khác đoạn). PR 32b vào main lúc nào thì phần còn lại ghép main lúc đó.
 
@@ -145,11 +146,58 @@ Chốt lộ trình là việc của lớp: không đổi. CX không đổi. Tin 
 
 ---
 
+## 33d · GV tìm thấy bài MT0 của HV đã sang lớp mới (N475, gấp)
+
+**Chủ SP báo (25/12 tối):** một GV Speaking không tìm thấy bài MT0 của một HV đã từ BC BE 30 sang BC FT 63.
+
+**PTA đã chạy hàm thật trên bản chép 25/12 01:47.** Bài không mất: `baiChamSpeaking` trả nó về, nằm ở Công việc › Speaking, dòng `BC BE 30 · 1 HV · W2 DEC · 16/12/26`. GV không nhận ra vì:
+
+| # | GV làm gì | Web trả gì |
+|---|---|---|
+| 1 | Đọc dòng trong mục Speaking | Chỉ có mã lớp **cũ**, "1 HV", mã tuần. Không tên HV, không chữ MT0, không lớp đang học |
+| 2 | Gõ "BE 30", "FT 63" hay "MT0" vào ô tìm đầu trang | Cả mục Speaking **biến mất** (`khopTimViec` chỉ có tên HV trong `tenHv`; việc `KHOA_CHAM_SPEAKING` không mang mã lớp) |
+| 3 | Gõ tên HV vào ô tìm đầu trang | Mục Speaking còn, nhưng vẫn hiện **đủ 30 dòng**, dòng nào cũng "n HV" (ô tìm đầu trang không truyền vào `ChamSpeakingMuc`) |
+| 4 | Mở trang Test, lọc lớp FT 63 | Không thấy; bài chỉ có ở "Mọi lớp", tuần W2 DEC, dòng BC BE 30 |
+
+Cả hệ thống lúc đó có 23 lượt MT0 chưa có điểm S mà HV đã đổi lớp, ở 7 lớp cũ.
+
+### Từng vai
+- **GV Speaking:** nhìn dòng là biết bài của ai, đợt nào, HV giờ ở lớp nào; gõ tên, lớp cũ hay lớp mới đều ra đúng dòng.
+- **Head, Quản trị xem Công việc của GV đó:** thấy y như GV.
+- **GV L R W lớp cũ:** mục Mock Test đã có tên HV và chữ MT0; chỉ thiếu tìm theo lớp mới.
+
+### Việc
+1. **Dòng mục Speaking** (`ChamSpeakingMuc.tsx` `dong`), cùng dáng dòng Mock Test ngay phía trên:
+   - Cột HV: còn đúng một HV chờ chấm thì hiện **tên HV**; từ hai HV giữ "n HV".
+   - Cột Việc: bài MT0 có chữ **MT0** đậm đứng trước mã tuần (`MT0 W2 DEC`), cùng lớp chữ với "MT3 W4 DEC" của mục Mock Test. Bài MT1 trở đi giữ như nay, chỉ mã tuần (chủ SP 25/11).
+   - Mọi HV chờ chấm của dòng nay cùng học một lớp **khác** lớp của bài: thêm "nay ở BC FT 63" sau mã tuần. Khác lớp nhau thì không ghi ở dòng, ghi ở `title`.
+2. **Panel Chấm Speaking** (`PanelChamSpeaking.tsx`): HV đã sang lớp khác thì dưới tên có "nay ở BC FT 63" (dùng dòng phụ `phu` có sẵn của `LuoiFT`, không đổi lưới). Đầu panel của lớp thường có "MT0" trước mã tuần.
+3. **Máy chủ** (`baiChamSpeaking`): mỗi dòng thêm `lopNay` = mã lớp HV đang học, chỉ khi khác lớp của bài. **Một câu** theo lô id HV, không N+1. Mục "Chi nhánh khác" (`cnKhac`): cũng trả, chỉ là mã lớp, không mở thêm quyền xem hồ sơ.
+4. **Ô tìm đầu trang Công việc:**
+   - Việc Chấm Speaking mang thêm danh sách mã lớp để tìm (lớp của bài và lớp đang học) và "MT0" khi có; `khopTimViec` khớp chúng. Lớp đang học của mọi lượt nạp một lần cho cả trang, không thêm câu theo từng HV.
+   - Chữ đang tìm truyền vào `ChamSpeakingMuc`: chỉ còn dòng khớp, tên HV khớp hiện ở cột HV. `locQ` khớp thêm lớp của bài, lớp đang học, "mt0". Số ở đầu mục theo số dòng còn lại.
+   - Bài L R W trong mục Mock Test, MT cũ của HV đã sang lớp khác: gõ mã lớp mới cũng ra.
+   - Mục "Speaking CN khác": đang mở thì lọc theo cùng chữ; đang gập thì để gập, không tự tải.
+5. Ô tìm riêng trong mục Speaking giữ nguyên, cùng luật khớp; hai ô cùng có chữ thì phải khớp cả hai.
+6. Trang Test: **không sửa ở đây.** Làm trong P6: lọc theo lớp mới phải ra cả bài chưa chấm của lớp cũ.
+
+**Không đổi:** ai được chấm, hạn, số việc ở menu và chuông, thứ tự dòng, trần 30 ngày của lớp đã kết thúc (N71).
+
+**Phép kiểm (K19):** dựng ca thật: HV lớp thường đã có L R, còn S của MT0, lớp thường kết thúc, HV sang FT; GV Speaking không dạy cả hai lớp.
+- Bài có trong `baiChamSpeaking`, `lopNay` đúng; HV chưa đổi lớp thì không có `lopNay`.
+- Gõ tên HV, lớp cũ, lớp mới, "mt0" ở ô đầu trang: mục Speaking còn, đúng một dòng của HV đó; xoá chữ thì đủ dòng lại. Gõ chữ không khớp thì mục ẩn như nay.
+- Dòng 1 HV hiện tên, dòng nhiều HV hiện "n HV"; hai HV sang hai lớp khác nhau thì không ghi một lớp.
+- Chấm xong S thì dòng rời danh sách; Hoàn tác thì về lại.
+- GV không có kỹ năng Speaking: không thấy thêm gì. Chi nhánh khác: không mở thêm quyền.
+- Đo `/my-work` và `/my-work/cham-speaking` của GV Speaking trước / sau (số câu, số dòng đọc), không vượt trần ở `tocDoDuong.ts`.
+
+**Ảnh:** Công việc của GV Speaking ở 1440 và 1280: bình thường, đang tìm tên, đang tìm lớp mới, panel mở.
+
 ## Phần chờ (không giao trong đợt này)
 
 | PR | Việc | Chờ |
 |---|---|---|
-| P6, P7 | Test đủ chỗ làm; Công việc còn một dòng Chấm Test | khung ① |
+| P6, P7 | Test đủ chỗ làm; Công việc còn một dòng Chấm Test. **Bắt buộc (N475):** HV đã sang lớp mới thì bài chưa chấm ở lớp cũ hiện tên HV, "MT0", lớp đang học; tìm và lọc theo lớp cũ hay lớp mới đều ra | khung ① |
 | P8 | Phiếu MT, danh sách từng đợt, N468 ② | khung ①④ |
 | P9 | Form Kết quả một ô có mẫu, bỏ dòng buổi tutor, rồi gỡ `/tutors/chon` | khung ②, chữ mẫu; sau 33a, 33b |
 | P10 | PA đang chạy sang 4 tuần | câu ②; sau 33b |
