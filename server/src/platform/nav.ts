@@ -33,21 +33,17 @@ export function navOf(p: Principal): NavQuyen {
   /* N218: BPXL có mục Phân tích nhưng CHỈ tab Test + SOS (`chiTestSos`); `analysis` ở trên giữ nguyên cho Tổng quan / trang đầu. */
   const chiTestSos = !analysis && xemTestSos(p) !== p;
   const hvCuaToi = p.roleKeys.includes('consultant') && !laVaiQuanLy(p.roleKeys);
-  const tutor = coPhamVi(PERMISSIONS.TUTOR_VIEW);
   const students = can(p, PERMISSIONS.STUDENT_VIEW, { anyScope: true });   // PR-13: GV chưa có lớp vẫn có ô tìm (kết quả rỗng)
   /* UI-CV-TVV (03 mục 3 "CẦN QUYỀN" 1, C05): TVV có Công việc — CHỈ việc của chính mình (`/my-work` lọc `NHOM_VIEC_TVV`), không Chấm điểm / Case / duyệt. */
-  /* N287: Head tutor như TVV — được giao việc thì có Công việc, chỉ việc của chính mình. */
-  const viecTvv = !viec && p.roleKeys.some((k) => k === 'consultant' || k === 'head_tutor');
+  const viecTvv = !viec && p.roleKeys.includes('consultant');
   const work = support || (viec && (board || meeting)) || viecTvv;
-  const overview = !(work && (!analysis || hvCuaToi)) && !(tutor && !analysis && !work && !students);
+  const overview = !(work && (!analysis || hvCuaToi));
   /* BPXL-1 (N57): Chuyên viên Xếp lịch (không kèm vai GV, không Tổng quan) — trang đầu Kế hoạch Test, menu Test · Học viên & Lớp · Công việc. */
   const trangDauTest = !overview && plan && test && p.roleKeys.includes('scheduler') && !p.roleKeys.includes('teacher');
   return {
     /* NEN-V5: mọi vai có Tổng quan. GD-1 (Overhaul V6, `04-thiet-ke.md` 5.1): GV (Công việc, không Phân tích, không TVV — cùng điều kiện vai 'gv'
        của `OverviewPage`) không còn Tổng quan: trang đầu = Công việc, số liệu sang Hồ sơ GV. */
     /* GD-8 (mockup v21 ④ R4.1): TVV (Công việc của mình + HV của tôi) cũng không còn Tổng quan — trang đầu = Công việc, dải 5 chỉ số ở đầu trang. */
-    /* N56 ⑦ (chủ SP 20/11): tài khoản CHỈ có vai Head tutor (vai 'ht' của `OverviewPage`: không Phân tích / Công việc / Học viên, có Tutor) vào thẳng
-       /tutor → không còn mục Tổng quan. Kèm vai GV có Công việc → nhánh GV ở trên (N43). */
     overview,
     trangDauTest,
     students,
@@ -72,8 +68,6 @@ export function navOf(p: Principal): NavQuyen {
     /* N118: lead BPXL — Công việc chia "Của tôi · Tất cả" như Lead TVV (Tất cả = việc BPXL của mọi BPXL). */
     workLeadBpxl: work && !phamViXemViec(p) && laLeadBpxl(p),
     xuatMt: coPhamViXuat(phamViXuatMt(p)),
-    tutor,
-    tutorSua: tutor && can(p, PERMISSIONS.TUTOR_MANAGE, { anyScope: true }),
     bangQuyDoi: xemDuocBangQuyDoi(p),   // BAND-QUY-DOI: cùng hàm với `xemBangQuyDoi`
   };
 }

@@ -19,8 +19,6 @@ import * as attachmentSvc from '../platform/attachments.ts';
 import * as khoiPhucRacSvc from '../platform/khoiPhucRac.ts';
 import * as timNguoiSvc from '../platform/timNguoi.ts';
 import { chonTutor } from '../tutors/chon.ts';
-import * as tutorSvc from '../tutors/trang.ts';
-import { hoanTacTaiLen, taiLenTutor } from '../tutors/taiLen.ts';
 import * as violationSvc from '../yThuc/violations.ts';
 import * as accessSvc from '../yThuc/access.ts';
 import * as xuLySvc from '../yThuc/xuLy.ts';
@@ -207,11 +205,11 @@ const KHU_PHAN_TICH = /^\/phan-tich(\/|$)/;
 /** N218: bảng Test + SOS — đường Phân tích DUY NHẤT mở thêm cho Chuyên viên Xếp lịch (`xemTestSos`). */
 const KHU_TEST_SOS = /^\/phan-tich\/tong-hop(\/o)?\/?$/;
 /* RA-2511 Q1 (chủ SP 25/11): `/metrics/*` — web chỉ gọi từ "Việc đang tồn" của Họp tuần (Công việc › Báo cáo, `SignalList` mở `/metrics/:id` của `/signals`);
-   không màn TVV nào gọi → cùng khu Công việc (`work.view`): TVV / Head tutor 403, kể cả `?rows=1`. */
+   không màn TVV nào gọi → cùng khu Công việc (`work.view`): TVV 403, kể cả `?rows=1`. */
 const KHU_VIEC = [/^\/my-work(\/|$)/, /^\/mgmt-tasks(\/|$)/, /^\/meeting(\/|$)/, /^\/tasks(\/|$)/, /^\/signals\/?$/, /^\/yeu-cau\/dem\/?$/, /^\/metrics(\/|$)/];
-/** UI-CV-TVV (03 mục 3 "CẦN QUYỀN" 1) + N287 (Head tutor được giao việc): vai không có `work.view` vẫn đọc `GET /my-work` — route trả CHỈ việc TVV của chính mình (`NHOM_VIEC_TVV`). */
+/** UI-CV-TVV (03 mục 3 "CẦN QUYỀN" 1): vai không có `work.view` vẫn đọc `GET /my-work` — route trả CHỈ việc TVV của chính mình (`NHOM_VIEC_TVV`). */
 const laMyWorkTvv = (p: Principal, duong: string, method: string) =>
-  method === 'GET' && ((/^\/my-work\/?$/.test(duong) && p.roleKeys.some((k) => k === 'consultant' || k === 'head_tutor'))
+  method === 'GET' && ((/^\/my-work\/?$/.test(duong) && p.roleKeys.includes('consultant'))
     /* GV-1 (N58): tab "Đang theo dõi" mọi vai — chỉ đọc dòng theo dõi của chính người gọi. */
     || /^\/my-work\/theo-doi\/?$/.test(duong)
     /* CV-M2b: mục "Vừa xong 7 ngày" mọi vai — chỉ việc của chính người gọi. N142: Đã hoàn thành / Lưu trữ › Công việc — `nguoi` khác qua `gvDangXem` (403 ngoài phạm vi). */
@@ -639,32 +637,9 @@ api.get('/ref/nguoi', requireAuth, wrap((req) => {
   });
 }));
 
-/** TU-a: ô chọn tutor (Ghi kết quả PA Tutor theo `paId`; hộp Gộp tên gõ tay `gop=1`) — 3 số cuối SĐT, ≤ 20 dòng (`tutors/chon.ts`). */
+/** TU-a: ô chọn tutor (Ghi kết quả PA Tutor theo `paId`) — 3 số cuối SĐT, ≤ 20 dòng (`tutors/chon.ts`). */
 api.get('/tutors/chon', requireAuth, wrap((req) =>
-  chonTutor(principalOf(req), { q: qStr(req, 'q'), paId: qInt(req, 'paId'), gop: qStr(req, 'gop') === '1' })));
-
-/*
- * TU-b: TRANG TUTOR (đặc tả Tutor mục 7, 8) — quyền kiểm trong `tutors/trang.ts` / `taiLen.ts`: đọc `tutor.view` (Head / CX: dòng lớp chi nhánh mình; CX chỉ đọc),
- * nhận xét / kết luận / xoá `tutor.manage`, sửa danh bạ (thêm / sửa / tải / gộp) thêm Head chi nhánh mình (TU2-5, `quyenDanhBa`).
- * Khoảng thời gian = bộ chọn chung của Phân tích (`kieu`/`tu`/`den`; vắng = 2 tuần vừa qua). Đường cố định đặt TRƯỚC `/tutors/:id`.
- */
-const khoangTutor = (req: Request) => khoangOf(req) ?? (({ tu, den }) => ({ tu, den }))(khoangTuUrl({ get: () => null }, demoToday()));
-api.get('/tutors', requireAuth, wrap((req) => tutorSvc.bangTutor(principalOf(req), khoangTutor(req))));
-api.get('/tutors/go-tay', requireAuth, wrap((req) => tutorSvc.tenGoTay(principalOf(req))));
-api.get('/tutors/xuat-buoi', requireAuth, wrap((req) => tutorSvc.xuatSoBuoi(principalOf(req), qStr(req, 'tu'), qStr(req, 'den'))));   // TU14: người dạy × tháng, quyền tutor.view
-api.post('/tutors/gop', requireAuth, wrap((req) => tutorSvc.gopTen(principalOf(req), req.body)));
-api.post('/tutors/gop/hoan-tac', requireAuth, wrap((req) => tutorSvc.hoanTacGop(principalOf(req), req.body)));
-api.post('/tutors/tai-len', requireAuth, wrap((req) => taiLenTutor(principalOf(req), req.body)));
-api.post('/tutors/tai-len/hoan-tac', requireAuth, wrap((req) => hoanTacTaiLen(principalOf(req), req.body)));   // E-8
-api.post('/tutors', requireAuth, wrap((req) => tutorSvc.luuTutor(principalOf(req), req.body)));
-api.patch('/tutors/nhan-xet/:id', requireAuth, wrap((req) => tutorSvc.suaNhanXet(principalOf(req), pInt(req, 'id'), req.body)));
-api.delete('/tutors/nhan-xet/:id', requireAuth, wrap((req) => tutorSvc.xoaNhanXet(principalOf(req), pInt(req, 'id'))));
-/* N56 ⑥: `ids=1,2` = xem đúng các dòng của nhóm chú ý (ngoài khoảng tuần); tối đa 200 id số nguyên dương, sai dạng → bỏ qua. */
-const idsTutor = (req: Request) => { const s = qStr(req, 'ids'); if (!s) return undefined; const v = s.split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 200); return v.length ? v : undefined; };
-api.get('/tutors/:id', requireAuth, wrap((req) => tutorSvc.panelTutor(principalOf(req), pInt(req, 'id'), khoangTutor(req), idsTutor(req))));
-api.patch('/tutors/:id', requireAuth, wrap((req) => tutorSvc.luuTutor(principalOf(req), req.body, pInt(req, 'id'))));
-api.delete('/tutors/:id', requireAuth, wrap((req) => tutorSvc.xoaTutor(principalOf(req), pInt(req, 'id'))));
-api.post('/tutors/:id/nhan-xet', requireAuth, wrap((req) => tutorSvc.ghiNhanXet(principalOf(req), pInt(req, 'id'), req.body)));
+  chonTutor(principalOf(req), { q: qStr(req, 'q'), paId: qInt(req, 'paId') })));
 
 api.get('/ref/users', requireAuth, wrap((req) => {
   const p = principalOf(req);
@@ -708,11 +683,11 @@ api.get('/ref/teachers', requireAuth, wrap((req) =>
 /* PR-VN3 (GOP): web chỉ đọc `dong` + `summary` — bỏ `items` / `groups` khỏi JSON (nặng ~3 lần); hàm giữ nguyên cho Nhắc và hồ sơ GV. */
 const nheMyWork = ({ items: _items, groups: _groups, cuaGv: _cuaGv, ...con }: any) => con;
 /**
- * LG-8: "Test sắp tới" từng lớp (khối "Lớp của tôi" trang đầu) — CHỈ vai GV / Head tutor, vai khác JSON và số câu không đổi.
+ * LG-8: "Test sắp tới" từng lớp (khối "Lớp của tôi" trang đầu) — CHỈ vai GV, vai khác JSON và số câu không đổi.
  * LG-13 (H7): `sapToi` 7 ngày (số PA tới kỳ + đợt Báo cáo PH mở) — cùng vai; không có gì thì không có khoá.
  * TU2-2: `paDangChay` (PA chưa tới hạn người xem giữ — `PaDangChay`) cùng câu với `sapToi`; không có PA thì không có khoá.
  */
-const coTestSapToi = (p: Principal) => p.roleKeys.some((k) => k === 'teacher' || k === 'head_tutor');
+const coTestSapToi = (p: Principal) => p.roleKeys.includes('teacher');
 const kemTestSapToi = (p: Principal, kq: any, docSapToi: () => ReturnType<typeof tongQuanSvc.sapToiCuaGv>, docTest: () => ReturnType<typeof tongQuanSvc.testSapToiCuaGv>) => {
   if (!coTestSapToi(p)) return kq;
   const { sapToi, paDangChay } = docSapToi();

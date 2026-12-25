@@ -15,17 +15,17 @@ import { t } from '../i18n/index.ts';
  * Vai "Admin" mới KHÁC vai `branch_admin` cũ (Admin chi nhánh, đã bỏ sau PR15 — từng huỷ lượt MT, bỏ kỹ năng, đặt hạn nhập điểm):
  * mã cũ giữ để đọc lịch sử, không dùng lại.
  */
-/* TU-a (đặc tả Tutor mục 4): `head_tutor` = Head tutor — rà soát tutor part-time (trang Tutor), toàn hệ thống, không mở HV / Case / điểm. */
+/* N472 (chủ SP 25/12): bỏ trang Tutor → bỏ vai `head_tutor` (mã giữ ở `RETIRED_ROLE_LABEL` để đọc lịch sử). */
 /* BPXL-1 (N57, chủ SP 20/11): `scheduler` = Chuyên viên Xếp lịch (BPXL) — xếp / dời lịch MT + lịch lớp thường; chỉ xem phần còn lại; không bị giao việc theo luật. */
 /* VAI-0 (N75 / N76, chủ SP 26/11): `branch_director` = GĐCN — quyền như Head, không nhận việc tự động của Head (chỉ Kết quả meeting) · `lead_consultant` = Lead TVV —
    quyền như CX, giữ việc TVV của em chưa có TVV. Nạp Principal: grant hai vai mang `roleKey` Head / CX (`vaiThat` = mã thật) — `permissions.ts`. */
 export const VAI_GDCN = 'branch_director';
 export const VAI_LEAD_TVV = 'lead_consultant';
-export const ROLES = ['system_admin', 'manager', 'branch_director', 'teacher', 'office_admin', 'consultant', 'lead_consultant', 'cx', 'head_tutor', 'scheduler'] as const;
+export const ROLES = ['system_admin', 'manager', 'branch_director', 'teacher', 'office_admin', 'consultant', 'lead_consultant', 'cx', 'scheduler'] as const;
 export type Role = (typeof ROLES)[number];
 export const ROLE_LABEL: Record<Role, string> = {
   system_admin: t('Quản trị hệ thống'), manager: t('Head'), teacher: t('Giáo viên'),
-  office_admin: 'Admin', consultant: t('Tư vấn viên'), cx: 'CX', head_tutor: 'Head tutor', scheduler: t('Chuyên viên Xếp lịch'), branch_director: 'GĐCN', lead_consultant: 'Lead TVV',
+  office_admin: 'Admin', consultant: t('Tư vấn viên'), cx: 'CX', scheduler: t('Chuyên viên Xếp lịch'), branch_director: 'GĐCN', lead_consultant: 'Lead TVV',
 };
 /** Vai chọn được 1 / nhiều chi nhánh hoặc bỏ trống = toàn hệ thống (CX — PR-OV2a; BPXL — N57). Máy chủ (`accounts.ts`) và web cùng danh sách. */
 export const VAI_CN_TUY_CHON: readonly string[] = ['cx', 'scheduler', 'branch_director', 'lead_consultant'];
@@ -37,9 +37,9 @@ export const VAI_MO_TRANG = {
   phanTich: ['system_admin', 'manager', 'branch_director', 'office_admin', 'lead_consultant', 'cx', 'scheduler'],
   tabGiaoVien: ['system_admin', 'manager', 'branch_director', 'office_admin', 'lead_consultant', 'cx'],
   quanTri: ['system_admin', 'manager', 'branch_director'],
-  /* Test: mọi vai trừ Head tutor. Công việc: mọi vai (N287: TVV, Head tutor chỉ việc của mình). */
+  /* Test, Công việc: mọi vai (N287: TVV chỉ việc của mình). */
   test: ['system_admin', 'manager', 'teacher', 'office_admin', 'consultant', 'cx', 'scheduler', 'branch_director', 'lead_consultant'],
-  congViec: ['system_admin', 'manager', 'teacher', 'office_admin', 'consultant', 'cx', 'head_tutor', 'scheduler', 'branch_director', 'lead_consultant'],
+  congViec: ['system_admin', 'manager', 'teacher', 'office_admin', 'consultant', 'cx', 'scheduler', 'branch_director', 'lead_consultant'],
 } as const satisfies Record<string, readonly Role[]>;
 export const tenVai = (vai: readonly Role[]): string => vai.map((r) => ROLE_LABEL[r]).join(', ');
 /** N269 ⑬ (chủ SP 18/12): câu chặn trang — ≤ 3 vai thì kể tên, nhiều hơn thì gọi chung. */
@@ -56,7 +56,7 @@ export function coTheDoiGocNhin(roleKeys: readonly string[]): boolean {
   return roleKeys.length >= 2;
 }
 /** N274: vai gốc ("Về {vai}" ở dải góc nhìn) — vai rộng nhất tài khoản nắm, cùng thứ tự trang Công việc gộp chọn (Quản trị › Head › CX › Admin › BPXL › …). */
-const THU_TU_VAI_GOC = ['system_admin', 'manager', 'cx', 'office_admin', 'scheduler', 'head_tutor', 'consultant', 'teacher'] as const;
+const THU_TU_VAI_GOC = ['system_admin', 'manager', 'cx', 'office_admin', 'scheduler', 'consultant', 'teacher'] as const;
 export const vaiGocCua = (roleKeys: readonly string[]): string => THU_TU_VAI_GOC.find((k) => roleKeys.includes(k)) ?? roleKeys[0];
 
 /**
@@ -68,6 +68,7 @@ export const vaiGocCua = (roleKeys: readonly string[]): string => THU_TU_VAI_GOC
  */
 export const RETIRED_ROLE_LABEL: Record<string, string> = {
   branch_admin: 'Admin chi nhánh (vai trò đã bỏ)',
+  head_tutor: 'Head tutor (vai trò đã bỏ)',
 };
 
 /** Nhãn của một mã vai trò bất kỳ, kể cả mã đã bỏ. Dùng ở mọi nơi hiển thị lịch sử. */
@@ -200,12 +201,6 @@ export const PERMISSIONS = {
   REQUEST_APPROVE: 'request.approve',
   /** Sửa target, lộ trình của học viên (T44). GVCN gửi "Đề xuất sửa" thay vì tự sửa. Chuyển lớp vẫn `student.edit` (Câu 1 = B). */
   CYCLE_EDIT: 'cycle.edit',
-
-  // --- TU-a (Tutor) ---
-  /** Xem trang Tutor — Head tutor, Quản trị (toàn hệ thống), QL (buổi của em chi nhánh mình). */
-  TUTOR_VIEW: 'tutor.view',
-  /** Sửa danh sách tutor, gộp tên gõ tay, ghi nhận xét về tutor — Head tutor, Quản trị. */
-  TUTOR_MANAGE: 'tutor.manage',
 } as const;
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
@@ -245,8 +240,6 @@ export const PERMISSION_LABEL: Record<string, string> = {
   'admin.config': 'Quản trị hệ thống',
   'request.approve': 'Duyệt yêu cầu trong hộp Chờ duyệt',
   'cycle.edit': 'Sửa Target, lộ trình học viên',
-  'tutor.view': 'Xem trang Tutor',
-  'tutor.manage': 'Quản lý danh sách tutor, ghi nhận xét về tutor',
 };
 
 /**

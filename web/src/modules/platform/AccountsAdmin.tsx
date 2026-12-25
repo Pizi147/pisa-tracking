@@ -508,7 +508,7 @@ function PendingRow({ user, branches, loiCn, onDone, duyetLai }: {
               <option key={r} value={r}>{dich(ROLE_LABEL[r as Role])}</option>
             ))}
           </OChonThuong>
-          <button className="btn btn-sm btn-primary" disabled={busy || !!loiCn || (picked.size === 0 && !VAI_CN_TUY_CHON.includes(role) && role !== 'head_tutor')}
+          <button className="btn btn-sm btn-primary" disabled={busy || !!loiCn || (picked.size === 0 && !VAI_CN_TUY_CHON.includes(role))}
             onClick={() => act(() => api.post(`/admin/accounts/${user.id}/approve`, { role, branches: [...picked] }),
               t('Đã duyệt {ten} · {vai} · {cn}', { ten: user.fullName, vai: roleLabel(role), cn: cnChon }))}>
             {t('Duyệt')}

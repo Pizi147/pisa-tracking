@@ -48,7 +48,7 @@ export async function runPrBpxlTests(t: any) {
   const emMb = emCua(MB_FT); const emCp = emCua(CP_FT);
   const CAM = ['score.edit', 'score.override', 'student.edit_info', 'student.edit', 'student.edit_more', 'student.add', 'class.edit', 'class.create', 'class.assign', 'case.view',
     'sos.report', 'sos.edit', 'case.close', 'case.approve', 'analysis.view', 'analysis.view_teacher', 'attempt.cancel', 'violation.record', 'discipline.manage', 'discipline.stats',
-    'cycle.edit', 'request.approve', 'admin.config', 'meeting.edit', 'tutor.view'];
+    'cycle.edit', 'request.approve', 'admin.config', 'meeting.edit'];
 
   check('BX-0 · seed: BPXL đúng 6 quyền N57, không quyền sửa điểm / HV / lớp / Case / Ý thức / Phân tích / huỷ lượt', () => {
     assert(MB_THUONG && KHAC_THUONG && MB_FT && CP_FT && emMb && emCp, JSON.stringify({ MB_THUONG, KHAC_THUONG, MB_FT, CP_FT, emMb, emCp }));

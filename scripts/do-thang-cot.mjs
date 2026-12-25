@@ -24,10 +24,10 @@ const SANG = process.env.GIAO_DIEN !== 'toi';
 
 /** Bấm lần lượt mọi tab của hàng tab đầu tiên trong #noi-dung (Công việc) — đo sau mỗi tab. */
 const moiTab = 'moi-tab';
-// [tên màn, userId demo, đường, moiTab?] — vai: 1 QT · 2 QL · 7 GVCN (Trần Ngọc Hà) · 9 GVBM · 23 TVV · 27 Head (Đang theo dõi) · 33 BPXL.
+// [tên màn, userId demo, đường, moiTab?] — vai: 1 QT · 2 QL · 7 GVCN (Trần Ngọc Hà) · 9 GVBM · 23 TVV · 26 (Đang theo dõi) · 32 BPXL.
 const MAN = [
   ['cv-gv', 7, '/cong-viec', moiTab], ['cv-gvbm', 9, '/cong-viec', moiTab], ['cv-tvv', 23, '/cong-viec', moiTab],
-  ['cv-ql', 2, '/cong-viec', moiTab], ['cv-head', 27, '/cong-viec', moiTab], ['cv-qt', 1, '/cong-viec', moiTab], ['cv-bpxl', 33, '/cong-viec', moiTab],
+  ['cv-ql', 2, '/cong-viec', moiTab], ['cv-head', 26, '/cong-viec', moiTab], ['cv-qt', 1, '/cong-viec', moiTab], ['cv-bpxl', 32, '/cong-viec', moiTab],
   ['hvl-ql', 2, '/hoc-vien'], ['hvl-qt-moi-cn', 1, '/hoc-vien?phamVi=tat-ca'], ['hvl-gv', 7, '/hoc-vien'], ['hvl-tvv', 23, '/hoc-vien'],
   ['lop-ft', 7, '/hoc-vien/lop/3?tab=hoc-vien'], ['lop-ft-phan-tich', 7, '/hoc-vien/lop/3?tab=phan-tich'], ['lop-ft-y-thuc', 7, '/hoc-vien/lop/3?tab=y-thuc'],
   ['lop-thuong', 2, '/hoc-vien/lop/6?tab=hoc-vien'],

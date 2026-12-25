@@ -1,11 +1,8 @@
 /**
  * BỘ DEMO TU-a (đặc tả Tutor mục 9): danh sách 8 tutor ở 4 chi nhánh + 1 Chỉ online + 1 thiếu SĐT / nơi dạy (dựng TRƯỚC bộ demo ghi kết quả PA Tutor —
- * pb2b, duyệt — để buổi trỏ được tutor); tài khoản Head tutor toàn hệ thống + 1 kết luận "Ngừng hợp tác" (dựng CUỐI: id người dùng cũ không đổi).
+ * pb2b, duyệt — để buổi trỏ được tutor); 1 kết luận "Ngừng hợp tác" (bỏ khỏi ô chọn tutor).
  * Tên, SĐT GIẢ. "Ms Mai", "Mr Long" của pb2b / duyệt cố ý là tên gõ tay (chưa có trong danh sách — TU-b gộp).
  */
-import crypto from 'node:crypto';
-import { DEFAULT_ADMIN_PASSWORD, EMAIL_SUFFIX } from '../platform/accounts.ts';
-import { padCode } from '../util.ts';
 import { DEMO_DATE } from './data.ts';
 
 const NOW = `${DEMO_DATE}T08:00:00.000Z`;
@@ -31,17 +28,8 @@ export function buildTutorDs(conn: any, adminId: number): void {
 
 export const idTutor = (conn: any, ten: string): number => (conn.prepare('SELECT id FROM tutors WHERE ten = ?').get(ten) as any).id;
 
-/** Head tutor (toàn hệ thống) + kết luận "Ngừng hợp tác" về Đặng Thu Hà (bỏ khỏi ô chọn tutor). CUỐI seed. */
-export function buildHeadTutor(conn: any): number {
-  const n = (conn.prepare('SELECT COALESCE(MAX(id), 0) + 1 AS n FROM users').get() as any).n as number;
-  const salt = crypto.randomBytes(16).toString('hex');
-  const hash = crypto.scryptSync(DEFAULT_ADMIN_PASSWORD, salt, 64).toString('hex');
-  const id = Number(conn.prepare(
-    `INSERT INTO users (code, full_name, email, title, password_hash, password_salt, approval_state, status, created_at)
-     VALUES (?,?,?,?,?,?, 'approved', 'active', ?)`).run(padCode('NV', n, 3), 'Hoàng Thị Hà', `ha.hoang${EMAIL_SUFFIX}`, 'Head tutor', hash, salt, NOW).lastInsertRowid);
-  const roleId = (conn.prepare(`SELECT id FROM roles WHERE key = 'head_tutor'`).get() as any).id as number;
-  conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) VALUES (?,?,NULL,'active',?)`).run(id, roleId, NOW);
+/** Kết luận "Ngừng hợp tác" về Đặng Thu Hà (bỏ khỏi ô chọn tutor). */
+export function buildNgungTutor(conn: any, adminId: number): void {
   conn.prepare(`INSERT INTO tutor_nhan_xet (tutor_id, ket_luan, noi_dung, nguoi_id, luc) VALUES (?, 'ngung', ?, ?, ?)`)
-    .run(idTutor(conn, 'Đặng Thu Hà'), 'Ba buổi liền không gửi feedback, đã nhắc hai lần — dừng hợp tác từ tháng 9.', id, `${DEMO_DATE}T02:00:00.000Z`);
-  return id;
+    .run(idTutor(conn, 'Đặng Thu Hà'), 'Ba buổi liền không gửi feedback, đã nhắc hai lần — dừng hợp tác từ tháng 9.', adminId, `${DEMO_DATE}T02:00:00.000Z`);
 }

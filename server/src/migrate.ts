@@ -48,6 +48,7 @@ import { migratePrOv6b1 } from './migrate/prOv6b1.ts';
 import { migratePrOv6b2 } from './migrate/prOv6b2.ts';
 import { migratePrOv8a } from './migrate/prOv8a.ts';
 import { migratePrOv11e, themCotPrOv11e } from './migrate/prOv11e.ts';
+import { migratePrDot33a } from './migrate/prDot33a.ts';
 import { migratePrOv13l } from './migrate/prOv13l.ts';
 import { migratePrOv13n } from './migrate/prOv13n.ts';
 import { migratePrOv13m } from './migrate/prOv13m.ts';
@@ -287,6 +288,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   };
   /* Lỗi giữa chừng: không bật lại ở đây — run.ts đóng kết nối, kết nối mới mặc định bật. */
   conn.pragma('foreign_keys = OFF');
+    /* Đợt 33a (N472): gỡ vai Head tutor + quyền tutor.* — ĐẦU TIÊN: còn người giữ vai thì dừng trước khi đổi bất cứ gì. */ buoc(() => migratePrDot33a(conn, applied));
     /* PR-OV11e: cột KCK theo lượt — TRƯỚC mọi bước tính kết quả lượt (`kckCuaLuot` đọc cột này). Chỉ thêm cột. */ buoc(() => themCotPrOv11e(conn, applied));
     /* Đợt 23 (N397): năm cột notifications — ĐẦU migrate, chỉ thêm (`notify` ghi). */ buoc(() => migratePrDot23Cot(conn, applied));
     /* LO-TRINH-THEO-HV (chủ SP 11/11): cột assessment_attempts.route_at_attempt — TRƯỚC mọi bước tính kết quả lượt (câu lượt đọc `COALESCE(a.route_at_attempt, cy.route)`). Chỉ thêm cột. */ buoc(() => migratePrLoTrinhHv(conn, applied));
@@ -557,9 +559,9 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* OV-13p (SAU PR-OV2a — cần vai TVV / CX): `class.create` + `student.add` cho TVV, CX; `student.add` cho vai có `student.edit` (một lần, khoá demo_config). */ buoc(() => migratePrOv13p(conn, applied));
     /* OV-13q: lộ trình đã thi chưa xong mà hạn 1 tuần đã qua → hạn = hôm nay + 7 (đổi dữ liệu, chạy lặp không đổi). */ buoc(() => migratePrOv13q(conn, applied));
     /* OV-15c: bảng ghi_chu_lich_thi — ghi chú lịch thi ở Kế hoạch Test (chỉ thêm bảng, chạy lặp được). */ buoc(() => migratePrOv15c(conn, applied));
-    /* TU-a (SAU migratePermissions): bảng tutors, tutor_nhan_xet, 9 cột buổi tutor, vai Head tutor (chỉ thêm, chạy lặp được). */ buoc(() => migratePrTu(conn, applied));
+    /* TU-a (SAU migratePermissions): bảng tutors, tutor_nhan_xet, 9 cột buổi tutor (chỉ thêm, chạy lặp được). */ buoc(() => migratePrTu(conn, applied));
     /* TU-b (sau TU-a): chỉ mục một phần buổi tutor cần chú ý (chỉ thêm). */ buoc(() => migratePrTub(conn, applied));
-    /* TU2-1 (sau TU-a, sau PR-S2 thêm cột case_followups — giữ thứ tự cột như schema.sql): so_buoi dòng Tutor · buoi_du_kien · tutors.user_id + CX tutor.view (chỉ thêm, chạy lặp được). */ buoc(() => migratePrTutor2(conn, applied));
+    /* TU2-1 (sau TU-a, sau PR-S2 thêm cột case_followups — giữ thứ tự cột như schema.sql): so_buoi dòng Tutor · buoi_du_kien · tutors.user_id (chỉ thêm, chạy lặp được). */ buoc(() => migratePrTutor2(conn, applied));
     /* OV-15g: mốc bắt đầu Lịch sử thay đổi (chỉ thêm một dòng demo_config, chạy lặp không đổi). */ buoc(() => migratePrOv15g(conn, applied));
     /* OV-15i1: chỉ mục audit_logs(entity_type, action, entity_id) — Lịch sử góp ý tuần không đọc mọi dòng nhật ký của em (chỉ thêm, chạy lặp được). */ buoc(() => migratePrOv15i1(conn, applied));
     /* CV-LOI: Case mở chưa có người phụ trách → gán theo luật tạo Case (GV môn → GVCN), có lịch sử + nhật ký nguồn (một lần, khoá demo_config — SUA-NO-RA). */ buoc(() => migratePrCvLoi(conn, applied));

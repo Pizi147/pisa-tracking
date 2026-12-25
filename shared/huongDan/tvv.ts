@@ -4,7 +4,7 @@
  * Sự thật mã (kiểm 13/11): TVV có Công việc CHỈ việc của mình — một tab, bốn nhóm (Trao đổi với PH · Sau thi · Chốt ngày thi · Bổ sung hồ sơ); Test: CHỈ XEM Lịch Test tuần (22/11);
  * Case, điểm, Ý thức, Phối hợp SOS chỉ xem (ngoại lệ: ghi kết quả Trao đổi với PH); sửa thông tin / Target / Tạm dừng / thi thật / Lộ trình đang học / Môn học;
  * ở Hồ sơ HV các việc là NÚT trên đầu hồ sơ (không phải ⋯ — `vaiXemHocVien`). `lam` là MỘT nguồn (xem `ql.ts`). CX dùng lại phần lớn tệp này
- * (`cx.ts`, N52: CX làm thay phía TVV, không có việc của mình), Head tutor lấy Hồ sơ cá nhân (`headTutor.ts`).
+ * (`cx.ts`, N52: CX làm thay phía TVV, không có việc của mình).
  */
 import { HD_GV } from './gv.ts';
 import { GIAO_VIEC, MUC_LOC_CV, VIEC_DUOC_GIAO, XEM_CHUONG } from './chung.ts';

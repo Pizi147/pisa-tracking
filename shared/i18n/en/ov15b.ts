@@ -19,7 +19,6 @@ export const EN_OV15B = {
   'lỗi': 'error',
   'không có trong lớp': 'not in class',
   'Dán điểm từ Excel': 'Pasted scores from Excel',
-  'Lưu {n} dòng': (b) => `Save ${b.n} row${Number(b.n) === 1 ? '' : 's'}`,
   'Chọn lại': 'Choose again',
   'không đổi': 'unchanged',
   'Ghi đè': 'Overwrite',

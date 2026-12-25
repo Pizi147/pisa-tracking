@@ -14,7 +14,7 @@ import { t } from '@shared/i18n/index.ts';
 /**
  * TỔNG QUAN THEO VAI V5 (UI-TONG-QUAN, `thiet-ke/v5/tong-quan.html` phương án B) — trang đầu mọi vai (K10: GV cũng vậy). Chia vai theo cờ điều hướng của
  * máy chủ (`nav.ts`), dữ liệu theo quyền máy chủ: QL / QT / CX một GET `/tong-quan/v5`; GV / TVV → Công việc (GD-1, GD-8);
- * Admin 3 ô Mock Test + Lịch sắp tới (V4, bỏ "Đề nghị dời chờ"); N56 ⑦: chỉ Head tutor → /tutor; GV chưa có lớp → trang đầu rỗng của GV ("Lớp của tôi"), 0 GET. Chi nhánh đang chọn ở URL (`cn`), khung nhớ theo máy.
+ * Admin 3 ô Mock Test + Lịch sắp tới (V4, bỏ "Đề nghị dời chờ"); GV chưa có lớp → trang đầu rỗng của GV ("Lớp của tôi"), 0 GET. Chi nhánh đang chọn ở URL (`cn`), khung nhớ theo máy.
  */
 export default function OverviewPage() {
   const { session } = useSession();
@@ -50,11 +50,8 @@ export default function OverviewPage() {
     </div>
   );
 
-  /* LG-7 (chủ SP 14/11 "Head tutor vẫn là GV là chính"): không quyền Công việc (Head tutor, GV chưa phân công) → khung "Lớp của tôi" của trang đầu GV,
-     rỗng đúng chữ ("Chưa được phân công lớp nào"), không request. Head tutor dạy lớp = có thêm vai Giáo viên → vai 'gv' ở trên. */
-  /* N56 ⑦ (chủ SP 20/11): tài khoản CHỈ có vai Head tutor → trang đầu mở thẳng Tutor (thay câu "nhờ Quản trị cấp thêm vai Giáo viên" — A3-17);
-     người kèm vai GV đi nhánh 'gv' ở trên (N43). Không có Tutor (GV chưa có lớp) → khung rỗng như cũ. */
-  if (vai === 'ht') return nav?.tutor ? <Navigate to="/tutor" replace /> : trang(<LopCuaToi dong={[]} dangTai={false} loi={null} onMo={() => {}} />);
+  /* LG-7: không quyền Công việc (GV chưa phân công) → khung "Lớp của tôi" của trang đầu GV, rỗng đúng chữ ("Chưa được phân công lớp nào"), không request. */
+  if (vai === 'rong') return trang(<LopCuaToi dong={[]} dangTai={false} loi={null} onMo={() => {}} />);
   /*
    * NHẸ HƠN PR-3 (mockup v23 T1–T4): Head / QL · Quản trị · Admin · CX cùng khung "Cần xử lý" + khối chính; một GET `/tong-quan/v5` (SOS, Tình hình) +
    * `/my-work` Công việc "Tất cả" (Head / QT / Admin) — Admin bỏ khối Mock Test + Lịch sắp tới ([XM-P3-3]; Lịch tuần ở link đầu trang).

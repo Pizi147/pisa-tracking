@@ -6,7 +6,6 @@ export const EN_Y_THUC_V2 = {
   'TVV báo PH': 'Consultant → parent',
   'Xảy ra': 'Happened',
   'Bấm để mở · Sửa · Xoá': 'Click to open · Edit · Delete',
-  'ghi {ngay}': 'logged {ngay}',
   'Xem đủ': 'See all',
   'Chờ {vai}': 'Waiting for {vai}',
   'Đề xuất {nhan} · chờ Head': 'Proposed {nhan} · awaiting Head',

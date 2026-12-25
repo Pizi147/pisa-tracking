@@ -518,7 +518,7 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     assert(!b.length, `lần 2 không đổi: ${b.join(' | ')}`);
   }));
 
-  await checkAsync('GV2-2 · (PTA rà quyền #1930) người được giao không xem được HV → thẻ Phối hợp CHỈ việc của mình · N287: ô giao việc hiện cả trường, ghi đúng chi nhánh từng người · Head tutor nhận được việc', () => thu(async () => {
+  await checkAsync('GV2-2 · (PTA rà quyền #1930) người được giao không xem được HV → thẻ Phối hợp CHỈ việc của mình · N287: ô giao việc hiện cả trường, ghi đúng chi nhánh từng người', () => thu(async () => {
     const tn: any = await import('../platform/timNguoi.ts');
     const gvk = taiKhoan('gvkhac', 'teacher');   // GV ở MB, không dạy lớp em → không student.view
     const sid = moiEm(); const x = phoiHopViec(sid); const y = phoiHopViec(sid, 'talk_student');
@@ -530,10 +530,6 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
       const r = (tn.timNguoi(ql, { moiVai: true, chiNhanh, q: 'GIAOVIEC' }) as any[]).find((y) => y.id === ngoai.userId);
       assert(r?.branches.join() === 'CP', `người CP, việc ở ${chiNhanh}: ${JSON.stringify(r)}`);
     }
-    const tutor = taiKhoan('tutor', 'head_tutor');
-    assert(tn.timNguoi(ql, { moiVai: true, chiNhanh: mbId, q: 'GIAOVIEC TUTOR' }).some((r: any) => r.id === tutor.userId), 'ô chọn có Head tutor');
-    const bp = baoPhViPham(moiEm());
-    assert(await ma(() => gv.doiPhuTrach(tvv, 'bao_ph', bp, { userId: tutor.userId, phuTrachCu: null })) === null, 'máy chủ nhận Head tutor');
   }));
 
   await checkAsync('GV2-3 · (chủ SP 22/11) hạn mặc định phần Meeting: Xếp lịch họp Chủ nhật tuần giao (N430) · Kết quả meeting 5 ngày (PR-63: theo dòng Meeting CX ở Case & SOS), tính cả ngày xác nhận; không ghi han_chon; /my-work + panel + tab theo dõi cùng hạn; Sửa hạn rồi Về mặc định', () => thu(async () => {

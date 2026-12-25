@@ -40,13 +40,13 @@ export async function runPrDot32aTests(t: YThucTestKit) {
       const r = vai(role, lop);
       assert(JSON.stringify(r.muc) === JSON.stringify(muc) && r.hoi === hoi, `${ten}: mong ${muc} hoi=${hoi}, được ${r.muc} hoi=${r.hoi}`);
     }
-    /* Không vai nào khác lọt mục: Admin, BPXL, Head tutor, Tutor… không có quyền ghi thì mở thẳng "Việc tuỳ chỉnh". */
+    /* Không vai nào khác lọt mục: Admin, BPXL, Tutor… không có quyền ghi thì mở thẳng "Việc tuỳ chỉnh". */
     const daXet = new Set(mong.map(([, role]) => role));
     for (const role of Object.keys(ROLE_PERMISSIONS).filter((r) => !daXet.has(r))) {
       const r = vai(role), q = ROLE_PERMISSIONS[role];
       assert(r.muc.includes('case') === q.includes('sos.report') && r.muc.includes('vi-pham') === q.includes('violation.record'), `${role}: ${r.muc}`);
     }
-    for (const role of ['office_admin', 'scheduler', 'head_tutor']) assert(!vai(role).muc.length, `${role} phải mở thẳng`);
+    for (const role of ['office_admin', 'scheduler']) assert(!vai(role).muc.length, `${role} phải mở thẳng`);
   });
   check('N458 · GV chỉ tìm HV lớp mình; Head / CX tìm cả phạm vi; GV kiêm Head: mục có quyền Head tìm cả phạm vi', () => {
     assert(!vai('teacher', true).caChiNhanh.length, 'GV');

@@ -25,7 +25,7 @@ export const quaHanCuaGv = <T extends DongTq>(ds: readonly T[]): T[] =>
 
 /** PR-15 K1-02: nhãn vai ngắn của người phụ trách (tối đa hai, GV trước) — "GV" · "TVV" · "CX · Admin"… Không có vai → null. */
 const VAI_NGAN: [string, string][] = [['teacher', 'GV'], ['consultant', 'TVV'], ['lead_consultant', 'Lead TVV'], ['cx', 'CX'], ['office_admin', 'Admin'],
-  ['scheduler', 'BPXL'], ['head_tutor', 'Head tutor'], ['manager', 'Head'], ['branch_director', 'GĐCN'], ['system_admin', 'QT']];
+  ['scheduler', 'BPXL'], ['manager', 'Head'], ['branch_director', 'GĐCN'], ['system_admin', 'QT']];
 export const nhanVaiNguoi = (vai: readonly string[] | null | undefined): string | null =>
   VAI_NGAN.filter(([k]) => vai?.includes(k)).slice(0, 2).map(([, n]) => n).join(' · ') || null;
 

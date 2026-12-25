@@ -275,19 +275,6 @@ export async function runPrN287Tests(t: YThucTestKit) {
     gv.themTheoDoi(P.admin, 'bo_sung_ho_so', id, { userIds: [xaTvv.userId] });
     assert(dong(xaTvv, 'bo_sung_ho_so', id), 'người chi nhánh khác được thêm theo dõi: thấy');
   }));
-  await checkAsync('N287-14 · Head tutor: được giao việc tay → thấy ở Công việc; menu Tutor · Công việc, trang đầu vẫn Tutor; không có quyền khu Công việc', () => thu(async () => {
-    const ht = taiKhoan('headtutor', 'head_tutor', 'MB');
-    const v = vh.createMgmtTask(ql, { title: 'NHDN việc của Head tutor', assigneeUserId: ht.userId, due: addDays(TODAY, 3) });
-    xoaNho();
-    const { NHOM_VIEC_TVV } = await import('../worklist/mywork.ts') as any;
-    assert(myWork(ht, { chiNhom: NHOM_VIEC_TVV }).items.some((x: any) => String(x.key).endsWith(`:${v.id}`)), 'thấy việc');
-    const { can } = await import('../permissions.ts');
-    assert(!can(ht, 'work.view', { anyScope: true }), 'không cấp work.view');
-    const { navOf } = await import('../platform/nav.ts');
-    const { khuVucHienThi } = await import('../../../shared/domain/dieuHuong.ts');
-    const nav = navOf(ht);
-    assert(khuVucHienThi(nav as any).map((k) => k.key).join() === 'tutor,cong-viec' && !nav.overview, khuVucHienThi(nav as any).map((k) => k.key).join());
-  }));
   await checkAsync('N287-9 · giao việc con tay → người nhận theo dõi việc chính; đổi người + Hoàn tác gỡ theo', () => thu(() => {
     const cha = vh.createMgmtTask(ql, { title: 'NHDN việc chính', due: addDays(TODAY, 5), assigneeUserId: ql.userId });
     const con = vh.createMgmtTask(ql, { title: 'NHDN việc con', due: addDays(TODAY, 4), parentTaskId: cha.id, assigneeUserId: xaGv.userId });
@@ -559,7 +546,7 @@ export async function runPrN287Tests(t: YThucTestKit) {
     assert(!nguoi(gvcn).includes(xaGv.userId), 'đợt mới: như chưa giao');
   }));
   const { NHOM_VIEC_TVV: nhomTvv } = await import('../worklist/mywork.ts') as any;
-  const nguoiKhac = [xaTvv, xaBpxl, taiKhoan('xacx', 'cx', 'CP'), taiKhoan('xaht', 'head_tutor', 'CP'), taiKhoan('xaadmin', 'office_admin', 'CP'), taiKhoan('xahead', 'manager', 'CP'), taiKhoan('xagdcn', 'branch_director', 'CP')];
+  const nguoiKhac = [xaTvv, xaBpxl, taiKhoan('xacx', 'cx', 'CP'), taiKhoan('xaadmin', 'office_admin', 'CP'), taiKhoan('xahead', 'manager', 'CP'), taiKhoan('xagdcn', 'branch_director', 'CP')];
   const xemDuoc = (p: any) => can(p, PERMISSIONS.WORK_VIEW, { anyScope: true });
   await checkAsync('N287-35 · xoá việc con: người nhận thôi theo dõi việc chính, Khôi phục trả lại; còn việc con khác / được thêm tay từ trước thì vẫn theo dõi', () => thu(async () => {
     const rac: any = await import('../platform/khoiPhucRac.ts'); const { luot } = luotSos();

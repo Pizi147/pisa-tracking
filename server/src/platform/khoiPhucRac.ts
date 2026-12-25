@@ -13,7 +13,6 @@ import { veViecBaoPh, type RoiBoSung } from '../yThuc/baoPhTvv.ts';
 import { ownerAccess } from './attachments.ts';
 import { quyenXoaViec } from '../worklist/mgmttasks.ts';
 import { kiemKhoiPhucBanGiao } from '../classes/xoaBanGiao.ts';
-import { xoaDuocTutor } from '../tutors/trang.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
 import { GIU_NGAY, docMucRac, khoiPhucMuc, kiemGoc, theTrongRac, type DuLieuRac, type MucRac } from './thungRac.ts';
 
@@ -30,10 +29,9 @@ const dongGoc = (m: MucRac, bang: string) => duLieu(m).ban.find((b) => b.k === '
 
 function kiemQuyen(p: Principal, m: MucRac): void {
   if (m.loai === 'tutor' || m.loai === 'nhan_xet_tutor') {
-    /* R2 C3: như Xoá tutor / Xoá nhận xét — Head tutor / Quản trị (`tutor.manage`); nhận xét: chỉ người ghi. N244 ④: Head khôi phục tutor mình đã xoá. */
-    if (m.loai === 'tutor' && m.xoa_boi === p.userId && xoaDuocTutor(p, dongGoc(m, 'tutors'))) return;
-    require_(p, PERMISSIONS.TUTOR_MANAGE, { anyScope: true }, 'Chỉ Head tutor hoặc Quản trị khôi phục được.');
-    if (m.loai === 'nhan_xet_tutor' && dongGoc(m, 'tutor_nhan_xet')?.nguoi_id !== p.userId) throw forbidden('Chỉ người ghi khôi phục được nhận xét này.');
+    /* N472: trang Tutor đã bỏ, mục xoá trước đó vẫn khôi phục được — Quản trị cả hai loại (người ghi nhận xét có thể đã hết vai); N244 ④: Head khôi phục tutor mình đã xoá. */
+    if (m.loai === 'tutor' && m.xoa_boi === p.userId && p.roleKeys.includes('manager')) return;
+    require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, 'Chỉ Quản trị khôi phục được.');
   } else if (m.loai === 'viec') {
     /* R2 C8: như Xoá việc vận hành — người tạo hoặc Head / Quản trị / CX của chi nhánh (`quyenXoaViec`). */
     if (!quyenXoaViec(p, dongGoc(m, 'tasks'))) throw forbidden('Chỉ người giao hoặc Head của chi nhánh khôi phục được việc này.');

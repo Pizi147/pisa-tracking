@@ -145,7 +145,7 @@ export function kiemDangKy(input: FormDangKy) {
   const fullName = chuTuDo(input.fullName, 'Họ tên', 100) ?? '';   // PR-Dọn (Q4, quét #23)
   if (!fullName) throw badRequest('Nhập họ tên.');
   const phone = docSdt(input.phone);
-  /* OV-13e: danh sách trắng — Quản trị, GĐCN, Lead, Head tutor, vai lạ → 400. Form cũ không gửi vai = GV. */
+  /* OV-13e: danh sách trắng — Quản trị, GĐCN, Lead, vai lạ → 400. Form cũ không gửi vai = GV. */
   const role = input.role ?? 'teacher';
   if (!(VAI_DANG_KY as readonly unknown[]).includes(role)) throw badRequest('Vai đăng ký không hợp lệ.');
   const vai = role as (typeof VAI_DANG_KY)[number];
@@ -320,8 +320,8 @@ export function decline(p: Principal, userId: number, reason: string) {
 
 /* ------------------------------------------------------------------ tạo và cấp vai */
 
-/** Vai không cần chi nhánh: Quản trị, Head tutor (TU-a) luôn toàn hệ thống; CX (PR-OV2a), BPXL (N57) bỏ trống chi nhánh = toàn hệ thống. */
-const VAI_TOAN_HE_THONG = ['system_admin', 'head_tutor', ...VAI_CN_TUY_CHON];
+/** Vai không cần chi nhánh: Quản trị luôn toàn hệ thống; CX (PR-OV2a), BPXL (N57) bỏ trống chi nhánh = toàn hệ thống. */
+const VAI_TOAN_HE_THONG = ['system_admin', ...VAI_CN_TUY_CHON];
 
 /**
  * OV-11b: kiểm danh sách vai gửi lên (createAccount / setRoles / approve) — mảng đối tượng `{ role, branches: string[] }`, sai dạng → 400
@@ -349,7 +349,7 @@ function grantRole(conn: any, userId: number, roleKey: string, branchCodes: stri
    * thống là vai duy nhất như vậy: gắn nó vào một chi nhánh thì nó không còn là toàn quyền.
    */
   /* PR-OV2a: CX không chọn chi nhánh = toàn hệ thống (mặc định của vai này); chọn chi nhánh thì theo chi nhánh như vai khác. */
-  if (roleKey === 'system_admin' || roleKey === 'head_tutor' || (VAI_CN_TUY_CHON.includes(roleKey) && !branchCodes.length)) {
+  if (roleKey === 'system_admin' || (VAI_CN_TUY_CHON.includes(roleKey) && !branchCodes.length)) {
     if (!conn.prepare("SELECT 1 FROM user_roles WHERE user_id=? AND role_id=? AND branch_id IS NULL AND status='active'")
       .get(userId, role.id)) {
       conn.prepare("INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) VALUES (?,?,NULL,'active',?)")

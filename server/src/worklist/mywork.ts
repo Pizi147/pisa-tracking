@@ -2687,7 +2687,7 @@ function ganKhung(items: WorkItem[], lopCua: (classId: number | null | undefined
 export function viecCuaNguoi(p: Principal, nguoi: number, branchId?: number | null) {
   const { xemViec, pv, x } = gvDangXem(p, nguoi);
   /* PR-OV2a: Admin chỉ thấy nhóm Chấm điểm của GV. SUA-LOI-CV: việc Chấm Speaking của GV chỉ tính lớp FT chi nhánh người xem quản lý. */
-  /* N141 + N287: TVV, Head tutor (không `work.view`) — đúng "Của tôi" của người đó (`GET /my-work`: chỉ nhóm việc TVV). */
+  /* N141: TVV (không `work.view`) — đúng "Của tôi" của người đó (`GET /my-work`: chỉ nhóm việc TVV). */
   const chiNhom = xemViec === 'cham-diem' ? new Set<WorkGroupKey>(['score']) : !can(x, PERMISSIONS.WORK_VIEW, { anyScope: true }) ? NHOM_VIEC_TVV : undefined;
   const w = myWork(x, { branchId, cnCheo: pv.branchIds, ...(chiNhom ? { chiNhom } : {}) }) as any;
   w.items ??= [];   // GV chưa phân công lớp nào: `myWork` trả không có `items` (trước đây 500)

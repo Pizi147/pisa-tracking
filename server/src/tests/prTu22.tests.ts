@@ -125,7 +125,7 @@ export async function runPrTu22Tests(t: any) {
         assert((await goi(GV.userId, `/my-work?branchId=${cnLop}`)).paDangChay?.some((r: any) => r.paId === ivId), '?branchId chi nhánh lớp → có PA');
         const ql = P.mbManager.userId, qt = P.admin.userId;
         const tvv = get(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active'
-          AND ur.user_id NOT IN (SELECT user_id FROM user_roles x JOIN roles y ON y.id = x.role_id WHERE y.key IN ('teacher', 'head_tutor')) LIMIT 1`)?.id;
+          AND ur.user_id NOT IN (SELECT user_id FROM user_roles x JOIN roles y ON y.id = x.role_id WHERE y.key = 'teacher') LIMIT 1`)?.id;
         for (const [ai, url] of [[ql, '/my-work'], [ql, '/my-work?nguoi=tat-ca'], [ql, `/my-work?nguoi=${GV.userId}`], [qt, '/my-work?nguoi=tat-ca'], ...(tvv ? [[tvv, '/my-work']] : [])] as [number, string][]) {
           const r = await goi(ai, url);
           assert(!('paDangChay' in r), `${ai} ${url}: có paDangChay`);

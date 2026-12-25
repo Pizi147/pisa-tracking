@@ -2,7 +2,6 @@
 export async function runPrSeedUxTests(t: { check: (n: string, fn: () => void) => void; assert: (c: unknown, m: string) => void; conn: any }) {
   const { check, assert, conn } = t;
   const { loadPrincipal, lopFtChoGvSpeaking } = await import('../permissions.ts');
-  const { bangTutor } = await import('../tutors/trang.ts');
   const { loTrinhChoKetQuaThi } = await import('../loTrinh/thiThat.ts');
   const { DEMO_DATE } = await import('../seed/data.ts');
   const { evaluateAttempt } = await import('../fasttrack/scoring.ts');
@@ -44,10 +43,9 @@ export async function runPrSeedUxTests(t: { check: (n: string, fn: () => void) =
     assert(loTrinhChoKetQuaThi(DEMO_DATE).some((x: any) => x.c.exam_date), 'chờ KQ có ngày thi');
     assert(one(`SELECT 1 FROM learning_cycles WHERE status = 'active' AND exam_month IS NOT NULL AND exam_date IS NULL`), 'HV chưa chốt ngày thi');
   });
-  check('SU-6 buổi tutor trong 4 tuần trước ngày demo, có tutor cần chú ý', () => {
-    const b = bangTutor(loadPrincipal(uid('Hoàng Thị Hà')), { tu: '2026-08-17', den: '2026-09-13' } as any) as any;
-    const dong = (b.dong ?? b.rows ?? b) as any[];
-    assert(Array.isArray(dong) && dong.filter((r) => (r.so?.buoi ?? r.buoi ?? 0) > 0).length >= 6, 'ít hơn 6 tutor có buổi');
+  check('SU-6 buổi tutor trong 4 tuần trước ngày demo: ít nhất 6 người dạy có buổi', () => {
+    const n = one(`SELECT COUNT(DISTINCT b.tutor_id) n FROM case_followup_buoi b JOIN case_followups f ON f.id = b.followup_id WHERE f.observed_on BETWEEN '2026-08-17' AND '2026-09-13'`).n;
+    assert(n >= 6, `ít hơn 6 tutor có buổi: ${n}`);
   });
   check('SU-7 MT cũ có "-" → Không dự thi (N38); vi phạm có / chưa báo PH; lớp thường đủ điểm', () => {
     assert(one(`SELECT 1 FROM assessment_scores WHERE no_show_cu = 1`), 'không có "-" MT cũ');

@@ -1,4 +1,4 @@
-/** HD-V2 (PR c) — chữ nội dung Hướng dẫn Tư vấn viên · CX · Head tutor (`shared/huongDan/tvv.ts`, `cx.ts`, `headTutor.ts`). Khoá = chữ Việt trên web; `<b>` giữ nguyên chỗ. */
+/** HD-V2 (PR c) — chữ nội dung Hướng dẫn Tư vấn viên · CX (`shared/huongDan/tvv.ts`, `cx.ts`). Khoá = chữ Việt trên web; `<b>` giữ nguyên chỗ. */
 export const EN_HD_V2C = {
   /* ---------------------------------------------------------------- TVV */
   'Mở <b>Công việc</b>: <b>Trao đổi với PH</b> · <b>Sau thi</b> · <b>Chốt ngày thi</b> · <b>Bổ sung hồ sơ</b>.': 'Open <b>Tasks</b>: <b>Parent call</b> · <b>After exam</b> · <b>Set exam date</b> · <b>Complete profile</b>.',
@@ -95,17 +95,7 @@ export const EN_HD_V2C = {
   'Một HV: điểm, Case, ý thức, lộ trình; sửa thông tin, Tạm dừng, ghi kết quả thi thật.': 'One student: scores, Cases, conduct, pathway; edit info, pause, record the real exam result.',
   '<b>Bước tiếp</b> do Head hoặc TVV chọn; hồ sơ ghi "Chờ Head / TVV chọn bước tiếp".': 'The <b>Next step</b> is chosen by the Head or the consultant; the profile says "Waiting for Head / consultant to choose the next step".',
   /* ---------------------------------------------------------------- Head tutor */
-  'Xem trang đầu': 'See the home page',
-  'Đăng nhập: trang đầu mở thẳng <b>Tutor</b> (không có mục Tổng quan).': 'Sign in: the home page opens <b>Tutor</b> directly (no Home item).',
-  'Dạy lớp: nhờ Quản trị cấp thêm vai <b>Giáo viên</b> — trang đầu thành Công việc như GV; Tutor vẫn ở menu.':
-    'To teach a class: ask the administrator to add the <b>Teacher</b> role — your home page becomes Tasks like a teacher; Tutor stays in the menu.',
   'Trang Tutor tạm ẩn, dữ liệu tutor vẫn giữ nguyên.': 'The Tutor page is hidden for now; tutor data is kept as is.',
-  'Sửa hồ sơ cá nhân': 'Edit my profile',
-  'Tài khoản › Hồ sơ cá nhân': 'Account › My profile',
-  'Bấm tên bạn › <b>Hồ sơ cá nhân</b>.': 'Press your name › <b>My profile</b>.',
-  'Ngôn ngữ: menu Tài khoản › <b>VI | EN</b>. Giao diện: <b>Theo máy · Sáng · Tối</b> ở cùng menu.': 'Language: Account menu › <b>VI | EN</b>. Theme: <b>System · Light · Dark</b> in the same menu.',
-  'Nhập điểm, xử lý Case': 'Enter scores, handle Cases',
-  'Trang đầu mở thẳng Tutor; có thêm vai GV thì trang đầu như GV.': 'Home opens Tutor directly; with the Teacher role too, home is the teacher home page.',
   /* Rà 11/11 G5-14: Hướng dẫn theo màn hiện tại */
   'Việc của tôi và bốn số của HV bạn phụ trách.': 'Your tasks and four numbers for your students.',
   'Bốn số của TVV': 'Four consultant figures',

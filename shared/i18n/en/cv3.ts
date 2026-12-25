@@ -16,7 +16,6 @@ export const EN_CV_3 = {
   'Bỏ chữ, sang HV khác': 'Discard, go to another student',
   'Bỏ chữ, sang kỹ năng khác': 'Discard, go to another skill',
   'Chọn Tiến triển': 'Choose progress',
-  'Nhận xét cần ít nhất {n} ký tự': 'Comment needs at least {n} characters',
   'PA này đã đổi — mở thân Case để ghi': 'This action changed — open the Case body to record',
   'Ghi nhanh': 'Quick entry',
   'Ghi cùng một Tiến triển và nhận xét cho {n} HV — sửa riêng sau ở thân Case.': 'Record the same progress and comment for {n} students — edit each later in the Case body.',

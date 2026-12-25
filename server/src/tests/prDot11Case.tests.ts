@@ -622,7 +622,6 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
   }));
 
   // ---------------------------------------------------------------- Việc 5 · Người dạy, Số buổi không bắt buộc (N339)
-  const trang: any = await import('../tutors/trang.ts');
   /** Case L của MT1 + PA `kind` không số buổi, đang chạy; `kq` ghi Kết quả bằng QL. */
   const paChay = (kind = 'tutor') => {
     dungHv(); cham(1, 1);
@@ -679,24 +678,6 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     const { id } = paChay('bo_tro');
     cases.updateResult(QL, id, kq()); assert(lanCuoi(id).so_buoi === null, 'trống');
     cases.suaKetQua(QL, lanCuoi(id).id, kq({ soBuoi: 3 })); assert(lanCuoi(id).so_buoi === 3, `gõ 3: ${lanCuoi(id).so_buoi}`);
-  }));
-
-  check('D11-30 · trang Tutor, panel, tên gõ tay, Excel: lần ghi trống số buổi không cộng Buổi, tỉ lệ vẫn đếm lần ghi', () => thu(() => {
-    const { id } = paChay();
-    const tid = one('SELECT id FROM tutors WHERE user_id IS NULL ORDER BY id').id as number;
-    const k = { tu: demoToday(), den: demoToday() }, th = demoToday().slice(0, 7);
-    const dongT = () => trang.bangTutor(QL, k).dong.find((x: any) => x.id === tid);
-    const oExcel = () => trang.xuatSoBuoi(QL, th, th).sheets[0].aoa;
-    const truoc = { b: dongT()?.buoi ?? 0, n: dongT()?.chuanBi[1] ?? 0, go: trang.bangTutor(QL, k).goTay.soBuoi, tong: oExcel().at(-1).at(-1) };
-    cases.updateResult(QL, id, kq({ buoi: [nd({ tutorId: tid, chuanBi: true }), nd({ tutor: 'Người Gõ Tay Mới' })] })); xoaNho();
-    const sau = dongT();
-    assert(sau.buoi === truoc.b && sau.lan > 0 && sau.chuanBi[1] === truoc.n + 1, `bảng: ${JSON.stringify([truoc, sau.buoi, sau.chuanBi])}`);
-    assert(trang.bangTutor(QL, k).goTay.soBuoi === truoc.go, 'dải tên gõ tay');
-    assert(trang.tenGoTay(QL).find((g: any) => g.ten === 'Người Gõ Tay Mới')?.soBuoi === 0, 'hộp Gộp');
-    const p = trang.panelTutor(QL, tid, k);
-    assert(p.so.buoi === truoc.b && p.buoi[0].soBuoi === null, `panel: ${JSON.stringify([p.so.buoi, p.buoi[0]])}`);
-    const x = oExcel();
-    assert(x.at(-1).at(-1) === truoc.tong && x.find((r: any) => String(r[0]).startsWith('Người Gõ Tay Mới')).at(-1) === '—', JSON.stringify(x.slice(-3)));
   }));
 
   check('D11-31 · Xác nhận PA không gửi Số buổi / Người dạy → số máy gán còn nguyên; gửi null thì xoá', () => thu(() => {

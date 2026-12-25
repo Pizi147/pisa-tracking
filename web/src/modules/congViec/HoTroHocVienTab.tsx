@@ -25,7 +25,6 @@ import { NutNhomViec } from '../worklist/NhomViec.tsx';
 import { HopChoDuyet } from '../duyet/HopChoDuyet.tsx';
 import { YeuCauCuaToi } from '../duyet/YeuCauCuaToi.tsx';
 import { LopCuaToi, dungLopCuaToi, type LopKetThuc, type TestSapToi } from './LopCuaToi.tsx';
-import { vaiTongQuan } from '../worklist/duongTongQuan.ts';
 import { BaoCaoPhSapMo, type SapToiGv } from './SapToi.tsx';
 import { PaDangChayKhoi, viecPdcTheoKhoa } from './PaDangChay.tsx';
 import { NutTask } from './NutTask.tsx';
@@ -222,7 +221,7 @@ export function HoTroHocVienTab() {
    * (`cn=` trên địa chỉ), mặc định Tất cả. QL / Admin / QT giữ ô Chi nhánh gửi máy chủ như cũ.
    */
   const laGvThuong = !laQuanLy && !laTvv;
-  const laGv = laGvThuong && !session?.nav?.trangDauTest && vaiTongQuan(session) !== 'ht';   // N287: Head tutor không dạy lớp
+  const laGv = laGvThuong && !session?.nav?.trangDauTest;
   const cnUrl = laGvThuong && params.get('cn') ? Number(params.get('cn')) : null;
   const qs = new URLSearchParams();
   if (branchId && !laGvThuong) qs.set('branchId', String(branchId));

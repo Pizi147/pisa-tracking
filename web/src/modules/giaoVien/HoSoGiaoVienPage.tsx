@@ -105,7 +105,7 @@ export function HoSoGiaoVienPage() {
   if (loading || !data) return <Skeleton rows={8} />;
   const { gv } = data;
   const nguoiXem = { userId: session?.user?.id ?? 0, laQuanLy: laVaiQuanLy(session?.roles) };
-  /* Chủ SP 10/11 (B' 11): vai không có Công việc (Head tutor) → không nút sang Công việc (trước: bấm bị đẩy về Tổng quan). */
+  /* Chủ SP 10/11 (B' 11): vai không có Công việc → không nút sang Công việc (trước: bấm bị đẩy về Tổng quan). */
   const coNutViec = (gv.laChinhMinh && !!session?.nav?.work) || !!session?.nav?.workOps || !!session?.nav?.workCx;   // N52: CX xem việc của GV như QL
   const tenGoi = gv.ten.split(' ').pop() ?? gv.ten;
   const lopCn = data.lop.filter((l) => l.laGvcn);
@@ -274,7 +274,7 @@ function BaThi({ cot, fail, pass, exceed, nguonCua, ten, motDong, gon }: {
 /**
  * DẢI CHUẨN ĐẦU HỒ SƠ (H1 / H4 / H7, lời 37 — cùng cột bảng Giáo viên Tổng quan): Việc · % đúng hạn · Chưa làm │ Chấm Test · % đúng hạn · Chưa làm.
  * Hộp % → panel sổ nghĩa vụ mở thẳng tab Đúng hạn (đúng hạn / làm muộn xem ở đó); Chưa làm → tab Chưa làm (đỏ khi > 0 — V22 chỉ màu). Cố định trên tab.
- * Chưa có số liệu trong kỳ (chưa phân công / Head tutor) → một câu, không sáu số 0 (H6).
+ * Chưa có số liệu trong kỳ (chưa phân công) → một câu, không sáu số 0 (H6).
  */
 function DaiDungHan({ id, cs, ky, phamVi }: { id: number; cs: ApiCs; ky: string; phamVi: string | null }) {
   const d = cs.data;

@@ -11,7 +11,6 @@ export const EN_UI_HO_SO_HV_2 = {
   'Tiến độ trên lớp là gì': 'What class progress is',
   'GV ghi tuỳ ý: nhận xét, có thể kèm điểm bài hoặc band · không vào MT, Overall, KPI · góp ý tuần cũ chỉ đọc.':
     'Teachers note it freely: a comment, optionally with a test score or band · not counted in MT, Overall or KPI · old weekly feedback is read-only.',
-  'Sửa / xoá': 'Edit / delete',
   'Góp ý tuần (chỉ đọc)': 'Weekly feedback (read-only)',
   'Góp ý tuần': 'Weekly feedback',
   'Lớn hơn 0, không quá {n}': 'Greater than 0, at most {n}',

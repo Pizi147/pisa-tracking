@@ -206,7 +206,7 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const demSos: readonly DongDem[] | null = data?.sos ? data.sos.rows : data?.sosDem ? data.sosDem.rows : null;
   /* Cột "Việc của tôi" + chip "Có việc quá hạn" (U04-5, chủ SP 03/11 khuya): CHỈ việc của người đang xem — cùng nguồn badge Công việc (`/my-work`). Chờ trang tải xong mới gọi. */
   const duongViec = useDuongViecCuaToi();   // DEM-VIEC: đúng đường badge (đã nạp — 0 request)
-  const coViec = !!duongViec;   // AU-GON B2-08: cùng cờ badge Công việc — CX / Head tutor không có Công việc thì không gọi `/my-work` (trước: 403 + chip "!")
+  const coViec = !!duongViec;   // AU-GON B2-08: cùng cờ badge Công việc — vai không có Công việc thì không gọi `/my-work` (trước: 403 + chip "!")
   const work = useApi<{ dong: WorkItem[] }>('chuyenDen' in doc || !data || !coViec ? null : duongViec, [duongViec]);
   /* TVV / CX: tập chip + dòng theo vai — CÙNG phạm vi trang: gửi đúng tham số phạm vi của `qs`, máy chủ chọn bằng cùng hàm (`theoTrang=1`), nên gọi SONG SONG
      với `/hoc-vien-lop` (TD-NGUOI; trước: chờ trang về). Không gửi `q` / `them`: gõ tìm không tải lại danh sách theo vai. */

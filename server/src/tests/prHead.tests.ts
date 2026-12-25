@@ -20,9 +20,9 @@ export async function runPrHeadTests(t: any) {
   const { check, assert, conn } = t;
   console.log('\nHEAD · vai manager hiện là "Head"');
 
-  check('HEAD-1 · ROLE_LABEL.manager = "Head"; Head tutor vẫn là vai riêng', () => {
+  check('HEAD-1 · ROLE_LABEL.manager = "Head"; Head tutor chỉ còn là nhãn vai đã bỏ (N472)', () => {
     assert(people.ROLE_LABEL.manager === 'Head', `ROLE_LABEL.manager = ${people.ROLE_LABEL.manager}`);
-    assert(people.ROLE_LABEL.head_tutor === 'Head tutor', `ROLE_LABEL.head_tutor = ${people.ROLE_LABEL.head_tutor}`);
+    assert(!('head_tutor' in people.ROLE_LABEL) && /^Head tutor/.test(people.RETIRED_ROLE_LABEL.head_tutor), 'Head tutor phải ở RETIRED_ROLE_LABEL');
   });
 
   check('HEAD-2 · quét web / shared / máy chủ: không còn chữ "Quản lý" / "QL" chỉ vai trong mã (không tính chú thích, tests, migrate)', () => {
