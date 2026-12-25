@@ -130,8 +130,8 @@ function TrangTheoLop({ vai }: { vai: VaiXemHocVien | null }) {
   const doc = docThamSoLoc(params.get('view'));
   /* Link cũ: `view=can-lam` / `qua-han` (Cần làm đã bỏ) → Tất cả + chip "Có việc quá hạn"; `cho-duyet` / `thieu_tt` → Tất cả. */
   const gocUrl = docGoc(params.get('view'), params.get('loc'));
-  /* PC-GV-C: góc Phân công GV — QL, Quản trị, CX (GV / TVV không thấy; máy chủ 403). */
-  const coGocPc = laVaiQuanLy(session?.roles) || !!session?.roles?.includes('cx');
+  /* PC-GV-C: góc Phân công GV — QL, Quản trị, CX, Admin (N461; GV / TVV không thấy; máy chủ 403). */
+  const coGocPc = laVaiQuanLy(session?.roles) || !!session?.roles?.some((r) => r === 'cx' || r === 'office_admin');
   const goc: Goc = gocUrl.goc === 'lich-thi' ? 'lich-thi' : gocUrl.goc === 'sos' && !admin ? 'sos' : gocUrl.goc === 'phan-cong' && coGocPc ? 'phan-cong' : 'tat-ca';
   const locQuaHan = vai !== 'cx' && (params.get('qh') === '1' || (gocUrl.goc === 'can-lam' && (gocUrl.loc === 'qua-han' || gocUrl.loc === null)));   // CX không có Công việc → không có lọc này
   const locThiThang = params.get('thi') === '1';

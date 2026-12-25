@@ -119,7 +119,7 @@ export const EN_R1_EN_LOI = {
   'Chỉ GVCN lớp mới của HV ghi được nhận xét này.': 'Only the core teacher of the student\'s new class can write this comment.',
   'Chỉ GVCN lớp nguồn hoặc Head sửa được nhận xét chung của bàn giao.': 'Only the old class\'s core teacher or a Head can edit the handover\'s overall comment.',
   'Chỉ GVCN lớp nguồn xác nhận bàn giao (Head xác nhận được khi lớp không có GVCN hoặc đã quá hạn).': 'Only the old class\'s core teacher confirms the handover (a Head confirms when there is no core teacher or it is overdue).',
-  'Chỉ Head hoặc GVCN của lớp mới xem được danh sách giáo viên để phân công.': 'Only a Head or the class\'s core teacher can see the teacher list for assignment.',
+  'Chỉ Head, Admin hoặc GVCN của lớp mới xem được danh sách giáo viên để phân công.': 'Only a Head, an Admin or the class\'s core teacher can see the teacher list for assignment.',
   'Chỉ Head mới cho học viên học lại được.': 'Only a Head can re-enrol a student.',
   'Chỉ Head mới đánh được Kỳ vọng.': 'Only a Head can mark Expected.',
   'Chỉ Head sửa Target.': 'Only a Head edits the Target.',
