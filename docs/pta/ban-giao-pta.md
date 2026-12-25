@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_0b3d71cb-697d-4d5e-8e5d-ca45986ca168` (nén 39 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list --state all --limit 10` trước.
 
-Số kế tiếp: luật **N490** · mockup **v75** (đang làm) · **Đợt 37** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N493** · mockup **v75** (đang làm) · **Đợt 39** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -25,14 +25,14 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
    - PTA sửa `khung.*` trước (một thanh 44 px, tên mới), rồi ba agent vẽ nhóm A, B, C, mỗi người chỉ ghi `y/*` của mình.
    - Rồi máy kiểm → critique ≥ 35 + unslop → ba vai soi (C23) → sửa → gửi MỘT tệp HTML bấm được bằng `SendUserFile`, kèm bảng ba vai.
 2. **Đợt 35** (`docs/superpowers/specs/2026-12-25-dot-35/ke-hoach.md`): kế hoạch XONG. Giao 35a, 35b, 35d; 35a vào main thì giao 35c; 35e chờ v75. Ba phiên cloud 35a (`task_c1f94fa2`), 35b (`task_cac988d5`), 35d (`task_dc3c63b4`) chủ SP mở 25/12 23:20. 35c (`task_24385322`) PTA tự mở 23:30, tự chờ tới khi `ban-giao-35a.md` có trên main, tối đa 6 giờ; nên rà và gộp 35a sớm. Chủ SP duyệt v75 thì đưa khoảng 3 lời giao cho cloud ở account khác, mỗi cái vừa phải, có thể là ba mảnh của cùng một mảng (N485 ③④). Phần còn lại của P6 đến P17 (`2026-12-25-gop-y-buoi-hop/ke-hoach.md`): viết kế hoạch khi chủ SP duyệt v75.
-3. **Đợt 34, PR #3515** (`claude/dot-34-nut-hoi`, lúc rà `cba274194`, không migrate): PTA rà CHƯA ĐẠT, danh sách sửa `docs/superpowers/specs/2026-12-25-dot-34/sua-sau-ra.md`. Phiên cloud `task_bc1a8ca5` đang sửa, chỉ báo về phiên cũ, nên tự theo: `git ls-remote --heads origin 'claude/dot-34*'`, `gh pr view 3515`. Xong thì rà phần sửa (A1 kỹ nhất: phép kiểm đỏ trước xanh sau), check EXIT 0 thì gộp bằng `gop-code.sh`, dọn worktree `.claude/worktrees/ra-dot-34`, báo chủ SP cất phiên cloud.
+3. **Đợt 34 XONG, vào main 26/12** (#3515, `f5849524a`), đã dọn worktree. Lỗi nhẹ sót lại: Đợt 38, agent của phiên planning làm ở `.claude/worktrees/dot-38`, nhánh `claude/dot-38-sot-34`.
 4. **Check chậm:** chủ SP nhờ phiên "Duplicate skills cleanup" (`local_474beb08-61b4-44ac-993c-3011cb947a20`) tìm cách làm `npm run check` của Tracking nhanh hơn. Phiên đó đang đo. Có đề xuất hay PR thì rà như PR thường; đừng làm trùng.
 
 ## Phiên con
 
 | Phiên | Id | Đang ở đâu |
 |---|---|---|
-| Đợt 34, sửa sau khi rà | cloud `task_bc1a8ca5` | đang chạy |
+| Đợt 34, sửa sau khi rà | cloud `task_bc1a8ca5` | xong, chủ SP cất được |
 | Đợt 34 lượt đầu, 33a–33e-2, 32b, 32e, 32f, Manual | cloud | xong, chủ SP cất được |
 | Duplicate skills cleanup | `local_474beb08-61b4-44ac-993c-3011cb947a20` | chủ SP mở, đang đo check |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | rảnh, chủ SP bảo giữ nguyên |

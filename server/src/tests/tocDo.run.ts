@@ -5,6 +5,7 @@
  * Việc 1: phép kiểm hạ tầng của `nguCanhRequest.ts` (Task 1 (a)–(f)) + mọi đường trong `DUONG_DO` trả đúng mã (g).
  * Việc 2 (Task 5): trần câu SQL + nhân dữ liệu — thêm sau khi Task 2–4 xong.
  */
+import './fetchNhanh.ts';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -3153,4 +3154,5 @@ console.log('='.repeat(60));
 
 closeDb();
 server.close();
+await (await import('./chayNhom.ts')).xaLog();
 process.exit(failures.length === 0 ? 0 : 1);
