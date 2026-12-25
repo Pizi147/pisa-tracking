@@ -1,7 +1,7 @@
 import { shortDate } from '../../../shared/domain/display.ts';   // N268 ⑤
 import express, { Router, type Request, type Response } from 'express';
 import multer from 'multer';
-import { db, docTruoc, isInitialised, motLanTinh, tx } from '../db.ts';
+import { db, docTruoc, docTruocSauCong, isInitialised, motLanTinh, tx } from '../db.ts';
 import { cauHinhDay, cauHinhDich, laBanChinh, moDuongDemo } from '../moiTruong.ts';
 import { dangKyDay, docDangKy, huyDay } from '../platform/dayTin.ts';
 import {
@@ -47,7 +47,7 @@ import { laLeadTvv } from '../worklist/viecTvv.ts';
 import * as lienPhongSvc from '../classes/lienPhongBan.ts';
 import * as sosAutoSvc from '../cases/sosAuto.ts';
 import * as doiPaSvc from '../cases/doiPa.ts';
-import { bangYThucLop, docBangYThucLop } from '../yThuc/board.ts';
+import { bangYThucLop, docBangYThucLop, lopYThucXemDuoc } from '../yThuc/board.ts';
 import { maybeSimulateReadError, maybeSimulateSaveFailure, pInt, qInt, qStr, wrap } from './helpers.ts';
 
 /**
@@ -879,7 +879,7 @@ api.get('/attempts', requireAuth, wrap((req) => {
 api.get('/attempts/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = moXemCaCn(principalOf(req)), id = pInt(req, 'id'), ct = motLanTinh(() => attemptSvc.attemptDetail(p, id));
-  docTruoc([ct, ...attemptSvc.docAttemptDetail(p, id)]);   // Đợt 28b (N437)
+  docTruocSauCong(() => attemptSvc.cuaLuot(p, id), () => [ct, ...attemptSvc.docAttemptDetail(p, id)]);   // Đợt 28b (N437)
   return ct();
 }));
 
@@ -1376,7 +1376,7 @@ api.get('/classes/:classId/cham', requireAuth, wrap((req) => {
   const p = principalOf(req), id = pInt(req, 'classId');
   const o = { periodId: qInt(req, 'periodId') ?? null, kind: qStr(req, 'kind') ?? null, tvv: tvv ? chamSvc.tvvLoc(p, tvv) : null };
   const bang = motLanTinh(() => chamSvc.chamSheet(p, id, o));
-  docTruoc([bang, ...chamSvc.docChamSheet(p, id, o)]);
+  docTruocSauCong(() => chamSvc.cuaCham(p, id, o), () => [bang, ...chamSvc.docChamSheet(p, id, o)]);
   return bang();
 }));
 
@@ -1385,7 +1385,7 @@ api.get('/classes/:classId/diem-theo-luot', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   regularSvc.quetCheckpoint(pInt(req, 'classId'));   // OV-6b2: lớp liên tục — Checkpoint kế tiếp cho em đã qua tuần thi
   const p = principalOf(req), id = pInt(req, 'classId'), ds = motLanTinh(() => diemTheoLuotSvc.danhSachLuot(p, id));
-  docTruoc([ds, ...diemTheoLuotSvc.docDanhSachLuot(p, id)]);
+  docTruocSauCong(() => diemTheoLuotSvc.cuaDsLuot(p, id), () => [ds, ...diemTheoLuotSvc.docDanhSachLuot(p, id)]);
   return ds();
 }));
 
@@ -1393,7 +1393,7 @@ api.get('/classes/:classId/diem-theo-luot', requireAuth, wrap((req) => {
 api.get('/classes/:classId/diem-theo-luot/:luot', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req), id = pInt(req, 'classId'), ma = String(req.params.luot), bang = motLanTinh(() => diemTheoLuotSvc.bangTheoLuot(p, id, ma));
-  docTruoc([bang, ...diemTheoLuotSvc.docBangTheoLuot(p, id, ma)]);
+  docTruocSauCong(() => diemTheoLuotSvc.cuaBangLuot(p, id, ma), () => [bang, ...diemTheoLuotSvc.docBangTheoLuot(p, id, ma)]);
   return bang();
 }));
 
@@ -1696,8 +1696,8 @@ api.get('/students/:id/y-thuc', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = moXemCaCn(principalOf(req));
   const sid = pInt(req, 'id'), o = { phamVi: qStr(req, 'pham-vi') === 'tat-ca' ? 'tat-ca' as const : 'chuoi' as const, loTrinh: qInt(req, 'lo-trinh') };
-  docTruoc([...xuLySvc.docYThucHocVien(p, sid, o), ...(o.loTrinh == null ? tuyenSvc.docTuyenEm(p, sid) : []),
-    ...(o.phamVi === 'tat-ca' && o.loTrinh == null ? [() => khoiPhucRacSvc.viPhamDaXoa(principalOf(req), sid, null)] : [])]);
+  docTruocSauCong(() => xuLySvc.cuaYThucHv(p, sid), () => [...xuLySvc.docYThucHocVien(p, sid, o), ...(o.loTrinh == null ? tuyenSvc.docTuyenEm(p, sid) : []),
+    ...(o.phamVi === 'tat-ca' && o.loTrinh == null ? [() => khoiPhucRacSvc.viPhamDaXoa(principalOf(req), sid, null)] : [])], [() => xuLySvc.hocVien(sid)]);
   const v = xuLySvc.yThucHocVien(p, sid, o);
   /* N406 ②: chỉ hồ sơ HV (`tat-ca`) có Lịch sử vi phạm. Quyền theo người đăng nhập như lúc bấm Khôi phục. */
   const daXoa = v.phamVi === 'tat-ca' ? khoiPhucRacSvc.viPhamDaXoa(principalOf(req), v.studentId, v.chiXem ? qInt(req, 'lo-trinh') : null) : [];
@@ -1709,7 +1709,7 @@ api.get('/classes/:id/y-thuc', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
   const id = pInt(req, 'id'), bang = motLanTinh(() => bangYThucLop(p, id));
-  docTruoc([bang, ...docBangYThucLop(p, id), ...tuyenSvc.docTuyenLo(p, () => tuyenSvc.khoaYThucLop(bang()))]);
+  docTruocSauCong(() => lopYThucXemDuoc(p, id), () => [bang, ...docBangYThucLop(p, id), ...tuyenSvc.docTuyenLo(p, () => tuyenSvc.khoaYThucLop(bang()))]);
   const b = bang();
   return { ...b, chuoiTuyen: tuyenSvc.chuoiYThucLop(p, b) };   // v31 a1: tóm tắt tuyến các dòng còn mở — cùng lời gọi
 }));
@@ -3147,7 +3147,7 @@ api.get('/giao-viec/:loai/:id', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = moXemCaCn(principalOf(req));
   const loai = giaoViecSvc.docLoai(req.params.loai);
-  docTruoc(giaoViecSvc.docGiaoViec(p, loai, pInt(req, 'id')));
+  giaoViecSvc.docTruocGiaoViec(p, loai, pInt(req, 'id'));
   const g = giaoViecSvc.xemGiaoViec(p, loai, pInt(req, 'id'));
   /* LPB-0 (N73): việc BPXL Nhận thông tin — bảng em / cặp GV + tuyến (Đổi GV: một tuyến). Chuyển lớp: tuyến lô qua khung việc chính (`khungChinh` — panel tải `/tuyen` một lần, không tính hai lần ở đây; lô cũ chưa có khung → tuyến lô gửi kèm) — PR-28 (RC01) bỏ chuỗi chấm từng em. */
   if (loai === 'nhan_tin') {
@@ -3627,7 +3627,7 @@ api.get('/students/:id/s-expert', requireAuth, wrap((req) => {
 api.get('/students/:id/bai-tren-lop', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = moXemCaCn(principalOf(req)), id = pInt(req, 'id');
-  docTruoc(baiLopSvc.docBaiTrenLop(p, id));
+  docTruocSauCong(() => baiLopSvc.cuaBaiTrenLop(p, id), () => baiLopSvc.docBaiTrenLop(p, id));
   return baiLopSvc.dsBaiTrenLop(p, id);
 }));
 api.post('/students/:id/bai-tren-lop', requireAuth, wrap((req) => {

@@ -14,7 +14,7 @@
  *    `nguon`: gvcn · tvv (mặc định theo vai — đổi GVCN / TVV thì chuyển theo) · gv_ghi · head (mặc định, không chuyển) · tay (người dùng / người giao).
  *  · Lịch sử: `viec_giao_lan` (người, theo dõi, phần Meeting) + `viec_han_lan` (hạn — bảng sẵn có). Xoá dòng việc → `donViec` (id được dùng lại).
  */
-import { DS_JSON, db, docKhiMo, docNho, docTruocGhi, tx } from '../db.ts';
+import { DS_JSON, db, docKhiMo, docNho, docTruocGhi, docTruocSauCong, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import type { LoaiNhanTin } from '../classes/lienPhongBan.ts';
 import { PERMISSIONS, TASK_PROGRESS_LABEL, laMeetingCx, laViecTvvBaoPh, loaiBaoPh, nguonBaoPh, type TaskProgress, duongHoSoHocVien, hanBaoPhHieuLuc, ngayNgan, hanPhanMeeting, hanPhoiHop, ngayTheoGioVN, nhanLoaiXuLy, nhomChuyenLopCua, anQuaHan30, quaHanBaoPh, tenViec, laChoXuLy, hanThucHienTuMoc, nhanDotNgan } from '../../../shared/domain/index.ts';
@@ -703,15 +703,17 @@ export function kinVeCon(p: Principal, loai: LoaiGiao, id: number, viec?: Viec):
 /** Tên việc cho người không đọc được nội dung: tên máy của Đã thực hiện · Trao đổi với PH · Meeting mang mức xử lý → chỉ loại việc · HV. */
 export const tenKin = (v: Viec): string => (v.studentId && !laKhung(v.loai) ? `${(v.tenMay ?? v.tieuDe).split(' · ')[0]} · ${v.tenEm}` : v.tieuDe);
 /** Người theo dõi / người giao / người phụ trách / người xem được hồ sơ em / Head-CX: đọc được khối giao việc. */
-function requireDoc(p: Principal, v: Viec): void {
-  if (v.phuTrach.includes(p.userId) || vaiQuanLy(p, v.branchId) || laNguoiGiao(p, v.row)) return;
-  if (laXepLich(v) && laLeadBpxl(p)) return;   // N118: lead BPXL đọc + làm Xếp lịch họp mọi BPXL (chỉ phần này — N57)
-  /* RA-2511 (N63 ⑤): BPXL không đọc việc người khác (tên vi phạm, ghi chú xử lý) — việc giao / theo dõi của chính mình vẫn qua dòng trên / dưới. */
+/** Các vế của `requireDoc` chỉ cần dòng việc (không cần người giữ). */
+const docNguon = (p: Principal, v: Viec): boolean => vaiQuanLy(p, v.branchId) || laNguoiGiao(p, v.row)
+  || (laXepLich(v) && laLeadBpxl(p))   // N118: lead BPXL đọc + làm Xếp lịch họp mọi BPXL (chỉ phần này — N57)
+  /* RA-2511 (N63 ⑤): BPXL không đọc việc người khác (tên vi phạm, ghi chú xử lý) — việc giao / theo dõi của chính mình vẫn qua các vế khác của `requireDoc`. */
   /* LPB-0: việc của lớp (Nhận thông tin) — lead BPXL / BPXL bất kỳ (xếp lịch mọi chi nhánh, N77) / người xem được lớp. */
-  /* LPB-1: việc khung — người xem được em / lớp (trừ vai BPXL — N57: không đọc bàn giao, hồ sơ); BPXL được giao / theo dõi vẫn qua dòng trên / dưới. */
-  if (laKhung(v.loai) ? can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, v.studentId != null ? { studentId: v.studentId } : { classId: v.row.class_id })
+  /* LPB-1: việc khung — người xem được em / lớp (trừ vai BPXL — N57: không đọc bàn giao, hồ sơ); BPXL được giao / theo dõi vẫn qua các vế khác. */
+  || (laKhung(v.loai) ? can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, v.studentId != null ? { studentId: v.studentId } : { classId: v.row.class_id })
     : v.studentId == null ? laLeadBpxl(p) || p.roleKeys.includes(VAI_BPXL) || can(p, PERMISSIONS.STUDENT_VIEW, { classId: v.row.class_id })
-    : can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: v.studentId })) return;
+    : can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: v.studentId }));
+function requireDoc(p: Principal, v: Viec): void {
+  if (v.phuTrach.includes(p.userId) || docNguon(p, v)) return;
   if (laNguoiTheoDoi(v.loai, v.id, p.userId, v.branchId) && !kinVeCon(p, v.loai, v.id, v)) return;
   if (lucHanPhoiHop(p, v)) return;   // YT-3 rà PTA (2), N83: GVCN cũ giữ việc con quá hạn — dòng hiện ⇒ mở + làm được
   if (lucXongCuaToi(p, v)) return;   // XM-2 N142: người phụ trách lúc xong xem việc đã xong (Đã hoàn thành)
@@ -1916,12 +1918,14 @@ export function docViecMo(p: Principal, loai: LoaiGiao, id: number): { studentId
 
 /** Cả lượt đọc một bộ nhớ: đường ghi trả khối về (ngoài GET) không đọc lại cùng câu quyền. */
 export function xemGiaoViec(p: Principal, loai: LoaiGiao, id: number): KhoiGiaoViec {
-  return trongBoNho(() => {
-    const v = docViec(loai, id);
-    if (loai === 'bao_ph') napTruocPhamVi([v.studentId]);   // Đợt 28b: quyền theo em một câu (chỉ GET)
-    requireDoc(p, v);
-    return dungKhoi(p, loai, id, v);
-  });
+  return trongBoNho(() => dungKhoi(p, loai, id, cuaGiaoViec(p, loai, id)));
+}
+/** Đọc việc + kiểm quyền đọc (`requireDoc`). */
+function cuaGiaoViec(p: Principal, loai: LoaiGiao, id: number): Viec {
+  const v = docViec(loai, id);
+  if (loai === 'bao_ph') napTruocPhamVi([v.studentId]);   // Đợt 28b: quyền theo em một câu (chỉ GET)
+  requireDoc(p, v);
+  return v;
 }
 
 /** Trường lịch sử chỉ mang người / ngày (không chữ tự do) — khối chỉ đọc không quyền nội dung vẫn giữ nguyên. */
@@ -1962,24 +1966,24 @@ const docLanGiao = (loai: LoaiGiao, id: number) => db().prepare(
 const docViecCon = (loai: LoaiGiao, id: number) => db().prepare(`SELECT t.id, t.title, t.due_date, t.progress, u.full_name FROM tasks t LEFT JOIN users u ON u.id = t.assignee_user_id
       WHERE t.cha_loai = ? AND t.cha_id = ? ORDER BY t.id`).all(loai, id) as any[];
 /**
- * Đợt 28b (`docTruoc`): câu đọc không chờ nhau của `xemGiaoViec` cho việc Trao đổi với PH. Quyền vẫn kiểm nguyên ở lần chạy thật.
- * `nhe`: việc mới có dòng gốc (chưa tính người giữ) — đủ cho các hàm chỉ đọc `row`, học viên, TVV, chi nhánh.
+ * Đợt 28b: gửi trước câu đọc không chờ nhau của `xemGiaoViec` cho việc Trao đổi với PH, sau khi người xem qua cổng (`docNguon` là các vế của `requireDoc` chỉ cần dòng việc:
+ * đúng thì khỏi chờ `docViec` tính người giữ). `nhe`: việc mới có dòng gốc (chưa tính người giữ) — đủ cho các hàm chỉ đọc `row`, học viên, TVV, chi nhánh.
  */
-export function docGiaoViec(p: Principal, loai: LoaiGiao, id: number): (() => unknown)[] {
-  if (loai !== 'bao_ph') return [];
+export function docTruocGiaoViec(p: Principal, loai: LoaiGiao, id: number): void {
+  if (loai !== 'bao_ph') return;
   const dong = () => { const r = dongViecBaoPh(id); if (!r) throw notFound('Không tìm thấy việc.'); return r; };
   const nhe = () => { const r = dong(); return { loai, id, row: r, studentId: r.student_id, tvv: r.tvv ?? null, branchId: r.em_branch ?? null, gvcn: null, macDinh: [], phuTrach: [], mo: r.trang_thai === 'mo' } as unknown as Viec; };
   const nheQ = () => { const v = nhe(); napTruocPhamVi([v.studentId]); return v; };
   const du = () => { const v = docViec(loai, id); napTruocPhamVi([v.studentId]); return v; };
   const lanXl = () => { const v = nheQ(), r = v.row; return !r.attempt_id && viPhamCuaViec(p, loai, v) ? { id: (r.measure_id ?? r.bao_lai_cua) as number | null, student_id: v.studentId!, status: r.xu_ly_status } : null; };
-  return [() => xemGiaoViec(p, loai, id), nheQ, () => gvcnCuaEm(dong().student_id, demoToday()), () => dong().tvv && vaiTvvConHieuLuc(),
-    () => docTheoDoiViec(loai, id, nhe().branchId), () => docMoTaViec(loai, id), () => docLanGiao(loai, id), () => docViecCon(loai, id), () => tepCuaNhieu(`gv_${loai}`, [id]),
+  docTruocSauCong(() => { if (!docNguon(p, nheQ())) cuaGiaoViec(p, loai, id); }, () => [() => xemGiaoViec(p, loai, id), () => gvcnCuaEm(dong().student_id, demoToday()), () => docTheoDoiViec(loai, id, nhe().branchId), () => docMoTaViec(loai, id), () => docLanGiao(loai, id), () => docViecCon(loai, id), () => tepCuaNhieu(`gv_${loai}`, [id]),
     () => macDinhCua(nhe()), () => khoangTamDung([dong().student_id]), () => coTheHoanThanh(p, du()),
     () => { const v = du(); if (conSua(v) && coTheDoiNguoi(p, v)) timGhiDao(db(), LOAI_GHI_DAO, BANG[loai], id); },
     ...docChaCuaLuot(() => dong().attempt_id, p, () => false), () => khungChinh(loai, nhe()),
     () => viPhamCuaViec(p, loai, nheQ()), () => { const v = nheQ(), ds = xemYThucHv(p, v.studentId!) ? viPhamGoc(loai, v) : []; docPhCuaViPham(p, ds.map((x) => x.id), { consultant_user_id: v.tvv, student_id: v.studentId! }); }, () => { const v = nheQ(), l = lanXl(); if (l?.id && v.row.vi_pham_them != null) viPhamXuLy(l.id); },
     ...docQuyenMoTaLan(p, () => { const l = lanXl(); return l?.id ? { ...l, id: l.id } : null; }),
-    () => { const r = dong(); if (r.trang_thai === 'mo' && r.han_chon && r.phoi_hop_id) deNghiBoCua([r.phoi_hop_id]); }];
+    () => { const r = dong(); if (r.trang_thai === 'mo' && r.han_chon && r.phoi_hop_id) deNghiBoCua([r.phoi_hop_id]); }],
+  [() => dong().tvv && vaiTvvConHieuLuc()]);
 }
 
 /** Phần Xếp lịch họp: người giữ là BPXL — khối không mang chữ GVCN / vi phạm / bậc của HV. */

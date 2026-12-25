@@ -321,7 +321,14 @@ const emConMo = (dong: readonly any[]): number[] => dong.filter((r) => r.trang_t
 /** Bảng lớp và lô Tuyến của nó hỏi quyền từng em: nạp phạm vi MỘT lần cho em có hàng, việc mở, câu hỏi hoặc SOS mở (em không có gì thì không đọc). */
 const napPhamViBang = (trang: Map<number, EmYThuc>, baoPh: readonly any[], tinhHinh: readonly any[], sosMo: readonly { hv: number }[]) =>
   napTruocPhamVi([...[...trang.values()].filter((x) => x.nhom).map((x) => x.studentId), ...emConMo(baoPh), ...emHoiQuyen(tinhHinh), ...sosMo.map((x) => x.hv)]);
-/** Đợt 28b (`docTruoc`): câu đọc của `bangYThucLop` không chờ nhau. */
+/** Lớp có thật + quyền xem lớp (404 / 403) — cũng là cổng `docTruocSauCong` của `GET /classes/:id/y-thuc`. */
+export function lopYThucXemDuoc(p: Principal, classId: number): any {
+  const cls = db().prepare('SELECT id, code, status FROM classes WHERE id = ?').get(classId) as any;
+  if (!cls) throw notFound('Không tìm thấy lớp');
+  requireViewClass(p, classId);
+  return cls;
+}
+/** Đợt 28b (`docTruocSauCong`): câu đọc của `bangYThucLop` không chờ nhau, khai sau khi qua `lopYThucXemDuoc`. */
 export function docBangYThucLop(p: Principal, classId: number, homNay = demoToday()): (() => unknown)[] {
   const ids = emCuaLop(classId), trang = () => trangThaiYThuc(ids, homNay);
   if (!ids.length) return [];
@@ -342,9 +349,7 @@ const tenTvvCacEm = (ids: readonly number[], gvcnId: number): any[] => {
   return ra;
 };
 export function bangYThucLop(p: Principal, classId: number, homNay = demoToday()): BangYThucLop {
-  const cls = db().prepare('SELECT id, code, status FROM classes WHERE id = ?').get(classId) as any;
-  if (!cls) throw notFound('Không tìm thấy lớp');
-  requireViewClass(p, classId);
+  const cls = lopYThucXemDuoc(p, classId);
   const ids = emCuaLop(classId);
   const trang = trangThaiYThuc(ids, homNay);
   const info = new Map<number, { ten: string; ma: string; tvv: string | null; tvvId: number | null }>();
