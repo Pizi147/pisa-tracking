@@ -26,7 +26,7 @@ import type { AttemptResult } from '../fasttrack/scoring.ts';
 import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop } from '../normal/regular.ts';
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
 import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireViewClass, requireViewStudent, xemYThucHv } from './access.ts';
-import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh, headGanTvv } from './baoPhTvv.ts';
+import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh, chiGanTvv } from './baoPhTvv.ts';
 import { CON_LAM, baoTheoDoi, conLam, docTheoDoiLo, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
 import { KHONG_TVV_SQL } from '../worklist/nguoiNhan.ts';
@@ -483,7 +483,7 @@ export type TvvMeeting = {
   viecId: number; trangThai: 'mo' | 'xong' | 'bo'; han: string; gio: string | null; hanMacDinh: string; hanChon: string | null; quaHan: boolean;
   /** TVV của em; null = em chưa có TVV (việc về Lead TVV, không có thì Head). */
   tvv: string | null;
-  /** Đợt 36c: Head đang giữ vì HV chưa có TVV (`headGanTvv`) → bảng mời "Gán TVV" thay "Ghi kết quả". */
+  /** Đợt 36c: Head đang giữ vì HV chưa có TVV (`chiGanTvv`) → bảng mời "Gán TVV" thay "Ghi kết quả". */
   ganTvv: boolean;
   lan: { ketQua: KetQuaBaoPh; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null } | null;
   soLan: number; coTheGhi: boolean; coTheSuaHan: boolean;
@@ -695,7 +695,7 @@ export function tvvCuaHanhDong(p: Principal, ids: readonly number[]): Map<number
     const gio = gioHan('bao_ph', v.id, han);
     out.set(v.phoi_hop_id, {
       viecId: v.id, trangThai: v.trang_thai, han, gio, hanMacDinh: v.han, hanChon: v.han_chon ?? null, quaHan: v.trang_thai === 'mo' && daQuaHan(han, gio, homNay, gioNay()),
-      tvv: v.tvv_ten ?? null, ganTvv: headGanTvv(v),
+      tvv: v.tvv_ten ?? null, ganTvv: chiGanTvv(p, v),
       lan: v.ket_qua ? { ketQua: v.ket_qua, nhan: NHAN_KET_QUA_BAO_PH[v.ket_qua as KetQuaBaoPh] ?? v.ket_qua, ngay: v.ngay, ghiChu: v.ghi_chu ?? null, nguoi: v.l_nguoi ?? null } : null,
       soLan: v.so_lan, coTheGhi: coTheGhi(p, goc), coTheSuaHan: v.trang_thai === 'mo' && coTheSuaHan(p, goc),
       toiThieu: laMeetingCx(v.ph_kind) ? buocTvvViec({ kind: v.ph_kind, pb_moc: v.ph_pb ?? null })?.toiThieu ?? GHI_CHU_MEETING_TOI_THIEU : 0,

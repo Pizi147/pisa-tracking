@@ -379,15 +379,15 @@ function FormXacNhan({ a, onDong, onLuu, onTaiLai }: { a: CoordAction; onDong: (
 const moGhi = (a: CoordAction) => (a.tvv?.ganTvv && a.tvv.trangThai === 'mo' ? 'gan' : 'ghi');
 /**
  * Ô gán TVV tại dòng: danh sách TVV đọc lúc mở (`GET /y-thuc/bao-ph/:id`). Gán xong ô còn đó với "✓ Đã lưu · Hoàn tác" tới khi Đóng.
- * Mở mà việc không còn chờ gán (người khác vừa gán) hoặc người xem không sửa được thông tin HV → form ghi kết quả như trước.
+ * Mở mà việc không còn chờ gán (người khác vừa gán) hoặc chi nhánh chưa có TVV nào → form ghi kết quả như trước.
  */
 function GanTaiDong({ a, studentId, onDong, onGhi }: { a: CoordAction; studentId: number; onDong: () => void; onGhi: () => void }) {
   const { data, error, reload } = useApi<{ ganTvv?: GanTvv | null }>(`/y-thuc/bao-ph/${a.tvv!.viecId}`, [a.tvv!.viecId]);
   const { gan, giuGan } = useGanTvv(data?.ganTvv);
-  const khongGan = !!data && !gan;
+  const khongGan = !!data && !gan?.headGiu;
   useEffect(() => { if (khongGan) onGhi(); }, [khongGan]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
-  if (!gan) return <Skeleton rows={1} />;
+  if (!gan?.headGiu) return <Skeleton rows={1} />;
   return (
     <div className="flex items-start gap-2 text-left">
       <div className="min-w-0 max-w-[24rem] flex-1"><OGanTvv tuMo studentId={studentId} ds={gan.ds} onDoi={giuGan} /></div>

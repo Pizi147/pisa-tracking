@@ -117,9 +117,18 @@ export async function runPrDot36cTests(t: YThucTestKit) {
   check('D36C-6 · GVCN chỉ xem, HV có TVV, việc đã xong → không ô gán', thu(() => {
     const e = em(), id = viPham(e.sid), co = em(TVV), idCo = viPham(co.sid);
     assert(xem(GVCN, id).ganTvv === null && !xem(GVCN, id).coTheGhi, 'GVCN có ô gán');
+    assert(xem(TVV, id).ganTvv?.headGiu === false && xem(TVV, id).coTheGhi, 'TVV cùng chi nhánh làm thay: phải vẫn ghi Kết quả như trước');
     assert(xem(HEAD, idCo).ganTvv === null, 'HV có TVV vẫn có ô gán');
     conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE id = ?`).run(id);
     assert(xem(HEAD, id).ganTvv === null, 'việc đã xong vẫn có ô gán');
+  }));
+
+  check('D36C-14 · chi nhánh chưa có TVV nào để gán → Head vẫn ghi được Kết quả ở panel (không kẹt việc)', thu(() => {
+    const e = em(), id = viPham(e.sid);
+    assert(xem(HEAD, id).ganTvv?.headGiu === true, 'có TVV để gán mà vẫn mời báo PH');
+    conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE branch_id = ? AND role_id = (SELECT id FROM roles WHERE key = 'consultant')`).run(MB);
+    const g = xem(HEAD, id).ganTvv;
+    assert(g?.ds.length === 0 && g.headGiu === false, JSON.stringify(g));
   }));
 
   check('D36C-7 · quyền không đổi: Head gọi thẳng đường ghi kết quả vẫn được; gán TVV chi nhánh khác vẫn 400', thu(() => {
@@ -157,14 +166,24 @@ export async function runPrDot36cTests(t: YThucTestKit) {
     const may = createApp().listen(0);
     try {
       const goc = `http://127.0.0.1:${(may.address() as any).port}/api`;
-      const cookie = (await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: HEAD }) })).headers.get('set-cookie')?.split(';')[0] ?? '';
-      const lo = async () => { const r = await fetch(`${goc}/y-thuc/bao-ph-lo?ids=${ids.join()}`, { headers: { cookie } }); return (await r.json()) as Record<string, any>; };
+      const vao = async (userId: number) => (await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId }) })).headers.get('set-cookie')?.split(';')[0] ?? '';
+      const cookie = await vao(HEAD);
+      let cau = 0;   // số câu SQL của lần đọc lô gần nhất (máy chủ thử chạy cùng tiến trình)
+      const lo = async (ck = cookie) => { xoaNho(); const c0 = soCauSql(); const r = await fetch(`${goc}/y-thuc/bao-ph-lo?ids=${ids.join()}`, { headers: { cookie: ck } }); const j = (await r.json()) as Record<string, any>; cau = soCauSql() - c0; return j; };
       const doc = (x: Record<string, any>) => ids.map((id) => `${x[id]?.coThe}/${x[id]?.ganTvv ?? '-'}`).join(' ');
+      await lo();   // lần đọc đầu của máy chủ vừa bật tốn thêm câu khởi động
       const a = doc(await lo());
       assert(a === 'true/- false/true true/-', a);
+      const cauKhong = cau;
+      const gv = doc(await lo(await vao(GVCN)));
+      assert(gv === 'false/- false/- false/-', `GVCN chỉ xem: ${gv}`);
+      const tv = doc(await lo(await vao(TVV)));
+      assert(tv === 'true/- true/- true/-', `TVV cùng chi nhánh làm thay: ${tv}`);
       const r = await fetch(`${goc}/students/${ds[1].sid}`, { method: 'PATCH', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ consultantUserId: TVV }) });
       const b = doc(await lo());
       assert(r.status === 200 && b === 'true/- true/- true/-', `${r.status} ${b}`);
+      console.log(`      (đo: GET /y-thuc/bao-ph-lo 3 HV — một HV không TVV ${cauKhong} câu · đủ TVV ${cau} câu)`);
+      assert(cauKhong - cau <= 1, `lô có HV không TVV: ${cauKhong} câu, đủ TVV ${cau} câu`);   // +1 có từ trước 36c (đường không TVV)
     } finally { may.close(); xoaNho(); }
   });
 

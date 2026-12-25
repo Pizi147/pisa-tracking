@@ -584,9 +584,16 @@ export const coTheGhi = (p: Principal, v: { consultant_user_id: number | null; s
  */
 export const headGanTvv = (r: { khong_tvv: number; phu_trach_id: number | null; nguoi_luat: number | null; em_branch: number | null; trang_thai: string }): boolean =>
   r.trang_thai === 'mo' && r.phu_trach_id == null && !!r.khong_tvv && !conVaiO(r.nguoi_luat, VAI_LEAD_TVV, r.em_branch);
+/** Người xem chỉ được mời gán: phía Head / Quản trị. TVV cùng chi nhánh làm thay (chủ SP 22/10) vẫn ghi Kết quả; GVCN chỉ xem như trước. */
+export const chiGanTvv = (p: Principal, r: Parameters<typeof headGanTvv>[0] & { student_id: number }): boolean => headGanTvv(r) && can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: r.student_id });
 /** Panel một việc: người xem gán được TVV tại chỗ (HV không có TVV còn vai, việc mở, chưa giao tay, sửa được thông tin HV). GVCN sửa được thông tin HV nhưng chỉ xem việc này → không ô gán. */
 const ganDuocTvv = (p: Principal, v: any): boolean => v.trang_thai === 'mo' && v.phu_trach_id == null && !!v.khong_tvv && coTheGhi(p, v)
   && (can(p, PERMISSIONS.STUDENT_EDIT, { studentId: v.student_id }) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId: v.student_id }));
+/** Chi nhánh chưa có TVV nào để gán → không khoá Head vào ô trống: vẫn ghi Kết quả như trước. */
+const ganTvvView = (p: Principal, v: any): ViecBaoPhView['ganTvv'] => {
+  const ds = dsTvv(v.student_id, v.em_branch);
+  return { ds, lyDo: khongTvvCua(v.consultant_user_id), headGiu: ds.length > 0 && chiGanTvv(p, v) };
+};
 /** HAN-BAO-PH (chủ SP 03/11, 17.1): sửa hạn = người ghi được + GVCN lớp em đang học / QL (`discipline.manage`). Tách quyền ghi — GVCN sửa hạn, không ghi kết quả. */
 export const coTheSuaHan = (p: Principal, v: { consultant_user_id: number | null; student_id: number; em_branch?: number | null; phoi_hop_id?: number | null; phu_trach_id?: number | null; giao_boi?: number | null }): boolean =>
   coTheGhi(p, v) || canManageDiscipline(p, v.student_id) || laNguoiGiao(p, v);   // GV-1: + người giao (AU-2111 P0-01: còn hoạt động + còn vai)
@@ -634,7 +641,7 @@ export type ViecBaoPhView = {
   lan: { ketQua: KetQuaBaoPh; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null; luc: string }[];
   lienHe: { ten: string | null; quanHe: string | null; sdt: string | null };
   coTheGhi: boolean;
-  /** Đợt 36c: HV không có TVV còn vai, người xem gán được → ô chọn TVV; `headGiu` (`headGanTvv`): panel không mời báo PH. */
+  /** Đợt 36c: HV không có TVV còn vai, người xem gán được → ô chọn TVV; `headGiu` (`chiGanTvv`, có TVV để gán): panel không mời báo PH. */
   ganTvv: { ds: ReturnType<typeof dsTvv>; lyDo: 'chua_co' | 'da_nghi'; headGiu: boolean } | null;
   /** Q-RL2c: việc NGƯỜI DÙNG đã bỏ, người xem có quyền bỏ, lần xử lý còn, chưa ai đổi tiếp → nút "Khôi phục". */
   khoiPhucDuoc: boolean;
@@ -871,7 +878,7 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     /* SĐT phụ huynh chỉ cho người làm việc (TVV / QL) — người chỉ xem trạng thái (GV) không cần. */
     lan, lienHe: ghi ? { ten: v.parent_name ?? null, quanHe: v.parent_relation ?? null, sdt: v.parent_phone ?? null } : { ten: null, quanHe: null, sdt: null },
     coTheGhi: xl === 'con' && ghi,   // RKC-3a: việc đã bỏ vẫn ghi được (ghi = mở lại theo kết quả)
-    ganTvv: ganDuocTvv(p, v) ? { ds: dsTvv(v.student_id, v.em_branch), lyDo: khongTvvCua(v.consultant_user_id), headGiu: headGanTvv(v) } : null,   // +1 câu chỉ khi HV không có TVV
+    ganTvv: ganDuocTvv(p, v) ? ganTvvView(p, v) : null,   // +1 câu chỉ khi HV không có TVV
     khoiPhucDuoc: v.trang_thai === 'bo' && xl === 'con' && ghi && khoiPhucTay(v.bo_ly_do) && daoDuocHoacCu(id),
     boiCanh: boiCanhCua(p, v, vp),
     /* Đợt 6b (PTA 22/12): việc con SOS (`talk_family`) — Mô tả việc chính đã có điểm, chỉ thêm dòng "Nhận xét GV" như Mô tả việc nhóm. */

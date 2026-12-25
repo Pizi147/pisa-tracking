@@ -2054,7 +2054,7 @@ api.get('/y-thuc/bao-ph-lo', requireAuth, wrap((req) => {
       /* PR-28 [XM-A7]: lô mở từ bước tuyến (GVCN chỉ xem) không có dòng việc từng HV — tên + mã HV đi cùng câu này. */ ten: r.ten, ma: r.ma, emId: r.student_id,
       chuoi: (r.luot != null ? chuoi[r.luot]?.chuoi : l?.chuoi) ?? null, moTa,
       trangThai: r.trang_thai, ketQua: r.kq ?? null, ketQuaCu: r.kq ? null : r.kq_cu ?? null, ngayBao: r.trang_thai === 'xong' ? r.ngay_bao ?? null : null,
-      /* Đợt 36c: HV chưa có TVV do Head giữ — không vào Kết quả chung, gán TVV ở panel của HV. */ coThe: ghi(r) && !baoPhSvc.headGanTvv(r), ...(baoPhSvc.headGanTvv(r) ? { ganTvv: true } : {}),
+      /* Đợt 36c: HV chưa có TVV do Head giữ — không vào Kết quả chung, gán TVV ở panel của HV. */ coThe: ghi(r) && !baoPhSvc.chiGanTvv(p, r), ...(baoPhSvc.chiGanTvv(p, r) ? { ganTvv: true } : {}),
       /* [XM-1] đầu lô đổi người / hạn cho mọi em chưa xong — giá trị đang thấy của TỪNG em (so-và-đổi). */ ptCu: r.phu_trach_id ?? null, hanChon: r.han_chon ?? null,
       ...(l ? { lopCu: l.lopCu, lopMoi: l.lopMoi, tuan: l.tuan, ngayVao: l.ngayVao, tvv: l.tvv } : {}),
       ...(r.trang_thai === 'mo' && nds.has(khoaR(r)) ? { noiDung: nds.get(khoaR(r)) } : {}),
