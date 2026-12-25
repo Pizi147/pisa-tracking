@@ -4,7 +4,7 @@ Nhánh `claude/dot-35c-han-moi`. Làm Việc 6, 7, 8 của `ke-hoach.md` (N479).
 
 ## Đã làm
 
-- **Chủ nhật tuần mở, tối thiểu 4 ngày** (không đủ thì Chủ nhật kế): Thêm PA, mọi bước GVCN của tuyến SOS, Trao đổi với PH (trừ vi phạm và nhắc nhở cũ).
+- **Chủ nhật tuần mở, tối thiểu 4 ngày** (không đủ thì ngày sinh + 4: mở thứ Năm thì hạn thứ Hai tuần sau, đúng bảng chủ SP đã chọn ở `cau-hoi-2.md` câu 1): Thêm PA, mọi bước GVCN của tuyến SOS, Trao đổi với PH (trừ vi phạm và nhắc nhở cũ).
 - **Kết quả họp SOS:** Chủ nhật tuần sau tuần mở. Xếp lịch họp giữ Chủ nhật tuần mở.
 - **Bàn giao:** Chủ nhật trước tuần vào, tối thiểu 3 ngày, mức tối thiểu thắng dù qua ngày vào lớp. Head duyệt chuyển lớp vẫn không cộng.
 - **Mốc ngày lên bản:** khoá `dot35_han_moi_da_chay` ở `demo_config`, migrate ghi một lần. Việc sinh trước mốc đi công thức cũ, từng việc một. Chưa có khoá (mã chạy trước migrate) thì mọi việc giữ hạn cũ.
