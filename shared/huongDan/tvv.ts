@@ -63,7 +63,7 @@ export const VIEC_TVV: ViecHd[] = [
     xong: 'Dấu tròn ghi <b>Hoàn thành</b>.',
     han: '{hang:cn_4}, tính từ lúc GVCN mở tuyến.',
     sai: 'Bấm lại dấu tròn để mở việc, sửa rồi bấm xong.',
-    khongDuoc: ['HV chưa có TVV: Lead TVV báo, không có thì Head.'],
+    khongDuoc: ['HV chưa có TVV: Lead TVV báo, không có thì Head gán TVV.'],
     sau: 'Kết quả hiện ở Phối hợp SOS, GV đọc được.',
     tuKhac: ['meeting', 'gđcn', 'cx', 'họp', 'sos 3', 'phối hợp sos', 'báo phụ huynh'],
   },
@@ -370,7 +370,7 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
   {
     id: 'em-chua-co-tvv', ten: 'HV chưa có TVV / đổi TVV',
     may: ['HV chưa có TVV: Lead TVV giữ việc của TVV, không có thì Head.', 'Đổi TVV: việc đang mở sang TVV mới, hạn giữ nguyên.'],
-    ban: 'Gán TVV ở hồ sơ HV, <b>⋯ › Sửa thông tin</b>.',
+    ban: 'Gán TVV ngay ở việc báo PH, hoặc ở hồ sơ HV, <b>⋯ › Sửa thông tin</b>.',
     tuKhac: ['chưa có tvv', 'đổi tvv', 'gán tvv'],
   },
   {
@@ -555,7 +555,7 @@ export const LUAT_TVV: MucHd[] = [
   { id: 'tvv-luat-bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['GVCN lưu Nâng 1 bậc → có việc ngay; cách khác → có việc khi Head duyệt / máy chốt. Hạn {han:bao_ph_vi_pham}, tính cả ngày lưu.',
     'Chưa gọi được: việc vẫn mở, giữ hạn. Đổi hạn: TVV, GVCN lớp HV, Head; không trần, không xin duyệt.', 'GVCN thu hồi lần xử lý: lần báo của bạn giữ trong lịch sử; có nhờ báo lại thì có việc mới.'] },
   { id: 'tvv-luat-phoi-hop', ten: 'Phối hợp SOS', buoc: ['Phối hợp SOS chỉ GVCN làm; Head theo dõi và sửa được. TVV chỉ xem; CX sửa được phần TVV.',
-    'Meeting CX/GĐCN: BPXL xếp lịch, GĐCN ghi kết quả (không có thì CX, rồi Head), TVV báo PH — không chờ nhau. HV chưa có TVV: Lead TVV báo, không có thì Head.'] },
+    'Meeting CX/GĐCN: BPXL xếp lịch, GĐCN ghi kết quả (không có thì CX, rồi Head), TVV báo PH — không chờ nhau. HV chưa có TVV: Lead TVV báo, không có thì Head gán TVV.'] },
   { id: 'tvv-luat-lo-trinh', ten: 'Đổi lộ trình đang học', buoc: ['TVV, GVCN, Head, CX đổi. MT đã có điểm giữ nguyên, MT chưa thi xếp lại theo lộ trình mới.', 'Có nhật ký ở <b>Lịch sử</b>.',
     /* N317 ⑥ */ 'Lộ trình đã kết thúc: chỉ sửa tên (bấm tên ở dòng <b>Lộ trình</b> đầu hồ sơ); lịch, kỳ vọng, SOS giữ nguyên.'] },
   { id: 'tvv-luat-hoc-thuat', ten: 'Học thuật', buoc: ['Điểm, Case, PA, Ý thức: GV và Head ghi; TVV xem.'] },

@@ -201,14 +201,14 @@ const COT_BAND_THUONG: CotLuoi[] = [C('entryListening', 'L'), C('entryReading', 
 const COT_BAND: CotLuoi[] = [C('baselineScore', 'Overall'), ...COT_BAND_THUONG];
 const COT_MUC_TIEU: CotLuoi[] = [{ key: 'target', nhan: 'Target', so: true }, { key: 'examDate', nhan: 'Dự kiến thi' }];
 const COT_DA_THI: CotLuoi = { key: 'daThiToiMt', nhan: 'Đã thi tới MT', so: true };
-/** N239: Số lượng MT HV mua — bán bắt buộc (trống vẫn lưu, HV vào "Thiếu thông tin"). */
+/** N239: Số lượng MT HV mua — lớp FT bán bắt buộc (trống vẫn lưu, HV vào "Thiếu thông tin"); lớp thường (Đợt 36a) không bắt buộc, giữ để lên FT lấy đúng số. */
 const COT_SO_MT: CotLuoi = { key: 'soMt', nhan: 'Số lượng MT', so: true };
 const COT_TUAN: CotLuoi = { key: 'startWeek', nhan: 'Tuần bắt đầu LT', batBuoc: true };
 /** YC-5.2 thứ tự cột — quyết định chủ sản phẩm 04/10 (thay K2-41): lớp thường cũng có Target + Dự kiến thi.
  *  FT: Họ tên · Ngày sinh · Email · OVR · L · R · W1 · W2 · W · S · Grammar · Target · Dự kiến thi · Đã thi tới MT (K2-33) · Số lượng MT (N239) · Tuần bắt đầu.
- *  Lớp thường (Pre FOU · FOU · BE · ELE): Họ tên · Ngày sinh · Email · L · R · W1 · W2 · W · S · Grammar · Target · Dự kiến thi · Tuần bắt đầu (N195). Cột Tình trạng do giao diện vẽ. */
+ *  Lớp thường (Pre FOU · FOU · BE · ELE): Họ tên · Ngày sinh · Email · L · R · W1 · W2 · W · S · Grammar · Target · Dự kiến thi · Số lượng MT (Đợt 36a) · Tuần bắt đầu (N195). Cột Tình trạng do giao diện vẽ. */
 export const cotLuoiNhap = (lopThuong: boolean): CotLuoi[] =>
-  lopThuong ? [...COT_DAU, ...COT_BAND_THUONG, ...COT_MUC_TIEU, COT_TUAN] : [...COT_DAU, ...COT_BAND, ...COT_MUC_TIEU, COT_DA_THI, COT_SO_MT, COT_TUAN];
+  lopThuong ? [...COT_DAU, ...COT_BAND_THUONG, ...COT_MUC_TIEU, COT_SO_MT, COT_TUAN] : [...COT_DAU, ...COT_BAND, ...COT_MUC_TIEU, COT_DA_THI, COT_SO_MT, COT_TUAN];
 const NHAN_KHAC: Record<string, string> = { classCode: 'Lớp', route: 'Lộ trình', routeTen: 'Tên lộ trình', consultant: 'Tư vấn viên', consultantUserId: 'TVV' };
 /** N329: ô / cột "Lộ trình" → mã lộ trình ("lt2" → LT2; "Khác", "khac" → KHAC); chữ lạ trả về chữ hoa để nơi gọi báo. */
 export const maLoTrinhNhap = (v: unknown): string => { const s = String(v ?? '').trim(); return chuanTieuDe(s) === 'khac' ? ROUTE_KHAC : s.toUpperCase(); };

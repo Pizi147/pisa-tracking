@@ -40,9 +40,9 @@ export async function runPrNhapTests(t: YThucTestKit) {
     assert(JSON.stringify(r.boQua) === JSON.stringify(['Ghi chú', 'Họ tên']), JSON.stringify(r.boQua));
   });
 
-  check('NHAP (1) · cotLuoiNhap: lớp thường 13 cột (L R W1 W2 W S Grammar — N195), FT 16 cột (… Dự kiến thi · Đã thi tới MT · Số lượng MT (N239) · Tuần bắt đầu)', () => {
+  check('NHAP (1) · cotLuoiNhap: lớp thường 14 cột (L R W1 W2 W S Grammar — N195; Số lượng MT — Đợt 36a), FT 16 cột (… Dự kiến thi · Đã thi tới MT · Số lượng MT (N239) · Tuần bắt đầu)', () => {
     const thuong = d.cotLuoiNhap(true).map((c) => c.key).join(',');
-    assert(thuong === 'fullName,dob,email,entryListening,entryReading,entryWriting1,entryWriting2,entryWriting,entrySpeaking,entryGrammar,target,examDate,startWeek', thuong);
+    assert(thuong === 'fullName,dob,email,entryListening,entryReading,entryWriting1,entryWriting2,entryWriting,entrySpeaking,entryGrammar,target,examDate,soMt,startWeek', thuong);
     const ft = d.cotLuoiNhap(false).map((c) => c.key);
     assert(ft.length === 16 && ft[12] === 'examDate' && ft[13] === 'daThiToiMt' && ft[14] === 'soMt' && ft[15] === 'startWeek', ft.join(','));
   });

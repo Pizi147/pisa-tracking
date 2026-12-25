@@ -78,7 +78,7 @@ export type IntakeRow = {
   examDate?: string;
   /** K2-33(1) · Đã thi tới MT (0–8, lớp FT): em cũ đã thi ngoài web tới MT mấy — web tạo sẵn các lượt đó (MT lịch sử) để nhập điểm bù. */
   daThiToiMt?: number | string | null;
-  /** N239 · Số lượng MT HV mua (1–20, lớp FT): máy xếp đủ số này. Trống vẫn lưu — HV vào nhóm "Thiếu thông tin" tới khi có người ghi. */
+  /** N239 · Số lượng MT HV mua (1–20): lớp FT máy xếp đủ số này, trống vẫn lưu — HV vào nhóm "Thiếu thông tin" tới khi có người ghi. Lớp thường (Đợt 36a): chỉ giữ số tới khi lên FT, trống = NULL. */
   soMt?: number | string | null;
   /** Thứ Hai của TUẦN BẮT ĐẦU HỌC. Có mặc định cho cả lô, ghi đè được từng dòng. */
   startWeek?: string;
@@ -401,15 +401,14 @@ export function previewIntake(
       }
     }
 
-    /* N239: Số lượng MT (bán bắt buộc) — lớp thường bỏ qua (có báo); FT trống = lưu, nhắc thiếu thông tin; lộ trình "Khác" không có lịch MT nên không hỏi (N329). */
+    /* N239: Số lượng MT — FT bán bắt buộc: trống = lưu, nhắc thiếu thông tin; lớp thường (Đợt 36a) không bắt buộc: trống không nhắc; lộ trình "Khác" không có lịch MT nên không hỏi (N329). */
     let soMt: number | null | undefined = r.soMt === undefined ? undefined : null;   // null = ô gửi mà trống (thiếu thông tin), undefined = không gửi khoá
-    if (ratio) { soMt = undefined; if (coDuLieu(r.soMt)) luuY('soMt', 'Bỏ qua — lớp thường không có MT'); }
-    else if (route === ROUTE_KHAC) soMt = undefined;
+    if (route === ROUTE_KHAC) soMt = undefined;
     else if (coDuLieu(r.soMt)) {
       const s = String(r.soMt).trim();
       if (/^\d{1,2}$/.test(s) && Number(s) >= 1 && Number(s) <= 20) soMt = Number(s);
       else { soMt = undefined; loi('soMt', 'Gõ số MT HV mua, 1–20'); }
-    } else if (r.soMt !== undefined) luuY('soMt', 'Chưa có — vẫn thêm được; HV vào nhóm Thiếu thông tin tới khi ghi số MT');   // không gửi khoá (seed, script) = mặc định, không lưu ý
+    } else if (r.soMt !== undefined && !ratio) luuY('soMt', 'Chưa có — vẫn thêm được; HV vào nhóm Thiếu thông tin tới khi ghi số MT');   // không gửi khoá (seed, script) = mặc định, không lưu ý
 
     /*
      * BÁO TRƯỚC MT CŨ (K2-19, T1 PR-MTa): cùng luật với `taoMtMacDinh` lúc ghi — MT(n) ở tuần học `tuanHocCuaMt`, là MT cũ khi tuần
@@ -732,8 +731,8 @@ export function commitIntake(
             examDate, examDate ? tuan.get(mondayOf(examDate))!.id : null,
             ovr, hasEntry ? 'entrance' : null, ...bands, grammar,
             tuan.get(startWeek(r))!.id, startWeek(r), 'active', now,
-            /* N239: lớp FT — số HV mua; ô để trống (web luôn gửi khoá) = 0 (thiếu thông tin); không gửi khoá (seed, script) = NULL (mặc định); lớp thường NULL. */
-            cls.is_fast_track && r.soMt !== undefined ? (r.soMt === null || r.soMt === '' ? 0 : Number(r.soMt)) : null,
+            /* N239: số HV mua. Ô để trống (web luôn gửi khoá): lớp FT = 0 (thiếu thông tin), lớp thường = NULL (Đợt 36a); không gửi khoá (seed, script) = NULL (mặc định). */
+            r.soMt === undefined ? null : r.soMt === null || r.soMt === '' ? (cls.is_fast_track ? 0 : null) : Number(r.soMt),
             r.routeTen ?? null];
         });
       chenNhieuDong(

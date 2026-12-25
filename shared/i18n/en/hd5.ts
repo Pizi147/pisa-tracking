@@ -58,7 +58,7 @@ export const EN_HD5 = {
   'Chuông, tab <b>Đang theo dõi</b>: tin khi việc xong, dừng, quá hạn.': 'Bell, <b>Tracking</b> tab: notices when the task is done, stopped or overdue.',
   'Lead TVV': 'Lead consultant',
   'Ô <b>Của tôi · Của TVV · Tất cả</b>: xem việc của TVV trong đội; một người: chọn ở ô cạnh đó.': 'The <b>Mine · Consultants\' · All</b> box: see your consultants\' tasks; one person: pick them in the box next to it.',
-  'HV chưa có TVV: Lead TVV báo, không có thì Head.': 'No consultant: the Lead consultant calls, else the Head.',
+  'HV chưa có TVV: Lead TVV báo, không có thì Head gán TVV.': 'No consultant: the Lead consultant calls; with no Lead consultant, the Head assigns one.',
   'Khi HV lên SOS: mở dòng <b>Xếp lịch họp</b>, hẹn xong thì bấm dấu tròn <b>Chưa hoàn thành</b>.': 'When a student reaches SOS: open the <b>Schedule meeting</b> row; once booked, click the <b>Not done</b> circle.',
   'Phối hợp SOS (trao đổi ngắn, meeting với HV)': 'SOS coordination (short talk, meeting with the student)',
   'Thêm việc, đánh dấu đã làm': 'Add tasks, mark as done',

@@ -191,8 +191,8 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
   const [tuan, setTuan] = useState(tuanCu);
   const thiCu: string = cycle?.examDate ?? cycle?.examMonth ?? '';
   const [thi, setThi] = useState(thiCu);
-  /* N239: Số lượng MT (lộ trình FT) — trống = mặc định lộ trình; 0 (nhập HV để trống) hiện trống, là ô "Thiếu". */
-  const coSoMt = !!cycle && !cycle.ratio && !!cycle.route && cycle.route !== ROUTE_KHAC;   // N329: "Khác" không có lịch MT
+  /* N239: Số lượng MT — FT: trống = mặc định lộ trình; 0 (nhập HV để trống) hiện trống, là ô "Thiếu". Lớp thường (Đợt 36a): giữ số tới khi lên FT. */
+  const coSoMt = !!cycle && (cycle.ratio || (!!cycle.route && cycle.route !== ROUTE_KHAC));   // N329: "Khác" không có lịch MT
   const soMtCu: string = cycle?.soMt ? String(cycle.soMt) : '';
   const [soMt, setSoMt] = useState(soMtCu);
   const doiSoMt = coSoMt && soMt.trim() !== soMtCu;
@@ -410,7 +410,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
 
   const daSua = fullName !== student.name || dob !== (student.dob ?? '') || email !== (student.email ?? '') || tvv?.kieu === 'tai_khoan' && tvv.id !== student.tvv?.id
     || (!tvv && !!student.tvv) || note !== (student.note ?? '') || tuan !== tuanCu || thi !== thiCu || target !== targetCu || kck !== kckCu || doiDauVao || doiGrammar
-    || lhDoi.length > 0 || doiMon || doiLt;
+    || lhDoi.length > 0 || doiMon || doiLt || doiSoMt;
 
   if (suaDx && dx) {
     return (
@@ -442,7 +442,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
   </>;
   /* N239: Số lượng MT — số MT HV mua, máy xếp đủ số này (trống = mặc định lộ trình). */
   const oSoMt = coSoMt && (
-          <Truong nhan={t('Số lượng MT')} tuyChon thieu={cycle.soMt === 0 && !soMt.trim()} loi={lf.loiCua(loi, 'so-mt')} luat={t('Trống = mặc định lộ trình. Tăng thì máy xếp thêm MT.')}>
+          <Truong nhan={t('Số lượng MT')} tuyChon thieu={cycle.soMt === 0 && !soMt.trim()} loi={lf.loiCua(loi, 'so-mt')} luat={cycle.ratio ? undefined : t('Trống = mặc định lộ trình. Tăng thì máy xếp thêm MT.')}>
             <input className="field max-w-[8rem] tabular-nums" type="number" inputMode="numeric" step={1} min={1} max={20} aria-label={t('Số lượng MT')}
               {...lf.o(loi, 'so-mt')} value={soMt} onChange={(e) => sua(setSoMt)(e.target.value)} />
           </Truong>
