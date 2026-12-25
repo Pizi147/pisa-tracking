@@ -284,6 +284,7 @@ export async function runPrLt2bTests(t: YThucTestKit) {
       VALUES (?, ?, ?, 'fast_track', 'cuoi-khoa', ?, ?, ?, 'cho', ?)`).run(sid, lop, classId('MB FT 101'), TODAY, P.mbManager.userId, TODAY, TODAY).lastInsertRowid;
     try { return fn(); } finally { conn.prepare('DELETE FROM lenh_chuyen_lop WHERE id = ?').run(id); }
   };
+  const classesMod34: any = await import('../classes/classes.ts');
   const caseCuaEm = (sid: number, cycleId: number) => conn.prepare('SELECT * FROM sos_cases WHERE student_id = ? AND cycle_id = ? ORDER BY id').all(sid, cycleId) as any[];
   const paCuaCase = (caseId: number) => conn.prepare(`SELECT * FROM case_interventions WHERE case_id = ? AND kind = 'bo_tro_mien_phi' ORDER BY id`).all(caseId) as any[];
 
@@ -402,6 +403,24 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assert(caseCuaEm(s, cycleMoi(s)).length === 2 && (conn.prepare('SELECT COUNT(*) n FROM mini_test WHERE student_id = ?').get(s) as any).n === 1, 'điểm nhập sau phải áp ở lộ trình mới');
     regularMod.saveRegularScore(P.admin, l.luot.get(s)!, S, { score: 35, total: 40, lyDo: 'Chấm lại bài Speaking' }, TODAY);   // sửa điểm: không sinh thêm
     assert(caseCuaEm(s, cycleMoi(s)).length === 2 && (conn.prepare('SELECT COUNT(*) n FROM case_interventions WHERE nhom_bo_tro = ?').get(`mt:${l.luot.get(s)}`) as any).n === 2, 'chạy lại không sinh trùng');
+  });
+
+  check('D34 · điểm Final về muộn, lớp mới chưa có GV: Case không ai phụ trách, xếp GV là có người ngay; lớp có GV thì có người từ lúc tạo', () => {
+    const caseSau = (be: number) => {
+      const l = taoLop('FOU', 1), s = l.sids[0];
+      ghiDiem(l.luot.get(s)!, { [L]: 20, [R]: 30, [W]: 20 });
+      chuyen(l.classId, [{ studentId: s, huong: 'len_lop', toClassId: be }]);
+      regularMod.saveRegularScore(P.admin, l.luot.get(s)!, S, { score: 34, total: 40 }, TODAY);
+      return () => caseCuaEm(s, cycleMoi(s)).map((c) => c.owner_user_id).join();
+    };
+    const gv = P.normalCoreTeacher.userId;
+    assert(caseSau(taoLopDich('BE'))() === `${gv},${gv}`, 'lớp có GVCN');
+    const trong = taoLopDich('BE');
+    conn.prepare('DELETE FROM teacher_assignments WHERE class_id = ?').run(trong);
+    const chu = caseSau(trong);
+    assert(chu() === ',', `lớp chưa có GV: ${chu()}`);
+    classesMod34.ghiPhanCong(P.mbManager, trong, [{ userId: gv, skill: null, isCore: true }], TODAY, { via: 'd34' });
+    assert(chu() === `${gv},${gv}`, `xếp GV: ${chu()}`);
   });
 
   // ------------------------------------------------------------------ Task 8 · % Cuối khoá + hướng ở lưới, Hành trình, Excel

@@ -226,7 +226,7 @@ export default function ClassOverviewPage() {
     if (v === 'lo-trinh-ca-lop' || v === 'chuyen-tiep') { if (thuong) doiThamSo({ tab: null, 'che-do': null, xem: 'cuoi-khoa' }, true); }   // push: ‹ về đúng hồ sơ lớp
     else setViec(v);
   };
-  const nhanTab = (k: TabHoSoLop) => (k === 'bao-cao-ph' && data.baoCaoPh ? data.baoCaoPh.tab : TAB_HO_SO_LOP_NHAN[k]);   // N234 A2: tên tab theo loại lớp
+  const nhanTab = (k: TabHoSoLop) => (k === 'bao-cao-ph' && data.baoCaoPh ? dich(data.baoCaoPh.tab) : TAB_HO_SO_LOP_NHAN[k]);   // N234 A2: tên tab theo loại lớp
   const xong = () => { invalidate('/classes'); invalidate('/hoc-vien-lop'); reload(); };
   if (params.get('xem') === 'cuoi-khoa' && thuong && !data.lienTuc) {
     return (

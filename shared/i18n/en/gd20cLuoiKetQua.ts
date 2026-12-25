@@ -27,7 +27,6 @@ export const EN_GD20C_LUOI_KET_QUA = {
   'Thiếu nhận xét': 'Comment missing',
   'Thiếu tiến triển': 'Progress missing',
   'Nhận xét quá dài': 'Comment too long',
-  'Sẵn lưu': 'Ready to save',
   'Mở đầy đủ': 'Open in full',
   'Đã ghi ở panel đầy đủ': 'Recorded in the full panel',
   'Mở đầy đủ để ghi kết quả PA này': 'Open in full to record this plan',
@@ -42,13 +41,6 @@ export const EN_GD20C_LUOI_KET_QUA = {
   'nháp lưu {gio}': 'draft saved {gio}',
   'PA đang chạy: ghi mỗi kỳ <b>2 tuần</b>, hạn <b>Thứ Ba</b> sau kỳ. Bấm dòng <b>Ghi kết quả PA</b> — nhiều HV cùng lớp, cùng kỳ mở <b>một lưới</b>.':
     'Running plan: record every <b>2-week</b> period, due the <b>Tuesday</b> after. Click the <b>Record plan results</b> row — several students of one class and period open <b>one grid</b>.',
-  'Ghi nhiều HV một lưới': 'Record several students in one grid',
-  'Mỗi dòng một PA: chọn <b>Tiến triển</b>, gõ <b>Nhận xét</b> (≥ 8 ký tự) — dòng đủ hiện <b>Sẵn lưu</b>.':
-    'One row per plan: pick <b>Progress</b>, type a <b>Comment</b> (≥ 8 characters) — a complete row shows <b>Ready to save</b>.',
-  'Bấm <b>Lưu n dòng</b> (đủ hết: <b>Lưu · việc tiếp ›</b>): các dòng lưu <b>Giữ nguyên</b>; dòng lỗi báo tại dòng, chữ giữ, <b>Thử lại</b>.':
-    'Click <b>Save n rows</b> (all complete: <b>Save · next task ›</b>): rows save as <b>Keep</b>; a failed row says so in place, text kept, <b>Retry</b>.',
-  'Đổi quyết định, Kết quả cuối, PA theo buổi: <b>Mở đầy đủ</b>, xong bấm <b>‹ Lưới</b>.':
-    'To change the decision, final result or session-based plan: <b>Open in full</b>, then <b>‹ Grid</b>.',
   '{n} PA ngoài quyền xem': '{n} plans outside your view',
   'Chưa có dòng đủ: chọn Tiến triển và Nhận xét ≥ {n} ký tự': 'No complete row yet: pick Progress and a Comment ≥ {n} characters',
   'Các dòng còn lại cần Mở đầy đủ': 'Remaining rows need Open in full',
