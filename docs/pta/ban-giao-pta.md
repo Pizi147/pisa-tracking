@@ -24,7 +24,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 1. **Khung v75** (việc chính, quy trình F24: bước 1 đến 3 xong, đang ở bước 4). Đọc `docs/superpowers/specs/2026-12-25-gop-y-buoi-hop/khung-v75.md` (bố cục từng màn, dữ liệu chung, chia ba người vẽ, chỗ phải sửa ở khuôn) và `luat-moi.md` (luật, thắng khi trái). Đã cất sẵn ở `thiet-ke/v75/`: 123 màn chụp từ web (`nen/`, tên giả). PTA đã sửa khuôn (một thanh 44 px, tên mới); ba agent đang vẽ `y/a-*`, `y/b-*`, `y/c-*`. Tệp chưa commit, nằm ở thư mục chính.
    - PTA sửa `khung.*` trước (một thanh 44 px, tên mới), rồi ba agent vẽ nhóm A, B, C, mỗi người chỉ ghi `y/*` của mình.
    - Rồi máy kiểm → critique ≥ 35 + unslop → ba vai soi (C23) → sửa → gửi MỘT tệp HTML bấm được bằng `SendUserFile`, kèm bảng ba vai.
-2. **Đợt 35, 36, 37** (`docs/superpowers/specs/2026-12-25-dot-35/`, `2026-12-25-dot-36/`, `2026-12-26-dot-37/`, mỗi thư mục có `ke-hoach.md`, mục "PTA làm khi nhận PR"). Vào main 26/12: 35b #3527, 37b #3533, 37c #3531, 37d #3535. 35a #3529, 35d #3526, 36b #3532, Đợt 38 #3538 cũng đã vào main (check 9.608 phép, EXIT 0). **35b và 35d phải lên web cùng lần** (hướng dẫn Cuối khoá nói theo ô tích của 35d). 35c: phiên cloud `session_01RTBZa2o5aowrugGbYa92Vz`, đang làm từ khi 35a vào main. 36c mở khi 35c vào main; 36a khi cả 35a và 35c vào main. 37a #3536 đã vào main, Đợt 37 XONG. 35e nay là phiếu 41a.
+2. **Đợt 35, 36, 37** (`docs/superpowers/specs/2026-12-25-dot-35/`, `2026-12-25-dot-36/`, `2026-12-26-dot-37/`, mỗi thư mục có `ke-hoach.md`, mục "PTA làm khi nhận PR"). Vào main 26/12: 35b #3527, 37b #3533, 37c #3531, 37d #3535. 35a #3529, 35d #3526, 36b #3532, Đợt 38 #3538 cũng đã vào main (check 9.608 phép, EXIT 0). **35b và 35d phải lên web cùng lần** (hướng dẫn Cuối khoá nói theo ô tích của 35d). 35c #3540, Đợt 45 #3542, 36a #3544 (`517c3e2fe`), 36c #3545 (`3e369b5f3`) vào main 26/12, check chung 9.723 phép: Đợt 35 và 36 XONG. **Đợt 46** (`2026-12-26-dot-46/ke-hoach.md`): agent ở máy. 37a #3536 đã vào main, Đợt 37 XONG. 35e nay là phiếu 41a.
 3. **Sau khi chủ SP duyệt v75:** `docs/superpowers/specs/2026-12-26-sau-v75/ke-hoach.md` (15 phiếu, Đợt 39 đến 44) và `ban-do-code.md`. CHƯA GIAO.
 4. **Check nhanh hơn: XONG** (#3530). Cả máy vẫn 1 lượt mỗi lúc; máy bận thì đặt `PISA_LUONG=2` hoặc 3. Worktree phải có `node_modules`, thiếu thì phép DEPLOY-3b đỏ.
 
@@ -65,7 +65,7 @@ PTA không cất được phiên cloud: gộp xong thì báo chủ SP cất. App
 
 ## Web đang dùng
 
-Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đó, chưa deploy, đều không migrate: #3463, #3466, #3468, #3472, #3476, #3479, #3481, #3482, #3489, #3491, #3497, #3505, #3507, #3508, #3509. CÓ migrate: #3496 (32b, bảng `bao_cao_ph_nguoi`), #3510 (33b), #3511 (33a). Đêm 26/12 thêm: #3515 (CÓ migrate), #3529 (CÓ migrate, 35a) · không migrate: #3526, #3527, #3530, #3531, #3532, #3533, #3535, #3536, #3538. Không nhắc chủ SP deploy; chủ SP bảo thì đọc bộ nhớ `deploy`. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
+Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đó, chưa deploy, đều không migrate: #3463, #3466, #3468, #3472, #3476, #3479, #3481, #3482, #3489, #3491, #3497, #3505, #3507, #3508, #3509. CÓ migrate: #3496 (32b, bảng `bao_cao_ph_nguoi`), #3510 (33b), #3511 (33a). Đêm 26/12 thêm: #3515 (CÓ migrate), #3529 (CÓ migrate, 35a) · không migrate: #3526, #3527, #3530, #3531, #3532, #3533, #3535, #3536, #3538, #3540, #3542, #3544, #3545. Không nhắc chủ SP deploy; chủ SP bảo thì đọc bộ nhớ `deploy`. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
 
 ## Mẹo
 
