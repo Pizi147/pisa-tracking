@@ -335,7 +335,7 @@ export function LuoiPhanCong({ oList, chon, onChon, nguoi, loi, oId, nhanTrong, 
               value={chonNguoi(chon[o.khoa], nguoi, (t) => phuGv(t, nhanDayDuoc(chuongTrinh, o, t.skills ?? [])))}
               onChange={(v) => onChon(o.khoa, v?.kieu === 'tai_khoan' ? v.id : '')} />
             {l && <span className="col-start-2 -mt-0.5 text-xs text-late">{dich(l)}</span>}
-            {duoi && <div className="col-start-2 empty:hidden">{duoi(o.khoa)}</div>}
+            {duoi && <div className="col-start-2 empty:hidden [&>span]:mx-0">{duoi(o.khoa)}</div>}
           </div>
         );
       })}

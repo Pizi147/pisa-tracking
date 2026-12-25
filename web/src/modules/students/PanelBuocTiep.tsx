@@ -328,7 +328,7 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
           {moChon && chon === 'dung' && <div className="mt-3"><KhoiDung v={dung} onChange={setDung} loTrinh={tenRoute(bt)} disabled={tt === 'dang'} /></div>}
           {moChon && chon === 'hoc_tiep' && <div className="mt-3"><KhoiHocTiep bt={bt} v={hocTiep} onChange={setHocTiep} loTrinh={bt.route ?? null} bamLuu={bamHt} disabled={tt === 'dang'} /></div>}
           {!moChon && bt.chon && bt.coTheChon && (bt.chon === 'tam_dung' || bt.hen || hienHoanTac) && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-2 [&>.btn-ghost:first-child]:-ml-[calc(0.85rem+1px)]">
               {bt.chon === 'tam_dung' && <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => setChon('lo_trinh_moi')}>{t('Quay lại học')}</button>}
               {(bt.hen || hienHoanTac) && <NutChu onClick={boChonBam} disabled={tt === 'dang'}>{bt.hen ? t('Huỷ hẹn') : t('Hoàn tác')}</NutChu>}
             </div>
