@@ -1,4 +1,4 @@
-import { deadlineView, mucHan, ngayNgan, ngayTheoGioVN, type DeadlineKind } from '@shared/domain/index.ts';
+import { deadlineView, mucHan, ngayNgan, ngayTheoGioVN, type DeadlineKind, type PaKy } from '@shared/domain/index.ts';
 import { DauHan, LOP_MUC_HAN } from './Nhan.tsx';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 import { kemGio } from '@shared/domain/hienThiNgay.ts';
@@ -19,10 +19,10 @@ import { kemGio } from '@shared/domain/hienThiNgay.ts';
  *
  * Toàn bộ câu chữ nằm ở `deadlineView` (`shared/domain/display.ts`), mức ở `mucHan` — kiểm được bằng bộ kiểm thử máy chủ. Component này chỉ vẽ.
  */
-export function Han({ loai, han, gio, hanGoc, hen, tienTo, ghiChu, coViec, soNgay, mo, trongBang }: {
+export function Han({ loai, han, gio, ky, hanGoc, hen, tienTo, ghiChu, coViec, soNgay, mo, trongBang }: {
   loai: DeadlineKind;
   /** Hạn đang hiệu lực, dạng `2026-09-23`. `null` = chưa đặt. */
-  han: string | null; /** N326: giờ của hạn. */ gio?: string | null;
+  han: string | null; /** N326: giờ của hạn. */ gio?: string | null; /** N469: kỳ của PA 4 tuần (chữ kỳ). */ ky?: PaKy | null;
   /** Hạn GỐC nếu `han` là hạn đã dời có quyền — quá hạn luôn đếm từ đây. */
   hanGoc?: string | null;
   /** Hẹn xử lý mới, hiện CẠNH hạn, không thay hạn. */
@@ -42,7 +42,7 @@ export function Han({ loai, han, gio, hanGoc, hen, tienTo, ghiChu, coViec, soNga
   trongBang?: boolean;
 }) {
   const { homNay, gioNay } = useNgayNghiepVu();
-  const v = deadlineView({ kind: loai, due: han, originalDue: hanGoc, reschedule: hen, today: homNay });
+  const v = deadlineView({ kind: loai, due: han, originalDue: hanGoc, reschedule: hen, today: homNay, ky });
   const goc = hanGoc && ngayTheoGioVN(hanGoc) ? hanGoc : han;
   const muc = loai === 'du-kien-ket-thuc' || !goc ? 'xa' : mucHan(goc, homNay, goc === han ? gio : null, gioNay);
   const title = v.text + (v.title ? ` · ${v.title}` : '');

@@ -26,7 +26,7 @@ export function themHanDot10(conn: any, cu: unknown, taoLuc: string, apDung: str
   if (doi.length) conn.prepare('INSERT INTO cau_hinh_phien_ban (id, loai, du_lieu, thay_doi, khoi_phuc_tu, nguoi_id, tao_luc) VALUES (?,?,?,?,?,?,?)')
     .run(id, 'han_mac_dinh', JSON.stringify(moi), JSON.stringify(doi), null, null, taoLuc);
   for (const khoa of [KHOA_PR_DOT10, KHOA_TU_DUYET]) conn.prepare('INSERT OR IGNORE INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(khoa, apDung, nowIso());
-  return { id, doi };
+  return { id, doi, moi };
 }
 
 export function migratePrDot10Han(conn: any, applied: string[]): void {

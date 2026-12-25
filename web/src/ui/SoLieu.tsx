@@ -1,7 +1,7 @@
 import { Fragment, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { OTuanDay, type KnHop } from './TuanDayGv.tsx';
 import { Link } from 'react-router-dom';
-import { INTERVENTION_KIND_LABEL, METRIC_UNIT_LABEL, caseTiep, chuDiem, ngay, dauDiem, mucDiem, deadlineView, duongHoSoHocVien, maView, metricById, nhanDocDiem, tenMonNgan, thamSoCt, tuanLich, BUOC_CASE, NHAN_BUOC_CASE, buocCuaDong, type BuocCase, type ChiSo, type ChuongTrinh, type DeadlineKind, type DiemHv, type NhomCaseChuaChot } from '@shared/domain/index.ts';
+import { INTERVENTION_KIND_LABEL, METRIC_UNIT_LABEL, caseTiep, chuDiem, ngay, dauDiem, mucDiem, deadlineView, duongHoSoHocVien, maView, metricById, nhanDocDiem, tenMonNgan, thamSoCt, tuanLich, BUOC_CASE, NHAN_BUOC_CASE, buocCuaDong, type BuocCase, type ChiSo, type ChuongTrinh, type DeadlineKind, type PaKy, type DiemHv, type NhomCaseChuaChot } from '@shared/domain/index.ts';
 import { useApi } from '../lib/useApi.ts';
 import { XemCha, useThamSoUrl, useXem } from '../lib/quayLai.ts';
 import { api, invalidate, type ApiError } from '../lib/api.ts';
@@ -43,7 +43,7 @@ export type PhamViSoLieu = { branchId?: number | null; chuongTrinh?: ChuongTrinh
 export type ViecDongSoLieu = {
   chu: string;
   loai: 'xac-nhan' | 'ghi-nhan-xet' | 'xac-nhan-pa' | 'ghi-ket-qua' | 'them-pa' | 'hoan-thanh' | 'nhap-diem' | 'van-hanh';
-  loaiHan: DeadlineKind | null; han: string | null; lam: boolean;
+  loaiHan: DeadlineKind | null; han: string | null; lam: boolean; ky?: PaKy;
   caseId?: number; paId?: number;
   pa?: { kind: string; description: string | null; performer: string | null; performerUserId: number | null; soBuoi: number | null; mocChu: string | null };
   classId?: number; luot?: string; kn?: string; studentId?: number;
@@ -154,8 +154,8 @@ function CachTinh({ cs }: { cs: ChiSo }) {
 }
 
 /** Hạn trong câu tình trạng của dòng: chỉ ngày tô màu (`ChipHan`). */
-function HanDong({ han, loai }: { han: string; loai?: DeadlineKind | null }) {
-  return <ChipHan loai={loai ?? 'viec-van-hanh'} han={han} />;
+function HanDong({ han, loai, ky }: { han: string; loai?: DeadlineKind | null; ky?: PaKy }) {
+  return <ChipHan loai={loai ?? 'viec-van-hanh'} han={han} ky={ky} />;
 }
 
 /**
@@ -459,7 +459,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
       : <span className="text-faint">—</span>;
     if (k === 'gv') return <span className="text-[13px]">{r.nguoiId != null && r.nguoiId === toi ? <b className="font-semibold">{t('Bạn')}</b> : r.nguoi ?? t('Chưa có người phụ trách')}</span>;
     const han = hanCua(r);
-    return !r.xong && han ? <HanDong han={han} loai={v?.loaiHan ?? r.viec?.loaiHan} /> : null;
+    return !r.xong && han ? <HanDong han={han} loai={v?.loaiHan ?? r.viec?.loaiHan} ky={v?.ky ?? r.viec?.ky} /> : null;
   };
 
   /* Khối làm tại chỗ của dòng đang mở (Xác nhận PA bấm thẳng · việc khác mở panel làm việc) — dùng chung cho dòng HV và dòng cũ. */
@@ -512,14 +512,14 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
     /* Đoạn của `sub` đã hiện chỗ khác (tên, lớp, lượt · tuần của dòng điểm, chữ xu hướng của chip) không lặp ở hàng 3. */
     const daCo = new Set([ten, lop, ngCanh, r.title, r.diemHv?.luot, tuan,
       ...(r.xuHuong ? [t('Tăng'), t('Giữ nguyên'), t('Giảm'), t('Cải thiện'), t('Chưa cải thiện')] : [])]);
-    const chipHan = !r.xong && v?.loaiHan && v.han ? <ChipHan loai={v.loaiHan} han={v.han} /> : null;
+    const chipHan = !r.xong && v?.loaiHan && v.han ? <ChipHan loai={v.loaiHan} han={v.han} ky={v.ky} /> : null;
     const han = !chipHan && !r.xong ? hanCua(r) : null;
     const xh = r.xuHuong ? chuXuHuong(r.xuHuong) : null;
     const phu: ReactNode[] = [
       ngCanh && (r.em ? <Link to={r.href} className="text-[color:var(--accent)] no-underline hover:underline">{ngCanh}</Link> : ngCanh),
       ...r.sub.split(' · ').filter((x) => x && !daCo.has(x)).map((x) => toKetLuan(x, r.vuot)),
       v && !v.lam && dich(v.chu), r.tinhTrang && dich(r.tinhTrang),
-      han && <HanDong han={han} loai={r.viec?.loaiHan} />,
+      han && <HanDong han={han} loai={r.viec?.loaiHan} ky={r.viec?.ky} />,
       r.nguoi && r.nguoiId !== toi && r.nguoi,
       r.chuaPhanCong && !r.xong && t('chưa phân công'),
     ];
@@ -571,7 +571,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
        thân dòng chỉ đọc (không bấm), dòng tự đủ việc · tình trạng · người · hạn; hồ sơ qua link "Hồ sơ" cuối dòng như mọi dòng.
        Dòng có việc làm được giữ mở rộng (Xác nhận PA tại chỗ / mở việc). */
     if (!v?.lam && !r.xong) {
-      const chipHan = v?.loaiHan && v.han ? <ChipHan loai={v.loaiHan} han={v.han} /> : null;
+      const chipHan = v?.loaiHan && v.han ? <ChipHan loai={v.loaiHan} han={v.han} ky={v.ky} /> : null;
       const hanRieng = !chipHan && hanCua(r);
       const conNguoi = !!r.nguoi && r.nguoiId !== toi && !r.ngCanh;   // dòng chỉ `sub`: `dong2` chưa có người phụ trách
       return (
@@ -589,7 +589,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
             : r.sub && <span className="text-[13px] leading-snug text-slate-400"><Doan ds={r.sub.split(' · ').map((x) => toKetLuan(x, r.vuot))} /></span>}
           {(v || r.tinhTrang || conNguoi || hanRieng) && (
             <span className="text-[13px] leading-snug text-slate-300">
-              <Doan ds={[v && dich(v.chu), r.tinhTrang && dich(r.tinhTrang), conNguoi && r.nguoi, hanRieng && <HanDong han={hanRieng} loai={r.viec?.loaiHan} />]} />
+              <Doan ds={[v && dich(v.chu), r.tinhTrang && dich(r.tinhTrang), conNguoi && r.nguoi, hanRieng && <HanDong han={hanRieng} loai={r.viec?.loaiHan} ky={r.viec?.ky} />]} />
             </span>
           )}
           </div>
@@ -606,7 +606,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
           <span className="flex w-full items-center gap-2.5">
             <span className={`min-w-0 flex-1 text-sm font-bold ${r.xong ? 'text-slate-300' : 'text-slate-100'}`}>{v ? dich(v.chu) : r.title}</span>
             {r.xong ? <span className="text-[13px] font-bold text-ok">✓ {r.xong}</span>
-              : v?.loaiHan && v.han ? <ChipHan loai={v.loaiHan} han={v.han} /> : null}
+              : v?.loaiHan && v.han ? <ChipHan loai={v.loaiHan} han={v.han} ky={v.ky} /> : null}
           </span>
           {dong2Chu}
         </button>

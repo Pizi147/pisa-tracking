@@ -347,15 +347,15 @@ export async function runPrDeployTests(t: YThucTestKit) {
       assert(r && r.archived_at === null, `migrate lưu trữ lại HV QL đã Bỏ lưu trữ: ${JSON.stringify(r)}`);
     } finally { c.close(); }
   });
-  check('DEPLOY-1b2 · DB mới có sẵn đúng một bản Hạn mặc định Đợt 10 (N325) và hai khoá, áp từ ngày khởi tạo giờ VN', () => {
+  check('DEPLOY-1b2 · DB mới có sẵn hai bản Hạn mặc định Đợt 10 (N325), Đợt 33b (N469: Kết quả PA 4 tuần) và ba khoá, áp từ ngày khởi tạo giờ VN', () => {
     const c = new Database(dbInit(), { readonly: true });
     try {
-      const ban = c.prepare('SELECT loai, du_lieu, tao_luc FROM cau_hinh_phien_ban').all() as any[];
-      const v = JSON.parse(ban[0]?.du_lieu ?? '{}');
-      assert(ban.length === 1 && ban[0].loai === 'han_mac_dinh' && ban[0].tao_luc === O.now, JSON.stringify(ban).slice(0, 200));
-      assert(v.ql_duyet_pa.ngay === 3 && v.sos_chinh.ngay === 7 && v.ghi_kq_pa.thu === 5 && v.ghi_kq_pa.kyTuan === 2, `số hạn: ${ban[0].du_lieu.slice(0, 300)}`);
-      const k = c.prepare("SELECT value FROM demo_config WHERE key IN ('pr_dot10_ngay_ap_dung', 'tu_duyet_tu')").all() as any[];
-      assert(k.length === 2 && k.every((r) => r.value === '2026-10-02'), JSON.stringify(k));
+      const ban = c.prepare('SELECT loai, du_lieu, tao_luc FROM cau_hinh_phien_ban ORDER BY id').all() as any[];
+      const v = JSON.parse(ban[1]?.du_lieu ?? '{}');
+      assert(ban.length === 2 && ban.every((b) => b.loai === 'han_mac_dinh' && b.tao_luc === O.now) && JSON.parse(ban[0].du_lieu).ghi_kq_pa.kyTuan === 2, JSON.stringify(ban).slice(0, 200));
+      assert(v.ql_duyet_pa.ngay === 3 && v.sos_chinh.ngay === 7 && v.ghi_kq_pa.thu === 5 && v.ghi_kq_pa.kyTuan === 4, `số hạn: ${ban[1].du_lieu.slice(0, 300)}`);
+      const k = c.prepare("SELECT value FROM demo_config WHERE key IN ('pr_dot10_ngay_ap_dung', 'tu_duyet_tu', 'pr_dot33b_ngay_ap_dung')").all() as any[];
+      assert(k.length === 3 && k.every((r) => r.value === '2026-10-02'), JSON.stringify(k));
     } finally { c.close(); }
   });
   check('DEPLOY-1c · init → migrate (nhánh Turso) HAI lần: applied = [] cả hai lần, ảnh chụp mọi bảng + cấu trúc giống hệt (trừ case_engine_migrated_at)', () => {

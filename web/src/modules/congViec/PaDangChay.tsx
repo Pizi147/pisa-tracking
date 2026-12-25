@@ -102,7 +102,7 @@ export function PaDangChayKhoi({ ds, uid, onMo, chon }: { ds: readonly PaDangCha
           {nhom.map((g) => {
             const nhieu = g.ds.length > 1;
             const x0 = g.ds[0];
-            const ky = homNay ? kyGhiKetQua(x0.han, homNay) : null;
+            const ky = homNay ? kyGhiKetQua(x0.han, homNay, x0.ky) : null;
             const key = nhieu ? khoaLop(g) : `action:${x0.paId}`;
             const it = nhieu ? viecTuLop(g, uid) : viecTuPa(x0, uid);
             const tin = nhieu ? [tinPa(x0), ky ? t('Kỳ {ky}', { ky }) : ''].filter(Boolean).join(' · ') : [tinPa(x0), chuNhap(nhapCua(x0), ngan)].filter(Boolean).join(' · ');

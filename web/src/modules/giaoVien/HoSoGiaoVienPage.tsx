@@ -807,7 +807,7 @@ function KhoiCase({ data, homNay, linkPa, onDoi }: { data: HoSo; homNay: string;
                           </span>
                         </span>
                       </span>
-                      <span className="max-sm:col-start-1 max-sm:row-start-2 max-sm:pl-10">{vt.loaiHan && vt.han ? <ChipHan loai={vt.loaiHan} han={vt.han} vien /> : null}</span>
+                      <span className="max-sm:col-start-1 max-sm:row-start-2 max-sm:pl-10">{vt.loaiHan && vt.han ? <ChipHan loai={vt.loaiHan} han={vt.han} ky={vt.ky} vien /> : null}</span>
                       <button type="button" className="btn btn-sm justify-center max-sm:hidden" onClick={(e) => { e.stopPropagation(); moViec(); }}>{nut}</button>
                     </li>
                   );

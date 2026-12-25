@@ -1,7 +1,7 @@
 import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { boLeadTvv, cnLuatChon, coBoChonNguoi, nguoiChonDuoc, nhinNhuQl, phamViXemViec } from './xemViec.ts';
 import { t } from '../../../shared/i18n/index.ts';
-import { ENTRY_SKILLS, HAN_HANG, chenHan, daQuaHan, hanKqPaHieuLuc, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay, type LoaiBaoPh } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, HAN_HANG, chenHan, daQuaHan, kemKy, kyKqPaHieuLuc, paKyCua, toiKyGhi, type PaKy, hanTai, quaHan30, anQuaHan30, HAN_KHAI_BAC_NGAY, KHOA_QUA_HAN_CHUNG, hanTheoNgay, type LoaiBaoPh } from '../../../shared/domain/index.ts';
 import { coKhoa, coNho, datGoiY, nho } from '../platform/nguCanhRequest.ts';
 import { CHU_CON_LAM, COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, docTruoc, motLanTinh, tx } from '../db.ts';
@@ -116,6 +116,7 @@ export type WorkItem = {
   /** CV-TAB b: chi nhánh của lớp (bảng lớp đã nhớ, 0 câu) — GV dạy nhiều chi nhánh lọc / gắn thẻ ở web. `null` = việc không gắn lớp. */
   cn?: number | null;
   due: string | null;
+  /** N469: kỳ của PA 4 tuần (Kết quả PA) — chữ kỳ ở hạn. */ ky?: PaKy;
   /** N326: giờ của hạn `HH:MM` (không có = hết ngày) — `ganGio`. */ gio?: string;
   statusLabel: string;
   /**
@@ -435,8 +436,8 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   ghi_ket_qua_pa: {
     label: 'Kết quả PA',
-    /* HD3-1: kỳ chèn từ Hạn mặc định; bản gốc (2) giữ đúng chữ cũ "hai tuần" (ảnh chụp JSON TD4). */
-    get hint() { const k = hanTai('ghi_kq_pa').kyTuan; return chenHan(`Kết quả PA ghi ${k === 2 ? 'hai' : k} tuần một lần, xong trước hết {han:ghi_kq_pa.thu} sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.`); },
+    /* HD3-1: kỳ chèn từ Hạn mặc định; bản gốc (2) giữ đúng chữ cũ "hai tuần" (ảnh chụp JSON TD4). N469: PA bắt đầu trước ngày đổi kỳ giữ kỳ cũ. */
+    get hint() { const k = hanTai('ghi_kq_pa').kyTuan; return chenHan(`Kết quả PA ghi ${k === 2 ? 'hai tuần một lần' : `${k} tuần một lần (PA cũ giữ kỳ cũ)`}, xong trước hết {han:ghi_kq_pa.thu} sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.`); },
   },
 
   /* --------------------------------------------- những nghĩa vụ khác, vẫn phải thấy được */
@@ -948,10 +949,11 @@ export function viecNhapDiemCuaEm(p: Principal, studentId: number, today: string
  */
 /**
  * Câu đọc PA "Ghi kết quả PA" (mục 2b) — `them`: điều kiện thêm sau `action_due <= ?` (TU2-2 "PA đang chạy": chưa tới hạn + phạm vi GV); `cot`: cột thêm. Một câu
- * cho cả hai nơi để "PA đang chạy" cùng luật với việc sinh ra khi tới hạn.
+ * cho cả hai nơi để "PA đang chạy" cùng luật với việc sinh ra khi tới hạn. `quaMoc` (N469): kèm PA đã qua mốc — PA 4 tuần mở ghi từ mốc, sớm hơn hạn − 2;
+ * thêm MỘT tham số (hôm nay) sau tham số hạn, nơi gọi lọc lại bằng `toiKyGhi`. Hai nhánh OR lặp điều kiện trạng thái để đi `idx_iv_ghi_kq` / `idx_iv_ghi_moc`.
  */
-export const cauPaGhiKetQua = (them = '', cot = '') =>
-  `SELECT iv.id, iv.case_id, iv.kind, iv.status, iv.closed_reason, iv.description, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.nhap_ket_qua IS NOT NULL AS co_nhap, CASE WHEN iv.kind = 'tutor' THEN iv.nhap_ket_qua END AS nhap_tutor,${cot}
+export const cauPaGhiKetQua = (them = '', cot = '', quaMoc = false) =>
+  `SELECT iv.id, iv.case_id, iv.kind, iv.status, iv.closed_reason, iv.description, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.moc_quy_che, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.nhap_ket_qua IS NOT NULL AS co_nhap, CASE WHEN iv.kind = 'tutor' THEN iv.nhap_ket_qua END AS nhap_tutor,${cot}
               iv.performer_user_id, iv.performer_name, sc.owner_user_id,
               CASE WHEN sc.owner_user_id IS NOT NULL THEN NOT ${CHU_CON_LAM('sc.owner_user_id')} END AS chu_nghi,   -- rà A2 (1): nguoiGiuKetQua khỏi câu riêng
               sc.topic, sc.sos_level, sc.urgency, sc.summary, sc.origin_kind, sc.attempt_id,
@@ -968,14 +970,16 @@ export const cauPaGhiKetQua = (them = '', cot = '') =>
          LEFT JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active'
          LEFT JOIN classes ac ON ac.id = a.class_id
          LEFT JOIN classes cc ON cc.id = cur.class_id
-        WHERE iv.action_due IS NOT NULL AND iv.action_due <= ?${them}
+        WHERE ${quaMoc ? `((iv.action_due IS NOT NULL AND iv.action_due <= ? AND iv.status IN ('planned', 'started'))
+            OR (iv.followup_due <= ? AND (iv.preset = 1 OR iv.closed_reason = 'superseded') AND iv.action_due IS NOT NULL AND iv.status IN ('planned', 'started')))`
+    : 'iv.action_due IS NOT NULL AND iv.action_due <= ?'}${them}
           AND ${PA_NO_KET_QUA('iv', 'sc', 's')}`;   /* L-1: CÙNG điều kiện sổ nghĩa vụ (`obligations`) — N46 lộ trình đã có KQ thi thật như Tạm dừng */
 
 /** Tên PA trên dòng việc / "PA đang chạy": mô tả, không có thì tên loại. */
 export const tenPaCua = (iv: { description?: string | null; kind: string }): string =>
   (iv.description ?? '').trim() || INTERVENTION_KIND_LABEL[iv.kind as InterventionKind] || 'PA học thuật';
 
-/** "Ghi kết quả PA" thành việc từ hạn − 2: PA có `action_due` ≤ ngày này. Công việc và hồ sơ HV (`viecHocVien.ts`) dùng chung (P1 G2-03). */
+/** "Ghi kết quả PA" thành việc từ hạn − 2: PA có `action_due` ≤ ngày này (cận cho câu đọc; luật đủ kèm mốc PA: `toiKyGhi`). */
 export const hanGhiKetQuaToi = (today: string): string => addDays(today, 2);
 
 /**
@@ -1258,9 +1262,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     ` 1 AS gv_cu, (${SQL_GV_CU_GHI_PA('iv', 's.id')}) AS gv_cu_ngay,`)}`;
   const docGhiKq = motLanTinh((): any[] => !co('ghi_ket_qua_pa', 'no_plan') ? [] : conn   // `reviewedCases` của 2b loại Case khỏi `no_plan`
     .prepare(
-      cauPaGhiKetQua(locGhiKq, nhanhGvCu ? ' 0 AS gv_cu, NULL AS gv_cu_ngay,' : '') + nhanhGvCu,   /* K3-41: em Tạm dừng dừng hạn */
+      cauPaGhiKetQua(locGhiKq, nhanhGvCu ? ' 0 AS gv_cu, NULL AS gv_cu_ngay,' : '', true) + nhanhGvCu,   /* K3-41: em Tạm dừng dừng hạn */
     )
-    .all(hanGhiKetQuaToi(today), ...(f.branchId ? [f.branchId] : []), ...(tatCa ? [] : [p.userId, p.userId, p.userId, ...(thayToi.length ? [JSON.stringify(thayToi)] : []), p.userId]),
+    .all(hanGhiKetQuaToi(today), today, ...(f.branchId ? [f.branchId] : []), ...(tatCa ? [] : [p.userId, p.userId, p.userId, ...(thayToi.length ? [JSON.stringify(thayToi)] : []), p.userId]),
       ...(nhanhGvCu ? ['9999-12-31', ...(tatCa ? [] : [p.userId, p.userId]), JSON.stringify(lopGvCu), addDays(today, -14),
         addDays(today, -14), tatCa ? JSON.stringify(lopGvCu) : p.userId] : [])) as any[]);   // N79: nhánh đổi GV (14 ngày, `ix_doi_pc_cu`)
   /* Phối hợp SOS: dòng việc con (`giao` = việc đã giao người khác, chỉ "Tất cả") · dòng việc chính. */
@@ -1406,7 +1410,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const hangGhiKq = docGhiKq();
   /* Lọc "Người dạy ≠ người giữ việc" sau khi tính người giữ (cùng lần `nguoiGiuKetQua` của 2b, bên dưới). */
   let paGvCu = [...new Map(hangGhiKq.filter((r) => r.gv_cu && r.gv_cu_ngay && today <= hanGvCuTuNgayChuyen(r.gv_cu_ngay)).map((r) => [r.id as number, r])).values()];
-  let ghiKetQua = hangGhiKq.filter((r) => !r.gv_cu);
+  let ghiKetQua = hangGhiKq.filter((r) => !r.gv_cu && toiKyGhi(r.action_due, today, paKyCua(r)));
   /* TURSO-1211: câu đi chỉ mục hạn (`idx_iv_ghi_kq`) — xếp lại theo PA (sort ổn định) như thứ tự cũ (SCAN theo rowid), JSON không đổi. */
   ghiKetQua.sort((a, b) => a.id - b.id);
   /*
@@ -1541,7 +1545,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   /* Đợt 11 · Việc 7: mỗi PA một dòng (không gộp nhóm bổ trợ) — cùng tập với chỉ số `pa-can-cap-nhat`. */
   const boVi = docBoVi();
   for (const iv of duocThay.filter((r) => !boVi(r))) {   // OV-11c (CV-4): lần ghi cuối + Mini Test chờ → chỉ dòng Ghi Mini Test
-    const han = hanKqPaHieuLuc(iv, today);   // N90: kỳ quá 30 ngày → kỳ kế theo lịch kỳ PA (việc không biến)
+    const { han, ky } = kyKqPaHieuLuc(iv, today);   // N90: kỳ quá 30 ngày → kỳ kế theo lịch kỳ PA (việc không biến)
     const u = urgencyOf(han, today);
     const thay = laThay.has(iv.case_id) && iv.owner_id === matVai.get(iv.case_id)?.nguoiCu && iv.owner_id !== p.userId;
     const mine = iv.owner_id === p.userId || thay;
@@ -1567,7 +1571,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         : duongHoSoHocVien(iv.eff_student_id, { caseId: iv.case_id, paId: iv.id, viec: 'ghi-ket-qua' }),
       ownerId: iv.owner_id ?? null,
       owner: iv.owner_id ? null : ((iv.performer_name ?? '').trim() || null),
-      mine, due: han, statusLabel: 'Chờ kết quả',
+      mine, due: han, ...kemKy(ky), statusLabel: 'Chờ kết quả',
       /* OV-13b: Công việc mở ghi nhanh ngay dưới dòng (cùng luật với Case / panel một em). */
       /* Góp ý GV 03/12 B: PA Tutor tick được ở lô Kết quả PA (Số buổi đã học + Nội dung chung) khi nháp gọn một dòng (`loTutorDuoc`). */
       ghiNhanh: ghiNhanhDuoc({ kind: iv.kind, soBuoi: iv.so_buoi ?? null, lanCuoi: tuanCuoi }) || loTutorDuoc({ kind: iv.kind, lanCuoi: tuanCuoi }, docNhapKetQua(iv.nhap_tutor)?.buoi),

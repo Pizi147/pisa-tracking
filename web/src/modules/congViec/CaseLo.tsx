@@ -188,7 +188,7 @@ export function CaseLo({ it, loai, onDong, onDaLam, onTiep }: { it: WorkItem; lo
       <div className="kgv mt-4">
         <div className="kgv-o kgv-pt"><span className="kgv-nhan">{t('Phụ trách')}</span><span className="kgv-gt"><NguoiAnh id={it.owner ? it.ownerId : toiId} ten={it.owner ?? (toi ? `${toi} (${t('bạn')})` : t('Bạn'))} /></span></div>
         {td.o && <div className="kgv-o kgv-theo">{td.o}</div>}
-        <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} /> : <span className="text-faint">—</span>}
+        <div className="kgv-o kgv-han"><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">{it.due ? <ChipHan loai={LOAI_HAN_CUA_VIEC[it.group] ?? 'viec-van-hanh'} han={it.due} ky={it.ky} /> : <span className="text-faint">—</span>}
           <KhanDongCtx.Provider value={khan}><NutKhanDong /></KhanDongCtx.Provider></span></div>
       </div>
       <div className="cs-lo pt-4">

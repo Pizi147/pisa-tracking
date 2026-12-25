@@ -4,7 +4,7 @@
  */
 import { invalidate, invalidateDung } from '../../lib/api.ts';
 /* Đường tương đối (không `@shared`): phép kiểm máy chủ nạp tệp này (R3-T5, `prCache.tests.ts`). */
-import type { NhomEm, TheYeuCauDto, TrangThaiVp, ViecSeGiao } from '../../../../shared/domain/index.ts';
+import type { NhomEm, PaKy, TheYeuCauDto, TrangThaiVp, ViecSeGiao } from '../../../../shared/domain/index.ts';
 import type { ChuKhoa } from '../../../../shared/i18n/index.ts';
 
 export type ViPhamV4 = {
@@ -123,7 +123,7 @@ export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong
   trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'xong';
   /** Đợt 6 (N317 ①): người giữ Case. */ nguoiGiu?: string | null;
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
-  /** XM #2660 (e1b): việc kế · người · hạn (chỉ panel việc chính). */ viecTiep?: { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null; paId: number | null; paMoTa: string | null } | null };
+  /** XM #2660 (e1b): việc kế · người · hạn (chỉ panel việc chính). */ viecTiep?: { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null; paId: number | null; paMoTa: string | null; ky?: PaKy } | null };
 /** N91 (máy chủ `yThuc/sosCha.ts`). */
 export type ChaSos = {
   /** E1: chỉ khi panel việc chính + người xem được Case. */ cases?: CaseLuot[];

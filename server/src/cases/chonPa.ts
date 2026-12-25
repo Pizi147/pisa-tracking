@@ -4,7 +4,7 @@
  */
 import { db } from '../db.ts';
 import { DUNG_GOM } from '../platform/nguCanhRequest.ts';
-import { canHeadDuyetGiu, caseTopicLabel, chonSanPa, daToiMoc, mocChuPa, ngayTheoGioVN, tuanLich, type LuaChonPa, type PaChay } from '../../../shared/domain/index.ts';
+import { canHeadDuyetGiu, caseTopicLabel, chonSanPa, daToiMoc, hanKhiDoiMoc, mocChuPa, ngayTheoGioVN, tuanLich, type LuaChonPa, type PaChay } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, conflict, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
@@ -82,7 +82,8 @@ export function keoMoc(g: any, q: any): string | null {
   conn.prepare('UPDATE case_interventions SET moc_quy_che = ?, moc_tu_luot = COALESCE(?, (SELECT attempt_id FROM sos_cases WHERE id = ?)) WHERE id = ?')
     .run(q.moc_quy_che, q.moc_tu_luot ?? null, q.case_id, g.id);
   const moc = mocPaQuyChe(g.id, q.moc_quy_che, ngayTinhMoc(g, q.moc_quy_che, today));
-  conn.prepare('UPDATE case_interventions SET followup_due = ?, updated_at = ? WHERE id = ?').run(moc, nowIso(), g.id);
+  const han = hanKhiDoiMoc(g, { ...g, moc_quy_che: q.moc_quy_che, followup_due: moc }, today);
+  conn.prepare('UPDATE case_interventions SET followup_due = ?, action_due = ?, updated_at = ? WHERE id = ?').run(moc, han, nowIso(), g.id);
   return moc;
 }
 export const ngayTinhMoc = (g: any, span: string, today: string): string => (span === 'until_exam' ? g.started_date ?? g.cycle_started_on ?? today : today);
@@ -102,7 +103,8 @@ export function thayPa(g: any, q: any, actor: number | null): void {
   if (g.status === 'started' && daToiMoc(sangPaChay(g), today)) {
     const luot = (conn.prepare(`SELECT m.occurred_on AS d FROM case_milestones m WHERE m.case_id = ?1 AND m.attempt_id = COALESCE(?2, (SELECT attempt_id FROM sos_cases WHERE id = ?1)) ORDER BY m.id DESC LIMIT 1`).get(q.case_id, q.moc_tu_luot ?? null) as any)?.d ?? today;
     const moc = [luot, today, ...(g.followup_due ? [g.followup_due as string] : [])].sort()[0];
-    conn.prepare(`UPDATE case_interventions SET closed_reason = 'superseded', superseded_by = ?, followup_due = ?, updated_at = ? WHERE id = ?`).run(q.id, moc, nowIso(), g.id);
+    const han = hanKhiDoiMoc(g, { ...g, closed_reason: 'superseded', followup_due: moc }, today);
+    conn.prepare(`UPDATE case_interventions SET closed_reason = 'superseded', superseded_by = ?, followup_due = ?, action_due = ?, updated_at = ? WHERE id = ?`).run(q.id, moc, han, nowIso(), g.id);
     if (moc !== g.followup_due) ghiLichSu(g.case_id, 'pa_het_moc', g.followup_due ?? null, moc, actor);
   } else {
     conn.prepare(`UPDATE case_interventions SET status = 'completed', completed_date = ?, closed_reason = 'superseded', superseded_by = ?, updated_at = ? WHERE id = ?`).run(today, q.id, nowIso(), g.id);
