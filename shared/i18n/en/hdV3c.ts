@@ -219,4 +219,5 @@ export const EN_HD_V3C = {
   'Mở <b>Test › Kế hoạch Test</b>: lớp <b>Chưa ai nhận</b>, bấm <b>Nhận lớp</b>.': 'Open <b>Test › Test plan</b>: on a class with <b>Not taken</b>, click <b>Take class</b>.',
   'Lớp của người khác: <b>Nhận lại</b>. Không giữ nữa: <b>Bỏ nhận</b>.': 'A class held by someone else: <b>Take over</b>. To let a class go: <b>Release</b>.',
   'HV về học: bấm <b>Quay lại học</b> ở dòng HV.': 'A student coming back: click <b>Resume</b> on the student row.',
+  'Thiếu tệp thư WL': 'WL letter file missing',
 } as const;

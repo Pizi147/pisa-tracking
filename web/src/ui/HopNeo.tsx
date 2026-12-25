@@ -10,11 +10,12 @@ import { useBamNgoai } from './useBamNgoai.ts';
  */
 type ViTriHop = { top: number; left: number; xuong: boolean; muiX: number; maxH: number | null; canh: boolean };
 
-export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4', mui = false, phai: moc, children }: {
+export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4', mui = false, phai: moc, ngayDuoi = false, children }: {
   neo: RefObject<HTMLElement | null>; nhan: string; rong?: number; onNgoai: () => void;
   /** Lớp thân hộp (mặc định lưới đệm 16 px) — hộp Tuần dạy tự kẻ vạch sát mép (`hop-tuan-day`). */ lop?: string;
   /** Mũi nhỏ chỉ vào giữa ô neo (mockup v20) — lật theo hướng mở. */ mui?: boolean;
-  /** N412: khối lấy mép phải để canh hộp, khi nút neo không đứng sát mép (nút Ghi chú bên trái Liên hệ). Vắng = theo ô neo. */ phai?: RefObject<HTMLElement | null>; children: ReactNode;
+  /** N412: khối lấy mép phải để canh hộp, khi nút neo không đứng sát mép (nút Ghi chú bên trái Liên hệ). Vắng = theo ô neo. */ phai?: RefObject<HTMLElement | null>;
+  /** Hộp luôn nằm trên / dưới ô neo (thiếu chỗ thì cuộn trong hộp), không nhảy sang cạnh khi nội dung dài ra. */ ngayDuoi?: boolean; children: ReactNode;
 }) {
   const hop = useRef<HTMLDivElement>(null);
   const viTriDang = useRef<ViTriHop | null>(null);
@@ -33,7 +34,7 @@ export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4',
     const duoi = window.innerHeight - 8 - (r.bottom + cach);
     const tren = r.top - cach - mepTren;
     /* Trên / dưới đều thiếu mà bên trái ô neo đủ rộng (⋯ cuối dòng) → đặt CẠNH ô neo, dọc trong khoảng dưới thanh đầu → đáy màn; không thì phía rộng hơn + cuộn trong. */
-    const canh = cao > duoi && cao > tren && r.left - cach - rong >= 8 && cao <= window.innerHeight - 8 - mepTren;
+    const canh = !ngayDuoi && cao > duoi && cao > tren && r.left - cach - rong >= 8 && cao <= window.innerHeight - 8 - mepTren;
     const xuong = cao <= duoi || (cao > tren && duoi >= tren);
     const maxH = canh || cao <= (xuong ? duoi : tren) ? null : Math.max(160, xuong ? duoi : tren);
     const top = canh ? Math.min(Math.max(mepTren, r.top), window.innerHeight - 8 - cao)

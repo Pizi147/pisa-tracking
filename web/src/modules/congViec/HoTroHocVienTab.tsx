@@ -1027,7 +1027,8 @@ export function HoTroHocVienTab() {
     : tab === 'theo-doi' ? { n: demTheo, chu: t('việc đang theo dõi'), quaHan: 0 }
     : !laViec ? null
       : { n: soDau.n, chu: tt === 'da' ? t('việc đã xong · 30 ngày') : tt === 'tat' ? t('việc') : t('việc đang làm'), quaHan: soDau.quaHan };
-  const elDem = dem && !(tt === 'chua' && !dem.n && !dangTim) && (
+  /* Đợt 34: số việc không đếm mục Speaking (luật cũ) — số 0 mà mục Speaking còn dòng khớp thì không vẽ "Khớp: 0". */
+  const elDem = dem && !(tt === 'chua' && !dem.n && !dangTim) && !(laViec && tt !== 'da' && dem.n === 0 && trongTab.some(laViecChamCheo)) && (
     <span className="cv-dem text-dim" data-hd="cv-tom" aria-live="polite">
       {dangTim && (laViec || tab === 'theo-doi') && <>{t('Khớp:')} </>}<b className="font-semibold tabular-nums text-[color:var(--text)]">{dem.n ?? '–'}</b> {dem.chu}
       {dem.quaHan > 0 && <> · <span className="font-semibold text-late"><b className="tabular-nums">{dem.quaHan}</b> {t('quá hạn')}</span></>}

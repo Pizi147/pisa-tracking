@@ -131,13 +131,14 @@ export function CatalogAdmin() {
 
   return (
     <>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      {/* Đợt 34: Nhật ký đứng cạnh từ 1400 px — hẹp hơn thì xuống dưới, không thì chữ trong ô Môn, Độ dài, Mốc Test tràn viền. */}
+      <div className="grid gap-4 min-[1400px]:grid-cols-[minmax(0,1fr)_320px]">
       <Card className="min-w-0" bodyClass="p-0">
         {routes.loading || programmes.loading ? <div className="p-4"><Skeleton rows={6} /></div> : (
           <>
             <div className="table-scroll bang-dinh max-sm:hidden"><table className="w-full table-fixed text-sm">
               {/* NH9: cột chia hết bề ngang, cột cuối sát mép phải; ô sửa không xuống dòng ("MT3 / tuần 16"). */}
-              <colgroup>{(quanTri ? [20, 12, 8, 9, 31, 11, 9] : [22, 14, 9, 10, 35, 10]).map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
+              <colgroup>{(quanTri ? [17.5, 13, 7.5, 10, 30, 11.5, 10.5] : [22, 14, 9, 10, 35, 10]).map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
               <thead>
                 <tr>
                   <th className="th">{t('Chương trình · cách chấm')}</th><th className="th">{t('Môn')}</th><th className="th">{t('Đạt từ')}</th><th className="th">{t('Độ dài')}</th>
