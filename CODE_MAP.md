@@ -59,7 +59,6 @@ sau đó viết tắt. Luật thuần (không đụng DB, máy chủ và web cù
 | Quản trị › Hạng mục (N427) · hộp chọn hạng mục của việc giao tay · nút "Hạng mục…" ở Công việc › Vận hành | `web/src/modules/platform/HangMucAdmin.tsx` · `web/src/modules/worklist/NhomViec.tsx` (`ChipHangMuc`, `NutNhomViec`) | luật xếp `shared/domain/tongQuan.ts` (`mucCuaViec`, `mucNhoCua`, `tenNoi`) · `/mgmt-tasks/nhom` (`?dem=1`) → `server/src/worklist/mgmttasks.ts` |
 | Hồ sơ cá nhân | `web/src/modules/platform/ProfilePage.tsx` (`ChonKyNang`) | `PATCH /me/profile` |
 | Hướng dẫn `/huong-dan`, nút "?", "Chỉ cho tôi" | `web/src/modules/huongDan/{HuongDanPage,NutHuongDan,chiChoToi,MucHuongDan,DaiMoiDung}.tsx` | nội dung `shared/huongDan/index.ts` (`HUONG_DAN`, `manCuaDuong`) |
-| Trang Tutor `/tutor` (đã mở lại 19/11, N54: bảng "Người dạy", panel, thêm / gộp tutor, xuất Excel) | `web/src/modules/tutor/{TutorPage,PanelTutor,HopTutor,TaiDanhSach,kieu}.tsx` | `GET /tutors` · `/tutors/{dem,go-tay,gop}` · `GET /tutors/xuat-buoi?tu=&den=` (số buổi người dạy × tháng) → `server/src/tutors/{trang,taiLen}.ts` |
 | Khối "PA đang chạy" (Công việc GV, N54: mọi PA chưa tới hạn, không tính badge) · nhập PA "a / b" | `web/src/modules/congViec/PaDangChay.tsx` · `web/src/lib/nhapPa.ts` (đọc / ghép "a / b") | `GET /my-work` trả `paDangChay` → `server/src/worklist/tongQuan.ts` (`sapToiCuaGv`) · `luoiKetQua.ts` |
 | Sân mẫu thành phần `/dev/thanh-phan` (chỉ dev) | `web/src/modules/dev/{ThanhPhanDemo,BangMauV5,SanMauNen,BangMau}.tsx` | — |
 
@@ -103,7 +102,7 @@ Hệ thống chia theo **nghiệp vụ**. Một module có máy chủ, giao di�
 | Tổng quan và công việc | Ai phải làm gì, chi nhánh thế nào | `server/src/worklist/` | `web/src/modules/{worklist,congViec}/` |
 | Chờ duyệt | Mọi thứ "xin QL quyết" | `server/src/duyet/` | `web/src/modules/duyet/` |
 | Phân tích · giáo viên | Báo cáo, chỉ số, hồ sơ GV | `server/src/{phanTich,giaoVien}/` | `web/src/modules/{phanTich,giaoVien}/` |
-| Tutor | Danh sách tutor, buổi Tutor | `server/src/tutors/` | `web/src/modules/tutor/` |
+| Tutor | Danh sách để chọn Người dạy, buổi Tutor (không còn trang Tutor, N472) | `server/src/tutors/chon.ts` | `web/src/modules/cases/BuoiTutorO.tsx` |
 | Nền tảng | Tài khoản, quyền, tuần, nhật ký, thông báo | `server/src/platform/` | `web/src/modules/platform/` |
 | Dịch | Dịch chữ GV nhập | `server/src/dich/` | `web/src/ui/ChuDich.tsx` |
 | Dùng chung | Nhãn, nút, panel, bảng, ô ngày | — | `web/src/ui/`, `web/src/lib/` |
@@ -423,7 +422,7 @@ Mọi chuyển lớp thật chỉ đi qua `thiHanhLenhDenHan`; `applyTransition`
 | Chữ tự do: một cửa kiểm | `server/src/util.ts` (`chuTuDo`) |
 | Tiếng Anh: ngôn ngữ tài khoản | `web/src/ui/NutNgonNgu.tsx` · `web/src/lib/ngonNgu.ts` (`doiNgonNgu`) · `server/src/util.ts` (`loi`) · `server/src/app.ts` (`traLoiLoi`) |
 | Dịch chữ GV nhập | `web/src/ui/ChuDich.tsx` · `shared/domain/doanNgonNgu.ts` (`canDich`) · `POST /dich` → `server/src/dich/dich.ts` |
-| Hướng dẫn theo vai | `shared/huongDan/{kieu,gv,ql,qt,tvv,cx,admin,headTutor,bpxl}.ts` |
+| Hướng dẫn theo vai | `shared/huongDan/{kieu,gv,ql,qt,tvv,cx,admin,bpxl}.ts` |
 | Danh mục route, bọc handler | `server/src/routes/index.ts` · `server/src/routes/helpers.ts` (`wrap`, `qInt`) |
 | Điểm khởi động máy chủ | `server/src/index.ts` · `server/src/app.ts` |
 

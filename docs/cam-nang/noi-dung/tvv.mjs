@@ -91,14 +91,12 @@ export default {
         ['Xem HV cần chú ý', 'Mỗi sáng ở **Tổng quan**', 'Trong ngày', 'GVCN, TVV của HV'],
         ['Ghi vi phạm, nhắc nhở', 'CX thấy HV vi phạm', 'Ngay khi thấy', 'GVCN xử lý. Nhắc nhở: TVV báo PH'],
         ['Xem số theo kỳ', 'Khi làm báo cáo', 'Theo kỳ báo cáo', 'Không ai'],
-        ['Xuất số buổi tutor', 'Cuối tháng', 'Theo kỳ lương', 'Không ai'],
         ['Kết thúc lớp', 'Lớp học xong, HV đã có hướng tiếp', 'Không có hạn', 'Không ai'],
       ], them: 'Web không tự giao việc cho CX. CX làm được mọi việc của TVV và xem được việc của mọi người.' },
       { loai: 'viec', ten: 'Từng việc của CX', ds: [
         { ten: 'Xem Tổng quan', anh: 'cx-tq', o: 'Tổng quan', buoc: ['Chọn chi nhánh.', 'Xem số HV SOS 2 và SOS 3.', 'Bấm **Chưa chốt bước tiếp** để xem HV thi xong chưa có hướng.', 'Bấm **Xem hết ›** để mở cả danh sách HV cần chú ý.', 'Đọc **Tình hình** của lớp Fast Track, lớp thường.'], xong: 'biết HV nào cần gọi trong ngày.' },
         { ten: 'Ghi vi phạm, nhắc nhở', anh: 'cx-vp', o: 'Hồ sơ HV › + Task › Vi phạm / Nhắc nhở', buoc: ['Chọn **Vi phạm** hoặc **Chỉ nhắc nhở**.', 'Chọn **Nhóm**.', 'Ghi vi phạm cụ thể, chọn **Môn** và **Ngày**.', 'Bấm **Lưu vi phạm**.'], xong: 'thấy **Đã ghi vi phạm cho …**. GVCN có việc xử lý.', nham: 'bấm **Hoàn tác**.' },
         { ten: 'Xem Phân tích', anh: 'cx-pt', o: 'Phân tích', buoc: ['Chọn chi nhánh.', 'Chọn mục cần xem.', 'Chọn khoảng tuần.', 'Bấm vào số để xem danh sách HV.', 'Bấm **Xuất Excel** để lấy tệp.'], xong: 'có số theo đúng khoảng tuần.' },
-        { ten: 'Xem tutor, xuất số buổi', anh: 'cx-tutor', o: 'Tutor', buoc: ['Mở **Cần chú ý** để xem người dạy có vấn đề.', 'Bấm tên để xem từng buổi. CX chỉ xem.', 'Bấm **Xuất số buổi**, chọn tháng, bấm **Xuất Excel**.'], xong: 'tệp tải về máy.' },
         { ten: 'Kết thúc lớp', anh: 'cx-ket-thuc', o: 'Hồ sơ lớp › ⋯ › Kết thúc lớp', buoc: ['Đọc số HV chưa có hướng tiếp. Những HV này sẽ kết thúc học cùng lớp.', 'Bấm **Kết thúc lớp**, rồi xác nhận.'], xong: 'lớp nằm trong Lưu trữ.', nham: 'mở **Lưu trữ**, bấm **Mở lại** ở dòng lớp.' },
       ] },
       { loai: 'cuoi', gap: [
@@ -108,7 +106,6 @@ export default {
       ], khong: [
         ['Nhập điểm, sửa Case và PA', 'GV'],
         ['Xếp lịch họp, ghi kết quả họp', 'BPXL, GĐCN'],
-        ['Viết nhận xét tutor', 'Head tutor'],
       ] },
     ] },
   ],

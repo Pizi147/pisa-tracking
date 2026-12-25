@@ -57,9 +57,8 @@ export default {
         { ten: 'Chuyển lớp', anh: 'chuyen-lop', o: 'Hồ sơ HV › ⋯ › Chuyển lớp…', buoc: ['Gõ mã lớp chuyển đến.', 'Chọn **Tuần bắt đầu**.', 'Ghi **Lý do**.', 'Bấm **Chuyển từ …**, rồi **Chuyển và giao việc**.'], xong: 'hồ sơ HV ghi **Sắp chuyển**. GVCN cũ, TVV, BPXL có việc.', nham: 'bấm **Hoàn tác**, hoặc **Huỷ quyết định** trước tuần chuyển.' },
         { ten: 'Tạm dừng, kết thúc học', anh: 'tam-dung', o: 'Hồ sơ HV › ⋯ › Tạm dừng / Kết thúc học', buoc: ['Chọn **Từ ngày**.', 'Ghi **Lý do**.', 'HV sẽ học lại thì để tích **Có thể quay lại học**. Nghỉ hẳn thì bỏ tích.', 'Bấm **Tạm dừng** hoặc **Kết thúc học**.'], xong: 'HV vào Lưu trữ, việc của HV ẩn đi.', nham: 'bấm **Hoàn tác**, hoặc bấm **Quay lại học** trong Lưu trữ.' },
         { ten: 'Xoá HV nhập nhầm', anh: 'hd-xoahv', o: 'Hồ sơ HV › ⋯ › Xoá học viên', buoc: ['Đọc **Những gì sẽ mất**. HV nghỉ học thì dùng **Kết thúc học**, không xoá.', 'Bấm **Xoá**.'], xong: 'HV rời danh sách.', nham: 'bấm **Hoàn tác**, hoặc khôi phục trong 30 ngày ở **Lưu trữ › Đã xoá**.' },
-        { nhom: 'Báo cáo và tutor' },
+        { nhom: 'Báo cáo' },
         { ten: 'Xem Phân tích', anh: 'hd-pt', o: 'Phân tích', buoc: ['Chọn mục cần xem.', 'Chọn khoảng tuần.', 'Bấm vào số để xem danh sách HV.', 'Bấm **Xuất Excel** để lấy tệp.'], xong: 'có số theo đúng khoảng tuần.' },
-        { ten: 'Thêm tutor, gộp tên trùng', anh: 'hd-tutor', o: 'Tutor', buoc: ['Bấm **Thêm tutor**, gõ tên, nơi dạy chính.', 'Chọn kỹ năng tutor dạy.', 'Bấm **Lưu**.', 'Một người có hai tên thì bấm **Gộp…**.'], xong: 'thấy **Đã thêm tutor**.' },
       ] },
       { loai: 'bang', ten: 'Làm thay GV, GVCN, TVV', dau: ['Việc', 'Vào đâu', 'Bấm gì'], hang: [
         ['Chấm bài quá hạn', 'Công việc › **Của GV** › Chấm bài', 'Nhập điểm, **Lưu**'],
@@ -82,7 +81,6 @@ export default {
         ['Ghi kết quả họp SOS', 'GĐCN'],
         ['Trao đổi với PH', 'TVV của HV'],
         ['Tạo tài khoản, đổi quyền', 'Quản trị'],
-        ['Viết nhận xét tutor', 'Head tutor'],
       ] },
     ] },
     { ten: 'Phần của GĐCN', khoi: [
