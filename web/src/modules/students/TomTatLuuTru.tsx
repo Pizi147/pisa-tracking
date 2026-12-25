@@ -21,7 +21,7 @@ export function TomTatLuuTru({ studentId, target, kck, ketThuc, coDuong, onDoi }
     <span className="nv"><u>{n}</u><b>{v}</b></span>
   );
   return (
-    <div className="hs-tt" aria-label={t('Tóm tắt hành trình')}>
+    <div className="hs-tt" aria-label={t('Tóm tắt lộ trình')}>
       {o(t('Lộ trình gần nhất'), <>{g.suaLt ? <TenLoTrinh d={g} onDoi={onDoi} /> : dich(g.ten)}{g.lop && ` · ${g.lop}`}</>)}
       {!coDuong && tg && o('Target', tg)}
       {!coDuong && bt?.ngayThi && o(t('Thi thật'), ngay(bt.ngayThi, homNay))}

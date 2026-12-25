@@ -527,7 +527,7 @@ const HD_QL_DAY: HuongDan = {
         { id: 'hv-vi-pham', viec: 'vi-pham', ten: 'Ghi vi phạm', buoc: ['Tab <b>Ý thức & Phối hợp</b>: ghi vi phạm của HV này.', 'Chọn dòng, <b>Lưu</b>.'] },
         { id: 'hv-phoi-hop', viec: 'phoi-hop-sos', ten: 'Phối hợp SOS của HV', buoc: ['Tab <b>Ý thức & Phối hợp</b> › <b>Tình hình học tập</b>: việc phối hợp theo mức SOS của HV.', 'Bấm <b>Xác nhận</b> ở dòng, ghi nội dung, <b>Lưu</b>; kết quả TVV báo hiện ở dòng đó.'] },
         { id: 'ql-hv-menu', ten: 'Thao tác với HV', buoc: ['<b>⋯</b> đầu hồ sơ: <b>Sửa thông tin</b> · <b>Chuyển lớp…</b> · <b>Tạm dừng / Kết thúc học</b> · <b>Lịch MT</b> · <b>Kết quả thi thật</b> · <b>Lịch sử</b>…', 'Mục chỉ hiện khi làm được; HV ở Lưu trữ: <b>Quay lại học</b> là nút đầu hồ sơ. Cạnh ⋯: <b>+ Task</b> (Case, vi phạm, tình hình học tập).'] },
-        mucGv('ho-so-hv', 'hv-y-thuc'), mucGv('ho-so-hv', 'hv-hanh-trinh'),
+        mucGv('ho-so-hv', 'hv-y-thuc'),
       ],
     },
     {

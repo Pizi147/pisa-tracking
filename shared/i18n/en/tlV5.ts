@@ -6,8 +6,8 @@ export const EN_TL_V5 = {
   'Ba số Mock Test của chi nhánh — bấm để mở.': 'Three Mock Test numbers for the branch — click to open.',
   '<b>Test › Lịch Test tuần</b>: <b>Quá hạn chấm</b> · <b>Test tuần này</b> (hạn dd/mm trên từng lớp).':
     '<b>Test › Weekly tests</b>: <b>Overdue</b> · <b>Tests this week</b> (dd/mm due date on each class).',
-  'Ba tab <b>Học thuật</b> · <b>Ý thức & Phối hợp</b> · <b>Hành trình</b>: chỉ xem.':
-    'Three tabs <b>Academic</b> · <b>Conduct & SOS</b> · <b>Journey</b>: view only.',
+  'Hai tab <b>Học thuật</b> · <b>Ý thức & Phối hợp</b>: chỉ xem.':
+    'Two tabs <b>Academic</b> · <b>Conduct & SOS</b>: view only.',
   // ---------------------------------------------------------------- Phân tích (mọi vai)
   '<b>Báo cáo HV</b> · <b>Phân tích GV</b> · <b>Test + SOS</b> · <b>Kết quả Test / Thi</b> · <b>Hiệu quả PA</b> · <b>Ý thức</b>.':
     '<b>Student report</b> · <b>Teacher analysis</b> · <b>Test + SOS</b> · <b>Test / exam results</b> · <b>PA effectiveness</b> · <b>Conduct</b>.',
@@ -69,7 +69,6 @@ export const EN_TL_V5 = {
     '<b>Journey</b>: the skill score of each MT, expectation as a faint staircase; gaps show the reason ("absent W3 SEP"); S Ex shows next to S and is not counted.',
   '<b>Tiến độ trên lớp</b>: ghi / sửa / xoá bài trên lớp (không vào MT). <b>Case & PA</b> của kỹ năng đang chọn — bấm Case mở ngăn Case; PA chưa tới kỳ: <b>Cập nhật trước hạn</b>.':
     '<b>Class progress</b>: add / edit / delete class work (not part of MT). <b>Case & PA</b> of the chosen skill — click a Case to open its drawer; PA before its period: <b>Update early</b>.',
-  'Mọi lần Test, Case, Ý thức theo thời gian, mới ở trên; bấm tên lần Test hoặc Case để xem thêm.': 'Every Test, Case and Conduct entry over time, newest first; click a Test or Case name for more.',
   'Một tuần (<b>‹ W3 SEP ›</b>, <b>Tuần này</b>): <b>Quá hạn chấm</b> (theo hôm nay, không đổi theo tuần) · <b>Test tuần này</b> — mỗi lớp một dòng, hạn dd/mm.':
     'One week (<b>‹ W3 SEP ›</b>, <b>This week</b>): <b>Overdue</b> (as of today, unchanged by week) · <b>Tests this week</b> — one row per class, dd/mm due date.',
   'Bấm dòng lớp: lưới từng HV mở ngay dưới, gõ điểm tại chỗ; S Ex là dòng phụ của HV.':

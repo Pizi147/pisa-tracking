@@ -469,11 +469,11 @@ export async function runPrTkTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ TK-8 / TK-9 · luật dùng chung của giao diện
   check('TK-8 · duongHoSoHocVien / docThamSoHoSo: tham số tong-ket và viec=thi-that đi và về đúng', () => {
-    const u = d.duongHoSoHocVien(7, { tab: 'hanh-trinh', tongKet: 12 });
-    assert(u === '/hoc-vien/7?tab=hanh-trinh&tong-ket=12', u);
+    const u = d.duongHoSoHocVien(7, { tab: 'y-thuc', tongKet: 12 });
+    assert(u === '/hoc-vien/7?tab=y-thuc&tong-ket=12', u);
     const q = new URLSearchParams(u.split('?')[1]);
     const p = d.docThamSoHoSo((k: string) => q.get(k));
-    assert(p.tab === 'hanh-trinh' && p.tongKet === 12, JSON.stringify(p));
+    assert(p.tab === 'y-thuc' && p.tongKet === 12, JSON.stringify(p));
     const v = d.duongHoSoHocVien(7, { loTrinh: 3, viec: 'thi-that' });
     assert(v === '/hoc-vien/7?lo-trinh=3&viec=thi-that' && d.docThamSoHoSo((k: string) => new URLSearchParams(v.split('?')[1]).get(k)).viec === 'thi-that', v);
     assert(d.docThamSoHoSo((k: string) => (k === 'tong-ket' ? 'abc' : null)).tongKet === undefined, 'tham số lạ bỏ qua');

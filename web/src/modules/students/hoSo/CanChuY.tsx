@@ -25,7 +25,7 @@ type Dong = { khoa: string; hinh: string; ten: string; phu: (string | null | und
  */
 export function CanChuY({ viec, rows, buocTiep, phiaTvv, homNay, dangMo, onLam, onMoCase, onBuocTiep, thay }: {
   viec: { cuaBan: Viec[]; nguoiKhac: Viec[] } | null | undefined; rows: readonly HangCase[] | null | undefined;
-  buocTiep: { chon: string | null; coTheChon: boolean; nguoiChon?: string | null; han?: string | null; gio?: string | null } | null | undefined;
+  buocTiep: { chon: string | null; coTheChon: boolean; /** Kết quả thi sửa sau khi đã chọn. */ kqDaDoi?: boolean; nguoiChon?: string | null; han?: string | null; gio?: string | null } | null | undefined;
   phiaTvv: boolean; homNay: string | null; dangMo?: string | null; onBuocTiep?: () => void; onLam: (x: Viec, ds: Viec[]) => void; onMoCase: (caseId: number) => void;
   /** Đứng chỗ này khi không có gì cần chú ý (Nhận xét cuối của khoá đã xong). */ thay?: ReactNode;
 }) {
@@ -49,7 +49,9 @@ export function CanChuY({ viec, rows, buocTiep, phiaTvv, homNay, dangMo, onLam, 
   const cases = (rows ?? []).flatMap((r) => r.cases.map((c) => ({ c, label: r.label }))).filter(({ c }) => c.status !== 'done' && lanDau(c.id));
   /* Người xem chọn được bước tiếp mà máy chủ không sinh dòng việc cho họ → vẫn có dòng để bấm. */
   const tuChon = !!onBuocTiep && !!buocTiep && !buocTiep.chon && buocTiep.coTheChon && !cuaBan.some((x) => x.loai === 'buoc-tiep');
-  const cua: Dong[] = [...(tuChon ? [{ khoa: 'chon-buoc-tiep', hinh: 'sau-thi', ten: t('Chọn bước tiếp'), phu: [t('Đã thi')], han: buocTiep.han && <ChipHan loai="viec-van-hanh" han={buocTiep.han} gio={buocTiep.gio} />, nut: t('Chọn'), bam: onBuocTiep }] : []), ...cuaBan.map(dongViec)];
+  const xemLai = !!onBuocTiep && !!buocTiep?.chon && !!buocTiep.kqDaDoi && buocTiep.coTheChon;
+  const cua: Dong[] = [...(xemLai ? [{ khoa: 'xem-lai-buoc-tiep', hinh: 'sau-thi', ten: t('Bước tiếp'), phu: [t('Kết quả đã đổi')], han: null, nut: t('Xem lại'), bam: onBuocTiep }] : []),
+    ...(tuChon ? [{ khoa: 'chon-buoc-tiep', hinh: 'sau-thi', ten: t('Chọn bước tiếp'), phu: [t('Đã thi')], han: buocTiep.han && <ChipHan loai="viec-van-hanh" han={buocTiep.han} gio={buocTiep.gio} />, nut: t('Chọn'), bam: onBuocTiep }] : []), ...cuaBan.map(dongViec)];
   const khac: Dong[] = [
     ...nguoiKhac.map(dongViec),
     ...cases.map(({ c, label }): Dong => ({ khoa: `case:${c.id}`, hinh: 'case-hoc-thuat', ten: `Case ${dich(label)}`,
