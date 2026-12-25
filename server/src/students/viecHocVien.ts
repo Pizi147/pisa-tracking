@@ -1,6 +1,6 @@
 import { chuKhung } from '../worklist/khungViec.ts';
 import { db } from '../db.ts';
-import { CHU_DA_XONG, CHU_THEM_PA, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiKetQua, nhanLoaiXuLy, toiKyGhi, tenMon, type DaiHocVien, nhanBaiThuong } from '../../../shared/domain/index.ts';
+import { CHU_DA_XONG, CHU_THEM_PA, TEN_GAN_TVV, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiKetQua, nhanLoaiXuLy, toiKyGhi, tenMon, type DaiHocVien, nhanBaiThuong } from '../../../shared/domain/index.ts';
 import { activeAt, bangLop, boVaiCx, can, coVaiCx, isCoreTeacherOf, lopCnHet30, type Principal } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
@@ -232,7 +232,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
   for (const v of gomBaoPhTheoEm(coGio(nguon.baoPh()))) {   // N223: mỗi em một việc
     const tvv = v.group === 'phoi_hop_tvv';
     ds.push({ key: v.key, loai: tvv ? 'phoi-hop-tvv' : 'bao-ph-yt', chu: tvv ? 'Trao đổi với PH · Meeting CX/GĐCN' : v.phu ?? v.tieuDe, kyNang: null, caseId: null, paId: null,
-      viecId: v.viecId ?? undefined, han: v.due, gio: v.gio, tone: 'info', nguoiId: v.ownerId, nut: tvv ? 'Ghi KQ' : 'Ghi báo PH', tamDung: !!v.choGvSua,
+      viecId: v.viecId ?? undefined, han: v.due, gio: v.gio, tone: 'info', nguoiId: v.ownerId, nut: v.actionLabel === TEN_GAN_TVV ? TEN_GAN_TVV : tvv ? 'Ghi KQ' : 'Ghi báo PH', tamDung: !!v.choGvSua,
       mo: { loai: 'tab', tab: 'y-thuc', ...(tvv ? { sub: 'phoi-hop' as const } : {}) } });
   }
   /* P1-04 (B2-07): Bổ sung hồ sơ thiếu — người giữ như Công việc (`chuViecTvv`: TVV của em, chưa có TVV → QL), khoá dòng tổng của người giữ (`bo-sung-ho-so:{người}`). */

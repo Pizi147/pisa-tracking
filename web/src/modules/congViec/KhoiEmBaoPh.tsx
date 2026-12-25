@@ -27,7 +27,7 @@ export type NoiDung = { id: number; ten: string; chiTiet: string | null; lop: st
   /** N298 ②: trả lại riêng nội dung này. */ measureId: number | null; /** N301: nhắc nhở — trả lại về GV đã ghi. */ nhacNhoId: number | null; traLai: TraLaiMo[]; coTheTraLai: boolean };
 /** Một em của lô (`GET /y-thuc/bao-ph-lo?ids=`) — trạng thái · Kết quả đã lưu (khối Kết quả; `ketQuaCu` = lần ghi cũ khi chưa có khối) · quyền ghi. */
 export type EmLo = {
-  chuoi: TrangThaiBuoc[] | null; moTa: MoTaBaoPh | null; trangThai: 'mo' | 'xong' | 'bo'; ketQua: string | null; ketQuaCu: string | null; ngayBao: string | null; coThe: boolean;
+  chuoi: TrangThaiBuoc[] | null; moTa: MoTaBaoPh | null; trangThai: 'mo' | 'xong' | 'bo'; ketQua: string | null; ketQuaCu: string | null; ngayBao: string | null; coThe: boolean; /** Đợt 36c: HV chưa có TVV, Head chỉ gán — bấm dòng mở việc của HV. */ ganTvv?: true;
   /** PR-28 [XM-A7]: tên · mã · id HV (lô mở từ bước tuyến không có dòng việc từng HV). */ ten?: string; ma?: string; emId?: number;
   ptCu: number | null; hanChon: string | null; /** N326 */ gio?: string | null; lopCu?: string | null; lopMoi?: string | null; tuan?: string | null; ngayVao?: string | null; tvv?: string | null;
   /** N223 (mockup ⑥c): em nhiều nội dung / em một nội dung không nguồn TVV — các nội dung đang mở (id tăng dần). */ noiDung?: NoiDung[];

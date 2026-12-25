@@ -26,9 +26,10 @@ import type { AttemptResult } from '../fasttrack/scoring.ts';
 import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop } from '../normal/regular.ts';
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
 import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireViewClass, requireViewStudent, xemYThucHv } from './access.ts';
-import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh } from './baoPhTvv.ts';
+import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh, headGanTvv } from './baoPhTvv.ts';
 import { CON_LAM, baoTheoDoi, conLam, docTheoDoiLo, dongPhanMeeting, laNguoiGiao, moPhanMeeting, nguoiMeeting, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
+import { KHONG_TVV_SQL } from '../worklist/nguoiNhan.ts';
 import { CASE_LUOT_JSON, CHU_TT_CASE, caseTuJson, docGiuChinhSos, giuChinhSos, goTinTuXongSos, goTuXongSos, khepLuotCu, LUOT_MOCK_TRUOC, mocTuXongSos } from './sosCha.ts';
 import { nho, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { PHOI_HOP_METRIC_IDS } from './chiSoPhoiHop.ts';
@@ -480,8 +481,10 @@ export function phanMeetingCuaHanhDong(ids: readonly number[]): Map<number, { xe
 /** Việc TVV sau Meeting CX của một hành động — ô ③ ở panel Công việc, hồ sơ lớp, hồ sơ HV (TVV ghi tại dòng qua `/y-thuc/bao-ph/ghi`). */
 export type TvvMeeting = {
   viecId: number; trangThai: 'mo' | 'xong' | 'bo'; han: string; gio: string | null; hanMacDinh: string; hanChon: string | null; quaHan: boolean;
-  /** TVV của em; null = em chưa có TVV → GVCN báo (PTA chốt 11/11). */
+  /** TVV của em; null = em chưa có TVV (việc về Lead TVV, không có thì Head). */
   tvv: string | null;
+  /** Đợt 36c: Head đang giữ vì HV chưa có TVV (`headGanTvv`) → bảng mời "Gán TVV" thay "Ghi kết quả". */
+  ganTvv: boolean;
   lan: { ketQua: KetQuaBaoPh; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null } | null;
   soLan: number; coTheGhi: boolean; coTheSuaHan: boolean;
   /** CAU-HINH-CASE-SOS: Nội dung tối thiểu khi TVV ghi "Đã báo PH" (bước TVV của bản chụp). */
@@ -679,7 +682,7 @@ export function tvvCuaHanhDong(p: Principal, ids: readonly number[]): Map<number
   if (!ids.length) return out;
   const homNay = demoToday();
   for (const v of db().prepare(
-    `SELECT v.id, v.phoi_hop_id, v.trang_thai, v.han, v.han_chon, v.tao_luc, v.student_id, v.phu_trach_id, v.giao_boi, s.consultant_user_id, u.full_name AS tvv_ten, ph.kind AS ph_kind, ph.pb_moc AS ph_pb,
+    `SELECT v.id, v.phoi_hop_id, v.trang_thai, v.han, v.han_chon, v.tao_luc, v.student_id, v.phu_trach_id, v.giao_boi, v.nguoi_luat, ${KHONG_TVV_SQL('s')} AS khong_tvv, ${CN_EM('s.id')} AS em_branch, s.consultant_user_id, u.full_name AS tvv_ten, ph.kind AS ph_kind, ph.pb_moc AS ph_pb,
             l.ket_qua, l.ngay, l.ghi_chu, lu.full_name AS l_nguoi, (SELECT COUNT(*) FROM viec_bao_ph_lan x WHERE x.viec_id = v.id) AS so_lan,
             CASE WHEN v.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('v.student_id')} END AS dung
        FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN users u ON u.id = s.consultant_user_id
@@ -692,7 +695,7 @@ export function tvvCuaHanhDong(p: Principal, ids: readonly number[]): Map<number
     const gio = gioHan('bao_ph', v.id, han);
     out.set(v.phoi_hop_id, {
       viecId: v.id, trangThai: v.trang_thai, han, gio, hanMacDinh: v.han, hanChon: v.han_chon ?? null, quaHan: v.trang_thai === 'mo' && daQuaHan(han, gio, homNay, gioNay()),
-      tvv: v.tvv_ten ?? null,
+      tvv: v.tvv_ten ?? null, ganTvv: headGanTvv(v),
       lan: v.ket_qua ? { ketQua: v.ket_qua, nhan: NHAN_KET_QUA_BAO_PH[v.ket_qua as KetQuaBaoPh] ?? v.ket_qua, ngay: v.ngay, ghiChu: v.ghi_chu ?? null, nguoi: v.l_nguoi ?? null } : null,
       soLan: v.so_lan, coTheGhi: coTheGhi(p, goc), coTheSuaHan: v.trang_thai === 'mo' && coTheSuaHan(p, goc),
       toiThieu: laMeetingCx(v.ph_kind) ? buocTvvViec({ kind: v.ph_kind, pb_moc: v.ph_pb ?? null })?.toiThieu ?? GHI_CHU_MEETING_TOI_THIEU : 0,

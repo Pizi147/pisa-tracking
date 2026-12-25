@@ -10697,6 +10697,9 @@ await runPrDot35HanTests({ check, assert, conn, P, TODAY: demoToday() } as any);
 /* Đợt 45: các nghi vấn cũ dựng lại trên bộ demo. */
 const { runPrDot45Tests } = bocTep('prDot45', await import('./prDot45.tests.ts'));
 await runPrDot45Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 36c: việc báo PH của HV chưa có TVV, Head chỉ gán TVV; bỏ chữ thừa. */
+const { runPrDot36cTests } = bocTep('prDot36c', await import('./prDot36c.tests.ts'));
+await runPrDot36cTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
