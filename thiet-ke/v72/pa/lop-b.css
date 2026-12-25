@@ -43,7 +43,7 @@
 .lop-b-goc .lb-cots { grid-area: 2 / 2; display: grid; align-items: end; padding-right: 10px; border-bottom: 1px solid var(--line); color: var(--text-dim); font-size: 15px; font-weight: 600; }
 .lop-b-goc .lb-c { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 10px; }
 .lop-b-goc .lb-dong > .lb-c { overflow: hidden; }
-.lop-b-goc .lb-ben { min-width: 0; } .lop-b-goc .lb-ben .hang { gap: 8px; white-space: nowrap; }
+.lop-b-goc .lb-ben { min-width: 0; } .lop-b-goc .lb-ben .hang { gap: 6px; white-space: nowrap; }
 .lop-b-goc .lb-ben .link { min-height: 24px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
 .lop-b-goc .lb-c.giua { justify-content: center; text-align: center; } .lop-b-goc .lb-c.phai { justify-content: flex-end; }
 .lop-b-goc .lb-c > span:not(.lb-od, .diem, .lb-cotty) { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
