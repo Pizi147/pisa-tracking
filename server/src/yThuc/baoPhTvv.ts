@@ -1267,16 +1267,18 @@ export const baoPhCuKhiKiem = { bat: false };
  * Việc Trao đổi với PH đang mở, em đang học (Tạm dừng → ẩn — K7). Người giữ: TVV của em; em không có TVV → QL trong phạm vi em là người giữ.
  * `tatCa` (QL "Của GV"): cả việc TVV giữ trong phạm vi. Một câu; TVV chỉ đọc em của mình.
  */
-/* P1-04: `studentId` — chỉ việc của một em (thanh "Việc cần làm" hồ sơ HV), cùng luật người giữ, cùng khoá. */
-export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean; branchId: number | null; studentId?: number }): WorkItem[] {
+/* P1-04: `studentId` — chỉ việc của một em (thanh "Việc cần làm" hồ sơ HV), cùng luật người giữ, cùng khoá.
+   N473: `gvXem` (chỉ đi cùng `studentId`) — GV đang dạy lớp của HV đọc đủ việc của HV đó như QL xem "Tất cả"; người giữ không đổi. */
+export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean; branchId: number | null; studentId?: number; gvXem?: boolean }): WorkItem[] {
   /* MỘT câu, không thêm câu phạm vi / Tạm dừng (TD4-b): phạm vi QL tính từ quyền đã nạp (`scopeFor`, chi nhánh của em); lần Quay lại học sau ngày lưu
      (có Tạm dừng trước hạn) đọc ngay trong câu → `hanBaoPhHieuLuc`. X05 (audit 03/11): QL không toàn quyền → lọc chi nhánh của em NGAY trong câu. */
   const pv = scopeFor(p, PERMISSIONS.REQUEST_APPROVE, o.today);
   const ql = !pv.none;
   const tvv = p.roleKeys.includes('consultant');
   const lead = laLeadTvv(p);   // VAI-0 (N76b): việc Lead TVV giữ = `nguoi_luat` là tôi
-  if (!ql && !tvv && !lead) return [];   // GV không giữ việc này — khỏi tốn câu (BAOPH-0: em chưa có TVV → Head, GVCN thôi giữ việc sau Meeting)
-  const trongPv = (branchId: number | null) => pv.all || (branchId !== null && pv.branchIds.includes(branchId));
+  const gvXem = !!o.gvXem && !!o.studentId;
+  if (!ql && !tvv && !lead && !gvXem) return [];   // GV không giữ việc này — khỏi tốn câu (BAOPH-0: em chưa có TVV → Head, GVCN thôi giữ việc sau Meeting)
+  const trongPv = (branchId: number | null) => gvXem || pv.all || (branchId !== null && pv.branchIds.includes(branchId));
   const COT = `SELECT v.id, v.student_id, ${SUA_GVCN_COT}, ${MOI_SQL('v')} AS moi, v.phu_trach_id, v.nguoi_luat, v.tra_lai_id, v.nhan, v.bao_lai_cua, v.vi_pham_them, v.phoi_hop_id, v.tinh_hinh_id, v.nhac_nho_id, (SELECT u.full_name FROM tinh_hinh_hoc_tap th JOIN users u ON u.id = th.nguoi_gui WHERE th.id = v.tinh_hinh_id) AS th_nguoi, m.kind AS m_kind, m.custom_name AS m_custom, v.han, v.han_chon, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS branch_id,
             e.class_id, c.code AS class_code, 
             ${SU_KIEN_TAM_DUNG_SQL('s.id')} AS dung,   -- rà 25/11 PR 2 (N34 ③): ĐỦ khoảng Tạm dừng như panel / bảng lớp (khoangTuSuKien), không ghép một khoảng
@@ -1297,9 +1299,9 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         AND (pa.id IS NULL OR (pa.status != 'cancelled' AND NOT ${LUOT_SAU_THI_SQL('pa')}))`;   // N46 (rà #2233 P1-4): việc theo lượt sau thi thật / lượt huỷ không còn là việc
   const em = o.studentId ? [o.studentId] : [];
   const rows = docNho(   // TOC-DO-2511: nhớ trong request; chép dòng — dưới còn push + gán `r.nhan`
-    `${COT}${baoPhCuKhiKiem.bat ? ' AND (s.consultant_user_id = ? OR ? = 1)' : !ql ? ` AND (s.consultant_user_id = ?${lead ? ' OR v.nguoi_luat = ?' : ''})`
-        : pv.all ? '' : ` AND (s.consultant_user_id = ? OR v.nguoi_luat = ? OR ${CHI_NHANH_EM} IN (${DS_JSON}))`} ORDER BY v.han, v.id`,
-  ...em, ...(baoPhCuKhiKiem.bat ? [p.userId, ql ? 1 : 0] : !ql ? [p.userId, ...(lead ? [p.userId] : [])] : pv.all ? [] : [p.userId, p.userId, JSON.stringify(pv.branchIds)])).map((r) => ({ ...r }));
+    `${COT}${baoPhCuKhiKiem.bat ? ' AND (s.consultant_user_id = ? OR ? = 1)' : gvXem || pv.all ? '' : !ql ? ` AND (s.consultant_user_id = ?${lead ? ' OR v.nguoi_luat = ?' : ''})`
+        : ` AND (s.consultant_user_id = ? OR v.nguoi_luat = ? OR ${CHI_NHANH_EM} IN (${DS_JSON}))`} ORDER BY v.han, v.id`,
+  ...em, ...(baoPhCuKhiKiem.bat ? [p.userId, ql ? 1 : 0] : gvXem || pv.all ? [] : !ql ? [p.userId, ...(lead ? [p.userId] : [])] : [p.userId, p.userId, JSON.stringify(pv.branchIds)])).map((r) => ({ ...r }));
   const items: WorkItem[] = [];
   for (const r of rows) {
     if (o.branchId && r.branch_id !== o.branchId) continue;

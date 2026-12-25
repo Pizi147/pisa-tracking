@@ -1430,12 +1430,12 @@ api.post('/classes/:classId/bao-cao-ph/bo-em', requireAuth, wrap((req) => baoCao
 
 
 /**
- * Lịch Test (PR-UX1) — MỘT lời gọi đủ cho màn: dải số, Nợ tuần trước, mỗi lớp một hàng. Không truyền tuần thì lấy tuần
- * hiện tại. `phamVi` = "Lớp tôi dạy" (`cua-toi`) / "Tất cả" (`tat-ca`); `classId` = đang lọc một lớp.
+ * Lịch Test (PR-UX1) — MỘT lời gọi đủ cho màn: dải số, Nợ tuần trước, mỗi lớp một hàng. Không truyền tuần thì theo vai
+ * (`ngayMoTest`, N471). `phamVi` = "Lớp tôi dạy" (`cua-toi`) / "Tất cả" (`tat-ca`); `classId` = đang lọc một lớp.
  */
 api.get('/cham/lich-test', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  const periodId = qInt(req, 'periodId') ?? ensurePeriod(demoToday()).id;
+  const periodId = qInt(req, 'periodId') ?? ensurePeriod(chamSvc.ngayMoTest(principalOf(req), qInt(req, 'classId'))).id;
   const pv = qStr(req, 'phamVi');
   return chamSvc.lichTest(principalOf(req), periodId, cnBpxl(req, qInt(req, 'branchId')), demoToday(), {
     phamVi: pv === 'cua-toi' || pv === 'tat-ca' ? pv : null, classId: qInt(req, 'classId') ?? null, tvv: chamSvc.tvvLoc(principalOf(req), qStr(req, 'tvv')),

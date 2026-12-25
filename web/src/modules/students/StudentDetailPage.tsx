@@ -26,7 +26,7 @@ import { HangLoTrinh, loTrinhNay, tenLt, type LoTrinhCua } from './hoSo/HangLoTr
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
-import { CHU_DA_XONG, boCaseLoTrinhKhac, NHAN_VIEC_QUAN_LY, VAI_LEAD_TVV, chuSauThi, chuTuanHoc, khoangTuan, bacDu, mucQuanLyHocVien, xemYThucTheoVai, soTenViet } from '@shared/domain/index.ts';
+import { CHU_DA_XONG, boCaseLoTrinhKhac, NHAN_VIEC_QUAN_LY, chuSauThi, chuTuanHoc, khoangTuan, bacDu, mucQuanLyHocVien, xemYThucTheoVai, soTenViet } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { NutLienHe, baoPhGanNhat } from './hoSo/NutLienHe.tsx';
 import { DaiChoDuyet, DaiTamDung, DongThongTin, viecSangPanel, type Viec } from './DauHoSo.tsx';
@@ -183,8 +183,6 @@ export default function StudentDetailPage() {
   /* N63 ⑤: BPXL không xem Ý thức (máy chủ 403) — không gọi; tab chỉ còn Phối hợp (việc Xếp lịch họp của BPXL mở ở đó). Cờ máy chủ `xemYThuc` (theo em) khi hồ sơ đã về;
      trước đó theo vai để vẫn gọi SONG SONG với hồ sơ (không thêm một lượt mạng cho mọi người). */
   const xemYtVai = xemYThucTheoVai(useSession().session?.roles);
-  /* Việc Trao đổi với PH của người khác: chỉ phía TVV (TVV, Lead TVV, CX — N52). */
-  const phiaTvv = !!useSession().session?.roles?.some((r: string) => r === 'consultant' || r === VAI_LEAD_TVV || r === 'cx');
   const yThuc = useApi<YThucHocVien>(id && (data?.xemYThuc ?? xemYtVai) ? duongYThucHv(id, p.loTrinh) : null   /* N126 ㉖b: cùng URL tab Ý thức (xem hết) — một request */, [id, data?.xemYThuc ?? xemYtVai]);
   /* N354: kết quả từng lộ trình cho hàng lộ trình — cùng đường `TomTatLuuTru`; chỉ gọi khi HV có lộ trình đã đóng hoặc đã thi. */
   const canLt = !!data && ((data.cycles ?? []).some((x: LoTrinhCua) => x.status !== 'active') || !!data.buocTiep || !!data.sauThi);
@@ -537,7 +535,7 @@ export default function StudentDetailPage() {
               /* L6 / 2.3 (chủ SP 13/11): người không sửa thẳng Target (GV lớp) có "Đề xuất sửa" tại chỗ, không thành việc. */
               onDienTarget={laCu ? undefined : data.viewer.coTheSuaThongTin ? () => setViecQuanLy('info') : data.viewer.coTheDeXuatSua ? () => setViecQuanLy('de-xuat-sua') : undefined}
               chuDienTarget={data.viewer.coTheSuaThongTin ? t('Điền Target') : t('Đề xuất sửa')} />}
-            <CanChuY viec={laCu ? null : data.dauHoSo?.viec} rows={skillRows} buocTiep={laCu && bt?.cycleId !== cy.id ? null : data.buocTiep} phiaTvv={phiaTvv} homNay={homNay} dangMo={viecMo?.it.key ?? null}
+            <CanChuY viec={laCu ? null : data.dauHoSo?.viec} rows={skillRows} buocTiep={laCu && bt?.cycleId !== cy.id ? null : data.buocTiep} homNay={homNay} dangMo={viecMo?.it.key ?? null}
               thay={cy?.ratio && lopLt != null && (laCu || data.status === 'finished') ? <NhanXetCuoi key={lopLt} studentId={data.id} classId={lopLt} /> : null}
               onLam={lamViec} onMoCase={(id) => moCase(id)} onBuocTiep={cy ? () => moBuocTiep(bt?.cycleId ?? cy.id) : undefined} />
           </div>
