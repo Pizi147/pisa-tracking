@@ -17,6 +17,7 @@ import { viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
 import { CHON_DA_MO, CHO_DOI_PA, CHUA_CHON, SOS_LUC, UNCONFIRMED_PRESET } from './sosState.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import type { Ctx } from '../permissions.ts';
+import type { GhiDao } from '../platform/ghiDao.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 /* `closeCasesBySystem` (systemClose.ts) — systemClose ĐĂNG KÝ khi nạp (`datDongKhep`), không import ngược: import thẳng tạo vòng nạp
    hanChuyenLop → systemClose → baoPhTvv → … → metrics (ReferenceError lúc nạp module, DEPLOY-3a). systemClose luôn nạp cùng đường tạo `cho_khep`. */
@@ -509,8 +510,20 @@ function chuTheoLopLo(lops: readonly (number | null)[]): (classId: number | null
   };
 }
 
-/** Đợt 32f (N465): Case đang chờ bàn giao cho người vừa thôi dạy lớp HV đang học (`cap`) mà lớp không còn ai nhận → nơi gọi trả về giữ ở GV cũ (`traVeGiu`, phanCongGv.ts). */
-export function caseMatNguoiNhan(cap: readonly { classId: number; userId: number }[]): number[] {
+/** Case đang chờ bàn giao về lại "giữ ở GV cũ" (mốc, khoá chống trùng không đổi), gỡ chuông chưa đọc; lượt quét sau mời người theo lớp HV đang học. */
+export function boNguoiNhan(ids: readonly number[], g?: GhiDao): void {
+  if (!ids.length) return;
+  const j = JSON.stringify(ids), dk = `loai IN ('cho_chuyen', 'cho_nhan') AND viec_id IN (SELECT value FROM json_each(?))`;
+  g?.sua('viec_han_lan', dk, j);
+  db().prepare(`UPDATE viec_han_lan SET loai = 'cho_chuyen', nguoi_moi = NULL, han_moi = ngay WHERE ${dk}`).run(j);
+  g?.xoa('notifications', `read_at IS NULL AND ${CHUONG_NHAN_CU_SQL}`, j);
+  goChuongNhanCu(ids);
+}
+/** Đợt 32f (N465): gỡ GV / Hoàn tác xếp GV / bỏ môn (Đợt 34) mà lớp không còn ai nhận → Case đang chờ người đó về lại giữ ở GV cũ. */
+export const traVeGiu = (cap: readonly { classId: number; userId: number }[], g?: GhiDao): void => boNguoiNhan(caseMatNguoiNhan(cap), g);
+
+/** Đợt 32f (N465): Case đang chờ bàn giao cho người vừa thôi dạy lớp HV đang học (`cap`) mà lớp không còn ai nhận. */
+function caseMatNguoiNhan(cap: readonly { classId: number; userId: number }[]): number[] {
   if (!cap.length) return [];
   const mat = new Set(cap.map((x) => `${x.classId}|${x.userId}`));
   const ds = (db().prepare(`SELECT h.viec_id, h.nguoi_moi, sc.category,

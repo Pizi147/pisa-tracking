@@ -1,6 +1,6 @@
 import { db, tx } from '../db.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
-import { LOAI_CHO_SQL, PA_KHONG_THEO_CHU, caseDangGiu, dungLaiKhoa, giuVaTha, goChuongNhanCu } from './hanChuyenLop.ts';
+import { LOAI_CHO_SQL, PA_KHONG_THEO_CHU, boNguoiNhan, caseDangGiu, dungLaiKhoa, giuVaTha, goChuongNhanCu } from './hanChuyenLop.ts';
 
 export { banGiaoCaseCho, giuVaTha, henChuyenCase, veLaiNguoiCu } from './hanChuyenLop.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -235,7 +235,7 @@ export function chuCaseTamTheoLop(o: { classId?: number; studentIds?: readonly n
  * một câu phân công mỗi lớp đích chỉ khi có Case có chủ (thường một). Không trả số (rà #2683: Case chỉ giữ không đổi chủ — không nơi gọi nào dùng số).
  */
 function doiChuTheoLopMoi(rows: { id: number; topic: string | null; goc_programme_code: string | null; owner_user_id: number; full_name: string | null;
-  con_day: number; moi_mon: number | null; moi_cn: number | null }[], o: { actorId: number | null; luc: string; ngay?: string }): void {
+  con_day: number; moi_mon: number | null; moi_cn: number | null; cho: string | null; chu_con_vai: number; chon_con: number | null }[], o: { actorId: number | null; luc: string; ngay?: string }): void {
   const homNay = o.ngay ?? demoToday();   // ngày chuyển (PTA rà #2475), không có → hôm nay
   /* N140 (chủ SP 06/12, sửa N83): Case GIỮ ở GV cũ tới hết kỳ cuối (`henChuyenCase`); Case không còn gì của GV cũ thả ngay về chủ theo lớp mới (`giuVaTha`). */
   const moi = (r: (typeof rows)[number]) => r.moi_mon ?? r.moi_cn;
@@ -243,9 +243,12 @@ function doiChuTheoLopMoi(rows: { id: number; topic: string | null; goc_programm
   const coNguoi = new Set(rows.filter((r) => r.con_day || moi(r) != null).map((r) => r.id));
   const ds = rows.filter((r) => !r.con_day && moi(r) != null && moi(r) !== r.owner_user_id);
   const chua = [...new Map(rows.filter((r) => !coNguoi.has(r.id)).map((r) => [r.id, r])).values()];
-  giuVaTha([...ds.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay })),
+  /* Đợt 34: đổi lớp lúc Case đang chờ bàn giao → người hẹn trước không dạy lớp đang học thì bỏ, chọn theo lớp đang học; chủ lại dạy lớp đang học → người nhận = chủ = bỏ dòng giữ. */
+  const ve = rows.filter((r) => r.con_day && r.cho && r.chu_con_vai && !ds.some((x) => x.id === r.id));
+  giuVaTha([...ds.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay, nguoiMoi: r.chon_con })),
+    ...ve.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay, nguoiMoi: r.owner_user_id })),
     ...chua.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay, nguoiMoi: null }))], o.actorId, o.luc);
-  goChuongNhanCu(chua.map((r) => r.id));
+  goChuongNhanCu([...chua, ...[...ds, ...ve].filter((r) => r.cho === 'cho_nhan')].map((r) => r.id));
 }
 
 /**
@@ -256,7 +259,11 @@ const CON_VAI_LOP_SQL = `EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = 
 const CHU_THEO_LOP_SQL = `EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND t.user_id = sc.owner_user_id
       AND (CASE WHEN sc.category IN (${Object.keys(CASE_CATEGORY_SKILL).map((k) => `'${k}'`).join(', ')}) THEN ${O_CUA_HANG_MUC_SQL('t.skill', 'sc.category')} ELSE t.is_core = 1 END)) AS con_day,
     (SELECT t.user_id FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND ${O_CUA_HANG_MUC_SQL('t.skill', 'sc.category')} AND ${CON_VAI_LOP_SQL} ORDER BY t.skill = 'writing', t.id LIMIT 1) AS moi_mon,
-    (SELECT t.user_id FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND t.is_core = 1 AND ${CON_VAI_LOP_SQL} ORDER BY t.id LIMIT 1) AS moi_cn`;
+    (SELECT t.user_id FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND t.is_core = 1 AND ${CON_VAI_LOP_SQL} ORDER BY t.id LIMIT 1) AS moi_cn,
+    (SELECT h.loai FROM viec_han_lan h WHERE h.loai IN ('cho_chuyen', 'cho_nhan') AND h.viec_id = sc.id) AS cho,
+    EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND t.user_id = sc.owner_user_id AND ${CON_VAI_LOP_SQL}) AS chu_con_vai,
+    (SELECT h.nguoi_moi FROM viec_han_lan h JOIN teacher_assignments t ON t.user_id = h.nguoi_moi AND t.class_id = cur.class_id AND t.status = 'active' AND ${CON_VAI_LOP_SQL}
+      WHERE h.loai = 'cho_chuyen' AND h.viec_id = sc.id LIMIT 1) AS chon_con`;
 
 /** K1-05: lớp có môn của Case mà chưa ai dạy môn đó → gốc là phân công. Bí danh `sc`, `a`, `cur` — dùng chung với `napCaseMo` (Công việc). */
 export const COT_THIEU_GV_MON = `EXISTS (SELECT 1 FROM class_skills cs WHERE cs.class_id = COALESCE(a.class_id, cur.class_id) AND cs.skill = sc.category)
@@ -658,8 +665,10 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
        LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE iv.performer_user_id = ?1 AND iv.status IN ('planned', 'started')
      UNION ALL SELECT 't', id, NULL, category, student_id, NULL FROM case_signals WHERE owner_user_id = ?1 AND status = 'pending'
      UNION ALL SELECT 'x', id, NULL, NULL, student_id, NULL FROM discipline_measures WHERE owner_user_id = ?1 AND status IN ('preparing', 'nhap')
+     UNION ALL SELECT 'n', sc.id, sc.id, NULL, COALESCE(sc.student_id, a.student_id), NULL FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+      WHERE h.loai IN ('cho_chuyen', 'cho_nhan') AND h.nguoi_moi = ?1 AND sc.status != 'done'
      ORDER BY 1, 2`,
-  ).all(userId) as { k: 'c' | 'p' | 't' | 'x'; id: number; case_id: number | null; category: string | null; sid: number | null; kind: string | null }[];
+  ).all(userId) as { k: 'c' | 'p' | 't' | 'x' | 'n'; id: number; case_id: number | null; category: string | null; sid: number | null; kind: string | null }[];
   if (cn && rows.length) {
     for (const x of conn.prepare(`SELECT s.id, COALESCE(c.branch_id, s.branch_id) AS b FROM students s LEFT JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
       LEFT JOIN classes c ON c.id = e.class_id WHERE s.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify([...new Set(rows.map((r) => r.sid).filter((x): x is number => x !== null))])) as { id: number; b: number | null }[]) chiNhanhCuaEm.set(x.id, x.b);
@@ -675,10 +684,11 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
   giuVaTha(giuCase.map((r) => ({ caseId: r.id, nguoiCu: userId, moc: demoToday() })), actorId, luc);
   kq.soCaseGiu = giuCase.length;
   for (const r of moiGiu) kq.ds.push({ k: 'g', id: r.id, moi: 0, luc, caseId: r.id });
+  boNguoiNhan(rows.filter((r) => r.k === 'n' && trongCn(r)).map((r) => r.id));   // Đợt 34: Case đang chờ người này nhận → về giữ ở GV cũ, lượt quét mời người theo lớp
   const caseGiu = new Set(giuCase.map((r) => r.id));
   for (const r of rows) {
     /* rà #2689 (1): chỉ PA mà `giaoChuCase` mang theo lúc nhận mới ở lại; Bổ trợ / Tự học (Người dạy giữ, không đi theo chủ) vẫn về người theo luật như trước */
-    if (!trongCn(r) || r.k === 'c' || (r.k === 'p' && caseGiu.has(r.case_id as number) && !PA_KHONG_THEO_CHU.has(r.kind as string))) continue;
+    if (!trongCn(r) || r.k === 'c' || r.k === 'n' || (r.k === 'p' && caseGiu.has(r.case_id as number) && !PA_KHONG_THEO_CHU.has(r.kind as string))) continue;
     if (r.k === 'x') {
       const g = r.sid ? gvcnCuaEm(r.sid, demoToday()).gvcn : null;
       const moi = g !== userId ? g : null;

@@ -10668,6 +10668,9 @@ await runPrDot33cTests({ check, assert, conn, P } as any);
 /* Đợt 33d (N475): GV Speaking tìm thấy bài MT0 của HV đã sang lớp mới. */
 const { runPrDot33dTests } = bocTep('prDot33d', await import('./prDot33d.tests.ts'));
 await runPrDot33dTests({ check, checkAsync, assert, conn, P, TODAY: demoToday(), classId } as any);
+/* Đợt 34 phần 3: các chỗ bàn giao Case còn sót của Đợt 32f. */
+const { runPrDot34Tests } = bocTep('prDot34', await import('./prDot34.tests.ts'));
+await runPrDot34Tests({ check, assert, conn, P } as any);
 /* Đợt 33b (N469): Kết quả PA 4 tuần một lần, chỉ PA mới. */
 const { runPrDot33bTests } = bocTep('prDot33b', await import('./prDot33b.tests.ts'));
 await runPrDot33bTests({ check, assert, conn, P, classId } as any);

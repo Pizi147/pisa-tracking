@@ -12,6 +12,7 @@ import { badRequest, canXacNhan, notFound, loi } from '../util.ts';
 import { duocDoiChuongTrinhLop, require_, type Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { ghiPhanCong } from './classes.ts';
+import { traVeGiu } from '../cases/hanChuyenLop.ts';
 import { mocChupVaoLop, programmeByCode } from '../normal/regular.ts';
 import { activeRouteCodes } from '../platform/sysconfig.ts';
 
@@ -109,7 +110,10 @@ export function capNhatThongTinLop(
         .map((a) => ({ userId: a.user_id as number, skill: a.skill as string | null, isCore: a.is_core === 1 }));
       const giu = cu.filter((a) => a.skill === null || kyNang.includes(a.skill));
       const tom = (ds: typeof cu) => ds.map((x) => `${x.isCore ? 'GVCN' : x.skill}:${x.userId}`).sort();
-      if (giu.length < cu.length) ghiPhanCong(p, classId, giu, today, { via: 'doi_ct', truoc: tom(cu), sau: tom(giu) });
+      if (giu.length < cu.length) {
+        ghiPhanCong(p, classId, giu, today, { via: 'doi_ct', truoc: tom(cu), sau: tom(giu) });
+        traVeGiu(cu.filter((a) => !giu.includes(a)).map((a) => ({ classId, userId: a.userId })));   // Đợt 34: như gỡ GV
+      }
     }
     writeAudit({
       actorUserId: p.userId, action: 'class.info', entityType: 'class', entityId: classId,
