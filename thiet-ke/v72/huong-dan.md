@@ -91,6 +91,6 @@ Nhìn: Bảy chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ. C
 10. **Chốt cuối khoá có chốt cả HV không được tích không?** Web nay chốt luôn mọi HV đã sẵn sàng dù không tích. Bản này chỉ chốt HV được tích.
 11. **PH đồng ý hoặc cần suy nghĩ thì có bắt ghi PH nói gì không?** Bản này bắt ghi, như luật nay. Bản A, B, C điền sẵn nội dung, không gõ vẫn lưu được. Đề xuất giữ, vì GV cần đọc PH nói gì.
 12. **"Nhắn PH", "Dặn HV" có tự gửi tin không?** Không. Người làm tự nhắn hoặc gọi, bấm nút là đánh dấu đã làm.
-13. **Lấy bản nào làm bản chính để dựng lên web?** Hồ sơ Lớp: nên lấy bản Đề xuất, nhưng khung thêm Case, PA làm ngắn như B, vì GVCN ba lần đều xếp B trên Đề xuất. Học viên & Lớp: người thử khuyên lấy C, vì nhắc người nhanh hơn; CX và GV bộ môn chưa thử C. Xem mục "Ai thích bản nào".
+13. **Lấy bản nào làm bản chính để dựng lên web?** Hồ sơ Lớp: Đề xuất và B sát nhau. GVCN và Head thích B; Đề xuất nhất với TVV, nhì ở các vai còn lại. Nên lấy Đề xuất, nhưng khung thêm Case, PA làm ngắn như B; nếu coi GVCN là vai chính thì lấy B. Học viên & Lớp: người thử khuyên lấy C, vì nhắc người nhanh hơn; CX và GV bộ môn chưa thử C. Xem mục "Ai thích bản nào".
 
 Chọn xong ở `so-sanh.html`, bấm **Chép lựa chọn** rồi dán vào khung chat.
