@@ -173,7 +173,13 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
   const mot = /^(?:han|xong)-/.test(nhom[0]?.key ?? '');
   /* N457: `CumXong` kiểu `chiCuoi` là chân của mục việc đã xong cuối cùng — mục đó đang gập thì không "Xem thêm", không dòng Lưu trữ; chưa tải xong / lỗi / không có mục nào thì vẫn vẽ. */
   const mucXongCuoi = nhom.filter((m) => m.key.startsWith('xong-')).at(-1);
-  const giauCum = !!cum?.chiCuoi && !!cum.tai.ds && !!mucXongCuoi && dangGap(mucXongCuoi.key);
+  const soDong = (k: string) => soHien + (them[k] ?? 0);
+  const hienThem = (k: string) => setThem((s) => ({ ...s, [k]: (s[k] ?? 0) + soHien }));
+  /* Một nút mỗi lúc: mục đó còn dòng chưa hiện ("Xem thêm n dòng") thì cụm cũng ẩn; đang tải thêm / tải thêm lỗi thì cụm chỉ còn chữ báo. */
+  const conAn = !!cum?.chiCuoi && !!mucXongCuoi && mucXongCuoi.items.length > soDong(mucXongCuoi.key);
+  const giauCum = !!cum?.chiCuoi && !!cum.tai.ds && !!mucXongCuoi && (dangGap(mucXongCuoi.key) || (conAn && !cum.tai.dangThem && !cum.tai.loiThem));
+  /* Bấm "Xem thêm" của cụm: lượt vừa tải hiện ngay trong mục, không phải bấm thêm "Xem thêm n dòng". */
+  const cumVe = cum?.chiCuoi && mucXongCuoi ? { ...cum, chiBao: conAn, tai: { ...cum.tai, xemThem: () => { hienThem(mucXongCuoi.key); cum.tai.xemThem(); } } } : cum;
   const daXo = useRef<string | null>(null);   // N409: việc đang mở nằm trong nhóm "n HV" → nhóm tự xổ, một lần mỗi việc mỗi nhóm; người dùng gập lại thì để yên
   const daMo = useRef<string | null>(null);   // việc đã xử lý — dữ liệu về muộn (`muc` đổi) vẫn tìm được mục, nhưng mỗi việc chỉ tự mở một lần
   useEffect(() => {
@@ -193,7 +199,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
       {/* PTA 08/12 (v34 b6): không còn việc đang làm (chỉ còn Đã hoàn thành) → không tiêu đề cột trơ trọi. */}
       {nhom.length > 0 && <div className="cv-cot-dau" aria-hidden><span>{t('Lớp')}</span><span>{t('HV')}</span><span>{t('Việc')}</span>{dong.coPt && <span>{t('Phụ trách')}</span>}<span>{cotHan ?? t('Hạn')}</span></div>}
       {nhom.map((m, i) => {
-        const n = soHien + (them[m.key] ?? 0);
+        const n = soDong(m.key);
         const tatCa = m.items;
         /* L20: dòng vừa xong ở lại cuối mục — luôn hiện, không tính vào 10 dòng đầu / "Xem thêm" (trước đó dòng thứ 11 bị giấu sau Xem thêm). */
         const mucXong = m.key.startsWith('xong-');   // N337: mục việc đã xong — dòng xong là dòng thường, có "Xem thêm"
@@ -237,7 +243,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
             </ul>
             {items.length > n && (
               <div className="border-t px-5 py-2.5" style={{ borderColor: 'var(--line)' }}>
-                <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => setThem((s) => ({ ...s, [m.key]: (s[m.key] ?? 0) + soHien }))}>
+                <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" onClick={() => hienThem(m.key)}>
                   {t('Xem thêm {n} dòng', { n: Math.min(soHien, items.length - n) })}
                 </button>
               </div>
@@ -248,7 +254,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
       })}
       {cuoi}
       {chan}
-      {cum && !giauCum && <CumXong dx={cum} dong={dong} />}
+      {cumVe && !giauCum && <CumXong dx={cumVe} dong={dong} />}
       {dauPhai && !nhom.length && <div className="flex justify-end px-1">{dauPhai}</div>}
     </div></div>
   );
@@ -299,7 +305,7 @@ export function DaiNhom({ nhan, chip, mo, onMo, luat, phu, phuPhai, trungTinh = 
   );
 }
 
-export type DxMuc = { /** N337: việc đã xong đã nằm ở các mục theo tuần phía trên — cụm chỉ còn đang tải / lỗi / trống / Xem thêm / Lưu trữ. */ chiCuoi?: boolean; mo: boolean; doiMo: () => void; tai: DaXongTai; loc: (it: WorkItem) => boolean; so: number | null; tim?: string; /** L24: đường Lưu trữ › Công việc (việc xong cũ hơn 30 ngày). */ luuTru?: string };
+export type DxMuc = { /** N337: việc đã xong đã nằm ở các mục theo tuần phía trên — cụm chỉ còn đang tải / lỗi / trống / Xem thêm / Lưu trữ. */ chiCuoi?: boolean; /** N457: mục phía trên còn dòng chưa hiện — chỉ chữ báo đang tải / lỗi, không nút. */ chiBao?: boolean; mo: boolean; doiMo: () => void; tai: DaXongTai; loc: (it: WorkItem) => boolean; so: number | null; tim?: string; /** L24: đường Lưu trữ › Công việc (việc xong cũ hơn 30 ngày). */ luuTru?: string };
 /**
  * v35 L22 (mockup b2, a3; thay "Đã hoàn thành" gập của v34 N142): cụm "Hoàn thành hơn 1 tuần" — việc xong 8 – 30 ngày trước của nhóm, chia mục loại việc,
  * mới trước, cột cuối = ngày xong, "Xem thêm" theo lượt máy chủ. Việc xong ≤ 7 ngày đứng cuối đúng mục ở trên (trang ghép). Lỗi / đang tải chỉ ở cụm này.
@@ -334,7 +340,8 @@ function CumXong({ dx, dong }: { dx: DxMuc; dong: ChungDong }) {
             ))}
         {dx.tai.tiep ? (
           <div className="border-t px-5 py-2.5" style={{ borderColor: 'var(--line)' }}>
-            <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dx.tai.dangThem} onClick={dx.tai.xemThem}>{dx.tai.dangThem ? t('Đang tải…') : t('Xem thêm')}</button>
+            {!dx.chiBao ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={dx.tai.dangThem} onClick={dx.tai.xemThem}>{dx.tai.dangThem ? t('Đang tải…') : t('Xem thêm')}</button>
+              : dx.tai.dangThem && <span role="status" className="text-dim">{t('Đang tải…')}</span>}
             {dx.tai.loiThem && <p role="alert" className="m-0 mt-1.5 text-[13px] text-bad">{t('Chưa tải được — bấm Xem thêm lại.')}</p>}
           </div>
         ) : daTai && dx.luuTru && (

@@ -238,15 +238,16 @@ export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; 
   });
   check('N457 · nhóm Đã hoàn thành đang gập: không "Xem thêm", không dòng Lưu trữ; mở thì có; theo nhóm xong cuối; đang tải / lỗi / không có nhóm thì giữ', () => {
     const viec = (k: string) => v(k, { xong: TODAY });
-    const veCum = (o: { muc: string[]; gap?: string[]; tai?: any; luuTru?: string; chiCuoi?: boolean }) => {
+    const htmlCum = (o: { soViec?: number; muc: string[]; gap?: string[]; tai?: any; luuTru?: string; chiCuoi?: boolean }) => {
       const g = globalThis as any, cu = g.localStorage;
       g.localStorage = { getItem: (k: string) => (k === 'pisa.cv.gap.u7:tat-ca' ? JSON.stringify(o.gap ?? []) : null), setItem() {}, removeItem() {} };
       try {
-        const ds = o.muc.map((k) => viec(k));
-        return chuCua(ve({ muc: o.muc.map((k, i) => ({ key: k, label: `Mục ${k}`, items: [ds[i]] })), dem: new Map(), soHien: 10, nho: 'u7:tat-ca', onOpen() {}, chon: null, xong: new Set(ds.map((x) => x.key)), moTrang: () => false, moCaDong, theoDoi: () => false,
-          cum: { chiCuoi: o.chiCuoi ?? true, mo: true, doiMo() {}, loc: () => true, so: null, luuTru: o.luuTru, tai: { ds, tiep: 'x', loi: null, loiThem: null, dangThem: false, xemThem() {}, reload() {}, ...o.tai } } }) as string);
+        const nhom = o.muc.map((k) => Array.from({ length: o.soViec ?? 1 }, (_, i) => viec(`${k}${i}`))), ds = nhom.flat();
+        return ve({ muc: o.muc.map((k, i) => ({ key: k, label: `Mục ${k}`, items: nhom[i] })), dem: new Map(), soHien: 10, nho: 'u7:tat-ca', onOpen() {}, chon: null, xong: new Set(ds.map((x) => x.key)), moTrang: () => false, moCaDong, theoDoi: () => false,
+          cum: { chiCuoi: o.chiCuoi ?? true, mo: true, doiMo() {}, loc: () => true, so: null, luuTru: o.luuTru, tai: { ds, tiep: 'x', loi: null, loiThem: null, dangThem: false, xemThem() {}, reload() {}, ...o.tai } } }) as string;
       } finally { g.localStorage = cu; }
     };
+    const veCum = (o: Parameters<typeof htmlCum>[0]) => chuCua(htmlCum(o));
     const co = (o: Parameters<typeof veCum>[0], chu = 'Xem thêm') => veCum(o).includes(chu);
     const het = { tiep: null }, LT = 'cũ hơn 30 ngày ở Lưu trữ';
     nhu([co({ muc: ['han-hom-nay', 'xong-het'], gap: ['xong-het'] }), co({ muc: ['han-hom-nay', 'xong-het'] }), co({ muc: ['han-hom-nay', 'xong-het'], gap: ['han-hom-nay'] })], [false, true, true], 'Tất cả: gập · mở · chỉ gập mục khác');
@@ -255,7 +256,15 @@ export async function runPrDot25dTests(t: { check: any; assert: any; conn: any; 
     nhu([co({ muc: [] }), co({ muc: ['han-hom-nay'], gap: ['han-hom-nay'] })], [true, true], 'không có nhóm xong');
     nhu([co({ muc: ['xong-het'], gap: ['xong-het'], tai: { ds: null, tiep: null } }, 'Đang tải'), co({ muc: ['xong-het'], gap: ['xong-het'], tai: { ds: null, tiep: null, loi: new Error('x') } }, 'Chưa tải được')], [true, true], 'đang tải, lỗi lần đầu');
     nhu(co({ muc: ['xong-het'], gap: ['xong-het'], chiCuoi: false }), true, 'cụm "Hoàn thành hơn 1 tuần" của tab khác không đổi');
+    /* Một nút mỗi lúc. */
+    const nut = (o: Parameters<typeof htmlCum>[0]) => [...htmlCum(o).matchAll(/<button[^>]*>([^<]*(?:Xem thêm|Đang tải)[^<]*)<\/button>/g)].map((m) => m[1]);
+    const X = { muc: ['xong-het'], luuTru: '/luu-tru' };
+    nhu([nut({ ...X, soViec: 13 }), nut({ ...X, soViec: 10 }), nut({ ...X, soViec: 13, tai: het })], [['Xem thêm 3 dòng'], ['Xem thêm'], ['Xem thêm 3 dòng']], 'còn dòng ẩn · hết dòng ẩn, còn lượt sau · còn dòng ẩn, hết lượt');
+    nhu([co({ ...X, soViec: 13, tai: het }, LT), co({ ...X, soViec: 10, tai: het }, LT)], [false, true], 'dòng Lưu trữ chờ hiện hết dòng');
+    const dangT = { ...X, soViec: 13, tai: { dangThem: true } }, loiT = { ...X, soViec: 13, tai: { loiThem: true } };
+    nhu([nut(dangT), co(dangT, 'Đang tải'), nut(loiT), co(loiT, 'Chưa tải được'), nut({ ...X, tai: { dangThem: true } })], [['Xem thêm 3 dòng'], true, ['Xem thêm 3 dòng'], true, ['Đang tải…']], 'đang tải thêm / lỗi vẫn thấy chữ báo');
     const nguon = fs.readFileSync(path.join(GOC, 'web/src/modules/congViec/DanhSachViec.tsx'), 'utf8');
+    assert(nguon.includes('hienThem(mucXongCuoi.key); cum.tai.xemThem();'), 'bấm "Xem thêm" của cụm phải hiện luôn lượt vừa tải');
     assert(nguon.includes('tai.tiep && !mucs.every((m) => gap.has(m.key))'), 'Lưu trữ › Công việc: mọi mục gập thì ẩn "Xem thêm"');
   });
 }
