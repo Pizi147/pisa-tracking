@@ -19,6 +19,6 @@ export const EN_GD1 = {
     'Tap a task button (Enter scores, Case, Conduct, Operations) to open that task; tap the class code to open the class profile.',
   'Bấm nút việc của một lớp để làm ngay.': 'Tap a class task button to do it now.',
   'Nút <b>+ Task</b> đầu trang: <b>Việc tuỳ chỉnh</b> · <b>Case</b> · <b>Vi phạm</b> · <b>Tình hình học tập</b>.':
-    'The <b>+ Task</b> button at the top: <b>Custom task</b> · <b>Case</b> · <b>Violation / Reminder</b> · <b>Learning update</b>.',
+    'The <b>+ Task</b> button at the top: <b>Custom task</b> · <b>Case</b> · <b>Incident</b> · <b>Learning update</b>.',
   'Gõ tên HV (nhóm theo lớp của bạn) rồi điền form. Điện thoại: nút tròn <b>+ Task</b>.': 'Type a student name (grouped by your classes), then fill the form. Phone: round <b>+ New task</b> button.',
 };

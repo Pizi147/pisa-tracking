@@ -21,6 +21,7 @@ export async function runPrDot18bTests(t: YThucTestKit) {
   const xu: any = await import('../yThuc/xuLy.ts');
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const tt: any = await import('../yThuc/trangThai.ts');
+  const { doiChieuSo }: any = await import('../ops/doiChieuSo.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
   const { setConfig } = await import('../demoConfig.ts');
@@ -87,6 +88,7 @@ export async function runPrDot18bTests(t: YThucTestKit) {
       const sau = lan(m), e = em(sid);
       assert(sau.kind === truoc.kind && sau.status === truoc.status && sau.performed_on === truoc.performed_on && viecPh(m)?.han === han && e.bac === bac, `${ten}: lần đổi bậc / hạn / trạng thái`);
       assert(!e.conViecXuLy && e.soMoi === 0 && e.soBatBuoc === 0, `${ten}: sinh việc Xử lý vi phạm`);
+      doiChieuSo(addDays(TODAY, 5), [mot('SELECT branch_id FROM students WHERE id = ?', sid).branch_id], false); xoaNho();
       assert(!mot('SELECT 1 FROM viec_bao_ph WHERE nhac_nho_id = ?', b.id), `${ten}: nhắc nhở đã vào lần vẫn sinh việc riêng`);
       const nk = mot(`SELECT after_json AS s FROM audit_logs WHERE action = 'discipline.edit' AND entity_id = ? ORDER BY id DESC`, m);
       assert(JSON.parse(nk.s).tuVao === true, `${ten}: nhật ký ${nk?.s}`);

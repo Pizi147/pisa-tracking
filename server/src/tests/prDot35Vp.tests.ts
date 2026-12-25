@@ -136,6 +136,8 @@ export async function runPrDot35VpTests(t: { check: any; checkAsync: any; assert
     const tep = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? tep(path.join(dir, x.name)) : /\.tsx?$/.test(x.name) ? [path.join(dir, x.name)] : []));
     const con = [...tep('web/src'), ...tep('shared')].filter((p) => /Vi phạm \/ Nhắc nhở/.test(readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')));
     assert(!con.length, `còn "Vi phạm / Nhắc nhở": ${con.join(', ')}`);
+    const anh = tep('shared/i18n/en').filter((p) => /(Violation|Incident) \/ Reminder/.test(readFileSync(p, 'utf8')));
+    assert(!anh.length, `bản Anh còn "/ Reminder": ${anh.join(', ')}`);
     assert(/'Nhắc nhở'/.test(readFileSync('web/src/modules/yThuc/DongViPham.tsx', 'utf8')) && /key: 'nhac-nho'/.test(readFileSync('web/src/modules/yThuc/StudentYThucSection.tsx', 'utf8')), 'mất nhãn dòng cũ / ô lọc');
   });
 
