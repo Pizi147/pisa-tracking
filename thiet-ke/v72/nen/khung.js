@@ -46,6 +46,7 @@
   /* ---------- vẽ ---------- */
   const chuTrang = () => tt.trang === 'lop' || tt.trang === 'hv' || tt.trang === 'ds' || tt.trang === 'pc' || tt.trang === 'lt' ? 'Học viên & Lớp' : '';
   function veTrinh() {
+    if (window.BAM_THU) return;   // tệp bấm thử có thanh riêng: nen/bam-thu.js
     const p = window.PA.lay(tt.pa), o = (ds2, k, gt) => `<span class="doan" role="group">${ds2.map(([m, t]) => `<button type="button" aria-pressed="${gt === m}" data-di="${k}=${m}">${t}</button>`).join('')}</span>`;
     const nhom = NHOM.map(([m, t]) => { const c = ds.filter((x) => x.trang === m && !x.an); return c.length ? `<optgroup label="${t}">${c.map((x) => `<option value="${x.ma}"${x.ma === tt.pa ? ' selected' : ''}>${B.esc(x.ten)}</option>`).join('')}</optgroup>` : ''; }).join('');
     $('.k-trinh', khung).innerHTML = `<select aria-label="Phương án" data-k-pa>${tt.pa === 'hien-trang' ? '<option selected>Hiện trạng</option>' : ''}${nhom}</select>

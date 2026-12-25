@@ -1,6 +1,6 @@
 /* Gộp mockup thành HTML tự chứa, mở bằng cách bấm đúp, không cần mạng.
    node thiet-ke/v72/dong-goi.mjs [thư-mục-ra]   (mặc định docs/anh/v72; thư mục mới tự chặn git)
-   Gộp index.html, so-sanh.html, trinh-bay.html (tệp nào chưa có thì bỏ qua). Link giữa ba trang giữ nguyên tên. */
+   Gộp ba tệp bấm thử (1-, 2-, 3-), index.html, so-sanh.html, trinh-bay.html (tệp nào chưa có thì bỏ qua). Link giữa ba trang giữ nguyên tên. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,7 +34,7 @@ function thayNap() {
 
 const moi = !fs.existsSync(RA); fs.mkdirSync(RA, { recursive: true }); if (moi) fs.writeFileSync(path.join(RA, '.gitignore'), '*\n'); // bản gộp không vào kho
 let nap = null;
-for (const ten of ['index.html', 'so-sanh.html', 'trinh-bay.html']) {
+for (const ten of ['1-Ho-so-Lop.html', '2-Hoc-vien-va-Lop.html', '3-Phan-cong-GV.html', 'index.html', 'so-sanh.html', 'trinh-bay.html']) {
   const f = path.join(GOC, ten); if (!co(f)) { console.log(`bỏ qua ${ten}: chưa có`); continue; }
   const s = anh(doc(f), GOC)
     .replace(/<link\b[^>]*\brel=["']?stylesheet["']?[^>]*>/gi, (m) => { const h = m.match(/href=["']([^"']+)/)?.[1]; if (!h || /^(https?:|data:)/.test(h)) return m; const t = path.join(GOC, h.split('?')[0]); return co(t) ? `<style>\n${css(t)}\n</style>` : m; })
