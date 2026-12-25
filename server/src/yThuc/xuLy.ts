@@ -69,7 +69,7 @@ export const MO_TA_TOI_DA = TRAN_CHU_DAI;   // N138 (PTA 03/12): Mô tả xử l
 
 const duongXuLy = (sid: number) => `${duongHoSoHocVien(sid, { tab: 'y-thuc' })}&mo=xu-ly`;
 
-function hocVien(studentId: number): { id: number; full_name: string; student_code: string; branch_id: number | null; consultant_user_id: number | null; tvv: string | null;
+export function hocVien(studentId: number): { id: number; full_name: string; student_code: string; branch_id: number | null; consultant_user_id: number | null; tvv: string | null;
   status: string; archived_at: string | null } {
   const s = db().prepare(`SELECT s.id, s.full_name, s.student_code, s.branch_id, s.consultant_user_id, u.full_name AS tvv, s.status, s.archived_at
     FROM students s LEFT JOIN users u ON u.id = s.consultant_user_id WHERE s.id = ?`).get(studentId) as any;
@@ -885,10 +885,21 @@ const dongMot = (p: Principal, studentId: number, em: EmYThuc, nguoiGiu: number 
             (SELECT full_name FROM users WHERE id = ?) AS gvcn, ${DUOC_GIAO_VP_SQL} AS giao`,
 ).get(studentId, nguoiGiu ?? em.gvcnId ?? 0, studentId, p.userId, p.userId) as { bao: number; gvcn: string | null; giao: number };
 const giuViPham = (studentId: number, trang: Map<number, EmYThuc>, homNay: string) => (trang.get(studentId)!.conViecXuLy ? nguoiGiuYThuc(trang, homNay).get(`x:${studentId}`) ?? null : null);
-/** Đợt 28b (`docTruoc`): câu đọc không chờ nhau của `yThucHocVien` — quyền vẫn kiểm nguyên ở lần chạy thật. Mở lộ trình khác (`lo-trinh`): chỉ khai phần chung. */
+/** Quyền mở panel Ý thức của HV: xem được HV, xử lý được Ý thức, người của việc Xác nhận cấp bậc, hoặc được giao việc Vi phạm; không thì 403. `vaiKhai` chỉ đọc khi hai quyền đầu không có. */
+export function cuaYThucHv(p: Principal, studentId: number) {
+  napTruocPhamVi([studentId]);
+  const hv = hocVien(studentId);
+  /* N287: người được giao việc Vi phạm mở được panel dù không xem được HV — chỉ đợt này, không Tình hình. */
+  const quyenGoc = canManageDiscipline(p, studentId);
+  const xemHv = xemYThucHv(p, studentId);
+  const vaiKhai = xemHv || quyenGoc ? null : vaiKhaiBacEm(p.userId, studentId);
+  if (!xemHv && !quyenGoc && !vaiKhai && !duocGiaoViPham(p, studentId)) requireViewStudent(p, studentId);
+  return { hv, quyenGoc, xemHv, vaiKhai };
+}
+/** Đợt 28b (`docTruocSauCong`): câu đọc không chờ nhau của `yThucHocVien`, khai sau khi qua `cuaYThucHv`. Mở lộ trình khác (`lo-trinh`): chỉ khai phần chung. */
 export function docYThucHocVien(p: Principal, sid: number, o: TuyChonYThuc): (() => unknown)[] {
   const homNay = demoToday(), trang = () => trangThaiYThuc([sid], homNay), xem = () => { napTruocPhamVi([sid]); return xemYThucHv(p, sid); };
-  const chung = [() => yThucHocVien(p, sid, o), () => napTruocPhamVi([sid]), () => { napTruocPhamVi([sid]); if (!canManageDiscipline(p, sid)) vaiKhaiBacEm(p.userId, sid); }, ...docTrangThai([sid], homNay),
+  const chung = [() => yThucHocVien(p, sid, o), () => { napTruocPhamVi([sid]); if (!canManageDiscipline(p, sid)) vaiKhaiBacEm(p.userId, sid); }, ...docTrangThai([sid], homNay),
     () => { if (xem()) tinhHinhCuaEm(p, [sid], homNay); }];
   if (o.loTrinh != null) return chung;
   const tuyChon = () => ({ chiTrongChuoi: !(xem() && o.phamVi === 'tat-ca'), danhDauChuoi: xem() && o.phamVi === 'tat-ca', p, homNay, kqHop: xem() });
@@ -896,15 +907,10 @@ export function docYThucHocVien(p: Principal, sid: number, o: TuyChonYThuc): (()
 }
 
 export function yThucHocVien(p: Principal, studentId: number, o: TuyChonYThuc = {}): YThucHocVien {
-  napTruocPhamVi([studentId]);
-  const hv = hocVien(studentId);
-  /* N287: người được giao việc Vi phạm mở được panel dù không xem được HV — chỉ đợt này, không Tình hình. */
-  const quyenGoc = canManageDiscipline(p, studentId);
-  const xemHv = xemYThucHv(p, studentId);
+  const { hv, quyenGoc, xemHv, ...cua } = cuaYThucHv(p, studentId);
   /* Đợt 3 (N287 ③): người của việc Xác nhận cấp bậc lớp em đọc được panel; người phụ trách khai / sửa khai được (như quyền gốc), người theo dõi chỉ xem. */
-  const vaiKhai = quyenGoc ? null : vaiKhaiBacEm(p.userId, studentId);
+  const vaiKhai = xemHv && !quyenGoc ? vaiKhaiBacEm(p.userId, studentId) : cua.vaiKhai;
   const khaiGoc = quyenGoc || vaiKhai === 'phu_trach';
-  if (!xemHv && !quyenGoc && !vaiKhai && !duocGiaoViPham(p, studentId)) requireViewStudent(p, studentId);
   const homNay = demoToday();
   const trang = trangThaiYThuc([studentId], homNay);
   if (o.loTrinh != null && !trang.get(studentId)!.chuoi.includes(o.loTrinh)) {

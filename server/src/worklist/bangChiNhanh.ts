@@ -123,8 +123,12 @@ export function docBangChiNhanh(p: Principal, f: { branchId?: number | null; ct:
 }
 
 /** Tập gốc theo hàng (bảng chi nhánh / lớp) — xuất cho phép kiểm L-2. */
-export function tinh(p: Principal, f: { branchId?: number | null; ct: ChuongTrinh; chuY?: boolean; chiSos?: boolean }) {
+/** Quyền xem bảng (403) — nơi gọi kiểm trước khi gửi trước câu đọc. */
+export function requireBang(p: Principal): void {
   if (scopeFor(p, PERMISSIONS.ANALYSIS_VIEW).none) throw forbidden('Bảng này dành cho Head.');
+}
+export function tinh(p: Principal, f: { branchId?: number | null; ct: ChuongTrinh; chuY?: boolean; chiSos?: boolean }) {
+  requireBang(p);
   const branchId = chiNhanhCuaBang(p, f.branchId);
   const base = { branchId, program: f.ct };
   napTruocBang(p, base, f.chuY && !f.chiSos);

@@ -16,13 +16,13 @@ import {
   activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
 } from '../permissions.ts';
 import { ASSESSED_SKILLS, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
-import { classScoreSheet, conBaiCanCham, docClassScoreSheet, docListAttempts, listAttempts, type AttemptFilters, type MonDoiLich } from '../fasttrack/attempts.ts';
+import { classScoreSheet, conBaiCanCham, cuaLuoiFt, docClassScoreSheet, docListAttempts, listAttempts, type AttemptFilters, type MonDoiLich } from '../fasttrack/attempts.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { tuanTheoId } from '../fasttrack/skillSchedule.ts';
 import { finalLenFt } from '../fasttrack/mt0.ts';
-import { allProgrammes, cheDoCua, docRegularSheet, dongLopLuoi, isRatioClass, programmeOfClass, regularSheet, type CheDo } from '../normal/regular.ts';
+import { allProgrammes, cheDoCua, cuaLuoiThuong, docRegularSheet, dongLopLuoi, isRatioClass, programmeOfClass, regularSheet, type CheDo } from '../normal/regular.ts';
 import { quaHanNhapDiem, skillScoreDeadline, weekInfo } from '../platform/week.ts';
 import { addDays } from '../util.ts';
 import { overdueScoreBai, rowsFor } from '../worklist/metrics.ts';
@@ -70,14 +70,7 @@ export function chamSheet(
   opts: { periodId?: number | null; kind?: string | null; attemptNo?: number; tvv?: number | null } = {},
   today: string = demoToday(),
 ) {
-  /* Đợt 3 (N287 ③): người theo dõi đúng việc Nhập điểm (lớp · bài · tuần thi — khoá `score:{lớp}|{bài}|p{tuần}|u{người giữ}`) đọc được lưới tuần đó dù không xem
-     được lớp; ô sửa vẫn theo quyền của họ (không có → chỉ xem), tên HV không mở hồ sơ (`emChiXemBoTro`). Một câu, chỉ khi quyền lớp đã hỏng. */
-  /* Đợt 7 · Việc 3: người của việc "Nhập điểm MT cũ" (`lich-su:{lớp}` — phụ trách / theo dõi) đọc lưới theo lượt MT của lớp đó (trang Điểm theo lớp). */
-  const quaViec = !coTheXemLuotCham(p, { classId, kind: opts.kind }) && (
-    (opts.periodId != null && !opts.attemptNo && /^[a-z0-9_]+$/.test(opts.kind ?? 'mock')
-      && khoaCuaNguoi(p.userId, ['cham'], `score:${classId}|${opts.kind ?? 'mock'}|p${opts.periodId}|u*`).length > 0)
-    || (!!opts.attemptNo && !opts.kind && khoaCuaNguoi(p.userId, ['mt_cu'], `lich-su:${classId}`).length > 0));
-  const kq = bangCham(p, classId, opts, today, quaViec);
+  const kq = bangCham(p, classId, opts, today, xemQuaViec(p, classId, opts));
   /* LOC-TVV: lưới mở tại chỗ của Lịch Test lọc theo TVV — bỏ hàng em ngoài tập ở máy chủ (web không nhận em của TVV khác). */
   if (opts.tvv) {
     const em = emCuaTvv(opts.tvv);
@@ -85,6 +78,20 @@ export function chamSheet(
     if (bang) bang.rows = bang.rows.filter((r) => em.has(r.studentId));
   }
   return kq;
+}
+
+/* Đợt 3 (N287 ③): người theo dõi đúng việc Nhập điểm (lớp · bài · tuần thi — khoá `score:{lớp}|{bài}|p{tuần}|u{người giữ}`) đọc được lưới tuần đó dù không xem
+   được lớp; ô sửa vẫn theo quyền của họ (không có → chỉ xem), tên HV không mở hồ sơ (`emChiXemBoTro`). Một câu, chỉ khi quyền lớp đã hỏng. */
+/* Đợt 7 · Việc 3: người của việc "Nhập điểm MT cũ" (`lich-su:{lớp}` — phụ trách / theo dõi) đọc lưới theo lượt MT của lớp đó (trang Điểm theo lớp). */
+const xemQuaViec = (p: Principal, classId: number, opts: ChonBang): boolean => !coTheXemLuotCham(p, { classId, kind: opts.kind }) && (
+  (opts.periodId != null && !opts.attemptNo && /^[a-z0-9_]+$/.test(opts.kind ?? 'mock')
+    && khoaCuaNguoi(p.userId, ['cham'], `score:${classId}|${opts.kind ?? 'mock'}|p${opts.periodId}|u*`).length > 0)
+  || (!!opts.attemptNo && !opts.kind && khoaCuaNguoi(p.userId, ['mt_cu'], `lich-su:${classId}`).length > 0));
+/** Cổng `docTruocSauCong` của `GET /classes/:id/cham`: đúng cửa quyền của lưới mà `bangCham` sẽ mở (404 / 403). */
+export function cuaCham(p: Principal, classId: number, opts: ChonBang): void {
+  const quaViec = xemQuaViec(p, classId, opts);
+  if (dongLopLuoi(classId) && opts.kind !== 'mt0' && isRatioClass(classId)) cuaLuoiThuong(p, classId, quaViec);
+  else cuaLuoiFt(p, classId, opts.kind, quaViec);
 }
 
 function bangCham(

@@ -44,17 +44,21 @@ const cauLopGhi = (lopIds: readonly number[]) => (db().prepare(
        LEFT JOIN users g ON g.id = t.ghi_boi LEFT JOIN users s ON s.id = t.sua_boi
       WHERE t.class_id IN (${lopIds.map(() => '?').join(',')}) ORDER BY t.tuan DESC, t.id DESC`,
   ).all(...lopIds) as any[]);
-/** Đợt 28b (`docTruoc`): câu đọc của `dsBaiTrenLop` không chờ nhau. ponytail: bốn lớp đầu của HV, lớp thứ năm trở đi đọc lẻ như cũ. */
+/** Quyền xem HV (403) — cũng là cổng `docTruocSauCong` của `GET /students/:id/bai-tren-lop`. */
+export function cuaBaiTrenLop(p: Principal, studentId: number): void {
+  napTruocPhamVi([studentId]);
+  require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
+}
+/** Đợt 28b (`docTruocSauCong`): câu đọc của `dsBaiTrenLop` không chờ nhau, khai sau khi qua `cuaBaiTrenLop`. ponytail: bốn lớp đầu của HV, lớp thứ năm trở đi đọc lẻ như cũ. */
 export function docBaiTrenLop(p: Principal, sid: number): (() => unknown)[] {
   const today = demoToday();
-  return [() => dsBaiTrenLop(p, sid), () => napTruocPhamVi([sid]), () => cauBai(sid), () => cauGopY(sid), () => { const l = lopCuaEm(sid); if (l.length) cauLopGhi(l); },
+  return [() => dsBaiTrenLop(p, sid), () => cauBai(sid), () => cauGopY(sid), () => { const l = lopCuaEm(sid); if (l.length) cauLopGhi(l); },
     ...[0, 1, 2, 3].flatMap((i) => [() => { const l = lopCuaEm(sid)[i]; if (l) docLop(l); }, () => { const l = lopCuaEm(sid)[i]; if (l) gvCuaLopGopY(l, today); }])];
 }
 
 /** GET /students/:id/bai-tren-lop — mọi bài của em (mới trước) + góp ý tuần cũ `gopY` (chỉ đọc) + ô của lớp `lopGhi` (chỉ đọc, S12) + lớp của em và kỹ năng người xem ghi được. */
 export function dsBaiTrenLop(p: Principal, studentId: number) {
-  napTruocPhamVi([studentId]);
-  require_(p, PERMISSIONS.STUDENT_VIEW, { studentId }, 'Học viên này nằm ngoài phạm vi bạn được xem.');
+  cuaBaiTrenLop(p, studentId);
   const today = demoToday();
   const lopIds = lopCuaEm(studentId);
   const lop = lopIds.map((id) => {

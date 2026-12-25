@@ -10,13 +10,13 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 
 /** Trần lượt mạng lần mở đầu, mọi vai — mức đạt được (đích kế hoạch 6 / 8; chỗ cao hơn có lý do ở `ban-giao-dot-28b2.md`). */
 const TRAN = {
-  yThucHv: 6, baiTrenLop: 6, baoPh: 12, viecBaoPh: 8,
-  roster: 9, cham: 6, dsLuot: 6, bangLuot: 8, yThucLop: 10,
-  luot: 9, lichTest: 11,
+  yThucHv: 7, baiTrenLop: 6, baoPh: 12, viecBaoPh: 9, viecVanHanh: 10,
+  roster: 9, cham: 6, dsLuot: 6, bangLuot: 8, yThucLop: 11,
+  luot: 10, lichTest: 11,
   tongQuan: 10, tongQuanKem: 30, tvvEm: 8,   // kèm việc: gồm cả `myWork`
 };
 /** Câu gửi thừa được phép: hai phần cùng lượt hỏi hai tập lượt Test giao nhau (Tổng quan), hai tập lớp giao nhau (lịch Test). Chờ nhau thì hết thừa nhưng thêm lượt mạng. */
-const THUA = { lichTest: 1, tongQuan: 2 };
+const THUA = { lichTest: 1, tongQuan: 2, rosterNgoai: 1 };
 
 export async function runPrDot28b2Tests(t: YThucTestKit) {
   const { checkAsync, assert, conn } = t as any;
@@ -60,6 +60,9 @@ export async function runPrDot28b2Tests(t: YThucTestKit) {
     ...['consultant', 'cx', 'office_admin', 'branch_director', 'scheduler', 'lead_consultant'].map((k) => [k, vai(k), k])] as [string, number | undefined, string][])
     .filter((v): v is [string, number, string] => !!v[1]).map(([ten, id, goc]) => { const token = createSession(id); try { datGocNhin(token, goc); } catch { /* vai không có góc nhìn riêng */ } return [ten, token] as const; });
   const HAI_LOP = [LOP, LOP_THUONG];
+  /* Ca bị từ chối: lớp có thật ở chi nhánh khác, mã không có. */
+  const KHONG_CO = 99_999_999;
+  const NGOAI = ds("SELECT id FROM classes WHERE branch_id != ? AND status = 'active' ORDER BY is_fast_track DESC, id LIMIT 1", CN);
   const HV = [...new Set([...ds(`SELECT e.student_id AS id FROM enrollments e WHERE e.class_id IN (?, ?) AND e.status = 'active'
     ORDER BY (SELECT COUNT(*) FROM violations v WHERE v.student_id = e.student_id) DESC, e.student_id LIMIT 3`, ...HAI_LOP),
     ...ds('SELECT student_id AS id FROM viec_bao_ph GROUP BY 1 ORDER BY COUNT(*) DESC, 1 LIMIT 2')])];
@@ -71,6 +74,7 @@ export async function runPrDot28b2Tests(t: YThucTestKit) {
   const soTrang = async (urls: string[], tran: number, choThua: number) => {
     const sai = new Set<string>();
     let ok = 0, cao = 0, cauCu = 0, cauMoi = 0;
+    const chan = { lan: 0, quyen: 0, cu: 0, moi: 0 };
     assert(urls.length > 0, 'không có dữ liệu mẫu — ca vô nghĩa');
     await goi(moi, VAI[0][1], urls[0]);
     for (const [ten, token] of VAI) for (const url of urls) {
@@ -81,11 +85,16 @@ export async function runPrDot28b2Tests(t: YThucTestKit) {
       if (a.ma !== b.ma || a.than !== b.than) sai.add(`${ten} ${url}: khác đường cũ (${a.ma} · ${b.ma})`);
       if (b.luot > tran) sai.add(`${ten} ${url}: ${b.luot} lượt (trần ${tran}), ${b.cau} câu`);
       if (a.ma === 200 && b.cau > a.cau * 1.1 + 1) sai.add(`${ten} ${url}: ${b.cau} câu, đường cũ ${a.cau}`);
-      /* 403 / 404: phép kiểm quyền đi chung lượt với các câu sau nó nên câu sau quyền là câu bỏ — trang bị từ chối hiếm, chỉ so nội dung và số lượt. */
+      if (a.ma !== 200) {   // kiểm quyền trước, đọc trước sau: bị từ chối thì không tốn câu nào hơn đường cũ
+        chan.lan++; if (a.ma === 403) chan.quyen++;
+        chan.cu = Math.max(chan.cu, a.cau); chan.moi = Math.max(chan.moi, b.cau);
+        if (b.cau > a.cau) sai.add(`${ten} ${url}: bị từ chối (${a.ma}) mà đọc ${b.cau} câu, đường cũ ${a.cau}`);
+      }
       if (a.ma === 200 && b.thua.length > choThua) for (const x of b.thua) sai.add(`${ten} ${url} gửi thừa: ${gon(x)}`);
     }
     if (!ok) sai.add('không lần nào mở được — ca vô nghĩa');
-    console.log(`    ${ok} lần mở được, nhiều nhất ${cao} lượt, câu ${cauCu} → ${cauMoi}`);
+    if (urls.some((u) => u.includes(String(KHONG_CO))) && !chan.quyen) sai.add('không lần nào bị từ chối vì quyền — ca vô nghĩa');
+    console.log(`    ${ok} lần mở được, nhiều nhất ${cao} lượt, câu ${cauCu} → ${cauMoi} · bị từ chối ${chan.lan} lần, câu nhiều nhất ${chan.cu} → ${chan.moi}`);
     assert(!sai.size, [...sai].slice(0, 30).join('\n      '));
   };
 
@@ -96,14 +105,15 @@ export async function runPrDot28b2Tests(t: YThucTestKit) {
     checkAsync(`${ma} · ${ten} mọi vai: nội dung như đường cũ, ${choThua ? `nhiều nhất ${choThua} câu thừa` : 'không câu thừa'}, không quá ${tran} lượt mạng`, () => soTrang(urls, tran, choThua));
   try {
     /* 5b */
-    await kiem('DB2-1', 'Ý thức của HV', HV.flatMap((h) => [`/students/${h}/y-thuc`, `/students/${h}/y-thuc?pham-vi=tat-ca`]), TRAN.yThucHv);
-    await kiem('DB2-2', 'Trao đổi với PH', BAO_PH.map((id) => `/y-thuc/bao-ph/${id}`), TRAN.baoPh);
-    await kiem('DB2-3', 'phần giao việc của Trao đổi với PH', BAO_PH.map((id) => `/giao-viec/bao_ph/${id}`), TRAN.viecBaoPh);
-    await kiem('DB2-4', 'bài trên lớp của HV', HV.map((h) => `/students/${h}/bai-tren-lop`), TRAN.baiTrenLop);
+    await kiem('DB2-1', 'Ý thức của HV', [...HV, KHONG_CO].flatMap((h) => [`/students/${h}/y-thuc`, `/students/${h}/y-thuc?pham-vi=tat-ca`, `/students/${h}/y-thuc?lo-trinh=${KHONG_CO}`]), TRAN.yThucHv);
+    await kiem('DB2-2', 'Trao đổi với PH', [...BAO_PH, KHONG_CO].map((id) => `/y-thuc/bao-ph/${id}`), TRAN.baoPh);
+    await kiem('DB2-3', 'phần giao việc của Trao đổi với PH', [...BAO_PH, KHONG_CO].map((id) => `/giao-viec/bao_ph/${id}`), TRAN.viecBaoPh);
+    await kiem('DB2-4', 'bài trên lớp của HV', [...HV, KHONG_CO].map((h) => `/students/${h}/bai-tren-lop`), TRAN.baiTrenLop);
     /* 5c */
-    await kiem('DB2-5', 'bảng HV của lớp', HAI_LOP.map((l) => `/classes/${l}/roster`), TRAN.roster);
-    await kiem('DB2-6', 'Chấm của lớp', HAI_LOP.flatMap((l) => [`/classes/${l}/cham`, `/classes/${l}/cham?kind=mt0`]), TRAN.cham);
-    await kiem('DB2-7', 'danh sách lượt của lớp', HAI_LOP.map((l) => `/classes/${l}/diem-theo-luot`), TRAN.dsLuot);
+    await kiem('DB2-5', 'bảng HV của lớp', [...HAI_LOP, KHONG_CO].map((l) => `/classes/${l}/roster`), TRAN.roster);
+    await kiem('DB2-5b', 'bảng HV của lớp chi nhánh khác', NGOAI.map((l) => `/classes/${l}/roster`), TRAN.roster, THUA.rosterNgoai);
+    await kiem('DB2-6', 'Chấm của lớp', [...HAI_LOP, ...NGOAI, KHONG_CO].flatMap((l) => [`/classes/${l}/cham`, `/classes/${l}/cham?kind=mt0`]), TRAN.cham);
+    await kiem('DB2-7', 'danh sách lượt của lớp', [...HAI_LOP, ...NGOAI, KHONG_CO].map((l) => `/classes/${l}/diem-theo-luot`), TRAN.dsLuot);
     const head = VAI.find(([ten]) => ten === 'Head')![1];
     const MA_LUOT: string[] = [];
     for (const l of HAI_LOP) {
@@ -111,16 +121,17 @@ export async function runPrDot28b2Tests(t: YThucTestKit) {
       const ma = (b.luot ?? []).map((x: any) => x.ma);
       for (const m of new Set([b.macDinh, ma[0], ma.at(-1)].filter(Boolean))) MA_LUOT.push(`/classes/${l}/diem-theo-luot/${encodeURIComponent(m as string)}`);
     }
-    await kiem('DB2-8', 'điểm một lượt của lớp', MA_LUOT, TRAN.bangLuot);
-    await kiem('DB2-9', 'Ý thức của lớp', HAI_LOP.map((l) => `/classes/${l}/y-thuc`), TRAN.yThucLop);
+    await kiem('DB2-8', 'điểm một lượt của lớp', [...MA_LUOT, ...[...NGOAI, KHONG_CO].map((l) => `/classes/${l}/diem-theo-luot/mt%3A1`), `/classes/${LOP}/diem-theo-luot/sai`], TRAN.bangLuot);
+    await kiem('DB2-9', 'Ý thức của lớp', [...HAI_LOP, ...NGOAI, KHONG_CO].map((l) => `/classes/${l}/y-thuc`), TRAN.yThucLop);
     /* 5d */
-    await kiem('DB2-10', 'lượt Test', LUOT.map((id) => `/attempts/${id}`), TRAN.luot);
+    await kiem('DB2-10', 'lượt Test', [...LUOT, KHONG_CO].map((id) => `/attempts/${id}`), TRAN.luot);
     await kiem('DB2-11', 'lịch Test', ['/cham/lich-test', '/cham/lich-test?phamVi=tat-ca', '/cham/lich-test?phamVi=cua-toi'], TRAN.lichTest, THUA.lichTest);
     /* 5e */
     await kiem('DB2-12', 'Tổng quan', ['/tong-quan/v5?ct=ft', '/tong-quan/v5?ct=thuong', `/tong-quan/v5?ct=ft&branchId=${CN}`], TRAN.tongQuan, THUA.tongQuan);
     await kiem('DB2-13', 'Tổng quan kèm việc', ['/tong-quan/v5?ct=ft&gon=1&kemViec=1&cuaToi=0', `/tong-quan/v5?ct=thuong&gon=1&kemViec=1&cuaToi=${CN}&branchId=${CN}`], TRAN.tongQuanKem, THUA.tongQuan);
     await kiem('DB2-14', 'HV của TVV', ['/tong-quan/tvv/em'], TRAN.tvvEm);
 
+    await kiem('DB2-16', 'việc vận hành', [...ds('SELECT id FROM tasks ORDER BY id LIMIT 4'), KHONG_CO].map((id) => `/mgmt-tasks/${id}`), TRAN.viecVanHanh);
     await checkAsync('DB2-15 · một lượt mạng hỏng ở bất kì đâu: hoặc báo lỗi, hoặc ra đúng như đường cũ — không lặng lẽ sai', async () => {
       const sai: string[] = [];
       let ra = 0, baoLoi = 0;
