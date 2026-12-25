@@ -38,6 +38,9 @@ Nhánh `claude/dot-33c-nguoi-theo-doi`. Máy chủ, một nhãn vai, chữ hư�
 11. Người theo dõi mới đọc được bình luận trong hệ việc (N220).
 12. Công cụ, không thuộc 33c: trên Linux `npm run check` in thiếu phần cuối của log `chayNhom` (mất dòng tổng số phép); số thật xem ở `dist-server/data/lan-cuoi.json`.
 
+## PTA sửa khi rà
+TVV đang giữ Trao đổi với PH và đã giao Xếp lịch họp của cùng lần xử lý cho người khác: việc đã giao biến khỏi Đang theo dõi (trái N287). Nay chỉ ẩn việc theo dõi mặc định; phép 33c-3b, bỏ phần sửa thì đỏ.
+
 ## PTA thử trên bản chép
 `mig.sqlite` không có ở máy cloud; số đo trên là seed. Đo lại `/my-work/theo-doi` của một TVV nhiều HV và một GVBM nhiều lớp.
 

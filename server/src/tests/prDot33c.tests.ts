@@ -153,6 +153,20 @@ export async function runPrDot33cTests(t: YThucTestKit) {
     }
   }));
 
+  check('33c-3b · TVV giữ Trao đổi với PH của lần xử lý và đã giao Xếp lịch họp cho người khác (N287) → việc đã giao vẫn là một dòng; việc chỉ theo dõi mặc định thì không thành dòng rời', () => thu(() => {
+    const m = mot(`SELECT m.id, m.student_id AS sid, s.consultant_user_id AS tvv FROM discipline_measures m JOIN students s ON s.id = m.student_id WHERE m.status = 'cho_duyet' AND s.consultant_user_id IS NOT NULL LIMIT 1`);
+    const head = vai('manager', 1)[0], so = (sql: string, ...a: unknown[]) => Number(chay(sql, ...a).lastInsertRowid);
+    chay(`UPDATE discipline_measures SET status = 'da_duyet', quyet_luc = ? WHERE id = ?`, hom, m.id);
+    chay(`INSERT INTO viec_bao_ph (measure_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (?, ?, 'Đ33c', ?, 'mo', ?)`, m.id, m.sid, hom, nay);
+    const hop = so(`INSERT INTO meeting_phan (xu_ly_id, student_id, phan, branch_id, trang_thai, tao_luc, phu_trach_id, giao_boi) VALUES (?, ?, 'xep_lich', 1, 'mo', ?, ?, ?)`, m.id, m.sid, nay, vai('teacher', 1).at(-1), m.tvv);
+    chay(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('meeting', ?, ?, 'tay', ?, ?)`, hop, m.tvv, m.tvv, nay);
+    const tra = so(`INSERT INTO vi_pham_tra_lai (student_id, measure_id, ly_do, nguoi_tra, tra_luc, nguoi_nhan, han, trang_thai) VALUES (?, ?, 'Đ33c', ?, ?, ?, ?, 'mo')`, m.sid, m.id, head, nay, md.gvcnCuaLop(lopEm(m.sid)[0]), hom);
+    const co = () => { const t = tab(m.tvv); return [t.tuyenCo('vi_pham', m.id), t.co(`meeting:${hop}`), t.co(`tra_lai:${tra}`)].join(); };
+    assert(co() === '0,1,0', `đang giữ Trao đổi với PH: tuyến, việc đã giao, việc mặc định = ${co()}`);
+    chay(`UPDATE viec_bao_ph SET phu_trach_id = ? WHERE measure_id = ?`, head, m.id);
+    assert(co() === '1,1,1', `không giữ bước nào: ${co()}`);
+  }));
+
   check('33c-4 · tự bỏ theo dõi rồi không tự hiện lại (SOS của GVBM / TVV, Xếp lịch MT của BPXL); bỏ cả tuyến từ tab cũng ẩn', () => thu(() => {
     const x = sosMau();
     for (const u of [x.gv, x.tvv]) {

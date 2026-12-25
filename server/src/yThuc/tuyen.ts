@@ -1578,12 +1578,13 @@ function gopLo(ra: DongTheoDoiTuyen[]): DongTheoDoiTuyen[] {
  * `an` = khoá việc N58 của các tuyến đó — đường lọc khỏi `nhom` (P1-3). Theo dõi suy ra không là quyền đọc: ngoài quyền (C3) thì bỏ.
  */
 export function theoDoiTuyen(p: Principal, them: ReadonlyMap<string, string[]> = new Map()): { tuyen: DongTheoDoiTuyen[]; an: Set<string> } {
-  const an = new Set<string>(), anSos: string[] = [];
+  const an = new Set<string>(), anSos: string[] = [], macDinh = new Map<string, string[]>();   // `macDinh`: việc trong `them` chỉ theo dõi mặc định (không dòng `viec_theo_doi`)
   const ds0 = tuyenTheoDoi(p);
   /* N298 ⑦: việc tôi theo dõi thuộc một lần xử lý (`them`: khoá tuyến → việc) → gom vào dòng tuyến đó; chưa có dòng thì dựng — một HV một lần xử lý MỘT dòng. */
   for (const [k, viec] of them) {
-    const d = ds0.find((x) => `${x.k.loai}:${x.k.khoa}` === k);
-    if (d) d.viec.push(...viec.filter((v) => !d.viec.includes(v)));
+    const d = ds0.find((x) => `${x.k.loai}:${x.k.khoa}` === k), them0 = viec.filter((v) => !d?.viec.includes(v));
+    macDinh.set(k, them0);
+    if (d) d.viec.push(...them0);
     else { const i = k.indexOf(':'); ds0.push({ k: { loai: k.slice(0, i) as LoaiTuyen, khoa: k.slice(i + 1) }, lam: null, tay: null, viec: [...viec] }); }
   }
   if (!ds0.length) return { tuyen: [], an };
@@ -1610,7 +1611,7 @@ export function theoDoiTuyen(p: Principal, them: ReadonlyMap<string, string[]> =
     const lamKhiMo = !!d.lam && lam.length > 0 && (!x.ketThuc || lam.some((b) => lamTruocKetThuc(t.buoc, x.ketThucLuc, b)));
     if (!lamKhiMo && !d.viec.length) continue;
     if (x.ketThuc ? (x.ketThucLuc ?? '') < tu : t.buoc.some((b) => khongPhaiCon(b) && (b.trangThai === 'dang' || b.trangThai === 'tam_dung') && b.ids.includes(p.userId))) {
-      if (!x.ketThuc && t.tvv === p.userId) for (const v of them.get(`${t.loai}:${t.khoa}`) ?? []) an.add(v);   // N470: TVV đang giữ một bước → việc khác của tuyến không thành dòng rời
+      if (!x.ketThuc && t.tvv === p.userId) for (const v of macDinh.get(`${t.loai}:${t.khoa}`) ?? []) an.add(v);   // N470: TVV đang giữ một bước → việc khác của tuyến không thành dòng rời; việc có dòng theo dõi riêng (tự giao, thêm tay — N287) vẫn hiện
       continue;
     }
     const dang = t.buoc.filter((b) => khongPhaiCon(b) && b.trangThai === 'dang');
