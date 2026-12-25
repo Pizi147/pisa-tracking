@@ -785,11 +785,11 @@ function luotSau(a: any, n: number, rows: readonly any[], tuanChinh: ReadonlyMap
 }
 
 /**
- * Kéo lượt sau khi lưu / xem trước: `n` = 0 hoặc không phải Mock → không kéo (0 câu thêm). MỘT câu: lịch MT mọi lộ trình của HV (bộ lọc tuần bận N130) —
+ * Kéo lượt sau khi lưu / xem trước: `n` = 0 (trừ `xem`: xem trước vẫn kê lượt sẽ dời, Đợt 36b) hoặc không phải Mock → không kéo (0 câu thêm). MỘT câu: lịch MT mọi lộ trình của HV (bộ lọc tuần bận N130) —
  * gọi trước `kiemDotNoi` (biết lượt kéo để nó bỏ khỏi phép so) rồi lại sau (N130 với tuần mới của lượt đang dời) trên cùng dòng đã đọc.
  */
-function chuanBiKeo(a: any, n: number) {
-  if (!n || a.kind !== 'mock') return null;
+function chuanBiKeo(a: any, n: number, xem = false) {
+  if ((!n && !xem) || a.kind !== 'mock') return null;
   const rows = db().prepare(
     `SELECT a.id, a.cycle_id, a.kind, a.attempt_no, ask.id AS kid, ask.skill, ask.sit_status AS sit, ask.absence_move_count AS amc, pr.code AS ma,
             substr(pr.week_start, 1, 10) AS w, ${CO_DIEM_SQL('a')} AS co_diem
@@ -859,19 +859,23 @@ const laQuanTriGoc = (p: Principal) => (p.vaiGoc ?? p.roleKeys).includes('system
  *  ("Vẫn xếp vào tuần này") → lúc lưu `giuThuTuMt` không hỏi lại lần hai. Không `force` → vẫn hộp 409 như trước. */
 const dongYThuTuQt = (p: Principal, force?: boolean) => { if (force && laQuanTriGoc(p)) dongYThem(HOI_THU_TU_MT); };
 
+/** `luotSau` (Đợt 36b, chỉ Mock): các lượt SẼ dời nếu tích "Dời các lượt sau", `tu` = thứ Hai từng tuần đang xếp. `sau`: chỉ khi tích (`doiSau`). */
 export function kiemDot(p: Principal, i: { attemptId: number; kyNang: YeuCauKyNang[]; doiSau?: number }) {
   const a = docDot(i.attemptId);
   requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, PLAN_MSG);
   for (const k of i.kyNang) chonKyNang(k.skill);
   const quanTri = quanTriCua(p, a);
-  const keo = chuanBiKeo(a, soTuanKeo(i.doiSau));
+  const n = soTuanKeo(i.doiSau);
+  const keo = chuanBiKeo(a, n, true);
   const thuTu = a.kind === 'mock' ? { ds: docMtTuanXong(a.cycle_id, a.id), quanTri: laQuanTriGoc(p) } : undefined;   // N239: báo trước vi phạm thứ tự
   if (!keo) return kiemDotNoi(a, i.kyNang, new Set(), { choHuyLich: true, quanTri, thuTu });
   /* Lượt kéo cần biết trước để bỏ khỏi phép so — đọc với lịch chính chưa đổi, rồi kiểm N130 lại với tuần mới của lượt đang dời (cùng dòng đã đọc, 0 câu thêm). */
   const truoc = keo(new Map(), { homNay: demoToday(), quanTri });
-  const kq = kiemDotNoi(a, i.kyNang, new Set(), { choHuyLich: true, quanTri, boQua: truoc.sau.map((l) => l.id), thuTu });
+  const luotSau = truoc.sau.map((l) => ({ no: l.no, tu: [...new Set(l.dong.map((d) => d.tu))].sort() }));
+  const kq = kiemDotNoi(a, i.kyNang, new Set(), { choHuyLich: true, quanTri, ...(n ? { boQua: truoc.sau.map((l) => l.id) } : {}), thuTu });
+  if (!n) return { ...kq, luotSau };
   const { sau, chan } = keo(tuanMoiCua(kq.bai), { homNay: demoToday(), quanTri });
-  return { ...kq, sau: { nhan: sau.map((l) => `MT${l.no}`), chan } };
+  return { ...kq, luotSau, sau: { nhan: sau.map((l) => `MT${l.no}`), chan } };
 }
 
 /** Đợt 28a: các câu đọc của `luuDot` đứng trước giao dịch — gửi gộp (`docTruocGhi`, db.ts). */

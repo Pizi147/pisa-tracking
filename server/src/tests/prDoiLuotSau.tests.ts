@@ -123,6 +123,41 @@ export async function runPrDoiLuotSauTests(t: any) {
     assert(ls2.length === 4 && ls2.every((x) => x.reason === null), `lịch sử MT2 (lượt đang dời, không lý do): ${JSON.stringify(ls2)}`);
   }));
 
+  /* Đợt 36b (N487, viec-sot B3): ô "Dời các lượt sau" để trống sẵn — xem trước luôn nói lượt nào SẼ dời nếu tích (`luotSau`). */
+  check('DLS-8 · không gửi doiSau: luotSau = MT3, MT4 với tuần đang xếp, không có `sau`; lưu xong MT3, MT4 đứng yên', () => thu('2026-10-06', () => {
+    const a = em({ 1: '2026-10-12', 2: '2026-10-19', 3: '2026-11-02', 4: '2026-11-16' });
+    kh.luuDot(P.admin, { attemptId: a.id[4], kyNang: [{ skill: 'speaking', periodId: pid('2026-11-23') }], force: true });   // MT4 hai tuần
+    const xem = kh.kiemDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-10-26') });
+    assert(JSON.stringify(xem.luotSau) === '[{"no":3,"tu":["2026-11-02"]},{"no":4,"tu":["2026-11-16","2026-11-23"]}]' && !('sau' in xem), JSON.stringify(xem));
+    const tich = kh.kiemDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-10-26'), doiSau: 1 });
+    assert(JSON.stringify(tich.luotSau) === JSON.stringify(xem.luotSau) && tich.sau.nhan.join() === 'MT3,MT4', `tích: cùng luotSau, thêm sau: ${JSON.stringify(tich)}`);
+    kh.luuDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-10-26'), force: true });
+    assert(tuan(a.id[2]) === '2026-10-26' && tuan(a.id[3]) === '2026-11-02' && tuan(a.id[4]) === '2026-11-16,2026-11-23', `${tuan(a.id[2])} · ${tuan(a.id[3])} · ${tuan(a.id[4])}`);
+  }));
+
+  check('DLS-9 · MT3 đã có điểm → luotSau rỗng; Progress / Final → không có luotSau, 0 câu thêm', () => thu('2026-11-24', () => {
+    const a = em({ 1: '2026-10-19', 2: '2026-11-02', 3: '2026-11-16', 4: '2026-12-07' });
+    coDiem(a.id[3]);
+    const xem = kh.kiemDot(P.admin, { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-11-09') });
+    assert(Array.isArray(xem.luotSau) && !xem.luotSau.length, JSON.stringify(xem.luotSau));
+    const f = one(`SELECT a.id, k.skill FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id AND k.required = 1 WHERE a.kind IN ('progress', 'final') ORDER BY a.id LIMIT 1`);
+    assert(f, 'dữ liệu mẫu có Progress / Final');
+    const cau: string[] = [], goc = conn.prepare;
+    conn.prepare = (sql: string) => { cau.push(sql); return goc.call(conn, sql); };
+    let x: any; try { x = kh.kiemDot(P.admin, { attemptId: f.id, kyNang: [{ skill: f.skill, periodId: pid('2026-12-14') }] }); } finally { conn.prepare = goc; }
+    assert(!('luotSau' in x) && !('sau' in x), JSON.stringify(x));
+    assert(!cau.some((s) => /absence_move_count AS amc/.test(s)), 'không đọc lịch các lượt khác');
+  }));
+
+  check('DLS-10 · dời MT2 vào đúng tuần MT3: không tích → chặn VÀ luotSau vẫn có MT3; doiSau 1 → hết chặn', () => thu('2026-10-06', () => {
+    const a = em({ 1: '2026-10-12', 2: '2026-10-19', 3: '2026-10-26', 4: '2026-11-16' });
+    const vao = { attemptId: a.id[2], kyNang: dot(a.id[2], '2026-10-26') };
+    const xem = kh.kiemDot(P.admin, vao);
+    assert(xem.bai.some((b: any) => b.ghiChu === 'chan') && xem.luotSau?.[0]?.no === 3, JSON.stringify(xem));
+    const tich = kh.kiemDot(P.admin, { ...vao, doiSau: 1 });
+    assert(!tich.bai.some((b: any) => b.ghiChu === 'chan') && !tich.sau.chan.length, `tích thì hết chặn: ${JSON.stringify(tich)}`);
+  }));
+
   check('DLS-6 · tốc độ: lưu kéo 2 lượt sau trong trần (TRAN_DOI_LUOT_SAU), xem trước thêm ≤ 1 câu', () => thu('2026-10-06', () => {
     const a = em({ 1: '2026-10-12', 2: '2026-10-19', 3: '2026-11-02', 4: '2026-11-16' });
     const dem = <T>(fn: () => T): number => { nc.xoaNho(); const s0 = nc.soCauSql(); nc.trongBoNho(fn); return nc.soCauSql() - s0; };
