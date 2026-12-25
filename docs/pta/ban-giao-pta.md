@@ -1,55 +1,55 @@
-# Bàn giao PTA Plan · 25/12/2026, 22:30
+# Bàn giao PTA Plan · 25/12/2026, 23:10
 
-Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_7532d738-0c6a-4b1b-b7bb-25465d0bf0a9` (nén 73 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list --state all --limit 10` trước.
+Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_0b3d71cb-697d-4d5e-8e5d-ca45986ca168` (nén 39 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list --state all --limit 10` trước.
 
-Số kế tiếp: luật **N481** · mockup **v75** · **Đợt 35** · sổ tay **C23, F23**.
+Số kế tiếp: luật **N484** · mockup **v75** (đang làm) · **Đợt 35** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
 ```
-Bạn là PTA Plan, phiên planning mới của PISA Tracking (Opus 5.6 · high), nhận việc từ phiên local_7532d738-0c6a-4b1b-b7bb-25465d0bf0a9. Tôi là Phong Đỗ, chủ SP, không biết code.
+Bạn là PTA Plan, phiên planning mới của PISA Tracking (Opus bản mới nhất · high), nhận việc từ phiên local_0b3d71cb-697d-4d5e-8e5d-ca45986ca168. Tôi là Phong Đỗ, chủ SP, không biết code.
 
 Làm theo thứ tự:
 1. Đặt tên phiên này là "PTA Plan" và ghim nó.
-2. Đọc CLAUDE.md, docs/pta/trang-thai.md, docs/pta/ban-giao-pta.md, rồi sổ tay F18 đến F22 trong docs/pta/so-tay.md.
+2. Đọc CLAUDE.md, docs/pta/trang-thai.md, docs/pta/ban-giao-pta.md, rồi sổ tay F18 đến F25 và C23 trong docs/pta/so-tay.md.
 3. Xem git status, git log origin/main -5, gh pr list. Tệp và git khác nhau thì tin git.
 4. Nhắn phiên cũ "đã nhận" kèm các việc đang dở. Phiên cũ trả lời xong thì bỏ ghim (nếu còn ghim) và cất phiên cũ.
 5. Làm tiếp mục "Việc dở" trong ban-giao-pta.md, từ trên xuống.
 
-Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tôi đang đi vắng (N474): bạn tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt, tự cất phiên xong; việc khó để tôi duyệt sau. Mockup v74 tôi đã duyệt kèm sửa và trả lời hết các câu còn lại (N477, N478, N480); luật mới gom ở luat-moi.md (N479). Phần đổi bố cục chờ khung v75, chưa code. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Phiên planning không tự cất, trừ khi bàn giao theo F21.
+Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439. Phần đổi bố cục chưa code khi tôi chưa duyệt khung v75. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao, không hỏi. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Phiên planning không tự cất, trừ khi bàn giao theo F21.
 ```
 
 ## Việc dở, theo thứ tự
 
-Phiên cloud chỉ báo về phiên đã mở nó (phiên cũ), nên phiên mới **tự theo bằng nhánh**: `git ls-remote --heads origin 'claude/dot-3*'` và `gh pr list`. Đặt một lệnh nền canh nhánh, không hỏi liên tục.
-
-1. **32b: XONG, vào main 25/12 17:57 (#3496, `2a944be7d`).** Worktree đo đã gỡ. Phiên 32b chủ SP cất được.
-2. **33e: XONG, vào main 25/12 18:18 (#3505, `d63bf6762`), không migrate.** Đo bản chép: 82 tài khoản, 1.218 thành 1.221 dòng việc, chỉ 2 GV thêm đúng 14 bài Final (5, 8, 1); dựng lại ca MT0 thì 10 GV Speaking thấy lại bài sau khi dời cả S và W. Phiên 33e chủ SP cất được.
-3. **33d, 33e-2: XONG.** 33d #3507 (`b8666f8ab`): tìm ra bài MT0 theo lớp đang học. 33e-2 #3509 (`9831c3041`): HV lên khoá lớp thường mới, bài khoá cũ bị dời vẫn là việc chấm. Không migrate.
-4. **33c, 33b, 33a: XONG, cả Đợt 33 đã vào main.** 33c #3508 (`62ef82187`) không migrate. 33b #3510 (`6e4bf52a7`) CÓ migrate (bản Hạn mặc định 6, một chỉ mục): so trên bản chép thật, 881 PA cũ 0 dòng khác, 6 PA đã xác nhận mà bắt đầu 28/12 sang kỳ 4 tuần, Công việc nhanh như cũ. 33a #3511 (`c2ff524a3`) CÓ migrate (gỡ vai Head tutor, quyền `tutor.*`): bản chép chỉ mất đúng phần đó, lần hai không đổi.
-5. **Đợt 34** (nút "?", lỗi nhỏ): xong mã, PR #3515 (`claude/dot-34-nut-hoi`, `cba274194`), không migrate, phiên cloud báo check EXIT 0. **PTA rà xong 25/12 22:30: CHƯA ĐẠT.** Ba chỗ phải sửa trước khi gộp (Hoàn tác không trả lời mời nhận Case; hai câu ở nút "?") cùng các lỗi nhỏ và chữ hướng dẫn cũ, đã kiểm lại từng ý: `docs/superpowers/specs/2026-12-25-dot-34/sua-sau-ra.md`. Giao phiên mới sửa ngay trên nhánh đó; xong thì rà phần sửa rồi gộp.
-6. **Sau v74:** chủ SP duyệt kèm 12 mục (N477) và trả lời 22 câu (N478). Bảng luật mới: `docs/superpowers/specs/2026-12-25-gop-y-buoi-hop/luat-moi.md` (N479). Câu ở `cau-hoi-2.md` đã trả lời hết 25/12 tối (N480, lời gốc `loi-chu-sp-4.md`), không còn câu treo. Đang vẽ khung v75 (`thiet-ke/v75/`, skill `thiet-ke`, gửi tệp HTML bấm được), rồi viết kế hoạch chia đợt theo P6–P17 cuối `ke-hoach.md`. P10 và P16 không chờ khung.
+1. **Khung v75** (việc chính, quy trình F24: bước 1 đến 3 xong, đang ở bước 4). Đọc `docs/superpowers/specs/2026-12-25-gop-y-buoi-hop/khung-v75.md` (bố cục từng màn, dữ liệu chung, chia ba người vẽ, chỗ phải sửa ở khuôn) và `luat-moi.md` (luật, thắng khi trái). Đã cất sẵn ở `thiet-ke/v75/`: 123 màn chụp từ web (`nen/`, tên giả). PTA đã sửa khuôn (một thanh 44 px, tên mới); ba agent đang vẽ `y/a-*`, `y/b-*`, `y/c-*`. Tệp chưa commit, nằm ở thư mục chính.
+   - PTA sửa `khung.*` trước (một thanh 44 px, tên mới), rồi ba agent vẽ nhóm A, B, C, mỗi người chỉ ghi `y/*` của mình.
+   - Rồi máy kiểm → critique ≥ 35 + unslop → ba vai soi (C23) → sửa → gửi MỘT tệp HTML bấm được bằng `SendUserFile`, kèm bảng ba vai.
+2. **Đợt 35** (`docs/superpowers/specs/2026-12-25-dot-35/ke-hoach.md`): kế hoạch XONG. Giao 35a, 35b, 35d; 35a vào main thì giao 35c; 35e chờ v75 và hai câu hỏi. Phần còn lại của P6 đến P17 (`2026-12-25-gop-y-buoi-hop/ke-hoach.md`): viết kế hoạch khi chủ SP duyệt v75.
+3. **Đợt 34, PR #3515** (`claude/dot-34-nut-hoi`, lúc rà `cba274194`, không migrate): PTA rà CHƯA ĐẠT, danh sách sửa `docs/superpowers/specs/2026-12-25-dot-34/sua-sau-ra.md`. Phiên cloud `task_bc1a8ca5` đang sửa, chỉ báo về phiên cũ, nên tự theo: `git ls-remote --heads origin 'claude/dot-34*'`, `gh pr view 3515`. Xong thì rà phần sửa (A1 kỹ nhất: phép kiểm đỏ trước xanh sau), check EXIT 0 thì gộp bằng `gop-code.sh`, dọn worktree `.claude/worktrees/ra-dot-34`, báo chủ SP cất phiên cloud.
+4. **Check chậm:** chủ SP nhờ phiên "Duplicate skills cleanup" (`local_474beb08-61b4-44ac-993c-3011cb947a20`) tìm cách làm `npm run check` của Tracking nhanh hơn. Phiên đó đang đo. Có đề xuất hay PR thì rà như PR thường; đừng làm trùng.
 
 ## Phiên con
 
 | Phiên | Id | Đang ở đâu |
 |---|---|---|
-| 32b, 32e, 32f, 33a, 33b, 33c, 33d, 33e, 33e-2, Manual | cloud | xong hết, chủ SP cất được |
-| Đợt 34 | cloud `task_073b3cbd`, nhánh `claude/dot-34-nut-hoi` | xong lượt đầu, PR #3515, rà chưa đạt; phiên sửa mới làm trên cùng nhánh |
+| Đợt 34, sửa sau khi rà | cloud `task_bc1a8ca5` | đang chạy |
+| Đợt 34 lượt đầu, 33a–33e-2, 32b, 32e, 32f, Manual | cloud | xong, chủ SP cất được |
+| Duplicate skills cleanup | `local_474beb08-61b4-44ac-993c-3011cb947a20` | chủ SP mở, đang đo check |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | rảnh, chủ SP bảo giữ nguyên |
 
-PTA không cất được phiên cloud: gộp xong đợt nào thì báo chủ SP cất phiên đó. App bỏ qua model và effort PTA ghi khi mở phiên cloud, lấy theo phiên mở.
+PTA không cất được phiên cloud: gộp xong thì báo chủ SP cất. App bỏ qua model và effort PTA ghi khi mở phiên cloud, lấy theo phiên mở.
 
 ## Đang chờ chủ SP
 
 - Khung v75: gửi xong thì chờ chủ SP xem.
+- Hai câu cho 35e, hỏi cùng lúc gửi khung: lượt MT còn ô "GV chưa chấm" quá 30 ngày thì SOS giữ tạm hay chốt trên kỹ năng đã có · chấm bù bài cũ khi HV đã thi MT sau có mở SOS mới không.
 - Hai Case nhầm sẵn từ trước 32e: 321, 1027. Head đổi tay.
 - Chủ SP tự làm: danh sách sửa tay sau MT FIX (`viec-sua-tay-25-12.xlsx`), địa chỉ và SĐT ở Quản trị › Chi nhánh.
 
 ## Biết mà chưa làm
 
 - Đợt 33c, lệch có từ trước giữa ô Theo dõi ở panel và tab Đang theo dõi: tin "Có kết quả" không tới người theo dõi mặc định · Xử lý vi phạm, Đã thực hiện: panel ghi Head, GVBM, GVCN mà tab không có · người giữ một bước SOS vẫn còn tên ở panel · GVBM lớp đích ở Chuyển lớp có ở panel, không ở tab · bỏ theo dõi cả tuyến thì panel vẫn ghi tên.
-- Đợt 33a: dải "Của bạn · Quá hạn" ở trang Test của GV Speaking đếm mọi lớp, đề xuất chỉ đếm phần của mình, làm cùng khung v74 · `DESIGN.md` G11 còn "Học viên & Lớp" và "Tutor" · ảnh trong sổ tay còn tên trang cũ · DB demo cũ còn tài khoản Head tutor thì migrate dừng.
+- Đợt 33a: dải "Của bạn · Quá hạn" ở trang Test của GV Speaking đếm mọi lớp, đề xuất chỉ đếm phần của mình, làm cùng khung v74 · `DESIGN.md` G11 còn "Học viên & Lớp" và "Tutor", hạn NH4 còn "dd/mm/yyyy" · ảnh trong sổ tay còn tên trang cũ · DB demo cũ còn tài khoản Head tutor thì migrate dừng.
 - Gõ "MT0" ở ô tìm không ra dòng Mock Test L R W (giữ như nay). Trên Linux `npm run check` in thiếu cuối log của `chayNhom`.
 - Lệnh `tra-bai-ve-lop-cu` (Đợt 27) chưa ghi vào `TRIEN_KHAI.md`, chưa chạy ở đâu ngoài bản chép.
 - Sửa PA kèm Điều chỉnh / Thay PA / Mini Test không có nút Hoàn tác. Hai lượt cùng thêm vào một việc BPXL, hoàn tác lượt trước rồi lượt sau thì hạn dừng ở hạn lượt trước.
@@ -59,6 +59,7 @@ PTA không cất được phiên cloud: gộp xong đợt nào thì báo chủ S
 - Bố cục: Tuyến ở 1280 dòng đang làm hai dòng · tin tên Case dài ba dòng · Lịch Test lớp PET năm môn cột rộng hẹp · "1 / 4 buổi" có lúc ngắt dòng.
 - Plugin `thiet-ke` có tệp chạy impeccable xuống dòng kiểu Windows nên `kiem.mjs` hỏng trên cloud.
 - Bấm thử theo vai: chủ SP bỏ ở N446. Danh sách "Để bấm thử cuối" vẫn nằm trong tệp bàn giao từng đợt.
+- **PTA quyết khi rà Đợt 34:** nút tròn che nút Nhận lớp: giữ nguyên · bỏ môn mà lớp còn GVCN: giữ như 32f-10 · Case kẹt ở người đã nghỉ từ trước không tự về, Head bấm "Tiếp tục thay". Chưa làm: form Hoàn thành Case có hai nút "Đóng" · bản tiếng Anh còn "33 HV", "12/20 HV" · `BangPhoiHop.tsx:295` còn "Chưa có TVV — GVCN báo", trái N72 ⑤ và N76b.
 
 ## Web đang dùng
 
@@ -66,14 +67,15 @@ Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đ
 
 ## Mẹo
 
-- `plan.md` là LF và có đúng một `\r` lẻ phải giữ. `trang-thai.md` (tối đa 80 dòng), `so-tay.md`, `ban-giao-pta.md`, `cau-hoi-logic.md`, `DESIGN.md`, các `ke-hoach.md` cũ là CRLF: sửa bằng Python `open(..., newline='')`, `PYTHONUTF8=1`.
-- Công cụ của phiên cũ ở `C:\Users\Admin\AppData\Local\Temp\claude\s\625171448961\scratchpad` (`<S>`), chép cái cần sang scratchpad của mình:
-  - `mo-gop6.sh`: mở và gộp PR tài liệu, đổi `NH=`, `TIEU=`. `quet-ten2.py`: quét tên HV trong thư mục chính trước khi commit (tên giả ở `v74`, chữ "Xếp lịch" trùng ngẫu nhiên: bỏ qua).
-  - `mt0/m.sqlite` (gốc), `mt0/do4.mjs`, `do5.mjs` (`xem | nguoi <i> <n>`), `so.mjs`, `final.py`: dựng lại ca MT0 và so 82 tài khoản trước / sau, dùng để rà 33e, 33d. **`mt0/node_modules` là đường nối tới thư mục chính: gỡ bằng `cmd /c rmdir`, không xoá đệ quy.**
-  - `e32b/thu.mjs`: thử tay 32b. `man/xem.mjs <cuốn>:<trang>`: xem PDF bằng Chrome. `Mockup-gop-y-buoi-hop.html`: bản đã gửi chủ SP.
-- Dữ liệu trong `<S>/bt`, `ht`, `e32`, `e32b`, `mt0` và `D:/Github/pisa-mig/mig.sqlite` là bản chép thật: không commit, không đưa lên cloud; `mig.sqlite` chỉ đọc.
-- Tài khoản thử trên bản chép: Quản trị 6 · Head 35, 60, 64 · GĐCN 33, 40, 32, 23 · TVV 73, 68, 69, 74 · CX 72, 70 · BPXL 75, 79, 86 · Admin 56, 59, 65 · GVCN 11, 31, 44, 8, 21.
-- Phiên cloud nhắn bằng `SendMessage` tới id `session_…` (id `task_…` không nhắn được); một chiều, không cất được từ đây.
-- Mỗi lệnh dài có `timeout`; đầu ra ngắn; việc đo chia phần độc lập chạy song song, khoảng một phút. In cả `trang-thai.md` hay `plan.md` mà không cắt cột làm phiên mau đầy.
+- `plan.md` là LF và có đúng một `\r` lẻ phải giữ. `CLAUDE.md`, `trang-thai.md` (tối đa 80 dòng), `so-tay.md`, `ban-giao-pta.md`, `DESIGN.md` và phần lớn tệp trong thư mục spec là CRLF: sửa bằng Python `open(..., newline='')`, `PYTHONUTF8=1`.
+- `<S>` = `C:\Users\Admin\AppData\Local\Temp\claude\s\915078917240\scratchpad`, chép cái cần sang scratchpad của mình:
+  - `mo-gop.sh <nhánh> "<tiêu đề>"`: đẩy, mở, gộp PR tài liệu; sau đó tự về main, pull, xoá nhánh. `gop-code.sh <PR> <sha đủ> <nhánh>`. `quet-ten2.py`: quét tên HV trước khi commit ("Xếp lịch" là báo nhầm).
+  - `v75/lib.mjs`, `chup74b.mjs`, `ghep.py`: chụp tệp mockup và ghép ảnh. `v75/nen/`: chụp thêm màn web (`sh mo.sh` mở web dữ liệu giả ở cổng 4477 / 5477, `node chup.mjs '<lọc>' <số luồng>`, `sh tat.sh`; `them.py` đã chạy, không chạy lại). Thêm màn ở `canh.mjs`.
+  - `chep/q.py "SELECT …"`: hỏi bản chép dữ liệu thật, chỉ đọc.
+  - Đường nối `node_modules` ở `v75/app`, `mt0`, `ra34`: gỡ bằng `cmd /c rmdir`, không xoá đệ quy.
+- Bản chép dữ liệu thật (`chep/`, `mt0/`, `D:/Github/pisa-mig/mig.sqlite`): không commit, không đưa lên cloud; `mig.sqlite` chỉ đọc.
+- Tài khoản thử trên bản chép: Quản trị 6 · Head 35, 60, 64 · GĐCN 33, 40, 32, 23 · TVV 73, 68, 69, 74 · CX 72, 70 · BPXL 75, 79, 86 · Admin 56, 59, 65 · GVCN 11, 31, 44, 8, 21. Vai trong dữ liệu giả của v75: 7 GVCN · 9 GV Speaking · 10 GV L R W · 2 Head · 26 Admin · 27, 28 TVV · 33 BPXL.
+- Bộ skill dọn lại tối 25/12: `kiem.mjs` và các skill trùng cũ có bản lùi ở `~/.claude/backups/skills-trung-2026-12-25/`. Quy trình chung mọi dự án: `~/.claude/quy-trinh.md`.
+- Phiên cloud nhắn bằng `SendMessage` tới id `session_…` (id `task_…` không nhắn được); không dùng được lệnh đọc nội dung phiên cloud, theo qua GitHub.
 - Gộp PR (K24): `CLEAN` + đúng sha, kiểm MERGED rồi mới xoá nhánh. Commit và mô tả PR không có dòng ghi công. Không commit `docs/anh/`.
-- Không push nhánh cục bộ `docs/pta-ban-giao-19-12`. Không đụng worktree `giao-dien-dong-bo`. Worktree cũ `hvl-ds-1-51756c`, `hvl-lop-c-5ca490`, `pr-d-ho-so-hv-dang-cho-b3a438` chưa dọn: so `cwd` mọi phiên trước khi xoá. Đừng xoá thư mục `hrana` trong scratchpad `468329327649`.
+- Không push nhánh cục bộ `docs/pta-ban-giao-19-12`. Không đụng worktree `giao-dien-dong-bo`, `hvl-ds-1-51756c`, `hvl-lop-c-5ca490`, `pr-d-ho-so-hv-dang-cho-b3a438`.

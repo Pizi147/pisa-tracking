@@ -5,7 +5,7 @@ description: Use when vừa code xong một phần có giao diện hoặc logic 
 
 # Người dùng bấm thử
 
-Luật chủ SP 16/12 (sổ tay C21, CLAUDE.md K13). Người code tự bấm thử (C11) vẫn để lọt chỗ khó, thừa, thiếu mà chủ SP phải tự bắt. Vì vậy sau mỗi phần, một agent KHÁC (Opus 5.5, định nghĩa ở `.claude/agents/nguoi-dung-bam-thu.md`) đóng vai từng người dùng, tự dựng tình huống trên bản chép DB, bấm thử trên máy tính và nhận xét như người dùng.
+Luật chủ SP 16/12 (sổ tay C21, CLAUDE.md K13). Người code tự bấm thử (C11) vẫn để lọt chỗ khó, thừa, thiếu mà chủ SP phải tự bắt. Vì vậy sau mỗi phần, một agent KHÁC (Opus bản mới nhất, định nghĩa ở `.claude/agents/nguoi-dung-bam-thu.md`) đóng vai từng người dùng, tự dựng tình huống trên bản chép DB, bấm thử trên máy tính và nhận xét như người dùng.
 
 ## Khi nào
 
