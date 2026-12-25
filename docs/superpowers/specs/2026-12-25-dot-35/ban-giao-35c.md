@@ -71,4 +71,6 @@ Trên bộ demo đã làm bước 1, 2: 260 đường đọc (Công việc, đã
 ## Rà và check
 
 - Một agent khác rà cả nhánh: không lỗi nghiêm trọng, hai lỗi đáng sửa (Học tiếp khi chỉ còn họp; dời tuần Final), một câu chữ còn ghi "5 ngày". Cả ba đã sửa, mỗi lỗi một phép kiểm đỏ trước (D35c-21, 7, 18).
-- `npm run check`: đang chạy trên bản đã gộp `origin/main` (`b663132`), kết quả ghi ở đây sau.
+- `npm run check` đầy đủ trên `9a01637` (đã gộp `origin/main` `b663132`): EXIT 0, 9678 phép đạt, mọi bước `kiem-*` đạt.
+- Lượt check trước đó đỏ một phép (DTL1): câu gộp mới ở Học tiếp thiếu tên cột, trên Turso hạn đọc ra trống. Đã sửa.
+- `sqld` bỏ qua vì máy cloud không có: các ca chạy qua mạng như Turso **chưa kiểm**, PTA chạy ở máy có `sqld`.
