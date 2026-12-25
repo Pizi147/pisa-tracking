@@ -31,7 +31,7 @@ const MAN = [
   ['hvl-ql', 2, '/hoc-vien'], ['hvl-qt-moi-cn', 1, '/hoc-vien?phamVi=tat-ca'], ['hvl-gv', 7, '/hoc-vien'], ['hvl-tvv', 23, '/hoc-vien'],
   ['lop-ft', 7, '/hoc-vien/lop/3?tab=hoc-vien'], ['lop-ft-phan-tich', 7, '/hoc-vien/lop/3?tab=phan-tich'], ['lop-ft-y-thuc', 7, '/hoc-vien/lop/3?tab=y-thuc'],
   ['lop-thuong', 2, '/hoc-vien/lop/6?tab=hoc-vien'],
-  ['hv-hoc-thuat', 7, '/hoc-vien/3'], ['hv-y-thuc', 7, '/hoc-vien/3?tab=y-thuc'], ['hv-hanh-trinh', 7, '/hoc-vien/3?tab=hanh-trinh'], ['hv-thuong', 2, '/hoc-vien/8'],
+  ['hv-hoc-thuat', 7, '/hoc-vien/3'], ['hv-y-thuc', 7, '/hoc-vien/3?tab=y-thuc'], ['hv-thuong', 2, '/hoc-vien/8'],
   ['test-lich', 2, '/test/lich'], ['test-lich-gv', 7, '/test/lich'], ['test-cham-gv', 7, '/test/cham'], ['test-diem-lop', 2, '/test/diem-lop'], ['test-ke-hoach', 2, '/test/ke-hoach'],
 ];
 

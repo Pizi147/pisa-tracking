@@ -458,7 +458,6 @@ export const EN_R1_EN = {
   'Chờ duyệt:': 'Pending:',
   'Head / TVV sửa': 'Edited by Head / counsellor',
   'Head đọc lý do này khi duyệt.': 'The Head reads this reason when approving.',
-  'Ghi vào Hành trình.': 'Saved to the Journey.',
   'Ví dụ: Gia đình đổi kế hoạch thi': 'E.g. the family changed the exam plan',
   'Đề xuất sửa lộ trình / thông tin khác…': 'Request a pathway / other change…',
   'Đang lấy từ MT{n} · gõ tay thì thay': 'Taken from MT{n} · typing replaces it',

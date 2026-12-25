@@ -151,7 +151,7 @@ export const EN_HD_V2 = {
   '<b>Đường tới Target</b>: Overall từng MT so với Target và lịch thi.': '<b>Path to Target</b>: Overall of each MT against the Target and the exam date.',
   '<b>Tiến độ trên lớp</b>: ghi / sửa / xoá bài trên lớp (không vào MT).': '<b>Class progress</b>: add / edit / delete class work (not MTs).',
   'Tab Ý thức & Phối hợp': 'Conduct & Coordination tab',
-  'Tab Hành trình': 'Journey tab',
+  '<b>Lớp đã học</b> ở cuối tab: bấm mở, đọc bàn giao và hồ sơ lớp cũ.': '<b>Classes taken</b> at the end of the tab: click to open, read handovers and past class profiles.',
   'Thông tin và mật khẩu của bạn.': 'Your details and password.',
   'Lớp bạn dạy và số của bạn theo khoảng tuần.': 'Classes you teach and your numbers by week range.',
   'Khối của trang': 'Blocks on this page',

@@ -5,7 +5,7 @@ export const EN_CONG_VIEC_MOI = {
   'có việc gần hạn': 'has tasks due soon',
   'có yêu cầu bị từ chối': 'has declined requests',
   'việc đang làm': 'open tasks',
-  'việc đã hoàn thành · 30 ngày': 'tasks completed · 30 days',
+  'việc đã xong · 30 ngày': 'tasks done · 30 days',
   'Khớp:': 'Matching:',
   'Không có yêu cầu nào đang chờ': 'No pending requests',
   'Từ chối {ngay}': 'Declined {ngay}',

@@ -40,7 +40,7 @@ function diemCase(c: CaseCard, kn: string, attempts: LuotD[], ratio: boolean): {
   return { mo: ds[i].o, sau: ds.slice(i + 1).filter((x) => !dong(c) || !c.closedOn || x.o.iso <= c.closedOn).at(-1)?.o ?? null };
 }
 
-/** Mọi trường của một Case ở dạng để vẽ — một nguồn cho cột Case (tab Học thuật) và hàng Case mở ra ở tab Hành trình. */
+/** Mọi trường của một Case ở dạng để vẽ — cột Case (tab Học thuật). */
 export function tinhCase(c: CaseCard, r: SkillBoardRow, { attempts, ratio, homNay, toi, daThi = false }: { attempts: LuotD[]; ratio: boolean; homNay: string; toi: number | null; daThi?: boolean }) {
   const v = c.viecTiep;
   const han = !daThi && !dong(c) && v?.han && v.loaiHan && homNay ? deadlineView({ kind: v.loaiHan as DeadlineKind, due: v.han, today: homNay }) : null;

@@ -1,6 +1,6 @@
 [
   {"cong_cu":"do-bang","pr":"M3","ly_do":"bảng hồ sơ lớp (Bang)","khop":"^(lop-ft|lop-ft-phan-tich|lop-ft-y-thuc|lop-thuong|lop-thuong-phan-tich|panel-sua-tt|panel-them-hv|chon-nhieu-hv)-\\d+-(toi|sang) «[^»]+» g[1-5] "},
-  {"cong_cu":"do-bang","pr":"M3b","ly_do":"bảng hồ sơ HV (Bang)","khop":"^(hv-hoc-thuat|hv-y-thuc|hv-hanh-trinh|hv-thuong|hv-thuong-hanh-trinh|hv-gvbm|hv-menu|panel-pa|panel-tao-case|panel-vi-pham)-\\d+-(toi|sang) «[^»]+» g[1-5] "},
+  {"cong_cu":"do-bang","pr":"M3b","ly_do":"bảng hồ sơ HV (Bang)","khop":"^(hv-hoc-thuat|hv-y-thuc|hv-thuong|hv-gvbm|hv-menu|panel-pa|panel-tao-case|panel-vi-pham)-\\d+-(toi|sang) «[^»]+» g[1-5] "},
   {"cong_cu":"do-bang","pr":"M4","ly_do":"bảng Học viên & Lớp, Đang SOS, Lưu trữ (Bang)","khop":"^(hvl|hvl-gvcn|hvl-cuoi|hvl-gvbm|luu-tru|sos-ql|sos-gv|sos-tvv|sos-cx|panel-mot-em-ql|panel-mot-em-gv)-\\d+-(toi|sang) «[^»]+» g[1-5] "},
   {"cong_cu":"do-bang","pr":"M1","ly_do":"bảng Tổng quan QL (Bang)","khop":"^(tong-quan)-\\d+-(toi|sang) «[^»]+» g[1-5] "},
   {"cong_cu":"do-bang","pr":"M2","ly_do":"bảng Công việc + trang đầu GV (Bang)","khop":"^(tong-quan-gv|cv-ho-tro|cv-cho-duyet|cv-van-hanh|cv-bao-cao|cv-gv|gvbm|gv-yeu-cau|gv-ket-qua-pa|gv-chuong|menu-tk)-\\d+-(toi|sang) «[^»]+» g[1-5] "},

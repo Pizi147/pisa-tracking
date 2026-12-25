@@ -121,7 +121,7 @@ export function docKnMock(kn: string | null | undefined): 'listening' | 'reading
 export function docThamSoHoSo(get: (k: string) => string | null): ThamSoHoSo {
   const o: ThamSoHoSo = {};
   const tab = get('tab');
-  if (tab === 'hoc-thuat' || tab === 'y-thuc' || tab === 'hanh-trinh') o.tab = tab;
+  if (tab === 'hoc-thuat' || tab === 'y-thuc') o.tab = tab;
   const dot = soNguyenDuong(get('dot'));
   if (dot !== undefined) o.dot = dot;
   const kn = get('kn');
