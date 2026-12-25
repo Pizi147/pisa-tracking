@@ -73,8 +73,8 @@ export function PanelSauThi({ cycleId, em, lop, quayLai, onDong, onDaLam, onTiep
   } : kt ? {
     trai: gioDiem ? <ChuLuu tt="da" luc={gioDiem} /> : null, chinh: nutTiep,
   } : (daChonTruoc && !doiChon) || !b.coTheChon ? {
-    trai: <span className="text-slate-300">{b.chon ? t('Đã chọn: {chon}', { chon: NHAN_SAU_THI[b.chon] }) : t('Chờ chọn bước tiếp')}</span>,
-    phu: b.chon && b.coTheChon && (b.hen || b.hoanTacDuoc) ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void hoanTac()}>{b.hen ? t('Huỷ hẹn') : t('Hoàn tác')}</button> : null,
+    trai: tt === 'loi' ? <ChuLuu tt="loi" loi={loi} /> : <span className="text-slate-300">{b.chon ? t('Đã chọn: {chon}', { chon: NHAN_SAU_THI[b.chon] }) : t('Chờ chọn bước tiếp')}</span>,
+    phu: b.chon && b.coTheChon && (b.hen || b.hoanTacDuoc || b.daoDoiLop) ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={tt === 'dang'} onClick={() => void hoanTac()}>{b.hen ? t('Huỷ hẹn') : t('Hoàn tác')}</button> : null,
     chinh: nutTiep,
   } : {
     daSua: !!chon || !!ghiChu.trim(), conThieu: lf.conThieu(loiB),

@@ -241,6 +241,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
             {mo2.map((s) => <span key={s}>{s}</span>)}
             <span className="hs-tk-nut">
               {b.hen && b.coTheChon && b.hoanTacDuoc && <button type="button" className="hs-nut-chu" disabled={dangHuy} onClick={() => void huyHen()}>{t('Huỷ hẹn')}</button>}
+              {!b.hen && b.coTheChon && b.daoDoiLop && <button type="button" className="hs-nut-chu" disabled={dangLuu} onClick={() => void x.hoanTac()}>{t('Hoàn tác')}</button>}
               {b.coTheChon && (b.chon === 'tam_dung' ? <button type="button" className="btn hs-nut" onClick={() => { setDoi(true); chonHuong('lo_trinh_moi'); }}>{t('Quay lại học')}</button> : null)}
               {b.coTheChon && <button type="button" className="btn hs-nut" onClick={moDoi}>{t('Đổi')}</button>}
             </span>

@@ -153,6 +153,15 @@ export async function runPrDot36bTests(t: YThucTestKit) {
     const s = doc36('classes/TeacherAssignPanel.tsx'), i = s.indexOf('const luuO = async');
     assert(i > 0 && /const kq = await luuThang\([\s\S]{0,300}?quenBanXem\(`\/classes\/\$\{lop\.id\}\/teachers`\);\s*setData\(/.test(s.slice(i, i + 1500)), 'thiếu quenBanXem ngay trước setData');
   });
+  check('D36B-12 · hồ sơ HV và panel Sau thi: mở lại vẫn có nút Hoàn tác khi `daoDoiLop` còn, gọi đúng đường đảo, lỗi thì hiện lý do và tải lại', () => {
+    const h = doc36('students/hoSo/useThiThat.ts'), hoan = h.slice(h.indexOf('const hoanTac = async'), h.indexOf('const daMoLoTrinh'));
+    assert(/daChot\?\.ht \? daChot\.ht\(\) : b\.daoDoiLop \? api\.post\(`\/cycles\/\$\{cycleId\}\/buoc-tiep\/hoan-tac-doi-lop`, \{ dao: b\.daoDoiLop \}\) : api\.del\(/.test(hoan), 'useThiThat gọi đường đảo');
+    assert(/catch[\s\S]*setLoi\([\s\S]*if \(b\.daoDoiLop\) bt\.reload\(\)/.test(hoan), 'useThiThat lỗi thì tải lại');
+    const ps = doc36('congViec/PanelSauThi.tsx');
+    assert(/b\.chon && b\.coTheChon && \(b\.hen \|\| b\.hoanTacDuoc \|\| b\.daoDoiLop\)/.test(ps), 'PanelSauThi hiện nút');
+    assert(/\(daChonTruoc && !doiChon\) \|\| !b\.coTheChon \? \{\s*trai: tt === 'loi' \? <ChuLuu tt="loi" loi=\{loi\} \/>/.test(ps), 'PanelSauThi hiện lý do');
+    assert(/!b\.hen && b\.coTheChon && b\.daoDoiLop && <button[^\n]*x\.hoanTac\(\)[^\n]*\{t\('Hoàn tác'\)\}/.test(doc36('students/hoSo/KhungThiThat.tsx')), 'KhungThiThat hiện nút');
+  });
 
   /* ---------------------------------------------------------------- Việc 4 */
   const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
