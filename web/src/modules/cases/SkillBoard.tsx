@@ -4,7 +4,7 @@ import { CHIP_VUONG } from '../../ui/Nhan.tsx';
 import { type BanDieuChinh } from './CapNhatTuan.tsx';
 import type { XinYKien } from './DongXinYKien.tsx';
 import type { BoTro } from './CasePanel.tsx';
-import { GIAI_THICH_KCK, chuTamDung, duongDotTest, tuanLich, type DeadlineKind, type TrangThai, type TrangThaiCaseV4, ngay } from '@shared/domain/index.ts';
+import { GIAI_THICH_KCK, chuTamDung, duongDotTest, tuanLich, type DeadlineKind, type PaKy, type TrangThai, type TrangThaiCaseV4, ngay } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 
@@ -72,7 +72,7 @@ type CaseCard = {
   boTro?: BoTro | null;
   /** PR-SOS (§7.3, K3-07): MỘT nhãn trạng thái + MỘT việc tiếp (máy chủ tính bằng `sosV4.ts`). */
   trangThaiV4: { k: TrangThaiCaseV4; t: TrangThai; chu: string; han: string | null };
-  viecTiep: { chu: string; loaiHan: DeadlineKind | null; han: string | null; paId?: number } | null;
+  viecTiep: { chu: string; loaiHan: DeadlineKind | null; han: string | null; ky?: PaKy; paId?: number } | null;
   /** PR-VAI-b (Q3): người làm việc tiếp — máy chủ tính một chỗ (`nguoiLamCua`); "Quản lý" khi chờ duyệt (vai, không tên). */
   nguoiLam?: { id: number | null; ten: string | null } | null;
   urgency: string | null; sosLevel: number | null;

@@ -565,10 +565,10 @@ export function viecTiepCuaEm(i: {
     if (v.chu.startsWith('Chờ Head duyệt')) {
       out.push({ viec: t('Chờ Head duyệt {kn}', { kn }), han: null, quaHanNgay: null, tone: 'info', dich, title: goc });
     } else if (v.loaiHan && v.han) {
-      const d = deadlineView({ kind: v.loaiHan, due: v.han, today: i.homNay });
+      const d = deadlineView({ kind: v.loaiHan, due: v.han, today: i.homNay, ky: v.ky });
       const tone = d.tone === 'overdue' ? 'danger' : v.loaiHan === 'xac-minh-sos' ? 'warn' : 'info';
-      /* PR-S5F-b → OV-12a: ghi kết quả PA nói KỲ của kết quả (`Ghi kết quả PA W1 · kỳ W3–W4 SEP`) — hạn Thứ Ba là của kỳ hai tuần trước nó. */
-      const tuan = v.loaiHan === 'cap-nhat-pa' ? t('kỳ {ky}', { ky: kyGhiKetQua(v.han, i.homNay) }) : null;
+      /* PR-S5F-b → OV-12a: ghi kết quả PA nói KỲ của kết quả (`Ghi kết quả PA W1 · kỳ W3–W4 SEP`) — hạn là của kỳ trước nó. */
+      const tuan = v.loaiHan === 'cap-nhat-pa' ? t('kỳ {ky}', { ky: kyGhiKetQua(v.han, i.homNay, v.ky) }) : null;
       out.push({ viec: tuan ? `${viec} · ${tuan}` : viec, han: d.han, quaHanNgay: d.daysOverdue, tone, dich, title: `${goc}${tuan ? ` · ${tuan}` : ''} · ${d.han}${d.quaHan ? ` · ${d.quaHan}` : ''}` });
     } else {
       /* Chưa có hạn: Thêm PA (Case tay chưa có PA) vẫn là việc phải làm; "Hoàn thành Case" chỉ nhắc. */

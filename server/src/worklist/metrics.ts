@@ -4,7 +4,7 @@ import { t } from '../../../shared/i18n/index.ts';
 /** dd/mm — hạn cụ thể trên dòng panel. */
 const ngayNgan = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, addDaysIso, soNgayKyKqPa, hanKqPaHieuLuc, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, baiId, duongCase, duongDotTest, nhanLoaiXuLy, nhanTuanGhiKetQua, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type AttemptKind, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, hanGhiBu, kemKy, kyKqPaHieuLuc, paKyCua, type PaKy, quaHan30, mondayOfDate, khoaBai, nhanBai,chuViecChotLoTrinh, baiId, duongCase, duongDotTest, nhanLoaiXuLy, PERMISSIONS, VIOLATION_CATEGORY_LABEL, tachTenMoTa, metricById, nhanDot, tachBaiId, tenMon, tenMonNgan, tuanLich, vietMaLuot, CHU_THEM_PA, deMucRieng, NHOM_CASE_CHUA_CHOT, buocCase, type BuocCase, type NhomCaseChuaChot, type AttemptKind, type DeadlineKind, type ChiSo, type ChuongTrinh, type DiemHv, nhomViPham, nhanNhomViPham } from '../../../shared/domain/index.ts';
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { KHOA_PR_RESET_HAN_CASE } from '../migrate/prResetHanCase.ts';
 import { bangLop, boVaiBpxl, can, classScopeSql, scopeFor, themLopCu, type Principal, type Scope } from '../permissions.ts';
@@ -96,7 +96,7 @@ export type MetricResult = {
    * PR-VAI-a (Q24–Q25): người giữ việc + hạn của TỪNG phần tử, đọc trong CÙNG câu sinh tập (bài: ô nợ điểm; PA: `action_due` + người thực
    * hiện). Cột "Người giữ việc", "Hạn" của Cần xử lý và `hanCu` của ô số đọc từ đây — không câu thứ hai, không luật thứ hai.
    */
-  chiTiet?: Map<number, { nguoi: number[]; han: string[]; /** T18: ô Speaking Mock — người giữ việc "GV chấm chéo". */ chamCheo?: boolean }>;
+  chiTiet?: Map<number, { nguoi: number[]; han: string[]; /** N469: kỳ của PA 4 tuần. */ ky?: PaKy; /** T18: ô Speaking Mock — người giữ việc "GV chấm chéo". */ chamCheo?: boolean }>;
   /** Hạn cũ nhất của tập (sau bộ lọc khung) — ô "PA quá hạn ghi kết quả" ghi "tuần W4 SEP" từ đây. */
   hanCu?: string | null;
   /** OV-11f (TQ-3): dòng phụ RIÊNG của chỉ số cho từng phần tử (lớp cần Chốt lộ trình: "2 em chưa chọn · hạn 20/09") — thay dòng phụ chung của đơn vị. */
@@ -118,7 +118,7 @@ const EMPTY_NOTE = 'Không có dữ liệu trong phạm vi';
 export type ViecDong = {
   chu: string;
   loai: 'xac-nhan' | 'ghi-nhan-xet' | 'xac-nhan-pa' | 'ghi-ket-qua' | 'them-pa' | 'hoan-thanh' | 'nhap-diem' | 'van-hanh';
-  loaiHan: DeadlineKind | null; han: string | null; lam: boolean;
+  loaiHan: DeadlineKind | null; han: string | null; lam: boolean; /** N469: kỳ của PA 4 tuần (Kết quả PA). */ ky?: PaKy;
   caseId?: number; paId?: number;
   /** Xác nhận PA ngay trong dòng: đúng PA cần chốt. */
   pa?: { kind: string; description: string | null; performer: string | null; performerUserId: number | null; soBuoi: number | null; mocChu: string | null };
@@ -212,7 +212,7 @@ function viecCuaCase(rows: any[], p: Principal | undefined): Map<number, { viec:
       tinhTrang: c!.trangThai.chu, buoc,
       viec: {
         chu: loai === 'ghi-ket-qua' ? (v.chu.startsWith('Kết quả cuối') ? t('Kết quả cuối') : t('Kết quả PA')) : loai === 'xac-nhan-pa' ? (v.chu.startsWith('Chọn PA') ? t('Chọn PA') : t('Xác nhận PA')) : v.chu,
-        loai, loaiHan: v.loaiHan, han: v.han, caseId: r.id, paId: v.paId,
+        loai, loaiHan: v.loaiHan, han: v.han, ...(v.ky ? kemKy(v.ky) : {}), caseId: r.id, paId: v.paId,
         /* Cùng cờ máy chủ: Ghi kết quả = `ghiDuoc`; Xác nhận PA = SOS_EDIT; Xác nhận Case Progress = SOS_EDIT (PR-64 a8: GVCN không, `coTheXacNhanCase`). */
         lam: loai === 'ghi-ket-qua' ? !!v.paId && !!ghiDuoc.get(v.paId) : sua,
         ...(loai === 'xac-nhan-pa' && pa ? { pa: { ...pa, mocChu: c!.pas.find((x) => x.id === v.paId)?.mocChu ?? null } } : {}),
@@ -301,6 +301,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
     } else if (unit === 'phuong-an') {
       const ds = conn.prepare(
         `SELECT iv.id, iv.case_id, COALESCE(NULLIF(iv.description, ''), iv.kind) AS title, s.id AS sid, s.full_name, s.student_code, iv.action_due,
+                iv.started_date, iv.cycle_started_on, iv.so_buoi, iv.followup_due, iv.preset, iv.closed_reason, iv.moc_quy_che,
                 iv.status AS pa_status, iv.approval_state, iv.performer_user_id, iv.kind, iv.nhom_bo_tro, sc.owner_user_id,
                 COALESCE(pu.full_name, NULLIF(iv.performer_name, ''), ou.full_name) AS nguoi, COALESCE(iv.performer_user_id, sc.owner_user_id) AS nguoi_id,
                 sc.title AS case_title, sc.status, sc.detected_at, sc.urgency, sc.sos_level, sc.kck, sc.origin_kind, sc.topic, sc.category, a.attempt_no,
@@ -338,7 +339,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
         const chay = r.pa_status !== 'completed' && r.pa_status !== 'cancelled' && r.approval_state !== 'pending';
         const viec: ViecDong | null = cv?.viec && cv.viec.paId === r.id ? cv.viec
           : chay && r.action_due && r.sid ? {
-            chu: t('Kết quả PA'), loai: 'ghi-ket-qua', loaiHan: 'cap-nhat-pa', han: r.action_due, caseId: r.case_id, paId: r.id,
+            chu: t('Kết quả PA'), loai: 'ghi-ket-qua', loaiHan: 'cap-nhat-pa', han: r.action_due, ...kemKy(paKyCua(r)), caseId: r.case_id, paId: r.id,
             lam: !!ghiDuoc.get(r.id),   // cùng `ghiDuoc` của Ngăn Case
           }
           /* PANEL-MC (B6): "PA chưa có kết quả" (kết quả "Chưa đủ dữ liệu") — việc Ghi kết quả bổ sung, cùng quyền `ghiDuoc`, không hạn. */
@@ -579,16 +580,11 @@ export const parseObligation = (id: number) => ({ interventionId: Math.floor(id 
  * chạy nên chưa có nghĩa vụ) và không tính Case nhập bù (không có hạn cập nhật). Ý thức không còn Case (21/09/2026).
  */
 /**
- * Các kỳ (k = 0…N−1, OV-12a: kỳ hai tuần) của khoảng ghi bù, N = `nhanTuanGhiKetQua(hạn, den).soKy` — cùng hàm với tiêu đề "ghi bù N kỳ" ở form ghi kết quả.
- * PR-S6F-b (Q21): kỳ k có hạn CHƯA qua lúc ghi (`due + 14k >= den`, ví dụ ghi đúng Thứ Ba hạn của kỳ cuối) là ĐÚNG hạn — không bỏ khỏi mẫu số.
+ * Các kỳ (k = 0…N−1) của khoảng ghi bù, đi theo CHÍNH lưới hạn của PA (`hanGhiBu` — PA 1 buổi 7 ngày, PA cũ 14 ngày, PA mới 4 tuần kèm mốc, N469); cùng số
+ * với tiêu đề "ghi bù N kỳ" ở form ghi kết quả. PR-S6F-b (Q21): kỳ có hạn CHƯA qua lúc ghi (ví dụ ghi đúng ngày hạn của kỳ cuối) là ĐÚNG hạn — không bỏ khỏi mẫu số.
  */
-function tuanGhiBu(due: string, den: string, ky = 14): { k: number; dung: boolean }[] {
-  /* L-1 (PTA 02/12): kỳ dài `ky` ngày = `soNgayKyKqPa` của PA (PA 1 buổi 7 ngày — N131, như hạn kỳ ở Công việc); 14 = như `nhanTuanGhiKetQua` cũ. */
-  const soKy = ky === 14 ? nhanTuanGhiKetQua(due, den).soKy : den <= due ? 1 : Math.floor((Date.parse(den) - Date.parse(due)) / (ky * 86_400_000)) + 1;
-  return Array.from({ length: soKy }, (_, k) => ({ k, dung: addDaysIso(due, ky * k) >= den }));
-}
-/** Số ngày một kỳ của PA (cột đọc kèm câu) — CÙNG hàm hạn kỳ của Công việc. */
-const kyCua = (r: { bat_dau?: string | null; so_buoi?: number | null; due: string }) => soNgayKyKqPa(String(r.bat_dau ?? r.due).slice(0, 10), r.so_buoi);
+const tuanGhiBu = (due: string, den: string, pa: PaKy): { k: number; han: string; dung: boolean }[] =>
+  hanGhiBu(due, den, pa).map((han, k) => ({ k, han, dung: han >= den }));
 
 /**
  * RESET-HAN-CASE [XM-2] (chủ SP 06/11 "Xoá luôn"): lần ghi Kết quả PA TRỄ có hạn trước NGÀY RESET (giá trị khoá `demo_config` reset) không vào
@@ -609,7 +605,8 @@ function obligations(caseIds: number[], today: string, from: string | null, to: 
     for (const r of db()
       .prepare(
         `SELECT f.intervention_id AS iv, f.cycle_no AS cycle, MIN(f.cycle_due) AS due, MIN(f.late) AS late, MIN(f.observed_on) AS ghi, MIN(f.case_id) AS ca,
-                MIN(COALESCE(iv.started_date, iv.cycle_started_on)) AS bat_dau, MIN(iv.so_buoi) AS so_buoi
+                MIN(COALESCE(iv.started_date, iv.cycle_started_on, f.cycle_due)) AS started_date, MIN(iv.so_buoi) AS so_buoi,
+                MIN(iv.followup_due) AS followup_due, MIN(iv.preset) AS preset, MIN(iv.closed_reason) AS closed_reason
            FROM case_followups f JOIN case_interventions iv ON iv.id = f.intervention_id
           WHERE f.case_id IN (${ph}) AND f.intervention_id IS NOT NULL AND f.cycle_no IS NOT NULL AND f.cycle_due IS NOT NULL
           GROUP BY f.intervention_id, f.cycle_no`,
@@ -617,17 +614,15 @@ function obligations(caseIds: number[], today: string, from: string | null, to: 
       .all(...chunk) as any[]) {
       if (r.due >= today) continue;
       /* Đúng hạn: một nghĩa vụ đúng. Trễ: mỗi kỳ ghi bù là một nghĩa vụ trễ. */
-      const ky = kyCua(r);
-      const ks = r.late === 0 ? [{ k: 0, dung: true }] : tuanGhiBu(r.due, r.ghi ?? today, ky);
-      for (const { k, dung } of ks) {
-        const han = addDaysIso(r.due, ky * k);
+      const ks = r.late === 0 ? [{ k: 0, han: r.due as string, dung: true }] : tuanGhiBu(r.due, r.ghi ?? today, paKyCua(r));
+      for (const { k, han, dung } of ks) {
         if (!dung && han < mocReset) continue;   // [XM-2] tắt: trễ trước reset không tính
         if (inPeriod(han)) { den.set(obligationId(r.iv, r.cycle, k), dung); chiTiet?.set(obligationId(r.iv, r.cycle, k), { han, ghi: r.ghi ? String(r.ghi).slice(0, 10) : null, iv: r.iv, caseId: r.ca }); }
       }
     }
     for (const r of db()
       .prepare(
-        `SELECT iv.id, iv.cycle_no AS cycle, iv.action_due AS due, iv.case_id AS ca, COALESCE(iv.started_date, iv.cycle_started_on) AS bat_dau, iv.so_buoi FROM case_interventions iv
+        `SELECT iv.id, iv.cycle_no AS cycle, iv.action_due AS due, iv.case_id AS ca, COALESCE(iv.started_date, iv.cycle_started_on, iv.action_due) AS started_date, iv.so_buoi, iv.followup_due, iv.preset, iv.closed_reason FROM case_interventions iv
            JOIN sos_cases sc ON sc.id = iv.case_id JOIN students s ON s.id = sc.student_id
           WHERE iv.case_id IN (${ph}) AND ${PA_NO_KET_QUA('iv', 'sc', 's')}   -- L-1: CÙNG điều kiện việc Kết quả PA ở Công việc (cauPaGhiKetQua)
             AND iv.action_due IS NOT NULL AND iv.action_due < ?
@@ -636,11 +631,10 @@ function obligations(caseIds: number[], today: string, from: string | null, to: 
       .all(...chunk, today) as any[]) {
       /* Chưa ghi: mỗi kỳ đã bỏ quên là một nghĩa vụ trễ (PA bỏ quên nhiều kỳ không còn chỉ tính 1). */
       /* Tuần chưa tới hạn (`dung`) chưa phải nghĩa vụ — chưa ghi thì chỉ tuần đã qua hạn mới tính. */
-      const ky = kyCua(r);
-      for (const { k } of tuanGhiBu(r.due, today, ky).filter((x) => !x.dung)) {
-        if (!inPeriod(addDaysIso(r.due, ky * k))) continue;
+      for (const { k, han } of tuanGhiBu(r.due, today, paKyCua(r)).filter((x) => !x.dung)) {
+        if (!inPeriod(han)) continue;
         den.set(obligationId(r.id, r.cycle, k), false);
-        chiTiet?.set(obligationId(r.id, r.cycle, k), { han: addDaysIso(r.due, ky * k), ghi: null, iv: r.id, caseId: r.ca });
+        chiTiet?.set(obligationId(r.id, r.cycle, k), { han, ghi: null, iv: r.id, caseId: r.ca });
       }
     }
   }
@@ -715,7 +709,7 @@ function overdueUpdatePlans(caseIds: number[], today: string): { ids: number[]; 
      */
     rows.push(...db()
       .prepare(
-        `SELECT iv.id, iv.kind, iv.nhom_bo_tro, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.so_buoi, sc.topic, sc.owner_user_id, iv.performer_user_id, iv.preset, iv.status,
+        `SELECT iv.id, iv.kind, iv.nhom_bo_tro, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.so_buoi, sc.topic, sc.owner_user_id, iv.performer_user_id, iv.preset, iv.status, iv.closed_reason, iv.moc_quy_che,
                 ${COT_GV_CU_NGAY('iv', 's.id')} AS gv_cu_ngay,   -- N71: hạn GV cũ đọc cùng câu (0 câu thêm)
                 COALESCE((SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1), a.class_id) AS class_id, s.id AS hv_id
            FROM case_interventions iv
@@ -741,7 +735,8 @@ function overdueUpdatePlans(caseIds: number[], today: string): { ids: number[]; 
     ids.push(r.id);
     /* N71: PA tự tạo trong hạn GV cũ (Người dạy ≠ người giữ) — người giữ là GV cũ, như Công việc 2b' (`hanGvCuCuaPa`, chỉ hỏi DB ở dòng đó). */
     const nguoi = r.performer_user_id && giu.get(r.id) !== r.performer_user_id && hanGvCuCuaPa(r) ? r.performer_user_id : giu.get(r.id) ?? null;
-    chiTiet.set(r.id, { nguoi: nguoi ? [nguoi] : [], han: [hanKqPaHieuLuc(r, today)!] });   // N90: kỳ > 30 ngày → kỳ kế theo lịch kỳ PA, như Công việc
+    const { han, ky } = kyKqPaHieuLuc(r, today);
+    chiTiet.set(r.id, { nguoi: nguoi ? [nguoi] : [], han: [han!], ...kemKy(ky) });   // N90: kỳ > 30 ngày → kỳ kế theo lịch kỳ PA, như Công việc
   }
   return { ids, chiTiet };
 }

@@ -43,7 +43,7 @@ function diemCase(c: CaseCard, kn: string, attempts: LuotD[], ratio: boolean): {
 /** Mọi trường của một Case ở dạng để vẽ — cột Case (tab Học thuật). */
 export function tinhCase(c: CaseCard, r: SkillBoardRow, { attempts, ratio, homNay, toi, daThi = false }: { attempts: LuotD[]; ratio: boolean; homNay: string; toi: number | null; daThi?: boolean }) {
   const v = c.viecTiep;
-  const han = !daThi && !dong(c) && v?.han && v.loaiHan && homNay ? deadlineView({ kind: v.loaiHan as DeadlineKind, due: v.han, today: homNay }) : null;
+  const han = !daThi && !dong(c) && v?.han && v.loaiHan && homNay ? deadlineView({ kind: v.loaiHan as DeadlineKind, due: v.han, today: homNay, ky: v.ky }) : null;
   const pa = c.plans.find((x) => x.status === 'started' || x.status === 'planned') ?? null;
   const nguoi = dong(c) ? c.plans.find((p) => p.performer)?.performer ?? null : c.nguoiLam?.ten ? (c.nguoiLam.id && c.nguoiLam.id === toi ? t('bạn') : c.nguoiLam.id ? c.nguoiLam.ten : dich(c.nguoiLam.ten)) : null;
   const chuHan = han && v?.han ? <span title={han.text} className={`inline-flex items-center tabular-nums ${LOP_MUC_HAN[han.quaHan ? 'qua' : han.ganHan ? 'sap' : 'xa']}`}>{han.quaHan && <DauQuaHan />}{ngayNgan(v.han)}</span> : null;   // chủ SP 24/11: chỉ ngày tô màu

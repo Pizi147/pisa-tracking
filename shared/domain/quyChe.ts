@@ -16,9 +16,9 @@ export const quyCheChonPa = (chon: LuaChonPa | null, canHead: boolean): QuyChe =
   : chon === 'giu' ? { chu: chenHan(t('Head duyệt trong {han:giu_pa_gv} · quá hạn theo bạn')), chiTiet: chenHan(t('Quá {han:giu_pa_gv} Head chưa trả lời: chốt theo PA của bạn.')) }
   : { chu: t('PA quy chế chạy cùng PA đang chạy'), chiTiet: t('Các PA chạy song song, mỗi PA có hạn và kết quả riêng.') };
 
-/** Kết quả PA ghi theo kỳ 2 tuần; chủ SP 13/11: không Hoàn tác — sai thì "Sửa kết quả" ở thẻ PA. */
-export const quyCheKetQuaPa = (han: string | null): QuyChe => ({
-  chu: [t('Kỳ 2 tuần'), han ? t('hạn {han}', { han }) : null, t('Lưu là chốt, đổi bằng Sửa')].filter(Boolean).join(' · '),
+/** Kết quả PA ghi theo kỳ của PA (`soTuan`, N469); chủ SP 13/11: không Hoàn tác — sai thì "Sửa kết quả" ở thẻ PA. */
+export const quyCheKetQuaPa = (han: string | null, soTuan = 2): QuyChe => ({
+  chu: [t('Kỳ {n} tuần', { n: soTuan }), han ? t('hạn {han}', { han }) : null, t('Lưu là chốt, đổi bằng Sửa')].filter(Boolean).join(' · '),
   chiTiet: t('Lưu nháp không chốt, việc và hạn không đổi. Đã lưu thì sửa ở thẻ PA › Sửa kết quả.'),
 });
 

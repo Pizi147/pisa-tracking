@@ -488,7 +488,7 @@ export async function runPrHoanTacXnTests(t: YThucTestKit) {
   check('GXN-4 → N151 · web: form Xác nhận PA không còn lối "Ghi kết quả"; chưa tới kỳ → nút Ghi kết quả mờ + "mở từ {ngày}", form chỉ Lưu nháp', () => {
     const cp = doc('web/src/modules/cases/CasePanel.tsx');
     assert(!/onGhiKetQua=/.test(cp), 'thẻ PA: form Xác nhận PA còn lối Ghi kết quả');
-    assert(/disabled>\{t\('Ghi kết quả'\)\}<\/button>/.test(cp) && /t\('mở từ \{ngay\}', \{ ngay: ngan\(moGhiKqTu\(iv\.actionDue!\)\) \}\)/.test(cp), 'thẻ PA: thiếu nút mờ + "mở từ"');
+    assert(/disabled>\{t\('Ghi kết quả'\)\}<\/button>/.test(cp) && /t\('mở từ \{ngay\}', \{ ngay: ngan\(moGhiKqTu\(iv\.actionDue!, iv\.ky\)\) \}\)/.test(cp), 'thẻ PA: thiếu nút mờ + "mở từ"');
     assert(!/Cập nhật trước hạn'\)/.test(cp), 'còn nút "Cập nhật trước hạn"');
     const gk = doc('web/src/modules/cases/CapNhatTuan.tsx');
     assert(/const nut = chanKy/.test(gk), 'form Ghi kết quả: chưa tới kỳ vẫn Lưu được');

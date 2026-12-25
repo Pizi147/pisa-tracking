@@ -9,7 +9,7 @@ export const EN_QUY_CHE = {
   'Quá {han:giu_pa_gv} Head chưa trả lời: chốt theo PA của bạn.': 'No Head reply after {han:giu_pa_gv}: your plan is kept.',
   'PA quy chế chạy cùng PA của bạn': 'Rule plan runs alongside yours',
   'Hai PA chạy song song, mỗi PA có hạn và kết quả riêng.': 'Both plans run side by side, each with its own deadline and results.',
-  'Kỳ 2 tuần': '2-week cycle',
+  'Kỳ {n} tuần': '{n}-week cycle',
   'hạn {han}': 'due {han}',
   'Lưu là chốt, đổi bằng Sửa': 'Save is final, change via Edit',
   'Lưu nháp không chốt, việc và hạn không đổi. Đã lưu thì sửa ở thẻ PA › Sửa kết quả.': 'A draft is not final; task and due date stay. Once saved, edit via the plan card › Edit result.',

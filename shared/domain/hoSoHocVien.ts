@@ -17,6 +17,7 @@ import { VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, type ViolationCategory 
 import { moiNhatTruoc, nhanBaiThuong } from './normal.ts';
 import { dich, ghepChu, kem, t, type ChuKhoa } from '../i18n/index.ts';
 import { fmtBand } from './display.ts';
+import type { PaKy } from './week.ts';
 
 // ====================================================================== hai tab (D2, A6; N454 bỏ Hành trình)
 
@@ -385,13 +386,13 @@ export function chuKetQuaPa(nhan: string | null, ngay: string | null, homNay: st
  * Dòng phụ: `hạn hết 02/10 · Đỗ Thanh Tùng` · quá hạn: `quaHan` = "quá hạn 3 ngày" (giao diện tô đỏ, V22 không biểu tượng).
  */
 export function viecTiepHang(cases: readonly {
-  status: string; viecTiep?: { chu: string; loaiHan: DeadlineKind | null; han: string | null } | null; nguoiLam?: { id: number | null; ten: string | null } | null;
+  status: string; viecTiep?: { chu: string; loaiHan: DeadlineKind | null; han: string | null; ky?: PaKy } | null; nguoiLam?: { id: number | null; ten: string | null } | null;
 }[], homNay: string): { viec: string; han: string | null; quaHan: string | null; homNay: boolean; ganHan: boolean; nguoi: string | null; title: string } | null {
   const c = cases.filter((x) => x.status !== 'done' && x.viecTiep)
     .sort((a, b) => (a.viecTiep!.han ?? '9999').localeCompare(b.viecTiep!.han ?? '9999'))[0];
   if (!c) return null;
   const v = c.viecTiep!;
-  const d = v.loaiHan && v.han ? deadlineView({ kind: v.loaiHan, due: v.han, today: homNay }) : null;
+  const d = v.loaiHan && v.han ? deadlineView({ kind: v.loaiHan, due: v.han, today: homNay, ky: v.ky }) : null;
   const nguoi = c.nguoiLam?.ten ?? null;
   return {
     viec: v.chu, han: d && d.han !== CHUA_CO_HAN ? d.han : null, quaHan: d?.quaHan ?? null, homNay: !!d?.homNay, ganHan: !!d?.ganHan, nguoi,

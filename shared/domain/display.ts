@@ -13,7 +13,7 @@
  *
  * Đặc tả: `thiet-ke/HE_GIAO_DIEN.md` §4–§7.
  */
-import { MONTH_CODE, mondayOfDate, owningMonthOf, tuanKetQuaCuaHan, weekNumberInMonthOf } from './week.ts';
+import { MONTH_CODE, dauKyKqPa, hanGhiBu, kyDai, mondayOfDate, owningMonthOf, tuanKetQuaCuaHan, weekNumberInMonthOf, type PaKy } from './week.ts';
 import { t } from '../i18n/index.ts';
 
 const DAY_MS = 86_400_000;
@@ -345,6 +345,8 @@ export type DeadlineInput = {
   reschedule?: string | null;
   /** Ngày nghiệp vụ hiện tại (KHÔNG phải đồng hồ trình duyệt). */
   today: string;
+  /** N469: kỳ của PA (máy chủ gửi) khi `kind` = 'cap-nhat-pa' — thiếu thì chữ kỳ là hai tuần trước hạn. */
+  ky?: PaKy | null;
 };
 
 export type DeadlineView = {
@@ -385,17 +387,24 @@ function khoangTuan(dau: string, cuoi: string, homNay: string): string {
   const cungThang = a.slice(a.indexOf(' ')) === b.slice(b.indexOf(' '));
   return cungThang ? `${a.split(' ')[0]}–${b}` : `${a} – ${b}`;
 }
-/** OV-12a: KỲ (hai tuần) mà hạn ghi kết quả `han` đòi — "W3–W4 SEP". MỘT hàm cho form Ghi kết quả, Cần xử lý, thanh việc, nhật ký PA. */
-export function kyGhiKetQua(han: string, homNay: string): string {
-  const dau = tuanKetQuaCuaHan(han);
-  return khoangTuan(dau, congNgay(dau, 7), homNay);
+/**
+ * OV-12a: KỲ mà hạn ghi kết quả `han` đòi — "W3–W4 SEP"; PA 4 tuần (N469) "W1–W4 JAN". MỘT hàm cho form Ghi kết quả, Cần xử lý, thanh việc, nhật ký PA.
+ * `pa` thiếu, hoặc PA kỳ 1–2 tuần → hai tuần trước tuần hạn như cũ.
+ */
+export function kyGhiKetQua(han: string, homNay: string, pa?: PaKy | null): string {
+  return khoangTuan(dauKyKqPa(han, pa), congNgay(mondayOfDate(han), -7), homNay);
 }
 /**
  * Tiêu đề khối kết quả ở form Ghi kết quả (K3-17 → OV-12a): kỳ của hạn đang ghi; trễ qua nhiều kỳ thì khoảng + "(ghi bù n kỳ)" — n = số kỳ lần ghi này
  * khép (cùng luật `hanKe`: hạn kỳ đầu tiên > ngày ghi). Ghi thêm khi kỳ đang đòi chưa bắt đầu (trước hạn − 15 ngày) → kỳ vừa xong, hạn không đổi.
  */
-export function nhanTuanGhiKetQua(actionDue: string | null, homNay: string): { tieuDe: string; soKy: number } {
+export function nhanTuanGhiKetQua(actionDue: string | null, homNay: string, pa?: PaKy | null): { tieuDe: string; soKy: number } {
   if (!validIso(actionDue)) return { tieuDe: t('Kết quả PA'), soKy: 1 };
+  if (pa && kyDai(pa.batDau, pa.soBuoi)) {   // N469: đếm bằng chính lưới hạn của PA, không nhân số ngày
+    const bu = hanGhiBu(actionDue, homNay, pa), soKy = bu.length;
+    if (soKy === 1) return { tieuDe: t('Kết quả PA · {ky}', { ky: kyGhiKetQua(actionDue, homNay, pa) }), soKy };
+    return { tieuDe: t('Kết quả PA · {ky} (ghi bù {soKy} kỳ)', { ky: khoangTuan(dauKyKqPa(actionDue, pa), congNgay(mondayOfDate(bu[soKy - 1]), -7), homNay), soKy }), soKy };
+  }
   if (homNay < tuanKetQuaCuaHan(actionDue)) return { tieuDe: t('Kết quả PA · {ky}', { ky: kyGhiKetQua(congNgay(actionDue, -14), homNay) }), soKy: 1 };
   const soKy = homNay < actionDue ? 1 : Math.floor(daysBetween(actionDue, homNay) / 14) + 1;
   if (soKy === 1) return { tieuDe: t('Kết quả PA · {ky}', { ky: kyGhiKetQua(actionDue, homNay) }), soKy };
@@ -424,8 +433,8 @@ export function deadlineView(i: DeadlineInput): DeadlineView {
   /* C-khác (Dọn-b 14a): hạn có giờ (ISO UTC) đổi sang NGÀY giờ Việt Nam trước khi so — 18:30Z ngày 21 là 01:30 ngày 22 ở VN. */
   const ngayVn = (s: string) => ngayTheoGioVN(s)!;   // đã qua validIso
   const han = `${tien} ${shortDate(ngayVn(i.due), i.today)}`;
-  /* OV-12a: hạn Thứ Ba là hạn của KỲ hai tuần trước nó — "Kết quả PA · W3–W4 SEP · hạn 29/09". */
-  const viecHien = i.kind === 'cap-nhat-pa' ? t('Kết quả PA · {ky}', { ky: kyGhiKetQua(i.due, i.today) }) : viec;
+  /* OV-12a: hạn là hạn của KỲ trước nó — "Kết quả PA · W3–W4 SEP · hạn 29/09". */
+  const viecHien = i.kind === 'cap-nhat-pa' ? t('Kết quả PA · {ky}', { ky: kyGhiKetQua(i.due, i.today, i.ky) }) : viec;
   const base = ngayVn(validIso(i.originalDue) ? i.originalDue : i.due);
   const duKien = i.kind === 'du-kien-ket-thuc';
   let daysOverdue: number | null = null;

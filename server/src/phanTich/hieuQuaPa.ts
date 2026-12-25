@@ -1,6 +1,6 @@
 import { db } from '../db.ts';
 import { interventionKindsFor, NHAN_LOAI_PA_GOC,
-  CASE_CATEGORY_SHORT, nguongMiniTest, addDaysIso, categoryOf, type CaseCategory, type DongPa,
+  CASE_CATEGORY_SHORT, nguongMiniTest, hanGhiBu, paKyCua, categoryOf, type CaseCategory, type DongPa, type DongPaKy,
   INTERVENTION_KIND_LABEL, NGUONG_IT_DU_LIEU, NHAN_HO_KY_NANG, hoKyNang, issueBranchOf, issueLabel, loiKhoangTuan, mondayOfDate, nenDung,
   tuDauKhoang, tuanTrungVi,
   type ChuongTrinh, type DongHieuQuaPa, type HieuQuaPaKetQua, type HoKyNang, type InterventionKind,
@@ -325,7 +325,7 @@ export function dongPa(ids: readonly number[]): MetricRow[] {
 }
 
 /**
- * PT-VP-PA: dòng NGHĨA VỤ ghi kết quả PA (Phân tích GV "Việc đúng hạn", "Kết quả PA đúng hạn") — dòng PA + đợt · hạn (hạn đợt + 14 ngày × kỳ ghi bù) · ngày ghi đầu ·
+ * PT-VP-PA: dòng NGHĨA VỤ ghi kết quả PA (Phân tích GV "Việc đúng hạn", "Kết quả PA đúng hạn") — dòng PA + đợt · hạn (hạn đợt, kỳ ghi bù theo lưới hạn của PA) · ngày ghi đầu ·
  * đúng hạn / trễ n ngày. `dung` = tập đúng hạn của CHÍNH chỉ số (`dung-han-cap-nhat`).
  */
 export function dongNghiaVu(ids: readonly number[], dung: ReadonlySet<number>, homNay: string): MetricRow[] {
@@ -340,17 +340,18 @@ export function dongNghiaVu(ids: readonly number[], dung: ReadonlySet<number>, h
         WHERE intervention_id IN (${lo.map(() => '?').join(',')}) AND cycle_no IS NOT NULL GROUP BY intervention_id, cycle_no`,
     ).all(...lo) as any[]) ghi.set(`${r.iv}|${r.cycle}`, { due: r.due ?? null, ghi: r.ghi ? String(r.ghi).slice(0, 10) : null });
   }
-  const due = new Map<number, string | null>();
+  const dongKy = new Map<number, DongPaKy>();
   for (let i = 0; i < ivIds.length; i += 400) {
     const lo = ivIds.slice(i, i + 400);
-    for (const r of db().prepare(`SELECT id, action_due FROM case_interventions WHERE id IN (${lo.map(() => '?').join(',')})`).all(...lo) as any[]) due.set(r.id, r.action_due ?? null);
+    for (const r of db().prepare(`SELECT id, action_due, started_date, cycle_started_on, so_buoi, followup_due, preset, closed_reason FROM case_interventions WHERE id IN (${lo.map(() => '?').join(',')})`).all(...lo) as any[]) dongKy.set(r.id, r);
   }
   const ngayCach = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
   return ids.filter((id) => pa.has(ob.get(id)!.interventionId)).map((id) => {
     const o = ob.get(id)!;
     const g = ghi.get(`${o.interventionId}|${o.cycle}`);
-    const goc = g?.due ?? due.get(o.interventionId) ?? null;
-    const han = goc ? addDaysIso(String(goc).slice(0, 10), 14 * o.k) : null;
+    const iv = dongKy.get(o.interventionId) ?? {};
+    const goc = g?.due ?? iv.action_due ?? null;
+    const han = goc ? hanGhiBu(goc, g?.ghi ?? homNay, paKyCua(iv))[o.k] ?? goc.slice(0, 10) : null;   // N469: kỳ thứ k theo lưới hạn của chính PA, cùng `obligations`
     const ok = dung.has(id);
     const x: DongPa = { ...pa.get(o.interventionId)!, id, dot: o.cycle, han, ngayGhi: g?.ghi ?? null, dungHan: ok,
       treNgay: ok || !han ? null : Math.max(0, ngayCach(han, g?.ghi ?? homNay)) };

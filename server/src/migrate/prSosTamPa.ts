@@ -50,8 +50,9 @@ export function khoiPhucSosTamPa(conn: any): number[] {
     const g = conn.prepare(`SELECT id, old_value FROM sos_case_history WHERE case_id = ? AND field = 'pa_gv_quy_che' ORDER BY id DESC LIMIT 1`).get(h.case_id) as any;
     if (g) {
       const o = JSON.parse(g.old_value);
-      conn.prepare('UPDATE case_interventions SET preset = 0, moc_quy_che = ?, followup_due = ?, confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?')
-        .run(o.moc_quy_che, o.followup_due, o.confirmed_by, o.confirmed_at, nowIso(), o.pa);
+      /* N469: hạn đổi theo mốc nên trả cả hạn; nhật ký cũ không có khoá `action_due` → giữ hạn đang có. */
+      conn.prepare('UPDATE case_interventions SET preset = 0, moc_quy_che = ?, followup_due = ?, action_due = CASE WHEN ? THEN ? ELSE action_due END, confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?')
+        .run(o.moc_quy_che, o.followup_due, 'action_due' in o ? 1 : 0, o.action_due ?? null, o.confirmed_by, o.confirmed_at, nowIso(), o.pa);
       conn.prepare(`UPDATE sos_case_history SET field = 'pa_gv_quy_che_khoi_phuc' WHERE id = ?`).run(g.id);
     }
     conn.prepare(`UPDATE sos_case_history SET field = '${TRUONG}_khoi_phuc' WHERE id = ?`).run(h.id);

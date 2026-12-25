@@ -37,7 +37,7 @@ import {
   type AssessedSkill, type AttemptKind, type TheYeuCauDto, type ThaoTac, type LoiTruong,
   docKnMock, docNguCanhDs, duongDotTest, keBen, vaiXemHocVien, KY_NANG_KE_HOACH, type KyNangKH, khongDuThiTuO, oKyNangTuLich, type KetQuaHuy, trangCha,
   TRAN_CHU,
-  tenRoute,
+  tenRoute, toiKyGhi,
 } from '@shared/domain/index.ts';
 import { DuongVe } from '../../ui/ThanhTruocSau.tsx';
 import { useKhoaCuoiTuan, useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -606,7 +606,7 @@ export function viecCaseLuot(c: { id: number; tam: boolean; viecTiep?: CaseCard[
   moCase: (caseId: number, viec?: 'ghi-ket-qua' | 'xac-nhan' | 'xac-nhan-pa', paId?: number) => void;
 }): ViecConLai | null {
   const v = the?.viecTiep ?? c.viecTiep ?? null;
-  if (!v || c.tam || (v.loaiHan === 'cap-nhat-pa' && (!v.han || v.han > homNay))) return null;
+  if (!v || c.tam || (v.loaiHan === 'cap-nhat-pa' && (!v.han || (v.han > homNay && !(v.ky && toiKyGhi(v.han, homNay, v.ky)))))) return null;
   const cuaToi = !chiDoc && !!the?.canEdit;
   const loai = v.chu.startsWith('Xác nhận Case') || v.chu.startsWith('Mô tả Case') ? 'xac-nhan' as const
     : /^(Xác nhận|Chọn) PA/.test(v.chu) ? 'xac-nhan-pa' as const : v.loaiHan === 'cap-nhat-pa' ? 'ghi-ket-qua' as const : undefined;

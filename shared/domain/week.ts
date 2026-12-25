@@ -51,21 +51,89 @@ export function soNgayKyKqPa(batDau: string, soBuoi?: number | string | null): n
 /** Số ngày từ thứ Hai của tuần hạn tới hạn kỳ — theo bản tại ngày bắt đầu PA, giữ tới hết PA. */
 const lechHanKqPa = (batDau: string) => hanTai('ghi_kq_pa', batDau).thu - 2;
 
-export function hanKyGhiKetQua(batDau: string, sau?: string | null, soBuoi?: number | string | null): string {
+/** N469: chỉ PA kỳ dài hơn hai tuần (PA bắt đầu từ ngày áp dụng Đợt 33b) mới gộp kỳ cuối theo mốc — PA kỳ 1–2 tuần tính đúng như trước. */
+export const kyDai = (batDau: string, soBuoi?: number | string | null) => soNgayKyKqPa(batDau, soBuoi) > 14;
+
+/** N469: hạn Kết quả cuối theo mốc = thứ hạn của tuần SAU tuần chứa mốc (mốc trước ngày bắt đầu coi như ở tuần bắt đầu). */
+const cuoiTheoMoc = (batDau: string, moc: string) => ms(mondayOfDate(moc > batDau ? moc : batDau)) + (7 + lechHanKqPa(batDau)) * DAY_MS;
+
+/** `moc` = mốc PA (`followup_due`). N469: hạn lưới mà còn dưới nửa kỳ là tới mốc → chỉ ghi một lần ở hạn cuối. LUÔN trả ngày > `sau` (N90 lặp trên hàm này). */
+export function hanKyGhiKetQua(batDau: string, sau?: string | null, soBuoi?: number | string | null, moc?: string | null): string {
   const t2 = ms(mondayOfDate(batDau));
   const ky = soNgayKyKqPa(batDau, soBuoi);
   const lech = lechHanKqPa(batDau);
   const k = sau ? Math.max(1, Math.floor((ms(sau) - t2 - lech * DAY_MS) / (ky * DAY_MS)) + 1) : 1;
-  return iso(t2 + (ky * k + lech) * DAY_MS);
+  const luoi = t2 + (ky * k + lech) * DAY_MS;
+  if (!moc || !kyDai(batDau, soBuoi)) return iso(luoi);
+  const cuoi = cuoiTheoMoc(batDau, moc);
+  if (sau && ms(sau) >= cuoi) return iso(cuoi + ky * (Math.floor((ms(sau) - cuoi) / (ky * DAY_MS)) + 1) * DAY_MS);
+  return iso(ms(moc) - luoi < (ky / 2) * DAY_MS ? cuoi : luoi);
 }
 
 /**
  * Hạn kế sau một lần ghi (OV-12a) — hạn CỐ ĐỊNH theo lịch PA: ghi khi kỳ đang đòi chưa bắt đầu (trước thứ Hai đầu kỳ) → giữ hạn; không thì
  * hạn kỳ đầu tiên > max(hạn hiện tại, ngày ghi) — ghi sớm, muộn hay bù nhiều kỳ đều khép tới đó. `hanHienTai` null = như lúc mới bắt đầu.
  */
-export function hanKe(batDau: string, hanHienTai: string | null, ngayGhi: string, soBuoi?: number | string | null): string {
+export function hanKe(batDau: string, hanHienTai: string | null, ngayGhi: string, soBuoi?: number | string | null, moc?: string | null): string {
   if (hanHienTai && ngayGhi < iso(ms(hanHienTai) - (soNgayKyKqPa(batDau, soBuoi) + lechHanKqPa(batDau)) * DAY_MS)) return hanHienTai;
-  return hanKyGhiKetQua(batDau, hanHienTai && hanHienTai > ngayGhi ? hanHienTai : ngayGhi, soBuoi);
+  return hanKyGhiKetQua(batDau, hanHienTai && hanHienTai > ngayGhi ? hanHienTai : ngayGhi, soBuoi, moc);
+}
+
+/**
+ * N469 — thông tin một PA để tính kỳ: chữ kỳ, ngày mở, "ghi bù n kỳ". `paKyCua` (kyPa.ts) dựng từ dòng DB, máy chủ gửi sẵn trong DTO, web chỉ truyền lại.
+ * `dauKy` = lần ghi gần nhất (`cycle_started_on`) · `hanTruoc` = hạn kỳ vừa bị bỏ (N90) · `moc` chỉ có khi tới mốc PA khép bằng Kết quả cuối · `chot` = đã chốt / được thay.
+ */
+export type PaKy = { batDau: string; dauKy?: string | null; hanTruoc?: string | null; soBuoi?: number | string | null; moc?: string | null; chot?: boolean };
+
+/** Kèm `ky` vào dòng việc gửi web CHỈ khi PA kỳ dài — chữ kỳ của PA 1–2 tuần không cần (JSON như trước). */
+export const kemKy = (ky: PaKy | undefined): { ky?: PaKy } => (ky && kyDai(ky.batDau, ky.soBuoi) ? { ky } : {});
+
+/** Hạn cuối theo mốc của PA kỳ dài; PA kỳ 1–2 tuần hoặc chưa có mốc → null. */
+export const hanCuoiCuaPa = (pa: PaKy): string | null => pa.moc && kyDai(pa.batDau, pa.soBuoi) ? iso(cuoiTheoMoc(pa.batDau, pa.moc)) : null;
+
+/**
+ * Hạn kỳ tính lại TỪ NGÀY `ngay` cho một PA đang chạy (HV quay lại học, SOS chốt, đổi GV): đủ một kỳ kể từ tuần của ngày đó. Số tuần theo ngày bắt đầu của
+ * CHÍNH PA (N469: PA cũ giữ hai tuần), thứ hạn theo `ngay` như trước. PA kỳ dài còn mốc phía trước thì gộp kỳ cuối.
+ */
+export function hanTuNgay(ngay: string, pa: PaKy): string {
+  const ky = soNgayKyKqPa(pa.batDau, pa.soBuoi);
+  const luoi = ms(mondayOfDate(ngay)) + (ky + lechHanKqPa(ngay)) * DAY_MS;
+  const cuoi = hanCuoiCuaPa(pa);
+  return cuoi && cuoi > ngay && ms(pa.moc!) - luoi < (ky / 2) * DAY_MS ? cuoi : iso(luoi);
+}
+
+/** Hạn lưới mà lần ghi gần nhất (`dauKy`) đã khép: ghi mở từ hạn − 2 nên lấy hạn lưới cuối cùng ≤ lần ghi + 2 và trước `truoc`; chưa ghi kỳ nào → null. */
+export function hanDaKhep(pa: PaKy, truoc?: string | null): string | null {
+  const ky = soNgayKyKqPa(pa.batDau, pa.soBuoi);
+  const goc = ms(mondayOfDate(pa.batDau)) + lechHanKqPa(pa.batDau) * DAY_MS;
+  let toi = ms(pa.dauKy ?? pa.batDau) + 2 * DAY_MS;
+  if (truoc) toi = Math.min(toi, ms(truoc) - DAY_MS);
+  const k = Math.floor((toi - goc) / (ky * DAY_MS));
+  return k > 0 ? iso(goc + k * ky * DAY_MS) : null;
+}
+
+/**
+ * Thứ Hai ĐẦU KỲ mà hạn `han` đòi ghi = tuần của hạn trước, chưa có hạn trước = tuần bắt đầu PA. Tính từ lần ghi gần nhất, không trừ ngược từ hạn: kỳ cuối
+ * gộp dài / ngắn khác lưới, mốc đổi thì hạn rời lưới. Kỳ dài hơn mức gộp tối đa (HV nghỉ rồi quay lại) → đúng một kỳ trước hạn. PA kỳ 1–2 tuần: như cũ.
+ */
+export function dauKyKqPa(han: string, pa?: PaKy | null): string {
+  if (!pa || !kyDai(pa.batDau, pa.soBuoi)) return tuanKetQuaCuaHan(han);
+  const ky = soNgayKyKqPa(pa.batDau, pa.soBuoi);
+  const dau = mondayOfDate(pa.hanTruoc ?? hanDaKhep(pa, han) ?? pa.batDau);
+  const mot = iso(ms(mondayOfDate(han)) - ky * DAY_MS);
+  return ms(mondayOfDate(han)) - ms(dau) > (ky * 1.5 + 7) * DAY_MS ? mot : dau;
+}
+
+/** Các hạn một lần ghi ở ngày `den` khép: `han` rồi mọi hạn kỳ sau ≤ `den` — "ghi bù n kỳ" = độ dài. MỘT hàm cho form ghi, sổ nghĩa vụ, Phân tích. */
+export function hanGhiBu(han: string, den: string, pa: PaKy): string[] {
+  const ra = [han.slice(0, 10)];
+  const ky = soNgayKyKqPa(pa.batDau, pa.soBuoi), dai = kyDai(pa.batDau, pa.soBuoi);
+  for (;;) {
+    const h = ra[ra.length - 1];
+    const ke = dai ? hanKyGhiKetQua(pa.batDau, h, pa.soBuoi, pa.moc) : iso(ms(h) + ky * DAY_MS);
+    if (ke > den) return ra;
+    ra.push(ke);
+  }
 }
 
 /** Tháng sở hữu tuần = tháng chứa ngày thứ Năm. */

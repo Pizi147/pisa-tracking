@@ -2,7 +2,7 @@ import { db, docKhiMo, docNhoTheoId, docTruocGhi, DS_JSON, ghiGop, ghiNhe, henTr
 import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { maNhomHopLe, cauHinh, DANH_MUC_DOI,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, CONFIRM_EDIT_REASON, URGENCY_LEVELS, academicSupportFor, caseTopicLabel, coNguoiPa, issueBranchOf, MOC_QUY_CHE_SOS, tenMonNgan,
-  hanXacNhan, issuesForTopic, kiemGhiRoKhac, laKhac, mocQuyChe, ngay, reasonNeedsText, tenCaseSos, hanKyGhiKetQua, MOC_DAT_KY_VONG, HAN_HANG,
+  hanXacNhan, issuesForTopic, kiemGhiRoKhac, laKhac, mocQuyChe, ngay, reasonNeedsText, tenCaseSos, hanKhiDat, hanKhiDoiMoc, hanKyGhiKetQua, hanTuNgay, paKyCua, MOC_DAT_KY_VONG, HAN_HANG,
   type AcademicSupportPreset, type AcademicSupportSpan, type CaseDismissReason, type MilestoneKind, nhanBaiThuong, duocHoanTacPa, quyCheNangHon, canHeadDuyetGiu, LUA_CHON_PA, TRAN_CHU, vuotTran, LY_DO_TU_CHOT_PA, LUOT_DA_XOA_SQL, CHU_TOI_THIEU_CASE } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, conflict, diffDays, isIsoDate, loi, forbidden, notFound, nowIso } from '../util.ts';
@@ -171,10 +171,11 @@ export function paGvMo(caseId: number): any[] {
 export function ganDauQuyChe(g: any, p: Partial<AcademicSupportPreset> & Pick<AcademicSupportPreset, 'span'>, actor: number | null, batDau: string = g.started_date ?? g.cycle_started_on ?? demoToday()): void {
   const conn = db();
   const moc = mocPaQuyChe(g.id, p.span, batDau);
-  conn.prepare(`UPDATE case_interventions SET preset = 1, moc_quy_che = ?, followup_due = ?, confirmed_by = COALESCE(confirmed_by, recorded_by, performer_user_id, ?),
-      confirmed_at = COALESCE(confirmed_at, ?), updated_at = ? WHERE id = ?`).run(p.span, moc, actor, nowIso(), nowIso(), g.id);
+  const han = hanKhiDoiMoc(g, { ...g, preset: 1, moc_quy_che: p.span, followup_due: moc }, demoToday());   // N469: mốc đổi thì hạn đổi theo
+  conn.prepare(`UPDATE case_interventions SET preset = 1, moc_quy_che = ?, followup_due = ?, action_due = ?, confirmed_by = COALESCE(confirmed_by, recorded_by, performer_user_id, ?),
+      confirmed_at = COALESCE(confirmed_at, ?), updated_at = ? WHERE id = ?`).run(p.span, moc, han, actor, nowIso(), nowIso(), g.id);
   conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'pa_gv_quy_che', ?, ?, ?, ?)`)
-    .run(g.case_id, JSON.stringify({ pa: g.id, moc_quy_che: g.moc_quy_che ?? null, followup_due: g.followup_due ?? null, confirmed_by: g.confirmed_by ?? null, confirmed_at: g.confirmed_at ?? null }),
+    .run(g.case_id, JSON.stringify({ pa: g.id, moc_quy_che: g.moc_quy_che ?? null, followup_due: g.followup_due ?? null, action_due: g.action_due ?? null, confirmed_by: g.confirmed_by ?? null, confirmed_at: g.confirmed_at ?? null }),
       p.span, actor, nowIso());
 }
 
@@ -231,9 +232,16 @@ function datRoiTruot(caseId: number, attemptId: number, ds: readonly any[]): boo
 /** Đặt hạn ghi kết quả (từ hôm nay) cho PA đang chạy chưa có hạn của Case vừa hết tạm — PA ghi lúc SOS tạm không có hạn (`HAN_KQ_NGOAI_TAM`). */
 /* ponytail: PA nhập bù đang chạy (không hạn) trên Case tạm cũng nhận hạn ở đây — hiếm; cần tách thì thêm cờ nhập bù trên PA. */
 export function hanKqLucChot(caseId: number): void {
-  const today = demoToday();
-  db().prepare(`UPDATE case_interventions SET action_due = CASE WHEN so_buoi = 1 THEN ? ELSE ? END, updated_at = ? WHERE case_id = ? AND status = 'started' AND action_due IS NULL AND cycle_started_on IS NOT NULL
-      AND NOT ${UNCONFIRMED_PRESET('case_interventions')}`).run(hanKyGhiKetQua(today, today, 1), hanKyGhiKetQua(today, today), nowIso(), caseId);   // rà #2561: PA 1 buổi → kỳ 1 tuần
+  datHanPaTuNgay(db().prepare(`SELECT ${COT_KY_PA} FROM case_interventions WHERE case_id = ? AND status = 'started' AND action_due IS NULL AND cycle_started_on IS NOT NULL
+      AND NOT ${UNCONFIRMED_PRESET('case_interventions')}`).all(caseId) as any[], demoToday());
+}
+
+/** Cột cho `paKyCua` / `hanTuNgay` (N469). */
+const COT_KY_PA = 'id, action_due, started_date, cycle_started_on, so_buoi, followup_due, preset, closed_reason, moc_quy_che, kind';
+/** Hạn kỳ kế của từng PA tính từ `ngay` — số tuần theo ngày bắt đầu của chính PA (N469), PA 1 buổi 1 tuần (rà #2561). */
+function datHanPaTuNgay(ds: readonly any[], ngay: string): void {
+  const ghi = db().prepare('UPDATE case_interventions SET action_due = ?, updated_at = ? WHERE id = ?');
+  for (const iv of ds) ghi.run(hanTuNgay(ngay, paKyCua(iv)), nowIso(), iv.id);
 }
 
 /**
@@ -330,7 +338,7 @@ export function apDungGiuPaGv(yc: { doi_tuong_id: number; du_lieu: string | null
     /* Q4: chạy ngay — Tutor máy gán không cần Số buổi (TU11, chủ SP 19/11: như Xác nhận PA; GV ghi "a / b" ở lần Ghi kết quả đầu). */
     const moc = q.moc_quy_che ? mocPaQuyChe(q.id, q.moc_quy_che, today) : null;
     conn.prepare(`UPDATE case_interventions SET superseded_by = NULL, status = 'started', started_date = ?, cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?,
-        confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?`).run(today, today, hanKyGhiKetQua(today, today, q.so_buoi), moc, actor, nowIso(), nowIso(), q.id);
+        confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?`).run(today, today, hanKyGhiKetQua(today, today, q.so_buoi, moc), moc, actor, nowIso(), nowIso(), q.id);
   }
   dongBoTrangThaiCase(q.case_id);
 }
@@ -591,7 +599,7 @@ export const mocTheoMtCuoi = (chuNhatMtCuoi: string | null | undefined, ngayXacN
  * dời MT cuối thì mốc đi theo. Ghi ở ĐƯỜNG GHI lịch (`henDienMoc`, logic-cham-case PR2) + hàm đêm `doi-chieu-so` + migrate `prOv13a`; đường đọc (Công việc) chỉ `keHoachMocQuyChe`, không ghi (PR3).
  * `keHoachMocQuyChe` CHỈ ĐỌC; `dienMocQuyChe` ghi đúng các dòng đó. `theo`: tập Case, mọi Case của một em, hoặc mọi PA (`tatCa`).
  */
-export function keHoachMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: number; studentIds?: readonly number[]; tatCa?: boolean }): { id: number; moc: string; span: string }[] {
+export function keHoachMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: number; studentIds?: readonly number[]; tatCa?: boolean }): { id: number; moc: string; span: string; han: string | null }[] {
   const conn = db();
   /* N331: PA của GV được kéo theo MT mới cũng có `moc_tu_luot`; PA "Được thay" chờ Kết quả cuối giữ mốc. */
   const dk = `(iv.preset = 1 OR iv.moc_tu_luot IS NOT NULL) AND iv.status = 'started' AND iv.closed_reason IS NULL AND ((iv.followup_due IS NULL AND iv.moc_quy_che = 'until_next_mt') OR iv.moc_quy_che = 'until_exam')`;
@@ -604,10 +612,10 @@ export function keHoachMocQuyChe(theo: { caseIds?: readonly number[]; studentId?
     rows.push(...conn.prepare(`${CHON_MOC} WHERE sc.student_id IN (SELECT value FROM json_each(?)) AND sc.status != 'done' AND ${dk}`).all(JSON.stringify(theo.studentIds)) as any[]);
   }
   theoLo([...(theo.caseIds ?? [])], (lo, ph) => { rows.push(...conn.prepare(`${CHON_MOC} WHERE iv.case_id IN (${ph}) AND ${dk}`).all(...lo) as any[]); });
-  const ra: { id: number; moc: string; span: string }[] = [];
+  const ra: { id: number; moc: string; span: string; han: string | null }[] = [];
   for (const iv of rows) {
     const moc = mocTuDong(iv, iv.moc_quy_che, iv.started_date ?? iv.cycle_started_on ?? demoToday());
-    if (moc && moc !== iv.followup_due && !ra.some((r) => r.id === iv.id)) ra.push({ id: iv.id, moc, span: iv.moc_quy_che });
+    if (moc && moc !== iv.followup_due && !ra.some((r) => r.id === iv.id)) ra.push({ id: iv.id, moc, span: iv.moc_quy_che, han: hanKhiDoiMoc(iv, { ...iv, followup_due: moc }, demoToday()) });
   }
   return ra;
 }
@@ -658,11 +666,11 @@ export function mocPaQuyChe(ivId: number, span: string, batDau: string): string 
 export function dienMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: number; studentIds?: readonly number[]; tatCa?: boolean }): number[] {
   const conn = db();
   const doi = keHoachMocQuyChe(theo);
-  for (const r of doi) conn.prepare('UPDATE case_interventions SET followup_due = ?, updated_at = ? WHERE id = ?').run(r.moc, nowIso(), r.id);
+  for (const r of doi) conn.prepare('UPDATE case_interventions SET followup_due = ?, action_due = ?, updated_at = ? WHERE id = ?').run(r.moc, r.han, nowIso(), r.id);
   const ids = theo.caseIds ?? [];
   /* PR-LT2a: PA Bổ trợ đang chạy mà lúc chạy chưa có lịch Cuối khoá — có lịch rồi thì lần đọc sau tự điền (mốc = hết CN tuần Cuối khoá). */
   const dkBt = `iv.kind = 'bo_tro' AND iv.status = 'started' AND iv.followup_due IS NULL AND iv.moc_quy_che = 'den_cuoi_khoa' AND sc.status != 'done'`;
-  const chonBt = `SELECT iv.id, sc.cycle_id, (SELECT a.class_id FROM assessment_attempts a WHERE a.id = sc.attempt_id) AS class_id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id`;
+  const chonBt = `SELECT iv.*, sc.cycle_id, (SELECT a.class_id FROM assessment_attempts a WHERE a.id = sc.attempt_id) AS class_id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id`;
   const bt: any[] = [];
   if (theo.studentId != null) bt.push(...conn.prepare(`${chonBt} WHERE sc.student_id = ? AND ${dkBt}`).all(theo.studentId) as any[]);
   if (theo.studentIds?.length) bt.push(...conn.prepare(`${chonBt} WHERE sc.student_id IN (SELECT value FROM json_each(?)) AND ${dkBt}`).all(JSON.stringify(theo.studentIds)) as any[]);
@@ -672,7 +680,7 @@ export function dienMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: n
   }
   for (const r of bt) {
     const moc = mocCuoiKhoa(r.cycle_id ?? null, r.class_id ?? null);
-    if (moc) conn.prepare('UPDATE case_interventions SET followup_due = ?, updated_at = ? WHERE id = ? AND followup_due IS NULL').run(moc, nowIso(), r.id);
+    if (moc) conn.prepare('UPDATE case_interventions SET followup_due = ?, action_due = ?, updated_at = ? WHERE id = ? AND followup_due IS NULL').run(moc, hanKhiDoiMoc(r, { ...r, followup_due: moc }, demoToday()), nowIso(), r.id);
   }
   return doi.map((r) => r.id);
 }
@@ -711,17 +719,20 @@ function xaMoc(): void {
  */
 export function datLaiHanCase(studentId: number, homNay: string) {
   const conn = db();
-  /* PR-HAN: hạn theo mức từng Case (5 ngày; Gấp / SOS 3: 3 ngày). */
-  for (const c of conn.prepare(`SELECT id, sos_level, urgency, NOT ${LA_CASE_MT('sos_cases')} AS thuong FROM sos_cases WHERE student_id = ? AND status != 'done' AND han_xac_nhan IS NOT NULL
+  const docCase = () => conn.prepare(`SELECT id, sos_level, urgency, NOT ${LA_CASE_MT('sos_cases')} AS thuong FROM sos_cases WHERE student_id = ? AND status != 'done' AND han_xac_nhan IS NOT NULL
       AND (NOT EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sos_cases.id AND ci.role = 'primary')
            OR EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sos_cases.id AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND iv.kind != 'bo_tro'))`)
-    .all(studentId) as any[]) {
+    .all(studentId) as any[];
+  const docPa = () => conn.prepare(`SELECT ${COT_KY_PA} FROM case_interventions WHERE status = 'started' AND action_due IS NOT NULL
+      AND COALESCE(approval_state, '') != 'pending' AND case_id IN (SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done')`).all(studentId) as any[];
+  docKhiMo([docCase, docPa]);   // một lượt mạng; đọc cả hai trước câu ghi đầu
+  const cs = docCase(), pas = docPa();
+  /* PR-HAN: hạn theo mức từng Case (5 ngày; Gấp / SOS 3: 3 ngày). */
+  for (const c of cs) {
     conn.prepare('UPDATE sos_cases SET han_xac_nhan = ?, updated_at = ? WHERE id = ?').run(hanXacNhan(homNay, { sosLevel: c.sos_level, urgency: c.urgency, thuong: !!c.thuong }), nowIso(), c.id);
   }
-  /* OV-12a: quay lại học = hạn kỳ 1 tính từ ngày quay lại (đủ hai tuần, không phải Thứ Ba hôm sau). */
-  conn.prepare(`UPDATE case_interventions SET action_due = CASE WHEN so_buoi = 1 THEN ? ELSE ? END, updated_at = ? WHERE status = 'started' AND action_due IS NOT NULL
-      AND COALESCE(approval_state, '') != 'pending' AND case_id IN (SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done')`)
-    .run(hanKyGhiKetQua(homNay, null, 1), hanKyGhiKetQua(homNay), nowIso(), studentId);   // rà #2561: PA 1 buổi → kỳ 1 tuần
+  /* OV-12a: quay lại học = hạn kỳ 1 tính từ ngày quay lại (đủ một kỳ, không phải hạn ngay hôm sau). */
+  datHanPaTuNgay(pas, homNay);
   /* N219 A3: Mini Test chưa ghi — hạn đã trôi trong lúc dừng tính lại từ ngày quay lại (như Case), không hiện hạn cũ; hạn còn xa giữ nguyên. */
   /* rà A3 (5): chỉ hạn ĐÃ trôi (han < hôm nay); nhóm bổ trợ có Case mà mọi Case đã đóng → không dời. */
   conn.prepare(`UPDATE mini_test SET ngay_du_kien = MAX(ngay_du_kien, ?1), han = MAX(han, ?2) WHERE student_id = ?3 AND ty_le IS NULL AND khong_lam IS NULL AND han < ?1
@@ -733,18 +744,18 @@ export function datLaiHanCase(studentId: number, homNay: string) {
 /**
  * OV-13a (A, chủ SP 15/10): KỸ NĂNG ĐÃ ĐẠT kỳ vọng (lượt MT sau — mốc `passed`; hoặc Overall đạt — mốc `overall_dat`) → PA quy chế ĐANG CHẠY của Case sang
  * "Kết quả cuối": mốc `dat_ky_vong`, `followup_due` = ngày đạt (không muộn hơn hôm nay / mốc cũ) nên lần ghi tới là lần cuối (`laLanGhiCuoi`), hạn ghi
- * như kỳ thường (`action_due` giữ). Ghi xong PA khép → Case Hoàn thành được. PA chờ xác nhận / Bổ trợ không đụng. Một dòng lịch sử mỗi PA. Trả id PA đã đổi.
+ * như kỳ thường (`action_due` giữ; PA 4 tuần: muộn hơn giữa hạn đang có và HÔM NAY + 2, `ngayDat` là thứ Hai tuần MT nên không dùng — N469, `hanKhiDat`). Ghi xong PA khép → Case Hoàn thành được. PA chờ xác nhận / Bổ trợ không đụng. Một dòng lịch sử mỗi PA. Trả id PA đã đổi.
  */
 export function paSangKetQuaCuoi(caseIds: readonly number[], ngayDat: string, actor: number | null, chiPa?: readonly number[]): number[] {
   const conn = db();
   const moc = ngayDat < demoToday() ? ngayDat : demoToday();
   const doi: number[] = [];
   theoLo([...new Set(caseIds)], (lo, ph) => {
-    for (const iv of conn.prepare(`SELECT id, case_id, moc_quy_che FROM case_interventions WHERE case_id IN (${ph}) AND preset = 1 AND status = 'started'
+    for (const iv of conn.prepare(`SELECT case_id, ${COT_KY_PA} FROM case_interventions WHERE case_id IN (${ph}) AND preset = 1 AND status = 'started'
         AND confirmed_at IS NOT NULL AND moc_quy_che IN ('one_month', 'until_next_mt', 'until_exam')`).all(...lo) as any[]) {
       if (chiPa && !chiPa.includes(iv.id)) continue;
       conn.prepare(`UPDATE case_interventions SET moc_quy_che = ?, followup_due = CASE WHEN followup_due IS NOT NULL AND followup_due < ? THEN followup_due ELSE ? END,
-          updated_at = ? WHERE id = ?`).run(MOC_DAT_KY_VONG, moc, moc, nowIso(), iv.id);
+          action_due = ?, updated_at = ? WHERE id = ?`).run(MOC_DAT_KY_VONG, moc, moc, hanKhiDat(iv, demoToday()), nowIso(), iv.id);
       conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'pa_moc', ?, ?, ?, ?)`)
         .run(iv.case_id, iv.moc_quy_che, MOC_DAT_KY_VONG, actor, nowIso());
       doi.push(iv.id);
@@ -836,7 +847,7 @@ function xacNhanPaQuyCheGoc(p: Principal, interventionId: number, input: VaoXacN
     if (rutKtd) rutKhongTheoDoiTrongTx(conn, p, iv.case_id);
     conn.prepare(`UPDATE case_interventions SET description = ?, performer_user_id = ?, performer_name = ?, so_buoi = ?, status = 'started', started_date = ?,
         cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?, confirmed_by = ?, confirmed_at = ?, closed_reason = NULL, superseded_by = NULL, updated_at = ? WHERE id = ?`)
-      .run(description, performerUserId, performerName, soBuoi, batDau, batDau, hanKyGhiKetQua(batDau, today, soBuoi as any), moc, p.userId, nowIso(), nowIso(), interventionId);   // N131 ①
+      .run(description, performerUserId, performerName, soBuoi, batDau, batDau, hanKyGhiKetQua(batDau, today, soBuoi as any, moc), moc, p.userId, nowIso(), nowIso(), interventionId);   // N131 ①
     /* Sửa bản máy gán lúc xác nhận thì giữ bản gợi ý trong lịch sử (PR-S2 S2, Q7). */
     let revId: number | null = null;
     if (description !== iv.description || performerUserId !== (iv.performer_user_id ?? null) || performerName !== (iv.performer_name ?? null)
@@ -990,9 +1001,9 @@ export function hoanTacXacNhanCase(p: Principal, caseId: number) {
     const paIds = h.pa.map((x) => x.id as number);
     const chan = chanPaSauXacNhan(conn, nk, caseId, paIds);
     if (chan) throw conflict(chan);
-    /* PA lần này đổi mà dòng hiện tại khác bản "sau" (lần xác nhận khác của nhóm, sửa ngầm) → không đè. Mốc Cuối khoá điền sau (`dienMocQuyChe`) không tính. */
+    /* PA lần này đổi mà dòng hiện tại khác bản "sau" (lần xác nhận khác của nhóm, sửa ngầm) → không đè. Mốc Cuối khoá điền sau (`dienMocQuyChe`) không tính, kể cả hạn đổi theo mốc đó (N469). */
     const hien = new Map((conn.prepare('SELECT * FROM case_interventions WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(paIds)) as any[]).map((r) => [r.id as number, chupPa(r)]));
-    const khac = (a: Record<string, unknown> | undefined, b: Record<string, unknown>) => !a || COT_PA_XAC_NHAN.some((k) => k in b && k !== 'followup_due' && a[k] !== b[k]);
+    const khac = (a: Record<string, unknown> | undefined, b: Record<string, unknown>) => !a || COT_PA_XAC_NHAN.some((k) => k in b && k !== 'followup_due' && a[k] !== b[k] && !(k === 'action_due' && a.followup_due !== b.followup_due));
     if (h.pa.some((x) => khac(hien.get(x.id), x.sau))) throw conflict('PA của Case đã đổi sau lần xác nhận — sửa PA hoặc sửa Case nếu cần.');
     if (moKhep) {
       const r = moLaiCaseHeThongDong({ actorUserId: p.userId, studentId: c.student_id ?? 0, reason: nay.system_close_reason, chup: [h.khep!.chup], tinHieu: [], lyDo: 'Hoàn tác Xác nhận Case' });

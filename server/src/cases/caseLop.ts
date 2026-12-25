@@ -8,8 +8,8 @@
  */
 import { DS_JSON, db, docTruoc, theoLoJson } from '../db.ts';
 import {
-  INTERVENTION_KIND_LABEL, PERMISSIONS, SYSTEM_CLOSE_REASON_LABEL, URGENCY_LABEL, mocChuPa, hanThemPa, mtTenCase, tenCaseSos, tenPaViecTiep, trangThaiCaseV4, viecTiepCuaCase,
-  type InterventionKind, type ViecTiepCase,
+  INTERVENTION_KIND_LABEL, PERMISSIONS, SYSTEM_CLOSE_REASON_LABEL, URGENCY_LABEL, kemKy, mocChuPa, hanThemPa, paKyCua, mtTenCase, tenCaseSos, tenPaViecTiep, trangThaiCaseV4, viecTiepCuaCase,
+  type InterventionKind, type PaKy, type ViecTiepCase,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { can, type Principal } from '../permissions.ts';
@@ -50,19 +50,19 @@ const gom = <T extends { case_id: number }>(rows: T[]) => {
 
 /** Việc tiếp của Case kèm người làm (người của PA việc đó, việc mức Case thì người giữ Case) + quá hạn — MỘT hàm cho HV & Lớp (`tomTatCase`) và việc chính SOS (XM #2660 e1b). */
 /** N278 ⑥: `paId` + `paMoTa` = PA của việc tiếp và Nội dung PA người gõ — web dịch phần đó tại chỗ (nguồn `case_interventions/description`). */
-export type ViecTiepNguoi = { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null; paId: number | null; paMoTa: string | null };
+export type ViecTiepNguoi = { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null; paId: number | null; paMoTa: string | null; /** N469: kỳ của PA 4 tuần. */ ky?: PaKy };
 export const viecTiepNguoi = (x: CaseChiTiet, nguoiGiuCase: string | null, homNay: string): ViecTiepNguoi | null => {
   if (!x.viecTiep) return null;
   const pa = x.viecTiep.paId != null ? x.pas.find((p) => p.id === x.viecTiep!.paId) : undefined;
   return { chu: x.viecTiep.chu, han: x.viecTiep.han, loaiHan: x.viecTiep.loaiHan, quaHan: !!x.viecTiep.han && x.viecTiep.han < homNay,
-    nguoi: pa?.nguoi ?? nguoiGiuCase ?? null, paId: pa?.id ?? null, paMoTa: pa?.moTa ?? null };
+    nguoi: pa?.nguoi ?? nguoiGiuCase ?? null, paId: pa?.id ?? null, paMoTa: pa?.moTa ?? null, ...(x.viecTiep.ky ? { ky: x.viecTiep.ky } : {}) };
 };
 
 const theoLoGop = (ids: readonly number[], doc: (json: string) => any[]): any[] => { const out: any[] = []; theoLoJson(ids, (json) => { out.push(...doc(json)); }); return out; };   // S5: một tham số JSON
 const docGocCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(`SELECT id, title, system_close_reason, cycle_id, han_them_pa FROM sos_cases WHERE id IN (${DS_JSON})`).all(json) as any[]);
 const docPaCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(
       `SELECT iv.case_id, iv.id, iv.kind, iv.description, iv.status, iv.preset, iv.confirmed_at, iv.approval_state, iv.action_due, iv.followup_due,
-              iv.moc_quy_che, iv.created_at, (SELECT l.attempt_no FROM assessment_attempts l WHERE l.id = iv.moc_tu_luot) AS moc_tu_so, iv.performer_name, iv.superseded_by, iv.closed_reason, u.full_name AS performer_account
+              iv.moc_quy_che, iv.started_date, iv.cycle_started_on, iv.so_buoi, iv.created_at, (SELECT l.attempt_no FROM assessment_attempts l WHERE l.id = iv.moc_tu_luot) AS moc_tu_so, iv.performer_name, iv.superseded_by, iv.closed_reason, u.full_name AS performer_account
          FROM case_interventions iv LEFT JOIN users u ON u.id = iv.performer_user_id
         WHERE iv.case_id IN (${DS_JSON}) AND iv.status != 'cancelled' ORDER BY iv.case_id, iv.id`).all(json) as any[]);
 const docMocCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(
@@ -112,6 +112,7 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
     const viecTiep = viecTiepCuaCase(v4, cua(paTheoCase, c.id).map((iv, i) => ({
       id: pas[i].id, ten: tenPaViecTiep(iv.kind, iv.description), batBuoc: pas[i].batBuoc, choXacNhan: pas[i].choXacNhan, xong: pas[i].xong,
       actionDue: iv.action_due ?? null, followupDue: iv.followup_due ?? null, choDuyet: pas[i].choDuyet, duocThay: conNoCuoi(iv), mienPhi: iv.kind === 'bo_tro_mien_phi',
+      ...kemKy(paKyCua(iv)),
     })), homNay, hanLapPa);
     const laSosFt = c.originKind === 'mock' && c.classKind === 'ft';
     const mt = mtTenCase(moc.map((x) => x.attempt_no as number), c.attemptNo);

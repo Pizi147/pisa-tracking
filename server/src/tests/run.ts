@@ -10666,6 +10666,9 @@ await runPrDot32fTests({ check, assert, conn, P } as any);
 /* Đợt 33d (N475): GV Speaking tìm thấy bài MT0 của HV đã sang lớp mới. */
 const { runPrDot33dTests } = bocTep('prDot33d', await import('./prDot33d.tests.ts'));
 await runPrDot33dTests({ check, checkAsync, assert, conn, P, TODAY: demoToday(), classId } as any);
+/* Đợt 33b (N469): Kết quả PA 4 tuần một lần, chỉ PA mới. */
+const { runPrDot33bTests } = bocTep('prDot33b', await import('./prDot33b.tests.ts'));
+await runPrDot33bTests({ check, assert, conn, P, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

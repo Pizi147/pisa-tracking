@@ -20,6 +20,7 @@ export * from './fasttrack.ts';
 export * from './normal.ts';
 export * from './cases.ts';
 export * from './week.ts';
+export * from './kyPa.ts';
 export * from './worklist.ts';
 export * from './people.ts';
 export * from './tenViet.ts';

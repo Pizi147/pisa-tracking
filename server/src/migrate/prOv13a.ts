@@ -79,7 +79,7 @@ export function buocB(conn: any, ra: KetQuaOv13a, ghi: boolean) {
   const thi = keHoachMocQuyChe({ tatCa: true }).filter((r) => r.span === 'until_exam' && !boQua.has(r.id));
   ra.mocMtCuoi.push(...thi.map((r) => r.id));
   /* Ghi ĐÚNG các dòng đã đếm (cùng mốc `keHoachMocQuyChe` / `dienMocQuyChe`) — không đụng PA "đến MT kế tiếp" (đường đọc tự điền). */
-  if (ghi) for (const r of thi) conn.prepare('UPDATE case_interventions SET followup_due = ?, updated_at = ? WHERE id = ?').run(r.moc, nowIso(), r.id);
+  if (ghi) for (const r of thi) conn.prepare('UPDATE case_interventions SET followup_due = ?, action_due = ?, updated_at = ? WHERE id = ?').run(r.moc, r.han, nowIso(), r.id);
 }
 export function buocE(conn: any, ra: KetQuaOv13a, ghi: boolean) {
   for (const r of conn.prepare(LUOT_CHUA_CHOT).all() as any[]) ra.caseTam.push(...caseTamCuaLuot(r.id, ghi));
