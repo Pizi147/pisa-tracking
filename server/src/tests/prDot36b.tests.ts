@@ -157,6 +157,7 @@ export async function runPrDot36bTests(t: YThucTestKit) {
     const h = doc36('students/hoSo/useThiThat.ts'), hoan = h.slice(h.indexOf('const hoanTac = async'), h.indexOf('const daMoLoTrinh'));
     assert(/daChot\?\.ht \? daChot\.ht\(\) : b\.daoDoiLop \? api\.post\(`\/cycles\/\$\{cycleId\}\/buoc-tiep\/hoan-tac-doi-lop`, \{ dao: b\.daoDoiLop \}\) : api\.del\(/.test(hoan), 'useThiThat gọi đường đảo');
     assert(/catch[\s\S]*setLoi\([\s\S]*if \(b\.daoDoiLop\) bt\.reload\(\)/.test(hoan), 'useThiThat lỗi thì tải lại');
+    assert(/if \(KN\.every\(\(k\) => !diem\[k\]\.trim\(\) \|\| layLai\.includes\(k\)\)\) napLai\.current = cy\.data \?\? true;[^\n]*cy\.reload\(\)/.test(hoan), 'điểm trả về thì nạp lại ô chưa gõ (đầu khung không còn "Còn thiếu 4 kỹ năng")');
     const ps = doc36('congViec/PanelSauThi.tsx');
     assert(/b\.chon && b\.coTheChon && \(b\.hen \|\| b\.hoanTacDuoc \|\| b\.daoDoiLop\)/.test(ps), 'PanelSauThi hiện nút');
     assert(/\(daChonTruoc && !doiChon\) \|\| !b\.coTheChon \? \{\s*trai: tt === 'loi' \? <ChuLuu tt="loi" loi=\{loi\} \/>/.test(ps), 'PanelSauThi hiện lý do');
