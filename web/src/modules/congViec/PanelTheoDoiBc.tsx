@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { boPhanBc, cotMinhViet, daysBetween, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { invalidate } from '../../lib/api.ts';
+import { useSession } from '../../lib/session.tsx';
 import { nhoBanXem, quenBanXem, useApi } from '../../lib/useApi.ts';
 import { DongHan } from '../../ui/DongHan.tsx';
 import { ChipHan, DauHan } from '../../ui/Nhan.tsx';
@@ -13,7 +14,7 @@ import { OHanKhoi, chanViec } from './KhungViecChung.tsx';
 import { Bang, type CotBang } from '../../ui/Bang.tsx';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { PanelVietBc, nguoiVietPhan, tenCotBc, type TrangBc } from '../classes/TabBaoCaoPh.tsx';
+import { PanelVietBc, nguoiVietPanel, tenCotBc, type TrangBc } from '../classes/TabBaoCaoPh.tsx';
 import { NgaySinh } from '../classes/TenEm.tsx';
 import { guiDotBc, lamMoiBaoCaoPh } from '../classes/HopDotBaoCaoPh.tsx';
 
@@ -69,7 +70,7 @@ export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: (
     if (k) k.scrollTop = 0;
   };
   const ten = dich(d?.ten ?? it.tieuDe ?? '');
-  if (lop && d) return <ChiTietLop d={d} lop={d.lop.find((l) => l.id === lop.id) ?? lop} onLui={() => setLop(null)} onDong={onDong} onDoiNguoi={reload} />;
+  if (lop && d) return <ChiTietLop d={d} lop={d.lop.find((l) => l.id === lop.id) ?? lop} onLui={() => setLop(null)} onDong={onDong} />;
   const thieu = d?.lop.filter((l) => !l.du) ?? [], du = d?.lop.filter((l) => l.du) ?? [];
   return (
     <KhungPanel tieuDe={ten} rong="viec" onDong={onDong}
@@ -176,7 +177,8 @@ const OTt = ({ o }: { o: 'du' | 'nhap' | null }) => { const [cls, dau, chu] = O_
  * b3 / b375-3: chi tiết một lớp — CÙNG `trangBaoCaoPh` của tab Báo cáo (đợt của lớp trong dòng). ≥ 640 bảng HV × phần; 375 mỗi phần một khối, chỉ HV chưa xong.
  * N324: người viết hộ được (Admin, Head) bấm ô → CÙNG panel đổi sang form viết của tab Báo cáo; "‹ {lớp}" về đúng ô, đúng chỗ cuộn.
  */
-function ChiTietLop({ d, lop, onLui, onDong, onDoiNguoi }: { d: PanelDot; lop: LopDot; onLui: () => void; onDong: () => void; /** Đổi người viết: danh sách lớp cũng ghi tên người giữ → tải lại. */ onDoiNguoi: () => void }) {
+function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui: () => void; onDong: () => void }) {
+  const toiId = useSession().session?.user?.id ?? null;
   const { data: b, error, reload } = useApi<TrangBc>(`${duongDot(d.key)}/lop/${lop.id}`, [d.key, lop.id]);
   const ngayHien = useNgayHan();
   const goc = useRef<HTMLDivElement>(null);
@@ -203,7 +205,7 @@ function ChiTietLop({ d, lop, onLui, onDong, onDoiNguoi }: { d: PanelDot; lop: L
   const phanViet = mo && boPhanBc(b?.lop.ct ?? null)?.find((x) => x.khoa === mo.phan);
   if (b && mo && phanViet && lop.dot) {
     const cot = b.phan.find((p) => p.khoa === mo.phan)!;
-    return <PanelVietBc key={mo.phan} lopId={lop.id} lopMa={lop.ma} dot={lop.dot} phan={phanViet} emDau={mo.em} phuTrach={nguoiVietPhan(b, cot, () => { reload(); onDoiNguoi(); }) ?? (cot.laToi ? undefined : tenCotBc(cot))}
+    return <PanelVietBc key={mo.phan} lopId={lop.id} lopMa={lop.ma} dot={lop.dot} phan={phanViet} emDau={mo.em} {...nguoiVietPanel(b, cot, lop.id, toiId)}
       onDoi={(sid, o) => { quenBanXem('/bao-cao-ph/theo-doi'); setDoi((x) => ({ ...x, [`${sid}:${mo.phan}`]: o })); }}
       phanTiep={b.phan.filter((p) => p.khoa !== mo.phan && (b.vietHo || cotMinhViet(p))).map((p) => ({ khoa: p.khoa, ten: p.ten, thieu: em.filter((e) => can(e, p.khoa) && e.o[p.khoa] !== 'du').map((e) => e.id) })).filter((p) => p.thieu.length)}
       onPhanTiep={(k, id) => setMo({ phan: k, em: id })} onDong={onDong}

@@ -2047,7 +2047,9 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         actionLabel: 'Viết ›', tieuDe: 'Viết Báo cáo PH',
         href: `/hoc-vien/lop/${v.classId}?tab=bao-cao-ph&dot=${encodeURIComponent(v.dot)}`,
         ownerId: v.userId, owner: v.ten, mine: v.userId === p.userId, due: v.han,
-        statusLabel: v.nhap ? `còn ${v.thieu}/${v.soEm} HV, ${v.nhap} nháp` : `còn ${v.thieu}/${v.soEm} HV`, contextLabel: v.nhanDot, count: v.thieu, kyNang: v.nganPhan,   // bỏ sau `apDungGhiDe` khi dòng không lẫn với dòng khác
+        statusLabel: v.nhap ? `còn ${v.thieu}/${v.soEm} HV, ${v.nhap} nháp` : `còn ${v.thieu}/${v.soEm} HV`, contextLabel: v.nhanDot, count: v.thieu,
+        /* Đợt 14, 32b: ghi phần (Chung · R…) chỉ khi có ô được đổi sang người này — GV giữ theo luật thì dòng gọn như cũ. */
+        ...(v.giaoBoi ? { kyNang: v.nganPhan, giaoBoi: v.giaoBoi } : {}),
         ...(v.nhap ? { nhap: v.nhap } : {}),
       });
     }
@@ -2486,13 +2488,6 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const r = myWork(loadPrincipal(head), { nguoi: 'tat-ca', chiNhom: new Set([nhom]), boGiao: true, branchId: g.branchId, ...(lop ? { chiLop: lop } : {}) }) as any;
     return ((r.items ?? []) as WorkItem[]).find((it) => it.key === g.khoa) ?? null;
   } });
-  /* Đợt 14 (bấm thử 23/12): Báo cáo PH ghi phần (Chung · R…) chỉ khi việc đã giao cho người khác, hoặc một người có hai dòng cùng lớp × đợt — hết hai dòng giống hệt nhau. */
-  if (!f.boGiao) {
-    const nhomBc = (it: WorkItem) => `${it.ownerId}|${it.key.replace(/^bc-ph:\d+:/, '')}`;
-    const bc = items.filter((it) => it.group === 'bao_cao_ph'), dem = new Map<string, number>();
-    for (const it of bc) dem.set(nhomBc(it), (dem.get(nhomBc(it)) ?? 0) + 1);
-    for (const it of bc) if (dem.get(nhomBc(it)) === 1 && it.key.startsWith(`bc-ph:${it.ownerId}:`)) delete it.kyNang;
-  }
   /* OV-11c (CV-11): QL / Quản trị "Của tôi" = việc mình giữ (hoặc chưa ai giữ mà mình làm được); việc GV giữ chỉ ở "Của GV". */
   if (xemNguoiKhac && !tatCa) for (let i = items.length - 1; i >= 0; i--) if (items[i].ownerId !== null && items[i].ownerId !== p.userId && !items[i].thayCho) items.splice(i, 1);   // N219 A2: làm thay người giữ mất vai
   /* GV-1 (N58): việc giao cho tôi — sau lọc nhóm (Admin không bị cắt về Chấm điểm); trùng khoá (tôi cũng là người theo luật) → bản giao (có "{tên} giao"). */

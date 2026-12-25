@@ -130,8 +130,8 @@ export async function runPrDot25cTests(t: { check: any; checkAsync: any; assert:
     const it = dong.find((x) => x.group === 'bao_cao_ph' && /^bc-ph:[1-9]\d*:/.test(x.key)); assert(it, 'seed: cần một dòng Báo cáo PH');
     const nhan = [A, B, C].find((u) => u !== it.ownerId)!;
     doiKhoa('bc_ph', it.key, null, nhan);
-    const [m] = tinMan(nhan, 'ghi-de:');
-    assert(m.title.startsWith('Việc mới · Viết Báo cáo PH ') && m.title.includes(` · ${it.contextLabel} · `) && m.title.endsWith(maLop(it.classId)) && m.han === it.due, `${m.title} | ${m.han} ≠ ${it.due}`);
+    const [m] = tinMan(nhan, 'bc-ph-nguoi:');
+    assert(m.title.startsWith('Việc mới · Báo cáo PH ') && m.title.includes(` · ${it.contextLabel.split(' · ').pop()} · `) && m.title.endsWith(maLop(it.classId)) && m.han === it.due, `${m.title} | ${m.han} ≠ ${it.due}`);
   }));
   check('D25c-5c · c5: tin cũ trong sổ "Việc được giao cho bạn: X" chỉ hiện X', () => {
     nhu(chuDong([tin({ loai: 'giao', cua_ban: 1, ten_boi: 'Lan', title: 'Việc được giao cho bạn: Nhập điểm · MB FT01' })], '2026-12-24'), '**Lan** giao bạn | Nhập điểm · MB FT01', 'tin cũ');

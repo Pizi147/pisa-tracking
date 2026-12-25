@@ -56,15 +56,15 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     const admin = taiKhoan('admin', 'office_admin', 'MB'), nhan = taiKhoan('nhan', 'teacher', 'MB');
     const [, , lop, ...d] = viecBc.key.split(':'), dot = d.join(':');
     assert(ma(() => ghiDe.xemHopGhiDe(admin, 'bc_ph', viecBc.key)) === 200, 'Admin mở được hộp đổi người');
-    ghiDe.doiGhiDe(admin, 'bc_ph', { khoa: viecBc.key, userId: nhan.userId, phuTrachCu: null });
-    assert(dongCua(nhan).some((x) => x.key === viecBc.key && x.mine), 'người nhận thấy việc');
+    const r = ghiDe.doiGhiDe(admin, 'bc_ph', { khoa: viecBc.key, userId: nhan.userId, phuTrachCu: null });
+    assert(r.khoa === `bc-ph:${nhan.userId}:${lop}:${dot}` && dongCua(nhan).some((x) => x.key === r.khoa && x.mine), 'người nhận thấy việc (khoá mang người đang viết)');
     const p = loadPrincipal(nhan.userId), cid = Number(lop);
     const phan = bc.trangBaoCaoPh(p, cid, dot).phan.map((x: any) => x.khoa).filter((k: string) => ma(() => bc.phanBaoCaoPh(p, cid, dot, k)) === 200 && bc.phanBaoCaoPh(p, cid, dot, k).viet);
     assert(phan.length > 0, 'người nhận không viết được phần nào');
     const em = bc.phanBaoCaoPh(p, cid, dot, phan[0]).em[0];
     assert(ma(() => bc.luuBaoCaoPh(p, cid, { dot, phan: phan[0], studentId: em.id, muc: {}, chu: 'Ghi thử' })) === 200, 'người nhận lưu được');
-    ghiDe.doiGhiDe(admin, 'bc_ph', { khoa: viecBc.key, userId: null, phuTrachCu: nhan.userId });
-    assert(!dongCua(nhan).some((x) => x.key === viecBc.key), 'Hoàn tác: người nhận hết việc');
+    ghiDe.doiGhiDe(admin, 'bc_ph', { khoa: r.khoa, hoanTac: true, luot: r.luot, phuTrachCu: nhan.userId });
+    assert(!dongCua(nhan).some((x) => x.key === r.khoa) && dongCua(P.mbManager, { nguoi: 'tat-ca' }).some((x) => x.key === viecBc.key), 'Hoàn tác: người nhận hết việc, việc về người cũ');
   }));
 
   check('D14-2b · cờ tên bấm được: Admin chỉ ở hai loại Báo cáo PH của chi nhánh mình (kể cả BC PH quá hạn)', () => thu(() => {
@@ -77,21 +77,21 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(ghiDe.doiDuoc(admin, cn, 'bc_ph') && ghiDe.doiDuoc(admin, cn, 'bc_ph_qh') && !ghiDe.doiDuoc(admin, cn) && !ghiDe.doiDuoc(admin, cn, 'cham'), 'doiDuoc theo loại');
   }));
 
-  check('D14-2d · Admin không có dòng việc của GV: trang Báo cáo PH trả cờ đổi người + người đang được giao từng cột; Admin chi nhánh khác, GV, TVV không có cờ', () => thu(() => {
+  check('D14-2d · Admin không có dòng việc của GV: trang Báo cáo PH trả cờ đổi người + người viết, người theo luật từng cột; Admin chi nhánh khác, GV, TVV không có cờ', () => thu(() => {
     const admin = taiKhoan('admin', 'office_admin', 'MB'), nhan = taiKhoan('nhan', 'teacher', 'MB'), tvv = taiKhoan('tvv', 'consultant', 'MB');
     const [, gv, lop, ...d] = viecBc.key.split(':'), dot = d.join(':'), cid = Number(lop);
     const trang = (p: any) => { xoaNho(); return bc.trangBaoCaoPh(loadPrincipal(p.userId), cid, dot); };
-    const cot = (p: any) => trang(p).phan.flatMap((x: any) => x.gv).filter((g: any) => g.id === Number(gv));
     assert(!dongCua(admin, { nguoi: 'tat-ca' }).some((x) => x.key === viecBc.key), 'Admin nay có dòng việc của GV: xem lại ca này');
     assert(trang(admin).doiNguoi === true && trang(P.mbManager).doiNguoi === true, 'Admin, Head phải có cờ');
-    assert(cot(admin).length > 0 && cot(admin).every((g: any) => g.giao === null), 'chưa giao ai');
+    const cotGv = trang(admin).phan.filter((x: any) => x.gv.some((g: any) => g.id === Number(gv))).map((x: any) => x.khoa) as string[];
+    assert(cotGv.length > 0 && trang(admin).phan.every((x: any) => x.doi === false), 'chưa giao ai');
     ghiDe.doiGhiDe(admin, 'bc_ph', { khoa: viecBc.key, userId: nhan.userId, phuTrachCu: null });
-    assert(cot(admin).every((g: any) => g.giao?.id === nhan.userId && /^DOT14 NHAN/.test(g.giao.ten)), JSON.stringify(cot(admin)));
-    for (const p of [tvv, { userId: Number(gv) }]) { const t = trang(p); assert(t.doiNguoi === false && t.phan.every((x: any) => x.gv.every((g: any) => !('giao' in g))), 'người không đổi được: không cờ, không lộ người được giao'); }
+    assert(trang(admin).phan.every((x: any) => !cotGv.includes(x.khoa) ? !x.doi : x.doi && x.nguoi.length === 1 && x.nguoi[0].id === nhan.userId && /^DOT14 NHAN/.test(x.nguoi[0].ten) && x.luat.some((g: any) => g.id === Number(gv))), JSON.stringify(trang(admin).phan));
+    for (const p of [tvv, { userId: Number(gv) }]) assert(trang(p).doiNguoi === false, 'người không đổi được: không cờ');
     assert(ma(() => trang(taiKhoan('admincp', 'office_admin', 'CP'))) === 403, 'Admin chi nhánh khác không mở được lớp');
   }));
 
-  check('D14-2f · N388 ①: đầu cột ghi người đang được giao (một người, hai người đổi một, giao cho người đã có trong cột, Hoàn tác); mọi người xem cùng tên; Theo dõi cùng tên', () => thu(() => {
+  check('D14-2f · N388 ①: đầu cột ghi người đang được giao (một người, hai người đổi một, giao cho người đã có trong cột, về mặc định); mọi người xem cùng tên; Theo dõi cùng tên', () => thu(() => {
     const [, g0, lop, ...d] = viecBc.key.split(':'), dot = d.join(':'), cid = Number(lop), A = Number(g0);
     const C = taiKhoan('nhan', 'teacher', 'MB').userId as number, tvv = taiKhoan('tvv', 'consultant', 'MB').userId as number, ql = P.mbManager.userId as number;
     const trang = (u: number) => { xoaNho(); return bc.trangBaoCaoPh(loadPrincipal(u), cid, dot); };
@@ -111,11 +111,11 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(ids() === String(A) && cot(A).laToi === true && cot(ql).laToi === false, 'một người, chưa đổi');
     khopTheoDoi();
     giao(A, C, null);
-    assert(ids() === String(C) && cot(ql).gv.map((g: any) => g.id).join() === String(A), `một người: ${ids()}`);
+    assert(ids() === String(C) && cot(ql).luat.map((g: any) => g.id).join() === String(A), `một người: ${ids()}`);
     assert(cotA.every((x) => trang(ql).phan.find((y: any) => y.khoa === x).nguoi.some((n: any) => n.id === C)), 'mọi phần của A đổi theo');
     for (const u of [A, C, tvv]) assert(ids(u) === String(C) && cot(u).laToi === (u === C), `người xem ${u}: ${ids(u)}`);
     khopTheoDoi();
-    giao(A, null, C);
+    giao(C, null, C);
     assert(ids() === String(A) && cot(A).laToi === true, 'Hoàn tác, một người');
     /* Hai GV dạy cùng lúc: B giữ y các dòng phân công của A. */
     const B = taiKhoan('cungday', 'teacher', 'MB').userId as number;
@@ -123,21 +123,21 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     conn.prepare(`INSERT INTO teacher_assignments (${cotSao.join()}) SELECT ${cotSao.map((x) => (x === 'user_id' ? B : x)).join()} FROM teacher_assignments WHERE class_id = ? AND user_id = ?`).run(cid, A);
     assert(ids() === `${A},${B}` && !cot(A).laToi && !cot(B).laToi, `hai người: ${ids()}`);
     giao(A, C, null);
-    assert(ids() === `${C},${B}` && !cot(C).laToi, `hai người đổi một: ${ids()}`);
+    assert(ids() === String(C) && cot(C).laToi, `Đợt 32b mục 6: người mới giữ cả cột: ${ids()}`);
     khopTheoDoi();
-    giao(A, B, C);
+    giao(C, B, C);
     assert(ids() === String(B) && cot(B).laToi === true, `giao cho người đã có trong cột: ${ids()}`);
     khopTheoDoi();
-    giao(A, null, B);
-    assert(ids() === `${A},${B}`, `Hoàn tác, hai người: ${ids()}`);
+    giao(B, null, B);
+    assert(ids() === `${A},${B}`, `về mặc định, hai người: ${ids()}`);
   }));
 
-  check('D14-2g · người được giao viết được từ tab lớp (người ngoài lớp và GV đang dạy lớp); phần của việc mình giữ nguyên; người theo dõi, người xem chỉ đọc; Hoàn tác thì về chỉ đọc', () => thu(() => {
+  check('D14-2g · người được giao viết được từ tab lớp (người ngoài lớp và GV đang dạy lớp); phần của mình vẫn còn; người thôi giữ, người theo dõi, người xem chỉ đọc; về mặc định thì về chỉ đọc', () => thu(() => {
     const [, g0, lop, ...d] = viecBc.key.split(':'), dot = d.join(':'), cid = Number(lop), A = Number(g0);
     const trang = (u: number) => { xoaNho(); return bc.trangBaoCaoPh(loadPrincipal(u), cid, dot); };
     const minh = (u: number) => trang(u).phan.filter(dm.cotMinhViet).map((x: any) => x.khoa) as string[];
     const cua = (u: number) => trang(u).phan.filter((x: any) => x.cuaToi).map((x: any) => x.khoa) as string[];
-    const giao = (toi: number | null, cu: number | null) => { xoaNho(); ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: viecBc.key, userId: toi, phuTrachCu: cu }); };
+    const giao = (toi: number | null, cu: number | null) => { xoaNho(); ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: cu ? `bc-ph:${cu}:${cid}:${dot}` : viecBc.key, userId: toi, phuTrachCu: cu }); };
     const viet = (u: number, k: string) => { xoaNho(); return bc.phanBaoCaoPh(loadPrincipal(u), cid, dot, k).viet as boolean; };
     const luu = (u: number, k: string) => { xoaNho(); const p = loadPrincipal(u); const em = bc.phanBaoCaoPh(p, cid, dot, k).em[0].id; xoaNho(); return ma(() => bc.luuBaoCaoPh(p, cid, { dot, phan: k, studentId: em, muc: {}, chu: 'Ghi thử' })); };
     const cotA = cua(A), tat_ = trang(A).phan.map((x: any) => x.khoa) as string[];
@@ -152,28 +152,29 @@ export async function runPrDot14Tests(t: YThucTestKit) {
       giao(u, null);
       const mong = tat_.filter((k) => cotA.includes(k) || rieng.includes(k));
       assert(minh(u).join() === mong.join(), `người ${u}: cột viết được ${minh(u)} ≠ ${mong}`);
-      assert(cua(u).join() === rieng.join(), `phần của việc mình đổi theo: ${cua(u)}`);
+      assert(cua(u).join() === mong.join(), `phần của việc mình: ${cua(u)}`);
       for (const k of mong) assert(viet(u, k) && luu(u, k) === 200, `${u} · ${k}: cột có khung mà máy chủ không cho viết`);
-      assert(minh(A).join() === cotA.join(), 'GV gốc giữ như cũ');
+      assert(!minh(A).length && cotA.every((k) => !viet(A, k) && luu(A, k) === 403), 'GV gốc thôi viết các cột đã đổi');
       if (u === trongLop) { const sau = soCau(u); console.log(`      câu SQL trang Báo cáo PH, GV được giao thêm: ${cauTruoc} → ${sau}`); assert(sau <= cauTruoc + 2, `số câu ${cauTruoc} → ${sau}`); }
       giao(null, u);
       if (u === ngoai) assert(ma(() => trang(u)) === 403 && ma(() => viet(u, cotA[0])) === 403, 'Hoàn tác: người ngoài lớp phải hết quyền mở');
       else assert(minh(u).join() === rieng.join() && cotA.filter((k) => !rieng.includes(k)).every((k) => !viet(u, k) && luu(u, k) === 403), `Hoàn tác: ${minh(u)}`);
     }
     giao(ngoai, null);
-    conn.prepare("INSERT INTO viec_theo_doi (loai, ref_id, user_id, luc) SELECT 'k:bc_ph', id, ?, '2026-01-05T03:00:00.000Z' FROM viec_khoa WHERE loai = 'bc_ph' AND khoa = ?").run(tvv, viecBc.key);
+    conn.prepare("INSERT INTO viec_theo_doi (loai, ref_id, user_id, luc) SELECT 'k:bc_ph', id, ?, '2026-01-05T03:00:00.000Z' FROM viec_khoa WHERE loai = 'bc_ph' AND khoa = ?").run(tvv, `bc-ph:${ngoai}:${cid}:${dot}`);
     assert(!minh(tvv).length && !viet(tvv, cotA[0]) && luu(tvv, cotA[0]) === 403, 'người theo dõi, TVV: chỉ đọc');
   }));
 
-  check('D14-2e · GV đang dạy lớp nhận thêm việc của GV khác cùng lớp, cùng đợt: hai dòng ghi phần khác nhau; dòng thường không ghi phần', () => thu(() => {
+  check('D14-2e · GV đang dạy lớp nhận thêm việc của GV khác cùng lớp, cùng đợt: một dòng ghi đủ các phần đang giữ, đếm đủ ô; dòng thường không ghi phần', () => thu(() => {
     const ds = dongCua(P.mbManager, { nguoi: 'tat-ca' }).filter((x) => x.group === 'bao_cao_ph');
     assert(ds.length && ds.every((x) => !x.kyNang), 'dòng thường không ghi phần');
     const nhom = (x: any) => x.key.split(':').slice(2).join(':');
     const a = ds.find((x) => ds.some((y) => nhom(y) === nhom(x) && y.ownerId !== x.ownerId)), b = a && ds.find((y) => nhom(y) === nhom(a) && y.ownerId !== a.ownerId);
     assert(a && b, 'seed: cần hai GV cùng lớp × đợt');
+    xoaNho(); const phan = () => { xoaNho(); return bc.trangBaoCaoPh(P.mbManager, b.classId, nhom(b).split(':').slice(1).join(':')).phan.filter((x: any) => x.gv.some((g: any) => g.id === b.ownerId)).map((x: any) => x.ngan) as string[]; }, truoc = phan();
     ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: a.key, userId: b.ownerId, phuTrachCu: null });
     const cua = dongCua({ userId: b.ownerId }).filter((x) => x.group === 'bao_cao_ph' && nhom(x) === nhom(a));
-    assert(cua.length === 2 && cua.every((x) => x.kyNang?.length) && !cua[0].kyNang.some((k: string) => cua[1].kyNang.includes(k)), JSON.stringify(cua.map((x) => [x.key, x.kyNang])));
+    assert(cua.length === 1 && cua[0].key === b.key && cua[0].kyNang?.join() === phan().join() && phan().length > truoc.length, JSON.stringify([cua.map((x) => [x.key, x.kyNang]), truoc, phan()]));
   }));
 
   check('D14-7 · Đang theo dõi, dòng nhắc MT đã xong: bốn loại nhận đúng số tham số câu cần (thừa thì libsql báo lỗi cả tab)', () => thu(() => {
