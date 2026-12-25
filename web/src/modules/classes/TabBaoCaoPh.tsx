@@ -19,7 +19,7 @@ import { NgaySinh } from './TenEm.tsx';
 import { ONguoiViet, tenViet } from './NguoiVietBc.tsx';
 import { HopDotBaoCaoPh, guiDotBc, lamMoiBaoCaoPh } from './HopDotBaoCaoPh.tsx';
 import { OChon, ThanhChonNhieu, useChonNhieu } from '../students/chonNhieuHocVien.tsx';
-import { ChipHan, Nhan } from '../../ui/Nhan.tsx';
+import { ChipHan, HanViecXong, Nhan } from '../../ui/Nhan.tsx';
 import { DongHan } from '../../ui/DongHan.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -885,8 +885,10 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, nguoiCua
   /* Đợt 32b: đếm HV người xem viết được trong việc này; cả panel chỉ đọc thì đếm mọi HV. */
   const dsViet = ds.filter((e) => cua(e.id) && (chiDocPhan || e.viet));
   const soDu = dsViet.filter(duCua).length;
-  /* CV-6 (mockup d14): dòng phụ chỉ tên đợt; số HV còn ở chân, hạn ở khối đầu (mở từ hồ sơ lớp — không khối — vẫn ghi hạn). */
-  const ngCanh = data && [dich(data.dot.nhan), ...(khoi ? [] : [t('hạn {ngay}', { ngay: ngay(data.dot.han, homNay) })])];
+  const con = dsViet.length - soDu;
+  /* CV-6 (mockup d14): dòng phụ chỉ tên đợt; số HV còn ở chân, hạn ở khối đầu. Mở từ hồ sơ lớp — không khối — thì hạn ở đầu như panel việc khác (Đợt 38: đỏ khi quá, xám khi đủ). */
+  const ngCanh = data && [dich(data.dot.nhan)];
+  const hanDau = data && !khoi && <HanViecXong.Provider value={dsViet.length && !con ? { han: data.dot.han } : null}><ChipHan loai="viec-van-hanh" han={data.dot.han} /></HanViecXong.Provider>;
   const em = ds.find((e) => e.id === chon) ?? ds[0];
   const chiDoc = chiDocPhan ?? (em && !em.viet ? LY_DO_CHI_DOC() : undefined);   // cột của mình, HV này đã giao người khác viết riêng
   const b = em ? lay(em) : null;
@@ -907,7 +909,7 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, nguoiCua
     if (!b || !em) return;
     await luuNgayEm(em.id);
     if (b.tt === 'loi') return;  // V12 ②: lỗi → ở lại em này, chữ còn
-    /* Hết em thiếu khác → thẻ "Xong phần của bạn" (Phần tiếp › · Đóng; dòng đếm "n/N em đủ" nói thật số còn thiếu) — PTA 06/11: không đứng im. */
+    /* Hết em thiếu khác → thẻ "Xong phần của bạn", hoặc "Còn n HV" khi HV vừa lưu chưa đủ (Phần tiếp › · Đóng) — PTA 06/11: không đứng im. */
     if (keTiep) setChon(keTiep.id); else setXong(true);
   };
   const tt: TtLuu | null = !b ? null : b.tt === 'dang' ? 'dang' : b.tt === 'loi' ? 'loi' : b.o.chuaLuu() ? 'nhap' : b.luc ? 'da' : null;
@@ -923,7 +925,7 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, nguoiCua
       ? <span role="alert" className="font-semibold text-bad">⚠ {b.loi} <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0"
           onMouseDown={(ev) => ev.preventDefault()} onClick={() => taiLaiEm(em.id)}>{t('Tải lại')}</button></span>
       : tt && <ChuLuu tt={tt} loi={b?.loi} luc={gio} gon />}
-      <span className="tabular-nums">{t('còn {con} / {tong} HV', { con: dsViet.length - soDu, tong: dsViet.length })}</span></span>,
+      <span className="tabular-nums">{t('còn {con} / {tong} HV', { con, tong: dsViet.length })}</span></span>,
     chinh: <button type="button" className="btn btn-primary min-h-[44px] font-semibold max-sm:w-full sm:min-h-0" onClick={() => void luuTiep()}
       title={keTiep ? `${t('Tiếp:')} ${keTiep.ten}` : undefined}>
       {b?.tt === 'dang' ? t('Đang lưu…') : t('Lưu · HV tiếp ›')}</button>,
@@ -931,11 +933,11 @@ export function PanelVietBc({ lopId, lopMa, dot, phan, emDau, phuTrach, nguoiCua
 
   return (
     <KhungPanel hd="bao-cao-ph" tieuDe={tieuDe} loai={chiDoc ? t('Báo cáo PH · đọc') : t('Báo cáo PH · viết')} rong="viet" onDong={dongPanel} quayLai={dt || onLui ? { nhan: lopMa, onClick: lui } : undefined}
-      dau={{ dong2: ngCanh ?? [], su: phuTrach ? [[t('Phụ trách'), phuTrach]] : undefined }} chan={chan}>
+      dau={{ dong2: ngCanh ?? [], han: hanDau, su: phuTrach ? [[t('Phụ trách'), phuTrach]] : undefined }} chan={chan}>
       {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />
         : loading || !data ? <Skeleton rows={6} />
         : !em ? <p className="m-0 text-sm text-slate-400">{t('Đợt này không có học viên.')}</p>
-        : xong ? <HetEm lopMa={lopMa} phan={phan} dotNhan={dich(data.dot.nhan)} so={`${soDu}/${dsViet.length}`} phanTiep={phanTiep} onPhanTiep={onPhanTiep} onDong={dongNut} onLui={onLui && lui} />
+        : xong ? <HetEm con={con} lopMa={lopMa} phan={phan} dotNhan={dich(data.dot.nhan)} so={`${soDu}/${dsViet.length}`} phanTiep={phanTiep} onPhanTiep={onPhanTiep} onDong={dongNut} onLui={onLui && lui} />
         : (
           <div className="grid gap-4 pt-4">
           {khoi && <KhoiPtHan pt={khoi.pt} ptId={khoi.ptId} han={khoi.han} loaiHan="viec-van-hanh" theoDoi={khoi.theoDoi} />}
@@ -1004,14 +1006,15 @@ function TabPhan({ tabs, dang, onTab }: { tabs: { khoa: string; ten: string; du:
   );
 }
 
-function HetEm({ lopMa, phan, dotNhan, so, phanTiep, onPhanTiep, onDong, onLui }: {
+function HetEm({ con, lopMa, phan, dotNhan, so, phanTiep, onPhanTiep, onDong, onLui }: {
+  /** Đợt 38: HV chưa đủ (vd vừa xoá hết chữ của HV đang mở) — chưa phải "Xong". */ con: number;
   lopMa: string; phan: PhanBc; dotNhan: string; so: string; phanTiep: { khoa: string; ten: string; thieu: number[] }[];
   onPhanTiep: (khoa: string, emId: number) => void; onDong: () => void; onLui?: () => void;
 }) {
   const tiep = phanTiep.find((p) => p.thieu.length) ?? phanTiep[0];
   return (
     <div className="py-2">
-      <h3 className="m-0 text-[16px] font-bold text-slate-100">{onLui ? t('Xong') : t('Xong phần của bạn')}</h3>
+      <h3 className="m-0 text-[16px] font-bold text-slate-100">{con ? t('Còn {n} HV', { n: con }) : onLui ? t('Xong') : t('Xong phần của bạn')}</h3>
       <p className="m-0 mt-1 text-sm text-slate-400">{lopMa} · {phan.khoa === 'chung' ? t('Nhận xét chung') : phan.ten} · {dotNhan}: {t('{so} HV đủ', { so })}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {tiep && <button type="button" className="btn btn-primary min-h-[44px] font-semibold sm:min-h-0" onClick={() => onPhanTiep(tiep.khoa, tiep.thieu[0] ?? 0)}>

@@ -502,7 +502,7 @@ export function veLaiNguoiCu(userId: number, boi: number | null, luc = nowIso(),
  * Cùng luật `suggestCaseOwner` (cases/owner.ts — không nhập để tránh vòng nạp module): GV đúng kỹ năng của hạng mục, không có → GVCN; người có vai còn hiệu lực ở chi nhánh lớp.
  * Một câu cho mọi lớp của lô (0 câu khi không lớp nào) → hàm chọn theo (lớp, hạng mục).
  */
-function chuTheoLopLo(lops: readonly (number | null)[]): (classId: number | null, category: string | null) => number | null {
+export function chuTheoLopLo(lops: readonly (number | null)[]): (classId: number | null, category: string | null) => number | null {
   const ids = [...new Set(lops.filter((x): x is number => x != null))];
   const theoLop = new Map<number, { user_id: number; skill: string | null; is_core: number }[]>();
   if (ids.length) {

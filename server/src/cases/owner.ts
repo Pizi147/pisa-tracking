@@ -1,6 +1,6 @@
 import { db, tx } from '../db.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
-import { LOAI_CHO_SQL, PA_KHONG_THEO_CHU, baoNhanCase, boNguoiNhan, caseDangGiu, dungLaiKhoa, giuVaTha, goChuongNhanCu } from './hanChuyenLop.ts';
+import { LOAI_CHO_SQL, PA_KHONG_THEO_CHU, baoNhanCase, boNguoiNhan, caseDangGiu, chuTheoLopLo, dungLaiKhoa, giuVaTha, goChuongNhanCu, henChuyenCase } from './hanChuyenLop.ts';
 
 export { banGiaoCaseCho, giuVaTha, henChuyenCase, veLaiNguoiCu } from './hanChuyenLop.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -634,7 +634,9 @@ export function baoNhanLop(o: { classId: number; ct: string | null; code: string
 }
 /** `g` (N140 PR-A2): Case GIỮ ở người nghỉ (không chuyển) — Khôi phục / Hoàn tác bỏ dòng giữ (`moi` = 0). `n` (Đợt 34): Case đang chờ người nghỉ NHẬN — `cho` = dòng chờ cũ để trả lại đúng. */
 export type GomGiu = { ds: Parameters<typeof giuVaTha>[0][number][]; xong?: ReadonlySet<number> };
-type DongCho = { hid: number; loai: 'cho_chuyen' | 'cho_nhan'; han: string; boi: number | null; luc: string };
+type DongCho = { hid: number; loai: 'cho_chuyen' | 'cho_nhan'; han: string; boi: number | null; luc: string; /** Đợt 38: GV cũ, mốc giữ và lớp HV đang học lúc nghỉ. */ cu: number; ngay: string; lop: number | null };
+/** Lớp HV đang học (ghi danh active / paused mới nhất) — cùng lớp `banGiaoCaseCho` chọn người nhận. */
+const LOP_HV_SQL = "(SELECT e.class_id FROM enrollments e WHERE e.student_id = COALESCE(sc.student_id, a.student_id) AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1)";
 export type MucChuyen = { k: 'c' | 'p' | 't' | 'x' | 'g' | 'n'; id: number; moi: number; luc: string; caseId: number | null; cho?: DongCho };
 export type KqChuyen = { soCase: number; soPa: number; soTinHieu: number; soXuLy: number; /** N140 PR-A2: Case của người nghỉ chuyển sang chờ người nhận chọn (`cho_nhan`) + Case đang chờ người nghỉ nhận (Đợt 34). */ soCaseGiu?: number; ds: MucChuyen[] };
 /**
@@ -672,7 +674,7 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
        LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE iv.performer_user_id = ?1 AND iv.status IN ('planned', 'started')
      UNION ALL SELECT 't', id, NULL, category, student_id, NULL FROM case_signals WHERE owner_user_id = ?1 AND status = 'pending'
      UNION ALL SELECT 'x', id, NULL, NULL, student_id, NULL FROM discipline_measures WHERE owner_user_id = ?1 AND status IN ('preparing', 'nhap')
-     UNION ALL SELECT 'n', sc.id, sc.id, NULL, COALESCE(sc.student_id, a.student_id), json_object('hid', h.id, 'loai', h.loai, 'han', h.han_moi, 'boi', h.boi, 'luc', h.luc) FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+     UNION ALL SELECT 'n', sc.id, sc.id, NULL, COALESCE(sc.student_id, a.student_id), json_object('hid', h.id, 'loai', h.loai, 'han', h.han_moi, 'boi', h.boi, 'luc', h.luc, 'cu', h.nguoi_cu, 'ngay', h.ngay, 'lop', ${LOP_HV_SQL}) FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
       WHERE h.loai IN ('cho_chuyen', 'cho_nhan') AND h.nguoi_moi = ?1 AND sc.status != 'done'
      ORDER BY 1, 2`,
   ).all(userId) as { k: 'c' | 'p' | 't' | 'x' | 'n'; id: number; case_id: number | null; category: string | null; sid: number | null; kind: string | null }[];
@@ -730,7 +732,8 @@ export function chuyenViecNguoiNghi(userId: number, actorId: number, luc = nowIs
  * E-7 (N69, chủ SP 25/11): Khôi phục tài khoản / Hoàn tác đổi vai TRONG `HOAN_TAC_PHUT_NGUOI_NGHI` phút trả lại các việc đã chuyển mà CHƯA AI sửa tiếp:
  * Case / PA — `updated_at` còn đúng mốc chuyển và người giữ còn là người nhận; tín hiệu / lần xử lý — cũng `updated_at` còn đúng mốc chuyển (lúc chuyển ghi `updated_at` = mốc, mọi sửa sau đó đổi nó). Việc đã bị sửa tiếp giữ nguyên người mới. Lịch sử PA ghi TÊN (như lúc chuyển);
  * mỗi người bị lấy lại việc nhận MỘT thông báo. Case đang chờ người đó nhận (`n`): trả đúng dòng chờ cũ khi mới chỉ có máy mời người thay (người thao tác ghi `boi`,
- * chuyển tiếp thì dòng mới), gỡ chuông người được mời thay. Trả { traLai, giu }.
+ * chuyển tiếp thì dòng mới), gỡ chuông người được mời thay; dòng chờ bị lượt quét bỏ vì GV cũ là người nhận theo lớp thì ghi lại (Đợt 38). HV đã sang lớp khác,
+ * hoặc lớp vừa được xếp người nhận mới sau lúc nghỉ → không trả. Trả { traLai, giu }.
  */
 export const HOAN_TAC_PHUT_NGUOI_NGHI = 15;
 export function traLaiViecNguoiNghi(userId: number, actorId: number, ds: readonly MucChuyen[], luc = nowIso()): { traLai: number; giu: number } {
@@ -752,6 +755,15 @@ export function traLaiViecNguoiNghi(userId: number, actorId: number, ds: readonl
     }
     if (m.k === 'n') {
       const x = m.cho!;
+      const c = conn.prepare(`SELECT sc.category, sc.owner_user_id AS chu, ${LOP_HV_SQL} AS lop, (SELECT h.id FROM viec_han_lan h WHERE h.loai IN ${LOAI_CHO_SQL} AND h.viec_id = sc.id) AS hid
+        FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE sc.id = ? AND sc.status != 'done'`).get(m.id) as any;
+      if (!c || c.chu !== x.cu || c.lop !== x.lop) continue;
+      const nhanLop = chuTheoLopLo([c.lop])(c.lop, c.category);
+      if (nhanLop !== null && nhanLop !== userId && conn.prepare(`SELECT 1 FROM teacher_assignments WHERE class_id = ? AND user_id = ? AND status = 'active' AND created_at > ?`).get(c.lop, nhanLop, m.luc)) continue;
+      if (c.hid == null) {
+        henChuyenCase([{ caseId: m.id, nguoiCu: x.cu, moc: x.ngay, nguoiMoi: userId }], x.boi, x.luc);
+        x.hid = (conn.prepare(`SELECT id FROM viec_han_lan WHERE loai = 'cho_chuyen' AND viec_id = ?`).get(m.id) as any).id;
+      }
       if (!conn.prepare(`UPDATE viec_han_lan SET loai = ?1, nguoi_moi = ?2, han_moi = ?3, boi = ?4, luc = ?5 WHERE id = ?6 AND viec_id = ?7 AND loai IN ('cho_chuyen', 'cho_nhan') AND (luc = ?5 OR boi IS NULL)
           AND EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.id = viec_id AND sc.status != 'done' AND sc.owner_user_id = nguoi_cu)`).run(x.loai, userId, x.han, x.boi, x.luc, x.hid, m.id).changes) continue;
       traLai += 1;
