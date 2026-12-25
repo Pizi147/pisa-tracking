@@ -1,5 +1,7 @@
 /** Đợt 45: các nghi vấn cũ dựng lại — sai so với luật đã có thì phép kiểm đỏ trước, sửa rồi xanh. Mỗi ca ghi trong giao dịch rồi cuộn lại. */
 import { readFileSync } from 'node:fs';
+import { moKhungGhiGop, type Goi } from './khungGhiGop.ts';
+import { TRAN_LUOT_GHI } from './tocDoDuong.ts';
 
 export async function runPrDot45Tests(t: any) {
   const { check, assert, conn, P, TODAY, addDays } = t;
@@ -185,4 +187,135 @@ export async function runPrDot45Tests(t: any) {
     })();
     assert(!sai.length, sai.join('\n      '));
   });
+
+  /* Ý 11 */
+  const td11: any = await import('../worklist/theoDoiViec.ts'), sosCha: any = await import('../yThuc/sosCha.ts'), gd11: any = await import('../worklist/ghiDe.ts');
+  check('45-11 · người theo dõi (Head thêm tay) tự bỏ rồi Hoàn tác: SOS, Case, Nhập điểm về lại, kể cả đang được giao việc; Head bỏ thì không tự vào lại', thu(() => {
+    const la = one(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id WHERE r.key = 'teacher' AND b.code = 'UB' AND u.status = 'active' ORDER BY u.id LIMIT 1`).id as number;
+    const p = loadPrincipal(la), ql = P.mbManager;
+    const luot = one(`SELECT x.attempt_id AS id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id JOIN students s ON s.id = a.student_id JOIN branches b ON b.id = s.branch_id WHERE b.code = 'MB' ORDER BY x.id LIMIT 1`).id as number;
+    const cs = String(one(`SELECT c.id FROM sos_cases c JOIN students s ON s.id = c.student_id JOIN branches b ON b.id = s.branch_id WHERE b.code = 'MB' AND c.status != 'done' ORDER BY c.id LIMIT 1`).id);
+    const cham = (mw.myWork(ql, { nguoi: 'tat-ca' }).items as any[]).flatMap((x) => [x, ...(x.con ?? [])]).find((x) => /^score:\d+\|[a-z0-9_]+\|p\d+\|u\d+$/.test(x.key)).key as string; xoaNho();
+    const viec: [string, (q: any, ids: number[]) => any, (q: any, u: number) => any][] = [
+      ['SOS', (q, ids) => sosCha.themTheoDoiCha(q, luot, { userIds: ids }), (q, u) => sosCha.boTheoDoiCha(q, luot, u)],
+      ['Case', (q, ids) => td11.themTheoDoiViec(q, 'case', cs, { userIds: ids }), (q, u) => td11.boTheoDoiViec(q, 'case', cs, u)],
+      ['Nhập điểm', (q, ids) => td11.themTheoDoiViec(q, 'cham', cham, { userIds: ids }), (q, u) => td11.boTheoDoiViec(q, 'cham', cham, u)],
+    ];
+    const sai: string[] = [];
+    const co = (r: any) => r.theoDoi.some((x: any) => x.id === la);
+    const thuBo = (ten: string, them: typeof viec[number][1], bo: typeof viec[number][2]) => {
+      bo(p, la); xoaNho();
+      const e = loiCua(() => assert(co(them(p, [la])), 'không vào lại')); if (e) sai.push(`${ten}: Hoàn tác báo ${e.status} ${e.message}`);
+    };
+    for (const [ten, them, bo] of viec) {
+      assert(loiCua(() => them(p, [la]))?.status === 403, `${ten}: chưa từng theo dõi thì không tự vào được`);
+      assert(co(them(ql, [la])), `tiền đề ${ten}`); xoaNho();
+      thuBo(ten, them, bo);
+      if (!co(them(ql, [la]))) sai.push(`${ten}: thêm lại hỏng`);
+      xoaNho(); bo(ql, la); xoaNho();
+      if (loiCua(() => them(p, [la]))?.status !== 403) sai.push(`${ten}: Head vừa bỏ mà tự vào lại được`);
+      them(ql, [la]); xoaNho();
+    }
+    /* Đợt 22d: người theo dõi được giao luôn việc chấm. */
+    gd11.doiGhiDe(ql, 'cham', { khoa: cham, userId: la, phuTrachCu: gd11.xemHopGhiDe(ql, 'cham', cham).phuTrach?.id ?? null }); xoaNho();
+    const [ten, them, bo] = viec[2];
+    thuBo(`${ten} đang được giao`, them, bo);
+    assert(!sai.length, sai.join('\n      '));
+  }));
+
+  /* Ý 12 */
+  const at12: any = await import('../fasttrack/attempts.ts'), ab12: any = await import('../fasttrack/absence.ts'), ht12: any = await import('../fasttrack/hoanTacDiem.ts');
+  check('45-12 · Mock: Bỏ vắng rồi Hoàn tác trả đúng dấu, lịch, lần vắng như trước khi bỏ — kỹ năng đang huỷ, đã khôi phục, vắng hai lần, vắng một lần; người khác, hoặc ô đã đổi tiếp thì từ chối', thu(() => {
+    const u = one(`SELECT k.attempt_id AS a, k.skill AS s, rp.week_start AS tuan FROM attempt_skills k JOIN assessment_attempts t ON t.id = k.attempt_id AND t.kind = 'mock' AND t.status != 'cancelled' JOIN classes c ON c.id = t.class_id AND c.status = 'active'
+      JOIN branches b ON b.id = c.branch_id AND b.code = 'MB' JOIN report_periods rp ON rp.id = k.planned_period_id WHERE k.sit_status = 'scheduled' AND k.skill = 'reading' AND rp.week_start <= ? AND rp.week_end >= ?
+        AND NOT EXISTS (SELECT 1 FROM assessment_scores x WHERE x.attempt_id = k.attempt_id AND x.skill = k.skill) ORDER BY k.id LIMIT 1`, TODAY, TODAY);
+    const QL = P.mbManager;
+    const dong = (sql: string) => { const { updated_at, ...con } = one(sql, u.a) as any; return con; };
+    const het = () => JSON.stringify([dong(`SELECT * FROM attempt_skills WHERE attempt_id = ? AND skill = 'reading'`), dong(`SELECT * FROM assessment_scores WHERE attempt_id = ? AND skill = 'reading'`), dong('SELECT * FROM assessment_attempts WHERE id = ?')]);
+    const ghi = (noShow: boolean, luc = TODAY) => { const r = at12.saveScore(QL, u.a, u.s, { noShow }, luc); xoaNho(); return r; };
+    const huy = (bat: boolean) => { ab12.huyDiemKn(QL, u.a, u.s, bat); xoaNho(); };
+    const CA: [string, () => void][] = [['vắng một lần', () => {}], ['đang huỷ', () => huy(true)], ['huỷ rồi khôi phục', () => { huy(true); huy(false); }], ['vắng hai lần', () => ghi(true, addDays(u.tuan, 7))]];
+    const sai: string[] = [];
+    for (const [ten, them] of CA) {
+      conn.exec('SAVEPOINT ca12');
+      ghi(true); them();
+      const truoc = het();
+      const r = ghi(false);
+      const e = loiCua(() => { ht12.hoanTacSuaDiem(QL, r.goVang.dao); if (het() !== truoc) throw new Error(`khác trước khi bỏ:\n      ${het()}\n      ≠ ${truoc}`); });
+      if (e) sai.push(`${ten}: ${e.status ?? ''} ${e.message}`);
+      conn.exec('ROLLBACK TO ca12'); conn.exec('RELEASE ca12'); xoaNho();
+    }
+    assert(!sai.length, sai.join('\n      '));
+    ghi(true); huy(true);
+    const { dao } = ghi(false).goVang, sauBo = het();
+    assert(loiCua(() => ht12.hoanTacSuaDiem(P.admin, dao))?.status === 403 && het() === sauBo, 'người khác: từ chối, không đổi gì');
+    huy(false);
+    const sauDoi = het();
+    assert(loiCua(() => ht12.hoanTacSuaDiem(QL, dao))?.status === 409 && het() === sauDoi, 'ô đã đổi tiếp: từ chối, không đổi gì');
+    const web = readFileSync('web/src/modules/fasttrack/ScoreEntry.tsx', 'utf8');
+    assert(/r\?\.goVang\?\.tuanVe[\s\S]{0,900}nutHoanTacDiem\(toast, `vang:\$\{attemptId\}:\$\{skill\}`, r\.goVang\.dao/.test(web), 'nút Hoàn tác của "Đã bỏ vắng" gọi bản đảo, không ghi lại "-"');
+  }));
+
+  /* Ý 13: khung hai bản dữ liệu của Đợt 28 ("cũ" = `GHI_GOP=0`). */
+  const { createSession, datGocNhin } = await import('../auth.ts');
+  const phien = (id: number, vai: string): string => { const x = createSession(id); datGocNhin(x, vai as any); return x; };
+  const head = one("SELECT ur.user_id AS id, ur.branch_id AS cn FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'manager' AND ur.branch_id IS NOT NULL ORDER BY ur.id LIMIT 1");
+  const HEAD = phien(head.id, 'manager');
+  const PA = all(`SELECT iv.id, iv.kind, iv.preset, iv.so_buoi AS sb, iv.confirmed_at IS NOT NULL AS xn, MIN(ta.user_id) AS gv FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id JOIN students s ON s.id = sc.student_id
+      JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN teacher_assignments ta ON ta.class_id = e.class_id AND ta.is_core = 1 AND ta.status = 'active'
+      WHERE s.branch_id = ? AND s.status = 'active' AND iv.status = 'started' AND sc.status <> 'done' GROUP BY iv.id ORDER BY iv.id`, head.cn).map((x) => ({ ...x, phien: phien(x.gv, 'teacher') }));
+  const paCua = (kind: string, preset: number, i = 0) => PA.filter((x) => x.kind === kind && x.preset === preset && (!preset || x.xn))[i];
+  const ngoai = phien(one("SELECT ta.user_id AS id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.branch_id <> ? AND ta.status = 'active' ORDER BY ta.id LIMIT 1", head.cn).id, 'teacher');
+  const k13 = await moKhungGhiGop(t, 'dot45');
+  try {
+    const gui = (url: string, body: object = {}, ai = HEAD, dongY?: string[]): Goi => ({ ai, method: 'POST', url, body, dongY });
+    const lan = (x: any) => (k13.moi.tep.prepare('SELECT id FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1').get(x.id) as any).id as number;
+    const ghi = async (x: any, b: object = {}, ai = HEAD) => {
+      const g = gui(`/interventions/${x.id}/result`, { outcome: 'partial', note: 'HV làm đủ bài, còn sai phần nối âm', decision: 'keep', ...b }, ai);
+      for (const ban of [k13.moi, k13.cu]) { const r = await k13.goi(ban, g); assert(r.ma === 200, `${g.url}: ${r.ma} ${r.than.slice(0, 200)}`); }
+    };
+    const lui = (x: any, ai = HEAD, f = lan(x)) => gui(`/followups/${f}/hoan-tac`, {}, ai);
+    const NHO = { decision: 'ask_manager', decisionNote: 'Nhờ Head xem giúp hướng tiếp theo' };
+    const TU = paCua('self_study', 0), QC = paCua('self_study', 1), TT = paCua('tutor', 0), BT = paCua('bo_tro', 1), MP = PA.find((x) => x.kind === 'bo_tro_mien_phi' && x.sb === 2)!;
+
+    await t.checkAsync('45-13 · Hoàn tác kết quả PA gửi gộp: mọi quyết định, Tutor, Mini Test, bị chặn → như `GHI_GOP=0`, đúng trần lượt mạng', async () => {
+      const sai: string[] = [], tran = TRAN_LUOT_GHI.hoanTacKetQua;
+      const r = await k13.chayDoi(async (lam) => {
+        const luu = async (ten: string, g: Goi) => {
+          const [a, b] = await lam(g);
+          console.log(`      đo lượt · ${ten}: ${b.luot} → ${a.luot}`);
+          if (a.ma !== 200) sai.push(`${ten}: ${a.ma} ${a.than.slice(0, 200)}`);
+          if (a.luot > tran) sai.push(`${ten}: ${a.luot} lượt, trần ${tran}\n${k13.vet(a)}`);
+        };
+        const chan = async (ma: number, g: Goi) => { const [a] = await lam(g); if (a.ma !== ma) sai.push(`chờ ${ma}: ${g.url} ${a.ma} ${a.than.slice(0, 200)}`); };
+        await ghi(TU);
+        await chan(403, lui(TU, ngoai));
+        await chan(404, lui(TU, HEAD, 99_999_999));
+        await luu('giữ nguyên', lui(TU));
+        for (const [ten, b] of [['điều chỉnh', { decision: 'adjust', decisionNote: 'Đổi sang bài ngắn hơn', adjust: { description: 'Mỗi ngày nghe một đoạn ngắn rồi chép lại' } }], ['nhờ Head', NHO], ['kết thúc', { outcome: 'improved', decision: 'end' }],
+          ['Thay', { decision: 'replace', decisionNote: 'Tự học chưa đủ', newPlan: { kind: 'extra_homework', description: 'Giao thêm một đề nghe mỗi tuần' } }]] as const) { await ghi(TU, b); await luu(ten, lui(TU)); }
+        await ghi(TU, NHO, TU.phien); await luu('GV nhờ Head', lui(TU, TU.phien));
+        for (const x of [QC, BT]) { await ghi(x); await luu(`quy chế ${x.kind}`, lui(x)); }
+        await ghi(TT, { soBuoi: 2, buoiDuKien: 3, buoi: [{ tutorId: null, tutor: 'Tutor ngoài', soBuoi: 2, nhanXet: 'HV theo được bài, cần luyện thêm' }] }); await luu('Tutor', lui(TT));
+        await ghi(MP, { outcome: 'improved', soBuoi: 2, miniTest: { dung: 5, tong: 10, ngay: TODAY } }); await luu('Mini Test', lui(MP));
+        await ghi(TU); const cu = lan(TU); await ghi(TU, { outcome: 'unchanged' });
+        await chan(400, lui(TU, HEAD, cu));
+      });
+      assert(!sai.length && !r.sai.length, [...sai, ...r.sai].join('\n      '));
+    });
+
+    await t.checkAsync('45-13b · Hoàn tác kết quả PA: người khác ghi kỳ sau ngay trước `BEGIN` → từ chối; mất kết nối ở từng câu ghi → báo lỗi, không bảng nào đổi, gửi lại thì được', async () => {
+      await ghi(QC); const f = lan(QC);
+      const r = await k13.chayDoi(async (lam) => {
+        let ra: any[] = [];
+        const chen = await k13.chenTruocBegin(`INSERT INTO case_followups (case_id, intervention_id, observed_on, observer_user_id, outcome, note, next_step, cycle_no, late, created_at)
+          SELECT case_id, intervention_id, observed_on, observer_user_id, 'unchanged', 'Người khác ghi kỳ sau', next_step, cycle_no + 1, 0, created_at FROM case_followups WHERE id = ?`, [f], async () => { ra = await lam(lui(QC, HEAD, f)); });
+        assert(chen.join() === '1,1' && ra[0].ma === 400 && ra[0].than.includes('Lần ghi cũ'), `${chen} · ${ra[0]?.ma} ${ra[0]?.than.slice(0, 200)}`);
+      });
+      assert(!r.sai.length, r.sai.join('\n      '));
+      await ghi(BT, NHO);
+      const m = await k13.matLuong(lui(BT));
+      assert(!m.sai.length && m.hong >= 2, `${m.hong} lần hỏng · ${m.sai.join('\n      ')}`);
+    });
+  } finally { k13.dong(); }
 }
