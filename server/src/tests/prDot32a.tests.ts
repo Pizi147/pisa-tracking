@@ -16,6 +16,8 @@ export async function runPrDot32aTests(t: YThucTestKit) {
   const { timHocVien, listStudents } = await import('../students/students.ts');
   const { trangBaoCaoPh } = await import('../classes/baoCaoPh.ts');
   const { classRoster } = await import('../classes/classes.ts');
+  const { classScoreSheet } = await import('../fasttrack/attempts.ts');
+  const { regularSheet } = await import('../normal/regular.ts');
   console.log('\nĐỢT 32a · Nút + Task theo vai (N458) · Ngày sinh dưới tên HV (N460)');
 
   const vai = (role: string, coLop = false) => {
@@ -74,5 +76,12 @@ export async function runPrDot32aTests(t: YThucTestKit) {
     dung('ô tìm chung', listStudents(P.admin, { q: 'ng', gon: true }).rows as any[]);
     dung('bảng HV của lớp', classRoster(P.admin, lop) as any[]);
     dung('Báo cáo PH', (trangBaoCaoPh(P.admin, lop) as any).em);
+  });
+  check('N460 · dob đúng ở lưới Nhập điểm Fast Track và lớp thường', () => {
+    const luoi = (x: any) => x.rows.map((r: any) => ({ id: r.studentId, dob: r.dob }));
+    dung('lưới Fast Track', luoi(classScoreSheet(P.admin, lop, { theo: 'luot', attemptNo: 1 })));
+    const thuong = conn.prepare(`SELECT a.class_id AS id FROM assessment_attempts a JOIN classes c ON c.id = a.class_id JOIN students s ON s.id = a.student_id
+      WHERE c.status = 'active' AND c.is_fast_track = 0 AND a.kind = 'progress' AND s.dob IS NOT NULL GROUP BY a.class_id ORDER BY COUNT(*) DESC LIMIT 1`).get()?.id as number;
+    dung('lưới lớp thường', luoi(regularSheet(P.admin, thuong, 'progress')));
   });
 }
