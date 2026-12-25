@@ -27,7 +27,7 @@ Phiên cloud chỉ báo về phiên đã mở nó (phiên cũ), nên phiên mớ
 2. **33e: XONG, vào main 25/12 18:18 (#3505, `d63bf6762`), không migrate.** Đo bản chép: 82 tài khoản, 1.218 thành 1.221 dòng việc, chỉ 2 GV thêm đúng 14 bài Final (5, 8, 1); dựng lại ca MT0 thì 10 GV Speaking thấy lại bài sau khi dời cả S và W. Phiên 33e chủ SP cất được.
 3. **33d, 33e-2: XONG.** 33d #3507 (`b8666f8ab`): tìm ra bài MT0 theo lớp đang học. 33e-2 #3509 (`9831c3041`): HV lên khoá lớp thường mới, bài khoá cũ bị dời vẫn là việc chấm. Không migrate.
 4. **33c, 33b, 33a: XONG, cả Đợt 33 đã vào main.** 33c #3508 (`62ef82187`) không migrate. 33b #3510 (`6e4bf52a7`) CÓ migrate (bản Hạn mặc định 6, một chỉ mục): so trên bản chép thật, 881 PA cũ 0 dòng khác, 6 PA đã xác nhận mà bắt đầu 28/12 sang kỳ 4 tuần, Công việc nhanh như cũ. 33a #3511 (`c2ff524a3`) CÓ migrate (gỡ vai Head tutor, quyền `tutor.*`): bản chép chỉ mất đúng phần đó, lần hai không đổi.
-5. **Đợt 34** (nút "?", lỗi nhỏ): xong mã, PR #3515 (`claude/dot-34-nut-hoi`, `cba274194`), không migrate, phiên cloud báo check EXIT 0. PTA đang rà. Đạt thì gộp; có lỗi phải sửa thì mở phiên mới vì không nhắn được phiên cloud.
+5. **Đợt 34** (nút "?", lỗi nhỏ): xong mã, PR #3515 (`claude/dot-34-nut-hoi`, `cba274194`), không migrate, phiên cloud báo check EXIT 0. **PTA rà xong 25/12 22:30: CHƯA ĐẠT.** Ba chỗ phải sửa trước khi gộp (Hoàn tác không trả lời mời nhận Case; hai câu ở nút "?") cùng các lỗi nhỏ và chữ hướng dẫn cũ, đã kiểm lại từng ý: `docs/superpowers/specs/2026-12-25-dot-34/sua-sau-ra.md`. Giao phiên mới sửa ngay trên nhánh đó; xong thì rà phần sửa rồi gộp.
 6. **Sau v74:** chủ SP duyệt kèm 12 mục (N477) và trả lời 22 câu (N478). Bảng luật mới: `docs/superpowers/specs/2026-12-25-gop-y-buoi-hop/luat-moi.md` (N479). Câu ở `cau-hoi-2.md` đã trả lời hết 25/12 tối (N480, lời gốc `loi-chu-sp-4.md`), không còn câu treo. Đang vẽ khung v75 (`thiet-ke/v75/`, skill `thiet-ke`, gửi tệp HTML bấm được), rồi viết kế hoạch chia đợt theo P6–P17 cuối `ke-hoach.md`. P10 và P16 không chờ khung.
 
 ## Phiên con
@@ -35,7 +35,7 @@ Phiên cloud chỉ báo về phiên đã mở nó (phiên cũ), nên phiên mớ
 | Phiên | Id | Đang ở đâu |
 |---|---|---|
 | 32b, 32e, 32f, 33a, 33b, 33c, 33d, 33e, 33e-2, Manual | cloud | xong hết, chủ SP cất được |
-| Đợt 34 | cloud `task_073b3cbd`, nhánh `claude/dot-34-nut-hoi` | xong mã, PR #3515, PTA đang rà |
+| Đợt 34 | cloud `task_073b3cbd`, nhánh `claude/dot-34-nut-hoi` | xong lượt đầu, PR #3515, rà chưa đạt; phiên sửa mới làm trên cùng nhánh |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | rảnh, chủ SP bảo giữ nguyên |
 
 PTA không cất được phiên cloud: gộp xong đợt nào thì báo chủ SP cất phiên đó. App bỏ qua model và effort PTA ghi khi mở phiên cloud, lấy theo phiên mở.
