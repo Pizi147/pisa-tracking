@@ -1,4 +1,6 @@
 /** Đợt 45: các nghi vấn cũ dựng lại — sai so với luật đã có thì phép kiểm đỏ trước, sửa rồi xanh. Mỗi ca ghi trong giao dịch rồi cuộn lại. */
+import { readFileSync } from 'node:fs';
+
 export async function runPrDot45Tests(t: any) {
   const { check, assert, conn, P, TODAY, addDays } = t;
   const thv: any = await import('../students/trangThaiHv.ts');
@@ -129,5 +131,14 @@ export async function runPrDot45Tests(t: any) {
         }
       })();
     } finally { setConfig('demo_date', TODAY); xoaNho(); }
+  });
+
+  /* Ý 8 */
+  check('45-8 · Admin mở link việc chính (SOS, vi phạm đang làm / đã xong) và đợt Báo cáo PH: máy chủ mở được, web chỉ bỏ tra dòng chấm điểm', () => {
+    const ad = loadPrincipal(one(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id JOIN branches b ON b.id = ur.branch_id WHERE r.key = 'office_admin' AND b.code = 'MB' ORDER BY ur.user_id LIMIT 1`).id);
+    const lan = one(`SELECT m.id, m.student_id AS sid FROM discipline_measures m JOIN students s ON s.id = m.student_id JOIN branches b ON b.id = s.branch_id WHERE b.code = 'MB' AND m.status = 'done' LIMIT 1`);
+    const sos = one(`SELECT x.attempt_id AS id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id JOIN students s ON s.id = a.student_id JOIN branches b ON b.id = s.branch_id WHERE b.code = 'MB' LIMIT 1`);
+    for (const k of [`sos_cha:${sos.id}`, `yt_xu_ly:${lan.sid}`, `yt-xong:${lan.sid}:lan${lan.id}`]) assert(mv.moViecTheoKhoa(ad, k).key === k, k);
+    assert(/const khoaViecGiao = !!viec && !viec\.startsWith\('score:'\);/.test(readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8')), 'Công việc của Admin bỏ tra khoá ngoài dòng chấm điểm → link không mở, không báo');
   });
 }
