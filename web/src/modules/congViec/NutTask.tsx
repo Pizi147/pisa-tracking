@@ -191,7 +191,7 @@ const chonEmTinhHinh = (timEm: TimEm): ChonEmTinhHinh => ({ em, setEm, luu }) =>
       })) }} />
 );
 
-/** Bước "Chọn em" của Case · Vi phạm / Nhắc nhở (một em) → form panel. */
+/** Bước "Chọn em" của Case · Vi phạm (một em) → form panel. */
 function HopChonEm({ neo, tieuDe, timEm, onDong, onChon }: {
   neo: React.RefObject<HTMLElement | null>; tieuDe: string; timEm: TimEm; onDong: () => void; onChon: (em: Em[]) => void;
 }) {

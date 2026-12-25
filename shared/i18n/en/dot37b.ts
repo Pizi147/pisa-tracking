@@ -1,0 +1,118 @@
+/** ĐỢT 37b (N489) — câu lỗi phần Vi phạm (`server/src/yThuc`) mà GV gặp. Đổi chữ ở máy chủ thì thêm khoá mới ở đây (phép `prDot37b`). */
+import type { Dich } from '../en.ts';
+
+export const EN_DOT37B = {
+  // Chọn vi phạm, ghi và xác nhận xử lý
+  'Một vi phạm đã chọn không thuộc học viên này (hoặc đã bị xoá) — xem lại danh sách rồi lưu.': 'A selected incident does not belong to this student (or was deleted) — check the list, then save.',
+  'Một vi phạm đã chọn đã được xử lý hoặc đang chờ Head duyệt — mở lại panel.': 'A selected incident is already actioned or waiting for Head approval — reopen the panel.',
+  'Chọn thêm ít nhất một vi phạm — nhắc nhở chỉ đi kèm.': 'Also pick at least one incident — a reminder can only go along with one.',
+  'Người thực hiện phải là nhân viên đang làm việc — người ngoài thì gõ tên.': '“Done by” must be a current staff member — for anyone else, type the name.',
+  'Chọn ngày thực hiện.': 'Pick the date done.',
+  'Mô tả cần ít nhất {n} ký tự — đã làm gì, với ai.': 'The description needs at least {n} characters — what was done, and with whom.',
+  'Bậc đã đổi, mở lại panel.': 'The level has changed, reopen the panel.',
+  'Bậc đã đổi — mở lại panel.': 'The level has changed — reopen the panel.',
+  'Vi phạm này đã được xử lý hoặc đang chờ Head duyệt — mở lại panel.': 'This incident is already actioned or waiting for Head approval — reopen the panel.',
+  'Một vi phạm đã chọn đã nằm trong lần xử lý khác — mở lại panel.': 'A selected incident is already in another action — reopen the panel.',
+  'Một nhắc nhở đã chọn đã rút — mở lại panel.': 'A selected reminder has been withdrawn — reopen the panel.',
+  'Chọn từ 1 vi phạm.': 'Pick at least 1 incident.',
+  'Chọn bậc / cách xử lý.': 'Pick a level / type of action.',
+  'Loại "Khác": {loi}.': '“Other” type: {loi}.',
+
+  // Xác nhận cấp bậc vi phạm
+  'HV chưa có lộ trình — chưa xác nhận cấp bậc vi phạm được.': 'The student has no pathway yet — the incident level cannot be confirmed.',
+  'Chuỗi này đã xác nhận cấp bậc vi phạm — mở lại panel để sửa bậc đã khai.': 'The level for this chain is already confirmed — reopen the panel to edit it.',
+  'Chuỗi này chưa xác nhận cấp bậc vi phạm.': 'The level for this chain has not been confirmed yet.',
+  'Ghi lý do sửa bậc ở ô Ghi chú (ít nhất {n} ký tự) — Head đọc để duyệt.': 'Give the reason for the level change in Note (at least {n} characters) — the Head reads it to approve.',
+  'Bậc của HV vừa được người khác sửa — mở lại panel.': 'Someone just edited this student’s level — reopen the panel.',
+  'Bạn không còn phụ trách lớp của HV — không sửa hoặc rút được yêu cầu này. Head chi nhánh xử lý yêu cầu trong Chờ duyệt.': 'You are no longer in charge of this student’s class — you cannot edit or withdraw this request. The branch Head handles it in Approvals.',
+
+  // Không xử lý, khôi phục
+  'Vi phạm này không có yêu cầu xử lý — dùng Xác nhận xử lý.': 'This incident has no action request — use Confirm action.',
+  'Vi phạm này đã ghi "Không xử lý" — mở lại panel.': 'This incident is already marked “Not handled” — reopen the panel.',
+  'Lý do không xử lý: ít nhất {n} ký tự (gửi cho người ghi vi phạm).': 'Reason for not handling: at least {n} characters (sent to the person who logged the incident).',
+  'Vi phạm này chưa ghi "Không xử lý" — mở lại panel.': 'This incident is not marked “Not handled” — reopen the panel.',
+  'Quá thời gian Hoàn tác — muốn xử lý thì bấm Xác nhận xử lý.': 'Undo time has passed — to handle it, press Confirm action.',
+  'Vi phạm này chưa được Khôi phục — mở lại panel.': 'This incident has not been restored — reopen the panel.',
+  'Quá thời gian Hoàn tác — vi phạm đã ở cụm chờ.': 'Undo time has passed — the incident is already in the waiting group.',
+
+  // Xem, sửa lần xử lý và tệp đính kèm
+  'Không tìm thấy lần xử lý': 'Action not found',
+  'Lần xử lý không còn hiệu lực — chỉ xem.': 'This action is no longer in effect — view only.',
+  'Lần xử lý đã thu hồi — chỉ xem.': 'This action was withdrawn — view only.',
+  'Chỉ sửa ngày / người / mô tả của lần xử lý đã thực hiện — đề xuất đang chờ thì sửa ở thẻ Chờ duyệt.': 'Only the date / person / description of a completed action can be edited — edit a pending proposal on its Approvals card.',
+  'Chỉ GVCN của học viên, người giữ việc Xử lý vi phạm hoặc Head sửa được mô tả này.': 'Only the student’s homeroom teacher, the holder of the incident-handling task or a Head can edit this description.',
+  'Danh sách tệp bỏ không hợp lệ.': 'The list of files to remove is invalid.',
+  'Một tệp bỏ không thuộc vi phạm trong đợt — mở lại panel.': 'A file to remove does not belong to these incidents — reopen the panel.',
+  'Không tìm thấy lộ trình của học viên này': 'This student’s pathway was not found',
+  'Bạn không có quyền đính kèm hoặc gỡ bằng chứng của vi phạm này.': 'You cannot attach or remove evidence for this incident.',
+  'Yêu cầu trả lại không thuộc lần xử lý này — mở lại.': 'This send-back request does not belong to this action — reopen it.',
+
+  // Đề xuất chờ Head
+  'Không tìm thấy đề xuất': 'Proposal not found',
+  'Đề xuất này đã gửi rồi — muốn sửa thì Rút đề xuất rồi gửi lại.': 'This proposal was already sent — to edit it, Withdraw proposal and send again.',
+  'Đề xuất này vừa được gửi — mở lại.': 'This proposal was just sent — reopen it.',
+  'Đây là đề xuất chưa gửi — đóng panel để xoá nháp.': 'This proposal has not been sent — close the panel to delete the draft.',
+  'Lần xử lý có đề xuất đổi bậc đang chờ Head — rút đề xuất ở thẻ Chờ duyệt rồi làm tiếp, hoặc Sửa lần xử lý.': 'This action has a level-change proposal waiting for the Head — withdraw it on the Approvals card to continue, or edit the action.',
+  'Đề xuất đang chờ Head — muốn đổi bậc thì Rút đề xuất rồi gửi lại.': 'The proposal is waiting for the Head — to change the level, Withdraw proposal and send again.',
+  'Lần xử lý cũ không còn hiệu lực — đề xuất đổi bậc không áp được, từ chối đề xuất này.': 'The old action is no longer in effect — the level change cannot be applied; reject this proposal.',
+  'Đề xuất này không còn chờ Head duyệt.': 'This proposal is no longer waiting for Head approval.',
+  'Đề xuất này không còn chờ Head duyệt — mở lại.': 'This proposal is no longer waiting for Head approval — reopen it.',
+  'Chỉ xoá được đề xuất chưa gửi.': 'Only unsent proposals can be deleted.',
+  'Bậc HV đã đổi sau khi gửi đề xuất (GVCN sửa cấp bậc) — từ chối để GVCN đề xuất lại theo bậc mới.': 'The student’s level changed after the proposal was sent (the homeroom teacher edited it) — reject it so they can propose again from the new level.',
+
+  // Thu hồi, Hoàn tác lần xử lý
+  'Quá thời gian Hoàn tác — sửa lại lần xử lý.': 'Undo time has passed — edit the action instead.',
+  'Lần xử lý đã lưu không xoá được — bấm "Thu hồi…" (áp ngay).': 'A saved action cannot be deleted — press “Revoke…” (applies at once).',
+  'Lần xử lý đã lưu không xoá được — bấm "Thu hồi…" và ghi lý do.': 'A saved action cannot be deleted — press “Revoke…” and give a reason.',
+  'Ghi lý do thu hồi (ít nhất {n} ký tự).': 'Give a reason for revoking (at least {n} characters).',
+  'Lần xử lý này đang có yêu cầu thu hồi — mở lại để xem.': 'This action already has a revoke request — reopen it to see.',
+  'Lần xử lý này không còn ở trạng thái Đã thu hồi — mở lại để xem.': 'This action is no longer Withdrawn — reopen it to see.',
+  'Lần xử lý này không còn ở trạng thái Đã thu hồi.': 'This action is no longer Withdrawn.',
+  'Quá thời gian Hoàn tác — thu hồi lại lần xử lý nếu cần.': 'Undo time has passed — revoke the action again if needed.',
+  'Lần xử lý này vừa được cập nhật — mở lại.': 'This action was just updated — reopen it.',
+  'Lần xử lý này không còn để thu hồi. Danh sách đã được làm mới.': 'This action can no longer be revoked. The list has been refreshed.',
+  'Vi phạm của lần này đã nằm trong một lần xử lý mới hơn — rút các vi phạm đó khỏi lần mới (Sửa vi phạm ở lần đó) rồi huỷ quyết định.': 'This action’s incidents are now in a newer action — take them out of the newer one (Edit incident there), then cancel the decision.',
+  'Lần xử lý này đã qua Head duyệt — không Hoàn tác nhanh được, dùng Thu hồi… ở lần xử lý.': 'This action was approved by a Head — quick Undo is not possible, use Revoke… on the action.',
+  'Chỉ người vừa lưu lần xử lý Hoàn tác được — dùng Thu hồi… ở lần xử lý.': 'Only the person who just saved the action can undo it — use Revoke… on the action.',
+  'Quá thời gian Hoàn tác — dùng Thu hồi… ở lần xử lý.': 'Undo time has passed — use Revoke… on the action.',
+  'TVV đã ghi báo PH cho lần này — dùng Thu hồi… ở lần xử lý.': 'The consultant has already recorded the parent call for this action — use Revoke… on the action.',
+  'Đã có lần xử lý sau lần này — dùng Thu hồi… ở lần xử lý.': 'There is a later action after this one — use Revoke… on the action.',
+
+  // TVV trả lại
+  '{ten}: ít nhất {n} ký tự.': '{ten}: at least {n} characters.',
+  '{ten}: tối đa {n} ký tự.': '{ten}: at most {n} characters.',
+  'Không tìm thấy yêu cầu trả lại.': 'Send-back request not found.',
+  'Học viên ngoài phạm vi của bạn.': 'This student is outside your scope.',
+  'Việc Trao đổi với PH vừa được cập nhật — mở lại để xem.': 'The parent call task was just updated — reopen it to see.',
+  'Chọn một vi phạm hoặc một lần xử lý để trả lại.': 'Pick an incident or an action to send back.',
+  'Vi phạm / lần xử lý không hợp lệ.': 'Invalid incident / action.',
+  'Chỉ TVV, CX hoặc Head của HV trả lại được vi phạm.': 'Only the student’s consultant, CX or Head can send an incident back.',
+  'Quá thời gian Hoàn tác — dùng Rút yêu cầu.': 'Undo time has passed — use Withdraw request.',
+  'Yêu cầu vừa được cập nhật — mở lại để xem.': 'The request was just updated — reopen it to see.',
+  'Chỉ TVV, CX hoặc Head của HV rút được yêu cầu.': 'Only the student’s consultant, CX or Head can withdraw the request.',
+  'Chỉ người nhận việc, GVCN lớp HV đang học hoặc Head xử lý được yêu cầu trả lại.': 'Only the assignee, the student’s homeroom teacher or a Head can handle a send-back request.',
+
+  // Tình hình học tập
+  'Chỉ TVV hoặc Head của HV hỏi được tình hình học tập.': 'Only the student’s consultant or Head can ask for a learning update.',
+  'Chiều không hợp lệ.': 'Invalid direction.',
+  'Chọn từ 1 đến {n} học viên.': 'Pick 1 to {n} students.',
+  'Hỏi tình hình từng HV một.': 'Ask about one student at a time.',
+  'Bạn đang hỏi tình hình HV này — sửa câu đang chờ hoặc Rút.': 'You already have a question open about this student — edit it or Withdraw it.',
+  'Không tìm thấy tình hình học tập.': 'Learning update not found.',
+  'Chỉ người gửi hoặc Head sửa được.': 'Only the sender or a Head can edit this.',
+  'Đã có kết quả — không sửa được.': 'A reply is already in — it cannot be edited.',
+  'Câu hỏi vừa được người khác sửa — mở lại việc để xem.': 'Someone just edited the question — reopen the task to see it.',
+  'Chỉ người gửi hoặc Head rút được.': 'Only the sender or a Head can withdraw this.',
+  'Đã có kết quả — không rút được.': 'A reply is already in — it cannot be withdrawn.',
+  'Không hoàn tác được nữa — gửi lại tình hình nếu cần.': 'This can no longer be undone — send the update again if needed.',
+  'Chỉ trả lời câu TVV hỏi.': 'You can only reply to a consultant’s question.',
+  'TVV đã rút câu hỏi.': 'The consultant has withdrawn the question.',
+  'Không hoàn tác được nữa — sửa kết quả.': 'This can no longer be undone — edit the reply.',
+
+  // Đề nghị bỏ việc
+  'Chỉ đề nghị bỏ được việc Trao đổi với PH đang mở.': 'Only an open parent call task can be requested to drop.',
+  'Việc đã xong — đề nghị bỏ không còn hiệu lực.': 'The task is done — the drop request no longer applies.',
+  'Bước đã đổi sau khi duyệt — không huỷ quyết định được; GVCN Khôi phục ở việc nếu cần.': 'The step changed after approval — the decision cannot be cancelled; the homeroom teacher can Restore it on the task if needed.',
+  'Bước đã đổi sau khi từ chối — không huỷ quyết định được.': 'The step changed after rejection — the decision cannot be cancelled.',
+  'Hạn bước đã sửa sau khi từ chối — sửa hạn trực tiếp ở việc.': 'The step’s due date was edited after rejection — change it directly on the task.',
+} satisfies Record<string, Dich>;

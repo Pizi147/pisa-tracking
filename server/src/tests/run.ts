@@ -10670,9 +10670,15 @@ await runPrDot33bTests({ check, assert, conn, P, classId } as any);
 /* Đợt 37d (N489): GV tiếng Anh — hỏi lại dời tuần, câu lỗi còn lại. */
 const { runPrDot37dTests } = bocTep('prDot37d', await import('./prDot37d.tests.ts'));
 await runPrDot37dTests({ check, checkAsync, assert } as any);
+/* Đợt 35b (N479): một loại vi phạm, bỏ việc TVV nhắc nhở, "Kèm 1-1 với GV". */
+const { runPrDot35VpTests } = bocTep('prDot35Vp', await import('./prDot35Vp.tests.ts'));
+await runPrDot35VpTests({ check, checkAsync, assert, conn, P, TODAY: demoToday(), addDays, classId } as any);
 /* Đợt 37c (N489): Gia hạn sau thi, S Ex, tài khoản, hồ sơ cá nhân lưu xong Hoàn tác được. */
 const { runPrDot37cTests } = bocTep('prDot37c', await import('./prDot37c.tests.ts'));
 await runPrDot37cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 37b (N489): câu lỗi phần Vi phạm có bản Anh cho GV. */
+const { runPrDot37bTests } = bocTep('prDot37b', await import('./prDot37b.tests.ts'));
+await runPrDot37bTests({ check, assert } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

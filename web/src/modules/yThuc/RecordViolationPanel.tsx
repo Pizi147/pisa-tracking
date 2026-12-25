@@ -10,7 +10,7 @@ import { useLoiForm } from '../../ui/loiForm.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { TepCho, taiTepCho, type TepChoMuc } from '../../ui/TepCho.tsx';
-import { BoLocDoan, NutChon } from '../../ui/ui.tsx';
+import { NutChon } from '../../ui/ui.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import {
   GOI_Y_VI_PHAM, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, VI_PHAM_TEN_TOI_DA, VI_PHAM_TOI_DA_DONG, LO_GHI_VI_PHAM, TOI_DA_EM_GHI_VI_PHAM,
@@ -57,8 +57,7 @@ export function RecordViolationPanel({
   lop?: string | null;
   /** S5: lớp của các em (nơi gọi biết) — lưu xong chỉ làm mới phần Ý thức của lớp đó; không truyền = mọi `/classes`. */
   classId?: number | null;
-  /** AUDIT-1611 A1-17: lần ghi mới → `ids` + `chiNhac` để nơi mở mở sẵn Lịch sử, đánh dấu dòng vừa thêm (nhắc nhở không ở Cần làm). */
-  onDone?: (x?: { ids: number[]; chiNhac: boolean }) => void;
+  onDone?: () => void;
   /** PR-F (N289 F1, F5): có = GVCN của em thấy nút "Lưu và xử lý"; lưu xong nơi gọi mở form Xử lý với các vi phạm vừa ghi tích sẵn. */
   onXuLy?: (x: { studentId: number; ids: number[]; /** N384: đã tự vào lần này → mở thẳng lần. */ vaoLan?: VaoLan }) => void;
   /** Mở từ trang lớp: danh sách lớp — chọn một hoặc nhiều học viên ngay trong form. Không truyền = một học viên (`studentId`). */
@@ -86,8 +85,8 @@ export function RecordViolationPanel({
   const [luu, setLuu] = useState<Luu | null>(null);
   /** Vi phạm đã lưu xong nhưng tệp lỗi: panel ở lại, chỉ còn khối `Đã ghi` + tệp. */
   const [daGhi, setDaGhi] = useState<{ ids: number[]; cau: string } | null>(null);
-  /** TINH-HINH (mockup v20 B): "Chỉ nhắc nhở" — một lựa chọn cho cả lần lưu; ngoài luật 3 vi phạm / 2 tuần, bậc, việc. Sửa đổi được hai chiều. */
-  const [chiNhac, setChiNhac] = useState(false);
+  /** N479: ghi mới chỉ còn vi phạm; đang sửa một nhắc nhở CŨ thì form gọi đúng tên "nhắc nhở", loại không đổi. */
+  const chiNhac = !!violation?.chiNhac;
   /** N205 A04: phiên bản vi phạm đang sửa (lúc mở; sau 409 = bản người dùng vừa được xem). */
   const [ban, setBan] = useState<string | null>(null);
   /** Nội dung đang lưu ngay TRƯỚC lần Lưu này (lúc mở; sau 409 = bản của người vừa sửa) — Hoàn tác trả đúng nó. */
@@ -98,7 +97,7 @@ export function RecordViolationPanel({
   const baoAnh = (k: number, v: boolean) => setAnhDo((m) => (!!m[k] === v ? m : { ...m, [k]: v }));
   /** N384: HV → lần xử lý mà mục vừa ghi đã tự vào (gộp qua các lô, cả khi Thử lại). */
   const vaoLan = useRef(new Map<number, VaoLan>());
-  useEffect(() => { if (open) { vaoLan.current.clear(); setChiNhac(!!violation?.chiNhac); } }, [open, violation?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { vaoLan.current.clear(); } }, [open, violation?.id]);
 
   const idempotencyKey = useMemo(() => `violation:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`, [open]);
 
@@ -111,7 +110,7 @@ export function RecordViolationPanel({
     if (!open) return;
     if (violation) {
       setHocVien([studentId]); setMoTaRieng({}); setTep([]); setLuu(null); setDaGhi(null); setBan(violation.updatedAt ?? violation.createdAt);
-      nen.current = { categories: violation.categories ?? [violation.category], skills: violation.skills ?? (violation.skill ? [violation.skill] : []), occurredOn: violation.occurredOn, ten: violation.ten, description: violation.moTa, chiNhac: !!violation.chiNhac };
+      nen.current = { categories: violation.categories ?? [violation.category], skills: violation.skills ?? (violation.skill ? [violation.skill] : []), occurredOn: violation.occurredOn, ten: violation.ten, description: violation.moTa };
       setDong([{ key: 1, ngay: violation.occurredOn, mon: violation.skills ?? (violation.skill ? [violation.skill] : []), daChonMon: true, nhom: violation.categories ?? [violation.category], ten: violation.ten, moTa: violation.moTa }]);
     } else {
       reset();
@@ -136,9 +135,8 @@ export function RecordViolationPanel({
   const tenChon = hocVien.length === 1 ? tenCua(hocVien[0]) : hocVien.length > 1 ? t('{length} học viên', { length: hocVien.length }) : undefined;
   const nDong = dong.length;
   const tomTat = hocVien.length === 1
-    /* AUDIT-1611 A1-17: chữ theo công tắc — nhắc nhở không tính bậc, không gọi là "vi phạm". */
-    ? t('Đã ghi {x} cho {tenCua}', { x: chiNhac ? (nDong > 1 ? t('{nDong} nhắc nhở', { nDong }) : t('nhắc nhở')) : nDong > 1 ? t('{nDong} vi phạm', { nDong }) : t('vi phạm'), tenCua: tenCua(hocVien[0]) })
-    : chiNhac ? t('Đã ghi nhắc nhở cho {length} học viên', { length: hocVien.length }) : t('Đã ghi vi phạm cho {length} học viên', { length: hocVien.length });
+    ? t('Đã ghi {x} cho {tenCua}', { x: nDong > 1 ? t('{nDong} vi phạm', { nDong }) : t('vi phạm'), tenCua: tenCua(hocVien[0]) })
+    : t('Đã ghi vi phạm cho {length} học viên', { length: hocVien.length });
 
   const suaDong = (key: number, v: Partial<Dong>) => setDong((ds) => ds.map((d) => (d.key === key ? { ...d, ...v } : d)));
   const themDong = () => setDong((ds) => [...ds, moiDong(Math.max(...ds.map((d) => d.key)) + 1, ds[ds.length - 1].ngay)]);
@@ -168,7 +166,7 @@ export function RecordViolationPanel({
       { key: 'ghi-vi-pham', phu: mot && mo && onXuLy ? { nhan: t('Mở lần'), onBam: () => onXuLy({ studentId: mot[0], ids, vaoLan: mot[1] }) } : undefined });
   };
   const xongHan = (cau: string, ids: number[]) => {
-    lamMoiCache(); reset(); onClose(); onDone?.({ ids, chiNhac });
+    lamMoiCache(); reset(); onClose(); onDone?.();
     baoDaGhi(cau, ids);
   };
 
@@ -190,7 +188,7 @@ export function RecordViolationPanel({
       if (hong) toast.push('error', t('Đã lưu vi phạm — {n} tệp chưa tải được', { n: hong }), { key: 'tep-vi-pham', ms: 60_000, hanhDong: { nhan: t('Thử lại'), onBam: () => void guiTep(kq) } });
     };
     if (tep.length) await guiTep(tep); else lamMoiCache();
-    reset(); onClose(); onXuLy!({ studentId: sid, ids, vaoLan: vaoLan.current.get(sid) }); onDone?.({ ids, chiNhac });
+    reset(); onClose(); onXuLy!({ studentId: sid, ids, vaoLan: vaoLan.current.get(sid) }); onDone?.();
     baoDaGhi(t('Đã lưu vi phạm'), ids, false);
   };
 
@@ -214,7 +212,7 @@ export function RecordViolationPanel({
     const con = hocVien.filter((s) => !daXong.includes(s));
     if (hocVien.length === 1 && lines.length === 1) {
       const { moTa, ...l } = lines[0];
-      const res = await api.post<{ violation: { id: number }; vaoLan?: VaoLan }>('/violations', { studentId: con[0], ...l, description: moTa, idempotencyKey, chiNhac, cycleId });
+      const res = await api.post<{ violation: { id: number }; vaoLan?: VaoLan }>('/violations', { studentId: con[0], ...l, description: moTa, idempotencyKey, cycleId });
       if (res.vaoLan) vaoLan.current.set(con[0], res.vaoLan);
       return { daXong: [con[0]], ids: [res.violation.id], loi: {} };
     }
@@ -223,7 +221,7 @@ export function RecordViolationPanel({
       setLuu({ daXong, ids, loi: {}, tien: [daXong.length, hocVien.length] });
       try {
         const r = await api.post<{ ok: { studentId: number; ids: number[]; vaoLan?: VaoLan }[]; loi: { studentId: number; loi: string }[] }>('/violations/nhieu', {
-          studentIds: lo, lines, idempotencyKey, chiNhac, cycleId,
+          studentIds: lo, lines, idempotencyKey, cycleId,
           moTaRieng: Object.fromEntries(lo.filter((s) => moTaRieng[s]?.trim()).map((s) => [s, moTaRieng[s].trim()])),
         });
         for (const o of r.ok) { daXong.push(o.studentId); ids.push(...o.ids); if (o.vaoLan) vaoLan.current.set(o.studentId, o.vaoLan); }
@@ -245,7 +243,7 @@ export function RecordViolationPanel({
     try {
       if (editing && violation) {
         const d = dong[0];
-        const moi = await api.patch<{ createdAt: string; updatedAt: string | null }>(`/violations/${violation.id}`, { categories: d.nhom, skills: d.mon, occurredOn: d.ngay || undefined, ten: d.ten.trim(), description: d.moTa.trim(), chiNhac,
+        const moi = await api.patch<{ createdAt: string; updatedAt: string | null }>(`/violations/${violation.id}`, { categories: d.nhom, skills: d.mon, occurredOn: d.ngay || undefined, ten: d.ten.trim(), description: d.moTa.trim(),
           capNhatLuc: ban ?? undefined });
         const anhVua = [...anhO.current.values()].flatMap((o) => o.chot()), cu = nen.current, banMoi = moi.updatedAt ?? moi.createdAt;
         lamMoiCache();
@@ -261,7 +259,7 @@ export function RecordViolationPanel({
     } catch (e: any) {
       /* N205 A04: người khác vừa sửa — form giữ nguyên chữ, báo bản mới; Lưu lần nữa (theo phiên bản vừa xem) = ghi bản của bạn. */
       const x = xungDotCua(e);
-      if (x) { setBan(x.capNhatLuc); nen.current = { categories: x.categories, skills: x.skills, occurredOn: x.occurredOn, ten: x.ten, description: x.moTa, chiNhac: x.chiNhac }; lamMoiCache(); toast.push('error', t('Vừa có người sửa thành «{ten}» — chữ của bạn còn nguyên; bấm Lưu lần nữa để ghi bản của bạn', { ten: x.ten })); }
+      if (x) { setBan(x.capNhatLuc); nen.current = { categories: x.categories, skills: x.skills, occurredOn: x.occurredOn, ten: x.ten, description: x.moTa }; lamMoiCache(); toast.push('error', t('Vừa có người sửa thành «{ten}» — chữ của bạn còn nguyên; bấm Lưu lần nữa để ghi bản của bạn', { ten: x.ten })); }
       else toast.push('error', e.message);
       setLuu(null);
     } finally { setBusy(false); }
@@ -275,7 +273,7 @@ export function RecordViolationPanel({
 
   /* ✕ / Esc / nền / `Xong`: đã lưu (dở hoặc tệp lỗi) thì làm mới danh sách; đã ghi mà tệp lỗi thì báo kết quả. */
   const dongPanel = () => {
-    if (daGhi) { lamMoiCache(); baoDaGhi(daGhi.cau, daGhi.ids); onClose(); onDone?.({ ids: daGhi.ids, chiNhac }); return; }
+    if (daGhi) { lamMoiCache(); baoDaGhi(daGhi.cau, daGhi.ids); onClose(); onDone?.(); return; }
     /* Lưu dở rồi đóng: ảnh chờ vẫn gửi vào các vi phạm ĐÃ lưu (em chưa lưu thì không có gì để gắn). */
     if (luu?.daXong.length) { void taiAnh(luu.ids); lamMoiCache(); onClose(); onDone?.(); return; }
     /* Sửa mà đóng không lưu: bỏ ảnh mới dán trong lượt sửa (có Hoàn tác). */
@@ -285,8 +283,8 @@ export function RecordViolationPanel({
 
   if (!open) return null;
 
-  /* NT-SUA: ghi mới = cùng tên mục menu / nút "+ Vi phạm / Nhắc nhở" (một khái niệm một tên); sửa giữ "Sửa vi phạm" / "Sửa nhắc nhở". */
-  const tieuDe = editing ? (chiNhac ? t('Sửa nhắc nhở') : t('Sửa vi phạm')) : t('Vi phạm / Nhắc nhở');
+  /* NT-SUA: ghi mới = cùng tên mục menu / nút "+ Vi phạm" (một khái niệm một tên); sửa giữ "Sửa vi phạm" / "Sửa nhắc nhở". */
+  const tieuDe = editing ? (chiNhac ? t('Sửa nhắc nhở') : t('Sửa vi phạm')) : t('Vi phạm');
 
   if (daGhi) {
     return (
@@ -301,10 +299,10 @@ export function RecordViolationPanel({
   const chuaLuu = luu ? hocVien.filter((s) => !luu.daXong.includes(s)) : [];
   const khoa = busy || !!luu;
   const nhan = busy ? (luu?.tien ? t('Đang lưu {x}/{x2}…', { x: luu.tien[0], x2: luu.tien[1] }) : t('Đang lưu…')) : chiNhac ? t('Lưu nhắc nhở') : t('Lưu vi phạm');
-  const coXuLy = !!onXuLy && !cycleId && !editing && !chiNhac && hocVien.length === 1 && !!similar.data?.laGvcn;
+  const coXuLy = !!onXuLy && !cycleId && !editing && hocVien.length === 1 && !!similar.data?.laGvcn;
   const coAnhDo = dong.some((d) => anhDo[d.key]);
   const daSua = editing && violation
-    ? !luu && (coAnhDo || chiNhac !== !!violation.chiNhac || dong[0].ten !== violation.ten || dong[0].moTa !== violation.moTa || dong[0].nhom.join() !== (violation.categories ?? [violation.category]).join() || dong[0].ngay !== violation.occurredOn || dong[0].mon.join() !== (violation.skills ?? (violation.skill ? [violation.skill] : [])).join())
+    ? !luu && (coAnhDo || dong[0].ten !== violation.ten || dong[0].moTa !== violation.moTa || dong[0].nhom.join() !== (violation.categories ?? [violation.category]).join() || dong[0].ngay !== violation.occurredOn || dong[0].mon.join() !== (violation.skills ?? (violation.skill ? [violation.skill] : [])).join())
     : coAnhDo || dong.some((d) => d.ten || d.moTa || d.nhom.length) || tep.length > 0;
   /* GD-3 (mockup v21 K5d): đầu "Ý thức" · tiêu đề · "{em} · {lớp}" (chọn nhiều: "{lớp} · n học viên"). */
   const dau = { loai: t('Ý thức'), dong2: (chonNhieu ? [lop, hocVien.length ? t('{n} học viên', { n: hocVien.length }) : null] : [tenChon, lop]).filter(Boolean) as string[] };
@@ -338,10 +336,6 @@ export function RecordViolationPanel({
       )}
 
       <fieldset disabled={khoa} className="m-0 min-w-0 space-y-3.5 border-0 p-0 pt-3">
-        <div>
-          <BoLocDoan v8 ariaLabel={t('Loại ghi')} value={chiNhac ? 'nn' : 'vp'} onChange={(k) => setChiNhac(k === 'nn')}
-            muc={[{ key: 'vp', nhan: t('Vi phạm') }, { key: 'nn', nhan: t('Chỉ nhắc nhở') }]} />
-        </div>
         {chonNhieu && !luu && (
           <ChonHocVien ds={students!} chon={hocVien} onChange={setHocVien} loi={lf.loiCua(loi, 'hoc-vien')} lf={lf} loiList={loi}
             rieng={moTaRieng} onRieng={setMoTaRieng} />
@@ -355,7 +349,7 @@ export function RecordViolationPanel({
               onXoa={() => setDong((ds) => ds.filter((x) => x.key !== d.key))} />
           ))}
           {!editing && hocVien.length <= 1 && nDong < VI_PHAM_TOI_DA_DONG && (
-            <button type="button" className="btn btn-sm btn-ghost self-start" onClick={themDong}>{chiNhac ? t('+ Thêm nhắc nhở') : t('+ Thêm vi phạm')}</button>
+            <button type="button" className="btn btn-sm btn-ghost self-start" onClick={themDong}>{t('+ Thêm vi phạm')}</button>
           )}
         </div>
 
@@ -378,7 +372,7 @@ function DongViPham({ d, k, nhieu, today, ct, defaultSkill, editing, sid, loi, l
   d: Dong; k: number; nhieu: boolean; today: string; ct: string | null; defaultSkill: string | null; editing: boolean;
   /** N244: vi phạm đang sửa (ảnh tải ngay) · null = ghi mới (ảnh chờ, cha gọi `taiLen` sau khi lưu). */ vpId: number | null;
   anhO: MutableRefObject<Map<number, AnhO>>; baoAnh: (key: number, v: boolean) => void;
-  /** TINH-HINH (mockup v20 B1): nhãn ô "Nhắc nhở" khi chọn Chỉ nhắc nhở. */ chiNhac?: boolean;
+  /** Đang sửa nhắc nhở cũ: nhãn ô "Nhắc nhở". */ chiNhac?: boolean;
   /** Một học viên (không sửa): hỏi cảnh báo trùng theo nhóm + ngày của DÒNG này. 0 = nhiều học viên, không hỏi. */
   sid: number; loi: readonly LoiTruong[]; lf: ReturnType<typeof useLoiForm>;
   onSua: (v: Partial<Dong>) => void; onXoa: () => void;

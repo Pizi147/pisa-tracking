@@ -87,7 +87,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     assert(d.mocQuyChe('until_next_mt', { ngayXacNhan: '2026-09-17' }) === null && d.mocQuyChe('until_exam', { ngayXacNhan: '2026-09-17', examDate: '2027-01-10' }) === '2027-01-10', 'chưa lịch → null');
   });
   check('SOS (1) · MT5+ = Tutor · đến lúc thi (Câu 1 = A); tên Case SOS ghép chip', () => {
-    assert(d.academicSupportFor(5, 2)?.description === 'Tutor · đến lúc thi', 'MT5');
+    assert(d.academicSupportFor(5, 2)?.description === 'Kèm 1-1 · đến lúc thi', 'MT5');
     assert(d.tenCaseSos({ mt: 1, giua: 'Reading không đạt', sos: 3 }) === '[MT1] Reading không đạt [SOS 3]', 'tên');
   });
 
@@ -168,7 +168,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     const { st } = mt1Sos3('T3a');
     const c = caseOf(st.id, 'listening');
     const iv = plansOf(c.id)[0];
-    assert(plansOf(c.id).length === 1 && iv.preset === 1 && iv.kind === 'tutor' && iv.description === 'Tutor · đến MT2' && iv.status === 'planned'
+    assert(plansOf(c.id).length === 1 && iv.preset === 1 && iv.kind === 'tutor' && iv.description === 'Kèm 1-1 · đến MT2' && iv.status === 'planned'
       && iv.confirmed_at === null && iv.confirmed_by === null && iv.action_due === null && iv.followup_due === null && iv.started_date === null
       && iv.moc_quy_che === 'until_next_mt', JSON.stringify(iv));
     /* Listening nhập trước (SOS 1 lúc Case ra đời) → 5 ngày; Speaking nhập sau cùng (SOS 3) → 3 ngày (PR-HAN). */
@@ -212,7 +212,7 @@ export async function runPrSosTests(t: YThucTestKit) {
     const ivs = plansOf(c.id);
     assert(ivs.length === 2 && ivs[0].id === cu.id && ivs[0].status === 'started' && ivs[0].moc_quy_che === cu.moc_quy_che, JSON.stringify(ivs));
     assert(ivs[0].followup_due === addDays(TODAY, 20) && ivs[0].action_due === addDays(TODAY, 7), `PA cũ phải giữ nguyên mốc + hạn: ${JSON.stringify(ivs[0])}`);
-    assert(ivs[1].status === 'planned' && ivs[1].confirmed_at === null && ivs[1].description === 'Tutor · đến MT3' && ivs[1].moc_quy_che === 'until_next_mt', JSON.stringify(ivs[1]));
+    assert(ivs[1].status === 'planned' && ivs[1].confirmed_at === null && ivs[1].description === 'Kèm 1-1 · đến MT3' && ivs[1].moc_quy_che === 'until_next_mt', JSON.stringify(ivs[1]));
     assert(get('SELECT han_xac_nhan h FROM sos_cases WHERE id = ?', c.id).h === d.hanXacNhan(TODAY, { sosLevel: 1 }), 'hạn chưa đặt lại (L nhập trước: SOS 1 lúc đặt → 5 ngày)');
     assert(all(`SELECT kind FROM case_milestones WHERE case_id = ? AND attempt_id = ?`, c.id, a2.id).some((m: any) => m.kind === 'repeat'), 'thiếu mốc repeat');
     /* Lưu lại điểm (chạy lặp) không thêm PA thứ ba. */

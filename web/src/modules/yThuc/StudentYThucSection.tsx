@@ -42,7 +42,7 @@ const soTab = (so: number, badge: BadgeTab | null) => (badge ? { badge } : { so:
 
 /**
  * TAB `Ý THỨC & PHỐI HỢP` CỦA HỒ SƠ HV — PR-D (mockup `thiet-ke/v44` D1–D5, N280 ④ + N289): hai tab con, đúng tên hồ sơ lớp.
- *   "Vi phạm / Nhắc nhở": Cấp bậc · VI PHẠM ĐANG CHỜ (mọi dòng có cờ `dangCho` của máy chủ; bấm dòng bung Tuyến) · LỊCH SỬ VI PHẠM (phần còn lại,
+ *   "Vi phạm": Cấp bậc · VI PHẠM ĐANG CHỜ (mọi dòng có cờ `dangCho` của máy chủ; bấm dòng bung Tuyến) · LỊCH SỬ VI PHẠM (phần còn lại,
  *     xem HẾT — dòng lớp / lộ trình cũ mờ + nhãn lớp, N126 ㉖b). Một vi phạm chỉ hiện một nơi; đã vào lần xử lý thì ở dòng của lần.
  *   "Tình hình học tập": TÌNH HÌNH ĐANG MỞ (nút Hỏi / Báo ở đầu thẻ) · PHỐI HỢP SOS (một dòng một lượt + Tuyến, N91) · LỊCH SỬ TÌNH HÌNH.
  * Tên bước mở panel việc 60 % (danh sách "Việc cần làm" của hồ sơ — `MoViecBuoc`); không trong danh sách người xem → panel Ý thức sẵn có theo quyền (giữ nút cũ).
@@ -115,7 +115,6 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
   const [baoPh, setBaoPh] = useState<{ viecId: number; han: string } | null>(null);
   /** PR4 (ĐB-1): việc người khác mà người xem có quyền — panel việc v30 (`viecCuaBuoc`). */
   const [viecMo, setViecMo] = useState<WorkItem | null>(null);
-  const [lsVua, setLsVua] = useState<number[]>([]);
   const khoiPhucLan = useKhoiPhucLan(() => reload());
   const [dangKp, setDangKp] = useState(false);
   /* Hộp mô tả + tệp của MỘT vi phạm (v31 a2b) — neo ở dòng vi phạm vừa bấm. */
@@ -124,8 +123,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
   const [hop, setHop] = useState<{ che: CheDoHop; neo: RefObject<HTMLElement | null> } | null>(null);
   const neoBao = useRef<HTMLButtonElement>(null);
   const neoHoi = useRef<HTMLButtonElement>(null);
-  /* AUDIT-1611 A1-17: vừa ghi nhắc nhở → nền "vừa" ở dòng mới (Đang chờ; quá 30 ngày thì Lịch sử). */
-  const { mo, panels } = usePanelYThuc({ onDone: (x) => { reload(); if (x?.chiNhac && x.ids.length) { setLoc('tat-ca'); setLsVua(x.ids); } } });
+  const { mo, panels } = usePanelYThuc({ onDone: () => reload() });
 
   useEffect(() => {
     const moGi = params.get('mo');
@@ -202,7 +200,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
   const tomCua = (loai: string, khoa: string) => toms.find((x) => x.loai === loai && x.khoa === khoa) ?? null;
   /* P1 G3-1: chỉ quá hạn "xem" (không vi phạm bắt buộc) → như Mới (Đã xem). */
   const batBuoc = (d.nhom === 'bat_buoc' || d.nhom === 'qua_han') && !quaHanChiXem(d.nhom, d);
-  const choVp = d.viPham.filter((v) => CHO_GV.has(v.trangThai)).map((v): VpO => ({ ...vpO(v), vua: lsVua.includes(v.id) })).sort((a, b) => b.ngay.localeCompare(a.ngay));
+  const choVp = d.viPham.filter((v) => CHO_GV.has(v.trangThai)).map(vpO).sort((a, b) => b.ngay.localeCompare(a.ngay));
   const th = d.hang.thuHoi?.cho ? d.hang.thuHoi : null;
   type Dong = { key: string; ngay: string; ds: VpO[]; phu: ReactNode[]; tom: TomTuyen | null; nut?: ReactNode };
   const dong: Dong[] = [];
@@ -224,7 +222,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
       th?.id === x.id && t('xin thu hồi'), tvvLine(x.baoPh), tom ? <ChuBuoc tom={tom} /> : nhanLanCho(x).replace(/^(?!Head)./, (k) => k.toLowerCase())] });
   }
   for (const x of d.dongThoiGian) if (x.loai === 'vi-pham' && x.dangCho && x.trangThai === 'da_ghi_nhan') {
-    dong.push({ key: `v${x.id}`, ngay: ngayNgan(x.ngay), ds: vpCua([x.id]).map((v) => ({ ...v, vua: lsVua.includes(v.id) })), phu: [!x.chiNhac ? t('Đã ghi nhận') : x.nhacPh ? t('Đang trao đổi PH') : t('Nhắc nhở'), nguoiVp(x)], tom: null,
+    dong.push({ key: `v${x.id}`, ngay: ngayNgan(x.ngay), ds: vpCua([x.id]), phu: [!x.chiNhac ? t('Đã ghi nhận') : x.nhacPh ? t('Đang trao đổi PH') : t('Nhắc nhở'), nguoiVp(x)], tom: null,
       /* PR-F (N295 ①): ghi nhận rồi vẫn xử lý được — mở form Xử lý, tích sẵn. */
       nut: d.canManage && !x.chiNhac && x.trongChuoi !== false ? <button type="button" className="btn hs-nut" aria-label={`${t('Xử lý')} · ${x.viPham}`} onClick={() => mo({ loai: 'xu-ly', studentId, tick: [x.id] })}>{t('Xử lý')}</button> : undefined });
   }
@@ -245,7 +243,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
   const ls = dongLsHien.map((x) => {
     const cu = x.trongChuoi === false;
     if (x.loai === 'vi-pham') return (
-      <DongYtHv key={`v${x.id}`} vua={lsVua.includes(x.id)} cu={cu}>
+      <DongYtHv key={`v${x.id}`} cu={cu}>
         {oNgay(x, lopVp.get(x.id) ?? '')}
         <span className="hs-yt-hai">
           <TenVp ds={vpCua([x.id])} dangMo={vpMo?.id ?? null} onMo={moVp} />
@@ -318,7 +316,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
     <HanNgan.Provider value>{/* PTA rà #3047: Ý thức dd/mm/yy như Công việc — cả Tuyến bung trong dòng. */}
     <section ref={dauRef} className="hs-yt scroll-mt-24" aria-label={t('Ý thức & Phối hợp')}>
       <div className="hs-yt-tab"><TabNho value={phan} onChange={setPhan}
-        muc={[{ key: 'vi-pham', nhan: t('Vi phạm / Nhắc nhở'), ngan: t('Vi phạm'), ...soTab(dong.length, badgeCho(dong.length, hanTom(dong.map((x) => x.tom)), homNay)) },
+        muc={[{ key: 'vi-pham', nhan: t('Vi phạm'), ...soTab(dong.length, badgeCho(dong.length, hanTom(dong.map((x) => x.tom)), homNay)) },
           { key: 'tinh-hinh', nhan: t('Tình hình học tập'), ngan: t('Tình hình'), ...soTab(soTh, badgeCho(soTh, hanTom([...dongTh.map((x) => x.tom), ...(coord.data?.rows ?? []).filter((r) => !r.summary.complete).map((r) => coord.data?.chuoiTuyen?.[r.attemptId])]), homNay)) }]} /></div>
       {phan === 'tinh-hinh' ? <>
         <section className="card hs-the" aria-label={t('Tình hình học tập')}>
@@ -352,7 +350,7 @@ export function StudentYThucSection({ studentId, loTrinh, thuong: thuongVao }: {
           <ol role="img" aria-label={t('Thang xử lý: đã tới {a}; bậc kế {b}', { a: daToi ? ten(daToi.nhan) : t('chưa có'), b: ten(d.keTiep.nhan) })} className="hs-yt-thang">
             {d.dongThang.map((b) => <li key={b.kind} title={dich(b.nhan)} data-bac={b.trangThai === 'qua' || b.trangThai === 'khai' ? (b.kind.startsWith('wl_') ? 'wl' : 'toi') : b.trangThai === 'lan-nay' ? 'ke' : undefined}>{ten(b.nhan)}</li>)}
           </ol>
-          {(d.canRecord || d.suaViPhamCu) && <button type="button" className="btn hs-nut-ghi" onClick={() => mo({ loai: 'ghi', studentId, studentName: d.ten, cycleId: d.chiXem ? loTrinh : null })}>{t('+ Vi phạm / Nhắc nhở')}</button>}
+          {(d.canRecord || d.suaViPhamCu) && <button type="button" className="btn hs-nut-ghi" onClick={() => mo({ loai: 'ghi', studentId, studentName: d.ten, cycleId: d.chiXem ? loTrinh : null })}>{t('+ Vi phạm')}</button>}
         </section>
 
         <section className="card hs-the" aria-label={t('Vi phạm đang chờ')}>

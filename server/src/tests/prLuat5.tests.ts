@@ -151,7 +151,7 @@ export async function runPrLuat5Tests(t: YThucTestKit) {
     const m = xu.guiDeXuat(gvcn, nhap.id);
     assert(m.status === 'cho_duyet', 'gửi được không cần tệp');
     const the = yc.theCuaDoiTuong('discipline_measure', [nhap.id]).find((c: any) => c.loai === 'y_thuc');
-    assert(/^Không nâng · /.test(the.tieuDe) && the.dong.some((d: string) => /WL1/.test(d)), JSON.stringify({ t: the.tieuDe, d: the.dong }));
+    assert(/^Không nâng bậc VP · /.test(the.tieuDe) && the.dong.some((d: string) => /WL1/.test(d)), JSON.stringify({ t: the.tieuDe, d: the.dong }));
     yc.duyetYeuCau(ql, the.id);   // N278 ② (PR-70): duyệt = xong
     const hv = xu.yThucHocVien(ql, sid);
     assert(hv.bac === 2 && hv.keTiep.kind === 'wl_1', `bậc ${hv.bac} kế ${hv.keTiep.kind}`);
