@@ -250,8 +250,8 @@ export async function runPrHsmTests(t: YThucTestKit) {
   check('HSM (6) · hồ sơ HV: bảng Mock Test một cột Kết quả (KetQuaDot), không attemptStatusLabel / "Hồ sơ đợt ›"', () => {
     const hs = docSach('web/src/modules/students/StudentDetailPage.tsx');
     /* 23/12 (mockup v57): bảng Mock Test riêng bỏ; các lần đo ở `hoSo/oDiem` + `hoSo/DiemKyNang`, kết quả vẫn một `KetQuaMt`. */
-    const moi = ['oDiem.tsx', 'DiemKyNang.tsx', 'BangHanhTrinh.tsx', 'duLieuKn.ts'].map((f) => docSach(`web/src/modules/students/hoSo/${f}`)).join('\n');
-    assert(!/attemptStatusLabel\(/.test(moi) && !moi.includes('Hồ sơ đợt ›') && (hs.match(/ketQuaMt=\{\(a\) => <KetQuaMt a=\{a\} \/>\}/g) ?? []).length === 2 && moi.includes('to={attemptHref(a)}'), 'một ô Kết quả; lượt là liên kết');
+    const moi = ['oDiem.tsx', 'DiemKyNang.tsx', 'duLieuKn.ts'].map((f) => docSach(`web/src/modules/students/hoSo/${f}`)).join('\n');
+    assert(!/attemptStatusLabel\(/.test(moi) && !moi.includes('Hồ sơ đợt ›') && (hs.match(/ketQuaMt=\{\(a\) => <KetQuaMt a=\{a\} \/>\}/g) ?? []).length === 1 && moi.includes('to={attemptHref(a)}'), 'một ô Kết quả; lượt là liên kết');
     // PR-U12: nhãn ở NhanDot (bảng lớp thường)
     const nhan = hs.slice(hs.indexOf('function NhanDot'), hs.indexOf('function GhiChuLoTrinh'));
     /* HSL-GON (chủ SP 05/11): ghi chú lịch ("dời S", "huỷ phần", "vắng W2 SEP", "Chưa tới tuần") chỉ ở màn Test — hồ sơ HV giữ "đã huỷ" (trạng thái cả lượt). */

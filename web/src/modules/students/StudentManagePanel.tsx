@@ -469,7 +469,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
           )}
           {doiTarget && (
             <Truong nhan={t('Lý do đổi Target')} batBuoc loi={lf.loiCua(loi, 'ly-do-target')}
-              phu={targetDeXuat ? t('Head đọc lý do này khi duyệt.') : t('Ghi vào Hành trình.')}>
+              phu={targetDeXuat ? t('Head đọc lý do này khi duyệt.') : undefined}>
               <input className="field w-full" maxLength={2000} {...lf.o(loi, 'ly-do-target')} value={lyDo}
                 onChange={(e) => setLyDo(e.target.value)} placeholder={t('Ví dụ: Gia đình đổi kế hoạch thi')} />
             </Truong>

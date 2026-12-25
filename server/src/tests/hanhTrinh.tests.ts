@@ -30,7 +30,7 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
       { caseId: 3, paId: 9 },
       { loTrinh: 4, giaiDoan: 'ft' },
       { tab: 'y-thuc' },
-      { tab: 'hanh-trinh', loTrinh: 2 },
+      { tab: 'y-thuc', loTrinh: 2 },
     ];
     for (const o of cases) {
       const url = d.duongHoSoHocVien(12, o);
@@ -228,7 +228,7 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
   });
 
   /* PR-VAI-b (Q16): nút đổi giai đoạn bỏ (bấm chương thì trục chuyển giai đoạn) — `nhanGiaiDoan` bỏ; trục ghi "Đang xem {giai đoạn} · từ W.." bằng mã tuần. */
-  check('PR-Qb (1) → VAI-b → U07 · nút giai đoạn bỏ: không còn nhanGiaiDoan; khoảng ghi bằng mã tuần (23/12: tab Hành trình là bảng một lộ trình, `hoSo/BangHanhTrinh.tsx`)', () => {
+  check('PR-Qb (1) → VAI-b → U07 · nút giai đoạn bỏ: không còn nhanGiaiDoan; khoảng ghi bằng mã tuần (N454: tab Hành trình đã bỏ)', () => {
     assert(!('nhanGiaiDoan' in d), 'nhanGiaiDoan còn ở shared');
     assert(d.tuanLich('2026-06-08', '2026-09-22') === 'W2 JUN' && d.tuanLich('2026-10-05', '2026-09-22') === 'W2 OCT', 'mã tuần của khoảng giai đoạn');
   });
@@ -700,24 +700,43 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     }
   });
 
-  // ==================================================================== Task 4 — tab Hành trình (quét nguồn)
+  // ==================================================================== Task 4 — tab Hành trình đã bỏ (N454), "Lớp đã học" ở Học thuật (quét nguồn)
 
   const doc = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-  check('PR-Qb (4) · JourneyTimeline.tsx, HanhTrinh.tsx không còn (23/12, mockup v57: thay bằng hoSo/BangHanhTrinh.tsx)', () => {
-    for (const f of ['JourneyTimeline', 'HanhTrinh', 'HanhTrinhKyNang', 'BieuDoD']) assert(!fs.existsSync(path.join(ROOT, `web/src/modules/students/${f}.tsx`)), `${f}.tsx phải bị xoá`);
+  check('PR-Qb (4) · JourneyTimeline.tsx, HanhTrinh.tsx, hoSo/BangHanhTrinh.tsx không còn (N454)', () => {
+    for (const f of ['JourneyTimeline', 'HanhTrinh', 'HanhTrinhKyNang', 'BieuDoD', 'hoSo/BangHanhTrinh']) assert(!fs.existsSync(path.join(ROOT, `web/src/modules/students/${f}.tsx`)), `${f}.tsx phải bị xoá`);
   });
 
-  check('PR-Qb (4) · bảng Hành trình không SectionNote, weekCodeOf', () => {
-    const src = doc('web/src/modules/students/hoSo/BangHanhTrinh.tsx');
-    assert(!src.includes('SectionNote'), 'Không dùng SectionNote — chú thích một dòng thay thế');
-    assert(!src.includes('weekCodeOf'), 'Mã tuần qua tuanLich, không dùng weekCodeOf cũ');
+  check('N454 · không còn chữ "Hành trình" hiện trên màn: web/src, hướng dẫn (trừ chú thích)', () => {
+    const di = (dir: string): string[] => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? di(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
+    const con = [...di('web/src'), ...di('shared/huongDan')].filter((f) => /hành trình/i.test(doc(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1')));
+    assert(!con.length, `còn chữ Hành trình: ${con.join(', ')}`);
+  });
+
+  check('N454 · "Lớp đã học" ở tab Học thuật cho mọi HV: ngoài nhánh theo loại lộ trình và nhánh chưa có lộ trình; gập sẵn, mở mới gọi máy chủ', () => {
+    const hs = doc('web/src/modules/students/StudentDetailPage.tsx');
+    assert((hs.match(/<LopDaHoc /g) ?? []).length === 1 && /\n        \{tab === 'hoc-thuat' && <LopDaHoc studentId=\{data\.id\}/.test(hs), 'Lớp đã học không đứng riêng ở Học thuật');
+    const src = doc('web/src/modules/students/hoSo/LopDaHoc.tsx');
+    assert(/useState\(false\)/.test(src) && src.includes('mo ? `/students/${studentId}/hanh-trinh` : null'), 'gập sẵn, chưa mở thì không gọi');
+  });
+
+  check('N454 · Tổng kết ở đầu hồ sơ: nút thường khi lộ trình đã đóng / HV Lưu trữ, còn lại trong ⋯; Lưu trữ mở thẳng ngăn', () => {
+    const hs = doc('web/src/modules/students/StudentDetailPage.tsx');
+    assert(hs.includes("const coTongKet = !!cy && (!!cy.route || (!!gLt && !gLt.dangHoc));") && hs.includes("coTongKet && (cy.status !== 'active' || laCu || !!data.archivedAt || !mucMenu.length)")
+      && /key: 'tong-ket', nhan: t\('Tổng kết'\), onChon: \(\) => moTongKet\(cy\.id\)/.test(hs), 'thiếu Tổng kết ở đầu hồ sơ');
+    assert(doc('web/src/modules/students/LuuTruPage.tsx').includes('duongHoSoHocVien(s.id, { tongKet: s.cycleIdCuoi })'), 'Lưu trữ → Tổng kết');
+  });
+
+  check('N454 · Cần chú ý báo "Kết quả đã đổi" cho người chọn được bước tiếp (trước chỉ ở tab Hành trình)', () => {
+    const src = doc('web/src/modules/students/hoSo/CanChuY.tsx');
+    assert(/const xemLai = !!onBuocTiep && !!buocTiep\?\.chon && !!buocTiep\.kqDaDoi && buocTiep\.coTheChon;/.test(src) && src.includes("phu: [t('Kết quả đã đổi')]"), 'thiếu dòng Kết quả đã đổi');
   });
 
   /* PR-VAI-b (K3-32): khối "Mốc học tập" bỏ hẳn — chương theo lớp thay. */
-  check('PR-Qb (4) → VAI-b · không còn "Các mốc đã qua" lẫn "Mốc học tập"; chương theo lớp ở phần "Lớp đã học" của tab Hành trình', () => {
+  check('PR-Qb (4) → VAI-b · không còn "Các mốc đã qua" lẫn "Mốc học tập"; chương theo lớp ở phần "Lớp đã học"', () => {
     assert(!doc('web/src/modules/students/StudentDetailPage.tsx').includes('Các mốc đã qua'), 'Chữ cũ phải hết');
-    assert(!doc('web/src/modules/students/hoSo/BangHanhTrinh.tsx').includes('Mốc học tập') && doc('web/src/modules/students/hoSo/BangHanhTrinh.tsx').includes('<ChuongLop '), 'Hành trình còn Mốc học tập / thiếu chương');
+    assert(!doc('web/src/modules/students/hoSo/LopDaHoc.tsx').includes('Mốc học tập') && doc('web/src/modules/students/hoSo/LopDaHoc.tsx').includes('<ChuongLop '), 'Lớp đã học còn Mốc học tập / thiếu chương');
   });
 
   // ==================================================================== Task 5 — R7/R8c (quét nguồn)
@@ -809,12 +828,12 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     assert(!src.includes('requestAnimationFrame(() => document.getElementById(`dot-'), 'Cách cuộn một lần cũ phải hết');
   });
 
-  // ==================================================================== PR-UX5 (6) — bảng Hành trình (quét nguồn)
+  // ==================================================================== PR-UX5 (6) — khối Lớp đã học (quét nguồn)
 
-  /* 23/12 (mockup v57 chủ SP duyệt): lưới tuần cũ thay bằng bảng một lộ trình → các phép kiểm về lưới, cột ghim, chú giải bỏ theo; giữ điều còn đúng cho bảng. */
-  check('PR-UX5 (6) · bảng Hành trình: không nền đặc pastel, không màu cũ, không fmtDate, không gõ lại chữ kết quả PA', () => {
-    const src = doc('web/src/modules/students/hoSo/BangHanhTrinh.tsx').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
-    for (const cam of ['toneBg', 'khoiPaBg', 'var(--danger)', 'var(--accent-ink)', 'text-slate-600', 'fmtDate', 'Tiến bộ rõ', 'Tiến bộ một phần', 'Không tiến bộ']) assert(!src.includes(cam), `bảng Hành trình còn "${cam}"`);
+  /* 23/12 (mockup v57 chủ SP duyệt): lưới tuần cũ bỏ; N454 bỏ cả bảng một lộ trình → giữ điều còn đúng cho phần còn lại. */
+  check('PR-UX5 (6) · Lớp đã học: không nền đặc pastel, không màu cũ, không fmtDate, không gõ lại chữ kết quả PA', () => {
+    const src = doc('web/src/modules/students/hoSo/LopDaHoc.tsx').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
+    for (const cam of ['toneBg', 'khoiPaBg', 'var(--danger)', 'var(--accent-ink)', 'text-slate-600', 'fmtDate', 'Tiến bộ rõ', 'Tiến bộ một phần', 'Không tiến bộ']) assert(!src.includes(cam), `Lớp đã học còn "${cam}"`);
   });
 
   check('Hồ sơ HV · lớp thường: điểm đúng mức đạt không thành "dưới" vì số lẻ (11/20 so mức 55 %)', () => {

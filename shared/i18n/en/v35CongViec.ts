@@ -8,7 +8,7 @@ export const EN_V35_CONG_VIEC = {
   "Không có việc hoàn thành 8 – 30 ngày trước.": "No tasks done 8 – 30 days ago.",
   "Chưa hoàn thành": "Not done",
   "Người trong đội": "Team member",
-  "+ {n} việc đã hoàn thành khớp · Xem": "+ {n} done tasks match · Show",
+  "+ {n} việc đã xong khớp · Xem": "+ {n} done tasks match · Show",
   "Đọc danh sách": "Reading the list",
   "việc khẩn cấp": "urgent task",
   "nền xanh: đã xong": "green background: done",

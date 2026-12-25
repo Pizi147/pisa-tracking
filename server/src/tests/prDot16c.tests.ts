@@ -1,5 +1,5 @@
 /**
- * Đợt 16c: tên việc trong thư nhắc như trang Công việc (N376 ③), Công việc mở ở "Tất cả" (N377), chữ "Bạn cần đăng nhập lại" (N380).
+ * Đợt 16c: tên việc trong thư nhắc như trang Công việc (N376 ③), Công việc mở ở "Chưa xong" (N462, thay N377), chữ "Bạn cần đăng nhập lại" (N380).
  */
 import { readFileSync } from 'node:fs';
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -8,7 +8,7 @@ const doc = (f: string) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 
 export async function runPrDot16cTests(t: YThucTestKit) {
   const { check, assert, conn } = t;
-  console.log('\nĐợt 16c · thư nhắc đúng tên việc, Công việc mở ở Tất cả, chữ đăng nhập lại');
+  console.log('\nĐợt 16c · thư nhắc đúng tên việc, Công việc mở ở Chưa xong, chữ đăng nhập lại');
   const d: any = await import('../../../shared/domain/index.ts');
   const vx: any = await import('../../../web/src/modules/congViec/vuaXong.ts');
   const i18n: any = await import('../../../shared/i18n/en.ts');
@@ -19,11 +19,15 @@ export async function runPrDot16cTests(t: YThucTestKit) {
   const cv = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
 
   /* ---------------------------------------------------------------- Việc 7 (N377) */
-  check('D16c-7 · Trạng thái: không có tt = Tất cả; chua, da, tat đúng ba kiểu; chọn Tất cả thì bỏ tt khỏi địa chỉ', () => {
-    assert(['', 'tat', 'la'].map((x) => vx.trangThaiTu(x || null)).join() === 'tat,tat,tat' && vx.trangThaiTu('chua') === 'chua' && vx.trangThaiTu('da') === 'da', 'đọc tt');
+  check('N462 · Trạng thái: không có tt = Chưa xong; chua, da, tat đúng ba kiểu; chọn Chưa xong thì bỏ tt khỏi địa chỉ; vào trang không gọi việc đã xong', () => {
+    assert(['', 'chua', 'la', 'da', 'tat'].map((x) => vx.trangThaiTu(x || null)).join() === 'chua,chua,chua,da,tat', 'đọc tt');
+    for (const loc of d.LOC_NHANH) assert(vx.trangThaiXem(vx.trangThaiTu(null), loc) === 'chua', `mặc định + ${loc}`);
+    assert(cv.includes("const xemXong = tt !== 'chua';") && cv.includes("const taiXong = xemXong || (dangTim && ttChon === 'chua');") && cv.includes('useDaXong(coMucDx && taiXong ? `/my-work/da-xong?${qsDx}` : null'), 'Chưa xong, không tìm: không gọi /my-work/da-xong');
+    const nhan = ['Chưa xong', 'Đã xong', 'Tất cả'];
+    assert(nhan.every((x) => cv.split(`t('${x}')`).length > 2) && nhan.map((x) => i18n.EN[x]).join() === 'Not done,Done,All', `nhãn ba nút và ô gọn; tiếng Anh ${nhan.map((x) => i18n.EN[x])}`);
     assert(cv.includes("trangThaiTu(params.get('tt'))"), 'trang dùng hàm này');
-    assert((cv.match(/setParam\('tt', k === 'tat' \? null : k\)/g) ?? []).length === 2 && !cv.includes("setParam('tt', 'tat')"), 'hai chỗ chọn (ba nút, ô xổ) và "· Xem"');
-    assert(cv.includes("ttChon !== 'tat' ? 'o-cn-loc'"), 'ô gọn chỉ tô khi khác Tất cả');
+    assert((cv.match(/setParam\('tt', k === 'chua' \? null : k\)/g) ?? []).length === 2, 'hai chỗ chọn (ba nút, ô xổ)');
+    assert(cv.includes("ttChon !== 'chua' ? 'o-cn-loc'"), 'ô gọn chỉ tô khi khác Chưa xong');
   });
 
   const v = (key: string, due: string | null, them: object = {}) => ({ key, group: 'cause', urgency: 'normal', due, studentId: 1, ...them });
@@ -104,8 +108,8 @@ export async function runPrDot16cTests(t: YThucTestKit) {
     assert(cv.includes('const tt = trangThaiXem(ttChon, loc);') && cv.includes("const taiXong = xemXong || (dangTim && ttChon === 'chua');"), 'trạng thái đang xem');
     assert(cv.includes("useDaXong(coMucDx && taiXong ?") && cv.includes('if (!taiXong || demTim?.k !== khoaTim) return [null, null];') && cv.includes('!(coMucDx && taiXong && !demDx)'), 'không gọi, không dùng số cũ, không chờ số không bao giờ về');
     assert(cv.includes("(loc === 'qua-han' ? { ...x, n: x.quaHan } : x)") && cv.includes('soTheoHan(badgeTab(dongCuaTab(cuaBan(items), k), homNay))') && cv.includes('soTheoHan(demDongViec(laQuanLy ?'), 'số đầu trang, số trên cột = danh sách Quá hạn');
-    assert(cv.includes('value={ttChon}') && cv.includes('k === ttChon)![1]') && cv.includes("ttChon !== 'tat' ? 'o-cn-loc'"), 'ô Trạng thái');
-    assert(cv.includes("setParam('tt', trangThaiXem('tat', loc) === 'tat' ? null : 'da')"), '"· Xem" mở đúng nơi có việc đã xong');
+    assert(cv.includes('value={ttChon}') && cv.includes('k === ttChon)![1]') && cv.includes("ttChon !== 'chua' ? 'o-cn-loc'"), 'ô Trạng thái');
+    assert(cv.includes("setParam('tt', trangThaiXem('tat', loc) === 'tat' ? 'tat' : 'da')"), '"· Xem" mở đúng nơi có việc đã xong');
   });
 
   check('D16c-7 · Việc đã xong theo bộ lọc (chủ SP 24/12): một loại việc, xong trễ hạn, hạn tuần này, khung lớp; số khớp từng dòng', () => {
