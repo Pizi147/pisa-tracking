@@ -3,7 +3,7 @@
 **Kết luận** (người thử là AI đóng vai, không phải người dùng thật)
 1. Bản đề xuất không thắng ở trang nào, kể cả sau khi ghép khung của B và cách nhắc của C.
 2. Học viên & Lớp: khuyên lấy C. TVV xếp C nhất; Head, Lead TVV chọn C hơn bản đề xuất ở việc nhắc người, hai lần liền. GVCN thích A và bản đề xuất hơn C một chút.
-3. Hồ sơ Lớp: khuyên lấy A. A nhất với GVCN, GV bộ môn, CX; B nhất với Head; bản đề xuất nhất với TVV. Bản đề xuất bắt GVCN điền 8 ô, tốn 14 bấm; A và B tốn 8.
+3. Hồ sơ Lớp: khuyên lấy A. A nhất với GVCN, GV bộ môn, CX; B nhất với Head; bản đề xuất nhất với TVV. Bản đề xuất bắt GVCN điền 8 ô, tốn 14 bấm; A và B tốn 8, một phần vì A, B thiếu hai ô này (Nguyên nhân, Nội dung PA).
 4. Nên lấy thêm vào A: việc trễ nhất lên đầu và thấy cả hai bên học thuật, phối hợp PH như B; chữ nói rõ lý do như bản đề xuất.
 5. Chưa chắc: TVV, GV bộ môn, CX chấm Hồ sơ Lớp trước khi A và B sửa nhiều chỗ. CX, GV bộ môn chưa thử C ở Học viên & Lớp. A và C khác kiểu, chọn cả hai thì phải làm cho giống nhau.
 
@@ -19,6 +19,8 @@ Trong ngoặc: điểm chung / số lần bấm. Lần mới nhất, ba bản; G
 | GV bộ môn (Sonnet) | A (8 / 7) | Đề xuất (7 / 9) | B (6 / 9) | A, B, Đề xuất, C |
 | CX (Opus) | A (8 / 4) | Đề xuất (7,5 / 6) | B (5,5 / 4) | C, A, Đề xuất, B |
 | Head (Opus) | B (8 / 2) | Đề xuất (7 / 2) | A (6,5 / 2) | `1d37a8cc1`: **Đề xuất**, A, B |
+
+Số bấm của GVCN chưa so ngang được: khung thêm Case của A và B thiếu ô Nguyên nhân và Nội dung PA, hai ô web đang bắt buộc (sosAuto.ts:435, FormPa.tsx:92).
 
 ## Xếp hạng Học viên & Lớp (`ghep-3`)
 | Vai (model) | Nhất | Nhì | Ba | Tư |
