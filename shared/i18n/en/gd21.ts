@@ -23,7 +23,6 @@ export const EN_GD21 = {
   'Sao chép việc quá hạn của {gv} để nhắn': 'Copy {gv}’s overdue items to message',
   'Đã chép': 'Copied',
   'Dòng <b>Sắp tới</b>: việc trong 7 ngày tới — bấm số mở hộp nhỏ; chưa tính vào số việc.': 'The <b>Coming up</b> row: tasks in the next 7 days — click a number for a small box; not counted yet.',
-  'Panel Case: bấm một bước ở dải bước để lọc, <b>Bỏ lọc bước</b> để về.': 'Case panel: click a step in the step strip to filter, <b>Clear step filter</b> to go back.',
   '{gv} · {n} bài quá hạn (tới {ngay})': '{gv} · {n} overdue (to {ngay})',
   '{gv} · {n} {dv} quá hạn (tới {ngay})': '{gv} · {n} {dv} overdue (to {ngay})',
   'Không chép được — bôi đen rồi nhấn Ctrl + C': 'Could not copy — select the text and press Ctrl + C',

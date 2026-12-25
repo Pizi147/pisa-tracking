@@ -79,9 +79,8 @@ export const EN_HD3_TVV = {
   'HV chưa có TVV: Head chi nhánh làm; TVV khác cùng chi nhánh cũng chọn được ở hồ sơ HV.': 'No consultant: the branch Head does it; another branch consultant can choose it on the student profile.',
   'Tạm dừng, kết thúc: HV vào Lưu trữ.': 'Pause or end: the student goes to Archive.',
   'GVCN xử lý vi phạm, thu hồi cần báo lại, hoặc GV báo tình hình.': 'The core teacher handles an incident, a revoke needs a new call, or a teacher reports status.',
-  'Gọi PH: số ở hồ sơ HV, nút <b>Liên hệ</b>.': 'Call the parent: the number is on the student profile, <b>Contact</b> button.',
   '{han:bao_ph_khac}, vi phạm {han:bao_ph_vi_pham}; đổi thì bấm ô <b>Hạn</b>.': '{han:bao_ph_khac}, incidents {han:bao_ph_vi_pham}; to change it click the <b>Due</b> box.',
-  'HV chưa có TVV: Lead TVV làm; TVV khác, GVCN, CX nhập được từ hồ sơ HV.': 'No consultant: the Lead consultant; other consultants, core teachers and CX can enter it from the profile.',
+  'HV chưa có TVV: Lead TVV làm, không có thì Head; TVV khác, GVCN, CX nhập được từ hồ sơ HV.': 'No consultant: the Lead consultant, else the Head; other consultants, core teachers and CX can enter it from the profile.',
   'Danh sách chỉ có việc bạn giữ; việc của TVV khác cùng chi nhánh sửa được từ hồ sơ HV.': 'Your list holds only your tasks; another branch consultant’s tasks can be edited from the student profile.',
   '{han:buoc_tiep_sau_thi} từ ngày có kết quả; đổi thì bấm ô <b>Hạn</b>.': '{han:buoc_tiep_sau_thi} from the result date; to change it click the <b>Due</b> box.',
 } as const;

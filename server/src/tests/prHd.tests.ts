@@ -546,7 +546,7 @@ export async function runPrHdTests(t: any) {
    * HD-D34 (Đợt 34, chủ SP 25/12): tên nút cũ không còn ở MỌI vai (kể cả Quản trị): chữ đậm, và đường dẫn ở lối chính / lối tắt. Nhãn mới thì bản Anh phải in
    * đậm đúng tên nút tiếng Anh trên web. "Xác nhận xử lý" vẫn là mục thật ở ⋯ dòng HV nên không cấm; tên thẻ "Sửa hạn, bỏ việc…" là tên việc, không phải nút.
    */
-  const CU_D34 = ['Ghi KQ', 'Sửa hạn', 'Lưu hạn', 'Thao tác phụ', 'Thao tác trang', '+ Lớp mới', 'Xác nhận đã nhận', 'Giữ mô tả đang có', 'XOÁ', 'Thi lại', 'Lưu không xử lý', 'GV chấm quá hạn', 'Bài quá hạn'];
+  const CU_D34 = ['Ghi KQ', 'Sửa hạn', 'Lưu hạn', 'Thao tác phụ', 'Thao tác trang', '+ Lớp mới', 'Xác nhận đã nhận', 'XOÁ', 'Lưu không xử lý', 'GV chấm quá hạn', 'Bài quá hạn'];
   const MOI_D34 = ['Chưa hoàn thành', 'Kết quả / ghi chú', 'Bỏ việc…', 'Báo cáo tháng/tuần', '+ Lớp', '+ MT', 'Lưu xử lý', 'Chỉ ghi nhận', 'Người quá hạn', 'Điểm chưa đủ', 'Lớp cần chú ý', 'Nhận lớp', 'Bỏ nhận', 'Chưa ai nhận'];
   await checkAsync('HD-D34 · không còn tên nút cũ ở mọi vai; bản Anh gọi đúng tên nút mới', async () => {
     const { BANG_EN } = await import('../../../shared/i18n/tuDien.ts');

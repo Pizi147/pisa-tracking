@@ -55,7 +55,7 @@ export const EN_HD_V2 = {
   'Hồ sơ HV › + Case cho một kỹ năng': 'Student profile › + Case for a skill',
   'mở cùng form Case.': 'opens the same Case form.',
   'Mở hồ sơ HV, tab <b>Học thuật</b>; bấm ô kỹ năng.': 'Open the student profile, tab <b>Academic</b>; click a skill cell.',
-  'Bấm <b>+ Case cho …</b> ở khối <b>Case & phương án</b>.': 'Click <b>+ Case for …</b> in the <b>Cases & PAs</b> block.',
+  'Bấm <b>+ Case</b> ở khối <b>Case & phương án</b>.': 'Click <b>+ Case</b> in the <b>Cases & PAs</b> block.',
   'Ghi mô tả, lưu.': 'Write a description, save.',
   'Hoàn thành, mở lại, xoá Case': 'Complete, reopen, delete a Case',
   'Trong Case': 'Inside the Case',

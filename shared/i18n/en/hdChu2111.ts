@@ -18,7 +18,7 @@ export const EN_HD_CHU_2111 = {
   'Xoá / Khôi phục lượt MT và kỹ năng: được khi chưa có điểm; đã có điểm thì không.': 'Delete / Restore an MT attempt or skill: allowed while it has no scores; not once it has scores.',
   'Không: điểm, thông tin HV, Case, Ý thức.': 'Not: scores, student details, Case, Conduct.',
   // CX
-  'Bấm một ô số để mở danh sách (<b>Đạt MT</b>, <b>Đạt Target thi thật</b>: chỉ Fast Track).': 'Click a number to open its list (<b>MT met</b>, <b>Real-exam Target met</b>: Fast Track only).',
+  'Ba ô đầu trang: <b>HV SOS 2–3</b> · <b>Meeting chờ kết quả</b> · <b>Chưa chốt bước tiếp</b>; bấm số mở danh sách.': 'Three tiles at the top: <b>Students at SOS 2–3</b> · <b>Meetings awaiting result</b> · <b>Next step pending</b>; click a number for its list.',
   '<b>Kết quả họp</b> ở <b>Công việc › Ý thức & phối hợp</b>: mặc định GĐCN (chưa có: CX, rồi Head), GĐCN / Head đổi được sang CX; ghi kết quả rồi bấm dấu tròn.': '<b>Meeting result</b> in <b>Tasks › Conduct & coordination</b>: the branch director by default (none: CX, then Head), who can hand it to CX; write the result, then click the circle.',
   'Chuông: khối <b>Việc cần làm</b> (GĐCN/CX ghi kết quả họp, việc được giao cho bạn) và khối <b>Cập nhật</b>.': 'The bell has a <b>To do</b> block (Branch director / CX records the meeting result, tasks assigned to you) and an <b>Update</b> block.',
   'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; GĐCN/CX ghi kết quả họp và việc được giao cho bạn là của bạn.': 'Every task in your scope — view it, edit it when needed; Branch director / CX records the meeting result and tasks assigned to you are yours.',

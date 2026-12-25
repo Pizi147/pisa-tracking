@@ -286,7 +286,7 @@ export const EN_SOT_QUAN_TRI = {
   'Thêm học viên vào lớp': 'Add students to classes',
   'Vào Test': 'Open Test',
   'Vào Công việc': 'Open Tasks',
-  'Xem Tổng quan số liệu và Phân tích': 'View Overview and Analysis',
+  'Xem Tổng quan số liệu và Phân tích': 'View Home and Analysis',
   'Xem phần giáo viên (Phân tích theo GV, hồ sơ GV)': 'View teacher pages (analysis by teacher, teacher profiles)',
   'Xem tiến trình công việc': 'View task progress',
   'Cập nhật báo cáo và ghi chú': 'Update reports and notes',

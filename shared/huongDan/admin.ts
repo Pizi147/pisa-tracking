@@ -45,7 +45,7 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'xem-so-mt', ten: 'Xem số của chi nhánh', nhom: 'lich',
       loiChinh: { man: 'tong-quan', chu: 'Tổng quan', duong: '/', chi: { hd: 'tq-can-xu-ly', duong: '/', chu: 'Các số của chi nhánh — bấm để mở.' } },
-      buoc: ['Dải đầu trang: bấm số (<b>Lượt MT tuần này ›</b>, <b>Bài chưa nhập điểm ›</b>…) mở đúng chỗ.', '<b>Lịch tuần ›</b> cạnh tiêu đề; <b>Lịch sắp tới</b> (cột phải): <b>Kế hoạch Test ›</b> mở đúng tuần đang xem.'],
+      buoc: ['Bấm số ở ô <b>Điểm chưa đủ</b> hoặc ở bảng <b>Lớp cần chú ý</b>: mở đúng việc.', '<b>Lịch tuần ›</b> cạnh tiêu đề; <b>Tình hình</b> bên dưới: Đạt MT · SOS 1 · 2 · 3 · Thi tháng này · Đạt Target thi thật; bấm số mở danh sách.'],
       tuKhac: ['số liệu', 'mock test', 'tổng quan', 'thống kê', 'numbers'],
     },
     {
@@ -156,7 +156,7 @@ export const HD_ADMIN: HuongDan = {
     {
       id: 'bc-ph-chua-du', ten: 'Báo cáo PH lớp chưa đủ / đợt quá hạn', the: 'xuat-bc-ph',
       may: ['Lớp viết đủ báo cáo PH của đợt: bạn nhận tin Báo cáo PH đủ.'],
-      ban: 'Bấm <b>Báo cáo PH ›</b> xem phần thiếu; đợt không cần: <b>Không báo cáo đợt này</b>.',
+      ban: 'Bấm dòng báo cáo của lớp xem phần thiếu; đợt không cần: <b>Không báo cáo đợt này</b>.',
       ai: ['GV có phần thiếu vẫn có việc Viết Báo cáo PH; bạn viết hộ thì phần đó xong luôn.'],
       tuKhac: ['báo cáo ph', 'thiếu', 'quá hạn', 'parent report'],
     },
@@ -259,7 +259,7 @@ export const HD_ADMIN: HuongDan = {
     },
     {
       id: 'luu-tru', ten: 'Lưu trữ', duong: ['/hoc-vien/luu-tru'],
-      dangO: { cau: 'Lớp đã kết thúc và HV đã lưu trữ (từ ô tìm “Tìm trong HV lưu trữ ›”); chỉ xem.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
+      dangO: { cau: 'Lớp đã kết thúc và HV đã lưu trữ (từ ô tìm “Tìm trong HV lưu trữ ›”).', truoc: { chu: 'Danh sách học sinh', duong: HV } },
       muc: [{ id: 'ad-luu-tru', ten: 'Xem Lưu trữ', buoc: ['Bốn tab: <b>Lớp đã kết thúc</b> · <b>Học viên đã lưu trữ</b> · <b>Công việc</b> · <b>Đã xoá</b>; chia theo chi nhánh, học viên theo lớp cuối.', 'HV về học: bấm <b>Quay lại học</b> ở dòng HV.'] }, { id: 'ad-lt-viec', ten: 'Việc đã xong hơn 30 ngày', buoc: ['Tab <b>Công việc</b>: theo nhóm việc · đợt MT · HV · lớp · tháng.', '<b>Tìm trong Lưu trữ…</b> · <b>Ngày hoàn thành</b> · bấm dòng mở việc.'] }],
     },
     {

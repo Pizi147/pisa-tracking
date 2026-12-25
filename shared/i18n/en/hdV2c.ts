@@ -34,7 +34,7 @@ export const EN_HD_V2C = {
   'Ở hồ sơ HV, bấm <b>⋯ › Tạm dừng / Kết thúc học</b>.': 'On the student profile, click <b>⋯ › Pause / End study</b>.',
   'Ô <b>Có thể quay lại học</b> bật là Tạm dừng, tắt là Kết thúc học; ghi <b>Lý do</b>, <b>Từ ngày</b>.': 'The <b>May return to study</b> box on means Pause, off means End study; add the <b>Reason</b> and <b>From</b> date.',
   'HV đang Tạm dừng, về học: bấm <b>Quay lại học</b> ở đầu hồ sơ.': 'For a paused student coming back: press <b>Resume</b> at the top of the profile.',
-  'Xem Case của HV, gọi PH': 'See a student’s Cases, call the parent',
+  'Xem Case của HV': 'See a student’s Cases',
   'Mở hồ sơ HV, tab <b>Học thuật</b>, bấm ô kỹ năng.': 'Open the student profile, the <b>Academic</b> tab, press a skill cell.',
   'Khối <b>Case & phương án</b>: bấm Case để xem — chỉ xem, GV và Head ghi.': 'In the <b>Cases & PAs</b> block press a Case to view it — view only; teachers and Heads write.',
   'Cần gọi PH: số điện thoại nằm trong Case.': 'To call the parent: the phone number is in the Case.',
@@ -67,7 +67,7 @@ export const EN_HD_V2C = {
   '<b>Sửa thông tin</b> · <b>Tạm dừng / Kết thúc học</b> · <b>Kết quả thi thật</b> (FT) · <b>Lịch sử</b>.': '<b>Edit info</b> · <b>Pause / End study</b> · <b>Real exam result</b> (FT) · <b>History</b>.',
   'HV đang Tạm dừng: <b>Quay lại học</b> ở đầu hồ sơ.': 'A paused student: <b>Resume</b> at the top of the profile.',
   'Bấm <b>Kết quả thi thật</b> trên đầu hồ sơ.': 'Press <b>Real exam result</b> at the top of the profile.',
-  'Gõ <b>Ngày thi</b>, điểm L R W S, bấm <b>Lưu điểm</b>; HV không thi: <b>Không thi</b> cạnh Lưu điểm.': 'Type the <b>Exam date</b> and the L R W S scores, press <b>Save score</b>; did not sit: <b>No exam</b> next to Save score.',
+  'Gõ <b>Ngày thi</b>, điểm L R W S, bấm <b>Lưu điểm</b>; HV không thi: tích <b>Không thi</b> cạnh Ngày thi, bấm <b>Lưu</b>.': 'Type the <b>Exam date</b> and the L R W S scores, press <b>Save score</b>; did not sit: tick <b>No exam</b> next to Exam date, press <b>Save</b>.',
   'Lưu xong, mở bước tiếp ở Công việc › Sau thi.': 'After saving, set the next step in Tasks › After exam.',
   /* ---------------------------------------------------------------- CX */
   'Mở <b>Tổng quan</b>: chọn <b>Chi nhánh</b> (mặc định tất cả).': 'Open <b>Home</b>: choose a <b>Branch</b> (all by default).',

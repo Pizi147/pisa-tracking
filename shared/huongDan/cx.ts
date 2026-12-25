@@ -1,6 +1,6 @@
 /**
  * Hướng dẫn CX — HD-V2 (c), HD-V3-C (13/11, đối chiếu `docs/superpowers/specs/2026-11-13-huong-dan-v3/doi-chieu-tvv-cx.md`). Như TVV nhưng theo chi nhánh của
- * CX (bỏ trống = toàn hệ thống): Tổng quan V5 (5 ô + Theo chi nhánh), Học viên & Lớp, Kết quả thi thật ở Hồ sơ HV. N52 (chủ SP 18/11): xem mọi thứ như QL (Test,
+ * CX (bỏ trống = toàn hệ thống): Tổng quan V5 (3 ô + HV cần chú ý), Học viên & Lớp, Kết quả thi thật ở Hồ sơ HV. N52 (chủ SP 18/11): xem mọi thứ như QL (Test,
  * Công việc, phần GV); sửa phía TVV (Bước tiếp, lộ trình, môn, Trao đổi với PH…) + Ý thức + lớp / chuyển lớp; không học thuật (điểm, Case / PA). N58 + N63 (21/11): CX có việc riêng — GĐCN/CX ghi kết quả họp
  * và việc được giao; Cuối khoá: chỉ xem.
  * Việc, màn, luật dùng lại của `tvv.ts` (`lam` là MỘT nguồn — xem `ql.ts`).
@@ -21,8 +21,8 @@ const VIEC_CX: ViecHd[] = [
     id: 'xem-so', ten: 'Xem Tổng quan mỗi sáng', nhom: 'hv',
     loiChinh: { man: 'tong-quan', chu: 'Tổng quan', duong: '/', chi: { hd: 'tq-can-xu-ly', duong: '/', chu: 'Bấm một số để xem danh sách tạo nên nó.' } },
     buoc: ['Mở <b>Tổng quan</b>: đầu trang chọn <b>Chi nhánh</b> (mặc định tất cả) và khung Fast Track / Lớp thường khi có cả hai.',
-      'Bấm một ô số để mở danh sách (<b>Đạt MT</b>, <b>Đạt Target thi thật</b>: chỉ Fast Track).',
-      'Dưới ô: bảng <b>Theo chi nhánh</b> (chọn chi nhánh ở ô <b>Chi nhánh</b>) hoặc <b>Lớp cần chú ý</b> khi đã chọn chi nhánh.'],
+      'Ba ô đầu trang: <b>HV SOS 2–3</b> · <b>Meeting chờ kết quả</b> · <b>Chưa chốt bước tiếp</b>; bấm số mở danh sách.',
+      'Dưới ô: khối <b>HV cần chú ý</b> (HV SOS 2–3, việc còn treo) và <b>Tình hình</b>.'],
     tuKhac: ['sáng', 'số liệu', 'chi nhánh', 'numbers', 'branch', 'đạt target', 'sos'],
   },
   {
@@ -30,7 +30,7 @@ const VIEC_CX: ViecHd[] = [
     loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh › lọc', duong: HV, chi: { hd: 'hvl-goc', duong: HV, chu: 'Góc nhìn và lọc phụ ở hàng này.' } },
     buoc: ['Ô <b>Xem</b>: <b>Mọi chi nhánh</b> (mặc định) hoặc một chi nhánh; đoạn <b>Tất cả</b> · <b>Đang SOS</b> · <b>Lịch thi</b> · <b>Phân công GV</b> (chỉ xem).',
       'Chip: <b>Thi tháng này</b> · <b>Tạm dừng</b> · <b>Sắp thi</b> · <b>Thi thật xong · chờ KQ</b>; <b>Bộ lọc thêm</b> › <b>Theo vai</b>: <b>Thiếu thông tin</b> · <b>Chờ chọn bước tiếp</b>.',
-      'Bấm <b>tên</b> HV mở hồ sơ, gọi PH ở nút <b>Liên hệ</b>; <b>⋯</b> cuối dòng: thao tác khác.'],
+      'Bấm <b>tên</b> HV mở hồ sơ; <b>⋯</b> cuối dòng: thao tác khác.'],
     tuKhac: ['cần chú ý', 'sos', 'tạm dừng', 'sắp thi', 'filter', 'phụ huynh', 'gọi'],
   },
   {
@@ -55,7 +55,7 @@ const VIEC_CX: ViecHd[] = [
   },
   { ...tvv('them-hv'), buoc: ['Mở <b>Danh sách học sinh</b>: <b>+ Thêm học viên</b> (một HV, hoặc <b>Dán vùng bảng từ Excel / Google Sheets</b> rồi <b>Đọc nội dung đã dán</b>).',
     'Lớp mới: nút <b>+ Lớp</b>, mọi chi nhánh; Dán Excel chỉ để thêm học viên; phân công giáo viên do Head làm.'] },
-  { ...tvv('xuat-ds'), buoc: ['Mở <b>Danh sách học sinh</b>, đặt bộ lọc, bấm <b>Xuất Excel</b>.', 'Ngăn xuất đúng danh sách đang lọc (CX không có mẫu Báo cáo PH).'] },
+  { ...tvv('xuat-ds'), buoc: ['Mở <b>Danh sách học sinh</b>, đặt bộ lọc, bấm <b>Xuất Excel</b>.', 'Ngăn xuất đúng danh sách đang lọc; khối <b>Mẫu</b> có <b>Báo cáo PH</b> theo tháng.'] },
   { ...tvv('phan-tich'), buoc: ['Mở <b>Phân tích</b>; chi nhánh của bạn; tab <b>Chi nhánh</b> · <b>Thi thật</b> · <b>SOS</b> (lớp thường: <b>Test</b>) · <b>Giáo viên</b> · <b>Ý thức</b>.',
     'Kỳ: <b>Toàn bộ</b> hoặc <b>Chọn khoảng tuần</b>; Chi nhánh mặc định một tháng, tab khác 2 tuần.', 'Bấm số mở danh sách tại trang; <b>Xuất Excel</b> ở hàng lọc.'] },
 ];
@@ -75,16 +75,15 @@ const HD_CX_DAY: HuongDan = {
   vaiKhac: [
     ...VAI_KHAC_TVV,
     { ten: 'Trao đổi với PH về vi phạm, chốt ngày thi', cua: 'việc của TVV', tuKhac: ['phụ huynh', 'gọi', 'ngày thi', 'parent', 'exam date'] },
-    { ten: 'Xuất báo cáo PH', cua: 'việc của TVV', tuKhac: ['báo cáo phụ huynh'] },
     { ten: 'Chọn bước tiếp sau thi', cua: 'việc của Head, TVV', tuKhac: ['bước tiếp', 'lộ trình mới', 'next step'] },
   ],
   man: [
     {
       id: 'tong-quan', ten: 'Tổng quan', duong: ['/'],
-      dangO: { cau: 'Năm ô toàn hệ thống và bảng Theo chi nhánh.', sau: { chu: 'Danh sách học sinh', duong: HV } },
+      dangO: { cau: 'Ba ô số, HV cần chú ý và Tình hình của chi nhánh đang chọn (mặc định tất cả).', sau: { chu: 'Danh sách học sinh', duong: HV } },
       khongLam: [...KHONG],
       muc: [
-        { id: 'cx-tq-so', ten: 'Theo chi nhánh', buoc: ['Bảng (cùng bảng Quản trị): Đạt MT · Đạt Target thi thật · SOS 2–3 · Case chưa có PA · Thi tháng này; hàng cuối <b>Toàn hệ thống</b>.', 'Bấm dòng một chi nhánh: trang chuyển sang chi nhánh đó (như ô <b>Chi nhánh</b> đầu trang).'] },
+        { id: 'cx-tq-so', ten: 'HV cần chú ý · Tình hình', buoc: ['<b>HV cần chú ý</b>: tối đa 8 HV SOS 2–3, kèm việc còn treo và hạn; <b>Xem hết ›</b> mở cả danh sách.', '<b>Tình hình</b>: Đạt MT · SOS 1 · 2 · 3 · Thi tháng này · Đạt Target thi thật; bấm số mở danh sách.'] },
         { id: 'cx-tq-dau', ten: 'Đầu trang', buoc: ['Link <b>Lịch thi ›</b> · <b>Báo cáo ›</b> (mở tab <b>Chi nhánh</b> của Phân tích).', 'Chuông: tin việc của bạn; tab <b>Đang theo dõi</b> trong chuông cho việc bạn theo dõi.'] },
       ],
     },
@@ -98,7 +97,7 @@ const HD_CX_DAY: HuongDan = {
       muc: [
         { id: 'hv-tim', ten: 'Tìm HV, lớp', buoc: ['Bấm <b>/</b> hoặc <b>Ctrl K</b> (hoặc ô tìm trên thanh trên), gõ ít nhất 2 chữ.', 'Kết quả chia <b>Học viên · Lớp</b>, chỉ người bạn được xem; ↑ ↓ Enter để mở. Không thấy: <b>Tìm trong HV lưu trữ ›</b>.'],
           chi: { hd: 'tim-hv', chu: 'Gõ tên, email HV hoặc mã lớp.' } },
-        { id: 'cx-hvl-menu', ten: 'Bảng và thao tác dòng', buoc: ['Bấm <b>tên</b> HV mở hồ sơ; gọi PH ở nút <b>Liên hệ</b> trong hồ sơ.',
+        { id: 'cx-hvl-menu', ten: 'Bảng và thao tác dòng', buoc: ['Bấm <b>tên</b> HV mở hồ sơ.',
           '<b>⋯</b> cuối dòng: <b>Sửa thông tin</b>, <b>Tạm dừng / Kết thúc học</b>, <b>Kết quả thi thật</b>…'] },
       ],
     },
