@@ -49,7 +49,7 @@ export default {
         { nhom: 'Ý thức và tình hình' },
         { ten: 'Ghi vi phạm', anh: 'ghi-vp', o: 'Hồ sơ HV › + Task › Vi phạm / Nhắc nhở', buoc: ['Chọn **Vi phạm**.', 'Chọn **Nhóm**.', 'Ghi vi phạm cụ thể, chọn **Môn** và **Ngày**.', 'Bấm **Lưu vi phạm**.'], xong: 'GVCN có việc xử lý vi phạm.', nham: 'xem Sửa vi phạm đã ghi.' },
         { ten: 'Ghi nhắc nhở', anh: 'nhac-nho', o: 'Hồ sơ HV › + Task › Vi phạm / Nhắc nhở', buoc: ['Chọn **Chỉ nhắc nhở**.', 'Chọn **Nhóm**.', 'Ghi điều cần nhắc.', 'Bấm **Lưu nhắc nhở**.'], xong: 'sau 3 ngày TVV có việc báo PH. Các nhắc nhở gần nhau được gộp.', nham: 'xem Sửa vi phạm đã ghi.' },
-        { ten: 'Sửa vi phạm, nhắc nhở đã ghi', anh: 'sua-vp', o: 'Hồ sơ HV › Ý thức & Phối hợp', buoc: ['Bấm vào tên vi phạm.', 'Bấm **Sửa** để đổi nội dung, đổi giữa **Vi phạm** và **Chỉ nhắc nhở**.', 'Bấm **Xoá** nếu ghi nhầm HV.'], xong: 'dòng vi phạm hiện nội dung đúng.', nham: 'bấm **Hoàn tác** sau khi xoá.' },
+        { ten: 'Sửa vi phạm, nhắc nhở đã ghi', anh: 'sua-vp', o: 'Hồ sơ HV › Ý thức & Phối hợp', buoc: ['Bấm vào tên vi phạm.', 'Bấm **Sửa** để đổi nội dung, đổi giữa **Vi phạm** và **Chỉ nhắc nhở**. Bấm **Lưu vi phạm**.', 'Bấm **Xoá** nếu ghi nhầm HV.'], xong: 'dòng vi phạm hiện nội dung đúng.', nham: 'bấm **Hoàn tác** sau khi xoá.' },
         { ten: 'Vi phạm bị trả lại', anh: 'tra-lai', o: CV + 'Ý thức & phối hợp', buoc: ['Đọc lý do của TVV.', 'Chọn **Sửa rồi gửi lại**, **Giữ nguyên** hoặc **Xoá vi phạm**.', 'Sửa chỗ sai. Giữ nguyên thì ghi câu trả lời.', 'Bấm **Gửi lại** hoặc **Gửi trả lời**.'], xong: 'TVV nhận tin.', nham: 'bấm **Hoàn tác** ngay sau khi gửi.' },
         { ten: 'Gửi tình hình học tập cho TVV', anh: 'hoi-tvv', o: 'Hồ sơ HV › + Task › Tình hình học tập', buoc: ['Chọn HV, tối đa 8.', 'Ghi điều cần TVV hỏi hoặc báo PH.', 'Bấm **Gửi TVV**.'], xong: 'TVV có việc trong 5 ngày. Kết quả về chuông của bạn.' },
         { nhom: 'Hồ sơ, bàn giao, báo cáo' },
@@ -60,7 +60,7 @@ export default {
         { ten: 'Theo dõi yêu cầu đã gửi', anh: 'yeu-cau', o: CV + 'Yêu cầu của tôi', buoc: ['Bấm **Yêu cầu của tôi**.', 'Xem yêu cầu bị từ chối và lý do.', 'Bấm **Mở ›** để sửa, gửi lại.', 'Xem yêu cầu Head chưa trả lời.'], xong: 'không còn yêu cầu bị từ chối cần làm lại.' },
         { nhom: 'Xem thông tin' },
         { ten: 'Lịch Test và bài quá hạn chấm', anh: 'lich-test', o: 'Test › Lịch Test tuần', buoc: ['Chọn tuần.', 'Xem lớp quá hạn chấm.', 'Bấm **Nhập điểm** để chấm ngay.', 'Bấm **Lịch thi thật ›** để xem lịch thi IELTS.'], xong: 'mục Quá hạn chấm trống.' },
-        { ten: 'Lịch thi thật', anh: 'lich-thi', o: 'Học viên & Lớp › Lịch thi', buoc: ['Mở **Lịch thi**.', 'Lọc theo tình trạng.', 'GVCN bấm vào ô để ghi ngày thi, nơi thi.', 'Bấm **+ Ghi chú** nếu cần.'], xong: 'HV có ngày thi. Bấm **Xuất Excel** để lấy danh sách đang lọc.' },
+        { ten: 'Lịch thi thật', anh: 'lich-thi', o: 'Học viên & Lớp › Lịch thi', buoc: ['Mở **Lịch thi**.', 'Lọc theo tình trạng.', 'GVCN bấm vào ô, gõ ngày thi, nơi thi, rồi bấm **Chốt ngày**.', 'Bấm **+ Ghi chú** nếu cần.'], xong: 'HV có ngày thi. Bấm **Xuất Excel** để lấy danh sách đang lọc.' },
         { ten: 'Xem số của bạn', anh: 'ho-so-gv', o: 'Tên bạn › Hồ sơ giáo viên', buoc: ['Chọn khoảng tuần.', 'Xem tỉ lệ việc làm đúng hạn.', 'Xem tỉ lệ chấm Test đúng hạn.', 'Mở **Việc & Case** để xem từng việc.'], xong: 'thấy danh sách sau mỗi con số.' },
       ] },
       { loai: 'cuoi', gap: [

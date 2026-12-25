@@ -42,7 +42,7 @@ export default {
       { ten: 'Duyệt hạn mới', anh: 'cv-duyet', o: MO + '. Dành cho người giao việc', buoc: ['Đọc hạn mới và lý do.', 'Bấm **Duyệt** hoặc **Từ chối**.'], xong: 'ô **Hạn** có ngày mới.', nham: 'bấm **Hoàn tác**. Người giao cũng sửa thẳng được ở ô **Hạn**.' },
       { nhom: 'Theo dõi việc đã giao, đã gửi' },
       { ten: 'Xem việc đang theo dõi, đã giao', anh: 'cv-theo', o: CV, buoc: ['Bấm **Đang theo dõi** ở cột trái.', 'Bấm **Đã giao** để chỉ xem việc bạn giao.', 'Đọc cột **Phụ trách** và **Hạn**.'], xong: 'biết việc đang ở ai. Việc xong thì có tin ở chuông.' },
-      { ten: 'Xem yêu cầu đã gửi duyệt', anh: 'cv-yeucau', o: CV, buoc: ['Bấm **Yêu cầu của tôi** ở cột trái.', 'Đọc lý do ở **Bị từ chối**.', 'Bấm **Mở ›** để sửa rồi gửi lại.', '**Đang chờ** là yêu cầu chưa có câu trả lời.'], xong: 'yêu cầu chuyển sang **Đã xử lý**.' },
+      { ten: 'Xem yêu cầu đã gửi duyệt', anh: 'cv-yeucau', o: CV, buoc: ['Bấm **Yêu cầu của tôi** ở cột trái.', 'Đọc lý do ở **Bị từ chối**.', 'Bấm **Mở ›** để về hồ sơ HV, sửa rồi gửi lại.', '**Đang chờ** là yêu cầu chưa có câu trả lời.'], xong: 'yêu cầu mới ở **Đang chờ**, yêu cầu cũ xuống **Đã xử lý**.' },
       { nhom: 'Sửa khi nhầm' },
       { ten: 'Hoàn tác, mở lại việc', anh: 'cv-xong', o: 'Ngay sau khi bấm, hoặc mở lại việc đã xong', buoc: ['Vừa bấm nhầm: bấm **Hoàn tác** trên thông báo trong 10 giây.', 'Quá 10 giây: mở việc, bấm lại dấu tròn **Hoàn thành**.'], xong: 'dấu tròn về **Chưa hoàn thành**. Chữ đã ghi vẫn còn.' },
       { ten: 'Xoá việc đã giao', anh: 'cv-xoa', o: MO + '. Dành cho người giao việc', buoc: ['Bấm **⋯**.', 'Bấm **Xoá việc**.'], xong: 'thấy **Đã xoá việc**.', nham: 'bấm **Hoàn tác**, hoặc khôi phục trong 30 ngày.' },

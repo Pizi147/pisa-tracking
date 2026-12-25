@@ -43,7 +43,7 @@ Kiểm bằng mã và màn ở `4cf93f54b` (web chạy từ 02:22 ngày 25/12/20
 | HV bạn còn bổ trợ sau khi lên lớp | Tên bạn › Hồ sơ giáo viên › HV đang bổ trợ |  | đã ghi Mini Test, HV rời danh sách. |  | `giaoVien/HoSoGiaoVienPage.tsx` | ✓ bấm tên mở đúng Case, PA |
 | Ghi vi phạm | Hồ sơ HV › + Task › Vi phạm / Nhắc nhở | Vi phạm · Nhóm · Môn · Ngày · Lưu vi phạm | GVCN có việc xử lý vi phạm. | xem Sửa vi phạm đã ghi. | `yThuc/RecordViolationPanel.tsx` | ✓ lưu được |
 | Ghi nhắc nhở | Hồ sơ HV › + Task › Vi phạm / Nhắc nhở | Chỉ nhắc nhở · Nhóm · Lưu nhắc nhở | sau 3 ngày TVV có việc báo PH. Các nhắc nhở gần nhau được gộp. | xem Sửa vi phạm đã ghi. | `yThuc/RecordViolationPanel.tsx` `server/src/yThuc/nhacNho.ts` | ✓ lưu được |
-| Sửa vi phạm, nhắc nhở đã ghi | Hồ sơ HV › Ý thức & Phối hợp | Sửa · Vi phạm · Chỉ nhắc nhở · Xoá | dòng vi phạm hiện nội dung đúng. | bấm **Hoàn tác** sau khi xoá. | `yThuc/panelYThuc.tsx` `server/src/yThuc/access.ts` | ✓ hộp sửa mở đúng, có nút chuyển loại và Xoá vi phạm; chưa bấm lưu |
+| Sửa vi phạm, nhắc nhở đã ghi | Hồ sơ HV › Ý thức & Phối hợp | Sửa · Vi phạm · Chỉ nhắc nhở · Lưu vi phạm · Xoá | dòng vi phạm hiện nội dung đúng. | bấm **Hoàn tác** sau khi xoá. | `yThuc/panelYThuc.tsx` `server/src/yThuc/access.ts` | ✓ sửa, bấm Lưu vi phạm, báo "Đã lưu vi phạm" |
 | Vi phạm bị trả lại | Công việc › Ý thức & phối hợp | Sửa rồi gửi lại · Giữ nguyên · Xoá vi phạm · Gửi lại · Gửi trả lời | TVV nhận tin. | bấm **Hoàn tác** ngay sau khi gửi. | `congViec/PanelTraLai.tsx` | ✓ gửi lại được |
 | Gửi tình hình học tập cho TVV | Hồ sơ HV › + Task › Tình hình học tập | Gửi TVV | TVV có việc trong 5 ngày. Kết quả về chuông của bạn. |  | `yThuc/TinhHinh.tsx` | ✓ gửi được |
 | Bàn giao chuyển lớp: phần môn | Công việc › Hồ sơ & lộ trình |  | mọi HV có câu môn của bạn. | bấm lại ô để sửa. | `classes/BanGiaoPanel.tsx` | ✓ tự lưu |
@@ -52,7 +52,7 @@ Kiểm bằng mã và màn ở `4cf93f54b` (web chạy từ 02:22 ngày 25/12/20
 | Đề xuất sửa thông tin HV | Hồ sơ HV › Đề xuất sửa thông tin… | Lý do · Gửi Head | Head duyệt thì thông tin mới đổi. | rút đề xuất ở **Yêu cầu của tôi**. | `duyet/DeXuatSuaPanel.tsx` | ✓ gửi được |
 | Theo dõi yêu cầu đã gửi | Công việc › Yêu cầu của tôi | Yêu cầu của tôi · Mở › | không còn yêu cầu bị từ chối cần làm lại. |  | `duyet/TheYeuCau.tsx` | ✓ Mở › vào đúng chỗ |
 | Lịch Test và bài quá hạn chấm | Test › Lịch Test tuần | Nhập điểm · Lịch thi thật › | mục Quá hạn chấm trống. |  | `cham/LuoiThuong.tsx` | ✓ Nhập điểm mở đúng lớp |
-| Lịch thi thật | Học viên & Lớp › Lịch thi | Lịch thi · + Ghi chú | HV có ngày thi. Bấm **Xuất Excel** để lấy danh sách đang lọc. |  | `students/StudentsPage.tsx` | ✓ bấm Chưa có lịch mở ô Lịch thi, Nơi thi; chưa bấm Lưu |
+| Lịch thi thật | Học viên & Lớp › Lịch thi | Lịch thi · Chốt ngày · + Ghi chú | HV có ngày thi. Bấm **Xuất Excel** để lấy danh sách đang lọc. |  | `students/StudentsPage.tsx` | ✓ gõ ngày, nơi thi; gõ đủ ngày thì nút là Chốt ngày |
 | Xem số của bạn | Tên bạn › Hồ sơ giáo viên | Việc & Case | thấy danh sách sau mỗi con số. |  | `giaoVien/HoSoGiaoVienPage.tsx` | ✓ chỉ xem |
 
 ### Phần của GVCN
@@ -130,7 +130,7 @@ Kiểm bằng mã và màn ở `4cf93f54b` (web chạy từ 02:22 ngày 25/12/20
 | Chọn bước tiếp sau thi | Công việc › Hồ sơ & lộ trình | Kết thúc · Học tiếp · Lộ trình mới · Lưu | thấy **Đã lưu**, việc rời danh sách. | mở lại việc trong **Đã hoàn thành**, bấm **Hoàn tác**. | `congViec/PanelSauThi.tsx` `students/hoSo/useThiThat.ts` | ✓ "Đã lưu · Học tiếp" |
 | Xem HV của tôi | Công việc, khung bên phải | HV của tôi · Trạng thái | biết HV nào đang SOS, HV nào còn việc. |  | `congViec/HvCuaToi.tsx` | ✓ chỉ xem |
 | Lọc HV cần theo dõi | Học viên & Lớp | Fast Track · Lớp thường · Đang SOS · Lịch thi · TVV · Bộ lọc thêm | số cạnh mỗi mục là số HV khớp. |  | `students/StudentsPage.tsx` | ✓ chỉ xem |
-| Thêm học viên | Học viên & Lớp › + Thêm học viên | Đọc nội dung đã dán · Thêm học viên · Thêm và giao việc | HV có trong danh sách lớp. | bấm **Hoàn tác**. | `students/IntakePanel.tsx` | ✓ mở được hộp; lưu thử ở việc Thêm học viên của GVCN (cùng hộp) |
+| Thêm học viên | Học viên & Lớp › + Thêm học viên | Đọc nội dung đã dán · Thêm học viên · Thêm và giao việc | HV có trong danh sách lớp. | bấm **Hoàn tác**. | `students/IntakePanel.tsx` | ✓ dán, đọc, Thêm và giao việc: "Đã thêm 1 học viên, giao 2 việc" |
 | Tạo lớp | Học viên & Lớp › + Lớp | Fast Track · Lớp thường · Số lớp · Tuần khai giảng · Tạo lớp | thấy **Đã tạo lớp**. Head phân công GV. | nhờ CX hoặc Head sửa ở **Thông tin lớp**. | `classes/ClassCreatePanel.tsx` | ✓ "Đã tạo lớp MB FT 199" |
 | Xuất Excel danh sách HV | Học viên & Lớp › Xuất Excel | Danh sách · Báo cáo PH · Xuất … HV | tệp tải về máy. |  | `students/NganXuatDs.tsx` | ✓ "Đã xuất 26 học viên" |
 | Lấy Báo cáo PH của lớp | Hồ sơ lớp › Báo cáo | Báo cáo · Báo cáo tháng/tuần · Ghi điểm · Xuất Excel lớp · Xuất PDF lớp · Excel · PDF | tệp tải về máy. Ô có dấu – là GV chưa viết. |  | `classes/TabBaoCaoPh.tsx` | ✓ tải tệp |
@@ -199,13 +199,13 @@ Kiểm bằng mã và màn ở `4cf93f54b` (web chạy từ 02:22 ngày 25/12/20
 | Chốt lộ trình cả lớp | Công việc › Hồ sơ & lộ trình › Chốt lộ trình | Bước tiếp · Lớp mới · Lưu nháp · Chốt … HV | web mở hộp xác nhận. Làm tiếp việc kế bên dưới. | chưa bấm Chốt thì chưa có gì thay đổi. | `classes/CuoiKhoaLop.tsx` | ✓ mở hộp xác nhận |
 | Xác nhận chốt lộ trình | Chốt lộ trình › Chốt … HV | Chỉ chốt · Chốt và giao việc | thấy **Đã chốt**. GVCN, TVV, BPXL có việc. | bấm **Hoàn tác**. | `classes/CuoiKhoaLop.tsx` | ✓ "Đã chốt 3 HV, giao 3 việc · Hoàn tác" |
 | Đổi hướng đã chốt | Hồ sơ lớp › ⋯ › Cuối khoá… | Sửa · Bước tiếp · Lý do · Lưu nháp · Chốt | đầu trang đủ số HV đã chốt. | bấm **Hoàn tác**, hoặc bấm **Sửa** để chọn lại. | `classes/CuoiKhoaLop.tsx` | ✓ "Đã chốt 1 HV · Hoàn tác" |
-| Xét kỳ vọng HV lên Fast Track | Hồ sơ lớp Fast Track › Kết quả đầu ra | Đạt · Không đạt · Trung tâm · Không đạt · Học viên · Phương án · Lưu | thấy **Đã lưu**. Không đạt thì HV có Case và tutor. | bấm **Hoàn tác**. | `congViec/PanelXetKyVong.tsx` | ✗ chưa lưu được trong dữ liệu giả: web báo "Chờ MT0: cần ít nhất 3 kỹ năng có điểm." |
+| Xét kỳ vọng HV lên Fast Track | Hồ sơ lớp Fast Track › Kết quả đầu ra | Đạt · Không đạt · Trung tâm · Không đạt · Học viên · Phương án · Lưu | thấy **Đã lưu**. Không đạt thì HV có Case và tutor. | bấm **Hoàn tác**. | `congViec/PanelXetKyVong.tsx` | ✓ lưu được sau khi thêm điểm MT0 giả; thiếu MT0 thì web báo cần ít nhất 3 kỹ năng |
 | Phân công GV | Học viên & Lớp › Phân công GV | Thiếu GV · Bỏ trống (Chưa có) | dòng lớp ghi **Nháp**. Bấm **Lưu** ở cuối dòng. | bấm **Huỷ sửa** ở cuối dòng. | `classes/TeacherAssignPanel.tsx` `students/phanCongGv/OGv.tsx` | ✓ mở hộp xác nhận |
 | Xác nhận phân công | Phân công GV › Lưu | Giao việc · Hiệu lực · Lưu và giao việc | thấy **Đã lưu phân công**. GV cũ có việc bàn giao. | bấm **Hoàn tác**. | `classes/HopLuuPhanCong.tsx` | ✓ "Đã lưu phân công MB FT 101 · tạo 1 việc bàn giao · Hoàn tác" |
 | Xem hồ sơ GV | Tổng quan › bấm tên GV | Việc của … · Bài quá hạn · Sửa · Kỹ năng | biết GV vướng ở lớp nào. |  | `giaoVien/HoSoGiaoVienPage.tsx` | ✓ mở Công việc của GV |
 | Đổi người phụ trách Case | Hồ sơ HV › mở Case | Phụ trách · ✕ · ⋯ › Xoá Case | thấy **Đã đổi**. GV nhận Case thấy tin ở chuông. | bấm **Hoàn tác**. Case đã xoá thì khôi phục trong **Lưu trữ › Đã xoá**. | `cases/DoiNguoiPhuTrach.tsx` `cases/CasePanel.tsx` | ✓ "Đã đổi · Hoàn tác" |
 | Tạo lớp | Học viên & Lớp › + Lớp | Fast Track · Lớp thường · Số lớp · Tuần khai giảng · Tạo lớp | thấy **Đã tạo lớp**. Phân công GV tiếp. | sửa ở **⋯ › Thông tin lớp**. | `classes/ClassCreatePanel.tsx` | ✓ "Đã tạo lớp MB FT 199" |
-| Thêm học viên | Học viên & Lớp › + Thêm học viên | Đọc nội dung đã dán · Thêm học viên · Thêm và giao việc | HV có trong danh sách lớp. | bấm **Hoàn tác**. | `students/IntakePanel.tsx` | ✓ mở được hộp; lưu thử ở việc Thêm học viên của GVCN (cùng hộp) |
+| Thêm học viên | Học viên & Lớp › + Thêm học viên | Đọc nội dung đã dán · Thêm học viên · Thêm và giao việc | HV có trong danh sách lớp. | bấm **Hoàn tác**. | `students/IntakePanel.tsx` | ✓ dán, đọc, Thêm và giao việc: "Đã thêm 1 học viên, giao 2 việc" |
 | Kết thúc lớp | Hồ sơ lớp › ⋯ › Kết thúc lớp | Kết thúc lớp | lớp nằm trong Lưu trữ. | mở **Lưu trữ**, bấm **Mở lại** ở dòng lớp. | `classes/XoaKetThucLopPanel.tsx` | ✓ "Đã kết thúc lớp MB FOU 15 · Hoàn tác" |
 | Xoá lớp tạo nhầm | Hồ sơ lớp › ⋯ › Xoá lớp | Kết thúc lớp · Xoá lớp | thấy **Đã xoá lớp**. | bấm **Hoàn tác**, hoặc khôi phục trong **Lưu trữ › Đã xoá**. | `classes/XoaKetThucLopPanel.tsx` | ✓ "Đã xoá lớp MB FOU 16 · Hoàn tác" |
 | Xếp lịch MT cho từng HV | Test › Kế hoạch Test | Chưa đủ lịch MT · Xếp MT… · Lưu · + S Ex 1 · + MT | thấy **Đã lưu lịch**. | bấm **Hoàn tác**. | `test/keHoach/HopSEx.tsx` | ✓ "Đã lưu lịch. Hoàn tác" |
@@ -339,7 +339,7 @@ Kiểm bằng mã và màn ở `4cf93f54b` (web chạy từ 02:22 ngày 25/12/20
 | Đề nghị hạn mới | Công việc › mở việc. Dành cho người được giao việc | Hạn · Hạn mới · Lý do · Gửi đề nghị | việc ghi **Đã đề nghị hạn …** và tên người duyệt. | bấm **Rút**. | `congViec/KhoiGiaoViec.tsx` | ✓ "Đã đề nghị hạn 21/09/26 · chờ Trần Ngọc Hà duyệt"; Rút: "Đã rút đề nghị đổi hạn · Hoàn tác" |
 | Duyệt hạn mới | Công việc › mở việc. Dành cho người giao việc | Duyệt · Từ chối | ô **Hạn** có ngày mới. | bấm **Hoàn tác**. Người giao cũng sửa thẳng được ở ô **Hạn**. | `congViec/KhoiGiaoViec.tsx` | ✓ "Đã duyệt hạn 21/09/26 · Hoàn tác" |
 | Xem việc đang theo dõi, đã giao | Công việc | Đang theo dõi · Đã giao · Phụ trách · Hạn | biết việc đang ở ai. Việc xong thì có tin ở chuông. |  | `congViec/TabTheoDoi.tsx` | ✓ lọc Đã giao ra 2 việc |
-| Xem yêu cầu đã gửi duyệt | Công việc | Yêu cầu của tôi · Bị từ chối · Mở › · Đang chờ | yêu cầu chuyển sang **Đã xử lý**. |  | `duyet/YeuCauCuaToi.tsx` | ✓ mở danh sách; chưa bấm gửi lại một yêu cầu bị từ chối |
+| Xem yêu cầu đã gửi duyệt | Công việc | Yêu cầu của tôi · Bị từ chối · Mở › · Đang chờ | yêu cầu mới ở **Đang chờ**, yêu cầu cũ xuống **Đã xử lý**. |  | `duyet/YeuCauCuaToi.tsx` | ✓ Head từ chối, GV gửi lại: yêu cầu cũ xuống Đã xử lý, mới ở Đang chờ |
 | Hoàn tác, mở lại việc | Ngay sau khi bấm, hoặc mở lại việc đã xong | Hoàn tác · Hoàn thành | dấu tròn về **Chưa hoàn thành**. Chữ đã ghi vẫn còn. |  | `congViec/KhoiGiaoViec.tsx` | ✓ Hoàn tác; bấm lại dấu tròn thì việc mở lại ngay |
 | Xoá việc đã giao | Công việc › mở việc. Dành cho người giao việc | ⋯ · Xoá việc | thấy **Đã xoá việc**. | bấm **Hoàn tác**, hoặc khôi phục trong 30 ngày. | `worklist/MgmtTasksPage.tsx` | ✓ "Đã xoá việc · Hoàn tác" |
 | Khôi phục thứ đã xoá | Công việc › Lưu trữ › | Đã xoá · Giữ đến · Khôi phục | thấy **Đã khôi phục**. |  | `students/LuuTruPage.tsx` `platform/DaXoaAdmin.tsx` | ✓ "Đã khôi phục" |
@@ -350,13 +350,6 @@ Kiểm bằng mã và màn ở `4cf93f54b` (web chạy từ 02:22 ngày 25/12/20
 ## Hạn mặc định
 
 Nguồn: `shared/domain/hanMacDinh.ts`, số đang chạy ở `server/src/migrate/prDot10Han.ts` (`SO_MOI`); quá hạn ở `shared/domain/quaHan.ts`. Hạn tính cả ngày việc xuất hiện.
-
-## Chưa bấm tới bước lưu cuối
-
-- Sửa vi phạm, Lịch thi thật (GV): đã mở đúng màn, chưa bấm lưu.
-- Thêm HV ở TVV: cùng hộp với GVCN, đã lưu thử ở GVCN.
-- Xét kỳ vọng HV lên Fast Track (Head): dữ liệu giả thiếu điểm MT0 nên chưa lưu được.
-- Gửi lại một yêu cầu bị từ chối (CÔNG VIỆC CHUNG).
 
 ## Web khác luật (manual viết theo web)
 
