@@ -1779,7 +1779,7 @@ api.post('/violations', requireAuth, wrap((req) => {
     skill: 'skill' in b ? (b.skill ?? null) : undefined, idempotencyKey: b.idempotencyKey ?? null, chiNhac: b.chiNhac === true, cycleId: toInt(b.cycleId) ?? null,
   });
 }));
-/** PR-LUI-a1: một vi phạm cho nhiều học viên (≤ 8 mỗi lô) HOẶC nhiều vi phạm cho một học viên. Mỗi em một giao dịch; lỗi từng em trả về `loi`. */
+/** PR-LUI-a1: một vi phạm cho nhiều học viên (≤ 8 mỗi lô) HOẶC nhiều vi phạm cho một học viên. Cả lần lưu một giao dịch (Đợt 28d); lỗi từng em trả về `loi`. */
 api.post('/violations/nhieu', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = yThucBody(req);

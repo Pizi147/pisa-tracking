@@ -162,11 +162,12 @@ function chuongViecMoi(ds: readonly any[]): void {
 
 /** N303: vi phạm thêm vào việc Trao đổi với PH ĐANG mở → người đang giữ (kể cả giao tay) một tin "Nội dung mới" ghi tên vi phạm. `tru`: người đã có tin khác của cùng lần lưu.
  *  Khoá chung tiền tố `bao-ph-moi:{việc}:` → việc bị bỏ thì tin ẩn, việc bị xoá thì tin đi theo. Đuôi khoá = id vi phạm (`boTinNoiDungThem` đọc). */
+const docViecTin = (viecId: number) => db().prepare('SELECT v.nhan, v.han, s.full_name AS ten FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.id = ?').get(viecId) as { nhan: string; han: string; ten: string };
 function tinNoiDungThem(viecId: number, them: readonly number[], khoa: number, tru: number | null): void {
   if (!them.length || laNangCap()) return;
   const nhan = docViec('bao_ph', viecId).phuTrach.filter((u) => u !== nguoiLam() && u !== tru);
   if (!nhan.length) return;
-  const r = db().prepare('SELECT v.nhan, v.han, s.full_name AS ten FROM viec_bao_ph v JOIN students s ON s.id = v.student_id WHERE v.id = ?').get(viecId) as { nhan: string; han: string; ten: string };
+  const r = docViecTin(viecId);
   for (const userId of nhan) notify({ nhom: 'viec', userId, kind: 'giao_viec', entityType: 'viec_bao_ph', entityId: viecId, dedupKey: `bao-ph-moi:${viecId}:them:${khoa}:${them.join('-')}`, han: r.han,
     title: `Nội dung mới · ${tenBaoPh(veGiBaoPh({ nhan: r.nhan, viPham: true }), r.ten)}`, body: viPhamXuLy(null, them).map((x) => x.ten).join(' · ').slice(0, 160) || null, duong: duongTinViec('bao_ph', viecId, true) });
 }
@@ -235,6 +236,12 @@ export function sinhViecBaoPh(m: { id: number; studentId: number; kind: string; 
   }
 }
 
+const docViecGoc = (lanId: number) => db().prepare('SELECT id, trang_thai, nguoi_luat FROM viec_bao_ph WHERE measure_id = ?').get(lanId) as { id: number; trang_thai: string; nguoi_luat: number | null } | undefined;
+/** Đợt 28d: câu đọc `boSungBaoPh` cần khi THÊM vi phạm vào lần có việc còn mở, khai cho `docTruocGhi`. */
+export const docBoSungBaoPh = (lanId: number, them: readonly number[]): (() => unknown)[] => {
+  const mo = (doc: (viecId: number) => unknown) => () => { const g = docViecGoc(lanId); if (g?.trang_thai === 'mo') doc(g.id); };
+  return [mo((id) => docViec('bao_ph', id)), mo(docViecTin), () => viPhamXuLy(null, them)];
+};
 /**
  * N159 (chủ SP 09/12 chọn A): TRONG tx của Sửa cả lần xử lý (`suaLanXuLy`). Chỉ khi việc Trao đổi với PH của lần ĐÃ XONG (TVV đã báo):
  *  · vi phạm THÊM → việc "Báo PH bổ sung" chỉ gồm vi phạm thêm (`bao_lai_cua` = lần xử lý, `vi_pham_them`); đã có việc bổ sung còn mở → gộp vào đó, hạn giữ.
@@ -244,7 +251,7 @@ export function sinhViecBaoPh(m: { id: number; studentId: number; kind: string; 
  */
 export function boSungBaoPh(m: { id: number; student_id: number; kind: string; custom_name: string | null }, them: readonly number[], bo: readonly number[], khoa: number, tru: number | null = null): void {
   if (!them.length && !bo.length) return;
-  const goc = db().prepare('SELECT id, trang_thai, nguoi_luat FROM viec_bao_ph WHERE measure_id = ?').get(m.id) as { id: number; trang_thai: string; nguoi_luat: number | null } | undefined;
+  const goc = docViecGoc(m.id);
   if (goc?.trang_thai === 'mo') { boTinNoiDungThem(goc.id, bo); tinNoiDungThem(goc.id, them, khoa, tru); }
   if (goc?.trang_thai !== 'xong') return;
   const bs = db().prepare(`SELECT id, vi_pham_them FROM viec_bao_ph WHERE bao_lai_cua = ? AND vi_pham_them IS NOT NULL AND trang_thai = 'mo' ORDER BY id DESC LIMIT 1`).get(m.id) as any;
