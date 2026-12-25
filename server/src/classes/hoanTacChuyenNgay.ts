@@ -114,11 +114,13 @@ export function dongDaoChuyenNgay(sidVao: number | readonly number[], lopIds: re
     { bang: 'viec_han_lan', dk: `(loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em})) OR ((loai LIKE 'chuyen_lop:%' OR loai LIKE 'hoc_tiep:%') AND (viec_id IN (SELECT id FROM sos_cases WHERE student_id ${em}) OR viec_id IN (SELECT id FROM case_interventions WHERE ${caseEm})))
       OR (loai = 'hoc_tiep:sca.han_chon' AND viec_id IN (SELECT id FROM sos_coordination_actions WHERE student_id ${em}))
       OR (loai = 'hoc_tiep:sos_cha.han_chon' AND viec_id IN (SELECT id FROM assessment_attempts WHERE student_id ${em}))
-      OR (loai = 'hoc_tiep:bao_ph.han_chon' AND viec_id IN (SELECT id FROM viec_bao_ph WHERE student_id ${em}))`, args: [...sids, ...sids, ...sids, ...sids, ...sids, ...sids], k: 'them' },   // rà lại #2896 (N219 A4): + `hoc_tiep:*` (Hoàn tác Học tiếp đổi lớp không để nhật ký mồ côi)   // PTA rà #2475: `cho_chuyen` chỉ theo Case của em (id PA có thể trùng id Case em khác)
+      OR (loai = 'hoc_tiep:bao_ph.han_chon' AND viec_id IN (SELECT id FROM viec_bao_ph WHERE student_id ${em}))`, args: [...sids, ...sids, ...sids, ...sids, ...sids, ...sids], k: 'ca' },   // Đợt 32e (N465): `ca` — chuyển tiếp / về lại lớp cũ xoá dòng giữ có sẵn, Hoàn tác trả lại · rà lại #2896 (N219 A4): + `hoc_tiep:*` (Hoàn tác Học tiếp đổi lớp không để nhật ký mồ côi)   // PTA rà #2475: `cho_chuyen` chỉ theo Case của em (id PA có thể trùng id Case em khác)
     { bang: 'journey_events', dk: `student_id ${em}`, args: sids, k: 'them' },
     /* Chuông của lần chuyển (vào lớp, giao Case, N279 ① việc Trao đổi với PH mới — đứng SAU `viec_bao_ph`: đảo gỡ tin trước việc) — Hoàn tác thì gỡ, không để GV lớp mới thấy em "đã chuyển vào". */
     { bang: 'notifications', dk: `(entity_type = 'student' AND entity_id ${em}) OR (entity_type = 'sos_case' AND entity_id IN (SELECT id FROM sos_cases WHERE student_id ${em}))
       OR (entity_type = 'viec_bao_ph' AND entity_id IN (SELECT id FROM viec_bao_ph WHERE student_id ${em}))`, args: [...sids, ...sids, ...sids], k: 'them' },
+    /* Đợt 32e (N465): chuông "Nhận Case" có sẵn mà lần chuyển gỡ (`goChuongNhanCu`) — Hoàn tác trả lại. */
+    { bang: 'notifications', dk: `entity_type = 'sos_case' AND dedup_key LIKE 'case_nhan:%' AND entity_id IN (SELECT id FROM sos_cases WHERE student_id ${em})`, args: sids, k: 'sua' },
     /* Chuông cấp lớp "Sắp nhận / Đã nhận n em" (`thongBaoSapNhan` — đếm lại, sửa tại chỗ theo khoá) — Hoàn tác trả về như trước, GVCN lớp mới không thấy em "đã nhận". */
     { bang: 'notifications', dk: `entity_type = 'class' AND entity_id IN (${q(lopTin.length)})`, args: lopTin, k: 'ca' },
   ];
@@ -153,7 +155,8 @@ function chuyenNgayGop<T>(p: Principal, sids: number | readonly number[], lopIds
     g.xoaThat('viec_theo_doi');
     g.xoaThat('mini_test');   // N335: Mini Test chưa ghi bị đóng trong lần chuyển → đảo chèn lại
     g.xoaThat('notifications');   // PR-75: tin "Sắp nhận" bị gỡ trong lần chuyển → đảo chèn lại (trước đây rowid vừa xoá được tin khác dùng lại nên không lộ)
-    for (const bang of ['yeu_cau_duyet', ...ds.filter((d) => d.k !== 'them').map((d) => d.bang)]) g.boKhongDoi(bang);
+    g.xoaThat('viec_han_lan');   // Đợt 32e: dòng giữ Case bị bỏ trong lần chuyển
+    for (const bang of new Set(['yeu_cau_duyet', ...ds.filter((d) => d.k !== 'them').map((d) => d.bang)])) g.boKhongDoi(bang);
     return { ...kq, dao: luuGhiDao(conn, { loai: LOAI, bang: doi.bang, id: doi.id, nguoi: p.userId, ghi: g }) };
   });
 }

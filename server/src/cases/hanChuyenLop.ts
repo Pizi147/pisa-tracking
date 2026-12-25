@@ -175,6 +175,15 @@ export const LOAI_GIU_SQL = `('cho_chuyen', 'cho_khep')`;
 /** N140 (PR-A2): + `cho_nhan` — GV cũ đã xong kỳ cuối, người nhận (`nguoi_moi`) chưa chọn Tiếp tục / Dừng hẳn; chủ vẫn GV cũ, `han_moi` = hạn chọn, `han_cu` = khoá chống trùng cũ. */
 export const LOAI_CHO_SQL = `('cho_chuyen', 'cho_khep', 'cho_nhan')`;
 export type LyDoKhep = 'moved_to_ft' | 'moved_to_normal';
+/** Đợt 32e (N465): Case `sos_cases` của câu ngoài đang chờ BÀN GIAO ở bước nào — `cho_chuyen` / `cho_nhan` (đã báo chuông Nhận Case) / null (không tính `cho_khep`). */
+export const CHO_BAN_GIAO_SQL = `(SELECT h_b.loai FROM viec_han_lan h_b WHERE h_b.loai IN ('cho_chuyen', 'cho_nhan') AND h_b.viec_id = sos_cases.id)`;
+/** Dòng `notifications` là chuông "Nhận Case" của người không còn là người nhận; `?` = JSON id Case. Khoảng khoá `case_nhan:{id}:` đi chỉ mục dedup. */
+export const CHUONG_NHAN_CU_SQL = `rowid IN (SELECT n.rowid FROM json_each(?) j JOIN notifications n ON n.dedup_key > 'case_nhan:' || j.value || ':' AND n.dedup_key < 'case_nhan:' || j.value || ';'
+      WHERE n.entity_type = 'sos_case' AND NOT EXISTS (SELECT 1 FROM viec_han_lan h WHERE h.loai = 'cho_nhan' AND h.viec_id = n.entity_id AND h.nguoi_moi = n.user_id))`;
+/** Đợt 32e (N465): HV chuyển tiếp lúc Case đang chờ bàn giao → gỡ chuông CHƯA ĐỌC của người nhận cũ (đã đọc thì giữ). Gọi sau `giuVaTha`. */
+export function goChuongNhanCu(caseIds: readonly number[]): void {
+  if (caseIds.length) db().prepare(`DELETE FROM notifications WHERE read_at IS NULL AND ${CHUONG_NHAN_CU_SQL}`).run(JSON.stringify(caseIds));
+}
 
 export function henChuyenCase(ds: readonly { caseId: number; nguoiCu: number; moc: string;
   /** Người nhận CHỌN TAY lúc chuyển lớp (`d.nguoiNhan`, PTA rà #2475) — ưu tiên khi bàn giao; không có → chọn theo lớp. */ nguoiMoi?: number | null;
