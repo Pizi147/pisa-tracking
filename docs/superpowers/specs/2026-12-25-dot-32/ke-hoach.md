@@ -106,3 +106,29 @@ Phép kiểm (K19): bỏ ô tích → có tin; có Bàn giao đủ ô → chỉ 
 
 Phép kiểm (K19, K22): A → B → A khi đang chờ chuyển, khi đang chờ nhận, khi B đã nhận; A → B → C; kỳ cuối xong trước và sau lúc về; Hoàn tác từng lần chuyển; khoá chống trùng còn đúng; chuyển cả lớp; chuông gỡ khi chưa đọc, giữ khi đã đọc; PA và hạn không đổi. Thử trên bản chép `mig.sqlite`.
 **Tốc độ + compute 32e:** đọc dòng giữ một câu cho cả lần chuyển, không theo Case. Cloud, Opus 5.6 · medium (phương án B Sonnet 5.6 · high). PTA rà rồi gộp.
+
+## 32f · HV sang lớp chưa có GV: Case ở lại GV cũ, lớp có GV thì tự bàn giao (N465, chủ SP chọn 25/12 chiều "Ở lại GV cũ")
+
+**Luật:** HV sang lớp chưa có GV thì Case ở GV cũ tới khi lớp mới có GV môn đó, rồi bàn giao như thường (N140: GV mới chọn Tiếp tục / Dừng hẳn). Lớp có GVCN mà chưa có GV môn: giữ luật đang chạy, GVCN nhận (`chonChuCase`), không đổi.
+
+**Đang sai ở ba chỗ (PTA đọc mã 25/12, main `c00c80859`):**
+- Case đang chờ bàn giao mà HV sang lớp chưa có GV: dòng giữ vẫn ghi người nhận là GV lớp vừa rời. `lenhChuyen.ts` 1103 bỏ giá trị rỗng, `luatLoTrinh.ts` vòng `d.nguoiNhan` không thấy Case đó, `cuoiKhoa.ts` `if (!u …) continue`, `henChuyenCase` lấy lại `c.nguoi_moi` cũ khi không có người mới.
+- GV cũ xong kỳ cuối lúc lớp chưa có GV: `banGiaoCaseCho` bỏ dòng giữ (`moi === null`), về sau lớp có GV cũng không ai được mời nhận.
+- HV sang lớp chưa có GV lần đầu: `doiChuTheoLopMoi` lọc bỏ Case vì lớp không có ai, không ghi dòng giữ, nên lớp có GV rồi Case vẫn nằm ở GV cũ mãi.
+
+**Việc:**
+1. Chuyển sang lớp chưa có GV thì Case có chủ được giữ ở GV cũ (`cho_chuyen`, `nguoi_moi` rỗng), cả khi chưa có dòng giữ và khi đang `cho_chuyen` / `cho_nhan`. Sửa ở chỗ chung mọi đường chuyển đi qua (chuyển từng HV, lệnh chuyển cả nhóm, lên lớp / học lại, xếp lớp cho HV quay lại), không vá từng đường. Người nhận chọn tay ở lần chuyển NÀY vẫn thắng (N69).
+2. `cho_nhan` quay về giữ: gỡ chuông "Nhận Case" chưa đọc của người nhận cũ (dùng `goChuongNhanCu`), đã đọc thì giữ.
+3. `banGiaoCaseCho`: HV có lớp mà lớp chưa có ai nhận được → GIỮ dòng, không bỏ. Bỏ dòng như nay khi: HV không còn lớp nào, người nhận = GV cũ, hoặc GV cũ mất vai mà không ai làm thay (`khongAiThay`, để Case hiện ở "chưa có người phụ trách").
+4. Lớp có GV (kể cả phân công hẹn ngày, tính từ ngày hiệu lực) thì lượt quét sẵn có (`lenhChuyen.ts` 947) tự mời GV mới nhận, chuông như thường. Kỳ cuối tính theo ngày HV rời lớp như N140, không đặt mốc mới.
+5. Gỡ hoặc Hoàn tác xếp GV lúc Case đang chờ người đó nhận mà lớp không còn ai → Case quay về giữ ở GV cũ, gỡ chuông chưa đọc. Có GV khác thì theo B3-01 như nay.
+6. Trong lúc chờ, GV cũ làm Case như thường: sửa được, việc Kết quả PA kỳ kế vẫn ở Công việc của GV cũ. Kiểm bằng phép kiểm; thiếu thì sửa.
+7. Head "Bàn giao ngay" khi lớp chưa có GV: giữ câu báo đang có, dòng giữ không mất.
+8. Bản xem trước chuyển lớp (`banGiao.ts` 267): lớp đích đã chọn mà chưa có GV thì hiện GV đang giữ Case, không hiện người nhận của lần chuyển trước.
+9. Kèm một dòng: `henChuyenCase` khi dòng giữ cũ có `han_cu` rỗng mà Case còn khoá chống trùng thì lấy khoá của Case (đang làm mất khoá).
+
+**Không làm:** không đổi giao diện, quyền, chữ; không migrate, không quét sửa dữ liệu cũ; không đổi luật "gỡ GV khỏi lớp thì Case ở người đang giữ". Thấy chỗ khác cùng gốc thì ghi vào mô tả PR, không tự sửa.
+
+**Phép kiểm (K19, K22; phép nào cũng chạy trên main trước để thấy đỏ):** lớp B chưa có GV: A → B lần đầu; A → C → B lúc đang chờ chuyển và lúc đang chờ nhận; A → B → A; A → B rồi B có GV (kỳ cuối xong trước và sau); B có GVCN mà thiếu GV môn; B có GV hẹn ngày; xếp GV rồi Hoàn tác, rồi xếp người khác; Hoàn tác từng lần chuyển; chuyển cả lớp; HV rời hết lớp; GV cũ mất vai có và không có Head; GV cũ cũng dạy B; Case không kỹ năng; "Bàn giao ngay"; khoá chống trùng; quét hai lần liền không sinh thêm chuông.
+
+**Tốc độ + compute 32f:** không thêm câu SQL ở lượt quét khi đọc (dòng giữ lâu hơn chỉ thêm dòng vào câu sẵn có); đường chuyển lớp đọc / ghi cả lô, không theo Case; ghi số câu trước / sau của lượt quét và lệnh chuyển, trần ở `tocDoDuong.ts`. Cloud, nhánh `claude/dot-32f-lop-chua-co-gv`, Opus 5.6 · medium (phương án B Sonnet 5.6 · high). PTA thử trên `mig.sqlite` rồi gộp.
