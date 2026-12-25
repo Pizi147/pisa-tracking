@@ -3,7 +3,7 @@
 Nhánh `claude/dot-34-nut-hoi`. Kế hoạch: `ke-hoach.md` cùng thư mục.
 
 ## Phần 1 · Nút "?" (xong)
-Sửa chữ mọi vai (`shared/huongDan/*.ts`) và bản Anh theo tên nút có trong mã web. Phép kiểm `HD-D34` (`prHd.tests.ts`): 13 tên nút cũ không còn ở vai nào, 14 tên nút mới có bản Anh đúng tên trên web; `HD-NHAN` nay soát cả Quản trị và BPXL.
+Sửa chữ mọi vai (`shared/huongDan/*.ts`) và bản Anh theo tên nút có trong mã web. Phép kiểm `HD-D34` (`prHd.tests.ts`): 11 tên nút cũ không còn ở vai nào, 14 tên nút mới có bản Anh đúng tên trên web; `HD-NHAN` nay soát cả Quản trị và BPXL.
 
 Dòng kế hoạch bỏ vì đã hết đúng hoặc sai một phần:
 - Ý thức HV "trong 30 ngày": `gv.ts` đã ghi 15 ngày từ trước.
@@ -50,10 +50,28 @@ Mỗi ý viết phép kiểm trước (`prDot34.tests.ts`, 13 phép); chạy tr�
 Kết thúc học (không phải Tạm dừng) đóng mọi Case, nên đường **Học lại** từ Lưu trữ không còn Case nào để bàn giao.
 
 **Chờ quyết:**
-- [XM-3] Người nhận Head **chọn tay** trước đó mất vai rồi được trả lại: máy mời người theo lớp, không nhớ lựa chọn tay. Hai người này thường là một. Khuyến nghị: giữ vậy.
 - [XM-4] Bỏ môn mà lớp còn GVCN: Case vẫn chờ người nhận cũ, đúng như khi Head gỡ GV (32f-10). Nếu muốn chuyển sang GVCN thì đổi cả hai đường cùng lúc. Khuyến nghị: giữ vậy.
 
 Không đổi dữ liệu cũ: Case đang kẹt từ trước ở người đã nghỉ không tự về. Head bấm **Tiếp tục** thay ở Case đó rồi đổi người phụ trách.
+
+## Sửa sau khi rà (theo `sua-sau-ra.md`)
+
+**A, B (lỗi).** A1 và B1–B5 có phép kiểm đỏ trên mã cũ, xanh trên mã mới (`prDot34.tests.ts`, 25 phép); 13 phép `d34` cũ vẫn đạt. B6–B8 đo trên bản demo.
+- A1: hoàn tác trong 15 phút trả đúng lời mời cũ, cả khi Head chọn tay và khi máy đã mời người khác; hộp hỏi lúc đổi vai đếm thêm Case này. [XM-3] hết.
+- B2 có giới hạn (chú thích `ponytail:` ở `owner.ts`): bảng không ghi ai chọn người nhận. Người từng dạy môn của Case, hoặc làm GVCN, ở lớp khác của HV thì coi là máy chọn. Head chọn tay đúng người như vậy thì khi HV đổi lớp, máy chọn lại GV đúng môn.
+- B3 ghi bằng một câu có sẵn điều kiện, không đọc trước: bản đầu đọc rồi mới ghi làm "Quay lại học" tốn 41 lượt mạng, quá trần 40 (`GB-16`). Giờ đúng 40.
+
+**C (chữ nút "?").** Làm hết C1–C21, hai thứ tiếng. Chỗ khác danh sách:
+- B8: bộ số cột trong danh sách đo thật thì ô Mốc Test của KET vẫn hai dòng và đầu cột bị cắt ở 1400, 1440. Dùng 18,1 · 12,3 · 9,95 · 9,95 · 29,8 · 9,95 · 9,95, bớt đệm phải: KET một dòng, 0 chỗ tràn ở 1280 / 1400 / 1440, cả hai thứ tiếng. Pre FOU, PET vẫn hai dòng.
+- B8, bản Anh: Progress / Final vẫn ghi "week" vì khoá `tuần {n}` dùng chung nhiều màn.
+- C18: danh sách bảo bỏ mục "Xuất báo cáo PH, việc của TVV" ở CX. Mã cho CX xuất mẫu này (`VAI_XUAT_BC`), nên hai chỗ khác nói CX không có (`cx.ts:58`, panel Xuất Excel ở `tvv.ts`) cũng sửa.
+- Sửa thêm vì gọi cùng nút với C12, C16, A3: `ql.ts:187` (Lưu vi phạm), `ql.ts:219` (bỏ "Báo cáo PH ›"), `tvv.ts:504, 505` (Lưu điểm · Không thi), tên thẻ "Xem Case của HV" bỏ "gọi PH".
+
+**Thấy thêm, không sửa (ngoài danh sách; hai ý đầu suy từ mã, chưa dựng lại):**
+- GV cũ A nghỉ lúc Case đang mời B, rồi A được khôi phục: đường trả Case về A xoá luôn dòng chờ, lời mời B mất (`traLaiViecNguoiNghi`, nhánh `g`).
+- Khôi phục Case từ Quản trị › Đã xoá (`platform/khoiPhucRac.ts`) không đi qua bước gỡ người nhận hết vai như B3.
+- Bản Anh còn "homeroom" ở nhiều câu ngoài C20; "Chốt lộ trình" là "Set pathway" trên nút nhưng hướng dẫn ghi "Confirm pathway" (`ov15d.ts:50`).
+- Thẻ `phan-cong` khai `tab: 'case-hoc-thuat'` (`ql.ts`) trong khi mục nằm ở Hồ sơ & lộ trình; chưa kiểm khai báo này có tác dụng gì.
 
 ## Để bấm thử cuối
 
@@ -66,3 +84,5 @@ Không đổi dữ liệu cũ: Case đang kẹt từ trước ở người đã 
 - Head: HV Tạm dừng khi Case đang bàn giao, Quay lại học ở lớp khác, Case mời GV lớp mới.
 - Admin: xoá tài khoản một GV đang có việc **Nhận Case**, Case hiện ở GV cũ hoặc mời GVCN.
 - Quản trị › Chương trình: bảng ở 1440 và 1280 không tràn chữ.
+- Quản trị: gỡ vai GV đang được mời nhận Case, đợi GVCN thấy lời mời, bấm Hoàn tác: lời mời về lại GV đó, chuông của GVCN mất.
+- Head, CX, Admin: nút "?" ở Tổng quan, tên ô và bảng đúng như trên màn, cả tiếng Anh.

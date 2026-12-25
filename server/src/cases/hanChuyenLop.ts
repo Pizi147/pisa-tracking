@@ -531,11 +531,13 @@ export function boNguoiNhan(ids: readonly number[], g?: GhiDao): void {
 /** Đợt 34: Case từ Thùng rác về cùng HV mà người nhận đã hết vai ở chi nhánh của HV (lớp đang học, không có thì hồ sơ) → về giữ ở GV cũ, mời lại theo lớp. */
 export function boNguoiNhanMatVai(caseIds: readonly number[]): void {
   if (!caseIds.length) return;
-  boNguoiNhan((db().prepare(`SELECT h.viec_id FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
-      JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
+  /* Điều kiện nằm trong câu ghi: đọc trước rồi mới ghi thì "Quay lại học" thêm một lượt mạng, quá trần GB-16. */
+  db().prepare(`UPDATE viec_han_lan SET loai = 'cho_chuyen', nguoi_moi = NULL, han_moi = ngay WHERE id IN (SELECT h.id FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id
+      LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
      WHERE h.loai IN ('cho_chuyen', 'cho_nhan') AND h.nguoi_moi IS NOT NULL AND h.viec_id IN (SELECT value FROM json_each(?))
-       AND NOT ${GIU_CON_LAM_SQL('h.nguoi_moi', `COALESCE((SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1), s.branch_id)`)}`)
-    .all(JSON.stringify(caseIds)) as { viec_id: number }[]).map((r) => r.viec_id));
+       AND NOT ${GIU_CON_LAM_SQL('h.nguoi_moi', `COALESCE((SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1), s.branch_id)`)})`)
+    .run(JSON.stringify(caseIds));
+  goChuongNhanCu(caseIds);
 }
 /** Đợt 32f (N465): gỡ GV / Hoàn tác xếp GV / bỏ môn (Đợt 34) mà lớp không còn ai nhận → Case đang chờ người đó về lại giữ ở GV cũ. */
 export const traVeGiu = (cap: readonly { classId: number; userId: number }[], g?: GhiDao): void => boNguoiNhan(caseMatNguoiNhan(cap), g);
