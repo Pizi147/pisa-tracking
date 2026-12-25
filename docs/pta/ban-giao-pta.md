@@ -1,8 +1,8 @@
-# Bàn giao PTA Plan · 25/12/2026, 20:30
+# Bàn giao PTA Plan · 25/12/2026, 21:45
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_7532d738-0c6a-4b1b-b7bb-25465d0bf0a9` (nén 73 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list --state all --limit 10` trước.
 
-Số kế tiếp: luật **N477** · mockup **v75** · **Đợt 35** (34 đã ghi, chưa giao) · sổ tay **C23, F23**.
+Số kế tiếp: luật **N480** · mockup **v75** · **Đợt 35** · sổ tay **C23, F23**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -16,7 +16,7 @@ Làm theo thứ tự:
 4. Nhắn phiên cũ "đã nhận" kèm các việc đang dở. Phiên cũ trả lời xong thì bỏ ghim (nếu còn ghim) và cất phiên cũ.
 5. Làm tiếp mục "Việc dở" trong ban-giao-pta.md, từ trên xuống.
 
-Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tôi đang đi vắng (N474): bạn tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt, tự cất phiên xong; việc khó để tôi duyệt sau. Mockup v74 và 22 câu gửi kèm tôi CHƯA duyệt, không code phần đó. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Phiên planning không tự cất, trừ khi bàn giao theo F21.
+Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tôi đang đi vắng (N474): bạn tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt, tự cất phiên xong; việc khó để tôi duyệt sau. Mockup v74 tôi đã duyệt kèm sửa và trả lời 22 câu (N477, N478); luật mới gom ở luat-moi.md (N479). Phần đổi bố cục chờ khung v75, chưa code. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Phiên planning không tự cất, trừ khi bàn giao theo F21.
 ```
 
 ## Việc dở, theo thứ tự
@@ -27,27 +27,22 @@ Phiên cloud chỉ báo về phiên đã mở nó (phiên cũ), nên phiên mớ
 2. **33e: XONG, vào main 25/12 18:18 (#3505, `d63bf6762`), không migrate.** Đo bản chép: 82 tài khoản, 1.218 thành 1.221 dòng việc, chỉ 2 GV thêm đúng 14 bài Final (5, 8, 1); dựng lại ca MT0 thì 10 GV Speaking thấy lại bài sau khi dời cả S và W. Phiên 33e chủ SP cất được.
 3. **33d, 33e-2: XONG.** 33d #3507 (`b8666f8ab`): tìm ra bài MT0 theo lớp đang học. 33e-2 #3509 (`9831c3041`): HV lên khoá lớp thường mới, bài khoá cũ bị dời vẫn là việc chấm. Không migrate.
 4. **33c, 33b, 33a: XONG, cả Đợt 33 đã vào main.** 33c #3508 (`62ef82187`) không migrate. 33b #3510 (`6e4bf52a7`) CÓ migrate (bản Hạn mặc định 6, một chỉ mục): so trên bản chép thật, 881 PA cũ 0 dòng khác, 6 PA đã xác nhận mà bắt đầu 28/12 sang kỳ 4 tuần, Công việc nhanh như cũ. 33a #3511 (`c2ff524a3`) CÓ migrate (gỡ vai Head tutor, quyền `tutor.*`): bản chép chỉ mất đúng phần đó, lần hai không đổi.
-5. **Đợt 34** (nút "?", lỗi nhỏ): `2026-12-25-dot-34/ke-hoach.md`. Chủ SP bảo mở 25/12 tối, đã giao cloud (`task_073b3cbd`). Canh nhánh `claude/dot-34-nut-hoi`, rà, check, gộp. App chỉ cho PTA mở phiên khi chủ SP bảo trực tiếp ở phiên PTA.
-6. **Khi chủ SP trả lời 22 câu:** ghi luật N477 trở đi, chốt P6–P17 cuối kế hoạch 33, rồi chia đợt.
+5. **Đợt 34** (nút "?", lỗi nhỏ): xong mã, PR #3515 (`claude/dot-34-nut-hoi`, `cba274194`), không migrate, phiên cloud báo check EXIT 0. PTA đang rà. Đạt thì gộp; có lỗi phải sửa thì mở phiên mới vì không nhắn được phiên cloud.
+6. **Sau v74:** chủ SP duyệt kèm 12 mục (N477) và trả lời 22 câu (N478). Bảng luật mới: `docs/superpowers/specs/2026-12-25-gop-y-buoi-hop/luat-moi.md` (N479). Câu còn chờ: `cau-hoi-2.md` cùng thư mục. Có trả lời thì vẽ khung v75 (skill `thiet-ke` đầu tiên, gửi tệp HTML bấm được), rồi chia đợt theo P6–P17 cuối `ke-hoach.md`. P10 và P16 không chờ khung.
 
 ## Phiên con
 
 | Phiên | Id | Đang ở đâu |
 |---|---|---|
 | 32b, 32e, 32f, 33a, 33b, 33c, 33d, 33e, 33e-2, Manual | cloud | xong hết, chủ SP cất được |
-| Đợt 34 | cloud `task_073b3cbd`, nhánh `claude/dot-34-nut-hoi` | đã giao 25/12 tối |
+| Đợt 34 | cloud `task_073b3cbd`, nhánh `claude/dot-34-nut-hoi` | xong mã, PR #3515, PTA đang rà |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | rảnh, chủ SP bảo giữ nguyên |
 
 PTA không cất được phiên cloud: gộp xong đợt nào thì báo chủ SP cất phiên đó. App bỏ qua model và effort PTA ghi khi mở phiên cloud, lấy theo phiên mở.
 
 ## Đang chờ chủ SP
 
-- **Mockup v74** (`thiet-ke/v74/`, dựng `node thiet-ke/v74/dung.mjs <tệp ra>`) và **22 câu**, PTA đã đưa khuyến nghị (trong ngoặc); chủ SP có thể trả lời "theo khuyến nghị, trừ câu…":
-  1 còn học kèm 1–1 không (chỉ chủ SP biết; phần SOS chờ câu này; còn thì giữ loại PA đổi tên "Học kèm 1–1", thôi thì 738 PA chạy nốt, GV tự chọn PA khác) · 2 bỏ trang riêng Hồ sơ MT, bấm "MT3" mở tại chỗ (có) · 3 hồ sơ vẫn bấm sửa một điểm (có) · 4 L R W chấm hết tuần trước thì tự mở tuần này (có) · 5 GV L R W hai chi nhánh chỉ thấy bài mình (có) · 6 chữ mẫu Kết quả PA, Mô tả Case (như mockup) · 7 PA đang chạy đổi sang một tháng (có) · 8 chuyển lớp thì GV cũ ghi bàn giao ngay (có) · 9 thiếu 0.5 để trống sẵn, không duyệt (có) · 10 GVCN bỏ kỹ năng máy tích thì Head duyệt chung một thẻ, bỏ hết thì đóng SOS (có) · 11 GVBM chờ GVCN khoảng 2 ngày (có) · 12 TVV gọi PH sau khi GVBM chọn PA (có) · 13 SOS hiện ở Đang theo dõi tới khi Case xong (có) · 14 một loại vi phạm, bỏ "Chỉ nhắc nhở" (có) · 15 "Không nâng" không lý do, không Head (có) · 16 lỗi nhẹ thôi tự thành việc gọi PH sau 3 ngày (có) · 17 đầu Hồ sơ HV Cách 1 hay 2 (Cách 1) · 18 khối việc tên "Công việc" (có) · 19 MT 4.1 không sinh SOS, không vào Báo cáo PH (đúng) · 20 việc tự tạo gắn HV tự điền người theo dõi, trừ việc TVV tạo cho mình (có) · 21 người theo dõi mới nhận tin "Có kết quả" (có) · 22 Danh sách học sinh ô tích, bảng lớp chỉ thông tin nền (để sau, vẽ riêng).
-- L1–L7 và mục 11 của Đợt 30 (`2026-12-25-hv-lop-moi/ke-hoach.md`).
-- Bài Speaking MT0 dời quá 30 ngày sau ngày lớp kết thúc: có còn là việc không (khuyến nghị: có), Đợt 34 phần 4.
-- Đợt 33b, ba cách phiên code đã chọn, PTA khuyên giữ: kỳ 3 tuần do Quản trị đặt cũng gộp kỳ cuối · PA của GV chỉ bị kéo mốc theo PA khác thì không gộp · HV nghỉ rồi quay lại khi mốc PA đã qua thì mở ghi ngay, hạn đủ một kỳ từ ngày quay lại.
-- Tám bài khoá lớp thường cũ (CP BE 70: 1, MB BE 115: 2, UB FOU 09: 5) xếp lần đầu sau ngày khoá mới bắt đầu nên không có trong Công việc: có cần chấm không.
+- **`docs/superpowers/specs/2026-12-25-gop-y-buoi-hop/cau-hoi-2.md`**: hai câu cần trả lời (① hạn Mô tả Case và chọn PA; ② đóng phần Đợt 30 chưa trả lời), kèm các ý "PTA hiểu thế này, sai thì nói" (mục B) và ba câu cũ nhỏ làm theo khuyến nghị (mục C; ý Admin xoá từng kỹ năng đụng quyền nên phải có lời đồng ý).
 - Hai Case nhầm sẵn từ trước 32e: 321, 1027. Head đổi tay.
 - Chủ SP tự làm: danh sách sửa tay sau MT FIX (`viec-sua-tay-25-12.xlsx`), địa chỉ và SĐT ở Quản trị › Chi nhánh.
 
