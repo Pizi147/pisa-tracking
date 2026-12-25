@@ -7,6 +7,7 @@
 import type { YThucTestKit } from './yThuc.tests.ts';
 import { tieuChiThu } from '../seed/tieuChiThu.ts';
 import { duXacNhan } from './luotThu.ts';
+import { voiXacNhan } from '../platform/nguCanhRequest.ts';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrOv12cTests(t: YThucTestKit) {
@@ -165,7 +166,7 @@ export async function runPrOv12cTests(t: YThucTestKit) {
       const daXacNhan = ca !== 'xoa';
       dung(luot);
       diem(luot, 'listening', 5); diem(luot, 'reading', 7); diem(luot, 'writing1', 7); diem(luot, 'writing2', 7);
-      attempts.setSkillSkip(QL, luot, 'speaking', true, 'Không mock lại');   // N134: chốt nhờ bỏ S (dời tuần không còn là chốt), L dưới kỳ vọng
+      voiXacNhan(() => attempts.setSkillSkip(QL, luot, 'speaking', true, 'Không mock lại'));   // N134: chốt nhờ bỏ S (dời tuần không còn là chốt), L dưới kỳ vọng
       const c = caseCua(luot)[0];
       assert(c && c.status !== 'done', 'phải có Case L sau chốt');
       const pa = one(`SELECT * FROM case_interventions WHERE case_id = ? AND preset = 1`, c.id);

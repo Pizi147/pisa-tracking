@@ -45,7 +45,7 @@ export const tuanDaQua = (tuanBatDau: string | null | undefined, homNay: string)
 /** `nhapDiem` = quyền sửa ô THẬT của người xem (đã gồm R11 — Quản lý hiệu chỉnh sau hoàn tất vẫn đúng). */
 export type QuyenTT = {
   nhapDiem: boolean; quanLy: boolean; gvcn: boolean; laFt: boolean; dotHoanTat: boolean;
-  /** OV-10a: `attempt.skip_skill` (Huỷ kỹ năng / Đưa lại) và `deadline.override` (Dời hạn chấm) — Admin có `plan.week` mà không có hai khoá này. Bỏ trống = theo `quanLy`. */
+  /** OV-10a: xoá / khôi phục một kỹ năng (`duocBoKyNang`: Head, Admin — Đợt 35d) và `deadline.override` (Dời hạn chấm, Admin không có). Bỏ trống = theo `quanLy`. */
   huy?: boolean; han?: boolean;
   /** LUAT-34 (T20b): ô có điểm đã huỷ còn cất (`ket_qua_huy` loại `huy_diem`) → "Khôi phục điểm" cho người sửa được ô. */
   diemHuy?: boolean;
@@ -121,7 +121,7 @@ const viSaoChiLich = () => t('Việc của GV, Head');
 
 /** Vì sao mục mờ (≤ 6 từ). `moi` = đợt chưa tạo. */
 function viSaoMo(muc: MucHop, tt: TrangThaiTT, moi: boolean): string {
-  if (moi) return muc === 'bao-vang' || muc === 'doi-han' || muc === 'huy-diem' || muc === 'nhat-ky' ? t('Đợt chưa tạo') : t('Chỉ Head');
+  if (moi) return muc === 'bao-vang' || muc === 'doi-han' || muc === 'huy-diem' || muc === 'nhat-ky' ? t('Đợt chưa tạo') : muc === 'bo-ky-nang' ? t('Chỉ Head, Admin') : t('Chỉ Head');
   if (muc === 'huy-diem' && tt !== 'co-diem') return t('Chưa có điểm');
   switch (tt) {
     case 'co-diem': return t('Đã có điểm');
@@ -131,7 +131,7 @@ function viSaoMo(muc: MucHop, tt: TrangThaiTT, moi: boolean): string {
     case 'cho-duyet': return t('Chờ duyệt');
     case 'lich-su': return t('Chỉ nhập bù');   // SV-NX-CASE (N8): không ghi chữ "cũ"
     /* OV-11e (TE-12): Dời / Dời hạn chấm mờ ở đây là thiếu quyền (Admin không dời hạn — OV-10a), không phải "không thi". */
-    default: return muc === 'doi-tuan' || muc === 'doi-han' || muc === 'bo-ky-nang' ? t('Chỉ Head') : t('Không có trong đợt này');
+    default: return muc === 'bo-ky-nang' ? t('Chỉ Head, Admin') : muc === 'doi-tuan' || muc === 'doi-han' ? t('Chỉ Head') : t('Không có trong đợt này');
   }
 }
 

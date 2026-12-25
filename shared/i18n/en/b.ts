@@ -1418,7 +1418,7 @@ const EN_B_MAY = {
   'Không tìm thấy tuần': 'Week not found',
   'Không kỹ năng nào còn đổi được tuần: các kỹ năng bắt buộc đã huỷ hoặc vốn đã ở tuần này.': 'No skill can change week: required skills are cancelled or already in this week.',
   'MT{attempt_no}: đổi tuần {length} kỹ năng sang {code}': (b) => `MT${b.attempt_no}: moved ${so(b.length, 'skill', 'skills')} to ${b.code}`,
-  'Chỉ Head mới đổi được phạm vi kỹ năng của một đợt.': 'Only Heads can change a round’s skill scope.',
+  'Chỉ Head, Admin mới đổi được phạm vi kỹ năng của một đợt.': 'Only Heads and Admins can change a round’s skill scope.',
   'Đợt này đã hoàn tất (hết Chủ nhật {ngay}). Chỉ Head xoá được điểm — nhờ Head huỷ lượt.': 'This round is completed (end of Sunday {ngay}). Only Heads can clear scores — ask a Head to cancel the test.',
   'Chỉ Head mới đưa lại kỹ năng vào đợt.': 'Only Heads can add a skill back to the round.',
   'MT{attempt_no} đã huỷ — mở lại lượt trước.': 'MT{attempt_no} is cancelled — reopen the test first.',

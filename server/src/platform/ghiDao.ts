@@ -208,7 +208,8 @@ const giongNhau = (a: Dong | undefined, b: Dong) => !!a && JSON.stringify(Object
 const rowidTao = (muc: readonly Muc[]) => new Set(muc.filter((m) => m.k === 'tao').flatMap((m) => m.truoc.map((d) => `${m.bang}:${d.__r}`)));
 
 /** PR-84: bảng không nơi nào trỏ vào `id`, dòng khác hay thêm → id của dòng đã xoá bị dùng lại KHÔNG phải xung đột: đảo chèn lại với id mới. */
-const ID_TU_DO = new Set(['viec_theo_doi', 'notifications', 'viec_binh_luan_cam_xuc', 'viec_han_lan', 'viec_han_gio']);   // N360, Đợt 37c: bảng không cột id, rowid do SQLite cấp lại
+const ID_TU_DO = new Set(['viec_theo_doi', 'notifications', 'viec_binh_luan_cam_xuc', 'viec_han_lan', 'viec_han_gio',   // N360, Đợt 37c: bảng không cột id, rowid do SQLite cấp lại
+  'attempt_skill_skips']);   // Đợt 35d: bảng bỏ môn cũ, đọc theo (lượt, môn); id vừa trống có thể đã cấp cho HV khác
 /** Dòng đã xoá chèn lại được không: id còn trống hoặc id tự do. `viec_han_lan`: id do dòng mới của CHÍNH việc đó dùng thì vẫn là xung đột (Đợt 32e). */
 const chenLaiDuoc = (m: Muc, i: number, nay: Dong | undefined) => !nay || (ID_TU_DO.has(m.bang) && !(m.bang === 'viec_han_lan' && nay.viec_id === m.truoc[i].viec_id));
 

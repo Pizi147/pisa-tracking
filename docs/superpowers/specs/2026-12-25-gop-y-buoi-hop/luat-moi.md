@@ -21,7 +21,7 @@ Tra ở đây: lời nào của chủ SP thay luật cũ nào. Đọc trước k
 | Bài test quá 30 ngày kể từ tuần thi mà chưa có điểm (mọi kỹ năng, cả Speaking, MT0, lớp thường): tự ra khỏi danh sách việc, tìm lại được ở chỗ lưu trữ. Mọi chỗ hiện điểm ghi "GV chưa chấm" trong đúng khung một ô điểm, bấm vào chấm hoặc sửa được. Ô chưa có điểm khác giữ như cũ (ô nhập để trống, bảng chỉ đọc "–") | L4 mục 9 | N476 (quá 30 ngày vẫn là việc) · N410 (ô trống, chỉ cho bài quá 30 ngày) | |
 | Lượt còn thiếu điểm, kể cả quá 30 ngày: không chốt, không SOS, không Case. Admin và GVCN thấy chỗ thiếu của lớp mình để hỏi (khối "Chưa chấm đủ" thêm GVCN, chỉ lớp chủ nhiệm). Chấm bù bài cũ khi HV đã thi MT sau: chỉ ghi điểm, không mở SOS | N484 | lời 3a (thêm GVCN); còn lại giữ N81, N134, OV-13a | |
 | Ô chấm điểm: nút Vắng (và "Vắng → huỷ bài") đứng cạnh nút Lưu, màu vàng. Huỷ điểm màu đỏ ở ⋯ trên đầu hộp như nay. ⋯ giữ đủ lựa chọn | L4 | N410 (nút nổi dưới ô) | |
-| Admin xoá được từng kỹ năng của một lượt MT, không chỉ cả lượt | L4 câu 3 | Đợt 34 XM-2 (đổi quyền) | |
+| Admin xoá được từng kỹ năng của một lượt MT, không chỉ cả lượt | L4 câu 3 | Đợt 34 XM-2 (đổi quyền) | #3526 |
 | Danh sách Học Viên lọc bằng ô tích; bảng lớp chỉ thông tin cơ bản | câu 22 | U03 phần cột (chờ chủ SP xem khung) | |
 
 ## 2. SOS, Case, chuyển lớp, duyệt
@@ -47,7 +47,7 @@ Tra ở đây: lời nào của chủ SP thay luật cũ nào. Đọc trước k
 | Mô tả Case: "Phần cần cải thiện", "Nguyên nhân", "Ví dụ" | 4c | mẫu cũ | |
 | Kết quả từng kỳ: "Tiến bộ", "Vấn đề tồn đọng" · các dòng Bài / dạng bài + kết quả, thêm được nhiều dòng · Quyết định bắt buộc chọn, KHÔNG chọn sẵn: Giữ nguyên (thêm ô Hướng cải thiện, không bắt buộc) hoặc Điều chỉnh (lựa chọn thêm + lý do) | 4a | OV-12e (Giữ nguyên chọn sẵn) | |
 | Kết quả cuối: cùng khung, chọn sẵn "Kết thúc Case". Lối kia là "Tiếp tục theo dõi": sửa Mô tả, chọn PA mới, vẫn Case đó. Không còn ô "Lưu xong thì hoàn thành Case" | 4b | N56 ⑤ · GD-20d · mục 9.3 ("Kéo dài theo dõi" đã bỏ) · T63, K3-12 (lần cuối không có quyết định) · `cases.ts:965` cho lần cuối | |
-| PA đang chạy cũng ghi một tháng một lần. Lần đang nợ vẫn phải ghi, hạn cũ giữ; kỳ SAU đó mới tính 4 tuần | câu 7 | N469 phần "PA đang chạy giữ" | |
+| PA đang chạy cũng ghi một tháng một lần. Lần đang nợ vẫn phải ghi, hạn cũ giữ; kỳ SAU đó mới tính 4 tuần | câu 7 | N469 phần "PA đang chạy giữ" | #3529 |
 
 ## 4. Vi phạm
 
@@ -113,7 +113,7 @@ Chủ SP giữ ở L4: N367, N390, N401 ⑦ (hộp Giao việc chờ 5 giây) ·
 
 Chủ SP bỏ hẳn ở L4, đừng đề xuất lại: ô lọc "Lâu chưa trao đổi" và mọi kiểu nhắc gọi PH ("có việc thì mới gọi, không thì thôi") · gợi ý thi sớm · nút Nhắc · việc 7 ngày trước ngày thi · việc TVV nhắc nhở sau 3 ngày.
 
-Chủ SP chọn thêm ở L4: phân công GV ở chỗ còn trống thì chọn là lưu, có Hoàn tác; đổi người đang dạy vẫn hỏi ngày và ô tích bàn giao · Chốt cuối khoá chỉ chốt HV được tích (`CuoiKhoaLop.tsx`, chú thích "Nâng cấp (c)").
+Chủ SP chọn thêm ở L4: phân công GV ở chỗ còn trống thì chọn là lưu, có Hoàn tác; đổi người đang dạy vẫn hỏi ngày và ô tích bàn giao (#3532) · Chốt cuối khoá chỉ chốt HV được tích (`CuoiKhoaLop.tsx`, chú thích "Nâng cấp (c)") (#3526).
 
 ## 10. PTA tự quyết khi vẽ và khi làm
 

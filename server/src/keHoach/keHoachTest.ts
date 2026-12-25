@@ -17,7 +17,7 @@ import { can, classScopeSql, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, scopeFor, 
 import { boKhoaCuoiTuan, choSuaLichTest, coHopKyNang, requireSuaLichTest, vuotKhoaCuoiTuan } from '../platform/moSuaLichTest.ts';
 import { demoToday } from '../demoConfig.ts';
 import { entrySkillsOf, expectationFor, oNhapHoc } from '../fasttrack/scoring.ts';
-import { createAttempt, docChoSoSauLich, docChoTaoLuot, loadBundle, oXongCua, refreshOutcome, resultOf, saveScore, scoresOf, setSkillSkip } from '../fasttrack/attempts.ts';
+import { createAttempt, docChoSoSauLich, docChoTaoLuot, loadAttempt, loadBundle, oXongCua, refreshOutcome, resultOf, saveScore, scoresOf, setSkillSkip } from '../fasttrack/attempts.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
 import { currentCycle, nextAttemptNo } from '../fasttrack/cycles.ts';
 import {
@@ -785,11 +785,11 @@ function luotSau(a: any, n: number, rows: readonly any[], tuanChinh: ReadonlyMap
 }
 
 /**
- * Kéo lượt sau khi lưu / xem trước: `n` = 0 hoặc không phải Mock → không kéo (0 câu thêm). MỘT câu: lịch MT mọi lộ trình của HV (bộ lọc tuần bận N130) —
+ * Kéo lượt sau khi lưu / xem trước: `n` = 0 (trừ `xem`: xem trước vẫn kê lượt sẽ dời, Đợt 36b) hoặc không phải Mock → không kéo (0 câu thêm). MỘT câu: lịch MT mọi lộ trình của HV (bộ lọc tuần bận N130) —
  * gọi trước `kiemDotNoi` (biết lượt kéo để nó bỏ khỏi phép so) rồi lại sau (N130 với tuần mới của lượt đang dời) trên cùng dòng đã đọc.
  */
-function chuanBiKeo(a: any, n: number) {
-  if (!n || a.kind !== 'mock') return null;
+function chuanBiKeo(a: any, n: number, xem = false) {
+  if ((!n && !xem) || a.kind !== 'mock') return null;
   const rows = db().prepare(
     `SELECT a.id, a.cycle_id, a.kind, a.attempt_no, ask.id AS kid, ask.skill, ask.sit_status AS sit, ask.absence_move_count AS amc, pr.code AS ma,
             substr(pr.week_start, 1, 10) AS w, ${CO_DIEM_SQL('a')} AS co_diem
@@ -859,19 +859,23 @@ const laQuanTriGoc = (p: Principal) => (p.vaiGoc ?? p.roleKeys).includes('system
  *  ("Vẫn xếp vào tuần này") → lúc lưu `giuThuTuMt` không hỏi lại lần hai. Không `force` → vẫn hộp 409 như trước. */
 const dongYThuTuQt = (p: Principal, force?: boolean) => { if (force && laQuanTriGoc(p)) dongYThem(HOI_THU_TU_MT); };
 
+/** `luotSau` (Đợt 36b, chỉ Mock): các lượt SẼ dời nếu tích "Dời các lượt sau", `tu` = thứ Hai từng tuần đang xếp. `sau`: chỉ khi tích (`doiSau`). */
 export function kiemDot(p: Principal, i: { attemptId: number; kyNang: YeuCauKyNang[]; doiSau?: number }) {
   const a = docDot(i.attemptId);
   requireSuaLichTest(p, { classId: a.class_id, studentId: a.student_id }, PLAN_MSG);
   for (const k of i.kyNang) chonKyNang(k.skill);
   const quanTri = quanTriCua(p, a);
-  const keo = chuanBiKeo(a, soTuanKeo(i.doiSau));
+  const n = soTuanKeo(i.doiSau);
+  const keo = chuanBiKeo(a, n, true);
   const thuTu = a.kind === 'mock' ? { ds: docMtTuanXong(a.cycle_id, a.id), quanTri: laQuanTriGoc(p) } : undefined;   // N239: báo trước vi phạm thứ tự
   if (!keo) return kiemDotNoi(a, i.kyNang, new Set(), { choHuyLich: true, quanTri, thuTu });
   /* Lượt kéo cần biết trước để bỏ khỏi phép so — đọc với lịch chính chưa đổi, rồi kiểm N130 lại với tuần mới của lượt đang dời (cùng dòng đã đọc, 0 câu thêm). */
   const truoc = keo(new Map(), { homNay: demoToday(), quanTri });
-  const kq = kiemDotNoi(a, i.kyNang, new Set(), { choHuyLich: true, quanTri, boQua: truoc.sau.map((l) => l.id), thuTu });
+  const luotSau = truoc.sau.map((l) => ({ no: l.no, tu: [...new Set(l.dong.map((d) => d.tu))].sort() }));
+  const kq = kiemDotNoi(a, i.kyNang, new Set(), { choHuyLich: true, quanTri, ...(n ? { boQua: truoc.sau.map((l) => l.id) } : {}), thuTu });
+  if (!n) return { ...kq, luotSau };
   const { sau, chan } = keo(tuanMoiCua(kq.bai), { homNay: demoToday(), quanTri });
-  return { ...kq, sau: { nhan: sau.map((l) => `MT${l.no}`), chan } };
+  return { ...kq, luotSau, sau: { nhan: sau.map((l) => `MT${l.no}`), chan } };
 }
 
 /** Đợt 28a: các câu đọc của `luuDot` đứng trước giao dịch — gửi gộp (`docTruocGhi`, db.ts). */
@@ -944,16 +948,24 @@ export function luuDot(p: Principal, i: {
   /* S5 L43: MỘT chuông Head + BPXL cho cả đợt (mọi kỹ năng, cả lượt kéo theo) — tuần của kỹ năng dời đầu tiên. */
   docKhiMo([...docChoDatTuan(p, a, [...doi.map((b) => ({ skill: b.skill, periodId: datTuan.find((k) => k.skill === b.skill)!.periodId, tuan: String(b.den).slice(0, 10) })),
     ...i.kyNang.filter((k) => k.bo !== undefined && !k.periodId).map((k) => ({ skill: k.skill, periodId: 0, tuan: homNay }))], homNay),
+  ...(i.kyNang.some((k) => k.bo) ? [() => resultOf(loadAttempt(i.attemptId))] : []),   // Đợt 35d: `setSkillSkip` hỏi lượt đã chốt chưa
   ...docChoSoSauLich(a, i.kyNang.map((k) => k.skill), homNay)]);
   const baoDot = () => { if (!i.khiTao && !i.khongBaoMt && doi.length) baoDoiLichMt(p, a, String(doi[0].den).slice(0, 10), homNay); };
   const xong = <T>(kq: T): T => { docTruocGhi(docChoSoSauLich(a, i.kyNang.map((k) => k.skill), homNay)); return kq; };   // các bảng nguồn vừa đổi: đọc lại một lượt cho phần chạy trước COMMIT
   return tx(() => {
-    for (const k of i.kyNang) {            // bo=true: đang bắt buộc → bỏ; bo=false: đang bỏ → đưa lại
-      const r = rows.find((x) => x.skill === k.skill);
-      if (k.bo !== undefined && r && !!r.required === k.bo) setSkillSkip(p, i.attemptId, k.skill, k.bo, i.lyDoBo ?? undefined);
-    }
+    /* Đợt 35d: đưa lại, đặt tuần, rồi mới xoá (kỹ năng có điểm trước, trống sau) — xét chốt lượt trên kết quả CUỐI của lần lưu, không hỏi / mở Case ở bước giữa. */
+    const diem = i.kyNang.some((k) => k.bo) ? scoresOf(i.attemptId) : [];
+    const thuTuBo = (k: { skill: string }) => (entrySkillsOf(k.skill as any).some((e) => diem.some((x) => x.skill === e && (x.band != null || x.raw_score != null))) ? 0 : 1);
+    const doiBo = (bo: boolean) => {            // bo=true: đang bắt buộc → bỏ; bo=false: đang bỏ → đưa lại
+      for (const k of i.kyNang.filter((x) => x.bo === bo).sort((x, y) => thuTuBo(x) - thuTuBo(y))) {
+        const r = rows.find((x) => x.skill === k.skill);
+        if (r && !!r.required === bo) setSkillSkip(p, i.attemptId, k.skill, bo, i.lyDoBo ?? undefined);
+      }
+    };
+    doiBo(false);
     if (lo) {
       ghiDoiTheoLo(p, lo(), demoToday());
+      doiBo(true);
       baoDot();
       return xong({ ok: true as const, doi: doi.map((b) => b.skill), keoTheo: sau.map((l) => `MT${l.no}`) });
     }
@@ -968,6 +980,7 @@ export function luuDot(p: Principal, i: {
       }
       setSkillWeek(p, i.attemptId, b.skill, periodId, { reason: i.reason ?? null, force: true, khiTao: i.khiTao, khongBaoGvcn: i.khongBaoGvcn, khongBaoMt: true });
     }
+    doiBo(true);
     baoDot();
     return xong({ ok: true as const, doi: doi.map((b) => b.skill) });
   });

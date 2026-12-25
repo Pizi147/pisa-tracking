@@ -10670,6 +10670,12 @@ await runPrDot33bTests({ check, assert, conn, P, classId } as any);
 /* Đợt 37a (N489): Quay lại học sang lớp khác có Hoàn tác. */
 const { runPrDot37aTests } = bocTep('prDot37a', await import('./prDot37a.tests.ts'));
 await runPrDot37aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 36b (N487 ③): phân công ô trống chọn là lưu, Hoàn tác đổi lớp sau khi mở lại. */
+const { runPrDot36bTests } = bocTep('prDot36b', await import('./prDot36b.tests.ts'));
+await runPrDot36bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 35d: Admin xoá / khôi phục từng kỹ năng của lượt MT, đúng chi nhánh. */
+const { runPrDot35AdminTests } = bocTep('prDot35Admin', await import('./prDot35Admin.tests.ts'));
+await runPrDot35AdminTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 35a: PA đang chạy sang kỳ 4 tuần sau lần đang nợ. */
 const { runPrDot35PaTests } = bocTep('prDot35Pa', await import('./prDot35Pa.tests.ts'));
 await runPrDot35PaTests({ check, assert, conn, P, classId, TODAY } as any);

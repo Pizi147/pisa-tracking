@@ -6,14 +6,14 @@
  */
 import { db, docKhiMo, docTruocGhi, ghiGop, tx } from '../db.ts';
 import {
-  ENTRY_SKILLS, PERMISSIONS, addDaysIso, apDoi, doiTheoO, laCapBanGiao, maTuan, moRongPhanCong, nguoiVietBanGiao, tenMonNgan, xemDen,
+  ENTRY_SKILLS, PERMISSIONS, addDaysIso, apDoi, doiTheoO, kiemPhanCong, laCapBanGiao, maTuan, moRongPhanCong, nguoiVietBanGiao, oPhanCong, tenMonNgan, xemDen,
   type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu, soTenViet, TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf, periodById } from '../platform/week.ts';
 import { bangLop, can, loadPrincipal, phanCongGvDuoc, require_, type Principal } from '../permissions.ts';
 import { notify, notifyLo, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { DUNG_GOM, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
-import { GhiDao, daoLai, luuGhiDao, timGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
+import { GhiDao, daoDuocLuot, daoLai, luuGhiDao, timGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { HttpError, badRequest, canXacNhan, conflict, forbidden, loi, notFound, nowIso } from '../util.ts';
 import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
@@ -24,6 +24,7 @@ import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
 import { EM_GV_CU_DA_DAY_SQL, doiMocViecTheoDoi, docBanGiaoLo, hoanTacViecDuoc, dongBoViecBanGiao, huyViecTheoDoi, viecBanGiaoGv } from './banGiaoGv.ts';
+import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { boChonNhanTin, capCanXet, cvxlCacLop, dongBoNhanTinDoi, sinhNhanTinDoiGv, traHanNhanTin, viecDoiGvMo } from './lienPhongBan.ts';
 
@@ -262,6 +263,7 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
       dongBoTinDoiGv(loHetViec(cotCu, nt.dong), p.userId, { g });   // đổi về đúng GV cũ: việc bàn giao bị huỷ → gỡ tin "Việc mới" của lần lưu trước
       dongBoTinThoi(ids, p.userId, [...sau.cho.values()].flat().map((c) => c.hieu_luc as string));
       g.boKhongDoi('sos_cases');
+      g.boKhongDoi('teacher_assignments');   // Đợt 36b: chụp mọi dòng của lớp — dòng không đổi mà giữ thì ô lưu sau chặn Hoàn tác ô này
       g.boKhongDoi('viec_nhan_tin');
       luuGhiDao(conn, { loai: 'phan_cong.luu', bang: 'doi_phan_cong', id: lo, nguoi: p.userId, ghi: g });
     }
@@ -688,6 +690,7 @@ export function doiMocCho(p: Principal, ids: unknown, hieuLuc: HieuLucVao | unde
                      WHERE ${dk}`).run(ngay, nowIso(), xemDen(ngay), ...rid);
       thuTinNhanLop([...new Set(rows.map((r) => r.class_id as number))], g);
       g.boKhongDoi('sos_cases');
+      g.boKhongDoi('teacher_assignments');
     } else {
       conn.prepare(`UPDATE doi_phan_cong SET hieu_luc = ?, loi = NULL, thu_ngay = NULL WHERE ${dk}`).run(ngay, ...rid);
     }
@@ -719,6 +722,33 @@ export function huyCho(p: Principal, ids: unknown): { dao: number } {
   });
 }
 
+/** Tin BPXL đã đổi người / hạn sau thao tác không chặn Hoàn tác (`traHanNhanTin` lo riêng). */
+const boNhanTin = (g: BanGhiDao): BanGhiDao => ({ ...g, du_lieu: JSON.stringify((JSON.parse(g.du_lieu) as { bang: string }[]).filter((m) => m.bang !== 'viec_nhan_tin')) });
+/** Đợt 36b: Hoàn tác `g` vướng CHỈ vì lần lưu sau ở cùng lớp (đảo các lần đó trước thì được). Gọi khi đã vướng — không thêm câu đọc lúc bình thường. */
+function vuongLuuSau(conn: any, g: BanGhiDao, lop: readonly number[]): boolean {
+  const sau = conn.prepare(`SELECT * FROM ghi_dao WHERE bang = 'doi_phan_cong' AND loai = 'phan_cong.luu' AND id > ? AND dao_luc IS NULL
+      AND doi_tuong_id IN (SELECT lo FROM doi_phan_cong WHERE class_id IN (${inHang(lop.length)}))`).all(g.id, ...lop) as BanGhiDao[];
+  return sau.length > 0 && daoDuocLuot([...sau, g].map(boNhanTin));
+}
+
+/**
+ * Đợt 36b: phân công sau khi đảo phải còn đúng ba luật lúc lưu (`kiemPhanCong`) — sai thì ném 409, cả giao dịch quay lại. Chỉ khi lớp có lần đổi SAU thao tác
+ * này: không có thì Hoàn tác về đúng như trước khi lưu, lớp vốn sai luật từ trước vẫn phải trả về được.
+ */
+function kiemSauDao(conn: any, g: BanGhiDao, dong: readonly any[], lops: readonly number[]): void {
+  const active = conn.prepare(`SELECT c.id, c.code, c.programme_code, ta.user_id, ta.skill, ta.is_core FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
+     WHERE ta.status = 'active' AND ta.class_id IN (${inHang(lops.length)})`).all(...lops) as any[];
+  const progs = allProgrammes();
+  for (const id of lops) {
+    const cua = active.filter((r) => r.id === id), slots = cua.map(slotCua), prog = progs.get(cua[0]?.programme_code), ct = prog?.code ?? null, mon = prog?.skills ?? [...ENTRY_SKILLS];
+    const sai = kiemPhanCong(ct, [...mon, ...slots.flatMap((s) => (s.skill ? [s.skill] : []))], slots)[0];   // môn cũ đang có dòng vẫn hợp lệ (như lúc lưu)
+    if (!sai || !conn.prepare(`SELECT 1 FROM doi_phan_cong WHERE class_id = ? AND trang_thai = 'da_ap' AND ap_luc >= ? AND id NOT IN (${inHang(dong.length)}) LIMIT 1`)
+      .get(id, g.luc, ...dong.map((d) => d.id))) continue;
+    const o = oPhanCong(ct, mon).find((x) => x.khoa === sai.khoa)?.nhan ?? tenMonNgan(ct, sai.khoa);
+    throw loi(409, 'Không hoàn tác được — {lop} · {o}: {lyDo}. Hoàn tác ô lưu sau trước.', { lop: cua[0].code, o, lyDo: { chu: sai.lyDo } });
+  }
+}
+
 /**
  * HOÀN TÁC một lần lưu (`lo`) / Đổi mốc / Huỷ lịch đổi (`dao`): `daoLai` — mọi dòng còn y như sau thao tác, không thì 409 (không đảo nửa chừng).
  * Quyền như lưu trên MỌI lớp, mọi ô của bản ghi (theo dòng `doi_phan_cong` trong bản ghi).
@@ -747,7 +777,17 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
     }
     conn.pragma('defer_foreign_keys = ON');   // A → B → C: cột bàn giao trỏ lần đổi này được trả về sau khi xoá lần đổi; khoá ngoại kiểm lúc chốt
     traHanNhanTin(muc, g.luc);
-    daoLai(conn, { ...g, du_lieu: JSON.stringify(muc.filter((m) => m.bang !== 'viec_nhan_tin')) }, p.userId);   // việc BPXL đã đổi người / hạn sau đó không chặn Hoàn tác
+    const lops = [...new Set(dong.map((d) => d.class_id as number))];
+    try {
+      daoLai(conn, boNhanTin(g), p.userId);
+    } catch (e) {
+      if (e instanceof HttpError && e.status === 409 && !g.dao_luc && vuongLuuSau(conn, g, lops)) throw conflict('Không hoàn tác được: lớp này có ô lưu sau. Hoàn tác ô lưu sau trước.');
+      throw e;
+    }
+    if (muc.some((m) => m.bang === 'teacher_assignments')) {
+      kiemSauDao(conn, g, dong, lops);
+      for (const l of lops) ghiSoTheoLop(l);   // sổ nghĩa vụ ghi lại theo phân công vừa trả về (một lô trước COMMIT)
+    }
     /* 32f: chỉ ô mà lần đảo này để trống (ô được trả về GV cũ thì lớp vẫn có người, khỏi đọc). */
     const pcMuc = muc.filter((m) => m.bang === 'teacher_assignments'), oCua = (r: any) => `${r.class_id}|${r.skill}|${r.is_core}`;
     const oTraVe = new Set(pcMuc.filter((m) => m.k === 'sua').flatMap((m) => m.truoc).map(oCua));
@@ -759,9 +799,9 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
     dongBoTinDoiGv([...new Set([...dong.map((d) => d.lo as number | null), ...loCua(nt.dong)].filter((x): x is number => x != null))], p.userId);
     dongBoTinThoi(dong.map((d) => d.class_id), p.userId, muc.filter((m) => m.bang === 'doi_phan_cong').flatMap((m) => [...m.truoc, ...m.sau]).flatMap((d) => (d.hieu_luc ? [d.hieu_luc as string] : [])));
     /* GV-1 (rà PTA E): người theo dõi `gvcn` không nằm trong bản ghi đảo (không chặn Hoàn tác) — tính lại theo GVCN sau khi đảo. */
-    theoGvcnCacLop([...new Set(dong.map((d) => d.class_id as number))]);   // một lượt cho cả lô (2 câu)
+    theoGvcnCacLop(lops);   // một lượt cho cả lô (2 câu)
     writeAudit({ actorUserId: p.userId, action: 'class.assign.hoan_tac', entityType: 'class', entityId: dong[0].class_id,
-      after: { loai: g.loai, ghiDao: g.id, lop: [...new Set(dong.map((d) => d.class_id))] } });
+      after: { loai: g.loai, ghiDao: g.id, lop: lops } });
   });
 }
 

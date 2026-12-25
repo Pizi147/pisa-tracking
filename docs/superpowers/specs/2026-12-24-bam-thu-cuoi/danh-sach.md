@@ -41,6 +41,20 @@ Bấm một lượt khi N434 và Bố cục B đã vào main (hoặc chủ SP b�
 | GVCN, trang tiếng Anh | Form ghi, hàng nút xử lý, tên PA; hai người cùng mở một HV, người sau Lưu: câu lỗi tiếng Anh, chữ còn nguyên | 35b#6 · 37b |
 | GVCN, GV, trang tiếng Anh | Không xử lý, Thu hồi, Hoàn tác quá giờ; trả lời yêu cầu TVV trả lại; Tình hình học tập | 37b |
 | GV, trang tiếng Anh | Lưới điểm Test → ô → Reschedule sang tuần cách lượt khác đúng một tuần, rồi "Move into this week anyway" | 37d |
+| GV | PA cũ đang nợ: ghi kết quả, hạn mới là thứ Năm sau 4 tuần, giống nhau ở Công việc, panel Case, hồ sơ HV; Hoàn tác thì về hạn cũ; Xếp bù rồi ghi, lần sau vẫn cách 4 tuần | 35a |
+| Head | PA cũ sau lần ghi đầu: form Ghi kết quả ghi "Tiến triển (4 tuần)" | 35a |
+| Head, GV | Xoá tài khoản GV đang được mời nhận Case, Hoàn tác trong 15 phút: GV thấy lại Nhận Case, đúng hạn cũ | 38 |
+| GV | Báo cáo PH mở từ Hồ sơ lớp, đợt quá hạn: hạn đỏ, viết đủ thì xám; xoá chữ HV cuối rồi Lưu: "Còn 1 HV" | 38 |
+| GV | Case ở Công việc, Hoàn thành Case: chân còn một "Đóng" | 38 |
+| Admin | Kế hoạch Test, MT đã có điểm: Xoá L, Lưu, có câu hỏi; Đóng thì chưa đổi gì; đồng ý rồi Hoàn tác: điểm và Case về | 35d#1 |
+| Admin | MT còn một kỹ năng trống: xoá nó, Lưu, "Lượt đủ điểm…", đồng ý thì lượt chốt, Case SOS mở; Hoàn tác ngay; làm lại, bình luận vào Case rồi Hoàn tác: Case đó còn | 35d#2 |
+| Admin | Bỏ R và đưa lại S trong một lần lưu; khôi phục một kỹ năng, Lưu, Hoàn tác: về "đã xoá"; Admin chi nhánh khác không có nút | 35d#3, #4 |
+| BPXL | Xoá kỹ năng trống được, kỹ năng có điểm thì không | 35d#5 |
+| Head | Cuối khoá: 5 HV đủ hướng, tích 2, "Chốt 2 HV", 3 HV kia còn "Chưa chốt", chữ đang sửa còn nguyên; Hoàn tác đúng 2 HV; làm lại ở panel Công việc | 35d#6 đến #8 |
+| Head | Phân công GV: chọn liền ba ô trống, tải lại còn; Hoàn tác ô trước rồi ô sau; bật "Thiếu GV", chọn ô thiếu cuối vẫn bấm được Hoàn tác; panel lớp FOU chọn ô gộp L · R · G+V rồi P | 36b#1, #2, #4 |
+| Head | Đổi người đang dạy: vẫn Nháp, hộp hỏi ngày; hai người cùng sửa một lớp; mất mạng lúc lưu một ô rồi Thử lại | 36b#3, #7, #8 |
+| TVV, Head | Học tiếp kèm đổi lớp, mở lại từ hồ sơ lớp › ⋯ › Kết quả thi thật, từ hồ sơ HV › Tổng kết và từ Công việc: Hoàn tác; quá 15 phút thì hết nút. **Nút ở chân panel Sau thi chưa chụp được ảnh** | 36b#5, #9 |
+| BPXL | Dời MT1 không tích, MT2, MT3 đứng yên; dời tới tuần đã có MT2 thì chặn, tích ô thì lưu được, Hoàn tác trả đủ | 36b#6 |
 
 ## Mảng 3 · Lớp, chuyển lớp, đổi GV, hồ sơ HV
 
@@ -93,5 +107,5 @@ Bấm một lượt khi N434 và Bố cục B đã vào main (hoặc chủ SP b�
 - bố cục: `2026-12-24-chinh-bo-cuc/ban-giao-bo-cuc-a.md`, `ban-giao-bo-cuc-b.md`
 - N426: `2026-12-24-sos-so-truoc/ban-giao-sos-so-truoc.md` · hạng mục: `2026-12-24-hang-muc/ban-giao-hang-muc.md` · hạn BPXL: `2026-12-24-han-bpxl/ban-giao-han-bpxl.md`
 - N434: `2026-12-24-chon-buoc-sos/ban-giao-chon-buoc-sos.md`
-- 35b: `2026-12-25-dot-35/ban-giao-35b.md` · 37b, 37d: `2026-12-26-dot-37/ban-giao-37{b,d}.md`
+- 35b: `2026-12-25-dot-35/ban-giao-35b.md` · 35a, 35d: `ban-giao-35{a,d}.md` cùng thư mục · 36b: `2026-12-25-dot-36/ban-giao-36b.md` · 37b, 37d: `2026-12-26-dot-37/ban-giao-37{b,d}.md` · 38: `2026-12-26-dot-38/ban-giao.md`
 - 16c, 20, 20c: `2026-12-23-khong-lam-chung/`, `2026-12-23-giam-compute/` · 22b, 22c: `2026-12-24-loi-co-san/` · 24a: `2026-12-24-loi-gom-dem/` · n394: `2026-12-24-gio-han/`
