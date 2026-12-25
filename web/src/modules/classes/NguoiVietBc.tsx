@@ -5,7 +5,7 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { useTimNguoi } from '../congViec/KhoiGiaoViec.tsx';
 import { ngay, type NguoiViet } from '@shared/domain/index.ts';
-import { t } from '@shared/i18n/index.ts';
+import { dich, t } from '@shared/i18n/index.ts';
 
 /** Máy chủ `server/src/classes/nguoiVietBc.ts` `chonNguoiViet`. */
 type DsChon = { dangDay: (NguoiViet & { cot: string[] })[]; tungDay: (NguoiViet & { den: string })[]; macDinh: NguoiViet[]; nguoiCu: number | null; branchId: number | null };
@@ -45,7 +45,7 @@ export function ONguoiViet({ lopId, dot, phan, hv = null, nguoi, ten, lon = fals
       )}
       {loi && <span role="alert" className={`${lon ? '' : 'block '}text-xs font-medium text-bad`}>⚠ {loi}</span>}
       {mo && (
-        <HopNeo neo={nut} nhan={t('Đổi người viết')} rong={300} lop="bc-hop p-1.5" onNgoai={() => setMo(false)}>
+        <HopNeo neo={nut} nhan={t('Đổi người viết')} rong={300} lop="bc-hop p-1.5" ngayDuoi onNgoai={() => setMo(false)}>
           <HopChon duong={`${duong}/nguoi`} dot={dot} phan={phan} hv={hv} nguoi={nguoi} onDong={() => setMo(false)}
             onXong={(luot) => { setMo(false); setLoi(null); if (luot !== null) setVua(luot); lamMoi(); }} />
         </HopNeo>
@@ -67,6 +67,13 @@ function HopChon({ duong, dot, phan, hv, nguoi, onDong, onXong }: {
   /* Danh sách về → con trỏ vào người đang viết (không có thì dòng đầu). */
   const coDs = !!data;
   useEffect(() => { if (coDs) (than.current?.querySelector<HTMLElement>('[aria-current]') ?? than.current?.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true }); }, [coDs]);
+  /* Màn thấp hộp phải cuộn: bấm "Người khác…" → ô tìm lên đầu phần thấy, danh sách tên nằm ngay dưới. */
+  const oKhac = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!khac) return undefined;
+    const h = setTimeout(() => oKhac.current?.scrollIntoView({ block: 'start' }), 60);   // sau khi `HopNeo` đo lại và kẹp cao
+    return () => clearTimeout(h);
+  }, [khac]);
   const luu = async (userId: number | null) => {
     if (dang || !data) return;
     if (userId !== null && userId === mot?.id) { onDong(); return; }
@@ -92,11 +99,11 @@ function HopChon({ duong, dot, phan, hv, nguoi, onDong, onXong }: {
       {error ? <p role="alert" className="m-0 px-2.5 py-2 text-[13px] text-bad">⚠ {error.message} <button type="button" className="link border-0 bg-transparent p-0" onClick={reload}>{t('Thử lại')}</button></p>
         : !data ? <p className="m-0 px-2.5 py-2 text-[13px] text-dim">{t('Đang tải…')}</p> : <>
           {la && dong(mot)}
-          {nhom(t('Đang dạy lớp'), data.dangDay.map((g) => dong(g, g.cot.join(' '))))}
+          {nhom(t('Đang dạy lớp'), data.dangDay.map((g) => dong(g, g.cot.map((c) => dich(c)).join(' '))))}
           {nhom(t('Từng dạy lớp'), data.tungDay.map((g) => dong(g, t('đến {ngay}', { ngay: ngay(g.den) }))))}
           <div aria-hidden className="mx-1 my-1.5 h-px bg-[color:var(--line)]" />
           {khac ? (
-            <div className="px-1 pb-1">
+            <div ref={oKhac} className="px-1 pb-1">
               <ChonNguoi value={null} onChange={(v) => { if (v?.kieu === 'tai_khoan') void luu(v.id); }} nhom="nhan_vien" tim={tim} tinh tuMo choToi={false} choNgoai={false}
                 placeholder={t('Gõ tên người')} ariaLabel={t('Người viết mới')} tieuDe={t('Đổi người viết')} />
             </div>

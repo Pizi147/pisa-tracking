@@ -10,6 +10,7 @@ import { db, docTruocGhi, theoLo } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
 import { boCaseTamVaoThungRac, docChoXoaCase } from '../cases/cases.ts';
+import { boNguoiNhanMatVai } from '../cases/hanChuyenLop.ts';
 import { docChoKhoiPhuc, docMucRac, khoiPhucMuc, theTrongRac } from '../platform/thungRac.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
 import { notifyLo } from '../platform/audit.ts';
@@ -113,6 +114,7 @@ export function khoiPhucCaseRac(actorUserId: number | null, ids: readonly number
     try { const m = docMucRac(id); ve.push(khoiPhucMuc(actorUserId as number, m, 'sos_cases', (_, anh) => moiHanThe(theTrongRac(m, anh)))); } catch { /* savepoint đã cuộn phần của mục này */ }
     db().prepare('DELETE FROM notifications WHERE dedup_key = ? AND read_at IS NULL').run(KHOA_CASE_RAC(id));
   }
+  boNguoiNhanMatVai(ve);
   return ve;
 }
 
