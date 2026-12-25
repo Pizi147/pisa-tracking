@@ -17,7 +17,7 @@ type Doi = (g: Goi) => Promise<[Tra, Tra]>;
 export type KhungGhiGop = Awaited<ReturnType<typeof moKhungGhiGop>>;
 
 /** Bỏ dấu giờ và mã ngẫu nhiên: hai lần gọi có thể nằm hai bên mốc đổi giây / phút. */
-const gon = (s: string) => s.replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?Z?/g, 'T').replace(/\b\d\d\/\d\d\/\d\d \d\d:\d\d\b/g, 'T').replace(/\blúc \d\d:\d\d\b/g, 'lúc T')
+const gon = (s: string) => s.replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?Z?/g, 'T').replace(/\b\d\d\/\d\d\/\d\d \d\d:\d\d\b/g, 'T').replace(/\blúc \d\d:\d\d\b/g, 'lúc T').replace(/(:sua:\d+):\d{6,}\b/g, '$1:K')   /* khoá chuông theo nửa giờ: chạy vắt qua mốc :00 / :30 thì lệch một số */
   .replace(/[0-9a-f]{32,}/g, 'H').replace(/mã [0-9a-f]{8}|"ma":"[0-9a-f]{8}"/g, 'M');
 const BANG_GHI = /^\s*((?:INSERT(?: OR \w+)? INTO|REPLACE INTO|UPDATE|DELETE FROM) \w+)/i;
 
