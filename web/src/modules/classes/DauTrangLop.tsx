@@ -62,7 +62,7 @@ export type HoSoLop = {
   dai: DaiLop | null;
   status?: string; finishedAt?: string | null;
   viewer: {
-    canPlanWeek: boolean; canSuaLoTrinh?: boolean; canAddStudents: boolean; canAssign: boolean; canAssignSubject?: boolean; canEditProgress: boolean;
+    canPlanWeek: boolean; canSuaLoTrinh?: boolean; canAddStudents: boolean; canAssign: boolean; /** N461: gán BPXL — Admin đổi được GV mà không gán BPXL. */ canGanXepLich?: boolean; canAssignSubject?: boolean; canEditProgress: boolean;
     /** RA-2511 Q3 (N52): đổi chương trình / lịch MT mặc định — CX không. */ canDoiChuongTrinh?: boolean;
     /** SUA-LICH-LOP: sửa khai giảng / tuần Progress / Final (GVCN lớp, Admin chi nhánh, QL) — máy chủ `duocSuaLichLop`. */
     canEditSchedule?: boolean;
@@ -289,7 +289,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
       <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
         <DongGiaoVien gon={nhomGon} du={nhomDu}
           onDoi={onDoiGv && (data.viewer.canAssign || data.viewer.canAssignSubject) ? onDoiGv : undefined} doiGvcn={!!data.viewer.canAssign} />
-        <XepLichDau classId={data.id} code={data.code} hien={data.status !== 'finished' && (!!session?.roles?.includes('scheduler') || !!data.viewer.canAssign)} />
+        <XepLichDau classId={data.id} code={data.code} hien={data.status !== 'finished' && (!!session?.roles?.includes('scheduler') || !!data.viewer.canGanXepLich)} />
       </div>
       <DongChoDoi cho={data.phanCongCho ?? []} ct={data.programme?.code ?? null} homNay={homNay} />
 
