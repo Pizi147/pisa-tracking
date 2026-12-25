@@ -460,6 +460,20 @@ Chạy lại lệnh xem trước phải báo `HV cần sửa: 0` (hoặc chỉ c
 
 - Hai tệp nguồn, bảng Excel và `duyet.json` có thông tin HV: chỉ để ở máy, không gửi, không đưa lên web.
 
+**Trả bài nhập nhầm về lớp cũ** — gắn lại lớp HV học lúc thi cho các bài bị ghi sang lớp mới (N432). Điểm vẫn hiện ở hồ sơ HV và ở lớp mới. Chỉ cần chạy một lần.
+Chạy trên **bản chép ở máy** lúc deploy (sau `npm run migrate`, trước `npm run khoi-phuc`), không bao giờ chạy thẳng vào database trên mạng. Cửa sổ PowerShell MỚI, không có biến Turso. Xem trước, chưa ghi gì:
+
+```powershell
+$env:PISA_DB='D:\Github\pisa-mig\mig.sqlite'
+npm run tra-bai-ve-lop-cu
+```
+
+Đúng các bài cần trả thì ghi (`-- --hoan-tac` thay `-- --lam` để trả lại như trước):
+
+```powershell
+npm run tra-bai-ve-lop-cu -- --lam
+```
+
 ---
 
 ## 7a. Tập dượt khởi tạo — làm TRƯỚC mục 7, trên một database TẠM

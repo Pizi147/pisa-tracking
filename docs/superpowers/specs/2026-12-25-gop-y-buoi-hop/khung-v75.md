@@ -50,7 +50,7 @@ Hôm nay = thứ Hai 14/09/26 (W3 SEP). Tên đều là tên giả có sẵn tro
 
 ### 3 · Test và ô chấm điểm
 - GV L R W mở tuần trước, chấm hết thì mở tuần này. Dạy hai chi nhánh có ô đổi chi nhánh ghi số còn từng nơi. Lưới giữ đủ kỹ năng khác, chỉ đọc.
-- **Khối "Chưa chấm đủ"** (Head, GĐCN, Admin; đầu Test và Tổng quan): Tên · Lớp · Còn · Chưa chấm · Chấm thiếu · Hạn sớm nhất. 6 dòng rồi "Còn n GV". Bấm dòng mở từng bài ngay dưới, "Mở ›" sang đúng lớp. Cuối có "Speaking chung · chưa ai nhận", "Chưa có GV". Hết thì "Đã chấm đủ". Không nút Nhắc.
+- **Khối "Chưa chấm đủ"** (Head, GĐCN, Admin; đầu Test và Tổng quan. N484: thêm GVCN, chỉ lớp mình chủ nhiệm, ở đầu Test và một dòng ở Hồ sơ Lớp): Tên · Lớp · Còn · Chưa chấm · Chấm thiếu · Hạn sớm nhất. 6 dòng rồi "Còn n GV". Bấm dòng mở từng bài ngay dưới, "Mở ›" sang đúng lớp. Cuối có "Speaking chung · chưa ai nhận", "Chưa có GV". Hết thì "Đã chấm đủ". Không nút Nhắc.
 - Dải "Của bạn · Quá hạn" của GV Speaking chỉ đếm phần mình.
 - **Hộp chấm Fast Track:** chân hộp Vắng (vàng) cạnh Lưu · đóng, Lưu · bài tiếp ›. ⋯ đầu hộp giữ đủ, Huỷ điểm màu đỏ; Admin thêm xoá từng kỹ năng khỏi lượt, có hỏi lại.
 - **Lưới lớp thường:** không có nút Lưu, nên thêm dải chân lưới cho ô đang chọn: tên HV · môn · Lưu · Vắng → huỷ bài (vàng) · ⋯. Vẫn gõ thẳng, rời ô tự lưu. Hết nút nổi đè ô khác.
@@ -137,4 +137,4 @@ Tên nền hay dùng: Danh sách `a-ds-*`, `b-ds-thuong*` · Tổng quan `a-tq-*
 
 ## 9. Chưa kiểm mã, xem khi viết kế hoạch
 
-- Chốt lượt MT khi còn ô "GV chưa chấm" có được không; chấm bù sau 30 ngày có mở SOS không.
+- Đã trả lời ở N484: còn ô "GV chưa chấm" thì lượt không chốt, không SOS; chấm bù khi HV đã thi MT sau thì chỉ ghi điểm.
