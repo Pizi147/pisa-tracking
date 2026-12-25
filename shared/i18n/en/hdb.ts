@@ -116,8 +116,8 @@ export const EN_HDB = {
   'Đã thi (từ hôm sau ngày thi) → <b>Cập nhật kết quả thi thật</b>; có kết quả → <b>Chọn bước tiếp</b>. Cùng hạn: ngày thi + <b>7 ngày</b>, <b>Gia hạn</b> được.': 'After the exam day → <b>Update real exam result</b>; with a result → <b>Choose next step</b>. Same deadline: exam date + <b>7 days</b>, can be <b>Extended</b>.',
   'TVV của HV hoặc quản lý (Head, GĐCN, Quản trị, CX, Lead TVV) chọn; GVCN chỉ xem ("Chờ chọn bước tiếp").': "The student's consultant or a manager (Head, branch director, Admin, CX, Lead consultant) chooses; core teachers only view (\"Next step not chosen\").",
   'Ý thức: Head nhận gì': 'Conduct: what the Head gets',
-  'Cần Head duyệt: WL3, Meeting CX/GĐCN, Đình chỉ học tạm thời, Khác.': 'Needs Head approval: WL3, CX/Branch director meeting, Temporary suspension, Other.',
-  'Để biết: GVCN xử lý WL1, RP 2.1 + M, WL2; HV chưa có bậc không có Không nâng.': 'For information: homeroom teacher handles WL1, RP 2.1 + M, WL2; a student with no level has no Keep level.',
+  'Cần Head duyệt: Không nâng, Vượt bậc, cách ngoài thang (WL3, Meeting CX/GĐCN, Đình chỉ học tạm thời, Khác).': 'Needs Head approval: Keep level, Skip ahead, off the ladder (WL3, CX/Branch director meeting, Temporary suspension, Other).',
+  'Để biết: nâng 1 bậc thì GVCN lưu là có hiệu lực (WL1, RP 2.1 + M, WL2); HV chưa có bậc không có Không nâng.': 'For information: moving up 1 level takes effect once the core teacher saves (WL1, RP 2.1 + M, WL2); a student with no level has no Keep level.',
   'Hộp thẻ cần Head quyết: Đề xuất PA, đề xuất sửa, chuyển lớp, dời lịch Test lần 2, Ý thức cần duyệt.': 'Box of cards for the Head to decide: PA proposals, edit proposals, transfers, 2nd test moves, Conduct needing approval.',
   'GV hỏi Head về PA đang chạy (nút Xin hỗ trợ Head); Head trả lời, PA không đổi.': 'A teacher asks the Head about a running PA (Ask Head button); the Head replies, the PA does not change.',
   'GV muốn PA khác PA quy chế; Head duyệt thì PA mới chạy từ ngày duyệt.': 'A teacher wants a PA other than the regulation one; once approved the new PA runs from the approval date.',
@@ -278,6 +278,6 @@ export const EN_HDB = {
   'Case, Ý thức, Phối hợp: chỉ xem.': 'Case, Conduct, SOS coordination: view only.',
   'Bấm <b>Test</b>, rồi bấm dòng lớp để mở lưới điểm.': 'Click <b>Tests</b>, then a class row to open the score grid.',
   'Lộ trình mới bắt đầu ngay: tuần này là tuần 1; lớp khác thì GV lớp cũ làm phiếu bàn giao.': 'New route starting now: this week is week 1; another class means the old class teachers write the handover.',
-  'Tạm dừng: đóng lộ trình, mọi hạn dừng; sau này <b>Quay lại học</b> mở Lộ trình mới.': 'Paused: the route closes, all deadlines stop; later <b>Resume</b> opens a New route.',
+  'Kết thúc: đóng lộ trình, mọi hạn dừng; sau này <b>Quay lại học</b> được.': 'Finish: the route closes, all deadlines stop; they can <b>Resume</b> later.',
   'Học tiếp: cùng lộ trình học tiếp, giữ lớp, Target, Case; đổi Target / lớp được. Lần thi sau ghi như thường, KQ lần này vào lịch sử.': 'Continue studying: the same route goes on, keeping class, Target, Cases; Target / class can change. The next exam is recorded as usual, this result goes to history.',
 };
