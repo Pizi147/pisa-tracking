@@ -11,9 +11,9 @@ Nhánh `claude/dot-37b-tieng-anh-vi-pham`. Kế hoạch: `ke-hoach.md` cùng th�
   Hộp Ghi vi phạm không chụp: câu lỗi của hộp đó ở `violations.ts`, ngoài năm tệp của phần này.
 
 ## Check
-`npm run check` sau khi gộp `origin/main` (`f5849524a`): EXIT 0, mọi bước đạt, dòng cuối `CHECK ĐẠT` (547 s).
-Bước `sqld` bỏ qua vì máy cloud không có `sqld` (các ca Hrana chưa chạy). Log bộ phép kiểm bị cụt dòng tổng (37d Việc 9),
-nên chạy lại riêng `prDot37b,prEn` trên bản đã gộp: 395 phép đều đạt.
+`npm run check` sau khi gộp `origin/main` (`ed98e388a`, có 37c và cách chạy check mới): EXIT 0, `CHECK ĐẠT` (458 s), `TẤT CẢ 9498 KIỂM TRA ĐỀU ĐẠT`, 655 tệp trên 655, commit `8d1b53fda`, có `EN-LOI-YT`.
+Bước `sqld` bỏ qua vì máy cloud không có `sqld` (các ca Hrana chưa chạy).
+Xung đột `run.ts` với 37c: giữ cả hai khối.
 
 ## [XM] cho PTA
 1. Kế hoạch ghi 123 câu, phép kiểm đếm 114 (cùng cách quét, `{biến}` → 7). Chưa rõ chênh ở đâu.
