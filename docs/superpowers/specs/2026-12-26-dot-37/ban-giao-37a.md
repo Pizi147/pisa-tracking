@@ -42,4 +42,4 @@ Tệp cục bộ, N224-31: 223 → 369 câu, nên trần `TRAN_QUAY_LAI.ngay` 22
 - Đã bấm một lần trên dữ liệu mẫu (Head, 1440, tối): HV Tạm dừng 5 Case, MB FT 101 → MB FT 102 → Hoàn tác, về đúng Tạm dừng 07/09/26, 5 Case lại vào Thùng rác.
 
 ## Check
-`npm run check` sau khi gộp `origin/main` (có 37c): `TẤT CẢ 9533 KIỂM TRA ĐỀU ĐẠT` · `CHECK ĐẠT` · EXIT 0, mọi bước `kiem-*` xong. Bước sqld bỏ qua vì máy này không có `sqld`: các ca Hrana thật chưa chạy. Lượt check đầu đỏ một phép (`EN-LOI-GV`: câu "Đã quá 15 phút…" thiếu bản Anh), đã sửa rồi chạy lại cả lượt.
+`npm run check` sau khi gộp `origin/main` (có 35b, 37b, 37c, 37d): `TẤT CẢ 9543 KIỂM TRA ĐỀU ĐẠT` · `CHECK ĐẠT` · EXIT 0, mọi bước `kiem-*` xong. Bước sqld bỏ qua vì máy này không có `sqld`: các ca Hrana thật chưa chạy. Lượt check đầu đỏ một phép (`EN-LOI-GV`: câu "Đã quá 15 phút…" thiếu bản Anh), đã sửa rồi chạy lại cả lượt.
