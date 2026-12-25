@@ -2,6 +2,7 @@
  * Kiểm tra nghiệp vụ cho vòng overhaul nền tảng.
  * Chạy trên database riêng (data/test.sqlite) để không đụng dữ liệu bạn đang thử.
  */
+import './fetchNhanh.ts';
 import { donChoDuyet } from './donChoDuyet.ts';
 import path from 'node:path';
 import { tieuChiThu } from '../seed/tieuChiThu.ts';
@@ -10,6 +11,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { boLichTuTao, chotSan, duXacNhan } from './luotThu.ts';
 import { emailThu } from '../seed/emailThu.ts';
+import { GIU_CHUOI, xaLog } from './chayNhom.ts';
 
 /*
  * Dọn rác thư mục tạm của các lần `npm run check` trước (tiền tố `z2-`, xem server/src/tests/banChinh.tests.ts):
@@ -42,19 +44,6 @@ const ROOT = path.resolve(__dirname, '../../..');
  * `PISA_DOC_LAP=a,b` thay danh sách: CHỈ các tệp đó độc lập (thử chuyển tệp mà không sửa mã).
  */
 const [NHOM, SO_NHOM] = (process.env.PISA_NHOM ?? '1/1').split('/').map(Number);
-const GIU_CHUOI = new Set([
-  'dbGoc',            // so DB chuỗi với bản gốc (DG-1)
-  'prSeedUx',         // chỉ đọc bộ demo ngay sau seed — đứng đầu chuỗi
-  'anToan', 'prToc',  // tiến trình con đọc tệp DB_PATH (không phải bản gốc)
-  /* Phép so "đường mới = đường cũ" trên TOÀN DB: giữ ở chuỗi để còn soi dữ liệu các tệp chuỗi + phần viết thẳng (rủi ro #734). prEn thì
-     KHÔNG: dữ liệu chuỗi chỉ thêm chữ thử do phép kiểm tự ghi ("thử sos", "Ghi nhận riêng để kiểm quyền…") → EN-TB / EN-VIEC đỏ oan;
-     chữ giao diện thật đã có đủ trong seed (bản gốc). */
-  'prS3CauCon',
-  /* Đỏ trên DB gốc — dựa vào dữ liệu tệp khác để lại; CN-2 chưa sửa (tệp nhẹ, ghi trong PR): */
-  'sosV3', 'prSos',   // Case seed chưa có Mô tả → không xác nhận được PA
-  'prYt4', 'prUx1', 'keHoachTest', 'xoaDuLieu', 'prVaiB', 'prGop', 'prOv12c', 'prOv13a',
-  'luatMayChu',       // keHoachTest dùng lượt nó tạo (cùng sosV3) — dò chia đôi CN-2
-]);
 const DOC_LAP_ENV = process.env.PISA_DOC_LAP?.split(',').map((s) => s.trim().replace(/\.tests\.ts$/, ''));
 const docLapCua = (ten: string) => (DOC_LAP_ENV ? DOC_LAP_ENV.includes(ten) : !GIU_CHUOI.has(ten));
 let quaTk = false;
@@ -132,6 +121,8 @@ function bocTep<T extends object>(ten: string, m: T): T {
 }
 /** Phép kiểm viết thẳng ở nhóm ≠ 1: vẫn chạy (dựng trạng thái cho mục sau) nhưng không in, không đếm. */
 const imLang = () => NHOM !== 1 && !trongTep;
+/** Gói của `chayNhom` (nhóm ≠ 1, có danh sách tệp): tệp nào cũng chạy trên bản gốc, không cần trạng thái phần viết thẳng để lại → bỏ hẳn phép kiểm của phần đó. */
+const BO_NEN = NHOM !== 1 && !!CHI_TEP;
 
 /* SỔ NGHĨA VỤ: phép kiểm thấy lỗi ghi sổ (bản thật chỉ ghi log để không hỏng thao tác). */
 process.env.PISA_SO_NEM = '1';
@@ -198,10 +189,11 @@ const { demoToday } = await import('../demoConfig.ts');
 const { addDays } = await import('../util.ts');
 const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');
 
-runSeed();
+const { chupDbGoc, moBanGoc, chiaThamLam, nhomCuaTep: nhomCuaTepGoc, ghiGocSan, napGocSan } = await import('./dbGoc.ts');
+/* `chayNhom`: tiến trình đầu dựng bộ demo rồi để lại một bản (`PISA_GHI_GOC`), các gói sau chép bản đó (`PISA_GOC_SAN`) thay vì dựng lại. */
+if (process.env.PISA_GOC_SAN) napGocSan(process.env.PISA_GOC_SAN); else runSeed();
 cases.kyGhi.chan = false;   // N151: phép kiểm cũ ghi KQ ngay sau khi tạo PA — chặn kỳ chỉ kiểm ở N151 (prHoanTacXn), bật lại tại chỗ
 /* CN-1: chụp DB gốc NGAY sau seed, trước mọi ghi (giống nhau ở mọi nhóm) — tệp `DOC_LAP` chạy trên bản chép của nó. */
-const { chupDbGoc, moBanGoc, chiaThamLam, nhomCuaTep: nhomCuaTepGoc } = await import('./dbGoc.ts');
 nhomCuaTep = nhomCuaTepGoc;
 /* Danh sách tệp độc lập = tên đăng ký `bocTep` trong tệp này (biết hết trước khi chạy, để mọi nhóm chia giống nhau); giờ từng tệp: `thoi-gian.json`. */
 const { docGio, dsDangKy, GIO_MAC_DINH } = await import('./chayNhom.ts');
@@ -210,6 +202,7 @@ chia = chiaThamLam(Object.fromEntries(dsDangKy().filter(docLapCua).map((t) => [t
 if (process.env.PISA_NHOM) console.log('@@DL ' + JSON.stringify([...chia].filter(([, k]) => k === NHOM).map(([t]) => t)));   // chayNhom trừ giờ các tệp này ra để biết giờ phần chuỗi
 const { batBienDb } = await import('./prTk.tests.ts');
 chupDbGoc();
+if (process.env.PISA_GHI_GOC) ghiGocSan(process.env.PISA_GHI_GOC);
 
 /*
  * MỐC ID NGAY SAU KHI DỰNG BỘ DEMO.
@@ -236,7 +229,7 @@ let passed = 0;
 const failures: string[] = [];
 
 function check(name: string, fn: () => void) {
-  if (imLang()) { try { fn(); } catch { /* nhóm 1 in + đếm */ } return; }
+  if (imLang()) { if (BO_NEN) return; try { fn(); } catch { /* nhóm 1 in + đếm */ } return; }
   demPhep();
   try { fn(); passed++; console.log(`  ✓ ${name}`); }
   catch (e: any) {
@@ -249,7 +242,7 @@ let asyncDangChay = 0;
 async function checkAsync(name: string, fn: () => Promise<void>) {
   asyncDangChay++;
   try {
-    if (imLang()) { try { await fn(); } catch { /* nhóm 1 in + đếm */ } return; }
+    if (imLang()) { if (BO_NEN) return; try { await fn(); } catch { /* nhóm 1 in + đếm */ } return; }
     demPhep();
     try { await fn(); passed++; console.log(`  ✓ ${name}`); }
     catch (e: any) {
@@ -10677,6 +10670,9 @@ await runPrDot33bTests({ check, assert, conn, P, classId } as any);
 /* Đợt 35d: Admin xoá / khôi phục từng kỹ năng của lượt MT, đúng chi nhánh. */
 const { runPrDot35AdminTests } = bocTep('prDot35Admin', await import('./prDot35Admin.tests.ts'));
 await runPrDot35AdminTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 37c (N489): Gia hạn sau thi, S Ex, tài khoản, hồ sơ cá nhân lưu xong Hoàn tác được. */
+const { runPrDot37cTests } = bocTep('prDot37c', await import('./prDot37c.tests.ts'));
+await runPrDot37cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
@@ -10686,6 +10682,7 @@ if (NHOM === 1) {
 for (const x of (await import('../db.ts')).loiKhoGop) failures.push(`[giao dịch gộp] kho câu đọc giữ kết quả cũ: ${x}`);   // N399
 if (process.env.PISA_NHOM) {
   console.log('@@KQ ' + JSON.stringify({ dat: passed, loi: failures, thoiGian, soPhep, dongThem, docLap: [...chia.values()].filter((k) => k === NHOM).length, maxRssMb: Math.round(process.resourceUsage().maxRSS / 1024) }));
+  await xaLog();
   process.exit(failures.length === 0 ? 0 : 1);
 }
 console.log(`\n${'='.repeat(60)}`);
@@ -10693,5 +10690,6 @@ console.log(failures.length === 0
   ? `TẤT CẢ ${passed} KIỂM TRA ĐỀU ĐẠT`
   : `${passed} đạt, ${failures.length} KHÔNG ĐẠT:\n` + failures.map((f) => '  - ' + f).join('\n'));
 console.log('='.repeat(60));
+await xaLog();
 process.exit(failures.length === 0 ? 0 : 1);
 
