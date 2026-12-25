@@ -20,7 +20,7 @@ Trong ngoặc: điểm chung / số lần bấm. Lần mới nhất, ba bản; G
 | CX (Opus) | A (8 / 4) | Đề xuất (7,5 / 6) | B (5,5 / 4) | C, A, Đề xuất, B |
 | Head (Opus) | B (8 / 2) | Đề xuất (7 / 2) | A (6,5 / 2) | `1d37a8cc1`: **Đề xuất**, A, B |
 
-Số bấm của GVCN chưa so ngang được: khung thêm Case của A và B thiếu ô Nguyên nhân và Nội dung PA, hai ô web đang bắt buộc (sosAuto.ts:435, FormPa.tsx:92).
+Số bấm của GVCN chưa so ngang được: khung thêm Case của A và B thiếu ô Nguyên nhân và Nội dung PA, hai ô web đang bắt buộc (sosAuto.ts:435, FormPa.tsx:92). Dựng thật thì A và B cũng phải thêm, nên số 8 sẽ tăng.
 
 ## Xếp hạng Học viên & Lớp (`ghep-3`)
 | Vai (model) | Nhất | Nhì | Ba | Tư |
@@ -48,7 +48,7 @@ Nên lấy thêm: nhắc hết việc của một người bằng một nút, "�
 ## Lỗi còn mở ở bản đề xuất, đã kiểm lại
 | Vai | Bấm gì | Thấy gì | Sửa |
 |---|---|---|---|
-| GVCN | Thêm Case, PA cho Khúc Nhật Minh | Mỗi kỹ năng bốn ô bắt buộc, tổng 8 ô; bấm Lưu mới biết | Bớt còn mô tả và phương án như A, B |
+| GVCN | Thêm Case, PA cho Khúc Nhật Minh | Mỗi kỹ năng bốn ô bắt buộc, tổng 8 ô; bấm Lưu mới biết | Điền sẵn mô tả và nguyên nhân từ nhận xét MT |
 
 Đã sửa, tôi bấm lại đúng: ngày thi trống báo "Chọn ngày thi" · đổi lọc thì bỏ tích · hai lọc cộng nhau · quá hạn lâu nhất lên đầu (Học viên & Lớp) · SOS 3 ghi "Đang làm", hạn · xoá được "Không nghe máy" ghi nhầm · hẹn gọi hiện ở danh sách · thẻ TVV chỉ đếm việc TVV đó giữ · TVV, GVCN ghi xong thì mở em gấp nhất · số Lệch nhịp mở đúng bảy em · việc trễ nhất màu đỏ · GV Speaking thấy "Speaking thiếu 1.5" · điểm MT nằm cạnh khung nhập · gõ Nội dung PA không mất chữ · "Đã nhắc 10/22 HV" · Quách Tường Vi ghi "quá hạn 1 ngày" · Hồ sơ Lớp của Head: việc quá hạn lên đầu, chỉ sau HV thi ngày mai; lời báo ghi "Đã nhắc Hạ Vy về Mạc Gia Hân" (`f33eda91c`, sau khi Head chấm 7) · con trỏ vào sẵn ô ngày thi · hạn PA không quá ngày thi.
 
