@@ -68,7 +68,7 @@ export const EN_UI_TONG_QUAN = {
   "<b>Chờ bạn duyệt</b>: bấm dòng mở panel duyệt; <b>Hộp duyệt ›</b> xem hết.": "<b>Awaiting your approval</b>: click a row to open the approval panel; <b>Approval box ›</b> shows all.",
   "<b>Điều hướng</b>: link sang danh sách đã lọc, Công việc, Lịch thi, Báo cáo.": "<b>Navigate</b>: links to filtered lists, Work, Exam schedule, Report.",
   "Lớp cần chú ý · GV cần chú ý": "Classes to watch · Teachers to watch",
-  "<b>Lớp cần chú ý</b>: Đạt MT, SOS 1 · 2 · 3, Case chưa PA, Thi tháng này; 5 lớp cần chú ý nhất.": "<b>Classes to watch</b>: MT met, SOS 1 · 2 · 3, cases without plan, exams this month; the 5 classes most in need.",
+  "<b>Lớp cần chú ý</b>: Đạt MT, SOS 1 · 2 · 3, Case chưa PA, Thi tháng này; 5 lớp cần chú ý nhất.": "<b>Classes needing attention</b>: MT met, SOS 1 · 2 · 3, cases without plan, exams this month; the 5 classes most in need.",
   "<b>GV cần chú ý</b>: Hành chính / Học thuật; cột <b>Quá hạn</b> bấm số bài để nhập thay.": "<b>Teachers to watch</b>: Admin / Academic; in <b>Overdue</b> click the count to enter scores on their behalf.",
   "Công việc · Case học thuật": "Work · Academic cases",
   "Danh sách học sinh · Lịch thi": "Student list · Exam schedule",
