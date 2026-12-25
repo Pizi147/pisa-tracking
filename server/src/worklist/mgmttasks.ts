@@ -1525,7 +1525,8 @@ function taoViecVh(p: Principal, input: {
     /* VH-1 (N58/N59): người tạo tự theo dõi + người theo dõi đã chọn (người phụ trách không cần theo dõi chính việc mình). */
     if (lienQuan) ghiHocVien(id, lienQuan.studentIds);
     chenTheoDoi('van_hanh', id, [p.userId, ...theoDoi].filter((u) => u !== input.assigneeUserId), 'tay', p.userId, taskBranchId);
-    if (input.assigneeUserId && ptNhac !== input.assigneeUserId) themTheoDoiChinh(chinhCuaVh(parent?.id, cha?.loai, cha?.id), input.assigneeUserId, p.userId, lucTao);
+    /* Lô: đang giữ việc chính (dòng vừa ghi trong giao dịch này) thì `themTheoDoiChinh` không thêm gì, khỏi hai câu mỗi việc con. */
+    if (input.assigneeUserId && ptNhac !== input.assigneeUserId && noi?.cha?.assignee_user_id !== input.assigneeUserId) themTheoDoiChinh(chinhCuaVh(parent?.id, cha?.loai, cha?.id), input.assigneeUserId, p.userId, lucTao);
     const nk = ghiNhatKy({
       actorUserId: p.userId, action: 'mgmt_task.create', entityType: 'task', entityId: id,
       entityLabel: title,
