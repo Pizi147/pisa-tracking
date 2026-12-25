@@ -23,10 +23,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 Phiên cloud chỉ báo về phiên đã mở nó (phiên cũ), nên phiên mới **tự theo bằng nhánh**: `git ls-remote --heads origin 'claude/dot-3*'` và `gh pr list`. Đặt một lệnh nền canh nhánh, không hỏi liên tục.
 
-1. **32b · đổi người viết Báo cáo PH (N459), PR nháp #3496.** PTA đã rà hết diff, xem hết ảnh, thử trên bản chép thật: ĐẠT (2.496 cột khớp, Hoàn tác 53 lớp lệch 0, migrate lần hai không áp gì). Head cũ `d6b26968c`, xung đột đúng một tệp `server/src/tests/run.ts`. 25/12 17:42 đã nhắn phiên cloud `session_01RTBZa1TDxcwnGQ1vZZAHJs`: ghép main, `npm run check` đủ, bỏ dòng ghi công ở mô tả PR, chuyển khỏi nháp, không tự gộp.
-   - Bản ghép mẫu của PTA: worktree `.claude/worktrees/pta-do-32b`, commit `a9bf62fa7`, cây `6c6e31798c27b514af92c68f4b07292c65346cd7` (nền main `bd862b26f`). Cloud đẩy lên thì `git diff a9bf62fa7 <head mới>`: chỉ được khác thứ tự hai khối 32b / 32f trong `run.ts` và tài liệu.
-   - Check EXIT 0 + CLEAN thì gộp (K24), xoá nhánh, `git worktree remove .claude/worktrees/pta-do-32b`.
-   - Tới khoảng 18:45 chưa thấy đẩy thì tự làm: trong `pta-do-32b` chạy `npm run check` (máy không ai check), đạt thì đẩy lên `claude/dot-32b-nguoi-viet-bc`, sửa mô tả PR rồi gộp.
+1. **32b: XONG, vào main 25/12 17:57 (#3496, `2a944be7d`).** Worktree đo đã gỡ. Phiên 32b chủ SP cất được.
 2. **33e · bài lớp cũ dời sau ngày lớp kết thúc vẫn là việc chấm (N476, GẤP NHẤT).** Cloud `task_4e0976c0`, nhánh `claude/dot-33e-bai-lop-cu-doi-lich`. Nguyên nhân và cách sửa đã thử: `LOP_CON_VIEC_SQL` (`server/src/students/tamDung.ts:92`), vế ba thành `a.kind != 'mock'`. Kết quả đúng trên bản chép: 10 GV Speaking của chi nhánh thấy lại bài MT0; toàn hệ thống chỉ 2 GV thêm đúng 14 bài Final thi bù chưa có điểm (hiện quá hạn, tính vào sổ nghĩa vụ ở Phân tích), 80 người khác không đổi. Dựng lại để đo: mục "Mẹo".
 3. **33d · tìm bài MT0 theo lớp đang học (N475, gấp).** Cloud `task_fb951bfd`, nhánh `claude/dot-33d-tim-bai-mt0`. Phiên này mở TRƯỚC khi có hai ý thêm, chưa nhắn được. PR mở mà thiếu một trong hai thì bảo làm tiếp trước khi gộp: ① dòng nhiều HV cùng đã đổi lớp ghi "4 HV · MT0 W2 DEC · nay ở BC FT 63", tên HV ở `title`; ② ô lọc "Mọi lớp" (`dsLopLoc`, `cuaLopLoc` trong `HoTroHocVienTab.tsx`) có cả lớp của bài lẫn lớp đang học, chọn lớp thì chỉ còn dòng khớp; mỗi ý có phép kiểm.
 4. **33a, 33b, 33c** (N469–N473): cloud `task_ef08d187`, `task_cf50bf90`, `task_d3508c4d`; nhánh `claude/dot-33a-viec-nho-tutor`, `claude/dot-33b-kq-pa-4-tuan`, `claude/dot-33c-nguoi-theo-doi`. Rà theo `2026-12-25-gop-y-buoi-hop/ke-hoach.md`. 33a có migrate thì thử trên bản chép trước.
@@ -37,7 +34,7 @@ Phiên cloud chỉ báo về phiên đã mở nó (phiên cũ), nên phiên mớ
 
 | Phiên | Id | Đang ở đâu |
 |---|---|---|
-| 32b | cloud `session_01RTBZa1TDxcwnGQ1vZZAHJs` | đang ghép main, xem mục 1 |
+| 32b | cloud `session_01RTBZa1TDxcwnGQ1vZZAHJs` | xong (#3496), chủ SP cất được |
 | 33a–33e | cloud, id `task_…` ở trên | đang chạy lượt đầu, chưa nhánh nào đẩy lên lúc 17:58 |
 | 32e, 32f | cloud `session_01RTBZa2uJeDTMGCJJDHWoBd` | xong, chủ SP cất được |
 | Manual | cloud `session_01RTBZa4FtAogragSsRoUViP` | xong (#3498), chủ SP cất được |
@@ -67,7 +64,7 @@ PTA không cất được phiên cloud: gộp xong đợt nào thì báo chủ S
 
 ## Web đang dùng
 
-Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đó, chưa deploy, đều không migrate: #3463, #3466, #3468, #3472, #3476, #3479, #3481, #3482, #3489, #3491, #3497. 32b CÓ migrate (bảng `bao_cao_ph_nguoi`). Không nhắc chủ SP deploy; chủ SP bảo thì đọc bộ nhớ `deploy`. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
+Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đó, chưa deploy, đều không migrate: #3463, #3466, #3468, #3472, #3476, #3479, #3481, #3482, #3489, #3491, #3497. #3496 (32b) cũng vào sau đó và CÓ migrate (bảng `bao_cao_ph_nguoi`). Không nhắc chủ SP deploy; chủ SP bảo thì đọc bộ nhớ `deploy`. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
 
 ## Mẹo
 
