@@ -35,7 +35,14 @@ export function HopSEx({ studentId, ten, dong, onDong, onXong }: {
   const khoaXoa = dong ? khoaCt(dong.tuan) : null;
 
   const lamMoi = () => { for (const k of ['/ke-hoach-test', '/cham', '/lich-su']) invalidate(k); onXong(); };
-  const xong = (chu: string) => { toast.push('ok', chu); lamMoi(); onDong(); };
+  /** Lưu xong: `hoan` = lượt gọi trả lại như cũ (không có = lưu y nguyên, không mời Hoàn tác). */
+  const xong = (chu: string, id?: number, hoan?: () => Promise<unknown>) => {
+    if (hoan) toast.hoanTac(chu, async () => {
+      try { await hoan(); toast.push('ok', t('Đã hoàn tác')); lamMoi(); } catch (e: any) { toast.push('error', e.message); }
+    }, { key: `s-ex-${id}` });
+    else toast.push('ok', chu);
+    lamMoi(); onDong();
+  };
   const luu = async () => {
     if (busy) return;
     if (!ngay) { setLoi(t('Chọn ngày')); return; }
@@ -43,12 +50,19 @@ export function HopSEx({ studentId, ten, dong, onDong, onXong }: {
     setBusy(true); setLoi(null);
     try {
       if (!dong) {
-        await api.post('/s-expert', { studentId, ngay });
-        xong(t('Đã thêm S Ex · {ten}', { ten }));
+        const { id } = await api.post<{ id: number }>('/s-expert', { studentId, ngay });
+        xong(t('Đã thêm S Ex · {ten}', { ten }), id, () => api.del(`/s-expert/${id}`));
       } else {
-        const r = await api.put<{ tuan?: string }>(`/s-expert/${dong.id}`, { ...(doiLich ? { ngay } : {}), ...(cham ? { diem: band, nhanXet: nhanXet.trim() || null } : {}) });
+        const r = await api.put<{ tuan?: string; doi?: boolean }>(`/s-expert/${dong.id}`, { ...(doiLich ? { ngay } : {}), ...(cham ? { diem: band, nhanXet: nhanXet.trim() || null } : {}) });
         /* B1-05: có điểm trước tuần của lượt → máy chủ dời lượt về tuần này (như Mock). */
-        xong(r?.tuan ? t('Đã lưu S Ex · {ten} · dời về tuần này', { ten }) : t('Đã lưu S Ex · {ten}', { ten }));
+        /* Đợt 37c: Hoàn tác gửi lại đúng ô vừa đổi. Máy tự dời tuần (`r.tuan`) thì trả cả tuần cũ — chỉ người sửa được lịch. */
+        const cu = {
+          ...(doiLich || (r?.tuan && dong.sua) ? (dong.ngay ? { ngay: dong.ngay } : { tuan: dong.tuan }) : {}),
+          ...(cham && band !== dong.diem ? { diem: dong.diem } : {}),
+          ...(cham && (nhanXet.trim() || null) !== dong.nhanXet ? { nhanXet: dong.nhanXet } : {}),
+        };
+        xong(r?.tuan ? t('Đã lưu S Ex · {ten} · dời về tuần này', { ten }) : t('Đã lưu S Ex · {ten}', { ten }), dong.id,
+          r?.doi ? () => api.put(`/s-expert/${dong.id}`, cu) : undefined);
       }
     } catch (e: any) { setLoi(e.message); } finally { setBusy(false); }
   };

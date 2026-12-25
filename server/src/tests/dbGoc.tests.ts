@@ -9,6 +9,8 @@ export async function runDbGocTests(t: YThucTestKit) {
   const { check, assert, conn, classId } = t;
   const { db } = await import('../db.ts');
   const { moBanGoc, chiaThamLam, nhomCuaTep } = await import('./dbGoc.ts');
+  const { chiaGoi } = await import('./chiaNhom.ts');
+  const { docMoiBang } = await import('./khungGhiGop.ts');
   const { chepDbKiem } = await import('./banSaoDb.ts');
   const { scoringModeOf } = await import('../fasttrack/skillSchedule.ts');
   const { batBienDb } = await import('./prTk.tests.ts');
@@ -151,5 +153,25 @@ export async function runDbGocTests(t: YThucTestKit) {
       try { docChiNhom(sai, 6); } catch (e) { loi = (e as Error).message; }
       assert(/PISA_CHI_NHOM/.test(loi), `"${sai}" phải bị từ chối`);
     }
+  });
+
+  check('DG-11 · chiaGoi: đủ mọi tệp, không tệp nào hai lần; tệp chưa có giờ đứng đầu một mình; gói không quá giờ trần trừ khi một tệp đã quá', () => {
+    const g: Record<string, number> = { a: 90_000, b: 20_000, c: 6_000, d: 5_000, e: 100 };
+    assert(JSON.stringify(chiaGoi(['e', 'moi', 'c', 'a', 'd', 'b'], (x) => g[x])) === JSON.stringify([['moi'], ['a'], ['b'], ['c', 'd', 'e']]), JSON.stringify(chiaGoi(['e', 'moi', 'c', 'a', 'd', 'b'], (x) => g[x])));
+    const ds = dsDangKy(), gio = docGio(), goi = chiaGoi(ds, (x) => gio.tep[x]);
+    assert(goi.flat().length === ds.length && new Set(goi.flat()).size === ds.length && goi.every((x) => x.length > 0), `${goi.flat().length} / ${ds.length}`);
+  });
+
+  check('DG-12 · docMoiBang: dùng lại bảng không đổi mà kết quả vẫn y như đọc thẳng — đổi giá trị, đổi kiểu, NULL và chuỗi rỗng, byte, xoá dòng, thêm cột, bảng mới', () => {
+    const d = new Database(':memory:'), thang = () => JSON.stringify((d.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as any[])
+      .map(({ name }) => [name, (d.prepare(`SELECT * FROM "${name}"`).all() as any[]).map((r) => JSON.stringify(r)).sort()]));
+    const doc = docMoiBang(d, (x) => x), dung = (buoc: string) => assert(JSON.stringify([...doc()]) === thang(), buoc);
+    d.exec("CREATE TABLE a (id INTEGER PRIMARY KEY, x, \"KEY\" TEXT); CREATE TABLE b (y); INSERT INTO a VALUES (1, 5, 'm'), (2, NULL, 'n'); INSERT INTO b VALUES ('it''s')");
+    dung('lần đầu');
+    const b1 = doc().get('b');
+    for (const sql of ["UPDATE a SET x = 6 WHERE id = 1", "UPDATE a SET x = '6' WHERE id = 1", "UPDATE a SET x = '' WHERE id = 2", "UPDATE a SET x = x'00ff' WHERE id = 2", 'DELETE FROM a WHERE id = 1',
+      'ALTER TABLE a ADD COLUMN z DEFAULT 1', 'CREATE TABLE c (t); INSERT INTO c VALUES (1)', 'DELETE FROM a']) { d.exec(sql); dung(sql); }
+    assert(doc().get('b') === b1, 'bảng không đổi: dùng lại, không đọc lại');
+    d.close();
   });
 }
