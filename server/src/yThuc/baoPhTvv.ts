@@ -19,7 +19,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coQuyenBuocTiep, laTvvCuaEm, loadPrincipal, napTruocPhamVi, scopeFor, type Principal } from '../permissions.ts';
 import { badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
-import { GhiDao, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
+import { GhiDao, coNguoiGhi, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { demoToday, gioNay, nowNghiepVu } from '../demoConfig.ts';
 import { datGioHan, gioHan, gioMoiCua, hanKemGio, hanTin } from '../worklist/hanGio.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
@@ -406,8 +406,9 @@ export function moLaiViecTheoXuLy(measureId: number): void {
   moLaiMeetingTheoLyDo(measureId, 'system_thu_hoi');   // N282
   db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL
                  WHERE measure_id = ? AND trang_thai = 'bo' AND bo_ly_do = 'system_thu_hoi'`).run(measureId);
-  /* YT-BAO-PH: việc "Báo lại PH" chưa ghi lần nào → gỡ hẳn (như chưa từng có); đã ghi → giữ lịch sử, "Đã bỏ" kèm lý do. */
-  const xoa = (db().prepare(`SELECT id FROM viec_bao_ph WHERE bao_lai_cua = ? AND vi_pham_them IS NULL AND NOT EXISTS (SELECT 1 FROM viec_bao_ph_lan l WHERE l.viec_id = viec_bao_ph.id)`).all(measureId) as any[]).map((r) => r.id as number);
+  /* YT-BAO-PH: việc "Báo lại PH" chưa ghi lần nào → gỡ hẳn (như chưa từng có); đã ghi, hoặc có bình luận / tệp / kết quả / mô tả (Đợt 37a) → giữ lịch sử, "Đã bỏ" kèm lý do. */
+  const xoa = (db().prepare(`SELECT id FROM viec_bao_ph WHERE bao_lai_cua = ? AND vi_pham_them IS NULL AND NOT EXISTS (SELECT 1 FROM viec_bao_ph_lan l WHERE l.viec_id = viec_bao_ph.id)`).all(measureId) as any[]).map((r) => r.id as number)
+    .filter((id) => !coNguoiGhi(db(), [['viec_bao_ph', id]]));   // mỗi lần xử lý nhiều nhất một việc "Báo lại PH"
   donViec('bao_ph', xoa);   // GV-1: id được dùng lại — dọn người theo dõi / lịch sử của việc bị gỡ
   if (xoa.length) db().prepare(`DELETE FROM viec_bao_ph WHERE id IN (${DS_JSON})`).run(JSON.stringify(xoa));
   db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = 'system_huy_thu_hoi', bo_luc = ? WHERE bao_lai_cua = ? AND vi_pham_them IS NULL AND trang_thai = 'mo'`).run(nowIso(), measureId);
