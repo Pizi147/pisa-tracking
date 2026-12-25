@@ -42,10 +42,14 @@ export const locQ = (rows: Dong[], q: string) => {
   const k = chuan(q);
   return k ? rows.filter((r) => [r.studentName, r.studentEmail, r.classCode, r.lopNay, r.mt0Sos !== undefined ? 'mt0' : null].some((x) => !!x && chuan(x).includes(k))) : rows;
 };
-/** N475: ô tìm đầu trang (`tren`) và ô của mục (`q`) cùng lọc. Chữ đầu trang không trúng bài chờ nào mà trúng tên việc ("speaking") thì giữ đủ dòng, như mọi mục. */
-export const locHaiO = (rows: Dong[], tren: string, q: string, tieuDe = '') => {
-  const khop = locQ(rows, tren);
-  return locQ(tren && !soCho(khop) && chuan(tieuDe).includes(chuan(tren)) ? rows : khop, q);
+/**
+ * N475: ô tìm đầu trang (`tren`), ô của mục (`q`) và ô "Mọi lớp" (`maLop`: lớp của bài hoặc lớp HV đang học) cùng lọc.
+ * Chữ đầu trang không trúng bài chờ nào mà trúng tên việc ("speaking") thì giữ đủ dòng, như mọi mục.
+ */
+export const locHaiO = (rows: Dong[], tren: string, q: string, tieuDe = '', maLop: string | null = null) => {
+  const cuaLop = maLop ? rows.filter((r) => r.classCode === maLop || r.lopNay === maLop) : rows;
+  const khop = locQ(cuaLop, tren);
+  return locQ(tren && !soCho(khop) && chuan(tieuDe).includes(chuan(tren)) ? cuaLop : khop, q);
 };
 /** N475: bài còn chờ của lớp đều là MT0 (`chiCho = false`: mọi bài). */
 export const laMt0 = (rows: readonly Dong[], chiCho = true) => {
@@ -55,8 +59,10 @@ export const laMt0 = (rows: readonly Dong[], chiCho = true) => {
 const hvCho = (rows: readonly Dong[]) => [...new Map(rows.filter((r) => r.cho).map((r) => [r.studentId, r])).values()];
 /** Số HV còn bài của lớp (một HV hai lượt = một HV). */
 export const soEm = (l: Lop) => hvCho(l.rows).length;
+/** Tên các HV còn chờ — chữ cột HV hoặc `title` của ô "n HV". */
+export const dsTenHv = (l: Lop) => hvCho(l.rows).map((r) => r.studentName).join(', ');
 /** Cột HV: một HV, hoặc đang tìm → tên; còn lại `null` = "n HV". */
-export const tenHvDong = (l: Lop, dangTim: boolean) => (dangTim || soEm(l) === 1 ? hvCho(l.rows).map((r) => r.studentName).join(', ') : null);
+export const tenHvDong = (l: Lop, dangTim: boolean) => (dangTim || soEm(l) === 1 ? dsTenHv(l) : null);
 /** N475: mọi HV còn chờ nay cùng một lớp khác lớp của bài → mã lớp đó. */
 export const lopNayChung = (rows: readonly Dong[]) => {
   const ds = new Set(hvCho(rows).map((r) => r.lopNay));

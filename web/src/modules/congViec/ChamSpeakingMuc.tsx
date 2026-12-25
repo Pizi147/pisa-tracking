@@ -5,7 +5,7 @@ import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { TenGon } from './TenGon.tsx';
 import { TinLop } from './TinLop.tsx';
-import { type DuLieu, type Lop, duongChamSpeaking, dsTuanCuaLop, gom, hanSom, hvDoiLop, laMt0, locHaiO, lopNayChung, soCho, soEm, soQua, tenHvDong, tuanGon } from './chamSpeakingChung.ts';
+import { type DuLieu, type Lop, duongChamSpeaking, dsTenHv, dsTuanCuaLop, gom, hanSom, hvDoiLop, laMt0, locHaiO, lopNayChung, soCho, soEm, soQua, tenHvDong, tuanGon } from './chamSpeakingChung.ts';
 
 type Dai = { nhan: string; chip?: string; phu?: ReactNode; luat?: ReactNode; mo: boolean; onMo: () => void; dk?: string };
 
@@ -16,7 +16,7 @@ type Dai = { nhan: string; chip?: string; phu?: ReactNode; luat?: ReactNode; mo:
  * Dữ liệu `/my-work/cham-speaking` dùng chung với panel (`chiNghe`): lưu ở panel xong, dòng lớp đổi theo (lớp hết bài rời danh sách).
  * Đầu mục / hạn vẽ bằng `veDai` / `han` do `DanhSachViec` đưa vào (cùng dáng mọi mục).
  */
-export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, han, onTiep, con, timTren, tieuDe }: {
+export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, han, onTiep, con, timTren, tieuDe, maLop }: {
   nguoi: number | null;
   /** QL xem nhiều GV S: tên GV ghi ở đầu mục; `stt` = thứ tự (khoá id). */
   gv: string | null; stt: number;
@@ -24,6 +24,8 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
   con: string | null;
   /** N475: chữ ở ô tìm đầu trang (đã chuẩn hoá) + tên việc — lọc cùng ô tìm của mục (`locHaiO`). */
   timTren: string; tieuDe: string;
+  /** N475: lớp đang chọn ở ô "Mọi lớp". */
+  maLop: string | null;
   /** Panel Chấm Speaking đang mở (có `lopChon` hoặc lớp đầu mặc định của panel). */
   moSan: boolean; lopChon: number | null;
   onMo: (classId: number) => void;
@@ -41,8 +43,8 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
   const [gapChinh, setGapChinh] = useState(false);
   const khac = useApi<DuLieu>(moKhac ? duongChamSpeaking(nguoi, true) : null, [nguoi, moKhac], { chiNghe: true });
   const [q, setQ] = useState('');
-  const loc = useMemo(() => gom(locHaiO(data?.rows ?? [], timTren, q, tieuDe)).filter((l) => soCho(l.rows) > 0), [data, q, timTren, tieuDe]);
-  const locKhacCn = useMemo(() => gom(locHaiO(khac.data?.rows ?? [], timTren, q, tieuDe)).filter((l) => soCho(l.rows) > 0), [khac.data, q, timTren, tieuDe]);
+  const loc = useMemo(() => gom(locHaiO(data?.rows ?? [], timTren, q, tieuDe, maLop)).filter((l) => soCho(l.rows) > 0), [data, q, timTren, tieuDe, maLop]);
+  const locKhacCn = useMemo(() => gom(locHaiO(khac.data?.rows ?? [], timTren, q, tieuDe, maLop)).filter((l) => soCho(l.rows) > 0), [khac.data, q, timTren, tieuDe, maLop]);
   /* L45 (chủ SP 07/12): ô Chi nhánh liệt kê MỌI chi nhánh khác (máy chủ trả `dsCn` cùng lượt tải) kèm số việc (dòng lớp) — chọn nơi chưa có bài → "Không có bài S chờ chấm". */
   const dsCn = useMemo(() => (khac.data?.dsCn ?? []).map((b) => ({ ten: b.name, n: locKhacCn.filter((l) => l.branchName === b.name).length })), [khac.data, locKhacCn]);
   const locKhac = cn ? locKhacCn.filter((l) => l.branchName === cn) : locKhacCn;
@@ -69,7 +71,7 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
           <div data-hd="cv-dong" data-khoa={`cham-speaking:${l.classId}`} onClick={mo} className={`cvA-v ${dangChon ? 'dang-chon' : ''}`}>
             <span className="cvA-lop">{l.classCode}</span>
             <span className="cvA-ai">
-              <button type="button" className="cvA-ten" aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); mo(); }}>{ten ? <span title={ten}>{soEm(l) === 1 ? <TenGon ten={ten} /> : ten}</span> : t('{n} HV', { n: soEm(l) })}</button>
+              <button type="button" className="cvA-ten" aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); mo(); }}><span title={dsTenHv(l)}>{!ten ? t('{n} HV', { n: soEm(l) }) : soEm(l) === 1 ? <TenGon ten={ten} /> : ten}</span></button>
             </span>
             <span className="cvA-ct" title={chuDay}>
               {cn && l.branchName && <span className="mr-1.5 inline-flex h-[18px] items-center rounded-[5px] border px-1.5 align-[1px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{l.branchName}</span>}

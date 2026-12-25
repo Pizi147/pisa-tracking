@@ -1920,8 +1920,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* VAI-1 XM-2: việc TVV về Lead TVV / Head thêm `khongTvv` (lý do); băm bỏ trường đó. Dòng em Chuyển lớp không còn chữ cứng " · chưa có TVV" trong
        `nhomChuyenLop.chiTiet` (web ghi từ `khongTvv`) → chụp lại 4 băm QL / QT (chỉ đổi chuỗi đó). */
     /* Đợt 24b mục 11: dòng nhiều HV thêm `tenHv` (ô tìm); băm bỏ trường đó → 11 băm cũ trùng (không chụp lại). */
-    /* Đợt 33d (N475): việc thêm `chuTim` (chữ tìm, không hiện); băm bỏ trường đó → 11 băm cũ trùng (không chụp lại). */
-    const bo = (k: string, v: any) => (k === 'tenHv' || k === 'chuTim' || k === 'kns' || k === 'knsQuaHan' || k === 'theSos' || k === 'lamThay' || k === 'chiXem' || k === 'cn' || k === 'chiNhanh' || k === 'cnAn' || k === 'khungViec' || k === 'khongTvv' ? undefined
+    /* Đợt 33d (N475): việc thêm `chuTim`, `lopTim` (chữ và lớp để tìm, không hiện); băm bỏ hai trường đó → 11 băm cũ trùng (không chụp lại). */
+    const bo = (k: string, v: any) => (k === 'tenHv' || k === 'chuTim' || k === 'lopTim' || k === 'kns' || k === 'knsQuaHan' || k === 'theSos' || k === 'lamThay' || k === 'chiXem' || k === 'cn' || k === 'chiNhanh' || k === 'cnAn' || k === 'khungViec' || k === 'khongTvv' ? undefined
       : k === 'summary' && v ? Object.fromEntries(Object.entries(v).filter(([x]) => !MOI.has(x))) : v);
     const bam = chayTrongRequest('GET', () => createHash('sha256').update(JSON.stringify(fn(), bo)).digest('hex').slice(0, 16));
     if (ANH[ten] !== bam) sai.push(`'${ten}': '${bam}',`);

@@ -3,10 +3,12 @@
  * Ca thật: lớp thường còn ô S của MT0, HV sang lớp FT (đường chuyển lớp thật), lớp thường tự kết thúc; GV Speaking không dạy lớp nào. Máy chủ gọi hàm thật,
  * phần lọc / chữ của dòng nạp đúng tệp web `chamSpeakingChung.ts`.
  */
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 /** Trần câu SQL cho GV Speaking trên bộ ca này (đo sau khi sửa) — max(đo + 10, ⌈đo × 1,3⌉) như `tocDoDuong.ts`. */
-const TRAN = { viec: 35, cham: 22 };   // đo 25 / 12 câu
+const TRAN = { viec: 32, cham: 16 };   // đo 25 / 11 câu
 
 export async function runPrDot33dTests(t: { check: any; checkAsync: any; assert: any; conn: any; P: any; TODAY: string; classId: (c: string) => number }) {
   const { check, checkAsync, assert, conn, P, TODAY, classId } = t;
@@ -74,35 +76,37 @@ export async function runPrDot33dTests(t: { check: any; checkAsync: any; assert:
     xoaNho();
   };
 
-  const A = lopThuong(), B = lopThuong(), C = lopThuong(), D = lopThuong();
+  const A = lopThuong(), B = lopThuong(), C = lopThuong(), D = lopThuong(), E = lopThuong();
   const a = hv('Trần Ngọc Quỳnhgiả', A.id);
   const b1 = hv('Lê Hoài Bắcgiả', B.id), b2 = hv('Võ Thu Bìnhgiả', B.id);
   const c1 = hv('Phan Gia Cátgiả', C.id), c2 = hv('Đỗ Minh Côngiả', C.id);
   const e = hv('Hồ Yến Đanggiả', D.id);   // chưa đổi lớp
+  const bon = ['Bùi An Nhấtgiả', 'Cao Bảo Nhịgiả', 'Đinh Chi Tamgiả', 'Hà Duy Tứgiả'].map((ten) => hv(ten, E.id));   // ca mẫu của chủ SP: cả bốn cùng sang một lớp
   chuyen(a.sid, FT1);
   chuyen(b1.sid, FT1); chuyen(b2.sid, FT2);
   chuyen(c1.sid, FT2); chuyen(c2.sid, FT2);
-  for (const l of [A, B, C]) ketThucLop(null, l.id, { lyDo: 'Lớp không còn HV' });   // lượt quét ngày đóng lớp trống (N229)
+  for (const x of bon) chuyen(x.sid, FT1);
+  for (const l of [A, B, C, E]) ketThucLop(null, l.id, { lyDo: 'Lớp không còn HV' });   // lượt quét ngày đóng lớp trống (N229)
   capNhatConOChoTatCa();
   xoaNho();
 
   /* Phần lọc + chữ của dòng: đúng tệp web, gói bằng esbuild (tệp nhập kiểu từ .tsx nên máy chủ không nạp thẳng được). */
   const { build } = await import('esbuild');
-  const goc = new URL('../../../../', import.meta.url).pathname;
+  const goc = fileURLToPath(new URL('../../../../', import.meta.url));
   const goi = await build({ entryPoints: [`${goc}web/src/modules/congViec/chamSpeakingChung.ts`], bundle: true, write: false, format: 'esm', platform: 'node', alias: { '@shared': `${goc}shared` }, logLevel: 'silent' });
   const cs: any = await import(`data:text/javascript;base64,${Buffer.from(goi.outputFiles[0].contents).toString('base64')}`);
 
   const hang = (p = gvS()) => svc.baiChamSpeaking(p, TODAY).rows as any[];
   const viecS = (p = gvS()) => ((myWork(p).dong ?? []) as any[]).find((x) => x.key === d.KHOA_CHAM_SPEAKING);
   const chuan = (s: string) => boDau(s).toLowerCase().trim();
-  /** Các dòng lớp mà mục Speaking vẽ khi ô tìm đầu trang có `dau`, ô tìm của mục có `muc`. */
-  const dongLop = (dau: string, muc = '') => cs.gom(cs.locHaiO(hang(), chuan(dau), muc, viecS()?.tieuDe)).filter((l: any) => cs.soCho(l.rows) > 0) as any[];
+  /** Các dòng lớp mà mục Speaking vẽ khi ô tìm đầu trang có `dau`, ô tìm của mục có `muc`, ô "Mọi lớp" chọn `maLop`. */
+  const dongLop = (dau: string, muc = '', maLop: string | null = null) => cs.gom(cs.locHaiO(hang(), chuan(dau), muc, viecS()?.tieuDe, maLop)).filter((l: any) => cs.soCho(l.rows) > 0) as any[];
   const lopCua = (ds: any[]) => ds.map((l) => l.classCode).sort().join('|');
 
   check('33D-1 · tiền đề: lớp thường đã tự kết thúc, bài S của MT0 còn trong hàng đợi GV Speaking không dạy lớp nào', () => {
     assert(!gvS().assignments.length, 'GV Speaking không có lớp');
     assert(get('SELECT status s FROM classes WHERE id = ?', A.id).s === 'finished', 'lớp cũ phải tự kết thúc');
-    for (const x of [a, b1, b2, c1, c2, e]) assert(hang().some((r) => r.attemptId === x.mt0 && r.cho), `mất bài của ${x.ten}`);
+    for (const x of [a, b1, b2, c1, c2, e, ...bon]) assert(hang().some((r) => r.attemptId === x.mt0 && r.cho), `mất bài của ${x.ten}`);
   });
 
   check('33D-2 · baiChamSpeaking: `lopNay` = mã lớp đang học khi KHÁC lớp của bài; HV chưa đổi lớp không có', () => {
@@ -125,7 +129,7 @@ export async function runPrDot33dTests(t: { check: any; checkAsync: any; assert:
     assert(lopCua(dongLop('Quỳnhgiả')) === A.code, `gõ tên: ${lopCua(dongLop('Quỳnhgiả'))}`);
     assert(lopCua(dongLop(A.code)) === A.code, `gõ lớp cũ: ${lopCua(dongLop(A.code))}`);
     const moi = dongLop(FT1).filter((l) => l.classCode !== FT1);
-    assert(lopCua(moi) === [A.code, B.code].sort().join('|'), `gõ lớp mới: ${lopCua(moi)}`);
+    assert(lopCua(moi) === [A.code, B.code, E.code].sort().join('|'), `gõ lớp mới: ${lopCua(moi)}`);
     assert(moi.find((l) => l.classCode === B.code).rows.map((r: any) => r.studentName).join() === b1.ten, 'dòng nhiều HV chỉ còn HV khớp');
     assert(dongLop('mt0').every((l) => cs.laMt0(l.rows)) && lopCua(dongLop('mt0')).includes(D.code), 'gõ mt0: chỉ lớp có MT0');
     assert(lopCua(dongLop(FT1, 'Bắcgiả')) === B.code && !dongLop(A.code, 'Bắcgiả').length, 'hai ô: khớp cả hai');
@@ -160,7 +164,7 @@ export async function runPrDot33dTests(t: { check: any; checkAsync: any; assert:
     const w = perm.loadPrincipal(idW);
     assert(!hang(w).length && !viecS(w), 'GV Writing không có hàng đợi, không có việc');
     const k = perm.loadPrincipal(idSKhac);
-    assert(!hang(k).some((r) => r.attemptId === a.mt0) && !viecS(k)?.chuTim?.includes(A.code), 'GV Speaking chi nhánh khác: không vào hàng đợi chính');
+    assert(!hang(k).some((r) => r.attemptId === a.mt0) && !d.viecCuaLop(viecS(k) ?? {}, A.id), 'GV Speaking chi nhánh khác: không vào hàng đợi chính');
     const x = (svc.baiChamSpeaking(k, TODAY, null, true).rows as any[]).find((r) => r.attemptId === a.mt0);
     assert(x && x.lopNay === FT1 && x.xemHoSo === false, `mục Chi nhánh khác: ${JSON.stringify({ co: !!x, lopNay: x?.lopNay, xemHoSo: x?.xemHoSo })}`);
     const c = perm.editableSkills(gvS(), A.id, ['speaking', 'listening', 'reading'], { lich_su: 0, kind: 'mt0' });
@@ -183,8 +187,43 @@ export async function runPrDot33dTests(t: { check: any; checkAsync: any; assert:
     const doc = (f: string) => fs.readFileSync(`${goc}web/src/modules/${f}`, 'utf8');
     const muc = doc('congViec/ChamSpeakingMuc.tsx'), panel = doc('congViec/PanelChamSpeaking.tsx');
     assert(/chamS=\{\{[^}]*\btim\b/.test(doc('congViec/HoTroHocVienTab.tsx')) && /<ChamSpeakingMuc[\s\S]{0,700}timTren=\{cs\.tim\}/.test(doc('congViec/DanhSachViec.tsx')), 'chữ tìm chưa truyền vào ChamSpeakingMuc');
+    const tab = doc('congViec/HoTroHocVienTab.tsx');
+    assert(/chamS=\{\{[^}]*\bmaLop: maLopLoc\b/.test(tab) && doc('congViec/DanhSachViec.tsx').includes('maLop={cs.maLop}') && tab.includes('viecCuaLop(it, lopLoc)') && tab.includes('lopCuaCacViec(dsGoc.filter(trongNguon))'), 'ô "Mọi lớp" chưa đi vào mục Speaking');
     assert(muc.includes('locHaiO(') && muc.includes('useApi<DuLieu>(moKhac ? duongChamSpeaking(nguoi, true) : null'), 'mục CN khác chỉ tải khi mở');
     assert(panel.includes("t('nay ở {lop}'") && panel.includes('laMt0('), 'panel phải ghi "nay ở" và MT0');
+  });
+
+  check('33D-11 · ca mẫu của chủ SP: bốn HV cùng sang một lớp FT → một dòng "4 HV · MT0 · nay ở"; gõ tên, gõ lớp FT, chọn lớp FT ở ô "Mọi lớp" đều ra dòng đó', () => {
+    const l = dongLop('').find((x) => x.classCode === E.code);
+    assert(l && cs.soEm(l) === 4 && cs.tenHvDong(l, false) === null && cs.laMt0(l.rows) && cs.lopNayChung(l.rows) === FT1, 'dòng bốn HV');
+    assert(cs.dsTenHv(l) === bon.map((x) => x.ten).sort((x, y) => x.localeCompare(y, 'vi')).join(', '), `title ô HV: ${cs.dsTenHv(l)}`);
+    assert(lopCua(dongLop('Tamgiả')) === E.code && lopCua(dongLop(FT1)).includes(E.code), 'gõ tên / gõ lớp FT');
+    const chon = dongLop('', '', FT1).find((x) => x.classCode === E.code);
+    assert(chon && cs.soEm(chon) === 4, 'chọn lớp FT ở ô "Mọi lớp": đủ bốn HV');
+  });
+
+  check('33D-12 · ô "Mọi lớp": có lớp của bài + lớp đang học; chọn lớp thì mục Speaking chỉ còn dòng của lớp đó, lớp không có bài thì mục ẩn, bỏ lọc thì đủ', () => {
+    const v = viecS(), ds = d.lopCuaCacViec([v]) as { id: number; ma: string }[];
+    for (const [id, ma] of [[A.id, A.code], [E.id, E.code], [classId(FT1), FT1], [classId(FT2), FT2]] as const) {
+      assert(ds.some((x) => x.id === id && x.ma === ma), `ô "Mọi lớp" thiếu ${ma}`);
+      assert(d.viecCuaLop(v, id), `chọn ${ma} thì mục Speaking biến mất`);
+    }
+    assert(new Set(ds.map((x) => x.id)).size === ds.length && ds.every((x) => x.ma), 'mỗi lớp một lần, có mã');
+    const la = get(`SELECT id FROM classes WHERE id NOT IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT 1`, JSON.stringify(ds.map((x) => x.id))).id as number;
+    assert(!d.viecCuaLop(v, la) && d.viecCuaLop(v, null), 'lớp không có bài Speaking: mục ẩn; bỏ lọc: mục về lại');
+    assert(lopCua(dongLop('', '', A.code)) === A.code, `chọn lớp cũ: ${lopCua(dongLop('', '', A.code))}`);
+    const moi = dongLop('', '', FT2).filter((l) => l.classCode !== FT2);
+    assert(lopCua(moi) === [B.code, C.code].sort().join('|') && cs.lopNayChung(moi.find((l) => l.classCode === B.code).rows) === FT2, `chọn lớp mới: ${lopCua(moi)}`);
+    assert(lopCua(dongLop('Bìnhgiả', '', FT2)) === B.code && !dongLop('Bắcgiả', '', FT2).length, 'cùng ô tìm: khớp cả hai');
+    assert(lopCua(dongLop('', '', null)) === lopCua(dongLop('')), 'bỏ lọc: đủ dòng lại');
+    assert(!d.viecCuaLop({ classId: A.id }, E.id) && d.viecCuaLop({ classId: null, con: [{ classId: E.id }] }, E.id), 'việc khác: luật cũ (lớp của việc hoặc của việc con)');
+  });
+
+  check('33D-13 · nạp riêng từng tệp máy chủ đều được (tệp nhập vòng nhau: `attempts.ts` dựng câu đọc lượt ngay lúc nạp)', () => {
+    for (const f of ['permissions', 'cham/canCham', 'app']) {
+      const x = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(new URL(`../${f}.js`, import.meta.url).href)}); process.exit(0);`], { encoding: 'utf8', timeout: 30_000 });
+      assert(x.status === 0, `${f}: ${x.stderr.split('\n').find((l) => /Error/.test(l)) ?? x.status}`);
+    }
   });
 
   await checkAsync('33D-10 · HTTP: `/my-work` và `/my-work/cham-speaking` của GV Speaking mang đủ chữ tìm, trong trần số câu SQL', async () => {

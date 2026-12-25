@@ -168,8 +168,10 @@ export type WorkItem = {
   emIds?: number[];
   /** Tên các HV của `emIds` — ô tìm ở Công việc (`khopTimViec`); tên dòng là tên lớp. */
   tenHv?: string[];
-  /** N475: chữ tìm thêm cho ô tìm ở Công việc (`khopTimViec`), không hiện trên dòng — lớp của bài, lớp HV đang học, "MT0". */
+  /** N475: chữ tìm thêm cho ô tìm ở Công việc (`khopTimViec`), không hiện trên dòng — lớp HV đang học, "MT0". */
   chuTim?: string[];
+  /** N475: việc Chấm Speaking — lớp của bài + lớp HV đang học, cho ô tìm và ô "Mọi lớp" (`viecCuaLop`). */
+  lopTim?: { id: number; ma: string }[];
   /** CV-5 (N107): việc Xét kỳ vọng — lớp BE/ELE nguồn (panel tại chỗ `GET /classes/:nguồn/ky-vong`). */
   lopNguon?: number[];
   /** [XM7] #2070 (SUA-GOP-2511): Bổ sung hồ sơ — lớp · tên · thiếu gì của TỪNG em (chỉ để hiển thị; KHÔNG phải việc con — `con` là việc thật). */
@@ -1329,13 +1331,14 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     }
     const mau = gomBaiChuaCham(ccDongs)[0];
     if (mau) {
-      const soBai = ccDongs.length;
+      const soBai = ccDongs.length, maLop = new Set(ccDongs.flatMap((x) => [x.classCode, x.lopNay]));
       items.push({
         ...mau, key: KHOA_CHAM_SPEAKING,
         ...(hanQua.length ? { urgency: 'overdue' as const, due: hanQua.filter((x): x is string => !!x).sort()[0] ?? null } : {}),
         studentId: null, studentName: '', emIds: undefined, tenHv: [...new Map(ccDongs.map((x) => [x.studentId, x.studentName])).values()], classId: null, classCode: null,
-        /* N475: dòng này không ghi lớp nào — gõ lớp của bài, lớp HV đang học, hoặc "MT0" vẫn phải ra mục Speaking. */
-        chuTim: [...new Set(ccDongs.flatMap((x) => [x.classCode, x.lopNay, x.kind === 'mt0' ? 'MT0' : null]))].filter((x): x is string => !!x),
+        /* N475: dòng này không ghi lớp nào — tìm / lọc theo lớp của bài, lớp HV đang học, hoặc gõ "MT0" vẫn phải ra mục Speaking. */
+        lopTim: [...lopDayDu().values()].filter((l) => maLop.has(l.code)).map((l) => ({ id: l.id, ma: l.code })),
+        ...(ccDongs.some((x) => x.kind === 'mt0') ? { chuTim: ['MT0'] } : {}),
         /* Dòng phụ: số lớp (tiêu đề đã có số bài). */
         attemptId: null, attemptNo: null, contextLabel: `${new Set(ccDongs.map((x) => x.classId)).size} lớp`, phu: null, luot: undefined, periodId: null, tuanThi: null,
         /* G1-04: ô "n HV" đọc `count` — số em khác nhau (một em có thể nhiều bài S). */
