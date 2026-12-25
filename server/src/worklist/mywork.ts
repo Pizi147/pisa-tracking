@@ -436,8 +436,8 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   ghi_ket_qua_pa: {
     label: 'Kết quả PA',
-    /* HD3-1: kỳ chèn từ Hạn mặc định; bản gốc (2) giữ đúng chữ cũ "hai tuần" (ảnh chụp JSON TD4). N469: PA bắt đầu trước ngày đổi kỳ giữ kỳ cũ. */
-    get hint() { const k = hanTai('ghi_kq_pa').kyTuan; return chenHan(`Kết quả PA ghi ${k === 2 ? 'hai tuần một lần' : `${k} tuần một lần (PA cũ giữ kỳ cũ)`}, xong trước hết {han:ghi_kq_pa.thu} sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.`); },
+    /* HD3-1: kỳ chèn từ Hạn mặc định; bản gốc (2) giữ đúng chữ cũ "hai tuần" (ảnh chụp JSON TD4). */
+    get hint() { const k = hanTai('ghi_kq_pa').kyTuan; return chenHan(`Kết quả PA ghi ${k === 2 ? 'hai tuần một lần' : `${k} tuần một lần`}, xong trước hết {han:ghi_kq_pa.thu} sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.`); },
   },
 
   /* --------------------------------------------- những nghĩa vụ khác, vẫn phải thấy được */
@@ -953,7 +953,7 @@ export function viecNhapDiemCuaEm(p: Principal, studentId: number, today: string
  * thêm MỘT tham số (hôm nay) sau tham số hạn, nơi gọi lọc lại bằng `toiKyGhi`. Hai nhánh OR lặp điều kiện trạng thái để đi `idx_iv_ghi_kq` / `idx_iv_ghi_moc`.
  */
 export const cauPaGhiKetQua = (them = '', cot = '', quaMoc = false) =>
-  `SELECT iv.id, iv.case_id, iv.kind, iv.status, iv.closed_reason, iv.description, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.moc_quy_che, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.nhap_ket_qua IS NOT NULL AS co_nhap, CASE WHEN iv.kind = 'tutor' THEN iv.nhap_ket_qua END AS nhap_tutor,${cot}
+  `SELECT iv.id, iv.case_id, iv.kind, iv.status, iv.closed_reason, iv.description, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.moc_quy_che, iv.preset, iv.nhom_bo_tro, iv.so_buoi, iv.ky_4_tuan_tu, iv.nhap_ket_qua IS NOT NULL AS co_nhap, CASE WHEN iv.kind = 'tutor' THEN iv.nhap_ket_qua END AS nhap_tutor,${cot}
               iv.performer_user_id, iv.performer_name, sc.owner_user_id,
               CASE WHEN sc.owner_user_id IS NOT NULL THEN NOT ${CHU_CON_LAM('sc.owner_user_id')} END AS chu_nghi,   -- rà A2 (1): nguoiGiuKetQua khỏi câu riêng
               sc.topic, sc.sos_level, sc.urgency, sc.summary, sc.origin_kind, sc.attempt_id,

@@ -312,7 +312,7 @@ const HD_QL_DAY: HuongDan = {
     GIAO_VIEC,
     VIEC_DUOC_GIAO,
     {
-      id: 'phan-cong', ten: 'Phân công người phụ trách Case', nhom: 'case', tab: 'case-hoc-thuat', viecWeb: ['no_owner'],
+      id: 'phan-cong', ten: 'Phân công người phụ trách Case', nhom: 'case', tab: 'ho-so', viecWeb: ['no_owner'],
       tep: ['web/src/modules/congViec/PanelViec.tsx', 'web/src/modules/congViec/HoTroHocVienTab.tsx'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Hồ sơ & lộ trình › Phân công', duong: CV },
       khiCo: 'Case mở mà lớp chưa có GV môn đó hoặc GVCN, hoặc Case còn trống người phụ trách.',

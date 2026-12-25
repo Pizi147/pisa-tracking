@@ -262,6 +262,57 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
       ghiKyCuoi(y); quet(); choNhan(y, B, 'xong kỳ cuối');
     }));
   }
+  /* Đợt 38: trả lại lời mời đọc dòng chờ theo số id — số id cũ có thể đã sang lần chuyển lớp khác, hoặc dòng chờ đã bị lượt quét bỏ. */
+  for (const [ten, nghi, ve] of NGHI) {
+    check(`d38-1a · người nhận ${ten}, HV chuyển tiếp sang lớp khác, rồi được trả lại ngay: lời mời ở GV lớp mới, không về người cũ`, thu(() => {
+      /* B còn đứng tên Case khác thì lúc nghỉ có thêm dòng giữ, số id cũ không được cấp lại */
+      conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE owner_user_id = ?').run(C, B); xoaNho();
+      const x = hv(lop(W(A)));
+      chuyen(x, lop(W(B)), T1);
+      const cu = giu(x.cid).id;
+      nghi(B);
+      chuyen(x, lop(W(C)), T1);
+      assert(giu(x.cid).id === cu, `tiền đề: dòng chờ mới trúng số id cũ — ${[cu, giu(x.cid).id]}`);
+      ghiKyCuoi(x); quet(); choNhan(x, C, 'tiền đề');
+      ve(B); quet();
+      choNhan(x, C, 'sau khi trả lại B');
+      assert(!chuong(x.cid, B), 'B không dạy HV mà vẫn có chuông Nhận Case');
+    }));
+    for (const xongKy of [true, false]) check(`d38-1b · người nhận ${ten}, GV cũ là GVCN lớp mới (lượt quét bỏ dòng chờ, ${xongKy ? 'đã mời' : 'còn kỳ cuối'}), rồi được trả lại ngay: lời mời về đúng người, đúng hạn`, thu(() => {
+      const x = hv(lop(W(A)));
+      chuyen(x, lop([['W', B], [null, A]]), T1);
+      if (xongKy) { ghiKyCuoi(x); choNhan(x, B, 'tiền đề'); }
+      const { id: _, ...cu } = giu(x.cid);
+      nghi(B);
+      if (!xongKy) ghiKyCuoi(x);
+      quet(); oA(x, 'tiền đề: lượt quét bỏ dòng chờ');
+      ve(B); quet();
+      choNhan(x, B, 'được trả lại');
+      const { id: _2, ...moi } = giu(x.cid);
+      if (xongKy) assert(JSON.stringify(moi) === JSON.stringify(cu), `dòng chờ như cũ — ${JSON.stringify([moi, cu])}`);
+      assert(cs(x.cid).k === null, 'khoá chống trùng phải cất ở dòng chờ');
+    }));
+    check(`d38-1c · người nhận ${ten}, dòng chờ đã bỏ mà HV sang lớp khác, Head xếp GV cũ dạy, hoặc Case đã đóng: trả lại không tạo lời mời`, thu(() => {
+      const lopY = () => lop([['W', B], [null, A]]);
+      const [khac, xep2, dong] = [0, 1, 2].map(() => hv(lop(W(A)))), yXep = lopY();
+      for (const [v, y] of [[khac, lopY()], [xep2, yXep], [dong, lopY()]] as [Hv, number][]) { chuyen(v, y, T1); ghiKyCuoi(v); }
+      nghi(B);
+      luu(yXep, [['W', A], [null, A]]);
+      quet();
+      for (const v of [khac, xep2, dong]) oA(v, 'tiền đề');
+      chuyen(khac, lop(W(A)), T1);
+      conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE id = ?`).run(dong.cid);
+      ve(B); quet();
+      oA(khac, 'HV sang lớp khác'); oA(xep2, 'Head xếp A dạy Writing');
+      assert(!giu(dong.cid) && !chuong(dong.cid, B), 'Case đã đóng');
+    }));
+  }
+  for (const [ten, nghi, ve] of NGHI) check(`d38-1d · người nhận ${ten}, Head xếp GV khác dạy lớp đó, rồi được trả lại ngay: vẫn mời GV mới xếp`, thu(() => {
+    const y = lop(W(B)), x = hv(lop(W(A)));
+    chuyen(x, y, T1); ghiKyCuoi(x);
+    nghi(B); luu(y, W(C)); quet(); choNhan(x, C, 'tiền đề');
+    ve(B); quet(); choNhan(x, C, 'sau khi trả lại B');
+  }));
   check('d34-6d · đổi vai người đang được mời nhận Case: hộp hỏi đếm cả Case đó', thu(() => {
     const doi = () => { xoaNho(); return loiCua(() => accounts.setRoles(P.admin, B, [{ role: 'teacher', branches: [CP] }]))?.bien?.n ?? 0; };
     const truoc = doi(), x = hv(lop(W(A)));
@@ -320,5 +371,33 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
       const cot = (c: any) => c.prepare(`SELECT group_concat(name) t FROM pragma_table_info('viec_han_lan')`).get().t;
       assert(cot(ban) === cot(conn), `cột: ${cot(ban)} ≠ ${cot(conn)}`);
     });
+  });
+
+  const { default: fs } = await import('node:fs');
+  const goc = (f: string) => fs.readFileSync(new URL(`../../../../${f}`, import.meta.url), 'utf8');
+  check('d38-2a · Báo cáo PH: xoá hết chữ của HV đang mở rồi Lưu · HV tiếp thì thẻ cuối ghi "Còn n HV", đủ hết mới ghi Xong', () => {
+    const f = goc('web/src/modules/classes/TabBaoCaoPh.tsx');
+    assert(/const con = dsViet\.length - soDu;/.test(f) && /xong \? <HetEm con=\{con\}/.test(f), 'thẻ cuối nhận số HV còn');
+    assert(/\{con \? t\('Còn \{n\} HV', \{ n: con \}\) : onLui \? t\('Xong'\) : t\('Xong phần của bạn'\)\}/.test(f), 'còn HV thì không ghi Xong');
+  });
+  check('d38-2b · Báo cáo PH mở từ Hồ sơ lớp: hạn ở đầu panel là nhãn hạn chung (đỏ khi quá, xám khi đủ), không chữ thường', () => {
+    const f = goc('web/src/modules/classes/TabBaoCaoPh.tsx');
+    assert(!/const ngCanh = [^\n]*hạn \{ngay\}/.test(f), 'dòng phụ còn chữ hạn');
+    assert(/const hanDau = data && !khoi && <HanViecXong\.Provider value=\{dsViet\.length && !con \?[^\n]*<ChipHan loai="viec-van-hanh" han=\{data\.dot\.han\}/.test(f) && /dau=\{\{[^\n]*han: hanDau/.test(f), 'đầu panel dùng ChipHan');
+  });
+  check('d38-3 · form trong thẻ (Hoàn thành Case): chân panel đã có Đóng thì form chưa sửa không vẽ Đóng thứ hai', () => {
+    const f = goc('web/src/ui/KhungPanel.tsx');
+    assert(/\{huy && \(chan\.huy \|\| chan\.daSua \|\| !kheNgoai\?\.dong\) && nutHuy\(huy, chan\)\}/.test(f), 'nút Đóng của form');
+    assert(/const coDong = !!chan && !chan\.v3 && chan\.huy !== null;/.test(f) && /dong: coDong/.test(f), 'khe báo chân đã có Đóng');
+  });
+  const { HUONG_DAN, tabCuaThe } = await import('../../../shared/huongDan/index.ts');
+  const { EN } = await import('../../../shared/i18n/en.ts');
+  check('d38-4 · nút "?": tin Báo cáo PH đủ theo cả đợt, người xuất có CX, thẻ Phân công đúng tab', () => {
+    const chu = JSON.stringify(HUONG_DAN);
+    assert(!chu.includes('bạn nhận tin Báo cáo PH đủ'), 'tin rời từng lớp đã bỏ');
+    assert(d.VAI_XUAT_BC.includes('cx') && !/"việc của Head, Admin, TVV"/.test(chu), 'CX cũng xuất được Báo cáo PH');
+    const the = HUONG_DAN.ql!.lam!.find((v: any) => v.id === 'phan-cong')!, tab = d.tabCuaViec({ group: 'no_owner', key: 'owner:1' });
+    assert(tabCuaThe(the) === tab, `thẻ Phân công ở ${tabCuaThe(the)}, dòng việc ở ${tab}`);
+    for (const k of ['Mọi lớp của chi nhánh viết đủ báo cáo PH của đợt: đêm đó bạn nhận một tin.', 'Đợt quá hạn còn lớp thiếu: mỗi đêm bạn nhận một tin.', 'việc của Head, Admin, TVV, CX']) assert(chu.includes(k) && (EN as any)[k], `thiếu câu hoặc bản tiếng Anh: ${k}`);
   });
 }

@@ -2,7 +2,8 @@
 import type { Dich } from '../en.ts';
 
 export const EN_N108 = {
-  'Lớp viết đủ báo cáo PH của đợt: bạn nhận tin Báo cáo PH đủ.': 'The class completes the round’s parent reports: you get a "Parent report complete" message.',
+  'Mọi lớp của chi nhánh viết đủ báo cáo PH của đợt: đêm đó bạn nhận một tin.': 'Every class in the branch completes the round’s parent reports: you get one message that night.',
+  'Đợt quá hạn còn lớp thiếu: mỗi đêm bạn nhận một tin.': 'Round overdue with classes still missing: you get one message each night.',
   'Điểm GV trong chi nhánh còn thiếu (cả Speaking) và Báo cáo PH.': 'Scores still missing in the branch (Speaking too) and Parent reports.',
   'Thứ Hai tuần bắt đầu máy chuyển lớp.': 'Monday of the start week the system moves classes.',
   'Máy giữ hướng đã chốt, không hỏi.': 'The system keeps the decided path and does not ask.',
