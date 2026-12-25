@@ -376,24 +376,22 @@ export function ghiLoiTuDuyet(conn: any, id: number, lyDo: string): void {
 
 // ------------------------------------------------------------------------------------------------ đọc
 
-function napNguCanh(conn: any, rows: YeuCauRow[], homNay: string): NguCanhThe {
+/** Đợt 28d Việc 5: câu đọc của `napNguCanh`, mỗi câu một hàm (không chờ nhau) để `cauTheDoiTuong` gửi chung một lượt. */
+function docNguCanh(conn: any, rows: YeuCauRow[]) {
   const map = (sql: string, ids: (number | null)[]) => {
     const ds = [...new Set(ids.filter((x): x is number => x != null))];
     if (!ds.length) return new Map<number, string>();
     return new Map((conn.prepare(sql.replace('(?)', `(${ds.map(() => '?').join(',')})`)).all(...ds) as any[]).map((r) => [r.id, r.ten]));
   };
-  const them = new Map<number, any>();
-  for (const d of DINH_NGHIA_LOAI) {
+  const them = (d: (typeof DINH_NGHIA_LOAI)[number]): Map<number, any> => {
     const cua = rows.filter((r) => r.loai === d.loai);
-    if (cua.length && d.nap) for (const [k, v] of d.nap(conn, cua)) them.set(k, v);
-  }
+    return cua.length && d.nap ? d.nap(conn, cua) : new Map();
+  };
   /* [XM] #939: tên + VAI người gửi đối với EM / lớp của thẻ trong cùng câu đọc tên người (UNION tên người duyệt — số câu như cũ):
      GVCN / GVBM lớp em đang học (hoặc lớp của thẻ), TVV của em, QL chi nhánh thẻ. */
-  const nguoi = new Map<number, string>(), vaiXin = new Map<number, string>();
   const xin = rows.filter((r) => r.nguoi_xin != null);
   const duyet = [...new Set(rows.map((r: any) => r.nguoi_duyet).filter((x): x is number => x != null))];
-  if (xin.length || duyet.length) {
-    for (const r of conn.prepare(
+  const nguoi = (): any[] => (xin.length || duyet.length ? conn.prepare(
       `WITH j AS (SELECT json_extract(value, '$[0]') AS yc, json_extract(value, '$[1]') AS u, json_extract(value, '$[2]') AS hv,
                          json_extract(value, '$[3]') AS lop, json_extract(value, '$[4]') AS cn FROM json_each(?)),
             ta AS (SELECT j.yc, ta.is_core, ta.skill FROM j JOIN teacher_assignments ta ON ta.user_id = j.u AND ta.status = 'active'
@@ -407,17 +405,26 @@ function napNguCanh(conn: any, rows: YeuCauRow[], homNay: string): NguCanhThe {
        END AS vai
        FROM j JOIN users us ON us.id = j.u LEFT JOIN students s ON s.id = j.hv
        UNION ALL SELECT NULL, id, full_name, NULL FROM users WHERE id IN (${DS_JSON})`,
-    ).all(JSON.stringify(xin.map((r: any) => [r.id, r.nguoi_xin, r.hoc_vien_id, r.lop_id, r.chi_nhanh_id])), JSON.stringify(duyet)) as any[]) {
-      nguoi.set(r.id, r.ten);
-      if (r.vai) vaiXin.set(r.yc, r.vai);
-    }
-  }
+    ).all(JSON.stringify(xin.map((r: any) => [r.id, r.nguoi_xin, r.hoc_vien_id, r.lop_id, r.chi_nhanh_id])), JSON.stringify(duyet)) : []);
   const tuDong = rows.filter((r) => r.trang_thai === 'cho' && dinhNghiaCua(r.loai)?.tuDuyetKhiHet);
-  const tu = tuDong.length ? tuDuyetTu() : undefined;   // N334: chỉ đọc khoá khi có thẻ thuộc loại này
   return {
-    homNay, them, nguoi, vaiXin, tuDuyetHet: new Set(tuDong.filter((r: any) => thuocTuDuyet(r, tu)).map((r) => r.id)),
-    hocVien: map('SELECT id, full_name AS ten FROM students WHERE id IN (?)', rows.map((r) => r.hoc_vien_id)),
-    lop: map('SELECT id, code AS ten FROM classes WHERE id IN (?)', rows.map((r) => r.lop_id)),
+    them, nguoi, tuDong, tu: () => (tuDong.length ? tuDuyetTu() : undefined),   // N334: chỉ đọc khoá khi có thẻ thuộc loại này
+    hocVien: () => map('SELECT id, full_name AS ten FROM students WHERE id IN (?)', rows.map((r) => r.hoc_vien_id)),
+    lop: () => map('SELECT id, code AS ten FROM classes WHERE id IN (?)', rows.map((r) => r.lop_id)),
+  };
+}
+function napNguCanh(conn: any, rows: YeuCauRow[], homNay: string): NguCanhThe {
+  const doc = docNguCanh(conn, rows);
+  const them = new Map<number, any>(DINH_NGHIA_LOAI.flatMap((d) => [...doc.them(d)]));
+  const nguoi = new Map<number, string>(), vaiXin = new Map<number, string>();
+  for (const r of doc.nguoi()) {
+    nguoi.set(r.id, r.ten);
+    if (r.vai) vaiXin.set(r.yc, r.vai);
+  }
+  const tu = doc.tu();
+  return {
+    homNay, them, nguoi, vaiXin, tuDuyetHet: new Set(doc.tuDong.filter((r: any) => thuocTuDuyet(r, tu)).map((r) => r.id)),
+    hocVien: doc.hocVien(), lop: doc.lop(),
   };
 }
 
@@ -448,15 +455,24 @@ function theRa(r: any, ngu: NguCanhThe): TheYeuCauDto {
  * dòng Xin ý kiến). Một câu cho cả nhóm + các câu nạp chữ. Không lọc quyền: nơi gọi đã kiểm quyền xem đối tượng.
  */
 export function theCuaDoiTuong(doiTuongLoai: string, ids: readonly number[]): (TheYeuCauDto & { doiTuongId: number })[] {
-  if (!ids.length) return [];
-  const conn = db();
-  const rows = conn.prepare(
-    `SELECT * FROM yeu_cau_duyet WHERE doi_tuong_loai = ? AND doi_tuong_id IN (${ids.map(() => '?').join(',')}) ORDER BY id DESC`,
-  ).all(doiTuongLoai, ...ids) as any[];
-  if (!rows.length) return [];
-  const ngu = napNguCanh(conn, rows, demoToday());
-  return rows.map((r) => ({ ...theRa(r, ngu), doiTuongId: r.doi_tuong_id as number }));
+  return theCuaCacDoiTuong([[doiTuongLoai, ids]])[0];
 }
+type NhomDoiTuong = readonly (readonly [doiTuongLoai: string, ids: readonly number[]])[];
+const dongTheDoiTuong = ([doiTuongLoai, ids]: NhomDoiTuong[number]): any[] => (ids.length ? db().prepare(
+  `SELECT * FROM yeu_cau_duyet WHERE doi_tuong_loai = ? AND doi_tuong_id IN (${ids.map(() => '?').join(',')}) ORDER BY id DESC`,
+).all(doiTuongLoai, ...ids) as any[] : []);
+/** Như `theCuaDoiTuong` cho nhiều nhóm một lần (thẻ của PA + thẻ của Case): các câu nạp chữ chạy một lần cho cả các nhóm. Trả đúng thứ tự nhóm. */
+export function theCuaCacDoiTuong(nhom: NhomDoiTuong): (TheYeuCauDto & { doiTuongId: number })[][] {
+  const cac = nhom.map(dongTheDoiTuong), rows = cac.flat();
+  if (!rows.length) return cac;
+  const ngu = napNguCanh(db(), rows, demoToday());
+  return cac.map((ds) => ds.map((r) => ({ ...theRa(r, ngu), doiTuongId: r.doi_tuong_id as number })));
+}
+/** Các câu đọc của `theCuaCacDoiTuong`, để khai cho `docTruoc`: câu tìm thẻ một lượt, rồi mọi câu nạp chữ một lượt. */
+export const cauTheDoiTuong = (nhom: NhomDoiTuong): (() => unknown)[] => {
+  const doc = () => docNguCanh(db(), nhom.flatMap(dongTheDoiTuong));
+  return [...nhom.map((n) => () => dongTheDoiTuong(n)), ...DINH_NGHIA_LOAI.map((d) => () => doc().them(d)), () => doc().nguoi(), () => doc().tu(), () => doc().hocVien(), () => doc().lop()];
+};
 
 /** Thẻ trong phạm vi duyệt của người xem (quyền theo TỪNG thẻ, không anyScope). */
 export function trongPhamVi(p: Principal, rows: any[]): any[] {

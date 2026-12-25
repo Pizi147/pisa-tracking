@@ -58,7 +58,7 @@ import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho,
 import { tepCaseVaPa, tepCuaNhieu, xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
-import { boSungYeuCau, chotYeuCau, moiHanThe, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
+import { boSungYeuCau, chotYeuCau, moiHanThe, taoYeuCau, cauTheDoiTuong, theCuaCacDoiTuong, theCuaDoiTuong } from '../duyet/yeuCau.ts';
 import { tomChaSosCuaHv } from '../yThuc/sosCha.ts';
 import { demBuocSos } from '../yThuc/tuyen.ts';
 /** K2-08: dòng SOS ở Case "xong / tổng" = bước tuyến (cùng `demBuocSos` với khối Tuyến). */
@@ -2686,11 +2686,24 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
   const idPa = ivCuaCase.map((r) => r.id as number);
   const xemTep = kemTep && can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: c.class_id, studentId: c.eff_student_id });   // như `caseAccess.requireView`
   const docTep = () => (xemTep ? tepCaseVaPa(caseId, idPa) : [...tepCuaNhieu('case_intervention', idPa).values()].flat());
+  const nhomThe = [['intervention', idPa], ['sos_case', [caseId]]] as const;
   const moiPa = (fn: (iv: any) => unknown) => () => docPa().forEach(fn);
+  const caseV4 = (st: ReturnType<typeof sosCaseState>, coPaChay: boolean) => ({
+    status: c.status, fromSos: st.fromSos, hasCause: st.hasCause, laMt: st.laMt, dismissed: !!st.dismissed, systemClosed: !!c.system_close_reason,
+    choDuyetKhongTheoDoi: !!st.choDuyetKhongTheoDoi, coPaChoXacNhan: st.coPaChoXacNhan, choDoiPa: st.choDoiPa, hanXacNhan: st.dueOn, tam: st.tam, boTroFinal: st.boTroFinal, coPaChay,
+    lyDoHeThong: c.system_close_reason ? SYSTEM_CLOSE_REASON_LABEL[c.system_close_reason as keyof typeof SYSTEM_CLOSE_REASON_LABEL] ?? null : null,
+    rutSuaDiem: laRutSuaDiem(c),
+  });
+  /* Đợt 28d Việc 5: cờ Khẩn cấp của Case chưa tới lượt PA (chờ mô tả / chưa có PA); việc tiếp là Kết quả PA thì khai theo từng PA ở dưới. */
+  const docKhanCase = () => {
+    const { k } = trangThaiCaseV4(caseV4(sosCaseState(caseId), false), demoToday());
+    if (k === 'cho-nguyen-nhan' || k === 'cho-nhan-xet') khanViecCase(p, caseId, k, {}, null);
+    else if (k === 'dang-lam' && docPa().every((iv) => iv.status === 'cancelled')) khanViecCase(p, caseId, k, { loaiHan: 'lap-pa' }, null);
+  };
   docTruoc([docHv, docLoTrinh, docNhom, docNxPhuTrach, docOS, docNguyenNhanTheoLuot, docDaDay, docDoiPa, docPa, docTheoDoi, docBuoi, docLichSu, docBanGiao,
     () => coTenSos && docSoMt(), () => c.owner_user_id && docTen(c.owner_user_id), () => c.reported_by && docTen(c.reported_by),
-    () => c.goc_programme_code || ctCuaCase(docLoTrinh()?.programme_code, c.eff_cycle_id), () => lichSuDieuChinhCuaCase(caseId), () => theCuaDoiTuong('intervention', idPa), () => theCuaDoiTuong('sos_case', [caseId]), () => docTheKq(),
-    () => (c.status !== 'done' ? chanHoanThanhCua(caseId) : coTheMoLaiCase(p, c) && chanMoLai(c)), () => sosCaseState(caseId), docTep, () => tomChaSosCuaHv(c.eff_student_id), () => tamDungTuCua(docHv()),
+    () => c.goc_programme_code || ctCuaCase(docLoTrinh()?.programme_code, c.eff_cycle_id), () => lichSuDieuChinhCuaCase(caseId), ...cauTheDoiTuong(nhomThe), () => docTheKq(),
+    () => (c.status !== 'done' ? chanHoanThanhCua(caseId) : coTheMoLaiCase(p, c) && chanMoLai(c)), () => sosCaseState(caseId), docKhanCase, docTep, () => tomChaSosCuaHv(c.eff_student_id), () => tamDungTuCua(docHv()),
     () => caseTitleOf(c), () => coTenSos && tenGiuaCua(c), docLuotNguon,
     () => luotCuaCase(caseId), () => doiChuCua(p, caseId), () => milestonesOf(caseId), () => boTroCuaCase([caseId]),
     () => mtKeTheoPa(caseId), () => vaiPhVoiEm(p, c.eff_student_id),   // Đợt 28b (N437)
@@ -2739,9 +2752,9 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
 
   /* PR-S2 (S2): lịch sử điều chỉnh của mọi PA trong Case, một truy vấn. */
   const revs = lichSuDieuChinhCuaCase(caseId);
-  /* PR-DUYET (Task 5, 9): thẻ hộp Chờ duyệt của mọi PA trong Case — một câu cho cả Case. */
-  const theCuaPa = theCuaDoiTuong('intervention', ivCuaCase.map((r) => r.id as number));
-  const theCase = theCuaDoiTuong('sos_case', [caseId]);
+  /* PR-DUYET (Task 5, 9): thẻ hộp Chờ duyệt của mọi PA trong Case và của chính Case — nạp chữ một lần cho cả hai. */
+  const [theCuaPa, theCase] = theCuaCacDoiTuong(nhomThe);
+  const tenChu = c.owner_user_id ? docTen(c.owner_user_id)?.full_name ?? null : null;
   const mtKeCua = mtKeTheoPa(caseId);
   /* PR-PA (§8): PA web tạo — 'ky_vong' = PA Tutor đầu tiên của Case "Kỳ vọng đầu ra…" (Chuyển cấp; `preset 0`, người ghi là Quản lý bấm Lưu);
      'he_thong' = PA quy chế / Bổ trợ / không người ghi; null = PA người tạo tay. */
@@ -2973,9 +2986,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
      *   người thực hiện từng phương án — nằm trong chính phương án đó
      */
     ownerUserId: c.owner_user_id ?? null,
-    owner: c.owner_user_id
-      ? docTen(c.owner_user_id)?.full_name ?? null
-      : null,
+    owner: tenChu,
     /** R1-NO-CU (D17): nút "Đổi người…" — quyền (QL / GVCN lớp em) + ứng viên (GV dạy kỹ năng của Case ở lớp + GVCN). */
     doiChu: doiChuCua(p, caseId),
     /** N157: đủ 3 PA đang chạy → lý do (nút "+ Thêm PA" tắt, nói lý do); còn chỗ → null. Máy chủ chặn cùng điều kiện (`recordIntervention`). */
@@ -3010,9 +3021,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
       attemptKind: c.attempt_kind ?? null,
     }),
     detectedAt: c.detected_at,
-    reportedBy: c.reported_by
-      ? docTen(c.reported_by)?.full_name ?? null
-      : null,
+    reportedBy: c.reported_by === c.owner_user_id ? tenChu : c.reported_by ? docTen(c.reported_by)?.full_name ?? null : null,
     status: c.status,
     /** S16/S17: Case do hệ thống tự đóng — mã và nhãn lý do. `null` khi người đóng hoặc chưa đóng. */
     systemCloseReason: c.system_close_reason ?? null,
@@ -3053,13 +3062,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
           giua: tenGiuaCua(c), sos: c.sos_level ?? null, kck: !!c.kck }
       : null,
     ...(() => {
-      const st = sosSt;
-      const v4 = {
-        status: c.status, fromSos: st.fromSos, hasCause: st.hasCause, laMt: st.laMt, dismissed: !!st.dismissed, systemClosed: !!c.system_close_reason,
-        choDuyetKhongTheoDoi: !!st.choDuyetKhongTheoDoi, coPaChoXacNhan: st.coPaChoXacNhan, choDoiPa: st.choDoiPa, hanXacNhan: st.dueOn, tam: st.tam, boTroFinal: st.boTroFinal, coPaChay: interventions.some((x) => x.chonPa),
-        lyDoHeThong: c.system_close_reason ? SYSTEM_CLOSE_REASON_LABEL[c.system_close_reason as keyof typeof SYSTEM_CLOSE_REASON_LABEL] ?? null : null,
-        rutSuaDiem: laRutSuaDiem(c),
-      };
+      const v4 = caseV4(sosSt, interventions.some((x) => x.chonPa));
       const pas = interventions.filter((i) => i.status !== 'cancelled').map((i) => ({
         /* PR-LT2a: PA Bổ trợ nói "Bổ trợ" (mô tả dài `Bổ trợ 2 buổi/tuần · …` nằm ở hàng PA) — việc tiếp đọc `Ghi kết quả PA Bổ trợ`. */
         id: i.id, ten: tenPaViecTiep(i.kind, i.description),
