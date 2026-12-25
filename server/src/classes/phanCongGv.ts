@@ -24,6 +24,7 @@ import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
 import { EM_GV_CU_DA_DAY_SQL, doiMocViecTheoDoi, docBanGiaoLo, hoanTacViecDuoc, dongBoViecBanGiao, huyViecTheoDoi, viecBanGiaoGv } from './banGiaoGv.ts';
+import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { boChonNhanTin, capCanXet, cvxlCacLop, dongBoNhanTinDoi, sinhNhanTinDoiGv, traHanNhanTin, viecDoiGvMo } from './lienPhongBan.ts';
 
@@ -765,6 +766,7 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
       if (e instanceof HttpError && e.status === 409 && !g.dao_luc && vuongLuuSau(conn, g, lops)) throw conflict('Không hoàn tác được: lớp này có ô lưu sau. Hoàn tác ô lưu sau trước.');
       throw e;
     }
+    if (muc.some((m) => m.bang === 'teacher_assignments')) for (const l of lops) ghiSoTheoLop(l);   // sổ nghĩa vụ ghi lại theo phân công vừa trả về (một lô trước COMMIT)
     /* 32f: chỉ ô mà lần đảo này để trống (ô được trả về GV cũ thì lớp vẫn có người, khỏi đọc). */
     const pcMuc = muc.filter((m) => m.bang === 'teacher_assignments'), oCua = (r: any) => `${r.class_id}|${r.skill}|${r.is_core}`;
     const oTraVe = new Set(pcMuc.filter((m) => m.k === 'sua').flatMap((m) => m.truoc).map(oCua));

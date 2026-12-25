@@ -123,6 +123,16 @@ export async function runPrDot36bTests(t: YThucTestKit) {
     for (const x of [r2.lo, r1.lo]) { const y = hoanTac(x); assert(!y, y?.message); }
     assert(!khac(truoc, anh()), `còn lệch: ${khac(truoc, anh())}`);
   }));
+  check('D36B-9 · Hoàn tác thì sổ nghĩa vụ thôi ghi GV vừa gỡ', thu(() => {
+    const X = one(`SELECT id FROM classes WHERE code = 'MB FT 101'`).id as number, l = pcLop(X), Z = nguoi();
+    const so_ = () => all('SELECT khoa, nguoi FROM nghia_vu ORDER BY khoa').map((r) => `${r.khoa}=${r.nguoi}`), cua = (u: number) => one('SELECT COUNT(*) n FROM nghia_vu WHERE nguoi = ?', u).n as number;
+    const k = ['reading', 'writing1', 'speaking', 'listening'].find((x) => l.o(x) !== null && l.o(x) !== l.o('gvcn'))!;
+    l.luu(l.doc().filter((s) => s.skill !== k));
+    const truoc = so_(), r = l.dat(k, Z), co = cua(Z);
+    assert(co > 0, `lưu phải ghi sổ cho GV mới (ô ${k})`);
+    const e = hoanTac(r.lo);
+    assert(!e && cua(Z) === 0 && so_().join() === truoc.join(), `${e?.message ?? ''} còn ${cua(Z)} / ${co} dòng ghi GV đã gỡ`);
+  }));
 
   /* ---------------------------------------------------------------- Việc 4 */
   const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
