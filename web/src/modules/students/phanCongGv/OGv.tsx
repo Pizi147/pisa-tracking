@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, type ReactNode } from 'react';
 import { ChonNguoi, type NguoiTrongDs } from '../../../ui/PeoplePicker.tsx';
 import { NoiNeo } from '../../classes/HopLuuPhanCong.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -13,7 +13,9 @@ export type TrangThaiO = 'binh-thuong' | 'trong' | 'nghi' | 'da-doi' | 'loi' | '
 export const OGv = forwardRef<HTMLButtonElement, {
   nhanO: string; ten: string | null; trangThai: TrangThaiO; to: boolean; phu?: string; loi?: string; idLoi?: string;
   chiXem: boolean; mo: boolean; dataO?: string; onMo: () => void;
-}>(function OGv({ nhanO, ten, trangThai, to, phu, loi, idLoi, chiXem, mo, dataO, onMo }, ref) {
+  /** Đợt 36b: dòng đang lưu / đang hoàn tác — ô khoá (vẫn giữ focus). `duoi`: dòng lưu ngay dưới ô (`DongLuuO`). */
+  khoa?: boolean; duoi?: ReactNode;
+}>(function OGv({ nhanO, ten, trangThai, to, phu, loi, idLoi, chiXem, mo, dataO, onMo, khoa, duoi }, ref) {
   if (chiXem) {
     return (
       <div className="pc-o-xem" data-to={to || undefined}>
@@ -25,15 +27,16 @@ export const OGv = forwardRef<HTMLButtonElement, {
   const nhanDoc = [`${nhanO}: ${ten ?? t('Chưa có')}`, phu, to ? t('đang tô') : ''].filter(Boolean).join(', ');
   return (
     <>
-      <button ref={ref} type="button" className={`pc-o-gv ${trangThai} ${to ? 'to' : ''}`} data-o={dataO} data-to={to || undefined}
+      <button ref={ref} type="button" className={`pc-o-gv ${trangThai} ${to ? 'to' : ''} ${khoa ? 'cursor-progress opacity-60' : ''}`} aria-disabled={khoa || undefined} data-o={dataO} data-to={to || undefined}
         aria-haspopup="listbox" aria-expanded={mo} aria-label={nhanDoc} title={ten ?? undefined}
-        aria-invalid={trangThai === 'loi' || undefined} aria-describedby={loi ? idLoi : undefined} onClick={onMo}>
+        aria-invalid={trangThai === 'loi' || undefined} aria-describedby={loi ? idLoi : undefined} onClick={khoa ? undefined : onMo}>
         <span className="t">
           <span className="truncate">{ten ?? t('Chưa có')}</span>
           {phu && <span className="p truncate">{phu}</span>}
         </span>
       </button>
       {loi && <span className="pc-loi-o" id={idLoi}>{loi}</span>}
+      {duoi}
     </>
   );
 });

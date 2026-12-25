@@ -168,8 +168,10 @@ export function useThiThat(cycleId: number, onDaLam: () => void) {
   const hoanTac = async () => {
     setTt('dang'); setLoi(null);
     /* Học tiếp: ảnh chụp giữ tới khi `/cycles/:id` tải lại có KQ (máy chủ trả về) — không chớp "chờ KQ". */
-    try { await (daChot?.ht ? daChot.ht() : api.del(`/cycles/${cycleId}/buoc-tiep`)); LAM_MOI.forEach((k) => invalidate(k)); setTt(null); setDaChot(null); setChon(null); lf.datLai(); cy.reload(); bt.reload(); onDaLam(); }
-    catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); }
+    try { await (daChot?.ht ? daChot.ht() : b.daoDoiLop ? api.post(`/cycles/${cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao: b.daoDoiLop }) : api.del(`/cycles/${cycleId}/buoc-tiep`)); LAM_MOI.forEach((k) => invalidate(k)); setTt(null); setDaChot(null); setChon(null); lf.datLai();
+      /* Đợt 36b: mở lại sau Học tiếp thì ô điểm trống (điểm ở lịch sử); Hoàn tác trả điểm về → nạp lại ô, trừ khi đang gõ dở. */
+      if (KN.every((k) => !diem[k].trim() || layLai.includes(k))) napLai.current = cy.data ?? true; cy.reload(); bt.reload(); onDaLam(); }
+    catch (e: any) { setTt('loi'); setLoi(e?.message ?? null); if (b.daoDoiLop) bt.reload(); }   // Đợt 36b: hết hạn / đã đổi tiếp → tải lại, nút tự ẩn
   };
   /* Lộ trình mới lưu ở form riêng (`PanelLoTrinhMoi`). */
   const daMoLoTrinh = (x: { hoanTac?: () => Promise<unknown> }) => {
