@@ -10,6 +10,7 @@ import { writeAudit } from '../platform/audit.ts';
 import { theoViec } from '../classes/hoanTacChuyenNgay.ts';
 import { coNguoiLam } from '../yThuc/chonBuocSos.ts';
 import { goThayMt } from '../yThuc/phoiHop.ts';
+import { goKhepGiuaChung } from '../yThuc/sosCha.ts';
 
 const LOAI = 'ke_hoach.lich.sos';
 type Dong = Record<string, unknown>;
@@ -87,8 +88,10 @@ export function daoSosKem(p: Principal, dao: number): boolean {
   if (coNguoiLam(rut.map((d) => Number(d.id)), new Date(Date.parse(g.luc) + 1).toISOString(), [...new Set(rut.map((d) => Number(d.attempt_id)))])) lam.add(0);
   const dao2 = nhom.filter((c) => !lam.has(c) && daoDuoc(loc((x) => x === c)));
   if (!dao2.length) return false;
+  const luot = [...new Set(buoc.map((d) => Number(d.attempt_id)))], goKhep = goKhepGiuaChung(luot);
   daoLai(conn, loc((c) => dao2.includes(c)), p.userId);
-  if (dao2.includes(0)) goThayMt([...new Set(buoc.map((d) => Number(d.attempt_id)))], p.userId);
+  goKhep();
+  if (dao2.includes(0)) goThayMt(luot, p.userId);
   for (const id of dao2.filter(Boolean)) writeAudit({ actorUserId: p.userId, action: 'case.hoan_tac_chot', entityType: 'sos_case', entityId: id, after: { dao } });
   return dao2.length === nhom.length;
 }

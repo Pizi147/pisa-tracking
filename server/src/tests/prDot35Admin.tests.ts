@@ -404,6 +404,28 @@ export async function runPrDot35AdminTests(t: any) {
       const r = await boS(id2, [CAU_CHOT]), b = await goi(HEAD, `/binh-luan/phoi_hop/${gm}`, { noiDung: 'Đã gặp HV' }), h = await hoanTac(r.kq?.dao);
       assert(r.ma === 200 && b.ma === 200 && h.ma === 200 && mo(id1) === co && mo(id2) === 0 && !!one("SELECT 1 FROM viec_binh_luan WHERE loai = 'phoi_hop' AND ref_id = ?", gm), `${r.ma} ${b.ma} ${b.loi} ${h.ma} ${h.loi} · MT1 ${mo(id1)}/${co} · MT2 ${mo(id2)}`);
     });
+    await checkAsync('D35-23 · việc SOS của lượt từng bị gỡ vì điểm đổi, việc chính chưa khép: xoá kỹ năng rồi Hoàn tác → bước về "đã bỏ", việc chính không tự khép; xoá lại thì việc chính còn mở', async () => {
+      const x = await chot(), k = await goi(ID.adminMb, `/attempts/${x.id}/skills/speaking/skip`, { skipped: false });
+      /* Dữ liệu có từ trước trigger tự khép (như một lượt trên bản chép thật): bước đã gỡ mà việc chính không có dòng nào; bước của GVCN đứng TRƯỚC bước Trao đổi với PH. */
+      const ph = one("SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'talk_family'", x.id).id, doi = conn.prepare('UPDATE sos_coordination_actions SET kind = ? WHERE id = ?');
+      doi.run('talk_student', ph); doi.run('talk_family', x.gm.id); doi.run('gvcn_meeting', ph);
+      conn.prepare('UPDATE viec_bao_ph SET phoi_hop_id = ? WHERE id = ?').run(x.gm.id, x.bp.id);
+      conn.prepare("UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_sos_changed' WHERE attempt_id = ?").run(x.id);
+      conn.prepare("UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = 'system_sos_changed', bo_luc = '2026-12-10T13:45:40.725Z' WHERE phoi_hop_id IN (SELECT id FROM sos_coordination_actions WHERE attempt_id = ?)").run(x.id);
+      const cha = () => one('SELECT xong_luc FROM viec_sos_cha WHERE attempt_id = ?', x.id);
+      for (const dong of ['đã tự khép vì bước GVCN xong', 'không có dòng', 'có dòng chưa khép']) {
+        conn.prepare("DELETE FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ?").run(x.id); conn.prepare('DELETE FROM viec_sos_cha WHERE attempt_id = ?').run(x.id);
+        if (dong === 'có dòng chưa khép') conn.prepare('INSERT INTO viec_sos_cha (attempt_id, han_chon) VALUES (?, ?)').run(x.id, SAU);
+        const daKhep = dong.startsWith('đã');
+        conn.prepare('UPDATE sos_coordination_actions SET status = ?, remove_reason_code = ? WHERE id = ?').run(daKhep ? 'done' : 'removed', daKhep ? null : 'system_sos_changed', ph);
+        if (daKhep) assert(!!cha()?.xong_luc, 'dựng dữ liệu: việc chính phải tự khép');
+        else { conn.prepare("DELETE FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ?").run(x.id); if (dong === 'không có dòng') conn.prepare('DELETE FROM viec_sos_cha WHERE attempt_id = ?').run(x.id); else conn.prepare('UPDATE viec_sos_cha SET xong_luc = NULL, ly_do = NULL WHERE attempt_id = ?').run(x.id); }
+        const truoc = caDb(), r = await boS(x.id, [CAU_CHOT]), mo = x.mo(), h = await hoanTac(r.kq?.dao), l = lech(truoc, caDb());
+        assert(k.ma === 200 && r.ma === 200 && mo > 0 && h.ma === 200 && !l.length, `${dong}: ${k.ma} ${r.ma} ${r.loi} · việc mở ${mo} · ${h.ma} ${h.loi}\n      ${l.join('\n      ').slice(0, 1500)}`);
+      }
+      const r = await boS(x.id, [CAU_CHOT]);
+      assert(r.ma === 200 && x.mo() > 0 && !cha()?.xong_luc, 'xoá lại: việc chính phải còn mở');
+    });
   } finally { await new Promise((r) => may.close(r)); }
 
   check('D35-7 · lớp thường: Admin bị chặn như Head, câu chặn như cũ', () => {

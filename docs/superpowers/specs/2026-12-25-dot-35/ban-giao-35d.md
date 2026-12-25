@@ -17,12 +17,17 @@ Nhánh `claude/dot-35d-admin-chot`. Không migrate, không cấp quyền mới c
 3. Hoàn tác lần xoá có điểm đòi quyền xoá điểm: BPXL và Admin chi nhánh khác 403 (D35-16). Người vừa Thi lại vẫn tự hoàn tác được.
 4. Một lần lưu: đưa lại, đặt tuần, rồi mới xoá; không hỏi "Lượt đủ điểm" oan (D35-17).
 
+**PTA rà lượt 2 (26/12), sửa thêm ba lỗi của Hoàn tác, đều có phép kiểm đỏ trước**
+5. Có người ghi vào việc SOS (Kết quả, Mô tả, Khẩn, bình luận, tệp, việc con; ở Trao đổi với PH, Meeting của GVCN hay việc chính SOS) thì Hoàn tác giữ việc đó. Trước đây chữ bị xoá theo, việc con mồ côi. Có người ghi ở một việc thì giữ cả nhóm việc SOS của lượt; Case chưa ai làm vẫn rút. Chỉ thêm người theo dõi thì vẫn rút. Dùng chung `coNguoiLam` (`chonBuocSos.ts`); hàm này nay tính cả tệp gắn vào việc nên Mở tuyến, Từ chối, Rút cũng giữ việc có tệp (D35-18, 19, 21, 22).
+6. Hai lần lưu rồi hoàn tác 2, 1: lần 1 nay vẫn rút Case. Trước đây nhật ký máy ghi lúc hoàn tác lần 2 bị tính là có người làm (D35-20).
+7. Lượt có bước SOS từng bị gỡ vì điểm đổi (dữ liệu cũ): Hoàn tác làm việc chính SOS tự khép, xoá lại kỹ năng thì các bước chờ mà việc chính vẫn báo xong. Nay việc chính về như trước (D35-23). Thấy khi thử trên bản chép dữ liệu thật.
+
 **Việc 10 · Chốt theo ô tích**
 - `locSeChot` (`shared/domain/cuoiKhoa.ts`): nút Chốt, số trên nút, câu "Khi chốt", ô "HV đang có bậc", hộp giao việc và lần gửi cùng một danh sách. "Thử lại n HV" giữ như cũ. Không tự tích hộ.
 - Chân trang nói rõ HV sẵn sàng mà chưa tích: "tích HV để chốt" khi chưa tích ai, "còn n HV chưa tích" khi mới tích một phần.
 - Lưu nháp xong giữ ô tích, bấm Chốt được ngay.
 
-**Phép kiểm:** `prDot35Admin.tests.ts` D35-1 đến D35-17 (D35-11, 13, 14, 15 so cả cơ sở dữ liệu trước lần lưu và sau Hoàn tác); `prCuoiKhoa.tests.ts` CK-15, CK-15b, CK-16. Chạy lẻ: `npm run build:server`, rồi `PISA_CHI_TEP=prDot35Admin,prCuoiKhoa node dist-server/server/src/tests/run.js`. CK-16 (chốt 2 / 5, Hoàn tác, chốt nốt) xanh ngay từ đầu: máy chủ vốn đã đúng, phép kiểm này để giữ. Phần nút trên web chỉ có phép kiểm đọc mã nguồn và ảnh.
+**Phép kiểm:** `prDot35Admin.tests.ts` D35-1 đến D35-23 (D35-11, 13, 14, 15, 20, 23 so cả cơ sở dữ liệu trước lần lưu và sau Hoàn tác); `prCuoiKhoa.tests.ts` CK-15, CK-15b, CK-16. Chạy lẻ: `npm run build:server`, rồi `PISA_CHI_TEP=prDot35Admin,prCuoiKhoa node dist-server/server/src/tests/run.js`. CK-16 (chốt 2 / 5, Hoàn tác, chốt nốt) xanh ngay từ đầu: máy chủ vốn đã đúng, phép kiểm này để giữ. Phần nút trên web chỉ có phép kiểm đọc mã nguồn và ảnh.
 
 **Tốc độ:** không thêm câu nào vào `/my-work`, Công việc, chuông, Tổng quan. Lưu hộp MT khi bỏ một kỹ năng: bản đầu 19 lượt mạng, sửa còn trong trần 17 (GB-4 của `prDot28a`, không nới trần). Hộp MT luôn xin Hoàn tác nên có chụp thêm phần SOS: tối đa 23 lượt, trần mới 24 (lưu lịch có Hoàn tác vốn 26 đến 30). Bản thân thao tác Hoàn tác chưa đo trên Turso.
 
@@ -37,10 +42,11 @@ Nhánh `claude/dot-35d-admin-chot`. Không migrate, không cấp quyền mới c
 6. **Hướng dẫn Admin** (`shared/huongDan/admin.ts`, "Admin làm / không làm") chỉ ghi "xoá / khôi phục MT", chưa nói từng kỹ năng. Tệp không giao cho 35d.
 7. **`HopThaoTacMt.tsx` nhánh `bo-ky-nang`** không còn lối mở; để nguyên.
 8. **Câu quy chế ở nút "?" của trang Cuối khoá** vẫn tính theo mọi HV đang sửa, không theo ô tích.
+9. **Khôi phục kỹ năng ở hộp MT, Lưu, rồi Hoàn tác: máy chủ trả 409, không hoàn tác được.** Có từ trước 35d, chưa sửa: dòng `attempt_skill_skips` bị xoá nhưng bản chụp ghi là "sửa". Hướng sửa: thêm bảng này vào danh sách `xoaThat` của `chayCoChup` (`platform/ghiDao.ts`).
 
 ## Để bấm thử cuối
 1. Admin, Kế hoạch Test, mở một MT đã có điểm: Xoá L, Lưu, có câu hỏi; Đóng thì chưa đổi gì; đồng ý thì L mất; Hoàn tác thì điểm và Case về.
-2. Admin, MT còn một kỹ năng trống: Xoá kỹ năng đó, Lưu, có câu "Lượt đủ điểm…"; đồng ý thì lượt chốt, Case SOS mở; Hoàn tác ngay thì Case về "Chờ chốt SOS", việc SOS mất. Làm lại, bình luận vào một Case rồi Hoàn tác: Case đó còn.
+2. Admin, MT còn một kỹ năng trống: Xoá kỹ năng đó, Lưu, có câu "Lượt đủ điểm…"; đồng ý thì lượt chốt, Case SOS mở; Hoàn tác ngay thì Case về "Chờ chốt SOS", việc SOS mất. Làm lại, bình luận vào một Case rồi Hoàn tác: Case đó còn. Làm lại lần nữa, ghi Kết quả vào Trao đổi với PH rồi Hoàn tác: việc đó và chữ còn.
 3. Admin, bỏ R và đưa lại S trong một lần lưu: không hỏi câu chốt.
 4. Admin, hồ sơ lượt MT: "Khôi phục" ở kỹ năng đã xoá. Admin chi nhánh khác: không có nút.
 5. BPXL: xoá kỹ năng trống được, kỹ năng có điểm thì không.
