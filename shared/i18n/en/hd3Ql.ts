@@ -38,7 +38,7 @@ export const EN_HD3_QL = {
   'Lớp thường, từ thứ Hai tuần trước tuần Final.': 'Regular class, from Monday of the week before the Final week.',
   'Bấm <b>Cuối khoá ›</b> ở dòng.': 'Click <b>End of course ›</b> on the row.',
   'Chọn hướng từng HV (<b>Lên FT</b>, <b>Học lại</b>…); nhiều HV: <b>Chọn tất cả</b>.': 'Pick each student\'s direction (<b>Move to FT</b>, <b>Re-enrol</b>…); many students: <b>Select all</b>.',
-  'Bấm <b>Chốt</b> · n HV; chưa chắc: <b>Lưu nháp</b>.': 'Click <b>Confirm</b> · n students; not sure yet: <b>Save draft</b>.',
+  'Tích HV cần chốt rồi bấm <b>Chốt</b>; HV không tích thì vẫn Chưa chốt. Chưa chắc: <b>Lưu nháp</b>.': 'Tick the students to confirm, then click <b>Confirm</b>; unticked students stay Not set. Not sure yet: <b>Save draft</b>.',
   'Mọi HV có quyết định.': 'Every student has a decision.',
   '{han:chot_lo_trinh} tuần Final; quá hạn vẫn làm.': '{han:chot_lo_trinh} the Final week; still doable when overdue.',
   '<b>Huỷ quyết định</b> tới khi chuyển lớp; chuyển ngay thì không hoàn tác.': '<b>Cancel decision</b> until the class move; moving today cannot be undone.',

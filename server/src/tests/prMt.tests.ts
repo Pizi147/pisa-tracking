@@ -81,7 +81,7 @@ export async function runPrMtTests(t: YThucTestKit) {
     assert(d.expectationDelta(1, 'RF') === 0 && d.expectationDelta(2, 'RF') === 0, 'RF');
     assert(d.expectationDelta(1, 'LT1') === 1 && d.expectationDelta(1) === 1 && d.expectationDelta(2, null) === 0.5, 'LT giữ');
     const pa = d.academicSupportFor(1, 2, 'RF');
-    assert(pa?.kind === 'tutor' && pa.span === 'until_exam' && pa.description === 'Tutor · đến lúc thi', JSON.stringify(pa));
+    assert(pa?.kind === 'tutor' && pa.span === 'until_exam' && pa.description === 'Kèm 1-1 · đến lúc thi', JSON.stringify(pa));
     assert(d.academicSupportFor(1, 2)?.span === 'one_month', 'LT MT1 giữ Tự học');
     assert(JSON.stringify(d.sosCoordinationFor(1, 3, 'RF')) === JSON.stringify(d.DEFAULT_SOS_COORDINATION[4][3]), 'Phối hợp hàng 4');
   });
@@ -253,13 +253,13 @@ export async function runPrMtTests(t: YThucTestKit) {
     assert(l.expectation === 5.5 && l.sosLevel === 0, `LT1: kỳ vọng ${l.expectation}, SOS ${l.sosLevel}`);
   });
   const rf2 = emMt1TuanNay('MB FT RF 12', 'PRMT RF D1 SOS2', 'RF');
-  check('PR-MT (4) · RF MT1 SOS 2 → PA quy chế `Tutor · đến lúc thi` (hàng MT3), Phối hợp theo hàng MT4 (T4, D1)', () => {
+  check('PR-MT (4) · RF MT1 SOS 2 → PA quy chế `Kèm 1-1 · đến lúc thi` (hàng MT3), Phối hợp theo hàng MT4 (T4, D1)', () => {
     const r = nhap(rf2.a, { l: 6, r: 6, w: null, s: 7 });
     assert(r.sosLevel === 2, `SOS ${r.sosLevel}`);
     const pa = conn.prepare(
       `SELECT ci.description FROM case_interventions ci JOIN sos_cases sc ON sc.id = ci.case_id
         WHERE sc.student_id = ? AND ci.preset = 1`).all(rf2.sid) as any[];
-    assert(pa.length === 2 && pa.every((x) => x.description === 'Tutor · đến lúc thi'), JSON.stringify(pa));
+    assert(pa.length === 2 && pa.every((x) => x.description === 'Kèm 1-1 · đến lúc thi'), JSON.stringify(pa));
     const ph = (conn.prepare("SELECT kind FROM sos_coordination_actions WHERE attempt_id = ? AND status != 'removed' ORDER BY kind").all(rf2.a.id) as any[]).map((x) => x.kind);
     assert(JSON.stringify(ph) === JSON.stringify([...d.DEFAULT_SOS_COORDINATION[4][2]].sort()), JSON.stringify(ph));
   });

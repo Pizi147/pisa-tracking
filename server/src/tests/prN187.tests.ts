@@ -57,7 +57,7 @@ export async function runPrN187Tests(t: YThucTestKit) {
     const m = mot('SELECT id, student_id, kind, status FROM discipline_measures WHERE id = ?', x.mid);
     assert(m.kind === 'report_1' && tt.quyetBac(m) === 'Nâng bậc', `lần đầu: ${m.kind} ${tt.quyetBac(m)}`); xoaNho();
     const sau = (kind: string, status = 'done') => { const r = tt.quyetBac({ id: x.mid + 1_000_000, student_id: sid, kind, status }); xoaNho(); return r; };
-    assert(sau('report_1') === 'Không nâng bậc' && sau('report_2') === 'Nâng bậc' && sau('wl_1') === 'Vượt bậc' && sau('suspension') === 'Ngoài thang' && sau('report_2', 'thu_hoi') === 'Thu hồi',
+    assert(sau('report_1') === 'Không nâng bậc VP' && sau('report_2') === 'Nâng bậc' && sau('wl_1') === 'Vượt bậc' && sau('suspension') === 'Ngoài thang' && sau('report_2', 'thu_hoi') === 'Thu hồi',
       [sau('report_1'), sau('report_2'), sau('wl_1'), sau('suspension'), sau('report_2', 'thu_hoi')].join(' · '));
     assert(tt.nhanCoQuyetBac('RP 1.1 đã thu hồi', { ...m, status: 'thu_hoi' }) === 'RP 1.1 đã thu hồi' && tt.nhanCoQuyetBac('RP 1.1', m) === 'RP 1.1 (Nâng bậc)', 'không lặp chữ thu hồi');
     xoaNho();

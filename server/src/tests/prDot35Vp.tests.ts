@@ -19,6 +19,9 @@ export async function runPrDot35VpTests(t: { check: any; checkAsync: any; assert
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const tl: any = await import('../yThuc/traLai.ts');
   const { trangThaiYThuc } = await import('../yThuc/trangThai.ts');
+  const i18n: any = await import('../../../shared/i18n/index.ts');
+  const sos: any = await import('../cases/sos.ts');
+  const kiem: any = await import('../ops/kiemSauInit.ts');
   const { doiChieuSo } = await import('../ops/doiChieuSo.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { setConfig } = await import('../demoConfig.ts');
@@ -134,5 +137,48 @@ export async function runPrDot35VpTests(t: { check: any; checkAsync: any; assert
     const con = [...tep('web/src'), ...tep('shared')].filter((p) => /Vi phạm \/ Nhắc nhở/.test(readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')));
     assert(!con.length, `còn "Vi phạm / Nhắc nhở": ${con.join(', ')}`);
     assert(/'Nhắc nhở'/.test(readFileSync('web/src/modules/yThuc/DongViPham.tsx', 'utf8')) && /key: 'nhac-nho'/.test(readFileSync('web/src/modules/yThuc/StudentYThucSection.tsx', 'utf8')), 'mất nhãn dòng cũ / ô lọc');
+  });
+
+  check('35B-6 · nút, thẻ duyệt, câu lỗi, hướng dẫn: "Không nâng bậc VP"; bản Anh có khoá mới', () => {
+    const lay = (f: string) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const f of ['web/src/modules/yThuc/XacNhanXuLyPanel.tsx', 'server/src/duyet/loaiYeuCau.ts', 'server/src/yThuc/xuLy.ts', 'server/src/yThuc/trangThai.ts', 'shared/huongDan/ql.ts']) {
+      const s = lay(f);
+      assert(s.includes('Không nâng bậc VP') && !/['\s]Không nâng(?! bậc VP)/.test(s), `${f}: ${s.match(/.{20}Không nâng(?! bậc VP).{20}/)?.[0] ?? 'thiếu chữ mới'}`);
+    }
+    assert(i18n.dichMau('en', 'Không nâng bậc VP') === 'Keep level' && i18n.dichMau('en', 'Không nâng bậc VP · RP 1.2').startsWith('Keep level · '), 'bản Anh');
+  });
+
+  check('35B-7 · loại PA tên "Kèm 1-1 với GV", PA quy chế "Kèm 1-1 · đến …"; PA cũ và lịch sử giữ câu đã ghi, vẫn dịch được; câu mẫu cũ vẫn nhận ra', () => {
+    assert(d.INTERVENTION_KIND_LABEL.tutor === 'Kèm 1-1 với GV' && d.tenPaViecTiep('tutor', null) === 'Kèm 1-1 với GV', d.INTERVENTION_KIND_LABEL.tutor);
+    assert(d.academicSupportFor(2, 3).description === 'Kèm 1-1 · đến MT3' && d.academicSupportFor(3, 3).description === 'Kèm 1-1 · đến lúc thi', d.academicSupportFor(2, 3).description);
+    assert(d.tenPaGon('Kèm 1-1 · đến MT3') === 'Kèm 1-1' && d.tenPaGon('Tutor · đến MT3') === 'Tutor', 'tên gọn');
+    const buoc = [1, 2, 3].map((n) => sos.stepsFor(n, 3).find((x: any) => x.key === 'academic').detail).join(' | ');
+    assert(!/Tutor/.test(buoc) && buoc.startsWith('Kèm 1-1 với GV cho đến lần mock 2'), buoc);
+    assert(d.tenPaViecTiep('tutor', 'Học Tutor Reading, luyện True / False') === 'Học Tutor Reading, luyện True / False', 'câu GV gõ bị đổi');
+    assert(d.laCauMauPaCu('Học Tutor Reading 1–1, 2 buổi / tuần, đến MT kế tiếp.'), 'câu mẫu cũ');
+    for (const [vi, en] of [['Kèm 1-1 với GV', '1-on-1 with teacher'], ['Kèm 1-1', '1-on-1'], ['Kèm 1-1 · đến MT3', '1-on-1 · to MT3'], ['Kèm 1-1 · đến lúc thi', '1-on-1 · until the exam'],
+      ['Học Tutor', 'Tutoring'], ['Tutor · đến MT3', 'Tutor · to MT3'], ['Tutor · đến lúc thi', 'Tutor · until the exam']]) assert(i18n.dichMau('en', vi) === en, `${vi} → ${i18n.dichMau('en', vi)}`);
+  });
+
+  check('35B-8 · kiểm sau khởi tạo: bản cấu hình Phương án đang dùng còn tên "Học Tutor" → một dòng cảnh báo, không tính là lỗi; đã đổi tên hoặc chưa có bản nào → không cảnh báo', () => {
+    const canh = () => { const r = kiem.kiemSauInit(conn); return { n: r.dong.filter((x: string) => x.includes('Học Tutor')).length, loi: r.loi.join() }; };
+    const truoc = canh();
+    assert(truoc.n === 0, 'chưa có bản cấu hình mà cảnh báo');
+    const luu = (ten: string) => { const l = JSON.parse(JSON.stringify(d.cauHinhGoc().phuong_an)); l.muc.find((m: any) => m.ma === 'tutor').ten = ten;
+      conn.prepare("INSERT INTO cau_hinh_phien_ban (id, loai, du_lieu, tao_luc) VALUES ((SELECT MAX(COALESCE(MAX(id), 1), 1) + 1 FROM cau_hinh_phien_ban), 'phuong_an', ?, ?)").run(JSON.stringify(l), D); };
+    conn.exec('SAVEPOINT d35b8');
+    try {
+      luu('Học Tutor'); const sau = canh();
+      assert(sau.n === 1 && sau.loi === truoc.loi, `cảnh báo ${sau.n} dòng · lỗi "${sau.loi}"`);
+      luu('Kèm 1-1 với GV');
+      assert(canh().n === 0, 'bản đang dùng đã đổi tên mà còn cảnh báo');
+    } finally { conn.exec('ROLLBACK TO d35b8'); conn.exec('RELEASE d35b8'); xoaNho(); }
+  });
+
+  check('35B-9 · hướng dẫn Cuối khoá: tích HV cần chốt rồi bấm Chốt, HV không tích vẫn Chưa chốt; có bản Anh', () => {
+    const s = readFileSync('shared/huongDan/ql.ts', 'utf8');
+    const cau = [...s.matchAll(/'([^']*Tích HV cần chốt[^']*)'/g)].map((x) => x[1]);
+    assert(cau.length === 2 && cau.every((x) => /không tích thì vẫn Chưa chốt/.test(x)), JSON.stringify(cau));
+    for (const x of cau) assert(!/[àáảãạăâèéẻẽẹêìíỉĩịòóỏõọôơùúủũụưđ]/i.test(i18n.dichMau('en', x)), `thiếu bản Anh: ${x}`);
   });
 }

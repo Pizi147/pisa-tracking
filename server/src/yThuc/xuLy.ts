@@ -1219,7 +1219,7 @@ export function deXuat(p: Principal, studentId: number, v: { kind?: unknown; cus
   const em = emCua(studentId);
   chanLanMoi(em, v.taoMoi);
   if (!deXuatHopLe(kind, em.bac)) {
-    throw badRequest('Chọn cách cần Head duyệt: Không nâng (bậc hiện tại hoặc thấp hơn) · Vượt bậc (cao hơn bậc kế) · Ngoài thang (WL3 · Meeting CX/GĐCN · Đình chỉ học tạm thời · Khác).');
+    throw badRequest('Chọn cách cần Head duyệt: Không nâng bậc VP (bậc hiện tại hoặc thấp hơn) · Vượt bậc (cao hơn bậc kế) · Ngoài thang (WL3 · Meeting CX/GĐCN · Đình chỉ học tạm thời · Khác).');
   }
   let customName: string | null = null;
   if (kind === 'other') {

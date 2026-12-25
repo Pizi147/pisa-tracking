@@ -61,7 +61,7 @@ export const EN_TINH_HINH_UI = {
   'Xác nhận · {nhan}': 'Confirm · {nhan}',
   'Gửi Head duyệt': 'Send to Head',
   'Nâng 1 bậc': 'Up one level',
-  'Không nâng': 'Keep level',
+  'Không nâng bậc VP': 'Keep level',
   'Giữ {nhan}': 'Keep {nhan}',
   'Chưa có bậc': 'No level yet',
   'Vượt bậc': 'Skip ahead',

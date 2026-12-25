@@ -117,7 +117,7 @@ export const EN_HDB = {
   'TVV của HV hoặc quản lý (Head, GĐCN, Quản trị, CX, Lead TVV) chọn; GVCN chỉ xem ("Chờ chọn bước tiếp").': "The student's consultant or a manager (Head, branch director, Admin, CX, Lead consultant) chooses; core teachers only view (\"Next step not chosen\").",
   'Ý thức: Head nhận gì': 'Conduct: what the Head gets',
   'Cần Head duyệt: WL3, Meeting CX/GĐCN, Đình chỉ học tạm thời, Khác.': 'Needs Head approval: WL3, CX/Branch director meeting, Temporary suspension, Other.',
-  'Để biết: GVCN xử lý WL1, RP 2.1 + M, WL2; HV chưa có bậc không có Không nâng.': 'For information: homeroom teacher handles WL1, RP 2.1 + M, WL2; a student with no level has no Keep level.',
+  'Để biết: GVCN xử lý WL1, RP 2.1 + M, WL2; HV chưa có bậc không có Không nâng bậc VP.': 'For information: homeroom teacher handles WL1, RP 2.1 + M, WL2; a student with no level has no Keep level.',
   'Hộp thẻ cần Head quyết: Đề xuất PA, đề xuất sửa, chuyển lớp, dời lịch Test lần 2, Ý thức cần duyệt.': 'Box of cards for the Head to decide: PA proposals, edit proposals, transfers, 2nd test moves, Conduct needing approval.',
   'GV hỏi Head về PA đang chạy (nút Xin hỗ trợ Head); Head trả lời, PA không đổi.': 'A teacher asks the Head about a running PA (Ask Head button); the Head replies, the PA does not change.',
   'GV muốn PA khác PA quy chế; Head duyệt thì PA mới chạy từ ngày duyệt.': 'A teacher wants a PA other than the regulation one; once approved the new PA runs from the approval date.',
