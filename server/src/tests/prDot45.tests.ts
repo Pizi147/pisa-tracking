@@ -80,4 +80,19 @@ export async function runPrDot45Tests(t: any) {
       assert(rac() - caseCu === soCase, `Case về từ Thùng rác: ${rac() - caseCu}/${soCase}`);
     }));
   }
+
+  /* Ý 4 */
+  const intake: any = await import('../classes/intake.ts');
+  check('45-4 · Dán Excel thêm HV: năm hai số (K7: web hiện dd/mm/yy) ra cùng ngày với năm bốn số; thiếu năm vẫn báo lỗi', () => {
+    const lopFt = lop('MB FT 105');
+    const dan = (...o: string[]) => {
+      const d = intake.parsePaste(`Họ tên\tNgày sinh\tDự kiến thi\tTuần bắt đầu\nHV Đợt 45\t${o.join('\t')}`, { classId: lopFt });
+      const r = intake.previewIntake(P.mbManager, { classId: lopFt, rows: d.rows }).rows[0]; xoaNho();
+      return JSON.stringify([r.dob, r.examDate, r.startWeek, r.issues.filter((x: any) => x.muc === 'loi').map((x: any) => x.field)]);
+    };
+    for (const [hai, bon] of [[['05/03/09', '05/03/27', '21/09/26'], ['05/03/2009', '05/03/2027', '21/09/2026']], [['5-3-95', '03/2027', '21.9.26'], ['05/03/1995', '03/2027', '21/09/2026']]]) {
+      assert(dan(...hai) === dan(...bon) && dan(...bon).endsWith(',[]]'), `${hai.join(' · ')} → ${dan(...hai)}, bốn số → ${dan(...bon)}`);
+    }
+    assert(dan('05/03', '05/03/27', '21/09/26').includes('"dob"'), 'thiếu năm phải báo lỗi');
+  });
 }
