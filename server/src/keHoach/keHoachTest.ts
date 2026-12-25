@@ -949,15 +949,19 @@ export function luuDot(p: Principal, i: {
   const baoDot = () => { if (!i.khiTao && !i.khongBaoMt && doi.length) baoDoiLichMt(p, a, String(doi[0].den).slice(0, 10), homNay); };
   const xong = <T>(kq: T): T => { docTruocGhi(docChoSoSauLich(a, i.kyNang.map((k) => k.skill), homNay)); return kq; };   // các bảng nguồn vừa đổi: đọc lại một lượt cho phần chạy trước COMMIT
   return tx(() => {
-    /* Đợt 35d: đưa lại trước, rồi xoá kỹ năng có điểm, cuối cùng kỹ năng trống — xét chốt lượt trên kết quả CUỐI của lần lưu, không hỏi / mở Case ở bước giữa. */
+    /* Đợt 35d: đưa lại, đặt tuần, rồi mới xoá (kỹ năng có điểm trước, trống sau) — xét chốt lượt trên kết quả CUỐI của lần lưu, không hỏi / mở Case ở bước giữa. */
     const diem = i.kyNang.some((k) => k.bo) ? scoresOf(i.attemptId) : [];
-    const thuTuBo = (k: { skill: string; bo?: boolean }) => (!k.bo ? 0 : entrySkillsOf(k.skill as any).some((e) => diem.some((x) => x.skill === e && (x.band != null || x.raw_score != null))) ? 1 : 2);
-    for (const k of [...i.kyNang].sort((x, y) => thuTuBo(x) - thuTuBo(y))) {            // bo=true: đang bắt buộc → bỏ; bo=false: đang bỏ → đưa lại
-      const r = rows.find((x) => x.skill === k.skill);
-      if (k.bo !== undefined && r && !!r.required === k.bo) setSkillSkip(p, i.attemptId, k.skill, k.bo, i.lyDoBo ?? undefined);
-    }
+    const thuTuBo = (k: { skill: string }) => (entrySkillsOf(k.skill as any).some((e) => diem.some((x) => x.skill === e && (x.band != null || x.raw_score != null))) ? 0 : 1);
+    const doiBo = (bo: boolean) => {            // bo=true: đang bắt buộc → bỏ; bo=false: đang bỏ → đưa lại
+      for (const k of i.kyNang.filter((x) => x.bo === bo).sort((x, y) => thuTuBo(x) - thuTuBo(y))) {
+        const r = rows.find((x) => x.skill === k.skill);
+        if (r && !!r.required === bo) setSkillSkip(p, i.attemptId, k.skill, bo, i.lyDoBo ?? undefined);
+      }
+    };
+    doiBo(false);
     if (lo) {
       ghiDoiTheoLo(p, lo(), demoToday());
+      doiBo(true);
       baoDot();
       return xong({ ok: true as const, doi: doi.map((b) => b.skill), keoTheo: sau.map((l) => `MT${l.no}`) });
     }
@@ -972,6 +976,7 @@ export function luuDot(p: Principal, i: {
       }
       setSkillWeek(p, i.attemptId, b.skill, periodId, { reason: i.reason ?? null, force: true, khiTao: i.khiTao, khongBaoGvcn: i.khongBaoGvcn, khongBaoMt: true });
     }
+    doiBo(true);
     baoDot();
     return xong({ ok: true as const, doi: doi.map((b) => b.skill) });
   });

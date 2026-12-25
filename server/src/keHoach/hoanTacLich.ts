@@ -8,14 +8,15 @@
  *   giữ     nhật ký (`audit_logs`) — Lịch sử sửa thấy cả lần lưu lẫn lần Hoàn tác.
  */
 import { chayHenNgay, db, ghiGop, tx } from '../db.ts';
-import { badRequest, conflict, notFound, nowIso } from '../util.ts';
+import { badRequest, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 export { HOAN_TAC_PHUT };
-import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
+import { duocBoKyNang, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { luotChiGhiDiem, refreshOutcome } from '../fasttrack/attempts.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
+import { lamMoiDiemBanChup } from '../loTrinh/banChup.ts';
 import { chupSosKem, daoSosKem } from './hoanTacSos.ts';
 import { dongBanCat } from '../fasttrack/ketQuaHuy.ts';
 
@@ -66,14 +67,24 @@ function motEmCoHoanTac<T>(p: Principal, bat: unknown, em: { studentId?: number 
   return tx(() => (em.chupSos ? chupSosKem(p, sid, xep) : xep()));   // Đợt 35d: Xoá kỹ năng có thể làm máy chốt lượt, mở Case SOS
 }
 
+/** PTA rà 25/12: bản ghi trả lại điểm đã xoá thì người Hoàn tác phải xoá được điểm đó (`duocBoKyNang`) — BPXL không đảo được lần xoá của Head / Admin. Người vừa Thi lại tự hoàn tác được. */
+function kiemQuyenTraDiem(p: Principal, g: BanGhiDao): void {
+  if (g.nguoi === p.userId) return;
+  const luot = [...new Set((JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: any[]; sau: any[] }[]).filter((m) => m.k === 'sua' && m.bang === 'assessment_scores')
+    .flatMap((m) => m.truoc.filter((t, i) => coDiem(t) && !coDiem(m.sau[i])).map((t) => t.attempt_id as number)))];
+  if (!luot.length) return;
+  const ds = db().prepare('SELECT DISTINCT class_id, student_id FROM assessment_attempts WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(luot)) as { class_id: number | null; student_id: number }[];
+  if (ds.some((a) => !duocBoKyNang(p, { classId: a.class_id, studentId: a.student_id }))) throw forbidden('Lần lưu này có xoá điểm — chỉ Head, Admin hoàn tác được.');
+}
+const coDiem = (d: any) => (d?.band ?? d?.raw_score ?? null) !== null;
+
 /** Lần lưu có Xoá kỹ năng ĐÃ CÓ ĐIỂM (hộp MT, đã đồng ý xoá cả điểm): lượt → các ô mất điểm. Thi lại (điểm xoá mà kỹ năng vẫn trong đợt) không vào đây. */
 function oBiXoaDiem(g: BanGhiDao): Map<number, string[]> {
   const sua = (JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: any[]; sau: any[] }[]).filter((m) => m.k === 'sua');
   const doi = (bang: string, khi: (t: any, s: any) => boolean) => sua.filter((m) => m.bang === bang).flatMap((m) => m.truoc.filter((t, i) => khi(t, m.sau[i])));
-  const co = (d: any) => (d?.band ?? d?.raw_score ?? null) !== null;
   const boKn = new Set(doi('attempt_skills', (t, x) => !!t.required && !x.required).map((k) => `${k.attempt_id}:${k.skill}`));
   const ra = new Map<number, string[]>();
-  for (const d of doi('assessment_scores', (t, x) => co(t) && !co(x))) if (boKn.has(`${d.attempt_id}:${assessedSkillOf(d.skill)}`)) ra.set(d.attempt_id, [...(ra.get(d.attempt_id) ?? []), d.skill]);
+  for (const d of doi('assessment_scores', (t, x) => coDiem(t) && !coDiem(x))) if (boKn.has(`${d.attempt_id}:${assessedSkillOf(d.skill)}`)) ra.set(d.attempt_id, [...(ra.get(d.attempt_id) ?? []), d.skill]);
   return ra;
 }
 
@@ -87,6 +98,7 @@ export function hoanTacXep(p: Principal, daoVao: unknown, homNayIso = nowIso()):
   for (const g of ds) {
     const ctx = g.bang === 'classes' ? { classId: g.doi_tuong_id } : { studentId: g.doi_tuong_id };
     requireSuaLichTest(p, ctx, PLAN_MSG);   // kiểm quyền TRƯỚC khi ghi
+    kiemQuyenTraDiem(p, g);
     if (Date.parse(homNayIso) - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw conflict(`Đã quá ${HOAN_TAC_PHUT} phút — không hoàn tác cả lần lưu được, sửa từng ô ở Kế hoạch Test.`);
   }
   return tx(() => {
@@ -94,11 +106,12 @@ export function hoanTacXep(p: Principal, daoVao: unknown, homNayIso = nowIso()):
     for (const g of ds) {
       const oXoa = oBiXoaDiem(g), chiGhi = new Map([...oXoa].map(([id, o]) => [id, luotChiGhiDiem(id, o)]));   // N363: hỏi TRƯỚC khi đảo
       daoLai(conn, g, p.userId);
-      daoSosKem(p, g.id);
-      /* Đợt 35d: điểm vừa về → bản cất của ô hết hiệu lực, SOS xét lại theo điểm đó (lúc xoá, Case chỉ dựa trên điểm đã bị rút). */
+      const traDu = daoSosKem(p, g.id);
+      /* Đợt 35d: điểm vừa về → bản cất của ô hết hiệu lực. Phần SOS đã trả đủ từ bản chụp thì KHÔNG xét lại (xét lại lượt cũ kéo Case đang theo lượt mới về); có phần phải giữ thì xét theo điểm vừa về. */
+      if (oXoa.size) lamMoiDiemBanChup(conn, [...oXoa.keys()]);
       for (const [id, o] of oXoa) {
         for (const k of o) dongBanCat(conn, id, k, 'Hoàn tác');
-        refreshOutcome(p, id, false, chiGhi.get(id));
+        if (!traDu) refreshOutcome(p, id, false, chiGhi.get(id));
       }
       writeAudit({ actorUserId: p.userId, action: 'ke_hoach.hoan_tac', entityType: g.bang === 'classes' ? 'class' : 'student', entityId: g.doi_tuong_id,
         after: { dao: g.id, _hoan: true, _nguon: 'Hoàn tác xếp lịch Test' } });

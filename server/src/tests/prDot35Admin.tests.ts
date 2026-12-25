@@ -33,6 +33,15 @@ export async function runPrDot35AdminTests(t: any) {
     kep: tao([{ role: 'office_admin', branches: ['CP'] }, { role: 'scheduler', branches: ['MB'] }]) };
   const adminMb = loadPrincipal(ID.adminMb), adminCp = loadPrincipal(ID.adminCp);
 
+  const nhap = (id: number, diem: Record<string, number>) => {
+    for (const [k, b] of Object.entries(diem)) svc.saveScore(P.admin, id, k, { ...(k === 'listening' ? { rawScore: scoring.LISTENING_BY_RAW.indexOf(b) } : k === 'reading' ? { rawScore: scoring.READING_BY_RAW.indexOf(b) } : { criteria: tieuChiThu(b) }), lyDo: 'Phép kiểm' });
+  };
+  /** MT2 (một tuần trước) của HV vừa tạo. */
+  const luot2 = (id1: number, sid: number, diem: Record<string, number>) => {
+    const id = luotThu(conn, svc.createAttempt, P.admin, { studentId: sid, cycleId: one('SELECT cycle_id cy FROM assessment_attempts WHERE id = ?', id1).cy, classId: LOP, no: 2, periodId: week.ensurePeriod(week.mondayOf(addDays(TODAY, -7))).id }).id as number;
+    nhap(id, diem);
+    return id;
+  };
   /** HV mới ở MB FT 101 với MT1 tuần đã qua; `diem` = band từng ô (kỹ năng khác để trống). */
   const luot = (diem: Record<string, number> = {}, ad: { sid?: number } = {}) => {
     const ten = `D35 HV ${++seq}`;
@@ -41,9 +50,7 @@ export async function runPrDot35AdminTests(t: any) {
     const cy = one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", ad.sid).id as number;
     boLichTuTao(conn, cy);
     const id = luotThu(conn, svc.createAttempt, P.admin, { studentId: ad.sid, cycleId: cy, classId: LOP, no: 1, periodId: week.ensurePeriod(week.mondayOf(addDays(TODAY, -14))).id }).id as number;
-    for (const [k, b] of Object.entries(diem)) {
-      svc.saveScore(P.admin, id, k, { ...(k === 'listening' ? { rawScore: scoring.LISTENING_BY_RAW.indexOf(b) } : k === 'reading' ? { rawScore: scoring.READING_BY_RAW.indexOf(b) } : { criteria: tieuChiThu(b) }), lyDo: 'Phép kiểm' });
-    }
+    nhap(id, diem);
     return id;
   };
   const batBuoc = (id: number, k: string) => one('SELECT required r FROM attempt_skills WHERE attempt_id = ? AND skill = ?', id, k).r as number;
@@ -195,9 +202,7 @@ export async function runPrDot35AdminTests(t: any) {
     await checkAsync('D35-13 · HV còn việc SOS và Case của MT1: MT2 chốt nhờ xoá kỹ năng → việc MT1 "Thay bởi MT2"; Hoàn tác → việc MT1 mở lại, cả DB y như trước; chốt lại → đóng lại', async () => {
       const ad: { sid?: number } = {};
       const id1 = luot({ ...BA, speaking: 5 }, ad);
-      const a = one('SELECT cycle_id cy FROM assessment_attempts WHERE id = ?', id1);
-      const id2 = luotThu(conn, svc.createAttempt, P.admin, { studentId: ad.sid!, cycleId: a.cy, classId: LOP, no: 2, periodId: week.ensurePeriod(week.mondayOf(addDays(TODAY, -7))).id }).id as number;
-      for (const [k, b] of Object.entries(BA)) svc.saveScore(P.admin, id2, k, { ...(k === 'listening' ? { rawScore: scoring.LISTENING_BY_RAW.indexOf(b) } : k === 'reading' ? { rawScore: scoring.READING_BY_RAW.indexOf(b) } : { criteria: tieuChiThu(b) }), lyDo: 'Phép kiểm' });
+      const id2 = luot2(id1, ad.sid!, BA);
       const cu = () => one(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'pending'`, id1).n;
       const truoc = caDb();
       assert(cu() > 0, 'MT1 phải còn việc SOS');
@@ -207,6 +212,68 @@ export async function runPrDot35AdminTests(t: any) {
         const h = await hoanTac(r.kq.dao), l = lech(truoc, caDb());
         assert(h.ma === 200 && cu() > 0 && !l.length, `lần ${lan}: ${h.ma} ${h.loi}\n      ${l.join('\n      ').slice(0, 4000)}`);
       }
+    });
+
+    const BON = { ...BA, speaking: 5 };
+    /** Lệch ngoài điểm cất (`ket_qua_huy` giữ dòng đã khép làm lịch sử). */
+    const lechTruCat = (a: ReturnType<typeof caDb>) => lech(a, caDb()).filter((x) => !x.startsWith('ket_qua_huy#'));
+
+    await checkAsync('D35-14 · xoá Writing có điểm (W1 + W2 dưới kỳ vọng): hai Case cùng đóng "do xoá điểm" → nhập lại điểm mở đúng hai Case cũ; Hoàn tác ở hộp MT cũng vậy', async () => {
+      const ad: { sid?: number } = {};
+      const id = luot(BON, ad);
+      const w = () => conn.prepare(`SELECT id, category c, status s, (SELECT h.field FROM sos_case_history h WHERE h.case_id = sos_cases.id AND h.field IN ('status', 'dong_do_xoa') ORDER BY h.id DESC LIMIT 1) h FROM sos_cases WHERE student_id = ? AND category LIKE 'writing%' ORDER BY id`).all(ad.sid) as any[];
+      const cu = w();
+      assert(cu.length === 2 && cu.every((c) => c.s === 'open'), `tiền đề: ${JSON.stringify(cu)}`);
+      const truoc = caDb();
+      const x = await goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id, kyNang: [{ skill: 'writing', bo: true }], hoanTac: true }, [CAU_DIEM]);
+      assert(x.ma === 200 && w().every((c) => c.s === 'done' && c.h === 'dong_do_xoa'), `đóng do xoá điểm: ${x.ma} ${JSON.stringify(w())}`);
+      const h = await hoanTac(x.kq.dao), l = lechTruCat(truoc);
+      assert(h.ma === 200 && !l.length, `hoàn tác: ${h.ma} ${h.loi}\n      ${l.join('\n      ').slice(0, 3000)}`);
+      assert((await xoa(ID.adminMb, id, 'writing', { xoaDiem: true })).ma === 200 && (await goi(ID.adminMb, `/attempts/${id}/skills/writing/skip`, { skipped: false })).ma === 200, 'xoá rồi khôi phục');
+      nhap(id, { writing1: 5, writing2: 5 });
+      const sau = w();
+      assert(sau.length === 2 && sau.every((c, i) => c.id === cu[i].id && c.s === 'open'), `nhập lại phải mở đúng Case cũ: ${JSON.stringify(sau)}`);
+    });
+
+    await checkAsync('D35-15 · Hoàn tác xoá kỹ năng ở LƯỢT CŨ (HV đã có MT2) → cả DB y như trước, Case đang theo MT2 không đổi; Case đã có người ghi thì giữ, điểm vẫn về', async () => {
+      const ad: { sid?: number } = {};
+      const id1 = luot(BON, ad);
+      luot2(id1, ad.sid!, BON);
+      for (const k of ['listening', 'writing']) {
+        const truoc = caDb();
+        const x = await goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id1, kyNang: [{ skill: k, bo: true }], hoanTac: true }, [CAU_DIEM]);
+        const h = await hoanTac(x.kq?.dao), l = lechTruCat(truoc);
+        assert(x.ma === 200 && h.ma === 200 && !l.length, `${k}: ${x.ma} ${h.ma} ${h.loi}\n      ${l.join('\n      ').slice(0, 3000)}`);
+      }
+      const ad3: { sid?: number } = {};
+      const id3 = luot(BON, ad3), c = caseCua(ad3.sid!, 'listening');
+      const x = await goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id3, kyNang: [{ skill: 'listening', bo: true }], hoanTac: true }, [CAU_DIEM]);
+      conn.prepare(`INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES ('case', ?, ?, 'Đã gặp HV', ?)`).run(c.id, P.coreTeacher.userId, new Date(Date.now() + 5).toISOString());
+      const h = await hoanTac(x.kq.dao);
+      const ds = conn.prepare(`SELECT id, status s FROM sos_cases WHERE student_id = ? AND category = 'listening'`).all(ad3.sid) as any[];
+      assert(h.ma === 200 && band(id3, 'listening') === 4 && ds.length === 1 && ds[0].id === c.id && ds[0].s === 'open', `đã có người ghi: ${h.ma} ${h.loi} ${JSON.stringify(ds)}`);
+    });
+
+    await checkAsync('D35-16 · Hoàn tác lần xoá CÓ ĐIỂM: BPXL, Admin chi nhánh khác 403, chưa đổi gì; Head làm được; BPXL vẫn hoàn tác được lần xoá kỹ năng trống', async () => {
+      const id = luot({ listening: 6 });
+      const x = await goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id, kyNang: [{ skill: 'listening', bo: true }], hoanTac: true }, [CAU_DIEM]);
+      for (const [vai, ai] of [['BPXL', ID.bpxl], ['Admin CP kiêm BPXL', ID.kep], ['Admin CP', ID.adminCp]] as const) {
+        const h = await goi(ai, '/ke-hoach-test/hoan-tac', { dao: [x.kq.dao] });
+        assert(h.ma === 403 && band(id, 'listening') === null && batBuoc(id, 'listening') === 0, `${vai}: ${h.ma} ${h.loi}`);
+      }
+      const h = await goi(P.mbManager.userId, '/ke-hoach-test/hoan-tac', { dao: [x.kq.dao] });
+      assert(h.ma === 200 && band(id, 'listening') === 6, `Head: ${h.ma} ${h.loi}`);
+      const y = await boS(id, []);
+      assert(y.ma === 200 && (await goi(ID.bpxl, '/ke-hoach-test/hoan-tac', { dao: [y.kq.dao] })).ma === 200 && batBuoc(id, 'speaking') === 1, 'BPXL, kỹ năng trống');
+    });
+
+    await checkAsync('D35-17 · một lần lưu vừa xoá kỹ năng trống vừa xếp lại kỹ năng huỷ vì vắng → không hỏi "Lượt đủ điểm", không chốt, Case vẫn tạm', async () => {
+      const ad: { sid?: number } = {};
+      const id = luot({ listening: 4, writing1: 5, writing2: 5 }, ad);
+      conn.prepare(`UPDATE attempt_skills SET sit_status = 'cancelled', huy_vang = 1 WHERE attempt_id = ? AND skill = 'reading'`).run(id);
+      const r = await goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id, force: true, kyNang: [{ skill: 'reading', periodId: week.ensurePeriod(week.mondayOf(TODAY)).id }, { skill: 'speaking', bo: true }] });
+      const R = one(`SELECT sit_status s, required r FROM attempt_skills WHERE attempt_id = ? AND skill = 'reading'`, id);
+      assert(r.ma === 200 && R.s === 'scheduled' && !batBuoc(id, 'speaking') && trangThai(id) === 'planned' && caseCua(ad.sid!, 'listening')?.tam === 1, `${r.ma} ${r.loi} ${JSON.stringify(R)} ${trangThai(id)} tạm ${caseCua(ad.sid!, 'listening')?.tam}`);
     });
 
     await checkAsync('D35-12 · Hoàn tác: Case đã có người làm (bình luận, xác nhận PA) → giữ nguyên; Case kia cùng lượt chưa ai làm → rút', async () => {

@@ -29,6 +29,8 @@ function dongSos(sid: number): DongChup[] {
         OR (loai = 'sos' AND ref_id IN (SELECT id FROM assessment_attempts WHERE student_id IN (SELECT value FROM json_each(?1))))` })),
     theo('notifications', `(entity_type = 'sos_case' AND entity_id IN ${cs}) OR (entity_type = 'case_intervention' AND entity_id IN (SELECT id FROM case_interventions WHERE case_id IN ${cs}))
       OR (entity_type = 'sos_coordination_action' AND entity_id IN ${ph}) OR (entity_type = 'viec_bao_ph' AND entity_id IN ${bp})`, 4),
+    /* Chuông của lượt: dòng MỚI do bản ghi lịch chụp; ở đây dòng cũ mà lần lưu ghi lại. */
+    { bang: 'notifications', dk: `entity_type = 'assessment_attempt' AND entity_id IN (SELECT id FROM assessment_attempts WHERE student_id = ?)`, args: [sid], k: 'sua' },
   ];
 }
 
@@ -68,11 +70,11 @@ function coNguoiLam(ids: readonly number[], luot: readonly number[], buoc: reado
     .all(JSON.stringify(ids), JSON.stringify(luot), JSON.stringify(buoc), luc) as { id: number }[]).map((r) => Number(r.id)));
 }
 
-/** Đảo phần SOS đi kèm bản ghi lịch `dao` (SAU khi lịch đã đảo, cùng giao dịch). */
-export function daoSosKem(p: Principal, dao: number): void {
+/** Đảo phần SOS đi kèm bản ghi lịch `dao` (SAU khi lịch đã đảo, cùng giao dịch). Trả false = có phần phải giữ vì đã có người làm. */
+export function daoSosKem(p: Principal, dao: number): boolean {
   const conn = db();
   const g = conn.prepare(`SELECT * FROM ghi_dao WHERE loai = ? AND bang = 'ghi_dao' AND doi_tuong_id = ? AND dao_luc IS NULL`).get(LOAI, dao) as BanGhiDao | undefined;
-  if (!g) return;
+  if (!g) return true;   // lần lưu không đụng SOS
   const muc = JSON.parse(g.du_lieu) as Muc[], cua = caseCuaDong(muc);
   const nhom = [...new Set(muc.flatMap((m) => m.truoc.map((_, i) => cua(m, i))))];
   const loc = (giu: (c: number) => boolean): BanGhiDao => ({ ...g, du_lieu: JSON.stringify(muc
@@ -80,8 +82,9 @@ export function daoSosKem(p: Principal, dao: number): void {
   const buoc = muc.filter((m) => m.bang === 'sos_coordination_actions').flatMap((m) => m.sau);
   const lam = coNguoiLam(nhom.filter(Boolean), [...new Set(buoc.map((d) => Number(d.attempt_id)))], buoc.map((d) => Number(d.id)), g.luc);
   const dao2 = nhom.filter((c) => !lam.has(c) && daoDuoc(loc((x) => x === c)));
-  if (!dao2.length) return;
+  if (!dao2.length) return false;
   daoLai(conn, loc((c) => dao2.includes(c)), p.userId);
   if (dao2.includes(0)) goThayMt([...new Set(buoc.map((d) => Number(d.attempt_id)))], p.userId);
   for (const id of dao2.filter(Boolean)) writeAudit({ actorUserId: p.userId, action: 'case.hoan_tac_chot', entityType: 'sos_case', entityId: id, after: { dao } });
+  return dao2.length === nhom.length;
 }

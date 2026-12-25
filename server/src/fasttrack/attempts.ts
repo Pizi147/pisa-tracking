@@ -1714,13 +1714,16 @@ export function setSkillSkip(p: Principal, attemptId: number, skill: string, ski
   });
 }
 
-/** Xoá mọi ô CÓ ĐIỂM trong `o` (W1 + W2 …) qua `saveScore` — nhật ký RB-5 giữ giá trị cũ. Gọi trong tx của nơi gọi. */
+/**
+ * Xoá mọi ô CÓ ĐIỂM trong `o` (W1 + W2 …) qua `saveScore` — nhật ký RB-5 giữ giá trị cũ, xét SOS MỘT lần sau ô cuối: xét từng ô thì xoá xong W1 là Writing hết
+ * band, Case W2 đóng như "đã đạt" và nhập lại điểm không mở lại được. Gọi trong tx của nơi gọi.
+ */
 function xoaDiemCua(p: Principal, attemptId: number, o: readonly string[], lyDo: string) {
-  for (const s of scoresOf(attemptId)) {
-    if (o.includes(s.skill) && ((s.band ?? null) !== null || (s.raw_score ?? null) !== null)) {
-      saveScore(p, attemptId, s.skill, { rawScore: null, criteria: [null, null, null, null], lyDo });
-    }
-  }
+  const ds = scoresOf(attemptId).filter((s) => o.includes(s.skill) && ((s.band ?? null) !== null || (s.raw_score ?? null) !== null)).map((s) => s.skill);
+  if (!ds.length) return;
+  const chiGhi = luotChiGhiDiem(attemptId, ds);   // N363: hỏi TRƯỚC khi xoá
+  for (const k of ds) saveScore(p, attemptId, k, { rawScore: null, criteria: [null, null, null, null], lyDo }, undefined, { xetSau: true });
+  refreshOutcome(p, attemptId, false, chiGhi);
 }
 
 /**
@@ -2574,6 +2577,8 @@ function luuDiem(
     hang?: number | null;
     /** Đợt 9: lượt gọi trong của `luuCoHoanTacHuy` — đã chụp để Hoàn tác. */
     daChup?: boolean;
+    /** Đợt 35d: xoá nhiều ô một lần (`xoaDiemCua`) — nơi gọi tự `refreshOutcome` sau ô cuối. */
+    xetSau?: boolean;
   } = {},
 ) {
   const conn = db();
@@ -3035,7 +3040,7 @@ function luuDiem(
     }
     capNhatConOCho([attemptId]);   // TD7b: nhập / sửa / xoá điểm đổi ô chờ
     /* N363: ô có điểm từ trước khi lộ trình kết thúc, hoặc ô xoá trắng rồi gõ lại (`nhap_dau_ngay` còn; Thi lại thì đã NULL) là SỬA điểm cũ, dù lượt đang / vừa về "chờ điểm". */
-    refreshOutcome(p, attemptId, !!o.thiLai, ltCu || (luotLtDong(a) && (oCoTruocKhiDong(a, existing) || (!daCoDiem && !!existing?.nhap_dau_ngay))));
+    if (!o.xetSau) refreshOutcome(p, attemptId, !!o.thiLai, ltCu || (luotLtDong(a) && (oCoTruocKhiDong(a, existing) || (!daCoDiem && !!existing?.nhap_dau_ngay))));
     docTruocGhi([() => luotVaEm(attemptId), ...(chup ? [() => dauHeQua(attemptId)] : []),
       ...(o.hang ? [() => hangLuoiFt(p, attemptId, o.hang!, today), () => loadBundle([attemptId])] : []), ...docChoSoNghiaVu(attemptId, a.student_id)]);   // Đợt 21
     const fresh = luotVaEm(attemptId);
