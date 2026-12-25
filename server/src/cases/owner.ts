@@ -1,6 +1,6 @@
 import { db, tx } from '../db.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
-import { LOAI_CHO_SQL, PA_KHONG_THEO_CHU, caseDangGiu, dungLaiKhoa, giuVaTha } from './hanChuyenLop.ts';
+import { LOAI_CHO_SQL, PA_KHONG_THEO_CHU, caseDangGiu, dungLaiKhoa, giuVaTha, goChuongNhanCu } from './hanChuyenLop.ts';
 
 export { banGiaoCaseCho, giuVaTha, henChuyenCase, veLaiNguoiCu } from './hanChuyenLop.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -231,25 +231,32 @@ export function chuCaseTamTheoLop(o: { classId?: number; studentIds?: readonly n
 /**
  * DON-LUONG K8 (ra-luong L50, Rulebook P03): em chuyển / xếp lớp → Case đang mở (không tạm) có chủ mà chủ KHÔNG dạy kỹ năng của Case ở lớp
  * đang học (Case không kỹ năng: không là GVCN lớp đó) → chủ mới theo luật tạo Case (`chonChuCase`: GV môn → GVCN lớp mới); lớp mới không ai →
- * giữ chủ cũ. Lịch sử + báo người nhận như "Đổi người…". PA Bổ trợ Giữa khoá không tự khép (giữ). Case đọc chung câu của `ganChuCaseThieu`;
+ * giữ ở chủ cũ, không người nhận, tới khi lớp có người (32f, N465). Lịch sử + báo người nhận như "Đổi người…". PA Bổ trợ Giữa khoá không tự khép (giữ). Case đọc chung câu của `ganChuCaseThieu`;
  * một câu phân công mỗi lớp đích chỉ khi có Case có chủ (thường một). Không trả số (rà #2683: Case chỉ giữ không đổi chủ — không nơi gọi nào dùng số).
  */
 function doiChuTheoLopMoi(rows: { id: number; topic: string | null; goc_programme_code: string | null; owner_user_id: number; full_name: string | null;
   con_day: number; moi_mon: number | null; moi_cn: number | null }[], o: { actorId: number | null; luc: string; ngay?: string }): void {
   const homNay = o.ngay ?? demoToday();   // ngày chuyển (PTA rà #2475), không có → hôm nay
   /* N140 (chủ SP 06/12, sửa N83): Case GIỮ ở GV cũ tới hết kỳ cuối (`henChuyenCase`); Case không còn gì của GV cũ thả ngay về chủ theo lớp mới (`giuVaTha`). */
-  const ds = rows.filter((r) => !r.con_day && (r.moi_mon ?? r.moi_cn) != null && (r.moi_mon ?? r.moi_cn) !== r.owner_user_id);
-  giuVaTha(ds.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay })), o.actorId, o.luc);
+  const moi = (r: (typeof rows)[number]) => r.moi_mon ?? r.moi_cn;
+  /* HV hai ghi danh: một lớp có người là đủ, không tính "lớp chưa có GV" của lớp kia. */
+  const coNguoi = new Set(rows.filter((r) => r.con_day || moi(r) != null).map((r) => r.id));
+  const ds = rows.filter((r) => !r.con_day && moi(r) != null && moi(r) !== r.owner_user_id);
+  const chua = [...new Map(rows.filter((r) => !coNguoi.has(r.id)).map((r) => [r.id, r])).values()];
+  giuVaTha([...ds.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay })),
+    ...chua.map((r) => ({ caseId: r.id, nguoiCu: r.owner_user_id, moc: homNay, nguoiMoi: null }))], o.actorId, o.luc);
+  goChuongNhanCu(chua.map((r) => r.id));
 }
 
 /**
  * K8 trong cùng câu đọc Case (không thêm lượt — thi hành lệnh chuyển lớp gọi theo từng em): chủ còn dạy kỹ năng Case ở lớp đang học (`con_day`;
- * Case không kỹ năng → chủ là GVCN), GV môn đầu tiên (`moi_mon`), GVCN (`moi_cn`) — cùng luật `chonChuCase` (theo thứ tự id phân công).
+ * Case không kỹ năng → chủ là GVCN), GV môn đầu tiên (`moi_mon`, W1 / W2 nhận ô Writing chung), GVCN (`moi_cn`), người còn vai ở chi nhánh lớp — cùng luật `chonChuCase` + `phanCongLop`.
  */
+const CON_VAI_LOP_SQL = `EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = t.user_id AND ur.status = 'active' AND (ur.branch_id IS NULL OR ur.branch_id = (SELECT c_v.branch_id FROM classes c_v WHERE c_v.id = t.class_id)))`;
 const CHU_THEO_LOP_SQL = `EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND t.user_id = sc.owner_user_id
-      AND (CASE WHEN sc.category IN (${Object.keys(CASE_CATEGORY_SKILL).map((k) => `'${k}'`).join(', ')}) THEN t.skill = sc.category ELSE t.is_core = 1 END)) AS con_day,
-    (SELECT t.user_id FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND t.skill = sc.category ORDER BY t.id LIMIT 1) AS moi_mon,
-    (SELECT t.user_id FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND t.is_core = 1 ORDER BY t.id LIMIT 1) AS moi_cn`;
+      AND (CASE WHEN sc.category IN (${Object.keys(CASE_CATEGORY_SKILL).map((k) => `'${k}'`).join(', ')}) THEN ${O_CUA_HANG_MUC_SQL('t.skill', 'sc.category')} ELSE t.is_core = 1 END)) AS con_day,
+    (SELECT t.user_id FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND ${O_CUA_HANG_MUC_SQL('t.skill', 'sc.category')} AND ${CON_VAI_LOP_SQL} ORDER BY t.skill = 'writing', t.id LIMIT 1) AS moi_mon,
+    (SELECT t.user_id FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND t.is_core = 1 AND ${CON_VAI_LOP_SQL} ORDER BY t.id LIMIT 1) AS moi_cn`;
 
 /** K1-05: lớp có môn của Case mà chưa ai dạy môn đó → gốc là phân công. Bí danh `sc`, `a`, `cur` — dùng chung với `napCaseMo` (Công việc). */
 export const COT_THIEU_GV_MON = `EXISTS (SELECT 1 FROM class_skills cs WHERE cs.class_id = COALESCE(a.class_id, cur.class_id) AND cs.skill = sc.category)

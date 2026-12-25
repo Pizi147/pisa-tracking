@@ -186,7 +186,7 @@ export function goChuongNhanCu(caseIds: readonly number[]): void {
 }
 
 export function henChuyenCase(ds: readonly { caseId: number; nguoiCu: number; moc: string;
-  /** Người nhận CHỌN TAY lúc chuyển lớp (`d.nguoiNhan`, PTA rà #2475) — ưu tiên khi bàn giao; không có → chọn theo lớp. */ nguoiMoi?: number | null;
+  /** Người nhận CHỌN TAY lúc chuyển lớp (`d.nguoiNhan`, PTA rà #2475) — ưu tiên khi bàn giao; không truyền → giữ người của lần trước (N69); null → xoá người cũ, chọn theo lớp (32f). */ nguoiMoi?: number | null;
   /** Đổi chương trình (S17): khép sau kỳ cuối thay cho bàn giao. */ khep?: LyDoKhep | null }[], boi: number | null, luc = nowIso()): void {
   if (!ds.length) return;
   const conn = db();
@@ -198,9 +198,9 @@ export function henChuyenCase(ds: readonly { caseId: number; nguoiCu: number; mo
   const j = JSON.stringify(ds.map((x) => {
     const c = cu.get(x.caseId);
     const khep = x.khep ?? (c?.loai === 'cho_khep' ? c.han_cu : null);
-    return [x.caseId, c?.nguoi_cu ?? x.nguoiCu, c?.ngay ?? x.moc, x.nguoiMoi ?? (c?.loai === 'cho_chuyen' ? c.nguoi_moi : null) ?? null,   // giữ lại người chọn tay khi lần sau không chọn (N69)
+    return [x.caseId, c?.nguoi_cu ?? x.nguoiCu, c?.ngay ?? x.moc, x.nguoiMoi !== undefined ? x.nguoiMoi : c?.loai === 'cho_chuyen' ? c.nguoi_moi : null,   // giữ lại người chọn tay khi lần sau không chọn (N69)
       khep ? 'cho_khep' : 'cho_chuyen',
-      khep ?? (c ? c.han_cu : khoa.get(x.caseId) ?? null)];
+      khep ?? c?.han_cu ?? khoa.get(x.caseId) ?? null];
   }));
   conn.prepare(`DELETE FROM viec_han_lan WHERE loai IN ${LOAI_CHO_SQL} AND viec_id IN (SELECT value FROM json_each(?))`).run(ids);
   conn.prepare(`INSERT INTO viec_han_lan (loai, viec_id, han_cu, han_moi, mac_dinh, boi, luc, nguoi_cu, ngay, nguoi_moi)
@@ -333,7 +333,8 @@ function hanKyCuoi(caseId: number, moc: string): string | null {
  * N140: THẢ Case giữ (`henChuyenCase`) khi GV cũ đã xong kỳ cuối (`kyCuoiXong`). `cho_khep` → máy khép đúng lý do đổi chương trình (`closeCasesBySystem`, PTA XM-3:
  * 0 bước thêm). `cho_chuyen` → PR-A2: dòng thành `cho_nhan` — người nhận (người chọn tay còn làm → chủ theo lớp em ĐANG học, `chuTheoLop` = luật `suggestCaseOwner`)
  * chọn Tiếp tục / Dừng hẳn (`nhanCase.ts`), hạn chọn = `hanXacNhan(hôm nay, mức SOS)`; chủ, PA, hạn GIỮ NGUYÊN tới lúc chọn (không tự mở kỳ mới — T25).
- * Case đã đóng / chủ đã đổi tay → bỏ dòng giữ. Không ai nhận ở lớp mới / người nhận = GV cũ → bỏ dòng giữ, Case ở GV cũ (như N83), dựng lại khoá chống trùng.
+ * Case đã đóng / chủ đã đổi tay → bỏ dòng giữ. Người nhận = GV cũ / HV không còn lớp → bỏ dòng giữ, Case ở GV cũ (như N83), dựng lại khoá chống trùng.
+ * Đợt 32f (N465): lớp HV đang học chưa ai nhận → GIỮ tiếp ở GV cũ tới khi lớp có người, lượt quét sau mời nhận.
  * `o.ngay` (K2 — Head "Bàn giao ngay"): thả không chờ kỳ cuối / mốc. Gọi NGAY trong đường ghi bước Case / Kết quả PA (`dongBoTrangThaiCase` — `caseIds`),
  * lúc giữ (Case không còn gì của GV cũ thả luôn) và ở lượt quét khi đọc.
  */
@@ -386,6 +387,7 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
       k = caseDedupKey({ category: r.category, studentId: r.sid, cycleId: r.cycle_id });
     }
     const moi = r.nguoi_chon ?? chuLop(r.lop ?? null, r.category ?? null);   // PTA rà #2475: người nhận chọn tay (còn làm) trước
+    if (moi === null && r.loai === 'cho_chuyen' && r.lop != null && !khongAiThay(r)) continue;   // 32f: lớp chưa có GV → còn giữ (GV cũ mất vai mà không ai làm thay thì thả như dưới)
     if (moi === null || moi === r.owner_user_id) { bo.push(r.hid); if (k && !khoa.has(k)) khoa.set(k, r.case_id); continue; }
     nhan.push([r.hid, moi, hanXacNhan(homNay, { sosLevel: r.sos_level ?? null, urgency: r.urgency ?? null, thuong: !(r.ft_lop ?? r.ft) }), k]);   // rà #2689 (8): hạn chọn theo lớp em đang học, lớp của lượt khi không lớp
     const tin = { nhom: 'viec' as const, kind: 'case_giao', dedupKey: `case_nhan:${r.case_id}:${moi}`, title: `Nhận Case${r.topic ? ` ${caseTopicLabel(r.topic, r.goc_programme_code)}` : ''} · ${r.full_name ?? 'Học viên'} — Tiếp tục hoặc Dừng hẳn` };
@@ -500,6 +502,21 @@ function chuTheoLopLo(lops: readonly (number | null)[]): (classId: number | null
   return (classId, category) => {
     const ds = classId == null ? [] : theoLop.get(classId) ?? [];
     const skill = CASE_CATEGORY_SKILL[category as string] ?? null;
-    return ((skill ? ds.find((r) => r.skill === skill) : undefined) ?? ds.find((r) => r.is_core === 1))?.user_id ?? null;
+    const chung = skill === 'writing1' || skill === 'writing2' ? ds.find((r) => r.skill === 'writing') : undefined;   // N208: lớp không tách ô (như `oCuaHangMuc`)
+    return ((skill ? ds.find((r) => r.skill === skill) : undefined) ?? chung ?? ds.find((r) => r.is_core === 1))?.user_id ?? null;
   };
+}
+
+/** Đợt 32f (N465): Case đang chờ bàn giao cho người vừa thôi dạy lớp HV đang học (`cap`) mà lớp không còn ai nhận → nơi gọi trả về giữ ở GV cũ (`traVeGiu`, phanCongGv.ts). */
+export function caseMatNguoiNhan(cap: readonly { classId: number; userId: number }[]): number[] {
+  if (!cap.length) return [];
+  const mat = new Set(cap.map((x) => `${x.classId}|${x.userId}`));
+  const ds = (db().prepare(`SELECT h.viec_id, h.nguoi_moi, sc.category,
+        (SELECT e.class_id FROM enrollments e WHERE e.student_id = COALESCE(sc.student_id, a.student_id) AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1) AS lop
+      FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+     WHERE h.loai IN ('cho_chuyen', 'cho_nhan') AND h.nguoi_moi IN (SELECT value FROM json_each(?)) AND sc.status != 'done'`).all(JSON.stringify([...new Set(cap.map((x) => x.userId))])) as any[])
+    .filter((r) => mat.has(`${r.lop}|${r.nguoi_moi}`));
+  if (!ds.length) return [];
+  const chuLop = chuTheoLopLo(ds.map((r) => r.lop));
+  return ds.filter((r) => chuLop(r.lop, r.category ?? null) === null).map((r) => r.viec_id as number);
 }
