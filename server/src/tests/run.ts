@@ -10663,6 +10663,9 @@ await runPrDot32bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 32f (N465): HV sang lớp chưa có GV — Case ở lại GV cũ, lớp có GV thì tự bàn giao. */
 const { runPrDot32fTests } = bocTep('prDot32f', await import('./prDot32f.tests.ts'));
 await runPrDot32fTests({ check, assert, conn, P } as any);
+/* Đợt 33c (N470): người theo dõi theo vai — panel và tab cùng kết quả. */
+const { runPrDot33cTests } = bocTep('prDot33c', await import('./prDot33c.tests.ts'));
+await runPrDot33cTests({ check, assert, conn, P } as any);
 /* Đợt 33d (N475): GV Speaking tìm thấy bài MT0 của HV đã sang lớp mới. */
 const { runPrDot33dTests } = bocTep('prDot33d', await import('./prDot33d.tests.ts'));
 await runPrDot33dTests({ check, checkAsync, assert, conn, P, TODAY: demoToday(), classId } as any);

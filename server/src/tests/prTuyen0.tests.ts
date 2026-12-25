@@ -71,7 +71,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
   const soViec = (p: any) => { xoaNho(); return ((myWork(loadPrincipal(p.userId), {}) as any).items ?? []).length as number; };
   const soTin = () => mot('SELECT COUNT(*) AS n FROM notifications').n as number;
 
-  await checkAsync('TUYEN0-1 · vi phạm MẶC ĐỊNH: GV ghi → Xử lý (xong) → Trao đổi với PH (TVV, đang); GVCN theo dõi cả tuyến, TVV (đang giữ) không', () => thu(() => {
+  await checkAsync('TUYEN0-1 · vi phạm MẶC ĐỊNH: GV ghi → Xử lý (xong) → Trao đổi với PH (TVV, đang); GVCN theo dõi cả tuyến, TVV đang giữ thì không, xong bước thì có (N470)', () => thu(() => {
     const sid = moiEm();
     const vid = viPham(sid);
     /* Trước khi xử lý: tuyến "đang chờ xử lý" của em — Trao đổi với PH chưa tới lượt (○), TVV KHÔNG có việc (C2). */
@@ -107,7 +107,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(xong.ketThuc && xong.buoc[2].trangThai === 'xong' && xong.buoc[2].noiDung === 'Đã gọi mẹ HV, mẹ hứa nhắc HV', `xong: ${JSON.stringify(xong.buoc[2])}`);
     assert(xong.buoc[1].nhanNd === 'ghi_chu' && xong.buoc[2].nhanNd === 'ket_qua', `nhãn xử lý / PH: ${xong.buoc[1].nhanNd} · ${xong.buoc[2].nhanNd}`);   // L14
     assert(theoDoi(gvcn).find((r) => r.khoa === String(m.id))?.ketThuc === true, 'GVCN: tuyến xong vẫn ở Vừa xong (7 ngày)');
-    assert(!theoDoi(tvv).some((r) => r.khoa === String(m.id)), 'TVV làm bước CUỐI → không theo dõi');
+    assert(theoDoi(tvv).find((r) => r.khoa === String(m.id))?.ketThuc === true, 'N470: TVV theo dõi vi phạm, hết giữ bước → tuyến ở Vừa xong như GVCN');
   }));
 
   await checkAsync('TUYEN0-2 · vi phạm KHÁC MẶC ĐỊNH (N278 ②, PR-70): đề xuất → Head duyệt (đang) → TVV trao đổi với PH chưa tới lượt; Head duyệt → chỉ còn TVV (không "Thực hiện xử lý", không cùng lúc)', () => thu(() => {
@@ -485,9 +485,10 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(vp.c <= TRAN_TUYEN.mot.cau && pho.c <= TRAN_TUYEN.phoiHop.cau && panel.c <= TRAN_TUYEN.panel.cau, `câu: ${vp.c} / ${pho.c} / panel ${panel.c}`);
     assert(td.c <= TRAN_TUYEN.theoDoi.cau && td.d <= TRAN_TUYEN.theoDoi.dong, `theo dõi: ${td.c} câu / ${td.d} dòng`);
     /* Không N+1: Đang theo dõi với nhiều tuyến hơn giữ nguyên số câu. */
+    const tv = doTrong(() => tu.theoDoiTuyen(tvv));
     for (let i = 0; i < 3; i++) xuLy(moiEm());
-    const td2 = doTrong(() => tu.theoDoiTuyen(gvcn));
-    assert(td2.c === td.c, `theo dõi nhiều tuyến hơn: ${td.c} → ${td2.c} câu`);
+    const td2 = doTrong(() => tu.theoDoiTuyen(gvcn)), tv2 = doTrong(() => tu.theoDoiTuyen(tvv));   // N470: TVV theo dõi vi phạm của HV mình
+    assert(td2.c === td.c && tv2.c === tv.c, `theo dõi nhiều tuyến hơn: GVCN ${td.c} → ${td2.c} · TVV ${tv.c} → ${tv2.c} câu`);
     /* P2-8: câu tìm tuyến theo dõi đi chỉ mục — không quét bảng nguồn nào (yeu_cau_duyet, discipline_measures, …). */
     const plan = (conn.prepare(`EXPLAIN QUERY PLAN ${tu.SQL_TUYEN_THEO_DOI}`).all(gvcn.userId, '2026-01-01', '2026-01-01') as any[]).map((r) => String(r.detail));
     assert(!plan.some((d) => /^SCAN /.test(d)), `có SCAN: ${plan.filter((d) => /^SCAN /.test(d)).join(' | ')}`);

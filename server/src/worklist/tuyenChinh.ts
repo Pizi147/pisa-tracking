@@ -108,20 +108,23 @@ export function taoViecChinh(loai: LoaiTuyenChinh, ds: readonly ViecChinhMoi[]):
 /** Dòng việc chính đủ để tính người theo dõi mặc định. */
 export type ViecChinhTd = { id: number; tuyen_loai: string; tuyen_khoa: number; branch_id: number | null; class_id: number | null; assignee_user_id: number | null;
   /** Người giữ việc con đã đọc cùng câu của nơi gọi (`CON_VC_SQL`, JSON) — có thì bỏ câu đọc việc con. */ con_u?: string | null;
-  /** Lớp nguồn + đích của lệnh (Chuyển lớp, `LENH_VC_SQL`, JSON) đã đọc cùng câu của nơi gọi — có thì bỏ câu đọc lệnh. */ lenh_lop?: string | null };
+  /** Lớp nguồn + đích của lệnh (Chuyển lớp, `LENH_VC_SQL`, JSON) đã đọc cùng câu của nơi gọi — có thì bỏ câu đọc lệnh. */ lenh_lop?: string | null;
+  /** N470: TVV của các HV trong việc (`TVV_VC_SQL`, JSON) đã đọc cùng câu của nơi gọi — có thì bỏ câu đọc TVV. */ tvv_hv?: string | null };
 /** Câu SQL: người giữ việc con giao tay của việc chính `t` (JSON) — nơi gọi đọc cùng câu danh sách để `theoDoiViecChinh` không thêm câu. */
 /* N204 H1: khung một lần chuyển — lớp nguồn + MỌI lớp đích của lô. */
 const LOP_LO_SQL = (k: string) => `(SELECT json_group_array(x_) FROM (SELECT lop_nguon_id AS x_ FROM lenh_chuyen_lop WHERE id = ${k}
   UNION SELECT lop_dich_id FROM lenh_chuyen_lop WHERE id IN ${LO_LENH_SQL(k)} AND lop_dich_id IS NOT NULL))`;
 export const LENH_VC_SQL = (t: string) => `CASE WHEN ${t}.tuyen_loai = 'chuyen_lop' THEN ${LOP_LO_SQL(`${t}.tuyen_khoa`)} END`;
 export const CON_VC_SQL = (t: string) => `(SELECT json_group_array(c_.assignee_user_id) FROM tasks c_ WHERE c_.parent_task_id = ${t}.id AND c_.assignee_user_id IS NOT NULL)`;
+/** Câu SQL (N470): TVV của các HV trong việc chính `t` (JSON). */
+export const TVV_VC_SQL = (t: string) => `(SELECT json_group_array(DISTINCT s_.consultant_user_id) FROM task_students e_ JOIN students s_ ON s_.id = e_.student_id WHERE e_.task_id = ${t}.id AND s_.consultant_user_id IS NOT NULL)`;
 /** Câu SQL (N362): việc chính của ĐÚNG MỘT HV → JSON [tên HV, mã lớp] cho cột HV / Lớp ở Đang theo dõi; nhiều HV hoặc không HV → null. */
 export const EM_VC_SQL = (t: string) => `CASE WHEN ${t}.tuyen_loai IS NOT NULL THEN (SELECT CASE WHEN COUNT(DISTINCT s_.id) = 1 THEN json_array(MAX(s_.full_name), (SELECT k_.code FROM classes k_ WHERE k_.id = ${t}.class_id)) END
   FROM task_students e_ JOIN students s_ ON s_.id = e_.student_id WHERE e_.task_id = ${t}.id) END`;
 /**
  * PR ① (N167, N173 — ban-giao mục 8.4, 8.5): người theo dõi MẶC ĐỊNH của việc chính, tính khi đọc — Head + GĐCN + Admin chi nhánh (việc vận hành lớp) · GV lớp
- * (Chuyển lớp: lớp nguồn + lớp đích) · L04a: người giữ việc con giao tay (mọi tiến độ) + người có bước trong tuyến (đã làm / đang làm / chờ tới lượt). Trừ người
- * phụ trách; chưa trừ người đã bỏ (T1 — nơi gọi có lịch sử). Câu: việc con (một — 0 khi nơi gọi đã đọc `con_u`) · lệnh chuyển lớp (khi có) · dựng tuyến (khi có tuyến dựng sẵn).
+ * (Chuyển lớp: lớp nguồn + lớp đích) · TVV của HV trong việc (N470) · L04a: người giữ việc con giao tay (mọi tiến độ) + người có bước trong tuyến (đã làm / đang làm / chờ tới lượt). Trừ người
+ * phụ trách; chưa trừ người đã bỏ (T1 — nơi gọi có lịch sử). Câu: việc con (một — 0 khi nơi gọi đã đọc `con_u`) · lệnh chuyển lớp (khi có) · TVV (một — 0 khi nơi gọi đã đọc `tvv_hv`) · dựng tuyến (khi có tuyến dựng sẵn).
  */
 export function theoDoiViecChinh(ts: readonly ViecChinhTd[]): Map<number, NguoiMacDinh[]> {
   const ra = new Map<number, NguoiMacDinh[]>();
@@ -134,11 +137,14 @@ export function theoDoiViecChinh(ts: readonly ViecChinhTd[]): Map<number, NguoiM
   const cl = ds.filter((t) => t.tuyen_loai === 'chuyen_lop' && t.lenh_lop === undefined).map((t) => t.tuyen_khoa);
   const lenh = new Map<number, number[]>(ds.filter((t) => t.lenh_lop).map((t) => [t.tuyen_khoa, JSON.parse(t.lenh_lop!)]));
   if (cl.length) for (const r of (db().prepare(`SELECT k.value AS id, ${LOP_LO_SQL('k.value')} AS x FROM json_each(?) k`).all(J(cl)) as { id: number; x: string }[])) lenh.set(r.id, JSON.parse(r.x));
+  const thieuTvv = ds.filter((t) => t.tvv_hv === undefined).map((t) => t.id);
+  const tvv = new Map<number, string | null>(ds.map((t) => [t.id, t.tvv_hv ?? null]));
+  if (thieuTvv.length) for (const r of db().prepare(`SELECT t.id, ${TVV_VC_SQL('t')} AS x FROM tasks t WHERE t.id IN (${DS_JSON})`).all(J(thieuTvv)) as { id: number; x: string }[]) tvv.set(r.id, r.x);
   /* N204 H3: bỏ bước Bàn giao môn — GVBM lớp nguồn đã là "GV lớp" của khung (0 câu `viecBanGiao` ở Đang theo dõi). */
   const tuyen = viecMoCuaTuyen(ds.filter((t) => coTuyenDung(t.tuyen_loai)).map((t) => tuyenCua(t.tuyen_loai, t.tuyen_khoa)), false);
   for (const t of ds) {
     ra.set(t.id, theoDoiMacDinh({ nhom: 'van_hanh_lop', cn: t.branch_id, lop: [t.class_id, ...(t.tuyen_loai === 'chuyen_lop' ? lenh.get(t.tuyen_khoa) ?? [] : [])],
-      giu: [...(con.get(t.id) ?? []), ...(tuyen.get(khoaTuyen(t.tuyen_loai, t.tuyen_khoa))?.nguoi ?? [])], tru: [t.assignee_user_id] }));
+      tvv: JSON.parse(tvv.get(t.id) ?? '[]'), giu: [...(con.get(t.id) ?? []), ...(tuyen.get(khoaTuyen(t.tuyen_loai, t.tuyen_khoa))?.nguoi ?? [])], tru: [t.assignee_user_id] }));
   }
   return ra;
 }
@@ -146,7 +152,7 @@ export function theoDoiViecChinh(ts: readonly ViecChinhTd[]): Map<number, NguoiM
 /** S5 × PR ① (N167): người theo dõi MẶC ĐỊNH của các việc chính (tính khi đọc, trừ người đã bỏ theo lịch sử) — một câu (+ dựng tuyến khi có tuyến dựng sẵn). */
 function themMacDinhLo(ids: readonly number[]): Map<number, number[]> {
   if (!ids.length) return new Map();
-  const ts = db().prepare(`SELECT t.id, t.tuyen_loai, t.tuyen_khoa, t.branch_id, t.class_id, t.assignee_user_id, ${CON_VC_SQL('t')} AS con_u, ${LENH_VC_SQL('t')} AS lenh_lop,
+  const ts = db().prepare(`SELECT t.id, t.tuyen_loai, t.tuyen_khoa, t.branch_id, t.class_id, t.assignee_user_id, ${CON_VC_SQL('t')} AS con_u, ${LENH_VC_SQL('t')} AS lenh_lop, ${TVV_VC_SQL('t')} AS tvv_hv,
       (SELECT json_group_array(json_array(g.truong, g.cu, g.moi)) FROM (SELECT truong, cu, moi FROM viec_giao_lan WHERE loai = 'van_hanh' AND ref_id = t.id AND truong = 'theo_doi' ORDER BY id) g) AS lan
       FROM tasks t WHERE t.id IN (${DS_JSON})`).all(J(ids)) as (ViecChinhTd & { lan: string })[];
   const md = theoDoiViecChinh(ts);
