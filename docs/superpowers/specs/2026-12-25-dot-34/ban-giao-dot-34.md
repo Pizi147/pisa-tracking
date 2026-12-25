@@ -67,10 +67,13 @@ Không đổi dữ liệu cũ: Case đang kẹt từ trước ở người đã 
 - C18: danh sách bảo bỏ mục "Xuất báo cáo PH, việc của TVV" ở CX. Mã cho CX xuất mẫu này (`VAI_XUAT_BC`), nên hai chỗ khác nói CX không có (`cx.ts:58`, panel Xuất Excel ở `tvv.ts`) cũng sửa.
 - Sửa thêm vì gọi cùng nút với C12, C16, A3: `ql.ts:187` (Lưu vi phạm), `ql.ts:219` (bỏ "Báo cáo PH ›"), `tvv.ts:504, 505` (Lưu điểm · Không thi), tên thẻ "Xem Case của HV" bỏ "gọi PH".
 
+**Check sau khi sửa:** `npm run check` trên `b32193027`: EXIT 0, `CHECK ĐẠT`, 9.488 phép trên 653 tệp, 9 bước kiem-* và `tsc` web đạt. Commit sau đó chỉ sửa tệp này. Bước `sqld` bỏ qua vì máy cloud không có sqld.
+
 **Thấy thêm, không sửa (ngoài danh sách; hai ý đầu suy từ mã, chưa dựng lại):**
 - GV cũ A nghỉ lúc Case đang mời B, rồi A được khôi phục: đường trả Case về A xoá luôn dòng chờ, lời mời B mất (`traLaiViecNguoiNghi`, nhánh `g`).
 - Khôi phục Case từ Quản trị › Đã xoá (`platform/khoiPhucRac.ts`) không đi qua bước gỡ người nhận hết vai như B3.
 - Bản Anh còn "homeroom" ở nhiều câu ngoài C20; "Chốt lộ trình" là "Set pathway" trên nút nhưng hướng dẫn ghi "Confirm pathway" (`ov15d.ts:50`).
+- Phép kiểm chập chờn có sẵn: `prCpHvLop` ghi lúc đồng hồ giả chạy trước 4 phút, `prDot28c` chạy cùng nhóm trong 4 phút sau đó thì treo ở KEM-4, nhóm tắt với mã 13. Tái hiện: `PISA_CHI_TEP=prCpHvLop,prDot28c`. Check đỏ kiểu này thì không phải do Đợt 34.
 - Thẻ `phan-cong` khai `tab: 'case-hoc-thuat'` (`ql.ts`) trong khi mục nằm ở Hồ sơ & lộ trình; chưa kiểm khai báo này có tác dụng gì.
 
 ## Để bấm thử cuối
