@@ -10,6 +10,7 @@ import { GHI_CHU_KHOI_PHUC_XU_LY, khoiPhucXuLyHuy } from '../yThuc/tuyenQuaHan.t
 import { chotHanXuLy } from '../yThuc/trangThai.ts';
 import { khoiPhucTraLaiKhiXoa, type TraLaiKhiXoa } from '../yThuc/traLai.ts';
 import { veViecBaoPh, type RoiBoSung } from '../yThuc/baoPhTvv.ts';
+import { giuMoTaMay } from '../yThuc/xuLy.ts';
 import { ownerAccess } from './attachments.ts';
 import { quyenXoaViec } from '../worklist/mgmttasks.ts';
 import { kiemKhoiPhucBanGiao } from '../classes/xoaBanGiao.ts';
@@ -106,6 +107,7 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
     if (m.loai === 'viec') conn.prepare(`DELETE FROM notifications WHERE dedup_key = ?`).run(`xoa-vh:${m.doi_tuong_id}`);   // PR-64: rút tin "đã xoá việc"
     /* P1-03 (AUDIT-2111): yêu cầu trả lại đã về "mở" theo bản chụp → Trao đổi với PH "Chờ GV sửa", hạn như trước, TVV nhận tin. */
     if (m.loai === 'vi_pham') khoiPhucTraLaiKhiXoa(duLieu(m).phu?.traLai as TraLaiKhiXoa | undefined, p.userId, m.id);
+    if (m.loai === 'vi_pham') giuMoTaMay(Number(anh.get('violations')?.get(m.doi_tuong_id) ?? m.doi_tuong_id))();   // Đợt 45: câu máy tự ghi của lần kể lại đủ vi phạm
     if (m.loai === 'vi_pham') veViecBaoPh(duLieu(m).phu?.boSung as RoiBoSung[] | undefined, Number(anh.get('violations')?.get(m.doi_tuong_id) ?? m.doi_tuong_id), m.id);   // N384
   });
   /* PR-03 (PTA rà #2982): mã cũ đã có việc khác → việc về với mã mới (`traLai`) — báo mã mới. */

@@ -141,4 +141,48 @@ export async function runPrDot45Tests(t: any) {
     for (const k of [`sos_cha:${sos.id}`, `yt_xu_ly:${lan.sid}`, `yt-xong:${lan.sid}:lan${lan.id}`]) assert(mv.moViecTheoKhoa(ad, k).key === k, k);
     assert(/const khoaViecGiao = !!viec && !viec\.startsWith\('score:'\);/.test(readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8')), 'Công việc của Admin bỏ tra khoá ngoài dòng chấm điểm → link không mở, không báo');
   });
+
+  /* Ý 10 */
+  const xu: any = await import('../yThuc/xuLy.ts'), vi: any = await import('../yThuc/violations.ts'), gv: any = await import('../worklist/giaoViec.ts');
+  check('45-10 · mô tả máy tự ghi của lần xử lý đi theo vi phạm (N313 ①): bỏ, thêm, đổi tên, xoá, khôi phục vẫn một dòng đúng số; Hoàn tác về như trước; chữ người gõ giữ', () => {
+    const g = P.coreTeacher, L = lop('MB FT 101');
+    const hv = all(`SELECT e.student_id AS id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.consultant_user_id IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM violations v WHERE v.student_id = s.id) ORDER BY s.id LIMIT 2`, L).map((x) => x.id as number);
+    const ghi = (sid: number, ten: string) => { const id = vi.recordViolation(g, { studentId: sid, category: 'homework', ten, occurredOn: TODAY, chiNhac: false }).violation.id as number; xoaNho(); return id; };
+    const sai: string[] = [];
+    const soi = (lan: number, n: number, ten: string, buoc: string) => {
+      xoaNho();
+      const m = xu.xemXuLy(g, lan), tvv = gv.xemGiaoViec(P.mbManager, 'bao_ph', one('SELECT id FROM viec_bao_ph WHERE measure_id = ? ORDER BY id LIMIT 1', lan).id).viecChinh;
+      if (!m.moTaMay?.includes(` · ${n} vi phạm · `) || m.note !== `**RP 1.1** · ${ten}`) sai.push(`${buoc}: lần xử lý hiện "${m.moTaMay ?? m.note}", lưu "${m.note}"`);
+      if (!tvv.tuDong || tvv.moTa !== m.moTaMay) sai.push(`${buoc}: việc TVV hiện "${tvv.moTa}"`);
+    };
+    const luc = (id: number) => one('SELECT COALESCE(updated_at, created_at) AS l FROM discipline_measures WHERE id = ?', id).l as string;
+    thu(() => {
+      const [a, b, c] = ['Quên vở', 'Đi muộn 10 phút', 'Nói chuyện'].map((t) => ghi(hv[0], t));
+      const lan = xu.xacNhanXuLy(g, hv[0], { violationIds: [a, b] }).id as number;
+      soi(lan, 2, 'Quên vở, Đi muộn 10 phút', 'xử lý');
+      xu.suaViPhamXuLy(g, lan, { them: [c] }); soi(lan, 3, 'Quên vở, Đi muộn 10 phút, Nói chuyện', 'thêm');
+      xu.suaViPhamXuLy(g, lan, { bo: [b] }); soi(lan, 2, 'Quên vở, Nói chuyện', 'bỏ');
+      xu.suaViPhamXuLy(g, lan, { them: [b], hoanTac: true }); soi(lan, 3, 'Quên vở, Đi muộn 10 phút, Nói chuyện', 'Hoàn tác bỏ');
+      const mocLan = luc(lan);
+      vi.editViolation(g, a, { ten: 'Quên vở, sách' }); soi(lan, 3, 'Quên vở, sách, Đi muộn 10 phút, Nói chuyện', 'đổi tên');
+      assert(luc(lan) === mocLan, 'đổi tên vi phạm không đổi mốc sửa của lần (đang mở form Sửa cả lần thì 409 oan)');
+      const rac = vi.deleteViolation(g, b).thungRacId as number; soi(lan, 2, 'Quên vở, sách, Nói chuyện', 'xoá');
+      khoiPhucRac(g, rac); soi(lan, 3, 'Quên vở, sách, Đi muộn 10 phút, Nói chuyện', 'khôi phục');
+      const truoc = one('SELECT * FROM discipline_measures WHERE id = ?', lan);
+      xu.suaLanXuLy(g, lan, { violationIds: [a], capNhatLuc: luc(lan) }); soi(lan, 1, 'Quên vở, sách', 'Sửa cả lần');
+      xu.hoanTacSuaLan(g, lan); xoaNho();
+      assert(JSON.stringify(one('SELECT * FROM discipline_measures WHERE id = ?', lan)) === JSON.stringify(truoc), 'Hoàn tác Sửa cả lần: lần xử lý phải y nguyên');
+      /* HV có lần còn dở: vi phạm ghi sau tự vào lần (N384). */
+      ghi(hv[0], 'Thiếu bài'); soi(lan, 4, 'Quên vở, sách, Đi muộn 10 phút, Nói chuyện, Thiếu bài', 'tự vào lần');
+    })();
+    thu(() => {
+      const [a, b] = ['Quên vở', 'Đi muộn 10 phút'].map((t) => ghi(hv[1], t)), chu = '**RP 1.1** · Quên vở, đã gọi PH';
+      const lan = xu.xacNhanXuLy(g, hv[1], { violationIds: [a, b], note: chu }).id as number;
+      vi.editViolation(g, a, { ten: 'Quên sách' }); xu.suaViPhamXuLy(g, lan, { bo: [b] }); xoaNho();
+      const rac = vi.deleteViolation(g, a).thungRacId as number; khoiPhucRac(g, rac); xoaNho();
+      assert(one('SELECT note FROM discipline_measures WHERE id = ?', lan).note === chu, 'chữ GVCN gõ phải giữ nguyên');
+    })();
+    assert(!sai.length, sai.join('\n      '));
+  });
 }
