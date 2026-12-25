@@ -758,7 +758,10 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
     conn.pragma('defer_foreign_keys = ON');   // A → B → C: cột bàn giao trỏ lần đổi này được trả về sau khi xoá lần đổi; khoá ngoại kiểm lúc chốt
     traHanNhanTin(muc, g.luc);
     daoLai(conn, { ...g, du_lieu: JSON.stringify(muc.filter((m) => m.bang !== 'viec_nhan_tin')) }, p.userId);   // việc BPXL đã đổi người / hạn sau đó không chặn Hoàn tác
-    traVeGiu(muc.filter((m) => m.bang === 'teacher_assignments' && m.k === 'tao').flatMap((m) => m.sau).map((r) => ({ classId: r.class_id, userId: r.user_id })));
+    /* 32f: chỉ ô mà lần đảo này để trống (ô được trả về GV cũ thì lớp vẫn có người, khỏi đọc). */
+    const pcMuc = muc.filter((m) => m.bang === 'teacher_assignments'), oCua = (r: any) => `${r.class_id}|${r.skill}|${r.is_core}`;
+    const oTraVe = new Set(pcMuc.filter((m) => m.k === 'sua').flatMap((m) => m.truoc).map(oCua));
+    traVeGiu(pcMuc.filter((m) => m.k === 'tao').flatMap((m) => m.sau).filter((r) => !oTraVe.has(oCua(r))).map((r) => ({ classId: r.class_id, userId: r.user_id })));
     if (dong.some((d) => d.trang_thai === 'cho')) dongBoTinSapNhan(dong.map((d) => d.class_id), p.userId);
     /* Lúc bắt đầu thao tác đang đảo — việc tự đóng từ lúc đó mới mở lại. */
     const tu = muc.filter((m) => m.bang === 'doi_phan_cong').flatMap((m) => m.sau).map((d) => (d.huy_luc ?? d.ap_luc ?? d.tao_luc) as string | undefined).filter((x): x is string => !!x).sort()[0] ?? g.luc;
