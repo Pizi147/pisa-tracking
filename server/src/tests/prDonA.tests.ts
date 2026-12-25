@@ -485,16 +485,19 @@ export async function runPrDonATests(t: YThucTestKit) {
   });
 
   /* Vế "(lớp, đợt) hai đường bằng nhau trên mọi lớp" đã khoá ở S6F-a (3e) (sửa kỳ vọng ở Task 5). */
-  check('Dọn-a (5c) · Q9 lớp đã kết thúc còn ô trống của GV L: /my-work nhóm score KHÔNG có lớp đó, Nợ điểm cũng không', () => {
+  check('Dọn-a (5c) · Q9 lớp đã kết thúc còn ô trống của GV L, /my-work nhóm score = Nợ điểm: lớp FT kết thúc trước tuần test thì không còn; lớp thường vẫn còn (N476)', () => {
     const gv = P.lrTeacher;
     const viecScore = () => (mw.myWork(gv).groups as any[]).flatMap((x) => x.items).filter((it: any) => it.group === 'score' && it.mine);
-    const lop = viecScore()[0]?.classId;
-    assert(lop, 'dữ liệu demo: GV L cần ít nhất một việc nhập điểm');
-    conn.prepare(`UPDATE classes SET status = 'finished' WHERE id = ?`).run(lop);
-    try {
-      assert(!viecScore().some((it: any) => it.classId === lop), 'Công việc vẫn có việc nhập điểm của lớp đã kết thúc');
-      assert(!(debt.scoreDebtCells(P.admin, TODAY, null) as any[]).some((x) => x.classId === lop), 'Nợ điểm vẫn có lớp đã kết thúc');
-    } finally { conn.prepare(`UPDATE classes SET status = 'active' WHERE id = ?`).run(lop); }
+    for (const [ten, laFt] of [['FT', true], ['thường', false]] as const) {
+      const lop = viecScore().find((it: any) => (it.kind === 'mock') === laFt)?.classId;
+      assert(lop, `dữ liệu demo: GV L cần ít nhất một việc nhập điểm lớp ${ten}`);
+      const tu = get(`SELECT MIN(o_cho_tu) AS t FROM assessment_attempts WHERE class_id = ? AND status != 'cancelled'`, lop).t;
+      conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(tu, lop);
+      try {
+        assert(viecScore().some((it: any) => it.classId === lop) === !laFt, `Công việc, lớp ${ten} đã kết thúc: ${laFt ? 'vẫn còn' : 'mất'} việc nhập điểm`);
+        assert((debt.scoreDebtCells(P.admin, TODAY, null) as any[]).some((x) => x.classId === lop) === !laFt, `Nợ điểm, lớp ${ten} đã kết thúc: ${laFt ? 'vẫn còn' : 'mất'}`);
+      } finally { conn.prepare(`UPDATE classes SET status = 'active', finished_at = NULL WHERE id = ?`).run(lop); }
+    }
   });
 
   await checkAsync('Dọn-a (5d) · VN18 chương trình BE đã ngưng: lớp BE vẫn chấm theo tỷ lệ (allProgrammes / programmeOfClass); /ref/programmes không còn BE', async () => {
