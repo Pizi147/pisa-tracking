@@ -151,5 +151,6 @@ async function chayCheck() {
   console.log('='.repeat(60));
   /* Đếm tệp THẬT SỰ đã chạy (`thoiGian`), so với danh sách đăng ký: hai nửa cùng commit cộng lại đủ tổng mới là một lượt đủ. */
   console.log(`NỬA ${CHI.join(',')}/${N} · ${Object.keys(thoiGian).length} tệp trên ${dsDangKy().length} · ${dat} phép · commit ${commitDangKiem()}`);
-  process.exit(loi.length === 0 ? 0 : 1);
+  /* Đầu ra là ống: đợi chữ đi hết rồi mới thoát, không thì log mất dòng cuối trên Linux. */
+  process.stdout.write('', () => process.exit(loi.length === 0 ? 0 : 1));
 }
