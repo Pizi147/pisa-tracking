@@ -1,4 +1,4 @@
-import { DS_JSON, db, docKhiMo, docTruoc, docTruocGhi, ghiGop, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
+import { DS_JSON, db, docKhiMo, docTruocGhi, docTruocSauCong, ghiGop, laTrungKhoa, theoKhoaGui, tx } from '../db.ts';
 import { CHA_TUYEN_COT, coTuyenDung, docTuyenCha, dongBoViecChinh, goTin, theoDoiViecChinh, tuyenCua } from './tuyenChinh.ts';
 import { lucTuXong } from './tuXong.ts';
 import { daBoTheoLichSu, type NguoiMacDinh } from './theoDoiMacDinh.ts';
@@ -905,16 +905,19 @@ export function mgmtTaskDetail(p: Principal, taskId: number) {
            FROM task_case_links l JOIN sos_cases sc ON sc.id = l.case_id
           LEFT JOIN students s ON s.id = sc.student_id
           WHERE l.task_id = ? ORDER BY sc.id`).all(taskId) as any[];
-  docTruoc([gioHanLo, () => docTask(taskId), () => quyenXem(p, docTask(taskId)), () => { const c = docTask(taskId).parent_task_id; return c && docCha(c); },
-    docSubs, docTd, docHist, docLanTd, docHv, docTep, docCapNhat, docCase]);
-  const gioHan = gioHanLo();
-  const t = docTask(taskId);
   /*
    * NGƯỜI ĐƯỢC GIAO XEM ĐƯỢC VIỆC CỦA MÌNH, kể cả khi không thấy toàn bộ tab (mục 8.3).
    * Giao việc cho giáo viên rồi không cho họ mở ra xem là giao việc bằng miệng.
    */
-  const q = quyenXem(p, t);
-  if (!q.xem) throw forbidden('Công việc này không được giao cho bạn.');
+  const cua = () => {
+    const t = docTask(taskId), q = quyenXem(p, t);
+    if (!q.xem) throw forbidden('Công việc này không được giao cho bạn.');
+    return { t, q };
+  };
+  docTruocSauCong(cua, () => [gioHanLo, cua, () => { const c = docTask(taskId).parent_task_id; return c && docCha(c); },
+    docSubs, docTd, docHist, docLanTd, docHv, docTep, docCapNhat, docCase]);
+  const gioHan = gioHanLo();
+  const { t, q } = cua();
   const coQuyen = q.quanLy;
 
   const subs = docSubs(), td = docTd(), hist = docHist(), lanTd = docLanTd();

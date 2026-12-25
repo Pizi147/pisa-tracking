@@ -128,10 +128,14 @@ export function tomTatLop(classIds: number[], today: string, quaHan?: ReadonlyMa
 /** OV-11g (HL-4): tóm tắt lượt một lớp, không kiểm quyền (nơi gọi đã kiểm) — đầu hồ sơ lớp đọc cùng `duDiem / coLich` với khối điểm. */
 export const tomTatLuotCuaLop = (classId: number, today: string = demoToday()): TomTatLuot[] => tomTatLop([classId], today).get(classId)!;
 
+/** Quyền xem lớp của `danhSachLuot` (404 / 403) — cũng là cổng `docTruocSauCong` của `GET /classes/:id/diem-theo-luot`. */
+export function cuaDsLuot(p: Principal, classId: number): { quaViec: boolean; mode: CheDo } {
+  const quaViec = quaViecMtCu(p, classId);
+  return { quaViec, mode: lopDuocXem(p, classId, null, quaViec) };
+}
 /** Các lượt của một lớp + lượt mở sẵn (luật DL-1, sửa DL-6b theo `today`). */
 export function danhSachLuot(p: Principal, classId: number, today: string = demoToday()): { classId: number; mode: CheDo; luot: TomTatLuot[]; macDinh: string | null } {
-  const quaViec = quaViecMtCu(p, classId);
-  const mode = lopDuocXem(p, classId, null, quaViec);
+  const { quaViec, mode } = cuaDsLuot(p, classId);
   /* SL1 (V2B-3): ô QUÁ HẠN của người xem (GV = ô mình giữ, QL = mọi ô) — cùng tập nợ điểm của Công việc (`scoreDebtCells`), chỉ lớp này. */
   const cuaToi = defaultWorkScope(p) === 'mine';
   const quaHan = new Map<number, string>();
@@ -165,14 +169,19 @@ const emChuaCoLich = (classId: number, so: number) =>
         ORDER BY s.full_name`,
     ).all(classId, so) as { studentId: number; fullName: string; dob: string | null; studentCode: string }[];
 
-/** Bảng điểm cả lớp của một lượt: chính `chamSheet` (chọn theo số lượt / theo kind) + tóm tắt lượt + HV chưa có lịch lượt đó (FT). */
-export function bangTheoLuot(p: Principal, classId: number, ma: string, today: string = demoToday()) {
+/** Quyền xem bảng của một lượt (404 / 403) + mã lượt đúng loại lớp (400) — cũng là cổng `docTruocSauCong` của `GET /classes/:id/diem-theo-luot/:luot`. */
+export function cuaBangLuot(p: Principal, classId: number, ma: string): MaLuot {
   const m = docMaLuot(ma);
   /* LOP-THUONG-QUYEN: lượt MT0 (`thuong:mt0`, `mt:0`) — GV Speaking chấm S chéo xem được lớp thường cùng chi nhánh. */
   const quaViec = m?.loai === 'mt' && !!m.so && quaViecMtCu(p, classId);
   const mode = lopDuocXem(p, classId, m && ((m.loai === 'thuong' && m.kind === 'mt0') || (m.loai === 'mt' && !m.so)) ? 'mt0' : null, quaViec);
   /* Sai dạng, hoặc đúng dạng nhưng sai họ lớp (`thuong:*` ở lớp FT, `mt:*` ở lớp thường). */
   if (!m || (m.loai === 'mt') !== (mode === 'ielts_band')) throw badRequest('Mã lượt không hợp lệ');
+  return m;
+}
+/** Bảng điểm cả lớp của một lượt: chính `chamSheet` (chọn theo số lượt / theo kind) + tóm tắt lượt + HV chưa có lịch lượt đó (FT). */
+export function bangTheoLuot(p: Principal, classId: number, ma: string, today: string = demoToday()) {
+  const m = cuaBangLuot(p, classId, ma);
   const luot = tomTatLop([classId], today).get(classId)!.find((l) => l.ma === ma);
   if (!luot) throw notFound('Lớp chưa có lượt này');
   const sheet = chamSheet(p, classId, chonBang(m), today);

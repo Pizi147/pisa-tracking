@@ -10,7 +10,7 @@
  * Quyền ghi kiểm ở MÁY CHỦ: TVV của em / TVV cùng chi nhánh làm thay (chủ SP 22/10), hoặc QL / Quản trị trong phạm vi em. GV / GVCN / CX không ghi.
  */
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
-import { DS_JSON, db, docNho, docTruoc, tx, docKhiMo, docTruocGhi } from '../db.ts';
+import { DS_JSON, db, docNho, docTruocSauCong, tx, docKhiMo, docTruocGhi } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import {
   COORDINATION_USER_REMOVE_REASONS, nhanLyDoBo, KET_QUA_BAO_PH, PERMISSIONS,
@@ -795,21 +795,26 @@ const khoaTuyenCua = (v: any): KhoaTuyen | null => {
   return xl ? { loai: 'vi_pham', khoa: String(xl) } : v.tinh_hinh_id ? { loai: 'tinh_hinh', khoa: String(v.tinh_hinh_id) }
     : v.phoi_hop_id ? { loai: 'phoi_hop', khoa: String(v.ph_luot_id) } : v.lenh_chuyen_id != null ? { loai: 'chuyen_lop_lo', khoa: String(v.lc_neo ?? v.lenh_chuyen_id) } : null;
 };
-/** Đợt 28b: gửi trước mọi câu đọc của `GET /y-thuc/bao-ph/:id` (panel + tuyến) — quyền vẫn kiểm nguyên ở lần chạy thật. */
-export function docTruocBaoPh(p: Principal, id: number): void {
-  const v = viecNho(id);
-  if (!v) return;
-  const k = khoaTuyenCua(v);
-  docTruoc([...docXemBaoPh(p, v), ...(v.phoi_hop_id && k ? [() => khoaCuaViec('phoi_hop', v.phoi_hop_id)] : []), ...(k ? docTuyen(p, k, v.student_id) : [])]);
-}
-
-export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
+/** Đọc việc + kiểm quyền mở panel: người ghi được (`ghi`) hoặc người chỉ xem; không thì 403. */
+function cuaBaoPh(p: Principal, id: number): { v: any; ghi: boolean } {
   const v = loadViec(id);
   napTruocPhamVi([v.student_id]);
   const ghi = coTheGhi(p, v);
   /* GV-1: người theo dõi đọc được panel (chỉ xem — không SĐT phụ huynh, không nút ghi). */
   /* RA-2511 (N63 ⑤): BPXL không xem Ý thức — chỉ đọc khi được giao / theo dõi đúng việc này. */
   if (!ghi && !chiXemBaoPh(p, v, id)) throw forbidden('Học viên ngoài phạm vi của bạn.');
+  return { v, ghi };
+}
+/** Đợt 28b: gửi trước mọi câu đọc của `GET /y-thuc/bao-ph/:id` (panel + tuyến), sau khi người xem qua `cuaBaoPh`. */
+export function docTruocBaoPh(p: Principal, id: number): void {
+  docTruocSauCong(() => cuaBaoPh(p, id), () => {
+    const v = viecNho(id), k = khoaTuyenCua(v);
+    return [...docXemBaoPh(p, v), ...(v.phoi_hop_id && k ? [() => khoaCuaViec('phoi_hop', v.phoi_hop_id)] : []), ...(k ? docTuyen(p, k, v.student_id) : [])];
+  });
+}
+
+export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
+  const { v, ghi } = cuaBaoPh(p, id);
   const homNay = demoToday();
   const khoang = khoangTamDung([v.student_id])[v.student_id];
   const hanMacDinh = hanBaoPhHieuLuc(v.han, loaiHang(v), khoang);

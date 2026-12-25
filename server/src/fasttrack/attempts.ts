@@ -1268,7 +1268,17 @@ const docBoMon = (attemptId: number) => db()
            LEFT JOIN users u ON u.id = k.created_by WHERE k.attempt_id = ?`,
   )
   .all(attemptId) as any[];
-/** Đợt 28b (`docTruoc`): câu đọc của `attemptDetail` không chờ nhau, sau dòng lượt. Khai cả câu kiểm quyền (trong `attemptDetail`) nên người không xem được chỉ tốn câu đọc, vẫn 403. */
+/** Đọc lượt + kiểm quyền xem (404 / 403) — cũng là cổng `docTruocSauCong` của `GET /attempts/:id`. */
+export function cuaLuot(p: Principal, attemptId: number): any {
+  const a = docLuotCt(attemptId);
+  if (!a) throw notFound('Không tìm thấy lượt Mock Test');
+  /* LOP-CU: hoặc người xem được lớp em đang học (Hành trình mở lượt lớp cũ) — chỉ xem, ô / nút sửa vẫn theo lớp của lượt. */
+  const ctx = { classId: a.class_id, studentId: a.student_id, kind: a.kind };
+  /* Sửa N287 (Đợt 3): người phụ trách / theo dõi việc dữ liệu MT của đúng HV này — mở lượt trong panel Lịch MT của việc (ô điểm vẫn theo quyền của họ). */
+  if (!coTheXemLuotCham(p, ctx) && !xemLuotQuaLopDangHoc(p, a.student_id) && vaiViecMtEm(p.userId, a.student_id, ['mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi']) === null) requireXemLuotCham(p, ctx, 'Lượt Mock này nằm ngoài phạm vi bạn được xem.');
+  return a;
+}
+/** Đợt 28b (`docTruocSauCong`): câu đọc của `attemptDetail` không chờ nhau, khai sau khi qua `cuaLuot`. */
 export function docAttemptDetail(p: Principal, id: number): (() => unknown)[] {
   const co = (f: (a: any) => unknown) => () => { const a = docLuotCt(id); if (a) f(a); }, today = demoToday();
   return [...[
@@ -1281,12 +1291,7 @@ export function docAttemptDetail(p: Principal, id: number): (() => unknown)[] {
 
 export function attemptDetail(p: Principal, attemptId: number) {
   const conn = db();
-  const a = docLuotCt(attemptId);
-  if (!a) throw notFound('Không tìm thấy lượt Mock Test');
-  /* LOP-CU: hoặc người xem được lớp em đang học (Hành trình mở lượt lớp cũ) — chỉ xem, ô / nút sửa vẫn theo lớp của lượt. */
-  const ctx = { classId: a.class_id, studentId: a.student_id, kind: a.kind };
-  /* Sửa N287 (Đợt 3): người phụ trách / theo dõi việc dữ liệu MT của đúng HV này — mở lượt trong panel Lịch MT của việc (ô điểm vẫn theo quyền của họ). */
-  if (!coTheXemLuotCham(p, ctx) && !xemLuotQuaLopDangHoc(p, a.student_id) && vaiViecMtEm(p.userId, a.student_id, ['mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi']) === null) requireXemLuotCham(p, ctx, 'Lượt Mock này nằm ngoài phạm vi bạn được xem.');
+  const a = cuaLuot(p, attemptId);
 
   const scores = scoresOf(attemptId);
   /*
@@ -3092,6 +3097,14 @@ export function docClassScoreSheet(p: Principal, classId: number, chonVao: numbe
     () => docGvChamCot(p, classId, dotGvCham(tuan(), luot().map((a) => a.attempt_no as number)))];
 }
 
+/** Lớp có thật + quyền xem lưới MT (404 / 403), TRƯỚC mọi truy vấn dữ liệu HV (PR-DL). `quaViec`: nơi gọi đã cho xem qua việc. */
+export function cuaLuoiFt(p: Principal, classId: number, kind: string | null | undefined, quaViec: boolean) {
+  const cls = dongLopLuoi(classId);
+  if (!cls) throw notFound('Không tìm thấy lớp');
+  /* LOP-THUONG-QUYEN: lưới MT0 — GV Speaking chấm S chéo mở được ở lớp thường cùng chi nhánh (`kind`). */
+  if (!quaViec) requireXemLuotCham(p, { classId, kind: kind === 'mt0' ? 'mt0' : null }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
+  return cls;
+}
 /** Bảng nhập điểm theo lớp × tuần kế hoạch, hoặc lớp × số lượt MT (`ChonLuotFT`). */
 export function classScoreSheet(
   p: Principal, classId: number, chonVao: number | null | ChonLuotFT, today: string = demoToday(),
@@ -3103,11 +3116,7 @@ export function classScoreSheet(
     throw badRequest('Số lượt MT không hợp lệ.');
   }
   const emBoTro = emChiXemBoTro(p, classId);   // GV-CU-BO-TRO [XM-2]
-  const cls = dongLopLuoi(classId);
-  if (!cls) throw notFound('Không tìm thấy lớp');
-  /* Kiểm quyền TRƯỚC mọi truy vấn dữ liệu HV (PR-DL). */
-  /* LOP-THUONG-QUYEN: lưới MT0 — GV Speaking chấm S chéo mở được ở lớp thường cùng chi nhánh (`kind`). */
-  if (!quaViec) requireXemLuotCham(p, { classId, kind: chon.theo === 'mt0' ? 'mt0' : null }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
+  const cls = cuaLuoiFt(p, classId, chon.theo, quaViec);
   /*
    * BẢNG NÀY LÀ BẢNG MOCK TEST. Lớp thường có bảng riêng (`regularSheet`): chấm theo số câu đúng/tổng số câu, bài tên
    * "Giữa khoá"/"Cuối khoá". Mở nhầm bảng là đọc sai cả kết quả — bảng này gọi mọi lượt là "MT{n}" và chấm theo band.

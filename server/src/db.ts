@@ -436,29 +436,53 @@ export function db(): Database.Database {
  */
 export function docTruoc(viec: readonly (() => unknown)[]): void {
   if (doiHienTai()) return docTruocGhi(viec);   // Đợt 28a (N437): hàm đọc gọi trong `ghiGop` (vd. `caseDetail` cuối lần lưu) — gửi qua kho của giao dịch
-  const c = db(), bo = nguonDoc.get(c);
-  if (!bo || !coNho() || c.inTransaction || dangGom) return;
+  const bo = boGuiTruoc();
+  if (!bo) return;
   let con = [...viec];
-  for (let vong = 0; vong < 12 && con.length > 1; vong++) {   // còn một hàm: tự chạy cũng một lượt mỗi câu
-    const gui = new Map<string, CauDoc>();
-    con = con.filter((v) => {
-      const ds: CauDoc[] = dangGom = [];
-      let xong = false;
-      soDung = 0;
-      try { v(); xong = true; } catch { /* dừng ở câu cần đọc, hoặc lỗi thật: lần chạy thật tự báo */ } finally { dangGom = null; }
-      const nuot = soDung > (xong ? 0 : 1);   // chạy hết dù đã dừng, hoặc dừng hơn một lần: hàm nuốt tín hiệu → có thể đã nhớ giá trị sai
-      if (nuot) {
-        xoaNho(); khoXongThu()?.clear();
-        if (process.env.PISA_DONG_BANG_NHO === '1') throw new Error(`docTruoc: hàm nuốt tín hiệu dừng (phải ném lại DUNG_GOM) — ${ds[0]?.sql.slice(0, 80) ?? 'câu ghi'}`);
-      }
-      const k = ds.length ? khoaCau(ds[0].sql, ds[0].args) : null;
-      if (k === null || xong || nuot) return false;
-      gui.set(k, ds[0]);
-      return true;
-    });
-    if (!gui.size) return;
-    try { guiTruoc(bo, [...gui.values()]); } catch (e) { console.warn(`[turso] gửi trước ${gui.size} câu hỏng, đọc lẻ từng câu: ${(e as Error).message}`); return; }
+  for (let vong = 0; vong < 12 && con.length > 1; vong++) con = motVong(bo, con).con;   // còn một hàm: tự chạy cũng một lượt mỗi câu
+}
+/**
+ * Kiểm quyền trước, đọc trước dữ liệu sau: `cong` = cửa quyền mà lần chạy thật sẽ gọi. Chạy thử tới khi cổng qua mới khai `viec` cho `docTruoc`; cổng báo lỗi (403 / 404) thì
+ * dừng, không câu dữ liệu nào đi — lần chạy thật lấy kết quả đã đọc của cổng rồi tự báo đúng lỗi ấy. `kem` = câu đi cùng lượt với cổng, CHỈ khai câu mà lần chạy thật cũng
+ * đọc trước khi báo lỗi quyền (người bị từ chối không tốn thêm câu nào).
+ */
+export function docTruocSauCong(cong: () => unknown, viec: () => readonly (() => unknown)[], kem: readonly (() => unknown)[] = []): void {
+  if (doiHienTai()) return docTruocGhi(viec());   // trong lần ghi: đường ghi đã kiểm quyền
+  const bo = boGuiTruoc();
+  if (!bo) return;
+  let con = [cong, ...kem];
+  for (let vong = 0; con.includes(cong); vong++) {
+    const r = motVong(bo, con, cong);
+    if (r.hong || vong > 12) return;
+    con = r.con;
   }
+  docTruoc([...con, ...viec()]);
+}
+const boGuiTruoc = (): BoDoc | null => { const c = db(); return !coNho() || c.inTransaction || dangGom ? null : nguonDoc.get(c) ?? null; };
+/** Một vòng: chạy thử từng hàm tới câu đọc chưa có kết quả, gửi các câu ấy MỘT lượt. `con` = hàm còn dở; `hong` = có hàm báo lỗi thật, nuốt tín hiệu dừng, hoặc lô gửi hỏng.
+ *  Có `cong`: chưa gửi gì khi vòng này có hàm hỏng, hoặc cổng vừa qua (câu còn lại đi cùng lượt với dữ liệu). */
+function motVong(bo: BoDoc, viec: readonly (() => unknown)[], cong?: () => unknown): { con: (() => unknown)[]; hong: boolean } {
+  const gui = new Map<string, CauDoc>();
+  let hong = false;
+  const con = viec.filter((v) => {
+    const ds: CauDoc[] = dangGom = [];
+    let xong = false;
+    soDung = 0;
+    try { v(); xong = true; } catch { /* dừng ở câu cần đọc, hoặc lỗi thật: lần chạy thật tự báo */ } finally { dangGom = null; }
+    const nuot = soDung > (xong ? 0 : 1);   // chạy hết dù đã dừng, hoặc dừng hơn một lần: hàm nuốt tín hiệu → có thể đã nhớ giá trị sai
+    if (nuot) {
+      xoaNho(); khoXongThu()?.clear();
+      if (process.env.PISA_DONG_BANG_NHO === '1') throw new Error(`docTruoc: hàm nuốt tín hiệu dừng (phải ném lại DUNG_GOM) — ${ds[0]?.sql.slice(0, 80) ?? 'câu ghi'}`);
+    }
+    const k = ds.length ? khoaCau(ds[0].sql, ds[0].args) : null;
+    if (xong && !nuot) return false;
+    if (k === null || nuot) { hong = true; return false; }
+    gui.set(k, ds[0]);
+    return true;
+  });
+  if (!gui.size || (cong && (hong || !con.includes(cong)))) return { con, hong };
+  try { guiTruoc(bo, [...gui.values()]); } catch (e) { console.warn(`[turso] gửi trước ${gui.size} câu hỏng, đọc lẻ từng câu: ${(e as Error).message}`); return { con: [], hong: true }; }
+  return { con, hong };
 }
 
 /**

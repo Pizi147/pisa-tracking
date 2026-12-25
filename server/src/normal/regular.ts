@@ -1355,6 +1355,14 @@ export function docRegularSheet(p: Principal, classId: number, kind?: string, to
     () => luot().some((a) => a.kind === 'final') && tuanFinalCacLop([classId])].map(khi);
 }
 
+/** Lớp có thật + quyền xem bảng nhập điểm lớp thường (404 / 403). `xemQua`: nơi gọi đã cho xem qua đường khác. */
+export function cuaLuoiThuong(p: Principal, classId: number, xemQua: boolean) {
+  const cls = dongLopLuoi(classId);
+  if (!cls) throw notFound('Không tìm thấy lớp');
+  /* N71 · Q2: GV cũ còn bài thi chưa chấm ở lớp (`giuOCu`) mở được bảng để nhập. */
+  if (!xemQua && !giuOCu(p, classId)) require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được cấp quyền.');
+  return cls;
+}
 /**
  * Bảng nhập điểm của một lớp thường: mỗi dòng một học viên, mỗi kỹ năng hai ô
  * (điểm đạt và tổng điểm).
@@ -1370,10 +1378,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
   /** LOP-CU: `regularAttemptDetail` đã cho xem qua lớp em đang học (`xemLuotQuaLopDangHoc`) — bỏ kiểm xem lớp; ô sửa vẫn theo lớp.
    *  Đợt 3 (N287 ③): cả bảng — `chamSheet` đã cho xem qua việc Nhập điểm người xem theo dõi. */
   xemQuaEm = false) {
-  const cls = dongLopLuoi(classId);
-  if (!cls) throw notFound('Không tìm thấy lớp');
-  /* N71 · Q2: GV cũ còn bài thi chưa chấm ở lớp (`giuOCu`) mở được bảng để nhập. */
-  if (!xemQuaEm && !giuOCu(p, classId)) require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được cấp quyền.');
+  const cls = cuaLuoiThuong(p, classId, xemQuaEm);
 
   const progLop = programmeOfClass(classId);
   if (!progLop || progLop.scoringMode !== 'ratio') {
