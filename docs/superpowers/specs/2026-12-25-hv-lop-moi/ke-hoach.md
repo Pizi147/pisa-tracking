@@ -193,8 +193,59 @@ Trễ mốc thì **cắt bề rộng, không cắt chiều sâu**: Hồ sơ Lớ
 
 **Cổng:** impeccable critique ≥ 35/40, không còn P0 / P1; không luồng nào trong 14 luồng bị kẹt; không lỗi console; không tràn ngang ở 1440 và 1280.
 
-## 11. Để chủ SP quyết sáng 25/12 (cả đêm ghi thêm vào đây)
+## 11. Để chủ SP quyết sáng 25/12
 
-1. "Leader" là những ai: PTA hiểu là Head, GĐCN, Lead TVV; mỗi người mở ra mặt nào trước?
-2. Các chỗ đánh dấu "Đổi luật" trong từng phương án: từng cái đồng ý hay không.
-3. Chọn phương án cho từng khu vực (bảng so sánh).
+Bấm chọn ngay ở `thiet-ke/v72/so-sanh.html` rồi "Chép lựa chọn", dán vào chat. Chưa trả lời thì chưa code gì.
+
+**A. Bảy chỗ đổi luật** (chi tiết và cách làm khi không đồng ý: `thiet-ke/v72/y/doi-luat.md`)
+
+| Mã | Đổi thành | Ai bị ảnh hưởng | PTA đề xuất |
+|---|---|---|---|
+| L1 | Trao đổi với PH: ghi lúc nào cũng được, một lần xong mọi việc báo PH đang chờ; "Không nghe máy", "Hẹn gọi lại" không phải gõ nội dung | TVV | Đồng ý |
+| L2 | Chuyển lớp, Chốt cuối khoá: bỏ hộp Giao việc và 5 giây chờ, việc sẽ giao hiện cạnh nút | Leader, TVV, CX | Đồng ý |
+| L3 | Quá 30 ngày chưa trao đổi với PH thì vào nhóm Chưa gấp của TVV | TVV, thêm việc | Đồng ý, xem số HV thật trước khi bật |
+| L4 | HV vượt Target sớm: hiện gợi ý thi sớm, không tạo việc | GVCN, TVV | Đồng ý |
+| L5 | Nhắc người giữ việc ngay tại dòng, vào chuông người đó | Leader, TVV; GV thêm tin | Đồng ý |
+| L6 | Phân công GV: chọn là lưu, có Hoàn tác | Leader học thuật | Đồng ý |
+| L7 | 7 ngày trước ngày thi: TVV có việc nhắn PH, GVCN có việc dặn HV còn dưới Target | TVV, GVCN, thêm việc | Đồng ý |
+
+**B. Câu cần quyết**
+
+| # | Câu | Mockup đang làm |
+|---|---|---|
+| 1 | Leader gồm những ai? | Head, Lead TVV, GĐCN |
+| 2 | Leader mở lớp ra thấy mặt nào trước? | Head: Học thuật · Lead TVV: Kinh doanh · GĐCN: cả hai |
+| 3 | Tỷ lệ đạt đếm HV nào? | Giữ luật nay: chỉ HV đủ điểm mọi kỹ năng |
+| 4 | SOS 3 chưa có PA có tính là gấp? | Chưa gấp, SOS nặng đứng trước |
+| 5 | PH không nghe máy, hẹn gọi lại: còn ở nhóm Gấp? | Còn, xếp cuối nhóm |
+| 6 | Lưu xong có tự sang HV kế? | Trao đổi với PH thì tự sang; Case, PA, báo cáo có hai nút |
+| 7 | Bấm Nhắc thì người kia nhận thế nào? | Một tin trong chuông |
+| 8 | Xếp GV trùng giờ? | Báo trùng, vẫn cho xếp |
+| 9 | TVV mở lớp thấy HV của mình hay cả lớp? | HV của mình trước |
+| 10 | Chốt cuối khoá có chốt cả HV không tích? | Chỉ HV được tích (web nay chốt cả) |
+| 11 | PH đồng ý / cần suy nghĩ: bắt ghi PH nói gì? | Bắt ghi, như luật nay |
+| 12 | "Nhắn PH", "Dặn HV" có tự gửi tin? | Không, chỉ đánh dấu đã làm |
+| 13 | Hồ sơ Lớp lấy bản nào? | Người thử (AI) khuyên A; PTA khuyên Đề xuất, khung thêm Case, PA làm ngắn lại |
+| 13 | Học viên & Lớp lấy bản nào? | Người thử (AI) khuyên C; PTA khuyên Đề xuất làm nền, thêm màn gọi PH và cách nhắc người của C |
+
+**C. Hai mươi khu vực:** chọn bản cho từng khu ở bảng so sánh; Phân công GV: người thử vai Head chọn cách 1 (lưới lớp × kỹ năng).
+
+**D. Câu phụ, trả lời sau cũng được** (không ảnh hưởng việc chọn bản; không trả lời thì làm theo cột phải)
+
+| Câu | PTA đề xuất |
+|---|---|
+| Kết quả Progress, Final chưa báo PH có tính vào "Lệch nhịp" của Leader không? | Không tính, như mockup: việc đó đã có ở danh sách của TVV |
+| PH cần suy nghĩ thì có hỏi ngày gọi lại không? | Có, không bắt buộc |
+| Có nhập giờ dạy từng GV để báo trùng chắc chắn không? | Chưa, đọc từ lịch lớp là đủ |
+| Có đặt số lớp tối đa cho mỗi GV không? | Không, chỉ hiện số lớp đang dạy |
+
+## 12. Kết quả đêm 25/12
+
+- **Vào main:** mockup `thiet-ke/v72/` (#3470, bản cuối `1af3c3806`). Chưa phương án nào được duyệt, chưa code.
+- **Bộ xem không cần mạng:** `docs/anh/duyet-25-12/` ở máy chủ SP: `trinh-bay.html` (21 bước, khoảng 28 phút), `so-sanh.html`, `index.html`, `huong-dan.md`. Màn "Hiện trạng" vẽ lại web nay bằng tên giả, không phải số liệu lớp thật.
+- **Đã kiểm:** máy bấm thử cả tám bản, năm vai, bốn lớp (FT và lớp thường, đang học và đã kết thúc), 1440.
+- **Người thử là AI đóng vai**, chưa có người dùng thật nào thử. Hồ sơ Lớp: không bản nào thắng ở mọi vai (GVCN, GV bộ môn, CX: A; Head: B; TVV: Đề xuất); người thử khuyên A, PTA khuyên Đề xuất nhưng không chắc hẳn. HV & Lớp: người thử khuyên C; PTA khuyên Đề xuất làm nền, thêm màn gọi PH và cách nhắc người của C. Điểm từng vai: `thiet-ke/v72/y/nhap-vai-de-xuat.md`, `so-diem.md`.
+- **Đọc số bấm của A, B cho đúng:** khung thêm Case của A, B chưa có ô Nguyên nhân và Nội dung PA; web đang bắt buộc cả hai (`sosAuto.ts:435`, `FormPa.tsx:92`).
+- **Khi dựng:** điền sẵn mô tả và nguyên nhân Case từ nhận xét MT (N8 ②) để khung Case, PA ngắn lại, vẫn giữ Nguyên nhân và Nội dung PA. Nút Chốt cuối khoá nay gửi cả HV không tích (`CuoiKhoaLop.tsx:1127`), chờ câu 10.
+- **Biết mà chưa sửa:** đoạn "Biết mà chưa sửa" ở `so-sanh.html`.
+- **Bước kế:** chủ SP chọn bản theo khu và trả lời mục A, B → ghi luật mới vào `plan.md` 1.6 → sửa mockup theo lựa chọn → viết kế hoạch code, mỗi màn một PR (K12).
