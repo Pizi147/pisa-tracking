@@ -20,7 +20,7 @@ Dòng kế hoạch bỏ vì đã hết đúng hoặc sai một phần:
 
 | Lỗi | Dựng lại | Đã sửa |
 |---|---|---|
-| Hạn Kết quả họp sớm hơn Xếp lịch họp | giao 14/09: họp 20/09, kết quả 18/09 | `hanPhanMeeting` lấy ngày muộn hơn giữa 5 ngày và Chủ nhật tuần giao; phép `HB-6b` |
+| Hạn Kết quả họp sớm hơn Xếp lịch họp | giao 14/09: họp 20/09, kết quả 18/09 | `hanPhanMeeting` lấy ngày muộn hơn giữa 5 ngày và Chủ nhật tuần giao; phép `HB-6b`; phép cũ `GV2-3` chốt cứng 5 ngày nên đổi theo |
 | Quản trị › Chương trình, ô chữ tràn cột | 1440 và 1280 | chia lại cột, Nhật ký đứng cạnh từ 1400 px; máy đo 0 chỗ tràn ở cả hai cỡ |
 | "Khớp: 0" khi còn dòng Speaking | GV chấm chéo, tìm "Chấm Speaking" | không vẽ số 0 khi mục Speaking còn dòng khớp |
 | Xử lý mức WL thiếu tệp | Vượt bậc › WL1 › Lưu | chân nói thêm "Thiếu tệp thư WL" |
