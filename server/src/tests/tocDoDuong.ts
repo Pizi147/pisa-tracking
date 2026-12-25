@@ -2761,7 +2761,9 @@ export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
   /* Việc 2g: trần = số đo cao nhất. Trạng thái HV gồm đóng / trả Case, chốt hạn Ý thức, việc Tạo kèm; chuyển lớp gộp từ Đợt 21. Vi phạm nhiều HV: `viPhamNhieu`. */
   conLai: { trangThai: { 'Tạm dừng': 36, 'không đổi': 3, 'Quay lại': 40, 'Kết thúc': 53 }, banGiaoMon: { 'ghi': 9 }, viecTay: { 'cập nhật': 19 }, chuyenLop: { 'tuần sau': 59, 'ngay': 94 } },
   /* Đợt 28d Việc 1, đo ở prDot28d: không tăng theo số HV; `vào lần xử lý` tăng theo số HV có lần còn dở. */
-  viPhamNhieu: { 'ghi': 16, 'gửi lại': 7, 'bị từ chối': 7, 'vào lần xử lý': 25 } };
+  viPhamNhieu: { 'ghi': 16, 'gửi lại': 7, 'bị từ chối': 7, 'vào lần xử lý': 25 },
+  /* Đợt 28d Việc 2: đổi lựa chọn = đảo lần cũ + cả `updateResult` trong một giao dịch, nên cao hơn `ketQuaPa`; 10 lượt cuối là đọc lại cả Case để trả lời. */
+  suaKetQua: { 'sửa chữ': 18, 'đảo': 28, 'đổi sang Thay': 40, 'Mini Test': 31 } };
 
 /**
  * Đợt 24d lỗi 6: trần LƯỢT MẠNG lần mở đầu trang Học viên & Lớp (`GET /hoc-vien-lop`) qua Turso giả, vai cao nhất, dùng ở prDot20c DC-3.

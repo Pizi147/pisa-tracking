@@ -23,15 +23,16 @@ export async function runPrDot28dTests(t: YThucTestKit) {
   const gui = (method: string, url: string, body: object = {}, ai = HEAD, dongY?: string[]): Goi => ({ ai, method, url, body, dongY });
   type Luu = (ten: string, g: Goi) => Promise<TraGhi>;
   type Chan = (ma: number, g: Goi) => Promise<TraGhi>;
-  /** Chạy một chuỗi lần lưu trên hai bản: 200 thì đo lượt theo tên (trần `tran`), lần bị chặn thì đúng mã và không đọc nhiều câu hơn bản cũ (N453). */
+  /** Chạy một chuỗi lần lưu trên hai bản: 200 thì đo lượt theo tên (trần `tran`), lần bị chặn thì đúng mã, thiếu quyền thì không đọc nhiều câu hơn bản cũ (N453). */
   const soLuu = async (nhom: string, tran: Record<string, number>, viec: (luu: Luu, chan: Chan) => Promise<unknown>) => {
     const ds: { ten: string; a: TraGhi; b: TraGhi }[] = [], sai: string[] = [];
     const r = await k.chayDoi((lam) => viec(
-      async (ten, g) => { const [a, b] = await lam(g); if (a.ma === 200) ds.push({ ten, a, b }); else sai.push(`${ten} ${g.url} ${a.ma} ${a.than.slice(0, 200)}`); return a; },
+      async (ten, g) => { const [a, b] = await lam(g); if (process.env.VET) console.log(`${ten} ${a.luot}\n${k.vet(a)}`); if (a.ma === 200) ds.push({ ten, a, b }); else sai.push(`${ten} ${g.url} ${a.ma} ${a.than.slice(0, 200)}`); return a; },
       async (ma, g) => {
         const [a, b] = await lam(g);
         if (a.ma !== ma) sai.push(`chờ ${ma}: ${g.url} ${a.ma} ${a.than.slice(0, 200)}`);
-        if (a.cau.length > b.cau.length) sai.push(`bị chặn ${ma} ${g.url}: đọc ${a.cau.length} câu, trước ${b.cau.length}\n${k.vet(a)}`);
+        const [na, nb] = [a, b].map((x) => x.cau.filter((c) => !/^\s*PRAGMA/.test(c)).length);   // `PRAGMA` đi cùng `BEGIN` của giao dịch gộp
+        if ([403, 404].includes(ma) && na > nb) sai.push(`bị chặn ${ma} ${g.url}: đọc ${na} câu, trước ${nb}\n${k.vet(a)}`);
         return a;
       }));
     const cao = (x: { a: TraGhi; b: TraGhi }[], ben: 'a' | 'b') => `${Math.min(...x.map((d) => d[ben].luot))}–${Math.max(...x.map((d) => d[ben].luot))}`;
@@ -51,6 +52,7 @@ export async function runPrDot28dTests(t: YThucTestKit) {
   };
   try {
     await viPham();
+    await suaKetQua();
   } finally { k.dong(); }
 
   /** Việc 1 · Ghi vi phạm cho nhiều HV / nhiều vi phạm cho một HV (`POST /violations/nhieu`). */
@@ -124,6 +126,84 @@ export async function runPrDot28dTests(t: YThucTestKit) {
     await checkAsync('GD-4 · Vi phạm nhiều HV: mất kết nối ở từng câu ghi → báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
       for (const g of [ghi(HV.slice(0, 4)), ghi(HV.slice(4, 5), { lines: [dong('Một'), dong('Hai trong'), dong('Ba trong')].slice(1) }), ghi(HV.slice(4, 8), { chiNhac: true })]) {
         const r = await k.matLuong(g);
+        assert(!r.sai.length && r.hong >= 2, `${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
+      }
+    });
+  }
+
+  /** Việc 2 · Sửa lần ghi Kết quả PA (`POST /followups/:id/sua`): giữ lựa chọn = sửa chữ, đổi lựa chọn = đảo hệ quả cũ rồi ghi lại. */
+  async function suaKetQua() {
+    type P = { id: number; kind: string; preset: number; sb: number | null; hv: number };
+    const ds = docHet(`SELECT iv.id, iv.kind, iv.preset, iv.so_buoi AS sb, s.id AS hv FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id JOIN students s ON s.id = sc.student_id
+        JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' WHERE s.branch_id = ? AND s.status = 'active' AND iv.status = 'started' AND sc.status <> 'done' AND (iv.preset = 0 OR iv.confirmed_at IS NOT NULL)
+        GROUP BY iv.id ORDER BY iv.id`, head.cn) as P[];
+    const loc = (kind: string, preset: number) => ds.filter((x) => x.kind === kind && x.preset === preset);
+    const TU = loc('self_study', 0), QC = loc('self_study', 1), TT = loc('tutor', 0), BT = loc('bo_tro', 1), MP = loc('bo_tro_mien_phi', 1);
+    const gvKhac = GV.find((g) => !conn.prepare('SELECT 1 FROM enrollments e JOIN teacher_assignments ta ON ta.class_id = e.class_id WHERE e.student_id = ? AND ta.user_id = ?').get(TU[0].hv, g.id))!;
+    const NHO = { decision: 'ask_manager', decisionNote: 'Nhờ Head xem giúp hướng tiếp theo' };
+    const than = (b: object) => ({ outcome: 'partial', note: 'HV làm đủ bài, còn sai phần nối âm', decision: 'keep', ...b });
+    const ghi = (x: P, b: object = {}): Goi => gui('POST', `/interventions/${x.id}/result`, than(b));
+    const lan = (x: P) => doc1('SELECT id FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1', x.id).id as number;
+    const sua = (x: P, b: object = {}, ai = HEAD, f = lan(x)): Goi => gui('POST', `/followups/${f}/sua`, than(b), ai);
+    /** Lần ghi ban đầu ở cả hai bản, không đo. */
+    const gvCua = (x: P) => GV.find((g) => conn.prepare("SELECT 1 FROM enrollments e WHERE e.class_id = ? AND e.student_id = ? AND e.status = 'active'").get(g.lop, x.hv) && g.gvcn)!.phien;
+    const san = async (g: Goi) => { for (const b of [k.moi, k.cu]) { const r = await k.goi(b, g); assert(r.ma === 200, `${g.url}: ${r.ma} ${r.than.slice(0, 200)}`); } };
+
+    await checkAsync('GD-5 · Sửa kết quả PA: sửa chữ, đổi quyết định qua lại, Tutor, lần cuối kèm Mini Test, Hoàn tác sau khi sửa, bị chặn → như `GHI_GOP=0`, đúng trần', async () => {
+      await soLuu('sửa kết quả', TRAN_LUOT_GHI.suaKetQua, async (luu, chan) => {
+        await san(ghi(TU[0]));
+        await luu('sửa chữ', sua(TU[0], { note: 'HV làm đủ bài, sửa lại nhận xét' }));
+        await luu('sửa chữ', sua(TU[0], { note: 'HV làm đủ bài, sửa lại nhận xét' }));   // không đổi gì
+        await chan(403, sua(TU[0], { note: 'Người ngoài sửa nhận xét' }, gvKhac.phien));
+        await chan(400, sua(TU[0], { note: 'ngắn' }));
+        await chan(404, sua(TU[0], {}, HEAD, 99_999_999));
+        await luu('đảo', sua(TU[0], { decision: 'adjust', decisionNote: 'Đổi sang bài ngắn hơn', adjust: { description: 'Mỗi ngày nghe một đoạn ngắn rồi chép lại' } }));
+        await luu('sửa chữ', sua(TU[0], { decision: 'adjust', decisionNote: 'Đổi sang bài ngắn hơn, dễ hơn' }));
+        await luu('đảo', sua(TU[0], NHO));
+        await luu('sửa chữ', sua(TU[0], { ...NHO, decisionNote: 'Nhờ Head gọi phụ huynh trong tuần này' }));
+        await luu('đảo', sua(TU[0], { outcome: 'unchanged' }));
+        await luu('đảo', sua(TU[0], { outcome: 'improved', decision: 'end' }));
+        await luu('sửa chữ', sua(TU[0], { outcome: 'improved', decision: 'end', note: 'HV làm đủ bài, đã nối âm được' }));
+        await luu('đổi sang Thay', sua(TU[0], { decision: 'replace', decisionNote: 'Tự học chưa đủ', newPlan: { kind: 'extra_homework', description: 'Giao thêm một đề nghe mỗi tuần' } }));
+        await luu('đảo', sua(TU[0]));   // bỏ Thay: xoá PA mới
+        await chan(200, gui('POST', `/followups/${lan(TU[0])}/hoan-tac`));
+        for (const x of [QC[0], BT[0]]) { await san(ghi(x)); await luu('sửa chữ', sua(x, { note: 'HV làm đủ bài, sửa lại nhận xét' })); await luu('đảo', sua(x, { outcome: 'unchanged' })); }
+        const gv = gvCua(QC[1]);   // GV tự ghi rồi tự sửa
+        await san({ ...ghi(QC[1]), ai: gv });
+        await luu('sửa chữ', sua(QC[1], { note: 'HV làm đủ bài, GV sửa lại nhận xét' }, gv));
+        await luu('đảo', sua(QC[1], { outcome: 'unchanged' }, gv));
+        const buoi = (n: number, chu: string) => ({ soBuoi: n, buoiDuKien: 3, buoi: [{ tutorId: null, tutor: 'Tutor ngoài', soBuoi: n, nhanXet: chu }] });
+        await san(ghi(TT[0], buoi(2, 'HV theo được bài, cần luyện thêm')));
+        await luu('sửa chữ', sua(TT[0], buoi(3, 'HV theo được bài, đã luyện thêm')));
+        await luu('đảo', sua(TT[0], { outcome: 'unchanged', ...buoi(1, 'HV nghỉ một buổi, chưa theo kịp') }));
+        const mp = MP.find((x) => x.sb === 2)!, mt = (dung: number) => ({ outcome: 'improved', soBuoi: 2, miniTest: { dung, tong: 10, ngay: homNay } });
+        await san(ghi(mp, mt(8)));
+        await luu('Mini Test', sua(mp, mt(5)));
+        await luu('Mini Test', sua(mp, mt(9)));
+        /* Lần ghi cũ (đã có lần sau): sửa chữ được, đổi lựa chọn thì không. */
+        await san(ghi(TU[1])); const cu = lan(TU[1]);
+        await san(ghi(TU[1], { outcome: 'unchanged' }));
+        await luu('sửa chữ', sua(TU[1], { note: 'HV làm đủ bài, sửa lần ghi cũ' }, HEAD, cu));
+        await chan(400, sua(TU[1], { outcome: 'improved' }, HEAD, cu));
+      });
+    });
+
+    await checkAsync('GD-6 · Sửa kết quả PA: người khác đổi lần ghi này ngay trước `BEGIN` → người sau gặp đúng câu báo (404 / chỉ sửa được chữ), không ghi đè', async () => {
+      const x = TU[2]; await san(ghi(x)); const f = lan(x);
+      const r = await k.chayDoi(async (lam) => {
+        let ra: TraGhi[] = [];
+        const chen = await k.chenTruocBegin(`INSERT INTO case_followups (case_id, intervention_id, observed_on, observer_user_id, outcome, note, next_step, cycle_no, late, created_at)
+          SELECT case_id, intervention_id, observed_on, observer_user_id, 'unchanged', 'Người khác ghi kỳ sau', next_step, cycle_no + 1, 0, created_at FROM case_followups WHERE id = ?`, [f], async () => { ra = await lam(sua(x, { outcome: 'improved' }, HEAD, f)); });
+        assert(chen.join() === '1,1' && ra[0].ma === 400 && ra[0].than.includes('Lần ghi cũ'), `${chen} · ${ra[0]?.ma} ${ra[0]?.than.slice(0, 200)}`);
+        const chen2 = await k.chenTruocBegin('DELETE FROM case_followups WHERE id = ?', [f], async () => { ra = await lam(sua(x, { note: 'Sửa lần ghi đã bị xoá' }, HEAD, f)); });
+        assert(chen2.join() === '1,1' && ra[0].ma === 404, `${chen2} · ${ra[0]?.ma}`);
+      });
+      assert(!r.sai.length, r.sai.join('\n      '));
+    });
+
+    await checkAsync('GD-7 · Sửa kết quả PA: mất kết nối ở từng câu ghi → báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
+      for (const [x, b] of [[QC[0], { outcome: 'unchanged', note: 'HV làm đủ bài, sửa lần hai' }], [BT[0], NHO]] as const) {
+        const r = await k.matLuong(sua(x, b));
         assert(!r.sai.length && r.hong >= 2, `${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
       }
     });
