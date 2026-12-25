@@ -297,10 +297,10 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
   check('HAN-1 · hạn chọn thắng mặc định và KHÔNG trượt theo Tạm dừng; meeting CX nhận hạn chọn, việc không hạn đặt hạn được (GV-1)', () => {
     assert(d.hanBaoPhHieuLuc('2026-09-18', 'vi_pham', [{ tu: '2026-09-15', den: '2026-09-25' }], '2026-09-20') === '2026-09-20', 'chọn thắng Quay lại');
     assert(d.hanBaoPhHieuLuc('2026-09-18', 'vi_pham', [], null) === '2026-09-18', 'null = mặc định');
-    assert(d.hanPhoiHop('cx_meeting_family', '2026-09-14T03:00:00Z', '2026-09-30') === '2026-09-30' && d.hanPhoiHop('cx_meeting_family', '2026-09-14T03:00:00Z') === '2026-09-18', 'meeting (PR-B: 5 ngày tính cả ngày đầu)');
-    /* N91 (chủ SP 30/11): việc SOS không hạn trong cấu hình → 5 ngày từ lúc lên SOS; nguồn Trao đổi với PH về kết quả Test lớp thường vẫn không hạn, đặt hạn được (GV-1). */
-    assert(d.hanPhoiHop('talk_family', '2026-09-14T03:00:00Z') === '2026-09-18' && d.hanPhoiHop('bao_ph_tvv', '2026-09-14T03:00:00Z') === null
-      && d.hanPhoiHop('bao_ph_tvv', '2026-09-14T03:00:00Z', '2026-09-30') === '2026-09-30', 'việc SOS 5 ngày (N91); Trao đổi với PH về kết quả Test không hạn, đặt hạn được (GV-1, sửa N34 ②)');
+    assert(d.hanPhoiHop('cx_meeting_family', '2026-09-14T03:00:00Z', '2026-09-30') === '2026-09-30' && d.hanPhoiHop('cx_meeting_family', '2026-09-14T03:00:00Z') === '2026-09-27', 'meeting (N479: Chủ nhật tuần sau)');
+    /* N91 (chủ SP 30/11): việc SOS nào cũng có hạn (N479: Chủ nhật tối thiểu 4 ngày); nguồn Trao đổi với PH về kết quả Test lớp thường vẫn không hạn, đặt hạn được (GV-1). */
+    assert(d.hanPhoiHop('talk_family', '2026-09-14T03:00:00Z') === '2026-09-20' && d.hanPhoiHop('bao_ph_tvv', '2026-09-14T03:00:00Z') === null
+      && d.hanPhoiHop('bao_ph_tvv', '2026-09-14T03:00:00Z', '2026-09-30') === '2026-09-30', 'việc SOS Chủ nhật (N479); Trao đổi với PH về kết quả Test không hạn, đặt hạn được (GV-1, sửa N34 ②)');
   });
 
   const suaHan = (p: any, id: number, han: string | null, hanCu: string | null) => bp.suaHanBaoPh(p, id, { han, hanCu });
@@ -373,7 +373,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     assert(viecToi(ql, sid).length === 1 && viecToi(P.cpManager, sid).length === 0, 'theo chi nhánh');
   }));
 
-  await checkAsync('HAN-5 (17.2) · Meeting CX/GĐCN: GVCN / QL sửa hạn (mặc định +4), không còn dòng GVCN ở Công việc (PR-B); GVBM 403; việc không hạn đặt hạn được (GV-1)', () => thu(async () => {
+  await checkAsync('HAN-5 (17.2) · Meeting CX/GĐCN: GVCN / QL sửa hạn (mặc định Chủ nhật tuần sau, N479), không còn dòng GVCN ở Công việc (PR-B); GVBM 403; việc không hạn đặt hạn được (GV-1)', () => thu(async () => {
     const ph: any = await import('../yThuc/phoiHop.ts');
     const a = conn.prepare(`SELECT a.id, a.student_id FROM assessment_attempts a JOIN enrollments e ON e.student_id = a.student_id AND e.status = 'active'
       JOIN classes c ON c.id = e.class_id JOIN students s ON s.id = a.student_id AND s.status = 'active'
@@ -385,7 +385,7 @@ export async function runPrSvYtTvvTests(t: YThucTestKit) {
     const m = them('cx_meeting_family'); const tf = them('talk_family');
     const QUA = addDays(TODAY, -3);   // N81: quá hạn ≤ 30 ngày (> 30 thì thôi hiện)
     const x = ph.suaHanPhoiHop(gvcn, m, { han: QUA, hanCu: null });
-    assert(x.han === QUA && x.hanChon === QUA && x.hanMacDinh === addDays(TODAY, 4) && x.quaHan, JSON.stringify(x));
+    assert(x.han === QUA && x.hanChon === QUA && x.hanMacDinh === d.hanChuNhatSau(TODAY) && x.quaHan, JSON.stringify(x));
     xoaNho();
     const dong = ((myWork(gvcn, {}) as any).items as any[]).find((i) => i.group === 'phoi_hop_sos' && i.key === `phoi_hop_sos:${classId(LOP)}:cx_meeting_family`);   // PHOI-HOP-V2: dòng lớp × việc
     /* Tuyến quá hạn PR-B: Meeting CX/GĐCN không còn dòng "Xác nhận" của GVCN — hạn chọn đi theo hai phần Meeting / hồ sơ. */

@@ -1,12 +1,13 @@
 /** CASE — hạng mục, nhóm nguyên nhân, phương án, phê duyệt và kết quả. */
 
-import { ngayTheoGioVN } from './display.ts';
+import { hanChuNhat, ngayTheoGioVN } from './display.ts';
 import { hanTai, lechTuThuHai } from './hanMacDinh.ts';
 import { ENTRY_SKILLS } from './skills.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import { CHUONG_TRINH_LIEN_TUC_CO_SAN, REGULAR_SKILLS, programmeOf, tenMon } from './normal.ts';
 import { t } from '../i18n/index.ts';
 import { benCua, cauHinh, cauHinhPb, tenHien, type MucNguyenNhan, type NhanhNN } from './cauHinhCaseSos.ts';
+import { theoHanDot35 } from './sos.ts';
 
 // ------------------------------------------------ Chủ đề của một Case học thuật
 
@@ -878,20 +879,26 @@ export function soNgayHanXacNhan(muc: { sosLevel?: number | null; urgency?: stri
  *
  * Đổi người phụ trách hay chuyển lớp KHÔNG đặt lại hạn này: nơi gọi luôn truyền vào mốc
  * gốc, vì một nghĩa vụ đã phát sinh thì không biến mất khi người giữ nó đổi tên.
+ *
+ * N479: giao từ ngày lên bản Đợt 35c = Chủ nhật, tối thiểu 4 ngày, không theo mức gấp.
  */
 export function planDueDate(assignedOn: string, urgency: string | null | undefined): string {
-  return hanTheoNgay(assignedOn, soNgayHanXacNhan({ urgency, moc: assignedOn }));
+  return theoHanDot35(assignedOn) ? hanChuNhat(assignedOn, 4) : planDueDateCu(assignedOn, urgency);
 }
+const planDueDateCu = (ngay: string, urgency: string | null | undefined): string => hanTheoNgay(ngay, soNgayHanXacNhan({ urgency, moc: ngay }));
 
 /**
  * OV-11c (HV-14, Q10): HẠN THÊM PA của Case chưa có PA — MỘT hàm cho Công việc ("Thêm PA học thuật") và hồ sơ HV (việc tiếp của Case), kể cả Case
- * hệ thống mở (Progress Test lớp thường); Case nhẹ KCK / SOS 0 không hạn. Mốc = ngày phát hiện (thiếu thì ngày tạo); mức gấp = `urgency` của Case, không có thì suy từ SOS.
+ * hệ thống mở (Progress Test lớp thường); Case nhẹ KCK / SOS 0 không hạn. Mốc = ngày tạo Case (N479);
+ * Case tạo trước ngày lên bản Đợt 35c: ngày phát hiện (thiếu thì ngày tạo), mức gấp = `urgency` của Case, không có thì suy từ SOS.
  */
-export function hanThemPa(c: { detected_at?: string | null; created_at?: string | null; urgency?: string | null; sos_level?: number | null; kck?: number | boolean | null; han_them_pa?: string | null }): string | null {
+export function hanThemPa(c: { detected_at?: string | null; created_at: string | null; urgency?: string | null; sos_level?: number | null; kck?: number | boolean | null; han_them_pa?: string | null }): string | null {
   if (c.kck || c.sos_level === 0) return null;   // OV-9: Case nhẹ (KCK) không bắt Thêm PA, không hạn — cùng điều kiện việc "Thêm PA" ở Công việc
   if (c.han_them_pa) return c.han_them_pa;   // RESET-HAN-CASE (06/11): hạn đã đặt lại thắng công thức
-  const moc = c.detected_at ?? ngayTheoGioVN(c.created_at) ?? '';
-  return moc ? planDueDate(String(moc).slice(0, 10), c.urgency ?? urgencyFromSos(c.sos_level ?? null)) : null;
+  const tao = ngayTheoGioVN(c.created_at), mucGap = c.urgency ?? urgencyFromSos(c.sos_level ?? null);
+  if (tao && theoHanDot35(tao)) return planDueDate(tao, mucGap);
+  const moc = c.detected_at ?? tao ?? '';
+  return moc ? planDueDateCu(String(moc).slice(0, 10), mucGap) : null;
 }
 
 /* OV-12a: hạn ghi kết quả PA (hai tuần một lần, hết Thứ Ba) ở `week.ts` — `hanKyGhiKetQua` / `hanKe` (thay `weeklyUpdateDue`). */

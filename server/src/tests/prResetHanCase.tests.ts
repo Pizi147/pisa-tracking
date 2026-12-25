@@ -44,7 +44,7 @@ export async function runPrResetHanCaseTests(t: any) {
     assert(caseXn.length === 2 && caseKhongPa.length === 1 && pa.length === 3, `seed thiếu dữ liệu dựng: ${JSON.stringify({ caseXn, caseKhongPa, pa })}`);
     conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run(addDays(TODAY, -3), caseXn[0]);
     conn.prepare('UPDATE sos_cases SET han_xac_nhan = ? WHERE id = ?').run(TODAY, caseXn[1]);
-    conn.prepare('UPDATE sos_cases SET detected_at = ? WHERE id = ?').run(addDays(TODAY, -30), caseKhongPa[0]);
+    conn.prepare('UPDATE sos_cases SET detected_at = ?1, created_at = ?1 WHERE id = ?2').run(addDays(TODAY, -30), caseKhongPa[0]);   // N479: hạn từ ngày tạo
     conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(addDays(TODAY, -30), pa[0]);   // lỡ ba đợt hai tuần
     conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(addDays(TODAY, 5), pa[1]);   // chưa quá hạn, tới hạn trước mốc PA → vào
     conn.prepare('UPDATE case_interventions SET action_due = ? WHERE id = ?').run(addDays(TODAY, mig.SO_NGAY_RESET_PA), pa[2]);   // = mốc PA → không

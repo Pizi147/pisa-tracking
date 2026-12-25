@@ -38,9 +38,9 @@ export async function runSuaLoiNongTests(t: YThucTestKit) {
     assert(d.planEndDefault('2026-09-16') === '2026-09-27', d.planEndDefault('2026-09-16'));
     assert(d.planEndDefault('2026-09-20') === '2026-09-27', d.planEndDefault('2026-09-20'));
   });
-  check('N1 (1) · hanTheoNgay tính cả ngày đầu; planDueDate/signalVerifyDue không đổi kết quả (K5-20)', () => {
+  check('N1 (1) · hanTheoNgay tính cả ngày đầu; signalVerifyDue không đổi kết quả (K5-20); planDueDate = Chủ nhật (N479)', () => {
     assert(d.hanTheoNgay('2026-09-14', 5) === '2026-09-18' && d.hanTheoNgay('2026-09-14', 1) === '2026-09-14', 'hanTheoNgay');
-    assert(d.planDueDate('2026-09-14', 'urgent') === '2026-09-16' && d.signalVerifyDue('2026-09-14') === '2026-09-16', 'hạn 3 ngày');
+    assert(d.planDueDate('2026-09-14', 'urgent') === '2026-09-20' && d.signalVerifyDue('2026-09-14') === '2026-09-16', 'Thêm PA Chủ nhật · xác nhận tín hiệu 3 ngày');
     assert(d.HAN_DUYET_NGAY === 5, 'HAN_DUYET_NGAY');
   });
   check('N1 (1) → OV-12a · deadlineView cap-nhat-pa: "Kết quả W3–W4 SEP · hạn 29/09/2026" (OV-15a: hạn chỉ ngày)', () => {

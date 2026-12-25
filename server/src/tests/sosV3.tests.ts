@@ -266,13 +266,12 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert(domain.URGENCY_LABEL.normal === 'Bình thường', 'Mức cũ `normal` (đã đổi sang attention khi nâng cấp) cũng đọc ra Bình thường, không ra mã thô');
   });
 
-  check('PR-T · T7 Máy chủ báo lỗi mức độ bằng tên mới; mức mặc định của case tạo tay là Bình thường (S09: 5 ngày có phương án, Gấp 3 ngày)', () => {
+  check('PR-T · T7 Máy chủ báo lỗi mức độ bằng tên mới; mức mặc định của case tạo tay là Bình thường (S09)', () => {
     let msg = '';
     try { cases.reportIssue(t.P.admin, { studentId: 1, title: 'Kiểm tra tên mức độ', summary: 'Kiểm tra thông báo lỗi khi mức độ không hợp lệ', topic: 'reading', primaryCode: 'student.reading.logic', urgency: 'khong-co' }); }
     catch (e: any) { msg = e.message; }
     assert(/Bình thường hoặc Gấp/.test(msg) && !/Cần chú ý/.test(msg), `Thông báo lỗi: "${msg}"`);
-    assert(domain.planDueDate('2026-09-21', 'attention') === '2026-09-25' && domain.planDueDate('2026-09-21', 'urgent') === '2026-09-23',
-      'S09: Bình thường 5 ngày (tính cả ngày đầu → 25/09), Gấp 3 ngày (→ 23/09)');
+    assert(['attention', 'urgent'].every((m) => domain.planDueDate('2026-09-21', m) === '2026-09-27'), 'N479: Bình thường và Gấp cùng hạn Chủ nhật 27/09');
   });
 
   check('PR-T · T7 Không còn chữ `Cần chú ý` trong mã máy chủ và shared (trừ ghi chú lịch sử của bước nâng cấp và một ghi chú về bộ lọc cũ đã bỏ)', () => {
@@ -468,7 +467,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert(sg.length === 2 && sg.every((s) => s.status === 'linked' && s.case_id !== null), `Tín hiệu là dây nối tới Case: ${JSON.stringify(sg.map((s) => [s.skill, s.status]))}`);
   });
 
-  check('PR-T · S09 Case TẠO TAY giữ luật cũ: không có phương án điền sẵn, không preset; hạn có phương án `Bình thường` 5 ngày · `Gấp` 3 ngày tính cả ngày đầu, từ ngày tạo', () => {
+  check('PR-T · S09 Case TẠO TAY giữ luật cũ: không có phương án điền sẵn, không preset; hạn Thêm PA = Chủ nhật tối thiểu 4 ngày từ ngày tạo, không theo mức gấp (N479)', () => {
     const st = makeStudent('S09');
     const mk = (urgency: string, topic: string, code: string) => cases.reportIssue(P.admin, {
       studentId: st.id, cycleId: st.cycleId, topic, primaryCode: code, urgency, title: `Case tay ${topic}`, summary: 'HV hay mất tập trung ở phần này của bài, cần theo dõi thêm.' });
@@ -477,7 +476,7 @@ export async function runSosV3Tests(t: YThucTestKit) {
       assert(plansOf(c.id).length === 0 && get('SELECT origin_kind FROM sos_cases WHERE id = ?', c.id).origin_kind === 'teacher_report', 'Case tạo tay không được có phương án điền sẵn');
     }
     assert(domain.soNgayHanXacNhan({ urgency: 'attention' }) === 5 && domain.soNgayHanXacNhan({ urgency: 'urgent' }) === 3, 'Hạn 5/3 ngày (PR-HAN)');
-    assert(domain.planDueDate(TODAY, 'attention') === addDays(TODAY, 4) && domain.planDueDate(TODAY, 'urgent') === addDays(TODAY, 2), 'Tính cả ngày đầu');
+    assert(['attention', 'urgent'].every((m) => domain.planDueDate(TODAY, m) === domain.hanChuNhat(TODAY, 4)), 'Thêm PA không theo mức gấp');
   });
 
   check('PR-T · S08 (§10#4) Sửa điểm Speaking thành đạt: case Speaking CHƯA xác nhận tự huỷ (đóng, phương án điền sẵn huỷ, tín hiệu thu hồi); case W2 vẫn trượt nên còn nguyên', () => {

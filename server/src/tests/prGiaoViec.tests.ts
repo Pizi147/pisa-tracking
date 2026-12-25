@@ -532,12 +532,12 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
     }
   }));
 
-  await checkAsync('GV2-3 · (chủ SP 22/11) hạn mặc định phần Meeting: Xếp lịch họp Chủ nhật tuần giao (N430) · Kết quả meeting 5 ngày (PR-63: theo dòng Meeting CX ở Case & SOS), tính cả ngày xác nhận, không trước Xếp lịch họp (Đợt 34); không ghi han_chon; /my-work + panel + tab theo dõi cùng hạn; Sửa hạn rồi Về mặc định', () => thu(async () => {
+  await checkAsync('GV2-3 · (chủ SP 22/11) hạn mặc định phần Meeting: Xếp lịch họp Chủ nhật tuần giao (N430) · Kết quả meeting Chủ nhật tuần sau (N479); không ghi han_chon; /my-work + panel + tab theo dõi cùng hạn; Sửa hạn rồi Về mặc định', () => thu(async () => {
     const { xep, kq } = meeting(moiEm());
-    const { hanChuNhat } = await import('../../../shared/domain/index.ts');
+    const { hanChuNhat, hanChuNhatSau } = await import('../../../shared/domain/index.ts');
     const gx = gv.xemGiaoViec(ql, 'meeting', xep.id), gk = gv.xemGiaoViec(ql, 'meeting', kq.id);
     assert(gx.han === hanChuNhat(TODAY) && gx.hanMacDinh === gx.han && gx.hanChon === null, `Xếp lịch họp: ${gx.han} ≠ ${hanChuNhat(TODAY)}`);
-    const hanKq = [addDays(TODAY, 4), gx.han].sort()[1];   // Đợt 34: không đến hạn trước Xếp lịch họp
+    const hanKq = hanChuNhatSau(TODAY);
     assert(gk.han === hanKq && gk.hanChon === null, `Kết quả meeting: ${gk.han} ≠ ${hanKq}`);
     assert(mot('SELECT han_chon FROM meeting_phan WHERE id = ?', kq.id).han_chon === null, 'hạn mặc định không ghi vào han_chon');
     xoaNho();

@@ -3,8 +3,8 @@
  * Hạn = 23:59 giờ VN ngày (lưu + 4) — ngày lưu là ngày 1, quá hạn từ 00:00 ngày (lưu + 5). Lưu ngày, so ngày: quá hạn khi hôm nay > hạn.
  */
 import { cacBanHan, hanTai } from './hanMacDinh.ts';
-import { addDaysIso, laViecTvvBaoPh } from './sos.ts';
-import { ngayTheoGioVN } from './display.ts';
+import { addDaysIso, laViecTvvBaoPh, theoHanDot35 } from './sos.ts';
+import { hanChuNhat, ngayTheoGioVN } from './display.ts';
 import { daQuaHan } from './hienThiNgay.ts';
 import { mondayOfDate } from './week.ts';
 import { bacNgan } from './yThuc.ts';
@@ -56,11 +56,15 @@ export function nguonBaoPh(r: { phKind?: string | null; phLuot?: number | null; 
 
   return null;
 }
-export const hanBaoPh = (luu: string, loai: LoaiBaoPh): string => { const d = ngayTheoGioVN(luu) ?? luu.slice(0, 10); return addDaysIso(d, ngayCongBaoPh(loai, d)); };
-/** N333 (chủ SP 22/12): hạn các việc chuyển lớp / đổi GV "Từ tuần …" = Chủ nhật TRƯỚC tuần vào, không sớm hơn hôm nay. Vào T2 11/01 → CN 10/01. */
-export const hanTruocTuanVao = (tuanVao: string, homNay: string): string => {
-  const cn = addDaysIso(mondayOfDate(tuanVao.slice(0, 10)), -1);
-  return cn > homNay ? cn : homNay;
+/** N479: năm loại ngoài vi phạm / nhắc nhở = Chủ nhật, tối thiểu 4 ngày. Hạn GHI lúc sinh (`viec_bao_ph.han`) nên việc đang mở không đổi. */
+export const hanBaoPh = (luu: string, loai: LoaiBaoPh): string => { const d = ngayTheoGioVN(luu) ?? luu.slice(0, 10); return khoaHanBaoPh(loai) === 'bao_ph_khac' ? hanChuNhat(d, 4) : addDaysIso(d, ngayCongBaoPh(loai, d)); };
+/**
+ * N333 (chủ SP 22/12): hạn các việc chuyển lớp / đổi GV "Từ tuần …" = Chủ nhật TRƯỚC tuần vào. Vào T2 11/01 → CN 10/01.
+ * N479: tối thiểu 3 ngày từ `homNay`, kể cả khi rơi sau ngày vào lớp; Head duyệt truyền `toiThieu` = 0. `schedule.ts` (`doiViecTheoMoc`) có bản SQL của công thức này.
+ */
+export const hanTruocTuanVao = (tuanVao: string, homNay: string, toiThieu = 3): string => {
+  const cn = addDaysIso(mondayOfDate(tuanVao.slice(0, 10)), -1), som = addDaysIso(homNay, toiThieu);
+  return cn > som ? cn : som;
 };
 /**
  * TL-1 (rà #1927 (3)): MỘT luật quá hạn cho việc Trao đổi với PH ở mọi nơi đọc (Công việc, panel, tab lớp, hồ sơ HV, Đang theo dõi): đang "Chờ GV sửa" (`viec_bao_ph.tra_lai_id`
@@ -91,9 +95,18 @@ function ngayCongLucSinh(han: string, loai: LoaiBaoPh): number {
  * Tổng quan TVV "đúng hạn") gọi hàm này với cùng ba tham số.
  * K7 (v4b L2): em Tạm dừng thì việc ẩn, không quá hạn; Quay lại học → hạn mới = ngày quay lại + 4 (không sớm hơn hạn gốc).
  * `khoang` = khoảng Tạm dừng của em (`khoangTamDung`); chỉ khoảng đã kết thúc, bắt đầu không sau hạn gốc, kết thúc từ ngày lưu (= hạn gốc − 4).
+ * N479: loại ngoài vi phạm / nhắc nhở sinh từ mốc Đợt 35c (`taoLuc` = `viec_bao_ph.tao_luc`, hạn Chủ nhật nên không suy ngược được ngày sinh) → muộn hơn giữa
+ * hạn đang có và Chủ nhật tối thiểu 4 ngày từ ngày quay lại. Câu đọc thiếu cột → báo lỗi, không lặng lẽ tính luật cũ.
  */
-export function hanBaoPhHieuLuc(han: string, loai: LoaiBaoPh, khoang: readonly { tu: string; den: string | null }[] = [], hanChon?: string | null): string {
+export function hanBaoPhHieuLuc(han: string, loai: LoaiBaoPh, khoang: readonly { tu: string; den: string | null }[] = [], hanChon?: string | null, taoLuc?: string | null): string {
   if (hanChon) return hanChon;   // HAN-BAO-PH (chủ SP 03/11): hạn người dùng chọn dùng ĐÚNG ngày đó — không trượt theo Tạm dừng
+  const theoChuNhat = khoaHanBaoPh(loai) === 'bao_ph_khac';
+  if (theoChuNhat && taoLuc === undefined) throw new Error(`hanBaoPhHieuLuc: việc loại ${loai} thiếu tao_luc`);
+  if (!khoang.some((k) => k.den)) return han;   // HV không dừng: khỏi hỏi mốc, bảng Hạn (mỗi thứ một câu ở kết nối mới)
+  if (theoChuNhat) {
+    const tao = ngayTheoGioVN(taoLuc);
+    if (tao && theoHanDot35(tao)) return khoang.reduce((h, k) => (k.den && k.tu <= h && k.den >= tao ? [h, hanChuNhat(k.den, 4)].sort()[1] : h), han);
+  }
   const n = ngayCongLucSinh(han, loai);
   const taoNgay = addDaysIso(han, -n);
   let h = han;

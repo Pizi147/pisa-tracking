@@ -13,6 +13,7 @@ export async function runHanBpxlTests(t: { check: any; assert: any; conn: any; P
   const dm: any = await import('../demoConfig.ts');
   const ch: any = await import('../platform/cauHinh.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNhoHan } = ch;
   const week: any = await import('../platform/week.ts');
   const intake: any = await import('../classes/intake.ts');
   const lenh: any = await import('../classes/lenhChuyen.ts');
@@ -172,12 +173,12 @@ export async function runHanBpxlTests(t: { check: any; assert: any; conn: any; P
   }));
 
   /* ------------------------------------------------------------------ Việc 3 · Xếp lịch họp */
-  const datMoc = (v: string) => { dm.setConfig(d.KHOA_HAN_BPXL, v); xoaNho(); };
-  check('HB-6 · Xếp lịch họp tạo T2 → CN: bảy hạn như bảng Luật, SOS và vi phạm bằng nhau; Kết quả họp không đổi', thu(() => {
+  const datMoc = (v: string) => { dm.setConfig(d.KHOA_HAN_BPXL, v); xoaNho(); xoaNhoHan(); };
+  check('HB-6 · Xếp lịch họp tạo T2 → CN: bảy hạn như bảng Luật, SOS và vi phạm bằng nhau; Kết quả họp vi phạm không đổi, SOS Chủ nhật tuần sau (N479)', thu(() => {
     datMoc('');
     bang(LUAT.map(([n]) => [d.hanPhanMeeting('xep_lich', n, false), d.hanPhanMeeting('xep_lich', n, true)]), LUAT.map(([, h]) => [h, h]), 'bảy ngày');
-    bang([false, true].map((v) => d.hanPhanMeeting('ket_qua', T4, v)), ['2027-01-03', '2027-01-03'], 'Kết quả họp: 5 ngày theo Case & SOS');
-    bang([false, true].map((v) => d.hanPhanMeeting('ket_qua', T6, v)), ['2027-01-05', '2027-01-05'], 'Kết quả họp tạo T6');
+    bang([false, true].map((v) => d.hanPhanMeeting('ket_qua', T4, v)), ['2027-01-10', '2027-01-03'], 'Kết quả họp: SOS Chủ nhật tuần sau (N479), vi phạm 5 ngày theo Case & SOS');
+    bang([false, true].map((v) => d.hanPhanMeeting('ket_qua', T6, v)), ['2027-01-10', '2027-01-05'], 'Kết quả họp tạo T6');
   }));
   check('HB-6b · Kết quả họp không đến hạn trước Xếp lịch họp, việc tạo ngày nào trong tuần cũng vậy (Đợt 34)', thu(() => {
     datMoc('');

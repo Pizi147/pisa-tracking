@@ -10682,6 +10682,9 @@ await runPrDot37cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 37b (N489): câu lỗi phần Vi phạm có bản Anh cho GV. */
 const { runPrDot37bTests } = bocTep('prDot37b', await import('./prDot37b.tests.ts'));
 await runPrDot37bTests({ check, assert } as any);
+/* Đợt 35c (N479): hạn mới theo Chủ nhật, mốc lên bản, việc chính SOS theo bước muộn nhất. */
+const { runPrDot35HanTests } = bocTep('prDot35Han', await import('./prDot35Han.tests.ts'));
+await runPrDot35HanTests({ check, assert, conn, P, TODAY: demoToday() } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

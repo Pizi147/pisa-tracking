@@ -291,7 +291,7 @@ async function runTask8(t: YThucTestKit, d: any) {
       const v = viecCua(loadPrincipal(gvcn), sid);
       assert(!v.cuaBan.some((y) => y.key === key) && v.nguoiKhac.some((y) => y.key === key && y.nguoi.id === owner), 'GVCN: việc của người khác kèm tên');
     }
-    conn.prepare('UPDATE sos_cases SET detected_at = ? WHERE id = ?').run(addDays(TODAY, -15), caseId);
+    conn.prepare(`UPDATE sos_cases SET detected_at = ?1, created_at = ?1 || 'T03:00:00.000Z' WHERE id = ?2`).run(addDays(TODAY, -15), caseId);   // N479: hạn Thêm PA từ ngày tạo
     const cau = (hs(po, sid).tomTat as { chu: string }[]).map((m) => m.chu).join(' · ');
     assert(/Thêm PA.*quá hạn/.test(cau), `câu tóm tắt: ${cau}`);
     conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE id = ?`).run(caseId);

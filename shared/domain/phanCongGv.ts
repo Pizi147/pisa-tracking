@@ -5,7 +5,6 @@
 import { hanTai } from './hanMacDinh.ts';
 import { hanTruocTuanVao } from './baoPhTvv.ts';
 import { hanChuNhat } from './display.ts';
-import { hanTheoNgay } from './cases.ts';
 import { CHUONG_TRINH_KHONG_CHIA_MON, kyNangPhuTrach } from './normal.ts';
 import { gopChonSau409, kiemPhanCong, moRongPhanCong, oPhanCong, type LoiPhanCong, type OPhanCong, type SlotPhanCong } from './phanCong.ts';
 import { soSanhLop } from './tenLop.ts';
@@ -80,7 +79,7 @@ export function demPhanCong(lop: readonly { ft: boolean; slots: readonly SlotPha
 }
 
 /** Hạn việc bàn giao: 5 ngày tính cả ngày tạo (hàm chung). */
-export const hanBanGiaoGv = (ngayTao: string) => hanTheoNgay(ngayTao, hanTai('ban_giao_doi_gv', ngayTao).ngay);   // QTV2-HAN
+export const hanBanGiaoGv = (ngayTao: string) => hanChuNhat(ngayTao);   // N479: Chủ nhật, tối thiểu 3 ngày (ghi vào `ban_giao_gv.han` lúc đổi)
 export const xemDen = (hieuLuc: string) => addDaysIso(hieuLuc, hanTai('ban_giao_doi_gv', hieuLuc).xemNgay);
 /** PR-08 (B3-04): hạn việc bàn giao THẬT, máy chủ + hộp Lưu cùng gọi — đổi ngay: từ hôm nay; "Từ tuần" sau: Chủ nhật trước tuần GV mới dạy (N333). */
 export const hanViecBanGiaoGv = (hieuLuc: string, homNay: string) => (hieuLuc > homNay ? hanTruocTuanVao(hieuLuc, homNay) : hanBanGiaoGv(homNay));

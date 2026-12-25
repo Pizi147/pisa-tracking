@@ -241,7 +241,7 @@ function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: st
       ...moc(b.boLuc), cha: o.cha ?? null, viec, ids: giu.ids, vai: giu.vai }));
   } else {
     /* `dung` qua json lồng là mảng (kiểu json giữ qua câu con) — `khoangTuSuKien` nhận chuỗi. */
-    const han = hanBaoPhHieuLuc(b.han, b.loai, khoangTuSuKien(b.dung == null ? null : typeof b.dung === 'string' ? b.dung : JSON.stringify(b.dung)), b.hanChon ?? null);
+    const han = hanBaoPhHieuLuc(b.han, b.loai, khoangTuSuKien(b.dung == null ? null : typeof b.dung === 'string' ? b.dung : JSON.stringify(b.dung)), b.hanChon ?? null, b.taoLuc);
     const dung = b.cho || o.dn;   // N179 ①: tạm dừng — không hiện hạn tạm
     ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: dung ? 'tam_dung' : 'dang', chiTiet: b.cho ? nhanChoSua(b.cho === 'gvcn') : o.dn ? DN_BO : dau.length ? `Chưa liên hệ được · lần ${dau.length + 1}` : null,
       ...giu, han: dung ? null : han, cha: o.cha ?? null, viec }));

@@ -824,8 +824,8 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
   const { v, ghi } = cuaBaoPh(p, id);
   const homNay = demoToday();
   const khoang = khoangTamDung([v.student_id])[v.student_id];
-  const hanMacDinh = hanBaoPhHieuLuc(v.han, loaiHang(v), khoang);
-  const han = hanBaoPhHieuLuc(v.han, loaiHang(v), khoang, v.han_chon);
+  const hanMacDinh = hanBaoPhHieuLuc(v.han, loaiHang(v), khoang, null, v.tao_luc);
+  const han = hanBaoPhHieuLuc(v.han, loaiHang(v), khoang, v.han_chon, v.tao_luc);
   const lan = cacLanGhi(id).map((l) => ({ ketQua: l.ket_qua, nhan: NHAN_KET_QUA_BAO_PH[l.ket_qua as KetQuaBaoPh] ?? l.ket_qua, ngay: l.ngay, ghiChu: l.ghi_chu ?? null, nguoi: l.full_name ?? null, luc: l.ghi_luc }));
   const xl = xuLyCon(v);
   const traLaiDuoc = traLaiDuocKhong(p, v);
@@ -954,7 +954,7 @@ function noiDungCua(p: Principal, r: any, i: number, homNay: string, khoang: Ret
   const vp = vpLo ? vpLo(v) : v.nhac_nho_id != null ? viPhamXuLy(null, [v.nhac_nho_id]) : them ? viPhamXuLy(null, them) : viPhamXuLy(v.measure_id ?? v.bao_lai_cua ?? null);
   const [ten, ...ct] = (veCua(v) || 'Meeting CX/GĐCN').split(' · ');
   const lop = v.lc_dich ?? v.m_lop ?? v.th_lop ?? v.ph_lop ?? null;
-  const han = hanBaoPhHieuLuc(v.han, loaiHang(v), khoang, v.han_chon);
+  const han = hanBaoPhHieuLuc(v.han, loaiHang(v), khoang, v.han_chon, v.tao_luc);
   const gio = gioHan('bao_ph', v.id, han);
   return { id: v.id, ten: ten.replace(/^Kết quả /, ''), chiTiet: ct.join(' · ') || null, lop, lopCu: !!lop && !!v.lop_hien && lop !== v.lop_hien && v.lenh_chuyen_id == null,
     han, gio, quaHan: quaHanBaoPh(han, homNay, v.tra_lai_id, gio, gioNay()), moi: i > 0 && (v.tao_luc ?? '') > v.ghi_cuoi,
@@ -1192,7 +1192,7 @@ export function suaHanBaoPh(p: Principal, id: number, body: { han?: unknown; han
   if (xl !== 'con') throw badRequest(`${LY_DO_HE_THONG[`system_${xl}` as LyDoHeThong]} — việc Trao đổi với PH chỉ xem.`);
   const khoang = khoangTamDung([x.student_id])[x.student_id];
   tx(() => {
-    const l = loaiHang(x), cu = hanBaoPhHieuLuc(x.han, l, khoang, hanCu), moi = hanBaoPhHieuLuc(x.han, l, khoang, han);
+    const l = loaiHang(x), cu = hanBaoPhHieuLuc(x.han, l, khoang, hanCu, x.tao_luc), moi = hanBaoPhHieuLuc(x.han, l, khoang, han, x.tao_luc);
     const { gioCu, gio } = gioMoiCua('bao_ph', id, body, cu, han);   // N326
     if (doiHanChon({ loai: 'bao_ph', bang: 'viec_bao_ph', id, han, hanCu, cuHieuLuc: cu, moiHieuLuc: moi, boi: p.userId, gio, gioCu })) {
       const aid = writeAudit({ actorUserId: p.userId, action: 'discipline.bao_ph_han', entityType: 'discipline_measure', entityId: x.measure_id,
@@ -1279,7 +1279,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
   const gvXem = !!o.gvXem && !!o.studentId;
   if (!ql && !tvv && !lead && !gvXem) return [];   // GV không giữ việc này — khỏi tốn câu (BAOPH-0: em chưa có TVV → Head, GVCN thôi giữ việc sau Meeting)
   const trongPv = (branchId: number | null) => gvXem || pv.all || (branchId !== null && pv.branchIds.includes(branchId));
-  const COT = `SELECT v.id, v.student_id, ${SUA_GVCN_COT}, ${MOI_SQL('v')} AS moi, v.phu_trach_id, v.nguoi_luat, v.tra_lai_id, v.nhan, v.bao_lai_cua, v.vi_pham_them, v.phoi_hop_id, v.tinh_hinh_id, v.nhac_nho_id, (SELECT u.full_name FROM tinh_hinh_hoc_tap th JOIN users u ON u.id = th.nguoi_gui WHERE th.id = v.tinh_hinh_id) AS th_nguoi, m.kind AS m_kind, m.custom_name AS m_custom, v.han, v.han_chon, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS branch_id,
+  const COT = `SELECT v.id, v.student_id, ${SUA_GVCN_COT}, ${MOI_SQL('v')} AS moi, v.phu_trach_id, v.nguoi_luat, v.tra_lai_id, v.nhan, v.bao_lai_cua, v.vi_pham_them, v.phoi_hop_id, v.tinh_hinh_id, v.nhac_nho_id, (SELECT u.full_name FROM tinh_hinh_hoc_tap th JOIN users u ON u.id = th.nguoi_gui WHERE th.id = v.tinh_hinh_id) AS th_nguoi, m.kind AS m_kind, m.custom_name AS m_custom, v.tao_luc, v.han, v.han_chon, s.full_name, s.consultant_user_id AS tvv, ${CHI_NHANH_EM} AS branch_id,
             e.class_id, c.code AS class_code, 
             ${SU_KIEN_TAM_DUNG_SQL('s.id')} AS dung,   -- rà 25/11 PR 2 (N34 ③): ĐỦ khoảng Tạm dừng như panel / bảng lớp (khoangTuSuKien), không ghép một khoảng
             ph.kind AS ph_kind, pa.kind AS ph_a_kind, pa.attempt_no AS ph_luot,   -- BAOPH-0: nguồn của việc TVV (Trao đổi gia đình · kết quả Progress / Final)
@@ -1321,7 +1321,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
     else continue;
     /* VAI-1 XM-2 (mockup v29 V4): việc về Lead TVV / Head vì em chưa có TVV hoặc TVV hết vai — dòng + panel ghi lý do (đọc từ cột sẵn có, 0 câu thêm). */
     const kt = r.phu_trach_id == null && !tvv ? { khongTvv: khongTvvCua(r.tvv) } : {};
-    const han = hanBaoPhHieuLuc(r.han, loaiHang(r), khoangTuSuKien(r.dung), r.han_chon);
+    const han = hanBaoPhHieuLuc(r.han, loaiHang(r), khoangTuSuKien(r.dung), r.han_chon, r.tao_luc);
     /* TL-1 (N61): "Chờ GV sửa" — hạn tạm dừng (không quá hạn, không "hôm nay"), cờ cho web. */
     const urgency = r.tra_lai_id ? 'normal' : quaHanBaoPh(han, o.today) ? 'overdue' : han === o.today ? 'today' : 'normal';
     const cho = r.tra_lai_id ? { choGvSua: true as const } : {};

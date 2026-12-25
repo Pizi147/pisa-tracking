@@ -1,9 +1,9 @@
 import { DS_JSON, THAM_SO_TOI_DA, db, theoLo, theoLoJson } from '../db.ts';
 import { banGiaoCaseCho } from './hanChuyenLop.ts';
-import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
+import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { badRequest, nowIso } from '../util.ts';
-import { CASE_DISMISS_REASON_LABEL, cotXuLy, hanThemPa, trangThaiCaseV4, type CaseDismissReason, type CotXuLy, type TrangThaiCaseV4 } from '../../../shared/domain/index.ts';
+import { CASE_DISMISS_REASON_LABEL, KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC, cotXuLy, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanThemPa, hanViecChinh, ngayTheoGioVN, trangThaiCaseV4, type CaseDismissReason, type CotXuLy, type TrangThaiCaseV4 } from '../../../shared/domain/index.ts';
 
 /**
  * TRẠNG THÁI CỦA CASE TỪ SOS — chỉ ĐỌC, không import mô-đun nghiệp vụ nào (rulebook v3, đặc tả §3.2 và §8).
@@ -295,6 +295,19 @@ export function rutPaChoCuaLuot(caseIds: readonly number[], attemptId: number): 
 /** N434: mốc tính hạn việc chính SOS của lượt `a.id` = lúc bước đầu tiên chạy — không tính dòng chọn và bước đang chờ duyệt bỏ; chưa mở tuyến → lúc SOS chốt. */
 export const SOS_LUC = `(SELECT COALESCE(MIN(CASE WHEN x.kind != 'chon_buoc_sos' AND x.remove_reason_code IS NOT 'cho_duyet_bo' THEN x.created_at END),
     MIN(CASE WHEN x.kind != 'chon_buoc_sos' THEN x.created_at END), MIN(x.created_at)) FROM sos_coordination_actions x WHERE x.attempt_id = a.id)`;
+/** N479: mọi bước của lượt `a` (cùng tập `CON_TONG`) `[loại, mã, sinh lúc, hạn chọn, hạn ghi / bản chụp, đã bỏ]` + khoảng Tạm dừng của HV — cho `hanCha`, trong chính câu đang đọc. */
+export const BUOC_HAN = `(SELECT json_group_array(json(b_)) FROM (
+    SELECT json_array('gvcn', x.kind, x.created_at, x.han_chon, x.pb_moc, x.status = 'removed' AND x.remove_reason_code IS NOT 'system_theo_cha') AS b_ FROM sos_coordination_actions x
+      WHERE x.attempt_id = a.id AND x.kind NOT IN (${[...KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC].map((k) => `'${k}'`).join(', ')})
+    UNION ALL SELECT json_array('hop', mp.phan, mp.tao_luc, mp.han_chon, NULL, x.status = 'removed' OR mp.trang_thai = 'bo') FROM sos_coordination_actions x JOIN meeting_phan mp ON mp.phoi_hop_id = x.id WHERE x.attempt_id = a.id
+    UNION ALL SELECT json_array('ph', NULL, v.tao_luc, v.han_chon, v.han, v.trang_thai = 'bo') FROM sos_coordination_actions x JOIN viec_bao_ph v ON v.phoi_hop_id = x.id WHERE x.attempt_id = a.id
+    UNION ALL SELECT json_array('tay', NULL, NULL, t.due_date, NULL, t.progress = 'stopped') FROM tasks t WHERE t.cha_loai = 'sos' AND t.cha_id = a.id)) AS buoc_han, ${SU_KIEN_TAM_DUNG_SQL('a.student_id')} AS dung`;
+/** Hạn mặc định việc chính từ dòng có `SOS_LUC` + `BUOC_HAN`: bước muộn nhất (`hanViecChinh`), từng bước cùng hàm hạn với việc đó. */
+export const hanCha = (r: { sos_luc: string | null; buoc_han: string; dung: string | null }): string | null => {
+  const khoang = khoangTuSuKien(r.dung);
+  return hanViecChinh(r.sos_luc, (JSON.parse(r.buoc_han) as [string, string, string, string | null, any, number][]).map(([loai, ma, tao, chon, them, bo]) => ({ daBo: !!bo,
+    han: loai === 'gvcn' ? hanPhoiHop(ma, tao, chon, them) : loai === 'ph' ? hanBaoPhHieuLuc(them, 'sos', khoang, chon, tao) : loai === 'hop' ? chon ?? hanPhanMeeting(ma, ngayTheoGioVN(tao) ?? tao, false) : chon })));
+};
 /** N434 Q3: dòng `x` là dòng chọn của lượt ĐÃ mở tuyến (còn `pending` chỉ vì chờ duyệt bước bỏ) — không là việc, không hạn, không vào số đếm. */
 export const CHON_DA_MO = (x: string): string => `(${x}.kind = 'chon_buoc_sos' AND EXISTS (SELECT 1 FROM sos_coordination_actions bc WHERE bc.attempt_id = ${x}.attempt_id AND bc.preset = 1 AND bc.kind != 'chon_buoc_sos'))`;
 /** N434: dòng chọn của lượt `a` CHƯA mở tuyến → `[id, created_at, han_chon]` (JSON), không có → NULL. Lúc đó việc chính = việc chọn bước: cùng hạn, theo GVCN lớp đang học. */

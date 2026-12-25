@@ -5,7 +5,7 @@ import {
   DUOI_KY_VONG_KCK, SIGNAL_WITHDRAW_SCORE_FIXED, SOS_LABEL, SYSTEM_CLOSE_REASON_LABEL, caseDedupKey, categoryOf, hanXacNhan, laMt0, luotSinhViec,
   type CaseCategory, type EntrySkill, type MilestoneKind, type SosLevel,
 } from '../../../shared/domain/index.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, nowNghiepVu } from '../demoConfig.ts';
 import { addDays, nowIso } from '../util.ts';
 import { lopDayDu, type Principal } from '../permissions.ts';
 import { thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
@@ -227,7 +227,7 @@ export function upsertCategoryCase(
            detectedAt, sosLevel, key, followUntil,
            /* Gợi ý người phụ trách theo phân công; không tìm được thì để trống, không gán bừa. */
            suggestCaseOwner({ classId: attempt.class_id ?? null, category, studentId: attempt.student_id }),   // N219 A2: người giữ phần đó ở lớp của lượt
-           nowIso());
+           nowNghiepVu());   // N479: gốc hạn Thêm PA
     return { id: Number(info.lastInsertRowid), kind: 'opened' };
   }
 
@@ -263,7 +263,7 @@ export function upsertCategoryCase(
              .some((r) => r.user_id === existing.owner_user_id && (oCuaHangMuc(category).includes(r.skill as string) || (category === 'tong_hop' && r.is_core === 1)))
              ? existing.owner_user_id : null)
              ?? suggestCaseOwner({ classId: attempt.class_id ?? null, category, studentId: attempt.student_id }),
-           nowIso());
+           nowNghiepVu());
     const id = Number(info.lastInsertRowid);
     /* Ghi vào CASE CŨ một mốc nói rõ chuyện chưa dừng ở đó — để đọc hồ sơ là ra một mạch. */
     addMilestone({

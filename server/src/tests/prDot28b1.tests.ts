@@ -74,7 +74,7 @@ async function quetMotLuot(t: YThucTestKit) {
   check('QN-8 · trong request ghi (đổi chủ Case, đổi TVV) sổ việc đã xong đọc mốc luật đúng một lần', () => {
     const goc = conn.prepare;
     let n = 0;
-    conn.prepare = function (sql: string, ...a: unknown[]) { if (/FROM demo_config WHERE key IN \(\?, \?, \?\)/.test(sql)) n++; return goc.call(this, sql, ...a); };
+    conn.prepare = function (sql: string, ...a: unknown[]) { if (/key AS k, value AS v FROM demo_config WHERE key IN/.test(sql)) n++; return goc.call(this, sql, ...a); };
     try { ngu.chayTrongRequest('POST', () => viecXongCn({ cns: [1], khung: 'ft', tu: '2000-01-01', cuoi: '2100-12-31', homNay: TODAY })); } finally { conn.prepare = goc; }
     assert(n === 1, `${n} lần`);
   });

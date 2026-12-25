@@ -91,11 +91,11 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     const n = one(`SELECT COUNT(*) n FROM sqlite_master WHERE type = 'table' AND name IN ('ban_giao_gv', 'ban_giao_gv_mon', 'ban_giao_gv_em')`).n;
     assert(n === 3, `${n} bảng`);
   });
-  check('B1 · đổi L và GVCN cùng A → B một lần lưu → MỘT việc, hai cột, hạn = hôm nay + 4, người viết A; luuPhanCong trả viec = 1', () => thu(() => {
+  check('B1 · đổi L và GVCN cùng A → B một lần lưu → MỘT việc, hai cột, hạn = Chủ nhật tối thiểu 3 ngày (N479), người viết A; luuPhanCong trả viec = 1', () => thu(() => {
     const r = luu(X, { listening: gB, gvcn: gB });
     const v = viecCua(X);
     assert(v.length === 1 && r.viec === 1, `${v.length} việc · viec ${r.viec}`);
-    assert(v[0].nguoi_cu === gA && v[0].nguoi_lam === gA && v[0].han === addDays(TODAY, 4) && v[0].trang_thai === 'mo' && v[0].hieu_luc === TODAY, JSON.stringify(v[0]));
+    assert(v[0].nguoi_cu === gA && v[0].nguoi_lam === gA && v[0].han === d.hanChuNhat(TODAY) && v[0].trang_thai === 'mo' && v[0].hieu_luc === TODAY, JSON.stringify(v[0]));
     const c = cotCua(v[0].id).map((x) => `${x.mon}:${x.nguoi_moi}`).sort().join(',');
     assert(c === `gvcn:${gB},listening:${gB}`, c);
   }));
@@ -140,14 +140,14 @@ export async function runPrBanGiaoGvTests(t: YThucTestKit) {
     const c = cotCua(v[0].id);
     assert(v.length === 1 && c.length === 1 && c[0].nguoi_moi === gF && c[0].trang_thai === 'mo' && v[0].hieu_luc === addDays(T2, 14), JSON.stringify({ v, c }));
   }));
-  check('B1 · PTA 30/10: hiệu lực Từ tuần → hạn = Chủ nhật trước tuần đó (N333); Đổi mốc → hạn theo mốc mới; Ngay hôm nay → hôm nay + 4', () => thu(() => {
+  check('B1 · PTA 30/10: hiệu lực Từ tuần → hạn = Chủ nhật trước tuần đó (N333); Đổi mốc → hạn theo mốc mới; Ngay hôm nay → Chủ nhật tối thiểu 3 ngày (N479)', () => thu(() => {
     const r = luu(X, { listening: gB }, { hieuLuc: { loai: 'tuan', tuanId: T14 } });
     assert(viecCua(X)[0].han === addDays(T2, 14 - 1), `hạn ${viecCua(X)[0].han}`);
     pc.doiMocCho(QL, [r.lo], { loai: 'tuan', tuanId: tuan(addDays(T2, 21)) });
     const v = viecCua(X)[0];
     assert(v.han === addDays(T2, 21 - 1) && v.hieu_luc === addDays(T2, 21), JSON.stringify(v));
     pc.doiMocCho(QL, [r.lo], { loai: 'hom-nay' });
-    assert(viecCua(X)[0].han === addDays(TODAY, 4), `hôm nay ${viecCua(X)[0].han}`);
+    assert(viecCua(X)[0].han === d.hanChuNhat(TODAY), `hôm nay ${viecCua(X)[0].han}`);
   }));
   check('B1 · A đã nghỉ (hết vai) → người viết = GVCN lớp; A là GVCN và nghỉ → người viết NULL (QL)', () => thu(() => {
     conn.prepare(`UPDATE user_roles SET status = 'ended' WHERE user_id = ?`).run(gD);

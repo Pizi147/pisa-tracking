@@ -162,11 +162,11 @@ export async function runPrOv12hTests(t: any) {
   /* N91: dòng việc chính "SOS · {HV}" (`sos_cha:`) không phải dòng lớp × việc — bỏ khỏi phép so dòng Phối hợp. */
   const dongPhoiHop = (p: any, o: any = {}) => mywork.myWork(p, o).items.find((it: any) => it.group === 'phoi_hop_sos' && it.classId === LOP && !String(it.key).startsWith('sos_cha:'));
 
-  check('OV12h-4a · việc GVCN (SOS) tạo 6 ngày trước → GVCN thấy Phối hợp SOS quá hạn (hạn = ngày tạo + 4 — 5 ngày tính cả ngày đầu, PR-B), QL thấy ở Của GV', () => thu(() => {
-    meeting(addDays(TODAY, -6), 'gvcn_meeting');
+  check('OV12h-4a · việc GVCN (SOS) tạo 9 ngày trước → GVCN thấy Phối hợp SOS quá hạn (hạn Chủ nhật tối thiểu 4 ngày, N479), QL thấy ở Của GV', () => thu(() => {
+    meeting(addDays(TODAY, -9), 'gvcn_meeting');
     const it = dongPhoiHop(gvcn());
     assert(it, 'GVCN không thấy dòng Phối hợp SOS');
-    assert(it.due === addDays(TODAY, -2) && it.urgency === 'overdue', `hạn/khẩn: ${it.due} ${it.urgency}`);
+    assert(it.due === d.hanChuNhat(addDays(TODAY, -9), 4) && it.urgency === 'overdue', `hạn/khẩn: ${it.due} ${it.urgency}`);
     const ql = dongPhoiHop(P.mbManager, { nguoi: 'tat-ca' });
     assert(ql?.urgency === 'overdue' && ql.ownerId === gvcn().userId, `QL Của GV: ${JSON.stringify(ql && { u: ql.urgency, o: ql.ownerId })}`);
     const m = metrics.metricSet(P.mbManager, 'phoi-hop-qua-han', {});

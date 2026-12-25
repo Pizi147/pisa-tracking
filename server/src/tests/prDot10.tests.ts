@@ -53,25 +53,26 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     bang(d.hanTai('ql_duyet_pa', `${homNay}T16:59:00.000Z`).ngay, 5, '23:59 ngày lên bản');
     bang(d.hanTai('ql_duyet_pa', `${homNay}T17:00:00.000Z`).ngay, 3, '00:00 ngày áp dụng');
     for (const loai of ['vi_pham', 'nhac_nho']) bang([d.hanBaoPh(homNay, loai), d.hanBaoPh(tu, loai)], [cong(homNay, 4), cong(tu, 2)], loai);
-    for (const loai of ['tinh_hinh', 'sos', 'meeting', 'test', 'chuyen_lop']) bang([d.hanBaoPh(homNay, loai), d.hanBaoPh(tu, loai)], [cong(homNay, 4), cong(tu, 4)], loai);
+    for (const loai of ['tinh_hinh', 'sos', 'meeting', 'test', 'chuyen_lop']) bang([d.hanBaoPh(homNay, loai), d.hanBaoPh(tu, loai)], [d.hanChuNhat(homNay, 4), d.hanChuNhat(tu, 4)], loai);   // N479: Chủ nhật, tối thiểu 4 ngày
     bang([d.hanDuyetMacDinh('khong_theo_doi', homNay), d.hanDuyetMacDinh('khong_theo_doi', tu)], [cong(homNay, 4), cong(tu, 2)], 'Chờ duyệt');
     bang(d.hanDuyetMacDinh('giu_pa_gv', tu), cong(tu, 3), 'PA khác quy chế giữ hạn riêng');
   }));
 
-  check('Dot10-1d · họp: việc tạo trước mốc N430 — chỉ Xếp lịch họp của vi phạm 3 ngày; Kết quả họp và họp SOS như cũ', () => thu(() => {
+  check('Dot10-1d · họp: việc tạo trước mốc N430 và Đợt 35c — chỉ Xếp lịch họp của vi phạm 3 ngày; Kết quả họp và họp SOS như cũ', () => thu(() => {
     const { homNay, tu } = lenBan();
     const cu = (phan: string) => d.hanPhanMeeting(phan, tu, false);
+    d.datMocHanDot35(() => cong(tu, 1));   // N479: từ mốc này Kết quả họp SOS = Chủ nhật tuần sau (D35c-3)
     d.datMocHanBpxl(() => cong(tu, 1));   // N430: từ mốc này Xếp lịch họp = Chủ nhật tuần giao (HB-6, HB-7)
     try {
       bang([d.hanPhanMeeting('xep_lich', homNay, true), d.hanPhanMeeting('xep_lich', tu, true)], [cong(homNay, 4), cong(tu, 2)], 'Xếp lịch họp vi phạm');
       bang([d.hanPhanMeeting('ket_qua', tu, true), cu('xep_lich')], [cu('ket_qua'), cong(tu, 4)], 'họp khác');
-    } finally { d.datMocHanBpxl(() => ch.mocHan(d.KHOA_HAN_BPXL)); }
+    } finally { d.datMocHanBpxl(() => ch.mocHan(d.KHOA_HAN_BPXL)); d.datMocHanDot35(() => ch.mocHan(d.KHOA_HAN_DOT35, '9999-12-31')); }
   }));
 
-  check('Dot10-1e · Phối hợp SOS: việc chính 5 → 7, việc con vẫn 5; cửa sổ đọc phủ hạn dài nhất', () => thu(() => {
+  check('Dot10-1e · Phối hợp SOS: việc chính 5 → 7, việc con Chủ nhật tối thiểu 4 ngày (N479); cửa sổ đọc phủ hạn dài nhất', () => thu(() => {
     const { homNay, tu } = lenBan();
     bang([d.hanSos(homNay), d.hanSos(tu), d.hanSos(tu, true)], [cong(homNay, 4), cong(tu, 6), cong(tu, 5)], 'việc chính');
-    bang([d.hanPhoiHop('gvcn_meeting', homNay), d.hanPhoiHop('gvcn_meeting', tu)], [cong(homNay, 4), cong(tu, 4)], 'việc con');
+    bang([d.hanPhoiHop('gvcn_meeting', homNay), d.hanPhoiHop('gvcn_meeting', tu)], [d.hanChuNhat(homNay, 4), d.hanChuNhat(tu, 4)], 'việc con');
     assert(d.hanViecLonNhat() >= 7, `cửa sổ ${d.hanViecLonNhat()}`);
   }));
 
@@ -112,7 +113,7 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     bang(d.hanBaoPhHieuLuc(cu, 'vi_pham'), cu, 'việc cũ, không tạm dừng');
     bang(d.hanBaoPhHieuLuc(cu, 'vi_pham', [{ tu: homNay, den: cong(homNay, 1) }]), cong(homNay, 5), 'việc cũ, quay lại sau 1 ngày: vẫn 5 ngày');
     bang(d.hanBaoPhHieuLuc(moi, 'vi_pham', [{ tu: sinh, den: cong(sinh, 1) }]), cong(sinh, 3), 'việc mới, quay lại sau 1 ngày');
-    bang(d.hanBaoPhHieuLuc(d.hanBaoPh(tu, 'test'), 'test', [{ tu, den: cong(tu, 1) }]), cong(tu, 5), 'loại Test vẫn 5 ngày');
+    bang(d.hanBaoPhHieuLuc(d.hanBaoPh(tu, 'test'), 'test', [{ tu, den: cong(tu, 1) }], null, tu), [d.hanChuNhat(tu, 4), d.hanChuNhat(cong(tu, 1), 4)].sort()[1], 'loại Test: Chủ nhật tối thiểu 4 ngày từ ngày quay lại (N479)');
     assert(d.ngayCongBaoPhLonNhat() === 4, `cửa sổ báo PH ${d.ngayCongBaoPhLonNhat()}`);
   }));
 
@@ -402,9 +403,9 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
   /** N430 (chủ SP 24/12): BPXL thôi theo tuần vào, hạn = `hanChuNhat` ngày giao việc; ba vai kia giữ N333. */
   const bon = (x: string, bpxl = d.hanChuNhat(dm.demoToday())) => [x, x, x, bpxl];
 
-  check('Dot10-5a · hanTruocTuanVao: Chủ nhật trước tuần vào, không sớm hơn hôm nay; hanBanGiaoLenh "Từ tuần" theo mốc này kể cả Cuối khoá, "Ngay hôm nay" như trước', () => {
+  check('Dot10-5a · hanTruocTuanVao: Chủ nhật trước tuần vào, tối thiểu 3 ngày (N479); hanBanGiaoLenh "Từ tuần" theo mốc này kể cả Cuối khoá, "Ngay hôm nay" như trước', () => {
     bang([d.hanTruocTuanVao(W1101, T4), d.hanTruocTuanVao(W0401, '2027-01-02'), d.hanTruocTuanVao(W0401, '2027-01-03'), d.hanTruocTuanVao(W0401, '2027-01-06')],
-      ['2027-01-10', '2027-01-03', '2027-01-03', '2027-01-06'], 'mốc');
+      ['2027-01-10', '2027-01-05', '2027-01-06', '2027-01-09'], 'mốc');
     const o = { nguonFt: false, boiCanh: 'cuoi-khoa', tuanFinal: W1101, ngay: T4 };
     bang([d.hanBanGiaoLenh({ ...o, tuanVao: W1101 }).gvcn, d.hanBanGiaoLenh({ ...o, tuanVao: T4 }).gvcn, d.hanBanGiaoLenh({ ...o, tuanFinal: null, tuanVao: T4 }).gvbm], ['2027-01-10', '2027-01-17', '2027-01-03'], 'bàn giao');
   });
@@ -416,12 +417,12 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
     }
     bang([tvv5(s).length, bpxl5(dich).length], [1, 1], 'không thêm việc');
   }));
-  check('Dot10-5c · ra lệnh T7 02/01 vào 04/01 → 03/01; ra lệnh CN 03/01 → chính ngày đó; BPXL ít nhất 3 ngày: 05/01, 06/01 (N430)', cl(() => {
+  check('Dot10-5c · ra lệnh T7 02/01 vào 04/01 → 05/01; ra lệnh CN 03/01 → 06/01: cả bốn vai ít nhất 3 ngày (N430, N479)', cl(() => {
     for (const n of ['2027-01-02', '2027-01-03']) {
       ngay(n);
       const { nguon, dich } = dung5(); const s = em5(nguon);
       ra5(nguon, [{ sid: s, dich, tuan: W0401 }]);
-      bang(ba(s, dich), bon('2027-01-03', n === '2027-01-02' ? '2027-01-05' : '2027-01-06'), `ra lệnh ${n}`);
+      bang(ba(s, dich), bon(cong(n, 3)), `ra lệnh ${n}`);
     }
   }));
   check('Dot10-5d · hai HV cùng lô vào 04/01 và 18/01 → mỗi HV một hạn, việc BPXL một hạn 03/01 (tuần ra lệnh); HV thứ nhất bị huỷ → giữ; HV thêm cùng ngày → giữ (N430)', cl(() => {

@@ -76,7 +76,7 @@ export async function runPrDot28b2Tests(t: YThucTestKit) {
     let ok = 0, cao = 0, cauCu = 0, cauMoi = 0;
     const chan = { lan: 0, quyen: 0, cu: 0, moi: 0 };
     assert(urls.length > 0, 'không có dữ liệu mẫu — ca vô nghĩa');
-    await goi(moi, VAI[0][1], urls[0]);
+    for (const url of urls) await goi(moi, VAI[0][1], url);   // bảng nhớ theo kết nối đã ấm như đường cũ (N479: mốc hạn đọc một lần mỗi kết nối)
     for (const [ten, token] of VAI) for (const url of urls) {
       await goi(cu, token, url);   // bảng nhớ theo tiến trình đã ấm
       const a = await goi(cu, token, url), b = await goi(moi, token, url);

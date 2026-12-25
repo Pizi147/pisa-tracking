@@ -9,13 +9,12 @@
 import { db } from '../db.ts';
 import { can, require_, type Principal } from '../permissions.ts';
 import {
-  HAN_MAC_DINH_GOC, KY_VONG_FT_GOC, MA_HAN, NGUONG_THUONG_GOC, PERMISSIONS, RATIO_PASS_THRESHOLD, TEN_KY_VONG_FT, TEN_NGUONG_THUONG, datNguonBand, datNguonHan, datMocHanBpxl, datMocHanMeeting, KHOA_HAN_BPXL, KHOA_HAN_MEETING, kiemHanMacDinh,
+  HAN_MAC_DINH_GOC, KY_VONG_FT_GOC, MA_HAN, NGUONG_THUONG_GOC, PERMISSIONS, RATIO_PASS_THRESHOLD, TEN_KY_VONG_FT, TEN_NGUONG_THUONG, datNguonBand, datNguonHan, datMocHanBpxl, datMocHanDot35, datMocHanMeeting, KHOA_HAN_BPXL, KHOA_HAN_DOT35, KHOA_HAN_MEETING, kiemHanMacDinh,
   kiemKyVongFt, kiemNguongThuong, ngayTheoGioVN, nhanTruongHan, type BanPhienBan, type HanMacDinh, type KyVongFt, type MaHan, type NguongThuong,
 } from '../../../shared/domain/index.ts';
 import { badRequest, conflict, forbidden, loi as loiDich, nowIso } from '../util.ts';
 import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
 import { nowNghiepVu } from '../demoConfig.ts';
-import { nhoThamChieu } from './mocHeThong.ts';
 import { writeAudit } from './audit.ts';
 import { DUNG_GOM, layMoc } from './nguCanhRequest.ts';
 import { xemDuocBangQuyDoi } from './bangQuyDoi.ts';
@@ -47,6 +46,21 @@ type DinhNghia<T> = {
   dongHo?: () => string;
 };
 
+/** Nhớ theo kết nối: trong request có phiên → làm mới khi mốc `tham-chieu` đổi; ngoài request → tới khi `xoaNho` (sau lưu; hàm định kỳ gọi đầu lượt). */
+function nhoTheoKetNoi<V>(doc: () => V) {
+  const nho = new WeakMap<object, { so: number | null; v: V }>();
+  const ds = (): V => {
+    const conn = db();
+    const so = (layMoc() as { thamChieu?: number } | undefined)?.thamChieu ?? null;
+    const c = nho.get(conn);
+    if (c && (so === null || c.so === so)) return c.v;
+    const v = doc();
+    nho.set(conn, { so, v });
+    return v;
+  };
+  return { ds, xoaNho: () => { nho.delete(db()); } };
+}
+
 function taoLoai<T>(d: DinhNghia<T>) {
   const entityType = `cau_hinh.${d.loai}`;
   /** Bản đã lưu (cũ → mới). `tu` = NGÀY giờ VN của lần lưu (lưu 00:00–06:59 sáng VN không áp ngược cho hôm trước). Dòng hỏng bỏ qua. */
@@ -61,18 +75,7 @@ function taoLoai<T>(d: DinhNghia<T>) {
     }
     return ds;
   };
-  const nho = new WeakMap<object, { so: number | null; ds: BanPhienBan<T>[] }>();
-  /** Nhớ theo kết nối: trong request có phiên → làm mới khi mốc `tham-chieu` đổi; ngoài request → tới khi `xoaNho` (sau lưu; hàm định kỳ gọi đầu lượt). */
-  const ds = (): BanPhienBan<T>[] => {
-    const conn = db();
-    const so = (layMoc() as { thamChieu?: number } | undefined)?.thamChieu ?? null;
-    const c = nho.get(conn);
-    if (c && (so === null || c.so === so)) return c.ds;
-    const moi = doc();
-    nho.set(conn, { so, ds: moi });
-    return moi;
-  };
-  const xoaNho = () => { nho.delete(db()); };
+  const { ds, xoaNho } = nhoTheoKetNoi(doc);
   const moiNhat = () => ds().at(-1)!;
 
   /** Bản đang dùng + 30 lần đổi gần nhất (ai · lúc · đổi gì). QT + QL xem. */
@@ -157,17 +160,19 @@ const NGUONG = taoLoai<NguongThuong>({
 });
 /* Nạp mô-đun này (routes, hàm định kỳ) = mọi hàm luật dùng chung đọc bản trong DB. */
 datNguonHan(HAN.ds);
-/** Hai mốc lên bản của hạn phần Meeting, MỘT câu cho cả hai (đường gọi nhiều đọc cả hai: `/my-work`, tuyến); lỗi đọc → không mốc, như `getConfig`. */
-export const mocHan = (khoa: string): string => {
+/** Ba mốc lên bản của hạn (phần Meeting, N430, Đợt 35c), MỘT câu cho cả ba, nhớ như bảng hạn (mọi bước SOS mở đều hỏi mốc); lỗi đọc → không mốc, như `getConfig`. */
+const MOC_HAN = nhoTheoKetNoi(() => new Map((db().prepare('SELECT key, value FROM demo_config WHERE key IN (?, ?, ?)').all(KHOA_HAN_MEETING, KHOA_HAN_BPXL, KHOA_HAN_DOT35) as { key: string; value: string }[]).map((r) => [r.key, r.value])));
+export const mocHan = (khoa: string, chuaCo = ''): string => {
   try {
-    return nhoThamChieu('moc-han-meeting', () => new Map((db().prepare('SELECT key, value FROM demo_config WHERE key IN (?, ?)').all(KHOA_HAN_MEETING, KHOA_HAN_BPXL) as { key: string; value: string }[]).map((r) => [r.key, r.value]))).get(khoa) ?? '';
+    return MOC_HAN.ds().get(khoa) ?? chuaCo;
   } catch (e) {
     if (e === DUNG_GOM) throw e;   // docTruoc (db.ts)
-    return '';
+    return chuaCo;
   }
 };
 datMocHanMeeting(() => mocHan(KHOA_HAN_MEETING));   // PR-63: phần Meeting tạo trước mốc lên bản giữ hạn cũ
 datMocHanBpxl(() => mocHan(KHOA_HAN_BPXL));   // N430: Xếp lịch họp tạo trước mốc giữ hạn cũ
+datMocHanDot35(() => mocHan(KHOA_HAN_DOT35, '9999-12-31'));   // N479: việc sinh trước mốc giữ hạn cũ; mã mới chạy trước migrate → mọi việc giữ hạn cũ
 datNguonBand(KY_VONG.ds, NGUONG.ds);
 
 /** Các bản cho phiên đăng nhập (web tính cùng hàm). 0 câu khi không ai sửa. */
@@ -186,7 +191,7 @@ export function sqlNguongMiniTest(cot: string): string {
   return nhanh.length ? `(CASE ${nhanh.join(' ')} ELSE ${so(ds[0].v.miniTest)} END)` : so(ds[0].v.miniTest);
 }
 /** Xoá nhớ của cả ba loại (lần lưu ở lambda khác không xoá được nhớ của lambda này — hàm định kỳ gọi đầu mỗi lượt). */
-export const xoaNhoHan = () => { HAN.xoaNho(); KY_VONG.xoaNho(); NGUONG.xoaNho(); };
+export const xoaNhoHan = () => { MOC_HAN.xoaNho(); HAN.xoaNho(); KY_VONG.xoaNho(); NGUONG.xoaNho(); };
 
 /** GET /admin/cau-hinh/han — giữ dạng `{ id, han, goc, suaDuoc, lichSu }` (màn Hạn mặc định). */
 export function xemHanMacDinh(p: Principal) { const x = HAN.xem(p); return { ...x, han: x.v }; }
