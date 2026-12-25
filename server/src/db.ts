@@ -921,7 +921,7 @@ export function docNhoTheoId(tienTo: string, ids: readonly number[], sql: string
  */
 export function theoKhoaGui(bang: 'tasks' | 'case_interventions' | 'case_followups', nguoiCot: string, nguoiId: number, khoa: string | null): number | null {
   if (!khoa) return null;
-  return (db().prepare(`SELECT id FROM ${bang} WHERE ${nguoiCot} = ? AND idempotency_key = ?`).get(nguoiId, khoa) as any)?.id ?? null;
+  return (db().prepare(`SELECT id FROM ${bang} WHERE ${nguoiCot} = ? AND idempotency_key = ? /* mot */`).get(nguoiId, khoa) as any)?.id ?? null;
 }
 
 /** Lỗi do unique index khoá gửi (hai lần gửi đồng thời cùng khoá) — để nơi gọi đọc lại dòng đã có thay vì báo lỗi. */

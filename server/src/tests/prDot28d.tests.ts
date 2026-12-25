@@ -16,6 +16,8 @@ export async function runPrDot28dTests(t: YThucTestKit) {
   const GV = (conn.prepare(`SELECT ta.class_id AS lop, ta.user_id AS id, ta.skill AS mon, ta.is_core AS gvcn FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
       WHERE ta.status = 'active' AND c.status = 'active' AND c.branch_id = ? ORDER BY ta.class_id, ta.id`).all(head.cn) as { lop: number; id: number; mon: string | null; gvcn: number }[])
     .map((x) => ({ ...x, phien: phien(x.id, 'teacher') }));
+  const quanTri = mot("SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'system_admin' ORDER BY ur.id LIMIT 1");
+  const ADMIN = phien(quanTri.id, 'system_admin'), cnKhac = mot("SELECT id FROM branches WHERE status = 'active' AND id <> ? ORDER BY id LIMIT 1", head.cn).id as number;
   const homNay = mot("SELECT value AS v FROM demo_config WHERE key = 'demo_date'").v as string;
   const k = await moKhungGhiGop(t, 'dot28d');
   const docHet = (sql: string, ...a: unknown[]) => k.moi.tep.prepare(sql).all(...a) as any[], doc1 = (sql: string, ...a: unknown[]) => docHet(sql, ...a)[0];
@@ -27,7 +29,7 @@ export async function runPrDot28dTests(t: YThucTestKit) {
   const soLuu = async (nhom: string, tran: Record<string, number>, viec: (luu: Luu, chan: Chan) => Promise<unknown>) => {
     const ds: { ten: string; a: TraGhi; b: TraGhi }[] = [], sai: string[] = [];
     const r = await k.chayDoi((lam) => viec(
-      async (ten, g) => { const [a, b] = await lam(g); if (process.env.VET) console.log(`${ten} ${a.luot}\n${k.vet(a)}`); if (a.ma === 200) ds.push({ ten, a, b }); else sai.push(`${ten} ${g.url} ${a.ma} ${a.than.slice(0, 200)}`); return a; },
+      async (ten, g) => { const [a, b] = await lam(g); if (a.ma === 200) ds.push({ ten, a, b }); else sai.push(`${ten} ${g.url} ${a.ma} ${a.than.slice(0, 200)}`); return a; },
       async (ma, g) => {
         const [a, b] = await lam(g);
         if (a.ma !== ma) sai.push(`chờ ${ma}: ${g.url} ${a.ma} ${a.than.slice(0, 200)}`);
@@ -50,9 +52,13 @@ export async function runPrDot28dTests(t: YThucTestKit) {
     const loi = console.error; console.error = () => {};
     try { await viec(); } finally { console.error = loi; haiBan('DROP TRIGGER zz_hong'); }
   };
+  /** GV thứ `n` của chi nhánh, không trùng. */
+  const nguoi = (n: number) => [...new Map(GV.map((g) => [g.id, g])).values()][n];
+  const ngay = (n: number) => { const d = new Date(`${homNay}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   try {
     await viPham();
     await suaKetQua();
+    await taoViec();
   } finally { k.dong(); }
 
   /** Việc 1 · Ghi vi phạm cho nhiều HV / nhiều vi phạm cho một HV (`POST /violations/nhieu`). */
@@ -204,6 +210,72 @@ export async function runPrDot28dTests(t: YThucTestKit) {
     await checkAsync('GD-7 · Sửa kết quả PA: mất kết nối ở từng câu ghi → báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
       for (const [x, b] of [[QC[0], { outcome: 'unchanged', note: 'HV làm đủ bài, sửa lần hai' }], [BT[0], NHO]] as const) {
         const r = await k.matLuong(sua(x, b));
+        assert(!r.sai.length && r.hong >= 2, `${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
+      }
+    });
+  }
+
+  /** Tạo việc giao tay ở cả hai bản, không đo; trả id. */
+  async function taoSan(them: object, ai = HEAD): Promise<number> {
+    const g = gui('POST', '/mgmt-tasks', { title: 'Chuẩn bị phòng thi thử', branchId: head.cn, due: homNay, assigneeUserId: GV[0].id, ...them }, ai);
+    const [a, b] = [await k.goi(k.moi, g), await k.goi(k.cu, g)];
+    assert(a.ma === 200 && b.ma === 200 && JSON.parse(a.than).id === JSON.parse(b.than).id, `tạo việc: ${a.ma} ${a.than.slice(0, 200)}`);
+    return JSON.parse(a.than).id as number;
+  }
+  /** Việc 3 · Tạo việc giao tay (`POST /mgmt-tasks`). */
+  async function taoViec() {
+    const lop = GV[0].lop, HV = docHet("SELECT s.id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active' ORDER BY s.id LIMIT 3", lop).map((x) => x.id as number);
+    let n = 0;
+    const tao = (them: object = {}, ai = HEAD): Goi => gui('POST', '/mgmt-tasks', { title: 'Chuẩn bị phòng thi thử', branchId: head.cn, due: ngay(2), assigneeUserId: nguoi(0).id, idempotencyKey: `dot28d-viec-${++n}`, ...them }, ai);
+    const con = (m: number) => Array.from({ length: m }, (_, i) => ({ title: `Bước ${i + 1}: gọi phụ huynh`, assigneeUserId: nguoi(i % 4).id, due: ngay(i % 3), ...(i ? {} : { gio: '15:30', khan: true, theoDoiIds: [nguoi(5).id] }) }));
+
+    await checkAsync('GD-8 · Tạo việc giao tay: một việc, có giờ / khẩn / theo dõi, lớp + HV, kèm việc con, việc con của việc tay, của Ý thức, của SOS, Nhân bản tệp, gửi lại, bị chặn → như `GHI_GOP=0`, đúng trần', async () => {
+      await soLuu('tạo việc', TRAN_LUOT_GHI.taoViec, async (luu, chan) => {
+        const a = JSON.parse((await luu('một việc', tao())).than).id as number;
+        await luu('một việc', tao({ gio: '14:00', khan: true, theoDoiIds: [nguoi(1).id, nguoi(2).id], note: 'Kê lại bàn ghế' }));
+        await luu('một việc', tao({ assigneeUserId: nguoi(1).id, branchId: null }, nguoi(0).phien));   // GV giao GV, máy tự lấy chi nhánh
+        await luu('một việc', tao({ assigneeUserId: nguoi(0).id }, nguoi(0).phien));   // tự giao
+        await luu('một việc', tao({ classId: lop, studentIds: HV, lap: { kieu: 'tuan', ngay: [1, 3] } }));
+        await luu('kèm việc con', tao({ viecCon: con(1) }));
+        await luu('kèm việc con', tao({ viecCon: con(5), khan: true }));
+        const g = tao({ viecCon: con(2) }), x = JSON.parse((await luu('kèm việc con', g)).than).id;
+        assert(JSON.parse((await luu('gửi lại', g)).than).id === x, 'gửi lại ra việc khác');
+        haiBan("INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, uploaded_by, created_at) VALUES ('task', ?, 'link', 'https://vi-du.test/de', 'Đề thi thử', ?, '2026-01-01T00:00:00.000Z')", a, head.id);
+        await luu('một việc', tao({ tepTu: [doc1("SELECT id FROM attachments WHERE owner_type = 'task' AND owner_id = ? ORDER BY id DESC", a).id] }));
+        await luu('việc con', tao({ parentTaskId: a, assigneeUserId: null, due: null }));
+        await luu('việc con', tao({ parentTaskId: a, assigneeUserId: nguoi(1).id }, nguoi(0).phien));   // người giữ việc chính chia việc
+        const yt = HV[0], vp = gui('POST', '/violations/nhieu', { studentIds: [yt], lines: [1, 2, 3].map((i) => ({ categories: ['homework'], ten: `Không nộp bài ${i}`, moTa: '', occurredOn: homNay })), idempotencyKey: 'dot28d-viec-vp' }, HEAD);
+        for (const b of [k.moi, k.cu]) { const r = await k.goi(b, vp); assert(r.ma === 200 && JSON.parse(r.than).ok.length === 1, `vi phạm: ${r.ma} ${r.than.slice(0, 200)}`); }
+        const sos = doc1(`SELECT DISTINCT x.attempt_id AS id FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND COALESCE(a.kind, 'mock') = 'mock'
+            JOIN students s ON s.id = a.student_id LEFT JOIN viec_sos_cha v ON v.attempt_id = a.id WHERE v.xong_luc IS NULL AND s.status = 'active' AND s.branch_id = ? ORDER BY 1`, head.cn)?.id;
+        await luu('việc con', tao({ chaLoai: 'xu_ly', chaId: yt }));
+        await luu('việc con', tao({ chaLoai: 'sos', chaId: sos }));
+        await chan(400, tao({ assigneeUserId: null }));
+        await chan(400, tao({ assigneeUserId: 99_999_999 }));
+        await chan(400, tao({ viecCon: [...con(2), { title: '' }] }));   // việc con cuối sai: cả lần không lưu
+        await chan(403, tao({ parentTaskId: a }, nguoi(3).phien));
+        await chan(404, tao({ parentTaskId: 99_999_999 }));
+        await chan(200, gui('DELETE', `/mgmt-tasks/${x}`));   // Hoàn tác ngay = xoá việc vừa tạo
+      });
+    });
+
+    await checkAsync('GD-9 · Tạo việc giao tay: người khác vừa lấy mất mã việc, hoặc cùng khoá đã lưu xong ngay trước `BEGIN` → mã kế tiếp, không thêm việc thứ hai', async () => {
+      const chen = (khoa: string | null, ma: string) => [`INSERT INTO tasks (code, title, kind, task_type, branch_id, progress, source_type, created_by, created_at, idempotency_key)
+          VALUES (?, 'Việc người khác vừa tạo', 'branch_ops', 'long_term', ?, 'not_started', 'manual', ?, '2026-01-01T00:00:00.000Z', ?)`, [ma, head.cn, head.id, khoa]] as [string, unknown[]];
+      const ke = () => { const m = Number(doc1("SELECT MAX(CAST(SUBSTR(code, 4) AS INTEGER)) AS m FROM tasks WHERE code GLOB 'CV-[0-9]*'").m) + 1; return `CV-${String(m).padStart(4, '0')}`; };
+      const r = await k.chayDoi(async (lam) => {
+        let ra: TraGhi[] = [];
+        const m = ke(), c1 = await k.chenTruocBegin(...chen(null, m), async () => { ra = await lam(tao({ viecCon: con(2) })); });
+        assert(c1.join() === '1,1' && ra[0].ma === 200 && JSON.parse(ra[0].than).code > m, `${c1} · ${m} · ${ra[0].than.slice(0, 120)}`);
+        const g = tao(), c2 = await k.chenTruocBegin(...chen((g.body as any).idempotencyKey, ke()), async () => { ra = await lam(g); });
+        assert(c2.join() === '1,1' && ra[0].ma === 200 && JSON.parse(ra[0].than).title === 'Việc người khác vừa tạo', `${c2} · ${ra[0].ma} ${ra[0].than.slice(0, 200)}`);
+      });
+      assert(!r.sai.length, r.sai.join('\n      '));
+    });
+
+    await checkAsync('GD-10 · Tạo việc giao tay: mất kết nối ở từng câu ghi → báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
+      for (const g of [tao({ gio: '14:00', khan: true, classId: lop, studentIds: HV }), tao({ viecCon: con(3) })]) {
+        const r = await k.matLuong(g);
         assert(!r.sai.length && r.hong >= 2, `${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
       }
     });

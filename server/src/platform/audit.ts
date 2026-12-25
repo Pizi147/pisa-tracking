@@ -32,8 +32,8 @@ export function writeAudit(a: DongAudit): number {
   return Number(chenAudit(a).lastInsertRowid);
 }
 const chenAudit = (a: DongAudit) => db().prepare(`${DAU_AUDIT} VALUES (?,?,?,?,?,?,?,?)`).run(...cotAudit(a, nowIso()));
-/** Như `writeAudit`, không trả id — giao dịch gộp (Đợt 21) gửi câu này cùng lượt mạng kế tiếp. */
-export function ghiNhatKy(a: DongAudit): void { chenAudit(a); }
+/** Như `writeAudit`, chưa hỏi id — giao dịch gộp (Đợt 21) gửi câu này cùng lượt mạng kế tiếp; đọc `lastInsertRowid` sau lượt đó thì không tốn thêm lượt. */
+export const ghiNhatKy = (a: DongAudit): { lastInsertRowid: number | bigint } => chenAudit(a);
 
 /** OV-13j: nhiều dòng audit MỘT câu (ghi theo lô — nhập Excel, chuyển / tạm dừng cả lớp). */
 export function writeAuditLo(ds: DongAudit[]) {
