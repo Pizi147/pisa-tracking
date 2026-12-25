@@ -430,7 +430,7 @@ export function setStudentStatus(
 }
 
 /** N224 ⑦: câu chặn chung của mọi đường Hoàn tác trạng thái (`quyenHoanTac`). */
-const LY_DO_HOAN_TAC = 'Chỉ người đã làm việc này hoặc nhóm xử lý Lưu trữ mới hoàn tác được.';
+export const LY_DO_HOAN_TAC = 'Chỉ người đã làm việc này hoặc nhóm xử lý Lưu trữ mới hoàn tác được.';
 /** PR-09 (B4-02): toast Hoàn tác (`chiCuaToi`) chỉ đảo lần CHÍNH người bấm vừa làm — việc cuối của người khác giữ nguyên. */
 const KHONG_PHAI_CUA_TOI = 'Không hoàn tác — người khác đã đổi trạng thái HV này sau lần bạn làm.';
 
@@ -442,7 +442,7 @@ type NhatKyKetThuc = {
   /** N224 ⑦: người Kết thúc — GV chỉ hoàn tác việc mình làm (`quyenHoanTac`). */ actor: number | null;
   /** Kết thúc do panel Bước tiếp — Hoàn tác ở panel đó. */ buocTiep: boolean;
 };
-function nhatKyKetThucGanNhat(studentId: number): NhatKyKetThuc | null {
+export function nhatKyKetThucGanNhat(studentId: number): NhatKyKetThuc | null {
   const r = db().prepare(`SELECT before_json, after_json, actor_user_id FROM audit_logs WHERE entity_type = 'student' AND entity_id = ? AND action = 'student.status' ORDER BY id DESC LIMIT 1`).get(studentId) as any;
   try {
     const a = JSON.parse(r?.after_json ?? 'null');
@@ -456,7 +456,7 @@ function nhatKyKetThucGanNhat(studentId: number): NhatKyKetThuc | null {
   } catch { return null; }
 }
 /** Hành động `student.status` / `student.rejoin` mới nhất của em — Hoàn tác chỉ cho việc ĐANG là việc cuối. */
-function viecTrangThaiCuoi(studentId: number): ViecCuoi | null {
+export function viecTrangThaiCuoi(studentId: number): ViecCuoi | null {
   return docViecCuoi((db().prepare(`SELECT ${VIEC_CUOI_SQL('?')} AS j`).get(studentId) as any)?.j);   // N224 ⑦: cùng câu với cờ Hoàn tác (dòng Lưu trữ, hồ sơ)
 }
 function targetCu(studentId: number, c?: any): string {
@@ -913,7 +913,7 @@ function henBoKhiQuayLai(studentId: number): string | null {
   return (r ? JSON.parse(r.after_json)?._hen : null) ?? null;
 }
 /** Hoàn tác Quay lại học: HV về Lưu trữ → hẹn cũ trở lại nếu tuần hẹn còn sau tuần này (tới / qua rồi → bỏ, mở hộp hẹn lại). */
-function traHenQuayLai(actor: number, studentId: number, j: string | null) {
+export function traHenQuayLai(actor: number, studentId: number, j: string | null) {
   const tuan = j ? (JSON.parse(j) as { tuan?: string }).tuan : null;
   const homNay = demoToday();
   if (!j || !tuan || tuan === homNay || !tuanHopLe(tuan, homNay)) return;

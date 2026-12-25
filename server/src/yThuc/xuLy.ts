@@ -60,7 +60,7 @@ import { dongBoNhacNho } from './nhacNho.ts';
 import { donViec } from '../worklist/giaoViec.ts';
 import { dong as dongTraLai, dongBoTamDung, dongTheoDuongSanCo, ketQuaGuiLai, load as loadTraLai, moLaiTraLaiKhiHoanTacThuHoi, requireLam as requireLamTraLai, xoaTraLaiCuaXuLy } from './traLai.ts';
 import { MO_TA_TAY_SQL, boSungBaoPh, coTheGhi, docBoSungBaoPh, dongViecTheoXuLy, ghiChuNguoiGo, meetingDaGhi, moLaiViecTheoXuLy, moTaViPham, seGiaoBaoLai, sinhViecBaoPh, viPhamXuLy } from './baoPhTvv.ts';
-import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
+import { DA_DOI_SAU, GhiDao, coNguoiGhi, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 
 /** PR-49 ⑦ (bấm thử PR-48): câu chặn chung nói đúng người làm được — trước kết bằng "giáo viên bộ môn chỉ đọc" cả khi người bị chặn là TVV / GVCN cũ; cổng có cả người được giao việc (`requireLamViecYThuc`). */
 export const MANAGE_MESSAGE = 'Chỉ giáo viên chủ nhiệm lớp HV đang học, người được giao việc hoặc Head trong phạm vi xử lý được Ý thức của HV này.';
@@ -2046,9 +2046,11 @@ export function hoanTacXuLy(p: Principal, measureId: number): { ok: true } {
   if (db().prepare(`SELECT 1 FROM discipline_measures WHERE student_id = ? AND id > ? AND status NOT IN ('nhap', 'rut') LIMIT 1`).get(m.student_id, measureId)) {
     throw badRequest('Đã có lần xử lý sau lần này — dùng Thu hồi… ở lần xử lý.');
   }
+  const traLai = db().prepare('SELECT id FROM vi_pham_tra_lai WHERE measure_id = ?').all(measureId) as { id: number }[];
   const vIds = viPhamCua(measureId);
   const khoaTep: string[] = [];
   tx(() => {
+    if (coNguoiGhi(db(), [...(viec ? [['viec_bao_ph', viec.id] as const] : []), ...traLai.map((r) => ['vi_pham_tra_lai', r.id] as const)])) throw conflict(DA_DOI_SAU);   // Đợt 37a: xoá việc là mất chữ của họ
     purgeAttachmentsOf('discipline_measure', measureId, p.userId, khoaTep);
     if (viec) { db().prepare('DELETE FROM viec_bao_ph WHERE id = ?').run(viec.id); donViec('bao_ph', [viec.id]); }   // GV-1: id dùng lại — dọn người theo dõi / lịch sử
     if (meeting.length) { db().prepare('DELETE FROM meeting_phan WHERE xu_ly_id = ?').run(measureId); donViec('meeting', meeting.map((x) => x.id)); }
