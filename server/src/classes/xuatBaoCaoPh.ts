@@ -16,7 +16,7 @@ import { nhoTheoGhi } from '../platform/mocHeThong.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, forbidden, notFound } from '../util.ts';
 import { dichLo } from '../dich/dich.ts';
-import { COT_BAI_ROI, COT_BO_EM, COT_MON_EM, diemGoc, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, khongCuaEm, lopFt, nguoiPhanDot, quyenBc, type LopBc } from './baoCaoPh.ts';
+import { COT_BAI_ROI, COT_BO_EM, COT_MON_EM, diemGoc, docNguoiVietCua, docTuyChinhDot, dongPcBc, dotCuaLop, emTrongDot, khongCuaEm, lopFt, nguoiPhanDot, nguoiVietDot, phanCuaNguoi, quyenBc, type LopBc } from './baoCaoPh.ts';
 import { classProgressMany } from './schedule.ts';
 import {
   addDaysIso, boPhanBc, chuMucExcel, chuDiem, chuDiemPdf, emDuDot, kieuLopBc, nhanDotBc, phanCanLam, soNgayQuaHan, tenBaoCaoPh, type BanGhiBc, type BaoCaoPdf, type DiemGocBc, type DotBc, type KhongCan,
@@ -338,7 +338,8 @@ function dotBcCuaSo(cn: ReadonlySet<number | null>, branchId: number | null, hom
       /* N234 PR-C panel đợt: mỗi phần — số em cần viết / còn thiếu (cùng luật `phanCanLam`, tính trên dữ liệu đã đọc, 0 câu thêm). */
       const phan = theoDoi ? bo.map((x) => {
         const can = em.filter((e) => phanCanLam([x], e.khong).length);
-        return { khoa: x.khoa, ngan: x.ngan, ten: x.ten, can: can.length, thieu: can.filter((e) => !duCua(e)(x.khoa)).length };
+        const hvThieu = can.filter((e) => !duCua(e)(x.khoa)).map((e) => e.id);   // Đợt 32b: người còn thiếu tính theo từng HV
+        return { khoa: x.khoa, ngan: x.ngan, ten: x.ten, can: can.length, thieu: hvThieu.length, hvThieu };
       }) : [];
       return [{ c, d, soEm: em.length, thieu, qh: soNgayQuaHan(d, homNay), luc, phan }];
     });
@@ -379,7 +380,8 @@ export function viecBcPhQuaHanQl(p: Principal, branchId: number | null, batTu = 
 /** `nhanDot`: TÊN báo cáo theo loại lớp (N234 A2 — `tenBaoCaoPh`). */
 export type ViecBcGv = { userId: number; ten: string; classId: number; code: string; dot: string; nhanDot: string; han: string; soEm: number; thieu: number;
   /** PTA 30/11: trong `thieu`, số em đã có NHÁP (bản ghi chưa đủ) ở phần của người này — nháp / đủ phần GV / đủ cả lớp là ba trạng thái, nháp vẫn tính thiếu. */
-  nhap: number; phan: string[]; /** Tên ngắn của `phan` ("Chung", "R", "W1") — chip của dòng việc. */ nganPhan: string[] };
+  nhap: number; phan: string[]; /** Tên ngắn của `phan` ("Chung", "R", "W1") — chip của dòng việc. */ nganPhan: string[];
+  /** Đợt 32b: ai đã đổi ô sang người này (null = giữ theo luật). */ giaoBoi: string | null };
 /** Người giữ phần: GV (chính người xem) hoặc mọi GV trong phạm vi khi QL / QT xem "Tất cả" — cùng câu đọc cho cả nhóm. */
 export type NguoiBc = { userId: number; assignments: readonly Pick<Principal['assignments'][number], 'classId' | 'skill' | 'isCore' | 'effectiveFrom' | 'effectiveTo'>[];
   /** N83: lớp người này đã hết phân công (`Principal.lopPcHet`) — việc Báo cáo PH tồn ở lớp cũ. */
@@ -393,34 +395,38 @@ const lopBcConViec = (c: Pick<LopBc, 'status'> & { finished_at?: string | null }
 /**
  * N83 (chủ SP 30/11): (người, lớp, đợt, phần) — người là NGƯỜI NHẬP phần của đợt (`nguoiPhanDot`), không theo phân công hôm nay: GV đã rời lớp / chuyển
  * lớp khác vẫn có việc phần mình (lớp từ `lopCu`); GV mới không có việc phần đợt GV cũ nhập. `tatCa`: lớp mà MỌI người nhập đều tính (QL / QT "Tất cả").
- * `viecBaoCaoPhGv` và `dotBcSapMoGv` dùng chung. Turso: tiến độ + tuỳ chỉnh đợt + phân công (đang / đã hết) các lớp, nhớ theo request.
+ * Đợt 32b (N459): người của TỪNG Ô (`nguoiVietO`) — + lớp mà người trong `nguoi` được đổi sang viết (ở "Tất cả": chỉ của người xem = `nguoi[0]`); `giu(phần, HV)` = người của dòng
+ * giữ đúng ô đó. `viecBaoCaoPhGv` và `dotBcSapMoGv` dùng chung. Turso: một câu người viết (`docNguoiVietCua`) + tiến độ + tuỳ chỉnh đợt + phân công (đang / đã hết) các lớp, nhớ theo request.
  */
 function capNguoiDot(nguoi: readonly NguoiBc[], ngayDot: string, homNay: string, batTu: string, chonDot: (d: DotBc) => boolean, tatCa?: ReadonlySet<number>) {
   const lop = lopDayDu();
-  const ids = [...new Set(nguoi.flatMap((n) => [...n.assignments.map((a) => a.classId), ...(n.lopCu ?? [])]))].filter((id) => {
+  const coMau = (id: number) => {
     const c = lop.get(id) as LopBc | undefined;
     return !!c && lopBcConViec(c, batTu) && !!boPhanBc(c.programme_code ?? c.kind);
-  });
+  };
+  const lopPc = [...new Set(nguoi.flatMap((n) => [...n.assignments.map((a) => a.classId), ...(n.lopCu ?? [])]))].filter(coMau);
+  const uids = (tatCa ? nguoi.slice(0, 1) : nguoi).map((n) => n.userId).filter(Boolean);
+  if (!lopPc.length && !uids.length) return [];
+  const doi = docNguoiVietCua(lopPc, uids);
+  const ids = [...new Set([...lopPc, ...[...doi].filter(([id, ds]) => coMau(id) && ds.some((x) => uids.includes(x.id))).map(([id]) => id)])];
   if (!ids.length) return [];
   const tienDo = classProgressMany(ids), tuyChinh = docTuyChinhDot(ids), dong = dongPcBc(ids);
   const ai = new Set(nguoi.map((n) => n.userId));
-  const out: { userId: number; ten: string; c: LopBc; d: DotBc; phan: PhanBc[] }[] = [];
+  const out: { userId: number; ten: string; c: LopBc; d: DotBc; phan: PhanBc[]; giu: (phan: string, hv: number) => boolean; rieng: ReadonlySet<string>; giaoBoi: string | null }[] = [];
   for (const id of ids) {
     const c = lop.get(id) as LopBc;
     const bo = boPhanBc(c.programme_code ?? c.kind)!;
     const dg = dong.filter((r) => r.classId === id);
     for (const d of (dotCuaLop(c, ngayDot, tienDo, tuyChinh)?.ds ?? []).filter(chonDot)) {
-      const giu = nguoiPhanDot(dg, d, homNay);
-      const theoNguoi = new Map<number, { ten: string; phan: PhanBc[] }>();
-      for (const ph of bo) {
-        for (const x of giu.get(ph.khoa) ?? []) {
-          if (!ai.has(x.id) && !tatCa?.has(id)) continue;
-          const v = theoNguoi.get(x.id) ?? { ten: x.ten, phan: [] };
-          v.phan.push(ph);
-          theoNguoi.set(x.id, v);
-        }
+      const nv = nguoiVietDot(id, d, homNay, { dong: dg, doi });
+      const ten = new Map<number, string>();
+      for (const ph of bo) for (const x of [...nv.nguoi(ph.khoa, null), ...nv.doi.filter((r) => r.phan === ph.khoa && r.hv != null)]) if (ai.has(x.id) || tatCa?.has(id)) ten.set(x.id, ten.get(x.id) ?? x.ten);
+      const rieng = new Set(nv.doi.filter((r) => r.hv != null).map((r) => r.phan));
+      for (const [userId, t] of ten) {
+        const co = phanCuaNguoi(nv, userId);
+        out.push({ userId, ten: t, c, d, phan: bo.filter((ph) => co.includes(ph.khoa)), giu: (phan, hv) => nv.nguoi(phan, hv).some((x) => x.id === userId), rieng,
+          giaoBoi: nv.doi.find((r) => r.id === userId)?.giaoBoi ?? null });
       }
-      for (const [userId, v] of theoNguoi) out.push({ userId, ten: v.ten, c, d, phan: v.phan });
     }
   }
   /* Thứ tự như trước N83 (người theo `nguoi`, lớp theo phân công của người đó, rồi đợt) — Công việc không đổi chỗ dòng khi không đổi người. */
@@ -450,21 +456,24 @@ function demPhanCap(cap: ReturnType<typeof capNguoiDot>, homNay: string, kemXong
     }
   });
   return cap.map((x) => {
-    const { c, d, phan } = x;
-    const em = (emDot.get(`${c.id}|${d.ma}`) ?? []).filter((e) => phan.some((ph) => !e.khong[ph.khoa]));
-    const o = (e: Em) => phan.filter((ph) => !e.khong[ph.khoa]).map((ph) => `${d.ma}|${e.id}|${ph.khoa}`);
+    const { c, d, giu } = x;
+    const lop = emDot.get(`${c.id}|${d.ma}`) ?? [];
+    /* Đợt 32b: phần có HV đổi riêng — người không còn HV nào ở phần đó thì phần rời dòng. */
+    const phan = x.phan.filter((ph) => !x.rieng.has(ph.khoa) || lop.some((e) => giu(ph.khoa, e.id)));
+    const em = lop.filter((e) => phan.some((ph) => !e.khong[ph.khoa] && giu(ph.khoa, e.id)));
+    const o = (e: Em) => phan.filter((ph) => !e.khong[ph.khoa] && giu(ph.khoa, e.id)).map((ph) => `${d.ma}|${e.id}|${ph.khoa}`);
     const thieu = em.filter((e) => o(e).some((k) => !du.has(k))).length;
-    const coNhap = em.filter((e) => o(e).some((k) => !du.has(k)) && phan.some((ph) => nhap.has(`${d.ma}|${e.id}|${ph.khoa}`))).length;
+    const coNhap = em.filter((e) => o(e).some((k) => !du.has(k)) && phan.some((ph) => giu(ph.khoa, e.id) && nhap.has(`${d.ma}|${e.id}|${ph.khoa}`))).length;
     const xong = kemXong && em.length && !thieu ? ngayVn(em.flatMap(o).map((k) => du.get(k)!).reduce((a, b) => (b > a ? b : a))) : null;
-    return { ...x, em, thieu, nhap: coNhap, xong };
+    return { ...x, phan, em, thieu, nhap: coNhap, xong };
   });
 }
 
 export function viecBaoCaoPhGv(nguoi: readonly NguoiBc[], homNay: string, batTu = '', o: { tatCa?: ReadonlySet<number> } = {}): ViecBcGv[] {
   const cap = capNguoiDot(nguoi, homNay, homNay, batTu, (d) => d.mo <= homNay && d.han >= batTu, o.tatCa);   // N40 / N71: quá hạn giữ tới khi xong
   if (!cap.length) return [];
-  return demPhanCap(cap, homNay).filter((x) => x.thieu).map(({ userId, ten, c, d, phan, em, thieu, nhap }) => (
-    { userId, ten, classId: c.id, code: c.code, dot: d.ma, nhanDot: tenBaoCaoPh(d, kieuLopBc(c), homNay), han: d.han, soEm: em.length, thieu, nhap, phan: phan.map((ph) => ph.khoa), nganPhan: phan.map((ph) => ph.ngan) }));
+  return demPhanCap(cap, homNay).filter((x) => x.thieu).map(({ userId, ten, c, d, phan, em, thieu, nhap, giaoBoi }) => (
+    { userId, ten, classId: c.id, code: c.code, dot: d.ma, nhanDot: tenBaoCaoPh(d, kieuLopBc(c), homNay), han: d.han, soEm: em.length, thieu, nhap, phan: phan.map((ph) => ph.khoa), nganPhan: phan.map((ph) => ph.ngan), giaoBoi }));
 }
 
 /**
@@ -495,7 +504,7 @@ export function dotBcSapMoGv(n: NguoiBc, homNay: string, batTu = ''): DotBcSapMo
   if (!cap.length) return [];
   /* Lớp không em nào CẦN phần của người giữ trong đợt (BC-PH-KY-NANG — như `viecBaoCaoPhGv`) thì không sinh việc — một câu em, chỉ những ngày có đợt sắp mở. */
   const emDot = emTheoLo(cap, den);
-  return cap.filter(({ c, d, phan }) => emDot.get(`${c.id}|${d.ma}`)?.some((e) => phan.some((ph) => !e.khong[ph.khoa])))
+  return cap.filter(({ c, d, phan, giu }) => emDot.get(`${c.id}|${d.ma}`)?.some((e) => phan.some((ph) => !e.khong[ph.khoa] && giu(ph.khoa, e.id))))
     .map(({ c, d }) => ({ classId: c.id, code: c.code, dot: d.ma, nhanDot: nhanDotBc(d, homNay), mo: d.mo }))
     .sort((a, b) => a.mo.localeCompare(b.mo) || a.classId - b.classId);
 }

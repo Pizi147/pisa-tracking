@@ -315,7 +315,7 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     assert(gd, 'phải có người đổi được người viết');
     xoaNho();
     const trang = bc.trangBaoCaoPh(xa, cid, dot);
-    const cuaGv = trang.phan.filter((x: any) => x.gv.some((g: any) => g.id === P.coreTeacher.userId)).map((x: any) => x.khoa) as string[];
+    const cuaGv = trang.phan.filter((x: any) => x.luat.some((g: any) => g.id === P.coreTeacher.userId)).map((x: any) => x.khoa) as string[];
     assert(cuaGv.length > 0, 'phải có phần của người viết gốc');
     const ph = bc.phanBaoCaoPh(xa, cid, dot, cuaGv[0]);
     assert(ph.viet === true, 'người được giao viết được');
@@ -325,7 +325,7 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     assert(mot(`SELECT sua_boi AS u FROM bao_cao_ph WHERE dot = ? AND student_id = ? AND phan = ?`, dot, sid, cuaGv[0]).u === xa.userId, 'người sửa ghi đúng');
     const khacPh = trang.phan.find((x: any) => !cuaGv.includes(x.khoa))?.khoa;
     if (khacPh) assert(ma(() => bc.luuBaoCaoPh(xa, cid, { dot, phan: khacPh, studentId: sid, muc: {}, chu: 'x' })) === 403, 'phần khác: 403');
-    td.themTheoDoiViec(gd, 'bc_ph', kBc, { userIds: [xem.userId] });
+    td.themTheoDoiViec(gd, 'bc_ph', `bc-ph:${xa.userId}:${cid}:${dot}`, { userIds: [xem.userId] });
     xoaNho();
     assert(bc.phanBaoCaoPh(xem, cid, dot, cuaGv[0]).viet === false, 'người theo dõi chỉ xem');
     assert(ma(() => bc.luuBaoCaoPh(xem, cid, { dot, phan: cuaGv[0], studentId: sid, muc: {}, chu: 'x' })) === 403, 'người theo dõi lưu: 403');
@@ -443,15 +443,16 @@ export async function runPrDot3Tests(t: YThucTestKit) {
     assert(td.docKhoiKhoa(P.mbManager, 'bc_ph_dot', `bc-dot:${MB}:2026-12-31:${encodeURIComponent('Tháng 12')}`).ghiDe === undefined, 'Theo dõi BC đợt: không có ghi đè');
   }));
 
-  check('Dot3-f · panel Viết Báo cáo PH: Head đổi người viết tại chỗ (ghi đè bc_ph), Hoàn tác về mặc định; GV viết / người ngoài 403', () => thu(() => {
+  check('Dot3-f · panel Viết Báo cáo PH: Head đổi người viết tại chỗ, về mặc định; GV viết / người ngoài 403', () => thu(() => {
     if (!kBc) return;
     const xa = taiKhoan('ptf', 'teacher', 'CP'), ngoai = taiKhoan('ngoaif', 'teacher', 'CP');
     assert(ma(() => ghiDe.doiGhiDe(P.coreTeacher, 'bc_ph', { khoa: kBc, userId: xa.userId, phuTrachCu: null })) === 403, 'GV viết tự giao cho người khác: 403');
     assert(ma(() => ghiDe.doiGhiDe(ngoai, 'bc_ph', { khoa: kBc, userId: ngoai.userId, phuTrachCu: null })) === 403, 'người ngoài: 403');
-    ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: kBc, userId: xa.userId, phuTrachCu: null }); xoaNho();
-    assert(mot('SELECT phu_trach_id AS p FROM viec_khoa WHERE loai = ? AND khoa = ?', 'bc_ph', kBc)?.p === xa.userId, 'ghi đè bc_ph đã lưu');
-    ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: kBc, userId: null, phuTrachCu: xa.userId }); xoaNho();
-    assert(!mot('SELECT phu_trach_id AS p FROM viec_khoa WHERE loai = ? AND khoa = ?', 'bc_ph', kBc)?.p, 'Hoàn tác về mặc định');
+    const cid = Number(kBc.split(':')[2]), dong = () => mot('SELECT COUNT(*) AS n FROM bao_cao_ph_nguoi WHERE class_id = ? AND user_id = ?', cid, xa.userId).n as number;
+    const r = ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: kBc, userId: xa.userId, phuTrachCu: null }); xoaNho();
+    assert(dong() > 0 && r.phuTrach.id === xa.userId, 'người viết đã lưu');
+    ghiDe.doiGhiDe(P.mbManager, 'bc_ph', { khoa: r.khoa, userId: null, phuTrachCu: xa.userId }); xoaNho();
+    assert(dong() === 0, 'về mặc định');
   }));
 
   check('Dot3-9 · việc con của dòng nhắc: gắn khoá (cha_loai khoa); người nhận theo dõi việc chính (trừ người phụ trách dòng); khuôn có việc con; ‹ việc chính; dòng Công việc; xong hết không tự xong; xoá thì thôi theo dõi; người ngoài 403', () => thu(() => {

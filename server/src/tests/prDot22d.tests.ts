@@ -32,42 +32,47 @@ export async function runPrDot22dTests(t: any) {
     /** Khoá cùng việc nhưng mang id `uid` ở chỗ người giữ — như trình duyệt tự viết. */
     const khoaCua = (uid: number) => loai === 'bc_ph' ? khoa.replace(/^bc-ph:\d+:/, `bc-ph:${uid}:`) : khoa.replace(/u\d+$/, `u${uid}`);
     const lop = khoa ? Number(mau.exec(khoa)![loai === 'bc_ph' ? 2 : 1]) : 0;
-    const giao = (userId: number | null, phuTrachCu: number | null) => { ghiDe.doiGhiDe(QL, loai, { khoa, userId, phuTrachCu }); xoaNho(); };
-    const doc = (p: any, k = khoa) => { xoaNho(); return ma(() => td.docTheoDoiViec(p, loai, k)); };
-    const them = (p: any, uid: number, k = khoa) => { xoaNho(); return ma(() => td.themTheoDoiViec(p, loai, k, { userIds: [uid] })); };
-    const bo = (p: any, uid: number) => { xoaNho(); return ma(() => td.boTheoDoiViec(p, loai, khoa, uid)); };
+    /** Khoá đang dùng: khoá Báo cáo PH mang người đang viết nên đổi theo mỗi lần giao (Đợt 32b). */
+    let hien = khoa;
+    const dotKhac = () => { xoaNho(); return bc.trangBaoCaoPh(QL, lop).dsDot.map((x: any) => x.ma).find((x: string) => !khoa.endsWith(`:${x}`)); };
+    const thuK = (fn: () => void) => thu(() => { hien = khoa; fn(); });
+    const giao = (userId: number | null, phuTrachCu: number | null) => { hien = ghiDe.doiGhiDe(QL, loai, { khoa: hien, userId, phuTrachCu }).khoa; xoaNho(); };
+    const doc = (p: any, k = hien) => { xoaNho(); return ma(() => td.docTheoDoiViec(p, loai, k)); };
+    const them = (p: any, uid: number, k = hien) => { xoaNho(); return ma(() => td.themTheoDoiViec(p, loai, k, { userIds: [uid] })); };
+    const bo = (p: any, uid: number) => { xoaNho(); return ma(() => td.boTheoDoiViec(p, loai, hien, uid)); };
 
-    check(`D22D-1a · ${ten}: người được giao ngoài lớp đọc, thêm, bỏ được người theo dõi của đúng việc đó`, thu(() => {
+    check(`D22D-1a · ${ten}: người được giao ngoài lớp đọc, thêm, bỏ được người theo dõi của đúng việc đó`, thuK(() => {
       assert(khoa, `seed: cần một việc ${ten} ở MB`);
       const nhan = taiKhoan(), khach = taiKhoan();
       assert(doc(nhan) === 403 && them(nhan, khach.userId) === 403, 'chưa giao: phải 403');
       giao(nhan.userId, null);
       assert(doc(nhan) === 200, `đọc: ${doc(nhan)}`);
-      assert(td.docTheoDoiViec(nhan, loai, khoa).coTheSua === true, 'ô Theo dõi phải sửa được');
+      assert(td.docTheoDoiViec(nhan, loai, hien).coTheSua === true, 'ô Theo dõi phải sửa được');
       assert(them(nhan, khach.userId) === 200 && doc(khach) === 200, 'thêm người theo dõi');
       assert(them(khach, nhan.userId) === 403, 'người theo dõi không thêm được người khác');
       assert(bo(nhan, khach.userId) === 200 && doc(khach) === 403, 'bỏ người theo dõi');
     }));
 
-    check(`D22D-1b · ${ten}: giao lại cho người khác → người cũ hết quyền thêm, bỏ (chỉ còn đọc, Đợt 8); người mới sửa được`, thu(() => {
+    check(`D22D-1b · ${ten}: giao lại cho người khác → người cũ hết quyền thêm, bỏ (chỉ còn đọc, Đợt 8); người mới sửa được`, thuK(() => {
       const cu = taiKhoan(), moi = taiKhoan(), khach = taiKhoan();
       giao(cu.userId, null);
       assert(them(cu, khach.userId) === 200, 'người cũ lúc đang giữ');
       giao(moi.userId, cu.userId);
       assert(them(cu, taiKhoan().userId) === 403 && bo(cu, khach.userId) === 403, 'người cũ phải 403');
-      assert(td.docTheoDoiViec(cu, loai, khoa).coTheSua === false, 'người cũ chỉ xem');
+      assert(td.docTheoDoiViec(cu, loai, hien).coTheSua === false, 'người cũ chỉ xem');
       assert(bo(moi, khach.userId) === 200, 'người mới sửa được');
     }));
 
-    check(`D22D-1c · ${ten}: người lạ tự viết khoá mang id mình → 403; được giao một việc không mở việc khác của lớp`, thu(() => {
+    check(`D22D-1c · ${ten}: người lạ tự viết khoá mang id mình → 403; được giao một việc không mở việc khác của lớp`, thuK(() => {
       const la = taiKhoan(), nhan = taiKhoan(), khach = taiKhoan();
       assert(doc(la, khoaCua(la.userId)) === 403 && them(la, khach.userId, khoaCua(la.userId)) === 403, 'người lạ');
       giao(nhan.userId, null);
-      assert(doc(nhan, khoaCua(nhan.userId)) === 403 && them(nhan, khach.userId, khoaCua(nhan.userId)) === 403, 'người được giao viết khoá khác');
+      const kKhac = loai === 'bc_ph' ? `bc-ph:${nhan.userId}:${lop}:${dotKhac()}` : khoaCua(nhan.userId);   // Báo cáo PH: đợt khác của lớp, mang id mình
+      assert(doc(nhan, kKhac) === 403 && them(nhan, khach.userId, kKhac) === 403, 'người được giao viết khoá khác');
       assert(doc(la) === 403 && them(la, khach.userId) === 403, 'người lạ gửi khoá đã giao cho người khác');
     }));
 
-    check(`D22D-1d · ${ten}: BPXL được giao mở được Theo dõi của việc đó, không đọc thêm điểm, Case, Báo cáo PH (N57)`, thu(() => {
+    check(`D22D-1d · ${ten}: BPXL được giao mở được Theo dõi của việc đó, không đọc thêm điểm, Case, Báo cáo PH (N57)`, thuK(() => {
       const bpxl = taiKhoan('scheduler'), khach = taiKhoan();
       const [, , ...d] = khoa.split(':').slice(1), k = /\|([a-z0-9_]+)\|p(\d+)\|/.exec(khoa);
       const cid = conn.prepare(`SELECT sc.id FROM sos_cases sc JOIN enrollments e ON e.student_id = sc.student_id AND e.status = 'active' JOIN classes c ON c.id = e.class_id
@@ -88,7 +93,7 @@ export async function runPrDot22dTests(t: any) {
       giao(bpxl.userId, null);
       const luc = nhin();
       assert(doc(bpxl) === 200 && them(bpxl, khach.userId) === 200, 'BPXL được giao: Theo dõi của đúng việc');
-      const tra = td.docTheoDoiViec(bpxl, loai, khoa);
+      const tra = td.docTheoDoiViec(bpxl, loai, hien);
       assert(Object.keys(tra).sort().join() === 'branchId,coTheSua,khoa,lichSu,loai,theoDoi', `khuôn Theo dõi có thêm trường: ${Object.keys(tra)}`);
       const sau = nhin();
       assert(sau.join('\n') === luc.join('\n'), 'thêm người theo dõi làm BPXL đọc rộng hơn');
@@ -99,12 +104,12 @@ export async function runPrDot22dTests(t: any) {
       assert(nhin().join('\n') === truoc.join('\n'), 'hoàn tác: phải về như chưa giao');
     }));
 
-    check(`D22D-1e · ${ten}: hoàn tác giao → mất quyền theo, kể cả khi đã thử tự thêm mình vào Theo dõi`, thu(() => {
+    check(`D22D-1e · ${ten}: hoàn tác giao → mất quyền theo, kể cả khi đã thử tự thêm mình vào Theo dõi`, thuK(() => {
       const nhan = taiKhoan(), khach = taiKhoan();
       giao(nhan.userId, null);
       assert(them(nhan, nhan.userId) === 400, 'tự thêm mình khi đang giữ việc được giao');
       xoaNho();
-      const r = td.themTheoDoiViec(nhan, loai, khoa, { userIds: [nhan.userId, khach.userId] });
+      const r = td.themTheoDoiViec(nhan, loai, hien, { userIds: [nhan.userId, khach.userId] });
       assert(r.theoDoi.map((x: any) => x.id).join() === String(khach.userId), `chọn kèm người khác: chỉ thêm người khác: ${JSON.stringify(r.theoDoi)}`);
       giao(null, nhan.userId);
       assert(doc(nhan) === 403 && them(nhan, khach.userId) === 403 && bo(nhan, khach.userId) === 403, 'hoàn tác: phải 403');
