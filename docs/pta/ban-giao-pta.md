@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nén 147 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list --state all --limit 10` trước.
 
-Số kế tiếp: luật **N454** · mockup **v73** · **Đợt 31** · sổ tay **F23**.
+Số kế tiếp: luật **N457** · mockup **v73** · **Đợt 31** · sổ tay **F23**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
