@@ -61,12 +61,12 @@ export async function runPrDot35AdminTests(t: any) {
   const may = createApp().listen(0);
   const goc = `http://127.0.0.1:${(may.address() as any).port}/api`;
   const nho = new Map<number, string>();
-  const goi = async (ai: number, url: string, body: unknown, xacNhan: string[] = []) => {
+  const goi = async (ai: number, url: string, body: unknown, xacNhan: string[] = [], method = 'POST') => {
     if (!nho.has(ai)) {
       const s = await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: ai }) });
       nho.set(ai, (s.headers.get('set-cookie') ?? '').split(';')[0]);
     }
-    const res = await fetch(`${goc}${url}`, { method: 'POST', headers: { 'content-type': 'application/json', cookie: nho.get(ai)!,
+    const res = await fetch(`${goc}${url}`, { method, headers: { 'content-type': 'application/json', cookie: nho.get(ai)!,
       ...(xacNhan.length ? { 'x-xac-nhan': xacNhan.map(encodeURIComponent).join(',') } : {}) }, body: JSON.stringify(body) });
     const j: any = await res.json().catch(() => null);
     xoaNho();
@@ -311,6 +311,98 @@ export async function runPrDot35AdminTests(t: any) {
       for (const k of ['reading', 'writing']) assert((await xoa(ID.adminMb, id2, k)).ma === 200, k);
       r = await goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id2, kyNang: [{ skill: 'listening', bo: true }, { skill: 'speaking', bo: true }] }, [CAU_DIEM]);
       assert(r.ma === 200 && !batBuoc(id2, 'listening') && !batBuoc(id2, 'speaking'), `xoá hết: ${r.ma} ${r.loi}`);
+    });
+    /** MT1 còn trống S → xoá S, máy chốt. `bp` = việc Trao đổi với PH, `gm` = Meeting của GVCN; `mo()` = số việc SOS còn mở của lượt. */
+    const chot = async () => {
+      const ad: any = {}, id = luot(BA, ad), truoc = caDb(), r = await boS(id, [CAU_CHOT]);
+      assert(r.ma === 200 && trangThai(id) === 'done', `chốt: ${r.ma} ${r.loi}`);
+      return { sid: ad.sid as number, id, truoc, dao: r.kq.dao as number, L: caseCua(ad.sid, 'listening'),
+        bp: one('SELECT v.* FROM viec_bao_ph v JOIN sos_coordination_actions a ON a.id = v.phoi_hop_id WHERE a.attempt_id = ?', id), gm: one("SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'gvcn_meeting'", id),
+        mo: () => one("SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'pending'", id).n as number };
+    };
+    type Chot = Awaited<ReturnType<typeof chot>>;
+    const HEAD = P.mbManager.userId as number, SAU = addDays(TODAY, 6) as string;
+    const chu = (loai: string, id: number, khoi: string) => goi(HEAD, `/giao-viec/${loai}/${id}/chu`, { khoi, noiDung: 'Gọi hai lần, PH hẹn tối nay', noiDungCu: null }, [], 'PUT');
+    const viecCon = (chaLoai: string, chaId: number) => goi(HEAD, '/mgmt-tasks', { title: 'Hẹn PH thứ Bảy', chaLoai, chaId, assigneeUserId: ID.tvv, due: SAU });
+    const cha = (x: Chot, duong: string, body: unknown) => goi(HEAD, `/phoi-hop-sos/luot/${x.id}/viec-chinh/${duong}`, body);
+    const GHI: Record<string, (x: Chot) => ReturnType<typeof goi>> = {
+      'Trao đổi với PH · Kết quả': (x) => chu('bao_ph', x.bp.id, 'ket_qua'),
+      'Trao đổi với PH · Mô tả': (x) => chu('bao_ph', x.bp.id, 'mo_ta'),
+      'Trao đổi với PH · Khẩn': (x) => goi(HEAD, `/giao-viec/bao_ph/${x.bp.id}/khan`, { khan: true, khanCu: false }),
+      'Trao đổi với PH · bình luận': (x) => goi(HEAD, `/binh-luan/bao_ph/${x.bp.id}`, { noiDung: 'Đã gọi, PH hẹn tối nay' }),
+      'Trao đổi với PH · tệp': (x) => goi(HEAD, '/attachments/link', { ownerType: 'gv_bao_ph', ownerId: x.bp.id, url: 'https://example.com/anh', displayName: 'Ảnh tin nhắn' }),
+      'Trao đổi với PH · đổi người': (x) => goi(HEAD, `/giao-viec/bao_ph/${x.bp.id}/phu-trach`, { userId: ID.tvv, phuTrachCu: x.bp.phu_trach_id }),
+      'Trao đổi với PH · đổi hạn': (x) => goi(HEAD, `/giao-viec/bao_ph/${x.bp.id}/han`, { han: SAU, hanCu: null }),
+      'Trao đổi với PH · việc con': (x) => viecCon('bao_ph', x.bp.id),
+      'Trao đổi với PH · Hoàn thành': async (x) => { await chu('bao_ph', x.bp.id, 'ket_qua'); return goi(HEAD, `/giao-viec/bao_ph/${x.bp.id}/hoan-thanh`, { xong: true }); },
+      'Meeting GVCN · Kết quả': (x) => chu('phoi_hop', x.gm.id, 'ket_qua'),
+      'Meeting GVCN · Mô tả': (x) => chu('phoi_hop', x.gm.id, 'mo_ta'),
+      'Meeting GVCN · việc con': (x) => viecCon('phoi_hop', x.gm.id),
+      'việc chính SOS · Mô tả': (x) => cha(x, 'mo-ta', { moTa: 'HV cần theo sát', moTaCu: null }),
+      'việc chính SOS · hạn': (x) => cha(x, 'han', { han: SAU, hanCu: null }),
+      'việc chính SOS · đổi người': (x) => cha(x, 'phu-trach', { userId: ID.tvv, phuTrachCu: null }),
+      'việc chính SOS · việc con': (x) => viecCon('sos', x.id),
+    };
+    /** Sổ của việc: người ghi gì thì sau Hoàn tác phải còn nguyên. */
+    const SO_VIEC = /^(viec_|tasks|sos_coordination_actions|meeting_phan|attachments|task_)/;
+    for (const [ten, ghi] of Object.entries(GHI)) await checkAsync(`D35-18 · có người ghi ở ${ten} rồi Admin Hoàn tác → việc SOS giữ, không mất chữ, việc con không mồ côi; Case chưa ai làm vẫn rút, lịch về`, async () => {
+      const x = await chot(), g = await ghi(x), giua = caDb();
+      assert(g.ma === 200 || g.ma === 201, `ghi: ${g.ma} ${g.loi}`);
+      const h = await hoanTac(x.dao), l = lech(giua, caDb()).filter((y) => SO_VIEC.test(y) && !y.startsWith('viec_xong_nguoi#'));
+      assert(h.ma === 200 && !l.length && x.mo() > 0, `hoàn tác ${h.ma} ${h.loi} · việc mở ${x.mo()}\n      ${l.join('\n      ').slice(0, 1500)}`);
+      assert(batBuoc(x.id, 'speaking') === 1 && caseCua(x.sid, 'listening').tam === 1, 'lịch phải về, Case phải rút');
+    });
+    await checkAsync('D35-19 · chỉ thêm người theo dõi (Trao đổi với PH, Meeting, việc chính SOS) → việc SOS vẫn rút', async () => {
+      for (const duong of ['bao_ph', 'phoi_hop', 'sos']) {
+        const x = await chot();
+        const g = duong === 'sos' ? await cha(x, 'theo-doi', { userIds: [ID.tvv] }) : await goi(HEAD, `/giao-viec/${duong}/${duong === 'bao_ph' ? x.bp.id : x.gm.id}/theo-doi`, { userIds: [ID.tvv] });
+        const h = await hoanTac(x.dao);
+        assert(g.ma === 200 && h.ma === 200 && x.mo() === 0 && caseCua(x.sid, 'listening').tam === 1, `${duong}: thêm ${g.ma} ${g.loi} · hoàn tác ${h.ma} · việc mở ${x.mo()}`);
+      }
+    });
+    await checkAsync('D35-20 · hai lần lưu của một HV (xoá S trống làm chốt, rồi xoá L có điểm; hoặc chốt MT1 rồi chốt MT2): Hoàn tác 2 rồi 1, hoặc cả hai một lần → cả DB y như trước', async () => {
+      for (const ca of ['xoá L', 'chốt MT2']) for (const cach of ['2 rồi 1', 'một lần']) {
+        const ad: any = {}, id = luot(BA, ad), id2 = ca === 'chốt MT2' ? luot2(id, ad.sid, BA) : id, truoc = caDb();
+        const x = await boS(id, [CAU_CHOT]), giua = caDb(), y = await boS(id2, [CAU_DIEM, CAU_CHOT], [ca === 'xoá L' ? 'listening' : 'speaking']);
+        assert(x.ma === 200 && y.ma === 200, `${ca}: ${x.ma} ${x.loi} · ${y.ma} ${y.loi}`);
+        if (cach === '2 rồi 1') {
+          const h2 = await hoanTac(y.kq.dao), l2 = lechTruCat(giua);
+          assert(h2.ma === 200 && !l2.length, `${ca}, hoàn tác 2: ${h2.ma} ${h2.loi}\n      ${l2.join('\n      ').slice(0, 1500)}`);
+        }
+        const h = await goi(ID.adminMb, '/ke-hoach-test/hoan-tac', { dao: cach === '2 rồi 1' ? [x.kq.dao] : [x.kq.dao, y.kq.dao] }), l = lechTruCat(truoc);
+        assert(h.ma === 200 && !l.length, `${ca}, ${cach}: ${h.ma} ${h.loi}\n      ${l.join('\n      ').slice(0, 2500)}`);
+      }
+    });
+    await checkAsync('D35-21 · Case: ghi vào Case của lượt, thêm PA tay sau khi chốt → Case đó giữ đủ, Case kia rút; Case người tạo tay không đổi', async () => {
+      const ma = d.issuesForTopic('listening', null)[0].code, tom = 'HV nghe sót số và tên riêng ở Part 1.';
+      const LAM: Record<string, (x: Chot) => ReturnType<typeof goi>> = {
+        'mô tả rồi ghi vào': (x) => {
+          nhanXetCaseThu(conn, svc.saveScore, P.admin, x.L.id, { primaryCode: ma, moTa: tom });
+          return goi(HEAD, '/cases/report', { studentId: x.sid, kyNang: [{ topic: 'listening', summary: tom, primaryCode: ma, gop: 'ghi-vao' }] });
+        },
+        'việc gắn Case': (x) => goi(HEAD, '/mgmt-tasks', { title: 'Soạn đề Listening', caseIds: [x.L.id], assigneeUserId: ID.tvv, due: SAU }),
+        'PA tay': async (x) => {
+          nhanXetCaseThu(conn, svc.saveScore, P.admin, x.L.id, { primaryCode: ma, moTa: tom });
+          return goi(HEAD, `/cases/${x.L.id}/interventions`, { kind: 'extra_homework', description: 'Thêm bài nghe số và tên riêng.', startedDate: TODAY });
+        },
+      };
+      const cua = (id: number) => JSON.stringify(['case_interventions', 'case_issues', 'case_sources', 'sos_case_history'].map((b) => conn.prepare(`SELECT * FROM ${b} WHERE case_id = ? ORDER BY id`).all(id)));
+      for (const [ten, lam] of Object.entries(LAM)) {
+        const x = await chot(), g = await lam(x), c = cua(x.L.id), h = await hoanTac(x.dao);
+        assert(g.ma === 200 || g.ma === 201, `${ten}: ${g.ma} ${g.loi}`);
+        assert(h.ma === 200 && caseCua(x.sid, 'listening').tam === 0 && cua(x.L.id) === c && caseCua(x.sid, 'reading').tam === 1 && x.mo() === 0, `${ten}: hoàn tác ${h.ma} ${h.loi}`);
+      }
+      const ad: any = {}, id = luot({ ...BA, listening: 7 }, ad);
+      const t = await goi(HEAD, '/cases/report', { studentId: ad.sid, kyNang: [{ topic: 'listening', summary: tom, primaryCode: ma, title: 'Case tay' }] }), truoc = caDb();
+      const r = await boS(id, [CAU_CHOT]), h = await hoanTac(r.kq?.dao), l = lech(truoc, caDb());
+      assert(t.ma === 200 && r.ma === 200 && h.ma === 200 && !l.length, `Case tay: ${t.ma} ${t.loi} · ${r.ma} ${r.loi} · ${h.ma} ${h.loi}\n      ${l.join('\n      ').slice(0, 1500)}`);
+    });
+    await checkAsync('D35-22 · việc MT1 vừa bị MT2 đóng có người bình luận → Hoàn tác vẫn mở lại việc MT1, rút việc MT2, bình luận còn', async () => {
+      const ad: any = {}, id1 = luot({ ...BA, speaking: 5 }, ad), id2 = luot2(id1, ad.sid, BA);
+      const mo = (id: number) => one("SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'pending'", id).n as number;
+      const co = mo(id1), gm = one("SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'gvcn_meeting'", id1).id as number;
+      const r = await boS(id2, [CAU_CHOT]), b = await goi(HEAD, `/binh-luan/phoi_hop/${gm}`, { noiDung: 'Đã gặp HV' }), h = await hoanTac(r.kq?.dao);
+      assert(r.ma === 200 && b.ma === 200 && h.ma === 200 && mo(id1) === co && mo(id2) === 0 && !!one("SELECT 1 FROM viec_binh_luan WHERE loai = 'phoi_hop' AND ref_id = ?", gm), `${r.ma} ${b.ma} ${b.loi} ${h.ma} ${h.loi} · MT1 ${mo(id1)}/${co} · MT2 ${mo(id2)}`);
     });
   } finally { await new Promise((r) => may.close(r)); }
 
