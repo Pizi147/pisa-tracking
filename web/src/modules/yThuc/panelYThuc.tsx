@@ -23,16 +23,16 @@ export type PanelYThuc =
   | null;
 
 /**
- * MỘT PANEL MỘT LÚC (PR-YT4) — `RecordViolationPanel` (+ Vi phạm / Nhắc nhở / Sửa) · `XacNhanXuLyPanel` (Xác nhận xử lý + Đề xuất QL duyệt) ·
+ * MỘT PANEL MỘT LÚC (PR-YT4) — `RecordViolationPanel` (+ Vi phạm / Sửa) · `XacNhanXuLyPanel` (Xác nhận xử lý + Đề xuất QL duyệt) ·
  * `KhaiBacPanel` · `XuLyDaXong` (một lần xử lý, N298). Xoá vi phạm: xoá thẳng + Hoàn tác (`xoaViPham`, B1-10).
  */
 export function usePanelYThuc({ onDone, roster, maLop, classId }: {
-  onDone: (x?: { ids: number[]; chiNhac: boolean }) => void;
+  onDone: () => void;
   /** S5: lớp đang mở — Ghi / Sửa vi phạm, Xác nhận xử lý chỉ làm mới phần Ý thức của lớp này. */
   classId?: number | null;
   /** Mã lớp hiện ở đầu các ngăn (`Ghi vi phạm · Tên HV · MB FOU 12`). */
   maLop?: string | null;
-  /** Mở `+ Vi phạm / Nhắc nhở` từ trang lớp: cho chọn học viên ngay trong form (không chọn sẵn). */
+  /** Mở `+ Vi phạm` từ trang lớp: cho chọn học viên ngay trong form (không chọn sẵn). */
   roster?: { id: number; name: string; code?: string | null }[];
 }): { mo: (p: PanelYThuc) => void; panel: PanelYThuc; panels: ReactNode } {
   const [panel, setPanel] = useState<PanelYThuc>(null);

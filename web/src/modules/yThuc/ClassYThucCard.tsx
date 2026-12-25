@@ -40,13 +40,13 @@ const KhaiBacLoPanel = lazyHop(() => import('./KhaiBacLoPanel.tsx').then((x) => 
 const PanelDuyet = lazyHop(() => import('../duyet/HopChoDuyet.tsx').then((x) => x.PanelDuyet));
 const PanelBaoPhTvv = lazyHop(() => import('../congViec/PanelBaoPhTvv.tsx').then((x) => x.PanelBaoPhTvv));
 
-/** Việc thuộc tab con "Tình hình học tập" (còn lại thuộc "Vi phạm / Nhắc nhở"): Hỏi tình hình · Phối hợp SOS + việc con · Meeting · Trao đổi với PH của lượt Báo tình hình. */
+/** Việc thuộc tab con "Tình hình học tập" (còn lại thuộc "Vi phạm"): Hỏi tình hình · Phối hợp SOS + việc con · Meeting · Trao đổi với PH của lượt Báo tình hình. */
 const NHOM_TINH_HINH: ReadonlySet<string> = new Set(['yt_hoi_tinh_hinh', 'phoi_hop_sos', 'phoi_hop', 'phoi_hop_tvv', 'meeting_xep_lich', 'meeting_ket_qua']);
 
 /**
  * TAB `Ý THỨC` CỦA HỒ SƠ LỚP — N246 · mockup `thiet-ke/v42/v42.html` (chủ SP duyệt 16/12; nền YT-a + v31 a1).
  *
- *   Hai tab con theo VIỆC: "Vi phạm / Nhắc nhở" · "Tình hình học tập" — số = số HV đang chờ (PR-D).
+ *   Hai tab con theo VIỆC: "Vi phạm" · "Tình hình học tập" — số = số HV đang chờ (PR-D).
  *   Vi phạm: nhóm "Chờ bạn …" (bước đang ở người xem) → "Chờ bạn quyết" / "Chờ GVCN quyết" (Chỉ ghi nhận · Xử lý trên dòng; bấm dòng = panel việc "Vi phạm · {em}")
  *   → "Vi phạm đang chờ" (PR-D · v44 D6: một HV một dòng — Vi phạm · Hạn · Bước đang làm) → "Các HV khác" (một dòng). Nhóm rỗng không vẽ (U5).
  *   Tình hình: lượt Báo / Hỏi tình hình + dòng SOS theo em; lượt chờ người xem lên đầu. Báo tình hình / Hỏi tình hình ở tab này.
@@ -465,7 +465,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   /* ---------------- Thanh: lọc (chỉ khi người xem có việc ở tab — U5) · Tìm HV · nút theo vai ---------------- */
   const cuaToiTab = phan === 'vi-pham' ? cuaToiVp : cuaToiTh;
   const lopRong = phan === 'vi-pham' ? lopRongVp : lopRongTh;
-  const nutGhi = d.canRecord && <button type="button" className="btn btn-primary h-9 max-sm:order-first max-sm:h-11 max-sm:flex-1" onClick={() => mo({ loai: 'ghi', studentId: 0 })}>{t('+ Vi phạm / Nhắc nhở')}</button>;
+  const nutGhi = d.canRecord && <button type="button" className="btn btn-primary h-9 max-sm:order-first max-sm:h-11 max-sm:flex-1" onClick={() => mo({ loai: 'ghi', studentId: 0 })}>{t('+ Vi phạm')}</button>;
   const datLai = () => { setLocEm('tat-ca'); setTim(''); };
   const rongLoc = (
     <div className="p-4">
@@ -482,7 +482,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
     <section className="[container-type:inline-size]">
       <h2 className="sr-only">{t('Ý thức')}</h2>
       <TabNho value={phan} onChange={setPhan}
-        muc={[{ key: 'vi-pham', nhan: t('Vi phạm / Nhắc nhở'), ...soVp }, { key: 'tinh-hinh', nhan: t('Tình hình học tập'), ...soThMo }]} />
+        muc={[{ key: 'vi-pham', nhan: t('Vi phạm'), ...soVp }, { key: 'tinh-hinh', nhan: t('Tình hình học tập'), ...soThMo }]} />
       <div className="flex flex-wrap items-center gap-2.5 py-3">
         {cuaToiTab.size > 0 && (
           <ChipLoc ariaLabel={t('Lọc học viên')} value={locEm} onChange={setLocEm}
@@ -529,7 +529,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
           </div>
         )
       ) : lopRongVp ? (
-        <p className={CAU_RONG} style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>{t('Lớp chưa có vi phạm hay nhắc nhở nào.')}</p>
+        <p className={CAU_RONG} style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>{t('Lớp chưa có vi phạm nào.')}</p>
       ) : !nhomBan.length && !choHien.length && !nhomDang.length && !khac.length ? rongLoc : (
         <div className="pb-4">
           {nhomBan.length > 0 && <NhomLop tieu={tieuBan} dem={t('{n} HV', { n: nhomBan.length })} dauCot={<DauCotDang />}>{nhomBan.map(veDang)}</NhomLop>}

@@ -7,6 +7,7 @@
  *
  * Chạy: nạp TURSO_DATABASE_URL + TURSO_AUTH_TOKEN (TRIEN_KHAI.md §7.2) rồi `npm run kiem-sau-init`. Không có biến Turso → DB cục bộ. Không bao giờ in token.
  */
+import type { PhuongAn } from '../../../shared/domain/index.ts';
 import { DB_PATH, closeDb, db } from '../db.ts';
 import { moTaDichDb } from '../moiTruong.ts';
 import { DEFAULT_ADMIN_PASSWORD, hashPassword } from '../platform/accounts.ts';
@@ -62,6 +63,12 @@ export function kiemSauInit(conn: any): { dong: string[]; loi: string[] } {
   const fk = conn.prepare('PRAGMA foreign_key_check').all() as unknown[];
   dong.push(`  foreign_key_check: ${fk.length}`);
   if (fk.length) loi.push(`khoá ngoại sai ${fk.length} dòng`);
+
+  /* N478: loại PA `tutor` đổi tên trong mã; bản Phương án Quản trị đã lưu thì đè tên gốc → nhắc, không phải lỗi. */
+  const pa = bang.includes('cau_hinh_phien_ban')
+    ? conn.prepare("SELECT du_lieu FROM cau_hinh_phien_ban WHERE loai = 'phuong_an' ORDER BY id DESC LIMIT 1").get() as { du_lieu: string } | undefined : undefined;
+  if (pa && (JSON.parse(pa.du_lieu) as PhuongAn).muc.some((m) => m.ma === 'tutor' && m.ten.includes('Học Tutor')))
+    dong.push('CẢNH BÁO: Quản trị › Case & SOS › Phương án còn tên "Học Tutor" — đổi thành "Kèm 1-1 với GV".');
   return { dong, loi };
 }
 

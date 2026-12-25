@@ -1790,7 +1790,8 @@ const EN_B_MAY = {
   '"Chưa đủ dữ liệu" thì chưa kết thúc phương án được. Chọn Giữ nguyên, Điều chỉnh hoặc Thay PA.': '"Not enough data" cannot end a plan. Choose Keep, Adjust or Replace PA.',
   'Kết quả chưa tốt thì chưa khép suông được. Chọn Thay PA hoặc Xin hỗ trợ từ Head.': 'A weak result cannot simply be closed. Choose Replace PA or Ask Head for support.',
   'Xếp tự học': 'Self-study',
-  'Học Tutor': 'Tutoring',
+  'Kèm 1-1 với GV': '1-on-1 with teacher',
+  'Học Tutor': 'Tutoring',   // tên cũ (N478): lịch sử Case đã lưu còn chữ này
   'Điều chỉnh cách dạy': 'Adjust teaching',
   'Tăng cường bài tập': 'Extra homework',
   'Khác (mục cũ)': 'Other (old)',
