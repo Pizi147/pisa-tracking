@@ -555,7 +555,7 @@ function taoBoTroFinal(p: Principal, dongs: readonly DongBoTroFinal[]): void {
       /* PR-CT2 (§8): Người dạy = GV cũ của môn (lớp của bài Final); GV-CU-BO-TRO: Người dạy giữ việc Kết quả + Mini Test (`nguoiGiuKetQua`). */
       performerUserId: nguoiDay,
       recordedBy: p.userId, status: 'started', startedDate: y.batDau, preset: true, confirmedBy: p.userId, confirmedAt: nowIso(),
-      cycleStartedOn: y.batDau, actionDue: y.x.b.buoiMon ? y.lich.hanMiniTest : hanKyGhiKetQua(y.batDau), followupDue: y.lich.ngayMiniTest, mocQuyChe: 'mini_test', nhomBoTro: `mt:${y.x.luot.id}`,
+      cycleStartedOn: y.batDau, actionDue: y.x.b.buoiMon ? y.lich.hanMiniTest : hanKyGhiKetQua(y.batDau, null, y.soBuoi, y.lich.ngayMiniTest), followupDue: y.lich.ngayMiniTest, mocQuyChe: 'mini_test', nhomBoTro: `mt:${y.x.luot.id}`,
     });
   }
 

@@ -316,7 +316,7 @@ export function taoCaseKyVong(p: Principal, tatCa: readonly DongCaseKyVong[]): {
     pa.push({
       caseId, kind: 'tutor', description: moTaTutor(buoiCua(y.d)), soBuoi: buoiCua(y.d), performerUserId: gvCu.get(y.d.ngay)?.get(`${y.d.fromClassId}|${y.mon}`)?.userId ?? null,
       recordedBy: p.userId, status: 'started', startedDate: y.d.ngay, confirmedBy: p.userId, confirmedAt: nowIso(),
-      cycleStartedOn: y.d.ngay, actionDue: hanKyGhiKetQua(y.d.ngay),
+      cycleStartedOn: y.d.ngay, actionDue: hanKyGhiKetQua(y.d.ngay, null, buoiCua(y.d)),   // N131 ①: một buổi → kỳ 1 tuần
     });
     moc.push([caseId, 'opened', y.d.ngay, `Kỳ vọng đầu ra chưa đạt (${y.d.nguyenNhan === 'hoc_sinh' ? 'Học viên' : 'Trung tâm'}) — Tutor ${buoiCua(y.d)} buổi`, p.userId, nowIso(), `ky-vong:${caseId}`]);
   }

@@ -137,7 +137,7 @@ export const EN_HD_V3A = {
   'Ghi kết quả PA đang mở': 'PA result open',
   'Kết quả một kỳ PA (hoặc Kết quả cuối) của một HV.': 'One PA period result (or the final result) of a student.',
   'Duyệt đổi PA': 'Approve a PA change',
-  'Ghi <b>Tiến triển (2 tuần)</b>, <b>Nhận xét</b>; chọn <b>Quyết định</b> (giữ, điều chỉnh, thay PA, kết thúc, cần Head).': 'Fill <b>Progress (2 weeks)</b>, <b>Comment</b>; choose a <b>Decision</b> (keep, adjust, replace PA, end, need Head).',
+  'Ghi <b>Tiến triển</b>, <b>Nhận xét</b>; chọn <b>Quyết định</b> (giữ, điều chỉnh, thay PA, kết thúc, cần Head).': 'Fill <b>Progress</b>, <b>Comment</b>; choose a <b>Decision</b> (keep, adjust, replace PA, end, need Head).',
   '<b>Lưu nháp</b>: ghi tạm sau từng buổi, chưa chốt, không đổi hạn.': '<b>Save draft</b>: jot notes after each lesson, not final, due date unchanged.',
   'Nút lưu ở chân là chốt — không Hoàn tác; cần đổi: <b>Sửa kết quả</b> ở thẻ PA.': 'The save button in the footer is final — no Undo; to change: <b>Edit result</b> on the PA card.',
   'Phối hợp SOS đang mở': 'SOS coordination open',

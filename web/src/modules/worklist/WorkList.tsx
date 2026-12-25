@@ -1,5 +1,6 @@
 import type { LoaiKhung } from '../congViec/KhoiGiaoViec.tsx';
 import type { XemCon } from '../yThuc/viecCuaBuoc.ts';
+import type { PaKy } from '../../../../shared/domain/index.ts';
 
 export type WorkItem = {
   key: string; group: string; urgency: 'overdue' | 'today' | 'normal';
@@ -18,7 +19,7 @@ export type WorkItem = {
   ownerId: number | null; owner: string | null; mine: boolean;
   /** PR-15 K1-02: khoá vai của người phụ trách (chỉ `/tong-quan/v5?kemViec=1`). */
   ownerVai?: string[];
-  due: string | null; /** N326: giờ của hạn (trống = hết ngày). */ gio?: string | null; statusLabel: string;
+  due: string | null; /** N469: kỳ của PA 4 tuần (Kết quả PA). */ ky?: PaKy; /** N326: giờ của hạn (trống = hết ngày). */ gio?: string | null; statusLabel: string;
   /** N234 PR-C: dòng đợt theo dõi Báo cáo PH có hạn sửa riêng (tách khỏi hạn chung). */
   hanRieng?: boolean;
   /** VX-WEB: ngày xong (mục "Vừa xong 7 ngày", máy chủ `/my-work/vua-xong`). */

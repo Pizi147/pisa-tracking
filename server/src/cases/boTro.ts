@@ -95,11 +95,12 @@ export function chayPaBoTro(conn: any, nhom: string, nguoiNop: number | null, ho
     ? conn.prepare(`SELECT performer_user_id, performer_name FROM case_interventions WHERE nhom_bo_tro = ? AND kind = 'bo_tro' AND status = 'started' ORDER BY id LIMIT 1`).get(nhom) as any
     : null;
   for (const r of dong) {
+    const moc = r.followup_due ?? mocCuoiKhoa(r.cycle_id ?? null, r.class_id ?? null);
     if (anh) conn.prepare('UPDATE case_interventions SET performer_user_id = ?, performer_name = ? WHERE id = ?').run(anh.performer_user_id ?? null, anh.performer_name ?? null, r.id);
     conn.prepare(
       `UPDATE case_interventions SET status = 'started', started_date = ?, cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?,
               confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?`,
-    ).run(homNay, homNay, hanKyGhiKetQua(homNay), r.followup_due ?? mocCuoiKhoa(r.cycle_id ?? null, r.class_id ?? null), nguoiNop, nowIso(), nowIso(), r.id);
+    ).run(homNay, homNay, hanKyGhiKetQua(homNay, null, null, moc), moc, nguoiNop, nowIso(), nowIso(), r.id);
     dongBoTrangThaiCase(r.case_id);
     addJourney({
       studentId: r.student_id, cycleId: r.cycle_id ?? null, eventType: 'intervention', eventDate: homNay,

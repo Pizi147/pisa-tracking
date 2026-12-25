@@ -560,7 +560,7 @@ function ViecTiepCase({ c, ct, homNay, kn, onMo }: { c: CaseCua; ct: string | nu
         className={choQl ? 'cursor-pointer border-0 bg-transparent p-0 text-left text-[13px] font-medium text-dim hover:text-slate-100 max-sm:min-h-[44px]' : 'btn h-8 whitespace-nowrap px-2.5 text-[13px] max-sm:h-11'}>
         {choQl ? t('Chờ Head duyệt') : tach.nut}<span className="sr-only"> – {tenMon(ct, c.topic ?? kn)}</span>
       </button>
-      {!choQl && c.viecTiep?.han && c.viecTiep.loaiHan && <ChipHan loai={c.viecTiep.loaiHan} han={c.viecTiep.han} vien />}
+      {!choQl && c.viecTiep?.han && c.viecTiep.loaiHan && <ChipHan loai={c.viecTiep.loaiHan} han={c.viecTiep.han} ky={c.viecTiep.ky} vien />}
     </span>
   );
 }

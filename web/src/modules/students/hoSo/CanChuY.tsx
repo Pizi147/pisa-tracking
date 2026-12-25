@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { LOAI_HAN_CUA_VIEC, bacDu, tuanLich } from '@shared/domain/index.ts';
+import { LOAI_HAN_CUA_VIEC, bacDu, tuanLich, type PaKy } from '@shared/domain/index.ts';
 import { dich, dichChu, t } from '@shared/i18n/index.ts';
 import { IconGap } from '../../../ui/BieuTuong.tsx';
 import { ChipHan } from '../../../ui/Nhan.tsx';
@@ -8,7 +8,7 @@ import { soCuaKhoa } from '../../congViec/lamTaiCho.ts';
 import { NHOM_PANEL, chuViec, nutViec, type Viec } from '../DauHoSo.tsx';
 import { NutKhongThi } from '../NutKhongThi.tsx';
 
-type CaseMo = { id: number; status: string; openedOn: string | null; nguoiLam?: { ten: string | null } | null; viecTiep?: { chu: string; han: string | null } | null };
+type CaseMo = { id: number; status: string; openedOn: string | null; nguoiLam?: { ten: string | null } | null; viecTiep?: { chu: string; han: string | null; ky?: PaKy } | null };
 type HangCase = { label: string; cases: CaseMo[] };
 
 /** Loại việc → biểu tượng của bộ Công việc (chủ SP 23/12: cùng một loại việc, cùng một biểu tượng ở mọi trang). */
@@ -54,7 +54,7 @@ export function CanChuY({ viec, rows, buocTiep, homNay, dangMo, onLam, onMoCase,
     ...nguoiKhac.map(dongViec),
     ...cases.map(({ c, label }): Dong => ({ khoa: `case:${c.id}`, hinh: 'case-hoc-thuat', ten: `Case ${dich(label)}`,
       phu: [c.nguoiLam?.ten, c.openedOn && homNay && !c.viecTiep?.han ? t('mở từ {tuan}', { tuan: tuanLich(c.openedOn, homNay) }) : null],
-      han: c.viecTiep?.han && <ChipHan loai="cap-nhat-pa" han={c.viecTiep.han} />, nut: t('Mở Case'), bam: () => onMoCase(c.id) })),
+      han: c.viecTiep?.han && <ChipHan loai="cap-nhat-pa" han={c.viecTiep.han} ky={c.viecTiep.ky} />, nut: t('Mở Case'), bam: () => onMoCase(c.id) })),
     ...(buocTiep && !buocTiep.chon && !buocTiep.coTheChon && buocTiep.nguoiChon
       ? [{ khoa: 'cho-buoc-tiep', hinh: 'sau-thi', ten: t('Bước tiếp'), phu: [t('Chờ {ten} chọn', { ten: buocTiep.nguoiChon })], han: null, nut: null }] : []),
   ];

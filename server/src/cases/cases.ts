@@ -44,7 +44,7 @@ import { duLieuDoiPa, ghiDoiPa, kiemTruocDoiPa, rutDoiPa, type VaoDoiPa } from '
 import { CASE_THAT, HAN_KQ_NGOAI_TAM, LA_CASE_SOS, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, TOI_DA_PA_CHAY, choDoiPa, conNoCuoi, laPaDeChon, NOT_UNCONFIRMED_PRESET, soPaDangChay, awaitingCauseCaseIds, dongBoTrangThaiCase, kiemCoMoTa, sosCaseState, sosCaseStateMany, xuLyCaseMany, type SosCaseState } from './sosState.ts';
 import { khanViecCase } from '../worklist/khanDong.ts';
 import { laTheoDoiCase } from '../worklist/viecKhoa.ts';
-import { moGhiKqTu, toiKyGhi, CHU_TOI_THIEU_CASE, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, mtTenCase, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
+import { kemKy, kyDai, type PaKy, moGhiKqTu, paKyCua, toiKyGhi, CHU_TOI_THIEU_CASE, DANH_MUC_DOI, PLAN_DECISIONS, duocHoanTacPa, canBuoiTutor, coNguoiPa, coSoBuoiKy, coTongBuoi, decisionToStep, duongDotTest, mtTenCase, kiemBuoiTutor, kiemSoBuoiKy, soBuoiTu, tuanLich, knTutorCuaKyNang, nhapGonLuoi, SO_BUOI_TOI_DA, TIEU_CHI_TUTOR, type BuoiTutor, type PlanDecision } from '../../../shared/domain/index.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { chenPa } from './taoPa.ts';
 import { ganMoTaTuO } from './nguyenNhanO.ts';
@@ -1385,7 +1385,7 @@ export function respondToPlan(p: Principal, interventionId: number, input: {
      */
     const approvedOn = demoToday();
     /* OV-12a: cùng lịch kỳ từ ngày bắt đầu PA (ngày bắt đầu = ngày duyệt nếu chưa có) — hạn đầu = hạn kỳ đầu tiên ≥ ngày duyệt. */
-    const startDue = input.decision === 'approved' ? hanKyGhiKetQua(iv.started_date ?? approvedOn, addDays(approvedOn, -1), iv.so_buoi) : null;
+    const startDue = input.decision === 'approved' ? hanKyGhiKetQua(iv.started_date ?? approvedOn, addDays(approvedOn, -1), iv.so_buoi, paKyCua(iv).moc) : null;
     conn
       .prepare(
         `UPDATE case_interventions
@@ -2574,7 +2574,7 @@ export const docChoQuyenCase = (p: Principal, caseCua: () => number | null | und
 export function kiemXemCase(p: Principal, caseId: number) {
   /* PR-PA (§8): người giữ việc Kết quả của một PA trong Case xem được Case (vd. chủ Case khi lớp mới chưa phân công môn). */
   /* N207 ②: kèm cột hạn kỳ (`hanKqPaHieuLuc`) — thiếu thì kỳ quá hạn không về người LÚC HẠN (N83) như Công việc: GV cũ có việc ở "Của tôi" mà Case báo không ghi được. */
-  const docIv = () => db().prepare(`SELECT id, nhom_bo_tro, status, closed_reason, performer_user_id, kind, preset, action_due, started_date, cycle_started_on, so_buoi
+  const docIv = () => db().prepare(`SELECT id, nhom_bo_tro, status, closed_reason, performer_user_id, kind, preset, action_due, started_date, cycle_started_on, so_buoi, followup_due
     FROM case_interventions WHERE case_id = ?`).all(caseId) as any[];
   docTruoc([() => loadCase(caseId), docIv, () => giuCuaCase(loadCase(caseId), docIv()), () => docIv().length && caseDangGiu(), () => xemDuocCase(p, loadCase(caseId)),
     () => { const c = loadCase(caseId); if (c.owner_user_id !== p.userId && c.current_class_id == null && c.eff_student_id != null) ctxLopNhan(c.eff_student_id); }]);
@@ -2826,8 +2826,9 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
       coTheHoanTacKetThuc: iv.closed_reason === 'ket_thuc_som' && (quyenKetThuc || (c.status !== 'done' && vai))   // N273 c18: Mở lại cùng quyền Kết thúc sớm
         && daoDuoc(timGhiDao(conn, 'ket_thuc_pa', 'case_interventions', iv.id)),
       supersededBy: iv.superseded_by ?? null,
-      /* HẠN của chu kỳ đang chạy — hai tuần với Case học thuật, một tuần với Ý thức/Khác. */
+      /* HẠN của chu kỳ đang chạy; `ky` (N469) = thông tin để web ra chữ kỳ, ngày mở, "ghi bù n kỳ" bằng đúng hàm của máy chủ. */
       actionDue: iv.action_due ?? null,
+      ky: paKyCua(iv),
       /** NHAP-KQ-PA: nháp Ghi kết quả của kỳ đang chạy (người xem đã có quyền xem Case). */
       nhapKetQua: docNhapKetQua(iv.nhap_ket_qua),
       /* CV-LOI (CV-14): PA bổ trợ miễn phí còn chờ Mini Test — hạn của việc là hạn Mini Test (cùng `mini_test.han` của dòng Công việc). Rà #2531: đúng HV của Case.
@@ -2915,12 +2916,18 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
     buoiCua.set(b.followup_id, [...(buoiCua.get(b.followup_id) ?? []), buoiTuDong(b)]);
   }
   const theKq = docTheKq(dongFu);
+  /* N469: kỳ của từng lần ghi (PA 4 tuần) — đầu kỳ là lần ghi liền trước của cùng PA. */
+  const kyLanGhi = new Map<number, { ky?: PaKy }>();
+  for (const iv of interventions) {
+    dongFu.filter((f) => f.intervention_id === iv.id && f.cycle_due).sort((a, b) => a.observed_on.localeCompare(b.observed_on) || a.id - b.id)
+      .forEach((f, i, ds) => kyLanGhi.set(f.id, kemKy({ ...iv.ky, dauKy: ds[i - 1]?.observed_on ?? null })));
+  }
   const followups = dongFu.map((f) => ({
       id: f.id, interventionId: f.intervention_id, observedOn: f.observed_on,
       observerName: f.observer_name ?? null, outcome: f.outcome, note: f.note,
       evidenceAttemptId: f.evidence_attempt_id,
       nextStep: f.next_step ?? null, cycleNo: f.cycle_no ?? null,
-      cycleDue: f.cycle_due ?? null, late: !!f.late,
+      cycleDue: f.cycle_due ?? null, ...kyLanGhi.get(f.id), late: !!f.late,
       /* Điểm cô tự chấm kèm lần cập nhật này — KHÔNG phải điểm chính thức. */
       metrics: parseMetrics(f.metrics),
       /* PR-S2 (S4): vấn đề còn tồn, và lý do (Điều chỉnh/Thay) hoặc ghi chú của quyết định. */
@@ -3066,7 +3073,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
       const pas = interventions.filter((i) => i.status !== 'cancelled').map((i) => ({
         /* PR-LT2a: PA Bổ trợ nói "Bổ trợ" (mô tả dài `Bổ trợ 2 buổi/tuần · …` nằm ở hàng PA) — việc tiếp đọc `Ghi kết quả PA Bổ trợ`. */
         id: i.id, ten: tenPaViecTiep(i.kind, i.description),
-        batBuoc: i.batBuoc, choXacNhan: i.awaitingConfirmation, xong: i.status === 'completed', actionDue: i.actionDue,
+        batBuoc: i.batBuoc, choXacNhan: i.awaitingConfirmation, xong: i.status === 'completed', actionDue: i.actionDue, ky: i.ky,
         followupDue: i.followupDue, choDuyet: i.approvalState === 'pending', mienPhi: i.kind === 'bo_tro_mien_phi', duocThay: i.status === 'started' && i.closedReason === 'superseded',
       }));
       const hanLapPa = hanThemPa(c)   /* OV-11c (HV-14): cùng hàm với Công việc, kể cả Case hệ thống mở */;
@@ -4145,6 +4152,7 @@ function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<numbe
       completedOn: iv.completed_date ?? null,
       /* HAI HẠN KHÁC NHAU của cùng một phương án, và chúng không được gộp một dòng. */
       actionDue: open ? iv.action_due ?? null : null,
+      ky: paKyCua(iv),
       actionOverdue: !!(open && !pending && iv.action_due && iv.action_due < today),
       followupDue: open ? iv.followup_due ?? null : null,
       followupOverdue: !!(open && iv.followup_due && iv.followup_due < today && !(iv.preset === 1 && !iv.confirmed_at)),
@@ -4205,7 +4213,7 @@ function caseCardOf(p: Principal, caseId: number, c: any, soBangChung: Map<numbe
   const viecTiep = viecTiepCuaCase(v4, plans.map((pl) => ({
     lopCu: laPaLopCu(ivs.find((iv) => iv.id === pl.id)),
     id: pl.id, ten: tenPaViecTiep(pl.kind, pl.name), batBuoc: pl.batBuoc, choXacNhan: pl.choXacNhan, xong: pl.status === 'completed',
-    actionDue: pl.actionDue, followupDue: pl.followupDue, choDuyet: pl.pendingApproval, mienPhi: pl.kind === 'bo_tro_mien_phi', duocThay: pl.status === 'started' && pl.closedReason === 'superseded',
+    actionDue: pl.actionDue, ky: pl.ky, followupDue: pl.followupDue, choDuyet: pl.pendingApproval, mienPhi: pl.kind === 'bo_tro_mien_phi', duocThay: pl.status === 'started' && pl.closedReason === 'superseded',
   })), today, hanThemPa(c))   // OV-11c (HV-14);
   /* Lượt đánh giá mà Case này đã đi qua — "MT2 · 17/08" ở chân thẻ (lớp thường: "Giữa khoá"/"Cuối khoá" thay MT{n}). */
   const dot = docNhoTheoId(NAP_CASE.dot[0], [caseId], NAP_CASE.dot[1]).get(caseId) ?? [];
@@ -4369,7 +4377,7 @@ export function normalizeMetrics(input: unknown): TeacherMetric[] | null {
  */
 function hanKeSauGhi(iv: any, ngayGhi: string): string {
   if (iv.kind === 'bo_tro_mien_phi' && iv.action_due) return iv.action_due;
-  return hanKe(iv.started_date ?? iv.cycle_started_on ?? ngayGhi, iv.action_due ?? null, ngayGhi, iv.so_buoi);   // N131 ①: PA 1 buổi → kỳ 1 tuần
+  return hanKe(iv.started_date ?? iv.cycle_started_on ?? ngayGhi, iv.action_due ?? null, ngayGhi, iv.so_buoi, paKyCua(iv).moc);   // N131 ①: PA 1 buổi → kỳ 1 tuần; N469: kỳ cuối gộp theo mốc
 }
 
 /** N151: chặn ghi trước kỳ — LUÔN `true` ở máy chủ thật. Chỉ `server/src/tests/run.ts` tắt sau seed (phép kiểm cũ ghi ngay sau khi tạo PA); phép kiểm N151 bật lại
@@ -4526,13 +4534,13 @@ function updateResultGoc(p: Principal, interventionId: number, input: {
   const ketThucSom = iv.status === 'started' && (input.ketThucVang === true
     || (iv.kind === 'bo_tro_mien_phi' && iv.preset !== 1 && input.decision === 'end' && can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id })));
   if (ketThucSom && !String(input.decisionNote ?? '').trim()) throw badRequest('Kết thúc PA sớm thì ghi Lý do.');
-  /* N151 (chủ SP 07/12): lần ghi MỚI chỉ khi tới kỳ (PA nhiều buổi: 2 tuần từ tuần bắt đầu · PA 1 buổi: 1 tuần — hạn kỳ `action_due`, N131), cùng ngưỡng việc
+  /* N151 (chủ SP 07/12): lần ghi MỚI chỉ khi tới kỳ (PA nhiều buổi: 2 tuần, từ N469 là 4 tuần, tính từ tuần bắt đầu · PA 1 buổi: 1 tuần — hạn kỳ `action_due`, N131), cùng ngưỡng việc
      Kết quả PA ở Công việc (`toiKyGhi`). Sửa lần ghi cũ, GV cũ ghi lần cuối (N71), kết thúc sớm (HV vắng không bù / Head) không theo kỳ. */
   /* PR-49 ① (bấm thử N266): hai người cùng mở một kỳ — người lưu sau gặp kỳ đã sang kỳ sau (chưa tới hạn) → câu "đã được lưu, tải lại", không "Chưa tới kỳ".
      Cùng phép so `kiemKyVaNhap` (trong giao dịch), chạy trước chặn kỳ; 0 câu thêm (đã đọc `iv`). */
   if (!opts.khongTraCase && input.ky !== undefined) { kiemKy(input.ky); if (khep(iv) || (iv.cycle_no ?? 1) !== input.ky) throw conflict(CAU_DA_CHOT, { daChot: true }); }
-  if (kyGhi.chan && !opts.boQuaKy && !gvCuCuoi && !ketThucSom && !conNoCuoi(iv) && iv.action_due && !toiKyGhi(iv.action_due, demoToday())) {   // không hạn (Case tạm, STP-2) → ghi được
-    const mo = moGhiKqTu(iv.action_due);
+  if (kyGhi.chan && !opts.boQuaKy && !gvCuCuoi && !ketThucSom && !conNoCuoi(iv) && iv.action_due && !toiKyGhi(iv.action_due, demoToday(), paKyCua(iv))) {   // không hạn (Case tạm, STP-2) → ghi được
+    const mo = moGhiKqTu(iv.action_due, paKyCua(iv));
     throw loi(409, 'Chưa tới kỳ ghi kết quả — mở từ {ngay}.', { ngay: `${mo.slice(8, 10)}/${mo.slice(5, 7)}` });
   }
   const lanCuoi = gvCuCuoi || ketThucSom || laLanGhiCuoi({ duocThay: conNoCuoi(iv), preset: batBuoc, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi',
@@ -4683,8 +4691,8 @@ function updateResultGoc(p: Principal, interventionId: number, input: {
        * MỞ CHU KỲ MỚI trên CHÍNH phương án này. Không tạo một phương án thứ hai giống hệt:
        * đó vẫn là cùng một việc, chỉ là làm tiếp thêm một vòng nữa.
        *
-       * HẠN GHI KẾT QUẢ (OV-12a): hạn CỐ ĐỊNH theo lịch kỳ hai tuần của PA (`hanKe`) — ghi sớm / muộn đều khép kỳ đang đòi, ghi bù
-       * khép mọi kỳ đã qua, ghi thêm khi kỳ đang đòi chưa bắt đầu thì giữ hạn. Ghi đúng Thứ Ba hạn → hạn kỳ sau, không phải hôm nay.
+       * HẠN GHI KẾT QUẢ (OV-12a, N469): hạn CỐ ĐỊNH theo lịch kỳ của PA (`hanKe`) — ghi sớm / muộn đều khép kỳ đang đòi, ghi bù
+       * khép mọi kỳ đã qua, ghi thêm khi kỳ đang đòi chưa bắt đầu thì giữ hạn. Ghi đúng ngày hạn → hạn kỳ sau, không phải hôm nay.
        *
        * MỐC giữ nguyên (PR-SOS Q28-4: không còn "dự kiến kết thúc" mặc định — PA thường luôn NULL, PA quy chế giữ mốc quy chế).
        *
@@ -5584,7 +5592,7 @@ export function ghiDuocPaMany(p: Principal, rows: readonly {
   const caseCua = new Map(rows.map((r) => [r.case_id, r]));
   const dangChay: (DongGiuKetQua & { caseId: number })[] = [];
   theoLo([...caseCua.keys()], (lo, ph) => {
-    for (const iv of db().prepare(`SELECT id, case_id, nhom_bo_tro, performer_user_id, kind, action_due, started_date, cycle_started_on, so_buoi FROM case_interventions WHERE case_id IN (${ph}) AND status IN ('planned', 'started')`)
+    for (const iv of db().prepare(`SELECT id, case_id, nhom_bo_tro, performer_user_id, kind, action_due, started_date, cycle_started_on, so_buoi, followup_due, preset, closed_reason FROM case_interventions WHERE case_id IN (${ph}) AND status IN ('planned', 'started')`)
       .all(...lo) as any[]) {
       const c = caseCua.get(iv.case_id)!;
       dangChay.push({ id: iv.id, caseId: iv.case_id, topic: c.topic, nhomBoTro: iv.nhom_bo_tro ?? null, classId: c.class_id, ownerUserId: c.owner_user_id, nguoiDay: nguoiDayPa(iv), pa: iv, studentId: c.eff_student_id });
@@ -5667,11 +5675,12 @@ export function suaPa(p: Principal, interventionId: number, input: {
   return tx(() => {
     /* Chu kỳ đầu đang chạy (chưa có Kết quả) tính lại từ Ngày bắt đầu mới — như lúc Thêm PA. */
     const doiChuKy = sau.startedDate !== truoc.startedDate && iv.status === 'started' && !!iv.cycle_started_on && !!sau.startedDate && !kqDau(iv.id);
-    /* Rà #2561 (N131 ①): đổi Số buổi 1 ↔ nhiều trên PA đang chạy → lưới kỳ đổi (1 tuần ↔ 2 tuần): hạn kỳ tính lại = kỳ đầu sau lần ghi gần nhất. */
+    /* Rà #2561 (N131 ①): đổi Số buổi 1 ↔ nhiều trên PA đang chạy → lưới kỳ đổi (1 tuần ↔ 2 / 4 tuần): hạn kỳ tính lại = kỳ đầu sau lần ghi gần nhất. */
     const doiLuoi = !doiChuKy && iv.status === 'started' && !!iv.action_due && (Number(sau.soBuoi) === 1) !== (Number(truoc.soBuoi) === 1);
     const ghiCuoi = doiLuoi ? (conn.prepare('SELECT MAX(observed_on) d FROM case_followups WHERE intervention_id = ? AND next_step IS NOT NULL').get(iv.id) as any)?.d ?? null : null;
-    const hanMoi = doiChuKy ? hanKyGhiKetQua(sau.startedDate!, null, sau.soBuoi)
-      : doiLuoi ? hanKyGhiKetQua(iv.started_date ?? iv.cycle_started_on, ghiCuoi, sau.soBuoi) : iv.action_due ?? null;
+    const { batDau, moc } = paKyCua(iv);
+    const hanMoi = doiChuKy ? hanKyGhiKetQua(sau.startedDate!, null, sau.soBuoi, moc)
+      : doiLuoi ? hanKyGhiKetQua(batDau, ghiCuoi && kyDai(batDau) ? addDays(ghiCuoi, 2) : ghiCuoi, sau.soBuoi, moc) : iv.action_due ?? null;   // PA 4 tuần: ghi sớm tới 2 ngày vẫn là đã ghi kỳ đó
     conn.prepare(`UPDATE case_interventions SET description = ?, so_buoi = ?, performer_user_id = ?, performer_name = ?, started_date = ?,
         cycle_started_on = ?, action_due = ${HAN_KQ_NGOAI_TAM()}, updated_at = ? WHERE id = ?`)
       .run(sau.description, sau.soBuoi, sau.performerUserId, sau.performerName, sau.startedDate,

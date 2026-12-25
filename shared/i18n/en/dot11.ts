@@ -51,7 +51,7 @@ export const EN_DOT11 = {
   'Đã chọn một trong ba.': 'One of the three chosen.',
   'Head từ chối Giữ → PA quy chế chạy thêm; quá hạn → theo GV.': 'Head declines Keep → the rule-based PA runs alongside; past the deadline → the teacher’s choice stands.',
   'Chọn <b>Loại PA</b>, ghi <b>Nội dung</b>, <b>Bắt đầu</b>.': 'Pick the <b>PA type</b>, fill <b>Content</b>, <b>Start</b>.',
-  'Chọn HV; chọn <b>Tiến triển (2 tuần)</b>, gõ <b>Nhận xét</b>; <b>Số buổi</b>, <b>Người dạy</b> không bắt buộc.': 'Pick a student; choose <b>Progress (2 weeks)</b>, type a <b>Comment</b>; <b>Sessions</b>, <b>Teacher</b> are optional.',
+  'Chọn HV; chọn <b>Tiến triển</b>, gõ <b>Nhận xét</b>; <b>Số buổi</b>, <b>Người dạy</b> không bắt buộc.': 'Pick a student; choose <b>Progress</b>, type a <b>Comment</b>; <b>Sessions</b>, <b>Teacher</b> are optional.',
   'Lượt chốt, HV còn PA đang chạy → việc <b>Chọn PA</b>: Chạy thêm · Thay · Giữ. Giữ PA khác loại quy chế: Head duyệt trong {han:giu_pa_gv}, quá hạn tự duyệt.': 'On finalising, a student with a running PA → <b>Choose PA</b> task: Run alongside · Replace · Keep. Keeping a PA of another type: the Head decides within {han:giu_pa_gv}, auto-approved when overdue.',
   'Lượt chưa chốt: SOS, Case chỉ tạm — sửa mô tả, PA được; chưa hạn, chưa việc. Chốt: HV còn PA đang chạy → “Chọn PA”.': 'Unfinalised attempt: SOS and Case are provisional; description and PA can be edited, with no deadline or task yet. On finalising: a student with a running PA → “Choose PA”.',
   'MT mới còn SOS, GV chọn Giữ PA khác loại quy chế.': 'Still SOS at the new MT, and the teacher keeps a PA of another type.',

@@ -25,7 +25,7 @@ import { CHU_TOI_THIEU_CASE,
   type CaseDismissReason,
 } from '@shared/domain/index.ts';
 import { laCauMauPaCu } from '@shared/domain/index.ts';
-import { hanDuyetNgay, quyCheChonPa, quyCheKhongTheoDoi, quyCheXacNhanCase, quyCheXacNhanPa } from '@shared/domain/index.ts';
+import { hanDuyetNgay, quyCheChonPa, quyCheKhongTheoDoi, quyCheXacNhanCase, quyCheXacNhanPa, soNgayKyKqPa } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { ChuDich, type NguonDich } from '../../ui/ChuDich.tsx';
 import { fmtBand } from '../../lib/format.ts';
@@ -350,7 +350,7 @@ export function XacNhanPaPanel({ pa, data, onXong, tiep, onGhiKetQua, chonDau = 
   return (
     <KhungPanel tieuDe={cp ? t('Chọn PA · {kn}', { kn: data.categoryLabel ?? '' }) : t('Xác nhận PA · {kn}', { kn: data.categoryLabel ?? '' })} {...chung} quayLai={xemCase ? undefined : chung.quayLai} onDong={chung.onClose}
       /* GD-4b: Q16 / Q17 Chọn PA · Q14 Xác nhận PA (ngày Bắt đầu đang chọn) · Không cần theo dõi: câu Q15 nằm trong form đó. */
-      quyChe={cheDo !== 'xac-nhan' ? null : cp ? quyCheChonPa(o?.chon ?? null, cp.canHead) : quyCheXacNhanPa(batDau && batDau !== homNay ? ngan(batDau) : null)}
+      quyChe={cheDo !== 'xac-nhan' ? null : cp ? quyCheChonPa(o?.chon ?? null, cp.canHead) : quyCheXacNhanPa(batDau && batDau !== homNay ? ngan(batDau) : null, soNgayKyKqPa(batDau || homNay, v.soBuoi) / 7)}
       dau={dauCase(data, chung.lop, [`MT${data.tenSos?.mt ?? data.attemptNo ?? ''}`, data.categoryLabel ?? ''].filter(Boolean).join(' · '), true)}
       /* U01 #6 / #23 (audit 03/11, khung A1 · C1): chân dính MỘT hàng — trạng thái lưu / "Tiếp: …" trái · Xác nhận PA (phụ) · Xác nhận · việc tiếp › (chính). */
       chan={cheDo === 'ktd' ? undefined : { huy: null, daSua, conThieu: giuPa && cheDo === 'xac-nhan' ? undefined : lf.conThieu(loi), chinh: nut,

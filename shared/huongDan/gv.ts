@@ -150,7 +150,7 @@ export const HD_GV: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Case & phương án › Kết quả PA', duong: CV },
       loiTat: ['ho-so-hv', 'p-case', 'p-ket-qua-pa'], cung: 'mở cùng Case.',
       khiCo: 'PA tới kỳ ghi (từ Chủ nhật trước hạn); nhiều HV gộp một khung.',
-      buoc: ['Chọn HV; chọn <b>Tiến triển (2 tuần)</b>, gõ <b>Nhận xét</b>; <b>Số buổi</b>, <b>Người dạy</b> không bắt buộc.', 'Bấm <b>Lưu</b>; chưa xong: <b>Lưu nháp</b>.', 'Xong một HV: <b>HV tiếp ›</b>.'],
+      buoc: ['Chọn HV; chọn <b>Tiến triển</b>, gõ <b>Nhận xét</b>; <b>Số buổi</b>, <b>Người dạy</b> không bắt buộc.', 'Bấm <b>Lưu</b>; chưa xong: <b>Lưu nháp</b>.', 'Xong một HV: <b>HV tiếp ›</b>.'],
       xong: 'Kỳ này đã bấm Lưu (nháp chưa tính).',
       han: 'Mỗi kỳ {han:ghi_kq_pa}; quá hạn vẫn ghi được.',
       sai: 'Lưu là chốt; dòng đã lưu bấm <b>Sửa</b>.',
@@ -368,7 +368,8 @@ export const HD_GV: HuongDan = {
     {
       id: 'xem-viec', ten: 'Xem việc của bạn', nhom: 'khac',
       loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'nav-cong-viec', chu: 'Bấm <b>Công việc</b> — mọi việc của bạn ở đây.' } },
-      buoc: ['Mở <b>Công việc</b>: năm nhóm việc, thêm <b>Đang theo dõi</b>; quá hạn ở đầu mục, chữ đỏ.', 'Bấm dòng: panel việc mở bên phải, làm xong không rời trang.'],
+      buoc: ['Mở <b>Công việc</b>: năm nhóm việc, thêm <b>Đang theo dõi</b>; quá hạn ở đầu mục, chữ đỏ.', 'Bấm dòng: panel việc mở bên phải, làm xong không rời trang.',
+        'Tab <b>Đang theo dõi</b>: SOS của HV lớp bạn đang dạy và việc bạn được thêm vào <b>Theo dõi</b>; chỉ xem.'],
       tuKhac: ['việc', 'todo', 'tasks'],
     },
     XEM_CHUONG,
@@ -402,7 +403,7 @@ export const HD_GV: HuongDan = {
   tuan: [
     { nhip: 'Hằng ngày', viec: ['xem-viec', 'xem-chuong', 'xem-lich-test'] },
     { nhip: 'Sau tuần Test', viec: ['nhap-diem', 'cham-s', 'case-xac-nhan', 'mo-ta-case', 'xac-nhan-pa', 'chon-pa', 'xac-nhan-case-s', 'phoi-hop-sos'] },
-    { nhip: '2 tuần một lần', viec: ['ket-qua-pa'] },
+    { nhip: 'Theo kỳ PA', viec: ['ket-qua-pa'] },
     { nhip: 'Hằng tháng', viec: ['bao-cao-ph', 'xuat-excel'] },
     { nhip: 'Khi có', viec: ['giao-viec', 'them-pa', 'vi-pham', 'xu-ly-vi-pham', 'khai-bac', 'tinh-hinh', 'tao-case', 'ban-giao', 'ban-giao-gv', 'de-xuat-chuyen-lop', 'sua-thong-tin', 'nhap-mt-cu', 'case-hoan-thanh', 'cuoi-khoa', 'ghi-mini-test', 'thi-that', 'viec-duoc-giao'] },
   ],
@@ -647,7 +648,7 @@ export const HD_GV: HuongDan = {
       khongLam: [{ ten: 'Duyệt đổi PA', cua: 'việc của Head' }],
       muc: [
         { id: 'pk-ghi', viec: 'ket-qua-pa', ten: 'Ghi kết quả PA',
-          buoc: ['Ghi <b>Tiến triển (2 tuần)</b>, <b>Nhận xét</b>; chọn <b>Quyết định</b> (giữ, điều chỉnh, thay PA, kết thúc, cần Head).', '<b>Lưu nháp</b>: ghi tạm sau từng buổi, chưa chốt, không đổi hạn.', 'Nút lưu ở chân là chốt — không Hoàn tác; cần đổi: <b>Sửa kết quả</b> ở thẻ PA.'] },
+          buoc: ['Ghi <b>Tiến triển</b>, <b>Nhận xét</b>; chọn <b>Quyết định</b> (giữ, điều chỉnh, thay PA, kết thúc, cần Head).', '<b>Lưu nháp</b>: ghi tạm sau từng buổi, chưa chốt, không đổi hạn.', 'Nút lưu ở chân là chốt — không Hoàn tác; cần đổi: <b>Sửa kết quả</b> ở thẻ PA.'] },
         /* GD-20c: lưới Ghi kết quả PA (cùng lớp + cùng kỳ). */
         { id: 'pk-luoi', viec: 'ket-qua-pa', ten: 'Ghi nhiều HV một lưới',
           buoc: ['Mỗi dòng một PA: chọn <b>Tiến triển</b>, gõ <b>Nhận xét</b> (≥ 8 ký tự) — dòng đủ hiện <b>Sẵn lưu</b>.', 'Bấm <b>Lưu n dòng</b> (đủ hết: <b>Lưu · việc tiếp ›</b>): các dòng lưu <b>Giữ nguyên</b>; dòng lỗi báo tại dòng, chữ giữ, <b>Thử lại</b>.', 'Đổi quyết định, Kết quả cuối, PA theo buổi: <b>Mở đầy đủ</b>, xong bấm <b>‹ Lưới</b>.'] },
@@ -749,7 +750,7 @@ export const HD_GV: HuongDan = {
   luat: [
     { id: 'han-cham', ten: 'Hạn chấm Mock Test', buoc: ['Bài của tuần Test: chấm xong trước hết {han:cham_test}.', 'MT0: hết {han:cham_test}.', 'Final của lớp có HV lên FT: hết {han:cham_final_len_ft}.', 'Chấm Speaking chung không tính quá hạn.'] },
     { id: 'han-xac-nhan', ten: 'Hạn Xác nhận PA', buoc: ['{han:xac_nhan_case} từ ngày chốt lượt, tính cả ngày đầu.', 'SOS 3 / Gấp: {han:xac_nhan_case.ngayGap}.', 'Progress Test lớp thường: Xác nhận Case trong {han:xac_nhan_case}.'] },
-    { id: 'han-ket-qua', ten: 'Hạn Ghi kết quả PA', buoc: ['Kỳ {han:ghi_kq_pa} (PA 1 buổi: sau 1 tuần); hạn <b>{han:ghi_kq_pa.thu}</b> sau kỳ. Lưu nháp không đổi hạn.', 'Kỹ năng đạt ở MT sau → <b>Kết quả cuối</b>, rồi Hoàn thành Case.', 'Chưa có ngày thi → mốc là MT cuối lộ trình.'],
+    { id: 'han-ket-qua', ten: 'Hạn Ghi kết quả PA', buoc: ['Kỳ {han:ghi_kq_pa} (PA 1 buổi: sau 1 tuần; PA cũ giữ kỳ cũ); hạn <b>{han:ghi_kq_pa.thu}</b> sau kỳ. Lưu nháp không đổi hạn.', 'Kỹ năng đạt ở MT sau → <b>Kết quả cuối</b>, rồi Hoàn thành Case.', 'Chưa có ngày thi → mốc là MT cuối lộ trình.'],
       chi: { hd: ['cv-dong', 'cd-dong'], duong: '/cong-viec', chu: 'Mỗi việc có chip hạn ở cuối dòng.' } },
     { id: 'han-vi-pham', ten: 'Hạn Xử lý vi phạm', buoc: ['HV có từ 3 vi phạm trong tuần này + tuần trước → GVCN xử lý trong {han:xu_ly_vi_pham}, tính cả ngày ghi.', 'Bậc cần Head thì Head duyệt; lưu xử lý → TVV báo phụ huynh trong {han:bao_ph_vi_pham}.'] },
     { id: 'han-ql', ten: 'Head trả lời đề xuất', buoc: ['Head trả lời Đề xuất PA / Xin hỗ trợ trong <b>hạn duyệt</b> (mặc định {han:ql_duyet_pa}, Quản trị đổi được), tính cả ngày gửi.'] },

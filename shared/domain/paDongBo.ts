@@ -10,6 +10,7 @@ import { CHU_TOI_THIEU_CASE, INTERVENTION_KIND_LABEL, mucPaCua } from './cases.t
 import { kyGhiKetQua, ngayTheoGioVN } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { addDaysIso } from './sos.ts';
+import { kyDai, type PaKy } from './week.ts';
 import { ENTRY_SKILL_SHORT } from './skills.ts';
 import { t } from '../i18n/index.ts';
 
@@ -112,10 +113,18 @@ export function gomTheoCase<T extends { key: string; studentId?: number | null; 
   for (const x of ds) { const k = khoaCaseLo(x); const g = m.get(k); if (g) g.push(x); else m.set(k, [x]); }
   return [...m.values()].sort((a, b) => hangKyNang(a[0]) - hangKyNang(b[0]));
 }
-/** OV-13b: PA tới kỳ ghi kết quả — cùng ngưỡng việc "Ghi kết quả" hiện ở Công việc (`action_due ≤ hôm nay + 2`, mywork 2b). */
-export const toiKyGhi = (actionDue: string | null | undefined, homNay: string): boolean => !!actionDue && actionDue <= addDaysIso(homNay, 2);
-/** N151 (chủ SP 07/12): ngày MỞ ghi kết quả của kỳ đang đòi (hạn − 2, cùng ngưỡng `toiKyGhi`) — "mở từ {ngày}" tại nút + lý do 409 của máy chủ. */
-export const moGhiKqTu = (actionDue: string): string => addDaysIso(actionDue, -2);
+/**
+ * N151 (chủ SP 07/12): ngày MỞ ghi kết quả của kỳ đang đòi — "mở từ {ngày}" tại nút + lý do 409 của máy chủ. = hạn − 2; PA 4 tuần có mốc (N469): sớm hơn
+ * giữa hạn − 2 và mốc + 1, MT kế đã chốt / PA được thay thì mở ngay từ ngày mốc.
+ */
+export function moGhiKqTu(actionDue: string, pa?: PaKy | null): string {
+  const mo = addDaysIso(actionDue, -2);
+  if (!pa?.moc || !kyDai(pa.batDau, pa.soBuoi)) return mo;
+  const theoMoc = addDaysIso(pa.moc, pa.chot ? 0 : 1);
+  return theoMoc < mo ? theoMoc : mo;
+}
+/** OV-13b: PA tới kỳ ghi kết quả — cùng ngưỡng việc "Ghi kết quả" hiện ở Công việc (mywork 2b): từ ngày mở. */
+export const toiKyGhi = (actionDue: string | null | undefined, homNay: string, pa?: PaKy | null): boolean => !!actionDue && moGhiKqTu(actionDue, pa) <= homNay;
 
 /** Lỗi khối đếm: Số buổi kỳ này (`coSoBuoiKy`, 0–60) · Người dạy tuần này (Tự học không có; PR-CT2: không bắt buộc, chỉ kiểm tên ngoài). */
 export function loiKetQuaTuan(pa: PaKetQua, tuan: string, nguoi: NguoiChon | null): LoiTruong[] {
@@ -329,7 +338,7 @@ export type PaNhatKy = {
   revisions?: readonly { id: number; on: string; source: string; by: string | null; reason: string; before: MatNhatKy; after: MatNhatKy }[];
 };
 export type KetQuaNhatKy = {
-  id: number; interventionId: number; observedOn: string; observerName?: string | null; cycleDue?: string | null;
+  id: number; interventionId: number; observedOn: string; observerName?: string | null; cycleDue?: string | null; /** N469: kỳ của lần ghi, PA 4 tuần. */ ky?: PaKy;
   soBuoi?: number | null; buoiDuKien?: number | null; nguoiDay?: string | null;
 };
 /** Một dòng: `ngay` ISO, `ai` (đậm cùng ngày), `chu` phần sau. */
@@ -358,7 +367,7 @@ export function nhatKyPa(pa: PaNhatKy, ketQua: readonly KetQuaNhatKy[], homNay: 
     if (f.interventionId !== pa.id) continue;
     dong.push({
       khoa: `kq-${f.id}`, ngay: f.observedOn, ai: f.observerName ?? '—',
-      chu: [t('Kết quả {x}', { x: f.cycleDue ? kyGhiKetQua(f.cycleDue, homNay) : tuan(f.observedOn) }), f.soBuoi == null ? null : f.buoiDuKien != null ? t('dạy {a} / {b} buổi', { a: f.soBuoi, b: f.buoiDuKien }) : t('dạy {soBuoi} buổi', { soBuoi: f.soBuoi }),
+      chu: [t('Kết quả {x}', { x: f.cycleDue ? kyGhiKetQua(f.cycleDue, homNay, f.ky) : tuan(f.observedOn) }), f.soBuoi == null ? null : f.buoiDuKien != null ? t('dạy {a} / {b} buổi', { a: f.soBuoi, b: f.buoiDuKien }) : t('dạy {soBuoi} buổi', { soBuoi: f.soBuoi }),
         f.nguoiDay && f.nguoiDay !== f.observerName ? t('người dạy {nguoiDay}', { nguoiDay: f.nguoiDay }) : null].filter(Boolean).join(' · '),
       hang: 1, id: f.id,
     });

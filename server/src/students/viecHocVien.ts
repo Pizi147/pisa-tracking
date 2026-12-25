@@ -1,6 +1,6 @@
 import { chuKhung } from '../worklist/khungViec.ts';
 import { db } from '../db.ts';
-import { CHU_DA_XONG, CHU_THEM_PA, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiKetQua, nhanLoaiXuLy, tenMon, type DaiHocVien, nhanBaiThuong } from '../../../shared/domain/index.ts';
+import { CHU_DA_XONG, CHU_THEM_PA, HAN_GAN_NGAY, PERMISSIONS, hanBanGiao, kyGhiKetQua, nhanLoaiXuLy, toiKyGhi, tenMon, type DaiHocVien, nhanBaiThuong } from '../../../shared/domain/index.ts';
 import { activeAt, bangLop, boVaiCx, can, coVaiCx, isCoreTeacherOf, lopCnHet30, type Principal } from '../permissions.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
@@ -11,7 +11,7 @@ import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
 import { chuViecTvv, laLeadTvv, tvvCuaEm } from '../worklist/viecTvv.ts';
 /** VAI-0: loại việc của phía TVV (Lead TVV giữ khi em chưa có TVV). */
 const LOAI_TVV: ReadonlySet<string> = new Set(['bao-ph-yt', 'phoi-hop-tvv', 'bo-sung', 'buoc-tiep', 'thi-that']);   // 'bao-ph' = Phối hợp được giao — không phải việc TVV
-import { hanGhiKetQuaToi, viecNhapDiemCuaEm } from '../worklist/mywork.ts';
+import { viecNhapDiemCuaEm } from '../worklist/mywork.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { docListAttempts } from '../fasttrack/attempts.ts';
 import { mtLichSuChuaNhap } from '../cham/canCham.ts';
@@ -152,9 +152,8 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
 
   /* N46: Case của lộ trình đã có KQ thi thật (`sauThi`, cùng `CASE_SAU_THI_SQL` với Công việc) không sinh việc. */
   const cases = board.rows.flatMap((r) => r.cases.filter((c: any) => c.status !== 'done' && !c.sauThi).map((c: any) => ({ r, c })));
-  /* P1 G2-03 (rà 11/11): "Ghi kết quả PA" chỉ thành việc từ hạn − 2 — cùng khung Công việc (`hanGhiKetQuaToi`); sớm hơn: N151 chưa ghi được, nút mờ "mở từ {ngày}". */
-  const khungKq = hanGhiKetQuaToi(today);
-  const chayDuoc = (pl: any) => (pl.status === 'planned' || pl.status === 'started') && !!pl.actionDue && pl.actionDue <= khungKq && !pl.pendingApproval && !(pl.preset && !pl.confirmedAt);
+  /* P1 G2-03 (rà 11/11): "Ghi kết quả PA" chỉ thành việc từ hạn − 2 — cùng khung Công việc (`toiKyGhi`); sớm hơn: N151 chưa ghi được, nút mờ "mở từ {ngày}". */
+  const chayDuoc = (pl: any) => (pl.status === 'planned' || pl.status === 'started') && toiKyGhi(pl.actionDue, today, pl.ky) && !pl.pendingApproval && !(pl.preset && !pl.confirmedAt);
   /* Đề xuất #1 (rà 11/11): lần ghi cuối của PA GIỮ Mini Test còn chờ → việc là "Ghi Mini Test", không "Ghi kết quả" (cùng `boKetQuaChoMiniTest` của Công việc). */
   const choMini = n.miniTest && n.miniTest.tyLe === null && !n.miniTest.khongLam ? n.miniTest.paId : null;
 
@@ -193,7 +192,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
         ds.push({ key: `action:${pl.id}`, loai: 'ghi-ket-qua',
           /* U02 dòng 3, 8: tên việc nói kỹ năng ("Ghi kết quả PA · Writing Task 2"), kỳ + PA thành thẻ phụ; nút cùng tên việc (không nút trần "Kết quả"). */
           ...(cuoi ? kem('Ghi kết quả cuối · {kn}', { kn }) : kem('Ghi kết quả PA · {kn}', { kn })),
-          the: [...(cuoi ? [] : [kem('Kỳ {ky}', { ky: kyGhiKetQua(pl.actionDue, today) })]), { chu: `PA ${pl.name}` }],
+          the: [...(cuoi ? [] : [kem('Kỳ {ky}', { ky: kyGhiKetQua(pl.actionDue, today, pl.ky) })]), { chu: `PA ${pl.name}` }],
           kyNang: r.category, caseId: c.id, paId: pl.id, han: pl.actionDue, tone: 'info', nguoiId: pl.nguoiId ?? null,
           nut: cuoi ? 'Ghi kết quả cuối' : 'Ghi kết quả PA', mo: { loai: 'case', caseId: c.id, paId: pl.id, viec: 'ghi-ket-qua' } });
       }

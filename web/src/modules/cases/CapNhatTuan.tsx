@@ -24,13 +24,13 @@ import { CHU_TOI_THIEU_CASE, CASE_OUTCOMES, CASE_OUTCOME_LABEL, nhanNguoiDay,
   canBuoiTutor, TIEU_CHI_TUTOR, coNguoiDay, coSoBuoiKy, coTongBuoi, demSauKetQua, kiemSoBuoiKy, kiemSoBuoiTuan, soBuoiTu, type BuoiTutor, giaTriCuaPa, loiFormPa, loiKetQuaTuan, nguoiCuaPa, paMoi, paPayload, tachKhac, thanHoanTacSua, thanKetQuaTuan, thanSuaPa,
   type GiaTriPa,
 } from '@shared/domain/index.ts';
-import { fmtDateGioVn, hanDuyetNgay, hoanThanhCaseBatSan, moGhiKqTu, nguongMiniTest, quyCheGhiKetQua, toiKyGhi } from '@shared/domain/index.ts';
+import { fmtDateGioVn, hanDuyetNgay, hoanThanhCaseBatSan, kyDai, moGhiKqTu, nguongMiniTest, quyCheGhiKetQua, soNgayKyKqPa, toiKyGhi, type PaKy } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { chuPtMiniTest, tyLeMiniTest } from './miniTestCau.ts';
 
 /**
  * GHI KẾT QUẢ CỦA MỘT PA — khuôn panel v3 (OV-12e, mockup `mockup-ov12-panel-v3-2026-10-14.html` §5): đầu "Kết quả PA · W1–W2 SEP" (EN-e: tên việc ở Công việc) + chip hạn / em (link) ·
- * lớp · PA; MỘT khối Cần làm: Tiến triển (2 tuần) * (5 mức) · Nhận xét * (Tutor: n dòng Tutor · Nhận xét buổi, không ô chung) · Số buổi kỳ này +
+ * lớp · PA; MỘT khối Cần làm: Tiến triển (kỳ của PA) * (5 mức) · Nhận xét * (Tutor: n dòng Tutor · Nhận xét buổi, không ô chung) · Số buổi kỳ này +
  * Người dạy (+ vạch "Đã dạy 3/10 → sau khi lưu 5/10") · Quyết định 3 nút Giữ nguyên (mặc định) · Điều chỉnh · Kết thúc PA — "Thay PA", "Xin hỗ trợ QL"
  * mở BÊN TRONG Điều chỉnh (`nhomQuyetDinh`, chủ SP 14/10 tối) · Ngày ghi · một nút chính; Bối cảnh ≤ 3 dòng; chân trạng thái lưu. Bỏ ô
  * "Vấn đề còn tồn / Ghi chú" — chữ cũ không xoá: sửa lần ghi cũ gửi lại nguyên giá trị, lịch sử vẫn đọc. Luật giữ nguyên (máy chủ kiểm lại); nút chính
@@ -39,7 +39,7 @@ import { chuPtMiniTest, tyLeMiniTest } from './miniTestCau.ts';
 
 export type PaCanCapNhat = {
   id: number; kind: string; description: string | null; performer: string | null;
-  actionDue: string | null; cycleNo?: number | null;
+  actionDue: string | null; /** N469: kỳ của PA (máy chủ `paKyCua`). */ ky?: PaKy; cycleNo?: number | null;
   /** CV-LOI (CV-14): PA bổ trợ miễn phí còn chờ Mini Test — hạn của việc là hạn Mini Test (cùng dòng Công việc). */
   miniTestHan?: string | null;
   /** Bộ còn PA khác đang chạy: kết thúc sớm PA này không hỏi Mini Test (bài sang PA còn lại). */
@@ -301,9 +301,12 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   const dem = coDem ? demSauKetQua(daDay, pa.soBuoi!, tuan) : null;
   const thanDc = thanSuaPa(dc, gocDc, { moi: '', cu: null });
 
+  /* N469: PA kỳ dài nói đúng kỳ của nó; PA 1–2 tuần giữ chữ như trước. */
+  const soTuan = pa.ky && kyDai(pa.ky.batDau, pa.ky.soBuoi) ? soNgayKyKqPa(pa.ky.batDau, pa.ky.soBuoi) / 7 : 2;
+
   /* Ô lỗi (YC-12.5.2): lý do dưới ô, chân chỉ đếm "n ô cần sửa ↑". Luật giữ như bản cũ. */
   const LUAT: LuatTruong[] = [
-    { khoa: 'ket-qua', nhan: t('Tiến triển (2 tuần)'), chon: true },
+    { khoa: 'ket-qua', nhan: t('Tiến triển ({n} tuần)', { n: soTuan }), chon: true },
     /* Chủ SP 14/10 tối: PA Tutor có buổi — nhận xét nằm ở từng buổi, không ô Nhận xét chung (máy chủ nhận nhận xét buổi ghép làm ghi chú). */
     /* N35: nhận xét kết quả ≤ 200 khi chữ ĐÃ ĐỔI (sửa lần ghi cũ dài vẫn sửa được ô khác); PA Tutor ghép theo buổi — không áp. */
     /* PTA 03/12: Kết thúc vì vắng — Nhận xét không bắt buộc (Lý do kết thúc đã nói; trống thì máy chủ lưu bằng lý do đó). */
@@ -442,12 +445,12 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   };
 
   /* K3-17 → OV-12a: kỳ đang ghi ("Kết quả PA · W3–W4 SEP"); trễ nhiều kỳ thì khoảng + "(ghi bù n kỳ)". Tên việc ở đầu panel: "Kết quả PA · W3–W4 SEP". */
-  const tuanGhi = nhanTuanGhiKetQua(pa.actionDue ?? null, homNay).tieuDe;
+  const tuanGhi = nhanTuanGhiKetQua(pa.actionDue ?? null, homNay, pa.ky).tieuDe;
   /* TU2-4 → N151 (chủ SP 07/12): PA chưa tới kỳ ghi kết quả (mở từ khối "PA đang chạy" / Nháp kỳ này) — chỉ Lưu nháp; Lưu kết quả mờ + "mở từ {ngày}"
      (máy chủ 409). HV vắng không bù / Head kết thúc sớm không theo kỳ. */
-  const sapToiHan = !sua && !!pa.actionDue && !toiKyGhi(pa.actionDue, homNay);
+  const sapToiHan = !sua && !!pa.actionDue && !toiKyGhi(pa.actionDue, homNay, pa.ky);
   /* Miễn như máy chủ: GV cũ ghi lần cuối (N71) · HV vắng không bù · Head kết thúc Bổ trợ miễn phí (`updateResult` ketThucSom). */
-  const chanKy = sapToiHan && !pa.gvCuCuoi && !ketThucVang && !(vuotLuat && pa.kind === 'bo_tro_mien_phi' && !pa.batBuoc && decision === 'end') ? ngan(moGhiKqTu(pa.actionDue!)) : null;
+  const chanKy = sapToiHan && !pa.gvCuCuoi && !ketThucVang && !(vuotLuat && pa.kind === 'bo_tro_mien_phi' && !pa.batBuoc && decision === 'end') ? ngan(moGhiKqTu(pa.actionDue!, pa.ky)) : null;
   const tenLoai = dich(INTERVENTION_KIND_LABEL[pa.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? pa.kind);
   /* PR-PA (§7): PA có Số buổi → "Học Tutor · 10 buổi"; còn lại giữ nội dung PA. */
   const tenPa = coDem ? t('{tenLoai} · {soBuoi} buổi', { tenLoai, soBuoi: pa.soBuoi }) : dichDu(pa.description) || tenLoai;
@@ -637,7 +640,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   /* N126 ㉔: câu quy chế / hậu quả vào ⓘ — c2d-xm: cạnh nhãn nó giải thích, không đứng trơ đầu hàng nút (375: một mình một dòng). Sửa: không có câu.
      'mt' ô Mini Test (mockup v33 c2d) · 'qd' nhãn Quyết định · 'ngay' cuối dòng "Ghi ngày · Đổi" (lần cuối không Quyết định) · 'hang' đầu hàng nút (lần cuối Bổ trợ miễn phí không ô Mini Test — hiếm). */
   const viTriI: 'mt' | 'qd' | 'ngay' | 'hang' | null = sua ? null : coMiniTest && !khongLamMt && !pa.gvCuCuoi ? 'mt' : !lanCuoi ? 'qd' : !coMiniTest ? 'ngay' : 'hang';
-  const nutQc = !sua && <DongQuyChe kieu="i" nhanQuyChe={!pa.gvCuCuoi} qc={quyCheGhiKetQua({ han: pa.actionDue ? ngan(pa.actionDue) : null, decision, deXuat,
+  const nutQc = !sua && <DongQuyChe kieu="i" nhanQuyChe={!pa.gvCuCuoi} qc={quyCheGhiKetQua({ han: pa.actionDue ? ngan(pa.actionDue) : null, soTuan, decision, deXuat,
     lanCuoi, batBuoc: !!pa.batBuoc, ketThucSom, sapToi: chanKy ?? undefined, miniTest: coMiniTest || giuMiniTest, htCase: hoanThanhCase && ketThucPa ? htCase : undefined,
     gvCu: !pa.gvCuCuoi ? undefined : pa.gvCuDongCase && outcome !== 'insufficient' ? 'case' : 'pa' })} />;
   const khoiQd = !lanCuoi && (
@@ -671,7 +674,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
   return (
     <KhungPanel hd="ket-qua-pa" tieuDe={tieuDe} hocVien={hocVien} lop={lop} quayLai={quayLai} onDong={onClose} nhapGiu={!!banNhap}
       /* Sửa: hạn của lần đã ghi không còn là việc phải làm — không chip hạn. */
-      dau={dauViec({ han: sua ? null : pa.miniTestHan ? <ChipHan loai="mini-test" han={pa.miniTestHan} /> : pa.actionDue ? <ChipHan loai="cap-nhat-pa" han={pa.actionDue} /> : null, em: em ?? null, lop, ngCanh: ngCanh ?? tenPa })}
+      dau={dauViec({ han: sua ? null : pa.miniTestHan ? <ChipHan loai="mini-test" han={pa.miniTestHan} /> : pa.actionDue ? <ChipHan loai="cap-nhat-pa" han={pa.actionDue} ky={pa.ky} /> : null, em: em ?? null, lop, ngCanh: ngCanh ?? tenPa })}
       chan={{
         /* U01 — một bộ chữ: ● Chưa lưu → ⟳ Đang lưu nháp… → ✓ Đã lưu nháp · chưa chốt → (Lưu) ✓ Đã lưu kết quả · Sửa (dải sau lưu). */
         v3: true, chinh: <>{baoChot}{nutNhap}{nut}</>, daSua, conThieu: lf.conThieu(loi),
@@ -719,7 +722,7 @@ export function GhiKetQuaPanel({ pa, sua, hocVien, lop, em, studentId, ngCanh, b
           )}
           {/* Rà #2542 (bỏ chú thích): "Kỳ này chạm mốc quy chế — lưu là PA kết thúc" → ⓘ quy chế ở hàng nút (`quyCheGhiKetQua` lần cuối) + tiêu đề "Kết quả cuối". */}
           <div>
-            <span id={`tt-${pa.id}`} className="mb-1.5 block text-[13px] font-semibold text-slate-300">{t('Tiến triển (2 tuần)')}<span aria-hidden className="text-bad"> *</span></span>
+            <span id={`tt-${pa.id}`} className="mb-1.5 block text-[13px] font-semibold text-slate-300">{t('Tiến triển ({n} tuần)', { n: soTuan })}<span aria-hidden className="text-bad"> *</span></span>
             {/* 5 mức một hàng chip (xuống dòng khi hẹp); "Chưa đủ dữ liệu" là mức thứ năm. */}
             {/* CV-3 (mockup v30 d5): MỘT hộp chọn 5 mức, mức chọn = viền nhấn + nền nhạt (không chỉ màu — `aria-pressed`, chữ đậm). */}
             <div {...o('ket-qua')} tabIndex={-1} className="hop-chon outline-none" role="group" aria-labelledby={`tt-${pa.id}`}>

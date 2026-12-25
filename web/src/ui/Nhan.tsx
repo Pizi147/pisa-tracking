@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { addDaysIso, deadlineView, fmtBand, lyDoHuyTuMa, mucHan, ngayNgan, nhanHan, nhanQuaHan, TONE_TRANG_THAI, type BadgeTab, type DeadlineKind } from '@shared/domain/index.ts';
+import { addDaysIso, deadlineView, fmtBand, lyDoHuyTuMa, mucHan, ngayNgan, nhanHan, nhanQuaHan, TONE_TRANG_THAI, type BadgeTab, type DeadlineKind, type PaKy } from '@shared/domain/index.ts';
 import { useNgayNghiepVu } from './ngayNghiepVu.ts';
 import { IconKhong } from './BieuTuong.tsx';
 import { t } from '@shared/i18n/index.ts';
@@ -225,7 +225,8 @@ export function ChipSoQuaHan({ n }: { n: number }) {
 /** PR-62 (K8): panel của việc ĐÃ XONG — hạn trong panel vẽ thường (không đỏ / ⚠); `PanelViec` bọc khi `it.xong`, kèm hạn của chính việc đó
  *  (ô Hạn đầu panel Case đọc hạn này, không đọc hạn "việc tiếp" của Case). */
 export const HanViecXong = createContext<{ han: string | null } | null>(null);
-export function ChipHan({ loai, han, gio, chuThuong = false }: { loai: DeadlineKind; han: string | null; /** N326: giờ của hạn. */ gio?: string | null;
+export function ChipHan({ loai, han, gio, ky, chuThuong = false }: { loai: DeadlineKind; han: string | null; /** N326: giờ của hạn. */ gio?: string | null;
+  /** N469: kỳ của PA 4 tuần (chữ kỳ ở tooltip). */ ky?: PaKy | null;
   /** Giữ cho chỗ gọi cũ — mọi nơi nay chỉ ngày tô màu. */
   chuThuong?: boolean;
   /** Giữ cho chỗ gọi cũ (viên xám cột hạn) — NHẸ HƠN: hạn không còn là viên, cùng dáng chữ. */
@@ -233,7 +234,7 @@ export function ChipHan({ loai, han, gio, chuThuong = false }: { loai: DeadlineK
   const { homNay, gioNay } = useNgayNghiepVu();
   const xong = !!useContext(HanViecXong);
   if (!han) return null;
-  const v = deadlineView({ kind: loai, due: han, today: homNay });
+  const v = deadlineView({ kind: loai, due: han, today: homNay, ky });
   const muc = xong || loai === 'du-kien-ket-thuc' ? 'xa' : mucHan(han, homNay, gio, gioNay);
   return (
     <span title={xong ? undefined : v.text} className={`inline-flex min-h-[22px] shrink-0 items-center whitespace-nowrap text-[13px] tabular-nums ${LOP_MUC_HAN[muc]}`}>

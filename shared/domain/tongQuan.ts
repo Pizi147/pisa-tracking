@@ -8,7 +8,7 @@
 import { kyGhiKetQua, type DeadlineKind } from './display.ts';
 import { mucHan, soHanGio } from './hienThiNgay.ts';
 import { dich, t } from '../i18n/index.ts';
-import { mondayOfDate } from './week.ts';
+import { mondayOfDate, type PaKy } from './week.ts';
 import { KHOA_CHAM_SPEAKING, gopViecTheoLop, khoaDemCu, laChaSos, laCuaDong, laViecChamCheo, laViecLichMt, longViecConSos, soSanhDongViec, soSanhHanLop, type ViecGopDuoc } from './gopViec.ts';
 
 // ------------------------------------------------------------------ chương trình
@@ -467,10 +467,10 @@ export function sapCanXuLy(dem: Partial<Record<MaCanXuLy, number>>, coQuyenDuyet
 }
 
 /**
- * Q25 → OV-12a: "kỳ W3–W4 SEP" — KỲ (hai tuần) của hạn ghi kết quả cũ nhất (hạn = hết Thứ Ba sau kỳ). Một chỗ cho dòng Cần xử lý và ô số.
+ * Q25 → OV-12a: "kỳ W3–W4 SEP" — KỲ của hạn ghi kết quả cũ nhất. Một chỗ cho dòng Cần xử lý và ô số.
  */
-export function tuanCuaHanGhiKetQua(han: string, homNay: string): string {
-  return t('kỳ {kyGhiKetQua}', { kyGhiKetQua: kyGhiKetQua(han, homNay) });
+export function tuanCuaHanGhiKetQua(han: string, homNay: string, pa?: PaKy | null): string {
+  return t('kỳ {kyGhiKetQua}', { kyGhiKetQua: kyGhiKetQua(han, homNay, pa) });
 }
 
 /** Cột Người giữ việc (Q4): "Bạn", hoặc "n giáo viên" + tên sắp theo tên, quá 3 thì "+k". */

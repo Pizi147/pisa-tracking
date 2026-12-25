@@ -248,7 +248,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
           <ThanCase data={data} setData={setData} reload={reload} onChanged={onChanged} onDoiChu={onDoiChu} dich={dich} bao={bao} kyNangTiep={kyNangTiep}
             /* Em Tạm dừng: hạn quá thành nhãn Tạm dừng (S6F-b) — không báo quá hạn khi em không học. */
             dauKhoi={trongCot ? (anPhuTrach ? { han: null, an: true } : null) : { han: viecXong ? (viecXong.han ? <ChipHan loai={(v?.loaiHan ?? 'viec-van-hanh') as DeadlineKind} han={viecXong.han} /> : null) : !canDong || !v?.han || !v.loaiHan ? null
-              : data.tamDungTu && data.trangThaiV4?.t === 'qua-han' ? <NhanTamDung tu={data.tamDungTu} /> : <ChipHan loai={v.loaiHan as DeadlineKind} han={v.han} />,
+              : data.tamDungTu && data.trangThaiV4?.t === 'qua-han' ? <NhanTamDung tu={data.tamDungTu} /> : <ChipHan loai={v.loaiHan as DeadlineKind} han={v.han} ky={v.ky} />,
               /* E2 (mockup v33 e2): HV đang SOS → dòng "SOS n · MTn W… · Phối hợp · Xong a/b ›" ngay dưới khối đầu. Case mở TỪ việc chính (‹ về SOS) → bấm = về việc chính; nơi khác → Công việc mở việc chính (Back về Case). */
               sau: data.sosCha && !trongCot && (() => {
             const s = data.sosCha;

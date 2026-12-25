@@ -108,7 +108,7 @@ export const EN_HD_V2 = {
   // ---------------------------------------------------------------- GV · Tuần của tôi · vai khác
   'Mỗi sáng': 'Every morning',
   'Sau tuần Test': 'After Test week',
-  '2 tuần một lần': 'Every 2 weeks',
+  'Theo kỳ PA': 'Each plan period',
   'Khi có': 'When it comes up',
   'Xếp, dời lịch MT': 'Schedule, move MTs',
   'việc của Head': 'Head’s task',

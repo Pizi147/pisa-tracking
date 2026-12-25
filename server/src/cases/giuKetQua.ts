@@ -2,7 +2,7 @@ import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { activeAt, phanCongDaNap } from '../permissions.ts';
 import { nhomBoSauFinal } from './boTro.ts';
-import { hanKqPaHieuLuc } from '../../../shared/domain/index.ts';
+import { hanKqPaHieuLuc, type DongPaKy } from '../../../shared/domain/index.ts';
 import { nguoiLucHan } from './lucHan.ts';
 import { caseDangGiu } from './hanChuyenLop.ts';
 import { CHU_CON_LAM } from './owner.ts';
@@ -24,7 +24,7 @@ export type DongGiuKetQua = {
   /**
    * N83 (chủ SP 02/12): kỳ ĐÃ QUÁ HẠN thuộc người giữ LÚC HẠN — cần hạn kỳ (`hanKqPaHieuLuc` của các cột PA) + em. Không truyền thì như cũ (người giữ hôm nay).
    */
-  pa?: { action_due?: string | null; started_date?: string | null; cycle_started_on?: string | null; kind?: string | null; so_buoi?: number | null };
+  pa?: DongPaKy;
   studentId?: number | null;
 };
 

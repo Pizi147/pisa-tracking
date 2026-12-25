@@ -62,7 +62,7 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
                 ? <svg className="cp-dau xong" viewBox="0 0 14 14" aria-hidden><path d="M2.5 7.5l3 3 6-6.5" /></svg>
                 : <i className={`cp-dau tt-${tt.dau}`} aria-hidden />}{tt.chu()}</span>
               {/* N179 ②: hạn việc tiếp (thường là Ghi kết quả PA) ngay trên dòng — không phải bung mới thấy. */}
-              <span className="cp-han">{tt.dau !== 'xong' && c.viecTiep?.han && c.viecTiep.loaiHan ? <ChipHan loai={c.viecTiep.loaiHan as DeadlineKind} han={c.viecTiep.han} /> : null}</span>
+              <span className="cp-han">{tt.dau !== 'xong' && c.viecTiep?.han && c.viecTiep.loaiHan ? <ChipHan loai={c.viecTiep.loaiHan as DeadlineKind} han={c.viecTiep.han} ky={c.viecTiep.ky} /> : null}</span>
               <svg className="chev" viewBox="0 0 12 12" aria-hidden><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
             </div>
             {bung && (
@@ -78,7 +78,7 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
                   <span className="lb">{t('Phương án')}</span><span>{c.cacPa.length ? dsPa(true) : '—'}</span>
                   {/* XM #2660 (e1b, N95): việc kế của Case · người · hạn — cùng luật việc tiếp với HV & Lớp, đến cùng lần gọi panel. */}
                   {c.viecTiep && <><span className="lb">{t('Việc tiếp')}</span><span><ChuViecTiep v={c.viecTiep} />{c.viecTiep.nguoi && ` · ${c.viecTiep.nguoi}`}
-                    {c.viecTiep.han && c.viecTiep.loaiHan && <> · <ChipHan loai={c.viecTiep.loaiHan as DeadlineKind} han={c.viecTiep.han} /></>}</span></>}
+                    {c.viecTiep.han && c.viecTiep.loaiHan && <> · <ChipHan loai={c.viecTiep.loaiHan as DeadlineKind} han={c.viecTiep.han} ky={c.viecTiep.ky} /></>}</span></>}
                 </div>
                 {moCase && <button type="button" className="btn btn-sm min-h-[44px] justify-self-start sm:min-h-[32px]" onClick={() => moCase(c.id)}>{t('Mở Case {kn} ›', { kn })}</button>}
               </div>

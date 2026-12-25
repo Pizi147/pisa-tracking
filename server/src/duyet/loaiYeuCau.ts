@@ -10,7 +10,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
 import {
-  BAC_0_NHAN, PERMISSIONS, ROUTE_KHAC, tenRoute, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
+  BAC_0_NHAN, PERMISSIONS, ROUTE_KHAC, tenRoute, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, soNgayKyKqPa, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
   type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat,
 } from '../../../shared/domain/index.ts';
@@ -233,6 +233,9 @@ const nhanPaDong = (kind: string | null | undefined) => (kind === 'tutor' ? 'Tut
 const phuPa = (kind: string | null | undefined, x: { attempt_kind: string | null; attempt_no: number | null } | undefined) =>
   [nhanPaDong(kind), x ? nhanDotNgan(x.attempt_kind, x.attempt_no) : null].filter(Boolean).join(' · ') || null;
 
+/** N469: kỳ Kết quả của PA bắt đầu hôm nay; 2 tuần giữ chữ cũ. */
+const chuSoTuan = (n: number) => (n === 2 ? 'hai' : n);
+
 /** MỖI PR THÊM MỘT PHẦN TỬ VÀO CUỐI MẢNG — không sửa phần tử của PR khác. */
 export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
   /* ------------------------------------------------------------ PR-DUYET · Đề xuất PA (T43) */
@@ -270,7 +273,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       sau: (yc) => apDungDoiPa(yc, 'tra'),
     },
     nap: (conn, ds) => napTheoDoiTuong(conn, ds,
-      `SELECT iv.id, iv.kind, iv.case_id, iv.description, sc.topic, sc.category, a.attempt_no, a.kind AS attempt_kind, COALESCE(u.full_name, iv.performer_name) AS nguoi_day
+      `SELECT iv.id, iv.kind, iv.case_id, iv.description, iv.so_buoi, sc.topic, sc.category, a.attempt_no, a.kind AS attempt_kind, COALESCE(u.full_name, iv.performer_name) AS nguoi_day
          FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
          LEFT JOIN users u ON u.id = iv.performer_user_id
         WHERE iv.id IN (?)`),
@@ -300,7 +303,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         phu: phuPa(x?.kind, x), duLieu: { kyNang: x?.category ?? null },
         dong: [`${nguoiXin(yc, ngu)} đề xuất ${ngay(yc.tao_luc, ngu)}: “${moTa}”`, ...(x ? [] : ['PA đã xoá'])],
         /* KHUNG-LOI (A1-09): hạn ghi NGÀY (chốt 19/10) — hạn kết quả đầu tiên của PA bắt đầu hôm nay, cùng hàm hạn kỳ PA (OV-12a). */
-        neuDuyet: `PA bắt đầu hôm nay · ghi kết quả hai tuần một lần · hạn đầu ${ngay(hanKyGhiKetQua(ngu.homNay), ngu)}.`,
+        neuDuyet: `PA bắt đầu hôm nay · ghi kết quả ${chuSoTuan(soNgayKyKqPa(ngu.homNay, x?.so_buoi) / 7)} tuần một lần · hạn đầu ${ngay(hanKyGhiKetQua(ngu.homNay, null, x?.so_buoi), ngu)}.`,
         /* Rà #229: PA / Case đã xoá (PR-LUI-a2) — không có nút Mở trỏ vào chỗ không còn. */
         mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: x.case_id }) : x ? undefined : '',
       };

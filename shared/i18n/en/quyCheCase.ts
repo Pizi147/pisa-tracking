@@ -4,8 +4,8 @@ import type { Dich } from '../en.ts';
 export const EN_QUY_CHE_CASE = {
   'Hạn {han} ({han:xac_nhan_case}; SOS 3: {han:xac_nhan_case.ngayGap}) · lưu xong bạn xác nhận PA': 'Due {han} ({han:xac_nhan_case}; SOS 3: {han:xac_nhan_case.ngayGap}) · after saving you confirm the plan',
   'Hạn {han:xac_nhan_case} (SOS 3: {han:xac_nhan_case.ngayGap}) · lưu xong bạn xác nhận PA': 'Due in {han:xac_nhan_case} (SOS 3: {han:xac_nhan_case.ngayGap}) · after saving you confirm the plan',
-  'PA quy chế chạy từ {tu} · ghi kết quả 2 tuần một lần': 'Rule plan runs from {tu} · record results every 2 weeks',
-  'PA quy chế chạy từ hôm nay · ghi kết quả 2 tuần một lần': 'Rule plan runs from today · record results every 2 weeks',
+  'PA quy chế chạy từ {tu} · ghi kết quả {n} tuần một lần': 'Rule plan runs from {tu} · record results every {n} weeks',
+  'PA quy chế chạy từ hôm nay · ghi kết quả {n} tuần một lần': 'Rule plan runs from today · record results every {n} weeks',
   'Không cần theo dõi: Head duyệt trong {n} ngày · duyệt thì Case đóng': 'No follow-up: Head approves within {n} days · approved closes the Case',
   'Loại này cần Head duyệt · Head nhận thẻ khi bạn lưu': 'This type needs Head approval · Head gets a card when you save',
   'Hạn {han} ({han:xac_nhan_case}; Gấp: {han:xac_nhan_case.ngayGap}) · lưu xong PA chạy': 'Due {han} ({han:xac_nhan_case}; Urgent: {han:xac_nhan_case.ngayGap}) · the plan runs once saved',

@@ -2,7 +2,7 @@ import { db } from '../db.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL } from '../students/tamDung.ts';
 import {
   ASSESSED_SKILLS, nhanDotNgan, ATTEMPT_KIND_SHORT, chuViecChotLoTrinh, CAN_XU_LY, CHAM_CHEO, CHUA_CO_HAN, baiId, MOC_KE_TIEP_SQL, PERMISSIONS, type AttemptKind, tenMon, tenMonNgan, chonDiemDangChuY, sapCanXuLy,
-  duongHoSoHocVien, nguoiGiuViecChu, NHOM_CASE_CHUA_CHOT_LABEL, soSanhLop, tuanCuaHanGhiKetQua, tuanLich, xemDen,
+  duongHoSoHocVien, nguoiGiuViecChu, NHOM_CASE_CHUA_CHOT_LABEL, soSanhLop, tuanCuaHanGhiKetQua, tuanLich, xemDen, kemKy, paKyCua, toiKyGhi, type PaKy,
   type ChuongTrinh, type DiemChuY, type DongCanXuLyGoc, type MaCanXuLy, type PaDangChay, type UngVienChuY,
 } from '../../../shared/domain/index.ts';
 import { lopChoChotLoTrinh } from '../classes/lenhChuyen.ts';
@@ -64,7 +64,7 @@ export type DongCanXuLy = DongCanXuLyGoc & {
   /** Chú thích khi rê chuột. */
   goiY?: string;
   nguoi: 'ban' | { dau: string; phu: string; ids: number[] };
-  han: { ngay: string; loai: 'cap-nhat-pa' | 'viec-van-hanh' | 'chot-len-ft' } | { chu: string; quaHan?: true };
+  han: { ngay: string; loai: 'cap-nhat-pa' | 'viec-van-hanh' | 'chot-len-ft'; ky?: PaKy } | { chu: string; quaHan?: true };
   /** Nút mở thẳng chỗ làm; `null` = nhiều đích → mở panel danh sách của chỉ số. */
   den: string | null;
 };
@@ -147,13 +147,14 @@ export function tongQuanQuanLy(p: Principal, f: { branchId?: number | null; ct?:
           den: x.metricId === 'phoi-hop-qua-han' ? `/cong-viec?loai=phoi_hop_sos&loc=qua-han&nguoi=tat-ca&khung=${khung}${cn}` : null };
       }
       /* pa-can-cap-nhat: "PA chưa ghi kết quả tuần W4 SEP" — tuần của hạn cũ nhất (Q25); dòng phụ theo khung. */
+      const kyCu = ct.find((c) => c.ky && c.han[0] === r.hanCu)?.ky;   // N469: PA 4 tuần → chữ kỳ của chính PA đó
       const lop = lopCuaTap(r.unit, r.ids);
       const soFt = r.ids.filter((id) => lop.get(id)?.isFt === true).length;
       const soThuong = r.ids.filter((id) => lop.get(id)?.isFt === false).length;
       return { ...x,
-        nhan: r.hanCu ? `${x.nhan} ${tuanCuaHanGhiKetQua(r.hanCu, today)}` : x.nhan,
+        nhan: r.hanCu ? `${x.nhan} ${tuanCuaHanGhiKetQua(r.hanCu, today, kyCu)}` : x.nhan,
         phu: [soFt ? `Fast Track ${soFt}` : '', soThuong ? `Lớp thường ${soThuong}` : ''].filter(Boolean).join(' · '),
-        nguoi, han: r.hanCu ? { ngay: r.hanCu, loai: 'cap-nhat-pa' as const } : chuaCoHan,
+        nguoi, han: r.hanCu ? { ngay: r.hanCu, loai: 'cap-nhat-pa' as const, ...(kyCu ? { ky: kyCu } : {}) } : chuaCoHan,
         den: `/cong-viec?loai=ghi_ket_qua_pa&loc=qua-han&nguoi=tat-ca&khung=${khung}${cn}` };   // OV-11f (TQ-2): lọc đúng loại việc, không cả nhóm
     }
     const chung = { nguoi: 'ban' as const, han: chuaCoHan };
@@ -412,7 +413,7 @@ export function sapToiCuaGv(p: Principal, branchId?: number | null): { sapToi: {
     .all('9999-12-31', hanGhiKetQuaToi(today), JSON.stringify(lop), p.userId, p.userId) as any[];
   /* Rà #1864: em hai ghi danh `active` → câu trả trùng PA — giữ một dòng mỗi PA; `?branchId` lọc như dòng việc (chi nhánh lớp hiện tại). */
   const rows = [...new Map(hang.sort((a, b) => a.id - b.id).map((r) => [r.id, r] as const)).values()]   // chỉ mục hạn không giữ thứ tự id — khoá như Công việc
-    .filter((r) => !branchId || r.eff_branch_id === branchId);
+    .filter((r) => (!branchId || r.eff_branch_id === branchId) && !toiKyGhi(r.action_due, today, paKyCua(r)));   // N469: PA qua mốc đã là việc Kết quả cuối
   const giu = rows.length ? nguoiGiuKetQua(rows.map((r) => ({ id: r.id, topic: r.topic ?? null, nhomBoTro: r.nhom_bo_tro ?? null, classId: r.eff_class_id ?? null,
     ownerUserId: r.owner_user_id ?? null, chuNghi: r.chu_nghi == null ? undefined : !!r.chu_nghi, nguoiDay: nguoiDayPa(r), pa: r, studentId: r.eff_student_id ?? null })), today) : new Map();
   /* ponytail: nhóm Bổ trợ có Mini Test chờ ở lần ghi cuối vẫn đếm (tuần đó việc là "Ghi Mini Test", vẫn là việc của GV) — khỏi câu `mini_test` quét chỉ mục chờ. */
@@ -421,7 +422,7 @@ export function sapToiCuaGv(p: Principal, branchId?: number | null): { sapToi: {
     const n = docNhapKetQua(r.nhap_ket_qua);   // cột thô, tách ở JS — đo bản chép: 3 `json_extract` mỗi dòng tốn bước máy ảo hơn
     return {
       paId: r.id, caseId: r.case_id, studentId: r.eff_student_id, studentName: r.full_name ?? 'Học viên', classId: r.eff_class_id ?? null, classCode: r.class_code ?? null,
-      topic: r.topic ?? null, kind: r.kind, tenPa: tenPaCua(r), han: r.action_due, dot: nhanDotNgan(r.attempt_kind, r.attempt_no),
+      topic: r.topic ?? null, kind: r.kind, tenPa: tenPaCua(r), han: r.action_due, ...kemKy(paKyCua(r)), dot: nhanDotNgan(r.attempt_kind, r.attempt_no),
       nhap: n ? { soBuoi: n.soBuoi ?? null, buoiDuKien: n.buoiDuKien ?? null, luc: n.luc } : null,
     };
   }).sort((a, b) => a.han.localeCompare(b.han) || a.paId - b.paId);

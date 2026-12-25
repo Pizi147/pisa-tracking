@@ -134,6 +134,7 @@ import { migratePrFinalMt0 } from './migrate/prFinalMt0.ts';
 import { migratePaCuMocLuot, migratePrDot11Case, themCotMiniTestLanGhi, themCotPrDot11Case } from './migrate/prDot11Case.ts';
 import { migratePrDot10Han } from './migrate/prDot10Han.ts';
 import { migratePrDot10Gio } from './migrate/prDot10Gio.ts';
+import { migratePrDot33bKqPa } from './migrate/prDot33bKqPa.ts';
 import { migratePrN182b } from './migrate/prN182b.ts';
 import { migratePrN199 } from './migrate/prN199.ts';
 import { migratePrBinhLuan, migratePrN197 } from './migrate/prBinhLuan.ts';
@@ -822,6 +823,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   /* N325 (Đợt 10): một lần — bản Hạn mặc định mới, hiệu lực từ ngày hôm sau; việc đang mở giữ hạn (khoá demo_config). */
   buoc(() => migratePrDot10Han(conn, applied));
   buoc(() => migratePrDot10Gio(conn, applied));
+  /* N469 (Đợt 33b): một lần — bản Hạn mặc định Kết quả PA 4 tuần, hiệu lực từ ngày hôm sau; PA đang chạy giữ 2 tuần (khoá demo_config). */
+  buoc(() => migratePrDot33bKqPa(conn, applied));
   /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
   buoc(() => migratePrTb3TinCu(conn, applied));
   /* Đợt 15 (N361, N368): bảng ma_xac_nhan, thu_nhac — chỉ tạo bảng. */
