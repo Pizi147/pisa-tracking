@@ -397,9 +397,18 @@ export function moKetNoiTurso(url: string, authToken: string): Database.Database
   const mo = () => new Database(url, { authToken } as Database.Options);
   if (!docThang() || /^file:/i.test(url)) return mo();
   /* Lớp bọc trỏ tới kết nối libsql hiện dùng: `inTransaction` của libsql gắn chết với kết nối lúc tạo nên không thay thẳng được. */
-  let that = mo();
+  let that = mo(), daBatKhoaNgoai = false;
   const c = Object.create(Database.prototype, {
-    db: { get: () => (that as unknown as { db: unknown }).db },
+    /* Đợt 28d Việc 7: mọi lệnh tới kết nối ghi đều lấy `db` ở đây, nên khoá ngoại bật ngay trước lệnh đầu tiên — trang chỉ đọc lúc hàm vừa dậy khỏi trả hai lượt mạng ấy. Hỏng thì ném, chưa bật thì chưa ghi. */
+    db: { get: () => {
+      if (!daBatKhoaNgoai) {
+        const cau = sqlGanNhat;
+        that.pragma('foreign_keys = ON');
+        daBatKhoaNgoai = true;
+        sqlGanNhat = cau;
+      }
+      return (that as unknown as { db: unknown }).db;
+    } },
     inTransaction: { get: () => that.inTransaction },
     open: { value: true, writable: true },
   }) as Database.Database;
@@ -408,6 +417,7 @@ export function moKetNoiTurso(url: string, authToken: string): Database.Database
     console.warn('[turso] luồng ghi đã bị bỏ lúc rảnh — nối lại, chạy lại câu chưa chạy');
     const k = mo();
     k.pragma('foreign_keys = ON');
+    daBatKhoaNgoai = true;
     that = k;   // không đóng kết nối cũ, như `moLaiKetNoi`
     boCauDaNho(c);
   });
@@ -423,7 +433,7 @@ export function db(): Database.Database {
       instance = new Database(CAU_HINH.duongDan);
       instance.pragma('journal_mode = WAL');   // WAL chỉ có nghĩa với file cục bộ
     }
-    instance.pragma('foreign_keys = ON');
+    if (!nguonDoc.has(instance)) instance.pragma('foreign_keys = ON');   // kết nối đọc thẳng tự bật trước lệnh ghi đầu
   }
   return instance;
 }

@@ -63,6 +63,7 @@ export async function runPrDot28dTests(t: YThucTestKit) {
     await taoViec();
     await suaViec();
     await chiNhanh();
+    await hamVuaDay();
   } finally { k.dong(); }
 
   /** Việc 1 · Ghi vi phạm cho nhiều HV / nhiều vi phạm cho một HV (`POST /violations/nhieu`). */
@@ -372,6 +373,45 @@ export async function runPrDot28dTests(t: YThucTestKit) {
         if (vai === 'system_admin' && taoLop !== JSON.stringify(cn.map((b) => ({ ...b, phanCong: true })))) sai.push(`${vai} tạo lớp phải đủ chi nhánh: ${taoLop}`);
         if (vai === 'teacher' && taoLop !== '[]') sai.push(`${vai} không được mở lớp: ${taoLop}`);
       }
+      assert(!sai.length, sai.join('\n      '));
+    });
+  }
+
+  /** Việc 7 · Kết nối mới (hàm vừa dậy): trang chỉ đọc không gửi `PRAGMA`; lệnh ghi nào cũng có khoá ngoại bật trước nó, đúng một lần. */
+  async function hamVuaDay() {
+    await checkAsync('GD-15 · Kết nối mới: đọc thì không bật khoá ngoại, ghi lẻ / giao dịch / sau khi luồng bị bỏ đều bật trước lệnh ghi đầu; bật hỏng thì không ghi', async () => {
+      const dbMod: any = await import('../db.ts'), { gia } = k.moi, sai: string[] = [];
+      const BAT = /^\s*PRAGMA foreign_keys = ON/i, GHI = /^\s*(BEGIN|INSERT|UPDATE|DELETE)/i;
+      const SQL = "INSERT INTO moc_he_thong (khoa) VALUES (?) ON CONFLICT(khoa) DO UPDATE SET so = COALESCE(so, 0) + 1", KHOA = 'dot28d-khoa-ngoai';
+      const thu = async (ten: string, viec: (c: any) => unknown, soBat = 1) => {
+        const c = dbMod.moKetNoiTurso(gia.url, 'gia');
+        await gia.dem(); dbMod.datKetNoiChoPhepKiem(c);
+        try { await viec(c); } finally { dbMod.datKetNoiChoPhepKiem(conn); }
+        const cau = (await gia.dem()).cau, bat = cau.findIndex((x) => BAT.test(x)), ghi = cau.findIndex((x) => GHI.test(x));
+        if (cau.filter((x) => BAT.test(x)).length !== soBat || (soBat && (ghi < 0 || bat > ghi))) sai.push(`${ten}: ${cau.map((x) => x.slice(0, 50)).join(' ¦ ')}`);
+      };
+      const lay = () => doc1('SELECT so FROM moc_he_thong WHERE khoa = ?', KHOA)?.so ?? null;
+      const xem = await k.goi({ ...k.moi, c: dbMod.moKetNoiTurso(gia.url, 'gia') }, { ai: HEAD, method: 'GET', url: '/ref/branches' });
+      assert(xem.ma === 200 && !xem.cau.some((x) => BAT.test(x)), `GET ${xem.ma}: ${xem.cau.join(' ¦ ').slice(0, 300)}`);
+      await thu('đọc', (c) => c.prepare('SELECT 1 AS n').get(), 0);
+      await thu('ghi lẻ', (c) => { c.prepare(SQL).run(KHOA); c.prepare(SQL).run(KHOA); });
+      await thu('tx', (c) => dbMod.tx(() => c.prepare(SQL).run(KHOA)));
+      await thu('ghiGop', () => dbMod.ghiGop(() => dbMod.tx(() => dbMod.db().prepare(SQL).run(KHOA))));
+      await thu('ghiGop, ghi lẻ', () => dbMod.ghiGop(() => dbMod.db().prepare(SQL).run(KHOA)));
+      const warn = console.warn; console.warn = () => {};
+      try {
+        await thu('luồng bị bỏ', async (c) => { c.prepare(`${SQL} RETURNING so`).all(KHOA); await gia.cheDo({ boLuong: true }); await gia.dem(); c.prepare(SQL).run(KHOA); });
+        const truoc = lay();
+        await thu('bật hỏng', async (c) => {
+          await gia.cheDo({ http: { ma: 401, n: 1 } });
+          let loi: Error | null = null;
+          try { c.prepare(SQL).run(KHOA); } catch (e) { loi = e as Error; }
+          if (!loi || lay() !== truoc) sai.push(`bật hỏng: ${loi?.message ?? 'không báo lỗi'} · ${truoc} → ${lay()}`);
+          await gia.cheDo({}); await gia.dem();
+          c.prepare(SQL).run(KHOA);   // thử lại được, và vẫn bật trước
+        });
+        if (lay() !== truoc + 1) sai.push(`ghi lại sau khi bật hỏng: ${truoc} → ${lay()}`);
+      } finally { console.warn = warn; await gia.cheDo({}); }
       assert(!sai.length, sai.join('\n      '));
     });
   }
