@@ -2973,7 +2973,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* N352 · danh sách gọn, CHỈ khi khung việc đang mở (`.co-pn`) và danh sách hẹp: tên đệm + tên gọi; dòng dưới chỉ còn tên việc · lượt · kỹ năng (tuần và phần phụ xem ở khung việc). */
   .ten-gon { display: none; }
   @container (max-width: 560px) {
-    .co-pn .cvA-v .ten-du, .co-pn .cvA-v .cv-kt > .cv-tuan, .co-pn .cvA-v .cv-kt > :is(.cv-ten-viec, .cv-viec, .cv-luot) ~ .cv-them:not([data-giu]) { display: none; }
+    .co-pn .cvA-v .ten-du, .co-pn .cvA-v .cv-kt > .cv-tuan:not([data-giu]), .co-pn .cvA-v .cv-kt > :is(.cv-ten-viec, .cv-viec, .cv-luot) ~ .cv-them:not([data-giu]) { display: none; }
     .co-pn .cvA-v .ten-gon { display: inline; }
   }
   /* N154 PR2: tên người phụ trách bấm được (Head / GĐCN / QT, việc tính lúc đọc) — gạch chấm + ▾ báo bấm được; bấm mở hộp nhỏ Đổi người. */
