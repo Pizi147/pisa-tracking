@@ -475,7 +475,7 @@ export async function runDot26VangTests(t: YThucTestKit) {
     assert(ky(b.aid, 'listening').sit_status === 'cancelled' && ky(b.aid, 'listening').huy_vang === 2 && oThuong(QL, b.aid, 'listening', BU).sitStatus === 'cancelled', 'dựng ca: đã huỷ, dấu "-" còn');
     const truoc = het('listening');
     assert(boVang(QL, b.aid, 'listening', BU).moved && ky(b.aid, 'listening').sit_status === 'scheduled', 'bỏ vắng: môn mở lại');
-    traLai(QL, b.aid, 'listening', BU);
+    assert(!traLai(QL, b.aid, 'listening', BU).moved, 'Đợt 45: môn về "Đã huỷ" thì câu báo không ghi "dời sang …"');
     assert(het('listening') === truoc, `sau Hoàn tác\n${het('listening')}\n≠ trước\n${truoc}`);
     vang(QL, b.aid, 'reading', TRONG); boVang(QL, b.aid, 'reading', BU);
     absence.huyDiemKn(QL, b.aid, 'reading', true, null, BU);

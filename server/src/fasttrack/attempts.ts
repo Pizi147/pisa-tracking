@@ -21,7 +21,7 @@ import {
 } from './scoring.ts';
 import { mondayOf, quaHanNhapDiem, weekInfo } from '../platform/week.ts';
 import { DUNG_GOM, coKhoa, datGoiY, daXacNhan, datNho, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
-import { batDauChupDiem, dauHeQua, ketThucChupDiem, luuCoHoanTacHuy } from './hoanTacDiem.ts';
+import { LOAI_BO_VANG, batDauChupDiem, dauHeQua, ketThucChupDiem, luuCoHoanTacHuy } from './hoanTacDiem.ts';
 import {
   boMonCuaLuot, checkWeekVsNeighbours, completionWeekOf, ensureSkillRows, kiemDaToiTuanThi, kiemVuot, tuanCuoiSauKhiDoi, loadSkillRows, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu,
   CAU_XOA_DIEM, setSkillScope, setSkillWeek, skillScheduleOf, skippedSkillsOf, viewSkill, boTaskCuaDong, MON_MOT_LUOT_SQL,
@@ -2617,7 +2617,10 @@ function luuDiem(
   /* PR-BV: xoá "-" ĐÃ CHỐT (Mock) = trả như trước khi gõ — quyền / khung riêng (`duocGoDau`), đi trước chặn vắng / huỷ bên dưới. */
   if (patch.noShow === false) {
     const dau = dauDaChot(attemptId, skill);
-    if (dau) return goVangDaChot(p, attemptId, skill, dau, today);
+    if (dau) {
+      const { dao, ...r } = luuCoHoanTacHuy(conn, p, attemptId, assessedSkillOf(skill), () => goVangDaChot(p, attemptId, skill, dau, today), LOAI_BO_VANG);
+      return { ...r, goVang: { ...r.goVang, dao } };   // Đợt 45: Hoàn tác của web = đảo đúng lần gỡ này
+    }
   }
   /*
    * LUAT-34 (Luật 3, thay R11 23/09): "Đủ điểm" (hết Chủ nhật tuần bắt buộc muộn nhất / MT cũ 7 ngày sau lần nhập cuối) chỉ còn là TRẠNG THÁI —

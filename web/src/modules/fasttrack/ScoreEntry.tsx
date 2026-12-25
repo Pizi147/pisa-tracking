@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from 'r
 import { ODiem } from '../../ui/ODiem.tsx';
 import { api, invalidate, invalidateGop, type HoiTaiCho } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { thongBaoSuaDiem, thongBaoTuDong, thongBaoVang } from '../cham/thongBaoVang.ts';
+import { nutHoanTacDiem, thongBaoSuaDiem, thongBaoTuDong, thongBaoVang } from '../cham/thongBaoVang.ts';
 import { Info, Status } from '../../ui/ui.tsx';
 import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
@@ -202,9 +202,9 @@ export function useSaveScore(attemptId: number, onSaved?: (daThay?: boolean) => 
       if (patch.khoiPhuc) toast.push('ok', t('Đã khôi phục điểm {x}{x2}', { x: ((r?.o as string[] | undefined) ?? [skill]).map((k) => ENTRY_SKILL_SHORT[k as EntrySkill]).join(' + '), x2: tenHv ? ` · ${tenHv}` : '' }));
       /* PR-BV: xoá "-" đã chốt — máy chủ trả tuần bài về / giữ (mockup bản 2). */
       if (r?.goVang?.tuanVe) {
-        /* CV-SUA-1011: "Đã bỏ vắng · Hoàn tác" như gõ "-" — Hoàn tác = ghi lại "-" (máy chủ chốt lại theo luật vắng). */
+        /* CV-SUA-1011: "Đã bỏ vắng · Hoàn tác" như gõ "-". Đợt 45: Hoàn tác = máy chủ trả đúng dấu, lịch, lần vắng như trước khi bỏ (`dao`) — ghi lại "-" thì môn đã huỷ bị chặn. */
         toast.push('ok', t('Đã bỏ vắng {x}{x2} · {x3} {tuanVe}', { x: ENTRY_SKILL_SHORT[skill as EntrySkill], x2: tenHv ? ` · ${tenHv}` : '', x3: r.goVang.giuLich ? t('giữ') : t('về'), tuanVe: r.goVang.tuanVe }),
-          { key: `vang:${attemptId}:${skill}`, ms: HOAN_TAC_VANG_MS, demLui: true, hanhDong: { nhan: t('Hoàn tác'), onBam: () => void save(skill, { noShow: true }) } });
+          nutHoanTacDiem(toast, `vang:${attemptId}:${skill}`, r.goVang.dao, () => sauHoanTac(null)));
       } else if (r?.boKhongDuThi) {
         /* KIEM-TAY-1011 · N342: gỡ "-" ở MT0 / MT cũ (ô "Đã huỷ") — tuần không đổi; Hoàn tác = ghi lại "-" (máy chủ chốt lại như cũ). */
         toast.push('ok', t('Đã khôi phục {mon}{ai}', { mon: ENTRY_SKILL_SHORT[skill as EntrySkill], ai: tenHv ? ` · ${tenHv}` : '' }),

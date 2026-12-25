@@ -3,6 +3,8 @@ import { loi, notFound } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { GhiDao, HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { writeAudit } from '../platform/audit.ts';
+import { demoToday } from '../demoConfig.ts';
+import { capNhatTinVang } from '../keHoach/tinVang.ts';
 import { capNhatConOCho } from './conOCho.ts';
 import { luotChiGhiDiem, refreshOutcome } from './attempts.ts';
 import { entrySkillsOf } from './scoring.ts';
@@ -17,6 +19,8 @@ export const LOAI_SUA_DIEM = 'sua_diem';
 
 /** Đợt 9: nhập điểm vào phần ĐÃ HUỶ (kèm "Thi tuần") — Hoàn tác trả điểm, tuần và trạng thái huỷ; tín hiệu / Case dựng trên điểm đó tính lại theo luật xoá điểm. */
 const LOAI_BO_HUY = 'bo_huy_diem';
+/** Đợt 45: "Bỏ vắng" — Hoàn tác trả đúng dấu, lịch, lần vắng như trước khi bỏ. Ghi lại "-" là một lần vắng MỚI: môn đang huỷ thì bị chặn, lịch được giữ thì dời thêm một tuần. */
+export const LOAI_BO_VANG = 'bo_vang';
 
 /** Dấu "hệ quả" của một lượt + HV, MỘT câu — so trước / sau lần lưu. Bỏ `updated_at` (ghi lại y giá trị không phải hệ quả). */
 export function dauHeQua(attemptId: number): string {
@@ -47,8 +51,8 @@ export function ketThucChupDiem(conn: any, p: Principal, c: { g: GhiDao; dau: st
   return luuGhiDao(conn, { loai: LOAI_SUA_DIEM, bang: kieu, id: attemptId, nguoi: p.userId, ghi: c.g });
 }
 
-/** Chạy `luu` (điểm + bỏ huỷ + tuần, một giao dịch) có chụp ô, lịch kỹ năng, lượt và bản điểm cất; trả kèm `dao`. */
-export function luuCoHoanTacHuy(conn: any, p: Principal, attemptId: number, assessed: Parameters<typeof entrySkillsOf>[0], luu: () => any) {
+/** Chạy `luu` (điểm + bỏ huỷ + tuần, hoặc Bỏ vắng — một giao dịch) có chụp ô, lịch kỹ năng, lượt và bản điểm cất; trả kèm `dao`. */
+export function luuCoHoanTacHuy(conn: any, p: Principal, attemptId: number, assessed: Parameters<typeof entrySkillsOf>[0], luu: () => any, loai = LOAI_BO_HUY) {
   const o = entrySkillsOf(assessed);
   return tx(() => {
     const { kq, g } = chayCoChup(conn, [
@@ -57,14 +61,14 @@ export function luuCoHoanTacHuy(conn: any, p: Principal, attemptId: number, asse
       { bang: 'assessment_attempts', dk: 'id = ?', args: [attemptId], k: 'sua' },
       { bang: 'ket_qua_huy', dk: 'attempt_id = ?', args: [attemptId], k: 'sua' },
     ], luu);
-    return { ...kq, dao: luuGhiDao(conn, { loai: LOAI_BO_HUY, bang: 'ft', id: attemptId, nguoi: p.userId, ghi: g }) };
+    return { ...kq, dao: luuGhiDao(conn, { loai, bang: 'ft', id: attemptId, nguoi: p.userId, ghi: g }) };
   });
 }
 
 /** POST /diem/hoan-tac { dao } — chỉ người vừa lưu, trong `HOAN_TAC_PHUT`; ô đã đổi tiếp → 409. Trả dòng ô sau khi đảo. */
 export function hoanTacSuaDiem(p: Principal, daoVao: unknown) {
   const conn = db();
-  const g = conn.prepare('SELECT * FROM ghi_dao WHERE id = ? AND loai IN (?, ?)').get(Number(daoVao), LOAI_SUA_DIEM, LOAI_BO_HUY) as BanGhiDao | undefined;
+  const g = conn.prepare('SELECT * FROM ghi_dao WHERE id = ? AND loai IN (?, ?, ?)').get(Number(daoVao), LOAI_SUA_DIEM, LOAI_BO_HUY, LOAI_BO_VANG) as BanGhiDao | undefined;
   if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
   if (g.nguoi !== p.userId) throw loi(403, 'Chỉ người vừa sửa điểm hoàn tác được — người khác sửa trực tiếp ở ô.');
   if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw loi(409, 'Đã quá {n} phút — sửa điểm trực tiếp ở ô.', { n: HOAN_TAC_PHUT });
@@ -72,17 +76,23 @@ export function hoanTacSuaDiem(p: Principal, daoVao: unknown) {
     /* Ô vừa nhập = dòng ô có điểm khác bản chụp (Writing vào phần đã huỷ chụp cả hai task). */
     const cacO = (JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: any[] }[]).filter((m) => m.bang === 'assessment_scores')
       .flatMap((m) => m.truoc.map((d) => ({ d, moi: m.k === 'tao', nay: conn.prepare('SELECT * FROM assessment_scores WHERE rowid = ?').get(d.__r) as any })));
-    const { d: dong, nay: hienTai } = cacO.find((x) => x.moi || x.nay?.band !== x.d.band || x.nay?.raw_score !== x.d.raw_score) ?? cacO[0];
+    const { d: dong, nay: hienTai } = cacO.find((x) => (g.loai === LOAI_BO_VANG ? x.d.no_show_period_id : x.moi || x.nay?.band !== x.d.band || x.nay?.raw_score !== x.d.raw_score)) ?? cacO[0];
     const chiGhi = luotChiGhiDiem(g.doi_tuong_id, cacO.flatMap((x) => x.nay?.skill ?? []));   // N363: hỏi TRƯỚC khi đảo
     daoLai(conn, g, p.userId);
     const sau = conn.prepare('SELECT * FROM assessment_scores WHERE rowid = ?').get(dong?.__r) as any;
-    if (g.loai === LOAI_BO_HUY) {
+    if (g.loai !== LOAI_SUA_DIEM) {
       /* Writing: task kia có điểm sau đó thì phần thi không còn "đã huỷ" được nữa. */
       if (conn.prepare(`SELECT 1 FROM assessment_scores s JOIN attempt_skills k ON k.attempt_id = s.attempt_id AND k.sit_status = 'cancelled' AND k.skill = CASE WHEN s.skill LIKE 'writing%' THEN 'writing' ELSE s.skill END
           WHERE s.attempt_id = ? AND (s.band IS NOT NULL OR s.raw_score IS NOT NULL)`).get(g.doi_tuong_id)) throw loi(409, 'Không hoàn tác được: đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.');
       refreshOutcome(p, g.doi_tuong_id, false, chiGhi);
     }
     capNhatConOCho([g.doi_tuong_id]);
+    if (g.loai === LOAI_BO_VANG) {   // tin vắng của BPXL và nhật ký ô: như lúc ghi "-", không phải sửa điểm
+      const v = conn.prepare(`SELECT a.class_id, a.kind, rp.code, rp.week_start FROM assessment_attempts a LEFT JOIN report_periods rp ON rp.id = ? WHERE a.id = ?`).get(sau.no_show_period_id, g.doi_tuong_id) as any;
+      if (v.kind === 'mock' && v.week_start) capNhatTinVang(v.class_id, v.week_start, false, demoToday());
+      writeAudit({ actorUserId: p.userId, action: 'score.no_show', entityType: 'assessment_attempt', entityId: g.doi_tuong_id, entityLabel: hienTai.skill, before: hienTai, after: { noShow: true, week: v.code, hoanTac: true } });
+      return { score: sau };
+    }
     writeAudit(g.bang === 'thuong'
       ? { actorUserId: p.userId, action: 'regular.score', entityType: 'assessment_score', entityId: sau.id, entityLabel: sau.skill, before: hienTai, after: { ...sau, lyDo: 'Hoàn tác' } }
       : { actorUserId: p.userId, action: 'score.edit', entityType: 'assessment_attempt', entityId: g.doi_tuong_id, entityLabel: hienTai.skill, before: hienTai, after: { ...sau, lyDo: 'Hoàn tác' } });
