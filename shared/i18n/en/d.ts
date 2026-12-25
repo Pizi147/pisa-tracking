@@ -534,7 +534,6 @@ const EN_D_SHARED = {
   'Đã lưu Kỳ vọng {n} HV · huỷ {c} Case chưa có ghi nhận': 'Saved expectation for {n} students · cancelled {c} untouched Case(s)',
   'Đã lưu Kỳ vọng {n} HV': 'Saved expectation for {n} students',
   'Đã ghi: đạt Kỳ vọng · huỷ {n} Case chưa có ghi nhận': 'Saved: met expectation · cancelled {n} untouched Case(s)',
-  'HV đang trong Lưu trữ': 'Student is archived',
   'Dừng — HV vào Lưu trữ': 'Stopped — student was archived',
   'Hệ thống đóng việc của HV đang Lưu trữ': 'System closed open work of an archived student',
   'Khôi phục việc đã đóng khi HV vào Lưu trữ': 'Restored work closed when the student was archived',

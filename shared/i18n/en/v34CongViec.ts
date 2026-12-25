@@ -4,7 +4,7 @@ export const EN_V34_CONG_VIEC = {
   "Bạn không xem được việc của người này": "You can't view this person's tasks",
   "Bỏ tìm và lọc": "Clear search and filters",
   "Chưa tải được danh sách.": "Couldn't load the list.",
-  "Chưa tải được việc đã hoàn thành.": "Couldn't load completed tasks.",
+  "Chưa tải được việc đã xong.": "Couldn't load done tasks.",
   "Chọn BPXL": "Choose scheduler",
   "Chọn GV": "Choose teacher",
   "Chọn TVV": "Choose consultant",
@@ -32,7 +32,6 @@ export const EN_V34_CONG_VIEC = {
   "Đang xem một người": "Viewing one person",
   "Quay lại việc chính": "Back to main task",
   "Quay lại việc chính: {x}": "Back to main task: {x}",
-  "Đã hoàn thành": "Completed",
   "đã hoàn thành": "completed",
   /* L24 (XM-10, v35 f0 – f4): Lưu trữ › Công việc */
   "Tìm trong Lưu trữ…": "Search the archive…",

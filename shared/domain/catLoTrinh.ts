@@ -1,57 +1,10 @@
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
 
-/**
- * CẮT HÀNH TRÌNH THEO TỪNG LẦN ĐO (N373 phần 5): xếp Case, vi phạm, lần xử lý của MỘT lộ trình vào từng Mock Test, để tab Hành trình dựng từ dữ liệu hồ sơ đã có,
- * không gọi máy chủ. Hàm thuần, phép kiểm `hoSoCatLoTrinh.tests.ts`.
- */
-
-/** Một lần đo của lộ trình; `iso` = tuần / ngày của lần đó ('' = Đầu vào). Đầu vào luôn có khoá 'vao'. */
-export type MocCat = { khoa: string; iso: string; attemptNo?: number; kind?: string };
-export type CaseCat = { openedOn: string | null; status: string; /** Case mở ở lộ trình khác, còn hiện vì chưa xong. */ carriedOver?: boolean; attempts: readonly { attemptNo: number; week: string | null; attemptKind?: string | null }[] };
-export type ViPhamCat = { id: number; cycleId: number | null; occurredOn: string };
-export type XuLyCat = { ngay: string; status: string; viPhamIds: readonly number[] };
-/** Một dòng ở cột Ý thức: một lần xử lý kèm các vi phạm của nó, hoặc một vi phạm chưa nằm trong lần xử lý nào. */
-export type DongYtCat<V, X> = { xuLy: X | null; viPham: V[]; ngay: string };
-export type OCat<C, V, X> = { cases: C[]; yThuc: DongYtCat<V, X>[] };
-
 /** Case đi qua nhiều lượt: lượt mở Case = lượt gần ngày mở nhất mà không sau nó (mọi lượt đều sau thì lượt đầu). Không lượt nào = Case tạo tay. */
-export function luotMoCase(c: Pick<CaseCat, 'openedOn' | 'attempts'>) {
+export function luotMoCase(c: { openedOn: string | null; attempts: readonly { attemptNo: number; week: string | null; attemptKind?: string | null }[] }) {
   const luot = c.attempts.filter((a) => a.week).sort((a, b) => a.week!.localeCompare(b.week!));
   return (c.openedOn ? luot.filter((a) => a.week! <= c.openedOn!).at(-1) : null) ?? luot[0] ?? null;
-}
-
-export function catLoTrinh<C extends CaseCat, V extends ViPhamCat, X extends XuLyCat>({ cycleId, moc, cases, viPham, xuLy }: {
-  cycleId: number; moc: readonly MocCat[]; cases: readonly C[]; viPham: readonly V[]; xuLy: readonly X[];
-}): Map<string, OCat<C, V, X>> {
-  const xep = [...moc].filter((m) => m.iso).sort((a, b) => a.iso.localeCompare(b.iso));
-  const o = new Map<string, OCat<C, V, X>>();
-  const vao = (khoa: string) => { let x = o.get(khoa); if (!x) o.set(khoa, x = { cases: [], yThuc: [] }); return x; };
-  /** Lần đo gần nhất không sau `ngay`; chưa có lần nào thì là Đầu vào. */
-  const cua = (ngay: string) => xep.filter((m) => m.iso <= ngay).at(-1)?.khoa ?? 'vao';
-
-  for (const c of cases) {
-    if (c.carriedOver || c.status === 'cancelled') continue;
-    const mo = luotMoCase(c);
-    const m = mo && xep.find((x) => x.attemptNo === mo.attemptNo && x.kind === mo.attemptKind);
-    vao(m ? m.khoa : cua(c.openedOn ?? '')).cases.push(c);
-  }
-
-  const cuaLt = new Map(viPham.filter((v) => v.cycleId === cycleId).map((v) => [v.id, v]));
-  const daXep = new Set<number>();
-  for (const x of xuLy) {
-    const vp = x.status === 'thu_hoi' ? [] : x.viPhamIds.flatMap((id) => cuaLt.get(id) ?? []);
-    if (!vp.length) continue;
-    vp.forEach((v) => daXep.add(v.id));
-    vao(cua(x.ngay)).yThuc.push({ xuLy: x, viPham: vp, ngay: x.ngay });
-  }
-  for (const v of cuaLt.values()) if (!daXep.has(v.id)) vao(cua(v.occurredOn)).yThuc.push({ xuLy: null, viPham: [v], ngay: v.occurredOn });
-
-  for (const x of o.values()) {
-    x.cases.sort((a, b) => (a.openedOn ?? '').localeCompare(b.openedOn ?? ''));
-    x.yThuc.sort((a, b) => b.ngay.localeCompare(a.ngay));
-  }
-  return o;
 }
 
 /**

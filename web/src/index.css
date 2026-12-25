@@ -687,7 +687,6 @@
   .hs-ca b { font-weight: 600; font-variant-numeric: tabular-nums; }
   .hs-ca em { display: block; font-size: 12px; font-style: normal; line-height: 18px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
   .hs-ca em.hs-ca-phu { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
-  .hs-ht-ca > span + span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 24px; border-radius: 8px; }  .hs-ht-ca > span + span [aria-hidden] { display: none; }
   .hs-ca-tt > span { min-height: 26px; border-radius: 8px; }  :root[lang=en] .hs-ca-bang { --ca-tt: 208px; --ca-mo: 62px; }  .hs-ca-tt [aria-hidden] { display: none; }   /* chip chữ trên nền màu, không chấm (mockup) */
   .hs-ca-kq > span { white-space: nowrap; }
   .hs-ca u { text-decoration: none; }  .hs-ca u.hs-kem { color: var(--danger); }  .hs-ca-kq u { margin-left: 10px; font-weight: 500; }  .hs-ca-kq u.dat { color: rgb(var(--kq-bang-rgb)); }
@@ -709,8 +708,7 @@
   .hs-bl.lop { grid-template-columns: 62px 56px minmax(0, 1fr); color: var(--text-dim); }
   .hs-bl.lop > a { font-size: 12px; text-align: center; color: var(--text-faint); }  .hs-bl.lop > a:hover { color: var(--accent); text-decoration: underline; }
   .hs-nx-mo { display: grid; gap: 14px; padding: 4px 40px 16px 88px; border-radius: 0 0 8px 8px; background: var(--accent-soft); }
-  /* Hành trình (mockup v57 `.hc-b`): bốn cụm cột — lần đo · điểm · Case · Ý thức; dải Overall sáng suốt bảng, điểm dưới kỳ vọng có nền đỏ. */
-  .hs-o-kem { display: inline-block; width: 18px; height: 12px; border: 1px solid var(--danger); border-radius: 4px; background: rgb(var(--bad-bg-rgb)); }
+  /* Bảng các lần đo trong khung thi thật (mockup v57 `.hc-b`): dải Overall sáng suốt bảng, điểm dưới kỳ vọng có nền đỏ. */
   .hs-ht { overflow-x: auto; }
   .hs-ht .bang { min-width: 0 !important; background: none; }
   .hs-ht .bang > thead > tr > th.th { height: auto; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line-strong); background: var(--surface-2); box-shadow: none; font-size: 13px; font-weight: 600; line-height: 16px; text-align: left; vertical-align: middle; color: var(--text); }
@@ -724,7 +722,7 @@
   .hs-ht .bang > tbody > tr > td.dau { border-left: 1px solid var(--line-strong); }
   .hs-ht .bang > tbody > tr > td.cuoi + td { border-left: 1px solid var(--line-strong); }
   .hs-ht .bang > tbody > tr > td.o { border-inline: 1px solid var(--line-strong); background: var(--surface-2); }
-  .hs-ht .bang > tbody > tr:not(.ht-lop, .ht-mo) > td:last-child:not(:nth-last-child(2)):not([colspan]) { border-left: 1px solid var(--line-strong); }
+  .hs-ht .bang > tbody > tr > td:last-child:not(:nth-last-child(2)):not([colspan]) { border-left: 1px solid var(--line-strong); }
   .hs-ht .k b { display: inline-block; min-width: 44px; padding: 0 8px; border-radius: 8px; font-weight: 600; line-height: 30px; color: var(--text); }
   .hs-ht .o b { font-size: 21px; font-weight: 700; line-height: 32px; }
   .hs-ht .k b.kem { background: rgb(var(--bad-bg-rgb)); color: var(--danger); }
@@ -732,37 +730,14 @@
   .hs-ht .k button { min-width: 0; min-height: 0; padding: 0; border: 0; background: none; line-height: inherit; }  .hs-ht .k button:hover b { background: var(--surface-3); }  .hs-ht .k button:hover b.kem { background: rgb(var(--bad-bg-rgb)); text-decoration: underline; text-underline-offset: 4px; }
   .hs-ht .k em { font-size: 12px; font-style: normal; color: var(--text-faint); }
   .hs-ht .o b + em, .hs-ht .o button + em { display: block; line-height: 14px; white-space: nowrap; }
-  .hs-ht-ten, .hs-ht-ca, .hs-ht-yt { display: grid; align-items: center; width: calc(100% + 16px); min-height: 40px; margin-inline: -8px; padding: 0 8px; border-radius: 8px; font-size: 14px; line-height: 20px; text-align: left; color: var(--text); }
+  .hs-ht-ten { display: grid; align-items: center; width: calc(100% + 16px); min-height: 40px; margin-inline: -8px; padding: 0 8px; border-radius: 8px; font-size: 14px; line-height: 20px; text-align: left; color: var(--text); }
   .hs-ht-ten { grid-template-columns: 14px minmax(0, 1fr) 15px; gap: 12px; }
   span.hs-ht-ten { grid-template-columns: 14px minmax(0, 1fr); }
   .hs-ht-ten b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; }
   .hs-ht-ten em { display: block; font-size: 13px; font-style: normal; color: var(--text-dim); }  .hs-ht-ten em .font-bold { font-weight: 400; }
   .hs-ht-ten .hs-dm { justify-self: center; width: 11px; height: 11px; border-radius: 3px; }
-  .hs-ht-ca { grid-template-columns: minmax(0, 1fr) fit-content(50%) 15px; gap: 12px; }
-  .hs-ht-ca b, .hs-ht-ca em { display: block; font-weight: 600; }
-  .hs-ht-ca em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 400; font-style: normal; color: var(--text-dim); }
-  .hs-ht-ca.xong b { font-weight: 500; color: var(--text-dim); }
-  .hs-ht-yt { grid-template: auto 1fr / 84px minmax(0, 1fr); column-gap: 12px; align-items: start; align-content: start; }
-  .hs-ht-yt b { font-weight: 600; }  .hs-ht-yt b.nang { color: var(--danger); }  .hs-ht-yt b.cho { color: var(--warn); }  .hs-ht-yt b.nhe { font-weight: 500; color: var(--text-dim); }
-  .hs-ht-yt span { grid-row: 1 / 3; grid-column: 2; }
-  .hs-ht-yt em { grid-column: 1; font-size: 12px; font-style: normal; color: var(--text-faint); }
-  :is(.hs-ht-ca, .hs-ht-yt) + :is(.hs-ht-ca, .hs-ht-yt) { margin-top: 12px; }
-  .hs-ht-ten:is(button):hover, .hs-ht-ca:hover, .hs-ht-yt:hover { background: var(--surface-3); }
-  .hs-ht-ten[aria-expanded=true], .hs-ht-ca[aria-expanded=true] { background: var(--accent-soft); }
-  :is(.hs-ht-ten, .hs-ht-ca) svg { color: var(--text-faint); }
-  .hs-ht-ca + .hs-ht-tu { margin-top: 6px; }
-  .hs-ht-tu { display: block; padding: 6px 0; font-size: 13px; line-height: 18px; color: var(--text-dim); }
   .hs-ht .bang > tbody > tr.ht-thi > td.td { border-bottom: 1px solid var(--line-strong); background: var(--surface-3); }
   .hs-ht .bang > tbody > tr.ht-dk > td.td { padding-block: 8px; }  .hs-ht .ht-dk .hs-ht-ten b { font-weight: 500; color: var(--text-dim); }
-  .hs-ht .bang > tbody > tr.ht-lop > td.td { padding-block: 6px; font-size: 13px; vertical-align: middle; color: var(--text-faint); }
-  .ht-lop .hs-ht-ten em { font-size: 14px; color: var(--text-faint); }  .ht-lop .hs-g-chuyen { justify-self: center; }
-  .hs-ht .bang > tbody > tr.ht-mo > td.td { padding: 0 0 12px; border-top: 0; }
-  .ht-mo > td > div { display: flex; align-items: center; gap: 24px; padding: 16px 20px; border-radius: 12px; background: var(--lom); }
-  .ht-mo > td > div > .hs-doc { flex: 1; min-width: 0; min-height: 0; margin: 0; padding: 0; border-top: 0; gap: 12px; }
-  .hs-ht-ct { flex: 1; display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(auto-fit, minmax(0, 1fr)); gap: 32px; }
-  .hs-ht-ct h4 { margin-bottom: 4px; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--text-faint); }
-  .hs-ht-ct p { font-weight: 500; line-height: 21px; color: var(--text); }  .hs-ht-ct p.phu { font-size: 13px; font-weight: 400; color: var(--text-dim); }  .hs-ht-ct u { margin-left: 6px; text-decoration: none; }  .hs-ht-ct u.hs-kem { color: var(--danger); }
-  .hs-ht-buoc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 40px; color: var(--text-dim); }  .hs-ht-buoc b { font-weight: 600; color: var(--text); }
   /* Khung thi thật (mockup v57 `.f-thi` `.kq-t` `.huong`): nhập điểm · tổng kết · bước tiếp trong một khung 680. */
   [data-pn]:has(.hs-tk) { width: 680px; max-width: 100%; }
   [data-pn]:has(.hs-tk) > header { padding: 22px 24px 18px; }  [data-pn]:has(.hs-tk) > header > span:last-child { margin: 0; }  [data-pn]:has(.hs-tk) > header > span:last-child button { width: 36px; height: 36px; min-width: 36px; border: 1px solid var(--line-strong); border-radius: 8px; }
@@ -795,7 +770,7 @@
   .hs-tk-nut { display: flex; align-items: center; gap: 12px; margin-left: auto; }
   .hs-tk-bang .bang > tbody > tr > td.td { padding: 8px 12px; }  .hs-tk-bang .bang > tbody > tr > td.k { padding-inline: 0; line-height: 32px; }
   .hs-tk-bang .bang > thead > tr > th.th { padding: 8px 12px; font-size: 12px; }  .hs-tk-bang .hs-ht-ten { min-height: 36px; }
-  .hs-tk-bang .bang > tbody > tr:not(.ht-lop, .ht-mo) > td.k.cuoi:last-child:not(.dau, :nth-last-child(2), [colspan]) { border-left: 0; }
+  .hs-tk-bang .bang > tbody > tr > td.k.cuoi:last-child:not(.dau, :nth-last-child(2), [colspan]) { border-left: 0; }
   .hs-tk-bang .ht-thi .k > * + em { display: block; line-height: 14px; }  .hs-tk-bang .bang > tbody > tr.ht-thi > td.td.o { background: var(--surface-2); }  .hs-tk-bang .ht-dk .hs-ht-ten b { font-weight: 600; color: var(--text); }  .hs-tk-bang .k em.tang { color: rgb(var(--kq-bang-rgb)); }  .hs-tk-bang .k em.giam { color: var(--danger); }
   .hs-tk-d { display: flex; justify-content: space-between; gap: 16px; margin-top: 16px; }
   .hs-tk-d dt { font-size: 12px; line-height: 16px; color: var(--text-faint); }  .hs-tk-d dd { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--text); }  .hs-tk-d .cho { color: var(--warn); }  .hs-tk-d > div:last-child { text-align: right; }
@@ -872,10 +847,10 @@
   .hs-lien dd > b { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; }
   .hs-lien dd > em { flex: 1; min-width: 0; font-style: normal; line-height: 1.45; color: var(--text-dim); overflow-wrap: anywhere; }
   @media (max-width: 1340px) {
-    .hs-ht col[data-cot=moc] { width: 180px !important; }  .hs-ht col[data-cot=overall] { width: 92px !important; }  .hs-ht col[data-cot=yt] { width: 290px !important; }
+    .hs-ht col[data-cot=moc] { width: 180px !important; }  .hs-ht col[data-cot=overall] { width: 92px !important; }
     .hs-ht:not(.it) col[data-kieu=diem]:not([data-cot=overall]) { width: 66px !important; }
     .hs-ht .bang > :is(thead, tbody) > tr > :is(.th, .td):not(.k) { padding-inline: 14px; }  .hs-ht .bang > thead > tr > th.th[data-kieu=diem] { padding-inline: 4px; font-size: 12px; }
-    .hs-ht-ct { gap: 20px; }  .hs-ht-ten { column-gap: 8px; }
+    .hs-ht-ten { column-gap: 8px; }
   }
   .hs-tab > [role=tab] { padding-inline: 16px; border-bottom-width: 3px; font-size: 15px; font-weight: 500; }
   .hs-tab > [role=tab][aria-selected=true] { font-weight: 600; }

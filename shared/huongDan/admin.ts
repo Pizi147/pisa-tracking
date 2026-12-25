@@ -255,7 +255,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'ho-so-hv', ten: 'Hồ sơ học viên', duong: ['/hoc-vien/'],
       dangO: { cau: 'Một HV: điểm, Case, ý thức, lộ trình; sửa thông tin và lộ trình.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
       khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }, { ten: 'Xác nhận Case, PA', cua: 'việc của GV' }],
-      muc: [{ id: 'ad-hv', viec: 'sua-hv', ten: 'Sửa thông tin, đổi lộ trình', buoc: ['<b>⋯ › Sửa thông tin</b> (có <b>Lộ trình đang học</b>) · <b>⋯ › Lịch sử</b>.', 'Ba tab <b>Học thuật</b> · <b>Ý thức & Phối hợp</b> · <b>Hành trình</b>: chỉ xem.'] }],
+      muc: [{ id: 'ad-hv', viec: 'sua-hv', ten: 'Sửa thông tin, đổi lộ trình', buoc: ['<b>⋯ › Sửa thông tin</b> (có <b>Lộ trình đang học</b>) · <b>⋯ › Lịch sử</b>.', 'Hai tab <b>Học thuật</b> · <b>Ý thức & Phối hợp</b>: chỉ xem.'] }],
     },
     {
       id: 'luu-tru', ten: 'Lưu trữ', duong: ['/hoc-vien/luu-tru'],

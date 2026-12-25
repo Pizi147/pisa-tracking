@@ -59,7 +59,7 @@ export function BangKqdrLopFt({ classId }: { classId: number }) {
   const [xem, setXem] = useState<{ em: Em; neo: HTMLElement } | null>(null);
   if (error) return <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} />;
   if (loading && !data) return <Skeleton rows={5} />;
-  if (!data?.bang.length) return <div className="card"><Empty title={t('Không còn đợt nào trong 4 tuần')} hint={t('Tra Kết quả đầu ra ở Hồ sơ học viên › Hành trình.')} /></div>;
+  if (!data?.bang.length) return <div className="card"><Empty title={t('Không còn đợt nào trong 4 tuần')} hint={t('Tra Kết quả đầu ra ở Hồ sơ học viên › Tổng kết.')} /></div>;
   const tuan = (d: string) => <span className="tabular-nums">{tuanLich(d, homNay)}</span>;
 
   const oBand = (e: Em, k: RegularSkill | 'overall', nguong: number) => {
