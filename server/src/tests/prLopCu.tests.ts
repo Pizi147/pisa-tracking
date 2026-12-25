@@ -2,7 +2,7 @@
  * LOP-CU (chủ SP 11/11) — điểm của lượt thuộc LỚP CŨ / KHOÁ CŨ:
  *   A) lớp tự kết thúc khi em cuối chuyển đi: lượt đã tới tuần thi TRƯỚC khi lớp kết thúc mà còn ô trống vẫn là việc của GV lớp lúc thi
  *      (Công việc, Nợ điểm, Lịch Test, sổ nghĩa vụ) tới khi nhập xong. N476 (chủ SP 25/12): lượt dời / xếp SAU ngày kết thúc cũng vậy.
- *   B) em lên khoá lớp thường mới: Final / Progress khoá cũ đã tới tuần thi TRƯỚC khi khoá mới bắt đầu vẫn ở việc + lưới lớp cũ.
+ *   B) em lên khoá lớp thường mới: Final / Progress khoá cũ đã tới tuần thi TRƯỚC khi khoá mới bắt đầu vẫn ở việc + lưới lớp cũ. N476 (chủ SP 25/12): lượt đó bị dời ra sau ngày ấy cũng vậy.
  *   C) Hành trình: GV / GVCN lớp em ĐANG học mở được hồ sơ lượt lớp cũ — CHỈ XEM (nhập / sửa vẫn theo lớp của lượt).
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
