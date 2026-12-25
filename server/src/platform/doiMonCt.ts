@@ -11,6 +11,7 @@
  */
 import { MON_GOP, boMonTheoLuot, docBoMonLuot, type SlotPhanCong } from '../../../shared/domain/index.ts';
 import { ghiPhanCong } from '../classes/classes.ts';
+import { traVeGiu } from '../cases/hanChuyenLop.ts';
 import { capNhatConOCho } from '../fasttrack/conOCho.ts';
 import { clearScoringModeCache } from '../fasttrack/skillSchedule.ts';
 import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
@@ -171,5 +172,6 @@ export function apDoiMon(conn: any, p: Principal, code: string, moi: readonly st
     ghiPhanCong(p, classId, slots, ngay, { via: 'doi_mon_ct', ct: code, truoc: k.cu, sau: [...moi] }, x.code);
     ghiSoTheoLop(classId);
   }
+  traVeGiu([...k.pc].flatMap(([classId, x]) => x.active.filter((r) => !r.is_core && r.skill && x.bo.has(r.skill) && !x.them.some((t) => t.userId === r.user_id)).map((r) => ({ classId, userId: r.user_id as number }))));   // Đợt 34: như gỡ GV
   return { cu: k.cu, moi: [...moi], lopDangChay: k.lopDangChay, luotDoi: k.luotDoi, lopChonLaiGv: k.lopChonLaiGv, luotGiu };
 }
