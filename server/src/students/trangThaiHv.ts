@@ -13,7 +13,9 @@ import { demoToday } from '../demoConfig.ts';
 import { HttpError, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, loi, nowIso } from '../util.ts';
 import { can, coQuyenBuocTiepCtx, laAdminCua, loadPrincipal, nhomXuLy, quyenTamXuLy, quyenTrangThai, require_, type Principal } from '../permissions.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
-import { HOAN_TAC_PHUT, chupKhac, daoLai, luuGhiDao, timGhiDao, type DongChup } from '../platform/ghiDao.ts';
+import { HOAN_TAC_PHUT, chupKhac, daoLai, luuGhiDao, timGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
+import { LOAI_CUA_BANG } from '../worklist/giaoViec.ts';
+import { dongViecLuuTru } from './dongLuuTru.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import { HANH_DONG_TRANG_THAI } from './tamDung.ts';
 import { LY_DO_HOAN_TAC, apThiMonQuayLai, docChoTrangThai, hoanTacQuayLai as hoanTacQuayLaiCu, hocLai, loTrinhDoKetThuc, nhatKyKetThucGanNhat, setStudentStatus, traHenQuayLai, transferStudent, viecTrangThaiCuoi } from './students.ts';
@@ -485,38 +487,58 @@ function chupDoiLop<T>(p: Principal, studentId: number, lopIds: readonly number[
   return kq;
 }
 
+const DA_DOI_SAU = 'Không hoàn tác được: đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.';
+/** Sau lượt này có người ghi bình luận / tệp / kết quả / mô tả vào việc, Case nó thêm: dòng việc không đổi nên `daoLai` không thấy, xoá việc là mất chữ của họ. */
+function coNguoiGhi(g: BanGhiDao): boolean {
+  const v = (JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: { __r: number }[] }[]).filter((m) => m.k === 'tao').flatMap((m) => {
+    const [loai, tep] = ({ sos_cases: ['case', 'sos_case'], case_interventions: ['', 'case_intervention'], tasks: ['van_hanh', 'task'] } as Record<string, string[]>)[m.bang] ?? [LOAI_CUA_BANG[m.bang], `gv:${LOAI_CUA_BANG[m.bang]}`];
+    return loai === undefined ? [] : m.truoc.map((d) => [loai, tep, d.__r]);
+  });
+  const V = `(SELECT json_extract(value, '$[0]'), json_extract(value, '$[2]') FROM json_each(?1))`;
+  return !!db().prepare(`SELECT 1 FROM viec_binh_luan WHERE (loai, ref_id) IN ${V} AND tao_luc >= ?2
+    ${['viec_ket_qua', 'viec_mo_ta'].map((b) => `UNION ALL SELECT 1 FROM ${b} WHERE (loai, ref_id) IN ${V} AND sua_luc >= ?2 AND sua_boi IS NOT NULL`).join(' ')}
+    UNION ALL SELECT 1 FROM attachments WHERE (owner_type, owner_id) IN (SELECT json_extract(value, '$[1]'), json_extract(value, '$[2]') FROM json_each(?1)) AND created_at >= ?2 LIMIT 1`).get(JSON.stringify(v), g.luc);
+}
+/** Case mới nằm trong lộ trình / lượt thi mà lần đảo vừa gỡ: vào Thùng rác thì không khôi phục được nữa (`traLai` cũng kiểm bằng câu này). */
+const caseMatGoc = (): boolean => !!db().prepare(`SELECT 1 FROM json_each('["sos_cases","case_interventions","case_milestones","case_signals"]') t, pragma_foreign_key_check(t.value) LIMIT 1`).get();
+
 /**
  * POST /students/:id/hoan-tac-quay-lai — lượt sang lớp khác còn là việc cuối (chuyển lớp) → đảo bản ghi của nó: HV về Lưu trữ y như trước, hẹn cũ trở lại; có thay đổi
- * sau đó hoặc quá `HOAN_TAC_PHUT` phút → 409. Mọi lượt khác → `hoanTacQuayLai` ở students.ts.
+ * sau đó hoặc quá `HOAN_TAC_PHUT` phút → 409. HV về Tạm dừng thì việc mới sinh sau lượt đó đóng như đường cũ (N203). Mọi lượt khác → `hoanTacQuayLai` ở students.ts.
  */
 export function hoanTacQuayLai(p: Principal, studentId: number) {
   const cuoi = viecTrangThaiCuoi(studentId);
   const g = cuoi?.action === 'student.transfer' ? timGhiDao(db(), LOAI_DOI_LOP, 'students', studentId) : null;
   if (!cuoi || !g) return hoanTacQuayLaiCu(p, studentId);
-  /* Nhóm xử lý TRƯỚC lượt này: HV có thể đã sang chi nhánh khác nên hỏi theo lớp cũ; đảo xong hỏi lại đúng `nhomXuLy`. */
-  const lopCu = { classId: cuoi.before?.classId as number };
+  /* Nhóm xử lý TRƯỚC lượt này: HV có thể đã sang chi nhánh khác nên hỏi theo lớp cũ; đảo xong hỏi lại đúng `nhomXuLy`.
+     Lớp cũ = lần chuyển ĐẦU sau khi HV học lại; `cuoi` có thể là dòng Hoàn tác của một lần chuyển tiếp (mang lớp thứ ba). */
+  const lopCu = db().prepare(`SELECT json_extract(before_json, '$.classId') AS classId FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action = 'student.transfer'
+    AND id > (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action IN ('student.status', 'student.rejoin')) ORDER BY id LIMIT 1`).get(studentId) as { classId: number };
   if (!coQuyenBuocTiepCtx(p, lopCu) && !laAdminCua(p, lopCu)) throw forbidden(LY_DO_HOAN_TAC);
   if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw loi(409, 'Đã quá {n} phút — dùng Chuyển lớp hoặc Tạm dừng ở hồ sơ HV.', { n: HOAN_TAC_PHUT });
-  return ghiGop(() => tx(() => {
+  try { return ghiGop(() => tx(() => {
     const conn = db();
     conn.pragma('defer_foreign_keys = ON');
+    if (coNguoiGhi(g)) throw loi(409, DA_DOI_SAU);
     daoLai(conn, g, p.userId);
     if (!nhomXuLy(p, studentId)) throw forbidden(LY_DO_HOAN_TAC);
     const s = conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId) as any;
     const kt = s.status === 'finished' ? nhatKyKetThucGanNhat(studentId) : null;
     /* Case về lại Thùng rác: giữ `dongLuuTru` của lần Tạm dừng để lần Quay lại học sau còn khôi phục (N276). */
-    const truocDo = s.status === 'inactive' ? conn.prepare(`SELECT json_extract(after_json, '$.dongLuuTru') AS j FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action IN (${HANH_DONG_TRANG_THAI})
+    const truocDo = s.status === 'inactive' ? conn.prepare(`SELECT json_extract(after_json, '$.dongLuuTru.thungRac') AS j FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action IN (${HANH_DONG_TRANG_THAI})
       AND id < (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action = 'student.status') ORDER BY id DESC LIMIT 1`).get(studentId) as { j: string | null } | undefined : undefined;
+    if (s.status === 'inactive' && caseMatGoc()) throw loi(409, DA_DOI_SAU);
+    const dong = s.status === 'inactive' ? dongViecLuuTru(p.userId, studentId, demoToday(), 'luu_tru') : null;
     writeAudit({ actorUserId: p.userId, action: s.status === 'finished' ? 'student.rejoin_undo' : 'student.resume_undo', entityType: 'student', entityId: studentId, entityLabel: s.student_code,
       before: { status: 'active', classId: cuoi.after?.classId ?? null },
       after: { status: s.status, archivedAt: s.archived_at, classId: lopCu.classId, ...(s.status === 'finished' ? { finishedAt: s.finished_at } : {}),
-        ...(kt && !kt.buocTiep ? { veKetThuc: { ghiDanhDong: kt.ghiDanhDong, actor: kt.actor } } : {}), ...(truocDo?.j ? { dongLuuTru: JSON.parse(truocDo.j) } : {}) } });
+        ...(kt && !kt.buocTiep ? { veKetThuc: { ghiDanhDong: kt.ghiDanhDong, actor: kt.actor } } : {}), ...(dong ? { dongLuuTru: { ...dong, thungRac: [...JSON.parse(truocDo?.j ?? '[]'), ...(dong.thungRac ?? [])] } } : {}) } });
     if (s.hen_quay_lai_tuan) {   // hẹn cũ: cùng luật (tuần đã tới thì bỏ) và dòng nhật ký với đường cũ
       conn.prepare('UPDATE students SET hen_quay_lai_tuan = NULL, hen_quay_lai = NULL WHERE id = ?').run(studentId);
       traHenQuayLai(p.userId, studentId, s.hen_quay_lai);
     }
     return conn.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
-  }));
+  })); } catch (e: any) { throw /FOREIGN KEY/i.test(String(e?.message)) ? loi(409, DA_DOI_SAU) : e; }   // dòng mới trỏ vào dòng lượt này thêm (vd vi phạm trong lộ trình mới): khoá ngoại chặn lúc chốt, không gì đổi
 }
 
 type LopNhe = Pick<ReturnType<typeof danhSachLopDich>['lop'][number], 'id' | 'code' | 'chiNhanhId' | 'ma' | 'ft' | 'route'>;

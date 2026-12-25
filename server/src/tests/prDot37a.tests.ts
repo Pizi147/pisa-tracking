@@ -10,6 +10,8 @@ export async function runPrDot37aTests(t: any) {
   const { check, checkAsync, assert, conn, P, TODAY, addDays } = t;
   const thv: any = await import('../students/trangThaiHv.ts');
   const students: any = await import('../students/students.ts');
+  const htcn: any = await import('../classes/hoanTacChuyenNgay.ts');
+  const lenh: any = await import('../classes/lenhChuyen.ts');
   const { VIEC_CUOI_SQL, docViecCuoi, loaiHoanTac } = await import('../students/tamDung.ts');
   const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts');
   const { tuanChonDuoc } = await import('../../../shared/domain/index.ts');
@@ -214,14 +216,29 @@ export async function runPrDot37aTests(t: any) {
     let c0 = soCauSql(); quayLai(sid, 'MB FT 102'); const luu = soCauSql() - c0;
     c0 = soCauSql(); hoanTac(sid); const ht = soCauSql() - c0;
     console.log(`    (đo 37a: lưu ${luu} câu · Hoàn tác ${ht} câu)`);
-    assert(luu <= 452 && ht <= 75, `vượt trần: lưu ${luu}, Hoàn tác ${ht}`);   // HV nhiều Case trong Thùng rác nhất lớp (HV thường: `TRAN_QUAY_LAI.ngay`, N224-31)
+    assert(luu <= 452 && ht <= 90, `vượt trần: lưu ${luu}, Hoàn tác ${ht}`);   // HV nhiều Case trong Thùng rác nhất lớp (HV thường: `TRAN_QUAY_LAI.ngay`, N224-31)
   }));
+
+  /* Rà PTA #3536: việc phát sinh GIỮA lượt quay lại và lượt Hoàn tác. */
+  const caseSvc: any = await import('../cases/cases.ts');
+  const tinhHinh: any = await import('../yThuc/tinhHinh.ts');
+  const mgmt: any = await import('../worklist/mgmttasks.ts');
+  const { vietBinhLuan } = await import('../worklist/binhLuan.ts') as any;
+  const { suaKetQuaRieng } = await import('../worklist/hoanThanh.ts') as any;
+  const { addLink } = await import('../platform/attachments.ts') as any;
+  /** Kỹ năng HV chưa có Case: cùng kỹ năng thì chỉ một Case giữ được khoá chống trùng. */
+  const caseMoi = (sid: number) => {
+    const topic = ['listening', 'reading', 'speaking', 'writing1', 'writing2'].find((k) => !one('SELECT 1 FROM sos_cases WHERE student_id = ? AND topic = ?', sid, k))!;
+    return { studentId: sid, title: 'Thử 37a: kỹ năng còn yếu', summary: 'HV làm sai nhiều câu cùng một dạng, cần luyện thêm hai tuần', topic, primaryCode: `student.${topic.replace(/\d/, '')}.other`, observation: 'HV làm sai nhiều câu cùng một dạng, cần luyện thêm hai tuần', idempotencyKey: `k37a-${sid}` };
+  };
 
   await checkAsync('37a-13 · ghi gộp trên Turso: lưu, Hoàn tác, lưu lại, bị chặn → cùng câu trả lời và cùng dữ liệu như `GHI_GOP=0`', async () => {
     const { createSession, datGocNhin } = await import('../auth.ts');
     const phien = (id: number, vai: string) => { const x = createSession(id); datGocNhin(x, vai as any); return x; };
     const head = phien(P.mbManager.userId, 'manager'), gv = phien(P.coreTeacher.userId, 'teacher');
     const td = emCua('MB FT 101'), kt = emCua('MB BE 03');
+    const [ftTd, ftKt] = all(`SELECT e.student_id AS id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active' AND s.archived_at IS NULL AND s.id != ?
+        AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.id AND l.trang_thai = 'cho') ORDER BY s.id LIMIT 2`, lop('MB BE 03'), kt).map((r) => r.id as number);
     const k = await moKhungGhiGop(t, 'dot37a');
     try {
       const gui = (sid: number, duong: string, body: object = {}, ai = head): Goi => ({ ai, method: 'POST', url: `/students/${sid}/${duong}`, body });
@@ -237,13 +254,83 @@ export async function runPrDot37aTests(t: any) {
           await luu(`${st} · vào Lưu trữ`, 200, 45, gui(sid, 'status', { status: st, date: addDays(TODAY, -7), reason: 'Thử 37a', huyLenh: true }));
           await luu(`${st} · quay lại, lớp khác`, 200, 140, gui(sid, 'quay-lai', den(den1, { taoViec: true })));
           await luu(`${st} · GVCN Hoàn tác`, 403, 5, gui(sid, 'hoan-tac-quay-lai', {}, gv));
-          await luu(`${st} · Hoàn tác`, 200, 65, gui(sid, 'hoan-tac-quay-lai'));
+          await luu(`${st} · Hoàn tác`, 200, 70, gui(sid, 'hoan-tac-quay-lai'));   // 15 câu + 6 lượt để đóng việc mới như đường cũ (`dongViecLuuTru`)
           await luu(`${st} · Hoàn tác lần hai`, 409, 8, gui(sid, 'hoan-tac-quay-lai'));
           await luu(`${st} · quay lại lần nữa`, 200, 130, gui(sid, 'quay-lai', den(den1)));
+        }
+        /* Rà PTA #3536: lượt quay lại mở lộ trình mới (lên FT), GV báo Case trong đó → Hoàn tác báo đúng câu, không ra lỗi ràng buộc dữ liệu, không đổi gì. */
+        const duLieu = () => JSON.stringify([...k.bang(k.moi)].filter(([b]) => !/moc_he_thong|sessions/.test(b)));
+        for (const [sid, st] of [[ftTd, 'inactive'], [ftKt, 'finished']] as const) {
+          await luu(`lên FT, ${st} · vào Lưu trữ`, 200, 45, gui(sid, 'status', { status: st, date: addDays(TODAY, -7), reason: 'Thử 37a', huyLenh: true }));
+          await luu(`lên FT, ${st} · quay lại`, 200, 140, gui(sid, 'quay-lai', den('MB FT 101')));
+          await luu(`lên FT, ${st} · báo Case`, 200, 999, { ai: head, method: 'POST', url: '/cases/report', body: caseMoi(sid) });   // không đo: đường của Case
+          const truoc = duLieu(), [a] = await lam(gui(sid, 'hoan-tac-quay-lai'));
+          if (a.ma !== 409 || !a.than.includes('đã có thay đổi sau thao tác này') || truoc !== duLieu()) sai.push(`lên FT, ${st} · Hoàn tác khi đã có Case: ${a.ma} ${a.than.slice(0, 200)}`);
         }
       });
       assert(!sai.length && !r.sai.length, [...sai, ...r.sai].join('\n      '));
     } finally { k.dong(); }
+  });
+
+  check('37a-14 · HV Tạm dừng: quay lại sang lớp khác, có Case / Tình hình học tập / việc tay mới rồi Hoàn tác → các việc đó đóng như đường về lớp cũ (N203); quay lại lần nữa: Case cũ và mới về đủ', thu(() => {
+    const sid = emCua('MB FT 101'), so = soCaseMo(sid);
+    vaoLuuTru(sid, 'inactive');
+    quayLai(sid, 'MB FT 102', { taoViec: true });
+    const coSan = soCaseMo(sid);
+    caseSvc.reportIssue(P.mbManager, caseMoi(sid)); xoaNho();
+    assert(so > 0 && soCaseMo(sid) === coSan + 1, `tiền đề: Case cũ ${so}, mới ${soCaseMo(sid) - coSan}`);
+    tinhHinh.guiTinhHinh(P.mbManager, { chieu: 'gv_tvv', studentIds: [sid], noiDung: 'HV vắng nhiều, cần báo PH' });
+    mgmt.createMgmtTask(P.mbManager, { title: 'Thử 37a', assigneeUserId: P.mbManager.userId, dueDate: addDays(TODAY, 3), studentIds: [sid], classId: lop('MB FT 102') }); xoaNho();
+    const mo = () => ({ case: soCaseMo(sid), tinhHinh: one(`SELECT COUNT(*) n FROM tinh_hinh_hoc_tap WHERE student_id = ? AND trang_thai = 'mo'`, sid).n, baoPh: one(`SELECT COUNT(*) n FROM viec_bao_ph WHERE student_id = ? AND trang_thai = 'mo'`, sid).n,
+      viecTay: one(`SELECT COUNT(*) n FROM tasks t JOIN task_students ts ON ts.task_id = t.id WHERE ts.student_id = ? AND t.title = 'Thử 37a' AND t.progress != 'stopped'`, sid).n });
+    assert(mo().tinhHinh === 1 && mo().viecTay === 1, `tiền đề: ${JSON.stringify(mo())}`);
+    hoanTac(sid);
+    assert(Object.values(mo()).every((n) => n === 0) && hv(sid).status === 'inactive', `HV về Lưu trữ mà việc còn mở: ${JSON.stringify(mo())}`);
+    quayLai(sid, 'MB FT 102');
+    assert(soCaseMo(sid) === coSan + 1, `quay lại lần nữa: ${soCaseMo(sid)} Case, phải ${coSan + 1}`);
+  }));
+
+  check('37a-15 · có người ghi bình luận / tệp / kết quả vào việc Quay lại học hay Case vừa về → Hoàn tác 409, chữ và tệp còn nguyên', () => {
+    const ghi: Record<string, (viec: number, cs: number) => unknown> = {
+      'bình luận việc': (viec) => vietBinhLuan(P.mbManager, 'van_hanh', viec, { noiDung: 'Đã gọi PH, HV học từ thứ Hai' }),
+      'tệp việc': (viec) => addLink(P.mbManager, { ownerType: 'task', ownerId: viec, url: 'https://vi-du.test/37a', displayName: 'Thử' }),
+      'kết quả việc': (viec) => suaKetQuaRieng(P.mbManager, 'van_hanh', viec, { khoi: 'ket_qua', noiDung: 'Đã gọi PH', noiDungCu: '' }),
+      'bình luận Case': (_, cs) => vietBinhLuan(P.mbManager, 'case', cs, { noiDung: 'HV đã khá hơn' }),
+      'tệp Case': (_, cs) => addLink(P.mbManager, { ownerType: 'sos_case', ownerId: cs, url: 'https://vi-du.test/37a', displayName: 'Thử' }),
+    };
+    const sai: string[] = [];
+    for (const [ten, viet] of Object.entries(ghi)) thu(() => {
+      const sid = emCua('MB FT 101');
+      vaoLuuTru(sid, 'inactive');
+      quayLai(sid, 'MB FT 102', { taoViec: true });
+      viet(one(`SELECT id FROM tasks WHERE tuyen_loai = 'quay_lai' AND tuyen_khoa = ? ORDER BY id DESC LIMIT 1`, sid).id, one(`SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done' ORDER BY id LIMIT 1`, sid).id); xoaNho();
+      const truoc = chup(), e = loiCua(() => hoanTac(sid));
+      if (e?.status !== 409 || !/đã có thay đổi sau thao tác này/.test(e.message) || khac(truoc, chup()).length) sai.push(`${ten}: ${e?.status} ${e?.message}`);
+    })();
+    assert(!sai.length, sai.join('\n      '));
+  });
+
+  check('37a-16 · chuyển tiếp sang chi nhánh khác rồi Hoàn tác lần chuyển đó: Head chi nhánh cũ vẫn Hoàn tác Quay lại được, nhật ký ghi đúng lớp cũ', () => {
+    const sai: string[] = [];
+    for (const st of ['inactive', 'finished'] as const) thu(() => {
+      const sid = emCua('MB FT 101'), giua = lop('MB FT 102'), xa = lop('CP FT 110');
+      vaoLuuTru(sid, st);
+      const truoc = chup();
+      quayLai(sid, 'MB FT 102');
+      const r = htcn.chuyenNgayCoHoanTac(P.admin, sid, [giua, xa], () => lenh.raLenh(P.admin, { lopNguonId: giua, boiCanh: 'giua-khoa', tuanChung: TODAY,
+        dongs: [lenh.dongTuBody({ studentId: sid, huong: 'chuyen_lop', toClassId: xa, lyDo: 'Thử 37a' })] }), (x: any) => x.daChuyen.includes(sid));
+      xoaNho();
+      assert(lopNay(sid) === xa, `tiền đề: đã sang lớp thứ ba ${JSON.stringify(r.failed)}`);
+      htcn.hoanTacChuyenNgay(P.admin, sid, r.dao); xoaNho();
+      assert(lopNay(sid) === giua, 'tiền đề: đã Hoàn tác lần chuyển tiếp');
+      const e = loiCua(() => hoanTac(sid));
+      if (e) { sai.push(`${st}: ${e.status} ${e.message}`); return; }
+      if (cuoi(sid)?.after?.classId !== lop('MB FT 101')) sai.push(`${st}: nhật ký ghi lớp ${cuoi(sid)?.after?.classId}, phải ${lop('MB FT 101')}`);
+      if (hv(sid).status !== st) sai.push(`${st}: ${hv(sid).status}`);
+      const lech = khac(truoc, chup()).filter((d) => !d.startsWith('moc_he_thong'));
+      if (lech.length) sai.push(`${st}: ${lech.slice(0, 4).join(' | ')}`);
+    })();
+    assert(!sai.length, sai.join('\n      '));
   });
 
   check('37a-12 · web: chọn lớp khác cũng mời Hoàn tác, bỏ câu "Không có Hoàn tác tự động"', () => {
