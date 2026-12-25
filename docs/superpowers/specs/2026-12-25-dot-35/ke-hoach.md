@@ -30,7 +30,7 @@
 | **35b** | Một loại vi phạm, bỏ việc TVV nhắc nhở, "Không nâng bậc VP", "Kèm 1-1 với GV" | ngay | Opus 5.6 · medium | Sonnet 5.6 · high |
 | **35c** | Hạn mới | khi 35a vào main (chung `hanChuyenLop.ts`, `caseLop.ts`, `mywork.ts`, `migrate.ts`) | Opus 5.6 · high | Sonnet 5.6 · xhigh |
 | **35d** | Admin xoá từng kỹ năng, chốt cuối khoá theo tích | ngay | Sonnet 5.6 · high | Opus 5.6 · medium |
-| **35e** | Bài test quá 30 ngày | khi chủ SP duyệt v75 và trả lời hai câu | Opus 5.6 · high | Sonnet 5.6 · xhigh |
+| **35e** | Bài test quá 30 ngày | khi chủ SP duyệt v75 | Opus 5.6 · high | Sonnet 5.6 · xhigh |
 
 Mỗi phần một nhánh `claude/dot-35<x>-…`, một check, một PR. Tệp chung giữa các phần chạy cùng lúc:
 
@@ -303,7 +303,7 @@ eq(INTERVENTION_KIND_LABEL.tutor, 'Kèm 1-1 với GV');
 
 # 35e · Bài test quá 30 ngày (CHƯA MỞ)
 
-Chờ khung v75 (ô "GV chưa chấm", link "Quá 30 ngày · n bài ›") và hai câu của chủ SP: lượt còn ô "GV chưa chấm" thì SOS giữ tạm hay chốt trên kỹ năng đã có; chấm bù bài cũ khi HV đã thi MT sau có mở SOS mới không. Sự thật trong mã và cách chia: `ghi-chep/r3-test.md` mục 1, 2, 3, 6. Bước chi tiết viết khi mở.
+Chờ khung v75 (ô "GV chưa chấm", link "Quá 30 ngày · n bài ›", khối "Chưa chấm đủ" thêm GVCN). Chủ SP đã trả lời (N484): lượt còn ô "GV chưa chấm" thì KHÔNG chốt, không SOS, giữ như mã đang chạy (`shared/domain/fasttrack.ts`, `huy_vang === 3`); chấm bù khi HV đã có MT sau đã thi thì chỉ ghi điểm, không mở SOS, Case mới. Sự thật trong mã và cách chia: `ghi-chep/r3-test.md` mục 1, 2, 3, 6. Bước chi tiết viết khi mở.
 
 PTA đã quyết: đếm 30 ngày từ Chủ nhật tuần thi · hạn Head dời xa hơn thì chờ hết hạn đó · giữ `huy_vang = 3` làm dấu · chỗ tìm lại ở trang Lưu trữ chung · hàm mốc mới riêng cho bài chấm, không sửa `quaHan30` · mốc, kết quả và quyền (A1, A2) phải cùng một PR với chỗ tìm lại, không vào main trước.
 
