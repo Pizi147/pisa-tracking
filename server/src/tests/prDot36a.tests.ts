@@ -143,7 +143,7 @@ export async function runPrDot36aTests({ check, assert, conn, P }: { check: (t: 
     const a = hvMt(lopFt());
     const [it, ...du] = xep(a.cy);
     assert(it?.key === a.key && !du.length, `đúng một việc: ${JSON.stringify([it, ...du])}`);
-    assert(it.tieuDe === `Xếp lịch MT3 cho ${a.ten}` && it.phu === 'Xếp lịch MT3' && it.reason === 'Còn thiếu 1 trong 3 MT' && it.statusLabel === 'Chưa có lịch' && it.actionLabel === 'Xếp lịch', `chữ: ${JSON.stringify(it)}`);
+    assert(it.tieuDe === `Xếp lịch MT3 · ${a.ten}` && it.phu === 'Xếp lịch MT3' && it.reason === 'Còn thiếu 1 trong 3 MT' && it.statusLabel === 'Chưa có lịch' && it.actionLabel === 'Xếp lịch', `chữ: ${JSON.stringify(it)}`);
     assert(it.group === 'missing_data' && it.due === null && it.urgency === 'normal' && !it.boQuaDuoc && it.mine && it.ownerId === QL.userId && it.studentId === a.sid, `dáng: ${JSON.stringify(it)}`);
     assert(d.mucCuaViec(it) === 'lich-mt' && it.href.includes(`/hoc-vien/${a.sid}`) && it.href.includes('lo-trinh'), `mục, đường: ${d.mucCuaViec(it)} ${it.href}`);
     assert(bang(QL, 'toi').items.some((x) => x.key === a.key), '"Của tôi" của Head cũng có');
@@ -254,18 +254,24 @@ export async function runPrDot36aTests({ check, assert, conn, P }: { check: (t: 
     assert(locCn.some((x) => x.key === cp.key) && !locCn.some((x) => x.key === mb[0].key), 'lọc chi nhánh');
   }));
 
-  check('D36a-14 · Đọc HV thiếu MT = đúng 1 câu cho mọi HV; vai không duyệt Case không đọc', () => thu(() => {
+  check('D36a-14 · Đọc HV thiếu MT = đúng 1 câu cho mọi HV, có HV thiếu hay không thì cả lượt vẫn chừng ấy câu; vai không duyệt Case không đọc', () => thu(() => {
     datNgay(NAY);
     const L = lopFt();
     hvMt(L); hvMt(L); hvMt(L, [1]);
-    let cau = 0;
+    let cau = 0, tong = 0, rong = false;
     const goc = conn.prepare, coRieng = Object.hasOwn(conn, 'prepare');
-    conn.prepare = function (this: unknown, sql: string, ...r: unknown[]) { if (sql.includes('/* thieu-mt */')) cau += 1; return goc.call(this, sql, ...r); };
+    conn.prepare = function (this: unknown, sql: string, ...r: unknown[]) { 
+      const q = goc.call(this, sql, ...r), cuaMinh = sql.includes('/* thieu-mt */');
+      tong += 1; if (cuaMinh) cau += 1;
+      return cuaMinh && rong ? { all: () => [] } : q;
+    };
     try {
       for (const [vai, p, can] of [['Head', QL, 1], ['GVCN', P.coreTeacher, 0]] as [string, any, number][]) {
-        cau = 0; xoaNho();
-        chayTrongRequest('GET', () => mywork.myWork(p, { nguoi: 'tat-ca' }));
+        const chay = (khongHv: boolean) => { rong = khongHv; cau = 0; tong = 0; xoaNho(); chayTrongRequest('GET', () => mywork.myWork(p, { nguoi: 'tat-ca' })); return tong; };
+        chay(true);   // nạp bộ nhớ tiến trình
+        const khong = chay(true), co = chay(false);
         assert(cau === can, `${vai}: ${cau} câu, cần ${can}`);
+        assert(co === khong, `${vai}: có HV thiếu MT ${co} câu, không có ${khong} câu`);
       }
     } finally { if (coRieng) conn.prepare = goc; else delete conn.prepare; }
   }));

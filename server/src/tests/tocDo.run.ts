@@ -2421,6 +2421,8 @@ await checkAsync('TOC-PUT #1b · /my-work?nguoi=tat-ca&cuaToi= = hai GET riêng 
     const kem = await doSql(vai, 'GET', `/my-work?branchId=${CN}&nguoi=tat-ca&cuaToi=${CN}`);
     assert(toi.status === 200 && tatCa.status === 200 && kem.status === 200, `${vai}: ${toi.status} · ${tatCa.status} · ${kem.status}`);
     const { cuaToi, ...con } = kem.json as Record<string, unknown>;
+    /* KC-1b: đường kèm gắn `khanDuoc` cho cả "Của tôi" (`ganKhanDuoc`, 0 câu), GET riêng thì không — so phần còn lại, như prVn3. Đợt 36a: Head trên seed mới có việc loại này (`thieu-mt:`). */
+    for (const x of (cuaToi as any).dong as any[]) for (const y of [x, ...(x.con ?? [])]) delete y.khanDuoc;
     assert(JSON.stringify(con) === JSON.stringify(tatCa.json), `${vai}: phần "Tất cả" khác GET riêng`);
     assert(JSON.stringify(cuaToi) === JSON.stringify(toi.json), `${vai}: phần "Của tôi" khác GET riêng (badge)`);
     console.log(`      (đo ${vai}: Của tôi ${toi.n} + Tất cả ${tatCa.n} = ${toi.n + tatCa.n} câu → kèm ${kem.n} câu)`);
