@@ -164,7 +164,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
       onDone(); dong();
     } catch (e: any) {
       /* T15: cảnh báo (hai đợt quá gần) cần người xác nhận lại — lần bấm sau gửi `force`. */
-      if ((tt === 'doi-lich' || tt === 'dat-lich') && /Xác nhận lại/.test(e.message)) setCanhBao(e.message);
+      if ((tt === 'doi-lich' || tt === 'dat-lich') && e.message.includes(t('{x} Xác nhận lại nếu vẫn muốn xếp vào tuần này.', { x: '' }).trim())) setCanhBao(e.message);
       else if (tt === 'bo-ky-nang' && e instanceof ApiError && e.status === 409) setXoaDiem(true);
       else setLoiMay(e.message);
     } finally { setBusy(false); }
