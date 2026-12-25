@@ -79,8 +79,8 @@ Hôm nay = thứ Hai 14/09/26 (W3 SEP). Tên đều là tên giả có sẵn tro
 - Một loại vi phạm. GV có ô đề xuất nâng bậc, mặc định tắt. Nút "Không nâng bậc VP" cần lý do.
 
 ### 8 · Hồ sơ Lớp, Phân tích lớp, Mock Test theo HV
-- Thẻ đầu hai cột, cùng họ với Hồ sơ HV. Trái: tên lớp, hàng người (TVV | GVCN và GV đủ kỹ năng), bốn ô Mock Test · SOS · Test kế · Ý thức. Phải: xem nhanh Công việc (GVCN có tầng, lãnh đạo một loạt hạn gần nhất trước), "Xem thêm ›" cuộn xuống và mở khung.
-- Khung Công việc riêng gập sẵn, một hàng: số, quá hạn, chip theo cây, nút "Chấm Test · n" nền đậm. ② cột phải dính 320 px; khuyên ①.
+- [ĐÃ VẼ, thay bản tả đầu] Thẻ đầu một cột: hàng người (TVV | GVCN và GV đủ kỹ năng), bốn ô Mock Test · SOS · Test kế · Ý thức, dòng "Thiếu điểm n HV" cho GVCN và lãnh đạo.
+- Khung Công việc riêng ngay dưới: gập vẫn thấy 3 việc gấp nhất, "Xem thêm n" mở tại chỗ; GVCN chia theo người, lãnh đạo một loạt hạn gần nhất trước. Nút "Chấm Test n ›" nền đậm. ② cột phải; khuyên ①.
 - Bảng Tổng hợp: Học viên · Đầu vào · Target · Kết quả (Đạt / SOS n, dưới ghi MT) · Case đang mở · Ngày thi · TVV · ⋯. Điểm từng kỹ năng ở cách xem Test: mỗi HV một dòng, xổ MT cũ.
 - Phân tích lớp: ba câu trả lời chữ to (kỹ năng yếu, vấn đề gặp nhiều, phương án hiệu quả không), một bảng yếu nhất lên đầu, mở dòng ra HV và vấn đề.
 

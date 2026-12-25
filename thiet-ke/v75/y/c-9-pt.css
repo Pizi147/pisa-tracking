@@ -1,0 +1,21 @@
+.c-hai-bang{display:grid;align-items:start;grid-template-columns:1fr 1fr;gap:0 24px;padding:4px 16px 12px 36px}
+.c-hai-bang .c-bang :is(th,td):first-child{padding-left:0}
+.c-hai-bang .c-bang td{height:40px;padding-top:4px;padding-bottom:4px}
+.c-khong-pa td:first-child{color:var(--text-dim)}
+#root .c-so{min-width:24px;min-height:24px;padding:0 2px;border:0;background:none;color:var(--accent);font:inherit;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+#root .c-so:hover{background:var(--accent-soft)}
+#root .c-so:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+#root .c-so.c-to{font-size:28px;line-height:1.2;text-decoration:none}
+.c-to0{font-size:28px;line-height:1.2;font-weight:700;color:var(--text-faint)}
+.c-than-pt>.c-khoi{margin:0}
+.c-khoi .c-cach{padding-left:28px;white-space:nowrap}
+.c-pt100{display:inline-block;min-width:46px;text-align:left}
+@media (max-width:1399px){[data-hd=pt-thoi-gian] input.field{width:112px}[data-hd=pt-thoi-gian] span:has(>span>span>input){width:112px}}
+.c-hai-the{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.c-pt tbody td{height:46px;padding:0 4px;text-align:center;font-variant-numeric:tabular-nums}
+.c-pt tbody td:first-child{padding-left:12px;text-align:left;white-space:nowrap}
+.c-pt tbody td.vach{border-left:1px solid var(--line-strong)}
+.c-pt tbody tr+tr>td{border-top:1px solid var(--line)}
+.c-pt .c-con1>td{background:color-mix(in srgb,var(--bg) 55%,var(--surface))}
+.c-pt .c-tong>td{border-top:1px solid var(--line-strong)}
+#root .c-pt .can .c-so{color:rgb(var(--soon-rgb))}
