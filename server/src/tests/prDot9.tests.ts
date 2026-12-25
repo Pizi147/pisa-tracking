@@ -18,7 +18,7 @@ export async function runPrDot9Tests(t: YThucTestKit) {
   check('Dot9-1 · đầu trang Công việc: chi nhánh · số việc · nút tạo (N337: chỗ xem về cột mục), "Đã giao n" luôn hiện', () => {
     const s = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
     const dau = s.slice(s.indexOf('<header className="cv-dau"'), s.indexOf('</header>'));
-    assert(dau.indexOf('{elCn}') > 0 && dau.indexOf('{elCn}') < dau.indexOf('!coPanel && elDem') && dau.indexOf('!coPanel && elDem') < dau.indexOf('{nutTao}'), 'hàng 1: chi nhánh · số việc (ẩn khi mở việc) · nút tạo');
+    assert(dau.indexOf('{elCn}') > 0 && dau.indexOf('{elCn}') < dau.indexOf('!coPanel && elDem') && dau.indexOf('!coPanel && elDem') < dau.indexOf('{nutTask}'), 'hàng 1: chi nhánh · số việc (ẩn khi mở việc) · nút tạo');
     assert(!/elCn/.test(s.slice(s.indexOf('const hopLoc = ('), s.indexOf('const soO ='))) && !/elCn|elXem/.test(s.slice(s.indexOf('const hangDk ='), s.indexOf('const nhomKhop'))), 'chi nhánh không còn trong hộp Lọc / hàng lọc');
     assert(!/branchId|cnLoc/.test(/const soLocKhac = .*/.exec(s)![0]), '"Lọc · n" không đếm chi nhánh');
     const td = doc('web/src/modules/congViec/TabTheoDoi.tsx');

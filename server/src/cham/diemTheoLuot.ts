@@ -157,13 +157,13 @@ const chonBang = (m: MaLuot) => (m.loai === 'mt' ? (m.so ? { attemptNo: m.so } :
 /** HV đang học ở lớp FT chưa có lượt MT số `so`. */
 const emChuaCoLich = (classId: number, so: number) =>
   db().prepare(
-      `SELECT DISTINCT s.id AS studentId, s.full_name AS fullName, s.student_code AS studentCode
+      `SELECT DISTINCT s.id AS studentId, s.full_name AS fullName, s.dob, s.student_code AS studentCode
          FROM enrollments e JOIN students s ON s.id = e.student_id AND ${HV_DANG_HOC_SQL('s')}
         WHERE e.class_id = ? AND e.status = 'active'
           AND NOT EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.student_id = s.id   -- MT-CU-CHUYEN-LOP: MT thi ở lớp cũ đã là hàng của bảng
                            AND a.kind = 'mock' AND a.attempt_no = ? AND a.status != 'cancelled' AND ${LUOT_HIEN_TAI_SQL('a', 's')})
         ORDER BY s.full_name`,
-    ).all(classId, so) as { studentId: number; fullName: string; studentCode: string }[];
+    ).all(classId, so) as { studentId: number; fullName: string; dob: string | null; studentCode: string }[];
 
 /** Bảng điểm cả lớp của một lượt: chính `chamSheet` (chọn theo số lượt / theo kind) + tóm tắt lượt + HV chưa có lịch lượt đó (FT). */
 export function bangTheoLuot(p: Principal, classId: number, ma: string, today: string = demoToday()) {

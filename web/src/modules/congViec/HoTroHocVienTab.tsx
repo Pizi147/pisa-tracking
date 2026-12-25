@@ -29,7 +29,9 @@ import { vaiTongQuan } from '../worklist/duongTongQuan.ts';
 import { BaoCaoPhSapMo, type SapToiGv } from './SapToi.tsx';
 import { PaDangChayKhoi, viecPdcTheoKhoa } from './PaDangChay.tsx';
 import { NutTask } from './NutTask.tsx';
+import { mucTaskCongViec } from './mucTask.ts';
 import { HvCuaToi, type EmTvv } from './HvCuaToi.tsx';
+import { phuHv } from '../classes/TenEm.tsx';
 import type { ChiSoTvv } from '../worklist/TongQuanV5.tsx';
 import { khungDaNho, nhoKhung, phamViCoHaiKhung, type KhungLoc } from '../../ui/CongTacKhung.tsx';
 import { DauViecCongViec, KhungTaiCho, NUT_DONG, NhanTruongDam, QuayLaiPanel, boChuRoi } from '../../ui/KhungPanel.tsx';
@@ -774,7 +776,7 @@ export function HoTroHocVienTab() {
   /* V5 (truy vết mục 3 BỎ): không tự mở việc đầu, không tự sang việc kế sau lưu — chỉ "Lưu · việc tiếp ›" / "Việc tiếp ›" trong panel chuyển việc. */
 
   // ------------------------------------------------------------------ lọc người + chip đang lọc (OV-15d, mockup 2 mục 3: 11 lựa chọn → 3)
-  /* N128 ④: lối cũ "tạo việc từ báo cáo kỳ họp" (`/cong-viec/van-hanh?tao=1&nhom&baoCao&periodId` → CongViecPage chuyển về đây) — mở sẵn "+ Giao việc", điền nhóm / báo cáo. */
+  /* N128 ④: lối cũ "tạo việc từ báo cáo kỳ họp" (`/cong-viec/van-hanh?tao=1&nhom&baoCao&periodId` → CongViecPage chuyển về đây) — mở sẵn "Việc tuỳ chỉnh", điền nhóm / báo cáo. */
   const [taoSan] = useState(() => (params.get('tao') === '1' ? { nhom: params.get('nhomTao') ?? undefined, baoCao: params.get('baoCao') ? Number(params.get('baoCao')) : null, ky: params.get('periodId') } : null));
   const [giaoViec, setGiaoViec] = useState(!!taoSan);
   useEffect(() => { if (taoSan) setParams((q) => { const n = new URLSearchParams(q); for (const k of ['tao', 'nhomTao', 'baoCao', 'periodId']) n.delete(k); return n; }, { replace: true }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -871,11 +873,8 @@ export function HoTroHocVienTab() {
   const [xemLop, setXemLop] = useState(false);
   /* GD-8 (mockup v21 ④, [XM-13]): trang đầu TVV — MỘT GET em + chỉ số (`/tong-quan/tvv/em`); việc từng em từ `/my-work` đã nạp. */
   const hvTvv = useApi<{ em: EmTvv[]; chiSo?: ChiSoTvv }>(laTvv ? '/tong-quan/tvv/em' : null, [laTvv]);
-  /* GD-1: GV có lớp. GD-8 (④ R4.5, [XM-7]): TVV luôn có "+ Task" = Hỏi tình hình học tập (em chọn từ HV của tôi đã nạp). */
-  const coTask = (laGv && dongLop.length > 0) || laTvv;
-  const nutTask = (noi: 'dau' | 'noi') => (laTvv
-    ? <NutTask noi={noi} phu ca375 muc={['tinh-hinh']} hoi={{ gvcn: null }} dsHoi={(hvTvv.data?.em ?? []).filter((e) => e.status === 'active').map((e) => ({ id: e.id, ten: e.ten, phu: e.lop.map((l) => l.ma).join(', ') || undefined }))} />
-    : <NutTask noi={noi} phu ca375 />);
+  /* N458 (chủ SP 25/12): MỘT nút "+ Task" cho mọi vai — khung có sẵn theo quyền trong phiên. TVV (GD-8 ④ R4.5): Hỏi tình hình chọn trong HV của tôi đã nạp. */
+  const task = useMemo(() => mucTaskCongViec(session?.grants ?? [], laGv && dongLop.length > 0, laTvv), [session?.grants, laGv, dongLop, laTvv]);
   /* CV-TAB (mockup v17 `.tom`): đầu trang "n việc · m quá hạn" — đếm dòng (`demDongViec`), cùng phạm vi lọc người / khung với badge tab. */
   /* GD-9 ([XM-9a]): GV / TVV — "n việc" đếm DÒNG CỦA TÔI (`dongCuaToi`, cùng hàm chuông / Tổng quan); việc làm thay vẫn trong danh sách, ghi riêng "· n làm thay". */
   /* CV-1 (mockup b9): chip Khẩn cấp bật → đếm theo chip. */
@@ -915,7 +914,7 @@ export function HoTroHocVienTab() {
   const khoaTheo = (d: DongTd) => (d.tuyen ? `tuyen:${d.tuyen.loai}:${d.tuyen.khoa}` : `${d.loai}:${d.refId}`);
   const theoChon = theo && theoDong && khoaTheo(theoDong) === theo ? theoDong : null;
   /* NHẸ HƠN: panel bám mép phải (KhungPanel tại chỗ, ≥ 1024) đang mở → đầu trang + danh sách bó về cột trái min(556 px, 42 % − 48 px); không mở → bố cục cũ. */
-  /* N226: "+ Giao việc" = panel việc NHÁP tại chỗ (cột phải, như mọi panel việc). Mở việc khác → panel nháp nhường chỗ (đã hỏi "Bỏ chữ đang gõ?" ở `boChuRoi`). */
+  /* N226, N458: "+ Task" › "Việc tuỳ chỉnh" = panel việc NHÁP tại chỗ (cột phải, như mọi panel việc). Mở việc khác → panel nháp nhường chỗ (đã hỏi "Bỏ chữ đang gõ?" ở `boChuRoi`). */
   useEffect(() => { if (chon || theId || theoChon) setGiaoViec(false); }, [chon?.key, theId, theoChon]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* PR-03 (K3-21): giao xong → mở việc vừa giao bằng `?viec=mgmt:<id>` (dòng tối thiểu, panel đọc bản máy chủ vừa trả — 0 GET); Hoàn tác (toast của panel nháp
      đã đóng) đóng luôn panel việc đó. `moiNhat` = `viec` / `dong` của lần vẽ mới nhất cho callback chạy sau. */
@@ -1040,14 +1039,8 @@ export function HoTroHocVienTab() {
       {dem.quaHan > 0 && <> · <span className="font-semibold text-late"><b className="tabular-nums">{dem.quaHan}</b> {t('quá hạn')}</span></>}
     </span>
   );
-  const nutTao = (
-    <>
-      {/* GD-1 (mockup v21 K1, K5): "+ Task" — chỉ GV có lớp (K7: GV mới chưa có em để ghi). 375: nút tròn nổi (K8a). */}
-      {coTask && nutTask('dau')}
-      {/* N226 (L-VT1): "+ Giao việc" cho MỌI vai — mở panel việc nháp tại chỗ (thay hộp form cũ). */}
-      <button type="button" data-hd="cv-giao-viec" aria-pressed={giaoViec} className={`btn h-9 px-3.5 text-[14px] font-semibold btn-primary max-sm:h-11`} onClick={moGiaoViec}>{t('+ Giao việc')}</button>
-    </>
-  );
+  const nutTask = <NutTask noi="dau" ca375 muc={task.muc} hoi={task.hoi ? { gvcn: null } : undefined} caChiNhanh={task.caChiNhanh} onViecRieng={moGiaoViec}
+    dsHoi={laTvv ? (hvTvv.data?.em ?? []).filter((e) => e.status === 'active').map((e) => ({ id: e.id, ten: e.ten, phu: phuHv(e.lop.map((l) => l.ma).join(', '), e.dob) })) : undefined} />;
   const elPhamVi = coPhamVi && laViec && (
     <span className="[&_button]:text-[14px] max-sm:w-full [&>div]:max-sm:flex [&>div>div]:max-sm:flex-1 [&_button]:max-sm:flex-1 [&_button]:max-sm:justify-center">
       <BoLocDoan ariaLabel={t('Việc của ai')} value={typeof nguoi === 'number' ? (nhanChon ? '' : 'gv') : nguoi}
@@ -1213,7 +1206,7 @@ export function HoTroHocVienTab() {
           </NutLuat>}
           {elCn}
           {data && !data.scopeEmpty && !coPanel && elDem}
-          <span className="cv-dau-phai">{nutTao}</span>
+          <span className="cv-dau-phai">{nutTask}</span>
         </header>
         {/* GD-1 (mockup v21 K8a/b): < 1024 px — công tắc hai đoạn "Việc · Lớp của tôi" thay khung phải. */}
         {(laGv || laTvv) && data && !data.scopeEmpty && (
@@ -1266,7 +1259,7 @@ export function HoTroHocVienTab() {
           {tab === 'theo-doi' && <DsTheoDoi chon={theo} onMo={(d) => boChuRoi(() => moTheo(d))} onCo={(d) => { setTheoDong(d); if (khoaTheo(d) !== theo) setParam('theo', khoaTheo(d)); }} onThieu={moTheoDoiThieu} nho={uid != null ? `u${uid}:theo-doi` : undefined}
             cn={cnLoc ?? branchId} khuLoc={khuLocTheo} onDem={setDemTheo} onXoaLoc={xoaLoc} />}
           {data && !data.scopeEmpty && laViec && mucHien.length === 0 && tt !== 'da' && !dxDangTai && (
-            /* Tab "Việc quản lý" rỗng: một dòng + "Hạng mục…" (N128 ④: bảng giao việc riêng đã bỏ); "+ Giao việc" đã ở đầu trang. */
+            /* Tab "Việc quản lý" rỗng: một dòng + "Hạng mục…" (N128 ④: bảng giao việc riêng đã bỏ); "+ Task" đã ở đầu trang. */
             /* PTA 08/12 (v34 b6): hộp rỗng không viền — mẫu a6 / b6. v35 a4 (rà A): đang tìm — chỉ thẳng ô nhóm còn việc khớp, rồi việc đã hoàn thành khớp. */
             <Empty title={tim ? t('Không có việc đang làm khớp “{q}”', { q: q.trim() }) : coLoc ? t('Không có việc nào khớp bộ lọc')
               : xemMotGv && tenGvChon ? t('{ten} không còn việc đang làm', { ten: tenGvChon }) : tab === 'van-hanh' && coVanHanh ? (!laQuanLy || nguoi === 'toi' ? t('Không có việc quản lý nào của bạn') : t('Không có việc quản lý nào')) : t('Không còn việc đang mở')}

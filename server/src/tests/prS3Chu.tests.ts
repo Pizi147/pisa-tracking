@@ -299,7 +299,8 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
     cao('web/src/index.css', /@media not all and \(min-width: 640px\) \{ \.nut-ve, \.nut-mui \{ height: 44px; \}/);
     assert(!/\bgon\b/.test(docNguon('web/src/ui/ThanhTruocSau.tsx')), 'B11: bỏ dáng gọn riêng của hồ sơ lớp');
     /* B11 → GD-7: "+ Task" đầu hồ sơ HV cao 36 như ⋯ (`dauHoSo`); điện thoại là nút tròn 60 px (`NutTask noi="noi"`). */
-    cao('web/src/modules/students/StudentDetailPage.tsx', /phu=\{!!data\.lopHoc\?\.chiXem\} dauHoSo/);
+    cao('web/src/modules/students/StudentDetailPage.tsx', /cycleId=\{cy\?\.id \?\? null\} dauHoSo/);
+    cao('web/src/modules/congViec/NutTask.tsx', /btn btn-primary h-9 [^']*max-sm:h-11/);
     cao('web/src/modules/congViec/NutTask.tsx', /h-\[60px\] w-\[60px\]/);
     cao('web/src/ui/MenuDong.tsx', /NUT_DAU_HO_SO = 'btn h-9 justify-center max-sm:h-11'/);
     /* Chủ SP 08/11 (#1246): lưới trong panel việc rộng hơn panel — cuộn ngang có chỉ báo mờ mép, không cắt cụt ô. */

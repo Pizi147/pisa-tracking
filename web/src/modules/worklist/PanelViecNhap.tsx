@@ -22,15 +22,17 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
 import { NganViecVanHanh, THU_DU, THU_NGAN, useTimNguoi } from './MgmtTasksPage.tsx';
 import { ChipHangMuc, type Noi, type NhomViec } from './NhomViec.tsx';
+import { phuHv } from '../classes/TenEm.tsx';
 
 /**
- * N226 (mockup v39 `viec-tay.html` a0–a5 · 01-thiet-ke 6.1–6.3): "+ Giao việc" = PANEL VIỆC ở trạng thái NHÁP — cùng khối, cùng thứ tự với panel đã giao
+ * N226 (mockup v39 `viec-tay.html` a0–a5 · 01-thiet-ke 6.1–6.3): "+ Task" › "Việc tuỳ chỉnh" (N458) = PANEL VIỆC ở trạng thái NHÁP — cùng khối, cùng thứ tự với panel đã giao
  * (tên · Phụ trách · Theo dõi · Hạn · Khẩn · Hạng mục · Mô tả 📎 · Liên quan · Lặp lại · Việc con). Giao việc = MỘT `POST /mgmt-tasks` (việc con đi
  * cùng `viecCon`, một giao dịch) → panel chuyển sang đã giao TẠI CHỖ (`NganViecVanHanh`, đọc bản máy chủ vừa trả — không GET thêm).
  * Mở panel: 0 request (ô người / HV / lớp / Hạng mục chỉ gọi khi gõ / mở).
  */
 /* PR-03 (K3-21): `onGiao` của trang = mở việc vừa giao qua `?viec=mgmt:<id>` (tải lại vẫn còn panel); vắng → chuyển tại chỗ như cũ. */
 export function PanelViecNhap({ onGiao, ...props }: { onDong: () => void; onDone: () => void; defaultGroup?: string; unitReportId?: number | null; veKyHop?: string | null;
+  /** N458: Liên quan điền sẵn (mở từ hồ sơ lớp / HV) — bỏ được, chưa tính là đang gõ dở. */ lienQuan?: NguoiTrongDs[];
   onGiao?: (id: number, ten: string) => void }) {
   const [daGiao, setDaGiao] = useState<number | null>(null);
   if (daGiao !== null) return <NganViecVanHanh taskId={daGiao} onClose={props.onDong} onDone={props.onDone} />;
@@ -66,8 +68,8 @@ const lqGui = (lq: NguoiTrongDs[]) => {
 
 const ICON_TEP = <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><path d="M10.5 4.5 5.6 9.4a1.6 1.6 0 0 0 2.3 2.3l5-5a3 3 0 0 0-4.3-4.3l-5 5a4.4 4.4 0 0 0 6.2 6.2l4.2-4.2" /></svg>;
 
-function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop }: {
-  onDong: () => void; onDone: () => void; onGiao: (id: number, ten: string) => void; defaultGroup?: string; unitReportId?: number | null; veKyHop?: string | null;
+function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop, lienQuan = [] }: {
+  onDong: () => void; onDone: () => void; onGiao: (id: number, ten: string) => void; defaultGroup?: string; unitReportId?: number | null; veKyHop?: string | null; lienQuan?: NguoiTrongDs[];
 }) {
   const toast = useToast();
   const navigate = useNavigate();
@@ -78,7 +80,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   const cnMot = cnGrant.length === 1 ? cnGrant[0] : null;
   const timNguoi = useTimNguoi(cnMot);   // máy chủ lấy chi nhánh chung của người giao + người nhận (L-VT1)
   const lapMoi = (): LapNhap => ({ kieu: 'khong', thu: [thuIso(homNay)], ngay: String(Number(homNay.slice(8, 10))) });
-  const [v, setV] = useState<Nhap>(() => ({ ten: '', nguoi: null, han: '', gio: null, theo: [], khan: false, moTa: '', lq: [], lap: lapMoi() }));
+  const [v, setV] = useState<Nhap>(() => ({ ten: '', nguoi: null, han: '', gio: null, theo: [], khan: false, moTa: '', lq: lienQuan, lap: lapMoi() }));
   const sua = (x: Partial<Nhap>) => setV((c) => ({ ...c, ...x }));
   /* N427: không chọn → Vận hành › Khác (null). Mở từ báo cáo kỳ họp: nhóm đã biết (đọc nhóm một lần). */
   const [noi, setNoi] = useState<Noi | null>(null);
@@ -110,7 +112,7 @@ function FormNhap({ onDong, onDone, onGiao, defaultGroup, unitReportId, veKyHop 
   const conLoi = (c: Con) => !c.ten.trim() || !!lapLoi(c.lap);
   const thieu = [...thieuCua(v, t('Phụ trách')), ...con.flatMap((c, i) => (conLoi(c) ? [t('Việc con {n}', { n: i + 1 })] : []))];
   const loiLap = lapLoi(v.lap);
-  const daSua = !!(v.ten || v.moTa || v.nguoi || v.han || v.theo.length || v.lq.length || v.khan || con.length || tep.length || noi || anh.coAnh) || v.lap.kieu !== 'khong';
+  const daSua = !!(v.ten || v.moTa || v.nguoi || v.han || v.theo.length || v.lq.some((x) => !lienQuan.some((y) => y.id === x.id)) || v.khan || con.length || tep.length || noi || anh.coAnh) || v.lap.kieu !== 'khong';
   const conMo = con.find((c) => c.k === moCon) ?? null;
   const tepDang = conMo ? tepCon[conMo.k] ?? [] : tep;
   const datTep = (f: (ds: TepChoMuc[]) => TepChoMuc[]) => (conMo ? setTepCon((m) => ({ ...m, [conMo.k]: f(m[conMo.k] ?? []) })) : setTep(f));
@@ -322,10 +324,10 @@ function OLienQuan({ value, onChange }: { value: NguoiTrongDs[]; onChange: (v: N
     goi: async (q: string) => {
       lop.current ??= api.get<{ rows: { id: number; code: string; studentCount: number }[] }>('/classes?gon=1').then((r) => r.rows, (e) => { lop.current = null; throw e; });
       const go = q.trim().toLowerCase();
-      const [dsLop, em] = await Promise.all([lop.current, go.length >= 2 ? api.get<{ id: number; ten: string; lop: string }[]>(`/tim/hoc-vien?q=${encodeURIComponent(q.trim())}`) : Promise.resolve([])]);
+      const [dsLop, em] = await Promise.all([lop.current, go.length >= 2 ? api.get<{ id: number; ten: string; lop: string; dob?: string | null }[]>(`/tim/hoc-vien?q=${encodeURIComponent(q.trim())}`) : Promise.resolve([])]);
       return [
         ...dsLop.filter((c) => c.code.toLowerCase().includes(go)).slice(0, 8).map((c) => ({ id: -c.id, ten: c.code, phu: t('{n} HV', { n: c.studentCount }), nhom: t('Lớp') })),
-        ...em.slice(0, 12).map((e) => ({ id: e.id, ten: e.ten, phu: e.lop, nhom: t('Học viên') })),
+        ...em.slice(0, 12).map((e) => ({ id: e.id, ten: e.ten, phu: phuHv(e.lop, e.dob), nhom: t('Học viên') })),
       ];
     },
   }));

@@ -1325,7 +1325,7 @@ function luotLuoiThuong(classId: number, trangThaiLop: string, kind?: string, at
 
   return db()
     .prepare(
-      `SELECT a.*, s.full_name, s.student_code, s.email AS student_email, s.status AS student_status, s.archived_at AS hv_archived, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,
+      `SELECT a.*, s.full_name, s.dob, s.student_code, s.email AS student_email, s.status AS student_status, s.archived_at AS hv_archived, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,
               rp.code AS period_code, rp.week_start
          FROM assessment_attempts a
          JOIN students s ON s.id = a.student_id
@@ -1569,7 +1569,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
         /** OV-6b2: Checkpoint — chip "Đạt" / "SOS · L+S" (chưa đạt chỉ chip, không Case); null khi chưa đủ điểm hoặc bài khác. */
         chip: a.kind === 'checkpoint' ? chipCheckpoint(result, prog.code) : null,
         studentId: a.student_id, studentName: a.full_name, studentCode: a.student_code,
-        ...(emBoTro && !emBoTro.has(a.student_id) ? { xemHoSo: false } : {}),   // GV-CU-BO-TRO [XM-2]
+        ...(emBoTro && !emBoTro.has(a.student_id) ? { xemHoSo: false } : { dob: (a.dob ?? null) as string | null }),   // GV-CU-BO-TRO [XM-2]
         /** OV-15i2: Dán từ Excel lớp thường khớp em theo email (như FT). */
         studentEmail: (a.student_email ?? null) as string | null,
         studentStatus: a.student_status,

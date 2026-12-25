@@ -5,6 +5,7 @@
  * sửa riêng từng em vẫn được, và ô có tổng khác tổng của cột thì viền vàng. Không có tổng cố định theo chương trình.
  * Gõ "-" = em không làm bài: môn đó tự dời sang tuần sau (C08) — không phải điểm 0, không đụng môn khác.
  */
+import { NgaySinh } from '../classes/TenEm.tsx';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
@@ -70,7 +71,7 @@ type Row = {
   attemptId: number; kind: string; kindLabel: string;
   /** OV-6b2: Checkpoint đủ điểm — chip "Đạt" / "SOS · L+S" (chỉ để nhìn, không Case). */
   chip?: { chu: string; dat: boolean } | null;
-  studentId: number; studentName: string; studentCode: string; studentStatus: string; studentEmail?: string | null;
+  studentId: number; studentName: string; dob?: string | null; studentCode: string; studentStatus: string; studentEmail?: string | null;
   periodCode: string | null; status: string;
   deadline: string | null; overdue: boolean;
   /** R11: đợt đã đủ điểm và qua Chủ nhật của tuần bắt buộc muộn nhất — chỉ Quản lý sửa được điểm nữa. */
@@ -586,6 +587,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
           : <Link className="ten-hv ten-ho-so max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-end" to={duongHoSoHocVien(row.studentId)}>{row.studentName}</Link>}
         {panel ? <DauLuu status={status} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} /> : (
         <div className="bang-phu !flex flex-wrap items-center gap-x-1.5" data-phu-odiem="">
+          <NgaySinh dob={row.dob} />
           {!lichTest && <Link className="link shrink-0 whitespace-nowrap text-[13px] font-normal max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-start max-sm:pt-0.5" to={duongDotTest({ id: row.attemptId, kind: row.kind.split(':')[0], classId: sheet.class.id })}>{nhanBai(row.kind)} ›</Link>}
           <DongThi muc={row.skillSchedule.filter((s) => s.progress !== 'cancelled' && s.progress !== 'skipped')
             .map((s) => ({ nhan: tenMonNgan(sheet.programme.code, s.skill), weekStart: s.weekStart }))} />

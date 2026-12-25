@@ -734,9 +734,7 @@ export async function runHocVienLopTests(t: YThucTestKit) {
     assert(!tat(d.badgeLop({ ...goc, thieuLop: [] })).some((x: any) => /^thieu-/.test(x.key)), 'không thiếu → không chip');
   });
 
-  check('PR-18 (K4-18, B5-15, K4-20) · idTrungTen; dienTheoGvcn điền ô dạy được một phần khi không ô nào khớp đủ; hoàn tác chuyển ngay ghi before.classId', () => {
-    const tr = d.idTrungTen([{ id: 1, fullName: 'Nguyễn An' }, { id: 2, fullName: ' nguyễn  an' }, { id: 3, fullName: 'Lê Bình' }]);
-    assert(tr.has(1) && tr.has(2) && !tr.has(3), JSON.stringify([...tr]));
+  check('PR-18 (B5-15, K4-20) · dienTheoGvcn điền ô dạy được một phần khi không ô nào khớp đủ; hoàn tác chuyển ngay ghi before.classId', () => {
     const o = d.oPhanCong('FOU', ['listening', 'reading', 'writing', 'speaking'], { tach: false });
     const c = d.dienTheoGvcn(o, { gvcn: 7 }, 'gvcn', 7, [{ id: 7, skills: ['reading', 'writing'] }], 'FOU');
     assert(c['gop-fou'] === 7 && d.kiemPhanCong('FOU', ['listening', 'reading', 'writing', 'speaking'], d.slotsTuO(o, c)).every((x: any) => x.khoa !== 'gvcn'), JSON.stringify(c));

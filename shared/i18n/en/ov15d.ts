@@ -13,7 +13,7 @@ export const EN_OV15D = {
   'Phân công…': 'Assign…',
   'Xong:': 'Done:',
   '‹ việc vừa xong': '‹ task just done',
-  '+ Giao việc': '+ Assign task',
+  'Việc tuỳ chỉnh': 'Custom task',
   'Tất cả việc đã giao ›': 'All assigned tasks ›',
   'Họp đơn vị ›': 'Unit meeting ›',
   'Chưa có người': 'Unassigned',

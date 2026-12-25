@@ -232,7 +232,7 @@ const mocDot = (d: Pick<DotBc, 'han' | 'hanGoc'>, homNay: string): string => { c
  * Em trong đợt: ghi danh lớp phủ ngày mốc (hạn, hoặc hôm nay khi đợt còn mở) + em đang học (đặc tả §4). Xếp theo tên.
  * BO-BAO-CAO-PH: em đã bỏ đợt này không có — `kemBo`: có, `bo: true` (tab lớp hiện mờ "Không báo cáo"; lưu bài vẫn nhận, chữ đang gõ không mất).
  */
-export type EmDot = { id: number; ten: string; bo: boolean; quyet: QuyetKyNang | null; khong: KhongCan; khongHoc: string[] };
+export type EmDot = { id: number; ten: string; dob: string | null; bo: boolean; quyet: QuyetKyNang | null; khong: KhongCan; khongHoc: string[] };
 /**
  * BC-PH-KY-NANG: `khong` = phần em không cần làm (`phanKhongCan`); `quyet` = quyết định theo kỹ năng của Head / QT / Admin (null: chưa có);
  * `khongHoc` = kỹ năng em không học theo môn đăng ký, TRƯỚC ghi đè "Cần báo cáo" (thanh chọn hiện nút Cần cho đúng các kỹ năng này).
@@ -244,7 +244,7 @@ export function emCuaDot(c: Lop, bo: readonly PhanBc[], d: DotBc, homNay: string
     .map((r) => {
       const b = boCuaDot(r.bo, d.ma);
       const goc = phanKhongCan(bo, lopFt(c), monCuaDot(r.mon, d, homNay), null);
-      return { id: r.id, ten: r.full_name, bo: b === 'em', quyet: b === 'em' ? null : b, khong: khongCuaEm(r, c, bo, d, homNay), khongHoc: Object.keys(goc) };
+      return { id: r.id, ten: r.full_name, dob: r.dob ?? null, bo: b === 'em', quyet: b === 'em' ? null : b, khong: khongCuaEm(r, c, bo, d, homNay), khongHoc: Object.keys(goc) };
     });
 }
 
@@ -254,7 +254,7 @@ const KET_THUC_CUNG_LOP = `(s.status = 'finished' AND e.status = 'completed' AND
 /** Ghi danh lớp cho đợt (bắt đầu ≤ `moc`; không nêu: mọi ghi danh — đọc một lần cho nhiều đợt, `emCuaDot` lọc lại theo mốc từng đợt). Xếp theo tên. */
 function docGhiDanhBc(classId: number, moc = '9999-12-31'): any[] {
   return (db().prepare(
-    `SELECT s.id, s.full_name, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon
+    `SELECT s.id, s.full_name, s.dob, substr(e.started_at, 1, 10) AS tu, substr(e.ended_at, 1, 10) AS den, ${COT_BAI_ROI('e')} AS bai, ${COT_BO_EM('s', 'e')} AS bo, ${COT_MON_EM('e')} AS mon
        FROM enrollments e JOIN students s ON s.id = e.student_id
       WHERE e.class_id = ? AND (${HV_DANG_HOC_SQL('s')} OR ${KET_THUC_CUNG_LOP}) AND substr(e.started_at, 1, 10) <= ? AND e.status != 'withdrawn'
       ORDER BY s.id`,
@@ -497,7 +497,7 @@ export function trangBaoCaoPh(p: Principal, classId: number, dotMa?: string | nu
   const giao = (qv ?? ([...ghiDeHieuLuc().values()].some((g) => g.pt === p.userId && (g.loai === 'bc_ph' || g.loai === 'bc_ph_qh')) ? quaViecBc(p.userId, c, homNay) : null))?.get(d.ma);
   return {
     ...chungTrang, dot: d.ma, daBo: null, sapMo: null, dotDau: null, phan: phanCot(nguoiPhanDot(dongPcBc([classId]), d, homNay), q.cuaToi(d), d.ma, giao),
-    em: em.map((e) => ({ id: e.id, ten: e.ten, o: Object.fromEntries(bo.map((x) => [x.khoa, o.get(`${e.id}:${x.khoa}`) ?? null])),
+    em: em.map((e) => ({ id: e.id, ten: e.ten, dob: e.dob, o: Object.fromEntries(bo.map((x) => [x.khoa, o.get(`${e.id}:${x.khoa}`) ?? null])),
       bo: e.bo ? boBoi.get(e.id) ?? { ten: null, luc: '' } : null, khong: e.khong, khongHoc: e.khongHoc, ghiDe: e.quyet?.can.filter((k) => e.khongHoc.includes(k)) ?? [] })),
   };
 }
@@ -563,7 +563,7 @@ export function phanBaoCaoPh(p: Principal, classId: number, dotMa: string | null
       const r = bg.get(`${d.ma}:${e.id}`);
       const t = truoc && bg.get(`${truoc.ma}:${e.id}`);
       return {
-        id: e.id, ten: e.ten, banGhi: r ? docBanGhi(r) : null, du: !!r?.du,
+        id: e.id, ten: e.ten, dob: e.dob, banGhi: r ? docBanGhi(r) : null, du: !!r?.du,
         mucTruoc: t ? docBanGhi(t).muc : null, goc: goc.get(e.id) ?? null,
         sua: r ? { ten: r.sua_ten ?? null, luc: r.sua_luc } : null,
       };

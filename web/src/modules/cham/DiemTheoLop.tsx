@@ -164,7 +164,7 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
   }, [chiOTrong, locCu, b]);
   /* "MT cũ" chỉ hàng MT cũ — em chưa có lịch lượt này không phải việc nhập bù. */
   const hangMo = useMemo<HangMo[]>(() => (locCu ? [] : b?.chuaCoLich ?? []).map((h) => ({
-    studentId: h.studentId, ten: h.fullName,
+    studentId: h.studentId, ten: h.fullName, dob: h.dob,
     chu: <>{t('Chưa có lịch {nhan} —', { nhan: b!.luot.nhan })}{' '}<Link className="link" to={duongHoSoHocVien(h.studentId, { mo: 'lo-trinh' })}>{t('xếp ở panel Lộ trình')}</Link></>,
   })), [b, locCu]);
 

@@ -60,15 +60,14 @@ export async function runPrDonBTests(t: YThucTestKit) {
     const s = doc('web/src/modules/worklist/MgmtTasksPage.tsx');
     assert(s.includes('<NhanTrangThai') && !s.includes('<Status'), 'MgmtTasksPage');
   });
-  check('Dọn-b (12c) · Câu 1 = A: MỘT nút "+ Giao việc" (đầu trang Công việc); Báo cáo đơn vị chỉ còn link; N226: nút mở panel việc nháp, gọi /mgmt-tasks', () => {
-    const co = webSrc().filter((x) => x.s.includes('+ Giao việc')).map((x) => `${x.f}×${x.s.split('+ Giao việc').length - 1}`);
-    /* OV-15d (mockup OV-14 số 2 mục 3): nhóm "Việc quản lý" của Công việc có "+ Giao việc" — mở CÙNG hộp `CreateTask` của Vận hành (một form). */
-    /* N62 (VH-2): thêm "+ Giao việc" ở đầu trang Công việc (Head, Quản trị, CX) — vẫn CÙNG hộp `CreateTask`. */
-    /* A2-13 (AUDIT-2111): bỏ nút cuối tab "Việc quản lý" — Công việc còn MỘT "+ Giao việc" (đầu trang). */
-    /* N128 ④ (chủ SP 02/12): bỏ trang Bảng giao việc — "+ Giao việc" chỉ còn ở đầu trang Công việc. */
-    assert(co.sort().join(', ') === 'web/src/modules/congViec/HoTroHocVienTab.tsx×1', co.join(', '));
-    /* N226 (mockup v39 a0–a5): "+ Giao việc" = panel việc NHÁP tại chỗ (`PanelViecNhap`), mọi vai; bỏ lối "Giao GV theo lớp + kỹ năng" (/tasks). */
-    assert(doc('web/src/modules/congViec/HoTroHocVienTab.tsx').includes('<PanelViecNhap '), '"+ Giao việc" mở panel việc nháp');
+  check('Dọn-b (12c) · Câu 1 = A, N458: MỘT nút "+ Task" ở Công việc, không còn "+ Giao việc" trên màn; Báo cáo đơn vị chỉ còn link; N226: nút mở panel việc nháp, gọi /mgmt-tasks', () => {
+    /* N458 (chủ SP 25/12): "+ Task" thay "+ Giao việc" ở mọi trang. */
+    const cu = webSrc().filter((x) => x.s.includes('+ Giao việc')).map((x) => x.f);
+    assert(!cu.length, `còn "+ Giao việc": ${cu.join(', ')}`);
+    const cv = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
+    assert(cv.split('<NutTask ').length === 2 && /<NutTask [^\n]*onViecRieng=\{moGiaoViec\}/.test(cv), 'Công việc: đúng một "+ Task", "Việc tuỳ chỉnh" mở panel nháp của trang');
+    /* N226 (mockup v39 a0–a5): "Việc tuỳ chỉnh" = panel việc NHÁP tại chỗ (`PanelViecNhap`), mọi vai; bỏ lối "Giao GV theo lớp + kỹ năng" (/tasks). */
+    assert(doc('web/src/modules/congViec/HoTroHocVienTab.tsx').includes('<PanelViecNhap '), '"Việc tuỳ chỉnh" mở panel việc nháp');
     const hop = doc('web/src/modules/worklist/MeetingPage.tsx');
     assert(!hop.includes('<ManagerTasks ') && !hop.includes('<ManagerTasks\n') && hop.includes('Giao việc ở Công việc'), 'MeetingPage');
     assert(doc('web/src/modules/worklist/PanelViecNhap.tsx').includes("'/mgmt-tasks'"), 'panel việc nháp gọi /mgmt-tasks');

@@ -1,4 +1,5 @@
 import { Fragment, useContext, useEffect, useState, type ReactNode } from 'react';
+import { NgaySinh } from '../classes/TenEm.tsx';
 import { OHaiTang, OTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { Link } from 'react-router-dom';
@@ -32,7 +33,7 @@ export type FtSheet = {
   /** LG-5c: "GV chấm S" đầu cột đã chọn ở máy chủ (người xem × lớp × đợt); chưa chọn = mặc định theo vai (GV Speaking "Tôi"). */
   gvChamCot?: NguoiChon | null;
   rows: {
-    attemptId: number; studentId: number; studentName: string; studentCode: string;
+    attemptId: number; studentId: number; studentName: string; dob?: string | null; studentCode: string;
     /** OV-15b: phân biệt em trùng tên (lưới dán điểm đã bỏ — R1-BO-DAN-EXCEL). */
     studentEmail?: string | null;
     attemptNo: number; status: string;
@@ -66,7 +67,7 @@ export const khopKn = (skill: string, kn: string | null | undefined) =>
 export type SExTuan = readonly (DongSEx & { studentId: number; ten: string })[];
 
 /** HÀNG MỜ cuối bảng (PR-DL): em chưa có lịch lượt đang xem — không có ô nhập, chỉ một câu `chu` trải hết các cột điểm. */
-export type HangMo = { studentId: number; ten: string; chu: ReactNode };
+export type HangMo = { studentId: number; ten: string; dob?: string | null; chu: ReactNode };
 
 /** Ô CÒN PHẢI NHẬP của người đang xem — dùng để cuộn tới em đầu tiên chưa có điểm (Q12). */
 export const oTrongFt = (c: Cell) => c.required && c.canEdit && c.band === null && !c.noShow
@@ -338,7 +339,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
       ))}
       cuoi={<>{dongHetHv && <tr><td className="td py-2" colSpan={cotDs.length}>{dongHetHv}</td></tr>}{chiSEx.map((d) => <DongSExHv key={`sex-${d.id}`} d={d} ten={d.ten} studentId={d.studentId} cotDs={cotDs} cc={cc} rieng />)}{hangMo.map((h) => (
         <tr key={`mo-${h.studentId}`} data-hv={h.studentId}>
-          <OBang c={cc.hv} className="text-slate-500"><Link className="text-slate-500 no-underline hover:underline" title={h.ten} to={`/hoc-vien/${h.studentId}`}>{h.ten}</Link></OBang>
+          <OBang c={cc.hv} className="text-slate-500"><Link className="text-slate-500 no-underline hover:underline" title={h.ten} to={`/hoc-vien/${h.studentId}`}>{h.ten}</Link><NgaySinh dob={h.dob} /></OBang>
           <td className="td text-xs text-slate-400" colSpan={cotDs.length - 1}>{h.chu}</td>
         </tr>
       ))}</>} />
@@ -497,6 +498,7 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
           ? <span className="ten-hv font-semibold" style={{ color: 'var(--text)' }}>{row.studentName}</span>
           : <Link className="ten-hv ten-ho-so font-semibold" to={duongHoSoHocVien(row.studentId)}>{row.studentName}</Link>}
         <div className={`bang-phu !flex flex-wrap items-center gap-x-1.5 ${lich ? '[&>a.link]:!text-slate-100 [&>a.link]:no-underline [&>a.link:hover]:underline' : ''}`} data-phu-odiem="">
+          <NgaySinh dob={row.dob} />
           {hienLuot && ((row as { xemHoSo?: boolean }).xemHoSo === false
             ? <span className="shrink-0 whitespace-nowrap text-[13px] text-slate-400">MT{row.attemptNo}</span>
             : <Link className="link shrink-0 whitespace-nowrap text-[13px] font-normal max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-start max-sm:pt-0.5" to={duongDotTest({ id: row.attemptId })} state={{ ds: dsLuot }}>MT{row.attemptNo} ›</Link>)}

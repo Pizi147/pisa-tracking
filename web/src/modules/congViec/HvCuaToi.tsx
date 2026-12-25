@@ -14,7 +14,7 @@ import { t } from '@shared/i18n/index.ts';
 
 /** Em của TVV (`GET /tong-quan/tvv/em`, máy chủ `hvCuaToi.ts` `EmTvv`). */
 export type EmTvv = {
-  id: number; ten: string; status: 'active' | 'inactive' | 'finished'; lop: { id: number; ma: string }[];
+  id: number; ten: string; dob?: string | null; status: 'active' | 'inactive' | 'finished'; lop: { id: number; ma: string }[];
   thi?: { ngay: string } | { tuan: string } | { thang: string }; sos?: number; choKq?: true; choBuocTiep?: true;
 };
 

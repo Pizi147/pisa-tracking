@@ -80,7 +80,7 @@ export function listStudents(p: Principal, f: { q?: string; branchId?: number; c
     const cur = curCua.get(s.id);
     const openCase = caseCua.get(s.id);
     const goc = {
-      id: s.id, studentCode: s.student_code, fullName: s.full_name, email: s.email ?? null, status: s.status, archived: !!s.archived_at,
+      id: s.id, studentCode: s.student_code, fullName: s.full_name, dob: (s.dob ?? null) as string | null, email: s.email ?? null, status: s.status, archived: !!s.archived_at,
       classId: cur?.id ?? null, classCode: cur?.code ?? null, branchName: cur?.branch_name ?? null, openCase: openCase ?? null,
     };
     if (f.gon) return goc;
@@ -141,7 +141,7 @@ export function timLopKhac(p: Principal, q: string | undefined | null, boQua: re
  * `chiLopToi` (GD-4a [XM-A], ⑤ [XM-3]; luat/3 Y-01, Y-17 — GV chỉ ghi / báo cho em lớp mình): người gọi không phải QL / Quản trị → chỉ em các lớp
  * mình được phân công (dạy / chủ nhiệm), bỏ phạm vi chi nhánh của vai khác. QL / Quản trị giữ phạm vi xem đủ. Cùng một câu, không thêm câu.
  */
-export function timHocVien(p: Principal, q: string | undefined, chiLopToi = false): { id: number; ten: string; lopId: number; lop: string; tvv: string | null }[] {
+export function timHocVien(p: Principal, q: string | undefined, chiLopToi = false): { id: number; ten: string; dob: string | null; lopId: number; lop: string; tvv: string | null }[] {
   const chu = (q ?? '').trim();
   const needle = normalizeName(chu);
   if (needle.length < 2) return [];
@@ -151,13 +151,13 @@ export function timHocVien(p: Principal, q: string | undefined, chiLopToi = fals
   if (scope.none) return [];
   const cs = classScopeSql(scope, 'c');
   const rows = db().prepare(
-    `SELECT s.id, s.full_name AS ten, c.id AS lopId, c.code AS lop, tv.full_name AS tvv
+    `SELECT s.id, s.full_name AS ten, s.dob, c.id AS lopId, c.code AS lop, tv.full_name AS tvv
        FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
        JOIN classes c ON c.id = e.class_id AND ${cs.sql}
        LEFT JOIN users tv ON tv.id = s.consultant_user_id
       WHERE s.archived_at IS NULL AND (s.normalized_name LIKE ? OR s.student_code LIKE ?)
       ORDER BY s.full_name, e.id DESC LIMIT 40`,
-  ).all(...cs.params, `%${needle}%`, `%${chu.toUpperCase()}%`) as { id: number; ten: string; lopId: number; lop: string; tvv: string | null }[];
+  ).all(...cs.params, `%${needle}%`, `%${chu.toUpperCase()}%`) as { id: number; ten: string; dob: string | null; lopId: number; lop: string; tvv: string | null }[];
   const da = new Set<number>();
   return rows.filter((r) => !da.has(r.id) && !!da.add(r.id));   // em học hai lớp: lớp ghi danh mới nhất
 }
