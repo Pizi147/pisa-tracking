@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_24a4eb1d-4b5b-420f-8e8a-d47452337b41` (nén 147 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list --state all --limit 10` trước.
 
-Số kế tiếp: luật **N463** · mockup **v74** · **Đợt 33** · sổ tay **F23**.
+Số kế tiếp: luật **N464** · mockup **v74** · **Đợt 33** · sổ tay **F23**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -38,7 +38,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 Các phiên cloud Bố cục A, B · Đợt 26, 27 · Hạng mục · Bảng SOS · Hạn BPXL · 25a, c, d đã xong; chủ SP tự cất trong app vì PTA không cất được phiên cloud.
 
-**25/12, 10:00:** chín phiên của Đợt 30 và 28b đã cất theo lời chủ SP. Phiên planning không tự cất khi chưa bàn giao (N455). Đợt 31 (#3476) và phần kiểm quyền của 28b (#3472) vào main 25/12 trưa. Đang làm trên cloud: 28d (N456), 32a (N458, N460), 32c (N461, PR #3479).
+**25/12, 10:00:** chín phiên của Đợt 30 và 28b đã cất theo lời chủ SP. Phiên planning không tự cất khi chưa bàn giao (N455). Đợt 31 (#3476) và phần kiểm quyền của 28b (#3472) vào main 25/12 trưa. Chủ SP duyệt 25/12 chiều (N463): 32a #3482, 32c #3479, 28d #3481 (PTA rà rồi gộp), khung v73 (32b giao cloud sau khi 32a vào main). Đợt 30 chưa duyệt.
 
 ## Đang chờ chủ SP
 
