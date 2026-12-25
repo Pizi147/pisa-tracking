@@ -6,8 +6,8 @@ Nhánh `claude/dot-37a-hoan-tac-quay-lai-hoc`. Kế hoạch: `ke-hoach.md` cùng
 - **Người dùng thấy:** Lưu trữ › Quay lại học › Học tiếp, chọn lớp khác, "Ngay hôm nay": lưu xong toast có **Hoàn tác** như lượt về lớp cũ. Hộp bỏ câu "Không có Hoàn tác tự động…".
 - **Hoàn tác trả lại:** HV về Tạm dừng / Kết thúc học đúng ngày cũ, lớp cũ, lộ trình, lịch thi, môn học, hẹn quay lại cũ; Case về lại Thùng rác; việc và chuông vừa sinh thì mất. Lớp cũ đã kết thúc không bị mở lại.
 - **Không hoàn tác được thì nói lý do, HV đứng yên:** có thay đổi sau đó (vd Chuyển lớp tiếp), đã hoàn tác rồi, quá 15 phút, hoặc không thuộc nhóm xử lý Lưu trữ (GVCN).
-- Về lớp cũ, Lộ trình mới, hẹn tuần sau, máy chạy hẹn: như trước, không có bản ghi đảo mới.
-- Phép kiểm: `prDot37a.tests.ts`, 37a-1 … 37a-13 (so mọi bảng trước / sau, 24 ca trạng thái × cặp lớp × có / không tạo việc; 37a-13 so ghi gộp với `GHI_GOP=0`).
+- Về lớp cũ, Lộ trình mới, hẹn tuần sau, máy chạy hẹn: như trước, không có bản ghi đảo mới (trừ khi quyết định chuyển lớp đưa HV vào lớp đích, xem "Làm tiếp" ý 2).
+- Phép kiểm: `prDot37a.tests.ts`, 37a-1 … 37a-20 (so mọi bảng trước / sau, 24 ca trạng thái × cặp lớp × có / không tạo việc; 37a-13 so ghi gộp với `GHI_GOP=0`).
 
 ## Rà ở máy (sau lượt cloud)
 - HV về Tạm dừng: Case, Tình hình học tập, việc tay mới sinh giữa hai lượt đóng như đường về lớp cũ (N203); Case mới vào Thùng rác, quay lại lần nữa thì về (37a-14). HV về Kết thúc học: việc mới vẫn mở, như đường cũ `hoanTacHocLai`.
@@ -15,6 +15,14 @@ Nhánh `claude/dot-37a-hoan-tac-quay-lai-hoc`. Kế hoạch: `ke-hoach.md` cùng
 - Lượt này mở lộ trình mới (lên FT) mà đã có Case / vi phạm trong đó → 409 "đã có thay đổi sau thao tác này" (trước: "Dữ liệu bị trùng…").
 - Chuyển tiếp sang chi nhánh khác rồi Hoàn tác lần chuyển đó: quyền và nhật ký theo đúng lớp cũ (37a-16; trước: Head chi nhánh cũ bị 403).
 - Bản chép dữ liệu thật: 40 / 40 HV (22 Tạm dừng, 18 Kết thúc) Quay lại rồi Hoàn tác, mọi bảng như trước.
+
+## Làm tiếp (PTA giao 26/12)
+- **PTA quyết (a):** HV về Kết thúc học thì Case ghi xen giữa vẫn mở, như đường cũ. Không thêm luật.
+- **Ý 1, lỗi có thật:** Hoàn tác "Chuyển lớp ngay" / chốt Cuối khoá xoá luôn bình luận, tệp, kết quả, mô tả mà người khác vừa ghi vào việc, Case lượt đó thêm (37a-17). Chốt chung nằm ở `daoLai` (`coNguoiGhi`, `ghiDao.ts`): 409 "đã có thay đổi sau thao tác này", chữ còn nguyên; `daoDuoc` / `daoDuocLuot` không mời nút khi sẽ bị chặn. Mọi Hoàn tác đi qua `daoLai` được sửa cùng lúc: Kỳ vọng, Bước tiếp đổi lớp, Quay lại học, xếp lịch Test, Mini Test, Huỷ quyết định, Nhận Case, đổi GV BPXL, Phân công GV, trả lại / sửa lần xử lý, Mở lại Case, sửa ca lớp.
+- **Ý 2, lỗi có thật:** HV Tạm dừng về lớp cũ mà quyết định chuyển lớp đã tới tuần thì HV vào lớp đích ngay, nhưng lượt đó không lưu bản ghi đảo nên Hoàn tác bị từ chối. Nay chụp như sang lớp khác: Hoàn tác đưa HV về Tạm dừng, quyết định lại "chờ" (37a-18: ba loại quyết định × Học tiếp / Lộ trình mới). GVCN tự làm lượt này thì tự Hoàn tác được, không gỡ được lần Head làm: đúng N224 ⑦ như về lớp cũ (37a-19).
+- **Ý 3:** bốn đường xoá thẳng cũng mất chữ, đã sửa bằng cùng hàm (37a-20). Hoàn tác Xử lý vi phạm và Trả lại: 409. Hoàn tác Gửi tình hình: chuyển thành Rút. Hoàn tác Thu hồi: việc "Báo lại PH" về "Đã bỏ" thay vì xoá.
+- Bản chép dữ liệu thật, Chuyển lớp ngay rồi Hoàn tác, không ai ghi xen giữa: 24 / 24 HV (23 lớp nguồn), mọi bảng như trước.
+- Trần `hoanTacPhanCong8Lop` 74 → 75: một câu cố định cho cả lô.
 
 ## Khác kế hoạch
 - **Chụp bằng `chupKhac`, không phải `chayCoChup`.** Đọc mã thấy `chayCoChup` chỉ chèn lại dòng bị xoá ở ba bảng (Mini Test bị đóng lúc lên FT sẽ làm Hoàn tác luôn 409), và nhận dòng mới theo điều kiện của HV nên có thể xoá oan dòng cũ của Case vừa về. Chưa chạy thử bản `chayCoChup`.
@@ -35,7 +43,7 @@ Tệp cục bộ, N224-31: 223 → 369 câu, nên trần `TRAN_QUAY_LAI.ngay` 22
 ## Biết mà không sửa
 - Sau khi toast tắt (10 giây) không còn nút Hoàn tác nào cho lượt này, dù máy chủ nhận trong 15 phút: nút cố định ở hồ sơ không tính lượt đổi lớp (`loaiHoanTac`, N224 ⑦), như các lượt đổi lớp khác.
 - Hoàn tác xong, HV Tạm dừng không còn nút **Hoàn tác** (của lần Tạm dừng) ở dòng Lưu trữ. Đường cũ về lớp cũ cũng vậy. HV Kết thúc học thì nút có lại.
-- HV Tạm dừng chọn về lớp cũ nhưng quyết định chuyển lớp đã tới tuần: máy đưa thẳng vào lớp đích, toast vẫn mời Hoàn tác, bấm thì bị từ chối. Có từ trước; đọc mã, chưa bấm thử.
+- Quyết định Bảo lưu / Dừng học (không có lớp đích) đã tới tuần mà HV quay lại lớp cũ: vẫn như trước, không có bản ghi đảo. Đọc mã, chưa dựng ca.
 - Chú thích ở `routes/index.ts` cạnh đường Quay lại học còn ghi "Hoàn tác (lớp cũ)": tệp đợt khác giữ.
 - Trợ giúp (`shared/huongDan`): không câu nào thành sai.
 
@@ -50,8 +58,10 @@ Tệp cục bộ, N224-31: 223 → 369 câu, nên trần `TRAN_QUAY_LAI.ngay` 22
 
 - Head: quay lại sang lớp khác, ghi một bình luận vào việc Quay lại học, rồi bấm Hoàn tác: báo lý do, bình luận còn.
 - Head: HV Tạm dừng quay lại sang lớp khác, báo một Case mới, rồi Hoàn tác: Công việc không còn Case đó, Case nằm trong Thùng rác.
+- Head: Chuyển lớp ngay một HV, tab khác bình luận vào việc Báo PH vừa sinh, rồi bấm Hoàn tác ở toast: báo lý do, bình luận còn.
+- Head: HV Tạm dừng có quyết định chuyển lớp đã tới tuần › Quay lại học về lớp cũ › Hoàn tác: HV về Tạm dừng, quyết định lại chờ.
 
 ## Check
-Sau lượt rà ở máy: `tsc` và 14 tệp kiểm liên quan đạt; `npm run check` đầy đủ CHƯA chạy lại (PTA chạy chung). Lượt dưới đây là của mã trước khi rà.
+Sau phần Làm tiếp, đã gộp main 26/12: `tsc` và 227 tệp kiểm liên quan (mọi tệp có Hoàn tác, mọi tệp Ý thức) đạt, 5.022 phép, EXIT 0. `npm run check` đầy đủ CHƯA chạy lại (PTA chạy chung). Lượt dưới đây là của mã trước khi rà.
 
 `npm run check` sau khi gộp `origin/main` (có 35b, 37b, 37c, 37d): `TẤT CẢ 9543 KIỂM TRA ĐỀU ĐẠT` · `CHECK ĐẠT` · EXIT 0, mọi bước `kiem-*` xong. Bước sqld bỏ qua vì máy này không có `sqld`: các ca Hrana thật chưa chạy. Lượt check đầu đỏ một phép (`EN-LOI-GV`: câu "Đã quá 15 phút…" thiếu bản Anh), đã sửa rồi chạy lại cả lượt.
