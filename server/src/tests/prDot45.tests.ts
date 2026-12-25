@@ -23,6 +23,39 @@ export async function runPrDot45Tests(t: any) {
       AND NOT EXISTS (SELECT 1 FROM lenh_chuyen_lop l WHERE l.student_id = s.id AND l.trang_thai = 'cho')
     ORDER BY (SELECT COUNT(*) FROM sos_cases c WHERE c.student_id = s.id AND c.status != 'done') DESC, s.id LIMIT 1`, lop(code)).id as number;
 
+  /* Ý 2: tin Khẩn (`khanDong.ts`) sinh thật cho từng loại dòng Công việc gắn Case, rồi xoá Case. */
+  const mw: any = await import('../worklist/mywork.ts'), kd: any = await import('../worklist/khanDong.ts'), cases: any = await import('../cases/cases.ts'), mv: any = await import('../worklist/moViec.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { khoiPhucRac } = (await import('../platform/khoiPhucRac.ts')) as any;
+  check('45-2 · xoá Case có việc đang Khẩn cấp: tin Khẩn còn lại ở chuông đều mở được việc; Khôi phục thì tin trở lại', () => {
+    const dong = (mw.myWork(P.mbManager, { nguoi: 'tat-ca' }).items as any[]).flatMap((x) => [x, ...(x.con ?? [])]).filter((x) => x.caseId && x.ownerId && x.ownerId !== P.mbManager.userId); xoaNho();
+    const loai = [...new Set(dong.map((x) => x.key.split(':')[0]))];
+    assert(['cause', 'action', 'support', 'minitest'].every((l) => loai.includes(l)), `tiền đề: đủ loại dòng (${loai.join()})`);
+    const sai: string[] = [];
+    for (const l of loai) thu(() => {
+      const it = dong.find((x) => x.key.startsWith(`${l}:`));
+      kd.datKhanDong(P.mbManager, { khoa: it.key, khan: true, khanCu: false, nhom: it.group }); xoaNho();
+      const tin = () => all(`SELECT user_id, duong, dedup_key FROM notifications WHERE dedup_key GLOB 'khan-dong:*' ORDER BY id`);
+      const truoc = tin();
+      assert(truoc.length === 1, `tiền đề: ${it.key} có một tin Khẩn`);
+      const rac = cases.xoaCase(P.mbManager, it.caseId).thungRacId as number; xoaNho();
+      for (const t of tin()) { const e = loiCua(() => mv.moViecTheoKhoa(loadPrincipal(t.user_id), new URL(`http://a${t.duong}`).searchParams.get('viec'))); if (e) sai.push(`${t.dedup_key}: ${e.status} ${e.message}`); }
+      khoiPhucRac(P.mbManager, rac); xoaNho();
+      if (JSON.stringify(tin()) !== JSON.stringify(truoc)) sai.push(`${it.key}: khôi phục không trả tin`);
+      if (l !== 'minitest') return;
+      /* Mini Test không mất theo PA: xoá PA của người giữ → gỡ; người đó còn PA khác trong nhóm → vẫn giữ việc, tin ở lại và mở được. */
+      const xoaGiu = () => { cases.xoaPa(P.mbManager, it.paId); xoaNho(); return tin().length; };
+      const thuNho = (fn: () => void) => { const e = loiCua(() => { fn(); throw 0; }); if (e) throw e; };
+      thuNho(() => { if (xoaGiu() !== 0) sai.push('xoá PA giữ Mini Test: tin còn'); });
+      thuNho(() => {
+        conn.prepare(`UPDATE case_interventions SET performer_user_id = ? WHERE nhom_bo_tro = (SELECT nhom_bo_tro FROM case_interventions WHERE id = ?)`).run(it.ownerId, it.paId); xoaNho();
+        if (xoaGiu() !== 1) sai.push('còn PA khác của cùng người: tin mất');
+        try { mv.moViecTheoKhoa(loadPrincipal(it.ownerId), it.key); } catch (e) { sai.push(`còn PA khác của cùng người: ${(e as Error).message}`); }
+      });
+    })();
+    assert(!sai.length, sai.join('\n      '));
+  });
+
   /* Ý 3 */
   for (const [tu, boiCanh] of [['MB FT 101', 'giua-khoa'], ['MB BE 03', 'cuoi-khoa']] as const) for (const huong of ['bao_luu', 'dung_hoc'] as const) for (const cach of ['hoc_tiep', 'lo_trinh_moi'] as const) {
     check(`45-3 · HV Tạm dừng giữ quyết định ${huong} (${boiCanh}) đã tới tuần, quay lại lớp cũ · ${cach} → Hoàn tác: Tạm dừng, quyết định lại chờ, mọi bảng như trước`, thu(() => {

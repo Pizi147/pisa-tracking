@@ -90,7 +90,7 @@ export async function runPrXoaCasePaTests(t: any) {
         if (het >= 0 && /caseId: (?!null)/.test(s.slice(m.index, het))) ganCase.add(m[1]);
       }
     }
-    /* `minitest:{id Mini Test}`: xoá Case / PA không xoá Mini Test — dòng còn, tin Khẩn vẫn mở được. */
+    /* `minitest:{id Mini Test}`: xoá Case / PA không xoá Mini Test — việc sang người khác giữ, tin gỡ theo người (`KHAN_MINI_TEST`, phép 45-2). */
     const coDanhSach: string[] = [...cases.DONG_CUA_CASE, ...cases.DONG_CUA_PA, ...cases.DONG_CUA_LUOT_S, 'minitest'];
     for (const k of ['cause', 'action', 'owner']) assert(ganCase.has(k), `phép dò hỏng: không thấy dòng ${k}`);
     const thieu = [...ganCase].filter((k) => !coDanhSach.includes(k));

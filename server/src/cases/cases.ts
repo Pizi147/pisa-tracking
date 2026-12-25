@@ -1802,6 +1802,9 @@ export const DONG_CUA_CASE = ['cause', 'ghi_nhan_xet', 'support', 'owner', 'nhan
 export const DONG_CUA_PA = ['xnpa', 'action', 'moc'] as const;
 export const DONG_CUA_LUOT_S = ['xem_nx_s'] as const;
 const KHAN_CUA = (loai: readonly string[], id: string) => loai.map((l) => `dedup_key GLOB 'khan-dong:${l}:' || ${id} || ':*'`).join(' OR ');
+/** Đợt 45: Mini Test của nhóm bổ trợ KHÔNG mất theo Case / PA (việc sang người dạy PA còn lại / GVCN) → chỉ gỡ tin Khẩn của người dạy PA bị xoá khi nhóm không còn PA nào khác của họ. */
+const KHAN_MINI_TEST = (cot: 'id' | 'case_id') => `dedup_key IN (SELECT 'khan-dong:minitest:' || m.id || ':' || i.performer_user_id FROM case_interventions i JOIN mini_test m ON m.nhom_bo_tro = i.nhom_bo_tro
+     WHERE i.${cot} = ?1 AND NOT EXISTS (SELECT 1 FROM case_interventions k WHERE k.nhom_bo_tro = i.nhom_bo_tro AND k.${cot} != ?1 AND k.status IN ('planned', 'started') AND k.performer_user_id = i.performer_user_id))`;
 /** Câu xoá con → cha của MỘT PA (tham số ?1 = id PA). Tệp đọc riêng trước để xoá trong kho SAU khi chốt. */
 const PA_F = 'SELECT id FROM case_followups WHERE intervention_id = ?1';
 const CAU_XOA_PA: readonly string[] = [
@@ -1812,7 +1815,7 @@ const CAU_XOA_PA: readonly string[] = [
   `DELETE FROM attachments WHERE owner_type = 'case_intervention' AND owner_id = ?1`,
   `DELETE FROM journey_events WHERE ref_table = 'case_interventions' AND ref_id = ?1`,
   `DELETE FROM notifications WHERE entity_type = 'case_intervention' AND entity_id = ?1`,
-  `DELETE FROM notifications WHERE ${KHAN_CUA(DONG_CUA_PA, 'CAST(?1 AS INTEGER)')}`,
+  `DELETE FROM notifications WHERE ${KHAN_CUA(DONG_CUA_PA, 'CAST(?1 AS INTEGER)')} OR ${KHAN_MINI_TEST('id')}`,
   `DELETE FROM case_interventions WHERE id = ?1`,
 ];
 /** Câu xoá con → cha của MỘT Case báo tay (tham số ?1 = id Case) — mọi bảng trỏ `sos_cases` / PA của nó (đối chiếu `schema.sql`, như `xoaHocVien`). */
@@ -1832,7 +1835,8 @@ const CAU_XOA_CASE: readonly string[] = [
   `DELETE FROM notifications WHERE (entity_type = 'sos_case' AND entity_id = ?1) OR (entity_type = 'case_intervention' AND entity_id IN (${CASE_I}))`,
   `DELETE FROM notifications WHERE dedup_key GLOB 'khan-dong:*' AND (${KHAN_CUA(DONG_CUA_CASE, 'CAST(?1 AS INTEGER)')}
      OR EXISTS (SELECT 1 FROM sos_cases s WHERE s.id = ?1 AND s.topic = 'speaking' AND (${KHAN_CUA(DONG_CUA_LUOT_S, 's.attempt_id')}))
-     OR EXISTS (SELECT 1 FROM case_interventions i WHERE i.case_id = ?1 AND (${KHAN_CUA(DONG_CUA_PA, 'i.id')})))`,
+     OR EXISTS (SELECT 1 FROM case_interventions i WHERE i.case_id = ?1 AND (${KHAN_CUA(DONG_CUA_PA, 'i.id')}))
+     OR ${KHAN_MINI_TEST('case_id')})`,
   `DELETE FROM case_interventions WHERE case_id = ?1`,
   `DELETE FROM case_issues WHERE case_id = ?1`,
   `DELETE FROM case_sources WHERE case_id = ?1`,
