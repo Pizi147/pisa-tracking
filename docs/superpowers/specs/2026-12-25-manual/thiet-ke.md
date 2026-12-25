@@ -1,4 +1,4 @@
-# Làm lại MANUAL PDF (N466) · CHỜ chủ SP duyệt
+# Làm lại MANUAL PDF (N466) · chủ SP duyệt 25/12
 
 **Vì sao:** manual 18/12 là bản dài (10 đến 18 trang, cuốn GV hơn 5.000 từ), web đã đổi nhiều từ đó, và chưa có chỗ nào đặt nhắc nhở, vi phạm, xử lý, tình hình, SOS cạnh nhau. Người dùng thật phản hồi là chưa hiểu (N317).
 
