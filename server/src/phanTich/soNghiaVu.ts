@@ -75,7 +75,7 @@ export function tinhBaiNhieu(ids: readonly number[]): Map<number, DongNv[]> {
             (SELECT cy.route FROM learning_cycles cy WHERE cy.id = a.cycle_id) AS route,
             s.status AS hv_status, s.finished_at AS hv_finished, s.archived_at AS hv_archived, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,
             /* N46 · N71 (rà 25/11): CÙNG bộ lọc Công việc / nợ điểm (scoreDebt.ts) — lượt lộ trình cũ, lượt chưa làm của lộ trình đã có KQ thi thật,
-               lượt lớp đã kết thúc không còn ô chờ từ trước ngày kết thúc: ô chưa xong không còn là việc → không tính "Chưa làm". */
+               lượt lớp đã kết thúc không còn sinh việc (LOP_CON_VIEC_SQL): ô chưa xong không còn là việc → không tính "Chưa làm". */
             (${LOP_CON_VIEC_SQL('a', 'cl')} AND ${LUOT_LO_TRINH_CUOI_SQL('a')} AND ${LUOT_CON_KE_HOACH_SQL('a')}) AS con_viec
        FROM assessment_attempts a JOIN classes cl ON cl.id = a.class_id JOIN students s ON s.id = a.student_id
        LEFT JOIN programmes pg ON pg.code = cl.programme_code LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
