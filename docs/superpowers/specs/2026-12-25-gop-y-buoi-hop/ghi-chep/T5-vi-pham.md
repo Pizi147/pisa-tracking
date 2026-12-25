@@ -1,6 +1,6 @@
 # T5 · Vi phạm (7a–7d, câu cũ 14–16)
 
-> Ghi chép đọc mã và đếm, 25/12 tối. Trái `../luat-moi.md` thì `luat-moi.md` thắng. Đã bị thay: Không nâng bậc VP vẫn cần lý do và Head duyệt (câu 15); chỉ ghi nhận xong 3 ngày chưa xử lý thì TVV có việc nhắc nhở (câu 16).
+> Ghi chép đọc mã và đếm, 25/12 tối. Trái `../luat-moi.md` thì `luat-moi.md` thắng. Đã bị thay: Không nâng bậc VP vẫn cần lý do và Head duyệt (câu 15); (N480 bỏ hẳn việc này) chỉ ghi nhận xong 3 ngày chưa xử lý thì TVV có việc nhắc nhở (câu 16).
 
 Đọc mã trên main ngày 25/12. "Web" = bản đang chạy #3460. Số đếm lấy từ bản chép 25/12 01:47. Phần chưa mở màn thật ghi "chưa kiểm".
 

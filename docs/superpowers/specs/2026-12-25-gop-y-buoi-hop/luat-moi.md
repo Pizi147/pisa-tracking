@@ -1,10 +1,10 @@
-# Bảng đổi luật sau buổi họp 25/12 (N479)
+# Bảng đổi luật sau buổi họp 25/12 (N479, N480)
 
 Tra ở đây: lời nào của chủ SP thay luật cũ nào. Đọc trước khi vẽ khung v75, viết kế hoạch hay viết mã phần này.
 
-- **Lời gốc:** "L1" = `loi-chu-sp.md` (N468 đến N476) · "4a, 8e" = `loi-chu-sp-2.md` (N477) · "câu 12" = `loi-chu-sp-3.md` (N478). Muộn hơn thì thắng: câu > 4a > L1.
+- **Lời gốc:** "L1" = `loi-chu-sp.md` (N468 đến N476) · "4a, 8e" = `loi-chu-sp-2.md` (N477) · "câu 12" = `loi-chu-sp-3.md` (N478) · "L4" = `loi-chu-sp-4.md` (N480). Muộn hơn thì thắng: L4 > câu > 4a > L1.
 - **Luật cũ vẫn chạy trên web** tới khi phần đó vào main. Phần nào vào main thì gắn "[N479 SỬA]" vào đúng dòng luật cũ ở `plan.md` 1.6 và ghi số PR vào cột cuối bảng dưới.
-- Câu còn chờ chủ SP: `cau-hoi-2.md` (hai câu). Dòng nào chờ thì ghi "chờ câu 1", "chờ câu 2".
+- Không còn câu nào chờ chủ SP (`cau-hoi-2.md` đã trả lời ở L4).
 - Ghi chép đọc mã và số đếm: `ghi-chep/T1…T9`, `V1`, `V2`. Chỗ nào trái bảng này thì bảng này thắng.
 
 ## 1. Công việc, trang đầu, Test
@@ -18,6 +18,9 @@ Tra ở đây: lời nào của chủ SP thay luật cũ nào. Đọc trước k
 | GV L R W: mở trang Test vào tuần trước; tuần trước chấm hết thì mở tuần này | câu 4 | N471 (thêm) | |
 | GV L R W dạy hai chi nhánh có ô đổi chi nhánh, chỉ thấy lớp có bài của mình; lưới vẫn hiện điểm kỹ năng khác, chỉ đọc | câu 5 | khung v74 ① (đã bỏ cột môn khác) | |
 | Head cũng đang dạy: trang Test có lọc "Lớp tôi dạy", mặc định vẫn thấy tất cả | khung v74 ① đã duyệt | N65 (chỉ trang Test) | |
+| Bài test quá 30 ngày kể từ tuần thi mà chưa có điểm (mọi kỹ năng, cả Speaking, MT0, lớp thường): tự ra khỏi danh sách việc, tìm lại được ở chỗ lưu trữ. Mọi chỗ hiện điểm ghi "GV chưa chấm" trong đúng khung một ô điểm, bấm vào chấm hoặc sửa được. Ô chưa có điểm khác giữ như cũ (ô nhập để trống, bảng chỉ đọc "–") | L4 mục 9 | N476 (quá 30 ngày vẫn là việc) · N410 (ô trống, chỉ cho bài quá 30 ngày) | |
+| Ô chấm điểm: nút Vắng (và "Vắng → huỷ bài") đứng cạnh nút Lưu, màu vàng. Huỷ điểm màu đỏ ở ⋯ trên đầu hộp như nay. ⋯ giữ đủ lựa chọn | L4 | N410 (nút nổi dưới ô) | |
+| Admin xoá được từng kỹ năng của một lượt MT, không chỉ cả lượt | L4 câu 3 | Đợt 34 XM-2 (đổi quyền) | |
 | Danh sách Học Viên lọc bằng ô tích; bảng lớp chỉ thông tin cơ bản | câu 22 | U03 phần cột (chờ chủ SP xem khung) | |
 
 ## 2. SOS, Case, chuyển lớp, duyệt
@@ -52,8 +55,8 @@ Tra ở đây: lời nào của chủ SP thay luật cũ nào. Đọc trước k
 | Một loại vi phạm, bỏ "Chỉ nhắc nhở" | 7b, câu 14 | N301 (loại nhắc nhở), chữ "nhắc nhở" ở N384 | |
 | Bấm vi phạm nào, kể cả trong lịch sử, cũng ra khung có nút chính "Xử lý". Trừ vi phạm đã xoá và lộ trình cũ | 7b | N450 (trừ nhắc nhở, chỉ khi đã ghi nhận) | |
 | GV ghi vi phạm có ô ĐỀ XUẤT nâng bậc: chỉ là gợi ý, mặc định tắt, không sinh việc, không ép GVCN | 7c | không trái N230 | |
-| TVV nhận tin khi HV có vi phạm mới; thành việc là chuyện khác (dòng dưới) | 7c | thêm mới | |
-| GVCN bấm Chỉ ghi nhận mà 3 ngày sau vẫn chưa xử lý thì TVV có việc Trao đổi với PH kiểu nhắc nhở. Không phân lỗi nặng nhẹ | câu 16 | N301, N325 (trước chỉ loại nhắc nhở mới thành việc) | |
+| TVV nhận tin khi HV có vi phạm mới; chỉ thành việc khi GVCN đã xử lý (nâng hay không nâng) | 7c, L4 mục 4 | thêm mới | |
+| BỎ việc TVV nhắc nhở sau 3 ngày, cho mọi trường hợp. GV muốn PH biết thì nói GVCN xử lý bằng "Không nâng bậc VP" | L4 mục 4 | câu 16 · N301, N325 phần sinh việc nhắc nhở | |
 | "Không nâng" đổi chữ thành "Không nâng bậc VP". Vẫn cần lý do và Head duyệt | 7d, câu 15 | chỉ đổi chữ; GIỮ N5, N125, N278 | |
 | Vẽ lại phần Vi phạm ở Hồ sơ Lớp cho rõ trường, rõ tầng | 7a | bố cục cũ | |
 
@@ -73,7 +76,7 @@ Tra ở đây: lời nào của chủ SP thay luật cũ nào. Đọc trước k
 
 | Luật mới | Lời gốc | Thay luật cũ | Vào main |
 |---|---|---|---|
-| Khối "Công việc" riêng, gập sẵn: mọi đầu việc của lớp, kể cả chuyển lớp, việc tay. Của bạn trước, rồi theo cây hạng mục mục 1, mỗi dòng ghi người làm, hạn sớm trước. GVCN và lãnh đạo thấy cả lớp; GV bộ môn chỉ thấy việc mình | 8d, 6c, câu 18, Ngoài lề | P11 VIEC-DUNG-VAI (phần GVCN) | |
+| Khối "Công việc" riêng, gập sẵn: mọi đầu việc của lớp, kể cả chuyển lớp, việc tay. Của bạn trước, rồi theo cây hạng mục mục 1, mỗi dòng ghi người làm, hạn sớm trước. GVCN và lãnh đạo thấy cả lớp; GV bộ môn chỉ thấy việc mình. **Bản xem nhanh ở đầu:** GVCN có tầng (việc của mình, GV bộ môn, TVV); lãnh đạo là một loạt việc, hạn gần nhất trước; "Xem thêm" xuống cả khung Công việc | 8d, 6c, câu 18, Ngoài lề, L4 mục 5 | P11 VIEC-DUNG-VAI (phần GVCN) | |
 | Bấm việc nào khung việc mở ngay tại Hồ sơ Lớp | 8a | chỗ còn đưa sang trang Công việc | |
 | Nút "Chấm Test" sang trang Test đúng lớp, đúng tuần. Hồ sơ Lớp chỉ sửa điểm đã có | 8d, câu 3 | hộp chấm tại Hồ sơ Lớp | |
 | Mock Test xếp theo từng HV, mở HV ra thấy các MT cũ | 12 | PR-OV3a, PR-DL (tab theo đợt) · khung v74 ⑧ | |
@@ -98,14 +101,18 @@ Chỉ việc sinh từ ngày lên bản theo hạn mới, việc đang mở gi�
 | Kết quả họp SOS (GĐCN, CX) | Chủ nhật tuần sau tuần mở tuyến | 5c | PR-63 |
 | Việc chính SOS | theo bước muộn nhất | 5a, 5c | N325 phần 7 ngày |
 | Bàn giao, TVV báo chuyển lớp | Chủ nhật tuần trước khi vào lớp mới, tối thiểu 3 ngày. Đổi GV ngay: Chủ nhật tuần đó, tối thiểu 3 ngày | câu 8 | N333 (thêm mức tối thiểu) |
-| Mô tả Case, chọn hoặc xác nhận PA, GVCN gặp HV | khuyên: như TVV, mọi mức SOS. **Chờ câu 1** | câu 12 | chủ SP 08/10, OV-12c, N91 |
-| Trao đổi với PH về Test, sau họp, tình hình học tập; Case lớp thường, Case GV tự tạo | Chủ nhật tuần đó, tối thiểu 4 ngày, tính từ ngày sinh việc. **Đi cùng câu 1** | câu 12, PTA suy rộng | |
-| Giữ nguyên | Xếp lịch họp: Chủ nhật, tối thiểu 3 ngày (N430) · Chọn bước: hết ngày hôm sau · Xử lý vi phạm, TVV báo PH vi phạm và nhắc nhở, Head duyệt: 3 ngày (N325) · Họp vi phạm: hạn riêng như nay · Kết quả PA: thứ Năm tuần sau mốc 4 tuần (N469) | | |
+| Mô tả Case, chọn hoặc xác nhận PA, GVCN gặp HV | Chủ nhật tuần mở tuyến, tối thiểu 4 ngày, mọi mức SOS | câu 12, L4 câu 1 | chủ SP 08/10, OV-12c, N91 |
+| Trao đổi với PH về Test, sau họp, tình hình học tập; Case lớp thường, Case GV tự tạo | Chủ nhật tuần đó, tối thiểu 4 ngày, tính từ ngày sinh việc | câu 12, L4 câu 1 | |
+| Giữ nguyên | Xếp lịch họp: Chủ nhật, tối thiểu 3 ngày (N430) · Chọn bước: hết ngày hôm sau · Xử lý vi phạm, TVV báo PH vi phạm, Head duyệt: 3 ngày (N325) · Họp vi phạm: hạn riêng như nay · Kết quả PA: thứ Năm tuần sau mốc 4 tuần (N469) | | |
 
 ## 9. Giữ nguyên, đừng sửa nhầm
 
-N5, N125, N278 (Không nâng: lý do + Head) · N430 · N246 (đủ 3 vi phạm / 2 tuần thì phải xử lý) · N146 (Thư WL) · N302, N451 · N384 phần "ghi thêm khi lần xử lý chưa xong thì vào lần đó, tối đa 8 mục" · N304, N203 (lộ trình cũ chỉ xem) · N312 (họp chỉ ghi kết quả, không thêm nút, không thêm điều kiện) · N57, N63 ⑤, N218 (BPXL không thấy Case, PA, Ý thức) · N412 (ghi chú chỉ TVV thấy) · N226 ④ (việc tự giao không lộ, cả ở số đếm) · N364 (có Mô tả mới chọn PA) · N8 · N374, N409 (làm riêng từng HV, dòng gộp "n HV") · N46, N81 · N475, N476 · Tuần nghỉ Tết: không làm (lời chủ SP 06/11).
-Theo khuyến nghị câu 2, nếu chủ SP đồng ý: N367, N390, N401 ⑦ (hộp Giao việc chờ 5 giây) · N280 ②, N223 (chỉ gộp cùng một loại việc).
+N5, N125, N278 (Không nâng: lý do + Head) · N430 · N246 (đủ 3 vi phạm / 2 tuần thì phải xử lý) · N146 (Thư WL) · N302, N451 · N384 phần "ghi thêm khi lần xử lý chưa xong thì vào lần đó, tối đa 8 mục" · N304, N203 (lộ trình cũ chỉ xem) · N312 (họp chỉ ghi kết quả, không thêm nút, không thêm điều kiện) · N57, N63 ⑤, N218 (BPXL không thấy Case, PA, Ý thức) · N412 (ghi chú chỉ TVV thấy) · N226 ④ (việc tự giao không lộ, cả ở số đếm) · N364 (có Mô tả mới chọn PA) · N8 · N374, N409 (làm riêng từng HV, dòng gộp "n HV") · N46, N81 · N475 · N476 (bài lớp đã kết thúc vẫn là việc chấm, nay tới hết 30 ngày) · Tuần nghỉ Tết: không làm (lời chủ SP 06/11).
+Chủ SP giữ ở L4: N367, N390, N401 ⑦ (hộp Giao việc chờ 5 giây) · N280 ②, N223 (chỉ gộp cùng một loại việc; việc gọi PH không gộp).
+
+Chủ SP bỏ hẳn ở L4, đừng đề xuất lại: ô lọc "Lâu chưa trao đổi" và mọi kiểu nhắc gọi PH ("có việc thì mới gọi, không thì thôi") · gợi ý thi sớm · nút Nhắc · việc 7 ngày trước ngày thi · việc TVV nhắc nhở sau 3 ngày.
+
+Chủ SP chọn thêm ở L4: phân công GV ở chỗ còn trống thì chọn là lưu, có Hoàn tác; đổi người đang dạy vẫn hỏi ngày và ô tích bàn giao · Chốt cuối khoá chỉ chốt HV được tích (`CuoiKhoaLop.tsx`, chú thích "Nâng cấp (c)").
 
 ## 10. PTA tự quyết khi vẽ và khi làm
 
@@ -119,7 +126,7 @@ Theo khuyến nghị câu 2, nếu chủ SP đồng ý: N367, N390, N401 ⑦ (h�
 - Bỏ kỹ năng đang chờ Head: TVV thấy "chờ Head duyệt bỏ". Head từ chối thì việc sinh hôm đó, hạn tính từ hôm đó.
 - Kèm 1-1: mặc định GV giữ Case, đổi được ở khung chọn PA (571 trùng, 47 khác, 120 trống).
 - Xin xoá Case, PA có thêm ô lý do.
-- HV Tạm dừng: ẩn cả tuyến, đồng hồ dừng; quay lại thì hiện lại, hạn đếm từ ngày quay lại. Nghỉ hẳn thì không sinh việc nhắc nhở.
+- HV Tạm dừng: ẩn cả tuyến, đồng hồ dừng; quay lại thì hiện lại, hạn đếm từ ngày quay lại. Nghỉ hẳn thì không sinh việc mới.
 - GĐCN, CX thấy "Chưa có giờ họp" khi BPXL chưa ghi; không bắt ghi giờ (N312).
 
 **Chuyển lớp**
@@ -133,7 +140,7 @@ Theo khuyến nghị câu 2, nếu chủ SP đồng ý: N367, N390, N401 ⑦ (h�
 - Nhãn mẫu ở ô nhận xét MT chỉ chèn khi bấm vào ô trống VÀ điểm dưới kỳ vọng. Chỉ có nhãn = chưa nhận xét.
 
 **Vi phạm**
-- Việc nhắc nhở gộp một việc mỗi HV, tối đa 8 mục, hạn 3 ngày. Không sinh khi đang chờ Head hoặc đã đủ 3 / 2 tuần. GVCN xử lý khi việc nhắc nhở còn mở thì việc đó đổi thành báo xử lý. Vi phạm ghi nhận từ trước (250) không sinh việc ngược. 53 nhắc nhở cũ giữ nguyên.
+- Việc TVV nhắc nhở (loại cũ) đang mở thì chạy nốt, không sinh thêm. 53 nhắc nhở cũ giữ nguyên trong Lịch sử, không HV nào đổi bậc.
 - "Chỉ ghi nhận" và "Không nâng bậc VP" giữ cả hai, mỗi nút một dòng hệ quả ngắn. Đủ 3 / 2 thì ẩn Chỉ ghi nhận.
 - Vi phạm đã xử lý, bấm Xử lý thì mở lại lần cũ.
 
@@ -142,7 +149,7 @@ Theo khuyến nghị câu 2, nếu chủ SP đồng ý: N367, N390, N401 ⑦ (h�
 - Việc đã xong ở Hồ sơ Lớp giữ 4 tuần; ở Hồ sơ HV xem qua Hành trình.
 - Thẻ duyệt của Head là dòng trong Của bạn, mở khung duyệt tại chỗ; vai khác chỉ thấy "Chờ Head duyệt".
 - CX thấy việc mình, SOS, Ý thức, PH; không bốn mục Case. Lead TVV thấy việc mình và TVV trong nhóm. Admin giữ ô và tab Ý thức, chỉ xem.
-- Khung việc của TVV có dòng "Việc khác với PH này · n"; mỗi việc vẫn đóng riêng.
+- Khung việc có dòng "Việc khác với HV này · n" (chủ SP sửa tên ở L4); mỗi việc vẫn đóng riêng, không gộp.
 - Đầu Hồ sơ Lớp không có lịch học (web chưa giữ thứ, giờ). "Kết quả đầu ra LT Normal" là khối đang có. "Test" ở 8b và "Mock test" ở mục 12 là một.
 
 **Test**

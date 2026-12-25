@@ -1,6 +1,6 @@
 # V1 · Phản biện từ chỗ NGƯỜI DẠY (đọc sau T1–T9 và ba lời chủ SP)
 
-> Ghi chép đọc mã và đếm, 25/12 tối. Trái `../luat-moi.md` thì `luat-moi.md` thắng. Đã bị thay: ba ngày của câu 16 đếm từ lúc GVCN bấm Chỉ ghi nhận, không từ ngày GV ghi.
+> Ghi chép đọc mã và đếm, 25/12 tối. Trái `../luat-moi.md` thì `luat-moi.md` thắng. Đã bị thay: việc TVV nhắc nhở sau 3 ngày (câu 16) chủ SP bỏ hẳn ở N480.
 
 Chỉ đọc. Số đếm trên bản chép 25/12, script `soi2/dem-v1.py`, `soi2/dem-v1b.py`. Không bấm thử web. "Chưa kiểm" ghi ngay tại chỗ.
 Nguồn thắng: `loi-chu-sp-3.md` > `loi-chu-sp-2.md` > `loi-chu-sp.md` > `thiet-ke.md` / v74 > T1–T9.
