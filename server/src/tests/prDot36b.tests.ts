@@ -2,6 +2,7 @@
  * Đợt 36b (N487 ③, viec-sot A3 · A7): phân công GV ở ô trống thì chọn là lưu; Hoàn tác "Học tiếp có đổi lớp" còn sau khi mở lại trang.
  * Phần B3 (dời riêng một MT) ở `prDoiLuotSau.tests.ts`.
  */
+import { readFileSync } from 'node:fs';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot36bTests(t: YThucTestKit) {
@@ -146,6 +147,12 @@ export async function runPrDot36bTests(t: YThucTestKit) {
     const s1 = y.dat('reading', A), s2 = y.dat('writing1', A);
     assert(s2.lo && !hoanTac(s1.lo) && y.o('writing1') === A && C > 0, 'GVCN còn dạy môn khác thì được');
   }));
+
+  const doc36 = (f: string) => readFileSync(`web/src/modules/${f}`, 'utf8');
+  check('D36B-11 · panel lớp: lưu ngay xong bỏ GET danh sách GV đang bay TRƯỚC khi nhận bản mới (bản cũ về sau không đè ô vừa lưu)', () => {
+    const s = doc36('classes/TeacherAssignPanel.tsx'), i = s.indexOf('const luuO = async');
+    assert(i > 0 && /const kq = await luuThang\([\s\S]{0,300}?quenBanXem\(`\/classes\/\$\{lop\.id\}\/teachers`\);\s*setData\(/.test(s.slice(i, i + 1500)), 'thiếu quenBanXem ngay trước setData');
+  });
 
   /* ---------------------------------------------------------------- Việc 4 */
   const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });

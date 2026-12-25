@@ -1,6 +1,6 @@
 import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useApi } from '../../lib/useApi.ts';
+import { quenBanXem, useApi } from '../../lib/useApi.ts';
 import { ApiError, api, invalidateGop } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
@@ -197,7 +197,8 @@ export function PhanPhanCong({ lop, suaDuoc, moSua = false, onDone, oMo = null }
     const lamTuoi = () => { invalidateGop('/classes', '/my-work', '/hoc-vien-lop/phan-cong'); onDone(); };
     try {
       const kq = await luuThang([{ classId: lop.id, slots: s0, phienBan: data!.phienBan ?? '' }]);
-      /* Nhận bức tranh + phiên bản mới ngay: chọn tiếp ô kế không phải chờ bản tải lại. */
+      /* Nhận bức tranh + phiên bản mới ngay: chọn tiếp ô kế không phải chờ bản tải lại. Bản tải bắt đầu trước lần lưu mà về sau thì bỏ. */
+      quenBanXem(`/classes/${lop.id}/teachers`);
       setData((d) => ({ ...d!, ...bucTranh(d!, s0), phienBan: kq.lop[0]?.phienBan ?? d!.phienBan }), true);
       setKhoa(null);
       dat({ tt: 'da', hoanTac: kq.lo === null ? undefined : async () => {
