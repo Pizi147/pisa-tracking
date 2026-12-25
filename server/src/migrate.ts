@@ -235,6 +235,7 @@ import { migratePrDot14 } from './migrate/prDot14.ts';
 import { migratePrDot17 } from './migrate/prDot17.ts';
 import { migratePrDot23, migratePrDot23Cot } from './migrate/prDot23.ts';
 import { migratePrDot32b } from './migrate/prDot32b.ts';
+import { migratePrDot35Pa4Tuan, themCotPrDot35Pa } from './migrate/prDot35Pa4Tuan.ts';
 
 /**
  * Nâng cấp database ĐANG CÓ lên schema mới, không xoá dữ liệu. PR-SO (DEP-gỡ): nhánh nâng cấp từ mô hình `mock_attempts` (trước overhaul)
@@ -305,6 +306,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* LICH-THI-NOI-THI: cột learning_cycles.noi_thi (nơi thi thật) — ĐẦU migrate, chỉ thêm cột NULL. */ buoc(() => themCotPrNoiThi(conn, applied));
     /* BO-QUA-XEP-MT: 3 cột case_interventions.bo_qua_* (Bỏ qua việc Xếp lịch MT) — ĐẦU migrate, chỉ thêm cột NULL (myWork đọc). */ buoc(() => themCotPrBoQuaMoc(conn, applied));
     /* N331: cột case_interventions.moc_tu_luot — ĐẦU migrate, chỉ thêm cột NULL (`chenPa`, `keHoachMocQuyChe` đọc / ghi). */ buoc(() => themCotPrDot11Case(conn, applied));
+    /* Đợt 35a: cột case_interventions.ky_4_tuan_tu — ĐẦU migrate, chỉ thêm cột NULL (`chenPa` ghi, `paKyCua` đọc). */ buoc(() => themCotPrDot35Pa(conn, applied));
     /* MT-QUA-THI: 3 cột learning_cycles.mt_thi_bo_qua* (Bỏ qua việc MT sau ngày thi) — ĐẦU migrate, chỉ thêm cột NULL (myWork đọc). */ buoc(() => themCotPrMtQuaThi(conn, applied));
     /* HAN-BAO-PH: han_chon (Trao đổi với PH, Meeting CX) + viec_han_lan + viec_bao_ph_lan.khoa — ĐẦU migrate, chỉ thêm (myWork đọc). */ buoc(() => themCotPrHanBaoPh(conn, applied));
     /* CAU-HINH-CASE-SOS (chủ SP 11/11): bảng phiên bản cấu hình + con trỏ pb_loai / pb_moc + trigger tham chiếu — ĐẦU migrate, chỉ thêm (bước sau đọc cột); bảng rỗng = bản gốc. */ buoc(() => migratePrCauHinhCaseSos(conn, applied));
@@ -825,6 +827,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   buoc(() => migratePrDot10Gio(conn, applied));
   /* N469 (Đợt 33b): một lần — bản Hạn mặc định Kết quả PA 4 tuần, hiệu lực từ ngày hôm sau; PA đang chạy giữ 2 tuần (khoá demo_config). */
   buoc(() => migratePrDot33bKqPa(conn, applied));
+  /* Đợt 35a: một lần — PA đang chạy sang kỳ 4 tuần sau lần đang nợ (cột ky_4_tuan_tu; khoá demo_config). Sau Đợt 33b vì đọc bản hạn. */
+  buoc(() => migratePrDot35Pa4Tuan(conn, applied));
   /* PR-TB3 B2: một lần — tin chưa đọc tạo trước lúc lên bản quá 7 ngày → đã đọc (số chuông = tin chưa đọc; khoá demo_config `tb3_tin_cu`). Cuối danh sách: sau mọi migrate có thể sinh tin. */
   buoc(() => migratePrTb3TinCu(conn, applied));
   /* Đợt 15 (N361, N368): bảng ma_xac_nhan, thu_nhac — chỉ tạo bảng. */

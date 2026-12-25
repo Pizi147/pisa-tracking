@@ -301,7 +301,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
     } else if (unit === 'phuong-an') {
       const ds = conn.prepare(
         `SELECT iv.id, iv.case_id, COALESCE(NULLIF(iv.description, ''), iv.kind) AS title, s.id AS sid, s.full_name, s.student_code, iv.action_due,
-                iv.started_date, iv.cycle_started_on, iv.so_buoi, iv.followup_due, iv.preset, iv.closed_reason, iv.moc_quy_che,
+                iv.started_date, iv.cycle_started_on, iv.so_buoi, iv.followup_due, iv.preset, iv.closed_reason, iv.moc_quy_che, iv.ky_4_tuan_tu,
                 iv.status AS pa_status, iv.approval_state, iv.performer_user_id, iv.kind, iv.nhom_bo_tro, sc.owner_user_id,
                 COALESCE(pu.full_name, NULLIF(iv.performer_name, ''), ou.full_name) AS nguoi, COALESCE(iv.performer_user_id, sc.owner_user_id) AS nguoi_id,
                 sc.title AS case_title, sc.status, sc.detected_at, sc.urgency, sc.sos_level, sc.kck, sc.origin_kind, sc.topic, sc.category, a.attempt_no,
@@ -606,7 +606,7 @@ function obligations(caseIds: number[], today: string, from: string | null, to: 
       .prepare(
         `SELECT f.intervention_id AS iv, f.cycle_no AS cycle, MIN(f.cycle_due) AS due, MIN(f.late) AS late, MIN(f.observed_on) AS ghi, MIN(f.case_id) AS ca,
                 MIN(COALESCE(iv.started_date, iv.cycle_started_on, f.cycle_due)) AS started_date, MIN(iv.so_buoi) AS so_buoi,
-                MIN(iv.followup_due) AS followup_due, MIN(iv.preset) AS preset, MIN(iv.closed_reason) AS closed_reason
+                MIN(iv.followup_due) AS followup_due, MIN(iv.preset) AS preset, MIN(iv.closed_reason) AS closed_reason, MIN(iv.ky_4_tuan_tu) AS ky_4_tuan_tu
            FROM case_followups f JOIN case_interventions iv ON iv.id = f.intervention_id
           WHERE f.case_id IN (${ph}) AND f.intervention_id IS NOT NULL AND f.cycle_no IS NOT NULL AND f.cycle_due IS NOT NULL
           GROUP BY f.intervention_id, f.cycle_no`,
@@ -622,7 +622,7 @@ function obligations(caseIds: number[], today: string, from: string | null, to: 
     }
     for (const r of db()
       .prepare(
-        `SELECT iv.id, iv.cycle_no AS cycle, iv.action_due AS due, iv.case_id AS ca, COALESCE(iv.started_date, iv.cycle_started_on, iv.action_due) AS started_date, iv.so_buoi, iv.followup_due, iv.preset, iv.closed_reason FROM case_interventions iv
+        `SELECT iv.id, iv.cycle_no AS cycle, iv.action_due AS due, iv.case_id AS ca, COALESCE(iv.started_date, iv.cycle_started_on, iv.action_due) AS started_date, iv.so_buoi, iv.followup_due, iv.preset, iv.closed_reason, iv.ky_4_tuan_tu FROM case_interventions iv
            JOIN sos_cases sc ON sc.id = iv.case_id JOIN students s ON s.id = sc.student_id
           WHERE iv.case_id IN (${ph}) AND ${PA_NO_KET_QUA('iv', 'sc', 's')}   -- L-1: CÙNG điều kiện việc Kết quả PA ở Công việc (cauPaGhiKetQua)
             AND iv.action_due IS NOT NULL AND iv.action_due < ?
@@ -709,7 +709,7 @@ function overdueUpdatePlans(caseIds: number[], today: string): { ids: number[]; 
      */
     rows.push(...db()
       .prepare(
-        `SELECT iv.id, iv.kind, iv.nhom_bo_tro, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.so_buoi, sc.topic, sc.owner_user_id, iv.performer_user_id, iv.preset, iv.status, iv.closed_reason, iv.moc_quy_che,
+        `SELECT iv.id, iv.kind, iv.nhom_bo_tro, iv.action_due, iv.started_date, iv.cycle_started_on, iv.followup_due, iv.so_buoi, sc.topic, sc.owner_user_id, iv.performer_user_id, iv.preset, iv.status, iv.closed_reason, iv.moc_quy_che, iv.ky_4_tuan_tu,
                 ${COT_GV_CU_NGAY('iv', 's.id')} AS gv_cu_ngay,   -- N71: hạn GV cũ đọc cùng câu (0 câu thêm)
                 COALESCE((SELECT e.class_id FROM enrollments e WHERE e.student_id = s.id AND e.status = 'active' ORDER BY e.id DESC LIMIT 1), a.class_id) AS class_id, s.id AS hv_id
            FROM case_interventions iv

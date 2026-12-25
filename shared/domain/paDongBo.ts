@@ -10,7 +10,7 @@ import { CHU_TOI_THIEU_CASE, INTERVENTION_KIND_LABEL, mucPaCua } from './cases.t
 import { kyGhiKetQua, ngayTheoGioVN } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { addDaysIso } from './sos.ts';
-import { kyDai, type PaKy } from './week.ts';
+import { soNgayKyCuaHan, type PaKy } from './week.ts';
 import { ENTRY_SKILL_SHORT } from './skills.ts';
 import { t } from '../i18n/index.ts';
 
@@ -119,7 +119,7 @@ export function gomTheoCase<T extends { key: string; studentId?: number | null; 
  */
 export function moGhiKqTu(actionDue: string, pa?: PaKy | null): string {
   const mo = addDaysIso(actionDue, -2);
-  if (!pa?.moc || !kyDai(pa.batDau, pa.soBuoi)) return mo;
+  if (!pa?.moc || soNgayKyCuaHan(pa, actionDue) <= 14) return mo;
   const theoMoc = addDaysIso(pa.moc, pa.chot ? 0 : 1);
   return theoMoc < mo ? theoMoc : mo;
 }

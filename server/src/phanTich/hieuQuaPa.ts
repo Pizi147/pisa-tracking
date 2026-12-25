@@ -343,13 +343,13 @@ export function dongNghiaVu(ids: readonly number[], dung: ReadonlySet<number>, h
   const dongKy = new Map<number, DongPaKy>();
   for (let i = 0; i < ivIds.length; i += 400) {
     const lo = ivIds.slice(i, i + 400);
-    for (const r of db().prepare(`SELECT id, action_due, started_date, cycle_started_on, so_buoi, followup_due, preset, closed_reason FROM case_interventions WHERE id IN (${lo.map(() => '?').join(',')})`).all(...lo) as any[]) dongKy.set(r.id, r);
+    for (const r of db().prepare(`SELECT id, action_due, started_date, cycle_started_on, so_buoi, followup_due, preset, closed_reason, ky_4_tuan_tu FROM case_interventions WHERE id IN (${lo.map(() => '?').join(',')})`).all(...lo) as any[]) dongKy.set(r.id, r);
   }
   const ngayCach = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
   return ids.filter((id) => pa.has(ob.get(id)!.interventionId)).map((id) => {
     const o = ob.get(id)!;
     const g = ghi.get(`${o.interventionId}|${o.cycle}`);
-    const iv = dongKy.get(o.interventionId) ?? {};
+    const iv = dongKy.get(o.interventionId) ?? { ky_4_tuan_tu: null };
     const goc = g?.due ?? iv.action_due ?? null;
     const han = goc ? hanGhiBu(goc, g?.ghi ?? homNay, paKyCua(iv))[o.k] ?? goc.slice(0, 10) : null;   // N469: kỳ thứ k theo lưới hạn của chính PA, cùng `obligations`
     const ok = dung.has(id);

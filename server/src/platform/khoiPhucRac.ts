@@ -14,7 +14,7 @@ import { ownerAccess } from './attachments.ts';
 import { quyenXoaViec } from '../worklist/mgmttasks.ts';
 import { kiemKhoiPhucBanGiao } from '../classes/xoaBanGiao.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
-import { GIU_NGAY, docMucRac, khoiPhucMuc, kiemGoc, theTrongRac, type DuLieuRac, type MucRac } from './thungRac.ts';
+import { GIU_NGAY, docMucRac, duCot, khoiPhucMuc, kiemGoc, theTrongRac, type DuLieuRac, type MucRac } from './thungRac.ts';
 
 /**
  * Q-RL2a — quyền + đồng bộ khi KHÔI PHỤC một mục thùng rác. Quyền như thao tác GỐC, xét theo bản ghi cha HIỆN TẠI (đã so dấu nhận diện — `kiemGoc`):
@@ -25,7 +25,7 @@ import { GIU_NGAY, docMucRac, khoiPhucMuc, kiemGoc, theTrongRac, type DuLieuRac,
 const BANG_CHINH: Record<MucRac['loai'], string> = { case: 'sos_cases', pa: 'case_interventions', ket_qua_pa: 'case_followups', vi_pham: 'violations', tep: 'attachments', hoc_vien: 'students', lop: 'classes',
   tutor: 'tutors', nhan_xet_tutor: 'tutor_nhan_xet', viec: 'tasks', xu_ly: 'discipline_measures', ban_giao: 'classes' };
 const duLieu = (m: MucRac) => JSON.parse(m.du_lieu) as DuLieuRac;
-const dongGoc = (m: MucRac, bang: string) => duLieu(m).ban.find((b) => b.k === 'xoa' && b.bang === bang)?.dong[0] as any;
+const dongGoc = (m: MucRac, bang: string): any => { const d = duLieu(m).ban.find((b) => b.k === 'xoa' && b.bang === bang)?.dong[0]; return d && duCot(db(), bang, d); };
 
 function kiemQuyen(p: Principal, m: MucRac): void {
   if (m.loai === 'tutor' || m.loai === 'nhan_xet_tutor') {

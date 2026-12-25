@@ -57,7 +57,7 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
 }
 
 /** Cột cho `paKyCua` (N469). */
-const COT_KY = 'action_due, started_date, cycle_started_on, so_buoi, followup_due, preset, closed_reason, moc_quy_che';
+const COT_KY = 'action_due, started_date, cycle_started_on, so_buoi, followup_due, preset, closed_reason, moc_quy_che, ky_4_tuan_tu';
 /** Việc tuyến Case còn mở của `caseIds` (`viecCaseQuaHan`) + hạn MỚI theo luật loại việc tính từ `ngay` (đầu tệp). */
 function hanTheoLuat(conn: any, caseIds: number[], ngay: string) {
   const ca = new Map((conn.prepare(`SELECT sc.id, sc.sos_level, sc.urgency, sc.han_them_pa, COALESCE(cl.is_fast_track, 1) AS ft FROM sos_cases sc
@@ -328,7 +328,7 @@ export function kyCuoiXong(ds: readonly { caseId: number; moc: string }[]): Set<
         AND COALESCE(approval_state, '') != 'pending'`).all(JSON.stringify([...moc.keys()])) as any[]) {
     const m = moc.get(r.case_id)!, pa = paKyCua(r);
     if (pa.batDau >= m) continue;   // PA bắt đầu từ mốc: không có kỳ của GV cũ
-    if (String(r.action_due).slice(0, 10) <= hanKyGhiKetQua(pa.batDau, m, pa.soBuoi, pa.moc)) out.delete(r.case_id);
+    if (String(r.action_due).slice(0, 10) <= hanKyGhiKetQua(pa.batDau, m, pa.soBuoi, pa.moc, pa.ky4Tu)) out.delete(r.case_id);
   }
   return out;
 }
@@ -338,7 +338,7 @@ function hanKyCuoi(caseId: number, moc: string): string | null {
   const m = moc.slice(0, 10);
   return (db().prepare(`SELECT ${COT_KY} FROM case_interventions WHERE case_id = ? AND status = 'started'
       AND action_due IS NOT NULL AND kind != 'bo_tro_mien_phi' AND COALESCE(approval_state, '') != 'pending'`).all(caseId) as any[])
-    .map(paKyCua).filter((pa) => pa.batDau < m).map((pa) => hanKyGhiKetQua(pa.batDau, m, pa.soBuoi, pa.moc)).sort().at(-1) ?? null;
+    .map(paKyCua).filter((pa) => pa.batDau < m).map((pa) => hanKyGhiKetQua(pa.batDau, m, pa.soBuoi, pa.moc, pa.ky4Tu)).sort().at(-1) ?? null;
 }
 
 /**

@@ -6,7 +6,7 @@ import { phanCongCuaLuot, suggestCaseOwner } from './owner.ts';
 import { can, isCoreTeacherOf, type Principal } from '../permissions.ts';
 import { addJourney } from '../platform/audit.ts';
 import { caseAccess } from './cases.ts';
-import { chenPa } from './taoPa.ts';
+import { chenPa, datKy4Tuan } from './taoPa.ts';
 import { dongBoTrangThaiCase } from './sosState.ts';
 
 /**
@@ -101,6 +101,7 @@ export function chayPaBoTro(conn: any, nhom: string, nguoiNop: number | null, ho
       `UPDATE case_interventions SET status = 'started', started_date = ?, cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?,
               confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?`,
     ).run(homNay, homNay, hanKyGhiKetQua(homNay, null, null, moc), moc, nguoiNop, nowIso(), nowIso(), r.id);
+    datKy4Tuan(conn, r.id, 'bo_tro', homNay);
     dongBoTrangThaiCase(r.case_id);
     addJourney({
       studentId: r.student_id, cycleId: r.cycle_id ?? null, eventType: 'intervention', eventDate: homNay,

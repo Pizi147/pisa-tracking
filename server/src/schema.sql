@@ -1289,7 +1289,8 @@ CREATE TABLE case_interventions (
   bo_qua_moc TEXT, bo_qua_boi INTEGER, bo_qua_luc TEXT,
   pb_loai INTEGER,                       -- CAU-HINH-CASE-SOS: phiên bản danh sách PA lúc tạo (NULL = bản gốc)
   nhap_ket_qua TEXT,                     -- NHAP-KQ-PA: nháp Ghi kết quả PA kỳ đang chạy (JSON outcome · note · luc · boiId · boi); chốt thì NULL
-  moc_tu_luot INTEGER REFERENCES assessment_attempts(id)   -- N331: lượt MT mà mốc quy chế tính theo (PA hỏi / kéo mốc ở MT mới); NULL = theo mốc opened / repeat
+  moc_tu_luot INTEGER REFERENCES assessment_attempts(id),  -- N331: lượt MT mà mốc quy chế tính theo (PA hỏi / kéo mốc ở MT mới); NULL = theo mốc opened / repeat
+  ky_4_tuan_tu TEXT                      -- Đợt 35a: hạn của lần Kết quả đang nợ lúc PA cũ sang kỳ 4 tuần (hạn sau ngày này 4 tuần một lần); NULL = không đổi kỳ giữa chừng
 );
 CREATE UNIQUE INDEX ux_case_interventions_khoa_gui ON case_interventions(recorded_by, idempotency_key) WHERE idempotency_key IS NOT NULL;
 -- Việc đang chờ duyệt là thứ Quản lý phải tìm nhanh, nên có chỉ số riêng.

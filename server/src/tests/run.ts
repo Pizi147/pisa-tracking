@@ -10667,6 +10667,9 @@ await runPrDot34Tests({ check, assert, conn, P } as any);
 /* Đợt 33b (N469): Kết quả PA 4 tuần một lần, chỉ PA mới. */
 const { runPrDot33bTests } = bocTep('prDot33b', await import('./prDot33b.tests.ts'));
 await runPrDot33bTests({ check, assert, conn, P, classId } as any);
+/* Đợt 35a: PA đang chạy sang kỳ 4 tuần sau lần đang nợ. */
+const { runPrDot35PaTests } = bocTep('prDot35Pa', await import('./prDot35Pa.tests.ts'));
+await runPrDot35PaTests({ check, assert, conn, P, classId, TODAY } as any);
 /* Đợt 37d (N489): GV tiếng Anh — hỏi lại dời tuần, câu lỗi còn lại. */
 const { runPrDot37dTests } = bocTep('prDot37d', await import('./prDot37d.tests.ts'));
 await runPrDot37dTests({ check, checkAsync, assert } as any);
