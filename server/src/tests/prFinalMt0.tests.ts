@@ -664,7 +664,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
     });
   });
 
-  check('FinalMt0-4c · lớp kết thúc trong / trước tuần MT0 (15/01, 18/01): việc chấm MT0 còn ở GV lớp cũ, nhập được; MT0 đã huỷ không quay lại; lớp luật cũ như cũ', () => {
+  check('FinalMt0-4c · lớp kết thúc trong / trước tuần MT0 (15/01, 18/01): việc chấm MT0 còn ở GV lớp cũ, nhập được; MT0 đã huỷ không quay lại; lớp luật cũ cũng vậy (N476)', () => {
     for (const kt of ['2027-01-15', '2027-01-18']) thu('2027-01-20', () => {
       const l = taoLop('BE', '2027-01-11', 2), [a, b] = l.sids;
       MON('BE').forEach((m, i) => ganGv(l.classId, GVS[i % 3], m)); ganGv(l.classId, GVS[0], null);
@@ -686,7 +686,7 @@ export async function runPrFinalMt0Tests(t: YThucTestKit) {
       const l = taoLop('BE', '2026-12-28'), [a] = l.sids;
       lenFt(a);
       conn.prepare(`UPDATE classes SET status = 'finished', finished_at = '2026-12-28T09:00:00.000Z' WHERE id = ?`).run(l.classId);
-      assert(!no(l.classId, '2026-12-30', mt0Cua(a)[0].id).length, 'lớp luật cũ đổi hành vi');
+      assert(no(l.classId, '2026-12-30', mt0Cua(a)[0].id).length > 0, 'lớp luật cũ kết thúc đúng tuần MT0: mất việc chấm');
     });
   });
 
