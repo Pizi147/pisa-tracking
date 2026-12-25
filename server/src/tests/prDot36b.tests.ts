@@ -1,0 +1,149 @@
+/**
+ * Đợt 36b (N487 ③, viec-sot A3 · A7): phân công GV ở ô trống thì chọn là lưu; Hoàn tác "Học tiếp có đổi lớp" còn sau khi mở lại trang.
+ * Phần B3 (dời riêng một MT) ở `prDoiLuotSau.tests.ts`.
+ */
+import type { YThucTestKit } from './yThuc.tests.ts';
+
+export async function runPrDot36bTests(t: YThucTestKit) {
+  const { check, checkAsync, assert, conn, TODAY, P, addDays } = t as any;
+  const { xoaNho, soCauSql }: any = await import('../platform/nguCanhRequest.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const week: any = await import('../platform/week.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const pc: any = await import('../classes/phanCongGv.ts');
+  const { HOAN_TAC_PHUT }: any = await import('../platform/ghiDao.ts');
+  const { createApp } = await import('../app.ts');
+  const dm: any = await import('../../../shared/domain/index.ts');
+  console.log('\nĐỢT 36b — chọn là lưu, Hoàn tác đổi lớp');
+
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
+  const MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
+  const QL = P.mbManager, NOW = new Date().toISOString(), T2 = week.mondayOf(TODAY) as string;
+  let so = 0;
+  const nguoi = (role = 'teacher') => accounts.createAccount(P.admin, { email: `d36b.${++so}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d36b', fullName: `Thử D36B ${so}`, roles: [{ role, branches: ['MB'] }] }).userId as number;
+  const lop = (o: Record<string, number> = {}) => {
+    const start = addDays(T2, -70);
+    const id = intake.createClass(P.admin, { code: `MB D36B-${++so}`, branchId: MB, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: start, startPeriodId: week.ensurePeriod(start).id }).id as number;
+    for (const [k, u] of Object.entries(o)) conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?,?,?,'2026-01-01','active',?)`).run(u, id, k === 'gvcn' ? null : k, k === 'gvcn' ? 1 : 0, NOW);
+    return id;
+  };
+
+  /* ---------------------------------------------------------------- Việc 3 · luật chọn là lưu */
+  check('D36B-1 · luuNgayDuoc: ô trống, chọn một người, không gì khác → lưu ngay; mọi trường hợp khác → đường cũ', () => {
+    const dung = { oTrong: true, coLichCho: false, nhieuNguoi: false, chon: 5, loi: null, dongCoNhap: false };
+    assert(dm.luuNgayDuoc(dung) === true, 'ô trống phải lưu ngay');
+    for (const [ten, x] of Object.entries({
+      'ô đang có người': { oTrong: false }, 'có người chờ thay từ tuần sau': { coLichCho: true }, 'ô nhiều người': { nhieuNguoi: true },
+      'bỏ chọn': { chon: null }, 'có câu lỗi luật': { loi: 'Phải dạy ít nhất một kỹ năng' }, 'dòng đang có nháp': { dongCoNhap: true },
+    })) assert(dm.luuNgayDuoc({ ...dung, ...x }) === false, ten);
+  });
+  check('D36B-2 · oTrongPc: ô gộp FOU chỉ trống khi mọi môn trong ô đều trống', () => {
+    const o = dm.oPhanCong('FOU', ['listening', 'reading', 'writing', 'speaking'], { tach: false });
+    const gop = o.find((x: any) => x.gop), p = o.find((x: any) => x.khoa === 'speaking');
+    assert(dm.oTrongPc(gop, { gvcn: 1, speaking: 2 }) && !dm.oTrongPc(p, { speaking: 2 }), 'trống / có người');
+    for (const k of gop.gop) assert(!dm.oTrongPc(gop, { [k]: 3 }), `${k} đã có người thì ô gộp không trống`);
+  });
+
+  /* ---------------------------------------------------------------- Việc 3 · máy chủ (đường sẵn có) */
+  check('D36B-3 · chọn liền hai ô trống bằng phiên bản vừa trả → không 409; Hoàn tác theo lo: ô trống lại, tin và dòng đổi sinh kèm cũng hết', () => {
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      const A = nguoi(), B = nguoi(), C = nguoi(), X = lop({ gvcn: A, listening: A });
+      const doc = () => all(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active' ORDER BY id`, X).map((r) => ({ userId: r.user_id, skill: r.skill, isCore: r.is_core === 1 }));
+      const o = (k: string) => doc().find((s) => s.skill === k)?.userId ?? null;
+      const luu = (skill: string, u: number, phienBan: string) => { xoaNho(); const r = pc.luuPhanCong(QL, { hieuLuc: { loai: 'hom-nay' }, lop: [{ classId: X, slots: [...doc(), { userId: u, skill, isCore: false }], phienBan }] }); xoaNho(); return r; };
+      const tin = (u: number) => one('SELECT COUNT(*) n FROM notifications WHERE user_id = ?', u).n as number;
+      const viec = () => ['ban_giao_gv', 'viec_nhan_tin'].map((b) => one(`SELECT COUNT(*) n FROM ${b}`).n).join();
+      const truoc = viec();
+      xoaNho();
+      const pb0 = pc.trangPhanCongGv(QL, MB).lop.find((l: any) => l.id === X).phienBan as string;
+      const r1 = luu('reading', B, pb0), r2 = luu('writing1', C, r1.lop[0].phienBan);
+      assert(o('reading') === B && o('writing1') === C && r1.viec === 0 && r2.viec === 0 && viec() === truoc, `đã lưu hai ô, không việc bàn giao: ${JSON.stringify([r1, r2, viec(), truoc])}`);
+      assert(tin(B) === 1 && tin(C) === 1, `mỗi người mới một tin nhận lớp: ${tin(B)} ${tin(C)}`);
+      let ma = 0; try { luu('speaking', C, pb0); } catch (e: any) { ma = e.status; }
+      assert(ma === 409, `phiên bản cũ phải 409: ${ma}`);
+      conn.exec('SAVEPOINT mot');
+      pc.hoanTacLuu(QL, { lo: r1.lo }); xoaNho();
+      assert(o('reading') === null && o('writing1') === C && tin(B) === 0 && tin(C) === 1, 'Hoàn tác lần một: chỉ ô đó trống lại, tin của người đó hết');
+      conn.exec('ROLLBACK TO mot'); xoaNho();
+      for (const r of [r2, r1]) { pc.hoanTacLuu(QL, { lo: r.lo }); xoaNho(); }
+      assert(o('reading') === null && o('writing1') === null && tin(B) === 0 && tin(C) === 0 && !one('SELECT 1 x FROM doi_phan_cong WHERE class_id = ?', X) && viec() === truoc,
+        'Hoàn tác cả hai: không còn dòng đổi, tin, việc');
+    } finally { conn.exec('ROLLBACK'); xoaNho(); }
+  });
+
+  /* ---------------------------------------------------------------- Việc 4 */
+  const TVV = nguoi('consultant');
+  const em = (classId: number) => {
+    const sid = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`)
+      .run(`PISA-D36B-${++so}`, `Học viên D36B ${so}`, `hoc vien d36b ${so}`, MB, NOW).lastInsertRowid);
+    const bd = addDays(T2, -70);
+    conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)`).run(sid, classId, bd, NOW);
+    const cy = Number(conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, start_period_id, started_at, status, created_at) VALUES (?,1,'LT1','FT',6.5,?,?, 'active', ?)`)
+      .run(sid, week.ensurePeriod(bd).id, bd, NOW).lastInsertRowid);
+    return { sid, cy };
+  };
+  const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
+  const json = async (r: Response): Promise<any> => { const x = await r.json().catch(() => null); if (!r.ok) throw new Error(`${r.status} ${JSON.stringify(x)}`); return x; };
+  const may = createApp().listen(0);
+  try {
+    const cong = (may.address() as any).port as number, phien = new Map<number, string>();
+    const goi = async (userId: number, url: string, init: RequestInit = {}) => {
+      if (!phien.has(userId)) {
+        const s = await fetch(`http://127.0.0.1:${cong}/api/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId }) });
+        phien.set(userId, (s.headers.get('set-cookie') ?? '').split(';')[0]);
+      }
+      return fetch(`http://127.0.0.1:${cong}/api${url}`, { ...init, headers: { 'content-type': 'application/json', cookie: phien.get(userId)! } });
+    };
+    const HEAD = QL.userId as number;
+    const ghiDanh = (sid: number) => one(`SELECT class_id FROM enrollments WHERE student_id = ? AND status = 'active'`, sid)?.class_id ?? null;
+    /** Lớp + GVCN + HV có kết quả thi thật, lớp đích; `doi` = đã chọn Học tiếp sang lớp đích. */
+    const dung = async (doi: boolean) => {
+      const G = nguoi(), X = lop({ gvcn: G, listening: G }), H = nguoi(), Y = lop({ gvcn: H, listening: H }), e = em(X);
+      await json(await goi(G, `/cycles/${e.cy}/outcome`, { method: 'PUT', body: JSON.stringify({ ngayThi: addDays(TODAY, -5), l: 7, r: 6.5, w: 6, s: 6.5 }) }));
+      const r = await json(await goi(TVV, `/cycles/${e.cy}/buoc-tiep`, post({ chon: 'hoc_tiep', ...(doi ? { lopMoiId: Y } : {}) })));
+      return { ...e, G, X, Y, r };
+    };
+    const doc = async (cy: number, ai = TVV) => { xoaNho(); return json(await goi(ai, `/cycles/${cy}/buoc-tiep`)); };
+
+    await checkAsync('D36B-4 · Học tiếp + đổi lớp → đọc lại (như mở lại trang) có daoDoiLop; Hoàn tác bằng mã đó → HV về lớp cũ, bước tiếp mở lại, hết mã', async () => {
+      const x = await dung(true);
+      assert(ghiDanh(x.sid) === x.Y && x.r.dao, `đã sang lớp mới: ${JSON.stringify(x.r)}`);
+      const bt = await doc(x.cy);
+      assert(bt.daoDoiLop === String(x.r.dao) && bt.hoanTacDuoc === false, `daoDoiLop: ${bt.daoDoiLop} ≠ ${x.r.dao}`);
+      const sau = await json(await goi(TVV, `/cycles/${x.cy}/buoc-tiep/hoan-tac-doi-lop`, post({ dao: bt.daoDoiLop })));
+      assert(ghiDanh(x.sid) === x.X && sau.chon === null && sau.daoDoiLop === null, `về lớp cũ: ${JSON.stringify(sau)}`);
+      assert((await doc(x.cy)).daoDoiLop === null, 'đã Hoàn tác → null');
+    });
+    await checkAsync(`D36B-5 · quá ${HOAN_TAC_PHUT} phút · HV đã đổi tiếp · người không sửa được bước tiếp → daoDoiLop null`, async () => {
+      const x = await dung(true);
+      assert((await doc(x.cy, x.G)).daoDoiLop === null, 'GVCN lớp cũ (không chọn được bước tiếp) không thấy mã');
+      const luc = one('SELECT luc FROM ghi_dao WHERE id = ?', x.r.dao).luc as string;
+      const dat = (phut: number) => conn.prepare('UPDATE ghi_dao SET luc = ? WHERE id = ?').run(new Date(Date.now() - phut * 60_000).toISOString(), x.r.dao);
+      dat(HOAN_TAC_PHUT + 1);
+      assert((await doc(x.cy)).daoDoiLop === null, 'quá hạn');
+      conn.prepare('UPDATE ghi_dao SET luc = ? WHERE id = ?').run(luc, x.r.dao);
+      assert((await doc(x.cy)).daoDoiLop === String(x.r.dao), 'còn hạn thì vẫn có');
+      const Z = nguoi(), L = lop({ gvcn: Z, listening: Z });
+      const { raLenh }: any = await import('../classes/lenhChuyen.ts');
+      xoaNho();
+      const r = raLenh(P.mbManager, { lopNguonId: x.Y, boiCanh: 'giua-khoa', tuanChung: null, dongs: [{ studentId: x.sid, huong: 'chuyen_lop', toClassId: L, tuan: TODAY, lyDo: 'Đổi tiếp' }] });
+      assert(!r.failed.length && ghiDanh(x.sid) === L, `sang lớp thứ ba: ${JSON.stringify(r)}`);
+      assert((await doc(x.cy)).daoDoiLop === null, 'HV đã đổi lớp tiếp');
+    });
+    await checkAsync('D36B-6 · Học tiếp không đổi lớp → như nay (hoanTacDuoc, daoDoiLop null, 0 câu thêm)', async () => {
+      const x = await dung(false), y = await dung(true);
+      const { trangThaiBuocTiep }: any = await import('../loTrinh/buocTiep.ts');
+      const { loadPrincipal }: any = await import('../permissions.ts');
+      const p = loadPrincipal(TVV);
+      const dem = (cy: number, tim = true) => { xoaNho(); const s0 = soCauSql(), bt = trangThaiBuocTiep(p, cy, tim); return { cau: soCauSql() - s0, bt }; };
+      const a = dem(x.cy), b = dem(y.cy), a0 = dem(x.cy, false), b0 = dem(y.cy, false);
+      assert(a.bt.hoanTacDuoc && a.bt.daoDoiLop === null && !a.bt.lanSauGiu.length, JSON.stringify(a.bt));
+      conn.prepare('UPDATE ghi_dao SET luc = ? WHERE id = ?').run('2020-01-01T00:00:00.000Z', y.r.dao);
+      const c = dem(y.cy);
+      console.log(`      (đo: không đổi lớp ${a0.cau} → ${a.cau} câu · đổi lớp còn hạn ${b0.cau} → ${b.cau} · quá hạn ${b0.cau} → ${c.cau})`);
+      assert(a.cau === a0.cau && c.cau === b0.cau + 1 && c.bt.daoDoiLop === null, `không đổi lớp +${a.cau - a0.cau} · quá hạn +${c.cau - b0.cau}`);
+    });
+  } finally { may.close(); }
+}

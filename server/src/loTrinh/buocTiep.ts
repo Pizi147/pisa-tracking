@@ -16,7 +16,7 @@
  */
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { chayHenNgay, db, docKhiMo, docTruocGhi, ghiGop, tx } from '../db.ts';
-import { HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
+import { HOAN_TAC_PHUT, chayCoChup, daoDuoc, daoLai, luuGhiDao, timGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import {
   LOI_TUAN_BAT_DAU, LUA_CHON_SAU_THI, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ghepMucTieu, kiemLopLoTrinhMoi, routeGoiYLoTrinhMoi, tenRoute, tenMonNgan, ngay, LUA_CHON_SAU_THI_CU, NHAN_SAU_THI, PERMISSIONS, chuTargetKck, duongHoSoHocVien, goiYSauThi, huongTiep, nhanDaXong, trangThaiSauThi, tuanHopLe, tuanLich,
@@ -143,6 +143,8 @@ export type TrangThaiBuocTiep = {
   ketLuan: string | null;
   /** false khi lựa chọn không hoàn tác được nữa (Lộ trình mới · Lớp khác đã chuyển lớp) — web ẩn nút. */
   hoanTacDuoc: boolean;
+  /** Đợt 36b (N487, A7): đã đổi lớp ngay mà còn Hoàn tác được (hạn `HOAN_TAC_PHUT`, chưa ai đổi tiếp, người xem chọn được) → mã cho đường `hoan-tac-doi-lop`. */
+  daoDoiLop: string | null;
   /** OV-13q: hạn đã gia hạn (chữ "đã gia hạn") · nút Gia hạn (chưa chọn, người làm được việc — `coTheGiaHanSauThi`). */
   daGiaHan: boolean; coTheGiaHan: boolean; gio: string | null;
   /** SUA-LUU-TRU (việc 5): đã chọn mà kết quả thi thật đổi sau đó — dòng nhắc nhẹ, không chặn. Lựa chọn cũ (trước PR) không có dấu → false. */
@@ -205,7 +207,7 @@ export function targetGoiYSauDat(c: { target_score?: number | null; outcome_scor
 /** Đợt 28a: câu đọc của `trangThaiBuocTiep`, mỗi hàm một câu để đi chung lượt mạng. */
 const docChoXem = (p: Principal, cycleId: number, studentId: number): (() => unknown)[] => [() => docLoTrinh(cycleId), () => coQuyenBuocTiep(p, studentId), () => duocGiao(p, 'buoc_tiep', cycleId),
   () => hanBuocTiep(docLoTrinh(cycleId), demoToday()), () => gioHan('buoc_tiep', cycleId, demoToday())];
-export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocTiep | null {
+export function trangThaiBuocTiep(p: Principal, cycleId: number, /** false: trong lần lưu, bản đảo chưa ghi. */ timDao = true): TrangThaiBuocTiep | null {
   const c0 = docLoTrinh(cycleId);
   if (!coMuc(c0) || lanThiMoi(c0)) return null;   // N216: lần thi sau đã tới — mục Bước tiếp chờ KQ lần này (panel mở ô nhập KQ)
   const c = kemKqHocTiep(c0);   // N51: Học tiếp — nhãn "Đã xong", gợi ý, Target gợi ý theo KQ lần thi đã chọn
@@ -224,7 +226,7 @@ export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocT
     daXong: daXongCua(c), han: hanBuocTiep(c, demoToday()), gio: gioHan('buoc_tiep', c.id, hanBuocTiep(c, demoToday())), hen: c.buoc_tiep_hen ?? null, henLop: c.buoc_tiep_hen ? g.lopMoiCode ?? c.lop_code ?? c.bc_class_code ?? null : null,
     lopNay: c.lop_id ? { id: c.lop_id, code: c.lop_code } : c.bc_class_id ? { id: c.bc_class_id, code: c.bc_class_code } : null,
     target: tgChu(c), ngayThi: c.thi_that_ngay ?? null, studentId: c.student_id, cycleId: c.id, ketLuan: c.thi_that_khong_thi ? null : ketLuanCua(c),
-    hoanTacDuoc,
+    hoanTacDuoc, daoDoiLop: timDao && daChuyen && coTheChon ? maDaoDoiLop(cycleId) : null,
     kqDaDoi: !!c.buoc_tiep && g.kq !== undefined && g.kq !== dauKq(c),
     targetGoiY: targetGoiYSauDat(c, ketLuanCua(c)),
     hocTiepDuoc: !!c.buoc_tiep || dangHocLoTrinh(c) || hocTiepSauQuayLai(c),
@@ -234,6 +236,11 @@ export function trangThaiBuocTiep(p: Principal, cycleId: number): TrangThaiBuocT
     lanSauGiu: c !== c0 ? nhomLanSau(c0, g.lichThiDat).map((n) => NHAN_NHOM_HOC_TIEP[n]) : [],
     chiTiet: chiTietDaChon(c, g, chon, coTheChon, hoanTacDuoc),
   };
+}
+/** Mã đảo của lần đổi lớp gần nhất; quá hạn thì khỏi so từng bảng. */
+function maDaoDoiLop(cycleId: number): string | null {
+  const g = timGhiDao(db(), LOAI_HOC_TIEP_DOI_LOP, 'learning_cycles', cycleId);
+  return g && conHanDao(g) && daoDuoc(g) ? String(g.id) : null;
 }
 /** Đợt 3 (N295 ⑮): ai sẽ chọn Bước tiếp — TVV còn làm việc của HV, không có thì Head chi nhánh HV (N6). Một câu (+ một câu tên Head khi không TVV). */
 function nguoiChonBuocTiep(studentId: number): string | null {
@@ -822,7 +829,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
         dedupKey: `hoc_tiep:${cycleId}:${homNay}`, duong: duongHoSoHocVien(c.student_id, { buocTiep: cycleId }) })));
     }
     docTruocGhi([...docChoXem(p, cycleId, c.student_id), () => ttEm(c.student_id)]);
-    const kq = trangThaiBuocTiep(p, cycleId);
+    const kq = trangThaiBuocTiep(p, cycleId, false);
     /* P7: "Tạm dừng / Kết thúc học" — câu báo theo trạng thái thật của em (cùng hàm hộp hồ sơ). */
     return chon === 'tam_dung' || chon === 'ket_thuc'
       ? { ...kq, thongBao: thongBaoTrangThai(ttEm(c.student_id)) } : kq;
@@ -837,6 +844,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
  * Lộ trình mới HẸN (Thứ Hai sau) chưa đổi gì → đường cũ (Huỷ hẹn).
  */
 const LOAI_HOC_TIEP_DOI_LOP = 'buoc_tiep.doi_lop';
+const conHanDao = (g: BanGhiDao) => Date.now() - Date.parse(g.luc) <= HOAN_TAC_PHUT * 60_000;
 /** Đợt 28a (N437): chọn, Hoàn tác đều đi giao dịch gộp (`ghiGop`, db.ts); luật và câu ghi ở các hàm `…Gop`. */
 export const chonBuocTiepCoHoanTac = (...a: Parameters<typeof chonGop>): ReturnType<typeof chonGop> => ghiGop(() => chonGop(...a));
 function chonGop(p: Principal, cycleId: number, input: ChonBuocTiepVao) {
@@ -853,7 +861,8 @@ function chonGop(p: Principal, cycleId: number, input: ChonBuocTiepVao) {
       { bang: 'cycle_target_revisions', dk: 'cycle_id = ?', args: [cycleId], k: 'them' }];
     const { kq, g } = chayCoChup(conn, ds, () => { const r = chonBuocTiep(p, cycleId, input); chayHenNgay(); return r; });
     if (g.rong || !kq) return kq;
-    return { ...kq, dao: luuGhiDao(conn, { loai: LOAI_HOC_TIEP_DOI_LOP, bang: 'learning_cycles', id: cycleId, nguoi: p.userId, ghi: g }) };
+    const dao = luuGhiDao(conn, { loai: LOAI_HOC_TIEP_DOI_LOP, bang: 'learning_cycles', id: cycleId, nguoi: p.userId, ghi: g });
+    return { ...kq, dao, daoDoiLop: String(dao) };
   });
 }
 
@@ -867,7 +876,7 @@ function hoanTacDoiLopGop(p: Principal, cycleId: number, daoVao: unknown) {
   const g = conn.prepare('SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = ? AND doi_tuong_id = ?').get(Number(daoVao), LOAI_HOC_TIEP_DOI_LOP, 'learning_cycles', cycleId) as BanGhiDao | undefined;
   if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
   /* PTA rà #2026: cùng hạn với Hoàn tác xếp lịch / thêm HV — quá hạn thì Chuyển lớp (đổi lại bằng đường Chuyển lớp). */
-  if (Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw conflict(`Đã quá ${HOAN_TAC_PHUT} phút — dùng Chuyển lớp để đưa HV về lớp cũ.`);
+  if (!conHanDao(g)) throw conflict(`Đã quá ${HOAN_TAC_PHUT} phút — dùng Chuyển lớp để đưa HV về lớp cũ.`);
   tx(() => {
     conn.pragma('defer_foreign_keys = ON');
     daoLai(conn, g, p.userId);
