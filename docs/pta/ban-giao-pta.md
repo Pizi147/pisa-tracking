@@ -38,7 +38,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 Các phiên cloud Bố cục A, B · Đợt 26, 27 · Hạng mục · Bảng SOS · Hạn BPXL · 25a, c, d đã xong; chủ SP tự cất trong app vì PTA không cất được phiên cloud.
 
-**25/12, 10:00:** chín phiên của Đợt 30 và 28b đã cất theo lời chủ SP. Phiên planning không tự cất khi chưa bàn giao (N455). Đang giao: Đợt 31 (N454) và 28d (N456).
+**25/12, 10:00:** chín phiên của Đợt 30 và 28b đã cất theo lời chủ SP. Phiên planning không tự cất khi chưa bàn giao (N455). Đợt 31 (#3476) và phần kiểm quyền của 28b (#3472) vào main 25/12 trưa. Đang làm trên cloud: 28d (N456), 32a (N458, N460), 32c (N461, PR #3479).
 
 ## Đang chờ chủ SP
 
@@ -61,7 +61,7 @@ Chủ SP tự làm: địa chỉ và SĐT ở Quản trị › Chi nhánh; hồ 
 
 **ĐÃ DEPLOY 25/12 02:22**, DB `pisatracking-261225`, main tới #3460 (`grep -n "ĐÃ DEPLOY 25/12" plan.md`). 28b đã vào main sau lần đó: đợi chủ SP bảo, chỉ cần `git pull`, `npm install`, `netlify deploy --build --prod`, không migrate, không đổi database. Chủ SP đã xem web sau deploy: "ổn hết". **MT FIX giữ nguyên, không cất (chủ SP 25/12 02:30)**; phiên đó đang lập danh sách chỗ phải sửa tay trên web, không gồm điền điểm. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
 
-**Sau deploy 25/12, đã vào main, CHƯA deploy:** N450 (#3463: mở Học thuật của HV học vài kỹ năng, nút Xử lý cho vi phạm ở Lịch sử) · N451 (#3466, `7c7707a91`: đã ghi nhận quá 15 ngày vào Lịch sử, nhãn "Quá cũ"; check EXIT 0, 9.285 phép; PTA mở thử form Xử lý, việc Trao đổi với PH, panel Lần xử lý bị trả lại trên bản chép). Cả hai không migrate; chủ SP bảo chưa vội deploy. 28b (#3468) cũng chưa deploy. **N452, Đợt 30:** mockup vào main (#3470), chờ chủ SP chọn; tám phiên hvl-… đã xong, chưa cất.
+**Sau deploy 25/12, đã vào main, CHƯA deploy:** N450 (#3463: mở Học thuật của HV học vài kỹ năng, nút Xử lý cho vi phạm ở Lịch sử) · N451 (#3466, `7c7707a91`: đã ghi nhận quá 15 ngày vào Lịch sử, nhãn "Quá cũ"; check EXIT 0, 9.285 phép; PTA mở thử form Xử lý, việc Trao đổi với PH, panel Lần xử lý bị trả lại trên bản chép). Cả hai không migrate; chủ SP bảo chưa vội deploy. 28b (#3468, #3472) và Đợt 31 (#3476: bỏ trang Hành trình, Công việc mở ở Chưa xong, một nút Xem thêm) cũng chưa deploy, không migrate. **N452, Đợt 30:** mockup vào main (#3470), chờ chủ SP chọn; tám phiên hvl-… đã xong, chưa cất.
 
 **MT FIX, lịch sử MT:** 111 MT có dòng "Sửa theo DSHS" ghi tuần khác tuần thi đang hiện. Phiên MT FIX đếm và soi: dòng đó ghi tuần gốc, đúng DSHS; tuần thi giữ do dời tay hoặc đã có điểm. Không phải ghi hụt, nhưng người mở lịch sử có thể hiểu nhầm.
 
