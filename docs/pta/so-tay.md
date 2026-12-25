@@ -120,14 +120,21 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
   - C · trang giới thiệu, app mới: đủ 8 bước, Hallmark dẫn hướng hình ảnh;
   - D · đổi hẳn diện mạo: đủ 8 bước, 2–3 hướng khác nhau về bố cục.
 
+  Trước khi vẽ (loại B, C, D): `intent:journey` (luồng) · `intent:organize` (menu, nhóm, tên gọi) · `intent:wireframe` (bố cục) · `intent:fortify` (rỗng, lỗi, đang tải, rất nhiều dữ liệu), rồi `21st` `find` xem 2–3 mẫu thật, mỗi mẫu mượn một điều (N482). Vẽ xong: ba vai soi (C23) rồi mới gửi chủ SP.
+
   Vai: Intent = người và việc · 21st, Astryx = tham chiếu · `DESIGN.md` / Hallmark = hướng · impeccable = dựng và `critique` · Hairline = hình trạng thái rỗng · dataviz = biểu đồ · unslop = mắt soát cuối. Máy kiểm: `kiem.mjs <tệp vừa sửa> --tu 1280 --bo 63,19` (63 = dấu "·" trong dòng phụ, 19 = gạch dài: PISA đã chốt dùng), thêm `--render` cho mockup HTML.
   Danh sách KHÔNG dùng: xem K15.
 - **C17b** unslop là bước mắt soát cuối của MỌI việc có giao diện (chủ SP 20/12, N288): đọc `references/signs.md` ở chế độ polish, sửa trong phạm vi PR. Điều lớn hơn phạm vi thì vẽ trước | sau cho chủ SP, duyệt rồi mới làm.
 - **C18** Session code không chạy impeccable `init` / `document` / `hooks on` / `install|update`. PRODUCT.md và DESIGN.md chỉ session planning tạo. Không commit `.impeccable/`. PR có sửa giao diện gõ `/ponytail lite` đầu phiên · CLAUDE.md.
 - **C19** (N336, chủ SP 22/12 · thay "tinh chỉnh, không làm lại") Diện mạo hiện có là mặc định, không phải lệnh cấm. Màn mới / đổi bố cục vẽ ① đúng hệ và ② vượt khung, kèm khuyến nghị; ② không hơn ① thì nói thẳng và chỉ đưa ①. Chọn ② → sửa `DESIGN.md` trước, đổi cả app thành một đợt, không để một màn lạc hệ. PR sửa nhỏ giữ nguyên hệ.
-- **C21** (N399, 24/12: xong HẾT mọi đợt trong hàng mới bấm, một lượt chung; thắng câu dưới) Xong mỗi phần có giao diện / logic workflow: chạy skill `nguoi-dung-bam-thu` TRƯỚC check đầy đủ. Một agent Opus 5.5 KHÁC người code, không đọc code trước khi bấm, tự dựng tình huống trên bản chép (ai tạo việc gì cho ai → nhận tin → làm → sau khi làm → đổi ý → thời gian trôi), bấm mọi vai đụng tới ở 1440 / 1280, chấm ổn / khó / thừa / thiếu / lỗi kèm ảnh; thấy sai ngoài luồng thì bấm tới gốc và góp ý. Session tự sửa chỗ hiển nhiên trong phạm vi; "cần thiết / nâng cấp" gửi chủ SP; ngoài luồng → Việc để sau. Qua đêm chủ SP bảo chạy: PTA chạy cả bộ `tinh-huong.md` · chủ SP 16/12 · người code tự chấm vẫn lọt chỗ khó / thừa. **Bấm thử 3 mức (chủ SP 16/12):** ① ĐỦ (agent `nguoi-dung-bam-thu`, mọi vai, vòng đời việc) chỉ cho PR đụng Công việc / tuyến / sinh việc / chuông / quyền / panel việc / sự kiện HV; ② GỌN (không agent: session tự bấm đúng màn vừa sửa với vai bị ảnh hưởng + ảnh 1440 / 1280) cho PR chỉ đổi hiển thị một màn; ③ KHÔNG BẤM (chỉ check + số đo trước / sau) cho PR tốc độ, tài liệu, phép kiểm, máy chủ không vai nào thấy khác. Kế hoạch PR / đề bài session ghi rõ mức.
+- **C21** (N399, 24/12: xong HẾT mọi đợt trong hàng mới bấm, một lượt chung; thắng câu dưới) Xong mỗi phần có giao diện / logic workflow: chạy skill `nguoi-dung-bam-thu` TRƯỚC check đầy đủ. Một agent Opus (bản mới nhất) KHÁC người code, không đọc code trước khi bấm, tự dựng tình huống trên bản chép (ai tạo việc gì cho ai → nhận tin → làm → sau khi làm → đổi ý → thời gian trôi), bấm mọi vai đụng tới ở 1440 / 1280, chấm ổn / khó / thừa / thiếu / lỗi kèm ảnh; thấy sai ngoài luồng thì bấm tới gốc và góp ý. Session tự sửa chỗ hiển nhiên trong phạm vi; "cần thiết / nâng cấp" gửi chủ SP; ngoài luồng → Việc để sau. Qua đêm chủ SP bảo chạy: PTA chạy cả bộ `tinh-huong.md` · chủ SP 16/12 · người code tự chấm vẫn lọt chỗ khó / thừa. **Bấm thử 3 mức (chủ SP 16/12):** ① ĐỦ (agent `nguoi-dung-bam-thu`, mọi vai, vòng đời việc) chỉ cho PR đụng Công việc / tuyến / sinh việc / chuông / quyền / panel việc / sự kiện HV; ② GỌN (không agent: session tự bấm đúng màn vừa sửa với vai bị ảnh hưởng + ảnh 1440 / 1280) cho PR chỉ đổi hiển thị một màn; ③ KHÔNG BẤM (chỉ check + số đo trước / sau) cho PR tốc độ, tài liệu, phép kiểm, máy chủ không vai nào thấy khác. Kế hoạch PR / đề bài session ghi rõ mức.
 - **C20** Mọi prompt mockup / PR giao diện chép các câu: cột cân (B31), ✕ / ⋯ (C14), ít chữ (B17–B19), N251 nếu đụng panel · 24/11; 14/11 · lỗi lặp lại.
 - **C22** Mockup gửi chủ SP là tệp HTML mở được ngay, mỗi trang một tệp, tên tệp nói rõ trang nào, đầu trang ghi đang xem bản nào, bấm được các chỗ chính. Không gửi ảnh mockup rời; ảnh trước / sau của PR code vẫn gửi như E1 · N455, 25/12.
+- **C23** Ba vai soi mockup TRƯỚC khi gửi chủ SP (N482, 25/12), chỉ cho việc lớn:
+  - Vai: **GV** (GVCN và GV bộ môn) · **TVV** · **Lead** (Head; thêm Lead TVV khi việc của TVV). Màn không dính vai nào thì bỏ vai đó, nói rõ.
+  - Một agent Opus KHÔNG phải người vẽ, lần lượt từng vai, mở và bấm thật tệp HTML. Chỉ đưa: tệp mockup, hồ sơ vai (`.claude/agents/nguoi-dung-bam-thu.md`, `tinh-huong.md`), việc vai đó cần làm. Không đưa kế hoạch hay lý do thiết kế.
+  - Mỗi vai trả lời: mở ra có biết ngay phải làm gì không · thiếu gì · thừa gì · việc chính mấy lần bấm, vướng ở đâu · bấm xong ai cần biết có biết không · màn rỗng, lỗi, rất nhiều dòng có dùng được không.
+  - Xếp **chặn việc / vướng / góp ý**. Tự sửa hai mức đầu nếu không trái luật, chỉ soi lại chỗ đã sửa. Gửi chủ SP mockup kèm bảng: vai nào vướng gì, đã sửa gì, còn gì cần quyết.
 
 ## D. Code, PR, check, RAM
 - **D1** Tạo nhánh mới từ `origin/main` mới nhất; một PR một session. Migrate để ở tệp riêng `server/src/migrate/<tênPR>.ts` · plan 1.2.
@@ -143,7 +150,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **D6** Session code commit WIP sau mỗi bước xong. Cập nhật `ban-giao-<tên>.md` trước khi xin lượt check và trước khi dừng · plan 1.3c 07/12 · compact không làm mất việc.
 - **D7** Chỉ `git add <tệp>`; fetch + gộp origin/main trước khi commit; soi `--stat` xem có tệp ngoài phạm vi không · 15/11 · #1734 suýt xoá 82 tệp mockup.
 - **D8** Gộp commit theo đúng thứ tự: fetch → rebase origin/main → kiểm is-ancestor → reset --soft → commit. Thấy tệp lạ thì dừng · 02–03/12 · #2592 gỡ nhầm #2591 [MT 19].
-- **D9** Session code chạy `npm run check` đầy đủ trước khi mở PR, sau khi đã đưa nhánh lên origin/main mới nhất; lượt này tính là check chung · 31/10; 16/11; trang-thai [MT 15].
+- **D9** Lúc đang làm chỉ kiểm tệp vừa sửa (phép kiểm liên quan, `tsc`); việc nhỏ của một đợt không tự chạy check đầy đủ, việc cuối gộp cả đợt mới chạy (N482, F19). Session code chạy `npm run check` đầy đủ trước khi mở PR, sau khi đã đưa nhánh lên origin/main mới nhất; lượt này tính là check chung · 31/10; 16/11; trang-thai [MT 15].
 - **D10** Chỉ báo check "đạt" khi thấy dòng EXIT 0 VÀ mọi bước kiem-* sau phần máy chủ đều qua Từ Đợt 29: dòng cuối `CHECK ĐẠT` và bảng giờ liệt kê đủ bước. Chia hai máy: `PISA_SO_NHOM=6 PISA_CHI_NHOM=1,2,3` và `=4,5,6`; chỉ tính là một lượt đủ khi cả hai đạt, dòng `NỬA …` cùng commit, số tệp cộng lại bằng tổng · 05/11; 26/11 · từng báo sai 2 lần.
 - **D11** RAM:
   - ban ngày (chủ SP đang dùng máy): cả máy chạy 1 check;
@@ -209,7 +216,7 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **F5** PR chờ duyệt → gửi ảnh cặp + nút duyệt trong cùng lượt. Mỗi báo cáo ghi ai đang chạy việc gì; việc cần chủ SP đặt lên đầu · 21/11 · chủ SP: "đừng bị động".
 - **F6** Session planning tên "PTA Plan"; session con nhắn "sẵn sàng rà" tới tên này · 17/10; 15/11.
 - **F7** Việc xong làm bỏ chặn việc khác → PTA tự giao ngay · 16/12. Việc mới = session mới với prompt ngắn mà đủ, không dồn vào session cũ · 30/10.
-- **F8** Mọi prompt / `start_session` ghi model + effort + phương án B (Sonnet). Fable 5.2 cho planning lớn; code dùng Opus 5.6 / Sonnet 5.6 (chủ SP 22/12: "có 5.6 rồi nhé"). Session con không tự mở session con khác · 30/10; 13/11; 01/12.
+- **F8** Mọi prompt / `start_session` ghi model + effort + phương án B (Sonnet). Luôn bản mới nhất của dòng model, có bản mới thì dùng luôn, không hỏi (chủ SP 25/12: "lúc nào có model mới nhất thì chọn chứ"); luật ghi tên dòng, `start_session` truyền mã đầy đủ. Brainstorm, UX, mockup, kế hoạch, quyền, dữ liệu: Opus · high. Code logic, dựng theo mockup: Opus · medium (B: Sonnet · high). Sửa nhỏ, phép kiểm, tài liệu: Sonnet · medium. Fable dùng được cho planning lớn. Session con không tự mở session con khác · 30/10; 13/11; 01/12.
 - **F9** Prompt phụ thuộc PR chưa merge thì giữ lại (ban ngày). Qua đêm thì mở trước, kèm câu "chờ PTA nhắn" · 15/10; 27/10 [MT 14].
 - **F10** Chỉ mở được session ở lượt chủ SP nhắn. Qua đêm: mở hết session ngay ở lượt chủ SP bảo "chạy"; mọi session cùng chế độ Auto · 27/10; 20/10.
 - **F11** Session con xong (PR đã merge) → archive ngay; còn PR chờ duyệt thì giữ. Không archive nhóm "LMS - Phong" · 16/11; 10/12.
@@ -222,13 +229,36 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **F18** Câu hỏi của session con về hết PTA Plan: session con không hỏi thẳng chủ SP, không để nút / câu hỏi ở phiên mình, gom vào báo cáo cuối lượt kèm đề xuất. PTA tự trả lời câu kỹ thuật, câu đã có luật và câu nhỏ theo khuyến nghị, ghi vào `docs/pta/pta-da-quyet.md` để chủ SP xem một lượt trước deploy (N439); câu thuộc phần "Vẫn chờ chủ SP" ở E1 đưa về chat ngay trong lượt; mỗi báo cáo có mục "Đang chờ bạn" · N309, 21/12.
 - **F19** Kế hoạch viết đủ trước, rồi chia thành việc nhỏ hợp lý, mỗi việc một phiên: bảng chia việc ghi rõ làm gì, tệp được sửa / cấm sửa, nền, mở khi nào; hai việc chạy cùng lúc không chung tệp; việc cuối gộp cả đợt, một check, một PR; bấm thử để tới khi xong mọi đợt (K13, N399). Các việc chung một tệp thì để một phiên · N386, 23/12.
 - **F20** Phiên planning KHÔNG BAO GIỜ tự cất khi chủ SP chưa nói; chỉ phiên khác mới tự cất khi PR gộp xong ("những session khác thôi, session plan không bao giờ tự archive khi tôi không nói gì"). App có mục tự cất khi PR gộp, planning gộp PR tài liệu liên tục nên bị tính là xong: phiên planning mới mở thì ghim ngay (`set_pinned` "self"), phiên đã ghim không bị tự cất · chủ SP 24/12.
-- **F21** Phiên planning tự bàn giao sang phiên mới sau **40 lần nén hội thoại**, muộn nhất 60; hoặc hết một ngày làm. Chọn lúc không có PR đang rà dở. Đếm: `grep -c '"subtype":"compact_boundary"' <tệp transcript>`. Căn cứ, đo ở phiên 23–24/12 (147 lần nén trong 24 giờ): tới lần 48 mỗi lần nén khoảng 24 giây; quá 100 lần thì 65 đến 86 giây, bản tóm tắt dài gấp đôi, chỗ trống để làm việc giảm từ 104 xuống 85 nghìn token.
+- **F21** Phiên planning tự bàn giao sang phiên mới sau **20 lần nén hội thoại, muộn nhất 25**; sớm hơn nếu ba lần nén liền mỗi lần quá 60 giây; hoặc hết một ngày làm. Làm cả khi chủ SP đang nhắn ở phiên đó, không hỏi (N481). Từ lần 15 viết sẵn `ban-giao-pta.md`; chuyển ở mốc vừa xong một bước, PR đang rà dở thì ghi vào tệp cho phiên mới rà tiếp. Đếm: `grep -c '"subtype":"compact_boundary"' <tệp transcript>`. Căn cứ, đo phiên 25/12: 39 lần trong 5 giờ, từ lần 27 cứ 2 đến 6 phút một lần, mỗi lần nén từ 35 giây lên 80 đến 189 giây, bản tóm tắt dài gấp ba (ngưỡng cũ 40, N440).
   1. Phiên cũ ghi đè `ban-giao-pta.md` (việc dở, phiên con + id, câu chờ chủ SP, tệp dùng tiếp), cập nhật `trang-thai.md`, gộp PR tài liệu, dừng tiến trình nền của mình.
-  2. Mở phiên mới tên "PTA Plan", Opus 5.6, thư mục chính, đề bài là khối "Lời mở phiên" trong `ban-giao-pta.md`. App không cho mở ở lượt đó thì đưa thẻ hoặc lời dán cho chủ SP.
+  2. Mở phiên mới tên "PTA Plan", Opus bản mới nhất, thư mục chính, đề bài là khối "Lời mở phiên" trong `ban-giao-pta.md`. App không cho mở ở lượt đó thì đưa thẻ hoặc lời dán cho chủ SP.
   3. Phiên mới ghim mình (F20), đọc tệp, kiểm git và PR, rồi nhắn phiên cũ "đã nhận" kèm việc đang dở.
   4. Phiên cũ đổi tên mình thành "PTA Plan cũ dd/mm", nhắn từng phiên con đang dở: từ nay báo cáo, hỏi, xin duyệt ở id phiên mới. Phiên cloud nhắn bằng id `session_…`; phiên không nhắn được thì ghi tên vào tin để phiên mới tự theo.
   5. Phiên mới bỏ ghim rồi cất phiên cũ. Không cất được thì bước 4 vẫn phải xong. Đây là trường hợp duy nhất phiên planning được cất mà không hỏi (ngoại lệ của F20) · N440, chủ SP 24/12.
 - **F22** Việc PTA tự làm không hỏi (N439): cất phiên xong, dọn nhánh, chọn cloud hay máy, chọn model + effort, giao PR kế trong kế hoạch chủ SP đã cho chạy · N441, 24/12.
+- **F23** Giữ phiên planning nhẹ (N481). Phiên đầy nhanh vì: vừa nén xong đã kín khoảng 170 nghìn trên 265 nghìn token (công cụ, luật, danh sách skill, chữ của skill đã gọi), rồi đọc lại ghi chép và mã nên lại đầy.
+  - Không tự đọc ghi chép dài, mã, diff, ảnh hàng loạt: giao agent phụ, nhận báo cáo tối đa 15 dòng.
+  - Quyết gì ghi ngay vào một tệp ngắn; sau khi nén chỉ đọc tệp đó, không đọc lại nguồn.
+  - Skill đã gọi bị nạp lại sau MỌI lần nén: PTA chỉ gọi skill thật cần; vẽ mockup, `code-review`, `security-review` để agent phụ hoặc phiên khác gọi.
+  - Kết quả lệnh cắt ngắn (`head`, `cut`), ảnh ghép thu nhỏ.
+- **F24** Quy trình một việc lớn, mỗi bước một skill làm chủ (N482, chủ SP duyệt 25/12). Loại nhỏ và loại lỗi: CLAUDE.md "Một việc đi thế nào". Bản dùng chung mọi dự án trên máy chủ SP: `~/.claude/quy-trinh.md`; khác nhau thì luật kho này thắng.
+
+  | # | Bước | Skill | Phải ra được |
+  |---|---|---|---|
+  | 1 | Nhận ý, hỏi rõ | `superpowers:brainstorming` | câu hỏi gộp một lần, tối đa 4, mỗi câu có đề xuất (F2) |
+  | 2 | Nghĩ UX trước khi vẽ | `thiet-ke` gọi đầu tiên → `intent:journey`, `organize`, `wireframe`, `fortify` | bảng theo vai: mở để làm gì, cần thấy gì trước, thừa / thiếu gì |
+  | 3 | Xem mẫu thật | `21st` (`find`) | 2–3 mẫu, mỗi mẫu mượn một điều; màn đã có mẫu trong app thì bỏ |
+  | 4 | Mockup | `DESIGN.md` · biểu đồ: `dataviz` · chữ: `intent:articulate` | HTML bấm được, nền đúng web, đủ trạng thái (C22) |
+  | 5 | Soi mockup | `kiem.mjs --render` → `impeccable critique` + `unslop` → ba vai (C23) | hết lỗi chặn việc, có bảng ba vai |
+  | 6 | Chủ SP duyệt | | mockup + bảng, một lần |
+  | 7 | Kế hoạch, chia việc | `superpowers:writing-plans` + `karpathy-guidelines` | mỗi việc: làm gì, tệp được / cấm sửa, chờ việc nào, model + effort (F8, F19) |
+  | 8 | Session con làm | `karpathy-guidelines` + `ponytail` · logic: `superpowers:test-driven-development` · giao diện: `impeccable`, `kiem.mjs`, `unslop` | phần chạy được, ảnh màn vừa sửa |
+  | 9 | Rà từng phần | đọc diff so kế hoạch · lớn: `/code-review high` · quyền: `/security-review` (K30) | đạt, hoặc lỗi gom gửi một lần |
+  | 10 | Xong mọi đợt | `nguoi-dung-bam-thu` một lượt (K13) → sửa gom → check → gộp → dọn phiên, ghi bài học | báo chủ SP: trên màn đổi gì, còn chờ gì |
+
+  - Duyệt mockup ở bước 6 cũng là duyệt bản thiết kế mà `brainstorming` đòi. Không dùng `superpowers:subagent-driven-development`: thay bằng session con. Skill nào phiên không có thì làm tay bước đó và nói rõ.
+  - Lỗi khó: bấm nút không ăn, màn hiện sai trạng thái → `click-path-audit`; lỗi cũ quay lại → `ai-regression-testing`; lỗi bị nuốt → agent `silent-failure-hunter` (gói `phong-bo-sung`, phiên nào không có thì bỏ qua).
+- **F25** Ultracode / Workflow nhiều agent: chủ SP cho PTA tự dùng khi thấy hợp lý (25/12: "dùng ultracode khi nào thấy hợp lý nhé"). Hợp: việc lớn, đan xen, cần đọc nhiều chỗ, soát chéo, rà PR lớn; cả lúc lên kế hoạch lẫn lúc code. Việc nhỏ, việc một màn thì không. Trên máy chủ SP lệnh nặng vẫn theo K20.
 
 ## G. Bẫy kỹ thuật (đã gặp — đừng lặp)
 - **G1** Bản chính có cột `ACTION` / `KEY` viết hoa, seed thì không → phép kiểm xanh mà bản thật lỗi 409 · 07/11 → D15.

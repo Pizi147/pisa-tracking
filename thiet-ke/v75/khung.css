@@ -1,0 +1,23 @@
+[hidden]{display:none!important}
+/* Khung bấm thử v74: thanh chọn ý / màn ở trên cùng, không thuộc web. */
+html,body{height:100%}
+body{display:flex;flex-direction:column;margin:0}
+#root{flex:1;min-height:0}
+.k-thanh{flex:none;display:flex;align-items:center;gap:6px;min-height:48px;padding:6px 16px;background:#11131a;color:#e8eaf2;font-size:14px;overflow-x:auto}
+.k-thanh button{flex:none;height:34px;padding:0 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:#c6cad8;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.k-thanh button:hover{background:#262a38;color:#fff}
+.k-thanh button[aria-pressed=true]{background:#fff;color:#11131a}
+.k-thanh button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.k-man{background:#1d2130;min-height:44px;padding:4px 16px}
+.k-man button{height:32px;font-weight:500}
+.k-man .nhan{flex:none;margin-right:6px;color:#9aa0b4}
+.k-moi{position:relative}
+body.k-soi .k-moi{outline:2px dashed #e0a100;outline-offset:3px;border-radius:6px}
+.k-thanh .cuoi{margin-left:auto}
+/* web đặt panel dưới đầu trang 56 px; ở đây còn hai thanh của khung (92 px) */
+[data-pn]{--pn-top:148px!important}
+/* panel mở trên trang hồ sơ: web đặt ngay dưới thanh đầu, ở đây cộng thêm hai thanh của khung */
+#root [role=dialog].fixed{top:148px!important}
+.k-pn [data-pn]:focus-visible{outline:none}
+.o-mau{min-height:0!important;line-height:28px;outline:none;font-size:15px}
+.o-mau>div[data-vd]::after{content:attr(data-vd);color:var(--text-faint);opacity:.75;pointer-events:none}
