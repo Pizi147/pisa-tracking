@@ -66,13 +66,13 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
     assert(loi(() => sua(m, { them: [b] }, P.cpManager)).startsWith('403'), 'Head chi nhánh khác: chặn');
   }));
 
-  check('PRE-2 · danh sách thêm (`chuaXuLy`): có vi phạm + nhắc nhở còn chờ, không có nhắc nhở đã rút, mục đã vào lần khác; gửi nhắc nhở đã rút → 400', thu(() => {
+  check('PRE-2 · danh sách thêm (`chuaXuLy`): có vi phạm + nhắc nhở (nhắc nhở cũ không có việc: không ở "đang chờ", N479), không có nhắc nhở đã rút, mục đã vào lần khác; gửi nhắc nhở đã rút → 400', thu(() => {
     const sid = em(), a = ghi(sid), khac = em(), k = ghi(khac);
     const b = ghi(sid), n = ghi(sid, { chiNhac: true }), r = ghi(sid, { chiNhac: true }), cu = ghi(sid), m = xuLy(sid, [a]);   // N384: ghi trước lần xử lý
     conn.prepare('UPDATE violations SET cycle_id = (SELECT id FROM learning_cycles WHERE student_id = ?) WHERE id = ?').run(khac, cu);
     conn.prepare('UPDATE violations SET rut_luc = ? WHERE id = ?').run(new Date().toISOString(), r);
     const ds = () => doc(() => xu.xemXuLy(gvcn, m).chuaXuLy as any[]);
-    assert(bo(...ds().map((x) => x.id)) === bo(b, n) && ds().every((x) => x.dangCho), JSON.stringify(ds().map((x) => [x.id, x.dangCho])));
+    assert(bo(...ds().map((x) => x.id)) === bo(b, n) && ds().every((x) => !!x.dangCho === (x.id === b)), JSON.stringify(ds().map((x) => [x.id, x.dangCho])));
     assert(/đã rút/.test(loi(() => sua(m, { them: [r] }))), 'nhắc nhở đã rút');
     assert(/không thuộc học viên này/.test(loi(() => sua(m, { them: [k] }))), 'vi phạm của HV khác');
     assert(/lộ trình đã kết thúc/.test(loi(() => sua(m, { them: [cu] }))), 'vi phạm của lộ trình khác');

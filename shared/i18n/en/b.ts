@@ -1022,7 +1022,7 @@ const EN_B_MAY = {
   'Thiếu PA học thuật': 'No PA yet',
   'Vấn đề đã mở nhưng chưa ai ghi sẽ làm gì cho HV.': 'An issue is open but nobody has said what will be done.',
   'Kết quả PA ghi hai tuần một lần, xong trước hết {thu} sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.': 'PA results are recorded every two weeks, by the end of the {thu} after the period (periods count from the PA start). The period reaching the PA end point is the Final result: conclude the PA.',
-  'Kết quả PA ghi {n} tuần một lần (PA cũ giữ kỳ cũ), xong trước hết {thu} sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.': 'PA results are recorded every {n} weeks (earlier PAs keep their old period), by the end of the {thu} after the period (periods count from the PA start). The period reaching the PA end point is the Final result: conclude the PA.',
+  'Kết quả PA ghi {n} tuần một lần, xong trước hết {thu} sau kỳ (kỳ tính từ ngày bắt đầu PA). Kỳ chạm mốc PA là Kết quả cuối: kết luận PA.': 'PA results are recorded every {n} weeks, by the end of the {thu} after the period (periods count from the PA start). The period reaching the PA end point is the Final result: conclude the PA.',
   'Chưa có người phụ trách': 'No owner yet',
   'Case đang mở mà chưa ai nhận điều phối. Chọn người phụ trách trước, vì mọi việc sau đó đều treo vào chỗ này.': 'An open case has nobody coordinating it. Pick an owner first — everything after depends on it.',
   'Chốt lộ trình': 'Set pathway',
@@ -1790,7 +1790,8 @@ const EN_B_MAY = {
   '"Chưa đủ dữ liệu" thì chưa kết thúc phương án được. Chọn Giữ nguyên, Điều chỉnh hoặc Thay PA.': '"Not enough data" cannot end a plan. Choose Keep, Adjust or Replace PA.',
   'Kết quả chưa tốt thì chưa khép suông được. Chọn Thay PA hoặc Xin hỗ trợ từ Head.': 'A weak result cannot simply be closed. Choose Replace PA or Ask Head for support.',
   'Xếp tự học': 'Self-study',
-  'Học Tutor': 'Tutoring',
+  'Kèm 1-1 với GV': '1-on-1 with teacher',
+  'Học Tutor': 'Tutoring',   // tên cũ (N478): lịch sử Case đã lưu còn chữ này
   'Điều chỉnh cách dạy': 'Adjust teaching',
   'Tăng cường bài tập': 'Extra homework',
   'Khác (mục cũ)': 'Other (old)',

@@ -371,7 +371,7 @@ export function TheLoai({ loai, so }: { loai: 'vp' | 'nn' | 'th' | 'hoi'; so?: n
   return <span className={`inline-flex h-5 items-center whitespace-nowrap rounded border px-[7px] text-xs font-semibold ${lop}`} style={loai === 'vp' ? { background: 'var(--surface)' } : undefined}>{chu}</span>;
 }
 
-/** N246 (mockup v42): hai tab con trong tab "Ý thức" — "Vi phạm / Nhắc nhở" · "Tình hình học tập" (số việc của người xem, màu như số tab lớn). */
+/** N246 (mockup v42): hai tab con trong tab "Ý thức" — "Vi phạm" · "Tình hình học tập" (số việc của người xem, màu như số tab lớn). */
 export function TabNho<K extends string>({ value, onChange, muc }: { value: K; onChange: (k: K) => void; muc: { key: K; nhan: string; ngan?: string; so?: number | null; badge?: BadgeTab | null }[] }) {
   return (
     /* GD-4c: dáng chung `HangTab` (H1) — tab con trong khối, đệm theo khối. */

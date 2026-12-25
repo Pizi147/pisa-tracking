@@ -77,7 +77,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'xuat-bc-ph', ten: 'Xuất báo cáo PH', nhom: 'hv',
       tep: ['web/src/modules/classes/TabBaoCaoPh.tsx'],
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › Báo cáo' },
-      khiCo: 'Lớp viết đủ báo cáo PH của đợt: bạn nhận tin Báo cáo PH đủ.',
+      khiCo: 'Mọi lớp của chi nhánh viết đủ báo cáo PH của đợt: đêm đó bạn nhận một tin.',
       buoc: ['Tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>): chọn <b>Đợt báo cáo</b>; <b>Xuất PDF lớp</b> · <b>Xuất Excel lớp</b>.', '<b>+ Đợt báo cáo</b> · <b>Không báo cáo đợt này</b>.', 'Đổi hạn đợt: bấm ngày hạn cạnh tên đợt.'],
       sai: 'Xuất lại được; đợt không cần: <b>Không báo cáo đợt này</b>.',
       sau: 'Gửi tệp cho phụ huynh ngoài web.',
@@ -155,7 +155,7 @@ export const HD_ADMIN: HuongDan = {
   tinhHuong: [
     {
       id: 'bc-ph-chua-du', ten: 'Báo cáo PH lớp chưa đủ / đợt quá hạn', the: 'xuat-bc-ph',
-      may: ['Lớp viết đủ báo cáo PH của đợt: bạn nhận tin Báo cáo PH đủ.'],
+      may: ['Mọi lớp của chi nhánh viết đủ báo cáo PH của đợt: đêm đó bạn nhận một tin.', 'Đợt quá hạn còn lớp thiếu: mỗi đêm bạn nhận một tin.'],
       ban: 'Bấm dòng báo cáo của lớp xem phần thiếu; đợt không cần: <b>Không báo cáo đợt này</b>.',
       ai: ['GV có phần thiếu vẫn có việc Viết Báo cáo PH; bạn viết hộ thì phần đó xong luôn.'],
       tuKhac: ['báo cáo ph', 'thiếu', 'quá hạn', 'parent report'],

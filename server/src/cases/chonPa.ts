@@ -6,6 +6,7 @@ import { db } from '../db.ts';
 import { DUNG_GOM } from '../platform/nguCanhRequest.ts';
 import { canHeadDuyetGiu, caseTopicLabel, chonSanPa, daToiMoc, hanKhiDoiMoc, mocChuPa, ngayTheoGioVN, tuanLich, type LuaChonPa, type PaChay } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
+import { dienKy4TuanBanChup } from '../migrate/prDot35Pa4Tuan.ts';
 import { badRequest, conflict, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
@@ -17,13 +18,14 @@ import { CASE_CUNG_KY_NANG, PA_DE_CHON, TOI_DA_PA_CHAY, donPaChoCu, dongBoTrangT
 
 /** Cột PA mà Xác nhận PA / Chọn PA / chạy PA Bổ trợ / Sửa PA lúc xác nhận ghi — chụp vào nhật ký, Hoàn tác trả lại đúng. */
 export const COT_PA_XAC_NHAN = ['description', 'performer_user_id', 'performer_name', 'so_buoi', 'status', 'started_date', 'cycle_no', 'cycle_started_on',
-  'action_due', 'followup_due', 'confirmed_by', 'confirmed_at', 'completed_date', 'closed_reason', 'superseded_by', 'preset', 'moc_quy_che', 'moc_tu_luot'] as const;
+  'action_due', 'followup_due', 'confirmed_by', 'confirmed_at', 'completed_date', 'closed_reason', 'superseded_by', 'preset', 'moc_quy_che', 'moc_tu_luot', 'ky_4_tuan_tu'] as const;
 export type AnhPa = Record<string, unknown>;
 export const chupPa = (iv: any): AnhPa => Object.fromEntries(COT_PA_XAC_NHAN.map((k) => [k, iv[k] ?? null]));
-/** Trả PA về ảnh chụp — CHỈ cột có trong ảnh (nhật ký cũ chụp ít cột hơn). */
+/** Trả PA về ảnh chụp — CHỈ cột có trong ảnh (nhật ký cũ chụp ít cột hơn; ảnh trước Đợt 35a có hạn mà chưa có M → M tính lại theo hạn vừa về). */
 export function traPa(conn: any, id: number, anh: AnhPa): void {
   const cot = COT_PA_XAC_NHAN.filter((k) => k in anh);
   conn.prepare(`UPDATE case_interventions SET ${cot.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`).run(...cot.map((k) => anh[k] ?? null), nowIso(), id);
+  if ('action_due' in anh && !('ky_4_tuan_tu' in anh)) dienKy4TuanBanChup(conn, [id]);
 }
 
 const PA_VUA_XONG = 'PA này vừa xong, mở lại để chọn.';

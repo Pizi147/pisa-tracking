@@ -41,14 +41,14 @@ export const anQuaHan30 = (loai: string, han: string | null | undefined, homNay:
  * khỏi Công việc. Tính lúc đọc, không ghi DB: Phân tích vẫn đếm mỗi kỳ bỏ là một nghĩa vụ thiếu (`obligations` từ `action_due`); GV ghi thì `hanKeSauGhi`
  * khép mọi kỳ đã qua như cũ. PA bổ trợ miễn phí: hạn cố định (ghi không dời hạn) → giữ hạn. `action_due` null → null.
  */
-export const hanKqPaHieuLuc = (iv: DongPaKy, homNay: string): string | null => kyKqPaHieuLuc(iv, homNay).han;
+export const hanKqPaHieuLuc = (iv: DongPaKy, homNay: string): string | null => (iv.action_due ? kyKqPaHieuLuc(iv, homNay).han : null);
 /** Như trên, kèm thông tin kỳ cho chữ kỳ (kỳ đã sang thì bắt đầu từ hạn kỳ vừa bỏ). */
 export function kyKqPaHieuLuc(iv: DongPaKy, homNay: string): { han: string | null; ky: PaKy } {
   const ky = paKyCua(iv);
   if (!iv.action_due) return { han: null, ky };
   let h = iv.action_due.slice(0, 10);
   if (iv.kind === 'bo_tro_mien_phi') return { han: h, ky };
-  while (quaHan30(h, homNay)) { ky.hanTruoc = h; h = hanKyGhiKetQua(ky.batDau, h, ky.soBuoi, ky.moc); }   // rà #2561: PA 1 buổi → lưới 1 tuần như `hanKeSauGhi`
+  while (quaHan30(h, homNay)) { ky.hanTruoc = h; h = hanKyGhiKetQua(ky.batDau, h, ky.soBuoi, ky.moc, ky.ky4Tu); }   // rà #2561: PA 1 buổi → lưới 1 tuần như `hanKeSauGhi`
   return { han: h, ky };
 }
 

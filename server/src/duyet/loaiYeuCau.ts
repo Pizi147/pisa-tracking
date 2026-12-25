@@ -169,7 +169,7 @@ export type DinhNghiaLoai = {
 };
 
 /** TINH-HINH: tên cách xử lý khác mặc định (thẻ `y_thuc`). */
-const CACH_NHAN = { khong_nang: 'Không nâng', vuot: 'Vượt bậc', ngoai: 'Ngoài thang' } as const;
+const CACH_NHAN = { khong_nang: 'Không nâng bậc VP', vuot: 'Vượt bậc', ngoai: 'Ngoài thang' } as const;
 
 export type DongDao = { bang: string; dk: string; args: unknown[]; k: 'sua' | 'them' | 'ca' };
 /** Q-RL2c: Hành trình của em (thêm) — mọi loại đụng hồ sơ em dùng chung. */
@@ -228,8 +228,8 @@ function napNguoiNhac(conn: any, ds: YeuCauRow[], them: Map<number, any>): Map<n
 }
 const ngay = (iso: string | null | undefined, ngu: NguCanhThe) => shortDate(iso ?? null, ngu.homNay);
 const nguoiXin = (yc: YeuCauRow, ngu: NguCanhThe) => (yc.nguoi_xin == null ? 'Hệ thống' : ngu.nguoi.get(yc.nguoi_xin) ?? 'Giáo viên');
-/** Dòng Chờ duyệt (mockup v24 H1): chip LOẠI PA "Tutor" / "Bổ trợ" trước chip đợt — chỉ hai loại có người dạy / buổi riêng, loại khác chỉ chip đợt. */
-const nhanPaDong = (kind: string | null | undefined) => (kind === 'tutor' ? 'Tutor' : kind === 'bo_tro' || kind === 'bo_tro_mien_phi' ? 'Bổ trợ' : null);
+/** Dòng Chờ duyệt (mockup v24 H1): chip LOẠI PA "Kèm 1-1" / "Bổ trợ" trước chip đợt — chỉ hai loại có người dạy / buổi riêng, loại khác chỉ chip đợt. */
+const nhanPaDong = (kind: string | null | undefined) => (kind === 'tutor' ? 'Kèm 1-1' : kind === 'bo_tro' || kind === 'bo_tro_mien_phi' ? 'Bổ trợ' : null);
 const phuPa = (kind: string | null | undefined, x: { attempt_kind: string | null; attempt_no: number | null } | undefined) =>
   [nhanPaDong(kind), x ? nhanDotNgan(x.attempt_kind, x.attempt_no) : null].filter(Boolean).join(' · ') || null;
 

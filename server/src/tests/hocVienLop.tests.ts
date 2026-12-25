@@ -168,13 +168,13 @@ export async function runHocVienLopTests(t: YThucTestKit) {
 
   check('PR-Qa · Q1 → F14 menu ⋯ dòng học viên: việc HẰNG NGÀY (việc quản lý = `mucQuanLyDong`, cùng ⋯ hồ sơ HV)', () => {
     const q = { dangHoc: true, coTheGhiViPham: true, coTheBaoCase: true, coTheNhapDiem: true };
-    /* PR-YT4 (K2-30): bỏ mục Hồ sơ (tên đã là liên kết), "+ Vi phạm / Nhắc nhở". MENU-DONG 29/10: + Case đứng đầu. */
+    /* PR-YT4 (K2-30): bỏ mục Hồ sơ (tên đã là liên kết), "+ Vi phạm" (N479). MENU-DONG 29/10: + Case đứng đầu. */
     eq(d.mucMenuDongHocVien(q), ['case', 'vi-pham', 'nhap-diem'], 'Mặc định');
     eq(d.mucMenuDongHocVien({ ...q, dangHoc: false }), [], 'HV không đang học: không việc hằng ngày');
     eq(d.mucMenuDongHocVien({ ...q, coTheGhiViPham: false, coTheNhapDiem: false }), ['case'], 'Theo quyền');
     eq(d.mucMenuDongHocVien({ ...q, coTheGhiKqThi: true }), ['case', 'vi-pham', 'nhap-diem', 'ghi-kq-thi'], 'Chủ SP 26/11: HV Đã thi · chờ KQ + nhập được → "Ghi KQ thi thật" sau Nhập điểm');
     eq(d.MUC_MENU_DONG_NHAN['ghi-kq-thi'], 'Ghi KQ thi thật', 'Chữ mục Ghi KQ thi thật');
-    eq(d.MUC_MENU_DONG_NHAN['vi-pham'], 'Vi phạm / Nhắc nhở', 'Chữ');
+    eq(d.MUC_MENU_DONG_NHAN['vi-pham'], 'Vi phạm', 'Chữ');
     /* F14: việc quản lý theo quyền LỚP — QL lớp thường: Sửa thông tin · Chuyển lớp… · Tạm dừng / Kết thúc │ Cuối khoá… · Lịch sử · Xoá; GVCN: Đề xuất chuyển lớp…; OV-3b: GVCN không Cuối khoá. */
     const ql = { suaHocVien: true, chuyenTiep: true, suaThongTin: false, suaThem: false, suaLoTrinh: true, gvLop: false };
     const k = (x: any, em: any = { status: 'active', ft: false }) => d.mucQuanLyDong(x, em).map((m: any) => m.key);

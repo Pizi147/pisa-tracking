@@ -36,7 +36,7 @@ Tra ở đây: lời nào của chủ SP thay luật cũ nào. Đọc trước k
 | TVV không đợi PA: việc Trao đổi với PH hiện ngay khi tuyến mở. GV chọn xong PA mọi kỹ năng thì TVV nhận MỘT tin, không sinh việc gọi lần hai | câu 12 | L1 "GVBM chọn PA rồi TVV gọi", khung v74 ③ | |
 | Việc của TVV và của người họp vẫn thấy khung Case và phương án như cũ | 5c | không đổi | |
 | Trang Duyệt: một khung chung cho mọi loại thẻ, gọn, tách rõ từng trường | 5d | khung thẻ cũ | |
-| Loại PA "Học Tutor" tên mới "Kèm 1-1 với GV". Bỏ quản lý, đánh giá tutor | câu 1, N472 | N54, N56 ⑥ ⑦, N339 (dòng tutor, số buổi, người dạy ở Kết quả) | |
+| Loại PA "Học Tutor" tên mới "Kèm 1-1 với GV". Bỏ quản lý, đánh giá tutor | câu 1, N472 | N54, N56 ⑥ ⑦, N339 (dòng tutor, số buổi, người dạy ở Kết quả) | #3527 |
 | Chuyển lớp, đổi GV: CÓ tích "Tạo bàn giao" mới sinh việc bàn giao. Không tích thì Case, PA sang GV mới đúng ngày vào lớp | câu 8 | N140 phần chuyển lớp; N219, N465 phần "ở lại GV cũ tới kỳ cuối" khi không tích | |
 
 ## 3. Mô tả Case, Kết quả PA
@@ -53,12 +53,12 @@ Tra ở đây: lời nào của chủ SP thay luật cũ nào. Đọc trước k
 
 | Luật mới | Lời gốc | Thay luật cũ | Vào main |
 |---|---|---|---|
-| Một loại vi phạm, bỏ "Chỉ nhắc nhở" | 7b, câu 14 | N301 (loại nhắc nhở), chữ "nhắc nhở" ở N384 | |
+| Một loại vi phạm, bỏ "Chỉ nhắc nhở" | 7b, câu 14 | N301 (loại nhắc nhở), chữ "nhắc nhở" ở N384 | #3527 |
 | Bấm vi phạm nào, kể cả trong lịch sử, cũng ra khung có nút chính "Xử lý". Trừ vi phạm đã xoá và lộ trình cũ | 7b | N450 (trừ nhắc nhở, chỉ khi đã ghi nhận) | |
 | GV ghi vi phạm có ô ĐỀ XUẤT nâng bậc: chỉ là gợi ý, mặc định tắt, không sinh việc, không ép GVCN | 7c | không trái N230 | |
 | TVV nhận tin khi HV có vi phạm mới; chỉ thành việc khi GVCN đã xử lý (nâng hay không nâng) | 7c, L4 mục 4 | thêm mới | |
-| BỎ việc TVV nhắc nhở sau 3 ngày, cho mọi trường hợp. GV muốn PH biết thì nói GVCN xử lý bằng "Không nâng bậc VP" | L4 mục 4 | câu 16 · N301, N325 phần sinh việc nhắc nhở | |
-| "Không nâng" đổi chữ thành "Không nâng bậc VP". Vẫn cần lý do và Head duyệt | 7d, câu 15 | chỉ đổi chữ; GIỮ N5, N125, N278 | |
+| BỎ việc TVV nhắc nhở sau 3 ngày, cho mọi trường hợp. GV muốn PH biết thì nói GVCN xử lý bằng "Không nâng bậc VP" | L4 mục 4 | câu 16 · N301, N325 phần sinh việc nhắc nhở | #3527 |
+| "Không nâng" đổi chữ thành "Không nâng bậc VP". Vẫn cần lý do và Head duyệt | 7d, câu 15 | chỉ đổi chữ; GIỮ N5, N125, N278 | #3527 |
 | Vẽ lại phần Vi phạm ở Hồ sơ Lớp cho rõ trường, rõ tầng | 7a | bố cục cũ | |
 
 ## 5. Hồ sơ HV

@@ -270,6 +270,9 @@ export function similarViolations(
     .all(q.studentId, ...ds.flatMap((c) => [c, c]), on, q.excludeId ?? 0) as any[]).map((r) => shapeViolation(r));
 }
 
+/** N479 (chủ SP 25/12): chỉ còn một loại vi phạm. Trang mở từ trước còn công tắc cũ → chặn, không lặng lẽ thành vi phạm thật. Dòng nhắc nhở cũ (`chi_nhac = 1`) giữ nguyên. */
+export const BO_CHI_NHAC = 'Đã bỏ "Chỉ nhắc nhở". Tải lại trang rồi ghi lại.';
+
 /** Một dòng vi phạm đã kiểm (dùng cho cả ghi một em và ghi nhiều em). */
 type DongDaKiem = { categories: ViolationCategory[]; skills: string[]; occurredOn: string; ten: string; moTa: string; chiNhac?: boolean;
   /** N246 luật 4: người ghi là GVCN của em → vi phạm tự "Đã ghi nhận" (người ghi nhận = GVCN), không sinh việc cho chính mình. */ gvcnTuGhi?: boolean };
@@ -320,7 +323,7 @@ export function recordViolation(p: Principal, input: {
   /** N82: nhiều kỹ năng, [] = để trống (thay `skill`). */
   skills?: string[];
   idempotencyKey?: string | null;
-  /** TINH-HINH: "Chỉ nhắc nhở". */
+  /** TINH-HINH: "Chỉ nhắc nhở" — N479: đường API đã chặn; giữ để dựng dòng cũ. */
   chiNhac?: boolean;
   /** N363: lộ trình hồ sơ đang mở. Trong chuỗi đang học = ghi như thường. */
   cycleId?: number | null;
@@ -378,7 +381,7 @@ export type DongViPhamVao = { category?: string; categories?: string[]; skill?: 
 export const recordViolations = (...a: Parameters<typeof recordViolationsGoc>): ReturnType<typeof recordViolationsGoc> => ghiGop(() => recordViolationsGoc(...a));
 function recordViolationsGoc(p: Principal, input: {
   studentIds: number[]; lines: DongViPhamVao[]; moTaRieng?: Record<string, string> | null; idempotencyKey: string;
-  /** TINH-HINH: "Chỉ nhắc nhở" — một lựa chọn cho cả lần lưu (mọi dòng, mọi em). */
+  /** Như `recordViolation`. */
   chiNhac?: boolean;
   /** N363: lộ trình hồ sơ đang mở (chỉ khi ghi cho một HV). */
   cycleId?: number | null;
@@ -511,7 +514,7 @@ export function editViolation(p: Principal, id: number, patch: {
   ten?: string | null; description?: string; category?: string; skill?: string | null; occurredOn?: string | null;
   /** N82: nhiều nhóm / kỹ năng (thay `category` / `skill`; `skills: []` = để trống). */
   categories?: string[]; skills?: string[];
-  /** TINH-HINH: đổi Vi phạm ↔ Nhắc nhở (ngày ghi giữ — luật tự tính lại). */
+  /** TINH-HINH: đổi Nhắc nhở → Vi phạm (ngày ghi giữ — luật tự tính lại); chiều ngược lại đã bỏ (N479). */
   chiNhac?: boolean;
   /** N205 A04: phiên bản lúc mở form (`updatedAt ?? createdAt`) — khác bản đang có → 409 kèm bản mới, không ghi gì; `undefined` (máy cũ) = không so trước. */
   capNhatLuc?: string;
@@ -536,9 +539,7 @@ export function editViolation(p: Principal, id: number, patch: {
   const skills = checkSkills(patch) ?? knCu;
   const occurredOn = patch.occurredOn === undefined ? row.occurred_on : checkOccurredOn(patch.occurredOn);
   const chiNhac = patch.chiNhac === undefined ? !!row.chi_nhac : !!patch.chiNhac;
-  if (chiNhac && !row.chi_nhac && db().prepare(
-    `SELECT 1 FROM measure_violations mv JOIN discipline_measures m ON m.id = mv.measure_id WHERE mv.violation_id = ? AND m.status IN ('done', 'cho_duyet', 'da_duyet', 'nhap')`,
-  ).get(id)) throw badRequest('Vi phạm đã nằm trong một lần xử lý — muốn đổi thành nhắc nhở: Thu hồi lần xử lý đó trước (tab Ý thức).');
+  if (chiNhac && !row.chi_nhac) throw badRequest(BO_CHI_NHAC);
 
   const changes: Array<[string, string | null, string | null]> = [];
   if (ten !== (row.ten ?? null)) changes.push(['ten', row.ten ?? cur.ten, ten]);

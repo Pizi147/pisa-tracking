@@ -69,13 +69,13 @@ export function stepsFor(attemptNo: number, level: SosLevel): SosStep[] {
   });
 
   let academic: string;
-  if (attemptNo === 1) academic = level === 3 ? 'Học Tutor cho đến lần mock 2' : 'Xếp tự học trong 1 tháng tiếp theo';
+  if (attemptNo === 1) academic = level === 3 ? 'Kèm 1-1 với GV cho đến lần mock 2' : 'Xếp tự học trong 1 tháng tiếp theo';
   else if (attemptNo === 2)
     academic = level === 3
-      ? 'Học Tutor cho đến lần mock 3 (ưu tiên) HOẶC đề xuất lùi lịch thi kèm phương án — chọn một'
+      ? 'Kèm 1-1 với GV cho đến lần mock 3 (ưu tiên) HOẶC đề xuất lùi lịch thi kèm phương án — chọn một'
       : 'Xếp tự học trong 1 tháng tiếp theo';
   else if (attemptNo === 5) academic = 'Bổ sung hành động chuyên môn (nguồn chưa quy định hình thức/thời lượng)';
-  else academic = level === 3 ? 'Học Tutor cho đến lúc thi (ưu tiên lịch này)' : 'Học Tutor cho đến lúc thi';
+  else academic = level === 3 ? 'Kèm 1-1 với GV cho đến lúc thi (ưu tiên lịch này)' : 'Kèm 1-1 với GV cho đến lúc thi';
   steps.push({ key: 'academic', label: 'Hỗ trợ học thuật', detail: academic, required: true });
 
   if (attemptNo >= 3 && level >= 2) {

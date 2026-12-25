@@ -13,6 +13,7 @@
 import { HAN_MAC_DINH_GOC, ngayTheoGioVN } from '../../../shared/domain/index.ts';
 import { themHanDot10 } from '../migrate/prDot10Han.ts';
 import { themHanDot33b } from '../migrate/prDot33bKqPa.ts';
+import { KHOA_PR_DOT35_PA } from '../migrate/prDot35Pa4Tuan.ts';
 import { DEFAULT_ADMIN_PASSWORD, checkEmail, checkPassword, hashPassword } from '../platform/accounts.ts';
 import { napDuLieuNen } from '../seed/duLieuNen.ts';
 import { KHONG_NOI_BO } from './saoLuu.ts';
@@ -101,6 +102,7 @@ export function initBanChinh(conn: any, o: {
     const ngayTao = ngayTheoGioVN(o.now) ?? o.now.slice(0, 10);
     const { moi } = themHanDot10(conn, HAN_MAC_DINH_GOC, o.now, ngayTao);   // N325, N334: DB mới dùng hạn mới từ ngày khởi tạo
     themHanDot33b(conn, moi, o.now, ngayTao);   // N469: Kết quả PA 4 tuần
+    conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run(KHOA_PR_DOT35_PA, '', o.now);   // Đợt 35a: DB mới không có PA cũ để đổi kỳ
 
     let seq = 0;
     const branchIds = chiNhanh.map((cn) => {

@@ -595,7 +595,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
   const tuyenVe = xl && cach !== 'nang' ? quaHeadDuyet(tuyenPanel, d.qlApThang ? null : soNgayQl, loai === 'other' ? tenKhac.trim() || tenBac(loai) : loai ? tenBac(loai) : null) : tuyenPanel;
   const CACH: { k: Cach; ten: string; phu: string; tat?: boolean }[] = [
     { k: 'nang', ten: t('Nâng 1 bậc'), phu: bacKe ? `${d.bacNhan ? bacDu(dich(d.bacNhan)) : t('Chưa có')} → ${bacDu(dich(bacKe.nhan))}` : '' },
-    { k: 'giu', ten: t('Không nâng'), phu: d.bacNhan ? t('Giữ {nhan}', { nhan: bacDu(dich(d.bacNhan)) }) : t('Chưa có bậc'), tat: !bacGiu.length },
+    { k: 'giu', ten: t('Không nâng bậc VP'), phu: d.bacNhan ? t('Giữ {nhan}', { nhan: bacDu(dich(d.bacNhan)) }) : t('Chưa có bậc'), tat: !bacGiu.length },
     { k: 'vuot', ten: t('Vượt bậc'), phu: bacVuot.length ? t('Lên {nhan} trở lên', { nhan: tenBac(bacVuot[0]) }) : '—', tat: !bacVuot.length },
     { k: 'ngoai', ten: t('Ngoài thang'), phu: t('WL3 · Meeting · Đình chỉ · Khác') },
   ];
@@ -712,7 +712,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
         <DsViPham id={lf.oId('vi-pham')}>
           {!dauKhoi && cho.length > 0 && <NhomViPham ten={t('Chờ xử lý')} so={cho.length} cho />}
           {dauKhoi ? dauKhoi.map((v) => dongVp(v, true)) : cho.map((v) => dongVp(v))}
-          {ghiCho.length > 0 && <NhomViPham ten={t('Đã ghi nhận, nhắc nhở')} so={ghiCho.length} />}
+          {ghiCho.length > 0 && <NhomViPham ten={ghiCho.some((v) => v.chiNhac) ? t('Đã ghi nhận, nhắc nhở') : t('Đã ghi nhận')} so={ghiCho.length} />}
           {ghiCho.map((v) => dongVp(v, false, true))}
         </DsViPham>
       )}

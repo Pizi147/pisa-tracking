@@ -507,8 +507,8 @@ export function viecPhKetLuanFt(p: Principal, classId: number, ds: readonly { si
       const kv = { dat: false, nguyenNhan: (d.nguyenNhan ?? null) as DongKyVong['nguyenNhan'], tutor: d.tutor };
       const moTa = [`**${e.ten}** · ${lop.code}`, `- Kết luận FT: Không đạt kỳ vọng${d.nguyenNhan === 'trung_tam' ? ' · Trung tâm' : d.nguyenNhan === 'hoc_sinh' ? ' · Học viên' : ''}`,
         ...dongMt0(mt0.get(d.sid)),
-        /* Đợt 6 (mockup v48 khung 3): có Case + PA Tutor → "Phương án: Học Tutor · n buổi · kỹ năng" thay dòng Kỹ năng; không PA → giữ dòng Kỹ năng như cũ. */
-        ...(d.mon?.length ? [coCaseKyVong(kv) ? `- Phương án: Học Tutor · ${buoiCua(kv)} buổi · ${d.mon.map((m) => tenMon(null, m)).join(', ')}`
+        /* Đợt 6 (mockup v48 khung 3): có Case + PA Tutor → "Phương án: Kèm 1-1 với GV · n buổi · kỹ năng" thay dòng Kỹ năng; không PA → giữ dòng Kỹ năng như cũ. */
+        ...(d.mon?.length ? [coCaseKyVong(kv) ? `- Phương án: Kèm 1-1 với GV · ${buoiCua(kv)} buổi · ${d.mon.map((m) => tenMon(null, m)).join(', ')}`
           : `- Kỹ năng: ${d.mon.map((m) => tenMon(null, m)).join(', ')}`] : []), ...(d.lyDo ? [`- Lý do: ${d.lyDo}`] : [])].join('\n');
       const u = nguoi(e.tvv), tieuDe = `Trao đổi với PH · kết luận FT · ${e.ten}`;
       return { sid: d.sid, tieuDe, u, row: [ma[i], tieuDe, 'branch_ops', 'long_term', lop.cn, u, han, 'not_started', moTa, 'tuyen', p.userId, luc, 'bao-ph', classId, TUYEN_KET_LUAN_FT, d.sid] };
