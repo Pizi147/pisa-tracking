@@ -1,0 +1,13 @@
+# Đợt 37 · Ý thật nhưng để sau, ý chưa kiểm được (rà mã 26/12)
+
+Đã soát ghi chép "biết mà chưa làm" của PTA: khoảng 34 ý đã hết, bốn phần đưa vào `ke-hoach.md`, còn lại như dưới. Danh sách này thay các ý nhỏ cũ ở `docs/pta/trang-thai.md` "Việc để sau" và `ban-giao-pta.md` "Biết mà chưa làm" khi hai bên nói khác nhau.
+
+**Làm cùng khung v75:** "Bỏ theo dõi" không có Hoàn tác · Tổng quan Head bấm tên TVV ra "Không tìm thấy giáo viên này" · `PanelTheoDoiBc` cắt cột · sửa PA kèm Điều chỉnh / Thay PA không có Hoàn tác · dải "Quá hạn" của GV Speaking đếm mọi lớp · câu cảnh báo vắng không có tiếng Anh · khối thừa `OBaoPh`, `BaoPhDu`.
+
+**Chờ Đợt 34 vào main:** Báo cáo PH xoá hết chữ vẫn "Xong phần của bạn", đầu panel quá hạn không đỏ · form Hoàn thành Case có hai nút "Đóng" · câu "Báo cáo PH đủ" ở nút "?".
+
+**Chờ Đợt 35 vào main:** chuông Khẩn của Case đã xoá bấm ra "Không tìm thấy việc" · tab Cuối khoá của TVV có ô tích mà không có nút.
+
+**Chờ Đợt 36 vào main:** chữ "vào , W4 SEP" · chữ Bước tiếp bị cắt · sang Lưu trữ mất lọc lớp, tìm "MT0".
+
+**Chưa kiểm được bằng đọc mã, soi khi bấm thử cuối:** Dán Excel năm 2 số · Hoàn tác đổi người Vận hành giữ tin đã đọc · link cũ "Không tìm thấy việc" · Quá hạn xem lại lớp · Admin mở link việc chính · tìm tên HV ở dòng Chuyển lớp của BPXL · mô tả vi phạm máy tự ghi · tự bỏ theo dõi rồi Hoàn tác báo 400 · Hoàn tác "Bỏ vắng" môn đã huỷ · `followups/hoan-tac` khoảng 60 câu · Báo cáo họp đã nộp không về nháp.
