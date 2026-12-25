@@ -2301,6 +2301,19 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .o-bc.nhap { color: rgb(var(--soon-rgb)); font-size: 12px; font-weight: 500; }
   .o-bc.nhap.cua { box-shadow: inset 0 0 0 1px rgb(var(--soon-line-rgb)); }
   .bang-bc .bang .bang-chu-thich { display: block; font-weight: 500; white-space: pre-line; }
+  /* Đợt 32b (khung v73): tên người viết bấm được ở đầu cột / panel, tên người viết riêng dưới ô HV, dòng của hộp chọn người. */
+  .bc-nguoi { appearance: none; border: 0; background: none; max-width: calc(100% + 20px); margin: 0 -10px; padding: 4px 2px; font: inherit; font-size: 12px; line-height: 1.3; white-space: pre-line; color: var(--text-dim); text-decoration: underline dotted var(--text-faint); text-underline-offset: 3px; cursor: pointer; }
+  .bc-nguoi.lon { margin: 0; font-size: 14px; font-weight: 600; color: var(--text); }
+  .bc-nguoi:hover, .bc-nguoi[aria-expanded='true'] { color: var(--text); text-decoration-color: var(--accent); }
+  .bc-nguoi:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
+  .bc-nguoi .mui { margin-left: 3px; color: var(--text-faint); }
+  .bc-rieng { display: block; margin-top: 1px; font-size: 12px; line-height: 1.25; color: var(--text-dim); }
+  .bc-chon { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
+  .bc-chon:hover:not(:disabled) { background: var(--accent-soft); }
+  .bc-chon:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .bc-chon .tick { width: 14px; flex: none; color: var(--accent); font-weight: 700; }
+  .bc-hop .oc-ds.tinh { max-height: 132px; }   /* hộp vẫn nằm ngay dưới tên, không nhảy chỗ khi gõ */
+  .bc-chon small { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--text-faint); white-space: nowrap; }
   .pd .bang .bang-chu-thich { display: block; font-weight: 500; white-space: pre-line; }
   .pd .bang th { vertical-align: bottom; }   /* N234 PR-C (v40-b b3): tiêu đề phần ba dòng — tên · người giữ · hạn */
   .bang-bc .bang tr.hang-du td, .pd .bang tr.hang-du td { border-top: 1px solid var(--line-strong); font-size: 13px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }

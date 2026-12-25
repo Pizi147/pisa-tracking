@@ -182,6 +182,22 @@ export function phanCuaViecBc<T extends { gv: readonly { id: number }[]; cuaToi:
 
 /** N388 ①: cột người xem tự viết ở tab lớp — phần của mình (`cuaToi`) hoặc của việc đang được giao (`duocGiao`, máy chủ tính). `phanCuaViecBc` vẫn chỉ xét `cuaToi`: việc của mình không gồm phần được giao thêm. */
 export const cotMinhViet = (p: { cuaToi: boolean; duocGiao: boolean }): boolean => p.cuaToi || p.duocGiao;
+/** Đợt 32b: người viết MỘT ô ở trang — riêng HV đó (`em.nguoi`), không có thì người của cột. */
+export const nguoiCuaO = (p: { khoa: string; nguoi: readonly NguoiViet[] }, em: { nguoi: Record<string, NguoiViet> }): readonly NguoiViet[] => (em.nguoi[p.khoa] ? [em.nguoi[p.khoa]] : p.nguoi);
+/** Đợt 32b: ô người `uid` tự viết — hẹp hơn `cotMinhViet` khi cột có HV đổi người riêng. */
+export const oMinhViet = (p: { khoa: string; nguoi: readonly NguoiViet[]; duocGiao: boolean }, em: { nguoi: Record<string, NguoiViet> }, uid: number | null): boolean => p.duocGiao || nguoiCuaO(p, em).some((g) => g.id === uid);
+
+/** Đợt 32b (N459): một dòng `bao_cao_ph_nguoi` của đúng lớp × đợt. `hv` null = cả cột. Nơi đọc đã bỏ người nghỉ việc. */
+export type NguoiViet = { id: number; ten: string };
+export type DoiNguoiViet = NguoiViet & { phan: string; hv: number | null };
+/**
+ * Người viết MỘT ô (phần × HV) của Báo cáo PH: đổi riêng HV → đổi của cột → luật N359 / N368 / N388 (`luat`, `nguoiPhanDot`). `hv` null = người của cả cột.
+ * Hàm duy nhất: đầu cột, dòng Công việc, quyền viết, Theo dõi, Phân tích GV đều gọi ở đây.
+ */
+export function nguoiVietO(luat: ReadonlyMap<string, readonly NguoiViet[]>, doi: readonly DoiNguoiViet[], phan: string, hv: number | null): readonly NguoiViet[] {
+  const d = (hv != null && doi.find((x) => x.phan === phan && x.hv === hv)) || doi.find((x) => x.phan === phan && x.hv == null);
+  return d ? [{ id: d.id, ten: d.ten }] : luat.get(phan) ?? [];
+}
 
 /**
  * BAO-PH-DAT-NHANH (chủ SP 15/11): tiêu chí còn TRỐNG của một em ở một phần — bản đã lưu, chưa có thì mức đặt sẵn như đợt trước (như panel viết:

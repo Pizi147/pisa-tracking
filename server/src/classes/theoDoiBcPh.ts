@@ -11,10 +11,10 @@ import { bangChiNhanhNho, nhoTheoGhi, tenChiNhanhNho } from '../platform/mocHeTh
 import { notifyLo, nguoiVaiCuaChiNhanh, type TinMoi } from '../platform/audit.ts';
 import type { Principal } from '../permissions.ts';
 import { dotBcTheoDoi, ngayVn } from './xuatBaoCaoPh.ts';
-import { dongPcBc, nguoiDangGiu, nguoiPhanDot, trangBaoCaoPh } from './baoCaoPh.ts';
+import { docNguoiViet, dongPcBc, nguoiVietDot, trangBaoCaoPh } from './baoCaoPh.ts';
 
 /** Phần của báo cáo ở một lớp × đợt: số em cần viết / còn thiếu (panel đợt). */
-export type PhanTheoDoiBc = { khoa: string; ngan: string; ten: string; can: number; thieu: number };
+export type PhanTheoDoiBc = { khoa: string; ngan: string; ten: string; can: number; thieu: number; hvThieu: number[] };
 /** `ft`: lớp FT — hạn sửa được cả dòng (PR-89). */
 export type LopTheoDoiBc = { id: number; ma: string; du: boolean; ft?: boolean; dot?: Pick<DotBc, 'loai' | 'ma' | 'mo' | 'han' | 'hanGoc'>; phan?: PhanTheoDoiBc[] };
 /** `xong`: ngày (giờ VN) lớp cuối đủ — null khi còn lớp thiếu. */
@@ -104,21 +104,23 @@ export function panelCuaLop(p: Principal, cn: number, classId: number, ma: strin
 
 /**
  * N234 PR-C (mockup v40-b b2 / b4 / b5): `GET /bao-cao-ph/theo-doi/:key` — panel đợt: lớp thiếu trước, mỗi lớp "đủ n / m phần", phần thiếu + người giữ +
- * "thiếu k HV". Turso: dòng đã nhớ tới lần ghi kế tiếp (0 câu) + MỘT câu phân công cho mọi lớp (`dongPcBc`).
+ * "thiếu k HV". Turso: dòng đã nhớ tới lần ghi kế tiếp (0 câu) + MỘT câu phân công (`dongPcBc`) + MỘT câu người viết (`docNguoiViet`) cho mọi lớp.
  */
 export function panelDotBc(p: Principal, key: string) {
   const d = dongCuaKhoa(p, key);
   const homNay = demoToday();
-  const pc = dongPcBc(d.lop.map((l) => l.id));
+  const ids = d.lop.map((l) => l.id), san = { dong: dongPcBc(ids), doi: docNguoiViet(ids) };
   return {
     key: d.key, ten: d.ten, chiNhanh: tenChiNhanhNho(d.chiNhanh), han: d.han, hanRieng: d.hanRieng, xong: d.xong, thieu: d.thieu, homNay, suaHan: suaHanCua(d),
     lop: d.lop.map((l) => {
-      const gv = l.dot ? nguoiPhanDot(pc.filter((r) => r.classId === l.id), l.dot, homNay) : new Map<string, { id: number; ten: string }[]>();
+      const nv = l.dot ? nguoiVietDot(l.id, l.dot, homNay, san) : null;
+      /* Đợt 32b: người còn thiếu = người viết của đúng các ô chưa đủ. */
+      const ai = (phan: string, hv: readonly number[]) => [...new Map(hv.flatMap((e) => nv?.nguoi(phan, e) ?? []).map((g) => [g.id, g.ten])).values()];
       const phan = (l.phan ?? []).filter((x) => x.can > 0);
       return {
-        id: l.id, ma: l.ma, du: l.du, dot: l.dot?.ma ?? null, han: l.dot?.han ?? d.han, gvcn: gv.get('chung')?.map((x) => x.ten).join(', ') || null,
+        id: l.id, ma: l.ma, du: l.du, dot: l.dot?.ma ?? null, han: l.dot?.han ?? d.han, gvcn: nv?.nguoi('chung', null).map((x) => x.ten).join(', ') || null,
         duPhan: phan.filter((x) => !x.thieu).length, tongPhan: phan.length,
-        thieu: phan.filter((x) => x.thieu).map((x) => ({ khoa: x.khoa, ngan: x.ngan, hv: x.thieu, ai: l.dot ? nguoiDangGiu(gv.get(x.khoa) ?? [], l.id, l.dot.ma).map((g) => g.ten) : [] })),
+        thieu: phan.filter((x) => x.thieu).map((x) => ({ khoa: x.khoa, ngan: x.ngan, hv: x.thieu, ai: ai(x.khoa, x.hvThieu) })),
       };
     }),
   };

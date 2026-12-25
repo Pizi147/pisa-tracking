@@ -12,8 +12,10 @@ export type VaiCuaViec = 'phu_trach' | 'theo_doi';
  * Đợt 8 · Việc 2 (chủ SP 23/12): người TỪNG GIỮ việc đã giao đi (người phụ trách trước ở nhật ký giao của đúng dòng `k`) đọc được việc như người theo dõi —
  * chỉ xem, ghi theo quyền sẵn có (người phụ trách mới mới là `phu_trach`). Lần giao đầu từ người theo luật ghi `cu` NULL: người theo luật đi quyền vai.
  * Chỉ khi việc ĐANG giao cho người khác: Hoàn tác / Về mặc định thì người từng giữ hết quyền như trước (Dot7-3).
+ * Đợt 32b: Báo cáo PH đổi theo ô (`bao_cao_ph_nguoi`), khoá mang người đang viết — "đang giao" = người của khoá còn dòng ở lớp × đợt đó.
  */
-const TUNG_GIU = `(k.phu_trach_id IS NOT NULL AND k.phu_trach_id IS NOT ?1
+const TUNG_GIU = `((k.phu_trach_id IS NOT NULL AND k.phu_trach_id IS NOT ?1 OR k.loai = 'bc_ph' AND EXISTS (SELECT 1 FROM bao_cao_ph_nguoi n
+    WHERE n.class_id = k.lop_id AND n.user_id IS NOT ?1 AND k.khoa = 'bc-ph:' || n.user_id || ':' || n.class_id || ':' || n.dot))
   AND EXISTS (SELECT 1 FROM viec_giao_lan l WHERE l.loai = k.loai AND l.ref_id = k.id AND l.truong = 'phu_trach' AND CAST(l.cu AS INTEGER) = ?1))`;
 /** `uid` từng giữ đúng việc này (khoá máy chủ dựng). Một câu (chỉ mục `uq_viec_khoa` + `idx_viec_giao_lan`). */
 export const tungGiu = (uid: number, loai: string, khoa: string): boolean =>

@@ -22,7 +22,7 @@ import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { badRequest, chuTuDo, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { kiemNguoiNhanLo } from './giaoViec.ts';
-import { quyenBc } from '../classes/baoCaoPh.ts';
+import { nhoDoiNguoi, quyenBc } from '../classes/baoCaoPh.ts';
 import { ctxSuaCaseNhieu } from '../cases/cases.ts';
 import { TEN as TEN_GHI_DE, doiDuoc, ghiDeHieuLuc, lamDuoc, nguCanh, nguoiXemGoc, nhomCua, type LoaiGhiDe } from './ghiDe.ts';
 import type { WorkGroupKey } from './mywork.ts';
@@ -71,7 +71,7 @@ const KHOA_BC = /^bc-ph:(\d+):(\d+):[^\s]+$/;
 
 type CtxCase = NonNullable<ReturnType<ReturnType<typeof ctxSuaCaseNhieu>['get']>>;
 /** Phần việc dùng để xét quyền: chấm / Báo cáo PH — lớp + người giữ (từ khoá); Case — ngữ cảnh sửa Case. */
-type QuyenViec = { loai: 'cham' | 'bc_ph' | 'case'; lopId: number | null; nguoi: number | null; branchId: number | null; ctx: CtxCase | null };
+type QuyenViec = { loai: 'cham' | 'bc_ph' | 'case'; lopId: number | null; nguoi: number | null; /** Báo cáo PH: mã đợt của khoá. */ dot?: string; branchId: number | null; ctx: CtxCase | null };
 /** Sửa được việc (thêm / bỏ người theo dõi khác): chấm — người giữ hoặc Head lớp (`qlDiem`); Báo cáo PH — người giữ phần hoặc `qlViec`; Case — `SOS_EDIT`. */
 function suaDuoc(q: Principal, v: QuyenViec): boolean {
   if (v.loai === 'case') return can(q, PERMISSIONS.SOS_EDIT, v.ctx!);
@@ -80,7 +80,8 @@ function suaDuoc(q: Principal, v: QuyenViec): boolean {
      tự nhận "người giữ" khoá mang id mình, tự thêm theo dõi rồi đọc qua cổng việc (`quaViec`, `quaViecBc`). */
   if (v.branchId === null) return false;
   const bc = quyenBc(q, { id: v.lopId!, branch_id: v.branchId });
-  return (v.nguoi === q.userId && (bc.xem || bc.gvCu().size > 0)) || bc.qlViec;
+  /* Đợt 32b: người chỉ được đổi sang (không từng dạy lớp) — đúng đợt họ đang giữ ô, không phải đợt khác của lớp. */
+  return (v.nguoi === q.userId && (bc.xem || (q.lopPcHet?.includes(v.lopId!) ? bc.gvCu().size > 0 : bc.gvCu().has(v.dot ?? '')))) || bc.qlViec;
 }
 /**
  * Xem được việc (người xem · người ĐƯỢC THÊM theo dõi · dòng tab Đang theo dõi): sửa được hoặc `STUDENT_VIEW` lớp / HV — KHÔNG tính vai BPXL (N57: BPXL chỉ xếp lịch,
@@ -133,10 +134,12 @@ function viecCua(p: Principal, loai: string, khoa: string): ViecKhoa {
     const lopId = Number(loai === 'cham' ? m[1] : m[2]), nguoi = Number(loai === 'cham' ? m[2] : m[1]);
     const lop = db().prepare('SELECT id, branch_id, code FROM classes WHERE id = ?').get(lopId) as { id: number; branch_id: number | null; code: string } | undefined;
     if (!lop) throw notFound('Không tìm thấy lớp của việc.');
-    const q: QuyenViec = { loai, lopId: lop.id, nguoi, branchId: lop.branch_id, ctx: null };
+    const dot = loai === 'bc_ph' ? k.split(':').slice(3).join(':') : undefined;
+    const q: QuyenViec = { loai, lopId: lop.id, nguoi, dot, branchId: lop.branch_id, ctx: null };
     /* Đợt 22d: người được giao có thể không dạy lớp. Đọc từ ghi đè ĐÃ LƯU (Head giao), không từ id người trong khoá: khoá do trình duyệt gửi, ai cũng viết được id mình
        vào đó (`suaDuoc`). Giao lại / hoàn tác → ghi đè đổi → quyền hết theo. Chỉ hỏi khi quyền sẵn có đã hỏng (một câu, nhớ theo request). */
-    const san = suaDuoc(p, q), nhoGiao = !san && ghiDeHieuLuc().get(`${loai}|${k}`)?.pt === p.userId;
+    const san = suaDuoc(p, q), nhoGiao = loai === 'cham' ? !san && ghiDeHieuLuc().get(`${loai}|${k}`)?.pt === p.userId
+      : san && nguoi === p.userId && lop.branch_id !== null && nhoDoiNguoi(p, { id: lop.id, branch_id: lop.branch_id }, dot!);
     return { ...q, khoa: k, refCase: null, coTheSua: san || nhoGiao, xem: nhoGiao || xemDuoc(p, q), nhoGiao, bang: loai, lk: loai, ten: `${loai === 'cham' ? 'Nhập điểm' : 'Báo cáo PH'} · ${lop.code}` };
   }
   if (loai === 'case') {

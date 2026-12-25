@@ -3044,6 +3044,19 @@ CREATE TABLE bao_cao_ph_ls (
   truoc TEXT, sau TEXT
 );
 CREATE INDEX idx_bcph_ls ON bao_cao_ph_ls(dot, student_id, phan);
+/* Đợt 32b (N459): NGƯỜI VIẾT Báo cáo PH đã đổi — một dòng mỗi cột (`student_id` NULL) hoặc mỗi HV của cột. Không dòng = theo luật (N359 / N368 / N388); một hàm đọc:
+ * `nguoiVietO`. `dot`, `phan` như bao_cao_ph. Người nghỉ việc / HV đã rời lớp: dòng giữ, thôi tác dụng lúc đọc. migrate/prDot32b.ts. */
+CREATE TABLE bao_cao_ph_nguoi (
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  dot TEXT NOT NULL,
+  phan TEXT NOT NULL,
+  student_id INTEGER REFERENCES students(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  giao_boi INTEGER REFERENCES users(id),
+  luc TEXT NOT NULL
+);
+CREATE UNIQUE INDEX uq_bcph_nguoi ON bao_cao_ph_nguoi(class_id, dot, phan, COALESCE(student_id, 0));
+CREATE INDEX idx_bcph_nguoi_user ON bao_cao_ph_nguoi(user_id, dot);
 -- SỔ NGHĨA VỤ (chủ SP 09/11, spec 2026-11-09-so-nghia-vu-design mục 2.1): mỗi bài phải chấm / việc có hạn một dòng — ghiSo (phanTich/soNghiaVu.ts). migrate/prNghiaVu.ts chép y.
 CREATE TABLE IF NOT EXISTS nghia_vu (
   id INTEGER PRIMARY KEY,

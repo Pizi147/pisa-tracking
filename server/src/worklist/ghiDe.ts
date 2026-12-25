@@ -16,7 +16,8 @@ import { PERMISSIONS, VAI_GDCN, tinRutViec } from '../../../shared/domain/index.
 import { bangLop, can, isCoreTeacherOf, loadPrincipal, teachesClass, type Principal } from '../permissions.ts';
 import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { notify, writeAudit, type NhomTin } from '../platform/audit.ts';
-import { quyenBc, tenPhanCuaViec } from '../classes/baoCaoPh.ts';
+import { quyenBc } from '../classes/baoCaoPh.ts';
+import { doiDongViec, hoanTacDongViec, viecCuaNguoi } from '../classes/nguoiVietBc.ts';
 import { CN_EM, CON_LAM, conLam } from './hieuLuc.ts';
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { headCua } from './nguoiNhan.ts';
@@ -170,7 +171,8 @@ export const nguoiXemGoc = (branchId: number | null): number | null => headCua(b
 type Nguoi = { id: number; ten: string | null };
 /** `ungVien` = người liên quan (đã làm được việc) — ô chọn đưa lên đầu; chọn được mọi tài khoản còn làm việc (`/ref/nguoi`, `branchId` xếp thứ tự). */
 /** `macDinh`: người theo luật khi khoá mang người (Nhập điểm · Báo cáo PH) — web vẽ lại tên ngay sau "Về mặc định"; null = không biết từ khoá. */
-export type HopGhiDe = { loai: LoaiGhiDe; khoa: string; tieuDe: string; duoc: boolean; phuTrach: Nguoi | null; macDinh: Nguoi | null; ungVien: Nguoi[]; branchId: number | null };
+export type HopGhiDe = { loai: LoaiGhiDe; khoa: string; tieuDe: string; duoc: boolean; phuTrach: Nguoi | null; macDinh: Nguoi | null; ungVien: Nguoi[]; branchId: number | null;
+  /** Báo cáo PH (Đợt 32b): id lượt vừa đổi — Hoàn tác gửi lại; `khoa` ở phản hồi là khoá mới (khoá mang người đang viết). */ luot?: number | null };
 
 /** Người liên quan: tài khoản hoạt động có vai ở chi nhánh việc (vai làm được loại đó) VÀ làm được đúng việc (`lamDuoc`). Một câu + nạp vai từng người (vài người). */
 function ungVienCua(c: NguCanh): Nguoi[] {
@@ -185,6 +187,7 @@ function ungVienCua(c: NguCanh): Nguoi[] {
   return ds.filter((u) => lamDuoc(loadPrincipal(u.id), c));
 }
 
+const dotCua = (c: NguCanh): string => c.khoa.split(':').slice(3).join(':');   // khoá `bc-ph:{người}:{lớp}:{đợt}`
 function dongCua(c: NguCanh): { id: number; pt: number | null } | undefined {
   return db().prepare('SELECT id, phu_trach_id AS pt FROM viec_khoa WHERE loai = ? AND khoa = ?').get(c.loai, c.khoa) as any;
 }
@@ -198,8 +201,11 @@ export function xemHopGhiDe(p: Principal, loai: unknown, khoa: unknown): HopGhiD
   congDoi(p, c);
   const pt = ptHieuLuc(c);
   const tenCua = (id: number) => (db().prepare('SELECT full_name FROM users WHERE id = ?').get(id) as any)?.full_name ?? null;
-  const phan = c.loai === 'bc_ph' ? tenPhanCuaViec(c.gv!, c.classId!, c.khoa.split(':').slice(3).join(':')) : '';
-  return { loai: c.loai, khoa: c.khoa, tieuDe: phan ? `${TEN[c.loai]} · ${phan}` : TEN[c.loai], duoc: true, phuTrach: pt ? { id: pt, ten: tenCua(pt) } : null,
+  if (c.loai === 'bc_ph') {   // Đợt 32b: đổi theo ô — hộp nêu mọi ô người trong khoá đang giữ; `phuTrach` chỉ khi có ô do đổi mà có (mở "Về mặc định")
+    const v = viecCuaNguoi(p, c.gv!, c.classId!, dotCua(c));
+    return { loai: c.loai, khoa: c.khoa, tieuDe: v.ten ? `${TEN[c.loai]} · ${v.ten}` : TEN[c.loai], duoc: true, phuTrach: v.daDoi ? { id: c.gv!, ten: tenCua(c.gv!) } : null, macDinh: v.macDinh, ungVien: ungVienCua(c), branchId: c.branchId };
+  }
+  return { loai: c.loai, khoa: c.khoa, tieuDe: TEN[c.loai], duoc: true, phuTrach: pt ? { id: pt, ten: tenCua(pt) } : null,
     macDinh: c.gv ? { id: c.gv, ten: tenCua(c.gv) } : null, ungVien: ungVienCua(c), branchId: c.branchId };
 }
 
@@ -207,19 +213,28 @@ export function xemHopGhiDe(p: Principal, loai: unknown, khoa: unknown): HopGhiD
  * Đổi người (`userId` null = Về mặc định). `phuTrachCu` = người được giao lúc mở hộp (null = theo luật) — người khác vừa đổi → 409.
  * Hoàn tác (web) = gọi lại với người cũ + `hoanTac: true` → gỡ tin CHƯA ĐỌC của lượt vừa đổi, người vừa được gỡ không nhận thêm tin (N401 ⑪); người đã đọc nhận câu `tinRutViec` (N405 ⑩).
  */
-export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown; userId?: unknown; phuTrachCu?: unknown; hoanTac?: unknown }): HopGhiDe {
+export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown; userId?: unknown; phuTrachCu?: unknown; hoanTac?: unknown; luot?: unknown }): HopGhiDe {
   const c = nguCanh(loaiVao, body.khoa);
   congDoi(p, c);
+  if (c.loai === 'bc_ph' && body.hoanTac === true) {
+    const luot = hoanTacDongViec(p, c.classId!, dotCua(c), body.luot);
+    return { ...xemHopGhiDe(p, c.loai, c.khoa), luot };
+  }
   if (!('phuTrachCu' in body)) throw badRequest('Thiếu người phụ trách đang xem — mở lại việc rồi đổi.');
   const cu = body.phuTrachCu == null || body.phuTrachCu === '' ? null : Number(body.phuTrachCu);
   const moi = body.userId == null || body.userId === '' ? null : Number(body.userId);
   if (moi !== null && (!Number.isInteger(moi) || moi <= 0)) throw badRequest('Người phụ trách không hợp lệ.');
+  if (c.loai === 'bc_ph') {
+    if (cu !== (viecCuaNguoi(p, c.gv!, c.classId!, dotCua(c)).daDoi ? c.gv : null)) throw new HttpError(409, 'Người phụ trách vừa được người khác đổi — mở lại việc để xem.');
+    const r = doiDongViec(p, c.gv!, c.classId!, dotCua(c), moi);
+    return { ...xemHopGhiDe(p, c.loai, `bc-ph:${r.nguoi ?? c.gv}:${c.classId}:${dotCua(c)}`), luot: r.luot };
+  }
   const ptNay = ptHieuLuc(c);
   if (cu !== ptNay) throw new HttpError(409, 'Người phụ trách vừa được người khác đổi — mở lại việc để xem.');
   if (moi === ptNay) return xemHopGhiDe(p, c.loai, c.khoa);
   if (moi !== null && !conLam(moi)) throw badRequest('Người này không còn làm việc — chọn người khác.');
   const tenMoi = moi === null ? null : (db().prepare('SELECT full_name FROM users WHERE id = ?').get(moi) as any)?.full_name ?? null;
-  const viec = c.loai === 'cham' || c.loai === 'bc_ph' || c.loai === 'bc_ph_qh' ? trangThaiNhac(c.loai, c.khoa)?.it : undefined;
+  const viec = c.loai === 'cham' || c.loai === 'bc_ph_qh' ? trangThaiNhac(c.loai, c.khoa)?.it : undefined;
   tx(() => {
     const luc = nowIso();
     chotTruocDoiNguoi({ cns: [c.branchId] });   // XM-2 (rà PTA 3): việc tính lúc đọc vừa xong trước lượt ghi sổ giữ người lúc xong
@@ -240,7 +255,7 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
     /* Bấm thử Đợt 7: tin mở đúng việc (`?viec=` khoá) + mã lớp trong tiêu đề (người nhận biết việc nào). */
     const lop = c.classId ? (db().prepare('SELECT code FROM classes WHERE id = ?').get(c.classId) as any)?.code ?? null : null;
     /* Đợt 25c: bài chấm / Báo cáo PH nêu đủ kỹ năng hoặc phần · lượt · tuần hoặc đợt. */
-    const ten = [viec?.tieuDe ? [viec.tieuDe, c.loai === 'bc_ph' && viec.kyNang].filter(Boolean).join(' ') : TEN[c.loai], c.loai === 'cham' && viec?.luotNhan, viec?.contextLabel, lop].filter(Boolean).join(' · ');
+    const ten = [viec?.tieuDe ?? TEN[c.loai], c.loai === 'cham' && viec?.luotNhan, viec?.contextLabel, lop].filter(Boolean).join(' · ');
     const tin = (uid: number, title: string, nhom: NhomTin, duong: string, tay = false) => {
       if (uid === p.userId || chuaBiet.has(uid)) return;
       notify({ nhom, userId: uid, kind: 'giao_viec', title, entityType: 'viec_khoa', entityId: id, dedupKey: `ghi-de:${id}:${aid}`, duong, tay, han: nhom === 'viec' ? viec?.due : null });
