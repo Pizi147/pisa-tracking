@@ -148,6 +148,7 @@ export function xoaLop(p: Principal, classId: number) {
     chup.chay('DELETE FROM tien_do_lop WHERE class_id = ?', classId);   // S12: ô Tiến độ trên lớp của lớp trống   // OV-15c: ghi chú lớp của lớp trống
     chup.chay('DELETE FROM bao_cao_ph_dot WHERE class_id = ?', classId);
     chup.chay('DELETE FROM bao_cao_ph_han WHERE class_id = ?', classId);   // N281: hạn đợt đã sửa của lớp trống
+    chup.chay('DELETE FROM bao_cao_ph_nguoi WHERE class_id = ?', classId);   // Đợt 32b: người viết đã đổi của lớp trống
     chup.chay('DELETE FROM bao_cao_ph_ls WHERE class_id = ?', classId);   // N172: lịch sử còn lại sau Hoàn tác đặt nhanh (bài đã xoá dòng)
     chup.chay('DELETE FROM bao_cao_ph_bo_em WHERE class_id = ?', classId);   // BO-BAO-CAO-PH: em đã rời lớp trống từng được bỏ báo cáo ở lớp này   // BC-DOT-QL: đợt báo cáo PH bỏ / thêm của lớp trống (cấu hình)
     /* PR-02 (B2-10): quyết định chuyển lớp ĐÃ HUỶ gắn lớp — gỡ liên kết (lớp đến → NULL; lớp nguồn bắt buộc nên bỏ dòng); Khôi phục trả lại. */

@@ -77,7 +77,10 @@ export function nguoiChonDuoc(p: Principal, chiNguoi?: number): NguoiChon[] {
     /* Đợt 8 (bấm thử): người chi nhánh khác đang giữ việc đã giao trong chi nhánh của luật (N287 giao bất kì ai) — lọc được như người trong chi nhánh; số liệu vẫn
        theo chi nhánh của luật (`cnLuatChon`). Chỉ luật chọn mọi nhân sự (Quản trị / Head / GĐCN). Ghi đè nhớ theo request; câu vai chỉ khi có người thêm. */
     const co = new Set(ds.map((n) => n.id));
-    const them = new Set([...ghiDeHieuLuc().values()].filter((g) => g.pt !== p.userId && !co.has(g.pt) && (!chiNguoi || g.pt === chiNguoi)
+    const themDuoc = luat.some((l) => l.vai.has('teacher') && l.vai.has('consultant'));
+    /* Đợt 32b: người được đổi sang viết Báo cáo PH (`bao_cao_ph_nguoi`). */
+    const viet = !themDuoc ? [] : db().prepare('SELECT DISTINCT n.user_id AS pt, c.branch_id AS branchId FROM bao_cao_ph_nguoi n JOIN classes c ON c.id = n.class_id').all() as { pt: number; branchId: number | null }[];
+    const them = new Set([...ghiDeHieuLuc().values(), ...viet].filter((g) => g.pt !== p.userId && !co.has(g.pt) && (!chiNguoi || g.pt === chiNguoi)
       && luat.some((l) => l.vai.has('teacher') && l.vai.has('consultant') && (l.cn === null || l.cn === g.branchId))).map((g) => g.pt));
     if (!them.size) return ds;
     const moi = nguoiTheoLuat(p, [{ vai: new Set(Object.keys(LOAI_VAI)), cn: null }], chiNguoi).filter((n) => them.has(n.id));
