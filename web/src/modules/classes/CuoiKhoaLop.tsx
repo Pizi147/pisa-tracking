@@ -272,8 +272,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const khop = (e: Em) => (locTam ? locTam.ids.has(e.id) : loc === 'chua-chot' ? !e.lenh : loc === 'con-ban-giao' ? conBanGiao(e) : loc === 'loi' ? !!loi[e.id] : true);
   const hien = dongs.filter((r) => khop(r.e));
   /* Dòng đã chốt Lên FT vẫn chọn được để áp Kỳ vọng FT (thanh Áp chỉ đổi Kỳ vọng ở dòng khoá). */
-  /* Chủ SP 11/11: ô tick ở MỌI vai — QL theo luật cũ (dòng đã chốt chỉ còn Kỳ vọng); GVCN chọn để ghi cùng nhận xét; vai khác chỉ đánh dấu. */
-  const chonDuoc = (e: Em) => (laQl ? !khoa(e) || kvMo(e, dongCua(e)) : true);
+  /* N236 (thay "ô tick ở mọi vai" 11/11): ô tick chỉ khi có thao tác cho HV đã chọn — QL theo luật cũ (dòng đã chốt chỉ còn Kỳ vọng); GVCN ghi cùng nhận xét; vai khác (TVV…) không ô. */
+  const chonDuoc = (e: Em) => (laQl ? !khoa(e) || kvMo(e, dongCua(e)) : laGvcn);
   const doi = (sid: number, p: Sua) => {
     /* Bỏ Lên FT → bỏ Kỳ vọng đang sửa (không gửi theo lô). */
     setSua((m) => { const n = { ...m[sid], ...p }; if (p.huong !== undefined && p.huong !== 'fast_track') delete n.kv; return { ...m, [sid]: n }; });

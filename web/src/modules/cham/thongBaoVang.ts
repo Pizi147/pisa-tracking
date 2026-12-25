@@ -31,8 +31,8 @@ export function thongBaoSuaDiem(
   toast.push('ok', t('Đã sửa {mon}{ai}', { mon, ai: tenHv ? ` · ${tenHv}` : '' }), nutHoanTacDiem(toast, key, dao, sauKhi));
 }
 
-/** Nút Hoàn tác của một lần lưu điểm có `dao` (đè điểm · nhập vào phần đã huỷ). */
-const nutHoanTacDiem = (toast: { push: (kind: 'ok' | 'error', text: string, opts?: { key?: string }) => void }, key: string, dao: number, sauKhi: (score: any) => void) => ({
+/** Nút Hoàn tác của một lần lưu điểm có `dao` (đè điểm · nhập vào phần đã huỷ · Đợt 45: Bỏ vắng ở Mock). */
+export const nutHoanTacDiem = (toast: { push: (kind: 'ok' | 'error', text: string, opts?: { key?: string }) => void }, key: string, dao: number, sauKhi: (score: any) => void) => ({
   key, ms: HOAN_TAC_VANG_MS, demLui: true,
   hanhDong: { nhan: t('Hoàn tác'), onBam: () => void api.post<{ score: any }>('/diem/hoan-tac', { dao }).then(
     (r) => { ['/attempts', '/tong-quan', '/classes', '/students', '/regular', '/my-work'].forEach(invalidate); sauKhi(r?.score); toast.push('ok', t('Đã hoàn tác'), { key }); },
