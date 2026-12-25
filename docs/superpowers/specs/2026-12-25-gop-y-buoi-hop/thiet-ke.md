@@ -2,7 +2,8 @@
 
 Nguồn lời: `loi-chu-sp.md` (mục A và E là lời chủ SP). Mỗi ý chia ba phần: **đã chốt** (chủ SP nói rõ, viết kế hoạch và làm), **PTA chọn** (chi tiết PTA tự quyết, chủ SP đổi được), **chờ chủ SP** (không làm trước khi có câu trả lời).
 Số đếm lấy trên bản chép dữ liệu 24/12, chỉ đọc. Số bấm đếm theo mã, chưa bấm trên web. Đã qua ba lượt phản biện (`ghi-chep/R1`, `R2`, `R3`) và hai lượt soát mockup theo vai (`S1`, `S2`).
-Mockup: `thiet-ke/v74/` (dựng: `node thiet-ke/v74/dung.mjs <tệp ra>`). Mockup chưa được duyệt.
+Mockup: `thiet-ke/v74/` (dựng: `node thiet-ke/v74/dung.mjs <tệp ra>`). Chủ SP DUYỆT 25/12 tối kèm sửa (N477, N478); khung sửa là v75.
+**Đọc `luat-moi.md` trước.** Chỗ nào ở đây trái `luat-moi.md` thì `luat-moi.md` thắng. Các dòng "Chờ chủ SP" cũ đã thay bằng câu trả lời.
 
 ## Hướng chung
 
@@ -12,12 +13,12 @@ Chín ý cùng nói một điều: **mỗi việc có đúng một chỗ làm; c
 |---|---|---|
 | Chấm Test | trang Test, lưới tuần | Công việc: một dòng "Chấm Test · còn n bài". Hồ sơ: xem điểm |
 | SOS, Case, PA | tuyến SOS của HV | hồ sơ: số ở đầu trang và khối Công việc, bấm vào mở đúng tuyến |
-| Vi phạm | một loại, GVCN quyết lúc Xử lý | TVV nhận việc khi GVCN đã xử lý |
+| Vi phạm | một loại, GVCN quyết lúc Xử lý | TVV nhận tin khi có vi phạm; có việc khi GVCN đã xử lý (N480: bỏ việc nhắc nhở sau 3 ngày) |
 | Việc của một HV, một lớp | cùng một việc, mở ở Công việc hay hồ sơ đều là nó | |
 
-Nguyên tắc hình: bám màn đang chạy, sửa trên khung có sẵn, bớt chữ, chữ to hơn ở con số chính. Không dựng bố cục mới như bản v72.
+Nguyên tắc hình: bám màn đang chạy, sửa trên khung có sẵn, bớt chữ, chữ to hơn ở con số chính. Mục 11 (25/12 tối): được đổi mạnh khi cần, ý hay của v72 dùng lại được.
 
-Tên menu "Học viên & Lớp" đổi thành **"Danh sách học sinh"** (chủ SP 25/12, chỉ tên). Bộ lọc ô tích và bảng lớp chỉ thông tin nền: chưa trả lời.
+Tên menu "Học viên & Lớp" đổi thành **"Danh sách Học Viên"**, là trang đầu của GV (mục 1). Bộ lọc ô tích và bảng lớp chỉ thông tin nền: vẽ vào v75 cho chủ SP xem (câu 22).
 
 ## ① Chấm Test về một chỗ · màn `①`
 
@@ -31,7 +32,7 @@ Tên menu "Học viên & Lớp" đổi thành **"Danh sách học sinh"** (chủ
 **PTA chọn**
 - Chỗ chấm là lưới Lịch Test đang có. Không thêm tab "Cần chấm": hai danh sách cùng một việc là lỗi cũ (CV12, 08/11).
 - Đầu trang Test có một dòng đứng yên ở mọi tuần: **Còn: tuần trước 6 · tuần này 14 · quá hạn 2**, bấm số nào mở đúng chỗ đó. Có cho GV, Head, GĐCN, Admin. Mỗi bài nằm đúng một số, quá hạn thắng. Hết thì ghi "Đủ 20/20". Đếm bài đã tới ngày thi mà ô còn trống; bài vắng, đã huỷ, đang chờ duyệt dời thì không đếm.
-- GV chỉ dạy L R W: không có ô lọc lớp thường / FT, lưới chỉ còn cột của mình; lớp đã chấm hết gập xuống cuối tuần. Môn S của lớp thường do chính GV đó chấm thì vẫn hiện, chỉ S lớp FT mới là việc chung.
+- GV chỉ dạy L R W: không có ô lọc lớp thường / FT, lưới vẫn hiện điểm kỹ năng khác, chỉ đọc, và có ô đổi chi nhánh (câu 5); lớp đã chấm hết gập xuống cuối tuần. Môn S của lớp thường do chính GV đó chấm thì vẫn hiện, chỉ S lớp FT mới là việc chung.
 - GV có dạy S: mở sẵn "Mọi lớp", bấm "Lớp tôi dạy" để thu lại.
 - Head, GĐCN bấm một số thì ra danh sách GV còn nợ, bấm GV thì lọc các lớp đó. Đổi người chấm nằm ở dòng "Còn chờ" của lớp.
 - Phân loại theo GV có dạy S hay không. 8 GV L R W dạy hai chi nhánh vẫn chỉ thấy bài của mình ở cả hai nơi. Lớp cũ còn nợ bài vẫn hiện (`canCham.ts:493`).
@@ -44,10 +45,10 @@ Tên menu "Học viên & Lớp" đổi thành **"Danh sách học sinh"** (chủ
 
 **Hồ sơ MT:** nội dung thì cần, trang riêng thì không. Thay bằng hai thứ:
 - **Phiếu MT** mở tại chỗ từ mọi chữ "MT n": Overall; bốn dòng kỹ năng (điểm, tuần thi N383, nhận xét kèm Dịch N264, Case); Chỉnh lịch, Khôi phục, "Đã huỷ" N314; Lịch sử gập. Có ‹ HV › để đi hết danh sách. Đây cũng là N468 ②.
-- **Bảng cả lớp theo từng đợt:** thêm ô "Mock Test" vào nhóm Cách xem của tab Học viên ở Hồ sơ Lớp. Không đặt giá trị "đợt MT" mới (N39): đợt là số MT.
+- **Bảng Mock Test theo từng HV, mở HV ra thấy các MT cũ** (mục 12, thay cách chia theo đợt): thêm ô "Mock Test" vào nhóm Cách xem của tab Học viên ở Hồ sơ Lớp. Không đặt giá trị "đợt MT" mới (N39): đợt là số MT.
 - Đường dẫn cũ vẫn mở được (chuông, link đã gửi): hiện chính phiếu đó.
 
-**Chờ chủ SP:** bỏ trang riêng Hồ sơ MT theo cách này? · hồ sơ còn cho bấm vào một con số để sửa đúng ô đó (N120) không? · tuần trước chấm hết thì mở thẳng tuần này?
+**Chủ SP trả lời:** bỏ trang riêng Hồ sơ MT (câu 2) · hồ sơ vẫn bấm sửa một điểm (câu 3) · tuần trước chấm hết thì mở tuần này (câu 4) · Công việc ghi mã lớp khi có 1–2 lớp, số lớp khi từ 3 (3b).
 
 ## ② Kết quả PA: một tháng một lần, một ô có mẫu · màn `②`
 
@@ -62,18 +63,19 @@ Kỳ 2 tuần đang không ai theo kịp: 43 % lần ghi trễ, 57 % PA đã xon
 - **Không làm bằng cách đổi số 2 thành 4 ở Quản trị:** nhiều chỗ viết cứng 14 ngày, lần cuối sẽ trễ hơn nửa tháng.
 - PA một buổi vẫn 1 tuần (N131). Quá hạn 30 ngày thì sang kỳ kế: giữ (N90).
 - PA đang chạy: kỳ đang nợ giữ nguyên, kỳ chưa tới dời theo nhịp mới. Phải lưu ngày đổi, nếu không tỉ lệ đúng hạn đã qua bị tính lại (`soNghiaVu.ts:505–513`).
-- Giữ 5 mức tiến triển (Phân tích đang dùng). Bỏ dòng Tutor, số buổi tutor, đánh giá, nhận xét tutor. Lần cuối bỏ ô Kết luận riêng, chữ kết luận nằm trong mẫu. Quyết định (giữ, đổi, dừng PA) và ngày ghi thu về một dòng, bấm "Đổi" mới mở.
+- Giữ 5 mức tiến triển (Phân tích đang dùng). Bỏ dòng Tutor, số buổi tutor, đánh giá, nhận xét tutor. Lần cuối bỏ ô Kết luận riêng, chữ kết luận nằm trong mẫu. Quyết định luôn hiện, bắt buộc chọn (4a); lần cuối chọn sẵn Kết thúc Case (4b).
 
-**Mẫu chữ** (PTA soạn, chủ SP sửa được từng chữ). Các dòng mở đầu hiện sẵn trong ô trống, sau mỗi dòng là một ví dụ mờ, gõ dòng nào thì ví dụ dòng đó mất; dòng để trống tự bỏ khi lưu; chỉ có dòng mở đầu thì vẫn tính là ô rỗng, máy chủ cũng kiểm. Ô đã có chữ thì không chèn.
+**Mẫu chữ** (chủ SP chốt 4, 4a, 4b, 4c). Nhãn điền sẵn trong ô, xoá hay viết lại đều được; chỉ có nhãn thì không lưu, máy chủ cũng kiểm. Ô đã có chữ thì không chèn.
 
-| Ô | Dòng mở đầu |
+| Ô | Nội dung |
 |---|---|
-| Kết quả PA | Đã làm: · Tiến bộ: · Còn vướng: · Tháng tới: (Kết quả cuối thay "Tháng tới" bằng "Tiếp theo", để không trùng tên bước 3 "Kết luận") |
-| Mô tả Case; nhận xét MT của kỹ năng dưới kỳ vọng | Sai ở: · Vì: · Ví dụ: (chữ mờ ví dụ riêng từng kỹ năng) |
+| Kết quả từng kỳ | Tiến bộ: · Vấn đề tồn đọng: · rồi các dòng Bài / dạng bài + kết quả (thêm được nhiều dòng) · Quyết định bắt buộc chọn: Giữ nguyên (thêm ô Hướng cải thiện, không bắt buộc) hoặc Điều chỉnh (lựa chọn + lý do) |
+| Kết quả cuối | như trên; chọn sẵn Kết thúc Case, lối kia là Tiếp tục theo dõi (sửa Mô tả, chọn PA mới) |
+| Mô tả Case; nhận xét MT của kỹ năng dưới kỳ vọng | Phần cần cải thiện: · Nguyên nhân: · Ví dụ: |
 
 Ví dụ chữ mờ đủ bốn kỹ năng: `ghi-chep/B-sos-case-pa.md` mục 4d.
 
-**Chờ chủ SP:** duyệt chữ của mẫu · PA đang chạy đổi sang một tháng luôn (PTA khuyên có) hay chỉ PA mới · HV chuyển lớp hoặc đổi GV thì GV cũ ghi bàn giao ngay (PTA khuyên có; không thì GV cũ giữ kỳ cuối tới 4 tuần).
+**Chủ SP trả lời:** chữ mẫu như bảng trên · PA đang chạy đổi sang một tháng luôn, lần đang nợ vẫn ghi (câu 7) · chuyển lớp, đổi GV: có tích "Tạo bàn giao" mới có việc bàn giao, không tích thì Case sang GV mới đúng ngày vào lớp (câu 8).
 
 ## ③ SOS: GVCN chọn kỹ năng cần PA, Case nằm trong tuyến SOS · màn `③`
 
@@ -86,7 +88,7 @@ Ví dụ chữ mờ đủ bốn kỹ năng: `ghi-chep/B-sos-case-pa.md` mục 4d
 - Kỹ năng đang có PA chạy là dòng chỉ đọc "PA đang chạy"; GVBM quyết chạy song song, thay hay giữ như N331. Đã có Mô tả hoặc PA xác nhận thì không bỏ tích được. Chưa ai làm thì GVCN bỏ được cả sau khi mở.
 - Case vẫn tạo lúc chốt (hồ sơ, báo cáo không đổi). Việc của GVBM ra khi GVCN mở tuyến; quên thì khoảng hai ngày sau đêm máy mở **đúng những ô tích sẵn**. Hạn Case tính từ lúc mở tuyến.
 - Head duyệt một thẻ mỗi HV, gộp cả bước bỏ lẫn kỹ năng bỏ. Hoàn tác Mở tuyến và thẻ duyệt gồm luôn phần kỹ năng (`chonBuocSos.ts:153`).
-- GVCN bỏ hết bước, chỉ giữ kỹ năng: việc SOS không được tự xong ngay lúc mở; xong khi GVBM đã chọn PA cho mọi kỹ năng còn tích.
+- GVCN bỏ hết bước, chỉ giữ kỹ năng: việc SOS không được tự xong ngay lúc mở; tuyến đóng khi hết cả Case (5a).
 - TVV: việc Trao đổi với PH ghi rõ kỹ năng nào "không cần PA"; chưa có PA thì "GV đang chọn phương án · tên · hạn".
 - HV chuyển lớp trước khi chọn: theo N465 (Case ở GV cũ tới khi lớp mới có GV môn đó).
 
@@ -94,14 +96,14 @@ Ví dụ chữ mờ đủ bốn kỹ năng: `ghi-chep/B-sos-case-pa.md` mục 4d
 - Một HV một việc SOS; trong đó mỗi kỹ năng một dòng: `Listening · Chờ mô tả · người giữ · hạn`. Bấm mở Case tại chỗ, có "Quay lại việc chính" và khối Tuyến.
 - Thân panel Case (Mô tả → PA → Kết quả) giữ nguyên, vì khuôn đó đã duyệt và đang dùng tốt.
 - GVBM vẫn thấy dòng của mình theo lớp · kỹ năng · "n HV". Gộp theo HV thì GVBM nhiều dòng hơn.
-- Việc SOS vẫn tự xong như nay (hạn 7 ngày); Case **không** cộng vào bộ đếm "2/4 việc con". PA kéo dài cả tháng, cộng vào thì dòng SOS đỏ cả tháng. Đây là ngoại lệ của N91, N284 ④.
+- Tuyến đóng khi hết bước VÀ hết Case, việc chính không có nút Hoàn thành (5a); hạn theo bước muộn nhất. Case **không** cộng vào bộ đếm "2/4 việc con". PA kéo dài cả tháng, cộng vào thì dòng SOS đỏ cả tháng. Đây là ngoại lệ của N91, N284 ④.
 - Tuyến còn hiện ở Đang theo dõi chừng nào còn Case mở, chữ "Đang chạy PA, còn n", không đỏ, không hạn, không cộng quá hạn. Nay tuyến đã xong bị giấu sau 7 ngày (`yThuc/tuyen.ts:1478–1503`), phải sửa chỗ này.
 - Sau khi mở tuyến, việc chính SOS mang hạn của tuyến, không còn mang hạn của bước Chọn.
 - Case không có việc SOS: giữ như nay, hồ sơ hiện dòng riêng. **Phải nói trước với chủ SP:** 1.198 Case đang mở, chỉ 277 có việc SOS còn mở, nên lúc đầu khoảng một phần tư thấy "Case trong tuyến"; các đợt MT sau thì gần như đủ.
 
 **Số thao tác một lớp 5 HV SOS mức 3, mỗi HV 3 kỹ năng** (tính tay, cộng cả Mô tả Case): nay 75, sau ② còn 45, GVCN bỏ một kỹ năng mỗi HV thì còn 30.
 
-**Chờ chủ SP:** kỹ năng chỉ thiếu 0.5 để trống sẵn, không cần lý do, không cần duyệt (PTA khuyên) hay tích sẵn · bỏ kỹ năng máy đã tích có qua Head duyệt không (PTA khuyên có, chung thẻ) · GVBM đợi GVCN tới khoảng 2 ngày được không · TVV gọi PH ngay hay chờ GVBM chọn PA (PTA khuyên chờ).
+**Chủ SP trả lời:** thiếu 0.5 vẫn tích sẵn, bỏ thì ghi lý do và Head duyệt (câu 9) · bỏ hết kỹ năng chỉ đóng Case, bước còn tích vẫn làm, chung một thẻ (câu 10) · khoảng 2 ngày thì máy tự mở (câu 11) · TVV KHÔNG đợi PA, việc hiện ngay khi mở tuyến (câu 12) · SOS ở Đang theo dõi tới khi hết Case (câu 13) · MT mới còn SOS mà PA quy chế cùng loại thì GV chỉ xác nhận (5b) · Kết quả họp về Chủ nhật tuần sau (5c). Hạn Case, PA: chờ câu 1 ở `cau-hoi-2.md`.
 
 ## ④ Đầu Hồ sơ HV · màn `④`
 
@@ -112,25 +114,25 @@ Bẫy: `profile.ts:1134 activeInterventions` cộng cả PA đã xong, phải đ
 
 **N468 ①** cùng chỗ này, đã chốt: bỏ dòng ngày · điểm · "so với Target" lặp lại dưới bảng điểm, chỉ còn nhận xét khi có.
 
-**Chờ chủ SP (kèm mockup):** Cách 1 (hàng số thêm hai ô, PTA khuyên) hay Cách 2 (năm ô bằng nhau: Overall · Thiếu nhiều nhất · SOS · PA · Ý thức; "còn 1.5" chỉ nằm ở chấm Target của đường tiến độ).
+**Chủ SP trả lời:** Cách 1 (hàng số thêm hai ô), thêm vạch mờ chia nhóm Điểm · SOS và PA · Ý thức; hàng người TVV trước, tách tầng, rồi GV đủ kỹ năng (6a, 6b).
 
 **N468 ②:** bấm chữ "MT n" ở mọi bảng thì mở Phiếu MT tại chỗ (xem ①), thay cho trang riêng.
 
-## ⑤ Vi phạm: một loại · màn `⑤` · CHỜ CHỦ SP cả ý
+## ⑤ Vi phạm: một loại · màn `⑤` · chủ SP đã chốt (mục 7, câu 14, 15, 16)
 
-Lời chủ SP: "Tôi đang nghĩ là chỉ giữ lại 1 loại thôi", tức nghiêng về, chưa chốt. Phần dưới là đề xuất.
+Chốt một loại (7b, câu 14). GV ghi có thêm ô tích đề xuất nâng bậc, chỉ là gợi ý (7c).
 
 - GV ghi: bỏ công tắc "Chỉ nhắc nhở", vẫn 3 bấm.
 - GVCN: "Chỉ ghi nhận" hoặc "Xử lý", bấm ngay trên dòng; trong Xử lý chọn một trong bốn: bậc kế · **Không nâng** · Vượt bậc · Ngoài thang. HV chưa có bậc cũng chọn được. Form mở ngay trên trang lớp, không nhảy sang Công việc.
-- Không nâng: bật được ngay, không lý do, không qua Head; HV giữ bậc cũ, TVV vẫn có việc Trao đổi với PH. Vượt bậc, Ngoài thang: lý do bắt buộc, Head duyệt trong 3 ngày như nay. Bậc WL vẫn phải có Thư WL (N146).
+- Không nâng bậc VP: vẫn ghi lý do và Head duyệt (câu 15); HV giữ bậc cũ, TVV vẫn có việc Trao đổi với PH. Vượt bậc, Ngoài thang: lý do bắt buộc, Head duyệt trong 3 ngày như nay. Bậc WL vẫn phải có Thư WL (N146).
 - "Chỉ ghi nhận": HV chuyển xuống bảng "Vi phạm đang chờ", có Hoàn tác.
-- TVV: có vi phạm là có tin; GVCN xử lý xong là có việc gọi PH, dù nâng hay không. "Chỉ ghi nhận" (32 % số lần) thì PH không được báo: dòng có nhãn "Chưa báo PH".
+- TVV: có vi phạm là có tin; GVCN xử lý xong là có việc gọi PH, dù nâng hay không. "Chỉ ghi nhận" thì không có việc cho TVV (N480, thay câu 16).
 - "Không nâng" lưu thành một kiểu riêng, không mang bậc: nay lưu bằng bậc cũ nên HV ở RP 2.1 bị sinh lại Meeting.
 - 53 nhắc nhở cũ giữ nhãn trong Lịch sử, việc TVV đang có chạy nốt, không HV nào đổi bậc, không sửa dữ liệu cũ. Máy chủ bỏ qua cờ `chiNhac` từ trang web cũ chưa tải lại.
-- Bỏ hướng "ô báo cho ai" (thêm một lựa chọn mỗi lần ghi, quên tích thì TVV lại lúc thấy lúc không) và hướng "máy tự báo PH sau 3 ngày" (việc TVV gần gấp đôi).
+- Bỏ hướng "ô báo cho ai" (thêm một lựa chọn mỗi lần ghi, quên tích thì TVV lại lúc thấy lúc không) . Hướng "máy sinh việc nhắc nhở sau 3 ngày" chủ SP chọn ở câu 16 rồi bỏ hẳn ở N480.
 - **Hệ quả phải nói với chủ SP:** lỗi nhẹ nay cũng tính là vi phạm nên HV chạm mốc 3 lần / 2 tuần (N246) sớm hơn; lần chỉ ghi nhận quá 15 ngày thì không tự đi kèm lần sau (N451).
 
-**Câu hỏi:** duyệt "một loại" theo cách này? · "Không nâng" có còn phải ghi lý do và chờ Head duyệt (N5, N125, N278; PTA khuyên thôi)? · lỗi nhẹ có còn tự thành việc gọi PH sau 3 ngày (N301; PTA khuyên thôi)?
+**Chủ SP trả lời:** một loại (câu 14) · "Không nâng bậc VP" vẫn lý do và Head duyệt (câu 15, giữ N5, N125, N278) · không phân lỗi nặng nhẹ · câu 16 (việc TVV nhắc nhở sau 3 ngày) đã bỏ ở N480.
 
 ## ⑥ MT 4.1
 
@@ -145,7 +147,7 @@ Lời chủ SP: "Tôi đang nghĩ là chỉ giữ lại 1 loại thôi", tức n
 - Kỹ thuật: loại lượt mới `mtp`, số lưu âm (4.1 → -41), không đổi cấu trúc dữ liệu. Không dùng lại MT0 (sai ngầm: đè điểm đầu vào, lọt vào Phân tích).
 - **Xếp cuối hàng:** mới có 3 lần nghỉ dài trên 4 tuần. Tới lúc đó ghi bằng "Bài trên lớp" đặt tên "MT 4.1". Không tự đổi tên MT5, MT6 cũ vì máy không phân biệt được.
 
-**Chờ chủ SP:** điểm 4.1 thấp có mở SOS, có vào Báo cáo PH không (PTA khuyên không).
+**Chủ SP trả lời (câu 19):** không mở SOS, không vào Báo cáo PH.
 
 ## ⑦ Bỏ tutor
 
@@ -157,23 +159,23 @@ Có hai lớp khác nhau, và một chỗ không tự đoán được:
 
 **PTA chọn:** gỡ lớp quản lý trước, không xoá dữ liệu cũ (chỉ thôi hiện). Chữ GV đã tự gõ có "tutor" để nguyên. Buổi tutor cũ gập ở Lịch sử. Dòng "Đã làm:" của mẫu gợi ý "n buổi · với ai".
 
-**Chờ chủ SP (quan trọng nhất, chốt trước ③):** trung tâm còn cho HV học kèm 1–1 không? Còn thì giữ loại PA, đổi tên "Học kèm 1–1". Thôi hẳn thì ngừng tạo mới, 738 PA đang chạy chạy nốt, SOS mức 3, MT3 trở lên và Không đạt kỳ vọng để GV tự chọn PA.
+**Chủ SP trả lời (câu 1):** còn học kèm; loại PA ghi đúng chữ "Kèm 1-1 với GV". Chỉ bỏ quản lý, đánh giá tutor.
 
 ## ⑧ Việc chung ở hồ sơ · màn `⑧`
 
-**Đã chốt:** tạo việc được ở cả Công việc lẫn hồ sơ; hồ sơ có phần việc của riêng lớp / HV đó, đồng bộ với Công việc. GV **thấy** việc Trao đổi với PH của TVV ở khối này, cả việc chính lẫn việc con (mục E, sửa N354, N373 ⑤); ghi chú riêng của TVV (N412) vẫn giấu.
+**Đã chốt:** tạo việc được ở cả Công việc lẫn hồ sơ; hồ sơ có phần việc của riêng lớp / HV đó, đồng bộ với Công việc. GV **thấy** việc Trao đổi với PH của TVV ở khối này, cả việc chính lẫn việc con (mục E, sửa N354, N373 ⑤) **[6c thay: khối này GV, TVV chỉ thấy việc mình; GVCN, lãnh đạo thấy hết, của mình đứng đầu. GV đọc việc PH của TVV ở Hành trình, tuyến, tab SOS]**; ghi chú riêng của TVV (N412) vẫn giấu.
 
 Tạo ở hai nơi đã chạy (N458). Hai hồ sơ cũng đã có khối việc dùng chung nguồn với Công việc, tên khác nhau ("Cần chú ý", "Việc cần làm") và thiếu vài loại.
 
 **PTA chọn**
 - Bỏ số tổng ở tên khối; còn "n quá hạn" và ba chip Case · Ý thức · Việc SOS. Mở ra chia hai nhóm: Của bạn / Đang theo dõi. Chấm Test là một đường dẫn riêng ở cuối hàng: "của bạn n · cả lớp m", sang Test đúng lớp.
-- Bảng Mock Test ở Hồ sơ Lớp chỉ để xem: không còn ô nhập, ô trống có chữ "Chấm" dẫn sang Test (hoặc tên GV giữ bài đó), bấm điểm mở Phiếu MT. MT cũ giữ trang nhập riêng, vào từ "MT cũ". Nút Nhập điểm ở đầu trang lớp bỏ.
+- Bảng Mock Test ở Hồ sơ Lớp không chấm mới: ô trống có chữ "Chấm" dẫn sang Test (hoặc tên GV giữ bài đó); bấm một điểm của môn mình thì sửa ngay (câu 3), bấm "MT n" mở Phiếu MT. MT cũ giữ trang nhập riêng, vào từ "MT cũ". Nút Nhập điểm ở đầu trang lớp bỏ.
 - Nâng hai khối đang có, một kiểu dòng: loại việc · người làm · hạn. Bấm mở đúng panel như ở Công việc; xong ở đâu cũng xong cả hai.
 - Hồ sơ HV: thêm việc tay gắn HV của người khác, theo đúng quyền đang có (việc tự giao cho mình vẫn không lộ, N226 ④). Hiện 4 dòng rồi "n việc nữa". Case do chính người xem giữ vẫn là dòng riêng.
 - Hồ sơ Lớp: giữ dải chip; bấm tên khối mở danh sách, gộp "loại việc · n HV" (N409). Khối gồm việc của tôi, việc tôi theo dõi ở lớp, dòng "Chấm Test · còn n bài". Nhãn "Quá hạn của lớp" nhập vào khối.
-- Không thêm tab, không thêm nút tạo riêng, việc đã xong xem ở Công việc.
+- Khung riêng, gập sẵn, bấm việc nào mở ngay tại lớp (8a, 8d). Không thêm nút tạo riêng.
 
-**Chờ chủ SP (kèm mockup):** đổi tên cả hai khối thành "Công việc".
+**Chủ SP trả lời (câu 18):** cả hai khối tên "Công việc".
 
 ## ⑨ Người theo dõi
 
@@ -195,6 +197,6 @@ Tạo ở hai nơi đã chạy (N458). Hai hồ sơ cũng đã có khối việc
 - CX giữ nguyên.
 - Phải sửa cùng lúc bảng luật (`theoDoiMacDinh.ts`), câu lọc tab Đang theo dõi (`giaoViec.ts` ~3034), `yThuc/tuyen.ts:1478–1503` và hai lời gọi ở `sosCha.ts:237, 253`, không thì panel ghi có mà tab không hiện.
 
-**Chờ chủ SP:** việc tay gắn HV tự điền GVCN, GVBM, TVV, Head, GĐCN, bỏ ra được (PTA khuyên có) · việc TVV tự tạo cho mình không tự thêm GV (PTA khuyên).
+**Chủ SP trả lời (câu 20, 21):** việc tay gắn HV tự điền GVCN, GVBM, TVV, Head, GĐCN, bỏ ra được; việc TVV tự tạo cho mình thì không · người theo dõi mới nhận tin "Có kết quả".
 
 **Để ý:** nếu thêm cả Case, PA thì mỗi người có thêm khoảng 94 dòng, đúng điều chủ SP bảo bỏ ngày 16/12. Thêm riêng dòng SOS thì khoảng 8 dòng.

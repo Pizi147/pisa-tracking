@@ -227,16 +227,18 @@ Cả hệ thống lúc đó có 23 lượt MT0 chưa có điểm S mà HV đã �
 
 ## Phần chờ (không giao trong đợt này)
 
+Chủ SP đã duyệt v74 kèm sửa và trả lời 22 câu (25/12 tối). Mọi dòng dưới chờ **khung v75**; luật theo `luat-moi.md`.
+
 | PR | Việc | Chờ |
 |---|---|---|
-| P6, P7 | Test đủ chỗ làm; Công việc còn một dòng Chấm Test. **Bắt buộc (N475):** HV đã sang lớp mới thì bài chưa chấm ở lớp cũ hiện tên HV, "MT0", lớp đang học; tìm và lọc theo lớp cũ hay lớp mới đều ra | khung ① |
-| P8 | Phiếu MT, danh sách từng đợt, N468 ② | khung ①④ |
-| P9 | Form Kết quả một ô có mẫu, bỏ dòng buổi tutor, rồi gỡ `/tutors/chon` | khung ②, chữ mẫu; sau 33a, 33b |
-| P10 | PA đang chạy sang 4 tuần | câu ②; sau 33b |
-| P11, P12 | GVCN chọn kỹ năng; Case trong tuyến SOS | khung ③; câu ⑦ trước; sau 33c |
-| P13, P14 | Đầu Hồ sơ HV; khối Công việc ở hai hồ sơ | khung ④⑧ |
-| P15 | Một loại vi phạm | khung ⑤, các câu ⑤ |
-| P16 | Loại PA Tutor | câu ⑦ |
-| P17 | MT 4.1 | câu ⑥, xếp cuối |
+| P6, P7 | Test đủ chỗ làm; Công việc còn một dòng Chấm Test. **Bắt buộc (N475):** HV đã sang lớp mới thì bài chưa chấm ở lớp cũ hiện tên HV, "MT0", lớp đang học; tìm và lọc theo lớp cũ hay lớp mới đều ra | khung v75 |
+| P8 | Phiếu MT, danh sách từng đợt, N468 ② | khung v75 |
+| P9 | Form Kết quả một ô có mẫu, bỏ dòng buổi tutor, rồi gỡ `/tutors/chon` | khung v75 (chữ mẫu đã chốt: 4, 4a, 4b, 4c) |
+| P10 | PA đang chạy sang 4 tuần | không chờ khung: chủ SP đồng ý (câu 7), làm được ngay |
+| P11, P12 | GVCN chọn kỹ năng; Case trong tuyến SOS | khung v75; hạn chờ câu 1 ở `cau-hoi-2.md` |
+| P13, P14 | Đầu Hồ sơ HV; khối Công việc ở hai hồ sơ | khung v75 |
+| P15 | Một loại vi phạm | khung v75 |
+| P16 | Đổi tên loại PA "Học Tutor" thành "Kèm 1-1 với GV" | không chờ khung (câu 1), làm được ngay |
+| P17 | MT 4.1 | xếp cuối (câu 19: không SOS, không vào Báo cáo PH) |
 
 Trùng tệp và rủi ro của từng PR: `ghi-chep/R3-luat-ma.md` mục C. Luật phải giữ khi dời màn: mục A3.
