@@ -1,6 +1,6 @@
 import { ngayNgan } from '../../../shared/domain/display.ts';   // N268 ⑤
 import { O_CHO_TU_SQL, capNhatConOCho } from '../fasttrack/conOCho.ts';
-import { datLaiHanKhiChuyenLop, giuVaTha } from '../cases/hanChuyenLop.ts';
+import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu } from '../cases/hanChuyenLop.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
@@ -522,10 +522,14 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     /* N140 (chủ SP 06/12, sửa N83): Case có chủ GIỮ ở GV cũ tới hết kỳ cuối, người nhận chọn tay lưu lại (`giuVaTha` — không còn gì thì thả ngay).
        Case chưa có chủ: giao thẳng như cũ. */
     const giu: Parameters<typeof giuVaTha>[0][number][] = [];
+    const ids = Object.keys(d.nguoiNhan).map(Number);
+    const mo = new Map((ids.length ? conn.prepare(`SELECT id, owner_user_id, ${CHO_BAN_GIAO_SQL} AS cho FROM sos_cases WHERE status != 'done' AND id IN (SELECT value FROM json_each(?))`)
+      .all(JSON.stringify(ids)) as any[] : []).map((c) => [c.id as number, c]));
     for (const [caseIdStr, userId] of Object.entries(d.nguoiNhan)) {
       const caseId = Number(caseIdStr);
-      const c = conn.prepare(`SELECT owner_user_id FROM sos_cases WHERE id = ? AND status != 'done'`).get(caseId) as any;
-      if (!c || c.owner_user_id === userId) continue;
+      const c = mo.get(caseId);
+      /* Đợt 32e (N465): HV về lại lớp của chủ lúc Case đang chờ bàn giao → vẫn đi `giuVaTha` để bỏ dòng giữ cũ (không thì Case sang nhầm GV lớp vừa rời). */
+      if (!c || (c.owner_user_id === userId && !c.cho)) continue;
       if (c.owner_user_id != null) { giu.push({ caseId, nguoiCu: c.owner_user_id, moc: d.ngay, nguoiMoi: userId }); continue; }
       conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ?').run(userId, nowIso(), caseId);
       conn
@@ -538,6 +542,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     }
     datLaiHanKhiChuyenLop(doiChu, d.ngay, p.userId);   // chủ SP 10/11: GV lớp mới — hạn tính lại từ ngày chuyển
     giuVaTha(giu, p.userId);
+    goChuongNhanCu(giu.map((x) => x.caseId).filter((id) => mo.get(id).cho === 'cho_nhan'));
   }
 
   /* PR-S6F-a Q1 (D1): lớp đổi → mốc vào lớp đổi → hạn xử lý vi phạm chưa phản hồi chốt LẠI (như Quay lại học) — hạn ở màn Ý thức = hạn bảng GV. */

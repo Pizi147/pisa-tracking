@@ -19,7 +19,7 @@ import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
 import { classProgressMany } from './schedule.ts';
 import { GVCN_LOP, baoNhanLop, caseThieuSeVe, tenCacO, tieuDeNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type NhanViec, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
-import { LOAI_CHO_SQL, kyCuoiXong } from '../cases/hanChuyenLop.ts';
+import { CHUONG_NHAN_CU_SQL, LOAI_CHO_SQL, kyCuoiXong } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
@@ -443,11 +443,9 @@ function giuCoDao<T>(g: GhiDao | undefined, giuIds: readonly number[], fn: () =>
   /* Mốc id KHÔNG tính dòng giữ cũ sắp bị xoá: id của chúng được cấp lại cho dòng mới. */
   const kq = g ? g.theoDoi('viec_han_lan', 'id > ?', [(conn.prepare(`SELECT COALESCE(MAX(id), 0) m FROM viec_han_lan
     WHERE NOT (loai IN ${LOAI_CHO_SQL} AND viec_id IN (${inHang(giuIds.length)}))`).get(...giuIds) as any).m], fn) : fn();
-  /* PR-08 (B3-01): chuông "Nhận Case" của người không còn là người nhận (đổi tiếp ô A → B → A / → C, kể cả trong một lô) gỡ. Khoảng khoá `case_nhan:{id}:` đi chỉ mục dedup. */
-  const dk = `rowid IN (SELECT n.rowid FROM json_each(?) j JOIN notifications n ON n.dedup_key > 'case_nhan:' || j.value || ':' AND n.dedup_key < 'case_nhan:' || j.value || ';'
-      WHERE n.entity_type = 'sos_case' AND NOT EXISTS (SELECT 1 FROM viec_han_lan h WHERE h.loai = 'cho_nhan' AND h.viec_id = n.entity_id AND h.nguoi_moi = n.user_id))`;
-  g?.xoa('notifications', dk, JSON.stringify(giuIds));
-  conn.prepare(`DELETE FROM notifications WHERE ${dk}`).run(JSON.stringify(giuIds));
+  /* PR-08 (B3-01): chuông "Nhận Case" của người không còn là người nhận (đổi tiếp ô A → B → A / → C, kể cả trong một lô) gỡ. */
+  g?.xoa('notifications', CHUONG_NHAN_CU_SQL, JSON.stringify(giuIds));
+  conn.prepare(`DELETE FROM notifications WHERE ${CHUONG_NHAN_CU_SQL}`).run(JSON.stringify(giuIds));
   return kq;
 }
 /** N140 PR-A2 (PTA: gom cả lô, trần lưu 8 lớp giữ 166): giữ + thả MỘT lần mọi Case giữ đã gom của lần lưu nhiều lớp. */

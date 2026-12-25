@@ -210,7 +210,8 @@ export async function runPrOv13mTests(t: YThucTestKit) {
       /* Final + MT0 (N335): 264 → 267 — Hoàn tác chụp thêm bảng `mini_test` (3 câu cố định, như `chotCaLopNgay`) → trần 269. */
       /* Đợt 10 (N326, N333): 267 → 269 — giờ của hạn (`viec_han_gio`) + tính lại hạn Nhận thông tin theo HV vào sớm nhất, hai câu cố định mỗi lô → trần 271. */
       /* Đợt 13 (N367): 269 → 277 — tin Bàn giao cho GV bộ môn (đọc phân công lớp nguồn, lớp đích), câu cố định không theo số HV (cùng nguồn `chuyenNgay`) → trần 279. */
-      assert(cau < 279, `${cau} câu SQL`);
+      /* Đợt 32e (N465): đo 278 → 280 — Hoàn tác chụp dòng giữ Case + chuông "Nhận Case", hai câu cố định (như `chotCaLopNgay`) → trần 281. */
+      assert(cau < 281, `${cau} câu SQL`);
       console.log(`      (đo: ${cau} câu một lời gọi)`);
       assert((await goi(QL, `/cycles/${x.cy}/buoc-tiep`, { method: 'DELETE' })).status === 409, 'DELETE vẫn 409 — Hoàn tác đi qua `dao`');
       assert((await json(await goi(QL, `/cycles/${x.cy}/buoc-tiep`))).hoanTacDuoc === false, 'cờ hoanTacDuoc (DELETE) vẫn false');

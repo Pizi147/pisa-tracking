@@ -122,7 +122,7 @@ export function chayCoChup<T>(conn: any, ds: readonly DongChup[], fn: () => T): 
   g.docCho(ds);
   for (const d of ds) if (d.k !== 'them') g.sua(d.bang, d.dk, ...d.args);
   const kq = theo.reduce<() => T>((f, d) => () => g.theoDoi(d.bang, d.dk, d.args, f), () => { const r = fn(); g.docChoSau(theo); return r; })();
-  g.xoaThat('viec_theo_doi');   // PR-84: như `chuyenNgayCoHoanTac`
+  for (const b of ['viec_theo_doi', 'notifications', 'viec_han_lan']) g.xoaThat(b);   // PR-84, Đợt 32e: như `chuyenNgayCoHoanTac`
   for (const b of new Set(ds.filter((d) => d.k !== 'them').map((d) => d.bang))) g.boKhongDoi(b);
   return { kq, g };
 }
@@ -205,7 +205,9 @@ const giongNhau = (a: Dong | undefined, b: Dong) => !!a && JSON.stringify(a) ===
 const rowidTao = (muc: readonly Muc[]) => new Set(muc.filter((m) => m.k === 'tao').flatMap((m) => m.truoc.map((d) => `${m.bang}:${d.__r}`)));
 
 /** PR-84: bảng không nơi nào trỏ vào `id`, dòng khác hay thêm → id của dòng đã xoá bị dùng lại KHÔNG phải xung đột: đảo chèn lại với id mới. */
-const ID_TU_DO = new Set(['viec_theo_doi', 'notifications', 'viec_binh_luan_cam_xuc']);   // N360: bảng không cột id, rowid do SQLite cấp lại
+const ID_TU_DO = new Set(['viec_theo_doi', 'notifications', 'viec_binh_luan_cam_xuc', 'viec_han_lan']);   // N360: bảng không cột id, rowid do SQLite cấp lại
+/** Dòng đã xoá chèn lại được không: id còn trống hoặc id tự do. `viec_han_lan`: id do dòng mới của CHÍNH việc đó dùng thì vẫn là xung đột (Đợt 32e). */
+const chenLaiDuoc = (m: Muc, i: number, nay: Dong | undefined) => !nay || (ID_TU_DO.has(m.bang) && !(m.bang === 'viec_han_lan' && nay.viec_id === m.truoc[i].viec_id));
 
 /** Đợt 25b (Q8): tin thao tác này gửi mà sau đó đã gỡ hoặc gộp vào tin của lượt sau — không chặn Hoàn tác; dòng của nó trong tin gộp gỡ theo khoá. */
 const tinDaGo = (m: Muc, s: Dong, nay: Dong | undefined) => m.k === 'tao' && m.bang === 'notifications' && nay?.dedup_key !== s.dedup_key;
@@ -224,7 +226,7 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
   for (const m of muc) {
     const co = docTheoRowid(conn, m.bang, m.sau.map((s) => s.__r));
     for (const [i, s] of m.sau.entries()) {
-      if (m.k === 'xoa') { if (!ID_TU_DO.has(m.bang) && co.has(s.__r) && !tao.has(`${m.bang}:${s.__r}`)) throw KHAC(m.bang, dongDu(m, i)); continue; }   // dòng đã xoá: rowid phải còn trống
+      if (m.k === 'xoa') { if (!chenLaiDuoc(m, i, co.get(s.__r)) && !tao.has(`${m.bang}:${s.__r}`)) throw KHAC(m.bang, dongDu(m, i)); continue; }   // dòng đã xoá: rowid phải còn trống
       if (s.__mat) throw KHAC(m.bang, dongDu(m, i));   // dòng đã mất ngay lúc chốt (không đảo được)
       if (tinDaGo(m, s, co.get(s.__r))) { tinMat.set(s.__r, String(s.dedup_key)); continue; }
       if (!giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!)) throw KHAC(m.bang, dongDu(m, i));
@@ -286,7 +288,7 @@ export function daoDuocLuot(ds: readonly BanGhiDao[]): boolean {
     const tao = rowidTao(muc);
     const du = muc.every((m) => {
       const co = nay.get(m.bang)!;
-      return m.sau.every((s) => m.k === 'xoa' ? ID_TU_DO.has(m.bang) || !co.has(s.__r) || tao.has(`${m.bang}:${s.__r}`) : !s.__mat && (tinDaGo(m, s, co.get(s.__r)) || giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!)));
+      return m.sau.every((s, i) => m.k === 'xoa' ? chenLaiDuoc(m, i, co.get(s.__r)) || tao.has(`${m.bang}:${s.__r}`) : !s.__mat && (tinDaGo(m, s, co.get(s.__r)) || giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!)));
     });
     for (const m of muc) if (m.k === 'tao') for (const d of m.truoc) nay.get(m.bang)?.delete(d.__r);
     for (const m of muc) if (m.k !== 'tao') for (const d of m.truoc) nay.get(m.bang)?.set(d.__r, d);

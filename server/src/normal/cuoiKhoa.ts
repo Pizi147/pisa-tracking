@@ -1,5 +1,5 @@
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson, tx } from '../db.ts';
-import { datLaiHanKhiChuyenLop, giuVaTha } from '../cases/hanChuyenLop.ts';
+import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu } from '../cases/hanChuyenLop.ts';
 import { LUOT_LO_TRINH_CUOI_SQL } from '../students/tamDung.ts';
 import { nhanDot, tenMonNgan, type DiemHv, cauHinh, viecKhiChot, CASE_OUTCOME_LABEL, nguongMiniTest, PERMISSIONS, tuanMuonNhatMt0, laLanGhiCuoi, caseDedupKey, categoryOf, chuHopKetLuan, coBaoPhKhiChot, boTroKhiChot, duongHoSoHocVien, tuanLich, chuMonTruot, goiYCuoiKhoa, kyHieuLop, kyNangLopDich, lichBoTro, ngay, tenMon, hanKyGhiKetQua, type BoTroMienPhi, type GoiYCuoiKhoa, type RegularSkill, MON_GOP, boMonTheoLuot, daGhiLuot } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
@@ -276,26 +276,29 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
    * còn Case mở ở lộ trình cũ mới đi từng em. PA đang chạy (kể cả PA bổ trợ Giữa khoá chưa ghi kết quả cuối) GIỮ người dạy cũ — người đó ghi tiếp.
    */
   const thuong = dongs.filter((d) => !d.toFt && moi.has(d.sid) && cu.has(d.sid));
-  const caseMoCu = new Map<number, { id: number; category: string; owner: number | null }[]>();
+  const caseMoCu = new Map<number, { id: number; category: string; owner: number | null; cho: string | null }[]>();
   theoLo(thuong.map((d) => d.sid), (lo, ph) => {
-    for (const r of conn.prepare(`SELECT id, student_id, cycle_id, category, topic, owner_user_id FROM sos_cases WHERE status != 'done' AND student_id IN (${ph})`).all(...lo) as any[]) {
+    for (const r of conn.prepare(`SELECT id, student_id, cycle_id, category, topic, owner_user_id, ${CHO_BAN_GIAO_SQL} AS cho FROM sos_cases WHERE status != 'done' AND student_id IN (${ph})`).all(...lo) as any[]) {
       if (r.cycle_id !== cu.get(r.student_id)) continue;
-      caseMoCu.set(r.student_id, [...(caseMoCu.get(r.student_id) ?? []), { id: r.id, category: r.category ?? categoryOf(r.topic) ?? '', owner: r.owner_user_id ?? null }]);
+      caseMoCu.set(r.student_id, [...(caseMoCu.get(r.student_id) ?? []), { id: r.id, category: r.category ?? categoryOf(r.topic) ?? '', owner: r.owner_user_id ?? null, cho: r.cho }]);
     }
   });
   const lichSuChu: unknown[][] = [];
   /* Chủ SP 10/11: Case đổi chủ theo ngày chuyển — đặt lại hạn MỘT lần mỗi ngày chuyển sau vòng (không theo từng em). */
   const doiChu = new Map<string, { caseId: number; nguoiCu: number | null }[]>();
   const giu: Parameters<typeof giuVaTha>[0][number][] = [];
+  const goChuong: number[] = [], choKhoa: [number, string | null][] = [];   // Đợt 32e: Case đang chờ bàn giao → khoá chống trùng theo lộ trình mới
   for (const d of dongs) {
     const ds = caseMoCu.get(d.sid);
     if (!ds) continue;
     chuyenCaseSangLoTrinh(p.userId, d.sid, cu.get(d.sid)!, moi.get(d.sid)!, null, d.ngay);
     for (const c of ds) {
       const u = nguoiPhuTrach(d.toClassId, c.category);
-      if (!u || u === c.owner) continue;
+      if (c.cho) choKhoa.push([c.id, caseDedupKey({ category: c.category as any, studentId: d.sid, cycleId: moi.get(d.sid)! })]);
+      if (c.cho === 'cho_nhan') goChuong.push(c.id);
+      if (!u || (u === c.owner && !c.cho)) continue;
       /* N140 (chủ SP 06/12, sửa N83): Case có chủ GIỮ ở GV cũ tới hết kỳ cuối (`giuVaTha` sau vòng — không còn gì thì thả ngay). */
-      if (c.owner != null) { giu.push({ caseId: c.id, nguoiCu: c.owner, moc: d.ngay }); continue; }
+      if (c.owner != null) { giu.push({ caseId: c.id, nguoiCu: c.owner, moc: d.ngay, nguoiMoi: c.cho ? u : null }); continue; }   // Đợt 32e (N465): chuyển tiếp / về lại → người nhận theo lớp MỚI, không giữ người của lớp vừa rời
       conn.prepare('UPDATE sos_cases SET owner_user_id = ?, updated_at = ? WHERE id = ?').run(u, nowIso(), c.id);
       lichSuChu.push([c.id, 'owner', c.owner, 'bàn giao khi chuyển lớp', p.userId, nowIso()]);
       (doiChu.get(d.ngay) ?? doiChu.set(d.ngay, []).get(d.ngay)!).push({ caseId: c.id, nguoiCu: c.owner });
@@ -303,7 +306,11 @@ export function sauChuyenCuoiKhoa(p: Principal, dongs: readonly DongSauChuyen[])
   }
   chenNhieuDong('INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at)', lichSuChu);
   for (const [ngay, ds] of doiChu) datLaiHanKhiChuyenLop(ds, ngay, p.userId);   // chủ SP 10/11: GV lớp mới — hạn tính lại từ ngày chuyển
+  /* Khoá nằm ở dòng giữ (`han_cu`) nên `chuyenCaseSangLoTrinh` không đổi được — thả ra phải đúng lộ trình mới. */
+  if (choKhoa.length) conn.prepare(`UPDATE viec_han_lan SET han_cu = json_extract(j.value, '$[1]') FROM json_each(?) j
+    WHERE viec_han_lan.viec_id = json_extract(j.value, '$[0]') AND viec_han_lan.loai IN ('cho_chuyen', 'cho_nhan') AND viec_han_lan.han_cu IS NOT NULL`).run(JSON.stringify(choKhoa));
   giuVaTha(giu, p.userId);
+  goChuongNhanCu(goChuong);
   /* PR-CT2 (§8): Mini Test chưa ghi của bổ trợ Final sinh sớm đi theo Case sang lộ trình mới — một câu mỗi lô (cặp em × lộ trình cũ). */
   theoLo(thuong.map((d) => [d.sid, cu.get(d.sid)!]), (lo) => {
     conn.prepare(`UPDATE mini_test SET cycle_id = (SELECT lc.id FROM learning_cycles lc WHERE lc.student_id = mini_test.student_id AND lc.status = 'active')
