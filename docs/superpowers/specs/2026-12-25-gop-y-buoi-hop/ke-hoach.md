@@ -217,6 +217,14 @@ Cả hệ thống lúc đó có 23 lượt MT0 chưa có điểm S mà HV đã �
 
 **Không có giao diện mới**, không cần khung, không cần ảnh cặp. 33d (tên HV, MT0, lớp mới, ô tìm) làm riêng, khác tệp.
 
+### 33e-2 · HV lên khoá lớp thường mới (chủ SP 25/12: "Giữ như N476")
+
+**Lỗi:** 33e chỉ mở cho HV sang Fast Track. HV lên khoá lớp thường mới thì `LUOT_LO_TRINH_CUOI_SQL` coi bài khoá cũ có `o_cho_tu` sau ngày khoá mới bắt đầu là đã bị khoá mới thay, nên bài vừa dời mất khỏi nợ điểm, Công việc, lưới lớp cũ, sổ nghĩa vụ.
+
+**Sửa** (`server/src/students/tamDung.ts`, một điều kiện): lượt khoá lớp thường cũ không bị thay khi nhật ký lịch (`attempt_schedule_history.old_value`) có tuần không muộn hơn ngày khoá mới bắt đầu. Không đổi: lộ trình FT (N199), `chat = true`, bài chưa từng có tuần trước ngày đó (`LOP-CU-B2`), dữ liệu (không migrate).
+
+**Phép kiểm:** N476-6 (Final và Progress, Head dời tay và gõ "-"), N476-7 trong `prLopCu.tests.ts`.
+
 ## Phần chờ (không giao trong đợt này)
 
 | PR | Việc | Chờ |
