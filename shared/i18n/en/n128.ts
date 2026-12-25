@@ -7,6 +7,6 @@ export const EN_N128 = {
   'Bấm dòng mở việc tại chỗ: <b>Hạn</b>, <b>Phụ trách</b>, <b>Khẩn cấp</b>, việc con.': 'Click a row to open the task in place: <b>Due</b>, <b>Owner</b>, <b>Urgent</b>, subtasks.',
   'Công việc › Vận hành › Tất cả': 'Tasks › Operations › All',
   'Mở <b>Công việc</b>, tab <b>Vận hành</b>, chọn <b>Tất cả</b>: việc của mọi người trong phạm vi, chia theo nhóm.': "Open <b>Tasks</b>, tab <b>Operations</b>, choose <b>All</b>: everyone's tasks in your scope, grouped.",
-  'Nút <b>+ Giao việc</b> ở đầu trang.': 'The <b>+ Assign task</b> button at the top of the page.',
+  'Nút <b>+ Task</b> › <b>Việc tuỳ chỉnh</b> ở đầu trang.': 'The <b>+ New task</b> button › <b>Custom task</b> at the top of the page.',
   'Tab <b>Vận hành</b> › <b>Tất cả</b>: việc giao tay của mọi người. <b>+ Giao việc</b>: chọn <b>Hạng mục</b>, người phụ trách, hạn; thêm việc con, <b>Lặp lại</b>, tệp khi cần.': "Tab <b>Operations</b> › <b>All</b>: everyone's assigned tasks. <b>+ Assign task</b>: choose a <b>Category</b>, owner, due date; add subtasks, <b>Repeat</b>, files when needed.",
 } as const;

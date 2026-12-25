@@ -339,7 +339,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'van-hanh', ten: 'Giao việc, theo dõi vận hành', nhom: 'khac',
       /* N128 ④: bảng giao việc riêng đã bỏ — việc giao tay MỘT nơi: Công việc › Vận hành (Tất cả = việc của mọi người trong phạm vi). */
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành › Tất cả', duong: CV, chi: { hd: 'cv-giao-viec', duong: `${CV}?nguoi=tat-ca&nhom=van-hanh`, chu: 'Nút <b>+ Giao việc</b> ở đầu trang.' } },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành › Tất cả', duong: CV, chi: { hd: 'cv-giao-viec', duong: `${CV}?nguoi=tat-ca&nhom=van-hanh`, chu: 'Nút <b>+ Task</b> › <b>Việc tuỳ chỉnh</b> ở đầu trang.' } },
       buoc: ['Mở <b>Công việc</b>, tab <b>Vận hành</b>, chọn <b>Tất cả</b>: việc của mọi người trong phạm vi, chia theo hạng mục; <b>Hạng mục…</b> thêm, đổi tên, sắp, ẩn hạng mục.', 'Bấm dòng mở việc tại chỗ: <b>Phụ trách</b>, <b>Hạn</b>, <b>Khẩn cấp</b>, <b>+ Việc con</b>; người làm <b>Đề nghị hạn mới</b> thì bạn <b>Duyệt</b> ngay ở panel.', 'Việc tự giao cho mình chỉ bạn và người theo dõi thấy.'],
       tuKhac: ['giao việc', 'giáo trình', 'tutor', 'task', 'operations'],
     },
@@ -526,7 +526,7 @@ const HD_QL_DAY: HuongDan = {
         { id: 'hv-buoc-tiep', viec: 'buoc-tiep', ten: 'Chọn bước tiếp sau thi', buoc: ['Thanh <b>Việc cần làm</b>: dòng <b>Chọn bước tiếp ›</b>; hoặc <b>⋯ › Bước tiếp…</b>.', 'Chọn Tạm dừng / Kết thúc học, Học tiếp hoặc Lộ trình mới, lưu.'] },
         { id: 'hv-vi-pham', viec: 'vi-pham', ten: 'Ghi vi phạm', buoc: ['Tab <b>Ý thức & Phối hợp</b>: ghi vi phạm của HV này.', 'Chọn dòng, <b>Lưu</b>.'] },
         { id: 'hv-phoi-hop', viec: 'phoi-hop-sos', ten: 'Phối hợp SOS của HV', buoc: ['Tab <b>Ý thức & Phối hợp</b> › <b>Tình hình học tập</b>: việc phối hợp theo mức SOS của HV.', 'Bấm <b>Xác nhận</b> ở dòng, ghi nội dung, <b>Lưu</b>; kết quả TVV báo hiện ở dòng đó.'] },
-        { id: 'ql-hv-menu', ten: 'Thao tác với HV', buoc: ['<b>⋯</b> đầu hồ sơ: <b>Sửa thông tin</b> · <b>Chuyển lớp…</b> · <b>Tạm dừng / Kết thúc học</b> · <b>Lịch MT</b> · <b>Kết quả thi thật</b> · <b>Lịch sử</b>…', 'Mục chỉ hiện khi làm được; HV ở Lưu trữ: <b>Quay lại học</b> là nút đầu hồ sơ. Cạnh ⋯: <b>+ Task</b> (Case, vi phạm, tình hình học tập).'] },
+        { id: 'ql-hv-menu', ten: 'Thao tác với HV', buoc: ['<b>⋯</b> đầu hồ sơ: <b>Sửa thông tin</b> · <b>Chuyển lớp…</b> · <b>Tạm dừng / Kết thúc học</b> · <b>Lịch MT</b> · <b>Kết quả thi thật</b> · <b>Lịch sử</b>…', 'Mục chỉ hiện khi làm được; HV ở Lưu trữ: <b>Quay lại học</b> là nút đầu hồ sơ. Cạnh ⋯: <b>+ Task</b> (việc tuỳ chỉnh, Case, vi phạm, tình hình học tập).'] },
         mucGv('ho-so-hv', 'hv-y-thuc'),
       ],
     },

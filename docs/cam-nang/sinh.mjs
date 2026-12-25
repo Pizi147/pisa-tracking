@@ -105,7 +105,7 @@ ${hinh('c01-cong-viec', 'Công việc của GVCN: tab theo nhóm việc, hàng l
 <tr><th>Tab</th><td>Năm nhóm: <b>Chấm bài</b> · <b>Case &amp; phương án</b> · <b>Ý thức &amp; phối hợp</b> · <b>Hồ sơ &amp; lộ trình</b> · <b>Vận hành</b>. Số cạnh tab = việc đang làm. Nhóm không có việc thì ẩn.</td></tr>
 <tr><th>Mục trong tab</th><td>Chấm bài: Mock Test, Progress / Final, Checkpoint, Speaking. Case &amp; phương án: Nhận Case, Mô tả Case, Phương án, Kết quả PA. Ý thức &amp; phối hợp: Vi phạm, Phối hợp SOS, Trao đổi với PH. Hồ sơ &amp; lộ trình: Chuyển lớp, Lộ trình, Thi thật, Lịch MT, Bổ sung hồ sơ, Phân công. Vận hành: Báo cáo PH, Việc được giao, Khác.</td></tr>
 <tr><th>Bên phải</th><td><b>Đang theo dõi</b>: việc bạn theo dõi. <b>Chờ duyệt</b>: yêu cầu chờ quản lý duyệt (chỉ quản lý).</td></tr>
-<tr><th>Đầu trang</th><td>Số việc đang làm, số quá hạn. <b>+ Giao việc</b> (mọi vai); GV, TVV có thêm <b>+ Task</b> (Hỏi tình hình học tập).</td></tr>
+<tr><th>Đầu trang</th><td>Số việc đang làm, số quá hạn. <b>+ Task</b> (mọi vai): <b>Việc tuỳ chỉnh</b> và các mục có sẵn của vai (Case, Vi phạm / Nhắc nhở, Tình hình học tập).</td></tr>
 <tr><th>Dòng việc</th><td>Lớp · HV · Chi tiết · Hạn. Quá hạn: hạn đỏ có ⚠. Khẩn: nhãn Khẩn, lên đầu mục.</td></tr>
 </table>
 <h3>Hàng lọc</h3>
@@ -182,7 +182,7 @@ ${hinh('c05-viec-tay', 'Việc giao tay đang mở: Hoàn thành · Phụ trách
     { id: 'giao', ten: 'Giao việc', html: `
 ${hinh('c06-giao-viec', 'Giao việc: Tên việc, Phụ trách, Hạn, Theo dõi, + Khẩn cấp, nhóm, Mô tả, Liên quan, Lặp lại, Việc con.', 'nua')}
 <ol class="buoc">
-<li>Bấm <b>+ Giao việc</b> (đầu trang Công việc), gõ <b>Tên việc</b>, chọn <b>Phụ trách</b> và <b>Hạn</b>.</li>
+<li>Bấm <b>+ Task</b> › <b>Việc tuỳ chỉnh</b> (đầu trang Công việc), gõ <b>Tên việc</b>, chọn <b>Phụ trách</b> và <b>Hạn</b>.</li>
 <li>Cần thì: <b>Mô tả</b>, <b>Liên quan</b> (lớp / HV), <b>Lặp lại</b>, <b>+ Khẩn cấp</b>, <b>+ Việc con</b>.</li>
 <li>Bấm <b>Giao việc</b>. Thiếu ô bắt buộc: chân panel ghi “Còn thiếu”.</li>
 </ol>

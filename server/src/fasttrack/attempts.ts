@@ -821,7 +821,7 @@ export function nguoiLamCuaLuot(classId: number | null, skills: readonly string[
 export const listAttemptsOrKhiKiem = { bat: false };
 
 const ATTEMPT_SELECT = `
-  SELECT a.*,  s.full_name, s.student_code, s.email AS student_email, s.status AS student_status, s.archived_at AS student_archived_at, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,
+  SELECT a.*,  s.full_name, s.dob, s.student_code, s.email AS student_email, s.status AS student_status, s.archived_at AS student_archived_at, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,
          cy.route, cy.target_score, cy.khong_cam_ket, cy.programme_code AS cy_programme_code, cy.exam_month, cy.exam_period_id, cy.exam_date, cy.seq AS cycle_seq,
          cy.status AS cycle_status, cy.route_ten, cy.ended_at AS cycle_ended_at, ${MOC_N199_SQL} AS moc_n199,   -- N198 / N199: lộ trình đã kết thúc → chỉ xem (khoaLtDong)
          c.code AS class_code, c.programme_code, c.lich_mt AS lop_lich_mt, c.route AS lop_route, c.branch_id, b.name AS branch_name, b.code AS branch_code,
@@ -3177,7 +3177,7 @@ function dongFt(p: Principal, classId: number, cls: { status?: string | null; fi
     studentId: a.student_id,
     studentName: a.full_name,
     studentCode: a.student_code,
-    ...(emBoTro && !emBoTro.has(a.student_id) ? { xemHoSo: false } : {}),   // GV-CU-BO-TRO [XM-2]
+    ...(emBoTro && !emBoTro.has(a.student_id) ? { xemHoSo: false } : { dob: (a.dob ?? null) as string | null }),   // GV-CU-BO-TRO [XM-2]
     /* OV-15b: Dán từ Excel — phân biệt hai em trùng tên (cột đã có trong ATTEMPT_SELECT, không thêm câu đọc). */
     studentEmail: a.student_email ?? null,
     attemptNo: a.attempt_no,

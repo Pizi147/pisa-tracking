@@ -20,7 +20,7 @@ export async function runPrOv6DocChonTests(t: any) {
       if (du.r.length <= 6) { sai.push(`${vai}: bộ demo chỉ ${du.r.length} HV khớp "ng" — phép kiểm vô nghĩa`); continue; }
       if (JSON.stringify(cat.r) !== JSON.stringify(du.r.slice(0, 6))) sai.push(`${vai}: 6 dòng khác 6 dòng đầu bản đủ`);
       /* `gon`: đúng các trường ô tìm thanh trên đọc (Header.tsx `SearchHit`) + id lớp / chi nhánh, giá trị trùng bản đủ. */
-      const TRUONG = ['id', 'studentCode', 'fullName', 'email', 'status', 'archived', 'classId', 'classCode', 'branchName', 'openCase'];
+      const TRUONG = ['id', 'studentCode', 'fullName', 'dob', 'email', 'status', 'archived', 'classId', 'classCode', 'branchName', 'openCase'];
       const chon = (r: any) => Object.fromEntries(TRUONG.map((k) => [k, r[k]]));
       if (JSON.stringify(gon.r) !== JSON.stringify(du.r.slice(0, 6).map(chon))) sai.push(`${vai}: gon khác trường bản đủ`);
       if (!(gon.cau < cat.cau && cat.cau < du.cau)) sai.push(`${vai}: ${du.cau} → ${cat.cau} → ${gon.cau} câu`);

@@ -133,6 +133,7 @@ export const tenBac = (bac: number) => bacDu(nhanLoaiXuLy(kindCuaBac(bac)));
 
 export { OTarget } from './OTarget.tsx';   // N224 ⑦: tách tệp nhỏ — Quay lại học dùng mà không kéo cả panel
 import { OTarget } from './OTarget.tsx';
+import { NgaySinh } from '../classes/TenEm.tsx';
 
 export { OTuanBatDau } from '../classes/chuyenLopChung.tsx';   // N224 ⑩: dời sang tệp chung nhỏ — hộp Quay lại học dùng mà không kéo cả panel
 
@@ -497,8 +498,8 @@ function NoiDungChuyenLop({ onClose, studentId, studentName, lop, onDone, cheDo,
 
 /** `huong`, `tyLe` luôn null từ P9a (Xét lại lộ trình — N108 đã bỏ) — giữ cột hàng như R5.3. */
 type LenhNhieu = { lop: string | null; tuan: string; banGiao: boolean };
-type EmRoster = { id: number; fullName: string; lenhChuyen?: LenhNhieu; mocChuyen?: string };
-type EmXetLai = { studentId: number; ten: string; /** N291 C1: quyết định đang chờ. */ lenh?: LenhNhieu; moc?: string; huong: 'len_lop' | 'fast_track' | 'hoc_lai' | null; tyLe: number | null; lopHienTai: { id: number; code: string } };
+type EmRoster = { id: number; fullName: string; dob?: string | null; lenhChuyen?: LenhNhieu; mocChuyen?: string };
+type EmXetLai = { studentId: number; ten: string; dob?: string | null; /** N291 C1: quyết định đang chờ. */ lenh?: LenhNhieu; moc?: string; huong: 'len_lop' | 'fast_track' | 'hoc_lai' | null; tyLe: number | null; lopHienTai: { id: number; code: string } };
 type XemEm = { nap: true } | { loi: string } | { nguonFt: boolean; dichFt: boolean; khiChuyen: string[]; canhBao: boolean; hoiTarget: boolean; canLyDo: boolean; seGiao: { g: MotSeGiao['g']; /** Hạn bàn giao theo tuần đang chọn. */ hanBg: (tuan: string) => string } | null };
 const DA_CHOT: Record<NonNullable<EmXetLai['huong']>, string> = { len_lop: t('Lên lớp'), fast_track: t('Lên FT'), hoc_lai: t('Học lại') };
 /** 1440: ☑ · Học viên · Final Test · Đang ở · Lớp chuyển đến (mockup phần 2 ④). */
@@ -523,7 +524,7 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
   const emDau = useRef<EmRoster[] | null>(null);
   if (ro.data && !emDau.current) emDau.current = ro.data.filter((r) => emIds.includes(r.id));
   const data: { lop: { id: number; code: string }; em: EmXetLai[] } | null = emDau.current ? { lop: { id: classId, code: lopNguon.code }, em: emDau.current
-    .map((r) => ({ studentId: r.id, ten: r.fullName, lenh: r.lenhChuyen, moc: r.mocChuyen, huong: null, tyLe: null, lopHienTai: { id: classId, code: lopNguon.code } })) } : null;
+    .map((r) => ({ studentId: r.id, ten: r.fullName, dob: r.dob, lenh: r.lenhChuyen, moc: r.mocChuyen, huong: null, tyLe: null, lopHienTai: { id: classId, code: lopNguon.code } })) } : null;
   const { error, reload } = ro;
   const [moLop, setMoLop] = useState<number | null>(null);
   const [lopMoi, setLopMoi] = useState(0);
@@ -787,7 +788,7 @@ function HangNhieuEm({ e, dt, homNay, chon, xong, lop, loi, busy, onChon, onLop,
   /* N236: em đã quyết định → không ô tick (không ô xám), giữ chỗ cho tên thẳng hàng. */
   const oChon = xong ? <span aria-hidden className="mt-1 inline-block h-4 w-4" />
     : <input type="checkbox" className="mt-1 h-4 w-4" aria-label={t('Chọn {ten}', { ten: e.ten })} checked={chon} disabled={busy} onChange={(ev) => onChon(ev.target.checked)} />;
-  const ten = <span className="block min-w-0"><span className="font-semibold text-slate-100">{e.ten}</span>{e.huong && <span className="block text-xs text-slate-400">{t('Đã chốt: {x}', { x: DA_CHOT[e.huong] })}</span>}
+  const ten = <span className="block min-w-0"><span className="font-semibold text-slate-100">{e.ten}</span><NgaySinh dob={e.dob} />{e.huong && <span className="block text-xs text-slate-400">{t('Đã chốt: {x}', { x: DA_CHOT[e.huong] })}</span>}
     {e.lenh && !xong && <span className="block text-xs text-slate-400">{t('Đã có quyết định: {ds}', { ds: [e.lenh.lop, tuanLich(e.lenh.tuan, homNay)].filter(Boolean).join(' · ') })}</span>}</span>;
   /* I1: Target gọn dưới ô lớp, chỉ khi em chưa có Target nào (§7). */
   const oTarget = hoiTarget && !xong && (

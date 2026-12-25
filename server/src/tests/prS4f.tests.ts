@@ -175,11 +175,13 @@ export async function runPrS4fTests(t: YThucTestKit) {
     assert(lop, 'seed: cần một lớp FT cùng chi nhánh mà GV Speaking chấm chéo (không dạy)');
     const rows = (at.classScoreSheet(gv, lop, null).rows ?? []) as any[];
     assert(rows.length > 0 && rows.every((r) => r.xemHoSo === false), `S chéo: ${rows.filter((r) => r.xemHoSo !== false).length}/${rows.length} dòng còn link`);
+    assert(rows.every((r) => !('dob' in r)), 'N460: S chéo không thấy ngày sinh HV lớp không dạy');
     const sid = rows[0].studentId;
     assert(!can(gv, PM.STUDENT_VIEW, { studentId: sid }), 'S chéo xem được hồ sơ HV — dòng phải là link');
     const cua = all(`SELECT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active' LIMIT 1`, lop)[0]?.user_id;
     const gvLop = cua ? perm.loadPrincipal(cua) : null;
     assert(!gvLop || (at.classScoreSheet(gvLop, lop, null).rows as any[]).every((r) => r.xemHoSo !== false), 'GV dạy lớp mất link tên HV');
+    assert(!gvLop || (at.classScoreSheet(gvLop, lop, null).rows as any[]).every((r) => 'dob' in r), 'N460: GV dạy lớp thiếu ngày sinh ở lưới điểm');
   });
 
   check('S4F (4) · soEmQuaHan của mỗi lớp = số HV có cờ qua-han (cùng viecHocVienTheoLop); hai badge trỏ view=qua-han&classId=', () => {

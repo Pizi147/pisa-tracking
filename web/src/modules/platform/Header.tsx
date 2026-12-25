@@ -22,8 +22,9 @@ import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ToKhop } from '../../ui/ToKhop.tsx';
 import { AnhNguoi } from '../../ui/AnhNguoi.tsx';
 import { useDoiAnh } from '../../ui/DoiAnh.tsx';
+import { NgaySinh } from '../classes/TenEm.tsx';
 
-type SearchHit = { id: number; fullName: string; email: string | null; classCode: string | null; archived?: boolean; openCase?: { sos_level: number } | null };
+type SearchHit = { id: number; fullName: string; dob?: string | null; email: string | null; classCode: string | null; archived?: boolean; openCase?: { sos_level: number } | null };
 /** N368 ④: HV lớp khác cùng chi nhánh (GV) — chỉ tên + lớp. */
 type LopKhacHit = { id: number; fullName: string; lop: string };
 type GvHit = { id: number; fullName: string };
@@ -197,7 +198,7 @@ export function Header({ viec, soMoi }: { viec: ViecChuong | null | undefined;
       <li key={`hv${h.id}`} role="none">
         <button {...nutMuc(i)}>
           <span className="flex min-w-0 items-center gap-2">
-            <span className="ten-hv min-w-0 font-semibold text-slate-100"><ToKhop chu={h.fullName} q={q} /></span>
+            <span className="ten-hv min-w-0 font-semibold text-slate-100"><ToKhop chu={h.fullName} q={q} /><NgaySinh dob={h.dob} /></span>
             {h.openCase?.sos_level ? <ChipSos muc={h.openCase.sos_level} hienKyNang={false} tinh /> : null}
             {/* NGHI-HOC-LUU-TRU: em Lưu trữ xếp cuối (máy chủ), ghi chữ "Lưu trữ" thay mã lớp — vẫn mở hồ sơ. */}
             {(h.archived || h.classCode) && <span className="ml-auto shrink-0 text-xs text-slate-500">{h.archived ? t('Lưu trữ') : h.classCode}</span>}

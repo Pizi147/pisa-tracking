@@ -373,10 +373,10 @@ export default function StudentDetailPage() {
       onSua={data.viewer.coTheSuaThongTin ? () => setViecQuanLy('info') : undefined} />
   </span>;
   const sauDoiLt = () => { reload(); loTrinhs.reload(); };
-  const nutTask = (noi: 'dau' | 'noi') => mucTask.length > 0 && (
+  const nutTask = (noi: 'dau' | 'noi') => !(yThuc.loading && !yThuc.data) && (   // chờ đủ quyền mới vẽ: menu hay mở thẳng (N458)
     <NutTask noi={noi} em={{ id: emHs.id, ten: emHs.ten, lopId: emHs.lopId ?? 0, lop: emHs.lop ?? '', tvv: data.tvv?.ten ?? data.consultantName ?? null }}
       muc={mucTask} hoi={!yThuc.data?.coTheBao && yThuc.data?.coTheHoi ? { gvcn: yThuc.data?.gvcn ?? null } : undefined}
-      cycleId={cy?.id ?? null} phu={!!data.lopHoc?.chiXem} dauHoSo
+      cycleId={cy?.id ?? null} dauHoSo
       onMoCase={(cid, viec) => { reload(); setOpenCase({ caseId: cid, viec }); }}
       onXong={(cid) => { daLamViec(); if (cid) setOpenCase({ caseId: cid }); }} />
   );

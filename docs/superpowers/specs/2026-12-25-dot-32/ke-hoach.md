@@ -96,3 +96,13 @@ Hiện trạng: GV mới luôn có tin (`baoNhanLop` khi áp, `dongBoTinSapNhan`
 Từng vai: GV cũ thấy tin ở chuông; Head, Admin, GVCN đổi người như cũ, không thêm bước; GV mới và BPXL như nay.
 Phép kiểm (K19): bỏ ô tích → có tin; có Bàn giao đủ ô → chỉ tin việc; hai ô, một ô có Bàn giao → tin chỉ ghi ô còn lại; đổi thành Chưa có → có tin; A → B → C trong ngày: B hết tin nhận, có tin thôi; A → B → A trong ngày: A không còn tin thôi; hẹn tuần rồi huỷ → gỡ tin chưa đọc; hẹn tuần rồi áp → vẫn một tin; Hoàn tác → gỡ; GVCN tự nhường ô → không tin cho mình; nhiều lớp một lần lưu; người đã nghỉ → không tin; bấm tin không ra 403.
 **Tốc độ + compute 32d:** tối đa thêm 2 lượt đọc / gửi cho cả lần lưu nhiều lớp, không theo số lớp; trần ở `tocDoDuong.ts`. Cloud, Opus 5.6 · medium (phương án B Sonnet 5.6 · high). PTA rà rồi gộp.
+
+## 32e · HV về lại lớp cũ: Case ở đúng GV (N465, chủ SP duyệt 25/12)
+
+1. **Chuyển từng HV** (`luatLoTrinh.ts` vòng `d.nguoiNhan`): người nhận mới = chủ hiện tại mà Case đang có dòng `cho_chuyen` / `cho_nhan` thì vẫn đưa vào `giuVaTha` với `nguoiMoi` = chủ; `banGiaoCaseCho` có sẵn nhánh bỏ dòng giữ và dựng lại khoá. Không có dòng giữ thì bỏ qua như nay. Gỡ luôn chuông "Nhận Case" chưa đọc của người nhận cũ.
+2. **Lên lớp / học lại cả lớp** (`cuoiKhoa.ts` 300): cùng điều kiện, và truyền người theo lớp mới để A → B → C không giữ B. `cho_khep` không đụng.
+3. **Người nhận cũ không còn đúng:** GV lớp mới đã bấm Tiếp tục trước khi HV về lại thì Case bàn giao tiếp như một lần chuyển thường (N140).
+4. Không đổi giao diện, không đổi quyền, không migrate, không quét sửa dữ liệu cũ (Head đổi tay hai Case).
+
+Phép kiểm (K19, K22): A → B → A khi đang chờ chuyển, khi đang chờ nhận, khi B đã nhận; A → B → C; kỳ cuối xong trước và sau lúc về; Hoàn tác từng lần chuyển; khoá chống trùng còn đúng; chuyển cả lớp; chuông gỡ khi chưa đọc, giữ khi đã đọc; PA và hạn không đổi. Thử trên bản chép `mig.sqlite`.
+**Tốc độ + compute 32e:** đọc dòng giữ một câu cho cả lần chuyển, không theo Case. Cloud, Opus 5.6 · medium (phương án B Sonnet 5.6 · high). PTA rà rồi gộp.

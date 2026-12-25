@@ -1,7 +1,7 @@
 // N188 (chủ SP 10/12): bấm thử ô soạn `OSoan` trên dev server — ② bấm chuột / Enter không mang đậm sang chữ gõ tiếp, B / Ctrl+B vẫn đậm;
 // ① Tab đầu dòng thụt một tầng (dòng thường + mục danh sách), Shift+Tab lùi, Tab giữa dòng đi tiếp (thoát ô bằng bàn phím).
 // Chạy (dev server đang chạy, dữ liệu seed): node scripts/kiem-o-soan.mjs [ảnh.png]   — Playwright: `npm i --no-save playwright` hoặc PW=<đường tới playwright>.
-// Không ghi dữ liệu: chỉ gõ vào form "+ Giao việc" rồi đóng, không bấm Giao.
+// Không ghi dữ liệu: chỉ gõ vào form "+ Task" › "Việc tuỳ chỉnh" rồi đóng, không bấm Giao.
 import { pathToFileURL } from 'node:url';
 
 const { chromium } = await import(process.env.PW ? pathToFileURL(process.env.PW).href : 'playwright');
@@ -11,7 +11,8 @@ const p = await trinh.newPage({ viewport: { width: 1440, height: 900 } });
 await p.goto(BASE);
 await p.evaluate(() => fetch('/api/demo/session', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: 1 }) }));
 await p.goto(`${BASE}/cong-viec`, { waitUntil: 'networkidle' });
-await p.getByRole('button', { name: '+ Giao việc' }).click();
+await p.locator('[data-hd="cv-giao-viec"] button').click();
+await p.getByRole('menuitem', { name: 'Việc tuỳ chỉnh' }).click();
 const o = p.locator('.vb-soan-o').first();
 await o.waitFor();
 const loi = [];

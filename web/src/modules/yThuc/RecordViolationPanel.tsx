@@ -24,6 +24,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { xungDotCua } from '../congViec/traLaiNhap.ts';
 import { GhiVaoLtCu } from '../students/hoSo/loTrinhCu.tsx';
+import { NgaySinh, phuHv } from '../classes/TenEm.tsx';
 
 /**
  * PANEL `GHI VI PHẠM` (PR-LUI-a1, mockup 06/10) — MỘT bước: nhập, đính bằng chứng, bấm Lưu một lần. Không còn bước "Đã ghi" + Hoàn tác (đã có Sửa / Xoá).
@@ -39,7 +40,7 @@ import { GhiVaoLtCu } from '../students/hoSo/loTrinhCu.tsx';
 /** N82: `nhom` / `mon` chọn nhiều (một lần ghi = MỘT vi phạm); `mon` rỗng = để trống. */
 type Dong = { key: number; ngay: string; mon: string[]; daChonMon: boolean; nhom: string[]; ten: string; moTa: string };
 type Luu = { daXong: number[]; ids: number[]; loi: Record<number, string>; tien: [number, number] | null };
-type NguoiChon = { id: number; name: string; code?: string | null };
+type NguoiChon = { id: number; name: string; code?: string | null; dob?: string | null };
 
 const moiDong = (key: number, ngay: string): Dong => ({ key, ngay, mon: [], daChonMon: false, nhom: [], ten: '', moTa: '' });
 /** PR-F (mockup v44 `v44.css` mục 3): Nhóm, Môn cùng một ô chọn — cao 32, bo 8. */
@@ -481,7 +482,7 @@ function ChonHocVien({ ds, chon, onChange, loi, lf, loiList, rieng, onRieng }: {
   const tatCa = ds.length > 0 && ds.slice(0, TOI_DA_EM_GHI_VI_PHAM).every((s) => chon.includes(s.id));
   const bo = (id: number) => { onChange(chon.filter((x) => x !== id)); const { [id]: _b, ...con } = rieng; onRieng(con); };
   const o = lf.o(loiList, 'hoc-vien');
-  const dsO = ds.map((s) => ({ id: s.id, ten: s.name, ...(s.code ? { phu: s.code } : {}), nhom: t('Lớp này') }));
+  const dsO = ds.map((s) => ({ id: s.id, ten: s.name, phu: phuHv(s.code, s.dob), nhom: t('Lớp này') }));
 
   return (
     <div className="space-y-2">
@@ -498,7 +499,7 @@ function ChonHocVien({ ds, chon, onChange, loi, lf, loiList, rieng, onRieng }: {
           {chon.map((id) => (
             <li key={id} className="rounded-md border px-2.5 py-1.5" style={{ borderColor: 'var(--line)' }}>
               <div className="flex items-center gap-2 text-sm">
-                <span className="ten-hv min-w-0 flex-1 text-slate-200">{ds.find((s) => s.id === id)?.name}</span>
+                <span className="ten-hv min-w-0 flex-1 text-slate-200">{ds.find((s) => s.id === id)?.name}<NgaySinh dob={ds.find((s) => s.id === id)?.dob} /></span>
                 {rieng[id] === undefined && <button type="button" className="link appearance-none border-0 bg-transparent p-0" onClick={() => onRieng({ ...rieng, [id]: '' })}>{t('+ Mô tả riêng')}</button>}
                 <button type="button" className="appearance-none border-0 bg-transparent p-0 text-slate-500 hover:text-bad max-sm:grid max-sm:min-h-[44px] max-sm:min-w-[44px] max-sm:place-items-center" aria-label={t('Bỏ {name}', { name: String(ds.find((s) => s.id === id)?.name) })} onClick={() => bo(id)}>✕</button>
               </div>

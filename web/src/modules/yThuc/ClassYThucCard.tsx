@@ -99,7 +99,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const { mo, panels } = usePanelYThuc({
     maLop: board.data?.classCode ?? null, classId,
     onDone: () => { lamMoi(); viecLop.reload(); },
-    roster: (roster.data ?? []).map((r: any) => ({ id: r.id, name: r.fullName, code: r.studentCode ?? null })),
+    roster: (roster.data ?? []).map((r: any) => ({ id: r.id, name: r.fullName, code: r.studentCode ?? null, dob: r.dob ?? null })),
   });
 
   /* Việc / thông báo: `?hv=` cuộn tới em, `?mo=` mở panel đúng một lần rồi gỡ khỏi địa chỉ (quay lại không mở lại). */
