@@ -23,7 +23,8 @@ import { LOAI_CHO_SQL, kyCuoiXong } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
-import { doiMocViecTheoDoi, docBanGiaoLo, hoanTacViecDuoc, dongBoViecBanGiao, huyViecTheoDoi, viecBanGiaoGv } from './banGiaoGv.ts';
+import { EM_GV_CU_DA_DAY_SQL, doiMocViecTheoDoi, docBanGiaoLo, hoanTacViecDuoc, dongBoViecBanGiao, huyViecTheoDoi, viecBanGiaoGv } from './banGiaoGv.ts';
+import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { boChonNhanTin, capCanXet, cvxlCacLop, dongBoNhanTinDoi, sinhNhanTinDoiGv, traHanNhanTin, viecDoiGvMo } from './lienPhongBan.ts';
 
 export type LuuLopVao = { classId: number; slots: TeacherSlot[]; phienBan?: string; banGiao?: Record<string, boolean> };
@@ -258,6 +259,7 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
       if (ntThay.length) dongBoTinDoiGv(loCua(ntThay), p.userId, { g });
       if (nt.mo.length) dongBoTinDoiGv(loCua(nt.mo), p.userId, { gui: true, cotCu: cotCu.map((c) => c.id) });
       dongBoTinDoiGv(loHetViec(cotCu, nt.dong), p.userId, { g });   // đổi về đúng GV cũ: việc bàn giao bị huỷ → gỡ tin "Việc mới" của lần lưu trước
+      dongBoTinThoi(ids, p.userId, [...sau.cho.values()].flat().map((c) => c.hieu_luc as string));
       g.boKhongDoi('sos_cases');
       g.boKhongDoi('viec_nhan_tin');
       luuGhiDao(conn, { loai: 'phan_cong.luu', bang: 'doi_phan_cong', id: lo, nguoi: p.userId, ghi: g });
@@ -325,6 +327,55 @@ function dongBoTinSapNhan(ids: readonly number[], boi: number | null): void {
   if (go.length) conn.prepare('DELETE FROM notifications WHERE id IN (SELECT value FROM json_each(?))').run(JSON.stringify(go));
   notifyLo([...can.values()].filter((x) => x.u !== boi && !co.has(`${x.u}|${x.k}`)).map((x) => ({ nhom: 'viec' as const, userId: x.u, kind: 'sap_day', title: `Sắp nhận ${x.code} · ${tenCacO(x.ct, x.o)} từ ${maTuan(x.tu).ma}`,
     entityType: 'class', entityId: x.lop, dedupKey: x.k, duong: `/hoc-vien/lop/${x.lop}` })));
+}
+
+/**
+ * Đợt 32d (N464), TRONG tx sau `dongBoViecBanGiao`: mỗi (GV cũ, lớp, ngày hiệu lực) một tin "Bạn thôi {lớp} · {ô}" / "Sắp thôi … từ {tuần}", khớp với các dòng đổi còn hiệu lực. Bỏ ô mà việc Bàn giao
+ * giao cho chính người đó (đã có tin "Việc mới"; lớp không còn HV phải góp ý thì việc không hiện, không có tin đó, nên vẫn báo ở đây), người tự đổi mình, người đã nghỉ. Khoá mang các ô nên không đổi thì không báo lại; tin CHƯA ĐỌC không còn đúng thì gỡ / sửa, đã đọc thì giữ. Không nằm
+ * trong bản ghi đảo: Hoàn tác gọi lại hàm này. `ngayCu` = hiệu lực của các dòng vừa đổi: ngày đã qua ngoài số này không động tới; ngày đã qua chỉ gỡ / sửa, không gửi thêm.
+ */
+function dongBoTinThoi(ids: readonly number[], boi: number, ngayCu: readonly string[]): void {
+  type Dong = { id: number; lop: number; code: string; ct: string | null; khoa: string; u: number | null; moi: number | null; tenMoi: string | null; ngay: string; cho: number; tuDoi: number; lam: number; bg: number; giu: string[] };
+  const conn = db(), homNay = demoToday(), lop = JSON.stringify([...new Set(ids)]);
+  const r = conn.prepare(`SELECT
+      (SELECT json_group_array(json_object('id', n.id, 'u', n.user_id, 'k', n.dedup_key, 'chu', json_array(n.title, n.body, n.duong), 'doc', n.read_at))
+         FROM json_each(?1) j JOIN notifications n ON n.dedup_key >= 'thoi_day:' || j.value || ':' AND n.dedup_key < 'thoi_day:' || j.value || ';') AS tin,
+      (SELECT json_group_array(json_object('id', d.id, 'lop', d.class_id, 'code', c.code, 'ct', c.programme_code, 'khoa', d.khoa, 'u', d.nguoi_cu, 'moi', d.nguoi_moi, 'tenMoi', um.full_name, 'ngay', d.hieu_luc,
+           'cho', d.trang_thai = 'cho', 'tuDoi', d.tao_boi = d.nguoi_cu,
+           'lam', u.status = 'active' AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles ro ON ro.id = ur.role_id WHERE ur.user_id = u.id AND ur.status = 'active' AND ro.key IN ('teacher', 'manager')),
+           'bg', EXISTS (SELECT 1 FROM ban_giao_gv b JOIN ban_giao_gv_mon m ON m.ban_giao_id = b.id AND m.trang_thai = 'mo'
+              WHERE b.class_id = d.class_id AND b.nguoi_cu = d.nguoi_cu AND b.nguoi_lam = d.nguoi_cu AND b.hieu_luc = d.hieu_luc AND m.mon = d.khoa
+                AND (b.trang_thai = 'xong' OR b.trang_thai = 'mo' AND EXISTS (SELECT 1 FROM enrollments e JOIN students s ON s.id = e.student_id
+                     WHERE e.class_id = b.class_id AND e.status = 'active' AND ${HV_DANG_HOC_SQL('s')} AND ${EM_GV_CU_DA_DAY_SQL('e', 'b.hieu_luc')}))),
+           'giu', json((SELECT json_group_array(CASE WHEN t.is_core = 1 THEN 'gvcn' ELSE t.skill END) FROM teacher_assignments t WHERE t.class_id = d.class_id AND t.user_id = d.nguoi_cu AND t.status = 'active'))))
+         FROM doi_phan_cong d JOIN classes c ON c.id = d.class_id LEFT JOIN users u ON u.id = d.nguoi_cu LEFT JOIN users um ON um.id = d.nguoi_moi
+        WHERE d.class_id IN (SELECT value FROM json_each(?1)) AND d.nguoi_moi IS NOT d.nguoi_cu
+          AND (d.trang_thai = 'cho' OR d.trang_thai = 'da_ap' AND (d.hieu_luc = ?2 OR d.hieu_luc IN (SELECT value FROM json_each(?3))))) AS dong`).get(lop, homNay, JSON.stringify(ngayCu)) as { tin: string; dong: string };
+  const cu = new Map((JSON.parse(r.tin) as { id: number; u: number; k: string; chu: (string | null)[]; doc: string | null }[]).map((n) => [`${n.u}|${n.k}`, n]));
+  const dong = (JSON.parse(r.dong) as Dong[]).sort((a, b) => a.id - b.id);
+  const cuoi = new Map(dong.map((d) => [`${d.lop}|${d.khoa}|${d.ngay}`, d.tenMoi]));   // A → B → C trong ngày: "GV mới" của A là C
+  /* Còn mở được Hồ sơ lớp: có người nhận ô thì được xem tiếp (`xemTamCo`), hoặc còn dạy ô không nằm trong lịch chờ. Không thì tin không có đường dẫn. */
+  const xemDuoc = new Set(dong.filter((d) => d.moi !== null || d.giu.some((k) => !dong.some((x) => x.cho && x.lop === d.lop && x.u === d.u && x.khoa === k))).map((d) => `${d.lop}|${d.u}`));
+  const can = new Map<string, Dong[]>();
+  for (const d of dong) {
+    if (d.u === null || !d.lam || d.tuDoi || d.bg || (!d.cho && d.giu.includes(d.khoa))) continue;
+    const n = `${d.lop}|${d.u}|${d.ngay}`, ds = can.get(n) ?? can.set(n, []).get(n)!;
+    if (!ds.some((x) => x.khoa === d.khoa)) ds.push(d);
+  }
+  const con = new Set<string>(), gui: Parameters<typeof notifyLo>[0][number][] = [];
+  for (const ds of can.values()) {
+    const { lop: classId, code, ct, ngay } = ds[0], u = ds[0].u!, o = ds.map((d) => d.khoa).sort(), dedupKey = `thoi_day:${classId}:${ngay}:${o.join(',')}`, co = cu.get(`${u}|${dedupKey}`);
+    con.add(`${u}|${dedupKey}`);
+    const moi = new Map<string, string[]>();
+    for (const k of o) { const t = cuoi.get(`${classId}|${k}|${ngay}`); if (t) moi.set(t, [...(moi.get(t) ?? []), k]); }
+    const title = ds.some((d) => !d.cho) ? `Bạn thôi ${code} · ${tenCacO(ct, o)}` : `Sắp thôi ${code} · ${tenCacO(ct, o)} từ ${maTuan(ngay).ma}`;
+    const body = moi.size ? `GV mới: ${[...moi].map(([t, k]) => (k.length === o.length ? t : `${t} (${tenCacO(ct, k)})`)).join(', ')}` : null;
+    const duong = xemDuoc.has(`${classId}|${u}`) ? `/hoc-vien/lop/${classId}` : null;
+    if (co ? !co.doc && JSON.stringify(co.chu) !== JSON.stringify([title, body, duong]) : u !== boi && (ngay >= homNay || ds.some((d) => d.cho))) gui.push({ nhom: 'biet', userId: u, kind: 'thoi_day', title, body, entityType: 'class', entityId: classId, dedupKey, duong });
+  }
+  const go = [...cu].filter(([k, n]) => { const ngay = n.k.split(':')[2]; return !n.doc && !con.has(k) && (ngay >= homNay || ngayCu.includes(ngay)); }).map(([, n]) => n.id);
+  if (go.length) conn.prepare('DELETE FROM notifications WHERE id IN (SELECT value FROM json_each(?))').run(JSON.stringify(go));
+  notifyLo(gui);
 }
 
 const loCua = (ids: readonly number[]): number[] =>
@@ -639,6 +690,7 @@ export function doiMocCho(p: Principal, ids: unknown, hieuLuc: HieuLucVao | unde
     }
     dongBoTinSapNhan(rows.map((r) => r.class_id), p.userId);
     dongBoNhanTinDoi([...rid, ...(homNay ? capCanXet(rows.map((r) => ({ classId: r.class_id, khoa: r.khoa })), ngay) : [])], p.userId);   // LPB-0: việc BPXL đã xác nhận → tin "Cập nhật" hiệu lực mới
+    dongBoTinThoi(rows.map((r) => r.class_id), p.userId, rows.map((r) => r.hieu_luc));
     const dao = luuGhiDao(conn, { loai: 'phan_cong.doi_moc', bang: 'doi_phan_cong', id: rid[0], nguoi: p.userId, ghi: g });
     return { lo: rows[0].lo ?? null, dao };
   });
@@ -659,6 +711,7 @@ export function huyCho(p: Principal, ids: unknown): { dao: number } {
     huyViecTheoDoi(rid, g);   // PR-B: huỷ cả việc bàn giao của lịch đó (góp ý đã viết giữ làm lịch sử)
     dongBoNhanTinDoi(rid, p.userId);   // LPB-0: việc BPXL mở hết cặp → tự đóng · đã xác nhận → tin "Cập nhật"
     dongBoTinDoiGv([...new Set(rows.map((r) => r.lo as number | null).filter((x): x is number => x != null))], p.userId, { g });
+    dongBoTinThoi(rows.map((r) => r.class_id), p.userId, rows.map((r) => r.hieu_luc));
     return { dao: luuGhiDao(conn, { loai: 'phan_cong.huy', bang: 'doi_phan_cong', id: rid[0], nguoi: p.userId, ghi: g }) };
   });
 }
@@ -697,6 +750,7 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
     const tu = muc.filter((m) => m.bang === 'doi_phan_cong').flatMap((m) => m.sau).map((d) => (d.huy_luc ?? d.ap_luc ?? d.tao_luc) as string | undefined).filter((x): x is string => !!x).sort()[0] ?? g.luc;
     const nt = dongBoNhanTinDoi([...dong.map((d) => d.id as number), ...capCanXet(oDong.map((d) => ({ classId: d.class_id, khoa: d.khoa })), demoToday(), { hoanTac: tu })], p.userId, { hoanTac: true });   // LPB-0: cặp vừa gỡ / trả về — việc BPXL Đổi GV theo (mở lại / tự đóng / tin Cập nhật)
     dongBoTinDoiGv([...new Set([...dong.map((d) => d.lo as number | null), ...loCua(nt.dong)].filter((x): x is number => x != null))], p.userId);
+    dongBoTinThoi(dong.map((d) => d.class_id), p.userId, muc.filter((m) => m.bang === 'doi_phan_cong').flatMap((m) => [...m.truoc, ...m.sau]).flatMap((d) => (d.hieu_luc ? [d.hieu_luc as string] : [])));
     /* GV-1 (rà PTA E): người theo dõi `gvcn` không nằm trong bản ghi đảo (không chặn Hoàn tác) — tính lại theo GVCN sau khi đảo. */
     theoGvcnCacLop([...new Set(dong.map((d) => d.class_id as number))]);   // một lượt cho cả lô (2 câu)
     writeAudit({ actorUserId: p.userId, action: 'class.assign.hoan_tac', entityType: 'class', entityId: dong[0].class_id,
