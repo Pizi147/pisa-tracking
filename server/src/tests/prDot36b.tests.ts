@@ -73,7 +73,6 @@ export async function runPrDot36bTests(t: YThucTestKit) {
     } finally { conn.exec('ROLLBACK'); xoaNho(); }
   });
 
-  /* ---------------------------------------------------------------- Việc 4 */
   const TVV = nguoi('consultant');
   const em = (classId: number) => {
     const sid = Number(conn.prepare(`INSERT INTO students (student_code, full_name, normalized_name, branch_id, status, created_at) VALUES (?,?,?,?, 'active', ?)`)
@@ -84,6 +83,48 @@ export async function runPrDot36bTests(t: YThucTestKit) {
       .run(sid, week.ensurePeriod(bd).id, bd, NOW).lastInsertRowid);
     return { sid, cy };
   };
+  /* Phân công của một lớp, đọc thẳng DB (không qua bộ nhớ request). */
+  const pcLop = (X: number) => {
+    const doc = () => all(`SELECT user_id, skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active' ORDER BY id`, X).map((r) => ({ userId: r.user_id as number, skill: r.skill as string | null, isCore: r.is_core === 1 }));
+    const luu = (slots: { userId: number; skill: string | null; isCore: boolean }[]) => { xoaNho(); const r = pc.luuPhanCong(QL, { hieuLuc: { loai: 'hom-nay' }, lop: [{ classId: X, slots }] }); xoaNho(); return r as { lo: number }; };
+    return { doc, o: (k: string) => doc().find((s) => (s.isCore ? 'gvcn' : s.skill) === k)?.userId ?? null, luu,
+      dat: (k: string, u: number) => luu([...doc(), { userId: u, skill: k === 'gvcn' ? null : k, isCore: k === 'gvcn' }]) };
+  };
+  const hoanTac = (lo: number) => { xoaNho(); try { conn.exec('SAVEPOINT ht'); pc.hoanTacLuu(QL, { lo }); conn.exec('RELEASE ht'); return null; } catch (e: any) { conn.exec('ROLLBACK TO ht'); conn.exec('RELEASE ht'); return e; } finally { xoaNho(); } };
+  const anh = () => ['teacher_assignments', 'doi_phan_cong', 'sos_cases', 'sos_case_history', 'case_interventions', 'viec_han_lan', 'notifications', 'viec_nhan_tin', 'ban_giao_gv', 'nghia_vu']
+    .map((b) => `${b}: ${JSON.stringify(all(`SELECT * FROM ${b} ORDER BY rowid`).map(({ sua_luc: _bo, ...r }) => r))}`);
+  const khac = (a: string[], b: string[]) => a.filter((x, i) => x !== b[i]).map((x) => x.split(':')[0]).join(', ');
+  const thu = (f: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { f(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+
+  check('D36B-7 · điền liền hai ô trống rồi Hoàn tác theo thứ tự nào cũng được cả hai, trả đủ như trước', thu(() => {
+    const A = nguoi(), B = nguoi(), C = nguoi(), X = lop({ gvcn: A, listening: A }), l = pcLop(X), truoc = anh();
+    for (const xuoi of [true, false]) {
+      const lo = [l.dat('reading', B).lo, l.dat('writing1', C).lo];
+      for (const x of xuoi ? lo : [...lo].reverse()) { const e = hoanTac(x); assert(!e, `${xuoi ? 'xuôi' : 'ngược'}: ${e?.message}`); }
+      assert(!khac(truoc, anh()), `${xuoi ? 'xuôi' : 'ngược'} còn lệch: ${khac(truoc, anh())}`);
+    }
+    const r1 = l.dat('reading', B), khacNguoi = l.luu(l.doc().map((s) => (s.skill === 'reading' ? { ...s, userId: C } : s)));
+    assert(khacNguoi.lo && hoanTac(r1.lo)?.status === 409 && l.o('reading') === C, 'CÙNG ô đã đổi tiếp thì vẫn chặn');
+  }));
+  check('D36B-8 · hai lần lưu cùng đổi chủ một Case: Hoàn tác ô trước → 409 "Hoàn tác ô lưu sau trước", không đổi gì; làm đúng câu đó thì được cả hai', thu(() => {
+    const A = nguoi(), B = nguoi(), C = nguoi(), D = nguoi(), X = lop({ gvcn: A, listening: A }), l = pcLop(X), { sid, cy } = em(X);
+    const cid = Number(conn.prepare(`INSERT INTO sos_cases (student_id, cycle_id, category, topic, owner_user_id, status, tam, created_at, origin_kind, dedup_key) VALUES (?,?, 'writing1', 'writing1', ?, 'in_progress', 1, ?, 'teacher_report', ?)`)
+      .run(sid, cy, D, NOW, `d36b:${sid}`).lastInsertRowid);
+    const chu = () => one('SELECT owner_user_id u FROM sos_cases WHERE id = ?', cid).u as number;
+    const truoc = anh(), r1 = l.dat('reading', B), sau1 = chu(), r2 = l.dat('writing1', C);
+    assert(sau1 === A && chu() === C, `Case về GVCN rồi sang GV môn: ${sau1} ${chu()}`);
+    const giua = anh(), e = hoanTac(r1.lo);
+    assert(e?.status === 409 && e.message === 'Không hoàn tác được: lớp này có ô lưu sau. Hoàn tác ô lưu sau trước.', `câu lỗi: ${e?.status} ${e?.message}`);
+    assert(!khac(giua, anh()), `409 mà đã đổi: ${khac(giua, anh())}`);
+    /* Case bị người khác sửa sau đó: Hoàn tác ô sau cũng không gỡ được → không khuyên câu ấy. */
+    conn.exec('SAVEPOINT sua'); conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(D, cid);
+    assert(/^Không hoàn tác được: .*đã có thay đổi sau thao tác này/.test(hoanTac(r1.lo)?.message ?? ''), 'người khác vừa sửa Case thì giữ câu chung');
+    conn.exec('ROLLBACK TO sua'); conn.exec('RELEASE sua'); xoaNho();
+    for (const x of [r2.lo, r1.lo]) { const y = hoanTac(x); assert(!y, y?.message); }
+    assert(!khac(truoc, anh()), `còn lệch: ${khac(truoc, anh())}`);
+  }));
+
+  /* ---------------------------------------------------------------- Việc 4 */
   const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
   const json = async (r: Response): Promise<any> => { const x = await r.json().catch(() => null); if (!r.ok) throw new Error(`${r.status} ${JSON.stringify(x)}`); return x; };
   const may = createApp().listen(0);
