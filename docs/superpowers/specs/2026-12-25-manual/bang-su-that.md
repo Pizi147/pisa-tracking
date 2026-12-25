@@ -320,7 +320,99 @@ Kiểm bằng mã và màn ở `4cf93f54b` (web chạy từ 02:22 ngày 25/12/20
 | Tạm dừng, kết thúc học | Hồ sơ HV › ⋯ › Tạm dừng / Kết thúc học | Từ ngày · Lý do · Có thể quay lại học · Tạm dừng · Kết thúc học | HV vào Lưu trữ, việc của HV ẩn đi. | bấm **Hoàn tác**, hoặc bấm **Quay lại học** trong Lưu trữ. | `students/HopTamDungKetThuc.tsx` | ✓ tạm dừng được, có Quay lại học |
 | Ghi kết quả thi thật | Hồ sơ HV › ⋯ › Kết quả thi thật | Ngày thi · Không thi · Lưu điểm | thấy **Đã lưu kết quả thi thật**. TVV chọn bước tiếp cho HV. | bấm **Hoàn tác**, hoặc mở lại và bấm **Sửa**. | `students/hoSo/KhungThiThat.tsx` | ✓ "Đã lưu kết quả thi thật · Hoàn tác" |
 
+## MANUAL - CÔNG VIỆC CHUNG
+
+| Việc | Mở ở | Nút phải bấm | Xong khi | Nếu nhầm | Chỗ trong mã | Bấm lại |
+|---|---|---|---|---|---|---|
+| Xem việc của mình | Công việc | Mọi lớp · Chưa hoàn thành · Đã hoàn thành · Tất cả | việc mở ra ở bên phải. |  | `congViec/HoTroHocVienTab.tsx` `congViec/DanhSachViec.tsx` | ✓ lọc, tìm, mở việc |
+| Xem việc của người khác | Công việc. Dành cho Head, GĐCN, Quản trị, CX, Lead | Của GV · Của TVV · Của BPXL · Chọn người · Phụ trách | thấy việc của người đã chọn. |  | `congViec/ChonNguoiXem.tsx` `congViec/DanhSachViec.tsx` | ✓ Head bấm Của GV ra việc của GV |
+| Xem tin ở chuông | Biểu tượng chuông ở thanh trên | ✓ · Đã đánh dấu · Đã xem hết | chấm xanh cạnh tin mất. | bấm **Hoàn tác**. Việc không mất khi bạn đọc tin. | `platform/HopChuong.tsx` | ✓ mở tin, Đánh dấu hiện khi đưa chuột vào tin |
+| Xem nhanh việc gấp | Nút tròn ở góc dưới bên phải, có ở mọi trang | Quan trọng · Muộn · Mở Công việc › | việc mở ra. |  | `platform/NhacViec.tsx` | ✓ mở được |
+| Tìm HV | Biểu tượng kính lúp ở thanh trên |  | hồ sơ HV mở ra. |  | `platform/Header.tsx` | ✓ gõ "Bao Ngoc" ra HV tên Bảo Ngọc |
+| Làm một việc | Công việc › mở việc | Mô tả · Kết quả / ghi chú · Chưa hoàn thành · Hoàn thành · Việc tiếp › | dấu tròn có ✓ và chữ **Hoàn thành**. | bấm lại dấu tròn, hoặc bấm **Hoàn tác**. | `congViec/KhoiGiaoViec.tsx` | ✓ "Hoàn thành · … · Hoàn tác" |
+| Xem việc nằm ở bước nào | Công việc › mở việc › Tuyến | Quay lại việc chính · Xong … · Cùng lúc · + Việc con | biết ai đang giữ bước nào, hạn bao giờ. |  | `congViec/KhoiGiaoViec.tsx` `congViec/MucViecCon.tsx` | ✓ Quay lại việc chính, bấm bước khác |
+| Hỏi, trả lời trong việc | Công việc › mở việc › Bình luận | Gửi | câu hỏi hiện trong **Bình luận**. |  | `congViec/BinhLuanViec.tsx` | ✓ bình luận hiện ngay |
+| Giao việc cho người khác | Công việc › + Giao việc | Tên việc · Phụ trách · Hạn · Khẩn cấp · Không lặp · Hằng ngày · Hằng tuần · Hằng tháng · Giao việc | thấy **Đã giao việc**. Người nhận có việc ở **Vận hành** và có tin ở chuông. | bấm **Hoàn tác**. Nút mờ thì đọc **Còn thiếu** ở chân. | `worklist/PanelViecNhap.tsx` `worklist/MgmtTasksPage.tsx` | ✓ "Đã giao việc · Hoàn tác" |
+| Chia việc thành việc con | Công việc › mở việc › Tuyến › + Việc con | Tên việc con · Thêm việc con | việc con hiện trong **Tuyến**. | bấm **Hoàn tác**. | `congViec/MucViecCon.tsx` | ✓ "Đã thêm việc con · Hoàn tác" |
+| Đổi người phụ trách | Công việc › mở việc | Phụ trách · Giao | ô **Phụ trách** có tên mới. Người đó có việc và có tin ở chuông. | bấm **Hoàn tác**. Muốn trả về người web chọn thì bấm **Về mặc định**. | `congViec/OPtGhiDe.tsx` | ✓ "Đã giao cho Phùng Lan Anh · Hoàn tác" |
+| Thêm, bỏ người theo dõi | Công việc › mở việc | Theo dõi · + Thêm người · Thêm · ✕ | tên hiện ở ô **Theo dõi**. Người theo dõi chỉ xem, không phải làm. | bỏ nhầm thì bấm **Hoàn tác**. | `congViec/KhoiGiaoViec.tsx` | ✓ thêm: tên hiện ở ô Theo dõi; bỏ: "Đã bỏ … khỏi theo dõi · Hoàn tác" |
+| Đề nghị hạn mới | Công việc › mở việc. Dành cho người được giao việc | Hạn · Hạn mới · Lý do · Gửi đề nghị | việc ghi **Đã đề nghị hạn …** và tên người duyệt. | bấm **Rút**. | `congViec/KhoiGiaoViec.tsx` | ✓ "Đã đề nghị hạn 21/09/26 · chờ Trần Ngọc Hà duyệt"; Rút: "Đã rút đề nghị đổi hạn · Hoàn tác" |
+| Duyệt hạn mới | Công việc › mở việc. Dành cho người giao việc | Duyệt · Từ chối | ô **Hạn** có ngày mới. | bấm **Hoàn tác**. Người giao cũng sửa thẳng được ở ô **Hạn**. | `congViec/KhoiGiaoViec.tsx` | ✓ "Đã duyệt hạn 21/09/26 · Hoàn tác" |
+| Xem việc đang theo dõi, đã giao | Công việc | Đang theo dõi · Đã giao · Phụ trách · Hạn | biết việc đang ở ai. Việc xong thì có tin ở chuông. |  | `congViec/TabTheoDoi.tsx` | ✓ lọc Đã giao ra 2 việc |
+| Xem yêu cầu đã gửi duyệt | Công việc | Yêu cầu của tôi · Bị từ chối · Mở › · Đang chờ | yêu cầu chuyển sang **Đã xử lý**. |  | `duyet/YeuCauCuaToi.tsx` | ✓ mở danh sách; chưa bấm gửi lại một yêu cầu bị từ chối |
+| Hoàn tác, mở lại việc | Ngay sau khi bấm, hoặc mở lại việc đã xong | Hoàn tác · Hoàn thành | dấu tròn về **Chưa hoàn thành**. Chữ đã ghi vẫn còn. |  | `congViec/KhoiGiaoViec.tsx` | ✓ Hoàn tác; bấm lại dấu tròn thì việc mở lại ngay |
+| Xoá việc đã giao | Công việc › mở việc. Dành cho người giao việc | ⋯ · Xoá việc | thấy **Đã xoá việc**. | bấm **Hoàn tác**, hoặc khôi phục trong 30 ngày. | `worklist/MgmtTasksPage.tsx` | ✓ "Đã xoá việc · Hoàn tác" |
+| Khôi phục thứ đã xoá | Công việc › Lưu trữ › | Đã xoá · Giữ đến · Khôi phục | thấy **Đã khôi phục**. |  | `students/LuuTruPage.tsx` `platform/DaXoaAdmin.tsx` | ✓ "Đã khôi phục" |
+| Tìm việc cũ | Công việc › Lưu trữ › | Công việc · Ngày hoàn thành | việc cũ mở ra, vẫn đủ nội dung. Việc xong trong 30 ngày xem ở **Đã hoàn thành**. |  | `students/LuuTruPage.tsx` | ✓ lọc theo nhóm việc ra việc cũ |
+| Xem ai đã sửa gì | Công việc › mở việc › Nhật ký | Lịch sử · ⋯ · ⋯ › Lịch sử | thấy từng lần giao, đổi người, đổi hạn. |  | `congViec/KhoiGiaoViec.tsx` | ✓ thấy dòng Giao việc, Bật Khẩn cấp |
+| Mở hướng dẫn trên web | Nút ? ở thanh trên | Trang này · Tôi muốn… · Mở trang Hướng dẫn › | thấy các bước của việc cần làm. |  | `huongDan/NutHuongDan.tsx` | ✓ mở được, bấm một việc ra các bước |
+
 ## Hạn mặc định
 
 Nguồn: `shared/domain/hanMacDinh.ts`, số đang chạy ở `server/src/migrate/prDot10Han.ts` (`SO_MOI`); quá hạn ở `shared/domain/quaHan.ts`. Hạn tính cả ngày việc xuất hiện.
 
+## Chưa bấm tới bước lưu cuối
+
+- Sửa vi phạm, Lịch thi thật (GV): đã mở đúng màn, chưa bấm lưu.
+- Thêm HV ở TVV: cùng hộp với GVCN, đã lưu thử ở GVCN.
+- Xét kỳ vọng HV lên Fast Track (Head): dữ liệu giả thiếu điểm MT0 nên chưa lưu được.
+- Gửi lại một yêu cầu bị từ chối (CÔNG VIỆC CHUNG).
+
+## Web khác luật (manual viết theo web)
+
+- Đổi người phụ trách Case: web cho chọn bất kỳ ai còn làm; N154 ghi chỉ GV phụ trách HV trước và sau.
+- Xoá cả lượt MT: Admin, BPXL xoá được trên web; ghi chú quyền ở `server/src/seed/data.ts` ghi không huỷ lượt (công tắc ở `server/src/platform/moSuaLichTest.ts`).
+
+## Nút "?" sai so với màn
+
+**Chung (`chung.ts`)**
+- Việc được giao: ghi "Bấm Hoàn thành", "Bấm Mở lại". Màn là dấu tròn **Chưa hoàn thành**, bấm lại để mở; không có nút Mở lại.
+- Lọc việc: ghi "Tab Đang theo dõi". Màn là cột trái. `ql.ts`, `admin.ts`, `bpxl.ts` cũng tả tab cũ.
+
+**GV (`gv.ts`)**
+- Đổi người phụ trách Case ghi GVCN đổi được. Chỉ Head đổi được.
+- Hạn ghi 5 ngày ở xử lý vi phạm, thêm PA, đề xuất chuyển lớp, chờ Head duyệt. Thật là 3 ngày.
+- Mô tả Case, chuyển lớp, đổi GV ghi Case, PA sang GV mới ngay. Thật là GV cũ ghi xong kỳ cuối (N140).
+- Ý thức HV còn "trong 30 ngày".
+- Tên nút sai: [Vắng] (màn **Vắng → …**), [Xác nhận] ở khai bậc (**Lưu · n HV**), [Tuần bắt đầu] (**Từ tuần**), Bàn giao (**Xác nhận · 1 HV**), Xác nhận xử lý (**Xử lý vi phạm**, **Lưu xử lý**). Phối hợp SOS, tình hình ghi nút, màn là dấu tròn.
+- Xoá Case: GV chỉ có **Đề nghị Head xoá Case**.
+- Vi phạm: chưa nói nhắc nhở khác vi phạm thế nào.
+- Chấm chéo ghi **Giữ mô tả đang có**; Báo cáo PH ghi sai tên tab ở lớp FT.
+
+**TVV, CX (`tvv.ts`, `cx.ts`)**
+- Báo PH về vi phạm ghi 5 ngày. Thật là 3 ngày. Còn tả khối gọi [Phụ huynh] không có trên màn.
+- Báo PH về Meeting tả [Ghi KQ], [Ghi kết quả], ô [Nội dung], [Hoàn thành]; đổi hạn tả [Sửa hạn], [Thao tác phụ]. Màn: bấm ô **Hạn**, **⋯ › Bỏ việc…**.
+- HV chưa có TVV ghi Head giữ. Thật là Lead TVV trước.
+- Tạm dừng ghi chỉ Head mở lại. TVV mở được.
+- Thi thật, bước tiếp, bổ sung hồ sơ: nút thật là **Lưu**; bước tiếp có ba lựa chọn **Kết thúc · Học tiếp · Lộ trình mới**.
+- Chốt ngày thi không còn là việc (N108); Xem việc còn nhóm cũ; Thi tháng tả dải số không còn.
+- Sửa HV là **⋯ › Sửa thông tin**; thêm lớp là **+ Lớp**; Báo cáo PH của lớp là tab **Báo cáo**, lớp FT là **Báo cáo tháng/tuần**.
+- CX: hai chỗ nói ngược nhau về ai đổi lộ trình; Lọc HV tả cột Phụ huynh để gọi số, màn không có.
+
+**Head, Quản trị (`ql.ts`, `qt.ts`)**
+- Tổng quan tả bảng Giáo viên, cột Bài quá hạn. Màn là **Người quá hạn**.
+- Thêm HV ghi [+ Lớp mới] trong [Thao tác trang]. Màn là **+ Lớp**.
+- Báo PH ghi nút Hoàn thành; màn là dấu tròn.
+- Báo cáo họp đơn vị: có trong nút "?", trên web đã tắt; đường dẫn cũ quay về Công việc.
+- Thi lại: ghi bấm ô MT rồi bấm **Thi lại**. Ô MT không có nút này; MT đã đủ điểm thì web báo "đã xong", không xếp lại. Muốn thi thêm thì bấm **+ MT**.
+- Xoá HV ghi phải gõ XOÁ. Màn chỉ có nút **Xoá**.
+
+**BPXL, Admin (`bpxl.ts`, `admin.ts`)**
+- Nhận thông tin ghi **Xác nhận đã nhận**, **Mở lại**. Màn là dấu tròn. Chưa nói **Nhận lớp**.
+- Xếp lịch họp ghi nút Hoàn thành; màn là dấu tròn.
+- Admin ghi tab Chấm bài; màn là **Điểm** và **Báo cáo PH**. Khối "GV chấm quá hạn" nay là **Điểm chưa đủ**, **Lớp cần chú ý**.
+- Lưu trữ ghi tạm dừng là việc của Head. Admin bấm được.
+
+## Lỗi trên web thấy khi chụp ảnh
+
+- Xử lý › Vượt bậc: bậc đang chọn chữ trắng trên nền trắng.
+- Xử lý mức WL thiếu tệp: chân chỉ ghi "Còn 1 ô cần sửa ↑", không nói thiếu tệp.
+- Hoàn thành Case ở hồ sơ HV: chân nút che ô chữ.
+- Quản trị › Chương trình: chữ trong ô Môn, Độ dài tràn ra ngoài.
+- Nút tròn Nhắc việc che nút Nhận lớp ở hàng dưới cùng.
+- Admin ở hộp MT: Xoá từng kỹ năng bị mờ nhưng Xoá cả lượt bấm được.
+- Hạn Kết quả họp (18/09) sớm hơn hạn Xếp lịch họp (20/09) trong cùng một tuyến.
+
+## Ngoài năm cuốn
+
+- Head tutor: không nằm trong năm cuốn chủ SP duyệt.

@@ -18,6 +18,7 @@ h1, h2, h3 { text-wrap: balance; font-weight: 700; line-height: 1.25; break-afte
 
 .phan + .phan, .k-nham, .k-viec, .k-bang { break-before: page; }
 .phan + .phan .k-viec { break-before: auto; margin-top: 5mm; }
+.bia + .k-bang { break-before: auto; }
 .bia { background: var(--xanh); color: #fff; padding: 5mm 6mm; margin-bottom: 5mm; }
 .bia p { font-weight: 700; font-size: 8.5pt; letter-spacing: .06em; }
 .bia h1 { font-size: 21pt; margin: 1mm 0 1.5mm; }
@@ -37,6 +38,7 @@ tr { break-inside: avoid; }
 .b-nham th:nth-child(1) { width: 11%; } .b-nham th:nth-child(2) { width: 20%; } .b-nham th:nth-child(3) { width: 13%; } .b-nham th:nth-child(4) { width: 21%; } .b-nham th:nth-child(5) { width: 17%; }
 .b-nham tbody th { color: var(--xanh); font-size: 10pt; }
 .b-gap th:first-child { width: 42%; }
+.b-su th:first-child { width: 21%; }
 .b-gap tbody th { font-weight: 400; }
 .ba-tu { margin-top: 3.5mm; background: var(--nen); padding: 2.5mm 3mm; }
 .them { margin-top: 3mm; color: var(--nhat); }
