@@ -33,6 +33,14 @@ Bấm một lượt khi N434 và Bố cục B đã vào main (hoặc chủ SP b�
 | GV Fast Track | Vắng lần 1, lần 2; nhận xét đang gõ phải còn | 26#6 |
 | Admin, quản lý, BPXL | Ghi vắng ở Kế hoạch Test; số Vắng bằng số hàng bấm ra | 26#7–9 |
 | GVCN | Bấm vi phạm và bậc ở Lịch sử ra tuyến; Lịch sử Case: Sửa, Xoá, Rút lại, Dịch | giao diện |
+| GV | + Vi phạm ở hồ sơ HV, hồ sơ lớp, + Task: form không còn công tắc, Lưu, Hoàn tác | 35b#1 |
+| GV | Trang ghi vi phạm mở sẵn từ bản cũ, chọn "Chỉ nhắc nhở", Lưu sau khi lên bản: báo lỗi, chữ còn nguyên | 35b#2 |
+| TVV | Việc nhắc nhở cũ đang mở: Hoàn thành, Trả lại, Hoàn tác | 35b#3 |
+| GVCN, Head | "Không nâng bậc VP" ở HV đang RP 2.1 + M; Head mở thẻ duyệt thấy cùng chữ; nhìn nhóm "Đã ghi nhận" ở panel xử lý | 35b#4 |
+| GV, Head | Thêm PA "Kèm 1-1 với GV", Head thấy chip "Kèm 1-1"; PA cũ "Học Tutor …" giữ câu | 35b#5 |
+| GVCN, trang tiếng Anh | Form ghi, hàng nút xử lý, tên PA; hai người cùng mở một HV, người sau Lưu: câu lỗi tiếng Anh, chữ còn nguyên | 35b#6 · 37b |
+| GVCN, GV, trang tiếng Anh | Không xử lý, Thu hồi, Hoàn tác quá giờ; trả lời yêu cầu TVV trả lại; Tình hình học tập | 37b |
+| GV, trang tiếng Anh | Lưới điểm Test → ô → Reschedule sang tuần cách lượt khác đúng một tuần, rồi "Move into this week anyway" | 37d |
 
 ## Mảng 3 · Lớp, chuyển lớp, đổi GV, hồ sơ HV
 
@@ -85,4 +93,5 @@ Bấm một lượt khi N434 và Bố cục B đã vào main (hoặc chủ SP b�
 - bố cục: `2026-12-24-chinh-bo-cuc/ban-giao-bo-cuc-a.md`, `ban-giao-bo-cuc-b.md`
 - N426: `2026-12-24-sos-so-truoc/ban-giao-sos-so-truoc.md` · hạng mục: `2026-12-24-hang-muc/ban-giao-hang-muc.md` · hạn BPXL: `2026-12-24-han-bpxl/ban-giao-han-bpxl.md`
 - N434: `2026-12-24-chon-buoc-sos/ban-giao-chon-buoc-sos.md`
+- 35b: `2026-12-25-dot-35/ban-giao-35b.md` · 37b, 37d: `2026-12-26-dot-37/ban-giao-37{b,d}.md`
 - 16c, 20, 20c: `2026-12-23-khong-lam-chung/`, `2026-12-23-giam-compute/` · 22b, 22c: `2026-12-24-loi-co-san/` · 24a: `2026-12-24-loi-gom-dem/` · n394: `2026-12-24-gio-han/`
