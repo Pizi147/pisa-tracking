@@ -241,6 +241,17 @@ export function lopDayDu(): ReadonlyMap<number, any> {
 }
 
 /**
+ * N475: mã lớp HV đang học khi KHÁC lớp của bài — cột đi kèm câu đọc lượt, không thêm câu. NULL: còn học ở lớp của bài (kể cả HV hai ghi danh), hoặc
+ * không đang học lớp nào. Chỉ là chữ để nhận ra HV, không mở quyền. `a` bí danh lượt. Phải là `function` (không `const`): `attempts.ts` gọi ngay lúc nạp, hai tệp nhập vòng nhau.
+ */
+export function LOP_NAY_SQL(a: string): string {
+  return `(SELECT cn.code FROM enrollments en JOIN classes cn ON cn.id = en.class_id
+  WHERE en.student_id = ${a}.student_id AND en.status = 'active'
+    AND NOT EXISTS (SELECT 1 FROM enrollments eb WHERE eb.student_id = ${a}.student_id AND eb.class_id = ${a}.class_id AND eb.status = 'active')
+  ORDER BY en.class_id DESC LIMIT 1)`;
+}
+
+/**
  * N71 (chủ SP 25/11): lớp còn sinh việc — đang chạy, HOẶC vừa kết thúc (em cuối chuyển đi) trong `NGAY_LOP_XONG_CON_VIEC` ngày: ô S MT0 chấm chéo + việc Admin
  * "Xuất báo cáo PH" của lớp đó không rời ngay ngày lớp kết thúc. Việc GV / QL Báo cáo PH giữ tới khi xong (`lopBcConViec`); nhập điểm có luật riêng (`LOP_CON_VIEC_SQL`).
  * ponytail: chủ SP 25/11 chốt trần 30 ngày từ ngày kết thúc rồi rời (MT0 S chưa chấm sau 30 ngày rời hàng Chấm Speaking; Admin xuất vẫn trong cửa sổ hạn + 7 của

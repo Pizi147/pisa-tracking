@@ -58,13 +58,30 @@ export type DongGop<T> = T & { con: ConGop<T>[] };
 
 /**
  * Ô tìm ở Công việc: dòng khớp khi chữ gõ (`tim` đã bỏ dấu, chữ thường) nằm trong tên HV, mã lớp, tên việc — của dòng hoặc của việc con.
- * Dòng nhiều HV mang tên trong `tenHv` / `emBoSung` (tên dòng là tên lớp).
+ * Dòng nhiều HV mang tên trong `tenHv` / `emBoSung` (tên dòng là tên lớp); `chuTim`, `lopTim` = chữ và lớp tìm được mà dòng không ghi (N475).
  */
-type DongTim = { studentName?: string | null; conTen?: string | null; classCode?: string | null; tieuDe?: string | null; tenHv?: readonly string[] | null;
+type LopTim = readonly { id: number; ma: string }[];
+type DongTim = { studentName?: string | null; conTen?: string | null; classCode?: string | null; tieuDe?: string | null; tenHv?: readonly string[] | null; chuTim?: readonly string[] | null; lopTim?: LopTim | null;
   emBoSung?: readonly { ten: string }[] | null; con?: readonly DongTim[] | null };
 export const khopTimViec = (it: DongTim, tim: string): boolean =>
-  [it.studentName, it.conTen, it.classCode, it.tieuDe, ...(it.tenHv ?? []), ...(it.emBoSung ?? []).map((x) => x.ten)].some((s) => !!s && boDau(s).toLowerCase().includes(tim))
+  [it.studentName, it.conTen, it.classCode, it.tieuDe, ...(it.tenHv ?? []), ...(it.chuTim ?? []), ...(it.lopTim ?? []).map((x) => x.ma), ...(it.emBoSung ?? []).map((x) => x.ten)].some((s) => !!s && boDau(s).toLowerCase().includes(tim))
   || !!it.con?.some((c) => khopTimViec(c, tim));
+
+type DongLop = { classId?: number | null; classCode?: string | null; lopTim?: LopTim | null; con?: readonly DongLop[] | null };
+/** Ô "Mọi lớp" ở Công việc: việc (hoặc việc con) của lớp đó. N475: việc Chấm Speaking không có lớp riêng, khớp theo `lopTim`. */
+export const viecCuaLop = (it: DongLop, lop: number | null): boolean =>
+  !lop || it.classId === lop || !!it.lopTim?.some((x) => x.id === lop) || !!it.con?.some((c) => viecCuaLop(c, lop));
+/** Danh sách của ô đó: mỗi lớp một lần, xếp theo mã. */
+export const lopCuaCacViec = (ds: readonly DongLop[]): { id: number; ma: string }[] => {
+  const m = new Map<number, string>();
+  const them = (x: DongLop) => {
+    if (x.classId != null && x.classCode) m.set(x.classId, x.classCode);
+    for (const l of x.lopTim ?? []) m.set(l.id, l.ma);
+    x.con?.forEach(them);
+  };
+  ds.forEach(them);
+  return [...m].map(([id, ma]) => ({ id, ma })).sort((a, b) => a.ma.localeCompare(b.ma, 'vi', { numeric: true }));
+};
 
 /** DON-HINH B7: tên việc trên dòng của chính em — bỏ tên em ở mọi vị trí; bỏ xong rỗng thì giữ nguyên. */
 export function boTenEm(chu: string, ten: string | null | undefined): string {
