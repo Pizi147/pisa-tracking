@@ -1,7 +1,7 @@
 import { db, theoLo } from '../db.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { mondayOf } from '../platform/week.ts';
-import { CO_DIEM_SQL, LUA_CHON_SAU_THI, MOC_FINAL_ROI_MT0 } from '../../../shared/domain/index.ts';
+import { CO_DIEM_SQL, LUA_CHON_SAU_THI } from '../../../shared/domain/index.ts';
 import { MOC_N199_SQL } from '../fasttrack/mocN199.ts';
 
 /** PR-Dọn (Task 9b): dòng `students` của một em, nhớ trong request GET — hồ sơ HV đọc ba lần (đầu hồ sơ, bảng kỹ năng, khối lớp học). */
@@ -85,11 +85,13 @@ export const LUOT_LO_TRINH_CUOI_SQL = (a: string, chat = false) =>
      AND (cyn.route IS NULL) = (cyo.route IS NULL) WHERE cyo.id = ${a}.cycle_id${chat ? '' : `
      AND (${a}.o_cho_tu IS NULL OR ${a}.o_cho_tu > cyn.started_at OR (cyo.route IS NOT NULL AND COALESCE(cyo.ended_at, '') < ${MOC_N199_SQL}))`})`;
 /**
- * LOP-CU (chủ SP 11/11): lớp của lượt còn sinh việc nhập điểm — lớp đang học, HOẶC lớp đã kết thúc (em cuối chuyển đi) mà lượt còn ô chờ điểm từ
- * trước ngày kết thúc (`o_cho_tu` < ngày `finished_at` — N71: bản chép 25/11: 0 lượt đúng bằng ngày): việc thuộc GV lớp lúc thi
- * tới khi nhập xong. N335: MT0 theo luật mới thi SAU tuần Final nên lớp có thể đã kết thúc trước tuần MT0 — vẫn của GV lớp cũ. Lượt xếp từ ngày kết thúc, lượt huỷ, ô "-" (lọc ở `skillCells`) không kéo lại. `a` bí danh `assessment_attempts`, `c` bí danh `classes` của lượt.
+ * LOP-CU (chủ SP 11/11): lớp của lượt còn sinh việc nhập điểm — lớp đang học, HOẶC lớp đã kết thúc (em cuối chuyển đi):
+ *   · lượt lớp thường (Progress, Final, MT0, Checkpoint): việc của GV lớp lúc thi tới khi có điểm, dời / xếp sang tuần nào cũng vậy (N71, N476 chủ SP 25/12 —
+ *     thay câu "lượt xếp từ ngày kết thúc không kéo lại" của 11/11);
+ *   · MT của lớp Fast Track (`mock`): chỉ khi còn ô chờ điểm từ trước ngày kết thúc (`o_cho_tu` < ngày `finished_at`).
+ * Lượt huỷ, ô "-" (lọc ở `skillCells`), HV ngừng học (`LUOT_HIEN_TAI_SQL`) không kéo lại. `a` bí danh `assessment_attempts`, `c` bí danh `classes` của lượt.
  */
-export const LOP_CON_VIEC_SQL = (a: string, c: string) => `(${c}.status = 'active' OR ${a}.o_cho_tu < substr(${c}.finished_at, 1, 10) OR (${a}.kind = 'mt0' AND ${a}.o_cho_tu > '${MOC_FINAL_ROI_MT0}'))`;
+export const LOP_CON_VIEC_SQL = (a: string, c: string) => `(${c}.status = 'active' OR ${a}.o_cho_tu < substr(${c}.finished_at, 1, 10) OR ${a}.kind != 'mock')`;
 /** Lộ trình FT có kết quả thi thật: đủ 4 kỹ năng, "Không thi", hoặc kết quả CŨ (Overall / kết luận chọn tay) — MỘT điều kiện với Bước tiếp
  *  (`loTrinh/buocTiep.ts` `CO_KET_QUA`, `coKetQuaThi`). `c` bí danh `learning_cycles`. */
 export const CO_KET_QUA_THI_SQL = (c: string) => `(${c}.thi_that_khong_thi = 1 OR (${c}.thi_that_l IS NOT NULL AND ${c}.thi_that_r IS NOT NULL AND ${c}.thi_that_w IS NOT NULL AND ${c}.thi_that_s IS NOT NULL)

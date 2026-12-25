@@ -873,7 +873,7 @@ function dongLuot(p: Principal, f: AttemptFilters): { rows: any[] | null; scopeE
     where.push(`a.class_id IN (${DS_JSON})`); params.push(JSON.stringify(f.classIds));
   }
   /* PR-S6F-a Q2: một điều kiện "em đang học" — cả danh sách "cần chấm" (`my_scores`), đích của badge "n bài chờ chấm" (số = danh sách). */
-  /* PR-Dọn (Q9) → LOP-CU (chủ SP 11/11): CÙNG luật Nợ điểm (`scoreDebt.ts`) — lớp đã kết thúc chỉ còn việc của lượt còn ô chờ từ trước ngày kết thúc. */
+  /* PR-Dọn (Q9) → LOP-CU (chủ SP 11/11): CÙNG luật Nợ điểm (`scoreDebt.ts`) — lớp đã kết thúc còn việc theo `LOP_CON_VIEC_SQL`. */
   /* Lỗi chủ SP 28/10: "đang học" của danh sách hiện tại = lượt hiện tại (lộ trình mới nhất + em đang học) — Lịch Test, Công việc, chip GVCN. */
   if (f.chiDangHoc || f.need === 'my_scores') where.push(LUOT_HIEN_TAI_SQL('a', 's'), LOP_CON_VIEC_SQL('a', 'c'));   // LOP-CU: + lớp kết thúc còn nợ
   if (f.studentId) { where.push('a.student_id = ?'); params.push(f.studentId); }

@@ -1,7 +1,7 @@
 /**
  * LOP-CU (chủ SP 11/11) — điểm của lượt thuộc LỚP CŨ / KHOÁ CŨ:
  *   A) lớp tự kết thúc khi em cuối chuyển đi: lượt đã tới tuần thi TRƯỚC khi lớp kết thúc mà còn ô trống vẫn là việc của GV lớp lúc thi
- *      (Công việc, Nợ điểm, Lịch Test, sổ nghĩa vụ) tới khi nhập xong; lượt xếp SAU ngày kết thúc thì không.
+ *      (Công việc, Nợ điểm, Lịch Test, sổ nghĩa vụ) tới khi nhập xong. N476 (chủ SP 25/12): lượt dời / xếp SAU ngày kết thúc cũng vậy.
  *   B) em lên khoá lớp thường mới: Final / Progress khoá cũ đã tới tuần thi TRƯỚC khi khoá mới bắt đầu vẫn ở việc + lưới lớp cũ.
  *   C) Hành trình: GV / GVCN lớp em ĐANG học mở được hồ sơ lượt lớp cũ — CHỈ XEM (nhập / sửa vẫn theo lớp của lượt).
  */
@@ -25,6 +25,9 @@ export async function runPrLopCuTests(t: YThucTestKit) {
   const mig: any = await import('../migrate/prVeLopLucThi.ts');
   const { lopLucThi } = await import('../phanTich/luatBai.ts');
   const studentsSvc: any = await import('../students/students.ts');
+  const skillSch: any = await import('../fasttrack/skillSchedule.ts');
+  const { KHOA_CHAM_SPEAKING } = await import('../../../shared/domain/index.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const QL = P.mbManager;
   const MB = get(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
@@ -45,23 +48,25 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, started_at, status, created_at) VALUES (?, 1, NULL, 'BE', 6, ?, 'active', ?)`).run(sid, thu2(10), now);
     return sid;
   };
-  const [A, D] = ['A', 'D'].map((x) => taoEm(x, L1.id));
+  const [A, D, K, N] = ['A', 'D', 'K', 'N'].map((x) => taoEm(x, L1.id));   // K, N: N476 (MT0 / Final dời sang sau ngày L1 kết thúc)
   const [B, E, F, G, H] = ['B', 'E', 'F', 'G', 'H'].map((x) => taoEm(x, L3.id));
   regular.planRegularTests(P.admin, L1.id);
   regular.planRegularTests(P.admin, L3.id);
   loTrinh.ghiLoTrinhTiep(QL, A, { huong: 'fast_track' });   // MT0 của A ở lớp L1
   loTrinh.ghiLoTrinhTiep(QL, G, { huong: 'fast_track' });   // MT0 của G ở lớp L3
+  loTrinh.ghiLoTrinhTiep(QL, K, { huong: 'fast_track' });
   const luot = (sid: number, kind: string) => get(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = ? AND status != 'cancelled'`, sid, kind).id as number;
   const [fA, fD, fB, fE, fF, m0A] = [luot(A, 'final'), luot(D, 'final'), luot(B, 'final'), luot(E, 'final'), luot(F, 'final'), luot(A, 'mt0')];
   const [fG, m0G, fH] = [luot(G, 'final'), luot(G, 'mt0'), luot(H, 'final')];
+  const [m0K, fN] = [luot(K, 'mt0'), luot(N, 'final')];
   const datTuan = (aid: number, thu: string) => {
     const pid = week.ensurePeriod(thu).id;
     conn.prepare('UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ?').run(pid, aid);
     conn.prepare('UPDATE assessment_attempts SET planned_period_id = ? WHERE id = ?').run(pid, aid);
     conOCho.capNhatConOCho([aid]);
   };
-  /* Thi TRƯỚC ngày M (2 tuần trước, đã quá hạn nhập) — còn nợ. D, E: thi SAU ngày M (tuần này) — lớp / khoá đã sang trang, không nợ. */
-  for (const aid of [fA, fB, fF, m0A]) datTuan(aid, thu2(3));
+  /* Thi TRƯỚC ngày M (2 tuần trước, đã quá hạn nhập) — còn nợ. D, E: thi SAU ngày M (tuần này) — D vẫn nợ (N476), E bị khoá mới thay. */
+  for (const aid of [fA, fB, fF, m0A, m0K, fN]) datTuan(aid, thu2(3));
   for (const aid of [fD, fE]) datTuan(aid, thu2(1));
   /* N71 lên lớp (chủ SP 26/11, ELE 79 → FT): G lên FT ngày M, Final + MT0 của L3 thi SAU ngày đó (tuần này) — vẫn là bài lớp cũ. H: Final thi trước M. */
   for (const aid of [fG, m0G]) datTuan(aid, thu2(1));
@@ -86,7 +91,7 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     conn.prepare(`UPDATE learning_cycles SET status = 'ended', ended_at = ? WHERE student_id = ? AND seq = 1`).run(M, sid);
     conn.prepare(`INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, started_at, status, created_at) VALUES (?, 2, ?, ?, 6, ?, 'active', ?)`).run(sid, route, ct, M, now);
   };
-  chuyen(A, FT101, 'LT1', ctFt); chuyen(D, FT101, 'LT1', ctFt);
+  for (const sid of [A, D, K, N]) chuyen(sid, FT101, 'LT1', ctFt);
   chuyen(B, L2.id, null, 'BE'); chuyen(E, L2.id, null, 'BE');
   conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(M, L1.id);
   chuyen(G, FT101, 'LT1', ctFt);
@@ -106,6 +111,11 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     return new Set([...r.dong.flatMap((d: any) => d.attemptIds), ...r.hanRieng.map((h: any) => h.attemptId)]);
   };
 
+  /* GV không dạy A: một GV Speaking (chấm chéo S MT0) và một GV không Speaking (C2). */
+  const khongDayA = `ur.user_id NOT IN (SELECT user_id FROM teacher_assignments WHERE class_id IN (?, ?)) AND ur.user_id != ?`;
+  const gvS = get(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id AND r.key = 'teacher' WHERE ur.status = 'active' AND ur.branch_id = ?
+     AND EXISTS (SELECT 1 FROM user_skills us WHERE us.user_id = ur.user_id AND us.skill = 'speaking') AND ${khongDayA} ORDER BY ur.user_id LIMIT 1`, MB, L1.id, FT101, gv1Id)?.id;
+
   check('LOP-CU-A1 · lớp kết thúc (HV cuối chuyển đi): Final + MT0 thi trước ngày kết thúc còn trống vẫn là nợ / việc / Lịch Test của GV lớp lúc thi', () => {
     assert(get('SELECT status FROM classes WHERE id = ?', L1.id).status === 'finished', 'tiền đề: L1 đã kết thúc');
     const n = noCuaGv(L1.id);
@@ -119,10 +129,85 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     assert(dong.length > 0 && dong.every((d: any) => d.khongTinh === null && d.nguoi === gv1Id && d.lop === L1.id), `sổ nghĩa vụ: ${JSON.stringify(dong)}`);
   });
 
-  check('LOP-CU-A2 · lớp kết thúc: lượt xếp SAU ngày kết thúc (D) không kéo lại; GV lớp mới (FT 101) không nhận việc của lớp cũ', () => {
-    assert(!no(QL, L1.id).has(fD), 'Final của D (thi sau khi lớp kết thúc) thành nợ');
-    assert(!viec(gv1, 'final').has(D), 'Công việc có Final của D');   // Progress của D (thi trước ngày kết thúc) vẫn là việc — đúng luật
-    assert(!viec(lr).has(A) && !viec(gvcnFt).has(A), 'GV lớp FT nhận việc lớp cũ');
+  check('LOP-CU-A2 · lớp kết thúc: lượt xếp SAU ngày kết thúc (D) vẫn là việc của GV lớp cũ (N476); GV lớp mới (FT 101) không nhận việc của lớp cũ', () => {
+    assert(noCuaGv(L1.id).has(fD), 'Final của D (thi sau khi lớp kết thúc) không là nợ của GV lớp cũ');
+    assert(viec(gv1, 'final').has(D), 'Công việc GV lớp cũ không có Final của D');
+    const dong = so.tinhBai(fD);
+    assert(dong.length > 0 && dong.every((d: any) => d.khongTinh === null && d.nguoi === gv1Id && d.lop === L1.id), `sổ nghĩa vụ D: ${JSON.stringify(dong)}`);
+    for (const x of [A, D]) assert(!viec(lr).has(x) && !viec(gvcnFt).has(x), 'GV lớp FT nhận việc lớp cũ');
+  });
+
+  /* N476 (chủ SP 25/12): dời bài lớp cũ sang sau ngày lớp kết thúc thì bài biến mất khỏi Công việc của mọi người. Mỗi phép kiểm chạy trong giao dịch rồi bỏ. */
+  const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
+  const doi = (aid: number, mon: readonly string[], thuHai: string) => { for (const m of mon) skillSch.setSkillWeek(QL, aid, m, week.ensurePeriod(thuHai).id, { reason: 'Phép kiểm', today: TODAY }); xoaNho(); };
+  const oCho = (aid: number) => get('SELECT o_cho_tu AS t FROM assessment_attempts WHERE id = ?', aid).t as string | null;
+  /** Kỹ năng của lượt mà GV lớp cũ còn nợ (Writing gom về `writing`). */
+  const monNo = (aid: number, ngay = TODAY) => new Set(scoreDebt.scoreDebtCells(QL, ngay, null, [L1.id]).filter((c: any) => c.attemptId === aid && c.userId === gv1Id).map((c: any) => c.skill.replace(/\d$/, '')));
+  const hangS = () => attempts.baiChamSpeaking(perms.loadPrincipal(gvS), TODAY);
+  const soViecS = () => (myWork.myWork(perms.loadPrincipal(gvS)).dong ?? []).find((x: any) => x.key === KHOA_CHAM_SPEAKING)?.soBai ?? 0;
+  const nhapLR = () => { for (const m of ['listening', 'reading']) attempts.saveScore(gv1, m0K, m, { band: 5 }); xoaNho(); };
+
+  check('N476-1 · lớp kết thúc, HV đã sang FT, MT0 còn S và W, dời CẢ HAI sang tuần sau ngày kết thúc: vẫn ở Chấm Speaking của GV S, nợ và Công việc của GV Writing lớp cũ', () => thu(() => {
+    nhapLR();
+    const truoc = soViecS();
+    assert(hangS().rows.some((r: any) => r.attemptId === m0K && r.cho) && monNo(m0K).has('writing'), 'tiền đề: chưa dời thì còn việc');
+    doi(m0K, ['speaking', 'writing'], thu2(1));
+    assert(oCho(m0K) === thu2(1), `tiền đề: ô chờ sớm nhất sau ngày lớp kết thúc (${oCho(m0K)} / ${M})`);
+    const loi: string[] = [];
+    const dong = hangS().rows.find((r: any) => r.attemptId === m0K);
+    if (!(dong?.cho && dong.cell.canEdit)) loi.push(`hàng Chấm Speaking: ${JSON.stringify(dong ?? null)}`);
+    if (soViecS() !== truoc) loi.push(`Công việc GV Speaking: ${soViecS()} bài, cần ${truoc}`);
+    if ([...monNo(m0K)].join() !== 'writing') loi.push(`nợ điểm GV lớp cũ: ${[...monNo(m0K)]}`);
+    if (!viec(gv1, 'mt0').has(K)) loi.push('Công việc GV Writing lớp cũ không có MT0');
+    const s = so.tinhBai(m0K).filter((d: any) => !d.xongLuc);
+    if (!s.length || s.some((d: any) => d.khongTinh !== null)) loi.push(`sổ nghĩa vụ: ${JSON.stringify(s)}`);
+    if (viec(lr, 'mt0').has(K) || viec(gvcnFt, 'mt0').has(K)) loi.push('GV lớp FT nhận MT0 lớp cũ');
+    assert(!loi.length, loi.join(' · '));
+  }));
+
+  check('N476-2 · đúng lịch chủ SP gửi (S tuần này, W tuần sau): S là việc ngay, W thành việc khi tới tuần', () => thu(() => {
+    nhapLR();
+    doi(m0K, ['speaking'], thu2(1)); doi(m0K, ['writing'], thu2(0));
+    assert(hangS().rows.some((r: any) => r.attemptId === m0K && r.cho), 'S không ở hàng Chấm Speaking');
+    assert(!monNo(m0K).has('writing') && monNo(m0K, thu2(0)).has('writing'), `W: hôm nay ${[...monNo(m0K)]}, tuần sau ${[...monNo(m0K, thu2(0))]}`);
+  }));
+
+  check('N476-3 · Final thi bù dời sang tuần bắt đầu ĐÚNG ngày lớp kết thúc, rồi tuần sau nữa: vẫn của GV lớp cũ, GV lớp FT không nhận', () => {
+    for (const t2 of [M, thu2(1)]) thu(() => {
+      doi(fN, regular.regularSheet(QL, L1.id, 'final').programme.skills, t2);
+      assert(oCho(fN) === t2, `tiền đề: tuần ${t2}, ô chờ ${oCho(fN)}`);
+      assert(noCuaGv(L1.id).has(fN) && viec(gv1, 'final').has(N), `${t2}: GV lớp cũ mất Final`);
+      assert(!viec(lr, 'final').has(N) && !viec(gvcnFt, 'final').has(N), `${t2}: GV lớp FT nhận Final lớp cũ`);
+    });
+  });
+
+  check('N476-4 · nhập điểm xong thì việc rời, xoá điểm thì về lại; HV Kết thúc học / Tạm dừng vẫn ẩn', () => {
+    const con = () => { xoaNho(); return [hangS().rows.some((r: any) => r.attemptId === m0K && r.cho), monNo(m0K).has('writing'), viec(gv1, 'mt0').has(K)].join(); };
+    const chuanBi = () => { nhapLR(); doi(m0K, ['speaking', 'writing'], thu2(1)); assert(con() === 'true,true,true', `tiền đề: ${con()}`); };
+    thu(() => {
+      chuanBi();
+      const w = attempts.attemptDetail(gv1, m0K).cells.filter((c: any) => c.skill.startsWith('writing')).map((c: any) => c.skill);
+      const nhap = (band: number | null) => { attempts.saveScore(perms.loadPrincipal(gvS), m0K, 'speaking', { band }); for (const k of w) attempts.saveScore(gv1, m0K, k, { band }); };
+      nhap(5);
+      assert(con() === 'false,false,false' && oCho(m0K) === null, `nhập xong còn việc: ${con()}`);
+      nhap(null);
+      assert(con() === 'true,true,true', `xoá điểm, việc không về: ${con()}`);
+    });
+    for (const st of ['finished', 'inactive']) thu(() => {
+      chuanBi();
+      studentsSvc.setStudentStatus(P.admin, K, st, TODAY, 'Dừng');
+      assert(con() === 'false,false,false', `HV ${st} còn việc: ${con()}`);
+    });
+  });
+
+  check('N476-5 · MT của lớp Fast Track đã kết thúc như cũ: tuần test trước ngày kết thúc còn là việc, từ ngày kết thúc trở đi thì không', () => {
+    const mt = get(`SELECT a.id, a.o_cho_tu AS t FROM assessment_attempts a WHERE a.class_id = ? AND a.kind = 'mock' AND a.status != 'cancelled' AND a.o_cho_tu <= ? ORDER BY a.id`, FT101, TODAY);
+    const conNo = () => { xoaNho(); return scoreDebt.scoreDebtCells(QL, TODAY, null, [FT101]).some((c: any) => c.attemptId === mt.id); };
+    assert(mt && conNo(), 'seed: cần MT của FT 101 còn nợ điểm');
+    for (const [ngay, can] of [[addDays(mt.t, 1), true], [mt.t, false]] as const) thu(() => {
+      conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(ngay, FT101);
+      assert(conNo() === can, `kết thúc ${ngay}, tuần test ${mt.t}: ${can ? 'mất việc' : 'còn việc'}`);
+    });
   });
 
   check('LOP-CU-B1 · HV lên khoá mới: Final khoá cũ thi trước khi khoá mới bắt đầu vẫn ở nợ / việc / Lịch Test / lưới lớp cũ', () => {
@@ -167,9 +252,6 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     assertThrows(() => regular.regularAttemptDetail(gv2, fA), /phạm vi|quyền/i, 'GV không dạy A xem Final của A');
     /* N71 (chủ SP 25/11): S của MT0 là chấm CHÉO — GV Speaking chi nhánh vẫn mở MT0 của lớp vừa kết thúc để chấm S (`lopConViec`); GV không Speaking vẫn chặn.
        Dựng cả hai người tất định (không dựa vào gv2 có kỹ năng S hay không). */
-    const khongDayA = `ur.user_id NOT IN (SELECT user_id FROM teacher_assignments WHERE class_id IN (?, ?)) AND ur.user_id != ?`;
-    const gvS = get(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id AND r.key = 'teacher' WHERE ur.status = 'active' AND ur.branch_id = ?
-       AND EXISTS (SELECT 1 FROM user_skills us WHERE us.user_id = ur.user_id AND us.skill = 'speaking') AND ${khongDayA} ORDER BY ur.user_id LIMIT 1`, MB, L1.id, FT101, gv1Id)?.id;
     const gvKhongS = get(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id AND r.key = 'teacher' WHERE ur.status = 'active' AND ur.branch_id = ?
        AND NOT EXISTS (SELECT 1 FROM user_skills us WHERE us.user_id = ur.user_id AND us.skill = 'speaking')
        AND NOT EXISTS (SELECT 1 FROM teacher_assignments ta WHERE ta.user_id = ur.user_id AND ta.skill = 'speaking' AND ta.status = 'active') AND ${khongDayA}
