@@ -131,17 +131,18 @@ export function CatalogAdmin() {
 
   return (
     <>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      {/* Đợt 34: Nhật ký đứng cạnh từ 1400 px — hẹp hơn thì xuống dưới, không thì chữ trong ô Môn, Độ dài, Mốc Test tràn viền. */}
+      <div className="grid gap-4 min-[1400px]:grid-cols-[minmax(0,1fr)_320px]">
       <Card className="min-w-0" bodyClass="p-0">
         {routes.loading || programmes.loading ? <div className="p-4"><Skeleton rows={6} /></div> : (
           <>
             <div className="table-scroll bang-dinh max-sm:hidden"><table className="w-full table-fixed text-sm">
               {/* NH9: cột chia hết bề ngang, cột cuối sát mép phải; ô sửa không xuống dòng ("MT3 / tuần 16"). */}
-              <colgroup>{(quanTri ? [20, 12, 8, 9, 31, 11, 9] : [22, 14, 9, 10, 35, 10]).map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
+              <colgroup>{(quanTri ? [18.1, 12.3, 9.95, 9.95, 29.8, 9.95, 9.95] : [22, 14, 9, 10, 35, 10]).map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
               <thead>
                 <tr>
-                  <th className="th">{t('Chương trình · cách chấm')}</th><th className="th">{t('Môn')}</th><th className="th">{t('Đạt từ')}</th><th className="th">{t('Độ dài')}</th>
-                  <th className="th">{t('Mốc Test')}</th>{quanTri && <th className="th text-center">{t('Lớp đang chạy')}</th>}<th className="th text-right">{t('Còn dùng')}</th>
+                  <th className="th pr-1">{t('Chương trình · cách chấm')}</th><th className="th">{t('Môn')}</th><th className="th">{t('Đạt từ')}</th><th className="th">{t('Độ dài')}</th>
+                  <th className="th">{t('Mốc Test')}</th>{quanTri && <th className="th whitespace-normal text-center">{t('Lớp đang chạy')}</th>}<th className="th text-right">{t('Còn dùng')}</th>
                 </tr>
               </thead>
               {nhom.map((g) => (
@@ -149,11 +150,11 @@ export function CatalogAdmin() {
                 <tr><td colSpan={quanTri ? 7 : 6} className="td border-t" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)', boxShadow: 'inset 3px 0 0 var(--accent)' }}>{dai(g)}</td></tr>
                 {g.ds.map((d) => (
                   <tr key={khoaDong(d)}>
-                    <td className="td">{oTen(d)}</td>
-                    <td className="td whitespace-nowrap">{oMon(d)}</td>
+                    <td className="td pr-1">{oTen(d)}</td>
+                    <td className="td whitespace-nowrap pr-0">{oMon(d)}</td>
                     <td className="td whitespace-nowrap">{oNguong(d)}</td>
-                    <td className="td whitespace-nowrap">{oDoDai(d)}</td>
-                    <td className="td [&_button]:whitespace-nowrap">{oMoc(d)}</td>
+                    <td className="td whitespace-nowrap pr-0">{oDoDai(d)}</td>
+                    <td className="td pr-0 [&_button]:whitespace-nowrap">{oMoc(d)}</td>
                     {quanTri && <td className="td text-center tabular-nums text-slate-300">{soLop(d)}</td>}
                     <td className="td text-right">{quanTri ? <CongTacConDung d={d} onDaLuu={() => daLuu(d)} /> : <span className={conDung(d) ? 'text-slate-200' : 'text-slate-400'}>{conDung(d) ? t('Có') : t('Không')}</span>}</td>
                   </tr>

@@ -7,5 +7,5 @@ export const EN_V8_PT_BAO_CAO_GV = {
   'lượt của từng HV trong kỳ': "each student's attempt in the period",
   '{n} GV · xếp theo tên': (b) => `${b.n} teachers · sorted by name`,
   'Mỗi số mở danh sách đúng tập (chỉ đọc), cùng nguồn Tổng quan › GV cần chú ý. Không xếp hạng, không màu ngưỡng — xếp theo tên. "—" = chưa có dữ liệu.':
-    'Each number opens its exact list (read-only), same source as Overview › Teachers to watch. No ranking, no threshold colours — sorted by name. "—" = no data yet.',
+    'Each number opens its exact list (read-only), same source as Home › Teachers to watch. No ranking, no threshold colours — sorted by name. "—" = no data yet.',
 } satisfies Record<string, Dich>;

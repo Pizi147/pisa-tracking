@@ -2,8 +2,8 @@
 export const EN_GD8 = {
   'Chưa có học viên nào do bạn phụ trách.': 'No students assigned to you yet.',
   '{n} HV khác': '{n} more students',
-  'Dải số đầu <b>Công việc</b>: <b>Việc</b> · <b>Trao đổi với PH đúng hạn</b> · <b>Thi tháng này ›</b> · <b>Chờ KQ ›</b> · <b>Chưa chốt bước tiếp ›</b>.': 'Numbers strip at the top of <b>To do</b>: <b>Tasks</b> · <b>Parent reports on time</b> · <b>Exams this month ›</b> · <b>Awaiting results ›</b> · <b>Next step pending ›</b>.',
-  'Bấm số để mở danh sách ngay tại trang; khung <b>HV của tôi</b> ghi tình trạng từng HV.': 'Click a number to open its list in place; the <b>My students</b> pane shows each student’s status.',
+  'Mở <b>Danh sách học sinh</b>, tab <b>Lịch thi</b>: HV xếp theo tháng thi, HV chưa chốt ngày ở đầu.': 'Open <b>Student list</b>, tab <b>Test schedule</b>: students by exam month, those without a date first.',
+  'Ở <b>Công việc</b>, khung <b>HV của tôi</b> bên phải ghi trạng thái, ngày thi từng HV.': 'In <b>Tasks</b>, the <b>My students</b> pane on the right shows each student’s status and exam date.',
   'Trang đầu của bạn: năm chỉ số, việc của bạn (Trao đổi với PH, sau thi, chốt ngày thi, bổ sung hồ sơ) và HV của tôi.': 'Your home page: five numbers, your tasks (parent reports, after the exam, exam dates, missing details) and My students.',
   'HV của tôi · + Task': 'My students · + New task',
   'Chưa chọn việc: khung phải là <b>HV của tôi</b> — tình trạng từng HV, nút việc mở ngay tại trang; quá hạn màu đỏ.': 'No task selected: the right pane shows <b>My students</b> — each student’s status, task buttons open in place; overdue in red.',

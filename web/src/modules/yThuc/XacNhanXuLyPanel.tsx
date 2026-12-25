@@ -741,7 +741,8 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
         /* mockup v42 c1: chân form xử lý vẫn có "Chỉ ghi nhận · n vi phạm" (HV chưa bắt buộc). N305 ④: không nút "Thôi" — chỉ "Đóng". */
         phu: d.canManage && d.soBatBuoc === 0 && cho.length > 0 && !dotGn
             && <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => { thoiXl(); void chiGhiNhan(); }}>{t('Chỉ ghi nhận · {n} vi phạm', { n: cho.length })}</button>,
-        conThieu: lf.conThieu(loi),
+        /* Đợt 34: mức WL mà chưa có tệp — chân nói thẳng thiếu gì, không chỉ "Còn 1 ô cần sửa". */
+        conThieu: lf.conThieu(loi)?.map((m) => (canBangChung && !tep.length && m.oId === lf.oId('tep') ? { ...m, noiRo: t('Thiếu tệp thư WL') } : m)),
         /* CV-6 (chân lưu CV-2): trống → Nháp (đã gõ) → Đang lưu… / lỗi giữ chữ — không chữ "Chưa lưu" thường trực. */
         trai: busy || loiLuu ? <TrangThaiLuu tt={busy ? 'dang' : 'loi'} loi={loiLuu} onThuLai={() => void (cheDo === 'xu-ly' ? luuXuLy() : guiDeXuat())} />
           : moTa.trim() || anh.coAnh ? <TrangThaiLuu tt="nhap" /> : null,

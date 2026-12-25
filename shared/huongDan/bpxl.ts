@@ -17,6 +17,12 @@ export const HD_BPXL: HuongDan = {
   viec: [],
   lam: [
     {
+      id: 'nhan-lop', ten: 'Nhận lớp để xếp lịch', nhom: 'lich',
+      loiChinh: { man: 'ke-hoach', chu: 'Test › Kế hoạch Test', duong: KH },
+      buoc: ['Mở <b>Test › Kế hoạch Test</b>: lớp <b>Chưa ai nhận</b>, bấm <b>Nhận lớp</b>.', 'Lớp của người khác: <b>Nhận lại</b>. Không giữ nữa: <b>Bỏ nhận</b>.'],
+      tuKhac: ['nhận lớp', 'bỏ nhận', 'chưa ai nhận', 'take class', 'release'],
+    },
+    {
       id: 'xep-lich', ten: 'Xếp, dời lịch MT', nhom: 'lich',
       loiChinh: { man: 'ke-hoach', chu: 'Test › Kế hoạch Test', duong: KH },
       buoc: ['Mở <b>Test › Kế hoạch Test</b>: <b>Xếp nhiều MT…</b> (FT) · <b>Xếp lịch Test…</b> (lớp thường).',
@@ -33,9 +39,9 @@ export const HD_BPXL: HuongDan = {
       id: 'xep-lich-hop', ten: 'Xếp lịch họp Meeting CX/GĐCN', nhom: 'lich', tab: 'bao-ph',
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Phối hợp SOS', duong: CV },
       khiCo: 'HV lên SOS sau lượt Mock: việc đến khi GVCN mở tuyến, cùng lúc với việc của người khác.',
-      buoc: ['Mở <b>Công việc › Ý thức & phối hợp › Phối hợp SOS</b>, bấm <b>Hoàn thành</b> ở dòng <b>Xếp lịch họp</b>.', 'Ghi ngày giờ họp nếu muốn; GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.'],
+      buoc: ['Mở <b>Công việc › Ý thức & phối hợp</b>, bấm dòng <b>Xếp lịch họp</b>.', 'Ghi ngày giờ họp ở <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>.'],
       xong: 'Phần Xếp lịch họp Hoàn thành; GĐCN/CX ghi kết quả họp và Trao đổi với PH (TVV) không chờ.',
-      sai: 'Bấm <b>Hoàn tác</b> hoặc sửa rồi lưu lại.',
+      sai: 'Bấm <b>Hoàn tác</b>, hoặc bấm lại dấu tròn.',
       tuKhac: ['họp', 'meeting', 'xếp lịch họp', 'cx', 'gđcn'],
     },
     {
@@ -43,9 +49,9 @@ export const HD_BPXL: HuongDan = {
       id: 'nhan-tin', ten: 'Nhận thông tin chuyển lớp, đổi GV', nhom: 'lich', viecWeb: ['nhan_tin'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Hồ sơ & lộ trình › Chuyển lớp', duong: CV },
       khiCo: 'Head ra quyết định chuyển lớp "Từ tuần …" (lớp bạn nhận xếp lịch) hoặc đổi GV có tích "Giao việc".',
-      buoc: ['Mở dòng <b>Nhận thông tin</b>, xem bảng HV (lớp cũ → lớp mới, tuần bắt đầu, lịch Mock) hoặc cặp GV.', 'Bấm <b>Xác nhận đã nhận</b>.'],
-      xong: 'Việc Xác nhận; HV chuyển sau sẽ vào việc mới.',
-      sai: 'Bấm <b>Hoàn tác</b> hoặc <b>Mở lại</b>.',
+      buoc: ['Mở dòng <b>Nhận thông tin</b>, xem bảng HV (lớp cũ → lớp mới, tuần bắt đầu, lịch Mock) hoặc cặp GV.', 'Xem xong: bấm dấu tròn <b>Chưa hoàn thành</b>.'],
+      xong: 'Dấu tròn ghi <b>Hoàn thành</b>; HV chuyển sau sẽ vào việc mới.',
+      sai: 'Bấm <b>Hoàn tác</b>, hoặc bấm lại dấu tròn.',
       khongDuoc: ['Không phải lớp của bạn: bấm ô Phụ trách để chuyển cho người khác.'],
       tuKhac: ['chuyển lớp', 'đổi gv', 'nhận thông tin', 'xác nhận', 'bàn giao'],
     },
@@ -73,7 +79,7 @@ export const HD_BPXL: HuongDan = {
   ],
   tuan: [
     { nhip: 'Hằng ngày', viec: ['xep-lich', 'xem-lich-test', 'xem-chuong'] },
-    { nhip: 'Khi có', viec: ['giao-viec', 'viec-duoc-giao', 'xep-lich-hop', 'xoa-mt', 'sua-lich-lop', 'xem-hv'] },
+    { nhip: 'Khi có', viec: ['nhan-lop', 'nhan-tin', 'giao-viec', 'viec-duoc-giao', 'xep-lich-hop', 'xoa-mt', 'sua-lich-lop', 'xem-hv'] },
   ],
   vaiKhac: [
     { ten: 'Nhập, sửa điểm', cua: 'việc của GV', tuKhac: ['điểm', 'score'] },
@@ -132,8 +138,8 @@ export const HD_BPXL: HuongDan = {
     {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],
       dangO: { cau: 'Xếp lịch họp và việc được giao cho bạn.', truoc: { chu: 'Kế hoạch Test', duong: KH } },
-      muc: [{ id: 'xl-cv', ten: 'Danh sách việc', buoc: ['Khi HV lên SOS: <b>Phối hợp SOS</b> › <b>Xếp lịch họp</b>, bấm <b>Hoàn thành</b>.', 'Lịch MT xếp ở Kế hoạch Test, không qua danh sách này.',
-        'Tab <b>Đang theo dõi</b>: việc Xếp lịch MT của chi nhánh đã giao cho người khác; chỉ xem.'] }, MUC_LOC_CV,
+      muc: [{ id: 'xl-cv', ten: 'Danh sách việc', buoc: ['Khi HV lên SOS: mở dòng <b>Xếp lịch họp</b>, hẹn xong thì bấm dấu tròn <b>Chưa hoàn thành</b>.', 'Lịch MT xếp ở Kế hoạch Test, không qua danh sách này.',
+        'Cột trái, mục <b>Đang theo dõi</b>: việc Xếp lịch MT của chi nhánh đã giao cho người khác; chỉ xem.'] }, MUC_LOC_CV,
         { id: 'xl-cv-lead', ten: 'Lead BPXL', buoc: ['Ô <b>Của tôi · Của BPXL · Tất cả</b>: xem việc của BPXL trong đội; một người: chọn ở ô cạnh đó.'] }],
     },
     {

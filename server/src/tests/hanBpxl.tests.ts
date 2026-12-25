@@ -179,6 +179,10 @@ export async function runHanBpxlTests(t: { check: any; assert: any; conn: any; P
     bang([false, true].map((v) => d.hanPhanMeeting('ket_qua', T4, v)), ['2027-01-03', '2027-01-03'], 'Kết quả họp: 5 ngày theo Case & SOS');
     bang([false, true].map((v) => d.hanPhanMeeting('ket_qua', T6, v)), ['2027-01-05', '2027-01-05'], 'Kết quả họp tạo T6');
   }));
+  check('HB-6b · Kết quả họp không đến hạn trước Xếp lịch họp, việc tạo ngày nào trong tuần cũng vậy (Đợt 34)', thu(() => {
+    datMoc('');
+    for (const [n] of LUAT) for (const v of [false, true]) assert(d.hanPhanMeeting('ket_qua', n, v) >= d.hanPhanMeeting('xep_lich', n, v), `tạo ${n}: Kết quả ${d.hanPhanMeeting('ket_qua', n, v)} < Xếp lịch ${d.hanPhanMeeting('xep_lich', n, v)}`);
+  }));
   check('HB-7 · mốc 28/12: tạo 27/12 giữ hạn cũ (SOS theo Case & SOS, vi phạm theo Hạn mặc định), tạo 28/12 theo luật mới', thu(() => {
     datMoc(T2);
     const cu = (n: number) => d.addDaysIso('2026-12-27', n - 1);
