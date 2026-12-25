@@ -2758,8 +2758,14 @@ export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
   suaCase: { 'sửa': 20, 'không đổi': 16, 'đổi kỹ năng': 33, 'xác nhận Case': 24 },
   /* Kết quả PA: Thay còn thêm PA mới (`recordIntervention`, trả lời cả Case một lần nữa); lần cuối còn ghi Mini Test và khép Case. */
   ketQuaPa: { 'giữ nguyên': 21, 'Tutor': 17, 'Thay': 29, 'Kết thúc': 16, 'lần cuối': 23 },
-  /* Việc 2g: trần = số đo cao nhất. Trạng thái HV gồm đóng / trả Case, chốt hạn Ý thức, việc Tạo kèm; chuyển lớp gộp từ Đợt 21. Vi phạm nhiều HV chưa gộp (mã ở `yThuc/`). */
-  conLai: { trangThai: { 'Tạm dừng': 36, 'không đổi': 3, 'Quay lại': 40, 'Kết thúc': 53 }, banGiaoMon: { 'ghi': 9 }, viecTay: { 'cập nhật': 19 }, chuyenLop: { 'tuần sau': 59, 'ngay': 94 } } };
+  /* Việc 2g: trần = số đo cao nhất. Trạng thái HV gồm đóng / trả Case, chốt hạn Ý thức, việc Tạo kèm; chuyển lớp gộp từ Đợt 21. Vi phạm nhiều HV: `viPhamNhieu`. */
+  conLai: { trangThai: { 'Tạm dừng': 36, 'không đổi': 3, 'Quay lại': 40, 'Kết thúc': 53 }, banGiaoMon: { 'ghi': 9 }, viecTay: { 'cập nhật': 19 }, chuyenLop: { 'tuần sau': 59, 'ngay': 94 } },
+  /* Đợt 28d Việc 1, đo ở prDot28d: không tăng theo số HV; `vào lần xử lý` tăng theo số HV có lần còn dở. */
+  viPhamNhieu: { 'ghi': 16, 'gửi lại': 7, 'bị từ chối': 7, 'vào lần xử lý': 25 },
+  /* Đợt 28d Việc 2: đổi lựa chọn = đảo lần cũ + cả `updateResult` trong một giao dịch, nên cao hơn `ketQuaPa`; 10 lượt cuối là đọc lại cả Case để trả lời. */
+  suaKetQua: { 'sửa chữ': 17, 'đảo': 27, 'đổi sang Thay': 39, 'Mini Test': 31 },
+  /* Tạo việc giao tay: trần = số đo cao nhất (kèm 5 việc con). Mỗi việc con 2 lượt: id của nó phải có trước khi ghi người theo dõi, nhật ký, tin. Việc con của việc SOS, Ý thức đọc việc chính trước, trong và sau lần lưu. */
+  taoViec: { 'một việc': 15, 'kèm việc con': 24, 'gửi lại': 9, 'việc con': 27 }, suaViec: { 'chữ, hạn': 13, 'đổi người': 18, 'Hoàn tác đổi người': 17, 'theo dõi, lặp': 13, 'duyệt hạn': 25, 'đổi chi nhánh': 14 } };
 
 /**
  * Đợt 24d lỗi 6: trần LƯỢT MẠNG lần mở đầu trang Học viên & Lớp (`GET /hoc-vien-lop`) qua Turso giả, vai cao nhất, dùng ở prDot20c DC-3.

@@ -32,7 +32,9 @@ export async function moKhungGhiGop(t: YThucTestKit, ten: string) {
   const moBan = async (gop: boolean): Promise<Ban> => {
     const { tep } = chepDbKiem(`${ten}-${gop ? 'moi' : 'cu'}`);
     const gia = await moTursoGia(tep);
-    return { gop, gia, c: dbMod.moKetNoiTurso(gia.url, 'gia'), tep: new Database(tep) };
+    const c = dbMod.moKetNoiTurso(gia.url, 'gia');
+    c.pragma('foreign_keys');   // kết nối đã ấm: hai lượt bật khoá ngoại (Đợt 28d Việc 7) không lẫn vào lần lưu đầu tiên
+    return { gop, gia, c, tep: new Database(tep) };
   };
   const [moi, cu] = [await moBan(true), await moBan(false)];
   const may = createApp().listen(0);

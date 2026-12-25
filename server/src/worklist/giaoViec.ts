@@ -23,7 +23,7 @@ import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, loi, notF
 import { demoToday, gioNay, nowNghiepVu } from '../demoConfig.ts';
 import { datGioHan, gioHan, gioHanLo, gioMoiCua, hanKemGio, hanTin } from './hanGio.ts';
 import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
-import { notify, notifyLo, nguoiVaiCuaChiNhanh, quanLyCuaChiNhanh, writeAudit, type NhomTin, type TinMoi } from '../platform/audit.ts';
+import { ghiNhatKy, notify, notifyLo, nguoiVaiCuaChiNhanh, quanLyCuaChiNhanh, writeAudit, type NhomTin, type TinMoi } from '../platform/audit.ts';
 import { GhiDao, HOAN_TAC_PHUT, daoLai, luuGhiDao, timGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung, khoangTuSuKien } from '../students/tamDung.ts';
 import { laNangCap, nguoiLam, nho, trongBoNho } from '../platform/nguCanhRequest.ts';
@@ -745,15 +745,16 @@ function chinhCuaViec(v: Viec): Chinh[] {
 export function themTheoDoiChinh(ds: readonly Chinh[], uid: number, boi: number, luc = nowIso()): void {
   for (const c of ds) {
     if (c.loai === 'sos') {   // người theo dõi mặc định không có dòng — đi qua việc chính
-      const cha = conLam(uid) ? chaCuaLuot([c.id]).get(c.id) : undefined;
+      const cha = conLam(uid) ? chaCuaLuot([c.id], undefined, { boMoTa: true }).get(c.id) : undefined;
       if (cha && cha.phuTrach?.id !== uid) themDongTheoDoi(cha, [uid], boi, luc);
       continue;
     }
     const giu = c.loai.startsWith('k:') ? 'SELECT 1 FROM viec_khoa k WHERE k.id = ?2 AND k.phu_trach_id = u.id' : 'SELECT 1 FROM tasks t WHERE t.id = ?2 AND t.assignee_user_id = u.id';
-    const n = db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT ?1, ?2, u.id, 'tay', ?3, ?4 FROM users u
+    db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT ?1, ?2, u.id, 'tay', ?3, ?4 FROM users u
         WHERE u.id = ?5 AND ${CON_LAM('u.id')} AND NOT EXISTS (${giu})
-        ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(c.loai, c.id, boi, luc, uid).changes;
-    if (n) db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?, ?, 'theo_doi', NULL, ?, ?, ?)`).run(c.loai, c.id, String(uid), boi, luc);
+        ON CONFLICT(loai, ref_id, user_id) DO NOTHING`).run(c.loai, c.id, boi, luc, uid);
+    /* `changes()` = số dòng câu ngay trên vừa thêm: không thêm ai thì không ghi lịch sử, khỏi một lượt mạng để hỏi. */
+    db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT ?, ?, 'theo_doi', NULL, ?, ?, ? WHERE changes() > 0`).run(c.loai, c.id, String(uid), boi, luc);
   }
 }
 /**
@@ -790,16 +791,15 @@ export function kiemNguoiNhanLo(uids: readonly unknown[]): number[] {
 
 // ---------------------------------------------------------------- theo dõi + tin "Cập nhật"
 
-/** TRONG tx: thêm người theo dõi (trùng / không còn hiệu lực — `THEO_DOI_CON` — → bỏ qua). Trả số dòng thêm. */
-export function themTheoDoiDong(loai: LoaiTheoDoi, refId: number, uids: readonly (number | null | undefined)[], nguon: Nguon, boi: number | null, branchId: number | null): number {
-  let n = 0;
+/** TRONG tx: thêm người theo dõi (trùng / không còn hiệu lực — `THEO_DOI_CON` — → bỏ qua). Không hỏi số dòng → giao dịch gộp gửi cùng lượt kế tiếp (Đợt 28d). */
+export function chenTheoDoi(loai: LoaiTheoDoi, refId: number, uids: readonly (number | null | undefined)[], nguon: Nguon, boi: number | null, branchId: number | null): { changes: number }[] {
   const luc = nowIso();
-  for (const uid of new Set(uids.filter((x): x is number => !!x))) {
-    n += db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT ?1, ?2, u.id, ?3, ?4, ?5 FROM users u
-        WHERE u.id = ?6 AND CASE WHEN ?3 IN ('tay', 'tag') THEN ${CON_LAM('u.id')} ELSE ${HD_VIEC(loai, 'u.id', '?7')} END ${LEN_TAY_SQL()}`).run(loai, refId, nguon, boi, luc, uid, branchId).changes;
-  }
-  return n;
+  return [...new Set(uids.filter((x): x is number => !!x))].map((uid) =>
+    db().prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) SELECT ?1, ?2, u.id, ?3, ?4, ?5 FROM users u
+        WHERE u.id = ?6 AND CASE WHEN ?3 IN ('tay', 'tag') THEN ${CON_LAM('u.id')} ELSE ${HD_VIEC(loai, 'u.id', '?7')} END ${LEN_TAY_SQL()}`).run(loai, refId, nguon, boi, luc, uid, branchId));
 }
+/** Như `chenTheoDoi`, trả số dòng thêm. */
+export const themTheoDoiDong = (...a: Parameters<typeof chenTheoDoi>): number => chenTheoDoi(...a).reduce((n, r) => n + r.changes, 0);
 export const ghiLan = (loai: LoaiTheoDoi, refId: number, truong: string, cu: unknown, moi: unknown, boi: number | null) =>
   db().prepare('INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?,?,?,?,?,?,?)')
     .run(loai, refId, truong, cu == null ? null : String(cu), moi == null ? null : String(moi), boi, nowIso());
@@ -1703,6 +1703,7 @@ export const quanKhanCn = (p: Principal, branchId: number | null, giu?: readonly
 /** Người giao (người đổi gần nhất, còn hiệu lực) + quản lý chi nhánh. Người nhận chỉ thấy. */
 /** N167: + người phụ trách trên việc của mình · người giữ việc chính (khung quyền tuyến). */
 const coTheKhan = quyenTuyen;
+export const coKhan = (loai: LoaiTheoDoi, id: number): boolean => !!db().prepare('SELECT 1 AS c FROM viec_khan WHERE loai = ? AND ref_id = ? /* mot */').get(loai, id);
 
 /**
  * Ghi cờ Khẩn cấp (đã kiểm quyền ở nơi gọi): so-và-đổi theo `khanCu` (409 khi người khác vừa đổi) · lịch sử `viec_giao_lan` (khan 0 / 1) · bật: MỘT tin "Khẩn cấp"
@@ -1712,17 +1713,18 @@ const coTheKhan = quyenTuyen;
 export function ghiKhan(loai: LoaiTheoDoi, id: number, khan: boolean, khanCu: boolean, boi: number,
   o: { tieuDe: string; studentId: number | null; nguoiNhan: readonly number[]; bang: string }): void {
   const CHAM = 'Khẩn cấp vừa được người khác đổi — mở lại việc để xem.';
-  const co = !!db().prepare('SELECT 1 AS c FROM viec_khan WHERE loai = ? AND ref_id = ?').get(loai, id);
+  const co = coKhan(loai, id);
   if (co !== khanCu) throw conflict(CHAM);
   if (co === khan) return;
   tx(() => {
     if (loai !== 'van_hanh') damBaoDong(loai, id);
     const n = khan
-      ? db().prepare('INSERT INTO viec_khan (loai, ref_id, boi, luc) VALUES (?,?,?,?) ON CONFLICT(loai, ref_id) DO NOTHING').run(loai, id, boi, nowIso()).changes
-      : db().prepare('DELETE FROM viec_khan WHERE loai = ? AND ref_id = ?').run(loai, id).changes;
-    if (!n) throw conflict(CHAM);
+      ? db().prepare('INSERT INTO viec_khan (loai, ref_id, boi, luc) VALUES (?,?,?,?) ON CONFLICT(loai, ref_id) DO NOTHING').run(loai, id, boi, nowIso())
+      : db().prepare('DELETE FROM viec_khan WHERE loai = ? AND ref_id = ?').run(loai, id);
     ghiLan(loai, id, 'khan', co ? 1 : 0, khan ? 1 : 0, boi);
-    const aid = writeAudit({ actorUserId: boi, action: 'giao_viec.khan', entityType: o.bang, entityId: id, entityLabel: o.tieuDe, before: { khan: co }, after: { khan } });
+    const nk = ghiNhatKy({ actorUserId: boi, action: 'giao_viec.khan', entityType: o.bang, entityId: id, entityLabel: o.tieuDe, before: { khan: co }, after: { khan } });
+    if (!n.changes) throw conflict(CHAM);   // hỏi sau câu nhật ký: ba câu ghi đi một lượt, sai thì cả `tx` cuộn lại
+    const aid = Number(nk.lastInsertRowid);
     if (!khan) { db().prepare(`DELETE FROM notifications WHERE dedup_key LIKE ? AND read_at IS NULL`).run(`gv:${loai}:${id}:khan:%`); return; }
     const da = baoTheoDoi(loai, id, boi, { suKien: 'khan', tieuDe: o.tieuDe, khoa: aid, studentId: o.studentId, phuTrach: o.nguoiNhan });
     for (const uid of new Set(o.nguoiNhan)) if (uid !== boi && !da.has(uid)) {
