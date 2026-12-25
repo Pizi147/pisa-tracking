@@ -13,7 +13,7 @@ import { notFound } from '../util.ts';
 import { DS_JSON, db, docTruoc, motLanTinh, theoLoJson } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
-  activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
+  LOP_NAY_SQL, activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
 } from '../permissions.ts';
 import { ASSESSED_SKILLS, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
 import { classScoreSheet, conBaiCanCham, cuaLuoiFt, docClassScoreSheet, docListAttempts, listAttempts, type AttemptFilters, type MonDoiLich } from '../fasttrack/attempts.ts';
@@ -208,6 +208,8 @@ export type NhacLichSu = {
   classId: number; classCode: string; soEm: number; emIds: number[]; tenHv: string[]; href: string;
   /** `emIds` của lượt: RC11 — panel "MT cũ" (`bangTheoLuot.emMtCu`) lọc đúng em này. */
   luot: { so: number; soEm: number; emIds: number[]; href: string }[];
+  /** N475 (`kemLopNay`): mã các lớp HV đang học khi khác lớp này. */
+  lopNay?: string[];
 };
 
 /**
@@ -216,7 +218,7 @@ export type NhacLichSu = {
  */
 export function mtLichSuChuaNhap(p: Principal, o: { classIds?: number[] | null; branchId?: number | null; chiEm?: ReadonlySet<number> | null;
   /** TD-VIEC-2: nơi gọi chỉ dùng lớp `loc` trả true (QL "Của tôi" — lớp chưa có GVCN khác) → chỉ đọc lượt các lớp đó. */ loc?: (classId: number) => boolean;
-  /** RC11: nơi gọi đã kiểm quyền xem lớp (`bangTheoLuot`) → không lọc theo vai GVCN / xếp tuần (GVBM, người chỉ xem vẫn ra đúng em). */ daKiemLop?: boolean } = {}): NhacLichSu[] {
+  /** RC11: nơi gọi đã kiểm quyền xem lớp (`bangTheoLuot`) → không lọc theo vai GVCN / xếp tuần (GVBM, người chỉ xem vẫn ra đúng em). */ daKiemLop?: boolean; kemLopNay?: boolean } = {}): NhacLichSu[] {
   if (o.classIds && !o.classIds.length) return [];
   /*
    * GIAM-DOC-0611f (Turso 30/10–06/11: câu này 5,3 K dòng / lần × 2,55 K lần): không truyền lớp → trước đọc MỌI lượt MT lịch sử còn trống cả hệ thống (bản chính 641)
@@ -246,26 +248,27 @@ export function mtLichSuChuaNhap(p: Principal, o: { classIds?: number[] | null; 
   if (o.classIds) { where.push(`a.class_id IN (${DS_JSON})`); params.push(JSON.stringify(o.classIds)); }
   if (o.branchId) { where.push('c.branch_id = ?'); params.push(o.branchId); }
   const rows = db().prepare(
-    `SELECT a.class_id, a.student_id, s.full_name, a.attempt_no, c.code FROM assessment_attempts a
+    `SELECT a.class_id, a.student_id, s.full_name, a.attempt_no, c.code${o.kemLopNay ? `, ${LOP_NAY_SQL('a')} AS lop_nay` : ''} FROM assessment_attempts a
        JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's', true)}   -- lỗi chủ SP 28/10: chỉ lượt hiện tại; cùng tập hàng Điểm theo lớp (HV Tạm dừng giữ như cũ)
        JOIN classes c ON c.id = a.class_id LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
       WHERE ${where.join(' AND ')} ORDER BY c.code, rp.week_start`,
   ).all(...params) as any[];
   const duoc = new Map<number, boolean>();
-  const theoLop = new Map<number, { classCode: string; em: Map<number, string>; luot: Map<number, Set<number>> }>();
+  const theoLop = new Map<number, { classCode: string; em: Map<number, string>; luot: Map<number, Set<number>>; nay: Set<string> }>();
   for (const r of rows) {
     if (o.chiEm && !o.chiEm.has(r.student_id)) continue;   // LOC-TVV
     if (!duoc.has(r.class_id)) duoc.set(r.class_id, !!o.daKiemLop || isCoreTeacherOf(p, r.class_id) || can(p, PERMISSIONS.PLAN_WEEK, { classId: r.class_id }));
     if (!duoc.get(r.class_id)) continue;
-    const l = theoLop.get(r.class_id) ?? { classCode: r.code as string, em: new Map<number, string>(), luot: new Map<number, Set<number>>() };
+    const l = theoLop.get(r.class_id) ?? { classCode: r.code as string, em: new Map<number, string>(), luot: new Map<number, Set<number>>(), nay: new Set<string>() };
     l.em.set(r.student_id, r.full_name);
+    if (r.lop_nay) l.nay.add(r.lop_nay);
     (l.luot.get(r.attempt_no) ?? l.luot.set(r.attempt_no, new Set()).get(r.attempt_no)!).add(r.student_id);
     theoLop.set(r.class_id, l);
   }
   return [...theoLop].map(([classId, l]) => {
     const luot = [...l.luot].sort((a, b) => a[0] - b[0])
       .map(([so, em]) => ({ so, soEm: em.size, emIds: [...em], href: `/test/diem-lop?lop=${classId}&luot=mt:${so}&trong=cu&ma=${encodeURIComponent(l.classCode)}` }));   // AUDIT-1611 A1-05: `ma` = tiêu đề trang có mã lớp, 0 câu đọc thêm
-    return { classId, classCode: l.classCode, soEm: l.em.size, emIds: [...l.em.keys()], tenHv: [...l.em.values()], href: luot[0].href, luot };
+    return { classId, classCode: l.classCode, soEm: l.em.size, emIds: [...l.em.keys()], tenHv: [...l.em.values()], href: luot[0].href, luot, ...(l.nay.size ? { lopNay: [...l.nay] } : {}) };
   }).sort((a, b) => soSanhLop({ code: a.classCode }, { code: b.classCode }));   // PR-UXF-a U1
 }
 

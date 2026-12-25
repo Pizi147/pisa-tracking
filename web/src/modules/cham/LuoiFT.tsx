@@ -48,7 +48,7 @@ export type FtSheet = {
     mt0Sos?: { skill: AssessedSkill; band: number }[];
     /** OV-1d: em đã Kết thúc học / Lưu trữ ("Đã kết thúc học" / "Lưu trữ") — hàng mờ, ô không là việc; Lưu trữ ô chỉ đọc (máy chủ khoá). Em Tạm dừng: không cờ. */
     ngungHoc?: string | null;
-    /** GD-2 (V6 K3): dòng phụ dưới tên — "GV chấm: Phạm Quốc Huy · 13/09" ở ngăn "Đã có điểm" của panel Chấm Speaking. */
+    /** GD-2 (V6 K3): dòng phụ dưới tên — "GV chấm: Phạm Quốc Huy", "nay ở BC FT 63" (N475) ở panel Chấm Speaking. */
     phu?: string | null;
   }[];
 };
@@ -504,7 +504,7 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
             : <Link className="link shrink-0 whitespace-nowrap text-[13px] font-normal max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-start max-sm:pt-0.5" to={duongDotTest({ id: row.attemptId })} state={{ ds: dsLuot }}>MT{row.attemptNo} ›</Link>)}
           {row.lopCu && <LopCu ma={row.lopCu} />}
           <DongVang vang={vangHang} tuan={tuanThi} />
-          {row.phu && !trongPanel && <span className="min-w-0 truncate" title={row.phu}>{row.phu}</span>}
+          {row.phu && <span className="min-w-0 truncate" title={row.phu}>{row.phu}</span>}
           {!trongPanel && <DongThi muc={row.cells.filter((c) => c.required && c.progress !== 'cancelled')
             .map((c) => ({ nhan: c.skill.startsWith('writing') ? 'W' : skillShort(c.skill), weekStart: c.weekStart ?? null }))} />}
           <DauLuu status={status} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} />
