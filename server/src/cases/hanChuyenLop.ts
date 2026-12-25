@@ -11,7 +11,7 @@ import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
 import { CASE_CATEGORY_SKILL, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhoiHop, hanTuNgay, paKyCua, type DongPaKy, hanSos, hanThemPa, planDueDate, urgencyFromSos } from '../../../shared/domain/index.ts';
-import { COT_LOAI, cotLoai, DAT_LOAI, writeAuditLo } from '../platform/audit.ts';
+import { COT_LOAI, cotLoai, DAT_LOAI, notify, writeAuditLo } from '../platform/audit.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
 import { viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
 import { CHON_DA_MO, CHO_DOI_PA, CHUA_CHON, SOS_LUC, UNCONFIRMED_PRESET } from './sosState.ts';
@@ -186,6 +186,15 @@ export const CHUONG_NHAN_CU_SQL = `rowid IN (SELECT n.rowid FROM json_each(?) j 
 /** Đợt 32e (N465): HV chuyển tiếp lúc Case đang chờ bàn giao → gỡ chuông CHƯA ĐỌC của người nhận cũ (đã đọc thì giữ). Gọi sau `giuVaTha`. */
 export function goChuongNhanCu(caseIds: readonly number[]): void {
   if (caseIds.length) db().prepare(`DELETE FROM notifications WHERE read_at IS NULL AND ${CHUONG_NHAN_CU_SQL}`).run(JSON.stringify(caseIds));
+}
+
+/** Chuông "Nhận Case" của người được mời — một chữ cho lượt quét (`banGiaoCaseCho`) và lúc trả lại lời mời (`baoNhanCase`). */
+const tinNhanCase = (caseId: number, moi: number, c: { topic: string | null; goc_programme_code: string | null; full_name: string | null }) => ({ nhom: 'viec' as const, kind: 'case_giao',
+  dedupKey: `case_nhan:${caseId}:${moi}`, title: `Nhận Case${c.topic ? ` ${caseTopicLabel(c.topic, c.goc_programme_code)}` : ''} · ${c.full_name ?? 'Học viên'} — Tiếp tục hoặc Dừng hẳn` });
+export function baoNhanCase(caseId: number, moi: number): void {
+  const c = db().prepare(`SELECT sc.topic, sc.goc_programme_code, s.full_name FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+    LEFT JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id) WHERE sc.id = ?`).get(caseId) as any;
+  notify({ ...tinNhanCase(caseId, moi, c), userId: moi, entityType: 'sos_case', entityId: caseId });
 }
 
 export function henChuyenCase(ds: readonly { caseId: number; nguoiCu: number; moc: string;
@@ -393,7 +402,7 @@ export function banGiaoCaseCho(caseIds?: readonly number[], luc = nowIso(), /** 
     if (moi === null && r.loai === 'cho_chuyen' && r.lop != null && !khongAiThay(r)) continue;   // 32f: lớp chưa có GV → còn giữ (GV cũ mất vai mà không ai làm thay thì thả như dưới)
     if (moi === null || moi === r.owner_user_id) { bo.push(r.hid); if (k && !khoa.has(k)) khoa.set(k, r.case_id); continue; }
     nhan.push([r.hid, moi, hanXacNhan(homNay, { sosLevel: r.sos_level ?? null, urgency: r.urgency ?? null, thuong: !(r.ft_lop ?? r.ft) }), k]);   // rà #2689 (8): hạn chọn theo lớp em đang học, lớp của lượt khi không lớp
-    const tin = { nhom: 'viec' as const, kind: 'case_giao', dedupKey: `case_nhan:${r.case_id}:${moi}`, title: `Nhận Case${r.topic ? ` ${caseTopicLabel(r.topic, r.goc_programme_code)}` : ''} · ${r.full_name ?? 'Học viên'} — Tiếp tục hoặc Dừng hẳn` };
+    const tin = tinNhanCase(r.case_id, moi, r);
     bao.push([moi, tin.kind, tin.title, 'sos_case', r.case_id, tin.dedupKey, luc, ...cotLoai(tin)]);
     n += 1;
   }
@@ -518,6 +527,15 @@ export function boNguoiNhan(ids: readonly number[], g?: GhiDao): void {
   db().prepare(`UPDATE viec_han_lan SET loai = 'cho_chuyen', nguoi_moi = NULL, han_moi = ngay WHERE ${dk}`).run(j);
   g?.xoa('notifications', `read_at IS NULL AND ${CHUONG_NHAN_CU_SQL}`, j);
   goChuongNhanCu(ids);
+}
+/** Đợt 34: Case từ Thùng rác về cùng HV mà người nhận đã hết vai ở chi nhánh của HV (lớp đang học, không có thì hồ sơ) → về giữ ở GV cũ, mời lại theo lớp. */
+export function boNguoiNhanMatVai(caseIds: readonly number[]): void {
+  if (!caseIds.length) return;
+  boNguoiNhan((db().prepare(`SELECT h.viec_id FROM viec_han_lan h JOIN sos_cases sc ON sc.id = h.viec_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+      JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
+     WHERE h.loai IN ('cho_chuyen', 'cho_nhan') AND h.nguoi_moi IS NOT NULL AND h.viec_id IN (SELECT value FROM json_each(?))
+       AND NOT ${GIU_CON_LAM_SQL('h.nguoi_moi', `COALESCE((SELECT c.branch_id FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = s.id AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1), s.branch_id)`)}`)
+    .all(JSON.stringify(caseIds)) as { viec_id: number }[]).map((r) => r.viec_id));
 }
 /** Đợt 32f (N465): gỡ GV / Hoàn tác xếp GV / bỏ môn (Đợt 34) mà lớp không còn ai nhận → Case đang chờ người đó về lại giữ ở GV cũ. */
 export const traVeGiu = (cap: readonly { classId: number; userId: number }[], g?: GhiDao): void => boNguoiNhan(caseMatNguoiNhan(cap), g);

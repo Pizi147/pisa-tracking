@@ -178,8 +178,8 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
       choNhan(x, C, 'vào lớp C');
       assert(!chuong(x.cid, B), 'chuông Nhận Case của GV lớp trước còn');
     }));
-    check(`d34-4 · HV nghỉ rồi vào lớp GV cũ dạy, ${luc}: Case ở hẳn GV cũ`, thu(() => {
-      const Y = lop(W(B)), X2 = lop(W(A)), x = hv(lop(W(A)));
+    for (const [ma, ten, o] of [['4', 'GV cũ dạy', W(A)], ['4b', 'GV cũ là GVCN, không ai dạy môn của Case', [[null, A]]]] as [string, string, O[]][]) check(`d34-${ma} · HV nghỉ rồi vào lớp ${ten}, ${luc}: Case ở hẳn GV cũ`, thu(() => {
+      const Y = lop(W(B)), X2 = lop(o), x = hv(lop(W(A)));
       chuyen(x, Y, T1);
       if (xongKy) { ghiKyCuoi(x); choNhan(x, B, 'tiền đề'); }
       nghiRoiVao(x, X2, T2);
@@ -189,10 +189,36 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
     }));
   }
 
+  check('d34-4c · HV nghỉ rồi vào lớp mà người hẹn trước dạy môn khác: lớp có GV đúng môn → mời GV đó; không có → giữ người hẹn; người Head chọn tay → giữ', thu(() => {
+    const [x, y, tay] = [hv(lop(W(A))), hv(lop(W(A))), hv(lop(W(A)))];
+    chuyen(x, lop(W(B)), T1); chuyen(y, lop(W(B)), T1); chuyen(tay, lop(W(C)), T1);
+    own.giuVaTha([{ caseId: tay.cid, nguoiCu: A, moc: T1, nguoiMoi: B }], QL.userId);
+    nghiRoiVao(x, lop([['reading', B], ['W', C]]), T2);
+    nghiRoiVao(y, lop([['reading', B], [null, C]]), T2);
+    nghiRoiVao(tay, lop([['reading', B], ['W', C]]), T2);
+    for (const v of [x, y, tay]) ghiKyCuoi(v);
+    quet();
+    choNhan(x, C, 'lớp có GV Writing'); choNhan(y, B, 'lớp không có GV Writing'); choNhan(tay, B, 'Head chọn tay');
+  }));
+  for (const [ten, ve] of [['Quay lại học', (sid: number) => thv.quayLaiHoc(QL, sid, { cach: 'hoc_tiep' })], ['Hoàn tác Tạm dừng', (sid: number) => st.hoanTacTamDung(QL, sid)]] as [string, (sid: number) => void][]) {
+    check(`d34-4d · người được mời hết vai lúc HV Tạm dừng, ${ten}: Case mời người theo lớp, không mời người đã hết vai`, thu(() => {
+      const [x, con] = [hv(lop(W(A))), hv(lop(W(A)))];
+      chuyen(x, lop([['W', B], [null, C]]), T1); chuyen(con, lop([['W', C]]), T1);
+      for (const [v, u] of [[x, B], [con, C]] as const) { ghiKyCuoi(v); choNhan(v, u, 'tiền đề'); }
+      ngay(T2);
+      for (const v of [x, con]) thv.doiTrangThai(QL, v.sid, { status: 'inactive', date: T2 });
+      matVai(B); xoaNho();
+      for (const v of [x, con]) { ve(v.sid); xoaNho(); }
+      quet();
+      choNhan(x, C, 'B hết vai'); choNhan(con, C, 'C còn vai');
+      assert(!chuong(x.cid, B), 'chuông của người hết vai còn');
+    }));
+  }
+
   // ---------------------------------------------------------------- ý 3 · người nhận nghỉ / mất vai lúc Case chờ nhận
   const CP = get(`SELECT code FROM branches WHERE code != 'MB' ORDER BY id LIMIT 1`).code as string;
   const NGHI: [string, (u: number) => void, (u: number) => void][] = [
-    ['mất vai ở chi nhánh', (u) => voiXacNhan(() => accounts.setRoles(P.admin, u, [{ role: 'teacher', branches: [CP] }])), (u) => voiXacNhan(() => accounts.setRoles(P.admin, u, [{ role: 'teacher', branches: ['MB'] }]))],
+    ['mất vai ở chi nhánh', (u) => voiXacNhan(() => accounts.setRoles(P.admin, u, [{ role: 'teacher', branches: [CP] }])), (u) => accounts.hoanTacDoiVai(P.admin, u, get(`SELECT MAX(id) id FROM audit_logs WHERE action = 'user_roles_set' AND entity_id = ?`, u).id)],
     ['xoá tài khoản', (u) => voiXacNhan(() => xoaTk.xoaTaiKhoan(P.admin, u)), (u) => xoaTk.khoiPhucTaiKhoan(P.admin, u)],
   ];
   for (const [ten, nghi, ve] of NGHI) {
@@ -210,7 +236,39 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
       nghi(B); ve(B); quet();
       choNhan(x, B, 'được trả lại');
     }));
+    check(`d34-6b · người nhận ${ten}, GVCN đã được mời thay, rồi được trả lại ngay: lời mời về đúng người cũ, đúng hạn cũ; Case có người quyết rồi thì giữ`, thu(() => {
+      const lopY = () => lop([['W', B], [null, C]]), [x, daNhan, daGiao] = [hv(lop(W(A))), hv(lop(W(A))), hv(lop(W(A)))];
+      for (const v of [x, daNhan, daGiao]) { chuyen(v, lopY(), T1); if (v !== daGiao) { ghiKyCuoi(v); choNhan(v, B, 'tiền đề'); } }
+      const cu = giu(x.cid);
+      ngay(T2); nghi(B); quet();
+      choNhan(x, C, 'mời GVCN thay');
+      assert(giu(x.cid).han_moi !== cu.han_moi, 'tiền đề: lời mời thay có hạn khác');
+      nhan(C, daNhan.cid);
+      xoaNho(); nhanSvc.banGiaoNgay(QL, daGiao.cid, { lyDo: 'Phép kiểm d34' }); xoaNho();
+      ve(B); quet();
+      choNhan(x, B, 'được trả lại');
+      assert(giu(x.cid).han_moi === cu.han_moi && !chuong(x.cid, C), `hạn cũ, gỡ chuông người được mời thay — ${JSON.stringify([giu(x.cid), cu])}`);
+      assert(cs(daNhan.cid).u === C && !giu(daNhan.cid), 'GVCN đã Tiếp tục: Case ở GVCN');
+      choNhan(daGiao, C, 'Head đã Bàn giao ngay cho GVCN');
+    }));
+    check(`d34-6c · người nhận do Head chọn tay (không dạy lớp HV đang học) ${ten} rồi được trả lại ngay: vẫn mời đúng người đó`, thu(() => {
+      const x = hv(lop(W(A))), y = hv(lop(W(A)));
+      for (const v of [x, y]) { chuyen(v, lop(W(C)), T1); own.giuVaTha([{ caseId: v.cid, nguoiCu: A, moc: T1, nguoiMoi: B }], QL.userId); }
+      ghiKyCuoi(x); choNhan(x, B, 'tiền đề: đã mời');
+      assert(giu(y.cid).loai === 'cho_chuyen' && giu(y.cid).nguoi_moi === B, 'tiền đề: còn kỳ cuối, hẹn B');
+      nghi(B); ve(B); quet();
+      choNhan(x, B, 'được trả lại');
+      assert(giu(y.cid).loai === 'cho_chuyen' && giu(y.cid).nguoi_moi === B && !chuong(y.cid, B), `hẹn B như cũ — ${JSON.stringify(giuDs(y.cid))}`);
+      ghiKyCuoi(y); quet(); choNhan(y, B, 'xong kỳ cuối');
+    }));
   }
+  check('d34-6d · đổi vai người đang được mời nhận Case: hộp hỏi đếm cả Case đó', thu(() => {
+    const doi = () => { xoaNho(); return loiCua(() => accounts.setRoles(P.admin, B, [{ role: 'teacher', branches: [CP] }]))?.bien?.n ?? 0; };
+    const truoc = doi(), x = hv(lop(W(A)));
+    chuyen(x, lop(W(B)), T1); ghiKyCuoi(x); choNhan(x, B, 'tiền đề');
+    assert(doi() === truoc + 1, `trước ${truoc}, sau ${doi()}`);
+    choNhan(x, B, 'chỉ hỏi, chưa đổi gì');
+  }));
   check('d34-7 · người nhận mất vai ở chi nhánh KHÁC: Case ở chi nhánh này vẫn chờ người đó', thu(() => {
     const x = hv(lop(W(A)));
     accounts.setRoles(P.admin, B, [{ role: 'teacher', branches: ['MB', CP] }]);
@@ -237,4 +295,30 @@ export async function runPrDot34Tests(t: { check: any; assert: any; conn: any; P
     quet(); giuRong(x, 'bỏ môn');
     assert(!chuong(x.cid, B), 'chuông của người thôi dạy còn');
   }));
+  check('d34-10 · Quản trị gộp môn, GV đang được mời vẫn dạy lớp ở môn gộp: lời mời giữ nguyên', thu(() => {
+    const Y = lop([['listening', B], ['speaking', B]], 'BE'), x = hv(lop([['listening', A]], 'BE'), { ma: 'BE', cat: 'listening' });
+    chuyen(x, Y, T1); ghiKyCuoi(x); choNhan(x, B, 'tiền đề');
+    voiXacNhan(() => doiMon.apDoiMon(conn, P.admin, 'BE', ['listening_speaking', 'reading_writing'], T1));
+    assert(get(`SELECT 1 FROM teacher_assignments WHERE class_id = ? AND user_id = ? AND skill = 'listening_speaking' AND status = 'active'`, Y, B), 'tiền đề: B dạy L+S');
+    quet(); choNhan(x, B, 'gộp môn');
+  }));
+
+  // ---------------------------------------------------------------- nâng cấp bản sao lưu cũ
+  const { voiBanSaoDb } = await import('./banSaoDb.ts');
+  const { migrate } = await import('../migrate.ts');
+  const { KHOA_PR_MON_CT_1311 } = await import('../migrate/prMonCt1311.ts');
+  const { KHOA_PR_KET_PET_4KN } = await import('../migrate/prKetPet4Kn.ts');
+  check('d34-11 · nâng cấp bản sao lưu trước 02/12 (bảng chờ bàn giao chưa có cột người nhận, KET / PET chưa đổi môn): chạy hết, đủ cột', () => {
+    voiBanSaoDb('d34-b5', (ban) => {
+      ban.exec('DROP TABLE viec_han_lan');
+      ban.prepare('DELETE FROM demo_config WHERE key IN (?, ?)').run(KHOA_PR_MON_CT_1311, KHOA_PR_KET_PET_4KN);
+      xoaNho();
+      const mon = () => (ban.prepare(`SELECT group_concat(skill) m FROM (SELECT skill FROM programme_skills WHERE programme_code = 'PET' ORDER BY skill)`).get() as any).m;
+      const truoc = mon(), { applied } = migrate();
+      xoaNho();
+      assert(applied.some((a) => /MON-CT-1311: PET/.test(a)) && applied.some((a) => /KET-PET-4KN: PET/.test(a)) && mon() === truoc, `hai bước đổi môn phải chạy: ${JSON.stringify(applied)}`);
+      const cot = (c: any) => c.prepare(`SELECT group_concat(name) t FROM pragma_table_info('viec_han_lan')`).get().t;
+      assert(cot(ban) === cot(conn), `cột: ${cot(ban)} ≠ ${cot(conn)}`);
+    });
+  });
 }
