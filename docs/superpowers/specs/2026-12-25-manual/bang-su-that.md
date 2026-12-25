@@ -254,6 +254,72 @@ Kiểm bằng mã và màn ở `4cf93f54b` (web chạy từ 02:22 ngày 25/12/20
 | Sửa hạng mục công việc | Menu tài khoản › Quản trị hệ thống › Hạng mục | + Thêm hạng mục · Ẩn | hạng mục có trong **+ Giao việc**. | bấm **Hoàn tác**, hoặc **Hiện** ở cuối danh sách. | `platform/HangMucAdmin.tsx` | ✓ "Đã ẩn … · Hoàn tác" |
 | Khôi phục thứ đã xoá | Menu tài khoản › Quản trị hệ thống › Đã xoá | Giữ đến · Khôi phục | thấy **Đã khôi phục**. |  | `platform/DaXoaAdmin.tsx` | ✓ "Đã khôi phục" |
 
+## MANUAL - BPXL
+
+**Việc của BPXL**
+
+| Việc | Khi nào có | Hạn | Ai làm tiếp |
+|---|---|---|---|
+| Nhận lớp | Lớp hiện **Chưa ai nhận** | Không có hạn | Việc của lớp về đúng bạn |
+| Xếp lịch MT | Lớp Fast Track hiện **Chưa đủ lịch MT** | Trước tuần thi | HV thi, GV chấm |
+| Xếp lại lịch cho HV vắng | Lớp hiện **Vắng** | Trong tuần | HV thi tuần mới |
+| Xếp Progress Test, Final Test lớp thường | Lớp mở, hoặc HV vào giữa khoá | Trước tuần thi | HV thi, GV chấm |
+| Xếp lịch họp | HV SOS 3 từ MT2, hoặc mức xử lý vi phạm có Meeting | Chủ nhật tuần giao | GĐCN ghi kết quả họp |
+| BPXL nhận thông tin | HV chuyển lớp, thêm HV vào lớp, đổi GV | Chủ nhật trước tuần vào lớp | Không ai |
+
+| Việc | Mở ở | Nút phải bấm | Xong khi | Nếu nhầm | Chỗ trong mã | Bấm lại |
+|---|---|---|---|---|---|---|
+| Nhận lớp | Test › Kế hoạch Test | Nhận lớp · Bỏ nhận | thấy **Đã nhận** và mã lớp. | bấm **Hoàn tác**. Lớp của người khác thì bấm **Nhận lại**. | `classes/XepLichLop.tsx` | ✓ "Đã nhận MB FT 102 · Hoàn tác", "Đã bỏ nhận …" |
+| Xếp MT cho từng HV | Test › Kế hoạch Test › bấm mã lớp | Vắng · Chưa đủ lịch MT · Nhận lớp · Xếp MT… · Lưu · + MT | thấy **Đã lưu lịch**. Số **Chưa đủ lịch MT** giảm. | bấm **Hoàn tác**. | `test/keHoach/LopKeHoach.tsx` | ✓ "Đã lưu lịch" |
+| Dời, xoá lịch MT | Test › Kế hoạch Test › bấm ô MT của HV | Tuần chung · Dời · Vắng · Xoá · Xoá MT… · Lưu | thấy **Đã lưu lịch**. MT sau tự dời theo nếu cần. | bấm **Hoàn tác**. Kỹ năng đã xoá thì bấm **Khôi phục**. Đã có điểm thì không xoá được. | `test/keHoach/HopKyNang.tsx` | ✓ "Đã lưu lịch · dời theo MT3 · Hoàn tác"; Xoá MT: "Đã xoá MT2 …" |
+| Xếp MT cho nhiều HV | Test › Kế hoạch Test › Xếp nhiều MT… | Lịch riêng · Sẽ xếp · Cần xem · Không xếp được · Xếp lịch … | thấy **Đã xếp … HV**. | bấm **Hoàn tác**. | `test/keHoach/NganXepLichMt.tsx` | ✓ "Đã xếp 7 HV. Hoàn tác" |
+| Xếp Progress Test, Final Test | Test › Kế hoạch Test › Lớp thường › Xếp lịch Test… | Lưu lịch cho … | thấy **Đã xếp … HV**. | bấm **Hoàn tác**. | `test/keHoach/NganXepLichMt.tsx` | ✓ "Đã xếp 1 HV. Hoàn tác" |
+| Sửa mốc Test của lớp | Hồ sơ lớp › ⋯ › Thông tin lớp › Lịch Test của lớp › Sửa | Tuần khai giảng · Lưu | thấy **Đã lưu lịch test của lớp**. | bấm **Hoàn tác**. Chưa lưu thì bấm **Huỷ thay đổi**. | `classes/ThongTinLopPanel.tsx` | ✓ "Đã lưu lịch test của lớp · Hoàn tác" |
+| Xếp lịch họp | Công việc › Ý thức & phối hợp › Xếp lịch họp | Tuyến · Mô tả · Kết quả / ghi chú · Chưa hoàn thành | việc có chữ **Hoàn thành**. GĐCN đọc được giờ họp. | bấm **Hoàn tác**, hoặc bấm lại dấu tròn. Đổi giờ thì sửa ô **Kết quả / ghi chú**. | `congViec/KhoiGiaoViec.tsx` | ✓ "Hoàn thành · Xếp lịch họp · Hoàn tác" |
+| Nhận thông tin chuyển lớp, đổi GV | Công việc › Hồ sơ & lộ trình › BPXL nhận thông tin | Chưa hoàn thành | việc có chữ **Hoàn thành**. Để quá 7 ngày sau tuần vào lớp thì web tự đóng. | bấm **Hoàn tác**, hoặc bấm lại dấu tròn. | `congViec/PanelNhanTin.tsx` | ✓ "Hoàn thành · Chuyển lớp · Hoàn tác" |
+| Xuất Excel lịch Test | Test › Xuất Excel… | Lịch Test · Chỉ lượt đủ điểm · Xuất Excel | tệp tải về máy. |  | `test/NganXuatMt.tsx` | ✓ "Đã xuất 9 lượt" |
+
+### Phần của Lead BPXL
+
+**Việc của Lead BPXL**
+
+| Việc | Khi nào có | Hạn | Ai làm tiếp |
+|---|---|---|---|
+| Xem việc của cả nhóm | Mỗi ngày | Trong ngày | BPXL phụ trách việc |
+| Gán lớp cho BPXL | Lớp hiện **Chưa ai nhận** | Không có hạn | BPXL được gán |
+| Việc BPXL quá hạn | Quá hạn 7 ngày: tin ở chuông | Trong ngày | BPXL cũ, hoặc người được giao lại |
+
+| Việc | Mở ở | Nút phải bấm | Xong khi | Nếu nhầm | Chỗ trong mã | Bấm lại |
+|---|---|---|---|---|---|---|
+| Xem việc của cả nhóm | Công việc | Của BPXL · Tất cả · Chọn BPXL · Phụ trách · Hạn | biết ai nhiều việc, việc nào sắp trễ. |  | `worklist/MgmtTasksPage.tsx` | ✓ mở việc |
+| Giao việc cho người khác | Công việc › mở việc | Phụ trách · Giao | ô **Phụ trách** có tên mới. Người đó thấy việc trong Công việc. | bấm **Hoàn tác**, hoặc mở lại và bấm **Về mặc định**. | `congViec/OPtGhiDe.tsx` | ✓ "Đã giao cho Phùng Lan Anh · Hoàn tác" |
+| Gán lớp cho BPXL | Hồ sơ lớp › Xếp lịch | Chưa ai nhận | đầu hồ sơ lớp có tên người đó. Việc Xếp lịch họp đang mở chuyển theo. | bấm **Hoàn tác**, hoặc chọn người khác. | `classes/XepLichLop.tsx` | ✓ "… xếp lịch MB FT 101 · 2 việc Xếp lịch họp chuyển theo · Hoàn tác" |
+
+### Phần của Admin
+
+**Việc của Admin**
+
+| Việc | Khi nào có | Hạn | Ai làm tiếp |
+|---|---|---|---|
+| Theo dõi điểm còn thiếu | GV chưa nhập đủ điểm | Như hạn của GV | GV nhập, hoặc bạn nhập giúp |
+| Theo dõi Báo cáo PH | Tới đợt báo cáo của lớp | Ngày ghi ở việc | GV viết phần thiếu. Đủ thì việc tự xong |
+| Xuất Báo cáo PH | Lớp đã viết đủ | Theo đợt | TVV gửi PH |
+| Xuất điểm, lịch Test | Head hoặc GV cần tệp | Khi được nhờ | Người nhờ |
+| Sửa thông tin, chuyển lớp, tạm dừng HV | TVV hoặc Head nhờ | Khi được nhờ | Chuyển lớp: GVCN cũ, TVV, BPXL có việc |
+
+| Việc | Mở ở | Nút phải bấm | Xong khi | Nếu nhầm | Chỗ trong mã | Bấm lại |
+|---|---|---|---|---|---|---|
+| Xem hôm nay thiếu gì | Tổng quan | Điểm chưa đủ · Lớp cần chú ý · Việc của tôi · Tình hình | biết cần nhắc GV nào. |  | `worklist/TongQuanVai.tsx` | ✓ mở bảng Điểm chưa đủ |
+| Nhập điểm giúp GV | Công việc › Điểm | Mở lưới đầy đủ · Việc tiếp | thấy **Đã lưu**. Còn thiếu tiêu chí thì web ghi **Đã lưu nháp**. | bấm lại ô điểm rồi sửa, bấm **Hoàn tác** nếu vừa sửa sai. | `cham/LuoiChamLop.tsx` | ✓ "Đã lưu nháp · thiếu 3 tiêu chí"; sửa điểm đã có: "Đã sửa W2 · Hoàn tác" |
+| Theo dõi Báo cáo PH | Công việc › Báo cáo PH | Bình luận | các lớp đủ thì việc tự chuyển thành hoàn thành. |  | `congViec/PanelTheoDoiBc.tsx` | ✓ gửi bình luận |
+| Xuất Báo cáo PH | Hồ sơ lớp › Báo cáo | Báo cáo tháng/tuần · Ghi điểm · Chỉ tiếng Anh · Xuất Excel lớp · Xuất PDF lớp · Excel · PDF | thấy **Đã tạo** và tên tệp. |  | `classes/TabBaoCaoPh.tsx` | ✓ "Đã tạo PISA_BaoCaoPH_….xlsx" |
+| Xuất điểm, lịch Test | Test › Xuất Excel… | Điểm Test · Lịch Test · Chỉ lượt đủ điểm · Xuất Excel | tệp tải về máy. |  | `test/NganXuatMt.tsx` | ✓ "Đã xuất 9 lượt" |
+| Xem Phân tích | Phân tích | Xuất Excel | có số theo đúng khoảng tuần. |  | `phanTich/PhanTich.tsx` | ✓ tải tệp |
+| Sửa thông tin HV | Hồ sơ HV › ⋯ › Sửa thông tin | Dự kiến thi · Lưu | thấy **Đã lưu**. | bấm **Hoàn tác**. Về sau xem **⋯ › Lịch sử** rồi sửa lại. | `students/StudentManagePanel.tsx` | ✓ "Đã lưu · Hoàn tác" |
+| Chuyển lớp | Hồ sơ HV › ⋯ › Chuyển lớp… | Tuần bắt đầu · Lý do · Chuyển từ … · Chuyển và giao việc | hồ sơ HV ghi **Sắp chuyển**. GVCN cũ, TVV, BPXL có việc. | bấm **Hoàn tác**, hoặc **Huỷ quyết định** trước tuần chuyển. | `students/ChuyenLopPanel.tsx` | ✓ mở hộp "Chuyển lớp và giao 3 việc" |
+| Tạm dừng, kết thúc học | Hồ sơ HV › ⋯ › Tạm dừng / Kết thúc học | Từ ngày · Lý do · Có thể quay lại học · Tạm dừng · Kết thúc học | HV vào Lưu trữ, việc của HV ẩn đi. | bấm **Hoàn tác**, hoặc bấm **Quay lại học** trong Lưu trữ. | `students/HopTamDungKetThuc.tsx` | ✓ tạm dừng được, có Quay lại học |
+| Ghi kết quả thi thật | Hồ sơ HV › ⋯ › Kết quả thi thật | Ngày thi · Không thi · Lưu điểm | thấy **Đã lưu kết quả thi thật**. TVV chọn bước tiếp cho HV. | bấm **Hoàn tác**, hoặc mở lại và bấm **Sửa**. | `students/hoSo/KhungThiThat.tsx` | ✓ "Đã lưu kết quả thi thật · Hoàn tác" |
+
 ## Hạn mặc định
 
 Nguồn: `shared/domain/hanMacDinh.ts`, số đang chạy ở `server/src/migrate/prDot10Han.ts` (`SO_MOI`); quá hạn ở `shared/domain/quaHan.ts`. Hạn tính cả ngày việc xuất hiện.
