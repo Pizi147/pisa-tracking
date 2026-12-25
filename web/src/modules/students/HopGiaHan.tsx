@@ -29,13 +29,19 @@ export function HopGiaHan({ x, hocVien, lop, onClose, onDone }: { x: HanSauThi; 
   const [loi, setLoi] = useState<string | null>(null);
   const lf = useLoiForm();
   const loiO = !han ? [{ khoa: 'han', nhan: t('Hạn mới'), lyDo: t('Chưa chọn') }] : [];
+  const duong = `/cycles/${x.cycleId}/han-sau-thi`, key = `gia-han-${x.cycleId}`;
+  const lamMoi = () => ['/my-work', '/students', '/hoc-vien-lop', '/tong-quan', '/cycles', '/lo-trinh'].forEach((k) => invalidate(k));
   const gui = async (moi: string | null) => {
     if (moi !== null) { lf.bam(); if (loiO.length) return; }
     setBusy(true); setLoi(null);
     try {
-      await api.put(`/cycles/${x.cycleId}/han-sau-thi`, { han: moi, lyDo: lyDo.trim() || null, gio: moi ? gio : null, gioCu: x.gio ?? null });
-      ['/my-work', '/students', '/hoc-vien-lop', '/tong-quan', '/cycles', '/lo-trinh'].forEach((k) => invalidate(k));
-      toast.push('ok', moi ? t('Đã gia hạn tới {ngay}', { ngay: kemGio(ngay(moi, homNay), gio) }) : t('Đã bỏ gia hạn'));
+      const r = await api.put<{ dao?: number } | null>(duong, { han: moi, lyDo: lyDo.trim() || null, gio: moi ? gio : null, gioCu: x.gio ?? null });
+      lamMoi();
+      const chu = moi ? t('Đã gia hạn tới {ngay}', { ngay: kemGio(ngay(moi, homNay), gio) }) : t('Đã bỏ gia hạn');
+      if (r?.dao) toast.hoanTac(chu, () => {
+        api.put(duong, { hoanTac: r.dao }).then(() => { lamMoi(); toast.push('ok', t('Đã hoàn tác'), { key }); }, (e: any) => toast.push('error', e?.message ?? t('Không lưu được'), { key }));
+      }, { key });
+      else toast.push('ok', chu);
       onDone?.(); onClose();
     } catch (e: any) { setLoi(e?.message ?? t('Không lưu được')); } finally { setBusy(false); }
   };
