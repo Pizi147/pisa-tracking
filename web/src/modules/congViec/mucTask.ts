@@ -2,7 +2,7 @@ import { t } from '../../../../shared/i18n/index.ts';   // đường tương đ�
 
 export type LoaiTask = 'case' | 'vi-pham' | 'tinh-hinh';
 /** Khung việc có sẵn của "+ Task", đúng thứ tự trên menu (chủ SP 14/11, lời 17). Thêm khung mới = thêm một dòng ở đây. */
-export const MUC_TASK: readonly [LoaiTask, string][] = [['case', t('Case')], ['vi-pham', t('Vi phạm / Nhắc nhở')], ['tinh-hinh', t('Tình hình học tập')]];
+export const MUC_TASK: readonly [LoaiTask, string][] = [['case', t('Case')], ['vi-pham', t('Vi phạm')], ['tinh-hinh', t('Tình hình học tập')]];
 
 type GrantTask = { role: string; permissions: readonly string[] };
 /**

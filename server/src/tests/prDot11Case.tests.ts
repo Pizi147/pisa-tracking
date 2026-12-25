@@ -372,7 +372,7 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     assert(s.moc_tu_luot === MT(2) && s.moc_quy_che === q.moc_quy_che && s.followup_due === moi.followup_due, `kéo mốc: ${JSON.stringify([s.moc_tu_luot, s.moc_quy_che, s.followup_due, moi.followup_due])}`);
     const { updated_at: _a, ...g1 } = iv(g.id), { updated_at: _b, ...g0 } = g;
     assert(JSON.stringify(g1) === JSON.stringify(g0), 'PA GV chưa có mốc: nguyên');
-    assert(lichSu(c.id).at(-1) === 'Chạy thêm Học Tutor · MT2 SOS 3', `lịch sử: ${lichSu(c.id)}`);
+    assert(lichSu(c.id).at(-1) === 'Chạy thêm Kèm 1-1 với GV · MT2 SOS 3', `lịch sử: ${lichSu(c.id)}`);
     const cn = one('SELECT branch_id FROM students WHERE id = ?', c.student_id).branch_id;
     const xong = [...daXong.viecXongCn({ cns: [cn], khung: 'ft', tu: t.addDays(nayTest, -60), cuoi: t.addDays(nayTest, 60), homNay: '2099-12-31' /* confirmed_at là giờ máy */ }).values()].flat().find((v: any) => v.key === `xnpa-case:${c.id}`);
     assert(xong?.tieuDe === 'Chọn PA', `Đã hoàn thành giữ tên "Chọn PA": ${xong?.tieuDe}`);
@@ -388,7 +388,7 @@ export async function runPrDot11CaseTests(t: YThucTestKit) {
     const moi = xacNhan(q.id, { chon: 'thay', thayIds: [cu.id] });
     let s = iv(cu.id);
     assert(moi.status === 'started' && s.status === 'started' && s.closed_reason === 'superseded' && s.superseded_by === q.id && s.action_due === cu.action_due && s.followup_due <= nayTest, `Được thay, còn nợ: ${JSON.stringify(s)}`);
-    assert(lichSu(c.id).at(-1) === 'Thay Xếp tự học bằng Học Tutor · MT2 SOS 3', `lịch sử: ${lichSu(c.id)}`);
+    assert(lichSu(c.id).at(-1) === 'Thay Xếp tự học bằng Kèm 1-1 với GV · MT2 SOS 3', `lịch sử: ${lichSu(c.id)}`);
     moLaiPaN157(conn);
     assert(JSON.stringify(iv(cu.id)) === JSON.stringify(s), 'migrate N157 chạy lại không mở PA đã Thay');
     assert(cases.caseDetail(QL, c.id).interventions.find((x: any) => x.id === cu.id).lanCuoi === true, 'lần ghi tới = Kết quả cuối');

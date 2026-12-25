@@ -638,7 +638,7 @@ export type InterventionKind = (typeof INTERVENTION_KINDS)[number];
 /** Nhãn GỐC (mã) — bản gốc của cấu hình + nhãn mã chỉ đọc / mã hệ thống. Nơi hiển thị đọc `INTERVENTION_KIND_LABEL` / `tenLoaiPa`. */
 export const NHAN_LOAI_PA_GOC: Record<InterventionKind, string> = {
   self_study: t('Xếp tự học'),
-  tutor: t('Học Tutor'),
+  tutor: t('Kèm 1-1 với GV'),
   teaching_adjust: t('Điều chỉnh cách dạy'),
   extra_homework: t('Tăng cường bài tập'),
   /* Mã cũ: "Khác" tự thực hiện đã bỏ khỏi danh sách chọn (mục 8.1), giữ để đọc dữ liệu cũ. */

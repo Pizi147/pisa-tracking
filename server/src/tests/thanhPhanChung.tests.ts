@@ -580,14 +580,14 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
   });
 
   console.log('\nGD-18 · Chữ đồng bộ toàn web');
-  check('GD-18 · một chính tả: "Xoá" · "Tạm dừng / Kết thúc học" · "Vi phạm / Nhắc nhở"; mũi mở là chevron, không tam giác ▸ ▾ tự gõ', () => {
+  check('GD-18 · một chính tả: "Xoá" · "Tạm dừng / Kết thúc học" · "+ Vi phạm"; mũi mở là chevron, không tam giác ▸ ▾ tự gõ', () => {
     const tep = [...tepNguon('web/src'), ...tepNguon('shared/domain'), ...tepNguon('shared/huongDan')];
     const loi: string[] = [];
     for (const f of tep) {
       const s = doc(f);
       if (/[Xx]óa/.test(s)) loi.push(`${f}: "Xóa" — dùng "Xoá"`);
       if (/Tạm dừng\/ Kết thúc học/.test(s)) loi.push(`${f}: "Tạm dừng/ Kết thúc học" — dùng "Tạm dừng / Kết thúc học"`);
-      if (/\+ Ghi vi phạm/.test(s)) loi.push(`${f}: "+ Ghi vi phạm" — dùng "+ Vi phạm / Nhắc nhở"`);
+      if (/\+ Ghi vi phạm/.test(s)) loi.push(`${f}: "+ Ghi vi phạm" — dùng "+ Vi phạm"`);
     }
     assert(!loi.length, loi.slice(0, 5).join(' | '));
     const hn = doc('web/src/ui/HangNhom.tsx');
