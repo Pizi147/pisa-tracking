@@ -75,6 +75,8 @@ export const EN_CAU_HINH_CASE_SOS = {
   'môn trượt · FOU, BE, ELE': 'failed subject · FOU, BE, ELE',
   'mọi MT': 'all MTs',
   'tối thiểu': 'at least',
+  'Hạn Kết quả họp vi phạm (ngày)': 'Violation meeting result due (days)',
+  'họp vi phạm {n} ngày': 'violation meeting {n} days',
   'tuần × môn trượt → Mini Test': 'weeks × failed subjects → Mini Test',
   '{n} đang ẩn': '{n} hidden',
   'Áp cho Case / SOS sinh sau': 'Applies to new Cases / SOS',

@@ -184,6 +184,8 @@ export const toiThieuGhiChu = (kind: string, pb?: number | null): number => {
  * quá hạn khi hôm nay > hạn. Xác nhận cần Ghi chú ≥ 10 ký tự. Việc phối hợp khác giữ không hạn (P10).
  */
 export const HAN_MEETING_CX_NGAY = 5;
+/** Dòng Case & SOS mà `hanNgay` quyết định hạn Kết quả họp VI PHẠM (`hanPhanMeeting`) — ô số ngày duy nhất còn hiện ở danh mục Việc phối hợp. */
+export const VIEC_HAN_HOP_VI_PHAM = 'cx_meeting_student';
 /** PR-63 (PTA 18/12): khoá `demo_config` — GIÁ TRỊ = ngày lên bản; phần Meeting tạo TRƯỚC mốc giữ hạn cũ (Hạn mặc định), '' = không mốc (DB mới). */
 export const KHOA_HAN_MEETING = 'pr_han_meeting_case_sos_da_chay';
 let mocHanMeeting: () => string = () => '';
@@ -216,7 +218,7 @@ export function hanPhanMeeting(phan: string, ngay: string, viPham: boolean): str
   if (phan !== 'xep_lich' && !viPham && theoHanDot35(d0)) return hanChuNhatSau(d0);
   /* N325: Xếp lịch họp của lần xử lý vi phạm có hạn riêng; phần tạo trước mốc PR-63 giữ hạn cũ ở dưới. */
   if (viPham && phan === 'xep_lich' && d0 >= mocHanMeeting()) return addDaysIso(d0, hanTai('xep_lich_vi_pham', d0).ngay - 1);
-  const n = d0 < mocHanMeeting() ? hanTai(phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua', d0).ngay : viecCua('cx_meeting_student')?.hanNgay ?? HAN_MEETING_CX_NGAY;
+  const n = d0 < mocHanMeeting() ? hanTai(phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua', d0).ngay : viecCua(VIEC_HAN_HOP_VI_PHAM)?.hanNgay ?? HAN_MEETING_CX_NGAY;
   const han = addDaysIso(d0, n - 1);
   /* Đợt 34: họp rồi mới có kết quả — Kết quả họp không đến hạn trước Xếp lịch họp (việc tạo T2, T3: 5 ngày rơi trước Chủ nhật tuần đó). */
   const xep = phan === 'ket_qua' && d0 >= mocHanBpxl() ? hanChuNhat(d0) : han;

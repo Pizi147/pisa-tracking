@@ -30,7 +30,7 @@ Nhánh `claude/dot-35c-han-moi`. Làm Việc 6, 7, 8 của `ke-hoach.md` (N479).
 
 ## Cần PTA để ý
 
-1. **Họp vi phạm:** hạn Kết quả họp vi phạm vẫn đọc số ngày của bước Meeting ở Case & SOS. Ô đó đã ẩn theo kế hoạch, nên Quản trị không còn chỗ sửa số này trên màn. Số đang có vẫn chạy đúng như cũ.
+1. **Họp vi phạm:** hạn Kết quả họp vi phạm vẫn đọc số ngày của bước Meeting ở Case & SOS. Vì số còn tác dụng nên dòng Meeting CX/GĐCN · HV có lại ô "Hạn Kết quả họp vi phạm (ngày)" (trống = 5 ngày); các bước khác vẫn ẩn ô số ngày. Số đang có chạy đúng như cũ.
 2. **Công việc "Đang theo dõi"** không hiện hạn của việc chính, và sổ nghĩa vụ không có dòng việc chính (từ trước đã vậy). Phép kiểm so hạn việc chính ở panel, Công việc (hai đường) và Tuyến.
 3. **Lên bản:** chạy migrate trước hay sau khi đẩy mã đều được. Việc sinh trong lúc chưa có khoá mang hạn cũ.
 
@@ -66,7 +66,7 @@ Trên bộ demo đã làm bước 1, 2: 260 đường đọc (Công việc, đã
 - TVV: việc Trao đổi với PH của tuyến SOS mới. Cho HV Tạm dừng một tuần rồi quay lại: hạn là Chủ nhật, không sớm hơn hạn cũ (thử trên bản chép thật, không thử trên demo).
 - Head: ra lệnh chuyển lớp vào thứ Sáu, vào lớp tuần sau. Hạn bàn giao là thứ Hai, hộp Chuyển lớp và việc của GV hiện cùng ngày.
 - GVCN: một tuyến SOS đang mở từ trước ngày lên bản. Mọi hạn như cũ.
-- Quản trị: Hạn mặc định, sửa "còn xem" của Bàn giao đổi GV, Hoàn tác. Case & SOS, sửa tên một việc phối hợp rồi lưu.
+- Quản trị: Hạn mặc định, sửa "còn xem" của Bàn giao đổi GV, Hoàn tác. Case & SOS, sửa tên một việc phối hợp rồi lưu; đổi "Hạn Kết quả họp vi phạm" ở dòng Meeting CX/GĐCN · HV rồi tải lại trang.
 
 ## Rà và check
 

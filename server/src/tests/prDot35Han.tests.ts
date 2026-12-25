@@ -7,6 +7,7 @@ export async function runPrDot35HanTests(t: any) {
   const d: any = await import('../../../shared/domain/index.ts');
   const dm: any = await import('../demoConfig.ts');
   const ch: any = await import('../platform/cauHinh.ts');
+  const cs: any = await import('../platform/cauHinhCaseSos.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { migrate } = await import('../migrate.ts');
   const MOD: any = { intake: await import('../classes/intake.ts'), week: await import('../platform/week.ts'), lenh: await import('../classes/lenhChuyen.ts'), sch: await import('../classes/schedule.ts'),
@@ -354,9 +355,18 @@ export async function runPrDot35HanTests(t: any) {
     assert(!/ma: '(bao_ph_khac|sos_chinh)'/.test(w) && /ma: 'xac_nhan_case'/.test(w) && /ghepHanHien\(/.test(w), 'màn Hạn mặc định');
   }));
 
-  check('D35c-20 · Case & SOS: không còn ô số ngày của bước GVCN, Meeting, TVV; danh mục lưu lại giữ số cũ', () => {
+  check('D35c-20 · Case & SOS: bước SOS không còn ô số ngày; dòng Meeting CX · HV giữ ô "Hạn Kết quả họp vi phạm" vì số đó đang quyết định hạn; danh mục lưu lại giữ số cũ', thu(() => {
     const w = ['BangDanhSach', 'BangMoc'].map((f) => doc(`web/src/modules/platform/cauHinh/${f}.tsx`)).join('\n');
-    assert(!/value=\{v\.(buocTvv\.)?hanNgay|n: v\.(buocTvv\.)?hanNgay|không hạn/.test(w), 'còn hiện số ngày');
+    assert(!/value=\{v\.buocTvv\.hanNgay|n: v\.(buocTvv\.)?hanNgay \}|không hạn/.test(w), 'còn hiện số ngày của bước SOS');
     assert(/dat\(\{ \.\.\.v, buocTvv: \{ \.\.\.v\.buocTvv!, toiThieu/.test(w), 'sửa ô còn lại phải trải bản đang có');
-  });
+    assert(w.split('value={v.hanNgay').length === 2 && /v\.ma === VIEC_HAN_HOP_VI_PHAM && \(?\s*<label[^\n]*Hạn Kết quả họp vi phạm \(ngày\)'\)\}\s*<input[^\n]*value=\{v\.hanNgay/.test(w), 'ô hạn họp vi phạm: đúng một ô, ở đúng dòng');
+    assert(/v\.ma === VIEC_HAN_HOP_VI_PHAM \? t\('họp vi phạm \{n\} ngày', \{ n: v\.hanNgay \?\? HAN_MEETING_CX_NGAY \}\)/.test(w), 'dòng tóm tắt');
+    /* Số ở đúng ô đó đổi hạn họp vi phạm, không đổi họp SOS. */
+    const han = () => [d.hanPhanMeeting('ket_qua', T2, true), d.hanPhanMeeting('ket_qua', T2, false)];
+    datMoc(''); bang(han(), [cong(T2, 6), '2027-01-17'], 'số gốc 5: không trước hạn Xếp lịch họp');
+    const ds = JSON.parse(JSON.stringify(d.cauHinh('moc_sos').du_lieu));
+    ds.viec.find((x: any) => x.ma === d.VIEC_HAN_HOP_VI_PHAM).hanNgay = 9;
+    try { cs.luuCauHinh(P.admin, 'moc_sos', { duLieu: ds, tuPhienBan: d.cauHinh('moc_sos').id }); bang(han(), [cong(T2, 8), '2027-01-17'], 'đổi 5 → 9'); }
+    finally { cs.quenNhoCauHinh(); }
+  }));
 }
