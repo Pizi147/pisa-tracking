@@ -83,6 +83,13 @@ export function hanTai<K extends MaHan>(ma: K, moc?: string | null): HanMacDinh[
   return ((banTaiMoc(nguon(), moc) ?? GOC).v[ma] ?? HAN_MAC_DINH_GOC[ma]) as HanMacDinh[K];
 }
 
+/** N479: ô hết tác dụng với việc mới → ẩn ở màn Hạn mặc định; GIỮ khoá và số trong dữ liệu vì việc sinh trước ngày lên bản vẫn đọc. */
+const HAN_AN: Partial<Record<MaHan, readonly string[]>> = { bao_ph_khac: ['ngay'], sos_chinh: ['ngay'], ban_giao_doi_gv: ['ngay'] };
+export const truongHanHien = (ma: MaHan): string[] => Object.keys(HAN_MAC_DINH_GOC[ma]).filter((k) => !HAN_AN[ma]?.includes(k));
+/** Bản lưu của một hạn: ô đang hiện lấy ở `moi`, ô đã ẩn giữ số của bản đang có. */
+export const ghepHanHien = (ma: MaHan, cu: Record<string, number>, moi: Record<string, number>): Record<string, number> =>
+  ({ ...cu, ...Object.fromEntries(truongHanHien(ma).map((k) => [k, moi[k]])) });
+
 /** Ngày lệch từ thứ Hai của tuần mốc: `tuanLech` tuần + (`thu` − 2) ngày. */
 export const lechTuThuHai = (v: { tuanLech: number; thu: number }) => 7 * v.tuanLech + (v.thu - 2);
 
@@ -114,8 +121,9 @@ export function kiemHanMacDinh(v: unknown): { ma: MaHan | null; loi: string } | 
  */
 /* PR-73: `kq_thi_that` / `han_khai_bac` = mã chèn cho hằng của `quaHan.ts` (`khai_bac` 14 = cửa sổ HV trước mốc, `tuNgayKhaiBac`). */
 export const HAN_HANG = { tinh_hinh: 3, khai_bac: 14, mini_test: 2, kq_thi_that: HAN_KQ_THI_THAT_NGAY, han_khai_bac: HAN_KHAI_BAC_NGAY } as const;
-/** N333: hạn không đếm ngày — `{hang:chu_nhat}` = `hanTruocTuanVao` (baoPhTvv.ts) thành chữ. */
-const CHU_HANG: Record<string, Khoa> = { chu_nhat: 'Chủ nhật trước tuần HV vào lớp', cn_doi_gv: 'Chủ nhật trước tuần GV mới dạy' };
+/** N333, N479: hạn không đếm ngày thành chữ — `chu_nhat`, `cn_doi_gv` = `hanTruocTuanVao` · `cn_3`, `cn_4` = `hanChuNhat` · `cn_sau` = `hanChuNhatSau`. */
+const CHU_HANG: Record<string, Khoa> = { chu_nhat: 'Chủ nhật trước tuần HV vào lớp, tối thiểu 3 ngày', cn_doi_gv: 'Chủ nhật trước tuần GV mới dạy, tối thiểu 3 ngày',
+  cn_3: 'Chủ nhật, tối thiểu 3 ngày', cn_4: 'Chủ nhật, tối thiểu 4 ngày', cn_sau: 'Chủ nhật tuần sau' };
 const THU_HD: Record<number, Khoa> = { 2: 'thứ Hai', 3: 'thứ Ba', 4: 'thứ Tư', 5: 'thứ Năm', 6: 'thứ Sáu', 7: 'thứ Bảy', 8: 'Chủ nhật' };
 const TUAN_HD: Record<number, Khoa> = { [-2]: '2 tuần trước', [-1]: 'tuần trước', 0: 'cùng tuần', 1: 'tuần sau', 2: '2 tuần sau' };
 const DON_VI: Record<string, 'ngay' | 'tuan'> = { ngay: 'ngay', ngayGap: 'ngay', xemNgay: 'ngay', kyTuan: 'tuan' };

@@ -10,6 +10,7 @@ export async function runCauHinhCaseSosTests(t: YThucTestKit) {
   const { check, assert, conn, P } = t;
   const dm: any = await import('../../../shared/domain/index.ts');
   const svc: any = await import('../platform/cauHinhCaseSos.ts');
+  const { mocHan }: any = await import('../platform/cauHinh.ts');
   const mig: any = await import('../migrate/prCauHinhCaseSos.ts');
   const nkSvc: any = await import('../platform/nhatKyQuanTri.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
@@ -58,9 +59,9 @@ export async function runCauHinhCaseSosTests(t: YThucTestKit) {
     const kinds = dm.interventionKindsFor();
     assert(kinds.selfServe.join() === dm.SELF_SERVE_KINDS.join() && kinds.proposals.join() === dm.ACADEMIC_PROPOSAL_KINDS.join(), 'hai họ PA giữ thứ tự');
     assert(dm.isProposalKind('extra_support') && dm.isProposalKind('other_proposal') && dm.isProposalKind('reschedule_mt') && !dm.isProposalKind('tutor'), 'isProposalKind');
-    assert(dm.hanPhoiHop('cx_meeting_student', '2026-11-02T03:00:00Z') === '2026-11-06' && dm.hanPhoiHop('talk_family', '2026-11-02T03:00:00Z') === '2026-11-06'
+    assert(dm.hanPhoiHop('cx_meeting_student', '2026-11-02T03:00:00Z') === '2026-11-15' && dm.hanPhoiHop('talk_family', '2026-11-02T03:00:00Z') === '2026-11-08'
       && dm.hanPhoiHop('bao_ph_tvv', '2026-11-02T03:00:00Z') === null
-      && dm.hanPhoiHop('cx_meeting_family', '2026-11-02T03:00:00Z', '2026-11-20') === '2026-11-20', 'hạn Meeting CX 5 ngày, việc SOS khác 5 ngày TÍNH CẢ ngày lên SOS (N91 · PR-B: +4), Trao đổi với PH về kết quả Test lớp thường không hạn, hạn chọn thắng');
+      && dm.hanPhoiHop('cx_meeting_family', '2026-11-02T03:00:00Z', '2026-11-20') === '2026-11-20', 'N479: Meeting CX Chủ nhật tuần sau, việc SOS khác Chủ nhật tối thiểu 4 ngày, Trao đổi với PH về kết quả Test lớp thường không hạn, hạn chọn thắng');
     /* PHOI-HOP-V2 XM-1: Nội dung bắt buộc (≥ 1) khi GVCN xác nhận; Meeting CX: gửi TVV tuỳ chọn + bước TVV 5 ngày, ≥ 10 ký tự; lớp thường Trao đổi với PH về kết quả Test: không. */
     assert(dm.toiThieuGhiChu('cx_meeting_family') === 0 && dm.toiThieuGhiChu('talk_student') === 1 && dm.toiThieuGhiChu('bao_ph_tvv') === 0, 'ghi chú tối thiểu');
     const goc = dm.buocTvvViec({ kind: 'cx_meeting_student', pb_moc: null });
@@ -264,13 +265,15 @@ export async function runCauHinhCaseSosTests(t: YThucTestKit) {
     assert(dm.academicSupportFor(1, 1, null, r.moc_sos.id).kind === 'self_study' && dm.sosCoordinationFor(1, 1, null, null).length === 2, 'tra theo bản');
   }));
 
-  check('CHCS-HAN · đổi hạn Meeting CX 5 → 7, ghi chú bắt buộc 20, bước TVV 5 → 7 ngày: việc mới theo bản mới, việc cũ giữ bản cũ', () => thu(() => {
+  check('CHCS-HAN · đổi hạn Meeting CX 5 → 7, ghi chú bắt buộc 20, bước TVV 5 → 7 ngày: việc mới theo bản mới, việc cũ giữ bản cũ; số ngày chỉ còn cho việc sinh trước mốc Đợt 35c (N479)', () => thu(() => {
     const r = doiMoc((d) => {
       const v = d.viec.find((x: any) => x.ma === 'cx_meeting_student');
       v.hanNgay = 7; v.ghiChu = 'bat_buoc'; v.toiThieu = 20; v.buocTvv = { hanNgay: 7, toiThieu: 10 };
     });
     const id = r.moc_sos.id;
-    assert(dm.hanPhoiHop('cx_meeting_student', '2026-11-02T03:00:00Z', null, id) === '2026-11-08' && dm.hanPhoiHop('cx_meeting_student', '2026-11-02T03:00:00Z', null, null) === '2026-11-06', 'hạn theo bản');
+    const han = () => [id, null].map((pb) => dm.hanPhoiHop('cx_meeting_student', '2026-11-02T03:00:00Z', null, pb)).join();
+    assert(han() === '2026-11-15,2026-11-15', `từ mốc: không theo số ngày ${han()}`);
+    try { dm.datMocHanDot35(() => '2026-12-28'); assert(han() === '2026-11-08,2026-11-06', `trước mốc: hạn theo bản ${han()}`); } finally { dm.datMocHanDot35(() => mocHan(dm.KHOA_HAN_DOT35)); }
     assert(dm.toiThieuGhiChu('cx_meeting_student', id) === 20 && dm.toiThieuGhiChu('cx_meeting_student', null) === 0, 'ghi chú tối thiểu theo bản (bản gốc: gửi TVV tuỳ chọn)');
     const ai = dm.buocTvvViec({ kind: 'cx_meeting_student', pb_moc: id });
     assert(ai?.hanNgay === 7 && dm.buocTvvViec({ kind: 'cx_meeting_student', pb_moc: null })?.hanNgay === 5, `buocTvvViec: ${JSON.stringify(ai)}`);

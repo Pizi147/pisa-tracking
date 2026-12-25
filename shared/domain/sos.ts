@@ -12,7 +12,7 @@
 import { cacBanHan, hanTai } from './hanMacDinh.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
 import type { InterventionKind } from './cases.ts';
-import { daysBetween, hanChuNhat, ngayTheoGioVN } from './display.ts';
+import { daysBetween, hanChuNhat, hanChuNhatSau, ngayTheoGioVN } from './display.ts';
 import { dich, t } from '../i18n/index.ts';
 import { cauHinhPb, tenHien, type MocSos, type Viec } from './cauHinhCaseSos.ts';
 import { tenLoaiPa } from './cases.ts';
@@ -184,6 +184,8 @@ export const toiThieuGhiChu = (kind: string, pb?: number | null): number => {
  * quá hạn khi hôm nay > hạn. Xác nhận cần Ghi chú ≥ 10 ký tự. Việc phối hợp khác giữ không hạn (P10).
  */
 export const HAN_MEETING_CX_NGAY = 5;
+/** Dòng Case & SOS mà `hanNgay` quyết định hạn Kết quả họp VI PHẠM (`hanPhanMeeting`) — ô số ngày duy nhất còn hiện ở danh mục Việc phối hợp. */
+export const VIEC_HAN_HOP_VI_PHAM = 'cx_meeting_student';
 /** PR-63 (PTA 18/12): khoá `demo_config` — GIÁ TRỊ = ngày lên bản; phần Meeting tạo TRƯỚC mốc giữ hạn cũ (Hạn mặc định), '' = không mốc (DB mới). */
 export const KHOA_HAN_MEETING = 'pr_han_meeting_case_sos_da_chay';
 let mocHanMeeting: () => string = () => '';
@@ -194,9 +196,17 @@ export const KHOA_HAN_BPXL = 'n430_han_bpxl_da_chay';
 let mocHanBpxl: () => string = () => '';
 /** Như `datMocHanMeeting`, cho `KHOA_HAN_BPXL`. */
 export function datMocHanBpxl(f: (() => string) | null): void { mocHanBpxl = f ?? (() => ''); }
+/** N479 (chủ SP 25/12): khoá `demo_config` — GIÁ TRỊ = ngày lên bản hạn mới (Đợt 35c); việc sinh TRƯỚC mốc giữ hạn cũ, '' = không mốc (DB mới). */
+export const KHOA_HAN_DOT35 = 'dot35_han_moi_da_chay';
+let mocHanDot35: () => string = () => '';
+/** Như `datMocHanMeeting`, cho `KHOA_HAN_DOT35`. */
+export function datMocHanDot35(f: (() => string) | null): void { mocHanDot35 = f ?? (() => ''); }
+/** Việc sinh ngày `ngay` (YYYY-MM-DD, giờ VN) theo hạn mới của Đợt 35c. */
+export const theoHanDot35 = (ngay: string): boolean => ngay >= mocHanDot35();
 /**
  * Hạn MẶC ĐỊNH của một phần Meeting CX / GĐCN (Xếp lịch họp · Kết quả họp): ngày tạo phần (`ngay`, YYYY-MM-DD — lúc lên SOS, N91) + (n − 1), tính cả ngày đó.
- * N430: Xếp lịch họp (việc của BPXL, SOS và vi phạm) = `hanChuNhat` ngày tạo; phần tạo trước mốc N430 và Kết quả họp theo các dòng dưới.
+ * N430: Xếp lịch họp (việc của BPXL, SOS và vi phạm) = `hanChuNhat` ngày tạo; phần tạo trước mốc N430 theo các dòng dưới.
+ * N479: Kết quả họp SOS = Chủ nhật tuần sau; phần tạo trước mốc Đợt 35c và Kết quả họp vi phạm theo các dòng dưới.
  * PR-63 (PTA 18/12, N91): n = hạn dòng Meeting CX ở Case & SOS (bản đang dùng); cấu hình "không hạn" → 5. Phần tạo TRƯỚC mốc lên bản giữ Hạn mặc định cũ (5 / 14).
  * Không ghi vào `han_chon` (cột đó chỉ giữ hạn người dùng sửa); `/my-work`, tab Đang theo dõi, panel, tuyến cùng gọi hàm này.
  * ponytail: MỘT hạn cho mọi nơi — dòng "Meeting CX · HV" (`cx_meeting_student`) của bản đang dùng, không theo `kind` / bản chụp `pb_moc` của từng dòng (vài câu không có hai cột đó):
@@ -205,9 +215,10 @@ export function datMocHanBpxl(f: (() => string) | null): void { mocHanBpxl = f ?
 export function hanPhanMeeting(phan: string, ngay: string, viPham: boolean): string {
   const d0 = ngay.slice(0, 10);
   if (phan === 'xep_lich' && d0 >= mocHanBpxl()) return hanChuNhat(d0);
+  if (phan !== 'xep_lich' && !viPham && theoHanDot35(d0)) return hanChuNhatSau(d0);
   /* N325: Xếp lịch họp của lần xử lý vi phạm có hạn riêng; phần tạo trước mốc PR-63 giữ hạn cũ ở dưới. */
   if (viPham && phan === 'xep_lich' && d0 >= mocHanMeeting()) return addDaysIso(d0, hanTai('xep_lich_vi_pham', d0).ngay - 1);
-  const n = d0 < mocHanMeeting() ? hanTai(phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua', d0).ngay : viecCua('cx_meeting_student')?.hanNgay ?? HAN_MEETING_CX_NGAY;
+  const n = d0 < mocHanMeeting() ? hanTai(phan === 'xep_lich' ? 'meeting_xep_lich' : 'meeting_ket_qua', d0).ngay : viecCua(VIEC_HAN_HOP_VI_PHAM)?.hanNgay ?? HAN_MEETING_CX_NGAY;
   const han = addDaysIso(d0, n - 1);
   /* Đợt 34: họp rồi mới có kết quả — Kết quả họp không đến hạn trước Xếp lịch họp (việc tạo T2, T3: 5 ngày rơi trước Chủ nhật tuần đó). */
   const xep = phan === 'ket_qua' && d0 >= mocHanBpxl() ? hanChuNhat(d0) : han;
@@ -215,6 +226,11 @@ export function hanPhanMeeting(phan: string, ngay: string, viPham: boolean): str
 }
 /** N91 (chủ SP 30/11): việc con của một lần lên SOS — hạn 5 ngày tính từ lúc lên SOS (`created_at` của dòng); cấu hình riêng của Quản trị (CAU-HINH-CASE-SOS `hanNgay`) thắng. */
 export const HAN_SOS_CON_NGAY = 5;
+/** N479: hạn việc chính SOS = bước muộn nhất trong các bước không bị bỏ (bước đã xong vẫn tính). Tuyến mở trước mốc Đợt 35c, hoặc không bước nào có hạn → `hanSos`. */
+export const hanViecChinh = (sosLuc: string | null, buoc: readonly { han: string | null; daBo: boolean }[]): string | null => {
+  const d = ngayTheoGioVN(sosLuc);
+  return (d && theoHanDot35(d) && buoc.flatMap((b) => (b.daBo || !b.han ? [] : [b.han])).sort().at(-1)) || hanSos(sosLuc);
+};
 /** Hạn việc chính Phối hợp SOS (GVCN): `sos_chinh` ngày tính cả ngày lên SOS, theo bản tại ngày đó (`cu`: xong trước mốc PR-B → + 5 như cũ). */
 export const hanSos = (sosLuc: string | null, cu = false): string | null => {
   if (!sosLuc) return null;
@@ -249,6 +265,8 @@ export const hanPhoiHop = (kind: string, taoLuc: string | null | undefined, hanC
   if (so == null) return hanChon || null;   // GV-1 (N58, sửa N34 ②): việc không hạn đặt hạn được
   if (hanChon) return hanChon;
   const ngay = ngayTheoGioVN(taoLuc);
+  /* N479: mọi bước của GVCN = Chủ nhật, tối thiểu 4 ngày (số ngày ở Case & SOS chỉ còn cho dòng cũ); dòng Meeting là khung của Kết quả họp → cùng hạn. */
+  if (ngay && !truocN91 && !truocQuaHan && theoHanDot35(ngay)) return laMeetingCx(kind) ? hanChuNhatSau(ngay) : hanChuNhat(ngay, 4);
   /* Tuyến quá hạn PR-B (spec 5.2): n ngày tính cả ngày lên SOS (`hanTheoNgay` = ngày + n − 1). Việc XONG trước N91 / trước mốc PR-B (`truocQuaHan` — ngày lên bản,
      khoá `KHOA_QUA_HAN_CHUNG`) giữ luật cũ (+n): việc đã xong không nơi nào đổi đúng hạn / trễ. */
   return ngay ? addDaysIso(ngay, truocN91 || truocQuaHan ? so : so - 1) : null;

@@ -286,7 +286,7 @@ export const dongTinhHinh = (ids: readonly number[]): any[] => (ids.length ? db(
     `SELECT t.*, s.consultant_user_id, gu.full_name AS nguoi_gui_ten, tu.full_name AS tra_loi_ten, tv.full_name AS tvv_ten,
             CASE WHEN t.trang_thai = 'mo' AND t.chieu = 'tvv_gvcn' THEN ${ROI_LOP_SQL('t.student_id', 't.class_id')} END AS roi,
             (SELECT c_g.branch_id FROM classes c_g WHERE c_g.id = t.class_id) AS cn_goc,
-            b.id AS bp_id, b.trang_thai AS bp_tt, b.han AS bp_han, b.han_chon AS bp_han_chon, b.phu_trach_id AS bp_pt,
+            b.id AS bp_id, b.trang_thai AS bp_tt, b.han AS bp_han, b.han_chon AS bp_han_chon, b.tao_luc AS bp_tao, b.phu_trach_id AS bp_pt,
             (SELECT json_object('k', l.ket_qua, 'n', l.ngay, 'g', l.ghi_chu) FROM viec_bao_ph_lan l WHERE l.viec_id = b.id ORDER BY l.id DESC LIMIT 1) AS bp_lan
        FROM tinh_hinh_hoc_tap t JOIN students s ON s.id = t.student_id LEFT JOIN users gu ON gu.id = t.nguoi_gui LEFT JOIN users tu ON tu.id = t.tra_loi_boi
        LEFT JOIN users tv ON tv.id = s.consultant_user_id LEFT JOIN viec_bao_ph b ON b.tinh_hinh_id = t.id
@@ -308,7 +308,7 @@ export function tinhHinhCuaEm(p: Principal, ids: readonly number[], homNay = dem
   const luc = gioNay(), gioHan = gioHanLo();
   return rows.map((r) => {
     const lan = r.bp_lan ? JSON.parse(r.bp_lan) : null;
-    const han = r.chieu === 'tvv_gvcn' ? r.han : r.bp_id ? (r.bp_tt === 'mo' ? hanBaoPhHieuLuc(r.bp_han, 'tinh_hinh', khoang[r.student_id], r.bp_han_chon) : (r.bp_han_chon ?? r.bp_han)) : null;
+    const han = r.chieu === 'tvv_gvcn' ? r.han : r.bp_id ? (r.bp_tt === 'mo' ? hanBaoPhHieuLuc(r.bp_han, 'tinh_hinh', khoang[r.student_id], r.bp_han_chon, r.bp_tao) : (r.bp_han_chon ?? r.bp_han)) : null;
     const gio = r.chieu === 'tvv_gvcn' ? gioHan('tinh_hinh', r.id, han) : gioHan('bao_ph', r.bp_id, han);
     const choKq = r.chieu === 'gv_tvv' ? !lan : r.tra_loi == null;
     /* Rà 25/11 PR 2: TVV "Bỏ việc" (`bo`) = khép như Công việc (chỉ `mo` là việc), trạng thái riêng — trước vẫn mở + quá hạn ở tab Ý thức. */

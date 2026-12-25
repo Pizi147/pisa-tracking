@@ -73,7 +73,7 @@ export async function runPrSoLieu2511Tests(t: any) {
     conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'xong' WHERE student_id = ? AND trang_thai = 'mo'`).run(em.id);
     tamDung(em.id, [['pause', '2026-11-07'], ['resume', '2026-11-08'], ['pause', '2026-11-11'], ['resume', '2026-11-13']]);
     const id = viec(em.id, {});
-    const mong = d.hanBaoPhHieuLuc('2026-11-10', 'sos', khoangTamDung([em.id])[em.id] ?? [], null);
+    const mong = d.hanBaoPhHieuLuc('2026-11-10', 'vi_pham', khoangTamDung([em.id])[em.id] ?? [], null);
     assert(mong > '2026-11-10', `Tạm dừng không dời hạn (${mong})`);
     const tvv = loadPrincipal(em.tvv);
     xoaNho();

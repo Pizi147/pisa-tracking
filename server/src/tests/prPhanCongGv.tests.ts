@@ -78,9 +78,9 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     assert(d.caseThuocO('FT', 'gvcn', con, 'reading') && !d.caseThuocO('FT', 'gvcn', con, 'listening') && d.caseThuocO('FT', 'gvcn', con, null), 'ô GVCN');
     assert(d.caseThuocO('FT', 'writing1', new Set(), 'writing1') && !d.caseThuocO('FT', 'writing1', new Set(), 'writing2'), 'ô W1');
   });
-  check('A1 · mốc (N68: 30 ngày): xemDen 30/10 → 29/11, 02/11 → 02/12; hạn bàn giao 30/10 → 03/11', () => {
+  check('A1 · mốc (N68: 30 ngày): xemDen 30/10 → 29/11, 02/11 → 02/12; hạn bàn giao 30/10 (T6) → 02/11, tối thiểu 3 ngày (N479)', () => {
     assert(d.xemDen('2026-10-30') === '2026-11-29' && d.xemDen('2026-11-02') === '2026-12-02', 'xemDen');
-    assert(d.hanBanGiaoGv('2026-10-30') === '2026-11-03', d.hanBanGiaoGv('2026-10-30'));
+    assert(d.hanBanGiaoGv('2026-10-30') === '2026-11-02', d.hanBanGiaoGv('2026-10-30'));
   });
   check('A1 · nguoiVietBanGiao: A không nghỉ → gv-cu; A nghỉ → GVCN P; A nghỉ và là GVCN → QL', () => {
     const P0 = 9;

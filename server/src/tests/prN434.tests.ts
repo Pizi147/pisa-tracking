@@ -165,7 +165,7 @@ export async function runPrN434Tests(t: any) {
     conn.prepare('UPDATE sos_coordination_actions SET created_at = ? WHERE id = ?').run(`${d.addDaysIso(TODAY, -2)}T03:00:00.000Z`, cho.id);
     xoaNho();
     const chay = buocCua().find((x) => x.status === 'pending');
-    const muon = d.hanSos(chay.created_at);
+    const muon = d.hanChuNhatSau(chay.created_at);   // N479: theo bước muộn nhất = Kết quả họp
     assert(cha.chaCuaLuot([luot.id]).get(luot.id).han === muon, `chaCuaLuot: ${cha.chaCuaLuot([luot.id]).get(luot.id).han} ≠ ${muon}`);
     const cv = cha.dongChaCongViec([luot.lop], true).find((x: any) => x.attemptId === luot.id);
     assert(cv?.han === muon, `dongChaCongViec: ${cv?.han} ≠ ${muon}`);
@@ -365,8 +365,8 @@ export async function runPrN434Tests(t: any) {
     boThiThat(); lenSos();
     conn.prepare('UPDATE sos_coordination_actions SET created_at = ? WHERE id = ?').run(`${d.addDaysIso(TODAY, -4)}T03:00:00.000Z`, dongChon().id);
     mo(gv, [{ kind: MEETING, lyDo: LY }]);
-    const muon = d.hanSos(buoc('talk_family').created_at);
-    assert(cha.chaCuaLuot([luot.id]).get(luot.id).han === muon && muon === d.hanSos(`${TODAY}T03:00:00.000Z`), `hạn việc chính: ${cha.chaCuaLuot([luot.id]).get(luot.id).han} ≠ ${muon}`);
+    const muon = d.hanChuNhat(buoc('talk_family').created_at, 4);   // N479: họp đã bỏ → bước GVCN, TVV
+    assert(cha.chaCuaLuot([luot.id]).get(luot.id).han === muon && muon === d.hanChuNhat(TODAY, 4), `hạn việc chính: ${cha.chaCuaLuot([luot.id]).get(luot.id).han} ≠ ${muon}`);
   }));
 
   check('N434-2j · dòng chọn không Hoàn thành / Bỏ / Đề nghị bỏ / Mở lại / đổi hạn bằng đường chung; chưa mở tuyến thì không thêm bước, không Hoàn thành việc chính', () => thu(() => {
@@ -820,7 +820,7 @@ export async function runPrN434Tests(t: any) {
       const the = choDuyet();
       assert(baSo() === nen + 1, `chờ duyệt: ${baSo()}`);
       const [s] = dongSos(luot.gvcn);
-      assert(!s.chonBuoc && s.tieuDe === `SOS · ${s.studentName}` && s.due === d.hanSos(buocGvcn()[0].created_at), `đã chọn: ${JSON.stringify([s.tieuDe, s.due, s.chonBuoc])}`);
+      assert(!s.chonBuoc && s.tieuDe === `SOS · ${s.studentName}` && s.due === d.hanChuNhat(buocGvcn()[0].created_at, 4), `đã chọn: ${JSON.stringify([s.tieuDe, s.due, s.chonBuoc])}`);
       assert(chonCua(luot.gvcn) === 0, 'dòng chọn đã mở vẫn là việc');
       goi(() => yc.duyetYeuCau(head, the.id));
       assert(baSo() === nen + 1 && chonCua(luot.gvcn) === 0, `đã duyệt: ${baSo()}`);
@@ -983,7 +983,7 @@ export async function runPrN434Tests(t: any) {
     console.log(`     /my-work GVCN: lượt cũ ${cu} · chưa chọn ${chua} · chờ duyệt ${cho} · đã duyệt ${xong} câu`);
   }));
 
-  check('N434-5f · việc chính lúc chưa chọn: hạn = hạn việc chọn, không ai đổi được (máy mới mở đúng đêm); mở tuyến rồi hạn việc chính về 5 ngày từ lúc mở; Học tiếp không kéo hạn đó', () => thu(() => {
+  check('N434-5f · việc chính lúc chưa chọn: hạn = hạn việc chọn, không ai đổi được (máy mới mở đúng đêm); mở tuyến rồi hạn việc chính theo bước muộn nhất (N479); Học tiếp không kéo hạn đó', () => thu(() => {
     boThiThat(); lenSos();
     const c = goi(() => cha.chaCuaLuot([luot.id], gv).get(luot.id)), md = d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 1);
     assert(c.han === md && c.hanMacDinh === md && c.hanChon === null, `hạn: ${JSON.stringify([c.han, c.hanMacDinh, c.hanChon])}`);
@@ -998,6 +998,6 @@ export async function runPrN434Tests(t: any) {
       && !get(`SELECT 1 FROM viec_han_lan WHERE loai = 'hoc_tiep:sos_cha.han_chon' AND viec_id = ? AND luc = 'n434-5f'`, luot.id), `Học tiếp: dòng chọn ${dongChon().han_chon}`);
     mo(gv);
     const s = goi(() => cha.chaCuaLuot([luot.id], gv).get(luot.id));
-    assert(s.han === d.hanSos(buocGvcn()[0].created_at) && s.hanChon === null, `sau khi mở: ${s.han}`);
+    assert(s.han === d.hanChuNhatSau(buocGvcn()[0].created_at) && s.hanChon === null, `sau khi mở: ${s.han}`);
   }));
 }

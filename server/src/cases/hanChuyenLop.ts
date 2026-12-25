@@ -10,11 +10,11 @@
 import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { CASE_CATEGORY_SKILL, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhoiHop, hanTuNgay, paKyCua, type DongPaKy, hanSos, hanThemPa, planDueDate, urgencyFromSos } from '../../../shared/domain/index.ts';
+import { CASE_CATEGORY_SKILL, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhanMeeting, hanPhoiHop, hanTuNgay, paKyCua, type DongPaKy, hanSos, hanThemPa, ngayTheoGioVN, planDueDate, theoHanDot35, urgencyFromSos } from '../../../shared/domain/index.ts';
 import { COT_LOAI, cotLoai, DAT_LOAI, notify, writeAuditLo } from '../platform/audit.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
 import { viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
-import { CHON_DA_MO, CHO_DOI_PA, CHUA_CHON, SOS_LUC, UNCONFIRMED_PRESET } from './sosState.ts';
+import { BUOC_HAN, CHON_DA_MO, CHO_DOI_PA, CHUA_CHON, SOS_LUC, UNCONFIRMED_PRESET, hanCha } from './sosState.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import type { Ctx } from '../permissions.ts';
 import type { GhiDao } from '../platform/ghiDao.ts';
@@ -114,12 +114,13 @@ const COT_PH = {
   'hoc_tiep:sca.han_chon': ['sos_coordination_actions', 'id'],
   'hoc_tiep:sos_cha.han_chon': ['viec_sos_cha', 'attempt_id'],
   'hoc_tiep:bao_ph.han_chon': ['viec_bao_ph', 'id'],
+  'hoc_tiep:mp.han_chon': ['meeting_phan', 'id'],
 } as const;
 
 /**
- * Hạn việc Phối hợp SOS đang mở của lộ trình tính lại như sinh ngày `ngay` (dòng phối hợp · việc chính GVCN · việc TVV báo PH), chỉ khi DÀI hơn — ghi `han_chon`.
- * Trả dòng nhật ký `[loai, id, han_chon cũ, hạn mới]`. Ba câu đọc + tối đa ba câu ghi, không theo số việc.
- * ponytail: phần Meeting (`meeting_phan`) chỉ có hạn đặt tay — giữ nguyên; thêm khi chủ SP muốn dời cả hạn tay.
+ * Hạn việc Phối hợp SOS đang mở của lộ trình tính lại như sinh ngày `ngay` (dòng phối hợp · việc TVV báo PH · phần Meeting · việc chính GVCN), chỉ khi DÀI hơn — ghi `han_chon`.
+ * Trả dòng nhật ký `[loai, id, han_chon cũ, hạn mới]`. Ba câu đọc + tối đa bốn câu ghi, không theo số việc.
+ * N479: việc chính theo bước muộn nhất → phần Meeting (sinh từ mốc Đợt 35c) dời cùng, không thì tuyến chỉ còn họp quá hạn ngay lúc HV quay lại; phần sinh trước mốc giữ hạn.
  */
 function hanPhoiHopHocTiep(conn: any, cycleId: number, ngay: string): [string, number, string | null, string][] {
   const ds: [keyof typeof COT_PH, number, string | null, string][] = [];
@@ -128,19 +129,31 @@ function hanPhoiHopHocTiep(conn: any, cycleId: number, ngay: string): [string, n
     const cu = hanPhoiHop(x.kind, x.created_at, x.han_chon, x.pb_moc ?? null), moi = hanPhoiHop(x.kind, ngay, null, x.pb_moc ?? null);
     if (cu && moi && moi > cu) ds.push(['hoc_tiep:sca.han_chon', x.id, x.han_chon ?? null, moi]);
   }
-  const moiCha = hanSos(ngay)!;
-  for (const a of conn.prepare(`SELECT a.id, vc.han_chon, ${SOS_LUC} AS sos_luc
+  const moiPh = hanBaoPh(ngay, 'sos');
+  /* Việc TVV báo PH và phần Meeting: một câu (`phan` null = việc TVV). */
+  for (const v of conn.prepare(`SELECT v.id AS id, NULL AS phan, v.han AS han, v.han_chon AS han_chon, NULL AS tao_luc FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
+      WHERE v.trang_thai = 'mo' AND x.attempt_id IN (${LUOT})
+    UNION ALL SELECT mp.id, mp.phan, NULL, mp.han_chon, mp.tao_luc FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id
+      WHERE mp.trang_thai = 'mo' AND x.status != 'removed' AND x.attempt_id IN (${LUOT})`).all(cycleId, cycleId) as any[]) {
+    if (!v.phan) { if (moiPh > (v.han_chon ?? v.han)) ds.push(['hoc_tiep:bao_ph.han_chon', v.id, v.han_chon ?? null, moiPh]); continue; }
+    const tao = ngayTheoGioVN(v.tao_luc) ?? v.tao_luc.slice(0, 10), moi = hanPhanMeeting(v.phan, ngay, false);
+    if (theoHanDot35(tao) && moi > (v.han_chon ?? hanPhanMeeting(v.phan, tao, false))) ds.push(['hoc_tiep:mp.han_chon', v.id, v.han_chon ?? null, moi]);
+  }
+  ghiHanPhoiHop(conn, ds);
+  /* N479: tuyến mở từ mốc Đợt 35c → việc chính theo bước muộn nhất vừa dời ở trên; chưa ai sửa tay thì không ghi (tự theo), đã sửa tay thì chỉ kéo khi dài hơn. */
+  const cha: typeof ds = [];
+  for (const a of conn.prepare(`SELECT a.id, vc.han_chon, ${SOS_LUC} AS sos_luc, ${BUOC_HAN}
       FROM assessment_attempts a LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id WHERE a.id IN (${LUOT}) AND vc.xong_luc IS NULL
         AND EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.status = 'pending')
         AND ${CHUA_CHON} IS NULL`).all(cycleId) as any[]) {   // N434: chưa mở tuyến thì hạn việc chính là hạn việc chọn (dời ở vòng trên)
-    const cu = a.han_chon ?? hanSos(a.sos_luc);
-    if (cu && moiCha > cu) ds.push(['hoc_tiep:sos_cha.han_chon', a.id, a.han_chon ?? null, moiCha]);
+    const theoBuoc = theoHanDot35(ngayTheoGioVN(a.sos_luc) ?? '');
+    const moi = theoBuoc ? hanCha(a) : hanSos(ngay), cu = a.han_chon ?? (theoBuoc ? moi : hanSos(a.sos_luc));
+    if (cu && moi && moi > cu) cha.push(['hoc_tiep:sos_cha.han_chon', a.id, a.han_chon ?? null, moi]);
   }
-  const moiPh = hanBaoPh(ngay, 'sos');
-  for (const v of conn.prepare(`SELECT v.id, v.han, v.han_chon FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
-      WHERE v.trang_thai = 'mo' AND x.attempt_id IN (${LUOT})`).all(cycleId) as any[]) {
-    if (moiPh > (v.han_chon ?? v.han)) ds.push(['hoc_tiep:bao_ph.han_chon', v.id, v.han_chon ?? null, moiPh]);
-  }
+  ghiHanPhoiHop(conn, cha);
+  return [...ds, ...cha];
+}
+function ghiHanPhoiHop(conn: any, ds: readonly [keyof typeof COT_PH, number, string | null, string][]): void {
   for (const k of Object.keys(COT_PH) as (keyof typeof COT_PH)[]) {
     const nhom = ds.filter((d) => d[0] === k).map((d) => [d[1], d[3]]);
     if (!nhom.length) continue;
@@ -150,7 +163,6 @@ function hanPhoiHopHocTiep(conn: any, cycleId: number, ngay: string): [string, n
     else conn.prepare(`UPDATE ${bang} SET han_chon = (SELECT json_extract(j.value, '$[1]') FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = ${bang}.${khoa})
         WHERE ${khoa} IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).run(JSON.stringify(nhom));
   }
-  return ds;
 }
 
 /** Hoàn tác Học tiếp: hạn về giá trị cột trước — chỉ việc mà hạn hiện tại còn đúng hạn Học tiếp đặt (người khác đã đổi tiếp → giữ); xoá nhật ký lần đó. */

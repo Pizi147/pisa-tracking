@@ -371,6 +371,7 @@ function runSeedTho() {
     }
     /* Không ghi giờ thật vào bộ demo (bẫy 11, SU-8): tin vắng + chuông "Có kết quả · Xếp lịch họp" (N206 Q2) sinh sau mọi bộ demo. */
     conn.prepare(`UPDATE notifications SET created_at = ? WHERE created_at > ?`).run(nowNghiepVu(), `${demoToday()}T16:59:59.999Z`);
+    conn.prepare(`UPDATE sos_cases SET created_at = detected_at || 'T03:00:00.000Z' WHERE detected_at IS NOT NULL`).run();   // N479: hạn Thêm PA tính từ ngày tạo → không theo ngày chạy seed
     theoDoiVaiBaoPh();   // TD-HEAD-CX: TVV / vai demo ghi thẳng SQL sau khi sinh việc Trao đổi với PH → đồng bộ Head / CX theo dõi một lần (cùng hàm với migrate)
     capNhatConOChoTatCa();   // TD7b: dữ liệu mẫu ghi thẳng SQL — tính cờ "còn ô chờ điểm" một lần cho mọi lượt
     conn.prepare('UPDATE demo_config SET value = ?, updated_at = ? WHERE key = ?').run(nowIso(), nowIso(), MOC_LICH_SU);   // OV-15g: bộ demo dựng thẳng SQL không có lịch sử — mốc SAU mọi dữ liệu mẫu

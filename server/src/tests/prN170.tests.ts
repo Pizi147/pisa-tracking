@@ -237,9 +237,9 @@ export async function runPrN170Tests(t: any) {
     conn.prepare('UPDATE sos_coordination_actions SET han_chon = NULL WHERE id = ?').run(v.id);
     /* người đổi hạn trong lúc dừng → thẻ đóng không ghi đè */
     const t4 = dung(2);
-    conn.prepare('UPDATE sos_coordination_actions SET han_chon = ? WHERE id = ?').run(d.addDaysIso(TODAY, 9), v.id);
+    conn.prepare('UPDATE sos_coordination_actions SET han_chon = ? WHERE id = ?').run(d.addDaysIso(TODAY, 12), v.id);
     yc.tuChoiYeuCau(ql, t4.id, 'Vẫn cần bước này'); xoaNho();
-    assert(hc() === d.addDaysIso(TODAY, 9), `đổi hạn lúc dừng bị ghi đè: ${hc()}`);
+    assert(hc() === d.addDaysIso(TODAY, 12), `đổi hạn lúc dừng bị ghi đè: ${hc()}`);
     conn.prepare('UPDATE sos_coordination_actions SET han_chon = NULL WHERE id = ?').run(v.id);
     /* Head duyệt → bỏ, hạn gốc; Khôi phục → chạy với hạn cũ */
     yc.duyetYeuCau(ql, dung(1).id); xoaNho();

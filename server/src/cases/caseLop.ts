@@ -59,7 +59,7 @@ export const viecTiepNguoi = (x: CaseChiTiet, nguoiGiuCase: string | null, homNa
 };
 
 const theoLoGop = (ids: readonly number[], doc: (json: string) => any[]): any[] => { const out: any[] = []; theoLoJson(ids, (json) => { out.push(...doc(json)); }); return out; };   // S5: một tham số JSON
-const docGocCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(`SELECT id, title, system_close_reason, cycle_id, han_them_pa FROM sos_cases WHERE id IN (${DS_JSON})`).all(json) as any[]);
+const docGocCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(`SELECT id, title, system_close_reason, cycle_id, created_at, han_them_pa FROM sos_cases WHERE id IN (${DS_JSON})`).all(json) as any[]);
 const docPaCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(
       `SELECT iv.case_id, iv.id, iv.kind, iv.description, iv.status, iv.preset, iv.confirmed_at, iv.approval_state, iv.action_due, iv.followup_due,
               iv.moc_quy_che, iv.started_date, iv.cycle_started_on, iv.so_buoi, iv.ky_4_tuan_tu, iv.created_at, (SELECT l.attempt_no FROM assessment_attempts l WHERE l.id = iv.moc_tu_luot) AS moc_tu_so, iv.performer_name, iv.superseded_by, iv.closed_reason, u.full_name AS performer_account
@@ -108,7 +108,7 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
       choDuyetKhongTheoDoi: !!s.choDuyetKhongTheoDoi, coPaChoXacNhan: s.coPaChoXacNhan, choDoiPa: s.choDoiPa, hanXacNhan: s.dueOn, tam: s.tam, coPaChay: cua(paTheoCase, c.id).some(laPaDeChon),
       lyDoHeThong: g.system_close_reason ? SYSTEM_CLOSE_REASON_LABEL[g.system_close_reason as keyof typeof SYSTEM_CLOSE_REASON_LABEL] ?? null : null,
     };
-    const hanLapPa = hanThemPa({ detected_at: c.detectedAt, urgency: c.urgency, sos_level: c.sosLevel, kck: c.kck, han_them_pa: g.han_them_pa });   // OV-11c (HV-14): cùng hàm với Công việc
+    const hanLapPa = hanThemPa({ detected_at: c.detectedAt, created_at: g.created_at, urgency: c.urgency, sos_level: c.sosLevel, kck: c.kck, han_them_pa: g.han_them_pa });   // OV-11c (HV-14): cùng hàm với Công việc
     const viecTiep = viecTiepCuaCase(v4, cua(paTheoCase, c.id).map((iv, i) => ({
       id: pas[i].id, ten: tenPaViecTiep(iv.kind, iv.description), batBuoc: pas[i].batBuoc, choXacNhan: pas[i].choXacNhan, xong: pas[i].xong,
       actionDue: iv.action_due ?? null, followupDue: iv.followup_due ?? null, choDuyet: pas[i].choDuyet, duocThay: conNoCuoi(iv), mienPhi: iv.kind === 'bo_tro_mien_phi',

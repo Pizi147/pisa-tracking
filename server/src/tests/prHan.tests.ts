@@ -23,11 +23,10 @@ export async function runPrHanTests(t: YThucTestKit) {
     assert(h({ sosLevel: 3 }) === '2026-09-16' && h({ urgency: 'urgent' }) === '2026-09-16' && h({ sosLevel: 1, urgency: 'urgent' }) === '2026-09-16', 'SOS 3/Gấp ≠ 3 ngày');
     assert(d.soNgayHanXacNhan({ urgency: 'attention' }) === 5 && d.soNgayHanXacNhan({ sosLevel: 3 }) === 3, 'soNgayHanXacNhan');
   });
-  check('HAN2 · Case tạo tay (planDueDate): GVCN chọn Gấp → 3 ngày, Bình thường → 5; SOS suy mức (mywork) → SOS 1/2 = 5, SOS 3 = 3', () => {
-    assert(d.planDueDate('2026-09-14', 'urgent') === '2026-09-16' && d.planDueDate('2026-09-14', 'attention') === '2026-09-18'
-      && d.planDueDate('2026-09-14', null) === '2026-09-18', 'planDueDate');
-    assert([1, 2].every((s) => d.planDueDate('2026-09-14', d.urgencyFromSos(s)) === '2026-09-18')
-      && d.planDueDate('2026-09-14', d.urgencyFromSos(3)) === '2026-09-16', 'theo SOS');
+  check('HAN2 · Case tạo tay (planDueDate): mọi mức gấp, mọi SOS cùng hạn Chủ nhật, tối thiểu 4 ngày (N479)', () => {
+    for (const m of ['urgent', 'attention', null, ...[1, 2, 3].map((s) => d.urgencyFromSos(s))]) {
+      assert(d.planDueDate('2026-09-14', m) === '2026-09-20' && d.planDueDate('2026-09-18', m) === '2026-09-22', `mức ${m}: T2 → CN, T6 → T3`);
+    }
   });
 
   // ------------------------------------------------------------------ dữ liệu thử (dựng qua hàm dịch vụ như prSos.tests.ts)

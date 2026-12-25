@@ -540,8 +540,8 @@ export function QuickReport({
 
   return (
     <KhungPanel tieuDe={tieuDe} hocVien={tenChon} lop={lop} onDong={dong}
-      /* GD-4b Q32 / Q33: Case đang mở — câu theo Mức độ đang chọn (Gấp: hạn thêm PA 3 ngày). Nhập bù không có hạn: không có câu. */
-      quyChe={mode === 'now' ? quyCheBaoCase(urgency === 'urgent', CHU_TOI_THIEU_CASE) : null}
+      /* GD-4b Q32 / Q33: Case đang mở — câu nói hạn thêm PA (N479: không theo Mức độ). Nhập bù không có hạn: không có câu. */
+      quyChe={mode === 'now' ? quyCheBaoCase(CHU_TOI_THIEU_CASE) : null}
       vungTab={{ id: 'qr-vung', nhan: mode === 'now' ? t('Đang mở') : t('Đã xong từ trước') }}
       tabs={(
         <HangTab panelId="qr-vung" ariaLabel={t('Loại Case')} value={mode} onChange={(k) => { setMode(k); lf.datLai(); }}

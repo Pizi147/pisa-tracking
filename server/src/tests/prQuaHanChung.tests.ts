@@ -132,8 +132,8 @@ export async function runPrQuaHanChungTests(t: YThucTestKit) {
     assert(mot(`SELECT 1 FROM viec_giao_lan WHERE loai = 'ban_giao_gv' AND ref_id = ? AND truong = 'phu_trach' AND cu = ? AND moi = ?`, bg, String(x.userId), String(gvcn.userId)), 'ghi lịch sử đổi người');
   }));
 
-  await checkAsync('QHC-5 · SOS: hạn việc con = lên SOS + 4 (5 ngày tính cả ngày đầu; trước N91 giữ +5); Meeting CX không là việc "Xác nhận" GVCN; Kết quả meeting xong → dòng xong, Hoàn tác → chờ', () => thu(() => {
-    assert(d.hanPhoiHop('cx_meeting_student', '2026-09-10T03:00:00.000Z') === '2026-09-14' && d.hanPhoiHop('talk_student', '2026-09-10T03:00:00.000Z') === '2026-09-14'
+  await checkAsync('QHC-5 · SOS: hạn việc con = Chủ nhật tối thiểu 4 ngày, họp Chủ nhật tuần sau (N479; trước N91 giữ +5); Meeting CX không là việc "Xác nhận" GVCN; Kết quả meeting xong → dòng xong, Hoàn tác → chờ', () => thu(() => {
+    assert(d.hanPhoiHop('cx_meeting_student', '2026-09-10T03:00:00.000Z') === '2026-09-20' && d.hanPhoiHop('talk_student', '2026-09-10T03:00:00.000Z') === '2026-09-14'
       && d.hanPhoiHop('cx_meeting_student', '2026-09-10T03:00:00.000Z', null, null, true) === '2026-09-15', 'hạn SOS');
     const x = mot(`SELECT x.id, x.student_id, mp.id AS kq FROM sos_coordination_actions x JOIN meeting_phan mp ON mp.phoi_hop_id = x.id AND mp.phan = 'ket_qua' AND mp.trang_thai = 'mo'
         WHERE x.status = 'pending' AND x.kind IN ('cx_meeting_student', 'cx_meeting_family') ORDER BY x.id LIMIT 1`);

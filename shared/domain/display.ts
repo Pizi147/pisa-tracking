@@ -55,12 +55,14 @@ export function ngayTheoGioVN(s: string | null | undefined): string | null {
 /**
  * LPB-0 (N73 ③, chủ SP 26/11): hạn "Chủ nhật gần nhất" của việc liên phòng ban (Trao đổi với PH · Chuyển lớp, Nhận thông tin · Chuyển lớp / Đổi GV; N430: Xếp lịch họp) —
  * sinh T2–T5 → Chủ nhật tuần đó; cách Chủ nhật ≤ 2 ngày thì 3 ngày: T6 → T2, T7 → T3, CN → T4 tuần sau. Ngày giờ VN.
+ * N479: `toiThieu` = 4 (gặp HV, Thêm PA, Trao đổi với PH) → T5 → T2, T6 → T3, T7 → T4, CN → T5.
  */
-export const hanChuNhat = (sinh: string): string => {
+export const hanChuNhat = (sinh: string, toiThieu = 3): string => {
   const d = ngayTheoGioVN(sinh) ?? sinh.slice(0, 10);
-  const thu = new Date(`${d}T00:00:00Z`).getUTCDay();   // 0 = Chủ nhật
-  return congNgay(d, thu >= 1 && thu <= 4 ? 7 - thu : 3);
+  return congNgay(d, Math.max((7 - new Date(`${d}T00:00:00Z`).getUTCDay()) % 7, toiThieu));   // getUTCDay: 0 = Chủ nhật
 };
+/** N479: Chủ nhật của tuần KẾ tuần có ngày `sinh` (Kết quả họp SOS). */
+export const hanChuNhatSau = (sinh: string): string => { const d = ngayTheoGioVN(sinh) ?? sinh.slice(0, 10); return congNgay(mondayOfDate(d), 13); };
 
 /** R1-L6: 00:00 giờ VN của ngày `ngay` (YYYY-MM-DD) dạng ISO UTC — so `created_at` / `tao_luc` (`nowIso`) với ngày VN mà vẫn đi chỉ mục: `col >= dauNgayVnUtc(tu)`. */
 export const dauNgayVnUtc = (ngay: string): string => new Date(Date.parse(`${ngay.slice(0, 10)}T00:00:00+07:00`)).toISOString();

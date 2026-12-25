@@ -3,7 +3,7 @@ import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL, loiLyDoBo, nhanLyDoBo,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
-  type CoordinationKind, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, addDaysIso, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai, dongBiHuy } from '../../../shared/domain/index.ts';
+  type CoordinationKind, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPh, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai, dongBiHuy } from '../../../shared/domain/index.ts';
 import { INTERVENTION_KIND_LABEL, PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coTheXemLuotCham, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, loi, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -679,7 +679,7 @@ export function tvvCuaHanhDong(p: Principal, ids: readonly number[]): Map<number
   if (!ids.length) return out;
   const homNay = demoToday();
   for (const v of db().prepare(
-    `SELECT v.id, v.phoi_hop_id, v.trang_thai, v.han, v.han_chon, v.student_id, v.phu_trach_id, v.giao_boi, s.consultant_user_id, u.full_name AS tvv_ten, ph.kind AS ph_kind, ph.pb_moc AS ph_pb,
+    `SELECT v.id, v.phoi_hop_id, v.trang_thai, v.han, v.han_chon, v.tao_luc, v.student_id, v.phu_trach_id, v.giao_boi, s.consultant_user_id, u.full_name AS tvv_ten, ph.kind AS ph_kind, ph.pb_moc AS ph_pb,
             l.ket_qua, l.ngay, l.ghi_chu, lu.full_name AS l_nguoi, (SELECT COUNT(*) FROM viec_bao_ph_lan x WHERE x.viec_id = v.id) AS so_lan,
             CASE WHEN v.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('v.student_id')} END AS dung
        FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN users u ON u.id = s.consultant_user_id
@@ -687,7 +687,7 @@ export function tvvCuaHanhDong(p: Principal, ids: readonly number[]): Map<number
        LEFT JOIN viec_bao_ph_lan l ON l.id = (SELECT MAX(x.id) FROM viec_bao_ph_lan x WHERE x.viec_id = v.id) LEFT JOIN users lu ON lu.id = l.ghi_boi
       WHERE v.phoi_hop_id IN (${DS_JSON})`,
   ).all(JSON.stringify(ids)) as any[]) {
-    const han = hanBaoPhHieuLuc(v.han, 'meeting', khoangTuSuKien(v.dung), v.han_chon);
+    const han = hanBaoPhHieuLuc(v.han, 'meeting', khoangTuSuKien(v.dung), v.han_chon, v.tao_luc);
     const goc = { consultant_user_id: v.consultant_user_id ?? null, student_id: v.student_id, phoi_hop_id: v.phoi_hop_id, phu_trach_id: v.phu_trach_id ?? null, giao_boi: v.giao_boi ?? null };   // GV-1: người được giao
     const gio = gioHan('bao_ph', v.id, han);
     out.set(v.phoi_hop_id, {
@@ -760,7 +760,7 @@ export function dongBoViecTvv(id: number, truoc: string | null): void {
      BAOPH-0 C8 (chủ SP 26/11): lượt đã có Trao đổi gia đình (việc TVV báo PH, nói luôn việc họp) → Meeting KHÔNG sinh việc Trao đổi với PH thứ hai — còn hai phần Meeting. */
   const buoc = laMeetingCx(r.kind) && db().prepare(`SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ? AND kind = 'talk_family' AND status != 'removed'`).get(r.attempt_id)
     ? null : buocTvvViec(r);
-  const hanTvv = () => addDaysIso(demoToday(), (buoc?.hanNgay ?? HAN_MEETING_CX_NGAY) - 1);   // n ngày lịch = hôm nay + (n − 1), như Trao đổi với PH
+  const hanTvv = () => hanBaoPh(demoToday(), 'meeting');
   let bp: number | null = buoc ? v?.id ?? null : null;
   if (buoc && !v) {
     bp = Number(db().prepare(`INSERT INTO viec_bao_ph (measure_id, phoi_hop_id, student_id, nhan, han, trang_thai, tao_luc) VALUES (NULL, ?, ?, ?, ?, 'mo', ?)`)

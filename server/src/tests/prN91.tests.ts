@@ -60,7 +60,7 @@ export async function runPrN91Tests(t: any) {
     const phan = all('SELECT phan, trang_thai FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan', l.cx.id);
     assert(phan.map((r) => `${r.phan}:${r.trang_thai}`).join() === 'ket_qua:mo,xep_lich:mo', `phần Meeting (N273 c4: hai phần cùng lúc): ${JSON.stringify(phan)}`);
     const sos = d.ngayTheoGioVN(l.gm.created_at);
-    assert(d.hanPhoiHop('gvcn_meeting', l.gm.created_at, null, l.gm.pb_moc) === d.addDaysIso(sos, d.HAN_SOS_CON_NGAY - 1), 'GVCN meeting: hạn 5 ngày tính cả ngày lên SOS (PR-B)');
+    assert(d.hanPhoiHop('gvcn_meeting', l.gm.created_at, null, l.gm.pb_moc) === d.hanChuNhat(sos, 4), 'GVCN meeting: hạn Chủ nhật tối thiểu 4 ngày từ ngày lên SOS (N479)');
     const b = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(l.id) }).buoc;
     assert(!b.some((x: any) => x.trangThai === 'cho'), `Tuyến còn bước ○ chờ (N273 c4): ${JSON.stringify(b.filter((x: any) => x.trangThai === 'cho').map((x: any) => x.ten))}`);
     const bpxl = items(P.admin, { nguoi: 'tat-ca' }).some((i) => i.group === 'meeting_xep_lich' && i.phoiHopId === l.cx.id);
@@ -78,11 +78,11 @@ export async function runPrN91Tests(t: any) {
     assert(all('SELECT trang_thai FROM meeting_phan WHERE phoi_hop_id = ?', l.cx.id).every((r) => r.trang_thai === 'bo'), 'bỏ Meeting mà phần còn mở');
   }));
 
-  check('N91-3 · việc chính "SOS · {HV}": GVCN phụ trách, mô tả lập sẵn (lượt · điểm · thiếu mỗi kỹ năng), hạn 5 ngày; GVCN sửa mô tả (lịch sử) → việc con (Tuyến của mọi bước) thấy mô tả mới', () => thu(() => {
+  check('N91-3 · việc chính "SOS · {HV}": GVCN phụ trách, mô tả lập sẵn (lượt · điểm · thiếu mỗi kỹ năng), hạn theo bước muộn nhất (N479); GVCN sửa mô tả (lịch sử) → việc con (Tuyến của mọi bước) thấy mô tả mới', () => thu(() => {
     const l = lenSos();
     const c = tuyen.dungTuyen(P.admin, { loai: 'phoi_hop', khoa: String(l.id) }).cha;
     assert(c && c.ten === `SOS · ${l.full_name}` && c.phuTrach?.id === l.gvcn && c.trangThai === 'mo' && /MT\d/.test(c.moTa ?? '') && c.moTaTuDong, `cha: ${JSON.stringify(c)}`);
-    assert(c.han === d.addDaysIso(d.ngayTheoGioVN(l.gm.created_at), d.HAN_SOS_CON_NGAY - 1), `hạn cha ${c.han}`);
+    assert(c.han === d.hanChuNhatSau(l.gm.created_at), `hạn cha ${c.han}`);
     cha.suaMoTaCha(loadPrincipal(l.gvcn), l.id, { moTa: 'Em yếu L, W — TVV nhắc PH cho em luyện nghe mỗi tối', moTaCu: c.moTa });
     xoaNho();
     const c2 = tuyen.dungTuyen(loadPrincipal(get('SELECT consultant_user_id u FROM students WHERE id = ?', l.student_id).u), { loai: 'phoi_hop', khoa: String(l.id) }).cha;

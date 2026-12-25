@@ -6,7 +6,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KHOA_HAN_BPXL, KHOA_HAN_MEETING } from '../../../shared/domain/index.ts';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 
@@ -169,7 +168,6 @@ export async function runPrTlNenTests(t: any) {
           'bang-chi-nhanh': () => c().prepare('SELECT id, code, name FROM branches ORDER BY id').all(),   // CV-TAB b: tên chi nhánh (mywork.ts `bangChiNhanh`)
           'viec-ten': () => new Map((c().prepare('SELECT loai, ref_id, ten FROM viec_ten').all() as any[]).map((r) => [`${r.loai}:${r.ref_id}`, r.ten])) };   // N167 tên ghi đè (`tenGhiDeMap`)
         moi['viec-han-gio'] = () => new Map((c().prepare('SELECT loai, ref_id, ngay, gio FROM viec_han_gio').all() as any[]).map((r) => [`${r.loai}:${r.ref_id}`, { ngay: r.ngay, gio: r.gio }]));   // N326 giờ của hạn (`gioHanMap`)
-        moi['moc-han-meeting'] = () => new Map((c().prepare('SELECT key, value FROM demo_config WHERE key IN (?, ?)').all(KHOA_HAN_MEETING, KHOA_HAN_BPXL) as any[]).map((r) => [r.key, r.value]));   // N430 hai mốc hạn Meeting (`mocHan`, cauHinh.ts)
         for (const [k, v] of ds) {
           const doc = moi[k] ?? (k.startsWith('cfg:') ? () => getConfig(k.slice(4)) : null);
           assert(doc, `khoá lạ ${k}`);

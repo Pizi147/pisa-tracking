@@ -141,8 +141,9 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
        FROM sos_cases sc JOIN students s ON s.id = sc.student_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
        JOIN classes l ON l.id = COALESCE(a.class_id, ${lopEm('sc.student_id', 'NULL')})   -- lớp của lượt trước, như COT_CASE của Công việc
       WHERE s.branch_id ${CN_IN} AND l.branch_id = s.branch_id AND sc.owner_user_id IS NOT NULL
-        AND (sc.han_xac_nhan BETWEEN ? AND ? OR sc.han_them_pa BETWEEN ? AND ? OR COALESCE(sc.detected_at, date(sc.created_at, '+7 hours')) BETWEEN date(?, '-7 day') AND ?)`,
-  ).all(json, c.tu, c.cuoi, c.tu, c.cuoi, c.tu, c.cuoi) as any[]) {
+        AND (sc.han_xac_nhan BETWEEN ?2 AND ?3 OR sc.han_them_pa BETWEEN ?2 AND ?3
+          OR date(sc.created_at, '+7 hours') BETWEEN date(?2, '-7 day') AND ?3 OR sc.detected_at BETWEEN date(?2, '-7 day') AND ?3)   -- Thêm PA: từ ngày tạo (N479); Case trước ngày lên bản từ ngày phát hiện`,
+  ).all(json, c.tu, c.cuoi) as any[]) {
     /* `caseSos` + mức SOS: dòng gộp như Công việc (Case SOS FT giữ từng dòng / gộp theo mức SOS). */
     const ca = { href: duongHoSoHocVien(r.hv, { caseId: r.id }), caseSos: !!r.sos, sos: r.sos_level ?? null, caseId: r.id as number };
     /* v35 XM-A3 (PTA 08/12): Case đã xong vẫn ghi lượt · tuần · kỹ năng như khi đang làm (`mywork` dòng Case) — cột đã đọc, 0 câu thêm. */
@@ -177,7 +178,7 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
   const nhacDaCo = new Set<string>();   // N301: nhắc nhở của một HV báo PH cùng lượt = MỘT việc → một dòng, khoá = nội dung đầu
   for (const r of conn.prepare(
     `SELECT v.id, v.nhac_nho_id, v.phoi_hop_id, ${LOAI_BP_SQL('v')} AS loai_bp, v.nhan, (SELECT x.kind FROM sos_coordination_actions x WHERE x.id = v.phoi_hop_id) AS ph_kind,
-            (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot, v.measure_id, v.bao_lai_cua, v.student_id AS hv, s.full_name AS ten, COALESCE(v.phu_trach_id, s.consultant_user_id) AS owner, v.han, v.han_chon, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
+            (SELECT a.attempt_no FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.id = v.phoi_hop_id) AS ph_luot, v.measure_id, v.bao_lai_cua, v.student_id AS hv, s.full_name AS ten, COALESCE(v.phu_trach_id, s.consultant_user_id) AS owner, v.han, v.han_chon, v.tao_luc, l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
             (SELECT MIN(x.ngay) FROM viec_bao_ph_lan x WHERE x.viec_id = v.id AND x.ket_qua = 'da_bao') AS xong,
             (SELECT x.ghi_luc FROM viec_bao_ph_lan x WHERE x.viec_id = v.id AND x.ket_qua = 'da_bao' ORDER BY x.ngay, x.id LIMIT 1) AS ghi_luc,
             CASE WHEN v.han_chon IS NULL THEN ${SU_KIEN_TAM_DUNG_SQL('v.student_id')} END AS dung   -- R1-L2: hạn như panel (Tạm dừng → Quay lại)
@@ -185,7 +186,7 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
       WHERE s.branch_id ${CN_IN} AND v.trang_thai = 'xong' AND COALESCE(v.han_chon, v.han) BETWEEN ? AND ? ORDER BY v.id`,
   ).all(json, c.tu, c.cuoi) as any[]) {
     if (r.nhac_nho_id) { const k = `${r.hv}|${r.owner}|${r.xong}`; if (nhacDaCo.has(k)) continue; nhacDaCo.add(k); }
-    them({ ...lopCua(r), owner: r.owner, han: hanBaoPhHieuLuc(r.han, r.loai_bp, khoangTuSuKien(r.dung), r.han_chon), xong: r.xong ? String(r.xong).slice(0, 10) : null, gio: { loai: 'bao_ph', id: r.id, luc: r.ghi_luc } },
+    them({ ...lopCua(r), owner: r.owner, han: hanBaoPhHieuLuc(r.han, r.loai_bp, khoangTuSuKien(r.dung), r.han_chon, r.tao_luc), xong: r.xong ? String(r.xong).slice(0, 10) : null, gio: { loai: 'bao_ph', id: r.id, luc: r.ghi_luc } },
       /* rà #2233 vòng 2 P2 (3): nhãn theo nguồn thật — Meeting CX · Trao đổi gia đình (Phối hợp SOS) · kết quả Progress / Final (Trao đổi với PH). */
       /* TUYEN-2 (rà PTA #2273 P2-1): Trao đổi gia đình cùng nhóm Trao đổi với PH như Công việc (`laViecTvvBaoPh`) — chỉ Trao đổi với PH sau Meeting còn nhóm riêng. */
       r.phoi_hop_id != null && !laViecTvvBaoPh(r.ph_kind ?? '')

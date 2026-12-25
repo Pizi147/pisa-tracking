@@ -94,11 +94,11 @@ export async function runPrR1Tests(t: any) {
        WHERE NOT EXISTS (SELECT 1 FROM viec_bao_ph v WHERE v.phoi_hop_id = x.id) ORDER BY x.id LIMIT 1`);
     assert(em && x, 'seed thiếu HV / việc phối hợp');
     const han = '2026-11-10';
-    const suKien = (sid: number) => {
-      for (const [loai, ngay] of [['pause', '2026-11-08'], ['resume', '2026-11-20']]) {
-        conn.prepare(`INSERT INTO journey_events (student_id, event_type, event_date, title, created_at) VALUES (?, ?, ?, 'thử L2', ?)`).run(sid, loai, ngay, '2026-11-20T03:00:00.000Z');
+    const suKien = (sid: number, loai: 'vi_pham' | 'meeting' = 'vi_pham') => {
+      for (const [sk, ngay] of [['pause', '2026-11-08'], ['resume', '2026-11-20']]) {
+        conn.prepare(`INSERT INTO journey_events (student_id, event_type, event_date, title, created_at) VALUES (?, ?, ?, 'thử L2', ?)`).run(sid, sk, ngay, '2026-11-20T03:00:00.000Z');
       }
-      return hanBaoPhHieuLuc(han, 'sos', khoangTamDung([sid])[sid] ?? [], null);   // hạn như panel việc (`hanCua`)
+      return hanBaoPhHieuLuc(han, loai, khoangTamDung([sid])[sid] ?? [], null, '2026-11-06T03:00:00.000Z');   // hạn như panel việc (`hanCua`)
     };
     const ins = (sid: number, tt: string, phoiHop: number | null) => Number(conn.prepare(
       `INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, phoi_hop_id) VALUES (?, 'Thử L2', ?, ?, '2026-11-06T03:00:00.000Z', ?)`).run(sid, han, tt, phoiHop).lastInsertRowid);
@@ -111,7 +111,8 @@ export async function runPrR1Tests(t: any) {
     const dong = gv.viecTheoDoi(P.admin).nhom.flatMap((n: any) => n.mo).find((d: any) => d.loai === 'bao_ph' && d.refId === mo);
     assert(dong?.han === mong, `Đang theo dõi: hạn ${dong?.han}, panel ${mong}`);
     /* Panel Phối hợp (việc TVV sau Meeting CX) */
-    const mong2 = x.sid === em.id ? mong : suKien(x.sid);
+    assert(x.sid !== em.id, 'seed: việc phối hợp phải của HV khác');
+    const mong2 = suKien(x.sid, 'meeting');
     const v2 = ins(x.sid, 'mo', x.id);
     xoaNho();
     assert(ph.tvvCuaHanhDong(P.admin, [x.id]).get(x.id)?.han === mong2, `Phối hợp TVV: hạn ${ph.tvvCuaHanhDong(P.admin, [x.id]).get(x.id)?.han}, panel ${mong2} (việc ${v2})`);

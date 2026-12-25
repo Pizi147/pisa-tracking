@@ -139,17 +139,17 @@ export function tongQuanV5(p: Principal, f: { branchId?: number | null; ct: Chuo
 type DongBaoPh = { id: number; hv: number; ten: string; nhan: string; han: string; trangThai: string; ngayBao: string | null; ghiLuc: string | null; gio: string | null };
 function baoPhTrongKy(p: Principal, ky: { tu: string; den: string }): DongBaoPh[] {
   const ds = (db().prepare(
-    `SELECT v.id, v.student_id AS hv, s.full_name AS ten, v.nhan, ${LOAI_BP_SQL('v')} AS loai, v.han, v.han_chon, v.trang_thai AS trangThai,
+    `SELECT v.id, v.student_id AS hv, s.full_name AS ten, v.nhan, ${LOAI_BP_SQL('v')} AS loai, v.han, v.han_chon, v.tao_luc, v.trang_thai AS trangThai,
             (SELECT MIN(l.ngay) FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao') AS ngayBao,
             (SELECT l.ghi_luc FROM viec_bao_ph_lan l WHERE l.viec_id = v.id AND l.ket_qua = 'da_bao' ORDER BY l.ngay, l.id LIMIT 1) AS ghiLuc
        FROM viec_bao_ph v JOIN students s ON s.id = v.student_id
       WHERE (v.phu_trach_id = ? OR (v.phu_trach_id IS NULL AND s.consultant_user_id = ?)) AND s.status != 'finished'   -- NGHI-HOC-LUU-TRU: bỏ HV đã nghỉ học · rà 25/11 PR 2: người giữ như sổ đúng hạn (viecDaXong)
         AND v.trang_thai != 'bo' AND v.tao_luc >= ? AND v.tao_luc < ? ORDER BY v.han, v.id`,   // R1-L6: ngày tạo theo giờ VN · BAOPH-0 (N72 ⑤, PTA [XM] 1): MỌI việc TVV báo PH (cả nguồn Phối hợp) — một loại việc
-  ).all(p.userId, p.userId, dauNgayVnUtc(ky.tu), dauNgayVnUtc(addDays(ky.den, 1))) as (DongBaoPh & { han_chon: string | null; loai: LoaiBaoPh })[]);
+  ).all(p.userId, p.userId, dauNgayVnUtc(ky.tu), dauNgayVnUtc(addDays(ky.den, 1))) as (DongBaoPh & { han_chon: string | null; tao_luc: string; loai: LoaiBaoPh })[]);
   /* HAN-BAO-PH (chủ SP 03/11, 17.3): "đúng hạn" so với HẠN HIỆU LỰC (hạn đã chọn, Quay lại học) — cùng hàm với Công việc / hồ sơ; một câu Tạm dừng. */
   const khoang = khoangTamDung([...new Set(ds.map((d) => d.hv))]);
   const gioHan = gioHanLo();   // N326: hạn có giờ → báo trễ trong ngày = xong trễ
-  return ds.map(({ han_chon, loai, ...d }) => { const han = hanBaoPhHieuLuc(d.han, loai, khoang[d.hv], han_chon); return { ...d, han, gio: gioHan('bao_ph', d.id, han) }; });
+  return ds.map(({ han_chon, tao_luc, loai, ...d }) => { const han = hanBaoPhHieuLuc(d.han, loai, khoang[d.hv], han_chon, tao_luc); return { ...d, han, gio: gioHan('bao_ph', d.id, han) }; });
 }
 const baoDungHan = (d: DongBaoPh) => d.trangThai === 'xong' && !!d.ngayBao && dungHan(d.han, d.gio, mocXong(d.ngayBao.slice(0, 10), d.ghiLuc));
 

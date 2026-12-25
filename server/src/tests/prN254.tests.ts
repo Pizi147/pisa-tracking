@@ -188,22 +188,25 @@ export async function runPrN254Tests(t: { check: any; assert: any; conn: any; P:
     const r = (classes.classRoster(QL, LOP) as any[]).find((x) => x.id === a.sid);
     assert(r && !('thiThat' in r), `sau Hoàn tác: ${JSON.stringify(r?.thiThat)}`);
   }));
+  const sosCha: any = await import('../yThuc/sosCha.ts');
   check('N254-8 · Học tiếp hiện lại việc Phối hợp SOS: hạn dòng phối hợp / việc chính GVCN / việc TVV báo PH tính lại từ ngày Học tiếp (không quá hạn) · Hoàn tác trả hạn cũ', () => thu(() => {
     const { sid, cy } = emCoKq();
     const luot = get(`SELECT id FROM assessment_attempts WHERE cycle_id = ? ORDER BY attempt_no LIMIT 1`, cy).id as number;
     const cu = `${t.addDays(TODAY, -20)}T03:00:00Z`;
     const x = Number(conn.prepare(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, created_at) VALUES (?, ?, 'talk_student', ?)`).run(luot, sid, cu).lastInsertRowid);
     const v = Number(conn.prepare(`INSERT INTO viec_bao_ph (student_id, nhan, han, tao_luc, phoi_hop_id) VALUES (?, 'Meeting', ?, ?, ?)`).run(sid, t.addDays(TODAY, -16), cu, x).lastInsertRowid);
+    const hanCha = () => { xoaNho(); return sosCha.chaCuaLuot([luot]).get(luot)?.han as string; };   // N479: chưa sửa tay thì không ghi, tự theo bước muộn nhất
+    const chaCu = hanCha();
     bt.chonBuocTiep(QL, cy, { chon: 'hoc_tiep' });
     xoaNho();
-    const han = () => ({ sca: get('SELECT han_chon AS h FROM sos_coordination_actions WHERE id = ?', x).h, cha: get('SELECT han_chon AS h FROM viec_sos_cha WHERE attempt_id = ?', luot)?.h ?? null,
+    const han = () => ({ sca: get('SELECT han_chon AS h FROM sos_coordination_actions WHERE id = ?', x).h, cha: hanCha(),
       ph: get('SELECT han_chon AS h FROM viec_bao_ph WHERE id = ?', v).h });
     const sau = han();
     assert(sau.sca >= TODAY && sau.cha >= TODAY && sau.ph >= TODAY, `hạn mới từ ngày Học tiếp: ${JSON.stringify(sau)}`);
     bt.boChonBuocTiep(QL, cy);
     xoaNho();
     const lai = han();
-    assert(lai.sca === null && lai.cha === null && lai.ph === null, `Hoàn tác trả hạn cũ: ${JSON.stringify(lai)}`);
+    assert(lai.sca === null && chaCu < TODAY && lai.cha === chaCu && lai.ph === null, `Hoàn tác trả hạn cũ: ${JSON.stringify(lai)}`);
     assert(!get(`SELECT 1 AS c FROM viec_han_lan WHERE loai LIKE 'hoc_tiep:%' AND viec_id IN (?, ?, ?)`, x, luot, v), 'Hoàn tác bỏ nhật ký');
   }));
   check('N254-9 · Học tiếp đổi Target + tăng Số MT: MT chưa có điểm theo Target mới (N262) · MT mới số nối tiếp, từ tuần bắt đầu Học tiếp, sau mọi MT cũ', () => thu(() => {

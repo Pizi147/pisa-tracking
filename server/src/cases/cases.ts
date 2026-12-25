@@ -27,7 +27,7 @@ import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
 } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { boLopCu, boVaiBpxl, can, isCoreTeacherOf, khongQuyenTam, napTruocPhamVi, require_, scopeFor, vaiPhVoiEm, type Principal } from '../permissions.ts';
-import { demoToday } from '../demoConfig.ts';
+import { demoToday, nowNghiepVu } from '../demoConfig.ts';
 import { coNho, daXacNhan, datNho, nho, nhoTheoBang, nhoTheoId, trongBoNho } from '../platform/nguCanhRequest.ts';
 import { addJourney, ghiHanhTrinh, ghiNhatKy, notify, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
 import { currentCycle, cyclesOf } from '../fasttrack/cycles.ts';
@@ -919,7 +919,7 @@ export function reportIssue(p: Principal, input: {
             * Ai báo thì lưu ở `reported_by`, còn đây là gợi ý theo phân công.
             */
            chuCase,
-           nowIso());
+           nowNghiepVu());
     const caseId = Number(info.lastInsertRowid);
 
     /*

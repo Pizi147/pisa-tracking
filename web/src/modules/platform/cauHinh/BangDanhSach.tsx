@@ -1,6 +1,6 @@
 import { useState, type ReactNode, type KeyboardEvent } from 'react';
 import { t } from '@shared/i18n/index.ts';
-import { CHU_TOI_THIEU, laKhac, soOMocCuaPa, type MocSos, type MucNguyenNhan, type MucPa, type NguyenNhan, type NhanhNN, type Viec } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, HAN_MEETING_CX_NGAY, VIEC_HAN_HOP_VI_PHAM, laKhac, soOMocCuaPa, type MocSos, type MucNguyenNhan, type MucPa, type NguyenNhan, type NhanhNN, type Viec } from '@shared/domain/index.ts';
 import type { DuLieuCauHinh, LuuDs } from '../CauHinhCaseSos.tsx';
 import { Bang, OBang, type CotBang } from '../../../ui/Bang.tsx';
 import { useDienThoai } from '../../../ui/TheDong.tsx';
@@ -265,8 +265,10 @@ export function BangPhuongAn({ duLieu, chiXem, luuDs }: ChungProps) {
   );
 }
 
-export const tomTatViec = (v: Viec) => [v.hanNgay ? t('{n} ngày', { n: v.hanNgay }) : t('không hạn'),
-  v.ghiChu === 'bat_buoc' ? t('ghi chú ≥ {n}', { n: v.toiThieu ?? 1 }) : '', v.buocTvv ? t('→ TVV {n} ngày', { n: v.buocTvv.hanNgay }) : ''].filter(Boolean).join(' · ');
+/** N479: hạn của bước theo Chủ nhật → `hanNgay`, `buocTvv.hanNgay` không hiện, GIỮ trong bản lưu (việc sinh trước ngày lên bản vẫn đọc).
+ *  Riêng dòng `VIEC_HAN_HOP_VI_PHAM`: số đó còn quyết định hạn Kết quả họp vi phạm → vẫn hiện, vẫn sửa. */
+export const tomTatViec = (v: Viec) => [v.ma === VIEC_HAN_HOP_VI_PHAM ? t('họp vi phạm {n} ngày', { n: v.hanNgay ?? HAN_MEETING_CX_NGAY }) : '',
+  v.ghiChu === 'bat_buoc' ? t('ghi chú ≥ {n}', { n: v.toiThieu ?? 1 }) : '', v.buocTvv ? t('→ TVV') : ''].filter(Boolean).join(' · ');
 
 export function DanhMucViec({ duLieu, chiXem, luuDs }: ChungProps) {
   const moc = duLieu.moc_sos.du_lieu;
@@ -279,8 +281,9 @@ export function DanhMucViec({ duLieu, chiXem, luuDs }: ChungProps) {
       moi={() => ({ ma: '', ten: '', hanNgay: null, ghiChu: 'khong' })}
       oThem={(v, dat) => (
         <div className="grid gap-2 text-[13px] text-slate-400 sm:col-span-2 sm:grid-cols-2">
-          <label className="grid gap-1 font-medium">{t('Hạn (ngày, trống = không hạn)')}
-            <input className="field" inputMode="numeric" value={v.hanNgay ?? ''} onChange={(e) => dat({ ...v, hanNgay: e.target.value.trim() ? Number(e.target.value) : null })} /></label>
+          {v.ma === VIEC_HAN_HOP_VI_PHAM && (
+            <label className="grid gap-1 font-medium">{t('Hạn Kết quả họp vi phạm (ngày)')}
+              <input className="field" inputMode="numeric" placeholder={String(HAN_MEETING_CX_NGAY)} value={v.hanNgay ?? ''} onChange={(e) => dat({ ...v, hanNgay: e.target.value.trim() ? Number(e.target.value) : null })} /></label>)}
           <label className="grid gap-1 font-medium">{t('Ghi chú khi xác nhận')}
             <span className="flex items-center gap-2">
               <select className="field" value={v.ghiChu} onChange={(e) => dat({ ...v, ghiChu: e.target.value as Viec['ghiChu'], toiThieu: e.target.value === 'bat_buoc' ? v.toiThieu ?? 10 : undefined })}>
@@ -292,8 +295,7 @@ export function DanhMucViec({ duLieu, chiXem, luuDs }: ChungProps) {
             <input type="checkbox" checked={!!v.buocTvv} onChange={(e) => dat({ ...v, buocTvv: e.target.checked ? { hanNgay: 5, toiThieu: CHU_TOI_THIEU } : undefined })} />
             {t('Sau xác nhận: sinh việc TVV báo gia đình')}
             {v.buocTvv && <>
-              <span className="text-slate-400">· {t('hạn')}</span><input className="field w-16 text-center" inputMode="numeric" value={v.buocTvv.hanNgay} onChange={(e) => dat({ ...v, buocTvv: { ...v.buocTvv!, hanNgay: Number(e.target.value) } })} />
-              <span className="text-slate-400">{t('ngày · tối thiểu')}</span><input className="field w-16 text-center" inputMode="numeric" value={v.buocTvv.toiThieu} onChange={(e) => dat({ ...v, buocTvv: { ...v.buocTvv!, toiThieu: Number(e.target.value) } })} />
+              <span className="text-slate-400">· {t('tối thiểu')}</span><input className="field w-16 text-center" inputMode="numeric" value={v.buocTvv.toiThieu} onChange={(e) => dat({ ...v, buocTvv: { ...v.buocTvv!, toiThieu: Number(e.target.value) } })} />
               <span className="text-slate-400">{t('ký tự')}</span></>}
           </label>
         </div>

@@ -116,7 +116,7 @@ export function hanDuyetMacDinh(loai: LoaiYeuCau, ngayXin: string): string | nul
 /** N333: thẻ Đề xuất chuyển lớp — sớm hơn trong hai mốc: hạn duyệt mặc định · Chủ nhật trước tuần GVCN chọn (chưa chọn / "Ngay hôm nay" → mặc định). */
 export function hanDuyetChuyenLop(tuan: string | null, ngayXin: string): string {
   const han = hanDuyetMacDinh('de_xuat_chuyen_lop', ngayXin)!;
-  const cn = tuan && tuan > ngayXin ? hanTruocTuanVao(tuan, ngayXin) : han;
+  const cn = tuan && tuan > ngayXin ? hanTruocTuanVao(tuan, ngayXin, 0) : han;
   return cn < han ? cn : han;
 }
 

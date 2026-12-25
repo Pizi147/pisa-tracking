@@ -24,6 +24,7 @@ export async function runPrRa20bTests(t: any) {
     const ids = (conn.prepare(`SELECT DISTINCT attempt_id AS a FROM sos_coordination_actions ORDER BY attempt_id LIMIT 6`).all() as { a: number }[]).map((r) => r.a);
     assert(ids.length >= 3, `bộ mẫu ít lượt SOS: ${ids.length}`);
     const cau = (x: number[]) => { let n = 0; xoaNho(); chayTrongRequest('GET', () => { const c0 = soCauSql(); tuyen.demBuocSos(x); n = soCauSql() - c0; }); xoaNho(); return n; };
+    cau(ids);   // N479: mốc hạn nhớ theo kết nối — kết nối mới đọc một lần, sau đó 0
     const mot = cau(ids.slice(0, 1)), nhieu = cau(ids);
     assert(mot === nhieu && mot > 0, `1 dòng ${mot} câu · ${ids.length} dòng ${nhieu} câu`);
     assert(cau([]) === 0, 'không dòng SOS: 0 câu');
