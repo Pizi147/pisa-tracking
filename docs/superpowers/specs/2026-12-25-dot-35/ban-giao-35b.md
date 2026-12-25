@@ -16,9 +16,14 @@ Nhánh `claude/dot-35b-vi-pham`. Không migrate, không đổi bố cục, khôn
 ## So bậc
 DB mẫu 146 HV, thêm 57 nhắc nhở và vi phạm mới, chạy hàm đêm 5 ngày trên main và trên nhánh này: bậc, bậc kế, số "3 / 2", hạn khác nhau ở 0 HV. Main sinh 57 việc nhắc nhở, nhánh này sinh 0. **Chưa so trên bản chép dữ liệu thật** (máy cloud không có); PTA so.
 
+## Đã chốt sau khi mở PR (26/12)
+**Vi phạm bị máy tự rút** (GV không phản hồi trả lại, N125): **thêm nút "Khôi phục"**, làm ở phần bố cục sau, không ở PR này. Vì sao cần: công tắc vừa bỏ là lối duy nhất trên web để tính lại vi phạm này; chưa có nút thì phải ghi vi phạm mới.
+- Chỗ đặt: dòng "Đã rút · GV không phản hồi" ở hồ sơ HV, hồ sơ lớp, Lịch sử của panel Xử lý (nay ẩn vì dòng đó mang `chi_nhac = 1`, `XacNhanXuLyPanel.tsx`, biến `nut`).
+- Máy chủ: sửa vi phạm với `chiNhac: false` đã xoá dấu rút và tính lại. **Hoàn tác thì chưa có:** đổi ngược lại nay bị chặn 400 và ngày rút đã mất, nên cần đường riêng trả đúng `chi_nhac`, `rut_luc`.
+- Khôi phục làm HV tính lại "3 / 2", có thể sinh việc Xử lý vi phạm. Vi phạm không tự quay về lần xử lý cũ. Phép kiểm cần cả hai.
+
 ## [XM] Cần PTA trả lời
-1. **Vi phạm bị máy tự rút** (GV không phản hồi trả lại, N125): trước đây GV mở Sửa, bấm sang "Vi phạm" thì tính lại. Công tắc bỏ rồi, web không còn lối này; muốn tính thì phải ghi vi phạm mới. Ghi chép R2 chưa nhắc chỗ này. Chưa tự sửa, vì tính lại sẽ đổi bậc HV. Đề xuất: thêm nút "Khôi phục" ở dòng "Đã rút · GV không phản hồi", làm cùng phần bố cục sau; máy chủ đã nhận sẵn.
-2. **Thứ tự gộp với 35d:** hướng dẫn Cuối khoá đã ghi "HV không tích thì vẫn Chưa chốt", nhưng nút Chốt trên main vẫn chốt mọi HV sẵn sàng. Deploy 35b mà chưa có 35d thì Head làm theo hướng dẫn sẽ chốt nhầm HV. Đề xuất: 35d vào main trước hoặc cùng lúc, chưa có thì chưa deploy.
+1. **Thứ tự gộp với 35d:** hướng dẫn Cuối khoá đã ghi "HV không tích thì vẫn Chưa chốt", nhưng nút Chốt trên main vẫn chốt mọi HV sẵn sàng. Deploy 35b mà chưa có 35d thì Head làm theo hướng dẫn sẽ chốt nhầm HV. Đề xuất: 35d vào main trước hoặc cùng lúc, chưa có thì chưa deploy.
 
 ## Tôi tự quyết, PTA xem lại
 1. Chặn ghi mới ở đường API, chặn đổi vi phạm thành nhắc nhở ở hàm sửa. Hàm ghi bên trong vẫn nhận nhắc nhở, chỉ để phép kiểm dựng dòng cũ.
