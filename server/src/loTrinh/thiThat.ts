@@ -14,6 +14,7 @@ import { can, coQuyenBuocTiep, coQuyenBuocTiepEm, laAdminCua, lopDayDu, type Pri
 import { coTheGiuViecTvv, khongTvvDong, nguoiGiuTvv } from '../worklist/viecTvv.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
+import { chupKhac, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { cycleById, examPlanOf, kiemNgayThiSauBatDau } from '../fasttrack/cycles.ts';
 import { thiThatCuaCycle } from './banChup.ts';
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
@@ -348,8 +349,9 @@ export function docHanSauThi(p: Principal, cycleId: number) {
 /**
  * PUT /cycles/:id/han-sau-thi { han, lyDo? } — Gia hạn (nhiều lần được, đếm `han_sau_thi_so_lan`) · `han: null` = Bỏ gia hạn (về hạn gốc).
  * Không chặn việc nào: hạn mới chỉ đổi chữ hạn / quá hạn. Hạn mới trước hôm nay hoặc không sau hạn gốc → 400 nói lý do.
+ * Đợt 37c: có đổi thì trả `dao`; gửi lại `{ hoanTac: dao }` = Hoàn tác lần đó (cùng quyền gia hạn), trả đủ hạn, giờ, lý do, số lần, hạn đặt tay, lịch sử.
  */
-export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unknown; lyDo?: unknown; gio?: unknown; gioCu?: unknown }) {
+export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unknown; lyDo?: unknown; gio?: unknown; gioCu?: unknown; hoanTac?: unknown }) {
   const c = cycleById(cycleId);
   if (!c || !can(p, PERMISSIONS.STUDENT_VIEW, { studentId: c.student_id })) throw notFound('Không tìm thấy lộ trình');   // PR-27 A8: phạm vi (xem em, như `docHanSauThi`) trước giai đoạn
   const homNay = demoToday();
@@ -357,6 +359,7 @@ export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unkno
   const st = trangThaiSauThi(dong, homNay);
   if (st.giaiDoan !== 'cho_buoc_tiep') throw badRequest('Chỉ gia hạn Chọn bước tiếp (đã có kết quả, chưa chọn) — nhập kết quả thi thật không tính hạn.');
   if (!coTheGiaHanSauThi(p, dong, st.giaiDoan)) throw forbidden('Đã có kết quả — chỉ TVV / CX / Lead TVV, Head, GĐCN hoặc Quản trị gia hạn được.');
+  if (input.hoanTac !== undefined) return hoanTacHanSauThi(p, c, input.hoanTac);
   const vao = input.han === null || input.han === undefined || input.han === '' ? null : docNgayNhap(input.han, homNay, canNamGan(homNay));
   if (vao && !vao.iso) throw badRequest(`Hạn mới: ${vao.loi ?? 'không hợp lệ'}`);   // rà #436: ngày không có thật (31/09) → 400
   const han = vao?.iso ?? null;
@@ -372,7 +375,7 @@ export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unkno
   /* N326: giờ đi theo hạn hiệu lực của việc Chọn bước tiếp; Bỏ gia hạn = bỏ luôn giờ. */
   const { gio, gioCu } = gioMoiCua('buoc_tiep', cycleId, han ? input : { gioCu: input.gioCu, gio: null }, hanDat ?? st.han, han ?? st.hanGoc);
   if (han === cu && !hanDat && gio === gioCu) return { ...st, cycleId, gio };
-  tx(() => {
+  const ghi = () => {
     db().prepare(`UPDATE learning_cycles SET han_sau_thi = ?, han_sau_thi_boi = ?, han_sau_thi_luc = ?, han_sau_thi_ly_do = ?,
         han_sau_thi_so_lan = han_sau_thi_so_lan + ? WHERE id = ?`).run(han, p.userId, nowIso(), lyDo, han ? 1 : 0, cycleId);
     if (hanDat) {   // lịch sử hạn của việc (panel Công việc) ghi lần đổi này như "Sửa hạn"
@@ -388,9 +391,32 @@ export function datHanSauThi(p: Principal, cycleId: number, input: { han?: unkno
     });
     writeAudit({ actorUserId: p.userId, action: 'cycle.han_sau_thi', entityType: 'learning_cycle', entityId: cycleId,
       before: { hanSauThi: cu, ...(hanDat ? { hanDat } : {}) }, after: { hanSauThi: han, lyDo } });
-  });
+  };
+  const dao = tx(() => luuGhiDao(db(), { loai: LOAI_DAO_HAN, bang: 'learning_cycles', id: cycleId, nguoi: p.userId, ghi: chupKhac(db(), dongHan(cycleId), ghi).g }));
   const moi = sauThiCuaLoTrinh(cycleId, homNay);
-  return moi && { ...moi, gio };
+  return moi && { ...moi, gio, dao };
+}
+
+const LOAI_DAO_HAN = 'cycle.han_sau_thi';
+/** Năm nhóm dòng mà một lần Gia hạn / Bỏ gia hạn chạm tới. */
+const dongHan = (id: number): DongChup[] => [
+  { bang: 'learning_cycles', dk: 'id = ?', args: [id], k: 'sua' }, { bang: BANG_KHUNG.buoc_tiep, dk: 'id = ?', args: [id], k: 'sua' },
+  { bang: 'viec_han_gio', dk: `loai = 'buoc_tiep' AND ref_id = ?`, args: [id], k: 'ca' }, { bang: 'viec_han_lan', dk: `loai = 'buoc_tiep' AND viec_id = ?`, args: [id], k: 'ca' },
+  { bang: 'journey_events', dk: 'cycle_id = ?', args: [id], k: 'ca' }];
+
+/** Quyền + giai đoạn đã kiểm ở `datHanSauThi`. Có người gia hạn tiếp, hay Sửa hạn của việc ở Công việc sau đó → 409, không đè. */
+function hoanTacHanSauThi(p: Principal, c: any, dao: unknown) {
+  tx(() => {
+    const g = db().prepare('SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = ? AND doi_tuong_id = ?').get(Number(dao), LOAI_DAO_HAN, 'learning_cycles', c.id) as BanGhiDao | undefined;
+    if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
+    if (db().prepare(`SELECT 1 FROM viec_han_lan WHERE loai = 'buoc_tiep' AND viec_id = ? AND luc > ?`).get(c.id, g.luc)) throw conflict('Hạn vừa được người khác sửa — mở lại việc để xem hạn mới.');
+    daoLai(db(), g, p.userId);
+    const sau = cycleById(c.id);
+    writeAudit({ actorUserId: p.userId, action: 'cycle.han_sau_thi', entityType: 'learning_cycle', entityId: c.id,
+      before: { hanSauThi: c.han_sau_thi ?? null }, after: { hanSauThi: sau.han_sau_thi ?? null, lyDo: sau.han_sau_thi_ly_do ?? null, _hoan: true } });
+  });
+  const st = sauThiCuaLoTrinh(c.id);
+  return st && { ...st, gio: gioHan('buoc_tiep', c.id, st.han) };
 }
 
 /**

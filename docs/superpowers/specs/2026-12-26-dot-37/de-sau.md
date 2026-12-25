@@ -4,7 +4,7 @@
 
 **Làm cùng khung v75:** "Bỏ theo dõi" không có Hoàn tác · Tổng quan Head bấm tên TVV ra "Không tìm thấy giáo viên này" · `PanelTheoDoiBc` cắt cột · sửa PA kèm Điều chỉnh / Thay PA không có Hoàn tác · dải "Quá hạn" của GV Speaking đếm mọi lớp · câu cảnh báo vắng không có tiếng Anh · khối thừa `OBaoPh`, `BaoPhDu`.
 
-**Chờ Đợt 34 vào main:** Báo cáo PH xoá hết chữ vẫn "Xong phần của bạn", đầu panel quá hạn không đỏ · form Hoàn thành Case có hai nút "Đóng" · câu "Báo cáo PH đủ" ở nút "?".
+**Đợt 34 đã vào main (#3515, 26/12):** ba ý chờ nó, hai lỗi nhẹ ở `cases/owner.ts:755` và ba câu trợ giúp sai làm ở **Đợt 38**, `../2026-12-26-dot-38/`.
 
 **Chờ Đợt 35 vào main:** chuông Khẩn của Case đã xoá bấm ra "Không tìm thấy việc" · tab Cuối khoá của TVV có ô tích mà không có nút.
 

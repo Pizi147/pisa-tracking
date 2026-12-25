@@ -153,13 +153,11 @@ Cách đọc: mỗi dòng = **mã** luật · nguồn · vì sao. Bản này KH�
 - **D9** Lúc đang làm chỉ kiểm tệp vừa sửa (phép kiểm liên quan, `tsc`); việc nhỏ của một đợt không tự chạy check đầy đủ, việc cuối gộp cả đợt mới chạy (N482, F19). Session code chạy `npm run check` đầy đủ trước khi mở PR, sau khi đã đưa nhánh lên origin/main mới nhất; lượt này tính là check chung · 31/10; 16/11; trang-thai [MT 15].
 - **D10** Chỉ báo check "đạt" khi thấy dòng EXIT 0 VÀ mọi bước kiem-* sau phần máy chủ đều qua Từ Đợt 29: dòng cuối `CHECK ĐẠT` và bảng giờ liệt kê đủ bước. Chia hai máy: `PISA_SO_NHOM=6 PISA_CHI_NHOM=1,2,3` và `=4,5,6`; chỉ tính là một lượt đủ khi cả hai đạt, dòng `NỬA …` cùng commit, số tệp cộng lại bằng tổng · 05/11; 26/11 · từng báo sai 2 lần.
 - **D11** RAM:
-  - ban ngày (chủ SP đang dùng máy): cả máy chạy 1 check;
-  - RAM còn trống ≥ 2 GB: được 2 check;
-  - 3 check chỉ khi máy rảnh hoặc qua đêm;
+  - cả máy chỉ chạy 1 check mỗi lúc, ngày cũng như đêm (chủ SP duyệt 26/12, từ #3530): một lượt mở tới 6 tiến trình nhỏ, tự chờ khi RAM trống dưới 2,2 GB, cả lượt khoảng 8 phút; máy đang bận thì đặt `PISA_LUONG=2`;
   - PTA xếp lượt (bỏ ô `pisa-slot`, chủ SP 16/12); sau một loạt merge chạy thêm 1 check trên main lúc máy rảnh (chủ SP 16/12); tối đa 4–5 session cùng lúc; tắt dev server / Playwright ngay khi chụp xong.
 
-  Nguồn: 03/12, 17/12 · máy từng còn 0,2 GB [MT 1].
-- **D12** Check chết chập chờn (0xC0000005, malloc, OOM / 127) → chạy lại (từng bước nếu cần), không merge. Phép kiểm gói (vd multer) đỏ → `npm ci` trước khi kết luận · 31/10; 05/11.
+  Nguồn: 03/12, 17/12, 26/12 · máy từng còn 0,2 GB [MT 1].
+- **D12** Check chết chập chờn (0xC0000005, malloc, OOM / 127): gói chết tự chạy lại một lần (#3530), chết nữa thì đỏ → chạy lại (từng bước nếu cần), không merge. Phép kiểm gói (vd multer) đỏ → `npm ci` trước khi kết luận · 31/10; 05/11.
 - **D13** Khi check đang chạy:
   - không đổi nhánh, không sửa tệp;
   - không đưa worktree cho agent khác (agent rà chỉ đọc bằng `git show` / `git diff`);
