@@ -225,6 +225,13 @@ export async function runPrDot36aTests({ check, assert, conn, P }: { check: (t: 
     const chip = kh.danhSachLop(QL).lop.find((l: any) => l.id === L).chuaCoLichTiep;
     const viec = bang().items.filter((x) => x.classId === L && x.key.startsWith('thieu-mt:')).length;
     assert(chip === 3 && viec === 3, `Kế hoạch Test ${chip} · Công việc ${viec}`);
+    /* HV ghi danh thêm một lớp: lớp thường → vẫn là việc của lớp FT; lớp FT khác → một việc, theo lớp mới nhất. */
+    const a = hvMt(lopFt()), them1 = (c: number) => conn.prepare(`INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?, ?, 'active', '2026-09-01', '2026-09-01')`).run(a.sid, c);
+    const cu = xep(a.cy)[0]?.classId;
+    them1(lop('BE', '2026-08-03'));
+    assert(xep(a.cy).map((x) => x.classId).join() === String(cu), `thêm lớp thường: ${JSON.stringify(xep(a.cy).map((x) => [x.key, x.classId]))}`);
+    const moi = lopFt(); them1(moi);
+    assert(xep(a.cy).map((x) => x.classId).join() === String(moi), `thêm lớp FT: ${JSON.stringify(xep(a.cy).map((x) => [x.key, x.classId]))}`);
   }));
 
   check('D36a-12 · Không còn tuần trước ngày thi → vẫn có việc, lý do như việc moc:', () => thu(() => {

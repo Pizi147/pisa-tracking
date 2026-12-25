@@ -15,7 +15,7 @@ export type DongThieuMt = {
   so_mt_co: number; /** Số MT lớn nhất còn hiệu lực (như `soMtKeTiep`). */ mt_cuoi: number | null; tuan_mt_cuoi: string | null;
 };
 
-/** Đi từ lớp FT đang chạy → ghi danh → HV → lộ trình → lượt, đều theo chỉ mục; `routes` nối sẵn để `lichMtCua` không đọc thêm câu. HV ghi danh hai lớp: lớp mới nhất. */
+/** Đi từ lớp FT đang chạy → ghi danh → HV → lộ trình → lượt, đều theo chỉ mục; `routes` nối sẵn để `lichMtCua` không đọc thêm câu. HV ghi danh hai lớp FT: lớp mới nhất. */
 const sql = (phamVi: string) => `SELECT /* thieu-mt */ lc.id, s.id AS sid, s.full_name, lc.route, lc.so_mt, COALESCE(lc.thi_that_ngay, lc.exam_date) AS ngay_thi,
               c.id AS class_id, c.code AS class_code, c.branch_id,
               COALESCE(CASE WHEN c.route = lc.route THEN c.lich_mt END, rt.lich_mt) AS lich_mt,
@@ -27,7 +27,8 @@ const sql = (phamVi: string) => `SELECT /* thieu-mt */ lc.id, s.id AS sid, s.ful
         CROSS JOIN learning_cycles lc ON lc.student_id = s.id AND lc.status = 'active' AND lc.route IS NOT NULL
          LEFT JOIN routes rt ON rt.code = lc.route
         WHERE c.is_fast_track = 1 AND c.status = 'active' AND ${phamVi} AND NOT ${DA_THI_THAT_SQL('lc')}
-          AND NOT EXISTS (SELECT 1 FROM enrollments e2 WHERE e2.student_id = s.id AND e2.status = 'active' AND e2.id > e.id)`;
+          AND NOT EXISTS (SELECT 1 FROM enrollments e2 JOIN classes c2 ON c2.id = e2.class_id AND c2.is_fast_track = 1 AND c2.status = 'active'
+                           WHERE e2.student_id = s.id AND e2.status = 'active' AND e2.id > e.id)`;
 
 const soMacDinh = (r: DongThieuMt): number => lichMtCua({ lich_mt: r.lich_mt, route: r.route }, r.route).length;
 
