@@ -13,7 +13,7 @@ Chín ý cùng nói một điều: **mỗi việc có đúng một chỗ làm; c
 |---|---|---|
 | Chấm Test | trang Test, lưới tuần | Công việc: một dòng "Chấm Test · còn n bài". Hồ sơ: xem điểm |
 | SOS, Case, PA | tuyến SOS của HV | hồ sơ: số ở đầu trang và khối Công việc, bấm vào mở đúng tuyến |
-| Vi phạm | một loại, GVCN quyết lúc Xử lý | TVV nhận tin khi có vi phạm; có việc khi GVCN đã xử lý, hoặc ghi nhận xong 3 ngày chưa xử lý (câu 16) |
+| Vi phạm | một loại, GVCN quyết lúc Xử lý | TVV nhận tin khi có vi phạm; có việc khi GVCN đã xử lý (N480: bỏ việc nhắc nhở sau 3 ngày) |
 | Việc của một HV, một lớp | cùng một việc, mở ở Công việc hay hồ sơ đều là nó | |
 
 Nguyên tắc hình: bám màn đang chạy, sửa trên khung có sẵn, bớt chữ, chữ to hơn ở con số chính. Mục 11 (25/12 tối): được đổi mạnh khi cần, ý hay của v72 dùng lại được.
@@ -126,13 +126,13 @@ Chốt một loại (7b, câu 14). GV ghi có thêm ô tích đề xuất nâng 
 - GVCN: "Chỉ ghi nhận" hoặc "Xử lý", bấm ngay trên dòng; trong Xử lý chọn một trong bốn: bậc kế · **Không nâng** · Vượt bậc · Ngoài thang. HV chưa có bậc cũng chọn được. Form mở ngay trên trang lớp, không nhảy sang Công việc.
 - Không nâng bậc VP: vẫn ghi lý do và Head duyệt (câu 15); HV giữ bậc cũ, TVV vẫn có việc Trao đổi với PH. Vượt bậc, Ngoài thang: lý do bắt buộc, Head duyệt trong 3 ngày như nay. Bậc WL vẫn phải có Thư WL (N146).
 - "Chỉ ghi nhận": HV chuyển xuống bảng "Vi phạm đang chờ", có Hoàn tác.
-- TVV: có vi phạm là có tin; GVCN xử lý xong là có việc gọi PH, dù nâng hay không. "Chỉ ghi nhận" (32 % số lần) xong 3 ngày mà chưa xử lý thì TVV có việc gọi PH kiểu nhắc nhở (câu 16): dòng có nhãn "TVV báo PH từ dd/mm".
+- TVV: có vi phạm là có tin; GVCN xử lý xong là có việc gọi PH, dù nâng hay không. "Chỉ ghi nhận" thì không có việc cho TVV (N480, thay câu 16).
 - "Không nâng" lưu thành một kiểu riêng, không mang bậc: nay lưu bằng bậc cũ nên HV ở RP 2.1 bị sinh lại Meeting.
 - 53 nhắc nhở cũ giữ nhãn trong Lịch sử, việc TVV đang có chạy nốt, không HV nào đổi bậc, không sửa dữ liệu cũ. Máy chủ bỏ qua cờ `chiNhac` từ trang web cũ chưa tải lại.
-- Bỏ hướng "ô báo cho ai" (thêm một lựa chọn mỗi lần ghi, quên tích thì TVV lại lúc thấy lúc không) . Hướng "máy sinh việc nhắc nhở sau 3 ngày" chủ SP chọn lại ở câu 16.
+- Bỏ hướng "ô báo cho ai" (thêm một lựa chọn mỗi lần ghi, quên tích thì TVV lại lúc thấy lúc không) . Hướng "máy sinh việc nhắc nhở sau 3 ngày" chủ SP chọn ở câu 16 rồi bỏ hẳn ở N480.
 - **Hệ quả phải nói với chủ SP:** lỗi nhẹ nay cũng tính là vi phạm nên HV chạm mốc 3 lần / 2 tuần (N246) sớm hơn; lần chỉ ghi nhận quá 15 ngày thì không tự đi kèm lần sau (N451).
 
-**Chủ SP trả lời:** một loại (câu 14) · "Không nâng bậc VP" vẫn lý do và Head duyệt (câu 15, giữ N5, N125, N278) · không phân lỗi nặng nhẹ, ghi nhận xong 3 ngày chưa xử lý thì có việc TVV nhắc nhở (câu 16).
+**Chủ SP trả lời:** một loại (câu 14) · "Không nâng bậc VP" vẫn lý do và Head duyệt (câu 15, giữ N5, N125, N278) · không phân lỗi nặng nhẹ · câu 16 (việc TVV nhắc nhở sau 3 ngày) đã bỏ ở N480.
 
 ## ⑥ MT 4.1
 

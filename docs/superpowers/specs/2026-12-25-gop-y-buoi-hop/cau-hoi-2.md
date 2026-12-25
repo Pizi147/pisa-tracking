@@ -1,5 +1,7 @@
 # Câu còn phải quyết, gom ngày 25/12/2026 tối (mục 10 của chủ SP)
 
+> **ĐÃ TRẢ LỜI HẾT ngày 25/12 khoảng 22:00: `loi-chu-sp-4.md`, N480.** Khác khuyến nghị dưới đây: dòng trong khung việc tên "Việc khác với HV này" · KHÔNG làm ô lọc "Lâu chưa trao đổi" · bỏ hẳn việc 7 ngày trước ngày thi · B1 bỏ (không còn việc TVV nhắc nhở) · B5 sửa: quá 30 ngày thì ra khỏi danh sách việc. Tệp giữ làm dấu vết, luật đọc ở `luat-moi.md`.
+
 Gom từ `loi-chu-sp-2.md`, `loi-chu-sp-3.md`, mọi câu cũ ở `plan.md`, `docs/pta/`, và phần Đợt 30 chưa trả lời. Bảng luật đã rõ: `luat-moi.md`.
 Chủ SP trả lời được bằng một dòng: "theo khuyến nghị, trừ …".
 

@@ -1,8 +1,8 @@
-# Bàn giao PTA Plan · 25/12/2026, 21:45
+# Bàn giao PTA Plan · 25/12/2026, 22:30
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_7532d738-0c6a-4b1b-b7bb-25465d0bf0a9` (nén 73 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list --state all --limit 10` trước.
 
-Số kế tiếp: luật **N480** · mockup **v75** · **Đợt 35** · sổ tay **C23, F23**.
+Số kế tiếp: luật **N481** · mockup **v75** · **Đợt 35** · sổ tay **C23, F23**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -16,7 +16,7 @@ Làm theo thứ tự:
 4. Nhắn phiên cũ "đã nhận" kèm các việc đang dở. Phiên cũ trả lời xong thì bỏ ghim (nếu còn ghim) và cất phiên cũ.
 5. Làm tiếp mục "Việc dở" trong ban-giao-pta.md, từ trên xuống.
 
-Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tôi đang đi vắng (N474): bạn tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt, tự cất phiên xong; việc khó để tôi duyệt sau. Mockup v74 tôi đã duyệt kèm sửa và trả lời 22 câu (N477, N478); luật mới gom ở luat-moi.md (N479). Phần đổi bố cục chờ khung v75, chưa code. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Phiên planning không tự cất, trừ khi bàn giao theo F21.
+Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tôi đang đi vắng (N474): bạn tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt, tự cất phiên xong; việc khó để tôi duyệt sau. Mockup v74 tôi đã duyệt kèm sửa và trả lời hết các câu còn lại (N477, N478, N480); luật mới gom ở luat-moi.md (N479). Phần đổi bố cục chờ khung v75, chưa code. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Phiên planning không tự cất, trừ khi bàn giao theo F21.
 ```
 
 ## Việc dở, theo thứ tự
@@ -28,7 +28,7 @@ Phiên cloud chỉ báo về phiên đã mở nó (phiên cũ), nên phiên mớ
 3. **33d, 33e-2: XONG.** 33d #3507 (`b8666f8ab`): tìm ra bài MT0 theo lớp đang học. 33e-2 #3509 (`9831c3041`): HV lên khoá lớp thường mới, bài khoá cũ bị dời vẫn là việc chấm. Không migrate.
 4. **33c, 33b, 33a: XONG, cả Đợt 33 đã vào main.** 33c #3508 (`62ef82187`) không migrate. 33b #3510 (`6e4bf52a7`) CÓ migrate (bản Hạn mặc định 6, một chỉ mục): so trên bản chép thật, 881 PA cũ 0 dòng khác, 6 PA đã xác nhận mà bắt đầu 28/12 sang kỳ 4 tuần, Công việc nhanh như cũ. 33a #3511 (`c2ff524a3`) CÓ migrate (gỡ vai Head tutor, quyền `tutor.*`): bản chép chỉ mất đúng phần đó, lần hai không đổi.
 5. **Đợt 34** (nút "?", lỗi nhỏ): xong mã, PR #3515 (`claude/dot-34-nut-hoi`, `cba274194`), không migrate, phiên cloud báo check EXIT 0. PTA đang rà. Đạt thì gộp; có lỗi phải sửa thì mở phiên mới vì không nhắn được phiên cloud.
-6. **Sau v74:** chủ SP duyệt kèm 12 mục (N477) và trả lời 22 câu (N478). Bảng luật mới: `docs/superpowers/specs/2026-12-25-gop-y-buoi-hop/luat-moi.md` (N479). Câu còn chờ: `cau-hoi-2.md` cùng thư mục. Có trả lời thì vẽ khung v75 (skill `thiet-ke` đầu tiên, gửi tệp HTML bấm được), rồi chia đợt theo P6–P17 cuối `ke-hoach.md`. P10 và P16 không chờ khung.
+6. **Sau v74:** chủ SP duyệt kèm 12 mục (N477) và trả lời 22 câu (N478). Bảng luật mới: `docs/superpowers/specs/2026-12-25-gop-y-buoi-hop/luat-moi.md` (N479). Câu ở `cau-hoi-2.md` đã trả lời hết 25/12 tối (N480, lời gốc `loi-chu-sp-4.md`), không còn câu treo. Đang vẽ khung v75 (`thiet-ke/v75/`, skill `thiet-ke`, gửi tệp HTML bấm được), rồi viết kế hoạch chia đợt theo P6–P17 cuối `ke-hoach.md`. P10 và P16 không chờ khung.
 
 ## Phiên con
 
@@ -42,7 +42,7 @@ PTA không cất được phiên cloud: gộp xong đợt nào thì báo chủ S
 
 ## Đang chờ chủ SP
 
-- **`docs/superpowers/specs/2026-12-25-gop-y-buoi-hop/cau-hoi-2.md`**: hai câu cần trả lời (① hạn Mô tả Case và chọn PA; ② đóng phần Đợt 30 chưa trả lời), kèm các ý "PTA hiểu thế này, sai thì nói" (mục B) và ba câu cũ nhỏ làm theo khuyến nghị (mục C; ý Admin xoá từng kỹ năng đụng quyền nên phải có lời đồng ý).
+- Khung v75: gửi xong thì chờ chủ SP xem.
 - Hai Case nhầm sẵn từ trước 32e: 321, 1027. Head đổi tay.
 - Chủ SP tự làm: danh sách sửa tay sau MT FIX (`viec-sua-tay-25-12.xlsx`), địa chỉ và SĐT ở Quản trị › Chi nhánh.
 

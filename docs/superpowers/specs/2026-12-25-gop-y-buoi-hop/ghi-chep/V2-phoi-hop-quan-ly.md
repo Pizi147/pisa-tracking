@@ -1,6 +1,6 @@
 # V2. Phản biện vai phối hợp và quản lý (TVV, Lead TVV, Head, GĐCN, Admin, BPXL, CX, Quản trị)
 
-> Ghi chép đọc mã và đếm, 25/12 tối. Trái `../luat-moi.md` thì `luat-moi.md` thắng. Đã bị thay: ba ngày của câu 16 đếm từ lúc GVCN bấm Chỉ ghi nhận; lớp mới chưa có GV môn đó thì Case ở lại GV cũ (N465); V2-1, V2-2 không hỏi (N312; chủ SP 06/11).
+> Ghi chép đọc mã và đếm, 25/12 tối. Trái `../luat-moi.md` thì `luat-moi.md` thắng. Đã bị thay: việc TVV nhắc nhở sau 3 ngày (câu 16) chủ SP bỏ hẳn ở N480; lớp mới chưa có GV môn đó thì Case ở lại GV cũ (N465); V2-1, V2-2 không hỏi (N312; chủ SP 06/11).
 
 Chỉ đọc. Số đếm lấy ở bản chép dữ liệu thật ngày 25/12 (`chep/q.py`). Lời mới nhất là 22 câu trả lời của chủ SP (`loi-chu-sp-3.md`).
 
