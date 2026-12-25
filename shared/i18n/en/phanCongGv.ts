@@ -21,6 +21,7 @@ export const EN_PHAN_CONG_GV = {
   'PA vừa đổi người thực hiện — tải lại rồi lưu.': 'An action plan performer just changed — reload and save again.',
   'Không hoàn tác được: ô này đã có lần đổi mới hơn — sửa trực tiếp ở bảng phân công.': 'Cannot undo: this slot has a newer change — edit it directly in the assignment table.',
   'Không hoàn tác được: lớp này có ô lưu sau. Hoàn tác ô lưu sau trước.': 'Cannot undo: this class has a slot saved later. Undo the later slot first.',
+  'Không hoàn tác được — {lop} · {o}: {lyDo}. Hoàn tác ô lưu sau trước.': 'Cannot undo — {lop} · {o}: {lyDo}. Undo the later slot first.',
   /* PC-GV-C · góc Phân công GV (web) */
   "(tính cả nháp)": "(including drafts)",
   "({n} đã nghỉ)": "({n} left)",

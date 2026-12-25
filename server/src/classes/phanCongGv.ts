@@ -6,7 +6,7 @@
  */
 import { db, docKhiMo, docTruocGhi, ghiGop, tx } from '../db.ts';
 import {
-  ENTRY_SKILLS, PERMISSIONS, addDaysIso, apDoi, doiTheoO, laCapBanGiao, maTuan, moRongPhanCong, nguoiVietBanGiao, tenMonNgan, xemDen,
+  ENTRY_SKILLS, PERMISSIONS, addDaysIso, apDoi, doiTheoO, kiemPhanCong, laCapBanGiao, maTuan, moRongPhanCong, nguoiVietBanGiao, oPhanCong, tenMonNgan, xemDen,
   type DoiChoPc, type DoiO, type GvPc, type HieuLucVao, type LopPc, type SlotPhanCong, type TrangPhanCongGv, type XemTruocLuu, soTenViet, TEN_VIEC_NHAN_TIN } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf, periodById } from '../platform/week.ts';
@@ -732,6 +732,24 @@ function vuongLuuSau(conn: any, g: BanGhiDao, lop: readonly number[]): boolean {
 }
 
 /**
+ * Đợt 36b: phân công sau khi đảo phải còn đúng ba luật lúc lưu (`kiemPhanCong`) — sai thì ném 409, cả giao dịch quay lại. Chỉ khi lớp có lần đổi SAU thao tác
+ * này: không có thì Hoàn tác về đúng như trước khi lưu, lớp vốn sai luật từ trước vẫn phải trả về được.
+ */
+function kiemSauDao(conn: any, g: BanGhiDao, dong: readonly any[], lops: readonly number[]): void {
+  const active = conn.prepare(`SELECT c.id, c.code, c.programme_code, ta.user_id, ta.skill, ta.is_core FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id
+     WHERE ta.status = 'active' AND ta.class_id IN (${inHang(lops.length)})`).all(...lops) as any[];
+  const progs = allProgrammes();
+  for (const id of lops) {
+    const cua = active.filter((r) => r.id === id), slots = cua.map(slotCua), prog = progs.get(cua[0]?.programme_code), ct = prog?.code ?? null, mon = prog?.skills ?? [...ENTRY_SKILLS];
+    const sai = kiemPhanCong(ct, [...mon, ...slots.flatMap((s) => (s.skill ? [s.skill] : []))], slots)[0];   // môn cũ đang có dòng vẫn hợp lệ (như lúc lưu)
+    if (!sai || !conn.prepare(`SELECT 1 FROM doi_phan_cong WHERE class_id = ? AND trang_thai = 'da_ap' AND ap_luc >= ? AND id NOT IN (${inHang(dong.length)}) LIMIT 1`)
+      .get(id, g.luc, ...dong.map((d) => d.id))) continue;
+    const o = oPhanCong(ct, mon).find((x) => x.khoa === sai.khoa)?.nhan ?? tenMonNgan(ct, sai.khoa);
+    throw loi(409, 'Không hoàn tác được — {lop} · {o}: {lyDo}. Hoàn tác ô lưu sau trước.', { lop: cua[0].code, o, lyDo: { chu: sai.lyDo } });
+  }
+}
+
+/**
  * HOÀN TÁC một lần lưu (`lo`) / Đổi mốc / Huỷ lịch đổi (`dao`): `daoLai` — mọi dòng còn y như sau thao tác, không thì 409 (không đảo nửa chừng).
  * Quyền như lưu trên MỌI lớp, mọi ô của bản ghi (theo dòng `doi_phan_cong` trong bản ghi).
  */
@@ -766,7 +784,10 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
       if (e instanceof HttpError && e.status === 409 && !g.dao_luc && vuongLuuSau(conn, g, lops)) throw conflict('Không hoàn tác được: lớp này có ô lưu sau. Hoàn tác ô lưu sau trước.');
       throw e;
     }
-    if (muc.some((m) => m.bang === 'teacher_assignments')) for (const l of lops) ghiSoTheoLop(l);   // sổ nghĩa vụ ghi lại theo phân công vừa trả về (một lô trước COMMIT)
+    if (muc.some((m) => m.bang === 'teacher_assignments')) {
+      kiemSauDao(conn, g, dong, lops);
+      for (const l of lops) ghiSoTheoLop(l);   // sổ nghĩa vụ ghi lại theo phân công vừa trả về (một lô trước COMMIT)
+    }
     /* 32f: chỉ ô mà lần đảo này để trống (ô được trả về GV cũ thì lớp vẫn có người, khỏi đọc). */
     const pcMuc = muc.filter((m) => m.bang === 'teacher_assignments'), oCua = (r: any) => `${r.class_id}|${r.skill}|${r.is_core}`;
     const oTraVe = new Set(pcMuc.filter((m) => m.k === 'sua').flatMap((m) => m.truoc).map(oCua));

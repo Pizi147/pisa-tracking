@@ -133,6 +133,19 @@ export async function runPrDot36bTests(t: YThucTestKit) {
     const e = hoanTac(r.lo);
     assert(!e && cua(Z) === 0 && so_().join() === truoc.join(), `${e?.message ?? ''} còn ${cua(Z)} / ${co} dòng ghi GV đã gỡ`);
   }));
+  check('D36B-10 · Hoàn tác làm GVCN không còn dạy môn nào → 409 kèm lý do, không đổi gì; Hoàn tác GVCN trước thì được', thu(() => {
+    const A = nguoi(), C = nguoi(), X = lop(), l = pcLop(X), truoc = anh();
+    const r1 = l.dat('reading', A), r2 = l.dat('gvcn', A), giua = anh(), e = hoanTac(r1.lo);
+    assert(e?.status === 409 && /GVCN: Phải dạy ít nhất một kỹ năng.*Hoàn tác ô lưu sau trước\.$/.test(e.message), `${e?.status} ${e?.message}`);
+    assert(!khac(giua, anh()) && l.o('reading') === A && l.o('gvcn') === A, `409 mà đã đổi: ${khac(giua, anh())}`);
+    for (const x of [r2.lo, r1.lo]) { const y = hoanTac(x); assert(!y, y?.message); }
+    assert(!khac(truoc, anh()), `còn lệch: ${khac(truoc, anh())}`);
+    /* Lớp sai luật TỪ TRƯỚC (GVCN chưa dạy môn nào): Hoàn tác về đúng như cũ vẫn được. */
+    const Y = lop({ gvcn: A }), y = pcLop(Y), r = y.dat('reading', A);
+    assert(!hoanTac(r.lo) && y.o('reading') === null && y.o('gvcn') === A, 'về đúng như trước khi lưu');
+    const s1 = y.dat('reading', A), s2 = y.dat('writing1', A);
+    assert(s2.lo && !hoanTac(s1.lo) && y.o('writing1') === A && C > 0, 'GVCN còn dạy môn khác thì được');
+  }));
 
   /* ---------------------------------------------------------------- Việc 4 */
   const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
