@@ -245,7 +245,7 @@ export function HopTinhHinh({ neo, che, homNay, onDong, onXong }: {
               <span key={tv} className="block"><b className="font-semibold text-slate-100">{tv ? t('TVV {ten}', { ten: tv }) : t('Head chi nhánh')}</b>{/* PTA rà #1708: một em → chỉ người nhận (tên em đã ở dòng Học viên); nhiều em → em nào gửi ai */}{em.length > 1 && <> · {em.filter((e) => (e.tvv ?? '') === tv).map((e) => e.ten).join(', ')}</>}</span>
             ))}</dd>
           <dt>{che.loai === 'bao' ? t('Hạn TVV') : t('Hạn')}</dt>
-          <dd className="m-0"><b className="font-semibold text-slate-100">{chenHan(che.loai === 'hoi' ? '{hang:tinh_hinh}' : '{han:bao_ph_khac}')}</b> · {t('tới {ngay}', { ngay: ngayNgan(che.loai === 'hoi' ? addDaysIso(homNay, HAN_HANG.tinh_hinh - 1) : hanBaoPh(homNay, 'tinh_hinh')) })}</dd>
+          <dd className="m-0"><b className="font-semibold text-slate-100">{chenHan(che.loai === 'hoi' ? '{hang:tinh_hinh}' : '{hang:cn_4}')}</b> · {t('tới {ngay}', { ngay: ngayNgan(che.loai === 'hoi' ? addDaysIso(homNay, HAN_HANG.tinh_hinh - 1) : hanBaoPh(homNay, 'tinh_hinh')) })}</dd>
         </dl>
       )}
       <label className="grid gap-1.5">

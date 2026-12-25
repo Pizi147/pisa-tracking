@@ -290,4 +290,46 @@ export async function runPrDot35HanTests(t: any) {
     }
   }));
 
+  /* ---- Việc 8: chữ hiện hạn, màn Hạn mặc định */
+  const fs = await import('node:fs');
+  const hd: any = await import('../../../shared/huongDan/index.ts');
+  const doc = (f: string) => fs.readFileSync(f, 'utf8');
+  const BON_NGAY = 'Chủ nhật, tối thiểu 4 ngày';
+
+  check('D35c-18 · chữ hạn: Thêm PA, Trao đổi với PH, Kết quả họp, bàn giao nói hạn mới; không câu nào còn chèn số ngày cũ', () => {
+    bang(['cn_4', 'cn_3', 'cn_sau', 'chu_nhat', 'cn_doi_gv'].map((m) => d.chenHan(`{hang:${m}}`)),
+      [BON_NGAY, 'Chủ nhật, tối thiểu 3 ngày', 'Chủ nhật tuần sau', 'Chủ nhật trước tuần HV vào lớp, tối thiểu 3 ngày', 'Chủ nhật trước tuần GV mới dạy, tối thiểu 3 ngày'], 'mã chữ');
+    bang([d.quyCheThemPa(false).chu, d.quyCheThemPa(false, '04/01').chu, d.quyCheBaoCase(20).chu, d.quyCheBaoTinhHinh().chu, d.quyChePhoiHopTvv('04/01').chu, d.quyChePhoiHopTvv(null).chu],
+      [`Hạn ${BON_NGAY} · lưu xong PA chạy`, 'Hạn 04/01 · lưu xong PA chạy', `Mô tả ít nhất 20 ký tự · hạn thêm PA: ${BON_NGAY}`, `Hạn TVV báo PH: ${BON_NGAY} · kết quả về chuông của bạn`,
+        'Hạn 04/01 · GV đọc được nội dung', `Hạn ${BON_NGAY} · GV đọc được nội dung`], 'câu quy chế');
+    assert(mw.GROUP_META.bao_ph_yt.hint.includes(`Hạn ${BON_NGAY}`) && mw.GROUP_META.ban_giao.hint.includes('tối thiểu 3 ngày'), 'gợi ý nhóm việc');
+    const CU = /\{han:(bao_ph_khac|sos_chinh|ban_giao_doi_gv)(\.ngay)?\}|Theo cấu hình Case & SOS, tính từ lúc/;
+    const tep = ['shared/huongDan', 'shared/i18n/en', 'shared/domain'].flatMap((m) => fs.readdirSync(m).filter((f) => f.endsWith('.ts')).map((f) => `${m}/${f}`));
+    const sai = [...tep, 'server/src/worklist/mywork.ts', 'web/src/modules/yThuc/TinhHinh.tsx'].filter((f) => CU.test(doc(f)));
+    bang(sai, [], 'còn chữ hạn cũ');
+    const han = (vai: string, id: string) => d.chenHan(hd.HUONG_DAN[vai].lam.find((x: any) => x.id === id).han);
+    bang([han('gv', 'them-pa'), han('tvv', 'bao-ph-meeting')], [`${BON_NGAY}, tính từ ngày tạo Case.`, `${BON_NGAY}, tính từ lúc GVCN mở tuyến.`], 'thẻ hướng dẫn');
+    const luat = hd.HUONG_DAN.gv.luat.find((x: any) => x.id === 'sos-case').buoc.map(d.chenHan).join(' ');
+    assert(luat.includes(`bước GVCN, TVV hạn ${BON_NGAY}; Kết quả họp hạn Chủ nhật tuần sau`), 'luật SOS và Case');
+  });
+
+  check('D35c-19 · Hạn mặc định: ẩn ô hết tác dụng, lưu hay "Về gốc" giữ nguyên số đã ẩn; Xác nhận Case và "còn xem" vẫn sửa được', thu(() => {
+    bang([d.truongHanHien('bao_ph_khac'), d.truongHanHien('sos_chinh'), d.truongHanHien('ban_giao_doi_gv'), d.truongHanHien('xac_nhan_case')], [[], [], ['xemNgay'], ['ngay', 'ngayGap']], 'ô còn hiện');
+    bang(d.ghepHanHien('ban_giao_doi_gv', { ngay: 9, xemNgay: 7 }, { ngay: 5, xemNgay: 3 }), { ngay: 9, xemNgay: 3 }, 'ghép giữ ô ẩn');
+    const ban = ch.xemHanMacDinh(P.admin), han = JSON.parse(JSON.stringify(ban.han));
+    han.ban_giao_doi_gv.ngay = 9; han.bao_ph_khac.ngay = 6; han.sos_chinh.ngay = 8;
+    ch.luuHanMacDinh(P.admin, { han, tuPhienBan: ban.id });
+    const sau = ch.xemHanMacDinh(P.admin);
+    ch.luuHanMacDinh(P.admin, { han: { ...sau.han, ban_giao_doi_gv: d.ghepHanHien('ban_giao_doi_gv', sau.han.ban_giao_doi_gv, { ngay: 5, xemNgay: 3 }) }, tuPhienBan: sau.id });
+    const cuoi = ch.xemHanMacDinh(P.admin).han;
+    bang([cuoi.ban_giao_doi_gv, cuoi.bao_ph_khac, cuoi.sos_chinh], [{ ngay: 9, xemNgay: 3 }, { ngay: 6 }, { ngay: 8 }], 'lưu qua máy chủ');
+    const w = doc('web/src/modules/platform/HanMacDinhAdmin.tsx');
+    assert(!/ma: '(bao_ph_khac|sos_chinh)'/.test(w) && /ma: 'xac_nhan_case'/.test(w) && /ghepHanHien\(/.test(w), 'màn Hạn mặc định');
+  }));
+
+  check('D35c-20 · Case & SOS: không còn ô số ngày của bước GVCN, Meeting, TVV; danh mục lưu lại giữ số cũ', () => {
+    const w = ['BangDanhSach', 'BangMoc'].map((f) => doc(`web/src/modules/platform/cauHinh/${f}.tsx`)).join('\n');
+    assert(!/value=\{v\.(buocTvv\.)?hanNgay|n: v\.(buocTvv\.)?hanNgay|không hạn/.test(w), 'còn hiện số ngày');
+    assert(/dat\(\{ \.\.\.v, buocTvv: \{ \.\.\.v\.buocTvv!, toiThieu/.test(w), 'sửa ô còn lại phải trải bản đang có');
+  });
 }

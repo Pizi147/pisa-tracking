@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { t } from '@shared/i18n/index.ts';
-import { HANG_FT, RATIO_PASS_THRESHOLD, chenHan, khoangDai, laMeetingCx, type HangFt, type MocSos, type MocThuong, type MucSos, type OMoc } from '@shared/domain/index.ts';
+import { HANG_FT, RATIO_PASS_THRESHOLD, chenHan, khoangDai, type HangFt, type MocSos, type MocThuong, type MucSos, type OMoc } from '@shared/domain/index.ts';
 import type { DuLieuCauHinh, LuuDs } from '../CauHinhCaseSos.tsx';
 import { DanhMucViec } from './BangDanhSach.tsx';
 import { Bang, OBang, type CotBang } from '../../../ui/Bang.tsx';
@@ -71,7 +71,7 @@ function KhungO({ tieuDe, o, moc, duLieu, coPa, cungAp, onThoi, onLuu, busy }: {
             <input type="checkbox" checked={nhap.viec.includes(v.ma)}
               onChange={(e) => setNhap({ ...nhap, viec: e.target.checked ? moc.viec.map((x) => x.ma).filter((ma) => ma === v.ma || nhap.viec.includes(ma)) : nhap.viec.filter((x) => x !== v.ma) })} />
             <span>{v.ten}{v.an && <span className="text-slate-500"> · {t('đã ẩn')}</span>}</span>
-            <span className="ml-auto text-[12px] text-slate-500">{v.hanNgay ? t('{n} ngày', { n: v.hanNgay }) : t('không hạn')}{v.buocTvv || laMeetingCx(v.ma) && v.buocTvv ? ` · ${t('→ TVV')}` : ''}</span>
+            {v.buocTvv && <span className="ml-auto text-[12px] text-slate-500">{t('→ TVV')}</span>}
           </label>
         ))}
       </fieldset>

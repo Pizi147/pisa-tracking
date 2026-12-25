@@ -31,7 +31,7 @@ export const quyCheKhongTheoDoi = (n: number): QuyChe => ({
  */
 export const quyCheThemPa = (deXuat: boolean, han?: string | null): QuyChe => deXuat
   ? { chu: t('Loại này cần Head duyệt · Head nhận thẻ khi bạn lưu') }
-  : { chu: chenHan(han ? t('Hạn {han} ({han:xac_nhan_case}; Gấp: {han:xac_nhan_case.ngayGap}) · lưu xong PA chạy', { han }) : han === undefined ? t('Hạn {han:xac_nhan_case} (Gấp: {han:xac_nhan_case.ngayGap}) · lưu xong PA chạy') : t('Lưu xong PA chạy')) };
+  : { chu: han ? t('Hạn {han} · lưu xong PA chạy', { han }) : han === undefined ? chenHan(t('Hạn {hang:cn_4} · lưu xong PA chạy')) : t('Lưu xong PA chạy') };
 
 /**
  * Q20–Q26 Ghi kết quả PA theo lựa chọn đang chọn (luat/2 C-14 – C-17, C-20). Thứ tự: Mini Test (Q26) · kỳ cuối (Q25) · Xin hỗ trợ QL (Q23) · Kết thúc (Q22)
@@ -82,7 +82,5 @@ export const quyCheHoanThanhCase = (soPaChay: number, toiThieu: number): QuyChe 
   ? { chu: t('Còn {n} PA đang chạy: PA dừng khi bạn hoàn thành Case', { n: soPaChay }), chiTiet: t('Kết luận tối thiểu {n} ký tự · mở lại được', { n: toiThieu }) }
   : { chu: t('Kết luận tối thiểu {n} ký tự · mở lại được', { n: toiThieu }) };
 
-/** Q32 / Q33 + Task › Case (luat/2 C-09, C-10): mô tả `toiThieu`–`toiDa` ký tự; hạn thêm PA 5 ngày, mức Gấp 3 ngày. */
-export const quyCheBaoCase = (gap: boolean, toiThieu: number): QuyChe => gap
-  ? { chu: chenHan(t('Gấp: hạn thêm PA {han:xac_nhan_case.ngayGap}')), chiTiet: chenHan(t('Mô tả ít nhất {a} ký tự · lưu xong bạn thêm PA trong {han:xac_nhan_case.ngayGap}', { a: toiThieu })) }
-  : { chu: chenHan(t('Mô tả ít nhất {a} ký tự · lưu xong bạn thêm PA trong {han:xac_nhan_case}', { a: toiThieu })) };
+/** Q32 / Q33 + Task › Case (luat/2 C-09, C-10): mô tả `toiThieu`–`toiDa` ký tự; hạn thêm PA không theo mức gấp (N479). */
+export const quyCheBaoCase = (toiThieu: number): QuyChe => ({ chu: chenHan(t('Mô tả ít nhất {a} ký tự · hạn thêm PA: {hang:cn_4}', { a: toiThieu })) });

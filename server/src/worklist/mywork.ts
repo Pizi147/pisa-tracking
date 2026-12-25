@@ -463,7 +463,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   /* PTA 30/11 (kiểm kê 2 L5, N72 ⑤): MỘT loại việc "TVV báo PH" cho mọi nguồn — tên loại không gắn "vi phạm"; nguồn ở tên từng việc ("Trao đổi với PH · {nguồn} · {HV}"). */
   bao_ph_yt: {
     label: 'Trao đổi với PH',
-    get hint() { return chenHan('Báo phụ huynh theo nguồn của việc (xử lý vi phạm, tình hình học tập, Trao đổi gia đình sau SOS, kết quả Progress / Final, chuyển lớp) rồi ghi kết quả. Hạn {han:bao_ph_khac}, vi phạm {han:bao_ph_vi_pham}, tính cả ngày việc sinh; chuyển lớp: Chủ nhật trước tuần HV vào lớp.'); },
+    get hint() { return chenHan('Báo phụ huynh theo nguồn của việc (xử lý vi phạm, tình hình học tập, Trao đổi gia đình sau SOS, kết quả Progress / Final, chuyển lớp) rồi ghi kết quả. Hạn {hang:cn_4}; vi phạm {han:bao_ph_vi_pham}, tính cả ngày việc sinh; chuyển lớp: {hang:chu_nhat}.'); },
   },
   yt_tra_lai: {
     label: 'Sửa vi phạm',   // N112
@@ -480,7 +480,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   ban_giao: {
     label: 'Bàn giao',
     /* L1 (PTA 13/11): GVBM = GVCN, một hạn. S3 XM-1: hạn L33 (hanBanGiao = hanChuNhat). */
-    hint: 'Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi HV cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn: Chủ nhật trước tuần HV vào lớp, GVBM và GVCN cùng hạn. Quá hạn Head thấy ở Tổng quan — HV vẫn chuyển đúng tuần.',
+    hint: 'Lớp có quyết định chuyển lớp: GVBM ghi một câu mỗi HV cho môn mình, GVCN gom lại, viết nhận xét chung rồi xác nhận bàn giao. Hạn: Chủ nhật trước tuần HV vào lớp, tối thiểu 3 ngày, GVBM và GVCN cùng hạn. Quá hạn Head thấy ở Tổng quan — HV vẫn chuyển đúng tuần.',
   },
   bao_cao_ph: {
     label: 'Viết Báo cáo PH',
@@ -1761,12 +1761,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     if (!coTheThemPa(p, c)) continue;
 
     /*
-     * HẠN PHẢI CÓ PHƯƠNG ÁN THEO MỨC ĐỘ (`soNgayHanXacNhan`): Gấp / SOS 3 3 ngày, còn lại 5 ngày, tính cả
-     * ngày đầu. Chỉ áp cho Case học thuật.
-     *
-     * Trước vòng 7 hạn này bằng nguyên một chu kỳ hỗ trợ (hai tuần), nên một Case Gấp nằm
-     * im mười ba ngày vẫn chưa bị coi là chậm. Nay mức độ quyết định hạn — và đó là lý do
-     * mức độ chỉ còn hai bậc, mỗi bậc một con số.
+     * HẠN PHẢI CÓ PHƯƠNG ÁN: Chủ nhật, tối thiểu 4 ngày từ ngày tạo Case (N479). Case tạo trước ngày lên bản theo mức độ
+     * (`soNgayHanXacNhan`: Gấp / SOS 3 3 ngày, còn lại 5 ngày, tính cả ngày đầu). Chỉ áp cho Case học thuật.
      */
     const deadline = hanThemPa(c);   // OV-11c (HV-14, Q10): một hàm với hồ sơ HV
     const u = urgencyOf(deadline, today);   // B2: hạn hôm nay = "hôm nay" (badge cần làm ngay) như mọi việc

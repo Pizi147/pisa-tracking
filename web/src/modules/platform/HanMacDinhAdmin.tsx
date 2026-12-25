@@ -6,7 +6,7 @@ import { useToast } from '../../ui/Toast.tsx';
 import { Card, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { NhatKyMuc } from './NhatKyChung.tsx';
-import type { HanMacDinh, MaHan } from '@shared/domain/index.ts';
+import { ghepHanHien, truongHanHien, type HanMacDinh, type MaHan } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 
 type Xem = { id: number; han: HanMacDinh; goc: HanMacDinh; suaDuoc: boolean };
@@ -20,7 +20,7 @@ const ngay = (n: number) => t('{n} ngày', { n });
 const DONG: { ma: MaHan; nhom: string; viec: string; tu: string; ai: string; hien: (v: GiaTri) => string; luat?: string }[] = [
   { ma: 'cham_test', nhom: t('Test & điểm'), viec: t('Chấm Mock / Test lớp thường'), tu: t('tuần thi'), ai: t('GV chấm'), hien: (v) => `${THU[v.thu]} ${TUAN[v.tuanLech]}`, luat: t('T19 · cả Fast Track và lớp thường; MT0 cùng hạn.') },
   { ma: 'cham_final_len_ft', nhom: t('Test & điểm'), viec: t('Chấm Final lớp có HV lên FT'), tu: t('tuần thi'), ai: t('GV chấm'), hien: (v) => `${THU[v.thu]} ${TUAN[v.tuanLech]}` },
-  { ma: 'xac_nhan_case', nhom: t('Case & PA'), viec: t('Xác nhận Case · thêm PA'), tu: t('ngày phát hiện'), ai: t('GV phụ trách'), hien: (v) => t('{a} ngày · gấp {b}', { a: v.ngay, b: v.ngayGap }), luat: t('Gấp = Case gấp hoặc SOS 3. Progress Test lớp thường luôn theo hạn thường.') },
+  { ma: 'xac_nhan_case', nhom: t('Case & PA'), viec: t('Xác nhận Case'), tu: t('ngày phát hiện'), ai: t('GV phụ trách'), hien: (v) => t('{a} ngày · gấp {b}', { a: v.ngay, b: v.ngayGap }), luat: t('Gấp = Case gấp hoặc SOS 3. Progress Test lớp thường luôn theo hạn thường.') },
   { ma: 'xac_minh_tin_hieu', nhom: t('Case & PA'), viec: t('Xác nhận nguyên nhân Case'), tu: t('ngày Case chờ xác nhận nguyên nhân'), ai: t('GV phụ trách'), hien: (v) => ngay(v.ngay) },
   { ma: 'ql_duyet_pa', nhom: t('Case & PA'), viec: t('Head trả lời Chờ duyệt'), tu: t('ngày gửi'), ai: t('Head chi nhánh'), hien: (v) => ngay(v.ngay), luat: t('Đề xuất PA, xin ý kiến, đề xuất sửa thông tin, xử lý / thu hồi Ý thức, xin xoá, không cần theo dõi, đề xuất chuyển lớp — tính cả ngày gửi.') },
   { ma: 'giu_pa_gv', nhom: t('Case & PA'), viec: t('Head trả lời PA khác quy chế'), tu: t('ngày gửi'), ai: t('Head chi nhánh'), hien: (v) => t('{n} ngày sau ngày gửi', { n: v.ngay }), luat: t('Quá hạn Head chưa trả lời thì máy chốt theo PA của GV.') },
@@ -28,12 +28,11 @@ const DONG: { ma: MaHan; nhom: string; viec: string; tu: string; ai: string; hie
   { ma: 'ket_thuc_pa', nhom: t('Case & PA'), viec: t('PA quy chế "1 tháng"'), tu: t('ngày tạo PA'), ai: '—', hien: (v) => t('{n} ngày, tới CN', { n: v.ngay }) },
   { ma: 'xu_ly_vi_pham', nhom: t('Ý thức'), viec: t('Xử lý vi phạm'), tu: t('ngày Head duyệt'), ai: t('GVCN'), hien: (v) => ngay(v.ngay) },
   { ma: 'bao_ph_vi_pham', nhom: t('Ý thức'), viec: t('Trao đổi với PH sau xử lý vi phạm'), tu: t('ngày GVCN lưu'), ai: t('TVV của HV'), hien: (v) => ngay(v.ngay), luat: t('N1, N2 · ngày lưu là ngày 1 · gồm T7, CN · hết 23:59.') },
-  { ma: 'bao_ph_khac', nhom: t('Ý thức'), viec: t('Trao đổi với PH việc khác'), tu: t('ngày việc sinh'), ai: t('TVV của HV'), hien: (v) => ngay(v.ngay), luat: t('Test, SOS, sau họp, Tình hình học tập. Chuyển lớp: Chủ nhật trước tuần HV vào lớp.') },
-  { ma: 'sos_chinh', nhom: t('Ý thức'), viec: t('Phối hợp SOS'), tu: t('ngày lên SOS'), ai: t('GVCN'), hien: (v) => ngay(v.ngay) },
+  /* N479: `bao_ph_khac`, `sos_chinh`, số ngày của `ban_giao_doi_gv` hết tác dụng với việc mới → không hiện (`HAN_AN`), lưu vẫn giữ số. */
   { ma: 'tra_lai_vi_pham', nhom: t('Ý thức'), viec: t('Vi phạm bị trả lại'), tu: t('ngày TVV trả lại'), ai: t('GV ghi / GVCN'), hien: (v) => ngay(v.ngay), luat: t('N61 · ngày trả là ngày 1 · chờ GV sửa thì hạn Trao đổi với PH tạm dừng.') },
   /* PR-63 (PTA 18/12): bỏ hai dòng Meeting CX / GĐCN — hạn Kết quả họp theo dòng Meeting CX ở Quản trị › Case & SOS (một hạn một chỗ sửa). N430: Xếp lịch họp = Chủ nhật tuần giao, không chỗ sửa. */
   { ma: 'chot_lo_trinh', nhom: t('Lộ trình & lớp'), viec: t('Chốt lộ trình lớp thường'), tu: t('tuần Final'), ai: t('Head'), hien: (v) => `${THU[v.thu]} ${TUAN[v.tuanLech]}`, luat: t('N20 · nhắc từ T2 tuần trước Final.') },
-  { ma: 'ban_giao_doi_gv', nhom: t('Lộ trình & lớp'), viec: t('Bàn giao đổi GV'), tu: t('ngày đổi GV'), ai: t('GV cũ'), hien: (v) => t('{a} ngày · còn xem {b}', { a: v.ngay, b: v.xemNgay }), luat: t('N29 · GV cũ còn xem lớp cũ thêm số ngày này. Đổi từ tuần sau: hạn Chủ nhật trước tuần GV mới dạy.') },
+  { ma: 'ban_giao_doi_gv', nhom: t('Lộ trình & lớp'), viec: t('Bàn giao đổi GV'), tu: t('ngày đổi GV'), ai: t('GV cũ'), hien: (v) => t('còn xem {n} ngày', { n: v.xemNgay }), luat: t('N29 · GV cũ còn xem lớp cũ thêm số ngày này.') },
   { ma: 'buoc_tiep_sau_thi', nhom: t('Lộ trình & lớp'), viec: t('Bước tiếp sau thi thật'), tu: t('ngày có KQ thi'), ai: t('TVV của HV'), hien: (v) => ngay(v.ngay), luat: 'N6' },
 ];
 const NHAN_TRUONG: Record<string, string> = { ngay: t('Số ngày'), ngayGap: t('Gấp'), xemNgay: t('Còn xem'), kyTuan: t('Số tuần'), tuanLech: t('Tuần'), thu: t('Thứ') };
@@ -61,7 +60,7 @@ export function HanMacDinhAdmin() {
   /* Ghép MỘT hạn lên bản mới nhất rồi lưu — lưu, Về gốc và Hoàn tác đều chỉ đổi đúng hạn đó (không đè hạn khác vừa sửa). */
   const gui = async (ma: MaHan, v: GiaTri, khoiPhucTu?: number) => {
     const cur = hienTai();
-    const han = { ...cur.han, [ma]: v } as HanMacDinh;
+    const han = { ...cur.han, [ma]: ghepHanHien(ma, cur.han[ma] as unknown as GiaTri, v) } as HanMacDinh;
     const x = await api.put<{ id: number; truocId: number; truocHan: HanMacDinh; doi: unknown[] }>('/admin/cau-hinh/han', { han, tuPhienBan: cur.id, khoiPhucTu });
     vuaLuu.current = { id: x.id, han };
     r.reload(); invalidate('/admin/nhat-ky'); void phien.reload();   // phiên mang bản hạn — các màn khác tính theo bản mới ngay
@@ -96,8 +95,7 @@ export function HanMacDinhAdmin() {
             </div>
             <ul className="m-0 list-none p-0">
               {DONG.filter((q) => q.nhom === n).map((q) => {
-                const v = d.han[q.ma] as unknown as GiaTri;
-                const g = d.goc[q.ma] as unknown as GiaTri;
+                const [v, g] = [d.han, d.goc].map((x) => Object.fromEntries(truongHanHien(q.ma).map((k) => [k, (x[q.ma] as unknown as GiaTri)[k]])));
                 const khacGoc = JSON.stringify(v) !== JSON.stringify(g);
                 return (
                   <li key={q.ma} className="grid gap-1 border-b px-4 py-2.5 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)_2rem] sm:items-center sm:gap-3" style={{ borderColor: 'var(--line)' }}>
