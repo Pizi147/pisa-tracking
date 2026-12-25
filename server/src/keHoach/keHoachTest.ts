@@ -17,7 +17,7 @@ import { can, classScopeSql, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, scopeFor, 
 import { boKhoaCuoiTuan, choSuaLichTest, coHopKyNang, requireSuaLichTest, vuotKhoaCuoiTuan } from '../platform/moSuaLichTest.ts';
 import { demoToday } from '../demoConfig.ts';
 import { entrySkillsOf, expectationFor, oNhapHoc } from '../fasttrack/scoring.ts';
-import { createAttempt, docChoSoSauLich, docChoTaoLuot, loadBundle, oXongCua, refreshOutcome, resultOf, saveScore, scoresOf, setSkillSkip } from '../fasttrack/attempts.ts';
+import { createAttempt, docChoSoSauLich, docChoTaoLuot, loadAttempt, loadBundle, oXongCua, refreshOutcome, resultOf, saveScore, scoresOf, setSkillSkip } from '../fasttrack/attempts.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
 import { currentCycle, nextAttemptNo } from '../fasttrack/cycles.ts';
 import {
@@ -948,16 +948,24 @@ export function luuDot(p: Principal, i: {
   /* S5 L43: MỘT chuông Head + BPXL cho cả đợt (mọi kỹ năng, cả lượt kéo theo) — tuần của kỹ năng dời đầu tiên. */
   docKhiMo([...docChoDatTuan(p, a, [...doi.map((b) => ({ skill: b.skill, periodId: datTuan.find((k) => k.skill === b.skill)!.periodId, tuan: String(b.den).slice(0, 10) })),
     ...i.kyNang.filter((k) => k.bo !== undefined && !k.periodId).map((k) => ({ skill: k.skill, periodId: 0, tuan: homNay }))], homNay),
+  ...(i.kyNang.some((k) => k.bo) ? [() => resultOf(loadAttempt(i.attemptId))] : []),   // Đợt 35d: `setSkillSkip` hỏi lượt đã chốt chưa
   ...docChoSoSauLich(a, i.kyNang.map((k) => k.skill), homNay)]);
   const baoDot = () => { if (!i.khiTao && !i.khongBaoMt && doi.length) baoDoiLichMt(p, a, String(doi[0].den).slice(0, 10), homNay); };
   const xong = <T>(kq: T): T => { docTruocGhi(docChoSoSauLich(a, i.kyNang.map((k) => k.skill), homNay)); return kq; };   // các bảng nguồn vừa đổi: đọc lại một lượt cho phần chạy trước COMMIT
   return tx(() => {
-    for (const k of i.kyNang) {            // bo=true: đang bắt buộc → bỏ; bo=false: đang bỏ → đưa lại
-      const r = rows.find((x) => x.skill === k.skill);
-      if (k.bo !== undefined && r && !!r.required === k.bo) setSkillSkip(p, i.attemptId, k.skill, k.bo, i.lyDoBo ?? undefined);
-    }
+    /* Đợt 35d: đưa lại, đặt tuần, rồi mới xoá (kỹ năng có điểm trước, trống sau) — xét chốt lượt trên kết quả CUỐI của lần lưu, không hỏi / mở Case ở bước giữa. */
+    const diem = i.kyNang.some((k) => k.bo) ? scoresOf(i.attemptId) : [];
+    const thuTuBo = (k: { skill: string }) => (entrySkillsOf(k.skill as any).some((e) => diem.some((x) => x.skill === e && (x.band != null || x.raw_score != null))) ? 0 : 1);
+    const doiBo = (bo: boolean) => {            // bo=true: đang bắt buộc → bỏ; bo=false: đang bỏ → đưa lại
+      for (const k of i.kyNang.filter((x) => x.bo === bo).sort((x, y) => thuTuBo(x) - thuTuBo(y))) {
+        const r = rows.find((x) => x.skill === k.skill);
+        if (r && !!r.required === bo) setSkillSkip(p, i.attemptId, k.skill, bo, i.lyDoBo ?? undefined);
+      }
+    };
+    doiBo(false);
     if (lo) {
       ghiDoiTheoLo(p, lo(), demoToday());
+      doiBo(true);
       baoDot();
       return xong({ ok: true as const, doi: doi.map((b) => b.skill), keoTheo: sau.map((l) => `MT${l.no}`) });
     }
@@ -972,6 +980,7 @@ export function luuDot(p: Principal, i: {
       }
       setSkillWeek(p, i.attemptId, b.skill, periodId, { reason: i.reason ?? null, force: true, khiTao: i.khiTao, khongBaoGvcn: i.khongBaoGvcn, khongBaoMt: true });
     }
+    doiBo(true);
     baoDot();
     return xong({ ok: true as const, doi: doi.map((b) => b.skill) });
   });

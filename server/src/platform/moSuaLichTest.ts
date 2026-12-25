@@ -87,9 +87,16 @@ export function bpxlVuongDiem(p: Principal, a: { id: number; class_id: number | 
   return !!co.co;
 }
 
+/**
+ * Đợt 35d (chủ SP 25/12): Admin xoá / khôi phục TỪNG kỹ năng của lượt MT như Head, đúng chi nhánh của lớp — kể cả kỹ năng đã có điểm (sau câu hỏi).
+ * Không thêm quyền vào vai (`ATTEMPT_SKIP_SKILL` vẫn của Head). Chỉ xét grant Admin: Admin chi nhánh khác kiêm BPXL thì ở lớp này vẫn là BPXL.
+ */
+export const duocBoKyNang = (p: Principal, ctx: Ctx): boolean => can(p, PERMISSIONS.ATTEMPT_SKIP_SKILL, ctx)
+  || can({ ...p, grants: p.grants.filter((g) => g.roleKey === 'office_admin') }, PERMISSIONS.PLAN_WEEK, ctx);
+
 /** Cờ theo lớp của hộp lịch một đợt (`HopKyNang`): quyền điểm · Xoá kỹ năng · Dời hạn chấm — web không tự hỏi quyền (không xét phạm vi). */
 export const coHopKyNang = (p: Principal, ctx: Ctx) => ({
-  diem: !laBpxlXepLich(p, ctx), huy: can(p, PERMISSIONS.ATTEMPT_SKIP_SKILL, ctx), han: can(p, PERMISSIONS.DEADLINE_OVERRIDE, ctx),
+  diem: !laBpxlXepLich(p, ctx), huy: duocBoKyNang(p, ctx), han: can(p, PERMISSIONS.DEADLINE_OVERRIDE, ctx),
 });
 
 /** `require_` của đường ghi lịch Test (thay `require_(PLAN_WEEK)`). */

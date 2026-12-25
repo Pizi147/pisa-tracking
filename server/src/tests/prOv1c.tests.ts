@@ -6,6 +6,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 import { tieuChiThu } from '../seed/tieuChiThu.ts';
 import { nhanXetCaseThu } from './luotThu.ts';
 import { duXacNhan } from './luotThu.ts';
+import { voiXacNhan } from '../platform/nguCanhRequest.ts';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrOv1cTests(t: YThucTestKit) {
@@ -148,7 +149,7 @@ export async function runPrOv1cTests(t: YThucTestKit) {
     const a = luot[0];
     dung(a);
     baKyNang(a);
-    attempts.setSkillSkip(QL, a, 'speaking', true, 'Không mock lại');
+    voiXacNhan(() => attempts.setSkillSkip(QL, a, 'speaking', true, 'Không mock lại'));
     assert(kq(a).chot && caseCua(a).length === 1, `Không mock lại: chot ${kq(a).chot}, Case ${caseCua(a).length}`);
   }));
 
@@ -170,7 +171,7 @@ export async function runPrOv1cTests(t: YThucTestKit) {
       const a = luot[0];
       dung(a);
       baKyNang(a);
-      attempts.setSkillSkip(QL, a, 'speaking', true, 'Không mock lại');   // N134: chốt nhờ bỏ kỹ năng (dời tuần không còn là chốt)
+      voiXacNhan(() => attempts.setSkillSkip(QL, a, 'speaking', true, 'Không mock lại'));   // N134: chốt nhờ bỏ kỹ năng (dời tuần không còn là chốt)
       const c = caseCua(a)[0];
       assert(c && c.status !== 'done', 'phải có Case L sau chốt');
       /* OV-12c: nguyên nhân Case MT = nhận xét của bài; "đã có người làm" = PA đã được xác nhận (chưa xác nhận PA → em đạt lại thì xoá hẳn). */
@@ -198,11 +199,11 @@ export async function runPrOv1cTests(t: YThucTestKit) {
     const a = luot[0];
     dung(a);
     baKyNang(a);
-    attempts.setSkillSkip(QL, a, 'speaking', true, 'Không mock lại');   // N134: chốt nhờ bỏ kỹ năng (dời không còn là chốt)
+    voiXacNhan(() => attempts.setSkillSkip(QL, a, 'speaking', true, 'Không mock lại'));   // N134: chốt nhờ bỏ kỹ năng (dời không còn là chốt)
     attempts.setSkillSkip(QL, a, 'speaking', false, null);
     assert(!kq(a).chot && kq(a).provisional, 'Bỏ "Không mock lại" → về tạm thời');
     assert(caseCua(a).length === 1 && caseCua(a)[0].status !== 'done', 'Case đã có giữ nguyên');
-    attempts.setSkillSkip(QL, a, 'speaking', true, 'Không mock lại');
+    voiXacNhan(() => attempts.setSkillSkip(QL, a, 'speaking', true, 'Không mock lại'));
     attempts.refreshOutcome(QL, a); attempts.refreshOutcome(QL, a);
     assert(all(`SELECT id FROM sos_cases WHERE student_id = ? AND status != 'done'`, one('SELECT student_id s FROM assessment_attempts WHERE id = ?', a).s).length === 1,
       'chỉ 1 Case đang mở');
@@ -224,7 +225,7 @@ export async function runPrOv1cTests(t: YThucTestKit) {
     vang(a, 'speaking');
     const dang = doc();   // N134: dời = vẫn tạm thời ở mọi chỗ đọc
     assert(dang.st && dang.ev && dang.ft && dang.kq && dang.loai === 'chuaDu', `dời: ${JSON.stringify(dang)}`);
-    attempts.setSkillSkip(QL, a, 'speaking', true, 'Không mock lại');
+    voiXacNhan(() => attempts.setSkillSkip(QL, a, 'speaking', true, 'Không mock lại'));
     const sau = doc();
     assert(!sau.st && !sau.ev && !sau.ft && !sau.kq && sau.loai === 'sos1', `sau chốt: ${JSON.stringify(sau)}`);
     const v = dm.attemptProgressView({ scored: 3, required: 4, passed: null, sos: 1, chot: true });

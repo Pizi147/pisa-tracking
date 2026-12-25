@@ -17,6 +17,8 @@ export const EN_XOA_MT = {
   'Chỉ Head khôi phục được MT đã xoá.': 'Only Heads can restore a deleted MT.',
   '{mon} ra khỏi MT này, không tính vào kết quả. Khôi phục được ngay ở dòng {mon}.': '{mon} leaves this MT and is not counted in the result. Restore it any time from the {mon} row.',
   'Xoá cả điểm': 'Delete the score too',
+  'Lượt đủ điểm, máy sẽ chốt kết quả. Vẫn xoá?': 'All remaining skills have scores, so the result will be finalised. Delete anyway?',
+  'Chỉ Head, Admin': 'Heads and Admins only',
   '{mon} đã có điểm. Xoá cả điểm?': '{mon} already has a score. Delete the score too?',
   'Xoá kỹ năng khỏi MT': 'Delete skill from MT',
   'Xoá MT': 'Delete MT',

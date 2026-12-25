@@ -515,7 +515,7 @@ function DongKyNangHop({ k, o, moi, loai, d, noiBat, khaiGiang, tongTuan, onTuan
   k: KyNangKH; o?: OKyNang; moi: boolean; loai: 'ft' | 'thuong'; d: Dong; noiBat: boolean; homNay: string | null; busy: boolean;
   khaiGiang?: string | null; tongTuan?: number | null; onTuan: (t: Tuan) => void; goc: string | null;
 }) {
-  /* Lớp thường luôn đủ bộ môn — không có "Xoá" môn (Q3). OV-10a: Admin không có `attempt.skip_skill` → nút mờ "Chỉ Quản lý" (máy chủ 403). */
+  /* Lớp thường luôn đủ bộ môn — không có "Xoá" môn (Q3). Đợt 35d: Admin xoá được như Head; người khác thấy nút mờ "Chỉ Head, Admin" (máy chủ 403). */
   const bo = !d.tick;
   const nhanTuan = loai === 'thuong' && d.weekStart ? nhanTuanKhoa(d.weekStart, khaiGiang ?? null, tongTuan ?? null) : null;
   const coDiem = !moi && o?.khoa === 'đã có điểm';

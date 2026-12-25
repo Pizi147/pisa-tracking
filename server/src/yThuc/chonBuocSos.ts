@@ -180,17 +180,21 @@ export function moBuocQuaHan(branchId: number, homNay: string): number {
 /**
  * Đã có người đụng các bước `ph` hay việc con của chúng từ lúc `tu` mà dòng việc không đổi (`daoLai` không thấy, `donViec` sẽ xoá mất): TVV ghi "chưa liên hệ
  * được", bình luận, tệp, đổi hạn / người, thêm việc con… Mở tuyến · Từ chối · Rút dùng chung.
+ * `luot` (Đợt 35d, Hoàn tác xoá kỹ năng ở hộp MT): kèm việc chính SOS của các lượt này; bước có thể có từ trước lần lưu nên chỉ tính chữ ghi từ `tu`; chỉ thêm / bớt
+ * người theo dõi thì chưa phải có người làm.
  */
-function coNguoiLam(ph: readonly number[], tu: string): boolean {
-  const V = '(SELECT loai, id FROM v)';
+export function coNguoiLam(ph: readonly number[], tu: string, luot?: readonly number[]): boolean {
+  const V = '(SELECT loai, id FROM v)', tuLuc = (cot: string) => (luot ? ` AND ${cot} >= ?2` : '');
+  const SO = { viec_mo_ta: 'sua_luc', viec_ten: 'sua_luc', viec_ket_qua: 'sua_luc', viec_khan: 'luc', viec_han_gio: 'luc', viec_giao_lan: 'luc' };
   return !!db().prepare(`WITH ph AS (SELECT value AS id FROM json_each(?1)), v AS (SELECT 'phoi_hop' AS loai, id FROM ph
-        UNION ALL SELECT 'bao_ph', id FROM viec_bao_ph WHERE phoi_hop_id IN (SELECT id FROM ph) UNION ALL SELECT 'meeting', id FROM meeting_phan WHERE phoi_hop_id IN (SELECT id FROM ph))
-      SELECT 1 FROM viec_bao_ph_lan WHERE ('bao_ph', viec_id) IN ${V}
+        UNION ALL SELECT 'bao_ph', id FROM viec_bao_ph WHERE phoi_hop_id IN (SELECT id FROM ph) UNION ALL SELECT 'meeting', id FROM meeting_phan WHERE phoi_hop_id IN (SELECT id FROM ph)
+        UNION ALL SELECT 'sos', value FROM json_each(?3))
+      SELECT 1 FROM viec_bao_ph_lan WHERE ('bao_ph', viec_id) IN ${V}${tuLuc('ghi_luc')}
       UNION ALL SELECT 1 FROM viec_binh_luan WHERE (loai, ref_id) IN ${V} AND tao_luc >= ?2
-      ${['viec_mo_ta', 'viec_ten', 'viec_ket_qua', 'viec_khan', 'viec_han_gio', 'viec_giao_lan'].map((b) => `UNION ALL SELECT 1 FROM ${b} WHERE (loai, ref_id) IN ${V}`).join('\n      ')}
-      UNION ALL SELECT 1 FROM viec_han_lan WHERE (loai, viec_id) IN ${V}
-      UNION ALL SELECT 1 FROM attachments WHERE owner_type = 'sos_coordination_action' AND owner_id IN (SELECT id FROM ph)
-      UNION ALL SELECT 1 FROM tasks WHERE (cha_loai, cha_id) IN ${V} LIMIT 1`).get(JSON.stringify(ph), tu);
+      ${Object.entries(SO).map(([b, cot]) => `UNION ALL SELECT 1 FROM ${b} WHERE (loai, ref_id) IN ${V}${tuLuc(cot)}${luot && b === 'viec_giao_lan' ? " AND truong != 'theo_doi'" : ''}`).join('\n      ')}
+      UNION ALL SELECT 1 FROM viec_han_lan WHERE (loai, viec_id) IN ${V}${tuLuc('luc')}
+      UNION ALL SELECT 1 FROM attachments WHERE ((owner_type = 'sos_coordination_action' AND owner_id IN (SELECT id FROM ph)) OR (owner_type, owner_id) IN (SELECT 'gv_' || loai, id FROM v))${tuLuc('created_at')}
+      UNION ALL SELECT 1 FROM tasks WHERE (cha_loai, cha_id) IN ${V}${tuLuc('created_at')} LIMIT 1`).get(JSON.stringify(ph), tu, JSON.stringify(luot ?? []));
 }
 /** Tin "việc mới" cho BPXL + CX / GĐCN của các bước Meeting vừa chạy. TRONG tx. */
 function baoMeeting(ph: readonly number[], studentId: number): void {

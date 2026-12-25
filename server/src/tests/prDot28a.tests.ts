@@ -157,6 +157,8 @@ async function luuGop(t: YThucTestKit) {
         for (const x of FT) {
           await luu('FT bỏ một kỹ năng', guiDot(x.id, [{ skill: x.kn[0].skill, bo: true }], { lyDoBo: 'Miễn' }));
           await luu('FT đưa lại', guiDot(x.id, [{ skill: x.kn[0].skill, bo: false, periodId: ranh(x.hv, 3) }]));
+          await luu('FT bỏ có Hoàn tác', guiDot(x.id, [{ skill: x.kn[0].skill, bo: true }], { lyDoBo: 'Miễn', hoanTac: true }));   // Đợt 35d: chụp thêm phần SOS
+          await lam(guiDot(x.id, [{ skill: x.kn[0].skill, bo: false, periodId: ranh(x.hv, 3) }]));
           await luu('FT kéo lượt sau', guiDot(x.id, x.kn.map((q) => ({ skill: q.skill, periodId: ranh(x.hv, 4) })), { doiSau: 1 }));
           await luu('FT xếp MT mới', { ai: HEAD, method: 'POST', url: '/ke-hoach-test/xep-moi', body: { studentId: x.hv, tuan: Object.fromEntries(['listening', 'reading', 'writing', 'speaking'].map((q) => [q, ranh(x.hv, 0)])), force: true } });
         }
@@ -165,7 +167,7 @@ async function luuGop(t: YThucTestKit) {
       const nhom = [...new Set(ds.map((d) => d.ten))];
       const sai = [...r.sai, ...nhom.flatMap((t) => doTran(ds.filter((d) => d.ten === t), TRAN_LUOT_GHI.lich[t.replace(/^(FT|thường) /, '') as keyof typeof TRAN_LUOT_GHI.lich], t))];
       if (khac.length) console.log(`      không lưu được: ${khac.join('\n        ')}`);
-      assert(nhom.length === 12 && khac.every((x) => / 400 \{"error":"MT\d+ phải trước/.test(x)) && r.ma[403] === FT.length + THUONG.length, `${nhom} · ${khac} · ${JSON.stringify(r.ma)}`);
+      assert(nhom.length === 13 && khac.every((x) => / 400 \{"error":"MT\d+ phải trước/.test(x)) && r.ma[403] === FT.length + THUONG.length, `${nhom} · ${khac} · ${JSON.stringify(r.ma)}`);
       assert(!sai.length, sai.join('\n      '));
     });
 

@@ -23,7 +23,7 @@ import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
 import { NgaySinh } from './BangHoSoLop.tsx';
 import {
   KY_VONG_DAU_RA, LO_CHUYEN_NGAY_THUONG, NGUONG_KY_VONG, NORMAL_LADDER, REGULAR_SKILLS, addDaysIso, boMonLich, canLopDich, datFinalMon, datMt0Mon,
-  boTroKhiLen, ghepMucTieu, mucHan, ngay, khacGoiY, kiemDongLenh, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, tachMucTieu, tacDongChot, tuanVaoLopMacDinh, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
+  boTroKhiLen, ghepMucTieu, mucHan, ngay, khacGoiY, kiemDongLenh, locSeChot, laChuyenNgay, maHocLai, mocLoTrinh, mocThuong, tutorHvMacDinh, nhanKetQuaThuong, shortDate, tachMucTieu, tacDongChot, tuanVaoLopMacDinh, coBaoPhKhiChot, coPhieu, conTrongCuoiKhoa, tenMonNgan,
   quyCheChotLoTrinh, duongHoSoHocVien, thuNgay, tuanLich, vaiXemHocVien, type GoiYCuoiKhoa, type HuongLenh, type MucTieuLenh, type ProgrammeCode, type RegularSkill,
   viecChotLop, type NguonChotLop, type NhanTinLop,
 } from '@shared/domain/index.ts';
@@ -93,7 +93,7 @@ function lopTheoHuong(ds: readonly Lop[], huong: ChonHuong, ma: ProgrammeCode | 
  * TRANG CUỐI KHOÁ · LỚP THƯỜNG (P9b, N17 · N20 · N22; mockup ĐÃ DUYỆT `thiet-ke/v6/cuoi-khoa.html`) — trang con `?xem=cuoi-khoa` của hồ sơ lớp,
  * thay tab "Lộ trình tiếp theo", tab "Đánh giá đầu ra", hộp Kết quả đầu ra và hộp "Lộ trình · em". MỘT lời gọi (`GET /classes/:id/transition`).
  * QL: chọn tất cả / nhóm → thanh "Áp cho n em" (Hướng · Lớp cùng chi nhánh + "+ Mở lớp mới…" · Tuần · Kỳ vọng FT) → sửa ngoại lệ trên dòng →
- * chân dính tóm tắt (`tacDongChot`, cùng luật máy chủ lúc thi hành) → "Chốt · n em" (một bước, theo lô; em lỗi giữ dòng + lý do, "Thử lại n em").
+ * chân dính tóm tắt (`tacDongChot`, cùng luật máy chủ lúc thi hành) → "Chốt · n em" CHỈ các em được tích (Đợt 35d, `locSeChot`; một bước, theo lô; em lỗi giữ dòng + lý do, "Thử lại n em").
  * GVCN: xem + Nhận xét (không bắt buộc). Người khác: chỉ xem lộ trình đã chốt. 375: mỗi em một thẻ, thanh áp thành tấm dưới.
  *
  * CHOT-LO-TRINH-PANEL (mockup v25 `thiet-ke/v25/chot-lo-trinh-panel.html`, chủ SP duyệt 25/11): CÙNG thân này mở được làm PANEL trong khe 720 của Công việc (`panel`):
@@ -261,6 +261,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const ds = d.students;
   const dongs = ds.map((e) => { const x = dongCua(e); return { e, x, sai: kiem(e, x) ?? (doiKv(e, x) ? kvLoi(x) : null), lenh: doiLenh(e, x), kv: doiKv(e, x) }; });
   const guiDuoc = dongs.filter((r) => (r.lenh || r.kv) && !r.sai);
+  const seChot = locSeChot(guiDuoc, chon);
   /* Dòng QL đã sửa mà chưa gửi được: lý do hiện ngay dưới ô Hướng (trừ "chọn lớp" — đếm riêng "chờ chọn lớp"; "Ghi lý do ngắn" đã hiện ở ô Lý do). */
   const canSua = new Map(dongs.filter((r) => (r.lenh || r.kv) && r.sai && r.sai !== 'Chọn lớp chuyển đến' && sua[r.e.id]).map((r) => [r.e.id, r.sai!]));
   const laChoLop = (r: (typeof dongs)[number]) => !khoa(r.e) && !!r.x.huong && r.x.huong !== 'dung' && !r.x.lop;
@@ -324,7 +325,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const ketThuc = (ok: number[], failed: { studentId: number; message: string }[], loai: 'chot' | 'nhap' = 'chot', giao = 0, luot?: LuotChot) => {
     setLoi(Object.fromEntries(failed.map((f) => [f.studentId, f.message])));
     setSua((m) => { const n = { ...m }; for (const id of ok) delete n[id]; return n; });
-    setChon(new Set(failed.map((f) => f.studentId)));
+    if (loai === 'chot' || failed.length) setChon(new Set(failed.map((f) => f.studentId)));   // Lưu nháp xong giữ ô tích — bấm Chốt tiếp được ngay
     setLocTam(null);
     setKetQua({ ok: luot ? luot.ok.length : ok.length, loi: failed.length, loai, giao, luot });
     if (failed.length) setLoc('loi');
@@ -344,7 +345,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   };
   /** N367: `giao` = trả lời từ hộp báo giao việc ("Chỉ chốt" = false; cả lượt hỏng → ném lại cho hộp hiện). Trống = chưa hỏi. */
   const chot = async (chiEm?: number[], giao?: boolean): Promise<void> => {
-    const nhom = guiDuoc.filter((r) => !chiEm || chiEm.includes(r.e.id));
+    const nhom = chiEm ? guiDuoc.filter((r) => chiEm.includes(r.e.id)) : seChot;
     if (!nhom.length) return;
     /* HV chưa có quyết định (sửa quyết định cũ giữ phiếu như trước, không qua hộp) — cùng thứ tự gửi: cả lô, rồi từng HV chuyển ngay / chi nhánh khác. */
     const rieng0 = (r: (typeof nhom)[number]) => { const c = r.x.lop ? lopCua.get(r.x.lop) : null; return laChuyenNgay(r.x.tuan, h) || (!!c && c.branchId !== d.from.branchId); };
@@ -773,7 +774,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const nxDoi = nxKhac(ds, nhanXet, nxDaGui.current).length;
 
   const tomTat = (() => {
-    const lenh = guiDuoc.filter((r) => r.lenh);
+    const lenh = seChot.filter((r) => r.lenh);
     const theoLop = new Map<string, number>();
     for (const r of lenh) {
       const hl = huongLenh(r.x)!;
@@ -782,11 +783,13 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     }
     const tuan = [...new Set(lenh.map((r) => r.x.tuan))];
     /* Bổ trợ / Trao đổi với PH chỉ sinh khi có lệnh gửi đi; dòng chỉ đổi Kỳ vọng chỉ tính Case Tutor (goiY null). */
-    const td = tacDongChot(guiDuoc.map((r) => ({ huong: huongLenh(r.x), goiY: r.lenh ? r.e.cuoiKhoa?.goiY ?? null : null, toFt: !!(r.x.lop && lopCua.get(r.x.lop)?.ft) || r.x.huong === 'fast_track',
+    const td = tacDongChot(seChot.map((r) => ({ huong: huongLenh(r.x), goiY: r.lenh ? r.e.cuoiKhoa?.goiY ?? null : null, toFt: !!(r.x.lop && lopCua.get(r.x.lop)?.ft) || r.x.huong === 'fast_track',
       kyVong: r.kv && r.x.kv ? { dat: r.x.kv.dat, nguyenNhan: r.x.kv.nn, mon: r.x.kv.mon } : null })));
     const baoPh = lenh.filter((r) => coBaoPhKhiChot(huongLenh(r.x)!, r.e.cuoiKhoa?.goiY ?? null)).map((r) => r.e.fullName);
     const choFinal = lenh.some((r) => !r.e.cuoiKhoa?.goiY);
-    const dong1 = [t('{n} HV sẵn sàng', { n: guiDuoc.length }), ...[...theoLop].map(([lop, n]) => `${n} → ${lop}`),
+    /* HV đã đủ hướng / lớp mà chưa tích thì không gửi — nói ở chân để không tưởng đã chốt cả. */
+    const chuaTich = guiDuoc.length === seChot.length ? [] : seChot.length ? [t('còn {n} HV chưa tích', { n: guiDuoc.length - seChot.length })] : [t('tích HV để chốt')];
+    const dong1 = [t('{n} HV sẵn sàng', { n: seChot.length || guiDuoc.length }), ...chuaTich, ...[...theoLop].map(([lop, n]) => `${n} → ${lop}`),
       ...(tuan.length === 1 ? [t('bắt đầu {tuan}', { tuan: laChuyenNgay(tuan[0], h) ? t('ngay hôm nay') : tuanLich(tuan[0], h) })] : [])].join(' · ');
     /* Chuyển ngay (Hoàn tác, không hộp hỏi — chủ SP 25/11): tên em hiện ở chân để thấy ngay trước khi bấm Chốt. */
     const tenNgay = lenh.filter((r) => laChuyenNgay(r.x.tuan, h)).map((r) => r.e.fullName);
@@ -820,23 +823,23 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   };
   /* Nâng cấp (a) (chủ SP 25/11): nút Chốt nói tác động — "Chốt 2 em → MB BE 05 · W4 SEP"; nhiều lớp / tuần viết gọn "2 lớp" / "2 tuần" (không cắt "…"). */
   const chuChot = (() => {
-    const lenh = guiDuoc.filter((r) => r.lenh);
-    if (!lenh.length) return t('Chốt · {n} HV', { n: guiDuoc.length });
+    const lenh = seChot.filter((r) => r.lenh);
+    if (!lenh.length) return t('Chốt · {n} HV', { n: seChot.length });
     const coLop = lenh.filter((r) => canLopDich(huongLenh(r.x)!));
     const maLop = [...new Set(coLop.map((r) => lopCua.get(r.x.lop!)?.code ?? '—'))];
     const tuan = [...new Set(coLop.map((r) => r.x.tuan))];
     const khongLop = lenh.length - coLop.length;
-    if (!coLop.length) return t('Chốt {n} HV · {dich}', { n: guiDuoc.length, dich: t('Không chuyển lớp') });
+    if (!coLop.length) return t('Chốt {n} HV · {dich}', { n: seChot.length, dich: t('Không chuyển lớp') });
     const dich = [
       maLop.length === 1 ? maLop[0] : t('{n} lớp', { n: maLop.length }),
       tuan.length === 1 ? (laChuyenNgay(tuan[0], h) ? t('Hôm nay') : tuanLich(tuan[0], h)) : t('{n} tuần', { n: tuan.length }),
       ...(khongLop ? [t('{n} HV không chuyển lớp', { n: khongLop })] : []),
     ].join(' · ');
-    return t('Chốt {n} HV → {dich}', { n: guiDuoc.length, dich });
+    return t('Chốt {n} HV → {dich}', { n: seChot.length, dich });
   })();
   const soLoi = Object.keys(loi).length;
   /* N36: em có bậc > 0 sẽ mở lộ trình mới (Lên lớp / Học lại / Lên FT) ở lần chốt này → hiện ô chung. */
-  const soBac = guiDuoc.filter((r) => r.lenh && (r.e.bacYThuc ?? 0) > 0 && ['len_lop', 'hoc_lai', 'fast_track'].includes(huongLenh(r.x) ?? '')).length;
+  const soBac = seChot.filter((r) => r.lenh && (r.e.bacYThuc ?? 0) > 0 && ['len_lop', 'hoc_lai', 'fast_track'].includes(huongLenh(r.x) ?? '')).length;
 
   /* QC-GAN (Q74 / Q75 / Q77): câu quy chế theo lựa chọn đang sửa — NHẸ HƠN: bỏ hàng "Quy chế" ở chân, câu vào ⓘ đầu trang. */
   const qcChot = laQl && !(soLoi && ketQua) ? quyCheChotLoTrinh({
@@ -874,7 +877,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
     ) : (
       <>
         <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => luuNhap()}>{t('Lưu nháp')}</button>
-        <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !guiDuoc.length} onClick={() => chot()}>
+        <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-0" disabled={busy || !seChot.length} onClick={() => chot()}>
           {tienDo && busy ? t('Đang chuyển… {a}/{b} HV', { a: tienDo[0], b: tienDo[1] }) : chuChot}</button>
       </>
     )
@@ -1123,8 +1126,8 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       </span>
     </div>
   );
-  /* Nâng cấp (c): tick = chọn để ÁP CHUNG; "Chốt" gửi mọi em sẵn sàng (kể cả em không tick) — tách hai số ngay trên thanh. */
-  const chonChot = laQl && <span className="font-medium text-dim"> · {t('{k} sẵn sàng chốt', { k: dsChon.filter((r) => guiDuoc.includes(r)).length })}</span>;
+  /* Nâng cấp (c), Đợt 35d: tích = chọn để ÁP CHUNG và để CHỐT; HV đã chọn mà còn thiếu lớp / hướng không gửi — tách hai số ngay trên thanh. */
+  const chonChot = laQl && <span className="font-medium text-dim"> · {t('{k} sẵn sàng chốt', { k: seChot.length })}</span>;
   const apBar = (
     <div role="toolbar" aria-label={t('Áp cho các HV đã chọn')} className="ck-ap">
       <div className="flex items-center gap-2.5 text-sm font-semibold"><span className="tabular-nums">{t('{n} HV đã chọn', { n: chon.size })}{chonChot}</span><span className="ml-auto">{boChon}</span></div>
