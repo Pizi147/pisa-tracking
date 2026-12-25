@@ -6,9 +6,9 @@ import {
   gvcnDoiMtCu, khoaCuoiTuan, khungTuanMt0, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
   type AssessedSkill, type SitStatus, type SkillProgress, nhanBaiThuong, soThuTuLuot } from '../../../shared/domain/index.ts';
 import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
-import { HttpError, addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
+import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { can, explain, isCoreTeacherOf, loadPrincipal, require_, type Principal } from '../permissions.ts';
-import { boKhoaCuoiTuan, chanBpxlCoDiem, choSuaLichTest, laBpxlXepLich, requireSuaLichTest, vuotKhoaCuoiTuan } from '../platform/moSuaLichTest.ts';
+import { boKhoaCuoiTuan, chanBpxlCoDiem, choSuaLichTest, duocBoKyNang, laBpxlXepLich, requireSuaLichTest, vuotKhoaCuoiTuan } from '../platform/moSuaLichTest.ts';
 import { demoToday } from '../demoConfig.ts';
 import { chuaGhiBang, layMoc, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { NGUON_THAM_CHIEU, nhoThamChieu, thamChieuDayDuKhiKiem, xoaNhoThamChieu, type MocHeThong } from '../platform/mocHeThong.ts';
@@ -1392,8 +1392,11 @@ export function baoGvcnDoiLichThuongLop(p: Principal, classId: number, kind: str
   }
 }
 
+/** Câu hỏi khi xoá kỹ năng đã có điểm — `setSkillSkip` đọc cùng khoá để biết người dùng đã đồng ý. */
+export const CAU_XOA_DIEM = 'Kỹ năng đã có điểm — Xoá cả điểm?' satisfies Khoa;
+
 /**
- * PHẠM VI YÊU CẦU của một kỹ năng trong đợt (mục 10.1) — "Huỷ kỹ năng" / "Đưa lại vào đợt" của Quản lý (`ATTEMPT_SKIP_SKILL`).
+ * PHẠM VI YÊU CẦU của một kỹ năng trong đợt (mục 10.1) — "Huỷ kỹ năng" / "Đưa lại vào đợt" của Quản lý và Admin (`duocBoKyNang`).
  *
  * PR-MTGON (luật 3, chủ sản phẩm 08/10): Quản lý huỷ kỹ năng LÚC NÀO CŨNG ĐƯỢC — kể cả MT cũ, đã tới tuần thi, đang vắng. Còn chặn:
  *
@@ -1412,9 +1415,9 @@ export function setSkillScope(
 ) {
   const { attempt, row } = loadOne(attemptId, skill);
   const ctx = { classId: attempt.class_id, studentId: attempt.student_id };
-  if (!_opts.monDangKy && !_opts.daKiemQuyen && !can(p, PERMISSIONS.ATTEMPT_SKIP_SKILL, ctx)) {
+  if (!_opts.monDangKy && !_opts.daKiemQuyen && !duocBoKyNang(p, ctx)) {
     /* RA-2511 Q5 (N63 ②): BPXL Xoá / Khôi phục một kỹ năng ở Kế hoạch Test KHI CHƯA CÓ ĐIỂM (kể cả điểm đang cất) — cùng luật Xoá / Khôi phục cả MT. */
-    if (!laBpxlXepLich(p, ctx)) require_(p, PERMISSIONS.ATTEMPT_SKIP_SKILL, ctx, 'Chỉ Head mới đổi được phạm vi kỹ năng của một đợt.');
+    if (!laBpxlXepLich(p, ctx)) require_(p, PERMISSIONS.ATTEMPT_SKIP_SKILL, ctx, 'Chỉ Head, Admin mới đổi được phạm vi kỹ năng của một đợt.');
     chanBpxlCoDiem(p, attempt, entrySkillsOf(row.skill as AssessedSkill), `${tenMon(null, row.skill)} đã có điểm — nhờ Head.`);
   }
   const giuHuy = required && !!_opts.giuHuy && row.sit_status === 'cancelled';
@@ -1428,7 +1431,7 @@ export function setSkillScope(
         'Lớp thường luôn phải đủ bốn môn L/R/W/S. Không có thao tác miễn môn để hoàn tất Progress Test / Final Test.',
       );
     }
-    if (hasScore(attemptId, row.skill)) throw new HttpError(409, 'Kỹ năng đã có điểm — Xoá cả điểm?');
+    if (hasScore(attemptId, row.skill)) canXacNhan(CAU_XOA_DIEM, undefined, 'Xoá cả điểm');
   }
   /* Đưa lại: tuần đang giữ vướng thứ tự đợt → Chưa xếp (kiểm như dời một kỹ năng). MT0 ↔ MT1 lệch thứ tự chỉ là câu hỏi lúc xếp (N340 ⑦) → giữ tuần;
      chỉ trùng đúng tuần với MT khác (N130) mới bỏ. */

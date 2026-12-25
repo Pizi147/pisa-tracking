@@ -14,6 +14,9 @@ import { HOAN_TAC_PHUT, chayCoChup, daoLai, luuGhiDao, type BanGhiDao, type Dong
 export { HOAN_TAC_PHUT };
 import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { writeAudit } from '../platform/audit.ts';
+import { luotChiGhiDiem, refreshOutcome } from '../fasttrack/attempts.ts';
+import { laLuotMt } from '../fasttrack/skillSchedule.ts';
+import { dongBanCat } from '../fasttrack/ketQuaHuy.ts';
 
 const LOAI = 'ke_hoach.lich';
 
@@ -61,6 +64,16 @@ function motEmCoHoanTac<T>(p: Principal, bat: unknown, em: { studentId?: number 
   return tx(() => xepCoHoanTac(p, { bang: 'students', id: sid }, [sid], () => { const r = fn(); chayHenNgay(); return r as T & object; }));
 }
 
+/** Ô có điểm bị xoá trong lần lưu (Xoá kỹ năng ở hộp MT, dời tuần để Thi lại): lượt MT → các ô. Bài lớp thường không vào đây (kết quả tính ở `regular.ts`). */
+function oBiXoaDiem(g: BanGhiDao): Map<number, string[]> {
+  const ra = new Map<number, string[]>(), co = (d: any) => (d?.band ?? d?.raw_score ?? null) !== null;
+  for (const m of JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: any[]; sau: any[] }[]) {
+    if (m.bang === 'assessment_scores' && m.k === 'sua') m.truoc.forEach((d, i) => { if (co(d) && !co(m.sau[i])) ra.set(d.attempt_id, [...(ra.get(d.attempt_id) ?? []), d.skill]); });
+  }
+  for (const id of ra.keys()) if (!laLuotMt((db().prepare('SELECT kind FROM assessment_attempts WHERE id = ?').get(id) as { kind: string } | undefined)?.kind)) ra.delete(id);
+  return ra;
+}
+
 /** POST /ke-hoach-test/hoan-tac { dao: id | id[] } — đảo các lần lưu (lần sau trước) trong MỘT giao dịch: tất cả hoặc không. */
 export function hoanTacXep(p: Principal, daoVao: unknown, homNayIso = nowIso()): { ok: true; so: number } {
   const conn = db();
@@ -76,7 +89,13 @@ export function hoanTacXep(p: Principal, daoVao: unknown, homNayIso = nowIso()):
   return tx(() => {
     conn.pragma('defer_foreign_keys = ON');   // dòng thêm (lượt mới) xoá trước, khoá ngoại kiểm lúc chốt
     for (const g of ds) {
+      const oXoa = oBiXoaDiem(g), chiGhi = new Map([...oXoa].map(([id, o]) => [id, luotChiGhiDiem(id, o)]));   // N363: hỏi TRƯỚC khi đảo
       daoLai(conn, g, p.userId);
+      /* Đợt 35d: điểm vừa về → bản cất của ô hết hiệu lực, SOS xét lại theo điểm đó (lúc xoá, Case chỉ dựa trên điểm đã bị rút). */
+      for (const [id, o] of oXoa) {
+        for (const k of o) dongBanCat(conn, id, k, 'Hoàn tác');
+        refreshOutcome(p, id, false, chiGhi.get(id));
+      }
       writeAudit({ actorUserId: p.userId, action: 'ke_hoach.hoan_tac', entityType: g.bang === 'classes' ? 'class' : 'student', entityId: g.doi_tuong_id,
         after: { dao: g.id, _hoan: true, _nguon: 'Hoàn tác xếp lịch Test' } });
     }

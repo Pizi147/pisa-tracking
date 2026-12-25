@@ -11,6 +11,7 @@
 import type { YThucTestKit } from './yThuc.tests.ts';
 import { tieuChiThu } from '../seed/tieuChiThu.ts';
 import { duXacNhan } from './luotThu.ts';
+import { voiXacNhan } from '../platform/nguCanhRequest.ts';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrOv13aTests(t: YThucTestKit) {
@@ -203,7 +204,7 @@ export async function runPrOv13aTests(t: YThucTestKit) {
   check('OV13a-6 · A: Overall đạt khi Case đã có PA → PA "Kết quả cuối" → ghi xong → Hoàn thành được (không chỉ ghi mốc)', () => thu(() => {
     dung(luot);
     diem(luot, 'listening', 5); diem(luot, 'reading', 7); diem(luot, 'writing1', 7); diem(luot, 'writing2', 7);
-    attempts.setSkillSkip(QL, luot, 'speaking', true, 'Không mock lại');   // N134: chốt nhờ bỏ S (dời tuần không còn là chốt)
+    voiXacNhan(() => attempts.setSkillSkip(QL, luot, 'speaking', true, 'Không mock lại'));   // N134: chốt nhờ bỏ S (dời tuần không còn là chốt)
     const cL = caseKn(luot, 'listening');
     assert(cL && cL.tam === 0, 'chốt nhờ bỏ S → Case thật');
     const pa = xacNhanPa(cL.id);

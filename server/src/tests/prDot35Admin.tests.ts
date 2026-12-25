@@ -1,0 +1,193 @@
+/**
+ * PHÉP KIỂM ĐỢT 35d (kế hoạch `docs/superpowers/specs/2026-12-25-dot-35/ke-hoach.md`): Admin xoá / khôi phục từng kỹ năng của một lượt MT, đúng chi
+ * nhánh của lớp (Việc 9) · Chốt cuối khoá chỉ chốt HV được tích (Việc 10; phần máy chủ + web ở `prCuoiKhoa.tests.ts` CK-15, CK-16).
+ */
+import { emailThu } from '../seed/emailThu.ts';
+import { tieuChiThu } from '../seed/tieuChiThu.ts';
+
+export async function runPrDot35AdminTests(t: any) {
+  const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t;
+  console.log('\nĐợt 35d · Admin xoá từng kỹ năng của lượt MT');
+  const d: any = await import('../../../shared/domain/index.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { ROLE_PERMISSIONS } = await import('../seed/data.ts');
+  const { createApp } = await import('../app.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { boLichTuTao, duXacNhan, luotThu, nhanXetCaseThu } = await import('./luotThu.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const week: any = await import('../platform/week.ts');
+  const svc: any = await import('../fasttrack/attempts.ts');
+  const scoring: any = await import('../fasttrack/scoring.ts');
+  const sosAuto: any = await import('../cases/sosAuto.ts');
+  const kh: any = await import('../keHoach/keHoachTest.ts');
+
+  const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
+  const LOP = classId('MB FT 101');
+  let seq = 0;
+  const tao = (roles: { role: string; branches: string[] }[]) => accounts.createAccount(P.admin, {
+    email: `d35.${++seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-dot35', fullName: `Thử D35 ${seq}`, roles }).userId as number;
+  const mot = (role: string, cn: string) => tao([{ role, branches: [cn] }]);
+  const ID = { adminMb: mot('office_admin', 'MB'), adminCp: mot('office_admin', 'CP'), tvv: mot('consultant', 'MB'), cx: mot('cx', 'MB'), bpxl: mot('scheduler', 'MB'),
+    /* Vai kép: xếp lịch được mọi chi nhánh nhờ BPXL nhưng chỉ là Admin của CP → ở lớp MB vẫn là BPXL. */
+    kep: tao([{ role: 'office_admin', branches: ['CP'] }, { role: 'scheduler', branches: ['MB'] }]) };
+  const adminMb = loadPrincipal(ID.adminMb), adminCp = loadPrincipal(ID.adminCp);
+
+  /** HV mới ở MB FT 101 với MT1 tuần đã qua; `diem` = band từng ô (kỹ năng khác để trống). */
+  const luot = (diem: Record<string, number> = {}, ad: { sid?: number } = {}) => {
+    const ten = `D35 HV ${++seq}`;
+    intake.commitIntake(P.admin, { classId: LOP, rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `d35-${seq}` });
+    ad.sid = one('SELECT id FROM students WHERE full_name = ?', ten).id as number;
+    const cy = one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", ad.sid).id as number;
+    boLichTuTao(conn, cy);
+    const id = luotThu(conn, svc.createAttempt, P.admin, { studentId: ad.sid, cycleId: cy, classId: LOP, no: 1, periodId: week.ensurePeriod(week.mondayOf(addDays(TODAY, -14))).id }).id as number;
+    for (const [k, b] of Object.entries(diem)) {
+      svc.saveScore(P.admin, id, k, { ...(k === 'listening' ? { rawScore: scoring.LISTENING_BY_RAW.indexOf(b) } : k === 'reading' ? { rawScore: scoring.READING_BY_RAW.indexOf(b) } : { criteria: tieuChiThu(b) }), lyDo: 'Phép kiểm' });
+    }
+    return id;
+  };
+  const batBuoc = (id: number, k: string) => one('SELECT required r FROM attempt_skills WHERE attempt_id = ? AND skill = ?', id, k).r as number;
+  const band = (id: number, k: string) => one('SELECT band b FROM assessment_scores WHERE attempt_id = ? AND skill = ?', id, k)?.b ?? null;
+  const trangThai = (id: number) => one('SELECT status s FROM assessment_attempts WHERE id = ?', id).s as string;
+  const caseCua = (sid: number, k: string) => one('SELECT * FROM sos_cases WHERE student_id = ? AND category = ? ORDER BY id DESC LIMIT 1', sid, k);
+
+  const may = createApp().listen(0);
+  const goc = `http://127.0.0.1:${(may.address() as any).port}/api`;
+  const nho = new Map<number, string>();
+  const goi = async (ai: number, url: string, body: unknown, xacNhan: string[] = []) => {
+    if (!nho.has(ai)) {
+      const s = await fetch(`${goc}/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: ai }) });
+      nho.set(ai, (s.headers.get('set-cookie') ?? '').split(';')[0]);
+    }
+    const res = await fetch(`${goc}${url}`, { method: 'POST', headers: { 'content-type': 'application/json', cookie: nho.get(ai)!,
+      ...(xacNhan.length ? { 'x-xac-nhan': xacNhan.map(encodeURIComponent).join(',') } : {}) }, body: JSON.stringify(body) });
+    const j: any = await res.json().catch(() => null);
+    xoaNho();
+    return { ma: res.status, loi: j?.error as string | undefined, ct: j?.details, kq: j };
+  };
+  const xoa = (ai: number, id: number, k: string, them: object = {}, xn: string[] = []) => goi(ai, `/attempts/${id}/skills/${k}/skip`, { skipped: true, ...them }, xn);
+  const CAU_DIEM = 'Kỹ năng đã có điểm — Xoá cả điểm?';
+  const CAU_CHOT = 'Lượt đủ điểm, máy sẽ chốt kết quả. Vẫn xoá?';
+
+  try {
+    await checkAsync('D35-1 · kỹ năng trống: Admin đúng chi nhánh xoá / khôi phục 200, ô trống về; Admin chi nhánh khác, GV, GVCN, TVV, CX 403; BPXL giữ luật cũ', async () => {
+      const id = luot({ listening: 7 });
+      for (const [vai, ai] of [['Admin CP', ID.adminCp], ['GV', P.subjectTeacher.userId], ['GVCN', P.coreTeacher.userId], ['TVV', ID.tvv], ['CX', ID.cx]] as const) {
+        const r = await xoa(ai, id, 'speaking');
+        assert(r.ma === 403 && batBuoc(id, 'speaking') === 1, `${vai}: ${r.ma} ${r.loi}`);
+      }
+      let r = await xoa(ID.adminMb, id, 'speaking');
+      assert(r.ma === 200 && batBuoc(id, 'speaking') === 0, `Admin MB xoá: ${r.ma} ${r.loi}`);
+      for (const [vai, ai] of [['Admin CP', ID.adminCp], ['GVCN', P.coreTeacher.userId]] as const) {
+        r = await goi(ai, `/attempts/${id}/skills/speaking/skip`, { skipped: false });
+        assert(r.ma === 403 && batBuoc(id, 'speaking') === 0, `${vai} khôi phục: ${r.ma}`);
+      }
+      r = await goi(ID.adminMb, `/attempts/${id}/skills/speaking/skip`, { skipped: false });
+      assert(r.ma === 200 && batBuoc(id, 'speaking') === 1 && band(id, 'speaking') === null, `Admin MB khôi phục: ${r.ma} ${r.loi}`);
+      assert((await xoa(ID.bpxl, id, 'reading')).ma === 200, 'BPXL xoá kỹ năng trống như cũ');
+      assert((await xoa(ID.bpxl, id, 'listening')).ma === 403 && band(id, 'listening') === 7, 'BPXL: kỹ năng có điểm vẫn 403');
+      assert((await xoa(ID.kep, id, 'listening', { xoaDiem: true })).ma === 403 && band(id, 'listening') === 7, 'Admin CP kiêm BPXL: ở lớp MB chỉ là BPXL');
+    });
+
+    await checkAsync('D35-2 · có điểm: Admin 409 (chưa đổi gì), `xoaDiem` → 200, W1 và W2 cùng mất, có nhật ký; khôi phục thì ô trống; Admin chi nhánh khác gửi `xoaDiem` 403', async () => {
+      const id = luot({ writing1: 6, writing2: 6 });
+      let r = await xoa(ID.adminMb, id, 'writing');
+      assert(r.ma === 409 && r.loi === CAU_DIEM && batBuoc(id, 'writing') === 1 && band(id, 'writing1') === 6, `chưa xác nhận: ${r.ma} ${r.loi}`);
+      assert((await xoa(ID.adminCp, id, 'writing', { xoaDiem: true })).ma === 403 && band(id, 'writing1') === 6, 'Admin CP');
+      r = await xoa(ID.adminMb, id, 'writing', { xoaDiem: true });
+      assert(r.ma === 200 && batBuoc(id, 'writing') === 0 && band(id, 'writing1') === null && band(id, 'writing2') === null, `xoaDiem: ${r.ma} ${r.loi}`);
+      const nk = conn.prepare(`SELECT action || ':' || COALESCE(entity_label, '') m FROM audit_logs WHERE entity_type = 'assessment_attempt' AND entity_id = ? ORDER BY id`).all(id).map((x: any) => x.m).join(' | ');
+      assert(/score\.\w+:writing1 \| score\.\w+:writing2 \| attempt\.skip_skill:/.test(nk), `thiếu nhật ký: ${nk}`);
+      r = await goi(ID.adminMb, `/attempts/${id}/skills/writing/skip`, { skipped: false });
+      assert(r.ma === 200 && batBuoc(id, 'writing') === 1 && band(id, 'writing1') === null, `khôi phục: ${r.ma}`);
+    });
+
+    await checkAsync('D35-3 · hộp MT (`/ke-hoach-test/dot`): có điểm → câu hỏi trả lời được ngay trong hộp chung (`canXacNhan`), đồng ý → xoá cả điểm', async () => {
+      const id = luot({ listening: 6 });
+      const gui = (ai: number, xn: string[] = []) => goi(ai, '/ke-hoach-test/dot', { attemptId: id, kyNang: [{ skill: 'listening', bo: true }], hoanTac: true }, xn);
+      assert((await gui(ID.adminCp)).ma === 403, 'Admin CP');
+      let r = await gui(ID.adminMb);
+      assert(r.ma === 409 && r.ct?.canXacNhan === true && r.ct.ma === CAU_DIEM && r.ct.nut === 'Xoá cả điểm' && band(id, 'listening') === 6, `hỏi: ${r.ma} ${JSON.stringify(r.ct)}`);
+      r = await gui(ID.adminMb, [CAU_DIEM]);
+      assert(r.ma === 200 && batBuoc(id, 'listening') === 0 && band(id, 'listening') === null, `đồng ý: ${r.ma} ${r.loi}`);
+    });
+
+    await checkAsync('D35-4 · Case chỉ dựa trên điểm đó → rút; Case đã có việc thật → giữ, báo xem lại', async () => {
+      const mo = () => { const ad: { sid?: number } = {}; const id = luot({ listening: 4, reading: 5, writing1: 5, writing2: 5, speaking: 5 }, ad); return { id, sid: ad.sid!, c: caseCua(ad.sid!, 'listening') }; };
+      const a = mo();
+      assert(a.c?.status === 'open', `chưa có Case L: ${JSON.stringify(a.c)}`);
+      assert((await xoa(ID.adminMb, a.id, 'listening', { xoaDiem: true })).ma === 200, 'xoá a');
+      assert(one('SELECT status s FROM sos_cases WHERE id = ?', a.c.id).s === 'done', 'Case chỉ dựa trên điểm phải rút');
+      const b = mo();
+      nhanXetCaseThu(conn, svc.saveScore, P.admin, b.c.id, { primaryCode: d.issuesForTopic('listening', null)[0].code, moTa: 'HV nghe sót số và tên riêng ở Part 1.' });
+      const iv = one('SELECT id FROM case_interventions WHERE case_id = ?', b.c.id);
+      sosAuto.xacNhanPaQuyChe(P.admin, iv.id, duXacNhan(conn, iv.id, { description: 'Tutor Listening hai buổi mỗi tuần, chữa bài nghe.' }));
+      assert((await xoa(ID.adminMb, b.id, 'listening', { xoaDiem: true })).ma === 200, 'xoá b');
+      assert(one('SELECT status s FROM sos_cases WHERE id = ?', b.c.id).s !== 'done', 'Case có việc thật phải giữ');
+      assert(one(`SELECT COUNT(*) n FROM notifications WHERE entity_type = 'sos_case' AND entity_id = ? AND title LIKE 'Xem lại Case%'`, b.c.id).n === 1, 'thiếu báo xem lại');
+    });
+
+    await checkAsync('D35-5 · xoá kỹ năng trống CUỐI CÙNG: hỏi trước "Lượt đủ điểm…" (chưa chốt gì), đồng ý → lượt chốt; còn kỹ năng trống khác thì không hỏi; Head cùng luật', async () => {
+      for (const ai of [ID.adminMb, P.mbManager.userId]) {
+        const ad: { sid?: number } = {};
+        const id = luot({ listening: 4, reading: 7 }, ad);
+        assert((await xoa(ai, id, 'writing')).ma === 200 && trangThai(id) === 'planned', 'còn S trống: không hỏi, chưa chốt');
+        let r = await xoa(ai, id, 'speaking');
+        assert(r.ma === 409 && r.ct?.canXacNhan === true && r.ct.ma === CAU_CHOT && batBuoc(id, 'speaking') === 1 && trangThai(id) === 'planned', `hỏi: ${r.ma} ${r.loi}`);
+        r = await goi(ai, '/ke-hoach-test/dot', { attemptId: id, kyNang: [{ skill: 'speaking', bo: true }] });
+        assert(r.ma === 409 && r.ct?.ma === CAU_CHOT, `hộp MT hỏi: ${r.ma} ${r.loi}`);
+        r = await xoa(ai, id, 'speaking', {}, [CAU_CHOT]);
+        assert(r.ma === 200 && trangThai(id) === 'done' && caseCua(ad.sid!, 'listening')?.status === 'open', `đồng ý: ${r.ma} ${trangThai(id)}`);
+      }
+      /* Bỏ hết kỹ năng (không còn điểm nào) và xoá kỹ năng có điểm của lượt đã chốt: không phải "đủ điểm" → không hỏi câu này. */
+      const trong = luot();
+      for (const k of ['listening', 'reading', 'writing', 'speaking']) assert((await xoa(ID.adminMb, trong, k)).ma === 200, `lượt trống: ${k}`);
+      const du = luot({ listening: 7, reading: 7, writing1: 7, writing2: 7, speaking: 7 });
+      assert((await xoa(ID.adminMb, du, 'speaking', { xoaDiem: true })).ma === 200, 'lượt đã chốt: chỉ câu xoá điểm');
+    });
+
+    await checkAsync('D35-6 · Hoàn tác ở hộp MT: kỹ năng vừa xoá về như trước, kể cả điểm', async () => {
+      const id = luot({ listening: 6 });
+      const r = await goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id, kyNang: [{ skill: 'listening', bo: true }, { skill: 'speaking', bo: true }], hoanTac: true }, [CAU_DIEM]);
+      assert(r.ma === 200 && r.kq?.dao && !batBuoc(id, 'listening') && !batBuoc(id, 'speaking'), `xoá: ${r.ma} ${r.loi}`);
+      const h = await goi(ID.adminMb, '/ke-hoach-test/hoan-tac', { dao: [r.kq.dao] });
+      assert(h.ma === 200 && batBuoc(id, 'listening') === 1 && batBuoc(id, 'speaking') === 1 && band(id, 'listening') === 6, `hoàn tác: ${h.ma} ${h.loi} ${band(id, 'listening')}`);
+    });
+
+    await checkAsync('D35-9 · hộp MT: xoá kỹ năng dưới kỳ vọng của lượt đã chốt → Case rút; Hoàn tác → điểm VÀ Case đang theo về lại (không mất SOS)', async () => {
+      const ad: { sid?: number } = {};
+      const id = luot({ listening: 4, reading: 5, writing1: 5, writing2: 5, speaking: 5 }, ad);
+      const c = caseCua(ad.sid!, 'listening');
+      assert(c?.status === 'open', 'chưa có Case L');
+      const r = await goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id, kyNang: [{ skill: 'listening', bo: true }], hoanTac: true }, [CAU_DIEM]);
+      assert(r.ma === 200 && r.kq?.dao && caseCua(ad.sid!, 'listening').status === 'done', `xoá: ${r.ma} ${r.loi}`);
+      const h = await goi(ID.adminMb, '/ke-hoach-test/hoan-tac', { dao: [r.kq.dao] });
+      const sau = conn.prepare(`SELECT id, status FROM sos_cases WHERE student_id = ? AND category = 'listening'`).all(ad.sid);
+      const th = conn.prepare(`SELECT id, status, case_id FROM case_signals WHERE attempt_id = ? AND category = 'listening'`).all(id);
+      assert(h.ma === 200 && band(id, 'listening') === 4 && trangThai(id) === 'done' && caseCua(ad.sid!, 'listening').status === 'open', `hoàn tác: ${h.ma} ${band(id, 'listening')} ${trangThai(id)} ${JSON.stringify(sau)} ${JSON.stringify(th)}`);
+      assert(!(conn.prepare('SELECT 1 FROM ket_qua_huy WHERE attempt_id = ? AND khoi_phuc_luc IS NULL').get(id)), 'điểm đã về mà vẫn còn bản cất chờ khôi phục');
+    });
+  } finally { await new Promise((r) => may.close(r)); }
+
+  check('D35-7 · lớp thường: Admin bị chặn như Head, câu chặn như cũ', () => {
+    const id = one(`SELECT a.id FROM assessment_attempts a JOIN classes c ON c.id = a.class_id JOIN programmes pg ON pg.code = c.programme_code JOIN branches b ON b.id = c.branch_id
+        WHERE b.code = 'MB' AND pg.scoring_mode = 'ratio' AND a.kind IN ('progress', 'final') AND a.status != 'cancelled' AND c.status = 'active' ORDER BY a.id LIMIT 1`)?.id as number;
+    assert(id, 'thiếu bài lớp thường MB');
+    const loi = (p: any) => { try { svc.setSkillSkip(p, id, 'reading', true, null); return null; } catch (e: any) { return `${e.status} ${e.message}`; } };
+    assert(loi(adminMb) === loi(P.mbManager) && /^400 Lớp thường luôn phải đủ bốn môn/.test(loi(adminMb) ?? ''), `${loi(adminMb)} ≠ ${loi(P.mbManager)}`);
+  });
+
+  check('D35-8 · cờ nút = quyền ghi: lưới lịch, hồ sơ lượt sáng với Admin đúng chi nhánh, tắt ở chi nhánh khác; vai Admin không được cấp thêm quyền; nút mờ ghi "Chỉ Head, Admin"', () => {
+    const id = luot({ listening: 7 });
+    svc.setSkillSkip(adminMb, id, 'speaking', true, null);
+    assert(kh.luoiFT(adminMb, LOP).huy === true && kh.luoiFT(adminMb, LOP).han === false, 'lưới: Xoá sáng, Dời hạn chấm vẫn tắt');
+    const v = svc.attemptDetail(adminMb, id).viewer;
+    assert(v.canSkipSkill === true && v.kyNangKhoiPhuc.join() === 'speaking', `hồ sơ lượt: ${JSON.stringify([v.canSkipSkill, v.kyNangKhoiPhuc])}`);
+    const lopCp = classId('CP FT 110');
+    assert(kh.luoiFT(adminCp, lopCp).huy === true, 'Admin CP ở lớp CP');
+    assert(!ROLE_PERMISSIONS.office_admin.includes('attempt.skip_skill'), 'không cấp quyền mới cho vai');
+    const q = { nhapDiem: true, quanLy: true, gvcn: false, laFt: true, dotHoanTat: false, huy: false, han: false };
+    const viSao = (muc: string) => d.menuHopKyNang('khong-yeu-cau', q, false).find((m: any) => m.muc === muc).viSao;
+    assert(viSao('bo-ky-nang') === 'Chỉ Head, Admin' && viSao('doi-han') === 'Chỉ Head', `${viSao('bo-ky-nang')} · ${viSao('doi-han')}`);
+  });
+}

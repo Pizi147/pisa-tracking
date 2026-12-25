@@ -12,7 +12,7 @@ import {
   CHU_CHAN_NHAP_DIEM, bangLop, can, giuOCu, themLopCu, classScopeSql, coTheXemLuotCham, emChiXemBoTro, xemLuotQuaLopDangHoc, defaultWorkScope, editableSkills, isCoreTeacherOf, laGvSpeaking, lopDayDu, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, LOP_NAY_SQL, lopSChiNhanhKhac, mySkills, qlDiem, require_, requireXemLuotCham, scopeFor, scopeLichTest, scopeXemLuotCham, scoreEditPath, type LuotQuyen,
   type Principal,
 } from '../permissions.ts';
-import { bpxlVuongDiem, chanBpxlCoDiem, choHuyKhoiPhucLichTest, choKhoiPhucLuot, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
+import { bpxlVuongDiem, chanBpxlCoDiem, choHuyKhoiPhucLichTest, choKhoiPhucLuot, choSuaLichTest, duocBoKyNang, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { addJourney, ghiHanhTrinh, notify, ghiNhatKy, writeAudit } from '../platform/audit.ts';
 import { baoTheoDoi } from '../worklist/giaoViec.ts';
 import {
@@ -20,11 +20,11 @@ import {
   boTaskTrong, oNhapHoc, expectationFor, failingEntrySkills, isCriteriaSkill, isRawSkill, type AttemptResult,
 } from './scoring.ts';
 import { mondayOf, quaHanNhapDiem, weekInfo } from '../platform/week.ts';
-import { DUNG_GOM, coKhoa, datGoiY, datNho, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
+import { DUNG_GOM, coKhoa, datGoiY, daXacNhan, datNho, nho, nhoTheoBang, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { batDauChupDiem, dauHeQua, ketThucChupDiem, luuCoHoanTacHuy } from './hoanTacDiem.ts';
 import {
   boMonCuaLuot, checkWeekVsNeighbours, completionWeekOf, ensureSkillRows, kiemDaToiTuanThi, kiemVuot, tuanCuoiSauKhiDoi, loadSkillRows, logSchedule, recomputeCompletionWeek, scoringModeOf, tinhLaiMtCu,
-  setSkillScope, setSkillWeek, skillScheduleOf, skippedSkillsOf, viewSkill, boTaskCuaDong, MON_MOT_LUOT_SQL,
+  CAU_XOA_DIEM, setSkillScope, setSkillWeek, skillScheduleOf, skippedSkillsOf, viewSkill, boTaskCuaDong, MON_MOT_LUOT_SQL,
   type SkillRow, type SkillScheduleView,
   chanCuoiTuan, docChoDoiVeTuan, doiVeTuanNayNeuChua, docMtTuanXong, giuThuTuMt, khongChanThuTu, ghiSitStatus, tuanCacKyNang, tuanTheoId, NGUON_LICH_KN, chuKyHoc, tuanThiGoiY,
   laLuotMt,
@@ -1445,7 +1445,7 @@ function viewerLuot(p: Principal, a: any, skillRows: SkillRow[]) {
       /* OV-15i2: bỏ `huyLuot` (hệ quả huỷ) — web không còn hộp huỷ đọc nó (OV-15c: Mock / MT0 Xoá = về Chưa xếp); `heQuaHuyLuot` vẫn dùng khi huỷ. */
       /** Xử lý vắng (dời lần đầu / xin duyệt) — GVCN của lớp và Quản lý; giáo viên bộ môn thì không. */
       canHandleAbsence: canRequestAbsence(p, a),
-      canSkipSkill: can(p, PERMISSIONS.ATTEMPT_SKIP_SKILL, { classId: a.class_id }),
+      canSkipSkill: duocBoKyNang(p, { classId: a.class_id }),
       canOverrideDeadline: can(p, PERMISSIONS.DEADLINE_OVERRIDE, { classId: a.class_id }),
       /** RA-2511 (N57): false = chỉ xếp lịch nhờ vai BPXL — web không vẽ Vắng / Huỷ điểm / Khôi phục điểm (`QuyenTT.diem`). */
       diem: !laBpxlXepLich(p, { classId: a.class_id }),
@@ -1695,15 +1695,23 @@ export function setPlanningWeek(p: Principal, attemptId: number, periodId: numbe
  * Ở đây chỉ còn việc tính lại kết luận của đợt sau khi phạm vi đổi.
  */
 export function setSkillSkip(p: Principal, attemptId: number, skill: string, skipped: boolean, reason?: string | null,
-  /** `xoaDiem` (PR-MTGON luật 3): Quản lý đã xác nhận "Xoá điểm và huỷ kỹ năng?" — điểm xoá qua đường Huỷ điểm, cùng tx. */
+  /** `xoaDiem` (PR-MTGON luật 3): Quản lý / Admin đã xác nhận "Xoá điểm và huỷ kỹ năng?" — điểm xoá qua đường Huỷ điểm, cùng tx. */
   opts: { khiTao?: boolean; khongMockLai?: boolean; xoaDiem?: boolean } = {}) {
   return tx(() => {
-    if (skipped && opts.xoaDiem) {
-      const a = loadAttempt(attemptId);
-      require_(p, PERMISSIONS.ATTEMPT_SKIP_SKILL, { classId: a.class_id, studentId: a.student_id }, 'Chỉ Head mới đổi được phạm vi kỹ năng của một đợt.');
+    const a = loadAttempt(attemptId);
+    const ctx = { classId: a.class_id, studentId: a.student_id };
+    /* Người dùng tự xoá (không phải máy bỏ kỹ năng vắng 2 lần) một kỹ năng của lượt chưa chốt → sau khi xoá phải xét có chốt lượt không. */
+    const chuaChot = skipped && !opts.khongMockLai && !opts.khiTao && laLuotMt(a.kind) && !resultOf(a).chot;
+    if (skipped && (opts.xoaDiem || (daXacNhan(CAU_XOA_DIEM) && duocBoKyNang(p, ctx)))) {
+      if (!duocBoKyNang(p, ctx)) require_(p, PERMISSIONS.ATTEMPT_SKIP_SKILL, ctx, 'Chỉ Head, Admin mới đổi được phạm vi kỹ năng của một đợt.');
       xoaDiemCua(p, attemptId, entrySkillsOf(skill as AssessedSkill), reason?.trim() || 'Bỏ khỏi đợt');
     }
     const r = setSkillScope(p, attemptId, skill, !skipped, reason ?? null, opts);
+    /* Đợt 35d: xoá kỹ năng trống cuối cùng = máy chốt lượt, có thể mở SOS → hỏi trước (từ chối thì cả giao dịch lùi). */
+    if (chuaChot) {
+      const sau = resultOf(a);
+      if (sau.chot && sau.scoredRequired > 0) canXacNhan('Lượt đủ điểm, máy sẽ chốt kết quả. Vẫn xoá?', undefined, 'Xoá');
+    }
     refreshOutcome(p, attemptId);
     return r;
   });
@@ -1843,7 +1851,7 @@ function kyNangDuaLai(rows: SkillRow[]) {
 function coKhoiPhuc(p: Principal, a: any, rows: SkillRow[]) {
   const ctx = { classId: a.class_id, studentId: a.student_id };
   const o = (ds: SkillRow[]) => ds.flatMap((r) => entrySkillsOf(r.skill as AssessedSkill));
-  const quyenMon = can(p, PERMISSIONS.ATTEMPT_SKIP_SKILL, ctx) || laBpxlXepLich(p, ctx);
+  const quyenMon = duocBoKyNang(p, ctx) || laBpxlXepLich(p, ctx);
   return {
     canReopen: (LOAI_THUONG.includes(a.kind) ? choHuyKhoiPhucLichTest(p, ctx) : choKhoiPhucLuot(p, ctx)) && !bpxlVuongDiem(p, a, null),
     canDuaLai: choSuaLichTest(p, ctx) && !bpxlVuongDiem(p, a, o(kyNangDuaLai(rows).ds)),
