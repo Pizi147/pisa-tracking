@@ -41,7 +41,7 @@ const ISO_NGAY = /^\d{4}-\d{2}-\d{2}$/;
 const moiKhoa = () => `intake-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 /** Nhãn cột đã là chữ Anh (Overall, L, Target…) giữ nguyên — từ điển nới "Overall" thành "Overall band", tràn cột 72 px. */
 const nhanCot = (n: string) => (/[^\x00-\x7F]/.test(n) ? dich(n) : n);
-/** N239: luôn gửi ô Số lượng MT — trống = thiếu thông tin (máy chủ: không gửi khoá = mặc định, cho seed / script). Bản sao chỉ để gửi: `gui` giữ đối tượng lưới (RA-LUONG-13). */
+/** N239: luôn gửi ô Số lượng MT — trống = thiếu thông tin ở lớp FT, lớp thường thì không (máy chủ: không gửi khoá = mặc định, cho seed / script). Bản sao chỉ để gửi: `gui` giữ đối tượng lưới (RA-LUONG-13). */
 const coSoMt = (r: Row): Row => ({ ...r, soMt: r.soMt ?? '' });
 const dongTrong = (r: Row) => Object.values(r).every((v) => !String(v ?? '').trim());
 
@@ -72,6 +72,8 @@ const GOI_Y_COT: Partial<Record<CotNhap, string>> = {
   startWeek: t('Theo tuần ở đầu panel; đổi từng dòng được.'),
   route: t('Lộ trình của HV — mặc định theo lớp; đổi riêng từng HV. Lịch MT tạo theo lộ trình HV.'),
 };
+/** Đợt 36a: lớp thường chỉ giữ số tới khi HV lên FT. */
+const GOI_Y_SO_MT_THUONG = t('Số MT HV mua (1–20), không bắt buộc — lên FT máy xếp đủ số này.');
 /** TVV-THEM (chủ SP 28/11): cột TVV không bắt buộc, sau cùng (trước Trạng thái) — như ô TVV của Sửa cả lớp. */
 const RONG_TVV = 120;
 const RONG_TRANG_THAI = 78;
@@ -383,7 +385,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
               <tr>
                 <th className={`th ${DEM_TH}`}>#</th>
                 {cols.map((c) => (
-                  <Th key={c.key} hint={c.key === 'target' && ktLop ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: ktLop.ten, min: ktLop.min, max: ktLop.max }) : GOI_Y_COT[c.key]} align={c.so ? 'right' : 'left'} className={BAND.has(c.key) ? '!px-0.5' : c.key === 'daThiToiMt' || c.key === 'soMt' ? `${DEM_TH} !whitespace-normal` : DEM_TH}>
+                  <Th key={c.key} hint={c.key === 'target' && ktLop ? t('{ten}: số nguyên {min}–{max}, không KCK. Bỏ trống = chưa có Target.', { ten: ktLop.ten, min: ktLop.min, max: ktLop.max }) : c.key === 'soMt' && lopThuong ? GOI_Y_SO_MT_THUONG : GOI_Y_COT[c.key]} align={c.so ? 'right' : 'left'} className={BAND.has(c.key) ? '!px-0.5' : c.key === 'daThiToiMt' || c.key === 'soMt' ? `${DEM_TH} !whitespace-normal` : DEM_TH}>
                     {nhanCot(c.nhan)}{c.batBuoc && <span className="text-bad"> *</span>}
                   </Th>
                 ))}

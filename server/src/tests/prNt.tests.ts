@@ -13,7 +13,7 @@ export async function runPrNtTests(t: YThucTestKit) {
 
   check('NT-1 · cotLuoiNhap: lớp thường có L R W1 W2 W S Grammar + Target + Dự kiến thi (N195 — cùng bộ ô FT, không Overall); FT thêm Overall + Đã thi tới MT', () => {
     const th = d.cotLuoiNhap(true).map((c) => c.key).join(',');
-    assert(th === 'fullName,dob,email,entryListening,entryReading,entryWriting1,entryWriting2,entryWriting,entrySpeaking,entryGrammar,target,examDate,startWeek', th);
+    assert(th === 'fullName,dob,email,entryListening,entryReading,entryWriting1,entryWriting2,entryWriting,entrySpeaking,entryGrammar,target,examDate,soMt,startWeek', th);   // Đợt 36a: + Số lượng MT
     const f = d.cotLuoiNhap(false).map((c) => c.key).join(',');
     assert(f === 'fullName,dob,email,baselineScore,entryListening,entryReading,entryWriting1,entryWriting2,entryWriting,entrySpeaking,entryGrammar,target,examDate,daThiToiMt,soMt,startWeek', f);   // N239: + Số lượng MT
   });
@@ -133,10 +133,10 @@ export async function runPrNtTests(t: YThucTestKit) {
     assert(x.fullName === 'Lê An' && x.email === 'an@x.vn' && x.baselineScore === '5' && x.entryReading === '5.5' && x.target === '6.5'
       && x.examDate === '05/2027' && x.daThiToiMt === '0', JSON.stringify(x));
   });
-  check('NT-3 · không tiêu đề, lớp thường: mẫu Excel chung (thứ tự FT, PR-SL 04/10) — bỏ Overall / Đã thi tới MT, đọc Họ tên · Ngày sinh · Email · L · R · W · S · Target · Dự kiến thi · Tuần (+ W1 · W2 · Grammar sau cùng, F09 / N195)', () => {
+  check('NT-3 · không tiêu đề, lớp thường: mẫu Excel chung (thứ tự FT, PR-SL 04/10) — bỏ Overall / Đã thi tới MT, đọc Họ tên · Ngày sinh · Email · L · R · W · S · Target · Dự kiến thi · Tuần (+ W1 · W2 · Grammar sau cùng, F09 / N195; Số lượng MT, Đợt 36a)', () => {
     const r = intake.parsePaste('Trần Bình\t01/02/2012\tb@x.vn\t\t\t\t\t\t5.5\t06/2027\nĐỗ Chi\t\tc@x.vn\t\t\t\t\t\tKCK\t', { classId: thuong });
     assert(r.rows.length === 2 && r.rows[0].target === '5.5' && r.rows[0].examDate === '06/2027' && r.rows[1].target === 'KCK', JSON.stringify(r.rows));
-    assert(r.cach.thuTu.join(',') === 'fullName,dob,email,entryListening,entryReading,entryWriting,entrySpeaking,target,examDate,startWeek,entryWriting1,entryWriting2,entryGrammar', r.cach.thuTu.join(','));
+    assert(r.cach.thuTu.join(',') === 'fullName,dob,email,entryListening,entryReading,entryWriting,entrySpeaking,target,examDate,startWeek,entryWriting1,entryWriting2,entryGrammar,soMt', r.cach.thuTu.join(','));
   });
   check('NT-3 · dòng đầu là tên người (kể cả "Họ Thị Tên", "Email Nguyễn", "Tên") không bị nuốt làm tiêu đề', () => {
     for (const ten of ['Nguyễn Văn An', 'Họ Thị Tên', 'Email Nguyễn', 'Tên']) {

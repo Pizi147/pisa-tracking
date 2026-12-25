@@ -10697,6 +10697,9 @@ await runPrDot35HanTests({ check, assert, conn, P, TODAY: demoToday() } as any);
 /* Đợt 45: các nghi vấn cũ dựng lại trên bộ demo. */
 const { runPrDot45Tests } = bocTep('prDot45', await import('./prDot45.tests.ts'));
 await runPrDot45Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 36a: Số lượng MT lớp thường, HV thiếu MT thì Head có việc Xếp lịch. */
+const { runPrDot36aTests } = bocTep('prDot36a', await import('./prDot36a.tests.ts'));
+await runPrDot36aTests({ check, assert, conn, P } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
