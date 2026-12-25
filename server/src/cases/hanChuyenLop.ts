@@ -131,7 +131,7 @@ function hanPhoiHopHocTiep(conn: any, cycleId: number, ngay: string): [string, n
   }
   const moiPh = hanBaoPh(ngay, 'sos');
   /* Việc TVV báo PH và phần Meeting: một câu (`phan` null = việc TVV). */
-  for (const v of conn.prepare(`SELECT v.id, NULL AS phan, v.han, v.han_chon, NULL AS tao_luc FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
+  for (const v of conn.prepare(`SELECT v.id AS id, NULL AS phan, v.han AS han, v.han_chon AS han_chon, NULL AS tao_luc FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
       WHERE v.trang_thai = 'mo' AND x.attempt_id IN (${LUOT})
     UNION ALL SELECT mp.id, mp.phan, NULL, mp.han_chon, mp.tao_luc FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id
       WHERE mp.trang_thai = 'mo' AND x.status != 'removed' AND x.attempt_id IN (${LUOT})`).all(cycleId, cycleId) as any[]) {
