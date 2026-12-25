@@ -19,7 +19,7 @@ Xung đột `run.ts` với 37c: giữ cả hai khối.
 1. Kế hoạch ghi 123 câu, phép kiểm đếm 114 (cùng cách quét, `{biến}` → 7). Chưa rõ chênh ở đâu.
 2. Câu ở `yThuc` đi qua hằng số hoặc phép chọn `a ? b : c` vẫn tiếng Việt: cách quét của kế hoạch không đếm, chọn không làm. Đã thử bằng `dichMau('en', …)`:
    - `CHU_QUA_NHIEU`, `KEY_TAKEN_MESSAGE`, `MANAGE_MESSAGE`, `DA_HUY`, `DA_THAY`, `CAN_MOT_VI_PHAM`, `VUA_SUA`, `DANG_CHO` (hai câu), `DA_DOI`.
-   - "Lần xử lý đã thu hồi — chỉ xem.", hai câu ở `xuLy.ts` chỗ `m.status === 'cho_duyet' ?`, "Không tìm thấy vi phạm." và "Không tìm thấy lần xử lý." (có dấu chấm).
+   - Hai câu ở `xuLy.ts` chỗ `m.status === 'cho_duyet' ?`, "Không tìm thấy vi phạm." và "Không tìm thấy lần xử lý." (có dấu chấm).
    - `traLai.ts`: "… — việc Trao đổi với PH chỉ xem." (ghép từ `LY_DO_HE_THONG`), "Việc Trao đổi với PH của lần xử lý này đã xong hoặc đã bỏ…", "TVV đã rút yêu cầu — mở lại để xem."
    Muốn làm: thêm khoá vào `dot37b.ts` và một danh sách câu mẫu vào `prDot37b` (kiểu 37d Việc 8).
 
