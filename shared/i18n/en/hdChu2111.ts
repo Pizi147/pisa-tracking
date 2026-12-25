@@ -43,7 +43,7 @@ export const EN_HD_CHU_2111 = {
   'Không bắt lý do; người theo dõi chỉ xem.': 'No reason required; followers can only view.',
   'Xem việc đang theo dõi': 'See tasks you follow',
   'Công việc › Đang theo dõi': 'To do › Following',
-  'Mở <b>Công việc</b> › tab <b>Đang theo dõi</b>: việc bạn được thêm vào <b>Theo dõi</b>; bấm dòng xem, chỉ xem.': 'Open <b>To do</b> › the <b>Following</b> tab: tasks where you were added to <b>Followers</b>; click a row to view (view only).',
+  'Mở <b>Công việc</b> › tab <b>Đang theo dõi</b>: việc của HV bạn phụ trách do người khác làm và việc bạn được thêm vào <b>Theo dõi</b>; bấm dòng xem, chỉ xem.': 'Open <b>To do</b> › the <b>Following</b> tab: tasks of your students done by someone else, and tasks where you were added to <b>Followers</b>; click a row to view (view only).',
   'Tin <b>Cập nhật</b> ở chuông báo khi việc đổi người, đổi hạn, có kết quả.': '<b>Update</b> news in the bell tells you when a task changes owner or deadline, or gets a result.',
   'Học thuật (điểm, Case, PA) và Cuối khoá: CX chỉ xem, Head chốt.': 'Academics (scores, Cases, PAs) and End of course: CX can only view; Head confirms.',
   /* LPB-0 (N73): thẻ BPXL "Nhận thông tin". */
@@ -55,4 +55,11 @@ export const EN_HD_CHU_2111 = {
   'Việc Xác nhận; HV chuyển sau sẽ vào việc mới.': 'The task is confirmed; students transferred later go into a new task.',
   'Bấm <b>Hoàn tác</b> hoặc <b>Mở lại</b>.': 'Click <b>Undo</b> or <b>Reopen</b>.',
   'Không phải lớp của bạn: bấm ô Phụ trách để chuyển cho người khác.': 'Not your class: click the Owner box to pass it to someone else.',
+  /* Đợt 33c (N470): ai tự theo dõi việc. */
+  'Ai theo dõi việc': 'Who follows a task',
+  'Tab <b>Đang theo dõi</b>: SOS của HV lớp bạn đang dạy và việc bạn được thêm vào <b>Theo dõi</b>; chỉ xem.': '<b>Tracking</b> tab: SOS of students in classes you teach, and tasks where you were added to <b>Followers</b>; view only.',
+  'Tab <b>Đang theo dõi</b>: việc Xếp lịch MT của chi nhánh đã giao cho người khác; chỉ xem.': '<b>Tracking</b> tab: your branch\'s MT scheduling tasks assigned to someone else; view only.',
+  'Việc của HV: GVCN, GV dạy lớp HV đang học, TVV, Head, GĐCN tự theo dõi; ai đang giữ một bước thì việc nằm ở <b>Của tôi</b>.': 'Student tasks: the core teacher, teachers of the student\'s current class, the consultant, the Head and the branch director follow automatically; whoever holds a step sees it under <b>Mine</b>.',
+  'Việc vận hành lớp: thêm Admin. Xếp lịch MT: thêm BPXL của chi nhánh.': 'Class operations: plus Admin. MT scheduling: plus the branch\'s schedulers.',
+  'Case, PA, nhập điểm, Báo cáo PH, việc giao tay: chỉ người được thêm vào <b>Theo dõi</b>.': 'Case, action plans, score entry, parent reports and manually assigned tasks: only people added to <b>Followers</b>.',
 } as const;
