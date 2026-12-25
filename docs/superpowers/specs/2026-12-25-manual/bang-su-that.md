@@ -304,7 +304,7 @@ Kiểm bằng mã và màn ở `4cf93f54b` (web chạy từ 02:22 ngày 25/12/20
 |---|---|---|---|
 | Theo dõi điểm còn thiếu | GV chưa nhập đủ điểm | Như hạn của GV | GV nhập, hoặc bạn nhập giúp |
 | Theo dõi Báo cáo PH | Tới đợt báo cáo của lớp | Ngày ghi ở việc | GV viết phần thiếu. Đủ thì việc tự xong |
-| Xuất Báo cáo PH | Lớp đã viết đủ | Theo đợt | TVV gửi PH |
+| Xuất Báo cáo PH | Lớp đã viết đủ | Theo đợt | Admin gửi PH |
 | Xuất điểm, lịch Test | Head hoặc GV cần tệp | Khi được nhờ | Người nhờ |
 | Sửa thông tin, chuyển lớp, tạm dừng HV | TVV hoặc Head nhờ | Khi được nhờ | Chuyển lớp: GVCN cũ, TVV, BPXL có việc |
 
