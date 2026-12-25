@@ -19,7 +19,7 @@ import { moLaiLop } from './xoaKetThucLop.ts';
 import { allProgrammes, programmeByCode, programmeOfClass } from '../normal/regular.ts';
 import { classProgressMany } from './schedule.ts';
 import { GVCN_LOP, baoNhanLop, caseThieuSeVe, tenCacO, tieuDeNhanLop, boCotPhu, caseTamCuaLop, caseThieuChuLop, chonViecChuyen, chuyenViecKhiDoi, docViecLo, giuVaTha, type GomGiu, type NhanViec, type ViecChuyen, type ViecLop } from '../cases/owner.ts';
-import { CHUONG_NHAN_CU_SQL, LOAI_CHO_SQL, kyCuoiXong } from '../cases/hanChuyenLop.ts';
+import { CHUONG_NHAN_CU_SQL, LOAI_CHO_SQL, caseMatNguoiNhan, goChuongNhanCu, kyCuoiXong } from '../cases/hanChuyenLop.ts';
 import { theoGvcnCacLop } from '../worklist/giaoViec.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { docSlots, ghiPhanCong, kiemTruocPhanCong, monGopConCanMany, phienBanPhanCong, teacherCandidatesBranch, type TeacherSlot } from './classes.ts';
@@ -241,6 +241,7 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
       return { classId: l.classId, cho: !homNay && rows.length > 0, soO: rows.length };
     });
     if (sanHn) giuCaLo(g, sanHn.giu, p.userId, luc);   // N140: Case giữ của cả lô — một lần
+    if (homNay) traVeGiu(lop.flatMap((l) => capTrong(l.classId, l.doi)), g);
     return ra;
     });
     if (homNay) thuTinNhanLop(ids, g);
@@ -456,6 +457,19 @@ function giuCaLo(g: GhiDao, gom: GomGiu, boi: number, luc: string): void {
   giuCoDao(g, ds.map((x) => x.caseId), () => giuVaTha(ds, boi, luc, gom.xong));
 }
 
+/** Ô vừa để trống (người cũ → không ai) của một lớp. */
+const capTrong = (classId: number, doi: readonly DoiO[]) => doi.filter((d) => d.nguoiCu !== null && d.nguoiMoi === null).map((d) => ({ classId, userId: d.nguoiCu! }));
+/** Đợt 32f (N465): gỡ GV / Hoàn tác xếp GV mà lớp không còn ai nhận → Case đang chờ người đó về lại "giữ ở GV cũ" (mốc, khoá chống trùng không đổi), gỡ chuông chưa đọc. */
+function traVeGiu(cap: readonly { classId: number; userId: number }[], g?: GhiDao): void {
+  const ids = caseMatNguoiNhan(cap);
+  if (!ids.length) return;
+  const j = JSON.stringify(ids), dk = `loai IN ('cho_chuyen', 'cho_nhan') AND viec_id IN (SELECT value FROM json_each(?))`;
+  g?.sua('viec_han_lan', dk, j);
+  db().prepare(`UPDATE viec_han_lan SET loai = 'cho_chuyen', nguoi_moi = NULL, han_moi = ngay WHERE ${dk}`).run(j);
+  g?.xoa('notifications', `read_at IS NULL AND ${CHUONG_NHAN_CU_SQL}`, j);
+  goChuongNhanCu(ids);
+}
+
 const rowidCuoi = (bang: string) => (db().prepare(`SELECT COALESCE(MAX(rowid), 0) AS m FROM ${bang}`).get() as { m: number }).m;
 const docChoTheoDoi = (bang: readonly string[]) => bang.map((b) => () => rowidCuoi(b));
 /** Chụp dòng MỚI của các bảng (rowid > rowid lớn nhất lúc bắt đầu) — một lần cho cả thao tác. */
@@ -524,6 +538,7 @@ export function apDoiLop(p: Principal, classId: number, rows: DongDoi[], ngay: s
     { via: o.via ?? 'quan_ly', truoc: tom(cu), sau: tom(slots), doi: rows.map((r) => r.id), chuyen: Object.fromEntries(chuyen) }, c.code,
     o.san ? { active: o.san.active, gopCan: o.san.lo.gop().get(classId)!, ...(caseThieu ? { caseThieu: caseThieu as any } : {}) } : undefined, nhan);
   baoNhanLop({ classId, ct, code: c.code, doi: doiId.filter((d) => !daDay.has(`${classId}|${d.khoa}|${d.nguoiMoi}`)), actorId: p.userId, luc: nowIso(), nhan });
+  if (!o.san) traVeGiu(capTrong(classId, doi), o.g);   // lưu nhiều lớp: một lần sau vòng lớp
   return kq;
 }
 
@@ -743,6 +758,7 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
     conn.pragma('defer_foreign_keys = ON');   // A → B → C: cột bàn giao trỏ lần đổi này được trả về sau khi xoá lần đổi; khoá ngoại kiểm lúc chốt
     traHanNhanTin(muc, g.luc);
     daoLai(conn, { ...g, du_lieu: JSON.stringify(muc.filter((m) => m.bang !== 'viec_nhan_tin')) }, p.userId);   // việc BPXL đã đổi người / hạn sau đó không chặn Hoàn tác
+    traVeGiu(muc.filter((m) => m.bang === 'teacher_assignments' && m.k === 'tao').flatMap((m) => m.sau).map((r) => ({ classId: r.class_id, userId: r.user_id })));
     if (dong.some((d) => d.trang_thai === 'cho')) dongBoTinSapNhan(dong.map((d) => d.class_id), p.userId);
     /* Lúc bắt đầu thao tác đang đảo — việc tự đóng từ lúc đó mới mở lại. */
     const tu = muc.filter((m) => m.bang === 'doi_phan_cong').flatMap((m) => m.sau).map((d) => (d.huy_luc ?? d.ap_luc ?? d.tao_luc) as string | undefined).filter((x): x is string => !!x).sort()[0] ?? g.luc;
