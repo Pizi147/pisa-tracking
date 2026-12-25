@@ -101,13 +101,12 @@ export async function runPrP1YThucTests(t: any) {
     const H = '2026-12-20';
     const vp = (o: object) => d.viPhamDangCho({ loai: 'vi-pham', ngay: H, trangThai: 'da_ghi_nhan', ...o }, H);
     assert(vp({ ngay: '2026-12-06' }) && vp({ ngay: '2026-12-05' }) && !vp({ ngay: '2026-12-04' }), 'ghi nhận: 14 · 15 ngày còn chờ, 16 ngày vào Lịch sử');
-    assert(vp({ chiNhac: true }) && !vp({ chiNhac: true, ngay: '2026-12-04' }), 'nhắc nhở cũ (không có việc) cùng mốc 15 ngày');
-    /* N451: tính theo ngày GHI, không theo ngày xảy ra; nhắc nhở ghi từ 20/12/26 ở đang chờ tới khi TVV trao đổi xong / vào lần (N301). */
+    /* N451: tính theo ngày GHI, không theo ngày xảy ra. N479: nhắc nhở (chỉ còn dòng cũ) theo việc của TVV, không theo ngày. */
     for (const chiNhac of [false, true]) {
-      const sau = (n: number, o: object) => d.viPhamDangCho({ loai: 'vi-pham', trangThai: 'da_ghi_nhan', chiNhac, ...o }, d.addDaysIso(H, n));
+      const sau = (n: number, o: object) => d.viPhamDangCho({ loai: 'vi-pham', trangThai: 'da_ghi_nhan', chiNhac, ...(chiNhac ? { nhacPh: { trangThai: 'mo' } } : {}), ...o }, d.addDaysIso(H, n));
       for (const n of [0, 15, 16, 90, 400]) assert(sau(n, { ngay: H, ngayGhi: H }) === (chiNhac || n <= 15), `ghi ${H}, chiNhac ${chiNhac}: sau ${n} ngày`);
       assert(sau(0, { ngay: d.addDaysIso(H, -40), ngayGhi: H }), 'ghi hôm nay cho buổi 40 ngày trước: vẫn đang chờ');
-      assert(!sau(15, { ngay: H, ngayGhi: '2026-12-19' }) && sau(14, { ngay: H, ngayGhi: '2026-12-19' }), 'ghi 19/12: chờ đủ 15 ngày');
+      assert(sau(15, { ngay: H, ngayGhi: '2026-12-19' }) === chiNhac && sau(14, { ngay: H, ngayGhi: '2026-12-19' }), 'ghi 19/12: chờ đủ 15 ngày');
       for (const o of [{ rutLuc: H }, { dung: true }, { khongXuLy: { luc: H } }, { trangThai: 'da_xu_ly' }]) assert(!sau(0, { ngay: H, ngayGhi: H, ...o }), `ra khỏi đang chờ: ${JSON.stringify(o)}`);
     }
     for (const t of ['moi', 'can_xu_ly', 'qua_han']) assert(vp({ trangThai: t, ngay: '2026-01-01' }), `${t}: chờ GVCN quyết, không hết theo ngày`);
@@ -127,10 +126,10 @@ export async function runPrP1YThucTests(t: any) {
       WHERE ta.is_core = 1 AND ta.status = 'active' GROUP BY ta.class_id ORDER BY ta.class_id LIMIT 1`)[0];
     conn.exec('BEGIN IMMEDIATE');
     try {
-      const them = conn.prepare(`INSERT INTO violations (student_id, class_id, category, occurred_on, reported_on, reported_by, description, created_at, chi_nhac, ten) VALUES (?, ?, 'homework', ?, ?, ?, 'x', ?, 1, 'Nhắc')`);
+      const them = conn.prepare(`INSERT INTO violations (student_id, class_id, category, occurred_on, reported_on, reported_by, description, created_at, chi_nhac, ten) VALUES (?, ?, 'homework', ?, ?, ?, 'x', ?, ?, 'Lỗi')`);
       const hom = demoToday(), cu = d.addDaysIso(hom, -31);
-      for (let i = 0; i < 170; i++) them.run(l.sid, l.id, hom, hom, l.gvcn, `${hom}T01:00:00.000Z`);
-      for (let i = 0; i < 170; i++) them.run(l.sid, l.id, cu, cu, l.gvcn, `${cu}T01:00:00.000Z`);
+      for (let i = 0; i < 170; i++) them.run(l.sid, l.id, hom, hom, l.gvcn, `${hom}T01:00:00.000Z`, 0);
+      for (let i = 0; i < 170; i++) them.run(l.sid, l.id, cu, cu, l.gvcn, `${cu}T01:00:00.000Z`, 1);   // nhắc nhở cũ không có việc → Lịch sử (N479)
       xoaNho();
       const b: any = bangYThucLop(loadPrincipal(l.gvcn), l.id);
       const cho = b.dongThoiGian.filter((x: any) => x.dangCho);

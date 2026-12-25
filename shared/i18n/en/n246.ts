@@ -47,7 +47,7 @@ export const EN_N246 = {
   'Mở tuyến': 'Open route',
   'Không tải được lượt SOS.': 'Could not load SOS rounds.',
   'Lớp chưa có lượt Báo / Hỏi tình hình hay SOS nào.': 'No status reports, questions or SOS rounds in this class yet.',
-  'Lớp chưa có vi phạm hay nhắc nhở nào.': 'No violations or reminders in this class yet.',
+  'Lớp chưa có vi phạm nào.': 'No violations in this class yet.',
   'Các lượt khác': 'Other rounds',
   'Các lượt': 'Rounds',
   'Chưa có lượt:': 'No rounds yet:',

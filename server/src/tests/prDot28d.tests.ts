@@ -79,14 +79,13 @@ export async function runPrDot28dTests(t: YThucTestKit) {
     const ghi = (ids: number[], them: object = {}, ai = gvbm.phien): Goi => gui('POST', '/violations/nhieu', { studentIds: ids, lines: [dong('Không nộp bài')], idempotencyKey: `dot28d-vp-${++n}`, ...them }, ai);
     const TRAN = TRAN_LUOT_GHI.viPhamNhieu;
 
-    await checkAsync('GD-1 · Vi phạm nhiều HV: một / nhiều HV, nhiều dòng, nhắc nhở, gửi lại, đủ 3 vi phạm, vào lần xử lý còn dở, HV ngoài phạm vi trong nhóm, bị chặn → như `GHI_GOP=0`, đúng trần, không tăng theo số HV', async () => {
+    await checkAsync('GD-1 · Vi phạm nhiều HV: một / nhiều HV, nhiều dòng, gửi lại, đủ 3 vi phạm, vào lần xử lý còn dở, HV ngoài phạm vi trong nhóm, bị chặn → như `GHI_GOP=0`, đúng trần, không tăng theo số HV', async () => {
       const ds = await soLuu('vi phạm', TRAN, async (luu, chan) => {
         await luu('ghi', ghi(HV.slice(0, 1)));
         await luu('ghi', ghi(HV.slice(0, 2)));
         await luu('ghi', ghi(HV.slice(0, 4)));
         await luu('ghi', ghi(HV.slice(0, 8), { moTaRieng: { [HV[1]]: 'Nộp nửa bài' } }));   // có HV đủ 3 vi phạm trong 2 tuần
         await luu('ghi', ghi(HV.slice(0, 8), {}, gvcn.phien));   // GVCN tự ghi
-        await luu('ghi', ghi(HV.slice(0, 8), { chiNhac: true }));
         await luu('ghi', ghi(HV.slice(0, 1), { lines: Array.from({ length: 10 }, (_, i) => dong(`Vi phạm số ${i + 1}`)) }));
         const g = ghi([HV[3], NGOAI, 99_999_999, HV[4]]), a = JSON.parse((await luu('ghi', g)).than);
         assert(a.ok.length === 2 && a.loi.map((x: any) => x.ma).join() === '403,404', JSON.stringify(a));
@@ -135,7 +134,7 @@ export async function runPrDot28dTests(t: YThucTestKit) {
     });
 
     await checkAsync('GD-4 · Vi phạm nhiều HV: mất kết nối ở từng câu ghi → báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
-      for (const g of [ghi(HV.slice(0, 4)), ghi(HV.slice(4, 5), { lines: [dong('Một'), dong('Hai trong'), dong('Ba trong')].slice(1) }), ghi(HV.slice(4, 8), { chiNhac: true })]) {
+      for (const g of [ghi(HV.slice(0, 4)), ghi(HV.slice(4, 5), { lines: [dong('Một'), dong('Hai trong'), dong('Ba trong')].slice(1) }), ghi(HV.slice(4, 8))]) {
         const r = await k.matLuong(g);
         assert(!r.sai.length && r.hong >= 2, `${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
       }
