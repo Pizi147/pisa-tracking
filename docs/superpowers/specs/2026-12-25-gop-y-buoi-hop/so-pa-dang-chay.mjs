@@ -36,12 +36,12 @@ if (lenh === 'chup' && c) {
   const nghiaVu = {};   // gộp mọi người: đủ Case của mọi chi nhánh
   for (const p of nguoi) for (const [id, x] of nghiaVuKetQuaPa(p, cns, homNay).ct) nghiaVu[id] = x;
   const viec = {};
-  for (const p of nguoi) for (const v of myWork(p, { kemQuaHan30: true }).items) {
+  for (const p of nguoi) for (const v of myWork(p, { kemQuaHan30: true }).items ?? []) {
     if (v.group === 'ghi_ket_qua_pa') viec[`${p.userId}|${v.key}`] = { iv: v.paId, due: v.due, urgency: v.urgency, tieuDe: v.tieuDe, owner: v.ownerId };
   }
   const apDung = conn.prepare("SELECT value FROM demo_config WHERE key = 'pr_dot33b_ngay_ap_dung'").get()?.value ?? null;
   conn.close();
-  fs.rmSync(tam, { recursive: true, force: true });
+  try { fs.rmSync(tam, { recursive: true, force: true }); } catch { console.error(`Chưa xoá được bản chép tạm ${tam}: tự xoá`); }   // Windows: tệp có thể còn bị giữ
   fs.writeFileSync(c, JSON.stringify({ homNay, apDung, pa, nghiaVu, viec }));
   console.log(`Ngày ${homNay} · áp dụng ${apDung ?? 'chưa'} · ${Object.keys(pa).length} PA đang chạy · ${Object.keys(nghiaVu).length} nghĩa vụ · ${Object.keys(viec).length} việc`);
 } else if (lenh === 'so' && b) {
