@@ -40,3 +40,6 @@ Tệp cục bộ, N224-31: 223 → 369 câu, nên trần `TRAN_QUAY_LAI.ngay` 22
 - Head: HV Kết thúc học sang lớp chi nhánh khác › Hoàn tác; hồ sơ HV có lại nút Hoàn tác Kết thúc học.
 - Head: quay lại sang lớp khác, mở tab khác Chuyển lớp tiếp, rồi bấm Hoàn tác ở toast cũ: báo lý do, HV đứng yên.
 - Đã bấm một lần trên dữ liệu mẫu (Head, 1440, tối): HV Tạm dừng 5 Case, MB FT 101 → MB FT 102 → Hoàn tác, về đúng Tạm dừng 07/09/26, 5 Case lại vào Thùng rác.
+
+## Check
+`npm run check` sau khi gộp `origin/main` (có 37c): `TẤT CẢ 9533 KIỂM TRA ĐỀU ĐẠT` · `CHECK ĐẠT` · EXIT 0, mọi bước `kiem-*` xong. Bước sqld bỏ qua vì máy này không có `sqld`: các ca Hrana thật chưa chạy. Lượt check đầu đỏ một phép (`EN-LOI-GV`: câu "Đã quá 15 phút…" thiếu bản Anh), đã sửa rồi chạy lại cả lượt.
