@@ -15,7 +15,7 @@ export { HOAN_TAC_PHUT };
 import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { luotChiGhiDiem, refreshOutcome } from '../fasttrack/attempts.ts';
-import { laLuotMt } from '../fasttrack/skillSchedule.ts';
+import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { dongBanCat } from '../fasttrack/ketQuaHuy.ts';
 
 const LOAI = 'ke_hoach.lich';
@@ -64,13 +64,14 @@ function motEmCoHoanTac<T>(p: Principal, bat: unknown, em: { studentId?: number 
   return tx(() => xepCoHoanTac(p, { bang: 'students', id: sid }, [sid], () => { const r = fn(); chayHenNgay(); return r as T & object; }));
 }
 
-/** Ô có điểm bị xoá trong lần lưu (Xoá kỹ năng ở hộp MT, dời tuần để Thi lại): lượt MT → các ô. Bài lớp thường không vào đây (kết quả tính ở `regular.ts`). */
+/** Lần lưu có Xoá kỹ năng ĐÃ CÓ ĐIỂM (hộp MT, đã đồng ý xoá cả điểm): lượt → các ô mất điểm. Thi lại (điểm xoá mà kỹ năng vẫn trong đợt) không vào đây. */
 function oBiXoaDiem(g: BanGhiDao): Map<number, string[]> {
-  const ra = new Map<number, string[]>(), co = (d: any) => (d?.band ?? d?.raw_score ?? null) !== null;
-  for (const m of JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: any[]; sau: any[] }[]) {
-    if (m.bang === 'assessment_scores' && m.k === 'sua') m.truoc.forEach((d, i) => { if (co(d) && !co(m.sau[i])) ra.set(d.attempt_id, [...(ra.get(d.attempt_id) ?? []), d.skill]); });
-  }
-  for (const id of ra.keys()) if (!laLuotMt((db().prepare('SELECT kind FROM assessment_attempts WHERE id = ?').get(id) as { kind: string } | undefined)?.kind)) ra.delete(id);
+  const sua = (JSON.parse(g.du_lieu) as { k: string; bang: string; truoc: any[]; sau: any[] }[]).filter((m) => m.k === 'sua');
+  const doi = (bang: string, khi: (t: any, s: any) => boolean) => sua.filter((m) => m.bang === bang).flatMap((m) => m.truoc.filter((t, i) => khi(t, m.sau[i])));
+  const co = (d: any) => (d?.band ?? d?.raw_score ?? null) !== null;
+  const boKn = new Set(doi('attempt_skills', (t, x) => !!t.required && !x.required).map((k) => `${k.attempt_id}:${k.skill}`));
+  const ra = new Map<number, string[]>();
+  for (const d of doi('assessment_scores', (t, x) => co(t) && !co(x))) if (boKn.has(`${d.attempt_id}:${assessedSkillOf(d.skill)}`)) ra.set(d.attempt_id, [...(ra.get(d.attempt_id) ?? []), d.skill]);
   return ra;
 }
 

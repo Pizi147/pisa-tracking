@@ -1629,7 +1629,7 @@ export function ngungHocCua(status: string | null | undefined, archivedAt: strin
   return { nhan: 'Đã kết thúc học' };
 }
 
-function loadAttempt(attemptId: number) {
+export function loadAttempt(attemptId: number) {
   const a = db().prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(attemptId) as any;
   if (!a) throw notFound('Không tìm thấy lượt Mock Test');
   return a;
@@ -1707,12 +1707,9 @@ export function setSkillSkip(p: Principal, attemptId: number, skill: string, ski
       xoaDiemCua(p, attemptId, entrySkillsOf(skill as AssessedSkill), reason?.trim() || 'Bỏ khỏi đợt');
     }
     const r = setSkillScope(p, attemptId, skill, !skipped, reason ?? null, opts);
-    /* Đợt 35d: xoá kỹ năng trống cuối cùng = máy chốt lượt, có thể mở SOS → hỏi trước (từ chối thì cả giao dịch lùi). */
-    if (chuaChot) {
-      const sau = resultOf(a);
-      if (sau.chot && sau.scoredRequired > 0) canXacNhan('Lượt đủ điểm, máy sẽ chốt kết quả. Vẫn xoá?', undefined, 'Xoá');
-    }
-    refreshOutcome(p, attemptId);
+    const sau = refreshOutcome(p, attemptId);
+    /* Đợt 35d: xoá kỹ năng trống cuối cùng = máy chốt lượt, có thể mở SOS → hỏi (chưa đồng ý thì cả giao dịch lùi, không gì được ghi). */
+    if (chuaChot && sau?.chot && sau.scoredRequired > 0) canXacNhan('Lượt đủ điểm, máy sẽ chốt kết quả. Vẫn xoá?', undefined, 'Xoá');
     return r;
   });
 }
@@ -2349,7 +2346,7 @@ const oCoTruocKhiDong = (a: { cycle_ended_at?: string | null }, s: { nhap_dau_ng
 };
 
 /** `chiGhiDiem` (N363): đường GHI ĐIỂM vào lượt lộ trình đã kết thúc truyền `luotChiGhiDiem` — không tín hiệu / Case. Đường lịch giữ như cũ. */
-export function refreshOutcome(p: Principal, attemptId: number, thiLai = false, chiGhiDiem = false) {
+export function refreshOutcome(p: Principal, attemptId: number, thiLai = false, chiGhiDiem = false): AttemptResult | undefined {
   const conn = db();
   /* Đợt 28a: câu đọc đầu của hàm đi một lượt; đã có trong kho của giao dịch (`docChoLuuDiem`) thì không gửi lại. */
   docTruocGhi([() => lamMoiDiemBanChup(conn, [attemptId]), () => { const a = luotVaEm(attemptId); if (a) resultOf(a, scoresOf(attemptId), skipsOf(attemptId)); }, () => scoresOf(attemptId), () => skipsOf(attemptId)]);
@@ -2380,8 +2377,8 @@ export function refreshOutcome(p: Principal, attemptId: number, thiLai = false, 
     conn.prepare('UPDATE assessment_attempts SET kck_at_attempt = ? WHERE id = ?').run(kckCuaLuot(fresh) ? 1 : 0, attemptId);
   }
   dongBoNguyenNhanMt({ attemptId });   // OV-12c: Case MT đang theo lượt này — nguyên nhân theo nhận xét + nhóm mới của ô
-  if (laLopKetThuc(fresh.class_id)) return;   // OV-11g (Q4): lớp đã kết thúc — chỉ điểm + nhật ký, không tín hiệu / Case
-  if (chiGhiDiem) return;   // N363: lộ trình đã kết thúc — như trên
+  if (laLopKetThuc(fresh.class_id)) return result;   // OV-11g (Q4): lớp đã kết thúc — chỉ điểm + nhật ký, không tín hiệu / Case
+  if (chiGhiDiem) return result;   // N363: lộ trình đã kết thúc — như trên
   raiseSignalsForResult(p, { ...fresh, status: nextStatus }, result);
 
   /*
@@ -2397,6 +2394,7 @@ export function refreshOutcome(p: Principal, attemptId: number, thiLai = false, 
    */
   /* N363: ô có điểm từ trước khi lộ trình kết thúc không rút tín hiệu / Case, kể cả khi lần này lưu ô KHÁC nhập lần đầu (N199). */
   reconcileCorrectedScores(p, attemptId, result, thiLai, giu);
+  return result;
 }
 
 const oGiuKhiDong = (a: any, rows: ScoreRow[]) => (luotLtDong(a) ? new Set(rows.filter((r) => oCoTruocKhiDong(a, r)).map((r) => r.skill as string)) : undefined);

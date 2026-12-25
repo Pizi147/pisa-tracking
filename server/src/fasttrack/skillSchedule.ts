@@ -1401,7 +1401,7 @@ export const CAU_XOA_DIEM = 'Kỹ năng đã có điểm — Xoá cả điểm?'
  * PR-MTGON (luật 3, chủ sản phẩm 08/10): Quản lý huỷ kỹ năng LÚC NÀO CŨNG ĐƯỢC — kể cả MT cũ, đã tới tuần thi, đang vắng. Còn chặn:
  *
  *   1. Lớp thường không có thao tác miễn môn — Giữa khoá / Cuối khoá luôn phải đủ bốn môn.
- *   2. Kỹ năng đã có điểm → 409: web hỏi "Xoá điểm và huỷ kỹ năng?" rồi gửi `xoaDiem` (`setSkillSkip` xoá điểm trước, cùng tx).
+ *   2. Kỹ năng đã có điểm → 409 `canXacNhan` (`CAU_XOA_DIEM`): web hỏi rồi gửi lại kèm đồng ý (hoặc `xoaDiem`) — `setSkillSkip` xoá điểm trước, cùng tx.
  *
  * "Đưa lại vào đợt": kỹ năng không yêu cầu HOẶC đã huỷ phần thi (dữ liệu cũ, hệ thống huỷ) → bắt buộc, chờ thi. Tuần cũ còn hợp lệ
  * thì giữ; vướng thứ tự đợt (trùng / vượt lượt khác; MT chỉ khi trùng tuần) thì về "Chưa xếp" — không chặn.

@@ -419,10 +419,11 @@ export async function runPrCuoiKhoaTests(t: any) {
     assert(src.includes("t('{k} sẵn sàng chốt'") && src.includes("{t('{n} HV đã chọn', { n: chon.size })}{chonChot}"), '(c)');
     assert(src.includes('const seChot = locSeChot(guiDuoc, chon);') && src.includes('disabled={busy || !seChot.length} onClick={() => chot()}'), 'nút Chốt phải theo ô tích');
     assert(src.includes('const nhom = chiEm ? guiDuoc.filter((r) => chiEm.includes(r.e.id)) : seChot;'), 'gửi theo ô tích; "Thử lại n HV" giữ danh sách lỗi');
+    assert(src.includes("if (loai === 'chot' || failed.length) setChon("), 'Lưu nháp xong phải giữ ô tích — bấm Chốt tiếp được ngay');
     assert(src.includes('const xongHet = laQl && ds.length > 0 && daChot >= ds.length && !guiDuoc.length'), 'xongHet vẫn theo mọi HV sẵn sàng');
     /* Ngoài nơi tính `seChot`, "Thử lại" và `xongHet`, không chỗ nào còn đếm cả nhóm sẵn sàng — trừ câu gợi ý khi chưa tích ai. */
     const ma = src.slice(src.indexOf('const tomTat ='), src.indexOf('const xongHet ='));
-    assert(ma.split('\n').filter((l) => l.includes('guiDuoc')).length === 1 && ma.includes("t('tích HV để chốt')"), 'chân còn đếm cả nhóm sẵn sàng');
+    assert(ma.split('\n').filter((l) => l.includes('guiDuoc')).length === 2 && ma.includes('...chuaTich') && ma.includes("t('tích HV để chốt')") && ma.includes("t('còn {n} HV chưa tích', { n: guiDuoc.length - seChot.length })"), 'chân còn đếm cả nhóm sẵn sàng');
   });
   check('CK-16 · Đợt 35d: chốt 2 / 5 HV → việc "Chốt lộ trình" còn, đếm 3; Hoàn tác trả đúng 2 HV; chốt nốt → việc đóng', () => thu(() => {
     const be = lop('BE', '2026-07-20'), ele = lop('ELE', '2026-09-28');

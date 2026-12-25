@@ -135,9 +135,9 @@ export async function runPrDot35AdminTests(t: any) {
         let r = await xoa(ai, id, 'speaking');
         assert(r.ma === 409 && r.ct?.canXacNhan === true && r.ct.ma === CAU_CHOT && batBuoc(id, 'speaking') === 1 && trangThai(id) === 'planned', `hỏi: ${r.ma} ${r.loi}`);
         r = await goi(ai, '/ke-hoach-test/dot', { attemptId: id, kyNang: [{ skill: 'speaking', bo: true }] });
-        assert(r.ma === 409 && r.ct?.ma === CAU_CHOT, `hộp MT hỏi: ${r.ma} ${r.loi}`);
+        assert(r.ma === 409 && r.ct?.ma === CAU_CHOT && batBuoc(id, 'speaking') === 1 && trangThai(id) === 'planned', `hộp MT hỏi: ${r.ma} ${r.loi}`);
         r = await xoa(ai, id, 'speaking', {}, [CAU_CHOT]);
-        assert(r.ma === 200 && trangThai(id) === 'done' && caseCua(ad.sid!, 'listening')?.status === 'open', `đồng ý: ${r.ma} ${trangThai(id)}`);
+        assert(r.ma === 200 && trangThai(id) === 'done' && caseCua(ad.sid!, 'listening')?.status === 'open' && !caseCua(ad.sid!, 'listening').tam, `đồng ý: ${r.ma} ${trangThai(id)}`);
       }
       /* Bỏ hết kỹ năng (không còn điểm nào) và xoá kỹ năng có điểm của lượt đã chốt: không phải "đủ điểm" → không hỏi câu này. */
       const trong = luot();
@@ -162,10 +162,24 @@ export async function runPrDot35AdminTests(t: any) {
       const r = await goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id, kyNang: [{ skill: 'listening', bo: true }], hoanTac: true }, [CAU_DIEM]);
       assert(r.ma === 200 && r.kq?.dao && caseCua(ad.sid!, 'listening').status === 'done', `xoá: ${r.ma} ${r.loi}`);
       const h = await goi(ID.adminMb, '/ke-hoach-test/hoan-tac', { dao: [r.kq.dao] });
-      const sau = conn.prepare(`SELECT id, status FROM sos_cases WHERE student_id = ? AND category = 'listening'`).all(ad.sid);
+      const sau = conn.prepare(`SELECT id, status FROM sos_cases WHERE student_id = ? AND category = 'listening'`).all(ad.sid) as any[];
       const th = conn.prepare(`SELECT id, status, case_id FROM case_signals WHERE attempt_id = ? AND category = 'listening'`).all(id);
-      assert(h.ma === 200 && band(id, 'listening') === 4 && trangThai(id) === 'done' && caseCua(ad.sid!, 'listening').status === 'open', `hoàn tác: ${h.ma} ${band(id, 'listening')} ${trangThai(id)} ${JSON.stringify(sau)} ${JSON.stringify(th)}`);
+      assert(h.ma === 200 && band(id, 'listening') === 4 && trangThai(id) === 'done' && sau.length === 1 && sau[0].id === c.id && sau[0].status === 'open', `hoàn tác: ${h.ma} ${band(id, 'listening')} ${trangThai(id)} ${JSON.stringify(sau)} ${JSON.stringify(th)}`);
       assert(!(conn.prepare('SELECT 1 FROM ket_qua_huy WHERE attempt_id = ? AND khoi_phuc_luc IS NULL').get(id)), 'điểm đã về mà vẫn còn bản cất chờ khôi phục');
+    });
+
+    await checkAsync('D35-10 · hộp MT, một lần lưu nhiều kỹ năng: xét kết quả CUỐI — đưa lại một môn thì không hỏi / không chốt oan; xoá hết cũng không hỏi', async () => {
+      const ad: { sid?: number } = {};
+      const id = luot({ listening: 4, writing1: 7, writing2: 7 }, ad);
+      assert((await xoa(ID.adminMb, id, 'speaking')).ma === 200, 'xoá S trước');
+      /* Web gửi theo thứ tự L, R, W, S: bỏ R + đưa lại S trong một lần lưu → lượt vẫn chờ S. */
+      let r = await goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id, kyNang: [{ skill: 'reading', bo: true }, { skill: 'speaking', bo: false }] });
+      assert(r.ma === 200 && !batBuoc(id, 'reading') && batBuoc(id, 'speaking') === 1 && trangThai(id) === 'planned' && caseCua(ad.sid!, 'listening')?.tam === 1, `bỏ R + đưa lại S: ${r.ma} ${r.loi} · tạm ${caseCua(ad.sid!, 'listening')?.tam}`);
+      /* L có điểm, S trống: xoá cả hai → không còn kỹ năng nào, chỉ hỏi câu xoá điểm. */
+      const id2 = luot({ speaking: 6 });
+      for (const k of ['reading', 'writing']) assert((await xoa(ID.adminMb, id2, k)).ma === 200, k);
+      r = await goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id2, kyNang: [{ skill: 'listening', bo: true }, { skill: 'speaking', bo: true }] }, [CAU_DIEM]);
+      assert(r.ma === 200 && !batBuoc(id2, 'listening') && !batBuoc(id2, 'speaking'), `xoá hết: ${r.ma} ${r.loi}`);
     });
   } finally { await new Promise((r) => may.close(r)); }
 

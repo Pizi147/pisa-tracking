@@ -325,7 +325,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
   const ketThuc = (ok: number[], failed: { studentId: number; message: string }[], loai: 'chot' | 'nhap' = 'chot', giao = 0, luot?: LuotChot) => {
     setLoi(Object.fromEntries(failed.map((f) => [f.studentId, f.message])));
     setSua((m) => { const n = { ...m }; for (const id of ok) delete n[id]; return n; });
-    setChon(new Set(failed.map((f) => f.studentId)));
+    if (loai === 'chot' || failed.length) setChon(new Set(failed.map((f) => f.studentId)));   // Lưu nháp xong giữ ô tích — bấm Chốt tiếp được ngay
     setLocTam(null);
     setKetQua({ ok: luot ? luot.ok.length : ok.length, loi: failed.length, loai, giao, luot });
     if (failed.length) setLoc('loi');
@@ -787,7 +787,9 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
       kyVong: r.kv && r.x.kv ? { dat: r.x.kv.dat, nguyenNhan: r.x.kv.nn, mon: r.x.kv.mon } : null })));
     const baoPh = lenh.filter((r) => coBaoPhKhiChot(huongLenh(r.x)!, r.e.cuoiKhoa?.goiY ?? null)).map((r) => r.e.fullName);
     const choFinal = lenh.some((r) => !r.e.cuoiKhoa?.goiY);
-    const dong1 = [t('{n} HV sẵn sàng', { n: seChot.length || guiDuoc.length }), ...(guiDuoc.length && !seChot.length ? [t('tích HV để chốt')] : []), ...[...theoLop].map(([lop, n]) => `${n} → ${lop}`),
+    /* HV đã đủ hướng / lớp mà chưa tích thì không gửi — nói ở chân để không tưởng đã chốt cả. */
+    const chuaTich = guiDuoc.length === seChot.length ? [] : seChot.length ? [t('còn {n} HV chưa tích', { n: guiDuoc.length - seChot.length })] : [t('tích HV để chốt')];
+    const dong1 = [t('{n} HV sẵn sàng', { n: seChot.length || guiDuoc.length }), ...chuaTich, ...[...theoLop].map(([lop, n]) => `${n} → ${lop}`),
       ...(tuan.length === 1 ? [t('bắt đầu {tuan}', { tuan: laChuyenNgay(tuan[0], h) ? t('ngay hôm nay') : tuanLich(tuan[0], h) })] : [])].join(' · ');
     /* Chuyển ngay (Hoàn tác, không hộp hỏi — chủ SP 25/11): tên em hiện ở chân để thấy ngay trước khi bấm Chốt. */
     const tenNgay = lenh.filter((r) => laChuyenNgay(r.x.tuan, h)).map((r) => r.e.fullName);
