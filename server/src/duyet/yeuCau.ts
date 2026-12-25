@@ -5,7 +5,7 @@
  * `chotYeuCau` (idempotent — `WHERE trang_thai = 'cho'`, lần hai trả 0, không ném, không báo lần hai). Luật riêng của từng loại
  * nằm ở `loaiYeuCau.ts` (giao kèo). Thẻ "chết" đóng bằng QUÉT KHI ĐỌC (Q2), không có tiến trình nền.
  */
-import { DS_JSON, chayHenNgay, db, theoLo, tx } from '../db.ts';
+import { DS_JSON, chayHenNgay, db, ghiGop, theoLo, tx } from '../db.ts';
 import { kem, t, type Khoa } from '../../../shared/i18n/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, addDays, todayInBusinessTz, canXacNhan } from '../util.ts';
@@ -702,12 +702,14 @@ function quyetDinh<T>(p: Principal, id: number, lam: (yc: YeuCauRow, meta: LoaiY
   const truoc = docThe(id);
   kiemDuyetThe(p, truoc);
   dongNeuChet(truoc);
-  return tx(() => {
+  return gopHanVh(truoc, () => tx(() => {
     const yc = docThe(id);
     if (yc.trang_thai !== 'cho') throw loiDaXuLy(yc);
     return lam(yc, metaCua(yc.loai));
-  });
+  }));
 }
+/** Đợt 28d: thẻ hạn mới của việc giao tay sửa việc qua `editMgmtTask` → gửi gộp như sửa thẳng. shortcut: loại thẻ khác chưa gộp, gộp khi có phép kiểm riêng cho từng loại. */
+const gopHanVh = <T>(yc: YeuCauRow, lam: () => T): T => (yc.doi_tuong_loai === 'viec:van_hanh' ? ghiGop(lam) : lam());
 const doiTuongCua = (yc: YeuCauRow) => ({ loai: yc.loai, doiTuongLoai: yc.doi_tuong_loai, doiTuongId: yc.doi_tuong_id });
 
 /** Q-RL2c: khoá bản ghi đảo của một quyết định ở hộp (thẻ là đối tượng). */
@@ -1048,13 +1050,13 @@ function baoHuy(conn: any, p: Principal, yc: any, def: DinhNghiaLoai, docViecMoi
 export function huyQuyetDinh(p: Principal, id: number) {
   const truoc = docThe(id);
   kiemDuyetThe(p, truoc);
-  return tx(() => {
+  return gopHanVh(truoc, () => tx(() => {
     const conn = db();
     /* N279 ⑦: chụp trước | sau để Hoàn tác ngay sau Huỷ trả đúng trạng thái đã quyết (không chạy lại Duyệt). */
     const { kq, g } = chupKhac(conn, dongHuy(truoc), () => { const x = huyTrongTx(p, id, conn); chayHenNgay(); return x; });
     luuGhiDao(conn, { ...GD_HUY, id, nguoi: p.userId, ghi: g });
     return { ...kq, coTheHoanTac: true };
-  });
+  }));
 }
 function huyTrongTx(p: Principal, id: number, conn: any) {
     const yc = conn.prepare('SELECT * FROM yeu_cau_duyet WHERE id = ?').get(id) as any;

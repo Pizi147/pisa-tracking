@@ -59,6 +59,7 @@ export async function runPrDot28dTests(t: YThucTestKit) {
     await viPham();
     await suaKetQua();
     await taoViec();
+    await suaViec();
   } finally { k.dong(); }
 
   /** Việc 1 · Ghi vi phạm cho nhiều HV / nhiều vi phạm cho một HV (`POST /violations/nhieu`). */
@@ -277,6 +278,77 @@ export async function runPrDot28dTests(t: YThucTestKit) {
       for (const g of [tao({ gio: '14:00', khan: true, classId: lop, studentIds: HV }), tao({ viecCon: con(3) })]) {
         const r = await k.matLuong(g);
         assert(!r.sai.length && r.hong >= 2, `${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
+      }
+    });
+  }
+
+  /** Việc 4 · Sửa việc giao tay (`PATCH /mgmt-tasks/:id`), Duyệt đề nghị hạn và Hoàn tác duyệt đi cùng hàm (`apDungDeNghiHan`, `huyDuyetHan`). */
+  async function suaViec() {
+    const lop = GV[0].lop, HV = docHet("SELECT s.id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.status = 'active' ORDER BY s.id LIMIT 3", lop).map((x) => x.id as number);
+    const sua = (id: number, b: object, ai = HEAD): Goi => gui('PATCH', `/mgmt-tasks/${id}`, b, ai);
+    const ngoai = nguoi(6);
+
+    await checkAsync('GD-11 · Sửa việc giao tay: chữ, hạn, giờ, đổi người + Hoàn tác, theo dõi, lặp, lớp + HV, đổi chi nhánh kèm việc con, việc đã xong, duyệt / huỷ duyệt hạn, bị chặn → như `GHI_GOP=0`, đúng trần', async () => {
+      const cha = await taoSan({ theoDoiIds: [nguoi(1).id] }), con = await taoSan({ parentTaskId: cha, assigneeUserId: nguoi(1).id, due: ngay(1) }), con2 = await taoSan({ parentTaskId: cha, assigneeUserId: nguoi(2).id, classId: lop, studentIds: HV.slice(0, 2) });
+      await soLuu('sửa việc', TRAN_LUOT_GHI.suaViec, async (luu, chan) => {
+        await luu('chữ, hạn', sua(cha, { title: 'Chuẩn bị phòng thi thử lần 2', note: 'Kê lại bàn ghế' }));
+        await luu('chữ, hạn', sua(cha, {}));
+        await luu('chữ, hạn', sua(cha, { due: ngay(3), gio: '15:00', lyDoDoiHan: 'Phòng bận' }));
+        await luu('chữ, hạn', sua(cha, { due: ngay(4) }));
+        await luu('chữ, hạn', sua(con, { title: 'Gọi phụ huynh', due: ngay(2) }, nguoi(0).phien));   // người giữ việc chính sửa việc con
+        await luu('chữ, hạn', sua(con, { note: 'Đã gọi hai người' }, nguoi(1).phien));   // người phụ trách
+        await luu('đổi người', sua(cha, { assigneeUserId: nguoi(2).id }));
+        await luu('Hoàn tác đổi người', sua(cha, { hoanTacGiao: true }));
+        await luu('đổi người', sua(con, { assigneeUserId: nguoi(3).id }, nguoi(1).phien));   // người nhận chuyển việc
+        await luu('Hoàn tác đổi người', sua(con, { hoanTacGiao: true }, nguoi(1).phien));
+        await luu('đổi người', sua(cha, { assigneeUserId: nguoi(3).id, due: ngay(5), theoDoiIds: [nguoi(1).id, nguoi(4).id] }));
+        await luu('theo dõi, lặp', sua(cha, { theoDoiIds: [nguoi(4).id, nguoi(5).id] }));
+        await luu('theo dõi, lặp', sua(cha, { watcherUserId: nguoi(1).id }));
+        await luu('theo dõi, lặp', sua(cha, { lap: { kieu: 'tuan', ngay: [2] } }));
+        await luu('theo dõi, lặp', sua(cha, { lap: null }));
+        await luu('theo dõi, lặp', sua(cha, { classId: lop, studentIds: HV }));
+        await luu('theo dõi, lặp', sua(cha, { studentIds: HV.slice(1), classId: lop }));
+        const p0 = JSON.parse((await k.goi(k.moi, { ai: HEAD, method: 'GET', url: `/mgmt-tasks/${cha}` })).than).updatedAt;
+        await chan(409, sua(cha, { title: 'Người sau sửa', phienBan: `${p0}x` }));
+        await chan(400, sua(cha, { title: '' }));
+        await chan(400, sua(cha, { assigneeUserId: 99_999_999 }));
+        await chan(403, sua(cha, { title: 'Người ngoài sửa' }, ngoai.phien));
+        await chan(403, sua(con2, { due: ngay(9) }, nguoi(2).phien));   // người nhận không tự đổi hạn
+        await chan(404, sua(99_999_999, { title: 'Không có việc này' }));
+        /* Người nhận đề nghị hạn → người giao duyệt → huỷ quyết định → duyệt lại; đề nghị nữa rồi Head sửa hạn thẳng (thẻ tự đóng). */
+        const xin = async (n: number) => { for (const b of [k.moi, k.cu]) { const r = await k.goi(b, gui('POST', `/giao-viec/van_hanh/${con2}/de-nghi-han`, { han: ngay(n), gio: '16:00', lyDo: 'Chờ phụ huynh trả lời' }, nguoi(2).phien)); assert(r.ma === 200, `đề nghị: ${r.ma} ${r.than.slice(0, 200)}`); }
+          return doc1("SELECT id FROM yeu_cau_duyet WHERE loai = 'doi_han' ORDER BY id DESC").id as number; };
+        const yc = await xin(6);
+        await luu('duyệt hạn', gui('POST', `/yeu-cau/${yc}/duyet`));
+        await luu('duyệt hạn', gui('POST', `/yeu-cau/${yc}/huy-quyet-dinh`, { lyDo: 'Duyệt nhầm hạn' }));
+        await luu('chữ, hạn', sua(con2, { due: ngay(7) }));
+        await luu('đổi chi nhánh', sua(cha, { branchId: cnKhac }, ADMIN));
+        await luu('đổi chi nhánh', sua(cha, { branchId: head.cn }, ADMIN));
+        for (const b of [k.moi, k.cu]) await k.goi(b, gui('POST', `/mgmt-tasks/${con}/update`, { progress: 'done' }));
+        await luu('đổi người', sua(con, { assigneeUserId: nguoi(4).id, due: ngay(8) }));   // việc đã xong: một chuông "A đã sửa …"
+        await luu('chữ, hạn', sua(con, { note: 'Bổ sung sau khi xong' }));
+      });
+    });
+
+    await checkAsync('GD-12 · Sửa việc giao tay: người khác sửa ngay trước `BEGIN` → người sau 409, giữ bản của người trước', async () => {
+      const id = await taoSan({}), moc = '2030-01-01T00:00:00.000Z';
+      const r = await k.chayDoi(async (lam) => {
+        for (const b of [{ title: 'Người sau sửa' }, { assigneeUserId: nguoi(2).id }]) {
+          haiBan('UPDATE tasks SET updated_at = NULL WHERE id = ?', id);
+          let ra: TraGhi[] = [];
+          const c = await k.chenTruocBegin('UPDATE tasks SET updated_at = ? WHERE id = ?', [moc, id], async () => { ra = await lam(sua(id, b)); });
+          const t0 = doc1('SELECT title AS t, assignee_user_id AS a, updated_at AS u FROM tasks WHERE id = ?', id);
+          assert(c.join() === '1,1' && ra[0].ma === 409 && t0.u === moc && t0.a === nguoi(0).id && t0.t === 'Chuẩn bị phòng thi thử', `${c} · ${ra[0].ma} · ${JSON.stringify(t0)}`);
+        }
+      });
+      assert(!r.sai.length, r.sai.join('\n      '));
+    });
+
+    await checkAsync('GD-13 · Sửa việc giao tay: mất kết nối ở từng câu ghi → báo lỗi và không bảng nào đổi, lưu lại thì được', async () => {
+      const id = await taoSan({ theoDoiIds: [nguoi(1).id] });
+      for (const b of [{ due: ngay(6), gio: '10:00', note: 'Dời một ngày' }, { assigneeUserId: nguoi(2).id }, { theoDoiIds: [nguoi(4).id], classId: lop, studentIds: HV }]) {
+        const r = await k.matLuong(sua(id, b));
+        assert(!r.sai.length && r.hong >= 2, `${Object.keys(b)}: ${r.hong} lần hỏng · ${r.sai.join('\n      ')}`);
       }
     });
   }

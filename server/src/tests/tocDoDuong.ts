@@ -2765,7 +2765,7 @@ export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
   /* Đợt 28d Việc 2: đổi lựa chọn = đảo lần cũ + cả `updateResult` trong một giao dịch, nên cao hơn `ketQuaPa`; 10 lượt cuối là đọc lại cả Case để trả lời. */
   suaKetQua: { 'sửa chữ': 18, 'đảo': 28, 'đổi sang Thay': 40, 'Mini Test': 31 },
   /* Tạo việc giao tay: trần = số đo cao nhất (kèm 5 việc con). Mỗi việc con 2 lượt: id của nó phải có trước khi ghi người theo dõi, nhật ký, tin. Việc con của việc SOS, Ý thức đọc việc chính trước, trong và sau lần lưu. */
-  taoViec: { 'một việc': 17, 'kèm việc con': 28, 'gửi lại': 12, 'việc con': 29 } };
+  taoViec: { 'một việc': 17, 'kèm việc con': 28, 'gửi lại': 12, 'việc con': 29 }, suaViec: { 'chữ, hạn': 13, 'đổi người': 18, 'Hoàn tác đổi người': 17, 'theo dõi, lặp': 13, 'duyệt hạn': 25, 'đổi chi nhánh': 14 } };
 
 /**
  * Đợt 24d lỗi 6: trần LƯỢT MẠNG lần mở đầu trang Học viên & Lớp (`GET /hoc-vien-lop`) qua Turso giả, vai cao nhất, dùng ở prDot20c DC-3.
