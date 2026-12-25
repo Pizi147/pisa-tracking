@@ -11,8 +11,10 @@ Nhánh `claude/dot-33d-tim-bai-mt0`. Không migrate, không đổi bố cục.
 - **Phép kiểm:** `prDot33d.tests.ts`, 33D-1 đến 33D-13. Chạy lẻ: `npm run build:server`, rồi `PISA_CHI_TEP=prDot33d node dist-server/server/src/tests/run.js`.
 
 ## [XM]
+PTA trả lời 25/12: đồng ý 1, 4, 5; 2 và 3 giữ như hiện nay, vào Việc để sau.
+
 1. Kế hoạch ghi "một câu theo lô" cho lớp đang học; đã làm thành cột trong câu sẵn có, vì thêm một câu thì vượt trần bốn phép đo tốc độ. Kết quả như nhau.
-2. Đang tìm hoặc lọc, đầu trang ghi "Khớp: 0 việc đang làm" dù mục Speaking còn dòng: số này không đếm mục Speaking. Có từ trước, giữ vì kế hoạch bảo không đổi số việc. Có sửa không?
+2. Đang tìm hoặc lọc, đầu trang ghi "Khớp: 0 việc đang làm" dù mục Speaking còn dòng: số này không đếm mục Speaking. Có từ trước, giữ vì kế hoạch bảo không đổi số việc.
 3. Gõ "MT0" ở ô đầu trang không ra dòng Mock Test (L R W); kế hoạch chỉ nói Speaking.
 4. Một lớp vừa có MT0 vừa có MT khác còn chờ: dòng không ghi MT0, chỉ mã tuần.
 5. HV đang học hai lớp khác lớp của bài: "nay ở" ghi lớp tạo sau. HV còn học ở lớp của bài thì không ghi.
