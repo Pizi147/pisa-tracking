@@ -95,6 +95,7 @@ export const EN_P9B_CUOI_KHOA = {
   'Chốt {n} HV · {dich}': 'Confirm {n} · {dich}',
   '{n} HV không chuyển lớp': '{n} not moving class',
   '{k} sẵn sàng chốt': '{k} ready to confirm',
+  'tích HV để chốt': 'tick students to confirm',
   'Đã lưu nháp {n} HV': 'Draft saved · {n}',
   'Đã xử lý hết các HV này': 'All of these are done',
   'Mất kết nối, chưa lưu. Kiểm tra mạng rồi bấm Thử lại.': 'Connection lost, not saved. Check the network and press Retry.',

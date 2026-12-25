@@ -43,6 +43,15 @@ export async function runPrCuoiKhoaTests(t: any) {
       quyetDinh: null, ketLuanFt: null, lenFt: true });
     assert(h.kyVong?.nhan === 'Kỳ vọng FOU IELTS > 3.5', String(h.kyVong?.nhan));
   });
+
+  check('CK-15b · Đợt 35d (chủ SP 25/12): chỉ chốt HV được tích — 5 HV sẵn sàng tích 2 → 2; không tích → rỗng; tích HV chưa sẵn sàng → không gửi', () => {
+    const hv = (id: number) => ({ e: { id } });
+    const sanSang = [1, 2, 3, 4, 5].map(hv);
+    const gui = (...tich: number[]) => d.locSeChot(sanSang, new Set(tich)).map((r: any) => r.e.id).join();
+    assert(gui(4, 2) === '2,4', `tích 2: ${gui(4, 2)}`);
+    assert(gui() === '', `không tích: ${gui()}`);
+    assert(gui(9, 3) === '3', `HV 9 chưa sẵn sàng: ${gui(9, 3)}`);
+  });
   if (!conn) return;
 
   const intake: any = await import('../classes/intake.ts');
@@ -54,6 +63,7 @@ export async function runPrCuoiKhoaTests(t: any) {
   const ck: any = await import('../normal/cuoiKhoa.ts');
   const ss: any = await import('../fasttrack/skillSchedule.ts');
   const { myWork } = await import('../worklist/mywork.ts');
+  const htcn2: any = await import('../classes/hoanTacChuyenNgay.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho, soCauSql, soDongSql } = await import('../platform/nguCanhRequest.ts');
   const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
@@ -402,10 +412,35 @@ export async function runPrCuoiKhoaTests(t: any) {
     /* PTA rà #2144 ④: gốc dựng từ MẶC ĐỊNH + hai ô máy tự điền (chi nhánh duy nhất, tuần neo lần đầu) — không chụp state đã sửa. */
     assert(src.includes('JSON.stringify([cn0, kieu0, loTrinh0, chuongTrinh0, so0, tuanDau.current, []])') && !src.includes('setGoc('), 'gốc "đang sửa" lấy từ state đã gõ');
   });
-  check('CK-15 · nâng cấp 25/11: (a) nút Chốt nói tác động · (b) số thiếu ở chân bấm được → lọc + con trỏ · (c) tách "đã chọn" với "sẵn sàng chốt"', () => {
+  check('CK-15 · nâng cấp 25/11: (a) nút Chốt nói tác động · (b) số thiếu ở chân bấm được → lọc + con trỏ · (c) tách "đã chọn" với "sẵn sàng chốt" · Đợt 35d: nút, câu ở chân, ô bậc và lần gửi cùng một danh sách `seChot`', () => {
     const src = fs.readFileSync(path.join(ROOT, 'web/src/modules/classes/CuoiKhoaLop.tsx'), 'utf8') as string;
     assert(src.includes("t('Chốt {n} HV → {dich}'") && src.includes("t('{n} lớp', { n: maLop.length })") && src.includes("t('{n} tuần', { n: tuan.length })") && src.includes(': chuChot}</button>'), '(a)');
     assert(src.includes('onClick={() => locThieu(m)}') && src.includes('locTam ? locTam.ids.has(e.id)') && src.includes('o?.focus()'), '(b)');
     assert(src.includes("t('{k} sẵn sàng chốt'") && src.includes("{t('{n} HV đã chọn', { n: chon.size })}{chonChot}"), '(c)');
+    assert(src.includes('const seChot = locSeChot(guiDuoc, chon);') && src.includes('disabled={busy || !seChot.length} onClick={() => chot()}'), 'nút Chốt phải theo ô tích');
+    assert(src.includes('const nhom = chiEm ? guiDuoc.filter((r) => chiEm.includes(r.e.id)) : seChot;'), 'gửi theo ô tích; "Thử lại n HV" giữ danh sách lỗi');
+    assert(src.includes('const xongHet = laQl && ds.length > 0 && daChot >= ds.length && !guiDuoc.length'), 'xongHet vẫn theo mọi HV sẵn sàng');
+    /* Ngoài nơi tính `seChot`, "Thử lại" và `xongHet`, không chỗ nào còn đếm cả nhóm sẵn sàng — trừ câu gợi ý khi chưa tích ai. */
+    const ma = src.slice(src.indexOf('const tomTat ='), src.indexOf('const xongHet ='));
+    assert(ma.split('\n').filter((l) => l.includes('guiDuoc')).length === 1 && ma.includes("t('tích HV để chốt')"), 'chân còn đếm cả nhóm sẵn sàng');
   });
+  check('CK-16 · Đợt 35d: chốt 2 / 5 HV → việc "Chốt lộ trình" còn, đếm 3; Hoàn tác trả đúng 2 HV; chốt nốt → việc đóng', () => thu(() => {
+    const be = lop('BE', '2026-07-20'), ele = lop('ELE', '2026-09-28');
+    const hv = [1, 2, 3, 4, 5].map(() => hocVien(be, 'BE'));
+    datNgay('2026-09-17');
+    const chot = (ds: number[]) => { xoaNho(); const r = htcn2.chotCaLop(QL, be, { tuanChung: null, dongs: ds.map((studentId) => ({ studentId, huong: 'len_lop', toClassId: ele, tuan: '2026-09-28', lyDo: 'CK-16' })) }); xoaNho(); return r; };
+    const viec = () => { xoaNho(); return (myWork(QL, {}).items as any[]).filter((x) => x.group === 'chot_len_ft' && x.classId === be).length; };
+    const con = () => { xoaNho(); return [...lenh.demChotTheoLop([be]).get(be).emIds].sort((x: number, y: number) => x - y).join(); };
+    const cho = () => all(`SELECT student_id s FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND trang_thai = 'cho' ORDER BY student_id`, be).map((r) => r.s).join();
+    assert(viec() === 1 && con() === hv.join(), `trước: ${viec()} · ${con()}`);
+    const a = chot(hv.slice(0, 2));
+    assert(a.ok.length === 2 && a.dao && viec() === 1 && con() === hv.slice(2).join() && cho() === hv.slice(0, 2).join(), `chốt 2: ${JSON.stringify(a)} · ${viec()} · ${con()}`);
+    htcn2.hoanTacChuyenNgay(QL, be, [a.dao], 'classes');
+    assert(cho() === '' && con() === hv.join() && viec() === 1, `hoàn tác: ${cho()} · ${con()}`);
+    chot(hv.slice(0, 2));
+    const b = chot(hv.slice(2));
+    assert(b.ok.length === 3 && viec() === 0 && cho() === hv.join(), `chốt nốt: ${viec()} · ${cho()}`);
+    htcn2.hoanTacChuyenNgay(QL, be, [b.dao], 'classes');
+    assert(cho() === hv.slice(0, 2).join() && con() === hv.slice(2).join() && viec() === 1, 'hoàn tác lượt hai chỉ trả 3 HV của lượt đó');
+  }));
 }
