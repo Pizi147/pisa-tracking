@@ -66,7 +66,7 @@ export default {
         ['Ghi vi phạm, nhắc nhở', 'Hồ sơ HV › **+ Task**', '**Vi phạm / Nhắc nhở**'],
         ['Xử lý vi phạm', 'Công việc › **Của GV** › Ý thức & phối hợp', '**Chỉ ghi nhận** hoặc **Xử lý vi phạm**'],
         ['Tạo Case', 'Hồ sơ HV › **+ Task**', '**Case**'],
-        ['Xác nhận Case, thêm PA, ghi kết quả PA', 'Hồ sơ HV › mở Case', 'Như GV'],
+        ['Xác nhận Case, thêm PA, ghi kết quả PA, kết thúc PA sớm', 'Hồ sơ HV › mở Case', 'Như GV'],
         ['Báo PH', 'Công việc › **Chọn người** › TVV', 'Ghi **Kết quả / ghi chú**, bấm **Chưa hoàn thành**'],
         ['Viết Báo cáo PH', 'Hồ sơ lớp › Báo cáo', 'Ghi vào ô còn thiếu'],
         ['Ghi kết quả thi thật', 'Hồ sơ HV › **⋯**', '**Kết quả thi thật**'],
