@@ -452,4 +452,18 @@ export async function runPrDot33bTests(t: any) {
     assert(d.quyCheKetQuaPa(null, 4).chu.includes('Kỳ 4 tuần') && d.quyCheKetQuaPa(null).chu.includes('Kỳ 2 tuần'), d.quyCheKetQuaPa(null, 4).chu);
     assert(d.quyCheXacNhanPa(null, 4).chu.includes('4 tuần một lần') && d.quyCheXacNhanPa('05/01/27', 1).chu.includes('1 tuần một lần'), d.quyCheXacNhanPa(null, 4).chu);
   });
+
+  check('33b-36 · PA xác nhận trước ngày lên bản, bắt đầu từ ngày áp dụng (N469, chốt 25/12): giữ hạn đang có, kỳ sau 4 tuần', () => {
+    for (const [lenBan, keTiep] of [[true, 45], [false, 31]] as const) thu(ng(-5), () => {
+      themBan([['2026-01-05', 2]]);
+      dungHv(); cham(1, 3, ng(-7));
+      const pa = xacNhan(cho(caseL().id).id, { batDau: T0 });
+      bang([pa.started_date, ...hm(pa.id)], [T0, ng(17), ng(41)], 'xác nhận khi còn luật cũ');
+      if (lenBan) themBan([['2026-01-05', 2], [T0, 4]]);
+      sang(ng(17));
+      bang([hm(pa.id)[0], viecCua(pa.id)?.due], [ng(17), ng(17)], 'lên bản: hạn đang có giữ');
+      cases.updateResult(QL, pa.id, kq); xoaNho();
+      bang(hm(pa.id), [ng(keTiep), ng(41)], lenBan ? 'kỳ sau 4 tuần, gộp vào Kết quả cuối' : 'đối chứng: không lên bản thì vẫn hai tuần');
+    });
+  });
 }

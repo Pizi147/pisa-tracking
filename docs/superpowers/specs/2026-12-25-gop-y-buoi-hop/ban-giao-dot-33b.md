@@ -9,7 +9,7 @@ Nhánh `claude/dot-33b-kq-pa-4-tuan`. Có migrate (thêm một bản Hạn mặc
 - **MT kế chốt điểm:** Kết quả cuối mở ngay. Hạn là ngày muộn hơn giữa hạn đang có và ngày chốt + 2.
 - **Chữ kỳ, "ghi bù n kỳ", ngày mở:** tính theo kỳ của từng PA. Máy chủ và web dùng chung hàm.
 - **Sổ nghĩa vụ:** PA cũ bằng nhau từng dòng trước và sau (33b-22).
-- **Phép kiểm:** `prDot33b.tests.ts`, từ 33b-1 đến 33b-35.
+- **Phép kiểm:** `prDot33b.tests.ts`, từ 33b-1 đến 33b-36.
 
 ## PTA so PA đang chạy trên bản chép `mig.sqlite`
 Script `so-pa-dang-chay.mjs` (cùng thư mục này) không ghi vào tệp đưa vào và chỉ in id. Cần hai thư mục mã đã `npm run build:server`: `<gốc>` là main trước khi gộp, `<mới>` là nhánh này. Đừng để biến `TURSO_*` trong cửa sổ lệnh.
@@ -50,8 +50,11 @@ Dữ liệu demo, ngày 05/10/2026; máy cloud không có `mig.sqlite`. Đo trư
 | 31 PA cũ, so ở 4 ngày từ 14/09 đến 28/12/2026 | | 0 dòng khác |
 
 ## [XM]
+**Đã chốt 25/12**
+1. **PA đã xác nhận trước ngày lên bản nhưng ngày bắt đầu ở sau đó: "Giữ kỳ 4 tuần".** Tính là PA mới: hạn đang có giữ nguyên, các kỳ sau là 4 tuần (phép kiểm 33b-36). Nếu GV bỏ quên thì số kỳ nợ khác cách tính cũ. Script in riêng nhóm này để PTA đếm trên dữ liệu thật.
+
 **Cần chủ SP hoặc PTA quyết**
-1. **PA đã xác nhận trước ngày lên bản nhưng ngày bắt đầu ở sau đó.** Theo chữ của luật thì đây là PA mới: hạn đang có giữ nguyên, các kỳ sau là 4 tuần. Nếu GV bỏ quên thì số kỳ nợ khác cách tính cũ. Script in riêng nhóm này để PTA đếm trên dữ liệu thật.
+
 2. **Kỳ 3 tuần do Quản trị tự đặt** cũng gộp kỳ cuối, ngưỡng là nửa kỳ. Kế hoạch chỉ nói kỳ 4 tuần.
 3. **PA của GV chỉ bị kéo mốc theo PA khác** không gộp kỳ cuối, vì tới mốc PA đó không khép.
 4. **HV nghỉ rồi quay lại khi mốc PA đã qua:** hạn là đủ một kỳ từ ngày quay lại, nhưng mở ghi ngay.
