@@ -138,7 +138,7 @@ const CAU_VIEC: Partial<Record<LoaiTinChuong, (x: string) => string>> = {
   xong: (x) => t('**{x}** đã xong', { x }), dung: (x) => t('**{x}** đã dừng', { x }), doi_nguoi: (x) => t('**{x}** đổi người phụ trách', { x }),
   hop_kq: (x) => t('**{x}** đã có kết quả', { x }), hop_doi: (x) => t('**{x}** đổi lịch', { x }), hop_huy: (x) => t('**{x}** đã huỷ', { x }),
 };
-const THAN_KHAC = new Set(['lenh_doi', 'tvv_lam_not']);
+const THAN_KHAC = new Set(['lenh_doi', 'tvv_lam_not', 'thoi_day']);
 
 /** Câu của một dòng: đoạn `dam` in đậm. `duoi` = các mẩu hàng dưới, không gãy trong một mẩu. `theoDoi` = tab Đang theo dõi (bỏ vế "đã vào Đang theo dõi"). */
 export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = false): CauTin {

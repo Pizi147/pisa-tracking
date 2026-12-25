@@ -2596,7 +2596,7 @@ export const TRAN_GHI_LO = {
   dotCoHoanTac: 150,   // đo PR-12: 26 câu, 20 dòng → max(26 + 10, ⌈26 × 1,3⌉)
   hoanTacDoiLoTrinh: 31,   // đo 21 câu, 14 dòng → max(21 + 10, ⌈21 × 1,3⌉)
   /** PC-GV-A: POST /phan-cong/luu 8 lớp (trần một lần lưu) mỗi lớp một ô + 1 Case + 1 PA chuyển, hôm nay — lõi chung (kiểm + ghi_dao + áp + chuyển + nhật ký); đo trong prPhanCongGv. */
-  luuPhanCong8Lop: 176,   // Đợt 13 (N367): đo 172 — một tin mỗi người nhận việc cho cả lần lưu (đọc theo lô + ghi tin), không theo số lớp · LUU-PC-LO: đo 127 câu (trước gom theo lô: 241, ~30 / lớp; nay ~16 / lớp, phần còn lại chủ yếu là câu GHI mỗi lớp) → max(127 + 10, ⌈127 × 1,3⌉)
+  luuPhanCong8Lop: 178,   // Đợt 32d (N464): +2 câu CỐ ĐỊNH cho cả lần lưu (tin GV cũ thôi dạy, `dongBoTinThoi`), đo 176 → 178, một lượt mạng · Đợt 13 (N367): đo 172 — một tin mỗi người nhận việc cho cả lần lưu (đọc theo lô + ghi tin), không theo số lớp · LUU-PC-LO: đo 127 câu (trước gom theo lô: 241, ~30 / lớp; nay ~16 / lớp, phần còn lại chủ yếu là câu GHI mỗi lớp) → max(127 + 10, ⌈127 × 1,3⌉)
   /** PC-GV-A: POST /phan-cong/hoan-tac cả lô 8 lớp trên (daoLai đọc / xoá theo lô, bỏ dòng không đổi). */
   hoanTacPhanCong8Lop: 64,   // GV-1 (N58, rà PTA E): +2 câu CỐ ĐỊNH — người theo dõi `gvcn` tính lại theo GVCN sau khi đảo (UPDATE + DELETE cho cả lô, không theo lớp) · đo 47 câu (trước 68) → max(47 + 10, ⌈47 × 1,3⌉)
   /** TU-b: POST /tutors/tai-len lưu 50 dòng (40 mới + 10 cập nhật) — đọc tutors + chi nhánh một lần, ghi gom một câu upsert, một nhật ký. */

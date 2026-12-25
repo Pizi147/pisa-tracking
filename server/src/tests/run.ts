@@ -10651,6 +10651,9 @@ await runPrDot28dTests({ checkAsync, assert, conn } as any);
 /* Đợt 32c (N461): Admin đổi GV của lớp — quyền hẹp, kèm phép kiểm từ chối. */
 const { runPrDot32cTests } = bocTep('prDot32c', await import('./prDot32c.tests.ts'));
 await runPrDot32cTests({ checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 32d (N464): GV cũ luôn có tin khi đổi GV của lớp. */
+const { runPrDot32dTests } = bocTep('prDot32d', await import('./prDot32d.tests.ts'));
+await runPrDot32dTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';
