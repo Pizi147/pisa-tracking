@@ -228,7 +228,7 @@ const HD_QL_DAY: HuongDan = {
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Hồ sơ & lộ trình › Chốt lộ trình', duong: CV },
       loiTat: ['ho-so-lop'], tatThem: ['Hồ sơ lớp › ⋯ › Cuối khoá…'], cung: 'mở cùng trang Cuối khoá.',
       khiCo: 'Lớp thường, từ thứ Hai tuần trước tuần Final.',
-      buoc: ['Bấm <b>Cuối khoá ›</b> ở dòng.', 'Chọn hướng từng HV (<b>Lên FT</b>, <b>Học lại</b>…); nhiều HV: <b>Chọn tất cả</b>.', 'Tích HV cần chốt rồi bấm <b>Chốt</b>; HV không tích thì vẫn Chưa chốt. Chưa chắc: <b>Lưu nháp</b>.'],
+      buoc: ['Bấm <b>Cuối khoá ›</b> ở dòng.', 'Chọn hướng từng HV (<b>Lên FT</b>, <b>Học lại</b>…); nhiều HV: <b>Chọn tất cả</b>.', 'Tích HV cần chốt rồi bấm <b>Chốt</b>; HV không tích thì vẫn Chưa chốt; chưa chắc: <b>Lưu nháp</b>.'],
       xong: 'Mọi HV có quyết định.',
       han: '{han:chot_lo_trinh} tuần Final; quá hạn vẫn làm.',
       sai: '<b>Huỷ quyết định</b> tới khi chuyển lớp; chuyển ngay thì bấm <b>Hoàn tác</b> ngay sau đó.',
