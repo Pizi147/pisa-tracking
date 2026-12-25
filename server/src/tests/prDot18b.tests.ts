@@ -4,6 +4,7 @@
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
 import { emailThu } from '../seed/emailThu.ts';
+import { viecNhacCu } from './nhacCu.ts';
 
 export async function runPrDot18bTests(t: YThucTestKit) {
   const { assert, conn, P, classId, addDays } = t as any;
@@ -20,7 +21,6 @@ export async function runPrDot18bTests(t: YThucTestKit) {
   const xu: any = await import('../yThuc/xuLy.ts');
   const bp: any = await import('../yThuc/baoPhTvv.ts');
   const tt: any = await import('../yThuc/trangThai.ts');
-  const nn: any = await import('../yThuc/nhacNho.ts');
   const yc: any = await import('../duyet/yeuCau.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
   const { setConfig } = await import('../demoConfig.ts');
@@ -87,7 +87,6 @@ export async function runPrDot18bTests(t: YThucTestKit) {
       const sau = lan(m), e = em(sid);
       assert(sau.kind === truoc.kind && sau.status === truoc.status && sau.performed_on === truoc.performed_on && viecPh(m)?.han === han && e.bac === bac, `${ten}: lần đổi bậc / hạn / trạng thái`);
       assert(!e.conViecXuLy && e.soMoi === 0 && e.soBatBuoc === 0, `${ten}: sinh việc Xử lý vi phạm`);
-      nn.nhacNhoDem(mot('SELECT branch_id FROM students WHERE id = ?', sid).branch_id, addDays(TODAY, 5)); xoaNho();
       assert(!mot('SELECT 1 FROM viec_bao_ph WHERE nhac_nho_id = ?', b.id), `${ten}: nhắc nhở đã vào lần vẫn sinh việc riêng`);
       const nk = mot(`SELECT after_json AS s FROM audit_logs WHERE action = 'discipline.edit' AND entity_id = ? ORDER BY id DESC`, m);
       assert(JSON.parse(nk.s).tuVao === true, `${ten}: nhật ký ${nk?.s}`);
@@ -281,21 +280,15 @@ export async function runPrDot18bTests(t: YThucTestKit) {
     assert(vpLan(xacNhan(sid, h.macDinh.tick)).length === 8, 'lưu được đúng bộ chọn sẵn');
   });
 
-  check('18b-14 · N325: việc nhắc nhở của TVV tối đa 8 mục; mục thứ 9 ở lại chờ, xong việc thì vào việc sau; mục trả về do Hoàn tác không tính giới hạn', () => {
-    const sid = moiEm(), cn = mot('SELECT branch_id FROM students WHERE id = ?', sid).branch_id;
+  check('18b-14 · việc nhắc nhở cũ của TVV: mục rời vì vào lần xử lý thì không mục nào khác vào thay (N479); mục trả về do Hoàn tác về việc cũ, kể cả khi việc đã đủ 8', () => {
+    const sid = moiEm();
     const mo = () => hang(`SELECT id, nhac_nho_id AS vp FROM viec_bao_ph WHERE student_id = ? AND nhac_nho_id IS NOT NULL AND trang_thai = 'mo' ORDER BY nhac_nho_id`, sid);
     const nhac = nhieu(sid, 10, { nhac: true });
-    nn.nhacNhoDem(cn, addDays(TODAY, 4)); xoaNho();
-    assert(mo().map((r) => r.vp).join() === nhac.slice(0, 8).join(), `đêm: ${mo().map((r) => r.vp)}`);
-    const n11 = vp(sid, { nhac: true });
-    assert(mo().length === 8 && !mo().some((r) => r.vp === n11), 'mục mới vào việc đã đủ 8');
-    const m = xacNhan(sid, [vp(sid), nhac[0]]);   // một nhắc nhở rời việc vào lần xử lý → việc còn 7, mục chờ cũ nhất vào chỗ trống
-    assert(mo().length === 8 && mo().some((r) => r.vp === nhac[8]), `chỗ trống: ${mo().map((r) => r.vp)}`);
+    viecNhacCu(sid, nhac.slice(0, 9), addDays(TODAY, 4));
+    const m = xacNhan(sid, [vp(sid), nhac[0]]);
+    assert(mo().map((r) => r.vp).join() === nhac.slice(1, 9).join(), `chỗ trống: ${mo().map((r) => r.vp)}`);
     xu.suaViPhamXuLy(gvcn, m, { bo: [nhac[0]] }); xoaNho();
-    assert(mo().length === 9 && mo().some((r) => r.vp === nhac[0]), 'mục trả về vẫn về việc cũ');
-    bp.ghiKetQuaBaoPh(tvv, { viecIds: mo().map((r) => r.id), ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã báo mẹ HV các nhắc nhở.' }); xoaNho();
-    nn.nhacNhoDem(cn, addDays(TODAY, 4)); xoaNho();
-    assert(mo().map((r) => r.vp).join() === [nhac[9], n11].join(), `việc sau: ${mo().map((r) => r.vp)}`);
+    assert(mo().map((r) => r.vp).join() === nhac.slice(0, 9).join(), 'mục trả về vẫn về việc cũ');
   });
 
   // ---------------------------------------------------------------- Việc 5 · tạo lần mới khi lần kia còn dở

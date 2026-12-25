@@ -675,10 +675,12 @@ function docNkThuHoi(json: string, status: string): LuotThuHoi[] {
 /** N303: mục còn thêm được vào lần `m` — vi phạm chưa vào lần nào + nhắc nhở còn chờ, cùng lộ trình (N203). `dangCho` = đang ở "Vi phạm đang chờ". */
 function themDuoc(m: any, em: EmYThuc): (ViolationView & { dangCho?: true })[] {
   const vao = daVaoLan(em), homNay = demoToday();
-  const nhac = db().prepare('SELECT id, cycle_id AS cycleId FROM violations WHERE student_id = ? AND chi_nhac = 1 AND rut_luc IS NULL').all(m.student_id) as { id: number; cycleId: number | null }[];
+  const nhac = db().prepare(`SELECT v.id, v.cycle_id AS cycleId, EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.nhac_nho_id = v.id AND b.trang_thai = 'mo') AS mo
+      FROM violations v WHERE v.student_id = ? AND v.chi_nhac = 1 AND v.rut_luc IS NULL`).all(m.student_id) as { id: number; cycleId: number | null; mo: number }[];
+  const phMo = new Set(nhac.filter((v) => v.mo).map((v) => v.id));
   return violationsByIds([...em.dsViPham, ...nhac].filter((v) => !vao.has(v.id) && !lechLoTrinh(m, em, v.cycleId)).map((v) => v.id))
     .map((v) => (v.trangThai === 'da_ghi_nhan' && laQuaCu(v.reportedOn, homNay) ? { ...v, quaCu: true as const } : v))
-    .map((v) => (viPhamDangCho({ loai: 'vi-pham', ngay: v.occurredOn, ngayGhi: v.reportedOn, trangThai: v.trangThai, chiNhac: v.chiNhac, rutLuc: v.rutLuc ?? undefined, dung: (v as any).dung, khongXuLy: v.khongXuLy }, homNay) ? { ...v, dangCho: true } : v));
+    .map((v) => (viPhamDangCho({ loai: 'vi-pham', ngay: v.occurredOn, ngayGhi: v.reportedOn, trangThai: v.trangThai, chiNhac: v.chiNhac, nhacPh: phMo.has(v.id) ? { trangThai: 'mo' } : null, rutLuc: v.rutLuc ?? undefined, dung: (v as any).dung, khongXuLy: v.khongXuLy }, homNay) ? { ...v, dangCho: true } : v));
 }
 
 // ---------------------------------------------------------------- Tệp đính kèm của lần xử lý (TEP-XU-LY, N116 ③)

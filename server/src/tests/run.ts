@@ -10671,6 +10671,9 @@ await runPrDot33dTests({ check, checkAsync, assert, conn, P, TODAY: demoToday(),
 /* Đợt 33b (N469): Kết quả PA 4 tuần một lần, chỉ PA mới. */
 const { runPrDot33bTests } = bocTep('prDot33b', await import('./prDot33b.tests.ts'));
 await runPrDot33bTests({ check, assert, conn, P, classId } as any);
+/* Đợt 35b (N479): một loại vi phạm, bỏ việc TVV nhắc nhở, "Kèm 1-1 với GV". */
+const { runPrDot35VpTests } = bocTep('prDot35Vp', await import('./prDot35Vp.tests.ts'));
+await runPrDot35VpTests({ check, checkAsync, assert, conn, P, TODAY: demoToday(), addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

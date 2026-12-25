@@ -182,9 +182,9 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'vi-pham', ten: 'Ghi vi phạm', nhom: 'hv',
-      loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › Ý thức & Phối hợp › + Vi phạm / Nhắc nhở' },
-      loiTat: ['ho-so-hv', 'p-vi-pham'], tatThem: ['⋯ dòng HV › + Vi phạm / Nhắc nhở'], cung: 'mở cùng form.',
-      buoc: ['Mở hồ sơ lớp, tab <b>Ý thức & Phối hợp</b>, bấm <b>+ Vi phạm / Nhắc nhở</b>; hoặc <b>⋯</b> ở dòng HV.', 'Mỗi dòng: <b>Ngày</b> · <b>Môn</b> · <b>Nhóm</b> · <b>Vi phạm</b>; Head không dạy môn nào của HV thì để trống <b>Môn</b> được.', '<b>+ Thêm vi phạm</b> cho dòng mới; <b>Lưu</b>.'],
+      loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › Ý thức & Phối hợp › + Vi phạm' },
+      loiTat: ['ho-so-hv', 'p-vi-pham'], tatThem: ['⋯ dòng HV › + Vi phạm'], cung: 'mở cùng form.',
+      buoc: ['Mở hồ sơ lớp, tab <b>Ý thức & Phối hợp</b>, bấm <b>+ Vi phạm</b>; hoặc <b>⋯</b> ở dòng HV.', 'Mỗi dòng: <b>Ngày</b> · <b>Môn</b> · <b>Nhóm</b> · <b>Vi phạm</b>; Head không dạy môn nào của HV thì để trống <b>Môn</b> được.', '<b>+ Thêm vi phạm</b> cho dòng mới; <b>Lưu</b>.'],
       tuKhac: ['vi phạm', 'kỷ luật', 'thiếu bài', 'đi muộn', 'violation', 'discipline'],
     },
     {
@@ -503,7 +503,7 @@ const HD_QL_DAY: HuongDan = {
         { id: 'lop-lich-su', viec: 'lich-su', ten: 'Xem Lịch sử', buoc: ['<b>⋯ › Lịch sử</b>: thông tin lớp, tiến độ, phân công; <b>⋯ › Lịch sử góp ý tuần</b>: góp ý cũ.', 'Mỗi lần lưu một mục: ai · lúc · nguồn · lý do · trước → sau.'] },
         { id: 'lop-ky-vong', viec: 'ky-vong', ten: 'Kết quả đầu ra lên FT', buoc: ['Lớp FT › <b>Học viên</b> › <b>Kết quả đầu ra</b>: bấm <b>Chốt…</b> ở ô Kết quả đầu ra.', 'MT0 đạt mốc chương trình (FOU 4 · BE 4 · ELE 4.5) thì HV <b>tự Đạt</b>, không cần chốt; Không đạt bị tắt.'] },
         { id: 'lop-chot', viec: 'chot-lo-trinh', ten: 'Cuối khoá lớp thường', buoc: ['<b>⋯ › Cuối khoá…</b>: chọn hướng từng HV (Lên lớp, Học lại, Lên FT…).', 'Chốt trước Final được. Bổ trợ Final và Xét lại lộ trình tự sinh khi có Final.', 'Lên FT (Final từ 04/01/27): điền sẵn vào FT tuần thứ hai sau Final. MT0 ở tuần trước tuần vào FT; vào ngay tuần sau Final thì cùng tuần.', 'Lên FT: không đạt MT0 do Trung tâm → Case + Tutor; do HV → ghi PA + Case Tutor.', 'Lớp cũ có phiếu bàn giao; lớp tự vào Lưu trữ khi hết HV, đủ Báo cáo PH và điểm.'] },
-        { id: 'lop-vi-pham', viec: 'vi-pham', ten: 'Ghi vi phạm', buoc: ['Tab <b>Ý thức & Phối hợp</b> › <b>+ Vi phạm / Nhắc nhở</b>, hoặc <b>⋯</b> ở dòng HV.', 'Chọn HV, điền từng dòng, <b>Lưu</b>.'] },
+        { id: 'lop-vi-pham', viec: 'vi-pham', ten: 'Ghi vi phạm', buoc: ['Tab <b>Ý thức & Phối hợp</b> › <b>+ Vi phạm</b>, hoặc <b>⋯</b> ở dòng HV.', 'Chọn HV, điền từng dòng, <b>Lưu</b>.'] },
         { id: 'lop-xu-ly', viec: 'xu-ly-vi-pham', ten: 'Xử lý vi phạm', buoc: ['Tab <b>Ý thức & Phối hợp</b>, bảng <b>Cần làm</b>: bấm HV cần xử lý.', 'Hoặc <b>⋯</b> ở dòng HV › <b>Xác nhận xử lý</b>.'] },
         { id: 'lop-ban-giao', viec: 'ban-giao', ten: 'Bàn giao khi HV chuyển lớp', buoc: ['Dải <b>Bàn giao</b> trên đầu hồ sơ lớp → <b>Mở phiếu</b>.', 'GVCN lớp cũ viết nhận xét chung, GVBM mỗi môn một dòng; Head viết được.'] },
         { id: 'lop-bao-cao-ph', viec: 'bao-cao-ph', ten: 'Báo cáo PH', buoc: ['Tab <b>Báo cáo PH</b>: chọn <b>Đợt báo cáo</b>, viết phần còn thiếu, xuất cả lớp.', 'Hàng đợt: <b>+ Đợt báo cáo</b> · <b>Không báo cáo đợt này</b>.'] },

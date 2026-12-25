@@ -187,9 +187,9 @@ export const HD_GV: HuongDan = {
     },
     {
       id: 'vi-pham', ten: 'Ghi vi phạm', nhom: 'hv',
-      loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › ⋯ dòng HV › + Vi phạm / Nhắc nhở' },
+      loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › ⋯ dòng HV › + Vi phạm' },
       loiTat: ['ho-so-hv', 'p-vi-pham'], cung: 'mở cùng panel ghi vi phạm.',
-      buoc: ['Hồ sơ lớp, ở dòng HV bấm <b>⋯ › + Vi phạm / Nhắc nhở</b> (hoặc tab <b>Ý thức & Phối hợp</b> › <b>+ Vi phạm / Nhắc nhở</b>).', 'Chọn <b>Ngày</b>, <b>Nhóm</b>, ghi <b>Vi phạm</b>; <b>+ Thêm vi phạm</b> nếu nhiều.', 'Ô <b>Môn</b> tự điền khi bạn dạy một môn.', '<b>Lưu</b>. GVCN nhận việc <b>Xử lý vi phạm</b> ở Công việc; GVCN tự ghi thì không có việc.'],
+      buoc: ['Hồ sơ lớp, ở dòng HV bấm <b>⋯ › + Vi phạm</b> (hoặc tab <b>Ý thức & Phối hợp</b> › <b>+ Vi phạm</b>).', 'Chọn <b>Ngày</b>, <b>Nhóm</b>, ghi <b>Vi phạm</b>; <b>+ Thêm vi phạm</b> nếu nhiều.', 'Ô <b>Môn</b> tự điền khi bạn dạy một môn.', '<b>Lưu</b>. GVCN nhận việc <b>Xử lý vi phạm</b> ở Công việc; GVCN tự ghi thì không có việc.'],
       tuKhac: ['ý thức', 'kỷ luật', 'vi phạm', 'violation'],
     },
     {
@@ -518,7 +518,7 @@ export const HD_GV: HuongDan = {
           chi: { hd: 'cv-lop-cua-toi', duong: CV, chu: 'Bấm nút việc của một lớp để làm ngay.' } },
         { id: 'cv-pa-chay', ten: 'PA đang chạy', buoc: ['Tab <b>Case & phương án</b>, dưới <b>Kết quả PA</b>: mọi PA bạn giữ mà chưa tới hạn ghi kết quả. <b>Không tính</b> vào số việc, huy hiệu, chuông.', 'Bấm HV (hoặc <b>Ghi nháp</b>) để ghi tạm; <b>Lưu nháp</b> giữ tới hạn. Hạn − 2 ngày PA lên nhóm Kết quả PA.'] },
         { id: 'cv-panel', ten: 'Panel việc', buoc: ['Đầu panel: <b>Phụ trách</b> · <b>Hạn</b> · <b>Theo dõi</b> · <b>Khẩn cấp</b>; bấm ô là sửa nếu bạn có quyền.', 'Chân panel: <b>Hoàn thành</b>, <b>Lưu · việc tiếp ›</b> khi còn việc kế; việc đã xong vẫn đủ nội dung, <b>Mở lại</b> được.', 'Cuối panel: <b>Bình luận</b> để hỏi người giao, người theo dõi; <b>Nhật ký</b> ghi mọi thay đổi.'] },
-        { id: 'cv-task', ten: '+ Task', buoc: ['Nút <b>+ Task</b> đầu trang: <b>Việc tuỳ chỉnh</b> · <b>Case</b> · <b>Vi phạm / Nhắc nhở</b> · <b>Tình hình học tập</b>.', 'Gõ tên HV (nhóm theo lớp của bạn) rồi điền form. Điện thoại: nút tròn <b>+ Task</b>.', '<b>Tình hình học tập</b>: chọn HV (tối đa 8) và gõ nội dung ngay trong một hộp, rồi <b>Gửi TVV</b>.'] },
+        { id: 'cv-task', ten: '+ Task', buoc: ['Nút <b>+ Task</b> đầu trang: <b>Việc tuỳ chỉnh</b> · <b>Case</b> · <b>Vi phạm</b> · <b>Tình hình học tập</b>.', 'Gõ tên HV (nhóm theo lớp của bạn) rồi điền form. Điện thoại: nút tròn <b>+ Task</b>.', '<b>Tình hình học tập</b>: chọn HV (tối đa 8) và gõ nội dung ngay trong một hộp, rồi <b>Gửi TVV</b>.'] },
       ],
     },
     {
@@ -571,7 +571,7 @@ export const HD_GV: HuongDan = {
         { id: 'hv-tim', ten: 'Tìm HV, lớp, GV', buoc: ['Bấm <b>/</b> hoặc <b>Ctrl K</b> (hoặc ô tìm trên thanh trên), gõ ít nhất 2 chữ.', 'Kết quả chia <b>Học viên · Lớp · GV</b>, chỉ người bạn được xem; ↑ ↓ Enter để mở. Không thấy: <b>Tìm trong HV lưu trữ ›</b>.'],
           chi: { hd: 'tim-hv', chu: 'Gõ tên, email HV hoặc mã lớp.' } },
         { id: 'hv-goc', ten: 'Ba góc nhìn', buoc: ['<b>Tất cả</b> · <b>Đang SOS</b> (SOS hiện tại, mỗi HV một dòng) · <b>Lịch thi</b>.', 'Lọc: <b>Tìm</b> · <b>Mọi lớp</b> · <b>Mọi TVV</b>. Bấm chip ở <b>Việc cần làm</b> để làm tại trang; HV đã lưu trữ: <b>Lưu trữ ›</b>.'] },
-        { id: 'hv-ba-cham', ten: '⋯ dòng HV', buoc: ['<b>⋯</b> cuối dòng HV: <b>+ Task</b> (<b>Việc tuỳ chỉnh</b> · <b>Case</b> · <b>Vi phạm / Nhắc nhở</b> · <b>Tình hình học tập</b>), <b>Nhập điểm</b>, <b>Sửa thông tin</b>…'] },
+        { id: 'hv-ba-cham', ten: '⋯ dòng HV', buoc: ['<b>⋯</b> cuối dòng HV: <b>+ Task</b> (<b>Việc tuỳ chỉnh</b> · <b>Case</b> · <b>Vi phạm</b> · <b>Tình hình học tập</b>), <b>Nhập điểm</b>, <b>Sửa thông tin</b>…'] },
         { id: 'hv-lich-thi', ten: 'Tab Lịch thi', buoc: ['Lọc theo trạng thái thi: <b>Tất cả</b> · <b>Chưa chốt ngày</b> · <b>Đã chốt</b> · <b>Chờ KQ</b> · <b>Có KQ</b> (cùng <b>Mọi TVV</b>, giữ khi quay lại trang).',
           'Bấm giá trị lịch thi: gõ <b>dd/mm/yyyy</b> (ngày thi) hoặc <b>mm/yyyy</b> (tháng dự kiến) + <b>Nơi thi</b>; đã thi → panel Sau thi. Có <b>Hoàn tác</b>.',
           '<b>⌄</b> mở chi tiết: MT gần nhất, Test sắp tới hoặc KQ thi thật · <b>Ghi kết quả</b> / <b>Chọn bước tiếp</b> · <b>+ Ghi chú</b> · <b>Lịch sử</b>.'],
@@ -601,9 +601,9 @@ export const HD_GV: HuongDan = {
       khongLam: [{ ten: 'Duyệt đề xuất PA', cua: 'việc của Head' }, { ten: 'Duyệt / chuyển lớp', cua: 'việc của Head' }],
       muc: [
         { id: 'hv-ghi-mini', viec: 'ghi-mini-test', ten: 'Kết quả PA cuối · Mini Test', buoc: ['Tab <b>Học thuật</b>: thẻ PA Bổ trợ › <b>Kết quả PA</b> lần cuối.', 'Gõ số câu đúng / tổng, lưu.'] },
-        { id: 'hv-viec', ten: 'Việc cần làm · + Task', buoc: ['Thanh <b>Việc cần làm</b>: mọi việc của bạn với HV, quá hạn lên đầu; bấm dòng mở panel tại hồ sơ.', '<b>+ Task</b> đầu hồ sơ: <b>Việc tuỳ chỉnh</b> · <b>Case</b> · <b>Vi phạm / Nhắc nhở</b> · <b>Tình hình học tập</b> — HV điền sẵn, không chọn lại.', 'HV chưa có Target: ô <b>Target</b> ghi <b>Chưa có</b> · <b>Đề xuất sửa</b> (GV lớp gửi Head / TVV).'] },
+        { id: 'hv-viec', ten: 'Việc cần làm · + Task', buoc: ['Thanh <b>Việc cần làm</b>: mọi việc của bạn với HV, quá hạn lên đầu; bấm dòng mở panel tại hồ sơ.', '<b>+ Task</b> đầu hồ sơ: <b>Việc tuỳ chỉnh</b> · <b>Case</b> · <b>Vi phạm</b> · <b>Tình hình học tập</b> — HV điền sẵn, không chọn lại.', 'HV chưa có Target: ô <b>Target</b> ghi <b>Chưa có</b> · <b>Đề xuất sửa</b> (GV lớp gửi Head / TVV).'] },
         { id: 'hv-hoc-thuat', ten: 'Tab Học thuật', buoc: ['<b>Điểm từng kỹ năng</b>: bấm một kỹ năng để xem biểu đồ của kỹ năng đó.', '<b>Đường tới Target</b>: Overall từng MT so với Target và lịch thi.', '<b>Tiến độ trên lớp</b>: ghi / sửa / xoá bài trên lớp (không vào MT).', '<b>Lớp đã học</b> ở cuối tab: bấm mở, đọc bàn giao và hồ sơ lớp cũ.'] },
-        { id: 'hv-y-thuc', ten: 'Tab Ý thức & Phối hợp', buoc: ['Hai tab: <b>Vi phạm / Nhắc nhở</b> · <b>Tình hình học tập</b> (gồm Phối hợp SOS); số = đang chờ.', '<b>Vi phạm đang chờ</b> ở trên: chưa xử lý, chờ báo PH / họp, nhắc nhở, đã ghi nhận trong 15 ngày; xong hoặc quá cũ thì sang <b>Lịch sử vi phạm</b>, bấm vào đó vẫn <b>Xử lý</b> được.', 'Lần xử lý sai: mở lần đó, <b>Thu hồi…</b> ghi lý do; áp ngay, có Hoàn tác.'] },
+        { id: 'hv-y-thuc', ten: 'Tab Ý thức & Phối hợp', buoc: ['Hai tab: <b>Vi phạm</b> · <b>Tình hình học tập</b> (gồm Phối hợp SOS); số = đang chờ.', '<b>Vi phạm đang chờ</b> ở trên: chưa xử lý, chờ báo PH / họp, đã ghi nhận trong 15 ngày; xong hoặc quá cũ thì sang <b>Lịch sử vi phạm</b>, bấm vào đó vẫn <b>Xử lý</b> được.', 'Lần xử lý sai: mở lần đó, <b>Thu hồi…</b> ghi lý do; áp ngay, có Hoàn tác.'] },
       ],
     },
     {

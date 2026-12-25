@@ -60,7 +60,7 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
       }
     } finally { may.close(); }
     const f = doc('web/src/modules/yThuc/RecordViolationPanel.tsx');
-    assert(f.includes('const coXuLy = !!onXuLy && !cycleId && !editing && !chiNhac && hocVien.length === 1 && !!similar.data?.laGvcn;'), 'nút chỉ khi 1 HV · loại Vi phạm · ghi mới · GVCN · không ở lộ trình cũ (N363)');
+    assert(f.includes('const coXuLy = !!onXuLy && !cycleId && !editing && hocVien.length === 1 && !!similar.data?.laGvcn;'), 'nút chỉ khi 1 HV · ghi mới · GVCN · không ở lộ trình cũ (N363)');
   });
 
   check('PRF-2 · không gửi ngày / người → ngày lưu, người lưu; gửi ngày như form cũ vẫn nhận, ngày sai vẫn chặn; gửi lại cùng khoá không tạo lần hai', thu(() => {
@@ -88,7 +88,7 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
     xoaNho(); xu.chiGhiNhan(gvcn, sid); xoaNho();
     const nhac = ghi(sid, { chiNhac: true, lui: 2 }), moi = ghi(sid);
     const truoc = xem(sid);
-    assert(dong(sid, gn)?.dangCho && dong(sid, gn).trangThai === 'da_ghi_nhan' && dong(sid, nhac)?.dangCho && dong(sid, nhac).chiNhac && dong(sid, moi)?.dangCho, 'cả ba còn ở Vi phạm đang chờ → form tích sẵn');
+    assert(dong(sid, gn)?.dangCho && dong(sid, gn).trangThai === 'da_ghi_nhan' && !dong(sid, nhac)?.dangCho && dong(sid, nhac).chiNhac && dong(sid, moi)?.dangCho, 'hai vi phạm ở Vi phạm đang chờ → form tích sẵn; nhắc nhở cũ không có việc → Lịch sử (N479), vẫn thêm tay được');
     assert(truoc.soBatBuoc === 0 && !truoc.viPham.some((v: any) => v.id === nhac), 'nhắc nhở ngoài luật 3 / 2 tuần');
     const r = xuLy(sid, [moi, gn, nhac]);
     assert(r.kind === one('SELECT kind AS k FROM discipline_measures WHERE student_id = ?', doi).k && xem(sid).bac === xem(doi).bac, `bậc không đổi theo số tích: ${r.kind}`);
@@ -98,7 +98,7 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
     const s3 = em(), n3 = ghi(s3, { chiNhac: true }), v3 = ghi(s3);
     const r3 = xuLy(s3, [v3, n3]);
     xoaNho(); xu.hoanTacXuLy(gvcn, r3.id); xoaNho();
-    assert(dong(s3, n3)?.dangCho && dong(s3, n3).trangThai === 'da_ghi_nhan' && dong(s3, v3)?.dangCho && dong(s3, v3).trangThai !== 'da_xu_ly' && xem(s3).bac === 0, 'Hoàn tác: nhắc nhở + vi phạm về Vi phạm đang chờ, bậc về cũ');
+    assert(!dong(s3, n3)?.dangCho && dong(s3, n3).trangThai === 'da_ghi_nhan' && dong(s3, v3)?.dangCho && dong(s3, v3).trangThai !== 'da_xu_ly' && xem(s3).bac === 0, 'Hoàn tác: vi phạm về Vi phạm đang chờ, nhắc nhở về Lịch sử, bậc về cũ');
   }));
 
   check('PRF-5 · chặn: chỉ nhắc nhở · nhắc nhở của HV khác · nhắc nhở đã rút; sửa lần không được chỉ còn nhắc nhở', thu(() => {
@@ -145,7 +145,7 @@ export async function runPrFTests(t: { check: any; checkAsync: any; assert: any;
     dat(addDays(TODAY, -16));
     for (const id of [v, n]) assert(dong(sid, id).trangThai === 'da_ghi_nhan' && !dong(sid, id).dangCho, 'ghi quá 15 ngày → Lịch sử');
     dat(addDays(TODAY, -15));
-    for (const id of [v, n]) assert(dong(sid, id).trangThai === 'da_ghi_nhan' && dong(sid, id).dangCho, 'ghi 15 ngày → vẫn đang chờ');
+    for (const id of [v, n]) assert(dong(sid, id).trangThai === 'da_ghi_nhan' && !!dong(sid, id).dangCho === (id === v), 'ghi 15 ngày: vi phạm vẫn đang chờ, nhắc nhở cũ không có việc → Lịch sử (N479)');
     const lopThay = board.bangYThucLop(gvcn, lop).dongThoiGian.find((x: any) => x.loai === 'vi-pham' && x.id === v); xoaNho();
     assert(lopThay?.dangCho, 'hồ sơ lớp cùng cờ');
     const r = xuLy(sid, [v, n]), lan = () => xem(sid).dongThoiGian.find((x: any) => x.loai === 'xu-ly' && x.id === r.id);

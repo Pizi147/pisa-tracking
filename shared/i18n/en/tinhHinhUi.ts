@@ -56,7 +56,6 @@ export const EN_TINH_HINH_UI = {
   'Sửa nhắc nhở': 'Edit reminder',
   'Ghi nhắc nhở': 'Log reminder',
   'Lưu nhắc nhở': 'Save reminder',
-  'Loại ghi': 'Entry type',
   'Chỉ nhắc nhở': 'Reminder only',
   'Không tính 3 vi phạm / 2 tuần · không lên bậc · không tạo việc': 'Not counted in 3 incidents / 2 weeks · no level change · no task',
   'Xác nhận · {nhan}': 'Confirm · {nhan}',
