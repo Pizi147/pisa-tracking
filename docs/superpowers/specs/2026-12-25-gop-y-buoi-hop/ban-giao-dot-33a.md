@@ -21,10 +21,12 @@ Trên cloud không có `mig.sqlite`, mới thử trên DB demo:
 2. **a3, ô "Quá hạn" của GV Speaking.** Mở mặc định mọi lớp nên dải "Của bạn" ghi "Quá hạn 56" (tính mọi lớp), còn nhóm bên dưới ghi "2 lớp · 3 bài" (phần của mình). Trước đây chỉ thấy khi bấm "Mọi lớp". Đề xuất: ô này luôn đếm phần của mình; làm cùng khung v74.
 3. **a3, vai kế hoạch không nhắc.** Giữ như cũ cho: tài khoản kiêm vai, GVCN không dạy môn nào, GV dạy S lớp thường nhưng không phải GV Speaking, link có `classId`. Bộ chọn tuần vốn đã gửi mã tuần thật, không phải sửa. Menu Test không có số.
 4. **a4, Thùng rác.** Khôi phục tutor và nhận xét cũ nay thuộc Quản trị; Head chỉ khôi phục tutor mình đã xoá. Tìm bằng SĐT đủ số ở ô Người dạy chỉ còn Quản trị.
-5. **a4, demo.** Id người dùng demo sau 25 lùi 1. Phép kiểm TD4-a chụp lại 4 băm vì lý do này; `scripts/do-khung.mjs`, `scripts/do-thang-cot.mjs` đã sửa theo.
-6. **a5, chữ còn lại.** Tên nhóm "Học viên & lớp" trong nút "?" là tên nhóm việc nên giữ. Ảnh trong sổ tay còn menu tên cũ, cần chụp lại sau khi lên web.
+5. **a4, demo.** Id người dùng demo sau 25 lùi 1. Phép kiểm TD4-a chụp lại 4 băm vì lý do này; `scripts/do-khung.mjs`, `scripts/do-thang-cot.mjs` đã sửa theo. CVM1-7 đổi id theo, số việc từng người không đổi.
+6. **a5, chữ còn lại.** Tên nhóm "Học viên & lớp" trong nút "?" là tên nhóm việc nên giữ. Ảnh trong sổ tay còn menu tên cũ, cần chụp lại sau khi lên web. Phép S3 (6) cấm chữ "Học sinh": chừa đúng nhãn ngắn trên thanh menu dưới theo N473.
 7. **`DESIGN.md:219` (G11)** còn "Học viên & Lớp" và "Tutor" trong thứ tự menu: chỉ PTA sửa (K15).
 8. **Máy kiểm giao diện:** impeccable không chạy được trên cloud, vì tệp khởi động xuống dòng kiểu Windows. Hallmark và 21st chạy được, không thêm lỗi nào so với main.
+
+9. **Phép kiểm cũ đã đổi:** khung, OV15e-3, PR-Z2 (menu và khoá không còn Tutor) · DEPLOY-2g (thêm một bước migrate ở đầu, 91 → 92) · N71 (gọi đúng "Tuần này", vì GV L R W nay mặc định tuần trước) · bỏ phép B2 của SUA-LOI-01 (chỉ soi trang Tutor đã gỡ).
 
 ## Để bấm thử cuối
 1. GV Chủ nhiệm: mở Hồ sơ HV có TVV đang giữ việc Trao đổi với PH. Cần chú ý có dòng đó, bấm "Xem" mở panel, không có nút ghi kết quả.

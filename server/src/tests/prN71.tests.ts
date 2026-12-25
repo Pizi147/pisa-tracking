@@ -173,7 +173,8 @@ export async function runPrN71Tests(t: any) {
             assert(danhSachLuuTru(loadPrincipal(u)).lop.some((c: any) => c.id === fou), `Danh sách học sinh › Lưu trữ: GV ${u} không thấy lớp cũ`);
             const ht: any = await (await goi(u, `/students/${sids[1]}/hanh-trinh`)).json();
             assert(JSON.stringify(ht).includes(`"classId":${fou},"code":"${ma}"`) && /"xemLop":true/.test(JSON.stringify(ht)), `hồ sơ HV: chương lớp cũ không có link hồ sơ lớp (GV ${u})`);
-            const lt = JSON.stringify(await (await goi(u, '/cham/lich-test')).json());
+            /* N471: GV L R W mở Test ở tuần trước → gọi đúng "Tuần này" như trang gửi khi chọn. */
+            const lt = JSON.stringify(await (await goi(u, `/cham/lich-test?periodId=${week.ensurePeriod(kieu === 'ngay' ? '2026-09-23' : '2026-09-28').id}`)).json());
             if (u === GV[1]) assert(lt.includes(ma), 'Lịch Test: GV W không thấy lớp cũ còn bài Final');
           }
           const cs = JSON.stringify(await (await goi(GV[1], `/giao-vien/${GV[1]}/chi-so?tu=2026-08-03&den=2026-09-28`)).json());
