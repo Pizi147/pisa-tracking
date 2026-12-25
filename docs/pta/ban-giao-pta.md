@@ -1,4 +1,4 @@
-# Bàn giao PTA Plan · 25/12/2026, 18:00
+# Bàn giao PTA Plan · 25/12/2026, 20:30
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_7532d738-0c6a-4b1b-b7bb-25465d0bf0a9` (nén 73 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list --state all --limit 10` trước.
 
@@ -25,20 +25,17 @@ Phiên cloud chỉ báo về phiên đã mở nó (phiên cũ), nên phiên mớ
 
 1. **32b: XONG, vào main 25/12 17:57 (#3496, `2a944be7d`).** Worktree đo đã gỡ. Phiên 32b chủ SP cất được.
 2. **33e: XONG, vào main 25/12 18:18 (#3505, `d63bf6762`), không migrate.** Đo bản chép: 82 tài khoản, 1.218 thành 1.221 dòng việc, chỉ 2 GV thêm đúng 14 bài Final (5, 8, 1); dựng lại ca MT0 thì 10 GV Speaking thấy lại bài sau khi dời cả S và W. Phiên 33e chủ SP cất được.
-3. **33d · tìm bài MT0 theo lớp đang học (N475, gấp).** Cloud `task_fb951bfd`, nhánh `claude/dot-33d-tim-bai-mt0`. Phiên này mở TRƯỚC khi có hai ý thêm, chưa nhắn được. PR mở mà thiếu một trong hai thì bảo làm tiếp trước khi gộp: ① dòng nhiều HV cùng đã đổi lớp ghi "4 HV · MT0 W2 DEC · nay ở BC FT 63", tên HV ở `title`; ② ô lọc "Mọi lớp" (`dsLopLoc`, `cuaLopLoc` trong `HoTroHocVienTab.tsx`) có cả lớp của bài lẫn lớp đang học, chọn lớp thì chỉ còn dòng khớp; mỗi ý có phép kiểm.
-4. **33a, 33b, 33c** (N469–N473): cloud `task_ef08d187`, `task_cf50bf90`, `task_d3508c4d`; nhánh `claude/dot-33a-viec-nho-tutor`, `claude/dot-33b-kq-pa-4-tuan`, `claude/dot-33c-nguoi-theo-doi`. Rà theo `2026-12-25-gop-y-buoi-hop/ke-hoach.md`. **33a PTA rà xong ở `3e8867a94`, đạt:** migrate trên bản chép chỉ mất `tutor.*` và vai Head tutor (0 người giữ), lần hai không đổi, quyền từng người giữ nguyên; GV L R W mở Test ở tuần trước, GV Speaking ở tuần này, mọi lớp; GV thấy việc Trao đổi với PH, không thấy ghi chú TVV. Chờ PR có check EXIT 0 thì gộp; PR có commit mới thì đọc phần thêm.
-5. **Đợt 34** (nút "?", lỗi nhỏ): `2026-12-25-dot-34/ke-hoach.md`. Giao cloud sau khi cả năm phần 33 vào main.
+3. **33d, 33e-2: XONG.** 33d #3507 (`b8666f8ab`): tìm ra bài MT0 theo lớp đang học. 33e-2 #3509 (`9831c3041`): HV lên khoá lớp thường mới, bài khoá cũ bị dời vẫn là việc chấm. Không migrate.
+4. **33c, 33b, 33a: XONG, cả Đợt 33 đã vào main.** 33c #3508 (`62ef82187`) không migrate. 33b #3510 (`6e4bf52a7`) CÓ migrate (bản Hạn mặc định 6, một chỉ mục): so trên bản chép thật, 881 PA cũ 0 dòng khác, 6 PA đã xác nhận mà bắt đầu 28/12 sang kỳ 4 tuần, Công việc nhanh như cũ. 33a #3511 (`c2ff524a3`) CÓ migrate (gỡ vai Head tutor, quyền `tutor.*`): bản chép chỉ mất đúng phần đó, lần hai không đổi.
+5. **Đợt 34** (nút "?", lỗi nhỏ): `2026-12-25-dot-34/ke-hoach.md`. Giao cloud 25/12 tối, nhánh `claude/dot-34-nut-hoi`. PTA theo nhánh và PR, rà, check, gộp.
 6. **Khi chủ SP trả lời 22 câu:** ghi luật N477 trở đi, chốt P6–P17 cuối kế hoạch 33, rồi chia đợt.
 
 ## Phiên con
 
 | Phiên | Id | Đang ở đâu |
 |---|---|---|
-| 32b | cloud `session_01RTBZa1TDxcwnGQ1vZZAHJs` | xong (#3496), chủ SP cất được |
-| 33a–33d | cloud, id `task_…` ở trên | 33a đã đẩy nhánh, chưa PR; 33b, 33c, 33d chưa đẩy (18:25) |
-| 33e | cloud `task_4e0976c0` | xong (#3505), chủ SP cất được |
-| 32e, 32f | cloud `session_01RTBZa2uJeDTMGCJJDHWoBd` | xong, chủ SP cất được |
-| Manual | cloud `session_01RTBZa4FtAogragSsRoUViP` | xong (#3498), chủ SP cất được |
+| 32b, 32e, 32f, 33a, 33b, 33c, 33d, 33e, 33e-2, Manual | cloud | xong hết, chủ SP cất được |
+| Đợt 34 | cloud, nhánh `claude/dot-34-nut-hoi` | đang làm |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | rảnh, chủ SP bảo giữ nguyên |
 
 PTA không cất được phiên cloud: gộp xong đợt nào thì báo chủ SP cất phiên đó. App bỏ qua model và effort PTA ghi khi mở phiên cloud, lấy theo phiên mở.
@@ -49,12 +46,16 @@ PTA không cất được phiên cloud: gộp xong đợt nào thì báo chủ S
   1 còn học kèm 1–1 không (chỉ chủ SP biết; phần SOS chờ câu này; còn thì giữ loại PA đổi tên "Học kèm 1–1", thôi thì 738 PA chạy nốt, GV tự chọn PA khác) · 2 bỏ trang riêng Hồ sơ MT, bấm "MT3" mở tại chỗ (có) · 3 hồ sơ vẫn bấm sửa một điểm (có) · 4 L R W chấm hết tuần trước thì tự mở tuần này (có) · 5 GV L R W hai chi nhánh chỉ thấy bài mình (có) · 6 chữ mẫu Kết quả PA, Mô tả Case (như mockup) · 7 PA đang chạy đổi sang một tháng (có) · 8 chuyển lớp thì GV cũ ghi bàn giao ngay (có) · 9 thiếu 0.5 để trống sẵn, không duyệt (có) · 10 GVCN bỏ kỹ năng máy tích thì Head duyệt chung một thẻ, bỏ hết thì đóng SOS (có) · 11 GVBM chờ GVCN khoảng 2 ngày (có) · 12 TVV gọi PH sau khi GVBM chọn PA (có) · 13 SOS hiện ở Đang theo dõi tới khi Case xong (có) · 14 một loại vi phạm, bỏ "Chỉ nhắc nhở" (có) · 15 "Không nâng" không lý do, không Head (có) · 16 lỗi nhẹ thôi tự thành việc gọi PH sau 3 ngày (có) · 17 đầu Hồ sơ HV Cách 1 hay 2 (Cách 1) · 18 khối việc tên "Công việc" (có) · 19 MT 4.1 không sinh SOS, không vào Báo cáo PH (đúng) · 20 việc tự tạo gắn HV tự điền người theo dõi, trừ việc TVV tạo cho mình (có) · 21 người theo dõi mới nhận tin "Có kết quả" (có) · 22 Danh sách học sinh ô tích, bảng lớp chỉ thông tin nền (để sau, vẽ riêng).
 - L1–L7 và mục 11 của Đợt 30 (`2026-12-25-hv-lop-moi/ke-hoach.md`).
 - Bài Speaking MT0 dời quá 30 ngày sau ngày lớp kết thúc: có còn là việc không (khuyến nghị: có), Đợt 34 phần 4.
-- HV lên khoá lớp thường mới: bài khoá cũ dời sang sau ngày khoá mới bắt đầu có còn là việc không (khuyến nghị: có, như N476), Đợt 34 phần 4.
+- Đợt 33b, ba cách phiên code đã chọn, PTA khuyên giữ: kỳ 3 tuần do Quản trị đặt cũng gộp kỳ cuối · PA của GV chỉ bị kéo mốc theo PA khác thì không gộp · HV nghỉ rồi quay lại khi mốc PA đã qua thì mở ghi ngay, hạn đủ một kỳ từ ngày quay lại.
+- Tám bài khoá lớp thường cũ (CP BE 70: 1, MB BE 115: 2, UB FOU 09: 5) xếp lần đầu sau ngày khoá mới bắt đầu nên không có trong Công việc: có cần chấm không.
 - Hai Case nhầm sẵn từ trước 32e: 321, 1027. Head đổi tay.
 - Chủ SP tự làm: danh sách sửa tay sau MT FIX (`viec-sua-tay-25-12.xlsx`), địa chỉ và SĐT ở Quản trị › Chi nhánh.
 
 ## Biết mà chưa làm
 
+- Đợt 33c, lệch có từ trước giữa ô Theo dõi ở panel và tab Đang theo dõi: tin "Có kết quả" không tới người theo dõi mặc định · Xử lý vi phạm, Đã thực hiện: panel ghi Head, GVBM, GVCN mà tab không có · người giữ một bước SOS vẫn còn tên ở panel · GVBM lớp đích ở Chuyển lớp có ở panel, không ở tab · bỏ theo dõi cả tuyến thì panel vẫn ghi tên.
+- Đợt 33a: dải "Của bạn · Quá hạn" ở trang Test của GV Speaking đếm mọi lớp, đề xuất chỉ đếm phần của mình, làm cùng khung v74 · `DESIGN.md` G11 còn "Học viên & Lớp" và "Tutor" · ảnh trong sổ tay còn tên trang cũ · DB demo cũ còn tài khoản Head tutor thì migrate dừng.
+- Gõ "MT0" ở ô tìm không ra dòng Mock Test L R W (giữ như nay). Trên Linux `npm run check` in thiếu cuối log của `chayNhom`.
 - Lệnh `tra-bai-ve-lop-cu` (Đợt 27) chưa ghi vào `TRIEN_KHAI.md`, chưa chạy ở đâu ngoài bản chép.
 - Sửa PA kèm Điều chỉnh / Thay PA / Mini Test không có nút Hoàn tác. Hai lượt cùng thêm vào một việc BPXL, hoàn tác lượt trước rồi lượt sau thì hạn dừng ở hạn lượt trước.
 - "Không có việc nào khớp bộ lọc" hiện ngay khi vừa xong việc (`DanhSachViec.tsx`).
@@ -66,7 +67,7 @@ PTA không cất được phiên cloud: gộp xong đợt nào thì báo chủ S
 
 ## Web đang dùng
 
-Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đó, chưa deploy, đều không migrate: #3463, #3466, #3468, #3472, #3476, #3479, #3481, #3482, #3489, #3491, #3497, #3505. #3496 (32b) cũng vào sau đó và CÓ migrate (bảng `bao_cao_ph_nguoi`). Không nhắc chủ SP deploy; chủ SP bảo thì đọc bộ nhớ `deploy`. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
+Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đó, chưa deploy, đều không migrate: #3463, #3466, #3468, #3472, #3476, #3479, #3481, #3482, #3489, #3491, #3497, #3505, #3507, #3508, #3509. CÓ migrate: #3496 (32b, bảng `bao_cao_ph_nguoi`), #3510 (33b), #3511 (33a). Không nhắc chủ SP deploy; chủ SP bảo thì đọc bộ nhớ `deploy`. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
 
 ## Mẹo
 

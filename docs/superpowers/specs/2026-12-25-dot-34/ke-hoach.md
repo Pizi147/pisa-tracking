@@ -1,7 +1,7 @@
 # Đợt 34 · Sửa nút "?" cho đúng màn, gom lỗi nhỏ thấy khi làm manual và rà Đợt 32
 
 Nguồn: phiên manual (#3498), "Thấy thêm, không sửa" của 32f (#3497), [XM] của 32b (#3496). Gom 25/12 tối.
-**Chưa giao.** Chạy sau khi 33a, 33b, 33c, 33d, 33e vào main, vì các phần đó đổi chữ ở `shared/huongDan/*.ts`. Lúc giao thì đọc lại từng dòng trên main mới, dòng nào hết đúng thì bỏ.
+**Giao cloud 25/12 tối**, sau khi cả Đợt 33 vào main (Đợt 33 đã đổi chữ ở `shared/huongDan/*.ts`). Trước khi sửa: đọc lại từng dòng dưới đây trên main mới, dòng nào hết đúng thì bỏ và ghi vào tệp bàn giao.
 Model: Opus 5.6 · medium, phương án B Sonnet 5.6 · high. Không migrate. Không đổi bố cục, không cần mockup.
 
 ## Phần 1 · Nút "?" (chỉ sửa chữ ở `shared/huongDan/*.ts`, cả VI và EN)
@@ -55,6 +55,7 @@ Phép kiểm: chữ in đậm trong hướng dẫn phải có thật trong mã w
 - Admin ở hộp MT: Xoá từng kỹ năng bị mờ nhưng Xoá cả lượt bấm được.
 - Hạn Kết quả họp (18/09) sớm hơn hạn Xếp lịch họp (20/09) trong cùng một tuyến.
 - Màn thấp, đổi người viết Báo cáo PH, bấm "Người khác…": hộp nằm cạnh trái tên, không ngay dưới (32b).
+- Công việc của GV Speaking, đang gõ tìm: đầu trang ghi "Khớp: 0 việc đang làm" dù mục Speaking còn dòng khớp (33d, có từ trước). Số việc không đếm mục Speaking là đúng luật cũ, giữ; chỉ khi số là 0 mà mục Speaking còn hiện thì không vẽ dòng "Khớp" (`HoTroHocVienTab.tsx`, `elDem`).
 - Bản tiếng Anh: tab "Báo cáo tháng/tuần" và cột "Chung" chưa dịch (32b, có từ trước).
 
 (Chữ trắng trên nền trắng ở form Xử lý đã nằm trong 33a mục a6.)
