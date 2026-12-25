@@ -43,3 +43,10 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - Ra lệnh chuyển lớp sát ngày: đủ 3 ngày để bàn giao, dù hạn rơi sau ngày HV vào lớp mới.
 - Ẩn ở Quản trị các ô số ngày đã thành hạn cố định (Chủ nhật). Chưa ai tự đổi các ô này.
 - Bài test quá 30 ngày đếm từ Chủ nhật của tuần thi; Head đã dời hạn xa hơn thì chờ hết hạn đó.
+
+Đợt 36 (việc còn sót): 10 chỗ luật chưa nói, PTA quyết ở mục "PTA quyết" của `docs/superpowers/specs/2026-12-25-dot-36/ke-hoach.md`. Đáng để ý:
+
+- HV thiếu MT: Head thấy việc "Xếp lịch MT", không hạn, không có nút Bỏ qua. Hết khi xếp đủ hoặc khi Head giảm Số lượng MT. Đếm 25/12: chưa HV nào đang thiếu.
+- Từ Fast Track về lớp thường thì Số lượng MT để trống, không mang số cũ theo.
+- Hoàn tác đổi lớp ở "Học tiếp" vẫn chỉ trong 15 phút, nay mở lại trang vẫn còn nút.
+- Head giao tay việc báo PH cho ai thì người đó báo PH; còn lại Head chỉ gán TVV.
