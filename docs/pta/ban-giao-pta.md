@@ -38,6 +38,8 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 Các phiên cloud Bố cục A, B · Đợt 26, 27 · Hạng mục · Bảng SOS · Hạn BPXL · 25a, c, d đã xong; chủ SP tự cất trong app vì PTA không cất được phiên cloud.
 
+**25/12, 10:00:** chín phiên của Đợt 30 và 28b đã cất theo lời chủ SP. Phiên planning không tự cất khi chưa bàn giao (N455). Đang giao: Đợt 31 (N454) và 28d (N456).
+
 ## Đang chờ chủ SP
 
 Ba mục N437, N438, N439 đã duyệt (N441). Bốn chỗ của 25b, chủ SP không nói thì giữ như nay: chuyển từng HV thì người Trao đổi với PH nhận mỗi HV một tin · Bàn giao mỗi lớp một dòng, lấy hạn sớm nhất · GV sắp nhận mở lớp từ tin · đã đọc "Sắp nhận" rồi huỷ thì không có tin huỷ.
