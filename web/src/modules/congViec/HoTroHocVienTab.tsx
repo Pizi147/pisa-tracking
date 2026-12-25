@@ -825,6 +825,7 @@ export function HoTroHocVienTab() {
     if (khung !== 'tat-ca') { nhoKhung('cong-viec', 'tat-ca'); next.set('khung', 'tat-ca'); }
     setParams(next, { replace: true });
   };
+  const nutXoaLoc = <button type="button" className="btn btn-sm" onClick={xoaLoc}>{dangTim ? t('Bỏ tìm và lọc') : t('Xoá lọc')}</button>;
   /* N141: tên người đang xem — bộ chọn báo khi chọn; mở bằng địa chỉ thì lấy từ dòng việc đã nạp. */
   const tenGvChon = typeof nguoi === 'number' ? ((tenNguoi?.id === nguoi ? tenNguoi.ten : null) ?? dsGoc.find((x) => x.ownerId === nguoi)?.owner ?? null) : null;
   /* Chip bộ lọc đến từ link (Tổng quan, chuông): mỗi chip có ✕ (C10). */
@@ -1263,7 +1264,8 @@ export function HoTroHocVienTab() {
                   <button key={x.key} type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={() => doiNhom(x.key)}>{t('{n} việc ở {nhom}', { n: x.so, nhom: x.nhan })}<span aria-hidden> ›</span></button>
                 ))}</div>}
                 {goiXong}
-              </div> : coLoc ? <button type="button" className="btn btn-sm" onClick={xoaLoc}>{dangTim ? t('Bỏ tìm và lọc') : t('Xoá lọc')}</button> : tab === 'van-hanh' && coVanHanh ? loiVanHanh : undefined} />
+                {coLoc && nutXoaLoc}
+              </div> : coLoc ? nutXoaLoc : tab === 'van-hanh' && coVanHanh ? loiVanHanh : undefined} />
           )}
           {data && (!data.scopeEmpty || tt !== 'chua') && laViec && (mucHien.length > 0 || (coMucDx && tt !== 'chua') || (tab === 'case-hoc-thuat' && !dangTim && tt !== 'da' && !!data.paDangChay?.length)) && (
             <DanhSachViec muc={mucHien} moHet={dangTim} nho={uid != null ? `u${uid}:${tabVe}` : undefined} dem={demMuc} soHien={10} coPt={nguoi !== 'toi' && !xemMotGv && laQuanLy && !chiChamDiem}

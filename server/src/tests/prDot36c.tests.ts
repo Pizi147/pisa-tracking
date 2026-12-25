@@ -187,6 +187,7 @@ export async function runPrDot36cTests(t: YThucTestKit) {
     const s = web('congViec/HoTroHocVienTab.tsx');
     assert(!s.includes('Khớp:'), 'còn "Khớp:"');
     assert(/coLoc \? \(vuaXong\.some\([\s\S]{0,120}\? t\('Không còn việc đang mở'\) : t\('Không có việc nào khớp bộ lọc'\)\)/.test(s), 'câu trống lúc lọc chưa tách');
+    assert(s.includes('{coLoc && nutXoaLoc}'), 'có "+ n việc đã xong khớp" thì mất nút Xoá lọc');
     assert(web('congViec/DanhSachViec.tsx').includes('!(dx.chiCuoi && coTren) && <p'), 'Đã xong: ghi "không khớp" ngay dưới dòng vừa xong');
   });
 }
