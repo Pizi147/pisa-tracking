@@ -19,6 +19,8 @@ export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4',
 }) {
   const hop = useRef<HTMLDivElement>(null);
   const viTriDang = useRef<ViTriHop | null>(null);
+  const daDung = useRef(false);
+  const dungHop = () => { daDung.current = true; };
   const ngoai = useRef(onNgoai);
   ngoai.current = onNgoai;   // Esc nghe một lần lúc mở — luôn gọi bản mới nhất (biết "đã đổi" chưa)
   const [viTri, setViTri] = useState<ViTriHop | null>(null);
@@ -35,7 +37,9 @@ export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4',
     const tren = r.top - cach - mepTren;
     /* Trên / dưới đều thiếu mà bên trái ô neo đủ rộng (⋯ cuối dòng) → đặt CẠNH ô neo, dọc trong khoảng dưới thanh đầu → đáy màn; không thì phía rộng hơn + cuộn trong. */
     const canh = !ngayDuoi && cao > duoi && cao > tren && r.left - cach - rong >= 8 && cao <= window.innerHeight - 8 - mepTren;
-    const xuong = cao <= duoi || (cao > tren && duoi >= tren);
+    /* `ngayDuoi`: đã bấm / gõ trong hộp thì giữ phía đang mở — nội dung dài ra thì cuộn trong hộp, không lật lên / xuống dưới tay. Trước đó (danh sách
+     * còn đang tải) vẫn được chọn lại phía đủ chỗ. */
+    const xuong = ngayDuoi && daDung.current && viTriDang.current ? viTriDang.current.xuong : cao <= duoi || (cao > tren && duoi >= tren);
     const maxH = canh || cao <= (xuong ? duoi : tren) ? null : Math.max(160, xuong ? duoi : tren);
     const top = canh ? Math.min(Math.max(mepTren, r.top), window.innerHeight - 8 - cao)
       : xuong ? r.bottom + cach : Math.max(mepTren, r.top - cach - Math.min(cao, tren));
@@ -84,7 +88,7 @@ export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4',
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const qua = useBamNgoai(true, onNgoai, hop, neo);
   return createPortal(
-    <div ref={hop} role="dialog" aria-label={nhan} {...qua}
+    <div ref={hop} role="dialog" aria-label={nhan} {...qua} onPointerDownCapture={dungHop} onKeyDownCapture={dungHop}
       className={`card fixed z-[60] shadow-2xl ${lop}`}
       style={{ width: rong, maxWidth: 'calc(100vw - 16px)', top: viTri?.top ?? -9999, left: viTri?.left ?? 0, borderColor: 'var(--line-strong)',
         ...(viTri?.maxH ? { maxHeight: viTri.maxH, overflowY: 'auto' as const, overscrollBehavior: 'contain' as const } : {}) }}>

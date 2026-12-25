@@ -146,10 +146,10 @@ export const EN_SOT_QUAN_TRI = {
 
   /* CatalogAdmin */
   'Chương trình mới': 'New programme',
-  'liên tục': 'continuous',
+  'liên tục': 'ongoing',
   't{n}': 'w{n}',
-  'Checkpoint mỗi {n} tuần': (b) => `Checkpoint every ${so(b.n, 'week', 'weeks')}`,
-  'MT{i} tuần {w}': 'MT{i} week {w}',
+  'Checkpoint mỗi {n} tuần': (b) => `Checkpoint every ${so(b.n, 'wk', 'wks')}`,
+  'MT{i} tuần {w}': 'MT{i} wk {w}',
   'Chương trình là cấu hình chung của cả trung tâm, nên chỉ Quản trị sửa được.': 'Programmes are centre-wide settings, so only admins can edit them.',
   'ngừng dùng': 'retired',
   'Cách chấm': 'Scoring',
