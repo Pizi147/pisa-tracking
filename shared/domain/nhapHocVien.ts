@@ -18,7 +18,7 @@ const ISO_THANG = /^\d{4}-\d{2}$/;
 const TRONG = new Set(['', '-', '–', '—', 'n/a']);
 
 /**
- * Ô ngày của bảng dán / ô gõ tay (C10, YC-5.3). Nhận `dd/mm/yyyy`, `d/m/yyyy` (dấu / . -) và ISO `yyyy-mm-dd` (giá trị của ô ngày
+ * Ô ngày của bảng dán / ô gõ tay (C10, YC-5.3). Nhận `dd/mm/yyyy`, `dd/mm/yy` (K7, năm như `docONgay`; dấu / . -) và ISO `yyyy-mm-dd` (giá trị của ô ngày
  * thống nhất + lời gọi nội bộ). `choThang` (Dự kiến thi, T9): nhận thêm `mm/yyyy` / `yyyy-mm` → trả tháng `yyyy-mm`.
  * KHÔNG nhận `dd/mm` thiếu năm, KHÔNG đoán `mm/dd`. Ô trống hoặc "-" → { iso: null, loi: null }.
  */
@@ -33,7 +33,7 @@ export function docNgayNhap(raw: unknown, homNay: string,
   else if (luat.choThang && ISO_THANG.test(s)) { text = `${s.slice(5, 7)}/${s.slice(0, 4)}`; kieu = 'thang'; }
   else {
     const p = s.split(/[/.\-]/);
-    if (p.length === 3 && /^\d{1,2}$/.test(p[0]) && /^\d{1,2}$/.test(p[1]) && /^\d{4}$/.test(p[2])) kieu = 'ngay';
+    if (p.length === 3 && /^\d{1,2}$/.test(p[0]) && /^\d{1,2}$/.test(p[1]) && /^(\d{2}|\d{4})$/.test(p[2])) kieu = 'ngay';
     else if (luat.choThang && p.length === 2 && /^\d{1,2}$/.test(p[0]) && /^\d{4}$/.test(p[1])) kieu = 'thang';
     else return { iso: null, loi: mau };
   }

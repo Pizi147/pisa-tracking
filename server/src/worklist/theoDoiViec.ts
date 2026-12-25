@@ -21,7 +21,7 @@ import { viecBaoCaoPhGv } from '../classes/xuatBaoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { badRequest, chuTuDo, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { kiemNguoiNhanLo } from './giaoViec.ts';
+import { kiemNguoiNhanLo, vuaBo } from './giaoViec.ts';
 import { nhoDoiNguoi, quyenBc } from '../classes/baoCaoPh.ts';
 import { ctxSuaCaseNhieu } from '../cases/cases.ts';
 import { TEN as TEN_GHI_DE, doiDuoc, ghiDeHieuLuc, lamDuoc, nguCanh, nguoiXemGoc, nhomCua, type LoaiGhiDe } from './ghiDe.ts';
@@ -220,9 +220,12 @@ export const boTheoDoiViec = (p: Principal, loai: string, khoa: string, uid: num
 
 function them(p: Principal, v: ViecKhoa, body: { userIds?: unknown }): void {
   const tho = (Array.isArray(body.userIds) ? body.userIds : [body.userIds]).slice(0, 20);
-  if (!v.coTheSua) throw forbidden('Chỉ người giữ việc hoặc Head thêm được người theo dõi.');
+  /* Đợt 45: vừa tự bỏ thì Hoàn tác thêm lại được chính mình (như `themTheoDoi` ở giaoViec.ts) — chỉ về như trước khi bỏ, không mở thêm quyền. */
+  const cu = (!v.coTheSua || v.nhoGiao) && tho.length === 1 && Number(tho[0]) === p.userId ? idCua(v, false) : null;
+  const themLai = cu !== null && vuaBo(v.bang, cu, [p.userId], p.userId).has(p.userId);
+  if (!v.coTheSua && !themLai) throw forbidden('Chỉ người giữ việc hoặc Head thêm được người theo dõi.');
   /* Đợt 22d: quyền chỉ đến từ việc được giao thì không tự thêm mình — không thì hết giao vẫn đọc được việc với tư cách người theo dõi. */
-  const ds = kiemNguoiNhanLo(tho).filter((id) => !v.nhoGiao || id !== p.userId);
+  const ds = kiemNguoiNhanLo(tho).filter((id) => themLai || !v.nhoGiao || id !== p.userId);
   if (!ds.length) throw badRequest(v.nhoGiao ? 'Bạn đang giữ việc này. Chọn người khác để theo dõi.' : 'Chọn người theo dõi.');
   /* N287 ③ (PR-83): thêm được BẤT KÌ AI còn làm việc — người được thêm xem ĐÚNG việc này (`laTheoDoi`), không mở quyền lớp / HV. */
   tx(() => {

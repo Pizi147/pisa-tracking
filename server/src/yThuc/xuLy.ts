@@ -162,12 +162,21 @@ const moTaTuyChon = (v: unknown): string => (String(v ?? '').trim() ? moTa(v) : 
  * theo thứ tự các vi phạm được chọn, bỏ trùng. Một câu theo khoá chính, chỉ khi Mô tả trống (`em.dsViPham` không mang tên — thêm cột vào câu chung
  * của `trangThaiYThuc` thì mọi trang Ý thức đọc nặng hơn).
  */
-function moTaTuDong(ids: readonly number[], kind: string): string {
-  const theoId = new Map((db().prepare(`SELECT id, ten, description, category FROM violations WHERE id IN (${DS_JSON})`).all(JSON.stringify(ids)) as any[])
-    .map((r) => [r.id as number, tachTenMoTa(r.ten, r.description, r.category).ten]));
+const tenViPham = (ids: readonly number[]) => new Map((db().prepare(`SELECT id, ten, description, category FROM violations WHERE id IN (${DS_JSON})`).all(JSON.stringify(ids)) as any[])
+  .map((r) => [r.id as number, tachTenMoTa(r.ten, r.description, r.category).ten]));
+function moTaTuDong(ids: readonly number[], kind: string, theoId = tenViPham(ids)): string {
   const ten = [...new Set(ids.map((id) => theoId.get(id)).filter(Boolean))].join(', ');
   /* N156: bậc **đậm** (ký hiệu nhẹ `chuDinhDang`; web hiện đậm, chữ trơn bỏ dấu). */
   return [`**${nhanLoaiXuLy(kind)}**`, ten].filter(Boolean).join(' · ').slice(0, MO_TA_TOI_DA);
+}
+/**
+ * Đợt 45 (N313 ①): `note` là câu máy tự ghi thì đi theo vi phạm ĐANG gắn (chữ người gõ giữ) — không thì tên cũ ở lại, câu bị đọc thành chữ GVCN gõ. TRONG tx, gọi TRƯỚC khi đổi tên / xoá
+ * vi phạm `id`, đổi xong gọi hàm trả về. `updated_at` của lần giữ: form Sửa cả lần đang mở không 409. Thêm / bớt vi phạm: `doiViPhamLan`.
+ */
+export function giuMoTaMay(id: number): () => void {
+  const lan = (db().prepare(`SELECT m.id, m.kind, m.note FROM measure_violations mv JOIN discipline_measures m ON m.id = mv.measure_id WHERE mv.violation_id = ? AND m.note LIKE '**%'`)
+    .all(id) as { id: number; kind: string; note: string }[]).filter((m) => !ghiChuNguoiGo(m, [...tenViPham(viPhamCua(m.id)).values()]));
+  return () => { for (const m of lan) db().prepare('UPDATE discipline_measures SET note = ? WHERE id = ?').run(moTaTuDong(viPhamCua(m.id), m.kind), m.id); };
 }
 
 // ---------------------------------------------------------------- Khai bậc
@@ -1397,15 +1406,21 @@ const vuaBoRa = (p: Principal, measureId: number, them: readonly number[]): bool
 const docViecCuaLan = (lanId: number) => db().prepare('SELECT id FROM viec_bao_ph WHERE measure_id = ?').get(lanId) as { id: number } | undefined;
 /**
  * TRONG tx (Sửa vi phạm · Sửa cả lần): vi phạm của lần `cu` → `moi`. Thêm: cùng em, chưa nằm trong lần xử lý khác. Mỗi thay đổi một dòng lịch sử vi phạm;
- * vi phạm rời lần về cụm chờ từ lúc này; Trao đổi với PH "Chờ GV sửa" tính lại. Hạn xử lý + nhật ký + `updated_at` ở nơi gọi.
+ * vi phạm rời lần về cụm chờ từ lúc này; Trao đổi với PH "Chờ GV sửa" tính lại. Hạn xử lý + nhật ký + `updated_at` ở nơi gọi. Trả `note` sau khi đổi (câu máy tự ghi thì ghi lại, Đợt 45).
  */
-function doiViPhamLan(p: Principal, m: any, cu: readonly number[], moi: readonly number[], hoanTac = false): { them: number[]; bo: number[] } {
+function doiViPhamLan(p: Principal, m: any, cu: readonly number[], moi: readonly number[], hoanTac = false): { them: number[]; bo: number[]; note: string | null } {
   const measureId = m.id as number;
   const them = moi.filter((x) => !cu.includes(x));
   const bo = cu.filter((x) => !moi.includes(x));
   if (them.length && moi.length > VI_PHAM_TOI_DA_LAN && !(hoanTac && vuaBoRa(p, measureId, them))) throw badRequest(CHU_QUA_NHIEU);   // N384 luật 13, 14
   kiemViPhamThem(m, them);
-  if (!them.length && !bo.length) return { them, bo };
+  let note: string | null = m.note ?? null;
+  if (!them.length && !bo.length) return { them, bo, note };
+  const ten = note?.startsWith('**') ? tenViPham([...cu, ...them]) : null;
+  if (ten && !ghiChuNguoiGo(m, [...ten.values()])) {
+    note = moTaTuDong([...moi].sort((a, b) => a - b), m.kind, ten);
+    db().prepare('UPDATE discipline_measures SET note = ? WHERE id = ?').run(note, measureId);
+  }
   /* N159: THÊM trước, BỎ sau — xoá trước thì SQLite dùng lại rowid vừa xoá cho dòng thêm (bảng không có cột id), Hoàn tác (`ghi_dao`) không phân biệt được. */
   const link = db().prepare('INSERT INTO measure_violations (measure_id, violation_id, added_by, added_at) VALUES (?,?,?,?)');
   /* N303: Hoàn tác "thêm vào lần" (mục CHÍNH người này vừa thêm) → mục về đúng trạng thái trước khi thêm; bỏ ra thường thì về cụm chờ như mới (N158). */
@@ -1423,7 +1438,7 @@ function doiViPhamLan(p: Principal, m: any, cu: readonly number[], moi: readonly
   const bp = docViecCuaLan(measureId);
   if (bp) dongBoTamDung([bp.id], p.userId, true);
   if (bo.length) dongBoNhacNho([m.student_id], { ve: bo });   // N301: nhắc nhở bỏ ra → về việc cũ của TVV, hạn cũ (thêm vào thì `chotHanXuLy` ở nơi gọi đóng)
-  return { them, bo };
+  return { them, bo, note };
 }
 
 /**
@@ -1476,7 +1491,7 @@ export function tuVaoLan(p: Principal, moi: ReadonlyMap<number, readonly number[
     const them = moi.get(m.student_id)!.filter((x) => duoc.has(x)).slice(0, Math.max(0, VI_PHAM_TOI_DA_LAN - cu.length));
     return them.length ? [{ m, cu, them }] : [];
   });
-  docTruocGhi(vao.flatMap(({ m, them }) => [...docTrangThai([m.student_id]), () => kiemViPhamThem(m, them), () => docViecCuaLan(m.id), ...docBoSungBaoPh(m.id, them)]));
+  docTruocGhi(vao.flatMap(({ m, cu, them }) => [...docTrangThai([m.student_id]), () => kiemViPhamThem(m, them), () => tenViPham([...cu, ...them]), () => docViecCuaLan(m.id), ...docBoSungBaoPh(m.id, them)]));
   for (const { m, cu, them } of vao) {
     const sau = [...cu, ...them], nhan = nhanLoaiXuLy(m.kind, m.custom_name);
     doiViPhamLan(p, m, cu, sau);
@@ -1518,7 +1533,7 @@ export function suaLanXuLy(p: Principal, measureId: number, v: {
   const moi = dsViPhamGui(v.violationIds);
   if (!coViPhamThat(moi)) throw badRequest(CAN_MOT_VI_PHAM);
   const xong = m.status === 'done';
-  const note = !xong || v.note === undefined ? m.note ?? null : String(v.note ?? '').trim() ? moTa(v.note, m.note) : moTaTuDong(moi, m.kind);
+  let note = !xong || v.note === undefined ? m.note ?? null : String(v.note ?? '').trim() ? moTa(v.note, m.note) : moTaTuDong(moi, m.kind);
   const performedOn = xong && v.performedOn !== undefined ? ngayThucHien(v.performedOn) : m.performed_on ?? null;
   if (performedOn !== (m.performed_on ?? null)) hoiNgayTruocDuyet(m, performedOn!);
   const nguoi = xong && (v.performerSelf || v.performerUserId !== undefined || v.performerName !== undefined) ? nguoiThucHien(p, v)
@@ -1554,7 +1569,8 @@ export function suaLanXuLy(p: Principal, measureId: number, v: {
         g.theoDoi('viec_bao_ph', 'bao_lai_cua = ?', [measureId], () =>
           g.theoDoi('viec_han_lan', `loai = 'bao_ph' AND viec_id IN (SELECT id FROM viec_bao_ph WHERE measure_id = ?1 OR bao_lai_cua = ?1)`, [measureId], () =>
             g.theoDoi('notifications', `(dedup_key >= ? AND dedup_key < ?) OR dedup_key = ? OR (dedup_key >= ? AND dedup_key < ?) OR ${TIN_THEM}`, tin, () => {
-              doiViPhamLan(p, m, cu, moi);
+              const { note: noteLan } = doiViPhamLan(p, m, cu, moi);
+              if (note === (m.note ?? null)) note = noteLan;
               /* So-và-đổi theo mốc đã đọc: hai người cùng lưu → người sau 409, cả giao dịch lùi. */
               if (!db().prepare('UPDATE discipline_measures SET note = ?, performed_on = ?, performed_by = ?, performer_name = ?, tep_bo = ?, updated_at = ? WHERE id = ? AND COALESCE(updated_at, created_at) = ?')
                 .run(note, performedOn, nguoi.by, nguoi.ten, ghiTepBo(tepBo), nowIso(), measureId, luc).changes) throw conflict(VUA_SUA);

@@ -1131,7 +1131,7 @@ export function reportRegularNoShow(
         }
       }
       /* Rà UXF-b P2 (B5 sót): tuần trả về là CHỮ trên màn (toast) — mã tuần theo `tuanLich`, không phải khoá dữ liệu có năm. */
-      return { moved: true, tuanCu: tuanLich(cu.weekStart, today), tuanMoi: tuanLich(moi.weekStart, today), result: regularResultOf(attemptId) };
+      return { moved: !goVuaRoi?.daHuy, tuanCu: tuanLich(cu.weekStart, today), tuanMoi: tuanLich(moi.weekStart, today), result: regularResultOf(attemptId) };   // Đợt 45: môn về "Đã huỷ" thì web không báo "dời …"
     }
 
     /* Gỡ dấu: trả môn về đúng tuần đã lưu trong chính dòng điểm. */

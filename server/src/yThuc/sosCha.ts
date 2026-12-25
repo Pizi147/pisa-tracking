@@ -25,7 +25,7 @@ import { hoiDong, moTaSosTuDong } from './phoiHop.ts';
 import { LEN_TAY_SQL } from './tuyen.ts';
 import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
 import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
-import { kiemNguoiNhanLo, laCxThuan, nguoiGiuHop, thuSuaXong, vaiHeadQt } from '../worklist/giaoViec.ts';
+import { kiemNguoiNhanLo, laCxThuan, nguoiGiuHop, thuSuaXong, vaiHeadQt, vuaBo } from '../worklist/giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type NguoiMacDinh, type VaiMacDinh } from '../worklist/theoDoiMacDinh.ts';
 
 export type ChaSos = {
@@ -558,9 +558,8 @@ export function themTheoDoiCha(p: Principal, attemptId: number, body: { userIds?
   const c = chaCuaLuot([attemptId], p).get(attemptId);
   if (!c) throw notFound('Không tìm thấy việc chính của lần lên SOS này.');
   const tho = (Array.isArray(body.userIds) ? body.userIds : [body.userIds]).slice(0, 20);
-  /* PR ① (T1): người theo dõi mặc định tự thêm lại sau khi đã bỏ — không cần quyền sửa việc chính. */
-  const md = new Set(c.macDinh);
-  const tuThemLai = !c.coTheSua && tho.length === 1 && Number(tho[0]) === p.userId && md.has(p.userId);
+  /* PR ① (T1): người theo dõi mặc định tự thêm lại sau khi đã bỏ — không cần quyền sửa việc chính. Đợt 45: người được thêm tay thì chỉ Hoàn tác lần vừa tự bỏ (`vuaBo`). */
+  const tuThemLai = !c.coTheSua && tho.length === 1 && Number(tho[0]) === p.userId && (c.macDinh.includes(p.userId) || vuaBo('sos', attemptId, [p.userId], p.userId).has(p.userId));
   if (!c.coTheSua && !tuThemLai) throw forbidden('Chỉ GVCN của học viên hoặc Head sửa được việc chính.');
   const ds = tuThemLai ? [p.userId] : kiemNguoiNhanLo(tho);
   if (!ds.length) throw badRequest('Chọn người theo dõi.');

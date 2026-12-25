@@ -7,7 +7,7 @@ import {
 import { chotHanXuLy, docTrangThai, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 import { TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
-import { baoKhiGhiViPham, dangBatBuoc, tuVaoLan, type VaoLan } from './xuLy.ts';
+import { baoKhiGhiViPham, dangBatBuoc, giuMoTaMay, tuVaoLan, type VaoLan } from './xuLy.ts';
 import { roiViecBaoPh } from './baoPhTvv.ts';
 import type { Principal } from '../permissions.ts';
 import { badRequest, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -556,6 +556,7 @@ export function editViolation(p: Principal, id: number, patch: {
        → 409, không ghi đè (lịch sử, nhật ký, tin chưa ghi gì). */
     const luc = nowIso();
     const banSau = luc > ban ? luc : new Date(Date.parse(ban) + 1).toISOString();
+    const ghiLaiMoTa = ten !== (row.ten ?? null) ? giuMoTaMay(id) : undefined;
     if (!db()
       /* Thành nhắc nhở: gỡ hạn xử lý đã chốt (chưa phản hồi) — nhắc nhở ngoài cửa trạng thái nên `chotHanXuLy` không tự gỡ. */
       .prepare(`UPDATE violations SET ten = ?, description = ?, category = ?, nhom_ds = ?, skill = ?, ky_nang_ds = ?, occurred_on = ?, chi_nhac = ?, updated_at = ?,
@@ -564,6 +565,7 @@ export function editViolation(p: Principal, id: number, patch: {
       .run(ten, moTa, ...cotViPham(categories), ...cotViPham(skills), occurredOn, chiNhac ? 1 : 0, banSau, chiNhac ? 1 : 0, chiNhac ? 1 : 0, id, ban).changes) {
       throw conflict(VUA_SUA_VP, banMoiVp(loadRow(id)));
     }
+    ghiLaiMoTa?.();
     for (const [field, from, to] of changes) addHistory(id, field, from, to, p.userId);
     if (cu) xoaNho(); else chotHanXuLy([row.student_id]);
     writeAudit({
@@ -635,10 +637,12 @@ export function deleteViolation(p: Principal, id: number): { ok: true; removedFr
     }
     db().prepare('DELETE FROM vi_pham_tra_lai WHERE violation_id = ?').run(id);
     donViec('tra_lai', traLaiIds);
+    const ghiLaiMoTa = measureIds.length ? giuMoTaMay(id) : undefined;
     const boSung = roiViecBaoPh(id, measureIds, chup);   // N384: tin "Nội dung mới", việc báo bổ sung đang nói về mục này
     chup.chay('DELETE FROM measure_violations WHERE violation_id = ?', id);
     chup.chay('DELETE FROM violation_history WHERE violation_id = ?', id);
     chup.chay('DELETE FROM violations WHERE id = ?', id);
+    ghiLaiMoTa?.();
     if (cu) xoaNho(); else chotHanXuLy([row.student_id]);
     const tenHv = (db().prepare('SELECT full_name FROM students WHERE id = ?').get(row.student_id) as any)?.full_name;
     const thungRacId = ghiThungRac(db(), { loai: 'vi_pham', doiTuongId: id, nhan: [nhanNhomViPham(nhomViPham(row)), tenHv, row.student_code].filter(Boolean).join(' · '),

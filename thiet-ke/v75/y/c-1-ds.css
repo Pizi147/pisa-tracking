@@ -1,0 +1,56 @@
+.c-hang{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}
+.c-hang small{font-size:13px;color:var(--text-dim)}
+.c-mo-nhat{color:var(--text-faint)}
+.c-hang-loc{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.c-tim{position:relative;flex:none}
+.c-tim svg{position:absolute;left:12px;top:11px;color:var(--text-faint)}
+.c-tim input{width:240px;padding-left:34px;font-size:15px}
+.c-nut{flex:none;gap:8px;font-size:14px;font-weight:600}
+.c-nut.dang{border-color:var(--accent);background:var(--accent-soft)}
+.c-phai{margin-left:auto}
+.c-dang-loc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:8px;font-size:14px}
+.c-bo{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--accent);border-radius:999px;background:var(--accent-soft);color:var(--text);font-size:14px;cursor:pointer}
+.c-bo span{font-size:13px;color:var(--text-dim)}
+.c-ds-bang{padding:0;overflow:hidden}
+.c-ds-bang>section+section>.c-lop{border-top:1px solid var(--line)}
+.c-ds-bang .c-bang tr:hover>td{background:color-mix(in srgb,var(--accent-soft) 40%,var(--surface))}
+.c-lop{display:grid;grid-template-columns:16px 104px 116px 200px minmax(0,1fr) max-content 36px;align-items:center;gap:0 12px;min-height:52px;padding:0 14px 0 16px;background:var(--surface-2);font-size:15px;cursor:pointer}
+.c-lop.khong{grid-template-columns:max-content 1fr;cursor:default}
+.c-lop+.c-bang{border-top:1px solid var(--line)}
+.c-ma{font-size:15px;font-weight:700}
+.c-si,.c-cn{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-cn i{font-style:normal;color:var(--text-faint)}
+.c-x{margin-right:8px;font-weight:600;font-variant-numeric:tabular-nums}
+.c-cuoi{gap:4px}
+.c-cuoi .c-cham{margin-left:8px}
+.doan[hidden]{display:none}
+.c-hai .c-bang td{white-space:nowrap}
+.c-nviec{height:32px;padding:0 8px;border:1px solid transparent;border-radius:8px;background:none;color:var(--text);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
+.c-nviec:hover{background:var(--accent-soft)}
+.c-nviec.qua{color:rgb(var(--late-rgb));font-weight:600}
+.c-nviec[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.c-cham{height:32px;padding:0 12px;border:1px solid var(--accent);border-radius:8px;background:var(--surface);color:var(--accent);font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+.c-cham:hover{background:var(--accent-soft)}
+.c-cham.qua{border-color:rgb(var(--late-rgb));color:rgb(var(--late-rgb))}
+.c-chip{height:28px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--text);font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.c-chip:hover{border-color:var(--accent);background:var(--accent-soft)}
+.c-chip.qua{border-color:var(--late-line);background:var(--late-bg);color:rgb(var(--late-rgb));font-weight:600}
+.c-chip.nua{padding:0 8px;color:var(--text-dim)}
+.c-trong{margin:0;padding:16px 44px;font-size:15px;color:var(--text-dim)}
+.c-rong{display:flex;flex-direction:column;align-items:center;gap:16px;padding:72px 16px}
+.c-rong p{margin:0;font-size:17px;font-weight:600}
+.doan .c-q{color:rgb(var(--late-rgb))!important}
+/* ô tích */
+.c-nhoms fieldset{min-width:0;margin:0;padding:0;border:0}
+.c-nhoms legend{padding:0;margin-bottom:4px;font-size:14px;font-weight:700}
+.c-ba{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 24px;padding:20px 20px 16px}
+.c-tich{display:flex;align-items:center;gap:8px;min-height:32px;margin-left:-4px;padding-left:4px;font-size:15px;cursor:pointer;white-space:nowrap}
+.c-tich input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.c-tich b{margin-left:auto;font-size:14px;font-weight:500;color:var(--text-dim);font-variant-numeric:tabular-nums}
+.c-tich.khong{color:var(--text-faint);cursor:default}
+.c-hop-chan{display:flex;align-items:center;gap:16px;padding:12px 20px;border-top:1px solid var(--line);font-size:15px}
+.c-hop-chan .btn{margin-left:auto}
+.c-hai{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}
+.c-cot{padding:16px}
+.c-cot .c-nhoms{display:grid;gap:16px}
+.c-hai .c-lop{grid-template-columns:16px 92px 64px 166px minmax(max-content,1fr) max-content 36px;column-gap:8px}

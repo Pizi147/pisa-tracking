@@ -1802,6 +1802,9 @@ export const DONG_CUA_CASE = ['cause', 'ghi_nhan_xet', 'support', 'owner', 'nhan
 export const DONG_CUA_PA = ['xnpa', 'action', 'moc'] as const;
 export const DONG_CUA_LUOT_S = ['xem_nx_s'] as const;
 const KHAN_CUA = (loai: readonly string[], id: string) => loai.map((l) => `dedup_key GLOB 'khan-dong:${l}:' || ${id} || ':*'`).join(' OR ');
+/** Đợt 45: Mini Test của nhóm bổ trợ KHÔNG mất theo Case / PA (việc sang người dạy PA còn lại / GVCN) → chỉ gỡ tin Khẩn của người dạy PA bị xoá khi nhóm không còn PA nào khác của họ. */
+const KHAN_MINI_TEST = (cot: 'id' | 'case_id') => `dedup_key IN (SELECT 'khan-dong:minitest:' || m.id || ':' || i.performer_user_id FROM case_interventions i JOIN mini_test m ON m.nhom_bo_tro = i.nhom_bo_tro
+     WHERE i.${cot} = ?1 AND NOT EXISTS (SELECT 1 FROM case_interventions k WHERE k.nhom_bo_tro = i.nhom_bo_tro AND k.${cot} != ?1 AND k.status IN ('planned', 'started') AND k.performer_user_id = i.performer_user_id))`;
 /** Câu xoá con → cha của MỘT PA (tham số ?1 = id PA). Tệp đọc riêng trước để xoá trong kho SAU khi chốt. */
 const PA_F = 'SELECT id FROM case_followups WHERE intervention_id = ?1';
 const CAU_XOA_PA: readonly string[] = [
@@ -1812,7 +1815,7 @@ const CAU_XOA_PA: readonly string[] = [
   `DELETE FROM attachments WHERE owner_type = 'case_intervention' AND owner_id = ?1`,
   `DELETE FROM journey_events WHERE ref_table = 'case_interventions' AND ref_id = ?1`,
   `DELETE FROM notifications WHERE entity_type = 'case_intervention' AND entity_id = ?1`,
-  `DELETE FROM notifications WHERE ${KHAN_CUA(DONG_CUA_PA, 'CAST(?1 AS INTEGER)')}`,
+  `DELETE FROM notifications WHERE ${KHAN_CUA(DONG_CUA_PA, 'CAST(?1 AS INTEGER)')} OR ${KHAN_MINI_TEST('id')}`,
   `DELETE FROM case_interventions WHERE id = ?1`,
 ];
 /** Câu xoá con → cha của MỘT Case báo tay (tham số ?1 = id Case) — mọi bảng trỏ `sos_cases` / PA của nó (đối chiếu `schema.sql`, như `xoaHocVien`). */
@@ -1832,7 +1835,8 @@ const CAU_XOA_CASE: readonly string[] = [
   `DELETE FROM notifications WHERE (entity_type = 'sos_case' AND entity_id = ?1) OR (entity_type = 'case_intervention' AND entity_id IN (${CASE_I}))`,
   `DELETE FROM notifications WHERE dedup_key GLOB 'khan-dong:*' AND (${KHAN_CUA(DONG_CUA_CASE, 'CAST(?1 AS INTEGER)')}
      OR EXISTS (SELECT 1 FROM sos_cases s WHERE s.id = ?1 AND s.topic = 'speaking' AND (${KHAN_CUA(DONG_CUA_LUOT_S, 's.attempt_id')}))
-     OR EXISTS (SELECT 1 FROM case_interventions i WHERE i.case_id = ?1 AND (${KHAN_CUA(DONG_CUA_PA, 'i.id')})))`,
+     OR EXISTS (SELECT 1 FROM case_interventions i WHERE i.case_id = ?1 AND (${KHAN_CUA(DONG_CUA_PA, 'i.id')}))
+     OR ${KHAN_MINI_TEST('case_id')})`,
   `DELETE FROM case_interventions WHERE case_id = ?1`,
   `DELETE FROM case_issues WHERE case_id = ?1`,
   `DELETE FROM case_sources WHERE case_id = ?1`,
@@ -5151,12 +5155,12 @@ function vaoSuaKetQua(x: NguCanhSua, input: VaoKetQua): { vao: VaoKetQua; giuLua
     && (x.quyetDinh !== 'end' || vao.completedOn === iv.completed_date)
     && input.adjust == null && input.newPlan == null && input.miniTest == null };
 }
-/** Câu đọc của lần sửa, gửi cùng `BEGIN` (`docKhiMo`): qua cửa quyền rồi mới đọc phần còn lại. */
-function docTruocSuaKetQua(p: Principal, followupId: number, input: VaoKetQua): void {
+/** Câu đọc của lần sửa / Hoàn tác (`input` = null), gửi cùng `BEGIN` (`docKhiMo`): qua cửa quyền rồi mới đọc phần còn lại. */
+function docTruocSuaKetQua(p: Principal, followupId: number, input: VaoKetQua | null, them: readonly (() => unknown)[] = []): void {
   const lan = () => quyenSuaKetQua(p, followupId).f, ngu = () => nguCanhSuaKetQua(p, followupId);
-  const dao = (viec: (x: NguCanhSua) => unknown) => () => { const x = ngu(); if (!x.chanDoi && !vaoSuaKetQua(x, input).giuLuaChon) viec(x); };
+  const dao = (viec: (x: NguCanhSua) => unknown) => () => { const x = ngu(); if (!x.chanDoi && !(input && vaoSuaKetQua(x, input).giuLuaChon)) viec(x); };
   docKhiMo([ngu, () => coLanGhiSau(lan()), () => docPaTheoId(lan().intervention_id), () => docBuoiCu(db(), lan().id),
-    dao((x) => kiemQuyenPa(p, x.iv, x.c)), dao((x) => docDieuChinh(db(), [x.chinh.id])), dao((x) => docLanGhiTruoc(db(), x.iv.id, x.chinh.id))]);
+    dao((x) => kiemQuyenPa(p, x.iv, x.c)), dao((x) => docDieuChinh(db(), [x.chinh.id])), dao((x) => docLanGhiTruoc(db(), x.iv.id, x.chinh.id)), ...them]);
 }
 
 /**
@@ -5223,13 +5227,18 @@ const laLanGhiCu = (f: any, vao: { soBuoi?: unknown; buoi?: unknown }, truoc: re
 /**
  * HOÀN TÁC LẦN GHI KẾT QUẢ VỪA LƯU (OV-13b: "✓ Đã lưu · Hoàn tác" ở dòng ghi nhanh / panel) — cùng quyền + chặn như Sửa (`nguCanhSuaKetQua`): đảo hệ quả
  * (`daoKetQua`), bỏ thẻ Xin hỗ trợ của chính lần này, rút đề xuất đổi PA gửi cùng lần này. Không cần lý do; nhật ký `case.result.undo`.
+ * Đợt 45: đi giao dịch gộp như `suaKetQua`.
  */
-export function hoanTacKetQua(p: Principal, followupId: number) {
+export const hoanTacKetQua = (...a: Parameters<typeof hoanTacKetQuaGoc>): ReturnType<typeof hoanTacKetQuaGoc> => ghiGop(() => hoanTacKetQuaGoc(...a));
+function hoanTacKetQuaGoc(p: Principal, followupId: number) {
   const conn = db();
   const khoaTep: string[] = [];
+  const daDuyetDoi = () => conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'de_xuat_pa' AND trang_thai = 'duyet' AND json_extract(du_lieu, '$.followupId') = ?`).get(followupId);
+  const choDoi = () => conn.prepare(`SELECT * FROM yeu_cau_duyet WHERE loai = 'de_xuat_pa' AND trang_thai = 'cho' AND json_extract(du_lieu, '$.followupId') = ?`).all(followupId) as any[];
+  docTruocSuaKetQua(p, followupId, null, [daDuyetDoi, choDoi]);
   const caseId = tx(() => {
     /* OV-13b: lần ghi kèm đề xuất đổi PA mà QL đã duyệt — PA mới đang chạy, PA gốc đã khép: không đảo được (nói trước câu chặn chung). */
-    if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'de_xuat_pa' AND trang_thai = 'duyet' AND json_extract(du_lieu, '$.followupId') = ?`).get(followupId)) {
+    if (daDuyetDoi()) {
       throw badRequest('Head đã duyệt đổi PA — nhờ Head Huỷ quyết định (Chờ duyệt › Đã xử lý · 30 ngày) rồi Hoàn tác.');   // PTA 03/12 (④b): lối lui = Head huỷ quyết định
     }
     const x = nguCanhSuaKetQua(p, followupId);
@@ -5239,8 +5248,7 @@ export function hoanTacKetQua(p: Principal, followupId: number) {
     if (x.chanDoi) throw badRequest(x.chanDoi);
     moLaiCaseXong(p, x.caseXong, 'Case đã hoàn thành — mở lại Case rồi hoàn tác kết quả PA?');   // RKC-2b
     if (x.the) chotYeuCau(conn, { loai: 'xin_y_kien', doiTuongLoai: 'intervention', doiTuongId: x.iv.id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
-    for (const y of conn.prepare(`SELECT * FROM yeu_cau_duyet WHERE loai = 'de_xuat_pa' AND trang_thai = 'cho' AND json_extract(du_lieu, '$.followupId') = ?`)
-      .all(x.chinh.id) as any[]) {
+    for (const y of choDoi()) {
       chotYeuCau(conn, { loai: 'de_xuat_pa', doiTuongLoai: 'intervention', doiTuongId: y.doi_tuong_id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
       rutDoiPa(y);
     }

@@ -1024,15 +1024,15 @@ const tinRieng = (uids: readonly number[], boi: number, v: Viec, title: string, 
 };
 
 /** Rà Hoàn tác 25/11: dòng theo dõi vừa bị bỏ chụp vào `ghi_dao` (khoá theo việc + người) — Hoàn tác thêm lại đúng NGUỒN / người thêm cũ (`gvcn`, `head`…). */
-const GD_BO_TD = (loai: LoaiGiao, uid: number) => ({ loai: 'bo_theo_doi', bang: `viec_theo_doi:${loai}:${uid}` });
+const GD_BO_TD = (loai: string, uid: number) => ({ loai: 'bo_theo_doi', bang: `viec_theo_doi:${loai}:${uid}` });
 type DongBo = { nguon: string; them_boi: number | null; luc: string; gd: number | null };
 /**
  * Rà Hoàn tác 25/11 (+ PTA rà #2166 P1): với mỗi `uid`, dòng lịch sử theo dõi MỚI NHẤT của `uid` ở việc này là lần `boi` bỏ `uid`, trong `HOAN_TAC_PHUT`
  * phút → dòng theo dõi đã bỏ (để thêm lại y như cũ); không có trong Map = không phải Hoàn tác. Với `uid = boi = p`: điều kiện DUY NHẤT để người không có
  * quyền sửa theo dõi thêm lại chính mình; tự bỏ → tự thêm → Head bỏ thì dòng mới nhất là lần Head bỏ → không có.
- * Hai câu cho cả danh sách (lịch sử mới nhất từng người · bản chụp `ghi_dao`), không theo số người.
+ * Hai câu cho cả danh sách (lịch sử mới nhất từng người · bản chụp `ghi_dao`), không theo số người. Đợt 45: việc chính SOS (`sos`), việc theo khoá (`theoDoiViec.ts`) hỏi cùng hàm.
  */
-function vuaBo(loai: LoaiGiao, id: number, uids: readonly number[], boi: number): Map<number, DongBo> {
+export function vuaBo(loai: string, id: number, uids: readonly number[], boi: number): Map<number, DongBo> {
   const ra = new Map<number, DongBo>();
   const moc = new Date(Date.now() - HOAN_TAC_PHUT * 60_000).toISOString();
   const ls = (db().prepare(`SELECT CAST(j.value AS INTEGER) AS uid, l.moi, l.boi, l.luc FROM json_each(?) j JOIN viec_giao_lan l ON l.id = (SELECT MAX(x.id)
