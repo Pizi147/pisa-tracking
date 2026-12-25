@@ -50,12 +50,12 @@ export async function runPrQuyenL1L6Tests(t: any) {
     ss.setSkillScope(P.admin, m, 'listening', false, 'Thử');
     assert(!v(bpxl).canReopen && !v(bpxl).canDuaLai && v(bpxl).kyNangKhoiPhuc.join() === 'reading', `BPXL có điểm cất: ${JSON.stringify(v(bpxl))}`);
     assert(v(P.mbManager).canReopen && v(P.mbManager).canDuaLai && v(P.mbManager).kyNangKhoiPhuc.length === 2, 'Head không bị chặn theo điểm');
-    assert(v(admin).canDuaLai && !v(admin).kyNangKhoiPhuc.length, 'Quản trị chi nhánh: Đưa lại được, không khôi phục từng môn');
+    assert(v(admin).canDuaLai && v(admin).kyNangKhoiPhuc.length === 2, 'Admin: Đưa lại được, khôi phục từng môn như Head (Đợt 35d)');
   }));
 
-  check('L2 · L5 · lưới lịch Test + trang lớp: cờ theo lớp — Head đủ; Quản trị chi nhánh và BPXL xếp lịch được, không Xoá kỹ năng / Dời hạn / chọn nhiều', () => thu(() => {
+  check('L2 · L5 · lưới lịch Test + trang lớp: cờ theo lớp — Head đủ; Admin và BPXL xếp lịch được, không Dời hạn / chọn nhiều; Admin Xoá kỹ năng được (Đợt 35d), BPXL thì không', () => thu(() => {
     assert(lopThuong, 'thiếu lớp thường MB');
-    assert(co(kh.luoiFT(P.mbManager, lop)) === 'true,true,true' && co(kh.luoiFT(admin, lop)) === 'true,false,false' && co(kh.luoiFT(bpxl, lop)) === 'false,false,false', 'lưới FT');
+    assert(co(kh.luoiFT(P.mbManager, lop)) === 'true,true,true' && co(kh.luoiFT(admin, lop)) === 'true,true,false' && co(kh.luoiFT(bpxl, lop)) === 'false,false,false', 'lưới FT');
     assert(co(kh.luoiThuong(bpxl, lopThuong)) === 'false,false,false', 'lưới lớp thường');
     for (const [vai, p, han] of [['Head', P.mbManager, true], ['Quản trị chi nhánh', admin, false], ['BPXL', bpxl, false]] as const) {
       const s = reg.regularSheet(p, lopThuong);

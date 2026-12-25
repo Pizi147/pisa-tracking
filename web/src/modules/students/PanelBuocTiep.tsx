@@ -30,6 +30,8 @@ export type TrangThaiBuocTiep = {
   goiY?: HuongSauThi | null;
   daXong: string; han: string; hen: string | null; henLop: string | null; lopNay: { id: number; code: string } | null; target: string; ngayThi: string | null;
   studentId: number; cycleId: number; ketLuan: string | null; hoanTacDuoc: boolean;
+  /** Đợt 36b: đã đổi lớp ngay mà còn Hoàn tác được → mã cho đường `hoan-tac-doi-lop`; null = hết hạn / đã đổi tiếp / không có quyền. */
+  daoDoiLop?: string | null;
   /** OV-13q: hạn đã gia hạn · nút Gia hạn. */
   daGiaHan: boolean; coTheGiaHan: boolean; gio?: string | null;
   /** SUA-LUU-TRU (việc 5): kết quả thi thật đổi sau khi chọn — dòng nhắc nhẹ. */
@@ -278,7 +280,13 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
         {t('Lưu')}</button>
       : undefined;
   const luuChon = chon === 'hoc_tiep' ? () => void luuHocTiep() : luuDung;
-  const boChonCu = () => { setTt('dang'); setLoi(null); setDaLuu(null); boChon().then(() => setTt(null), (e: any) => { setTt('loi'); setLoi(e?.message ?? null); }); };
+  /* Đợt 36b: mở lại panel sau khi đổi lớp → đường đảo của máy chủ; hết hạn giữa chừng thì hiện lý do và tải lại (nút tự ẩn). */
+  const boChonCu = () => {
+    setTt('dang'); setLoi(null); setDaLuu(null);
+    (bt.daoDoiLop ? api.post(`/cycles/${cycleId}/buoc-tiep/hoan-tac-doi-lop`, { dao: bt.daoDoiLop }).then(xongSua) : boChon())
+      .then(() => setTt(null), (e: any) => { setTt('loi'); setLoi(e?.message ?? null); if (bt.daoDoiLop) reload(); });
+  };
+  const hienHoanTac = (bt.hoanTacDuoc || !!bt.daoDoiLop) && !daLuu && luuO?.tt !== 'da';
   /* N254 (K5): Huỷ hẹn có Hoàn tác — gửi lại đúng lựa chọn đã lưu (hẹn = chưa đổi gì nên đặt lại là đủ). */
   const vaoHen = bt.hen ? bt.chiTiet?.vao : null;
   const boChonBam = () => vaoHen ? void gui(() => api.del(`/cycles/${cycleId}/buoc-tiep`),
@@ -319,10 +327,10 @@ export function PanelBuocTiep({ cycleId, hocVien, lop, quayLai, chonSan, onSuaKe
           {khoiChiTiet}
           {moChon && chon === 'dung' && <div className="mt-3"><KhoiDung v={dung} onChange={setDung} loTrinh={tenRoute(bt)} disabled={tt === 'dang'} /></div>}
           {moChon && chon === 'hoc_tiep' && <div className="mt-3"><KhoiHocTiep bt={bt} v={hocTiep} onChange={setHocTiep} loTrinh={bt.route ?? null} bamLuu={bamHt} disabled={tt === 'dang'} /></div>}
-          {!moChon && bt.chon && bt.coTheChon && (bt.chon === 'tam_dung' || bt.hen || (bt.hoanTacDuoc && !daLuu && luuO?.tt !== 'da')) && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+          {!moChon && bt.chon && bt.coTheChon && (bt.chon === 'tam_dung' || bt.hen || hienHoanTac) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 [&>.btn-ghost:first-child]:-ml-[calc(0.85rem+1px)]">
               {bt.chon === 'tam_dung' && <button type="button" className="btn btn-primary min-h-[44px] sm:min-h-0" onClick={() => setChon('lo_trinh_moi')}>{t('Quay lại học')}</button>}
-              {(bt.hen || (bt.hoanTacDuoc && !daLuu && luuO?.tt !== 'da')) && <NutChu onClick={boChonBam} disabled={tt === 'dang'}>{bt.hen ? t('Huỷ hẹn') : t('Hoàn tác')}</NutChu>}
+              {(bt.hen || hienHoanTac) && <NutChu onClick={boChonBam} disabled={tt === 'dang'}>{bt.hen ? t('Huỷ hẹn') : t('Hoàn tác')}</NutChu>}
             </div>
           )}
         </CanLam>

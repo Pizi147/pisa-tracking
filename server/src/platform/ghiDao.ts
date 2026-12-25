@@ -186,6 +186,7 @@ const boQua = (bang: string, d: Dong | undefined): Dong | undefined => {
   for (const c of cot) delete x[c];
   return x;
 };
+export const DA_DOI_SAU = 'Không hoàn tác được: đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.';
 /**
  * PR-09 (B1-18, B4-10): câu 409 nói TÊN HV của dòng đã bị đổi — không lộ tên bảng dữ liệu. Tên tìm từ dòng chụp: `students.id` · `student_id` · `cycle_id` (lộ trình)
  * · `attempt_id` (lượt). Một câu, chỉ khi chặn. Không tìm được → câu không tên.
@@ -195,7 +196,7 @@ function KHAC(bang: string, d: Dong | undefined) {
   const ten = d ? (db().prepare(`SELECT full_name AS t FROM students WHERE id = COALESCE(?1, (SELECT student_id FROM learning_cycles WHERE id = COALESCE(?2,
       (SELECT cycle_id FROM assessment_attempts WHERE id = ?3))))`).get(bang === 'students' ? so('id') : so('student_id'), so('cycle_id'), so('attempt_id')) as { t: string } | undefined)?.t : undefined;
   return ten ? loi(409, 'Không hoàn tác được: {ten} đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.', { ten })
-    : loi(409, 'Không hoàn tác được: đã có thay đổi sau thao tác này — sửa trực tiếp ở màn đó.');
+    : loi(409, DA_DOI_SAU);
 }
 /** Dòng đủ cột để tìm tên: "trước" (sửa, xoá) đè bằng "sau" khi còn (thêm chỉ có rowid ở "trước"). */
 const dongDu = (m: Muc, i: number): Dong | undefined => (m.sau[i] && !m.sau[i].__mat ? { ...m.truoc[i], ...m.sau[i] } : m.truoc[i]);
@@ -207,18 +208,41 @@ const giongNhau = (a: Dong | undefined, b: Dong) => !!a && JSON.stringify(Object
 const rowidTao = (muc: readonly Muc[]) => new Set(muc.filter((m) => m.k === 'tao').flatMap((m) => m.truoc.map((d) => `${m.bang}:${d.__r}`)));
 
 /** PR-84: bảng không nơi nào trỏ vào `id`, dòng khác hay thêm → id của dòng đã xoá bị dùng lại KHÔNG phải xung đột: đảo chèn lại với id mới. */
-const ID_TU_DO = new Set(['viec_theo_doi', 'notifications', 'viec_binh_luan_cam_xuc', 'viec_han_lan', 'viec_han_gio']);   // N360, Đợt 37c: bảng không cột id, rowid do SQLite cấp lại
+const ID_TU_DO = new Set(['viec_theo_doi', 'notifications', 'viec_binh_luan_cam_xuc', 'viec_han_lan', 'viec_han_gio',   // N360, Đợt 37c: bảng không cột id, rowid do SQLite cấp lại
+  'attempt_skill_skips']);   // Đợt 35d: bảng bỏ môn cũ, đọc theo (lượt, môn); id vừa trống có thể đã cấp cho HV khác
 /** Dòng đã xoá chèn lại được không: id còn trống hoặc id tự do. `viec_han_lan`: id do dòng mới của CHÍNH việc đó dùng thì vẫn là xung đột (Đợt 32e). */
 const chenLaiDuoc = (m: Muc, i: number, nay: Dong | undefined) => !nay || (ID_TU_DO.has(m.bang) && !(m.bang === 'viec_han_lan' && nay.viec_id === m.truoc[i].viec_id));
 
 /** Đợt 25b (Q8): tin thao tác này gửi mà sau đó đã gỡ hoặc gộp vào tin của lượt sau — không chặn Hoàn tác; dòng của nó trong tin gộp gỡ theo khoá. */
 const tinDaGo = (m: Muc, s: Dong, nay: Dong | undefined) => m.k === 'tao' && m.bang === 'notifications' && nay?.dedup_key !== s.dedup_key;
 
+/** Bảng việc / Case → loại của nó ở bình luận, kết quả, mô tả và ở tệp. Không tính tệp vi phạm, lần xử lý: web tải tệp lên ngay sau khi lưu, chính là tệp của thao tác. */
+const LOAI_CHU: Readonly<Record<string, readonly string[]>> = { tasks: ['van_hanh', 'task'], sos_cases: ['case', 'sos_case'], case_interventions: ['case_intervention'],
+  assessment_attempts: ['sos', 'gv_sos'], sos_coordination_actions: ['phoi_hop', 'gv_phoi_hop', 'sos_coordination_action'] };
+const loaiChu = (bang: string) => LOAI_CHU[bang] ?? (LOAI_CUA_BANG[bang] ? [LOAI_CUA_BANG[bang], `gv_${LOAI_CUA_BANG[bang]}`] : []);
+/**
+ * Đợt 37a: có người ghi bình luận / tệp / kết quả / mô tả vào các việc, Case này sau `luc` ('' = bất kỳ lúc nào)? Dòng việc không đổi nên phép so "còn đúng sau"
+ * không thấy, mà Hoàn tác xoá việc là mất chữ của họ. Không việc nào → 0 câu, ngược lại một câu theo chỉ mục.
+ */
+export function coNguoiGhi(conn: any, viec: readonly (readonly [bang: string, id: number, luc?: string])[]): boolean {
+  const ds = viec.flatMap(([bang, id, luc = '']) => loaiChu(bang).map((loai) => [loai, id, luc]));
+  if (!ds.length) return false;
+  const co = (bang: string, loai: string, id: string, luc: string, dk = '') => `SELECT 1 FROM v CROSS JOIN ${bang} x ON x.${loai} = v.loai AND x.${id} = v.id AND x.${luc} > v.luc${dk}`;
+  return !!conn.prepare(`WITH v AS MATERIALIZED (SELECT json_extract(value, '$[0]') AS loai, json_extract(value, '$[1]') AS id, json_extract(value, '$[2]') AS luc FROM json_each(?))
+    ${co('viec_binh_luan', 'loai', 'ref_id', 'tao_luc', ' AND x.xoa_luc IS NULL')} UNION ALL ${co('viec_ket_qua', 'loai', 'ref_id', 'sua_luc', ' AND x.sua_boi IS NOT NULL')}
+    UNION ALL ${co('viec_mo_ta', 'loai', 'ref_id', 'sua_luc', ' AND x.sua_boi IS NOT NULL')} UNION ALL ${co('attachments', 'owner_type', 'owner_id', 'created_at')} LIMIT 1`).get(JSON.stringify(ds));
+}
+/** Việc, Case mà bản ghi THÊM, kèm lúc lưu: chữ do chính thao tác ghi thì không tính. */
+const viecThem = (muc: readonly Muc[], luc: string) => muc.flatMap((m) => (m.k === 'tao' ? m.truoc.map((d) => [m.bang, d.__r as number, luc] as const) : []));
+
 /** Đợt 28d: câu đọc của `daoLai`, để khai cho `docKhiMo`. */
-export const cauDaoLai = (conn: any, g: BanGhiDao): (() => unknown)[] => (JSON.parse(g.du_lieu) as Muc[]).map((m) => () => docTheoRowid(conn, m.bang, m.sau.map((s) => s.__r)));
+export const cauDaoLai = (conn: any, g: BanGhiDao): (() => unknown)[] => {
+  const muc = JSON.parse(g.du_lieu) as Muc[];
+  return [...muc.map((m) => () => docTheoRowid(conn, m.bang, m.sau.map((s) => s.__r))), () => coNguoiGhi(conn, viecThem(muc, g.luc))];
+};
 
 /**
- * ĐẢO một bản ghi (trong giao dịch của nơi gọi). Mọi dòng hiện tại phải còn đúng "sau" — kiểm HẾT trước khi ghi gì; rồi xoá dòng thêm, trả dòng sửa.
+ * ĐẢO một bản ghi (trong giao dịch của nơi gọi). Mọi dòng hiện tại phải còn đúng "sau", việc nó thêm chưa ai ghi gì vào — kiểm HẾT trước khi ghi gì; rồi xoá dòng thêm, trả dòng sửa.
  * Mỗi câu ghi phải đổi đúng số dòng của nó (thiếu → 409); đọc / xoá theo lô (PC-GV-A). Đánh dấu bản ghi đã đảo.
  */
 export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
@@ -234,6 +258,7 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
       if (!giongNhau(boQua(m.bang, co.get(s.__r)), boQua(m.bang, s)!)) throw KHAC(m.bang, dongDu(m, i));
     }
   }
+  if (coNguoiGhi(conn, viecThem(muc, g.luc))) throw loi(409, DA_DOI_SAU);
   if (tinMat.size) boDongLuot({ khoa: [...tinMat.values()], chiLuot: true });
   const kiem: (() => void)[] = [];   // Đợt 28d: các câu xoá dòng thêm đi một lượt, kiểm số dòng ngay sau đó
   for (const m of [...muc].reverse()) {
@@ -275,7 +300,7 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
   conn.prepare('UPDATE ghi_dao SET dao_luc = ?, dao_boi = ? WHERE id = ? AND dao_luc IS NULL').run(nowIso(), nguoi, g.id);
 }
 
-/** Có thể đảo không (để web hiện nút): còn bản ghi + mọi dòng còn đúng "sau". Không ném. */
+/** Có thể đảo không (để web hiện nút): còn bản ghi + `daoLai` sẽ không từ chối. Không ném. */
 export function daoDuoc(g: BanGhiDao | null): boolean {
   return !!g && daoDuocLuot([g]);
 }
@@ -283,11 +308,11 @@ export function daoDuoc(g: BanGhiDao | null): boolean {
 export function daoDuocLuot(ds: readonly BanGhiDao[]): boolean {
   if (ds.some((g) => g.dao_luc)) return false;
   const conn = db();
-  const luot = [...ds].sort((a, b) => b.id - a.id).map((g) => JSON.parse(g.du_lieu) as Muc[]);
+  const xep = [...ds].sort((a, b) => b.id - a.id), luot = xep.map((g) => JSON.parse(g.du_lieu) as Muc[]);
   const can = new Map<string, Set<number>>();
   for (const m of luot.flat()) for (const s of m.sau) (can.get(m.bang) ?? can.set(m.bang, new Set()).get(m.bang)!).add(s.__r as number);
   const nay = new Map([...can].map(([bang, r]) => [bang, docTheoRowid(conn, bang, [...r])]));
-  return luot.every((muc) => {
+  const du = luot.every((muc) => {
     const tao = rowidTao(muc);
     const du = muc.every((m) => {
       const co = nay.get(m.bang)!;
@@ -297,6 +322,7 @@ export function daoDuocLuot(ds: readonly BanGhiDao[]): boolean {
     for (const m of muc) if (m.k !== 'tao') for (const d of m.truoc) nay.get(m.bang)?.set(d.__r, d);
     return du;
   });
+  return du && !coNguoiGhi(conn, luot.flatMap((muc, i) => viecThem(muc, xep[i].luc)));
 }
 
 /** Giữ bản ghi đảo `GIU_NGAY_DAO` ngày (như thùng rác) — cron thứ Hai xoá bản ghi cũ hơn (đã đảo hay chưa); Huỷ quyết định vốn chỉ trong ngày. */

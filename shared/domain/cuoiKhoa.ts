@@ -21,6 +21,9 @@ import { nguongMiniTest, nguongThuongTai } from './bandNguong.ts';
 import { TRAN_BUOI_BO_TRO_LEN_FT, finalRoiMt0 } from './mt0.ts';
 import { dich as dichChuoi, dichChu, kem, t, type ChuKhoa } from '../i18n/index.ts';
 
+/** Đợt 35d (chủ SP 25/12): "Chốt" ở trang Cuối khoá chỉ gửi HV sẵn sàng (có hướng, đủ ô) MÀ ĐƯỢC TÍCH — không tích ai thì không gửi ai. */
+export const locSeChot = <T extends { e: { id: number } }>(guiDuoc: readonly T[], chon: ReadonlySet<number>): T[] => guiDuoc.filter((r) => chon.has(r.e.id));
+
 export type DaiCuoiKhoa = 'duoi_50' | '50_59' | '60_69' | 'dat';
 /**
  * Ngưỡng Pass là ngưỡng đạt của LỚP (OV-6b1, mặc định `RATIO_PASS_THRESHOLD`). Hai ngưỡng dưới (Học lại · Lên) — QTV2-BAND: bản "Ngưỡng lớp thường"

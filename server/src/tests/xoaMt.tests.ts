@@ -8,7 +8,7 @@ export async function runXoaMtTests(t: any) {
   const dm: any = await import('../../../shared/domain/index.ts');
   console.log('\nXOA-MT — Xoá MT một kiểu, ô "Đã xoá" + Khôi phục');
 
-  check('XM-0 · chữ + bảng thao tác: "Xoá" (một môn, cả MT); môn đã xoá → "Khôi phục" (QL FT), Dời vẫn có; Admin (không skip_skill) mờ', () => {
+  check('XM-0 · chữ + bảng thao tác: "Xoá" (một môn, cả MT); môn đã xoá → "Khôi phục" (QL FT), Dời vẫn có; người không xoá được (cờ `huy` tắt) thấy mờ', () => {
     assert(dm.CHU_THAO_TAC['bo-ky-nang'] === 'Xoá' && dm.CHU_MUC_HOP['bo-ky-nang'] === 'Xoá' && dm.CHU_THAO_TAC['khoi-phuc-kn'] === 'Khôi phục', 'chữ');
     const ql = { nhapDiem: true, quanLy: true, gvcn: false, laFt: true, dotHoanTat: false };
     const x = dm.thaoTacKyNang('khong-yeu-cau', ql);
@@ -16,7 +16,7 @@ export async function runXoaMtTests(t: any) {
     const m = dm.menuHopKyNang('khong-yeu-cau', ql, false);
     assert(m.find((y: any) => y.muc === 'bo-ky-nang').duoc && m.find((y: any) => y.muc === 'doi-tuan').duoc, `QL: ${JSON.stringify(m)}`);
     const ad = dm.menuHopKyNang('khong-yeu-cau', { ...ql, huy: false }, false).find((y: any) => y.muc === 'bo-ky-nang');
-    assert(!ad.duoc && ad.viSao === 'Chỉ Head', `Admin: ${JSON.stringify(ad)}`);
+    assert(!ad.duoc && ad.viSao === 'Chỉ Head, Admin', `không có quyền: ${JSON.stringify(ad)}`);
     assert(dm.thaoTacKyNang('khong-yeu-cau', { ...ql, laFt: false }).chinh === null, 'lớp thường không có');
   });
   if (!t.conn) return;

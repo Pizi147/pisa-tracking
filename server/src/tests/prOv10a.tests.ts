@@ -66,12 +66,17 @@ export async function runPrOv10aTests(t: YThucTestKit) {
     assert(/d\.classId && d\.viewer\.editableSkills\.length > 0 &&/.test(s), 'link Nhập điểm phải gắn editableSkills');
   });
 
-  check('OV10a-3 · Admin: "Chọn nhiều học viên" (cycle.edit), "Huỷ kỹ năng / Đưa lại" (attempt.skip_skill), "Dời hạn chấm" (deadline.override) — máy chủ 403, nút ẩn', () => {
+  check('OV10a-3 · Admin: "Chọn nhiều học viên" (cycle.edit), "Dời hạn chấm" (deadline.override) — máy chủ 403, nút ẩn; Xoá / Khôi phục một kỹ năng được (Đợt 35d) mà vai không có khoá attempt.skip_skill', () => {
     const qa = ROLE_PERMISSIONS.office_admin;
     for (const k of ['cycle.edit', 'attempt.skip_skill', 'deadline.override']) assert(!qa.includes(k), `Admin không được có ${k}`);
-    assert(loi(() => attempts.setSkillSkip(V.Admin, luot, 'listening', true, 'x'))?.status === 403, 'Huỷ kỹ năng → 403');
-    /* XOA-MT (chủ SP 06/11): "Đưa lại cả lượt" nay là Khôi phục MT — quyền như Xoá MT (sửa lịch Test, Admin có); Đưa lại MỘT môn vẫn 403. */
-    assert(loi(() => attempts.setSkillSkip(V.Admin, luot, 'listening', false, null))?.status === 403, 'Đưa lại một môn → 403');
+    /* Đợt 35d (chủ SP 25/12): Admin đúng chi nhánh xoá / khôi phục từng kỹ năng như Head (ca theo vai, chi nhánh, có điểm: `prDot35Admin.tests.ts`). */
+    const trong = one(`SELECT k.attempt_id a, k.skill s FROM attempt_skills k JOIN assessment_attempts t ON t.id = k.attempt_id JOIN classes c ON c.id = t.class_id JOIN programmes pg ON pg.code = c.programme_code
+        WHERE c.branch_id = (SELECT branch_id FROM classes WHERE id = ?) AND pg.scoring_mode != 'ratio' AND c.status = 'active' AND t.status = 'planned' AND k.required = 1 AND k.sit_status = 'scheduled'
+          AND NOT EXISTS (SELECT 1 FROM assessment_scores d WHERE d.attempt_id = t.id AND (d.band IS NOT NULL OR d.raw_score IS NOT NULL)) ORDER BY k.id LIMIT 1`, em.lop);
+    assert(trong, 'thiếu lượt chưa có điểm ở chi nhánh');
+    const batBuoc = () => one('SELECT required r FROM attempt_skills WHERE attempt_id = ? AND skill = ?', trong.a, trong.s).r;
+    assert(!loi(() => attempts.setSkillSkip(V.Admin, trong.a, trong.s, true, 'x')) && batBuoc() === 0, 'Admin xoá một kỹ năng');
+    assert(!loi(() => attempts.setSkillSkip(V.Admin, trong.a, trong.s, false, null)) && batBuoc() === 1, 'Admin khôi phục một kỹ năng');
     assert(loi(() => skillSchedule.setSkillDeadline(V.Admin, luot, 'listening', demoToday(), 'x'))?.status === 403, 'Dời hạn chấm → 403');
     assert(loi(() => hangLoat.xemTruoc(V.Admin, { viec: 'luu-tru', studentIds: [em.id] }))?.status === 403, 'hàng loạt (Lưu trữ) → 403');
     assert(/lop\.viewer\.canSuaLoTrinh/.test(doc('web/src/modules/classes/TabHocVienLop.tsx')), 'TabHocVienLop: chọn nhiều theo cờ cycle.edit của lớp');

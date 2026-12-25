@@ -30,7 +30,7 @@ import { baoTheoDoi, conHieuLuc, docViec, donViec, duongTinViec, ghiLan, kinVeCo
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { boNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { goTinTuXongSos } from './sosCha.ts';
-import { GhiDao, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
+import { DA_DOI_SAU, GhiDao, coNguoiGhi, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { chotHanXuLy } from './trangThai.ts';
 
 const TOI_DA = 500;
@@ -265,6 +265,7 @@ export function hoanTacTraLai(p: Principal, id: number): { ok: true } {
   if (!conHieuLuc(p.userId, r.student_id)) throw forbidden('Bạn không còn vai ở chi nhánh của HV — nhờ Head chi nhánh của HV rút yêu cầu.');   // AU-2111 R1
   if (r.trang_thai !== 'mo' || Date.now() - Date.parse(r.tra_luc) > HOAN_TAC_MS) throw badRequest('Quá thời gian Hoàn tác — dùng Rút yêu cầu.');
   tx(() => {
+    if (coNguoiGhi(db(), [['vi_pham_tra_lai', id]])) throw conflict(DA_DOI_SAU);   // Đợt 37a: xoá yêu cầu là mất chữ của họ
     const dung = baoPhDangDung(id);
     /* rà #1927 (6): theo chỉ mục vi phạm, không quét cả bảng. */
     db().prepare(`DELETE FROM violation_history WHERE violation_id IN (${DS_JSON}) AND reason = ?`).run(JSON.stringify(viPhamCua(r)), `tra_lai:${id}`);

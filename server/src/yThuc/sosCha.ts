@@ -390,6 +390,21 @@ export function goTuXongSos(id: number): boolean {
   return true;
 }
 /**
+ * Đợt 35d: Hoàn tác trả từng dòng việc con một, giữa chừng có lúc lượt hết việc con mở nên trigger khép việc chính. Gọi TRƯỚC khi trả; hàm nhận về gọi SAU: lần khép
+ * vừa sinh chỉ giữ khi trạng thái cuối đúng luật (lượt còn việc sống, hết việc con mở), còn lại gỡ cùng dòng lịch sử. Giờ lấy của SQLite như trigger. TRONG tx.
+ */
+export function goKhepGiuaChung(luot: readonly number[]): () => void {
+  const conn = db(), { tu } = conn.prepare(`SELECT ${NOW_SQL} AS tu`).get() as { tu: string };
+  return () => {
+    for (const t of conn.prepare(`SELECT l.id, l.ref_id AS luot, l.luc FROM viec_giao_lan l JOIN v_sos_cha_dem d ON d.attempt_id = l.ref_id LEFT JOIN viec_sos_cha c ON c.attempt_id = l.ref_id AND c.xong_luc = l.luc
+        WHERE l.loai = 'sos' AND l.ref_id IN (SELECT value FROM json_each(?1)) AND l.truong = 'tu_xong_con' AND l.luc >= ?2 AND NOT (c.attempt_id IS NOT NULL AND d.song AND d.con_mo = 0)`).all(JSON.stringify(luot), tu) as { id: number; luot: number; luc: string }[]) {
+      conn.prepare('DELETE FROM viec_giao_lan WHERE id = ?').run(t.id);
+      conn.prepare('UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = ? AND xong_luc = ?').run(t.luot, t.luc);
+      conn.prepare('DELETE FROM viec_sos_cha WHERE attempt_id = ? AND COALESCE(xong_luc, han_chon, phu_trach_id) IS NULL').run(t.luot);   // dòng trống = chưa có dòng
+    }
+  };
+}
+/**
  * N273 c3: bước con của lượt SOS (Phối hợp · Meeting · Trao đổi với PH gắn Phối hợp) có kết quả → người giữ việc chính SOS nhận tin, link mở thẳng việc chính.
  * Hai câu (lượt của việc Phối hợp · việc chính); không phải bước của lượt SOS → không ai.
  */

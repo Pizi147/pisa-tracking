@@ -2,6 +2,7 @@ import { loadPrincipal, type Principal } from '../permissions.ts';
 import { tieuChiThu } from './tieuChiThu.ts';
 import { addDays } from '../util.ts';
 import { ensurePeriod, mondayOf } from '../platform/week.ts';
+import { voiXacNhan } from '../platform/nguCanhRequest.ts';
 import { LISTENING_BY_RAW, READING_BY_RAW } from '../fasttrack/scoring.ts';
 import { commitIntake } from '../classes/intake.ts';
 import { saveScore, setSkillSkip } from '../fasttrack/attempts.ts';
@@ -73,7 +74,7 @@ export function buildXlmtDemo(ctx: BuildCtx): { students: number } {
   luotThuong(long.cycleId);
   const longA = luot(long.cycleId, 1);
   nhap(longA, ['l', 'r']);
-  for (const k of ['writing', 'speaking']) setSkillSkip(ql, longA.id, k, true, 'HV nghỉ dài ngày');   // PR-MTGON: Huỷ kỹ năng
+  for (const k of ['writing', 'speaking']) voiXacNhan(() => setSkillSkip(ql, longA.id, k, true, 'HV nghỉ dài ngày'));   // PR-MTGON: Huỷ kỹ năng
 
   // ---------------------------------------------------------------- X3 · HS mới, đã thi ngoài web MT1–MT4
   const chi = them(ft101, 'Đoàn Khánh Chi', tuan(-20));                 // MT1 −15 · MT2 −9 · MT3 −5 tuần — MT lịch sử; MT4 (−3) chưa có lượt

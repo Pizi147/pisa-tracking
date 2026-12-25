@@ -13,6 +13,7 @@ import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { CHU_TOI_THIEU, HAN_HANG, TRAN_CHU_DAI, PERMISSIONS, addDaysIso, daQuaHan, duongHoSoHocVien, hanBaoPh, hanBaoPhHieuLuc } from '../../../shared/domain/index.ts';
 import { can, lopCnHet30, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, conflict, forbidden, notFound, nowIso } from '../util.ts';
+import { coNguoiGhi } from '../platform/ghiDao.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHanLo } from '../worklist/hanGio.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -165,7 +166,8 @@ export function suaTinhHinh(p: Principal, id: number, v: { noiDung?: unknown; no
 }
 
 /**
- * Rút (người gửi hoặc QL) khi chưa có kết quả → `rut`, giữ dòng; việc TVV (gv_tvv) "Đã bỏ" lý do hệ thống. Ngay sau gửi (≤ 2 phút, `hoanTac`) → xoá hẳn.
+ * Rút (người gửi hoặc QL) khi chưa có kết quả → `rut`, giữ dòng; việc TVV (gv_tvv) "Đã bỏ" lý do hệ thống. Ngay sau gửi (≤ 2 phút, `hoanTac`) → xoá hẳn,
+ * trừ khi đã có người ghi bình luận, tệp… vào việc (Đợt 37a): khi đó Rút, chữ còn nguyên.
  */
 export function rutTinhHinh(p: Principal, id: number, o: { hoanTac?: boolean } = {}): { ok: true; xoa: boolean } {
   /* Rà 25/11 (việc 5b): đọc + kiểm "đã có kết quả" TRONG giao dịch (khoá ghi `BEGIN IMMEDIATE`) — TVV / GVCN ghi kết quả xen giữa thì Rút báo lỗi,
@@ -174,7 +176,8 @@ export function rutTinhHinh(p: Principal, id: number, o: { hoanTac?: boolean } =
     const r = load(id);
     if (!laNguoiGuiHoacQl(p, r)) throw forbidden('Chỉ người gửi hoặc Head rút được.');
     if (r.trang_thai !== 'mo' || coKetQua(r)) throw badRequest('Đã có kết quả — không rút được.');
-    const xoa = !!o.hoanTac && r.nguoi_gui === p.userId && trongHoanTac(r.tao_luc);
+    const xoa = !!o.hoanTac && r.nguoi_gui === p.userId && trongHoanTac(r.tao_luc)
+      && !coNguoiGhi(db(), [['tinh_hinh_hoc_tap', id], ...(r.bp_id ? [['viec_bao_ph', r.bp_id] as const] : [])]);
     if (xoa) {
       if (r.bp_id && db().prepare('DELETE FROM viec_bao_ph WHERE id = ? AND NOT EXISTS (SELECT 1 FROM viec_bao_ph_lan l WHERE l.viec_id = viec_bao_ph.id)').run(r.bp_id).changes) donViec('bao_ph', [r.bp_id]);   // GV-1: id dùng lại
       db().prepare('DELETE FROM notifications WHERE dedup_key = ?').run(`tinh-hinh-hoi:${id}`);

@@ -254,6 +254,11 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
 
 /** Đã đóng việc MT cũ cho lượt này (nhật ký trên lượt MỚI) — mỗi MT mới một lần, để việc người dùng Khôi phục không bị đóng lại khi lưu lại điểm. */
 const DA_THAY_MT = 'sos_coordination.thay_mt';
+/** Đợt 35d: Hoàn tác lần lưu làm lượt chốt đã mở lại việc của lượt cũ → chốt lại thì đóng lại được. */
+const GO_THAY_MT = 'sos_coordination.go_thay_mt';
+export function goThayMt(luot: readonly number[], nguoi: number): void {
+  for (const id of luot) writeAudit({ actorUserId: nguoi, action: GO_THAY_MT, entityType: 'assessment_attempt', entityId: id });
+}
 /**
  * N331 (H, I): MT mới sinh việc phối hợp lần đầu, HOẶC đã đủ điểm mà không SOS (`cases/sos.ts`) → việc chính các lượt Mock trước khép "Thay bởi MTn"
  * (`khepLuotCu`), việc con CHƯA LÀM → "Đã bỏ · Thay bởi MTn", phần Meeting + việc TVV đóng theo. Việc đã làm giữ; họp ĐÃ XẾP LỊCH giữ (Kết quả họp còn
@@ -261,7 +266,7 @@ const DA_THAY_MT = 'sos_coordination.thay_mt';
  */
 export function dongViecLuotCu(attempt: { id: number; student_id: number; attempt_no: number; cycle_id?: number | null }): number[] {
   const conn = db();
-  if (conn.prepare(`SELECT 1 FROM audit_logs WHERE entity_type = 'assessment_attempt' AND action = ? AND entity_id = ?`).get(DA_THAY_MT, attempt.id)) return [];
+  if ((conn.prepare(`SELECT action AS a FROM audit_logs WHERE entity_type = 'assessment_attempt' AND action IN (?, ?) AND entity_id = ? ORDER BY id DESC LIMIT 1`).get(DA_THAY_MT, GO_THAY_MT, attempt.id) as any)?.a === DA_THAY_MT) return [];
   const rows = conn.prepare(`SELECT x.id, x.attempt_id, x.kind FROM assessment_attempts a JOIN sos_coordination_actions x ON x.attempt_id = a.id
       WHERE ${LUOT_MOCK_TRUOC} AND x.status = 'pending'
         AND NOT EXISTS (SELECT 1 FROM meeting_phan mp WHERE mp.phoi_hop_id = x.id AND mp.phan = 'xep_lich' AND mp.trang_thai = 'xong')`)
