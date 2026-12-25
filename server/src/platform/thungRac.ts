@@ -3,6 +3,7 @@ import { conflict, notFound, nowIso, padCode } from '../util.ts';
 import { ghiNhatKy } from './audit.ts';
 import { xoaTepSauGiaoDich } from './attachments.ts';
 import { LOAI_CUA_BANG } from '../worklist/giaoViec.ts';
+import { dienKy4TuanBanChup } from '../migrate/prDot35Pa4Tuan.ts';
 
 /**
  * THÙNG RÁC (Q-RL2, chủ SP 29/10 N24 ② — "không khoá cứng": Hoàn tác ngắn + khôi phục được + lịch sử).
@@ -317,6 +318,7 @@ export function khoiPhucMuc(nguoi: number, m: MucRac, bangChinh: string, sau?: (
     const du = JSON.parse(m.du_lieu) as DuLieuRac;
     kiemGoc(conn, du);
     const anh = traLai(conn, du.ban);
+    dienKy4TuanBanChup(conn, [...(anh.get('case_interventions')?.values() ?? [])].map(Number));
     sau?.(conn, anh);
     const moiId = Number(anh.get(bangChinh)?.get(m.doi_tuong_id) ?? m.doi_tuong_id);
     conn.prepare('UPDATE thung_rac SET khoi_phuc_boi = ?, khoi_phuc_luc = ? WHERE id = ?').run(nguoi, nowIso(), m.id);

@@ -327,7 +327,7 @@ export async function runPrDot35PaTests(t: any) {
     const truoc = chup(); sang(LEN_BAN); lenBan(); const sau = chup();
     const m = new Map(all('SELECT id, ky_4_tuan_tu m FROM case_interventions').map((r) => [r.id, r.m as string | null]));
     bang(id.map((x) => m.get(x)), ['2027-01-05', '2026-12-22', '2026-12-15'], 'M');
-    const loc = (ds: [number, any][]) => ds.filter(([, x]) => !m.get(x.iv) || x.han <= m.get(x.iv)!).map((x) => JSON.stringify(x));
+    const loc = (ds: [number, any][]) => ds.filter(([, x]) => !m.get(x.iv) || x.han <= m.get(x.iv)! || x.han <= LEN_BAN).map((x) => JSON.stringify(x));
     ngay.forEach((n, i) => {
       const a = loc(truoc[i]), b = loc(sau[i]);
       assert(id.every((x) => (n === LEN_BAN && x === id[0]) || a.some((r) => r.includes(`"iv":${x}`))), `tiền đề ${n}: ba PA có dòng`);
@@ -344,4 +344,47 @@ export async function runPrDot35PaTests(t: any) {
     assert(chu.includes('Kết quả PA ghi 4 tuần một lần, xong') && !chu.includes('kỳ cũ'), chu.match(/.{60}kỳ cũ.{20}/)?.[0] ?? 'thiếu câu kỳ PA');
     assert(/soNgayKyCuaHan\(pa\.ky, pa\.actionDue\)/.test(fs.readFileSync('web/src/modules/cases/CapNhatTuan.tsx', 'utf8')), 'CapNhatTuan: số tuần theo hạn');
   }));
+
+  /* ---------------------------------------------------------------- Rà cả nhánh: đường khôi phục, hoàn tác việc làm trước ngày lên bản, hạn lệch lưới */
+  const { khoiPhucCaseRac } = await import('../students/dongLuuTru.ts') as any;
+
+  check('35a-33 · HV Tạm dừng trước ngày lên bản (Case ở Thùng rác), quay lại sau: PA có M, đếm 4 tuần từ ngày quay lại', () => thu('2026-12-20', () => {
+    donCase(); conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_PR_DOT35_PA);
+    pa('2026-12-07', '2027-01-05', { description: 'PA của HV tạm dừng' });
+    const r = cases.xoaCase(P.admin, caseThu.id); xoaNho();
+    sang(LEN_BAN); lenBan();
+    sang('2026-12-30');
+    const ve = khoiPhucCaseRac(P.admin.userId, [r.thungRacId]); xoaNho();
+    const x = one(`SELECT * FROM case_interventions WHERE case_id = ? AND description = 'PA của HV tạm dừng'`, ve[0]);
+    bang([x?.action_due, x?.ky_4_tuan_tu], ['2027-01-05', '2027-01-05'], 'về từ Thùng rác');
+    sosAuto.datLaiHanCase(caseThu.sid, '2026-12-30'); xoaNho();
+    bang(iv(x.id).action_due, '2027-01-28', 'quay lại học');
+  }));
+
+  check('35a-34 · Hạn đang nợ lệch lưới (đã xếp bù, đổi lớp trước ngày lên bản): kỳ trễ tới ngày lên bản không mất dòng nào ở sổ nghĩa vụ', () => thu('2026-12-30', () => {
+    donCase(); conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_PR_DOT35_PA);
+    const id = pa('2026-11-23', '2026-12-15');
+    const so = () => soNghiaVu('2026-12-30').filter(([, x]) => x.iv === id).map(([, x]) => x.han);
+    const truoc = so(); lenBan();
+    bang([truoc, so(), M(id)], [['2026-12-15', '2026-12-29'], ['2026-12-15', '2026-12-29'], '2026-12-29'], 'sổ và M');
+    cases.updateResult(P.admin, id, KQ); xoaNho();
+    bang(iv(id).action_due, '2027-01-28', 'ghi bù xong: 4 tuần sau M');
+  }));
+
+  check('35a-35 · Xếp bù trước ngày lên bản, Hoàn tác sau: vẫn làm được, M theo hạn vừa trả về; có người sửa sau thì vẫn chặn', () => {
+    for (const doi of [false, true]) thu('2026-12-24', () => {
+      donCase(); conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_PR_DOT35_PA);
+      const id = pa('2026-12-07', '2027-01-05');
+      cases.xepBuPa(P.admin, id);
+      /* Bản chụp lưu trước ngày lên bản chưa có cột M. */
+      const g = one(`SELECT id, du_lieu FROM ghi_dao WHERE loai = 'xep_bu' ORDER BY id DESC LIMIT 1`), du = JSON.parse(g.du_lieu);
+      for (const m of du) for (const r of [...m.truoc, ...m.sau]) delete r.ky_4_tuan_tu;
+      conn.prepare('UPDATE ghi_dao SET du_lieu = ? WHERE id = ?').run(JSON.stringify(du), g.id);
+      sang(LEN_BAN); lenBan(); bang(hm(id), ['2027-01-12', '2027-01-12'], 'lên bản');
+      if (doi) doiPa(id, { action_due: '2027-01-14' });
+      const e = loi(() => cases.xepBuPa(P.admin, id, { lui: true })); xoaNho();
+      if (doi) bang([e?.status, iv(id).action_due], [409, '2027-01-14'], 'đã sửa sau');
+      else bang([e?.message ?? null, ...hm(id)], [null, '2027-01-05', '2027-01-05'], 'Hoàn tác');
+    });
+  });
 }

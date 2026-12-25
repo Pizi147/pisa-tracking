@@ -1,10 +1,10 @@
 /**
  * ĐỢT 35a (chủ SP 25/12) — PA đang chạy lúc lên bản: lần đang nợ giữ hạn cũ, kỳ sau đó 4 tuần. MỘT lần (khoá `demo_config` = ngày lên bản) điền
  * `case_interventions.ky_4_tuan_tu` = M cho mọi PA có hạn, kỳ 2 tuần, cả PA đã đóng (mở lại sau này vẫn đúng); không đụng cột nào khác.
- *  · Hạn còn ở phía trước: M = hạn đó. · Đã quá hạn: M = hạn lưới 2 tuần cuối cùng tới ngày lên bản — các kỳ đã lỡ vẫn là kỳ 2 tuần.
+ *  · Hạn còn ở phía trước: M = hạn đó. · Đã quá hạn: M = hạn đó cộng từng 14 ngày, lần cuối tới ngày lên bản — các kỳ đã lỡ vẫn là kỳ 2 tuần.
  */
-import { hanKyGhiKetQua, soNgayKyKqPa } from '../../../shared/domain/index.ts';
-import { demoToday } from '../demoConfig.ts';
+import { addDaysIso, soNgayKyKqPa } from '../../../shared/domain/index.ts';
+import { demoToday, getConfig } from '../demoConfig.ts';
 import { xoaNhoHan } from '../platform/cauHinh.ts';
 import { nowIso } from '../util.ts';
 
@@ -18,7 +18,7 @@ export function themCotPrDot35Pa(conn: any, applied: string[]): void {
   applied.push('Đợt 35a: thêm cột case_interventions.ky_4_tuan_tu.');
 }
 
-/** Điền M cho PA còn trống M (`ids`: chỉ các PA này). Khôi phục PA xoá trước ngày lên bản cũng gọi, với chính ngày lên bản. Trả số PA đã điền. */
+/** Điền M cho PA còn trống M (`ids`: chỉ các PA này). Trả số PA đã điền. */
 export function dienKy4Tuan(conn: any, lenBan: string, ids?: readonly number[]): number {
   const theoM = new Map<string, number[]>();
   for (const r of conn.prepare(`SELECT id, action_due, COALESCE(started_date, cycle_started_on, action_due) AS bat_dau FROM case_interventions
@@ -27,11 +27,17 @@ export function dienKy4Tuan(conn: any, lenBan: string, ids?: readonly number[]):
     const batDau = r.bat_dau.slice(0, 10);
     if (soNgayKyKqPa(batDau) !== 14) continue;
     let m = r.action_due.slice(0, 10);
-    for (let k = hanKyGhiKetQua(batDau, m); k <= lenBan; k = hanKyGhiKetQua(batDau, k)) m = k;
+    for (let k = addDaysIso(m, 14); k <= lenBan; k = addDaysIso(k, 14)) m = k;   // cùng cách đếm kỳ trễ của sổ nghĩa vụ (`hanGhiBu`), cả khi hạn lệch lưới
     theoM.set(m, [...(theoM.get(m) ?? []), r.id]);
   }
   for (const [m, ds] of theoM) conn.prepare('UPDATE case_interventions SET ky_4_tuan_tu = ? WHERE id IN (SELECT value FROM json_each(?))').run(m, JSON.stringify(ds));
   return [...theoM.values()].reduce((n, ds) => n + ds.length, 0);
+}
+
+/** PA trở lại từ bản chụp lưu trước ngày lên bản (Thùng rác, Hoàn tác): bản chụp chưa có M → điền như lúc migrate, theo chính ngày lên bản. */
+export function dienKy4TuanBanChup(conn: any, ids: readonly number[]): void {
+  const lenBan = ids.length ? getConfig(KHOA_PR_DOT35_PA) : null;
+  if (lenBan) dienKy4Tuan(conn, lenBan, ids);
 }
 
 export function migratePrDot35Pa4Tuan(conn: any, applied: string[]): void {

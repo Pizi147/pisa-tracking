@@ -726,8 +726,8 @@ export async function runPrLt2bTests(t: YThucTestKit) {
     assertThrows(() => casesMod.updateResult(gvcnDich(), y.pa[0].id, { outcome: 'insufficient', note: 'ngắn', observedOn: TODAY, soBuoi: 1, decision: 'keep' }), /ít nhất/, 'ghi kỳ thường vẫn bắt Nhận xét đủ dài');
   });
   check('Rà #2561 ③④ · PA 1 buổi: lưới 1 tuần ở hanKqPaHieuLuc (N90) + Sửa PA đổi Số buổi nhiều → 1 tính lại hạn kỳ', () => {
-    const r1 = d.hanKqPaHieuLuc({ action_due: '2026-09-22', started_date: '2026-09-17', so_buoi: 1 }, '2026-11-01');
-    const r2 = d.hanKqPaHieuLuc({ action_due: '2026-09-22', started_date: '2026-09-17', so_buoi: 3 }, '2026-11-01');
+    const r1 = d.hanKqPaHieuLuc({ action_due: '2026-09-22', started_date: '2026-09-17', so_buoi: 1, ky_4_tuan_tu: null }, '2026-11-01');
+    const r2 = d.hanKqPaHieuLuc({ action_due: '2026-09-22', started_date: '2026-09-17', so_buoi: 3, ky_4_tuan_tu: null }, '2026-11-01');
     assert((Date.parse(r1!) - Date.parse('2026-09-22')) % (7 * 864e5) === 0 && r1 !== r2 && (Date.parse(r2!) - Date.parse('2026-09-29')) % (14 * 864e5) === 0, `③ ${r1} / ${r2}`);
     const x = dungMiniTest();
     const truoc = conn.prepare('SELECT action_due, started_date, so_buoi FROM case_interventions WHERE id = ?').get(x.pa[0].id) as any;
