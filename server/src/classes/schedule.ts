@@ -849,8 +849,8 @@ function doiViecTheoMoc(classId: number, kind: 'progress' | 'final', tuCu: strin
   /* Đợt 32b: người viết đã đổi đi cùng đợt. */
   conn.prepare('UPDATE OR IGNORE bao_cao_ph_nguoi SET dot = ? WHERE class_id = ? AND dot = ?').run(`${kind}:${sangMoi}`, classId, `${kind}:${tuCu}`);
   if (kind !== 'final') return;
-  /* N333: hạn lệnh "Từ tuần" theo tuần vào lớp (Chủ nhật trước, tối thiểu 3 ngày — cùng công thức `hanTruocTuanVao`), không theo Final. */
-  conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvbm = MAX(date(?2, '+3 day'), date(tuan_bat_dau, '-1 day')), han_gvcn = MAX(date(?2, '+3 day'), date(tuan_bat_dau, '-1 day'))
+  /* N333: hạn lệnh "Từ tuần" theo tuần vào lớp, không theo Final. N479: hạn đang có muộn hơn (tối thiểu 3 ngày từ ngày RA LỆNH, `hanTruocTuanVao`) thì giữ — không cộng 3 ngày từ ngày dời Final. */
+  conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvbm = MAX(COALESCE(han_gvbm, ''), ?2, date(tuan_bat_dau, '-1 day')), han_gvcn = MAX(han_gvcn, ?2, date(tuan_bat_dau, '-1 day'))
      WHERE lop_nguon_id = ?1 AND trang_thai = 'cho' AND boi_canh = 'cuoi-khoa' AND ${CO_PHIEU_SQL('lenh_chuyen_lop')} AND han_gvcn IS NOT NULL AND xac_nhan_luc IS NULL AND tuan_bat_dau > ?2`).run(classId, demoToday());
 }
 

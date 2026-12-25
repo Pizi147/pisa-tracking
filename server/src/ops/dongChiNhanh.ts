@@ -71,7 +71,7 @@ const cuaMuc = (loai: string, coBang: ReadonlySet<string>): string | null => {
 /** Hạn đã dời theo lô (`chuyen_lop:` · `reset_case:` · `hoc_tiep:`): đuôi → bảng. */
 const HAN_LO: Record<string, string> = {
   han_xac_nhan: 'sos_cases', han_them_pa: 'sos_cases', moc: 'sos_cases', action_due: 'case_interventions',
-  'sca.han_chon': 'sos_coordination_actions', 'sos_cha.han_chon': 'assessment_attempts', 'bao_ph.han_chon': 'viec_bao_ph',
+  'sca.han_chon': 'sos_coordination_actions', 'sos_cha.han_chon': 'assessment_attempts', 'bao_ph.han_chon': 'viec_bao_ph', 'mp.han_chon': 'meeting_phan',
 };
 /** Khoá Công việc `<loại>:<id>…` → bảng của id. */
 const KHOA: Record<string, string> = {

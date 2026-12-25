@@ -78,7 +78,7 @@ export function demPhanCong(lop: readonly { ft: boolean; slots: readonly SlotPha
   return m;
 }
 
-/** Hạn việc bàn giao: 5 ngày tính cả ngày tạo (hàm chung). */
+/** Hạn việc bàn giao đổi GV ngay: Chủ nhật, tối thiểu 3 ngày (N479). */
 export const hanBanGiaoGv = (ngayTao: string) => hanChuNhat(ngayTao);   // N479: Chủ nhật, tối thiểu 3 ngày (ghi vào `ban_giao_gv.han` lúc đổi)
 export const xemDen = (hieuLuc: string) => addDaysIso(hieuLuc, hanTai('ban_giao_doi_gv', hieuLuc).xemNgay);
 /** PR-08 (B3-04): hạn việc bàn giao THẬT, máy chủ + hộp Lưu cùng gọi — đổi ngay: từ hôm nay; "Từ tuần" sau: Chủ nhật trước tuần GV mới dạy (N333). */

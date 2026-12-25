@@ -10,7 +10,7 @@
 import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { CASE_CATEGORY_SKILL, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhoiHop, hanTuNgay, paKyCua, type DongPaKy, hanSos, hanThemPa, ngayTheoGioVN, planDueDate, theoHanDot35, urgencyFromSos } from '../../../shared/domain/index.ts';
+import { CASE_CATEGORY_SKILL, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhanMeeting, hanPhoiHop, hanTuNgay, paKyCua, type DongPaKy, hanSos, hanThemPa, ngayTheoGioVN, planDueDate, theoHanDot35, urgencyFromSos } from '../../../shared/domain/index.ts';
 import { COT_LOAI, cotLoai, DAT_LOAI, notify, writeAuditLo } from '../platform/audit.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
 import { viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
@@ -114,12 +114,13 @@ const COT_PH = {
   'hoc_tiep:sca.han_chon': ['sos_coordination_actions', 'id'],
   'hoc_tiep:sos_cha.han_chon': ['viec_sos_cha', 'attempt_id'],
   'hoc_tiep:bao_ph.han_chon': ['viec_bao_ph', 'id'],
+  'hoc_tiep:mp.han_chon': ['meeting_phan', 'id'],
 } as const;
 
 /**
- * Hạn việc Phối hợp SOS đang mở của lộ trình tính lại như sinh ngày `ngay` (dòng phối hợp · việc chính GVCN · việc TVV báo PH), chỉ khi DÀI hơn — ghi `han_chon`.
- * Trả dòng nhật ký `[loai, id, han_chon cũ, hạn mới]`. Ba câu đọc + tối đa ba câu ghi, không theo số việc.
- * ponytail: phần Meeting (`meeting_phan`) chỉ có hạn đặt tay — giữ nguyên; thêm khi chủ SP muốn dời cả hạn tay.
+ * Hạn việc Phối hợp SOS đang mở của lộ trình tính lại như sinh ngày `ngay` (dòng phối hợp · việc TVV báo PH · phần Meeting · việc chính GVCN), chỉ khi DÀI hơn — ghi `han_chon`.
+ * Trả dòng nhật ký `[loai, id, han_chon cũ, hạn mới]`. Ba câu đọc + tối đa bốn câu ghi, không theo số việc.
+ * N479: việc chính theo bước muộn nhất → phần Meeting (sinh từ mốc Đợt 35c) dời cùng, không thì tuyến chỉ còn họp quá hạn ngay lúc HV quay lại; phần sinh trước mốc giữ hạn.
  */
 function hanPhoiHopHocTiep(conn: any, cycleId: number, ngay: string): [string, number, string | null, string][] {
   const ds: [keyof typeof COT_PH, number, string | null, string][] = [];
@@ -129,9 +130,14 @@ function hanPhoiHopHocTiep(conn: any, cycleId: number, ngay: string): [string, n
     if (cu && moi && moi > cu) ds.push(['hoc_tiep:sca.han_chon', x.id, x.han_chon ?? null, moi]);
   }
   const moiPh = hanBaoPh(ngay, 'sos');
-  for (const v of conn.prepare(`SELECT v.id, v.han, v.han_chon FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
-      WHERE v.trang_thai = 'mo' AND x.attempt_id IN (${LUOT})`).all(cycleId) as any[]) {
-    if (moiPh > (v.han_chon ?? v.han)) ds.push(['hoc_tiep:bao_ph.han_chon', v.id, v.han_chon ?? null, moiPh]);
+  /* Việc TVV báo PH và phần Meeting: một câu (`phan` null = việc TVV). */
+  for (const v of conn.prepare(`SELECT v.id, NULL AS phan, v.han, v.han_chon, NULL AS tao_luc FROM viec_bao_ph v JOIN sos_coordination_actions x ON x.id = v.phoi_hop_id
+      WHERE v.trang_thai = 'mo' AND x.attempt_id IN (${LUOT})
+    UNION ALL SELECT mp.id, mp.phan, NULL, mp.han_chon, mp.tao_luc FROM meeting_phan mp JOIN sos_coordination_actions x ON x.id = mp.phoi_hop_id
+      WHERE mp.trang_thai = 'mo' AND x.status != 'removed' AND x.attempt_id IN (${LUOT})`).all(cycleId, cycleId) as any[]) {
+    if (!v.phan) { if (moiPh > (v.han_chon ?? v.han)) ds.push(['hoc_tiep:bao_ph.han_chon', v.id, v.han_chon ?? null, moiPh]); continue; }
+    const tao = ngayTheoGioVN(v.tao_luc) ?? v.tao_luc.slice(0, 10), moi = hanPhanMeeting(v.phan, ngay, false);
+    if (theoHanDot35(tao) && moi > (v.han_chon ?? hanPhanMeeting(v.phan, tao, false))) ds.push(['hoc_tiep:mp.han_chon', v.id, v.han_chon ?? null, moi]);
   }
   ghiHanPhoiHop(conn, ds);
   /* N479: tuyến mở từ mốc Đợt 35c → việc chính theo bước muộn nhất vừa dời ở trên; chưa ai sửa tay thì không ghi (tự theo), đã sửa tay thì chỉ kéo khi dài hơn. */

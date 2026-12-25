@@ -94,7 +94,7 @@ export async function runPrDot35HanTests(t: any) {
   const mw: any = await import('../worklist/mywork.ts');
   const moi4 = d.hanChuNhat?.(TODAY, 4);
 
-  check('D35c-7 · dời tuần Final: câu SQL hạn bàn giao khớp hanTruocTuanVao cả bảy ngày', thu(() => {
+  check('D35c-7 · dời tuần Final: hạn bàn giao khớp hanTruocTuanVao của ngày ra lệnh cả bảy ngày, dời thêm không đẩy hạn; lệnh trước mốc giữ hạn', thu(() => {
     const intake = MOD.intake, week = MOD.week;
     const MB = mot(`SELECT id FROM branches WHERE code = 'MB'`).id as number;
     const GV = mot(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'teacher' AND ur.status = 'active' AND ur.branch_id = ? ORDER BY 1 LIMIT 1`, MB).u;
@@ -114,14 +114,22 @@ export async function runPrDot35HanTests(t: any) {
     });
     xoaNho();
     const TUAN_VAO = ['2027-01-11', '2027-01-18'];
-    const r = MOD.lenh.raLenh(P.mbManager, { lopNguonId: nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: hv.map((sid, i) => ({ studentId: sid, huong: 'len_lop', toClassId: dich, tuan: TUAN_VAO[i] })) }); xoaNho();
-    assert(r.ok.length === 2, JSON.stringify(r.failed));
-    TUAN.forEach((n, i) => {
-      ngay(n);
-      MOD.sch.setClassProgress(P.mbManager, nguon, { finalWeek: i % 2 ? 8 : 7 }); xoaNho();
-      const l = nhieu(`SELECT han_gvcn, han_gvbm FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND trang_thai = 'cho' ORDER BY tuan_bat_dau`, nguon);
-      bang(l.map((x) => [x.han_gvcn, x.han_gvbm]), TUAN_VAO.map((v) => [d.hanTruocTuanVao(v, n), d.hanTruocTuanVao(v, n)]), n);
-    });
+    const doc = () => nhieu(`SELECT han_gvcn, han_gvbm FROM lenh_chuyen_lop WHERE lop_nguon_id = ? AND trang_thai = 'cho' ORDER BY tuan_bat_dau`, nguon).map((x) => [x.han_gvcn, x.han_gvbm]);
+    let tuan = 8;
+    const doiFinal = (n: string) => { ngay(n); MOD.sch.setClassProgress(P.mbManager, nguon, { finalWeek: tuan }); tuan = tuan === 8 ? 7 : 8; xoaNho(); return doc(); };
+    const raLenh = () => { const r = MOD.lenh.raLenh(P.mbManager, { lopNguonId: nguon, boiCanh: 'cuoi-khoa', tuanChung: null, dongs: hv.map((sid, i) => ({ studentId: sid, huong: 'len_lop', toClassId: dich, tuan: TUAN_VAO[i] })) }); xoaNho();
+      assert(r.ok.length === 2, JSON.stringify(r.failed)); };
+    const cap = (n: string) => TUAN_VAO.map((v) => [d.hanTruocTuanVao(v, n), d.hanTruocTuanVao(v, n)]);
+    for (const n of TUAN) {
+      conn.prepare(`DELETE FROM lenh_chuyen_lop WHERE lop_nguon_id = ?`).run(nguon);
+      ngay(n); raLenh();
+      bang([doc(), doiFinal(n), doiFinal(CN)], [cap(n), cap(n), cap(n)], `ra lệnh ${n}, dời Final cùng ngày, dời Chủ nhật`);
+    }
+    /* Lệnh ra trước mốc: hạn = Chủ nhật trước tuần vào, không cộng 3 ngày. */
+    conn.prepare(`UPDATE lenh_chuyen_lop SET ngay_ra_lenh = '2026-12-30', han_gvcn = date(tuan_bat_dau, '-1 day'), han_gvbm = date(tuan_bat_dau, '-1 day') WHERE lop_nguon_id = ?`).run(nguon);
+    bang(doiFinal(T6), [['2027-01-10', '2027-01-10'], ['2027-01-17', '2027-01-17']], 'lệnh cũ giữ hạn');
+    conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvcn = '2027-01-05', han_gvbm = NULL WHERE lop_nguon_id = ?`).run(nguon);
+    bang(doiFinal(T6), [['2027-01-10', '2027-01-10'], ['2027-01-17', '2027-01-17']], 'hạn đã quá → Chủ nhật trước tuần vào, như trước nay');
     bang([d.hanTruocTuanVao('2027-01-11', T6)], ['2027-01-11'], 'hàm có mức tối thiểu');
   }));
 
@@ -290,6 +298,24 @@ export async function runPrDot35HanTests(t: any) {
     }
   }));
 
+  check('D35c-21 · Học tiếp mà tuyến chỉ còn họp: Xếp lịch họp, Kết quả họp và việc chính cùng tính lại từ ngày Học tiếp; Hoàn tác về như trước; họp trước mốc giữ hạn', chon(() => {
+    moTuyen(buocBang(luot, MUC).filter((k) => k !== MEETING));
+    const ba = (x: string) => [x, x, null, x];   // N206 Q3: GVCN hết bước của mình → việc chính rời "Của tôi"
+    const sau = cong(TODAY, 30), chonHop = () => nhieu(`SELECT han_chon h FROM meeting_phan WHERE phoi_hop_id = ? ORDER BY phan DESC`, buoc(MEETING).id).map((x) => x.h);
+    ngay(sau);
+    hcl.datLaiHanKhiHocTiep(luot.student_id, luot.cycle_id, sau, P.admin.userId, 'd35c-3');
+    bang([chonHop(), hanCha()], [[d.hanChuNhat(sau), d.hanChuNhatSau(sau)], ba(d.hanChuNhatSau(sau))], 'Học tiếp');
+    hcl.hoanTacHanHocTiep('d35c-3');
+    bang([chonHop(), hanCha()], [[null, null], ba(SAU)], 'Hoàn tác');
+    conn.prepare(`UPDATE meeting_phan SET han_chon = ? WHERE phoi_hop_id = ? AND phan = 'ket_qua'`).run(cong(sau, 40), buoc(MEETING).id);
+    hcl.datLaiHanKhiHocTiep(luot.student_id, luot.cycle_id, sau, P.admin.userId, 'd35c-4');
+    bang(chonHop()[1], cong(sau, 40), 'hạn chọn dài hơn thì giữ');
+    datMoc(cong(TODAY, 1));
+    conn.prepare(`UPDATE meeting_phan SET han_chon = NULL WHERE phoi_hop_id = ?`).run(buoc(MEETING).id);
+    hcl.datLaiHanKhiHocTiep(luot.student_id, luot.cycle_id, sau, P.admin.userId, 'd35c-5');
+    bang(chonHop(), [null, null], 'họp sinh trước mốc giữ hạn cũ');
+  }));
+
   /* ---- Việc 8: chữ hiện hạn, màn Hạn mặc định */
   const fs = await import('node:fs');
   const hd: any = await import('../../../shared/huongDan/index.ts');
@@ -307,6 +333,7 @@ export async function runPrDot35HanTests(t: any) {
     const tep = ['shared/huongDan', 'shared/i18n/en', 'shared/domain'].flatMap((m) => fs.readdirSync(m).filter((f) => f.endsWith('.ts')).map((f) => `${m}/${f}`));
     const sai = [...tep, 'server/src/worklist/mywork.ts', 'web/src/modules/yThuc/TinhHinh.tsx'].filter((f) => CU.test(doc(f)));
     bang(sai, [], 'còn chữ hạn cũ');
+    bang(d.METRICS.filter((c: any) => c.id === 'phoi-hop-qua-han' && /5 ngày|\+ 5/.test(JSON.stringify(c))).map((c: any) => c.id), [], 'cách tính chỉ số Meeting quá hạn');
     const han = (vai: string, id: string) => d.chenHan(hd.HUONG_DAN[vai].lam.find((x: any) => x.id === id).han);
     bang([han('gv', 'them-pa'), han('tvv', 'bao-ph-meeting')], [`${BON_NGAY}, tính từ ngày tạo Case.`, `${BON_NGAY}, tính từ lúc GVCN mở tuyến.`], 'thẻ hướng dẫn');
     const luat = hd.HUONG_DAN.gv.luat.find((x: any) => x.id === 'sos-case').buoc.map(d.chenHan).join(' ');

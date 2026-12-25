@@ -2,7 +2,7 @@
  * N91 (chủ SP 30/11, sửa N78 riêng cho Phối hợp SOS) — VIỆC CHÍNH "SOS · {HV}" của MỘT lần lên SOS (= một lượt Mock FT có việc phối hợp; khoá = id lượt, cùng khoá
  * tuyến `phoi_hop`). Không bảng bước: việc chính TÍNH khi đọc từ việc con sẵn có (việc GVCN `sos_coordination_actions`, việc TVV `viec_bao_ph.phoi_hop_id`, hai phần
  * `meeting_phan`); bảng phụ `viec_sos_cha` chỉ có dòng khi GVCN gia hạn / Hoàn thành; mô tả GVCN sửa ở `viec_mo_ta` (loai 'sos'); lịch sử ở `viec_giao_lan` (loai 'sos').
- *  · Phụ trách = GVCN lớp em đang học (không có → MỘT Head, N74). Hạn mặc định 5 ngày từ lúc lên SOS (`HAN_SOS_CON_NGAY`); GVCN bấm hạn để gia hạn —
+ *  · Phụ trách = GVCN lớp em đang học (không có → MỘT Head, N74). Hạn mặc định theo bước muộn nhất (`hanCha`, N479; tuyến mở trước mốc Đợt 35c: `sos_chinh` ngày từ lúc lên SOS); GVCN bấm hạn để gia hạn —
  *    KHÔNG dời hạn việc con (PTA chốt).
  *  · Trạng thái: GVCN bấm Hoàn thành → xong (việc con còn mở giữ nguyên — N86) · mọi việc con xong / bỏ → tự xong (lịch sử "Tự xong theo việc con") · còn lại mở.
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
@@ -67,8 +67,6 @@ export const BANG_SOS_CHA = `CREATE TABLE IF NOT EXISTS viec_sos_cha (
 /** N273 c2 · c9: lý do việc chính khép không do người bấm (`viec_sos_cha.ly_do`): hết việc con · lượt SOS mới thay (`thay:{số MT}`). NULL = người bấm Hoàn thành. */
 export const LY_DO_TU_XONG_SOS = 'tu_xong';
 const THAY = 'thay:';
-
-/** Hạn mặc định việc chính: 5 ngày tính cả ngày lên SOS (ngày VN) — Tuyến quá hạn PR-B: `hanTheoNgay` (trước: + 5). */
 
 /** Câu con: việc con CÒN MỞ của lượt `a.id` — việc GVCN chờ (không phải nguồn TVV) · việc TVV mở · phần Meeting mở. */
 /** Rà #2629 (2), N134: lượt CÓ việc chính khi còn ít nhất một việc con không do HỆ THỐNG bỏ (đang chờ / đã xong / người dùng bỏ). Lượt về SOS tạm (mọi việc
