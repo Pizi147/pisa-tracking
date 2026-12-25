@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_0b3d71cb-697d-4d5e-8e5d-ca45986ca168` (nén 39 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list --state all --limit 10` trước.
 
-Số kế tiếp: luật **N483** · mockup **v75** (đang làm) · **Đợt 35** · luật cứng **K32** · sổ tay **C24, F26**.
+Số kế tiếp: luật **N484** · mockup **v75** (đang làm) · **Đợt 35** · luật cứng **K32** · sổ tay **C24, F26**.
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -41,7 +41,6 @@ PTA không cất được phiên cloud: gộp xong thì báo chủ SP cất. App
 
 ## Đang chờ chủ SP
 
-- **Có nâng ngưỡng nén từ 300 lên 500 nghìn không** (`autoCompactWindow` trong `.claude/settings.json`, chung cho mọi phiên; chủ SP duyệt 300 nghìn ngày 07/12). PTA khuyên nâng: ước tính số lần nén còn khoảng một phần ba, chưa đo thật. Chưa đổi khi chủ SP chưa trả lời.
 - Khung v75: gửi xong thì chờ chủ SP xem.
 - Hai Case nhầm sẵn từ trước 32e: 321, 1027. Head đổi tay.
 - Chủ SP tự làm: danh sách sửa tay sau MT FIX (`viec-sua-tay-25-12.xlsx`), địa chỉ và SĐT ở Quản trị › Chi nhánh.
