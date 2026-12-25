@@ -171,6 +171,9 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
   /* Mở panel việc nằm trong mục đang gập (`?viec=`, "Việc tiếp ›") → mục tự mở; chỉ khi việc ĐỔI — người dùng vẫn gập được mục chứa việc đang mở. */
   const nhom = tachNhom(muc, dem);
   const mot = /^(?:han|xong)-/.test(nhom[0]?.key ?? '');
+  /* N457: `CumXong` kiểu `chiCuoi` là chân của mục việc đã xong cuối cùng — mục đó đang gập thì không "Xem thêm", không dòng Lưu trữ; chưa tải xong / lỗi / không có mục nào thì vẫn vẽ. */
+  const mucXongCuoi = nhom.filter((m) => m.key.startsWith('xong-')).at(-1);
+  const giauCum = !!cum?.chiCuoi && !!cum.tai.ds && !!mucXongCuoi && dangGap(mucXongCuoi.key);
   const daXo = useRef<string | null>(null);   // N409: việc đang mở nằm trong nhóm "n HV" → nhóm tự xổ, một lần mỗi việc mỗi nhóm; người dùng gập lại thì để yên
   const daMo = useRef<string | null>(null);   // việc đã xử lý — dữ liệu về muộn (`muc` đổi) vẫn tìm được mục, nhưng mỗi việc chỉ tự mở một lần
   useEffect(() => {
@@ -245,7 +248,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
       })}
       {cuoi}
       {chan}
-      {cum && <CumXong dx={cum} dong={dong} />}
+      {cum && !giauCum && <CumXong dx={cum} dong={dong} />}
       {dauPhai && !nhom.length && <div className="flex justify-end px-1">{dauPhai}</div>}
     </div></div>
   );
@@ -351,7 +354,7 @@ function CumXong({ dx, dong }: { dx: DxMuc; dong: ChungDong }) {
  */
 export function DanhSachLuuTru({ tai, tim, onOpen }: { tai: DaXongTai; tim: string; onOpen: (it: WorkItem) => void }) {
   const [gap, setGap] = useState<ReadonlySet<string>>(() => new Set());
-  const ds = tai.ds ?? [];
+  const ds = tai.ds ?? [], mucs = gopLuuTru(ds);
   const dong: ChungDong = { onOpen, chon: null, xong: new Set(ds.map((x) => x.key)), moTrang: () => true, moCaDong: () => false, theoDoi: () => false, gach: true };
   if (tai.loi && !ds.length) return <ErrorState message={t('Chưa tải được việc đã hoàn thành.')} onRetry={tai.reload} />;
   if (!tai.ds) return <p className="m-0 px-1 py-3 text-dim" aria-busy>{t('Đang tải…')}</p>;
@@ -359,7 +362,7 @@ export function DanhSachLuuTru({ tai, tim, onOpen }: { tai: DaXongTai; tim: stri
   return (
     <div className="cvA-cq"><div className="cvA">
       <div className="cv-cot-dau" aria-hidden><span>{t('Lớp')}</span><span>{t('HV')}</span><span>{t('Việc')}</span><span>{t('Hoàn thành')}</span></div>
-      {gopLuuTru(ds).map((m) => {
+      {mucs.map((m) => {
         const dongGap = gap.has(m.key), ma = `lt-${m.key.replace(':', '-')}`;
         const n = m.lop.reduce((k, g) => k + g.items.length, 0);
         const nhieuLoai = new Set(m.lop.flatMap((g) => g.items.map((x) => x.group))).size > 1;
@@ -377,7 +380,7 @@ export function DanhSachLuuTru({ tai, tim, onOpen }: { tai: DaXongTai; tim: stri
           </section>
         );
       })}
-      {tai.tiep && (
+      {tai.tiep && !mucs.every((m) => gap.has(m.key)) && (
         <div className="flex flex-col items-center">
           <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={tai.dangThem} onClick={tai.xemThem}>{tai.dangThem ? t('Đang tải…') : t('Xem thêm')}</button>
           {tai.loiThem && <p role="alert" className="m-0 mt-1.5 text-[13px] text-bad">{t('Chưa tải được — bấm Xem thêm lại.')}</p>}
