@@ -84,6 +84,7 @@
  "web/src/modules/congViec/MucViecCon.tsx",
  "web/src/modules/congViec/NutTask.tsx",
  "web/src/modules/congViec/ODoiCham.tsx",
+ "web/src/modules/congViec/OGanTvv.tsx",
  "web/src/modules/congViec/OPtGhiDe.tsx",
  "web/src/modules/congViec/PaDangChay.tsx",
  "web/src/modules/congViec/PanelBaoPhNhieu.tsx",

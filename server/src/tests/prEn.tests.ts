@@ -588,6 +588,7 @@ const CHO_PHEP: { file: string; text: RegExp }[] = [
   /* N246 (PTA rà #3047): so với `actionLabel` máy chủ gửi (dấu việc chờ GVCN quyết) — chỗ hiện dùng `TEN_GHI_NHAN_XU_LY` (bọc t()). */
   { file: 'web/src/modules/congViec/DanhSachViec.tsx', text: /^Ghi nhận \/ Xử lý$/ },
   { file: 'shared/domain/tongQuan.ts', text: /^Ghi nhận \/ Xử lý$/ },
+  { file: 'shared/domain/tongQuan.ts', text: /^Gán TVV$/ },   // Đợt 36c: như trên, dấu việc Head chỉ gán TVV — chỗ hiện bọc t()
   { file: 'web/src/modules/cases/CapNhatTuan.tsx', text: /^Buổi \{…\}: \{x\}$/ },   // ghi chú gửi máy chủ, lưu vào nhật ký (giữ Việt) — OV-12f
   /* Đợt c: so với chữ GỐC máy chủ gửi (tiếng Việt) — không hiện ra. */
   { file: 'web/src/modules/classes/BangCanHoTro.tsx', text: /^(Xác nhận Case|Mô tả Case|Xác nhận PA|Chờ Head duyệt)$/ },
