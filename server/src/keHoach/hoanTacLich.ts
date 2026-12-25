@@ -16,6 +16,7 @@ import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { luotChiGhiDiem, refreshOutcome } from '../fasttrack/attempts.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
+import { chupSosKem, daoSosKem } from './hoanTacSos.ts';
 import { dongBanCat } from '../fasttrack/ketQuaHuy.ts';
 
 const LOAI = 'ke_hoach.lich';
@@ -55,13 +56,14 @@ export function xepCoHoanTac<T extends object>(p: Principal, doi: { bang: 'class
 
 /** `/dot`, `/xep-moi` một em: chỉ chụp khi web xin (`hoanTac: true` — Xếp theo học viên); ô lẻ không tốn thêm câu nào. `attemptId` → em của lượt. */
 export const emCoHoanTac = <T>(...a: Parameters<typeof motEmCoHoanTac<T>>): T & { dao?: number } => ghiGop(() => motEmCoHoanTac(...a));   // Đợt 28a: cả lần lưu đi giao dịch gộp
-function motEmCoHoanTac<T>(p: Principal, bat: unknown, em: { studentId?: number | null; attemptId?: number | null }, fn: () => T): T & { dao?: number } {
+function motEmCoHoanTac<T>(p: Principal, bat: unknown, em: { studentId?: number | null; attemptId?: number | null; chupSos?: boolean }, fn: () => T): T & { dao?: number } {
   type R = T & { dao?: number };
   if (bat !== true) return fn() as R;
   const sid = em.studentId ?? (db().prepare('SELECT student_id FROM assessment_attempts WHERE id = ?').get(em.attemptId) as any)?.student_id;
   if (!sid) return fn() as R;
   /* Đợt 28a: lịch và bản ghi Hoàn tác cùng một giao dịch (trước: bản ghi lưu sau COMMIT, mất kết nối ở đó thì lịch đã đổi mà báo lỗi). Phần hẹn trước COMMIT chạy trong vùng chụp. */
-  return tx(() => xepCoHoanTac(p, { bang: 'students', id: sid }, [sid], () => { const r = fn(); chayHenNgay(); return r as T & object; }));
+  const xep = () => xepCoHoanTac(p, { bang: 'students', id: sid }, [sid], () => { const r = fn(); chayHenNgay(); return r as T & object; });
+  return tx(() => (em.chupSos ? chupSosKem(p, sid, xep) : xep()));   // Đợt 35d: Xoá kỹ năng có thể làm máy chốt lượt, mở Case SOS
 }
 
 /** Lần lưu có Xoá kỹ năng ĐÃ CÓ ĐIỂM (hộp MT, đã đồng ý xoá cả điểm): lượt → các ô mất điểm. Thi lại (điểm xoá mà kỹ năng vẫn trong đợt) không vào đây. */
@@ -92,6 +94,7 @@ export function hoanTacXep(p: Principal, daoVao: unknown, homNayIso = nowIso()):
     for (const g of ds) {
       const oXoa = oBiXoaDiem(g), chiGhi = new Map([...oXoa].map(([id, o]) => [id, luotChiGhiDiem(id, o)]));   // N363: hỏi TRƯỚC khi đảo
       daoLai(conn, g, p.userId);
+      daoSosKem(p, g.id);
       /* Đợt 35d: điểm vừa về → bản cất của ô hết hiệu lực, SOS xét lại theo điểm đó (lúc xoá, Case chỉ dựa trên điểm đã bị rút). */
       for (const [id, o] of oXoa) {
         for (const k of o) dongBanCat(conn, id, k, 'Hoàn tác');

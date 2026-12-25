@@ -168,6 +168,70 @@ export async function runPrDot35AdminTests(t: any) {
       assert(!(conn.prepare('SELECT 1 FROM ket_qua_huy WHERE attempt_id = ? AND khoi_phuc_luc IS NULL').get(id)), 'điểm đã về mà vẫn còn bản cất chờ khôi phục');
     });
 
+    /** Mọi bảng trừ nhật ký, bản ghi Hoàn tác, phiên, bộ đếm phiên bản (`moc_he_thong`, chỉ tăng): rowid + cả dòng. */
+    const caDb = () => new Map((conn.prepare(`SELECT name n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('audit_logs', 'ghi_dao', 'demo_sessions', 'moc_he_thong')`).all() as { n: string }[])
+      .map(({ n }) => [n, new Map((conn.prepare(`SELECT rowid AS r_, * FROM ${n}`).all() as any[]).map((d) => [d.r_, JSON.stringify(d)]))]));
+    const lech = (a: ReturnType<typeof caDb>, b: ReturnType<typeof caDb>) => [...a].flatMap(([n, x]) => [...new Set([...x.keys(), ...b.get(n)!.keys()])].filter((r) => x.get(r) !== b.get(n)!.get(r)).map((r) => `${n}#${r}: ${x.get(r)} → ${b.get(n)!.get(r)}`));
+    const boS = (id: number, xn: string[], k = ['speaking']) => goi(ID.adminMb, '/ke-hoach-test/dot', { attemptId: id, kyNang: k.map((skill) => ({ skill, bo: true })), hoanTac: true }, xn);
+    const hoanTac = (dao: number) => goi(ID.adminMb, '/ke-hoach-test/hoan-tac', { dao: [dao] });
+    const BA = { listening: 4, reading: 5, writing1: 5, writing2: 5 };
+
+    await checkAsync('D35-11 · xoá kỹ năng trống cuối → máy chốt, mở Case SOS; Hoàn tác khi chưa ai làm gì → Case và việc SOS rút, CẢ DB về y như trước; chốt lại vẫn ra Case', async () => {
+      const ad: { sid?: number } = {};
+      const id = luot(BA, ad);
+      const truoc = caDb();
+      assert(caseCua(ad.sid!, 'listening')?.tam === 1, 'trước khi chốt phải là Case tạm');
+      const r = await boS(id, [CAU_CHOT]);
+      const viec = () => one(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'pending'`, id).n;
+      assert(r.ma === 200 && trangThai(id) === 'done' && caseCua(ad.sid!, 'listening').tam === 0 && viec() > 0, `chốt: ${r.ma} ${r.loi} · việc ${viec()}`);
+      const h = await hoanTac(r.kq.dao);
+      const l = lech(truoc, caDb());
+      assert(h.ma === 200 && !l.length, `hoàn tác: ${h.ma} ${h.loi}\n      ${l.join('\n      ').slice(0, 4000)}`);
+      const r2 = await boS(id, [CAU_CHOT]);
+      assert(r2.ma === 200 && caseCua(ad.sid!, 'listening').tam === 0 && viec() > 0, `chốt lại: ${r2.ma} ${r2.loi}`);
+      assert((await hoanTac(r2.kq.dao)).ma === 200 && !lech(truoc, caDb()).length, 'hoàn tác lần hai');
+    });
+
+    await checkAsync('D35-13 · HV còn việc SOS và Case của MT1: MT2 chốt nhờ xoá kỹ năng → việc MT1 "Thay bởi MT2"; Hoàn tác → việc MT1 mở lại, cả DB y như trước; chốt lại → đóng lại', async () => {
+      const ad: { sid?: number } = {};
+      const id1 = luot({ ...BA, speaking: 5 }, ad);
+      const a = one('SELECT cycle_id cy FROM assessment_attempts WHERE id = ?', id1);
+      const id2 = luotThu(conn, svc.createAttempt, P.admin, { studentId: ad.sid!, cycleId: a.cy, classId: LOP, no: 2, periodId: week.ensurePeriod(week.mondayOf(addDays(TODAY, -7))).id }).id as number;
+      for (const [k, b] of Object.entries(BA)) svc.saveScore(P.admin, id2, k, { ...(k === 'listening' ? { rawScore: scoring.LISTENING_BY_RAW.indexOf(b) } : k === 'reading' ? { rawScore: scoring.READING_BY_RAW.indexOf(b) } : { criteria: tieuChiThu(b) }), lyDo: 'Phép kiểm' });
+      const cu = () => one(`SELECT COUNT(*) n FROM sos_coordination_actions WHERE attempt_id = ? AND status = 'pending'`, id1).n;
+      const truoc = caDb();
+      assert(cu() > 0, 'MT1 phải còn việc SOS');
+      for (const lan of [1, 2]) {
+        const r = await boS(id2, [CAU_CHOT]);
+        assert(r.ma === 200 && trangThai(id2) === 'done' && cu() === 0, `lần ${lan}: ${r.ma} ${r.loi} · việc MT1 còn ${cu()}`);
+        const h = await hoanTac(r.kq.dao), l = lech(truoc, caDb());
+        assert(h.ma === 200 && cu() > 0 && !l.length, `lần ${lan}: ${h.ma} ${h.loi}\n      ${l.join('\n      ').slice(0, 4000)}`);
+      }
+    });
+
+    await checkAsync('D35-12 · Hoàn tác: Case đã có người làm (bình luận, xác nhận PA) → giữ nguyên; Case kia cùng lượt chưa ai làm → rút', async () => {
+      for (const lam of ['bình luận', 'xác nhận PA'] as const) {
+        const ad: { sid?: number } = {};
+        const id = luot(BA, ad);
+        const r = await boS(id, [CAU_CHOT]);
+        assert(r.ma === 200, `${r.ma} ${r.loi}`);
+        const L = caseCua(ad.sid!, 'listening'), R = caseCua(ad.sid!, 'reading');
+        if (lam === 'bình luận') conn.prepare(`INSERT INTO viec_binh_luan (loai, ref_id, nguoi_id, noi_dung, tao_luc) VALUES ('case', ?, ?, 'Đã gặp HV', ?)`).run(L.id, P.coreTeacher.userId, new Date(Date.now() + 5).toISOString());
+        else {
+          nhanXetCaseThu(conn, svc.saveScore, P.admin, L.id, { primaryCode: d.issuesForTopic('listening', null)[0].code, moTa: 'HV nghe sót số và tên riêng ở Part 1.' });
+          const iv = one('SELECT id FROM case_interventions WHERE case_id = ?', L.id);
+          sosAuto.xacNhanPaQuyChe(P.admin, iv.id, duXacNhan(conn, iv.id, { description: 'Tutor Listening hai buổi mỗi tuần, chữa bài nghe.' }));
+        }
+        const pa = () => JSON.stringify(conn.prepare('SELECT * FROM case_interventions WHERE case_id = ?').all(L.id));
+        const paTruoc = pa();
+        const h = await hoanTac(r.kq.dao);
+        const L2 = one('SELECT * FROM sos_cases WHERE id = ?', L.id), R2 = one('SELECT * FROM sos_cases WHERE id = ?', R.id);
+        assert(L2?.tam === 0 && L2.status !== 'done' && pa() === paTruoc, `${lam}: Case L phải giữ · ${h.ma} ${h.loi} ${JSON.stringify(L2)}`);
+        if (h.ma === 200) assert(R2?.tam === 1 && !one('SELECT 1 FROM case_interventions WHERE case_id = ?', R.id) && batBuoc(id, 'speaking') === 1, `${lam}: Case R phải về tạm ${JSON.stringify(R2)}`);
+        else assert(false, `${lam}: Hoàn tác bị chặn ${h.ma} ${h.loi}`);
+      }
+    });
+
     await checkAsync('D35-10 · hộp MT, một lần lưu nhiều kỹ năng: xét kết quả CUỐI — đưa lại một môn thì không hỏi / không chốt oan; xoá hết cũng không hỏi', async () => {
       const ad: { sid?: number } = {};
       const id = luot({ listening: 4, writing1: 7, writing2: 7 }, ad);
