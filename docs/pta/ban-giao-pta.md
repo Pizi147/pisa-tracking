@@ -24,9 +24,9 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 Phiên cloud chỉ báo về phiên đã mở nó (phiên cũ), nên phiên mới **tự theo bằng nhánh**: `git ls-remote --heads origin 'claude/dot-3*'` và `gh pr list`. Đặt một lệnh nền canh nhánh, không hỏi liên tục.
 
 1. **32b: XONG, vào main 25/12 17:57 (#3496, `2a944be7d`).** Worktree đo đã gỡ. Phiên 32b chủ SP cất được.
-2. **33e · bài lớp cũ dời sau ngày lớp kết thúc vẫn là việc chấm (N476, GẤP NHẤT).** Cloud `task_4e0976c0`, nhánh `claude/dot-33e-bai-lop-cu-doi-lich`. Nguyên nhân và cách sửa đã thử: `LOP_CON_VIEC_SQL` (`server/src/students/tamDung.ts:92`), vế ba thành `a.kind != 'mock'`. Kết quả đúng trên bản chép: 10 GV Speaking của chi nhánh thấy lại bài MT0; toàn hệ thống chỉ 2 GV thêm đúng 14 bài Final thi bù chưa có điểm (hiện quá hạn, tính vào sổ nghĩa vụ ở Phân tích), 80 người khác không đổi. Dựng lại để đo: mục "Mẹo".
+2. **33e: XONG, vào main 25/12 18:18 (#3505, `d63bf6762`), không migrate.** Đo bản chép: 82 tài khoản, 1.218 thành 1.221 dòng việc, chỉ 2 GV thêm đúng 14 bài Final (5, 8, 1); dựng lại ca MT0 thì 10 GV Speaking thấy lại bài sau khi dời cả S và W. Phiên 33e chủ SP cất được.
 3. **33d · tìm bài MT0 theo lớp đang học (N475, gấp).** Cloud `task_fb951bfd`, nhánh `claude/dot-33d-tim-bai-mt0`. Phiên này mở TRƯỚC khi có hai ý thêm, chưa nhắn được. PR mở mà thiếu một trong hai thì bảo làm tiếp trước khi gộp: ① dòng nhiều HV cùng đã đổi lớp ghi "4 HV · MT0 W2 DEC · nay ở BC FT 63", tên HV ở `title`; ② ô lọc "Mọi lớp" (`dsLopLoc`, `cuaLopLoc` trong `HoTroHocVienTab.tsx`) có cả lớp của bài lẫn lớp đang học, chọn lớp thì chỉ còn dòng khớp; mỗi ý có phép kiểm.
-4. **33a, 33b, 33c** (N469–N473): cloud `task_ef08d187`, `task_cf50bf90`, `task_d3508c4d`; nhánh `claude/dot-33a-viec-nho-tutor`, `claude/dot-33b-kq-pa-4-tuan`, `claude/dot-33c-nguoi-theo-doi`. Rà theo `2026-12-25-gop-y-buoi-hop/ke-hoach.md`. 33a có migrate thì thử trên bản chép trước.
+4. **33a, 33b, 33c** (N469–N473): cloud `task_ef08d187`, `task_cf50bf90`, `task_d3508c4d`; nhánh `claude/dot-33a-viec-nho-tutor`, `claude/dot-33b-kq-pa-4-tuan`, `claude/dot-33c-nguoi-theo-doi`. Rà theo `2026-12-25-gop-y-buoi-hop/ke-hoach.md`. **33a PTA rà xong ở `3e8867a94`, đạt:** migrate trên bản chép chỉ mất `tutor.*` và vai Head tutor (0 người giữ), lần hai không đổi, quyền từng người giữ nguyên; GV L R W mở Test ở tuần trước, GV Speaking ở tuần này, mọi lớp; GV thấy việc Trao đổi với PH, không thấy ghi chú TVV. Chờ PR có check EXIT 0 thì gộp; PR có commit mới thì đọc phần thêm.
 5. **Đợt 34** (nút "?", lỗi nhỏ): `2026-12-25-dot-34/ke-hoach.md`. Giao cloud sau khi cả năm phần 33 vào main.
 6. **Khi chủ SP trả lời 22 câu:** ghi luật N477 trở đi, chốt P6–P17 cuối kế hoạch 33, rồi chia đợt.
 
@@ -35,7 +35,8 @@ Phiên cloud chỉ báo về phiên đã mở nó (phiên cũ), nên phiên mớ
 | Phiên | Id | Đang ở đâu |
 |---|---|---|
 | 32b | cloud `session_01RTBZa1TDxcwnGQ1vZZAHJs` | xong (#3496), chủ SP cất được |
-| 33a–33e | cloud, id `task_…` ở trên | đang chạy lượt đầu, chưa nhánh nào đẩy lên lúc 17:58 |
+| 33a–33d | cloud, id `task_…` ở trên | 33a đã đẩy nhánh, chưa PR; 33b, 33c, 33d chưa đẩy (18:25) |
+| 33e | cloud `task_4e0976c0` | xong (#3505), chủ SP cất được |
 | 32e, 32f | cloud `session_01RTBZa2uJeDTMGCJJDHWoBd` | xong, chủ SP cất được |
 | Manual | cloud `session_01RTBZa4FtAogragSsRoUViP` | xong (#3498), chủ SP cất được |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | rảnh, chủ SP bảo giữ nguyên |
@@ -48,6 +49,7 @@ PTA không cất được phiên cloud: gộp xong đợt nào thì báo chủ S
   1 còn học kèm 1–1 không (chỉ chủ SP biết; phần SOS chờ câu này; còn thì giữ loại PA đổi tên "Học kèm 1–1", thôi thì 738 PA chạy nốt, GV tự chọn PA khác) · 2 bỏ trang riêng Hồ sơ MT, bấm "MT3" mở tại chỗ (có) · 3 hồ sơ vẫn bấm sửa một điểm (có) · 4 L R W chấm hết tuần trước thì tự mở tuần này (có) · 5 GV L R W hai chi nhánh chỉ thấy bài mình (có) · 6 chữ mẫu Kết quả PA, Mô tả Case (như mockup) · 7 PA đang chạy đổi sang một tháng (có) · 8 chuyển lớp thì GV cũ ghi bàn giao ngay (có) · 9 thiếu 0.5 để trống sẵn, không duyệt (có) · 10 GVCN bỏ kỹ năng máy tích thì Head duyệt chung một thẻ, bỏ hết thì đóng SOS (có) · 11 GVBM chờ GVCN khoảng 2 ngày (có) · 12 TVV gọi PH sau khi GVBM chọn PA (có) · 13 SOS hiện ở Đang theo dõi tới khi Case xong (có) · 14 một loại vi phạm, bỏ "Chỉ nhắc nhở" (có) · 15 "Không nâng" không lý do, không Head (có) · 16 lỗi nhẹ thôi tự thành việc gọi PH sau 3 ngày (có) · 17 đầu Hồ sơ HV Cách 1 hay 2 (Cách 1) · 18 khối việc tên "Công việc" (có) · 19 MT 4.1 không sinh SOS, không vào Báo cáo PH (đúng) · 20 việc tự tạo gắn HV tự điền người theo dõi, trừ việc TVV tạo cho mình (có) · 21 người theo dõi mới nhận tin "Có kết quả" (có) · 22 Danh sách học sinh ô tích, bảng lớp chỉ thông tin nền (để sau, vẽ riêng).
 - L1–L7 và mục 11 của Đợt 30 (`2026-12-25-hv-lop-moi/ke-hoach.md`).
 - Bài Speaking MT0 dời quá 30 ngày sau ngày lớp kết thúc: có còn là việc không (khuyến nghị: có), Đợt 34 phần 4.
+- HV lên khoá lớp thường mới: bài khoá cũ dời sang sau ngày khoá mới bắt đầu có còn là việc không (khuyến nghị: có, như N476), Đợt 34 phần 4.
 - Hai Case nhầm sẵn từ trước 32e: 321, 1027. Head đổi tay.
 - Chủ SP tự làm: danh sách sửa tay sau MT FIX (`viec-sua-tay-25-12.xlsx`), địa chỉ và SĐT ở Quản trị › Chi nhánh.
 
@@ -64,7 +66,7 @@ PTA không cất được phiên cloud: gộp xong đợt nào thì báo chủ S
 
 ## Web đang dùng
 
-Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đó, chưa deploy, đều không migrate: #3463, #3466, #3468, #3472, #3476, #3479, #3481, #3482, #3489, #3491, #3497. #3496 (32b) cũng vào sau đó và CÓ migrate (bảng `bao_cao_ph_nguoi`). Không nhắc chủ SP deploy; chủ SP bảo thì đọc bộ nhớ `deploy`. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
+Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đó, chưa deploy, đều không migrate: #3463, #3466, #3468, #3472, #3476, #3479, #3481, #3482, #3489, #3491, #3497, #3505. #3496 (32b) cũng vào sau đó và CÓ migrate (bảng `bao_cao_ph_nguoi`). Không nhắc chủ SP deploy; chủ SP bảo thì đọc bộ nhớ `deploy`. Công tắc lùi `DOC_THANG=0`, `GHI_GOP=0`.
 
 ## Mẹo
 

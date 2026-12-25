@@ -72,5 +72,6 @@ Mỗi ý phải dựng lại được lỗi trước khi sửa; không dựng đ
 ## Phần 4 · Chờ chủ SP, không tự làm
 
 - Bài Speaking MT0 của lớp cũ dời xa hơn 30 ngày sau ngày lớp kết thúc vẫn mất khỏi Công việc (`NGAY_LOP_XONG_CON_VIEC`, `server/src/permissions.ts:249`, N71). 33e không đụng. Khuyến nghị: bài còn lịch thì còn là việc, không giới hạn ngày.
+- HV lên khoá lớp thường mới: bài của khoá cũ dời sang sau ngày khoá mới bắt đầu vẫn rời Công việc (`LUOT_LO_TRINH_CUOI_SQL`, phép kiểm LOP-CU-B2; [XM] của #3505). 33e không đụng. Khuyến nghị: giữ là việc, như N476.
 
 Hai chỗ phiên manual báo "web khác luật", PTA tra lại là web đúng: đổi người phụ trách Case cho chọn bất kỳ ai (N287 ③ sửa N154) · Admin, BPXL xoá được cả lượt MT vì công tắc "Mở sửa lịch Test" đang bật (chủ SP 06/11).
