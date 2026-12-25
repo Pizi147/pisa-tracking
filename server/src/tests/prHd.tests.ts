@@ -31,7 +31,7 @@ export async function runPrHdTests(t: any) {
     'SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = ? ORDER BY ur.user_id LIMIT 1').get(vai) as any).id);
   const MAU: Record<string, any[]> = {
     gv: [P.coreTeacher, P.subjectTeacher], ql: [P.mbManager], qt: [P.admin],
-    tvv: [theoVai('consultant')], cx: [theoVai('cx')], admin: [theoVai('office_admin')], ht: [theoVai('head_tutor')], bpxl: [theoVai('scheduler')],
+    tvv: [theoVai('consultant')], cx: [theoVai('cx')], admin: [theoVai('office_admin')], bpxl: [theoVai('scheduler')],
   };
   /* HD-b: thêm Phân tích (tab Tổng quan) và Quản trị (menu Tài khoản) khi vai có. */
   const duongNav = (nav: any): string[] => [
@@ -44,7 +44,7 @@ export async function runPrHdTests(t: any) {
 
   check('HD-NAV · mỗi vai có hướng dẫn đều có tài khoản mẫu; mỗi đường trên thanh điều hướng của vai đó có mục Theo màn', () => {
     const loi: string[] = [];
-    assert(Object.keys(hd.HUONG_DAN).length === 8, `đủ 8 vai (TU-b: Head tutor; BPXL-1: BPXL) (${Object.keys(hd.HUONG_DAN).join(', ')})`);
+    assert(Object.keys(hd.HUONG_DAN).length === 7, `đủ 7 vai (BPXL-1: BPXL; N472 bỏ Head tutor) (${Object.keys(hd.HUONG_DAN).join(', ')})`);
     for (const vai of Object.keys(hd.HUONG_DAN)) {
       if (!MAU[vai]) { loi.push(`vai ${vai} chưa có tài khoản mẫu trong phép kiểm`); continue; }
       for (const p of MAU[vai]) {
@@ -65,8 +65,7 @@ export async function runPrHdTests(t: any) {
   });
 
   check('HD-VIEC · mỗi vai đúng 5 việc hằng tuần, mỗi việc 2–4 bước; mỗi vai đủ 4 phần', () => {
-    /* Head tutor đã chuyển sang `lam` (không `viec` cũ) — bỏ qua như các vai V2. */
-    for (const [vai, h] of Object.entries(hd.HUONG_DAN).filter(([v, x]: any) => v !== 'ht' && !x.lam) as [string, any][]) {
+    for (const [vai, h] of Object.entries(hd.HUONG_DAN).filter(([, x]: any) => !x.lam) as [string, any][]) {
       assert(h.viec.length === 5, `${vai}: ${h.viec.length} việc`);
       for (const m of h.viec) assert(m.buoc.length >= 2, `${vai} ${m.id}: việc hằng tuần cần 2–4 bước (${m.buoc.length})`);
       for (const m of [...h.viec, ...h.man.flatMap((x: any) => x.muc), ...h.luat]) assert(m.buoc.length >= 1 && m.buoc.length <= 4, `${vai} ${m.id}: ${m.buoc.length} bước`);
@@ -110,7 +109,7 @@ export async function runPrHdTests(t: any) {
       }
     }
     assert(loi.length === 0, loi.join(' · '));
-    for (const [vai, h] of Object.entries(hd.HUONG_DAN).filter(([v, x]: any) => v !== 'ht' && !x.lam) as [string, any][]) assert(h.viec.filter((m: any) => m.chi).length >= 3, `${vai}: việc hằng tuần thiếu Chỉ cho tôi`);
+    for (const [vai, h] of Object.entries(hd.HUONG_DAN).filter(([, x]: any) => !x.lam) as [string, any][]) assert(h.viec.filter((m: any) => m.chi).length >= 3, `${vai}: việc hằng tuần thiếu Chỉ cho tôi`);
   });
 
   check('HD-TIM · tìm không dấu ("han") ra mục có chữ "hạn"; chữ lạ → rỗng', () => {
@@ -271,9 +270,9 @@ export async function runPrHdTests(t: any) {
     assert(/\.o-chon-vai \{[^}]*appearance: none/.test(fs.readFileSync(path.join(ROOT, 'web/src/index.css'), 'utf8')), 'thiếu .o-chon-vai trong index.css');
   });
 
-  await checkAsync('HD-VAI-C · TVV, CX, Head tutor đã chuyển sang `lam`; lối chính khớp mã main (nhóm Công việc TVV, nút đầu Hồ sơ HV); CX (N52) Công việc chỉ xem; gvCu.ts đã xoá; tìm "bao phu huynh", "doi lop"', async () => {
-    const { tvv, cx, ht } = hd.HUONG_DAN;
-    for (const [vai, h] of [['tvv', tvv], ['cx', cx], ['ht', ht]] as [string, any][]) assert(h.lam?.length && h.viec.length === 0 && h.tuan?.length, `${vai} chưa chuyển sang HD-V2`);
+  await checkAsync('HD-VAI-C · TVV, CX đã chuyển sang `lam`; lối chính khớp mã main (nhóm Công việc TVV, nút đầu Hồ sơ HV); CX (N52) Công việc chỉ xem; gvCu.ts đã xoá; tìm "bao phu huynh", "doi lop"', async () => {
+    const { tvv, cx } = hd.HUONG_DAN;
+    for (const [vai, h] of [['tvv', tvv], ['cx', cx]] as [string, any][]) assert(h.lam?.length && h.viec.length === 0 && h.tuan?.length, `${vai} chưa chuyển sang HD-V2`);
     assert(!fs.existsSync(path.join(ROOT, 'shared/huongDan/gvCu.ts')), 'gvCu.ts còn');
     /* Nhãn đúng mã main: nhóm Công việc của TVV (`NHOM_CV_TVV_LABEL`), nút đầu Hồ sơ HV của TVV / CX (`NHAN_VIEC_QUAN_LY`, không phải ⋯ — `vaiXemHocVien`). */
     const { NHOM_CV_TVV_LABEL } = await import('../../../shared/domain/tongQuan.ts');
@@ -283,7 +282,6 @@ export async function runPrHdTests(t: any) {
     const LOI: Record<string, Record<string, string>> = {
       tvv: { 'xem-viec': 'cong-viec', 'bao-ph': 'cong-viec', 'chot-ngay-thi': 'hoc-vien', 'thi-that': 'cong-viec', 'buoc-tiep': 'cong-viec', 'bo-sung': 'cong-viec', 'sua-hv': 'ho-so-hv', 'tam-dung': 'ho-so-hv', 'xem-case': 'ho-so-hv', 'xem-thi-thang': 'cong-viec', 'loc-hv': 'hoc-vien' },
       cx: { 'thi-that': 'ho-so-hv', 'sua-hv': 'ho-so-hv', 'tam-dung': 'ho-so-hv', 'xem-so': 'tong-quan', 'loc-hv': 'hoc-vien' },
-      ht: { 'xem-tong-quan': 'tong-quan', 'sua-ho-so': 'ho-so-ca-nhan' },
     };
     for (const [vai, bang] of Object.entries(LOI)) for (const [id, man] of Object.entries(bang)) {
       const v = hd.HUONG_DAN[vai].lam.find((x: any) => x.id === id);
@@ -297,13 +295,11 @@ export async function runPrHdTests(t: any) {
     /* N52 (chủ SP 18/11) + N58 / N63 (21/11): CX có màn Công việc (xem / làm thay); lối chính ở đó chỉ ba thẻ giao việc (trả lại, đổi người, đang theo dõi); chọn bước tiếp là việc của QL / TVV. */
     assert(cx.man.some((m: any) => m.id === 'cong-viec') && cx.lam.every((v: any) => ['tra-lai-vi-pham', 'doi-nguoi-han', 'dang-theo-doi', 'giao-viec', 'viec-duoc-giao'].includes(v.id) || (v.loiChinh.man !== 'cong-viec' && !(v.loiTat ?? []).includes('cong-viec'))), 'CX: lối chính ở Công việc chỉ ba thẻ N58 (trả lại, đổi người, đang theo dõi) + hai thẻ việc tay N226 (giao việc, việc được giao)');
     assert(!cx.lam.some((v: any) => v.id === 'buoc-tiep') && cx.vaiKhac.some((v: any) => v.ten === 'Chọn bước tiếp sau thi'), 'CX không chọn Bước tiếp');
-    /* Head tutor: Tổng quan, Tutor (TU2-6 — mở lại), Công việc (N287), Hồ sơ cá nhân, Hướng dẫn. */
-    assert(ht.man.map((m: any) => m.id).join() === 'tong-quan,tutor,cong-viec,ho-so-ca-nhan,huong-dan', `HT màn: ${ht.man.map((m: any) => m.id)}`);
     const chu = (k: string) => k;
     assert(hd.timHd(tvv, 'bao phu huynh', chu).viec.some((v: any) => v.id === 'bao-ph'), 'TVV tìm "bao phu huynh"');
     assert(hd.timHd(tvv, 'doi lop', chu).viec.some((v: any) => v.id === 'chuyen-lop'), 'TVV: đổi lớp làm được (N286)');
     assert(hd.timHd(cx, 'ket qua thi that', chu).viec.some((v: any) => v.id === 'thi-that'), 'CX tìm "ket qua thi that"');
-    /* Trang /huong-dan dùng chung dữ liệu: mọi vai có màn Hướng dẫn riêng ("Xem vai khác" cho QL / QT đọc được cả 7 vai). */
+    /* Trang /huong-dan dùng chung dữ liệu: mọi vai có màn Hướng dẫn riêng ("Xem vai khác" cho QL / QT đọc được mọi vai). */
     for (const [vai, h] of Object.entries(hd.HUONG_DAN) as [string, any][]) assert(hd.manCuaDuong(h, '/huong-dan')?.id === 'huong-dan', `${vai}: thiếu màn Hướng dẫn`);
   });
 

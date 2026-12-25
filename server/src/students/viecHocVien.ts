@@ -90,7 +90,8 @@ function nguonViec(p: Principal, sid: number, lopId: number | null, today: strin
       const giu = nguoiGiuPhoiHop<-2 | null>(dongPh, today);
       return { dongPh, giaoPh, giu };
     } : null,
-    baoPh: () => viecBaoPhCuaToi(p, { today, tatCa: true, branchId: null, studentId: sid }),
+    /* N473 (sửa N354, N373 ⑤): GV đang dạy lớp HV học đọc được cả việc Trao đổi với PH của TVV ("người khác", chỉ xem). */
+    baoPh: () => viecBaoPhCuaToi(p, { today, tatCa: true, branchId: null, studentId: sid, gvXem: !!lopId && p.assignments.some((a) => a.classId === lopId && activeAt(a, today)) }),
     nhapDiem: () => viecNhapDiemCuaEm(p, sid, today, lopId),
     lichSu: lopId && isCoreTeacherOf(p, lopId, today) ? () => mtLichSuChuaNhap(p, { classIds: [lopId] }) : null,
     tinhHinh: () => viecHoiTinhHinhCuaToi(p, { today, tatCa: false, branchId: null, studentId: sid }),
@@ -226,7 +227,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
     /* N206 Q3 (chủ SP 11/12): việc chính "SOS · {HV}" không còn dòng một mình khi người giữ hết việc con — như Công việc (chỉ ở Đang theo dõi). */
   }
   /* P1-04 (B2-07): Trao đổi với PH về vi phạm / tình hình / sau Meeting CX — CÙNG hàm Công việc (`viecBaoPhCuaToi`: người giữ TVV của em → GVCN / QL), khoá `bao-ph:{id}`.
-     `tatCa`: QL thấy cả việc TVV giữ (dòng "người khác"). Người xem không giữ được việc này (GV) → 0 câu; còn lại +1 câu. */
+     `tatCa`: QL thấy cả việc TVV giữ (dòng "người khác"). GV đang dạy lớp của HV: chỉ xem (N473). Người xem không giữ, không dạy → 0 câu; còn lại +1 câu. */
   const coGio = <T extends Parameters<typeof ganGio>[0]>(x: T) => { ganGio(x, today); return x; };   // N326: trước khi gộp
   for (const v of gomBaoPhTheoEm(coGio(nguon.baoPh()))) {   // N223: mỗi em một việc
     const tvv = v.group === 'phoi_hop_tvv';

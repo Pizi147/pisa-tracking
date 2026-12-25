@@ -38,7 +38,8 @@ export const EN_A = {
 
   /* shared/domain/dieuHuong — khu vực, tab */
   'Tổng quan': 'Home',
-  'Học viên & Lớp': 'Students & Classes',
+  'Danh sách học sinh': 'Student list',
+  'Học sinh': 'Students',
   'Học viên': 'Students',
   'Test': 'Tests',
   'Công việc': 'Tasks',

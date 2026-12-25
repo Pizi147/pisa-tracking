@@ -376,7 +376,7 @@ export function BangHvGon({ nhom, lop, viec, nguCanh, onMoViec, moXuLy, mucCua, 
         <section key={g.id} aria-label={g.nhan}>
           <HangLop g={g} />
           {g.mo && g.hv.length > 0 && (
-            <Bang ten={t('Học viên & Lớp')} cot={cot} hang={g.hv} khoa={khoaEm} khung={false} the375={false} dinh
+            <Bang ten={t('Danh sách học sinh')} cot={cot} hang={g.hv} khoa={khoaEm} khung={false} the375={false} dinh
               hangRieng={(h) => (
                 <>
                   <tr className={`do-hang ${khopTim(h.ten, tim) >= 0 ? 'hang-khop' : ''}`}>

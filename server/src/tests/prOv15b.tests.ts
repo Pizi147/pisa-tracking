@@ -59,15 +59,12 @@ export async function runPrOv15bTests(t: YThucTestKit) {
       'link cũ: chỉ người có testGrade (và mục Test)');
   });
 
-  check('OV15b-6 · Lịch Test: mặc định khung có bài của người xem; cả hai có bài → cả hai (null); URL thắng; không bài → theo lớp', () => {
-    const f = (o: any) => d.khungLichTestMacDinh({ param: null, theoLop: null, coBai: { ft: 0, thuong: 0 }, dem: { ft: 3, thuong: 2 }, phamViHai: true, ...o });
-    assert(f({ coBai: { ft: 4, thuong: 2 } }) === null, 'cả hai có bài phải hiện cả hai');
-    assert(f({ coBai: { ft: 0, thuong: 2 } }) === 'thuong', 'chỉ lớp thường có bài → Lớp thường (không tự chọn Fast Track)');
-    assert(f({ coBai: { ft: 5, thuong: 0 } }) === 'ft', 'chỉ FT có bài → Fast Track');
-    assert(f({}) === null && f({ dem: { ft: 0, thuong: 2 } }) === 'thuong', 'không bài: theo lớp có trong tuần');
-    assert(f({ param: 'ft', coBai: { ft: 0, thuong: 9 } }) === 'ft' && f({ param: 'tat-ca', coBai: { ft: 1, thuong: 0 } }) === null, 'URL thắng');
-    assert(f({ param: 'ft', dem: { ft: 0, thuong: 2 }, phamViHai: false }) === 'thuong', 'URL khung rỗng ngoài phạm vi → bỏ');
-    assert(f({ theoLop: 'thuong', coBai: { ft: 3, thuong: 0 } }) === 'thuong', 'lớp trên đường dẫn → khung của lớp đó');
+  check('OV15b-6 · Lịch Test (N471): mặc định cả hai khung (null); URL thắng; lớp trên đường dẫn → khung của lớp', () => {
+    const f = (o: any) => d.khungLichTestMacDinh({ param: null, theoLop: null, dem: { ft: 3, thuong: 2 }, phamViHai: true, ...o });
+    assert(f({}) === null && f({ dem: { ft: 0, thuong: 2 } }) === null && f({ dem: { ft: 3, thuong: 0 } }) === null, 'mặc định phải là cả hai khung');
+    assert(f({ param: 'ft' }) === 'ft' && f({ param: 'tat-ca', theoLop: 'ft' }) === null, 'URL thắng');
+    assert(f({ param: 'ft', dem: { ft: 0, thuong: 2 }, phamViHai: false }) === null, 'URL khung rỗng ngoài phạm vi → bỏ');
+    assert(f({ theoLop: 'thuong' }) === 'thuong', 'lớp trên đường dẫn → khung của lớp đó');
   });
 
   /* LT-GON (chủ SP 05/11): khối "Quá hạn chấm" một hàng một lớp — `gopNoTheoLop` gộp từ dữ liệu đã nạp. */

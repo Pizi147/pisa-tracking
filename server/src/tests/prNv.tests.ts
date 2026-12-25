@@ -124,7 +124,7 @@ export async function runPrNvTests(t: YThucTestKit) {
     assert(g(nguoi(['system_admin'], [{ roleKey: 'system_admin', branchId: null }], het)) === null, 'phân công đã hết hiệu lực không tính');
   });
 
-  check('NV-4 · Học viên & Lớp: Quản trị dạy lớp chi nhánh khác không còn mặc định chi nhánh id nhỏ nhất; cnNho ngoài phạm vi bỏ qua; cnNho không đổi Phạm vi', () => {
+  check('NV-4 · Danh sách học sinh: Quản trị dạy lớp chi nhánh khác không còn mặc định chi nhánh id nhỏ nhất; cnNho ngoài phạm vi bỏ qua; cnNho không đổi Phạm vi', () => {
     const c2 = cnCoLop[cnCoLop.length - 1];
     const lop = lopTheoCn.get(c2)![0];
     const r = conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at)
@@ -159,7 +159,7 @@ export async function runPrNvTests(t: YThucTestKit) {
     }
     for (const q of ['', 'cn=2', 'xem=de-biet', 'periodId=4']) assert(d.coDichLienKet(new URLSearchParams(q)) === false, q);
     assert(/coDichLienKet\(/.test(docNguon('web/src/ui/chiNhanhMacDinh.ts')), 'useChiNhanhMacDinh chưa dùng coDichLienKet');
-    assert(/coDichLienKet\(/.test(docNguon('web/src/modules/students/StudentsPage.tsx')), 'Học viên & Lớp gửi cnNho cả khi link trỏ lớp');
+    assert(/coDichLienKet\(/.test(docNguon('web/src/modules/students/StudentsPage.tsx')), 'Danh sách học sinh gửi cnNho cả khi link trỏ lớp');
   });
 
   /* SL1 (A7-01, X-03 / 9.2-3 — chủ SP 20/10 thay luật 06/10): hộp theo chi nhánh của trang; còn lại: chip Tất cả (không lọc) = badge mọi chi nhánh. */

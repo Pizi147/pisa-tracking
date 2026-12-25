@@ -13,7 +13,7 @@ import { notFound } from '../util.ts';
 import { DS_JSON, db, docTruoc, motLanTinh, theoLoJson } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import {
-  LOP_NAY_SQL, activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
+  LOP_NAY_SQL, activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laGvSpeaking, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
 } from '../permissions.ts';
 import { ASSESSED_SKILLS, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
 import { classScoreSheet, conBaiCanCham, cuaLuoiFt, docClassScoreSheet, docListAttempts, listAttempts, type AttemptFilters, type MonDoiLich } from '../fasttrack/attempts.ts';
@@ -501,7 +501,7 @@ export function oQuaHanCham(
   p: Principal, o: { branchId?: number | null; phamVi?: PhamViLichTest | null; classId?: number | null; khung?: Khung | null; tvv?: number | null }, today: string = demoToday(),
 ): { ids: number[]; khac: number[]; lop: number } {
   const coPhanCong = defaultWorkScope(p) === 'mine' && !laHeadHoacQt(p);
-  const cuaToi = coPhanCong && (o.phamVi ?? 'cua-toi') === 'cua-toi';
+  const cuaToi = coPhanCong && (o.phamVi ?? macDinhTest(p, o.classId, today).phamVi) === 'cua-toi';
   const lopCuaToi = lopToiDay(p, today);
   /*
    * TD-CHAM (Turso, log 24 h: 121 lần · ~1,8 K dòng): chỉ nạp nợ điểm của lớp vòng lặp dưới còn giữ — lớp đang lọc / "Lớp tôi dạy" / lớp FT khi xem khung FT
@@ -550,6 +550,20 @@ export function dsQuaHanCham(p: Principal, o: Parameters<typeof oQuaHanCham>[1],
 }
 
 // ---------------------------------------------------------------- Lịch Test
+
+/**
+ * N471 (chủ SP 25/12): mở Test đúng chỗ theo vai. Tài khoản chỉ có vai GV: GV Speaking (`laGvSpeaking`) → tuần này, mọi lớp được chấm;
+ * chỉ dạy L R W → tuần trước, lớp mình dạy. Vai khác, tài khoản kiêm vai, GVCN không dạy môn, đường dẫn có `classId` → tuần này, phạm vi như trước.
+ */
+function macDinhTest(p: Principal, classId: number | null | undefined, today: string): { luiTuan: boolean; phamVi: PhamViLichTest } {
+  const gv = !classId && p.roleKeys.every((k) => k === 'teacher');
+  const gvS = gv && laGvSpeaking(p, today);
+  const day = p.assignments.filter((a) => a.skill && activeAt(a, today)).map((a) => a.skill);
+  return { luiTuan: gv && !gvS && day.length > 0 && !day.includes('speaking'), phamVi: gvS ? 'tat-ca' : 'cua-toi' };
+}
+/** Tuần mở ra khi đường dẫn không ghi tuần (một ngày trong tuần đó). */
+export const ngayMoTest = (p: Principal, classId: number | null | undefined, today: string = demoToday()): string =>
+  (macDinhTest(p, classId, today).luiTuan ? addDays(today, -7) : today);
 
 export type DongLichTest = {
   key: string; dotLabel: string; kyNang: string[]; kyNangLabel: string;
@@ -911,7 +925,7 @@ export function lichTest(
   const scope = scopeLichTest(p, today);   // VAI-0 (N77): BPXL thấy lịch mọi chi nhánh
   const coPhanCong = defaultWorkScope(p) === 'mine' && !laHeadHoacQt(p);
   /* Không có phân công thì "Lớp tôi dạy" là tập rỗng — luôn xem Tất cả. */
-  const phamVi: PhamViLichTest = coPhanCong ? o.phamVi ?? 'cua-toi' : 'tat-ca';
+  const phamVi: PhamViLichTest = coPhanCong ? o.phamVi ?? macDinhTest(p, o.classId, today).phamVi : 'tat-ca';
   const khong: TongQuanLich = { daCham: 0, tong: 0, conPhaiCham: 0, no: { bai: 0, lop: 0 }, khac: { con: 0, no: 0 } };
   const rong: LichTest = {
     scopeEmpty: scope.none, tuan: null, laTuanNay: false, phamVi, coPhamViRong: false, coPhanCong, lopDangLoc: null,

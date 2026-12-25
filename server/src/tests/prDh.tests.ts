@@ -10,7 +10,7 @@ const doc = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 export async function runPrDhTests(t: YThucTestKit) {
   const { check, checkAsync, assert, conn, TODAY, P } = t;
   const d: any = await import('../../../shared/domain/index.ts');
-  console.log('\nPR-DH · Bảng Học viên & Lớp, điều hướng hồ sơ');
+  console.log('\nPR-DH · Bảng Danh sách học sinh, điều hướng hồ sơ');
   const goc = { nhanLuot: null, tuanBatDau: null, kyVong: null, conLuotChuaXep: null, lichThi: null, homNay: '2026-10-03', khung: 'ft' as const };
   const tuan = d.tuanLich('2026-10-12', '2026-10-03');   // phép khớp hàm thật, không đổi hàm cho khớp phép
 
@@ -55,7 +55,7 @@ export async function runPrDhTests(t: YThucTestKit) {
   });
 
   check('PR-DH (3) · docNguCanhDs: chỉ nhận danh sách đúng dạng, đúng loại, có chứa id đang xem (dữ liệu từ sessionStorage/state là dữ liệu ngoài)', () => {
-    const ok = { loai: 'hoc-vien', ids: [4, 8, 9], nhan: 'Học viên & Lớp' };
+    const ok = { loai: 'hoc-vien', ids: [4, 8, 9], nhan: 'Danh sách học sinh' };
     assert(JSON.stringify(d.docNguCanhDs(ok, 'hoc-vien', 8)) === JSON.stringify(ok), 'hợp lệ');
     for (const [x, loai, id, vi] of [
       [ok, 'lop', 8, 'sai loại'], [ok, 'hoc-vien', 5, 'id không có trong ds'], [null, 'hoc-vien', 8, 'null'], ['x', 'hoc-vien', 8, 'chuỗi'],
@@ -97,7 +97,7 @@ export async function runPrDhTests(t: YThucTestKit) {
     }
   });
 
-  check('PR-DH (2) · Học viên & Lớp: cả hai nhóm có cột "Ngày thi" (V5 C21; ExamPlanText ở bảng và thẻ), 8 cột khớp hàng lớp', () => {
+  check('PR-DH (2) · Danh sách học sinh: cả hai nhóm có cột "Ngày thi" (V5 C21; ExamPlanText ở bảng và thẻ), 8 cột khớp hàng lớp', () => {
     /* UI-HV-LOP (Q-7): Học viên & Lớp là danh sách gọn (cột Lịch thi — `ChipLichThi`); bảng HV theo lớp đã gỡ khỏi BangHocVienLop. */
     assert(/<ChipLichThi l=\{h\.lich\} \/>/.test(doc('web/src/modules/students/DanhSachHvLop.tsx')), 'cột Lịch thi');   // N153: sau thi thật → badge NhanSauThi, không ghép "chờ KQ" vào chip lịch
   });

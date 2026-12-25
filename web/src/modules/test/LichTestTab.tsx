@@ -191,14 +191,11 @@ export function LichTestTab() {
     const lop = (k: Loai) => new Set(tatCaHang.filter((x) => loaiCua(x) === k).map((x) => x.classId)).size;
     return { ft: lop('ft'), thuong: lop('thuong') };
   }, [tatCaHang]);
-  /* OV-15b (C14): `null` = cả hai khung. Mặc định khung có bài của người xem; cả hai có bài → hiện cả hai (`khungLichTestMacDinh`). */
+  /* N471: `null` = cả hai khung, mặc định của mọi vai (`khungLichTestMacDinh`). */
   const loai: Loai | null = useMemo(() => {
     if (!data) return null;
     const theoLop = tatCaHang.find((l) => l.classId === urlClassId);
-    const coBai = { ft: 0, thuong: 0 };
-    /* Bài của người xem: có phân công thì phần của mình (`phan`), Quản lý / Quản trị thì cả hàng — như badge khối. */
-    for (const l of tatCaHang) coBai[loaiCua(l)] += 'conBaiCuaToi' in l ? (l.phan ? l.conBaiCuaToi : l.conBai) : (l.phan ? l.phan.toi?.con ?? 0 : l.conBai);
-    return khungLichTestMacDinh({ param: loaiParam, theoLop: theoLop ? loaiCua(theoLop) : null, coBai, dem, phamViHai: phamViCoHaiKhung() });
+    return khungLichTestMacDinh({ param: loaiParam, theoLop: theoLop ? loaiCua(theoLop) : null, dem, phamViHai: phamViCoHaiKhung() });
   }, [data, dem, tatCaHang, loaiParam, urlClassId]);
   const theoKhung = <T extends { mode: LopLichTest['mode']; kind?: string | null }>(ds: T[]) => ds.filter((x) => !loai || loaiCua(x) === loai);
   /* LT-GON (chủ SP 05/11): khối "Quá hạn chấm" MỘT HÀNG MỘT LỚP — gộp mọi đợt / MT / bài của lớp từ dữ liệu đã nạp (không thêm request). */
@@ -390,7 +387,7 @@ export function LichTestTab() {
           {urlClassId && (
             <div className="w-full">
               {/* GD-11a (⑦ A4, R7.5): một tên "Lớp: X ✕" — cùng dáng chip bỏ lọc ở Kế hoạch Test. */}
-              <button type="button" onClick={() => datThamSo({ classId: null, kn: null })} aria-label={t('Bỏ lọc lớp')}
+              <button type="button" onClick={() => datThamSo({ classId: null, kn: null, periodId: tuanId ? String(tuanId) : null })} aria-label={t('Bỏ lọc lớp')}
                 className="nut-loc nut-loc-dang">
                 {/* K5-08: lớp ngoài phạm vi (máy chủ không trả mã) — nói thẳng, không lộ id thô "#86". */}
                 {data.lopDangLoc ? t('Lớp: {ma}', { ma: data.lopDangLoc.code }) : t('Lớp ngoài phạm vi của bạn')} <span aria-hidden>✕</span>
@@ -449,7 +446,7 @@ export function LichTestTab() {
         ? <span className="inline-flex shrink-0" data-hd={session?.nav?.students ? 'test-lich-thi-that' : undefined}>{nutBaCham}</span> : nutXuat, choNut)}
       {moXuat && data.tuan && (
         <NganXuatTest dau="diem" lich={{ branchId, classIds: [] }} onDong={() => setMoXuat(false)}
-          diem={{ khung: loai ?? 'ft', chiNhanh: branchId, lop: data.lopDangLoc ? { id: data.lopDangLoc.id, ma: data.lopDangLoc.code } : null, tvv: data.tvv?.ds?.find((v) => v.id === data.tvv?.dang) ?? null,
+          diem={{ khung: loai ?? (dem.thuong > 0 && !dem.ft ? 'thuong' : 'ft'), chiNhanh: branchId, lop: data.lopDangLoc ? { id: data.lopDangLoc.id, ma: data.lopDangLoc.code } : null, tvv: data.tvv?.ds?.find((v) => v.id === data.tvv?.dang) ?? null,
             thoiGianMacDinh: { kieu: 'tuan', tu: data.tuan.weekStart, den: data.tuan.weekStart } }}   /* SL1 (V3B-07 #6): đúng tuần đang xem, không từ đầu tháng */ />
       )}
     </div>

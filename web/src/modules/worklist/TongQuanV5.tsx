@@ -163,7 +163,7 @@ export const phuGv = (h: Pick<HangGv, 'mon'>) => h.mon || null;
  * Ô "Việc của tôi ›" — GV (chủ SP 23/10) + [XM 3] chủ SP 11/11: TVV · QL · Admin cũng có (CLAUDE.md "việc của tôi ở trang đầu vai"). Số = `summary.viec` của `/my-work`
  * (cùng `demDongViec` với badge / Công việc), đọc từ bản khung App đã tải cho badge (`useSoViecCuaToi`) — KHÔNG GET `/my-work` lần nữa (trước XM 3 Tổng quan GV
  * tự gọi nên thường thành hai lời gọi `/my-work` mỗi lần mở trang). Cả ô là link Công việc (MO-TAT-CA 05/11).
- * Head tutor chưa có Công việc (không `workSupport`) → không ô.
+ * Chưa có Công việc (không `workSupport`) → không ô.
  */
 /* `dai` — GD-4 e (⓪ dòng 22, trang-dau-tvv [XM-1]): ô của dải mỏng — số không bấm, giữ "m quá hạn"; nhãn "Việc ›" đổi trang Công việc. */
 export function OViecCuaToi({ dai, khongBam, lienKet }: { dai?: boolean; /** GD-8: đang ở Công việc — nhãn "Việc" không link ([XM-1]). */ khongBam?: boolean;
@@ -228,7 +228,7 @@ export function DaiChiSoTvv({ chiSo, em }: { chiSo: ChiSoTvv | undefined; em: re
   );
 }
 
-/* ───────────── Admin · Head tutor ───────────── */
+/* ───────────── Admin ───────────── */
 
 
 /**
@@ -239,8 +239,8 @@ export function lienKetTq(vai: string, o: { id?: number; cn: number | null; ky?:
   const cn = o.cn ? `&cn=${o.cn}` : '';
   const baoCao = { to: `/phan-tich?goc=bao-cao${cn}`, nhan: t('Báo cáo'), goiY: o.ky ? kyChu(o.ky) : undefined };
   const lichThi = { to: `/hoc-vien?view=lich-thi${cn}`, nhan: t('Lịch thi') };
-  /* LG-7: Head tutor / GV chưa có lớp — như trang đầu GV (Công việc), không link cạnh tiêu đề. GV có lớp không tới đây (chuyển sang Công việc). */
-  if (vai === 'ht') return [];
+  /* LG-7: GV chưa có lớp — như trang đầu GV (Công việc), không link cạnh tiêu đề. GV có lớp không tới đây (chuyển sang Công việc). */
+  if (vai === 'rong') return [];
   /* GD-14 (⑧ XM-7): bỏ "Kế hoạch Test ›" đầu trang — đã ở ô "Lượt MT tuần này ›" và đầu khối Lịch sắp tới. */
   if (vai === 'admin') { const q = o.cn ? `?cn=${o.cn}` : ''; return [{ to: `/test/lich${q}`, nhan: t('Lịch tuần') }]; }
   if (vai === 'cx') return [lichThi, baoCao];   // GD-14 (⑧ T4): một tên "Báo cáo ›

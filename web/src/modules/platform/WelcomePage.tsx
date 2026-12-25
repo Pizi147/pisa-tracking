@@ -378,7 +378,7 @@ function RegisterForm({ info, email, setEmail, onDangNhap, onQuen }: OEmail & { 
         <OMatKhau nhan={t('Mật khẩu')} moi value={form.password} onChange={(password) => setForm({ ...form, password })} />
       </div>
 
-      {/* Danh sách trắng `VAI_DANG_KY` (máy chủ kiểm lại): không có Quản trị, GĐCN, Lead, Head tutor. */}
+      {/* Danh sách trắng `VAI_DANG_KY` (máy chủ kiểm lại): không có Quản trị, GĐCN, Lead. */}
       <Field as="div" label={t('Vai trò')}>
         <div className="flex flex-wrap gap-2">
           {VAI_DANG_KY.map((r) => (

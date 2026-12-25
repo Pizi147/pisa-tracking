@@ -1,9 +1,8 @@
 /**
- * TU-a (đặc tả Tutor mục 3.1–3.3, 4): CHỈ THÊM — bảng `tutors` + `tutor_nhan_xet`, 9 cột của `case_followup_buoi` (dòng cũ NULL), chỉ mục, vai
- * `head_tutor` + quyền (`migratePermissions` không chèn vai mới — khuôn `prOv2.ts`; hai quyền mới cho Quản trị / QL đi đường `migratePermissions`).
+ * TU-a (đặc tả Tutor mục 3.1–3.3, 4): CHỈ THÊM — bảng `tutors` + `tutor_nhan_xet`, 9 cột của `case_followup_buoi` (dòng cũ NULL), chỉ mục
+ * (vai `head_tutor` + quyền `tutor.*` đã bỏ — N472, `prDot33a.ts`).
  * Câu tạo giống hệt `schema.sql` (phép kiểm TU-1a so cột, khoá ngoài, chỉ mục). Chạy lặp không làm gì.
  */
-import { ROLES, ROLE_PERMISSIONS } from '../seed/data.ts';
 
 export const DDL_TU = `
 CREATE TABLE IF NOT EXISTS tutors (
@@ -55,16 +54,6 @@ export function migratePrTu(conn: any, applied: string[]) {
   if (!conn.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_followup_buoi_tutor'`).get()) {
     conn.exec('CREATE INDEX idx_followup_buoi_tutor ON case_followup_buoi(tutor_id)');
     da.push('chỉ mục buổi theo tutor');
-  }
-  if (!conn.prepare(`SELECT 1 FROM roles WHERE key = 'head_tutor'`).get()) {
-    const roleId = Number(conn.prepare("INSERT INTO roles (key, name_vi, status) VALUES ('head_tutor', ?, 'active')")
-      .run(ROLES.find((r) => r.key === 'head_tutor')!.name).lastInsertRowid);
-    for (const k of ROLE_PERMISSIONS.head_tutor) {
-      const perm = conn.prepare('SELECT id FROM permissions WHERE key = ?').get(k) as any;
-      if (!perm) throw new Error(`TU-a: thiếu quyền ${k} — migratePermissions phải chạy trước.`);
-      conn.prepare('INSERT INTO role_permissions (role_id, permission_id) VALUES (?,?)').run(roleId, perm.id);
-    }
-    da.push('vai Head tutor');
   }
   if (da.length) applied.push(`TU-a: ${da.join(', ')}. Dữ liệu cũ giữ nguyên.`);
 }

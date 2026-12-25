@@ -18,7 +18,7 @@ export async function runPrSvSo3Tests(t: YThucTestKit) {
   const tqV5: any = await import('../worklist/tongQuanV5.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { boLichTuTao, luotThu } = await import('./luotThu.ts');
-  console.log('\nV5 · SV-SO3 — Kết quả MT (MT0 · MT1 · MT2 · MT3+ · Thi thật), hàng HV của Học viên & Lớp');
+  console.log('\nV5 · SV-SO3 — Kết quả MT (MT0 · MT1 · MT2 · MT3+ · Thi thật), hàng HV của Danh sách học sinh');
   const get = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const thu = <T>(fn: () => T): T => {
     conn.exec('BEGIN IMMEDIATE');

@@ -19,7 +19,7 @@ export async function runPrOv10bTests(t: YThucTestKit) {
   const classes: any = await import('../classes/classes.ts');
   const hvl: any = await import('../classes/hocVienLop.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
-  console.log('\nPR-OV10b · Liên hệ (SĐT HV, phụ huynh) + Học viên & Lớp / hồ sơ theo vai TVV · CX');
+  console.log('\nPR-OV10b · Liên hệ (SĐT HV, phụ huynh) + Danh sách học sinh / hồ sơ theo vai TVV · CX');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -163,7 +163,7 @@ export async function runPrOv10bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV10b-9 · TVV › Học viên & Lớp: "HV của tôi" mặc định; chip = `chipHocVien` (một nguồn); dòng đủ cột; HV Tạm dừng vẫn có dòng', () => {
+  check('OV10b-9 · TVV › Danh sách học sinh: "HV của tôi" mặc định; chip = `chipHocVien` (một nguồn); dòng đủ cột; HV Tạm dừng vẫn có dòng', () => {
     thu(() => {
       for (const id of em) conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(idTvv, id);
       students.updateStudent(P.mbManager, em[1], LH);
@@ -241,7 +241,7 @@ export async function runPrOv10bTests(t: YThucTestKit) {
       const w = r.viewer;
       const c = dm.mucQuanLyDong({ suaHocVien: w.coTheSuaHocVien, chuyenTiep: w.coTheChuyenTiep, suaThongTin: w.coTheSuaThongTin, suaThem: w.coTheSuaThem,
         suaLoTrinh: w.coTheSuaLoTrinh, gvLop: w.laGvLop, nhapThiThat: w.coTheNhapThiThat, chuyenLop: w.coTheChuyenLop, tamDung: w.coTheTamDung }, { status: 'active', ft: true }).map((m: any) => m.key).join();
-      assert(c === b, `${ten}: ⋯ dòng Học viên & Lớp [${c}] ≠ ⋯ hồ sơ [${b}]`);
+      assert(c === b, `${ten}: ⋯ dòng Danh sách học sinh [${c}] ≠ ⋯ hồ sơ [${b}]`);
     }
     xoaNho();
   });

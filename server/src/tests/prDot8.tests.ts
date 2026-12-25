@@ -139,7 +139,7 @@ export async function runPrDot8Tests(t: YThucTestKit) {
     const q = (s: string) => new URLSearchParams(s);
     assert(!d.coDichLienKetCongViec(q('viec=score%3A1%7Cmock%7Cp7%7Cu13')) && !d.coDichLienKetCongViec(q('')), '?viec= vẫn bỏ chi nhánh mặc định ở Công việc');
     assert(d.coDichLienKetCongViec(q('viec=x&lop=3')) && d.coDichLienKetCongViec(q('the=7')), '?lop= / ?the= phải bỏ chi nhánh mặc định');
-    assert(d.coDichLienKet(q('viec=x')), 'trang khác (badge App, Học viên & Lớp) đổi theo');
+    assert(d.coDichLienKet(q('viec=x')), 'trang khác (badge App, Danh sách học sinh) đổi theo');
     assert(d.mucCuaViec({ group: 'missing_data', key: 'mt-thi:6' }) === 'mt-thi' && d.nhanMucCv('mt-thi') === 'MT sau ngày thi' && d.mucCuaViec({ group: 'missing_data', key: 'moc:6' }) === 'lich-mt',
       'mục MT sau ngày thi');
   });

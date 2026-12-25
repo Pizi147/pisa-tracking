@@ -238,7 +238,9 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
     ['Tiêu đề thông báo cũ', /Vi phạm mới —|Xem lại case|Xác nhận nguyên nhân \S+ —|Đăng ký tài khoản mới —/],
   ], [...KY_THUAT, ['web/src/modules/platform/WelcomePage.tsx', ''],
     /* BCPH-PDF: chữ in TỆP PDF gửi phụ huynh, chép nguyên mẫu chủ SP ("Học sinh / Student name") — không phải chữ màn web. */
-    ['shared/domain/pdfBaoCaoPh.ts', 'Học sinh / Student name']]);
+    ['shared/domain/pdfBaoCaoPh.ts', 'Học sinh / Student name'],
+    /* N473: tên ngắn của trang "Danh sách học sinh" trên thanh dưới — chỉ đúng chỗ này. */
+    ['shared/domain/dieuHuong.ts', "labelNgan: t('Học sinh')"]]);
   check('S3 (6) · Tiêu đề thông báo theo mẫu "việc · HV · lớp" (dấu · , không còn "— tên")', () => {
     const yc = docNguon('server/src/duyet/yeuCau.ts');
     for (const mau of ['Yêu cầu ${meta.nhan}']   /* N206 Q5: tin "Chờ duyệt" / "Bổ sung" / "Quá hạn duyệt" đã bỏ */) assert(yc.includes(mau), mau);

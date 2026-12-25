@@ -15,7 +15,6 @@ export async function runMtTrangThaiTests(t: YThucTestKit) {
   const ketQuaHuy: any = await import('../fasttrack/ketQuaHuy.ts');
   const regular: any = await import('../normal/regular.ts');
   const keHoach: any = await import('../keHoach/keHoachTest.ts');
-  const tutors: any = await import('../tutors/trang.ts');
   const week: any = await import('../platform/week.ts');
   const permissions: any = await import('../permissions.ts');
   const yeuCau: any = await import('../duyet/yeuCau.ts');
@@ -582,15 +581,4 @@ export async function runMtTrangThaiTests(t: YThucTestKit) {
     assert(dau(r.id, r.skill).raw_score === r.raw_score, 'Khôi phục điểm lớp thường');
   }));
 
-  check('LUAT34-L3b · Tutor: người ghi sửa nhận xét quá 24 giờ (có trước → sau); xoá vẫn 24 giờ', () => thu(() => {
-    const tutor = one('SELECT id FROM tutors LIMIT 1');
-    assert(tutor, 'tiền đề: có tutor');
-    const id = Number(conn.prepare(`INSERT INTO tutor_nhan_xet (tutor_id, ket_luan, noi_dung, nguoi_id, luc) VALUES (?, 'on', 'Dạy đều, HV tiến bộ.', ?, '2026-01-01T00:00:00.000Z')`)
-      .run(tutor.id, P.admin.userId).lastInsertRowid);
-    tutors.suaNhanXet(P.admin, id, { ketLuan: 'can_cai_thien', noiDung: 'Cần chuẩn bị bài kỹ hơn.' });
-    assert(one('SELECT noi_dung FROM tutor_nhan_xet WHERE id = ?', id).noi_dung === 'Cần chuẩn bị bài kỹ hơn.', 'sửa quá 24 giờ');
-    const nk = one(`SELECT before_json FROM audit_logs WHERE action = 'tutor.nhan_xet_sua' AND entity_id = ? ORDER BY id DESC LIMIT 1`, id);
-    assert(/Dạy đều/.test(nk?.before_json ?? ''), 'nhật ký trước → sau');
-    assert(loi(() => tutors.xoaNhanXet(P.admin, id))?.status === 400, 'xoá quá 24 giờ vẫn chặn');
-  }));
 }

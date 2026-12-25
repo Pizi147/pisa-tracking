@@ -40,7 +40,7 @@ export async function runPrOv14bTests(t: YThucTestKit) {
   const chuaThi = em('C', { exam_date: addDays(TODAY, 20), exam_month: addDays(TODAY, 20).slice(0, 7) });
   xoaNho();
 
-  check('OV14b-1 · roster (Học viên & Lớp QL / GV, hồ sơ lớp FT) cùng giai đoạn + hạn với panel một HV; lọc "Đã thi · chờ kết quả" = tập chip TVV / CX', () => {
+  check('OV14b-1 · roster (Danh sách học sinh QL / GV, hồ sơ lớp FT) cùng giai đoạn + hạn với panel một HV; lọc "Đã thi · chờ kết quả" = tập chip TVV / CX', () => {
     const ro = classes.classRoster(QL, l, undefined, true) as any[];
     const dong = (sid: number) => ro.find((r) => r.id === sid);
     for (const sid of [daThi, coKq]) {

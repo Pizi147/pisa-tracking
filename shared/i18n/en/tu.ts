@@ -7,7 +7,6 @@ export const EN_TU = {
   'Gửi feedback về HV cho GV': 'Sent student feedback to the teacher',
   'Chuẩn bị': 'Prepared',
   'Tài liệu': 'Materials',
-  'Feedback GV': 'Teacher feedback',
   'Tutor khác': 'Other tutor',
   'Hình thức': 'Mode',
   'Tutor buổi này': 'Tutor this session',

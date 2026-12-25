@@ -61,7 +61,7 @@ export default {
         { ten: 'Theo dõi yêu cầu đã gửi', anh: 'yeu-cau', o: CV + 'Yêu cầu của tôi', buoc: ['Bấm **Yêu cầu của tôi**.', 'Xem yêu cầu bị từ chối và lý do.', 'Bấm **Mở ›** để sửa, gửi lại.', 'Xem yêu cầu Head chưa trả lời.'], xong: 'không còn yêu cầu bị từ chối cần làm lại.' },
         { nhom: 'Xem thông tin' },
         { ten: 'Lịch Test và bài quá hạn chấm', anh: 'lich-test', o: 'Test › Lịch Test tuần', buoc: ['Chọn tuần.', 'Xem lớp quá hạn chấm.', 'Bấm **Nhập điểm** để chấm ngay.', 'Bấm **Lịch thi thật ›** để xem lịch thi IELTS.'], xong: 'mục Quá hạn chấm trống.' },
-        { ten: 'Lịch thi thật', anh: 'lich-thi', o: 'Học viên & Lớp › Lịch thi', buoc: ['Mở **Lịch thi**.', 'Lọc theo tình trạng.', 'GVCN bấm vào ô, gõ ngày thi, nơi thi, rồi bấm **Chốt ngày**.', 'Bấm **+ Ghi chú** nếu cần.'], xong: 'HV có ngày thi. Bấm **Xuất Excel** để lấy danh sách đang lọc.' },
+        { ten: 'Lịch thi thật', anh: 'lich-thi', o: 'Danh sách học sinh › Lịch thi', buoc: ['Mở **Lịch thi**.', 'Lọc theo tình trạng.', 'GVCN bấm vào ô, gõ ngày thi, nơi thi, rồi bấm **Chốt ngày**.', 'Bấm **+ Ghi chú** nếu cần.'], xong: 'HV có ngày thi. Bấm **Xuất Excel** để lấy danh sách đang lọc.' },
         { ten: 'Xem số của bạn', anh: 'ho-so-gv', o: 'Tên bạn › Hồ sơ giáo viên', buoc: ['Chọn khoảng tuần.', 'Xem tỉ lệ việc làm đúng hạn.', 'Xem tỉ lệ chấm Test đúng hạn.', 'Mở **Việc & Case** để xem từng việc.'], xong: 'thấy danh sách sau mỗi con số.' },
       ] },
       { loai: 'cuoi', gap: [

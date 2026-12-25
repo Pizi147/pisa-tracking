@@ -8,7 +8,6 @@
 export async function runSuaRa1228Tests(t: any) {
   const { check, checkAsync, assert, conn, P } = t;
   const vx: any = await import('../phanTich/viecDaXong.ts');
-  const tr: any = await import('../tutors/trang.ts');
   const api = await import('../../../web/src/lib/api.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   const { loadPrincipal } = await import('../permissions.ts');
@@ -63,20 +62,4 @@ export async function runSuaRa1228Tests(t: any) {
       assert(kq.ok === true && lan === 2, `đồng ý phải gửi lại đúng 1 lần: ${lan}`);
     } finally { globalThis.fetch = goc; }
   });
-
-  // ---------------------------------------------------------------- F08
-  check('F08 · nhận xét Tutor: người ghi sửa mọi lúc, xoá chỉ trong 24 giờ; người khác không sửa / xoá', () => thu(() => {
-    const HT = loadPrincipal(one(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'head_tutor' LIMIT 1`).id);
-    const tutor = Number(run(`INSERT INTO tutors (ten, noi_day_branch_id, chi_online, ky_nang, created_at) VALUES (?,?,?,?,?)`, 'Thử F08', one(`SELECT id FROM branches LIMIT 1`).id, 0, 'L,R', '2026-09-01T00:00:00.000Z').lastInsertRowid);
-    const ghi = (nguoi: number, luc: string) => run(`INSERT INTO tutor_nhan_xet (tutor_id, ket_luan, noi_dung, nguoi_id, luc) VALUES (?,?,?,?,?)`, tutor, 'can_cai_thien', 'Nhận xét thử đủ dài', nguoi, luc);
-    const gio = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
-    ghi(HT.userId, gio(2)); ghi(HT.userId, gio(48)); ghi(P.admin.userId, gio(1));
-    const ds = tr.panelTutor(HT, tutor, { tu: '2026-01-05', den: '2026-12-27' }).nhanXet as any[];
-    const moi = ds.filter((n) => n.nguoi === one('SELECT full_name FROM users WHERE id = ?', HT.userId).full_name);
-    const nM = moi.find((n) => Date.now() - new Date(n.luc).getTime() < 24 * 3600_000)!;
-    const nC = moi.find((n) => Date.now() - new Date(n.luc).getTime() >= 24 * 3600_000)!;
-    assert(nM.coSua && nM.coXoa, `bản trong 24 giờ: ${JSON.stringify([nM.coSua, nM.coXoa])}`);
-    assert(nC.coSua === true && nC.coXoa === false, `bản quá 24 giờ phải sửa được, không xoá: ${JSON.stringify([nC.coSua, nC.coXoa])}`);
-    assert(ds.filter((n) => !moi.includes(n)).every((n) => !n.coXoa), 'nhận xét của người khác không xoá được (R2 C9: Head tutor sửa được hộ)');
-  }));
 }

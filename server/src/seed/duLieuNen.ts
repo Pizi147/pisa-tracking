@@ -111,8 +111,6 @@ export function napDuLieuNen(conn: any, now: string): { roleId: Map<string, numb
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_ket_pet_4kn_at', now, now);
   /* N52 (chủ SP 18/11): vai CX dựng từ ROLE_PERMISSIONS đã đủ quyền mới — đánh dấu để `migratePrCxN52` không chạy trên DB mới. */
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_cx_n52_quyen_at', now, now);
-  /* TU2-1 (TU12): như trên — CX dựng từ ROLE_PERMISSIONS đã có `tutor.view`; `migratePrTutor2` không chạy phần quyền trên DB mới. */
-  conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_tutor2_cx_tutor_view_at', now, now);
   /* SUA-2211-B: vai TVV dựng từ ROLE_PERMISSIONS đã không có `analysis.view` — `migratePrTvvPt` không chạy trên DB mới. */
   conn.prepare('INSERT INTO demo_config (key, value, updated_at) VALUES (?,?,?)').run('pr_tvv_bo_phan_tich_at', now, now);
   /* SUA-2211-B2: TVV dựng từ ROLE_PERMISSIONS đã có `test.view` — `migratePrTvvTest` không chạy trên DB mới. */

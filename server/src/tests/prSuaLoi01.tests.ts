@@ -1,5 +1,5 @@
 /**
- * Rà ngoài `01-CRM-PISA-sua-loi.md` (25/11) B2–B7 — kiểm nguồn (các trang này không có phép kiểm dựng React; mỗi mẫu là đúng chỗ sửa, gỡ là lỗi quay lại).
+ * Rà ngoài `01-CRM-PISA-sua-loi.md` (25/11) B3–B7 — kiểm nguồn (các trang này không có phép kiểm dựng React; mỗi mẫu là đúng chỗ sửa, gỡ là lỗi quay lại).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,14 +10,7 @@ const doc = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8') as string
 
 export async function runPrSuaLoi01Tests(t: { check: any; assert: any }) {
   const { check, assert } = t;
-  console.log('\nSUA-LOI-01 — B2–B7: lưu chậm giữ chữ mới · gập Case mở đích danh · lỗi tải danh mục phụ báo tại chỗ + Thử lại');
-  check('B2 · Tutor: lưu nhận xét chỉ dọn form khi form còn đúng bản đã gửi; gõ tiếp vào nhận xét vừa tạo → lần sau sửa đúng nhận xét đó', () => {
-    const s = doc('web/src/modules/tutor/PanelTutor.tsx');
-    assert(s.includes('formNay.current = { kl, noiDung, dangSua };') && s.includes('const f = formNay.current;')
-      && s.includes('if (f.kl === gui0.kl && f.noiDung === gui0.noiDung && f.dangSua === gui0.dangSua) boForm();'), 'thành công vẫn xoá chữ gõ trong lúc lưu');
-    assert(s.includes('else if (f.dangSua === gui0.dangSua && !gui0.dangSua && moi?.id) setDangSua(moi.id);'), 'gõ tiếp sau khi tạo → lần Lưu sau tạo bản trùng');
-    assert(!/await api\.post\(`\/tutors\/\$\{id\}\/nhan-xet`, than\);\s*boForm\(\);/.test(s), 'còn boForm() vô điều kiện sau lưu');
-  });
+  console.log('\nSUA-LOI-01 — B3–B7: lưu chậm giữ chữ mới · gập Case mở đích danh · lỗi tải danh mục phụ báo tại chỗ + Thử lại');
   check('B3 · Cột Case: "Gập Case" khi Case mở theo yêu cầu (ep) tiêu yêu cầu đó — một lần bấm gập được; huỷ form trong Case giữ Case mở', () => {
     const s = doc('web/src/modules/students/CotCaseHv.tsx');
     assert(s.includes('if (ep && moRa) setDaDong((x) => ({ ...x, [c.id]: ep.n }));'), 'gập không tiêu ep → `!!ep` giữ Case mở');

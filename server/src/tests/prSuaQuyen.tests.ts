@@ -16,7 +16,6 @@ export async function runPrSuaQuyenTests(t: any) {
   const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
   const accounts: any = await import('../platform/accounts.ts');
-  const tutor: any = await import('../tutors/trang.ts');
   const xuLy: any = await import('../yThuc/xuLy.ts');
   const lo: any = await import('../yThuc/lo.ts');
   const svc: any = await import('../fasttrack/attempts.ts');
@@ -160,24 +159,7 @@ export async function runPrSuaQuyenTests(t: any) {
     });
   } finally { may.close(); }
 
-  check('SQ-4 · Tutor: Head chi nhánh nơi dạy sửa được nhận xét (coSua dòng) dù không viết mới (coSua panel); "Xoá tutor" ẩn (coBuoi) + máy chủ 403', () => thu(() => {
-    const id = one(`SELECT t.id FROM tutors t WHERE t.ten = 'Đặng Thu Hà'`)?.id;
-    const head = loadPrincipal(nguoi('manager', 'HD'));
-    assert(id && head, 'seed thiếu tutor Đặng Thu Hà / Head HD');
-    const d = tutor.panelTutor(head, id, { tu: '2026-01-05', den: '2026-12-28' });
-    assert(d.coSua === false && d.nhanXet.length > 0 && d.nhanXet.every((n: any) => n.coSua === true && n.coXoa === false),
-      `Head: panel coSua ${d.coSua}, nhận xét ${JSON.stringify(d.nhanXet.map((n: any) => [n.coSua, n.coXoa]))}`);
-    assert(d.coBuoi === true, 'Head: coBuoi phải true (web ẩn "Xoá tutor")');
-    assert(ma(() => tutor.xoaTutor(head, id)) === 403, 'Head xoá tutor phải 403');
-  }));
-
-  check('SQ-4w · web Tutor (điểm 4 + 17): form nhận xét hiện khi đang sửa (Head); bấm Sửa khi còn chữ → hỏi, không đè; hộp tutor / gộp có daSua; Nội dung buổi không cắt lặng', () => {
-    const pn = nguon('web/src/modules/tutor/PanelTutor.tsx');
-    assert(pn.includes('const coForm = !!data?.coSua || !!dangSua;') && pn.includes('{coForm ? (') && !pn.includes('{data.coSua ? ('), 'form nhận xét chưa theo coForm (Head bấm Sửa không có form)');
-    assert(pn.includes('onClick={() => moSua(n)}') && pn.includes('chuaLuu ? setHoiSua(n) : apSua(n)') && pn.includes('<HopBoChu '), 'Sửa nhận xét đè chữ đang gõ không hỏi');
-    const hp = nguon('web/src/modules/tutor/HopTutor.tsx');
-    /* v60 B5: Gộp tên là panel 720 (`chan.daSua`), hộp Thêm / Sửa vẫn `Modal` (neo cạnh nút). */
-    assert(/<Modal open onClose=\{onDong\}[^>]*daSua=\{/.test(hp) && /<KhungPanel [\s\S]{0,160}daSua: muc\.length > 0 && !gui/.test(hp), 'hộp Thêm / Sửa tutor hoặc Gộp tên chưa có daSua');
+  check('SQ-4w · web: Nội dung buổi Tutor không cắt lặng, báo trần tại ô', () => {
     assert(!nguon('web/src/modules/cases/BuoiTutorO.tsx').includes('maxLength={Math.max(TRAN_NOI_DUNG_TUTOR')
       && nguon('web/src/modules/cases/CapNhatTuan.tsx').includes('toiDa: TRAN_NOI_DUNG_TUTOR'), 'Nội dung buổi tutor còn cắt lặng / không báo trần tại ô');
   });

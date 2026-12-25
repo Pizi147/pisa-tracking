@@ -29,7 +29,7 @@ export async function runPrChanRoiNhapTests(t: YThucTestKit) {
   check('CRN-1 đổi trang, đổi góc, đổi chi nhánh / phạm vi là rời góc', () => {
     assert(!trong('/hoc-vien/lop/7'), 'hồ sơ lớp');
     assert(!trong('/phan-tich/giao-vien/3'), 'hồ sơ GV');
-    assert(!trong('/hoc-vien'), 'menu Học viên & Lớp cùng đường dẫn');
+    assert(!trong('/hoc-vien'), 'menu Danh sách học sinh cùng đường dẫn');
     assert(!trong('/hoc-vien?view=sos&cn=2'), 'đổi góc');
     assert(!trong('/hoc-vien?view=phan-cong&cn=3'), 'đổi chi nhánh');
     assert(!trong('/hoc-vien?view=phan-cong&cn=2&phamVi=tat-ca'), 'đổi phạm vi');

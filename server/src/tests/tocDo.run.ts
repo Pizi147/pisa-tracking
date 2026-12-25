@@ -228,7 +228,6 @@ const USER: Record<Vai, number> = {
   }).userId as number,
   TVV: userByRole('consultant', 'MB'),   // B2-14 (TURSO-5): TVV đông em nhất của seed (MB, 49 em) — trước TVV Cẩm Phả 4 em, trần TVV không bắt được tăng thật
   CX: userByRole('cx', null),
-  HDT: userByRole('head_tutor', null),   // TU2-5: Head tutor — chỉ đo đường trang Tutor
   BPXL: userByRole('scheduler', 'MB'),   // BPXL-1: tài khoản demo Chuyên viên Xếp lịch Monbay
   /* VAI-0: tạo SAU mọi tài khoản đo khác (id các vai cũ giữ nguyên — băm /my-work không đổi). */
   GDCN: accounts.createAccount(loadPrincipal(userByRole('system_admin', null)), {
@@ -893,7 +892,7 @@ check('GIAM-DOC-0711a · napCaseMo tập cha theo chi nhánh: myWork mọi tài 
   assert(moi < cu - 50, `QL một chi nhánh vẫn đọc Case mở cả hệ thống: ${cu} → ${moi} dòng`);
 });
 
-check('GIAM-DOC-0611 · cờ Thiếu thông tin (chip TVV / CX) = cờ của danh sách Học viên & Lớp — mọi tài khoản × phạm vi × chi nhánh', () => {
+check('GIAM-DOC-0611 · cờ Thiếu thông tin (chip TVV / CX) = cờ của danh sách Danh sách học sinh — mọi tài khoản × phạm vi × chi nhánh', () => {
   const sai: string[] = [];
   for (const uid of TOAN_BO_TK) {
     const p = PRINCIPAL_CUA.get(uid)!;
@@ -1830,8 +1829,11 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Đã so JSON ×3 mã trước ↔ sau, 11 góc: lệch CHỈ chuỗi `key` đó (QT tat-ca 5 dòng, QL tat-ca / QT tat-ca cn 2, GVCN / GVCN_THUONG / QL gvcn / GVS 1).
        Ghép main 9a04a7a93 (PR-54): bỏ đuôi `|h` trong bản build → cả 7 băm trùng băm main. Trước (main PR-54): GVCN toi / GVCN_THUONG toi 818d9f563774b4a3 · QL tat-ca fc45df613fbfb342 ·
        QT tat-ca 0d2f7612d562f363 · QT tat-ca cn 579f7ffe6cc7b8e5 · QL gvcn 259a0fca8faf2ea9 · GVS toi 787910c316c72e1e (GVCN toi thay tại chỗ ở dòng băm phía trên) */
-    'GVCN_THUONG toi': '72bba65396687d20', 'ADMIN toi': 'b249f99fb980e078', 'QL tat-ca': '19aec19dcf2c6e66', 'QT tat-ca': 'b86870a49db1850a',
-    'QT tat-ca cn': '645ee4acdc8ae26c', 'QL gvcn': '6568147263df6ff6', 'GVS toi': '34134c7daaab3fbc',
+    /* Đợt 33a (N472, chủ SP 25/12): chụp lại 4 băm (7 góc khác giữ) — đổi do SEED, không do mã: bỏ tài khoản Head tutor nên id người dùng dựng sau nó lùi 1.
+       Đã kiểm: chèn một tài khoản giữ chỗ vào đúng chỗ cũ trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0).
+       Trước: ADMIN toi b249f99fb980e078 · QL tat-ca 19aec19dcf2c6e66 · QT tat-ca b86870a49db1850a · QT tat-ca cn 645ee4acdc8ae26c */
+    'GVCN_THUONG toi': '72bba65396687d20', 'ADMIN toi': '7ced770f81f031ae', 'QL tat-ca': '463c7240a17ca82a', 'QT tat-ca': '17ecf6994070878e',
+    'QT tat-ca cn': '06281fae9b366c62', 'QL gvcn': '6568147263df6ff6', 'GVS toi': '34134c7daaab3fbc',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).
@@ -2134,7 +2136,7 @@ await checkAsync('TURSO-1211 (×3) · 9 câu Công việc / Tổng quan / hồ s
 
 /* TURSO-1211 (mục C): `/hoc-vien-lop?kem=sos` = danh sách + Đang SOS trong một request — JSON từng phần y hệt hai request riêng; Admin / không xem Case: `sos: null`.
    `doSql` giữ mốc quét còn hạn — lượt quét nền không chen giữa ba lần gọi. */
-await checkAsync('TURSO-1211 (×3) · Học viên & Lớp kem=sos: trang + Đang SOS y hệt hai request riêng (mọi vai), Admin sos null', async () => {
+await checkAsync('TURSO-1211 (×3) · Danh sách học sinh kem=sos: trang + Đang SOS y hệt hai request riêng (mọi vai), Admin sos null', async () => {
   const loi: string[] = [];
   for (const vai of [...MOI_VAI, 'TVV', 'CX', 'ADMIN'] as Vai[]) {
     const gop = await doSql(vai, 'GET', '/hoc-vien-lop?kem=sos');
@@ -2175,7 +2177,7 @@ await checkAsync('TD-QUET (×3) · Hồ sơ lớp một GET: mỗi phần trùng
 });
 
 /* TD-QUET (17/11): `kem=sos-dem` = trang y hệt + số tab Đang SOS = chiếu (em · lớp · FT · TVV) của đúng các dòng bảng `goc=sos` (cùng thứ tự tập em); Admin null. */
-await checkAsync('TD-QUET (×3) · Học viên & Lớp kem=sos-dem: trang y hệt, sosDem = chiếu dòng Đang SOS (mọi vai), Admin null', async () => {
+await checkAsync('TD-QUET (×3) · Danh sách học sinh kem=sos-dem: trang y hệt, sosDem = chiếu dòng Đang SOS (mọi vai), Admin null', async () => {
   const loi: string[] = [];
   for (const vai of [...MOI_VAI, 'TVV', 'CX', 'ADMIN'] as Vai[]) {
     const dem = await doSql(vai, 'GET', '/hoc-vien-lop?kem=sos-dem');
@@ -2366,17 +2368,6 @@ await checkAsync(`PR-XLMT · Xem trước Xếp lịch MT cả lớp MB FT 101 (
   assert(r.status === 200 && r.json.dong.length === sids.length, `Xem trước phải trả đủ ${sids.length} HV: ${r.status}`);
   console.log(`      (đo: ${sids.length} HV, ${r.n} câu)`);
   assert(r.n <= TRAN_GHI_LO.xemTruocXepLichMt, `${r.n} câu > trần ${TRAN_GHI_LO.xemTruocXepLichMt}`);
-});
-
-await checkAsync(`TU-b · Tải danh sách tutor 50 dòng (POST /tutors/tai-len, lưu) ≤ ${TRAN_GHI_LO.taiLenTutor} câu SQL`, async () => {
-  const cu = (conn.prepare('SELECT ten FROM tutors ORDER BY id LIMIT 10').all() as any[]).map((x) => [x.ten, '', '', 'L, R, S']);
-  const rows = [['Tên', 'SĐT', 'Nơi dạy', 'Kỹ năng'], ...cu, ...Array.from({ length: 40 }, (_, i) => [`Tutor đo ${i}`, `09${String(10000000 + i)}`, 'Online', 'W'])];
-  const truoc = soCauSql(), dongTruoc = soDongSql();
-  const r = await callHttp('QT', 'POST', '/tutors/tai-len', { rows, luu: true });
-  const n = soCauSql() - truoc;
-  assert(r.status === 200, `POST tai-len ${r.status}`);
-  console.log(`      (đo: ${n} câu, ${soDongSql() - dongTruoc} dòng)`);
-  assert(n <= TRAN_GHI_LO.taiLenTutor, `${n} câu > trần ${TRAN_GHI_LO.taiLenTutor}`);
 });
 
 /* TD-GHI (chủ SP 18/11): lưu điểm — đường ghi hay gọi nhất (log 24 h: ~200 lần / ngày). FT: 5 môn của MỘT lượt chưa có điểm (môn cuối chốt lượt + Case);

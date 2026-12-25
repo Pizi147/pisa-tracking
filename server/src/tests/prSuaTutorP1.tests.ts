@@ -1,7 +1,7 @@
 /**
  * PHÉP KIỂM S1 SUA-TUTOR-P1 (rà sau đợt Tutor #1872 — `docs/superpowers/specs/2026-11-19-ra-sau-tutor/bao-cao.md` mục 1a + 2; chủ SP 20/11 "Sửa S1").
  *   T1 lưới không ghi đè nháp Tutor nhiều dòng / có 3 nút / đánh giá (web `nhapGonLuoi` + máy chủ chặn `tuLuoi`) · T2 lưới nhận cờ `lanCuoi` từ máy chủ ·
- *   T3 dòng danh bạ của GV đọc tên / kỹ năng / nơi dạy từ tài khoản · C4 trang Tutor theo ngày nghiệp vụ (`observed_on`) ·
+ *   T3 dòng danh bạ của GV đọc tên / kỹ năng / nơi dạy từ tài khoản ·
  *   P2 Nội dung Tutor ≥ 8 ký tự ở máy chủ · điền sẵn tutor kỳ trước cùng `laNguoiHopLe` · nhật ký "a / b buổi" · ô "Tổng số buổi" PA quy chế.
  * Mỗi ca ghi dữ liệu cuộn lại (`thu`).
  */
@@ -9,19 +9,17 @@ export async function runPrSuaTutorP1Tests(t: any) {
   const { check, assert, conn, P, TODAY, addDays } = t;
   const d: any = await import('../../../shared/domain/index.ts');
   const cases: any = await import('../cases/cases.ts');
-  const tr: any = await import('../tutors/trang.ts');
   const chonSvc: any = await import('../tutors/chon.ts');
   const { loadPrincipal } = await import('../permissions.ts');
   const { xoaNho, soCauSql, trongBoNho } = await import('../platform/nguCanhRequest.ts');
   const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
-  console.log('\nS1 SUA-TUTOR-P1 · lưới không ghi đè nháp Tutor · lanCuoi · danh bạ GV theo tài khoản · ngày nghiệp vụ · P2');
+  console.log('\nS1 SUA-TUTOR-P1 · lưới không ghi đè nháp Tutor · lanCuoi · danh bạ GV theo tài khoản · P2');
 
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const run = (sql: string, ...a: unknown[]) => conn.prepare(sql).run(...a);
   const loiCua = (fn: () => unknown): any => { try { fn(); return null; } catch (e) { return e; } };
   const thu = <T>(fn: () => T): T => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); return fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const GV = P.lrTeacher;
-  const HT = loadPrincipal(one(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'head_tutor' LIMIT 1`).id);
   const LOP = t.classId('MB FT 101');
   /* GV khác làm tutor (TU4): GV đang làm việc, có vai GV, không phải người ghi. */
   const GV2 = one(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active' JOIN roles r ON r.id = ur.role_id
@@ -85,25 +83,11 @@ export async function runPrSuaTutorP1Tests(t: any) {
     assert(!loiCua(() => ghiKq(ivId, { ky: 1, nhapCoSo: coSo, buoi: hai.map((b) => ({ ...b, soBuoi: 1 })) })), 'form đầy đủ chốt được');
   }));
 
-  check('S1 T3 · dòng danh bạ của GV đọc tên / kỹ năng / nơi dạy từ TÀI KHOẢN: bảng + panel trang Tutor, file xuất, buổi mới, điền sẵn kỳ sau; số câu không tăng', () => thu(() => {
+  check('S1 T3 · dòng danh bạ của GV đọc tên từ TÀI KHOẢN: buổi mới, điền sẵn kỳ sau', () => thu(() => {
     const { ivId } = pa();
     ghiKq(ivId, { buoi: [{ gvId: GV2, tutor: 'x', nhanXet: 'Chữa Section 3 điền bảng, đúng 9/13', soBuoi: 2 }] });
     const tid = one('SELECT id FROM tutors WHERE user_id = ?', GV2).id as number;
-    const cnMoi = one(`SELECT id FROM branches WHERE id NOT IN (SELECT branch_id FROM user_roles WHERE user_id = ? AND branch_id IS NOT NULL) ORDER BY id LIMIT 1`, GV2).id as number;
     run(`UPDATE users SET full_name = 'Tên GV Đã Đổi' WHERE id = ?`, GV2);
-    run(`DELETE FROM user_skills WHERE user_id = ?`, GV2);
-    run(`INSERT INTO user_skills (user_id, skill) VALUES (?, 'speaking')`, GV2);
-    run(`UPDATE user_roles SET branch_id = ? WHERE user_id = ? AND branch_id IS NOT NULL`, cnMoi, GV2);
-    xoaNho();
-    const K = { tu: addDays(TODAY, -30), den: TODAY };
-    const dong = tr.bangTutor(HT, K).dong.find((r: any) => r.id === tid);
-    assert(dong && dong.ten === 'Tên GV Đã Đổi' && dong.kyNang.join(',') === 'S' && typeof dong.noiDay === 'object' && dong.noiDay?.id === cnMoi, `bảng: ${JSON.stringify(dong)}`);
-    xoaNho();
-    const panel = tr.panelTutor(HT, tid, K).tutor;
-    assert(panel.ten === 'Tên GV Đã Đổi', `panel: ${panel.ten}`);
-    xoaNho();
-    const x = tr.xuatSoBuoi(HT, TODAY.slice(0, 7), TODAY.slice(0, 7));
-    assert(x.sheets[0].aoa.some((r: any[]) => r[0] === 'Tên GV Đã Đổi'), `xuất: ${JSON.stringify(x.sheets[0].aoa.map((r: any[]) => r[0]))}`);
     xoaNho();
     const c = chonSvc.chonTutor(GV, { paId: ivId });
     assert(c.dienSan?.ten === 'Tên GV Đã Đổi', `ô chọn điền sẵn: ${JSON.stringify(c.dienSan)}`);
@@ -111,27 +95,6 @@ export async function runPrSuaTutorP1Tests(t: any) {
     run('UPDATE case_interventions SET action_due = ? WHERE id = ?', addDays(TODAY, 1), ivId);
     ghiKq(ivId, { buoi: [{ tutorId: tid, tutor: 'tên cũ web gửi', nhanXet: 'Nghe Part 4 bài giảng, đúng 6/10', soBuoi: 2 }] });
     assert(one('SELECT b.tutor_ten FROM case_followup_buoi b JOIN case_followups f ON f.id = b.followup_id WHERE f.intervention_id = ? ORDER BY f.id DESC LIMIT 1', ivId).tutor_ten === 'Tên GV Đã Đổi', 'buổi mới (tutorId)');
-    /* Số câu đường bảng: không N+1 theo số dòng GV. */
-    xoaNho(); const s0 = soCauSql(); trongBoNho(() => tr.bangTutor(HT, K)); const cau = soCauSql() - s0;
-    assert(cau <= 8, `bảng Tutor ${cau} câu`);
-  }));
-
-  check('S1 C4 · buổi vừa ghi nằm trong khoảng tuần theo NGÀY NGHIỆP VỤ (ngày demo), không theo đồng hồ thật', () => thu(() => {
-    const { ivId } = pa();
-    ghiKq(ivId, { buoi: [{ tutor: 'Cô Hà gõ tay C4', nhanXet: 'Chữa Section 3 điền bảng, đúng 9/13', soBuoi: 2 }] });
-    const lan = one(`SELECT id FROM tutors WHERE ten = 'Nguyễn Thu Lan'`).id as number;
-    run('UPDATE case_interventions SET action_due = ? WHERE id = ?', addDays(TODAY, 1), ivId);
-    ghiKq(ivId, { buoi: [{ tutorId: lan, tutor: 'Nguyễn Thu Lan', nhanXet: 'Nghe Part 4 bài giảng, đúng 6/10', soBuoi: 2 }] });
-    xoaNho();
-    const K = { tu: addDays(TODAY, -6), den: TODAY };
-    const dong = tr.bangTutor(HT, K).dong.find((r: any) => r.id === lan);
-    const truoc = tr.bangTutor(HT, { tu: addDays(TODAY, -400), den: addDays(TODAY, -7) }).dong.find((r: any) => r.id === lan);
-    const tong = tr.bangTutor(HT, { tu: addDays(TODAY, -400), den: addDays(TODAY, 400) }).dong.find((r: any) => r.id === lan);
-    assert(dong && tong && dong.buoi >= 2 && (truoc?.buoi ?? 0) + dong.buoi <= tong.buoi, `khoảng tuần demo: ${dong?.buoi} · trước ${truoc?.buoi} · tổng ${tong?.buoi}`);
-    const p = tr.panelTutor(HT, lan, K);
-    assert(p.buoi.some((b: any) => b.ngay === TODAY), `panel ngày buổi: ${JSON.stringify(p.buoi.map((b: any) => b.ngay))}`);
-    const x = tr.xuatSoBuoi(HT, TODAY.slice(0, 7), TODAY.slice(0, 7));
-    assert(x.sheets[0].aoa.some((r: any[]) => r[0] === 'Cô Hà gõ tay C4 (gõ tay)' && r[3] === 2), `xuất theo tháng demo: ${JSON.stringify(x.sheets[0].aoa)}`);
   }));
 
   check('S1 P2-14 · máy chủ: Nội dung dòng Tutor ≥ 8 ký tự cho lần ghi MỚI; sửa lần ghi cũ giữ chữ cũ ngắn không bị chặn', () => thu(() => {

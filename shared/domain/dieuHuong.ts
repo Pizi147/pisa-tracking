@@ -7,7 +7,7 @@
 import { laLoaiBoQuen } from './phanTich.ts';
 import { t } from '../i18n/index.ts';
 
-export type KhuVuc = 'tong-quan' | 'hoc-vien' | 'test' | 'phan-tich' | 'cong-viec' | 'tutor';
+export type KhuVuc = 'tong-quan' | 'hoc-vien' | 'test' | 'phan-tich' | 'cong-viec';
 export type TabTest = 'lich' | 'diem-lop' | 'ke-hoach';
 export type TabCongViec = 'cho-duyet' | 'ho-tro' | 'yeu-cau' | 'van-hanh' | 'bao-cao';
 export type TabTongQuan = 'tong-quan' | 'phan-tich';
@@ -40,10 +40,6 @@ export type NavQuyen = {
   trangDauTest?: boolean;
   /** PR-XUAT: nút Xuất Excel kết quả Test — Quản lý/Quản trị theo phạm vi, GVCN lớp mình (không phải GVBM). */
   xuatMt: boolean;
-  /** TU-a · TU12: trang Tutor (`tutor.view`) — Head tutor, Quản trị, Head, CX. */
-  tutor: boolean;
-  /** TU-b: sửa danh sách tutor, gộp, nhận xét (`tutor.manage`) — Head tutor, Quản trị. */
-  tutorSua: boolean;
   /** BAND-QUY-DOI: xem Quản trị › Bảng quy đổi (chỉ đọc) — Quản lý không có `admin` vẫn vào được trang Quản trị, chỉ tab này. */
   bangQuyDoi: boolean;
 };
@@ -52,20 +48,18 @@ export const NAV_RONG: NavQuyen = {
   overview: true, students: false, admin: false, analysis: false, phanTichGv: false, hvCuaToi: false,
   test: false, testGrade: false, testSchedule: false, testPlan: false,
   work: false, workSupport: false, workOps: false, workReports: false, workApprove: false, workRequests: false, workChamDiem: false,
-  xuatMt: false, tutor: false, tutorSua: false, bangQuyDoi: false,
+  xuatMt: false, bangQuyDoi: false,
 };
 
 export type KhuVucMuc = { key: KhuVuc; to: string; label: string; labelNgan: string };
 
 export const KHU_VUC: readonly KhuVucMuc[] = [
   { key: 'tong-quan', to: '/', label: t('Tổng quan'), labelNgan: t('Tổng quan') },
-  { key: 'hoc-vien', to: '/hoc-vien', label: t('Học viên & Lớp'), labelNgan: t('Học viên') },
+  { key: 'hoc-vien', to: '/hoc-vien', label: t('Danh sách học sinh'), labelNgan: t('Học sinh') },
   { key: 'test', to: '/test', label: t('Test'), labelNgan: t('Test') },
   /* Thứ tự chủ SP chốt 20/10 (đánh giá 10.0 I.2): Công việc trước Phân tích. OV-15e: Phân tích là mục thanh trên. */
   { key: 'cong-viec', to: '/cong-viec', label: t('Công việc'), labelNgan: t('Công việc') },
   { key: 'phan-tich', to: '/phan-tich', label: t('Phân tích'), labelNgan: t('Phân tích') },
-  /* TU12 (chủ SP 19/11, TU2-6): Tutor mở lại, sau Phân tích (G11) — Head tutor · Head · Quản trị · CX (`tutor.view`); GV không có. */
-  { key: 'tutor', to: '/tutor', label: t('Tutor'), labelNgan: t('Tutor') },
 ];
 
 const HIEN: Record<KhuVuc, (n: NavQuyen) => boolean> = {
@@ -74,7 +68,6 @@ const HIEN: Record<KhuVuc, (n: NavQuyen) => boolean> = {
   test: (n) => n.test,
   'phan-tich': (n) => n.analysis,
   'cong-viec': (n) => n.work,
-  tutor: (n) => n.tutor,
 };
 
 /**
@@ -85,7 +78,7 @@ const HIEN: Record<KhuVuc, (n: NavQuyen) => boolean> = {
 /* GD-1 (Overhaul V6): không có Tổng quan (GV) → Công việc là trang đầu, đứng đầu thanh: Công việc · Học viên & Lớp · Test. */
 export function khuVucHienThi(nav: NavQuyen, _soChoDuyet = 0): KhuVucMuc[] {
   const ds = KHU_VUC.filter((k) => HIEN[k.key](nav));
-  const dau = nav.trangDauTest ? 'test' : nav.tutor && !nav.students ? 'tutor' : 'cong-viec';   // BPXL-1 (N57): Test · Học viên & Lớp · Công việc; N287: Head tutor = Tutor · Công việc
+  const dau = nav.trangDauTest ? 'test' : 'cong-viec';   // BPXL-1 (N57): Test · Học viên & Lớp · Công việc
   return nav.overview ? ds : [...ds.filter((k) => k.key === dau), ...ds.filter((k) => k.key !== dau)];
 }
 
@@ -102,7 +95,7 @@ export function chiaMucThanh<T>(muc: readonly T[], rongMuc: readonly number[], r
   return { hien: muc.slice(0, n), them: muc.slice(n) };
 }
 
-/** Thanh dưới điện thoại ≤ 5 nút (04 "Thanh dưới 375"): > 5 → 4 đầu + "Thêm"; một mục (Head tutor) → không vẽ thanh. */
+/** Thanh dưới điện thoại ≤ 5 nút (04 "Thanh dưới 375"): > 5 → 4 đầu + "Thêm"; một mục → không vẽ thanh. */
 export function chiaThanhDuoi<T>(muc: readonly T[], toiDa = 5): { hien: T[]; them: T[] } {
   if (muc.length <= 1) return { hien: [], them: [] };
   return muc.length <= toiDa ? { hien: [...muc], them: [] } : { hien: muc.slice(0, toiDa - 1), them: muc.slice(toiDa - 1) };
@@ -118,7 +111,6 @@ export function khuVucCuaDuong(pathname: string): KhuVuc | null {
   if (thuoc(p, '/hoc-vien')) return 'hoc-vien';
   if (['/test', '/nhap-diem', '/bang-diem-thuong', '/mock-test', '/luot-test'].some((g) => thuoc(p, g))) return 'test';
   if (thuoc(p, '/cong-viec')) return 'cong-viec';
-  if (thuoc(p, '/tutor')) return 'tutor';
   return null;
 }
 

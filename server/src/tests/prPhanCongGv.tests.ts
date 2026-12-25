@@ -503,7 +503,7 @@ export async function runPrPhanCongGvTests(t: YThucTestKit) {
     assert(perm.can(loadPrincipal(gC), PM.ATTEMPT_VIEW, { classId: X, date: addDays(TODAY, 20) }), 'N68: dòng đã lưu mốc 7 ngày vẫn xem tới 30 ngày (tính lại bằng xemCuDen)');
     for (const q of [PM.ATTEMPT_VIEW, PM.STUDENT_VIEW]) assert(!perm.scopeFor(c, q, TODAY).classIds.includes(X), `scopeFor ${q} không có lớp cũ`);
   }));
-  check('A5 · PTA 30/10: Công việc / Tổng quan GV cũ không tính lớp cũ; trang Học viên & Lớp trả lớp cũ ở lopChiXem (Chỉ xem · đã bàn giao), hết mốc thì mất', () => thu(() => {
+  check('A5 · PTA 30/10: Công việc / Tổng quan GV cũ không tính lớp cũ; trang Danh sách học sinh trả lớp cũ ở lopChiXem (Chỉ xem · đã bàn giao), hết mốc thì mất', () => thu(() => {
     const hvl: any = mwHvl;
     const mw: any = mwMod;
     const c0 = loadPrincipal(gC);

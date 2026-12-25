@@ -362,12 +362,12 @@ export async function runPrDot28dTests(t: YThucTestKit) {
     await checkAsync('GD-14 · Danh sách chi nhánh mọi vai: không `muc` = phạm vi xem, `muc=tao-lop` = nơi được mở lớp kèm quyền phân công', async () => {
       const cn = docHet("SELECT id, code, name FROM branches WHERE status = 'active' ORDER BY id"), sai: string[] = [];
       const xem = async (ai: string, muc = '') => { const r = await k.goi(k.moi, { ai, method: 'GET', url: `/ref/branches${muc}` }); return r.ma === 200 ? r.than : `mã ${r.ma}`; };
-      assert(MOI_VAI.length >= 8 && cn.length >= 2, `${MOI_VAI.length} vai, ${cn.length} chi nhánh — ca vô nghĩa`);
+      assert(MOI_VAI.length >= 7 && cn.length >= 2, `${MOI_VAI.length} vai, ${cn.length} chi nhánh — ca vô nghĩa`);
       for (const { vai, id, phien: ai } of MOI_VAI) {
         const [thuong, taoLop] = [await xem(ai), await xem(ai, '?muc=tao-lop')];
         const cua = docHet('SELECT DISTINCT branch_id AS id, branch_id IS NULL AS het FROM user_roles WHERE user_id = ? AND status = \'active\'', id), het = cua.some((x) => x.het) || vai === 'scheduler';
         const lop = docHet("SELECT DISTINCT c.branch_id AS id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.user_id = ? AND ta.status = 'active'", id);
-        const mong = cn.filter((b) => vai !== 'head_tutor' && (het || [...cua, ...lop].some((x) => x.id === b.id)));   // Head Tutor không có `attempt.view`
+        const mong = cn.filter((b) => het || [...cua, ...lop].some((x) => x.id === b.id));
         if (thuong !== JSON.stringify(mong)) sai.push(`${vai}: ${thuong} ≠ ${JSON.stringify(mong)}`);
         if ((JSON.parse(taoLop) as any[]).some((b) => typeof b.phanCong !== 'boolean' || !cn.some((c) => c.id === b.id && c.name === b.name))) sai.push(`${vai} tạo lớp: ${taoLop}`);
         if (vai === 'system_admin' && taoLop !== JSON.stringify(cn.map((b) => ({ ...b, phanCong: true })))) sai.push(`${vai} tạo lớp phải đủ chi nhánh: ${taoLop}`);

@@ -10,7 +10,7 @@
  *       17/08–13/09 (6 tutor danh sách + 1 tên gõ tay, một tutor có buổi "Không" → nhóm chú ý của trang Tutor); 2 em có lần xử lý vi phạm (11/09, 03/09).
  *   U6  lớp thường mới HD FOU 06: Giữa khoá W2 SEP — 4 em đủ điểm mọi môn đạt, 1 em "17/25" một môn trượt (Trao đổi với PH chưa làm), 1 em trượt đã Trao đổi với PH.
  *   U7  kẹp `notifications.created_at` về ≤ ngày demo (không gì ở tương lai).
- * Đi qua hàm dịch vụ; SQL thẳng chỉ để lùi ngày nghiệp vụ / gán TVV. Dựng SAU `buildHeadTutor` (id người dùng cũ không đổi). Tên, SĐT GIẢ.
+ * Đi qua hàm dịch vụ; SQL thẳng chỉ để lùi ngày nghiệp vụ / gán TVV. Dựng SAU `buildPetDemo` (id người dùng cũ không đổi). Tên, SĐT GIẢ.
  */
 import crypto from 'node:crypto';
 import { tieuChiThu } from './tieuChiThu.ts';

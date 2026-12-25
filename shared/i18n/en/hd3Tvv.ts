@@ -58,7 +58,7 @@ export const EN_HD3_TVV = {
   'Phụ huynh không nghe máy': 'Parent does not answer',
   'TVV của HV hoặc quản lý chọn bước tiếp; CX chọn được.': "The student's consultant or a manager chooses the next step; CX can too.",
   'Head thấy việc quá hạn ở Công việc.': 'The Head sees overdue tasks on the Work page.',
-  'Sửa ngày ở Học viên & Lớp, góc Lịch thi.': 'Edit the date in Students & classes, Exam schedule view.',
+  'Sửa ngày ở Danh sách học sinh, góc Lịch thi.': 'Edit the date in Student list, Exam schedule view.',
   'Theo cấu hình Case & SOS, tính từ ngày GVCN xác nhận.': 'From Case & SOS settings, counted from the core teacher’s confirmation.',
   'Thi thật không tự kết thúc lộ trình.': 'The real exam does not end the pathway.',
   'Thu hồi có nhờ báo lại → việc mới Trao đổi với PH đã thu hồi.': 'A revoke asking for a new call → a new revoked parent call task.',

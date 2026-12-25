@@ -240,7 +240,7 @@ export async function runPrOv2aTests(t: YThucTestKit) {
     });
   });
 
-  check('OV2a-6 · Học viên & Lớp: TVV có "HV của tôi" (mặc định khi đã được gán HV), chỉ HV mình', () => {
+  check('OV2a-6 · Danh sách học sinh: TVV có "HV của tôi" (mặc định khi đã được gán HV), chỉ HV mình', () => {
     thu(() => {
       const p = loadPrincipal(idTvv);
       const truoc = hvl.danhSachHocVienLop(p, {});

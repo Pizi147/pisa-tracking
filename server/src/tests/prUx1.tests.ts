@@ -53,7 +53,7 @@ export async function runPrUx1Tests(t: YThucTestKit) {
     for (const l of b.hang.flatMap((h: any) => h.lop ?? [])) assert(d.COT_BANG.some((c: string) => l.o[c].n > 0 || (l.o[c].mau ?? 0) > 0), `hàng ${l.nhan} toàn 0`);
   }));
 
-  check('UX1-3 · Học viên & Lớp "Tất cả": một HV một lần, HV Kết thúc học hiện nhưng không vào số', () => {
+  check('UX1-3 · Danh sách học sinh "Tất cả": một HV một lần, HV Kết thúc học hiện nhưng không vào số', () => {
     eq(d.demLoc([
       { id: 1, loc: ['tat-ca', 'sos'], khung: 'ft' }, { id: 1, loc: ['tat-ca', 'sos'], khung: 'ft' },
       { id: 2, loc: ['tat-ca'], khung: 'ft', ketThuc: true },

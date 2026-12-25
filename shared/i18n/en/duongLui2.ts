@@ -41,8 +41,6 @@ export const EN_DUONG_LUI_2 = {
   /* AU-2111 gói 1 (B1-07, B1-08). */
   'Chỉ người trả lại hoàn tác được — dùng Rút yêu cầu.': 'Only the person who returned it can undo — use Withdraw request.',
   'Chỉ {vai} của chi nhánh lớp này mới ra quyết định chuyển lớp.': "Only {vai} of this class's branch can decide a class move.",
-  'Chỉ {vai} nhận xét và xoá được tutor.': 'Only {vai} can review and delete tutors.',
-  'Bạn chỉ xoá được tutor do mình thêm ở chi nhánh của mình.': 'You can only delete tutors you added in your own branch.',
   'Lớp chuyển đến không hợp lệ (đã kết thúc hoặc là lớp HV đang học) — chọn lớp khác đang hoạt động.': "The destination class is not valid (ended, or the student's current class) — pick another active class.",
   'Việc này ngoài phạm vi của bạn — nhờ Head chi nhánh của HV.': "This task is outside your scope — ask the student's branch Head.",
   'Bạn không còn vai ở chi nhánh của HV — nhờ Head chi nhánh của HV rút yêu cầu.': "You no longer have a role in the student's branch — ask that branch's Head to withdraw the request.",

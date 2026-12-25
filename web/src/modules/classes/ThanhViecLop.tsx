@@ -16,10 +16,10 @@ import { t } from '@shared/i18n/index.ts';
 export type ViecLop = { theoEm: Record<number, WorkItem[]>; cuaToi: WorkItem[]; dongToi: WorkItem[]; soQuaHanLop: number | null };
 export const duongViecLop = (classId: number) => `/classes/${classId}/viec-theo-em?chi=toi`;
 
-/** Tài khoản CHỈ là GV (GV / Head tutor, không kiêm QL, Quản trị, Admin, TVV, CX) — máy chủ đi nhánh "việc của mình" (`viecTheoEmCuaLop`). */
+/** Tài khoản CHỈ là GV (không kiêm QL, Quản trị, Admin, TVV, CX) — máy chủ đi nhánh "việc của mình" (`viecTheoEmCuaLop`). */
 const VAI_KHAC_GV = new Set(['manager', 'system_admin', 'office_admin', 'consultant', 'cx']);
 export const laGvThuan = (roles: readonly string[] | null | undefined) =>
-  !!roles?.some((r) => r === 'teacher' || r === 'head_tutor') && !roles.some((r) => VAI_KHAC_GV.has(r));
+  !!roles?.includes('teacher') && !roles.some((r) => VAI_KHAC_GV.has(r));
 
 /**
  * AUDIT-1611 gói 13 (Turso, báo cáo mục 8): việc của tôi ở hồ sơ lớp. GV thuần dựng từ `/my-work` mà badge menu ĐÃ NẠP (`chiNghe`: nhận bản của App, không gọi

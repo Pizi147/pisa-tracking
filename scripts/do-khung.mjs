@@ -80,9 +80,6 @@ const KICH_BAN = [
   // [tên, vai, đường, thao tác thêm]
   ['hvl', 2, '/hoc-vien'], ['hvl-gvcn', 7, '/hoc-vien'],
   ['hvl-cuoi', 2, '/hoc-vien', async (p) => { await p.evaluate(() => { const m = document.getElementById('noi-dung'); m.scrollTop = m.scrollHeight; window.scrollTo(0, 1e6); }); await p.waitForTimeout(300); }],
-  /* TU2-6: trang Tutor — Head tutor (25) · Head (2) · CX (24); panel một người dạy. */
-  ['tutor', 25, '/tutor?loc=tat-ca', null, RONG_MAY], ['tutor-head', 2, '/tutor?loc=tat-ca'], ['tutor-cx', 24, '/tutor'],
-  ['tutor-panel', 25, '/tutor?loc=tat-ca', async (p) => { await p.locator('#noi-dung tr.bam:visible, #noi-dung article.bam:visible').first().click(); await p.waitForTimeout(800); }],
   ['tong-quan', 2, '/'], ['tong-quan-gv', 7, '/'], ['phan-tich', 2, '/phan-tich', null, RONG_MAY], ['phan-tich-thuong', 2, '/phan-tich?ct=thuong', null, RONG_MAY],
   // DO-KHUNG-DO: năm tab còn lại của Phân tích (V8-PT-2).
   ...['giao-vien', 'tong-hop', 'ket-qua-thi', 'hieu-qua-pa', 'y-thuc'].map((g) => [`phan-tich-${g}`, 2, `/phan-tich?goc=${g}`, null, RONG_MAY]),
@@ -96,7 +93,7 @@ const KICH_BAN = [
   ['cv-tvv-tra-lai', 23, '/cong-viec?viec=bao-ph%3A8', async (p) => { await p.locator('[aria-label="Vi phạm"] button, [aria-label="Violations"] button').first().click(); await p.waitForTimeout(500); await p.getByRole('button', { name: /^(Trả lại|Return)$/ }).first().click(); await p.waitForTimeout(500); }],
   ['cv-tvv', 23, '/cong-viec'], ['cv-tvv-bao-ph', 23, '/cong-viec?viec=bao-ph%3A10'], ['cv-tvv-sau-thi', 23, '/cong-viec?viec=buoc_tiep%3A23'],
   /* GV-2: tab Đang theo dõi (TVV) · Công việc BPXL (tab Xếp lịch họp, không Lớp của tôi). */
-  ['cv-theo-doi', 27, '/cong-viec?nhom=theo-doi'], ['cv-bpxl', 33, '/cong-viec'],
+  ['cv-theo-doi', 26, '/cong-viec?nhom=theo-doi'], ['cv-bpxl', 32, '/cong-viec'],
   ['lop-ft', 7, '/hoc-vien/lop/3?tab=hoc-vien'], ['lop-ft-phan-tich', 7, '/hoc-vien/lop/3?tab=phan-tich'],
   ['lop-ft-y-thuc', 7, '/hoc-vien/lop/3?tab=y-thuc'], ['lop-thuong', 2, '/hoc-vien/lop/6?tab=hoc-vien'],
   ['lop-thuong-phan-tich', 2, '/hoc-vien/lop/6?tab=phan-tich'],
@@ -109,8 +106,8 @@ const KICH_BAN = [
   ['test-lichTest', 2, '/test/lich'], ['test-diem-lop', 2, '/test/diem-lop'], ['test-ke-hoach', 2, '/test/ke-hoach'],
   /* UI-CHAM-TEST: Chấm Test (GV L R · GV S chấm chéo) + Kế hoạch Test mở một lớp FT (cột S Ex, Overall). */
   ['cham-test-gv', 7, '/test/cham'], ['cham-test-s', 9, '/test/cham'], ['cham-test-kh-lop', 2, '/test/ke-hoach?classId=3'],
-  /* BPXL-2 (N57): trang đầu BPXL (vai 33 · Lương Thu Trang) — dải số lặng, đang lọc Vắng tuần này. */
-  ['test-ke-hoach-bpxl', 33, '/test/ke-hoach', undefined, [1440, 1280, 375]], ['test-ke-hoach-bpxl-vang', 33, '/test/ke-hoach?so=vang&loai=ft', undefined, [1440, 1280, 375]],
+  /* BPXL-2 (N57): trang đầu BPXL (vai 32 · Lương Thu Trang) — dải số lặng, đang lọc Vắng tuần này. */
+  ['test-ke-hoach-bpxl', 32, '/test/ke-hoach', undefined, [1440, 1280, 375]], ['test-ke-hoach-bpxl-vang', 32, '/test/ke-hoach?so=vang&loai=ft', undefined, [1440, 1280, 375]],
   ['nhap-diem', 2, '/nhap-diem/3'], ['bang-diem-thuong', 2, '/bang-diem-thuong/6'], ['mock', 2, '/mock-test/5'],
   ['quan-tri', 1, '/quan-tri'], ['quan-tri-quyen', 1, '/quan-tri', async (p) => { await p.getByRole('tab', { name: /Quyền/ }).click(); await p.waitForTimeout(800); }], ['ho-so-ca-nhan', 7, '/ho-so-ca-nhan'],
   ['gvbm', 9, '/'], ['gvbm-test', 9, '/test/lich'], ['hvl-gvbm', 9, '/hoc-vien'], ['hv-gvbm', 9, '/hoc-vien/3'],
@@ -391,7 +388,7 @@ for (const [w, h] of [[1440, 900], [375, 812], [1366, 768], [1280, 800]]) for (c
   await ctx.close();
 }
 /*
- * KHUNG-LOI — `thanh` (A1-05): thanh trên không cắt mục ở 1 100 / 1 280 / 1 366 / 1 440 (QL 2, QT 1, GV 7, Head tutor 21 nếu có); mục bị gom vào
+ * KHUNG-LOI — `thanh` (A1-05): thanh trên không cắt mục ở 1 100 / 1 280 / 1 366 / 1 440 (QL 2, QT 1, GV 7); mục bị gom vào
  * "Thêm" vẫn tới được (mở menu, mục có trong menu). Thanh dưới 375: ≤ 5 nút. `focus` (B-05): 375, Tab 40 lần trên Học viên & Lớp (vai 10) + Tổng
  * quan (vai 2) — phần tử đang focus không nằm dưới thanh dưới. `menu-phim` (V4C-03): ⋯ hồ sơ HV — Enter → focus mục đầu, ↓ → mục 2, Esc → về nút.
  */
@@ -439,7 +436,7 @@ await chayKhoi('thanh', async (loi) => {
       await nutThem.click();
       await p.locator('[role=menu] [role=menuitem]').first().click();
       await p.waitForLoadState('networkidle');
-      if (!/\/(phan-tich|tutor)/.test(p.url())) loi.push(`375/v${vai}: mục trong "Thêm" không mở trang (${p.url()})`);
+      if (!/\/phan-tich/.test(p.url())) loi.push(`375/v${vai}: mục trong "Thêm" không mở trang (${p.url()})`);
     }
     await ctx.close();
   }
@@ -597,7 +594,6 @@ if (!CHI_BANG && (!LOC || 'lich'.includes(LOC) || LOC.startsWith('lich-'))) {
   /** [tên, vai, đường, mở hộp]: mọi hộp / panel có ô ngày mà demo mở được. */
   const HOP_NGAY = [
     ['lich-phan-tich', 2, '/phan-tich', hopThoiGian],
-    ['lich-tutor', 25, '/tutor', hopThoiGian],   // TU2-6: Tutor mở lại — khoảng tuần đầu trang (panel dùng khoảng của trang, không ô ngày)
     ['lich-loc-them', 2, '/hoc-vien?lt=1&ltu=2026-08-03&lden=2026-09-13', hopThoiGian],
     ...['hop-ky-nang-mt', 'panel-tao-case', 'panel-vi-pham', 'panel-pa'].map((k) => { const [, v, d, mo] = theoTen(k); return [`lich-${k}`, v, d, mo]; }),
   ];

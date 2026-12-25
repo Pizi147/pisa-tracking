@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM TU-a — Tutor: nền dữ liệu + nhập liệu (đặc tả docs/superpowers/specs/2026-10-19-tutor-head-tutor-design.md mục 3–6, 9, 11).
- *   T1 migrate prTu (2 bảng, 9 cột buổi, vai head_tutor) chạy lặp được trên DB cũ, khớp schema.sql; quyền theo vai.
+ *   T1 migrate prTu (2 bảng, 9 cột buổi) chạy lặp được trên DB cũ, khớp schema.sql. Vai Head tutor + quyền tutor.*: đã bỏ (N472) — phép kiểm ở `prDot33a`.
  *   T2 luật chung buổi tutor (`kiemBuoiTutor`, `hinhThucTuSuy`, `knTutorCuaTopic`).
  * Mỗi ca ghi dữ liệu cuộn lại (`thu`).
  */
@@ -14,14 +14,12 @@ export async function runPrTuTests(t: any) {
   const mTu: any = await import('../migrate/prTu.ts');
   const mTub: any = await import('../migrate/prTub.ts');
   const mTutor2: any = await import('../migrate/prTutor2.ts');
-  console.log('\nTU-a · Tutor: migrate · vai Head tutor · luật buổi tutor');
+  console.log('\nTU-a · Tutor: migrate · luật buổi tutor');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
-  const quyenCua = (vai: string) => all(`SELECT p.key FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
-    WHERE r.key = ? AND p.key LIKE 'tutor.%' ORDER BY p.key`, vai).map((x) => x.key).join(',');
 
-  // ------------------------------------------------------------------ T1 · migrate + vai
-  check('TU-1a · migrate prTu trên DB cũ (bảng buổi OV-12h, chưa có tutors): thêm 2 bảng + 9 cột + chỉ mục + vai head_tutor; lần hai không làm gì; khớp schema.sql', () => {
+  // ------------------------------------------------------------------ T1 · migrate
+  check('TU-1a · migrate prTu trên DB cũ (bảng buổi OV-12h, chưa có tutors): thêm 2 bảng + 9 cột + chỉ mục, không tạo vai Head tutor (N472); lần hai không làm gì; khớp schema.sql', () => {
     const tam = new Database(':memory:');
     tam.exec(`CREATE TABLE branches (id INTEGER PRIMARY KEY); CREATE TABLE users (id INTEGER PRIMARY KEY); CREATE TABLE classes (id INTEGER PRIMARY KEY);
       CREATE TABLE case_followups (id INTEGER PRIMARY KEY);
@@ -50,23 +48,11 @@ export async function runPrTuTests(t: any) {
     assert(cm(tam) === cm(conn) && cm(conn) === 'idx_followup_buoi_chu_y,idx_followup_buoi_tutor,idx_tutor_nhan_xet,idx_tutors_sdt,idx_tutors_user', `${cm(tam)} | ${cm(conn)}`);
     const dong = tam.prepare('SELECT tutor_ten, chuan_bi, ghi_luc FROM case_followup_buoi').get() as any;
     assert(dong.tutor_ten === 'Ms Mai' && dong.chuan_bi === null && dong.ghi_luc === null, `dòng cũ giữ, cột mới NULL: ${JSON.stringify(dong)}`);
-    const q = tam.prepare(`SELECT group_concat(p.key) k FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id WHERE r.key = 'head_tutor'`).get() as any;
-    assert(q.k?.split(',').sort().join(',') === 'tutor.manage,tutor.view', `quyền head_tutor: ${q.k}`);
+    assert((tam.prepare('SELECT COUNT(*) n FROM roles').get() as any).n === 0, 'không tạo vai Head tutor');
     let loi = '';
     try { tam.prepare(`INSERT INTO case_followup_buoi (followup_id, buoi_so, tutor_ten, nhan_xet, danh_gia) VALUES (1, 2, 'a', 'b', 6)`).run(); } catch (e: any) { loi = String(e?.message); }
     assert(/CHECK/i.test(loi), `danh_gia 6 phải bị CHECK chặn: ${loi}`);
     tam.close();
-  });
-
-  check('TU-1b · quyền theo vai: head_tutor = tutor.view + tutor.manage; Quản trị cả hai; QL, CX (TU12) chỉ tutor.view; GV, TVV, Admin không', () => {
-    assert(quyenCua('head_tutor') === 'tutor.manage,tutor.view', quyenCua('head_tutor'));
-    assert(quyenCua('system_admin') === 'tutor.manage,tutor.view', quyenCua('system_admin'));
-    assert(quyenCua('manager') === 'tutor.view' && quyenCua('cx') === 'tutor.view', `${quyenCua('manager')} · cx ${quyenCua('cx')}`);
-    for (const v of ['teacher', 'consultant', 'office_admin']) assert(quyenCua(v) === '', `${v}: ${quyenCua(v)}`);
-    const k = all(`SELECT p.key FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id WHERE r.key = 'head_tutor'`);
-    assert(k.length === 2, `head_tutor không có quyền nào khác: ${k.map((x) => x.key)}`);
-    assert(d.ROLE_LABEL.head_tutor === 'Head tutor', d.ROLE_LABEL.head_tutor);
-    assert(!(d.VAI_DANG_KY as string[]).includes('head_tutor'), 'không tự đăng ký');
   });
 
   // ------------------------------------------------------------------ T2 · luật chung buổi tutor
@@ -255,7 +241,7 @@ export async function runPrTuTests(t: any) {
       assert(tim.ds.filter((r: any) => r.loai === 'tutor').map((r: any) => r.ten).sort().join() === 'Hồ Ngọc Lan,Lê Lan Hương,Nguyễn Thu Lan', `tìm "lan": ${tim.ds.map((r: any) => r.ten)}`);
       const theoSo: any = await (await goi(GV.userId, `/tutors/chon?paId=${ivId}&q=442`)).json();
       assert(theoSo.ds.length === 1 && theoSo.ds[0].ten === 'Hồ Ngọc Lan', `tìm theo số cuối: ${theoSo.ds.map((r: any) => r.ten)}`);
-      /* Rà #475: GV không dò được đủ SĐT — 6 số giữa / 4 số đầu không ra ai; Quản trị (`tutor.manage`) tìm được cả SĐT. */
+      /* Rà #475: GV không dò được đủ SĐT — 6 số giữa / 4 số đầu không ra ai; Quản trị tìm được cả SĐT. */
       for (const q of ['234590', '0912', '45908']) {
         const x: any = await (await goi(GV.userId, `/tutors/chon?paId=${ivId}&q=${q}`)).json();
         assert(x.ds.length === 0, `GV gõ "${q}" ra: ${x.ds.map((r: any) => r.ten)}`);
@@ -264,78 +250,15 @@ export async function runPrTuTests(t: any) {
       assert(qt.ds.length === 1 && qt.ds[0].ten === 'Nguyễn Thu Lan', `QT tìm đủ SĐT: ${qt.ds.map((r: any) => r.ten)}`);
     });
 
-    await t.checkAsync('TU-4b · Head tutor, CX, QL chi nhánh khác → 403; ô Người dạy theo studentId: QL / GV 200, nhóm gợi ý = tutor MB', async () => {
-      const ht = get(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'head_tutor' LIMIT 1`).id;
+    await t.checkAsync('TU-4b · CX, QL chi nhánh khác → 403; ô Người dạy theo studentId: QL / GV 200, nhóm gợi ý = tutor MB', async () => {
       const cx = get(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'cx' LIMIT 1`).id;
-      for (const [ai, id] of [['Head tutor', ht], ['CX', cx], ['Head Cẩm Phả', P.cpManager.userId]] as const) {
+      for (const [ai, id] of [['CX', cx], ['Head Cẩm Phả', P.cpManager.userId]] as const) {
         const s = (await goi(id, `/tutors/chon?paId=${ivId}`)).status;
         assert(s === 403, `${ai}: ${s}`);
       }
       assert((await goi(GV.userId, '/tutors/chon')).status === 403, 'thiếu paId');
     });
-
-    /* LG-7 (chủ SP 14/11 "Head tutor vẫn là GV là chính", phương án duyệt: KHÔNG thêm quyền — Head tutor dạy lớp = có thêm vai Giáo viên). */
-    await t.checkAsync('LG-7 · Head tutor như GV: kiêm vai GV → nav + /my-work y hệt GV (thêm cờ tutor); chỉ Head tutor → menu chỉ Tutor, khu dữ liệu 403 / rỗng', async () => {
-      const { navOf } = await import('../platform/nav.ts');
-      const { loadPrincipal } = await import('../permissions.ts');
-      const dh: any = await import('../../../shared/domain/dieuHuong.ts');
-      const htId = get(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'head_tutor' LIMIT 1`).id as number;
-      const vaiHt = get(`SELECT id FROM roles WHERE key = 'head_tutor'`).id as number;
-      const boTutor = ({ tutor, tutorSua, ...n }: any) => JSON.stringify(n);
-      const truoc = navOf(loadPrincipal(GV.userId));
-      const viecTruoc = await (await goi(GV.userId, '/my-work')).text();
-      const urId = Number(conn.prepare(`INSERT INTO user_roles (user_id, role_id, branch_id, status, created_at) VALUES (?, ?, NULL, 'active', '2026-11-14')`).run(GV.userId, vaiHt).lastInsertRowid);
-      try {
-        const n = navOf(loadPrincipal(GV.userId));
-        assert(boTutor(n) === boTutor(truoc) && n.tutor && n.tutorSua, `GV + Head tutor ≠ GV: ${boTutor(n)} | ${boTutor(truoc)}`);
-        const viec = await goi(GV.userId, '/my-work');
-        assert(viec.status === 200 && (await viec.text()) === viecTruoc, 'GV + Head tutor: /my-work khác GV');
-      } finally { conn.prepare('DELETE FROM user_roles WHERE id = ?').run(urId); }
-      /* Chỉ Head tutor: menu Tutor · Công việc (S4-LUAT b · N56 ⑦ — không Tổng quan; N287: việc được giao), không HV & Lớp / Test / Phân tích.
-         GV chưa có lớp thì KHÁC: vẫn có Công việc + HV & Lớp (PR-13, K9-01 — vẫn được giao việc). */
-      const ht = loadPrincipal(htId);
-      const nHt = navOf(ht);
-      const gvChuaLop = navOf({ ...loadPrincipal(GV.userId), assignments: [], kyNang: [], xemTam: [], boTro: [] });
-      const khu = (x: any) => dh.khuVucHienThi(x).map((k: any) => k.key).join();
-      assert(khu(nHt) === 'tutor,cong-viec' && !nHt.overview && khu(gvChuaLop) === 'cong-viec,hoc-vien' && !nHt.students && !nHt.test && !nHt.analysis, `Head tutor: ${khu(nHt)} · GV chưa lớp: ${khu(gvChuaLop)}`);
-      const cuaHt: any = await (await goi(htId, '/my-work')).json();
-      assert(cuaHt.scopeEmpty === false && cuaHt.dong.every((it: any) => it.mine), `Head tutor /my-work: chỉ việc của mình — ${JSON.stringify(cuaHt).slice(0, 200)}`);
-      for (const url of ['/cham/lich-test', '/yeu-cau/dem', '/mgmt-tasks']) {
-        const s = (await goi(htId, url)).status;
-        assert(s === 403, `Head tutor ${url}: ${s}`);
-      }
-      const hv: any = await (await goi(htId, '/students')).json().catch(() => null);
-      assert(!hv?.items?.length && !hv?.students?.length && !(Array.isArray(hv) && hv.length), `Head tutor thấy học viên: ${JSON.stringify(hv)?.slice(0, 200)}`);
-      /* Web (N56 ⑦, chủ SP 20/11): chỉ Head tutor → trang đầu mở thẳng /tutor (nav.tutor); không Tutor (GV chưa lớp) → khung "Lớp của tôi" rỗng, KHÔNG GET. */
-      const ov = readFileSync(join(process.cwd(), 'web/src/modules/worklist/OverviewPage.tsx'), 'utf8');
-      assert(/vai === 'ht'\) return nav\?\.tutor \? <Navigate to="\/tutor" replace \/> : trang\(<LopCuaToi dong=\{\[\]\} dangTai=\{false\} loi=\{null\}/.test(ov)
-        && !ov.includes('/hai-khoi') && !/TongQuanGvV5/.test(ov), 'OverviewPage vai ht');
-      const hdHt = readFileSync(join(process.cwd(), 'shared/huongDan/headTutor.ts'), 'utf8');
-      assert(hdHt.includes('trang đầu mở thẳng <b>Tutor</b>') && !hdHt.includes('Lớp của tôi</b>'), 'Hướng dẫn Head tutor: trang đầu = Tutor');
-    });
   } finally { httpApp.close(); }
-
-  // ------------------------------------------------------------------ T5 · thanh trên, vai trên Tài khoản
-  const { navOf } = await import('../platform/nav.ts');
-  const { loadPrincipal } = await import('../permissions.ts');
-  const dh: any = await import('../../../shared/domain/dieuHuong.ts');
-  const accounts: any = await import('../platform/accounts.ts');
-  check('TU12 (TU2-6) · menu có Tutor sau Phân tích cho Head tutor · Head · Quản trị; GV không; /tutor mở TutorPage theo nav.tutor, GV về trang đầu', () => {
-    const ht = loadPrincipal(get(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'head_tutor' LIMIT 1`).id);
-    const nav = navOf(ht);
-    const khu = dh.khuVucHienThi(nav).map((k: any) => k.key).join();
-    assert(khu === 'tutor,cong-viec' && !nav.overview && nav.tutor, `Head tutor: ${khu} · ${JSON.stringify({ o: nav.overview, t: nav.tutor })}`);
-    for (const p of [ht, P.mbManager, P.admin]) assert(dh.khuVucHienThi(navOf(p)).some((k: any) => k.key === 'tutor'), 'menu thiếu Tutor');
-    assert(!dh.khuVucHienThi(navOf(GV)).some((k: any) => k.key === 'tutor') && !navOf(GV).tutor, 'GV không có Tutor');
-    const app = readFileSync(join(process.cwd(), 'web/src/App.tsx'), 'utf8');
-    assert(/path="\/tutor" element=\{nav\.tutor \? <TutorPage \/> : <Navigate to="\/" replace \/>\}/.test(app), '/tutor phải mở TutorPage theo nav.tutor, không quyền về trang đầu');
-  });
-  check('TU-5b · Quản trị cấp vai Head tutor không chọn chi nhánh → một grant toàn hệ thống (branch_id NULL)', () => thu(() => {
-    const r = accounts.createAccount(P.admin, { fullName: 'Thử Head Tutor', email: 'thu.headtutor.tu.pisa@gmail.com', password: 'Matkhau123!', roles: [{ role: 'head_tutor', branches: [] }] });
-    const id = r?.id ?? get(`SELECT id FROM users WHERE email = 'thu.headtutor.tu.pisa@gmail.com'`).id;
-    const g = conn.prepare(`SELECT ur.branch_id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.key = 'head_tutor'`).all(id) as any[];
-    assert(g.length === 1 && g[0].branch_id === null, JSON.stringify(g));
-  }));
 
   check('TU-4c · điền sẵn buổi 1: Người dạy không khớp tutor nào → tutor buổi cuối của lần ghi trước (tên gõ tay giữ tên, không id)', () => thu(() => {
     const { ivId: iv2 } = paTutor(em(), 'listening', 'Một người ngoài');

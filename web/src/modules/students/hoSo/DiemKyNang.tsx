@@ -107,25 +107,23 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
     return { lo: thap - 0.32, hi: Math.max(cao, Math.min(9, thap + 1.5)) + 0.32, buoc: 0.5 };   // ít nhất ba nấc để HV mới vẫn thấy có chỗ đi lên
   })();
   const chenh = (x: O, m: Moc) => x.duoi && <em className="hs-kem" title={m.loai === 'thi' ? `Target ${fmt(x.kv!)}` : ratio ? t('Mức đạt {v}', { v: fmt(x.kv!) }) : t('Kỳ vọng {kv} ở {ten}', { kv: fmt(x.kv!), ten: m.ten })}>{chenhChu(x.v! - x.kv!, ratio)}</em>;
-  const soSanh = (x: O, laThi: boolean) => (x.v == null || x.kv == null ? null : x.duoi
-    ? <span className="text-bad">{laThi || ratio ? t('{chenh} so với {ten} {v}', { chenh: chenhChu(x.v - x.kv, ratio), ten: ratio ? t('Mức đạt').toLowerCase() : 'Target', v: fmt(x.kv) }) : t('{chenh} so với kỳ vọng {v}', { chenh: chenhChu(x.v - x.kv, ratio), v: fmt(x.kv) })}</span>
-    : <span className="text-kq-bang">{laThi ? t('Đạt Target') : ratio ? t('Đạt') : x.v > x.kv ? t('Trên kỳ vọng {v}', { v: fmt(x.kv) }) : t('Đúng kỳ vọng {v}', { v: fmt(x.kv) })}</span>);
   /* ---- nhận xét của điểm đang đọc ---- */
+  /* N468 ①: điểm, tuần, "so với Target" đã có ở dòng kỹ năng và biểu đồ → chỉ còn nhận xét (đầu dòng: kỹ năng, lượt) và hai nút. */
   const docMoc = (m: Moc, k: ChonKn) => {
-    const x = o(k, m), a = luotCua(m), th = m.loai === 'thi' ? thiCua(m) : null;
+    const x = o(k, m), a = luotCua(m), baiMoi = k !== OVERALL && baiKn.length > 0 && dangDoc !== `b${baiKn.at(-1)!.id}`;
+    const dau = `${k === OVERALL ? 'Overall' : tenKn(hang!)}, ${m.ten}`, loi = k === OVERALL ? null : x.d?.nhanXet;
+    const cho = x.v == null && (x.khuyet === '–' ? m.cho ?? t('Chưa có điểm') : x.khuyet);
+    if (!a && !loi && !cho && !baiMoi) return null;
     return (
-      <div className="hs-doc" id={m.id ? `dot-${m.id}` : undefined}>
-        <div className="hs-doc-dau">
-          {m.tuan && <span>{m.tuan}</span>}
-          {x.v != null && <span className={`hs-od ${m.loai}`}><ODiem p={p} ten={ten} k={k} m={m} /></span>}
-          <h3>{m.ten}</h3>
-          {x.v == null ? <span>{x.khuyet === '–' ? m.cho ?? t('Chưa có điểm') : x.khuyet}</span> : soSanh(x, !!th)}
-          {x.phu && <span>{x.phu}</span>}
-          {k === OVERALL && a && !ratio && a.scored ? ketQuaMt(a) : null}
-          {a && <Link className="hs-nut-chu" to={k === OVERALL ? attemptHref(a) : x.d?.href ?? attemptHref(a)}>{t('Mở phiếu Test')}</Link>}
-          {k !== OVERALL && baiKn.length > 0 && dangDoc !== `b${baiKn.at(-1)!.id}` && <button type="button" className="hs-nut-chu ml-auto" onClick={() => setDoc({ kn, khoa: `b${baiKn.at(-1)!.id}` })}>{t('Bài lớp mới nhất')}</button>}
+      <div className="hs-doc hs-doc-loi" id={m.id ? `dot-${m.id}` : undefined}>
+        <div className="grid min-w-0 gap-2">
+          {k === OVERALL && a ? <><div className="hs-doc-dau"><h3>{dau}</h3>{cho && <span>{cho}</span>}{!ratio && a.scored ? ketQuaMt(a) : null}</div><LoiLanDo p={p} ten={ten} m={m} /></>
+            : loi ? <p className="hs-loi"><b>{dau}</b> {cho && <span className="text-slate-400">{cho}. </span>}{loi}</p> : cho && <p className="hs-loi"><b>{dau}</b> <span className="text-slate-400">{cho}</span></p>}
         </div>
-        {k === OVERALL ? <LoiLanDo p={p} ten={ten} m={m} /> : x.d?.nhanXet ? <p className="hs-loi">{x.d.nhanXet}</p> : null}
+        <div className="flex shrink-0 items-center gap-1">
+          {a && <Link className="hs-nut-chu" to={k === OVERALL ? attemptHref(a) : x.d?.href ?? attemptHref(a)}>{t('Mở phiếu Test')}</Link>}
+          {baiMoi && <button type="button" className="hs-nut-chu" onClick={() => setDoc({ kn, khoa: `b${baiKn.at(-1)!.id}` })}>{t('Bài lớp mới nhất')}</button>}
+        </div>
       </div>
     );
   };

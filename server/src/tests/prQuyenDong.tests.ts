@@ -95,7 +95,7 @@ export async function runPrQuyenDongTests(t: any) {
     return lech;
   };
   /** Người mẫu mỗi vai: tối đa 3 người / vai (khác chi nhánh trước) + GVCN / GVBM sẵn có của bộ kiểm. */
-  const VAI = ['system_admin', 'manager', 'office_admin', 'consultant', 'lead_consultant', 'scheduler', 'cx', 'branch_director', 'head_tutor'];
+  const VAI = ['system_admin', 'manager', 'office_admin', 'consultant', 'lead_consultant', 'scheduler', 'cx', 'branch_director'];
   const mau = (): { ten: string; p: any }[] => {
     const ds: { ten: string; p: any }[] = [];
     for (const vai of VAI) {

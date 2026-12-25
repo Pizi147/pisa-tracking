@@ -7,7 +7,7 @@ import { capNhatTinVang } from '../keHoach/tinVang.ts';
 import { capNhatConOChoTatCa } from '../fasttrack/conOCho.ts';
 import { GHI_NGAM_NGUOI_CHAM } from '../fasttrack/attempts.ts';
 import { buildBpxlDemo, buildOv2aDemo } from './ov2aSeed.ts';
-import { buildHeadTutor, buildTutorDs } from './tuSeed.ts';
+import { buildNgungTutor, buildTutorDs } from './tuSeed.ts';
 import { buildPetDemo } from './petSeed.ts';
 import { buildUxDemo } from './uxSeed.ts';
 import { buildLonDemo } from './lonSeed.ts';
@@ -329,9 +329,9 @@ function runSeedTho() {
     const ov2a = buildOv2aDemo(conn);
     /* OV-6b2: lớp MB PET 01 (3 em, Checkpoint 1 một Đạt · một SOS) — sau OV-2a để id học viên / người dùng cũ không đổi. */
     const pet = buildPetDemo(conn, { adminId, mbId: branchId.get('MB')!, userId });
-    /* TU-a: tài khoản Head tutor + một kết luận "Ngừng hợp tác" — sau PET để id người dùng / học viên cũ không đổi. */
-    buildHeadTutor(conn);
-    /* SEED-UX: TVV / Admin VP / GV S không lớp, gán TVV + SĐT PH, thi thật, buổi tutor, lớp HD FT 306 + HD FOU 06 — sau Head tutor để id cũ không đổi. */
+    /* TU-a: một kết luận "Ngừng hợp tác" về tutor. */
+    buildNgungTutor(conn, adminId);
+    /* SEED-UX: TVV / Admin VP / GV S không lớp, gán TVV + SĐT PH, thi thật, buổi tutor, lớp HD FT 306 + HD FOU 06 — sau PET để id cũ không đổi. */
     const ux = buildUxDemo(conn, adminId);
     buNgayPb2b(conn);   // ô điểm / vi phạm bộ UX: bù ngày nhập đầu + hạn xử lý (chỉ điền ô NULL)
     /* P9a XET-LAI: MB FOU 25 → MB BE 05 (3 em Final chưa khớp hướng) + 1 lệnh chưa thi hành — sau SEED-UX để id học viên / lớp cũ không đổi. */

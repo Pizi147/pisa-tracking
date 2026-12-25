@@ -350,8 +350,8 @@ const mocThuong = (pr: any, today: string) => {
 };
 
 /**
- * LG-8 (Overhaul V6 — "Lớp của tôi" ở trang đầu GV): "Test sắp tới" từng lớp đang dạy hôm nay của GV / Head tutor, cùng nguồn và cùng chữ với
- * `lopToiDay` (`testKeTiep` · `testTuanNay`). Lớp chưa có lịch → `null`. Gọi riêng cho vai GV / Head tutor — vai khác 0 câu. Tối đa 2 câu
+ * LG-8 (Overhaul V6 — "Lớp của tôi" ở trang đầu GV): "Test sắp tới" từng lớp đang dạy hôm nay của GV, cùng nguồn và cùng chữ với
+ * `lopToiDay` (`testKeTiep` · `testTuanNay`). Lớp chưa có lịch → `null`. Gọi riêng cho vai GV — vai khác 0 câu. Tối đa 2 câu
  * (FT: `keTiepFt`; lớp thường: `classProgressMany`) — bảng lớp / phân công đọc từ bộ nhớ tiến trình.
  */
 export function testSapToiCuaGv(p: Principal) {

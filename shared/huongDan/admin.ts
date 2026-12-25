@@ -105,7 +105,7 @@ export const HD_ADMIN: HuongDan = {
       id: 'doi-gv-lop', ten: 'Đổi GV của lớp', nhom: 'hv',
       tep: ['web/src/modules/classes/DauTrangLop.tsx', 'web/src/modules/classes/HopLuuPhanCong.tsx'],
       loiChinh: { man: 'ho-so-lop', chu: 'Hồ sơ lớp › hàng tên GV đầu trang' },
-      loiTat: ['hoc-vien'], tatThem: ['Học viên & Lớp › Phân công GV'],
+      loiTat: ['hoc-vien'], tatThem: ['Danh sách học sinh › Phân công GV'],
       khiCo: 'Lớp trong chi nhánh cần đổi GVCN hoặc GV bộ môn.',
       buoc: ['Bấm hàng tên GV, bấm <b>Đổi</b> cạnh tên, chọn GV mới.', 'Lưu, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.'],
       sai: 'Bấm <b>Hoàn tác</b> ngay sau khi lưu; lịch hẹn: <b>Huỷ lịch đổi</b>.',
@@ -122,9 +122,9 @@ export const HD_ADMIN: HuongDan = {
     },
     {
       id: 'lich-thi', ten: 'Xem lịch thi, xuất Excel', nhom: 'hv',
-      loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › Lịch thi', duong: HV, chi: { hd: 'hvl-goc', duong: HV, chu: 'Bấm tab <b>Lịch thi</b> ở hàng này.' } },
+      loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh › Lịch thi', duong: HV, chi: { hd: 'hvl-goc', duong: HV, chu: 'Bấm tab <b>Lịch thi</b> ở hàng này.' } },
       loiTat: ['p-xuat-ds'],
-      buoc: ['Mở <b>Học viên & Lớp</b>, tab <b>Lịch thi</b>.', '<b>Xuất Excel</b>: mẫu <b>Danh sách</b> hoặc <b>Báo cáo PH</b> (chọn tháng), theo bộ lọc đang xem; bấm nút xuất ở chân panel.'],
+      buoc: ['Mở <b>Danh sách học sinh</b>, tab <b>Lịch thi</b>.', '<b>Xuất Excel</b>: mẫu <b>Danh sách</b> hoặc <b>Báo cáo PH</b> (chọn tháng), theo bộ lọc đang xem; bấm nút xuất ở chân panel.'],
       tuKhac: ['excel', 'xuất', 'export', 'ngày thi'],
     },
     {
@@ -234,7 +234,7 @@ export const HD_ADMIN: HuongDan = {
       muc: [{ id: 'ad-pt', viec: 'phan-tich', ten: 'Bốn tab phân tích', buoc: ['<b>Từ tuần</b> → <b>Đến tuần</b> cho mọi tab, thêm <b>Toàn bộ</b> · <b>Chọn khoảng tuần</b>.', 'Bấm số mở danh sách ngay tại trang; <b>Xuất Excel</b> ở cuối hàng lọc.'] }],
     },
     {
-      id: 'hoc-vien', ten: 'Học viên & Lớp', duong: [HV],
+      id: 'hoc-vien', ten: 'Danh sách học sinh', duong: [HV],
       dangO: { cau: 'Tìm HV, lớp trong chi nhánh; xem nhanh một HV.', sau: { chu: 'Lịch Test tuần', duong: TEST } },
       khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }],
       muc: [mucGv('hoc-vien', 'hv-tim'), { id: 'ad-hvl-goc', ten: 'Xem và lọc', buoc: ['Ô <b>Xem</b>: phạm vi chi nhánh của bạn; tab <b>Tất cả</b> · <b>Lịch thi</b> · <b>Phân công GV</b>.', 'Bấm dòng HV mở panel một HV.'], chi: { hd: 'hvl-goc', duong: HV, chu: 'Tab và lọc của trang ở hàng này.' } },
@@ -242,7 +242,7 @@ export const HD_ADMIN: HuongDan = {
     },
     {
       id: 'ho-so-lop', ten: 'Hồ sơ lớp', duong: ['/hoc-vien/lop'],
-      dangO: { cau: 'Một lớp: HV, điểm Mock Test của lớp, Báo cáo PH.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+      dangO: { cau: 'Một lớp: HV, điểm Mock Test của lớp, Báo cáo PH.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
       khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }],
       muc: [
         { id: 'ad-lop-xem', ten: 'Xem lớp', buoc: ['Tab <b>Học viên</b>: bảng HV của lớp.', 'Cuối trang: <b>Điểm Mock Test của lớp</b>.'] },
@@ -253,13 +253,13 @@ export const HD_ADMIN: HuongDan = {
     },
     {
       id: 'ho-so-hv', ten: 'Hồ sơ học viên', duong: ['/hoc-vien/'],
-      dangO: { cau: 'Một HV: điểm, Case, ý thức, lộ trình; sửa thông tin và lộ trình.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+      dangO: { cau: 'Một HV: điểm, Case, ý thức, lộ trình; sửa thông tin và lộ trình.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
       khongLam: [{ ten: 'Đổi Target, môn học', cua: 'việc của Head' }, { ten: 'Xác nhận Case, PA', cua: 'việc của GV' }],
       muc: [{ id: 'ad-hv', viec: 'sua-hv', ten: 'Sửa thông tin, đổi lộ trình', buoc: ['<b>⋯ › Sửa thông tin</b> (có <b>Lộ trình đang học</b>) · <b>⋯ › Lịch sử</b>.', 'Hai tab <b>Học thuật</b> · <b>Ý thức & Phối hợp</b>: chỉ xem.'] }],
     },
     {
       id: 'luu-tru', ten: 'Lưu trữ', duong: ['/hoc-vien/luu-tru'],
-      dangO: { cau: 'Lớp đã kết thúc và HV đã lưu trữ (từ ô tìm “Tìm trong HV lưu trữ ›”); chỉ xem.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+      dangO: { cau: 'Lớp đã kết thúc và HV đã lưu trữ (từ ô tìm “Tìm trong HV lưu trữ ›”); chỉ xem.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
       khongLam: [{ ten: 'Tạm dừng, kết thúc học, Quay lại học', cua: 'việc của Head' }],
       muc: [{ id: 'ad-luu-tru', ten: 'Xem Lưu trữ', buoc: ['Bốn tab: <b>Lớp đã kết thúc</b> · <b>Học viên đã lưu trữ</b> · <b>Công việc</b> · <b>Đã xoá</b>; chia theo chi nhánh, học viên theo lớp cuối.', 'Bấm tên HV hoặc lớp mở hồ sơ.'] }, { id: 'ad-lt-viec', ten: 'Việc đã xong hơn 30 ngày', buoc: ['Tab <b>Công việc</b>: theo nhóm việc · đợt MT · HV · lớp · tháng.', '<b>Tìm trong Lưu trữ…</b> · <b>Ngày hoàn thành</b> · bấm dòng mở việc.'] }],
     },

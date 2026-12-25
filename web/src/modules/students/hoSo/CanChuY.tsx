@@ -11,8 +11,6 @@ import { NutKhongThi } from '../NutKhongThi.tsx';
 type CaseMo = { id: number; status: string; openedOn: string | null; nguoiLam?: { ten: string | null } | null; viecTiep?: { chu: string; han: string | null; ky?: PaKy } | null };
 type HangCase = { label: string; cases: CaseMo[] };
 
-/** Việc Trao đổi với PH của người khác chỉ hiện với phía TVV (N354, `thiet-ke.md` mục 4). */
-const VIEC_PH = new Set(['bao-ph-yt', 'phoi-hop-tvv', 'phoi-hop-sos']);
 /** Loại việc → biểu tượng của bộ Công việc (chủ SP 23/12: cùng một loại việc, cùng một biểu tượng ở mọi trang). */
 const HINH: Record<string, string> = { 'nhap-diem': 'cham-diem', 'mini-test': 'cham-diem', 'y-thuc': 'y-thuc', 'tinh-hinh': 'tinh-hinh', 'thi-that': 'sau-thi', 'buoc-tiep': 'sau-thi',
   'bao-ph-yt': 'bao-ph', 'phoi-hop-tvv': 'bao-ph', 'phoi-hop-sos': 'bao-ph', 'bo-sung': 'bo-sung', 'ban-giao': 'van-hanh', 'ban-giao-mon': 'van-hanh', 'van-hanh': 'van-hanh', 'cho-duyet': 'duyet' };
@@ -23,10 +21,10 @@ type Dong = { khoa: string; hinh: string; ten: string; phu: (string | null | und
  * CẦN CHÚ Ý (N354, N373, mockup v57 `chuY`; thay thanh "Việc cần làm"): việc của người xem → việc của người khác (ghi tên, "Xem", mờ) → Case còn mở chưa có trong hai nhóm
  * → "Chờ <tên> chọn" bước tiếp. Bấm = cùng panel việc / Case như trước (nơi gọi). Không có gì → `thay`.
  */
-export function CanChuY({ viec, rows, buocTiep, phiaTvv, homNay, dangMo, onLam, onMoCase, onBuocTiep, thay }: {
+export function CanChuY({ viec, rows, buocTiep, homNay, dangMo, onLam, onMoCase, onBuocTiep, thay }: {
   viec: { cuaBan: Viec[]; nguoiKhac: Viec[] } | null | undefined; rows: readonly HangCase[] | null | undefined;
   buocTiep: { chon: string | null; coTheChon: boolean; /** Kết quả thi sửa sau khi đã chọn. */ kqDaDoi?: boolean; nguoiChon?: string | null; han?: string | null; gio?: string | null } | null | undefined;
-  phiaTvv: boolean; homNay: string | null; dangMo?: string | null; onBuocTiep?: () => void; onLam: (x: Viec, ds: Viec[]) => void; onMoCase: (caseId: number) => void;
+  homNay: string | null; dangMo?: string | null; onBuocTiep?: () => void; onLam: (x: Viec, ds: Viec[]) => void; onMoCase: (caseId: number) => void;
   /** Đứng chỗ này khi không có gì cần chú ý (Nhận xét cuối của khoá đã xong). */ thay?: ReactNode;
 }) {
   const [het, setHet] = useState(false);
@@ -34,7 +32,7 @@ export function CanChuY({ viec, rows, buocTiep, phiaTvv, homNay, dangMo, onLam, 
   const daCo = new Set(cuaBan.flatMap((x) => (x.caseId ? [x.caseId] : [])));
   /* Một Case một dòng: việc của người khác trên Case đã có dòng thì thôi; việc của mình giữ đủ (mỗi dòng một việc phải làm). */
   const lanDau = (id: number | null) => { if (!id) return true; if (daCo.has(id)) return false; daCo.add(id); return true; };
-  const nguoiKhac = (viec?.nguoiKhac ?? []).filter((x) => (phiaTvv || !VIEC_PH.has(x.loai)) && lanDau(x.caseId));
+  const nguoiKhac = (viec?.nguoiKhac ?? []).filter((x) => lanDau(x.caseId));
 
   const dongViec = (x: Viec): Dong => {
     const [dau, ...con] = chuViec(x).split(' · ');

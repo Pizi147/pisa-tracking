@@ -241,7 +241,7 @@ export async function runPrDot14Tests(t: YThucTestKit) {
   const cuCua = (u: number) => { xoaNho(); return cl.hvCuCuaLop(loadPrincipal(u), ft) as any[]; };
   const hangCua = (u: number) => { xoaNho(); return cl.classRoster(loadPrincipal(u), ft) as any[]; };
 
-  check('D14-3b · HV chuyển đi: GV + GVCN đang dạy thấy ở nhóm "HV cũ" (sang lớp nào, đến ngày nào) tới D+30, hôm sau hết; bảng chính, sĩ số, Học viên & Lớp, xuất Excel không có HV đó', () => thu(() => {
+  check('D14-3b · HV chuyển đi: GV + GVCN đang dạy thấy ở nhóm "HV cũ" (sang lớp nào, đến ngày nào) tới D+30, hôm sau hết; bảng chính, sĩ số, Danh sách học sinh, xuất Excel không có HV đó', () => thu(() => {
     batDauPc('2026-01-05');
     const siSo = () => { xoaNho(); return cl.classOverview(loadPrincipal(gvLop), ft).summary.studentCount as number; };
     const truoc = hangCua(gvLop).length, siSoTruoc = siSo(), D = addDaysIso(T, -30), sid = roiLop(D, lopKhac.id);
@@ -253,7 +253,7 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(hangCua(gvLop).length === truoc - 1 && !hangCua(gvLop).some((r) => r.id === sid || r.hvCu), 'bảng chính lẫn HV cũ');
     xoaNho();
     const p = loadPrincipal(gvLop), tr = hvl.danhSachHocVienLop(p, {});
-    assert(!tr.hocVien.some((h: any) => h.id === sid && h.classId === ft), 'Học viên & Lớp (nguồn của Xuất Excel) còn HV cũ ở lớp');
+    assert(!tr.hocVien.some((h: any) => h.id === sid && h.classId === ft), 'Danh sách học sinh (nguồn của Xuất Excel) còn HV cũ ở lớp');
     assert(siSo() === siSoTruoc - 1, `sĩ số ${siSoTruoc} → ${siSo()}`);
     conn.prepare(`UPDATE enrollments SET ended_at = ? WHERE class_id = ? AND student_id = ?`).run(addDaysIso(T, -31), ft, sid);
     assert(!cuCua(gvLop).some((r) => r.id === sid), 'quá 30 ngày vẫn còn');

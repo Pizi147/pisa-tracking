@@ -72,7 +72,6 @@ const ProfilePage = lazyTai(() => import('./modules/platform/ProfilePage.tsx'));
 const HoSoGiaoVienPage = lazyTai(() => import('./modules/giaoVien/HoSoGiaoVienPage.tsx').then((m) => ({ default: m.HoSoGiaoVienPage })));
 const HuongDanPage = lazyTai(() => import('./modules/huongDan/HuongDanPage.tsx'));
 const PhanTichPage = lazyTai(() => import('./modules/phanTich/PhanTichPage.tsx'));
-const TutorPage = lazyTai(() => import('./modules/tutor/TutorPage.tsx'));
 /*
  * U05 (SUA-RA-1311, đo 13/11 — `vite build` + manifest, gzip, chưa có cache): nạp sẵn mọi khu = 78 tệp / 702 KB. Trang có route chặn theo `nav` (Phân tích,
  * Test, Công việc, Quản trị — cùng điều kiện các `<Route>` dưới) chỉ nạp khi vai mở được: GV 619 KB, TVV 620, CX 602, Admin VP 655; QL / QT không đổi.
@@ -98,7 +97,6 @@ const NAP_SAN: [() => Promise<unknown>, ((n: typeof NAV_RONG) => boolean) | null
   [() => import('./modules/giaoVien/HoSoGiaoVienPage.tsx'), null, /^\/giao-vien\/[^/]+$/],
   [() => import('./modules/huongDan/HuongDanPage.tsx'), null, /^\/huong-dan$/],
   [() => import('./modules/phanTich/PhanTichPage.tsx'), (n) => n.analysis, /^\/phan-tich$/],
-  [() => import('./modules/tutor/TutorPage.tsx'), (n) => n.tutor, /^\/tutor$/],
   [() => import('./modules/congViec/PanelViec.tsx'), null],
 ];
 /* Lỗi tải mảnh (vừa deploy) để `lazyTai` của trang tự xử lý như cũ — ở đây bỏ qua. */
@@ -232,7 +230,6 @@ const BIEU_TUONG: Record<KhuVuc, ReactNode> = {
   test: <><rect x="4.5" y="3.8" width="11" height="13" rx="1.6" /><path d="M8 3.8V3h4v.8M7.5 9h5M7.5 12.2h5" /></>,
   'cong-viec': <path d="m3.8 6.2 1.5 1.5L8 5M3.8 12.2l1.5 1.5L8 11M10.8 6.5h5.4M10.8 12.5h5.4" />,
   'phan-tich': <path d="M3.5 16.5h13M6 14v-4M10 14V6M14 14V8.5" />,
-  tutor: <><circle cx="10" cy="6.5" r="2.8" /><path d="M4.5 16.5c.8-3.1 2.9-4.7 5.5-4.7s4.7 1.6 5.5 4.7M14.5 4.5l2-1M15.2 7h2.2" /></>,
 };
 
 /* Chữ 12 px (KHUNG-LOI, 04 "Thanh dưới 375"; trước 11,5). */
@@ -466,9 +463,8 @@ export default function App() {
         <Suspense fallback={<div className="p-8 max-w-4xl mx-auto"><Skeleton rows={8} /></div>}>
         <Routes>
           <Route path="/" element={<OverviewPage />} />
-          {/* TU12 (TU2-6): trang Tutor mở lại cho người có `tutor.view`; GV (không quyền) gõ /tutor → về trang đầu. */}
-          <Route path="/tutor" element={nav.tutor ? <TutorPage /> : <Navigate to="/" replace />} />
-          <Route path="/tutor/*" element={<Navigate to="/tutor" replace />} />
+          {/* N472: trang Tutor đã bỏ — link cũ về trang đầu của vai. */}
+          <Route path="/tutor/*" element={<Navigate to="/" replace />} />
           <Route path="/phan-tich" element={nav.analysis ? <PhanTichPage /> : <KhongCoTrang cau={cauChanTrang(VAI_MO_TRANG.phanTich)} />} />
           <Route path="/hoc-vien" element={<StudentsPage />} />
           <Route path="/hoc-vien/lop/:classId" element={<ClassOverviewPage />} />
@@ -507,7 +503,7 @@ export default function App() {
           menu ⋯ của dòng (z-[60]) và Toast (z-[100]). */}
       <KhoanhPhanTu />
       {coNhacViec && mangYen && <Suspense fallback={null}><NhacViec dong={sauLam.dong as WorkItem[] | undefined} tinMoi={viecGv?.tinMoi} dem={dem} /></Suspense>}
-      {/* KHUNG-LOI (A1-05): ≤ 5 nút — QL / QT: 4 + "Thêm" (Phân tích, Tutor); Head tutor: Tổng quan · Tutor (2 nút). */}
+      {/* KHUNG-LOI (A1-05): ≤ 5 nút — nhiều hơn → 4 + "Thêm". */}
       {duoi.hien.length > 0 && (
         <nav data-thanh-duoi aria-label={t('Điều hướng chính')} className="md:hidden fixed bottom-0 inset-x-0 z-30 flex border-t bg-[color:var(--surface)] print:hidden"
           style={{ borderColor: 'var(--line)', paddingBottom: 'env(safe-area-inset-bottom)' }}>

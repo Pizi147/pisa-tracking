@@ -1,7 +1,7 @@
 /**
  * PHÉP KIỂM TU2-1 LUAT-KQ-TUTOR (chủ SP 19/11 — `docs/superpowers/specs/2026-11-19-tutor/06-ke-hoach-pr.md` mục 2, 3; luật TU1–TU19 ở `02-luat.md`).
  *   (1)–(5) ghi Kết quả PA Tutor "a / b", dòng gộp, 3 nút tuỳ chọn, thân web cũ · (6) GV làm tutor · (7) nháp giữ phần Tutor · (8) Xác nhận PA không Số buổi
- *   (9) sửa lần ghi cũ · (10) ô chọn có GV · (11) migrate + CX `tutor.view` · (12) Tổng số buổi chỉ PA không quy chế · (Q) vai không được làm → 403.
+ *   (9) sửa lần ghi cũ · (10) ô chọn có GV · (11) migrate · (12) Tổng số buổi chỉ PA không quy chế · (Q) vai không được làm → 403.
  * Mỗi ca ghi dữ liệu cuộn lại (`thu`).
  */
 import Database from 'libsql';
@@ -236,7 +236,7 @@ export async function runPrTutor2Tests(t: any) {
     });
   } finally { httpApp.close(); }
 
-  check('TU2-1 (11) · migrate prTutor2 trên DB cũ: thêm 3 cột + chỉ mục + CX tutor.view, dữ liệu cũ giữ (so_buoi = 1); lần hai không đổi; khớp schema.sql', () => {
+  check('TU2-1 (11) · migrate prTutor2 trên DB cũ: thêm 3 cột + chỉ mục, không cấp quyền cho CX (N472), dữ liệu cũ giữ (so_buoi = 1); lần hai không đổi; khớp schema.sql', () => {
     const tam = new Database(':memory:');
     tam.exec(`CREATE TABLE branches (id INTEGER PRIMARY KEY); CREATE TABLE users (id INTEGER PRIMARY KEY); CREATE TABLE classes (id INTEGER PRIMARY KEY);
       CREATE TABLE case_followups (id INTEGER PRIMARY KEY, so_buoi INTEGER);
@@ -254,18 +254,12 @@ export async function runPrTutor2Tests(t: any) {
     mig.migratePrTutor2(tam, ap);
     assert(ap.length === 1 && sau1 === anh(), `lần hai đổi: ${ap.join(' | ')}`);
     assert((tam.prepare('SELECT COUNT(*) n FROM case_followup_buoi WHERE so_buoi = 1').get() as any).n === 2, 'dòng cũ = 1 buổi');
-    assert((tam.prepare(`SELECT COUNT(*) n FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.key = 'cx'`).get() as any).n === 1, 'CX tutor.view');
+    assert((tam.prepare(`SELECT COUNT(*) n FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.key = 'cx'`).get() as any).n === 0, 'không cấp tutor.view cho CX');
     const cot = (c: any, b: string, ten: string) => JSON.stringify(c.prepare('SELECT type, "notnull" nn, dflt_value dv FROM pragma_table_info(?) WHERE name = ?').get(b, ten));
     for (const [b, c] of [['case_followup_buoi', 'so_buoi'], ['case_followups', 'buoi_du_kien'], ['tutors', 'user_id']]) assert(cot(tam, b, c) === cot(conn, b, c), `${b}.${c}: ${cot(tam, b, c)} ≠ ${cot(conn, b, c)}`);
     const cm = (c: any) => c.prepare(`SELECT sql FROM sqlite_master WHERE name = 'idx_tutors_user'`).get()?.sql?.replace(/\s+/g, ' ');
     assert(cm(tam) && cm(tam) === cm(conn), `${cm(tam)} | ${cm(conn)}`);
-    /* Quản trị gỡ ô sau migrate → deploy sau KHÔNG cấp lại (khoá demo_config). */
-    tam.exec('DELETE FROM role_permissions');
-    mig.migratePrTutor2(tam, ap);
-    assert((tam.prepare('SELECT COUNT(*) n FROM role_permissions').get() as any).n === 0, 'cấp lại sau khi gỡ');
     tam.close();
-    const q = get(`SELECT 1 x FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id WHERE r.key = 'cx' AND p.key = 'tutor.view'`);
-    assert(q, 'seed: CX có tutor.view');
   });
 
   check('TU2-1 (12) · Tổng số buổi: PA Kỳ vọng 10 buổi (không mốc) đếm "x / 10"; PA quy chế SOS có so_buoi cũ không đếm (không "vượt")', () => thu(() => {

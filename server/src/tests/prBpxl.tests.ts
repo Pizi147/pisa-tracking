@@ -48,7 +48,7 @@ export async function runPrBpxlTests(t: any) {
   const emMb = emCua(MB_FT); const emCp = emCua(CP_FT);
   const CAM = ['score.edit', 'score.override', 'student.edit_info', 'student.edit', 'student.edit_more', 'student.add', 'class.edit', 'class.create', 'class.assign', 'case.view',
     'sos.report', 'sos.edit', 'case.close', 'case.approve', 'analysis.view', 'analysis.view_teacher', 'attempt.cancel', 'violation.record', 'discipline.manage', 'discipline.stats',
-    'cycle.edit', 'request.approve', 'admin.config', 'meeting.edit', 'tutor.view'];
+    'cycle.edit', 'request.approve', 'admin.config', 'meeting.edit'];
 
   check('BX-0 · seed: BPXL đúng 6 quyền N57, không quyền sửa điểm / HV / lớp / Case / Ý thức / Phân tích / huỷ lượt', () => {
     assert(MB_THUONG && KHAC_THUONG && MB_FT && CP_FT && emMb && emCp, JSON.stringify({ MB_THUONG, KHAC_THUONG, MB_FT, CP_FT, emMb, emCp }));
@@ -210,7 +210,7 @@ export async function runPrBpxlTests(t: any) {
       assert(!sai.length, sai.join(' | '));
     });
 
-    await checkAsync('BX-7 · /my-work rỗng (không việc theo luật); nav Test · Học viên & Lớp · Công việc, trang đầu Kế hoạch Test; Tổng quan MT đọc được', async () => {
+    await checkAsync('BX-7 · /my-work rỗng (không việc theo luật); nav Test · Danh sách học sinh · Công việc, trang đầu Kế hoạch Test; Tổng quan MT đọc được', async () => {
       const w = await goi('GET', '/my-work', ck);
       assert(w.status === 200 && !(w.json.dong ?? []).length && !(w.json.groups ?? []).length && w.json.summary.mine === 0, `my-work: ${w.status} ${JSON.stringify(w.json?.summary)}`);
       const s = await goi('GET', '/demo/session', ck);

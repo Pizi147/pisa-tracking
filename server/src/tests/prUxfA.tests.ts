@@ -147,7 +147,7 @@ export async function runPrUxfATests(t: YThucTestKit) {
   const pL = loadPrincipal(gvMb[0]), pR = loadPrincipal(gvMb[1]), pNgoai = loadPrincipal(gvMb[2]);
 
   // ==================================================================== Task 3
-  check('UXF-a (3) · K2-05 → SV-TVV-VIEC (Q-D4 ①): "mốc tiếp theo" không còn trong Thiếu ở cả roster lẫn Học viên & Lớp (có hay chưa có bài); hai đường vẫn khớp', () => {
+  check('UXF-a (3) · K2-05 → SV-TVV-VIEC (Q-D4 ①): "mốc tiếp theo" không còn trong Thiếu ở cả roster lẫn Danh sách học sinh (có hay chưa có bài); hai đường vẫn khớp', () => {
     const roster = classes.classRoster(P.admin, LOP) as any[];
     const hv = hvl.danhSachHocVienLop(P.admin, { phamVi: 'chi-nhanh', branchId: MB }).hocVien as any[];
     const thieuMoc = (sid: number) => roster.find((r) => r.id === sid).missing.some((m: any) => m.key === 'next_milestone');

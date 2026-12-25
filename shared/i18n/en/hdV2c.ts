@@ -1,4 +1,4 @@
-/** HD-V2 (PR c) — chữ nội dung Hướng dẫn Tư vấn viên · CX · Head tutor (`shared/huongDan/tvv.ts`, `cx.ts`, `headTutor.ts`). Khoá = chữ Việt trên web; `<b>` giữ nguyên chỗ. */
+/** HD-V2 (PR c) — chữ nội dung Hướng dẫn Tư vấn viên · CX (`shared/huongDan/tvv.ts`, `cx.ts`). Khoá = chữ Việt trên web; `<b>` giữ nguyên chỗ. */
 export const EN_HD_V2C = {
   /* ---------------------------------------------------------------- TVV */
   'Mở <b>Công việc</b>: <b>Trao đổi với PH</b> · <b>Sau thi</b> · <b>Chốt ngày thi</b> · <b>Bổ sung hồ sơ</b>.': 'Open <b>Tasks</b>: <b>Parent call</b> · <b>After exam</b> · <b>Set exam date</b> · <b>Complete profile</b>.',
@@ -21,7 +21,7 @@ export const EN_HD_V2C = {
   'Công việc › Bổ sung hồ sơ': 'Tasks › Complete profile',
   'Mở <b>Công việc</b>, nhóm <b>Bổ sung hồ sơ</b>, bấm dòng HV.': 'Open <b>Tasks</b>, the <b>Complete profile</b> group, press the student’s row.',
   'Điền phần còn thiếu, lưu; đủ là việc hết.': 'Fill in what is missing and save; once complete the task is gone.',
-  'Xem cả nhóm: <b>Học viên & Lớp</b>, lọc <b>Thiếu thông tin</b>.': 'See the whole group: <b>Students & Classes</b>, filter <b>Missing info</b>.',
+  'Xem cả nhóm: <b>Danh sách học sinh</b>, lọc <b>Thiếu thông tin</b>.': 'See the whole group: <b>Student list</b>, filter <b>Missing info</b>.',
   'Công việc › Sau thi': 'Tasks › After exam',
   'Dòng <b>Cập nhật kết quả thi thật</b> ở nhóm <b>Sau thi</b>.': 'The <b>Update real exam result</b> row in the <b>After exam</b> group.',
   'Mở <b>Công việc</b>, nhóm <b>Sau thi</b>, bấm dòng <b>Cập nhật kết quả thi thật</b>.': 'Open <b>Tasks</b>, the <b>After exam</b> group, press the <b>Update real exam result</b> row.',
@@ -45,10 +45,10 @@ export const EN_HD_V2C = {
   'Hồ sơ HV › Lịch sử': 'Student profile › History',
   'Ở hồ sơ HV, bấm <b>Lịch sử</b>: ai sửa gì, lúc nào.': 'On the student profile, press <b>History</b>: who changed what, and when.',
   'Lọc nhóm HV cần theo dõi': 'Filter the students to follow',
-  'Học viên & Lớp › lọc': 'Students & Classes › filter',
+  'Danh sách học sinh › lọc': 'Student list › filter',
   '<b>Tất cả</b> · <b>Đang SOS</b> · <b>Lịch thi</b>; lọc <b>Cần chú ý</b>, <b>Tạm dừng</b>, <b>Sắp thi</b>, <b>Có việc quá hạn</b>, <b>Thiếu thông tin</b>, <b>Chờ chọn bước tiếp</b>.': '<b>All</b> · <b>In SOS</b> · <b>Test schedule</b>; filter <b>Needs attention</b>, <b>Paused</b>, <b>Exam soon</b>, <b>Has overdue tasks</b>, <b>Missing info</b>, <b>Next step not chosen</b>.',
   'Bấm dòng HV mở panel một HV; <b>⋯</b> cuối dòng: <b>Sửa thông tin</b> · <b>Tạm dừng / Kết thúc học</b> · <b>Kết quả thi thật</b> · <b>Mở hồ sơ</b>.': 'Press a student’s row to open the one-student panel; <b>⋯</b> at the end of the row: <b>Edit info</b> · <b>Pause / End study</b> · <b>Real exam result</b> · <b>Open profile</b>.',
-  'Mở <b>Học viên & Lớp</b>: <b>+ Lớp mới</b> · <b>+ Học viên</b> (một HV hoặc dán danh sách).': 'Open <b>Students & Classes</b>: <b>+ New class</b> · <b>+ Student</b> (one student or paste a list).',
+  'Mở <b>Danh sách học sinh</b>: <b>+ Lớp mới</b> · <b>+ Học viên</b> (một HV hoặc dán danh sách).': 'Open <b>Student list</b>: <b>+ New class</b> · <b>+ Student</b> (one student or paste a list).',
   'Lớp chi nhánh mình; phân công giáo viên do Head làm.': 'Classes of your branch; assigning teachers is done by the Head.',
   'Tìm HV, lớp': 'Find a student, class',
   'Kết quả chia <b>Học viên · Lớp</b>; ↑ ↓ Enter để mở. Gõ "ft101" ra lớp MB FT 101.': 'Results are split into <b>Students · Classes</b>; ↑ ↓ Enter to open. Type "ft101" to find class MB FT 101.',
@@ -64,7 +64,7 @@ export const EN_HD_V2C = {
   'Nút ⓘ cạnh tên nhóm nói hạn của nhóm đó.': 'The ⓘ button next to a group name explains that group’s deadline.',
   'Ba số của HV bạn phụ trách và thi thật.': 'Three numbers for your students, and real exams.',
   'Chỉ HV của bạn: <b>Trao đổi với PH đúng hạn</b> · <b>Thi tháng này</b> · <b>Chờ KQ · Lộ trình tiếp</b>.': 'Your students only: <b>Parent call on time</b> · <b>Exam this month</b> · <b>Awaiting result · Next path</b>.',
-  '<b>Điều hướng</b>: n việc của tôi (Công việc) · HV của tôi (Học viên & Lớp đúng nhóm HV).': '<b>Navigate</b>: n tasks of mine (Tasks) · my students (Students & Classes on the right group).',
+  '<b>Điều hướng</b>: n việc của tôi (Công việc) · HV của tôi (Danh sách học sinh đúng nhóm HV).': '<b>Navigate</b>: n tasks of mine (Tasks) · my students (Student list on the right group).',
   'Thống kê theo kỳ: học viên, Test, PA, Ý thức.': 'Statistics by period: students, Tests, PAs, Conduct.',
   'Một lớp: HV, điểm các lượt (chỉ xem); sửa thông tin cả lớp.': 'One class: its students and round scores (view only); edit info for the whole class.',
   'Một HV: điểm, Case, ý thức, lộ trình; sửa thông tin, Tạm dừng, kết quả thi thật.': 'One student: scores, Cases, conduct, pathway; edit info, pause, real exam result.',
@@ -75,8 +75,8 @@ export const EN_HD_V2C = {
   'Lưu xong, mở bước tiếp ở Công việc › Sau thi.': 'After saving, set the next step in Tasks › After exam.',
   /* ---------------------------------------------------------------- CX */
   'Mở <b>Tổng quan</b>: chọn <b>Chi nhánh</b> (mặc định tất cả).': 'Open <b>Home</b>: choose a <b>Branch</b> (all by default).',
-  'Học viên & Lớp › Cần chú ý': 'Students & Classes › Needs attention',
-  '<b>Học viên & Lớp</b> mở ở <b>Tất cả</b>; bấm lọc <b>Cần chú ý</b>. Phạm vi: <b>Tất cả</b> chi nhánh hoặc một chi nhánh.': '<b>Students & Classes</b> opens on <b>All</b>; press the <b>Needs attention</b> filter. Scope: <b>All</b> branches or one branch.',
+  'Danh sách học sinh › Cần chú ý': 'Student list › Needs attention',
+  '<b>Danh sách học sinh</b> mở ở <b>Tất cả</b>; bấm lọc <b>Cần chú ý</b>. Phạm vi: <b>Tất cả</b> chi nhánh hoặc một chi nhánh.': '<b>Student list</b> opens on <b>All</b>; press the <b>Needs attention</b> filter. Scope: <b>All</b> branches or one branch.',
   'Lọc khác: <b>Tạm dừng</b>, <b>Sắp thi</b>, <b>Thi tháng này</b>, <b>Đã thi · chờ kết quả</b>, <b>Thiếu thông tin</b>.': 'Other filters: <b>Paused</b>, <b>Exam soon</b>, <b>Exam this month</b>, <b>Exam taken · awaiting result</b>, <b>Missing info</b>.',
   'Hồ sơ HV › Ý thức & Phối hợp': 'Student profile › Conduct & SOS',
   'Xem việc: hồ sơ HV › tab <b>Ý thức & Phối hợp</b> › <b>Phối hợp SOS</b>.': 'See the task: student profile › the <b>Conduct & SOS</b> tab › <b>SOS coordination</b>.',
@@ -95,21 +95,11 @@ export const EN_HD_V2C = {
   'Một HV: điểm, Case, ý thức, lộ trình; sửa thông tin, Tạm dừng, ghi kết quả thi thật.': 'One student: scores, Cases, conduct, pathway; edit info, pause, record the real exam result.',
   '<b>Bước tiếp</b> do Head hoặc TVV chọn; hồ sơ ghi "Chờ Head / TVV chọn bước tiếp".': 'The <b>Next step</b> is chosen by the Head or the consultant; the profile says "Waiting for Head / consultant to choose the next step".',
   /* ---------------------------------------------------------------- Head tutor */
-  'Xem trang đầu': 'See the home page',
-  'Đăng nhập: trang đầu mở thẳng <b>Tutor</b> (không có mục Tổng quan).': 'Sign in: the home page opens <b>Tutor</b> directly (no Home item).',
-  'Dạy lớp: nhờ Quản trị cấp thêm vai <b>Giáo viên</b> — trang đầu thành Công việc như GV; Tutor vẫn ở menu.':
-    'To teach a class: ask the administrator to add the <b>Teacher</b> role — your home page becomes Tasks like a teacher; Tutor stays in the menu.',
   'Trang Tutor tạm ẩn, dữ liệu tutor vẫn giữ nguyên.': 'The Tutor page is hidden for now; tutor data is kept as is.',
-  'Sửa hồ sơ cá nhân': 'Edit my profile',
-  'Tài khoản › Hồ sơ cá nhân': 'Account › My profile',
-  'Bấm tên bạn › <b>Hồ sơ cá nhân</b>.': 'Press your name › <b>My profile</b>.',
-  'Ngôn ngữ: menu Tài khoản › <b>VI | EN</b>. Giao diện: <b>Theo máy · Sáng · Tối</b> ở cùng menu.': 'Language: Account menu › <b>VI | EN</b>. Theme: <b>System · Light · Dark</b> in the same menu.',
-  'Nhập điểm, xử lý Case': 'Enter scores, handle Cases',
-  'Trang đầu mở thẳng Tutor; có thêm vai GV thì trang đầu như GV.': 'Home opens Tutor directly; with the Teacher role too, home is the teacher home page.',
   /* Rà 11/11 G5-14: Hướng dẫn theo màn hiện tại */
   'Việc của tôi và bốn số của HV bạn phụ trách.': 'Your tasks and four numbers for your students.',
   'Bốn số của TVV': 'Four consultant figures',
-  'Ô <b>Việc của tôi ›</b> mở Công việc; số HV mở Học viên & Lớp đúng nhóm HV.': 'The <b>My tasks ›</b> tile opens Tasks; student numbers open Students & Classes on the right group.',
+  'Ô <b>Việc của tôi ›</b> mở Công việc; số HV mở Danh sách học sinh đúng nhóm HV.': 'The <b>My tasks ›</b> tile opens Tasks; student numbers open Student list on the right group.',
   'Mở <b>Test › Kế hoạch Test</b>; chip <b>Chưa đủ MT</b> chỉ lớp có HV cần xếp tiếp.': 'Open <b>Test › Test plan</b>; the <b>Not enough MTs</b> chip shows only classes with students to schedule next.',
   'Mở <b>Test › Kế hoạch Test</b>: <b>Xếp nhiều MT…</b> (FT) · <b>Xếp lịch Test…</b> (lớp thường); chip <b>Chưa đủ MT</b> chỉ lớp có HV cần xếp tiếp.': 'Open <b>Test › Test plan</b>: <b>Schedule several MTs…</b> (FT) · <b>Schedule tests…</b> (normal class); the <b>Not enough MTs</b> chip shows only classes with students to schedule next.',
   'Mở <b>Phân tích</b>; chọn <b>Từ tuần → Đến tuần</b> (Chi nhánh mặc định một tháng, tab khác 2 tuần).': 'Open <b>Analysis</b>; choose <b>From week → To week</b> (Branch defaults to one month, other tabs to 2 weeks).',

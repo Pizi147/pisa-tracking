@@ -11,7 +11,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
   const d: any = await import('../../../shared/domain/index.ts');
   const eq = (got: unknown, want: unknown, m: string) =>
     assert(JSON.stringify(got) === JSON.stringify(want), `${m}: ${JSON.stringify(got)} ≠ ${JSON.stringify(want)}`);
-  console.log('\nPR-HVL · Học viên & Lớp + hồ sơ lớp');
+  console.log('\nPR-HVL · Danh sách học sinh + hồ sơ lớp');
 
   // ------------------------------------------------------------------ Task 1 · Kết quả gần nhất hai dòng
 
@@ -365,7 +365,7 @@ export async function runPrHvlTests(t: YThucTestKit) {
   const REPO = path.resolve(fileURLToPath(new URL('../../../../', import.meta.url)));
   const web = (f: string) => fs.readFileSync(path.join(REPO, 'web/src', f), 'utf8');
 
-  check('PR-HVL (4) · Học viên & Lớp: công tắc khung, mỗi nhóm một <section> tiêu đề dính riêng, cột Sắp tới, không còn cột "Target / Khoá"', () => {
+  check('PR-HVL (4) · Danh sách học sinh: công tắc khung, mỗi nhóm một <section> tiêu đề dính riêng, cột Sắp tới, không còn cột "Target / Khoá"', () => {
     /* UI-HV-LOP (Q-7, khu d): danh sách gọn một bảng — gỡ kiểm chuỗi nhóm khung / hàng lớp; giữ: không cột "Target / Khoá", không badge Case ở dải lớp. */
     const s = web('modules/students/StudentsPage.tsx');
     assert(!/Target \/ Khoá/.test(s) && !/x\.key === 'case'/.test(s), 'cột / badge Case');

@@ -4,7 +4,6 @@
  * QT dùng lại cả tệp này (`qt.ts`, không đụng). PR đổi màn / nhãn nào thì sửa ở đây; `data-hd` phải có thật trong web/src (HD-CHI); chữ đậm là nhãn nút (HD-NHAN).
  */
 import { HD_GV } from './gv.ts';
-import { VIEC_TUTOR, manTutor } from './headTutor.ts';
 import { GIAO_VIEC, VIEC_DUOC_GIAO, XEM_CHUONG } from './chung.ts';
 import type { HuongDan, MucHd } from './kieu.ts';
 import { HOP_DON_VI_BAT } from '../domain/hopDonVi.ts';
@@ -154,9 +153,9 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'them-hv', ten: 'Thêm lớp, thêm học viên', nhom: 'hv',
-      loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › + Thêm học viên · + Lớp mới', duong: HV, chi: { hd: 'hvl-goc', duong: HV, chu: 'Tab và lọc của trang ở hàng này.' } },
+      loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh › + Thêm học viên · + Lớp mới', duong: HV, chi: { hd: 'hvl-goc', duong: HV, chu: 'Tab và lọc của trang ở hàng này.' } },
       loiTat: ['p-them-hv'],
-      buoc: ['Mở <b>Học viên & Lớp</b>: <b>+ Thêm học viên</b>; <b>+ Lớp mới</b> nằm trong <b>Thao tác trang</b> (điện thoại: cả hai trong ⋯).', '<b>+ Thêm học viên</b>: dán vùng bảng từ Excel (chỉ chỗ này dán được) hoặc gõ từng HV.', 'Thiếu <b>Email</b> vẫn lưu; HV có việc <b>Thiếu email</b>.'],
+      buoc: ['Mở <b>Danh sách học sinh</b>: <b>+ Thêm học viên</b>; <b>+ Lớp mới</b> nằm trong <b>Thao tác trang</b> (điện thoại: cả hai trong ⋯).', '<b>+ Thêm học viên</b>: dán vùng bảng từ Excel (chỉ chỗ này dán được) hoặc gõ từng HV.', 'Thiếu <b>Email</b> vẫn lưu; HV có việc <b>Thiếu email</b>.'],
       tuKhac: ['lớp mới', 'dán excel', 'import', 'new student', 'new class'],
     },
     {
@@ -164,7 +163,7 @@ const HD_QL_DAY: HuongDan = {
       loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › ⋯ › Tạm dừng / Kết thúc học' },
       loiTat: ['ho-so-lop', 'luu-tru'], cung: 'mở cùng chỗ.',
       buoc: ['HV nghỉ: <b>⋯ › Tạm dừng / Kết thúc học</b>; bật <b>Có thể quay lại học</b> = tạm dừng. HV vào Lưu trữ.', 'Nhiều HV: hồ sơ lớp, <b>Chọn nhiều học viên</b> › <b>Tạm dừng / Kết thúc học</b>.',
-        'Xem lại: <b>Học viên & Lớp › Lưu trữ ›</b> (đầu trang); mỗi HV <b>Tổng kết</b> · <b>Quay lại học</b> (một hoặc nhiều HV).'],
+        'Xem lại: <b>Danh sách học sinh › Lưu trữ ›</b> (đầu trang); mỗi HV <b>Tổng kết</b> · <b>Quay lại học</b> (một hoặc nhiều HV).'],
       tuKhac: ['cất', 'học lại', 'nghỉ học', 'archive', 'restore student'],
     },
     {
@@ -176,9 +175,9 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'lich-thi', ten: 'Xem lịch thi, xuất Excel học viên', nhom: 'hv',
-      loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › Lịch thi', duong: HV, chi: { hd: 'hvl-goc', duong: HV, chu: 'Bấm tab <b>Lịch thi</b> ở hàng này.' } },
+      loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh › Lịch thi', duong: HV, chi: { hd: 'hvl-goc', duong: HV, chu: 'Bấm tab <b>Lịch thi</b> ở hàng này.' } },
       loiTat: ['p-xuat-ds'],
-      buoc: ['Mở <b>Học viên & Lớp</b>, tab <b>Lịch thi</b>.', '<b>Xuất Excel</b>: mẫu <b>Danh sách</b> hoặc <b>Báo cáo PH</b> (chọn tháng), theo bộ lọc đang xem; bấm nút xuất ở chân panel.'],
+      buoc: ['Mở <b>Danh sách học sinh</b>, tab <b>Lịch thi</b>.', '<b>Xuất Excel</b>: mẫu <b>Danh sách</b> hoặc <b>Báo cáo PH</b> (chọn tháng), theo bộ lọc đang xem; bấm nút xuất ở chân panel.'],
       tuKhac: ['excel', 'xuất', 'export', 'ngày thi'],
     },
     {
@@ -253,7 +252,7 @@ const HD_QL_DAY: HuongDan = {
       /* N108 (chủ SP 01/12): Chốt ngày thi không còn là việc ở Công việc — làm ở Lịch thi (HV chưa chốt ngày nổi lên đầu). */
       id: 'chot-ngay-thi', ten: 'Chốt ngày thi (HV chưa có TVV)', nhom: 'hv',
       tep: ['web/src/modules/students/GocLichThi.tsx', 'web/src/modules/students/HangLichThi.tsx'],
-      loiChinh: { man: 'hoc-vien', chu: 'Học viên & Lớp › Lịch thi', duong: HV },
+      loiChinh: { man: 'hoc-vien', chu: 'Danh sách học sinh › Lịch thi', duong: HV },
       loiTat: ['p-chot-ngay-thi'], cung: 'mở cùng panel.',   // panel còn mở từ việc mốc "Nhập dự kiến thi" (Thiếu dữ liệu)
       buoc: ['Tab <b>Lịch thi</b>: HV <b>Chưa chốt ngày thi</b> ở đầu danh sách.', 'Bấm ô lịch thi: gõ <b>dd/mm/yyyy</b> (ngày thi) hoặc <b>mm/yyyy</b> (tháng dự kiến).'],
       tuKhac: ['ngày thi', 'tháng thi', 'chốt ngày', 'exam date'],
@@ -363,8 +362,6 @@ const HD_QL_DAY: HuongDan = {
       buoc: ['Mở <b>Phân tích</b>, tab <b>Giáo viên</b> (hoặc bảng <b>Giáo viên</b> ở Tổng quan), bấm tên GV.', 'Chọn <b>Từ tuần</b> → <b>Đến tuần</b>: dải đúng hạn và tab <b>Học thuật</b> theo khoảng đó; tab <b>Lớp</b> · <b>Việc & Case</b> tính tới hôm nay.', 'Kỹ năng của GV: <b>Sửa</b> (Head, Quản trị).'],
       tuKhac: ['hồ sơ gv', 'giáo viên', 'teacher profile', 'kỹ năng gv'],
     },
-    /* TU2-6 (TU13, TU14): Head xem người dạy, thêm / sửa tutor chi nhánh mình, gộp tên gõ tay, xuất số buổi. */
-    VIEC_TUTOR.xem, VIEC_TUTOR.danhBa, VIEC_TUTOR.xuat,
     {
       id: 'khoi-phuc', ten: 'Khôi phục thứ đã xoá', nhom: 'khac',
       loiChinh: { man: 'quan-tri', chu: 'Tài khoản › Cấu hình hệ thống › Đã xoá', duong: DA_XOA, chi: { hd: 'qt-tab', duong: DA_XOA, chu: 'Chọn tab <b>Đã xoá</b> ở hàng này.' } },
@@ -441,8 +438,8 @@ const HD_QL_DAY: HuongDan = {
     { nhip: 'Mỗi tuần', viec: ['xep-lich', 'xep-lich-moc', 'xem-lich-test', 'sua-diem', 'case-lam-thay'] },
     { nhip: 'Khi có', viec: ['giao-viec', 'chuyen-lop', 'sua-hv', 'them-hv', 'tao-case', 'case-hoan-thanh', 'doi-chu-case', 'ket-thuc-pa', 'thi-lai-s-ex', 'phan-cong', 'khoi-phuc', 'luu-tru', 'vi-pham', 'xu-ly-vi-pham', 'ban-giao', 'bao-cao-ph'] },
     { nhip: 'Lớp sắp hết khoá', viec: ['chot-lo-trinh', 'ky-vong', 'buoc-tiep'] },
-    { nhip: 'Mỗi kỳ', viec: ['phan-tich', ...(HOP_DON_VI_BAT ? ['bao-cao-tuan'] : []), 'van-hanh', 'xuat-test', 'lich-thi', 'tutor-xuat'] },
-    { nhip: 'Khi cần tra', viec: ['xem-case', 'lich-su', 'tim-kiem', 'xem-ho-so-gv', 'xem-chuong', 'tutor-xem', 'tutor-danh-ba'] },
+    { nhip: 'Mỗi kỳ', viec: ['phan-tich', ...(HOP_DON_VI_BAT ? ['bao-cao-tuan'] : []), 'van-hanh', 'xuat-test', 'lich-thi'] },
+    { nhip: 'Khi cần tra', viec: ['xem-case', 'lich-su', 'tim-kiem', 'xem-ho-so-gv', 'xem-chuong'] },
   ],
   vaiKhac: [
     { ten: 'Tạo, sửa, xoá tài khoản', cua: 'việc của Quản trị', tuKhac: ['tài khoản', 'account', 'xoá tài khoản'] },
@@ -480,9 +477,8 @@ const HD_QL_DAY: HuongDan = {
         { id: 'ql-pt-cach-tinh', ten: 'Cách tính', buoc: ['Bấm <b>ⓘ</b> ở đầu bảng: giải thích từng cột mở ngay dưới đầu bảng; <b>✕</b> hoặc Esc để đóng.'] },
       ],
     },
-    manTutor('ql'),
     {
-      id: 'hoc-vien', ten: 'Học viên & Lớp', duong: [HV],
+      id: 'hoc-vien', ten: 'Danh sách học sinh', duong: [HV],
       dangO: { cau: 'Tìm HV, lớp; thêm lớp, học viên; xem nhanh một HV không rời trang.', sau: { chu: 'Công việc', duong: CV } },
       khongLam: [DEN_KH, KHONG_QT],
       muc: [
@@ -495,7 +491,7 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'ho-so-lop', ten: 'Hồ sơ lớp', duong: ['/hoc-vien/lop'],
-      dangO: { cau: 'Một lớp: HV, điểm các lượt, việc của lớp.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+      dangO: { cau: 'Một lớp: HV, điểm các lượt, việc của lớp.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
       khongLam: [DEN_KH, KHONG_QT],
       muc: [
         { id: 'lop-nhap-diem', viec: 'sua-diem', ten: 'Nhập điểm, sửa điểm một lớp', buoc: ['Bấm nút <b>Nhập điểm</b> đầu trang, hoặc <b>⋯</b> ở dòng HV › <b>Nhập điểm</b>.', 'Chọn lượt và môn, gõ điểm; sửa điểm đã có: bấm ô.'] },
@@ -503,7 +499,7 @@ const HD_QL_DAY: HuongDan = {
         { id: 'lop-tao-case', viec: 'tao-case', ten: 'Tạo Case tay', buoc: ['Ở dòng HV bấm <b>⋯ › + Case</b>.', 'Ghi mô tả, lưu.'] },
         { id: 'lop-chuyen', viec: 'chuyen-lop', ten: 'Chuyển lớp một HV', buoc: ['Ở dòng HV bấm <b>⋯ › Chuyển lớp…</b>; nhiều HV: <b>Chọn nhiều học viên</b> › <b>Chuyển lớp…</b>.', 'Chọn <b>Lớp chuyển đến</b>, <b>Tuần bắt đầu</b>, ghi <b>Lý do</b>.'] },
         { id: 'lop-sua', viec: 'sua-hv', ten: 'Sửa thông tin cả lớp', buoc: ['<b>⋯ › Sửa thông tin học viên</b>: bảng cả lớp, sửa nhiều HV một lần.', 'Đổi Target nhiều HV: một <b>Lý do đổi Target</b> chung.'] },
-        { id: 'lop-luu-tru', viec: 'luu-tru', ten: 'Tạm dừng, kết thúc nhiều HV', buoc: ['<b>Chọn nhiều học viên</b> › <b>Tạm dừng / Kết thúc học</b>.', 'Xem lại ở <b>Học viên & Lớp</b> › <b>Lưu trữ ›</b> (đầu trang).'] },
+        { id: 'lop-luu-tru', viec: 'luu-tru', ten: 'Tạm dừng, kết thúc nhiều HV', buoc: ['<b>Chọn nhiều học viên</b> › <b>Tạm dừng / Kết thúc học</b>.', 'Xem lại ở <b>Danh sách học sinh</b> › <b>Lưu trữ ›</b> (đầu trang).'] },
         { id: 'lop-lich-su', viec: 'lich-su', ten: 'Xem Lịch sử', buoc: ['<b>⋯ › Lịch sử</b>: thông tin lớp, tiến độ, phân công; <b>⋯ › Lịch sử góp ý tuần</b>: góp ý cũ.', 'Mỗi lần lưu một mục: ai · lúc · nguồn · lý do · trước → sau.'] },
         { id: 'lop-ky-vong', viec: 'ky-vong', ten: 'Kết quả đầu ra lên FT', buoc: ['Lớp FT › <b>Học viên</b> › <b>Kết quả đầu ra</b>: bấm <b>Chốt…</b> ở ô Kết quả đầu ra.', 'MT0 đạt mốc chương trình (FOU 4 · BE 4 · ELE 4.5) thì HV <b>tự Đạt</b>, không cần chốt; Không đạt bị tắt.'] },
         { id: 'lop-chot', viec: 'chot-lo-trinh', ten: 'Cuối khoá lớp thường', buoc: ['<b>⋯ › Cuối khoá…</b>: chọn hướng từng HV (Lên lớp, Học lại, Lên FT…).', 'Chốt trước Final được. Bổ trợ Final và Xét lại lộ trình tự sinh khi có Final.', 'Lên FT (Final từ 04/01/27): điền sẵn vào FT tuần thứ hai sau Final. MT0 ở tuần trước tuần vào FT; vào ngay tuần sau Final thì cùng tuần.', 'Lên FT: không đạt MT0 do Trung tâm → Case + Tutor; do HV → ghi PA + Case Tutor.', 'Lớp cũ có phiếu bàn giao; lớp tự vào Lưu trữ khi hết HV, đủ Báo cáo PH và điểm.'] },
@@ -517,7 +513,7 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'ho-so-hv', ten: 'Hồ sơ học viên', duong: ['/hoc-vien/'],
-      dangO: { cau: 'Một HV: điểm, Case, ý thức, lộ trình; sửa, chuyển lớp, tạm dừng.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+      dangO: { cau: 'Một HV: điểm, Case, ý thức, lộ trình; sửa, chuyển lớp, tạm dừng.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
       khongLam: [{ ten: 'Duyệt đề xuất PA', den: { chu: 'Công việc › Chờ duyệt', duong: CV } }, { ten: 'Xoá học viên', cua: 'việc của Quản trị' }],
       muc: [
         mucGv('ho-so-hv', 'hv-hoc-thuat'),
@@ -532,7 +528,7 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'luu-tru', ten: 'Lưu trữ', duong: ['/hoc-vien/luu-tru'],
-      dangO: { cau: 'Lớp đã kết thúc và HV đã lưu trữ.', truoc: { chu: 'Học viên & Lớp', duong: HV } },
+      dangO: { cau: 'Lớp đã kết thúc và HV đã lưu trữ.', truoc: { chu: 'Danh sách học sinh', duong: HV } },
       muc: [{ id: 'ql-luu-tru', viec: 'luu-tru', ten: 'Tạm dừng, kết thúc học, xem Lưu trữ', buoc: ['Bốn tab: <b>Lớp đã kết thúc</b> · <b>Học viên đã lưu trữ</b> · <b>Công việc</b> · <b>Đã xoá</b>; chia theo chi nhánh, học viên theo lớp cuối.', 'Mỗi HV: <b>Tổng kết</b> · <b>Quay lại học</b>; chọn nhiều HV để quay lại một lần.'] }, { id: 'ql-lt-viec', ten: 'Việc đã xong hơn 30 ngày', buoc: ['Tab <b>Công việc</b>: theo nhóm việc · đợt MT · HV · lớp · tháng.', '<b>Tìm trong Lưu trữ…</b> · <b>Ngày hoàn thành</b> · bấm dòng mở việc.'] }],
     },
     {
@@ -543,7 +539,7 @@ const HD_QL_DAY: HuongDan = {
         { id: 'lt-nhap-diem', viec: 'sua-diem', ten: 'Nhập điểm, sửa điểm một lớp', buoc: ['Chọn tuần ở <b>‹ W3 SEP ›</b> hoặc <b>Tuần này</b>.', 'Bấm dòng lớp: lưới điểm mở ngay dưới.', 'Gõ điểm; sửa điểm đã có: bấm ô, ghi <b>Lý do sửa</b>.'],
           chi: { hd: 'lich-test-tuan', duong: TEST, chu: 'Mỗi lớp một dòng — bấm dòng để mở lưới điểm.' } },
         { id: 'lt-xuat', viec: 'xuat-test', ten: 'Xuất Excel kết quả Test', buoc: ['<b>Xuất Excel…</b> ở hàng tiêu đề: tab <b>Điểm Test</b> theo phạm vi của bạn; cột <b>Email</b> ngay sau Tên.', 'Điện thoại: <b>⋯</b> cạnh tên trang › <b>Xuất Excel…</b>.'] },
-        { id: 'lt-lich-thi', ten: 'Lịch thi thật', buoc: ['<b>Lịch thi thật ›</b> mở Học viên & Lớp, tab <b>Lịch thi</b>, tháng kế tiếp.', 'Điện thoại: <b>⋯</b> cạnh tên trang › <b>Lịch thi thật ›</b>.'],
+        { id: 'lt-lich-thi', ten: 'Lịch thi thật', buoc: ['<b>Lịch thi thật ›</b> mở Danh sách học sinh, tab <b>Lịch thi</b>, tháng kế tiếp.', 'Điện thoại: <b>⋯</b> cạnh tên trang › <b>Lịch thi thật ›</b>.'],
           chi: { hd: 'test-lich-thi-that', duong: TEST, chu: 'Bấm <b>Lịch thi thật ›</b> để xem ngày thi.' } },
       ],
     },
@@ -596,7 +592,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'ho-so-gv', ten: 'Hồ sơ giáo viên', duong: ['/giao-vien'],
       dangO: { cau: 'Một GV: lớp dạy, số theo khoảng tuần, việc đang tồn.', truoc: { chu: 'Phân tích', duong: '/phan-tich' } },
-      khongLam: [{ ten: 'Nhập bài quá hạn', den: { chu: 'Tổng quan › Bài quá hạn', duong: '/' } }, { ten: 'Phân công GV', den: { chu: 'Học viên & Lớp', duong: HV } }],
+      khongLam: [{ ten: 'Nhập bài quá hạn', den: { chu: 'Tổng quan › Bài quá hạn', duong: '/' } }, { ten: 'Phân công GV', den: { chu: 'Danh sách học sinh', duong: HV } }],
       muc: [{ id: 'ql-hsgv', viec: 'xem-ho-so-gv', ten: 'Xem hồ sơ giáo viên', buoc: ['<b>Từ tuần</b> → <b>Đến tuần</b> đổi khoảng cho mọi số; bấm số mở danh sách tại trang.', 'Kỹ năng của GV: <b>Sửa</b> → <b>Lưu</b>, lỡ tay thì <b>Hoàn tác</b> (Head, Quản trị).', 'Tab <b>Việc & Case</b>: bấm dòng <b>Cần làm trước</b> để làm ngay; nút việc của GV ở đầu trang mở Công việc của GV.'] }],
     },
     {
@@ -697,7 +693,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'p-sau-thi', ten: 'Sau thi đang mở', duong: [], panel: 'sau-thi',
       dangO: { cau: 'Kết quả thi thật và bước tiếp của một HV.' },
-      khongLam: [{ ten: 'Chốt ngày thi', den: { chu: 'Học viên & Lớp › Lịch thi', duong: HV } }],
+      khongLam: [{ ten: 'Chốt ngày thi', den: { chu: 'Danh sách học sinh › Lịch thi', duong: HV } }],
       muc: [{ id: 'pstt-buoc', viec: 'buoc-tiep', ten: 'Chọn bước tiếp sau thi', buoc: ['Lưu <b>Kết quả thi thật</b> trước; rồi chọn <b>Bước tiếp</b>: Tạm dừng / Kết thúc học, Học tiếp hoặc Lộ trình mới.', 'Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả; <b>Gia hạn</b> được.'] }],
     },
     {

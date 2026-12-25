@@ -9472,8 +9472,6 @@ await runPrQuyenRiengTests({ check, checkAsync, assert, assertThrows, conn, TODA
 const { runPrTd7bTests } = bocTep('prTd7b', await import('./prTd7b.tests.ts'));
 await runPrTd7bTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== TU-b (trang Tutor: Cần chú ý, bảng / panel, phạm vi QL, thêm sửa xoá, nhận xét, tải danh sách, gộp tên)
-const { runPrTubTests } = bocTep('prTub', await import('./prTub.tests.ts'));
-await runPrTubTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
 // ==================================================================== LUAT-34 (bảng chuyển trạng thái Mock Test T01–T31 · chuyenVang · Luật 3 sửa sau lưu)
 const { runMtTrangThaiTests } = bocTep('mtTrangThai', await import('./mtTrangThai.tests.ts'));
 await runMtTrangThaiTests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId, seedMax: SEED_MAX } as any);
@@ -10106,8 +10104,6 @@ await runPrNhapKqTests({ check, assert, assertThrows, conn, TODAY, P, classId } 
 const { runPrTutor2Tests } = bocTep('prTutor2', await import('./prTutor2.tests.ts'));
 await runPrTutor2Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId } as any);
 // ==================================================================== TU2-5 (trang Tutor: Head sửa danh bạ chi nhánh mình, CX xem, Buổi = Σ so_buoi, người dạy là GV, xuất số buổi)
-const { runPrTutor5Tests } = bocTep('prTutor5', await import('./prTutor5.tests.ts'));
-await runPrTutor5Tests({ check, checkAsync, assert, conn, P } as any);
 // ==================================================================== TU2-2 (PA đang chạy ở /my-work GV · lưới Kết quả PA có phần Tutor)
 const { runPrTu22Tests } = bocTep('prTu22', await import('./prTu22.tests.ts'));
 await runPrTu22Tests({ check, checkAsync, assert, assertThrows, conn, TODAY, P, addDays, classId } as any);
@@ -10663,6 +10659,9 @@ await runPrDot32bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 32f (N465): HV sang lớp chưa có GV — Case ở lại GV cũ, lớp có GV thì tự bàn giao. */
 const { runPrDot32fTests } = bocTep('prDot32f', await import('./prDot32f.tests.ts'));
 await runPrDot32fTests({ check, assert, conn, P } as any);
+/* Đợt 33a (N467, N471, N473): GV thấy việc Trao đổi với PH, Test mở theo vai, gỡ quản lý Tutor. */
+const { runPrDot33aTests } = bocTep('prDot33a', await import('./prDot33a.tests.ts'));
+await runPrDot33aTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 33c (N470): người theo dõi theo vai — panel và tab cùng kết quả. */
 const { runPrDot33cTests } = bocTep('prDot33c', await import('./prDot33c.tests.ts'));
 await runPrDot33cTests({ check, assert, conn, P } as any);

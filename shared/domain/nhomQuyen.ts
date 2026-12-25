@@ -13,7 +13,7 @@ export const NHOM_QUYEN: { key: NhomQuyenKey; ten: string }[] = [
   { key: 'diem', ten: 'Điểm & đánh giá' },
   { key: 'case_sos', ten: 'Case/SOS' },
   { key: 'y_thuc', ten: 'Ý thức' },
-  { key: 'hv_lop', ten: 'Học viên & Lớp' },
+  { key: 'hv_lop', ten: 'Danh sách học sinh' },
   { key: 'duyet', ten: 'Duyệt' },
   { key: 'van_hanh', ten: 'Vận hành & báo cáo' },
   { key: 'quan_tri', ten: 'Quản trị' },
@@ -68,8 +68,6 @@ export const MO_TA_QUYEN: Record<PermissionKey, { nhom: NhomQuyenKey; moTa?: str
   'work.view': { nhom: 'van_hanh' },
   'analysis.view': { nhom: 'van_hanh' },
   'analysis.view_teacher': { nhom: 'van_hanh' },
-  'tutor.view': { nhom: 'van_hanh', moTa: 'Xem trang Tutor: tutor, buổi dạy, nhận xét.', phamVi: 'Head: chỉ buổi của HV chi nhánh mình.' },
-  'tutor.manage': { nhom: 'van_hanh', moTa: 'Sửa danh sách tutor, gộp tên gõ tay, ghi nhận xét về tutor.' },
   'admin.config': { nhom: 'quan_tri', moTa: 'Quản trị phần mềm: tài khoản, vai trò, quyền và cấu hình.' },
 };
 

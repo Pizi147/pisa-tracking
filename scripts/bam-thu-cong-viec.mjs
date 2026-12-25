@@ -28,7 +28,7 @@ const canhGac = setTimeout(async () => { console.error('QUÁ 9 PHÚT — dừng'
 /* Vai → người (nhiều loại việc nhất trong vai). */
 const DK = {
   GV: `ro.key = 'teacher' AND u.id NOT IN (SELECT user_id FROM teacher_assignments WHERE is_core = 1 AND skill IS NULL AND status = 'active')`, GVCN: `ro.key = 'teacher' AND u.id IN (SELECT user_id FROM teacher_assignments WHERE is_core = 1 AND skill IS NULL AND status = 'active')`,
-  Head: `ro.key = 'head_tutor'`, QL: `ro.key = 'manager'`, QT: `ro.key = 'system_admin'`, BPXL: `ro.key = 'scheduler'`, TVV: `ro.key = 'consultant'`,
+  QL: `ro.key = 'manager'`, QT: `ro.key = 'system_admin'`, BPXL: `ro.key = 'scheduler'`, TVV: `ro.key = 'consultant'`,
 };
 const PHAN = { 'Phụ trách': /Phụ trách/, 'Bình luận': /Bình luận/, 'Hoàn thành / nút chính': /Hoàn thành|Lưu|Xác nhận|Đã |Ghi |Nhận |Chọn |Xếp |Gửi/ };
 /** Nhóm là BƯỚC của một tuyến: phải có khối Tuyến (B2). */

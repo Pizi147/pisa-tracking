@@ -29,7 +29,6 @@ export const ROLES = [
   { key: 'office_admin', name: 'Admin' },
   { key: 'consultant', name: 'Tư vấn viên' },
   { key: 'cx', name: 'CX' },
-  { key: 'head_tutor', name: 'Head tutor' },
   { key: 'scheduler', name: 'Chuyên viên Xếp lịch' },
   { key: 'branch_director', name: 'GĐCN' },
   { key: 'lead_consultant', name: 'Lead TVV' },
@@ -58,7 +57,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'violation.record', 'discipline.manage', 'discipline.stats',
     'class.assign', 'class.edit', 'class.create', 'student.view', 'student.edit', 'student.add',
     'meeting.view', 'meeting.edit', 'admin.config', 'request.approve', 'cycle.edit',
-    'student.edit_info', 'test.view', 'work.view', 'analysis.view', 'analysis.view_teacher', 'tutor.view', 'tutor.manage',
+    'student.edit_info', 'test.view', 'work.view', 'analysis.view', 'analysis.view_teacher',
   ],
   // Quản lý: chốt TUẦN của mọi lượt MT trong chi nhánh mình.
   manager: [
@@ -68,7 +67,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'case.view', 'sos.report', 'sos.edit', 'case.close', 'case.approve', 'class.assign', 'class.edit', 'class.create',
     'violation.record', 'discipline.manage', 'discipline.stats',
     'student.view', 'student.edit', 'student.add', 'meeting.view', 'meeting.edit', 'request.approve', 'cycle.edit',
-    'student.edit_info', 'test.view', 'work.view', 'analysis.view', 'analysis.view_teacher', 'tutor.view',
+    'student.edit_info', 'test.view', 'work.view', 'analysis.view', 'analysis.view_teacher',
   ],
   /*
    * Giáo viên: nhập điểm và đánh giá ĐÚNG kỹ năng được phân công.
@@ -108,12 +107,10 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
    * CX — N52 (chủ SP 18/11): theo 1 / nhiều chi nhánh (grant không chi nhánh = toàn hệ thống). XEM mọi thứ như Quản lý (Test, Công việc, Phân tích cả
    * phần giáo viên, thống kê Ý thức). SỬA = phía TVV (người quản lý TVV): mọi quyền TVV (`VAI_PHIA_TVV`, `permissions.ts`) + Ý thức + tạo / sửa lớp, thêm HV,
    * chuyển lớp (`class.edit`). KHÔNG học thuật: điểm, lịch Test, Case / PA, phân công GV, quản trị. KHÔNG bị giao việc (`boVaiCx`, `worklist/xemViec.ts`).
-   * Migrate DB cũ: `migrate/prCxN52.ts`. TU12 (chủ SP 19/11): xem trang Tutor (`tutor.view`, chỉ đọc) — `migrate/prTutor2.ts`.
+   * Migrate DB cũ: `migrate/prCxN52.ts`.
    */
   cx: ['attempt.view', 'case.view', 'student.view', 'student.edit_info', 'student.edit_more', 'analysis.view', 'class.create', 'student.add',
-    'class.edit', 'violation.record', 'discipline.manage', 'test.view', 'work.view', 'analysis.view_teacher', 'discipline.stats', 'meeting.view', 'tutor.view'],
-  /* TU-a: Head tutor — chỉ trang Tutor (toàn hệ thống). Không Case, HV, điểm, Công việc. */
-  head_tutor: ['tutor.view', 'tutor.manage'],
+    'class.edit', 'violation.record', 'discipline.manage', 'test.view', 'work.view', 'analysis.view_teacher', 'discipline.stats', 'meeting.view'],
   /*
    * BPXL-1 — N57 (chủ SP 20/11): Chuyên viên Xếp lịch, 1 / nhiều chi nhánh (grant không chi nhánh = toàn hệ thống). XẾP / DỜI lịch MT (Kế hoạch Test, + MT, S Ex:
    * `plan.week`, `schedule.move`; khoá cuối tuần N15 như Admin) + lịch lớp thường (`duocSuaLichLop`). CHỈ XEM Lịch Test tuần, Học viên & Lớp, Lịch thi thật.
