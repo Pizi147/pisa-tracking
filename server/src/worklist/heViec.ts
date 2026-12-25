@@ -6,7 +6,7 @@
 import { db } from '../db.ts';
 import { chaCuaLuot } from '../yThuc/sosCha.ts';
 import { khoaCuaViec, nguoiCuaTuyen } from '../yThuc/tuyen.ts';
-import { LENH_VC_SQL, tuyenCua } from './tuyenChinh.ts';
+import { LENH_VC_SQL, TVV_VC_SQL, tuyenCua } from './tuyenChinh.ts';
 import { theoDoiMacDinh } from './theoDoiMacDinh.ts';
 import { khungCuaViec, nguoiCuaViec, type LoaiGiao } from './giaoViec.ts';
 import type { LoaiBinhLuan } from './binhLuan.ts';
@@ -68,12 +68,12 @@ export function heCua(loai: LoaiBinhLuan, id: number): He | null {
   }
   if ('khung' in g) {
     /* Nhiều khung khi việc hỏi là việc chung của lớp → người = hợp các hệ chứa nó (cùng lớp nguồn nên cùng chi nhánh). Một lô câu, không theo số khung. */
-    const ds = db().prepare(`SELECT t.id, t.branch_id AS cn, t.class_id, t.tuyen_loai, t.tuyen_khoa, t.assignee_user_id AS a, ${LENH_VC_SQL('t')} AS lenh
+    const ds = db().prepare(`SELECT t.id, t.branch_id AS cn, t.class_id, t.tuyen_loai, t.tuyen_khoa, t.assignee_user_id AS a, ${LENH_VC_SQL('t')} AS lenh, ${TVV_VC_SQL('t')} AS tvv
         FROM tasks t WHERE t.id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(g.khung)) as any[];
     cn = ds[0].cn; goc = g.khung;
     const tu = nguoiCuaTuyen(ds.map((t) => tuyenCua(t.tuyen_loai, t.tuyen_khoa)));
     const lop = [...new Set(ds.flatMap((t) => [t.class_id, ...JSON.parse(t.lenh ?? '[]') as number[]]))];
-    giao(...ds.map((t) => t.a), ...tu.qua); them(...tu.ids, ...theoDoiMacDinh({ nhom: 'van_hanh_lop', cn, lop, giu: [], tru: [] }).map((x) => x.u));
+    giao(...ds.map((t) => t.a), ...tu.qua); them(...tu.ids, ...theoDoiMacDinh({ nhom: 'van_hanh_lop', cn, lop, tvv: ds.flatMap((t) => JSON.parse(t.tvv) as number[]), giu: [], tru: [] }).map((x) => x.u));
     khoa.push(...tu.viec);
     /* Bàn giao môn: bước tuyến mang id LỚP, khu bình luận theo dòng `viec_ban_giao_mon`. */
     if (ds[0].tuyen_loai === 'chuyen_lop') for (const r of db().prepare('SELECT id, phu_trach_id AS pt FROM viec_ban_giao_mon WHERE lop_id IN (SELECT value FROM json_each(?))').all(JSON.stringify(lop)) as { id: number; pt: number | null }[]) { khoa.push(['ban_giao_mon', r.id]); giao(r.pt); }

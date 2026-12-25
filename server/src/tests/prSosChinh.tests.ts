@@ -64,23 +64,28 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     assert(!sau.theoDoi.some((x: any) => x.id === ai) && sau.lichSu.some((x: any) => x.truong === 'theo_doi' && x.cu === String(ai)), 'tự bỏ theo dõi không ghi');
   }));
 
-  check('SOSC-6 · N258 (sửa N253 ①): việc chính SOS theo dõi mặc định = GVCN · Head CN · GĐCN (tính khi đọc, không dòng), trừ người phụ trách; KHÔNG GV khác trong lớp / người giữ bước; tự bỏ / tự thêm lại = lịch sử; dòng cũ giữ', () => thu(() => {
+  check('SOSC-6 · N470 (sửa N258): việc chính SOS theo dõi mặc định = GVCN · GVBM lớp · TVV · Head CN · GĐCN (tính khi đọc, không dòng), trừ người phụ trách và GVBM / TVV đang giữ một bước; tự bỏ / tự thêm lại = lịch sử; dòng cũ giữ', () => thu(() => {
     const c = doc(P.mbManager), hd = P.mbManager.userId;
     const head = c.theoDoi.find((x: any) => x.id === hd);
     assert(head?.nguon === 'mac_dinh' && head.vai === 'head' && head.ten, `Head CN không theo dõi mặc định: ${JSON.stringify(c.theoDoi)}`);
-    assert(c.theoDoi.filter((x: any) => x.nguon === 'mac_dinh').every((x: any) => ['head', 'gdcn', 'gvcn'].includes(x.vai)), `mặc định ngoài GVCN · Head · GĐCN: ${JSON.stringify(c.theoDoi)}`);
+    assert(c.theoDoi.filter((x: any) => x.nguon === 'mac_dinh').every((x: any) => ['head', 'gdcn', 'gvcn', 'gv', 'tvv'].includes(x.vai)), `mặc định ngoài GVCN · GVBM · TVV · Head · GĐCN: ${JSON.stringify(c.theoDoi)}`);
     assert(!c.theoDoi.some((x: any) => x.id === c.phuTrach?.id), 'người phụ trách theo dõi việc của chính mình');
-    for (const g of [P.subjectTeacher, P.w1Teacher, P.lrTeacher]) assert(!c.theoDoi.some((x: any) => x.id === g.userId), `GV lớp ${g.userId} vẫn theo dõi mặc định`);
-    assert(ma(() => sc.themTheoDoiCha(P.subjectTeacher, luot, { userIds: [P.subjectTeacher.userId] })) === 403, 'GVBM (không mặc định) tự thêm mình được');
+    /* Seed: ba GVBM của MB FT 101, hai người giữ Case của lượt (đã thấy SOS ở "Của tôi"), người còn lại không giữ bước nào. */
+    const gvbm = (conn.prepare(`SELECT DISTINCT ta.user_id AS u, EXISTS (SELECT 1 FROM case_signals g JOIN sos_cases k ON k.id = g.case_id WHERE g.attempt_id = ?1 AND g.status != 'withdrawn' AND k.status != 'done' AND k.owner_user_id = ta.user_id) AS giu
+      FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id AND c.code = 'MB FT 101' WHERE ta.status = 'active' AND ta.user_id != ?2`).all(luot, P.coreTeacher.userId) as any[]);
+    assert(gvbm.some((g) => g.giu) && gvbm.some((g) => !g.giu), `seed: cần GVBM giữ Case và GVBM không giữ bước: ${JSON.stringify(gvbm)}`);
+    for (const g of gvbm) assert(c.theoDoi.some((x: any) => x.id === g.u && x.vai === 'gv') === !g.giu, `GVBM ${g.u} ${g.giu ? 'giữ Case mà vẫn' : 'không giữ bước mà không'} theo dõi: ${JSON.stringify(c.theoDoi)}`);
+    const gvGiu = perms.loadPrincipal(gvbm.find((g) => g.giu)!.u);
+    assert(ma(() => sc.themTheoDoiCha(gvGiu, luot, { userIds: [gvGiu.userId] })) === 403, 'GVBM đang giữ bước (không mặc định) tự thêm mình được');
     const bo = sc.boTheoDoiCha(P.mbManager, luot, hd);
     assert(!bo.theoDoi.some((x: any) => x.id === hd) && bo.lichSu.some((l: any) => l.truong === 'theo_doi' && l.cu === String(hd)), `Head tự bỏ: ${JSON.stringify(bo.theoDoi)}`);
     const lai = sc.themTheoDoiCha(P.mbManager, luot, { userIds: [hd] });
     assert(lai.theoDoi.some((x: any) => x.id === hd && x.nguon === 'mac_dinh'), `Head tự thêm lại: ${JSON.stringify(lai.theoDoi)}`);
     assert(!conn.prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'sos' AND ref_id = ?`).get(luot), 'người mặc định thêm dòng viec_theo_doi');
     /* Dòng `viec_theo_doi` cũ (vd. nguồn tag) vẫn hiện; tự bỏ = xoá dòng + lịch sử. */
-    conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('sos', ?, ?, 'tag', ?, ?)`).run(luot, P.w1Teacher.userId, hd, new Date().toISOString());
-    assert(doc(P.coreTeacher).theoDoi.some((x: any) => x.id === P.w1Teacher.userId), 'dòng theo dõi cũ không hiện');
-    assert(!sc.boTheoDoiCha(P.w1Teacher, luot, P.w1Teacher.userId).theoDoi.some((x: any) => x.id === P.w1Teacher.userId), 'tự bỏ dòng cũ không ẩn');
+    conn.prepare(`INSERT INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc) VALUES ('sos', ?, ?, 'tag', ?, ?)`).run(luot, gvGiu.userId, hd, new Date().toISOString());
+    assert(doc(P.coreTeacher).theoDoi.some((x: any) => x.id === gvGiu.userId), 'dòng theo dõi cũ không hiện');
+    assert(!sc.boTheoDoiCha(gvGiu, luot, gvGiu.userId).theoDoi.some((x: any) => x.id === gvGiu.userId), 'tự bỏ dòng cũ không ẩn');
   }));
 
   check('SOSC-7 · N253 ②: Head · GĐCN · QT cùng chi nhánh xem + SỬA Case; TVV · CX · Admin chỉ XEM (sửa 403, không theo dõi); khác chi nhánh · BPXL · GV ngoài lớp 403', () => thu(() => {
@@ -277,4 +282,4 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
   });
 }
 /** Trần câu = đo + đệm (02/12: đọc 11 — như trước PR, theo dõi + việc con đi cùng câu · thêm theo dõi 26 = đọc + kiểm người + ghi + đọc lại · thêm việc con 42 — đường `POST /mgmt-tasks` sẵn có). */
-const TRAN = { doc: 14, theoDoi: 32, con: 51 };   // Đợt 10 (N326): việc con +1 câu bảng giờ hạn
+const TRAN = { doc: 15, theoDoi: 34, con: 51 };   // Đợt 33c (N470): +1 mỗi lần đọc việc chính — phân công GV (`phanCongDangHoatDong`), nhớ theo tiến trình nên chỉ lần đọc đầu / sau lần ghi trong phép kiểm;   // Đợt 10 (N326): việc con +1 câu bảng giờ hạn

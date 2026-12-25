@@ -42,7 +42,7 @@ export const CN_KHUNG = (loai: LoaiKhung, v: string): string =>
 export type GiaoKhung = { loai: LoaiKhung; id: number; pt: number | null; han: string | null; /** Lúc đặt `han` (dòng lịch sử hạn cuối). */ hanLuc: string | null; giaoTen: string | null; sid: number | null; lop: number | null; mon: string | null;
   /** Rà #2280 vòng 3: người được giao đã làm (dòng còn 'mo' — Hoàn tác ngắn) + trường đã lưu (Bổ sung hồ sơ). */ lamBoi: number | null; lamTruong: string[];
   /** PTA 28/11 (a): chi nhánh hiện tại của việc (Head / GĐCN theo dõi mặc định việc đã giao — tab Đang theo dõi). */ cn: number | null;
-  /** PR ① (L01a): lớp đang học của em (việc về một em) — GVBM theo dõi mặc định; việc của lớp → []. */ lopEm: number[] };
+  /** PR ① (L01a): lớp đang học của em (việc về một em) — GVBM theo dõi mặc định; việc của lớp → []. */ lopEm: number[]; /** N470: TVV của HV — theo dõi mặc định; việc của lớp → null. */ tvv: number | null };
 const khoa = (loai: LoaiKhung, id: number | string) => `${loai}:${id}`;
 
 /**
@@ -57,11 +57,12 @@ const docGiao = (): { khung: Map<string, GiaoKhung>; sos: { luot: number; lop: n
       return `SELECT '${l}' AS loai, v.id AS id, CASE WHEN v.phu_trach_id IS NOT NULL AND ${CON_LAM('v.phu_trach_id')} THEN v.phu_trach_id END AS pt,
           v.han_chon AS han, CASE WHEN v.han_chon IS NOT NULL THEN (SELECT MAX(h_.luc) FROM viec_han_lan h_ WHERE h_.loai = '${l}' AND h_.viec_id = v.id) END AS han_luc, v.giao_boi, ${SID_KHUNG[l]('v')} AS sid, ${CN_KHUNG(l, 'v')} AS cn, ${l === 'ban_giao_mon' ? 'v.lop_id' : 'NULL'} AS lop, ${l === 'ban_giao_mon' ? 'v.mon' : 'NULL'} AS mon,
           ${l === 'ban_giao_gv' ? 'NULL AS lam_boi, NULL AS lam_truong' : 'v.lam_boi AS lam_boi, v.lam_truong AS lam_truong'},
-          ${KHUNG_LOP.has(l) ? 'NULL' : `(SELECT group_concat(e_.class_id) FROM enrollments e_ WHERE e_.student_id = ${SID_KHUNG[l]('v')} AND e_.status = 'active')`} AS lop_em
+          ${KHUNG_LOP.has(l) ? 'NULL' : `(SELECT group_concat(e_.class_id) FROM enrollments e_ WHERE e_.student_id = ${SID_KHUNG[l]('v')} AND e_.status = 'active')`} AS lop_em,
+          ${KHUNG_LOP.has(l) ? 'NULL' : `(SELECT s_.consultant_user_id FROM students s_ WHERE s_.id = ${SID_KHUNG[l]('v')})`} AS tvv
         FROM ${b} v WHERE v.trang_thai = 'mo' AND (v.phu_trach_id IS NOT NULL OR v.han_chon IS NOT NULL)`;
     });
     /* N287: việc chính SOS đang mở có người giao — cùng câu, không thêm câu nào ở Công việc. */
-    ve.push(`SELECT 'sos_cha', v.attempt_id, v.phu_trach_id, NULL, NULL, NULL, NULL, NULL, (SELECT a_.class_id FROM assessment_attempts a_ WHERE a_.id = v.attempt_id), NULL, NULL, NULL, NULL
+    ve.push(`SELECT 'sos_cha', v.attempt_id, v.phu_trach_id, NULL, NULL, NULL, NULL, NULL, (SELECT a_.class_id FROM assessment_attempts a_ WHERE a_.id = v.attempt_id), NULL, NULL, NULL, NULL, NULL
         FROM viec_sos_cha v WHERE v.xong_luc IS NULL AND v.phu_trach_id IS NOT NULL`);
     const sos: { luot: number; lop: number | null; pt: number }[] = [];
     const m = new Map<string, GiaoKhung>();
@@ -69,7 +70,7 @@ const docGiao = (): { khung: Map<string, GiaoKhung>; sos: { luot: number; lop: n
       if (r.loai === 'sos_cha') { sos.push({ luot: r.id, lop: r.lop ?? null, pt: r.pt }); continue; }
       const g: GiaoKhung = { loai: r.loai, id: r.id, pt: r.pt ?? null, han: r.han ?? null, hanLuc: r.han_luc ?? null, giaoTen: r.pt ? r.giao_ten ?? null : null, sid: r.sid ?? null, lop: r.lop ?? null, mon: r.mon ?? null,
         lamBoi: r.pt && r.lam_boi === r.pt ? r.lam_boi : null, lamTruong: r.lam_truong ? JSON.parse(r.lam_truong) : [], cn: r.cn ?? null,
-        lopEm: r.lop_em ? String(r.lop_em).split(',').map(Number) : [] };
+        lopEm: r.lop_em ? String(r.lop_em).split(',').map(Number) : [], tvv: r.tvv ?? null };
       m.set(khoa(g.loai, g.id), g);
       if (g.loai === 'ban_giao_mon') m.set(khoa('ban_giao_mon', `${g.lop}:${g.mon}`), g);
     }
