@@ -97,7 +97,7 @@ Từng vai: GV cũ thấy tin ở chuông; Head, Admin, GVCN đổi người nh�
 Phép kiểm (K19): bỏ ô tích → có tin; có Bàn giao đủ ô → chỉ tin việc; hai ô, một ô có Bàn giao → tin chỉ ghi ô còn lại; đổi thành Chưa có → có tin; A → B → C trong ngày: B hết tin nhận, có tin thôi; A → B → A trong ngày: A không còn tin thôi; hẹn tuần rồi huỷ → gỡ tin chưa đọc; hẹn tuần rồi áp → vẫn một tin; Hoàn tác → gỡ; GVCN tự nhường ô → không tin cho mình; nhiều lớp một lần lưu; người đã nghỉ → không tin; bấm tin không ra 403.
 **Tốc độ + compute 32d:** tối đa thêm 2 lượt đọc / gửi cho cả lần lưu nhiều lớp, không theo số lớp; trần ở `tocDoDuong.ts`. Cloud, Opus 5.6 · medium (phương án B Sonnet 5.6 · high). PTA rà rồi gộp.
 
-## 32e · HV về lại lớp cũ: Case ở đúng GV (N465, chờ chủ SP)
+## 32e · HV về lại lớp cũ: Case ở đúng GV (N465, chủ SP duyệt 25/12)
 
 1. **Chuyển từng HV** (`luatLoTrinh.ts` vòng `d.nguoiNhan`): người nhận mới = chủ hiện tại mà Case đang có dòng `cho_chuyen` / `cho_nhan` thì vẫn đưa vào `giuVaTha` với `nguoiMoi` = chủ; `banGiaoCaseCho` có sẵn nhánh bỏ dòng giữ và dựng lại khoá. Không có dòng giữ thì bỏ qua như nay. Gỡ luôn chuông "Nhận Case" chưa đọc của người nhận cũ.
 2. **Lên lớp / học lại cả lớp** (`cuoiKhoa.ts` 300): cùng điều kiện, và truyền người theo lớp mới để A → B → C không giữ B. `cho_khep` không đụng.
