@@ -138,7 +138,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
   cum?: DxMuc;
   /** v35 a3: lọc Đã hoàn thành — tiêu đề cột cuối "Hoàn thành". */
   cotHan?: string;
-  /** v35 a4: dòng cuối danh sách (đang tìm ở Chưa hoàn thành: "+ n việc đã hoàn thành khớp · Xem"). */
+  /** v35 a4: dòng cuối danh sách (đang tìm ở Chưa xong: "+ n việc đã xong khớp · Xem"). */
   chan?: ReactNode;
   /** Khối nối sau mục cuối, CÙNG lưới cột (`.cvA`): "PA đang chạy" — thẳng cột với các mục trên. */
   cuoi?: ReactNode;
@@ -319,13 +319,13 @@ function CumXong({ dx, dong }: { dx: DxMuc; dong: ChungDong }) {
   const muc = dx.chiCuoi ? [] : chiaMucTab(hien);
   if (dx.chiCuoi && daTai && hien.length > 0 && !dx.tai.tiep && !dx.luuTru) return null;
   return (
-    <section className="card cvA-sub overflow-clip p-0" aria-label={dx.chiCuoi ? t('Đã hoàn thành') : t('Hoàn thành hơn 1 tuần')}>
+    <section className="card cvA-sub overflow-clip p-0" aria-label={dx.chiCuoi ? t('Đã xong') : t('Hoàn thành hơn 1 tuần')}>
       {!dx.chiCuoi && <DaiNhom nhan={t('Hoàn thành hơn 1 tuần')} chip={dx.mo && daTai ? t('{n} việc', { n }) : undefined} mo={dx.mo} onMo={dx.doiMo} trungTinh dieuKhien={dx.mo ? 'muc-da-xong' : undefined}
         phu={<span className="font-normal text-dim">{t('8 – 30 ngày trước')}</span>} />}
       {(dx.mo || dx.chiCuoi) && <div id="muc-da-xong" className="cvA-sub">
         {dx.tai.loi && !hien.length ? (
           /* mockup v34 b8: dải lỗi ⚠ + Thử lại, nói rõ phần đang làm không ảnh hưởng. */
-          <div className="px-4 py-3"><ErrorState message={t('Chưa tải được việc đã hoàn thành.')} hint={t('Việc đang làm ở trên vẫn dùng được.')} onRetry={dx.tai.reload} /></div>
+          <div className="px-4 py-3"><ErrorState message={t('Chưa tải được việc đã xong.')} hint={t('Việc đang làm ở trên vẫn dùng được.')} onRetry={dx.tai.reload} /></div>
         ) : !daTai ? <p className="m-0 px-5 py-3 text-dim" aria-busy>{t('Đang tải…')}</p>
           : !hien.length && !dx.tai.tiep ? <p className="m-0 px-5 py-3 text-dim" role="status">{dx.chiCuoi ? t('Không có việc nào khớp bộ lọc') : dx.tim ? t('Không có việc hoàn thành 8 – 30 ngày trước khớp “{q}”.', { q: dx.tim }) : t('Không có việc hoàn thành 8 – 30 ngày trước.')}</p>
             : muc.map((m, i) => (
@@ -363,7 +363,7 @@ export function DanhSachLuuTru({ tai, tim, onOpen }: { tai: DaXongTai; tim: stri
   const [gap, setGap] = useState<ReadonlySet<string>>(() => new Set());
   const ds = tai.ds ?? [], mucs = gopLuuTru(ds);
   const dong: ChungDong = { onOpen, chon: null, xong: new Set(ds.map((x) => x.key)), moTrang: () => true, moCaDong: () => false, theoDoi: () => false, gach: true };
-  if (tai.loi && !ds.length) return <ErrorState message={t('Chưa tải được việc đã hoàn thành.')} onRetry={tai.reload} />;
+  if (tai.loi && !ds.length) return <ErrorState message={t('Chưa tải được việc đã xong.')} onRetry={tai.reload} />;
   if (!tai.ds) return <p className="m-0 px-1 py-3 text-dim" aria-busy>{t('Đang tải…')}</p>;
   if (!ds.length) return <p className="card m-0 px-5 py-4 text-dim" role="status">{tim ? t('Không có việc trong Lưu trữ khớp “{q}”.', { q: tim }) : t('Chưa có việc nào trong Lưu trữ.')}</p>;
   return (

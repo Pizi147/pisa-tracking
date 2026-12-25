@@ -306,7 +306,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'xem-viec', ten: 'Xem việc của bạn và của GV', nhom: 'khac',
       loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'nav-cong-viec', chu: 'Bấm <b>Công việc</b> — mọi việc ở đây.' } },
-      buoc: ['Mở <b>Công việc</b>: <b>Của tôi · Của GV · Tất cả</b>; một người: chọn ở ô cạnh đó.', '<b>Chờ duyệt</b> ở đầu; quá hạn tô đỏ; <b>Trạng thái</b> xem cả việc đã hoàn thành.'],
+      buoc: ['Mở <b>Công việc</b>: <b>Của tôi · Của GV · Tất cả</b>; một người: chọn ở ô cạnh đó.', '<b>Chờ duyệt</b> ở đầu; quá hạn tô đỏ; <b>Trạng thái</b> xem cả việc đã xong.'],
       tuKhac: ['việc', 'todo', 'tasks'],
     },
     XEM_CHUONG,
@@ -581,7 +581,7 @@ const HD_QL_DAY: HuongDan = {
           '<b>Duyệt</b> / <b>Duyệt…</b> · <b>Từ chối…</b> (lý do bắt buộc) · <b>Mở</b>; <b>Xin ý kiến</b>: <b>Trả lời…</b> hoặc <b>+ Thêm PA</b>.', 'Đã xử lý: bấm dòng › <b>Huỷ quyết định</b> · <b>Sửa trả lời…</b>.'],
           chi: { hd: 'cd-loc', duong: DUYET, chu: 'Chọn loại yêu cầu, Đã xử lý ở đây.' } },
         { id: 'ql-cd-nhieu', ten: 'Duyệt nhiều', buoc: ['Đề xuất PA: đánh dấu ô ở các thẻ cùng loại.', '<b>Duyệt n yêu cầu</b> hoặc <b>Từ chối n…</b>.'] },
-        { id: 'ql-cv-cua-gv', ten: 'Việc của GV', buoc: ['<b>Của tôi · Của GV · Tất cả</b>; một người: chọn ở ô cạnh đó.', '<b>Trạng thái</b>: Chưa hoàn thành · Đã hoàn thành · Tất cả, cả khi xem việc của người khác.'],
+        { id: 'ql-cv-cua-gv', ten: 'Việc của GV', buoc: ['<b>Của tôi · Của GV · Tất cả</b>; một người: chọn ở ô cạnh đó.', '<b>Trạng thái</b>: Chưa xong · Đã xong · Tất cả, cả khi xem việc của người khác.'],
           chi: { hd: 'cv-pham-vi', duong: CV, chu: 'Chọn việc của ai, trạng thái ở đây.' } },
         { id: 'cv-nhap-ho', viec: 'nhap-ho', ten: 'Nhập bài quá hạn', buoc: ['Chọn <b>Của GV</b>, tab <b>Chấm bài</b>: dòng quá hạn tô đỏ.', 'Bấm <b>Nhập điểm</b>, gõ điểm; HV vắng gõ <b>-</b>.'] },
         { id: 'cv-y-thuc', viec: 'phoi-hop-sos', ten: 'Phối hợp SOS', buoc: ['Tab <b>Ý thức & phối hợp</b>, mục <b>Phối hợp SOS</b>: bấm dòng lớp, sửa được việc GVCN, không cần nút riêng.', 'Xử lý vi phạm: dòng <b>Xử lý vi phạm</b> cùng tab.'] },

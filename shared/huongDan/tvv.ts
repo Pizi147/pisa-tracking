@@ -26,7 +26,7 @@ export const VIEC_TVV: ViecHd[] = [
     loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'nav-cong-viec', chu: 'Bấm <b>Công việc</b> — mọi việc của bạn ở đây.' } },
     buoc: ['Mở <b>Công việc</b>: <b>Trao đổi với PH</b> · <b>Sau thi</b> · <b>Chốt ngày thi</b> · <b>Bổ sung hồ sơ</b> · <b>Vận hành</b>; nhóm trống ẩn.',
       'Bấm dòng HV: panel mở bên phải, xong không rời trang.',
-      '<b>Trạng thái</b> xem cả việc đã hoàn thành; xong hơn 30 ngày ở <b>Lưu trữ ›</b>.'],
+      '<b>Trạng thái</b> xem cả việc đã xong; xong hơn 30 ngày ở <b>Lưu trữ ›</b>.'],
     tuKhac: ['việc', 'todo', 'tasks'],
   },
   {
