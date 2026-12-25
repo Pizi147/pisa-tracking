@@ -20,7 +20,7 @@ import { xemXuLy } from '../yThuc/xuLy.ts';
 import { gvDangXem, myWork, type WorkItem } from './mywork.ts';
 import { phamViXemViec } from './xemViec.ts';
 import { congBinhLuan } from './binhLuan.ts';
-import { laNguoiCuaKhoa, tungGiu } from './viecKhoa.ts';
+import { khoaCuaNguoi, laNguoiCuaKhoa, tungGiu } from './viecKhoa.ts';
 import { doiDuoc, ghiDeHieuLuc, lamDuoc, loaiTheoKhoa, nguCanh, nguoiXemGoc, nhomCua } from './ghiDe.ts';
 import { ganKhanDuoc } from './khanDong.ts';
 
@@ -55,6 +55,12 @@ const dongXemViec = (p: Principal, t: KhoaTuyen, loai: string, id: number): Dong
 export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
   let d: Dong | null = null, loi: unknown = null;
   try { d = moViecGoc(p, khoa); } catch (e: any) { if (e?.status !== 403 && e?.status !== 404) throw e; loi = e; }
+  /* Đợt 32b: khoá Báo cáo PH mang người đang viết — tin / link cũ của người đã thôi hết ô mở việc ở khoá của người viết mới. */
+  const cuaToi = loi ? /^bc-ph:(\d+):(\d+):(\S+)$/.exec(khoa) : null;
+  if (cuaToi && Number(cuaToi[1]) === p.userId) {
+    const sang = khoaCuaNguoi(p.userId, ['bc_ph'], `bc-ph:*:${cuaToi[2]}:${cuaToi[3]}`).find((x) => x.khoa !== khoa);
+    if (sang) return moViecTheoKhoa(p, sang.khoa);
+  }
   /* Đợt 8 · Việc 2: người cũ của việc đã giao đi — dòng của việc dựng từ góc Head (dòng ĐANG MỞ trước; đường thường của người giữ theo luật chỉ còn dòng xong cũ
      cùng khoá → panel từng ghi "Hoàn thành" khi việc còn đang làm — bấm thử Đợt 8); dòng nào cũng mang "Đã giao cho …", không thao tác đổi người. */
   const cu = nguoiCu(p, khoa);
@@ -72,6 +78,12 @@ export function moViecTheoKhoa(p: Principal, khoa: string): Dong {
  */
 function nguoiCu(p: Principal, khoa: string) {
   const loai = loaiTheoKhoa(khoa);
+  if (loai === 'bc_ph') {   // Đợt 32b: khoá mang người đang viết — tôi từng giữ, người đó đang giữ nhờ được đổi sang (`TUNG_GIU`)
+    const c = nguCanh(loai, khoa);
+    if (c.gv === p.userId || doiDuoc(p, c.branchId, loai) || !tungGiu(p.userId, loai, khoa)) return null;
+    const ten = (db().prepare('SELECT full_name AS ten FROM users WHERE id = ?').get(c.gv!) as { ten: string } | undefined)?.ten ?? null;
+    return { loai, g: { pt: c.gv!, ten, branchId: c.branchId }, c, lam: false };
+  }
   const g = loai ? ghiDeHieuLuc().get(`${loai}|${khoa}`) : undefined;
   if (!loai || !g || g.pt === p.userId || doiDuoc(p, g.branchId, loai)) return null;
   const c = nguCanh(loai, khoa);

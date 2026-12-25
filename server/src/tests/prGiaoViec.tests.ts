@@ -965,6 +965,8 @@ export async function runPrGiaoViecTests(t: YThucTestKit) {
       /* Đợt 3 · Việc 7 (migrate/prDot3ViecKhoa.ts), rồi N154 PR2 (migrate/prGhiDe.ts): bỏ cột tên / lớp / HV + người được giao của viec_khoa — không thuộc phép kiểm này. */
       .replace(/,\n {2}-- Đợt 3 · Việc 7[^\n]*\n {2}nhan TEXT[^\n]*\n\)/, '\n)')
       .replace(/,\n {2}-- N154 PR2[^\n]*\n {2}phu_trach_id[^\n]*\n {2}giao_boi[^\n]*\n\)/, '\n)').replace(/CREATE INDEX IF NOT EXISTS idx_viec_khoa_pt[^\n]*\n/, '')
+      /* Đợt 32b (migrate/prDot32b.ts): bỏ bảng người viết Báo cáo PH — có cột `giao_boi`, không thuộc phép kiểm này. */
+      .replace(/\/\* Đợt 32b \(N459\): NGƯỜI VIẾT[\s\S]*?idx_bcph_nguoi_user[^\n]*\n/, '')
       /* TUYEN-0 (sau TL-1): bỏ khối bảng bỏ theo dõi tuyến + chỉ mục người làm bước. */
       .replace(/-- TUYEN-0 \(N72 ①\)[\s\S]*?idx_tra_lai_xong_boi[^\n]*\n/, '')
       /* TL-1 (sau GV-1): bỏ viec_bao_ph.tra_lai_id + khối vi_pham_tra_lai trước — DB trước GV-1 cũng trước TL-1. */

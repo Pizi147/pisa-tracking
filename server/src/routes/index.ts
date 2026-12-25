@@ -100,6 +100,7 @@ import { chuDaGhiLop } from '../classes/chuDaGhi.ts';
 import * as xuatBaoCaoPhSvc from '../classes/xuatBaoCaoPh.ts';
 import { doiDotBaoCaoPh } from '../classes/dotBaoCaoPh.ts';
 import { chiTietLopDotBc, panelDotBc } from '../classes/theoDoiBcPh.ts';
+import { chonNguoiViet, doiNguoiViet } from '../classes/nguoiVietBc.ts';
 import * as dichSvc from '../dich/dich.ts';
 import * as loTrinhTiepSvc from '../classes/loTrinhTiep.ts';
 import * as cuoiKhoaSvc from '../normal/cuoiKhoa.ts';
@@ -1405,6 +1406,12 @@ api.get('/classes/:classId/bao-cao-ph/phan', requireAuth, wrap((req) => {
   return baoCaoPhSvc.phanBaoCaoPh(principalOf(req), pInt(req, 'classId'), typeof req.query.dot === 'string' ? req.query.dot : null, String(req.query.phan ?? ''));
 }));
 /** N172: lịch sử một ô (đợt, em, phần) — web đọc khi mở mục Lịch sử của form. */
+/* Đợt 32b (N459): người viết một cột / riêng một HV. GET ?dot=&phan=&em= → danh sách chọn; POST { dot, phan, studentId?, userId | null, nguoiCu } hoặc { dot, hoanTac: luot } → { luot }. */
+api.get('/classes/:classId/bao-cao-ph/nguoi', requireAuth, wrap((req) => chonNguoiViet(principalOf(req), pInt(req, 'classId'), qStr(req, 'dot'), qStr(req, 'phan') ?? '', qInt(req, 'em') ?? null)));
+api.post('/classes/:classId/bao-cao-ph/nguoi', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return doiNguoiViet(principalOf(req), pInt(req, 'classId'), req.body ?? {});
+}));
 api.get('/classes/:classId/bao-cao-ph/lich-su', requireAuth, wrap((req) => baoCaoPhSvc.lichSuBaoCaoPh(principalOf(req), pInt(req, 'classId'),
   typeof req.query.dot === 'string' ? req.query.dot : null, String(req.query.phan ?? ''), toInt(req.query.em))));
 /** BAO-CAO-PH b: Excel một lớp (`em` vắng) hoặc một em — QL, Admin, TVV. BCPH-PDF: `kieu=pdf` → nội dung từng em, web dựng PDF. */

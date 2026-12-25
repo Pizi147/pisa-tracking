@@ -10657,6 +10657,9 @@ await runPrDot32dTests({ check, assert, conn, P, TODAY, addDays } as any);
 /* Đợt 32e (N465): HV về lại lớp cũ — Case ở đúng GV. */
 const { runPrDot32eTests } = bocTep('prDot32e', await import('./prDot32e.tests.ts'));
 await runPrDot32eTests({ check, assert, conn, P } as any);
+/* Đợt 32b (N459): người viết Báo cáo PH theo cột, theo HV. */
+const { runPrDot32bTests } = bocTep('prDot32b', await import('./prDot32b.tests.ts'));
+await runPrDot32bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 32f (N465): HV sang lớp chưa có GV — Case ở lại GV cũ, lớp có GV thì tự bàn giao. */
 const { runPrDot32fTests } = bocTep('prDot32f', await import('./prDot32f.tests.ts'));
 await runPrDot32fTests({ check, assert, conn, P } as any);

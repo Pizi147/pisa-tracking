@@ -1,0 +1,267 @@
+/**
+ * Đợt 32b (N459, N463 ③): ĐỔI NGƯỜI VIẾT Báo cáo PH theo cột, theo HV (`bao_cao_ph_nguoi`). Người viết một ô = `nguoiVietO` (đổi riêng HV → đổi của cột → luật).
+ *  · Ai đổi: Head / GĐCN / Admin chi nhánh / Quản trị (`doiDuoc`, N359 ②). Người được chọn: bất kì ai còn làm việc (N287 ③).
+ *  · Một lượt đổi = nhiều ô trong MỘT giao dịch: ghi bảng, khoá việc Công việc (`viec_khoa` — theo dõi / Mô tả / lịch sử đi theo việc), nhật ký, tin chuông.
+ *  · Hoàn tác = trả đúng các dòng trước lượt đó (đọc từ nhật ký); ai đổi tiếp sau đó → 409.
+ * Bài đã viết, nháp, tên người đã viết không đụng tới (mục 7 kế hoạch 32b).
+ */
+import { db, tx } from '../db.ts';
+import { addDaysIso, nguoiVietO, nhanDotBc, tinRutViec, type DotBc, type NguoiViet } from '../../../shared/domain/index.ts';
+import { demoToday } from '../demoConfig.ts';
+import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
+import type { Principal } from '../permissions.ts';
+import { notify, writeAudit } from '../platform/audit.ts';
+import { doiDuoc } from '../worklist/ghiDe.ts';
+import { CON_LAM, conLam } from '../worklist/hieuLuc.ts';
+import { ghiNhanKhoa } from '../worklist/theoDoiViec.ts';
+import { doiKhoa } from '../worklist/viecKhoa.ts';
+import { HttpError, badRequest, forbidden, notFound, nowIso, toInt } from '../util.ts';
+import { docLop, dongPcBc, dotCuaLop, emCuaDot, nguoiVietDot, phanCuaNguoi, type DongNguoiBc, type LopBc, type NguoiVietDot } from './baoCaoPh.ts';
+
+const VUA_DOI = 'Người viết vừa được người khác đổi — mở lại để xem.';
+const LUOT = 'bao_cao_ph.nguoi', LUOT_HOAN = 'bao_cao_ph.nguoi_hoan';
+const khoaViec = (uid: number, lop: number, ma: string) => `bc-ph:${uid}:${lop}:${ma}`;
+const khoaTin = (lop: number, ma: string) => `bc-ph-nguoi:${lop}:${ma}:`;
+
+type O = { phan: string; hv: number | null };
+/** Dòng `bao_cao_ph_nguoi` như đã lưu — ảnh trong nhật ký để Hoàn tác trả đúng. */
+type DongLuu = O & { nguoi: number; giaoBoi: number | null; luc: string };
+type Bang = DongLuu & { ten: string; con: number };
+const cung = (a: O, b: O) => a.phan === b.phan && a.hv === b.hv;
+
+/** Lớp + đợt đang mở + bộ phần + HV của đợt; người gọi không đổi được người → 403. */
+function boiCanh(p: Principal, classId: number, ma: unknown) {
+  const c = docLop(classId);
+  if (!doiDuoc(p, c.branch_id, 'bc_ph')) throw forbidden('Chỉ Head, GĐCN, Admin hoặc Quản trị đổi được người phụ trách việc này.');
+  const homNay = demoToday(), lich = dotCuaLop(c, homNay);
+  if (!lich) throw badRequest('Chương trình của lớp chưa có mẫu báo cáo PH');
+  const d = lich.ds.find((x) => x.ma === String(ma ?? ''));
+  if (!d) throw badRequest('Đợt báo cáo chưa mở hoặc không có ở lớp này');
+  return { c, d, homNay, bo: lich.bo };
+}
+type BoiCanh = ReturnType<typeof boiCanh>;
+
+/** Dòng đang lưu của lớp × đợt — đọc thẳng bảng (trong giao dịch), kể cả dòng của người đã nghỉ việc (`con` = 0, không có tác dụng). */
+const docBang = (c: LopBc, d: DotBc): Bang[] => db().prepare(`SELECT n.phan, n.student_id AS hv, n.user_id AS nguoi, n.giao_boi AS giaoBoi, n.luc, u.full_name AS ten, ${CON_LAM('n.user_id')} AS con
+    FROM bao_cao_ph_nguoi n JOIN users u ON u.id = n.user_id WHERE n.class_id = ? AND n.dot = ?`).all(c.id, d.ma) as Bang[];
+const nguoiTu = ({ c, d, homNay }: BoiCanh, bang: readonly Bang[]): NguoiVietDot => nguoiVietDot(c.id, d, homNay, {
+  dong: dongPcBc([c.id]), doi: new Map([[c.id, bang.filter((r) => r.con).map((r): DongNguoiBc => ({ dot: d.ma, phan: r.phan, hv: r.hv, id: r.nguoi, ten: r.ten, giaoBoi: null }))]]),
+});
+
+/** Ô (phần → HV) mỗi người đang giữ, chỉ HV cần phần đó. */
+type Giu = Map<number, Map<string, number[]>>;
+function oCua(b: BoiCanh, nv: NguoiVietDot, em: ReturnType<typeof emCuaDot>): Giu {
+  const m: Giu = new Map();
+  for (const ph of b.bo) for (const e of em) {
+    if (e.khong[ph.khoa]) continue;
+    for (const x of nv.nguoi(ph.khoa, e.id)) { const cua = m.get(x.id) ?? m.set(x.id, new Map()).get(x.id)!; cua.set(ph.khoa, [...(cua.get(ph.khoa) ?? []), e.id]); }
+  }
+  return m;
+}
+const TRONG: ReadonlyMap<string, readonly number[]> = new Map();
+const tru = (a: ReadonlyMap<string, readonly number[]>, b: ReadonlyMap<string, readonly number[]>) => new Map([...a].map(([k, ds]) => [k, ds.filter((x) => !b.get(k)?.includes(x))] as const).filter(([, ds]) => ds.length));
+
+/** "L, W2" · cột chỉ còn riêng vài HV: "W2 (tên HV)", trên hai HV thì "W2 (3 HV)". `chung(phần)` = HV theo cả cột (không đổi riêng). */
+function tenO(b: BoiCanh, nv: NguoiVietDot, em: ReturnType<typeof emCuaDot>, o: ReadonlyMap<string, readonly number[]>, noi = ', '): string {
+  return b.bo.filter((x) => o.has(x.khoa)).map((x) => {
+    const ds = o.get(x.khoa)!;
+    const chung = em.filter((e) => !e.khong[x.khoa] && !nv.doi.some((r) => r.phan === x.khoa && r.hv === e.id));
+    if (chung.length && chung.every((e) => ds.includes(e.id))) return x.ngan;
+    return `${x.ngan} (${ds.length > 2 ? `${ds.length} HV` : ds.map((id) => em.find((e) => e.id === id)?.ten ?? '').join(', ')})`;
+  }).join(noi);
+}
+/** Ô `uid` đang giữ ở mức đã lưu / theo luật: cả cột, hoặc riêng từng HV — đổi người ở dòng Công việc là đổi đúng các mức này. */
+const mucCua = (nv: NguoiVietDot, uid: number, em: readonly { id: number }[]): O[] => phanCuaNguoi(nv, uid).flatMap((phan): O[] => [
+  ...(nv.nguoi(phan, null).some((x) => x.id === uid) && (!em.length || em.some((e) => nv.nguoi(phan, e.id).some((x) => x.id === uid))) ? [{ phan, hv: null }] : []),
+  ...nv.doi.filter((r) => r.phan === phan && r.hv != null && r.id === uid && em.some((e) => e.id === r.hv)).map((r) => ({ phan, hv: r.hv }))]);
+
+const tenNguoi = (id: number): string => (db().prepare('SELECT full_name AS ten FROM users WHERE id = ?').get(id) as { ten: string } | undefined)?.ten ?? '';
+/** Người theo mức DƯỚI của ô: bỏ chính dòng của ô đó. */
+const mucDuoi = (nv: NguoiVietDot, o: O): readonly NguoiViet[] => nguoiVietO(nv.luat, nv.doi.filter((r) => !cung(r, o)), o.phan, o.hv);
+
+/**
+ * Lõi: đưa các ô về `dat` (dòng mới, hoặc null = xoá dòng, về mức dưới) trong giao dịch đang mở. Trả id lượt (nhật ký) để Hoàn tác, null = không có gì đổi.
+ */
+function ghiLuot(p: Principal, b: BoiCanh, bang: readonly Bang[], dat: readonly (O & { moi: DongLuu | null })[], hoan: boolean): number | null {
+  const { c, d, homNay } = b;
+  const doi = dat.filter((x) => { const cu = bang.find((r) => cung(r, x)); return cu?.nguoi !== x.moi?.nguoi; });
+  if (!doi.length) return null;
+  chotTruocDoiNguoi({ cns: [c.branch_id] });   // XM-2: việc vừa xong giữ tên người lúc xong
+  const con = new Map([...new Set(doi.flatMap((x) => (x.moi ? [x.moi.nguoi] : [])))].map((id) => [id, { ten: tenNguoi(id), con: conLam(id) ? 1 : 0 }]));
+  const sauBang: Bang[] = [...bang.filter((r) => !doi.some((x) => cung(x, r))), ...doi.flatMap((x) => (x.moi ? [{ ...x.moi, ...con.get(x.moi.nguoi)! }] : []))];
+  for (const x of doi) {
+    db().prepare('DELETE FROM bao_cao_ph_nguoi WHERE class_id = ? AND dot = ? AND phan = ? AND student_id IS ?').run(c.id, d.ma, x.phan, x.hv);
+    if (x.moi) db().prepare('INSERT INTO bao_cao_ph_nguoi (class_id, dot, phan, student_id, user_id, giao_boi, luc) VALUES (?, ?, ?, ?, ?, ?, ?)').run(c.id, d.ma, x.phan, x.hv, x.moi.nguoi, x.moi.giaoBoi, x.moi.luc);
+  }
+  const em = emCuaDot(c, b.bo, d, homNay);
+  const nvTruoc = nguoiTu(b, bang), nvSau = nguoiTu(b, sauBang), truoc = oCua(b, nvTruoc, em), sau = oCua(b, nvSau, em);
+  const dinh = [...new Set([...truoc.keys(), ...sau.keys()])].filter((u) => tru(truoc.get(u) ?? TRONG, sau.get(u) ?? TRONG).size || tru(sau.get(u) ?? TRONG, truoc.get(u) ?? TRONG).size);
+  const luu = (rows: readonly Bang[]): DongLuu[] => doi.flatMap((x) => rows.filter((r) => cung(r, x))).map(({ phan, hv, nguoi, giaoBoi, luc }) => ({ phan, hv, nguoi, giaoBoi, luc }));
+  const luot = writeAudit({ actorUserId: p.userId, action: hoan ? LUOT_HOAN : LUOT, entityType: 'class', entityId: c.id, entityLabel: c.code,
+    before: { dot: d.ma, dong: luu(bang), giu: Object.fromEntries(dinh.map((u) => [u, Object.fromEntries(truoc.get(u) ?? [])])) }, after: { dot: d.ma, dong: luu(sauBang) } });
+  chuyenKhoa(p, b, truoc, sau, dinh, hoan);
+  guiTin(p, b, nvTruoc, nvSau, em, truoc, sau, dinh, luot, hoan);
+  return luot;
+}
+
+/** Người nhận các ô `uid` vừa thôi, nhiều ô nhất trước. */
+const nhanTu = (uid: number, truoc: Giu, sau: Giu): number[] => {
+  const mat = tru(truoc.get(uid) ?? TRONG, sau.get(uid) ?? TRONG);
+  const dem = [...sau].filter(([v]) => v !== uid).map(([v, o]) => {
+    const them = tru(o, truoc.get(v) ?? TRONG);
+    return { v, n: [...mat].reduce((s, [k, ds]) => s + ds.filter((x) => them.get(k)?.includes(x)).length, 0) };
+  });
+  return dem.filter((x) => x.n).sort((x, y) => y.n - x.n || x.v - y.v).map((x) => x.v);
+};
+
+/**
+ * Khoá việc `bc-ph:{người}:{lớp}:{đợt}`: người thôi hết ô → theo dõi / Mô tả / lịch sử / Khẩn sang khoá người nhận; Hoàn tác thì về lại (người kia còn ô → bản sao).
+ * Mỗi lần X → Y ghi một dòng lịch sử giao ở khoá của Y (`cu` = X, kể cả người theo luật) — X còn mở xem được việc (`TUNG_GIU`).
+ */
+function chuyenKhoa(p: Principal, { c, d }: BoiCanh, truoc: Giu, sau: Giu, dinh: readonly number[], hoan: boolean): void {
+  const luc = nowIso();
+  for (const x of dinh) {
+    const nhan = nhanTu(x, truoc, sau);
+    if (!nhan.length) continue;
+    const kx = khoaViec(x, c.id, d.ma), ky = khoaViec(nhan[0], c.id, d.ma);
+    if (!sau.has(x)) doiKhoa('bc_ph', { khoa: kx, han: d.han }, () => ({ khoa: ky, han: d.han, cuCon: false }));
+    else if (hoan && !truoc.has(x)) doiKhoa('bc_ph', { khoa: kx, han: d.han }, () => ({ khoa: ky, han: d.han, cuCon: true }));
+    for (const y of nhan) {
+      const k = khoaViec(y, c.id, d.ma);
+      /* Hoàn tác: người nhận lại mà chưa có khoá riêng → bản sao theo dõi / Mô tả từ khoá của người còn giữ. */
+      if (hoan && sau.has(x) && !truoc.has(y) && !db().prepare("SELECT 1 FROM viec_khoa WHERE loai = 'bc_ph' AND khoa = ?").get(k)) doiKhoa('bc_ph', { khoa: kx, han: d.han }, () => ({ khoa: k, han: d.han, cuCon: true }));
+      db().prepare("INSERT INTO viec_khoa (loai, khoa, tao_luc, branch_id) VALUES ('bc_ph', ?, ?, ?) ON CONFLICT(loai, khoa) DO UPDATE SET branch_id = excluded.branch_id").run(k, luc, c.branch_id);
+      ghiNhanKhoa('bc_ph', k, { nhan: 'Viết Báo cáo PH', lop: c.id, hv: null });
+      db().prepare(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) SELECT 'bc_ph', id, 'phu_trach', ?, ?, ?, ? FROM viec_khoa WHERE loai = 'bc_ph' AND khoa = ?`).run(String(x), String(y), p.userId, luc, k);
+    }
+  }
+}
+
+/**
+ * Mục 9 (N463): mỗi (người, lớp, đợt) MỘT tin chưa đọc. Tin còn chưa đọc → so với ô người đó giữ TRƯỚC tin đó (`before.giu` ở nhật ký của lượt sinh tin): còn khác thì sửa
+ * chữ tin ấy, hết khác thì gỡ. Đã đọc → tin mới; Hoàn tác thì dùng câu `tinRutViec`. Người bấm không nhận tin (tin chưa đọc của họ vẫn được sửa / gỡ cho đúng).
+ */
+function guiTin(p: Principal, b: BoiCanh, nvTruoc: NguoiVietDot, nvSau: NguoiVietDot, em: ReturnType<typeof emCuaDot>, truoc: Giu, sau: Giu, dinh: readonly number[], luot: number, hoan: boolean): void {
+  const { c, d, homNay } = b, dau = khoaTin(c.id, d.ma);
+  const chua = new Map((db().prepare(`SELECT user_id AS uid, dedup_key AS khoa FROM notifications WHERE read_at IS NULL AND user_id IN (SELECT value FROM json_each(?)) AND dedup_key GLOB ? ORDER BY id`)
+    .all(JSON.stringify(dinh), `${dau}*`) as { uid: number; khoa: string }[]).map((r) => [r.uid, r.khoa]));
+  for (const uid of dinh) {
+    const cu = chua.get(uid);
+    const goc = cu ? (db().prepare(`SELECT json_extract(before_json, '$.giu."' || ?2 || '"') AS giu FROM audit_logs WHERE id = ?1`).get(Number(cu.slice(dau.length)), String(uid)) as { giu: string | null } | undefined)?.giu : null;
+    const nen = cu ? new Map<string, number[]>(Object.entries(JSON.parse(goc ?? '{}'))) : truoc.get(uid) ?? TRONG;
+    const nay = sau.get(uid) ?? TRONG, them = tru(nay, nen), bot = tru(nen, nay);
+    if (cu && !them.size && !bot.size) { db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ?').run(uid, cu); continue; }
+    if (uid === p.userId && !(cu && them.size)) {
+      if (cu) db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ?').run(uid, cu);
+      continue;
+    }
+    const duoi = ` · ${nhanDotBc(d, homNay)} · ${c.code}`;
+    const viec = (o: typeof them, nv: NguoiVietDot) => `Báo cáo PH ${tenO(b, nv, em, o)}${duoi}`;
+    /* Người đang giữ các ô vừa thôi (tính trên người viết hiện nay — cả ô thôi từ lượt trước mà tin chưa đọc). */
+    const sang = [...new Map([...bot].flatMap(([ph, ds]) => ds.flatMap((hv) => nvSau.nguoi(ph, hv))).map((x) => [x.id, x.ten])).entries()];
+    const mat = `Việc chuyển sang ${sang.map(([, ten]) => ten).join(', ') || 'người theo luật'}: ${viec(bot, nvTruoc)}`;
+    const khoa = cu ?? `${dau}${luot}`, co = them.size > 0;
+    notify({
+      userId: uid, kind: 'giao_viec', nhom: co ? 'viec' : 'biet', tay: co && !(hoan && !cu),
+      title: hoan && !cu ? (co ? tinRutViec.veLai(viec(them, nvSau)) : tinRutViec.hoanTac(viec(bot, nvTruoc))) : co ? `Việc mới · ${viec(them, nvSau)}` : mat,
+      body: co && bot.size ? mat : null, entityType: 'class', entityId: c.id, dedupKey: khoa, han: co ? d.han : null,
+      duong: co ? `/cong-viec?viec=${encodeURIComponent(khoaViec(uid, c.id, d.ma))}` : sang.length ? `/cong-viec?viec=${encodeURIComponent(khoaViec(sang[0][0], c.id, d.ma))}` : '/cong-viec',
+    });
+  }
+}
+
+const docUid = (v: unknown): number | null => {
+  if (v == null || v === '') return null;
+  const n = toInt(v);
+  if (!n || n < 1) throw badRequest('Người phụ trách không hợp lệ.');
+  return n;
+};
+const phaiConLam = (uid: number | null) => { if (uid !== null && !conLam(uid)) throw badRequest('Người này không còn làm việc — chọn người khác.'); };
+/** Dòng mới cho một ô; chọn đúng người vốn viết theo mức dưới (một mình họ) = về mặc định, không giữ dòng thừa. */
+const dongMoi = (p: Principal, nv: NguoiVietDot, o: O, uid: number | null): O & { moi: DongLuu | null } => {
+  const duoi = mucDuoi(nv, o);
+  return { ...o, moi: uid === null || (duoi.length === 1 && duoi[0].id === uid) ? null : { ...o, nguoi: uid, giaoBoi: p.userId, luc: nowIso() } };
+};
+
+/**
+ * POST /classes/:id/bao-cao-ph/nguoi { dot, phan, studentId?, userId | null, nguoiCu } — người viết một cột (`studentId` vắng) hoặc riêng một HV; `userId` null = về mặc định.
+ * `nguoiCu` = người đã đổi ở ĐÚNG mức đó lúc mở hộp (null = chưa đổi); khác bản đang lưu → 409. { dot, hoanTac: luot } = Hoàn tác lượt đó. Trả `luot`.
+ */
+export function doiNguoiViet(p: Principal, classId: number, body: any): { luot: number | null } {
+  const b = boiCanh(p, classId, body?.dot);
+  if (body?.hoanTac != null) return hoanTacLuot(p, b, toInt(body.hoanTac));
+  const phan = String(body?.phan ?? ''), uid = docUid(body?.userId);
+  if (!b.bo.some((x) => x.khoa === phan)) throw badRequest('Phần báo cáo không hợp lệ');
+  if (!body || !('nguoiCu' in body)) throw badRequest('Thiếu người phụ trách đang xem — mở lại việc rồi đổi.');
+  const hv = body.studentId == null || body.studentId === '' ? null : toInt(body.studentId);
+  if (hv !== null && !emCuaDot(b.c, b.bo, b.d, b.homNay, true).some((e) => e.id === hv)) throw badRequest('Học viên không có trong đợt báo cáo này');
+  if (hv === undefined) throw badRequest('Học viên không có trong đợt báo cáo này');
+  phaiConLam(uid);
+  const o: O = { phan, hv };
+  return tx(() => {
+    const bang = docBang(b.c, b.d);
+    if ((bang.find((r) => r.con && cung(r, o))?.nguoi ?? null) !== docUid(body.nguoiCu)) throw new HttpError(409, VUA_DOI);
+    return { luot: ghiLuot(p, b, bang, [dongMoi(p, nguoiTu(b, bang), o, uid)], false) };
+  });
+}
+
+/** Hoàn tác lượt đổi ở dòng Công việc. */
+export const hoanTacDongViec = (p: Principal, classId: number, ma: string, luot: unknown): number | null => hoanTacLuot(p, boiCanh(p, classId, ma), toInt(luot)).luot;
+function hoanTacLuot(p: Principal, b: BoiCanh, luot: number | null): { luot: number | null } {
+  const r = luot ? db().prepare('SELECT before_json AS truoc, after_json AS sau FROM audit_logs WHERE id = ? AND action IN (?, ?) AND entity_type = ? AND entity_id = ?')
+    .get(luot, LUOT, LUOT_HOAN, 'class', b.c.id) as { truoc: string; sau: string } | undefined : undefined;
+  const truoc = r && JSON.parse(r.truoc) as { dot: string; dong: DongLuu[] }, sau = r && JSON.parse(r.sau) as { dong: DongLuu[] };
+  if (!truoc || !sau || truoc.dot !== b.d.ma) throw notFound('Không tìm thấy lần đổi để hoàn tác.');
+  return tx(() => {
+    const bang = docBang(b.c, b.d);
+    const o = [...truoc.dong, ...sau.dong.filter((x) => !truoc.dong.some((y) => cung(x, y)))];
+    if (o.some((x) => { const nay = bang.find((y) => cung(x, y)), mong = sau.dong.find((y) => cung(x, y)); return nay?.nguoi !== mong?.nguoi || nay?.luc !== mong?.luc; })) throw new HttpError(409, VUA_DOI);
+    return { luot: ghiLuot(p, b, bang, o.map(({ phan, hv }) => ({ phan, hv, moi: truoc.dong.find((y) => cung(y, { phan, hv })) ?? null })), true) };
+  });
+}
+
+/** GET /classes/:id/bao-cao-ph/nguoi?dot=&phan=&em= — danh sách của hộp chọn: đang dạy lớp (kèm cột đang giữ ở đợt), từng dạy (kèm ngày thôi), người về mặc định, người đã đổi ở mức này. */
+export function chonNguoiViet(p: Principal, classId: number, dotMa: unknown, phan: string, em: number | null) {
+  const b = boiCanh(p, classId, dotMa);
+  if (!b.bo.some((x) => x.khoa === phan)) throw badRequest('Phần báo cáo không hợp lệ');
+  const nv = nguoiVietDot(b.c.id, b.d, b.homNay), o: O = { phan, hv: em };
+  const dang = new Map<number, string>(), tung = new Map<number, { ten: string; den: string }>();
+  const pc = dongPcBc([classId]);
+  for (const r of pc) if (r.tu <= b.homNay && (!r.den || r.den > b.homNay)) dang.set(r.userId, r.ten);
+  for (const r of pc) if (r.den && r.den <= b.homNay && !dang.has(r.userId) && r.den > (tung.get(r.userId)?.den ?? '')) tung.set(r.userId, { ten: r.ten, den: r.den });
+  const cot = (uid: number) => b.bo.filter((x) => nv.nguoi(x.khoa, null).some((g) => g.id === uid)).map((x) => x.ngan);
+  return {
+    dangDay: [...dang].map(([id, ten]) => ({ id, ten, cot: cot(id) })),
+    tungDay: [...tung].sort((x, y) => y[1].den.localeCompare(x[1].den)).map(([id, r]) => ({ id, ten: r.ten, den: addDaysIso(r.den, -1) })),
+    macDinh: mucDuoi(nv, o), nguoiCu: nv.doi.find((r) => cung(r, o))?.id ?? null, branchId: b.c.branch_id,
+  };
+}
+
+// ---------------------------------------------------------------- Dòng Công việc (`bc-ph:{người}:{lớp}:{đợt}`)
+
+/** Hộp đổi người ở dòng việc: tên các ô người trong khoá đang giữ ("L · W2"), có ô nào do đổi mà có (`daDoi` → "Về mặc định"), người theo luật của các ô đó. */
+export function viecCuaNguoi(p: Principal, uid: number, classId: number, ma: string) {
+  const b = boiCanh(p, classId, ma), nv = nguoiVietDot(classId, b.d, b.homNay), em = emCuaDot(b.c, b.bo, b.d, b.homNay);
+  const doi = nv.doi.filter((r) => r.id === uid), macDinh = new Map(doi.flatMap((r) => mucDuoi(nv, r)).map((x) => [x.id, x.ten]));
+  return { ten: tenO(b, nv, em, oCua(b, nv, em).get(uid) ?? TRONG, ' · '), daDoi: doi.length > 0, macDinh: macDinh.size === 1 ? [...macDinh].map(([id, ten]) => ({ id, ten }))[0] : null };
+}
+/** Đổi người ở dòng việc = đổi MỌI ô người trong khoá đang giữ (`moi` null = các ô đã đổi về mặc định). Hết ô → 409. Trả lượt + người giữ mới (khoá việc theo người). */
+export function doiDongViec(p: Principal, uid: number, classId: number, ma: string, moi: number | null): { luot: number | null; nguoi: number | null } {
+  const b = boiCanh(p, classId, ma);
+  phaiConLam(moi);
+  return tx(() => {
+    const bang = docBang(b.c, b.d), nv = nguoiTu(b, bang), em = emCuaDot(b.c, b.bo, b.d, b.homNay);
+    const o = mucCua(nv, uid, em).filter((x) => moi !== null || nv.doi.some((r) => cung(r, x)));
+    if (!o.length) throw new HttpError(409, VUA_DOI);
+    /* Cột trước, HV sau: ô riêng của HV trùng người của cột mới thì về theo cột. */
+    const dat: (O & { moi: DongLuu | null })[] = [];
+    let tam = bang;
+    for (const x of [...o].sort((x, y) => Number(x.hv !== null) - Number(y.hv !== null))) {
+      const m = dongMoi(p, nguoiTu(b, tam), x, moi);
+      dat.push(m);
+      tam = [...tam.filter((r) => !cung(r, x)), ...(m.moi ? [{ ...m.moi, ten: '', con: 1 }] : [])];
+    }
+    const nguoi = moi ?? nguoiTu(b, tam).nguoi(o[0].phan, o[0].hv)[0]?.id ?? null;
+    return { luot: ghiLuot(p, b, bang, dat, false), nguoi };
+  });
+}

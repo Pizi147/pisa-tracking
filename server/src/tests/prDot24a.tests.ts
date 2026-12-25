@@ -273,16 +273,18 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
     const { lop, a } = lopW();
     const trang = () => { xoaNho(); return bcPh.trangBaoCaoPh(QL, lop); };
     const t0 = trang(), hop = (u: number) => { xoaNho(); return ghiDe.xemHopGhiDe(QL, 'bc_ph', `bc-ph:${u}:${lop}:${t0.dot}`).tieuDe; };
-    bang(hop(a), 'Viết Báo cáo PH · W1, W2', 'GV giữ W1 và W2');
+    bang(hop(a), 'Viết Báo cáo PH · W1 · W2', 'GV giữ W1 và W2');
     const s = t0.phan.find((x: any) => x.khoa === 'speaking').gv[0].id;
     bang(hop(s), 'Viết Báo cáo PH · S', 'GV một phần');
     const g = t0.phan.find((x: any) => x.khoa === 'chung').gv[0].id;
-    bang(hop(g), `Viết Báo cáo PH · ${t0.phan.filter((x: any) => x.gv.some((y: any) => y.id === g)).map((x: any) => x.ngan).join(', ')}`, 'GVCN');
+    bang(hop(g), `Viết Báo cáo PH · ${t0.phan.filter((x: any) => x.gv.some((y: any) => y.id === g)).map((x: any) => x.ngan).join(' · ')}`, 'GVCN');
     const r = ghiDe.doiGhiDe(QL, 'bc_ph', { khoa: `bc-ph:${a}:${lop}:${t0.dot}`, userId: g, phuTrachCu: null });
-    const doi = trang().phan.filter((x: any, i: number) => JSON.stringify(x.nguoi) !== JSON.stringify(t0.phan[i].nguoi)).map((x: any) => x.ngan).join(', ');
-    bang([r.tieuDe, hop(a)], [`Viết Báo cáo PH · ${doi}`, `Viết Báo cáo PH · ${doi}`], 'phần ghi trong hộp = các cột đổi người');
+    const doi = trang().phan.filter((x: any, i: number) => JSON.stringify(x.nguoi) !== JSON.stringify(t0.phan[i].nguoi)).map((x: any) => x.ngan).join(' · ');
+    bang(doi, 'W1 · W2', 'các cột đổi người = phần ghi trong hộp');
+    const cuaG = `Viết Báo cáo PH · ${trang().phan.filter((x: any) => x.gv.some((y: any) => y.id === g)).map((x: any) => x.ngan).join(' · ')}`;
+    bang([r.tieuDe, hop(g), hop(a)], [cuaG, cuaG, 'Viết Báo cáo PH'], 'người mới giữ thêm W1, W2; người cũ hết phần');
     bang(ghiDe.xemHopGhiDe(QL, 'bc_ph_qh', `bc-ph-qh:${lop}:${t0.dot}`).tieuDe, 'Báo cáo PH quá hạn', 'việc khác');
-    bang([dichMau('en', 'Viết Báo cáo PH · W1, W2'), dichMau('en', 'Viết Báo cáo PH · Chung, L')], ['Write the parent report · W1, W2', 'Write the parent report · General, L'], 'bản Anh');
+    bang([dichMau('en', 'Viết Báo cáo PH · W1 · W2'), dichMau('en', 'Viết Báo cáo PH · Chung · L')], ['Write the parent report · W1 · W2', 'Write the parent report · General · L'], 'bản Anh');
   }));
 
   check('D24a-8b · dải "Chỉ xem" của GV cũ: W1 giao B, W2 giao C thì ghi hai người; cùng một người thì gộp; đổi tiếp cùng phần lấy lần cuối', () => {

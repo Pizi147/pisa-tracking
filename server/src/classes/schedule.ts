@@ -846,6 +846,8 @@ function doiViecTheoMoc(classId: number, kind: 'progress' | 'final', tuCu: strin
     .run(`${kind}:${sangMoi}`, sangMoi, tuCu, classId, `${kind}:${tuCu}`);
   /* N172: lịch sử đi cùng bài (đọc theo mã đợt). */
   conn.prepare('UPDATE bao_cao_ph_ls SET dot = ? WHERE class_id = ? AND dot = ?').run(`${kind}:${sangMoi}`, classId, `${kind}:${tuCu}`);
+  /* Đợt 32b: người viết đã đổi đi cùng đợt. */
+  conn.prepare('UPDATE OR IGNORE bao_cao_ph_nguoi SET dot = ? WHERE class_id = ? AND dot = ?').run(`${kind}:${sangMoi}`, classId, `${kind}:${tuCu}`);
   if (kind !== 'final') return;
   /* N333: hạn lệnh "Từ tuần" theo tuần vào lớp (Chủ nhật trước, không sớm hơn hôm nay — như `hanTruocTuanVao`), không theo Final. */
   conn.prepare(`UPDATE lenh_chuyen_lop SET han_gvbm = MAX(?2, date(tuan_bat_dau, '-1 day')), han_gvcn = MAX(?2, date(tuan_bat_dau, '-1 day'))
