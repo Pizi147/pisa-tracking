@@ -1,6 +1,6 @@
 /**
  * PHÉP KIỂM TINH-HINH (chủ SP 12/11, đặc tả `docs/superpowers/specs/2026-11-12-tinh-hinh-hoc-tap/dac-ta.md`):
- *  · "Chỉ nhắc nhở" ngoài luật 3 vi phạm / 2 tuần, bậc, việc, số vi phạm; đổi được hai chiều.
+ *  · "Chỉ nhắc nhở" ngoài luật 3 vi phạm / 2 tuần, bậc, việc, số vi phạm (N479: chỉ còn dòng cũ; đổi được thành vi phạm, không đổi ngược).
  *  · Khác mặc định (Không nâng · Vượt bậc · Ngoài thang) → QL duyệt; lần chờ KHÔNG sinh việc TVV (N1 sửa 12/11); duyệt / quá hạn tự chốt → sinh việc.
  *  · GV báo tình hình → việc TVV "Trao đổi với PH · Tình hình học tập"; TVV hỏi GVCN hạn 3 ngày → GVCN trả lời; quyền máy chủ.
  */
@@ -68,7 +68,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     assert(em(sid2).soBatBuoc === 3, 'vi phạm thường vẫn bắt buộc');
   }));
 
-  await checkAsync('TH-2 · Đổi Nhắc nhở → Vi phạm tính luật lại; vi phạm đã trong lần xử lý không đổi thành nhắc nhở được', () => thu(() => {
+  await checkAsync('TH-2 · Đổi Nhắc nhở → Vi phạm tính luật lại; vi phạm không đổi thành nhắc nhở được (N479)', () => thu(() => {
     const sid = moiEm();
     const ids = [1, 2, 3].map((d) => ghi(sid, d, true));
     viol.editViolation(gvcn, ids[0], { chiNhac: false }); viol.editViolation(gvcn, ids[1], { chiNhac: false }); viol.editViolation(gvcn, ids[2], { chiNhac: false });
@@ -76,7 +76,7 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     xu.xacNhanXuLy(gvcn, sid, { violationIds: ids, performedOn: TODAY, note: 'Đã đưa RP 1.1 cho HV' });
     let loi = '';
     try { viol.editViolation(gvcn, ids[0], { chiNhac: true }); } catch (e: any) { loi = e.message; }
-    assert(/lần xử lý/.test(loi), loi);
+    assert(/Đã bỏ "Chỉ nhắc nhở"/.test(loi), loi);
   }));
 
   await checkAsync('TH-3 · Vượt bậc (bậc 0 → WL1) gửi QL: chưa sinh việc TVV; Duyệt → sinh việc, thẻ ghi "Vượt bậc"', () => thu(() => {

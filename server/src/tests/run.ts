@@ -10670,6 +10670,9 @@ await runPrDot33bTests({ check, assert, conn, P, classId } as any);
 /* Đợt 35d: Admin xoá / khôi phục từng kỹ năng của lượt MT, đúng chi nhánh. */
 const { runPrDot35AdminTests } = bocTep('prDot35Admin', await import('./prDot35Admin.tests.ts'));
 await runPrDot35AdminTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 35b (N479): một loại vi phạm, bỏ việc TVV nhắc nhở, "Kèm 1-1 với GV". */
+const { runPrDot35VpTests } = bocTep('prDot35Vp', await import('./prDot35Vp.tests.ts'));
+await runPrDot35VpTests({ check, checkAsync, assert, conn, P, TODAY: demoToday(), addDays, classId } as any);
 /* Đợt 37c (N489): Gia hạn sau thi, S Ex, tài khoản, hồ sơ cá nhân lưu xong Hoàn tác được. */
 const { runPrDot37cTests } = bocTep('prDot37c', await import('./prDot37c.tests.ts'));
 await runPrDot37cTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);

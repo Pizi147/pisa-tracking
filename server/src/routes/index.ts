@@ -1749,18 +1749,20 @@ api.get('/violations/similar', requireAuth, wrap((req) => {
 api.post('/violations', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = yThucBody(req);
+  if (b.chiNhac) throw badRequest(violationSvc.BO_CHI_NHAC);
   return violationSvc.recordViolation(principalOf(req), {
     studentId: toInt(b.studentId) ?? 0, category: b.category, categories: Array.isArray(b.categories) ? b.categories : undefined, skills: Array.isArray(b.skills) ? b.skills : undefined, ten: b.ten ?? null, description: b.description, occurredOn: b.occurredOn ?? null,
-    skill: 'skill' in b ? (b.skill ?? null) : undefined, idempotencyKey: b.idempotencyKey ?? null, chiNhac: b.chiNhac === true, cycleId: toInt(b.cycleId) ?? null,
+    skill: 'skill' in b ? (b.skill ?? null) : undefined, idempotencyKey: b.idempotencyKey ?? null, cycleId: toInt(b.cycleId) ?? null,
   });
 }));
 /** PR-LUI-a1: một vi phạm cho nhiều học viên (≤ 8 mỗi lô) HOẶC nhiều vi phạm cho một học viên. Cả lần lưu một giao dịch (Đợt 28d); lỗi từng em trả về `loi`. */
 api.post('/violations/nhieu', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   const b = yThucBody(req);
+  if (b.chiNhac) throw badRequest(violationSvc.BO_CHI_NHAC);
   return violationSvc.recordViolations(principalOf(req), {
     studentIds: Array.isArray(b.studentIds) ? b.studentIds.map((x: unknown) => toInt(x) ?? 0) : [],
-    lines: Array.isArray(b.lines) ? b.lines : [], moTaRieng: b.moTaRieng ?? null, idempotencyKey: String(b.idempotencyKey ?? ''), chiNhac: b.chiNhac === true, cycleId: toInt(b.cycleId) ?? null,
+    lines: Array.isArray(b.lines) ? b.lines : [], moTaRieng: b.moTaRieng ?? null, idempotencyKey: String(b.idempotencyKey ?? ''), cycleId: toInt(b.cycleId) ?? null,
   });
 }));
 /** LG-12: GVCN "Không xử lý" vi phạm được yêu cầu (lý do ≥ 8 ký tự, gửi người ghi) · Hoàn tác. Quyền như Xác nhận xử lý. */

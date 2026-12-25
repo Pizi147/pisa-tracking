@@ -444,11 +444,11 @@ export function nhomGiaoVienBoMon(
 
 // ---------------------------------------------------------------- menu ⋯ dòng học viên (§3.7, §4, Q1)
 
-/* PR-YT4 (K2-30 phần chữ): bỏ mục `Hồ sơ` (tên em đã là liên kết); "+ Vi phạm / Nhắc nhở" (T31 — "Ghi nhận" chỉ nghĩa đã xem).
+/* PR-YT4 (K2-30 phần chữ): bỏ mục `Hồ sơ` (tên em đã là liên kết); "+ Vi phạm" (T31 — "Ghi nhận" chỉ nghĩa đã xem).
    F14 (chủ SP 06/12): đây chỉ còn việc HẰNG NGÀY của dòng; việc quản lý (Sửa thông tin, Chuyển lớp, Cuối khoá, Tạm dừng…) = `mucQuanLyDong` — cùng nguồn ⋯ hồ sơ HV. */
 export type MucMenuDong = 'vi-pham' | 'xu-ly-y-thuc' | 'case' | 'nhap-diem' | 'ghi-kq-thi';
 export const MUC_MENU_DONG_NHAN: Record<MucMenuDong, string> = {
-  'vi-pham': t('Vi phạm / Nhắc nhở'), 'xu-ly-y-thuc': t('Xác nhận xử lý'), case: '+ Case', 'nhap-diem': t('Nhập điểm'), 'ghi-kq-thi': t('Ghi KQ thi thật'),
+  'vi-pham': t('Vi phạm'), 'xu-ly-y-thuc': t('Xác nhận xử lý'), case: '+ Case', 'nhap-diem': t('Nhập điểm'), 'ghi-kq-thi': t('Ghi KQ thi thật'),
 };
 
 export function mucMenuDongHocVien(i: {
@@ -460,7 +460,7 @@ export function mucMenuDongHocVien(i: {
 }): MucMenuDong[] {
   const out: MucMenuDong[] = [];
   if (!i.dangHoc) return out;
-  /* MENU-DONG (chủ SP 29/10, v8): + Case · + Vi phạm / Nhắc nhở · Xác nhận xử lý · Nhập điểm {đợt} │ vạch │ việc quản lý (`mucQuanLyDong`). */
+  /* MENU-DONG (chủ SP 29/10, v8): + Case · + Vi phạm · Xác nhận xử lý · Nhập điểm {đợt} │ vạch │ việc quản lý (`mucQuanLyDong`). */
   if (i.coTheBaoCase) out.push('case');
   if (i.coTheGhiViPham) out.push('vi-pham');
   if (i.coTheXuLyYThuc) out.push('xu-ly-y-thuc');

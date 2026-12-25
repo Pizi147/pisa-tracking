@@ -105,7 +105,7 @@ export async function runPrDot6Tests(t: any) {
     const note = () => one(`SELECT note FROM tasks WHERE tuyen_loai = 'ket_luan_ft' AND tuyen_khoa = ?`, r.sid)?.note as string;
     const n = note();
     assert((n ?? '').includes('\n- MT0: Overall **3.5** / kỳ vọng 4\n- Thiếu: Reading **3.0** −1.0 · Listening **3.5** −0.5 · Writing **3.5** −0.5\n'), `MT0 + Thiếu: ${n}`);
-    assert(/\n- Phương án: Học Tutor · \d+ buổi · Reading/.test(n) && !n.includes('- Kỹ năng:'), `Phương án thay dòng Kỹ năng: ${n}`);
+    assert(/\n- Phương án: Kèm 1-1 với GV · \d+ buổi · Reading/.test(n) && !n.includes('- Kỹ năng:'), `Phương án thay dòng Kỹ năng: ${n}`);
     conn.prepare(`UPDATE tasks SET note = 'cu' WHERE tuyen_loai = 'ket_luan_ft' AND tuyen_khoa = ?`).run(r.sid);
     kyVong.viecPhKetLuanFt(P.admin, r.cid, [{ sid: r.sid, dat: false, nguyenNhan: 'trung_tam', mon: ['reading', 'writing'], lyDo: null }]);
     assert(note() === 'cu', 'việc đã có không ghi lại Mô tả');

@@ -83,8 +83,8 @@ export function academicSupportFor(attemptNo: number, sosLevel: number | null | 
   const rule = { kind: pa.loai as InterventionKind, span: pa.den };
   const description =
     rule.kind === 'self_study' && rule.span === 'one_month' ? t('Tự học · 1 tháng')
-    : rule.kind === 'tutor' && rule.span === 'until_next_mt' ? t('Tutor · đến MT{x}', { x: attemptNo + 1 })
-    : rule.kind === 'tutor' && rule.span === 'until_exam' ? t('Tutor · đến lúc thi')
+    : rule.kind === 'tutor' && rule.span === 'until_next_mt' ? t('Kèm 1-1 · đến MT{x}', { x: attemptNo + 1 })
+    : rule.kind === 'tutor' && rule.span === 'until_exam' ? t('Kèm 1-1 · đến lúc thi')
     : `${tenLoaiPa(rule.kind)} · ${rule.span === 'one_month' ? dich('1 tháng') : rule.span === 'until_next_mt' ? dich('đến MT{x}', { x: attemptNo + 1 }) : dich('đến lúc thi')}`;
   return { ...rule, description };
 }

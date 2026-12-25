@@ -1,42 +1,29 @@
 /**
- * N301 (chủ SP 20/12) — nhắc nhở nằm 3 ngày chưa vào lần xử lý nào → MỘT việc TVV "Trao đổi với PH · Nhắc nhở" mỗi HV; mỗi nhắc nhở là một hàng `viec_bao_ph`
- * (`nhac_nho_id`), các hàng mở cùng HV + cùng loại là nội dung của một việc (N223, N280 ②).
- * MỘT hàm đối chiếu: đọc nhắc nhở + hàng việc của HV rồi đưa hàng về đúng trạng thái. `chotHanXuLy` (sau mọi ghi / sửa / xoá vi phạm, thu hồi, từ chối, Hoàn tác)
- * gọi qua `datDongBoNhacNho`, nên từng đường ghi không phải nhớ đóng / mở việc.
+ * N301 (chủ SP 20/12), N479 (chủ SP 25/12): máy KHÔNG sinh việc nhắc nhở của TVV nữa. Việc đã sinh trước đó chạy nốt: mỗi nhắc nhở là một hàng `viec_bao_ph`
+ * (`nhac_nho_id`), các hàng mở cùng HV + cùng loại là nội dung của một việc (N223, N280 ②), không nhận thêm mục.
+ * MỘT hàm đối chiếu: đọc hàng việc của HV rồi đóng hàng đã vào lần xử lý / rời lộ trình, mở lại khi Hoàn tác. `chotHanXuLy` (sau mọi ghi / sửa / xoá vi phạm,
+ * thu hồi, từ chối, Hoàn tác) gọi qua `datDongBoNhacNho`, nên từng đường ghi không phải nhớ đóng / mở việc.
  */
-import { DS_JSON, db, tx } from '../db.ts';
+import { DS_JSON, db } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
 import { nowIso } from '../util.ts';
 import { notifyLo } from '../platform/audit.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
-import { themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { KHONG_TVV_SQL, headCua } from '../worklist/nguoiNhan.ts';
-import { CHO_MAI_TU_NGAY_GHI, VI_PHAM_TOI_DA_LAN, addDaysIso, duongHoSoHocVien, hanBaoPh, nhanNhomViPham, nhomViPham } from '../../../shared/domain/index.ts';
-import { CHI_NHANH_EM, chotLeadBaoPh, type LY_DO_HE_THONG } from './baoPhTvv.ts';
+import { CHO_MAI_TU_NGAY_GHI, duongHoSoHocVien, nhanNhomViPham, nhomViPham } from '../../../shared/domain/index.ts';
+import { CHI_NHANH_EM, type LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { dongBoTamDung } from './traLai.ts';
 import { datDongBoNhacNho, daVaoLan, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 
-/** Số ngày nhắc nhở chờ GVCN trước khi thành việc của TVV (ghi ngày 1 → đêm ngày 4). */
-const NGAY_CHO = 3;
 const ROI = 'system_nhac_roi' satisfies keyof typeof LY_DO_HE_THONG;
 const LO_TRINH = 'system_nhac_lo_trinh' satisfies keyof typeof LY_DO_HE_THONG;
-/** Việc đóng vì HV vào Lưu trữ: Hoàn tác Tạm dừng tự mở lại (`moLaiViecLuuTru`, hạn cũ); HV Quay lại học thì coi như đã rời → sinh lại với hạn mới. */
-const LUU_TRU = 'system_luu_tru' satisfies keyof typeof LY_DO_HE_THONG;
-const ngayVN = (cot: string) => `date(${cot}, '+7 hours')`;
-/**
- * Ngày bắt đầu đếm 3 ngày = muộn nhất của: ngày ghi · đổi vi phạm thành nhắc nhở · lần xử lý chứa nó bị thu hồi / huỷ / Head từ chối.
- * ponytail: Head từ chối đề xuất ĐỔI BẬC gỡ liên kết nhắc nhở khỏi lần đó nên mốc về ngày ghi; cần đúng tuyệt đối thì lưu mốc thành cột.
- */
-const MOC = `MAX(v.reported_on, COALESCE((SELECT ${ngayVN('MAX(h.created_at)')} FROM violation_history h WHERE h.violation_id = v.id AND h.field = 'chi_nhac'), ''),
-  COALESCE((SELECT ${ngayVN("MAX(CASE WHEN m.status = 'tu_choi' THEN COALESCE(m.quyet_luc, m.updated_at) ELSE m.updated_at END)")} FROM measure_violations mv JOIN discipline_measures m ON m.id = mv.measure_id
-    WHERE mv.violation_id = v.id AND m.status IN ('thu_hoi', 'huy', 'tu_choi')), ''))`;
 
-type Hang = { vp: number; sid: number; cid: number | null; ghi: number | null; duoc: number; luuTru: number; cn: number | null; moc: string | null;
-  id: number | null; tt: 'mo' | 'bo' | null; ly: string | null; han: string | null; hanChon: string | null };
+type Hang = { vp: number; sid: number; cid: number | null; duoc: number; luuTru: number; id: number; tt: 'mo' | 'bo'; ly: string | null; han: string | null; hanChon: string | null };
 
 /**
- * TRONG tx. `ve`: nhắc nhở vừa được HOÀN TÁC ra khỏi lần xử lý → mở lại hàng cũ, hạn cũ, không tin. `dem`: hàm đêm (được sinh việc mới; chỗ khác chỉ thêm vào việc đang mở).
- * `trang`: trạng thái Ý thức đã tính SAU khi ghi. HV không có hàng nhắc nhở nào: một câu rồi thoát.
+ * TRONG tx. `ve`: nhắc nhở vừa được HOÀN TÁC ra khỏi lần xử lý → mở lại hàng cũ, hạn cũ, không tin. `trang`: trạng thái Ý thức đã tính SAU khi ghi.
+ * HV không có hàng nhắc nhở nào: một câu rồi thoát.
  */
 export function dongBoNhacNho(sids: readonly number[], o: TuyChon = {}): void {
   if (!sids.length) return;
@@ -44,23 +31,22 @@ export function dongBoNhacNho(sids: readonly number[], o: TuyChon = {}): void {
   goTinViPhamTvv(sids);   // đã thành nội dung một việc (có tin riêng), đã rút → tin vi phạm thôi
 }
 
-type TuyChon = { ve?: readonly number[]; dem?: boolean; homNay?: string; trang?: Map<number, EmYThuc> };
+type TuyChon = { ve?: readonly number[]; trang?: Map<number, EmYThuc> };
 function doiChieu(sids: readonly number[], o: TuyChon): void {
-  const conn = db(), homNay = o.homNay ?? demoToday();
-  const ds = conn.prepare(`SELECT v.id AS vp, v.student_id AS sid, v.cycle_id AS cid, v.reported_by AS ghi, (v.chi_nhac = 1 AND v.rut_luc IS NULL AND v.reported_on >= ?1) AS duoc,
-        (s.archived_at IS NOT NULL) AS luuTru, ${CHI_NHANH_EM} AS cn, CASE WHEN v.chi_nhac = 1 THEN ${MOC} END AS moc,
-        b.id AS id, b.trang_thai AS tt, b.bo_ly_do AS ly, b.han AS han, b.han_chon AS hanChon
-      FROM violations v JOIN students s ON s.id = v.student_id LEFT JOIN viec_bao_ph b ON b.nhac_nho_id = v.id
-      WHERE v.student_id IN (SELECT value FROM json_each(?2)) AND (b.id IS NOT NULL OR (v.chi_nhac = 1 AND v.rut_luc IS NULL AND v.reported_on >= ?1))
-        AND (b.id IS NULL OR b.trang_thai = 'mo' OR (b.trang_thai = 'bo' AND b.bo_ly_do IN ('${ROI}', '${LO_TRINH}', '${LUU_TRU}')))   -- đã xong / người bỏ: không đụng
+  const conn = db();
+  const ds = conn.prepare(`SELECT v.id AS vp, v.student_id AS sid, v.cycle_id AS cid, (v.chi_nhac = 1 AND v.rut_luc IS NULL AND v.reported_on >= ?1) AS duoc,
+        (s.archived_at IS NOT NULL) AS luuTru, b.id AS id, b.trang_thai AS tt, b.bo_ly_do AS ly, b.han AS han, b.han_chon AS hanChon
+      FROM violations v JOIN students s ON s.id = v.student_id JOIN viec_bao_ph b ON b.nhac_nho_id = v.id
+      WHERE v.student_id IN (SELECT value FROM json_each(?2))
+        AND (b.trang_thai = 'mo' OR (b.trang_thai = 'bo' AND b.bo_ly_do IN ('${ROI}', '${LO_TRINH}')))   -- đã xong / người bỏ / Lưu trữ: không đụng
       ORDER BY v.id`).all(CHO_MAI_TU_NGAY_GHI, JSON.stringify([...new Set(sids)])) as Hang[];
-  if (!ds.length || (!o.dem && !ds.some((r) => r.id != null))) return;
+  if (!ds.length) return;
   if (!o.trang) xoaNho();
-  const trang = o.trang ?? trangThaiYThuc([...new Set(ds.map((r) => r.sid))], homNay);
+  const trang = o.trang ?? trangThaiYThuc([...new Set(ds.map((r) => r.sid))], demoToday());
   const theoHv = new Map<number, Hang[]>();
   for (const r of ds) theoHv.set(r.sid, [...(theoHv.get(r.sid) ?? []), r]);
   const luc = nowIso();
-  const moi: number[] = [], moLai: number[] = [], emDoi = new Set<number>();
+  const moLai: number[] = [], emDoi = new Set<number>();
   const dong = conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ?, bo_luc = ?, tra_lai_id = NULL WHERE id = ? AND trang_thai = 'mo'`);
   for (const [sid, hang] of theoHv) {
     const em = trang.get(sid);
@@ -75,35 +61,13 @@ function doiChieu(sids: readonly number[], o: TuyChon): void {
       /* Về việc cũ với hạn cũ; HV đang có việc nhắc nhở mở thì theo hạn việc đó (một việc một hạn). */
       if (mo) { r.han = mo.han; r.hanChon = mo.hanChon; }
       conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL, han = ?, han_chon = ? WHERE id = ?`).run(r.han, r.hanChon, r.id);
-      r.tt = 'mo'; mo ??= r; moLai.push(r.id!); emDoi.add(sid);
-    }
-    const cho = hang.filter((r) => r.tt !== 'mo' && !r.luuTru && du(r));
-    if (!cho.length || (!mo && !(o.dem && cho.some((r) => r.moc! <= addDaysIso(homNay, -NGAY_CHO))))) continue;
-    const han = mo?.han ?? hanBaoPh(homNay, 'nhac_nho'), hanChon = mo?.hanChon ?? null;
-    /* N384 (N325): một việc tối đa 8 mục, mục cũ trước; phần dư chờ việc sau. Hàng về do Hoàn tác (trên) không bị giới hạn. */
-    for (const r of cho.slice(0, Math.max(0, VI_PHAM_TOI_DA_LAN - hang.filter((x) => x.tt === 'mo').length))) {
-      const id = r.id ?? Number(conn.prepare(`INSERT INTO viec_bao_ph (nhac_nho_id, student_id, nhan, han, han_chon, trang_thai, tao_luc) VALUES (?, ?, 'Nhắc nhở', ?, ?, 'mo', ?)`)
-        .run(r.vp, sid, han, hanChon, luc).lastInsertRowid);
-      /* Hàng đã rời (thu hồi, Head từ chối) dùng lại: giữ bình luận, người theo dõi; hạn và giờ tạo mới. */
-      if (r.id) conn.prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_luc = NULL, han = ?, han_chon = ?, tao_luc = ? WHERE id = ?`).run(han, hanChon, luc, id);
-      themTheoDoiDong('bao_ph', id, [em.gvcnId], 'gvcn', null, r.cn);
-      themTheoDoiDong('bao_ph', id, [r.ghi], 'gv_ghi', null, r.cn);
-      moi.push(id); emDoi.add(sid);
+      r.tt = 'mo'; mo ??= r; moLai.push(r.id); emDoi.add(sid);
     }
   }
-  dongBoTamDung([...moi, ...moLai], null, false);   // GV đang được nhờ sửa nhắc nhở → "Chờ GV sửa"
-  chotLeadBaoPh(moi);
+  dongBoTamDung(moLai, null, false);   // GV đang được nhờ sửa nhắc nhở → "Chờ GV sửa"
   theoDoiVaiBaoPh({ studentIds: [...emDoi] });
 }
 datDongBoNhacNho((sids, o) => { dongBoNhacNho(sids, o); if (o.ve?.length) tinViPhamTvv(o.ve, true); });
-
-/** Hàm đêm: HV của một chi nhánh đang có nhắc nhở chờ hoặc việc nhắc nhở mở (một câu) → đối chiếu cả lô. */
-export function nhacNhoDem(branchId: number, homNay: string): void {
-  const sids = (db().prepare(`SELECT DISTINCT v.student_id AS sid FROM violations v JOIN students s ON s.id = v.student_id LEFT JOIN viec_bao_ph b ON b.nhac_nho_id = v.id
-      WHERE ((v.chi_nhac = 1 AND v.rut_luc IS NULL AND v.reported_on >= ?) OR b.trang_thai = 'mo') AND COALESCE(b.trang_thai, '') != 'xong' AND ${CHI_NHANH_EM} = ?`)
-    .all(CHO_MAI_TU_NGAY_GHI, branchId) as { sid: number }[]).map((r) => r.sid);
-  if (sids.length) tx(() => dongBoNhacNho(sids, { dem: true, homNay }));
-}
 
 // ---------------------------------------------------------------- tin cho TVV về vi phạm / nhắc nhở mới (N301 phần 1)
 
@@ -124,7 +88,7 @@ export function nguoiNhanTin(sids: readonly number[]): Map<number, number> {
 
 /**
  * Một lượt ghi → mỗi người nhận MỘT tin để biết (nhiều HV: "n HV", mở tab Ý thức của lớp). Gọi SAU khi ghi cả lượt, ngoài `baoKhiGhiViPham` (hàm đó thoát sớm khi HV Tạm dừng / GVCN tự ghi).
- * Nhắc nhở vừa vào thẳng việc đang mở đã có tin "Nội dung mới" → không báo nữa. Người ghi không tự nhận. HV khác lớp trong một lượt → một tin mỗi lớp (tin mở đúng lớp đó).
+ * Người ghi không tự nhận. HV khác lớp trong một lượt → một tin mỗi lớp (tin mở đúng lớp đó).
  * `lai`: vi phạm vừa được Hoàn tác ra khỏi lần xử lý → tin chưa đọc đã gỡ lúc xử lý trở lại; tin còn (đã đọc) thì thôi.
  */
 export function tinViPhamTvv(ids: readonly number[], lai = false): void {

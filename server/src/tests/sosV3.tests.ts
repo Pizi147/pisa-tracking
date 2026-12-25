@@ -42,22 +42,22 @@ export async function runSosV3Tests(t: YThucTestKit) {
     const cell = (mt: number, lv: number) => domain.academicSupportFor(mt, lv);
     for (const mt of [1, 2]) {
       for (const lv of [1, 2]) assert(cell(mt, lv).kind === 'self_study' && cell(mt, lv).span === 'one_month' && cell(mt, lv).description === 'Tự học · 1 tháng', `MT${mt} SOS${lv}: ${JSON.stringify(cell(mt, lv))}`);
-      assert(cell(mt, 3).kind === 'tutor' && cell(mt, 3).span === 'until_next_mt' && cell(mt, 3).description === `Tutor · đến MT${mt + 1}`, `MT${mt} SOS3: ${JSON.stringify(cell(mt, 3))}`);
+      assert(cell(mt, 3).kind === 'tutor' && cell(mt, 3).span === 'until_next_mt' && cell(mt, 3).description === `Kèm 1-1 · đến MT${mt + 1}`, `MT${mt} SOS3: ${JSON.stringify(cell(mt, 3))}`);
     }
     for (const mt of [3, 4]) for (const lv of SOS_LEVELS) {
-      assert(cell(mt, lv).kind === 'tutor' && cell(mt, lv).span === 'until_exam' && cell(mt, lv).description === 'Tutor · đến lúc thi', `MT${mt} SOS${lv}: ${JSON.stringify(cell(mt, lv))}`);
+      assert(cell(mt, lv).kind === 'tutor' && cell(mt, lv).span === 'until_exam' && cell(mt, lv).description === 'Kèm 1-1 · đến lúc thi', `MT${mt} SOS${lv}: ${JSON.stringify(cell(mt, lv))}`);
     }
-    /* PR-SOS Câu 1 = A (29/09): MT5+ = Tutor · đến lúc thi như MT3/MT4 (bỏ "Khác — cần xác nhận"). */
+    /* PR-SOS Câu 1 = A (29/09): MT5+ = Kèm 1-1 · đến lúc thi như MT3/MT4 (bỏ "Khác — cần xác nhận"). */
     for (const mt of [5, 6, 9]) for (const lv of SOS_LEVELS) {
       assert(cell(mt, lv).kind === 'tutor' && cell(mt, lv).span === 'until_exam'
-        && cell(mt, lv).description === 'Tutor · đến lúc thi', `MT${mt} SOS${lv}: ${JSON.stringify(cell(mt, lv))}`);
+        && cell(mt, lv).description === 'Kèm 1-1 · đến lúc thi', `MT${mt} SOS${lv}: ${JSON.stringify(cell(mt, lv))}`);
     }
   });
 
   check('PR-T · T1 Nhãn loại phương án điền sẵn trùng nhãn hệ thống đang dùng (Xếp tự học · Học tutor)', () => {
     assert(domain.INTERVENTION_KIND_LABEL[domain.academicSupportFor(1, 1).kind] === 'Xếp tự học', 'self_study');
-    assert(domain.INTERVENTION_KIND_LABEL[domain.academicSupportFor(1, 3).kind] === 'Học Tutor', 'tutor');
-    assert(domain.INTERVENTION_KIND_LABEL[domain.academicSupportFor(5, 1).kind] === 'Học Tutor', 'MT5+ tutor (PR-SOS Câu 1 = A)');
+    assert(domain.INTERVENTION_KIND_LABEL[domain.academicSupportFor(1, 3).kind] === 'Kèm 1-1 với GV', 'tutor');
+    assert(domain.INTERVENTION_KIND_LABEL[domain.academicSupportFor(5, 1).kind] === 'Kèm 1-1 với GV', 'MT5+ tutor (PR-SOS Câu 1 = A)');
   });
 
   check('PR-T · T1 Mức SOS 0 hoặc ngoài 1–3 không có phương án điền sẵn; số MT nhỏ hơn 1 bị từ chối', () => {
@@ -379,14 +379,14 @@ export async function runSosV3Tests(t: YThucTestKit) {
       && s.verify_due === domain.signalVerifyDue(TODAY) && s.raised_on === TODAY), `Dây nối sai: ${JSON.stringify(sg)}`);
   });
 
-  check('PR-T · S03 MT1 SOS3 → phương án điền sẵn `Tutor · đến MT2`; chưa có lịch MT2 thì ngày dự kiến để TRỐNG (không bịa)', () => {
+  check('PR-T · S03 MT1 SOS3 → phương án điền sẵn `Kèm 1-1 · đến MT2`; chưa có lịch MT2 thì ngày dự kiến để TRỐNG (không bịa)', () => {
     const st = makeStudent('S03a'); const a = mkAttempt(st, 1);
     enter(P.admin, a, 'listening', 5); enter(P.admin, a, 'reading', 5); enter(P.admin, a, 'speaking', 5);
     const cs = casesOf(st.id);
     assert(cs.length === 3, `SOS3 (3 kỹ năng) phải ra 3 case, có ${cs.length}`);
     for (const c of cs) {
       const iv = plansOf(c.id)[0];
-      assert(iv.kind === 'tutor' && iv.description === 'Tutor · đến MT2' && iv.preset === 1 && iv.followup_due === null, `${c.category}: ${JSON.stringify(iv)}`);
+      assert(iv.kind === 'tutor' && iv.description === 'Kèm 1-1 · đến MT2' && iv.preset === 1 && iv.followup_due === null, `${c.category}: ${JSON.stringify(iv)}`);
     }
   });
 
@@ -401,13 +401,13 @@ export async function runSosV3Tests(t: YThucTestKit) {
     assert(plansOf(c.id)[0].followup_due === addDays(mt2Week, 6), `${c.category}: ${plansOf(c.id)[0].followup_due}`);
   });
 
-  check('PR-T · S03 MT3 → `Tutor · đến lúc thi`; MT5 cũng `Tutor · đến lúc thi` (PR-SOS Câu 1 = A)', () => {
+  check('PR-T · S03 MT3 → `Kèm 1-1 · đến lúc thi`; MT5 cũng `Kèm 1-1 · đến lúc thi` (PR-SOS Câu 1 = A)', () => {
     const s3 = makeStudent('S03c'); enter(P.admin, mkAttempt(s3, 3), 'speaking', 5);
     const iv3 = plansOf(caseOf(s3.id, 'speaking').id)[0];
-    assert(iv3.kind === 'tutor' && iv3.description === 'Tutor · đến lúc thi' && iv3.preset === 1, JSON.stringify(iv3));
+    assert(iv3.kind === 'tutor' && iv3.description === 'Kèm 1-1 · đến lúc thi' && iv3.preset === 1, JSON.stringify(iv3));
     const s5 = makeStudent('S03d'); enter(P.admin, mkAttempt(s5, 5), 'speaking', 5);
     const iv5 = plansOf(caseOf(s5.id, 'speaking').id)[0];
-    assert(iv5.kind === 'tutor' && iv5.description === 'Tutor · đến lúc thi' && iv5.preset === 1, JSON.stringify(iv5));
+    assert(iv5.kind === 'tutor' && iv5.description === 'Kèm 1-1 · đến lúc thi' && iv5.preset === 1, JSON.stringify(iv5));
   });
 
   check('PR-T · S02 Luật Writing hai tầng giữ nguyên: cả hai task dưới → hai case W1 + W2; Writing tổng ĐẠT dù W1 dưới → KHÔNG case nào', () => {
@@ -1340,7 +1340,7 @@ export async function runSosV3DemoTests(t: YThucTestKit) {
       assert(rows0('SELECT COUNT(*) n FROM violations WHERE student_id = ?', sid)[0].n >= 2, 'Cùng HV có vi phạm Ý thức');
     });
 
-  check('PR-T · T8 DEMO Lan: MT1 SOS3 → ba case (Tutor · đến MT2); case Speaking đã đóng `Không cần theo dõi · Tình huống đơn lẻ`; Phối hợp SOS3 (gia đình + GVCN meeting, OV-13n) xong 1/2', () => {
+  check('PR-T · T8 DEMO Lan: MT1 SOS3 → ba case (Kèm 1-1 · đến MT2); case Speaking đã đóng `Không cần theo dõi · Tình huống đơn lẻ`; Phối hợp SOS3 (gia đình + GVCN meeting, OV-13n) xong 1/2', () => {
       const sid = demoStudent(LAN);
       const cs = cases0(sid);
       assert(cs.length === 3 && cs.every((c) => c.sos_level === 3), `Ba case SOS3: ${cs.map((c) => c.category + ':' + c.sos_level)}`);
@@ -1349,7 +1349,7 @@ export async function runSosV3DemoTests(t: YThucTestKit) {
       /* OV-12c: nguyên nhân từ nhận xét của bài → Case còn lại chờ xác nhận PA. */
       const l = sosState.sosCaseState(cs.find((c) => c.category === 'listening').id);
       assert(l.hasCause && l.coPaChoXacNhan && !l.awaitingCause, 'Case còn lại có nguyên nhân từ nhận xét, chờ xác nhận PA');
-      assert(rows0("SELECT 1 FROM case_interventions WHERE case_id IN (SELECT id FROM sos_cases WHERE student_id = ?) AND preset = 1 AND description = 'Tutor · đến MT2'", sid).length === 3, 'Phương án điền sẵn Tutor · đến MT2 cho cả ba case');
+      assert(rows0("SELECT 1 FROM case_interventions WHERE case_id IN (SELECT id FROM sos_cases WHERE student_id = ?) AND preset = 1 AND description = 'Kèm 1-1 · đến MT2'", sid).length === 3, 'Phương án điền sẵn Kèm 1-1 · đến MT2 cho cả ba case');
       const co = coord0(sid);
       assert(co.map((r) => r.kind).join() === 'talk_family,gvcn_meeting' && co.filter((r) => r.status === 'done').length === 1, `Phối hợp: ${co.map((r) => r.kind + ':' + r.status)}`);
     });

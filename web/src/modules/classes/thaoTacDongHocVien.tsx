@@ -22,7 +22,7 @@ const PanelNhapDiemLop = lazyHop(() => import('../cham/PanelNhapDiemLop.tsx').th
 
 /** GD-13a: mục thuộc nhóm "+ Task" của ⋯ dòng — tên như menu nút "+ Task" (chủ SP 14/11, lời 17). */
 const LA_TASK = new Set<string>(['viec-rieng', 'case', 'vi-pham', 'tinh-hinh']);
-const TEN_TASK: Partial<Record<string, string>> = { 'viec-rieng': t('Việc tuỳ chỉnh'), case: t('Case'), 'vi-pham': t('Vi phạm / Nhắc nhở'), 'tinh-hinh': t('Tình hình học tập') };
+const TEN_TASK: Partial<Record<string, string>> = { 'viec-rieng': t('Việc tuỳ chỉnh'), case: t('Case'), 'vi-pham': t('Vi phạm'), 'tinh-hinh': t('Tình hình học tập') };
 
 /**
  * `coTheChuyenTiep` = `class.edit` ở lớp (Quản lý — ra quyết định chuyển lớp); người chỉ có `coTheSuaHocVien` (GVCN) thì Đề xuất chuyển lớp.
@@ -138,7 +138,7 @@ export function useThaoTacDongHocVien({ onDone, lopYThuc = null, ...bang }: LopC
         coTheGhiKqThi: ghiKq,
       }).flatMap((k): string[] => (k === 'vi-pham' && d.dangHoc ? [k, 'tinh-hinh'] : [k])))];   // HVL-TINH-HINH: GV / QL BÁO TVV — cùng quyền ghi vi phạm
     const hangNgay = ngay.flatMap((k, i): MucMenu[] => [
-      /* GD-13a (mockup ⑥ K1, ⑤ H2): Case · Vi phạm / Nhắc nhở · Tình hình dưới tiêu đề nhóm "+ Task"; mục sau nhóm kẻ vạch. N458: đầu nhóm "Việc tuỳ chỉnh", mọi vai. */
+      /* GD-13a (mockup ⑥ K1, ⑤ H2): Case · Vi phạm · Tình hình dưới tiêu đề nhóm "+ Task"; mục sau nhóm kẻ vạch. N458: đầu nhóm "Việc tuỳ chỉnh", mọi vai. */
       ...(i === 0 ? [{ key: 'nhom-task', nhan: t('+ Task'), tieuDe: true, keTruoc: false, onChon: () => undefined }] : []),
       {
         key: k,
