@@ -21,10 +21,10 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 ## Việc dở, theo thứ tự
 
-1. **Khung v75** (việc chính, quy trình F24: bước 1 đến 3 xong, đang ở bước 4). Đọc `docs/superpowers/specs/2026-12-25-gop-y-buoi-hop/khung-v75.md` (bố cục từng màn, dữ liệu chung, chia ba người vẽ, chỗ phải sửa ở khuôn) và `luat-moi.md` (luật, thắng khi trái). Đã cất sẵn ở `thiet-ke/v75/`: 123 màn chụp từ web (`nen/`, tên giả), khuôn chép nguyên từ v74 (`dung.mjs`, `khung.*`, `y/`), chưa sửa gì.
+1. **Khung v75** (việc chính, quy trình F24: bước 1 đến 3 xong, đang ở bước 4). Đọc `docs/superpowers/specs/2026-12-25-gop-y-buoi-hop/khung-v75.md` (bố cục từng màn, dữ liệu chung, chia ba người vẽ, chỗ phải sửa ở khuôn) và `luat-moi.md` (luật, thắng khi trái). Đã cất sẵn ở `thiet-ke/v75/`: 123 màn chụp từ web (`nen/`, tên giả). PTA đã sửa khuôn (một thanh 44 px, tên mới); ba agent đang vẽ `y/a-*`, `y/b-*`, `y/c-*`. Tệp chưa commit, nằm ở thư mục chính.
    - PTA sửa `khung.*` trước (một thanh 44 px, tên mới), rồi ba agent vẽ nhóm A, B, C, mỗi người chỉ ghi `y/*` của mình.
    - Rồi máy kiểm → critique ≥ 35 + unslop → ba vai soi (C23) → sửa → gửi MỘT tệp HTML bấm được bằng `SendUserFile`, kèm bảng ba vai.
-2. **Kế hoạch** bằng `superpowers:writing-plans`, chia đợt theo P6 đến P17 cuối `ke-hoach.md`. Viết được ngay, không chờ khung: P10, P16, hạn mới, bỏ việc nhắc nhở (`server/src/yThuc/nhacNho.ts`), một loại vi phạm phía máy chủ, bài quá 30 ngày, Admin xoá từng kỹ năng, chốt cuối khoá theo tích.
+2. **Đợt 35** (`docs/superpowers/specs/2026-12-25-dot-35/ke-hoach.md`): kế hoạch XONG. Giao 35a, 35b, 35d; 35a vào main thì giao 35c; 35e chờ v75 và hai câu hỏi. Phần còn lại của P6 đến P17 (`2026-12-25-gop-y-buoi-hop/ke-hoach.md`): viết kế hoạch khi chủ SP duyệt v75.
 3. **Đợt 34, PR #3515** (`claude/dot-34-nut-hoi`, lúc rà `cba274194`, không migrate): PTA rà CHƯA ĐẠT, danh sách sửa `docs/superpowers/specs/2026-12-25-dot-34/sua-sau-ra.md`. Phiên cloud `task_bc1a8ca5` đang sửa, chỉ báo về phiên cũ, nên tự theo: `git ls-remote --heads origin 'claude/dot-34*'`, `gh pr view 3515`. Xong thì rà phần sửa (A1 kỹ nhất: phép kiểm đỏ trước xanh sau), check EXIT 0 thì gộp bằng `gop-code.sh`, dọn worktree `.claude/worktrees/ra-dot-34`, báo chủ SP cất phiên cloud.
 4. **Check chậm:** chủ SP nhờ phiên "Duplicate skills cleanup" (`local_474beb08-61b4-44ac-993c-3011cb947a20`) tìm cách làm `npm run check` của Tracking nhanh hơn. Phiên đó đang đo. Có đề xuất hay PR thì rà như PR thường; đừng làm trùng.
 
@@ -42,6 +42,7 @@ PTA không cất được phiên cloud: gộp xong thì báo chủ SP cất. App
 ## Đang chờ chủ SP
 
 - Khung v75: gửi xong thì chờ chủ SP xem.
+- Hai câu cho 35e, hỏi cùng lúc gửi khung: lượt MT còn ô "GV chưa chấm" quá 30 ngày thì SOS giữ tạm hay chốt trên kỹ năng đã có · chấm bù bài cũ khi HV đã thi MT sau có mở SOS mới không.
 - Hai Case nhầm sẵn từ trước 32e: 321, 1027. Head đổi tay.
 - Chủ SP tự làm: danh sách sửa tay sau MT FIX (`viec-sua-tay-25-12.xlsx`), địa chỉ và SĐT ở Quản trị › Chi nhánh.
 

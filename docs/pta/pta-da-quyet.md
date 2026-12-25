@@ -36,3 +36,10 @@ Sửa SOS tự khép (#3452), không đổi hình:
 
 - Đến lượt quét yêu cầu thì số chờ duyệt vẫn hỏi riêng, để màn đầu không phải chờ.
 - Không gom tiếp câu đọc lúc hàm vừa dậy: phần lợi còn lại nhỏ, phải sửa chỗ nhận phiên đăng nhập.
+
+Đợt 35 (luật mới, phần không đổi bố cục): 12 chỗ luật chưa nói, PTA quyết ở mục "PTA quyết" của `docs/superpowers/specs/2026-12-25-dot-35/ke-hoach.md`. Đáng để ý:
+
+- PA đang chạy: mọi kỳ hai tuần đã qua tới ngày lên bản vẫn là kỳ hai tuần; kỳ sau đó hạn thứ Năm, bốn tuần.
+- Ra lệnh chuyển lớp sát ngày: đủ 3 ngày để bàn giao, dù hạn rơi sau ngày HV vào lớp mới.
+- Ẩn ở Quản trị các ô số ngày đã thành hạn cố định (Chủ nhật). Chưa ai tự đổi các ô này.
+- Bài test quá 30 ngày đếm từ Chủ nhật của tuần thi; Head đã dời hạn xa hơn thì chờ hết hạn đó.
