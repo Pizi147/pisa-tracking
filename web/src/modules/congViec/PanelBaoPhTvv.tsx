@@ -1,6 +1,5 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
-import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { KhungPanel, NUT_DONG } from '../../ui/KhungPanel.tsx';
@@ -12,12 +11,13 @@ import { DaiChoGvSua, DaiDaLam, DsViPhamBaoPh, HOAN_TAC_MS, KhoiTraLai, TheChoGv
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, duongHoSoHocVien, tichNoiDung, type KetQuaBaoPh, ngayTheoGioVN } from '@shared/domain/index.ts';
+import { HIEN_PH, NHAN_LOAI_VIEC, bacDu, tichNoiDung, type KetQuaBaoPh, ngayTheoGioVN } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { BaoDoiViec, DaiChiXem, HopNho, hoanThanhGv, thaoTacChung, useGiaoViec, type ThaoTacKhoi } from './KhoiGiaoViec.tsx';
 import { ThanViec, chanViec } from './KhungViecChung.tsx';
 import { chipNguon } from './dauPanelViec.tsx';
+import { OGanTvv, useGanTvv, type GanTvv } from './OGanTvv.tsx';
 import type { Tuyen } from '../yThuc/KhoiTuyen.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { BoViec, MoTaEmBaoPh, MucNhanXetGv, chiaTich, chiXemAi, KHOA_BAO_PH, TheChoBoBaoPh, khoiPhucBaoPh, lamMoiDeNghi, type MoTaBaoPh, type NoiDung } from './KhoiEmBaoPh.tsx';
@@ -30,6 +30,7 @@ type ViecBaoPh = {
   lan: { ketQua: KetQuaBaoPh; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null; luc: string }[];
   lienHe: { ten: string | null; quanHe: string | null; sdt: string | null };
   coTheGhi: boolean; nhanXuLy: string | null;
+  /** Đợt 36c: HV không có TVV, người xem gán được tại chỗ. */ ganTvv?: GanTvv | null;
   /** N159 (x9): mốc sửa của lần xử lý — gửi kèm khi ghi; GVCN vừa sửa lần → 409. */
   xuLyLuc?: string | null;
   /** PHOI-HOP-V2: việc "Trao đổi với PH · Meeting CX/GĐCN" (sau GVCN xác nhận Meeting) — GV-2: panel hiện cả hai phần Meeting (mockup v22 G8b). */
@@ -149,20 +150,6 @@ function KhoiChuyenLop({ c }: { c: NonNullable<ViecBaoPh['chuyenLop']> }) {
   );
 }
 
-/**
- * VAI-1 XM-2 (mockup v29 V4a): việc về Lead TVV / Head vì em chưa có TVV / TVV đã nghỉ — nói lý do + lối gán TVV ("›" = sang hồ sơ em, panel Bổ sung hồ sơ có ô TVV;
- * quyền gán do máy chủ chặn ở đường sửa hồ sơ sẵn có).
- */
-function KhoiKhongTvv({ loai, studentId }: { loai: NonNullable<WorkItem['khongTvv']>; studentId: number }) {
-  return (
-    <div className="muc-pn flex flex-col gap-1.5">
-      <DauMuc chu={loai === 'chua_co' ? t('HV chưa có TVV') : t('TVV của HV đã nghỉ')} />
-      <BoiCanh dong={[[t('TVV'), <span className="font-normal"><span className="text-dim">{loai === 'chua_co' ? t('Chưa gán') : t('Đã nghỉ')}</span> · <Link className="link whitespace-nowrap"
-        to={duongHoSoHocVien(studentId, { viec: 'bo-sung' })}>{t('Gán TVV cho HV ›')}</Link></span>]]} />
-    </div>
-  );
-}
-
 /** "0912 345 678" — chỉ để đọc (N126 ⑱: không nút gọi). */
 const sdtDoc = (s: string) => s.replace(/\D/g, '').replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3');
 
@@ -192,7 +179,9 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   const nds = v?.trangThai === 'xong' ? [] : ndsMay;   // N238: việc đã xong — máy chủ trả nội dung đã báo cùng lần (khối "đã báo", không ô tích)
   const nhieu = nds.length >= 2;
   const [chonTich, setChonTich] = useState<ReadonlyMap<number, boolean>>(new Map());
-  const tich = nhieu ? tichNoiDung(nds, chonTich) : [];
+  const { gan, giuGan } = useGanTvv(chiXem ? null : v?.ganTvv);
+  const headGiu = !!gan?.headGiu;
+  const tich = nhieu ? tichNoiDung(nds, headGiu ? new Map(nds.map((x) => [x.id, true])) : chonTich) : [];   // Head chỉ gán: thẻ không ô tích, "Bỏ việc…" là cả việc
   const phanTich = nhieu && tich.length < nds.length ? `${tich.length}/${nds.length}` : null;
   /* Các thẻ vừa báo (máy chủ chỉ trả nội dung đang mở) — giữ để panel việc đã xong vẫn thấy đã báo những gì (mockup ③); Mở lại / Hoàn tác thì bỏ. */
   const [daBaoVua, setDaBaoNd] = useState<{ ds: NoiDung[]; ngay: string } | null>(null);
@@ -242,7 +231,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
       {loi ? <ErrorState message={loi.e.message} hint={loi.e.hint} status={loi.e.status} onRetry={loi.lai} /> : <div className="pt-3"><Skeleton rows={6} /></div>}
     </KhungPanel>
   );
-  const g = gv.g;
+  const g = headGiu ? { ...gv.g, hoanThanh: null } : gv.g;   // Đợt 36c: Head chỉ gán TVV — không Kết quả, không Hoàn thành
 
   const khoiPhuc = async () => {
     setDangKp(true);
@@ -298,7 +287,10 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
   const rieng = [
     nhieuThe && <KhoiNoiDung key="nd" ds={nhieu ? nds : daBaoNd!.ds} dangTich={tich} tich={nhieu && !!g.hoanThanh?.coThe && !g.hoanThanh.xong} daBao={nhieu ? null : daBaoNd!.ngay}
       onTich={(id, co) => setChonTich((s0) => new Map(s0).set(id, co))} onTuyen={setXemNd} onDoi={chiXem ? undefined : () => { setDaBaoNd(null); sauTraLai(); }} />,
-    it.khongTvv && it.studentId != null && <KhoiKhongTvv key="tvv" loai={it.khongTvv} studentId={it.studentId} />,
+    gan && <div key="tvv" className="muc-pn">
+      <DauMuc chu={!v.ganTvv ? t('TVV') : gan.lyDo === 'chua_co' ? t('HV chưa có TVV') : t('TVV của HV đã nghỉ')} />
+      <OGanTvv studentId={v.studentId} ds={gan.ds} onDoi={(co) => { giuGan(); if (!co && baoDoi) baoDoi({ loai: 'bao_ph', id: g.id, khan: !!g.khan, han: g.han, gio: g.gio ?? null, moLai: true }); else onDaLam(); }} />
+    </div>,
     cl && !nhieuThe && <KhoiChuyenLop key="cl" c={cl} />,
     v.deNghiBo && v.phoiHopId && <TheChoBoBaoPh key="dn" phoiHopId={v.phoiHopId} dn={v.deNghiBo} />,
   ].filter(Boolean);
@@ -312,7 +304,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
       }, { key: `bao-ph-bo:${c.id}` });
     }} />;
   };
-  const xem = v.trangThai === 'bo' || v.nhanXuLy ? v.nhanXuLy ?? t('Đã bỏ') : g.hoanThanh?.coThe && !chiXem ? null : chiXemAi(g);
+  const xem = v.trangThai === 'bo' || v.nhanXuLy ? v.nhanXuLy ?? t('Đã bỏ') : headGiu || (g.hoanThanh?.coThe && !chiXem) ? null : chiXemAi(g);
   return (
     <KhungPanel hd="bao-ph" tieuDe={tieuDe} dau={dau} onDong={onDong} quayLai={quayLai}
       chan={chanViec({ onDong, onTiep, xem, luong: v.khoiPhucDuoc ? <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={dangKp} onClick={() => void khoiPhuc()}>{t('Khôi phục')}</button> : undefined })}>
@@ -346,7 +338,7 @@ export function PanelBaoPhTvv({ it, onDong, onDaLam, onTiep, chiXem, quayLai, mo
         )}
         {bo && hopBo()}
         {/* N223 (mockup ①) · N280 ①: nhiều nội dung → mô tả, vi phạm, Tuyến của từng nội dung ở thẻ của nó. */}
-        <ThanViec gv={nhieuThe ? { ...gv, g: { ...g, moTaTuDong: null, viecChinh: null, viPham: null } } : gv} tuyen={v.tuyen} khongTuyen={nhieuThe} tenHv={em?.ten} onDaDoi={daiDoi} onDoi={reload}
+        <ThanViec gv={{ ...gv, g: nhieuThe ? { ...g, moTaTuDong: null, viecChinh: null, viPham: null } : g }} tuyen={v.tuyen} khongTuyen={nhieuThe} tenHv={em?.ten} onDaDoi={daiDoi} onDoi={reload}
           sauMoTa={sauMoTa} nhanXet={nxSos && <MucNhanXetGv moTa={nxSos} />} rieng={rieng.length > 0 && rieng} thaoTac={{ ...thaoTacChung, hoanThanh }}
           chuHt={tich.length > 1 ? t('{n} nội dung', { n: tich.length }) : undefined} phanHt={tich.length ? phanTich : null} thieuHt={nhieu && !tich.length ? (nds.every((x) => x.traLai.length) ? t('Chờ GV sửa') : t('Tích nội dung đã báo')) : null}
           nhatKy={v.lan.map((l) => ({ luc: l.luc, tieu: l.nhan, nguoi: l.nguoi, phu: [l.ngay !== ngayTheoGioVN(l.luc) ? t('ngày {ngay}', { ngay: ngayHan(l.ngay) }) : null, l.ghiChu] }))} />

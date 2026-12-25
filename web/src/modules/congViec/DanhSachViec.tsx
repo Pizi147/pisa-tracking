@@ -13,6 +13,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
   CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laKhan, laViecChamCheo, mucHanDong, tuanLich, type MucTab,
   trungTenViec, tenMucCua, mauMuc, mauBaoCaoPh, tenViecTrongDong,
+  TEN_GAN_TVV,
 } from '@shared/domain/index.ts';
 import { kemGio } from '@shared/domain/hienThiNgay.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -254,7 +255,7 @@ export function DanhSachViec({ muc, dem, soHien, dauPhai, luat, nho, cuoi, cum, 
       })}
       {cuoi}
       {chan}
-      {cumVe && !giauCum && <CumXong dx={cumVe} dong={dong} />}
+      {cumVe && !giauCum && <CumXong dx={cumVe} dong={dong} coTren={muc.length > 0} />}
       {dauPhai && !nhom.length && <div className="flex justify-end px-1">{dauPhai}</div>}
     </div></div>
   );
@@ -310,14 +311,14 @@ export type DxMuc = { /** N337: việc đã xong đã nằm ở các mục theo 
  * v35 L22 (mockup b2, a3; thay "Đã hoàn thành" gập của v34 N142): cụm "Hoàn thành hơn 1 tuần" — việc xong 8 – 30 ngày trước của nhóm, chia mục loại việc,
  * mới trước, cột cuối = ngày xong, "Xem thêm" theo lượt máy chủ. Việc xong ≤ 7 ngày đứng cuối đúng mục ở trên (trang ghép). Lỗi / đang tải chỉ ở cụm này.
  */
-function CumXong({ dx, dong }: { dx: DxMuc; dong: ChungDong }) {
+function CumXong({ dx, dong, coTren }: { dx: DxMuc; dong: ChungDong; /** Đợt 36c: các mục phía trên còn dòng (vừa làm xong) — không ghi "Không có việc nào khớp bộ lọc" ngay dưới. */ coTren: boolean }) {
   const hien = (dx.tai.ds ?? []).filter(dx.loc);
   const xong = new Set([...dong.xong, ...hien.map((x) => x.key)]);
   const daTai = !!dx.tai.ds;
   /* ponytail: số = dòng đã tải của cụm, cộng phần máy chủ còn (`so` − đã tải) khi còn lượt sau — đúng khi việc ≤ 7 ngày đã tải hết (máy chủ xếp mới trước). */
   const n = dx.tai.tiep && dx.so != null ? Math.max(hien.length, dx.so - (dx.tai.ds?.length ?? 0) + hien.length) : hien.length;
   const muc = dx.chiCuoi ? [] : chiaMucTab(hien);
-  if (dx.chiCuoi && daTai && hien.length > 0 && !dx.tai.tiep && !dx.luuTru) return null;
+  if (dx.chiCuoi && daTai && (hien.length > 0 || coTren) && !dx.tai.tiep && !dx.luuTru) return null;
   return (
     <section className="card cvA-sub overflow-clip p-0" aria-label={dx.chiCuoi ? t('Đã xong') : t('Hoàn thành hơn 1 tuần')}>
       {!dx.chiCuoi && <DaiNhom nhan={t('Hoàn thành hơn 1 tuần')} chip={dx.mo && daTai ? t('{n} việc', { n }) : undefined} mo={dx.mo} onMo={dx.doiMo} trungTinh dieuKhien={dx.mo ? 'muc-da-xong' : undefined}
@@ -327,7 +328,7 @@ function CumXong({ dx, dong }: { dx: DxMuc; dong: ChungDong }) {
           /* mockup v34 b8: dải lỗi ⚠ + Thử lại, nói rõ phần đang làm không ảnh hưởng. */
           <div className="px-4 py-3"><ErrorState message={t('Chưa tải được việc đã xong.')} hint={t('Việc đang làm ở trên vẫn dùng được.')} onRetry={dx.tai.reload} /></div>
         ) : !daTai ? <p className="m-0 px-5 py-3 text-dim" aria-busy>{t('Đang tải…')}</p>
-          : !hien.length && !dx.tai.tiep ? <p className="m-0 px-5 py-3 text-dim" role="status">{dx.chiCuoi ? t('Không có việc nào khớp bộ lọc') : dx.tim ? t('Không có việc hoàn thành 8 – 30 ngày trước khớp “{q}”.', { q: dx.tim }) : t('Không có việc hoàn thành 8 – 30 ngày trước.')}</p>
+          : !hien.length && !dx.tai.tiep ? !(dx.chiCuoi && coTren) && <p className="m-0 px-5 py-3 text-dim" role="status">{dx.chiCuoi ? t('Không có việc nào khớp bộ lọc') : dx.tim ? t('Không có việc hoàn thành 8 – 30 ngày trước khớp “{q}”.', { q: dx.tim }) : t('Không có việc hoàn thành 8 – 30 ngày trước.')}</p>
             : muc.map((m, i) => (
               <div key={m.key} className="cvA-sub">
                 <div className="flex items-baseline justify-between gap-3 border-t px-5 pb-1 pt-3 text-[13px] font-semibold text-dim first:border-t-0" style={{ borderColor: 'var(--line)' }}>
@@ -667,7 +668,8 @@ const chuChung = (ds: readonly string[][]): string[] => ds[0].filter((x) => !/^\
 /** VAI-1 XM-2 (mockup v29 V4): việc về Lead TVV / Head vì em chưa có TVV / TVV đã nghỉ — chữ mờ cuối ô chi tiết. Dòng gộp nhiều em: chỉ khi mọi em cùng một lý do. */
 function chuKhongTvv(it: WorkItem): string | null {
   if (it.thayCho && !it.con?.length) return t('làm thay {ten}', { ten: it.thayCho });   // N219 A2: Head làm thay kỳ cuối của người giữ đã mất vai
-  const ds = [...new Set((it.con?.length ? it.con : [it]).map((c) => c.khongTvv ?? null))];
+  /* Đợt 36c: dòng đã tên "Gán TVV" thì không lặp "chưa có TVV". */
+  const ds = [...new Set((it.con?.length ? it.con : [it]).map((c) => (c.khongTvv === 'chua_co' && c.actionLabel === TEN_GAN_TVV ? null : c.khongTvv ?? null)))];
   return ds.length === 1 && ds[0] ? (ds[0] === 'chua_co' ? t('chưa có TVV') : t('TVV đã nghỉ')) : null;
 }
 

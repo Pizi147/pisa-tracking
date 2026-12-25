@@ -48,6 +48,7 @@ export type CoordAction = {
   tvv?: {
     viecId: number; trangThai: 'mo' | 'xong' | 'bo'; han: string; gio?: string | null; hanMacDinh: string; hanChon: string | null; quaHan: boolean; tvv: string | null;
     lan: { ketQua: string; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null } | null; soLan: number; coTheGhi: boolean; coTheSuaHan: boolean; toiThieu?: number;
+    /** Đợt 36c: HV chưa có TVV, Head giữ việc → chỉ mời "Gán TVV". */ ganTvv?: boolean;
   } | null;
   /** NHẸ HƠN PR-6 (N58): hai phần Xếp lịch · Kết quả của Meeting CX/GĐCN đã xác nhận (máy chủ nạp theo lô). */
   meeting?: { xepLich: PhanMeetingTom | null; ketQua: PhanMeetingTom | null } | null;

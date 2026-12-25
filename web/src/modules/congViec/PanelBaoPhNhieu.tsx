@@ -8,7 +8,7 @@ import { dauViec } from '../../ui/KhuonViec.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useToast } from '../../ui/Toast.tsx';
-import { BUOC_CL, ngayNgan, tenBuocTuyen, tichNoiDung, TRAN_CHU_DAI } from '@shared/domain/index.ts';
+import { BUOC_CL, ngayNgan, TEN_GAN_TVV, tenBuocTuyen, tichNoiDung, TRAN_CHU_DAI } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { KhoiNoiDung, PanelBaoPhTvv } from './PanelBaoPhTvv.tsx';
@@ -93,7 +93,7 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
   const tong = ds.length - soBo;
   const daBao = ds.filter((c) => lo?.[c.viecId!]?.trangThai === 'xong').length;
   const du = !!lo && tong > 0 && daBao === tong;
-  const coThe = ds.some((c) => lo?.[c.viecId!]?.coThe);
+  const coThe = ds.some((c) => lo?.[c.viecId!]?.coThe || lo?.[c.viecId!]?.ganTvv);
   const dong2 = [t('Chuyển lớp'), motLop('lopCu') && motLop('lopMoi') ? `${motLop('lopCu')} → ${motLop('lopMoi')}` : motLop('lopCu') ? t('từ {lop}', { lop: motLop('lopCu')! }) : null,
     tuanChinh ? t('vào {tuan}', { tuan: tuanChinh }).replace(/ /g, '\u00a0') : null].filter(Boolean).join(' · ');   // mã tuần một dòng
   const dau = dauViec({ lop: it.classCode, ngCanh: dong2 });
@@ -104,9 +104,10 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     else setMo(k);
   };
 
+  /* Đợt 36c: vừa gán TVV cho một HV của lô → tải lại danh sách (HV khác còn chờ gán), không tô "✓" cả dòng. */
   if (le) return (
-    <PanelBaoPhTvv it={{ ...it, ...le, con: undefined } as WorkItem} onDaLam={() => { onDaLam(); reload(); }} onTiep={null}
-      quayLai={{ nhan: t('Về nhóm'), giu: true, onClick: () => { setMo(le.viecId!); setLe(null); reload(); } }} onDong={onDong} />
+    <PanelBaoPhTvv it={{ ...it, ...le, con: undefined } as WorkItem} onDaLam={() => { if (le.actionLabel === TEN_GAN_TVV) sauDoi(le.viecId!)(true); else { onDaLam(); reload(); } }} onTiep={null}
+      quayLai={{ nhan: t('Về nhóm'), giu: true, onClick: () => { setMo(le.actionLabel === TEN_GAN_TVV ? null : le.viecId!); setLe(null); reload(); } }} onDong={onDong} />
   );
   const tien = <span className={`lo-tien ${du ? 'du' : ''}`}>{du && <svg aria-hidden viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>}<b>{daBao}/{tong}</b>&nbsp;{t('HV xong')}</span>;
   /* PR-28 [XM-A7]: lô dựng từ bước tuyến (`viecCuaBuoc`) chưa có tên HV — lấy từ GET lô. */
@@ -182,8 +183,8 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
     <ul className="lo-ds" aria-label={t('Học viên trong nhóm')}>
       {/* PTA 16/12 (mockup v41 a7 `.be-h`): hàng tiêu đề chữ "Học viên | Kết quả" — chỉ chữ, không điều khiển; 375 ẩn (dòng xếp chồng). */}
       <li className="lo-tieu" aria-hidden><span className="lo-dau" /><span>{t('Học viên')}</span><span>{t('Kết quả')}</span></li>
-      {ds.map((c) => lo[c.viecId!] && <DongEm key={c.viecId} c={coTen(c)} em={lo[c.viecId!]} mo={moThat === c.viecId} tuanChinh={tuanChinh} dauLop={{ lopCu: motLop('lopCu') ?? null, lopMoi: motLop('lopMoi') ?? null, tuan: tuanChinh }} goiY={goiY}
-        onMo={(m) => setMo(m ? c.viecId! : null)} onDoi={sauDoi(c.viecId!)} onLe={khung ? undefined : () => setLe(c)}
+      {ds.map((c) => lo[c.viecId!] && <DongEm key={c.viecId} c={coTen(c)} em={lo[c.viecId!]} mo={moThat === c.viecId && !lo[c.viecId!].ganTvv} tuanChinh={tuanChinh} dauLop={{ lopCu: motLop('lopCu') ?? null, lopMoi: motLop('lopMoi') ?? null, tuan: tuanChinh }} goiY={goiY}
+        onMo={(m) => setMo(m ? c.viecId! : null)} onDoi={sauDoi(c.viecId!)} onLe={khung ? undefined : () => setLe(c)} onGan={() => setLe({ ...c, actionLabel: TEN_GAN_TVV })}
         hang={hang} chon={duocChung.includes(c) ? chonCua(c) : undefined} khoaChon={dangChung} loi={lo[c.viecId!].trangThai === 'mo' ? loiChung[c.viecId!] : undefined}
         onChon={(v) => setDoiChon((d) => ({ ...d, [c.viecId!]: v }))} />)}
     </ul>
@@ -211,9 +212,9 @@ export function PanelBaoPhNhieu({ it, onDong, onDaLam, onTiep }: { it: WorkItem;
 const nhieuNoiDung = (em: EmLo | undefined) => em?.trangThai === 'mo' && (em.noiDung?.length ?? 0) >= 2;
 
 /** PR-28 A7 (mockup v41 a7): dòng = dấu · tên (mã dưới) · Kết quả ngắn ("—" khi TVV chưa ghi); mở dòng mới thấy mô tả đủ. */
-function DongEm({ c, em, mo, tuanChinh, dauLop, goiY, onMo, onDoi, onLe, hang, chon, khoaChon, loi, onChon }: {
+function DongEm({ c, em, mo, tuanChinh, dauLop, goiY, onMo, onDoi, onLe, onGan, hang, chon, khoaChon, loi, onChon }: {
   c: Con; em: EmLo; mo: boolean; tuanChinh: string | null; goiY: string; dauLop: DauLop;
-  onMo: (mo: boolean) => void; onDoi: (doi: boolean, xong?: boolean, ngay?: string | null) => void; /** PR-28: lô có khối Tuyến lô → không truyền (không "Tuyến ›" từng dòng). */ onLe?: () => void;
+  onMo: (mo: boolean) => void; onDoi: (doi: boolean, xong?: boolean, ngay?: string | null) => void; /** PR-28: lô có khối Tuyến lô → không truyền (không "Tuyến ›" từng dòng). */ onLe?: () => void; /** Đợt 36c: HV chưa có TVV (`em.ganTvv`) — bấm dòng mở việc của HV, gán ở đó. */ onGan: () => void;
   /** N252: hook dòng cho "Hoàn thành {n} HV" · ô tick (undefined = không có: HV đã xong / chỉ xem) · lý do HV này chưa lưu. */
   hang?: Map<number, EmBaoPh>; chon?: boolean; khoaChon?: boolean; loi?: string; onChon?: (chon: boolean) => void;
 }) {
@@ -229,6 +230,7 @@ function DongEm({ c, em, mo, tuanChinh, dauLop, goiY, onMo, onDoi, onLe, hang, c
   const o = useRef<HTMLTextAreaElement>(null);
   const bo = em.trangThai === 'bo';
   const ngan = chanDau && e.chan && !e.xong ? <span role="alert" className="lo-ngan lo-khac">{e.chan}</span>
+    : em.ganTvv ? <span className="lo-ngan">{t('Chưa có TVV')}</span>
     : bo ? <span className="lo-ngan">{t('Đã bỏ việc')}</span>
       : e.xong ? <span className="lo-ngan"><span className="text-dim">{e.ngayBao ? t('Đã báo {ngay}', { ngay: ngayNgan(e.ngayBao) }) : t('Đã báo PH')} ·</span> {e.chu}</span>
         : coChon && nhieu ? <span className="lo-ngan">{t('{n} nội dung', { n: nds.length })} · <b className="lo-khac">{t('có thêm nội dung — ghi riêng')}</b></span>
@@ -241,10 +243,10 @@ function DongEm({ c, em, mo, tuanChinh, dauLop, goiY, onMo, onDoi, onLe, hang, c
             <input type="checkbox" className="lo-chon" checked={chon} disabled={khoaChon} onChange={(ev) => onChon?.(ev.target.checked)} aria-label={t('Chọn {ten}', { ten: c.studentName })} />
           </label>
         ) : <DauEmBaoPh e={e} ten={c.studentName} coThe={em.coThe} bo={bo} onChan={() => { setChanDau(true); onMo(true); setTimeout(() => o.current?.focus(), 0); }} />}
-        <button type="button" className="lo-dong" aria-expanded={mo} onClick={() => { setChanDau(false); onMo(!mo); }}>
+        <button type="button" className="lo-dong" aria-expanded={em.ganTvv ? undefined : mo} onClick={em.ganTvv ? onGan : () => { setChanDau(false); onMo(!mo); }}>
           {em.ma ? <span className="lo-ten-ma"><span className="lo-ten" title={c.studentName}>{c.studentName}</span><span className="lo-ma">{em.ma}</span></span>
             : <span className="lo-ten" title={c.studentName}>{c.studentName}</span>}{ngan}
-          <svg aria-hidden viewBox="0 0 16 16" className="lo-chev"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+          <svg aria-hidden viewBox="0 0 16 16" className="lo-chev" style={em.ganTvv && { transform: 'none' }}><path d="M6 3.5 10.5 8 6 12.5" /></svg>
         </button>
       </div>
       {loi && <p role="alert" className="lo-loi">⚠ {loi}</p>}

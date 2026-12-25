@@ -38,7 +38,7 @@ export const EN_HD3_TVV = {
   'GVCN xác nhận Meeting CX/GĐCN của HV sau lượt Mock có SOS.': 'The core teacher confirms the CX/Head meeting after a Mock with SOS.',
   'GVCN xử lý vi phạm, thu hồi cần báo lại, hoặc GV báo tình hình học tập.': 'The core teacher handles an incident, a revoke needs a new call, or a teacher reports study status.',
   'GVCN hoặc người báo tình hình nhận tin.': 'The core teacher or the status reporter is notified.',
-  'Gán TVV ở hồ sơ HV, <b>⋯ › Sửa thông tin</b>.': 'Assign the consultant on the student profile, <b>⋯ › Edit info</b>.',
+  'Gán TVV ngay ở việc báo PH, hoặc ở hồ sơ HV, <b>⋯ › Sửa thông tin</b>.': 'Assign the consultant right in the parent-contact task, or on the student profile, <b>⋯ › Edit info</b>.',
   'Có điểm: gõ L R W S, bấm <b>Lưu</b> (chọn sẵn <b>Bước tiếp</b> thì lưu cả hai).': 'Has scores: type L R W S, click <b>Save</b> (with the <b>Next step</b> picked, both are saved).',
   'Gọi phụ huynh theo số trong panel.': 'Call the parent using the number in the panel.',
   'Hôm sau ngày thi của HV FT, khi chưa đủ kết quả.': 'The day after an FT student’s exam, while results are incomplete.',

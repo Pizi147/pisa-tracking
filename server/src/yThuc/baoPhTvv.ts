@@ -28,7 +28,7 @@ import { HV_DANG_HOC_SQL, LUOT_SAU_THI_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTamDung,
 import type { WorkItem } from '../worklist/mywork.ts';
 import { khongTvvCua, laLeadTvv, tvvConVai, tvvHieuLuc } from '../worklist/viecTvv.ts';
 import { KHONG_TVV_SQL, chonLanLuot, conVaiO, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
-import { BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, loaiBaoPh, moTaViPham, tenBaoPh, veGiBaoPh, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
+import { BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, TEN_GAN_TVV, loaiBaoPh, moTaViPham, tenBaoPh, veGiBaoPh, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
 import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
 import { nhanCoQuyetBac } from './trangThai.ts';
 import { laNangCap, nguoiLam, nho } from '../platform/nguCanhRequest.ts';
@@ -40,6 +40,7 @@ import { CN_EM, SUA_LA_GVCN_SQL } from '../worklist/hieuLuc.ts';
 export { SUA_LA_GVCN_SQL };
 import { coTheTraLai, dongTheoDuongSanCo, traLaiDangMo } from './traLai.ts';
 import { gopFinalVaoChuyenLop } from '../classes/lienPhongBan.ts';
+import { dsTvv } from '../students/students.ts';
 import { giuChinhSos, goTinTuXongSos, mocTuXongSos } from './sosCha.ts';
 import { docTuyen, khoaCuaViec, type KhoaTuyen } from './tuyen.ts';
 /** LPB-0: tên việc nguồn chuyển lớp (khớp `NHAN_BAO_PH_CL.moi`, lienPhongBan — hằng chữ để không đọc vòng import lúc nạp). */
@@ -551,7 +552,7 @@ const CAU_VIEC = `SELECT v.*, ${SUA_GVCN_COT}, ${MO_TA_TAY_SQL} AS m_tay, s.full
             ph.note AS ph_note, ph.performed_on AS ph_ngay, COALESCE(ph.performer_name, pu.full_name) AS ph_nguoi, ph.kind AS ph_kind, ph.pb_moc AS ph_pb, ph.preset AS ph_preset, ph.attempt_id AS ph_luot_id, (SELECT pa.attempt_no FROM assessment_attempts pa WHERE pa.id = ph.attempt_id) AS ph_luot,
             (SELECT pc.code FROM assessment_attempts pa JOIN classes pc ON pc.id = pa.class_id WHERE pa.id = ph.attempt_id) AS ph_lop,
             th.noi_dung AS th_nd, th.tao_luc AS th_luc, th.nguoi_gui AS th_gui, thu.full_name AS th_nguoi, tc.code AS th_lop,
-            lc.lop_nguon_id AS lc_nguon_id, lcn.code AS lc_nguon, lc.lop_dich_id AS lc_dich_id, lcd.code AS lc_dich, lc.tuan_bat_dau AS lc_tuan, lc.huong AS lc_huong, lc.ly_do AS lc_ly_do,
+            ${KHONG_TVV_SQL('s')} AS khong_tvv, lc.lop_nguon_id AS lc_nguon_id, lcn.code AS lc_nguon, lc.lop_dich_id AS lc_dich_id, lcd.code AS lc_dich, lc.tuan_bat_dau AS lc_tuan, lc.huong AS lc_huong, lc.ly_do AS lc_ly_do,
             lc.trang_thai AS lc_tt, lcu.full_name AS lc_nguoi, lc.ngay_ra_lenh AS lc_ngay,
             (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = lc.lop_nguon_id AND y.ngay_ra_lenh = lc.ngay_ra_lenh) AS lc_neo,   -- rà A3 (6): khoá tuyến khung, cùng câu
             (SELECT gu.full_name FROM teacher_assignments ta JOIN users gu ON gu.id = ta.user_id WHERE ta.class_id = lc.lop_dich_id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1) AS lc_gvcn
@@ -577,6 +578,22 @@ export const coTheGhi = (p: Principal, v: { consultant_user_id: number | null; s
   (v.phu_trach_id != null && v.phu_trach_id === p.userId && conLam(p.userId))
   /* BAOPH-0 (N72 ⑤): mọi nguồn (kể cả Meeting CX) em chưa có TVV → Head — GVCN thôi báo (bỏ nhánh PHOI-HOP-V2 "GVCN báo"). */
   || laTvvCuaEm(p, v) || coQuyenBuocTiep(p, v.student_id) || can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: v.student_id });
+/**
+ * Đợt 36c (viec-sot C2): việc báo PH của HV không có TVV còn vai đang do HEAD giữ theo luật → Head chỉ gán TVV, không mời báo PH ở panel / lô / bảng Phối hợp (việc sang TVV mới, hạn giữ).
+ * Lead TVV giữ hay Head đã giao tay thì người đó báo như thường. Chỉ đổi lời mời: quyền ghi (`coTheGhi`) giữ nguyên.
+ */
+export const headGanTvv = (r: { khong_tvv: number; phu_trach_id: number | null; nguoi_luat: number | null; em_branch: number | null; trang_thai: string }): boolean =>
+  r.trang_thai === 'mo' && r.phu_trach_id == null && !!r.khong_tvv && !conVaiO(r.nguoi_luat, VAI_LEAD_TVV, r.em_branch);
+/** Người xem chỉ được mời gán: phía Head / Quản trị. TVV cùng chi nhánh làm thay (chủ SP 22/10) vẫn ghi Kết quả; GVCN chỉ xem như trước. */
+export const chiGanTvv = (p: Principal, r: Parameters<typeof headGanTvv>[0] & { student_id: number }): boolean => headGanTvv(r) && can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: r.student_id });
+/** Panel một việc: người xem gán được TVV tại chỗ (HV không có TVV còn vai, việc mở, chưa giao tay, sửa được thông tin HV). GVCN sửa được thông tin HV nhưng chỉ xem việc này → không ô gán. */
+const ganDuocTvv = (p: Principal, v: any): boolean => v.trang_thai === 'mo' && v.phu_trach_id == null && !!v.khong_tvv && coTheGhi(p, v)
+  && (can(p, PERMISSIONS.STUDENT_EDIT, { studentId: v.student_id }) || can(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId: v.student_id }));
+/** Chi nhánh chưa có TVV nào để gán → không khoá Head vào ô trống: vẫn ghi Kết quả như trước. */
+const ganTvvView = (p: Principal, v: any): ViecBaoPhView['ganTvv'] => {
+  const ds = dsTvv(v.student_id, v.em_branch);
+  return { ds, lyDo: khongTvvCua(v.consultant_user_id), headGiu: ds.length > 0 && chiGanTvv(p, v) };
+};
 /** HAN-BAO-PH (chủ SP 03/11, 17.1): sửa hạn = người ghi được + GVCN lớp em đang học / QL (`discipline.manage`). Tách quyền ghi — GVCN sửa hạn, không ghi kết quả. */
 export const coTheSuaHan = (p: Principal, v: { consultant_user_id: number | null; student_id: number; em_branch?: number | null; phoi_hop_id?: number | null; phu_trach_id?: number | null; giao_boi?: number | null }): boolean =>
   coTheGhi(p, v) || canManageDiscipline(p, v.student_id) || laNguoiGiao(p, v);   // GV-1: + người giao (AU-2111 P0-01: còn hoạt động + còn vai)
@@ -624,6 +641,8 @@ export type ViecBaoPhView = {
   lan: { ketQua: KetQuaBaoPh; nhan: string; ngay: string; ghiChu: string | null; nguoi: string | null; luc: string }[];
   lienHe: { ten: string | null; quanHe: string | null; sdt: string | null };
   coTheGhi: boolean;
+  /** Đợt 36c: HV không có TVV còn vai, người xem gán được → ô chọn TVV; `headGiu` (`chiGanTvv`, có TVV để gán): panel không mời báo PH. */
+  ganTvv: { ds: ReturnType<typeof dsTvv>; lyDo: 'chua_co' | 'da_nghi'; headGiu: boolean } | null;
   /** Q-RL2c: việc NGƯỜI DÙNG đã bỏ, người xem có quyền bỏ, lần xử lý còn, chưa ai đổi tiếp → nút "Khôi phục". */
   khoiPhucDuoc: boolean;
   /** UI-CV-TVV (mockup `tvv.html` khối bối cảnh): lần xử lý GVCN đã lưu — người lưu · giờ lưu · lớp · nội dung (vi phạm + ghi chú GVCN). */
@@ -791,7 +810,7 @@ function docXemBaoPh(p: Principal, v: any): (() => unknown)[] {
     () => traLaiCua(v, viPhamCuaViecPh(v)), () => nhanQuyetBac(v),
     () => { if (mo ? xuLyCon(v) === 'con' : v.trang_thai === 'xong') { if (mo) noiDungCacEm(p, [sid], demoToday(), {}); else noiDungDaBao(p, id, demoToday()); } },
     ...(mo && v.ph_kind === 'talk_family' ? [() => deNghiBoCua([v.phoi_hop_id])] : []),
-    ...(v.measure_id ? [() => theThuHoi(v.measure_id)] : []),
+    ...(v.measure_id ? [() => theThuHoi(v.measure_id)] : []), () => { if (ganDuocTvv(p, v)) dsTvv(sid, v.em_branch); },
     ...(v.vi_pham_them != null ? [() => viecGoc(v.bao_lai_cua), () => viPhamXuLy(v.bao_lai_cua)] : []),
     ...(v.phoi_hop_id != null && laViecTvvBaoPh(v.ph_kind) ? docNguonTvv(p, v) : []),
     ...(v.trang_thai === 'bo' && xuLyCon(v) === 'con' && khoiPhucTay(v.bo_ly_do) ? [() => { if (coTheGhi(p, v)) daoDuocHoacCu(id); }] : [])];
@@ -859,6 +878,7 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     /* SĐT phụ huynh chỉ cho người làm việc (TVV / QL) — người chỉ xem trạng thái (GV) không cần. */
     lan, lienHe: ghi ? { ten: v.parent_name ?? null, quanHe: v.parent_relation ?? null, sdt: v.parent_phone ?? null } : { ten: null, quanHe: null, sdt: null },
     coTheGhi: xl === 'con' && ghi,   // RKC-3a: việc đã bỏ vẫn ghi được (ghi = mở lại theo kết quả)
+    ganTvv: ganDuocTvv(p, v) ? ganTvvView(p, v) : null,   // +1 câu chỉ khi HV không có TVV
     khoiPhucDuoc: v.trang_thai === 'bo' && xl === 'con' && ghi && khoiPhucTay(v.bo_ly_do) && daoDuocHoacCu(id),
     boiCanh: boiCanhCua(p, v, vp),
     /* Đợt 6b (PTA 22/12): việc con SOS (`talk_family`) — Mô tả việc chính đã có điểm, chỉ thêm dòng "Nhận xét GV" như Mô tả việc nhóm. */
@@ -1246,7 +1266,7 @@ export function gomBaoPhTheoEm(items: WorkItem[]): WorkItem[] {
       urgency: ds.map((x) => x.urgency).sort((a, b) => nang(a) - nang(b))[0], due: som.due, gio: som.gio,
       classId: lop?.id ?? dau.classId, classCode: lop?.code ?? dau.classCode,
       contextLabel: `${ds.length} nội dung`, phu: `Trao đổi với PH · ${ds.length} nội dung · ${nguon.join(' · ')}`, tieuDe: `Trao đổi với PH · ${ds.length} nội dung · ${dau.studentName}`,
-      reason: `${ds.length} nội dung (${nguon.join(', ')}) — gọi PH một lần và ghi kết quả`, actionLabel: 'Ghi báo PH', statusLabel: cho ? dau.statusLabel : 'Chưa báo',
+      reason: `${ds.length} nội dung (${nguon.join(', ')}) — gọi PH một lần và ghi kết quả`, actionLabel: ds.every((x) => x.actionLabel === TEN_GAN_TVV) ? TEN_GAN_TVV : 'Ghi báo PH', statusLabel: cho ? dau.statusLabel : 'Chưa báo',
       href: duongHoSoHocVien(dau.studentId!, { tab: 'y-thuc' }),
       noiDung: { so: ds.length, nguon, moi: ds.some((x) => x._em!.moi), ids: ds.map((x) => x.viecId!).sort((a, b) => a - b) },
     });
@@ -1321,7 +1341,8 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
     else if (o.tatCa) ownerId = tvv;
     else continue;
     /* VAI-1 XM-2 (mockup v29 V4): việc về Lead TVV / Head vì em chưa có TVV hoặc TVV hết vai — dòng + panel ghi lý do (đọc từ cột sẵn có, 0 câu thêm). */
-    const kt = r.phu_trach_id == null && !tvv ? { khongTvv: khongTvvCua(r.tvv) } : {};
+    const kt = r.phu_trach_id == null && !tvv ? { khongTvv: khongTvvCua(r.tvv),
+      ...(headGanTvv({ khong_tvv: 1, phu_trach_id: null, nguoi_luat: r.nguoi_luat, em_branch: r.branch_id, trang_thai: 'mo' }) ? { actionLabel: TEN_GAN_TVV } : {}) } : {};   // Đợt 36c: dòng tên "Gán TVV" (`tenNganViec`)
     const han = hanBaoPhHieuLuc(r.han, loaiHang(r), khoangTuSuKien(r.dung), r.han_chon, r.tao_luc);
     /* TL-1 (N61): "Chờ GV sửa" — hạn tạm dừng (không quá hạn, không "hôm nay"), cờ cho web. */
     const urgency = r.tra_lai_id ? 'normal' : quaHanBaoPh(han, o.today) ? 'overdue' : han === o.today ? 'today' : 'normal';

@@ -370,7 +370,7 @@ const TINH_HUONG_TVV: TinhHuongHd[] = [
   {
     id: 'em-chua-co-tvv', ten: 'HV chưa có TVV / đổi TVV',
     may: ['HV chưa có TVV: Lead TVV giữ việc của TVV, không có thì Head.', 'Đổi TVV: việc đang mở sang TVV mới, hạn giữ nguyên.'],
-    ban: 'Gán TVV ở hồ sơ HV, <b>⋯ › Sửa thông tin</b>.',
+    ban: 'Gán TVV ngay ở việc báo PH, hoặc ở hồ sơ HV, <b>⋯ › Sửa thông tin</b>.',
     tuKhac: ['chưa có tvv', 'đổi tvv', 'gán tvv'],
   },
   {

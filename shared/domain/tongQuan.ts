@@ -284,8 +284,11 @@ const TEN_NGAN: Record<string, string> = {
 };
 /* RC08 · N246 (PTA rà #3047): việc chỉ có vi phạm chờ GVCN quyết — MỘT tên "Ghi nhận / Xử lý" ở dòng, đầu panel, bước Tuyến, nút tab lớp / hồ sơ (dấu: `actionLabel`). */
 export const TEN_GHI_NHAN_XU_LY = t('Ghi nhận / Xử lý');
+/* Đợt 36c: việc báo PH của HV chưa có TVV do Head giữ — Head chỉ gán TVV (dấu: `actionLabel`, `viecBaoPhCuaToi`). */
+export const TEN_GAN_TVV = 'Gán TVV';
 export const tenNganViec = (it: { group: string; key: string; nhomChuyenLop?: unknown; actionLabel?: string }): string | null =>
   (it.group === 'yt_xu_ly' && it.actionLabel === 'Ghi nhận / Xử lý' ? TEN_GHI_NHAN_XU_LY : null)
+  ?? ((it.group === 'bao_ph_yt' || it.group === 'phoi_hop_tvv') && it.actionLabel === TEN_GAN_TVV ? t('Gán TVV') : null)
   ?? TEN_NGAN[it.group] ?? (it.group === 'bao_ph_yt' && it.nhomChuyenLop ? t('Trao đổi với PH') : null);
 
 type ViecCoMuc = { group: string; key: string; kind?: string | null; hangMuc?: string | null; nhomChuyenLop?: unknown; xuLyId?: number; gopHien?: true; con?: readonly unknown[] | null;

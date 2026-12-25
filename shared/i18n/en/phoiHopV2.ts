@@ -14,7 +14,6 @@ export const EN_PHOI_HOP_V2 = {
   'Đã báo': 'Informed',
   'Chờ GVCN': 'Waiting for homeroom teacher',
   'Chờ {ten}': 'Waiting for {ten}',
-  'Chưa có TVV — GVCN báo': 'No consultant — homeroom teacher informs',
   'Chưa ghi kết quả': 'No result recorded',
   'Ghi Nội dung: đã làm gì, HV / gia đình phản hồi gì.': 'Write the content: what was done, how the student / family responded.',
   'Cần báo gia đình gì, mời ai họp': 'What to tell the family, who to invite',
