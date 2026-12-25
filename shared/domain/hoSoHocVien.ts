@@ -18,14 +18,14 @@ import { moiNhatTruoc, nhanBaiThuong } from './normal.ts';
 import { dich, ghepChu, kem, t, type ChuKhoa } from '../i18n/index.ts';
 import { fmtBand } from './display.ts';
 
-// ====================================================================== ba tab (D2, A6)
+// ====================================================================== hai tab (D2, A6; N454 bỏ Hành trình)
 
-export const HO_SO_TABS = ['hoc-thuat', 'y-thuc', 'hanh-trinh'] as const;
+export const HO_SO_TABS = ['hoc-thuat', 'y-thuc'] as const;
 export type HoSoTab = (typeof HO_SO_TABS)[number];
 export const HO_SO_TAB_LABEL: Record<HoSoTab, string> = {
-  'hoc-thuat': t('Học thuật'), 'y-thuc': t('Ý thức & Phối hợp'), 'hanh-trinh': t('Hành trình'),
+  'hoc-thuat': t('Học thuật'), 'y-thuc': t('Ý thức & Phối hợp'),
 };
-/** Giá trị lạ, rỗng hay thiếu → 'hoc-thuat' (tab mặc định). Không nhớ bằng localStorage (A6). */
+/** Giá trị lạ (gồm `hanh-trinh` ở link cũ, N454), rỗng hay thiếu → 'hoc-thuat' (tab mặc định). Không nhớ bằng localStorage (A6). */
 export function parseHoSoTab(v: string | null | undefined): HoSoTab {
   return (HO_SO_TABS as readonly string[]).includes(v ?? '') ? (v as HoSoTab) : 'hoc-thuat';
 }

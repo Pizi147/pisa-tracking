@@ -12,8 +12,8 @@ import { dich, dichChu, t, type Bien } from '@shared/i18n/index.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 
 /**
- * CHƯƠNG THEO LỚP (PR-VAI-b Task 10, mockup 26 bản 2) — khối đầu tab Hành trình, thay bảng Lịch sử lớp và khối "Mốc học tập".
- * Nằm ở: Học viên & Lớp › hồ sơ học viên › tab Hành trình · trên trục tuần.
+ * CHƯƠNG THEO LỚP (PR-VAI-b Task 10, mockup 26 bản 2) — khối "Lớp đã học", thay bảng Lịch sử lớp và khối "Mốc học tập".
+ * Nằm ở: Học viên & Lớp › hồ sơ học viên › tab Học thuật › Lớp đã học (N454).
  *
  * Mỗi lớp em học một thẻ (cũ → mới, mới nhất bên phải): lớp · số tuần / tuần học · GVCN · Tạm dừng · kết quả Test · Case (khung rỗng) với PA
  * (khối đặc, ký hiệu kết quả) · vì sao sang lớp sau. KHÔNG việc, hạn, người giữ việc (ở tab Học thuật và trục tuần). Bấm thẻ / "Xem lộ trình"

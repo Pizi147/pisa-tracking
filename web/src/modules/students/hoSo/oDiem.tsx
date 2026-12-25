@@ -11,7 +11,7 @@ import { KN_THI, OVERALL, chuLanTruoc, duLieuKn, thiThatCua, thiThatTruocCua, ty
 import { mocDuong, type LoTrinhMoc, type LuotMoc, type Moc } from './DuongToiTarget.tsx';
 
 /**
- * ĐIỂM MỘT LỘ TRÌNH, một nguồn cho khối "Điểm từng kỹ năng" (`DiemKyNang`) và tab Hành trình (`BangHanhTrinh`): kỹ năng nào có cột, các lần đo, điểm và kỳ vọng của từng
+ * ĐIỂM MỘT LỘ TRÌNH, một nguồn cho khối "Điểm từng kỹ năng" (`DiemKyNang`) và khung thi thật (`KhungThiThat`): kỹ năng nào có cột, các lần đo, điểm và kỳ vọng của từng
  * kỹ năng ở từng lần đo (`duLieuKn`, `mocDuong`), nhận xét của lần đo. Chỉ đọc hồ sơ đã nạp.
  */
 export type LuotHs = LuotD & LuotMoc & { classCode?: string | null; goc?: string | null; scopeNote?: string | null };
@@ -86,7 +86,7 @@ export function ODiem({ p, ten, k, m, lop = '' }: { p: DiemLt; ten: string; k: C
   return so;
 }
 
-/** Nhận xét của một lần đo, mở ngay trong bảng (kiểu Bảng, tab Hành trình): kết quả · mở phiếu · từng kỹ năng một dòng. */
+/** Nhận xét của một lần đo, mở ngay trong bảng (kiểu Bảng): kết quả · mở phiếu · từng kỹ năng một dòng. */
 export function NhanXetLanDo({ p, ten, m, ketQuaMt, ketQuaThi }: { p: DiemLt; ten: string; m: Moc; ketQuaMt: (a: any) => ReactNode; ketQuaThi: (th: ThiThatD) => ReactNode }) {
   const a = p.luotCua(m), th = m.loai === 'thi' ? p.thiCua(m) : null;
   return (

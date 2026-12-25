@@ -1,0 +1,41 @@
+/* v73: chỉ phần MỚI so với web đang chạy; mọi thứ khác lấy từ web.css của màn chụp. */
+.v-thanh{display:flex;align-items:center;gap:8px;padding:8px 20px;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:13px;color:var(--text-dim);flex:none}
+.v-thanh button{height:30px;padding:0 12px;border:1px solid var(--line-strong);border-radius:8px;background:transparent;color:var(--text);font-size:13px;font-weight:600;cursor:pointer}
+.v-thanh button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}
+.v-thanh .cuoi{margin-left:auto}
+.v-sinh{display:block;font-size:12px;font-weight:400;line-height:1.35;color:var(--text-faint);font-variant-numeric:tabular-nums}
+.v-o{display:block;margin-top:1px}
+.v-gv{appearance:none;border:0;background:none;padding:4px 2px;margin:0;font:inherit;font-size:12px;max-width:100%;color:var(--text-dim);cursor:pointer;text-decoration:underline dotted var(--text-faint);text-underline-offset:3px;line-height:1.3}
+.v-gv:hover,.v-gv[aria-expanded=true]{color:var(--text);text-decoration-color:var(--accent)}
+.v-gv.to{font-size:14px;font-weight:600;color:var(--text)}
+.v-gv:focus-visible,.v-dong:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:4px}
+.v-gv .mui{margin-left:3px;color:var(--text-faint)}
+.v-luu{display:block;font-size:12px;font-weight:500;color:rgb(var(--ok-rgb));white-space:nowrap}
+.v-luu button{appearance:none;border:0;background:none;padding:2px 0;font:inherit;font-weight:600;color:var(--accent);cursor:pointer}
+.v-rieng{display:block;margin-top:1px;font-size:12px;line-height:1.25;color:var(--text-dim)}
+.v-hop{position:fixed;z-index:70;width:300px;max-height:min(460px,calc(100vh - 24px));overflow-y:auto;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);box-shadow:var(--bong-noi);padding:6px;color:var(--text);text-align:left}
+.v-hop h4{margin:0;padding:8px 10px 4px;font-size:14px;font-weight:700}
+.v-nhom{padding:8px 10px 2px;font-size:12px;font-weight:600;color:var(--text-dim)}
+.v-dong{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:14px;font-weight:500;text-align:left;cursor:pointer}
+.v-dong:hover{background:var(--accent-soft)}
+.v-dong small{margin-left:auto;font-size:12px;font-weight:400;color:var(--text-faint);white-space:nowrap}
+.v-dong .tick{width:14px;flex:none;color:var(--accent);font-weight:700}
+.v-ke{height:1px;margin:6px 4px;background:var(--line)}
+.v-hop input{width:100%;height:36px;margin:2px 0 4px;padding:0 10px;border:1px solid var(--o-nhap-vien);border-radius:8px;background:var(--o-nhap-nen);color:var(--text);font-size:14px}
+.v-menu{width:230px}
+.v-toast{position:fixed;z-index:90;left:50%;bottom:28px;transform:translateX(-50%);padding:10px 16px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);box-shadow:var(--bong-noi);font-size:14px;color:var(--text)}
+.v-nen{position:fixed;inset:0;z-index:60;background:rgb(0 0 0 / .6)}
+.v-pn{position:fixed;z-index:61;top:0;right:0;bottom:0;width:960px;max-width:100%;display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--line-strong)}
+.v-pn header{display:flex;align-items:center;gap:20px;min-height:56px;padding:8px 12px 8px 20px;border-bottom:1px solid var(--line)}
+.v-pn header h2{margin:0;font-size:16px;font-weight:700}
+.v-pn header .x{margin-left:auto;width:40px;height:40px;border:0;background:none;color:var(--text-dim);font-size:16px;cursor:pointer}
+.v-than{flex:1;overflow-y:auto;padding:16px 20px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:20px;align-items:start}
+.v-ds{margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.v-ds li+li{border-top:1px solid var(--line)}
+.v-ds .v-dong{border-radius:0;min-height:50px;font-weight:600}
+.v-ds .v-dong[aria-current=true]{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.v-ds .v-dong>span:first-child{flex:1;min-width:0}
+.v-ds .v-dong .v-rieng{font-weight:400}
+.v-nguoi{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;min-height:36px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:14px;color:var(--text-dim)}
+.v-chan{display:flex;align-items:center;gap:8px;min-height:56px;padding:8px 20px;border-top:1px solid var(--line);font-size:13px;color:var(--text-dim)}
+.v-chan .btn:first-of-type{margin-left:auto}

@@ -545,10 +545,10 @@ export async function runPrVaiBTests(t: YThucTestKit) {
   });
 
   // ------------------------------------------------------------------ khối 10 · Hành trình web: thẻ chương thay Lịch sử lớp (mockup 26 bản 2)
-  check('VAI-b (10) · Quét mã: bảng Hành trình không còn "Mốc học tập", nút "Giai đoạn"; StudentDetailPage không còn LichSuLop / Episode; LichSuLop.tsx, lichSuLop.ts đã xoá; chương dùng duongDotTest', () => {
+  check('VAI-b (10) · Quét mã: Lớp đã học không còn "Mốc học tập", nút "Giai đoạn"; StudentDetailPage không còn LichSuLop / Episode; LichSuLop.tsx, lichSuLop.ts đã xoá; chương dùng duongDotTest', () => {
     const doc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8');
-    const ht = doc('web/src/modules/students/hoSo/BangHanhTrinh.tsx');   // 23/12: thay HanhTrinh.tsx
-    assert(!/Mốc học tập/.test(ht) && !/BoLocDoan ariaLabel="Giai đoạn"/.test(ht) && !/nhanGiaiDoan/.test(ht), 'HanhTrinh còn Mốc học tập / nút giai đoạn');
+    const ht = doc('web/src/modules/students/hoSo/LopDaHoc.tsx');   // N454: phần còn lại của tab Hành trình
+    assert(!/Mốc học tập/.test(ht) && !/BoLocDoan ariaLabel="Giai đoạn"/.test(ht) && !/nhanGiaiDoan/.test(ht), 'Lớp đã học còn Mốc học tập / nút giai đoạn');
     /* 23/12: bấm chương = xem lộ trình có lớp đó (trang hồ sơ đổi lộ trình), không còn trục để cuộn tới. */
     assert(/<ChuongLop [^\n]*onChon=\{onChon\}/.test(ht) && /<LopDaHoc [^\n]*onChon=\{\(c\) =>[^\n]*chonLt\(x\.id\)/.test(doc('web/src/modules/students/StudentDetailPage.tsx')), 'chưa vẽ chương / bấm chương chưa sang lộ trình đó');
     const sd = doc('web/src/modules/students/StudentDetailPage.tsx');
@@ -610,9 +610,9 @@ export async function runPrVaiBTests(t: YThucTestKit) {
     assert(d.chuKhoangDung({ tu: '2026-07-20', den: null }, h) === 'từ W4 JUL', 'đang dừng');
   });
 
-  check('VAI-b (11) · Quét mã bảng Hành trình: không "n/16", không <svg> viết tay (23/12: chú giải và chuỗi điểm bỏ theo lưới cũ)', () => {
-    const ht = fs.readFileSync(path.join(REPO, 'web/src/modules/students/hoSo/BangHanhTrinh.tsx'), 'utf8');
-    assert(!/\/16\b|<svg/.test(ht), 'bảng Hành trình còn n/16 / svg viết tay');
+  check('VAI-b (11) · Quét mã Lớp đã học: không "n/16", không <svg> viết tay (23/12: chú giải và chuỗi điểm bỏ theo lưới cũ)', () => {
+    const ht = fs.readFileSync(path.join(REPO, 'web/src/modules/students/hoSo/LopDaHoc.tsx'), 'utf8');
+    assert(!/\/16\b|<svg/.test(ht), 'Lớp đã học còn n/16 / svg viết tay');
   });
 
   // ------------------------------------------------------------------ khối 12 · bấm thử (Task 12)

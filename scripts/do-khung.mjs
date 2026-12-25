@@ -33,7 +33,7 @@ const GOC_V = {
   'tong-quan-gv': '#noi-dung', 'cv-gv': '#noi-dung', 'gvbm': '#noi-dung', 'gvbm-test': '#noi-dung', 'gv-diem-lop': '#noi-dung', 'gv-nhap-diem': '#noi-dung',
   'gv-bang-diem-thuong': '#noi-dung', 'gv-mock': '#noi-dung', 'gv-yeu-cau': '#noi-dung', 'gv-hop-diem': '[role=dialog]', 'gv-ket-qua-pa': '[role=dialog]', 'gv-chuong': 'header',
   /* EN-c: Học viên & Lớp, hồ sơ lớp FT, hồ sơ HV (vai 7). */
-  'hvl-gvcn': '#noi-dung', 'lop-ft': '#noi-dung', 'lop-ft-phan-tich': '#noi-dung', 'hv-hoc-thuat': '#noi-dung', 'hv-hanh-trinh': '#noi-dung', 'hvl-gvbm': '#noi-dung', 'hv-gvbm': '#noi-dung',
+  'hvl-gvcn': '#noi-dung', 'lop-ft': '#noi-dung', 'lop-ft-phan-tich': '#noi-dung', 'hv-hoc-thuat': '#noi-dung', 'hvl-gvbm': '#noi-dung', 'hv-gvbm': '#noi-dung',
   /* EN-d: ngăn Case › Ghi kết quả PA, Tạo Case, Ghi vi phạm; tab Ý thức & Phối hợp của HV / lớp (chỉ khối Ý thức). */
   'panel-pa': '[role=dialog]', 'panel-tao-case': '[role=dialog]', 'panel-vi-pham': '[role=dialog]',
   'hv-y-thuc': 'div:has(> [role=tablist][aria-label="Student conduct & SOS"])',
@@ -104,8 +104,8 @@ const KICH_BAN = [
   ['cuoi-khoa', 2, '/hoc-vien/lop/6?xem=cuoi-khoa', null, [1440, 1280, 375]],
   ['cuoi-khoa-ap', 2, '/hoc-vien/lop/6?xem=cuoi-khoa', async (p) => { await p.getByRole('checkbox', { name: /^Chọn tất cả/ }).first().click(); await p.waitForTimeout(300); }, [1440, 1280, 375]],
   ['cuoi-khoa-gvcn', 7, '/hoc-vien/lop/6?xem=cuoi-khoa', null, [1440, 1280, 375]],
-  ['hv-hoc-thuat', 7, '/hoc-vien/3'], ['hv-y-thuc', 7, '/hoc-vien/3?tab=y-thuc'], ['hv-hanh-trinh', 7, '/hoc-vien/3?tab=hanh-trinh'],
-  ['hv-thuong', 2, '/hoc-vien/8'], ['hv-thuong-hanh-trinh', 2, '/hoc-vien/8?tab=hanh-trinh'], ['luu-tru', 2, '/hoc-vien/luu-tru'],
+  ['hv-hoc-thuat', 7, '/hoc-vien/3'], ['hv-y-thuc', 7, '/hoc-vien/3?tab=y-thuc'],
+  ['hv-thuong', 2, '/hoc-vien/8'], ['luu-tru', 2, '/hoc-vien/luu-tru'],
   ['test-lichTest', 2, '/test/lich'], ['test-diem-lop', 2, '/test/diem-lop'], ['test-ke-hoach', 2, '/test/ke-hoach'],
   /* UI-CHAM-TEST: Chấm Test (GV L R · GV S chấm chéo) + Kế hoạch Test mở một lớp FT (cột S Ex, Overall). */
   ['cham-test-gv', 7, '/test/cham'], ['cham-test-s', 9, '/test/cham'], ['cham-test-kh-lop', 2, '/test/ke-hoach?classId=3'],

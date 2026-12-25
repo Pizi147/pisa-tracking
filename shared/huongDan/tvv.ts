@@ -26,7 +26,7 @@ export const VIEC_TVV: ViecHd[] = [
     loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'nav-cong-viec', chu: 'Bấm <b>Công việc</b> — mọi việc của bạn ở đây.' } },
     buoc: ['Mở <b>Công việc</b>: <b>Trao đổi với PH</b> · <b>Sau thi</b> · <b>Chốt ngày thi</b> · <b>Bổ sung hồ sơ</b> · <b>Vận hành</b>; nhóm trống ẩn.',
       'Bấm dòng HV: panel mở bên phải, xong không rời trang.',
-      '<b>Trạng thái</b> xem cả việc đã hoàn thành; xong hơn 30 ngày ở <b>Lưu trữ ›</b>.'],
+      '<b>Trạng thái</b> xem cả việc đã xong; xong hơn 30 ngày ở <b>Lưu trữ ›</b>.'],
     tuKhac: ['việc', 'todo', 'tasks'],
   },
   {
@@ -310,10 +310,9 @@ export const manHoSoHv = (cx = false): ManHd => ({
         'Thanh <b>Việc cần làm</b> đầu hồ sơ: bấm dòng mở panel ngay tại hồ sơ.',
         '<b>+ Task</b> đầu hồ sơ: <b>Hỏi tình hình học tập</b> — gửi GVCN của HV.'] },
     cx ? THI_THAT_CX : THI_THAT_TVV,
-    { id: 'tvv-hv-tab', ten: 'Ba tab', buoc: ['<b>Học thuật</b>: điểm, Case, PA — chỉ xem.',
+    { id: 'tvv-hv-tab', ten: 'Hai tab', buoc: ['<b>Học thuật</b>: điểm, Case, PA, <b>Lớp đã học</b> — chỉ xem.',
       cx ? '<b>Ý thức & Phối hợp</b>: ghi <b>Vi phạm</b>, <b>Ghi kết quả báo PH</b> thay TVV; <b>Phối hợp SOS</b> chỉ xem.'
-        : '<b>Ý thức & Phối hợp</b> › <b>Vi phạm đang chờ</b> › <b>TVV trao đổi với PH</b>.',
-      '<b>Hành trình</b>: mọi lần Test, Case, Ý thức theo thời gian; các lớp đã học.'] },
+        : '<b>Ý thức & Phối hợp</b> › <b>Vi phạm đang chờ</b> › <b>TVV trao đổi với PH</b>.'] },
   ],
 });
 
