@@ -2,6 +2,7 @@ import { db, docTruocGhi } from '../db.ts';
 import { boDongLuot } from '../classes/tinLuotChuyen.ts';
 import { conflict, loi, nowIso } from '../util.ts';
 import { LOAI_CUA_BANG, donViec } from '../worklist/giaoViec.ts';
+import { dienKy4TuanBanChup } from '../migrate/prDot35Pa4Tuan.ts';
 
 /**
  * GHI ĐỂ ĐẢO (Q-RL2c, N24 ② "không khoá cứng") — thao tác ĐỔI TRẠNG THÁI (Kết thúc PA, Bỏ việc Trao đổi với PH / Phối hợp SOS, Duyệt / Từ chối ở Chờ duyệt)
@@ -198,7 +199,8 @@ function KHAC(bang: string, d: Dong | undefined) {
 }
 /** Dòng đủ cột để tìm tên: "trước" (sửa, xoá) đè bằng "sau" khi còn (thêm chỉ có rowid ở "trước"). */
 const dongDu = (m: Muc, i: number): Dong | undefined => (m.sau[i] && !m.sau[i].__mat ? { ...m.truoc[i], ...m.sau[i] } : m.truoc[i]);
-const giongNhau = (a: Dong | undefined, b: Dong) => !!a && JSON.stringify(a) === JSON.stringify(b);
+/** Chỉ so các cột có trong bản chụp `b`: cột thêm ở lần lên bản sau (Đợt 35a) không phải ai đó đã sửa. */
+const giongNhau = (a: Dong | undefined, b: Dong) => !!a && JSON.stringify(Object.fromEntries(Object.keys(b).map((k) => [k, a[k]]))) === JSON.stringify(b);
 
 /** SQLite dùng lại rowid lớn nhất vừa xoá: dòng CHÍNH thao tác này tạo sau đó có thể nằm đúng rowid dòng đã xoá — đảo xoá dòng tạo trước rồi mới chèn lại,
  *  không phải xung đột (`bang:rowid`). */
@@ -266,6 +268,7 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
       if (!conn.prepare(`UPDATE ${m.bang} SET ${cot.map((c) => `${c} = ?`).join(', ')} WHERE rowid = ?`).run(...cot.map((c) => d[c]), d.__r).changes) {
         throw KHAC(m.bang, d);
       }
+      if (m.bang === 'case_interventions' && !('ky_4_tuan_tu' in d)) dienKy4TuanBanChup(conn, [Number(d.__r)]);   // bản chụp trước Đợt 35a: hạn vừa về hạn cũ
     }
   }
   for (const k of kiem) k();

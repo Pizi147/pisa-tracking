@@ -1,6 +1,6 @@
 import { THAM_SO_TOI_DA, db, theoLo } from '../db.ts';
 import { badRequest, nowIso, loi as loiHttp } from '../util.ts';
-import { cauHinh, coNguoiPa, coSoBuoi, kiemSoBuoiPa, nguoiLaChuCase, soBuoiTu } from '../../../shared/domain/index.ts';
+import { canKy4Tuan, cauHinh, coNguoiPa, coSoBuoi, kiemSoBuoiPa, nguoiLaChuCase, soBuoiTu } from '../../../shared/domain/index.ts';
 
 /**
  * PR-PA (§8): MỘT hàm tạo PA cho mọi đường (tay, quy chế SOS, bổ trợ Giữa khoá, bổ trợ miễn phí, Tutor kỳ vọng) — một bộ cột cố định,
@@ -22,7 +22,7 @@ export type DongPa = {
 const COT = ['case_id', 'kind', 'description', 'so_buoi', 'performer_user_id', 'performer_name', 'recorded_by', 'status',
   'planned_date', 'started_date', 'completed_date', 'followup_due', 'action_due', 'cycle_no', 'cycle_started_on',
   'needs_approval', 'approval_state', 'approval_due', 'reschedule_target', 'preset', 'confirmed_by', 'confirmed_at',
-  'moc_quy_che', 'moc_tu_luot', 'nhom_bo_tro', 'idempotency_key', 'created_at', 'pb_loai'];
+  'moc_quy_che', 'moc_tu_luot', 'nhom_bo_tro', 'ky_4_tuan_tu', 'idempotency_key', 'created_at', 'pb_loai'];
 
 function giaTri(x: DongPa, luc: string): unknown[] {
   const ten = (x.performerName ?? '').trim() || null;
@@ -35,8 +35,16 @@ function giaTri(x: DongPa, luc: string): unknown[] {
     x.plannedDate ?? null, x.startedDate ?? null, x.completedDate ?? null, x.followupDue ?? null, x.actionDue ?? null, 1, x.cycleStartedOn ?? null,
     x.needsApproval ? 1 : 0, x.approvalState ?? null, x.approvalDue ?? null, x.rescheduleTarget ?? null,
     x.preset ? 1 : 0, x.confirmedBy ?? null, x.confirmedAt ?? null,
-    x.mocQuyChe ?? null, x.mocTuLuot ?? null, x.nhomBoTro ?? null, x.idempotencyKey ?? null, x.createdAt ?? luc];
+    x.mocQuyChe ?? null, x.mocTuLuot ?? null, x.nhomBoTro ?? null, x.actionDue && canKy4Tuan(x.kind, x.startedDate ?? x.cycleStartedOn ?? x.actionDue, x.soBuoi) ? x.actionDue : null, x.idempotencyKey ?? null, x.createdAt ?? luc];
     /* + `pb_loai` (CAU-HINH-CASE-SOS: phiên bản danh sách PA lúc tạo, bản gốc = NULL) — `chenPa` thêm một lần cho cả lô. */
+}
+
+/**
+ * Đợt 35a: PA vừa CÓ hạn ghi kết quả bằng một câu UPDATE (duyệt, xác nhận, chạy bổ trợ, SOS hết tạm, sửa PA, ghi kết quả) mà kỳ gốc còn 2 tuần → M = hạn đó,
+ * như `chenPa`. Đã có M thì giữ. 0 câu với PA bắt đầu từ ngày áp dụng 4 tuần.
+ */
+export function datKy4Tuan(conn: any, id: number, kind: string, batDau: string, soBuoi?: number | string | null): void {
+  if (canKy4Tuan(kind, batDau, soBuoi)) conn.prepare('UPDATE case_interventions SET ky_4_tuan_tu = action_due WHERE id = ? AND ky_4_tuan_tu IS NULL AND action_due IS NOT NULL').run(id);
 }
 
 export const chuCaseCua = (caseIds: readonly number[], conn: any = db()): any[] => conn.prepare('SELECT id, owner_user_id FROM sos_cases WHERE id IN (SELECT value FROM json_each(?))')

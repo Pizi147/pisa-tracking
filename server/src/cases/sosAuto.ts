@@ -12,7 +12,7 @@ import { suggestCaseOwner } from './owner.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { routeCuaLuot } from '../fasttrack/attempts.ts';
 import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhanCase, ctCuaCase, docChoQuyenCase, maNhomCuaCase, moLaiRoiLam, suaPa, trangThaiCaseCuaPa } from './cases.ts';
-import { chenPa } from './taoPa.ts';
+import { chenPa, datKy4Tuan } from './taoPa.ts';
 import { mondayOf } from '../platform/week.ts';
 import { chotYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
 import { pbCuaLuot, dongBoBaoPhCuaBai } from '../yThuc/phoiHop.ts';
@@ -237,11 +237,15 @@ export function hanKqLucChot(caseId: number): void {
 }
 
 /** Cột cho `paKyCua` / `hanTuNgay` (N469). */
-const COT_KY_PA = 'id, action_due, started_date, cycle_started_on, so_buoi, followup_due, preset, closed_reason, moc_quy_che, kind';
+const COT_KY_PA = 'id, action_due, started_date, cycle_started_on, so_buoi, followup_due, preset, closed_reason, moc_quy_che, kind, ky_4_tuan_tu';
 /** Hạn kỳ kế của từng PA tính từ `ngay` — số tuần theo ngày bắt đầu của chính PA (N469), PA 1 buổi 1 tuần (rà #2561). */
 function datHanPaTuNgay(ds: readonly any[], ngay: string): void {
   const ghi = db().prepare('UPDATE case_interventions SET action_due = ?, updated_at = ? WHERE id = ?');
-  for (const iv of ds) ghi.run(hanTuNgay(ngay, paKyCua(iv)), nowIso(), iv.id);
+  for (const iv of ds) {
+    const pa = paKyCua(iv);
+    ghi.run(hanTuNgay(ngay, pa), nowIso(), iv.id);
+    datKy4Tuan(db(), iv.id, iv.kind, pa.batDau, iv.so_buoi);
+  }
 }
 
 /**
@@ -339,6 +343,7 @@ export function apDungGiuPaGv(yc: { doi_tuong_id: number; du_lieu: string | null
     const moc = q.moc_quy_che ? mocPaQuyChe(q.id, q.moc_quy_che, today) : null;
     conn.prepare(`UPDATE case_interventions SET superseded_by = NULL, status = 'started', started_date = ?, cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?,
         confirmed_by = ?, confirmed_at = ?, updated_at = ? WHERE id = ?`).run(today, today, hanKyGhiKetQua(today, today, q.so_buoi, moc), moc, actor, nowIso(), nowIso(), q.id);
+    datKy4Tuan(conn, q.id, q.kind, today, q.so_buoi);
   }
   dongBoTrangThaiCase(q.case_id);
 }
@@ -848,6 +853,7 @@ function xacNhanPaQuyCheGoc(p: Principal, interventionId: number, input: VaoXacN
     conn.prepare(`UPDATE case_interventions SET description = ?, performer_user_id = ?, performer_name = ?, so_buoi = ?, status = 'started', started_date = ?,
         cycle_no = 1, cycle_started_on = ?, action_due = ?, followup_due = ?, confirmed_by = ?, confirmed_at = ?, closed_reason = NULL, superseded_by = NULL, updated_at = ? WHERE id = ?`)
       .run(description, performerUserId, performerName, soBuoi, batDau, batDau, hanKyGhiKetQua(batDau, today, soBuoi as any, moc), moc, p.userId, nowIso(), nowIso(), interventionId);   // N131 ①
+    datKy4Tuan(conn, interventionId, iv.kind, batDau, soBuoi);
     /* Sửa bản máy gán lúc xác nhận thì giữ bản gợi ý trong lịch sử (PR-S2 S2, Q7). */
     let revId: number | null = null;
     if (description !== iv.description || performerUserId !== (iv.performer_user_id ?? null) || performerName !== (iv.performer_name ?? null)

@@ -7,6 +7,7 @@ export const EN_CONG_VIEC_2 = {
   'Hết việc {nhom} của bạn': 'No more {nhom} tasks for you',
   'Còn: {nhom} · {n} việc': 'Left: {nhom} · {n} task(s)',
   'Xong phần của bạn': 'Your part is done',
+  'Còn {n} HV': '{n} left',
   '{n} yêu cầu': '{n} request(s)',
   'Đã lưu {n} việc trong nhóm này hôm nay.': '{n} task(s) in this group saved today.',
   '‹ Xem lại việc vừa lưu': '‹ Review the task just saved',

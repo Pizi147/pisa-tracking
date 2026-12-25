@@ -69,7 +69,7 @@ export function kiemHamHan33b(t: any, d: any, han: any, nguon: (() => any) | nul
 
   /** Dòng PA quy chế như DB: bắt đầu `T0`, hạn `h`, mốc `m`; `x` đè cột. */
   const pa = (h: number | null, m: number | null, x: any = {}) => ({ action_due: h === null ? null : ng(h), followup_due: m === null ? null : ng(m), started_date: T0, cycle_started_on: T0,
-    so_buoi: null, preset: 1, closed_reason: null, moc_quy_che: 'until_next_mt', kind: 'tu_hoc', ...x });
+    so_buoi: null, preset: 1, closed_reason: null, moc_quy_che: 'until_next_mt', kind: 'tu_hoc', ky_4_tuan_tu: null, ...x });
 
   check('33b-7 · N90: kỳ cuối quá hạn 30 / 31 / 60 / 90 ngày sang kỳ kế theo hạn cuối, luôn tiến; kỳ giữa quá hạn sang đúng hạn gộp', voiBan(() => {
     for (const [qua, cho] of [[30, 45], [31, 73], [60, 101], [90, 129]]) bang(d.hanKqPaHieuLuc(pa(45, 41), ng(45 + qua)), ng(cho), `quá ${qua} ngày`);
@@ -411,7 +411,7 @@ export async function runPrDot33bTests(t: any) {
     cases.xepBuPa(QL, pa.id, { lui: true }); xoaNho(); bang(hm(pa.id), dau, 'Hoàn tác');
   }));
 
-  check('33b-32 · Nghỉ rồi quay lại: PA mới còn mốc thì gộp theo mốc, mốc đã qua thì đủ bốn tuần; PA cũ vẫn hai tuần', () => {
+  check('33b-32 · Nghỉ rồi quay lại: PA mới còn mốc thì gộp theo mốc, mốc đã qua thì đủ bốn tuần; PA cũ cũng bốn tuần (Đợt 35a, chủ SP 25/12)', () => {
     thu(T0, () => {
       const { pa } = paTutor();
       sang(ng(20)); sosAuto.datLaiHanCase(sid, ng(20)); bang(hm(pa.id)[0], ng(45), 'quay lại ngày 20');
@@ -419,7 +419,7 @@ export async function runPrDot33bTests(t: any) {
     });
     thu(ng(-1), () => {
       const { pa } = paTutor();
-      sang(ng(20)); sosAuto.datLaiHanCase(sid, ng(20)); bang(hm(pa.id)[0], d.addDaysIso(ng(14), 17), 'PA cũ quay lại sau ngày áp dụng');
+      sang(ng(20)); sosAuto.datLaiHanCase(sid, ng(20)); bang(hm(pa.id)[0], ng(45), 'PA cũ quay lại sau ngày áp dụng');
     });
   });
 

@@ -10670,6 +10670,9 @@ await runPrDot33bTests({ check, assert, conn, P, classId } as any);
 /* Đợt 36b (N487 ③): phân công ô trống chọn là lưu, Hoàn tác đổi lớp sau khi mở lại. */
 const { runPrDot36bTests } = bocTep('prDot36b', await import('./prDot36b.tests.ts'));
 await runPrDot36bTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 35a: PA đang chạy sang kỳ 4 tuần sau lần đang nợ. */
+const { runPrDot35PaTests } = bocTep('prDot35Pa', await import('./prDot35Pa.tests.ts'));
+await runPrDot35PaTests({ check, assert, conn, P, classId, TODAY } as any);
 /* Đợt 37d (N489): GV tiếng Anh — hỏi lại dời tuần, câu lỗi còn lại. */
 const { runPrDot37dTests } = bocTep('prDot37d', await import('./prDot37d.tests.ts'));
 await runPrDot37dTests({ check, checkAsync, assert } as any);

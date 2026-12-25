@@ -208,15 +208,15 @@ export async function runPrChamTrungTests(t: YThucTestKit) {
         const it = ((mw.myWork(x!.p, { nguoi: 'tat-ca' }) as any).items ?? []).find((y: any) => y.key === x!.it.key);
         assert(it, `${n} tuần: việc không biến (sang kỳ kế)`);
         assert(it.due === cho && it.urgency === 'overdue' && !d.quaHan30(it.due, HN), `${n} tuần: hạn kỳ kế ${it.due} (mong ${cho}) ${it.urgency}`);
-        assert(d.hanKqPaHieuLuc({ action_due: goc, started_date: t2 }, HN) === cho, `${n} tuần: luật thuần`);
+        assert(d.hanKqPaHieuLuc({ action_due: goc, started_date: t2, ky_4_tuan_tu: null }, HN) === cho, `${n} tuần: luật thuần`);
         if (n === 3) { let h = goc; while (d.quaHan30(h, HN)) h = d.addDaysIso(h, 14); assert(cho !== h, `ca có nghĩa: lịch 3 tuần ${cho} ≠ cộng 14 ngày ${h}`); }
         xoaNho();
         const tq = metrics.metricSet(QL, 'pa-can-cap-nhat', {});
         assert(tq.ids.includes(x!.it.paId) && tq.chiTiet?.get(x!.it.paId)?.han?.[0] === cho, `${n} tuần: Tổng quan "PA cần cập nhật" cùng hạn hiệu lực`);
       }
     } finally { han.datNguonHan(dsBanHan); xoaNho(); }
-    assert(d.hanKqPaHieuLuc({ action_due: d.addDaysIso(HN, -30) }, HN) === d.addDaysIso(HN, -30), 'chưa quá 30 ngày: giữ hạn');
-    assert(d.hanKqPaHieuLuc({ action_due: d.addDaysIso(HN, -60), kind: 'bo_tro_mien_phi' }, HN) === d.addDaysIso(HN, -60), 'bổ trợ miễn phí: hạn cố định');
+    assert(d.hanKqPaHieuLuc({ action_due: d.addDaysIso(HN, -30), ky_4_tuan_tu: null }, HN) === d.addDaysIso(HN, -30), 'chưa quá 30 ngày: giữ hạn');
+    assert(d.hanKqPaHieuLuc({ action_due: d.addDaysIso(HN, -60), kind: 'bo_tro_mien_phi', ky_4_tuan_tu: null }, HN) === d.addDaysIso(HN, -60), 'bổ trợ miễn phí: hạn cố định');
   }));
 
   check('N90-2 (N203 thay "không ẩn") · Mô tả / Xác nhận Case, Xác nhận PA quá hạn > 30 ngày thôi hiện (Công việc + Tổng quan), Phân tích vẫn có', () => thu(() => {
