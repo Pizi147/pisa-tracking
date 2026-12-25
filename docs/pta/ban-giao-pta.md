@@ -38,7 +38,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 Các phiên cloud Bố cục A, B · Đợt 26, 27 · Hạng mục · Bảng SOS · Hạn BPXL · 25a, c, d đã xong; chủ SP tự cất trong app vì PTA không cất được phiên cloud.
 
-**25/12, 10:00:** chín phiên của Đợt 30 và 28b đã cất theo lời chủ SP. Phiên planning không tự cất khi chưa bàn giao (N455). Đợt 31 (#3476) và phần kiểm quyền của 28b (#3472) vào main 25/12 trưa. Chủ SP duyệt 25/12 chiều (N463): 32a #3482, 32c #3479, 28d #3481 (PTA rà rồi gộp), khung v73 (32b giao cloud sau khi 32a vào main). Đợt 30 chưa duyệt.
+**25/12, 10:00:** chín phiên của Đợt 30 và 28b đã cất theo lời chủ SP. Phiên planning không tự cất khi chưa bàn giao (N455). Đợt 31 (#3476) và phần kiểm quyền của 28b (#3472) vào main 25/12 trưa. Chủ SP duyệt 25/12 chiều (N463). 32c #3479 và 28d #3481 đã vào main; 32a #3482 đang check lần cuối, đạt thì PTA gộp; 32b và 32d (N464) đã giao cloud. Đợt 30 chưa duyệt.
 
 ## Đang chờ chủ SP
 
