@@ -1,0 +1,232 @@
+/**
+ * ĐỢT 35a (chủ SP 25/12): PA ĐANG CHẠY ghi kết quả 4 tuần một lần. Lần đang nợ giữ hạn cũ (M = `ky_4_tuan_tu`), từ kỳ sau 4 tuần, hạn thứ Năm.
+ */
+
+/** Hàm thuần (không DB). `nguon` = nguồn bản hạn đặt lại sau mỗi ca. */
+export function kiemHamHan35a(t: any, d: any, han: any, nguon: (() => any) | null = null) {
+  const { check, assert } = t;
+  const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} (mong ${JSON.stringify(b)})`);
+  const goc = han.HAN_MAC_DINH_GOC;
+  /** Như DB thật, lên bản 26/12/26: gốc (thứ Ba) · Đợt 10 (thứ Năm) · Đợt 33b (4 tuần từ 27/12). */
+  const BAN = [{ id: 1, tu: '', v: goc }, { id: 2, tu: '2026-12-23', v: { ...goc, ghi_kq_pa: { kyTuan: 2, thu: 5 } } }, { id: 3, tu: '2026-12-27', v: { ...goc, ghi_kq_pa: { kyTuan: 4, thu: 5 } } }];
+  const voiBan = (fn: () => void) => () => { han.datNguonHan(() => BAN); try { fn(); } finally { han.datNguonHan(nguon); } };
+  const BD = '2026-12-07', M = '2027-01-05';   // hạn cũ thứ Ba: 22/12, 05/01, 19/01
+  const iv = (x: any = {}) => ({ action_due: M, started_date: BD, cycle_started_on: BD, so_buoi: null, followup_due: null, preset: 1, closed_reason: null, moc_quy_che: 'until_next_mt',
+    kind: 'self_study', ky_4_tuan_tu: M, ...x });
+
+  check('35a-1 · Hạn ≤ M theo lưới 2 tuần cũ, sau M là thứ Năm 4 tuần một lần; hạn lệch lưới vì xếp bù thì M thắng', voiBan(() => {
+    for (const [sau, m, cho] of [[null, M, '2026-12-22'], ['2026-12-22', M, M], [M, M, '2027-02-04'], ['2027-02-04', M, '2027-03-04'], ['2026-12-29', '2026-12-31', '2026-12-31'], ['2026-12-31', '2026-12-31', '2027-01-28']] as const) {
+      bang(d.hanKyGhiKetQua(BD, sau, 5, null, m), cho, `sau ${sau}, M ${m}`);
+    }
+  }));
+
+  check('35a-2 · Không M, PA 1 buổi, PA đã là kỳ 4 tuần: y như trước', voiBan(() => {
+    bang(d.hanKyGhiKetQua(BD, M, 5), '2027-01-19', 'không M');
+    bang(d.hanKyGhiKetQua(BD, '2026-12-15', 1, null, M), d.hanKyGhiKetQua(BD, '2026-12-15', 1), '1 buổi');
+    for (const sau of [null, '2027-02-04', '2027-03-20']) bang(d.hanKyGhiKetQua('2027-01-04', sau, 5, '2027-02-14', '2027-01-20'), d.hanKyGhiKetQua('2027-01-04', sau, 5, '2027-02-14'), `kỳ 4 tuần, sau ${sau}`);
+  }));
+
+  check('35a-3 · Kỳ cuối gộp theo mốc như PA mới; mốc không muộn hơn M thì không gộp', voiBan(() => {
+    for (const [moc, cho] of [['2027-01-10', '2027-01-14'], ['2027-02-07', '2027-02-11'], ['2027-02-14', '2027-02-18'], ['2027-02-21', '2027-02-04'], [M, '2027-02-04'], ['2026-12-20', '2027-02-04']] as const) bang(d.hanKyGhiKetQua(BD, M, 5, moc, M), cho, `mốc ${moc}`);
+    bang(d.hanKyGhiKetQua(BD, '2026-12-22', 5, '2027-01-02', M), M, 'trước M không gộp');
+  }));
+
+  check('35a-4 · Luôn tiến: 60 lần liền, có và không có mốc PA', voiBan(() => {
+    for (const moc of [null, '2026-12-20', '2027-01-10', '2027-03-21', '2028-06-04']) for (const m of [M, '2026-12-31', '2027-01-07']) {
+      let sau: string | null = null;
+      for (let i = 0; i < 60; i++) { const h: string = d.hanKyGhiKetQua(BD, sau, 5, moc, m); assert(!sau || h > sau, `mốc ${moc}, M ${m}: ${sau} → ${h}`); sau = h; }
+    }
+  }));
+
+  check('35a-5 · `hanKe`: ghi sớm, đúng, muộn lần đang nợ khép tới 4 tuần; ghi trước đầu kỳ giữ hạn; ghi bù nhiều kỳ', voiBan(() => {
+    const ke = (h: string, ghi: string, m = M) => d.hanKe(BD, h, ghi, 5, null, m);
+    for (const ghi of ['2027-01-03', M, '2027-01-20']) bang(ke(M, ghi), '2027-02-04', `ghi ${ghi}`);
+    bang(ke(M, '2026-12-20'), M, 'trước đầu kỳ 2 tuần');
+    bang([ke('2027-02-04', '2027-01-03'), ke('2027-02-04', '2027-01-04')], ['2027-02-04', '2027-03-04'], 'đầu kỳ 4 tuần');
+    bang(d.hanKe('2026-11-23', '2026-12-08', '2026-12-26', 5, null, '2026-12-22'), '2027-01-21', 'nợ từ 08/12, ghi bù 26/12');
+  }));
+
+  check('35a-6 · Chữ kỳ: hạn ≤ M là 2 tuần, hạn > M là 4 tuần; "ghi bù n kỳ" đếm qua M', voiBan(() => {
+    const ky = (x: any) => d.kyGhiKetQua(x.action_due, '2027-01-20', d.paKyCua(x));
+    bang(ky(iv()), d.kyGhiKetQua(M, '2027-01-20'), 'lần đang nợ');
+    bang(ky(iv({ action_due: '2027-02-04', cycle_started_on: '2027-01-03' })), 'W1–W4 JAN', 'kỳ sau');
+    bang(ky(iv({ action_due: '2027-03-04', cycle_started_on: '2027-02-02' })), 'W1–W4 FEB', 'kỳ sau nữa');
+    const nhan = (hn: string) => d.nhanTuanGhiKetQua(M, hn, d.paKyCua(iv()));
+    bang([nhan(M), nhan('2027-02-03').soKy, nhan('2027-02-04').soKy, nhan('2027-03-04').soKy], [d.nhanTuanGhiKetQua(M, M), 1, 2, 3], 'ghi bù');
+    bang(nhan('2026-12-21'), d.nhanTuanGhiKetQua(M, '2026-12-21'), 'ghi thêm trước khi kỳ bắt đầu: như cũ');
+    bang([d.soNgayKyCuaHan(d.paKyCua(iv()), M), d.soNgayKyCuaHan(d.paKyCua(iv()), '2027-02-04')], [14, 28], 'số ngày kỳ');
+  }));
+
+  check('35a-7 · Ngày mở, đổi mốc, đạt kỳ vọng: lần đang nợ như PA cũ, sau M như PA 4 tuần', voiBan(() => {
+    const no = iv({ followup_due: '2026-12-27' }), sau = iv({ action_due: '2027-02-11', followup_due: '2027-02-07', cycle_started_on: '2027-01-03' });
+    bang([d.moGhiKqTu(M, d.paKyCua(no)), d.moGhiKqTu('2027-02-11', d.paKyCua(sau))], ['2027-01-03', '2027-02-08'], 'ngày mở');
+    bang([d.hanKhiDoiMoc(no, { ...no, followup_due: '2027-01-10' }, '2026-12-28'), d.hanKhiDoiMoc(sau, { ...sau, followup_due: '2027-02-21' }, '2027-01-20')], [M, '2027-02-04'], 'đổi mốc');
+    bang([d.hanKhiDat(no, '2027-01-04'), d.hanKhiDat(sau, '2027-02-10')], [M, '2027-02-12'], 'đạt');
+  }));
+
+  check('35a-8 · Quay lại học / đổi lớp sau ngày lên bản: đủ 4 tuần từ ngày đó, cả khi lần đang nợ chưa tới', voiBan(() => {
+    bang([d.hanTuNgay('2026-12-30', d.paKyCua(iv())), d.hanTuNgay('2027-01-13', d.paKyCua(iv()))], ['2027-01-28', '2027-02-11'], 'có M');
+    bang(d.hanTuNgay('2027-01-13', d.paKyCua(iv({ so_buoi: 1 }))), '2027-01-21', '1 buổi');
+  }));
+
+  check('35a-9 · N90: lần đang nợ quá 30 ngày sang đúng kỳ kế; thiếu cột `ky_4_tuan_tu` thì ném lỗi, không lặng lẽ tính 2 tuần', voiBan(() => {
+    bang([d.hanKqPaHieuLuc(iv(), '2027-02-04'), d.hanKqPaHieuLuc(iv(), '2027-02-05')], [M, '2027-02-04'], 'N90');
+    const { ky_4_tuan_tu: _, ...thieu } = iv();
+    let e: any = null; try { d.paKyCua(thieu); } catch (x) { e = x; }
+    assert(/ky_4_tuan_tu/.test(e?.message ?? ''), 'thiếu cột phải ném');
+    bang(d.paKyCua(iv({ ky_4_tuan_tu: null })).ky4Tu, null, 'null = không đổi kỳ');
+  }));
+}
+
+/** Phần có DB: mỗi ca trong một giao dịch rồi cuộn lại, ba bản hạn như DB thật, ngày lên bản 26/12/26. */
+export async function runPrDot35PaTests(t: any) {
+  const { check, assert, conn, P } = t;
+  const d: any = await import('../../../shared/domain/index.ts');
+  const han: any = await import('../../../shared/domain/hanMacDinh.ts');
+  const ch: any = await import('../platform/cauHinh.ts');
+  console.log('\nĐỢT 35a · PA đang chạy ghi kết quả 4 tuần một lần');
+  kiemHamHan35a(t, d, han, ch.dsBanHan);
+
+  const mg: any = await import('../migrate/prDot35Pa4Tuan.ts');
+  const cases: any = await import('../cases/cases.ts');
+  const { chenPa } = await import('../cases/taoPa.ts') as any;
+  const { getConfig, setConfig } = await import('../demoConfig.ts');
+  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const bang = (a: unknown, b: unknown, ten: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${ten}: ${JSON.stringify(a)} (mong ${JSON.stringify(b)})`);
+  const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
+  const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
+  const LEN_BAN = '2026-12-26';
+  const NGAY_GOC = getConfig('demo_date');
+  const sang = (ngay: string) => { setConfig('demo_date', ngay); xoaNho(); };
+  const themBan = (cuoi = 4) => {
+    conn.exec(`DELETE FROM cau_hinh_phien_ban WHERE loai = 'han_mac_dinh'`);
+    /* 17:00 UTC hôm trước = 00:00 giờ VN ngày hiệu lực. */
+    for (const [luc, kyTuan] of [['2026-12-22', 2], [LEN_BAN, cuoi]] as const) conn.prepare(`INSERT INTO cau_hinh_phien_ban (loai, du_lieu, tao_luc) VALUES ('han_mac_dinh', ?, ?)`)
+      .run(JSON.stringify({ ...han.HAN_MAC_DINH_GOC, ghi_kq_pa: { kyTuan, thu: 5 } }), `${luc}T17:00:00.000Z`);
+    ch.xoaNhoHan(); xoaNho();
+  };
+  const thu = <T>(homNay: string, fn: () => T): T => {
+    conn.exec('BEGIN IMMEDIATE');
+    const chanCu = cases.kyGhi.chan; cases.kyGhi.chan = true;
+    try { themBan(); sang(homNay); return fn(); } finally { cases.kyGhi.chan = chanCu; conn.exec('ROLLBACK'); setConfig('demo_date', NGAY_GOC); ch.xoaNhoHan(); xoaNho(); }
+  };
+  const iv = (id: number) => one('SELECT * FROM case_interventions WHERE id = ?', id);
+  const M = (id: number) => iv(id).ky_4_tuan_tu;
+  const doiPa = (id: number, x: Record<string, unknown>) => { const k = Object.keys(x); conn.prepare(`UPDATE case_interventions SET ${k.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`).run(...Object.values(x), id); xoaNho(); };
+  const lenBan = () => { conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_PR_DOT35_PA); const ap: string[] = []; mg.migratePrDot35Pa4Tuan(conn, ap); xoaNho(); return ap; };
+
+  /** Case đang mở của HV đang học ở lớp FT, chủ là GV đang làm — PA của các ca dưới đặt trên Case này. */
+  const caseThu = one(`SELECT sc.id, sc.student_id AS sid, sc.owner_user_id AS gv, e.class_id AS lop FROM sos_cases sc JOIN students s ON s.id = sc.student_id AND s.status = 'active' AND s.archived_at IS NULL
+      JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' JOIN classes c ON c.id = e.class_id AND c.is_fast_track = 1
+      JOIN learning_cycles cy ON cy.id = sc.cycle_id AND cy.buoc_tiep IS NULL AND cy.exam_date IS NULL
+     WHERE sc.status = 'in_progress' AND sc.tam = 0 AND sc.owner_user_id IS NOT NULL AND sc.topic IS NOT NULL
+       AND EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary') ORDER BY sc.id LIMIT 1`);
+  /** PA đang chạy, chưa ghi kết quả lần nào; chèn như dữ liệu có sẵn TRƯỚC lên bản (M trống). */
+  const pa = (batDau: string, hanPa: string | null, x: Record<string, unknown> = {}) => {
+    const [id] = chenPa(conn, [{ caseId: caseThu.id, kind: 'self_study', description: 'Làm lại đề, GV kiểm tra ghi chú.', status: 'started', startedDate: batDau, cycleStartedOn: batDau, actionDue: hanPa, recordedBy: caseThu.gv }]);
+    doiPa(id, { ky_4_tuan_tu: null, ...x });
+    return id as number;
+  };
+
+  const KQ = { outcome: 'partial', note: 'HV làm đủ bài, còn sai Part 3.' };
+
+  check('35a-20 · Migrate: M = hạn đang có; đang nợ thì M = hạn lưới 2 tuần cuối tới ngày lên bản; PA đóng cũng điền; 1 buổi, kỳ 4 tuần, miễn phí, không hạn: trống. Chạy lần hai không đổi gì', () => thu(LEN_BAN, () => {
+    assert(caseThu, 'tiền đề: Case');
+    const id = {
+      toi: pa('2026-12-07', '2027-01-05'), no: pa('2026-11-23', '2026-12-08'), noHomNay: pa('2026-11-23', LEN_BAN), lech: pa('2026-12-07', '2026-12-31'), lauLam: pa('2026-09-07', '2026-09-22'),
+      dong: pa('2026-11-23', '2026-12-08', { status: 'completed', completed_date: '2026-12-10' }),
+      mot: pa('2026-12-21', '2026-12-29', { so_buoi: 1 }), moi: pa('2026-12-28', '2027-01-28'), mienPhi: pa('2026-12-07', '2027-01-05', { kind: 'bo_tro_mien_phi' }), trong: pa('2026-12-07', null),
+    };
+    const chup = (bo: string[]) => JSON.stringify(all('SELECT * FROM case_interventions ORDER BY id').map((r) => { for (const k of bo) delete r[k]; return r; }));
+    const truoc = chup(['ky_4_tuan_tu']);
+    const ap = lenBan();
+    bang(Object.fromEntries(Object.entries(id).map(([k, v]) => [k, M(v)])), { toi: '2027-01-05', no: '2026-12-22', noHomNay: LEN_BAN, lech: '2026-12-31', lauLam: '2026-12-15',
+      dong: '2026-12-22', mot: null, moi: null, mienPhi: null, trong: null }, 'M');
+    assert(chup(['ky_4_tuan_tu']) === truoc, 'không đổi cột nào khác, kể cả updated_at');
+    assert(ap.length === 1 && getConfig(mg.KHOA_PR_DOT35_PA) === LEN_BAN, `báo một dòng, khoá = ngày lên bản: ${ap}`);
+    const sau = chup([]), ap2: string[] = [];
+    sang('2027-01-20'); mg.migratePrDot35Pa4Tuan(conn, ap2); mg.themCotPrDot35Pa(conn, ap2);
+    bang([chup([]) === sau, ap2], [true, []], 'lần hai');
+  }));
+
+  check('35a-21 · Ghi bù ngày 26/12 PA đang nợ từ 08/12 → hạn kế 21/01/27', () => thu(LEN_BAN, () => {
+    const id = pa('2026-11-23', '2026-12-08'); lenBan();
+    cases.updateResult(P.admin, id, KQ); xoaNho();
+    bang([iv(id).action_due, M(id)], ['2027-01-21', '2026-12-22'], 'hạn kế');
+  }));
+
+  /* ---------------------------------------------------------------- PA có hạn đầu tiên sau ngày lên bản mà kỳ gốc còn 2 tuần */
+  const sosAuto: any = await import('../cases/sosAuto.ts');
+  const boTro: any = await import('../cases/boTro.ts');
+  const { duXacNhan } = await import('./luotThu.ts') as any;
+  const paMoiNhat = () => one('SELECT * FROM case_interventions ORDER BY id DESC LIMIT 1');
+  const them = (x: Record<string, unknown> = {}) => {
+    cases.recordIntervention(P.admin, caseThu.id, { kind: 'extra_homework', description: 'Bài thêm mỗi tuần, GV chữa trên lớp.', status: 'started', performerSelf: true, ...x }); xoaNho();
+    return paMoiNhat();
+  };
+  /** Case thử chỉ còn PA của ca (trần 3 PA đang chạy). */
+  const donCase = () => conn.prepare(`UPDATE case_interventions SET status = 'cancelled' WHERE case_id = ?`).run(caseThu.id);
+
+  check('35a-22 · Thêm PA đúng ngày lên bản, sau migrate: M = hạn đầu, lần ghi sau là thứ Năm 4 tuần; lùi ngày bắt đầu cũng vậy; PA từ hôm sau, 1 buổi: không M', () => thu(LEN_BAN, () => {
+    donCase(); lenBan();
+    const a = them();
+    bang([a.action_due, a.ky_4_tuan_tu], ['2027-01-07', '2027-01-07'], 'ngày lên bản');
+    sang('2027-01-07'); cases.updateResult(P.admin, a.id, KQ); xoaNho();
+    bang([iv(a.id).action_due, M(a.id)], ['2027-02-04', '2027-01-07'], 'hạn thứ hai');
+    sang('2027-01-10'); donCase();
+    const b = them({ startedDate: '2026-12-14' });
+    bang([b.action_due, b.ky_4_tuan_tu], ['2026-12-29', '2026-12-29'], 'lùi ngày bắt đầu');
+    donCase();
+    bang([them().ky_4_tuan_tu, them({ kind: 'self_study', startedDate: '2026-12-14', soBuoi: 1 }).ky_4_tuan_tu], [null, null], 'PA mới, 1 buổi');
+  }));
+
+  check('35a-23 · Quản trị đã đặt lại 2 tuần (bản hạn mới nhất): PA mới giữ 2 tuần, không gắn M', () => thu(LEN_BAN, () => {
+    donCase(); lenBan(); themBan(2);
+    bang(them().ky_4_tuan_tu, null, 'không M');
+  }));
+
+  check('35a-24 · Đường chạy PA khác: Head duyệt (huỷ quyết định thì M trống), Xác nhận PA quy chế (Hoàn tác thì M trống), SOS hết tạm, Bổ trợ', () => thu(LEN_BAN, () => {
+    donCase(); lenBan();
+    const x = them({ needsApproval: true });
+    bang([x.action_due, x.ky_4_tuan_tu], [null, null], 'chờ duyệt');
+    cases.respondToPlan(P.admin, x.id, { decision: 'approved' }); xoaNho();
+    bang([iv(x.id).action_due, M(x.id)], ['2027-01-07', '2027-01-07'], 'duyệt');
+    cases.huyQuyetDinhPa(P.admin, x.id); xoaNho();
+    bang([iv(x.id).action_due, M(x.id)], [null, null], 'huỷ quyết định');
+    donCase();
+
+    const [q] = chenPa(conn, [{ caseId: caseThu.id, kind: 'self_study', description: 'Tự học theo quy chế.', status: 'planned', preset: true, mocQuyChe: 'until_next_mt' }]);
+    sosAuto.xacNhanPaQuyChe(P.admin, q, { ...duXacNhan(conn, q, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' }) }); xoaNho();
+    bang([iv(q).action_due, M(q)], ['2027-01-07', '2027-01-07'], 'xác nhận');
+    sosAuto.hoanTacXacNhanPa(P.admin, q); xoaNho();
+    bang([iv(q).status, M(q)], ['planned', null], 'Hoàn tác xác nhận');
+    donCase();
+
+    const tam = pa('2026-12-21', null);
+    sosAuto.hanKqLucChot(caseThu.id); xoaNho();
+    bang([iv(tam).action_due, M(tam)], ['2027-01-07', '2027-01-07'], 'SOS hết tạm');
+    donCase();
+
+    const [bt] = chenPa(conn, [{ caseId: caseThu.id, kind: 'bo_tro', description: 'Bổ trợ giữa khoá.', status: 'planned', nhomBoTro: 'gk:35a' }]);
+    bang(boTro.chayPaBoTro(conn, 'gk:35a', P.admin.userId, LEN_BAN), 1, 'tiền đề: Case có nguyên nhân');
+    bang([iv(bt).action_due, M(bt)], ['2027-01-07', '2027-01-07'], 'bổ trợ');
+  }));
+
+  check('35a-25 · Sửa PA: đổi ngày bắt đầu khi chưa ghi → M theo hạn đầu mới; 1 buổi thành nhiều buổi → M = hạn vừa tính; nhiều buổi về 1 buổi rồi lại nhiều', () => thu(LEN_BAN, () => {
+    donCase(); lenBan();
+    const a = them({ kind: 'self_study', soBuoi: 5 });
+    cases.suaPa(P.admin, a.id, { startedDate: '2026-12-14' }); xoaNho();
+    bang([iv(a.id).action_due, M(a.id)], ['2026-12-29', '2026-12-29'], 'lùi ngày bắt đầu');
+    cases.suaPa(P.admin, a.id, { startedDate: '2026-12-28' }); xoaNho();
+    bang([iv(a.id).action_due, M(a.id)], ['2027-01-28', null], 'sang ngày đã áp 4 tuần');
+    donCase();
+    const b = them({ kind: 'self_study', soBuoi: 1 });
+    bang([b.action_due, b.ky_4_tuan_tu], ['2026-12-31', null], '1 buổi');
+    cases.suaPa(P.admin, b.id, { soBuoi: 5 }); xoaNho();
+    bang([iv(b.id).action_due, M(b.id)], ['2027-01-07', '2027-01-07'], 'nhiều buổi');
+    cases.suaPa(P.admin, b.id, { soBuoi: 1 }); xoaNho();
+    bang(iv(b.id).action_due, '2026-12-31', 'về 1 buổi: 1 tuần');
+    cases.suaPa(P.admin, b.id, { soBuoi: 6 }); xoaNho();
+    bang([iv(b.id).action_due, M(b.id)], ['2027-01-07', '2027-01-07'], 'lại nhiều buổi');
+  }));
+}

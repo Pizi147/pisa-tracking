@@ -13,7 +13,7 @@
  *
  * Đặc tả: `thiet-ke/HE_GIAO_DIEN.md` §4–§7.
  */
-import { MONTH_CODE, dauKyKqPa, hanGhiBu, kyDai, mondayOfDate, owningMonthOf, tuanKetQuaCuaHan, weekNumberInMonthOf, type PaKy } from './week.ts';
+import { MONTH_CODE, dauKyKqPa, hanGhiBu, kyDai, mondayOfDate, owningMonthOf, soNgayKyCuaHan, tuanKetQuaCuaHan, weekNumberInMonthOf, type PaKy } from './week.ts';
 import { t } from '../i18n/index.ts';
 
 const DAY_MS = 86_400_000;
@@ -400,7 +400,7 @@ export function kyGhiKetQua(han: string, homNay: string, pa?: PaKy | null): stri
  */
 export function nhanTuanGhiKetQua(actionDue: string | null, homNay: string, pa?: PaKy | null): { tieuDe: string; soKy: number } {
   if (!validIso(actionDue)) return { tieuDe: t('Kết quả PA'), soKy: 1 };
-  if (pa && kyDai(pa.batDau, pa.soBuoi)) {   // N469: đếm bằng chính lưới hạn của PA, không nhân số ngày
+  if (pa && kyDai(pa.batDau, pa.soBuoi, pa.ky4Tu) && !(soNgayKyCuaHan(pa, actionDue) <= 14 && homNay < tuanKetQuaCuaHan(actionDue))) {   // N469: đếm bằng chính lưới hạn của PA, không nhân số ngày
     const bu = hanGhiBu(actionDue, homNay, pa), soKy = bu.length;
     if (soKy === 1) return { tieuDe: t('Kết quả PA · {ky}', { ky: kyGhiKetQua(actionDue, homNay, pa) }), soKy };
     return { tieuDe: t('Kết quả PA · {ky} (ghi bù {soKy} kỳ)', { ky: khoangTuan(dauKyKqPa(actionDue, pa), congNgay(mondayOfDate(bu[soKy - 1]), -7), homNay), soKy }), soKy };

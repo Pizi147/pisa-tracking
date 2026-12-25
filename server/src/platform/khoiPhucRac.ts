@@ -1,4 +1,6 @@
 import { nho } from './nguCanhRequest.ts';
+import { getConfig } from '../demoConfig.ts';
+import { KHOA_PR_DOT35_PA, dienKy4Tuan } from '../migrate/prDot35Pa4Tuan.ts';
 import { db } from '../db.ts';
 import { badRequest, conflict, forbidden } from '../util.ts';
 import { PERMISSIONS, kyNangViPham, nhanNhomViPham, nhomViPham, tenMon } from '../../../shared/domain/index.ts';
@@ -94,6 +96,8 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
   }
   const moiId = khoiPhucMuc(p.userId, m, BANG_CHINH[m.loai], (conn, anh) => {
     moiHanThe(theTrongRac(m, anh));
+    const pas = [...(anh.get('case_interventions')?.values() ?? [])].map(Number), lenBan = pas.length ? getConfig(KHOA_PR_DOT35_PA) : '';
+    if (lenBan) dienKy4Tuan(conn, lenBan, pas);   // Đợt 35a: PA xoá trước ngày lên bản cũng sang 4 tuần sau lần đang nợ
     if (m.loai === 'xu_ly') khoiPhucXuLyHuy(m.id, Number(anh.get('discipline_measures')?.get(m.doi_tuong_id) ?? m.doi_tuong_id));
     if (m.loai === 'pa') {
       /* K6-05 · A18: cùng phép kiểm Thêm PA (N157 — tối đa 3 PA đang chạy), sau khi chép lại, trong giao dịch: vượt trần → huỷ cả lần khôi phục, nói lý do. */

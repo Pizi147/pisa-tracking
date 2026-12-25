@@ -62,7 +62,7 @@ const theoLoGop = (ids: readonly number[], doc: (json: string) => any[]): any[] 
 const docGocCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(`SELECT id, title, system_close_reason, cycle_id, han_them_pa FROM sos_cases WHERE id IN (${DS_JSON})`).all(json) as any[]);
 const docPaCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(
       `SELECT iv.case_id, iv.id, iv.kind, iv.description, iv.status, iv.preset, iv.confirmed_at, iv.approval_state, iv.action_due, iv.followup_due,
-              iv.moc_quy_che, iv.started_date, iv.cycle_started_on, iv.so_buoi, iv.created_at, (SELECT l.attempt_no FROM assessment_attempts l WHERE l.id = iv.moc_tu_luot) AS moc_tu_so, iv.performer_name, iv.superseded_by, iv.closed_reason, u.full_name AS performer_account
+              iv.moc_quy_che, iv.started_date, iv.cycle_started_on, iv.so_buoi, iv.ky_4_tuan_tu, iv.created_at, (SELECT l.attempt_no FROM assessment_attempts l WHERE l.id = iv.moc_tu_luot) AS moc_tu_so, iv.performer_name, iv.superseded_by, iv.closed_reason, u.full_name AS performer_account
          FROM case_interventions iv LEFT JOIN users u ON u.id = iv.performer_user_id
         WHERE iv.case_id IN (${DS_JSON}) AND iv.status != 'cancelled' ORDER BY iv.case_id, iv.id`).all(json) as any[]);
 const docMocCase = (ids: readonly number[]) => theoLoGop(ids, (json) => db().prepare(
