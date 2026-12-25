@@ -246,6 +246,10 @@ export async function runPrDot35PaTests(t: any) {
   const soNghiaVu = (hn: string) => { xoaNho(); return trongBoNho(() => [...metrics.nghiaVuKetQuaPa(P.admin, cns, hn).ct.entries()]) as [number, any][]; };
   const viecCua = (id: number) => { xoaNho(); return (mywork.myWork(P.admin, { nguoi: 'tat-ca', kemQuaHan30: true }).items as any[]).find((x) => x.key === `action:${id}`); };
   const hm = (id: number) => { const x = iv(id); return [x.action_due, x.ky_4_tuan_tu]; };
+  /** Bản chụp lưu trước ngày lên bản chưa có cột M. */
+  const racCu = (id: number) => { const du = JSON.parse(one('SELECT du_lieu FROM thung_rac WHERE id = ?', id).du_lieu);
+    for (const b of du.ban) for (const r of b.dong) delete r.ky_4_tuan_tu;
+    conn.prepare('UPDATE thung_rac SET du_lieu = ? WHERE id = ?').run(JSON.stringify(du), id); xoaNho(); };
   /** PA lên bản khi đang nợ 05/01/27, ghi đúng hạn → hạn 04/02/27, M = 05/01/27 đã qua. */
   const daGhi = () => {
     donCase(); const id = pa('2026-12-07', '2027-01-05'); lenBan();
@@ -310,7 +314,7 @@ export async function runPrDot35PaTests(t: any) {
   check('35a-30 · PA xoá trước ngày lên bản, khôi phục sau: M theo ngày lên bản, ghi xong sang 4 tuần', () => thu('2026-12-20', () => {
     donCase(); conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_PR_DOT35_PA);
     const id = pa('2026-12-07', '2027-01-05');
-    const r = cases.xoaPa(P.admin, id); xoaNho();
+    const r = cases.xoaPa(P.admin, id); racCu(r.thungRacId);
     sang(LEN_BAN); lenBan();
     sang('2027-01-04');
     const moi = khoiPhucRac(P.admin, r.thungRacId).doiTuongId; xoaNho();
@@ -351,7 +355,7 @@ export async function runPrDot35PaTests(t: any) {
   check('35a-33 · HV Tạm dừng trước ngày lên bản (Case ở Thùng rác), quay lại sau: PA có M, đếm 4 tuần từ ngày quay lại', () => thu('2026-12-20', () => {
     donCase(); conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_PR_DOT35_PA);
     pa('2026-12-07', '2027-01-05', { description: 'PA của HV tạm dừng' });
-    const r = cases.xoaCase(P.admin, caseThu.id); xoaNho();
+    const r = cases.xoaCase(P.admin, caseThu.id); racCu(r.thungRacId);
     sang(LEN_BAN); lenBan();
     sang('2026-12-30');
     const ve = khoiPhucCaseRac(P.admin.userId, [r.thungRacId]); xoaNho();

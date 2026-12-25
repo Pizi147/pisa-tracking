@@ -318,7 +318,9 @@ export function khoiPhucMuc(nguoi: number, m: MucRac, bangChinh: string, sau?: (
     const du = JSON.parse(m.du_lieu) as DuLieuRac;
     kiemGoc(conn, du);
     const anh = traLai(conn, du.ban);
-    dienKy4TuanBanChup(conn, [...(anh.get('case_interventions')?.values() ?? [])].map(Number));
+    /* Đợt 35a: chỉ bản chụp lưu trước ngày lên bản (chưa có cột) mới phải điền — mục khác không thêm câu nào. */
+    const paCu = du.ban.filter((b) => b.bang === 'case_interventions').flatMap((b) => b.dong).filter((d) => !('ky_4_tuan_tu' in d));
+    dienKy4TuanBanChup(conn, paCu.flatMap((d) => anh.get('case_interventions')?.get(d.id) ?? []).map(Number));
     sau?.(conn, anh);
     const moiId = Number(anh.get(bangChinh)?.get(m.doi_tuong_id) ?? m.doi_tuong_id);
     conn.prepare('UPDATE thung_rac SET khoi_phuc_boi = ?, khoi_phuc_luc = ? WHERE id = ?').run(nguoi, nowIso(), m.id);
