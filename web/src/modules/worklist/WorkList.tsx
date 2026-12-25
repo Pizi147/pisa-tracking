@@ -59,6 +59,8 @@ export type WorkItem = {
   emIds?: number[];
   /** Tên các HV của `emIds` — cho ô tìm (`khopTimViec`). */
   tenHv?: string[];
+  /** N475: chữ tìm thêm, không hiện trên dòng (`khopTimViec`). */
+  chuTim?: string[];
   /** L06 (T4): dòng Bàn giao dựng từ bước Tuyến Chuyển lớp — panel mở đúng phiếu em đó (cả đợt đã xác nhận). */
   lenhId?: number;
   /** N238: việc Xử lý vi phạm ĐÃ XONG — lần xử lý của đợt (null = "Không xử lý"); có trường này = mở chế độ xem lại. */

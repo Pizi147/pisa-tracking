@@ -168,6 +168,8 @@ export type WorkItem = {
   emIds?: number[];
   /** Tên các HV của `emIds` — ô tìm ở Công việc (`khopTimViec`); tên dòng là tên lớp. */
   tenHv?: string[];
+  /** N475: chữ tìm thêm cho ô tìm ở Công việc (`khopTimViec`), không hiện trên dòng — lớp của bài, lớp HV đang học, "MT0". */
+  chuTim?: string[];
   /** CV-5 (N107): việc Xét kỳ vọng — lớp BE/ELE nguồn (panel tại chỗ `GET /classes/:nguồn/ky-vong`). */
   lopNguon?: number[];
   /** [XM7] #2070 (SUA-GOP-2511): Bổ sung hồ sơ — lớp · tên · thiếu gì của TỪNG em (chỉ để hiển thị; KHÔNG phải việc con — `con` là việc thật). */
@@ -790,7 +792,7 @@ export function boQuaViec(p: Principal, key: unknown, boQua: boolean) {
 type ScoreBucket = {
   classId: number | null; classCode: string | null; attemptNo: number | null;
   kind: string | null; testLabel: string; skill: string; skillLabel: string;
-  students: Map<number, string>; due: string | null; href: string; attemptId: number; ownerId: number | null; chuaPc?: boolean;
+  students: Map<number, string>; lopNay: Set<string>; due: string | null; href: string; attemptId: number; ownerId: number | null; chuaPc?: boolean;
   /** PR-S6F-a Q6: có ô quá hạn theo cờ ô (`quaHanNhapDiem`) — không so hạn trơn. */
   quaHan: boolean;
   /** OV-13c: tuần thi của môn (lưới Lịch Test). */
@@ -802,6 +804,8 @@ export type BaiChuaCham = {
   skill: string; deadline: string | null; ownerId: number | null; overdue: boolean; periodId: number | null; weekStart: string | null;
   /** Rà soát 03/12 Q2: lớp chưa có GV môn — `ownerId` là Head chi nhánh (`headCua`), nhãn vẫn "Chưa phân công giáo viên". */
   chuaPc?: boolean;
+  /** N475: mã lớp HV đang học khi khác lớp của bài → `chuTim`. */
+  lopNay?: string | null;
 };
 /*
  * PR-Ra Q1: tách phần gom thành một hàm dùng chung cho "việc của mình" (ownerId luôn là
@@ -841,7 +845,7 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
         classId: d.classId, classCode: d.classCode, attemptNo: d.attemptNo,
         kind: d.kind, testLabel, skill: d.skill, skillLabel,
         /* PR-UX1 Q13: bấm Chấm mở Lịch Test đúng lớp, con trỏ vào môn này; bài không có lớp giữ hồ sơ lượt. */
-        students: new Map(), due: null,
+        students: new Map(), lopNay: new Set(), due: null,
         /* PR-LT3: không kèm tuần — Lịch Test ở tuần hiện tại có đủ ba khối (bài tuần trước ở khối 2, quá hạn ở khối 1); kèm tuần thi
            thì màn mở chế độ "tuần khác" (không có khối 2). */
         href: d.classId ? duongLichTest({ classId: d.classId, kn: d.skill }) : attemptHref({ id: d.attemptId, kind: d.kind, classId: d.classId }),
@@ -850,6 +854,7 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
       buckets.set(k, b);
     }
     b.students.set(d.studentId, d.studentName);
+    if (d.lopNay) b.lopNay.add(d.lopNay);
     if (d.overdue) b.quaHan = true;
     if (d.deadline && (!b.due || d.deadline < b.due)) b.due = d.deadline;
   }
@@ -883,8 +888,9 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
     const only = students.size === 1 ? [...students.entries()][0] : null;
     const where = only ? only[1] : (first.classCode ? `Lớp ${first.classCode}` : 'Bài kiểm tra');
     const doiCham = lcCua && first.classId ? doiChamCua(p, lcCua, first.classId, ctCua(first.classId), list) : undefined;
+    const chuTim = [...new Set(list.flatMap((b) => [...b.lopNay]))];
     out.push({
-      ...(doiCham ? { doiCham } : {}),
+      ...(doiCham ? { doiCham } : {}), ...(chuTim.length ? { chuTim } : {}),
       key: `score:${k}`,
       group: 'score', urgency: u,
       /*
@@ -1184,7 +1190,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
   const lopCuaMinh = !tatCa && !f.classIds && co('score') ? lopNhapDiemDuoc(p) : null;
   /* TD-VIEC: lượt chỉ sinh việc nhóm `score` (`gomBaiNhapDiem`) — dựng một phần không có `score` (TVV) không đọc lượt (dòng ngoài tập bị bỏ ở cuối). */
   const docLuot = motLanTinh(() => !co('score') ? [] : listAttempts(p, {
-    branchId: f.branchId ?? undefined, chiDangHoc: true, chiConO: true,
+    branchId: f.branchId ?? undefined, chiDangHoc: true, chiConO: true, kemLopNay: true,
     ...((tatCa && co('score')) || lopCheo.size ? { scope: 'managed' as const } : {}), ...(lopCheo.size ? { phamViCham: true, chiSCheoNgoai: true } : {}),
     ...(f.classIds ? { classIds: [...new Set([...f.classIds, ...lopCheo])] } : lopCuaMinh ? { classIds: [...new Set([...lopCuaMinh, ...lopCheo])] } : {}),
   }).rows.filter((a: any) => a.status !== 'cancelled'));
@@ -1290,7 +1296,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     for (const c of (a.myPendingDetail ?? []) as any[]) {
       minhDongs.push({
         classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null,
-        kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId, studentName: a.studentName,
+        kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId, studentName: a.studentName, lopNay: a.lopNay,
         skill: c.skill, deadline: c.deadline, ownerId: p.userId, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null,
       });
     }
@@ -1316,7 +1322,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         if (c.overdue && xemViec !== 'cham-diem') hanQua.push(c.deadline ?? null);
         ccDongs.push({
           classId: a.classId, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null,
-          kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId, studentName: a.studentName,
+          kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId, studentName: a.studentName, lopNay: a.lopNay,
           skill: c.skill, deadline: null, ownerId: p.userId, overdue: false, periodId: null, weekStart: c.weekStart,
         });
       }
@@ -1328,6 +1334,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         ...mau, key: KHOA_CHAM_SPEAKING,
         ...(hanQua.length ? { urgency: 'overdue' as const, due: hanQua.filter((x): x is string => !!x).sort()[0] ?? null } : {}),
         studentId: null, studentName: '', emIds: undefined, tenHv: [...new Map(ccDongs.map((x) => [x.studentId, x.studentName])).values()], classId: null, classCode: null,
+        /* N475: dòng này không ghi lớp nào — gõ lớp của bài, lớp HV đang học, hoặc "MT0" vẫn phải ra mục Speaking. */
+        chuTim: [...new Set(ccDongs.flatMap((x) => [x.classCode, x.lopNay, x.kind === 'mt0' ? 'MT0' : null]))].filter((x): x is string => !!x),
         /* Dòng phụ: số lớp (tiêu đề đã có số bài). */
         attemptId: null, attemptNo: null, contextLabel: `${new Set(ccDongs.map((x) => x.classId)).size} lớp`, phu: null, luot: undefined, periodId: null, tuanThi: null,
         /* G1-04: ô "n HV" đọc `count` — số em khác nhau (một em có thể nhiều bài S). */
@@ -1368,7 +1376,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         const ownerId = chuaPc ? headCn(a.branchId ?? null) : ownerGoc;
         khacDongs.push({
           classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null,
-          kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId, studentName: a.studentName,
+          kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId, studentName: a.studentName, lopNay: a.lopNay,
           skill: c.skill, deadline: c.deadline, ownerId, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null, chuaPc,
         });
       }
@@ -2091,11 +2099,11 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     /* TD-VIEC-2: QL / Quản trị "Của tôi" — chủ việc = GVCN lớp (`gvcnLop`), lọc cuối hàm bỏ việc người khác giữ → chỉ đọc lớp chưa có GVCN hoặc người xem
        là GVCN (QL 5 chi nhánh: trước 567 dòng lượt / lần, trả 0 việc). */
     const locMtCu = xemNguoiKhac && !tatCa && !caseMoTapChaKhiKiem.tat ?(id: number) => (gvcnLop().get(id) ?? p.userId) === p.userId : undefined;
-    return mtCu ? mtLichSuChuaNhap(p, { branchId: f.branchId ?? null, ...(f.chiLop ? { classIds: [f.chiLop] } : {}), loc: locMtCu }) : [];
+    return mtCu ? mtLichSuChuaNhap(p, { branchId: f.branchId ?? null, ...(f.chiLop ? { classIds: [f.chiLop] } : {}), loc: locMtCu, kemLopNay: true }) : [];
   }
   for (const l of docMtCu()) {
     items.push({
-      key: `lich-su:${l.classId}`, group: 'missing_data', urgency: 'normal',
+      ...(l.lopNay ? { chuTim: l.lopNay } : {}), key: `lich-su:${l.classId}`, group: 'missing_data', urgency: 'normal',
       studentId: null, studentName: `Lớp ${l.classCode}`, classId: l.classId, classCode: l.classCode,
       attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: l.soEm, emIds: l.emIds, tenHv: l.tenHv,
       /* OV-11e (TE-8): số theo lượt — link mở lượt đầu, số đầu = số hàng ở đó. */

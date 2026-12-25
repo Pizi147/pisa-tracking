@@ -13,7 +13,7 @@ import type { NguoiChon } from '@shared/domain/index.ts';
 import { MuiTenGap } from '../yThuc/NhanViPham.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { TinLop } from './TinLop.tsx';
-import { type Dong, type DuLieu, type Lop, duongChamSpeaking, gom, hanSom, lopKe, soCho, tuanCuaLop } from './chamSpeakingChung.ts';
+import { type Dong, type DuLieu, type Lop, duongChamSpeaking, gom, hanSom, laMt0, lopKe, soCho, tuanCuaLop } from './chamSpeakingChung.ts';
 
 /**
  * CHẤM SPEAKING (OV-14c; V6 GD-2; S-CHEO-CN 16/11; KHUÔN A 25/11 — mockup `thiet-ke/v26/cham-speaking.html`) — panel của MỘT LỚP trong việc chung "Chấm Speaking"
@@ -57,12 +57,13 @@ export function PanelChamSpeaking({ onDong, onDaLam, lop: lopUrl = null, onLop =
   const onHet = () => (ke ? { nhan: t('Lớp tiếp: {lop} ›', { lop: ke.classCode }), onClick: () => doiLop(ke) } : onTiep ? { nhan: t('Việc tiếp ›'), onClick: onTiep } : null);
   const hetLop = !!hien && soCho(hien.rows) === 0;
   const tuan = hien ? tuanCuaLop(hien.rows) || tuanCuaLop(hien.rows, false) : '';
+  const mt0 = !!hien && laMt0(hien.rows, !hetLop);   // N475
   const dau = {
     /* GD-1b (lời 24): không ghi "Việc chung" — cùng dạng đầu panel việc khác ("Việc · {tab}"). */
     loai: t('Việc · Chấm Speaking'),
     /* CV-4 (mockup v30 b2): dòng phụ = lớp · mã tuần (nhiều tuần = tuần xa nhất + "+"); hạn ở khối đầu, số còn ở chân. */
     /* Hết bài của lớp: "đã chấm n bài" (mockup A3). */
-    dong2: hien ? [<TinLop key="w" phan={[hien.classCode, tuan].filter(Boolean)} />, ...(hetLop ? [<TinLop key="n" phan={[t('đã chấm {n} bài', { n: hien.rows.length })]} />] : [])] : [],
+    dong2: hien ? [<TinLop key="w" phan={[hien.classCode, mt0 ? `MT0 ${tuan}`.trim() : tuan].filter(Boolean)} />, ...(hetLop ? [<TinLop key="n" phan={[t('đã chấm {n} bài', { n: hien.rows.length })]} />] : [])] : [],
   };
   const tiep = onHet();
   const chinh = tiep ? <button type="button" className={hetLop || !hien ? 'btn btn-primary min-h-[44px] sm:min-h-0' : 'btn min-h-[44px] sm:min-h-0'} onClick={tiep.onClick}>{tiep.nhan}</button> : null;
@@ -102,11 +103,12 @@ function ThanLop({ n, onDaLuu, onHet, gvChamCot }: {
   const [gv, setGv] = useGvChamCot(n.classId, dot, tuMayChu);
   /* Ảnh chụp tập bài chờ lúc mở lớp: bài vừa chấm đứng nguyên trong lưới (không nhảy sang "Đã có điểm" giữa phiên chấm) tới khi đóng panel / đổi lớp. */
   const [choLucMo] = useState<ReadonlySet<number>>(() => new Set(n.rows.filter((r) => r.cho).map((r) => r.attemptId)));
-  const cho = n.rows.filter((r) => r.cho || choLucMo.has(r.attemptId));
+  const nayO = (r: Dong) => (r.lopNay ? t('nay ở {lop}', { lop: r.lopNay }) : null);   // N475: HV đã sang lớp khác
+  const cho = n.rows.filter((r) => r.cho || choLucMo.has(r.attemptId)).map((r) => ({ ...r, phu: nayO(r) }));
   const daCo = n.rows.filter((r) => !r.cho && !choLucMo.has(r.attemptId))
     .map((r) => {
       const ten = r.cell.gvCham?.ten;   // GOPY-S (N42): chỉ người chấm đã ghi — người nhập không phải người chấm
-      return { ...r, phu: ten ? t('GV chấm: {ten}', { ten }) : null };   // N104 (chủ SP 01/12): bỏ giờ chấm (+ cột Kết quả — `anKetQua`)
+      return { ...r, phu: [ten ? t('GV chấm: {ten}', { ten }) : null, nayO(r)].filter(Boolean).join(' · ') || null };   // N104 (chủ SP 01/12): bỏ giờ chấm (+ cột Kết quả — `anKetQua`)
     });
   const sua = n.rows.some((r) => suaDuoc(r.cell));
   /* Lớp một tuần: tuần ở đầu panel, không lặp dưới từng em; nhiều tuần / lượt: ghi dưới tên em (`DongVang`). */

@@ -3,13 +3,11 @@ import { useApi } from '../../lib/useApi.ts';
 import { OMenuChon } from '../../ui/Filters.tsx';
 import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { t } from '@shared/i18n/index.ts';
+import { TenGon } from './TenGon.tsx';
 import { TinLop } from './TinLop.tsx';
-import { type DuLieu, type Lop, duongChamSpeaking, dsTuanCuaLop, gom, hanSom, locQ, soCho, soQua, tuanGon } from './chamSpeakingChung.ts';
+import { type DuLieu, type Lop, duongChamSpeaking, dsTuanCuaLop, gom, hanSom, hvDoiLop, laMt0, locHaiO, lopNayChung, soCho, soEm, soQua, tenHvDong, tuanGon } from './chamSpeakingChung.ts';
 
 type Dai = { nhan: string; chip?: string; phu?: ReactNode; luat?: ReactNode; mo: boolean; onMo: () => void; dk?: string };
-
-/** Số em còn bài của lớp (một em hai lượt = một em). */
-const soEm = (l: Lop) => new Set(l.rows.filter((r) => r.cho).map((r) => r.studentId)).size;
 
 /**
  * TAB CHẤM SPEAKING — KHUÔN A (chủ SP 25/11; mockup `thiet-ke/v26/cham-speaking.html` phương án A): MỖI LỚP MỘT DÒNG "lớp · n em · thông tin · hạn" xếp theo hạn sớm nhất
@@ -18,12 +16,14 @@ const soEm = (l: Lop) => new Set(l.rows.filter((r) => r.cho).map((r) => r.studen
  * Dữ liệu `/my-work/cham-speaking` dùng chung với panel (`chiNghe`): lưu ở panel xong, dòng lớp đổi theo (lớp hết bài rời danh sách).
  * Đầu mục / hạn vẽ bằng `veDai` / `han` do `DanhSachViec` đưa vào (cùng dáng mọi mục).
  */
-export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, han, onTiep, con }: {
+export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, han, onTiep, con, timTren, tieuDe }: {
   nguoi: number | null;
   /** QL xem nhiều GV S: tên GV ghi ở đầu mục; `stt` = thứ tự (khoá id). */
   gv: string | null; stt: number;
   /** Rỗng: "Còn: {tab} · n việc". */
   con: string | null;
+  /** N475: chữ ở ô tìm đầu trang (đã chuẩn hoá) + tên việc — lọc cùng ô tìm của mục (`locHaiO`). */
+  timTren: string; tieuDe: string;
   /** Panel Chấm Speaking đang mở (có `lopChon` hoặc lớp đầu mặc định của panel). */
   moSan: boolean; lopChon: number | null;
   onMo: (classId: number) => void;
@@ -41,25 +41,26 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
   const [gapChinh, setGapChinh] = useState(false);
   const khac = useApi<DuLieu>(moKhac ? duongChamSpeaking(nguoi, true) : null, [nguoi, moKhac], { chiNghe: true });
   const [q, setQ] = useState('');
-  const loc = useMemo(() => gom(locQ(data?.rows ?? [], q)).filter((l) => soCho(l.rows) > 0), [data, q]);
-  const locKhacCn = useMemo(() => gom(locQ(khac.data?.rows ?? [], q)).filter((l) => soCho(l.rows) > 0), [khac.data, q]);
+  const loc = useMemo(() => gom(locHaiO(data?.rows ?? [], timTren, q, tieuDe)).filter((l) => soCho(l.rows) > 0), [data, q, timTren, tieuDe]);
+  const locKhacCn = useMemo(() => gom(locHaiO(khac.data?.rows ?? [], timTren, q, tieuDe)).filter((l) => soCho(l.rows) > 0), [khac.data, q, timTren, tieuDe]);
   /* L45 (chủ SP 07/12): ô Chi nhánh liệt kê MỌI chi nhánh khác (máy chủ trả `dsCn` cùng lượt tải) kèm số việc (dòng lớp) — chọn nơi chưa có bài → "Không có bài S chờ chấm". */
   const dsCn = useMemo(() => (khac.data?.dsCn ?? []).map((b) => ({ ten: b.name, n: locKhacCn.filter((l) => l.branchName === b.name).length })), [khac.data, locKhacCn]);
   const locKhac = cn ? locKhacCn.filter((l) => l.branchName === cn) : locKhacCn;
-  const tim = q.trim() !== '';
+  const tim = q.trim() !== '' || timTren !== '';
   const chonId = moSan ? lopChon ?? loc[0]?.classId ?? null : null;
   /* Số trên dải = số dòng (việc) và số dòng quá hạn — cùng đơn vị mục khác (N102). */
   const tong = (ds: Lop[]) => ({ viec: ds.length, qua: ds.filter((l) => soQua(l.rows) > 0).length });
   const d = tong(loc), dk = tong(locKhac);
   const dong = (l: Lop, cn: boolean) => {
     const bai = soCho(l.rows), qua = soQua(l.rows);
-    /* Tìm theo tên: cột "ai" ghi tên em khớp (A9); thông tin "n bài · tuần". Bình thường: "tuần · n bài · m quá hạn". */
-    const ten = [...new Set(l.rows.filter((r) => r.cho).map((r) => r.studentName))].join(', ');
+    /* A9 + N475: đang tìm, hoặc lớp chỉ còn một HV chờ → tên HV. */
+    const ten = tenHvDong(l, tim);
+    const mt0 = laMt0(l.rows), nay = lopNayChung(l.rows);
     const dsTuan = dsTuanCuaLop(l.rows);
     const tuan = tuanGon(dsTuan);
     /* CV-4 (N102, mockup b2): chi tiết chỉ mã tuần (không đếm bài; quá hạn đã ở màu hạn) — số bài, số quá hạn ở `title`. */
-    const phan = [tuan];
-    const tin = [tuan, t('{n} bài', { n: bai }), qua ? `${qua} ${t('quá hạn')}` : ''].filter(Boolean).join(' · ');
+    const tin = [mt0 ? `MT0 ${tuan}` : tuan, t('{n} bài', { n: bai }), qua ? `${qua} ${t('quá hạn')}` : ''].filter(Boolean).join(' · ');
+    const chuDay = [tin, dsTuan.length > 1 ? dsTuan.join(', ') : '', ...hvDoiLop(l.rows).map((r) => `${r.studentName}: ${t('nay ở {lop}', { lop: r.lopNay! })}`)].filter(Boolean).join('\n');
     const dangChon = chonId === l.classId;
     const mo = () => onMo(l.classId);
     return (
@@ -68,11 +69,15 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
           <div data-hd="cv-dong" data-khoa={`cham-speaking:${l.classId}`} onClick={mo} className={`cvA-v ${dangChon ? 'dang-chon' : ''}`}>
             <span className="cvA-lop">{l.classCode}</span>
             <span className="cvA-ai">
-              <button type="button" className="cvA-ten" aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); mo(); }}>{tim ? ten : t('{n} HV', { n: soEm(l) })}</button>
+              <button type="button" className="cvA-ten" aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); mo(); }}>{ten ? <span title={ten}>{soEm(l) === 1 ? <TenGon ten={ten} /> : ten}</span> : t('{n} HV', { n: soEm(l) })}</button>
             </span>
-            <span className="cvA-ct" title={dsTuan.length > 1 ? `${tin}\n${dsTuan.join(', ')}` : tin}>
+            <span className="cvA-ct" title={chuDay}>
               {cn && l.branchName && <span className="mr-1.5 inline-flex h-[18px] items-center rounded-[5px] border px-1.5 align-[1px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{l.branchName}</span>}
-              <TinLop phan={phan} />
+              {/* N475: bài MT0 cùng dáng dòng Mock Test (lượt đậm · tuần mờ); MT1 trở đi chỉ mã tuần (chủ SP 25/11). */}
+              <span className="cv-kt">
+                {mt0 ? <><b className="cv-luot">MT0</b><span className="cv-tuan">{tuan}</span></> : <TinLop phan={[tuan]} />}
+                {nay && <span className="cv-them" data-giu="">{t('nay ở {lop}', { lop: nay })}</span>}
+              </span>
             </span>
             {han(hanSom(l.rows))}
           </div>

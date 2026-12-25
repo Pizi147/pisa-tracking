@@ -58,12 +58,12 @@ export type DongGop<T> = T & { con: ConGop<T>[] };
 
 /**
  * Ô tìm ở Công việc: dòng khớp khi chữ gõ (`tim` đã bỏ dấu, chữ thường) nằm trong tên HV, mã lớp, tên việc — của dòng hoặc của việc con.
- * Dòng nhiều HV mang tên trong `tenHv` / `emBoSung` (tên dòng là tên lớp).
+ * Dòng nhiều HV mang tên trong `tenHv` / `emBoSung` (tên dòng là tên lớp); `chuTim` = chữ tìm được mà dòng không ghi (N475: lớp đang học, "MT0").
  */
-type DongTim = { studentName?: string | null; conTen?: string | null; classCode?: string | null; tieuDe?: string | null; tenHv?: readonly string[] | null;
+type DongTim = { studentName?: string | null; conTen?: string | null; classCode?: string | null; tieuDe?: string | null; tenHv?: readonly string[] | null; chuTim?: readonly string[] | null;
   emBoSung?: readonly { ten: string }[] | null; con?: readonly DongTim[] | null };
 export const khopTimViec = (it: DongTim, tim: string): boolean =>
-  [it.studentName, it.conTen, it.classCode, it.tieuDe, ...(it.tenHv ?? []), ...(it.emBoSung ?? []).map((x) => x.ten)].some((s) => !!s && boDau(s).toLowerCase().includes(tim))
+  [it.studentName, it.conTen, it.classCode, it.tieuDe, ...(it.tenHv ?? []), ...(it.chuTim ?? []), ...(it.emBoSung ?? []).map((x) => x.ten)].some((s) => !!s && boDau(s).toLowerCase().includes(tim))
   || !!it.con?.some((c) => khopTimViec(c, tim));
 
 /** DON-HINH B7: tên việc trên dòng của chính em — bỏ tên em ở mọi vị trí; bỏ xong rỗng thì giữ nguyên. */

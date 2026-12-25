@@ -9,7 +9,7 @@ import { docGvChamCot, docGvChamCotLo } from '../cham/gvChamCot.ts';
 import { badRequest, canXacNhan, chuTuDo, forbidden, isIsoDate, loi, notFound, nowIso } from '../util.ts';
 import { diemGon, dotHoanTat, dotHoanTatMany, kiemLopKetThuc, laLopKetThuc, quyenSuaSauHoanTat } from './hoanTat.ts';
 import {
-  CHU_CHAN_NHAP_DIEM, bangLop, can, giuOCu, themLopCu, classScopeSql, coTheXemLuotCham, emChiXemBoTro, xemLuotQuaLopDangHoc, defaultWorkScope, editableSkills, isCoreTeacherOf, laGvSpeaking, lopDayDu, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, lopSChiNhanhKhac, mySkills, qlDiem, require_, requireXemLuotCham, scopeFor, scopeLichTest, scopeXemLuotCham, scoreEditPath, type LuotQuyen,
+  CHU_CHAN_NHAP_DIEM, bangLop, can, giuOCu, themLopCu, classScopeSql, coTheXemLuotCham, emChiXemBoTro, xemLuotQuaLopDangHoc, defaultWorkScope, editableSkills, isCoreTeacherOf, laGvSpeaking, lopDayDu, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, LOP_NAY_SQL, lopSChiNhanhKhac, mySkills, qlDiem, require_, requireXemLuotCham, scopeFor, scopeLichTest, scopeXemLuotCham, scoreEditPath, type LuotQuyen,
   type Principal,
 } from '../permissions.ts';
 import { bpxlVuongDiem, chanBpxlCoDiem, choHuyKhoiPhucLichTest, choKhoiPhucLuot, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
@@ -767,6 +767,8 @@ export type AttemptFilters = {
    * chéo còn chờ). Nơi gọi chỉ dùng ô S chéo ở các lớp đó (Công việc `vaoChamS`); log 10–11/11: GV Speaking đọc mọi lượt còn ô chờ của cả chi nhánh.
    */
   chiSCheoNgoai?: boolean;
+  /** N475: dòng kèm `lopNay` — mã lớp HV đang học khi khác lớp của bài (Công việc). */
+  kemLopNay?: boolean;
   /** TD3-a: chỉ lượt CÓ THỂ còn ô cần chấm (`CON_O_SQL`) — tập cha của `conBaiCanCham`; nơi gọi vẫn lọc JS như cũ. */
   chiConO?: boolean;
   /** TD4: cùng `chiConO`, giữ thêm lượt chưa xếp tuần (`planned`, không tuần) — việc "Chốt tuần MT" của Công việc. */
@@ -820,8 +822,8 @@ export function nguoiLamCuaLuot(classId: number | null, skills: readonly string[
 /** QUET-THEO-KY Q1: CHỈ phép kiểm bật — `listAttempts` `kemChuaTuan` đi câu `OR` cũ để so với `UNION ALL`. */
 export const listAttemptsOrKhiKiem = { bat: false };
 
-const ATTEMPT_SELECT = `
-  SELECT a.*,  s.full_name, s.dob, s.student_code, s.email AS student_email, s.status AS student_status, s.archived_at AS student_archived_at, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,
+const luotSelect = (them = '') => `
+  SELECT a.*, ${them} s.full_name, s.dob, s.student_code, s.email AS student_email, s.status AS student_status, s.archived_at AS student_archived_at, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,
          cy.route, cy.target_score, cy.khong_cam_ket, cy.programme_code AS cy_programme_code, cy.exam_month, cy.exam_period_id, cy.exam_date, cy.seq AS cycle_seq,
          cy.status AS cycle_status, cy.route_ten, cy.ended_at AS cycle_ended_at, ${MOC_N199_SQL} AS moc_n199,   -- N198 / N199: lộ trình đã kết thúc → chỉ xem (khoaLtDong)
          c.code AS class_code, c.programme_code, c.lich_mt AS lop_lich_mt, c.route AS lop_route, c.branch_id, b.name AS branch_name, b.code AS branch_code,
@@ -832,6 +834,9 @@ const ATTEMPT_SELECT = `
     LEFT JOIN classes c ON c.id = a.class_id
     LEFT JOIN branches b ON b.id = c.branch_id
     LEFT JOIN report_periods pr ON pr.id = a.planned_period_id`;
+const ATTEMPT_SELECT = luotSelect();
+/** N475: kèm lớp HV đang học. */
+const LUOT_KEM_LOP_NAY = luotSelect(`${LOP_NAY_SQL('a')} AS lop_nay,`);
 
 /** Đợt 28b (`docTruoc`): câu đọc của `listAttempts` — danh sách lượt, rồi lịch · điểm · Case · người giữ · ghi đè đi chung. */
 export function docListAttempts(p: Principal, f: AttemptFilters = {}): (() => unknown)[] {
@@ -897,7 +902,7 @@ function dongLuot(p: Principal, f: AttemptFilters): { rows: any[] | null; scopeE
 
   const w = where.join(' AND ');
   /* TD-QUET: dòng danh sách không có cờ nhắc nhận xét (ô dựng `chiDem` bên dưới) → không đọc "MT mới nhất" (trước: câu con mỗi dòng ~100 bước, TL-VIEC). */
-  const CHON = ATTEMPT_SELECT;
+  const CHON = f.kemLopNay ? LUOT_KEM_LOP_NAY : ATTEMPT_SELECT;
   /* `a.id` phá hoà: trùng tuần + tên thì thứ tự không còn tuỳ SQLite. Câu ghép: ORDER BY theo tên cột kết quả. */
   const rows = (tachHaiVe
     ? conn.prepare(`${CHON} WHERE ${w} AND ${CON_O_SQL}
@@ -974,6 +979,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
         id: a.id,
         kind: a.kind,
         studentId: a.student_id, studentName: a.full_name, studentCode: a.student_code,
+        lopNay: a.lop_nay as string | null | undefined,   // N475: chỉ khi `kemLopNay`
         classId: a.class_id, classCode: a.class_code, branchId: a.branch_id, branchName: a.branch_name,
         /** MH2: mã chương trình lớp — tên môn FOU G+V/P ở danh sách. */
         programmeCode: ma,
@@ -1054,6 +1060,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
       studentId: a.student_id,
       studentName: a.full_name,
       studentCode: a.student_code,
+      lopNay: a.lop_nay as string | null | undefined,   // N475: HV đã sang lớp khác, chỉ khi `kemLopNay`
       classId: a.class_id,
       classCode: a.class_code,
       branchId: a.branch_id,
@@ -3240,7 +3247,7 @@ export function baiChamSpeaking(p: Principal, today = demoToday(),
   const attempts: any[] = [];
   theoLo(lop, (lo, ph) => {
     attempts.push(...conn.prepare(
-      `${ATTEMPT_SELECT}
+      `${LUOT_KEM_LOP_NAY}
         WHERE a.class_id IN (${ph}) AND a.kind IN ('mock', 'mt0') AND a.status != 'cancelled' AND a.lich_su = 0
           AND ${LUOT_HIEN_TAI_SQL('a', 's')} AND ${LOP_CON_VIEC_SQL('a', 'c')} AND ${TUAN_S_SQL} <= ?
           AND (NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = a.id AND sc.skill = 'speaking' AND ${O_FT_XONG_SQL('sc', 'a')})
@@ -3272,6 +3279,7 @@ export function baiChamSpeaking(p: Principal, today = demoToday(),
       /* S-CHEO-CN: lớp thường có bài lên đầu panel (`soSanhLopCham`) — từ `bangLop` đã nạp, không thêm câu. */
       laThuong: !bangLop().get(a.class_id)?.isFastTrack,
       weekStart: cell.weekStart, kyVong: kyVongCuaLuot(a), cho, cell, cells, result,
+      ...(a.lop_nay ? { lopNay: a.lop_nay as string } : {}),   // N475: HV đã sang lớp khác
       ...(laMt0(a) ? { mt0Sos: kyNangSosMt0(result.bands, a.target_at_attempt ?? null, a.programme_code, kyNangHuy(skillRows)) } : {}),
     }];
   }).sort((x, y) => soSanhLop({ code: x.classCode }, { code: y.classCode }) || x.studentName.localeCompare(y.studentName, 'vi') || x.attemptNo - y.attemptNo);
