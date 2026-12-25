@@ -352,7 +352,7 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, onTaiLa
     case 'missing_data':
       /* R3-W2 (rà 24/11): mốc PA chưa có lịch — Nhập dự kiến thi = panel Chốt ngày thi của lộ trình · Xếp lịch MTn = panel Lịch MT (hàng chưa xếp có nút Xếp lịch). */
       /* MT-QUA-THI: MT sau ngày thi — cùng panel Lịch MT (dời tuần / xoá MT tại chỗ). */
-      if ((it.key.startsWith('moc:') || it.key.startsWith('mt-thi:')) && it.cycleId) {
+      if (/^(moc|mt-thi|thieu-mt):/.test(it.key) && it.cycleId) {
         if (it.kind === 'thi') {
           return <PanelChotNgayThi key={it.key} cycleId={it.cycleId} em={{ id: it.studentId!, ten: it.studentName }} lop={lop} duKien={null}
             onDong={onDong} onDaLam={doi} onTiep={onTiep} />;

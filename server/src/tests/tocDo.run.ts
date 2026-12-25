@@ -1786,7 +1786,7 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
        Trước: QL toi 22fa3e9420b8585f · QL tat-ca 920d38e0cbd95373 · QT tat-ca 8e06c3ecae91e7a0 · QT tat-ca cn 95cb87e54dc6abd9.
        Gộp PR-87 / PR-90 (9d551a964): đảo lại đúng dòng đó trong bản build → cả 11 băm trùng băm của 9d551a964 (tocDo EXIT 0).
        Trước (9d551a964): QL tat-ca a5a74b9e6b351c06 · QT tat-ca cd95bce48da8b8ab · QT tat-ca cn be3331ec2f160c2e (QL toi như trên) */
-    'QL toi': 'f213dd6f1d339479', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'ab6fe13f033d134c', 'GVBM toi': '686edc63980486ce',
+    'QL toi': 'b86fea53c87b3ab7', 'QT toi': '4ed1fc3fa34653f2', 'GVCN toi': 'ab6fe13f033d134c', 'GVBM toi': '686edc63980486ce',
     /* BPXL-1 (N57, 20/11): chụp lại 'ADMIN toi' — seed thêm tài khoản demo BPXL (cuối seed) → tài khoản Admin đo (tạo sau seed) id +1, `ownerId` việc của Admin đổi theo;
        không việc nào đổi. Trước: ADMIN toi c07a10f6b7a499e7 */
     /* NHẸ HƠN (chủ SP 22/11): chụp lại 'QT tat-ca' — đổi CÓ CHỦ Ý CHỈ chuỗi ngày: ngày luôn dd/mm/yyyy (`shortDate` / `ngay`) ở `reason` / `contextLabel`
@@ -1836,8 +1836,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 34: chụp lại 4 băm (7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ hạn "Kết quả họp" không trước Xếp lịch họp (`hanPhanMeeting`). So JSON ×1 trước ↔ sau theo khoá việc: lệch CHỈ `due`
        của 5 việc (18/09 → 20/09) và thứ tự theo hạn. Đã kiểm: trả đúng hàm đó về cũ trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0).
        Trước: QL toi 0947db62e767fc33 · QL tat-ca 463c7240a17ca82a · QT tat-ca 17ecf6994070878e · QT tat-ca cn 06281fae9b366c62 */
-    'GVCN_THUONG toi': 'ab6fe13f033d134c', 'ADMIN toi': '7ced770f81f031ae', 'QL tat-ca': '2848ef27e6abca89', 'QT tat-ca': '7d9769d8bd410bb5',
-    'QT tat-ca cn': '7dac9546a211db3f', 'QL gvcn': 'ab138e72f6660c3a', 'GVS toi': 'c29d15ef61be587c',
+    'GVCN_THUONG toi': 'ab6fe13f033d134c', 'ADMIN toi': '7ced770f81f031ae', 'QL tat-ca': 'f4ac0f430d8f4447', 'QT tat-ca': 'c7ebcd8a567cbb62',
+    'QT tat-ca cn': '3e64ae6d7d26209e', 'QL gvcn': 'ab138e72f6660c3a', 'GVS toi': 'c29d15ef61be587c',
     /* N219 A5 (chủ SP 13/12, N206): chụp lại 7 băm (QT / ADMIN / GVBM / GVS toi giữ) — đổi CÓ CHỦ Ý. So JSON main 49c6be746 ↔ nhánh, 11 góc: lệch CHỈ
        Q7 (Kết quả Progress TVV chờ Báo cáo PH → seed bớt việc, id việc Trao đổi với PH dịch), Q2 (Kết quả họp chỉ sinh khi Xếp lịch xong; seed Xếp lịch Châu / Linh
        đã xong "họp 17/09 09:00" → `phu` + `conXong`), Q3 (việc chính SOS rời Công việc khi người giữ hết việc con: sos_cha 121 / 123 / 185), Q1 (bỏ thẻ Báo Head → `conTong` bớt).
@@ -1909,6 +1909,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 35c (N479): chụp lại 9 băm (QT / ADMIN toi giữ) — đổi CÓ CHỦ Ý CHỈ `due` của Thêm PA, bước GVCN và việc chính SOS, Kết quả họp, Trao đổi với PH (trừ vi phạm), thứ tự theo hạn
        mới, câu gợi ý hai nhóm Trao đổi với PH, Bàn giao. Đã so JSON ×3 main 9d9846631 ↔ nhánh, 11 góc: cùng tập việc, không trường nào khác lệch.
        Trước: QL toi 4baa0b44af502f93 · GVCN toi 0b7ee68abdbcbadc · GVBM toi 8467f29696af5696 · GVCN_THUONG toi 0b7ee68abdbcbadc · QL tat-ca 88290f2722614ed6 · QT tat-ca 37f79071df45cd89 · QT tat-ca cn 09ad9d09c0c4ce46 · QL gvcn 555af5510c304b4e · GVS toi 13ee0d7250024435 */
+    /* Đợt 36a: chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' (7 góc khác giữ) — đổi CÓ CHỦ Ý: thêm việc `thieu-mt:` (HV FT thiếu MT, "Xếp lịch MTn" của Head) và
+       câu gợi ý nhóm Trao đổi với PH · Meeting ("không có Lead TVV thì Head gán TVV"). Đã kiểm: tắt đúng hai điều đó trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0).
+       Trước: QL toi f213dd6f1d339479 · QL tat-ca 2848ef27e6abca89 · QT tat-ca 7d9769d8bd410bb5 · QT tat-ca cn 7dac9546a211db3f */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [
@@ -2421,6 +2424,8 @@ await checkAsync('TOC-PUT #1b · /my-work?nguoi=tat-ca&cuaToi= = hai GET riêng 
     const kem = await doSql(vai, 'GET', `/my-work?branchId=${CN}&nguoi=tat-ca&cuaToi=${CN}`);
     assert(toi.status === 200 && tatCa.status === 200 && kem.status === 200, `${vai}: ${toi.status} · ${tatCa.status} · ${kem.status}`);
     const { cuaToi, ...con } = kem.json as Record<string, unknown>;
+    /* KC-1b: đường kèm gắn `khanDuoc` cho cả "Của tôi" (`ganKhanDuoc`, 0 câu), GET riêng thì không — so phần còn lại, như prVn3. Đợt 36a: Head trên seed mới có việc loại này (`thieu-mt:`). */
+    for (const x of (cuaToi as any).dong as any[]) for (const y of [x, ...(x.con ?? [])]) delete y.khanDuoc;
     assert(JSON.stringify(con) === JSON.stringify(tatCa.json), `${vai}: phần "Tất cả" khác GET riêng`);
     assert(JSON.stringify(cuaToi) === JSON.stringify(toi.json), `${vai}: phần "Của tôi" khác GET riêng (badge)`);
     console.log(`      (đo ${vai}: Của tôi ${toi.n} + Tất cả ${tatCa.n} = ${toi.n + tatCa.n} câu → kèm ${kem.n} câu)`);

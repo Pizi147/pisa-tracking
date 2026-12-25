@@ -313,8 +313,8 @@ export function moLoTrinhMoi(p: Principal, o: {
       dv?.score ?? null, dv?.l ?? null, dv?.r ?? null, dv?.w ?? null, dv?.s ?? null, dv?.w1 ?? null, dv?.w2 ?? null, dv?.grammar ?? null, dv?.attemptId ?? null,
       dv?.source ?? null, dv?.note ?? null,
       startPeriodId, o.ngay, nowIso(), o.denLop.ft ? st?.monDangKy ?? null : null, o.resetBac ? 1 : 0,   // P8: chỉ FT
-      /* N239: Lộ trình mới sau thi = ô của panel; Chuyển lớp / Học lại FT → FT = số HV đã mua của lộ trình cũ. */
-      !o.denLop.ft ? null : st ? st.soMt ?? null : o.tuLop.ft ? cu?.so_mt ?? null : null).lastInsertRowid);
+      /* N239: Lộ trình mới sau thi = ô của panel; Chuyển lớp / Học lại = số HV đã mua của lộ trình cũ (Đợt 36a: cả lớp thường → FT, thường → thường); FT → lớp thường = trống. */
+      o.denLop.ft ? (st ? st.soMt ?? null : cu?.so_mt ?? null) : o.tuLop.ft ? null : cu?.so_mt ?? null).lastInsertRowid);
   if (o.denLop.ft) taoMtMacDinh(moiId, { actorUserId: p.userId });   // M1: vào lớp FT / đổi LT ↔ RF = lộ trình mới có lịch MT mặc định
   else taoBaiThuongMacDinh([moiId], p.userId, o.ngay);               // PR-LT2a M1b: sang lớp thường = tự có bài Progress / Final Test (OV-13l: bài tuần này vẫn có)
   return { moiId, route };
@@ -781,7 +781,7 @@ export function apDungCaLop(p: Principal, o: {
   /* PR-NT (chủ sản phẩm 04/10): lên lớp / học lại lớp thường giữ Target + Dự kiến thi — đọc khoá cũ MỘT câu trước khi đóng. */
   const khoaCu = new Map<number, any>();
   theoLo(o.dongs.map((d) => d.sid), (lo, ph) => {
-    for (const c of conn.prepare(`SELECT id, student_id, target_score, khong_cam_ket, exam_month, exam_date, exam_period_id, programme_code,
+    for (const c of conn.prepare(`SELECT id, student_id, target_score, khong_cam_ket, exam_month, exam_date, exam_period_id, programme_code, so_mt,
                                           thi_that_l, thi_that_r, thi_that_w, thi_that_s, thi_that_ngay, thi_that_khong_thi FROM learning_cycles
                                    WHERE status = 'active' AND student_id IN (${ph})`).all(...lo) as any[]) khoaCu.set(c.student_id, c);
   });
@@ -840,15 +840,16 @@ export function apDungCaLop(p: Principal, o: {
         giuThi ? thiCu.exam_month ?? null : d.thangThi ? d.thangThi.slice(0, 7) : null, giuThi ? thiCu.exam_date ?? null : d.thangThi && d.thangThi.length === 10 ? d.thangThi : null, giuThi ? thiCu.exam_period_id ?? null : null,
         d.toClass.ft ? ftPeriodId : (startPeriodOf.get(d.toClassId) ?? null), o.ngay, 'active', now, d.resetBac ? 1 : 0,
         dv?.score ?? null, dv?.l ?? null, dv?.r ?? null, dv?.w ?? null, dv?.s ?? null, dv?.source ?? null, dv?.note ?? null,
+        thiCu?.so_mt ?? null,   // Đợt 36a: Số lượng MT đi theo HV (lớp nguồn luôn là lớp thường)
       ];
     });
     /* OV-13o: Target / KCK lộ trình mới so với khoá cũ — cho nhật ký Chuyển lớp từng em (cột 5, 6 của dòng chèn). */
     o.dongs.forEach((d, i) => tgMoi.set(d.sid, doiTg(khoaCu.get(d.sid), { target_score: params[i][4] as number | null, khong_cam_ket: params[i][5] as number })));
-    /* 21 cột/em: `chenNhieuDong` tự chia lô theo trần tham số. */
+    /* 22 cột/em: `chenNhieuDong` tự chia lô theo trần tham số. */
     chenNhieuDong(
       `INSERT INTO learning_cycles (student_id, seq, route, programme_code, target_score, khong_cam_ket, exam_month, exam_date, exam_period_id,
                                     start_period_id, started_at, status, created_at, reset_bac_y_thuc,
-                                    baseline_score, baseline_listening, baseline_reading, baseline_writing, baseline_speaking, baseline_source, baseline_note)`, params);
+                                    baseline_score, baseline_listening, baseline_reading, baseline_writing, baseline_speaking, baseline_source, baseline_note, so_mt)`, params);
     /* M1: em sang FT có lịch MT mặc định. INSERT nhiều dòng không trả id → đọc lại MỘT câu; tạo lượt theo lô (PR-TOC). */
     const ftSids = o.dongs.filter((d) => d.toClass.ft).map((d) => d.sid);
     if (ftSids.length) {

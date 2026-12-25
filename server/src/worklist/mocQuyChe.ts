@@ -8,6 +8,11 @@ import { lichMtCua } from '../classes/schedule.ts';
 import { addDays } from '../util.ts';
 import { mondayOf } from '../platform/week.ts';
 
+/** N239: tuần hoàn thành MT muộn nhất của lộ trình (`lc` = bí danh learning_cycles). */
+export const TUAN_MT_CUOI_SQL = (lc: string) => `(SELECT MAX(pr.week_start) FROM assessment_attempts x JOIN attempt_skills k ON k.attempt_id = x.id AND k.required = 1 AND k.sit_status != 'cancelled'
+                 JOIN report_periods pr ON pr.id = k.planned_period_id
+                WHERE x.cycle_id = ${lc}.id AND x.kind = 'mock' AND x.status != 'cancelled')`;
+
 export const SQL_MOC = `SELECT iv.id, iv.case_id, iv.moc_quy_che, COALESCE(sc.student_id, a.student_id) AS sid, s.full_name,
               COALESCE(a.class_id, cur.class_id) AS class_id, COALESCE(ac.code, cc.code) AS class_code,
               COALESCE(ac.branch_id, cc.branch_id) AS branch_id, a.attempt_no, a.cycle_id, iv.bo_qua_moc, iv.bo_qua_luc, ub.full_name AS bo_qua_ten,
@@ -15,9 +20,7 @@ export const SQL_MOC = `SELECT iv.id, iv.case_id, iv.moc_quy_che, COALESCE(sc.st
               (SELECT COUNT(*) FROM assessment_attempts x WHERE x.cycle_id = lc.id AND ${LUOT_MT_DA_CO_SQL('x')}) AS so_mt_co,
               /* N239: Số lượng MT + ngày thi cụ thể + tuần hoàn thành MT muộn nhất — MT kế không còn tuần trước ngày thi thì việc ghi lý do. */
               lc.so_mt, COALESCE(lc.thi_that_ngay, lc.exam_date) AS ngay_thi,
-              (SELECT MAX(pr.week_start) FROM assessment_attempts x JOIN attempt_skills k ON k.attempt_id = x.id AND k.required = 1 AND k.sit_status != 'cancelled'
-                 JOIN report_periods pr ON pr.id = k.planned_period_id
-                WHERE x.cycle_id = lc.id AND x.kind = 'mock' AND x.status != 'cancelled') AS tuan_mt_cuoi,
+              ${TUAN_MT_CUOI_SQL('lc')} AS tuan_mt_cuoi,
               ${CASE_SAU_THI_SQL('sc', 's.id')} AS sau_thi   -- N46: không thành việc; vẫn điền mốc (dienMocQuyChe đọc cùng câu)
          FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id
          LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
@@ -35,18 +38,24 @@ export const SQL_MOC = `SELECT iv.id, iv.case_id, iv.moc_quy_che, COALESCE(sc.st
                             AND nx.status != 'cancelled' AND ${LUOT_HUY_HET_SQL('nx')})
 `;
 
+/**
+ * N239 (thiết kế 3.3, PTA chốt 4): máy không tạo MT từ tuần ngày thi trở đi — việc nói rõ, Head xếp tay sớm hơn hoặc giảm Số lượng MT (tính lúc đọc).
+ * null = MT{n} còn tuần, hoặc chưa có ngày thi cụ thể. Chung cho `moc:` và `thieu-mt:`.
+ */
+export function lyDoHetTuan(n: number, r: { ngay_thi?: string | null; tuan_mt_cuoi?: string | null }): string | null {
+  const ngayThi = String(r.ngay_thi ?? '');
+  return ngayThi.length === 10 && !!r.tuan_mt_cuoi && addDays(String(r.tuan_mt_cuoi).slice(0, 10), 7) >= mondayOf(ngayThi)
+    ? `MT${n} không còn tuần trước ngày thi ${ngayThi.slice(8, 10)}/${ngayThi.slice(5, 7)} — xếp tay sớm hơn hoặc giảm Số lượng MT` : null;
+}
+
 /** Chữ của việc `moc:` + `dau` = mốc đang thiếu (`mt{n}` | `thi`) — bỏ qua ghi mốc này; mốc khác thì việc hiện lại. */
 export function viecMoc(r: { moc_quy_che: string; attempt_no: number | null; full_name: string | null; ngay_thi?: string | null; tuan_mt_cuoi?: string | null }) {
   const thi = r.moc_quy_che === 'until_exam';
   const n = (r.attempt_no ?? 0) + 1;
   const ten = r.full_name ?? 'Học viên';
-  /* N239 (thiết kế 3.3, PTA chốt 4): máy không tạo MT từ tuần ngày thi trở đi — việc nói rõ, Head xếp tay sớm hơn hoặc giảm Số lượng MT (tính lúc đọc). */
-  const ngayThi = String(r.ngay_thi ?? '');
-  const hetTuan = !thi && ngayThi.length === 10 && !!r.tuan_mt_cuoi && addDays(String(r.tuan_mt_cuoi).slice(0, 10), 7) >= mondayOf(ngayThi);
   return {
     thi, dau: thi ? 'thi' : `mt${n}`,
-    reason: hetTuan ? `MT${n} không còn tuần trước ngày thi ${ngayThi.slice(8, 10)}/${ngayThi.slice(5, 7)} — xếp tay sớm hơn hoặc giảm Số lượng MT`
-      : `PA theo quy chế ${thi ? 'đến lúc thi' : `đến MT${n}`} đang chạy nhưng chưa có ${thi ? 'ngày thi' : 'lịch'}`,
+    reason: (!thi && lyDoHetTuan(n, r)) || `PA theo quy chế ${thi ? 'đến lúc thi' : `đến MT${n}`} đang chạy nhưng chưa có ${thi ? 'ngày thi' : 'lịch'}`,
     tieuDe: thi ? `Nhập dự kiến thi · ${ten}` : `Xếp lịch MT${n} cho ${ten}`,
     phu: thi ? 'Nhập dự kiến thi' : `Xếp lịch MT${n}`,
   };

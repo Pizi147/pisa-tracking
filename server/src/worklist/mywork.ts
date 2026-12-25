@@ -51,6 +51,7 @@ import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { dongViecGiao, dongXuLyHetDot, ganGio, ganKhan, laLeadBpxl, nguoiGiuVai, tenGhiDeMap, vaiQuanLyLam, viecGiaoChoToi } from './giaoViec.ts';
 import { chuKhung, giaoChoNguoi, giaoKhung, LOAI_KHUNG, sosGiaoCho, type LoaiKhung } from './khungViec.ts';
 import { SQL_MOC, viecMoc } from './mocQuyChe.ts';
+import { docThieuMt, viecThieuMt } from './thieuMt.ts';
 import { headCua, nguoiQuanLy } from './nguoiNhan.ts';
 import { dongChaCongViec, nguoiGiuCha } from '../yThuc/sosCha.ts';
 import { demBuocSos, nguoiVai } from '../yThuc/tuyen.ts';
@@ -378,7 +379,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   /* B5-04 (N237 ⑤): việc sinh khi GĐCN/CX ghi kết quả họp (lượt không có Trao đổi với PH riêng) — TVV báo PH kết quả buổi họp. */
   phoi_hop_tvv: {
     label: 'Trao đổi với PH · Meeting CX/GĐCN',
-    hint: 'Meeting CX/GĐCN (sau Mock) đã có kết quả — báo PH kết quả buổi họp và ghi lại. HV chưa có TVV thì Lead TVV chi nhánh báo (không có thì Head).',   // N164: GVCN không báo PH (N72 ⑤, N76b)
+    hint: 'Meeting CX/GĐCN (sau Mock) đã có kết quả — báo PH kết quả buổi họp và ghi lại. HV chưa có TVV thì Lead TVV chi nhánh báo; không có Lead TVV thì Head gán TVV.',   // N164: GVCN không báo PH (N72 ⑤, N76b)
   },
   meeting_xep_lich: {
     label: 'Xếp lịch họp',
@@ -1284,7 +1285,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       () => lopChoChotLoTrinh(p, f.branchId ?? null, today), docBanGiao, docBanGiaoGv,
       docPhoiHop, docChaSos,
       () => [docBcPh1(), docBcPhQuaHan()], docHoSoTvv, docMtCu, docMtTrung, docXepLaiVang,
-      () => xemNguoiKhac && docNho(SQL_MOC), () => xemNguoiKhac && docNho(sqlMtThi()), docEmMoi, () => trangThaiYThuc([...docUngVien(), ...docEmMoi()].map((r) => r.id as number), today),
+      () => xemNguoiKhac && docNho(SQL_MOC), () => xemNguoiKhac && docNho(sqlMtThi()), docThieuMtQl, docEmMoi, () => trangThaiYThuc([...docUngVien(), ...docEmMoi()].map((r) => r.id as number), today),
       () => lopKyVong(p, f.branchId ?? null), () => viecThiThat(p, { today, tatCa, branchId: f.branchId ?? null }), () => viecBuocTiep(p, { today, tatCa, branchId: f.branchId ?? null }),
       () => viecBaoPhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null }), () => viecHoiTinhHinhCuaToi(p, { today, tatCa, branchId: f.branchId ?? null })]);
   }
@@ -2133,6 +2134,13 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const pv = xemNguoiKhac && co('missing_data') ? scopeFor(p, PERMISSIONS.CASE_APPROVE) : null;
     return pv && !pv.none ? classScopeSql(pv, 'c') : null;
   }
+  /** Đợt 36a: HV FT thiếu MT trong phạm vi Duyệt Case của người xem. */
+  function docThieuMtQl() {
+    const pv = pvMtQl();
+    /* "Của tôi" của người không giữ việc Head ở chi nhánh nào (GĐCN, QT khi mọi chi nhánh có Head): không có dòng nào, khỏi đọc. */
+    if (!pv || !(tatCa || [...new Set([...bangLop().values()].map((l) => l.branchId))].some((cn) => giuQl(cn)))) return [];
+    return docThieuMt(pv);
+  }
   function docMtTrung(): any[] {
     const pv = pvMtQl();
     return !pv ? [] : docNho(`SELECT t.*, c.code ma_lop, c.branch_id cn FROM (
@@ -2191,6 +2199,8 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       });
     }
   }
+  /** Đợt 36a: lộ trình đã có việc xếp / sửa lịch MT (`moc:` đến MT kế · `mt-thi:`), kể cả Head đã Bỏ qua — không thêm `thieu-mt:`. */
+  const coViecMt = new Set<number>();
   if ((xemNguoiKhac || mocToi.length) && co('missing_data')) {
     const truoc = docMoc();
     if (truoc.length) {
@@ -2198,6 +2208,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       const sau = truoc.filter((r) => !coMoc.has(r.id));
       napTruocPhamVi(sau.map((r) => r.sid));   // PR-S3F #4: `can()` từng dòng đọc bộ nhớ, không N+1
       for (const r of sau) {
+        if (r.moc_quy_che !== 'until_exam' && r.cycle_id) coViecMt.add(r.cycle_id);
         if (f.branchId && r.branch_id !== f.branchId) continue;
         if (r.sau_thi) continue;   // N46: lộ trình đã có KQ thi thật
         const v = viecMoc(r);
@@ -2237,6 +2248,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const ds = docNho(sqlMtThi());
     napTruocPhamVi(ds.map((r) => r.sid));
     for (const r of ds) {
+      coViecMt.add(r.id);
       if (f.branchId && r.branch_id !== f.branchId) continue;
       if (!can(p, PERMISSIONS.CASE_APPROVE, { classId: r.class_id, studentId: r.sid })) continue;
       const minh = giuQl(r.branch_id ?? null);
@@ -2256,6 +2268,21 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
         ownerId: minh ? p.userId : headCua(r.branch_id ?? null), owner: null, mine: minh, due: null, statusLabel: v.thi, boQuaDuoc: true,
       });
     }
+  }
+  /* Đợt 36a: HV FT thiếu MT, không PA nào chờ MT kế — "Xếp lịch MTn" của Head (người giữ như `mt-thi:`), mở Lịch MT tại chỗ. Quyền Duyệt Case lọc sẵn trong câu (phạm vi lớp), vai khác không đọc. */
+  for (const r of docThieuMtQl()) {
+    if (coViecMt.has(r.id) || (f.branchId && r.branch_id !== f.branchId)) continue;
+    const minh = giuQl(r.branch_id);
+    if (!minh && !tatCa) continue;
+    const v = viecThieuMt(r);
+    items.push({
+      key: `thieu-mt:${r.id}`, group: 'missing_data', urgency: 'normal',
+      studentId: r.sid, studentName: r.full_name ?? 'Học viên', classId: r.class_id, classCode: r.class_code,
+      attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: null,
+      reason: v.reason, tieuDe: v.tieuDe, phu: v.phu, ...{ cycleId: r.id },
+      actionLabel: 'Xếp lịch', href: duongHoSoHocVien(r.sid, { loTrinh: r.id, mo: 'lo-trinh' }),
+      ownerId: minh ? p.userId : headCua(r.branch_id), owner: null, mine: minh, due: null, statusLabel: 'Chưa có lịch', boQuaDuoc: false,
+    });
   }
 
   // ------------------------------------------------- 5. Case chưa có người phụ trách
@@ -2809,7 +2836,8 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     /* Lỗi cẩm nang 03/12 (N74): việc Head tính lúc đọc nay đứng tên `headCua` — người khác làm thay theo cùng quyền khi lưu (Chốt lộ trình: class.edit · Xếp lịch MT: case.approve). */
     if (it.group === 'chot_len_ft') return !!lop && can(p, PERMISSIONS.CLASS_EDIT, lop);
     /* N140 PR-A2: Nhận Case — Quản lý duyệt Case chọn thay người nhận (`nhanCase` → CASE_APPROVE); theo lớp, không tra chi nhánh theo em. */
-    if (it.group === 'nhan_case') return !!lop && can(p, PERMISSIONS.CASE_APPROVE, lop);
+    /* Đợt 36a: Xếp lịch MT của HV thiếu MT cũng theo lớp — hỏi kèm HV thì GĐCN tốn một câu mỗi HV. */
+    if (it.group === 'nhan_case' || it.key.startsWith('thieu-mt:')) return !!lop && can(p, PERMISSIONS.CASE_APPROVE, lop);
     if (it.group === 'missing_data' && it.key.startsWith('moc:')) return !!lop && can(p, PERMISSIONS.CASE_APPROVE, { ...lop, studentId: it.studentId ?? undefined });
     const c = it.caseId ? ctx.get(it.caseId) : undefined;
     return !!c && nhomViecCua(it.group) === 'case-hoc-thuat' && can(p, PERMISSIONS.SOS_EDIT, c);

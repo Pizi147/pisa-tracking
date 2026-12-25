@@ -71,7 +71,7 @@ export const EN_HD3_ADMIN = {
   'Mock: "-" lần 1 dời sang tuần sau, lần 2 huỷ; lớp thường dời, không tự huỷ.': 'Mock: "-" 1st time moves to next week, 2nd time cancels; regular classes move, never auto-cancel.',
   'Mở <b>Phân tích</b>, chọn tab <b>Chi nhánh</b> · <b>Thi thật</b> · <b>SOS</b> · <b>Giáo viên</b>.': 'Open <b>Analysis</b> and pick <b>Branch</b> · <b>Real exams</b> · <b>SOS</b> · <b>Teachers</b>.',
   'Mục không làm được hiện mờ kèm lý do, như Dời hạn chấm: Chỉ Head.': 'Items you cannot do are dimmed with a reason, like Extend marking due: Heads only.',
-  'Meeting CX/GĐCN: BPXL xếp lịch, GĐCN ghi kết quả (không có thì CX, rồi Head), TVV báo PH — không chờ nhau. HV chưa có TVV: Lead TVV báo, không có thì Head.': 'CX/Head meeting: schedulers book, the branch director records (none: CX, then the Head), the consultant calls the parent — none waits for another. No consultant: the Lead consultant calls, else the Head.',
+  'Meeting CX/GĐCN: BPXL xếp lịch, GĐCN ghi kết quả (không có thì CX, rồi Head), TVV báo PH — không chờ nhau. HV chưa có TVV: Lead TVV báo, không có thì Head gán TVV.': 'CX/Head meeting: schedulers book, the branch director records (none: CX, then the Head), the consultant calls the parent — none waits for another. No consultant: the Lead consultant calls; with no Lead consultant, the Head assigns one.',
   'Mọi ô có điểm hoặc "-"; dòng rời ở cả hai bên.': 'As for teachers: every cell has a score or "-"; the row leaves both lists.',
   'Nhập sai, muốn sửa': 'Wrong entry, want to edit',
   'Nhập điểm hộ GV': 'Entering scores for a teacher',

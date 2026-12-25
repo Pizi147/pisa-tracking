@@ -76,7 +76,7 @@ const HAN_LO: Record<string, string> = {
 /** Khoá Công việc `<loại>:<id>…` → bảng của id. */
 const KHOA: Record<string, string> = {
   score: 'classes', khai_bac: 'classes', kyvong: 'classes', 'lich-su': 'classes', 'bc-ph-qh': 'classes', chotft: 'classes', 'mt-trung': 'students', 'xep-lai-vang': 'assessment_attempts',
-  bai: 'assessment_attempts', xem_nx_s: 'assessment_attempts', 'mt-thi': 'learning_cycles', moc: 'case_interventions', action: 'case_interventions', xnpa: 'case_interventions',
+  bai: 'assessment_attempts', xem_nx_s: 'assessment_attempts', 'mt-thi': 'learning_cycles', 'thieu-mt': 'learning_cycles', moc: 'case_interventions', action: 'case_interventions', xnpa: 'case_interventions',
   support: 'sos_cases', cause: 'sos_cases', ghi_nhan_xet: 'sos_cases', 'xnpa-case': 'sos_cases', owner: 'sos_cases', nhan_case: 'sos_cases', 'bc-dot': 'branches',
   'so-viec': 'branches', 'bao-ph': 'viec_bao_ph', yt_thuc_hien: 'discipline_measures', yt_xu_ly: 'students', yt_tra_lai: 'vi_pham_tra_lai', yt_hoi_tinh_hinh: 'tinh_hinh_hoc_tap',
 };
