@@ -368,9 +368,6 @@ const EN_D_WEB = {
   'Đã ghi {x} cho {tenCua}': 'Logged {x} for {tenCua}',
   '{nDong} vi phạm': (b) => so(b.nDong, 'incident', 'incidents'),
   'vi phạm': 'incident',
-  '{nDong} nhắc nhở': (b) => so(b.nDong, 'reminder', 'reminders'),
-  'nhắc nhở': 'reminder',
-  'Đã ghi nhắc nhở cho {length} học viên': (b) => `Reminder logged for ${so(b.length, 'student', 'students')}`,
   'Đã ghi vi phạm cho {length} học viên': (b) => `Incident logged for ${so(b.length, 'student', 'students')}`,
   'Chưa lưu học viên này.': 'This student is not saved.',
   'Đã lưu vi phạm': 'Incident saved',
@@ -387,7 +384,6 @@ const EN_D_WEB = {
   'và {x} học viên khác': (b) => `and ${so(b.x, 'other', 'others')}`,
   'Vi phạm': 'Incident',
   '+ Thêm vi phạm': '+ Add incident',
-  '+ Thêm nhắc nhở': '+ Add reminder',
   'Vi phạm {n}': 'Incident {n}',
   'Xoá dòng': 'Remove row',
   'Ngày': 'Date',
@@ -594,6 +590,10 @@ const EN_D_SHARED = {
   'Số MT không hợp lệ: {attemptNo}': 'Invalid MT number: {attemptNo}',
   'Tự học · 1 tháng': 'Self-study · 1 month',
   'Tự học': 'Self-study',   // tên gọn PA SOS tự sinh (tenPaGon của "Tự học · 1 tháng")
+  'Kèm 1-1': '1-on-1',
+  'Kèm 1-1 · đến MT{x}': '1-on-1 · to MT{x}',
+  'Kèm 1-1 · đến lúc thi': '1-on-1 · until the exam',
+  /* Tên cũ (N478): PA quy chế đã lưu còn chữ này. */
   'Tutor · đến MT{x}': 'Tutor · to MT{x}',
   'Tutor · đến lúc thi': 'Tutor · until the exam',
   'Trao đổi ngắn với HV': 'Quick talk with student',

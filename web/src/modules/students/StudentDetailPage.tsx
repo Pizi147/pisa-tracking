@@ -172,7 +172,7 @@ export default function StudentDetailPage() {
     if (t === 'hoc-thuat') next.delete('tab'); else next.set('tab', t);
     setParams(next, { replace: true });
   };
-  /* A5 (PR-YT4) · GD-7: đường Ý thức của em — CÙNG đường với tab bên trong; nay còn cho quyền "+ Task" (Vi phạm / Nhắc nhở · Báo / Hỏi tình hình), không thêm request. */
+  /* A5 (PR-YT4) · GD-7: đường Ý thức của em — CÙNG đường với tab bên trong; nay còn cho quyền "+ Task" (Vi phạm · Báo / Hỏi tình hình), không thêm request. */
   /* TD-NGUOI: Tiến độ trên lớp (tab Học thuật, `TienDoTrenLop`) gọi CÙNG LÚC hồ sơ — trước: chờ hồ sơ về mới gọi, thêm một lượt mạng. */
   useEffect(() => { if (id && tab === 'hoc-thuat') taiTruoc(`/students/${id}/bai-tren-lop`); }, [id, tab]);
   /* TOC-DO-2511: dải Chờ bạn duyệt (`DaiChoDuyet`, vẽ khi `viewer.coTheDuyet`) — người có quyền duyệt gọi CÙNG LÚC hồ sơ, không chờ hồ sơ về. */
@@ -428,7 +428,7 @@ export default function StudentDetailPage() {
           } />
         {/* ml-auto: xuống dòng ở 375 thì nút vẫn bám phải — menu ⋯ (mở về bên trái) không tràn khỏi màn. */}
         <div className="ml-auto flex flex-wrap items-start gap-2">
-          {/* GD-7 (③ R3.1, [XM-2]): "+ Task" (Case · Vi phạm / Nhắc nhở · Tình hình học tập) thay "+ Case" — em điền sẵn, không bước chọn em.
+          {/* GD-7 (③ R3.1, [XM-2]): "+ Task" (Case · Vi phạm · Tình hình học tập) thay "+ Case" — em điền sẵn, không bước chọn em.
               RKC (mở Q-B1): em Lưu trữ vẫn có (nút thường — [XM-5]). 375: nút tròn nổi (K8). */}
           {homNay && <NutGhiTienDo key={cy?.id} studentId={data.id} lopNay={lopLt} kn={chon === OVERALL ? null : chon} ct={cy?.programmeCode ?? null} homNay={homNay} />}
           {nutTask('dau')}

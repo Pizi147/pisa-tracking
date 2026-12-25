@@ -494,7 +494,7 @@ export function quyetBac(m: { id: number; student_id: number; kind: string; stat
   const truoc = !em ? 0 : bacHienTai(em.xuLy.filter((x) => x.id < m.id && x.status === 'done' && (!em.chuoi.length || (x.cycleId != null && em.chuoi.includes(x.cycleId)))),
     em.khai?.bac ?? null, em.khai?.moc ?? null);
   const b = bacCuaLoai(m.kind);
-  return b <= truoc ? 'Không nâng bậc' : b > truoc + 1 ? 'Vượt bậc' : 'Nâng bậc';
+  return b <= truoc ? 'Không nâng bậc VP' : b > truoc + 1 ? 'Vượt bậc' : 'Nâng bậc';
 }
 /** N187: "{nhãn} ({quyết định})" — nhãn đã nói thu hồi (việc báo lại) thì không lặp. */
 export const nhanCoQuyetBac = (nhan: string, m: Parameters<typeof quyetBac>[0]): string => {

@@ -797,7 +797,17 @@ function SuaThongTinPanel({ account, onClose, onDone }: { account: Account; onCl
         fullName: form.fullName, title: form.title || null, email: form.email, phone: form.phone || null,
         extraEmails: form.extraEmails.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean),
       });
-      toast.push('ok', t('Đã lưu thông tin'));
+      /* Đợt 37c: Hoàn tác gửi lại CHỈ ô đã đổi — ô người khác vừa sửa còn nguyên. Đổi email thì kèm email khác (máy bỏ email mới khỏi danh sách đó). */
+      const doi = (k: keyof typeof goc) => form[k] !== goc[k];
+      const cu = {
+        ...(doi('fullName') ? { fullName: account.fullName } : {}), ...(doi('title') ? { title: account.title } : {}),
+        ...(doi('email') ? { email: account.email } : {}), ...(doi('phone') ? { phone: account.phone } : {}),
+        ...(doi('email') || doi('extraEmails') ? { extraEmails: account.extraEmails } : {}),
+      };
+      toast.hoanTac(t('Đã lưu thông tin'), () => {
+        api.patch(`/admin/accounts/${account.id}`, cu)
+          .then(() => { invalidate('/admin/accounts'); toast.push('ok', t('Đã hoàn tác')); }, (e: any) => toast.push('error', e.message));
+      }, { key: `tk-${account.id}` });
       onDone();
     } catch (e: any) {
       if (e?.status === 409) { setTrung(email); document.getElementById(lf.oId('email'))?.focus(); }
