@@ -47,9 +47,9 @@ Nên lấy thêm: nhắc hết việc của một người bằng một nút, "�
 | Vai | Bấm gì | Thấy gì | Sửa |
 |---|---|---|---|
 | GVCN | Thêm Case, PA cho Khúc Nhật Minh | Mỗi kỹ năng bốn ô bắt buộc, tổng 8 ô; bấm Lưu mới biết | Bớt còn mô tả và phương án như A, B |
-| Head | Mở lớp, tìm việc trễ nhất | Mạc Gia Hân trễ 3 ngày nằm dòng thứ ba | Đưa việc trễ nhất lên đầu |
+| Head | Hồ sơ Lớp, tìm việc trễ nhất | Mạc Gia Hân trễ 3 ngày nằm dòng thứ ba | Đưa việc trễ nhất lên đầu |
 
-Đã sửa, tôi bấm lại đúng: ngày thi trống báo "Chọn ngày thi" · đổi lọc thì bỏ tích · hai lọc cộng nhau · quá hạn lâu nhất lên đầu · SOS 3 ghi "Đang làm", hạn · xoá được "Không nghe máy" ghi nhầm · hẹn gọi hiện ở danh sách · thẻ TVV chỉ đếm việc TVV đó giữ · TVV, GVCN ghi xong thì mở em gấp nhất · số Lệch nhịp mở đúng bảy em · việc trễ nhất màu đỏ · GV Speaking thấy "Speaking thiếu 1.5" · điểm MT nằm cạnh khung nhập · gõ Nội dung PA không mất chữ · "Đã nhắc 10/22 HV" · Quách Tường Vi ghi "quá hạn 1 ngày" · con trỏ vào sẵn ô ngày thi · hạn PA không quá ngày thi.
+Đã sửa, tôi bấm lại đúng: ngày thi trống báo "Chọn ngày thi" · đổi lọc thì bỏ tích · hai lọc cộng nhau · quá hạn lâu nhất lên đầu (Học viên & Lớp) · SOS 3 ghi "Đang làm", hạn · xoá được "Không nghe máy" ghi nhầm · hẹn gọi hiện ở danh sách · thẻ TVV chỉ đếm việc TVV đó giữ · TVV, GVCN ghi xong thì mở em gấp nhất · số Lệch nhịp mở đúng bảy em · việc trễ nhất màu đỏ · GV Speaking thấy "Speaking thiếu 1.5" · điểm MT nằm cạnh khung nhập · gõ Nội dung PA không mất chữ · "Đã nhắc 10/22 HV" · Quách Tường Vi ghi "quá hạn 1 ngày" · con trỏ vào sẵn ô ngày thi · hạn PA không quá ngày thi.
 
 **P2:** "Đã nhắc Hạ Vy" không ghi HV nào (Head) · số đạt "/14" trong lớp 20 HV không nói rõ 6 HV kia (Head) · "Lưu, HV kế" đưa từ 2/20 về 1/20, dễ tưởng đi xuống (GVCN) · bấm "11 dưới Target" ra 21 HV.
 **Thừa:** hàng tên GV theo kỹ năng ở đầu lớp (GVCN, TVV). **Thiếu:** ai xếp lịch, phòng ở đầu lớp (CX); một câu lớp này ổn hay không (GĐCN).
