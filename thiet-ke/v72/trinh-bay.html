@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trình bày từng bước</title>
+<link rel="stylesheet" href="nen/khung.css">
+<style>
+body{margin:0;background:#050912;overflow:clip}
+#tb{position:fixed;left:0;right:0;bottom:0;z-index:9000;background:#10182f;color:#eef2fb;font:400 15px/1.45 'Be Vietnam Pro',system-ui,sans-serif;box-shadow:0 -6px 24px rgb(10 16 34/.28)}
+#tb *{box-sizing:border-box}
+#tb button,#tb a.tb-n{font:inherit;font-size:14px;font-weight:500;height:34px;padding:0 12px;border-radius:8px;border:1px solid #4d5d8a;background:#1c2748;color:#fff;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+#tb button:hover,#tb a.tb-n:hover{background:#2a3968;border-color:#9cb0ea}
+#tb button.chinh{background:#fff;color:#141a2b;border-color:#fff;font-weight:600}
+#tb button.chinh:hover{background:#dfe6fb}
+#tb button[aria-pressed=true]{background:#dfe6fb;color:#141a2b}
+#tb button:disabled{ cursor: not-allowed; background: transparent; color: #fff; border-color: #4d5d8a; opacity: .4; }
+#tb :focus-visible{outline:2px solid #ffd166;outline-offset:2px}
+.tb-dau{display:flex;align-items:center;gap:8px;padding:10px 20px 8px}
+.tb-dau b{font-size:17px;margin-right:4px}
+.tb-dau .so{color:#b9c5e8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tb-dau .vai{background:#2b3a6b;border-radius:99px;padding:2px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+.tb-dau .day{margin-left:auto;display:flex;gap:8px}
+.tb-than{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.85fr);gap:28px;padding:0 20px 14px;max-height:190px;overflow:auto}
+.tb-than h4{margin:0 0 2px;font-size:13px;font-weight:600;color:#b9c5e8}
+.tb-than ol,.tb-than ul{margin:0;padding-left:20px}
+.tb-than li{margin-top:3px}
+#tb .tb-chi{all:unset;cursor:pointer;border-bottom:1px dashed #8ea2dd}
+#tb .tb-chi:hover{color:#ffd166;border-color:#ffd166}
+#tb .tb-chi:focus-visible{outline:2px solid #ffd166}
+#tb .tb-than ol:has(li:nth-child(5)){columns:2;column-gap:28px} #tb .tb-than ol li{break-inside:avoid}
+#tb .duyet{color:#ffe3a3}
+#tb.gon .tb-than{display:none}
+#tb-muc{position:absolute;bottom:100%;left:20px;width:560px;max-height:70vh;overflow:auto;background:#10182f;border:1px solid #4d5d8a;border-radius:12px 12px 0 0;padding:10px;display:none}
+#tb-muc.mo{display:block}
+#tb-muc button{display:flex;width:100%;justify-content:flex-start;gap:12px;background:none;border:0;height:36px}
+#tb-muc small{margin-left:auto;font-size:13px;color:#b9c5e8}
+.tb-chi-o{outline:3px solid #e8590c!important;outline-offset:3px;border-radius:6px;animation:tb-nhay .7s 3}
+@keyframes tb-nhay{50%{outline-color:#ffd166}}
+@media (prefers-reduced-motion:reduce){.tb-chi-o{animation:none}}
+</style>
+</head>
+<body>
+<div id="khung"></div>
+<script src="nen/bo-phan.js"></script>
+<script src="nen/du-lieu.js"></script>
+<script src="nen/khung.js"></script>
+<script src="nen/vi-du.js"></script>
+<script src="nen/nap.js"></script>
+<div id="tb" role="region" aria-label="Các bước trình bày"></div>
+<script>
+/*NOI-DUNG*/
+const BUOC = [
+ { ten:'Hiện nay: GVCN mở lớp', vai:'GVCN', phut:1, ca:1, cao:1300, h:'trang=lop&pa=hien-trang&vai=gv&lop=ft',
+   nhin:['Năm dải thông tin nằm trên bảng HV','Bảng xếp theo thứ tự riêng, HV SOS 3 nằm lẫn ở giữa','Không chỗ nào nói hôm nay làm HV nào trước'], bam:[] },
+ { ten:'Hiện nay: TVV mở cùng lớp', vai:'TVV', phut:1, ca:1, cao:1300, h:'trang=lop&pa=hien-trang&vai=tvv&lop=ft',
+   nhin:['Gần như cùng một bảng với GVCN','Không thấy lần trao đổi cuối với PH, không thấy ai cần gọi'], bam:[] },
+ { ten:'Đề xuất: GVCN mở cùng lớp', vai:'GVCN', phut:1.5, ca:1, khu:'bang', h:'trang=lop&pa=lop-x&vai=gv&lop=ft',
+   nhin:['Danh sách tự xếp: Gấp, Chưa gấp, rồi các HV khác','Mỗi HV có lý do và một nút làm ngay','Số ở trên bấm được để lọc'],
+   bam:[{c:'Bấm số SOS để chỉ còn HV SOS',s:'.lx-nhip-so button|SOS'},{c:'Bấm lại để thấy cả lớp',s:'.lx-nhip-so button|SOS'}], duyet:'Danh sách xếp theo việc thay cho xếp theo tên' },
+ { ten:'Xử lý một HV SOS 2', vai:'GVCN', phut:1.5, khu:'chi-tiet', h:'trang=lop&pa=lop-x&vai=gv&lop=ft',
+   nhin:['Việc cần làm bên trái, điểm MT1 đến MT5 bên phải','Reading và Writing dưới mức cần nên mở sẵn cả hai','Kỹ năng để trống thì không tạo Case'],
+   bam:[{c:'Chọn bước',s:'.lx-bang button|Chọn bước'},{c:'Mở nguyên nhân',s:'.lx-nn'},{c:'Tích một nguyên nhân',s:'.lx-nn-o'},{c:'Gõ mô tả Case',s:'.lx-form [id^=cm]',g:'Đọc chậm, thiếu giờ'},{c:'Chọn phương án',s:'.lx-form select[id^=cl]',g:'Học Tutor'},{c:'Gõ nội dung PA',s:'.lx-form [id^=cp]',g:'Hai bài đọc một tuần'},{c:'Lưu, HV kế',s:'.lx-form .nut.chinh'}], duyet:'Từ SOS tới PA làm trong một chỗ, không đổi trang' },
+ { ten:'Điểm', vai:'GVCN', phut:1, khu:'bang', h:'trang=lop&pa=lop-x&vai=gv&lop=ft&tab=diem',
+   nhin:['Bên trái là tỷ lệ đạt từng kỹ năng qua các lượt','Ô còn trống có dấu +'],
+   bam:[{c:'Bấm một ô trống, gõ điểm, Enter',s:'.lx-o.trong',g:'6.5'}], duyet:'Gộp Phân tích vào Điểm, bỏ tab Phân tích' },
+ { ten:'Trên lớp', vai:'GVCN', phut:1, h:'trang=lop&pa=lop-x&vai=gv&lop=ft&tab=tren-lop',
+   nhin:['Mỗi kỹ năng một ô cho cả lớp','Chỉ hiện HV có điều riêng, không còn 100 ô gạch ngang'],
+   bam:[{c:'Gõ vào ô Listening, bấm ra ngoài là lưu',s:'[data-khu] textarea, .trang textarea',g:'Unit 12, bài 3'}], duyet:'Ghi chung cho lớp, HV nào khác thì thêm riêng' },
+ { ten:'Ý thức', vai:'GVCN', phut:1, khu:'y-thuc', h:'trang=lop&pa=lop-x&vai=gv&lop=ft&tab=y-thuc',
+   nhin:['Vi phạm chờ xử lý và câu PH hỏi nằm chung một danh sách','Việc của mình ở trên'],
+   bam:[{c:'Xử lý một vi phạm',s:'.trang button|Xử lý'},{c:'Lưu',s:'.lx-form .nut.chinh'}], duyet:'Gộp Vi phạm và Tình hình học tập' },
+ { ten:'Báo cáo PH', vai:'GVCN', phut:1, khu:'bao-cao', h:'trang=lop&pa=lop-x&vai=gv&lop=ft&tab=bao-cao',
+   nhin:['Mở thẳng HV đầu tiên còn thiếu','Điểm, Case, vi phạm của HV ở ngay trên ô viết','Có nhận xét mới tính là xong'],
+   bam:[{c:'Gõ một nhận xét',s:'.lx-bc textarea',g:'Tiến bộ rõ'},{c:'Lưu, sang HV kế',s:'.trang button|Lưu, sang HV kế'}], duyet:'Viết lần lượt từng HV thay cho lưới 120 ô' },
+ { ten:'Đề xuất: TVV mở cùng lớp', vai:'TVV', phut:1, ca:1, khu:'bang', h:'trang=lop&pa=lop-x&vai=tvv&lop=ft',
+   nhin:['Vẫn lớp đó, danh sách khác: ai cần gọi, vì sao','Có lần trao đổi cuối, kết quả và ngày thi','HV sắp thi đứng đầu, có việc nhắn PH giờ thi'],
+   bam:[{c:'Bấm Cả lớp để thấy HV của TVV khác',s:'.lx-nhip button|Cả lớp'}], duyet:'TVV thấy HV của mình trước; đổi luật L7: có việc trước ngày thi' },
+ { ten:'Trao đổi với PH', vai:'TVV', phut:1.5, khu:'chi-tiet', h:'trang=lop&pa=lop-x&vai=tvv&lop=ft',
+   nhin:['Mọi điều cần nói với PH gom một chỗ','Ghi một lần là xong các việc đó, điều chưa nói thì bỏ tích','Ghi chú về PH và lần trao đổi trước nằm ngay trên ô ghi'],
+   bam:[{c:'Bấm nút ở HV đầu tiên',s:'.lx-bang tbody button.nut:not(.vuong)'},{c:'Gõ PH nói gì',s:'.lx-ban textarea',g:'Mẹ đồng ý cho Hân học thêm Reading'},{c:'Bấm kết quả: lưu rồi sang HV kế',s:'.lx-ban button|PH đồng ý'}], duyet:'Đổi luật L1: một lần ghi cho cả cuộc gọi' },
+ { ten:'Đề xuất: Leader mở cùng lớp', vai:'Leader', phut:1.5, ca:1, khu:'bang', h:'trang=lop&pa=lop-x&vai=leader&lop=ft',
+   nhin:['Học thuật và Phối hợp của từng HV cạnh nhau','Lệch nhịp: bên này đã làm, bên kia chưa','Mỗi việc có nút nhắc đúng người đang giữ'],
+   bam:[{c:'Bấm Lệch nhịp',s:'.lx-nhip-so button|Lệch nhịp'},{c:'Nhắc người giữ việc',s:'.lx-bang tbody button|Nhắc'}], duyet:'Đổi luật L5: Leader nhắc ngay tại dòng' },
+ { ten:'Chuyển ba HV', vai:'Leader', phut:1, khu:'hang-loat', h:'trang=lop&pa=lop-x&vai=leader&lop=ft',
+   nhin:['Tích HV là thanh thao tác hiện ra','Việc sẽ giao hiện ngay trong panel, bấm Xem để bỏ bớt','Chuyển xong có Hoàn tác'],
+   bam:[{c:'Tích ba HV',n:3,s:'.lx-bang tbody input[type=checkbox]:not(:checked)'},{c:'Chuyển lớp',s:'.lx-loat button|Chuyển lớp'},{c:'Chọn lớp đầu tiên',s:'.lx-chon-lop .dong'},{c:'Chuyển',s:'.k-panel .nut.chinh'},{c:'Hoàn tác',s:'button|Hoàn tác'}], duyet:'Đổi luật L2: bỏ hộp Giao việc chờ 5 giây' },
+ { ten:'Cuối khoá lớp thường', vai:'Leader', phut:1, ca:1, khu:'cuoi-khoa', h:'trang=lop&pa=lop-x&vai=leader&lop=th&tab=cuoi-khoa',
+   nhin:['Bước tiếp điền sẵn như nay, lớp mới cũng điền sẵn','Điểm, Case, vi phạm nằm cùng dòng làm căn cứ'],
+   bam:[{c:'Chốt một HV',s:'[data-khu=cuoi-khoa] .bang button|Chốt'},{c:'Chọn các HV đủ căn cứ',s:'button|đủ căn cứ'},{c:'Chốt các HV đó',s:'.lx-loat button|Chốt'}], duyet:'Lớp mới điền sẵn, Leader chỉ sửa HV khác thường' },
+ { ten:'Lớp đã kết thúc', vai:'Leader', phut:1, ca:1, h:'trang=lop&pa=lop-x&vai=leader&lop=ft-kt',
+   nhin:['Kết quả cả lớp ở trên, từng HV ở dưới','HV đã chuyển lớp không chiếm dòng'], bam:[{c:'Xem lớp thường đã kết thúc',h:'trang=lop&pa=lop-x&vai=leader&lop=th-kt'}], duyet:'Lớp FT và lớp thường dùng chung một khung Tổng kết' },
+ { ten:'Học viên & Lớp: Leader', vai:'Leader', phut:1.5, ca:1, khu:'danh-sach', h:'trang=ds&pa=ds-x&vai=leader',
+   nhin:['Lớp cần để ý nằm trên','Mỗi lớp thấy số SOS, việc quá hạn, chỗ thiếu GV'],
+   bam:[{c:'Bấm mục Học viên để thấy HV mọi lớp',s:'[role=tab]|Học viên'}], duyet:'Leader mở vào Lớp; Lead TVV, GV, TVV mở vào Học viên' },
+ { ten:'Theo người: ai đang giữ việc', vai:'Leader', phut:1, ca:1, khu:'theo-nguoi', h:'trang=ds&pa=ds-x&vai=leader&tab=nguoi',
+   nhin:['Bên trái là người đang giữ việc, trễ nhiều nằm trên','Bên phải là các HV người đó đang giữ'],
+   bam:[{c:'Chọn một người khác',s:'.dx-ng-ds .dong[aria-selected=false]'},{c:'Nhắc một lần cho mọi HV gấp',s:'.dx-nguoi header button|Nhắc'}], duyet:'Đổi luật L5: Leader nhắc theo người, thay cho mở từng lớp' },
+ { ten:'Học viên & Lớp: TVV', vai:'TVV', phut:1, ca:1, khu:'danh-sach', h:'trang=ds&pa=ds-x&vai=tvv',
+   nhin:['Mọi HV của mình ở mọi lớp, HV cần gọi lên đầu','Bấm một HV là làm ngay cạnh danh sách'],
+   bam:[{c:'Lâu chưa trao đổi',s:'.lx-nhip-so button|Lâu chưa'},{c:'Mở HV đầu tiên',s:'.lx-bang tbody tr[data-muc]'}], duyet:'Đổi luật L3: quá 30 ngày chưa trao đổi thì thành việc' },
+ { ten:'Lịch thi', vai:'TVV', phut:1, ca:1, khu:'lich-thi', h:'trang=ds&pa=ds-x&vai=tvv&tab=lich-thi',
+   nhin:['Xếp theo tuần thi','Điểm mới nhất đứng cạnh Target'], bam:[{c:'Chỉ xem HV còn dưới Target',s:'.loc|Dưới Target'}], duyet:'Xếp theo tuần thay cho xếp theo lớp' },
+ { ten:'Phân công GV', vai:'Leader', phut:1, ca:1, khu:'phan-cong', h:'trang=ds&pa=ds-x&vai=leader&tab=phan-cong',
+   nhin:['Chỗ thiếu lên đầu, gợi ý sẵn GV đang rảnh giờ đó','Số lớp mỗi GV luôn thấy bên phải'],
+   bam:[{c:'Bấm tên GV gợi ý đầu tiên',s:'.dx-th .nut'},{c:'Hoàn tác',s:'button|Hoàn tác'}], duyet:'Đổi luật L6: chọn là lưu ngay' },
+ { ten:'Các phương án khác', vai:'', phut:3, ca:1, h:'trang=lop&pa=lop-a&vai=gv&lop=ft',
+   nhin:['Cùng lớp, cùng dữ liệu, chỉ khác cách bày','A: việc gấp thành khối riêng, bảng ở dưới','B: bảng điểm cả lớp, chọn HV thì làm bên phải','C: hai mặt Học thuật, Phối hợp trên một dòng'],
+   bam:[{c:'Mở bản B',h:'trang=lop&pa=lop-b&vai=gv&lop=ft'},{c:'Mở bản C',h:'trang=lop&pa=lop-c&vai=leader&lop=ft'},{c:'Mở lại bản A',h:'trang=lop&pa=lop-a&vai=gv&lop=ft'}], link:['so-sanh.html','So sánh theo khu vực','_blank'], duyet:'Khu nào lấy theo A, B hay C' },
+ { ten:'Đổi luật và câu cần quyết', vai:'', phut:3, h:'trang=lop&pa=lop-x&vai=gv&lop=ft',
+   nhin:['Bảy chỗ đổi luật, mỗi chỗ có Đồng ý hoặc Giữ cũ','Các câu cần bạn trả lời','Chép lựa chọn rồi dán vào khung chat'],
+   bam:[], link:['so-sanh.html#doi-luat','Mở danh sách đổi luật','_blank'], duyet:'Bảy chỗ đổi luật và các câu hỏi' },
+];
+/*HET-NOI-DUNG*/
+</script>
+<script>
+(() => {
+  const KHOA = 'pisa-v72-buoc', tb = document.getElementById('tb'), $ = (s, g = document) => g.querySelector(s);
+  const e = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let i = 0, gon = false, ca = false; try { i = Math.min(+localStorage.getItem(KHOA) || 0, BUOC.length - 1); } catch {}
+  const tong = BUOC.reduce((t, b) => t + b.phut, 0);
+  const goc = () => document.getElementById('khung') || document.body.firstElementChild;
+  /* khung mockup nằm trọn trên thanh lời dẫn; Cả trang = kéo khung cao bằng nội dung rồi thu nhỏ (không dưới 60 %) */
+  const chua = () => { const g = goc(), con = innerHeight - tb.offsetHeight; g.style.cssText = `height:${con}px`; if (ca) { const m = g.querySelector('.k-main'), cao = BUOC[i].cao || (m ? g.offsetHeight - m.clientHeight + m.scrollHeight : con), z = Math.min(1, Math.max(.6, con / cao)); g.style.cssText = `zoom:${z.toFixed(3)};height:${con / z}px;width:${innerWidth}px;margin:0 auto`; } $('#tb-ca')?.setAttribute('aria-pressed', ca); };
+  const thu = (co) => { ca = co; chua(); };
+  /* 'sel' hoặc 'sel|chữ' : phần tử đầu tiên khớp, có chứa chữ */
+  const tim = (s) => { const [q, c] = s.split('|'); return [...document.querySelectorAll(q)].find((x) => !tb.contains(x) && x.getClientRects().length && (!c || x.textContent.includes(c))); };
+  const chi = (s) => { if (ca) thu(false); document.querySelectorAll('.tb-chi-o').forEach((x) => x.classList.remove('tb-chi-o')); const o = tim(s); if (!o) return false; o.scrollIntoView({ block: 'center' }); o.classList.add('tb-chi-o'); setTimeout(() => o.classList.remove('tb-chi-o'), 2600); return true; };
+  const ve = () => { const b = BUOC[i], qua = BUOC.slice(0, i).reduce((t, x) => t + x.phut, 0); tb.classList.toggle('gon', gon);
+    tb.innerHTML = `<div id="tb-muc">${BUOC.map((x, n) => `<button data-toi="${n}" ${n === i ? 'aria-pressed="true"' : ''}>${n + 1}. ${e(x.ten)}<small>${e(x.vai || '')}</small></button>`).join('')}</div>
+    <div class="tb-dau"><button data-v="muc">Mục lục</button><span class="so">${i + 1}/${BUOC.length}</span><b>${e(b.ten)}</b>${b.vai ? `<span class="vai">${e(b.vai)}</span>` : ''}<span class="so">phút ${qua}–${qua + b.phut} / ${tong}</span>
+      <div class="day">${b.h ? `<button data-v="lai">Tới bước này</button><button data-v="ca" id="tb-ca" aria-pressed="${ca}">Cả trang</button>${b.khu ? '<button data-v="khoanh">Khoanh vùng</button>' : ''}` : ''}${b.link ? `<a class="tb-n" target="${b.link[2] || '_self'}" href="${b.link[0]}">${e(b.link[1])}</a>` : ''}<button data-v="gon">${gon ? 'Mở lời dẫn' : 'Thu gọn'}</button><button data-v="truoc" ${i ? '' : 'disabled'}>Trước</button><button class="chinh" data-v="sau" ${i < BUOC.length - 1 ? '' : 'disabled'}>Bước sau</button></div></div>
+    <div class="tb-than"><div><h4>Bấm</h4><ol>${(b.bam || []).map((x, n) => `<li>${x.s || x.h ? `<button class="tb-chi" data-chi="${n}">${e(x.c)}</button>` : e(x.c)}</li>`).join('') || '<li>Chỉ nhìn, chưa bấm gì</li>'}</ol></div>
+      <div><h4>Nhìn</h4><ul>${(b.nhin || []).map((x) => `<li>${e(x)}</li>`).join('')}</ul></div>
+      <div><h4>Cần bạn duyệt</h4><div class="duyet">${e(b.duyet || 'Chưa cần, bước này để so')}</div></div></div>`; chua(); };
+  const toi = (n) => { i = n; try { localStorage.setItem(KHOA, i); } catch {} const b = BUOC[i]; ca = false; document.activeElement?.blur(); if (b.h) KHUNG.moi(b.h); scrollTo(0, 0); ve(); };
+  const lam = { sau: () => i < BUOC.length - 1 && toi(i + 1), truoc: () => i && toi(i - 1), lai: () => toi(i), ca: () => thu(!ca), gon: () => { gon = !gon; ve(); }, muc: () => $('#tb-muc').classList.toggle('mo'),
+    khoanh: () => { if (ca) thu(false); KHUNG.khoanh(BUOC[i].khu); } };
+  tb.addEventListener('click', (ev) => { ev.stopPropagation(); const t = ev.target.closest('button'); if (!t) return; if (t.dataset.v) lam[t.dataset.v](); else if (t.dataset.toi) toi(+t.dataset.toi); else if (t.dataset.chi) { const x = BUOC[i].bam[t.dataset.chi]; if (x.h) { KHUNG.moi(x.h); scrollTo(0, 0); } else if (!chi(x.s)) { t.title = 'Làm bước trước đã'; } } });
+  document.addEventListener('keydown', (ev) => { const f = { PageDown: 'sau', PageUp: 'truoc' }[ev.key]; if (f) { ev.preventDefault(); ev.stopPropagation(); lam[f](); } }, true);
+  addEventListener('resize', chua);
+  window.TB = { toi, tim, BUOC };
+  const san = () => document.documentElement.dataset.san !== undefined ? toi(i) : setTimeout(san, 30); san();
+})();
+</script>
+</body>
+</html>
