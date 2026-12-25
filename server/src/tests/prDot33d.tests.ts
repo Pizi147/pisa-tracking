@@ -191,6 +191,8 @@ export async function runPrDot33dTests(t: { check: any; checkAsync: any; assert:
     assert(/chamS=\{\{[^}]*\bmaLop: maLopLoc\b/.test(tab) && doc('congViec/DanhSachViec.tsx').includes('maLop={cs.maLop}') && tab.includes('viecCuaLop(it, lopLoc)') && tab.includes('lopCuaCacViec(dsGoc.filter(trongNguon))'), 'ô "Mọi lớp" chưa đi vào mục Speaking');
     assert(muc.includes('locHaiO(') && muc.includes('useApi<DuLieu>(moKhac ? duongChamSpeaking(nguoi, true) : null'), 'mục CN khác chỉ tải khi mở');
     assert(panel.includes("t('nay ở {lop}'") && panel.includes('laMt0('), 'panel phải ghi "nay ở" và MT0');
+    const css = fs.readFileSync(`${goc}web/src/index.css`, 'utf8');
+    assert(muc.includes('<span className="cv-tuan" data-giu="">') && css.includes('.cv-kt > .cv-tuan:not([data-giu])'), 'mở panel: dòng MT0 của mục Speaking mất mã tuần');
   });
 
   check('33D-11 · ca mẫu của chủ SP: bốn HV cùng sang một lớp FT → một dòng "4 HV · MT0 · nay ở"; gõ tên, gõ lớp FT, chọn lớp FT ở ô "Mọi lớp" đều ra dòng đó', () => {

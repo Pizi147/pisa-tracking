@@ -77,7 +77,7 @@ export function ChamSpeakingMuc({ nguoi, gv, stt, moSan, lopChon, onMo, veDai, h
               {cn && l.branchName && <span className="mr-1.5 inline-flex h-[18px] items-center rounded-[5px] border px-1.5 align-[1px] text-xs font-semibold text-dim" style={{ borderColor: 'var(--line-strong)' }}>{l.branchName}</span>}
               {/* N475: bài MT0 cùng dáng dòng Mock Test (lượt đậm · tuần mờ); MT1 trở đi chỉ mã tuần (chủ SP 25/11). */}
               <span className="cv-kt">
-                {mt0 ? <><b className="cv-luot">MT0</b><span className="cv-tuan">{tuan}</span></> : <TinLop phan={[tuan]} />}
+                {mt0 ? <><b className="cv-luot">MT0</b><span className="cv-tuan" data-giu="">{tuan}</span></> : <TinLop phan={[tuan]} />}
                 {nay && <span className="cv-them" data-giu="">{t('nay ở {lop}', { lop: nay })}</span>}
               </span>
             </span>
