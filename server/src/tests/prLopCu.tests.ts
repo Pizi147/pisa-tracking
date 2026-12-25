@@ -139,7 +139,7 @@ export async function runPrLopCuTests(t: YThucTestKit) {
 
   /* N476 (chủ SP 25/12): dời bài lớp cũ sang sau ngày lớp kết thúc thì bài biến mất khỏi Công việc của mọi người. Mỗi phép kiểm chạy trong giao dịch rồi bỏ. */
   const thu = (fn: () => void) => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
-  const doi = (aid: number, mon: readonly string[], thuHai: string) => { for (const m of mon) skillSch.setSkillWeek(QL, aid, m, week.ensurePeriod(thuHai).id, { reason: 'Phép kiểm', today: TODAY }); xoaNho(); };
+  const doi = (aid: number, mon: readonly string[], thuHai: string, force = false) => { for (const m of mon) skillSch.setSkillWeek(QL, aid, m, week.ensurePeriod(thuHai).id, { reason: 'Phép kiểm', today: TODAY, force }); xoaNho(); };
   const oCho = (aid: number) => get('SELECT o_cho_tu AS t FROM assessment_attempts WHERE id = ?', aid).t as string | null;
   /** Kỹ năng của lượt mà GV lớp cũ còn nợ (Writing gom về `writing`). */
   const monNo = (aid: number, ngay = TODAY) => new Set(scoreDebt.scoreDebtCells(QL, ngay, null, [L1.id]).filter((c: any) => c.attemptId === aid && c.userId === gv1Id).map((c: any) => c.skill.replace(/\d$/, '')));
@@ -232,6 +232,42 @@ export async function runPrLopCuTests(t: YThucTestKit) {
     assert(!regular.regularSheet(QL, L3.id, 'final').rows.some((r: any) => r.attemptId === fE), 'lưới L3 có Final của E');
     assert(!viec(gv2).has(B), 'GV khoá mới nhận việc khoá cũ');
   });
+
+  /* N476 cho khoá lớp thường cũ (chủ SP 25/12 "Giữ như N476"): khoá mới bắt đầu ngày M; Final / Progress khoá cũ đã có tuần trước M rồi bị dời ra sau M. */
+  const monLT = regular.regularSheet(QL, L3.id, 'final').programme.skills as string[];
+  /** Còn là việc của GV lớp cũ ở: nợ điểm, Công việc, lưới lớp cũ, sổ nghĩa vụ. */
+  const bonNoi = (sid: number, aid: number, kind: string) => {
+    xoaNho();
+    const s = so.tinhBai(aid).filter((d: any) => !d.xongLuc);
+    return [noCuaGv(L3.id).has(aid), viec(gv1, kind).has(sid), regular.regularSheet(QL, L3.id, kind).rows.some((r: any) => r.attemptId === aid),
+      s.length > 0 && s.every((d: any) => d.khongTinh === null && d.nguoi === gv1Id && d.lop === L3.id)].join();
+  };
+
+  const cachDoi: Record<string, (aid: number) => void> = {
+    'Head dời tay': (aid) => doi(aid, monLT, thu2(1), true),
+    'GV gõ "-"': (aid) => { datTuan(aid, M); for (const m of monLT) regular.saveRegularScore(gv1, aid, m, { noShow: true, lyDo: 'Phép kiểm' }, TODAY); },
+  };
+  for (const kind of ['final', 'progress']) for (const [cach, dat] of Object.entries(cachDoi)) {
+    check(`N476-6 · HV đã lên khoá lớp thường mới, ${kind} khoá cũ dời sang sau ngày khoá mới bắt đầu (${cach}): vẫn là việc của GV lớp cũ tới khi có điểm`, () => thu(() => {
+      const aid = luot(B, kind);
+      dat(aid);
+      const tuan = oCho(aid)!;
+      assert(tuan > M, `tiền đề: ô chờ sớm nhất sau ngày khoá mới bắt đầu (${tuan} / ${M})`);
+      assert(bonNoi(B, aid, kind) === 'true,true,true,true', `nợ, Công việc, lưới, sổ: ${bonNoi(B, aid, kind)}`);
+      assert(!viec(gv2).has(B), 'GV khoá mới nhận việc khoá cũ');
+      const hv = studentsSvc.listStudents(QL, { classId: L2.id }).rows.find((x: any) => x.id === B);
+      assert(hv && hv.nextMock?.id !== aid, 'bài khoá cũ thành "MT sắp tới"');
+      for (const m of monLT) regular.saveRegularScore(gv1, aid, m, { score: 8, total: 10 });
+      xoaNho();
+      assert(!noCuaGv(L3.id).has(aid) && !viec(gv1, kind).has(B), 'nhập đủ rồi còn việc');
+    }));
+  }
+
+  check('N476-7 · bài khoá cũ CHƯA TỪNG có tuần trước ngày khoá mới bắt đầu (E): dời thêm cũng không kéo lại', () => thu(() => {
+    doi(fE, monLT, thu2(0));
+    const can = scoreDebt.scoreDebtCells(QL, thu2(0), null, [L3.id]).some((c: any) => c.attemptId === fE);
+    assert(!can && !regular.regularSheet(QL, L3.id, 'final').rows.some((r: any) => r.attemptId === fE), 'Final của E bị kéo lại');
+  }));
 
   check('LOP-CU-C1 · Hành trình: GV / GVCN lớp HV đang học mở hồ sơ lượt lớp cũ — chỉ xem', () => {
     for (const [ten, p] of [['GVBM FT 101', lr], ['GVCN FT 101', gvcnFt]] as const) {
