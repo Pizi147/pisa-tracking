@@ -24,9 +24,9 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 1. **Khung v75** (việc chính, quy trình F24: bước 1 đến 3 xong, đang ở bước 4). Đọc `docs/superpowers/specs/2026-12-25-gop-y-buoi-hop/khung-v75.md` (bố cục từng màn, dữ liệu chung, chia ba người vẽ, chỗ phải sửa ở khuôn) và `luat-moi.md` (luật, thắng khi trái). Đã cất sẵn ở `thiet-ke/v75/`: 123 màn chụp từ web (`nen/`, tên giả). PTA đã sửa khuôn (một thanh 44 px, tên mới); ba agent đang vẽ `y/a-*`, `y/b-*`, `y/c-*`. Tệp chưa commit, nằm ở thư mục chính.
    - PTA sửa `khung.*` trước (một thanh 44 px, tên mới), rồi ba agent vẽ nhóm A, B, C, mỗi người chỉ ghi `y/*` của mình.
    - Rồi máy kiểm → critique ≥ 35 + unslop → ba vai soi (C23) → sửa → gửi MỘT tệp HTML bấm được bằng `SendUserFile`, kèm bảng ba vai.
-2. **Đợt 35** (`docs/superpowers/specs/2026-12-25-dot-35/ke-hoach.md`): kế hoạch XONG. Giao 35a, 35b, 35d; 35a vào main thì giao 35c; 35e chờ v75. Ba phiên cloud 35a (`task_c1f94fa2`), 35b (`task_cac988d5`), 35d (`task_dc3c63b4`) chủ SP mở 25/12 23:20. 35c (`task_24385322`) PTA tự mở 23:30, tự chờ tới khi `ban-giao-35a.md` có trên main, tối đa 6 giờ; nên rà và gộp 35a sớm. Chủ SP duyệt v75 thì đưa khoảng 3 lời giao cho cloud ở account khác, mỗi cái vừa phải, có thể là ba mảnh của cùng một mảng (N485 ③④). Phần còn lại của P6 đến P17 (`2026-12-25-gop-y-buoi-hop/ke-hoach.md`): viết kế hoạch khi chủ SP duyệt v75.
-3. **Đợt 34 XONG, vào main 26/12** (#3515, `f5849524a`), đã dọn worktree. Lỗi nhẹ sót lại: Đợt 38, agent của phiên planning làm ở `.claude/worktrees/dot-38`, nhánh `claude/dot-38-sot-34`.
-4. **Check chậm:** chủ SP nhờ phiên "Duplicate skills cleanup" (`local_474beb08-61b4-44ac-993c-3011cb947a20`) tìm cách làm `npm run check` của Tracking nhanh hơn. Phiên đó đang đo. Có đề xuất hay PR thì rà như PR thường; đừng làm trùng.
+2. **Đợt 35, 36, 37** (`docs/superpowers/specs/2026-12-25-dot-35/`, `2026-12-25-dot-36/`, `2026-12-26-dot-37/`, mỗi thư mục có `ke-hoach.md`, mục "PTA làm khi nhận PR"). Vào main 26/12: 35b #3527, 37b #3533, 37c #3531, 37d #3535. Đang sửa lỗi rà ở máy: 35d #3526 (worktree `sua-35d`), 35a #3529 (`sua-35a`), 36b #3532 (`sua-36b`); xong thì gộp thử chung với Đợt 38, MỘT check đầy đủ, rồi gộp từng PR. **35b và 35d phải lên web cùng lần** (hướng dẫn Cuối khoá nói theo ô tích của 35d). 35a vào main thì phiên cloud 35c (`session_01RTBZa2o5aowrugGbYa92Vz`) tự chạy tiếp, chờ tối đa khoảng 05:27 ngày 26/12. 36c mở khi 35c vào main; 36a khi cả 35a và 35c vào main. 37a: PR #3536 nháp vừa tới, chờ rà. 35e nay là phiếu 41a.
+3. **Sau khi chủ SP duyệt v75:** `docs/superpowers/specs/2026-12-26-sau-v75/ke-hoach.md` (15 phiếu, Đợt 39 đến 44) và `ban-do-code.md`. CHƯA GIAO. Đợt 38 (sót của Đợt 34) làm ở `.claude/worktrees/dot-38`, nhánh `claude/dot-38-sot-34`.
+4. **Check nhanh hơn: XONG** (#3530). Cả máy vẫn 1 lượt mỗi lúc; máy bận thì đặt `PISA_LUONG=2` hoặc 3. Worktree phải có `node_modules`, thiếu thì phép DEPLOY-3b đỏ.
 
 ## Phiên con
 
@@ -34,7 +34,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 |---|---|---|
 | Đợt 34, sửa sau khi rà | cloud `task_bc1a8ca5` | xong, chủ SP cất được |
 | Đợt 34 lượt đầu, 33a–33e-2, 32b, 32e, 32f, Manual | cloud | xong, chủ SP cất được |
-| Duplicate skills cleanup | `local_474beb08-61b4-44ac-993c-3011cb947a20` | chủ SP mở, đang đo check |
+| Duplicate skills cleanup | `local_474beb08-61b4-44ac-993c-3011cb947a20` | xong phần check; đừng cất, đang hỏi chủ SP về skill |
 | MT FIX | `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02` | rảnh, chủ SP bảo giữ nguyên |
 
 PTA không cất được phiên cloud: gộp xong thì báo chủ SP cất. App bỏ qua model và effort PTA ghi khi mở phiên cloud, lấy theo phiên mở.
