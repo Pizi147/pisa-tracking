@@ -238,7 +238,7 @@ export async function runPrDot35PaTests(t: any) {
   const hcl: any = await import('../cases/hanChuyenLop.ts');
   const hieuQua: any = await import('../phanTich/hieuQuaPa.ts');
   const profile: any = await import('../students/profile.ts');
-  const { khoiPhucRac } = await import('../platform/khoiPhucRac.ts') as any;
+  const { khoiPhucRac, danhSachRac } = await import('../platform/khoiPhucRac.ts') as any;
   const { loadPrincipal } = await import('../permissions.ts') as any;
   const { trongBoNho } = await import('../platform/nguCanhRequest.ts') as any;
   const loi = (fn: () => unknown): any => { try { fn(); return null; } catch (e) { return e; } };
@@ -391,4 +391,50 @@ export async function runPrDot35PaTests(t: any) {
       else bang([e?.message ?? null, ...hm(id)], [null, '2027-01-05', '2027-01-05'], 'Hoàn tác');
     });
   });
+
+  check('35a-36 · GV tự khôi phục được PA mình xoá trước ngày lên bản (thấy ở Đã xoá, không lỗi); M đúng như PA không bị xoá', () => thu('2026-12-20', () => {
+    donCase(); conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_PR_DOT35_PA);
+    /* Người phụ trách Case không dạy lớp HV đang học (Head giao, N287): quyền xét qua người giữ việc theo kỳ PA, đọc cột M trên bản chụp. */
+    const nguoi = one(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE u.status = 'active' GROUP BY u.id
+      HAVING MIN(r.key) = 'teacher' AND MAX(r.key) = 'teacher' AND NOT EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.user_id = u.id AND t.class_id = ?) ORDER BY u.id LIMIT 1`, caseThu.lop)?.id;
+    assert(nguoi, 'tiền đề: GV lớp khác'); conn.prepare('UPDATE sos_cases SET owner_user_id = ? WHERE id = ?').run(nguoi, caseThu.id);
+    const gv = () => loadPrincipal(nguoi);
+    const cap = [['2026-12-07', '2027-01-05'], ['2026-11-23', '2026-12-08'], ['2026-09-07', '2026-10-06']];   // chưa tới hạn, quá một kỳ, quá trên 30 ngày
+    const giu = cap.map(([bd, h]) => pa(bd, h)), xoa = cap.map(([bd, h]) => { const r = cases.xoaPa(gv(), pa(bd, h)); racCu(r.thungRacId); return r.thungRacId as number; });
+    conn.prepare(`UPDATE case_interventions SET status = 'cancelled' WHERE id IN (${giu.join(',')})`).run();   // khỏi vượt trần 3 PA đang chạy
+    sang(LEN_BAN); lenBan();
+    for (const ngay of [LEN_BAN, '2027-01-20']) { sang(ngay); const ds = danhSachRac(gv(), 'pa').map((x: any) => x.id); assert(xoa.every((id) => ds.includes(id)), `${ngay}: Đã xoá của GV thiếu PA`); }
+    const ve = xoa.map((id) => khoiPhucRac(gv(), id).doiTuongId as number); xoaNho();
+    bang(ve.map(hm), giu.map(hm), 'khôi phục so với PA không bị xoá');
+    bang(ve.map(M), ['2027-01-05', '2026-12-22', '2026-12-15'], 'M');
+  }));
+
+  check('35a-37 · Kết quả PA xoá trước ngày lên bản, khôi phục sau: hạn về lần đang nợ, M theo hạn đó, ghi xong đủ 4 tuần', () => thu('2026-12-22', () => {
+    donCase(); conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_PR_DOT35_PA);
+    const id = pa('2026-12-07', '2026-12-22');
+    cases.updateResult(P.admin, id, KQ); xoaNho(); doiPa(id, { ky_4_tuan_tu: null });
+    bang(hm(id), ['2027-01-05', null], 'ghi trước ngày lên bản');
+    const r = cases.xoaKetQuaPa(P.admin, one('SELECT id FROM case_followups WHERE intervention_id = ?', id).id); racCu(r.thungRacId);
+    sang(LEN_BAN); lenBan(); bang(hm(id), ['2026-12-22', '2026-12-22'], 'lên bản');
+    khoiPhucRac(P.admin, r.thungRacId); xoaNho();
+    bang(hm(id), ['2027-01-05', '2027-01-05'], 'khôi phục');
+    sang('2027-01-05'); cases.updateResult(P.admin, id, KQ); xoaNho();
+    bang(hm(id), ['2027-02-04', '2027-01-05'], 'ghi');
+  }));
+
+  check('35a-38 · Xác nhận PA trước ngày lên bản, Hoàn tác sau: M về trống; xác nhận lại lùi ngày bắt đầu thì M = hạn đầu, kỳ sau đủ 4 tuần', () => thu('2026-12-22', () => {
+    donCase(); conn.prepare('DELETE FROM demo_config WHERE key = ?').run(mg.KHOA_PR_DOT35_PA);
+    const [q] = chenPa(conn, [{ caseId: caseThu.id, kind: 'self_study', description: 'Làm lại đề, GV kiểm tra ghi chú.', status: 'planned', preset: true, recordedBy: caseThu.gv }]);
+    const xacNhan = (batDau?: string) => { sosAuto.xacNhanPaQuyChe(P.admin, q, { ...duXacNhan(conn, q, { description: 'Theo đề cương, GV kiểm tra hằng tuần và ghi chú tiến bộ.' }), ...(batDau ? { batDau } : {}) }); xoaNho(); };
+    xacNhan(); doiPa(q, { ky_4_tuan_tu: null });
+    const nk = one(`SELECT id, before_json FROM audit_logs WHERE entity_type = 'case_intervention' AND entity_id = ? ORDER BY id DESC LIMIT 1`, q), b = JSON.parse(nk.before_json);
+    delete b.hoanTac.ky_4_tuan_tu; conn.prepare('UPDATE audit_logs SET before_json = ? WHERE id = ?').run(JSON.stringify(b), nk.id);   // nhật ký ghi trước ngày lên bản
+    sang(LEN_BAN); lenBan(); bang(hm(q), ['2027-01-05', '2027-01-05'], 'lên bản');
+    sosAuto.hoanTacXacNhanPa(P.admin, q); xoaNho();
+    bang([iv(q).status, ...hm(q)], ['planned', null, null], 'Hoàn tác');
+    sang('2027-01-11'); xacNhan('2026-12-21');
+    const dau = iv(q).action_due; bang(M(q), dau, 'M sau xác nhận lại');
+    sang(dau); cases.updateResult(P.admin, q, KQ); xoaNho();
+    const cach = (Date.parse(iv(q).action_due) - Date.parse(dau)) / 864e5; assert(cach >= 26 && cach <= 30, `kỳ sau ${cach} ngày`);
+  }));
 }

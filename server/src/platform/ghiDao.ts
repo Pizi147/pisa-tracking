@@ -268,10 +268,7 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
       if (!conn.prepare(`UPDATE ${m.bang} SET ${cot.map((c) => `${c} = ?`).join(', ')} WHERE rowid = ?`).run(...cot.map((c) => d[c]), d.__r).changes) {
         throw KHAC(m.bang, d);
       }
-      if (m.bang === 'case_interventions' && !('ky_4_tuan_tu' in d)) {   // bản chụp trước Đợt 35a: hạn vừa về hạn cũ, M tính lại theo hạn đó
-        conn.prepare('UPDATE case_interventions SET ky_4_tuan_tu = NULL WHERE rowid = ?').run(d.__r);
-        dienKy4TuanBanChup(conn, [Number(d.__r)]);
-      }
+      if (m.bang === 'case_interventions' && !('ky_4_tuan_tu' in d)) dienKy4TuanBanChup(conn, [Number(d.__r)]);   // bản chụp trước Đợt 35a: hạn vừa về hạn cũ
     }
   }
   for (const k of kiem) k();

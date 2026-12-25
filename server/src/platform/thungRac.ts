@@ -57,17 +57,21 @@ function moiFk(conn: any): Fk[] {
 const fkCon = (conn: any, cha: string) => moiFk(conn).filter((f) => f.cha === cha && (f.khi === 'CASCADE' || f.khi === 'SET NULL'));
 /** Mọi khoá ngoại của bảng `con` (cột → bảng cha). */
 const fkCua = (conn: any, con: string) => moiFk(conn).filter((f) => f.con === con);
-const pkTheoKetNoi = new WeakMap<object, Map<string, string | null>>();
-/** Cột khoá chính số nguyên đơn (bí danh rowid) của bảng, không có → null (bảng khoá ghép). */
-function pkCua(conn: any, bang: string): string | null {
-  let m = pkTheoKetNoi.get(conn);
-  if (!m) pkTheoKetNoi.set(conn, m = new Map());
+const cotTheoKetNoi = new WeakMap<object, Map<string, { pk: string | null; macDinh: Dong }>>();
+/** `pk` = cột khoá chính số nguyên đơn (bí danh rowid) của bảng, không có → null (bảng khoá ghép); `macDinh` = mọi cột với giá trị mặc định (số, hoặc chữ trong nháy). */
+function cotCua(conn: any, bang: string): { pk: string | null; macDinh: Dong } {
+  let m = cotTheoKetNoi.get(conn);
+  if (!m) cotTheoKetNoi.set(conn, m = new Map());
   if (!m.has(bang)) {
-    const pk = (conn.prepare('SELECT name, type FROM pragma_table_info(?) WHERE pk > 0').all(bang) as any[]);
-    m.set(bang, pk.length === 1 && /^INTEGER$/i.test(pk[0].type) ? pk[0].name : null);
+    const cot = conn.prepare(`SELECT name, type, pk, CASE WHEN dflt_value GLOB '''*' THEN trim(dflt_value, '''') ELSE CAST(dflt_value AS INTEGER) END AS md FROM pragma_table_info(?)`).all(bang) as any[];
+    const pk = cot.filter((c) => c.pk > 0);
+    m.set(bang, { pk: pk.length === 1 && /^INTEGER$/i.test(pk[0].type) ? pk[0].name : null, macDinh: Object.fromEntries(cot.map((c) => [c.name, c.md])) });
   }
   return m.get(bang)!;
 }
+const pkCua = (conn: any, bang: string): string | null => cotCua(conn, bang).pk;
+/** Dòng trong bản chụp, đủ cột như khi chèn lại: cột thêm vào bảng SAU lúc chụp mang mặc định của bảng — nơi đọc dòng (xét quyền…) không gặp `undefined`. */
+export const duCot = (conn: any, bang: string, d: Dong): Dong => ({ ...cotCua(conn, bang).macDinh, ...d });
 
 /** Liên kết mềm (không FK): cột loại → bảng đích. Giá trị lạ → không ánh xạ. */
 const LOAI_BANG: Record<string, string> = {
@@ -318,9 +322,9 @@ export function khoiPhucMuc(nguoi: number, m: MucRac, bangChinh: string, sau?: (
     const du = JSON.parse(m.du_lieu) as DuLieuRac;
     kiemGoc(conn, du);
     const anh = traLai(conn, du.ban);
-    /* Đợt 35a: chỉ bản chụp lưu trước ngày lên bản (chưa có cột) mới phải điền — mục khác không thêm câu nào. */
-    const paCu = du.ban.filter((b) => b.bang === 'case_interventions').flatMap((b) => b.dong).filter((d) => !('ky_4_tuan_tu' in d));
-    dienKy4TuanBanChup(conn, paCu.flatMap((d) => anh.get('case_interventions')?.get(d.id) ?? []).map(Number));
+    /* Đợt 35a: chỉ bản chụp lưu trước ngày lên bản (chưa có cột) mới phải điền — mục khác không thêm câu nào. `sua`: Kết quả PA đã xoá trả lại cả hạn của PA. */
+    const paCu = du.ban.filter((b) => b.bang === 'case_interventions' && (b.k === 'xoa' || b.k === 'sua')).flatMap((b) => b.dong).filter((d) => !('ky_4_tuan_tu' in d));
+    dienKy4TuanBanChup(conn, paCu.map((d) => Number(anh.get('case_interventions')?.get(d.id) ?? d.id)));
     sau?.(conn, anh);
     const moiId = Number(anh.get(bangChinh)?.get(m.doi_tuong_id) ?? m.doi_tuong_id);
     conn.prepare('UPDATE thung_rac SET khoi_phuc_boi = ?, khoi_phuc_luc = ? WHERE id = ?').run(nguoi, nowIso(), m.id);

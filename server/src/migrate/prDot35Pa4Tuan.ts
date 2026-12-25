@@ -34,10 +34,12 @@ export function dienKy4Tuan(conn: any, lenBan: string, ids?: readonly number[]):
   return [...theoM.values()].reduce((n, ds) => n + ds.length, 0);
 }
 
-/** PA trở lại từ bản chụp lưu trước ngày lên bản (Thùng rác, Hoàn tác): bản chụp chưa có M → điền như lúc migrate, theo chính ngày lên bản. */
+/** PA vừa về đúng bản chụp lưu trước ngày lên bản (Thùng rác, Hoàn tác): bản chụp chưa có M → tính lại theo hạn vừa trả về, như lúc migrate, theo chính ngày lên bản. */
 export function dienKy4TuanBanChup(conn: any, ids: readonly number[]): void {
   const lenBan = ids.length ? getConfig(KHOA_PR_DOT35_PA) : null;
-  if (lenBan) dienKy4Tuan(conn, lenBan, ids);
+  if (!lenBan) return;
+  conn.prepare('UPDATE case_interventions SET ky_4_tuan_tu = NULL WHERE id IN (SELECT value FROM json_each(?))').run(JSON.stringify(ids));
+  dienKy4Tuan(conn, lenBan, ids);
 }
 
 export function migratePrDot35Pa4Tuan(conn: any, applied: string[]): void {
