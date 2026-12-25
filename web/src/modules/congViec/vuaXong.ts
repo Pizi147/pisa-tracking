@@ -9,9 +9,9 @@ export function gopVuaXong<T extends { key: string }>(phien: readonly T[], may: 
   return [...phien, ...(may ?? []).filter((x) => !co.has(x.key) && loc(x))];
 }
 
-/** N377: lọc Trạng thái (`tt=`) — không có trên địa chỉ = Tất cả. */
+/** N462: lọc Trạng thái (`tt=`) — không có trên địa chỉ = Chưa xong. */
 export type TrangThaiCv = 'chua' | 'da' | 'tat';
-export const trangThaiTu = (tt: string | null): TrangThaiCv => (tt === 'da' || tt === 'chua' ? tt : 'tat');
+export const trangThaiTu = (tt: string | null): TrangThaiCv => (tt === 'da' || tt === 'tat' ? tt : 'chua');
 /** N403: ở Tất cả, Quá hạn và Khẩn cấp chỉ có việc chưa xong — danh sách, số và cột đọc trạng thái này; ô Trạng thái vẫn hiện lựa chọn. */
 export const trangThaiXem = (tt: TrangThaiCv, loc: LocNhanh): TrangThaiCv => (tt === 'tat' && (loc === 'qua-han' || loc === 'khan') ? 'chua' : tt);
 

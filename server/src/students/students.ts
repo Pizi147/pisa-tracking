@@ -95,7 +95,7 @@ export function listStudents(p: Principal, f: { q?: string; branchId?: number; c
       )
       .get(s.id) as any;   /* PR-MT: MT lịch sử (tuần thi đã qua) không phải "MT sắp tới" */
     return {
-      id: s.id, studentCode: s.student_code, fullName: s.full_name, email: s.email ?? null, status: s.status, archived: !!s.archived_at,
+      id: s.id, studentCode: s.student_code, fullName: s.full_name, dob: goc.dob, email: s.email ?? null, status: s.status, archived: !!s.archived_at,
       cycleId: cycle?.id ?? null, route: cycle?.route ?? null,
       target: cycle?.target_score ?? null, examPlan: examPlanOf(cycle),
       classId: cur?.id ?? null, classCode: cur?.code ?? null, branchName: cur?.branch_name ?? null,

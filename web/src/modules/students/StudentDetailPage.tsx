@@ -13,9 +13,9 @@ import { OVERALL, thiThatCua, type ChonKn, type LoTrinhD, type ThiThatD } from '
 import { NutGhiTienDo, TienDoTrenLop, khopKn } from './TienDoTrenLop.tsx';
 import { CotCaseHv, type MoCot } from './CotCaseHv.tsx';
 import { TenLoTrinh, type DongCacLoTrinh } from './CacLoTrinh.tsx';
-import { BangHanhTrinh, LopDaHoc } from './hoSo/BangHanhTrinh.tsx';
 import { CanChuY } from './hoSo/CanChuY.tsx';
 import { DiemKyNang } from './hoSo/DiemKyNang.tsx';
+import { LopDaHoc } from './hoSo/LopDaHoc.tsx';
 import { rowsCuaLoTrinh, type LoTrinhHs, type LuotHs } from './hoSo/oDiem.tsx';
 import type { MoKhung } from './hoSo/KhungThiThat.tsx';
 import { DuongToiTarget } from './hoSo/DuongToiTarget.tsx';
@@ -82,11 +82,10 @@ type Profile = any;
  *
  *   Đầu trang    EM NÀY LÀ AI          tên, {khoá đang học lớp thường | Target FT}, GVCN; nút + Case · ⋮
  *   Bốn ô số     LIẾC MỘT CÁI, BẤM ĐƯỢC  Kết quả Test gần nhất · Kỹ năng cần hỗ trợ · Case đang mở · Việc cần làm tiếp
- *   Ba tab       Học thuật (mặc định: bảng kỹ năng + Case, rồi Mock Test) · Ý thức & Phối hợp · Hành trình theo giai đoạn
+ *   Hai tab      Học thuật (mặc định: điểm từng kỹ năng, Case, Lớp đã học) · Ý thức & Phối hợp
  *
  * Tab nằm NGAY DƯỚI đầu trang, không dồn xuống cuối; tab nhớ qua địa chỉ `?tab=` — có `?dot=`/`?kn=` thì
- * luôn mở Học thuật (R7, Q10). Hành trình vẽ MỘT trục theo lịch thật cho MỖI giai đoạn (Lớp thường | Fast
- * Track), không gộp hai thang điểm khác nhau vào một trục.
+ * luôn mở Học thuật (R7, Q10).
  *
  * Bản trước là BẢY cái hộp xếp chồng, trong đó ba hộp — "Đang cần chú ý", "Đường đi từng kỹ
  * năng" và bảng "Vấn đề học vụ" — nói cùng một chuyện bằng ba cách khác nhau, nên đọc hết
@@ -151,8 +150,7 @@ export default function StudentDetailPage() {
   /*
    * BẢNG KỸ NĂNG NẠP Ở ĐÂY, KHÔNG NẠP TRONG KHỐI CON.
    *
-   * Hai chỗ cần đúng bộ dữ liệu này: bảng "Tiến độ và hỗ trợ theo kỹ năng" và dòng thời gian
-   * ở tab Hành trình. Để mỗi khối tự gọi lấy là hai lần gọi cho một lần mở trang, và tệ hơn:
+   * Nhiều khối cần đúng bộ dữ liệu này (điểm từng kỹ năng, Case, Cần chú ý). Để mỗi khối tự gọi lấy là hai lần gọi cho một lần mở trang, và tệ hơn:
    * hai khối có thể hiện hai trạng thái khác nhau của cùng một case.
    */
   /* R3-T1 (rà 24/11): bảng kỹ năng đi KÈM hồ sơ (`bangKyNang` — máy chủ đã dựng cho việc / ô đầu hồ sơ, cùng lộ trình đang xem); trước GET `/skill-board`
@@ -188,7 +186,7 @@ export default function StudentDetailPage() {
   /* Việc Trao đổi với PH của người khác: chỉ phía TVV (TVV, Lead TVV, CX — N52). */
   const phiaTvv = !!useSession().session?.roles?.some((r: string) => r === 'consultant' || r === VAI_LEAD_TVV || r === 'cx');
   const yThuc = useApi<YThucHocVien>(id && (data?.xemYThuc ?? xemYtVai) ? duongYThucHv(id, p.loTrinh) : null   /* N126 ㉖b: cùng URL tab Ý thức (xem hết) — một request */, [id, data?.xemYThuc ?? xemYtVai]);
-  /* N354: kết quả từng lộ trình cho hàng lộ trình — cùng đường `TomTatLuuTru` / tab Hành trình; chỉ gọi khi HV có lộ trình đã đóng hoặc đã thi. */
+  /* N354: kết quả từng lộ trình cho hàng lộ trình — cùng đường `TomTatLuuTru`; chỉ gọi khi HV có lộ trình đã đóng hoặc đã thi. */
   const canLt = !!data && ((data.cycles ?? []).some((x: LoTrinhCua) => x.status !== 'active') || !!data.buocTiep || !!data.sauThi);
   const loTrinhs = useApi<DongCacLoTrinh[]>(id && canLt ? `/students/${id}/lo-trinh` : null, [id, canLt]);
   /* GD-7 (③ R3.2): việc đang mở ở panel việc tại chỗ + danh sách lúc mở (để "Việc tiếp ›" đi đúng thứ tự khi việc vừa xong rời danh sách). */
@@ -293,7 +291,7 @@ export default function StudentDetailPage() {
     }
   };
   /*
-   * Ô ĐIỂM ĐANG CHỌN (UI-HO-SO-HV, `10` mục 5): bấm ô ở đầu trang = đổi kỹ năng của Hành trình + Case & PA (về tab Học thuật nếu đang ở tab khác).
+   * Ô ĐIỂM ĐANG CHỌN (UI-HO-SO-HV, `10` mục 5): bấm ô ở đầu trang = đổi kỹ năng của Điểm từng kỹ năng + Case & PA (về tab Học thuật nếu đang ở tab khác).
    * Chưa bấm: `?kn=` của liên kết, không thì kỹ năng có Case gấp nhất (`dauHoSo.o.hocThuat`), không thì Overall.
    */
   const rowsFt = cy ? rowsCuaLoTrinh(skillRows ?? [], cy) : [];   // N450: không tự mở môn HV không đăng ký ở lộ trình này
@@ -439,7 +437,7 @@ export default function StudentDetailPage() {
           {/* ⋮ = MENU THẢ; mỗi mục mở THẲNG panel của việc đó (Q10). Không có quyền nào → MenuDong không vẽ gì. OV-10b: AU-GON P1-14: mọi vai một dáng "+ Task" + "⋯" (TVV / CX / Admin trước đây hàng nút rời), giữ đủ mục. */}
           {(() => {
             const muc = mucQuanLyHocVien({
-              canEdit: data.viewer.canEdit, suaThongTin: !!data.viewer.coTheSuaThongTin, suaThem: !!data.viewer.coTheSuaThem, nhapThiThat: !!data.viewer.coTheNhapThiThat, lopHoc: data.lopHoc ?? null, cycle: cy, status: data.status, coTheXoa: !!data.viewer.coTheXoa,
+              canEdit: data.viewer.canEdit, suaThongTin: !!data.viewer.coTheSuaThongTin, suaThem: !!data.viewer.coTheSuaThem, nhapThiThat: !!data.viewer.coTheNhapThiThat || (!!data.sauThi?.coTheNhap && data.sauThi.cycleId === cy?.id), lopHoc: data.lopHoc ?? null, cycle: cy, status: data.status, coTheXoa: !!data.viewer.coTheXoa,
               deXuatSua: !!data.viewer.coTheDeXuatSua, buocTiep: !!bt?.chon && bt.coTheChon,
             });
             /* #9 (G4-10): "Bước tiếp…" mở thẳng panel Bước tiếp đã chọn (xem / đổi / Hoàn tác) — cùng `?buoc-tiep=` của việc Chọn bước tiếp. */
@@ -463,7 +461,15 @@ export default function StudentDetailPage() {
               const i = mucMenu.findIndex((m) => m.key === 'tam-dung-ket-thuc');
               mucMenu.splice(i < 0 ? mucMenu.length : i + 1, 0, { key: 'hoan-tac', nhan: NHAN_HOAN_TAC[ht], onChon: () => void hoanTacNgay() });
             }
-            return <>{nutHoanTac}{nutQuayLai}{mucMenu.length > 0 && (
+            /* N454: Tổng kết — xem lộ trình đã đóng hoặc HV ở Lưu trữ thì nút thường; lộ trình đang học thì trong ⋯ (⋯ trống thì vẫn nút thường, K4). */
+            const coTongKet = !!cy && (!!cy.route || (!!gLt && !gLt.dangHoc));
+            const nutTongKet = coTongKet && (cy.status !== 'active' || laCu || !!data.archivedAt || !mucMenu.length)
+              ? <button type="button" className={NUT_DAU_HO_SO} onClick={() => moTongKet(cy.id)}>{t('Tổng kết')}</button> : null;
+            if (coTongKet && !nutTongKet) {
+              const i = mucMenu.findIndex((m) => m.key === 'lich-su-sua' || m.key === 'xoa-hoc-vien');
+              mucMenu.splice(i < 0 ? mucMenu.length : i, 0, { key: 'tong-ket', nhan: t('Tổng kết'), onChon: () => moTongKet(cy.id) });
+            }
+            return <>{nutTongKet}{nutHoanTac}{nutQuayLai}{mucMenu.length > 0 && (
               <MenuDong lopNut={NUT_BA_CHAM} muc={mucMenu} />
             )}</>;
           })()}
@@ -539,16 +545,15 @@ export default function StudentDetailPage() {
       </div>
 
       {/*
-        BA TAB NGAY DƯỚI ĐẦU TRANG (D2, spec 2026-09-22): Học thuật (mặc định) · Ý thức & Phối hợp · Hành trình.
+        HAI TAB NGAY DƯỚI ĐẦU TRANG (D2, spec 2026-09-22; N454 bỏ Hành trình): Học thuật (mặc định) · Ý thức & Phối hợp.
         Tab nhớ qua địa chỉ `?tab=` (A6) để Việc cần làm / hồ sơ lớp mở thẳng đúng tab — không nhớ bằng localStorage.
-        Không có lộ trình thì chỉ tab Học thuật trống; tab Ý thức và Hành trình vẫn mở được (J8).
+        Không có lộ trình thì chỉ tab Học thuật trống; "Lớp đã học" và tab Ý thức vẫn mở được (J8).
       */}
       <HangTab className="hs-tab max-sm:[&>[role=tab]]:!shrink max-sm:[&>[role=tab]]:flex-1 max-sm:[&>[role=tab]]:justify-center" panelId="hshv-vung" ariaLabel={t('Nội dung hồ sơ học viên')} value={tab} onChange={setTab}
         tabs={[
           { key: 'hoc-thuat', label: HO_SO_TAB_LABEL['hoc-thuat'] },
           /* GD-7 (③ K1 / K4, V22): bỏ chấm cảnh báo ở tab — việc Ý thức của người xem đã ở "Việc cần làm" (đỏ khi quá hạn). */
           { key: 'y-thuc', label: nhanTab('y-thuc'), ngan: xemYt ? t('Ý thức') : undefined },
-          { key: 'hanh-trinh', label: t('Hành trình') },
         ]} />
 
       {/* DON-NHO-3 (TAB-A11Y): vùng tab cùng space-y-4 của trang → khoảng cách không đổi. */}
@@ -606,24 +611,13 @@ export default function StudentDetailPage() {
             )}
           </>
         ))}
+        {/* N454: chuyển từ tab Hành trình đã bỏ, mọi loại lộ trình. */}
+        {tab === 'hoc-thuat' && <LopDaHoc studentId={data.id} onChon={(c) => { const x = ((data.cycles ?? []) as LoTrinhHs[]).find((l) => (l.startedAt ?? '') <= (c.den ?? '9999') && (!l.endedAt || l.endedAt >= c.tu)); if (x) chonLt(x.id); }} />}
 
         {tab === 'y-thuc' && (
           /* UI-Y-THUC-HV: các khối của tab tự là thẻ (mockup v7) — không bọc thêm một thẻ ngoài (thẻ lồng thẻ). */
           <PanelViec60.Provider value><MoViecBuoc.Provider value={moBuoc}>{xemYt ? <StudentYThucSection studentId={data.id} loTrinh={p.loTrinh} thuong={!!cy?.ratio} />
             : <PhoiHopHocVien studentId={data.id} thuong={!!cy?.ratio} />}</MoViecBuoc.Provider></PanelViec60.Provider>
-        )}
-
-        {/* HÀNH TRÌNH (N373 phần 5): bảng dựng từ hồ sơ đã nạp, mở tab không gọi máy chủ; "Lớp đã học" gập sẵn, mở ra mới gọi `/hanh-trinh`. */}
-        {tab === 'hanh-trinh' && (
-          <>
-            {!cy ? <Empty title={t('HV chưa có lộ trình')} /> : !skillRows || !homNay ? <div className="card p-4"><Skeleton rows={6} /></div>
-              : <BangHanhTrinh key={cy.id} hv={{ id: data.id, ten: data.fullName, lop: data.currentClass?.code }} tenLt={tenLt(cy as LoTrinhCua, gLt ?? undefined)} cy={cy as LoTrinhHs} attempts={data.attempts as LuotHs[]} rows={skillRows}
-                lopQua={data.enrollments ?? []} loTrinhs={data.cycles ?? [cy]} homNay={homNay} ketThuc={data.status === 'finished' ? data.finishedAt ?? null : null} tamDung={data.dauHoSo?.thongTin?.khoangDung}
-                yThuc={yThuc.data} xemYt={xemYt} khongXemCase={!!(data.bangKyNang as { khongXemCase?: true } | undefined)?.khongXemCase} dongLt={gLt} buocTiep={data.buocTiep}
-                nhapDiem={nhapThi} onNhapDiem={() => setViecQuanLy('outcome')} onTongKet={cy.route || (gLt && !gLt.dangHoc) ? () => moTongKet(cy.id) : undefined} onBuocTiep={() => moBuocTiep(cy.id)}
-                onMoCase={(caseId) => setOpenCase({ caseId })} onDoi={daLamViec} thiODau={!laCu && !!tt?.thiIelts} ketQuaMt={(a) => <KetQuaMt a={a} />} ketQuaThi={(th) => <KetQuaThi th={th} />} />}
-            <LopDaHoc studentId={data.id} onChon={(c) => { const x = ((data.cycles ?? []) as LoTrinhHs[]).find((l) => (l.startedAt ?? '') <= (c.den ?? '9999') && (!l.endedAt || l.endedAt >= c.tu)); if (x) chonLt(x.id); }} />
-          </>
         )}
       </div>
 
@@ -656,7 +650,7 @@ export default function StudentDetailPage() {
 
       {/* GD-7: panel việc của Công việc, tại hồ sơ — lưu xong tải lại hồ sơ + bảng kỹ năng (thanh việc, cột Case cùng nguồn).
           ĐB-1 (N101 + N115; chủ SP 02/12 "giữ như cũ ở trang học thuật, không thiên về công việc quá mức"): CHỈ việc mở từ "Việc cần làm" (và tab Ý thức, dưới)
-          rộng 60 % như Công việc; Case mở từ tab Học thuật / Hành trình / `?case=`, Bàn giao, Bước tiếp, Lịch MT giữ bề rộng cũ. */}
+          rộng 60 % như Công việc; Case mở từ tab Học thuật / `?case=`, Bàn giao, Bước tiếp, Lịch MT giữ bề rộng cũ. */}
       <PanelViec60.Provider value><MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={truocHs && viecMo ? { nhan: tenBoEm(truocHs), khoa: truocHs.key, onClick: () => { setViecMo({ it: truocHs, ds: [] }); setTruocHs(null); } } : null}>{/* KC-3 (N126 ①): Tuyến trong panel cũng bấm được bước */}
       {/* v31 d2: đầu panel "i / n" như hồ sơ lớp — vị trí việc trong danh sách lúc mở. */}
       {viecMo && <DemViecPanel.Provider value={{ i: viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1, n: viecMo.ds.length, nhan: t('Việc cần làm') }}>
