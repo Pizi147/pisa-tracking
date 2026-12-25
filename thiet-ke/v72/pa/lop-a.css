@@ -220,3 +220,4 @@ td > .lop-a-loi { display: block; }
 .lop-a-kpd > label { display: flex; align-items: center; gap: 8px; }
 .lop-a-kpd input { width: 148px; }
 .lop-a-kpa + .lop-a-kpa { margin-top: 10px; }
+.lop-a-kn > * { white-space: nowrap; }
