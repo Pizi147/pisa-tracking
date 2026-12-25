@@ -19,6 +19,7 @@ Tra ở đây: lời nào của chủ SP thay luật cũ nào. Đọc trước k
 | GV L R W dạy hai chi nhánh có ô đổi chi nhánh, chỉ thấy lớp có bài của mình; lưới vẫn hiện điểm kỹ năng khác, chỉ đọc | câu 5 | khung v74 ① (đã bỏ cột môn khác) | |
 | Head cũng đang dạy: trang Test có lọc "Lớp tôi dạy", mặc định vẫn thấy tất cả | khung v74 ① đã duyệt | N65 (chỉ trang Test) | |
 | Bài test quá 30 ngày kể từ tuần thi mà chưa có điểm (mọi kỹ năng, cả Speaking, MT0, lớp thường): tự ra khỏi danh sách việc, tìm lại được ở chỗ lưu trữ. Mọi chỗ hiện điểm ghi "GV chưa chấm" trong đúng khung một ô điểm, bấm vào chấm hoặc sửa được. Ô chưa có điểm khác giữ như cũ (ô nhập để trống, bảng chỉ đọc "–") | L4 mục 9 | N476 (quá 30 ngày vẫn là việc) · N410 (ô trống, chỉ cho bài quá 30 ngày) | |
+| Lượt còn thiếu điểm, kể cả quá 30 ngày: không chốt, không SOS, không Case. Admin và GVCN thấy chỗ thiếu của lớp mình để hỏi (khối "Chưa chấm đủ" thêm GVCN, chỉ lớp chủ nhiệm). Chấm bù bài cũ khi HV đã thi MT sau: chỉ ghi điểm, không mở SOS | N484 | lời 3a (thêm GVCN); còn lại giữ N81, N134, OV-13a | |
 | Ô chấm điểm: nút Vắng (và "Vắng → huỷ bài") đứng cạnh nút Lưu, màu vàng. Huỷ điểm màu đỏ ở ⋯ trên đầu hộp như nay. ⋯ giữ đủ lựa chọn | L4 | N410 (nút nổi dưới ô) | |
 | Admin xoá được từng kỹ năng của một lượt MT, không chỉ cả lượt | L4 câu 3 | Đợt 34 XM-2 (đổi quyền) | |
 | Danh sách Học Viên lọc bằng ô tích; bảng lớp chỉ thông tin cơ bản | câu 22 | U03 phần cột (chờ chủ SP xem khung) | |
