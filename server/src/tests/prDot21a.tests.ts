@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import Database from 'libsql';
 import { LuongGop, BANG_TRIGGER_GHI } from '../platform/giaoDichGop.ts';
 import { chepDbKiem } from './banSaoDb.ts';
+import { docMoiBang } from './khungGhiGop.ts';
 import { moTursoGia, type TursoGia } from './prDot19.tests.ts';
 import { TRAN_LUOT_GHI } from './tocDoDuong.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
@@ -70,8 +71,7 @@ export async function runPrDot21aTests(t: YThucTestKit) {
   });
   /** Bỏ dấu giờ (ISO và giờ hiển thị `dd/mm/yy hh:mm`: hai lần gọi có thể nằm hai bên mốc đổi phút) và mã ngẫu nhiên. */
   const gon = (s: string) => s.replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?Z?/g, 'T').replace(/\b\d\d\/\d\d\/\d\d \d\d:\d\d\b/g, 'T').replace(/[0-9a-f]{32,}/g, 'H').replace(/mã [0-9a-f]{8}|"ma":"[0-9a-f]{8}"/g, 'M');
-  const bang = (d: Database.Database): Map<string, string[]> => new Map((d.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as any[])
-    .map(({ name }) => [name, (d.prepare(`SELECT * FROM "${name}"`).all() as any[]).map((r) => gon(JSON.stringify(r))).sort()]));
+  const docBang = new Map([moi, cu].map((b) => [b.tep, docMoiBang(b.tep, gon)])), bang = (d: Database.Database) => docBang.get(d)!();
   const khacBang = (): string[] => {
     const [a, b] = [bang(moi.tep), bang(cu.tep)];
     return [...a].flatMap(([k, ds]) => { const x = b.get(k)!; const i = ds.findIndex((r, j) => r !== x[j]); return i < 0 && ds.length === x.length ? [] : [`${k}: ${ds.length} | ${x.length} dòng · ${ds[i]?.slice(0, 200)} | ${x[i]?.slice(0, 200)}`]; });
