@@ -1,7 +1,7 @@
 # Đợt 34 · Sửa nút "?" cho đúng màn, gom lỗi nhỏ thấy khi làm manual và rà Đợt 32
 
 Nguồn: phiên manual (#3498), "Thấy thêm, không sửa" của 32f (#3497), [XM] của 32b (#3496). Gom 25/12 tối.
-**Giao cloud 25/12 tối**, sau khi cả Đợt 33 vào main (Đợt 33 đã đổi chữ ở `shared/huongDan/*.ts`). Trước khi sửa: đọc lại từng dòng dưới đây trên main mới, dòng nào hết đúng thì bỏ và ghi vào tệp bàn giao.
+**Chờ chủ SP bấm thẻ cloud (25/12 tối)**; cả Đợt 33 đã vào main (Đợt 33 đã đổi chữ ở `shared/huongDan/*.ts`). Trước khi sửa: đọc lại từng dòng dưới đây trên main mới, dòng nào hết đúng thì bỏ và ghi vào tệp bàn giao.
 Model: Opus 5.6 · medium, phương án B Sonnet 5.6 · high. Không migrate. Không đổi bố cục, không cần mockup.
 
 ## Phần 1 · Nút "?" (chỉ sửa chữ ở `shared/huongDan/*.ts`, cả VI và EN)
