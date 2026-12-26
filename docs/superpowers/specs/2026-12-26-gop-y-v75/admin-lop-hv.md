@@ -9,8 +9,8 @@ Tra mã 26/12, chưa chạy app. Quyền gốc `server/src/seed/data.ts:98`, ph�
 | Sửa lịch lớp | lớp thường được, FT chặn | `permissions.ts:966-972` | mở FT |
 | Thêm HV | chặn | `intake.ts:616`, `classes.ts:1003` | mở |
 | Sửa thông tin cả lớp | chặn | `suaCaLop.ts:55` | mở |
-| Target, kỳ cuối khoá, môn học, tuần bắt đầu, ghi chú | chặn | `cycles.ts:351,416,674`, `monDangKy.ts:53` | hỏi chủ SP, khuyên mở |
-| Kết thúc, mở lại lớp | chặn | `xoaKetThucLop.ts:186,334` | hỏi chủ SP, khuyên mở |
+| Target, kỳ cuối khoá, môn học, tuần bắt đầu, ghi chú | chặn | `cycles.ts:351,416,674`, `monDangKy.ts:53` | mở (N499 ①) |
+| Kết thúc, mở lại lớp | chặn | `xoaKetThucLop.ts:186,334` | mở (N499 ①) |
 | Xoá lớp, xoá HV | chặn | `xoaKetThucLop.ts:120`, `xoaHocVien.ts:287` | giữ chặn (N143) |
 | Đổi GV, GVCN, TVV; sửa hồ sơ; chuyển lớp; tạm dừng, kết thúc, quay lại; lịch thi, KQ thi; lịch MT | được | | giữ |
 

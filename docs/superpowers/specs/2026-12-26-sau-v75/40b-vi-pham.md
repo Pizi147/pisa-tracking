@@ -155,5 +155,5 @@ Lệnh chung, gọi là **KIỂM**: `npm run build:server && PISA_CHI_TEP=prDot4
 | ④ | Khung cho Lịch sử cả lớp hiện cả vi phạm đã xoá. Nay chỉ Hồ sơ HV và Đã xoá có. Thêm ở lớp? | Không thêm: tốn thêm câu đọc và xét quyền từng mục, hai chỗ kia đủ dùng |
 | ⑤ | Người ghi đã sang lớp khác có Khôi phục được vi phạm mình ghi không? N492 chỉ nói "người ghi". | Không, như quyền sửa vi phạm hiện nay (còn dạy lớp HV). Kế hoạch viết theo hướng này |
 
-**PTA 26/12:** ① giữ N451, khung sửa theo. ② giữ 60. ③ đang hỏi chủ SP; chưa trả lời thì giữ như nay. ④, ⑤ theo khuyến nghị. PR 1 = Việc 1–5, PR 2 = Việc 6–8.
+**PTA 26/12:** ① giữ N451, khung sửa theo. ② giữ 60. ③ **chủ SP chốt (N499 ④): tính lại từ ngày Khôi phục.** ④, ⑤ theo khuyến nghị. PR 1 = Việc 1–5, PR 2 = Việc 6–8.
 **Khung không vẽ nhưng phải giữ (N451, K11):** nhãn "Quá cũ" ở form Xử lý và việc của TVV; phần gập các vi phạm quá cũ trong form Xử lý. 15 ngày đếm từ ngày GHI; dữ liệu mẫu của khung đếm từ ngày vi phạm, đừng chép theo. Tên vi phạm dài ở Lịch sử, 1280, mở cột Công việc: xuống dòng, không cắt.

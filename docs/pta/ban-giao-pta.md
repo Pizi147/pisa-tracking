@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_38d95601-3a0d-41fc-acb6-2867df44d982` (nén khoảng 19 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N499** · **Đợt 47** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N500** · **Đợt 47** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -33,15 +33,9 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 ## Đang chờ chủ SP
 
 **Khung v75 lượt 6 (đã gửi 26/12):** duyệt khung, hoặc góp ý tiếp.
-Câu mở, gửi cùng khung, chưa trả lời thì theo khuyến nghị (trừ câu đổi luật, đổi quyền thì giữ như nay):
-0. Admin trong chi nhánh mình: sửa Target, môn, tuần bắt đầu; kết thúc, mở lại lớp? Khuyên mở; xoá lớp, xoá HV giữ như nay. (quyền, phiếu 39e; phần tạo lớp, sửa lớp, thêm HV đã chốt N496 ⑪, giao được ngay không cần chờ khung)
-1. GVCN ở khung Nhập KQ có chọn luôn bước tiếp? Khuyên không, TVV chọn. (quyền)
-2. PA Head đã kết thúc: chỉ Head mở lại? Khuyên có. (quyền)
-3. Khôi phục vi phạm máy đã rút: hạn tính từ ngày khôi phục? Khuyên có. (luật)
-4. HV đổi lớp hoặc quay lại học: kỳ Kết quả PA kế đếm đủ 4 tuần? Khuyên có. (luật) Kèm xác nhận N492; Đang theo dõi thêm một mẩu sau tên việc, khuyên có.
-5. Người theo dõi: `theo-doi.md` mục 4, câu 3 đến 6.
+**10 câu và 6 câu nhỏ: chủ SP đã trả lời (N499).** Còn ba câu đã giải thích lại, chưa có trả lời: việc máy sinh khi nhập điểm, xếp lịch có bật khung không (khuyên không) · tin "Bạn thôi {lớp}" sau 30 ngày giữ tin, không cho bấm (khuyên có) · tin nhập điểm cũ của lớp đã kết thúc còn 1 HV trống cho mở xem (khuyên có).
 
-**Sáu câu nhỏ từ Đợt 45, 46, đều khuyên "có":** HV quay lại học thì bỏ quyết định Bảo lưu / Dừng học đã tới tuần · người chỉ theo dõi việc Vận hành tự bỏ theo dõi · tin "Bạn thôi {lớp}" sau 30 ngày giữ tin, không cho bấm · tin nhập điểm cũ của lớp đã kết thúc còn 1 HV trống cho mở xem · HV quay lại học thì tính lại hạn Thêm PA của Case chưa có PA · chi nhánh chưa có TVV thì Head vẫn ghi được Kết quả báo PH.
+**39e:** xong trên cloud, 8 commit, KHÔNG push được vì phiên cloud nối tài khoản GitHub chỉ có quyền đọc. Chờ chủ SP tải `dot-39e.bundle`, `pr.md` về Downloads; PTA fetch bundle, push, mở PR, `/security-review`, gộp. Sau đó làm tiếp phần N499 ① (hai dòng mới mở ở `admin-lop-hv.md`). Chưa nối tài khoản chủ kho thì đừng giao việc code lên cloud.
 
 **Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
 

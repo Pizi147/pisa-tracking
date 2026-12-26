@@ -216,6 +216,6 @@ A.VE.thi = (p) => {
 };
 /* mở từ Danh sách (ghi = lưu tại dòng) hay từ việc Chọn bước tiếp */
 C.moThi = CHUNG.moThiThat = ({ ten, vai = manNay().vai, toi = C.toi(), ghi }) => { const h = C.hv(ten); return A.moKhung({ loai: 'thi', hv: ten, vai, toi, chon: duocChon(h, vai, toi), ghi: ghi || ((moi, chu, sau, im) => { const tra = doiO(ten, moi, chu), lui = () => { tra(); sau(); }; im || bao(`✓ Đã lưu · ${ten}`, lui); return lui; }) }); };
-const duocChon = (h, vai, toi) => /Head|GĐCN/.test(vai) || (vai === 'TVV' && h.tvv === toi);
+const duocChon = (h, vai, toi) => /Head|GĐCN/.test(vai) || (vai === 'TVV' && h.tvv === toi) || (vai === 'GVCN' && C.lop(h.lop)?.gvcn === toi); /* GVCN của lớp HV: N499 ② */
 
 C.lich = { lay, tinh, thang, khoa, thuTu, laNgay, daThi, THANG_NAY, docO, ghiO, oNgay, moLich, mtGan, diem, oMt, oLich, oKq, oChu, suaLich, suaChu, duocChon, phuLich, doiO };
