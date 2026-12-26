@@ -16,7 +16,7 @@
  */
 import { DS_JSON, db, tx } from '../db.ts';
 import { CHU_TOI_THIEU, NGAY_HOAN_VIEC_CON, PERMISSIONS, duongHoSoHocVien, hanBaoPhHieuLuc, hanTheoNgay, hanTraLai, nhanLoaiXuLy, tachTenMoTa } from '../../../shared/domain/index.ts';
-import { can, coQuyenBuocTiep, laTvvCuaEm, type Principal } from '../permissions.ts';
+import { boVaiBpxl, can, coQuyenBuocTiep, laTvvCuaEm, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
 import { gioHan } from '../worklist/hanGio.ts';
@@ -144,7 +144,7 @@ export function xemTraLai(p: Principal, id: number): TraLaiView {
   const r = load(id);
   const v = docViec('tra_lai', id);
   const tvv = coTheTraLai(p, r);
-  if (!tvv && !v.phuTrach.includes(p.userId) && !can(p, PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }) && !(laNguoiTheoDoi('tra_lai', id, p.userId, r.em_branch ?? null) && !kinVeCon(p, 'tra_lai', id, v))) {
+  if (!tvv && !v.phuTrach.includes(p.userId) && !can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { studentId: r.student_id }) /* N298 ⑤: BPXL không đọc vi phạm */ && !(laNguoiTheoDoi('tra_lai', id, p.userId, r.em_branch ?? null) && !kinVeCon(p, 'tra_lai', id, v))) {
     throw forbidden('Học viên ngoài phạm vi của bạn.');
   }
   const m = r.measure_id ? db().prepare('SELECT kind, custom_name, status FROM discipline_measures WHERE id = ?').get(r.measure_id) as any : null;

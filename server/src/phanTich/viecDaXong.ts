@@ -27,7 +27,7 @@ import { tuanKnSql } from '../fasttrack/mt0.ts';
 import { nguoiGiuMiniTest } from '../normal/cuoiKhoa.ts';
 import { LOAI_BP_SQL, tenHop, HAN_KHAI_BAC_NGAY, KHOA_N91, KHOA_QUA_HAN_CHUNG, KHOA_YT3, hanKqThiThat, addDaysIso, hanViecLonNhat, maViecCoHan, duongHoSoHocVien, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanTheoNgay, hanThemPa, INTERVENTION_KIND_LABEL, tenKhac, kyHieuKyNang, skillShort, laMeetingCx, nhanDotNgan, laViecTvvBaoPh, tenViec, veGiBaoPh, ngayTheoGioVN, trangThaiSauThi, type ViecGopDuoc } from '../../../shared/domain/index.ts';
 import { headCua, nguoiQuanLy } from '../worklist/nguoiNhan.ts';
-import { gomBaiNhapDiem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
+import { gomBaiNhapDiem, gvDangXem, sauCham, viecQuanLy, type BaiChuaCham } from '../worklist/mywork.ts';
 import { ghiDeHieuLuc } from '../worklist/ghiDe.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
 import { mocLoTrinh } from '../../../shared/domain/chuyenLop.ts';
@@ -741,6 +741,7 @@ export type LocDaXong = { nhom?: string; q?: string; lop?: number; cu?: boolean;
   /** N226 L-VT3: người khác xem — bỏ việc tay tự giao (của người không phải `x`). */ boTuGiao?: boolean;
   /** N274 (PR-59): Leader xem nhiều người — `ai` = tập người (`x` là người xem); `boQl` = "Của GV": bỏ việc quản lý của Head / GĐCN / QT (như `ownerQl` ở /my-work). */
   ai?: readonly number[]; boQl?: boolean; /** N274: chi nhánh đang chọn ở Công việc (chế độ nhiều người). */ cn?: number | null;
+  /** Đợt 39a-3: xem MỘT người khác — chỉ việc ở các chi nhánh này (null = mọi chi nhánh). */ chiCn?: readonly number[] | null;
   /** N234 PR-C: trang Công việc của Admin — nhóm / số theo tab Admin (`tabAdminCua`: Điểm · Báo cáo PH…). */ tabAdmin?: boolean;
   /** Chủ SP 24/12: bộ lọc đang bật ở Công việc — loại việc (link chuông, Tổng quan), khung lớp, hạn. */ loai?: string; khung?: string; loc?: string };
 /** Khoá các việc đã xong từng bật Khẩn cấp (cùng khoá `ganKhan`; việc tay đã xong vẫn tính) — một câu theo khoá chính, chỉ khi lọc Khẩn cấp. */
@@ -757,6 +758,11 @@ function tungKhan(ds: readonly ViecXong[]): Set<string> {
  * cắt danh sách. `loai` · `khung` lọc trước khi đếm; `loc` (hạn) thì `dem` giữ nguyên (số trên cột chưa áp lọc hạn, như việc đang làm), `demLoc` = số khớp cả hạn. Phân trang keyset theo (ngày xong ↓, khoá ↓): `sau` = "ngày|khoá" của dòng cuối lượt trước, `tiep` = con trỏ lượt sau (null = hết).
  * ponytail: dựng cả tập trong khoảng ngày rồi cắt 20 dòng (nguồn là ~10 câu trên dữ liệu sẵn có, không bảng "việc đã xong") — bảng riêng có chỉ mục nếu đo Lưu trữ chậm.
  */
+/** Đợt 39a-3: Đã xong của MỘT người khác — cùng luật xem với `/my-work?nguoi=` (`viecCuaNguoi`): Admin chỉ việc chấm (PR-OV2a), quản lý chỉ việc ở chi nhánh mình (chủ SP 06/11). */
+export function daXongCuaNguoi(p: Principal, nguoi: number, o: LocDaXong) {
+  const { xemViec, pv, x } = gvDangXem(p, nguoi);
+  return daXongCua(x, { ...o, boTuGiao: true, chiCn: pv.branchIds, ...(xemViec === 'cham-diem' ? { loai: 'score' } : {}) });
+}
 export function daXongCua(x: Principal, o: LocDaXong) {
   const homNay = demoToday();
   const moc = addDaysIso(homNay, -DA_XONG_NGAY);
@@ -776,11 +782,12 @@ export function daXongCua(x: Principal, o: LocDaXong) {
   }
   if (o.boTuGiao || o.ai) ds = ds.filter((v) => !(v as { tuGiao?: boolean }).tuGiao || (!o.boTuGiao && v.ownerId === x.userId));
   if (o.boQl) { const ql = nguoiQuanLy(); ds = ds.filter((v) => !viecQuanLy(v, ql)); }
+  const cnDong = (v: ViecXong) => (v.classId != null ? bangLop().get(v.classId)?.branchId : null) ?? v.cn ?? null;
+  if (o.chiCn) ds = ds.filter((v) => { const cn = cnDong(v); return cn == null || o.chiCn!.includes(cn); });
   if (o.ai) {
     /* N274 · N273 c7 (bấm thử PR-59): nhiều người — dòng người khác làm chỉ khi chi nhánh của dòng (lớp → `cn`) trong grant người xem; chi nhánh đang chọn lọc mọi dòng.
        Dòng không rõ chi nhánh của người khác: bỏ (quyền trước). */
-    const bang = bangLop(), g = x.grants.map((r) => r.branchId), het = g.includes(null);
-    const cnDong = (v: ViecXong) => (v.classId != null ? bang.get(v.classId)?.branchId : null) ?? v.cn ?? null;
+    const g = x.grants.map((r) => r.branchId), het = g.includes(null);
     ds = ds.filter((v) => {
       const cn = cnDong(v);
       if (o.cn != null && cn != null && cn !== o.cn) return false;

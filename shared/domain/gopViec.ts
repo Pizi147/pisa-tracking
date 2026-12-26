@@ -111,11 +111,13 @@ const duoiCase = (it: ViecGopDuoc): string => (!PANEL_CASE.has(it.group) ? ''
   : `|v${it.chonPa ? 'chon_pa' : it.group}|k${it.kn ?? it.kyNang?.join('') ?? ''}|m${it.mt ?? ''}|p${it.loaiPa ?? ''}`);
 /** Khoá gộp Case trước N332 (link chuông đã gửi: không có `|v…|k…|m…|p…`) của một khoá mới; khoá khác giữ nguyên. */
 export const khoaGopCu = (khoa: string): string => khoa.replace(/\|v[^|]*\|k[^|]*\|m[^|]*\|p[^|]*/, '');
+/** "từ MB FT 103" · "học lại từ MB FT 103". */
+export const tuLopCu = (nguon: string, huong?: string | null): string => `${huong === 'hoc_lai' ? 'học lại từ' : 'từ'} ${nguon}`;
 /** Phần Chuyển lớp của việc báo PH — một chỗ cho dòng theo luật (`viecBaoPhCuaToi`) và dòng được giao (`dongViecGiao`); lệnh không có lớp mới → null. */
 export const nhomChuyenLopCua = (l: { lopId: number | null; ma?: string | null; tuan?: string | null; huong?: string | null; nguon?: string | null; mau?: string | null }, homNay: string) =>
   (l.lopId == null ? null : {
     lopId: l.lopId, ma: l.ma ?? '', vao: l.tuan ? tuanLich(l.tuan, homNay) : null, tuan: l.tuan ? mondayOfDate(l.tuan) : null, huy: l.mau === 'huy',
-    chiTiet: l.nguon ? `${l.huong === 'hoc_lai' ? 'học lại từ' : 'từ'} ${l.nguon}` : null,
+    chiTiet: l.nguon ? tuLopCu(l.nguon, l.huong) : null,
   });
 /** Đợt 16 (N374): danh sách ĐƯỢC LÀM CHUNG một dòng — nhóm việc thêm sau này mặc định mỗi HV làm riêng (chung dòng để nhìn: `gopDeHien`). */
 const gopDuoc = (it: ViecGopDuoc) => it.classId !== null && it.chaId == null && it.chaSos == null && (it.group === 'score' || (it.studentId !== null

@@ -208,6 +208,8 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
   const giao: any = await import('../worklist/giaoViec.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const thuNhac: any = await import('../ops/thuNhacViec.ts');
+  const traLai: any = await import('../yThuc/traLai.ts');
+  const dxSvc: any = await import('../phanTich/viecDaXong.ts');
   const fs = await import('node:fs');
   const theoDoi = (p: any) => { xoaNho(); const v = tuyen.voiTuyen(p, giao.viecTheoDoi(p)); xoaNho(); /* như web: việc có trong `viec` của một dòng tuyến thì không thành dòng riêng */
     const gom = new Set(v.tuyen.flatMap((x: any) => x.viec)); return { ...v, le: (v.nhom.flatMap((g: any) => [...g.mo, ...g.vuaXong]) as any[]).filter((x) => !gom.has(`${x.loai}:${x.refId}`)) }; };
@@ -320,4 +322,37 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     const g = (kyNang: string[], owner: string) => ({ key: owner, group: 'score', classId: 1, kind: 'checkpoint', tuanThi: 'W1', studentId: null, urgency: 'normal', kyNang, ownerId: 1, owner });
     assert(d.gopDiemAdmin([g(['Toán', 'Lý'], 'A'), g(['S', 'Sử'], 'B'), g(['R', 'L'], 'C')])[0].kyNang.join() === 'L,R,S,Toán,Lý,Sử', 'dòng gộp Admin');
   });
+
+  check('D39a3-13 · quyền gọi thẳng API: BPXL không mở được vi phạm bị trả lại; Admin xem Đã xong của GV chỉ có việc chấm; Head không thấy việc đã xong ở chi nhánh khác', thu(() => {
+    const ma = (f: () => unknown) => { try { f(); return 200; } catch (e: any) { return e.status ?? String(e); } };
+    let tl: any = null; for (const v of all('SELECT v.id FROM violations v JOIN students s ON s.id = v.student_id JOIN branches b ON b.id = s.branch_id AND b.code = ? WHERE v.reported_by != ? ORDER BY v.id DESC', 'MB', P.mbManager.userId)) { try { tl = traLai.traLai(P.mbManager, { violationId: v.id, lyDo: 'Ghi thiếu ngày, xem lại' }); break; } catch { /* vi phạm này không trả được, thử cái sau */ } }
+    const bp = vai('scheduler', 'MB'), xemTl = (p: any) => { xoaNho(); return ma(() => traLai.xemTraLai(p, tl.id)); };
+    const ma3 = [xemTl(P.mbManager), xemTl(bp), xemTl(lead())]; assert(tl && ma3.join() === '200,403,403', `trả lại (Head, BPXL, Lead BPXL): ${ma3}`);
+    const ad = vai('office_admin', 'MB'), cua = (p: any, id: number) => { xoaNho(); return dxSvc.daXongCuaNguoi(p, id, {}).ds as any[]; };
+    const gv = P.coreTeacher.userId, cuaAd = cua(ad, gv), cuaHead = cua(P.mbManager, gv);
+    assert(cuaAd.length > 0 && cuaAd.every((x) => x.group === 'score') && cuaHead.some((x) => x.group !== 'score'), `Admin: ${[...new Set(cuaAd.map((x) => x.group))]}`);
+    /* GV dạy hai chi nhánh: Head mỗi nơi chỉ thấy việc nơi mình. */
+    const hai = one(`SELECT ur.user_id u, MIN(ur.branch_id) a, MAX(ur.branch_id) b FROM user_roles ur JOIN roles r ON r.id = ur.role_id AND r.key = 'teacher' WHERE ur.branch_id IS NOT NULL GROUP BY ur.user_id HAVING COUNT(DISTINCT ur.branch_id) > 1 ORDER BY ur.user_id DESC LIMIT 1`);
+    assert(hai, 'thiếu GV hai chi nhánh');
+    const cnLop = (x: any) => one('SELECT branch_id b FROM classes WHERE id = ?', x.classId)?.b, tat = dxSvc.daXongCua(loadPrincipal(hai.u), {}).ds.filter((x: any) => x.classId);
+    let khac = 0;
+    for (const cn of [hai.a, hai.b]) { const h = vai('manager', one('SELECT code c FROM branches WHERE id = ?', cn).c), ds = cua(h, hai.u).filter((x) => x.classId);
+      assert(ds.every((x) => cnLop(x) === cn) && ds.length === tat.filter((x: any) => cnLop(x) === cn).length, `Head chi nhánh ${cn} thấy ${ds.map(cnLop)}`); khac += tat.length - ds.length; }
+    assert(khac > 0, 'chưa thử ca khác chi nhánh');
+  }));
+
+  check('D39a3-14 · Nhắc việc và Đang theo dõi gọi việc đúng tên danh sách', thu(() => {
+    const ten = (it: any) => d.tenNhomNhac({ key: 'x:1', studentName: 'Lê An', ...it });
+    for (const [it, mong] of [
+      [{ group: 'missing_data', key: 'thieu-mt:1', tieuDe: 'Xếp lịch MT1 · Lê An' }, 'Xếp lịch'], [{ group: 'mini_test', tieuDe: 'Kết quả PA · Lê An' }, 'Kết quả PA'], [{ group: 'no_plan', tieuDe: 'Thêm PA học thuật · Reading' }, 'Thêm PA'],
+      [diemP, 'Chấm Test'], [{ group: 'thi_that', tieuDe: 'Cập nhật kết quả thi thật' }, 'Nhập KQ'], [{ group: 'bao_cao_ph', tieuDe: 'Viết Báo cáo PH', contextLabel: 'Báo cáo Final · W3 SEP' }, 'Báo cáo PH'],
+      [{ ...ph('chuyen_lop', 'Chuyển lớp'), actionLabel: 'Gán TVV' }, 'Gán TVV'], [ph('vi_pham', 'Vi phạm · WL 3'), 'Trao đổi với PH về vi phạm'], [{ group: 'mgmt', tieuDe: 'In đề Final' }, 'Việc được giao'],
+      [{ group: 'phoi_hop_sos', key: 'phoi_hop_viec:1', tieuDe: 'Trao đổi ngắn với HV · Lê An' }, 'Phối hợp SOS'], [{ group: 'phoi_hop_sos', key: 'sos_cha:1', tieuDe: 'Chọn bước SOS · Lê An', chonBuoc: true }, 'Chọn bước SOS'],
+    ] as [any, string][]) la3(mong, ten(it), it.group);
+    /* Trao đổi với PH · Chuyển lớp: Đang theo dõi ghi lớp cũ như danh sách. */
+    const cl = dong(P.mbManager, 'tat-ca').flatMap(la).find((x) => x.group === 'bao_ph_yt' && x.loaiBaoPh === 'chuyen_lop' && x.viecId && x.nhomChuyenLop?.chiTiet && x.actionLabel !== 'Gán TVV');
+    const la0 = vai('office_admin', 'MB'); giao.themTheoDoiDong('bao_ph', cl.viecId, [la0.userId], 'tay', P.admin.userId, one('SELECT branch_id b FROM classes WHERE id = ?', cl.classId).b);
+    xoaNho(); const td = giao.viecTheoDoi(la0).nhom.flatMap((g: any) => [...g.mo, ...g.vuaXong]).find((x: any) => x.loai === 'bao_ph' && x.refId === cl.viecId);
+    assert(td, 'không theo dõi được'); la3(chu(d.tenViecDu(cl)), chu(d.tenTheoDoi(td)), 'Đang theo dõi');
+  }));
 }

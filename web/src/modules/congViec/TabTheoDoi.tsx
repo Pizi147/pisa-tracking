@@ -49,7 +49,7 @@ export type DongTd = { loai: LoaiTd; refId: number; tieuDe: string; studentId: n
   /** TUYEN-3: dòng một tuyến (loai 'tuyen'). */ tuyen?: DongTuyen; /** KHAN (N84). */ khan?: boolean; /** N287 ①: việc tôi giao. */ toiGiao?: true; /** N279 ⑥: việc của tôi đang chờ GVCN sửa. */ giuCho?: true;
   /** PR Theo dõi việc: khoá việc chấm / Báo cáo PH · dòng Công việc của việc chấm (panel Nhập điểm). */ khoa?: string; viec?: WorkItem;
   /** Có mặt chỉ vì việc con: mở khối chỉ đọc qua tuyến này (`loại:khoá`). */ xem?: string;
-  /** N493: việc chính máy tạo của tuyến người xem không mở được · Nhận thông tin Chuyển lớp: HV và lớp cũ. */ khungTuyen?: string; tenHv?: string[]; lopCu?: string[] };
+  /** N493: việc chính máy tạo của tuyến người xem không mở được · Nhận thông tin Chuyển lớp: HV và lớp cũ. */ khungTuyen?: string; tenHv?: string[]; lopCu?: string[]; /** Trao đổi với PH · Chuyển lớp: "từ {lớp cũ}". */ tuLop?: string | null };
 type TheoDoi = { nhom: { loai: LoaiTd; ten: string; mo: DongTd[]; vuaXong: DongTd[] }[]; tuyen?: DongTuyen[]; /** Mã lớp có trong tab → id (ô "Mọi lớp", `lop=`). */ lop?: Record<string, number> };
 export const khoaTd = (d: Pick<DongTd, 'loai' | 'refId' | 'tuyen'>) => (d.tuyen ? `tuyen:${d.tuyen.loai}:${d.tuyen.khoa}` : `${d.loai}:${d.refId}`);
 /** Tên tuyến = phần đầu `tieuDe` máy chủ ("Vi phạm · WL 3", "Phối hợp SOS · MT2 · SOS 3", "Trao đổi với PH về kết quả Test"…). */
@@ -162,8 +162,8 @@ const soHv = (d: DongTd): string | null => d.studentName ?? (d.tenHv?.length ===
 const tenCot = (d: DongTd) => soHv(d) ?? chuDuTen(tenTheoDoi(d));
 /** Trao đổi với PH: HV cùng lớp × nguồn gộp một dòng "n HV". */
 const laGop = (d: DongTd) => !!d.studentName && (d.loai === 'bao_ph' || (!!d.tuyen && tenTuyen(d.tuyen) === 'Trao đổi với PH'));
-/** Khoá gộp lớp × nguồn (mục Trao đổi với PH): đúng chữ ở cột Việc. */
-const khoaGop = (d: DongTd) => `${d.classCode ?? ''}|${chuDuTen(tenTheoDoi(d))}`;
+/** Khoá gộp lớp × nguồn (mục Trao đổi với PH): đúng chữ ở cột Việc; Chuyển lớp từ nhiều lớp cũ vẫn một dòng, như danh sách. */
+const khoaGop = (d: DongTd) => `${d.classCode ?? ''}|${chuDuTen(tenTheoDoi({ ...d, tuLop: null }))}`;
 
 /**
  * Dòng của một mục. Trao đổi với PH (`laGop` — mockup v27 T8a "MB FOU 15 · 4 em"): em cùng lớp × nguồn gộp MỘT dòng "n em"; bấm dòng bung danh sách em ngay dưới
