@@ -74,7 +74,7 @@ export async function runPrN174Tests(t: YThucTestKit) {
     const em = moiEm(), a = viPham(em.id, -2);
     const m = xu.xacNhanXuLy(P.coreTeacher, em.id, { violationIds: [a], performedOn: TODAY, performerName: null, note: '' }); xoaNho();
     const v = xu.xemXuLy(P.coreTeacher, m.id); xoaNho();
-    assert(v.note?.startsWith('**') && v.note.includes('Nói chuyện riêng') && new RegExp(`^\\*\\*.+\\*\\* · 1 vi phạm · ${dd(-2)}$`).test(v.moTaMay ?? ''), `${v.note} | ${v.moTaMay}`);
+    assert(v.note?.startsWith('**') && v.note.includes('Nói chuyện riêng') && new RegExp(`^\\*\\*.+\\*\\* · 1 vi phạm · ${dd(-2)}$`, 'm').test(v.moTaMay ?? ''), `${v.note} | ${v.moTaMay}`);
     const em2 = moiEm(), b = viPham(em2.id, -1);
     const m2 = xu.xacNhanXuLy(P.coreTeacher, em2.id, { violationIds: [b], performedOn: TODAY, performerName: null, note: 'Gọi PH chiều nay' }); xoaNho();
     assert(xu.xemXuLy(P.coreTeacher, m2.id).moTaMay === null, 'chữ người gõ → null');

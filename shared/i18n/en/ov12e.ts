@@ -18,7 +18,6 @@ export const EN_OV12E = {
   'Người': 'By',
   'Lần trước': 'Last time',
   'Bậc tiếp theo': 'Next level',
-  'CX / GĐCN gặp HV và PH': 'CX / BD meets student and parent',
   'Xác nhận meeting': 'Confirm meeting',
   'GĐCN / CX gặp HV': 'BD / CX meets student',
   'Kết quả kỳ trước': 'Previous result',

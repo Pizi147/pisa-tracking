@@ -345,7 +345,7 @@ function ConfirmCoordinationForm({ a, onClose, onChanged }: {
       </Hang2>
       {canGhiChu ? (
         <Truong nhan={t('Ghi chú')} batBuoc loi={daBam ? loiGhiChu : null} dem={{ co: note.trim().length, can: canGhiChu }}>
-          <textarea className="field w-full" rows={2} placeholder={t('Kết quả buổi gặp: đã thống nhất gì với HV / phụ huynh')} value={note}
+          <textarea className="field w-full" rows={2} placeholder={t('Kết quả buổi gặp: đã thống nhất gì với HV')} value={note}
             onChange={(e) => setNote(e.target.value)} aria-invalid={daBam && !!loiGhiChu} />
         </Truong>
       ) : (

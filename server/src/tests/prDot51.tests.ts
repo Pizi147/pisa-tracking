@@ -2,6 +2,7 @@
  * Đợt 51 (N509, chủ SP 26/12): mỗi việc ghi rõ ai làm gì với ai. Họp SOS gặp HV (GĐCN → CX → Head), họp vi phạm gặp PH (CX → GĐCN → Head); tên việc có "với ai",
  * Mô tả có chủ ngữ. Mọi ca ghi chạy trong giao dịch cuộn lại.
  */
+import { readFileSync } from 'node:fs';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P: any; TODAY: string; addDays: (d: string, n: number) => string; classId: (c: string) => number }) {
@@ -49,7 +50,7 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
   const xu: any = await import('../yThuc/xuLy.ts');
   const tuyen: any = await import('../yThuc/tuyen.ts');
   const accounts: any = await import('../platform/accounts.ts');
-  const { myWork } = await import('../worklist/mywork.ts') as any;
+  const { myWork, GROUP_META } = await import('../worklist/mywork.ts') as any;
   const { headCua } = await import('../worklist/nguoiNhan.ts') as any;
   const { loadPrincipal } = await import('../permissions.ts');
   const { boLichTuTao } = await import('./luotThu.ts');
@@ -316,4 +317,17 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
     assert(!td.includes(`"loai":"meeting","refId":${y.kq.id},`), 'CX vừa giữ vừa theo dõi');
     assert(!khoi(P.admin, 'meeting', y.kq.id).theoDoi.some((n: any) => n.id === cx.userId), 'panel: người giữ không đứng ở Người theo dõi');
   }));
+
+  // ------------------------------------------------------------------ Việc 5: chữ còn lại về buổi họp
+  check('Đ51-5 · câu quy chế, gợi ý loại việc, chữ mờ trong ô, hướng dẫn: họp SOS chỉ gặp HV (GĐCN/CX), họp vi phạm gặp PH (CX/GĐCN)', () => {
+    assert(d.quyChePhoiHopSos('meeting', null).chu.includes('GĐCN/CX gặp HV, ghi kết quả'), d.quyChePhoiHopSos('meeting', null).chu);
+    const g = GROUP_META as any;
+    assert(/GĐCN\/CX gặp HV \(SOS\) hoặc CX\/GĐCN gặp PH \(vi phạm\)/.test(g.meeting_xep_lich.hint) && /SOS với HV: mặc định GĐCN, rồi CX\. Họp vi phạm với PH: mặc định CX, rồi GĐCN/.test(g.meeting_ket_qua.hint), 'gợi ý loại việc họp');
+    const cu = /HV, PH nói gì|mời ai họp|hẹn họp ngày nào|gặp: đã thống nhất gì với HV \/ |gặp HV \(có thể cả|· CX ghi kết quả|HV hoặc HV \/ PH|BPXL xếp lịch họp · /;
+    for (const t of ['web/src/modules/congViec/KhoiGiaoViec.tsx', 'web/src/modules/yThuc/BangPhoiHop.tsx', 'web/src/modules/yThuc/PhoiHopSosSection.tsx', 'server/src/duyet/loaiYeuCau.ts', 'shared/domain/metrics.ts',
+      'shared/domain/quyCheYThuc.ts', 'shared/huongDan/bpxl.ts', 'shared/huongDan/cx.ts', 'shared/huongDan/ql.ts', 'shared/huongDan/tvv.ts']) {
+      const m = readFileSync(t, 'utf8').match(cu);
+      assert(!m, `${t}: còn "${m?.[0]}"`);
+    }
+  });
 }

@@ -588,7 +588,7 @@ export type XuLyView = {
   id: number; studentId: number; ten: string; kind: string; nhan: string; customName: string | null;
   status: string; statusLabel: string; bac: number; note: string | null;
   /** N313 ③: mã lớp của lần khi khác lớp đang học (chuyển lớp sau lần này); cùng lớp / không lớp → null. */ lopCu: string | null;
-  /** N313 ①: `note` là câu máy tự ghi ("**bậc** · tên vi phạm") → câu một dòng "**bậc** · n vi phạm · ngày" để hiện (danh sách ngay dưới); chữ người gõ → null. */ moTaMay: string | null;
+  /** N313 ①: `note` là câu máy tự ghi ("**bậc** · tên vi phạm") → câu "**bậc** · n vi phạm · ngày" + mỗi vai một dòng (N509) để hiện (danh sách ngay dưới); chữ người gõ → null. */ moTaMay: string | null;
   performedOn: string | null; nguoi: string | null; quyetLuc: string | null; createdAt: string; /** N289: người lưu / gửi (dòng Nhật ký). */ taoBoi: string | null;
   /** OV-7a: điền sẵn ô Người thực hiện khi Sửa — tài khoản (`nguoiId`) hoặc tên ngoài (`nguoiNgoai`). */
   nguoiId: number | null; nguoiNgoai: string | null;
@@ -655,7 +655,7 @@ export function xemXuLy(p: Principal, id: number): XuLyView {
     id, studentId: m.student_id, ten: m.ten, kind: m.kind, nhan: nhanLoaiXuLy(m.kind, m.custom_name), customName: m.custom_name ?? null,
     status: m.status, statusLabel: (XU_LY_STATUS_LABEL as Record<string, string>)[m.status] ?? m.status, bac: bacCuaLoai(m.kind),
     lopCu: m.class_id != null && m.class_id !== m.lop_hien ? m.lop_lan ?? null : null,
-    note: m.note ?? null, moTaMay: m.note?.trim() && vp.length && !ghiChuNguoiGo(m, vp.map((x) => x.ten)) ? moTaViPham(vp.map((x) => ({ ngay: x.occurredOn })), nhanLoaiXuLy(m.kind, m.custom_name)) : null, performedOn: m.performed_on ?? null, nguoi: m.status === 'done' || m.status === 'thu_hoi' ? m.nguoi ?? null : null,
+    note: m.note ?? null, moTaMay: m.note?.trim() && vp.length && !ghiChuNguoiGo(m, vp.map((x) => x.ten)) ? moTaViPham(vp.map((x) => ({ ngay: x.occurredOn })), nhanLoaiXuLy(m.kind, m.custom_name), null, m.kind) : null, performedOn: m.performed_on ?? null, nguoi: m.status === 'done' || m.status === 'thu_hoi' ? m.nguoi ?? null : null,
     nguoiId: m.performed_by ?? null, nguoiNgoai: m.performer_name ?? null,
     quyetLuc: m.quyet_luc ?? null, createdAt: m.created_at, taoBoi: m.tao_boi ?? null, capNhatLuc: m.updated_at ?? m.created_at,
     thayThe: tt ? { id: tt.id, nhan: nhanLoaiXuLy(tt.kind, tt.custom_name) } : null, thayCho: m.thay_cho ?? null,
