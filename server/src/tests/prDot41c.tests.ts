@@ -334,6 +334,10 @@ export async function runPrDot41cTests(t: any) {
     assert(/t\('Công việc'\)/.test(khoi) && !/Mở Case|Cần chú ý'\)/.test(khoi), 'khối vẫn tên cũ hoặc còn dòng Case đang mở');
     assert(!/nutBtn\('(doc-)?ban-giao/.test(dai) && ['huy-lenh', 'doi-ngay', 'hoan-tac-chuyen'].every((k) => dai.includes(`nutBtn('${k}'`)), 'dải giữ Đổi ngày, Huỷ, Hoàn tác; nút bàn giao sang thẻ');
   });
+  check('41c-8b · trang Công việc: bấm "Việc khác với HV này" giữ mục và bộ lọc đang đứng, không về bản lúc mở khung', () => {
+    const dong = web('congViec/HoTroHocVienTab.tsx').split('\n').find((x) => x.includes('const viecCungHv = useMemo(')) ?? '';
+    assert(/\[dsGoc, chon\?\.key, params\]\)/.test(dong), `hàm mở việc nhớ địa chỉ cũ: ${dong.slice(-120)}`);
+  });
   check('41c-8 · việc khác với HV này: bỏ việc đang mở, bỏ HV khác; dòng nhiều HV không có; bước cùng tuyến SOS không lặp', () => {
     const ds = [v(1), v(1, { key: 'a' }), v(1, { key: 'b' }), v(1, { key: 'c' }), v(2)];
     bang(viecKhacCua(ds, ds[0]).map((x: any) => x.key), ['a', 'b', 'c'], '4 việc');

@@ -685,7 +685,7 @@ export function HoTroHocVienTab() {
   };
   /* 41c: "Việc khác với HV này" cuối panel, lấy từ danh sách đã nạp; bấm thì đổi việc tại chỗ, "Quay lại" về việc trước. */
   const [truocVk, setTruocVk] = useState<{ it: WorkItem; den: string } | null>(null);
-  const viecCungHv = useMemo(() => ({ ds: phang(dsGoc), mo: (x: WorkItem) => { if (chon) setTruocVk({ it: chon, den: x.key }); mo(x); } }), [dsGoc, chon?.key]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const viecCungHv = useMemo(() => ({ ds: phang(dsGoc), mo: (x: WorkItem) => { if (chon) setTruocVk({ it: chon, den: x.key }); mo(x); } }), [dsGoc, chon?.key, params]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* KHUÔN A: bấm dòng lớp — panel đang mở đúng việc Chấm Speaking thì chỉ đổi lớp, không thì mở việc kèm lớp. */
   const moLopCham = (it: WorkItem, lc: number) => {
     const ln = it.mine ? null : it.ownerId ?? null;
