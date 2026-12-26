@@ -5,10 +5,10 @@ const K = null, m = (chu, phu = '') => ({ d: 1, chu, phu }), g = (chu) => ({ d: 
 /* đã có ở mốc của Test hoặc SOS */
 const TRONG = { chu: 'Không có mốc riêng' }, QH = '"Người quá hạn", khi quá hạn';
 const NHOM = [
-  ['Chấm bài', [['Chấm Test', '1 dòng mỗi tuần: "11 bài · Chấm Test"', K, 'Nút "Chấm Test 8 ›"', '"Chấm MT3" của người chấm', m('MT3 · 5.5', 'hiện khi có điểm đầu tiên')],
-    ['MT còn thiếu điểm', K, K, 'Nút "Chấm Test 8 ›"', 'Ô điểm trống', m('MT3 · thiếu W2', 'chưa có SOS, chưa có Case')],
-    ['Bài quá 30 ngày chưa chấm', K, K, K, 'Ô "GV chưa chấm"', TRONG]]],
   ['Học thuật', [
+    ['Chấm Test', '1 dòng mỗi tuần: "11 bài · Chấm Test"', K, '1 dòng mỗi tuần: "8 bài · Chấm Test"', '"Chấm MT3" của người chấm', m('MT3 · 5.5', 'hiện khi có điểm đầu tiên')],
+    ['MT còn thiếu điểm', K, K, 'Trong dòng Chấm Test', 'Ô điểm trống', m('MT3 · thiếu W2', 'chưa có SOS, chưa có Case')],
+    ['Bài quá 30 ngày chưa chấm', K, K, K, 'Ô "GV chưa chấm"', TRONG],
     ['Phối hợp SOS: gặp HV, họp', dong(2, 'GVCN gặp HV', 'SOS'), '"Lớp cần chú ý", cột Họp', dong(2, 'Kết quả họp', 'SOS'), 'Từng bước của người xem', m('SOS 2 · Case L, W1 · 1 / 2 xong', 'cả tuyến một mốc')],
     ['Mô tả Case, Thêm PA, Kết quả PA', '1 dòng mỗi việc', '"Lớp cần chú ý", cột Case chưa PA', dong(3, 'Kết quả PA', 'MT2'), '1 dòng mỗi Case', TRONG],
     ['Case mở tay, không có SOS', '1 dòng', QH, '1 dòng', '1 dòng', m('Case W1 · đang theo dõi')],

@@ -1,6 +1,6 @@
 /* 2 · Công việc */
 const C = CHUNG.c, NHO = {};
-const CHIP = { 'cham-diem': 'Chấm Test', 'case-hoc-thuat': 'Học thuật', 'y-thuc': 'Ý thức & PH', 'ho-so': 'Hồ sơ', 'van-hanh': 'Vận hành' };
+const CHIP = { 'case-hoc-thuat': 'Học thuật', 'y-thuc': 'Ý thức & PH', 'ho-so': 'Hồ sơ', 'van-hanh': 'Vận hành' };
 /* chia theo hạn như web nay */
 const KHOANG = [['Quá hạn'], ['Hôm nay', '14/09/26', '14/09/26'], ['Tuần này', '15/09/26', '20/09/26'], ['Tuần sau', '21/09/26', '27/09/26'], ['Sau đó', '28/09/26', '31/12/99'], ['Chưa có hạn']], TT = ['Chưa xong', 'Đã xong', 'Tất cả'], PHAM = ['Của tôi', 'Của GV', 'Tất cả'];
 /* tên việc → khung nào của nhóm A */
@@ -15,8 +15,9 @@ function veCv(goc, bu, { vai, toi }) {
   const nopTim = (v) => { const q = st.tim.trim().toLowerCase(); return (!st.lop || v.lops.includes(st.lop)) && (!q || [v.ten, v.viec, ...C.tenViec(v.goc), ...v.ds, ...v.lops].join(' ').toLowerCase().includes(q)); };
   /* cột hạng mục */
   const mau = NEN('cv-gv-tatca'), hinh = (k) => $(`[data-hd=cv-nhom-${k}] svg`, mau).outerHTML;
-  $$('.cv-m', nav).filter((b) => C.CAY.some(([k]) => b.dataset.hd === 'cv-nhom-' + k)).forEach((b) => b.remove());
-  const cho = html('<div class="c-cay"></div>'); $('hr', nav).after(cho);
+  /* việc Chấm Test nằm trong Học thuật (N495 ⑫) */
+  $('[data-hd=cv-nhom-cham-diem]', nav)?.remove(); $$('.cv-m', nav).filter((b) => C.CAY.some(([k]) => b.dataset.hd === 'cv-nhom-' + k)).forEach((b) => b.remove());
+  const cho = html('<div class="c-cay k-moi"></div>'); $('hr', nav).after(cho);
   const tatCa = $('[data-hd=cv-nhom-tat-ca]', nav); tatCa.addEventListener('click', () => { Object.assign(st, { muc: 'tat', lop: '' }); ve(); });
   ['theo-doi', 'yeu-cau', 'luu-tru'].forEach((k) => $(`[data-hd=cv-nhom-${k}]`, nav)?.addEventListener('click', () => CHUNG.A.sangMuc(k, vai, toi)));
   const datSo = (b, n, chu) => { const s = $('.cv-m-so', b); if (s) { s.textContent = n || ''; s.classList.remove('text-late', 'text-soon'); } b.setAttribute('aria-label', n ? `${chu} · ${n}` : chu); };
@@ -38,9 +39,9 @@ function veCv(goc, bu, { vai, toi }) {
   /* các dòng đang thấy: [{ v, ten, e }] ; ten = null: dòng "n HV" chưa mở ra ; ten = '': việc không của riêng HV nào. Tô dòng, Việc tiếp đọc từ đây */
   let hang = [];
   /* chia theo hạng mục thì bỏ đúng phần đầu mục đã nói */
-  const boTrung = ([viec, chinh, nhat], muc) => (viec === muc && !chinh && nhat ? ['', nhat, ''] : chinh === muc ? [viec, '', nhat] : chinh && muc?.startsWith(viec) ? ['', chinh, nhat] : [viec, chinh, nhat]);
+  const boTrung = ([viec, chinh, nhat], muc, tuan) => (viec === muc && !chinh && (nhat || tuan) ? ['', nhat, ''] : chinh === muc ? [viec, '', nhat] : chinh && muc?.startsWith(viec) ? ['', chinh, nhat] : [viec, chinh, nhat]);
   const dong = (v, i, muc) => {
-    const nhieu = v.ds.length > 1, m = C.mucSos(v.goc), mo1 = st.mo.has(v.goc), q = C.mauHan(v.han), khac = st.pham || st.nguoi, chung = C.tenViec(v.goc), [viec, chinh, nhat0] = boTrung(chung, muc), ks = C.kyNang(v), LA_BAC = /^(RP|WL) ?\d/, bacs = [...new Set(v.ds.map((t) => CHUNG.A.nhanBac(t, v.goc)))], nhan = m ? sos(m) : bacs.length === 1 && !mo1 ? bacs[0] : '', nhat = LA_BAC.test(nhat0) ? '' : nhat0;
+    const nhieu = v.ds.length > 1, m = C.mucSos(v.goc), mo1 = st.mo.has(v.goc), q = C.mauHan(v.han), khac = st.pham || st.nguoi, chung = C.tenViec(v.goc), [viec, chinh, nhat0] = boTrung(chung, muc, v.tuan), ks = C.kyNang(v), LA_BAC = /^(RP|WL) ?\d/, bacs = [...new Set(v.ds.map((t) => CHUNG.A.nhanBac(t, v.goc)))], nhan = m ? sos(m) : bacs.length === 1 && !mo1 ? bacs[0] : '', nhat = LA_BAC.test(nhat0) ? '' : nhat0;
     const them = `${v.tuan ? `<span class="cv-tuan">${v.tuan}</span>` : ''}${nhat ? `<span class="c-nhat">${nhat}</span>` : ''}${ks.length ? kn(...ks) : ''}${khac ? `<span class="c-them">${v.ai}</span>` : ''}`;
     const e = html(dongCv({ lop: lopChu(v), ten: nhieu ? `${v.ds.length} HV` : v.ds[0] || v.ten, nhan, viec, luot: chinh, them, han: v.han || 'Chưa có hạn', qua: v.xong ? '' : q, khoa: 'v' + i }));
     if (!viec) $('.cv-ten-viec', e).remove(); const r = $('.cvA-v', e), nut = $('.cvA-ten', e); if (q === 'qua' && !v.xong) $('.cvA-hn', e).insertAdjacentHTML('afterbegin', '<span class="sr-only">quá hạn </span>'); r.removeAttribute('tabindex'); if (v.xong) r.classList.add('c-da');
@@ -92,11 +93,11 @@ function veCv(goc, bu, { vai, toi }) {
       phai.innerHTML = `<section class="card c-cua" aria-label="HV của tôi"><h2>HV của tôi <span>${co.length} HV</span></h2>${lops.map((l) => `<h3><button type="button" class="c-ten" data-lop2="${l}">${l}</button></h3><ul>${em.filter(([h]) => h.lop === l).map(([h, v]) => `<li><button type="button" class="c-ten" data-hv="${h.ten}">${h.ten}</button>${h.sos ? C.sos(h.sos[0]) : ''}<button type="button" class="c-chip ${v.some((x) => C.qua(x.han)) ? 'qua' : ''}" data-loc="${h.ten}" aria-pressed="${st.tim === h.ten}" aria-label="${v.length} việc · ${h.ten}">${v.length} việc</button></li>`).join('')}</ul>`).join('')}</section>`;
     } else {
       const lops = C.LOP.filter((l) => l.gvcn === toi || Object.values(l.day).includes(toi)); if (!lops.length) { $('.cv-trang', pg).classList.remove('co-ben'); phai.remove(); return; }
-      phai.innerHTML = `<section class="card c-cua" aria-label="Lớp của tôi"><h2>Lớp của tôi</h2><ul>${lops.map((l) => { const day = Object.keys(l.day).filter((k) => l.day[k] === toi), chip = Object.entries(CHIP).map(([k, ten]) => { const d = cua.filter((v) => v.muc === k && v.lops.includes(l.ma)), n = k === 'cham-diem' ? C.tongCham(toi, l.ma) : C.dem(d); return n ? `<button type="button" class="c-chip c-nho ${d.some((v) => C.qua(v.han)) ? 'qua' : ''}" data-ch="${k}|${l.ma}" ${k === 'cham-diem' ? '' : `aria-pressed="${st.muc === k && st.lop === l.ma}"`}>${ten}<b>${n}</b></button>` : ''; }).join(''); return `<li class="c-lop2"><span><button type="button" class="c-ten" data-lop2="${l.ma}">${l.ma}</button><small>${l.gvcn === toi ? 'GVCN' : ''}${l.gvcn === toi && day.length ? ' · ' : ''}${day.join(' ')}</small><small>${l.test}</small></span><span class="c-chips">${chip}</span></li>`; }).join('')}</ul></section>`;
+      phai.innerHTML = `<section class="card c-cua" aria-label="Lớp của tôi"><h2>Lớp của tôi</h2><ul>${lops.map((l) => { const day = Object.keys(l.day).filter((k) => l.day[k] === toi), chip = Object.entries(CHIP).map(([k, ten]) => { const d = cua.filter((v) => v.muc === k && v.lops.includes(l.ma)), n = C.dem(d); return n ? `<button type="button" class="c-chip c-nho ${d.some((v) => C.qua(v.han)) ? 'qua' : ''}" data-ch="${k}|${l.ma}" aria-pressed="${st.muc === k && st.lop === l.ma}">${ten}<b>${n}</b></button>` : ''; }).join(''); return `<li class="c-lop2"><span><button type="button" class="c-ten" data-lop2="${l.ma}">${l.ma}</button><small>${l.gvcn === toi ? 'GVCN' : ''}${l.gvcn === toi && day.length ? ' · ' : ''}${day.join(' ')}</small><small>${l.test}</small></span><span class="c-chips">${chip}</span></li>`; }).join('')}</ul></section>`;
     }
     $$('[data-lop2]', phai).forEach((b) => b.addEventListener('click', () => C.moLop(b.dataset.lop2))); $$('[data-hv]', phai).forEach((b) => b.addEventListener('click', () => C.moHv(b.dataset.hv)));
     $$('[data-loc]', phai).forEach((b) => b.addEventListener('click', () => { const bo = st.tim === b.dataset.loc; Object.assign(st, { tim: bo ? '' : b.dataset.loc, muc: 'tat', lop: '', tt: 0 }); $('input', pv).value = st.tim; ve(); }));
-    $$('[data-ch]', phai).forEach((b) => b.addEventListener('click', () => { const [k, l] = b.dataset.ch.split('|'); if (k === 'cham-diem') return C.moTest({ lop: l, tuan: C.conCham(toi).find((x) => x.lop === l).tuan }); const bo = st.muc === k && st.lop === l; Object.assign(st, { muc: bo ? 'tat' : k, lop: bo ? '' : l }); ve(); $(`[data-ch="${b.dataset.ch}"]`, phai)?.focus(); }));
+    $$('[data-ch]', phai).forEach((b) => b.addEventListener('click', () => { const [k, l] = b.dataset.ch.split('|'); const bo = st.muc === k && st.lop === l; Object.assign(st, { muc: bo ? 'tat' : k, lop: bo ? '' : l }); ve(); $(`[data-ch="${b.dataset.ch}"]`, phai)?.focus(); }));
   }
   ve(); C.nghe(pg, ve);
 }

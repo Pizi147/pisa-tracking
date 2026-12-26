@@ -104,6 +104,8 @@ Việc cũ: đều tính khi đọc nên 260 + 59 việc đang trống tự đ�
 
 ## 4 · [HỎI] chủ SP (kèm khuyến nghị)
 
+**Chủ SP 26/12 (N495 ⑮): 1 và 2 theo khuyến nghị.** 3 đến 6: hỏi cùng bản vẽ lượt 3; chưa trả lời thì theo khuyến nghị.
+
 1. Case, PA: hiện người theo dõi của việc chính SOS không? **Nên có**, chỉ hiện tên, không thêm dòng ở Đang theo dõi (giữ N204 ②).
 2. Chấm Test, Báo cáo PH: giữ không ai theo dõi và ẩn hẳn ô trống? **Nên**, vì Head xem đủ ở trang Test và Báo cáo.
 3. Việc máy sinh chưa giao (bàn giao, bước tiếp, thi thật): đã có tên trên khung, có thêm dòng ở Đang theo dõi không? **Nên không**, dễ rối danh sách.

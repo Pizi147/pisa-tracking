@@ -216,4 +216,5 @@ Không câu nào chạy theo từng HV hay từng Case (CD-12). Đo ở bộ dem
 7. **Chỗ đứng của nút chi nhánh ở Phân tích:** khung vừa sửa kéo nút xuống đầu hàng lọc, chủ SP nói "đừng đổi". Khuyến nghị: giữ ở đầu trang, chỉ nổi hơn.
 8. **Cột "PA hiệu quả" ở Phân tích GV** vẫn theo mức GV chấm, bấm sang khối này thấy số khác. Khuyến nghị: để nguyên, ghi Việc để sau cùng việc dọn đường `/phan-tich/hieu-qua-pa`, `/issue-board` khi web hết gọi.
 
-**PTA 26/12:** 1, 3, 4, 6, 7, 8 theo khuyến nghị. 2 theo khuyến nghị, nhưng số Case theo kỹ năng của lớp KHÔNG mất: hiện ở phần mở ra của dòng kỹ năng. 5 hỏi chủ SP; chưa trả lời thì bỏ việc 4.
+**PTA 26/12:** 1, 3, 4, 6, 7, 8 theo khuyến nghị. 2 theo khuyến nghị, nhưng số Case theo kỹ năng của lớp KHÔNG mất: hiện ở phần mở ra của dòng kỹ năng. 5: chủ SP đồng ý (N495), LÀM việc 4.
+**N495 ⑧:** tab Phân tích lớp phân tầng rõ, màu có nghĩa, không lặp số; hình theo khung màn 8 bản mới nhất (`thiet-ke/v75/y/b-3-phan-tich.js`).

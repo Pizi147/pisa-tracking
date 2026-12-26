@@ -308,7 +308,7 @@ label[for=a-cl-tich]{display:inline-flex;align-items:center;min-height:24px}
 .a-than .kn-tabs button{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-height:48px;padding:4px 12px;text-align:left}
 .a-than .kn-tabs :is(b,span){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:20px}
 /* năm lựa chọn (Loại PA, Tiến triển) vừa một hàng ở khung 720 */
-#root .k-ghim .hop-chon-o{padding-inline:6px}
+#root .k-pn .hop-chon-o{padding-inline:6px}
 #root .b-khung>.kgv{margin-top:0}
 /* nhãn Ý thức: một kiểu với cột Ý thức ở Danh sách Học Viên (`.c-bac`) — RP vàng, WL đỏ; còn việc xử lý đang chạy thì viền đứt */
 #root .a-yt.rp{border-color:var(--warn);background:rgb(var(--soon-bg-rgb));color:var(--warn)}
@@ -373,6 +373,21 @@ label[for=a-cl-tich]{display:inline-flex;align-items:center;min-height:24px}
 .a-than .tn-ds>li.chon-ld{padding-left:78px}
 .a-than .tn-ds>li.chon-ld{position:relative}
 .a-than .tn-ds>li.chon-ld:not(:last-child)::before{content:"";position:absolute;left:23.5px;top:0;bottom:0;width:1.5px;background:var(--line-strong)}
-/* nhãn trong một ô của bảng Duyệt thẳng một cột ; ô chưa có dòng "Đã lưu" thì không chừa trống */
-.a-ben i{display:inline-block;min-width:76px;margin-right:8px}
+/* ô chưa có dòng "Đã lưu" thì không chừa trống */
 .a-nd .duoi-o:empty{display:none}
+/* thẻ Duyệt: một khung kẻ liền, hai ô cạnh nhau, nhãn nhỏ trên giá trị */
+.a-khung-dy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;overflow:clip;border:1px solid var(--line-strong);border-radius:10px;background:var(--line-strong);font-size:15px;line-height:1.5}
+.a-khung-dy>div{min-width:0;padding:11px 16px 13px;background:var(--surface);overflow-wrap:anywhere}
+.a-khung-dy>.hai{grid-column:1/-1}
+.a-khung-dy h4{margin:0 0 3px;font-size:13px;font-weight:600;line-height:20px;color:var(--text-dim)}
+.a-khung-dy p{margin:0;max-width:none;font-weight:500;color:var(--text)}
+.a-khung-dy .a-ben,.a-khung-dy .a-cap2{font-weight:500;color:var(--text)}
+.a-khung-dy .a-ben>b{font-size:17px}
+.a-khung-dy i{font-style:normal;font-weight:600;color:var(--text-dim)}
+.a-ben .cap{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px}
+.a-chinh{margin:0 2px;font-size:13px;color:var(--text-dim);white-space:nowrap}
+.a-tich-c{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:0 10px;font-size:15px}
+.a-tich-c small{font-size:13px;color:var(--text-dim)}
+.a-ket-som{display:flex;justify-content:flex-end;margin-top:10px}
+.a-som{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:14px;font-size:15px}
+.a-som .link-nho{margin-left:auto}
