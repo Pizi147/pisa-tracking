@@ -14,7 +14,7 @@ import { demoToday } from '../demoConfig.ts';
 import { CASE_CATEGORY_SKILL, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhanMeeting, hanPhoiHop, hanTuNgay, kyMoiTuNgay, mondayOfDate, paKyCua, tinhLai, type DongPaKy, type PaKy, hanSos, hanThemPa, ngayTheoGioVN, planDueDate, theoHanDot35, urgencyFromSos } from '../../../shared/domain/index.ts';
 import { COT_LOAI, cotLoai, DAT_LOAI, notify, writeAuditLo } from '../platform/audit.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
-import { viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
+import { CHO_THEM_PA_SQL, viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
 import { BUOC_HAN, CHON_DA_MO, CHO_DOI_PA, CHUA_CHON, SOS_LUC, UNCONFIRMED_PRESET, hanCha } from './sosState.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import type { Ctx } from '../permissions.ts';
@@ -59,7 +59,7 @@ export function datLaiHanKhiChuyenLop(ds: readonly { caseId: number; nguoiCu: nu
 }
 
 /** Đợt 39b-3: bảng · các cột hạn mà một lượt đổi lớp / quay lại học đặt. */
-const COT_DOI = { xac_nhan: ['sos_cases', ['han_xac_nhan']], pa: ['case_interventions', ['action_due', 'ky_4_tuan_tu']], mini_test: ['mini_test', ['ngay_du_kien', 'han']] } as const;
+const COT_DOI = { xac_nhan: ['sos_cases', ['han_xac_nhan']], them_pa: ['sos_cases', ['han_them_pa']], pa: ['case_interventions', ['action_due', 'ky_4_tuan_tu']], mini_test: ['mini_test', ['ngay_du_kien', 'han']] } as const;
 type GiaTri = string | null;
 /** Một dòng đổi hạn: loại · id · giá trị các cột trước · sau. */
 export type HanDoi = [keyof typeof COT_DOI, number, GiaTri[], GiaTri[]];
@@ -87,6 +87,8 @@ export function kyMoiKhiDoiLop(studentIds: readonly number[], ngay: string): voi
 
 /** Cột cho `paKyCua` (N469). */
 const COT_KY = 'action_due, started_date, cycle_started_on, so_buoi, followup_due, preset, closed_reason, moc_quy_che, ky_4_tuan_tu';
+/** Hạn Thêm PA tính lại từ `ngay` theo mức gấp của Case. */
+const hanThemPaMoi = (c: { urgency?: string | null; sos_level?: number | null } | undefined, ngay: string): string => planDueDate(ngay, c?.urgency ?? urgencyFromSos(c?.sos_level ?? null));
 /** Việc tuyến Case còn mở của `caseIds` (`viecCaseQuaHan`) + hạn MỚI theo luật loại việc tính từ `ngay` (đầu tệp). */
 function hanTheoLuat(conn: any, caseIds: number[], ngay: string) {
   const ca = new Map((conn.prepare(`SELECT sc.id, sc.sos_level, sc.urgency, sc.han_them_pa, COALESCE(cl.is_fast_track, 1) AS ft FROM sos_cases sc
@@ -99,11 +101,16 @@ function hanTheoLuat(conn: any, caseIds: number[], ngay: string) {
     const caseId = loai === 'reset_case:action_due' ? paCua.get(v.id)!.case_id : v.id;
     const c = ca.get(caseId);
     const moi = loai === 'reset_case:han_xac_nhan' ? hanXacNhan(ngay, { sosLevel: c?.sos_level ?? null, urgency: c?.urgency ?? null, thuong: c ? !c.ft : false })
-      : loai === 'reset_case:han_them_pa' ? planDueDate(ngay, c?.urgency ?? urgencyFromSos(c?.sos_level ?? null))
+      : loai === 'reset_case:han_them_pa' ? hanThemPaMoi(c, ngay)
       : hanTuNgay(ngay, paKyCua(paCua.get(v.id)!));   // rà #2561: PA 1 buổi → kỳ 1 tuần; N469: số tuần theo ngày bắt đầu của chính PA
     return { loai, id: v.id, caseId, han: v.han, moi, ky: loai === 'reset_case:action_due' ? kyMoiTuNgay(paCua.get(v.id)!, ngay) : null, cot: loai === 'reset_case:han_them_pa' ? (c?.han_them_pa ?? null) as string | null : v.han };
   });
 }
+
+/** Đợt 39b-3 (N499 ⑤): HV quay lại học ngày `ngay` → hạn Thêm PA của Case chưa có PA, cùng luật với lúc đổi lớp. Chỉ đọc. */
+export const hanThemPaTuNgay = (studentId: number, ngay: string): HanDoi[] =>
+  (db().prepare(`SELECT sc.id, sc.urgency, sc.sos_level, sc.han_them_pa FROM sos_cases sc WHERE sc.student_id = ? AND ${CHO_THEM_PA_SQL}`).all(studentId) as any[])
+    .map((c) => ['them_pa', c.id, [c.han_them_pa], [hanThemPaMoi(c, ngay)]]);
 
 /** Theo lô (số câu không theo số việc): một UPDATE mỗi cột. `ds` = [khoá `COT`, id việc, hạn mới]. */
 function ghiHanMoi(conn: any, ds: [keyof typeof COT, number, string][]) {

@@ -13,7 +13,7 @@ import { examPlanOf } from '../fasttrack/cycles.ts';
 import { routeCuaLuot } from '../fasttrack/attempts.ts';
 import { addIssues, caseAccess, caseCuaPa, caseDetail, caseTitleOf, coTheXacNhanCase, ctCuaCase, docChoQuyenCase, maNhomCuaCase, moLaiRoiLam, suaPa, trangThaiCaseCuaPa } from './cases.ts';
 import { chenPa, datKy4Tuan } from './taoPa.ts';
-import { ghiHanDoi, type HanDoi } from './hanChuyenLop.ts';
+import { ghiHanDoi, hanThemPaTuNgay, type HanDoi } from './hanChuyenLop.ts';
 import { mondayOf } from '../platform/week.ts';
 import { chotYeuCau, taoYeuCau } from '../duyet/yeuCau.ts';
 import { pbCuaLuot, dongBoBaoPhCuaBai } from '../yThuc/phoiHop.ts';
@@ -721,7 +721,7 @@ function xaMoc(): void {
 }
 /**
  * EM QUAY LẠI HỌC (K3-41, Q14): Tạm dừng dừng hạn Case bằng cách LỌC em `inactive` khỏi Việc / Báo QL; quay lại thì hạn tính lại từ ngày
- * quay lại — Case còn chờ (nguyên nhân / xác nhận PA) nhận hạn xác nhận mới, PA đang chạy nhận hạn ghi kết quả mới. Chạy trong tx của nơi gọi.
+ * quay lại — Case còn chờ (nguyên nhân / xác nhận PA) nhận hạn xác nhận mới, Case chưa có PA nhận hạn Thêm PA mới, PA đang chạy nhận hạn ghi kết quả mới. Chạy trong tx của nơi gọi.
  * Đợt 39b-3 (N499 ⑤): các kỳ PA SAU cũng đủ 4 tuần (`kyMoiTuNgay`). Trả mọi hạn đã đổi (trước, sau) — nhật ký giữ để Hoàn tác trả đúng (`ghiHanDoi(ds, true)`).
  * `quayLai` = false (Hoàn tác Kết thúc học): chỉ dời hạn, lưới PA giữ nguyên. Số câu không theo số Case, số PA.
  */
@@ -739,11 +739,13 @@ export function datLaiHanCase(studentId: number, homNay: string, quayLai = true)
       AND (NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.nhom_bo_tro = mini_test.nhom_bo_tro)
         OR EXISTS (SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.nhom_bo_tro = mini_test.nhom_bo_tro AND sc.status != 'done'))`)
     .all(studentId, homNay) as any[];
-  docKhiMo([docCase, docPa, docMiniTest]);   // một lượt mạng; đọc cả ba trước câu ghi đầu
+  const docThemPa = () => (quayLai ? hanThemPaTuNgay(studentId, homNay) : []);
+  docKhiMo([docCase, docPa, docMiniTest, docThemPa]);   // một lượt mạng; đọc hết trước câu ghi đầu
   const muon = (a: string, b: string) => (a > b ? a : b);
   const ds: HanDoi[] = [
     /* PR-HAN: hạn theo mức từng Case (5 ngày; Gấp / SOS 3: 3 ngày). */
     ...docCase().map((c): HanDoi => ['xac_nhan', c.id, [c.han_xac_nhan], [hanXacNhan(homNay, { sosLevel: c.sos_level, urgency: c.urgency, thuong: !!c.thuong })]]),
+    ...docThemPa(),
     /* OV-12a: quay lại học = hạn kỳ 1 tính từ ngày quay lại (đủ một kỳ, không phải hạn ngay hôm sau). */
     ...docPa().map((iv): HanDoi => {
       const pa = paKyCua(iv), k = quayLai ? kyMoiTuNgay(iv, homNay) : null, han = k?.han ?? hanTuNgay(homNay, pa);

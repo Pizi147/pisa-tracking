@@ -236,7 +236,7 @@ export async function runPrDot39b3Tests(t: any) {
           chay(`INSERT INTO sos_cases (student_id, cycle_id, category, topic, summary, status, tam, owner_user_id, origin_kind, detected_at, created_at, updated_at, han_xac_nhan, urgency)
             SELECT student_id, cycle_id, category, topic, summary, status, tam, owner_user_id, origin_kind, detected_at, created_at, updated_at, han_xac_nhan, urgency FROM sos_cases WHERE id = ?`, goc.id);
           const c = one('SELECT MAX(id) AS id FROM sos_cases').id;
-          if (i % 2) { pa(K0, K1, {}, c); pa(K0, K1, {}, c); } else chay(`UPDATE sos_cases SET han_xac_nhan = '2027-01-08' WHERE id = ?`, c);   // Case có PA chạy · Case chờ xác nhận, chưa PA
+          if (i % 2) { pa(K0, K1, {}, c); pa(K0, K1, {}, c); } else chay(`UPDATE sos_cases SET han_xac_nhan = '2027-01-08' WHERE id = ?`, c);   // Case có PA chạy · Case chờ xác nhận, chưa PA (hạn xác nhận + hạn Thêm PA)
         }
         sang('2027-01-13');
         const c0 = soCauSql(); lam(); so = soCauSql() - c0; xoaNho();
@@ -249,4 +249,25 @@ export async function runPrDot39b3Tests(t: any) {
     }
   });
 
+
+  /* ================================================= Việc 12 · Hạn Thêm PA */
+  check('39b3-12 · Case chưa có PA: quay lại học thì hạn Thêm PA tính từ ngày quay lại, cùng số ngày với lúc đổi lớp; Hoàn tác trả hạn cũ', () => {
+    for (const [ten, cu] of [['theo công thức', null], ['đã đặt', '2027-01-07']] as const) thu('2027-01-04', () => {
+      don(); chay('UPDATE sos_cases SET han_them_pa = ?, urgency = ? WHERE id = ?', cu, 'high', goc.id);
+      tamDung('2027-01-04'); quayLai('2027-02-17');
+      const hanThem = () => one('SELECT * FROM sos_cases WHERE id = ?', goc.id);
+      bang([hanThem().han_them_pa, d.hanThemPa(hanThem())], ['2027-02-21', '2027-02-21'], ten);
+      thv.hoanTacQuayLai(QL, goc.sid); xoaNho();
+      const rac = JSON.parse(one(`SELECT du_lieu FROM thung_rac WHERE loai = 'case' AND khoi_phuc_luc IS NULL AND hoc_vien_id = ? ORDER BY id DESC LIMIT 1`, goc.sid).du_lieu).ban.find((b: any) => b.bang === 'sos_cases').dong.find((x: any) => x.id === goc.id);
+      bang(rac.han_them_pa, cu, `${ten}, Hoàn tác`);
+    })();
+  });
+
+  check('39b3-13 · Case đã có PA, Case tạm, Case không cần theo dõi: quay lại học không đặt hạn Thêm PA', () => {
+    for (const [ten, dung] of [['có PA', () => { pa(K0, K1); }], ['tạm', () => chay('UPDATE sos_cases SET tam = 1 WHERE id = ?', goc.id)], ['không cần theo dõi', () => chay(`UPDATE sos_cases SET disposition = 'no_action' WHERE id = ?`, goc.id)]] as const) thu('2027-01-04', () => {
+      don(); chay('UPDATE sos_cases SET han_them_pa = NULL WHERE id = ?', goc.id); dung();
+      tamDung('2027-01-04'); quayLai('2027-02-17');
+      bang(one('SELECT han_them_pa FROM sos_cases WHERE id = ?', goc.id).han_them_pa, null, ten);
+    })();
+  });
 }
