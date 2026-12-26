@@ -36,7 +36,7 @@ import { docChoCaseCuaO, docChoXetSos, raiseSignalsForResult } from '../cases/so
 import { reconcileCorrectedSignals, tinHieuConHieuLuc, withdrawSignalsNoLongerValid } from '../cases/signals.ts';
 import { LY_DO_KHI_MO_LAI } from '../cases/sosState.ts';
 import { dongBoNguyenNhanMt } from '../cases/nguyenNhanO.ts';
-import { dienMocQuyChe, hvCuaMoc } from '../cases/sosAuto.ts';
+import { dienMocQuyChe, hvCuaMoc, mtDoiTuan } from '../cases/sosAuto.ts';
 import { currentCycle, cycleById, examPlanOf, luotSoCuaLoTrinh } from './cycles.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong } from '../cases/systemClose.ts';
 import {
@@ -1608,6 +1608,7 @@ export function hoiSinhLuot(p: Principal, cu: any, o: { classId: number | null; 
   /* PR-OV4a: bản cất (`ket_qua_huy`, cả huỷ lượt lẫn dời vượt) GIỮ khi xếp lại — huỷ lượt mới này rồi Khôi phục lượt cũ vẫn đưa điểm về. */
   conn.prepare('DELETE FROM attempt_skills WHERE attempt_id = ?').run(cu.id);
   ensureSkillRows(cu.id);
+  if (cu.kind === 'mock' && cu.planned_period_id !== o.period.id) mtDoiTuan(cu.id, o.period.week_start);   // Đợt 54: MT huỷ xếp lại tuần khác → PA "đến MT" theo
   logSchedule(cu.id, { action: 'recreated', field: 'planned_period', newValue: o.period.code, reason: `Tạo lại MT${cu.attempt_no} (số dùng lại)`, actor: p.userId });
   addJourney({
     studentId: cu.student_id, eventType: 'mock_scheduled', eventDate: o.period.week_start,
@@ -2136,6 +2137,8 @@ export function reopenAttempt(p: Principal, attemptId: number, o: { banId?: numb
     let soDiem = 0, soCase = 0, soPa = 0, soPhoiHop = 0;
     if (banId !== null) {
       const tra = traBanHuyLuot(p, attemptId, banId, lyDo);
+      const L = tra.dong.luot as any;   // Đợt 54: khôi phục bản huỷ cũ hơn lần xếp đang có → lượt về tuần của bản đó
+      if (a.kind === 'mock' && L.planned_period_id && L.planned_period_id !== a.planned_period_id) mtDoiTuan(attemptId, tuanTheoId([L.planned_period_id]).get(L.planned_period_id)!.week_start);
       soDiem = tra.soDiem;
       const cs = moLaiCaseHeThongDong({ actorUserId: p.userId, studentId: a.student_id, reason: 'luot_da_huy', chup: tra.dong.case, tinHieu: tra.dong.tinHieu, lyDo });
       soCase = cs.moLai.length;

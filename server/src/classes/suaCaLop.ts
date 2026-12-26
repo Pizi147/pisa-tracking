@@ -13,6 +13,7 @@ import {
 import { donKhoaGuiCu, laLopThuong } from './intake.ts';
 import { doiMtTheoTuan, mtSeDoi } from './schedule.ts';
 import { dongDaoLoTrinhNhieu } from '../fasttrack/doiLoTrinh.ts';
+import { xaMoc } from '../cases/sosAuto.ts';
 import { chayCoChup, daoDuoc, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { isRatioCycle } from '../normal/regular.ts';
 import { cauEmailTrung, emailDangDung } from '../students/emailHocVien.ts';
@@ -417,7 +418,7 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
     if (cyDoi.length) {
       chanGiaoDichNeuSapHetGio();
       const ids = cyDoi.map((x) => x.c.id as number);
-      const { g } = chayCoChup(conn, dongDaoLoTrinhNhieu(ids, cyDoi.map((x) => x.s.id as number)), () => doiMtTheoTuan(ids, p.userId));
+      const { g } = chayCoChup(conn, dongDaoLoTrinhNhieu(ids, cyDoi.map((x) => x.s.id as number)), () => { doiMtTheoTuan(ids, p.userId); xaMoc(); });
       if (!g.rong) daoMt = luuGhiDao(conn, { loai: LOAI_DAO_MT, bang: 'classes', id: cls.id, nguoi: p.userId, ghi: g });
     }
     const giu = giuMt + dong.reduce((n, x) => n + x.giu, 0);   // PR-11: Hoàn tác — số ô giữ bản người khác vừa sửa

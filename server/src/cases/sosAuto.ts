@@ -604,11 +604,16 @@ export const mocTheoMtCuoi = (chuNhatMtCuoi: string | null | undefined, ngayXacN
  * rồi thì lần đọc sau tự điền. OV-13a (B): `đến lúc thi` LUÔN theo mốc hiện tại = ngày thi, chưa có thì MT cuối của lộ trình — có ngày thi sau /
  * dời MT cuối thì mốc đi theo. Ghi ở ĐƯỜNG GHI lịch (`henDienMoc`, logic-cham-case PR2) + hàm đêm `doi-chieu-so` + migrate `prOv13a`; đường đọc (Công việc) chỉ `keHoachMocQuyChe`, không ghi (PR3).
  * `keHoachMocQuyChe` CHỈ ĐỌC; `dienMocQuyChe` ghi đúng các dòng đó. `theo`: tập Case, mọi Case của một em, hoặc mọi PA (`tatCa`).
+ * Đợt 54 (N517 ①): PA `đến MT{n+1}` ĐÃ có mốc cũng đi theo khi MT đó vừa đổi tuần, chỉ ở lần ghi lịch ấy (`doi`, `mtDoiTuan`). Hàm đêm, migrate, đường đọc không truyền
+ * `doi` nên không quét lại PA có mốc lệch từ trước ngày lên bản.
  */
-export function keHoachMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: number; studentIds?: readonly number[]; tatCa?: boolean }): { id: number; moc: string; span: string; han: string | null; /** hạn, mốc đang có */ cu: [string | null, string | null] }[] {
+type TheoMoc = { caseIds?: readonly number[]; studentId?: number; studentIds?: readonly number[]; tatCa?: boolean; doi?: ReadonlyMap<number, MtDoi> };
+/** `tuan`: tuần mới của lượt · `mocCu`: mốc PA phải đang có thì mới đi theo, null = mốc nào cũng theo. */
+type MtDoi = { tuan: string; mocCu: string | null };
+export function keHoachMocQuyChe(theo: TheoMoc): { id: number; moc: string; span: string; han: string | null; /** hạn, mốc đang có */ cu: [string | null, string | null] }[] {
   const conn = db();
   /* N331: PA của GV được kéo theo MT mới cũng có `moc_tu_luot`; PA "Được thay" chờ Kết quả cuối giữ mốc. */
-  const dk = `(iv.preset = 1 OR iv.moc_tu_luot IS NOT NULL) AND iv.status = 'started' AND iv.closed_reason IS NULL AND ((iv.followup_due IS NULL AND iv.moc_quy_che = 'until_next_mt') OR iv.moc_quy_che = 'until_exam')`;
+  const dk = `(iv.preset = 1 OR iv.moc_tu_luot IS NOT NULL) AND iv.status = 'started' AND iv.closed_reason IS NULL AND ((iv.moc_quy_che = 'until_next_mt'${theo.doi?.size ? '' : ' AND iv.followup_due IS NULL'}) OR iv.moc_quy_che = 'until_exam')`;
   const rows: any[] = [];
   if (theo.tatCa) rows.push(...conn.prepare(`${CHON_MOC} WHERE sc.status != 'done' AND ${dk}`).all() as any[]);
   if (theo.studentId != null) {
@@ -620,6 +625,10 @@ export function keHoachMocQuyChe(theo: { caseIds?: readonly number[]; studentId?
   theoLo([...(theo.caseIds ?? [])], (lo, ph) => { rows.push(...conn.prepare(`${CHON_MOC} WHERE iv.case_id IN (${ph}) AND ${dk}`).all(...lo) as any[]); });
   const ra: ReturnType<typeof keHoachMocQuyChe> = [];
   for (const iv of rows) {
+    if (iv.moc_quy_che === 'until_next_mt' && iv.followup_due) {
+      const x = theo.doi?.get(iv.mt_ke);   // so cả tuần: lần dời bị cuộn lại thì lượt vẫn ở tuần cũ
+      if (!x || x.tuan !== iv.tuan_mt_ke?.slice(0, 10) || (x.mocCu && x.mocCu !== iv.followup_due.slice(0, 10))) continue;
+    }
     const moc = mocTuDong(iv, iv.moc_quy_che, iv.started_date ?? iv.cycle_started_on ?? demoToday());
     if (moc && moc !== iv.followup_due && !ra.some((r) => r.id === iv.id)) ra.push({ id: iv.id, moc, span: iv.moc_quy_che, han: hanKhiDoiMoc(iv, { ...iv, followup_due: moc }, demoToday()), cu: [iv.action_due ?? null, iv.followup_due ?? null] });
   }
@@ -641,6 +650,8 @@ const CHON_MOC = `SELECT iv.*, sc.cycle_id AS case_cycle_id, cy.exam_period_id, 
        (SELECT p.week_start FROM assessment_attempts nx LEFT JOIN report_periods p ON p.id = nx.planned_period_id
          WHERE nx.cycle_id = src.cycle_id AND nx.attempt_no > src.attempt_no AND nx.status != 'cancelled' AND NOT ${LUOT_DA_XOA_SQL('nx')}   -- chủ SP 07/11: MT đã xoá = chưa xếp
          ORDER BY nx.attempt_no LIMIT 1) AS tuan_mt_ke,
+       (SELECT nx.id FROM assessment_attempts nx WHERE nx.cycle_id = src.cycle_id AND nx.attempt_no > src.attempt_no AND nx.status != 'cancelled' AND NOT ${LUOT_DA_XOA_SQL('nx')}
+         ORDER BY nx.attempt_no LIMIT 1) AS mt_ke,
        (SELECT p.week_start FROM assessment_attempts l JOIN report_periods p ON p.id = l.planned_period_id
          WHERE l.cycle_id = sc.cycle_id AND l.kind = 'mock' AND l.status != 'cancelled'
          ORDER BY l.attempt_no DESC LIMIT 1) AS tuan_mt_cuoi
@@ -669,7 +680,7 @@ export function mocPaQuyChe(ivId: number, span: string, batDau: string): string 
   return r ? mocTuDong(r, span, batDau) : null;
 }
 
-export function dienMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: number; studentIds?: readonly number[]; tatCa?: boolean }): number[] {
+export function dienMocQuyChe(theo: TheoMoc): number[] {
   const conn = db();
   const doi = keHoachMocQuyChe(theo);
   for (const r of doi) conn.prepare('UPDATE case_interventions SET followup_due = ?, action_due = ?, updated_at = ? WHERE id = ?').run(r.moc, r.han, nowIso(), r.id);
@@ -696,7 +707,15 @@ export function dienMocQuyChe(theo: { caseIds?: readonly number[]; studentId?: n
  * lượt mới hàng loạt, đổi ngày thi — không chờ đêm, không ghi trong GET Công việc. Gom học viên trong giao dịch, điền MỘT lần ngay trước COMMIT
  * (`henTruocCommit`, như sổ nghĩa vụ); ngoài giao dịch: ngay. Lỗi điền mốc không chặn lần lưu lịch (hàm đêm `doi-chieu-so` là lưới an toàn).
  */
-const choMoc = { luot: new Set<number>(), lop: new Set<number>(), hv: new Set<number>() };
+const choMoc = { luot: new Set<number>(), lop: new Set<number>(), hv: new Set<number>(), doi: new Map<number, MtDoi>() };
+/**
+ * Đợt 54 (N517 ①): lượt MT VỪA đổi tuần hoàn thành → PA "đến MT" đó đi theo (điền trước COMMIT). `tuanCu` (máy dời vì vắng, nghỉ, và lúc trả lại): chỉ PA đang khớp tuần
+ * cũ, để dời đi rồi trả về là đúng mốc cũ; không truyền (người dời): cả PA có mốc lệch từ trước. Chỉ ghi nhớ: nơi gọi `logSchedule` hoặc `henDienMoc` ngay sau đó.
+ */
+export function mtDoiTuan(id: number, tuan: string, tuanCu?: string | null): void {
+  const truoc = choMoc.doi.get(id);   // dời hai lần trong một lần lưu: PA còn ở tuần trước lần đầu
+  choMoc.doi.set(id, { tuan: tuan.slice(0, 10), mocCu: !tuanCu || truoc?.mocCu === null ? null : truoc?.mocCu ?? addDays(mondayOf(tuanCu.slice(0, 10)), 6) });
+}
 export function henDienMoc(o: { luot?: readonly (number | null | undefined)[]; lop?: readonly number[]; hv?: readonly number[] }): void {
   for (const x of o.luot ?? []) if (typeof x === 'number') choMoc.luot.add(x);
   for (const x of o.lop ?? []) choMoc.lop.add(x);
@@ -708,15 +727,16 @@ export const hvCuaMoc = (luot: readonly number[], lop: readonly number[]): numbe
   (db().prepare(`SELECT student_id AS id FROM assessment_attempts WHERE id IN (SELECT value FROM json_each(?))
           UNION SELECT student_id FROM enrollments WHERE status = 'active' AND class_id IN (SELECT value FROM json_each(?))`)
     .all(JSON.stringify(luot), JSON.stringify(lop)) as any[]).map((r) => r.id);
-function xaMoc(): void {
-  const luot = [...choMoc.luot], lop = [...choMoc.lop], hv = new Set(choMoc.hv);
-  choMoc.luot.clear(); choMoc.lop.clear(); choMoc.hv.clear();
+/** Điền ngay các mốc đang hẹn (không chờ COMMIT): gọi cuối vùng chụp để Hoàn tác trả được cả mốc, hạn PA. Không có gì hẹn → 0 câu. */
+export function xaMoc(): void {
+  const luot = [...choMoc.luot], lop = [...choMoc.lop], hv = new Set(choMoc.hv), doi = new Map(choMoc.doi);
+  choMoc.luot.clear(); choMoc.lop.clear(); choMoc.hv.clear(); choMoc.doi.clear();
   if (!luot.length && !lop.length && !hv.size) return;
   try {
     if (luot.length || lop.length) {
       for (const id of hvCuaMoc(luot, lop)) hv.add(id);
     }
-    if (hv.size) ghiNhe('moc-quy-che', () => dienMocQuyChe({ studentIds: [...hv] }));
+    if (hv.size) ghiNhe('moc-quy-che', () => dienMocQuyChe({ studentIds: [...hv], doi }));
   } catch (e) { console.error('[moc-quy-che] điền mốc sau đổi lịch lỗi (đêm điền lại)', e); }
 }
 /**
@@ -758,7 +778,7 @@ export function datLaiHanCase(studentId: number, homNay: string, quayLai = true)
 }
 /** Đợt 39b-3: quay lại học dời lịch MT → mốc PA quy chế đi theo và kéo hạn lần nữa. Điền ngay, không chờ COMMIT (`henDienMoc`), để nhật ký giữ được trước, sau cho Hoàn tác. */
 export function dienMocSauNghi(studentId: number): HanDoi[] {
-  const ds = keHoachMocQuyChe({ studentIds: [studentId] }).map((r): HanDoi => ['pa_moc', r.id, r.cu, [r.han, r.moc]]);
+  const ds = keHoachMocQuyChe({ studentIds: [studentId], doi: choMoc.doi }).map((r): HanDoi => ['pa_moc', r.id, r.cu, [r.han, r.moc]]);
   if (ds.length) ghiHanDoi(ds);
   return ds;
 }

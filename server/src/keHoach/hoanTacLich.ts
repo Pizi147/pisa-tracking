@@ -19,13 +19,15 @@ import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { lamMoiDiemBanChup } from '../loTrinh/banChup.ts';
 import { chupSosKem, daoSosKem } from './hoanTacSos.ts';
 import { dongBanCat } from '../fasttrack/ketQuaHuy.ts';
+import { MOC_PA } from '../fasttrack/doiLoTrinh.ts';
+import { mocPaTheoDao } from '../fasttrack/skillSchedule.ts';
 
 const LOAI = 'ke_hoach.lich';
 
 const PLAN_MSG = 'Chỉ Head hoàn tác được lịch Test.';
 
 /** Bảng cha trước bảng con. Một tham số JSON cho cả lô (không vướng trần ~900 tham số của Turso). */
-function dongLich(sids: readonly number[]): DongChup[] {
+function dongLich(sids: readonly number[], /** Phần SOS chụp riêng (`chupSosKem`) đã có PA. */ coSos = false): DongChup[] {
   const j = JSON.stringify([...new Set(sids)]);
   const em = 'IN (SELECT value FROM json_each(?))';
   const luot = `attempt_id IN (SELECT id FROM assessment_attempts WHERE student_id ${em})`;
@@ -40,6 +42,7 @@ function dongLich(sids: readonly number[]): DongChup[] {
     { bang: 'journey_events', dk: `student_id ${em}`, args: [j], k: 'them' },
     { bang: 'nghia_vu', dk: `hoc_vien ${em}`, args: [j], k: 'ca' },
     { bang: 'notifications', dk: `entity_type = 'assessment_attempt' AND entity_id IN (SELECT id FROM assessment_attempts WHERE student_id ${em})`, args: [j], k: 'them' },
+    ...(coSos ? [] : [MOC_PA(j)]),   // Đợt 54: dời MT thì mốc, hạn PA đi theo
   ];
 }
 
@@ -48,9 +51,9 @@ function dongLich(sids: readonly number[]): DongChup[] {
  * (`/dot`, `/xep-moi`). `daLuu(kq)` false → không lưu bản chụp. Trả kết quả + `dao`.
  */
 export function xepCoHoanTac<T extends object>(p: Principal, doi: { bang: 'classes' | 'students'; id: number }, sids: readonly number[], fn: () => T,
-  daLuu: (kq: T) => boolean = () => true): T & { dao?: number } {
+  daLuu: (kq: T) => boolean = () => true, coSos = false): T & { dao?: number } {
   const conn = db();
-  const { kq, g } = chayCoChup(conn, dongLich(sids), fn);
+  const { kq, g } = chayCoChup(conn, dongLich(sids, coSos), fn);
   /* Khôi phục kỹ năng XOÁ dòng bảng cũ này → đảo chèn lại (PTA 26/12: trước đây 409). Chỉ bảng này của `dongLich` có dòng bị xoá; lần lưu không khôi phục thì không thêm câu nào. */
   if (g.muc.some((m) => m.k === 'sua' && m.bang === 'attempt_skill_skips')) g.xoaThat('attempt_skill_skips');
   if (!daLuu(kq) || g.rong) return kq;
@@ -65,7 +68,7 @@ function motEmCoHoanTac<T>(p: Principal, bat: unknown, em: { studentId?: number 
   const sid = em.studentId ?? (db().prepare('SELECT student_id FROM assessment_attempts WHERE id = ?').get(em.attemptId) as any)?.student_id;
   if (!sid) return fn() as R;
   /* Đợt 28a: lịch và bản ghi Hoàn tác cùng một giao dịch (trước: bản ghi lưu sau COMMIT, mất kết nối ở đó thì lịch đã đổi mà báo lỗi). Phần hẹn trước COMMIT chạy trong vùng chụp. */
-  const xep = () => xepCoHoanTac(p, { bang: 'students', id: sid }, [sid], () => { const r = fn(); chayHenNgay(); return r as T & object; });
+  const xep = () => xepCoHoanTac(p, { bang: 'students', id: sid }, [sid], () => { const r = fn(); chayHenNgay(); return r as T & object; }, undefined, em.chupSos);
   return tx(() => (em.chupSos ? chupSosKem(p, sid, xep) : xep()));   // Đợt 35d: Xoá kỹ năng có thể làm máy chốt lượt, mở Case SOS
 }
 
@@ -109,6 +112,7 @@ export function hoanTacXep(p: Principal, daoVao: unknown, homNayIso = nowIso()):
       const oXoa = oBiXoaDiem(g), chiGhi = new Map([...oXoa].map(([id, o]) => [id, luotChiGhiDiem(id, o)]));   // N363: hỏi TRƯỚC khi đảo
       daoLai(conn, g, p.userId);
       const traDu = daoSosKem(p, g.id);
+      if (!traDu) mocPaTheoDao(g);   // Đợt 54: Case phải giữ vì đã có người làm thì PA không về theo bản chụp
       /* Đợt 35d: điểm vừa về → bản cất của ô hết hiệu lực. Phần SOS đã trả đủ từ bản chụp thì KHÔNG xét lại (xét lại lượt cũ kéo Case đang theo lượt mới về); có phần phải giữ thì xét theo điểm vừa về. */
       if (oXoa.size) lamMoiDiemBanChup(conn, [...oXoa.keys()]);
       for (const [id, o] of oXoa) {

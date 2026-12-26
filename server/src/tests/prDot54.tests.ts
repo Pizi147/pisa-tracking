@@ -235,4 +235,189 @@ export async function runPrDot54Tests(t: any) {
       tl.rutTraLai(tvv, mot); bang(hanVp(sid), truoc, 'vi phạm đã xử lý');
     });
   }));
+
+  // ---------------------------------------------------------------- Việc 1 · dời MT thì hạn PA đi theo
+  const { chayHenNgay, tx } = await import('../db.ts');
+  const { chenPa }: any = await import('../cases/taoPa.ts');
+  const week: any = await import('../platform/week.ts');
+  const cauHinh: any = await import('../platform/cauHinh.ts');
+  const { HAN_MAC_DINH_GOC } = await import('../../../shared/domain/hanMacDinh.ts');
+  const att: any = await import('../fasttrack/attempts.ts');
+  const abs: any = await import('../fasttrack/absence.ts');
+  const kh: any = await import('../keHoach/keHoachTest.ts');
+  const htl: any = await import('../keHoach/hoanTacLich.ts');
+  const cyc: any = await import('../fasttrack/cycles.ts');
+  const dlt: any = await import('../fasttrack/doiLoTrinh.ts');
+  const sch: any = await import('../classes/schedule.ts');
+  const scl: any = await import('../classes/suaCaLop.ts');
+  const scf: any = await import('../platform/sysconfig.ts');
+  const htd: any = await import('../fasttrack/hoanTacDiem.ts');
+  const thv: any = await import('../students/trangThaiHv.ts');
+  const dsNgay: any = await import('../ops/doiChieuSo.ts');
+  const sosAuto: any = await import('../cases/sosAuto.ts');
+  const yeuCau: any = await import('../duyet/yeuCau.ts');
+  const N0 = '2027-01-05', T1 = '2027-01-04', KN = ['listening', 'reading', 'writing', 'speaking'];   // thứ Ba, tuần của T1
+  const W = (k: number) => addDays(T1, 7 * k), CN = (k: number) => addDays(T1, 7 * k + 6);
+  const pid = (w: string) => week.ensurePeriod(w).id as number;
+  /** PA mới kỳ 4 tuần (cấu hình hiện hành). */
+  const ky4 = () => { chay(`DELETE FROM cau_hinh_phien_ban WHERE loai = 'han_mac_dinh'`); them(`INSERT INTO cau_hinh_phien_ban (loai, du_lieu, tao_luc) VALUES ('han_mac_dinh', ?, '2026-12-26T17:00:00.000Z')`, JSON.stringify({ ...HAN_MAC_DINH_GOC, ghi_kq_pa: { kyTuan: 4, thu: 5 } })); cauHinh.xoaNhoHan(); };
+  const CUON = new Error('cuộn lại');
+  /** Mở giao dịch bằng `tx` như máy chủ thật: việc hẹn trước COMMIT chỉ chạy khi gọi `xong` (một lần lưu). */
+  const that = (fn: () => void) => () => { try { tx(() => { o(N0, () => { ky4(); fn(); }); throw CUON; }); } catch (e) { if (e !== CUON) throw e; } finally { cauHinh.xoaNhoHan(); xoaNho(); } };
+  const xong = <T>(kq: T): T => { chayHenNgay(); xoaNho(); return kq; };
+  /** HV lớp FT với lịch MT cho trước (số MT → tuần thứ k). */
+  const hvMt = (luot: Record<number, number>, lopId = lop) => {
+    const ten = `Thử D54 HV ${++soHv}`;
+    intake.commitIntake(P.admin, { classId: lopId, rows: [{ fullName: ten, target: 6.5, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `d54-${soHv}` });
+    const sid = one('SELECT id FROM students WHERE full_name = ?', ten).id as number;
+    const cy = one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id as number;
+    boLichTuTao(conn, cy);
+    const mt: Record<number, number> = {};
+    for (const [no, k] of Object.entries(luot)) mt[+no] = att.createAttempt(P.admin, { studentId: sid, cycleId: cy, attemptNo: +no, periodId: pid(W(k)) }).id;
+    xong(0);
+    return { sid, cy, mt };
+  };
+  type Hv = ReturnType<typeof hvMt>;
+  /** PA quy chế "đến MT kế" sinh từ MT `tu`, bắt đầu tuần này; mốc, hạn đúng theo lịch đang có. */
+  const paMt = (h: Hv, tu = 1, x: Record<string, unknown> = {}, topic = 'reading') => {
+    const cid = them(`INSERT INTO sos_cases (attempt_id, student_id, cycle_id, topic, category, status, sos_level, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'in_progress', 1, ?, ?)`,
+      h.mt[tu], h.sid, h.cy, topic, topic, SOM, SOM);
+    chay(`INSERT INTO case_milestones (case_id, kind, attempt_id, attempt_no, occurred_on, created_at) VALUES (?, 'opened', ?, ?, ?, ?)`, cid, h.mt[tu], tu, N0, SOM);
+    const [id] = chenPa(conn, [{ caseId: cid, kind: 'self_study', description: 'Làm lại đề.', status: 'started', startedDate: N0, cycleStartedOn: N0, actionDue: null, recordedBy: gvbm.userId }]);
+    const cot: Record<string, unknown> = { ky_4_tuan_tu: null, preset: 1, moc_quy_che: 'until_next_mt', confirmed_at: `${N0}T03:00:00.000Z`, ...x };
+    chay(`UPDATE case_interventions SET ${Object.keys(cot).map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, ...Object.values(cot), id);
+    if (!('followup_due' in x)) sosAuto.dienMocQuyChe({ caseIds: [cid] });
+    const r = one('SELECT followup_due f, action_due a FROM case_interventions WHERE id = ?', id);
+    if (!r.a) chay('UPDATE case_interventions SET action_due = ? WHERE id = ?', hanDung(r.f), id);
+    xoaNho();
+    return id as number;
+  };
+  /** Hạn đúng luật của PA bắt đầu N0, mốc `moc`, chưa ghi kỳ nào. */
+  const hanDung = (moc: string | null, sau: string | null = null) => d.hanKyGhiKetQua(N0, sau, null, moc) as string;
+  const mocHan = (id: number) => { const r = one('SELECT followup_due f, action_due a FROM case_interventions WHERE id = ?', id); return [r.f, r.a]; };
+  const dot = (k: number) => KN.map((skill) => ({ skill, periodId: pid(W(k)) }));
+  /** Head dời một lượt ở hộp MT, xin Hoàn tác (như web). */
+  const doi = (h: Hv, no: number, k: number, them2: object = {}) => xong(htl.emCoHoanTac(P.mbManager, true, { attemptId: h.mt[no] }, () => kh.luuDot(P.mbManager, { attemptId: h.mt[no], kyNang: dot(k), force: true, ...them2 }))).dao as number;
+  const hoanTac = (dao: unknown) => xong(htl.hoanTacXep(P.mbManager, dao));
+  const TB = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).map((r) => r.name as string).filter((b) => !['audit_logs', 'ghi_dao', 'demo_config', 'moc_he_thong', 'report_periods'].includes(b));
+  const chup = (ds = TB) => new Map(ds.map((b) => [b, all(`SELECT rowid AS __r, * FROM "${b}" ORDER BY rowid`).map((r) => JSON.stringify(r))]));
+  const nhuCu = (truoc: Map<string, string[]>, ten: string) => {
+    const sau = chup([...truoc.keys()]), khac = [...truoc].flatMap(([b, cu]) => { const c = new Set(cu), n = new Set(sau.get(b)); return [...cu.filter((x) => !n.has(x)).map((x) => `${b} − ${x.slice(0, 400)}`), ...sau.get(b)!.filter((x) => !c.has(x)).map((x) => `${b} + ${x.slice(0, 400)}`)]; });
+    assert(!khac.length, `${ten}: còn khác (${khac.length}):\n      ${khac.slice(0, 6).join('\n      ')}`);
+  };
+
+  check('54-1a · Head dời MT kế muộn, dời sớm: mốc PA = Chủ nhật tuần mới, hạn theo mốc; PA của HV khác, PA sinh ở lượt khác giữ nguyên', that(() => {
+    const h = hvMt({ 1: -1, 2: 7, 3: 12 }), k = hvMt({ 1: -1, 2: 7 }), id = paMt(h), ke = paMt(h, 2, {}, 'listening'), khac = paMt(k);
+    bang(mocHan(id), [CN(7), hanDung(CN(7))], 'tiền đề'); const cu = [mocHan(ke), mocHan(khac)];
+    for (const tuan of [9, 6, 10, 5]) { doi(h, 2, tuan); bang(mocHan(id), [CN(tuan), hanDung(CN(tuan))], `MT2 sang tuần ${tuan}`); bang([mocHan(ke), mocHan(khac)], cu, 'PA khác'); }
+    assert(new Set([9, 6, 10, 5].map((t2) => hanDung(CN(t2)))).size > 1, 'tiền đề: hạn có đổi theo mốc');
+    doi(h, 3, 14); bang(mocHan(id), [CN(5), hanDung(CN(5))], 'dời MT3 không đụng PA đến MT2'); bang(mocHan(ke)[0], CN(14), 'PA đến MT3 theo MT3');
+  }));
+  check('54-1b · PA đã ghi kỳ giữa: hạn mới không lùi về kỳ đã ghi; PA xong, PA đã đạt chờ Kết quả cuối, PA được thay, PA chờ xác nhận: không đụng', that(() => {
+    const h = hvMt({ 1: -1, 2: 11 }), id = paMt(h);
+    const k1 = hanDung(CN(11)); chay('UPDATE case_interventions SET cycle_started_on = ?, action_due = ? WHERE id = ?', k1, hanDung(CN(11), k1), id);
+    const yen = [paMt(h, 1, { status: 'completed', followup_due: CN(11) }, 'listening'), paMt(h, 1, { moc_quy_che: 'dat_ky_vong', followup_due: N0 }, 'speaking'),
+      paMt(h, 1, { closed_reason: 'superseded', followup_due: CN(11) }, 'writing1'), paMt(h, 1, { status: 'planned', followup_due: null }, 'writing2')], cu = yen.map(mocHan);
+    const r = one('SELECT * FROM case_interventions WHERE id = ?', id);
+    doi(h, 2, 5); bang(mocHan(id), [CN(5), d.hanKhiDoiMoc(r, { ...r, followup_due: CN(5) }, N0)], 'dời sớm'); assert(mocHan(id)[1] > k1, 'hạn sau kỳ đã ghi');
+    bang(yen.map(mocHan), cu, 'PA không chạy');
+  }));
+  check('54-1c · Hoàn tác từng lần dời (dời ba lần liên tiếp): mọi bảng về đúng như trước mỗi lần, kể cả PA có mốc lệch từ trước', that(() => {
+    for (const lech of [false, true]) {
+      const h = hvMt({ 1: -1, 2: 7, 3: 14 }), id = paMt(h, 1, lech ? { followup_due: CN(3), action_due: hanDung(CN(3)) } : {}); xong(0);
+      const ds = [9, 5, 11].map((k) => { const truoc = chup(); return { k, truoc, dao: doi(h, 2, k) }; });
+      bang(mocHan(id)[0], CN(11), 'tiền đề: mốc theo lần dời cuối');
+      for (const x of ds.reverse()) { hoanTac(x.dao); nhuCu(x.truoc, `Hoàn tác lần dời sang tuần ${x.k}${lech ? ' (mốc lệch)' : ''}`); }
+    }
+  }));
+  check('54-1d · không quét lại dữ liệu cũ: hàm đêm chạy hai lần, dời lượt khác, vắng rồi bỏ vắng, xoá lịch rồi xếp lại đúng tuần, huỷ rồi khôi phục: PA có mốc lệch giữ nguyên', that(() => {
+    const h = hvMt({ 1: -1, 2: 1, 3: 9 }), id = paMt(h, 1, { followup_due: CN(3), action_due: hanDung(CN(3)) }), cu = mocHan(id);
+    const PA = () => all(`SELECT id, followup_due, action_due FROM case_interventions WHERE moc_quy_che = 'until_next_mt' AND followup_due IS NOT NULL ORDER BY id`);
+    const truoc = PA(); for (const _ of [1, 2]) { xong(dsNgay.doiChieuSo(N0, [], true)); bang(PA(), truoc, 'hàm đêm'); }
+    doi(h, 3, 10); bang(mocHan(id), cu, 'dời MT3');
+    xong(kh.luuDot(P.mbManager, { attemptId: h.mt[2], kyNang: KN.map((skill) => ({ skill, bo: true })) }));
+    bang(mocHan(id), cu, 'xoá lịch MT2'); xong(kh.luuDot(P.mbManager, { attemptId: h.mt[2], kyNang: KN.map((skill) => ({ skill, bo: false, periodId: pid(W(1)) })), force: true })); bang(mocHan(id), cu, 'xếp lại đúng tuần cũ');
+    xong(att.huyLuot(P.mbManager, h.mt[2], { lyDo: 'Thử huỷ' })); bang(mocHan(id), cu, 'huỷ MT2'); xong(att.reopenAttempt(P.mbManager, h.mt[2])); bang(mocHan(id), cu, 'khôi phục MT2');
+    doi(h, 2, 6); bang(mocHan(id)[0], CN(6), 'dời chính MT2 thì theo');
+  }));
+  check('54-1e · MT kế huỷ: PA giữ mốc; xếp lại tuần khác thì theo', that(() => {
+    const h = hvMt({ 1: -1, 2: 7 }), id = paMt(h), cu = mocHan(id);
+    xong(att.huyLuot(P.mbManager, h.mt[2], { lyDo: 'Thử huỷ' })); bang(mocHan(id), cu, 'huỷ');
+    xong(kh.xepMoi(P.mbManager, { studentId: h.sid, attemptNo: 2, tuan: Object.fromEntries(KN.map((k) => [k, pid(W(10))])), force: true })); bang(mocHan(id), [CN(10), hanDung(CN(10))], 'xếp lại');
+    const cuNhat = one('SELECT MIN(id) i FROM ket_qua_huy WHERE attempt_id = ?', h.mt[2]).i; xong(att.huyLuot(P.mbManager, h.mt[2], { lyDo: 'Thử huỷ' }));
+    xong(att.reopenAttempt(P.mbManager, h.mt[2], { banId: cuNhat })); bang(mocHan(id), cu, 'khôi phục bản huỷ đầu: về tuần cũ');
+  }));
+  check('54-1f · MT dời vì vắng: PA đang khớp lịch đi theo, bỏ vắng thì về đúng mốc và hạn cũ; PA có mốc lệch từ trước không bị kéo', that(() => {
+    for (const lech of [false, true]) {
+      const h = hvMt({ 1: -1, 2: 0 }), id = paMt(h, 1, lech ? { followup_due: CN(3), action_due: hanDung(CN(3)) } : {}), cu = mocHan(id);
+      xong(abs.baoVang(P.mbManager, h.mt[2], 'reading', 'HV ốm'));
+      const w = one('SELECT p.week_start w FROM assessment_attempts a JOIN report_periods p ON p.id = a.planned_period_id WHERE a.id = ?', h.mt[2]).w.slice(0, 10);
+      assert(w > W(0), `tiền đề: vắng thì MT2 sang tuần sau: ${w}`);
+      bang(mocHan(id)[0], lech ? cu[0] : addDays(w, 6), `vắng${lech ? ' (mốc lệch)' : ''}`);
+      xong(att.saveScore(P.mbManager, h.mt[2], 'reading', { noShow: false })); bang(mocHan(id), cu, `bỏ vắng${lech ? ' (mốc lệch)' : ''}`);
+    }
+  }));
+  /** Các lần lưu khác làm MT kế đổi tuần, mỗi lần kèm đường Hoàn tác của nó. */
+  const CO_LICH = `SELECT a.id, a.attempt_no no, p.week_start w FROM assessment_attempts a JOIN report_periods p ON p.id = a.planned_period_id WHERE a.cycle_id = ? AND a.kind = 'mock' AND a.status = 'planned' ORDER BY a.attempt_no`;
+  /** HV mới, giữ lịch MT tự tạo theo lộ trình. */
+  const hvTuTao = () => {
+    const ten = `Thử D54 HV ${++soHv}`;
+    const lopMoi = intake.createClass(P.admin, { code: `MB FT D54-${soHv}`, branchId: one(`SELECT id FROM branches WHERE code = 'MB'`).id, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: W(1), startPeriodId: pid(W(1)) }).id as number;
+    intake.commitIntake(P.admin, { classId: lopMoi, rows: [{ fullName: ten, target: 6.5, email: emailThu(), dob: '2010-01-01', startWeek: W(1) }], idempotencyKey: `d54-${soHv}` });
+    const sid = one('SELECT id FROM students WHERE full_name = ?', ten).id as number, cy = one(`SELECT id, route FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid);
+    xong(0); const ds = all(CO_LICH, cy.id); assert(ds.length >= 2, `tiền đề: lịch MT tự tạo ${JSON.stringify(ds)}`);
+    return { sid, cy: cy.id as number, route: cy.route as string, lop: lopMoi, mt: Object.fromEntries(ds.map((x) => [x.no, x.id])) as Record<number, number> };
+  };
+  type HvT = ReturnType<typeof hvTuTao>;
+  /** Lộ trình khác có lịch MT2 khác. */
+  const tuyenKhac = (r: string) => { const m2 = (x: string) => sch.lichMtCua(null, x)[1]; const x = (scf.activeRouteCodes() as string[]).find((y) => m2(y) && m2(y) !== m2(r)); assert(x, 'tiền đề: có lộ trình lịch MT2 khác'); return x!; };
+  const DUONG: Record<string, (h: HvT) => () => void> = {
+    'Sửa thông tin, Dời MT theo': (h) => { const r = xong(cyc.updateCycleCoHoanTac(P.admin, h.cy, { startWeek: W(4), doiMt: true })); return () => cyc.hoanTacTuanBatDau(P.admin, h.cy, r.dao); },
+    'Sửa cả lớp, Dời MT theo': (h) => { const r = xong(scl.luuSuaCaLop(P.admin, h.lop, { rows: [{ studentId: h.sid, startWeek: W(4) }], doiMt: true }));
+      return () => scl.luuSuaCaLop(P.admin, h.lop, { rows: [{ studentId: h.sid, startWeek: W(1), cu: { startWeek: W(4) } }], hoanTac: true, daoMt: r.daoMt }); },
+    'Đổi khai giảng lớp': (h) => { const r = xong(sch.setClassProgress(P.admin, h.lop, { startPeriodId: pid(W(4)), doiMt: true })); return () => sch.setClassProgress(P.admin, h.lop, { startPeriodId: pid(W(1)), dao: r.dao }); },
+    'Đổi lộ trình': (h) => { const r = xong(dlt.doiLoTrinh(P.admin, h.cy, { route: tuyenKhac(h.route) })); return () => dlt.hoanTacDoiLoTrinh(P.admin, h.cy, r.dao); },
+    'Duyệt đề xuất đổi lộ trình': (h) => {
+      const id = Number(chay(`INSERT INTO yeu_cau_duyet (loai, phan_loai, doi_tuong_loai, doi_tuong_id, hoc_vien_id, nguoi_xin, trang_thai, du_lieu, tao_luc) VALUES ('sua_thong_tin', 'hoc_vien', 'student:lo-trinh', ?, ?, ?, 'cho', ?, ?)`, h.sid, h.sid, gvbm.userId,
+        JSON.stringify({ truong: 'lo-trinh', cu: h.route, moi: tuyenKhac(h.route) }), utc(N0, '08:00')).lastInsertRowid);
+      xong(yeuCau.duyetYeuCau(P.admin, id, {})); return () => yeuCau.huyQuyetDinh(P.admin, id); },
+    'Xếp nhiều HV': (h) => { const r = xong(kh.xepHangLoat(P.admin, { classId: h.lop, attemptNo: 2, studentIds: [h.sid], tuan: Object.fromEntries(KN.map((k) => [k, pid(addDays(one(CO_LICH.replace('ORDER BY', 'AND a.attempt_no = 2 ORDER BY'), h.cy).w, 7))])), force: true }));
+      return () => htl.hoanTacXep(P.admin, r.dao); },
+  };
+  for (const [ten, lam] of Object.entries(DUONG)) for (const lech of [false, true]) check(`54-1g · ${ten}${lech ? ' (PA có mốc lệch)' : ''}: MT kế đổi tuần thì mốc PA đổi theo; Hoàn tác trả đúng mốc, hạn cũ`, (ten === 'Xếp nhiều HV' ? (fn: () => void) => () => { try { thu(() => o(N0, () => { ky4(); fn(); }))(); } finally { cauHinh.xoaNhoHan(); } } : that)(() => {
+    const h = hvTuTao(), id = paMt(h as any, 1, lech ? { followup_due: CN(2), action_due: hanDung(CN(2)) } : {}); xong(0);
+    const w2 = () => one(CO_LICH.replace('ORDER BY', 'AND a.attempt_no = 2 ORDER BY'), h.cy)?.w?.slice(0, 10), cu = mocHan(id), wCu = w2();
+    const hoan = lam(h); xoaNho();
+    assert(w2() !== wCu, `tiền đề: MT2 đổi tuần ${wCu}`); bang(mocHan(id)[0], addDays(w2(), 6), 'mốc theo');
+    xong(hoan()); bang([w2(), ...mocHan(id)], [wCu, ...cu], 'Hoàn tác');
+  }));
+  check('54-1h · Tạm dừng rồi Quay lại học dời lịch MT: PA khớp lịch đi theo, PA mốc lệch thì không; Hoàn tác trả đúng mốc, hạn cũ', that(() => {
+    for (const lech of [false, true]) {
+      const h = hvMt({ 1: -1, 2: 5 }), id = paMt(h, 1, lech ? { followup_due: CN(3), action_due: hanDung(CN(3)) } : {}), cu = mocHan(id);
+      const sau = W(3);
+      xong(thv.doiTrangThai(P.mbManager, h.sid, { status: 'inactive', date: N0, reason: 'Thử D54' }));
+      const { setConfig: dat } = { setConfig }; dat('demo_date', sau); xoaNho();
+      xong(thv.quayLaiHoc(P.mbManager, h.sid, { cach: 'hoc_tiep' }));
+      bang(mocHan(id)[0], lech ? cu[0] : CN(8), `quay lại${lech ? ' (mốc lệch)' : ''}`);
+      thv.hoanTacQuayLai(P.mbManager, h.sid); xong(0);
+      const r = JSON.parse(one(`SELECT du_lieu FROM thung_rac WHERE loai = 'case' AND khoi_phuc_luc IS NULL AND hoc_vien_id = ? ORDER BY id DESC LIMIT 1`, h.sid).du_lieu).ban.find((b: any) => b.bang === 'case_interventions').dong.find((x: any) => x.id === id);
+      bang([r.followup_due, r.action_due], cu, `Hoàn tác${lech ? ' (mốc lệch)' : ''}`); dat('demo_date', N0); xoaNho();
+    }
+  }));
+  check('54-1i · Bỏ vắng rồi Hoàn tác: MT sang lại tuần sau, mốc và hạn PA theo đúng', that(() => {
+    const h = hvMt({ 1: -1, 2: 0 }), id = paMt(h); xong(abs.baoVang(P.mbManager, h.mt[2], 'reading', 'HV ốm'));
+    const cu = mocHan(id), r = xong(att.saveScore(P.mbManager, h.mt[2], 'reading', { noShow: false }));
+    assert(mocHan(id)[0] !== cu[0] && r.goVang?.dao, `tiền đề: mốc về tuần cũ, có Hoàn tác: ${JSON.stringify([mocHan(id), r.goVang])}`);
+    xong(htd.hoanTacSuaDiem(P.mbManager, r.goVang.dao)); bang(mocHan(id), cu, 'Hoàn tác');
+  }));
+  check('54-1k · Xoá một kỹ năng làm MT kế sớm lên: mốc theo; Hoàn tác về đủ, kể cả khi Case đã có người bình luận nên phần Case phải giữ', that(() => {
+    for (const co of [false, true]) {
+      const h = hvMt({ 1: -1, 2: 7 }); xong(kh.luuDot(P.mbManager, { attemptId: h.mt[2], kyNang: [{ skill: 'speaking', periodId: pid(W(9)) }], force: true }));
+      const id = paMt(h), cu = mocHan(id), ca = one('SELECT case_id c FROM case_interventions WHERE id = ?', id).c; bang(cu[0], CN(9), 'tiền đề');
+      const dao = xong(htl.emCoHoanTac(P.mbManager, true, { attemptId: h.mt[2], chupSos: true }, () => kh.luuDot(P.mbManager, { attemptId: h.mt[2], kyNang: [{ skill: 'speaking', bo: true }] }))).dao;
+      bang(mocHan(id)[0], CN(7), 'xoá Speaking');
+      if (co) chay(`INSERT INTO viec_binh_luan (loai, ref_id, noi_dung, nguoi_id, tao_luc) VALUES ('case', ?, 'Đã gọi PH', ?, ?)`, ca, gvbm.userId, utc(N0, '23:59'));
+      hoanTac(dao); bang(mocHan(id), cu, `Hoàn tác${co ? ' (Case có bình luận)' : ''}`);
+    }
+  }));
 }
