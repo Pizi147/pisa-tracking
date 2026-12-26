@@ -42,6 +42,13 @@ N500 đã bỏ việc "Nhập điểm MT cũ", nên mục "MT cũ" trong đặc 
 ## Đã xem trên app
 Dữ liệu mẫu, 1440 và 1280, sáng và tối: Công việc của GVCN, Head, BPXL, TVV, Admin; Bảng vận hành. Xem thêm một kiểu sáng 1440 và một kiểu tối 1280: hồ sơ lớp và tab Ý thức, hồ sơ GV, Hướng dẫn, Hạng mục. Lưu trữ, link cũ và link `loai=score` chỉ xem 1440 sáng. Đã bấm chip lớp, cột trái, nút "?". Không lỗi console. Ảnh ở máy cloud của phiên, không commit.
 
+## Tốc độ
+Dữ liệu mẫu, trước khi gộp main, 1.114 cặp vai × đường: 17.453 → 17.453 câu SQL, 470.219 → 470.219 dòng đọc, không cặp nào lệch. Chưa đo mili giây.
+
+## Check
+`npm run check` một lượt trên commit `615099c` (đã gộp main 53094ac): EXIT 0, `CHECK ĐẠT` (512 s), `TẤT CẢ 9769 KIỂM TRA ĐỀU ĐẠT`, 670 tệp trên 670, mọi bước `kiem-*` và `tsc web` đạt.
+Bước `sqld` bỏ qua vì máy cloud không có `sqld` (các ca Hrana chưa chạy). Sau lượt đó chỉ thêm chữ vào tệp bàn giao.
+
 ## Để bấm thử cuối
 - GVCN: bấm lần lượt bốn mục cột trái, cộng số bốn mục phải bằng Mọi việc; mở một việc Chấm Test, một Case, một việc Phối hợp SOS.
 - GVCN: bấm chip Học thuật ở "Lớp của tôi" (lọc theo lớp là phần của 39a-2).
