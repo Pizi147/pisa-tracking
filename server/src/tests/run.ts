@@ -10712,6 +10712,9 @@ await runPrDot46Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as 
 /* GIAM-DOC-TURSO (26/12): đọc ít dòng, kết quả giữ nguyên; log mỗi lời gọi có số đo Turso. */
 const { runPrGiamDocTursoTests } = bocTep('prGiamDocTurso', await import('./prGiamDocTurso.tests.ts'));
 await runPrGiamDocTursoTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 51 (N509): họp SOS gặp HV, họp vi phạm gặp PH ưu tiên CX; mỗi việc ghi rõ ai làm gì với ai. */
+const { runPrDot51Tests } = bocTep('prDot51', await import('./prDot51.tests.ts'));
+await runPrDot51Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

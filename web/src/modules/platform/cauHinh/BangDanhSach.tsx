@@ -1,6 +1,6 @@
 import { useState, type ReactNode, type KeyboardEvent } from 'react';
 import { t } from '@shared/i18n/index.ts';
-import { CHU_TOI_THIEU, HAN_MEETING_CX_NGAY, VIEC_HAN_HOP_VI_PHAM, laKhac, soOMocCuaPa, type MocSos, type MucNguyenNhan, type MucPa, type NguyenNhan, type NhanhNN, type Viec } from '@shared/domain/index.ts';
+import { CHU_TOI_THIEU, HAN_MEETING_CX_NGAY, LOAI_VIEC_CHON, VIEC_HAN_HOP_VI_PHAM, gopLoaiHop, laKhac, soOMocCuaPa, type MocSos, type MucNguyenNhan, type MucPa, type NguyenNhan, type NhanhNN, type Viec } from '@shared/domain/index.ts';
 import type { DuLieuCauHinh, LuuDs } from '../CauHinhCaseSos.tsx';
 import { Bang, OBang, type CotBang } from '../../../ui/Bang.tsx';
 import { useDienThoai } from '../../../ui/TheDong.tsx';
@@ -272,9 +272,9 @@ export const tomTatViec = (v: Viec) => [v.ma === VIEC_HAN_HOP_VI_PHAM ? t('họp
 
 export function DanhMucViec({ duLieu, chiXem, luuDs }: ChungProps) {
   const moc = duLieu.moc_sos.du_lieu;
-  const gocMa = new Set(['talk_student', 'talk_family', 'gvcn_meeting', 'cx_meeting_student', 'cx_meeting_family', 'other', 'bao_ph_tvv']);
+  const gocMa = new Set<string>(LOAI_VIEC_CHON), cu = moc.viec.filter((v) => gopLoaiHop(v.ma) !== v.ma);   // N509: mã họp cũ không hiện, giữ trong bản lưu
   return (
-    <BangDanhSach<Viec> nhom={[{ key: 'viec', ten: t('Việc phối hợp'), muc: moc.viec, themChu: t('Thêm việc') }]} dangDung={duLieu.dangDung} donVi={t('việc')} chiXem={chiXem}
+    <BangDanhSach<Viec> nhom={[{ key: 'viec', ten: t('Việc phối hợp'), muc: moc.viec.filter((v) => !cu.includes(v)), themChu: t('Thêm việc') }]} dangDung={duLieu.dangDung} donVi={t('việc')} chiXem={chiXem}
       phu={(v) => tomTatViec(v)}
       khoaAn={(v) => (oDungViec(moc, v.ma) ? t('đang ở {n} ô mốc', { n: oDungViec(moc, v.ma) }) : null)}
       coDinh={(v) => gocMa.has(v.ma)}
@@ -300,6 +300,6 @@ export function DanhMucViec({ duLieu, chiXem, luuDs }: ChungProps) {
           </label>
         </div>
       )}
-      luu={(_k, ds, chu) => luuDs('moc_sos', { ...moc, viec: ds }, chu)} />
+      luu={(_k, ds, chu) => luuDs('moc_sos', { ...moc, viec: [...ds, ...cu] }, chu)} />
   );
 }

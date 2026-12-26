@@ -8,7 +8,7 @@
  */
 import { dich, NGON_NGU } from '../i18n/index.ts';
 import { ISSUE_TAXONOMY, NHAN_LOAI_PA_GOC, SELF_SERVE_KINDS, ACADEMIC_PROPOSAL_KINDS, type IssueBranch } from './cases.ts';
-import { DEFAULT_ACADEMIC_SUPPORT, DEFAULT_SOS_COORDINATION, NHAN_VIEC_GOC, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, COORDINATION_KINDS,
+import { DEFAULT_ACADEMIC_SUPPORT, DEFAULT_SOS_COORDINATION, NHAN_VIEC_GOC, HAN_MEETING_CX_NGAY, GHI_CHU_MEETING_TOI_THIEU, COORDINATION_KINDS, gopLoaiHop, laMeetingCx,
   type AcademicSupportSpan } from './sos.ts';
 import { programmeOf } from './normal.ts';
 import { laKhac } from './khac.ts';
@@ -85,10 +85,10 @@ export function cauHinhGoc(): DuLieuCauHinh {
          (nội dung gửi TVV tuỳ chọn) và Trao đổi với PH về kết quả Test lớp thường (4 nội dung máy dựng). Meeting CX/GĐCN: GVCN xác nhận → bước TVV báo gia đình,
          sắp họp, ghi kết quả — hạn 5 ngày lịch, Nội dung ≥ 10 ký tự (luật OV-12h chuyển sang bước TVV). */
       viec: COORDINATION_KINDS.map((k) => {
-        const meeting = k === 'cx_meeting_student' || k === 'cx_meeting_family';
+        const meeting = laMeetingCx(k);
         const batBuoc = !meeting && k !== 'bao_ph_tvv';
         return {
-          ma: k, ten: NHAN_VIEC_GOC[k],
+          ma: k, ten: NHAN_VIEC_GOC[k], ...(gopLoaiHop(k) !== k ? { an: true as const } : {}),
           hanNgay: meeting ? HAN_MEETING_CX_NGAY : null,
           ghiChu: batBuoc ? 'bat_buoc' as const : 'khong' as const,
           ...(batBuoc ? { toiThieu: 1 } : {}),
@@ -108,6 +108,14 @@ export function cauHinhGoc(): DuLieuCauHinh {
     },
   };
   return goc;
+}
+
+/** N509: bản Mốc SOS đã lưu còn mã họp cũ `cx_meeting_family` ở ô mốc → đọc ra `cx_meeting_student`, dòng danh mục của mã cũ ẩn (giữ dòng: việc cũ còn đọc hạn). Không ghi lại DB. */
+export function gopHopMoc(d: MocSos): MocSos {
+  const o = <T extends { viec: string[] }>(x: T): T => ({ ...x, viec: [...new Set(x.viec.map(gopLoaiHop))] });
+  const hang = <T extends object>(h: T): T => Object.fromEntries(Object.entries(h).map(([k, x]) => [k, o(x)])) as T;
+  return { ...d, viec: d.viec.map((v) => (gopLoaiHop(v.ma) !== v.ma ? { ...v, an: true as const } : v)), thuong: hang(d.thuong),
+    ft: Object.fromEntries(Object.entries(d.ft).map(([k, h]) => [k, hang(h)])) as MocSos['ft'] };
 }
 
 // ---------------------------------------------------------------- nguồn

@@ -1,7 +1,7 @@
 import { DS_JSON, db, docKhiMo, docTruocGhi, theoLo, theoLoJson, tx } from '../db.ts';
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
-  COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL, loiLyDoBo, nhanLyDoBo,
+  COORDINATION_KINDS, LOAI_VIEC_CHON, gopLoaiHop, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL, loiLyDoBo, nhanLyDoBo,
   CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
   type CoordinationKind, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPh, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai, dongBiHuy } from '../../../shared/domain/index.ts';
 import { INTERVENTION_KIND_LABEL, PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
@@ -133,6 +133,11 @@ type LuotSos = { id: number; student_id: number; attempt_no: number; cycle_id?: 
 /** Bước không chạy lúc sinh: mã + chữ lý do; `boi` = người bỏ thẳng (N434 Q8), trống = máy / chờ duyệt. */
 export type BuocBo = { code: string; text: string | null; boi?: number | null };
 export const cacDong = (attemptId: number): any[] => db().prepare('SELECT * FROM sos_coordination_actions WHERE attempt_id = ?').all(attemptId) as any[];
+/** Dòng của loại việc `kind` trong lượt (không tính việc tên riêng). N509: họp mã cũ `cx_meeting_family` = `cx_meeting_student`; lượt có cả hai thì lấy dòng còn hiệu lực, để không mở lại buổi thứ hai. */
+export const dongCuaLoai = (rows: readonly any[], kind: string): any => {
+  const ds = rows.filter((r) => gopLoaiHop(r.kind) === gopLoaiHop(kind) && !(r.custom_name ?? '').length);
+  return ds.find((r) => r.status !== 'removed') ?? ds[0];
+};
 /** N434: dòng chọn chỉ xong bằng "Mở tuyến" — không Hoàn thành / Bỏ / Mở lại / đổi hạn như một bước thường. */
 const CHUA_MO = 'Chọn bước phối hợp rồi bấm "Mở tuyến" trước.';
 const chanChon = (r: { kind: string }): void => { if (laChonBuoc(r.kind)) throw badRequest('Bước này chỉ xong khi bấm "Mở tuyến".'); };
@@ -164,7 +169,7 @@ export function sinhBuoc(attempt: LuotSos, sosLevel: number, { bo, coSan }: { bo
   const pb = pbCuaLuot(existing), want = sosCoordinationFor(attempt.attempt_no, sosLevel, routeCuaLuot(attempt), pb);
   const chay: number[] = [];
   for (const kind of want) {
-    const row = existing.find((r) => r.kind === kind && !(r.custom_name ?? '').length);
+    const row = dongCuaLoai(existing, kind);
     if (!row) {
       const b = bo.get(kind);
       const moi = conn
@@ -213,6 +218,7 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
   /* CAU-HINH-CASE-SOS: bản mốc SOS CỦA LƯỢT (bản lúc sinh việc đầu — điểm sửa qua lại vẫn theo bản đó); lượt chưa có việc → bản đang dùng. */
   const pb = pbCuaLuot(existing);
   const want = sosCoordinationFor(attempt.attempt_no, sosLevel, routeCuaLuot(attempt), pb);   // T4: RF theo hàng RF
+  const can = (r: { kind: string }) => (want as readonly string[]).includes(gopLoaiHop(r.kind));   // N509: dòng họp mã cũ là bước đang cần
   const now = nowIso();
   let added = 0, revived = 0, removed = 0;
   const chon = existing.find((r) => laChonBuoc(r.kind));
@@ -226,20 +232,20 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
     else if (!want.length && chon?.status === 'pending') { rutDong(chon.id, now); removed = 1; }
   } else {
     /* Bước cũ rút rồi bước mới mới có việc: giữa hai lúc đó trigger đếm 0 việc con, khép việc chính và N284 không mở lại → cuối hàm gỡ. Chỉ hỏi khi có bước sẽ đổi trạng thái. */
-    const dangMo = existing.some((r) => r.status !== 'done' && (r.status === 'pending') !== want.includes(r.kind))
+    const dangMo = existing.some((r) => r.status !== 'done' && (r.status === 'pending') !== can(r))
       && !db().prepare('SELECT 1 FROM viec_sos_cha WHERE attempt_id = ? AND xong_luc IS NOT NULL').get(attempt.id);
     for (const row of existing) {
-      if (row.preset === 1 && row.status === 'pending' && !want.includes(row.kind) && !laChonBuoc(row.kind)) {   // N434 Q3: dòng chọn chờ duyệt đóng theo thẻ
+      if (row.preset === 1 && row.status === 'pending' && !can(row) && !laChonBuoc(row.kind)) {   // N434 Q3: dòng chọn chờ duyệt đóng theo thẻ
         rutDong(row.id, now);
         if (laMeetingCx(row.kind)) dongPhanMeeting(row.id);   // N91: phần Meeting sinh lúc lên SOS — mức SOS đổi bỏ việc thì phần đóng theo
         removed += 1;
-      } else if (row.status === 'removed' && row.remove_reason_code === LY_DO_CHO_DUYET_BO && !want.includes(row.kind)) {   // N434: điểm đổi, bước hết cần → thôi xin bỏ
+      } else if (row.status === 'removed' && row.remove_reason_code === LY_DO_CHO_DUYET_BO && !can(row)) {   // N434: điểm đổi, bước hết cần → thôi xin bỏ
         rutDong(row.id, now);
         goBuocKhoiThe(attempt.id, row.id);
         removed += 1;
       }
     }
-    const thieu = want.filter((k) => !existing.some((r) => r.kind === k && !(r.custom_name ?? '').length));
+    const thieu = want.filter((k) => !dongCuaLoai(existing, k));
     const chay = sinhBuoc(attempt, sosLevel, { bo: boThiGan(attempt.id, thieu), coSan: existing });
     added = thieu.length; revived = chay.filter((id) => existing.some((r) => r.id === id)).length;
     if (dangMo && (removed || revived)) goTuXongSos(attempt.id);
@@ -1122,9 +1128,9 @@ export function addCoordination(p: Principal, attemptId: number, input: { kind?:
   if (a.status === 'cancelled') throw badRequest('Lượt Mock Test này đã huỷ — không thêm việc phối hợp được.');
   const dong = cacDong(attemptId);
   if (dong.some((r) => laChonBuoc(r.kind)) && !daChonBuoc(dong)) throw conflict(CHUA_MO);
-  const kind = String(input.kind ?? '');
+  const kind = gopLoaiHop(String(input.kind ?? ''));   // N509: trang mở từ trước còn gửi mã họp cũ
   if (!(COORDINATION_KINDS as readonly string[]).includes(kind)) {
-    throw loi(400, 'Chọn loại việc: {ds}.', { ds: COORDINATION_KINDS.map((k) => COORDINATION_KIND_LABEL[k]).join(' · ') });
+    throw loi(400, 'Chọn loại việc: {ds}.', { ds: LOAI_VIEC_CHON.map((k) => COORDINATION_KIND_LABEL[k]).join(' · ') });
   }
   const name = capText(input.customName, 100, 'Tên việc');
   if (kind === 'other') {
@@ -1135,9 +1141,7 @@ export function addCoordination(p: Principal, attemptId: number, input: { kind?:
   if ((a.kind ?? 'mock') !== 'mock' || !(resultOf(a).sosLevel && resultOf(a).sosLevel! >= 1)) {
     throw badRequest('Chỉ lượt Mock Test Fast Track có SOS mới có Phối hợp SOS.');
   }
-  const dup = db()
-    .prepare(`SELECT id FROM sos_coordination_actions WHERE attempt_id = ? AND kind = ? AND COALESCE(custom_name, '') = ?`)
-    .get(attemptId, kind, name) as any;
+  const dup = kind === 'other' ? dong.find((r) => r.kind === kind && (r.custom_name ?? '') === name) : dongCuaLoai(dong, kind);
   if (dup) throw badRequest('Việc này đã có ở lượt này — mở việc đó; đã bỏ thì bấm Khôi phục.');
   const id = tx(() => {
     const info = db()

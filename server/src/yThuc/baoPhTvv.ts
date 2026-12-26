@@ -1372,7 +1372,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         key: `bao-ph:${r.id}`, group: 'phoi_hop_tvv', urgency,
         studentId: r.student_id, studentName: r.full_name, classId: r.class_id ?? null, classCode: r.class_code ?? null,
         attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: null, count: null,
-        reason: `Đã có kết quả ${r.nhan} — báo PH kết quả buổi họp và ghi lại`,   // B5-04: việc sinh khi GĐCN/CX ghi kết quả họp
+        reason: 'Đã có kết quả họp với HV — báo PH kết quả buổi họp và ghi lại',   // B5-04: việc sinh khi GĐCN/CX ghi kết quả họp
         tieuDe: `Trao đổi với PH · Meeting CX/GĐCN · ${r.full_name}`, phu: null, actionLabel: 'Ghi KQ',
         href: r.class_id ? `/hoc-vien/lop/${r.class_id}?tab=y-thuc&sub=phoi-hop` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }),
         ownerId, owner: null, mine: ownerId === p.userId,

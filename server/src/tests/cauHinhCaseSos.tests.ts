@@ -55,7 +55,7 @@ export async function runCauHinhCaseSosTests(t: YThucTestKit) {
     assert(dm.academicSupportFor(1, 1).description === 'Tự học · 1 tháng' && dm.academicSupportFor(2, 3).description === 'Kèm 1-1 · đến MT3'
       && dm.academicSupportFor(3, 1).description === 'Kèm 1-1 · đến lúc thi', 'mô tả PA quy chế');
     for (const k of Object.keys(dm.NHAN_LOAI_PA_GOC)) assert(dm.INTERVENTION_KIND_LABEL[k] === dm.NHAN_LOAI_PA_GOC[k], `nhãn PA ${k}`);
-    for (const k of dm.COORDINATION_KINDS) assert(dm.COORDINATION_KIND_LABEL[k] === dm.NHAN_VIEC_GOC[k], `nhãn việc ${k}`);
+    for (const k of dm.COORDINATION_KINDS) assert(dm.COORDINATION_KIND_LABEL[k] === dm.NHAN_VIEC_GOC[dm.gopLoaiHop(k)], `nhãn việc ${k}`);
     const kinds = dm.interventionKindsFor();
     assert(kinds.selfServe.join() === dm.SELF_SERVE_KINDS.join() && kinds.proposals.join() === dm.ACADEMIC_PROPOSAL_KINDS.join(), 'hai họ PA giữ thứ tự');
     assert(dm.isProposalKind('extra_support') && dm.isProposalKind('other_proposal') && dm.isProposalKind('reschedule_mt') && !dm.isProposalKind('tutor'), 'isProposalKind');
@@ -134,7 +134,7 @@ export async function runCauHinhCaseSosTests(t: YThucTestKit) {
 
   check('CHCS-QUYEN · Quản trị sửa; Quản lý xem, lưu 403; GV xem 403; lưu bị chặn không ghi dòng', () => thu(() => {
     const x = svc.xemCauHinh(P.admin);
-    assert(x.suaDuoc && x.nguyen_nhan.id === 0 && x.moc_sos.du_lieu.ft.mt3['3'].viec.includes('cx_meeting_family') && Array.isArray(x.nhatKy), 'QT xem bản gốc');
+    assert(x.suaDuoc && x.nguyen_nhan.id === 0 && x.moc_sos.du_lieu.ft.mt3['3'].viec.includes('cx_meeting_student') && Array.isArray(x.nhatKy), 'QT xem bản gốc');
     assert(svc.xemCauHinh(P.mbManager).suaDuoc === false, 'QL xem, không sửa');
     assert(loi(() => svc.xemCauHinh(P.lrTeacher))?.status === 403, 'GV xem → 403');
     assert(loi(() => svc.luuCauHinh(P.mbManager, 'nguyen_nhan', { duLieu: themNghe(), tuPhienBan: 0 }))?.status === 403, 'QL lưu → 403');

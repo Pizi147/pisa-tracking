@@ -18,7 +18,7 @@ import { badRequest, conflict, loi, notFound, nowIso } from '../util.ts';
 import { baoHopMoi, chonNguoiLuat, nguoiMeeting } from '../worklist/giaoViec.ts';
 import { gvcnCuaEm } from './access.ts';
 import { CHI_NHANH_EM, dongBoViecTvvLuot, nguoiGiuBaoPh } from './baoPhTvv.ts';
-import { DOI_TUONG_BO, LOAI_BO_PHOI_HOP, boThang, boThiGan, cacDong, chuBuocXinBo, daChonBuoc, dongBoViecTvv, goBuocKhoiThe, hoiDong, kiemPhamVi, loadAction, ghiMoLaiPhoiHop, requireLam, sinhBuoc,
+import { DOI_TUONG_BO, LOAI_BO_PHOI_HOP, boThang, boThiGan, cacDong, chuBuocXinBo, daChonBuoc, dongBoViecTvv, dongCuaLoai, goBuocKhoiThe, hoiDong, kiemPhamVi, loadAction, ghiMoLaiPhoiHop, requireLam, sinhBuoc,
   viewOf, type BuocBo, type BuocXinBo, type CoordinationAction } from './phoiHop.ts';
 import { KHOA_XONG_SOS, chaCuaLuot, goTinTuXongSos, hoanThanhCha, kiemHocLai } from './sosCha.ts';
 
@@ -120,7 +120,7 @@ export function moTuyen(p: Principal, id: number, body: { updatedAt?: unknown; b
     let yc: number | null = null;
     if (cho.length) {
       const nguoi = trongBoNho(() => nguoiBuoc(r.student_id, cho));
-      const buoc: BuocXinBo[] = cho.map((k, i) => ({ id: sau.find((x) => x.kind === k).id, ten: tenViec(k, r.pb_moc ?? null), lyDo: lyDo.get(k)!, nguoi: nguoi[i][0] ?? null }));
+      const buoc: BuocXinBo[] = cho.map((k, i) => ({ id: dongCuaLoai(sau, k).id, ten: tenViec(k, r.pb_moc ?? null), lyDo: lyDo.get(k)!, nguoi: nguoi[i][0] ?? null }));
       yc = taoYeuCau(conn, { loai: 'bo_buoc_sos', doiTuongLoai: DOI_TUONG_BO, doiTuongId: id, hocVienId: r.student_id, nguoiXin: p.userId, lyDo: chuBuocXinBo(buoc),
         duLieu: { attemptId: a.id, mt: a.attempt_no, buoc } });
       if (yc === null) throw conflict('Bước bị bỏ đang chờ Head duyệt — tải lại.');

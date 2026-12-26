@@ -118,6 +118,10 @@ export const COORDINATION_KINDS = [
 export type CoordinationKind = (typeof COORDINATION_KINDS)[number];
 /** N434: việc GVCN "Chọn bước phối hợp" lúc SOS chốt — KHÔNG thuộc `COORDINATION_KINDS` (không phải bước, không chọn được ở "+ Thêm việc"). */
 export const KIND_CHON_BUOC = 'chon_buoc_sos';
+/** N509 (chủ SP 26/12): họp SOS với CX/GĐCN luôn gặp HV — mã cũ `cx_meeting_family` (HV / PH) là CÙNG một việc với `cx_meeting_student`: chỗ so loại việc hoặc hiện tên đi qua đây. */
+export const gopLoaiHop = (kind: string): string => (kind === 'cx_meeting_family' ? 'cx_meeting_student' : kind);
+/** Loại việc người dùng chọn được ("+ Thêm việc", Quản trị) — bỏ mã họp cũ. */
+export const LOAI_VIEC_CHON: readonly CoordinationKind[] = COORDINATION_KINDS.filter((k) => gopLoaiHop(k) === k);
 export const laChonBuoc = (kind: string): boolean => kind === KIND_CHON_BUOC;
 /** Hạn việc chọn = ngày SOS chốt + 1; quá hạn mà chưa chọn thì đêm đó máy mở đủ bước. */
 export const HAN_CHON_BUOC_NGAY = 1;
@@ -130,7 +134,7 @@ export const NHAN_VIEC_GOC: Record<CoordinationKind, string> = {
   gvcn_meeting: t('GVCN meeting với HV'),
   /* EN-e: cùng tên ở Công việc (K3-38: "sau Mock" tách khỏi Meeting CX/GĐCN của Ý thức). */
   cx_meeting_student: t('Meeting CX/GĐCN (sau Mock) · {x}', { x: 'HV' }),
-  cx_meeting_family: t('Meeting CX/GĐCN (sau Mock) · {x}', { x: 'HV / PH' }),
+  cx_meeting_family: t('Meeting CX/GĐCN (sau Mock) · {x}', { x: 'HV / PH' }),   // N509: tên trong danh mục cũ (phải khác tên dòng trên), không hiện ở đâu — `tenViec` đi qua `gopLoaiHop`
   other: t('Khác'),
   bao_ph_tvv: t('Trao đổi với PH về kết quả Test'),
 };
@@ -148,7 +152,8 @@ export const thiGanBoMeeting = (ngaySos: string, ngayThi: string | null | undefi
 
 /** CAU-HINH-CASE-SOS: việc trong danh mục của bản `pb` (dòng việc chụp lúc sinh; null → đang dùng). */
 export const viecCua = (kind: string, pb?: number | null): Viec | null => cauHinhPb('moc_sos', pb).du_lieu.viec.find((v) => v.ma === kind) ?? null;
-export function tenViec(kind: string, pb?: number | null): string {
+export function tenViec(k: string, pb?: number | null): string {
+  const kind = gopLoaiHop(k);
   if (laChonBuoc(kind)) return t('Chọn bước phối hợp');
   const v = viecCua(kind, pb);
   /* N126 ⑰: bản cấu hình chụp trước 02/12 còn tên mặc định cũ "Trao đổi với gia đình" → một tên (tên QT tự đặt khác giữ nguyên). */
@@ -331,12 +336,12 @@ const GD_GVCN: readonly CoordinationKind[] = [...GD, 'gvcn_meeting'];
 /**
  * BẢNG §5.3 — hàng là SỐ MT (MT4 và MT5 trở đi dùng chung hàng 4), cột là mức SOS. Dấu `+` của đặc tả là CỘNG THÊM vào cột bên trái.
  * Chủ SP 16/10 (OV-13n): SOS2 / SOS3 KHÔNG điền sẵn "Trao đổi ngắn với HV" (GVCN vẫn tự thêm được); SOS1 giữ HV + gia đình.
- * MT3 SOS3 là ngoại lệ DUY NHẤT dùng meeting có phụ huynh.
+ * N509 (chủ SP 26/12): SOS 3 của mọi MT họp với HV (MT3 không còn "HV / PH").
  */
 export const DEFAULT_SOS_COORDINATION: Record<1 | 2 | 3 | 4, Record<SosLevelKey, readonly CoordinationKind[]>> = {
   1: { 1: HS_GD, 2: GD, 3: GD_GVCN },
   2: { 1: HS_GD, 2: GD_GVCN, 3: [...GD_GVCN, 'cx_meeting_student'] },
-  3: { 1: HS_GD, 2: GD_GVCN, 3: [...GD_GVCN, 'cx_meeting_family'] },
+  3: { 1: HS_GD, 2: GD_GVCN, 3: [...GD_GVCN, 'cx_meeting_student'] },
   4: { 1: HS_GD, 2: GD_GVCN, 3: [...GD_GVCN, 'cx_meeting_student'] },
 };
 

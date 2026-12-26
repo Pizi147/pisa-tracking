@@ -1232,7 +1232,8 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     get chet() { return { sql: THE_CHET_SQL, lyDo: 'Việc đã đổi', sau: dongTheoThe }; },
     /* Mọi chữ thẻ đã lưu ở `du_lieu` lúc gửi — không câu nạp riêng. */
     moTa: (yc) => {
-      const d = JSON.parse(yc.du_lieu ?? '{}') as { attemptId?: number; mt?: number; buoc?: { ten: string; lyDo: string }[] }, buoc = d.buoc ?? [];
+      const d = JSON.parse(yc.du_lieu ?? '{}') as { attemptId?: number; mt?: number; buoc?: { ten: string; lyDo: string }[] },
+        buoc = (d.buoc ?? []).map((b) => ({ ...b, ten: b.ten.replace(/ · HV \/ PH$/, ' · HV') }));   // N509: thẻ gửi trước Đợt 51 còn tên họp cũ
       return { tieuDe: `Bỏ ${buoc.map((b) => b.ten).join(', ')}`, phu: d.mt ? `MT${d.mt}` : null, dong: buoc.map((b) => (buoc.length > 1 ? `${b.ten}: “${b.lyDo}”` : `“${b.lyDo}”`)),
         neuDuyet: 'Bước thành "Đã bỏ" — GVCN Khôi phục được.', mo: `/cong-viec?viec=sos_cha:${d.attemptId}` };
     },

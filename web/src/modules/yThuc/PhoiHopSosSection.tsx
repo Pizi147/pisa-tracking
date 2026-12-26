@@ -8,7 +8,7 @@ import { Empty, NhanTrangThai, NutChon, Skeleton } from '../../ui/ui.tsx';
 import { BangChung } from '../../ui/BangChung.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import {
-  COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_USER_REMOVE_REASONS,
+  LOAI_VIEC_CHON, gopLoaiHop, COORDINATION_KIND_LABEL, COORDINATION_USER_REMOVE_REASONS,
   type CoordinationKind, type NguoiChon, type TheSosLuot, GHI_CHU_MEETING_TOI_THIEU, kiemGhiRoKhac, laMeetingCx, loiLyDoBo, nguoiThieu, trangThaiPhoiHop,
 } from '@shared/domain/index.ts';
 import { fmtDate, sosLabel } from '../../lib/format.ts';
@@ -408,6 +408,7 @@ export function AddCoordinationForm({ attemptId, existing, onClose, onChanged }:
   const [kind, setKind] = useState<string>('');
   const [customName, setCustomName] = useState('');
   const [busy, setBusy] = useState(false);
+  const coSan = (k: string) => existing.some((x) => gopLoaiHop(x) === k);
 
   /* K2-3: ràng buộc nói TRƯỚC khi bấm — nút mờ + câu thiếu gì, không báo lỗi đỏ sau khi bấm. */
   const missing = !kind ? t('Chọn loại việc.') : null;
@@ -427,9 +428,9 @@ export function AddCoordinationForm({ attemptId, existing, onClose, onChanged }:
   return (
     <div className="rounded-lg p-2.5 space-y-2" style={{ background: 'var(--surface-2)' }}>
       <div className="flex flex-wrap gap-1.5">
-        {COORDINATION_KINDS.map((k) => (
-          <NutChon key={k} nho chon={kind === k} disabled={k !== 'other' && existing.includes(k)} onClick={() => setKind(k)}
-            title={k !== 'other' && existing.includes(k) ? t('Đã có việc {loai} — mở việc đó để sửa', { loai: COORDINATION_KIND_LABEL[k as CoordinationKind] }) : undefined}>
+        {LOAI_VIEC_CHON.map((k) => (
+          <NutChon key={k} nho chon={kind === k} disabled={k !== 'other' && coSan(k)} onClick={() => setKind(k)}
+            title={k !== 'other' && coSan(k) ? t('Đã có việc {loai} — mở việc đó để sửa', { loai: COORDINATION_KIND_LABEL[k as CoordinationKind] }) : undefined}>
             {COORDINATION_KIND_LABEL[k as CoordinationKind]}
           </NutChon>
         ))}
