@@ -3,7 +3,7 @@ import { demoToday } from '../demoConfig.ts';
 import { badRequest, loi, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { caseAccess, caseCuaPa, caseDetail, kiemQuyenPa, loadCase, moLaiRoiLam, recordIntervention } from './cases.ts';
+import { caseAccess, caseCuaPa, caseDetail, dongTheKetThuc, kiemQuyenPa, loadCase, moLaiRoiLam, moLaiTheKetThuc, recordIntervention } from './cases.ts';
 import { choDoiPa, donPaChoCu, dongBoTrangThaiCase, kiemCoMoTa, LY_DO_DU_PA, soPaDangChay, sosCaseState, TOI_DA_PA_CHAY } from './sosState.ts';
 import { DOI_PA_TOI_THIEU, INTERVENTION_KIND_LABEL, loaiPaDoi, laPaMacDinh, type InterventionKind } from '../../../shared/domain/index.ts';
 
@@ -90,7 +90,7 @@ export function duLieuDoiPa(yc: { du_lieu?: string | null }): DuLieuDoiPa | null
  * HỆ QUẢ lên PA gốc sau khi thẻ đổi PA được trả lời — gọi TRONG giao dịch của hộp, SAU `respondToPlan` / huỷ PA mới.
  *   · `duyet`: PA gốc khép "Đổi PA" (ngày duyệt) · `tra`: PA gốc thôi trỏ PA mới (từ chối / rút) · `huy`: Huỷ quyết định trong ngày — PA gốc về chờ.
  */
-export function apDungDoiPa(yc: { id: number; du_lieu?: string | null; doi_tuong_id: number }, kieu: 'duyet' | 'tra' | 'huy'): void {
+export function apDungDoiPa(yc: { id: number; du_lieu?: string | null; doi_tuong_id: number }, kieu: 'duyet' | 'tra' | 'huy', nguoi: number | null = null): void {
   const d = duLieuDoiPa(yc);
   if (!d) return;
   const conn = db();
@@ -99,6 +99,7 @@ export function apDungDoiPa(yc: { id: number; du_lieu?: string | null; doi_tuong
   if (kieu === 'duyet') {
     conn.prepare(`UPDATE case_interventions SET status = 'completed', completed_date = ?, closed_reason = 'doi_pa', superseded_by = ?, updated_at = ? WHERE id = ?`)
       .run(demoToday(), yc.doi_tuong_id, nowIso(), goc.id);
+    dongTheKetThuc(conn, goc.id, nguoi);   // đóng ở đây chứ không chờ lượt quét: Huỷ duyệt mới trả lại được thẻ này
   } else if (kieu === 'tra') {
     conn.prepare('UPDATE case_interventions SET superseded_by = NULL, updated_at = ? WHERE id = ? AND superseded_by = ? AND closed_reason IS NULL')
       .run(nowIso(), goc.id, yc.doi_tuong_id);
@@ -106,6 +107,7 @@ export function apDungDoiPa(yc: { id: number; du_lieu?: string | null; doi_tuong
     /* Huỷ DUYỆT: PA gốc (chưa đổi từ lúc duyệt — đã kiểm) về như lúc gửi: chưa chạy / đang chạy; vẫn trỏ PA mới (thẻ chờ lại). */
     conn.prepare(`UPDATE case_interventions SET status = ?, completed_date = NULL, closed_reason = NULL, superseded_by = ?, updated_at = ? WHERE id = ?`)
       .run(d.goc.chay ? 'started' : 'planned', yc.doi_tuong_id, nowIso(), goc.id);
+    moLaiTheKetThuc(conn, goc.id);
   } else {
     /* Huỷ TỪ CHỐI: PA gốc giữ nguyên trạng thái, chỉ trỏ lại PA mới (chờ duyệt lại). */
     conn.prepare('UPDATE case_interventions SET superseded_by = ?, updated_at = ? WHERE id = ?').run(yc.doi_tuong_id, nowIso(), goc.id);

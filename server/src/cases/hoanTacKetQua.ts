@@ -36,6 +36,7 @@ export function dongKetQuaPa(sid: number, caseIds: readonly number[]): DongChup[
   return [
     { bang: 'sos_cases', dk: `id IN ${CASE}`, args: a, k: 'sua' },
     ...['case_issues', 'sos_case_history', 'case_milestones', 'case_interventions'].map(theoCase),
+    { bang: 'task_students', dk: `student_id = ?2 AND intervention_id IN ${PA}`, args: hv, k: 'sua' },   // PA mới bị bỏ thì việc đang gắn nó được gỡ
     { bang: 'mini_test', dk: 'student_id = ?', args: [sid], k: 'sua' },
     theoCase('case_followups'),
     { bang: 'case_followup_buoi', dk: `followup_id IN (SELECT id FROM case_followups WHERE case_id IN ${CASE})`, args: a, k: 'ca' },

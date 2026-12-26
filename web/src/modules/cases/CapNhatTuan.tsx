@@ -15,6 +15,7 @@ import { ONgay } from '../../ui/ONgay.tsx';
 import { OMau } from '../../ui/OMau.tsx';
 import { BoLocDoan, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
+import { XungDotCase, xungDotCase, type BanCaseMoi } from './TaiCho.tsx';
 import { FormPa, KhoaNho, ThemChiTiet, VachBuoi } from './FormPa.tsx';
 import type { DaLuuPanel } from '../../ui/KhuonViec.tsx';
 import { CHU_TOI_THIEU_CASE, CASE_OUTCOMES, CASE_OUTCOME_LABEL, nhanNguoiDay,
@@ -199,6 +200,8 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   /* Chưa gõ thì theo mô tả hiện có của Case; gõ rồi thì nhớ `luc` lúc bắt đầu gõ — Case bị người khác sửa sau đó thì máy chủ báo, không đè. */
   const [moTaGo, setMoTaGo] = useState<{ chu: string; luc: string | null } | null>(null);
   const moTa = moTaGo?.chu ?? moTaDau, lucCase = moTaGo ? moTaGo.luc : caseCuoi?.luc ?? null;
+  /* Case vừa bị người khác sửa (409): hiện bản của họ ngay dưới ô, người dùng chọn. Lưu đè = giữ chữ đang có, nhận mốc mới. */
+  const [caseKhac, setCaseKhac] = useState<BanCaseMoi | null>(null);
   const setMoTa = (chu: string) => setMoTaGo((x) => ({ chu, luc: x ? x.luc : caseCuoi?.luc ?? null }));
   /* PR-PA (§8): khối đếm "Đã dạy x / tổng" — TU11: chỉ PA có Tổng số buổi và KHÔNG có mốc quy chế SOS (`coTongBuoi`). */
   const coDem = coTongBuoi(pa);
@@ -369,19 +372,19 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   const xepBu = async () => {
     try { await onXepBu?.(); } catch (e: any) { setLoiLuu(e?.message ?? t('Không lưu được')); }
   };
-  const luu = async (diTiep = false, coSo = banNhap?.luc ?? null) => {
+  const luu = async (diTiep = false, coSo = banNhap?.luc ?? null, luc = lucCase) => {
     lf.bam();
     setBam(diTiep ? 'tiep' : 'luu');
     if (thieu.length > 0) return;
     if (!batDauGui('chot')) return;
-    setLoiLuu(null); setXungDot(null);
+    setLoiLuu(null); setXungDot(null); setCaseKhac(null);
     const noteGui = progress;
     try {
       const body: Record<string, unknown> = {
         outcome, note: nhanXetTheoBuoi ? ghepBuoi : progress, bai: baiGui, observedOn: on || undefined,
         remainingIssue: remaining.trim() || undefined,
         ...(ketThucVang || (lanCuoi && outcome === 'insufficient') ? { decisionNote: reason.trim() || undefined } : {}),
-        ...thanGuiKetQua(form),
+        ...thanGuiKetQua({ ...form, luc: luc ?? undefined }),
         ...(ketThucVang ? { ketThucVang: true } : {}),
         ...thanKetQuaTuan(paKq, tuan, nguoiDay),
         ...(coBuoi ? { buoiDuKien: soBuoiTu(duKien), buoi: coDong ? dongGui(soA) : [] } : {}),
@@ -421,8 +424,8 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
     } catch (e: any) {
       /* Chân v3: lỗi một dòng + Thử lại; chữ đã gõ giữ nguyên. N03: phiên khác vừa lưu nháp khác → cho xem bản đó trước khi chốt (chưa ghi gì).
          Kỳ đã chốt (gửi lại, tab cũ): chỉ báo, không Thử lại. */
-      const xd = xungDotCua(e);
-      if (xd) setXungDot({ ...xd, tu: 'chot' }); else setLoiLuu({ chu: e?.message ?? t('Không lưu được'), thuLai: !daChotCua(e) });
+      const xd = xungDotCua(e), khac = xungDotCase(e);
+      if (xd) setXungDot({ ...xd, tu: 'chot' }); else if (khac) setCaseKhac(khac); else setLoiLuu({ chu: e?.message ?? t('Không lưu được'), thuLai: !daChotCua(e) });
     } finally { xongGui(); }
   };
 
@@ -622,6 +625,8 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
           <OMau mau={MAU_MO_TA_CASE} {...o('mo-ta')} rows={3} value={moTa} readOnly={busy} onChange={setMoTa} />
         </Truong>
       )}
+      {luaChon === 'theo_doi' && caseKhac && <XungDotCase ban={caseKhac} onDe={() => { setMoTaGo({ chu: moTa, luc: caseKhac.luc }); void luu(bam === 'tiep', undefined, caseKhac.luc); }}
+        onLay={() => { setMoTaGo({ chu: caseKhac.moTa ?? '', luc: caseKhac.luc }); setCaseKhac(null); }} />}
       {/* Sửa lần Thay PA đã khoá: PA mới chỉ đọc ở thẻ của nó. */}
       {(luaChon === 'thay' || luaChon === 'de_xuat' || luaChon === 'theo_doi') && !khoaLuaChon && formPaMoi}
       {(luaChon === 'thay' || luaChon === 'de_xuat' || luaChon === 'xin_ho_tro' || luaChon === 'ket_thuc_pa') && oLyDo}

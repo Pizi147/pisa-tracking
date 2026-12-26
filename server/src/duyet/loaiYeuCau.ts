@@ -14,7 +14,7 @@ import {
   type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat,
 } from '../../../shared/domain/index.ts';
-import { apDungKetThucPa, apDungXinXoa, caseCuaPa, caseTitleOf, dongKhepPa, huyQuyetDinhPa, moLaiCase, napTenCase, respondToPlan } from '../cases/cases.ts';
+import { apDungKetThucPa, apDungXinXoa, caseCuaPa, caseTitleOf, dongKhepPa, huyQuyetDinhPa, moiHanTheCuaPa, moLaiCase, napTenCase, respondToPlan } from '../cases/cases.ts';
 import { khoiPhucRac } from '../platform/khoiPhucRac.ts';
 import { apDungDoiPa, doiPaHuyDuoc, duLieuDoiPa, rutDoiPa, tenLoaiPa } from '../cases/doiPa.ts';
 import { apDungGiuPaGv, apDungKhongTheoDoi, quetGiuPaGv, rutKhongTheoDoi, suaKhongTheoDoi, tuChoiKhongTheoDoi } from '../cases/sosAuto.ts';
@@ -248,7 +248,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         const caseId = (db().prepare('SELECT case_id FROM case_interventions WHERE id = ?').get(yc.doi_tuong_id) as { case_id: number } | undefined)?.case_id;
         if (caseId && soPaDangChay(caseId, yc.doi_tuong_id) >= TOI_DA_PA_CHAY) throw badRequest(LY_DO_DU_PA);
       }
-      respondToPlan(p, yc.doi_tuong_id, { decision: 'approved', note: v.ghiChu }, { khongTraCase: true }); apDungDoiPa(yc, 'duyet');
+      respondToPlan(p, yc.doi_tuong_id, { decision: 'approved', note: v.ghiChu }, { khongTraCase: true }); apDungDoiPa(yc, 'duyet', p.userId);
     },
     tuDuyetKhiHet: [PERMISSIONS.CASE_APPROVE],
     khiTuChoi: (p, yc, lyDo) => { respondToPlan(p, yc.doi_tuong_id, { decision: 'declined', note: lyDo }, { khongTraCase: true }); apDungDoiPa(yc, 'tra'); },
@@ -1250,7 +1250,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       tuChoi: () => [],
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(`SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id = ? AND sc.status = 'done'`).get(yc.doi_tuong_id)
         ? 'Case đã hoàn thành. Mở lại Case rồi huỷ quyết định.' : null),
-      sau: (_p, yc) => dongBoTrangThaiCase(caseCuaPa(yc.doi_tuong_id)!),
+      sau: (_p, yc) => { dongBoTrangThaiCase(caseCuaPa(yc.doi_tuong_id)!); moiHanTheCuaPa(yc.doi_tuong_id); },
     },
     chet: {
       sql: `NOT EXISTS (SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id = y.doi_tuong_id AND iv.status = 'started' AND sc.status != 'done')`,

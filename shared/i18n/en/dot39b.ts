@@ -9,6 +9,7 @@ export const EN_DOT39B = {
   'Kết quả {n}': 'Result {n}',
   'Bỏ dòng {n}': 'Remove row {n}',
   'Sửa tên phương án': 'Edit plan name',
+  'Đã có yêu cầu mới đang chờ cho cùng việc này, không hoàn tác được.': 'A new request for the same item is already waiting, so this cannot be undone.',
   // ví dụ mờ sau nhãn mẫu
   'Section 3, điền bảng, đúng 4/10': 'Section 3, table completion, 4/10 correct',
   'nghe được từ khoá nhưng không kịp ghi': 'hears the keywords but cannot write in time',
