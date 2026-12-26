@@ -56,6 +56,12 @@ export type CotLop = 'case' | 'diem' | 'meeting';
 export const cotLopCua = (it: { group: string; key: string }): CotLop | null =>
   it.group === 'no_plan' ? 'case' : it.group === 'score' ? (laViecChamCheo(it) ? null : 'diem')
     : it.group === 'phoi_hop_sos' || it.group === 'meeting_xep_lich' || it.group === 'meeting_ket_qua' ? 'meeting' : null;
+/** Lọc của trang Công việc mở từ một ô ma trận: đúng loại việc của ô; việc nằm hơn một tab thì mở "Mọi việc". */
+export const locCongViecCua = (cot: CotLop, viec: readonly DongTq[]): string => {
+  if (cot !== 'meeting') return cot === 'diem' ? 'loai=score' : 'loai=no_plan';
+  const tab = new Set(viec.map(tabCuaViec));
+  return `nhom=${tab.size === 1 ? [...tab][0] : 'tat-ca'}`;
+};
 export type OLop<T> = { viec: T[]; /** Số hiện ở ô: Điểm = Σ bài, cột khác = số việc. */ so: number; muc: MucHan; hanSom: string | null };
 export type HangLop<T> = { classId: number; classCode: string; o: Partial<Record<CotLop, OLop<T>>> };
 /** Mức của một nhóm việc: có việc quá hạn (máy chủ) → 'qua'; không thì hạn sớm nhất theo `mucHan`. */

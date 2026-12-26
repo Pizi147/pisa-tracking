@@ -16,7 +16,7 @@ import {
   type ChiChoToi, type DongHd, type HuongDan, type ManHd, type MucHd, type TinhHuongHd, type VaiHd, type ViecHd, type ViecVaiKhac,
 } from '@shared/huongDan/index.ts';
 import { KHU_VUC } from '@shared/domain/dieuHuong.ts';
-import { TAB_CV, nhomViecCua, nhomViecTvvCua, tabTuThamSo } from '@shared/domain/tongQuan.ts';
+import { TAB_CV, tabCuaLoai, nhomViecTvvCua, tabTuThamSo } from '@shared/domain/tongQuan.ts';
 import type { DongViecChuong } from '@shared/domain/chuong.ts';
 import { dich, t, type Khoa } from '@shared/i18n/index.ts';
 import { chiChoToi } from './chiChoToi.tsx';
@@ -50,7 +50,7 @@ function ChuThe({ chu }: { chu: Khoa }) {
 function tabDangDung(man: ManHd | null, search: URLSearchParams, tvv: boolean, hdVai?: HuongDan): { k: string; ten: string; the: (hd: HuongDan) => ViecHd[] } | null {
   if (man?.id !== 'cong-viec') return null;
   const loai = search.get('loai');
-  const tho = search.get('nhom') ?? (loai ? (tvv ? nhomViecTvvCua : nhomViecCua)(loai) : null);
+  const tho = search.get('nhom') ?? (loai ? (tvv ? nhomViecTvvCua : tabCuaLoai)(loai) : null);
   /* Đợt 12 mục 29: "Mọi việc", "Yêu cầu của tôi", "Đang theo dõi" không phải nhóm việc (không có tên, không có thẻ) → trợ giúp của cả màn Công việc. */
   const k = tho ? tabTuThamSo(tho) : null;
   return k && (k === 'duyet' || (TAB_CV as readonly string[]).includes(k)) ? { k, ten: tenTabHd(k, hdVai), the: (hd) => (hd.lam ?? []).filter((v) => tabCuaThe(v) === k) } : null;

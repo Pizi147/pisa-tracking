@@ -41,7 +41,8 @@ export type ViecVh = {
 export type SoVhGop = SoVh & { tre: number; xong: number; denHan: number; /** Σ chưa làm mọi nhóm. */ chuaLam: number };
 export const nhomRong = (): Record<NhomViec, SoNhomVh> => Object.fromEntries(NHOM_VIEC.map((k) => [k, { chua: 0, quaHan: 0 }])) as Record<NhomViec, SoNhomVh>;
 /** Nhóm của một dòng sổ — CÙNG `nhomCuaViec` của tab Công việc: bài → Học thuật; việc / Báo cáo PH theo `kieu` (= `group`; `bao_cao_ph` → Vận hành).
- *  ponytail: sổ không lưu `nhomChuyenLop` — "Trao đổi với PH · Chuyển lớp" tính ở Ý thức thay vì Hồ sơ; thêm cột sổ nếu cần tách. */
+ *  ponytail: sổ không lưu `nhomChuyenLop` — "Trao đổi với PH · Chuyển lớp" tính ở Ý thức thay vì Hồ sơ; thêm cột sổ nếu cần tách.
+ *  Cùng lẽ đó sổ không lưu `xuLyId`: họp của lần xử lý vi phạm tính ở Học thuật thay vì Ý thức & PH như tab Công việc. */
 export const nhomVh = (loai: string, kieu: string): NhomViec => (loai === 'bai' ? 'case-hoc-thuat' : nhomCuaViec({ group: kieu }));
 
 /** Cộng số các vai (`loc` = một vai; null = mọi vai). Trễ = muộn + chưa · Đã xong = đúng + muộn · Đến hạn = đúng + muộn + chưa. */

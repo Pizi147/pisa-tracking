@@ -169,6 +169,17 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
     assert(moViec.timDongTheoKhoa([th], 'gop:bao-ph:yt_hoi_tinh_hinh:8:u3') === undefined, 'lớp khác không khớp');
   });
 
+  check('D39a1-4 link Tổng quan · họp nằm ở hai tab: link "Meeting" và ô của Head mở Mọi việc, không sót họp vi phạm; "Case chưa PA" chỉ mở việc đặt PA', () => {
+    const sos = viecGia('meeting_ket_qua'), vp = viecGia('meeting_ket_qua', { xuLyId: 5 });
+    assert(d.tabCuaLoai('meeting_ket_qua') === 'tat-ca' && d.tabCuaLoai('meeting_xep_lich') === 'tat-ca' && d.tabCuaLoai('no_plan') === HT, 'tab của `loai=`');
+    assert(d.locCongViecCua('meeting', [sos, vp]) === 'nhom=tat-ca', `hai tab: ${d.locCongViecCua('meeting', [sos, vp])}`);
+    assert(d.locCongViecCua('meeting', [vp]) === 'nhom=y-thuc' && d.locCongViecCua('meeting', [sos]) === `nhom=${HT}`, 'một tab');
+    assert(d.locCongViecCua('case', [viecGia('no_plan')]) === 'loai=no_plan' && d.locCongViecCua('diem', [viecGia('score')]) === 'loai=score', 'Case, Điểm');
+    const tqv = web('worklist/TongQuanVai.tsx');
+    assert(!tqv.includes('nhom=kq-meeting') && tqv.includes('/cong-viec?loai=meeting_ket_qua') && tqv.includes('locCongViecCua(c, h.o[c]!.viec)'), 'Tổng quan chưa dùng link mới');
+    assert(/params\.get\('loai'\) \? tabCuaLoai\(/.test(web('congViec/HoTroHocVienTab.tsx')), 'Công việc chưa mở theo tabCuaLoai');
+  });
+
   // ---------------------------------------------------------------- 5. Admin ở hồ sơ GV
   check('D39a1-5 Admin ở hồ sơ GV · chỉ thấy việc chấm ở số và ở danh sách, kể cả gửi nhom=case-hoc-thuat; Head thấy cả Case, SOS', thu(() => {
     const admin = taiKhoan('office_admin'), GV = P.subjectTeacher.userId as number;
@@ -201,6 +212,9 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
     assert(lct.chipViecLop([...cham, cs], 7)[0].doc === '3 việc', `rê chuột: ${lct.chipViecLop([...cham, cs], 7)[0].doc}`);
     assert(ra([cs, v('yt_xu_ly', 1), v('ban_giao', 1), v('bao_cao_ph', null)]) === 'Học thuật 1 | Ý thức & PH 1 | Hồ sơ 1 | Vận hành 1', ra([cs, v('yt_xu_ly', 1), v('ban_giao', 1), v('bao_cao_ph', null)]));
     assert(ra([v('meeting_xep_lich', 1)]) === 'Xếp lịch họp 1', 'BPXL giữ tên việc');
+    const vp = v('meeting_xep_lich', 2, { xuLyId: 5 });
+    assert(ra([vp]) === 'Xếp lịch họp 1' && lct.chipViecEm([vp])[0].nhan === 'Xếp lịch họp', `họp vi phạm: ${ra([vp])}`);
+    assert(ra([vp, v('yt_xu_ly', 1)]) === 'Ý thức & PH 2', `lẫn việc khác: ${ra([vp, v('yt_xu_ly', 1)])}`);
   });
 
   check('D39a1-6 chip · khối lớp không lọc bỏ việc chấm; cột HV bỏ việc chấm trước khi đếm chip; tab Ý thức của lớp đếm dòng khối', () => {

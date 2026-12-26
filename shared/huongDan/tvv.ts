@@ -73,7 +73,7 @@ export const VIEC_TVV: ViecHd[] = [
     loiChinh: { man: 'cong-viec', chu: 'Công việc › Học thuật › Phối hợp SOS', duong: CV },
     loiTat: ['p-phoi-hop'], cung: 'mở cùng bảng.',
     khiCo: 'HV lên SOS sau lượt Mock: việc đến khi GVCN mở tuyến, cùng lúc với việc của người khác.',
-    buoc: ['<b>Xếp lịch họp</b>: hẹn xong thì bấm dấu tròn <b>Chưa hoàn thành</b>.', '<b>Kết quả họp</b>: ghi kết quả rồi bấm dấu tròn; TVV cũng ghi hộ được.'],
+    buoc: ['<b>Xếp lịch họp</b>: hẹn xong thì bấm dấu tròn <b>Chưa hoàn thành</b>.', '<b>Kết quả họp</b>: ghi kết quả rồi bấm dấu tròn; TVV cũng ghi hộ được.', 'Họp vi phạm: ở <b>Ý thức & PH › Vi phạm</b>.'],
     xong: 'Phần đó Hoàn thành; ba phần không chờ nhau.',
     sai: 'Bấm <b>Hoàn tác</b> hoặc sửa rồi lưu lại.',
     khongDuoc: ['Chi nhánh chưa có BPXL: TVV của HV xếp lịch; chưa có GĐCN / CX: Head ghi kết quả.'],

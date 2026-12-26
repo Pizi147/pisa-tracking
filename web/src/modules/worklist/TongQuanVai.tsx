@@ -18,7 +18,7 @@ import { PhanTram, ChuaCoDl, kyChu, thamSoTq, type TongQuanV5Data } from './Tong
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useCnLamHead } from '../../ui/chiNhanhMacDinh.ts';
 import {
-  laViec, mucHan, ngay, phamViChoDuyet, tenMonNgan, tuanLich, loaiTq, maTranLop, nhanLoaiTq, nhanVaiNguoi, nhomTheoGv, quaHanCuaGv, tabCuaViec, CHUONG_TRINH_LABEL, type CotLop, type HangLop, type KhoaChip, type TheYeuCauDto,
+  laViec, mucHan, ngay, phamViChoDuyet, tenMonNgan, tuanLich, loaiTq, maTranLop, nhanLoaiTq, nhanVaiNguoi, nhomTheoGv, quaHanCuaGv, locCongViecCua, CHUONG_TRINH_LABEL, type CotLop, type HangLop, type KhoaChip, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
 import { lamTaiCho } from '../congViec/lamTaiCho.ts';
@@ -259,7 +259,7 @@ function LopCanChuYC({ hang, cot, sos, sosCt, onMo, xemHet }: { hang: HangLop<Do
   const moO = (h: HangLop<Dong>, c: CotLop) => onMo({
     tieuDe: `${h.classCode} · ${NHAN_COT[c]}`, phu: DON_VI[c](h.o[c]!.so || h.o[c]!.viec.length),
     nhom: [{ khoa: `${h.classId}:${c}`, ten: h.classCode, viec: h.o[c]!.viec }],
-    chan: { to: congViec(c === 'diem' ? 'loai=score' : `nhom=${tabCuaViec(h.o[c]!.viec[0])}`), /* Điểm: chỉ việc chấm, không kéo Case cùng hạng mục */ nhan: t('Công việc · {loai}', { loai: NHAN_COT[c] }) },
+    chan: { to: congViec(locCongViecCua(c, h.o[c]!.viec)), nhan: t('Công việc · {loai}', { loai: NHAN_COT[c] }) },
   });
   return (
     <Card bodyClass="p-0" className="flex h-full flex-col"
@@ -558,7 +558,7 @@ export function TongQuanCx({ d, congTac }: { d: TongQuanV5Data; congTac: ReactNo
         <OCan ten={t('HV SOS 2–3')} so={s2 + s3} phu={phuSos(d, s2, s3)}
           o={<span className="text-[26px] font-bold leading-none"><OSo giaTri={s2 + s3} tieuDe={t('HV SOS 2–3')} nguon={nguonSos} className="so-chinh text-late" /></span>} />
         <OCan ten={t('Meeting chờ kết quả')} so={toi ? meeting.length : null} phu={hanSom(meeting) ? <>{t('gần nhất')} <NgayHan han={hanSom(meeting)!} /></> : undefined}
-          onBam={() => setPanel({ tieuDe: t('Meeting chờ kết quả'), phu: t('{n} việc', { n: meeting.length }), nhom: [{ khoa: 'm', ten: t('Kết quả họp'), viec: meeting }], chan: { to: '/cong-viec?nhom=kq-meeting', nhan: t('Công việc · Kết quả meeting') } })} />
+          onBam={() => setPanel({ tieuDe: t('Meeting chờ kết quả'), phu: t('{n} việc', { n: meeting.length }), nhom: [{ khoa: 'm', ten: t('Kết quả họp'), viec: meeting }], chan: { to: '/cong-viec?loai=meeting_ket_qua', nhan: t('Công việc · Kết quả meeting') } })} />
         <OCan ten={t('Chưa chốt bước tiếp')} so={choBuoc} phu={choBuoc ? donViHv(choBuoc) : undefined} to={`/hoc-vien?phamVi=${hv.data?.phamVi ?? 'tat-ca'}${cnQ}&view=cho-buoc-tiep`}
           o={choBuoc ? <span className="text-[26px] font-bold leading-none"><OSo giaTri={choBuoc} tieuDe={t('Chưa chốt bước tiếp')} nguon={`/tong-quan/hoc-vien?o=cho-buoc-tiep${d.branchId ? `&branchId=${d.branchId}` : ''}`} className="so-chinh" /></span> : undefined} />
       </HangO>

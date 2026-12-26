@@ -34,7 +34,7 @@ export const EN_HD5 = {
   'Đã Chỉ ghi nhận hoặc lưu xử lý.': 'Just noted, or the handling is saved.',
   'Bấm <b>Hoàn tác</b>; đổi ý sau đó: <b>Xử lý vi phạm</b> ở việc đã xong.': 'Click <b>Undo</b>; changing your mind later: <b>Handle incident</b> on the done task.',
   'Nâng 1 bậc → TVV Trao đổi với PH.': 'Up one level → the consultant makes the Parent call.',
-  'Mở <b>Công việc</b>: năm nhóm việc, thêm <b>Đang theo dõi</b>; quá hạn ở đầu mục, chữ đỏ.': 'Open <b>Tasks</b>: five task groups, plus <b>Tracking</b>; overdue at the top of each section, in red.',
+  'Mở <b>Công việc</b>: bốn nhóm việc, thêm <b>Đang theo dõi</b>; quá hạn ở đầu mục, chữ đỏ.': 'Open <b>Tasks</b>: four task groups, plus <b>Tracking</b>; overdue at the top of each section, in red.',
   'Bấm dòng: panel việc mở bên phải, làm xong không rời trang.': 'Click a row: the task panel opens on the right; finish without leaving the page.',
   'HV tạm dừng: việc của HV ẩn, Case vào Thùng rác; quay lại học thì Case về như cũ, hạn tính lại.': 'Student paused: their tasks are hidden, Cases go to the Trash; on return the Cases come back as before and due dates restart.',
   'Panel việc': 'Task panel',

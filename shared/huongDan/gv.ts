@@ -366,7 +366,7 @@ export const HD_GV: HuongDan = {
     {
       id: 'xem-viec', ten: 'Xem việc của bạn', nhom: 'khac',
       loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'nav-cong-viec', chu: 'Bấm <b>Công việc</b> — mọi việc của bạn ở đây.' } },
-      buoc: ['Mở <b>Công việc</b>: năm nhóm việc, thêm <b>Đang theo dõi</b>; quá hạn ở đầu mục, chữ đỏ.', 'Bấm dòng: panel việc mở bên phải, làm xong không rời trang.',
+      buoc: ['Mở <b>Công việc</b>: bốn nhóm việc, thêm <b>Đang theo dõi</b>; quá hạn ở đầu mục, chữ đỏ.', 'Bấm dòng: panel việc mở bên phải, làm xong không rời trang.',
         'Cột trái, mục <b>Đang theo dõi</b>: SOS của HV lớp bạn đang dạy, việc bạn được thêm vào <b>Theo dõi</b>; chỉ xem.'],
       tuKhac: ['việc', 'todo', 'tasks'],
     },

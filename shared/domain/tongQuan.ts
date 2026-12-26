@@ -37,6 +37,8 @@ export const NHOM_VIEC_LABEL: Record<NhomViec, string> = {
 };
 /** CV-M1: nhóm của LOẠI việc = nhóm của mục mặc định của loại (`MUC_CUA_LOAI` → `NHOM_CUA_MUC`) — một bảng. Loại lạ → Vận hành. */
 export function nhomViecCua(loai: string): NhomViec { return NHOM_CUA_MUC[MUC_CUA_LOAI[loai] ?? 'khac']; }
+/** Tab mở từ link `?loai=`: họp nằm ở hai tab (SOS ở Học thuật, vi phạm ở Ý thức & PH) nên mở "Mọi việc"; loại khác mở tab chứa nó. */
+export const tabCuaLoai = (loai: string): NhomViec | 'tat-ca' => (loai.startsWith('meeting_') ? 'tat-ca' : nhomViecCua(loai));
 /** Nhóm của MỘT việc = nhóm của mục của nó (`tabCuaViec`); mọi số đếm theo nhóm đi qua đây (một nguồn với tab). */
 export const nhomCuaViec = (it: { group: string; key?: string; hangMuc?: string | null }): NhomViec => tabCuaViec({ ...it, key: it.key ?? '' }) as NhomViec;
 
