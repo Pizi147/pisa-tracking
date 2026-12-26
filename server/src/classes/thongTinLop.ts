@@ -1,7 +1,7 @@
 /**
  * ⋮ SỬA THÔNG TIN LỚP (PR-Qa, đặc tả §3.7; PR-LOP YC-2) — phần SỐ của tên lớp, lộ trình (chỉ FT), ghi chú; chương trình và lộ trình
  * CHỈ khi lớp chưa có học viên và chưa có bài Test (Q6, K2-18 — khoá, không "đổi kèm cảnh báo"). Tên lớp máy ghép lại theo mẫu
- * `{CN} {ký hiệu} {số}` mỗi khi số/chương trình/lộ trình đổi. Quyền `duocSuaThongTinLop`: `class.edit`, hoặc Admin chi nhánh lớp (N496 ⑪; ghi chú vẫn chỉ `class.edit`).
+ * `{CN} {ký hiệu} {số}` mỗi khi số/chương trình/lộ trình đổi. Quyền `duocSuaThongTinLop`: `class.edit`, hoặc Admin chi nhánh lớp (N496 ⑪; N499 ①: cả ghi chú).
  */
 import { db, tx } from '../db.ts';
 import {
@@ -25,7 +25,7 @@ export function capNhatThongTinLop(
     `SELECT c.*, b.code AS branch_code FROM classes c JOIN branches b ON b.id = c.branch_id WHERE c.id = ?`,
   ).get(classId) as any;
   if (!c) throw notFound('Không tìm thấy lớp');
-  if (input.note !== undefined || !duocSuaThongTinLop(p, classId)) require_(p, PERMISSIONS.CLASS_EDIT, { classId }, 'Bạn không có quyền sửa thông tin lớp này.');
+  if (!duocSuaThongTinLop(p, classId)) require_(p, PERMISSIONS.CLASS_EDIT, { classId }, 'Bạn không có quyền sửa thông tin lớp này.');
   const cn = String(c.branch_code);
 
   /* Số lớp: chỉ phần số — ký hiệu/tiền tố do máy ghép (PR-Dọn Q22: bỏ khoá `code` kiểu cũ). */
