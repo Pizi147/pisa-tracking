@@ -2,15 +2,15 @@ import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson,
 import { banGiaoCaseCho } from '../cases/hanChuyenLop.ts';
 import { guiLaiTinBanGiao, thuTinBanGiao } from './banGiao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ngayTheoGioVN, dauNgayVnUtc, LENH_TU_DUYET_SQL, LO_HANG_LOAT_EM, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, hanDuyetChuyenLop, hanTruocTuanVao, khacGoiY, finalRoiMt0, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
+import { ngayTheoGioVN, dauNgayVnUtc, LENH_TU_DUYET_SQL, LO_HANG_LOAT_EM, duocDoiKck, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, hanDuyetChuyenLop, hanTruocTuanVao, khacGoiY, finalRoiMt0, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
-import { can, loadPrincipal, lopDayDu, require_, vaiDuocPhep, type Principal } from '../permissions.ts';
+import { can, loadPrincipal, lopDayDu, require_, vaiDuocPhep, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
 import { LOI_LENH_HEAD, conChuyenLop, coTheChotLoTrinh, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { quetGop, type ViecQuet } from '../platform/mocHeThong.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
 import { mondayOf } from '../platform/week.ts';
-import { reviseTarget } from '../fasttrack/cycles.ts';
+import { CHI_DAT_KCK, reviseTarget } from '../fasttrack/cycles.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { xepTin } from '../../../shared/domain/tinChuong.ts';
@@ -120,6 +120,12 @@ export function raLenh(p: Principal, v: {
         `SELECT * FROM lenh_chuyen_lop WHERE trang_thai = 'cho' AND student_id IN (${ph})`,
       ).all(...lo) as any[]) daCo.set(r.student_id, r);
     });
+    /* Đợt 53 (N52): người không đặt được KCK thêm KCK cho HV chưa có → dòng đó báo. Lúc thi hành `datKck` không hỏi lại quyền nên chặn ở đây; KCK máy tự điền (dưới) và lệnh máy ra thì không. */
+    const themKck = new Set(p.userId == null ? [] : dongs.filter((d) => hopLe.has(d.studentId) && tachMucTieu(d.mucTieu).kck && !daCo.get(d.studentId)?.khong_cam_ket).map((d) => d.studentId));
+    if (themKck.size && duocDoiKck(vaiTaiChiNhanh(p, [nguon.branch_id]), can(p, PERMISSIONS.CYCLE_EDIT, { classId: nguon.id }))) themKck.clear();
+    theoLo([...themKck], (lo, ph) => {
+      for (const r of conn.prepare(`SELECT student_id FROM learning_cycles WHERE status = 'active' AND khong_cam_ket = 1 AND student_id IN (${ph})`).all(...lo) as any[]) themKck.delete(r.student_id);
+    });
     /* Lớp chuyển đến đọc THEO LÔ: đang hoạt động, khác lớp nguồn. */
     const dich = new Map<number, any>();
     theoLo([...new Set(dongs.map((d) => d.toClassId).filter((x): x is number => !!x))], (lo, ph) => {
@@ -166,6 +172,7 @@ export function raLenh(p: Principal, v: {
     for (let d of dongs) {
       const loi = (message: string) => { failed.push({ studentId: d.studentId, message }); };
       if (!hopLe.has(d.studentId)) { loi('Học viên không thuộc lớp này.'); continue; }
+      if (themKck.has(d.studentId)) { loi(CHI_DAT_KCK); continue; }
       if (!HUONG_THEO_BOI_CANH[v.boiCanh].includes(d.huong)) { loi('Hướng này không dùng được ở bối cảnh chuyển lớp này.'); continue; }
       const canDich = canLopDich(d.huong);
       const lopDich = canDich && d.toClassId ? dich.get(d.toClassId) ?? null : null;

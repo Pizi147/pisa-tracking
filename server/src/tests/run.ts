@@ -10729,6 +10729,9 @@ await runPrGiamDocTursoTests({ check, checkAsync, assert, conn, P, TODAY, addDay
 /* Đợt 52: bảy lỗi nhỏ gom lại. */
 const { runPrDot52Tests } = bocTep('prDot52', await import('./prDot52.tests.ts'));
 await runPrDot52Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 53b: năm lỗi treo (KCK lúc chuyển lớp, Hoàn tác Thi lại, cờ Xoá kỹ năng, hướng dẫn, mã thừa). */
+const { runPrDot53bTests } = bocTep('prDot53b', await import('./prDot53b.tests.ts'));
+await runPrDot53bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 39b (N479, N494): nhãn mẫu, tên phương án "Khác", dòng Bài đã làm. */
 const { runPrDot39bTests } = bocTep('prDot39b', await import('./prDot39b.tests.ts'));
 await runPrDot39bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
