@@ -3123,7 +3123,7 @@ export function docClassScoreSheet(p: Principal, classId: number, chonVao: numbe
   const tuan = () => (chon.theo !== 'luot' && chon.periodId && tuanTheoId([chon.periodId]).has(chon.periodId) ? chon.periodId : null);
   const luot = lan(() => luotLuoiFt(classId, lop.status, isRatioClass(classId), chon, tuan())), ids = () => luot().map((a) => a.id as number);
   const khi = (f: () => unknown) => () => { if (luot().length) f(); };
-  return [...docBundle(ids), khi(() => dotHoanTatMany(ids(), today)), khi(() => tuanVangCu(ids())), khi(() => pendingView(0, '')), khi(() => giaoCham()),
+  return [...docBundle(ids), khi(() => dotHoanTatMany(ids(), today)), khi(() => tuanVangCu(ids())), khi(() => pendingView(0, '')), khi(() => giaoCham()), khi(() => nguoiGiuO([classId], today)),
     khi(() => luot().some((a) => nenCoNhanXetMt({ kind: a.kind, lichSu: false }) && (editableSkills(p, a.class_id, ENTRY_SKILLS, luotQuyen(a, today)).length || giuOCu(p, a.class_id))) && laMtMoiNhatCuaEm(ids())),
     () => docGvChamCot(p, classId, dotGvCham(tuan(), luot().map((a) => a.attempt_no as number)))];
 }

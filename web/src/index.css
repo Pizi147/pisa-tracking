@@ -64,6 +64,7 @@
     --ok-rgb: 148 209 174;    --ok-bg-rgb: 30 50 43;     --ok-line-rgb: 73 117 92;     /* đạt · đã lưu ✓ */
     --bad-rgb: 232 154 140;   --bad-bg-rgb: 52 28 29;    --bad-line-rgb: 126 72 65;    /* lỗi · chưa đạt ✗ */
     --late-rgb: 232 154 140;  --late-bg-rgb: 52 28 29;   --late-line-rgb: 126 72 65;   /* quá hạn = màu lỗi V5, không biểu tượng (V22) */
+    --vach-can: #e5a50a;   /* vạch trái khối Thiếu điểm, viền sáng hàng vừa mở (khung v75 màn 3) */
     --soon-rgb: 228 199 132;   --soon-bg-rgb: 48 42 26;   --soon-line-rgb: 118 102 63;  /* sắp hạn · hôm nay · cần chú ý */
     --doing-rgb: 156 189 231; --doing-bg-rgb: 25 43 70;  --doing-line-rgb: 67 99 148;  /* đang làm · đang lưu */
     --done-rgb: 158 172 200;  --done-bg-rgb: 22 34 58;   --done-line-rgb: 51 70 105;   /* đã xong */
@@ -153,6 +154,7 @@
     --bad-rgb: 166 58 45;     --bad-bg-rgb: 251 237 235;   --bad-line-rgb: 222 156 148;
     /* L12 (chủ SP 07/12: "màu hạn vàng / đỏ hơi chìm"): chữ hạn sáng đậm hơn — đỏ 6,6:1 · vàng 5,6:1 trên nền nhạt / dòng chọn (trước 5,6 · 5,2). */
     --late-rgb: 155 44 31;    --late-bg-rgb: 251 237 235;  --late-line-rgb: 222 156 148;
+    --vach-can: #e5a50a;
     --soon-rgb: 133 84 0;      --soon-bg-rgb: 251 244 225;  --soon-line-rgb: 203 173 110;
     --doing-rgb: 58 80 166;   --doing-bg-rgb: 238 241 250; --doing-line-rgb: 140 156 214;
     --done-rgb: 74 83 108;    --done-bg-rgb: 242 244 249;  --done-line-rgb: 210 215 229;
@@ -2746,7 +2748,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lt-tach > tbody { position: relative; }
   .lt-tach > tbody + tbody > tr.lt-hang > td { border-top: 1px solid var(--line-strong); }
   .lt-tach > tbody:has(> tr.dang-mo)::before { content: ''; position: absolute; inset: 0 auto 0 0; z-index: 30; width: 3px; background: var(--accent); pointer-events: none; }
-  .lt-tach > tbody.lt-sang::after { content: ''; position: absolute; inset: 0; z-index: 31; border: 2px solid #e5a50a; pointer-events: none; animation: lt-sang 2.6s ease-out both; }
+  .lt-tach > tbody.lt-sang::after { content: ''; position: absolute; inset: 0; z-index: 31; border: 2px solid var(--vach-can); pointer-events: none; animation: lt-sang 2.6s ease-out both; }
   @keyframes lt-sang { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .lt-tach > tbody.lt-sang::after { animation: none; } }
   .lt-tach > tbody > tr > td.lt-luoi { border-top: 1px solid var(--line); background: var(--tang-con); }
@@ -4668,7 +4670,7 @@ details[open] > summary .mui-mo > svg, .lsc-mui[aria-expanded='true'] > svg { tr
 :root { --tang-cha: var(--surface); --tang-con: color-mix(in srgb, var(--bg) 55%, var(--surface)); }
 .td-cho { height: 54px; border: 1px solid var(--line); border-radius: 10px; background: var(--tang-cha); }
 .td-du { display: flex; align-items: center; gap: 6px; min-height: 28px; margin: 0; font-size: 16px; font-weight: 700; color: rgb(var(--ok-rgb)); }
-.td-khoi { overflow: clip; border: 1px solid rgb(var(--soon-line-rgb)); border-left: 6px solid #e5a50a; border-radius: 10px; background: rgb(var(--soon-bg-rgb)); font-variant-numeric: tabular-nums; }
+.td-khoi { overflow: clip; border: 1px solid rgb(var(--soon-line-rgb)); border-left: 6px solid var(--vach-can); border-radius: 10px; background: rgb(var(--soon-bg-rgb)); font-variant-numeric: tabular-nums; }
 .td-khoi > header { display: flex; align-items: center; gap: 12px; min-height: 54px; padding-right: 16px; }
 .td-khoi .mo { color: var(--text-dim); }
 .td-thanh { display: flex; flex: 1; align-items: center; align-self: stretch; gap: 12px; min-width: 0; min-height: 54px; padding: 0 0 0 14px; border: 0; background: none; font-size: 16px; font-weight: 600; text-align: left; color: var(--text); cursor: pointer; }
