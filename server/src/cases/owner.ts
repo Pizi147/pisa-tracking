@@ -33,7 +33,8 @@ export const oCuaHangMuc = (category: string | null | undefined): string[] => {
 export const O_CUA_HANG_MUC_SQL = (skill: string, cat: string) => `(${skill} = ${cat} OR (${cat} IN ('writing1', 'writing2') AND ${skill} = 'writing'))`;
 /** L1: tên chủ Case `uid` cho hồ sơ — người không còn làm thêm " (đã nghỉ)" (tài khoản đã xoá sẵn có " (đã xoá)" trong tên). */
 export const TEN_CHU_SQL = (uid: string) =>
-  `(SELECT u_n.full_name || CASE WHEN u_n.deleted_at IS NOT NULL OR ${CHU_CON_LAM('u_n.id')} THEN '' ELSE ' (đã nghỉ)' END FROM users u_n WHERE u_n.id = ${uid})`;
+  `(SELECT u_n.full_name || CASE WHEN u_n.deleted_at IS NOT NULL OR (u_n.status = 'active' AND EXISTS (SELECT 1 FROM user_roles ur_c WHERE ur_c.user_id = u_n.id AND ur_c.status = 'active'))
+    THEN '' ELSE ' (đã nghỉ)' END FROM users u_n WHERE u_n.id = ${uid})`;   // như `CHU_CON_LAM`, không đọc `users` lần hai
 
 /**
  * GỢI Ý NGƯỜI PHỤ TRÁCH CHÍNH cho một Case mới (mục 2.3).

@@ -1,5 +1,5 @@
 import { db, docTruoc } from '../db.ts';
-import { chuaGhiBang, coGhiTrongRequest, coNho, doiMoc, layMoc, nho, nhoTheoBang } from './nguCanhRequest.ts';
+import { chuaGhiBang, coGhiTrongRequest, coNho, doiMoc, DUNG_GOM, layMoc, nho, nhoTheoBang } from './nguCanhRequest.ts';
 import { BANG_THAM_CHIEU } from '../migrate/prTlNen.ts';
 
 /**
@@ -140,6 +140,7 @@ export function quetGop(viec: readonly ViecQuet[], homNay: string): ReadonlySet<
         .all(luc, homNay, ...hoi, homNay, new Date(bayGio - QUET_DOC_MS).toISOString()) as { khoa: KhoaQuet }[];
       for (const x of r) chay.add(x.khoa);
     } catch (e) {
+      if (e === DUNG_GOM) throw e;   // docTruoc (db.ts): đang gom câu đọc, chưa phải lần chạy thật
       console.error('[moc-quet] không nhận được lượt quét — vẫn quét', e);
       for (const k of hoi) chay.add(k);
     }

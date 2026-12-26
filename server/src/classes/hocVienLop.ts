@@ -247,9 +247,9 @@ export function danhSachHocVienLop(
     /* RA-2711: nhiều chi nhánh (CX / Admin / BPXL / QT) → MỘT lần `branchIds` (trước một lần mỗi chi nhánh: ×3 câu); xếp lại theo chi nhánh như gọi lần lượt. */
     const thuTuCn = new Map(chiNhanhCuaLops.map((b, i) => [b, i]));
     return chiNhanhCuaLops.length > 1 && chiNhanhCuaLops.every((b) => b != null)
-      ? listCases(p, { branchIds: chiNhanhCuaLops as number[], anSauThi: true }).rows.map((c, i) => ({ c, i }))
+      ? listCases(p, { branchIds: chiNhanhCuaLops as number[], anSauThi: true, chiMo: true }).rows.map((c, i) => ({ c, i }))
         .sort((x, y) => thuTuCn.get(x.c.branchId!)! - thuTuCn.get(y.c.branchId!)! || x.i - y.i).map((x) => x.c)
-      : chiNhanhCuaLops.flatMap((b) => listCases(p, { branchId: b, anSauThi: true }).rows);   // D-01 (N46)
+      : chiNhanhCuaLops.flatMap((b) => listCases(p, { branchId: b, anSauThi: true, chiMo: true }).rows);   // D-01 (N46)
   });
   const docEmTheoLop = lan(() => {
     const emTheoLop = new Map<number, number[]>();
