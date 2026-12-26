@@ -7,8 +7,9 @@ export async function runPrDot52Tests(t: any) {
   const { check, assert, conn, P, TODAY, addDays, classId } = t;
   console.log('\nĐợt 52 · bảy lỗi nhỏ gom lại');
   const { loadPrincipal } = await import('../permissions.ts');
-  const { xoaNho } = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql } = await import('../platform/nguCanhRequest.ts');
   const { tx } = await import('../db.ts');
+  const { TRAN_GHI_LO } = await import('./tocDoDuong.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const intake: any = await import('../classes/intake.ts');
   const students: any = await import('../students/students.ts');
@@ -84,5 +85,124 @@ export async function runPrDot52Tests(t: any) {
     xoaNho(); thv.quayLaiHoc(ad, hv.sid, { cach: 'lo_trinh_moi', tuan: addDays(tuan, 7), mucTieu: '7 KCK' });
     assert(one('SELECT hen_quay_lai_tuan w FROM students WHERE id = ?', hv.sid).w === addDays(tuan, 7), 'hẹn chưa đổi tuần');
     assert(cuon(() => cycles.createCycle(P.mbManager, { studentId: hv.sid, targetScore: '7 KCK' })) === null, 'Head mở lộ trình có KCK');
+  }));
+
+  // ---------------------------------------------------------------- Việc 2
+  const htMon: any = await import('../fasttrack/hoanTacMon.ts');
+  const deXuat: any = await import('../duyet/deXuatSua.ts');
+  const yeuCau: any = await import('../duyet/yeuCau.ts');
+  const { ghiSoHocVien } = (await import('../phanTich/soNghiaVu.ts')) as any;
+  /** Cả DB trừ nhật ký, sổ ghi đảo: bảng → rowid → dòng. Sổ nghĩa vụ (tính ra từ lịch): bỏ dòng "da-xoa" và giờ ghi. */
+  const caDb = () => new Map((conn.prepare(`SELECT name n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('audit_logs', 'ghi_dao', 'demo_sessions', 'moc_he_thong')`).all() as any[])
+    .map(({ n }) => [n as string, new Map((conn.prepare(`SELECT rowid AS __r, * FROM ${n}${n === 'nghia_vu' ? " WHERE khong_tinh IS NOT 'da-xoa'" : ''}`).all() as any[]).map((r) => [r.__r, JSON.stringify(n === 'nghia_vu' ? { ...r, cap_nhat: 0 } : r)]))]));
+  const lech = (a: ReturnType<typeof caDb>) => { const b = caDb(); return [...a].flatMap(([n, x]) => [...new Set([...x.keys(), ...b.get(n)!.keys()])].filter((k) => x.get(k) !== b.get(n)!.get(k)).map((k) => `${n}#${k}: ${x.get(k)} → ${b.get(n)!.get(k)}`.slice(0, 400))); };
+  const ma = (fn: () => unknown): number => { xoaNho(); try { fn(); return 200; } catch (e: any) { return e?.status ?? 0; } finally { xoaNho(); } };
+  const khongLech = (t0: ReturnType<typeof caDb>, ten: string) => { const l = lech(t0); assert(!l.length, `${ten}: còn khác ${l.length} dòng sau Hoàn tác: ${l.slice(0, 4).join(' | ')}`); };
+  const hvFt = () => one(`SELECT s.id sid, cy.id cy, cy.target_score tg FROM students s JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' AND e.class_id = ? JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active'
+    WHERE s.status = 'active' AND s.archived_at IS NULL AND cy.khong_cam_ket = 0 AND cy.target_score IS NOT NULL ORDER BY s.id LIMIT 1`, ft);
+
+  check('D52-2 · đổi Target (cả KCK) một HV trả `dao`; Hoàn tác: cả DB y như trước (kỳ vọng, KCK, lịch sử Target, Hành trình), nhật ký ghi lần trả; hoàn tác lần hai 409', thu(() => {
+    const hv = hvFt();
+    for (const [ten, p, goi] of [
+      ['Head · Target + KCK', P.mbManager, (q: any) => cycles.doiTargetCoHoanTac(q, hv.cy, { newTarget: '5 KCK', reason: 'D52' })],
+      ['Admin · Target', nguoi('office_admin'), (q: any) => cycles.doiTargetCoHoanTac(q, hv.cy, { newTarget: 5, reason: 'D52' })],
+      ['Head · PATCH lộ trình (Bổ sung hồ sơ)', P.mbManager, (q: any) => cycles.updateCycleCoHoanTac(q, hv.cy, { targetScore: 5, lyDo: 'D52' })],
+    ] as const) {
+      const truoc = caDb();
+      xoaNho(); const r = goi(p);
+      assert(r.dao && one('SELECT target_score t FROM learning_cycles WHERE id = ?', hv.cy).t === 5 && lech(truoc).some((x) => x.startsWith('cycle_target_revisions')), `${ten}: ${JSON.stringify(r).slice(0, 200)}`);
+      xoaNho(); cycles.hoanTacTuanBatDau(p, hv.cy, r.dao);
+      khongLech(truoc, ten);
+      const nk = one(`SELECT after_json a FROM audit_logs WHERE entity_type = 'learning_cycle' AND entity_id = ? ORDER BY id DESC LIMIT 1`, hv.cy);
+      assert(JSON.parse(nk.a)._hoan === true && JSON.parse(nk.a).target === hv.tg, `${ten}: nhật ký ${nk.a}`);
+      assert(ma(() => cycles.hoanTacTuanBatDau(p, hv.cy, r.dao)) === 409, `${ten}: lần hai phải 409`);
+    }
+    assert(cycles.doiTargetCoHoanTac(P.mbManager, hv.cy, { newTarget: hv.tg, reason: 'D52' }).dao === undefined, 'không đổi gì thì không có bản ghi');
+  }));
+
+  check('D52-2 · Hoàn tác Target: người khác đã đổi Target sau đó → 409, giữ bản mới; người không có quyền → 403; người không đổi được KCK không trả KCK', thu(() => {
+    const hv = hvFt();
+    const r = cycles.doiTargetCoHoanTac(P.mbManager, hv.cy, { newTarget: 5, reason: 'D52' });
+    assert(ma(() => cycles.hoanTacTuanBatDau(P.subjectTeacher, hv.cy, r.dao)) === 403, 'GV bộ môn');
+    const g = cuon(() => {
+      xoaNho(); cycles.reviseTarget(nguoi('consultant'), hv.cy, { newTarget: 5.5, reason: 'TVV đổi' });
+      assert(ma(() => cycles.hoanTacTuanBatDau(P.mbManager, hv.cy, r.dao)) === 409, 'đã có người đổi sau');
+      assert(one('SELECT target_score t FROM learning_cycles WHERE id = ?', hv.cy).t === 5.5, 'giữ bản mới');
+    });
+    if (g) throw g;
+    xoaNho(); cycles.hoanTacTuanBatDau(P.mbManager, hv.cy, r.dao);
+    xoaNho(); const k = cycles.doiTargetCoHoanTac(P.mbManager, hv.cy, { newTarget: '5 KCK', reason: 'D52' });
+    assert(ma(() => cycles.hoanTacTuanBatDau(nguoi('office_admin'), hv.cy, k.dao)) === 403, 'Admin không bỏ KCK qua Hoàn tác');
+  }));
+
+  check('D52-2 · đổi Môn một HV (FT và lớp thường, có Case mở, có bài đã chấm) → Hoàn tác: cả DB y như trước; hai lần liền nhau đảo ngược thứ tự được', thu(() => {
+    const ds = conn.prepare(`SELECT s.id sid, cy.id cy, cy.route r, cy.programme_code ct, (SELECT COUNT(*) FROM sos_cases sc WHERE sc.student_id = s.id AND sc.status != 'done') nCase,
+        (SELECT group_concat(DISTINCT sc.topic) FROM sos_cases sc WHERE sc.cycle_id = cy.id AND sc.status != 'done') td
+      FROM students s JOIN learning_cycles cy ON cy.student_id = s.id AND cy.status = 'active' JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
+      WHERE s.status = 'active' AND s.archived_at IS NULL AND EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.cycle_id = cy.id AND a.status != 'cancelled') ORDER BY nCase DESC, s.id`).all() as any[];
+    const chon = [...ds.filter((x) => x.r && x.nCase).slice(0, 5), ...ds.filter((x) => x.r && !x.nCase).slice(0, 2), ...ds.filter((x) => !x.r && x.nCase).slice(0, 4), ...ds.filter((x) => !x.r && !x.nCase).slice(0, 1)];
+    let dongCase = 0, lan = 0;
+    for (const x of chon) {
+      const mon = x.r ? [['listening', 'reading'], ['listening', 'reading', 'speaking', 'writing2'], ['writing1', 'writing2', 'speaking']] : [['listening', 'reading'], ['writing', 'speaking']];
+      for (const m of mon) {
+        const e = cuon(() => {
+          ghiSoHocVien([x.sid]);
+          const truoc = caDb(); let r: any;
+          try { r = htMon.doiMonCoHoanTac(P.admin, x.cy, m); } catch (l: any) { if (l?.status === 400) return; throw l; }   // chương trình không có môn này
+          if (!r.doi) return;
+          lan += 1; dongCase += r.caseDong;
+          assert(r.dao, `HV ${x.sid} ${m}: thiếu dao`);
+          ghiSoHocVien([x.sid]);
+          const giua = caDb();
+          xoaNho(); const r2 = htMon.doiMonCoHoanTac(P.admin, x.cy, null);
+          if (r2.dao) { xoaNho(); htMon.hoanTacMon(P.admin, x.cy, r2.dao); khongLech(giua, `HV ${x.sid} (${x.r ?? x.ct}) ${m} → đủ môn`); }
+          xoaNho(); htMon.hoanTacMon(P.admin, x.cy, r.dao);
+          khongLech(truoc, `HV ${x.sid} (${x.r ?? x.ct}) bỏ còn ${m}`);
+          assert(ma(() => htMon.hoanTacMon(P.admin, x.cy, r.dao)) === 409, 'lần hai phải 409');
+        });
+        if (e) throw e;
+      }
+    }
+    assert(lan >= 12 && dongCase >= 3, `ca thử quá ít: ${lan} lần đổi, ${dongCase} Case đóng`);
+  }));
+
+  check('D52-2 · Hoàn tác Môn: đã có người đổi môn sau đó → 409, giữ bản mới; GV bộ môn → 403; xem trước không ghi', thu(() => {
+    const hv = hvFt();
+    const t0 = caDb();
+    assert(htMon.doiMonCoHoanTac(P.mbManager, hv.cy, ['listening', 'reading'], { xemTruoc: true }).dao === undefined && !lech(t0).length, 'xem trước');
+    const r = htMon.doiMonCoHoanTac(P.mbManager, hv.cy, ['listening', 'reading']);
+    assert(ma(() => htMon.hoanTacMon(P.subjectTeacher, hv.cy, r.dao)) === 403, 'GV bộ môn');
+    xoaNho(); htMon.doiMonCoHoanTac(nguoi('consultant'), hv.cy, ['speaking', 'reading']);
+    const sau = caDb();
+    assert(ma(() => htMon.hoanTacMon(P.mbManager, hv.cy, r.dao)) === 409, 'đã có người đổi sau');
+    assert(!lech(sau).length, '409 mà vẫn ghi');
+  }));
+
+  check('D52-2 · số câu: đổi và Hoàn tác Target, Môn của một HV trong trần', thu(() => {
+    const hv = hvFt();
+    const nhieuCase = one(`SELECT cy.id FROM learning_cycles cy JOIN students s ON s.id = cy.student_id AND s.status = 'active' AND s.archived_at IS NULL WHERE cy.status = 'active' AND cy.route IS NOT NULL
+      ORDER BY (SELECT COUNT(*) FROM sos_cases c WHERE c.cycle_id = cy.id AND c.status != 'done' AND c.topic IN ('speaking', 'writing1', 'writing2')) DESC, cy.id LIMIT 1`).id;
+    let a: any, b: any;
+    const dem = (fn: () => void) => { xoaNho(); const s0 = soCauSql(); fn(); return soCauSql() - s0; };
+    const n = [dem(() => { a = cycles.doiTargetCoHoanTac(P.mbManager, hv.cy, { newTarget: 5, reason: 'D52' }); }), 0, 0, 0];
+    n[2] = dem(() => { b = htMon.doiMonCoHoanTac(P.admin, nhieuCase, ['listening', 'reading']); });
+    n[3] = dem(() => htMon.hoanTacMon(P.admin, nhieuCase, b.dao));
+    n[1] = dem(() => cycles.hoanTacTuanBatDau(P.mbManager, hv.cy, a.dao));
+    console.log(`      (đo: ${n.join(' · ')} câu)`);
+    const tran = [TRAN_GHI_LO.doiTargetHoanTac, TRAN_GHI_LO.hoanTacTarget, TRAN_GHI_LO.doiMonHoanTac, TRAN_GHI_LO.hoanTacMon];
+    assert(n.every((x, i) => x <= tran[i]), `${n.join(' / ')} · trần ${tran.join(' / ')}`);
+  }));
+
+  check('D52-2 · một lần lưu đổi Target rồi Môn: Hoàn tác ngược thứ tự trả cả DB; đề xuất Target của GV: Hoàn tác = rút thẻ', thu(() => {
+    const hv = hvFt();
+    ghiSoHocVien([hv.sid]);
+    const truoc = caDb();
+    const a = cycles.doiTargetCoHoanTac(P.mbManager, hv.cy, { newTarget: 5, reason: 'D52' });
+    xoaNho(); const b = htMon.doiMonCoHoanTac(P.mbManager, hv.cy, ['listening', 'reading']);
+    xoaNho(); htMon.hoanTacMon(P.mbManager, hv.cy, b.dao); xoaNho(); cycles.hoanTacTuanBatDau(P.mbManager, hv.cy, a.dao);
+    khongLech(truoc, 'Target + Môn');
+    const dx = deXuat.guiDeXuatSua(P.coreTeacher, hv.sid, { truong: 'target', moi: 5, lyDo: 'D52' });
+    xoaNho(); yeuCau.rutYeuCau(P.coreTeacher, dx.id);
+    assert(one('SELECT trang_thai t FROM yeu_cau_duyet WHERE id = ?', dx.id).t === 'tu_dong', 'thẻ đã rút');
   }));
 }

@@ -286,20 +286,26 @@ function truongThieuLoTrinh(sid: number, cycleId: number, daLam: readonly string
 }
 
 /**
- * B5-07 (memory "Không khoá cứng"): đổi Tuần bắt đầu (cả MT khi chọn "Dời MT theo", N351) có Hoàn tác — chụp `ghi_dao` cùng giao dịch như đổi lộ trình (`dongDaoDoiLoTrinh`).
- * Chỉ PATCH /cycles/:id (panel) — lần lưu không gửi Tuần bắt đầu đi thẳng `updateCycle` (không tốn thêm câu); Sửa cả lớp gọi `updateCycle`. Trả `dao` khi có dòng đổi.
+ * B5-07 (memory "Không khoá cứng"): đổi Tuần bắt đầu (cả MT khi chọn "Dời MT theo", N351) hoặc Target (Đợt 52) có Hoàn tác — chụp `ghi_dao` cùng giao dịch như
+ * đổi lộ trình (`dongDaoDoiLoTrinh`) + lịch sử Target. PATCH /cycles/:id không gửi hai ô này đi thẳng `updateCycle` (không tốn thêm câu); Sửa cả lớp gọi hàm gốc.
+ * Trả `dao` khi có dòng đổi.
  */
-const LOAI_DAO_TUAN = 'lo_trinh.tuan';
-export function updateCycleCoHoanTac(p: Principal, cycleId: number, patch: any): any {
-  if (patch?.startWeek === undefined && patch?.startPeriodId === undefined) return updateCycle(p, cycleId, patch);
+const LOAI_DAO_SUA = 'lo_trinh.tuan';
+function coHoanTac<T extends object>(p: Principal, cycleId: number, fn: () => T): T & { dao?: number } {
   const c = cycleById(cycleId);
   if (!c) throw notFound('Không tìm thấy lộ trình');
   const conn = db();
   return tx(() => {
-    const { kq, g } = chayCoChup(conn, dongDaoDoiLoTrinh(cycleId, c.student_id), () => updateCycle(p, cycleId, patch));
-    return g.rong ? kq : { ...kq, dao: luuGhiDao(conn, { loai: LOAI_DAO_TUAN, bang: 'learning_cycles', id: cycleId, nguoi: p.userId, ghi: g }) };
+    const { kq, g } = chayCoChup(conn, [...dongDaoDoiLoTrinh(cycleId, c.student_id), { bang: 'cycle_target_revisions', dk: 'cycle_id = ?', args: [cycleId], k: 'them' }], fn);
+    return g.rong ? kq : { ...kq, dao: luuGhiDao(conn, { loai: LOAI_DAO_SUA, bang: 'learning_cycles', id: cycleId, nguoi: p.userId, ghi: g }) };
   });
 }
+export function updateCycleCoHoanTac(p: Principal, cycleId: number, patch: any): any {
+  if (patch?.startWeek === undefined && patch?.startPeriodId === undefined && patch?.targetScore === undefined) return updateCycle(p, cycleId, patch);
+  return coHoanTac(p, cycleId, () => updateCycle(p, cycleId, patch));
+}
+/** Đợt 52: `reviseTarget` của một HV (Sửa thông tin), có Hoàn tác. */
+export const doiTargetCoHoanTac = (p: Principal, cycleId: number, input: Parameters<typeof reviseTarget>[2]) => coHoanTac(p, cycleId, () => reviseTarget(p, cycleId, input));
 
 /** Quyền sửa Tuần bắt đầu — cùng luật `updateCycle` (Sửa HV · TVV chi nhánh em `duocDoiMon` · người được giao Bổ sung hồ sơ). */
 const duocSuaTuanBatDau = (p: Principal, c: any) => coQuyen(p, PERMISSIONS.STUDENT_EDIT, { studentId: c.student_id })
@@ -318,19 +324,34 @@ export function xemMtSeDoi(p: Principal, cycleId: number, startWeek: unknown): M
   return cu && c.route ? mtSeDoi([{ cycleId, tuanMoi: w }]) : [];   // đang trống: điền lần đầu, MT đã có tuần đứng yên → không hỏi
 }
 
-/** POST /cycles/:id/tuan-bat-dau/hoan-tac { dao } — đảo lần đổi Tuần bắt đầu (mọi dòng còn y như sau lúc đổi, không thì 409 nói rõ). */
+/** Quyền đổi Target — cùng luật `reviseTarget` (LPB-1: + người được giao Bổ sung hồ sơ). */
+const duocSuaTarget = (p: Principal, c: any) => duocDoiTarget(p, { studentId: c.student_id }) || truongGiaoLoTrinh(p, c).includes('targetScore');
+
+/**
+ * POST /cycles/:id/tuan-bat-dau/hoan-tac · /target-revision/hoan-tac { dao } — đảo lần đổi Tuần bắt đầu, Target (mọi dòng còn y như sau lúc đổi, không thì 409 nói rõ).
+ * Quyền hỏi theo ĐÚNG phần lần đó đã đổi, như lúc đổi (kể cả dấu KCK).
+ */
 export function hoanTacTuanBatDau(p: Principal, cycleId: number, daoId: unknown): { ok: true } {
   const c = cycleById(cycleId);
   if (!c) throw notFound('Không tìm thấy lộ trình');
-  if (!duocSuaTuanBatDau(p, c)) throw forbidden(CHI_SUA_THONG_TIN);
   const conn = db();
   return tx(() => {
     const g = conn.prepare(`SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = 'learning_cycles' AND doi_tuong_id = ?`)
-      .get(Number(daoId), LOAI_DAO_TUAN, cycleId) as BanGhiDao | undefined;
+      .get(Number(daoId), LOAI_DAO_SUA, cycleId) as BanGhiDao | undefined;
+    const doiTarget = !!g && (JSON.parse(g.du_lieu) as { bang: string }[]).some((m) => m.bang === 'cycle_target_revisions');
+    const lt = g && (JSON.parse(g.du_lieu) as { bang: string; truoc: any[]; sau: any[] }[]).find((m) => m.bang === 'learning_cycles');
+    const doiTuan = !doiTarget || (!!lt && lt.truoc[0].start_period_id !== lt.sau[0].start_period_id);
+    if (doiTuan && !duocSuaTuanBatDau(p, c)) throw forbidden(CHI_SUA_THONG_TIN);
+    if (doiTarget && !duocSuaTarget(p, c)) throw forbidden(CHI_QL_SUA);
     if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
+    const chan = doiTarget && lt ? loiDoiTarget(p, { ...c, khong_cam_ket: lt.sau[0].khong_cam_ket }, { kck: !!lt.truoc[0].khong_cam_ket }) : null;
+    if (chan) throw chan;
     daoLai(conn, g, p.userId);
-    writeAudit({ actorUserId: p.userId, action: 'cycle.update', entityType: 'learning_cycle', entityId: cycleId,
-      before: { start_period_id: c.start_period_id }, after: { start_period_id: cycleById(cycleId)?.start_period_id ?? null, _hoan: true } });
+    const nay = cycleById(cycleId);
+    if (doiTuan) writeAudit({ actorUserId: p.userId, action: 'cycle.update', entityType: 'learning_cycle', entityId: cycleId,
+      before: { start_period_id: c.start_period_id }, after: { start_period_id: nay?.start_period_id ?? null, _hoan: true } });
+    if (doiTarget) writeAudit({ actorUserId: p.userId, action: 'cycle.target.revise', entityType: 'learning_cycle', entityId: cycleId,
+      before: { target: c.target_score, khongCamKet: !!c.khong_cam_ket }, after: { target: nay.target_score, khongCamKet: !!nay.khong_cam_ket, _hoan: true, ...kyThiAudit(c) } });
     return { ok: true as const };
   });
 }
@@ -682,7 +703,7 @@ export function reviseTarget(p: Principal, cycleId: number, input: {
   if (!c) throw notFound('Không tìm thấy lộ trình');
   /* `daDuyet`: chỉ quyết định chuyển lớp lúc thi hành truyền — lệnh đã được kiểm quyền lúc ra (như `applyTransition`). */
   /* OV-8b: TVV / CX (`student.edit_more`) sửa thẳng như QL — cùng đường, cùng lý do bắt buộc, cùng nhật ký. */
-  if (!o?.daDuyet && !duocDoiTarget(p, { studentId: c.student_id }) && !truongGiaoLoTrinh(p, c).includes('targetScore')) require_(p, PERMISSIONS.CYCLE_EDIT, { studentId: c.student_id }, CHI_QL_SUA);   // LPB-1
+  if (!o?.daDuyet && !duocSuaTarget(p, c)) require_(p, PERMISSIONS.CYCLE_EDIT, { studentId: c.student_id }, CHI_QL_SUA);   // LPB-1
   /* OV-6b2: lộ trình của chương trình liên tục không có Target — trừ KET / PET (P13: Target Cambridge, số nguyên trong thang, không KCK). */
   if (lienTucKhongKyThi(c)) throw badRequest(CAU_LIEN_TUC.target);
   const { target, kck } = docTargetCua(c, input.newTarget);

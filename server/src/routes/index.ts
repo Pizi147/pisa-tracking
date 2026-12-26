@@ -124,7 +124,7 @@ import { canHoTroLop } from '../classes/canHoTro.ts';
 import * as thongTinLopSvc from '../classes/thongTinLop.ts';
 import * as xoaKetThucLopSvc from '../classes/xoaKetThucLop.ts';
 import * as suaCaLopSvc from '../classes/suaCaLop.ts';
-import * as monDangKySvc from '../fasttrack/monDangKy.ts';
+import * as hoanTacMonSvc from '../fasttrack/hoanTacMon.ts';
 import * as doiLoTrinhSvc from '../fasttrack/doiLoTrinh.ts';
 import * as xoaHocVienSvc from '../students/xoaHocVien.ts';
 import * as xoaTaiKhoanSvc from '../platform/xoaTaiKhoan.ts';
@@ -2471,8 +2471,10 @@ api.post('/cycles/:id/mon-dang-ky', requireAuth, wrap((req) => {
   const b = (req.body ?? {}) as Record<string, any>;
   if (!('monDangKy' in b)) throw badRequest('Thiếu môn học — gửi danh sách môn (null = đủ môn).');
   if (!b.xemTruoc) maybeSimulateSaveFailure();
-  return monDangKySvc.apMonDangKy(principalOf(req), pInt(req, 'id'), b.monDangKy, { xemTruoc: b.xemTruoc === true });
+  return hoanTacMonSvc.doiMonCoHoanTac(principalOf(req), pInt(req, 'id'), b.monDangKy, { xemTruoc: b.xemTruoc === true });
 }));
+/** Đợt 52: Hoàn tác lần đổi môn { dao } — bài, Case, tín hiệu, việc về y như trước; đã có thay đổi sau đó thì 409. */
+api.post('/cycles/:id/mon-dang-ky/hoan-tac', requireAuth, wrap((req) => hoanTacMonSvc.hoanTacMon(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dao)));
 
 /** LO-TRINH-THEO-HV (chủ SP 11/11): đổi lộ trình của em { route, lyDo? } — lịch MT theo lộ trình mới, lượt có điểm giữ; trả tóm tắt + `dao` (Hoàn tác). */
 api.post('/cycles/:id/lo-trinh', requireAuth, wrap((req) => {
@@ -2571,8 +2573,10 @@ api.post('/students/:id/de-xuat-chuyen-lop', requireAuth, wrap((req) => {
 /** Đổi Target: có hiệu lực từ ngày ghi trở đi, KHÔNG chấm lại các lượt đã chốt. */
 api.post('/cycles/:id/target-revision', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return cycleSvc.reviseTarget(principalOf(req), pInt(req, 'id'), req.body ?? {});
+  return cycleSvc.doiTargetCoHoanTac(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
+/** Đợt 52: Hoàn tác lần đổi Target { dao }. */
+api.post('/cycles/:id/target-revision/hoan-tac', requireAuth, wrap((req) => cycleSvc.hoanTacTuanBatDau(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dao)));
 
 /*
  * "GHI NHẬN NHANH CỦA GIÁO VIÊN" ĐÃ BỎ HẲN Ở VÒNG 4 — cùng với khu "Điểm chính thức".

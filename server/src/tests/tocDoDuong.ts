@@ -2574,6 +2574,8 @@ export const TRAN_GHI_LO = {
   doiTuanBatDauHoanTac: 156,   // đo PR-12: 120 câu, 326 dòng (lớp mới, dời cả 3 MT; cùng ca không chụp 98 câu → chụp + 22) → max(120 + 10, ⌈120 × 1,3⌉)
   /** PR-12 B5-07: POST /cycles/:id/tuan-bat-dau/hoan-tac — quyền + daoLai một bản ghi + nhật ký; đo trong prDoiMoc DM-7. */
   hoanTacTuanBatDau: 36,
+  /** Đợt 52: POST /cycles/:id/target-revision · /mon-dang-ky (HV nhiều Case mở nhất) có Hoàn tác, và hai đường …/hoan-tac; đo trong prDot52 D52-2. */
+  doiTargetHoanTac: 45, hoanTacTarget: 24, doiMonHoanTac: 414, hoanTacMon: 77,   // đo 34 · 14 · 318 · 59 câu → max(đo + 10, ⌈đo × 1,3⌉)
   /** N351: GET /cycles/:id/mt-se-doi · GET /classes/:id/progress/mt-se-doi (cả lớp, câu không theo số HV); đo trong prDot10b Dot10-10g. */
   xemMtSeDoi: 18, xemMtKhaiGiang: 15,   // đo 15 · 12 (lớp 6 HV) → + 3
   /** PR-12 K5-13: POST /ke-hoach-test/dot từ hộp kỹ năng luôn `hoanTac` — dời một kỹ năng MT1 + chụp `ghi_dao`; đo PR-12: 115 câu (không chụp 83) → ⌈115 × 1,3⌉. */
