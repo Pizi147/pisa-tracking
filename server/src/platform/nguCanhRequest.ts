@@ -58,7 +58,7 @@ export type CauTruoc = { sql: string; dong: unknown[]; xem?: boolean };
 export const DUNG_GOM = new Error('docTruoc: dừng ở câu đọc đầu tiên');
 
 /** Việc chính vừa tự xong (chỉ tên — không lộ nội dung khác). `nk` = id nhật ký lần tự xong. */
-export type ViecTuXong = { loai: 'van_hanh' | 'sos'; id: number; nk: number; ten: string };
+export type ViecTuXong = { loai: 'van_hanh' | 'sos'; id: number; nk: number; ten: string; /** Đợt 42a: không hỏi "Để mở" (tuyến SOS còn Case), vẫn gửi `nk` để Hoàn tác trả việc chính về. */ ngam?: true };
 
 /**
  * TD3-0: `top` gộp theo câu (`sql` = 80 ký tự đầu, gộp khoảng trắng; không lưu tham số) — câu chạy nhiều lần (theo lô, theo em) cộng dồn,

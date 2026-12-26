@@ -10779,6 +10779,9 @@ await runPrDot40a2Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* Đợt 39f (N496 ⑮): tin mới gọi việc cùng tên với danh sách. */
 const { runPrDot39fTests } = bocTep('prDot39f', await import('./prDot39f.tests.ts'));
 await runPrDot39fTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 42a-1 (N479): Case trong tuyến SOS. */
+const { runPrDot42a1Tests } = bocTep('prDot42a1', await import('./prDot42a1.tests.ts'));
+await runPrDot42a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

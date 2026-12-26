@@ -117,7 +117,7 @@ export function onInvalidate(fn: InvalidateListener) {
  * Không có hộp (phép kiểm) / bấm Đóng → lỗi đi tiếp như cũ (câu hỏi = câu lỗi).
  */
 /** N295 ㉑: việc chính vừa tự xong vì người này xong việc con cuối (header `x-tu-xong`) → `HopTuXong` hỏi Hoàn thành / Để mở. */
-export type ViecTuXong = { loai: 'van_hanh' | 'sos'; id: number; nk?: number; ten?: string };
+export type ViecTuXong = { loai: 'van_hanh' | 'sos'; id: number; nk?: number; ten?: string; /** Đợt 42a: tuyến SOS còn Case — không hỏi "Để mở". */ ngam?: true };
 /** Hoàn tác trên thông báo (Toast) trả cả việc chính vừa tự xong: thông báo giữ id nhật ký các lần tự xong ngay trước nó, bấm thì các lần ghi kế tiếp mang theo — máy chủ kiểm lại từng id. */
 let vuaTuXong: { nk: number; luc: number }[] = [];
 export const nkVuaTuXong = (): number[] => vuaTuXong.filter((v) => Date.now() - v.luc < 5000).map((v) => v.nk);
@@ -238,7 +238,7 @@ async function guiRequest<T>(method: string, path: string, body: unknown, isForm
   if (tuXong) try {
     const ds = JSON.parse(decodeURIComponent(tuXong)) as ViecTuXong[];
     vuaTuXong = [...vuaTuXong.filter((v) => Date.now() - v.luc < 5000), ...ds.flatMap((d) => (d.nk ? [{ nk: d.nk, luc: Date.now() }] : []))];
-    khiTuXong!(ds);
+    khiTuXong!(ds.filter((d) => !d.ngam));
   } catch { /* hộp hỏi không được làm hỏng lần lưu đã xong */ }
   if (hoanTac) LAM_MOI_VIEC_CHINH.forEach((p) => invalidate(p));
   return payload as T;
