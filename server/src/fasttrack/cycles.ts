@@ -347,7 +347,7 @@ export function hoanTacTuanBatDau(p: Principal, cycleId: number, daoId: unknown)
     const chan = doiTarget && lt ? loiDoiTarget(p, { ...c, khong_cam_ket: lt.sau[0].khong_cam_ket }, { kck: !!lt.truoc[0].khong_cam_ket }) : null;
     if (chan) throw chan;
     daoLai(conn, g, p.userId);
-    ghiSoTheoDao(g);
+    if (doiTuan) ghiSoTheoDao(g);   // chỉ đổi Target thì hạn chấm không đổi
     const nay = cycleById(cycleId);
     if (doiTuan) writeAudit({ actorUserId: p.userId, action: 'cycle.update', entityType: 'learning_cycle', entityId: cycleId,
       before: { start_period_id: c.start_period_id }, after: { start_period_id: nay?.start_period_id ?? null, _hoan: true } });
