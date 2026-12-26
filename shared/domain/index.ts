@@ -105,6 +105,7 @@ export * from './tongKetLoTrinh.ts';
 export * from './paDongBo.ts';
 export * from './gopViec.ts';
 export * from './tenViecDu.ts';
+export * from './khoiCongViec.ts';
 export * from './lienHe.ts';
 export * from './gopYTuan.ts';
 export * from './baiTrenLop.ts';

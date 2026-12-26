@@ -233,4 +233,49 @@ export async function runPrDot41cTests(t: any) {
     const day = new Set(GVBM.assignments.map((a: any) => a.classId)), ngoai = one(`SELECT id FROM classes WHERE status = 'active' AND id NOT IN (SELECT value FROM json_each(?)) LIMIT 1`, JSON.stringify([...day])).id;
     assert(ma(() => ds(GVBM, ngoai)) === 403, 'lớp không dạy phải 403');
   }));
+
+  // ---------------------------------------------------------------- Việc 5 · 8 (hàm thuần)
+  const { chiaKhoi, demKhoi, dongKhoi, locKhoi, oLocKhoi, viecKhacCua }: any = await import('../../../shared/domain/khoiCongViec.ts');
+  /** Việc giả: mỗi việc một HV, một loại không gộp được nếu không khai `group`. */
+  const v = (i: number, o: any = {}) => ({ key: `mgmt:${i}`, group: 'mgmt', urgency: 'normal', due: addDays(TODAY, 5), studentId: i, studentName: `HV ${i}`, classId: 1, classCode: 'MB FT 101', ownerId: 9, owner: 'Người 9',
+    mine: false, tieuDe: `Việc ${i}`, contextLabel: null, count: null, href: '', actionLabel: '', ...o });
+  const nhieu = (n: number, tu: number, o: any = {}) => Array.from({ length: n }, (_, i) => v(tu + i, o));
+  const chia = (ds: any[], o: any) => { const r = chiaKhoi(ds, { het: false, ...o }); return [r.nhom.map((n: any) => `${n.ten}:${n.hien.length}/${n.so}`).join(' '), r.conLai]; };
+
+  check('41c-5 · luật bày: 5 · 3 · 2, dư nhường nhóm sau tới 8, một nhóm 8; "3 HV" đếm 3 ở mọi số; ô này tính theo ô kia; lọc người thấy cả việc đang lồng', () => {
+    const cuaToi = { mine: true, ownerId: 1, owner: 'Tôi' };
+    bang(chia([...nhieu(12, 1, cuaToi), ...nhieu(9, 50)], { haiNhom: true }), ['Của bạn:5/12 Người khác:3/9', 13], '12 + 9');
+    bang(chia([...nhieu(2, 1, cuaToi), ...nhieu(9, 50)], { haiNhom: true }), ['Của bạn:2/2 Người khác:6/9', 3], '2 + 9');
+    bang(chia(nhieu(11, 1), { haiNhom: false }), [':8/11', 3], 'một nhóm');
+    bang(chia([...nhieu(12, 1, cuaToi), ...nhieu(9, 50)], { haiNhom: true, xong: nhieu(4, 90) }), ['Của bạn:5/12 Người khác:3/9 Đã xong:2/4', 15], 'có Đã xong');
+    bang(chia(nhieu(11, 1), { haiNhom: false, het: true }), [':11/11', 0], 'Xem thêm');
+    bang(chia([], { haiNhom: true }), ['', 0], 'rỗng');
+
+    const xl = { group: 'yt_xu_ly', tieuDe: 'Xử lý vi phạm', ...cuaToi }, ds = [...[1, 2, 3].map((i) => v(i, { ...xl, key: `yt_xu_ly:${i}` })), ...nhieu(2, 50)];
+    const dong = dongKhoi(ds, TODAY);
+    assert(dong.length === 3 && dong.some((d: any) => d.con?.length === 3) && demKhoi(dong) === 5, `dòng "3 HV": ${JSON.stringify(dong.map((d: any) => [d.key, d.con?.length]))}`);
+    bang(chiaKhoi(dong, { haiNhom: true, het: false }).nhom.map((n: any) => n.so), [3, 2], 'số nhóm');
+    const loc = (o: any) => { const r = oLocKhoi(ds, { hangMuc: '', nguoi: null, ...o }, 1, TODAY); return [r.hangMuc.map((x: any) => `${x.khoa}:${x.so}`).join(' '), r.nguoi.map((x: any) => `${x.id}:${x.so}`).join(' ')]; };
+    bang(loc({}), ['y-thuc:3 van-hanh:2', '1:3 9:2'], 'ô lọc');
+    bang(loc({ nguoi: 9 }), ['van-hanh:2', '1:3 9:2'], 'chọn người 9');
+    bang(loc({ nguoi: 9, hangMuc: 'y-thuc' }), ['y-thuc:0 van-hanh:2', '1:3 9:0'], 'mục đang chọn 0 việc vẫn còn');
+    bang(oLocKhoi(ds, { hangMuc: '', nguoi: null }, 1, TODAY, [v(70, cuaToi)]).nguoi.map((x: any) => x.so), [4, 2], 'tắt "Chưa làm": cộng việc đã xong');
+    const sos = [v(1, { key: 'sos_cha:5', group: 'phoi_hop_sos', attemptId: 5, ...cuaToi }), v(1, { key: 'meeting_xep_lich:7', group: 'meeting_xep_lich' })];
+    bang([dongKhoi(sos, TODAY).length, dongKhoi(locKhoi(sos, { hangMuc: '', nguoi: 9 }), TODAY).map((x: any) => x.key)], [1, ['meeting_xep_lich:7']], 'lọc BPXL');
+    /* Tổng các nhóm + phần chưa hiện luôn = số ở đầu cột, trên dữ liệu mẫu thật. */
+    for (const p of [GVCN, HEAD, CX]) {
+      const d = dongKhoi(goi(p).cot, TODAY), r = chiaKhoi(d, { haiNhom: p === GVCN, het: false });
+      assert(r.nhom.reduce((s: number, n: any) => s + n.so, 0) === demKhoi(d) && r.nhom.reduce((s: number, n: any) => s + demKhoi(n.hien), 0) + r.conLai === demKhoi(d), `${p.fullName}: số nhóm lệch số đầu cột`);
+    }
+  });
+
+  check('41c-8 · việc khác với HV này: bỏ việc đang mở, bỏ HV khác; dòng nhiều HV không có; bước cùng tuyến SOS không lặp', () => {
+    const ds = [v(1), v(1, { key: 'a' }), v(1, { key: 'b' }), v(1, { key: 'c' }), v(2)];
+    bang(viecKhacCua(ds, ds[0]).map((x: any) => x.key), ['a', 'b', 'c'], '4 việc');
+    const nhom = dongKhoi([1, 2, 3].map((i) => v(i, { group: 'yt_xu_ly', key: `yt_xu_ly:${i}` })), TODAY)[0];
+    assert(nhom.con.length === 3 && viecKhacCua([...ds, nhom], nhom).length === 0 && viecKhacCua(ds, v(1, { studentId: null })).length === 0, 'dòng nhiều HV');
+    const tuyen = [v(1, { key: 'sos_cha:5' }), v(1, { key: 'phoi_hop_viec:6' }), v(1, { key: 'meeting_xep_lich:7' }), v(1, { key: 'meeting_xep_lich:8', xuLyId: 3 }), v(1, { key: 'action:9' })];
+    bang(viecKhacCua(tuyen, tuyen[0]).map((x: any) => x.key), ['meeting_xep_lich:8', 'action:9'], 'khung tuyến SOS');
+    bang(viecKhacCua(tuyen, tuyen[4]).length, 4, 'khung Case');
+  });
 }
