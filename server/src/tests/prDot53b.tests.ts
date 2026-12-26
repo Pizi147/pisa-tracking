@@ -1,6 +1,8 @@
 /**
  * PHÉP KIỂM ĐỢT 53b (`docs/superpowers/specs/2026-12-26-dot-53/ke-hoach.md`, việc 3 đến 7): năm lỗi treo. Mỗi ca ghi trong một giao dịch rồi cuộn lại (`thu`).
  */
+import { HD_ADMIN } from '../../../shared/huongDan/admin.ts';
+import { EN } from '../../../shared/i18n/en.ts';
 import { emailThu } from '../seed/emailThu.ts';
 import { tieuChiThu } from '../seed/tieuChiThu.ts';
 
@@ -202,4 +204,11 @@ export async function runPrDot53bTests(t: any) {
       }
     });
   } finally { await new Promise((r) => may.close(r)); }
+
+  // ---------------------------------------------------------------- Việc 6
+  check('D53b-6 · hướng dẫn Admin nói xoá, khôi phục được từng kỹ năng của MT; có bản Anh', () => {
+    const cau = HD_ADMIN.luat.find((x) => x.id === 'ad-luat-quyen')!.buoc[0];
+    const anh = String((EN as Record<string, unknown>)[cau] ?? 'chưa có bản Anh');
+    assert(/xoá \/ khôi phục MT và từng kỹ năng của MT/.test(cau) && /each skill/.test(anh), `${cau} → ${anh}`);
+  });
 }
