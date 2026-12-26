@@ -28,7 +28,7 @@
 .b3-cl{overflow:hidden;margin:12px 16px 14px;border:1px solid var(--lop);border-left-width:5px;border-radius:8px;background:color-mix(in srgb,var(--lop-n) 42%,var(--surface))}
 .b3-cl-dau{display:flex;align-items:center;gap:18px;width:100%;min-height:50px;padding:0 16px 0 12px;border:0;background:var(--lop-n);font:inherit;font-size:15px;color:var(--text);text-align:left;cursor:pointer}.b3-cl-dau:hover{background:color-mix(in srgb,var(--lop) 16%,var(--lop-n))}.b3-cl.mo .b3-cl-dau{border-bottom:1px solid color-mix(in srgb,var(--lop) 55%,var(--lop-n))}.b3-cl-dau:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}.b3-cl-dau>svg{flex:none;margin-right:-8px;transform:rotate(-90deg);color:var(--lop-c)}.b3-cl.mo .b3-cl-dau>svg{transform:none}.b3-cl-dau>b{font-size:17px;font-weight:800;color:var(--lop-c)}.b3-cl-dau span b{font-size:16px;font-weight:800}.b3-cl-dau>:last-child{margin-left:auto;font-weight:700}
 .b3-cl .b-bang,.b3-cl .b-bang :is(thead,tbody,tr,th,td){background:none}.b3-cl .b-bang :is(th,td){border-color:color-mix(in srgb,var(--lop) 28%,var(--lop-n))}
-.b3-cl .cho{font-weight:600;color:rgb(var(--soon-rgb))}
+.b3-cl .cho{font-weight:600}
 .b3-cl .b-bang thead th{height:34px;border-top:0}.b3-cl .b-bang tbody :is(td,th){height:46px}.b3-cl .nut{text-align:right}.b3-cl .btn{height:32px;font-size:13px;font-weight:600}
 .b3-roi{color:var(--accent);font-weight:600}.b-bang th .b-moivao{display:flex;margin-top:1px}.b3-mt{font-weight:600}
 .b-xo .b-mui[aria-expanded=true] svg{transform:rotate(180deg)}
@@ -36,8 +36,8 @@
 .b3-hai .b-bang.hep{min-width:0}.b3-hai .b-bang.hep :is(.b-no,.link){white-space:nowrap}
 .b3-w{display:grid;justify-items:center;gap:2px}.b3-w>b{font-size:15px;font-weight:700;line-height:22px}
 .b3-w>div{display:flex;align-items:center;gap:4px 10px;font-size:13px;line-height:20px;color:var(--text-dim);white-space:nowrap}
-.b3-w button{min-height:22px;padding:0 3px;border:0;border-radius:4px;background:none;font:inherit;color:var(--text);cursor:pointer}.b3-w button:hover{background:var(--accent-soft)}.b3-w button b{font-weight:600}
-.b3-w :is(.b-no,.link){font-size:13px;font-weight:600;line-height:22px}.b3-w .link{color:var(--accent)}
+.b3-w button{position:relative;min-height:22px;padding:0 3px;border:0;border-radius:4px;background:none;font:inherit;color:var(--text);cursor:pointer}.b3-w button::after{inset:-5px -3px}.b3-w button b{font-weight:600}
+.b3-w .link{font-size:13px;font-weight:600;line-height:22px}.b3-w .link{color:var(--accent)}
 /* Phân tích lớp: kỹ năng là tầng nền đậm, HV là tầng con thụt vào, chữ thường */
 .b-ba p{font-size:22px;line-height:30px}
 .b-bang.bpt tbody :is(td,th){vertical-align:top}
@@ -68,5 +68,6 @@
 .b-bang.b3-sos tr.mo>:is(td,th){border-bottom-color:var(--line-strong)}.b3-sos .b-xo{min-height:32px}.b3-sos .b-xo>.b3-sos-ten:only-child{margin-left:36px}
 .b3-sos-cu>td{height:48px!important}.b3-sos-cu>td:first-child{position:relative}.b3-vach{position:absolute;inset:6px auto 6px 30px;width:4px;border-radius:2px;background:var(--line-strong)}.b3-vach.len,.b3-vach.het{background:rgb(var(--kq-vuot-rgb))}.b3-vach.giu{background:rgb(var(--soon-rgb))}.b3-vach.xuong{background:rgb(var(--kq-duoi-rgb))}
 .b3-ss b{display:block;font-weight:700}.b3-ss.len b,.b3-ss.het b{color:rgb(var(--kq-vuot-rgb))}.b3-ss.giu b{color:rgb(var(--soon-rgb))}.b3-ss.xuong b{color:rgb(var(--kq-duoi-rgb))}
-.b-bang tbody tr.b3-het>th{height:40px;border-top:1px solid var(--line-strong);background:var(--tang-cha);font-size:14px;font-weight:700}.b3-het b{margin-left:8px;color:var(--text-dim);font-weight:600}
+/* Đã hết SOS: khối riêng, lùi một tầng so với khối SOS */
+.b3-het{background:var(--tang-con)}.b3-het .b-tdau{font-size:15px}.b3-het .b-tdau>i{margin-right:-4px;font-style:normal;color:rgb(var(--kq-vuot-rgb))}.b3-het .b-bang thead th{background:none}.b3-het .b-bang tbody :is(td,th){height:46px}.b3-tung{display:inline-flex;align-items:center;gap:10px}.b3-tung .b-s{border:1px solid var(--line-strong);background:none;color:var(--text-dim)}
 @media (max-width:1360px){.b-bang.bdr-ck :is(td,th){padding-inline:8px}.b-bang.bdr-ck :is(td,th):first-child{padding-left:16px}.b3-hai:not(.thu){grid-template-columns:280px minmax(0,1fr);gap:12px}.b3-loc,.b3-cv-ten,.b3-v,.b3-cv h4{padding-inline:12px}}

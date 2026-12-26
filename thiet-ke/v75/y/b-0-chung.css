@@ -101,7 +101,7 @@ button.b-o{cursor:pointer}button.b-o:hover{background:var(--accent-soft)}
 .b-bang :is(th,td):first-child{padding-left:16px}.b-bang .g{text-align:center!important;font-variant-numeric:tabular-nums}
 .b-bang small{display:block;font-size:13px;line-height:18px;font-weight:400;color:var(--text-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
 .b-bang tbody th[scope=row]{font-weight:600;background:none}
-.b-bang tr.bam{cursor:pointer}.b-bang tr.bam:hover{background:var(--accent-soft)}.b-bang tr.bam:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.b-bang tr.bam{cursor:pointer}.b-bang tr.bam:hover{background:var(--accent-soft)}#root .b-bang tr.bam:hover>:is(td,th){background:none}.b-bang tr.bam:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .b-bang tr.con{background:var(--tang-con)}.b-bang tr.tong{background:var(--tang-cha)}
 .b-bang.hep{min-width:1040px}.b-bang.hep tbody :is(td,th){padding-inline:8px}.b-bang.hep thead th{padding-inline:8px}.b-bang.hep :is(th,td):first-child{padding-left:12px}
 .b-ten{min-height:28px;padding:0;border:0;background:none;font-size:15px;font-weight:600;text-align:left;color:var(--text);cursor:pointer;white-space:nowrap}
@@ -109,9 +109,10 @@ button.b-o{cursor:pointer}button.b-o:hover{background:var(--accent-soft)}
 .b-mui{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;font-size:16px;color:var(--text-dim);cursor:pointer}.b-mui:hover{background:var(--accent-soft)}
 .b-xo{display:flex;align-items:center;gap:4px}.b-xo>.b-ten:only-child{margin-left:36px}
 .b-mtp-ten{min-height:24px;padding:0;border:0;background:none;font:inherit;color:var(--text-dim);cursor:pointer}.b-mtp-ten:hover{text-decoration:underline}
-.b-od{min-width:44px;height:36px;padding:0 8px;border:0;border-radius:8px;background:none;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer}.b-od:not([class*=text-kq]){color:var(--text)}
-.b-od:hover{background:var(--accent-soft)}
-.b-no{font-weight:600;color:rgb(var(--soon-rgb))}.b-no small{font-weight:400}
+.b-od{position:relative;height:24px;padding:0 5px;border:0;border-radius:4px;background:none;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer}.b-od:not([class*=text-kq]){color:var(--text)}
+.b-od::after,.b3-w button::after{content:'';position:absolute;inset:-8px -14px}
+.b-chenh{margin-left:4px;font-size:13px;font-style:normal;color:var(--danger)}.b-diemhv thead th:nth-child(2),.b-diemhv td.ovr{background:var(--tang-cha)}
+.b-no{font-size:13px;color:var(--text-dim);white-space:nowrap}
 .b-case{padding:4px;margin:-4px;border:0;border-radius:4px;background:none;cursor:pointer}.b-case:hover{background:var(--accent-soft)}
 .b-them{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border:0;background:none;font-size:14px;font-weight:600;color:var(--accent);cursor:pointer}
 .b-ds>.b-them,.b-tang>.b-them{width:100%;border-top:1px solid var(--line)}.b-them:hover{background:var(--accent-soft)}
@@ -207,7 +208,7 @@ button.b-hang:hover{background:var(--accent-soft)}
 :is(.b-trang,.b-khung) :is(button,input,textarea,select):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media (max-width:1360px){.b-t1:not(.xem,.mot)>li{grid-template-columns:170px minmax(0,1fr) 76px 208px;gap:14px}.b-nhom3{margin-left:-17px;clip-path:inset(0 0 0 9px)}.b-n{gap:12px 18px;padding-inline:16px}.b-trang .hs-luoi:has(>.hs-chu-y){grid-template-columns:minmax(0,1fr) 336px;gap:32px}}
 /* chưa có TVV · Head chọn ngay tại chỗ */
-.b-notvv{font-size:14px;font-weight:500;color:rgb(var(--soon-rgb));white-space:nowrap}
+.b-notvv{font-size:14px;color:var(--text-dim);white-space:nowrap}
 .b-gan{display:inline-block;width:150px;height:34px;padding-block:0;font-size:14px;font-weight:500}
 .b-t2 li.chon{position:relative}.b-t2 li.chon .b-gan{position:absolute;top:9px;right:128px}.b-hq .b-gan{margin-left:8px}
 /* Mock Test theo HV */
@@ -248,7 +249,7 @@ button.b-hang:hover{background:var(--accent-soft)}
 .b-clop-l{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:17px;font-weight:700;line-height:24px}.b-clop-l i{font-style:normal;color:var(--accent)}.b-clop-l small{margin-left:auto;font-size:14px;font-weight:600}
 .b-bg{display:flex;flex-wrap:wrap;gap:6px}
 .b-bg-o{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px;border:1px solid var(--line-strong);border-radius:4px;background:var(--surface);font-size:14px;white-space:nowrap}.b-bg-o b{font-weight:700}
-.b-bg-o.xong{color:rgb(var(--ok-rgb,34 120 80))}.b-bg-o.cho{border-color:rgb(var(--soon-rgb)/.55);color:rgb(var(--soon-rgb))}.b-bg-o.cung{border-color:transparent;background:none;padding-inline:2px;color:var(--text-dim)}.b-bg-o.cung b{font-weight:600}
+.b-bg-o.xong{color:rgb(var(--ok-rgb,34 120 80))}.b-bg-o.cho{border-style:dashed;color:var(--text)}.b-bg-o.cung{border-color:transparent;background:none;padding-inline:2px;color:var(--text-dim)}.b-bg-o.cung b{font-weight:600}
 /* Tình hình học tập */
 .b-th-dau{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.b-th-dau>.muc-h{margin:0}.b-th-dau>span{font-size:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
 .b-bang small.b-th-ban{font-weight:700;color:var(--accent)}
