@@ -450,6 +450,8 @@ export function applySuggestedMockWeeks(p: Principal, cycleId: number): { create
 // ==================================================================== lớp thường
 
 export type ClassProgress = {
+  /** Đợt 50b: tên riêng của Progress / Final ở lớp. */
+  tenMoc?: { progress: string | null; final: string | null };
   programmeCode: string | null;
   programmeName: string | null;
   /** Tổng số tuần của chương trình. NULL với lớp FT — FT không có số tuần cố định. */
@@ -741,6 +743,7 @@ function computeProgress(
     finalOverridden: c.final_week_override !== null && c.final_week_override !== undefined,
     progressWeekMacDinh: defProgress,
     progressWeekStart, finalWeekStart, ...(baiThem.length ? { baiThem } : {}),
+    ...(!khongTest && bt.bai.some((b) => !b.bo) ? { tenMoc: { progress: tenBaiRieng(bt, 'progress', null), final: tenBaiRieng(bt, 'final', null) } } : {}),
     checkpointThisWeek,
     phase, phaseLabel,
     weeksLeft, needsPlacement, placementOptions, activeStudents, canXepLop,

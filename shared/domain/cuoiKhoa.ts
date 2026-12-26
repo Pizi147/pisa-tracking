@@ -248,6 +248,7 @@ export function chuDaiKetQua(g: GoiYCuoiKhoa): string {
 }
 
 export type HopKetLuanVao = {
+  /** Đợt 50b: tên riêng của bài cuối. */ tenBai?: string | null;
   ct: string | null; tyLe: number | null; scored: number; required: number;
   mon: readonly { skill: string; ratio: number | null }[];
   goiY: GoiYCuoiKhoa | null;
@@ -286,10 +287,10 @@ export function chuHopKetLuan(x: HopKetLuanVao): HopKetLuan {
     : null;
   const g = x.goiY;
   if (x.tyLe === null || !g || !ct) {
-    return { chinh: `Final Test · ${x.required ? t('{a}/{b} môn có điểm', { a: x.scored, b: x.required }) : t('chưa có điểm')}`, phu: null, nhan: null, tone: 'muted', kyVong };
+    return { chinh: `${x.tenBai ?? 'Final Test'} · ${x.required ? t('{a}/{b} môn có điểm', { a: x.scored, b: x.required }) : t('chưa có điểm')}`, phu: null, nhan: null, tone: 'muted', kyVong };
   }
   const phu = x.mon.map((m) => `${tenMonNgan(ct, m.skill)} ${m.ratio === null ? '—' : Math.round(m.ratio * 100)}`).join(' · ');
-  const chinh = `Final Test ${Math.round(x.tyLe * 100)}%`;
+  const chinh = `${x.tenBai ?? 'Final Test'} ${Math.round(x.tyLe * 100)}%`;
   const pct = `${Math.round(x.tyLe * 100)}%`;
   if (g.dai === 'dat') return { chinh, pct, phu, nhan: 'Pass', tone: 'ok', kyVong };
   if (g.dai === '60_69') return { chinh, pct, phu, nhan: nhanGoiY(g), tone: 'warn', kyVong };

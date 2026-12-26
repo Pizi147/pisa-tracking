@@ -889,7 +889,7 @@ function KetQuaThuongO({ a, ct }: { a: any; ct: string | null }) {
     <>
       <span className="inline-flex flex-wrap items-center gap-1">
         <span className={`font-semibold ${kq.dat || a.sosLevel === 0 ? 'text-kq-bang' : ''}`}>{dich(kq.chinh)}</span>
-        {a.kind !== 'final' && !khongChiaMon && a.sosLevel > 0 && <ChipSos muc={a.sosLevel} thuong dot="Progress Test" ten={null} kyNang={(a.skills ?? []).filter((s: any) => s.outcome === 'fail').map((s: any) => tenMonNgan(ct, s.skill))} />}
+        {a.kind !== 'final' && !khongChiaMon && a.sosLevel > 0 && <ChipSos muc={a.sosLevel} thuong dot={a.tenBai ?? 'Progress Test'} ten={null} kyNang={(a.skills ?? []).filter((s: any) => s.outcome === 'fail').map((s: any) => tenMonNgan(ct, s.skill))} />}
       </span>
       {kq.phu && <div className="text-xs text-slate-400">{dich(kq.phu)}</div>}
     </>

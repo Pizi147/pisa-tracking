@@ -203,6 +203,12 @@ export const kemTenBai = (classId: number | null | undefined, kind: string | nul
   return ten ? { tenBai: ten } : {};
 };
 
+/** Tên riêng của Progress / Final ở một lớp cho nhãn cột, đầu mục (null = lớp không có bài đó); lớp không đặt tên bài → không có trường. */
+export const kemTenMoc = (classId: number): { tenMoc?: { progress: string | null; final: string | null } } => {
+  const progress = tenBaiLop(classId, 'progress', null), final = tenBaiLop(classId, 'final', null);
+  return progress || final ? { tenMoc: { progress, final } } : {};
+};
+
 /** Lớp này có chấm theo tỷ lệ điểm đạt/tổng điểm không (tức là lớp thường). */
 export function isRatioClass(classId: number | null | undefined): boolean {
   if (!classId) return false;

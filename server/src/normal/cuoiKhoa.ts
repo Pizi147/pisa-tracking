@@ -41,7 +41,7 @@ import { phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { chotYeuCau } from '../duyet/yeuCau.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
-import { allProgrammes, evaluateRegular, maCtCuaLuot, nguongDatLop, tenBaiLop } from './regular.ts';
+import { allProgrammes, evaluateRegular, kemTenBai, maCtCuaLuot, nguongDatLop, tenBaiLop } from './regular.ts';
 import { tuanFinalCuaKhoa } from '../fasttrack/mt0.ts';
 import { KHONG_DAT_KHI_DAT, emDaSangFt, huyCaseKyVongKhongCon, kiemDongKyVong, viecPhKetLuanFt, luuYGiuCaseKyVong, mt0TheoLop, taoCaseKyVong, type DongCaseKyVong } from './kyVong.ts';
 
@@ -145,13 +145,13 @@ export function chuCuoiKhoaLo(classId: number, sids: readonly number[],
           AND ${LUOT_LO_TRINH_CUOI_SQL('a')} ORDER BY a.id`,   // lỗi chủ SP 28/10: Cuối khoá của lộ trình hiện tại
     ).all(classId, ...lo) as any[]) luot.set(r.student_id, r.id);
   });
-  const t = tyLeTongLo([...luot.values()]);
+  const t = tyLeTongLo([...luot.values()]), ten = kemTenBai(classId, 'final', null);
   for (const [sid, id] of luot) {
     const x = t.get(id);
     if (!x) continue;
     const h = chuHopKetLuan({
       ct: x.ct, tyLe: x.tyLe, scored: x.scored, required: x.required, mon: x.mon,
-      goiY: goiYCuoiKhoa({ ct: x.ct, tyLe: x.tyLe, monTruot: x.monTruot, nguong: x.nguong, moc: x.mocNguong }), quyetDinh: null, ketLuanFt: null,
+      goiY: goiYCuoiKhoa({ ct: x.ct, tyLe: x.tyLe, monTruot: x.monTruot, nguong: x.nguong, moc: x.mocNguong }), quyetDinh: null, ketLuanFt: null, ...ten,
     });
     out.set(sid, h.phu ? `${h.chinh} (${h.phu})` : h.chinh);
     giuDiem?.set(sid, {
@@ -165,6 +165,7 @@ export function chuCuoiKhoaLo(classId: number, sids: readonly number[],
 }
 
 export type EmCuoiKhoa = {
+  /** Đợt 50b: tên riêng của bài cuối. */ tenBai?: string;
   attemptId: number | null; tyLe: number | null; scored: number; required: number; monTruot: string[];
   /** SV-LOP (R3a): bài Final đủ điểm mọi môn + ngưỡng đạt của lớp — `danhGiaDauRa`. */
   du: boolean; nguong: number | null;
@@ -223,13 +224,14 @@ export function cuoiKhoaTheoHocVien(classId: number, sids?: readonly number[], o
   const tuanFinalLop = o.tuanFinal !== undefined ? o.tuanFinal : [...tyLe.values()].some((t) => t.monTruot.length) ? tuanFinalCuaLop(classId) : null;   // chỉ bổ trợ khi lên FT cần
   const dinhKem = new Map<number, any>();
   for (const r of dinhKemCuaLop(classId)) dinhKem.set(r.student_id, r);
+  const ten = kemTenBai(classId, 'final', null);
   for (const [sid, attemptId] of luotCuaEm) {
     const t = attemptId ? tyLe.get(attemptId) : undefined;
     out.set(sid, {
       attemptId, tyLe: t?.tyLe ?? null, scored: t?.scored ?? 0, required: t?.required ?? 0, monTruot: t?.monTruot ?? [], mon: t?.mon ?? [],
       du: t?.du ?? false, nguong: t?.nguong ?? null,
       goiY: t ? goiYCuaLuot(t, tuanFinalLop) : null,
-      ...ketLuanCuaDong(dinhKem.get(sid)),
+      ...ketLuanCuaDong(dinhKem.get(sid)), ...ten,
     });
   }
   return out;

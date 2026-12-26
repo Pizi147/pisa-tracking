@@ -63,7 +63,7 @@ export type LuoiFTData = { classId: number; classCode: string; chiXem?: boolean;
 export type DotThuong = { attemptId: number | null; kn: KnO };
 /** `progress` | `final`; OV-6b2 lớp liên tục: `cp{n}` = Checkpoint n. */
 export type KindThuong = string;
-export type CotThuong = { kind: KindThuong; nhan: string; /** Đợt 50b: tên riêng của bài. */ tenBai?: string; deXuat: string | null; nhanDeXuat: string | null };
+export type CotThuong = { kind: KindThuong; nhan: string; /** Đợt 50b: tên riêng của bài. */ tenBai?: string; deXuat: string | null; nhanDeXuat: string | null; /** Đợt 50b-2: bài không còn trong lịch lớp, HV cũ còn lượt. */ bo?: true };
 export type HangThuong = {
   studentId: number; ten: string; ma: string; dot: Partial<Record<KindThuong, DotThuong>>;
   /** PR-MT0, N340: MT0 của HV — cột riêng sau Final. */

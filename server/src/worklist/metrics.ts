@@ -60,6 +60,7 @@ import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { missingForClasses } from '../classes/schedule.ts';
 import { lopChoChotLoTrinh } from '../classes/lenhChuyen.ts';
 import { lopKyVong } from '../normal/kyVong.ts';
+import { tenBaiLop } from '../normal/regular.ts';
 import { listMgmtTasks } from './mgmttasks.ts';
 
 /**
@@ -252,7 +253,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
     } else if (unit === 'case') {
       const ds = conn.prepare(
         `SELECT sc.id, sc.title, sc.summary, COALESCE(sc.category, sc.topic) AS mon, sc.category, sc.topic, cy.programme_code AS ct, s.id AS sid, s.full_name, s.student_code,
-                sc.status, sc.detected_at, sc.urgency, sc.sos_level, sc.kck, sc.origin_kind, a.attempt_no, a.kind AS attempt_kind, u.full_name AS nguoi, sc.owner_user_id,
+                sc.status, sc.detected_at, sc.urgency, sc.sos_level, sc.kck, sc.origin_kind, a.attempt_no, a.kind AS attempt_kind, a.class_id AS lop_bai, u.full_name AS nguoi, sc.owner_user_id,
                 COALESCE(cur.class_id, a.class_id) AS lop_id, lc.code AS lop
            FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
            LEFT JOIN learning_cycles cy ON cy.id = sc.cycle_id
@@ -276,11 +277,11 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
       /* 6c-2 (#632 XM-1): điểm lượt mở Case — mốc mở / lặp có band gần nhất, một câu cho cả lô (như Ngăn Case `ketQuaGanNhat`). */
       const diemCase = new Map<number, MetricRow['diemCase']>();
       for (const m of conn.prepare(
-        `SELECT m.case_id, m.attempt_no, ${DIEM_DANG_CO} AS band, m.expectation, a.kind AS attempt_kind
+        `SELECT m.case_id, m.attempt_no, ${DIEM_DANG_CO} AS band, m.expectation, a.kind AS attempt_kind, a.class_id AS lop_bai
            FROM case_milestones m LEFT JOIN assessment_attempts a ON a.id = m.attempt_id
           WHERE m.case_id IN (${ph}) AND m.kind IN ('opened', 'repeat') AND m.band IS NOT NULL ORDER BY m.occurred_on, m.id`,
       ).all(...chunk) as any[]) {
-        if (m.band != null) diemCase.set(m.case_id, { so: Number(m.band), kyVong: m.expectation == null ? null : Number(m.expectation), luot: m.attempt_kind ? nhanDot(m.attempt_kind, m.attempt_no ?? null) : null });
+        if (m.band != null) diemCase.set(m.case_id, { so: Number(m.band), kyVong: m.expectation == null ? null : Number(m.expectation), luot: m.attempt_kind ? tenBaiLop(m.lop_bai, m.attempt_kind, m.attempt_no) ?? nhanDot(m.attempt_kind, m.attempt_no ?? null) : null });
       }
       for (const r of ds) {
         /* MH2: tên môn theo chương trình của lộ trình (FOU "G+V"), không chữ thô "listening". K1-06 (Q26): mở hồ sơ HV ở Ngăn Case. */
@@ -295,7 +296,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
           sos: r.sos_level > 0 ? { muc: r.sos_level, tam: false } : null, kyNang: r.mon ? tenMon(r.ct ?? null, r.mon).replace(' Task', '') : null,
           deMuc: deMucRieng({ title: r.title, mon: r.mon, topic: r.topic, ct: r.ct }),
           moTa: r.summary ? String(r.summary) : null,
-          luot: r.attempt_kind ? nhanDot(r.attempt_kind, r.attempt_no ?? null) : null,
+          luot: r.attempt_kind ? tenBaiLop(r.lop_bai, r.attempt_kind, r.attempt_no) ?? nhanDot(r.attempt_kind, r.attempt_no ?? null) : null,
         });
       }
     } else if (unit === 'phuong-an') {
@@ -372,7 +373,7 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
         const r = luot.get(x.attemptId);
         if (!r) continue;
         const tuan = tuanMon.get(`${x.attemptId}|${x.skill}`) ?? tuanMon.get(`${x.attemptId}|${assessedSkillOf(x.skill)}`) ?? r.week_start ?? null;
-        const ten = r.kind === 'mock' ? `MT${r.attempt_no}` : tenLoaiBai(r.kind, r.attempt_no) ?? r.kind;
+        const ten = r.kind === 'mock' ? `MT${r.attempt_no}` : tenBaiLop(r.class_id, r.kind, r.attempt_no) ?? tenLoaiBai(r.kind, r.attempt_no) ?? r.kind;
         byId.set(x.id, {
           /* PANEL-MC (T5): tiêu đề không còn tên em — tên đã ở `em` (link hồ sơ); "MT2 · R". */
           id: x.id, title: `${ten} · ${tenMonNgan(r.programme_code ?? null, x.skill)}`,
@@ -396,7 +397,8 @@ export function rowsFor(unit: ChiSo['donVi'], ids: number[], metricId?: string, 
            LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN report_periods pr ON pr.id = a.planned_period_id
           WHERE a.id IN (${ph})`,
       ).all(...chunk) as any[]) {
-        const name = r.kind === 'mock' ? `MT${r.attempt_no}` : r.kind === 'checkpoint' ? nhanBai(khoaBai(r.kind, r.attempt_no))   // OV-11h: "Checkpoint 1"
+        const rieng = tenBaiLop(r.class_id, r.kind, r.attempt_no);
+        const name = r.kind === 'mock' ? `MT${r.attempt_no}` : rieng ? `Bài ${rieng}` : r.kind === 'checkpoint' ? nhanBai(khoaBai(r.kind, r.attempt_no))   // OV-11h: "Checkpoint 1"
           : r.kind === 'final' ? 'Bài Final Test' : 'Bài Progress Test';
         byId.set(r.id, {
           id: r.id, title: `${name} · ${r.full_name}`,
