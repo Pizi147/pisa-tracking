@@ -52,3 +52,7 @@ Trên main chưa có loại thẻ `ket_thuc_pa`. Phép kiểm tự chạy mọi 
 - Hoàn tác trên máy có bật đẩy tin: máy của chính mình không kêu.
 
 Lúc code đã mở đúng dải "Chờ GV sửa" trên bản demo (1440 và 1280): GVCN thấy Rút, rút, Hoàn tác được; người ghi vi phạm không thấy Rút; TVV thấy. Máy kiểm `kiem.mjs`: KHÔNG KIỂM ĐƯỢC, tệp không có trong máy phiên cloud.
+
+## Check
+`npm run check` trên commit `c68bf5c` (đã gộp main tới #3580): EXIT 0, `CHECK ĐẠT` (459 s), `TẤT CẢ 9859 KIỂM TRA ĐỀU ĐẠT`, 674 tệp trên 674, tốc độ 97 trên 97, mọi bước `kiem-*` và `tsc web` đạt. Bước `sqld` tự bỏ qua vì máy phiên cloud không có sqld.
+Lượt đầu đỏ 1 ca do nhánh này: N170-7, trần câu của Đề nghị bỏ bước (21 so với 20). Đã nâng trần kèm lý do, chạy lại thì đạt. Sau lượt đạt chỉ sửa tệp bàn giao.
