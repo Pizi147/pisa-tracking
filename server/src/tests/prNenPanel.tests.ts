@@ -102,7 +102,7 @@ export async function runPrNenPanelTests(t: YThucTestKit) {
 
   check('NEN-PANEL rà #530 · đang lưu: ô nháp chỉ đọc (chữ gõ thêm lúc gửi không bị xoaNhap xoá); bàn phím chỉ đo ở panel ngoài cùng; 375 toàn màn', () => {
     /* CASE-PA-UI b: GhiNhanh gỡ — Ghi kết quả PA mở form đủ (`GhiKetQuaPanel`) trong thẻ PA. */
-    for (const [f, re] of [['web/src/modules/cases/CapNhatTuan.tsx', /value=\{progress\} readOnly=\{busy\}/],
+    for (const [f, re] of [['web/src/modules/cases/CapNhatTuan.tsx', /value=\{progress\} readOnly=\{busy\} onChange=\{setProgress\}/],
       ['web/src/modules/yThuc/XacNhanXuLyPanel.tsx', /value=\{moTa\} readOnly=\{busy\}/],
       ['web/src/modules/yThuc/CaseSosControls.tsx', /value=\{moTa\} disabled=\{busy\}/]] as const) {
       assert(re.test(docSach(f)), `${f}: ô nháp chưa khoá khi đang lưu`);

@@ -42,41 +42,22 @@ export async function runPrHoanThanhCaseTests(t: YThucTestKit) {
     assert(sau.cs !== 'done' && (sau.ps === 'started' || sau.ps === 'planned'), JSON.stringify(sau));
   }));
 
-  check('HTC-2 · web: ô tick "Hoàn thành Case" (không dấu "?") chỉ khi kết thúc PA (Kết thúc PA / Kết quả cuối) + PA cuối + người xem hoàn thành được; lưu kết quả rồi /cases/:id/outcome (PR-64 K5, thay lời 13/11: có Hoàn tác = mở lại Case rồi đảo lần ghi)', () => {
-    const c = web('cases/CapNhatTuan.tsx');
-    assert(/\{t\('Lưu xong thì hoàn thành Case'\)\}/.test(c) && !/Hoàn thành Case luôn\?|'Hoàn thành Case\?'/.test(c), 'nhãn ô tick');   // N116 (v31): nhãn "Lưu xong thì hoàn thành Case"
-    assert(/const ketThucPa = !sua && \(lanCuoi \|\| decision === 'end'\)/.test(c) && /hoanThanhCase && ketThucPa/.test(c), 'điều kiện hiện ô');
-    assert(/api\.post\(`\/cases\/\$\{hoanThanhCase\.caseId\}\/outcome`/.test(c) && /if \(moCase\) await api\.post\(`\/cases\/\$\{moCase\}\/mo-lai`, \{ hoanTac: true \}\)/.test(c), 'gọi Hoàn thành; Hoàn tác mở lại Case (PR-64 K5)');
-    assert(/const noteHt = htNote \?\? \(nhanXetTheoBuoi \? ghepBuoi : progress\)/.test(c), 'kết luận điền sẵn Nhận xét');
-    const p = web('cases/CasePanel.tsx');
-    assert(/hoanThanhCase=\{paCuoiHoanThanh\(data, iv\.id\)/.test(p) && /ketLuanSan=/.test(p), 'CasePanel truyền PA cuối + kết luận sẵn');
+  check('HTC-2 · Đợt 39b (N494): lần cuối của PA cuối chọn Kết thúc Case · Tiếp tục theo dõi trong form, MỘT lần lưu; Hoàn tác đảo cả lần ghi; form Hoàn thành Case ở Kết luận vẫn điền sẵn kết luận', () => {
+    const c = web('cases/CapNhatTuan.tsx'), p = web('cases/CasePanel.tsx');
+    assert(/const coCuoi = lanCuoi && !ketThucVang && pa\.kind !== 'bo_tro_mien_phi' && !pa\.gvCuCuoi && \(sua \? !!g\?\.cuoi : !!caseCuoi\)/.test(c), 'điều kiện hiện hai nút');
+    assert(/coCuoi \? chon \|\| 'ket_thuc_case'/.test(c), 'chọn sẵn Kết thúc Case');
+    assert(!/\/outcome`/.test(c) && !/mo-lai`/.test(c), 'không gọi thêm lần thứ hai');
+    assert(/caseCuoi=\{paCuoiHoanThanh\(data, iv\.id\) \? caseCuoi : null\}/.test(p) && /ketLuanSan=/.test(p), 'CasePanel truyền PA cuối + kết luận sẵn');
     assert(/useState\(ketLuanSan \?\? ''\)/.test(web('cases/ThaoTacCase.tsx')), 'Hoàn thành Case điền sẵn kết luận (G2-07)');
   });
 
   check('HTC-3 · dòng Case (G2-04): mọi PA đã khép, Case chưa xong → "n PA xong · chờ Hoàn thành" ở hồ sơ HV + hồ sơ lượt Mock (không "Chưa có PA")', () => {
     assert(/\{n\} PA xong · chờ Hoàn thành/.test(web('students/CotCaseHv.tsx')) && /\{n\} PA xong · chờ Hoàn thành/.test(web('fasttrack/MockDetailPage.tsx')), 'chữ mới');
   });
-  check('HTC-4 · rà 11/11 (việc để sau #3): "Kết thúc sớm…" PA quy chế có ô "Hoàn thành Case" khi là PA cuối; mức chọn, kết luận điền sẵn lý do; Hoàn tác mở lại Case rồi mở lại PA', () => {
+  check('HTC-4 · Đợt 39b (N494): "Kết thúc sớm…" chỉ kết thúc PA, không kèm ô hoàn thành Case; Hoàn tác mở lại PA', () => {
     const p = web('cases/CasePanel.tsx');
-    assert(/<KetThucSom iv=\{iv\} hoanThanhCase=\{paCuoiHoanThanh\(data, iv\.id\)/.test(p), 'CasePanel truyền PA cuối cho Kết thúc sớm');
     const k = p.slice(p.indexOf('function KetThucSom('), p.indexOf('/** Mockup `.ket`'));
-    assert(/\{t\('Lưu xong thì hoàn thành Case'\)\}/.test(k) && /const noteHt = htNote \?\? lyDo/.test(k), 'ô tick + kết luận = lý do');   // N116 (v31)
-    assert(k.indexOf('/ket-thuc`') < k.indexOf('/outcome`') && k.indexOf('/mo-lai`') < k.indexOf('/hoan-tac-ket-thuc`'), 'thứ tự gọi: kết thúc PA → hoàn thành; Hoàn tác: mở lại Case → mở lại PA');
-  });
-  check('HTC-5 · GD-20d: ô "Hoàn thành Case" bật sẵn chỉ khi đủ ba (Kết thúc PA · PA cuối · Tiến bộ rõ; Bổ trợ miễn phí: Mini Test ≥ ngưỡng chung); tay GV thắng; dòng quy chế theo ô tick', () => {
-    const bs = d.hoanThanhCaseBatSan;
-    const mt = d.nguongMiniTest(null);
-    const co = { ketThuc: true, outcome: 'improved', boTroMienPhi: false, mtTyLe: null, mtNgay: null };
-    assert(bs(co) === true, 'đủ ba → bật');
-    assert(bs({ ...co, ketThuc: false }) === false, 'không kết thúc PA → tắt');
-    for (const o of ['partial', 'unchanged', 'worse', 'insufficient', '']) assert(bs({ ...co, outcome: o }) === false, `Tiến triển ${o} → tắt`);
-    const bt = { ...co, outcome: 'partial', boTroMienPhi: true, mtNgay: null };
-    assert(bs({ ...bt, mtTyLe: mt }) === true && bs({ ...bt, mtTyLe: 1 }) === true, 'Bổ trợ miễn phí: Mini Test ≥ ngưỡng → bật (không xét Tiến triển)');
-    assert(bs({ ...bt, mtTyLe: mt - 0.01 }) === false && bs({ ...bt, mtTyLe: null }) === false && bs({ ...bt, mtTyLe: NaN }) === false, 'dưới ngưỡng / chưa nhập → tắt');
-    assert(/const batSan = !!hoanThanhCase && hoanThanhCaseBatSan\(/.test(web('cases/CapNhatTuan.tsx')), 'PA cuối: chỉ bật sẵn khi form có `hoanThanhCase` (paCuoiHoanThanh)');
-    const qc = (htCase?: boolean) => d.quyCheGhiKetQua({ han: null, decision: 'end', deXuat: false, lanCuoi: false, batBuoc: false, miniTest: false, htCase }).chu;
-    assert(/còn mở · không hạn/.test(qc(false)) && /mở lại được ở thẻ Case/.test(qc(true)), 'dòng quy chế theo ô tick');
-    const c = web('cases/CapNhatTuan.tsx');
-    assert(/const htCase = htTay \?\? batSan/.test(c) && !/setHtCase/.test(c), 'tay GV thắng bật sẵn');
+    assert(!/outcome`|type="checkbox"/.test(k), 'còn ô hoàn thành Case');
+    assert(k.indexOf('/ket-thuc`') > 0 && k.indexOf('/hoan-tac-ket-thuc`') > k.indexOf('/ket-thuc`'), 'thứ tự gọi');
   });
 }

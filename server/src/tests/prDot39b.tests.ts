@@ -182,7 +182,10 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     bang([d.tenKhac(moi()), d.moTaPa(moi())], [DAI, 'nghe chép và đọc to'], 'giữ tên cũ, đổi nội dung');
     const cuoi = (conn.prepare('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?').get(ivId) as any).id;
     chan400(() => cases.suaKetQua(P.lrTeacher, cuoi, than({ ghiRoKhac: `${DAI}!` })), 'tên dài khác', /61/);
-    assert(/loiFormPa\(paThay, \{ tienTo: 'moi-', goc: sua\?\.giaTri\.newPlan\?\.kind === paThay\.kind \? dau\.thay : undefined \}\)/.test(fs.readFileSync(path.join(process.cwd(), 'web/src/modules/cases/CapNhatTuan.tsx'), 'utf8')), 'form Thay PA chưa so với bản cũ');
+    const paDai = { ...d.paMoi('other_proposal'), ghiRo: 'T'.repeat(45), description: 'Hai bài điền bảng mỗi tuần' };
+    const tenLoi = (ghiRo: string) => d.loiChonKetQua({ luaChon: 'thay', outcome: 'improved', nhanXet: null, noiDungPa: '', huong: '', lyDo: 'đổi cách', muc: '', moTa: '', paMoi: { ...paDai, ghiRo },
+      cu: { luaChon: 'thay', nhanXet: '', huong: '', lyDo: 'đổi cách', moTa: '', paMoi: paDai } }).map((x: any) => x.nhan);
+    bang([tenLoi(paDai.ghiRo), tenLoi('K'.repeat(45))], [[], ['Tên phương án']], 'form Thay PA so với bản cũ');
   }));
 
   check('39b-2f · bảng Trao đổi với PH: người chỉ có vai BPXL không thấy dòng Case; Admin thấy', () => thu(() => {
@@ -677,6 +680,41 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     const het = anhMoi(caseId);
     bang(Object.keys(sau).filter((k) => sau[k] !== het[k]), [], 'đã ghi kỳ sau: không đổi gì');
   }));
+
+  // ---------------------------------------------------------------- Việc 8 · form Kết quả PA theo khung v75
+  check('39b-8 · form Kết quả PA: thân gửi đúng ở bảy lựa chọn (Kết thúc PA + "Không tiến bộ" → xin_ket_thuc); ô thiếu có Quyết định, Nhận xét chỉ có nhãn; chữ nút nói đúng việc sẽ xảy ra', () => {
+    const nx = 'Tiến bộ: nghe được số điện thoại', nd = 'Tập trung: nghe chép hai đoạn mỗi tuần', LY = 'HV cần người kèm ở nhà';
+    const f = (o: any = {}) => ({ luaChon: '', outcome: 'improved', nhanXet: nx, noiDungPa: nd, huong: nd, lyDo: '', muc: '', moTa: '', paMoi: d.paMoi(''), ...o });
+    const paMoi = { ...d.paMoi('extra_homework'), description: 'Hai bài điền bảng mỗi tuần' };
+    const than = (o: any) => d.thanGuiKetQua(f(o)), thieu = (o: any) => d.loiChonKetQua(f(o)).map((x: any) => x.nhan);
+    bang(than({ luaChon: 'tiep_tuc', huong: 'Tập trung: đoán từ khoá trước khi nghe' }), { decision: 'keep', noiDung: 'Tập trung: đoán từ khoá trước khi nghe' }, 'Tiếp tục');
+    bang(than({ luaChon: 'thay', paMoi, lyDo: LY }), { decision: 'replace', newPlan: { kind: 'extra_homework', description: 'Hai bài điền bảng mỗi tuần' }, decisionNote: LY }, 'Thay PA');
+    bang(than({ luaChon: 'de_xuat', paMoi, lyDo: LY, huong: 'chữ gõ dở ở Tiếp tục' }), { decision: 'keep', noiDung: nd, deXuatPa: { kind: 'extra_homework', description: 'Hai bài điền bảng mỗi tuần', lyDo: LY } }, 'Thay PA quy chế');
+    bang(than({ luaChon: 'xin_ho_tro', lyDo: LY }), { decision: 'ask_manager', decisionNote: LY }, 'Xin hỗ trợ Head');
+    bang(than({ luaChon: 'ket_thuc_pa', outcome: 'unchanged', lyDo: LY }), { decision: 'xin_ket_thuc', decisionNote: LY }, 'Kết thúc PA khi Không tiến bộ');
+    bang([than({ luaChon: 'ket_thuc_case' }), than({ luaChon: 'ket_thuc_case', outcome: 'insufficient', muc: 'unchanged' })], [{ cuoi: { ket: 'ket_thuc' } }, { cuoi: { ket: 'ket_thuc', muc: 'unchanged' } }], 'Kết thúc Case');
+    bang(than({ luaChon: 'theo_doi', moTa: 'Nguyên nhân: đọc chậm ', luc: 'L1', paMoi }), { cuoi: { ket: 'theo_doi', moTa: 'Nguyên nhân: đọc chậm', luc: 'L1', paMoi: { kind: 'extra_homework', description: 'Hai bài điền bảng mỗi tuần' } } }, 'Tiếp tục theo dõi');
+    /* Sửa lần Điều chỉnh cũ: vẫn là Điều chỉnh với số buổi đã ghi và nội dung đang gõ. */
+    const goc = { ...d.paMoi('self_study'), description: nd, soBuoi: '4' }, v = { ...goc, soBuoi: '6' };
+    const cu = { luaChon: 'tiep_tuc', nhanXet: nx, huong: nd, lyDo: 'đổi số buổi', moTa: '', paMoi: d.paMoi(''), dc: { v, goc } };
+    bang(than({ luaChon: 'tiep_tuc', huong: 'Tập trung: chép chính tả', cu }), { decision: 'adjust', adjust: { description: 'Tập trung: chép chính tả', soBuoi: 6 }, decisionNote: 'đổi số buổi' }, 'sửa lần Điều chỉnh cũ');
+
+    bang(thieu({}), ['Quyết định'], 'chưa chọn quyết định');
+    bang(thieu({ luaChon: null }), [], 'lần ghi không có quyết định');
+    bang(thieu({ luaChon: 'tiep_tuc', nhanXet: d.dienMau('', KQ) }), ['Nhận xét'], 'Nhận xét chỉ có nhãn');
+    bang(thieu({ luaChon: 'tiep_tuc', huong: 'Tập trung: \nLưu ý: ' }), ['Hướng cải thiện'], 'Hướng cải thiện chỉ có nhãn');
+    bang([thieu({ luaChon: 'dieu_chinh' }), thieu({ luaChon: 'thay' }), thieu({ luaChon: 'xin_ho_tro' })], [['Cách điều chỉnh'], ['Phương án mới', 'Lý do'], ['Cần Head giúp gì']], 'Điều chỉnh');
+    bang([thieu({ luaChon: 'ket_thuc_case', outcome: 'insufficient' }), thieu({ luaChon: 'theo_doi' })], [['Kết quả của Case'], ['Mô tả Case', 'Phương án mới']], 'lần cuối');
+    bang(thieu({ luaChon: 'tiep_tuc', nhanXet: 'ngắn', huong: 'cũ', cu: { ...cu, nhanXet: 'ngắn', huong: 'cũ' } }), [], 'sửa lần ghi cũ: chữ ngắn giữ nguyên thì không chặn');
+
+    const nut = (luaChon: string, kindMoi = '', duyetDuoc = false) => d.nutLuuKetQua({ luaChon, kindMoi, duyetDuoc });
+    bang([nut(''), nut('tiep_tuc'), nut('thay', 'tutor'), nut('thay', 'other_proposal'), nut('de_xuat', 'tutor'), nut('ket_thuc_pa'), nut('ket_thuc_pa', '', true), nut('ket_thuc_case'), nut('theo_doi', 'tutor'), nut('theo_doi', 'other_proposal')],
+      ['Lưu', 'Lưu', 'Lưu', 'Lưu, gửi Head duyệt', 'Lưu, gửi Head duyệt', 'Lưu, gửi Head duyệt', 'Lưu', 'Lưu, kết thúc Case', 'Lưu và chạy PA mới', 'Lưu, gửi Head duyệt'], 'chữ nút');
+
+    const cn = fs.readFileSync(path.join(process.cwd(), 'web/src/modules/cases/CapNhatTuan.tsx'), 'utf8'), cp = fs.readFileSync(path.join(process.cwd(), 'web/src/modules/cases/CasePanel.tsx'), 'utf8');
+    assert(/\.\.\.thanGuiKetQua\(form\)/.test(cn) && /loiChonKetQua\(form\)/.test(cn) && /nutLuuKetQua\(/.test(cn), 'form dùng hàm chung');
+    assert(!/Lưu xong thì hoàn thành Case/.test(cn + cp) && !/api\.post\(`\/cases\/\$\{[^}]+\}\/outcome`/.test(cn + cp), 'bỏ ô hoàn thành Case và lần gọi thứ hai');
+  });
 
   // ---------------------------------------------------------------- Việc 9 · nhận xét MT, ô có nhãn trên web
   check('39b-9 · nhận xét MT chỉ có nhãn = chưa viết: nhắc như ô trống, máy chủ lưu NULL và Case MT vẫn chờ mô tả; có chữ thì bỏ nhãn trống; ô có chữ cũ không bị chèn nhãn', () => thu(() => {

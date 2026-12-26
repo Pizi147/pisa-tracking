@@ -1066,11 +1066,6 @@ export const PLAN_DECISION_NGHIA: Record<PlanDecision, string> = {
   ask_manager: t('Lưu như Tiếp tục, gửi câu hỏi cho Head'),
   xin_ket_thuc: t('Gửi Head duyệt, PA chạy tới khi duyệt'),
 };
-/** Nút chính ở chân panel theo quyết định đang chọn. */
-export const NUT_LUU_KET_QUA: Record<PlanDecision, string> = {
-  /* GD-3 (mockup v21 K4c, lời chủ SP 13/11): Giữ nguyên → nút "Lưu". */
-  keep: t('Lưu'), adjust: t('Lưu điều chỉnh'), replace: t('Lưu thay PA'), end: t('Lưu kết thúc'), ask_manager: t('Gửi Head'), xin_ket_thuc: t('Lưu, gửi Head duyệt'),   // PR-62: không trùng tên lựa chọn "Thay PA" / "Kết thúc PA"
-};
 
 export function decisionToStep(d: PlanDecision): { mode: ResultMode; nextStep: NextStep } {
   switch (d) {
@@ -1098,11 +1093,6 @@ export function decisionBlockedReason(outcome: string, d: PlanDecision): string 
   if (decisionsFor(outcome).includes(d)) return null;
   if (!canEndWithOutcome(outcome)) return t('"Chưa đủ dữ liệu" thì chưa kết thúc phương án được. Chọn Tiếp tục, Điều chỉnh hoặc Thay PA.');
   return t('Kết quả chưa tốt thì chưa khép suông được. Chọn Thay PA hoặc Xin hỗ trợ từ Head.');
-}
-
-/** Điều chỉnh và Thay bắt buộc ghi lý do (rulebook §18.2: "vì sao đổi"). */
-export function decisionNeedsReason(d: string): boolean {
-  return d === 'adjust' || d === 'replace';
 }
 
 /** Lý do mặc định khi GV sửa gợi ý tự động ngay lúc xác nhận mà không ghi lý do (PR-S2, Q7). */

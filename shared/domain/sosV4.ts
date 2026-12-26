@@ -24,7 +24,6 @@ import { kemKy, type PaKy } from './week.ts';
 export const hanXacNhan = (ngay: string, muc: { sosLevel?: number | null; urgency?: string | null; thuong?: boolean } = {}) => hanTheoNgay(ngay, soNgayHanXacNhan({ ...muc, moc: ngay }));
 
 export const GOI_Y_MO_TA_PA = t('Tập trung phần nào, kiến thức nào');   // Đợt 8 · N321                       // Q28-1; N273 c6: PA về chủ Case, bỏ "ai sẽ thực hiện"
-export const GOI_Y_KET_QUA_PA = t('Đã cải thiện ở phần nào, như thế nào, kết quả cụ thể');  // Q28-2; PR-LUI-a2: "ai" đã có ô Người phụ trách
 
 /** Mốc quy chế tính từ NGÀY XÁC NHẬN PA (§3.1d, K3-46): dùng lại `sosPlanEndDate` với createdOn = ngày xác nhận. */
 export function mocQuyChe(span: AcademicSupportSpan, ctx: { ngayXacNhan: string; nextMtSunday?: string | null; examDate?: string | null }): string | null {

@@ -82,7 +82,6 @@ export async function runPrLuiA2Tests(t: YThucTestKit) {
     const ct = cases.caseDetail(QL, caseId);
     assert(ct.followups[0].nguoiDay === ten, JSON.stringify(ct.followups[0]));
     assertThrows(() => ketQua(ivId, { remainingIssue: 'x'.repeat(d.TRAN_CHU_DAI + 1) }), new RegExp(`^Vấn đề còn tồn / Ghi chú tối đa ${d.TRAN_CHU_DAI} ký tự\\.$`), 'quá trần kỹ thuật');
-    assert(d.GOI_Y_KET_QUA_PA === 'Đã cải thiện ở phần nào, như thế nào, kết quả cụ thể', d.GOI_Y_KET_QUA_PA);
   }));
 
   const { migratePrLuiA2 } = await import('../migrate/prLuiA2.ts');

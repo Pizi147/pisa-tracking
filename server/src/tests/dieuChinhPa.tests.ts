@@ -159,8 +159,6 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
     assert(domain.NEXT_STEP_LABEL.adjust === 'Điều chỉnh' && domain.NEXT_STEP_LABEL.continue === 'Tiếp tục'
       && domain.NEXT_STEP_LABEL.propose === 'Thay PA', `Nhãn bước: ${JSON.stringify(domain.NEXT_STEP_LABEL)}`);
     assert(domain.stepsForMode('monitor', 'unchanged').join(',') === 'continue,adjust', 'Theo dõi tiếp phải cho Giữ nguyên và Điều chỉnh');
-    assert(domain.decisionNeedsReason('adjust') && domain.decisionNeedsReason('replace') && !domain.decisionNeedsReason('keep')
-      && !domain.decisionNeedsReason('end'), 'Chỉ Điều chỉnh và Thay bắt lý do');
   });
 
   // ================================================================== 3. Ghi kết quả với quyết định
