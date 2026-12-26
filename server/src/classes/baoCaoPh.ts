@@ -16,7 +16,7 @@ import { ghiNhatKy, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
 import { classProgressMany, tienDoMocLop, type ClassProgress } from './schedule.ts';
-import { allProgrammes, programmeByCode } from '../normal/regular.ts';
+import { allProgrammes, programmeByCode, tenBaiLop } from '../normal/regular.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { khoaCuaNguoi, type VaiCuaViec } from '../worklist/viecKhoa.ts';
 import { doiDuoc } from '../worklist/ghiDe.ts';
@@ -575,7 +575,7 @@ export function diemGoc(c: Lop, d: DotBc, phanKhoa: string, emIds: readonly numb
     if (out.has(r.student_id)) continue;   // mới nhất trước
     out.set(r.student_id, ft
       ? { so: r.band, tong: null, kyVong: kyVongCuaLuot(r), nguong: null, luot: `MT${r.attempt_no}`, tuan: r.tuan ?? null }
-      : { so: r.raw_score, tong: r.raw_total ?? null, kyVong: null, nguong, luot: r.kind === 'progress' ? 'Progress' : r.kind === 'checkpoint' ? nhanBai(khoaBai(r.kind, r.attempt_no)) : 'Final', tuan: r.tuan ?? null });
+      : { so: r.raw_score, tong: r.raw_total ?? null, kyVong: null, nguong, luot: tenBaiLop(c.id, r.kind, r.attempt_no) ?? (r.kind === 'progress' ? 'Progress' : r.kind === 'checkpoint' ? nhanBai(khoaBai(r.kind, r.attempt_no)) : 'Final'), tuan: r.tuan ?? null });
   }
   return out;
 }

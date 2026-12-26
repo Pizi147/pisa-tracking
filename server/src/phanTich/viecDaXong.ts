@@ -41,6 +41,7 @@ import { LOC_NHANH, khopLocNhanh, type LocNhanh } from '../../../shared/domain/c
 import { tabAdminCua } from '../../../shared/domain/congViecNhe.ts';
 import { boDau } from '../../../shared/huongDan/kieu.ts';
 import { badRequest } from '../util.ts';
+import { tenBaiLop } from '../normal/regular.ts';
 import { CON_LAM, HOAT_DONG_O } from '../worklist/hieuLuc.ts';
 import { cnTheoDoiBc, dongTheoDoiBcPh, truongDongBc } from '../classes/theoDoiBcPh.ts';
 import { HAN_TAY_BG_SQL, type LoaiKhung } from '../worklist/khungViec.ts';
@@ -143,7 +144,7 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
             EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.preset = 1) AS co_qc,
             EXISTS (SELECT 1 FROM sos_case_history h WHERE h.case_id = sc.id AND h.field = 'chon_pa') AS chon_pa,   -- N331: tên việc như lúc còn mở
             l.id AS lop, l.code AS ma, l.is_fast_track AS ft, s.branch_id AS cn_,
-            a.attempt_no AS lan, a.kind AS loai_bai, sc.topic, ${tuanKnSql('a.id', 'sc.topic', '(SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id)')} AS tuan_thi
+            a.attempt_no AS lan, a.kind AS loai_bai, a.class_id AS lop_bai, sc.topic, ${tuanKnSql('a.id', 'sc.topic', '(SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id)')} AS tuan_thi
        FROM sos_cases sc JOIN students s ON s.id = sc.student_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
        JOIN classes l ON l.id = COALESCE(a.class_id, ${lopEm('sc.student_id', 'NULL')})   -- lớp của lượt trước, như COT_CASE của Công việc
       WHERE s.branch_id ${CN_IN} AND l.branch_id = s.branch_id AND sc.owner_user_id IS NOT NULL
@@ -157,7 +158,7 @@ function mucXongCn(c: Ky, kemThieuNgay = false): (() => DongCn[])[] {
     /* `caseSos` + mức SOS: dòng gộp như Công việc (Case SOS FT giữ từng dòng / gộp theo mức SOS). */
     const ca = { href: duongHoSoHocVien(r.hv, { caseId: r.id }), caseSos: !!r.sos, sos: r.sos_level ?? null, caseId: r.id as number };
     /* v35 XM-A3 (PTA 08/12): Case đã xong vẫn ghi lượt · tuần · kỹ năng như khi đang làm (`mywork` dòng Case) — cột đã đọc, 0 câu thêm. */
-    const bai = { contextLabel: nhanDotNgan(r.loai_bai, r.lan), tuanThi: r.tuan_thi ?? null, kyNang: kyHieuKyNang(bangLop().get(r.lop)?.ct ?? null, r.topic ?? '') };
+    const bai = { contextLabel: tenBaiLop(r.lop_bai, r.loai_bai, r.lan) ?? nhanDotNgan(r.loai_bai, r.lan), tuanThi: r.tuan_thi ?? null, kyNang: kyHieuKyNang(bangLop().get(r.lop)?.ct ?? null, r.topic ?? '') };
     if (r.sos) {
       them({ ...lopCua(r), owner: r.owner, han: r.han_xac_nhan, xong: r.mo_ta ? String(r.mo_ta).slice(0, 10) : null, daXong: !!r.co_mo_ta },
         { ...ca, ...bai, ...(r.mt && r.lan ? { luot: `mt:${r.lan}`, kn: r.topic ?? undefined } : {}), key: `${r.mt ? 'ghi_nhan_xet' : 'cause'}:${r.id}`, group: r.mt ? 'ghi_nhan_xet' : 'cause', tieuDe: r.mt ? 'Mô tả Case' : 'Xác nhận Case' });

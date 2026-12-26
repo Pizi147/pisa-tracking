@@ -14,7 +14,7 @@ import { phamViPhanTich } from './phamVi.ts';
 import { mondayOf } from '../platform/week.ts';
 import { entryBandsOf, loadBundle, resultOf, type AttemptBundle } from '../fasttrack/attempts.ts';
 import { expectationFor, failingEntrySkills } from '../fasttrack/scoring.ts';
-import { allProgrammes, type ProgrammeInfo } from '../normal/regular.ts';
+import { allProgrammes, tenBaiLop, type ProgrammeInfo } from '../normal/regular.ts';
 import { evaluateAttemptRow, luotKck } from '../worklist/danhGia.ts';
 import { rowsFor, type MetricRow } from '../worklist/metrics.ts';
 import { mockTrongKhoang } from './ketQuaThi.ts';
@@ -241,7 +241,7 @@ function tinh(p: Principal, f: FilterTongHop) {
   const conCua = (a: any): { khoa: string; nhan: string; sortKey: readonly unknown[] } => {
     if (f.theo === 'lop') {
       const kd = khoaDot(a.kind, a.attempt_no);
-      return { khoa: `dot:${kd}`, nhan: nhanDot(a.kind, a.attempt_no), sortKey: [thuTuDot(kd)] };
+      return { khoa: `dot:${kd}`, nhan: (a.kind !== 'checkpoint' && tenBaiLop(a.class_id, a.kind, a.attempt_no)) || nhanDot(a.kind, a.attempt_no), sortKey: [thuTuDot(kd)] };
     }
     if (f.theo === 'dot') return { khoa: `lop:${a.class_id}`, nhan: a.class_code ?? `#${a.class_id}`, sortKey: [a.branch_id ?? 0, a.class_code ?? ''] };
     return { khoa: `lop:${a.class_id}`, nhan: a.class_code ?? `#${a.class_id}`, sortKey: [a.class_code ?? ''] };
@@ -587,7 +587,7 @@ export function dongBaiThuongCua(attemptIds: readonly number[]): Map<number, Don
     const tl = a.kind === 'final' && ev.tyLeTong != null ? ev.tyLeTong : null;
     out.set(a.id, {
       attemptId: a.id, studentId: a.student_id, ten: ten.get(a.student_id) ?? '', classId: a.class_id ?? null, lop: a.class_code ?? '',
-      chuongTrinh: (ma && programmes.get(ma)?.name) || ma || '', bai: a.kind, nhanBai: nhanBai(khoaBai(a.kind, a.attempt_no)), tuan: a.week_start,
+      chuongTrinh: (ma && programmes.get(ma)?.name) || ma || '', bai: a.kind, nhanBai: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanBai(khoaBai(a.kind, a.attempt_no)), tuan: a.week_start,
       mon, tong: tl === null ? null : Math.round(tl * 1000) / 10, datTong: tl === null || ev.nguong === undefined ? null : tl >= ev.nguong, nguong: ev.nguong,
     });
   }

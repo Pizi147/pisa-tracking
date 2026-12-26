@@ -17,8 +17,8 @@ import { examPlanOf } from '../fasttrack/cycles.ts';
 import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
 export type { DauVaoFt };
 import { dotHoanTatMany, quyenSuaSauHoanTat, type HoanTatInfo } from '../fasttrack/hoanTat.ts';
-import { caseMoTheoEm, standingFor, standingLine } from '../students/standing.ts';
-import { allProgrammes, evaluateRegular, nguongDatLop, programmeOfClass } from '../normal/regular.ts';
+import { caseMoTheoEm, diemHvTuStanding, standingFor, standingLine } from '../students/standing.ts';
+import { allProgrammes, evaluateRegular, kemTenBai, nguongDatLop, programmeOfClass, tenBaiLop } from '../normal/regular.ts';
 import { cuoiKhoaTheoHocVien, type EmCuoiKhoa } from '../normal/cuoiKhoa.ts';
 import { tomTatLuotCuaLop } from '../cham/diemTheoLuot.ts';
 import { chipBaoCaoPh } from './baoCaoPh.ts';
@@ -37,7 +37,6 @@ import { duocSuaCaLop } from './suaCaLop.ts';
 import { sauThiTheoEm } from '../loTrinh/thiThat.ts';
 import { luuPhanCong } from './phanCongGv.ts';
 import { theoGvcnCuaLop } from '../worklist/giaoViec.ts';
-import { diemTuStanding } from '../worklist/diemDong.ts';
 import { cotMoc, lenhVaMoc } from './mocChuyen.ts';
 
 /**
@@ -536,7 +535,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
         const regViews = regularSkillViews(a, bundle.skillRows.get(a.id), scores, today, mon);
         return {
           id: a.id, attemptNo: a.attempt_no, cycleSeq: a.cycle_seq, route: null,
-          kind: a.kind, kindLabel: tenLoaiBai(a.kind, a.attempt_no) ?? a.kind,
+          kind: a.kind, kindLabel: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? tenLoaiBai(a.kind, a.attempt_no) ?? a.kind, ...kemTenBai(a.class_id, a.kind, a.attempt_no),
           periodCode: a.period_code, weekStart: (a.week_start ?? null) as string | null, lichSu: false,
           status: a.status,
           scoredRequired: r.scored, requiredCount: r.required,
@@ -697,7 +696,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
       standing: standing.get(s.id) ?? null,
       standingLine: standing.has(s.id) ? standingLine(standing.get(s.id)!) : null,
       /** SUA-2211-B (chủ SP 22/11 ý 8): dòng điểm lượt gần nhất (cùng hàm panel một em, 0 câu) — panel "Đạt MT" đầu hồ sơ lớp ghi L R W S · Overall / KV. */
-      diemHv: standing.has(s.id) ? diemTuStanding(standing.get(s.id)!) : null,
+      diemHv: standing.has(s.id) ? diemHvTuStanding(standing.get(s.id)!) : null,
       /** OV-10b: liên hệ — cột Phụ huynh của TVV / CX (mọi vai xem được ở hồ sơ HV). */
       lienHe: locLienHe({ phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null }, vaiLop),
       /** Giữ tên cũ cho các màn đang đọc, nhưng nay lấy từ KẾT QUẢ BÀI chứ không từ case. */

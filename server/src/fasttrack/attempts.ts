@@ -44,7 +44,7 @@ import {
 } from './ketQuaHuy.ts';
 import { chuanHoaNguoiThucHien } from '../cases/nguoiThucHien.ts';
 import { caseCuaLuot, docCaseCuaLuot } from '../cases/caseLop.ts';
-import { allProgrammes, chuongTrinhCuaLuot, chuongTrinhTyLeCuaLuot, dongLopLuoi, evaluateRegular, isRatioClass, maCtCuaLuot, nguongDatLop, refreshRegularOutcome } from '../normal/regular.ts';
+import { allProgrammes, chuongTrinhCuaLuot, chuongTrinhTyLeCuaLuot, dongLopLuoi, evaluateRegular, isRatioClass, kemTenBai, maCtCuaLuot, nguongDatLop, refreshRegularOutcome, tenBaiLop } from '../normal/regular.ts';
 import { HV_DANG_HOC_SQL, LOP_CON_VIEC_SQL, LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { lamMoiDiemBanChup } from '../loTrinh/banChup.ts';
 import { dongBoCheTaiFinal } from '../normal/cuoiKhoa.ts';
@@ -987,7 +987,7 @@ export function listAttempts(p: Principal, f: AttemptFilters = {}) {
         /** MH2: mã chương trình lớp — tên môn FOU G+V/P ở danh sách. */
         programmeCode: ma,
         cycleId: a.cycle_id, cycleSeq: a.cycle_seq, route: null,
-        attemptNo: a.attempt_no,
+        attemptNo: a.attempt_no, ...kemTenBai(a.class_id, a.kind, a.attempt_no),
         target: null,
         period: a.planned_period_id
           ? { id: a.planned_period_id, code: a.period_code, weekStart: a.period_start, weekEnd: a.period_end }
@@ -2084,7 +2084,7 @@ export function chanKhoiPhucThuong(a: any, nhan: string, p?: Principal): string 
  */
 export function moLaiLuotNeuHuy(p: Principal, a: any): void {
   if (a.status !== 'cancelled') return;
-  const nhan = LOAI_THUONG.includes(a.kind) ? nhanBai(khoaBai(a.kind, a.attempt_no)) : `MT${a.attempt_no}`;
+  const nhan = LOAI_THUONG.includes(a.kind) ? tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanBai(khoaBai(a.kind, a.attempt_no)) : `MT${a.attempt_no}`;
   if (!choHuyKhoiPhucLichTest(p, { classId: a.class_id, studentId: a.student_id })) {
     throw loi(400, '{nhan} đã huỷ — nhờ Head khôi phục {nhan} rồi làm tiếp.', { nhan });
   }
@@ -2104,7 +2104,7 @@ export function reopenAttempt(p: Principal, attemptId: number, o: { banId?: numb
   const truoc = loadAttempt(attemptId);
   /* LUOT-KHOI-PHUC: lượt lớp thường (Progress / Final / Checkpoint) đi cùng đường — tên theo bài, chặn riêng (`chanKhoiPhucThuong`). */
   const thuong = LOAI_THUONG.includes(truoc.kind);
-  const nhan = thuong ? nhanBai(khoaBai(truoc.kind, truoc.attempt_no)) : `MT${truoc.attempt_no}`;
+  const nhan = thuong ? tenBaiLop(truoc.class_id, truoc.kind, truoc.attempt_no) ?? nhanBai(khoaBai(truoc.kind, truoc.attempt_no)) : `MT${truoc.attempt_no}`;
   const ctxQ = { classId: truoc.class_id, studentId: truoc.student_id };
   /* N63 ②: BPXL khôi phục lượt MT (không bài lớp thường — điểm bài thường đã xoá, không biết "chưa có điểm") khi lượt chưa có điểm (kể cả điểm cất). */
   if (!choHuyKhoiPhucLichTest(p, ctxQ) && !(choKhoiPhucLuot(p, ctxQ) && !thuong)) {

@@ -75,7 +75,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
     const mt0 = data.cotMt0 && { ...cotMt(0), dot: { loai: 'thuong', kind: 'mt0' } as DotChon,
       phu: data.cotMt0.deXuat ? t('đề xuất {tuanDeXuat}', { tuanDeXuat: tuanLich(data.cotMt0.deXuat) }) : null };
     return [...(data as LuoiThuongData).cot.map((c): Cot => ({
-      key: c.kind, dot: { loai: 'thuong', kind: c.kind } as DotChon, tieu: c.nhan,
+      key: c.kind, dot: { loai: 'thuong', kind: c.kind, tenBai: c.tenBai } as DotChon, tieu: c.nhan,
       phu: c.nhanDeXuat ? t('đề xuất {tuanDeXuat}', { tuanDeXuat: dich(c.nhanDeXuat) }) : null, deXuat: c.deXuat, nhanDeXuat: c.nhanDeXuat,
     })), ...(mt0 ? [mt0] : [])];
   }, [loai, data]);

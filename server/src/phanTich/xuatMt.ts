@@ -10,7 +10,7 @@ import { forbidden, loi, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { demHienTai } from '../platform/nguCanhRequest.ts';
 import { loadBundle, resultOf, type AttemptBundle, type ScoreRow } from '../fasttrack/attempts.ts';
-import { allProgrammes, evaluateRegular, nguongDatLop } from '../normal/regular.ts';
+import { allProgrammes, evaluateRegular, nguongDatLop, tenBaiLop } from '../normal/regular.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
 import { luotKck } from '../worklist/danhGia.ts';
 import { LUOT_XUAT_SQL } from '../students/tamDung.ts';
@@ -141,7 +141,7 @@ function dongThuong(a: any, b: AttemptBundle, prog: { code: string; skills: stri
   const skillRows = b.skillRows.get(a.id) ?? [];
   const r = evaluateRegular(boMonTheoLuot(prog.skills, daGhiLuot(skillRows, scores), a.bo_mon), scores, prog.code, nguongDatLop(a.class_id, prog.code), a.created_at, skillRows);   // P13: bộ môn theo lượt
   const d: DongThuong = {
-    ten: a.full_name, email: a.email ?? null, chiNhanh: a.branch_name ?? '', lop: a.class_code, bai: nhanDot(a.kind, a.attempt_no), tuan: a.tuan_code, tuanBd: a.week_start,
+    ten: a.full_name, email: a.email ?? null, chiNhanh: a.branch_name ?? '', lop: a.class_code, bai: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDot(a.kind, a.attempt_no), tuan: a.tuan_code, tuanBd: a.week_start,
     mon: r.skills.map((m) => ({
       k: m.skill, ten: tenMon(prog.code, m.skill), pct: phanTram(m.ratio), diem: m.score, tong: m.total,
       tuan: skillRows.find((x) => x.skill === m.skill)?.period_code ?? null,

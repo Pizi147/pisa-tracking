@@ -16,7 +16,7 @@ import { tinhLuot, type NguCanhLuot } from './banChup.ts';
 import { coTheNhapThiThat } from './thiThat.ts';
 import { trangThaiBuocTiep, type TrangThaiBuocTiep } from './buocTiep.ts';
 import { caseVaGhiNhanLoTrinh } from './ghiNhan.ts';
-import { nguongDatLop, programmeByCode } from '../normal/regular.ts';
+import { nguongDatLop, programmeByCode, tenBaiLop } from '../normal/regular.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { duocDoiLoTrinh } from '../fasttrack/monDangKy.ts';
 
@@ -157,7 +157,7 @@ function gomLuot(rows: any[], maCt: string | null, laFt: boolean, homNay: string
     /* Chủ SP 12/11: FT giữ cả dòng thô W1 · W2 của bản chụp (bảng MT tách W1 · W2); W gộp vẫn có cho kết luận / Tổng kết lớp. */
     const kn = ds.filter((r) => (laFt ? (KN_FT_BANG as readonly string[]).includes(r.ky_nang) : true));
     return {
-      attemptNo: a.attempt_no, kind: a.kind, nhan: laFt ? `MT${a.attempt_no}` : laBaiTest(a.kind, a.attempt_no) ? 'Test' : NHAN_LUOT[a.kind] ?? a.kind, lop: a.class_code, tuan: a.tuan_bat_dau ? tuanLich(a.tuan_bat_dau, homNay) : null,
+      attemptNo: a.attempt_no, kind: a.kind, nhan: laFt ? `MT${a.attempt_no}` : tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? (laBaiTest(a.kind, a.attempt_no) ? 'Test' : NHAN_LUOT[a.kind] ?? a.kind), lop: a.class_code, tuan: a.tuan_bat_dau ? tuanLich(a.tuan_bat_dau, homNay) : null,
       trangThai: a.trang_thai, huyLyDo: a.huy_ly_do, huyPhan: a.trang_thai !== 'cancelled' && kn.some((r) => r.bo_qua === 1),
       kyNang: kn.map((r) => ({ k: r.ky_nang, nhan: laFt ? (r.ky_nang === 'writing1' ? 'W1' : r.ky_nang === 'writing2' ? 'W2' : r.ky_nang[0].toUpperCase()) : tenMonNgan(maCt ?? '', r.ky_nang), diem: r.diem, tong: r.diem_tong, dat: r.dat === null ? null : !!r.dat })),
       overall: a.overall, kyVong: a.ky_vong, sos: a.sos, tyLe: a.ty_le_tong, ketQua: a.ket_qua,

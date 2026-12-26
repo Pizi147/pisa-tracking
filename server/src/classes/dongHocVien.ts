@@ -17,6 +17,7 @@ import type { MappedCase } from '../cases/cases.ts';
 import { chiTietCaseMo, type CaseChiTiet } from '../cases/caseLop.ts';
 import { quetYeuCau } from '../duyet/yeuCau.ts';
 import { listAttempts } from '../fasttrack/attempts.ts';
+import { tenBaiLop } from '../normal/regular.ts';
 
 /**
  * PR-YT4: nhãn Ý thức ở dòng em — `Quá hạn` / `Cần xử lý` (nhóm `qua_han` | `bat_buoc` của `trangThaiYThuc`), không còn "{n} vi phạm".
@@ -66,7 +67,7 @@ export function nhapDiemTheoEm(p: Principal, classIds: readonly number[], homNay
     }
     /* Đợt = lượt còn nợ SỚM NHẤT (như bảng lớp đọc timeline từ đầu). */
     const luot = { id: a.id as number, kind: a.kind as string, attempt_no: a.attemptNo as number };
-    if (!x.thuTu || soThuTuLuot(luot, x.thuTu) < 0) { x.thuTu = luot; x.dot = a.kind === 'mock' ? `MT${a.attemptNo}` : tenLoaiBai(a.kind, a.attemptNo) ?? a.kind; }
+    if (!x.thuTu || soThuTuLuot(luot, x.thuTu) < 0) { x.thuTu = luot; x.dot = a.kind === 'mock' ? `MT${a.attemptNo}` : tenBaiLop(a.classId, a.kind, a.attemptNo) ?? tenLoaiBai(a.kind, a.attemptNo) ?? a.kind; }
     out.set(a.studentId, x);
   }
   /* PR-S6F-a Q6: có ô quá hạn thì hạn hiện là hạn của ô quá hạn — hạn sớm của ô chưa quá hạn không làm em "trễ". */

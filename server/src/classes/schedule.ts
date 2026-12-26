@@ -3,7 +3,7 @@ import { henDienMoc } from '../cases/sosAuto.ts';
 import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, theoLoJson, tx } from '../db.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import {
-  khongChiaMon, khongCoTest, ROUTE_KHAC, daysBetween, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, lechThuTuMt, soMtCan, tuanHocCuaMt, tuanLich,
+  khongChiaMon, khongCoTest, docBaiTest, tenBaiRieng, ATTEMPT_KIND_SHORT, ROUTE_KHAC, daysBetween, boMonLich, CLASS_PHASE_LABEL, CO_DIEM_SQL, MOC_KE_TIEP_SQL, PERMISSIONS, docLichMt, kiemSoMtMoi, laMtCu, lichMtGoc, lechThuTuMt, soMtCan, tuanHocCuaMt, tuanLich,
   NHAN_THIEU_EMAIL, PROGRAMME_TEMPLATES, CO_PHIEU_SQL, kyHieuLop, laLienTuc, nextStepsAfter, programmeOf, studyWeekOf,
   type ClassPhase, type ProgrammeCode,
 } from '../../../shared/domain/index.ts';
@@ -676,6 +676,7 @@ function computeProgress(
   const nextMonday = addDays(thisMonday, 7);
   const weeksLeft = currentWeek !== null && totalWeeks !== null ? totalWeeks - currentWeek : null;
 
+  const bt = docBaiTest(c.bai_test);
   let phase: ClassPhase;
   if (code === 'FT') phase = 'running';
   else if (!start || currentWeek === null) phase = 'unknown';
@@ -686,6 +687,10 @@ function computeProgress(
   else if (progressWeekStart === thisMonday) phase = 'progress_week';
   else if (progressWeekStart === nextMonday) phase = 'progress_soon';
   else phase = 'running';
+
+  /* Đợt 50b: nhãn chặng đọc tên bài của lớp ("Giữa kỳ tuần này"). */
+  const kChang = phase.startsWith('progress') ? 'progress' : phase.startsWith('final') ? 'final' : null;
+  const phaseLabel = kChang ? CLASS_PHASE_LABEL[phase].replace(ATTEMPT_KIND_SHORT[kChang], (cu) => tenBaiRieng(bt, kChang, null) ?? cu) : CLASS_PHASE_LABEL[phase];
 
   const needsPlacement = phase === 'finished' && canXepLop > 0;
   const placementOptions = needsPlacement
@@ -705,7 +710,7 @@ function computeProgress(
     } else {
       parts.push(currentWeek !== null ? `tuần ${currentWeek}/${totalWeeks}` : 'chưa khai tuần bắt đầu');
       if (phase !== 'running' && phase !== 'not_started' && phase !== 'unknown') {
-        parts.push(CLASS_PHASE_LABEL[phase]);
+        parts.push(phaseLabel);
       }
     }
     label = parts.join(' · ');
@@ -729,7 +734,7 @@ function computeProgress(
     progressWeekMacDinh: defProgress,
     progressWeekStart, finalWeekStart,
     checkpointThisWeek,
-    phase, phaseLabel: CLASS_PHASE_LABEL[phase],
+    phase, phaseLabel,
     weeksLeft, needsPlacement, placementOptions, activeStudents, canXepLop,
     label,
     coGiuaKhoa: !khongTest && (defProgress !== null || c.progress_week_override !== null && c.progress_week_override !== undefined),

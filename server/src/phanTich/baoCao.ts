@@ -22,7 +22,7 @@ import { luotTheoLoTrinh, luotTruocCoOverall } from '../fasttrack/overallLuot.ts
 import { ganTangGiam, kieuBang, tienBoTheoKyNang } from './giaoVien.ts';
 import { diemTuEval, diemTuMock } from '../worklist/diemDong.ts';
 import { evaluateAttemptRow } from '../worklist/danhGia.ts';
-import { allProgrammes } from '../normal/regular.ts';
+import { allProgrammes, tenBaiLop } from '../normal/regular.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
 /** `classId` (UI-TONG-QUAN): chỉ panel Đạt MT / Thi tháng này của MỘT lớp (Tổng quan › Lớp cần chú ý) — tập em theo lớp của lượt / lớp đang học. */
@@ -371,7 +371,7 @@ function diemLuotThuong(daCham: Set<number>, cua: Map<number, any>): Map<number,
   }
   const bundle = loadBundle([...moi.values()].map((a) => a.id as number), { boCase: true });
   const ct = allProgrammes();
-  return new Map([...moi].map(([s, a]) => [s, diemTuEval({ attemptId: a.id, studentId: s, kind: a.kind, weekStart: a.week_start, attemptNo: a.attempt_no, ...evaluateAttemptRow(a, bundle, ct) })]));
+  return new Map([...moi].map(([s, a]) => { const d = diemTuEval({ attemptId: a.id, studentId: s, kind: a.kind, weekStart: a.week_start, attemptNo: a.attempt_no, ...evaluateAttemptRow(a, bundle, ct) }), ten = tenBaiLop(a.class_id, a.kind, a.attempt_no); return [s, ten ? { ...d, luot: ten } : d]; }));
 }
 
 /**

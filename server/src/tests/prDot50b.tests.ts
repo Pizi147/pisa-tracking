@@ -32,6 +32,7 @@ export async function runPrDot50bTests(t: YThucTestKit) {
   const sysconfig: any = await import('../platform/sysconfig.ts');
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
+  const d: any = await import('../../../shared/domain/index.ts');
   const { emailThu } = await import('../seed/emailThu.ts');
   const { migratePrDot50b } = await import('../migrate/prDot50b.ts');
   console.log('\nĐỢT 50b — môn và bài tự đặt cho chương trình có Test');
@@ -143,6 +144,55 @@ export async function runPrDot50bTests(t: YThucTestKit) {
       sysconfig.saveProgramme(P.admin, { code: r.code, name: r.name, weeks: r.weeks, progressWeek: moc('progress'), finalWeek: moc('final'), nguongDat: r.nguongDat, status: r.status, skills: r.skills, lapMoiTuan: r.lapMoiTuan });
       xoaNho(); assert(chup() === truoc, `${r.code}: có dòng đổi`);
     }
+  }));
+
+  /* ---------------------------------------------------------------- 50b-1 · đọc tên và thứ tự */
+  const DAT = { bai: [{ k: 'progress', ten: 'Giữa kỳ' }, { k: 'checkpoint', so: 1010, ten: 'Unit 3', tuan: 6 }, { k: 'checkpoint', so: 1020, ten: 'Unit 4', tuan: 7, bo: 1 }, { k: 'final', ten: 'Cuối kỳ' }] };
+  check('50b-1 · tên bài: trống / JSON hỏng → tên như nay; có tên riêng → đúng tên; chuỗi lặp "Unit Test 2"', () => {
+    const trong = [null, undefined, '', '{', '[]', '5', '{"bai":5}'].map((v) => d.docBaiTest(v));
+    for (const bt of trong) {
+      bang(bt, { bai: [], lap: null }, 'đọc hỏng');
+      bang(['progress', 'final', 'mt0'].map((k) => d.tenBaiTheo(bt, k, 1)), ['Progress Test', 'Final Test', 'MT0'], 'tên cũ');
+      bang([2, 101, 1010].map((n) => d.tenBaiTheo(bt, 'checkpoint', n)), ['Checkpoint 2', 'Test', 'Test'], 'checkpoint cũ');
+    }
+    const bt = d.docBaiTest(JSON.stringify(DAT));
+    bang([['progress', 1], ['checkpoint', 1010], ['checkpoint', 1020], ['final', 2]].map(([k, n]) => d.tenBaiTheo(bt, k, n)), ['Giữa kỳ', 'Unit 3', 'Unit 4', 'Cuối kỳ'], 'tên riêng (kể cả bài đã bỏ)');
+    assert(d.tenBaiRieng(bt, 'mock', 1) === null && d.tenBaiRieng(bt, 'checkpoint', 2) === null, 'không có tên riêng');
+    const lap = d.docBaiTest('{"lap":"Unit Test"}');
+    bang([d.tenBaiTheo(lap, 'checkpoint', 2), d.tenBaiTheo(lap, 'checkpoint', 101), d.tenBaiTheo(lap, 'final', 1)], ['Unit Test 2', 'Test', 'Final Test'], 'lặp');
+  });
+  check('50b-1 · thứ tự lượt: bài đặt đứng giữa Progress và Final (510 đứng trước Progress); PET và lớp không có Test vẫn như cũ', () => {
+    const xep = (ds: [string, number][]) => ds.map(([kind, attempt_no], i) => ({ kind, attempt_no, id: 100 - i })).sort(d.soThuTuLuot).map((x) => `${x.kind}${x.attempt_no}`);
+    bang(xep([['checkpoint', 1020], ['final', 2], ['checkpoint', 1010], ['progress', 1]]), ['progress1', 'checkpoint1010', 'checkpoint1020', 'final2'], 'có Progress');
+    bang(xep([['final', 1], ['progress', 2], ['checkpoint', 1010], ['checkpoint', 510]]), ['checkpoint510', 'progress2', 'checkpoint1010', 'final1'], 'bài trước Progress');
+    bang(xep([['checkpoint', 2], ['checkpoint', 1]]), ['checkpoint1', 'checkpoint2'], 'PET');
+    bang(xep([['checkpoint', 102], ['checkpoint', 101]]), ['checkpoint101', 'checkpoint102'], 'không có Test');
+    bang([['progress', 1], ['checkpoint', 1010], ['final', 2]].map(([kind, attempt_no]) => ({ kind, attempt_no })).sort(d.moiNhatTruoc).map((x: any) => x.kind), ['final', 'checkpoint', 'progress'], 'mới nhất trước');
+  });
+  check('50b-1 · lớp có tên bài riêng: mọi đường đọc ra tên đó, không còn "Progress Test" / "Final Test" / "Checkpoint 1"', thu(() => {
+    const quet = (dau: string, ds: Record<string, unknown>, cam: RegExp) => Object.entries(ds).flatMap(([k, v]) => {
+      const m = cam.exec(JSON.stringify(v) ?? ''); return m ? [`${dau} ${k}: …${m.input.slice(Math.max(0, m.index - 70), m.index + 40)}`] : [];
+    });
+    /* Tên Case lưu lúc tạo và `luot.dot` của Case (`cases/**`, phiên khác đang sửa) còn tên cũ: [XM]. "Báo cáo Checkpoint" là tên loại báo cáo, "Head xếp Checkpoint" là lý do trong nhật ký. */
+    const bo = (ds: Record<string, unknown>) => Object.fromEntries(Object.entries(ds).map(([k, v]) => [k, JSON.parse((JSON.stringify(v) ?? 'null').replace(/\[(Progress|Final) Test\]/g, '[Case]').replace(/("luot":\{"id":\d+,"kind":"\w+","classId":\d+,"dot":)"[^"]*"/g, '$1"…"').replace(/Báo cáo Checkpoint|Head xếp Checkpoint/g, '…'))]));
+    const BON = ['listening', 'speaking', 'reading', 'writing'];
+    const fou = taoLop('FOU', '95', 4, BON); conn.prepare('UPDATE classes SET bai_test = ? WHERE id = ?').run(JSON.stringify({ bai: [DAT.bai[0], DAT.bai[3]] }), fou); xoaNho();
+    const hv = themHv(fou, 'Thử Tên');
+    const luot = Object.fromEntries(all('SELECT id, kind FROM assessment_attempts WHERE student_id = ?', hv).map((r) => [r.kind, r.id]));
+    bang(Object.keys(luot).sort(), ['final', 'progress'], 'hai lượt');
+    const doc1 = bo(docLop(fou)); let sot = quet('FOU chờ', doc1, /Progress Test|Final Test|"(Progress|Final)"/);
+    cham(luot.progress, { listening: [5, 25], speaking: [20, 25], reading: [20, 25], writing: [20, 25] });
+    const doc2 = bo(docLop(fou)); sot = [...sot, ...quet('FOU giữa', doc2, /Progress Test|Final Test|"(Progress|Final)"/)];
+    cham(luot.final, { listening: [20, 25], speaking: [20, 25], reading: [20, 25], writing: [20, 25] });
+    const doc3 = bo(docLop(fou)); sot = [...sot, ...quet('FOU cuối', doc3, /Progress Test|Final Test|"(Progress|Final)"/)];
+    const pet = taoLop('PET', '95', 6, BON); conn.prepare(`UPDATE classes SET bai_test = '{"lap":"Unit Test"}' WHERE id = ?`).run(pet); xoaNho();
+    const hv2 = themHv(pet, 'Thử Lặp');
+    const id = keHoach.xepMoiThuong(P.mbManager, { classId: pet, studentId: hv2, kind: 'cp1', tuan: Object.fromEntries(regular.programmeOfClass(pet).skills.map((k: string) => [k, TUAN()])), force: true }).id;
+    cham(id, Object.fromEntries(regular.programmeOfClass(pet).skills.map((k: string) => [k, [5, 25]])));
+    const doc4 = bo(docLop(pet)); sot = [...sot, ...quet('PET', doc4, /Checkpoint \d/)];
+    assert(!sot.length, `${sot.length} chỗ còn tên cũ\n      ${sot.join('\n      ')}`);
+    for (const k of ['kế hoạch Test', 'lưới điểm', 'phân tích lớp', 'lượt', 'bảng HV', 'hồ sơ HV 0', 'hành trình 0']) assert(/Giữa kỳ/.test(chuoi(doc3[k])), `${k} thiếu tên riêng`);
+    assert(/Unit Test 1/.test(chuoi(doc4['kế hoạch Test'])) && /Unit Test 1/.test(chuoi(doc4['hồ sơ HV 0'])), 'PET thiếu "Unit Test 1"');
   }));
 
   check('50b-7 · migrate: thiếu cột → thêm hai cột trống, không ghi dòng nào; lần hai không làm gì', thu(() => {

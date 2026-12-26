@@ -27,6 +27,7 @@ import { luotTheoLoTrinh, luotTruocCoOverall } from '../fasttrack/overallLuot.ts
 import { cotSauThi } from '../loTrinh/cotSauThi.ts';
 import { listCases, type MappedCase } from '../cases/cases.ts';
 import { LUOT_CON_KE_HOACH_SQL } from '../students/tamDung.ts';
+import { tenBaiLop } from '../normal/regular.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
 const GHI_CHU_TOI_DA = 500;
@@ -263,9 +264,9 @@ function chiTietLichThi(p: Principal, ds: readonly any[], standing: ReturnType<t
   const sapToi = new Map<number, { luot: string; tuan: string }>();
   theoLo(cyc, (lo, ph) => {
     for (const a of db().prepare(
-      `SELECT a.cycle_id, a.kind, a.attempt_no, rp.week_start FROM assessment_attempts a JOIN report_periods rp ON rp.id = a.planned_period_id
+      `SELECT a.cycle_id, a.class_id, a.kind, a.attempt_no, rp.week_start FROM assessment_attempts a JOIN report_periods rp ON rp.id = a.planned_period_id
         WHERE a.cycle_id IN (${ph}) AND a.status = 'planned' AND rp.week_start >= ? AND ${LUOT_CON_KE_HOACH_SQL('a')} ORDER BY rp.week_start, a.attempt_no`).all(...lo, mondayOfDate(hom)) as any[]) {
-      if (!sapToi.has(a.cycle_id)) sapToi.set(a.cycle_id, { luot: a.kind === 'mt0' ? 'MT0' : a.kind === 'final' ? 'Final' : `MT${a.attempt_no}`, tuan: a.week_start });
+      if (!sapToi.has(a.cycle_id)) sapToi.set(a.cycle_id, { luot: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? (a.kind === 'mt0' ? 'MT0' : a.kind === 'final' ? 'Final' : `MT${a.attempt_no}`), tuan: a.week_start });
     }
   });
   const demLs = new Map<number, number>();

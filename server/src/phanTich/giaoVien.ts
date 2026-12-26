@@ -17,7 +17,7 @@ import { scopeFor, type Principal } from '../permissions.ts';
 import { nhanNhomViec, type WorkGroupKey } from '../worklist/mywork.ts';
 import { addDays, badRequest, forbidden, notFound } from '../util.ts';
 import { loadBundle, regularSkillViews, skillCells } from '../fasttrack/attempts.ts';
-import { allProgrammes, nguongDatLop } from '../normal/regular.ts';
+import { allProgrammes, nguongDatLop, tenBaiLop } from '../normal/regular.ts';
 import { danhGiaMon } from '../classes/phanTichLop.ts';
 import { hvSosHienTaiTrong, metricSet, parseObligation, rowsFor, type MetricRow } from '../worklist/metrics.ts';
 import { assessedSkillOf, expectationFor } from '../fasttrack/scoring.ts';
@@ -291,7 +291,7 @@ function dungNapBai(p: Principal, c: NguCanhPtGv, rows: readonly any[], bundle: 
         id: baiId(a.id, skill), attemptId: a.id, classId: lop, studentId: a.student_id, hocVien: a.hv_ten, skill, tuan: v.weekStart, han: v.deadline,
         nhapDau: (row?.band ?? null) !== null || (row?.raw_score ?? null) !== null ? row?.nhap_dau_ngay ?? null : null, band: row?.band ?? null,   // NHAP-DIEM-a: ô đã xoá giữ ngày nhập đầu
         coDiem: (row?.band ?? null) !== null || (row?.raw_score ?? null) !== null, tienDo: v.progress, noShow: v.noShow,
-        dangHoc: dangHocLuc(a, tamDung[a.student_id] ?? [], v.deadline ?? c.homNay), kck: !!a.khong_cam_ket, bai: nhanDotNgan(a.kind, a.attempt_no) ?? '',
+        dangHoc: dangHocLuc(a, tamDung[a.student_id] ?? [], v.deadline ?? c.homNay), kck: !!a.khong_cam_ket, bai: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDotNgan(a.kind, a.attempt_no) ?? '',
         kind: a.kind, examinerUserId: row?.examiner_user_id ?? null,
       });
     };
@@ -593,7 +593,7 @@ export function dongPanelSo(ds: readonly DongNvXem[], kemCn: boolean): { dung: b
   const themId = ids((d) => (d.loai === 'bcph' && maDotSo(d.khoa).startsWith('them:') ? Number(maDotSo(d.khoa).slice(5)) : null));
   const them = new Map(themId !== '[]' ? (conn.prepare(`SELECT id, ten, mo FROM bao_cao_ph_dot WHERE id IN (${DS_JSON})`).all(themId) as any[]).map((r) => [r.id as number, r]) : []);
   const luotId = (d: DongNvXem) => (d.loai === 'bai' ? Number(d.khoa.split(':')[1]) : null);
-  const luot = new Map(ds.some((d) => d.loai === 'bai') ? (conn.prepare(`SELECT id, kind, attempt_no FROM assessment_attempts WHERE id IN (${DS_JSON})`)
+  const luot = new Map(ds.some((d) => d.loai === 'bai') ? (conn.prepare(`SELECT id, class_id, kind, attempt_no FROM assessment_attempts WHERE id IN (${DS_JSON})`)
     .all(ids(luotId)) as any[]).map((r) => [r.id as number, r]) : []);
   const pa = ds.filter((d) => d.khoa.startsWith('viec:ket_qua_pa:')).map((d) => parseObligation(Number(d.khoa.split(':')[2])).interventionId);
   const caseCuaPa = new Map(pa.length ? (conn.prepare(`SELECT id, case_id FROM case_interventions WHERE id IN (${DS_JSON})`).all(JSON.stringify([...new Set(pa)])) as any[])
@@ -603,7 +603,7 @@ export function dongPanelSo(ds: readonly DongNvXem[], kemCn: boolean): { dung: b
     const l = d.lop != null ? lop.get(d.lop) : undefined;
     const e = d.hocVien != null ? { id: d.hocVien, ten: em.get(d.hocVien) ?? '' } : null;
     const a = luot.get(luotId(d) ?? -1);
-    const ten = d.loai === 'bai' ? [a ? nhanDotNgan(a.kind, a.attempt_no) : null, tenMonNgan(l?.programme_code ?? null, d.kieu)].filter(Boolean).join(' · ')
+    const ten = d.loai === 'bai' ? [a ? tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDotNgan(a.kind, a.attempt_no) : null, tenMonNgan(l?.programme_code ?? null, d.kieu)].filter(Boolean).join(' · ')
       : d.loai === 'bcph' ? tenDotSo(d.khoa, d.han, l ? kieuLopBc(l) : 'thuong', them) : nhanNhomViec(d.kieu as WorkGroupKey);   // N234: Báo cáo PH — tên báo cáo
     const href = d.loai === 'bai' && a ? duongDotTest({ id: a.id, kind: a.kind, classId: d.lop, studentId: d.hocVien }, d.kieu) : duongViecSo(d, caseCuaPa);
     const dongViec: DongViecHan = {

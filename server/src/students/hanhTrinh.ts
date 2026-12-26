@@ -5,7 +5,7 @@ import {
   mondayOfDate, hienTargetKck, nhanMt0, tenRoute, type AssessedSkill, type DiemMoc, type DotRef, nhanBaiThuong, trangThaiCaseV4, trangThaiHop } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { boVaiBpxl, can, require_, type Principal } from '../permissions.ts';
-import { allProgrammes, maCtCuaLuot, programmeByCode } from '../normal/regular.ts';
+import { allProgrammes, kemTenBai, maCtCuaLuot, programmeByCode, tenBaiLop } from '../normal/regular.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
 import { typedResult } from './profile.ts';
 import { khoangTamDung } from './tamDung.ts';
@@ -193,11 +193,11 @@ export function hanhTrinhHocVien(p: Principal, studentId: number, giaiDoanMuon: 
     .map((a) => {
       const t = typed.get(a.id)!;
       const chung = { attemptId: a.id, classId: (a.class_id as number | null) ?? null, cycleId: a.cycle_id as number, tuan: (a.week_start ?? null) as string | null, attemptNo: a.attempt_no, kind: a.kind,
-        maLop: (a.class_code as string | null) ?? null };
+        maLop: (a.class_code as string | null) ?? null, ...kemTenBai(a.class_id, a.kind, a.attempt_no) };
       if (t.mode === 'ratio') {
         const r = t.ratio!;
         return {
-          ...chung, cheDo: 'ratio' as const, nhanNgan: nhanBaiThuong(a.kind, a.attempt_no),
+          ...chung, cheDo: 'ratio' as const, nhanNgan: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanBaiThuong(a.kind, a.attempt_no),
           overall: null, sosLevel: r.sosLevel, ...(r.passThreshold === 0 ? { chiDiem: true } : {}), soDat: r.passThreshold === 0 ? null : r.skills.filter((s) => s.outcome === 'pass').length, soYeuCau: r.required, soCoDiem: r.scored,
           kyVong: null as number | null,
           kyNangChuaDat: r.skills.filter((s) => s.outcome === 'fail').map((s) => s.skill as string),
@@ -269,7 +269,7 @@ export function hanhTrinhHocVien(p: Principal, studentId: number, giaiDoanMuon: 
     /* Lượt `planned` ĐẦU TIÊN chưa có điểm kỹ năng này — mốc "?" gọi tên đợt đó. */
     const choDiem = (a: any, cheDo: DotRef['cheDo']) => {
       if (a.status !== 'planned') return;
-      if (!conCho) dotCho = { cheDo, attemptNo: a.attempt_no, kind: a.kind, maLop: a.class_code ?? null };
+      if (!conCho) dotCho = { cheDo, attemptNo: a.attempt_no, kind: a.kind, maLop: a.class_code ?? null, ...kemTenBai(a.class_id, a.kind, a.attempt_no) };
       conCho = true;
     };
     for (const a of attemptGiaiDoan) {
@@ -279,7 +279,7 @@ export function hanhTrinhHocVien(p: Principal, studentId: number, giaiDoanMuon: 
         const s = t.ratio!.skills.find((x) => x.skill === kyNang);
         if (!s) continue;
         if (s.score === null) { choDiem(a, 'ratio'); continue; }
-        diem.push({ gt: s.score, tong: s.total, chuaDat: s.outcome === 'fail', nguong: t.ratio!.passThreshold, attemptNo: a.attempt_no, kind: a.kind, maLop: a.class_code ?? null, kyVong: null, attemptId: a.id, classId: a.class_id ?? null });
+        diem.push({ gt: s.score, tong: s.total, chuaDat: s.outcome === 'fail', nguong: t.ratio!.passThreshold, attemptNo: a.attempt_no, kind: a.kind, maLop: a.class_code ?? null, ...kemTenBai(a.class_id, a.kind, a.attempt_no), kyVong: null, attemptId: a.id, classId: a.class_id ?? null });
       } else {
         const band = scoresByAttempt.get(a.id)?.find((x) => x.skill === kyNang)?.band ?? null;
         if (band === null) { choDiem(a, 'ielts'); continue; }

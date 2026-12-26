@@ -25,7 +25,7 @@ import { lopTheoLoTrinh } from '../keHoach/keHoachTest.ts';
 import { listCases } from '../cases/cases.ts';
 import { COT_LICH_THI_SQL, luuTuCot } from './lichThi.ts';
 import { latestAttempts } from '../worklist/danhGia.ts';
-import { sosCuaLuot, tomTatCase } from './hocVienSos.ts';
+import { lopCuaLuot, sosCuaLuot, tomTatCase } from './hocVienSos.ts';
 
 const TOI_DA = 5000;
 const KET_LUAN_NHAN: Record<string, string> = { 'giu-thang': 'Giữ tháng', 'chot-ngay': 'Chốt ngày', 'chuyen-thang': 'Chuyển tháng', 'can-xac-nhan': 'Chưa kết luận' };
@@ -81,9 +81,10 @@ export function xuatDanhSach(
   const nguonSos = coCot('sos') || coCot('tamChinh') || coCot('kyNang');
   const sosCua = new Map<number, { sosLevel: number; tam: boolean; luot: string; tuan: string; kyNang: string[] }>();
   if (nguonSos && vaiXemHocVien(p.roleKeys) !== 'admin' && can(p, PERMISSIONS.CASE_VIEW, { anyScope: true })) {
-    for (const [id, a] of latestAttempts(ids, 'valid', demoToday())) {
+    const moiNhat = latestAttempts(ids, 'valid', demoToday()), lopLuot = lopCuaLuot(moiNhat.values());
+    for (const [id, a] of moiNhat) {
       if ((a.sosLevel ?? 0) <= 0) continue;
-      sosCua.set(id, { ...sosCuaLuot(a), tam: a.provisional });
+      sosCua.set(id, { ...sosCuaLuot(a, lopLuot), tam: a.provisional });
     }
   }
   const standing = coCot('diem') || coCot('ketQua') || coCot('tuanThi') || (coCot('mt') && !nguonSos) ? standingFor(ids) : standingFor([]);

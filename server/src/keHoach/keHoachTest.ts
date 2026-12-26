@@ -34,7 +34,7 @@ import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { xepCoHoanTac } from './hoanTacLich.ts';
 import { chupSosMotEm, noiSosLo } from './hoanTacSos.ts';
 import { classProgress, classProgressMany, lichMtCua, suggestedMockWeeks, type SuggestedMock } from '../classes/schedule.ts';
-import { planRegularTests, programmeByCode, programmeOfClass, CAU_TRUNG_TEST, taoCheckpointTay } from '../normal/regular.ts';
+import { planRegularTests, programmeByCode, programmeOfClass, CAU_TRUNG_TEST, taoCheckpointTay, kemTenBai, tenBaiLop } from '../normal/regular.ts';
 import { sExCuaHv } from '../cham/sExpert.ts';
 import { CON_VAI_BPXL } from '../worklist/nguoiNhan.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
@@ -42,6 +42,12 @@ import { t as dich } from '../../../shared/i18n/index.ts';
 import { dongYThem, nho } from '../platform/nguCanhRequest.ts';
 
 const KIND_NHAN: Record<'progress' | 'final', string> = { progress: ATTEMPT_KIND_SHORT.progress, final: ATTEMPT_KIND_SHORT.final };
+/** Tên cột bài của lớp thường (`progress` / `final` / `cp{n}`), theo tên riêng của lớp nếu có (Đợt 50b). */
+const tenCot = (classId: number, kind: string): string => {
+  const n = /^cp(\d+)$/.exec(kind)?.[1];
+  return n ? tenBaiLop(classId, 'checkpoint', Number(n)) ?? nhanBai(khoaBai('checkpoint', Number(n))) : tenBaiLop(classId, kind, null) ?? KIND_NHAN[kind as 'progress' | 'final'];
+};
+const kemTenCot = (classId: number, kind: string) => { const n = /^cp(\d+)$/.exec(kind)?.[1]; return kemTenBai(classId, n ? 'checkpoint' : kind, n ? Number(n) : null); };
 const CAU_XAC_NHAN = 'Xác nhận lại nếu vẫn muốn xếp vào tuần này.';
 const PLAN_MSG = 'Chỉ Head xếp được lịch Test.';
 const XEM_MSG = 'Bạn không dạy lớp này.';
@@ -1268,12 +1274,12 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
       : cw && progress.totalWeeks ? (cw > progress.totalWeeks ? 'sau khoá' : cw >= 1 ? tuanKhoaCua(cw, progress.totalWeeks) : null) : null,
     hvChuaCoLich,
     cot: khongTest
-      ? soCp.map((n) => { const w = tuanTest.get(n) ?? null; return { kind: `cp${n}`, nhan: n === nKe ? 'Test mới' : [nhanBai(khoaBai('checkpoint', n)), w && tuanLich(w, homNay)].filter(Boolean).join(' · '), deXuat: w, nhanDeXuat: null as string | null }; })
+      ? soCp.map((n) => { const w = tuanTest.get(n) ?? null; return { kind: `cp${n}`, nhan: n === nKe ? 'Test mới' : [tenCot(classId, `cp${n}`), w && tuanLich(w, homNay)].filter(Boolean).join(' · '), deXuat: w, nhanDeXuat: null as string | null }; })
       : lienTuc
-      ? soCp.map((n) => ({ kind: `cp${n}`, nhan: nhanBai(khoaBai('checkpoint', n)), deXuat: tuanCp(n), nhanDeXuat: `tuần ${n * progress.mocLap!}` }))
+      ? soCp.map((n) => ({ kind: `cp${n}`, nhan: tenCot(classId, `cp${n}`), ...kemTenCot(classId, `cp${n}`), deXuat: tuanCp(n), nhanDeXuat: `tuần ${n * progress.mocLap!}` }))
       : kinds.map((kind) => (kind === 'progress'
-        ? { kind, nhan: KIND_NHAN.progress, deXuat: progress.progressWeekStart, nhanDeXuat: nhanKhoa(progress.progressWeek) }
-        : { kind, nhan: KIND_NHAN.final, deXuat: progress.finalWeekStart, nhanDeXuat: nhanKhoa(progress.finalWeek) })),
+        ? { kind, nhan: tenCot(classId, kind), ...kemTenCot(classId, kind), deXuat: progress.progressWeekStart, nhanDeXuat: nhanKhoa(progress.progressWeek) }
+        : { kind, nhan: tenCot(classId, kind), ...kemTenCot(classId, kind), deXuat: progress.finalWeekStart, nhanDeXuat: nhanKhoa(progress.finalWeek) })),
     /** Bộ môn của chương trình (Pre FOU `tong_hop`) — hộp kỹ năng lặp đúng bộ này. */
     boMon: bo,
     /** SV-S-EXPERT: `sEx` = lượt S Expert của em (tách khỏi ô MT). */
@@ -1370,7 +1376,7 @@ function xetMotEmThuong(i: {
   lop: { id: number; moc_lap?: number | null };
 }): { dong: DongHangLoat; attemptId: number | null } {
   const conn = db();
-  const nhanDot = /^cp\d+$/.test(i.kind) ? nhanBai(khoaBai('checkpoint', Number(i.kind.slice(2)))) : KIND_NHAN[i.kind as 'progress' | 'final'];
+  const nhanDot = tenCot(i.lop.id, i.kind);
   const co = i.bo.filter((k) => i.tuan[k]);
   const loi = (cau: string, bai: BaiXemTruoc[] = []) => ({
     dong: { studentId: i.studentId, ten: i.ten, hanhDong: 'loi' as const, bai, loi: cau }, attemptId: null as number | null,
@@ -1732,7 +1738,7 @@ export function xepHangLoat(p: Principal, i: {
   else baoDoiLichMtLop(p, i.classId, nhanMt, soEmDoi, today);   // S5 L43: Head + BPXL, một chuông cả lớp
   writeAudit({
     actorUserId: p.userId, action: 'ke_hoach.hang_loat', entityType: 'class', entityId: i.classId,
-    entityLabel: theoBai ? nhanBaiThuong(i.kind!.replace(/^cp(\d+)$/, 'checkpoint:$1')) : nhanMt,
+    entityLabel: theoBai ? tenCot(i.classId, i.kind!) : nhanMt,
     before: null, after: { daLuu, loi: ketQua.filter((d) => d.hanhDong === 'loi').map((d) => ({ studentId: d.studentId, loi: d.loi })) },
   });
   if (khoaGui) {

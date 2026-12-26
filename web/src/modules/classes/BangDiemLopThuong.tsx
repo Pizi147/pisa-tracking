@@ -27,7 +27,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 
 type ODiem = { score: number | null; total: number | null; outcome: string };
 type LuotThuong = {
-  id: number; kind: string; kindLabel: string; myPending: string[]; overdueSkills: number; attemptNo: number;
+  id: number; kind: string; kindLabel: string; myPending: string[]; overdueSkills: number; attemptNo: number; tenBai?: string;
   ratios: Record<string, ODiem> | null; tuanMon: Record<string, string | null> | null; weekStart?: string | null; status?: string;
 };
 type DongThuong = {
@@ -124,9 +124,11 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   /* OV-6b2: lớp liên tục — mỗi Checkpoint đã có một nhóm cột (khoá `checkpoint:n`), 4 Checkpoint gần nhất.
      shortcut: chỉ 4 Checkpoint gần nhất ở Tổng hợp (đủ ở Test › Điểm theo lớp), thêm cuộn / chọn khi chủ SP cần xem cả năm. */
   const cp = lienTuc ? [...new Set(tatCa.flatMap((s) => s.timeline.filter((t) => t.kind === 'checkpoint').map((t) => t.attemptNo)))].sort((a, b) => a - b).slice(-4) : [];
+  /** Đợt 50b: tên riêng của bài ở lớp này. */
+  const tenRieng = (khoa: string) => tatCa.flatMap((s) => s.timeline).find((x) => x.tenBai && khoaBai(x.kind, x.attemptNo) === khoa)?.tenBai;
   const BAI: { kind: string; nhan: string; tuan?: string | null }[] = khongTest ? baiTestCua(tatCa).slice(-4)
-    : lienTuc ? cp.map((n) => ({ kind: khoaBai('checkpoint', n), nhan: nhanBai(khoaBai('checkpoint', n)) }))
-    : (moc?.length ? moc : MOC_MAC_DINH).map((kind) => ({ kind, nhan: ATTEMPT_KIND_SHORT[kind as AttemptKind] ?? kind }));
+    : lienTuc ? cp.map((n) => ({ kind: khoaBai('checkpoint', n), nhan: tenRieng(khoaBai('checkpoint', n)) ?? nhanBai(khoaBai('checkpoint', n)) }))
+    : (moc?.length ? moc : MOC_MAC_DINH).map((kind) => ({ kind, nhan: tenRieng(kind) ?? ATTEMPT_KIND_SHORT[kind as AttemptKind] ?? kind }));
   const luotCua = (s: DongThuong, kind: string) => s.timeline.find((x) => khoaBai(x.kind, x.attemptNo) === kind) ?? null;
   /** P13 KET-PET: cột môn của một mốc = các môn thực có của các lượt mốc đó (lượt đã ghi môn gộp cũ giữ L+S / R+W) — thứ tự: môn lớp trước. */
   const monCua = (kind: string): string[] => {
