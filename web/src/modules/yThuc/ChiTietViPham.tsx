@@ -11,7 +11,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import type { DongThoiGianYt } from './kieu.ts';
-import { DaiChoGvSua, DaiDaLam, HOAN_TAC_MS, KhoiTraLai, guiTraLai, hoanTacTraLai, type TraLaiMo } from './TraLai.tsx';
+import { DaiChoGvSua, DaiDaLam, HOAN_TAC_MS, KhoiTraLai, guiTraLai, hoanTacTraLai, rutTraLai, type TraLaiMo } from './TraLai.tsx';
 
 export type ViolationDetail = {
   id: number; studentId: number;
@@ -78,6 +78,13 @@ export function ChiTietViPham({ violationId, chiXem, onSua, onDaXoa, onMoXuLy, o
     } finally { setBusy(false); }
   };
 
+  /** Rút (dải "Chờ GV sửa") → Hoàn tác = gửi lại đúng lý do cũ, như panel Trao đổi với PH. */
+  const rut = async (y: TraLaiMo) => {
+    await rutTraLai(y.id);
+    setVua(null); reload();
+    toast.hoanTac(t('Đã rút'), () => void guiTraLai({ violationId }, y.lyDo).then(reload, (e) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))), { key: `rut-tra-lai:${y.id}`, ms: HOAN_TAC_MS });
+  };
+
   return (
     <div className="space-y-2.5 text-sm">
       {/* VI-PHAM-MO: mô tả + MỘT nút Dịch (dịch cả tên ở dòng cha). Chữ rỗng: không vẽ nút Dịch. */}
@@ -123,7 +130,7 @@ export function ChiTietViPham({ violationId, chiXem, onSua, onDaXoa, onMoXuLy, o
         </div>
       )}
 
-      {d.traLai?.dangMo && <DaiChoGvSua y={d.traLai.dangMo} hn={homNay ?? ''} moTa={t('Vi phạm này')} onRut={null} />}
+      {d.traLai?.dangMo && <DaiChoGvSua y={d.traLai.dangMo} hn={homNay ?? ''} moTa={t('Vi phạm này')} onRut={d.traLai.dangMo.coTheRut ? () => rut(d.traLai!.dangMo!) : null} />}
       {vua && <DaiDaLam chu={vua.chu} het={vua.het} onHet={() => setVua(null)}
         onHoanTac={async () => { await hoanTacTraLai(vua.id); setVua(null); reload(); toast.push('ok', t('Đã hoàn tác')); }} />}
       {traLai && (

@@ -10726,6 +10726,8 @@ await runPrDot39bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 49a (N503, N504): tin vi phạm mới cho GVCN / Head, các tin còn thiếu, GVCN trả lại từng vi phạm. */
 const { runPrDot49aTests } = bocTep('prDot49a', await import('./prDot49a.tests.ts'));
 await runPrDot49aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+const { runPrDot49bTests } = bocTep('prDot49b', await import('./prDot49b.tests.ts'));
+await runPrDot49bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

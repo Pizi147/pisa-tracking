@@ -101,9 +101,9 @@ type Dong = { id: number; sid: number; cid: number | null; lop: string | null; c
  * TRONG tx, sau khi ghi cả lượt và chốt hạn: một lượt ghi → mỗi người nhận MỘT tin cho mỗi lớp (nhiều HV: "n HV", mở tab Ý thức của lớp).
  *   · GVCN (chưa có → Head), N503: vi phạm còn chờ người đó quyết → tin việc. HV Tạm dừng, vi phạm đã tự vào lần xử lý: không. `daBao`: HV vừa có tin "Cần xử lý".
  *   · TVV, N301: tin để biết. Trùng người với dòng trên (Head làm thay cả hai) → chỉ tin việc.
- * Người ghi không tự nhận. `lai`: vi phạm vừa được Hoàn tác / khôi phục → tin chưa đọc đã gỡ trở lại; tin còn (đã đọc) thì thôi. `khoa`: khoá gửi của lần lưu nhiều HV.
+ * Người ghi (`boi`: người vừa đổi nhắc nhở thành vi phạm) không tự nhận. `lai`: vi phạm vừa được Hoàn tác / khôi phục → tin chưa đọc đã gỡ trở lại; tin còn (đã đọc) thì thôi. `khoa`: khoá gửi của lần lưu nhiều HV.
  */
-export function tinViPhamMoi(ids: readonly number[], o: { lai?: boolean; chiGvcn?: boolean; trang?: ReadonlyMap<number, EmYThuc>; nhan?: NguoiNhanTin; daBao?: ReadonlySet<number>; khoa?: string } = {}): void {
+export function tinViPhamMoi(ids: readonly number[], o: { lai?: boolean; chiGvcn?: boolean; boi?: number; trang?: ReadonlyMap<number, EmYThuc>; nhan?: NguoiNhanTin; daBao?: ReadonlySet<number>; khoa?: string } = {}): void {
   const json = JSON.stringify(ids);
   const ds = db().prepare(`SELECT v.id, v.student_id AS sid, v.class_id AS cid, c.code AS lop, v.category, v.nhom_ds, v.chi_nhac AS nhac, v.reported_by AS ghi, g.full_name AS ghi_ten, s.full_name AS ten,
         v.phan_hoi_ngay AS phan_hoi, v.reported_on >= ?3 AS tu_moc, EXISTS (SELECT 1 FROM violations t WHERE t.idempotency_key >= ?2 || ':' AND t.idempotency_key < ?2 || ';' AND t.id NOT IN (SELECT value FROM json_each(?1))) AS noi
@@ -117,7 +117,7 @@ export function tinViPhamMoi(ids: readonly number[], o: { lai?: boolean; chiGvcn
     .all(JSON.stringify([...new Set([...nhan.values()].map((x) => x.tvv))]), JSON.stringify([...new Set(ds.map(giu))])) as { k: string }[]).map((r) => r.k));
   const nhom = new Map<string, { u: number; khoa: string; rs: Dong[] }>();
   const xep = (u: number | null | undefined, khoa: string, r: Dong): void => {
-    if (!u || u === r.ghi || con.has(khoa + r.id)) return;
+    if (!u || u === (o.boi ?? r.ghi) || con.has(khoa + r.id)) return;
     const k = `${khoa}${u}|${r.cid}|${r.ghi}|${r.nhac}`, g = nhom.get(k);   // nhắc nhở và vi phạm: hai tin, mỗi tin đúng loại
     if (g) g.rs.push(r); else nhom.set(k, { u, khoa, rs: [r] });
   };

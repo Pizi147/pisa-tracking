@@ -570,6 +570,7 @@ export function editViolation(p: Principal, id: number, patch: {
     ghiLaiMoTa?.();
     for (const [field, from, to] of changes) addHistory(id, field, from, to, p.userId);
     if (cu) xoaNho(); else chotHanXuLy([row.student_id]);
+    if (!cu && row.chi_nhac && !chiNhac) tinViPhamMoi([id], { chiGvcn: true, boi: p.userId });   // thành vi phạm: GVCN phải quyết như vi phạm mới (N503)
     writeAudit({
       actorUserId: p.userId, action: 'violation.edit', entityType: 'violation', entityId: id,
       entityLabel: `${row.student_code} · ${nhanNhomViPham(categories)}`,
