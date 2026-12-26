@@ -2,10 +2,10 @@ import { DS_JSON, THAM_SO_TOI_DA, chenNhieuDong, db, docNho, theoLo, theoLoJson,
 import { banGiaoCaseCho } from '../cases/hanChuyenLop.ts';
 import { guiLaiTinBanGiao, thuTinBanGiao } from './banGiao.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ngayTheoGioVN, dauNgayVnUtc, LENH_TU_DUYET_SQL, LO_HANG_LOAT_EM, duocDoiKck, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, hanDuyetChuyenLop, hanTruocTuanVao, khacGoiY, finalRoiMt0, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
+import { ngayTheoGioVN, dauNgayVnUtc, LENH_TU_DUYET_SQL, LO_HANG_LOAT_EM, kyThiCuaChuongTrinh, chuTargetKck, ghepMucTieu, tachMucTieu, laBandLenh, laLienTuc, PERMISSIONS, coPhieu, canLopDich, hanBanGiaoLenh, hanDuyetChuyenLop, hanTruocTuanVao, khacGoiY, finalRoiMt0, mocLoTrinh, kiemDongChuyenTiep, kiemDongLenh, targetLenFt, tuanHopLe, tuanLich, type DemChotLoTrinh, type Huong, type HuongLenh, type MucTieuLenh, type ProgrammeCode } from '../../../shared/domain/index.ts';
 import { HttpError, addDays, badRequest, canXacNhan, chuTuDo, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
-import { can, loadPrincipal, lopDayDu, require_, vaiDuocPhep, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
-import { LOI_LENH_HEAD, conChuyenLop, coTheChotLoTrinh, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
+import { can, loadPrincipal, lopDayDu, require_, vaiDuocPhep, type Principal } from '../permissions.ts';
+import { LOI_LENH_HEAD, conChuyenLop, coTheChotLoTrinh, datKckKhiChuyen, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { quetGop, type ViecQuet } from '../platform/mocHeThong.ts';
 import { conLaiMs } from '../platform/hanGio.ts';
@@ -122,7 +122,7 @@ export function raLenh(p: Principal, v: {
     });
     /* Đợt 53 (N52): người không đặt được KCK thêm KCK cho HV chưa có → dòng đó báo. Lúc thi hành `datKck` không hỏi lại quyền nên chặn ở đây; KCK máy tự điền (dưới) và lệnh máy ra thì không. */
     const themKck = new Set(p.userId == null ? [] : dongs.filter((d) => hopLe.has(d.studentId) && tachMucTieu(d.mucTieu).kck && !daCo.get(d.studentId)?.khong_cam_ket).map((d) => d.studentId));
-    if (themKck.size && duocDoiKck(vaiTaiChiNhanh(p, [nguon.branch_id]), can(p, PERMISSIONS.CYCLE_EDIT, { classId: nguon.id }))) themKck.clear();
+    if (themKck.size && datKckKhiChuyen(p, nguon)) themKck.clear();
     theoLo([...themKck], (lo, ph) => {
       for (const r of conn.prepare(`SELECT student_id FROM learning_cycles WHERE status = 'active' AND khong_cam_ket = 1 AND student_id IN (${ph})`).all(...lo) as any[]) themKck.delete(r.student_id);
     });

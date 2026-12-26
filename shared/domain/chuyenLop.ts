@@ -578,12 +578,13 @@ export function chonGuiNhieuEm<T extends { chon: boolean; lop: number | null; xo
 export const canHoiTarget = (nguonFt: boolean, dichFt: boolean, targetSan: MucTieuLenh | null | undefined): boolean =>
   !nguonFt && dichFt && targetSan === null;
 
-/** Ô Target ở Chuyển lớp (một em + nhiều em): "6,5" / "6.5" / "kck" → giá trị; trống → "Chưa điền"; sai → lỗi tại ô (cùng luật `kiemDongLenh` của máy chủ). */
-export function docOTarget(v: string): { giaTri: MucTieuLenh | undefined; loi: string | null } {
+/** `coKck` = false: người này không đặt được KCK. Ô Target ở Chuyển lớp (một em + nhiều em): "6,5" / "6.5" / "kck" → giá trị; trống → "Chưa điền"; sai → lỗi tại ô (cùng luật `kiemDongLenh` của máy chủ). */
+export function docOTarget(v: string, coKck = true): { giaTri: MucTieuLenh | undefined; loi: string | null } {
   const s = v.trim().replace(',', '.');
   if (!s) return { giaTri: undefined, loi: 'Chưa điền' };
   const t = tachMucTieu(s);
   const g = t.kck ? ghepMucTieu(t.target, true)! : Number(s);
+  if (!coKck) return !t.kck && mucTieuHopLe(g) ? { giaTri: g, loi: null } : { giaTri: undefined, loi: 'Gõ band 0–9, bước 0,5 (ví dụ 6.5)' };
   return mucTieuHopLe(g) ? { giaTri: g, loi: null } : { giaTri: undefined, loi: 'Gõ band 0–9, bước 0,5 (ví dụ 6.5), thêm KCK nếu không cam kết' };
 }
 
