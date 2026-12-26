@@ -74,5 +74,6 @@ export const EN_DOT53E = {
   'Chỉ Head của lớp này, Admin chi nhánh hoặc Quản trị hệ thống mới kết thúc hoặc mở lại được lớp.': 'Only this class’s Head, a branch Admin or a system admin can end or reopen the class.',
   'Chỉ Head của lớp này hoặc Quản trị hệ thống mới xoá được lớp.': 'Only this class’s Head or a system admin can delete the class.',
   'Chọn mẫu cột.': 'Choose a column template.',
+  'Tài khoản này không nắm vai đó.': 'This account does not hold that role.',
   'Chọn lý do chuyển lớp (chọn "Khác" thì ghi rõ).': 'Choose a reason for the class transfer (if "Other", give details).',
 } satisfies Record<string, Dich>;

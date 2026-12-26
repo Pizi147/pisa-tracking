@@ -46,7 +46,7 @@ Nhánh `phong/dot-53e-cau-loi-gv`, nối từ `b89c6658d`.
 - Phần "đọc kỹ hơn" của `EN-LOI-GV` nay áp cho mọi thư mục trong `THU_MUC_LOI_GV`. Đỏ 84 chỗ, không phải 58: thêm 26 chỗ do câu mới dịch nửa chừng. Theo thư mục: `classes` 39, `cases` 15, `students` 12, `worklist` 8, `cham` 7, `fasttrack` 3. Nay còn 0.
 - Bản Anh ở `shared/i18n/en/dot53e.ts`, không khoá nào trùng `dot52.ts`.
 - Mã máy chủ chỉ sửa hai chỗ, sang `loi()`: `fasttrack/attempts.ts` (`reopenAttempt`), `classes/phanCongGv.ts` (phân công vừa đổi, 409). Chữ Việt, mã lỗi và `classId` gửi kèm giữ nguyên. Không đụng tám tệp phiên khác đang làm.
-- Ngoài chín thư mục: thêm bản Anh cho câu "Chọn lý do chuyển lớp…" ở `routes/index.ts`, vì GV gặp khi đề xuất chuyển lớp. Tệp đó còn 3 câu tiếng Việt, đều ở đường tài khoản demo và kịch bản demo; phép kiểm chưa đọc kỹ tệp này.
+- Ngoài chín thư mục: thêm bản Anh cho hai câu ở `routes/index.ts`: "Chọn lý do chuyển lớp…" (đề xuất chuyển lớp), "Tài khoản này không nắm vai đó." (đổi góc nhìn). Tệp đó còn 2 câu tiếng Việt, đều ở đường tài khoản demo và kịch bản demo; phép kiểm chưa đọc kỹ tệp này.
 - Tốc độ + compute: không thêm request, không thêm câu SQL.
 - Phép đã chạy: `prEn`, `prDot37b`, `prLuotKhoiPhuc`, `prPhanCongGv`, `prGocPhanCong`, `prSuaNoRa`, `prSuaN71` đạt 490; `prOv2a`, `prOv15g` đạt; typecheck đạt. Một lượt rộng hơn (60 tệp) quá 295 giây nên bị ngắt: phần đã chạy không có câu đỏ, phần sau chưa chạy.
 - [XM] Câu trả về trong danh sách lỗi từng dòng (`failed[].message`, không ném) nằm ngoài phép kiểm này, chưa rà.
