@@ -1,4 +1,4 @@
-/* 1 · Danh sách Học Viên: dữ liệu mẫu thêm. ① MB BE 09 là lớp sắp mở, HV vào W4 SEP. ② Năm lớp Fast Track chỉ có ở màn "Đang SOS, đông HV" để thấy sang trang ;
+/* 1 · Danh sách Học Viên: dữ liệu mẫu thêm. ① MB BE 09 là lớp sắp mở: tra được bằng C.lop, không có trong Danh sách. ② Năm lớp Fast Track chỉ có ở màn "Đang SOS, đông HV" để thấy sang trang ;
    không nằm trong C.LOP, C.HV nên số ở mọi màn khác giữ nguyên. Tên HV bịa, đã so không trùng HV thật */
 const C = CHUNG.c, A = CHUNG.A, VINH = 'Lâm Quang Vinh', DUYEN = 'Võ Mỹ Duyên', HUONG = 'Đỗ Thu Hương';
 const lop = (ma, loai, gvcn, day, test = '') => ({ ma, loai, gvcn, day, test, cn: ma.slice(0, 2) });

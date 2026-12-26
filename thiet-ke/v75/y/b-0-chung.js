@@ -141,7 +141,7 @@ const tenPhu = (ten) => `${ten} · ${lopCua(ten)}`;
 const VK = [];
 const viecKhac = (ten, dang = {}, { vai = 'GVCN', toi = TOI[vai] } = {}) => {
   const trung = (v) => v === dang || ((dang.viec || dang.mo) && (!dang.viec || v.viec === dang.viec) && (!dang.mo || v.mo === dang.mo) && (!dang.kn?.length || !v.kn.length || v.kn.some((k) => dang.kn.includes(k)))), ds = viecThay(vai, toi, ten).filter((v) => !trung(v));
-  return ds.length ? `<details class="b-vk k-moi"><summary>Việc khác với HV này · ${ds.length}${MUI}</summary><ul>${ds.map((v) => `<li><button type="button" class="b-dn" data-vk="${VK.push([v, ten, vai, toi]) - 1}"><span class="b-dn-v">${chuViec(v)}${nhanCho(v, vai)}</span><span class="b-dn-ai">${v.ai === toi ? 'Bạn' : v.ai}</span>${chuHan(v.han)}</button></li>`).join('')}</ul></details>` : '';
+  return ds.length ? `<details class="b-vk"><summary>Việc khác với HV này · ${ds.length}${MUI}</summary><ul>${ds.map((v) => `<li><button type="button" class="b-dn" data-vk="${VK.push([v, ten, vai, toi]) - 1}"><span class="b-dn-v">${chuViec(v)}${nhanCho(v, vai)}</span><span class="b-dn-ai">${v.ai === toi ? 'Bạn' : v.ai}</span>${chuHan(v.han)}</button></li>`).join('')}</ul></details>` : '';
 };
 document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-vk]'); if (!b) return; const [v, ten, vai, toi] = VK[+b.dataset.vk], nay = tatCa().includes(v) ? v : viec.find((x) => x.viec === v.viec && x.luot === v.luot && x.kn.join() === v.kn.join() && x.hv.some(([t]) => t === ten)); if (nay) moViec(nay, ten, vai, toi); else bao('Việc này đã xong'); });
 const MO_TA_VIEC = { th: 'Ghi tình hình học tập tuần này của HV.', ph: 'Báo PH kết quả test và cách lớp đang giúp HV.', bu: 'HV vắng buổi Speaking W3 SEP, xếp buổi thi bù.', xem: '' };
@@ -192,7 +192,7 @@ const nhomHv = (ten, vai, toi = TOI[vai], { neo, task = true } = {}) => {
 /* bản dựng riêng nhóm b không có menuNhom: ra danh sách phẳng */
 const menuHv = (neo, ten, vai, toi, o) => { const t = nhomHv(ten, vai, toi, { ...o, neo }); return CHUNG.menuNhom ? CHUNG.menuNhom(neo, t) : CHUNG.b.menu(neo, t.flatMap((x) => x[1])); };
 /* HV chưa có TVV: Head chọn TVV ngay tại chỗ, chọn là lưu; vai khác chỉ đọc (N487 ⑥) */
-const oTvv = (ten, vai) => HV[ten]?.tvv || (['Head', 'Admin', 'GĐCN / CX'].includes(vai) ? `<select class="field b-gan k-moi" data-gantvv="${ten}" data-vai="${vai}" aria-label="Chọn TVV cho ${ten}"><option value="">Chọn TVV</option><option>${MAI}</option><option>Lê Thu</option></select>` : `<span class="b-notvv">${CHUA_TVV}</span>`);
+const oTvv = (ten, vai) => HV[ten]?.tvv || (['Head', 'Admin', 'GĐCN / CX'].includes(vai) ? `<select class="field b-gan" data-gantvv="${ten}" data-vai="${vai}" aria-label="Chọn TVV cho ${ten}"><option value="">Chọn TVV</option><option>${MAI}</option><option>Lê Thu</option></select>` : `<span class="b-notvv">${CHUA_TVV}</span>`);
 
 /* ---- Phiếu MT mở tại chỗ. Bấm số điểm môn mình là sửa ngay ---- */
 const suaDuoc = (vai, toi, ten) => (vai === 'Head' || vai === 'Admin' ? KN : KN.filter((k) => gvCua(ten)[k] === toi));

@@ -45,8 +45,6 @@
 .c4-yc-ly>.tc{padding-left:10px;border-left:2px solid rgb(var(--late-line-rgb))}
 .c4-yc-ly .tc b{margin-right:4px;color:var(--text-dim)}
 .c4-yc{display:grid;gap:8px;padding-top:8px}
-.c4-yc p{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;margin:0;font-size:15px}
-.c4-yc p b{font-weight:600;color:var(--text-dim)}
 #root [data-tab].c4-tab{border-bottom-color:var(--accent);color:var(--text);font-weight:700}
 .c4-conm{display:flex;gap:8px;align-items:center}
 .c4-conm .field{flex:1}

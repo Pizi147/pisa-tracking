@@ -35,3 +35,6 @@ body.k-soi .k-moi{outline:2px dashed #e0a100;outline-offset:3px;border-radius:6p
 .kgv.mot-hang{padding:12px 0}
 .kgv.mot-hang>.kgv-ht{margin:-12px 0}
 @container pn (max-width:639px){.kgv.mot-hang>.kgv-ht{grid-row:1/span 2}}
+
+/* MỘT cỡ panel việc cho mọi màn (N495 ⑥): bằng panel ở Công việc */
+.k-pn > div[class*="flex-col"] { width: 720px !important; max-width: 720px !important; }
