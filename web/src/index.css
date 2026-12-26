@@ -4127,7 +4127,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; background: var(--nv-so-nen); color: var(--nv-so-chu); box-shadow: 0 0 0 2px var(--bg); }
   .nv-so.do { background: var(--nv-do-nen); color: var(--nv-do-chu); box-shadow: 0 0 0 2px var(--bg), inset 0 0 0 1px var(--nv-do-vien); }
 
-  .nv-hop { position: fixed; right: var(--nv-mep); bottom: calc(var(--nv-day) + var(--nv-co) + 8px); z-index: 55; width: 440px; max-width: calc(100vw - 2 * var(--nv-mep));
+  .nv-hop { position: fixed; right: var(--nv-mep); bottom: calc(var(--nv-day) + var(--nv-co) + 8px); z-index: 55; width: 400px; max-width: calc(100vw - 2 * var(--nv-mep));
     max-height: calc(100dvh - 64px - var(--nv-day) - var(--nv-co) - 24px); display: flex; flex-direction: column;
     background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--bong-noi); }   /* chủ SP 17/12 (PR-58): cùng tông hộp chuông A */
   .nv-dau { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 6px 0 16px; }
@@ -4167,17 +4167,14 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .nv-rong { display: grid; justify-items: center; gap: 8px; padding: 48px 16px 52px; text-align: center; color: var(--text); font-size: 14px; font-weight: 600; }
   .nv-rong .ic { width: 28px; height: 28px; color: var(--ok); stroke-width: 2; }
 
-  /* Tin góc màn (N397): một tin = dáng dòng trong hộp chuông; từ hai tin = dòng hai hàng (ai làm gì · việc) + "+n tin nữa". */
-  .nv .pu { position: fixed; right: var(--nv-mep); bottom: calc(var(--nv-day) + var(--nv-co) + 12px); z-index: 45; width: 440px; max-width: calc(100vw - 2 * var(--nv-mep));
-    padding: 6px 0; border-radius: 12px; background: var(--nv-nen-pu); border: 1px solid var(--line-strong); box-shadow: var(--nv-bong-pu); color: var(--text); font-size: 16px; line-height: 22px;
+  /* Tin góc màn (N397): dáng dòng trong hộp chuông; từ hai tin thì hàng dưới chỉ câu · lớp, + "+n tin nữa". */
+  .nv .pu { position: fixed; right: var(--nv-mep); bottom: calc(var(--nv-day) + var(--nv-co) + 12px); z-index: 45; width: 340px; max-width: calc(100vw - 2 * var(--nv-mep));
+    padding: 4px 0; border-radius: 10px; background: var(--nv-nen-pu); border: 1px solid var(--line-strong); box-shadow: var(--nv-bong-pu); color: var(--text); font-size: 14px; line-height: 20px;
     font-variant-numeric: tabular-nums; animation: nv-pu-vao .2s cubic-bezier(.2, .8, .2, 1) both, nv-pu-ra .4s ease-in 6s forwards; }
-  .nv .pu .tbc-mo { padding-right: 48px; }
+  .nv .pu .tbc-mo { padding-right: 42px; }
   .nv .pu .tbc-anh em { border-color: var(--nv-nen-pu); }
   .nv .pu.tbc-nhieu .tbc-mo:hover { background: var(--o-nhap-nen); }
-  .nv .pu .tbc-loi { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .nv .pu.tbc-nhieu .tbc-mo { padding-block: 8px; }
-  .nv .pu.tbc-nhieu .tbc-viec { font-size: 16px; line-height: 22px; }
-  .nv .pu > .tbc-nut-chu { margin: 0 0 4px 66px; }
+  .nv .pu > .tbc-nut-chu { margin: 0 0 4px 44px; }
   .nv .pu > .tbc-vuong { position: absolute; top: 8px; right: 8px; }
   .nv .pu.giu { animation-play-state: running, paused; }
   html:has(.tbc-hop) .nv .pu { display: none; }   /* hộp chuông đang mở đã có tin này */

@@ -139,4 +139,11 @@ export async function runPrDot39fTests(t: YThucTestKit) {
       assert(c.duoi.filter((x: any) => x.han).length === mong && (!mong || c.duoi.at(-1).han), `hạn ${han}: ${JSON.stringify(c.duoi)}`);
     }
   });
+
+  check('D39f-8 · tin góc màn, hộp Nhắc việc, toast gọn (ý ②): 340 / 400 / 24rem; tin góc có title đủ chữ', () => {
+    co(css, /\.nv \.pu \{[^}]*width: 340px/, 'tin góc');
+    co(css, /\.nv-hop \{[^}]*width: 400px/, 'Nhắc việc');
+    co(doc('web/src/ui/Toast.tsx'), /vung-toast [^"]*max-w-\[min\(24rem,/, 'toast');
+    assert(doc('web/src/modules/platform/NhacViec.tsx').split('className="tbc-mo" title={chuCau(c)}').length === 3, 'hai dạng tin góc đều có title');
+  });
 }
