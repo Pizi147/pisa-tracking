@@ -220,3 +220,4 @@ Không câu nào chạy theo từng HV hay từng Case (CD-12). Đo ở bộ dem
 **PTA 26/12:** 1, 3, 4, 6, 7, 8 theo khuyến nghị. 2 theo khuyến nghị, nhưng số Case theo kỹ năng của lớp KHÔNG mất: hiện ở phần mở ra của dòng kỹ năng. 5: chủ SP đồng ý (N495), LÀM việc 4.
 **N495 ⑧:** tab Phân tích lớp phân tầng rõ, màu có nghĩa, không lặp số; hình theo khung màn 8 bản mới nhất (`thiet-ke/v75/y/b-3-phan-tich.js`).
 **N506 (26/12, thắng mọi chỗ trái ở trên):** mọi danh sách HV trong tab Phân tích lớp xếp A-Z theo tên; dòng kỹ năng vẫn yếu nhất lên đầu. Chỗ bấm theo `DESIGN.md` T6, nút mở theo T7.
+**Rà 26/12:** `NHOM_SO_TRUOC.het` (`shared/domain/bangLuot.ts`) còn chữ "Hết SOS": đổi thành "Không SOS" cùng bản Anh (N506 ④).
