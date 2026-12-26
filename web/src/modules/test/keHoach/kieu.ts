@@ -63,7 +63,7 @@ export type LuoiFTData = { classId: number; classCode: string; chiXem?: boolean;
 export type DotThuong = { attemptId: number | null; kn: KnO };
 /** `progress` | `final`; OV-6b2 lớp liên tục: `cp{n}` = Checkpoint n. */
 export type KindThuong = string;
-export type CotThuong = { kind: KindThuong; nhan: string; deXuat: string | null; nhanDeXuat: string | null };
+export type CotThuong = { kind: KindThuong; nhan: string; /** Đợt 50b: tên riêng của bài. */ tenBai?: string; deXuat: string | null; nhanDeXuat: string | null; /** Đợt 50b-2: bài không còn trong lịch lớp, HV cũ còn lượt. */ bo?: true };
 export type HangThuong = {
   studentId: number; ten: string; ma: string; dot: Partial<Record<KindThuong, DotThuong>>;
   /** PR-MT0, N340: MT0 của HV — cột riêng sau Final. */
@@ -85,9 +85,9 @@ export type LuoiThuongData = {
 };
 
 /** Một đợt của lớp: FT = MT{n} (MT0 = số 0), lớp thường = Giữa khoá / Cuối khoá / `mt0`. */
-export type DotChon = { loai: 'ft'; attemptNo: number } | { loai: 'thuong'; kind: KindThuong };
+export type DotChon = { loai: 'ft'; attemptNo: number } | { loai: 'thuong'; kind: KindThuong; tenBai?: string };
 
-export const nhanDot = (d: DotChon): string => (laDotMt0(d) ? 'MT0' : d.loai === 'ft' ? `MT${d.attemptNo}` : nhanBai(khoaBaiThuong(d.kind)));
+export const nhanDot = (d: DotChon): string => (laDotMt0(d) ? 'MT0' : d.loai === 'ft' ? `MT${d.attemptNo}` : d.tenBai ?? nhanBai(khoaBaiThuong(d.kind)));
 /** N340: đợt này là MT0 — khung như MT (4 kỹ năng, band) ở cả lớp thường. */
 export const laDotMt0 = (d: DotChon): boolean => khoaDot(d) === 'mt0';
 /** `kind` của lượt ở đợt này — trang lượt (`duongDotTest`). */

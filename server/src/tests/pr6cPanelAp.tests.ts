@@ -88,7 +88,7 @@ export async function runPr6cPanelApTests(t: { check: (ten: string, f: () => voi
     assert(!doc('server/src/routes/index.ts').includes("'/tong-quan/ql/tre'"), 'route cũ còn');
     assert(!/export function oTreCham/.test(doc('server/src/worklist/tongQuanQl.ts')), 'oTreCham còn');
     const g = doc('server/src/worklist/gvTre.ts');
-    assert(!/contextLabel[^\n]*\.replace\(/.test(g) && /luotChu: chuLuot\(it\.luot\)/.test(g) && /luotChu: nhanMaLuot\(m\)/.test(g), 'luotChu chưa theo mã lượt ở cả hai vai');
+    assert(!/contextLabel[^\n]*\.replace\(/.test(g) && /luotChu: chuLuot\(it\.classId \?\? null, it\.luot\)/.test(g) && /luotChu: nhanLuotLop\(a\.class_id \?\? null, m\)/.test(g) && /const nhanLuotLop[^\n]*\?\? nhanMaLuot\(m\)/.test(g), 'luotChu chưa theo mã lượt ở cả hai vai');
   });
 
   check('6c ⑥ (#644 XM-4): view Case mở từ việc không lặp ô ghi nhanh / Xác nhận PA / Kết quả của chính PA đó', () => {

@@ -27,7 +27,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 
 type ODiem = { score: number | null; total: number | null; outcome: string };
 type LuotThuong = {
-  id: number; kind: string; kindLabel: string; myPending: string[]; overdueSkills: number; attemptNo: number;
+  id: number; kind: string; kindLabel: string; myPending: string[]; overdueSkills: number; attemptNo: number; tenBai?: string;
   ratios: Record<string, ODiem> | null; tuanMon: Record<string, string | null> | null; weekStart?: string | null; status?: string;
 };
 type DongThuong = {
@@ -78,7 +78,7 @@ type MoNgan = { caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'xac-nhan'
  * Chi tiết Case chỉ đọc khi mở em đầu tiên (một `/classes/:id/can-ho-tro`, dùng lại cho các em khác).
  * Đợt 50a (bản vẽ v76, `khongTest`): lớp không có Test — cột Môn · TVV · Vào lớp · [một cột mỗi bài, 4 bài gần nhất] · Vi phạm · Case; chip Có vi phạm thay Chưa đạt.
  */
-export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = null, moc = null, chon, lienTuc = false, khongTest = false, cachXem, nutChon, daKetThuc = false }: {
+export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = null, moc = null, tenBai, chon, lienTuc = false, khongTest = false, cachXem, nutChon, daKetThuc = false }: {
   classId: number; maLop?: string; quyen: QuyenDong; onDoi: () => void;
   /** Nút đoạn Cách xem (đầu) + "Chọn nhiều" (cuối) trên hàng chip lọc của thẻ bảng — như FT. */
   cachXem?: ReactNode; nutChon?: ReactNode;
@@ -86,6 +86,8 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   chon?: ChonNhieu;
   /** Mã chương trình lớp (MH2) và mốc kiểm tra của chương trình (`progress`/`final`). */
   chuongTrinh?: string | null; moc?: string[] | null;
+  /** Đợt 50b: tên riêng theo khoá bài (`programme.tenBai`) — có tên cả khi chưa HV nào có bài. */
+  tenBai?: Record<string, string>;
   /** OV-6b2: lớp liên tục (PET, KET…) — cột theo Checkpoint, không Target, không Lộ trình tiếp theo. */
   lienTuc?: boolean;
   /** Đợt 50a: chương trình không có Test (`lienTuc` cũng bật). */
@@ -124,9 +126,11 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   /* OV-6b2: lớp liên tục — mỗi Checkpoint đã có một nhóm cột (khoá `checkpoint:n`), 4 Checkpoint gần nhất.
      shortcut: chỉ 4 Checkpoint gần nhất ở Tổng hợp (đủ ở Test › Điểm theo lớp), thêm cuộn / chọn khi chủ SP cần xem cả năm. */
   const cp = lienTuc ? [...new Set(tatCa.flatMap((s) => s.timeline.filter((t) => t.kind === 'checkpoint').map((t) => t.attemptNo)))].sort((a, b) => a - b).slice(-4) : [];
+  /** Đợt 50b: tên riêng của bài ở lớp này. */
+  const tenRieng = (khoa: string) => tenBai?.[khoa] ?? tatCa.flatMap((s) => s.timeline).find((x) => x.tenBai && khoaBai(x.kind, x.attemptNo) === khoa)?.tenBai;
   const BAI: { kind: string; nhan: string; tuan?: string | null }[] = khongTest ? baiTestCua(tatCa).slice(-4)
-    : lienTuc ? cp.map((n) => ({ kind: khoaBai('checkpoint', n), nhan: nhanBai(khoaBai('checkpoint', n)) }))
-    : (moc?.length ? moc : MOC_MAC_DINH).map((kind) => ({ kind, nhan: ATTEMPT_KIND_SHORT[kind as AttemptKind] ?? kind }));
+    : lienTuc ? cp.map((n) => ({ kind: khoaBai('checkpoint', n), nhan: tenRieng(khoaBai('checkpoint', n)) ?? nhanBai(khoaBai('checkpoint', n)) }))
+    : (moc?.length ? moc : MOC_MAC_DINH).map((kind) => ({ kind, nhan: tenRieng(kind) ?? ATTEMPT_KIND_SHORT[kind as AttemptKind] ?? kind }));
   const luotCua = (s: DongThuong, kind: string) => s.timeline.find((x) => khoaBai(x.kind, x.attemptNo) === kind) ?? null;
   /** P13 KET-PET: cột môn của một mốc = các môn thực có của các lượt mốc đó (lượt đã ghi môn gộp cũ giữ L+S / R+W) — thứ tự: môn lớp trước. */
   const monCua = (kind: string): string[] => {
@@ -318,6 +322,9 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   /* Vạch dọc tách nhóm mốc (mockup B `.g`) — đầu mỗi nhóm và cột Lộ trình. */
   const VACH = { boxShadow: 'inset 1px 0 0 var(--line)' };
   const soCot = khongTest ? cotRieng.length + 2 : 1 + (lienTuc ? 0 : 1) + BAI.reduce((n, b) => n + monCua(b.kind).length + cotPhu(b.kind).length, 0) + (lienTuc ? 0 : 1) + (cotPh ? 1 : 0) + 1;
+  /* Đợt 50b: từ ba bài, hoặc môn tự đặt → cột môn rộng theo chữ ("21/25", "Hình học"); bảng rộng hơn khung hẹp nhất thì cuộn ngang, cột tên đứng yên. */
+  const cotBai = BAI.flatMap((b) => [...monCua(b.kind), ...cotPhu(b.kind)].map((k) => ({ key: `${b.kind}-${k}`, w: k === '%' ? 60 : Math.max(64, 8 * tenMonNgan(chuongTrinh, k).length + 28) })));
+  const rongBai = !khongTest && !lienTuc && (BAI.length > 2 || mon.some((k) => k.startsWith('m:'))) ? 516 + (cotPh ? 160 : 0) + cotBai.reduce((n, c) => n + c.w, 0) : 0;
   /* Các ô sau cột tên — hàng HV đang học và hàng HV cũ (N359 ③) cùng một chỗ dựng. */
   const oSauTen = (s: DongThuong, nut: ReactNode) => (khongTest ? <>
     {cotRieng.map((c) => <td key={c.key} className={`td ${c.giua ? 'text-center' : ''}`}>{c.o(s)}</td>)}
@@ -345,8 +352,8 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   return (
     <section className="card overflow-clip">
     {thanh}
-    {rongLoc || <div className="table-scroll bang-dinh xl:overflow-clip">
-      <table className="w-full min-w-[1040px] table-fixed text-sm">
+    {rongLoc || <div className={`table-scroll ${rongBai > 1240 ? '' : 'bang-dinh xl:overflow-clip'}`}>
+      <table className="w-full min-w-[1040px] table-fixed text-sm" style={rongBai ? { minWidth: rongBai } : undefined}>
         {khongTest ? <>
           <colgroup>{[24, ...cotRieng.map((c) => c.rong), 6].map((w, i) => <col key={i} style={{ width: `${(w / tongRong) * 100}%` }} />)}</colgroup>
           <thead><tr>
@@ -355,11 +362,11 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
             <th className="th"><span className="sr-only">{t('Thao tác')}</span></th>
           </tr></thead>
         </> : <>
-        <colgroup>
+        {rongBai ? <colgroup>{[228, 64, ...cotBai.map((c) => c.w), 168, ...(cotPh ? [160] : []), 56].map((w, i) => <col key={i} style={{ width: `${(w / rongBai) * 100}%` }} />)}</colgroup> : <colgroup>
           <col className="w-[19%]" />{!lienTuc && <col className="w-[6%]" />}
           {BAI.flatMap((b) => [...monCua(b.kind), ...cotPhu(b.kind)].map((k) => <col key={`${b.kind}-${k}`} className={k === '%' ? 'w-16' : ''} />))}
           {!lienTuc && <col className="w-[13rem]" />}{cotPh && <col className="w-[10rem]" />}<col className="w-14" />
-        </colgroup>
+        </colgroup>}
         <thead>
           <tr>
             <th className="th sticky-col align-bottom" rowSpan={2} aria-sort={sapXep('ten')}>{chon?.bat && <span className="mr-2 inline-flex align-middle"><OChonTatCa chon={chon} ids={rows.map((s) => s.id)} /></span>}{nutXep('ten', t('Học viên'), '-ml-1 justify-items-start text-left')}</th>

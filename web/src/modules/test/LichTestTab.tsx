@@ -1,9 +1,9 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { useApi, useGopTaiLai } from '../../lib/useApi.ts';
+import { nhoBanXem, useApi, useGopTaiLai } from '../../lib/useApi.ts';
 import { useSession } from '../../lib/session.tsx';
-import { useMoSoLieu, useTenTrang } from '../../lib/quayLai.ts';
+import { useTenTrang } from '../../lib/quayLai.ts';
 import { Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
 import { BranchFilter, OChiNhanh, WeekPicker, useChiNhanhMacDinh } from '../../ui/Filters.tsx';
@@ -14,17 +14,15 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useManHinhHep } from '../cham/LuoiChamLop.tsx';
 import { ChiOTrongContext } from '../cham/DongThi.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
-import { CHAM_CHEO, chuOChuaLuu, conTrongLichTest, gopNoTheoLop, khungLichTestMacDinh, tuanLich, thangKeTiep } from '@shared/domain/index.ts';
+import { CHAM_CHEO, addDaysIso, chuOChuaLuu, mondayOfDate, conTrongLichTest, gopNoTheoLop, khungLichTestMacDinh, tenMucTuanTruoc, tuanLich } from '@shared/domain/index.ts';
 import { khoaHang, type DongNoLop, type LichTest, type LopLichTest } from './lichTest/kieu.ts';
-import { DaiSo, type OSo } from './lichTest/DaiSo.tsx';
 import { KhoiNo } from './lichTest/KhoiNo.tsx';
+import { KhoiThieuDiem, type ThieuDiem } from './lichTest/KhoiThieuDiem.tsx';
 import { HangLop } from './lichTest/HangLop.tsx';
 import { NhomDau } from './lichTest/NhomDau.tsx';
 import { TvvLocContext } from './lichTest/LuoiNhung.tsx';
 import { dangMo, docMo, ghiMo } from './lichTest/moLop.ts';
 import { NganXuatTest } from './NganXuatTest.tsx';
-import { MenuDong, NUT_BA_CHAM, type MucMenu } from '../../ui/MenuDong.tsx';
-import { DanhSachNguon } from '../../ui/OSo.tsx';
 import { t } from '@shared/i18n/index.ts';
 
 type Loai = 'ft' | 'thuong';
@@ -49,6 +47,7 @@ export function LichTestTab() {
   const nguoiId = session?.user?.id ?? null;
   const { homNay } = useNgayNghiepVu();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const hep = useManHinhHep();
   /* GD-11a (⑦ A6): < 1024 px hàng lớp thành thẻ (cùng ngưỡng hàng Quá hạn). */
   const gon = useManHinh('(max-width: 1023px)') || hep;
@@ -68,7 +67,10 @@ export function LichTestTab() {
   }, [moLoc]);
   const [params, setParams] = useSearchParams();
   const so = (k: string) => (params.get(k) ? Number(params.get(k)) : null);
-  const periodParam = so('periodId');
+  /* 40a-1 (N478): vào không ghi tuần thì máy chủ chọn tuần. Lưu ô đầu tiên → ghim tuần đang xem lên đường dẫn: chấm nốt bài tuần trước thì trang không tự nhảy sang tuần này
+     giữa lúc gõ. Còn ô lưu hỏng thì ghim tạm ở đây (đổi đường dẫn sẽ hỏi bỏ nháp). */
+  const [ghim, setGhim] = useState<number | null>(null);
+  const periodParam = so('periodId') ?? ghim;
   const macDinh = useChiNhanhMacDinh();
   /* VAI-1 (N77): BPXL xem lịch mọi chi nhánh — ô Chi nhánh luôn hiện, mặc định chi nhánh gán, "Tất cả" = `cn=all` (như Kế hoạch Test). */
   const bpxl = !!session?.nav?.trangDauTest;
@@ -77,6 +79,7 @@ export function LichTestTab() {
   const branchId = tatCaCn ? null : so('cn') ?? so('branchId') ?? macDinh ?? cnGan;
   const urlClassId = so('classId');
   const urlKn = params.get('kn');
+  const urlPeriodId = so('periodId');
   const phamViParam = params.get('phamVi');
   const loaiParam = params.get('loai') as Loai | null;
   /* Chủ SP 26/11: bộ lọc "Còn trống" — chỉ hàng lớp / em có ô CỦA TUẦN ĐANG XEM chưa có điểm. Trên đường dẫn như `loai` (F5 / Back giữ). */
@@ -84,20 +87,26 @@ export function LichTestTab() {
   /* LOC-TVV (chủ SP 28/11): `tvv` = id TVV / `all` (bỏ lọc); không có → máy chủ chọn mặc định (vai TVV: chính mình). Máy chủ lọc mọi khối + lưới. */
   const tvvParam = params.get('tvv');
 
-  const qs = new URLSearchParams();
-  if (periodParam) qs.set('periodId', String(periodParam));
-  if (branchId) qs.set('branchId', String(branchId));
-  else if (tatCaCn) qs.set('branchId', 'all');
-  if (phamViParam === 'cua-toi' || phamViParam === 'tat-ca') qs.set('phamVi', phamViParam);
-  if (urlClassId) qs.set('classId', String(urlClassId));
-  if (tvvParam) qs.set('tvv', tvvParam);
-  const { data, error, reload } = useApi<LichTest>(`/cham/lich-test?${qs}`);
+  const duongLich = (tuan: number | null) => {
+    const qs = new URLSearchParams();
+    if (tuan) qs.set('periodId', String(tuan));
+    if (branchId) qs.set('branchId', String(branchId));
+    else if (tatCaCn) qs.set('branchId', 'all');
+    if (phamViParam === 'cua-toi' || phamViParam === 'tat-ca') qs.set('phamVi', phamViParam);
+    /* 40a-1: `classId` trên đường dẫn = vào bằng lớp đó (`den`): trang vẫn đủ lớp, lớp đó mở sẵn, cuộn tới, sáng một nhịp. */
+    if (urlClassId) qs.set('den', String(urlClassId));
+    if (tvvParam) qs.set('tvv', tvvParam);
+    return `/cham/lich-test?${qs}`;
+  };
+  const { data, error, reload } = useApi<LichTest>(duongLich(periodParam), [], { giuCu: ghim !== null && periodParam === ghim });
 
   const datThamSo = (doi: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
     for (const [k, v] of Object.entries(doi)) { if (v) next.set(k, v); else next.delete(k); }
     setParams(next, { replace: true });
   };
+  /* Đổi tuần, chi nhánh, phạm vi: thôi bám lớp trên đường dẫn. */
+  const doiLoc = (doi: Record<string, string | null>) => { setGhim(null); datThamSo({ classId: null, kn: null, ...doi }); };
 
   /* Hàng đang mở: nhớ theo tuần xem (localStorage, khoá `khoaHang`) + hàng bị "ép mở" bởi đường dẫn / dải số. */
   const tuanId = data?.tuan?.id ?? null;
@@ -105,7 +114,8 @@ export function LichTestTab() {
   const [nho, setNho] = useState<Record<string, boolean>>({});
   const [epMo, setEpMo] = useState<Set<string>>(new Set());
   const [conTro, setConTro] = useState<Set<string>>(new Set());
-  const [moKhoi, setMoKhoi] = useState({ k1: false, k3: true });
+  const [moKhoi, setMoKhoi] = useState({ k1: false, k3: true, k2: true, chung: true });
+  const [sang, setSang] = useState<string | null>(null);
   const [moXuat, setMoXuat] = useState(false);
   /* G1-08: "Xuất Excel…" ở hàng tiêu đề "Test" (cùng chỗ với Kế hoạch Test) — TestPage chừa chỗ `#test-nut-trang`. */
   const [choNut, setChoNut] = useState<HTMLElement | null>(null);
@@ -135,14 +145,18 @@ export function LichTestTab() {
     daKhoiTao.current = khoa;
     setNho(docMo(nguoiId, data.tuan.id));
     /* GD-11a (⑦ A1 / A6 mở, A3 thu — PTA rà #1705): người có phân công thấy sẵn bài quá hạn của mình; Quản lý / Quản trị thu như cũ. */
-    const khoi = { k1: data.no.some((d) => !!d.phan && (d.phan.toi?.con ?? 0) > 0), k3: true };
+    const khoi = { k1: data.no.some((d) => !!d.phan && (d.phan.toi?.con ?? 0) > 0), k3: true, k2: true, chung: true };
     const khopKn = (k: string) => !!urlKn && (k === urlKn || (urlKn === 'writing' && k.startsWith('writing')));
     /* LT-GON: khối Quá hạn một hàng một lớp — tự mở theo đường dẫn mở hàng LỚP (đã gộp). */
     const noGop = gopNoTheoLop(data.no, CHAM_CHEO);
     const noCuaLop = urlClassId ? noGop.filter((d) => d.classId === urlClassId) : [];
-    const hang3 = urlClassId ? data.lop.filter((l) => l.classId === urlClassId) : [];
+    const hangCua = (ds: readonly number[]) => [...data.lop, ...(data.chamTuanNay ?? [])].filter((l) => ds.includes(l.classId));
+    /* N475: lớp trên đường dẫn không có hàng nào → hàng lớp cũ còn giữ bài của HV lớp đó. */
+    const hangLop = urlClassId ? hangCua([urlClassId]) : [];
+    const hang3 = hangLop.length || noCuaLop.length ? hangLop : hangCua(data.lopCuCua);
+    /* Đường dẫn ghi rõ tuần (Thiếu điểm, Công việc) → mở đúng hàng tuần đó, không nhảy lên khối Quá hạn. */
     const noDau = noCuaLop.find((d) => d.kyNang.some(khopKn))
-      ?? (urlKn && hang3.length ? undefined : noCuaLop.find((d) => d.cuaToi) ?? (hang3.length ? undefined : noCuaLop[0]));
+      ?? (hang3.length && (urlKn || urlPeriodId) ? undefined : noCuaLop.find((d) => d.cuaToi) ?? (hang3.length ? undefined : noCuaLop[0] ?? noGop.find((d) => data.lopCuCua.includes(d.classId))));
     let ep: string[] = [];
     if (noDau) {
       setDongMo({ d: noDau, viTri: noGop.indexOf(noDau), conTro: true });
@@ -153,15 +167,23 @@ export function LichTestTab() {
     }
     setMoKhoi(khoi);
     setEpMo(new Set(ep)); setConTro(new Set(ep));
-  }, [data, urlClassId, urlKn, nguoiId]);
+    setSang(urlClassId ? (noDau ? `no:${noDau.key}` : ep[0] ?? null) : null);
+  }, [data, urlClassId, urlKn, urlPeriodId, nguoiId]);
+  /* Vừa vào bằng một lớp: cuộn tới hàng đó, sáng một nhịp. */
+  useEffect(() => {
+    if (!sang) return undefined;
+    const ve = requestAnimationFrame(() => document.querySelector(`[data-lt="${CSS.escape(sang)}"]`)?.scrollIntoView({ block: 'start', behavior: 'auto' }));
+    const tat = setTimeout(() => setSang(null), 2600);
+    return () => { cancelAnimationFrame(ve); clearTimeout(tat); };
+  }, [sang]);
 
   /* Mockup khu a: chỉ lớp ĐẦU TIÊN còn bài (của người xem — `moSan` máy chủ) tự mở; lớp khác thu, người dùng mở thì nhớ theo tuần.
      R1-LUU-TIEP: lớp tự mở GIỮ mở khi vừa chấm xong (không tự nhảy lớp — hộp báo "Đã xong phần của bạn" + "Lớp tiếp: {mã} ›"). */
   const dauGiu = useRef<{ tuan: number | null; key: string } | null>(null);
   const moCua = (l: LopLichTest) => {
-    let dau = dauGiu.current?.tuan === tuanId && lopTab.some((x) => khoaHang(x) === dauGiu.current!.key) ? dauGiu.current.key : null;
-    if (dau === null) {
-      const x = lopTab.find((y) => y.moSan);   // gọi lúc vẽ — `lopTab` (theo khung đang xem) đã có
+    let dau = dauGiu.current?.tuan === tuanId && moiHang.some((x) => khoaHang(x) === dauGiu.current!.key) ? dauGiu.current.key : null;
+    if (dau === null && !urlClassId) {   // vào bằng một lớp: chỉ mở lớp đó
+      const x = moiHang.find((y) => y.moSan);   // gọi lúc vẽ — `moiHang` (theo khung đang xem) đã có
       dau = x ? khoaHang(x) : null;
       dauGiu.current = dau ? { tuan: tuanId, key: dau } : null;
     }
@@ -186,7 +208,7 @@ export function LichTestTab() {
   };
 
   /* Số lớp theo khung = lớp có ở BẤT KỲ khối nào (khung không có gì thì công tắc không mời chọn nó). */
-  const tatCaHang = useMemo(() => [...(data?.no ?? []), ...(data?.lop ?? [])], [data]);
+  const tatCaHang = useMemo(() => [...(data?.no ?? []), ...(data?.lop ?? []), ...(data?.coPhanCong ? data.chamTuanNay ?? [] : [])], [data]);
   const dem = useMemo(() => {
     const lop = (k: Loai) => new Set(tatCaHang.filter((x) => loaiCua(x) === k).map((x) => x.classId)).size;
     return { ft: lop('ft'), thuong: lop('thuong') };
@@ -194,20 +216,24 @@ export function LichTestTab() {
   /* N471: `null` = cả hai khung, mặc định của mọi vai (`khungLichTestMacDinh`). */
   const loai: Loai | null = useMemo(() => {
     if (!data) return null;
-    const theoLop = tatCaHang.find((l) => l.classId === urlClassId);
-    return khungLichTestMacDinh({ param: loaiParam, theoLop: theoLop ? loaiCua(theoLop) : null, dem, phamViHai: phamViCoHaiKhung() });
-  }, [data, dem, tatCaHang, loaiParam, urlClassId]);
+    return khungLichTestMacDinh({ param: loaiParam, theoLop: null, dem, phamViHai: phamViCoHaiKhung() });   // vào bằng lớp nào cũng thấy cả hai khung (N471)
+  }, [data, dem, loaiParam]);
   const theoKhung = <T extends { mode: LopLichTest['mode']; kind?: string | null }>(ds: T[]) => ds.filter((x) => !loai || loaiCua(x) === loai);
   /* LT-GON (chủ SP 05/11): khối "Quá hạn chấm" MỘT HÀNG MỘT LỚP — gộp mọi đợt / MT / bài của lớp từ dữ liệu đã nạp (không thêm request). */
   const noTab = gopNoTheoLop(theoKhung(data?.no ?? []), CHAM_CHEO);
   const lopKhung = theoKhung(data?.lop ?? []);
   /* "Còn trống": hàng lớp còn bài chưa chấm của tuần (`conBai` máy chủ: chưa điểm, chưa "-"; ô thi tuần khác không nằm trong hàng) — dùng dữ liệu đã tải. */
   const lopTrong = lopKhung.filter((l) => l.conBai > 0);
-  const lopTab = chiTrong ? lopTrong : lopKhung;
+  const lopLoc = chiTrong ? lopTrong : lopKhung;
+  /* 40a-1: GV Speaking — hàng chỉ còn Speaking chưa ai nhận tách thành mục riêng; bài tuần trước của người xem còn phải chấm đứng dưới Tuần này. */
+  const chuaNhan = (l: LopLichTest) => !!l.phan?.khac?.chamCheo && l.phan.khac.con > 0 && !(l.phan.toi?.con);
+  const cu = theoKhung(data?.laTuanNay && data.coPhanCong ? data.chamTuanNay ?? [] : []);
+  const lopTab = lopLoc.filter((l) => !chuaNhan(l)), lopTruoc = cu.filter((l) => l.conBaiCuaToi > 0), lopChung = [...lopLoc, ...cu].filter(chuaNhan);
+  const moiHang = [...lopTab, ...lopTruoc, ...lopChung];
   /* Thu một khối là bỏ lưới đang mở trong đó — còn ô chưa lưu thì hỏi trước (Q14). */
-  const thuKhoi = (k: 'k1' | 'k3') => {
+  const thuKhoi = (k: keyof typeof moKhoi) => {
     if (!moKhoi[k]) { setMoKhoi((m) => ({ ...m, [k]: true })); return; }
-    const khoa = k === 'k1' ? (dongMo ? [`no:${dongMo.d.key}`] : []) : lopTab.map(khoaHang);
+    const khoa = k === 'k1' ? (dongMo ? [`no:${dongMo.d.key}`] : []) : (k === 'k3' ? lopTab : k === 'k2' ? lopTruoc : lopChung).map(khoaHang);
     const n = khoa.reduce((s, x) => s + (chuaLuu[x] ?? 0), 0);
     const thu = () => setMoKhoi((m) => ({ ...m, [k]: false }));
     if (n > 0) { setHoiBo({ title: t('Thu khối này?'), body: t('Còn {chuOChuaLuu}. Thu khối này thì mất các giá trị đó — vẫn thu?', { chuOChuaLuu: chuOChuaLuu(n) }), nut: t('Bỏ, thu khối'), tiep: thu }); return; }
@@ -235,36 +261,28 @@ export function LichTestTab() {
       onClick={doiMoHet}>{moHetLop ? t('Thu gọn tất cả') : t('Mở tất cả lớp')}</button>
   );
 
-  /*
-   * UX-2 (1): ô "Quá hạn chấm" = Tổng quan "Bài quá hạn" (mọi ô có cờ quá hạn, cả ô tuần trước) — đường riêng, không theo tuần.
-   * OV-14b: theo khung đang xem như hai ô kia và các khối (cùng hàm `oQuaHanCham`, lọc khung) — hết "58 · 4 lớp" trên khối "53 · 2 lớp".
-   */
-  const qsQuaHan = new URLSearchParams([...qs].filter(([k]) => k !== 'periodId'));
-  if (loai) qsQuaHan.set('khung', loai);
-  /* TD-CHAM (Turso): chờ `data` — khung (`loai`) chỉ biết sau khi Lịch Test về; gọi sớm là một lượt không khung bỏ đi (log 24 h: 121 lần, ~½ là lượt này). */
-  const oQuaHan = useApi<{ n: number; lop: number; khac: number }>(data ? `/cham/lich-test/qua-han?${qsQuaHan}` : null);
-  const quaHan = oQuaHan.data;
-  /*
-   * Q14 — lưu một ô: gộp 1,5 s sau lần lưu cuối rồi mới tải lại dải số + nhãn. GIAM-COMPUTE (PTA 11/11): + ô "bài quá hạn" cùng nhịp — trước đó chấm hết
-   * bài quá hạn mà ô vẫn hiện số cũ tới khi tải lại trang (luật: việc đã xong không nơi nào còn báo quá hạn). Một GET mỗi đợt lưu, không mỗi ô; lưu điểm chỉ
-   * làm GIẢM số quá hạn → ô đã 0 (của bạn và người khác) thì khỏi hỏi lại.
-   */
-  const baoDaLuu = useGopTaiLai(() => { reload(); if (quaHan && (quaHan.n > 0 || quaHan.khac > 0)) oQuaHan.reload(); });
-  /* M6 6b-1 (bảng kê lỗi 7): panel lên URL như ô số — ‹ / Back / F5 theo ngăn xếp `?panel=` (Nhập điểm của dòng là view kế). */
-  const [moQuaHan, setMoQuaHan] = useMoSoLieu('qua-han-cham');
-  const cuon = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+  /* 40a-1: khối Thiếu điểm (quản lý, GVCN) — theo chi nhánh và TVV đang lọc, không theo tuần. */
+  const qsThieu = new URLSearchParams({ ...(branchId ? { branchId: String(branchId) } : {}), ...(tvvParam ? { tvv: tvvParam } : {}) });
+  const thieu = useApi<ThieuDiem>(data?.coThieuDiem ? `/cham/thieu-diem?${qsThieu}` : null);
+  /* Q14 — lưu một ô: gộp 1,5 s sau lần lưu cuối rồi mới tải lại hàng lớp và Thiếu điểm (kể cả khi đang "Đã chấm đủ": Hoàn tác, Huỷ điểm làm bài thiếu trở lại). Một nhịp mỗi đợt lưu, không mỗi ô. */
+  const taiLaiSauLuu = useGopTaiLai(() => { reload(); if (thieu.data) thieu.reload(); });
+  const baoDaLuu = () => {
+    if (data?.tuan && !periodParam) { nhoBanXem(duongLich(data.tuan.id), data); setGhim(data.tuan.id); }   // bản đang xem chép sang đường mới: đổi đường không gọi máy chủ
+    taiLaiSauLuu();
+  };
+  useEffect(() => { if (ghim && !urlPeriodId && !soOChuaLuu) datThamSo({ periodId: String(ghim) }); });
   /* Bật "Còn trống": mở sẵn các hàng lớp còn trống để thấy ngay phần nào (L R W S…) chưa có điểm — như ô "đã chấm" (`bamSo`); lưới nạp lười theo khung nhìn. */
   const doiChiTrong = () => {
     if (!chiTrong) setEpMo((s) => new Set([...s, ...lopTrong.map(khoaHang)]));
     datThamSo({ trong: chiTrong ? null : '1' });
   };
-  const bamSo = (o: OSo) => {
-    if (!data) return;
-    /* UX-2 (1): "bài quá hạn" mở DANH SÁCH đúng các ô đã đếm. B8: "đã chấm" → nhóm Test tuần này + ép mở hàng còn bài (thao tác của ô "còn chấm" đã bỏ). */
-    if (o === 'no') { setMoQuaHan(true); return; }
+  /* Bấm một lượt ở Thiếu điểm: sang đúng lớp, đúng tuần ngay trang này. Đang ở đúng đường đó rồi thì chỉ mở và sáng lại. */
+  const toiLuot = (duong: string) => {
+    const l = data?.lop.find((x) => x.classId === urlClassId);
+    if (duong !== `${pathname}${search}` || !l) { navigate(duong); return; }
     setMoKhoi((m) => ({ ...m, k3: true }));
-    setEpMo((s) => new Set([...s, ...lopTab.filter((l) => l.conBai > 0).map(khoaHang)]));
-    cuon('lich-test-k3');
+    setEpMo((x) => new Set(x).add(khoaHang(l)));
+    setSang(khoaHang(l));
   };
 
   /* GD-11a (⑦ A5): lỗi = câu chuẩn trong thẻ, nói rõ chưa mất gì; chi tiết máy chủ ở dòng phụ. */
@@ -273,18 +291,18 @@ export function LichTestTab() {
   if (data.scopeEmpty) return <div className="card"><Empty title={t('Bạn chưa được cấp phạm vi nào')} /></div>;
 
   const maTuan = data.tuan ? tuanLich(data.tuan.weekStart, homNay) : t('Tuần này');
-  const trong = data.lop.length === 0 && data.no.length === 0 && !dongMo;
+  const trong = data.lop.length === 0 && data.no.length === 0 && !dongMo && !cu.length;
   /* OV-14b (14): khung đang chọn (vd `loai=thuong`) không có lớp mà khung kia có → rỗng + nút chuyển khung (không tự nhảy). */
   const khungKhac: Loai | null = loai && dem[loai] === 0 ? (loai === 'ft' ? 'thuong' : 'ft') : null;
   const tenKhung = (k: Loai) => (k === 'ft' ? 'Fast Track' : t('Lớp thường'));
-  /* "5 lớp · 2 đã chấm xong" — lớp xong đếm riêng (OV-11e TE-7: người có phân công tính phần của mình). */
-  /* B21 (U06 #8, mockup V11): đơn vị khớp dòng — "4 lớp · 5 lượt" (một lớp có thể hai lượt / hai bài); bỏ "· n đã chấm xong" (PTA 03/11). */
-  const tomTatTuan = lopTab.length ? t('{n} lớp · {m} lượt', { n: new Set(lopTab.map((l) => l.classId)).size, m: lopTab.length }) : undefined;
-  /* B13: dải số có MỘT nhãn nhóm — người có phân công "Của bạn:", Quản lý / Quản trị "Cả chi nhánh:". */
-  const coPhan = [...lopTab, ...noTab].some((l) => !!l.phan);
+  /* "5 lớp · còn 15 bài": bài của người xem; quản lý: của cả lớp. */
+  const tomTat = (ds: LopLichTest[]) => {
+    const con = data.tuan && String(data.tuan.weekStart) > mondayOfDate(homNay) ? 0 : ds.reduce((n, l) => n + (l.phan ? l.conBaiCuaToi : l.conBai), 0);
+    return [t('{n} lớp', { n: new Set(ds.map((l) => l.classId)).size }), ...(con ? [t('còn {n} bài', { n: con })] : [])].join(' · ');
+  };
 
   const tuanPicker = (
-    <WeekPicker gon periodId={periodParam ?? data.tuan?.id ?? null} onPeriod={(id) => datThamSo({ periodId: id ? String(id) : null })} />
+    <WeekPicker gon periodId={periodParam ?? data.tuan?.id ?? null} onPeriod={(id) => doiLoc({ periodId: id ? String(id) : null })} />
   );
   const congTacKhung = (dem.ft > 0 || dem.thuong > 0) && (
     <CongTacKhung v8 giuSo trang="lich-test" value={loai ?? 'tat-ca'} coTatCa dem={dem}
@@ -301,27 +319,15 @@ export function LichTestTab() {
     /* U06 (mockup V11 `.doan`): đoạn chọn liền như Fast Track / Lớp thường — mục chọn nền + vạch đáy + đậm. */
     <span className="doan" role="group" aria-label={t('Lớp')}>
       {([['cua-toi', t('Lớp tôi dạy')], ['tat-ca', t('Mọi lớp')]] as const).map(([k, nhan]) => (
-        <button key={k} type="button" aria-pressed={data.phamVi === k} onClick={() => datThamSo({ phamVi: k })}>{nhan}</button>
+        <button key={k} type="button" aria-pressed={data.phamVi === k} onClick={() => doiLoc({ phamVi: k, periodId: tuanId ? String(tuanId) : null })}>{nhan}</button>
       ))}
     </span>
   );
   const nutXuat = session?.nav?.xuatMt && (
     <button type="button" className="btn h-9 text-sm font-semibold max-sm:min-h-[44px]" aria-haspopup="dialog" data-hd="test-xuat" onClick={() => setMoXuat(true)}>{t('Xuất Excel…')}</button>
   );
-  const duongLichThi = `/hoc-vien?view=lich-thi&thang=${thangKeTiep(homNay)}${branchId ? `&cn=${branchId}` : ''}`;
-  /* OV-15f: lối vào Học viên & Lớp › Lịch thi (rà soát thi thật), tháng kế tiếp; mang theo chi nhánh đang lọc. */
-  const nutLichThi = session?.nav?.students && (
-    <Link className="link inline-flex min-h-[44px] items-center whitespace-nowrap text-[13px] sm:min-h-0" data-hd="test-lich-thi-that"
-      to={duongLichThi}>{t('Lịch thi thật ›')}</Link>
-  );
-  /* GD-11a (⑦ A6): 375 — "Xuất Excel…" + "Lịch thi thật ›" gom vào MỘT nút ⋯ 44 px ở đầu trang. */
-  const mucBaCham: MucMenu[] = [
-    ...(session?.nav?.xuatMt ? [{ key: 'xuat', nhan: t('Xuất Excel…'), onChon: () => setMoXuat(true) }] : []),
-    ...(session?.nav?.students ? [{ key: 'lich-thi', nhan: t('Lịch thi thật ›'), onChon: () => navigate(duongLichThi) }] : []),
-  ];
-  const nutBaCham = mucBaCham.length > 0 && <MenuDong muc={mucBaCham} nhan={t('Thao tác khác · Test')} lopNut={NUT_BA_CHAM} />;
   /* LOC-TVV: đổi chi nhánh thì bỏ TVV đã chọn (danh sách TVV theo chi nhánh). */
-  const locChiNhanh = <BranchFilter luon={bpxl} branchId={branchId} onBranch={(id) => datThamSo({ cn: id ? String(id) : bpxl ? 'all' : null, branchId: null, ...(data.tvv?.ds ? { tvv: null } : {}) })} />;
+  const locChiNhanh = <BranchFilter luon={bpxl} trongQuyen={!bpxl} branchId={branchId} onBranch={(id) => doiLoc({ cn: id ? String(id) : bpxl ? 'all' : null, branchId: null, periodId: urlPeriodId ? String(urlPeriodId) : null, ...(data.tvv?.ds ? { tvv: null } : {}) })} />;
   /* LOC-TVV (chủ SP 28/11 "TVV (tôi) và tất cả HV, mặc định là tôi"): MỘT ô chọn "TVV" cho mọi vai (`OChiNhanh`) — Head / Quản trị / CX: các TVV của chi nhánh
      đang xem; vai TVV: chính mình (mặc định) · "Tất cả HV" (`tvv=all`; Head không lọc là mặc định nên bỏ tham số). */
   const locTvv = data.tvv && (
@@ -335,7 +341,7 @@ export function LichTestTab() {
 
   /* PR-MT (K2-32): nhắc — không số đỏ, không vào dải số hay Nợ, không hạn. Chỉ GVCN của lớp / Quản lý thấy. U06 (mockup V11): dòng cuối TRONG thẻ nhóm, chữ nhấn. */
   const nhacMtCu = data && data.nhacLichSu.length > 0 && (
-    <div className="space-y-1 border-t border-[color:var(--line)] px-4 py-2.5">
+    <div className="lt-mtcu space-y-1">
       {/* OV-11e (TE-8): mỗi lượt một link → Điểm theo lớp đúng lượt, "Chỉ ô còn trống"; số em = số hàng ở đó. */}
       {data.nhacLichSu.map((n) => (
         <p key={n.classId} className="m-0 text-[13px] font-semibold tabular-nums text-[color:var(--accent)]">
@@ -357,9 +363,16 @@ export function LichTestTab() {
     </div>
   );
 
+  const laTuanTruoc = !!data.tuan && data.tuan.weekStart === addDaysIso(mondayOfDate(homNay), -7);
+  const hangLop = (ds: LopLichTest[]) => (
+    <HangLop lop={ds} keTiep={moiHang} moCua={moCua} onMo={doiMo} onLopTiep={lopTiep} coChiNhanh={branchCount > 1 && !branchId} gon={gon}
+      urlClassId={urlClassId} urlKn={urlKn} conTro={conTro} onDaLuu={baoDaLuu} chuaLuu={chuaLuu} baoChuaLuu={baoChuaLuu} sEx={data.sEx} sang={sang} />
+  );
+
   return (
-    <div className="space-y-3">
-      {/* U06 (mockup V11 khu A): thanh tuần ĐỨNG NGOÀI thẻ · dải số một thẻ · các nhóm một thẻ. Điện thoại: tuần + "Lọc". */}
+    <div className="space-y-4">
+      {data.coThieuDiem && <KhoiThieuDiem api={thieu} khung={loai} onToi={toiLuot} />}
+      {/* Hàng lọc đứng ngoài thẻ · mỗi mục một tiêu đề chữ + một thẻ (khung v75). Điện thoại: tuần + "Lọc". */}
         <div className="flex flex-wrap items-center gap-2">
           {tuanPicker}
           {/* ⑦ A6: 375 công tắc khung vẫn trên hàng tuần; phạm vi + chi nhánh trong "Lọc". */}
@@ -368,7 +381,6 @@ export function LichTestTab() {
           {!dienThoai && locTvv}
           <span className="ml-auto inline-flex items-center gap-3">
             {nutMoHet}
-            {!dienThoai && nutLichThi}
             {dienThoai && coGiTrongLoc && (
               <button ref={nutLoc} type="button" className="btn btn-sm min-h-[44px] shrink-0" aria-expanded={moLoc}
                 onClick={() => setMoLoc((v) => !v)}>
@@ -384,16 +396,6 @@ export function LichTestTab() {
               {nhomPhamVi}
             </div>
           )}
-          {urlClassId && (
-            <div className="w-full">
-              {/* GD-11a (⑦ A4, R7.5): một tên "Lớp: X ✕" — cùng dáng chip bỏ lọc ở Kế hoạch Test. */}
-              <button type="button" onClick={() => datThamSo({ classId: null, kn: null, periodId: tuanId ? String(tuanId) : null })} aria-label={t('Bỏ lọc lớp')}
-                className="nut-loc nut-loc-dang">
-                {/* K5-08: lớp ngoài phạm vi (máy chủ không trả mã) — nói thẳng, không lộ id thô "#86". */}
-                {data.lopDangLoc ? t('Lớp: {ma}', { ma: data.lopDangLoc.code }) : t('Lớp ngoài phạm vi của bạn')} <span aria-hidden>✕</span>
-              </button>
-            </div>
-          )}
         </div>
 
         {khungKhac && dem[khungKhac] > 0 && !trong ? (
@@ -404,16 +406,8 @@ export function LichTestTab() {
           <div className="card px-4 py-5 text-sm text-dim">{data.tuan ? t('Tuần {maTuan} không có Test.', { maTuan }) : t('Tuần này không có Test.')}</div>
         ) : (
           <TvvLocContext.Provider value={data.tvv?.dang ?? null}>
-            {/* UX-2 (1): ô "bài quá hạn" lấy từ `/cham/lich-test/qua-han`, theo khung đang xem (OV-14b) như hai ô đầu. */}
-            <DaiSo tq={((tq) => ({ ...tq, no: { bai: quaHan?.n ?? 0, lop: quaHan?.lop ?? 0 }, khac: { ...tq.khac, no: quaHan?.khac ?? 0 } }))(loai ? data.tongQuanKhung[loai] : data.tongQuan)}
-              onBam={bamSo} dangTaiNo={!quaHan && !oQuaHan.error} thuLaiNo={!quaHan && oQuaHan.error ? oQuaHan.reload : undefined} nhom={dienThoai ? undefined : coPhan ? t('Của bạn:')
-                /* LOC-TVV: đang lọc theo TVV thì số là của em TVV đó, không phải cả chi nhánh. */
-                : data.tvv?.dang ? t('HV của TVV:')
-                /* K5-10: chưa chọn chi nhánh — vai toàn hệ thống (`branchCount` 99) "Toàn hệ thống:", nhiều chi nhánh "Mọi chi nhánh:". */
-                : !branchId && branchCount === 99 ? t('Toàn hệ thống:') : !branchId && branchCount > 1 ? t('Mọi chi nhánh:') : t('Cả chi nhánh:')} />
-            <DanhSachNguon nguon={`/cham/lich-test/qua-han?${qsQuaHan}&rows=1`} tieuDe={t('Quá hạn chấm')} open={moQuaHan} onClose={() => setMoQuaHan(false)} />
-            <div className="card overflow-clip p-0">
-            <KhoiNo no={noTab} mo={moKhoi.k1} onMo={() => thuKhoi('k1')}
+            {(noTab.length > 0 || dongMo) && (
+              <KhoiNo no={noTab} mo={moKhoi.k1} onMo={() => thuKhoi('k1')}
               dongMo={dongMo && (!loai || loaiCua(dongMo.d) === loai) ? dongMo : null} chuaLuu={chuaLuu} baoChuaLuu={baoChuaLuu}
               onMoDong={(d, viTri) => {
                 /* Dòng đang mở còn ô chưa lưu: đóng nó là mất giá trị đã gõ — hỏi trước. */
@@ -422,31 +416,32 @@ export function LichTestTab() {
                 if (n > 0) { setHoiBo({ title: t('Đóng lưới này?'), body: t('Lớp {classCode} còn {chuOChuaLuu}. Đóng lưới thì mất các giá trị đó — vẫn đóng?', { classCode: dongMo!.d.classCode, chuOChuaLuu: chuOChuaLuu(n) }), nut: t('Bỏ, đóng lưới'), tiep: doi }); return; }
                 doi();
               }}
-              hep={hep} homNay={homNay} onDaLuu={baoDaLuu} knUrl={dongMo?.d.classId === urlClassId ? urlKn : null} />
+              hep={hep} homNay={homNay} onDaLuu={baoDaLuu} knUrl={dongMo?.d.classId === urlClassId ? urlKn : null} sang={sang} />
+            )}
             <div id="lich-test-k3" data-hd="lich-test-tuan">
-              <NhomDau id="lich-test-k3-than" rong={!lopTab.length} mo={moKhoi.k3 && lopTab.length > 0} onMo={() => thuKhoi('k3')}
-                tieuDe={data.laTuanNay ? t('Tuần này') : maTuan} phu={tomTatTuan}>
-                {/* shortcut: lượt S Ex của em ở lớp không có Test tuần đó không có hàng lớp để hiện (xem ở Kế hoạch Test) — thêm hàng riêng nếu chủ SP cần. */}
-                <ChiOTrongContext.Provider value={chiTrong}>
-                <HangLop lop={lopTab} moCua={moCua} onMo={doiMo} onLopTiep={lopTiep} coChiNhanh={branchCount > 1 && !branchId} gon={gon}
-                  urlClassId={urlClassId} urlKn={urlKn} conTro={conTro} onDaLuu={baoDaLuu} chuaLuu={chuaLuu} baoChuaLuu={baoChuaLuu} sEx={data.sEx} />
-                </ChiOTrongContext.Provider>
+              <NhomDau id="lich-test-k3-than" mo={moKhoi.k3} onMo={() => thuKhoi('k3')} tieuDe={data.laTuanNay ? `${t('Tuần này')} · ${maTuan}` : laTuanTruoc ? `${t('Tuần trước')} · ${maTuan}` : maTuan}
+                phu={lopTab.length ? tomTat(lopTab) : undefined}>
+                {lopTab.length ? <ChiOTrongContext.Provider value={chiTrong}>{hangLop(lopTab)}</ChiOTrongContext.Provider>
+                  : <p className="lt-rong">{chiTrong && lopKhung.length ? t('Tuần {maTuan} không còn ô trống.', { maTuan }) : t('Tuần {maTuan} không có Test.', { maTuan })}</p>}
+                {nhacMtCu}
               </NhomDau>
-              {/* GD-11a (⑦ A5): tuần không có Test — một dòng trong nhóm (Quá hạn chấm vẫn ở trên). */}
-              {!lopTab.length && <div className="px-4 py-5 text-center text-sm text-dim">{chiTrong && lopKhung.length ? t('Tuần {maTuan} không còn ô trống.', { maTuan }) : data.tuan ? t('Tuần {maTuan} không có Test.', { maTuan }) : t('Tuần này không có Test.')}</div>}
             </div>
-            {nhacMtCu}
-            </div>
+            {lopTruoc.length > 0 && (
+              <NhomDau id="lich-test-truoc" mo={moKhoi.k2} onMo={() => thuKhoi('k2')} tieuDe={tenMucTuanTruoc(lopTruoc.map((l) => l.weekStart), homNay)} phu={tomTat(lopTruoc)}>{hangLop(lopTruoc)}</NhomDau>
+            )}
+            {lopChung.length > 0 && (
+              <NhomDau id="lich-test-chung" mo={moKhoi.chung} onMo={() => thuKhoi('chung')} tieuDe={t('Speaking chưa ai nhận')} phu={t('{n} bài', { n: lopChung.reduce((n, l) => n + (l.phan?.khac?.con ?? 0), 0) })}>
+                {hangLop(lopChung)}
+              </NhomDau>
+            )}
           </TvvLocContext.Provider>
         )}
       <ConfirmDialog open={!!hoiBo} onClose={() => setHoiBo(null)} title={hoiBo?.title ?? ''} body={hoiBo?.body} danger
         confirmLabel={hoiBo?.nut} closeLabel={t('Ở lại')} onConfirm={() => { hoiBo?.tiep(); setHoiBo(null); }} />
-      {/* HD-CHI: 375 — "Lịch thi thật ›" nằm trong ⋯ này, "Chỉ cho tôi" khoanh nút ⋯ (cùng `data-hd`). */}
-      {choNut && (dienThoai ? nutBaCham : nutXuat) && createPortal(dienThoai
-        ? <span className="inline-flex shrink-0" data-hd={session?.nav?.students ? 'test-lich-thi-that' : undefined}>{nutBaCham}</span> : nutXuat, choNut)}
+      {choNut && nutXuat && createPortal(nutXuat, choNut)}
       {moXuat && data.tuan && (
         <NganXuatTest dau="diem" lich={{ branchId, classIds: [] }} onDong={() => setMoXuat(false)}
-          diem={{ khung: loai ?? (dem.thuong > 0 && !dem.ft ? 'thuong' : 'ft'), chiNhanh: branchId, lop: data.lopDangLoc ? { id: data.lopDangLoc.id, ma: data.lopDangLoc.code } : null, tvv: data.tvv?.ds?.find((v) => v.id === data.tvv?.dang) ?? null,
+          diem={{ khung: loai ?? (dem.thuong > 0 && !dem.ft ? 'thuong' : 'ft'), chiNhanh: branchId, lop: null, tvv: data.tvv?.ds?.find((v) => v.id === data.tvv?.dang) ?? null,
             thoiGianMacDinh: { kieu: 'tuan', tu: data.tuan.weekStart, den: data.tuan.weekStart } }}   /* SL1 (V3B-07 #6): đúng tuần đang xem, không từ đầu tháng */ />
       )}
     </div>

@@ -6,8 +6,10 @@ import { ASSESSED_SKILLS, khongChiaMon, laBaiTest, PROGRAMME_TEMPLATES, SOS_LABE
 import { entryBandsOf, kckCuaLuot, loadBundle } from '../fasttrack/attempts.ts';
 import { evaluateAttempt, expectationFor } from '../fasttrack/scoring.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
-import { allProgrammes, chuongTrinhTyLeCuaLuot, evaluateRegular, maCtCuaLuot, nguongDatLop } from '../normal/regular.ts';
+import { allProgrammes, chuongTrinhTyLeCuaLuot, evaluateRegular, maCtCuaLuot, nguongDatLop, tenBaiLop } from '../normal/regular.ts';
 import { attemptsNewestFirst, type SkillEval } from '../worklist/danhGia.ts';
+import { diemTuStanding } from '../worklist/diemDong.ts';
+import type { DiemHv } from '../../../shared/domain/index.ts';
 
 /**
  * TÌNH TRẠNG HỌC THUẬT HIỆN TẠI CỦA MỘT HỌC VIÊN — MỘT định nghĩa cho cả hệ thống.
@@ -150,6 +152,12 @@ const EMPTY = (studentId: number, cycleId: number | null): Standing => ({
 
 const labelOf = (kind: string | null, no: number | null) =>
   kind === 'final' || kind === 'progress' || laBaiTest(kind, no) ? nhanBaiThuong(kind!, no) : `MT${no ?? '?'}`;
+
+/** `diemTuStanding` + tên riêng của bài (Đợt 50b). */
+export function diemHvTuStanding(st: Standing): DiemHv | null {
+  const d = diemTuStanding(st), ten = d && tenBaiLop(st.attemptClassId, st.attemptKind, st.attemptNo);
+  return d && ten ? { ...d, luot: ten } : d;
+}
 
 /** TD-HVL-2: CHỈ phép kiểm bật — đọc lượt bằng câu riêng cũ (theo lộ trình) để so với đường đọc chung `attemptsNewestFirst`. */
 export const standingDuongCuKhiKiem = { bat: false };
@@ -324,7 +332,7 @@ function tinhStanding(studentIds: number[], lopKetThuc?: number): Map<number, St
     const moc = mocKeTiep(list, homNay);
     if (moc) {
       s.nextAttemptNo = moc.attempt_no;
-      s.nextAttemptLabel = labelOf(moc.kind, moc.attempt_no);
+      s.nextAttemptLabel = tenBaiLop(moc.class_id, moc.kind, moc.attempt_no) ?? labelOf(moc.kind, moc.attempt_no);
       s.nextPeriodCode = moc.period_code ?? null;
       s.nextWeekStart = moc.weekStart ?? null;
       if (!ratio) s.nextKyVong = expectationFor(moc.target_at_attempt ?? cycle.target_score ?? null, moc.attempt_no, moc.route ?? cycle.route, moc.created_at);
@@ -376,7 +384,7 @@ function tinhStanding(studentIds: number[], lopKetThuc?: number): Map<number, St
     s.attemptNo = a.attempt_no;
     s.attemptKind = a.kind ?? 'mock';
     s.attemptClassId = a.class_id ?? null;
-    s.attemptLabel = labelOf(a.kind, a.attempt_no);
+    s.attemptLabel = tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? labelOf(a.kind, a.attempt_no);
     s.periodCode = a.period_code ?? null;
     s.attemptWeekStart = a.weekStart ?? null;
 

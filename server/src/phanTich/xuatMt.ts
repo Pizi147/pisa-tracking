@@ -1,6 +1,6 @@
 import { db } from '../db.ts';
 import {
-  PERMISSIONS, ROUTE_KHAC, ROUTE_NAME, chuTargetKck, kindCuaDot, XUAT_TOI_DA_BYTE, XUAT_TOI_DA_LUOT, soTenVi, chuNhomNguyenNhan, docNhomNguyenNhan, tenGvCham, bangBoLoc, bangFT, bangThuong, goiYCuoiKhoa, dongXemTruoc, dongXemTruocThuong, moTaBoLoc, nhanDot, phanTram,
+  PERMISSIONS, ROUTE_KHAC, ROUTE_NAME, chuTargetKck, kindCuaDot, XUAT_TOI_DA_BYTE, XUAT_TOI_DA_LUOT, soTenVi, chuNhomNguyenNhan, docNhomNguyenNhan, tenGvCham, bangBoLoc, bangFT, bangThuong, goiYCuoiKhoa, hangLuot, laBaiDat, laMonRieng, dongXemTruoc, dongXemTruocThuong, moTaBoLoc, nhanDot, phanTram,
   soSanhLop, tenMon, tenSheetThuong, tenTepXuatMt, trangThaiLuotXuat, ketQuaLuot,
   type BoLocXuatMt, type Cell, type DongFT, type DongThuong, boMonTheoLuot, daGhiLuot, tenRoute
 } from '../../../shared/domain/index.ts';
@@ -10,7 +10,7 @@ import { forbidden, loi, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { demHienTai } from '../platform/nguCanhRequest.ts';
 import { loadBundle, resultOf, type AttemptBundle, type ScoreRow } from '../fasttrack/attempts.ts';
-import { allProgrammes, evaluateRegular, nguongDatLop } from '../normal/regular.ts';
+import { allProgrammes, evaluateRegular, nguongDatLop, tenBaiLop } from '../normal/regular.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
 import { luotKck } from '../worklist/danhGia.ts';
 import { LUOT_XUAT_SQL } from '../students/tamDung.ts';
@@ -95,7 +95,7 @@ export type DuLieuXuat = {
 
 const THU_TU_NHAP = ['listening', 'reading', 'writing1', 'writing2', 'speaking'];
 const nguoiNhapCua = (scores: ScoreRow[]) => {
-  const ten = THU_TU_NHAP.map((k) => scores.find((s) => s.skill === k)?.entered_by_name).filter((x): x is string => !!x);
+  const ten = [...THU_TU_NHAP, ...scores.map((s) => s.skill).filter(laMonRieng)].map((k) => scores.find((s) => s.skill === k)?.entered_by_name).filter((x): x is string => !!x);
   return ten.length ? [...new Set(ten)].join(', ') : null;
 };
 const nhanXetCua = (scores: ScoreRow[], k: string) => scores.find((s) => s.skill === k)?.comment ?? null;
@@ -141,7 +141,7 @@ function dongThuong(a: any, b: AttemptBundle, prog: { code: string; skills: stri
   const skillRows = b.skillRows.get(a.id) ?? [];
   const r = evaluateRegular(boMonTheoLuot(prog.skills, daGhiLuot(skillRows, scores), a.bo_mon), scores, prog.code, nguongDatLop(a.class_id, prog.code), a.created_at, skillRows);   // P13: bộ môn theo lượt
   const d: DongThuong = {
-    ten: a.full_name, email: a.email ?? null, chiNhanh: a.branch_name ?? '', lop: a.class_code, bai: nhanDot(a.kind, a.attempt_no), tuan: a.tuan_code, tuanBd: a.week_start,
+    ten: a.full_name, email: a.email ?? null, chiNhanh: a.branch_name ?? '', lop: a.class_code, bai: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDot(a.kind, a.attempt_no), tuan: a.tuan_code, tuanBd: a.week_start,
     mon: r.skills.map((m) => ({
       k: m.skill, ten: tenMon(prog.code, m.skill), pct: phanTram(m.ratio), diem: m.score, tong: m.total,
       tuan: skillRows.find((x) => x.skill === m.skill)?.period_code ?? null,
@@ -223,8 +223,9 @@ export function duLieuXuatMt(p: Principal, f: BoLocXuatMt, toiDa = XUAT_TOI_DA_L
   if (luot.length > toiDa) throw loi(400, 'Quá {n} lượt — thu hẹp chi nhánh hoặc thời gian.', { n: String(toiDa).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') });
   /* PR-S4F #12: trong mỗi chi nhánh × lớp, xếp theo TÊN rồi họ (SQL chỉ xếp được theo chuỗi họ tên đầy đủ). */
   const thuTuKind = (k: string) => (k === 'progress' ? 0 : k === 'final' ? 1 : 2);
+  const hang = (a: any) => (laBaiDat(a.kind, a.attempt_no) ? hangLuot(a.kind, a.attempt_no) - 1 : thuTuKind(a.kind));   // Đợt 50b: bài đặt đứng trước bài cuối
   luot.sort((a, b) => String(a.branch_name ?? '').localeCompare(String(b.branch_name ?? ''), 'vi') || soSanhLop({ code: String(a.class_code ?? '') }, { code: String(b.class_code ?? '') })
-    || soTenVi(a.full_name, b.full_name) || a.student_id - b.student_id || thuTuKind(a.kind) - thuTuKind(b.kind) || a.attempt_no - b.attempt_no);
+    || soTenVi(a.full_name, b.full_name) || a.student_id - b.student_id || hang(a) - hang(b) || a.attempt_no - b.attempt_no);
 
   const bundle = loadBundle(luot.map((a) => a.id));
   const soLuot = new Set<number>(), hv = new Set<number>(), lop = new Set<number>();

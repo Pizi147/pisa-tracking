@@ -18,6 +18,7 @@ import { CYCLE_OUTCOME_LABEL, docMaLuot, kyThiCuaChuongTrinh, NHAN_SAU_THI, nhan
 import { demoToday, getConfig } from '../demoConfig.ts';
 import { TEN_GHI_CHU, TEN_TRUONG_PH, lichSuSua, truongSuaCaLop, xemLichSuHv, xemPhCuaEm } from '../students/lichSuSua.ts';
 import { scoreHistoryOf } from '../fasttrack/attempts.ts';
+import { tenBaiLop } from '../normal/regular.ts';
 import { coTheNhapThiThat } from '../loTrinh/thiThat.ts';
 import { MOC_LICH_SU } from '../migrate/prOv15g.ts';
 import { fmtBand, ngayNgan } from '../../../shared/domain/display.ts';
@@ -216,7 +217,7 @@ function cuaLop(p: Principal, loai: 'lop' | 'phan-cong' | 'gop-y' | 'nhap-hv', c
 
   /* Phân công ghi ô:người (`listening:9`, `GVCN:12`) — đổi ra tên cả trang một câu. */
   const tho = docNhatKy(`a.entity_type = 'class' AND a.entity_id = ? AND a.action IN (${VIEC_LOP.map(() => '?').join(',')})`, [classId, ...VIEC_LOP], tiep, loc,
-    (r) => truongLop(r, c.ct), (x, y) => x.startsWith('class.progress') && y.startsWith('class.progress'));
+    (r) => truongLop(r, c.ct, classId), (x, y) => x.startsWith('class.progress') && y.startsWith('class.progress'));
   const nguoi = tenTheoId('users', tho.dong.flatMap((d) => d.truong.flatMap((x) => [x.cu, x.moi]).flatMap((v) => (v?.match(/@\d+/g) ?? []).map((m) => Number(m.slice(1))))));
   const tuan = tenTheoId('report_periods', tho.dong.flatMap((d) => d.truong.flatMap((x) => [x.cu, x.moi]).flatMap((v) => (v?.match(/#\d+/g) ?? []).map((m) => Number(m.slice(1))))));
   const hien = (v: string | null) => v?.replace(/@(\d+)/g, (_m, i) => nguoi.get(Number(i)) ?? 'Người dùng đã xoá').replace(/#(\d+)/g, (_m, i) => tuan.get(Number(i)) ?? `#${i}`) ?? null;
@@ -236,7 +237,7 @@ function cuaLop(p: Principal, loai: 'lop' | 'phan-cong' | 'gop-y' | 'nhap-hv', c
   return { dong, tiep: tho.tiep, nhom: loai === 'phan-cong' ? [] : NHOM_LOP, batDau: batDauNeu(c.created_at, tho.tiep) };
 }
 
-function truongLop(r: DongNk, ct: string | null): { nguon: string | null; lyDo: string | null; truong: TruongNhom[] } | null {
+function truongLop(r: DongNk, ct: string | null, classId: number): { nguon: string | null; lyDo: string | null; truong: TruongNhom[] } | null {
   const { b, f } = r;
   const tt = (ten: string, cu: unknown, moi: unknown): TruongNhom => ({ ten, cu: chu(cu), moi: chu(moi), n: 'thong-tin' });
   switch (r.action) {
@@ -262,7 +263,7 @@ function truongLop(r: DongNk, ct: string | null): { nguon: string | null; lyDo: 
       return { nguon: null, lyDo: null, truong: [{ ten: `Tiến độ trên lớp · ${r.label}`, cu: chu(b.noiDung), moi: chu(f.noiDung), n: 'tien-do' }] };
     case 'class.progress.doi_bai':
       /* Cùng lần lưu đổi mốc: bài chưa thi của các em dời theo (PR-LTGON luật 6). */
-      return { nguon: null, lyDo: null, truong: [{ ten: `Bài ${r.label === 'final' ? 'Final' : 'Progress'} Test chưa làm`, cu: chu(b.week), moi: chu(f.week), n: 'tien-do' }] };
+      return { nguon: null, lyDo: null, truong: [{ ten: `Bài ${r.label === 'final' || r.label === 'progress' ? tenBaiLop(classId, r.label, null) ?? (r.label === 'final' ? 'Final Test' : 'Progress Test') : r.label} chưa làm`, cu: chu(b.week), moi: chu(f.week), n: 'tien-do' }] };
     case 'class.assign': {
       const nguon = f.via === 'gvcn' ? 'GVCN đổi GV bộ môn' : f.via === 'tao_lop' ? 'Tạo lớp' : f.via === 'doi_ct' ? 'Đổi chương trình' : null;
       if (!Array.isArray(f.sau)) {
@@ -287,7 +288,7 @@ function truongLop(r: DongNk, ct: string | null): { nguon: string | null; lyDo: 
       /* Một lần dán = một mục (số dòng · ô đã lưu); từng ô xem ở Lịch sử của ô điểm. */
       const ma = f.luot ? docMaLuot(String(f.luot)) : null;
       return { nguon: r.action === 'score.dan_excel' ? 'Dán từ Excel' : 'Hoàn tác dán Excel', lyDo: null,
-        truong: [{ ten: ma ? nhanMaLuot(ma) : 'Điểm', cu: null, moi: `${f.soDaLuu ?? 0} dòng · ${f.soO ?? 0} ô` }] };
+        truong: [{ ten: ma ? tenBaiLop(classId, ma.loai === 'thuong' ? ma.kind : ma.loai === 'cp' ? 'checkpoint' : null, ma.loai === 'thuong' ? null : ma.so) ?? nhanMaLuot(ma) : 'Điểm', cu: null, moi: `${f.soDaLuu ?? 0} dòng · ${f.soO ?? 0} ô` }] };
     }
     case 'class.finished': case 'class.reopened': {
       const ket = r.action === 'class.finished';

@@ -1,4 +1,8 @@
+import { t } from '../i18n/index.ts';
 import { nhanLuotTuan } from './diemTheoLuot.ts';
+import { tuanLich } from './hienThiNgay.ts';
+import { addDaysIso } from './sos.ts';
+import { mondayOfDate } from './week.ts';
 
 /**
  * KHUNG MẶC ĐỊNH CỦA LỊCH TEST (N471, chủ SP 25/12: mọi vai mở ra cả Fast Track lẫn lớp thường; thay "khung có bài của người xem" của OV-15b).
@@ -31,6 +35,7 @@ export type DongNoGopVao = {
   cuaToi: boolean; duocCham: boolean; coDayLop: boolean; gvNo: string[];
   /** GD-11a: tên GV -> môn nhập còn nợ (còn chờ: GV (môn)). */
   gvMon?: Record<string, string[]>;
+  /** 40a-1: Tiến độ — ô phải thi, ô đã có điểm. */ tong?: number; daCham?: number;
   phan: { toi: { kyNang: string[]; con: number } | null; khac: { kyNang: string[]; con: number; quaHanNgay: number | null } | null } | null;
 };
 export type LuoiNoLop = { kind: string | null; nhan: string };
@@ -63,7 +68,7 @@ export function gopNoTheoLop<T extends DongNoGopVao>(ds: readonly T[], chamCheo:
       ...dau, key: `lop:${dau.classId}`, kind: g.every((d) => d.kind === dau.kind) ? dau.kind : '', attemptNo: null,
       dotLabel: [...new Set(g.map((d) => d.dotLabel))].join(' · '), periodId: null, weekStart: null,
       kyNang: hop(g.map((d) => d.kyNang)), kyNangLabel: hop(g.map((d) => d.kyNangLabel.split(', '))).join(', '),
-      conBai: g.reduce((n, d) => n + d.conBai, 0), soHv: g.reduce((n, d) => n + d.soHv, 0), attemptIds: [...new Set(g.flatMap((d) => d.attemptIds))],
+      conBai: g.reduce((n, d) => n + d.conBai, 0), tong: g.reduce((n, d) => n + (d.tong ?? 0), 0), daCham: g.reduce((n, d) => n + (d.daCham ?? 0), 0), soHv: g.reduce((n, d) => n + d.soHv, 0), attemptIds: [...new Set(g.flatMap((d) => d.attemptIds))],
       han, quaHan: g.some((d) => d.quaHan), luiLich: null,
       cuaToi: g.some((d) => d.cuaToi), duocCham: g.some((d) => d.duocCham), coDayLop: g.some((d) => d.coDayLop),
       gvNo: [...gv.filter((x) => x !== chamCheo), ...gv.filter((x) => x === chamCheo)],
@@ -75,4 +80,11 @@ export function gopNoTheoLop<T extends DongNoGopVao>(ds: readonly T[], chamCheo:
       luoi, soDong: g.length, luot,
     };
   });
+}
+
+/** 40a-1: tên mục bài tuần trước ở trang Test. Bài được dời hạn có thể thi từ trước tuần trước: chỉ còn một tuần như vậy thì ghi mã tuần, không gọi là "Tuần trước". */
+export function tenMucTuanTruoc(tuan: readonly string[], homNay: string): string {
+  const mot = new Set(tuan).size === 1 ? tuan[0] : null;
+  if (!mot) return t('Tuần trước');
+  return mot === addDaysIso(mondayOfDate(homNay), -7) ? `${t('Tuần trước')} · ${tuanLich(mot, homNay)}` : tuanLich(mot, homNay);
 }

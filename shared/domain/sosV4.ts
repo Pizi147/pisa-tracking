@@ -106,6 +106,8 @@ export function tenCaseSos(x: { mt: number | null; giua: string; sos: number | n
 /** `cho-nguyen-nhan` = Progress chờ "Xác nhận Case"; `cho-nhan-xet` = Case MT chưa có mô tả (ô không nhận xét — N8, MO-TA-CASE). */
 export type TrangThaiCaseV4 = 'tam' | 'cho-nguyen-nhan' | 'cho-nhan-xet' | 'cho-duyet-khong-theo-doi' | 'cho-xac-nhan-pa' | 'cho-duyet-doi-pa' | 'dang-lam' | 'xong' | 'huy-khong-theo-doi' | 'he-thong-dong' | 'rut-sua-diem';
 
+export type ChonSos = 'cho' | 'xin_bo' | 'bo';
+
 export type CaseV4Input = {
   status: 'open' | 'in_progress' | 'done'; fromSos: boolean; hasCause: boolean; dismissed: boolean; systemClosed: boolean;
   choDuyetKhongTheoDoi: boolean; coPaChoXacNhan: boolean; hanXacNhan: string | null;
@@ -119,6 +121,8 @@ export type CaseV4Input = {
   choDoiPa?: boolean;
   /** OV-13a (Q2): Case tạm của lượt Mock FT chưa chốt — "Chờ chốt SOS", không hạn / việc. */
   tam?: boolean;
+  /** Đợt 41b: kỹ năng chờ GVCN chọn (`sos_cases.chon_sos`). Case thật đang mở mà `'cho'` giữ nhãn cũ. */
+  chonSos?: ChonSos | null;
   /** N355 ③: Case có PA bổ trợ sau Final đang chạy — chưa xác nhận cũng đọc theo PA đó (trạng thái, hạn), không "Chờ xác nhận Case" với hạn cũ; bước Xác nhận Case vẫn còn (`sos.awaitingCause`). */
   boTroFinal?: boolean;
   /** N331: PA quy chế chờ mà Case còn PA khác đang chạy — bước là "Chọn PA" (khoá trạng thái vẫn `cho-xac-nhan-pa`). */
@@ -130,9 +134,10 @@ const theoBoTroFinal = (c: CaseV4Input) => !!c.boTroFinal && c.fromSos && !c.has
 export function trangThaiCaseV4(c: CaseV4Input, homNay: string): { k: TrangThaiCaseV4; t: TrangThai; chu: string; han: string | null } {
   if (c.systemClosed) return { k: 'he-thong-dong', t: 'da-huy', chu: c.lyDoHeThong ? t('Hệ thống đóng · {lyDoHeThong}', { lyDoHeThong: c.lyDoHeThong }) : t('Hệ thống đóng'), han: null };
   if (c.rutSuaDiem) return { k: 'rut-sua-diem', t: 'da-huy', chu: t('Đã rút (sửa điểm)'), han: null };
+  if (c.status === 'done' && c.chonSos === 'bo') return { k: 'huy-khong-theo-doi', t: 'da-huy', chu: t('Đã bỏ'), han: null };
   if (c.dismissed) return { k: 'huy-khong-theo-doi', t: 'da-huy', chu: t('Đã huỷ · không cần theo dõi'), han: null };
   if (c.status === 'done') return { k: 'xong', t: 'xong', chu: t('Xong'), han: null };
-  if (c.tam) return { k: 'tam', t: 'dang-lam', chu: t('Chờ chốt SOS'), han: null };
+  if (c.tam) return { k: 'tam', t: 'dang-lam', chu: c.chonSos === 'cho' ? t('Chờ GVCN chọn') : c.chonSos === 'xin_bo' ? t('Chờ Head duyệt bỏ') : t('Chờ chốt SOS'), han: null };
   if (c.choDuyetKhongTheoDoi) return { k: 'cho-duyet-khong-theo-doi', t: 'cho-duyet', chu: t('Chờ Head duyệt · không theo dõi'), han: null };
   if (theoBoTroFinal(c)) return { k: 'dang-lam', t: 'dang-lam', chu: t('Đang làm'), han: null };
   const tt: TrangThai = c.hanXacNhan && c.hanXacNhan < homNay ? 'qua-han' : 'can-lam';

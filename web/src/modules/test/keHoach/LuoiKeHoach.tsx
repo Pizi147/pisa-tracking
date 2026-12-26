@@ -22,7 +22,7 @@ import {
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const HopKyNang = lazyHop(() => import('./HopKyNang.tsx').then((x) => x.HopKyNang));
 
-type Cot = { key: string; dot: DotChon; tieu: string; phu: string | null; deXuat: string | null; nhanDeXuat: string | null };
+type Cot = { key: string; dot: DotChon; tieu: string; phu: string | null; deXuat: string | null; nhanDeXuat: string | null; bo?: true };
 type Hop = { anchor: HTMLElement; hang: HangFT | HangThuong; cot: Cot; kyNangDau: KyNangKH | null };
 
 /** Cột tên: 220 (mockup V11 U05), điện thoại 120 — tên dài xuống dòng, không cắt. */
@@ -75,8 +75,8 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
     const mt0 = data.cotMt0 && { ...cotMt(0), dot: { loai: 'thuong', kind: 'mt0' } as DotChon,
       phu: data.cotMt0.deXuat ? t('đề xuất {tuanDeXuat}', { tuanDeXuat: tuanLich(data.cotMt0.deXuat) }) : null };
     return [...(data as LuoiThuongData).cot.map((c): Cot => ({
-      key: c.kind, dot: { loai: 'thuong', kind: c.kind } as DotChon, tieu: c.nhan,
-      phu: c.nhanDeXuat ? t('đề xuất {tuanDeXuat}', { tuanDeXuat: dich(c.nhanDeXuat) }) : null, deXuat: c.deXuat, nhanDeXuat: c.nhanDeXuat,
+      key: c.kind, dot: { loai: 'thuong', kind: c.kind, tenBai: c.tenBai } as DotChon, tieu: c.nhan,
+      phu: c.nhanDeXuat ? t('đề xuất {tuanDeXuat}', { tuanDeXuat: dich(c.nhanDeXuat) }) : null, deXuat: c.deXuat, nhanDeXuat: c.nhanDeXuat, bo: c.bo,
     })), ...(mt0 ? [mt0] : [])];
   }, [loai, data]);
 
@@ -215,7 +215,7 @@ export function LuoiKeHoach({ loai, data, onReload, onHienDien, loc = null, hvCh
                         /* GD-11b ([XM-5] PTA): CHỈ cột kế tiếp sau ô "Xếp MTn" có nút mờ + lý do; cột sau nữa "—". */
                         <NutXepO chu={t('Xếp MT{n}', { n: c.dot.attemptNo })} chan={t('Xếp MT{n} trước', { n: (h as HangFT).soKeTiep })} />
                       ) : <OTrong title={t('Xếp MT trước rồi mới tới {maDot}', { maDot: nhanDot(c.dot) })} />
-                    ) : /^cp\d+$/.test(c.key) && !(data as LuoiThuongData).cpTay ? (
+                    ) : c.bo ? <OTrong /> : /^cp\d+$/.test(c.key) && !(data as LuoiThuongData).cpTay ? (
                       /* OV-6b2: Checkpoint tự sinh theo lịch lớp — em không có Checkpoint này (vào sau) thì không có gì để xếp. TAT-CHECKPOINT: tắt tự sinh → nút Xếp như Progress / Final. */
                       <OTrong title={t('HV không có Checkpoint này')} />
                     ) : (

@@ -533,8 +533,9 @@ export const HD_GV: HuongDan = {
         { id: 'lt-nhap-diem', viec: 'nhap-diem', ten: 'Nhập điểm MT · Progress · Final',
           buoc: ['Chọn tuần ở <b>‹ W3 SEP ›</b> hoặc <b>Tuần này</b>.', 'Bấm dòng lớp: lưới điểm mở ngay dưới.', 'Gõ điểm; HV vắng gõ <b>-</b>.'],
           chi: { hd: 'lich-test-tuan', duong: '/test/lich', chu: 'Mỗi lớp một dòng — bấm dòng để gõ điểm.' } },
-        { id: 'lt-thi-that', ten: 'Lịch thi thật', buoc: ['<b>Lịch thi thật ›</b> ở hàng tuần: HV thi tháng này.', 'Điện thoại: <b>⋯</b> cạnh tên trang › <b>Lịch thi thật ›</b>.'],
-          chi: { hd: 'test-lich-thi-that', duong: '/test/lich', chu: 'Lịch thi thật ở đây.' } },
+        { id: 'lt-thi-that', ten: 'Lịch thi thật', buoc: ['Mở <b>Danh sách học sinh</b>, tab <b>Lịch thi</b>.', 'Chọn tháng để xem HV thi tháng đó.'] },
+        { id: 'lt-thieu-diem', ten: 'Lớp chủ nhiệm còn thiếu điểm nào', buoc: ['Bấm <b>Thiếu điểm</b> đầu trang <b>Test</b>: từng lớp hoặc từng GV.', 'Bấm một dòng: mở đúng lớp, đúng tuần.'],
+          chi: { hd: 'test-thieu-diem', duong: '/test/lich', chu: 'Bài lớp bạn chủ nhiệm còn thiếu ở đây.' } },
       ],
     },
     {
@@ -588,7 +589,7 @@ export const HD_GV: HuongDan = {
       khongLam: [KHONG_XEP_MT],
       muc: [
         { id: 'lop-nhap-diem', viec: 'nhap-diem', ten: 'Nhập điểm MT · Progress · Final', buoc: ['Bấm nút <b>Nhập điểm</b> đầu trang, hoặc <b>⋯</b> ở dòng HV › <b>Nhập điểm</b>.', 'Chọn lượt và môn, gõ điểm.'] },
-        { id: 'lop-hoc-vien', ten: 'Các tab của lớp', buoc: ['Đầu trang: thanh <b>Việc cần làm</b> của lớp — bấm việc làm ngay tại trang. Lớp thường ghi tuần 5/8 (tuần đang học / số tuần).', 'Tab <b>Học viên</b> · <b>Ý thức & Phối hợp</b> · <b>Phân tích lớp</b> · <b>Báo cáo</b> (Fast Track: <b>Báo cáo tháng/tuần</b>); lớp đã kết thúc có <b>Tổng kết</b>.', '<b>Phân tích lớp</b>: kỹ năng yếu nhất đứng đầu; bấm một dòng xem từng HV, nguyên nhân, phương án và điểm tăng hay giảm.', 'Bảng HV: W1 · W2 riêng, bấm điểm W / S xem điểm thành phần; Case + PA mở dưới dòng.'] },
+        { id: 'lop-hoc-vien', ten: 'Các tab của lớp', buoc: ['Cột <b>Công việc</b> bên trái, ở mọi tab: việc của bạn, dưới là việc của người khác trong lớp; bấm dòng làm ngay tại trang. Lớp thường ghi tuần 5/8 (tuần đang học / số tuần).', 'Tab <b>Học viên</b> · <b>Ý thức & Phối hợp</b> · <b>Phân tích lớp</b> · <b>Báo cáo</b> (Fast Track: <b>Báo cáo tháng/tuần</b>); lớp đã kết thúc có <b>Tổng kết</b>.', '<b>Phân tích lớp</b>: kỹ năng yếu nhất đứng đầu; bấm một dòng xem từng HV, nguyên nhân, phương án và điểm tăng hay giảm.', 'Bảng HV: W1 · W2 riêng, bấm điểm W / S xem điểm thành phần; Case + PA mở dưới dòng.'] },
         { id: 'lop-menu', ten: 'Nút ⋯ của lớp', buoc: ['GVCN: <b>Thông tin lớp</b> · <b>Sửa thông tin học viên</b> · <b>+ Học viên</b> · <b>Cuối khoá…</b> (lớp thường) · <b>Xuất Excel</b>.', 'Mọi GV: <b>Lịch sử</b> — mỗi lần lưu: ai · lúc · nguồn · lý do · trước → sau.'] },
       ],
     },
@@ -599,7 +600,7 @@ export const HD_GV: HuongDan = {
       khongLam: [{ ten: 'Duyệt đề xuất PA', cua: 'việc của Head' }, { ten: 'Duyệt / chuyển lớp', cua: 'việc của Head' }],
       muc: [
         { id: 'hv-ghi-mini', viec: 'ghi-mini-test', ten: 'Kết quả PA cuối · Mini Test', buoc: ['Tab <b>Học thuật</b>: thẻ PA Bổ trợ › <b>Kết quả PA</b> lần cuối.', 'Gõ số câu đúng / tổng, lưu.'] },
-        { id: 'hv-viec', ten: 'Cần chú ý · + Task', buoc: ['Khối <b>Cần chú ý</b>: mọi việc của bạn với HV, quá hạn lên đầu; bấm dòng mở panel tại hồ sơ.', '<b>+ Task</b> đầu hồ sơ: <b>Việc tuỳ chỉnh</b> · <b>Case</b> · <b>Vi phạm</b> · <b>Tình hình học tập</b> — HV điền sẵn, không chọn lại.', 'HV chưa có Target: ô <b>Target</b> ghi <b>Chưa có</b> · <b>Đề xuất sửa</b> (GV lớp gửi Head / TVV).'] },
+        { id: 'hv-viec', ten: 'Công việc · + Task', buoc: ['Khối <b>Công việc</b>: việc của HV; GVCN thấy cả việc của GV bộ môn, TVV, Head. Bấm dòng mở panel tại hồ sơ.', '<b>+ Task</b> đầu hồ sơ: <b>Việc tuỳ chỉnh</b> · <b>Case</b> · <b>Vi phạm</b> · <b>Tình hình học tập</b> — HV điền sẵn, không chọn lại.', 'HV chưa có Target: ô <b>Target</b> ghi <b>Chưa có</b> · <b>Đề xuất sửa</b> (GV lớp gửi Head / TVV).'] },
         { id: 'hv-hoc-thuat', ten: 'Tab Học thuật', buoc: ['<b>Điểm từng kỹ năng</b>: bấm một kỹ năng để xem biểu đồ của kỹ năng đó.', '<b>Đường tới Target</b>: Overall từng MT so với Target và lịch thi.', '<b>Tiến độ trên lớp</b>: ghi / sửa / xoá bài trên lớp (không vào MT).', '<b>Lớp đã học</b> ở cuối tab: bấm mở, đọc bàn giao và hồ sơ lớp cũ.'] },
         { id: 'hv-y-thuc', ten: 'Tab Ý thức & Phối hợp', buoc: ['Hai tab: <b>Vi phạm</b> · <b>Tình hình học tập</b> (gồm Phối hợp SOS); số = đang chờ.', '<b>Cần xử lý</b>: chưa xử lý. <b>Đang chờ</b>: chờ Head duyệt, báo PH, họp, hoặc đã ghi nhận trong 15 ngày. Xong hoặc quá cũ thì sang <b>Lịch sử</b>, vẫn <b>Xử lý</b>, <b>Khôi phục</b> được ở dòng.', 'Lần xử lý sai: mở lần đó, <b>Thu hồi…</b> ghi lý do; áp ngay, có Hoàn tác.'] },
       ],

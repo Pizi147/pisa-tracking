@@ -19,14 +19,17 @@ export function phamViXemViec(p: Principal): 'het' | 'cham-diem' | null {
   return null;
 }
 
+/** Quyền của vai Quản lý — một câu, nhớ theo request (`nhinNhuQl` của CX, `nhinCaLop` của GVCN). */
+export const quyenQuanLy = (): Set<string> => nho('n52:quyen-ql', () => new Set((db().prepare(
+  `SELECT p.key AS k FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id WHERE r.key = 'manager'`,
+).all() as any[]).map((r) => r.k as string)));
+
 /**
  * N52: "Tất cả" của CX = đúng danh sách Quản lý thấy trong phạm vi grant CX — grant CX mang quyền của vai Quản lý (đọc DB một câu, nhớ theo request) CHỈ để
  * dựng danh sách xem; mọi dòng không là việc của CX, làm thay tính bằng quyền thật (`lamThayCua` với người xem thật, máy chủ kiểm lại khi lưu).
  */
 export function nhinNhuQl(p: Principal): Principal {
-  const quyen = nho('n52:quyen-ql', () => new Set((db().prepare(
-    `SELECT p.key AS k FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id WHERE r.key = 'manager'`,
-  ).all() as any[]).map((r) => r.k as string)));
+  const quyen = quyenQuanLy();
   return { ...p, roleKeys: [...new Set(p.roleKeys.map((k) => (k === 'cx' ? 'manager' : k)))],
     grants: p.grants.map((g) => (g.roleKey === 'cx' ? { ...g, roleKey: 'manager', permissions: quyen } : g)) };
 }

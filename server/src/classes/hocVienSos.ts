@@ -16,7 +16,7 @@ import { can, vaiTaiChiNhanh, type Principal } from '../permissions.ts';
 import { metricSet } from '../worklist/metrics.ts';
 import { attemptsNewestFirst, evaluateAttemptRow, latestAttempts, studentsInScope, type AttemptEval } from '../worklist/danhGia.ts';
 import { loadBundle } from '../fasttrack/attempts.ts';
-import { allProgrammes, programmeByCode } from '../normal/regular.ts';
+import { allProgrammes, programmeByCode, tenBaiLop } from '../normal/regular.ts';
 import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
 import { lopCuaTap } from '../worklist/chuongTrinh.ts';
 import { listCases, type MappedCase } from '../cases/cases.ts';
@@ -24,8 +24,8 @@ import { chiTietCaseMo, docChiTietCase, viecTiepNguoi, type ViecTiepNguoi } from
 import { xuLyCaseMany } from '../cases/sosState.ts';
 import { emTheoTvv, phamViTrang } from './hocVienLop.ts';
 import { lan } from './dongHocVien.ts';
-import { standingFor } from '../students/standing.ts';
-import { diemTuStanding, nhanLuot } from '../worklist/diemDong.ts';
+import { diemHvTuStanding, standingFor } from '../students/standing.ts';
+import { nhanLuot } from '../worklist/diemDong.ts';
 import { sauThiCuaEm } from '../loTrinh/thiThat.ts';
 import { examPlanOf } from '../fasttrack/cycles.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
@@ -113,9 +113,14 @@ export function thongTinEm(p: Pick<Principal, 'grants'>, ids: readonly number[])
   return out;
 }
 
+/** Đợt 50b: lớp của các bài lớp thường, để đọc tên riêng của bài — lượt vừa được `latestAttempts` nạp nên trong một request là 0 câu. */
+export const lopCuaLuot = (ds: Iterable<AttemptEval>): Map<number, number | null> => {
+  const em = [...new Set([...ds].filter((a) => a.kind !== 'mock').map((a) => a.studentId))];
+  return new Map(em.length ? [...attemptsNewestFirst(em).values()].flat().map((a) => [a.id as number, (a.class_id ?? null) as number | null]) : []);
+};
 /** SL2: nhãn lượt + kỹ năng dưới kỳ vọng của lượt "SOS hiện tại" — một chỗ cho Đang SOS và tệp xuất. */
-export const sosCuaLuot = (a: AttemptEval) => ({
-  luot: a.kind === 'mock' ? `MT${a.attemptNo}` : tenLoaiBai(a.kind, a.attemptNo) ?? a.kind, tuan: a.tuanSos ?? a.weekStart ?? '',
+export const sosCuaLuot = (a: AttemptEval, lopLuot: ReadonlyMap<number, number | null>) => ({
+  luot: a.kind === 'mock' ? `MT${a.attemptNo}` : tenBaiLop(lopLuot.get(a.attemptId), a.kind, a.attemptNo) ?? tenLoaiBai(a.kind, a.attemptNo) ?? a.kind, tuan: a.tuanSos ?? a.weekStart ?? '',
   sosLevel: Math.min(3, a.sosLevel ?? 1), kyNang: Object.entries(a.skills).filter(([, s]) => s.evaluable && s.under).map(([k]) => k),
 });
 
@@ -216,7 +221,7 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
   const cases = caseCn
     .flatMap((doc) => doc())   // D-01 (N46): tóm tắt Case / PA đang mở bỏ Case của lộ trình đã thi thật
     .filter((c) => (c.attemptId !== null && idLuot.has(c.attemptId)) || caseLapLai.has(c.id));
-  const tt = tomTatCase(cases);
+  const tt = tomTatCase(cases), lopLuot = lopCuaLuot(luot.values());
 
   const rows: DongSos[] = ids.flatMap((id) => {
     const a = luot.get(id);
@@ -227,7 +232,7 @@ export function dangSos(p: Principal, f: LocSos = {}): TrangSos {
     return [{
       attemptId: a.attemptId, studentId: id, ten: e?.ten ?? '', ma: e?.ma ?? '', classId: l.classId, classCode: l.code ?? '',
       branchName: cn.get(l.classId)?.ten ?? null, ft: !!l.isFt,
-      ...sosCuaLuot(a),
+      ...sosCuaLuot(a, lopLuot),
       tam: tam.has(id), cases: cuaLuot, tvv: e?.tvv ?? null, lienHe: e?.lienHe ?? { phone: null, parentName: null, parentRelation: null, parentPhone: null },
       ...monThuong(l.isFt ? null : cn.get(l.classId)?.ct ?? null),
     }];
@@ -272,7 +277,7 @@ export function panelMotEm(p: Principal, studentId: number) {
     /* Dòng 2 đầu panel: lượt gần nhất · SOS (không mã HV — panel v3 "Đã lược bỏ"). PANEL-MC (B5): + tạm, kỹ năng hụt, số cho hộp "Vì sao SOS" (CÙNG `chipSosTuKetQua` của bảng). */
     luot: st ? { nhan: st.attemptLabel, sosLevel: st.sosLevel ?? null, tam: st.provisional, kyNang: chip?.kyNang ?? [], soLieu: chip?.soLieu ?? [] } : null,
     /* PANEL-MC (B5): dòng điểm của lượt gần nhất (`standingFor` đã gọi — 0 câu). */
-    diem: st ? diemTuStanding(st) : null,
+    diem: st ? diemHvTuStanding(st) : null,
     cases,
     /* OV-13q: dòng "Đã thi · chờ kết quả · hạn …" + nút Nhập kết quả / Chọn bước tiếp / Gia hạn (cùng hàm với việc Công việc). */
     sauThi: sauThiCuaEm(p, studentId),
@@ -309,7 +314,7 @@ function diemGan(studentId: number, cycleId: number | null, attemptId: number, c
     const diem = bundle.scores.get(a.id) ?? [];
     if (ev.nguong !== undefined) {
       ratio = true;
-      return { id: a.id, nhan: nhanLuot(a.kind, a.attempt_no), kyVong: ev.kyVong, o: Object.fromEntries(Object.entries(ev.skills).map(([k, s]) => {
+      return { id: a.id, nhan: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanLuot(a.kind, a.attempt_no), kyVong: ev.kyVong, o: Object.fromEntries(Object.entries(ev.skills).map(([k, s]) => {
         const r = diem.find((x) => x.skill === k);
         return [k, { v: r?.raw_score ?? null, tong: r?.raw_total ?? null, kq: s.under ? 'fail' : s.evaluable ? 'pass' : null }];
       })) };

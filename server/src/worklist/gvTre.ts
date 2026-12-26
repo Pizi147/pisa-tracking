@@ -6,6 +6,7 @@ import { forbidden } from '../util.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
 import { scopeFor, scoreEditPath, type Principal } from '../permissions.ts';
 import { myWork } from './mywork.ts';
+import { tenBaiLop } from '../normal/regular.ts';
 import { phamViXemViec } from './xemViec.ts';
 import { viecQuaHanAdmin } from './tongQuanMt.ts';
 import { treCham } from './tongQuanQl.ts';
@@ -48,7 +49,8 @@ const xep = (nhom: NhomGvTre[]) => {
  *    nhóm GV = số "n giáo viên" của khối, Σ bài = ô "n quá hạn";
  *  · `gv` (QL, cột "Quá hạn" bảng GV cần chú ý): CHÍNH tập bài của GV đó trong `treCham`, gom lớp · lượt · kỹ năng; Σ bài = số ô "⚠ n".
  */
-const chuLuot = (ma: string | null | undefined) => { const m = ma ? docMaLuot(ma) : null; return m ? nhanMaLuot(m) : null; };
+const nhanLuotLop = (classId: number | null, m: MaLuot) => tenBaiLop(classId, m.loai === 'thuong' ? m.kind : m.loai === 'cp' ? 'checkpoint' : null, m.loai === 'thuong' ? null : m.so) ?? nhanMaLuot(m);
+const chuLuot = (classId: number | null, ma: string | null | undefined) => { const m = ma ? docMaLuot(ma) : null; return m ? nhanLuotLop(classId, m) : null; };
 
 export function gvTre(p: Principal, f: { branchId?: number | null; ct?: ChuongTrinh; gv?: number }): PanelGvTre {
   const branchId = f.branchId ?? null;
@@ -73,7 +75,7 @@ export function gvTre(p: Principal, f: { branchId?: number | null; ct?: ChuongTr
       g.dong.push({
         key: it.key, classId: it.classId ?? null, lop: it.classCode ?? null, luot: it.luot ?? null,
         /* 6c: chữ lượt theo MÃ lượt có cấu trúc (`mt:2` → "MT2"), như dòng của QL — không cắt tuần khỏi chuỗi `contextLabel`. */
-        luotChu: chuLuot(it.luot) ?? it.contextLabel ?? '', tuan, periodId: it.periodId ?? null,
+        luotChu: chuLuot(it.classId ?? null, it.luot) ?? it.contextLabel ?? '', tuan, periodId: it.periodId ?? null,
         kns, knChu: monChu(ct.get(it.classId), kns), soBai: it.soBai ?? 0, han: it.due ?? null, em: [...(emCuaViec(it) ?? [])],
         nhapHo: nhapHoDuoc(p, it.classId ?? null, kns),
       });
@@ -118,7 +120,7 @@ export function gvTre(p: Principal, f: { branchId?: number | null; ct?: ChuongTr
     const key = `${a.class_id ?? 0}|${ma}|${tuan ?? ''}`;
     const d = theoDong.get(key) ?? theoDong.set(key, {
       key, classId: a.class_id ?? null, lop: a.code ?? null, luot: a.class_id ? ma : null,
-      luotChu: nhanMaLuot(m), tuan, periodId: tm?.planned_period_id ?? a.planned_period_id ?? null,
+      luotChu: nhanLuotLop(a.class_id ?? null, m), tuan, periodId: tm?.planned_period_id ?? a.planned_period_id ?? null,
       kns: [], knChu: '', soBai: 0, han: null, em: [], nhapHo: false, ct: a.programme_code ?? null,
     }).get(key)!;
     d.soBai += 1;

@@ -31,7 +31,7 @@ type TongKet = {
   kyThi?: { ten: string; min: number; max: number } | null; thiThatKyThi?: KetQuaKyThi | null; ngayThiKyThi?: string | null;
   ketQua:
     | { loai: 'ft'; ovr: number | null; l: number | null; r: number | null; w: number | null; s: number | null; ngay: string | null; khongThi: boolean; khongCoThi: boolean; nhan: string; ketLuan: string | null; choNhap: boolean; coTheNhap: boolean }
-    | { loai: 'thuong'; tyLe: number | null; dai: string | null; kyVongDat: boolean | null;
+    | { loai: 'thuong'; tenBai?: string; tyLe: number | null; dai: string | null; kyVongDat: boolean | null;
         /** OV-3c: Kết quả đầu ra QL đã chốt (em lên FT) — tra lại sau khi bảng ở lớp FT hết 4 tuần. */
         kqdr: { dat: boolean; nguyenNhan: string | null; mon: string[] } | null };
   huongTiep: { khoa: string; nhan: string | null };
@@ -335,8 +335,8 @@ export function NganTongKet({ cycleId, onClose, onDoi }: { cycleId: number; onCl
                         : <div className="text-sm font-semibold text-slate-400">{t('Chờ kết quả thi thật')}</div>}
                     </O>
                   ) : kq.tyLe === null
-                    ? <O nho="Final Test" cho><div className="text-sm font-semibold text-slate-400">{t('Chưa có điểm')}</div></O>
-                    : <O nho="Final Test"><Lon>{Math.round(kq.tyLe * 100)}%</Lon>{kq.dai && DAI[kq.dai] && <div className="mt-1.5"><Nhan tone={DAI[kq.dai].tone}>{DAI[kq.dai].nhan}</Nhan></div>}</O>}
+                    ? <O nho={kq.tenBai ?? 'Final Test'} cho><div className="text-sm font-semibold text-slate-400">{t('Chưa có điểm')}</div></O>
+                    : <O nho={kq.tenBai ?? 'Final Test'}><Lon>{Math.round(kq.tyLe * 100)}%</Lon>{kq.dai && DAI[kq.dai] && <div className="mt-1.5"><Nhan tone={DAI[kq.dai].tone}>{DAI[kq.dai].nhan}</Nhan></div>}</O>}
                   {MUI}
                 </>
               )}

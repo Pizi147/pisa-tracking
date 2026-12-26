@@ -415,15 +415,11 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/const timTaiCho: TimXa \| null = dsEm \?/.test(n) && /t\('Lớp này'\)/.test(n), '[XM-7] chọn HV ở hồ sơ lớp phải lọc tại chỗ, nhóm "Lớp này"');
     assert(!/api\.get[^\n]*dsEm/.test(n), 'chọn HV từ HV đã nạp không được gọi máy chủ');
   });
-  check('D-04 · GD-6 · "Việc cần làm": chip theo loại dùng chung với "Lớp của tôi", mở thẳng panel "i / n" + "Việc tiếp ›"; bỏ "+n việc ở Công việc"', () => {
-    const s = doc('web/src/modules/classes/ThanhViecLop.tsx');
-    /* AUDIT-1611 P1-01: dải đếm trên DÒNG (`dongToi` giữ `con`) như "Lớp của tôi". */
-    assert(/chipViecLop\(data\?\.dongToi \?\? \[\], classId, moCaDong\)/.test(s), 'dải không dùng chipViecLop chung');
-    /* NHẸ HƠN PR-2a (v23 ② G1): "Lớp của tôi" cột Việc là MỘT số — cùng hàm đếm `chipViecLop` (tổng chip), không còn nút-chip; hồ sơ lớp giữ `NutChipViec`. */
-    assert(/<NutChipViec /.test(s) && /d\.chip = chipViecLop\(/.test(doc('web/src/modules/congViec/LopCuaToi.tsx')), 'chip không dùng chung hàm đếm');
+  check('D-04 · GD-6 → 41c · cột Công việc của lớp: đếm bằng `demKhoi`, mở thẳng panel "i / n" + "Việc tiếp ›"; bỏ "+n việc ở Công việc"', () => {
+    const s = doc('web/src/modules/classes/CotViecLop.tsx');
+    assert(/demKhoi\(dong\)/.test(s) && /d\.chip = chipViecLop\(/.test(doc('web/src/modules/congViec/LopCuaToi.tsx')), 'chip không dùng chung hàm đếm');
     assert(doc('web/src/modules/congViec/LopCuaToi.tsx').includes("doc: t('{n} việc', { n: so })"), 'Đợt 39a-1: mọi chip đếm việc, title cùng số');
-    assert(/<DemViecPanel\.Provider value=\{\{ i: mo\.i \+ 1, n: mo\.ds\.length/.test(s), 'thiếu "i / n" ở đầu panel');
-    assert(!/\.filter\(\(c\) =>/.test(s) && !/<PanelNhapDiemLop /.test(s), 'Đợt 39a-1 (khung v75 lượt 3, thay lời 29/11): dải không bỏ việc chấm, cùng số với "Lớp của tôi"');
+    assert(/<DemViecPanel\.Provider value=\{i >= 0 \? \{ i: i \+ 1, n: mo\.ds\.length/.test(s), 'thiếu "i / n" ở đầu panel');
     assert(!/việc ở Công việc/.test(s) && !/TOI_DA/.test(s), 'còn lối tắt "+n việc ở Công việc ›"');
     const k = doc('web/src/ui/KhungPanel.tsx');
     assert(/export const DemViecPanel = createContext/.test(k) && /\{oDem\}(?:\{dau\?\.ghim(?: \?\? cvNgoai\?\.ghim)?\}|[\s\S]{0,400}?dau\?\.ghim \?\? cvNgoai\?\.ghim[\s\S]{0,200}?\})?\{nutDong\}/.test(k), 'KhungPanel thiếu ô "i / n" trước ✕');
@@ -638,10 +634,10 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/hoi \? 'w-max max-w-\[22rem\]' : 'w-\[22rem\]'/.test(nl), 'hộp "?" co theo nội dung (PTA 09/12), hộp ⓘ giữ 22rem');
   });
 
-  check('L17 (chủ SP 07/12, mockup v35 c1) · tiêu đề panel việc chính SOS = chip "SOS n" + "MTn – Tên HV", số MT / SOS / tuần lấy từ việc chính khi dòng không mang', () => {
+  check('L17 → khung v75 màn 5 · panel việc chính SOS: tiêu đề "Chọn bước SOS · Tên HV" ("SOS · Tên HV" khi đã mở tuyến), dòng phụ chip "SOS n" · lớp · MTn · tuần, số MT / SOS / tuần lấy từ việc chính khi dòng không mang', () => {
     const pv = doc('web/src/modules/congViec/PanelViec.tsx');
-    assert(/<KhungPanel hd="phoi-hop-sos" tieuDe=\{dich\(it\.tieuDe\)\} dau=\{dauSos\}/.test(pv), 'panel việc chính dùng đầu L17');
-    assert(/<ChipSos muc=\{mucSos\}/.test(pv) && /\$\{mt\} – /.test(pv) && /em: null/.test(pv), 'chip SOS + "MTn – " + tên trên tiêu đề, không lặp tên ở dòng phụ');
+    assert(/<KhungPanel hd="phoi-hop-sos" tieuDe=\{dich\(it\.tieuDe\)\} dau=\{dauSos\}/.test(pv), 'panel việc chính dùng đầu riêng');
+    assert(/dong2\.unshift\(<ChipSos muc=\{mucSos\}/.test(pv) && /cha\?\.viecChon \? t\('Chọn bước SOS'\) : 'SOS'/.test(pv) && /em: null/.test(pv), 'tên việc + tên HV trên tiêu đề, chip SOS ở dòng phụ, không lặp tên');
     assert(/it\.attemptNo \?\? cha\?\.attemptNo/.test(pv) && /it\.sos \?\? cha\?\.sos/.test(pv), 'mở ngoài Công việc: lấy từ cha');
     assert(/const hetCha = !!data && !data\.cha;/.test(pv) && /if \(hetCha\) invalidate\('\/my-work'\)/.test(pv) && /xem: hetCha \? t\('Đã dừng · SOS đã đổi'\)/.test(pv), 'lượt không còn việc chính: nói lý do tại chỗ + làm mới Công việc (PTA 09/12)');
     const sc =doc('server/src/yThuc/sosCha.ts');

@@ -1,7 +1,7 @@
 import { DS_JSON, db } from '../db.ts';
 import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
-import { monHocCua, khongCoTest, tenLoaiBai, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
+import { monHocCua, xepLuot, khongCoTest, tenLoaiBai, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
@@ -17,10 +17,11 @@ import { examPlanOf } from '../fasttrack/cycles.ts';
 import { dauVaoCua, type DauVaoFt } from '../loTrinh/dauVao.ts';
 export type { DauVaoFt };
 import { dotHoanTatMany, quyenSuaSauHoanTat, type HoanTatInfo } from '../fasttrack/hoanTat.ts';
-import { caseMoTheoEm, standingFor, standingLine } from '../students/standing.ts';
-import { allProgrammes, evaluateRegular, nguongDatLop, programmeOfClass } from '../normal/regular.ts';
+import { caseMoTheoEm, diemHvTuStanding, standingFor, standingLine } from '../students/standing.ts';
+import { allProgrammes, cotBaiLop, evaluateRegular, kemTenBai, nguongDatLop, programmeOfClass, tenBaiLop } from '../normal/regular.ts';
 import { cuoiKhoaTheoHocVien, type EmCuoiKhoa } from '../normal/cuoiKhoa.ts';
 import { tomTatLuotCuaLop } from '../cham/diemTheoLuot.ts';
+import { lopXemThieuDiem } from '../cham/thieuDiem.ts';
 import { chipBaoCaoPh } from './baoCaoPh.ts';
 import { classProgressMany, lichMtCua, missingForClasses, missingForStudent, mocKetKhoa, type TienDoMoc } from './schedule.ts';
 import { canhBaoTheoHocVien, docViecTheoLop, lan, nhapDiemTheoEm, soEmCanXuLyYThuc, viecHocVienTheoLop } from './dongHocVien.ts';
@@ -37,7 +38,6 @@ import { duocSuaCaLop } from './suaCaLop.ts';
 import { sauThiTheoEm } from '../loTrinh/thiThat.ts';
 import { luuPhanCong } from './phanCongGv.ts';
 import { theoGvcnCuaLop } from '../worklist/giaoViec.ts';
-import { diemTuStanding } from '../worklist/diemDong.ts';
 import { cotMoc, lenhVaMoc } from './mocChuyen.ts';
 
 /**
@@ -518,7 +518,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
      * mở ra được mọi lớp em từng học.
      */
     /* HSL-KET-THUC-SO: lớp đã kết thúc — chỉ bài của CHÍNH lớp này (lộ trình đang chạy là của lớp em đang học). */
-    const list = (byStudent.get(s.id) ?? []).filter((a) => finished || khongTest ? a.class_id === classId : !s.cycle_id || a.cycle_id === s.cycle_id);
+    const list = xepLuot((byStudent.get(s.id) ?? []).filter((a) => finished || khongTest ? a.class_id === classId : !s.cycle_id || a.cycle_id === s.cycle_id));
     const timeline = list.map((a) => {
       const scores = bundle.scores.get(a.id) ?? [];
       const c = bundle.cases.get(a.id);
@@ -536,7 +536,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
         const regViews = regularSkillViews(a, bundle.skillRows.get(a.id), scores, today, mon);
         return {
           id: a.id, attemptNo: a.attempt_no, cycleSeq: a.cycle_seq, route: null,
-          kind: a.kind, kindLabel: tenLoaiBai(a.kind, a.attempt_no) ?? a.kind,
+          kind: a.kind, kindLabel: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? tenLoaiBai(a.kind, a.attempt_no) ?? a.kind, ...kemTenBai(a.class_id, a.kind, a.attempt_no),
           periodCode: a.period_code, weekStart: (a.week_start ?? null) as string | null, lichSu: false,
           status: a.status,
           scoredRequired: r.scored, requiredCount: r.required,
@@ -697,7 +697,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, 
       standing: standing.get(s.id) ?? null,
       standingLine: standing.has(s.id) ? standingLine(standing.get(s.id)!) : null,
       /** SUA-2211-B (chủ SP 22/11 ý 8): dòng điểm lượt gần nhất (cùng hàm panel một em, 0 câu) — panel "Đạt MT" đầu hồ sơ lớp ghi L R W S · Overall / KV. */
-      diemHv: standing.has(s.id) ? diemTuStanding(standing.get(s.id)!) : null,
+      diemHv: standing.has(s.id) ? diemHvTuStanding(standing.get(s.id)!) : null,
       /** OV-10b: liên hệ — cột Phụ huynh của TVV / CX (mọi vai xem được ở hồ sơ HV). */
       lienHe: locLienHe({ phone: s.phone ?? null, parentName: s.parent_name ?? null, parentRelation: s.parent_relation ?? null, parentPhone: s.parent_phone ?? null }, vaiLop),
       /** Giữ tên cũ cho các màn đang đọc, nhưng nay lấy từ KẾT QUẢ BÀI chứ không từ case. */
@@ -908,6 +908,7 @@ function classOverviewThat(p: Principal, classId: number) {
 
   // Bộ kỹ năng của lớp lấy theo CHƯƠNG TRÌNH của lớp đó, không mặc định là bộ IELTS.
   const prog = programmeOfClass(classId);
+  const cotBai = cotBaiLop(classId);
   const classSkills = prog?.skills ?? [...ENTRY_SKILLS];
   /* Đợt 50a: môn tự đặt theo thứ tự Quản trị xếp (bảng `class_skills` trả theo chữ cái). */
   const skills = khongCoTest(cls) ? [...kyNangLop].sort((a, b) => classSkills.indexOf(a.skill) - classSkills.indexOf(b.skill)) : kyNangLop;
@@ -940,7 +941,8 @@ function classOverviewThat(p: Principal, classId: number) {
     programme: prog ? {
       code: prog.code, name: prog.name, weeks: prog.weeks, scoringMode: prog.scoringMode,
       /* K2-12, PF6: nhóm cột bảng điểm lớp theo MỐC của chương trình (Pre FOU chỉ Cuối khoá) — không cố định Giữa/Cuối. */
-      checkpoints: prog.checkpoints.map((c) => c.kind),
+      checkpoints: cotBai?.map((b) => b.khoa) ?? prog.checkpoints.map((c) => c.kind),
+      ...(cotBai ? { tenBai: Object.fromEntries(cotBai.map((b) => [b.khoa, b.ten])) } : {}),   // Đợt 50b
     } : null,
     status: cls.status as string, finishedAt: cls.finished_at ?? null,
     summary,
@@ -1059,6 +1061,8 @@ function classOverviewThat(p: Principal, classId: number) {
       coTheSuaDiemKetThuc: finished && quyenSuaSauHoanTat(p, classId),
       /** PR-DL: ⋮ "Điểm MT cả lớp" + khối cuối trang — cùng luật `requireXemLuotCham` của `/classes/:id/diem-theo-luot`. */
       coTheXemDiem: coTheXemLuotCham(p, { classId }),
+      /** 40a-1: dòng "Thiếu điểm" đầu hồ sơ Lớp — cùng luật `/cham/thieu-diem?classId=`. */
+      coThieuDiem: ((l) => l.ql.includes(classId) || l.chuNhiem.includes(classId))(lopXemThieuDiem(p)),
     },
   };
 }

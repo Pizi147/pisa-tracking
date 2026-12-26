@@ -49,16 +49,16 @@ export type ChiXem = { pt: ReactNode; ptId?: number | null; han: string | null; 
 /** `dau`: hàng đầu thân panel, trên khối Phụ trách (XM-2: hàng Hoàn thành của việc đã xong) — có cả khi việc không có khung chung. */
 /** `xem`: việc không có khung giao (`k` null) — khung chỉ xem cùng bố cục (`KhungChiXem`). */
 /** Đợt 8 · Việc 2: `tin` = dòng "Đã giao cho …" (trên `dau`, không tính là hàng Hoàn thành); `khoa` = người cũ chỉ xem — ô / nút của thân panel tắt. */
-export function BocThan({ k, xem = null, onXoa, dau = null, tin = null, khoa = false, children }: { k: KhungCuaViec | null; xem?: ChiXem | null; onXoa?: () => void; dau?: ReactNode; tin?: ReactNode; khoa?: boolean; children: ReactNode }) {
+export function BocThan({ k, xem = null, onXoa, dau = null, tin = null, khoa = false, cuoi = null, children }: { k: KhungCuaViec | null; xem?: ChiXem | null; onXoa?: () => void; dau?: ReactNode; tin?: ReactNode; khoa?: boolean; /** 41c: cuối thân, dưới cả Việc con · Bình luận · Nhật ký ("Việc khác với HV này") — có ở mọi khung. */ cuoi?: ReactNode; children: ReactNode }) {
   const boc = useMemo(() => {
     const d = tin || dau ? <>{tin}{dau}</> : null;
     /* ponytail: <fieldset disabled> chỉ tắt ô / nút trong thân (không tắt nút đưa ra chân panel qua portal) — máy chủ vẫn 403 khi ghi. */
     const giu = (than: ReactNode) => (khoa ? <fieldset disabled className="contents">{than}</fieldset> : than);
-    return k ? (than: ReactNode) => <>{d}<KhungViecChung k={k} onXoa={onXoa}>{giu(than)}</KhungViecChung></>
-      : xem?.khoa ? (than: ReactNode) => <>{d}<KhungKhoa x={xem} n={xem.khoa!}>{giu(than)}</KhungKhoa></>
-      : xem ? (than: ReactNode) => <>{d}<KhungChiXem x={xem}>{giu(than)}</KhungChiXem></>
-      : d || khoa ? (than: ReactNode) => <>{d}{giu(than)}</> : null;
-  }, [k, xem, onXoa, dau, tin, khoa]);
+    return k ? (than: ReactNode) => <>{d}<KhungViecChung k={k} onXoa={onXoa}>{giu(than)}</KhungViecChung>{cuoi}</>
+      : xem?.khoa ? (than: ReactNode) => <>{d}<KhungKhoa x={xem} n={xem.khoa!}>{giu(than)}</KhungKhoa>{cuoi}</>
+      : xem ? (than: ReactNode) => <>{d}<KhungChiXem x={xem}>{giu(than)}</KhungChiXem>{cuoi}</>
+      : d || khoa || cuoi ? (than: ReactNode) => <>{d}{giu(than)}{cuoi}</> : null;
+  }, [k, xem, onXoa, dau, tin, khoa, cuoi]);
   return <CoKhoiHan.Provider value={!!(k || xem)}><CoHangXong.Provider value={!!dau}><BocThanPanel.Provider value={boc}>{children}</BocThanPanel.Provider></CoHangXong.Provider></CoKhoiHan.Provider>;
 }
 /** PR-38c: panel được bọc khung có khối Phụ trách · Hạn → không lặp chip hạn ở dòng phụ tiêu đề. */
@@ -135,7 +135,7 @@ export function ThanViec({ gv, tuyen, khongTuyen, chon, mon, chaLoai, dang, nhat
   const laToi = dang ?? (chaLoai ? () => false : laBuocCua(g, mon));
   return <DiemLuot.Provider value={(tuyen ?? g.tuyen)?.buoc.find((b) => b.khoa === 'len_sos')?.them?.diem ?? null}><KhoiGiaoViec {...o} {...(chon && { sauMoTa: chon })} g={g} dat={gv.dat} reload={doi}
     casePa={!!cases?.length && <KhoiCasePa cases={cases} nhanLuot={null} gapSan />}
-    tuyen={chon ? null : khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anCase dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
+    tuyen={chon ? null : khongTuyen ? !!g.viecCon?.length && <TuyenCuaViec g={g} mon={mon} /> : tuyen ? <TuyenViec g={g} tuyen={tuyen} anCha anCase anDaiBo={!!o.sauDau} dang={laToi} /> : <TuyenCuaViec g={g} mon={mon} />}
     viecCon={<MucViecCon g={g} onDoi={doi} chaLoai={chaLoai} gan={gan} coTuyen uuTien={tuyen?.nguoiIds} />}
     binhLuan={bl === undefined ? <BinhLuanViec loai={chaLoai ?? g.loai} id={g.id} /> : bl && <BinhLuanViec loai={bl.loai} id={bl.id} />}
     nhatKy={<NhatKyViec g={g} them={nhatKy} />} /></DiemLuot.Provider>;

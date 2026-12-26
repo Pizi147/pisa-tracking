@@ -23,7 +23,7 @@ import { boTaskTrong, expectationFor } from '../fasttrack/scoring.ts';
 import { KHOA_N169, wTronCu } from '../migrate/prN169.ts';
 import { KHOA_TU_DUYET } from '../migrate/prDot10Han.ts';
 import type { AttemptResult } from '../fasttrack/scoring.ts';
-import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop } from '../normal/regular.ts';
+import { allProgrammes, evaluateRegular, nguongDatKhacMacDinh, nguongDatLop, tenBaiLop } from '../normal/regular.ts';
 import { branchSql, checkClassInScope, classSql, statScope } from './thongKe.ts';
 import { canManageDiscipline, giuQuanYThuc, requireManageDiscipline, requireViewClass, requireViewStudent, xemYThucHv } from './access.ts';
 import { LY_DO_MEETING_MO_LAI, NHAN_KET_QUA_BAO_PH, coTheGhi, coTheSuaHan, docSuaHan, doiHanChon, dongBoViecTvvLuot, chotLeadBaoPh, chiGanTvv } from './baoPhTvv.ts';
@@ -62,6 +62,10 @@ export function requireLam(p: Principal, r: { id?: number; student_id: number; p
   if (r.phu_trach_id != null && r.phu_trach_id === p.userId && conLam(p.userId)) return;   // (2) chỉ khi người được giao còn hiệu lực
   if (r.id != null && r.kind && lucHanCuaToi(p, [r as any]).has(r.id)) return;   // N83 (PR-B): GVCN lớp em lúc hạn giữ việc quá hạn
   requireManageDiscipline(p, r.student_id, ACT_MESSAGE);
+}
+/** Đợt 41b: người xem có làm được việc của tuyến không (`requireLam`), không ném lỗi 403. */
+export function duocLamChon(p: Principal, r: any): boolean {
+  try { requireLam(p, r); return true; } catch (e: any) { if (e?.status !== 403) throw e; return false; }
 }
 /**
  * N83 (PR-B, rà #2505 (3), như `giuThucHienLucHan`): việc phối hợp của GVCN đang chờ đã QUÁ HẠN → thuộc GVCN lớp em học LÚC HẠN (`nguoiLucHan`). Trả id các việc
@@ -125,7 +129,7 @@ const luotDaXoaN166 = (): Set<number> => {
 };
 
 /**
- * N434: SOS chốt chỉ sinh việc GVCN "Chọn bước phối hợp". Seed + bộ kiểm cũ bật cờ này để việc con sinh ngay như trước; máy thật LUÔN tắt (N434-1g).
+ * N434: SOS chốt chỉ sinh việc GVCN "Chọn bước SOS". Seed + bộ kiểm cũ bật cờ này để việc con sinh ngay như trước; máy thật LUÔN tắt (N434-1g).
  */
 export const TU_CHON = { bat: false };
 
@@ -134,7 +138,7 @@ type LuotSos = { id: number; student_id: number; attempt_no: number; cycle_id?: 
 export type BuocBo = { code: string; text: string | null; boi?: number | null };
 export const cacDong = (attemptId: number): any[] => db().prepare('SELECT * FROM sos_coordination_actions WHERE attempt_id = ?').all(attemptId) as any[];
 /** N434: dòng chọn chỉ xong bằng "Mở tuyến" — không Hoàn thành / Bỏ / Mở lại / đổi hạn như một bước thường. */
-const CHUA_MO = 'Chọn bước phối hợp rồi bấm "Mở tuyến" trước.';
+const CHUA_MO = 'Chọn bước SOS rồi bấm "Mở tuyến" trước.';
 const chanChon = (r: { kind: string }): void => { if (laChonBuoc(r.kind)) throw badRequest('Bước này chỉ xong khi bấm "Mở tuyến".'); };
 /** N434 Q2: lượt đã mở tuyến = có bước điền sẵn ngoài dòng chọn. */
 export const daChonBuoc = (rows: readonly { kind: string; preset: number }[]): boolean => rows.some((r) => r.preset === 1 && !laChonBuoc(r.kind));
@@ -196,15 +200,17 @@ const rutDong = (id: number, now: string) => db().prepare(
 
 /** N434: các bước một thẻ "Bỏ bước SOS" đang xin bỏ (`du_lieu.buoc`) + chữ `ly_do` của thẻ (mỗi bước một dòng). */
 export type BuocXinBo = { id: number; ten: string; lyDo: string; /** Người sẽ nhận bước (lúc chọn) — Tuyến ghi ở dòng tạm dừng. */ nguoi?: { id: number; ten: string } | null };
-export const chuBuocXinBo = (ds: readonly BuocXinBo[]): string => ds.map((b) => `${b.ten}: ${b.lyDo}`).join('\n');
-/** Lấy một bước khỏi thẻ đang chờ của lượt; trả số bước còn lại (0 → thẻ giữ chữ cũ, nơi gọi / lượt quét đóng nó). TRONG tx. */
-export function goBuocKhoiThe(attemptId: number, id: number): number {
-  const y = db().prepare(`SELECT y.id, y.du_lieu FROM yeu_cau_duyet y JOIN sos_coordination_actions c ON c.id = y.doi_tuong_id AND c.attempt_id = ? WHERE y.loai = 'bo_buoc_sos' AND y.trang_thai = 'cho'`)
-    .get(attemptId) as { id: number; du_lieu: string } | undefined;
+export const chuBuocXinBo = (ds: readonly { ten: string; lyDo: string }[]): string => ds.map((b) => `${b.ten}: ${b.lyDo}`).join('\n');
+/** Bỏ khỏi thẻ đang chờ của lượt những bước, kỹ năng (Đợt 41b) không còn chờ duyệt; trả số thứ còn lại (0 → thẻ giữ chữ cũ, nơi gọi / lượt quét đóng nó). TRONG tx, SAU khi đã đổi. */
+export function goBuocKhoiThe(attemptId: number): number {
+  const y = db().prepare(`SELECT y.id, y.du_lieu, (SELECT json_group_array(b.id) FROM sos_coordination_actions b WHERE b.attempt_id = c.attempt_id AND b.status = 'removed' AND b.remove_reason_code = '${LY_DO_CHO_DUYET_BO}') AS ph,
+        (SELECT json_group_array(sc.id) FROM sos_cases sc WHERE sc.attempt_id = c.attempt_id AND sc.status != 'done' AND sc.chon_sos = 'xin_bo') AS cs FROM yeu_cau_duyet y JOIN sos_coordination_actions c ON c.id = y.doi_tuong_id AND c.attempt_id = ? WHERE y.loai = 'bo_buoc_sos' AND y.trang_thai = 'cho'`)
+    .get(attemptId) as { id: number; du_lieu: string; ph: string; cs: string } | undefined;
   if (!y) return 0;
-  const dl = JSON.parse(y.du_lieu) as { buoc: BuocXinBo[] }, buoc = dl.buoc.filter((b) => b.id !== id);
-  if (buoc.length) db().prepare('UPDATE yeu_cau_duyet SET du_lieu = ?, ly_do = ? WHERE id = ?').run(JSON.stringify({ ...dl, buoc }), chuBuocXinBo(buoc), y.id);
-  return buoc.length;
+  const dl = JSON.parse(y.du_lieu) as { buoc: BuocXinBo[]; kyNang?: { caseId: number; ten: string; lyDo: string }[] }, ph = JSON.parse(y.ph) as number[], cs = JSON.parse(y.cs) as number[];
+  const buoc = dl.buoc.filter((b) => ph.includes(b.id)), kyNang = dl.kyNang?.filter((k) => cs.includes(k.caseId)), con = [...buoc, ...kyNang ?? []];
+  if (con.length) db().prepare('UPDATE yeu_cau_duyet SET du_lieu = ?, ly_do = ? WHERE id = ?').run(JSON.stringify({ ...dl, buoc, ...(kyNang ? { kyNang } : {}) }), chuBuocXinBo(con), y.id);
+  return con.length;
 }
 
 export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
@@ -238,7 +244,7 @@ export function syncSosCoordination(attempt: LuotSos, sosLevel: number | null) {
         removed += 1;
       } else if (row.status === 'removed' && row.remove_reason_code === LY_DO_CHO_DUYET_BO && !can(row)) {   // N434: điểm đổi, bước hết cần → thôi xin bỏ
         rutDong(row.id, now);
-        goBuocKhoiThe(attempt.id, row.id);
+        goBuocKhoiThe(attempt.id);
         removed += 1;
       }
     }
@@ -526,7 +532,7 @@ export function theSosTuKetQua(a: any, kq: { ft: AttemptResult } | { thuong: Ret
       truot: r.verdicts.filter((v) => v.passed === false).map((v) => tenMonNgan(null, v.skill)), ...(huy.length ? { huy } : {}) };
   }
   const r = kq.thuong;
-  return { luot: nhanDot(a.kind, a.attempt_no), ovr: r.tyLeTong === null ? null : r.tyLeTong * 100, moc: r.passThreshold * 100, pt: true, tam: r.provisional,
+  return { luot: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDot(a.kind, a.attempt_no), ovr: r.tyLeTong === null ? null : r.tyLeTong * 100, moc: r.passThreshold * 100, pt: true, tam: r.provisional,
     truot: kq.truot.map((s) => tenMonNgan(a.programme_code, s)) };
 }
 
@@ -877,7 +883,7 @@ function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>
     out.push({
       attemptId, attemptNo: a.attempt_no, studentId: a.student_id, studentName: a.full_name, studentCode: a.student_code,
       classId: a.class_id ?? null, classCode: a.class_code ?? null,
-      sosLevel, nhanDot: laMock ? null : nhanDot(a.kind, a.attempt_no), ketQua,
+      sosLevel, nhanDot: laMock ? null : tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDot(a.kind, a.attempt_no), ketQua,
       the,
       skills, skillLabels: skills.map((s) => tenMon(a.programme_code, s)), kyNangNgan: skills.map((s) => tenMonNgan(a.programme_code, s)),
       summary: tomTatLuot(list),

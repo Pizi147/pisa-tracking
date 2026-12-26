@@ -13,9 +13,8 @@ import { demoToday } from '../demoConfig.ts';
 import { addJourney, ghiNhatKy, notify, notifyLo, writeAudit } from '../platform/audit.ts';
 import { soTenViet } from '../../../shared/domain/tenViet.ts';
 import type { DiemHv, PhieuBanGiaoDto, PhieuEm, PhieuMon, TuDien } from '../../../shared/domain/index.ts';
-import { standingFor, standingLine, type Standing } from '../students/standing.ts';
+import { diemHvTuStanding, standingFor, standingLine, type Standing } from '../students/standing.ts';
 import { diemCuaLuot } from '../fasttrack/attempts.ts';
-import { diemTuStanding } from '../worklist/diemDong.ts';
 import { LUOT_HIEN_TAI_SQL } from '../students/tamDung.ts';
 import { chuCuoiKhoaLo } from '../normal/cuoiKhoa.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
@@ -373,8 +372,8 @@ function phieuBanGiaoGoc(p: Principal, f: { lopNguonId?: number; lenhId?: number
     const st = stEm.get(sid);
     /* GD-20b (chủ SP duyệt #1745: "cho điểm xuống dòng, làm rõ"): lớp thường — lượt + % tổng + % từng môn, ✓ / ✗ theo ngưỡng; từ `standing` đã tính (0 câu thêm). */
     if (diemCk.has(sid)) return diemCk.get(sid)!;   // đã thi Cuối khoá: lượt Final, % tổng + từng môn, ✓ / ✗ theo ngưỡng
-    if (st?.mode === 'ratio') return diemTuStanding(st);
-    const goc = st && st.mode === 'ielts_band' ? diemTuStanding(st) : null;
+    if (st?.mode === 'ratio') return diemHvTuStanding(st);
+    const goc = st && st.mode === 'ielts_band' ? diemHvTuStanding(st) : null;
     if (!st || !goc) return null;
     const kv = st.expectation;
     const kn = mons.map((m) => {

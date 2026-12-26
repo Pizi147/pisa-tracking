@@ -34,8 +34,8 @@ export function moTaBoTro(ct: string | null | undefined, skill: string): string 
 }
 
 /** Tên Case lớp thường: `[Progress Test] G+V không đạt [SOS 2]` — OV-12c (chủ SP 14/10, bỏ T58 ở Case): nhãn SOS theo số môn trượt của lượt. */
-export function tenCaseThuong(x: { dot: 'progress' | 'final'; giua: string; sos?: number | null }): string {
-  return `[${nhanBaiThuong(x.dot)}] ${x.giua}${x.sos ? ` [SOS ${x.sos}]` : ''}`;
+export function tenCaseThuong(x: { dot: 'progress' | 'final'; giua: string; sos?: number | null; /** Đợt 50b */ tenBai?: string | null }): string {
+  return `[${x.tenBai ?? nhanBaiThuong(x.dot)}] ${x.giua}${x.sos ? ` [SOS ${x.sos}]` : ''}`;
 }
 
 /**
@@ -43,8 +43,9 @@ export function tenCaseThuong(x: { dot: 'progress' | 'final'; giua: string; sos?
  * (`attemptNo` tăng dần — bảng xếp mới trước, nên không đánh theo thứ tự hàng).
  */
 export function tenBaiThuong(
-  rows: readonly { kind: string; attemptNo: number }[], a: { kind: string; attemptNo: number },
+  rows: readonly { kind: string; attemptNo: number }[], a: { kind: string; attemptNo: number; tenBai?: string },
 ): string {
+  if (a.tenBai) return a.tenBai;   // Đợt 50b: tên riêng của lớp, không đánh số
   const ten = nhanBaiThuong(a.kind, a.attemptNo);
   if (laBaiTest(a.kind, a.attemptNo)) return ten;   // Đợt 50a: "Test" phân biệt bằng tuần, không đánh số
   const cung = rows.filter((r) => (r.kind === 'final') === (a.kind === 'final'));

@@ -4,7 +4,7 @@
  * cùng nguồn với Tổng quan; Kết quả Mock đếm bằng `mockTrongKhoang` của tab Kết quả thi.
  */
 import { db, theoLo } from '../db.ts';
-import { COT_KQ_MT, LUOT_KQ_MT, NHAN_COT_KQ_MT, NHAN_LUOT_KQ_MT, addDaysIso, baiId, cotKqMt, khoangTruoc, luotKqMt, tachBaiId, tenMonNgan, tuanLich, type BaoCaoKq, type ChuongTrinh, type CotKqMt, type DongKqMt, type KetQuaMtKq, type DongMock, type DongSosBc, type GvQuaHanBc, type LuotKqMt, type DiemHv } from '../../../shared/domain/index.ts';
+import { xepLuot, COT_KQ_MT, LUOT_KQ_MT, NHAN_COT_KQ_MT, NHAN_LUOT_KQ_MT, addDaysIso, baiId, cotKqMt, khoangTruoc, luotKqMt, tachBaiId, tenMonNgan, tuanLich, type BaoCaoKq, type ChuongTrinh, type CotKqMt, type DongKqMt, type KetQuaMtKq, type DongMock, type DongSosBc, type GvQuaHanBc, type LuotKqMt, type DiemHv } from '../../../shared/domain/index.ts';
 import { badRequest } from '../util.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import type { Principal } from '../permissions.ts';
@@ -22,7 +22,7 @@ import { luotTheoLoTrinh, luotTruocCoOverall } from '../fasttrack/overallLuot.ts
 import { ganTangGiam, kieuBang, tienBoTheoKyNang } from './giaoVien.ts';
 import { diemTuEval, diemTuMock } from '../worklist/diemDong.ts';
 import { evaluateAttemptRow } from '../worklist/danhGia.ts';
-import { allProgrammes } from '../normal/regular.ts';
+import { allProgrammes, tenBaiLop } from '../normal/regular.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
 /** `classId` (UI-TONG-QUAN): chỉ panel Đạt MT / Thi tháng này của MỘT lớp (Tổng quan › Lớp cần chú ý) — tập em theo lớp của lượt / lớp đang học. */
@@ -367,11 +367,11 @@ function diemLuotThuong(daCham: Set<number>, cua: Map<number, any>): Map<number,
   for (const b of daCham) {
     const a = cua.get(tachBaiId(b).attemptId);
     const cu = a && moi.get(a.student_id);
-    if (a && (!cu || a.week_start > cu.week_start || (a.week_start === cu.week_start && a.attempt_no > cu.attempt_no))) moi.set(a.student_id, a);
+    if (a && (!cu || a.week_start > cu.week_start || (a.week_start === cu.week_start && xepLuot([cu, a].sort((x, y) => x.attempt_no - y.attempt_no))[1] === a))) moi.set(a.student_id, a);
   }
   const bundle = loadBundle([...moi.values()].map((a) => a.id as number), { boCase: true });
   const ct = allProgrammes();
-  return new Map([...moi].map(([s, a]) => [s, diemTuEval({ attemptId: a.id, studentId: s, kind: a.kind, weekStart: a.week_start, attemptNo: a.attempt_no, ...evaluateAttemptRow(a, bundle, ct) })]));
+  return new Map([...moi].map(([s, a]) => { const d = diemTuEval({ attemptId: a.id, studentId: s, kind: a.kind, weekStart: a.week_start, attemptNo: a.attempt_no, ...evaluateAttemptRow(a, bundle, ct) }), ten = tenBaiLop(a.class_id, a.kind, a.attempt_no); return [s, ten ? { ...d, luot: ten } : d]; }));
 }
 
 /**

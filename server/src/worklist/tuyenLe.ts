@@ -122,6 +122,8 @@ export function tuyenLe(p: Principal, loai: LoaiTuyenLe, e: SuKienLe): number[] 
   const ids = db().prepare(`SELECT id, title FROM tasks WHERE code IN (${DS_JSON})`).all(J(ma)) as { id: number; title: string }[];
   if (e.hv.length) chenNhieuDong('INSERT OR IGNORE INTO task_students (task_id, student_id, created_at)', ids.flatMap((t) => e.hv.map((h) => [t.id, h.id, luc])));
   writeAuditLo(ids.map((t) => ({ actorUserId: p.userId, action: 'mgmt_task.create', entityType: 'task', entityId: t.id, entityLabel: t.title })));
+  /* N287 ②, N494 ③: người giao theo dõi việc con (`viecConLe` đã bỏ người bấm khỏi người nhận). `luc` = giờ sinh việc: tab Đang theo dõi đã có dòng việc chính của họ nên không thêm dòng (`viecTheoDoi`). */
+  chenNhieuDong('INSERT OR IGNORE INTO viec_theo_doi (loai, ref_id, user_id, nguon, them_boi, luc)', ids.map((t) => ['van_hanh', t.id, p.userId, 'tay', p.userId, luc]));
   for (const t of ids) baoTheoDoi('van_hanh', t.id, p.userId, { suKien: 'giao', nhan: 'Việc mới', tieuDe: tenTin('van_hanh', t.title).replace(' · ', ` · ${TEN[loai]} · `), chiTiet: `hạn ${han.slice(8, 10)}/${han.slice(5, 7)}`, khoa: t.id });
   return con.map((c) => c[1]);
 }

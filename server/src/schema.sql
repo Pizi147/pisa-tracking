@@ -37,6 +37,7 @@ CREATE TABLE programmes (
   nguong_dat REAL,                    -- OV-6b1: đạt từ (0.7 = 70 %), chỉ chương trình đúng/tổng; chép vào lớp lúc tạo
   lap_moi_tuan INTEGER,               -- OV-6b2: chương trình LIÊN TỤC — Checkpoint mỗi n tuần (weeks NULL); chép vào lớp lúc tạo (classes.moc_lap)
   bao_cao_ph_tu TEXT,                 -- Đợt 50a: ngày bật Báo cáo PH mỗi tháng (chương trình không có Test); trống = tắt
+  bai_test TEXT,                      -- Đợt 50b: tên và bài Test tự đặt (JSON `docBaiTest`); trống = tên như trước; chép vào lớp lúc tạo
   status TEXT NOT NULL DEFAULT 'active',
   created_at TEXT NOT NULL
 );
@@ -101,6 +102,7 @@ CREATE TABLE classes (
   lich_mt TEXT,
   nguong_dat REAL,
   moc_lap INTEGER,                    -- OV-6b2: lớp liên tục — Checkpoint mỗi n tuần (bản chụp `programmes.lap_moi_tuan`); NULL = lớp có số tuần
+  bai_test TEXT,                      -- Đợt 50b: bản chụp `programmes.bai_test`; trống = tên như trước
 
   /*
    * LỚP NÀY HỌC TIẾP TỪ LỚP NÀO — chuỗi chuyển tiếp FOU → BE → FT.
@@ -1076,6 +1078,8 @@ CREATE TABLE sos_cases (
   kck INTEGER NOT NULL DEFAULT 0,
   /* PR-OV13a (Q2): 1 = Case TẠM của lượt Mock FT chưa chốt ("Chờ chốt SOS") — chưa hạn / PA / việc / chuông; lượt chốt thì thành Case thật hoặc xoá. Không dấu phẩy (DROP COLUMN) */
   tam INTEGER NOT NULL DEFAULT 0,
+  /* Đợt 41b (N479): kỹ năng chờ GVCN chọn lúc mở tuyến — cho | xin_bo (trong thẻ chờ Head) | bo (đã bỏ) | NULL (ngoài luật này hoặc đã chạy). Chỉ `cases/chonKyNang.ts` ghi */
+  chon_sos TEXT,
   /* SV-NX-CASE (N8 ②): NGUỒN MÔ TẢ Case MT — lượt có nhận xét (ô lượt này × topic) mà mô tả đang đi theo. NULL = chưa có mô tả từ nhận xét. Mô tả do người sửa riêng (case_issues.created_by có người) thì tách hẳn và cột này chỉ còn để tra. Không dấu phẩy (DROP COLUMN) */
   mo_ta_attempt_id INTEGER,
   /* RESET-HAN-CASE (06/11): hạn Thêm PA đã đặt lại — thắng công thức `hanThemPa`; NULL = công thức. Không dấu phẩy (DROP COLUMN) */

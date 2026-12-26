@@ -50,3 +50,34 @@ Sửa SOS tự khép (#3452), không đổi hình:
 - Từ Fast Track về lớp thường thì Số lượng MT để trống, không mang số cũ theo.
 - Hoàn tác đổi lớp ở "Học tiếp" vẫn chỉ trong 15 phút, nay mở lại trang vẫn còn nút.
 - Head giao tay việc báo PH cho ai thì người đó báo PH; còn lại Head chỉ gán TVV.
+
+## 27/12, Đợt 39a-3 và 54
+
+- GV nhận bàn giao Case vẫn "Dừng hẳn" được không qua Head (N140), dù N517 ② bắt qua Head khi còn PA đang chạy. Đã báo chủ SP, chưa thấy đổi.
+- Thẻ xin kết thúc Case quá hạn thì làm theo người gửi, như Kết thúc PA.
+- Admin mở Đã xong của một GV chỉ thấy việc chấm; Head chỉ thấy việc ở chi nhánh mình; BPXL không mở được vi phạm GVCN trả lại.
+- HV cùng lớp mới, khác tuần vào, chung một dòng Chuyển lớp; tuần ghi ở từng HV trong khung.
+
+## 27/12, Đợt 50b-1, 39d, 41b
+
+- HV chuyển lớp giữa khoá: bài cuối chưa điểm của lớp cũ để nguyên, như FOU trước nay.
+- Báo cáo PH của lớp có bài tự đặt: chỉ đợt cuối khoá. **Hỏi chủ SP** có cần đợt cho bài giữa không.
+- Ô Theo dõi trống ở Chấm, Báo cáo PH: ẩn với mọi vai như N495 ⑮. **Hỏi chủ SP**: Head có cần chỗ thêm người theo dõi đầu tiên không.
+- GVCN đã tự bỏ theo dõi thì không nhận tin Họp vi phạm nữa.
+- CX, Lead TVV vẫn chọn bước SOS thay GVCN được (quyền có từ trước).
+- Điểm MT cũ vào muộn: giữ cách nay khi kỹ năng đó chưa từng có điểm ở MT cũ.
+- Trang Test, Thiếu điểm theo GV: xếp theo số bài, khung xếp theo hạn.
+- Nâng trần lượt mạng 8 thao tác (1 đến 4 lượt) vì báo thêm cho người theo dõi việc chính.
+- 41c: việc của HV đã chuyển khỏi lớp chỉ ở trang Công việc, không vào cột lớp cũ.
+- 41c: ở 1280, mở cột Công việc thì bảng HV cuộn ngang; 42b làm lại bảng theo khung.
+
+## 27/12, Đợt 41c, 50b-2, 40a-2
+
+- **Hỏi chủ SP:** chương trình mới tạo ở Quản trị, bài giữa trượt có tự mở Case không (nay chỉ FOU, BE, ELE).
+- **Hỏi chủ SP:** lớp đặt tên bài riêng vẫn thấy "Báo cáo PH Progress / Final", vì Admin gom nhiều lớp theo tên này. Có đổi theo tên bài của lớp không.
+- **Hỏi chủ SP:** người kiêm Head và CX: cột việc ở Hồ sơ Lớp hiện việc học thuật của GV, trang Công việc › Tất cả vẫn ẩn (luật CX 03/12). Có cho hiện cả ở Công việc không.
+- Sửa bài khi lớp đang chạy: lớp đã qua tuần của bài thì giữ tuần cũ, không nhận bài mới; đang chặn đảo thứ tự bài cũ và bỏ bài cuối; lớp đã có điểm bài đó thì giữ tên cũ.
+- Hai người cùng sửa một chương trình: người lưu sau phải tải lại, không đè.
+- HV đang Tạm dừng lúc thêm bài thì khi học lại không có bài đó, Head xếp tay, như đổi mốc lớp nay.
+- Xoá kỹ năng ở hộp chấm có Hoàn tác 10 giây; "Xoá Writing" xoá cả Task 1 và Task 2.
+- Nút Vắng ở lưới chỉ ghi "Vắng"; tuần dời tới hiện khi rê chuột và ở dòng báo sau khi bấm.

@@ -3,7 +3,7 @@ import { banGiaoCaseCho } from './hanChuyenLop.ts';
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL, SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { badRequest, nowIso } from '../util.ts';
-import { CASE_DISMISS_REASON_LABEL, KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC, cotXuLy, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanThemPa, hanViecChinh, ngayTheoGioVN, trangThaiCaseV4, type CaseDismissReason, type CotXuLy, type TrangThaiCaseV4 } from '../../../shared/domain/index.ts';
+import { CASE_DISMISS_REASON_LABEL, KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC, cotXuLy, hanBaoPhHieuLuc, hanPhanMeeting, hanPhoiHop, hanThemPa, hanViecChinh, ngayTheoGioVN, trangThaiCaseV4, type CaseDismissReason, type ChonSos, type CotXuLy, type TrangThaiCaseV4 } from '../../../shared/domain/index.ts';
 
 /**
  * TRẠNG THÁI CỦA CASE TỪ SOS — chỉ ĐỌC, không import mô-đun nghiệp vụ nào (rulebook v3, đặc tả §3.2 và §8).
@@ -166,6 +166,8 @@ export type SosCaseState = {
   choDoiPa: boolean;
   /** OV-13a (Q2): Case tạm của lượt Mock FT chưa chốt ("Chờ chốt SOS") — không hạn / việc. */
   tam: boolean;
+  /** Đợt 41b: kỹ năng chờ GVCN chọn / chờ Head duyệt bỏ / đã bỏ. */
+  chonSos: ChonSos | null;
   /** N355 ③: đang có PA bổ trợ sau Final (`bo_tro_mien_phi`, chỉ `normal/cuoiKhoa.ts` tạo) chạy trong Case. */
   boTroFinal: boolean;
 };
@@ -174,7 +176,7 @@ export type SosCaseState = {
 export const CO_THE_KHONG_THEO_DOI = (sc = 'sc') => `EXISTS (SELECT 1 FROM yeu_cau_duyet y_k WHERE y_k.loai = 'khong_theo_doi'
   AND y_k.doi_tuong_loai = 'sos_case' AND y_k.doi_tuong_id = ${sc}.id AND y_k.trang_thai = 'cho')`;
 
-const SOS_STATE_RONG: SosCaseState = { fromSos: false, hasCause: false, laMt: false, choNhanXet: false, awaitingCause: false, dueOn: null, dismissed: null, choDuyetKhongTheoDoi: null, coPaChoXacNhan: false, choDoiPa: false, tam: false, boTroFinal: false };
+const SOS_STATE_RONG: SosCaseState = { fromSos: false, hasCause: false, laMt: false, choNhanXet: false, awaitingCause: false, dueOn: null, dismissed: null, choDuyetKhongTheoDoi: null, coPaChoXacNhan: false, choDoiPa: false, tam: false, chonSos: null, boTroFinal: false };
 
 /**
  * N364 (chủ SP 23/12): Case chưa có Mô tả thì NGƯỜI chưa chọn / thêm / giữ / đề xuất PA — một câu cho mọi đường. Mô tả theo nhận xét MT cũng là có.
@@ -191,7 +193,7 @@ export function sosCaseStateMany(caseIds: readonly number[]): Map<number, SosCas
   const out = new Map<number, SosCaseState>();
   const conn = db();
   theoLoJson(caseIds, (json) => {
-    const rows = conn.prepare(`SELECT sc.id, sc.status, sc.dismiss_reason_code, sc.dismiss_reason_text, sc.han_xac_nhan, sc.tam,
+    const rows = conn.prepare(`SELECT sc.id, sc.status, sc.dismiss_reason_code, sc.dismiss_reason_text, sc.han_xac_nhan, sc.tam, sc.chon_sos,
       ${LA_CASE_SOS('sc')} AS from_sos, ${LA_CASE_MT('sc')} AS la_mt,
       EXISTS (SELECT 1 FROM case_issues WHERE case_id = sc.id AND role = 'primary') AS has_cause,
       EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND iv.kind != 'bo_tro' AND NOT ${CHO_DOI_PA('iv')}) AS pa_cho,
@@ -219,6 +221,7 @@ export function sosCaseStateMany(caseIds: readonly number[]): Map<number, SosCas
         coPaChoXacNhan: !!c.pa_cho && c.status !== 'done',
         choDoiPa: !!c.doi_cho && c.status !== 'done',
         tam: !!c.tam && c.status !== 'done',
+        chonSos: c.chon_sos ?? null,
         boTroFinal: !!c.bo_final && c.status !== 'done',
       });
     }
@@ -255,7 +258,7 @@ export function awaitingCauseCaseIds(caseIds: number[]): number[] {
  * Trạng thái theo `trangThaiCaseV4` (cùng đầu vào `sosCaseStateMany`) + PA đang theo dõi (`cotXuLy`). `quaHan` (chỉ khi Chờ duyệt) = việc tiếp có hạn đã
  * qua: hạn Xác nhận Case / Mô tả Case / Xác nhận PA (`han_xac_nhan`), hoặc hạn Thêm PA (`hanThemPa`) khi Case chưa có PA nào.
  */
-export const XU_LY_COT_SQL = `sc.id, sc.status, sc.han_xac_nhan, sc.dismiss_reason_code, sc.system_close_reason, sc.detected_at, sc.created_at, sc.urgency, sc.sos_level, sc.kck, sc.tam, sc.han_them_pa,
+export const XU_LY_COT_SQL = `sc.id, sc.status, sc.han_xac_nhan, sc.dismiss_reason_code, sc.system_close_reason, sc.detected_at, sc.created_at, sc.urgency, sc.sos_level, sc.kck, sc.tam, sc.chon_sos, sc.han_them_pa,
   ${LA_CASE_SOS('sc')} AS from_sos, ${LA_CASE_MT('sc')} AS la_mt,
   EXISTS (SELECT 1 FROM case_issues ci WHERE ci.case_id = sc.id AND ci.role = 'primary') AS has_cause,
   EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND ${UNCONFIRMED_PRESET('iv')} AND iv.status = 'planned' AND iv.kind != 'bo_tro' AND NOT ${CHO_DOI_PA('iv')}) AS pa_cho,
@@ -269,7 +272,7 @@ export function xuLyCuaDong(r: any, homNay: string): { cot: CotXuLy; quaHan: boo
   /** OV-15h1: trạng thái v4 + có PA chưa huỷ — phân rã "Case chưa chốt PA" (C23). */ k: TrangThaiCaseV4; coPa: boolean } {
   const tt = trangThaiCaseV4({
     status: r.status, fromSos: !!r.from_sos, hasCause: !!r.has_cause, laMt: !!r.la_mt, dismissed: !!r.dismiss_reason_code, systemClosed: !!r.system_close_reason,
-    choDuyetKhongTheoDoi: !!r.co_the && r.status !== 'done', coPaChoXacNhan: !!r.pa_cho, hanXacNhan: r.han_xac_nhan ?? null, choDoiPa: !!r.doi_cho, tam: !!r.tam,
+    choDuyetKhongTheoDoi: !!r.co_the && r.status !== 'done', coPaChoXacNhan: !!r.pa_cho, hanXacNhan: r.han_xac_nhan ?? null, choDoiPa: !!r.doi_cho, tam: !!r.tam, chonSos: r.chon_sos ?? null,
   }, homNay);
   const cot = cotXuLy(tt.k, !!r.pa_theo_doi);
   const hanPa = tt.k === 'dang-lam' && !r.co_pa ? hanThemPa(r) : null;

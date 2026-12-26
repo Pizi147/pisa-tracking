@@ -64,7 +64,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     assert(!sau.theoDoi.some((x: any) => x.id === ai) && sau.lichSu.some((x: any) => x.truong === 'theo_doi' && x.cu === String(ai)), 'tự bỏ theo dõi không ghi');
   }));
 
-  check('SOSC-6 · N470 (sửa N258): việc chính SOS theo dõi mặc định = GVCN · GVBM lớp · TVV · Head CN · GĐCN (tính khi đọc, không dòng), trừ người phụ trách và GVBM / TVV đang giữ một bước; tự bỏ / tự thêm lại = lịch sử; dòng cũ giữ', () => thu(() => {
+  check('SOSC-6 · N470 (sửa N258): việc chính SOS theo dõi mặc định = GVCN · GVBM lớp · TVV · Head CN · GĐCN (tính khi đọc, không dòng), trừ người phụ trách; GVBM / TVV đang giữ một bước vẫn có tên, gắn `giu` (N494 ④); tự bỏ / tự thêm lại = lịch sử; dòng cũ giữ', () => thu(() => {
     const c = doc(P.mbManager), hd = P.mbManager.userId;
     const head = c.theoDoi.find((x: any) => x.id === hd);
     assert(head?.nguon === 'mac_dinh' && head.vai === 'head' && head.ten, `Head CN không theo dõi mặc định: ${JSON.stringify(c.theoDoi)}`);
@@ -74,9 +74,9 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     const gvbm = (conn.prepare(`SELECT DISTINCT ta.user_id AS u, EXISTS (SELECT 1 FROM case_signals g JOIN sos_cases k ON k.id = g.case_id WHERE g.attempt_id = ?1 AND g.status != 'withdrawn' AND k.status != 'done' AND k.owner_user_id = ta.user_id) AS giu
       FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id AND c.code = 'MB FT 101' WHERE ta.status = 'active' AND ta.user_id != ?2`).all(luot, P.coreTeacher.userId) as any[]);
     assert(gvbm.some((g) => g.giu) && gvbm.some((g) => !g.giu), `seed: cần GVBM giữ Case và GVBM không giữ bước: ${JSON.stringify(gvbm)}`);
-    for (const g of gvbm) assert(c.theoDoi.some((x: any) => x.id === g.u && x.vai === 'gv') === !g.giu, `GVBM ${g.u} ${g.giu ? 'giữ Case mà vẫn' : 'không giữ bước mà không'} theo dõi: ${JSON.stringify(c.theoDoi)}`);
+    for (const g of gvbm) assert(c.theoDoi.some((x: any) => x.id === g.u && x.vai === 'gv' && !!x.giu === !!g.giu), `GVBM ${g.u} (giữ Case: ${g.giu}) theo dõi: ${JSON.stringify(c.theoDoi)}`);
     const gvGiu = perms.loadPrincipal(gvbm.find((g) => g.giu)!.u);
-    assert(ma(() => sc.themTheoDoiCha(gvGiu, luot, { userIds: [gvGiu.userId] })) === 403, 'GVBM đang giữ bước (không mặc định) tự thêm mình được');
+    assert(ma(() => sc.themTheoDoiCha(gvGiu, luot, { userIds: [gvGiu.userId] })) === 200 && !conn.prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'sos' AND ref_id = ?`).get(luot), 'GVBM đang giữ bước (đã theo dõi mặc định) tự thêm mình mà sinh dòng');
     const bo = sc.boTheoDoiCha(P.mbManager, luot, hd);
     assert(!bo.theoDoi.some((x: any) => x.id === hd) && bo.lichSu.some((l: any) => l.truong === 'theo_doi' && l.cu === String(hd)), `Head tự bỏ: ${JSON.stringify(bo.theoDoi)}`);
     const lai = sc.themTheoDoiCha(P.mbManager, luot, { userIds: [hd] });
@@ -233,7 +233,7 @@ export async function runPrSosChinhTests(t: YThucTestKit) {
     assert(vt.theoDoi.some((x: any) => x.id === gd), `việc tay thường mất GĐCN theo dõi: ${JSON.stringify(vt.theoDoi)}`);
     /* N258 (PTA 17/12): việc con của việc tay cũng không tự thêm GĐCN; việc chính việc tay vẫn còn "+ Việc con". */
     const vc = mt.createMgmtTask(P.coreTeacher, { title: 'PR47 con việc tay', parentTaskId: vt.id, assigneeUserId: pt, due: '2099-01-01', idempotencyKey: 'pr47-1f' });
-    assert(!vc.theoDoi.some((x: any) => x.id === gd), `GĐCN tự theo dõi việc con việc tay: ${JSON.stringify(vc.theoDoi)}`);
+    assert(!vc.theoDoi.some((x: any) => x.id === gd && x.nguon !== 'viec_chinh'), `GĐCN tự theo dõi việc con việc tay: ${JSON.stringify(vc.theoDoi)}`);
     assert(vc.viewer.canThemCon === true, 'việc con việc tay thiếu "+ Việc con" (N283)');
   }));
 

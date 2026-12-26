@@ -81,17 +81,19 @@ const knCuaO = (h: Moc | null, k: 'l' | 'r' | 'w' | 's'): Kn => {
  * U03 (audit 03/11, chủ SP duyệt): bỏ cột Case · PA (✗ ở ô điểm đã báo vấn đề) · cột cân đối — tên ~230, năm cột điểm cùng rộng, phần còn lại chia
  * Target · MT gần nhất · Kết quả · Ngày thi. GIỮ Target, cột Phụ huynh của TVV / CX (OV-10b) và ⋯ thao tác từng dòng (V4).
  */
-const cotCua = (theoVai: boolean): DinhNghiaCot[] => [
-  { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: theoVai ? 210 : 230 },
-  { key: 'target', nhan: 'Target', kieu: 'so', rong: 80 },
-  { key: 'mt', nhan: t('MT gần nhất'), kieu: 'so', rong: 104 },
-  { key: 'l', nhan: 'L', kieu: 'diem', rong: 76 }, { key: 'r', nhan: 'R', kieu: 'diem', rong: 76 },
-  { key: 'w', nhan: 'W', goiY: 'W = (W1 + 2 × W2) / 3', kieu: 'diem', rong: 76 }, { key: 's', nhan: 'S', kieu: 'diem', rong: 76 },
+/** `motNut`: vai chỉ có Việc tuỳ chỉnh (BPXL) — cuối dòng là một nút chữ, không phải ⋯. */
+const cotCua = (theoVai: boolean, motNut: boolean): DinhNghiaCot[] => [
+  { key: 'ten', nhan: t('Học viên'), kieu: 'ten', rong: theoVai ? 210 : 228 },
+  { key: 'target', nhan: 'Target', kieu: 'so', rong: 66 },
+  { key: 'mt', nhan: t('MT gần nhất'), kieu: 'so', rong: 96 },
+  { key: 'l', nhan: 'L', kieu: 'diem', rong: 68 }, { key: 'r', nhan: 'R', kieu: 'diem', rong: 68 },
+  { key: 'w', nhan: 'W', goiY: 'W = (W1 + 2 × W2) / 3', kieu: 'diem', rong: 68 }, { key: 's', nhan: 'S', kieu: 'diem', rong: 68 },
   { key: 'ovr', nhan: 'Overall', kieu: 'diem', rong: 88 },
-  /* Mockup `.bl td`: mọi ô căn giữa. PR-51 (K9): Ngày thi đủ chip "Dự kiến MM/YYYY" ở 1280 (trước 88 → cắt), lấy từ Kết quả (chip dài nhất ~131 px). */
+  /* Mockup `.bl td`: mọi ô căn giữa. PR-51 (K9): Ngày thi đủ chip "Dự kiến MM/YYYY" ở 1280 (trước 88 → cắt), lấy từ Kết quả (chip dài nhất ~131 px).
+     Đợt 41c: tổng 1076, vừa khung 1078 cạnh cột Công việc ở 1440 để đầu cột vẫn dính. */
   { key: 'kq', nhan: t('Kết quả'), kieu: 'so', rong: 150 }, { key: 'thi', nhan: t('Ngày thi'), kieu: 'so', rong: 128 },
   ...(theoVai && HIEN_PH ? [{ key: 'ph', nhan: t('Phụ huynh'), kieu: 'chip' as const, rong: 170 }] : []),
-  { key: 'nut', nhan: '', kieu: 'nut' },
+  { key: 'nut', nhan: '', kieu: 'nut', ...(motNut ? { rong: 136 } : {}) },
 ];
 
 /**
@@ -119,7 +121,7 @@ export function BangHoSoLop({ classId, maLop, loTrinhLop, quyen, onDoi, chon, on
   /* GD-6 (mockup ② mục 0 ý 3): thẻ kỹ năng có việc QUÁ HẠN của người xem tô màu quá hạn (V22) — dùng chung lời gọi `viec-theo-em` của đầu trang (không thêm request). */
   const viec = useViecLop(classId);
   const tt = useThaoTacDongHocVien({ laLopThuong: false, quyen, maLop, lopYThuc: classId, onDone: () => { roster.reload(); onDoi(); } });
-  const COT = cotCua(!!quyen.theoVai);
+  const COT = cotCua(!!quyen.theoVai, !(quyen.theoVai || quyen.coTheSuaHocVien || quyen.coTheBaoCase || quyen.coTheGhiViPham || quyen.coTheNhapDiem));
   /* Chip lọc nằm trên URL (`?loc=`) — sang hồ sơ em rồi Quay lại / F5 vẫn đúng lọc (luật Quay lại về đúng nguồn). */
   const [locUrl, setLoc] = useThamSoUrl('loc', 'tat-ca');
   const loc: Loc = locUrl === 'sos' || locUrl === 'thieu' ? locUrl : 'tat-ca';
@@ -568,7 +570,7 @@ function TomTatKn({ r, kn, ca, ds, diemDv, coTheBaoCase, onChiTiet, onThemCase }
             <>
               {/* Mockup `.ba-cot`: giá trị = nguyên nhân chính (600 15 trắng); chưa tải / không có → tên Case. */}
               <span className="text-[14px] font-semibold text-slate-100">{dich(ct.data?.issues.find((i: any) => i.role === 'primary')?.label ?? ca.title).replace(' - ', ' · ')}</span>
-              {ca.tam ? <span className="text-[13px] text-dim">{t('Chờ chốt SOS')}</span>
+              {ca.tam ? <span className="text-[13px] text-dim">{dich(ct.data?.trangThaiV4?.chu ?? '')}</span>
                 : ca.detectedAt && <span className="text-[13px] text-dim">{t('Case mở {tuan}', { tuan: tuanLich(ca.detectedAt, homNay) })}</span>}
               {ct.error ? null : !ct.data ? <Skeleton rows={1} /> : pa.length ? pa.slice(0, 2).map((iv: any) => (
                 <Fragment key={iv.id}>

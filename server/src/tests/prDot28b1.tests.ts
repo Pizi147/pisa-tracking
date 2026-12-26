@@ -262,7 +262,8 @@ async function hoanThanhGop(t: YThucTestKit) {
       });
       if (process.env.VET) for (const [k2, v] of luot) console.log(`      ${k2}: ${v.join('  ')}`);
       console.log(`      lượt cao nhất ${JSON.stringify(cao)} · số câu cả chuỗi ${cau[1]} → ${cau[0]}`);
-      const TRAN: Record<string, number> = { bao_ph: 38, phoi_hop: 36, meeting: 32, tinh_hinh: 26, nhan_tin: 20 };
+      /* Đợt 39d: tinh_hinh 26 → 28 (tin Có kết quả tới người theo dõi mặc định), nhan_tin 20 → 22 (tin tới người theo dõi việc chính): các câu đọc nối nhau. */
+      const TRAN: Record<string, number> = { bao_ph: 38, phoi_hop: 36, meeting: 32, tinh_hinh: 28, nhan_tin: 22 };
       const vuot = [...Object.entries(cao).filter(([l, n]) => n > TRAN[l]).map(([l, n]) => `${l}: ${n} lượt > ${TRAN[l]}`), ...nhieu, ...(cau[0] > cau[1] * 1.1 ? [`số câu ${cau[1]} → ${cau[0]}, quá 10 %`] : [])];
       assert(!vuot.length, vuot.join('\n      '));
       assert(!kq.sai.length && VIEC.every(([, ds]) => ds.length), `${JSON.stringify(kq.ma)} ${JSON.stringify(VIEC)}\n      ${kq.sai.join('\n      ')}`);
@@ -376,7 +377,8 @@ async function congViecMotLuot(t: YThucTestKit) {
       ['/my-work/da-xong?q=ng', { GVCN: 14 }],
     ],
     '5a-3 · Học viên theo vai': [['/hoc-vien-lop/theo-vai', { TVV: 13, CX: 13 }], ['/hoc-vien-lop/theo-vai?theoTrang=1', { TVV: 14, CX: 14 }]],
-    '5a-4 · Việc của một lớp': [[`/classes/${lop}/viec-theo-em`, { QL: 18, QT: 18, GV: 15, GVCN: 15, CX: 7 }], [`/classes/${lop}/viec-theo-em?chi=toi`, { QL: 18, GVCN: 15, CX: 7 }]],
+    /* Đợt 41c: GVCN (GV ở đây cũng chủ nhiệm lớp này) thấy việc cả lớp như QL + một lượt tính lại quyền làm thay; CX có việc của lớp (trước không dựng): ba lô `nhomLop` ở `myWork`, trước lô là 27. */
+    '5a-4 · Việc của một lớp': [[`/classes/${lop}/viec-theo-em`, { QL: 18, QT: 18, GV: 19, GVCN: 19, CX: 13 }], [`/classes/${lop}/viec-theo-em?chi=toi`, { QL: 18, GVCN: 19, CX: 13 }]],
   };
   const k = await moKhungGhiGop(t, 'dot28b1-5a');
   const thang = { ...k.moi, c: k.moi.tep };

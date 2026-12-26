@@ -1,4 +1,4 @@
-import { db } from '../db.ts';
+import { DS_JSON, db } from '../db.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL } from '../students/tamDung.ts';
 import {
   ASSESSED_SKILLS, nhanDotNgan, ATTEMPT_KIND_SHORT, chuViecChotLoTrinh, CAN_XU_LY, CHAM_CHEO, CHUA_CO_HAN, baiId, MOC_KE_TIEP_SQL, PERMISSIONS, type AttemptKind, tenMon, tenMonNgan, chonDiemDangChuY, sapCanXuLy,
@@ -13,6 +13,7 @@ import { addDays, badRequest, forbidden } from '../util.ts';
 import { activeAt, bangLop, can, lopDayDu, scopeFor, type Principal } from '../permissions.ts';
 import { latestAttempts } from './danhGia.ts';
 import { classProgressMany } from '../classes/schedule.ts';
+import { kemTenBai, tenBaiLop } from '../normal/regular.ts';
 import { mondayOf } from '../platform/week.ts';
 import { CT_LOP, metricSet, nhomCaseChuaChot, rowsFor } from './metrics.ts';
 import { xuLyCaseMany } from '../cases/sosState.ts';
@@ -240,12 +241,15 @@ export function diemChuY(p: Principal, f: { branchId?: number | null; ct: Chuong
       mau: r.denominatorIds?.length ?? 0, nhanMon: tenMon(null, skill) });
   }
   /* PR-VAI-a (Q11): lớp thường nói theo CHƯƠNG TRÌNH ("FOU: 5/22 học viên chưa đạt …") — cùng chỉ số, thêm `ctLop`; câu và danh sách một hàm. */
+  const coBaiRieng = [...lopDayDu().values()].some((l) => l.bai_test);   // Đợt 50b: chỉ khi có lớp đặt tên bài mới đọc lớp của lượt
   for (const ctLop of f.ct === 'thuong' ? CT_LOP : []) {
     const r = metricSet(p, 'hv-duoi-ky-vong-mon', { ...base, ctLop });
     if (!r.n) continue;
     /* Tên bài chỉ khi mọi em trong câu cùng một loại bài ở lượt mới nhất; không thì "ở bài gần nhất". */
-    const loai = new Set([...latestAttempts(r.ids, 'valid', demoToday()).values()].map((a) => a.kind));
-    const tenBai = loai.size === 1 ? ATTEMPT_KIND_SHORT[[...loai][0] as AttemptKind] ?? null : null;
+    const moi = [...latestAttempts(r.ids, 'valid', demoToday()).values()];
+    const lopBai = coBaiRieng ? new Map((db().prepare(`SELECT id, class_id FROM assessment_attempts WHERE id IN (${DS_JSON})`).all(JSON.stringify(moi.map((a) => a.attemptId))) as any[]).map((x) => [x.id as number, x.class_id as number])) : null;
+    const loai = new Set(moi.map((a) => tenBaiLop(lopBai?.get(a.attemptId), a.kind, a.attemptNo) ?? ATTEMPT_KIND_SHORT[a.kind as AttemptKind] ?? null));
+    const tenBai = loai.size === 1 ? [...loai][0] : null;
     ung.push({ loai: 'lop-chua-dat', metricId: 'hv-duoi-ky-vong-mon', extra: { ctLop }, tu: r.n, mau: r.denominatorIds?.length ?? 0,
       nhanMon: ctLop === 'PREFOU' ? 'Pre FOU' : ctLop, tenBai });
   }
@@ -342,9 +346,14 @@ function keTiepFt(classIds: number[], today: string) {
   return keTiep;
 }
 
-/** Lớp thường: mốc Giữa/Cuối khoá kế tiếp (từ thứ Hai tuần này) của một lớp đã có `classProgressMany`. */
-const mocThuong = (pr: any, today: string) => {
+/** Lớp thường: bài kế tiếp (từ thứ Hai tuần này) của một lớp đã có `classProgressMany` — Progress / Final, hoặc bài tự đặt của lớp (Đợt 50b). */
+const mocThuong = (classId: number, pr: any, today: string) => {
   const thu2 = mondayOf(today);
+  if (tenBaiLop(classId, 'final', null)) {
+    const ke = [{ k: 'progress', so: null, w: pr?.progressWeekStart }, { k: 'final', so: null, w: pr?.finalWeekStart }, ...(pr?.baiThem ?? []).map((b: any) => ({ k: 'checkpoint', so: b.so, w: b.weekStart }))]
+      .filter((b) => b.w && b.w >= thu2).sort((a, b) => a.w.localeCompare(b.w))[0];
+    return ke ? `${tenBaiLop(classId, ke.k, ke.so) ?? nhanDotNgan(ke.k, ke.so)} · ${tuanLich(ke.w, today)}` : null;
+  }
   return pr?.progressWeekStart && pr.progressWeekStart >= thu2 ? `Progress Test · ${tuanLich(pr.progressWeekStart, today)}`
     : pr?.finalWeekStart && pr.finalWeekStart >= thu2 ? `Final Test · ${tuanLich(pr.finalWeekStart, today)}` : null;
 };
@@ -364,7 +373,7 @@ export function testSapToiCuaGv(p: Principal) {
   const tienDo = thuong.length ? classProgressMany(thuong) : new Map();
   const thang = tuanLich(mondayOf(today), today);
   return ids.sort((a, b) => a - b).map((classId) => {
-    const testKeTiep = bang.get(classId)?.isFastTrack ? keTiep.get(classId) ?? null : mocThuong(tienDo.get(classId), today);
+    const testKeTiep = bang.get(classId)?.isFastTrack ? keTiep.get(classId) ?? null : mocThuong(classId, tienDo.get(classId), today);
     return { classId, testKeTiep, testTuanNay: testKeTiep?.endsWith(thang) ?? false };
   });
 }
@@ -422,7 +431,7 @@ export function sapToiCuaGv(p: Principal, branchId?: number | null): { sapToi: {
     const n = docNhapKetQua(r.nhap_ket_qua);   // cột thô, tách ở JS — đo bản chép: 3 `json_extract` mỗi dòng tốn bước máy ảo hơn
     return {
       paId: r.id, caseId: r.case_id, studentId: r.eff_student_id, studentName: r.full_name ?? 'Học viên', classId: r.eff_class_id ?? null, classCode: r.class_code ?? null,
-      topic: r.topic ?? null, kind: r.kind, tenPa: tenPaCua(r), han: r.action_due, ...kemKy(paKyCua(r)), dot: nhanDotNgan(r.attempt_kind, r.attempt_no),
+      topic: r.topic ?? null, kind: r.kind, tenPa: tenPaCua(r), han: r.action_due, ...kemKy(paKyCua(r)), dot: tenBaiLop(r.lop_bai, r.attempt_kind, r.attempt_no) ?? nhanDotNgan(r.attempt_kind, r.attempt_no), ...kemTenBai(r.lop_bai, r.attempt_kind, r.attempt_no),
       nhap: n ? { soBuoi: n.soBuoi ?? null, buoiDuKien: n.buoiDuKien ?? null, luc: n.luc } : null,
     };
   }).sort((a, b) => a.han.localeCompare(b.han) || a.paId - b.paId);
@@ -443,7 +452,7 @@ export function lopToiDay(p: Principal, f: { ct: 'ft' | 'thuong' }, chiKhiChuNhi
       const c = cua.get(l.id)!;
       const ten = (k: string) => (f.ct === 'ft' ? tenMon(l.ct, k) : tenMonNgan(l.ct, k));
       const pr = tienDo.get(l.id);
-      const moc = mocThuong(pr, today);
+      const moc = mocThuong(l.id, pr, today);
       const t = tap.get(l.id)!;
       return {
         classId: l.id as number, code: l.code as string, route: l.route ?? null, ct: l.ct ?? null,

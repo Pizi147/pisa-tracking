@@ -163,8 +163,8 @@ export async function runPrDot50aTests(t: YThucTestKit) {
       assert(e?.status === 400 && e.details?.o === 'mon', `${vi}: ${e?.status} ${e?.message}`);
     }
     bang(taoCt({ code: 'T2', skills: [' reading ', 'WRITING', 'm:Lý', '  Hoá  '] }).skills, ['reading', 'writing', 'm:Lý', 'm:Hoá'], 'môn chuẩn + gọt khoảng trắng');
-    /* Chương trình CÓ Test: chưa nhận môn tự đặt (50b). */
-    assert(loi(() => taoCt({ code: 'P8', lapMoiTuan: 6, nguongDat: 70 }))?.details?.o === 'mon', 'chương trình có Test nhận môn tự đặt');
+    /* Đợt 50b (N505): chương trình CÓ Test cũng nhận môn tự đặt. */
+    assert(taoCt({ code: 'P8', lapMoiTuan: 6, nguongDat: 70 }).skills.some((k: string) => k.startsWith('m:')), 'chương trình có Test chưa nhận môn tự đặt');
     /* Chưa có lớp: bật Test phải gửi Đạt từ; tắt Test thì Đạt từ về 0 và bỏ mốc. */
     const sua = (x: Record<string, unknown>) => () => { sysconfig.saveProgramme(P.admin, { code: 'T2', name: 'Thử', status: 'active', ...x }); xoaNho(); };
     assert(loi(sua({ weeks: 10, finalWeek: 10, skills: ['reading'] }))?.details?.o === 'nguong', 'bật Test không Đạt từ');
@@ -174,11 +174,11 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     assert(ct('T2').nguongDat === 0 && ct('T2').weeks === 10 && ct('T2').lapMoiTuan === 0 && !ct('T2').checkpoints.length, JSON.stringify(ct('T2')));
     sua({ name: 'Thử 2' })();
     assert(ct('T2').name === 'Thử 2' && ct('T2').lapMoiTuan === 0 && ct('T2').weeks === 10 && ct('T2').nguongDat === 0, `chỉ đổi tên: ${JSON.stringify(ct('T2'))}`);
-    /* Đã có lớp: đổi tên, môn (áp mọi lớp, hỏi trước); số tuần, Đạt từ, Mốc Test giữ. */
+    /* Đã có lớp: đổi tên, môn (áp mọi lớp, hỏi trước); số tuần, Mốc Test cho lớp mở sau (Đợt 50b-2), Đạt từ giữ. */
     const suaV = (x: Record<string, unknown>) => () => { voiXacNhan(() => sysconfig.saveProgramme(P.admin, { code: 'VAN9', name: 'Ôn 10', status: 'active', ...x })); xoaNho(); };
-    suaV({ weeks: null, nguongDat: 70 })();
-    assert(ct('VAN9').weeks === 12 && ct('VAN9').nguongDat === 0 && ct('VAN9').lapMoiTuan === 0 && !ct('VAN9').checkpoints.length && ct('VAN9').name === 'Ôn 10', JSON.stringify(ct('VAN9')));
-    assert(loi(suaV({ lapMoiTuan: 6 }))?.details?.o === 'moc', 'có lớp mà bật được Test');
+    suaV({ weeks: 14, nguongDat: 70 })();
+    assert(ct('VAN9').weeks === 14 && one('SELECT so_tuan n FROM classes WHERE id = ?', lv.id).n === 12 && ct('VAN9').nguongDat === 0 && ct('VAN9').lapMoiTuan === 0 && !ct('VAN9').checkpoints.length && ct('VAN9').name === 'Ôn 10', JSON.stringify(ct('VAN9')));
+    assert(loi(suaV({ weeks: null, lapMoiTuan: 6 }))?.details?.o === 'mon', 'bật Test khi có lớp cũng phải có môn');
     assert(loi(() => sysconfig.saveProgramme(P.admin, { code: 'VAN9', name: 'Ôn 10', skills: ['Văn'] }))?.status === 409, 'đổi môn có lớp phải hỏi');
     suaV({ skills: ['Văn'] })();
     bang(ct('VAN9').skills, ['m:Văn'], 'đổi môn');

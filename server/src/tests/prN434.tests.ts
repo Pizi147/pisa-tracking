@@ -1,5 +1,5 @@
 /**
- * PHÉP KIỂM N434 (chủ SP 24/12, cách B): SOS chốt → chỉ việc GVCN "Chọn bước phối hợp"; "Mở tuyến" → bước còn tích chạy ngay, bước bị bỏ chờ Head / GĐCN duyệt.
+ * PHÉP KIỂM N434 (chủ SP 24/12, cách B): SOS chốt → chỉ việc GVCN "Chọn bước SOS"; "Mở tuyến" → bước còn tích chạy ngay, bước bị bỏ chờ Head / GĐCN duyệt.
  * Bộ kiểm cũ chạy với `TU_CHON.bat = true` (`run.ts`) — ở đây tắt tại chỗ, mỗi phép một giao dịch rồi trả lại.
  */
 import fs from 'node:fs';
@@ -82,7 +82,7 @@ export async function runPrN434Tests(t: any) {
     assert(soViecSau() === 0, 'đã có việc Trao đổi với PH / phần Meeting trước khi chọn');
     for (const u of nguoi) assert(khoaViec(u).join() === truoc.get(u), `người #${u} thêm việc trước khi GVCN chọn`);
     assert(get('SELECT COUNT(*) n FROM notifications').n === tin, 'có tin trước khi GVCN chọn');
-    assert(d.tenViec('chon_buoc_sos') === 'Chọn bước phối hợp', `tên: ${d.tenViec('chon_buoc_sos')}`);
+    assert(d.tenViec('chon_buoc_sos') === 'Chọn bước SOS', `tên: ${d.tenViec('chon_buoc_sos')}`);
     const han = d.hanPhoiHop('chon_buoc_sos', ds[0].created_at, null, ds[0].pb_moc);
     assert(han === d.addDaysIso(d.ngayTheoGioVN(ds[0].created_at), 1), `hạn việc chọn (Q10): ${han}`);
     const cv = cha.chaCuaLuot([luot.id]).get(luot.id);
@@ -931,23 +931,24 @@ export async function runPrN434Tests(t: any) {
     });
   });
 
-  check('N434-5d2 · Tuyến: bước đầu "Chọn bước phối hợp" (người · 2/3 bước · ngày; máy mở = "Máy"); bước bỏ "Chờ Head duyệt bỏ" kèm hạn + lý do; "Xong n/m" không đếm hai thứ đó', () => {
+  const soCase = (x: any): number => x.cha.cases.length;   // Đợt 41b: bước chọn đếm cả kỹ năng của lượt
+  check('N434-5d2 · Tuyến: bước đầu "Chọn bước SOS" (người · 2/3 bước · ngày; máy mở = "Máy"); bước bỏ "Chờ Head duyệt bỏ" kèm hạn + lý do; "Xong n/m" không đếm hai thứ đó', () => {
     thu(() => {
       boThiThat(); lenSos();
       const t = tuyen(), ds = t.buoc.filter((b: any) => b.khoa !== 'len_sos');
-      assert(ds.length === 1 && ds[0].ten === 'Chọn bước phối hợp' && ds[0].trangThai === 'dang' && ds[0].laToi && ds[0].han === d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 1) && !ds[0].cungLuc, `chưa chọn: ${JSON.stringify(ds)}`);
+      assert(ds.length === 1 && ds[0].ten === 'Chọn bước SOS' && ds[0].trangThai === 'dang' && ds[0].laToi && ds[0].han === d.addDaysIso(d.ngayTheoGioVN(dongChon().created_at), 1) && !ds[0].cungLuc, `chưa chọn: ${JSON.stringify(ds)}`);
       const nguoiHop = cb.xemChon(gv, dongChon().id).buoc.find((b: any) => b.kind === MEETING).nguoi[0].ten;   // người chưa nhận việc vẫn ghi tên như lúc chọn
       const gvc = giao.xemGiaoViec(gv, 'phoi_hop', dongChon().id);
       assert(gvc.chonBuoc === dongChon().attempt_id && !gvc.choBo, `mở từ hồ sơ không ra khối chọn bước: ${gvc.chonBuoc}`);
       const the = choDuyet();
       const xem = (p = gv) => { const x = tuyen(p), b = x.buoc.filter((y: any) => y.khoa !== 'len_sos'); return { x, dau: b[0], bo: b.find((y: any) => y.them?.choBo), con: b.slice(1) }; };
       const { x, dau, bo, con } = xem();
-      assert(dau.ten === 'Chọn bước phối hợp' && dau.trangThai === 'xong' && dau.chiTiet === `${KS.length - 1}/${KS.length} bước` && dau.nguoi === gv.fullName && dau.laToi && dau.ngay === d.ngayTheoGioVN(new Date().toISOString()) && !dau.cungLuc, `bước đầu: ${JSON.stringify(dau)}`);
+      assert(dau.ten === 'Chọn bước SOS' && dau.trangThai === 'xong' && dau.chiTiet === `${KS.length - 1 + soCase(x)}/${KS.length + soCase(x)}` && dau.nguoi === gv.fullName && dau.laToi && dau.ngay === d.ngayTheoGioVN(new Date().toISOString()) && !dau.cungLuc, `bước đầu: ${JSON.stringify(dau)}`);
       assert(bo && bo.trangThai === 'tam_dung' && bo.chiTiet === 'Chờ Head duyệt bỏ' && bo.han === null && bo.viec?.id === buoc(MEETING).id && bo.nguoi === nguoiHop, `bước chờ duyệt: ${JSON.stringify(bo)}`);
       assert(JSON.stringify(bo.them.choBo) === JSON.stringify({ yc: the.id, han: the.han_duyet, lyDo: LY, xin: luot.gvcn }), `thẻ ở bước: ${JSON.stringify(bo.them.choBo)}`);
       assert(con.filter((b: any) => !b.them?.choBo).every((b: any) => b.trangThai === 'dang'), 'bước còn tích không chạy');
       assert(giao.xemGiaoViec(gv, 'phoi_hop', buoc(MEETING).id).choBo === true, 'panel của bước chờ duyệt vẫn ghi "Đã bỏ"');
-      assert(!/Chọn bước phối hợp/.test(x.cha.moTa ?? '') && /GVCN:/.test(x.cha.moTa ?? ''), `mô tả việc chính: ${x.cha.moTa}`);
+      assert(!/Chọn bước SOS/.test(x.cha.moTa ?? '') && /GVCN:/.test(x.cha.moTa ?? ''), `mô tả việc chính: ${x.cha.moTa}`);
       const dem = con.filter((b: any) => !b.them?.choBo && !(b.cha && b.cungLuc)).length;
       assert(x.xong === 0 && x.tong === dem && x.buoc.filter((b: any) => b.khongDem).length === 2, `Xong ${x.xong}/${x.tong}, cần 0/${dem}`);
       assert(x.soDang === dem, `"+n bước" ở hồ sơ đếm cả bước chờ duyệt bỏ: ${x.soDang}, cần ${dem}`);
@@ -962,10 +963,10 @@ export async function runPrN434Tests(t: any) {
     });
     thu(() => {   // tích hết · máy mở · lượt cũ
       boThiThat(); lenSos(); mo(gv);
-      assert(tuyen().buoc.find((b: any) => b.khoa !== 'len_sos').chiTiet === `${KS.length}/${KS.length} bước`, 'tích hết');
+      { const x = tuyen(), n = KS.length + soCase(x); assert(x.buoc.find((b: any) => b.khoa !== 'len_sos').chiTiet === `${n}/${n}`, 'tích hết'); }
       chuaChon(3); imLang(dem);
       const m = tuyen().buoc.find((b: any) => b.khoa !== 'len_sos');
-      assert(m.ten === 'Chọn bước phối hợp' && m.trangThai === 'xong' && m.nguoi === null && !m.laToi && m.may === true, `máy mở: ${JSON.stringify(m)}`);
+      assert(m.ten === 'Chọn bước SOS' && m.trangThai === 'xong' && m.nguoi === null && !m.laToi && m.may === true, `máy mở: ${JSON.stringify(m)}`);
       xoaViec(luot.id); ph.TU_CHON.bat = true; dongBo(MUC); ph.TU_CHON.bat = false;
       assert(!tuyen().buoc.some((b: any) => /Chọn bước/.test(b.ten)), 'lượt cũ không có bước chọn');
     });

@@ -39,12 +39,12 @@ export async function runPrPR39Tests(t: { check: any; assert: any; conn: any; P:
       const b = than(ten);
       assert(/ngayNgan\(han\)/.test(b) && !/useNgayHan|ngayHien/.test(b), `${ten} dùng ngayNgan trực tiếp`);
     }
-    assert(/<ChipHan /.test(doc('web/src/modules/students/hoSo/CanChuY.tsx')), 'khối Cần chú ý vẫn qua ChipHan');   // 23/12: thay dải Việc cần làm
+    assert(/<ChipHan /.test(doc('web/src/modules/students/hoSo/CanChuY.tsx')), 'khối Công việc vẫn qua ChipHan');   // 23/12: thay dải Việc cần làm
     /* Người dùng bấm thử (B27): chỗ chung phía web — chip <Han>, hook hạn, ngày nghiệp vụ "ngắn"; dòng "xác nhận" bàn giao ở hồ sơ HV. */
     assert((doc('web/src/ui/Han.tsx').match(/\{han \? (?:ngayNgan\(han\)|kemGio\(ngayNgan\(han\), gio\)) : v\.han\}/g) ?? []).length === 2, 'Han: ngày hạn dd/mm/yy (cả trongBang)');
     assert(/export const useNgayHan = \(\) => ngayNgan;/.test(doc('web/src/ui/hanNgan.ts')), 'useNgayHan luôn dd/mm/yy');
     assert(/ngan: \(iso: string \| null \| undefined\) => ngayNgan\(iso\)/.test(doc('web/src/ui/ngayNghiepVu.ts')), 'useNgayNghiepVu().ngan dd/mm/yy');
-    assert(/xác nhận \{ngay\}', \{ ai: [^}]+, ngay: ngayNgan\(bg\.ngayXacNhan\) \}/.test(doc('web/src/modules/classes/DaiChuyenLop.tsx')), 'hồ sơ HV: "xác nhận dd/mm/yy"');
+    assert(/xác nhận \{ngay\}', \{ ai: [^}]+, ngay: ngayNgan\(bg\.ngayXacNhan\) \}/.test(doc('web/src/modules/students/hoSo/CanChuY.tsx')), 'hồ sơ HV: "xác nhận dd/mm/yy"');
     assert(/<DauQuaHan \/>\}\{ngayNgan\(v\.han\)\}/.test(doc('web/src/modules/students/CotCaseHv.tsx')), 'cột Case hồ sơ HV: hạn dd/mm/yy');
   });
 

@@ -105,13 +105,13 @@ export async function runPrThongBaoTests(t: any) {
     assert(!get(`SELECT 1 x FROM notifications WHERE user_id = ? AND dedup_key LIKE ?`, P.mbManager.userId, `gv:van_hanh:${c2.id}:dung:%`), 'người Hoàn tác nhận chuông');
   }));
 
-  check('TB-5 · `baoTheoDoiLo` 5 việc = 2 câu (đọc người nhận + chèn tin); `notifyLo` 3 tin = 1 câu, dedup như `notify`', () => thu(() => {
+  check('TB-5 · `baoTheoDoiLo` 5 việc = 3 câu (đọc người nhận + việc chính của các việc, N499 ⑩ + chèn tin); `notifyLo` 3 tin = 1 câu, dedup như `notify`', () => thu(() => {
     const ids = all(`SELECT id FROM tasks WHERE assignee_user_id IS NOT NULL AND progress NOT IN ('done', 'stopped') AND branch_id = ? LIMIT 5`, MB).map((x) => x.id as number);
     assert(ids.length === 5, `ít việc: ${ids.length}`);
     xoaNho();
     const s0 = soCauSql();
     const ra = giao.baoTheoDoiLo('van_hanh', ids.map((id) => ({ id, suKien: 'xong', tieuDe: `Việc ${id}`, khoa: 'tb5' })), 0);
-    assert(soCauSql() - s0 === 2 && ra.size >= 1, `câu: ${soCauSql() - s0} · ${ra.size}`);
+    assert(soCauSql() - s0 === 3 && ra.size >= 1, `câu: ${soCauSql() - s0} · ${ra.size}`);
     const u = P.mbManager.userId;
     const mau = (k: string, title: string) => ({ userId: u, kind: 'tb5', title, dedupKey: k });
     const s1 = soCauSql();

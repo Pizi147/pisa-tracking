@@ -24,6 +24,7 @@ import {
   tuChoiChungDuoc,
 } from '../../../shared/domain/index.ts';
 import { dongHuy } from './hoanTacHuy.ts';
+import { BANG_CASE_CHUP } from '../cases/chonKyNang.ts';
 import { DINH_NGHIA_LOAI, dinhNghiaCua, type DinhNghiaLoai, type DongDao, type NguCanhThe, type YeuCauRow } from './loaiYeuCau.ts';
 import { xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { laHieuLuc } from '../worklist/mgmttasks.ts';
@@ -773,8 +774,8 @@ function voiGhiDao(p: Principal, yc: YeuCauRow, trangThai: 'duyet' | 'tu_choi', 
   const g = new GhiDao(conn);
   g.sua('yeu_cau_duyet', 'id = ?', yc.id);
   chupQuanh(g, ds, lam);
-  for (const bang of ['viec_theo_doi', 'notifications', 'viec_han_lan']) g.xoaThat(bang);   // PR-84: duyệt chuyển lớp sang chi nhánh khác gỡ người theo dõi chi nhánh cũ → Huỷ quyết định chèn lại · Đợt 32e: dòng giữ Case + chuông "Nhận Case"
-  for (const bang of ['viec_theo_doi', 'notifications', 'viec_han_lan', 'meeting_phan', ...(yc.loai === 'de_xuat_chuyen_lop' ? ['tasks'] : yc.loai === 'bo_buoc_sos' ? ['viec_bao_ph', 'viec_sos_cha'] : yc.loai === 'sua_thong_tin' ? ['case_interventions'] : [])]) g.boKhongDoi(bang);   // chụp rộng: bỏ theo dõi / nhập giờ họp / sửa việc chính Chuyển lớp của HV khác (PR-88) sau đó không chặn Huỷ quyết định
+  for (const bang of ['viec_theo_doi', 'notifications', 'viec_han_lan', ...(yc.loai === 'bo_buoc_sos' ? BANG_CASE_CHUP : [])]) g.xoaThat(bang);   // PR-84: duyệt chuyển lớp sang chi nhánh khác gỡ người theo dõi chi nhánh cũ → Huỷ quyết định chèn lại · Đợt 32e: dòng giữ Case + chuông "Nhận Case"
+  for (const bang of ['viec_theo_doi', 'notifications', 'viec_han_lan', 'meeting_phan', ...(yc.loai === 'de_xuat_chuyen_lop' ? ['tasks'] : yc.loai === 'bo_buoc_sos' ? ['viec_bao_ph', 'viec_sos_cha', ...BANG_CASE_CHUP] : yc.loai === 'sua_thong_tin' ? ['case_interventions'] : [])]) g.boKhongDoi(bang);   // chụp rộng: bỏ theo dõi / nhập giờ họp / sửa việc chính Chuyển lớp của HV khác (PR-88) sau đó không chặn Huỷ quyết định
   luuGhiDao(conn, { ...GD, id: yc.id, nguoi: p.userId, ghi: g });
 }
 /** Sau quyết định (trong tx): thẻ này còn Huỷ quyết định được không — web hiện Hoàn tác 5 s theo cờ này. Hàng loạt (`boCo`) không tính: web không dùng. */
@@ -858,7 +859,7 @@ export function rutYeuCau(p: Principal, id: number) {
     }
     const rut = () => { chotYeuCau(db(), doiTuongCua(yc), 'tu_dong', { nguoiDuyet: p.userId, lyDo: LY_DO_RUT }); def?.khiRut?.(p, yc, khoaTep); };
     const dao = def?.hoanTacRut?.dao?.(yc);
-    if (g && dao) chupQuanh(g, dao, rut);
+    if (g && dao) { chupQuanh(g, dao, rut); g.xoaThat(); for (const b of new Set(dao.map((d) => d.bang))) g.boKhongDoi(b); }
     else rut();
     writeAudit({ actorUserId: p.userId, action: 'request.withdraw', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: metaCua(yc.loai).nhan,
       before: { trangThai: 'cho', lyDo: yc.ly_do, duLieu: yc.du_lieu }, after: { trangThai: 'tu_dong', lyDoDong: LY_DO_RUT } });
@@ -897,6 +898,7 @@ export function boRutYeuCau(p: Principal, id: number) {
       throw conflict('Đã có yêu cầu mới đang chờ cho cùng việc này — không hoàn tác lần rút cũ được.');
     }
     daoLai(conn, g, p.userId);   // thẻ đã đổi sau khi rút (người khác xử lý / đã hoàn tác) → 409, không ghi gì
+    def?.hoanTacRut?.sau?.(yc);
     writeAudit({ actorUserId: p.userId, action: 'request.withdraw_undo', entityType: 'yeu_cau_duyet', entityId: id, entityLabel: metaCua(yc.loai).nhan,
       before: { trangThai: yc.trang_thai, lyDoDong: (yc as YeuCauRow & { ly_do_dong?: string | null }).ly_do_dong ?? null }, after: { trangThai: 'cho' } });
     xoaNho();

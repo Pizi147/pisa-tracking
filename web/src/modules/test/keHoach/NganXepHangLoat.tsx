@@ -51,8 +51,8 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
   const th = useApi<LuoiThuongData>(classId ? `/ke-hoach-test/thuong/${classId}` : null);
   const sanSang = !!th.data && th.data.classId === classId;
 
-  const dots: DotChon[] = useMemo(() => [...(th.data?.cot ?? []).map((c) => c.kind), ...(th.data?.cotMt0 ? ['mt0'] : [])]
-    .map((kind) => ({ loai: 'thuong' as const, kind })), [th.data]);
+  const dots: DotChon[] = useMemo(() => [...(th.data?.cot ?? []).filter((c) => !c.bo), ...(th.data?.cotMt0 ? [{ kind: 'mt0', tenBai: undefined }] : [])]
+    .map(({ kind, tenBai }) => ({ loai: 'thuong' as const, kind, tenBai })), [th.data]);
 
   const hangs: Hang[] = useMemo(
     () => (th.data?.hang ?? []).map((h) => ({ studentId: h.studentId, ten: h.ten, o: (d) => dotCuaEm({ loai: 'thuong', luoi: th.data!, hang: h }, d) })),

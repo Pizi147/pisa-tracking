@@ -20,11 +20,13 @@ export type ViecCoTen = {
   luot?: string | null; attemptNo?: number | null; tuanThi?: string | null; loaiPa?: string | null; /** Case tự tạo / loại PA (việc đã xong). */ ten?: string;
   xuLyId?: number; chonBuoc?: true; conTong?: number; conXong?: number; baiQuaHan?: number; nguoiHoi?: string; /** N167: tên người dùng đặt lại — luôn thắng. */ tenRieng?: string;
   gopHien?: true; con?: readonly unknown[] | null;
+  /** Đợt 50b: tên riêng của bài (lớp có bài tự đặt). */ tenBai?: string;
 };
 
 const MA_TUAN = /\b(W[1-5] [A-Z]{3}(?: \d{4})?)\b/;
 /** Lượt của việc chấm / Case: MT n · Progress · Final · Checkpoint · Test · MT0; không có → null. */
 export function luotViec(it: ViecCoTen): string | null {
+  if (it.tenBai) return it.tenBai;
   const cham = it.group === 'score';
   if (cham && it.kind === 'progress') return 'Progress';
   if (cham && it.kind === 'final') return 'Final';

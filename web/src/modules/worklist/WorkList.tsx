@@ -29,7 +29,7 @@ export type WorkItem = {
   /** Đợt 8 · Việc 2: người cũ mở việc đã giao đi (máy chủ `moViecTheoKhoa`) — dòng "Đã giao cho …"; `chiXem` = chỉ có quyền nhờ việc, panel chỉ xem. */
   daGiaoCho?: string; chiXem?: boolean;
   /** Bài/Case liên quan — ô thứ hai của dòng việc: "MT2", "Giữa khoá", "Case". */
-  contextLabel: string | null;
+  contextLabel: string | null; /** Đợt 50b: tên riêng của bài. */ tenBai?: string;
   /** Số học viên trong một dòng việc gom. NULL khi dòng chỉ nói về một em. */
   count: number | null;
   /** PR-Ra Q5: chỉ dòng có người phụ trách là TÀI KHOẢN KHÁC người xem, và người xem là QL/QT. */

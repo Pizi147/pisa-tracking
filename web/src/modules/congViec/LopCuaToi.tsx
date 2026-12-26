@@ -66,7 +66,7 @@ export function dungLopCuaToi(phanCong: readonly Assignment[], viec: readonly Wo
     const sapToi = testSapToi?.find((x) => x.classId === d.classId)?.testKeTiep ?? null;
     /* A1-07: MỘT tên ngắn cho cột Test — bài của tôi và Test sắp tới đều bỏ chữ "Test" sau Progress / Final. */
     const ngan = (x: string) => x.replace(/^(Progress|Final) Test/, '$1');
-    d.test = bai ? { chu: ngan([(bai.kind === 'mock' && bai.attemptNo ? `MT${bai.attemptNo}` : (bai.kind === 'checkpoint' ? tenLoaiBai(bai.kind, bai.attemptNo) : TEN_BAI[bai.kind ?? '']) ?? bai.contextLabel), bai.tuanThi ? tuanLich(bai.tuanThi) : null].filter(Boolean).join(' · ')), han: bai }
+    d.test = bai ? { chu: ngan([bai.tenBai ?? (bai.kind === 'mock' && bai.attemptNo ? `MT${bai.attemptNo}` : (bai.kind === 'checkpoint' ? tenLoaiBai(bai.kind, bai.attemptNo) : TEN_BAI[bai.kind ?? '']) ?? bai.contextLabel), bai.tuanThi ? tuanLich(bai.tuanThi) : null].filter(Boolean).join(' · ')), han: bai }
       : sapToi ? { chu: ngan(sapToi), han: null } : null;
   }
   const hanSom = (d: Dong) => d.chip.map((c) => c.dau).sort(xepHan)[0];
@@ -179,7 +179,7 @@ function DongLop({ d, dau, onLoc, dangLoc }: { d: Dong; dau: boolean; onLoc: (ta
         {d.lopCu && <span className="whitespace-nowrap text-xs text-faint">{t('Lớp cũ')}</span>}
       </span>
       {/* PTA 08/12: không cắt vai dạy — chật thì xuống dòng giữa các phần ("GVCN ·" / "Tổng hợp"), mỗi phần nguyên một khối. */}
-      <span className={`min-w-0 text-[color:var(--text)] ${nhat ? '!text-dim' : ''}`}>{day.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<span className="whitespace-nowrap">{p}{i < day.length - 1 && ' ·'}</span></Fragment>)}</span>
+      <span className={`min-w-0 text-[color:var(--text)] ${nhat ? '!text-dim' : ''}`}>{day.map((p, i) => <Fragment key={p}>{i > 0 && ' '}<span className={p.length > 16 ? '' : 'whitespace-nowrap'}>{p}{i < day.length - 1 && ' ·'}</span></Fragment>)}</span>
       <span className={`min-w-0 ${d.test?.han ? 'text-[color:var(--text)]' : 'text-dim'} max-lg:[@container(max-width:359px)]:order-1 max-lg:[@container(max-width:359px)]:basis-full max-lg:[@container(max-width:359px)]:empty:hidden`}>{d.test?.chu.replace(/(W\d) /g, '$1\u00a0')}</span>
       {/* 375: chip thành hàng ngang dưới Test (máy tính, cột 320: chip vẫn dọc bên phải, `.lct` ở index.css), mép trái thẳng mã lớp (trước: chip xếp dọc bên phải, hàng cao 160 px). */}
       <span className={`lct-chip max-lg:[@container(max-width:359px)]:order-2 max-lg:[@container(max-width:359px)]:flex max-lg:[@container(max-width:359px)]:basis-full max-lg:[@container(max-width:359px)]:flex-wrap max-lg:[@container(max-width:359px)]:items-start max-lg:[@container(max-width:359px)]:gap-2 max-lg:[@container(max-width:359px)]:pt-1 max-lg:[@container(max-width:359px)]:empty:hidden`}>

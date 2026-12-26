@@ -1,19 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import type { ApiError } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
-import { invalidate } from '../../lib/api.ts';
-import { DemViecPanel } from '../../ui/KhungPanel.tsx';
-import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
-import { NutChipViec, chipViecLop } from '../congViec/LopCuaToi.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { NHAN_LOAI_VIEC, donViDem, laViecChamCheo, viecLopTuDong } from '@shared/domain/index.ts';
+import { NHAN_LOAI_VIEC, viecLopTuDong } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
-import { moCaDong } from '../congViec/lamTaiCho.ts';
-import { t } from '@shared/i18n/index.ts';
 
 /** `GET /classes/:id/viec-theo-em` (SV-LOP + UI-HO-SO-LOP): việc theo em (cột Case + PA đọc lại) + `cuaToi` = việc của người xem ở lớp.
  * P1 G2-03: `dongToi` = DÒNG hiển thị của `cuaToi` như Công việc (dòng gộp "Cả lớp" = 1, không kèm `con`) — dải vẽ ô + đếm từ đây, cùng số `demDongViec`.
- * LOP-1-LOP: `soQuaHanLop` = badge "n việc quá hạn" đầu hồ sơ lớp (cùng lần `myWork`, cùng `demDongViec` — S11 đếm dòng); `null` = vai không có badge (TVV / CX / Admin). */
-export type ViecLop = { theoEm: Record<number, WorkItem[]>; cuaToi: WorkItem[]; dongToi: WorkItem[]; soQuaHanLop: number | null };
+ * LOP-1-LOP: `soQuaHanLop` = badge "n việc quá hạn" đầu hồ sơ lớp (cùng lần `myWork`, cùng `demDongViec` — S11 đếm dòng); `null` = vai không có badge (TVV / CX / Admin).
+ * Đợt 41c: `cot` = việc cả lớp người xem được thấy, từng việc chưa gộp (cột Công việc `CotViecLop`); không có = chỉ thấy việc mình → dùng `cuaToi`. */
+export type ViecLop = { theoEm: Record<number, WorkItem[]>; cuaToi: WorkItem[]; dongToi: WorkItem[]; soQuaHanLop: number | null; cot?: WorkItem[] };
 export const duongViecLop = (classId: number) => `/classes/${classId}/viec-theo-em?chi=toi`;
 
 /** Tài khoản CHỈ là GV (không kiêm QL, Quản trị, Admin, TVV, CX) — máy chủ đi nhánh "việc của mình" (`viecTheoEmCuaLop`). */
@@ -24,61 +20,16 @@ export const laGvThuan = (roles: readonly string[] | null | undefined) =>
 /**
  * AUDIT-1611 gói 13 (Turso, báo cáo mục 8): việc của tôi ở hồ sơ lớp. GV thuần dựng từ `/my-work` mà badge menu ĐÃ NẠP (`chiNghe`: nhận bản của App, không gọi
  * thêm; `viecLopTuDong` — cùng tập máy chủ, phép kiểm L4) → bớt `viec-theo-em` (~35–39 câu / ~550–700 dòng mỗi lần mở hồ sơ lớp). Vai khác giữ đường máy chủ
- * (QL / Quản trị xem việc mọi người; badge "Quá hạn của lớp"). Cùng một hook cho đầu trang, dải Việc cần làm, bảng HV, badge tab.
+ * (QL / Quản trị xem việc mọi người; badge "Quá hạn của lớp"). Cùng một hook cho đầu trang, cột Công việc, bảng HV, badge tab.
+ * `caLop` (đợt 41c): GVCN thấy việc cả lớp → đọc máy chủ dù là GV thuần (phần `viecCuaToi` của lượt tải trang).
  */
-export function useViecLop(classId: number | null, bat = true): { data: ViecLop | null; reload: () => void } {
+export function useViecLop(classId: number | null, bat = true, caLop = false): { data: ViecLop | null; error: ApiError | null; reload: () => void } {
   const { session } = useSession();
-  const gv = laGvThuan(session?.roles) && !!session?.nav?.workSupport;
+  const gv = !caLop && laGvThuan(session?.roles) && !!session?.nav?.workSupport;
   const w = useApi<{ dong?: WorkItem[] }>(bat && gv && classId ? '/my-work' : null, [], { chiNghe: true, dungBanLuu: true });
   const s = useApi<ViecLop>(bat && !gv && classId ? duongViecLop(classId) : null, [classId]);
   const dong = w.data?.dong;
   const tuDong = useMemo(() => (gv && classId && dong ? { theoEm: {}, ...viecLopTuDong(dong, classId, (g) => NHAN_LOAI_VIEC[g] ?? g), soQuaHanLop: null } : null),
     [gv, classId, dong]);
-  return gv ? { data: tuDong, reload: w.reload } : { data: s.data, reload: s.reload };
-}
-
-/**
- * DẢI "VIỆC CẦN LÀM" ĐẦU HỒ SƠ LỚP (GD-6, mockup v21 ② K1 ④ / K2, R2.3 — thay "Việc của tôi" 3 ô): nút-chip theo LOẠI (`chipViecLop`, cùng chip "Lớp của tôi"):
- * Học thuật · Ý thức & PH · Hồ sơ · Vận hành, không biểu tượng, đỏ khi có việc quá hạn (V22 chỉ màu). Bấm chip mở THẲNG panel việc đầu (quá hạn trước) tại trang —
- * đầu panel "i / n", chân "Việc tiếp ›" đi hết việc cùng loại ở lớp ([XM-1]). Bỏ lối tắt sang trang Công việc (R2.3).
- * Dữ liệu: `viec-theo-em?chi=toi` đã tải ([XM-11]) — không request thêm. Không có việc → không vẽ dải.
- */
-export function ThanhViecLop({ classId, onDoi }: { classId: number; onDoi: () => void }) {
-  const { data, reload } = useViecLop(classId);
-  /* `ds` chụp lúc bấm chip: việc vừa xong rời danh sách vẫn đếm đúng "i / n" và tìm được việc kế (R1-LUU-TIEP). */
-  const [mo, setMo] = useState<{ ds: WorkItem[]; i: number; nhan: string } | null>(null);
-  /* AUDIT-1611 P1-01: chip đếm trên DÒNG (`dongToi`, giữ `con`) như "Lớp của tôi" — cùng số ở Công việc, hồ sơ lớp, HV & Lớp. */
-  /* Khung v75 lượt 3 (N506, thay lời 29/11 ở khối này): việc chấm cộng vào chip Học thuật — cùng số với "Lớp của tôi". */
-  const chip = chipViecLop(data?.dongToi ?? [], classId, moCaDong);
-  const daLam = () => { invalidate('/my-work'); reload(); onDoi(); };
-  const conKhoa = new Set((data?.cuaToi ?? []).map((x) => x.key));
-  const keTiep = mo ? mo.ds.findIndex((x, k) => k > mo.i && conKhoa.has(x.key)) : -1;
-  const viecMo = mo?.ds[mo.i];
-  /* Cùng phạm vi với chip: bỏ việc Chấm Speaking chéo (chỉ ở tab của nó — lời 20). */
-  const dong = (data?.dongToi ?? data?.cuaToi ?? []).filter((x) => !laViecChamCheo(x));
-  const dem = donViDem(dong);   // CV-M1 (PTA 02/12): đơn vị đếm như badge — dòng gộp mới không đổi số
-  const quaHan = dem.filter((x) => x.urgency === 'overdue').length;
-  return (
-    <>
-      {chip.length > 0 && (
-        <section aria-label={t('Việc cần làm')} className="flex flex-wrap items-center gap-x-2 gap-y-1.5 pt-0.5">
-          {/* Mockup ② K1: "Việc cần làm · n việc · m quá hạn" — n = DÒNG như Công việc (`dongToi`); quá hạn chỉ màu (V22, mockup vẽ ⚠ → KHÁC theo V22). */}
-          <span className="whitespace-nowrap pr-1 text-[13px] font-medium text-slate-400 max-sm:basis-full">
-            {t('Việc cần làm')} · <b className="tabular-nums text-slate-100">{t('{n} việc', { n: dem.length })}</b>
-            {quaHan > 0 && <> · <b className="tabular-nums text-late">{t('{n} quá hạn', { n: quaHan })}</b></>}
-          </span>
-          {chip.map((c) => (
-            <NutChipViec key={c.tab} c={c}
-              onBam={() => setMo({ ds: c.ds, i: 0, nhan: t('Việc {loai} của bạn ở lớp này', { loai: c.nhan }) })} />
-          ))}
-        </section>
-      )}
-      {mo && viecMo && (
-        <DemViecPanel.Provider value={{ i: mo.i + 1, n: mo.ds.length, nhan: mo.nhan }}>
-          <PanelViec key={viecMo.key} it={viecMo} onDong={() => setMo(null)} onDaLam={daLam}
-            onTiep={keTiep >= 0 ? () => setMo({ ...mo, i: keTiep }) : null} />
-        </DemViecPanel.Provider>
-      )}
-    </>
-  );
+  return gv ? { data: tuDong, error: w.error, reload: w.reload } : { data: s.data, error: s.error, reload: s.reload };
 }

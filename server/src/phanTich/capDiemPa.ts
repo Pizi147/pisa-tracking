@@ -13,7 +13,7 @@ import { CASE_THAT, NOT_UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { unitResolver } from '../cases/effectiveness.ts';
 import { danhGiaMon } from '../classes/phanTichLop.ts';
 import { kyVongCuaLuot, loadBundle, type AttemptBundle } from '../fasttrack/attempts.ts';
-import { allProgrammes } from '../normal/regular.ts';
+import { allProgrammes, tenBaiLop } from '../normal/regular.ts';
 import { evaluateAttemptRow, luotKck } from '../worklist/danhGia.ts';
 import { luotTrongKhoang } from './tongHop.ts';
 
@@ -35,7 +35,7 @@ export function diemCuaMotLuot(a: any, thuong: boolean, bundle: AttemptBundle): 
   const tuanCua = (...ma: string[]) => lich.find((r) => ma.includes(r.skill) && r.week_start)?.week_start ?? a.week_start;
   if (thuong) {
     const ev = evaluateAttemptRow(a, bundle, allProgrammes());
-    const lan = a.kind === 'checkpoint' ? nhanBai(khoaBai(a.kind, a.attempt_no)) : a.kind === 'final' ? 'Final' : 'Progress';
+    const lan = tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? (a.kind === 'checkpoint' ? nhanBai(khoaBai(a.kind, a.attempt_no)) : a.kind === 'final' ? 'Final' : 'Progress');
     for (const [mon, x] of Object.entries(ev.skills)) {
       if (x.evaluable && x.v !== null) out.set(categoryOf(mon) ?? mon, { luot: a.id, lop: a.class_id ?? null, lan, tuan: tuanCua(mon), v: x.v, kv: ev.kyVong, dat: !x.under });
     }

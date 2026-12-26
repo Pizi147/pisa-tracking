@@ -15,13 +15,13 @@ import { guiHuyDiem } from './huyDiem.ts';
 import { Empty, Level, Status } from '../../ui/ui.tsx';
 import { Bang, DongTach, OBang } from '../../ui/Bang.tsx';
 import { OTrongPanel } from '../../ui/LuoiTrongPanel.tsx';
-import { chuBoVang, chuNutVang, lyDoHuy, nhanKetQuaLuoi, type DinhNghiaCot } from '@shared/domain/index.ts';
+import { chuBoVang, chuNutVang, docBaiTest, lyDoHuy, nhanKetQuaLuoi, type DinhNghiaCot } from '@shared/domain/index.ts';
 import { ChipDaHuy } from '../../ui/Nhan.tsx';
 import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
 import { HangLuoiCtx, ODiemThuong, duongLopLuu, laGiuDiem, laTuChoi, thamSoHang, type SaveOpts } from '../fasttrack/ScoreEntry.tsx';
 import { caseStatusLabel } from '../../lib/format.ts';
 import {
-  CHU_THAO_TAC, HOAN_TAC_VANG_MS, chuDoiVang, duongDotTest, duongHoSoHocVien, mondayOfDate, nhanBai, nhanGoiY, ketQuaThuong, khongChiaMon as laKhongChiaMon, nhanKetQuaThuong, ngay, oTrongTuanThuong, oVang, tenMon, tenMonNgan, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
+  CHU_THAO_TAC, HOAN_TAC_VANG_MS, chuDoiVang, duongDotTest, duongHoSoHocVien, mondayOfDate, nhanGoiY, ketQuaThuong, khongChiaMon as laKhongChiaMon, nhanKetQuaThuong, ngay, oTrongTuanThuong, oVang, tenMon, tenMonNgan, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
   type AttemptKind, type ThaoTac, type VangRa,
 } from '@shared/domain/index.ts';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
@@ -29,7 +29,7 @@ import { HopThaoTacMt, THAO_TAC_CO_HOP } from '../fasttrack/HopThaoTacMt.tsx';
 import { NganLichSuBai } from './NganLichSuBai.tsx';
 import { useTrongKhung } from '../../ui/KhungPanel.tsx';
 import { ChuConCho, DauLuu, DauO, VIEN_LOI } from './LuoiFT.tsx';
-import { ChiOTrongContext, DongThi, LuotChinhContext } from './DongThi.tsx';
+import { ChiOTrongContext, DongThi, LuotChinhContext, useTenGvCot, type GvCot } from './DongThi.tsx';
 import { HopNhanXetThuong, NutNhanXet } from '../fasttrack/HopNhapDiem.tsx';   /* HopNhanXetThuong: bản nạp lười (TD-WEB-2) — lưới không tải mảnh hộp trước khi mở */
 import { dich, t } from '@shared/i18n/index.ts';
 import { HangHoiO, useHoiTaiCho } from '../../ui/HangHoiO.tsx';
@@ -71,7 +71,7 @@ type Row = {
   attemptId: number; kind: string; kindLabel: string;
   /** OV-6b2: Checkpoint đủ điểm — chip "Đạt" / "SOS · L+S" (chỉ để nhìn, không Case). */
   chip?: { chu: string; dat: boolean } | null;
-  studentId: number; studentName: string; dob?: string | null; studentCode: string; studentStatus: string; studentEmail?: string | null;
+  studentId: number; studentName: string; dob?: string | null; studentCode: string; studentStatus: string; /** N475: lớp HV đang học khi đã rời lớp của bài. */ lopNay?: string; studentEmail?: string | null;
   periodCode: string | null; status: string;
   deadline: string | null; overdue: boolean;
   /** R11: đợt đã đủ điểm và qua Chủ nhật của tuần bắt buộc muộn nhất — chỉ Quản lý sửa được điểm nữa. */
@@ -93,7 +93,7 @@ type Row = {
 /** Dữ liệu lưới lớp thường — chính là `cham.thuong` (`regularSheet` ở máy chủ). */
 export type ThuongSheet = {
   class: { id: number; code: string; branchName: string; startDate: string | null };
-  programme: { code: string; name: string; weeks: number | null; skills: string[]; checkpoints: { kind: AttemptKind; studyWeek: number }[] };
+  programme: { code: string; name: string; weeks: number | null; skills: string[]; checkpoints: { kind: AttemptKind; studyWeek: number }[]; baiTest?: string };
   /** Tên môn theo chương trình (máy chủ dựng bằng `tenMon`/`tenMonNgan` — MH2). */
   skillLabels: Record<string, string>;
   monNgan?: Record<string, string>;
@@ -106,6 +106,8 @@ export type ThuongSheet = {
   /** PR-XLMT: người xem là GVCN của lớp (menu ⋯ ô: Vắng, Dời lịch). */
   laGvcn?: boolean;
   passThreshold: number;
+  /** 40a-1: GV của từng cột (`null` = chưa có GV; thiếu khoá = các hàng khác người). */
+  gvCot?: GvCot;
   rows: Row[];
   /** AUDIT-1611 P1-10 (web): mọi hàng của lượt trước khi lọc theo việc — tổng số câu mặc định tính trên cả lớp (mở việc một em không trống ô tổng). */
   rowsTong?: Row[];
@@ -339,6 +341,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
      "Kết quả dưới tên" (G1-11 `gon`); em còn ô trống lên trên, "Đã có điểm · n em" là dòng gập trong CÙNG lưới. Nhóm chốt lúc mở lưới. */
   const trongPanel = useContext(OTrongPanel) && !gon;
   const chiTrong = useContext(ChiOTrongContext);
+  const tenGvCot = useTenGvCot(data.gvCot);
   const conOTrong = (r: Row) => skills.some((k) => { const o = oThuong(r, k, data.today, tuanDangXem); return o.canEdit && o.trong; });
   const [xongLucMo] = useState(() => new Set(data.rows.filter((r) => !conOTrong(r)).map((r) => r.attemptId)));
   const [moXong, setMoXong] = useState(true);
@@ -367,7 +370,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
   /* OV-6b2: lớp liên tục (chương trình không có mốc cố định) — Checkpoint tự sinh, không nút tạo bài. */
   /* AU-GON A2-13: nút chỉ hiện khi còn em thiếu bài (đếm từ `rows` đã nạp: em có ít dòng hơn số mốc của chương trình); lớp đủ bài thì không — thao tác thừa.
      ponytail: em chưa có dòng nào không đếm được ở đây (em mới vào đã tự có bài mặc định — `taoBaiThuongMacDinh`). */
-  const soMoc = data.programme.checkpoints.length;
+  const soMoc = docBaiTest(data.programme.baiTest).bai.filter((b) => !b.bo).length || data.programme.checkpoints.length;
   const dem = new Map<number, number>();
   for (const r of data.rows) dem.set(r.studentId, (dem.get(r.studentId) ?? 0) + 1);
   const conThieuBai = [...dem.values()].some((n) => n < soMoc);
@@ -457,7 +460,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
   const hangLuoi = trongPanel && dsThieu.length > 0 && dsXong.length > 0 ? [...dsThieu, TACH, ...(moXong ? dsXong : [])] : dsHien;
   return (
     <div className={`luoi-thuong${gon ? ' luoi-thuong-gon' : trongPanel ? ` luoi-thuong-pn${bonMonSua ? ' o-92' : ''}` : ''}`}>
-      <Bang ten={t('Bảng điểm {x}', { x: data.class.code })} cot={cotDs} hang={hangLuoi} khoa={(r) => r.attemptId} deu the375={false} khung={false} dinh congCu={congCu}
+      <Bang ten={t('Bảng điểm {x}', { x: data.class.code })} cot={cotDs} hang={hangLuoi} khoa={(r) => r.attemptId} deu the375={false} khung={false} dinh congCu={congCu} phuDau={tenGvCot}
         hangRieng={(r) => {
           if (r === TACH) return <DongTach soCot={cotDs.length} nhan={t('Đã có điểm · {n} HV', { n: dsXong.length })} mo={moXong} onDoi={() => setMoXong((x) => !x)} />;
           const ri = data.rows.indexOf(r);
@@ -590,7 +593,8 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
         {panel ? <DauLuu status={status} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} /> : (
         <div className="bang-phu !flex flex-wrap items-center gap-x-1.5" data-phu-odiem="">
           <NgaySinh dob={row.dob} />
-          {!lichTest && <Link className="link shrink-0 whitespace-nowrap text-[13px] font-normal max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-start max-sm:pt-0.5" to={duongDotTest({ id: row.attemptId, kind: row.kind.split(':')[0], classId: sheet.class.id })}>{nhanBai(row.kind)} ›</Link>}
+          {!lichTest && <Link className="link shrink-0 whitespace-nowrap text-[13px] font-normal max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-start max-sm:pt-0.5" to={duongDotTest({ id: row.attemptId, kind: row.kind.split(':')[0], classId: sheet.class.id })}>{row.kindLabel} ›</Link>}
+          {row.lopNay && <span className="whitespace-nowrap">{t('nay ở {lop}', { lop: row.lopNay })}</span>}   {/* N475 */}
           <DongThi muc={row.skillSchedule.filter((s) => s.progress !== 'cancelled' && s.progress !== 'skipped')
             .map((s) => ({ nhan: tenMonNgan(sheet.programme.code, s.skill), weekStart: s.weekStart }))} />
           <DauLuu status={status} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} />

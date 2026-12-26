@@ -367,7 +367,7 @@ const THU_TU_BADGE: Record<'gv' | 'ql', readonly BadgeLop['key'][]> = {
 export function badgeLop(c: {
   vai: 'gv' | 'ql';
   needsPlacement: boolean; canXepLop: number; missingSkills: readonly string[];
-  phase: string; soChuaLoTrinhTiep?: number;
+  phase: string; phaseLabel?: string; soChuaLoTrinhTiep?: number;
   /** PR-18 (K4-12): khoá mục thiếu CỦA LỚP (`missingForClasses`: `core_teacher` · `class_start_week`; `teachers` đã có `missingSkills`). Trước là "Thiếu thông tin · n"
    *  mà bấm ra danh sách HV thiếu — số không khớp đích. Nay GVCN vào chip "Thiếu GV…" (→ Phân công), tuần bắt đầu là chip "Thiếu tuần đầu" (→ Thông tin lớp). */
   thieuLop?: readonly string[];
@@ -392,7 +392,7 @@ export function badgeLop(c: {
     co['thieu-gv'] = { key: 'thieu-gv', tone: 'warn', nhan: thieuGvcn && mon ? t('Thiếu GVCN, GV {mon}', { mon }) : thieuGvcn ? t('Thiếu GVCN') : t('Thiếu GV {mon}', { mon }) };
   }
   /* Chủ SP 29/11: bỏ badge "Chờ chấm" (việc chấm đã có ở Công việc). */
-  if (CHANG_THI.includes(c.phase)) co.chang = { key: 'chang', nhan: dichChuoi(CLASS_PHASE_LABEL[c.phase as ClassPhase]), tone: 'info' };
+  if (CHANG_THI.includes(c.phase)) co.chang = { key: 'chang', nhan: dichChuoi(c.phaseLabel ?? CLASS_PHASE_LABEL[c.phase as ClassPhase]), tone: 'info' };
   if (c.thieuLop?.includes('class_start_week')) co['thieu-tt'] = { key: 'thieu-tt', nhan: t('Thiếu tuần đầu'), tone: 'warn', title: t('Lớp chưa có tuần bắt đầu') };   // N-3: nhãn ≤ 3 từ, câu đủ vào tooltip
   if (c.soChoDuyet) co['cho-duyet'] = { key: 'cho-duyet', nhan: t('Chờ duyệt · {n}', { n: c.soChoDuyet }), so: c.soChoDuyet, tone: TONE_BADGE_TRANG_THAI['cho-duyet'], title: t('Yêu cầu đang chờ Head duyệt') };
   if (c.soViecQuaHan) co['qua-han'] = { key: 'qua-han', nhan: t('Quá hạn · {n} việc', { n: c.soViecQuaHan }), so: c.soViecQuaHan, tone: 'danger', title: t('Việc đã quá hạn (xác nhận, kết quả, xử lý vi phạm)') };

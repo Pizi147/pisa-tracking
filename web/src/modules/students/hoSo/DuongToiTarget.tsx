@@ -129,7 +129,7 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
     const doc = [d.ten, d.tuan, d.v != null ? so(d.v) : d.rieng?.map(([z, v]) => `${TEN_BO_MON[z]} ${fmtBand(v)}`).join(', ') ?? d.cho ?? t('Chưa thi'), d.du ? t('{n} kỹ năng', { n: d.du }) : null].filter(Boolean).join(', ');
     const trong: ReactNode = <>
       <b>{d.v != null ? so(d.v) : ' '}</b><Dau loai={d.loai} rong={d.v == null && !d.rieng} />
-      <span>{nhan}</span>
+      <span title={cy.ratio ? nhan : undefined}>{nhan}</span>
       <em>{hienTuan && d.tuan}
         {d.rieng?.map(([z, v]) => <u key={z}>{mot > 84 ? TEN_BO_MON[z] : BO_MON.find((x) => x[0] === z)![1]} {fmtBand(v)}</u>)}
         {d.cho && (hienTuan || d.loai !== 'mt') && <u>{d.cho}</u>}
@@ -166,7 +166,7 @@ export function DuongToiTarget({ cy, attempts, rows, homNay, cu, lichHien, lichT
           : lichThi ? <button type="button" aria-expanded={moLich} title={t('Sửa lịch thi')} onClick={() => setMoLich((x) => !x)}>{chuLich}</button> : <span>{chuLich}</span>)}
       </div>
       {moLich && lichThi && <HopSuaLich {...lichThi} cy={cy} chuLich={lichHien?.gt ?? null} homNay={homNay} onDong={() => setMoLich(false)} />}
-      <ol className={`hs-moc${nhieu ? ' hs-m-nhieu' : ''}`}>
+      <ol className={`hs-moc${nhieu ? ' hs-m-nhieu' : ''}${cy.ratio ? ' hs-ten-dai' : ''}`}>
         {ds.map(moc)}
         <li className={`hs-m-dich${dat ? ' dat' : ''}`}>
           <span className="hs-m-o">

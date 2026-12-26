@@ -14,10 +14,10 @@ import { demoToday } from '../demoConfig.ts';
 import { classScopeSql, defaultWorkScope, requireXemLuotCham, scopeXemLuotCham, type Principal } from '../permissions.ts';
 import { docNoDiemLop, scoreDebtCells } from '../worklist/scoreDebt.ts';
 import {
-  O_FT_XONG_SQL, docMaLuot, luotMacDinh, mondayOfDate, nhanMaLuot, soSanhLop, vietMaLuot, type AssessedSkill, type MaLuot, type TomTatLuot,
+  O_FT_XONG_SQL, docMaLuot, laBaiDat, luotMacDinh, mondayOfDate, nhanMaLuot, soSanhLop, vietMaLuot, type AssessedSkill, type MaLuot, type TomTatLuot,
 } from '../../../shared/domain/index.ts';
 import { oNhapHoc } from '../fasttrack/scoring.ts';
-import { cheDoCua, isRatioClass, type CheDo } from '../normal/regular.ts';
+import { cheDoCua, isRatioClass, tenBaiLop, type CheDo } from '../normal/regular.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL } from '../students/tamDung.ts';
 import { chamSheet, docChamSheet, mtLichSuChuaNhap } from './canCham.ts';
 import { MT0_THEO_EM_SQL, MT_THEO_EM_SQL } from '../fasttrack/mt0.ts';
@@ -71,8 +71,9 @@ export function tomTatLop(classIds: number[], today: string, quaHan?: ReadonlyMa
       const ma = vietMaLuot(m);
       const khoa = `${a.class_id}|${ma}`;
       const g = gom.get(khoa) ?? gom.set(khoa, {
-        classId: a.class_id, ma, nhan: nhanMaLuot(m), tuanStart: null, lichSu: m.loai === 'mt', duDiem: 0, coLich: 0, oTrong: 0,
-        thuTu: m.loai !== 'thuong' ? m.so : m.kind === 'progress' ? 1 : m.kind === 'final' ? 2 : 3,
+        classId: a.class_id, ma, nhan: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanMaLuot(m), tuanStart: null, lichSu: m.loai === 'mt', duDiem: 0, coLich: 0, oTrong: 0,
+        thuTu: m.loai === 'cp' && laBaiDat('checkpoint', m.so) ? (m.so > 1000 ? 1 : 0) + m.so / 1e5   // Đợt 50b: bài tự đặt đứng giữa Progress và Final
+          : m.loai !== 'thuong' ? m.so : m.kind === 'progress' ? 1 : m.kind === 'final' ? 2 : 3,
       }).get(khoa)!;
       g.coLich += 1;
       /* Lượt "lịch sử" chỉ khi MỌI attempt không huỷ của lượt là lịch sử (chủ sản phẩm 05/10); lượt lẫn đánh dấu theo từng em. */

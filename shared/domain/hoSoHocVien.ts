@@ -115,6 +115,8 @@ export const quaHan = (due: string | null | undefined, today: string): boolean =
 /** Một lượt đánh giá như `studentProfile().attempts[]` trả về — chỉ các trường ô này cần. */
 export type LuotTomTat = {
   id: number; attemptNo: number; kind: string; status: string; periodCode: string | null;
+  /** Đợt 50b: tên riêng của bài (`classes.bai_test`); không có = tên theo loại. */
+  tenBai?: string;
   weekStart: string | null;
   mode: string; scored: number; required: number; complete: boolean;
   /** OV-1c: lượt FT đã chốt (máy chủ, `AttemptResult.chot`). Thiếu (lớp thường) = theo `complete`. */
@@ -159,7 +161,7 @@ export function ketQuaTestGanNhat(attempts: readonly LuotTomTat[], homNay?: stri
     .sort((x, y) => moiNhatTruoc({ id: x.id, kind: x.kind, attempt_no: x.attemptNo }, { id: y.id, kind: y.kind, attempt_no: y.attemptNo }))[0];   // lớp thường theo loại
   if (!a) return null;
   const ratio = a.mode === 'ratio';
-  const dau = ratio ? nhanBaiThuong(a.kind, a.attemptNo) : `MT${a.attemptNo}`;
+  const dau = ratio ? a.tenBai ?? nhanBaiThuong(a.kind, a.attemptNo) : `MT${a.attemptNo}`;
   const nhan = a.weekStart ? `${dau} · ${tuanLich(a.weekStart, homNay)}` : dau;
   const dat = ratio
     ? (a.complete && a.nguongDat !== 0 ? a.sosLevel === 0 : null)
@@ -336,7 +338,7 @@ export function oYThuc(y: {
 
 /** Ô "Sắp tới" (Q7): mốc kế tiếp — FT MT + kỳ vọng; lớp thường Giữa/Cuối khoá + xét lên; sau Cuối khoá chờ quyết định chuyển lớp; đã khép → kết luận. */
 export function oSapToi(i: {
-  ketLuan: string | null; sauCuoiKhoa: { tuanKetThuc: string | null } | null;
+  ketLuan: string | null; sauCuoiKhoa: { tuanKetThuc: string | null; /** Đợt 50b: tên riêng của bài Final. */ tenBai?: string } | null;
   next: { dau: string; attemptNo: number; tuan: string | null; kyVong: number | null; soPhan: number; final: boolean } | null;
   ratio: boolean; kck: boolean; bacKe: string | null; homNay: string;
   /** Em đang Tạm dừng (mockup 24 D1): mốc vẫn giữ, chữ phụ "giữ lịch · Quản lý dời nếu cần". */
@@ -347,7 +349,7 @@ export function oSapToi(i: {
   if (i.ketLuan) { const gtK = kem('Kết luận: {kl}', { kl: i.ketLuan }); return { tren: 'lộ trình đã khép', gt: gtK.chu, gtK, phu: null }; }
   if (i.sauCuoiKhoa) {
     const phuK = i.sauCuoiKhoa.tuanKetThuc ? kem('chờ Head quyết định · lớp kết thúc {tuan}', { tuan: tuanLich(i.sauCuoiKhoa.tuanKetThuc, i.homNay) }) : { chu: 'chờ Head quyết định' };
-    return { tren: 'sau Final Test', gt: 'Chuyển lớp', phu: phuK.chu, phuK };
+    return { tren: i.sauCuoiKhoa.tenBai ? `sau ${i.sauCuoiKhoa.tenBai}` : 'sau Final Test', gt: 'Chuyển lớp', phu: phuK.chu, phuK };
   }
   const n = i.next;
   const l = i.thi;

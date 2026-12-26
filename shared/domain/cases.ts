@@ -310,6 +310,8 @@ export function caseTitle(c: {
   category: string | null; latestAttemptNo?: number | null;
   /** `mock` | `progress` | `final`. Lớp thường KHÔNG được gọi bài của mình là "MT". */
   latestAttemptKind?: string | null;
+  /** Đợt 50b: tên riêng của bài. */
+  tenBai?: string | null;
   /** Mã chương trình của lớp (MH2): FOU → "Grammar + Vocabulary", Pre FOU → "Tổng hợp". Không rõ → tên chung. */
   chuongTrinh?: string | null;
 }): string {
@@ -321,6 +323,7 @@ export function caseTitle(c: {
    */
   const kind = c.latestAttemptKind ?? 'mock';
   const prefix = !c.latestAttemptNo ? ''
+    : c.tenBai ? `${c.tenBai} - `
     : kind === 'final' ? 'Final Test - '
     : kind === 'progress' ? 'Progress Test - '
     : `MT${c.latestAttemptNo} - `;

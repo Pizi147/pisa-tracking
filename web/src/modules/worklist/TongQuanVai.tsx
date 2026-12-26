@@ -18,7 +18,7 @@ import { PhanTram, ChuaCoDl, kyChu, thamSoTq, type TongQuanV5Data } from './Tong
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { useCnLamHead } from '../../ui/chiNhanhMacDinh.ts';
 import {
-  laViec, mucHan, ngay, phamViChoDuyet, tenMonNgan, tuanLich, loaiTq, maTranLop, nhanLoaiTq, nhanVaiNguoi, nhomTheoGv, quaHanCuaGv, locCongViecCua, CHUONG_TRINH_LABEL, type CotLop, type HangLop, type KhoaChip, type TheYeuCauDto,
+  laViec, mucHan, ngay, phamViChoDuyet, tenMonNgan, tuanLich, loaiTq, maTranLop, nhanLoaiTq, duongNguoiQuaHan, nhanVaiNguoi, nhomTheoGv, quaHanCuaGv, locCongViecCua, CHUONG_TRINH_LABEL, type CotLop, type HangLop, type KhoaChip, type TheYeuCauDto,
 } from '@shared/domain/index.ts';
 import { dich, donViHv, t } from '@shared/i18n/index.ts';
 import { lamTaiCho } from '../congViec/lamTaiCho.ts';
@@ -187,7 +187,9 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
   const an = nhom.slice(hien.length);
   const anGv = an.filter((g) => g.ownerId !== null).length;
   const lopCua = (ds: Dong[]) => [...new Set(ds.map((x) => x.classCode).filter(Boolean))].slice(0, 3).join(' · ');
-  const tenGvO = (g: (typeof nhom)[number]) => (g.ownerId ? <span className="mb-0.5 inline-flex flex-wrap items-center gap-x-1.5"><Link to={`/giao-vien/${g.ownerId}`} className="ten-ho-so font-semibold">{tenGv(g)}</Link><ChipVai g={g} /></span>
+  const nav = useSession().session?.nav, moViec = !!(nav?.workOps || nav?.workCx || nav?.workChamDiem);
+  const tenO = (g: (typeof nhom)[number], den: string | null) => (den ? <Link to={den} className="ten-ho-so font-semibold">{tenGv(g)}</Link> : <span className="font-semibold">{tenGv(g)}</span>);
+  const tenGvO = (g: (typeof nhom)[number]) => (g.ownerId ? <span className="mb-0.5 inline-flex flex-wrap items-center gap-x-1.5">{tenO(g, duongNguoiQuaHan(g.ownerId, g.viec[0]?.ownerVai, moViec))}<ChipVai g={g} /></span>
     : <span className="font-semibold italic text-dim">{tenGv(g)}</span>);
   const soGvO = (g: (typeof nhom)[number]) => (
     <button type="button" onClick={() => moGv(g)} className={`${VUNG_BAM_SO} cursor-pointer rounded border-0 bg-transparent px-2 text-sm font-semibold tabular-nums text-late tai-cho`}
@@ -228,8 +230,8 @@ function KhoiGiaoVien({ quaHan, tenCn, onMo }: { quaHan: Dong[]; tenCn: ((id: nu
 /* ───────────── Lớp cần chú ý — ma trận C ───────────── */
 
 /** < 640 px: đầu cột một dòng (tên đủ ở `title` của đầu cột, `goiY`). */
-const NHAN_NGAN: Record<CotLop | 'sos', string> = { case: 'Case', diem: t('Điểm'), meeting: 'Meet.', sos: 'SOS' };
-const NHAN_COT: Record<CotLop | 'sos', string> = { case: t('Case chưa PA'), diem: t('Điểm thiếu'), meeting: 'Meeting', sos: t('SOS 2–3') };
+const NHAN_NGAN: Record<CotLop | 'sos', string> = { case: 'Case', diem: t('Điểm'), meeting: t('Họp'), sos: 'SOS' };
+const NHAN_COT: Record<CotLop | 'sos', string> = { case: t('Case chưa PA'), diem: t('Điểm thiếu'), meeting: t('Họp'), sos: t('SOS 2–3') };
 /* Meeting: số ở ô = số VIỆC (mỗi việc là một phần meeting của lớp, có nhiều em) — ghi "em" làm ô "4 em" lệch 4 dòng việc (4 + 6 + 8 + 3 em). */
 const DON_VI: Record<CotLop, (n: number) => string> = { case: (n) => t('{n} HV', { n }), diem: (n) => t('{n} bài', { n }), meeting: (n) => t('{n} việc', { n }) };
 const TOI_DA_LOP = 5;

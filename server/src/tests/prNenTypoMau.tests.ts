@@ -65,6 +65,10 @@ export async function runPrNenTypoMauTests(t: YThucTestKit) {
       if ((n === 17 && m[1].trim() === '[data-hd=kn-pa] h2') || (n === 15 && m[1].trim() === '.o-cn:has(> .o-cn-ic)')) continue;
       /* Kết quả PA (Đợt 39b-5, khung v75 màn 4, chủ SP duyệt 26/12): bảng nội dung và đầu kỳ 15. Chỉ `.bang-mau`, `.ky-dau`. */
       if (n === 15 && /(^|\s)\.(bang-mau|ky-dau)$/.test(m[1].trim())) continue;
+      /* Trang Test (Đợt 40a-1, khung v75 màn 3, chủ SP duyệt 26/12): chữ ở hàng lớp, đầu nhóm và khối Thiếu điểm 15. Chỉ lớp `lt-`, `.td-h`. */
+      if (n === 15 && m[1].split(',').every((x) => /\.lt-|\.td-h$/.test(x.trim()))) continue;
+      /* Khối Công việc ở hai hồ sơ (Đợt 41c, khung v75 màn 6, 8, chủ SP duyệt 26/12): đầu cột 15, tên lớp 17. Chỉ `.lcv-dau`, `.tcl-dau`, `.tcl-lop`. */
+      if ((n === 15 && /^\.(lcv|tcl)-dau > b$/.test(m[1].trim())) || (n === 17 && m[1].trim() === '.tcl-lop')) continue;
       if (ngoai(n)) hong.push(`index.css ${m[1].trim().slice(-40)} ${n}px`);
     }
     assert(hong.length === 0, tom(hong));

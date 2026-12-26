@@ -443,7 +443,7 @@ export async function runPrLpb1Tests(t: any) {
     assert(vt.khongTvvDong({ ownerId: null }, null) === null, 'chưa ai giữ');
     /* N108: đường /my-work của Chốt ngày thi (em chưa TVV → Head `chua_co`) gỡ cùng việc đó; Bước tiếp · KQ thi thật · Bổ sung hồ sơ dùng cùng hàm. */
   });
-  check('LPB1-15 · [XM-3] Head + GĐCN theo dõi mặc định việc khung ĐÃ GIAO (tính khi đọc): khối + tab Đang theo dõi cùng hàm; chưa giao → không; bỏ theo dõi → hết ở cả hai, có lịch sử', () => thu(() => {
+  check('LPB1-15 · [XM-3] Head + GĐCN theo dõi mặc định việc khung ĐÃ GIAO (tính khi đọc): khối + tab Đang theo dõi cùng hàm; chưa giao → khối có tên (N494 ②), tab không (N499 ⑨); bỏ theo dõi → hết ở cả hai, có lịch sử', () => thu(() => {
     const HEAD = nguoiVai('manager', 1)[0];
     const lop = lopMoi('FT', true);
     const [G] = gvRanh(lop, 1);
@@ -454,7 +454,7 @@ export async function runPrLpb1Tests(t: any) {
     const n0 = cauTab();
     const coHead = (k: any) => k.theoDoi.some((x: any) => x.id === HEAD && x.vai === 'head');
     const trongTab = () => { xoaNho(); return gv.viecTheoDoi(pH).nhom.some((n: any) => n.mo.some((x: any) => x.loai === 'bo_sung_ho_so' && x.refId === sid)); };
-    assert(!coHead(gv.xemGiaoViec(pT, 'bo_sung_ho_so', sid)) && !trongTab(), 'việc ở người theo luật mà Head đã theo dõi');
+    assert(coHead(gv.xemGiaoViec(pT, 'bo_sung_ho_so', sid)) && !trongTab(), 'việc chưa giao: khối phải có Head, Đang theo dõi thì không');
     gv.doiPhuTrach(pT, 'bo_sung_ho_so', sid, { userId: G, phuTrachCu: null });
     xoaNho();
     const k = gv.xemGiaoViec(pH, 'bo_sung_ho_so', sid);

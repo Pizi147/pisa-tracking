@@ -32,7 +32,8 @@ const LUAT: Record<NhomTheoDoi, { ql: boolean; gvbm: boolean; gvcn: boolean; adm
 
 /** Nhãn vai của người theo dõi mặc định (web: chip, cùng khoá `VaiTheoDoi`). `gv` = GVBM · `giao` = người giao · `viec_con` = người có việc con / bước (L04a). */
 export type VaiMacDinh = 'head' | 'gdcn' | 'admin' | 'gvcn' | 'gv' | 'tvv' | 'bpxl' | 'giao' | 'viec_con';
-export type NguoiMacDinh = { u: number; k: VaiMacDinh };
+/** `giu` (N494 ④): GVBM / TVV đang giữ một bước của tuyến — vẫn theo dõi, có tên ở khung; chỉ "Đang theo dõi" bỏ dòng (đã ở "Của tôi"). */
+export type NguoiMacDinh = { u: number; k: VaiMacDinh; giu?: true };
 
 export type NguonMacDinh = {
   nhom: NhomTheoDoi; cn: number | null;
@@ -41,7 +42,7 @@ export type NguonMacDinh = {
   gvcn?: number | null; giaoBoi?: number | null;
   /** N470: TVV phụ trách HV của việc (việc chính nhiều HV: nhiều người) — hết vai ở chi nhánh thì không tính; đang giữ việc thì `tru` bỏ ra. */
   tvv?: readonly (number | null | undefined)[];
-  /** N470: người đang giữ một bước của tuyến — GVBM / TVV đã thấy tuyến ở "Của tôi", không thêm dòng theo dõi (vai khác giữ như cũ). */
+  /** N470: người đang giữ một bước của tuyến — GVBM / TVV gắn cờ `giu`, nơi dựng danh sách không thêm dòng (vai khác giữ như cũ). */
   giuBuoc?: readonly (number | null)[];
   /** L04a: người giữ việc con / bước của tuyến — đang làm, đã làm, hoặc chờ tới lượt. */
   giu?: readonly (number | null | undefined)[];
@@ -78,7 +79,7 @@ export function theoDoiMacDinh(n: NguonMacDinh): NguoiMacDinh[] {
   them(n.giaoBoi, 'giao');
   for (const u of n.giu ?? []) them(u, 'viec_con');
   const tru = new Set(n.tru ?? []);
-  return ra.filter((x) => !tru.has(x.u) && !n.daBo?.(x.u) && !((x.k === 'gv' || x.k === 'tvv') && n.giuBuoc?.includes(x.u)));
+  return ra.filter((x) => !tru.has(x.u) && !n.daBo?.(x.u)).map((x) => ((x.k === 'gv' || x.k === 'tvv') && n.giuBuoc?.includes(x.u) ? { ...x, giu: true as const } : x));
 }
 
 /** Lịch sử theo dõi (`viec_giao_lan`, sắp CŨ → MỚI) → người có lần cuối là "bỏ" (T1). */

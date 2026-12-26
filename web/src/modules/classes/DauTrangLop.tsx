@@ -2,7 +2,7 @@ import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NhanGt } from '../../ui/NhanGt.tsx';
 import { moLuoiDiemLop } from '../cham/moLuoiDiemLop.ts';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DaiChiXem } from '../../ui/ui.tsx';
 import { CHIP_SOS, ChipBadgeLop, lopSos } from '../../ui/Nhan.tsx';
 import { DaiChiSo, ODai, SoTinh } from '../../ui/DaiChiSo.tsx';
@@ -12,7 +12,7 @@ import { MenuDong, NUT_BA_CHAM, NUT_DAU_HO_SO, type MucMenu } from '../../ui/Men
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
-import { api, invalidate, khopTienTo, onInvalidate } from '../../lib/api.ts';
+import { api, invalidate, invalidateGop, khopTienTo, onInvalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { ThanhTruocSau } from '../../ui/ThanhTruocSau.tsx';
 import { CHE_DO_NHAN, type CheDoHocVien } from './TabHocVienLop.tsx';
@@ -21,13 +21,14 @@ import { TenGiaoVien } from './TenGiaoVien.tsx';
 import { DongChoDoi, type ChoDoiLop } from './TeacherAssignPanel.tsx';
 import { DaiLopChuyen } from './DaiChuyenLop.tsx';
 import type { TinhTrangXoaKetThuc } from './XoaKetThucLopPanel.tsx';
-import { TAB_HO_SO_LOP_NHAN, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, vaiXemHocVien, khungCua, laVaiQuanLy, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, ngay } from '@shared/domain/index.ts';
+import { TAB_HO_SO_LOP_NHAN, duongLichTest, tomTatThieuLop, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, vaiXemHocVien, khungCua, laVaiQuanLy, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, ngay } from '@shared/domain/index.ts';
 import { dich, dichTenBai, t } from '@shared/i18n/index.ts';
 import { duongViecLop, useViecLop } from './ThanhViecLop.tsx';
 import { NutTask, type EmLop } from '../congViec/NutTask.tsx';
 import type { LoaiTask } from '../congViec/mucTask.ts';
 import { XepLichLop, type NguoiXepLich } from './XepLichLop.tsx';
 import { duongDiemTheoLuot, type DanhSachLuot } from '../cham/LuoiChamLop.tsx';
+import type { ThieuDiem } from '../test/lichTest/KhoiThieuDiem.tsx';
 import type { RosterRow } from '../students/ClassRoster.tsx';
 
 /** `GET /classes/:id/overview` (server/src/classes/classes.ts → classOverview). */
@@ -39,7 +40,7 @@ export type HoSoLop = {
   khongCoTest?: boolean; coBai?: boolean;
   branchId: number; branchCode: string; branchName: string;
   summary: {
-    studentCount: number; phase: string;
+    studentCount: number; phase: string; /** Đợt 50b: "Unit 1 tuần này". */ phaseLabel?: string;
     currentWeek: number | null; totalWeeks: number | null; /** Đợt 50a: số tuần của lớp không có Test. */ soTuan?: number; needsPlacement: boolean;
     missing: { key: string; label: string; who: string }[]; missingSkills: string[];
     /** PR-LT: số em thật sự cần xếp lớp tiếp (Q9), số em chưa có lộ trình tiếp theo (chỉ hai tuần cuối khoá, Q5). */
@@ -48,7 +49,7 @@ export type HoSoLop = {
   skills: { skill: string; sessionsPerWeek: number }[];
   coreTeachers: { id: number; name: string }[];
   skillTeachers: { skill: string; id: number; name: string }[];
-  programme: { code: string; name: string; weeks: number | null; scoringMode: string; checkpoints?: string[] } | null;
+  programme: { code: string; name: string; weeks: number | null; scoringMode: string; checkpoints?: string[]; tenBai?: Record<string, string> } | null;
   soCaseMo: number;
   /** B4: cùng hai số với hộp lớp ở Học viên & Lớp (`viecHocVienTheoLop`) — badge `cho-duyet` / `qua-han`. */
   soChoDuyet: number; soEmQuaHan: number;
@@ -88,6 +89,8 @@ export type HoSoLop = {
     coTheKetThucLop?: boolean; coTheMoLaiLop?: boolean; coTheSuaDiemKetThuc?: boolean;
     /** PR-DL: khối điểm cuối trang (PR-OV3a: mở sẵn, bỏ mục ⋯) — cùng luật `requireXemLuotCham`. */
     coTheXemDiem?: boolean;
+    /** 40a-1: người xem thấy dòng "Thiếu điểm" của lớp (Head, GĐCN, Admin, Quản trị, GVCN lớp). */
+    coThieuDiem?: boolean;
   };
 };
 /** `phan-cong`: panel Thông tin lớp mở sẵn phần Phân công (badge "Thiếu GV", `?viec=phan-cong`). */
@@ -105,10 +108,8 @@ export type ViecDauTrang = ViecMenuLop | 'chuyen-tiep' | 'ban-giao' | 'phan-cong
  *   dòng 4  tối đa 2 badge theo vai, phần còn lại "+n" (menu)
  * Mỗi nút chỉ hiện khi người xem làm được (Q9).
  */
-export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, thanhViec, onDoiGv }: {
+export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, onDoiGv }: {
   data: HoSoLop; onViec: (v: ViecDauTrang) => void;
-  /** V8-HSL hàng ⑤: thanh "Việc của tôi" (ThanhViecLop) nằm trong đầu trang, sau dải lớp chuyển. */
-  thanhViec?: ReactNode;
   /** PR-CT: mở panel Bàn giao từ dải (lớp NGUỒN mặc định là lớp đang xem; `mon` = bảng GVBM). */
   onBanGiao: (o: { lop?: number; mon?: string; sap?: boolean }) => void;
   /** PR-B: mở panel bàn giao khi đổi GV (id việc). */
@@ -138,7 +139,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
   const gvcn = data.coreTeachers[0] ?? null;
   const tomTat = useTomTatLop(data, homNay);
   /* OV-13b · LOP-1-LOP: badge "n việc quá hạn" = `soQuaHanLop` của viec-theo-em (cùng danh sách việc `myWork` với Công việc, cùng `demDongViec` — S11 đếm dòng; GV chỉ việc
-     của mình) — cùng đường ThanhViecLop nên một GET; QL / QT thôi đọc `/my-work?nguoi=tat-ca` cả chi nhánh (GV vẫn có `/my-work` của khung App). */
+     của mình) — cùng đường cột Công việc nên một GET; QL / QT thôi đọc `/my-work?nguoi=tat-ca` cả chi nhánh (GV vẫn có `/my-work` của khung App). */
   const viec = useViecLop(data.id);
   const soViecQuaHan = viec.data?.soQuaHanLop ?? 0;
   /* Thao tác Case / PA… chỉ vô hiệu `/my-work` — trước PR badge đọc `/my-work` nên tự tải lại; giữ vậy và vô hiệu đúng đường này để badge + thanh "Việc của
@@ -155,8 +156,8 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
   const laQl = laVaiQuanLy(session?.roles) || !!session?.nav?.workOps || !!session?.nav?.workCx;
   const bGoc = badgeLop({
     vai: laQl ? 'ql' : 'gv', needsPlacement: !!s?.needsPlacement, canXepLop: s?.canXepLop ?? 0, missingSkills: s?.missingSkills ?? [],
-    /* GD-6 (XM-2, PTA 14/11): GV không có badge "n việc quá hạn của lớp" — máy chủ đếm việc của chính GV, trùng chip đỏ của Việc cần làm; QL giữ (cả lớp). */
-    phase: s?.phase ?? 'running', soChoDuyet: data.soChoDuyet, soViecQuaHan: laQl ? soViecQuaHan : 0,
+    /* GD-6 (XM-2, PTA 14/11): GV không có badge "n việc quá hạn của lớp" — máy chủ đếm việc của chính GV, trùng số quá hạn của cột Công việc; QL giữ (cả lớp). */
+    phase: s?.phase ?? 'running', phaseLabel: s?.phaseLabel, soChoDuyet: data.soChoDuyet, soViecQuaHan: laQl ? soViecQuaHan : 0,
     thieuLop: (s?.missing ?? []).map((m) => m.key),
     soChuaLoTrinhTiep: s?.soChuaLoTrinhTiep ?? 0,
     chuongTrinh: data.programme?.code ?? null,
@@ -237,6 +238,8 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
   const nhomDu: NhomGiaoVien[] = [...(gvcn ? [{ nhan: t('GVCN'), title: t('Giáo viên chủ nhiệm'), id: gvcn.id, ten: gvcn.name, kyNang: [] }] : []), ...nhom];
   const loaiTask: LoaiTask[] = data.status === 'finished' ? [] : [...(data.viewer.canReportCase ? ['case' as const] : []), ...(data.viewer.canRecordViolation ? ['vi-pham' as const, 'tinh-hinh' as const] : [])];
   const coSo = !!tomTat && (!!tomTat.luot || !!tomTat.dat || tomTat.sos.length > 0);
+  /* Khung v75: nằm trong thẻ số của lớp, dưới một vạch; lớp chưa có số nào thì đứng riêng. */
+  const thieuDiem = data.viewer.coThieuDiem && <DongThieuDiem classId={data.id} ft={data.isFastTrack} />;
   const coBadge = bConLai.hien.length > 0 || bConLai.an.length > 0;
 
   /* AUDIT-2111 A2-12: không có số nào để vẽ thì dải không có khung — chỉ còn hàng chip. */
@@ -253,7 +256,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
 
   return (
     /* GD-6 (mockup v21 ② K1, R2.1): đầu trang HAI hàng — ① ‹ nguồn · mã · chip · Nhập điểm · + Case · ⋯ │ ‹ n/N › ② GV một dòng (bấm mở đủ) —
-       rồi DẢI SỐ MỎNG (Lượt mới nhất · Đạt ⓘ · SOS │ badge phạm vi lớp "›"), dải lớp chuyển, Việc cần làm. Không mất nút / số / đích nào. */
+       rồi DẢI SỐ MỎNG (Lượt mới nhất · Đạt ⓘ · SOS │ badge phạm vi lớp "›"), dải lớp chuyển. Không mất nút / số / đích nào. */
     <header className="flex flex-col gap-2 pb-1">
       {/* PR-DH (Q-0310-4): Quay lại + Lớp trước/sau theo danh sách vừa mở; mở thẳng bằng link thì theo các lớp cùng khung ở Học viên & Lớp. */}
       <ThanhTruocSau loai="lop" id={data.id} cha={trangCha('lop')} ten={t('Hồ sơ lớp {lop}', { lop: data.code })}
@@ -283,7 +286,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
           </div>} />
       {data.status === 'finished' && (
         /* HL-10 (Q4): Quản lý của lớp vẫn sửa điểm (máy chủ `kiemLopKetThuc`) — "chỉ xem" chỉ cho người khác. */
-        /* N71 (chủ SP 25/11): người xem còn việc ở lớp → nói rõ việc đó vẫn làm được (thanh Việc cần làm ngay dưới), phần khác chỉ xem. */
+        /* N71 (chủ SP 25/11): người xem còn việc ở lớp → nói rõ việc đó vẫn làm được (cột Công việc), phần khác chỉ xem. */
         <DaiChiXem>{t('Lớp đã kết thúc')}{data.finishedAt ? ` ${tuanLich(data.finishedAt, homNay)}` : ''}{data.viewer.coTheMoLaiLop ? ''
           : (viec.data?.dongToi ?? viec.data?.cuaToi ?? []).length ? ` — ${t('chỉ xem; việc còn của bạn vẫn làm được')}` : ` — ${t('chỉ xem')}`}</DaiChiXem>
       )}
@@ -321,13 +324,29 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
             </ODai>
           )}
           {chipBadge}
+          {thieuDiem}
         </DaiChiSo>
       )}
-
+      {!coSo && thieuDiem}
       <DaiLopChuyen dai={data.dai} homNay={homNay} onChuyenTiep={() => onViec('chuyen-tiep')} onBanGiao={onBanGiao} onBanGiaoGv={onBanGiaoGv} />
-      {/* Việc cần làm (ThanhViecLop — nơi gọi truyền vào). */}
-      {thanhViec}
     </header>
+  );
+}
+
+/** 40a-1 (N484, khung v75 `.b-thieu`): "Thiếu điểm 6 HV · MT3 · 4 HV › …" — bấm một đợt → trang Test đúng lớp, đúng tuần. Đủ điểm thì không vẽ. */
+function DongThieuDiem({ classId, ft }: { classId: number; ft: boolean }) {
+  const duong = `/cham/thieu-diem?classId=${classId}&tvv=all`;   // cả lớp, kể cả khi người xem còn là TVV
+  const { data } = useApi<ThieuDiem>(duong);
+  /* Lưu điểm ngay ở hồ sơ Lớp vô hiệu `/my-work` → số ở đây theo cùng nhịp gộp. */
+  useEffect(() => onInvalidate((x) => { if (x === '/my-work') invalidateGop(duong); }), [duong]);
+  const x = data && tomTatThieuLop(data.ds, data.tuanNay);
+  if (!x?.hv) return null;
+  return (
+    <p className="hsl-thieu">
+      <span className="text-soon">{t('Thiếu điểm')} <b>{t('{n} HV', { n: x.hv })}</b></span>
+      {x.dot.map((d) => <Link key={d.dot} to={duongLichTest({ classId, periodId: d.periodId })} className="di-trang">{dichTenBai(d.dot)} · {t('{n} HV', { n: d.hv })} ›</Link>)}
+      {x.tu2 > 0 && <span className="text-dim">{ft ? t('{n} HV thiếu từ 2 MT', { n: x.tu2 }) : t('{n} HV thiếu từ 2 đợt', { n: x.tu2 })}</span>}
+    </p>
   );
 }
 

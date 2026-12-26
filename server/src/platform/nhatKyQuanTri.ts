@@ -30,7 +30,7 @@ const tenTruong = (k: string): string => {
 };
 const TEN_TRUONG: Record<string, string> = {
   name: 'Tên', fullName: 'Họ tên', email: 'Email', phone: 'Số điện thoại', title: 'Chức danh', diaChi: 'Địa chỉ', soDienThoai: 'Số điện thoại',
-  status: 'Trạng thái', weeks: 'Số tuần', scoringMode: 'Cách chấm', nguongDat: 'Đạt từ', lapMoiTuan: 'Mốc Test', baoCaoPhTu: 'Báo cáo PH từ', lichMt: 'Lịch MT', roles: 'Vai trò', skills: 'Kỹ năng',
+  status: 'Trạng thái', weeks: 'Số tuần', scoringMode: 'Cách chấm', nguongDat: 'Đạt từ', lapMoiTuan: 'Mốc Test', bai: 'Bài Test', tenLap: 'Tên bài lặp', apCho: 'Áp cho', baoCaoPhTu: 'Báo cáo PH từ', lichMt: 'Lịch MT', roles: 'Vai trò', skills: 'Kỹ năng',
   granted: 'Có quyền', permission: 'Quyền', bat: 'Mở', scoring: 'Cách chấm', trangThai: 'Trạng thái', soNguoiAnhHuong: 'Số tài khoản ảnh hưởng',
   /* K8-03 (rà 16/12): khoá còn lộ thô trên Nhật ký chung. */
   them: 'Cấp thêm', bot: 'Gỡ', quyenRieng: 'Quyền cấp riêng', lyDo: 'Lý do', mon: 'Môn', vai: 'Vai trò', chuyen: 'Việc đã chuyển', chuyenMoi: 'Việc đã chuyển',

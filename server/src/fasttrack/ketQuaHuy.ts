@@ -17,6 +17,7 @@ import { demoToday } from '../demoConfig.ts';
 import { writeAudit } from '../platform/audit.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
 import { assessedSkillOf } from './scoring.ts';
+import { tenBaiLop } from '../normal/regular.ts';
 import { luotChiGhiDiem, moLaiLuotNeuHuy, refreshOutcome, saveScore } from './attempts.ts';
 import { chanCuoiTuan, checkSkillWeekMove, ensureSkillRows, ghiSitStatus, logSchedule, recomputeCompletionWeek, tinhLaiMtCu } from './skillSchedule.ts';
 
@@ -101,7 +102,7 @@ export function khoiPhucKetQua(p: Principal, attemptId: number, o: { lyDo?: stri
   if (!choHuyKhoiPhucLichTest(p, { classId: a.class_id, studentId: a.student_id })) {
     require_(p, PERMISSIONS.ATTEMPT_CANCEL, { classId: a.class_id, studentId: a.student_id }, 'Chỉ Head mới khôi phục được kết quả MT.');
   }
-  const nhan = nhanDot(a.kind, a.attempt_no);
+  const nhan = tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDot(a.kind, a.attempt_no);
   const lyDo = o.lyDo?.trim() || null;
   const chiGhi = luotChiGhiDiem(attemptId);   // N363: lộ trình đã kết thúc — không Case
   return tx(() => {

@@ -107,9 +107,9 @@ export async function runPrMonCt1311Tests(t: any) {
     assert(JSON.stringify(all(`SELECT t.id, t.status FROM teacher_assignments t JOIN classes c ON c.id = t.class_id WHERE c.programme_code = 'BE' ORDER BY t.id`)) === pc, 'phân công đổi');
   }));
 
-  check('MC-4 · quyền + luật: QL 403 (không ghi); môn gộp đi cùng môn thành phần / rỗng / ngoài danh sách → 400 ô Môn; Pre FOU, FT khoá (lý do tại ô); gửi lại đúng bộ Pre FOU không lỗi', () => thu(() => {
+  check('MC-4 · quyền + luật: QL 403 (không ghi); môn gộp đi cùng môn thành phần / rỗng / tên hỏng (Đợt 50b: tên tự đặt nhận được) → 400 ô Môn; Pre FOU, FT khoá (lý do tại ô); gửi lại đúng bộ Pre FOU không lỗi', () => thu(() => {
     assert(loi(() => luu('BE', MOI, P.mbManager))?.status === 403 && monCt('BE') === 'listening,reading,writing,speaking', 'QL sửa được môn');
-    for (const sai of [['listening', 'listening_speaking'], [], ['tong_hop'], ['writing1']]) {
+    for (const sai of [['listening', 'listening_speaking'], [], ['tong_hop'], ['a,b']]) {
       const e = loi(() => luu('BE', sai));
       assert(e?.status === 400 && e.details?.o === 'mon', `${JSON.stringify(sai)} → ${e?.status} ${e?.details?.o}`);
     }

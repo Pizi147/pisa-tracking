@@ -22,7 +22,7 @@ import { diemTuEval } from '../worklist/diemDong.ts';
 import { loi } from '../util.ts';
 import { entryBandsOf, kyVongCuaLuot, loadBundle } from '../fasttrack/attempts.ts';
 import { evaluateAttempt } from '../fasttrack/scoring.ts';
-import { evaluateRegular, nguongDatLop, programmeByCode, type ProgrammeInfo } from '../normal/regular.ts';
+import { evaluateRegular, nguongDatLop, programmeByCode, ctTheoLop, COT_CT_LOP, cotBaiLop, tenBaiLop, type ProgrammeInfo } from '../normal/regular.ts';
 
 export type OPhanTich = { dat: number; tong: number };
 export type PhanTichLop = {
@@ -55,7 +55,7 @@ export function phanTichNhieuLop(classIds: readonly number[], diemDot?: DiemDot)
   return new Map(classIds.map((id) => [id, phanTichTuBai(id, b, diemDot)]));
 }
 export const phanTichTuBai = (id: number, b: BaiLop, diemDot?: DiemDot): PhanTichLop =>
-  tinhMotLop(b.prog.get(id) ?? null, nguongDatLop(id), (b.hv.get(id) ?? []).length, b.bai.get(id) ?? [], b.bundle, diemDot);
+  tinhMotLop(id, b.prog.get(id) ?? null, nguongDatLop(id), (b.hv.get(id) ?? []).length, b.bai.get(id) ?? [], b.bundle, diemDot);
 
 /** 39c: phần NẠP (lớp · học viên đang xét · bài của họ · điểm) — bảng kỹ năng × đợt và bảng Kỹ năng của lớp (`kyNangLop`) dùng một lần đọc. */
 export type BaiLop = { ketThuc: readonly number[]; prog: Map<number, ProgrammeInfo | null>; hv: Map<number, { id: number; cycle_id: number | null }[]>; bai: Map<number, any[]>; bundle: ReturnType<typeof loadBundle> };
@@ -67,8 +67,8 @@ export function napBaiLop(classIds: readonly number[], diemDot?: DiemDot): BaiLo
   const hvCua = new Map<number, any[]>();
   const ketThuc: number[] = [];
   for (const l of lo(classIds)) {
-    for (const r of conn.prepare(`SELECT id, programme_code, status FROM classes WHERE id IN (${cho(l.length)})`).all(...l) as any[]) {
-      progCua.set(r.id, programmeByCode(r.programme_code));
+    for (const r of conn.prepare(`SELECT id, ${COT_CT_LOP}, status FROM classes WHERE id IN (${cho(l.length)})`).all(...l) as any[]) {
+      progCua.set(r.id, ctTheoLop(programmeByCode(r.programme_code), r));
       if (r.status === 'finished') ketThuc.push(r.id);
     }
     for (const r of conn.prepare(
@@ -108,7 +108,7 @@ export function napBaiLop(classIds: readonly number[], diemDot?: DiemDot): BaiLo
   return { ketThuc, prog: progCua, hv: hvCua, bai: theoLop, bundle };
 }
 
-function tinhMotLop(prog: ProgrammeInfo | null, nguong: number, soHocVien: number, attempts: any[], bundle: ReturnType<typeof loadBundle>, diemDot?: DiemDot): PhanTichLop {
+function tinhMotLop(classId: number, prog: ProgrammeInfo | null, nguong: number, soHocVien: number, attempts: any[], bundle: ReturnType<typeof loadBundle>, diemDot?: DiemDot): PhanTichLop {
   const thuong = prog?.scoringMode === 'ratio';
   const o: Record<string, OPhanTich> = {};
   const ds: PhanTichLop['ds'] = {};
@@ -143,8 +143,8 @@ function tinhMotLop(prog: ProgrammeInfo | null, nguong: number, soHocVien: numbe
       ],
       /* K2-40, PF6: cột theo mốc của chương trình — Pre FOU chỉ Cuối khoá, một dòng Tổng hợp. */
       cot: prog?.lapMoiTuan != null
-        ? soCp.map((n) => { const k = khoaBai('checkpoint', n); return { key: k, nhan: nhanBai(k) }; })
-        : (prog?.checkpoints.length ? prog.checkpoints.map((c) => c.kind) : ['progress', 'final'] as const)
+        ? soCp.map((n) => { const k = khoaBai('checkpoint', n); return { key: k, nhan: tenBaiLop(classId, 'checkpoint', n) ?? nhanBai(k) }; })
+        : cotBaiLop(classId)?.map((b) => ({ key: b.khoa, nhan: b.ten })) ?? (prog?.checkpoints.length ? prog.checkpoints.map((c) => c.kind) : ['progress', 'final'] as const)
           .map((k) => ({ key: k as string, nhan: ATTEMPT_KIND_SHORT[k as AttemptKind] ?? k })),
       o, ds, soHocVien,
     };

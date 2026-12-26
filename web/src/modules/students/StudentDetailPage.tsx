@@ -26,13 +26,14 @@ import { HangLoTrinh, loTrinhNay, tenLt, type LoTrinhCua } from './hoSo/HangLoTr
 import { PanelBuocTiep } from './PanelBuocTiep.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
 import { Nhan, NhanLich } from '../../ui/Nhan.tsx';
-import { CHU_DA_XONG, boCaseLoTrinhKhac, NHAN_VIEC_QUAN_LY, chuSauThi, chuTuanHoc, khoangTuan, bacDu, mucQuanLyHocVien, xemYThucTheoVai, soTenViet } from '@shared/domain/index.ts';
+import { type DaiHocVien, CHU_DA_XONG, boCaseLoTrinhKhac, NHAN_VIEC_QUAN_LY, chuSauThi, chuTuanHoc, khoangTuan, bacDu, mucQuanLyHocVien, xemYThucTheoVai, soTenViet } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { NutLienHe, baoPhGanNhat } from './hoSo/NutLienHe.tsx';
-import { DaiChoDuyet, DaiTamDung, DongThongTin, viecSangPanel, type Viec } from './DauHoSo.tsx';
+import { DaiChoDuyet, DaiTamDung, DongThongTin, viecCoTen, viecSangPanel, type Viec } from './DauHoSo.tsx';
 import { BinhLuanChiDoc } from '../congViec/BinhLuanViec.tsx';
 import { NutTask } from '../congViec/NutTask.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
+import { ViecCungHv } from '../congViec/ViecKhacHv.tsx';
 import { DemViecPanel, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { tenBoEm } from '../congViec/DanhSachViec.tsx';
 import { MoViecBuoc } from '../yThuc/KhoiTuyen.tsx';
@@ -322,7 +323,7 @@ export default function StudentDetailPage() {
   /** N48: người xem vào hồ sơ CHỈ nhờ ngoại lệ lớp cũ (máy chủ `chiXemLopCu`) — nhãn + dải chỉ xem; quyền ghi máy chủ đã tắt. */
   const lopCu = data.viewer?.lopCu as { den: string | null; lopCu: string | null; tu: string | null; lopMoi: string | null; gvcn: string | null } | null | undefined;
   const emHs = emCuaHoSo(data);
-  const dsViec: Viec[] = data.dauHoSo?.viec?.cuaBan ?? [];
+  const dsViec: Viec[] = data.dauHoSo?.viec?.cuaBan ?? [], dsKhac: Viec[] = data.dauHoSo?.viec?.nguoiKhac ?? [];
   /**
    * Bấm một việc ở "Việc cần làm" (③ R3.2, [XM-3]): CÙNG panel việc của Công việc, nổi phải, tại hồ sơ (không nhảy tab). Việc không có panel (Trao đổi với PH → tab
    * Phối hợp, Bàn giao → trang lớp) mở như cũ.
@@ -345,9 +346,31 @@ export default function StudentDetailPage() {
     return moBuocChung(v, { ...e, ten: e.ten || data.fullName, lop: e.lop ?? data.currentClass?.code ?? null },
       (w) => { if (viecMo && viecMo.it.key !== w.key) setTruocHs(viecMo.it); setViecMo({ it: w, ds: [] }); }, (chu) => toast.push('error', chu));
   };
+  /* 41c: "Việc khác với HV này" cuối panel = các việc của khối Công việc (đã nạp). */
+  const viecCungHv = { ds: [...dsViec, ...dsKhac].flatMap((x) => viecCoTen(x, emHs) ?? []), mo: (w: WorkItem) => {
+    const x = [...dsViec, ...dsKhac].find((y) => y.key === w.key), it = x && viecSangPanel(x, emHs);
+    if (it && viecMo) { setTruocHs(viecMo.it); setViecMo({ it, ds: [] }); }
+  } };
+  /** Nút ở dải chuyển lớp (Đổi ngày, Huỷ, Hoàn tác) và thẻ chuyển lớp đầu khối Công việc (ba lối mở phiếu bàn giao). */
+  const lamDai = (k: DaiHocVien['nut'][number] | 'doi-ngay') => {
+    const d = data.dai;
+    /* #8 (G4-08): huỷ thẳng tại dải + Hoàn tác — không mở lại panel, không hỏi lý do. */
+    /* N273 c13: Hoàn tác lần "Chuyển ngay" tại dải Đã chuyển — HV về lớp cũ y như trước (cùng đường Hoàn tác của panel Chuyển lớp). */
+    if (k === 'hoan-tac-chuyen') {
+      api.post(`/students/${data.id}/hoan-tac-chuyen-ngay`, { dao: d.dao })
+        .then(() => { invalidate('/classes'); invalidate('/hoc-vien-lop'); toast.push('ok', t('Đã hoàn tác — HV về lại {lop}', { lop: d.lopNguon.code })); reload(); })
+        .catch((e: any) => toast.push('error', e?.message ?? t('Không lưu được — thử lại.')));
+      return;
+    }
+    if (k === 'doi-ngay') { setViecQuanLy('chuyen-lop'); return; }
+    if (k === 'huy-lenh') { import('./ChuyenLopPanel.tsx').then((x) => x.huyQuyetDinhNgay(toast, d.lenhId, data.id, reload)).catch((e: any) => toast.push('error', e?.message ?? t('Không lưu được — thử lại.'))); return; }
+    /* BAN-GIAO-NHAN (chủ SP 05/11): đọc phiếu tại hồ sơ — trang lớp cũ 403 với GV lớp mới không dạy lớp cũ. */
+    if (k === 'doc-ban-giao') { const n = new URLSearchParams(params); n.set('ban-giao', String(d.lenhId)); setParams(n, { replace: true }); return; }
+    navigate(`/hoc-vien/lop/${d.lopNguon.id}?viec=ban-giao&lenh=${d.lenhId}${k === 'ban-giao-mon' && d.mon ? `&mon=${encodeURIComponent(d.mon.ma)}` : ''}`);
+  };
   /* "Việc tiếp ›": việc kế sau việc đang mở trong danh sách lúc mở, còn trong danh sách mới và mở được tại panel. */
   const keTiep = viecMo ? viecMo.ds.slice(viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1)
-    .find((x) => dsViec.some((y) => y.key === x.key) && viecSangPanel(x, emHs)) ?? null : null;
+    .find((x) => [...dsViec, ...dsKhac].some((y) => y.key === x.key) && viecSangPanel(x, emHs)) ?? null : null;
   /* A3-12 (③ K9d) · N354: ô "Ý thức" đầu hồ sơ — bậc đang có, đề xuất chờ duyệt, không có gì thì "Tốt"; đọc `/y-thuc` đã nạp, không thêm câu. */
   const yt = yThuc.data, duKien = yt?.deXuat?.status === 'cho_duyet' ? yt.deXuat.nhan : null, bacYt = yt?.bacNhan ? bacDu(dich(yt.bacNhan)) : null;
   const oYThuc = yt ? { bac: bacYt, wl: !!bacYt?.startsWith('WL'), duKien } : null;
@@ -494,23 +517,7 @@ export default function StudentDetailPage() {
         onQuayLai={data.status === 'inactive' && (tamDungSauThi || data.lopHoc?.quyen?.quayLai) ? () => setViecQuanLy('quay-lai') : undefined} />
 
       {/* PR-CT (mockup 20 — E): dải Sắp chuyển / Đã chuyển ngay dưới dòng thông tin đầu trang; nút theo vai do máy chủ quyết. */}
-      <DaiHocVienChuyen dai={data.dai ?? null} homNay={homNay}
-        onLam={(k) => {
-          const d = data.dai;
-          /* #8 (G4-08): huỷ thẳng tại dải + Hoàn tác — không mở lại panel, không hỏi lý do. */
-          /* N273 c13: Hoàn tác lần "Chuyển ngay" tại dải Đã chuyển — HV về lớp cũ y như trước (cùng đường Hoàn tác của panel Chuyển lớp). */
-          if (k === 'hoan-tac-chuyen') {
-            api.post(`/students/${data.id}/hoan-tac-chuyen-ngay`, { dao: d.dao })
-              .then(() => { invalidate('/classes'); invalidate('/hoc-vien-lop'); toast.push('ok', t('Đã hoàn tác — HV về lại {lop}', { lop: d.lopNguon.code })); reload(); })
-              .catch((e: any) => toast.push('error', e?.message ?? t('Không lưu được — thử lại.')));
-            return;
-          }
-          if (k === 'doi-ngay') { setViecQuanLy('chuyen-lop'); return; }
-          if (k === 'huy-lenh') { import('./ChuyenLopPanel.tsx').then((x) => x.huyQuyetDinhNgay(toast, d.lenhId, data.id, reload)).catch((e: any) => toast.push('error', e?.message ?? t('Không lưu được — thử lại.'))); return; }
-          /* BAN-GIAO-NHAN (chủ SP 05/11): đọc phiếu tại hồ sơ — trang lớp cũ 403 với GV lớp mới không dạy lớp cũ. */
-          if (k === 'doc-ban-giao') { const n = new URLSearchParams(params); n.set('ban-giao', String(d.lenhId)); setParams(n, { replace: true }); return; }
-          navigate(`/hoc-vien/lop/${d.lopNguon.id}?viec=ban-giao&lenh=${d.lenhId}${k === 'ban-giao-mon' && d.mon ? `&mon=${encodeURIComponent(d.mon.ma)}` : ''}`);
-        }} />
+      <DaiHocVienChuyen dai={data.dai ?? null} homNay={homNay} onLam={lamDai} />
 
       {/* PR-VAI-b (V1/K3-47): Quản lý duyệt ngay trong hồ sơ. */}
       {data.viewer.coTheDuyet && <DaiChoDuyet studentId={data.id} homNay={homNay} onDoi={reload} onThemPa={(caseId) => setOpenCase({ caseId, viec: 'them-pa' })} />}
@@ -538,9 +545,9 @@ export default function StudentDetailPage() {
               /* L6 / 2.3 (chủ SP 13/11): người không sửa thẳng Target (GV lớp) có "Đề xuất sửa" tại chỗ, không thành việc. */
               onDienTarget={laCu ? undefined : data.viewer.coTheSuaThongTin ? () => setViecQuanLy('info') : data.viewer.coTheDeXuatSua ? () => setViecQuanLy('de-xuat-sua') : undefined}
               chuDienTarget={data.viewer.coTheSuaThongTin ? t('Điền Target') : t('Đề xuất sửa')} />}
-            <CanChuY viec={laCu ? null : data.dauHoSo?.viec} rows={skillRows} buocTiep={laCu && bt?.cycleId !== cy.id ? null : data.buocTiep} homNay={homNay} dangMo={viecMo?.it.key ?? null}
+            <CanChuY viec={laCu ? null : data.dauHoSo?.viec} em={emHs} gvcn={phanCong.some((x) => x.isCore && x.classId === data.currentClass?.id)} dai={data.dai ?? null} onBanGiao={lamDai} buocTiep={laCu && bt?.cycleId !== cy.id ? null : data.buocTiep} homNay={homNay} dangMo={viecMo?.it.key ?? null}
               thay={cy?.ratio && lopLt != null && (laCu || data.status === 'finished') ? <NhanXetCuoi key={lopLt} studentId={data.id} classId={lopLt} /> : null}
-              onLam={lamViec} onMoCase={(id) => moCase(id)} onBuocTiep={cy ? () => moBuocTiep(bt?.cycleId ?? cy.id) : undefined} />
+              onLam={lamViec} onBuocTiep={cy ? () => moBuocTiep(bt?.cycleId ?? cy.id) : undefined} />
           </div>
         </section>
       </div>
@@ -652,10 +659,10 @@ export default function StudentDetailPage() {
       {/* GD-7: panel việc của Công việc, tại hồ sơ — lưu xong tải lại hồ sơ + bảng kỹ năng (thanh việc, cột Case cùng nguồn). */}
       <MoViecBuoc.Provider value={moBuoc}><QuayLaiPanel.Provider value={truocHs && viecMo ? { nhan: tenBoEm(truocHs), khoa: truocHs.key, onClick: () => { setViecMo({ it: truocHs, ds: [] }); setTruocHs(null); } } : null}>{/* KC-3 (N126 ①): Tuyến trong panel cũng bấm được bước */}
       {/* v31 d2: đầu panel "i / n" như hồ sơ lớp — vị trí việc trong danh sách lúc mở. */}
-      {viecMo && <DemViecPanel.Provider value={{ i: viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1, n: viecMo.ds.length, nhan: t('Việc cần làm') }}>
+      {viecMo && <ViecCungHv.Provider value={viecCungHv}><DemViecPanel.Provider value={{ i: viecMo.ds.findIndex((x) => x.key === viecMo.it.key) + 1, n: viecMo.ds.length, nhan: t('Công việc') }}>
         <PanelViec key={viecMo.it.key} it={viecMo.it} onDong={() => { setViecMo(null); setTruocHs(null); }} onDaLam={daLamViec}
           onTiep={keTiep ? () => lamViec(keTiep, viecMo.ds) : null} />
-      </DemViecPanel.Provider>}
+      </DemViecPanel.Provider></ViecCungHv.Provider>}
       </QuayLaiPanel.Provider></MoViecBuoc.Provider>
       {!viecMo && !ngan && nutTask('noi')}
 
@@ -889,7 +896,7 @@ function KetQuaThuongO({ a, ct }: { a: any; ct: string | null }) {
     <>
       <span className="inline-flex flex-wrap items-center gap-1">
         <span className={`font-semibold ${kq.dat || a.sosLevel === 0 ? 'text-kq-bang' : ''}`}>{dich(kq.chinh)}</span>
-        {a.kind !== 'final' && !khongChiaMon && a.sosLevel > 0 && <ChipSos muc={a.sosLevel} thuong dot="Progress Test" ten={null} kyNang={(a.skills ?? []).filter((s: any) => s.outcome === 'fail').map((s: any) => tenMonNgan(ct, s.skill))} />}
+        {a.kind !== 'final' && !khongChiaMon && a.sosLevel > 0 && <ChipSos muc={a.sosLevel} thuong dot={a.tenBai ?? 'Progress Test'} ten={null} kyNang={(a.skills ?? []).filter((s: any) => s.outcome === 'fail').map((s: any) => tenMonNgan(ct, s.skill))} />}
       </span>
       {kq.phu && <div className="text-xs text-slate-400">{dich(kq.phu)}</div>}
     </>

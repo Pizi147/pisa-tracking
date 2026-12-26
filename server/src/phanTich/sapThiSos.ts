@@ -15,7 +15,7 @@ import { badRequest, forbidden } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { latestAttempts } from '../worklist/danhGia.ts';
 import { lopCuaTap } from '../worklist/chuongTrinh.ts';
-import { sosCuaLuot, thongTinEm } from '../classes/hocVienSos.ts';
+import { lopCuaLuot, sosCuaLuot, thongTinEm } from '../classes/hocVienSos.ts';
 import { tenChiNhanh } from './tongHop.ts';
 import type { LocKetQuaThi } from './ketQuaThi.ts';
 
@@ -60,10 +60,10 @@ function tapSapThiSos(p: Principal, f: LocKetQuaThi, homNay: string): { em: Em[]
     if (!lich.size) return { em: [], den };
     /* "SOS hiện tại" = CÙNG luật `hvSosHienTai` (lượt mới nhất hợp lệ, gồm SOS tạm) — chỉ đánh giá các em này (em đã trong phạm vi ở câu trên). */
     const luot = latestAttempts([...lich.keys()].sort((a, b) => a - b), 'valid', homNay);
-    const em: Em[] = [];
+    const em: Em[] = [], lopLuot = lopCuaLuot(luot.values());
     for (const [sid, a] of luot) {
       if ((a.sosLevel ?? 0) <= 0) continue;
-      const s = sosCuaLuot(a);
+      const s = sosCuaLuot(a, lopLuot);
       em.push({ sid, ...lich.get(sid)!, muc: s.sosLevel as 1 | 2 | 3, luot: s.luot, kyNang: s.kyNang.map((k) => tenMonNgan(null, k)) });
     }
     return { em, den };
