@@ -371,7 +371,7 @@ export function HoTroHocVienTab() {
   const soTheoHan = <T extends { n: number; quaHan: number }>(x: T): T => (loc === 'qua-han' ? { ...x, n: x.quaHan } : x);
 
   /*
-   * CV-TAB — HÀNG TAB HẠNG MỤC (mockup `thiet-ke/v17-nhap/`): thứ tự cố định (`TAB_CV`; CV-M1: mọi vai cùng năm nhóm), tab rỗng ẩn, "Chờ bạn duyệt" đứng đầu khi có thẻ.
+   * CV-TAB — HÀNG TAB HẠNG MỤC (mockup `thiet-ke/v17-nhap/`): thứ tự cố định (`TAB_CV`; CV-M1: mọi vai cùng bốn nhóm), tab rỗng ẩn, "Chờ bạn duyệt" đứng đầu khi có thẻ.
    * Badge (AUDIT-UI B3) = dòng cần làm ngay của tab (quá hạn + hôm nay, như badge menu V13), đếm DÒNG máy chủ đã trả (`items`: khung · loại · người; chưa áp lọc hạn) — dữ liệu đã nạp, không gọi thêm.
    * Tab còn dòng giữ chỗ vừa xong (`giu`) vẫn hiện tới khi đổi nguồn. QL "Việc quản lý" luôn có (Giao việc · Vận hành ›).
    */

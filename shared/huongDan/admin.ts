@@ -23,7 +23,7 @@ export const HD_ADMIN: HuongDan = {
     /* ---------------------------------------------------------------- Điểm */
     {
       /* HD3-5: dòng Nhập hộ là việc của GV (mine = false) → "?" ở dòng mở thẻ GV + dải "làm thay"; thẻ này cho Tôi muốn…, tìm, panel ở Lịch Test. */
-      id: 'nhap-ho', ten: 'Nhập bù điểm', nhom: 'diem', tab: 'cham-diem',
+      id: 'nhap-ho', ten: 'Nhập bù điểm', nhom: 'diem', tab: 'case-hoc-thuat',
       tep: ['web/src/modules/congViec/HoTroHocVienTab.tsx', 'web/src/modules/congViec/DanhSachViec.tsx', 'web/src/modules/fasttrack/HopNhapDiem.tsx', 'web/src/modules/fasttrack/HopNhapDiemHop.tsx', 'web/src/modules/congViec/PanelViec.tsx'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Điểm', duong: CV, chi: { hd: 'cv-pham-vi', duong: CV, chu: 'Tìm lớp, HV hoặc lọc lớp ở hàng này.' } },
       loiTat: ['tong-quan', 'lich-test', 'diem-lop', 'nhap-diem', 'p-nhap-diem'], tatThem: ['⋯ hàng lớp › Nhập điểm'], cung: 'mở cùng lưới nhập.',

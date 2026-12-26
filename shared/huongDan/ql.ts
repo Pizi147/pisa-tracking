@@ -69,7 +69,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'nhap-ho', ten: 'Nhập bài quá hạn', nhom: 'diem',
       loiChinh: { man: 'tong-quan', chu: 'Tổng quan › Người quá hạn', duong: '/', chi: { hd: 'tq-gv', duong: '/', chu: 'Bấm số ở cột <b>Quá hạn</b> của GV.' } },
-      loiTat: ['cong-viec', 'p-nhap-diem'], tatThem: ['Công việc › Của GV › Chấm bài'], cung: 'mở cùng lưới nhập.',
+      loiTat: ['cong-viec', 'p-nhap-diem'], tatThem: ['Công việc › Của GV › Học thuật › Chấm Test'], cung: 'mở cùng lưới nhập.',
       buoc: ['Ở <b>Tổng quan</b>, bảng <b>Người quá hạn</b>: bấm số ở cột <b>Quá hạn</b> của GV.', 'Panel mở mọi việc quá hạn của người đó; chọn dòng chấm điểm.',
         'Bấm dòng, gõ điểm; HV vắng gõ <b>-</b>, rồi lưu.'],
       tuKhac: ['chấm thay', 'nhập thay', 'quá hạn', 'điểm', 'nhập điểm', 'enter score', 'overdue'],
@@ -85,9 +85,9 @@ const HD_QL_DAY: HuongDan = {
     /* ---------------------------------------------------------------- Case và PA */
     {
       id: 'case-lam-thay', ten: 'Xác nhận PA, ghi kết quả thay GV', nhom: 'case',
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Của GV › Case & phương án', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Chọn <b>Của GV</b>, việc Case nằm ở tab <b>Case & phương án</b>.' } },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Của GV › Học thuật', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Chọn <b>Của GV</b>, việc Case nằm ở tab <b>Học thuật</b>.' } },
       loiTat: ['ho-so-hv', 'p-case', 'p-ket-qua-pa'], cung: 'mở cùng Case.',
-      buoc: ['Mở <b>Công việc</b>, chọn <b>Của GV</b>, tab <b>Case & phương án</b> (mục Mô tả Case · Phương án · Kết quả PA).',
+      buoc: ['Mở <b>Công việc</b>, chọn <b>Của GV</b>, tab <b>Học thuật</b> (mục Mô tả Case · Phương án · Kết quả PA).',
         'Bấm dòng mở form việc Case / PA (cả việc của GV); lịch sử ghi tên bạn.',
         'Ghi kết quả: <b>Lưu nháp</b> là tạm, chưa chốt; nút lưu ở chân là chốt — cần đổi thì <b>Sửa kết quả</b>.'],
       tuKhac: ['phương án', 'sos', 'kết quả', 'xác nhận', 'làm thay', 'lưu nháp', 'chọn pa', 'confirm'],
@@ -125,10 +125,10 @@ const HD_QL_DAY: HuongDan = {
       tuKhac: ['dừng PA', 'end PA', 'stop'],
     },
     {
-      id: 'phoi-hop-sos', ten: 'Phối hợp SOS: theo dõi, sửa việc GVCN', nhom: 'case', tab: 'y-thuc',
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Phối hợp SOS', duong: CV },
+      id: 'phoi-hop-sos', ten: 'Phối hợp SOS: theo dõi, sửa việc GVCN', nhom: 'case', tab: 'case-hoc-thuat',
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Học thuật › Phối hợp SOS', duong: CV },
       loiTat: ['ho-so-lop', 'ho-so-hv', 'p-phoi-hop'], cung: 'mở cùng danh sách phối hợp.',
-      buoc: ['Mở <b>Công việc</b>, tab <b>Ý thức & phối hợp</b>, mục <b>Phối hợp SOS</b>: mỗi dòng một lớp; chọn <b>Tất cả</b> để thấy mọi GVCN.',
+      buoc: ['Mở <b>Công việc</b>, tab <b>Học thuật</b>, mục <b>Phối hợp SOS</b>: mỗi dòng một lớp; chọn <b>Tất cả</b> để thấy mọi GVCN.',
         'Mở việc của HV: gõ <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>; Head sửa được việc GVCN.',
         'Bước GVCN bỏ khi mở tuyến: <b>Duyệt</b> hoặc <b>Từ chối</b> ở <b>Chờ duyệt</b>; quá hạn chưa trả lời thì bước đó bỏ.',
         'Meeting CX / GĐCN: GĐCN ghi kết quả họp (không có thì CX, rồi Head), TVV báo gia đình không chờ họp; bạn đọc ở cột Kết quả.'],
@@ -189,9 +189,9 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'xu-ly-vi-pham', ten: 'Xử lý vi phạm (việc của GVCN)', nhom: 'hv', tab: 'y-thuc',
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Vi phạm', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & PH › Vi phạm', duong: CV },
       loiTat: ['ho-so-lop', 'p-xu-ly'], tatThem: ['⋯ dòng HV › Xác nhận xử lý'], cung: 'mở cùng panel xử lý.',
-      buoc: ['Mở <b>Công việc</b>, tab <b>Ý thức & phối hợp</b>, dòng <b>Xử lý vi phạm</b>: cùng panel của GVCN.', 'Không cần xử lý: <b>Chỉ ghi nhận</b>; 3 vi phạm trong 2 tuần thì phải xử lý.', 'Xử lý: bấm <b>Xử lý vi phạm</b>, chọn <b>Bậc xử lý</b>, <b>Lưu xử lý</b>; lưu sai thì <b>Thu hồi…</b>.'],
+      buoc: ['Mở <b>Công việc</b>, tab <b>Ý thức & PH</b>, dòng <b>Xử lý vi phạm</b>: cùng panel của GVCN.', 'Không cần xử lý: <b>Chỉ ghi nhận</b>; 3 vi phạm trong 2 tuần thì phải xử lý.', 'Xử lý: bấm <b>Xử lý vi phạm</b>, chọn <b>Bậc xử lý</b>, <b>Lưu xử lý</b>; lưu sai thì <b>Thu hồi…</b>.'],
       tuKhac: ['xử lý', 'bậc', 'wl', 'warning letter', 'report'],
     },
     {
@@ -236,9 +236,9 @@ const HD_QL_DAY: HuongDan = {
       tuKhac: ['hết khoá', 'lên lớp', 'học lại', 'lộ trình tiếp theo', 'end of course'],
     },
     {
-      id: 'ky-vong', ten: 'Chốt Kết quả đầu ra (lên FT)', nhom: 'hv', tab: 'van-hanh', viecWeb: ['ky_vong_dau_ra'],
+      id: 'ky-vong', ten: 'Chốt Kết quả đầu ra (lên FT)', nhom: 'hv', tab: 'case-hoc-thuat', viecWeb: ['ky_vong_dau_ra'],
       tep: ['web/src/modules/classes/BangKqdrLopFt.tsx', 'web/src/modules/classes/CuoiKhoaLop.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Hồ sơ & lộ trình › Xét kỳ vọng sau lên FT', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Học thuật › Xét kỳ vọng sau lên FT', duong: CV },
       loiTat: ['ho-so-lop'], cung: 'mở cùng bảng Kết quả đầu ra.',
       khiCo: 'Lớp FOU, BE, ELE có HV lên FT chưa kết luận.',
       buoc: ['Bấm <b>Kết quả đầu ra ›</b> hoặc <b>Cuối khoá ›</b> ở dòng.', 'Ô HV: <b>Chốt…</b> → <b>Đạt</b>, <b>Không đạt · Trung tâm</b> hoặc <b>Không đạt · Học viên</b>.', 'Bấm <b>Lưu</b>.'],
@@ -259,7 +259,7 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'bao-ph', ten: 'Trao đổi với PH về vi phạm (việc của TVV)', nhom: 'hv', tab: 'y-thuc',
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Trao đổi với PH', duong: CV },
+      loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & PH › Trao đổi với PH', duong: CV },
       loiTat: ['p-bao-ph'], cung: 'mở cùng panel.',
       buoc: ['HV chưa có TVV: Lead TVV giữ, không có Lead TVV thì là việc của bạn; <b>Tất cả</b> để thấy cả việc của TVV.', 'Panel <b>Trao đổi với PH</b>: ghi <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>.', 'Không cần báo: <b>⋯ › Bỏ việc…</b>, ghi lý do; <b>Khôi phục</b> được.'],
       tuKhac: ['báo ph', 'gọi phụ huynh', 'phụ huynh', 'parent call'],
@@ -401,7 +401,7 @@ const HD_QL_DAY: HuongDan = {
     },
     {
       id: 'em-chua-tvv', ten: 'HV chưa có TVV', the: 'chot-ngay-thi',
-      may: ['Việc TVV về Lead TVV; chi nhánh không có Lead TVV thì về Head, ở Ý thức & phối hợp và Hồ sơ & lộ trình.'],
+      may: ['Việc TVV về Lead TVV; chi nhánh không có Lead TVV thì về Head, ở Ý thức & PH và Hồ sơ & lộ trình.'],
       ban: 'Làm ngay ở <b>Của tôi</b>; HV có TVV thì việc mới về TVV.',
       ai: ['GVCN, GV vẫn làm việc của mình.'],
       tuKhac: ['không có tvv', 'chưa có tvv', 'tư vấn viên', 'consultant'],
@@ -579,8 +579,8 @@ const HD_QL_DAY: HuongDan = {
         { id: 'ql-cd-nhieu', ten: 'Duyệt nhiều', buoc: ['Đề xuất PA: đánh dấu ô ở các thẻ cùng loại.', '<b>Duyệt n yêu cầu</b> hoặc <b>Từ chối n…</b>.'] },
         { id: 'ql-cv-cua-gv', ten: 'Việc của GV', buoc: ['<b>Của tôi · Của GV · Tất cả</b>; một người: chọn ở ô cạnh đó.', '<b>Trạng thái</b>: Chưa xong · Đã xong · Tất cả, cả khi xem việc của người khác.'],
           chi: { hd: 'cv-pham-vi', duong: CV, chu: 'Chọn việc của ai, trạng thái ở đây.' } },
-        { id: 'cv-nhap-ho', viec: 'nhap-ho', ten: 'Nhập bài quá hạn', buoc: ['Chọn <b>Của GV</b>, tab <b>Chấm bài</b>: dòng quá hạn tô đỏ.', 'Bấm <b>Nhập điểm</b>, gõ điểm; HV vắng gõ <b>-</b>.'] },
-        { id: 'cv-y-thuc', viec: 'phoi-hop-sos', ten: 'Phối hợp SOS', buoc: ['Tab <b>Ý thức & phối hợp</b>, mục <b>Phối hợp SOS</b>: bấm dòng lớp, sửa được việc GVCN, không cần nút riêng.', 'Xử lý vi phạm: dòng <b>Xử lý vi phạm</b> cùng tab.'] },
+        { id: 'cv-nhap-ho', viec: 'nhap-ho', ten: 'Nhập bài quá hạn', buoc: ['Chọn <b>Của GV</b>, tab <b>Học thuật</b>, mục <b>Chấm Test</b>: dòng quá hạn tô đỏ.', 'Bấm <b>Nhập điểm</b>, gõ điểm; HV vắng gõ <b>-</b>.'] },
+        { id: 'cv-y-thuc', viec: 'phoi-hop-sos', ten: 'Phối hợp SOS', buoc: ['Tab <b>Học thuật</b>, mục <b>Phối hợp SOS</b>: bấm dòng lớp, sửa được việc GVCN, không cần nút riêng.', 'Xử lý vi phạm: dòng <b>Xử lý vi phạm</b> ở tab <b>Ý thức & PH</b>.'] },
         mucGv('cong-viec', 'cv-gop'), mucGv('cong-viec', 'cv-qua-han'),
       ],
     },
@@ -699,7 +699,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'p-chot-ngay-thi', ten: 'Chốt ngày thi đang mở', duong: [], panel: 'chot-ngay-thi', the: 'chot-ngay-thi',
       dangO: { cau: 'Chốt ngày thi của một HV; chưa có ngày thì ghi tháng thi.' },
-      khongLam: [{ ten: 'Trao đổi với PH về vi phạm', den: { chu: 'Công việc › Ý thức & phối hợp', duong: CV } }],
+      khongLam: [{ ten: 'Trao đổi với PH về vi phạm', den: { chu: 'Công việc › Ý thức & PH', duong: CV } }],
       muc: [{ id: 'pcn-chot', viec: 'chot-ngay-thi', ten: 'Chốt ngày thi', buoc: ['Chọn <b>Ngày thi</b> hoặc <b>Tháng thi</b>, bấm <b>Chốt</b>.', '<b>Dời tháng dự kiến</b> khi chưa chắc ngày.'] }],
     },
     {
@@ -723,7 +723,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'p-bao-ph', ten: 'Trao đổi với PH đang mở', duong: [], panel: 'bao-ph',
       dangO: { cau: 'Ghi lần báo phụ huynh sau xử lý vi phạm hoặc Meeting.' },
-      khongLam: [{ ten: 'Xử lý vi phạm', den: { chu: 'Công việc › Ý thức & phối hợp', duong: CV } }],
+      khongLam: [{ ten: 'Xử lý vi phạm', den: { chu: 'Công việc › Ý thức & PH', duong: CV } }],
       muc: [{ id: 'pbp-ghi', viec: 'bao-ph', ten: 'Trao đổi với PH về vi phạm', buoc: ['Ghi <b>Kết quả / ghi chú</b> (PH nói gì, hẹn gì).', 'Bấm dấu tròn <b>Chưa hoàn thành</b>.'] }],
     },
     {

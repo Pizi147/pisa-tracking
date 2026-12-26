@@ -10,7 +10,7 @@ export const EN_PR73 = {
   '{hang:chu_nhat}; quá hạn: Head thấy ở Tổng quan.': '{hang:chu_nhat}; late: the Head sees it on Home.',
   'Từ 70 % Case tự hoàn thành; dưới 70 % Case vẫn mở.': 'From 70 % the Case completes itself; below 70 % the Case stays open.',
   'Bàn giao quá hạn: Head thấy ở Tổng quan, HV vẫn chuyển đúng tuần.': 'Late handover: the Head sees it on Home; the student still moves on schedule.',
-  'Head thấy việc quá hạn ở Tổng quan; việc Ý thức & phối hợp quá hạn từ 7 ngày: Head được báo.': 'The Head sees late tasks on Home; Conduct & coordination tasks 7+ days late alert the Head.',
+  'Head thấy việc quá hạn ở Tổng quan; việc Ý thức, Phối hợp SOS quá hạn từ 7 ngày: Head được báo.': 'The Head sees late tasks on Home; Conduct and SOS coordination tasks 7+ days late alert the Head.',
   'Xử lý vi phạm về sau: <b>Thu hồi…</b> ở tab Ý thức, áp ngay, có Hoàn tác.': 'Undo an incident action later: <b>Revoke…</b> on the Conduct tab, applied at once, with Undo.',
   'Lần xử lý sai: mở lần đó, <b>Thu hồi…</b> ghi lý do; áp ngay, có Hoàn tác.': 'Wrong action: open it, <b>Revoke…</b> with a reason; applied at once, with Undo.',
   'GV bộ môn và GVCN cùng hạn: {hang:chu_nhat}; quá hạn: Head thấy ở Tổng quan.': 'Subject and homeroom teachers share one deadline: {hang:chu_nhat}; late: the Head sees it on Home.',

@@ -18,6 +18,8 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
   const accounts: any = await import('../platform/accounts.ts');
   const d: any = await import('../../../shared/domain/index.ts');
   console.log('\nĐỢT 39a-1 — cây bốn hạng mục');
+  const goc = fileURLToPath(new URL('../../../../', import.meta.url));
+  const web = (tep: string) => readFileSync(`${goc}web/src/modules/${tep}`, 'utf8');
 
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
   const viecCua = (p: any, o: object = {}) => { xoaNho(); return mywork.myWork(p, o) as { items: any[]; dong: any[] }; };
@@ -123,6 +125,8 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
   }));
 
   check('D39a1-3 nơi suy từ nhóm · Vận hành: bài chấm cộng vào Học thuật, tổng "Chưa làm" không đổi; "Việc đúng hạn" đủ tab; Tổng quan ghi "chấm"', () => {
+    /* Bảng dựng cột theo `NHOM_VIEC`: hàng "Chưa có người giữ" lấy cột theo khoá, không theo số thứ tự (bốn nhóm thì cot[9] trống → sập trang). */
+    assert(!/cot\[[3-9]\]/.test(web('phanTich/BangVanHanh.tsx')), 'bảng Vận hành lấy cột theo số thứ tự');
     assert(d.nhomVh('bai', '') === HT && Object.keys(d.nhomRong()).join() === d.NHOM_VIEC.join(), `bài → ${d.nhomVh('bai', '')}`);
     const nhom = d.nhomRong(), cho = [['bai', ''], ['bai', ''], ['viec', 'cause'], ['viec', 'phoi_hop_sos'], ['viec', 'yt_xu_ly'], ['bcph', 'bao_cao_ph']];
     for (const [l, k] of cho) nhom[d.nhomVh(l, k)].chua += 1;
@@ -182,12 +186,10 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
   }));
 
   // ---------------------------------------------------------------- 6. Chip (hàm web chạy thật)
-  const goc = fileURLToPath(new URL('../../../../', import.meta.url));
   const { build } = await import('esbuild');
   const goi = await build({ entryPoints: [`${goc}web/src/modules/congViec/LopCuaToi.tsx`], bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', alias: { '@shared': `${goc}shared` }, loader: { '.css': 'empty', '.woff2': 'empty', '.svg': 'empty' },
     logLevel: 'silent', banner: { js: `import { createRequire as taoYeuCau } from 'node:module'; const require = taoYeuCau(${JSON.stringify(import.meta.url)});` } });
   const lct: any = await import(`data:text/javascript;base64,${Buffer.from(goi.outputFiles[0].contents).toString('base64')}`);
-  const web = (tep: string) => readFileSync(`${goc}web/src/modules/${tep}`, 'utf8');
   const v = (group: string, sid: number | null, o: object = {}) => ({ ...viecGia(group, o), key: `${group}:${sid}:${JSON.stringify(o)}`, tieuDe: '', studentId: sid, studentName: `HV ${sid}`, classId: 7, classCode: 'MB FT 101', contextLabel: '', urgency: 'normal', due: null, ownerId: 3, mine: true });
 
   check('D39a1-6 chip · lớp có 2 việc chấm, 1 Case → một chip "Học thuật 3"; Speaking chung không đếm; bốn chip đúng tên', () => {

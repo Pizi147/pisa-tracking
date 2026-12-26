@@ -1836,8 +1836,8 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 34: chụp lại 4 băm (7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ hạn "Kết quả họp" không trước Xếp lịch họp (`hanPhanMeeting`). So JSON ×1 trước ↔ sau theo khoá việc: lệch CHỈ `due`
        của 5 việc (18/09 → 20/09) và thứ tự theo hạn. Đã kiểm: trả đúng hàm đó về cũ trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0).
        Trước: QL toi 0947db62e767fc33 · QL tat-ca 463c7240a17ca82a · QT tat-ca 17ecf6994070878e · QT tat-ca cn 06281fae9b366c62 */
-    'GVCN_THUONG toi': 'ab6fe13f033d134c', 'ADMIN toi': '7ced770f81f031ae', 'QL tat-ca': '9182b5f8f132b4bc', 'QT tat-ca': 'ce4f9e7d852c4c62',
-    'QT tat-ca cn': 'e67d972ef2964de0', 'QL gvcn': 'ab138e72f6660c3a', 'GVS toi': 'c29d15ef61be587c',
+    'GVCN_THUONG toi': 'ab6fe13f033d134c', 'ADMIN toi': '7ced770f81f031ae', 'QL tat-ca': 'd80a4b75245caa5c', 'QT tat-ca': '43e491e40749fcaa',
+    'QT tat-ca cn': '8d335cb044207110', 'QL gvcn': 'ab138e72f6660c3a', 'GVS toi': 'c29d15ef61be587c',
     /* Đợt 36c (N487 ⑥, chủ SP 25/12 "Phải gán TVV thôi"): chụp lại 4 băm (QL toi, QL / QT tat-ca, QT tat-ca cn; 7 góc khác giữ) — đổi CÓ CHỦ Ý CHỈ `actionLabel` của việc báo PH Head giữ
        vì HV chưa có TVV: "Ghi báo PH" / "Ghi KQ" → "Gán TVV". Đã kiểm: bỏ đúng nhãn đó trong bản build → cả 11 băm trùng ảnh trước (TD4-a ✓).
        Trước: QL toi f213dd6f1d339479 · QL tat-ca 2848ef27e6abca89 · QT tat-ca 7d9769d8bd410bb5 · QT tat-ca cn 7dac9546a211db3f (giá trị mới thay tại chỗ ở các dòng băm phía trên)
@@ -1916,6 +1916,9 @@ await checkAsync('TD4-a (×3) · Công việc trùng JSON ảnh chụp trước 
     /* Đợt 36a: chụp lại 'QL toi' / 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' (7 góc khác giữ) — đổi CÓ CHỦ Ý: thêm việc `thieu-mt:` (HV FT thiếu MT, "Xếp lịch MTn" của Head) và
        câu gợi ý nhóm Trao đổi với PH · Meeting ("không có Lead TVV thì Head gán TVV"). Đã kiểm: tắt đúng hai điều đó trong bản build → cả 11 băm trùng ảnh trước (tocDo EXIT 0).
        Trước: QL toi f213dd6f1d339479 · QL tat-ca 2848ef27e6abca89 · QT tat-ca 7d9769d8bd410bb5 · QT tat-ca cn 7dac9546a211db3f */
+    /* Đợt 39a-1 (N495 ⑫): chụp lại 'QL tat-ca' / 'QT tat-ca' / 'QT tat-ca cn' (8 góc khác giữ) — đổi nhóm / mục: `hangMuc` việc tay "mock" đọc thành "cham-test"
+       (Mock Test, Progress / Final, Checkpoint gộp một mục Chấm Test). Đã kiểm: trả ngược đúng chữ đó trước khi băm thì cả 11 băm trùng ảnh trước (TD4-a ✓).
+       Trước: QL tat-ca 9182b5f8f132b4bc · QT tat-ca ce4f9e7d852c4c62 · QT tat-ca cn e67d972ef2964de0 */
   };
   const p = (v: Vai) => loadPrincipal(USER[v]);
   const goc: [string, () => unknown][] = [

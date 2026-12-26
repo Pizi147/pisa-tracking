@@ -24,7 +24,7 @@ export const VIEC_TVV: ViecHd[] = [
   {
     id: 'xem-viec', ten: 'Xem việc của bạn', nhom: 'khac',
     loiChinh: { man: 'cong-viec', chu: 'Công việc', duong: CV, chi: { hd: 'nav-cong-viec', chu: 'Bấm <b>Công việc</b> — mọi việc của bạn ở đây.' } },
-    buoc: ['Mở <b>Công việc</b>, cột trái: <b>Ý thức & phối hợp</b> · <b>Hồ sơ & lộ trình</b> · <b>Vận hành</b>.',
+    buoc: ['Mở <b>Công việc</b>, cột trái: <b>Học thuật</b> · <b>Ý thức & PH</b> · <b>Hồ sơ & lộ trình</b> · <b>Vận hành</b>.',
       'Bấm dòng HV: panel mở bên phải, xong không rời trang.',
       '<b>Trạng thái</b> xem cả việc đã xong; xong hơn 30 ngày ở <b>Lưu trữ ›</b>.'],
     tuKhac: ['việc', 'todo', 'tasks'],
@@ -42,7 +42,7 @@ export const VIEC_TVV: ViecHd[] = [
        duyệt": chỉ Nâng 1 bậc có việc ngay, cách khác khi QL duyệt / máy chốt (`xuLy.ts:206, 1086`). */
     id: 'bao-ph', ten: 'Trao đổi với PH', nhom: 'hv', tab: 'bao-ph', viecWeb: ['bao_ph_yt'],
     tep: ['web/src/modules/congViec/PanelBaoPhTvv.tsx', 'web/src/modules/congViec/KhoiGiaoViec.tsx', 'web/src/ui/DongHan.tsx', 'server/src/worklist/mywork.ts', 'server/src/yThuc/baoPhTvv.ts'],
-    loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Trao đổi với PH', duong: CV, chi: { hd: ['p-bao-ph-kq', 'cv-dong'], duong: CV, chu: 'Bấm dòng <b>Trao đổi với PH</b>: ghi kết quả gọi, bấm dấu tròn <b>Chưa hoàn thành</b> trong panel.' } },
+    loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & PH › Trao đổi với PH', duong: CV, chi: { hd: ['p-bao-ph-kq', 'cv-dong'], duong: CV, chu: 'Bấm dòng <b>Trao đổi với PH</b>: ghi kết quả gọi, bấm dấu tròn <b>Chưa hoàn thành</b> trong panel.' } },
     loiTat: ['p-bao-ph'], cung: 'mở cùng panel.',
     khiCo: 'Vi phạm, thu hồi, GV báo tình hình, hoặc kết quả Progress / Final lớp thường.',
     buoc: ['Gọi PH, ghi <b>Kết quả / ghi chú</b> (PH nói gì, hẹn gì).', 'Bấm dấu tròn <b>Chưa hoàn thành</b>.'],
@@ -56,7 +56,7 @@ export const VIEC_TVV: ViecHd[] = [
   {
     id: 'bao-ph-meeting', ten: 'Trao đổi với PH · Meeting CX/GĐCN', nhom: 'hv', tab: 'bao-ph', viecWeb: ['phoi_hop_tvv'],
     tep: ['web/src/modules/yThuc/BangPhoiHop.tsx', 'web/src/modules/congViec/KhoiGiaoViec.tsx', 'server/src/worklist/mywork.ts', 'server/src/yThuc/baoPhTvv.ts'],
-    loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Trao đổi với PH', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Bấm dòng <b>Trao đổi với PH · Meeting CX/GĐCN</b>.' } },
+    loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & PH › Trao đổi với PH', duong: CV, chi: { hd: 'cv-dong', duong: CV, chu: 'Bấm dòng <b>Trao đổi với PH · Meeting CX/GĐCN</b>.' } },
     loiTat: ['p-phoi-hop'], cung: 'mở cùng bảng.',
     khiCo: 'HV lên SOS sau lượt Mock: việc đến khi GVCN mở tuyến, cùng lúc với việc của người khác.',
     buoc: ['Bấm dòng: panel mở bên phải.', 'Gọi PH, gõ <b>Kết quả / ghi chú</b>.', 'Bấm dấu tròn <b>Chưa hoàn thành</b>.'],
@@ -69,8 +69,8 @@ export const VIEC_TVV: ViecHd[] = [
   },
   {
     /* GV-1 (N58, B2): hai phần Meeting CX / GĐCN — BPXL xếp lịch, GĐCN/CX ghi kết quả họp; TVV xếp khi chi nhánh chưa có BPXL, nhập hộ CX. */
-    id: 'meeting-phan', ten: 'Xếp lịch họp, Kết quả họp', nhom: 'hv', tab: 'bao-ph', viecWeb: ['meeting_xep_lich', 'meeting_ket_qua'],
-    loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Phối hợp SOS', duong: CV },
+    id: 'meeting-phan', ten: 'Xếp lịch họp, Kết quả họp', nhom: 'hv', tab: 'case-hoc-thuat', viecWeb: ['meeting_xep_lich', 'meeting_ket_qua'],
+    loiChinh: { man: 'cong-viec', chu: 'Công việc › Học thuật › Phối hợp SOS', duong: CV },
     loiTat: ['p-phoi-hop'], cung: 'mở cùng bảng.',
     khiCo: 'HV lên SOS sau lượt Mock: việc đến khi GVCN mở tuyến, cùng lúc với việc của người khác.',
     buoc: ['<b>Xếp lịch họp</b>: hẹn xong thì bấm dấu tròn <b>Chưa hoàn thành</b>.', '<b>Kết quả họp</b>: ghi kết quả rồi bấm dấu tròn; TVV cũng ghi hộ được.'],
@@ -81,7 +81,7 @@ export const VIEC_TVV: ViecHd[] = [
   },
   {
     id: 'han-bao-ph', ten: 'Sửa hạn, bỏ việc Trao đổi với PH', nhom: 'hv',
-    loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Trao đổi với PH', duong: CV },
+    loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & PH › Trao đổi với PH', duong: CV },
     loiTat: ['p-bao-ph'], cung: 'mở cùng panel.',
     buoc: ['Trong panel, bấm ô <b>Hạn</b>, chọn ngày: lưu ngay, không xin duyệt; <b>Về mặc định</b> trả hạn cũ.',
       'Không cần báo nữa: <b>⋯ › Bỏ việc…</b> (việc theo quy chế: <b>Đề nghị bỏ…</b>, Head duyệt), ghi lý do; <b>Hoàn tác</b> hoặc <b>Khôi phục</b> được.'],
@@ -90,7 +90,7 @@ export const VIEC_TVV: ViecHd[] = [
   {
     /* A3-14 (N61): TVV / CX / Head trả lại; GV nhận việc "Vi phạm bị trả lại". */
     id: 'tra-lai-vi-pham', ten: 'Trả lại vi phạm', nhom: 'hv', tab: 'bao-ph',
-    loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Trao đổi với PH', duong: CV },
+    loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & PH › Trao đổi với PH', duong: CV },
     khiCo: 'Vi phạm GVCN ghi chưa đúng, HV chưa thể báo PH.',
     buoc: ['Panel Trao đổi với PH về vi phạm: bấm <b>Trả lại</b> ở vi phạm đó, gõ <b>Lý do trả lại</b>.',
       'Lấy lại: <b>Rút</b>; bấm nhầm: <b>Hoàn tác</b>.'],

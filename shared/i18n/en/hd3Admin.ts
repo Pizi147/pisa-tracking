@@ -92,6 +92,5 @@ export const EN_HD3_ADMIN = {
   'Điểm sửa được mọi lúc, có lịch sử; điểm đã huỷ được cất lại.': 'Scores can be edited any time, with history; cancelled scores are kept.',
   'Đã thi → <b>Cập nhật kết quả thi thật</b> → <b>Chọn bước tiếp</b>; hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả, đổi được ở ô <b>Hạn</b>.': 'Exam taken → <b>Update real exam result</b> → <b>Choose next step</b>; due {han:buoc_tiep_sau_thi} from the result date, changeable in the <b>Due</b> box.',
   'Ở <b>Tổng quan</b>, bấm số ở ô <b>Điểm chưa đủ</b>: bảng lớp, bài Test, còn thiếu, người phụ trách, hạn.': 'In <b>Home</b>, click the number in <b>Scores missing</b>: a table of class, test, missing, owner, due date.',
-  'Ở tab Chấm bài; một GV: <b>Lọc thêm</b> rồi chọn GV.': 'On the Grading tab; one teacher: <b>More filters</b> then pick the teacher.',
   'Ô Speaking: chọn <b>GV chấm</b> trước khi lưu.': 'Speaking cell: pick the <b>Marker</b> before saving.',
 } as const;

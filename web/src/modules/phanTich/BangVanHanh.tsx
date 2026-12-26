@@ -146,19 +146,20 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
     }
   };
 
+  const cotCua = (k: string) => cot.find((c) => c.key === k)!;
   const coChuaGiu = !loc && (data?.chuaGiu.chuaLam ?? 0) > 0;
   const hangChan = coChuaGiu && !dienThoai ? (
     <tr className="tong">
-      <OBang c={cot[0]}>
+      <OBang c={cotCua('ten')}>
         <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block w-5" />
           <span className="grid leading-tight"><span className="font-semibold italic text-[color:var(--text-dim)]">{t('Chưa có người giữ')}</span>
             <span className="whitespace-nowrap text-xs text-[color:var(--text-faint)]" data-phu-odiem="">{t('chưa phân công — Head giao người')}</span></span></span>
       </OBang>
-      <OBang c={cot[1]} />
-      {NHOM_VIEC.map((k, i) => <OBang key={k} c={cot[2 + i]}><SoNhom x={cg.nhom[k]} nhan={`${t('Chưa có người giữ')} · ${NHOM_VIEC_LABEL[k]}`} onClick={() => moChuaGiu('chua', k)} /></OBang>)}
-      <OBang c={cot[7]}><SoBam n={cg.chuaLam} nhan={t('{n} việc chưa có người giữ', { n: cg.chuaLam })} onClick={() => moChuaGiu('chua')} /></OBang>
-      <OBang c={cot[8]}><SoBam n={cg.quaHan} do nhan={t('{n} việc quá hạn chưa có người giữ', { n: cg.quaHan })} onClick={() => moChuaGiu('qh')} /></OBang>
-      <OBang c={cot[9]}>{GACH}</OBang>
+      <OBang c={cotCua('vai')} />
+      {NHOM_VIEC.map((k) => <OBang key={k} c={cotCua(k)}><SoNhom x={cg.nhom[k]} nhan={`${t('Chưa có người giữ')} · ${NHOM_VIEC_LABEL[k]}`} onClick={() => moChuaGiu('chua', k)} /></OBang>)}
+      <OBang c={cotCua('chua')}><SoBam n={cg.chuaLam} nhan={t('{n} việc chưa có người giữ', { n: cg.chuaLam })} onClick={() => moChuaGiu('chua')} /></OBang>
+      <OBang c={cotCua('qh')}><SoBam n={cg.quaHan} do nhan={t('{n} việc quá hạn chưa có người giữ', { n: cg.quaHan })} onClick={() => moChuaGiu('qh')} /></OBang>
+      <OBang c={cotCua('pt')}>{GACH}</OBang>
     </tr>
   ) : null;
 
@@ -178,7 +179,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
         <TenNguoi h={d.h} khoang={khoang} className="min-w-0 truncate" />
         <span className="text-[13px] text-[color:var(--text-dim)]">{vaiCua(d.h, vai).join(' · ')}</span>
       </div>
-      <div className={O3}>{['chua', 'qh', 'pt'].map((k) => <span key={k} className="inline-flex h-9 items-center pl-1.5">{oCua(d, cot.find((c) => c.key === k)!)}</span>)}</div>
+      <div className={O3}>{['chua', 'qh', 'pt'].map((k) => <span key={k} className="inline-flex h-9 items-center pl-1.5">{oCua(d, cotCua(k))}</span>)}</div>
       {dongNhom375(d.s.nhom, (k) => moPanel(d.h, d.vai, 'chua', k), d.h.ten)}
     </div>
   );

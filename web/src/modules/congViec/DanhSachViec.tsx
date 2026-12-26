@@ -540,7 +540,7 @@ function dongDiem(it: WorkItem): { n: number; tuan: string | null; loai: string 
 
 /**
  * Ô THÔNG TIN — MỘT thứ tự cho mọi dòng, cha lẫn con (chủ SP 25/11): `{tuần} - {loại test} · {chi tiết…} · {GV}`.
- * Loại test chỉ ghi khi đề mục chưa nói (`loaiDaNoi`: Mock Test · Checkpoint · Chấm Speaking); không có tuần thì loại đứng đầu, không dấu "-" treo.
+ * Loại test chỉ ghi khi đề mục chưa nói (`loaiDaNoi`: Chấm Speaking); không có tuần thì loại đứng đầu, không dấu "-" treo.
  */
 const LOAI_THI = /^(?:(?:Progress|Final)(?: Test)?(?: \d+ ?%)?|Checkpoint|Mock(?: Test)?|MT\d+|Case)$/;
 export function xepTin(mau: readonly string[], loaiDaNoi: boolean, tuan: string | null): string[] {
@@ -596,11 +596,10 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   /* N353: "MT2, 3 · Thi 02/10/26" — đề mục / tên mục trên dòng đã nói "sau ngày thi"; việc không hạn nên cột Hạn trống. */
   if (it.key.startsWith('mt-thi:') && !daXong) return [it.tieuDe.replace(/ sau ngày thi · .*$/, ''), dich(it.statusLabel)];
   const cheo = mk === 'cham-cheo';
-  const loaiDaNoi = mk === 'mock' || mk === 'cp' || cheo;
   if (diem) {
     /* Chấm Speaking: tuần · số bài (môn S đã ở đề mục); cha nhiều tuần: "n bài · m quá hạn". */
     if (cheo) return xepTin([gop && it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, diem.tuan);   // N102: không đếm bài trên dòng
-    return xepTin([diem.loai ?? '', diem.mon], loaiDaNoi, diem.tuan);
+    return xepTin([diem.loai ?? '', diem.mon], false, diem.tuan);   // Đợt 39a-1: mục Chấm Test gồm mọi loại bài → dòng ghi loại
   }
   /* N126 ⑫ (mockup v30 d20): mục đã là "Thi thật" — không tên việc, không "Đã thi" lặp: chưa có điểm "{ngày thi}", chờ bước tiếp "{ngày} · Overall 7.0". */
   if (it.group === 'thi_that' || it.group === 'buoc_tiep') {
@@ -656,7 +655,7 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
     const them = gop ? vao && t('vào {tuan}', { tuan: vao }) : it.nhomChuyenLop?.chiTiet;
     if (them) sau.push(them);   // sau `xepTin`: mã tuần không bị đẩy lên đầu dòng
   }
-  const xep = xepTin(hang, loaiDaNoi, tuanDong(it));
+  const xep = xepTin(hang, cheo, tuanDong(it));
   /* Dòng em của lô Chuyển lớp: chỉ "Lên MB ELE 02" (tên lô đã ở dòng cha — mockup L2c). */
   if (sau.length && !gop && 'conTen' in it) return [...xep.filter((x) => x !== t('Chuyển lớp')), ...sau].slice(0, 2);
   return (sau.length ? [...xep.slice(0, 1), ...sau] : xep).slice(0, 2);   // bốn ô, một dòng chữ: tuần - loại · kỹ năng / chi tiết — nhiều hơn thì ở panel

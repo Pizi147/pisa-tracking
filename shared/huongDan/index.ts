@@ -159,7 +159,7 @@ export function maViec(it: { group: string; key: string; chonPa?: boolean }): st
 }
 
 /** Nhóm cũ (HD-V2) → tab: dùng tới khi thẻ khai `tab` (HD3-2 … HD3-5). */
-const TAB_CU: Record<string, string> = { diem: 'cham-diem', case: 'case-hoc-thuat', hv: 'hv', lich: 'khac', duyet: 'duyet', khac: 'khac' };
+const TAB_CU: Record<string, string> = { diem: 'case-hoc-thuat', case: 'case-hoc-thuat', hv: 'hv', lich: 'khac', duyet: 'duyet', khac: 'khac' };
 export const tabCuaThe = (v: ViecHd): string => tabTuThamSo(v.tab ?? (v.chiS ? 'cham-cheo' : TAB_CU[v.nhom]));   // CV-M1: tab cũ → nhóm mới
 /** Thứ tự nhóm của Tôi muốn…: Chờ bạn duyệt · tab Công việc (GV rồi TVV) · Học viên & lớp · Khác (đặc tả 15 mục 4.6). */
 export const THU_TAB_HD: readonly string[] = ['duyet', ...TAB_CV, 'hv', 'khac'];

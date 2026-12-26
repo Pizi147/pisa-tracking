@@ -51,7 +51,7 @@ export const EN_HD5 = {
   '<b>Của tôi · Của GV · Tất cả</b>; một người: chọn ở ô cạnh đó.': '<b>Mine · Teachers\' · All</b>; one person: pick them in the box next to it.',
   '<b>Trạng thái</b>: Chưa xong · Đã xong · Tất cả, cả khi xem việc của người khác.': '<b>Status</b>: Not done · Done · All, also when viewing someone else\'s tasks.',
   'Chọn việc của ai, trạng thái ở đây.': 'Choose whose tasks and the status here.',
-  'Mở <b>Công việc</b>, cột trái: <b>Ý thức & phối hợp</b> · <b>Hồ sơ & lộ trình</b> · <b>Vận hành</b>.': 'Open <b>Tasks</b>, left column: <b>Conduct & coordination</b> · <b>Profiles & pathways</b> · <b>Operations</b>.',
+  'Mở <b>Công việc</b>, cột trái: <b>Học thuật</b> · <b>Ý thức & PH</b> · <b>Hồ sơ & lộ trình</b> · <b>Vận hành</b>.': 'Open <b>Tasks</b>, left column: <b>Academics</b> · <b>Conduct & parents</b> · <b>Profiles & pathways</b> · <b>Operations</b>.',
   '<b>Trạng thái</b> xem cả việc đã xong; xong hơn 30 ngày ở <b>Lưu trữ ›</b>.': '<b>Status</b> also shows done tasks; done over 30 days ago: <b>Archive ›</b>.',
   'Đầu panel việc, bấm ô <b>Phụ trách</b>, chọn người → <b>Giao</b>; <b>Về mặc định</b> trả lại người theo luật.': 'At the top of the task panel, click <b>In charge</b>, pick a person → <b>Assign</b>; <b>Back to default</b> returns it to the person by rule.',
   'Bấm ô <b>Hạn</b> đặt hạn mới; <b>Thêm người theo dõi</b>, ✕ bỏ người.': 'Click <b>Due</b> to set a new date; <b>Add followers</b>, ✕ removes one.',

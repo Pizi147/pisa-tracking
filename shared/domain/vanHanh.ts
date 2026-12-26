@@ -11,7 +11,7 @@ export type VaiVh = (typeof VAI_VH)[number];
 export type SoNhomVh = { chua: number; quaHan: number };
 /**
  * Số thô của một (người, vai). `dung` · `muon` · `chua` = dòng sổ có hạn TRONG khung (`chua` = quá hạn trong khung);
- * `quaHan` = mọi việc quá hạn còn mở (không theo khung); `nhom` = chưa làm / quá hạn theo 5 nhóm việc.
+ * `quaHan` = mọi việc quá hạn còn mở (không theo khung); `nhom` = chưa làm / quá hạn theo bốn nhóm việc.
  */
 export type SoVh = { dung: number; muon: number; chua: number; quaHan: number; nhom: Record<NhomViec, SoNhomVh> };
 /** `laGv`: có vai giáo viên — tên là link hồ sơ GV (hồ sơ chỉ mở cho GV); người khác tên chữ thường. */
