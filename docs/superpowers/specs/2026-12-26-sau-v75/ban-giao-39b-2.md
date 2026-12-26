@@ -23,6 +23,10 @@ Nhánh `claude/dot-39b-2-ket-qua-pa`. Đặc tả: `39b-case-pa.md`; luật: `pl
   4. Xoá kết quả đã khép PA thì thẻ Kết thúc PA không chờ lại (39b-5e).
 - Rà bảo mật: làm tay trong phiên, không chạy agent phụ như skill `/security-review` yêu cầu. Đã xem quyền từng đường ghi (`/result`, `/sua`, `/hoan-tac`, `/hoan-tac-sua`, `/ket-thuc`, xoá kết quả, duyệt và rút thẻ), tham số SQL, đổi id PA. Không thấy lỗ hổng. PTA nên chạy lại skill khi nhận PR.
 
+## Gộp main lượt 2 (39a-2, 39b-3, 49b)
+- Thẻ Kết thúc PA gửi tin "Việc mới · Duyệt kết thúc PA · HV" cho Head theo N508. Hoàn tác lần sửa gỡ luôn tin đó (39b-7a).
+- 39a-2 và phần này đều xong việc 39g để lại, nên bỏ danh sách tệp chờ trong `prDot39g`.
+
 ## [XM] cho PTA
 1. Khung cho GVCN rút thẻ Kết thúc PA; máy chủ chỉ cho người gửi rút. Đang giữ luật máy chủ.
 2. Tiếp tục theo dõi cùng loại PA: nếu mốc mới không muộn hơn mốc cũ thì giữ mốc cũ. Số buổi gửi kèm bị bỏ qua, sửa ở thẻ PA.
@@ -44,20 +48,20 @@ Dữ liệu mẫu, GV, gọi qua HTTP, câu SQL · dòng đọc, main → nhánh
 
 | Đường | main | nhánh |
 |---|---|---|
-| `GET /my-work` | 49 · 640 | 49 · 640 |
+| `GET /my-work` | 49 · 641 | 49 · 641 |
 | `GET /cases/:id` | 44 · 40 | 44 · 40 |
 | `PUT /interventions/:id/nhap` | 8 · 10 | 8 · 10 |
 | `POST /interventions/:id/result`, giữ PA | 54 · 52 | 54 · 52 |
 | Đổi nội dung PA khi ghi kết quả | 57 · 54 | 56 · 53 |
 | Hoàn tác lần ghi | 60 · 45 | 61 · 46 |
 | **Sửa kết quả, chỉ đổi chữ** | 51 · 44 | **88 · 76** |
-| Kết thúc PA ở kết quả (thẻ chờ Head) | không có | 61 · 59 |
+| Kết thúc PA ở kết quả (thẻ chờ Head, kèm tin cho Head) | không có | 65 · 79 |
 | Hoàn tác lần sửa (`/hoan-tac-sua`) | không có | 55 · 49 |
 
 Sửa kết quả tăng vì phải chụp các bảng trước và sau để Hoàn tác được mọi lần sửa (N479). Đường này ít gọi. Trần nâng ở `tocDoDuong.ts`: `suaKetQua` 97 → 130, `suaKetQuaChu` 76 → 107 câu; lượt mạng sửa chữ 17 → 21, đảo 27 → 30, đổi sang Thay 39 → 42, Mini Test 31 → 35.
 
 ## Check
-`npm run check` đầy đủ trên `9892ff5a7` (đã gộp main 8682d73; sau đó chỉ thêm hai tệp tài liệu): EXIT 0, `CHECK ĐẠT` (643 s), `TẤT CẢ 9846 KIỂM TRA ĐỀU ĐẠT`, 673 tệp trên 673, `TỐC ĐỘ: 97 KIỂM TRA ĐỀU ĐẠT`, mọi bước `kiem-*` và `tsc web` đạt.
+`npm run check` đầy đủ trên `ce26f74bf` (đã gộp main 2c05aa5dc; sau đó chỉ sửa tài liệu): EXIT 0, `CHECK ĐẠT` (613 s), `TẤT CẢ 9999 KIỂM TRA ĐỀU ĐẠT`, 680 tệp trên 680, `TỐC ĐỘ: 98 KIỂM TRA ĐỀU ĐẠT`, mọi bước `kiem-*` và `tsc web` đạt.
 
 ## Để bấm thử cuối
 - GV: kết quả kỳ thường, chọn Tiếp tục, sửa Hướng cải thiện, lưu. Mở lại kỳ vừa ghi: còn nội dung cũ. Thẻ PA: nội dung mới.
