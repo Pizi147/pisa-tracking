@@ -22,7 +22,7 @@ import {
   COORDINATION_USER_REMOVE_REASONS, GHI_CHU_MEETING_TOI_THIEU, LY_DO_CHO_DUYET_BO, LY_DO_THI_GAN, boTheoThe, chuDiem, laMeetingCx, loiLyDoBo,
   mucHan, ngay as ngayHien, hoanTacXacNhanDuoc, datTheSos, mucDiem, nhanDocTheSos, chuBiHuy, type NguoiChon, soTenViet, HIEN_PH } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
-import type { CoordAction, CoordTurn } from './PhoiHopSosSection.tsx';
+import type { CoordAction, CoordTurn } from './kieuPhoiHop.ts';
 import { ChuoiCham } from './KhoiTuyen.tsx';
 import type { TomTuyen, Tuyen } from './kieu.ts';
 import { KhoiGiaoViec, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';

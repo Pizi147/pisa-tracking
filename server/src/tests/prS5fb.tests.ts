@@ -100,9 +100,7 @@ export async function runPrS5fbTests(t: YThucTestKit) {
     try { phoiHop.confirmCoordination(khoa, act.id, { performedOn: TODAY, note: 'Đã làm' }); } catch (e) { loi = e; }
     /* BAOPH-0 (N72 ⑤): việc TVV — GVCN / GVBM không đánh dấu; câu chặn nói bước tiếp, không nói SOS. */
     assert(loi?.status === 400 && /TVV báo phụ huynh/.test(loi.message) && !/SOS/.test(loi.message), `400 không nói SOS: ${loi?.status} ${loi?.message}`);
-    const web = doc('yThuc/PhoiHopSosSection.tsx');
-    assert(/luot\.canAct && !adding && !luot\.nhanDot/.test(web), 'ẩn "+ Thêm việc" ở lượt có nhanDot (lớp thường)');
-    assert(!/Empty title="[^"]*SOS/.test(web), 'màn rỗng không nói SOS');
+    assert(!/Empty title=[^>]*SOS/.test(doc('yThuc/StudentYThucSection.tsx') + doc('yThuc/ClassYThucCard.tsx')), 'màn rỗng không nói SOS');
   });
 
   // ------------------------------------------------------------------ 6 · Ô tóm tắt hồ sơ HV

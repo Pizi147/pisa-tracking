@@ -18,7 +18,6 @@ export const EN_OV12E = {
   'Lần trước': 'Last time',
   'Bậc tiếp theo': 'Next level',
   'Xác nhận meeting': 'Confirm meeting',
-  'GĐCN / CX gặp HV': 'BD / CX meets student',
   'Kết quả kỳ trước': 'Previous result',
   'Ghi {viec}': 'Record {viec}',
   'Đang sửa dở — quay lại sẽ mất phần chưa lưu. Vẫn quay lại?': 'You have unsaved changes — going back loses them. Go back anyway?',

@@ -308,7 +308,7 @@ Chỉ Case **học thuật**. Bảng `sos_cases`; Ý thức là module riêng.
 | Xác nhận cấp bậc nhiều HV ở mức lớp (xử lý vi phạm: từng HV, N374) | `server/src/yThuc/lo.ts` (`loCapBac`) · `web/src/modules/yThuc/KhaiBacLoPanel.tsx` |
 | Tab Ý thức lớp · tab Ý thức HV | `server/src/yThuc/board.ts` (`bangYThucLop`) · `web/src/modules/yThuc/{ClassYThucCard,StudentYThucSection}.tsx` |
 | Thang, nhãn vi phạm, panel chung | `web/src/modules/yThuc/{ThangYThuc,NhanViPham,panelYThuc}.tsx` · kiểu `web/src/modules/yThuc/kieu.ts` |
-| Phối hợp SOS (GVCN sau Mock có SOS) | `server/src/yThuc/phoiHop.ts` (`confirmCoordination`, `docBanChup`, `moLaiCoordination`) · `PhoiHopSosSection.tsx` (`TheSos`) · hạn `shared/domain/sos.ts` (`hanPhoiHop`) |
+| Phối hợp SOS (GVCN sau Mock có SOS) | `server/src/yThuc/phoiHop.ts` (`confirmCoordination`, `docBanChup`, `moLaiCoordination`) · web `yThuc/BangPhoiHop.tsx`, kiểu `yThuc/kieuPhoiHop.ts` · hạn `shared/domain/sos.ts` (`hanPhoiHop`) |
 | Chỉ số Ý thức | `server/src/yThuc/thongKe.ts` · Phân tích `server/src/phanTich/yThucPhanTich.ts` |
 | Ai được ghi / xử lý / xem | `server/src/yThuc/access.ts` · `server/src/permissions.ts` |
 | Bằng chứng (tệp, dán ảnh, liên kết) | `web/src/ui/{BangChung,TepCho}.tsx` · `shared/domain/bangChung.ts` · `server/src/platform/attachments.ts` (`chepTep`) |

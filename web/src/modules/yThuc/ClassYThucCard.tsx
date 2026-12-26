@@ -10,7 +10,7 @@ import { conXuLyDuoc, dauCuaSoLuat3, dongTab, laDongLs, laViecChamCheo, laViecYT
 import { boDau } from '@shared/huongDan/kieu.ts';
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
-import type { CoordTurn } from './PhoiHopSosSection.tsx';
+import type { CoordTurn } from './kieuPhoiHop.ts';
 import { ThangYThuc } from './ThangYThuc.tsx';
 import { ChipLoc } from './khoiYThuc.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';

@@ -1,6 +1,7 @@
 /**
  * PHÉP KIỂM ĐỢT 53b (`docs/superpowers/specs/2026-12-26-dot-53/ke-hoach.md`, việc 3 đến 7): năm lỗi treo. Mỗi ca ghi trong một giao dịch rồi cuộn lại (`thu`).
  */
+import fs from 'node:fs';
 import { HD_ADMIN } from '../../../shared/huongDan/admin.ts';
 import { EN } from '../../../shared/i18n/en.ts';
 import { emailThu } from '../seed/emailThu.ts';
@@ -210,5 +211,15 @@ export async function runPrDot53bTests(t: any) {
     const cau = HD_ADMIN.luat.find((x) => x.id === 'ad-luat-quyen')!.buoc[0];
     const anh = String((EN as Record<string, unknown>)[cau] ?? 'chưa có bản Anh');
     assert(/xoá \/ khôi phục MT và từng kỹ năng của MT/.test(cau) && /each skill/.test(anh), `${cau} → ${anh}`);
+  });
+
+  // ---------------------------------------------------------------- Việc 7
+  check('D53b-7 · mã Phối hợp SOS không ai gọi đã gỡ: tệp cũ chỉ còn dòng chuyển kiểu, đường thêm việc và thẻ kết quả SOS không còn', () => {
+    const doc = (f: string) => fs.readFileSync(f, 'utf8');
+    const cu = doc('web/src/modules/yThuc/PhoiHopSosSection.tsx');
+    assert(!/function |useState|api\./.test(cu) && /export type \{ CoordAction, CoordTurn \} from '\.\/kieuPhoiHop\.ts';/.test(cu), 'PhoiHopSosSection.tsx còn thân component');
+    assert(/export type CoordTurn = /.test(doc('web/src/modules/yThuc/kieuPhoiHop.ts')), 'kiểu chưa ở kieuPhoiHop.ts');
+    assert(!fs.existsSync('web/src/ui/TheKetQuaSos.tsx'), 'TheKetQuaSos.tsx còn');
+    assert(!/'\/attempts\/:id\/phoi-hop-sos'/.test(doc('server/src/routes/index.ts')), 'POST /attempts/:id/phoi-hop-sos còn');
   });
 }
