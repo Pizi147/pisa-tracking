@@ -3217,7 +3217,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .kgv.chi-han .kgv-han { grid-column: 1 / -1; }
   .kgv-nhan { flex: none; width: 64px; font-size: 13px; font-weight: 500; color: var(--text-dim); }
   .kgv-gt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; color: var(--text); }
-  .kgv-han .kgv-gt .tabular-nums.text-dim { color: var(--text); }
+  .kgv-han .kgv-gt .tabular-nums[class~='text-dim'] { color: var(--text); }
   .kgv-con { font-size: 12px; font-weight: 500; color: var(--text-dim); }
   .kgv-con.chan { color: rgb(var(--late-rgb)); font-weight: 600; max-width: 13rem; }
   .vb-o[aria-invalid='true'], .vb-o[aria-invalid='true']:focus { border-color: rgb(var(--late-rgb)); }

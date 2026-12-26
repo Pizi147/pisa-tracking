@@ -46,9 +46,9 @@ export function KhoiCasePa({ cases, nhanLuot, gapSan = false }: { cases: CaseLuo
         const thieu = c.band != null && c.kyVong != null && c.band < c.kyVong ? c.kyVong - c.band : null;
         const tt = TT[c.trangThai];
         const dangCho = c.trangThai === 'cho_chon' || c.trangThai === 'cho_xac_nhan';
-        const dsPa = (day: boolean) => c.cacPa.map((x, i) => {
+        const dsPa = (dayDu: boolean) => c.cacPa.map((x, i) => {
           const cho = x.cho && dangCho && c.cacPa.length > 1;   // PA chờ: dòng gọn chữ nhạt (cột Trạng thái đã ghi), bung ra thì ghi "chờ"
-          return <span key={i} className={`block ${!day && cho ? 'text-dim' : ''}`} title={day ? undefined : x.ten ?? tenPa(x.loai)}>{x.ten ?? tenPa(x.loai)}{day && cho && <span className="text-dim"> · {t('chờ')}</span>}</span>;
+          return <span key={i} className={`block ${!dayDu && cho ? 'text-dim' : ''}`} title={dayDu ? undefined : x.ten ?? tenPa(x.loai)}>{x.ten ?? tenPa(x.loai)}{dayDu && cho && <span className="text-dim"> · {t('chờ')}</span>}</span>;
         });
         const kn = tenMon(null, c.kyNang);
         return (
