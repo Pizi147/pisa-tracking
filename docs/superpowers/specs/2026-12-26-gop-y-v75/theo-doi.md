@@ -22,7 +22,7 @@ QL = Head + GĐCN chi nhánh. "Đề xuất": **chính** = hiện người giữ
 | Loại việc | Phụ trách | Theo luật ai theo dõi | Mã nay đặt | Đang mở · trống | Đề xuất |
 |---|---|---|---|---|---|
 | Việc chính SOS | GVCN | GVBM, TVV, QL | đúng, trừ người đang giữ bước | 78 · 0 | hiện đủ, có nhãn vai |
-| SOS: họp CX và PH, họp với HV, GVCN Meeting, trao đổi HV | CX, GVCN, GVBM | xem qua việc chính (N258) | không | 136 · **136** | chính |
+| SOS: họp GĐCN / CX với HV (N509), GVCN Meeting, trao đổi HV | CX, GVCN, GVBM | xem qua việc chính (N258) | không | 136 · **136** | chính |
 | SOS: Xếp lịch họp, Kết quả họp | CX, GVCN | như trên | không | 124 · **124** | chính |
 | Trao đổi với PH (SOS, vi phạm, chuyển lớp, tình hình) | TVV | GVBM, GVCN, QL | đúng | 151 · 0 | giữ |
 | Xử lý vi phạm, Đã thực hiện, bị trả lại | GVCN, Head | GVBM, TVV, QL, người ghi | đúng | 14 · 0 | giữ |
@@ -32,7 +32,7 @@ QL = Head + GĐCN chi nhánh. "Đề xuất": **chính** = hiện người giữ
 | Bước tiếp, Thi thật | GVCN, Head | GVBM, TVV, QL (Thi thật: + Admin) | chỉ khi đã giao | 24 · **24** | theo luật |
 | Xếp lịch MT, Bổ sung hồ sơ, Chốt lộ trình | Admin, Head | QL, GVBM, Admin; lịch thêm BPXL | chỉ khi đã giao | 4 đã giao · 0 (Bổ sung hồ sơ có 14 dòng, phần chưa giao chưa đo) | theo luật, kể cả chưa giao |
 | Việc chính Chuyển lớp, Đổi GV, HV mới, Kết luận FT | Head, người giao | GVBM hai lớp, TVV, QL, Admin | đúng | 22 · 0 | giữ |
-| Việc tay lẻ | người được giao | người giao + người tự chọn (N287) | đúng | 31 · 0 | giữ |
+| Việc tay lẻ | người được giao | người giao + người tự chọn (N287); gắn HV thì tự điền GVCN, GVBM, TVV, Head, GĐCN (N478 câu 20) | thiếu phần tự điền | 31 · 0 | thêm, xem mục 4 |
 | Việc con của việc tay | người được giao | người giao; người nhận theo dõi việc chính | đúng, trừ máy sinh | 34 · **10** | thêm người giao (c) và chính |
 | Việc con của Trao đổi với PH | người được giao | người giao | đúng | 3 · 1 (tự giao) | chính |
 | Case, PA | GVBM | không ai | không | 235 · 234 | [HỎI] 1 |
@@ -40,7 +40,7 @@ QL = Head + GĐCN chi nhánh. "Đề xuất": **chính** = hiện người giữ
 
 Không đo được: Xét kỳ vọng, Khai bậc, đợt Báo cáo PH, Thiếu thông tin (không có khối giao việc); 3 việc tay lẻ tài khoản Quản trị không đọc được. Số "đang mở" lấy từ Công việc và bảng việc, nên bàn giao đếm theo dòng người thấy.
 
-**Luật hiện đề xuất (một câu):** khung việc nào cũng hiện người theo dõi của chính nó, cộng người giữ và người theo dõi của việc chính, trừ người đang làm việc đó. Người đến từ việc chính ghi nhãn "việc chính", không có ✕. Không ghi thêm dòng vào dữ liệu, không thêm dòng ở Đang theo dõi, không thêm chuông.
+**Luật hiện đề xuất (một câu):** khung việc nào cũng hiện người theo dõi của chính nó, cộng người giữ và người theo dõi của việc chính, trừ người đang làm việc đó. Người đến từ việc chính chỉ ghi tên, không chữ "việc chính" (N496 ④), không có ✕. Không ghi thêm dòng vào dữ liệu, không thêm dòng ở Đang theo dõi; chuông theo mục 4 (N499 ⑩).
 
 ## 2 · Thao tác nào sinh việc cho người khác
 
@@ -76,13 +76,13 @@ Không đo được: Xét kỳ vọng, Khai bậc, đợt Báo cáo PH, Thiếu 
 
 ## 3 · Kế hoạch sửa
 
-Hai phiếu, cùng model Opus 5.6 · high (B: Sonnet 5.6 · xhigh). Không migrate. Phiếu T2 sau khi chủ SP duyệt khung v75.
+Hai phiếu, cùng model Opus 5.6 · high (B: Sonnet 5.6 · xhigh). Không migrate. Khung v75 đã duyệt (N506).
 
 ### T1 · Người theo dõi (không đổi bố cục)
 
 | Việc | Tệp | Phép kiểm (viết đỏ trước) |
 |---|---|---|
-| 1. Khung việc con thêm người của việc chính: SOS lấy từ `cha` đã nạp; Chuyển lớp, Đổi GV, việc con tay qua `khungChinh` + `theoDoiViecChinh`. Nguồn mới `viec_chinh` | `worklist/giaoViec.ts` (`dungKhoi`), `worklist/tuyenChinh.ts`, `worklist/mgmttasks.ts` | `prSosChinh`: bước SOS hiện đủ người; người đang làm không tự theo dõi mình; số dòng Đang theo dõi và số chuông KHÔNG đổi; không ghi `viec_theo_doi` |
+| 1. Khung việc con thêm người của việc chính: SOS lấy từ `cha` đã nạp; Chuyển lớp, Đổi GV, việc con tay qua `khungChinh` + `theoDoiViecChinh`. Nguồn mới `viec_chinh` | `worklist/giaoViec.ts` (`dungKhoi`), `worklist/tuyenChinh.ts`, `worklist/mgmttasks.ts` | `prSosChinh`: bước SOS hiện đủ người; người đang làm không tự theo dõi mình; số dòng Đang theo dõi KHÔNG đổi (chuông thì có thêm, mục 4); không ghi `viec_theo_doi` |
 | 2. Việc máy sinh chưa giao: tính người theo luật cho KHUNG, trừ người phụ trách; danh sách và chuông giữ điều kiện cũ | `giaoViec.ts:169-175`, `boTheoDoi` (:1090) dùng cùng hàm để bỏ được | `prGiaoViec`: bàn giao, bước tiếp, thi thật chưa giao có QL, GVBM, TVV; bỏ rồi không hiện lại; Hoàn tác được |
 | 3. Việc con của tuyến ghi người giao vào Theo dõi (trừ khi tự nhận) | `worklist/tuyenLe.ts:120` | `prTuyenLe`: HV mới, Lộ trình mới, Quay lại có người giao; `prN287` vẫn đạt |
 | 4. `giuBuoc` chỉ cắt danh sách, không cắt ô trên khung | `theoDoiMacDinh.ts:81`, `yThuc/sosCha.ts:209`, `yThuc/tuyen.ts` (`sosMacDinh`) | `prTheoDoiViec`: TVV giữ bước vẫn có tên ở việc chính, Đang theo dõi của TVV không thêm dòng |
@@ -109,6 +109,8 @@ Việc cũ: đều tính khi đọc nên 260 + 59 việc đang trống tự đ�
 **Việc thêm vào T1 (N499):**
 - Chuông của việc con tới cả người theo dõi việc chính, trừ người vừa làm và người đã tự bỏ theo dõi. Một sự kiện, một người chỉ nhận một tin, dù theo dõi cả hai. Người không được xem việc con thì tin mở việc chính, không mở thêm quyền. Đo số chuông trước và sau trên bản chép, ghi vào PR.
 - Ai cũng tự bỏ theo dõi được ở mọi loại việc, kể cả Vận hành và người mặc định; bỏ rồi không tự vào lại, có Hoàn tác. Bỏ hộ người khác: quyền giữ như nay.
+- **(N478 câu 20, rà 26/12) Việc tay gắn HV tự điền người theo dõi:** chọn HV ở ô Liên quan thì ô Theo dõi điền sẵn GVCN, GVBM, TVV của HV, Head, GĐCN chi nhánh, bỏ ra được, trừ người giao và người nhận; người dùng đã sửa ô Theo dõi thì không điền đè. Ngoại lệ: việc TVV tự tạo cho mình thì không điền. Nhiều HV: hợp của các HV. Chỗ: `PanelViecNhap.tsx:83, 123`, đường đang dựng người theo dõi mặc định `theoDoiMacDinh.ts`; người điền sẵn là dòng theo dõi thật (có Hoàn tác, tự bỏ được). Việc riêng tự giao (N226 ④) không điền, không lộ.
+- **(N478 câu 21, rà 26/12; thay ghi chú A9 ở `viec-sot.md`) Tin "Có kết quả" tới cả người theo dõi mặc định:** nay `baoTheoDoi` chỉ gửi người phụ trách và dòng theo dõi đã lưu (`baoPhTvv.ts:1047`, `tinhHinh.ts:241`, `giaoViec.ts:2283`). Một sự kiện một người một tin; người vừa làm, người đã tự bỏ theo dõi thì không. Đo số tin mỗi người mỗi tháng trên bản chép, ghi vào PR (ước 25/12: khoảng 7).
 
 1. Case, PA: hiện người theo dõi của việc chính SOS không? **Nên có**, chỉ hiện tên, không thêm dòng ở Đang theo dõi (giữ N204 ②).
 2. Chấm Test, Báo cáo PH: giữ không ai theo dõi và ẩn hẳn ô trống? **Nên**, vì Head xem đủ ở trang Test và Báo cáo.

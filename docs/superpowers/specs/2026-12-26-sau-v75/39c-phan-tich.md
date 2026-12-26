@@ -1,6 +1,6 @@
 # 39c · Phân tích SOS theo kỹ năng × phương án, tab Phân tích lớp
 
-> **CHƯA GIAO.** Chờ chủ SP duyệt khung v75 và PTA trả lời mục 7. Đọc thêm: `ke-hoach.md` mục 3 · `../2026-12-25-gop-y-buoi-hop/ghi-chep/T7-phan-tich.md` (số đếm, lỗ hổng) · khung màn 9 (`thiet-ke/v75/y/c-9-pt.*`), tab Phân tích lớp ở màn 8 (`b-3-lop.js`; lúc viết tệp này chưa sửa theo N494, lời N494 thắng). Số dòng mã là của main 38167cc47.
+> **Khung đã duyệt (N506), PTA đã trả lời ở cuối mục 7.** Giao khi 39b-2 vào main. Đọc thêm: `ke-hoach.md` mục 3 · `../2026-12-25-gop-y-buoi-hop/ghi-chep/T7-phan-tich.md` (số đếm, lỗ hổng) · khung màn 9 (`thiet-ke/v75/y/c-9-pt.*`), tab Phân tích lớp ở màn 8 (`b-3-phan-tich.js`; cột theo `lan-6.md` mục 2). Số dòng mã là của main 38167cc47.
 
 ## 1. Đích và cách làm
 **Đích:** Head và GVCN trả lời được "kỹ năng nào yếu, vì sao, phương án nào có tác dụng" bằng điểm MT, không phải mở từng HV.
@@ -9,7 +9,7 @@
 
 | | |
 |---|---|
-| Nhánh | `claude/39c-phan-tich`, một PR; quá 25 tệp thì tách việc 1–5 (màn 9) và 6–8 (màn 8) |
+| Nhánh | `claude/dot-39c-phan-tich`, một PR; quá 25 tệp thì tách việc 1–5 (màn 9) và 6–8 (màn 8) |
 | Model · effort | Opus 5.6 · high. B: Sonnet 5.6 · xhigh |
 | Migrate · quyền | Không migrate. Quyền chỉ siết: BPXL không thấy số Case / PA ở màn 8, không gọi được đường mới ở màn 9. PTA chạy `/security-review` |
 | Vào main trước | 35a (đã vào). Nên sau **39b** vì dùng `tenKhac` (tên PA "Khác"); chạy trước cũng được, xem việc 1 bước 0 |
@@ -145,6 +145,7 @@ export type HvKnLop = { id: number; ten: string; roi: boolean;                  
 export type DongKnLop = { kn: string; hv: HvKnLop[]; duoi: number; co: number; nhom: { ma: string; nhan: string; hv: number }[]; pa: DongCap[]; tang: number; giam: number };
 export function gopKnLop(kn: string, hv: readonly HvKnLop[]): DongKnLop;
 export type KyNangLop = { hang: DongKnLop[]; yeuNhat: string | null; nguyenNhan: { kn: string; nhan: string; hv: number } | null; paTot: DongCap | null; chuaGhi: number };
+// Rà 26/12: DongKnLop thêm soCase: { dang: number; coPa: number; xong: number } (Case đang theo dõi, đã có PA, đã xong ở kỹ năng đó), đếm từ tập Case đã đọc, 0 câu thêm.
 ```
 **Máy chủ:** `kyNangLop(classId: number, bai: BaiLop): KyNangLop`; `tabPhanTichLop(p: Principal, classId: number): PhanTichLop & { kyNang: KyNangLop | null }`, route `phan-tich-lop` gọi hàm này. Tách `napBaiLop(classIds: readonly number[], diemDot?: DiemDot): BaiLop` từ `phanTichNhieuLop` để hai bên dùng một lần đọc; `phanTichLop` giữ đúng 9 câu (`overallFtLop.tests.ts:106`).
 - `duoi / co`: HV đang học (lớp đã kết thúc: HV từng học), lần thi mới nhất có điểm kỹ năng đó mà `danhGiaMon` khác null, trừ `luotKck`. `tang / giam`: so với lần liền trước có điểm; HV mới có một lần thi không vào.
@@ -163,7 +164,7 @@ export type KyNangLop = { hang: DongKnLop[]; yeuNhat: string | null; nguyenNhan:
 `PhanTichLopTab({ classId })` viết lại, hai phần con cùng tệp: `BaOTraLoi({ d }: { d: KyNangLop })`, `BangKyNangLop({ d, moSan }: { d: KyNangLop; moSan: string | null })`.
 - Ba ô chữ lớn: **Kỹ năng yếu nhất** (tên · "11 / 14 HV dưới kỳ vọng"; null thì "Không HV nào dưới kỳ vọng") · **Nguyên nhân nhiều nhất** (nhóm · "Listening · 6 HV") · **Phương án hiệu quả nhất** (loại · "4 / 6 HV tăng điểm"; null thì "Chưa đủ 5 HV").
 - Bảng: Kỹ năng · Dưới kỳ vọng (n / tổng + thanh) · Nhóm nguyên nhân (hai nhóm nhiều nhất + số HV) · Phương án (ba loại nhiều HV nhất: "Kèm 1-1 với GV · 5 HV · 3 / 4 tăng", `sau` 0 thì "Chưa có MT sau"; còn lại "+n loại") · So với MT trước ("3 tăng · 2 giảm"). KHÔNG có Thiếu TB.
-- Mở dòng ra từng HV, **xếp A-Z theo tên (N506 ⑤, `soTenViet`)**, không đưa HV dưới kỳ vọng lên trên (điểm dưới kỳ vọng nhận ra bằng màu): tên (link hồ sơ) · điểm / kỳ vọng · MT (`NutDiemMt`) · nhóm nguyên nhân hoặc "Chưa có Case" · PA "MT2 5.0 → MT3 5.5" · lần trước. `roi`: "Đã rời lớp". Mở sẵn dòng yếu nhất; `?ky-nang=` thắng.
+- Mở dòng ra từng HV, **xếp A-Z theo tên (N506 ⑤, `soTenViet`)**, không đưa HV dưới kỳ vọng lên trên (điểm dưới kỳ vọng nhận ra bằng màu): tên (link hồ sơ) · điểm / kỳ vọng · MT (`NutDiemMt`) · nhóm nguyên nhân hoặc "Chưa có Case" · PA "MT2 5.0 → MT3 5.5" · lần trước. `roi`: "Đã rời lớp". Đầu phần mở ra có một dòng "Case: n đang theo dõi · n có PA · n đã xong" (PTA 26/12: số này không được mất khi bỏ hai bảng nhỏ; phép PL-2 kiểm khớp số cũ). Mở sẵn dòng yếu nhất; `?ky-nang=` thắng.
 - Dưới bảng: phần gập "Qua các MT" = bảng MT1…MT5 cũ nguyên vẹn (ô Overall vẫn bấm được), không còn mở ra hai bảng nhỏ; rồi `<NeedsEvaluation>` cho cả lớp.
 - Chưa có điểm: một dòng "Chưa có điểm MT" (lớp thường "Chưa có điểm"), không vẽ ba ô và bảng rỗng. `tabHienCuaLop`, `tabMacDinhLop`: `coYThuc` false (BPXL) thì bỏ luôn `phan-tich`.
 

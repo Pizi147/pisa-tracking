@@ -23,12 +23,12 @@ Hai lỗi của bản vẽ, web không được mắc: (a) bấm vào ô rồi g
 - Ô nhận xét chung cùng cách. Sửa một HV sau khi ghi chung thì nút Hoàn tác chung mất, để không xoá nhầm phần vừa sửa.
 
 ## 4 · SOS ở Hồ sơ Lớp
-- **Đã hết SOS** là khối riêng dưới khối SOS, nền lùi một tầng, đầu khối "✓ Đã hết SOS n". Cột riêng: Học viên · Từng SOS (mức, MT) · Kỹ năng · Overall lúc SOS → nay · Hết SOS (ngày). Mức SOS cũ viền xám, không vàng / đỏ.
+- **Không SOS** (N506 ④, tên cũ "Đã hết SOS") là khối riêng dưới khối SOS, nền lùi một tầng, đầu khối "✓ Không SOS n". Cột riêng: Học viên · Từng SOS (mức, MT) · Kỹ năng · Overall lúc SOS → nay · Không SOS từ (ngày). Mức SOS cũ viền xám, không vàng / đỏ.
 - Mỗi đợt một dòng, mới nhất trên; HV nhiều đợt thì tên ở dòng đầu. Bấm dòng xem lại đợt đó.
 - Khối SOS chỉ còn HV đang SOS; lịch sử dưới từng HV giữ như `lan-6.md` mục 1.
 
 ## 5 · Ô chờ chấm: không màu vàng
 - Còn hạn chấm: "chờ Hà", chữ mờ 13 px, một dòng. Môn của người đang xem: "Chấm ›" như cũ. Bài Writing: "W1 chờ Khoa  W2 chờ Linh".
-- Quá 30 ngày: "–"; cột Kết quả đã ghi "Chưa đủ điểm".
+- Quá 30 ngày: "chưa chấm", chữ mờ 13 px, đúng chỗ một ô điểm, bấm vào chấm hoặc sửa (N480 ⑥ vẫn đứng; N501 chỉ chê màu vàng). Khung vẽ "–" thì theo dòng này.
 - Cùng luật, chữ thường không vàng: "Chờ …" ở dải Sắp chuyển, "Còn chờ …" ở Bàn giao, "Chưa có TVV".
 - Vàng chỉ còn cho: hạn sắp tới, mức SOS 1, việc cần xử lý, "Không tiến bộ", trạng thái Case như web nay.

@@ -1,5 +1,7 @@
 # Đợt 37 · Ý thật nhưng để sau, ý chưa kiểm được (rà mã 26/12)
 
+> **Rà lại 26/12 chiều:** mọi ý còn thật đã có chỗ, ở `../2026-12-26-dot-52/ke-hoach.md` (gồm danh sách ý nào vào phiếu nào). Các câu chờ chủ SP dưới đây đã trả lời ở N499.
+
 Đã soát ghi chép "biết mà chưa làm" của PTA: khoảng 34 ý đã hết, bốn phần đưa vào `ke-hoach.md`, còn lại như dưới. Danh sách này thay các ý nhỏ cũ ở `docs/pta/trang-thai.md` "Việc để sau" và `ban-giao-pta.md` "Biết mà chưa làm" khi hai bên nói khác nhau.
 
 **Làm cùng khung v75:** "Bỏ theo dõi" không có Hoàn tác · Tổng quan Head bấm tên TVV ra "Không tìm thấy giáo viên này" · `PanelTheoDoiBc` cắt cột · sửa PA kèm Điều chỉnh / Thay PA không có Hoàn tác · dải "Quá hạn" của GV Speaking đếm mọi lớp · câu cảnh báo vắng không có tiếng Anh · khối thừa `OBaoPh`, `BaoPhDu`.
