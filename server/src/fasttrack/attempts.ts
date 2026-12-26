@@ -3083,7 +3083,7 @@ function luotLuoiFt(classId: number, trangThaiLop: string, lopThuong: boolean, c
   const mt0TheoEm = chon.theo === 'mt0' && !lopThuong;
   /* MT-CU-CHUYEN-LOP (chủ SP 02/12): bảng theo lượt của lớp đang học có cả MT em thi ở lớp FT cũ (chỉ xem, ghi lớp cũ — `lopCu`). Bảng tuần (lịch thi của lớp) giữ lớp lúc thi. */
   const mtTheoEm = chon.theo === 'luot' && trangThaiLop !== 'finished';
-  let sql = `${ATTEMPT_SELECT} WHERE ${mt0TheoEm ? `a.id IN (SELECT id FROM (${MT0_THEO_EM_SQL('?')}))`
+  let sql = `${LUOT_KEM_LOP_NAY} WHERE ${mt0TheoEm ? `a.id IN (SELECT id FROM (${MT0_THEO_EM_SQL('?')}))`
     : mtTheoEm ? `a.id IN (SELECT id FROM assessment_attempts WHERE class_id = ?1 UNION SELECT id FROM (${MT_THEO_EM_SQL('?1')}))` : 'a.class_id = ?'} AND a.status != 'cancelled'`;
   /* Lỗi chủ SP 28/10: lớp đang học chỉ hiện lượt hiện tại (lộ trình mới nhất, em đang học hoặc Tạm dừng); lớp đã kết thúc (Lưu trữ) giữ đủ lịch sử. */
   if (trangThaiLop !== 'finished') sql += ` AND ${LUOT_HIEN_TAI_SQL('a', 's', true)}`;
@@ -3160,13 +3160,15 @@ export function classScoreSheet(
   const period = chon.theo !== 'luot' && chon.periodId
     ? (db().prepare('SELECT * FROM report_periods WHERE id = ?').get(chon.periodId) as any) : null;
   const attempts = luotLuoiFt(classId, cls.status, lopThuong, chon, period?.id ?? null);
+  const rows = dongFt(p, classId, cls, attempts, today, emBoTro);
 
   const kq = {
     classId, classCode: cls.code, branchName: cls.branch_name,
     period: period ? { id: period.id, code: period.code, weekStart: period.week_start, weekEnd: period.week_end } : null,
     /* OV-13h: lớp đã kết thúc GV vẫn nhập ô trống — cờ từng ô (`canEdit`) quyết, không tắt cả môn. */
     editableSkills: editableSkills(p, classId, ENTRY_SKILLS, chon.theo === 'mt0' ? { lich_su: 0, kind: 'mt0' } : undefined),
-    rows: dongFt(p, classId, cls, attempts, today, emBoTro),
+    rows,
+    gvCot: gvCotFt(classId, attempts, rows, chon.theo === 'mt0' ? 'mt0' : 'mock', period?.week_start ?? null, today),
     /* LG-5c: "GV chấm S" đầu cột đã chọn (người xem × lớp × đợt — `dotGvCham`), 1 câu theo khoá chính. */
     gvChamCot: docGvChamCot(p, classId, dotGvCham(period?.id ?? null, attempts.map((a) => a.attempt_no as number))),
     /* Chủ SP 26/11: cờ quyền cho ⋯ đầu hộp chấm (Dời lịch · Huỷ điểm — `thaoTacKyNang`, một nguồn với hồ sơ Mock); máy chủ vẫn kiểm lại ở từng đường lưu. */
@@ -3178,6 +3180,25 @@ export function classScoreSheet(
     kq.editableSkills = ENTRY_SKILLS.filter((k) => sua.has(k));
   }
   return kq;
+}
+
+/**
+ * 40a-1: GV của từng cột L R W1 W2 (đầu cột lưới Lịch Test) = người giữ ô lúc thi, hoặc người được giao việc Nhập điểm; `null` = chưa có GV. Các hàng khác người
+ * (đổi GV giữa hai tuần) → không ghi cột đó. Speaking chấm chéo: không ghi, đã có ô "GV chấm S".
+ */
+function gvCotFt(classId: number, attempts: readonly any[], rows: ReturnType<typeof dongFt>, kind: string, tuan: string | null, today: string): Record<string, { id: number; ten: string } | null> {
+  if (!attempts.length) return {};
+  const giu = nguoiGiuO([classId], today), giao = giaoCham(), out: Record<string, { id: number; ten: string } | null> = {};
+  for (const s of ENTRY_SKILLS) {
+    if (laChamCheo(kind, s)) continue;
+    const ai = new Map<number, { id: number; ten: string } | null>();
+    for (const w of new Set(rows.flatMap((r) => r.cells.filter((c) => c.skill === s && c.required && (!tuan || c.weekStart === tuan)).map((c) => c.weekStart ?? null)))) {
+      const luat = giu(classId, s, w), g = giao.o(classId, kind, w, luat?.userId ?? null);
+      ai.set(g?.id ?? luat?.userId ?? 0, g ? { id: g.id, ten: g.ten ?? '' } : luat ? { id: luat.userId, ten: luat.ten } : null);
+    }
+    if (ai.size === 1) out[s] = [...ai.values()][0];
+  }
+  return out;
 }
 
 /**
@@ -3214,6 +3235,7 @@ function dongFt(p: Principal, classId: number, cls: { status?: string | null; fi
     attemptNo: a.attempt_no,
     status: a.status,
     ...(a.kind === 'mock' && a.class_id !== classId ? { lopCu: a.class_code } : {}),   // MT-CU-CHUYEN-LOP: MT thi ở lớp cũ
+    ...(a.lop_nay && a.class_id === classId ? { lopNay: a.lop_nay as string } : {}),   // N475: HV đã sang lớp khác
     /* OV-1d: em đã Kết thúc học / Lưu trữ — ô không việc / quá hạn; vẫn sửa được (RKC). */
     cells: ngung ? cells.map((c) => ({ ...c, viec: false, overdue: false })) : cells,
     ...(ngung ? { ngungHoc: ngung.nhan } : {}),
@@ -3232,7 +3254,7 @@ function dongFt(p: Principal, classId: number, cls: { status?: string | null; fi
  */
 export function hangLuoiFt(p: Principal, attemptId: number, classId: number, today: string = demoToday()) {
   try {
-    const a = db().prepare(`${ATTEMPT_SELECT} WHERE a.id = ?`).get(attemptId) as any;
+    const a = db().prepare(`${LUOT_KEM_LOP_NAY} WHERE a.id = ?`).get(attemptId) as any;
     const cls = lopDayDu().get(classId);
     if (!a || !cls) return null;
     requireXemLuotCham(p, { classId, kind: a.kind === 'mt0' ? 'mt0' : null }, 'Lớp này nằm ngoài phạm vi bạn được xem.');

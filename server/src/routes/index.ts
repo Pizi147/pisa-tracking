@@ -1421,14 +1421,14 @@ api.post('/classes/:classId/bao-cao-ph/bo-em', requireAuth, wrap((req) => baoCao
 /**
  * Lịch Test (PR-UX1) — MỘT lời gọi đủ cho màn: dải số, Nợ tuần trước, mỗi lớp một hàng. Không truyền tuần thì theo vai
  * (`ngayMoTest`, N471). `phamVi` = "Lớp tôi dạy" (`cua-toi`) / "Tất cả" (`tat-ca`); `classId` = đang lọc một lớp.
+ * 40a-1: `den` = vào bằng một lớp, trang vẫn đủ lớp (web gửi `den`; `classId` giữ cho đường gọi cũ).
  */
 api.get('/cham/lich-test', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  const periodId = qInt(req, 'periodId') ?? ensurePeriod(chamSvc.ngayMoTest(principalOf(req), qInt(req, 'classId'))).id;
-  const pv = qStr(req, 'phamVi');
-  return chamSvc.lichTest(principalOf(req), periodId, cnBpxl(req, qInt(req, 'branchId')), demoToday(), {
-    phamVi: pv === 'cua-toi' || pv === 'tat-ca' ? pv : null, classId: qInt(req, 'classId') ?? null, tvv: chamSvc.tvvLoc(principalOf(req), qStr(req, 'tvv')),
-  });
+  const p = principalOf(req), periodId = qInt(req, 'periodId'), pv = qStr(req, 'phamVi'), cn = cnBpxl(req, qInt(req, 'branchId')), o = {
+    phamVi: pv === 'cua-toi' || pv === 'tat-ca' ? pv : null, classId: qInt(req, 'classId') ?? null, den: qInt(req, 'den') ?? null, tvv: chamSvc.tvvLoc(p, qStr(req, 'tvv')),
+  } as const;
+  return periodId ? chamSvc.lichTest(p, periodId, cn, demoToday(), o) : chamSvc.lichTestMoSan(p, cn, demoToday(), o);
 }));
 
 /** 40a-1 (N484, N494): khối Thiếu điểm — quyền ở `lopXemThieuDiem` (Head, GĐCN, Admin, Quản trị; GVCN lớp mình), `classId` ngoài quyền → 403. */

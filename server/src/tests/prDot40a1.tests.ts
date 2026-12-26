@@ -13,6 +13,7 @@ export async function runPrDot40a1Tests(t: YThucTestKit) {
   const { noDiemKemTuan } = await import('../worklist/scoreDebt.ts');
   const cham: any = await import('../cham/canCham.ts');
   const td: any = await import('../cham/thieuDiem.ts');
+  const att: any = await import('../fasttrack/attempts.ts');
   const d: any = await import('../../../shared/domain/index.ts');
   console.log('\nĐỢT 40a-1 — trang Test, Thiếu điểm');
 
@@ -132,5 +133,69 @@ export async function runPrDot40a1Tests(t: YThucTestKit) {
       const n = td.thieuDiem(P.mbManager, { tvv }, TODAY).ds.filter((x: any) => x.classId !== moi);
       assert(n.length && n.every((x: any) => x.hv[0].lopNay === 'MB FT 105'), JSON.stringify(n.slice(0, 1)));
     }));
+    // ---------------------------------------------------------------- Việc 4: một trang cho mọi đường vào
+    check('D40a1-5 · `den` = MB FT 101: cùng danh sách lớp như không có `den`, không lọc còn một lớp; `den` ngoài lớp tôi dạy → Mọi lớp', thu(() => {
+      const period = week.ensurePeriod(TODAY).id, ma2 = (r: any) => r.lop.map((x: any) => `${x.key}:${x.conBai}`).join();
+      const a = cham.lichTest(P.mbManager, period, null, TODAY), b = cham.lichTest(P.mbManager, period, null, TODAY, { den: LOP });
+      assert(a.lop.length > 1 && ma2(a) === ma2(b) && a.no.length === b.no.length && b.lopDangLoc === null && Array.isArray(b.lopCuCua) && a.lopCuCua.length === 0, `${ma2(a)} | ${ma2(b)}`);
+      const gv = P.lrTeacher, ngoai = [...bangLop()].find(([id, l]) => l.branchId === MB && l.isFastTrack && !gv.assignments.some((x: any) => x.classId === id))![0];
+      assert(cham.lichTest(gv, period, null, TODAY, { den: ngoai }).phamVi === 'tat-ca', 'den ngoài lớp tôi dạy phải ra Mọi lớp');
+      assert(cham.lichTest(gv, period, null, TODAY, { den: gv.assignments[0].classId, phamVi: 'cua-toi' }).phamVi === 'cua-toi', 'den trong lớp tôi dạy giữ phạm vi');
+    }));
+    check('D40a1-5b · HV thi S ở lớp cũ rồi sang lớp mới: vào lớp mới → `lopCuCua` có lớp cũ, lưới lớp cũ ghi `lopNay`', thu(() => {
+      const o = noDiemKemTuan(P.mbManager, TODAY, [LOP]).find((c) => c.skill === 'speaking' && c.tuanThi && c.tuanThi <= TODAY)!, moi = lopId('MB FT 105');
+      const hv1 = one('SELECT student_id AS id FROM assessment_attempts WHERE id = ?', o.attemptId).id, period = week.ensurePeriod(o.tuanThi!).id;
+      conn.prepare("UPDATE enrollments SET status = 'ended', ended_at = ? WHERE student_id = ? AND status = 'active'").run(TODAY, hv1);
+      conn.prepare("INSERT INTO enrollments (student_id, class_id, status, started_at, created_at) VALUES (?,?, 'active', ?, ?)").run(hv1, moi, TODAY, TODAY); xoaNho();
+      assert(cham.lichTest(P.mbManager, period, null, TODAY, { den: moi }).lopCuCua.includes(LOP), 'thiếu lớp cũ');
+      assert(!cham.lichTest(P.mbManager, period, null, TODAY, { den: LOP }).lopCuCua.includes(LOP), 'lớp đang vào không phải lớp cũ');
+      const luoi = cham.chamSheet(P.mbManager, LOP, { periodId: period }, TODAY).ft, h = luoi.rows.find((r: any) => r.studentId === hv1);
+      assert(h?.lopNay === 'MB FT 105' && luoi.rows.some((r: any) => r.studentId !== hv1 && !r.lopNay), JSON.stringify(h?.lopNay));
+      assert(att.hangLuoiFt(P.mbManager, h.attemptId, LOP, TODAY).lopNay === 'MB FT 105', 'hàng trả sau khi lưu mất "nay ở"');
+      assert(luoi.gvCot.listening?.ten && !('speaking' in luoi.gvCot), JSON.stringify(luoi.gvCot));
+    }));
+    check('D40a1-5c · tuanDenLop: tuần cũ nhất còn ô của người xem; không còn → tuần này', thu(() => {
+      const gv = P.lrTeacher, cuaGv = noDiemKemTuan(gv, TODAY, [LOP]).filter((c) => c.userId === gv.userId && c.tuanThi);
+      assert(cham.tuanDenLop(gv, LOP, TODAY) === (cuaGv.map((c) => c.tuanThi!.slice(0, 10)).sort()[0] ?? NAY), `GV: ${cham.tuanDenLop(gv, LOP, TODAY)}`);
+      const luot = all(`SELECT a.id FROM assessment_attempts a JOIN students s ON s.id = a.student_id AND s.archived_at IS NULL WHERE a.class_id = ? AND a.kind = 'mock' AND a.status != 'cancelled' AND a.o_cho_tu <= ? ORDER BY a.id LIMIT 2`, LOP, TODAY);
+      const cac = noDiemKemTuan(P.mbManager, TODAY, [LOP]).filter((c) => c.tuanThi).map((c) => c.tuanThi!.slice(0, 10)).sort();
+      assert(luot.length === 2 && cac.length && cham.tuanDenLop(P.mbManager, LOP, TODAY) === cac[0], `Head: ${cham.tuanDenLop(P.mbManager, LOP, TODAY)} / ${cac[0]}`);
+      /* Chỉ để lại hai lượt còn nợ: tuần 31/08 và 07/09. */
+      conn.prepare("UPDATE assessment_attempts SET status = 'cancelled' WHERE class_id = ? AND id NOT IN (?, ?)").run(LOP, luot[0].id, luot[1].id);
+      luot.forEach((l, i) => {
+        const w = ['2026-08-31', '2026-09-07'][i], id = week.ensurePeriod(w).id;
+        conn.prepare('UPDATE attempt_skills SET planned_period_id = ? WHERE attempt_id = ? AND required = 1').run(id, l.id);
+        conn.prepare('UPDATE assessment_attempts SET planned_period_id = ?, o_cho_tu = ? WHERE id = ?').run(id, w, l.id);
+      }); xoaNho();
+      assert(cham.tuanDenLop(P.mbManager, LOP, TODAY) === '2026-08-31', cham.tuanDenLop(P.mbManager, LOP, TODAY));
+      assert(cham.tuanDenLop(P.mbManager, lopId('CP FT 110'), TODAY) === NAY, 'lớp ngoài phạm vi không lộ tuần');
+    }));
+
+    // ---------------------------------------------------------------- Việc 5: tuần mở sẵn
+    await checkAsync('D40a1-6 · GV chỉ dạy L R: còn bài tuần trước → mở tuần trước; hết → tuần này; có `periodId` thì theo `periodId`', async () => {
+      const TRUOC = addDays(NAY, -7), pid = week.ensurePeriod(TRUOC).id;
+      const gv = all(`SELECT DISTINCT user_id AS id FROM teacher_assignments WHERE status = 'active' AND skill IN ('listening', 'reading')`).map((x) => loadPrincipal(x.id))
+        .find((x: any) => cham.ngayMoTest(x, null, TODAY) < NAY && noDiemKemTuan(x, TODAY, x.assignments.map((y: any) => y.classId)).some((c) => c.userId === x.userId && c.tuanThi?.slice(0, 10) === TRUOC))!;
+      assert(gv, 'bộ thử cần GV chỉ dạy L R W còn bài tuần trước');
+      const tuan = async (q = '') => (await goi(gv.userId, `/cham/lich-test${q}`)).d.tuan.weekStart;
+      const con = (await goi(gv.userId, `/cham/lich-test?periodId=${pid}`)).d.tongQuan.conPhaiCham as number;
+      /* Đưa về đúng một ô: các ô khác của GV này ở tuần trước có điểm, ghi thẳng DB kiểm rồi trả lại. */
+      const o = noDiemKemTuan(gv, TODAY, gv.assignments.map((x: any) => x.classId)).filter((c) => c.userId === gv.userId && c.tuanThi?.slice(0, 10) === TRUOC);
+      assert(con === o.length && con > 0, `bộ thử: ${con} bài, ${o.length} ô`);
+      assert(await tuan() === TRUOC, `còn bài: ${await tuan()}`);
+      const dat = conn.prepare(`INSERT INTO assessment_scores (attempt_id, skill, band, entered_by, entered_at) VALUES (?,?,6,?,?) ON CONFLICT(attempt_id, skill) DO UPDATE SET band = 6`);
+      const cu = o.map((c) => ({ c, d: one('SELECT band FROM assessment_scores WHERE attempt_id = ? AND skill = ?', c.attemptId, c.skill) }));
+      const co = new Map(o.map((c) => [c.attemptId, one('SELECT o_cho_tu AS x FROM assessment_attempts WHERE id = ?', c.attemptId).x]));
+      try {
+        for (const c of o.slice(1)) dat.run(c.attemptId, c.skill, gv.userId, TODAY); xoaNho();
+        assert(await tuan() === TRUOC, 'còn 1 ô: vẫn tuần trước');
+        dat.run(o[0].attemptId, o[0].skill, gv.userId, TODAY); xoaNho();
+        assert(await tuan() === NAY && await tuan(`?periodId=${pid}`) === TRUOC, `hết bài: ${await tuan()}`);
+      } finally {
+        for (const { c, d: x } of cu) if (x) conn.prepare('UPDATE assessment_scores SET band = ? WHERE attempt_id = ? AND skill = ?').run(x.band, c.attemptId, c.skill); else conn.prepare('DELETE FROM assessment_scores WHERE attempt_id = ? AND skill = ?').run(c.attemptId, c.skill);
+        for (const [id, x] of co) conn.prepare('UPDATE assessment_attempts SET o_cho_tu = ? WHERE id = ?').run(x, id);
+        xoaNho();
+      }
+    });
   } finally { may.close(); }
 }

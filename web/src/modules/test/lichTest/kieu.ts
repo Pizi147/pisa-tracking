@@ -80,6 +80,10 @@ export type LichTest = {
   tvv: { dang: number | null; ds: { id: number; ten: string }[] | null } | null;
   /** 40a-1: có lớp ở khối Thiếu điểm → gọi `/cham/thieu-diem`. */
   coThieuDiem: boolean;
+  /** 40a-1 (N475), khi vào bằng một lớp: lớp khác còn giữ bài của HV đang học ở lớp đó. */
+  lopCuCua: number[];
+  /** Hàng lớp của tuần trước (và ô có hạn dời riêng) — chỉ khi xem tuần này. */
+  chamTuanNay: LopLichTest[] | null;
 };
 
 /** Khoá một hàng lớp trên màn (nhớ mở/thu, React key): khối 2 có thể có hai hàng cùng lớp ở hai tuần thi khác nhau. */

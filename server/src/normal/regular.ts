@@ -10,7 +10,7 @@ import { raiseSignal, reconcileCorrectedSignals, tinHieuDaCoCase } from '../case
 import { loTrinhDaDong } from '../cases/systemClose.ts';
 import { ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, SO_TEST_GOC, laBaiTest, laMonRieng, nhoMonRieng, tenLoaiBai, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, duocHoanTacVang, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, vangSeRa, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
-import { CHU_CHAN_NHAP_DIEM, bangLop, boVaiBpxl, can, chiXemCaCn, editableSkills, emChiXemBoTro, giuOCu, isCoreTeacherOf, lopDayDu, qlDiem, require_, scoreEditPath, xemLuotQuaLopDangHoc, type Principal } from '../permissions.ts';
+import { CHU_CHAN_NHAP_DIEM, bangLop, boVaiBpxl, can, chiXemCaCn, editableSkills, emChiXemBoTro, giuOCu, isCoreTeacherOf, LOP_NAY_SQL, lopDayDu, qlDiem, require_, scoreEditPath, xemLuotQuaLopDangHoc, type Principal } from '../permissions.ts';
 import { choHuyKhoiPhucLichTest, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
@@ -1332,7 +1332,7 @@ function luotLuoiThuong(classId: number, trangThaiLop: string, kind?: string, at
   return db()
     .prepare(
       `SELECT a.*, s.full_name, s.dob, s.student_code, s.email AS student_email, s.status AS student_status, s.archived_at AS hv_archived, ${QUAY_LAI_SQL('s.id')} AS hv_quay_lai,
-              rp.code AS period_code, rp.week_start
+              rp.code AS period_code, rp.week_start, ${LOP_NAY_SQL('a')} AS lop_nay
          FROM assessment_attempts a
          JOIN students s ON s.id = a.student_id
          LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
@@ -1584,6 +1584,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
         /** OV-15i2: Dán từ Excel lớp thường khớp em theo email (như FT). */
         studentEmail: (a.student_email ?? null) as string | null,
         studentStatus: a.student_status,
+        ...(a.lop_nay ? { lopNay: a.lop_nay as string } : {}),   // N475: HV đã sang lớp khác
         periodCode: a.period_code ?? null,
         status: a.status,
         result,
