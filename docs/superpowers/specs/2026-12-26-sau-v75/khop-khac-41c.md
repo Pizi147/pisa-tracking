@@ -28,5 +28,5 @@ Khung duyệt: `thiet-ke/v75` màn 6 (`y/b-1-ho-so.js`, `khoiCl`), màn 8 (`y/b-
 | HV | Mở Case ở dòng Case còn mở | cột Case của bảng kỹ năng |
 | HV | Bàn giao, Bàn giao môn, Đọc bàn giao ở dải | bấm thẻ đầu khối |
 | HV | Đổi ngày, Huỷ quyết định, Hoàn tác, Không thi, Chọn bước tiếp, Kết quả đã đổi, Nhận xét cuối | giữ |
-| HV | số cạnh tab Vi phạm đếm cả đã xử lý chờ | chỉ đếm Cần xử lý |
+| HV | số cạnh tab Vi phạm đếm cả mục đang chờ | chỉ đếm Cần xử lý |
 | Khung việc | không có | "Việc khác với HV này", bấm đổi việc tại chỗ, có Quay lại |
