@@ -37,11 +37,10 @@ export async function runPrSuaLoiATests(t: any) {
     assert(src.includes('const daGui = draft;') && src.includes('setDraft((x) => (x === daGui ? null : x));'), 'thiếu so bản đã gửi');
   });
 
-  check('SLA-4 · Lịch Test: ô Quá hạn phân biệt đang tải "…" / lỗi "—" + Thử lại / số thật', () => {
-    const tab = doc('web/src/modules/test/LichTestTab.tsx');
-    const dai = doc('web/src/modules/test/lichTest/DaiSo.tsx');
-    assert(tab.includes('dangTaiNo={!quaHan && !oQuaHan.error} thuLaiNo={!quaHan && oQuaHan.error ? oQuaHan.reload : undefined}'), 'lỗi đường quá hạn vẫn bị coi là đang tải');
-    assert(dai.includes('{thuLaiNo') && dai.includes('<SoTinh n="—" />') && dai.includes('onClick={thuLaiNo}'), 'ô lỗi thiếu "—" + Thử lại');
+  check('SLA-4 · trang Test: khối Thiếu điểm phân biệt đang tải (khung chờ) / lỗi + Thử lại / số thật', () => {
+    const k = doc('web/src/modules/test/lichTest/KhoiThieuDiem.tsx');   // 40a-1: khối này thay ô "Quá hạn" của dải số
+    assert(/if \(error && !data\) return <LoiTaiNho [^>]*onRetry=\{reload\}/.test(k), 'lỗi thiếu Thử lại');
+    assert(/if \(!g \|\| !data\) return <div className="td-cho" aria-busy="true">/.test(k), 'đang tải bị coi là đã đủ');
   });
 
   check('SLA-5 · Meeting: Hoàn tác bỏ theo dõi chỉ thêm lại đúng các phần đã bỏ thành công; lỗi một phần → tải lại', () => {

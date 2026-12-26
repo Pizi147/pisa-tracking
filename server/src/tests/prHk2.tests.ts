@@ -140,8 +140,8 @@ export async function runPrHk2Tests(t: YThucTestKit) {
       assert(!/"[^"\n]*\boverflow-x-auto\b[^"\n]*\bbang-dinh\b|"[^"\n]*\bbang-dinh\b[^"\n]*\boverflow-x-auto\b/.test(src), `${f}: bang-dinh đi cùng overflow-x-auto (tiện ích thắng .bang-dinh)`);
     }
     // Khung bao của bảng dính không được là khung cuộn: overflow-hidden → overflow-clip (giữ bo góc, không thành khung cuộn).
-    /* UI-LICH-TUAN: Lịch tuần một thẻ bao (khối Quá hạn nằm trong thẻ, không khung riêng). */
-    for (const [f, dau] of [['web/src/modules/test/LichTestTab.tsx', '<div className="card overflow-clip p-0">'],
+    /* 40a-1 (khung v75): trang Test mỗi mục một thẻ, thẻ ở `NhomDau`. */
+    for (const [f, dau] of [['web/src/modules/test/lichTest/NhomDau.tsx', 'className="card overflow-clip p-0">'],
       ['web/src/modules/cham/DiemTheoLop.tsx', 'id={`bang-${classId}`}'], ['web/src/modules/classes/TabTongKetLop.tsx', '<section className="card']] as const) {
       const src = doc(f);
       const i = src.indexOf(dau);

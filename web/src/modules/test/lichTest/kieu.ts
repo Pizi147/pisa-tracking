@@ -15,6 +15,8 @@ export type DongNo = {
   periodId: number | null; weekStart: string | null;
   kyNang: string[]; kyNangLabel: string;
   conBai: number; soHv: number; attemptIds: number[];
+  /** Tiến độ: ô phải thi · ô đã có điểm của lớp ở đợt, tuần đó. */
+  tong: number; daCham: number;
   han: string | null; quaHan: boolean; luiLich: LuiLich | null;
   cuaToi: boolean; duocCham: boolean; coDayLop: boolean; hrefDayDu: string;
   /** PR-VAI-a (UX-B5): tên GV đang nợ, sắp theo tên; rồi `GV chấm chéo` (Speaking Mock, T18); môn chưa phân công → "chưa phân công". */
@@ -78,6 +80,12 @@ export type LichTest = {
   nhacLichSu: { classId: number; classCode: string; soEm: number; href: string; luot: { so: number; soEm: number; href: string }[] }[];
   /** LOC-TVV (chủ SP 28/11): TVV đang lọc (`dang`, null = mọi em) · `ds` ô chọn TVV (Head / Quản trị / CX); `null` = vai không có bộ lọc này. */
   tvv: { dang: number | null; ds: { id: number; ten: string }[] | null } | null;
+  /** 40a-1: có lớp ở khối Thiếu điểm → gọi `/cham/thieu-diem`. */
+  coThieuDiem: boolean;
+  /** 40a-1 (N475), khi vào bằng một lớp: lớp khác còn giữ bài của HV đang học ở lớp đó. */
+  lopCuCua: number[];
+  /** Hàng lớp của tuần trước (và ô có hạn dời riêng) — chỉ khi xem tuần này. */
+  chamTuanNay: LopLichTest[] | null;
 };
 
 /** Khoá một hàng lớp trên màn (nhớ mở/thu, React key): khối 2 có thể có hai hàng cùng lớp ở hai tuần thi khác nhau. */

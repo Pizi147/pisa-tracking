@@ -29,6 +29,10 @@ const VAI_NGAN: [string, string][] = [['teacher', 'GV'], ['consultant', 'TVV'], 
 export const nhanVaiNguoi = (vai: readonly string[] | null | undefined): string | null =>
   VAI_NGAN.filter(([k]) => vai?.includes(k)).slice(0, 2).map(([, n]) => n).join(' · ') || null;
 
+/** 40a-1: tên ở "Người quá hạn" dẫn đi đâu — có vai GV: hồ sơ GV; vai khác: việc của người đó khi người xem mở được (`moViec`); không thì null (chỉ là chữ). */
+export const duongNguoiQuaHan = (id: number, vai: readonly string[] | null | undefined, moViec: boolean): string | null =>
+  (vai?.includes('teacher') ? `/giao-vien/${id}` : moViec ? `/cong-viec?nguoi=${id}` : null);
+
 /** Loại ở Tổng quan = mục của Công việc (`mucCuaViec`), riêng việc chấm (Chấm Test, Speaking chung) gộp "chấm" (mockup "3 chấm · 2 Case");
  *  N427: việc ở Khác hoặc mục tự thêm đếm chung một ô mang tên hạng mục lớn ("2 Vận hành"). */
 export const loaiTq = (it: Parameters<typeof mucCuaViec>[0]): string => {

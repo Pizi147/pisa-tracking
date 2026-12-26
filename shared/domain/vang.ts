@@ -6,7 +6,7 @@ import { mondayOfDate } from './week.ts';
 import { addDaysIso } from './sos.ts';
 import { tuanKeTiep } from './chamDiem.ts';
 import { tuanLich } from './hienThiNgay.ts';
-import { t } from '../i18n/index.ts';
+import { dich, t } from '../i18n/index.ts';
 
 /**
  * MT CŨ THEO TỪNG KỸ NĂNG (N38 · PR-MT-VANG L3): tuần thi (thứ Hai) của KỸ NĂNG đó cách tuần hiện tại ≥ 2 tuần. Chỉ dùng để xử lý "-"
@@ -41,7 +41,7 @@ export type KetQuaVang = { kq: 'doi' | 'huy' | 'khong-du-thi' | 'cho-o-kia'; tua
 export function cauDaGhiVang(mon: string, tenHv: string | undefined, k: KetQuaVang | null | undefined): string {
   const em = tenHv ? ` · ${tenHv}` : '';
   if (k?.kq === 'khong-du-thi') return t('Đã huỷ {mon}{ai}', { mon, ai: em });
-  const sau = k?.kq === 'doi' && k.tuanMoi ? t(' · dời {tuanMoi}', { tuanMoi: k.tuanMoi }) + (k.canhBao ? ` · ${k.canhBao}` : '') : k?.kq === 'huy' ? t(' · huỷ (vắng 2 lần)') : '';
+  const sau = k?.kq === 'doi' && k.tuanMoi ? t(' · dời {tuanMoi}', { tuanMoi: k.tuanMoi }) + (k.canhBao ? ` · ${dich(k.canhBao)}` : '') : k?.kq === 'huy' ? t(' · huỷ (vắng 2 lần)') : '';
   return t('Đã ghi vắng {mon}{em}{sau}', { mon, em, sau });
 }
 

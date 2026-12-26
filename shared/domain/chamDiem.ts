@@ -170,6 +170,18 @@ export function tomTatLuuDong(cacO: readonly (TrangThaiLuuO | null | undefined)[
 export const chuOChuaLuu = (n: number) => t('{n} ô chưa lưu', { n });
 
 /**
+ * CỘT "CÒN LẠI" của hàng lớp ở trang Test (40a-1, N494): ô lưu hỏng thắng tất cả; người có phân công (`phan`) thấy bài của mình trước, hết thì bài của GV khác;
+ * Speaking chưa ai nhận và người không chấm (quản lý, `phan` = null) thấy số bài còn lại của lớp.
+ */
+export function chuConLai(l: { conBai: number; conBaiCuaToi: number; phan: { khac: { chamCheo?: boolean } | null } | null }, chuaLuu = 0): { muc: 'loi' | 'ban' | 'con' | 'khac' | 'xong'; chu: string } {
+  if (chuaLuu > 0) return { muc: 'loi', chu: chuOChuaLuu(chuaLuu) };
+  if (l.conBai === 0) return { muc: 'xong', chu: t('Đã chấm đủ') };
+  if (l.phan && l.conBaiCuaToi > 0) return { muc: 'ban', chu: t('Bạn · {n} bài', { n: l.conBaiCuaToi }) };
+  if (l.phan && !l.phan.khac?.chamCheo) return { muc: 'khac', chu: t('GV khác · {n} bài', { n: l.conBai }) };
+  return { muc: 'con', chu: t('Còn {n} bài', { n: l.conBai }) };
+}
+
+/**
  * BẢNG QUY ĐỔI số câu đúng → band (L / R), index = số câu 0–40 (BAND-QUY-DOI, chủ SP 28/10). Bảng ĐANG DÙNG nằm ở DB (`bang_quy_doi`, mỗi lần
  * sửa một phiên bản; Quản trị sửa ở Quản trị › Bảng quy đổi): máy chủ đọc `bangHienHanh()`, web lấy `/ref/bang-quy-doi`. Cả hai tính band qua
  * `bandTuSoCau` — một hàm, một nguồn.

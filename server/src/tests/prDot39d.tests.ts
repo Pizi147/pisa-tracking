@@ -250,12 +250,12 @@ export async function runPrDot39dTests(t: any) {
     }
   }));
 
-  check('39D-12 · web: người của việc chính không có ✕, không gửi lên khi sửa ô; Chấm / Báo cáo PH ô trống thì ẩn, trừ người thêm được; điền sẵn không đè tay; Đóng từ link chuông bỏ cả `theo-doi`', () => {
+  check('39D-12 · web: người của việc chính không có ✕, không gửi lên khi sửa ô; Chấm / Báo cáo PH ô trống thì ẩn; điền sẵn không đè tay; Đóng từ link chuông bỏ cả `theo-doi`', () => {
     const doc = (f: string) => fs.readFileSync(`web/src/modules/${f}`, 'utf8');
     const khoi = doc('congViec/KhoiGiaoViec.tsx'), td = doc('congViec/theoDoiViec.tsx'), vh = doc('worklist/MgmtTasksPage.tsx'), nhap = doc('worklist/PanelViecNhap.tsx');
     assert(khoi.includes("n.nguon !== 'viec_chinh' && (suaDuoc || n.id === toi)") && !khoi.includes('da={new Set(nguoi.keys())}'), 'ô Theo dõi còn ✕ ở người của việc chính');
     for (const [ten, m] of [['theoDoiViec', td], ['PanelViec', doc('congViec/PanelViec.tsx')]]) assert(!/\.\.\.[nx], nguon: 'tay'/.test(m), `${ten}: ghi đè nguồn máy chủ trả`);
-    assert(td.includes('!(gom && !g.theoDoi.length && !g.coTheSuaTheoDoi)'), 'Chấm / Báo cáo PH chưa ai theo dõi: người khác vẫn thấy ô, hoặc người thêm được mất chỗ thêm');
+    assert(td.includes('!(gom && !g.theoDoi.length)'), 'Chấm / Báo cáo PH chưa ai theo dõi vẫn vẽ ô');
     assert(vh.includes("x.nguon !== 'viec_chinh'") && !vh.includes('data.theoDoi.map((x: any) => x.id)') && vh.includes('/tu-theo-doi'), 'việc Vận hành gửi lên người của việc chính / thiếu đường tự bỏ');
     assert(nhap.includes('v.theoSua ? v.theo') && nhap.includes('theoSua: true'), 'điền sẵn đè lên phần đã sửa tay');
     assert(/const dongTheo = .*delete\('theo'\).*delete\('theo-doi'\)/.test(doc('congViec/HoTroHocVienTab.tsx')), 'Đóng từ link chuông: panel tự mở lại');

@@ -48,7 +48,7 @@ export async function runPrUxGTests(t: YThucTestKit) {
     assert(/export const TONE_TRANG_THAI\b/.test(doc('shared/domain/trangThai.ts')) && /export \{ TONE_TRANG_THAI \}/.test(doc('web/src/ui/Nhan.tsx')),
       'thiếu TONE_TRANG_THAI ở shared/domain/trangThai.ts hoặc re-export ở Nhan.tsx');
     /* LT-GON (chủ SP 05/11): khối "Quá hạn chấm" một hàng một lớp — không nhãn trạng thái (chỉ số bài · viên quá hạn · người chưa chấm · nút).
-       Nhãn chờ chấm còn ở hàng lớp "Test tuần này" (`HangLop` NhanLop — tra `TONE_NHAN_LOP`); KhoiNo không còn nhãn tự đặt màu. */
+       40a-1: hàng lớp cũng thôi nhãn, chỉ còn chữ ở cột Còn lại (`chuConLai`). */
     const s = doc('web/src/modules/test/lichTest/KhoiNo.tsx');
     const dong = s.split('\n').filter((l) => /t\('(Chờ bạn chấm|Chờ GV khác|Chờ chấm)'\)/.test(l));
     for (const l of dong) assert(/TONE_TRANG_THAI\['cho-cham'\]/.test(l), `nhãn chờ chấm chưa tra bảng: ${l.trim()}`);
@@ -96,17 +96,15 @@ export async function runPrUxGTests(t: YThucTestKit) {
 
   // ------------------------------------------------------------------ G4 · Lịch Test: cột thao tác nằm trong khung
   console.log('\nUX-G · G4 Lịch Test không cắt nút Nhập điểm');
-  check('G4 · bảng Nợ tuần trước: cột thao tác rộng ≥ 110 px (nút "Nhập điểm" 86 px + đệm 2×12) ở cả bảng rộng lẫn hẹp; hàng Lịch Test không còn cột "Còn chờ" (LICH-TEST-GON 19/11)', () => {
-    /* GD-11a (⑦ A1): hàng Quá hạn dùng bộ cột chung `COT_LICH_TEST` — cột nút ≥ 110 px; LICH-TEST-GON: bỏ cột "Còn chờ", ai còn chờ = dòng nhỏ trong phần lớp đã mở (PTA rà #1859). */
+  check('G4 · hàng Quá hạn và hàng lớp một bộ cột 5 cột vừa 100 %; số bài còn lại không bị cắt; không cột "Còn chờ" (LICH-TEST-GON 19/11)', () => {
     const s = doc('web/src/modules/test/lichTest/KhoiNo.tsx');
-    const m = /export const COT_LICH_TEST = \[([^\]]+)\]/.exec(doc('web/src/modules/test/lichTest/HangLop.tsx'));
-    const COT_SO = m?.[1].split(',').length;
-    /* Chủ SP 25/11 (cân đối cột): ba cột cuối chia đều phần còn lại (`null`, ≥ 194 px ở 1100) — nút giữ min-w 112 px, cột cuối sát phải. */
-    const cuoi = m?.[1].split(',').pop()?.trim();
-    assert(cuoi === 'null' || Number(cuoi) >= 110, `cột nút = ${cuoi}`);
-    assert(/<ColLichTest \/>/.test(s) && /justify-center/.test(s) && /min-w-\[112px\]/.test(s), 'hàng Quá hạn: bộ cột chung + nút không bị cắt (min 112 px)');
     const hl = doc('web/src/modules/test/lichTest/HangLop.tsx');
-    assert(!/className="lt-gc"/.test(s + hl) && !/t\('Còn chờ'\)/.test(hl) && COT_SO === 5, 'Lịch Test: không cột "Còn chờ", không cột Môn (5 cột — LICH-TEST-GON, NHẸ HƠN)');
+    /* 40a-1 (khung v75): bấm cả hàng để mở, nút "Nhập điểm" bỏ — cột cuối là chữ "Còn lại". */
+    const cot = /export const COT_LICH_TEST = \[([^\]]+)\]/.exec(hl)![1].split(',').map((x) => Number(/(\d+)%/.exec(x)?.[1]));
+    assert(cot.length === 5 && cot.reduce((a, b) => a + b, 0) === 100 && cot[4] >= 14, `cột: ${cot}`);
+    assert(/<ColLichTest \/>/.test(s) && /<ColLichTest \/>/.test(hl) && /<OConLai /.test(s) && /<OConLai /.test(hl), 'hai loại hàng phải chung bộ cột và cột Còn lại');
+    assert(/\.lt-con \{[^}]*white-space: nowrap/.test(doc('web/src/index.css')), 'chữ Còn lại bị ngắt');
+    assert(!/className="lt-gc"/.test(s + hl) && !/t\('Còn chờ'\)/.test(hl), 'Lịch Test: không cột "Còn chờ"');
     assert(/conCho=\{[^}]*conCho/.test(s) && /conCho=\{conCho\}/.test(hl), 'Quá hạn + hàng lớp: ai còn chờ truyền xuống lưới (lớp thường: cùng dòng công cụ với Tổng số câu; điện thoại không có tooltip)');
   });
 

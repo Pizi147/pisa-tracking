@@ -16,7 +16,7 @@ import { useThaoTacO } from './thaoTacO.tsx';
 import { usePhienCham, type OnHet } from './phienCham.ts';
 import { fmtBand, skillLabel, skillShort, sosLabel } from '../../lib/format.ts';
 import { ENTRY_SKILLS, chipSosMt0, nhanKetQuaLuoi, duongHoSoHocVien, conThieuFt, oTrongTuanFt, gopVangHang, type NguCanhDs, type DinhNghiaCot, soKyVong, soLieuSos, chuOChuaLuu, dotGvCham, duongDotTest, ngay, nhanLuot, tuanLich, type AssessedSkill, type NguoiChon, type TrangThaiLuuO } from '@shared/domain/index.ts';
-import { ChiOTrongContext, DongThi, LuotChinhContext } from './DongThi.tsx';
+import { ChiOTrongContext, DongThi, LuotChinhContext, useTenGvCot, type GvCot } from './DongThi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { GOI_Y_COT_MT, NutGvCham, useGvChamCot } from './GvCham.tsx';
 import { HopSEx } from '../test/keHoach/HopSEx.tsx';
@@ -32,6 +32,8 @@ export type FtSheet = {
   quyen?: { canPlan: boolean; laGvcn: boolean; diem: boolean };
   /** LG-5c: "GV chấm S" đầu cột đã chọn ở máy chủ (người xem × lớp × đợt); chưa chọn = mặc định theo vai (GV Speaking "Tôi"). */
   gvChamCot?: NguoiChon | null;
+  /** 40a-1: GV của từng cột L R W1 W2 (`null` = chưa có GV; thiếu khoá = các hàng khác người, hoặc Speaking chấm chéo). */
+  gvCot?: GvCot;
   rows: {
     attemptId: number; studentId: number; studentName: string; dob?: string | null; studentCode: string;
     /** OV-15b: phân biệt em trùng tên (lưới dán điểm đã bỏ — R1-BO-DAN-EXCEL). */
@@ -43,6 +45,8 @@ export type FtSheet = {
     lichSu?: boolean;
     /** MT-CU-CHUYEN-LOP (chủ SP 02/12): MT em thi ở lớp FT cũ — mã lớp đó (chỉ xem; việc / quyền theo lớp lúc thi). */
     lopCu?: string;
+    /** 40a-1 (N475): lớp HV đang học khi đã rời lớp của bài. */
+    lopNay?: string;
     cells: Cell[]; result: any;
     /** PR-MT0: hàng MT0 — chip `W 4.0 SOS` thay cho mức SOS (không kỳ vọng). */
     mt0Sos?: { skill: AssessedSkill; band: number }[];
@@ -187,6 +191,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
      cột tên lấy phần còn lại (index.css `.luoi-trong-panel`). */
   const trongPanel = useContext(OTrongPanel);
   const chiTrong = useContext(ChiOTrongContext);
+  const tenGvCot = useTenGvCot(data.gvCot);
   /* Đợt 12 mục 7: lưới ĐỦ cột trong panel — HV 144 · ô gõ điểm 54 · W 42 · Kỳ vọng / Overall 64 · Kết quả 92 = 676, vừa khung 720 (index.css `.luoi-du`). */
   const du = trongPanel && !chiCot;
   /* CV-4 (mockup v30 d1, chủ SP 01/12 "ô kỹ năng viết tắt đồng bộ"): trong panel việc đầu cột viết tắt L · R · W1 · S (tên đủ ở `goiY`). */
@@ -322,7 +327,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
     )}
     {/* gon (Điểm theo lớp / Lịch Test) vừa khung → đầu cột dính; đủ cột (Nhập điểm) rộng hơn khung → cuộn ngang trong khung. */}
     <div className={du ? 'luoi-du' : undefined}>
-    <Bang ten={t('Lưới điểm {dot}', { dot: tenDotFt(data) || 'MT' })} cot={cotDs} hang={hangLuoi} khoa={(r) => r.attemptId} day deu the375={false} khung={false} dinh={gon ? '1440' : false}
+    <Bang ten={t('Lưới điểm {dot}', { dot: tenDotFt(data) || 'MT' })} cot={cotDs} hang={hangLuoi} khoa={(r) => r.attemptId} day deu the375={false} khung={false} dinh={gon ? '1440' : false} phuDau={tenGvCot}
       hangRieng={(r) => (r === TACH ? <DongTach soCot={cotDs.length} nhan={t('Đã có điểm · {n} HV', { n: dsXong.length })} mo={moXong} onDoi={() => setMoXong((x) => !x)} /> : (
         <SheetRow
           row={r}
@@ -461,7 +466,8 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
   /* PANEL-GON (chủ SP 24/11, mockup P1 · P2): trong panel việc (`trongPanel`) — dòng em MỘT dòng tên (đầu panel đã ghi lượt / tuần): bỏ "MTn ›", dòng thi,
      ghi chú; giữ dòng vắng (thông tin việc) + dấu lưu. Lượt mở qua tên em → hồ sơ (MT trong hồ sơ). Kết quả một dòng. */
   /* CV-4: lưới nhiều tuần / lượt (Chấm Speaking, `hienTuan`) giữ "MTn ›" — đầu panel không ghi được một lượt. */
-  const hienLuot = (!trongPanel || cot.tuan) && (luotChinh === null || `MT${row.attemptNo}` !== luotChinh);
+  const tenLuot = row.mt0Sos ? 'MT0' : `MT${row.attemptNo}`;   // 40a-1: hàng MT0 ghi "MT0", không "MT1"
+  const hienLuot = (!trongPanel || cot.tuan) && (luotChinh === null || tenLuot !== luotChinh);
   const oHien = row.cells.filter((c) => hien(c.skill) && c.required && !khacTuanFt(c, tuanDangXem));
   const chuVang = oHien.map((c) => chuVangO(c, tuanXem, homNay));
   /* V6 K3: lưới một cột (Chấm Speaking) — "vắng W2 SEP" dưới tên như mockup, ô không lặp. */
@@ -472,7 +478,7 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
     <ODiemMt cell={cell} anVang={!!vangHang} mo={moS === s} onMo={(m) => onMo(m ? s : null)} onTiep={(d, v) => onTiep(s, d, v)} tuanXem={tuanXem}
       {...(moS === s ? hop : null)} dauKq={soKyVong(cell.band, kyVong)}
       onSave={(p, x) => save(s, p, x)} gvMacDinh={s === 'speaking' ? gvMacDinh : null}
-      ctx={{ tenHv: row.studentName, lop, luot: `MT${row.attemptNo}`, attemptId: row.attemptId, kyVong: row.result.expectation ?? null, mt0: !!row.mt0Sos, mtCu: !!row.lichSu,
+      ctx={{ tenHv: row.studentName, lop, luot: tenLuot, attemptId: row.attemptId, kyVong: row.result.expectation ?? null, mt0: !!row.mt0Sos, mtCu: !!row.lichSu,
         bandTaskKia: s === 'writing1' ? cellOf('writing2')?.band ?? null : s === 'writing2' ? cellOf('writing1')?.band ?? null : undefined }} />
   );
   /* OV-1b: mọi phần thi đã huỷ / bỏ khỏi đợt — lượt không còn "Đã lên lịch". */
@@ -500,9 +506,10 @@ function SheetRow({ row, lop, active, cot, cc, hien, tuanDangXem, tuanXem, onRel
         <div className={`bang-phu !flex flex-wrap items-center gap-x-1.5 ${lich ? '[&>a.link]:text-slate-100' : ''}`} data-phu-odiem="">
           <NgaySinh dob={row.dob} />
           {hienLuot && ((row as { xemHoSo?: boolean }).xemHoSo === false
-            ? <span className="shrink-0 whitespace-nowrap text-[13px] text-slate-400">MT{row.attemptNo}</span>
-            : <Link className="link shrink-0 whitespace-nowrap text-[13px] font-normal max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-start max-sm:pt-0.5" to={duongDotTest({ id: row.attemptId })} state={{ ds: dsLuot }}>MT{row.attemptNo} ›</Link>)}
+            ? <span className="shrink-0 whitespace-nowrap text-[13px] text-slate-400">{tenLuot}</span>
+            : <Link className="link shrink-0 whitespace-nowrap text-[13px] font-normal max-sm:inline-flex max-sm:min-h-[40px] max-sm:items-start max-sm:pt-0.5" to={duongDotTest({ id: row.attemptId })} state={{ ds: dsLuot }}>{tenLuot} ›</Link>)}
           {row.lopCu && <LopCu ma={row.lopCu} />}
+          {row.lopNay && <span className="whitespace-nowrap">{t('nay ở {lop}', { lop: row.lopNay })}</span>}
           <DongVang vang={vangHang} tuan={tuanThi} />
           {row.phu && <span className="min-w-0 truncate" title={row.phu}>{row.phu}</span>}
           {!trongPanel && <DongThi muc={row.cells.filter((c) => c.required && c.progress !== 'cancelled')
@@ -682,7 +689,8 @@ function TheHv({ row, lop, active, tuanDangXem, tuanXem, onReload, gvMacDinh, mo
   const vangHang = gopVangHang(chuVangThe);
   /* LICH-TEST-GON: thẻ 375 — em cùng đợt chính không ghi "MTn ›" (đã ở thẻ lớp), chỉ còn kỳ vọng. */
   const luotChinh = useContext(LuotChinhContext);
-  const cungDot = luotChinh !== null && `MT${row.attemptNo}` === luotChinh;
+  const tenLuot = row.mt0Sos ? 'MT0' : `MT${row.attemptNo}`;
+  const cungDot = luotChinh !== null && tenLuot === luotChinh;
   const ketQua = row.ngungHoc ? <Level tone="muted">{dich(row.ngungHoc)}</Level>
     : row.result.kckDuoi ? <ChipDuoiKck />
     : row.result.chot && row.result.sosLevel !== null ? <SosLuot row={row} />
@@ -698,8 +706,8 @@ function TheHv({ row, lop, active, tuanDangXem, tuanXem, onReload, gvMacDinh, mo
         <span className="ml-auto shrink-0">{ketQua}</span>
       </div>
       {/* N55 (chủ SP 19/11): "MTn ›" dòng dưới tên, như lưới 1440. */}
-      {(!cungDot || kyVong != null) && <span className="-mt-2 text-xs text-slate-400">{cungDot ? null : (row as { xemHoSo?: boolean }).xemHoSo === false ? <span className="inline-flex min-h-[40px] items-start pt-0.5">MT{row.attemptNo}</span>
-        : <Link className="link inline-flex min-h-[40px] items-start pt-0.5" to={duongDotTest({ id: row.attemptId })} state={{ ds: dsLuot }}>MT{row.attemptNo} ›</Link>}{row.lopCu && <> · <LopCu ma={row.lopCu} /></>}{kyVong != null ? `${cungDot ? '' : ' · '}${t('kỳ vọng {kv}', { kv: fmtBand(kyVong) })}` : ''}</span>}
+      {(!cungDot || kyVong != null || row.lopNay) && <span className="-mt-2 text-xs text-slate-400">{cungDot ? null : (row as { xemHoSo?: boolean }).xemHoSo === false ? <span className="inline-flex min-h-[40px] items-start pt-0.5">{tenLuot}</span>
+        : <Link className="link inline-flex min-h-[40px] items-start pt-0.5" to={duongDotTest({ id: row.attemptId })} state={{ ds: dsLuot }}>{tenLuot} ›</Link>}{row.lopCu && <> · <LopCu ma={row.lopCu} /></>}{kyVong != null ? `${cungDot ? '' : ' · '}${t('kỳ vọng {kv}', { kv: fmtBand(kyVong) })}` : ''}{row.lopNay && `${cungDot && kyVong == null ? '' : ' · '}${t('nay ở {lop}', { lop: row.lopNay })}`}</span>}
       {vangHang && <span className="-mt-2 text-xs"><DongVang vang={vangHang} tuan={tuanThiCua(oThe.filter((c, i) => chuVangThe[i]), homNay)} /></span>}
       {/* TACH-LOP (PTA rà #2312): 375 năm ô một hàng — ô HAI TẦNG (band trên, "n câu" dưới, như #2196) thay "6.0 · 26/40" một dòng bị cắt / tràn mép thẻ. */}
       <OHaiTang.Provider value>
@@ -716,7 +724,7 @@ function TheHv({ row, lop, active, tuanDangXem, tuanXem, onReload, gvMacDinh, mo
                   <>
                     <ODiemMt cell={cell} lon anVang={!!vangHang} mo={moS === s} onMo={(m) => onMo(m ? s : null)} onTiep={(d, v) => onTiep(s, d, v)} tuanXem={tuanXem} {...(moS === s ? hop : null)}
                       dauKq={soKyVong(cell.band, kyVong)} onSave={(p, x) => save(s, p, x)} gvMacDinh={s === 'speaking' ? gvMacDinh : null}
-                      ctx={{ tenHv: row.studentName, lop, luot: `MT${row.attemptNo}`, attemptId: row.attemptId, kyVong, mt0: !!row.mt0Sos, mtCu: !!row.lichSu,
+                      ctx={{ tenHv: row.studentName, lop, luot: tenLuot, attemptId: row.attemptId, kyVong, mt0: !!row.mt0Sos, mtCu: !!row.lichSu,
                         bandTaskKia: s === 'writing1' ? cellOf('writing2')?.band ?? null : s === 'writing2' ? cellOf('writing1')?.band ?? null : undefined }} />
                     <DauO tt={o[s]} loi={loi[s]} onLuuLai={() => luuLai(s)} lon />
                     {daChamKhacTuan(cell, tuanDangXem) && <DongTuanDaCham c={cell} />}

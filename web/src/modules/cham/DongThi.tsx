@@ -1,6 +1,8 @@
-import { createContext, useContext } from 'react';
-import { dongThiHocVien } from '@shared/domain/index.ts';
+import { createContext, useContext, type ReactNode } from 'react';
+import { dongThiHocVien, type DinhNghiaCot } from '@shared/domain/index.ts';
+import { t } from '@shared/i18n/index.ts';
 import { skillShort } from '../../lib/format.ts';
+import { useSession } from '../../lib/session.tsx';
 
 /** Chỉ Test › Điểm theo lớp bật (`DiemTheoLop`): dưới mã học viên thêm dòng tuần thi. Nhập điểm / Lịch Test không có dòng này. */
 export const DongThiContext = createContext(false);
@@ -10,6 +12,19 @@ export const DongThiContext = createContext(false);
  * chỉ em KHÁC đợt chính có một link phụ ở dòng phụ dưới tên. `null` = nơi khác (Điểm theo lớp, panel việc, hồ sơ…): giữ như cũ.
  */
 export const LuotChinhContext = createContext<string | null>(null);
+
+/** GV của từng cột lưới (máy chủ `gvTheoCot`): `null` = chưa có GV; thiếu khoá = các hàng khác người, hoặc Speaking chấm chéo. */
+export type GvCot = Record<string, { id: number; ten: string } | null>;
+/** 40a-1 (khung v75 màn 3): chỉ ở trang Test, dưới tên kỹ năng ở đầu cột là GV của cột ("Bạn" nếu là mình) — `phuDau` của `Bang`, giữ tổng số câu "/40". */
+export function useTenGvCot(gvCot: GvCot | undefined): ((c: DinhNghiaCot) => ReactNode) | undefined {
+  const toi = useSession().session?.user?.id, trangTest = useContext(LuotChinhContext) !== null;
+  if (!trangTest || !gvCot) return undefined;
+  return (c) => {
+    const gv = gvCot[c.key];
+    if (gv === undefined) return undefined;
+    return <>{c.phu && <span className="bang-chu-thich"> {c.phu}</span>}<small className="lt-gv" data-toi={(gv && gv.id === toi) || undefined} title={gv?.ten}>{!gv ? t('Chưa có GV') : gv.id === toi ? t('Bạn') : gv.ten}</small></>;
+  };
+}
 
 /** Lịch Test › "Còn trống": lưới chỉ hiện em có ô chưa có điểm của đúng tuần đang xem (`oTrongTuanFt`). Nơi khác không bật. */
 export const ChiOTrongContext = createContext(false);
