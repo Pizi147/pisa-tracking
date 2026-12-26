@@ -41,7 +41,7 @@ Chương trình tuỳ chỉnh (N505) có đề bài riêng sau khi chủ SP duy�
 - Cả lần xử lý (`measureId`): vẫn chỉ TVV, CX, Head.
 - GVCN rút được yêu cầu do chính mình gửi, Hoàn tác 60 giây như nay; không rút yêu cầu của TVV.
 - `coTheLam` cho GVCN trả lời thay GV: người đã trả thì không tự trả lời (đã có `nguoi_tra !== p.userId`), giữ.
-- Trong lúc chờ GV: vi phạm vẫn đếm "3 / 2", việc Vi phạm của GVCN vẫn còn (N61 không đổi). Hạn việc Vi phạm của GVCN: nếu MỌI vi phạm chờ của HV đều đang bị trả lại thì không tính quá hạn tới khi GV gửi lại, giống cách Trao đổi với PH tạm dừng. Làm được mà không migrate thì làm; không thì để hạn như cũ và ghi vào PR.
+- Trong lúc chờ GV: vi phạm vẫn đếm "3 / 2", việc Vi phạm của GVCN vẫn còn (N61 không đổi). Hạn việc Vi phạm của GVCN: nếu MỌI vi phạm chờ của HV đều đang bị trả lại thì không tính quá hạn tới khi GV gửi lại, giống cách Trao đổi với PH tạm dừng. GV gửi lại: hạn = muộn hơn giữa hạn đang có và 3 ngày tính cả ngày gửi (chủ SP 26/12). Làm được mà không migrate thì làm; không thì để hạn như cũ và ghi vào PR.
 - GV gửi lại, giữ nguyên, xoá: người đã trả (GVCN) nhận tin như TVV nay; chữ "TVV đã trả" ở mọi câu phải đúng người.
 - Web: nút "Trả lại" đã có sẵn ở panel Vi phạm (`XacNhanXuLyPanel.tsx:562`) và danh sách vi phạm ở việc con, hiện theo cờ `coTheTraLai`. Không thêm nút mới. Dòng vi phạm ở tab Ý thức hồ sơ HV nếu đã có chỗ đặt nút Trả lại của TVV thì GVCN cũng thấy.
 - Hướng dẫn trong web cho GVCN và bản Anh: thêm một câu.

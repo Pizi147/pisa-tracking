@@ -434,7 +434,7 @@ function dungChoXuLy(sids: number[], homNay: string): TuyenNoi[] {
     /* PTA rà #2231 P2-5: em Lưu trữ — không bước "đang" kèm hạn, không bước sau (tuyến chỉ để xem). */
     const tenXl = bb ? 'Xử lý vi phạm' : 'Ghi nhận / Xử lý';
     if (t.chiXem) { t.buoc.push(buoc({ khoa: 'xu_ly', ten: tenXl, trangThai: 'bo', chiTiet: DONG_LUU_TRU, ...giu })); return [t]; }
-    t.buoc.push(buoc({ khoa: 'xu_ly', ten: tenXl, trangThai: 'dang', chiTiet: nhanLoaiXuLy(em.keTiep.kind), ...giu, pt: e.xl_pt ? [e.xl_pt] : [], han: e.xl_han ?? em.hanXl ?? null,
+    t.buoc.push(buoc({ khoa: 'xu_ly', ten: tenXl, trangThai: 'dang', chiTiet: nhanLoaiXuLy(em.keTiep.kind), ...giu, pt: e.xl_pt ? [e.xl_pt] : [], han: em.choGvSua ? null : e.xl_han ?? em.hanXl ?? null,
       viec: { loai: 'xu_ly', id: sid } }));
     t.buoc.push(baoPhCho(t, { khoa: 'bao_ph', ten: 'Trao đổi với PH', sau: 'sau khi xử lý', tvvTen: e.tvv_ten ?? null }));
     if (BAC_CO_MEETING.includes(em.keTiep.kind)) for (const ph of ['xep_lich', 'ket_qua']) {   // N282: GVCN thấy trước phần của BPXL, GĐCN / CX

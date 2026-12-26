@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { laViecChamCheo } from '@shared/domain/gopViec.ts';
 import { bacNgan } from '@shared/domain/yThuc.ts';
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
@@ -15,7 +16,7 @@ import {
   type ChiChoToi, type DongHd, type HuongDan, type ManHd, type MucHd, type TinhHuongHd, type VaiHd, type ViecHd, type ViecVaiKhac,
 } from '@shared/huongDan/index.ts';
 import { KHU_VUC } from '@shared/domain/dieuHuong.ts';
-import { TAB_CV, nhomViecCua, nhomViecTvvCua, tabTuThamSo } from '@shared/domain/tongQuan.ts';
+import { TAB_CV, tabCuaLoai, nhomViecTvvCua, tabTuThamSo } from '@shared/domain/tongQuan.ts';
 import type { DongViecChuong } from '@shared/domain/chuong.ts';
 import { dich, t, type Khoa } from '@shared/i18n/index.ts';
 import { chiChoToi } from './chiChoToi.tsx';
@@ -49,7 +50,7 @@ function ChuThe({ chu }: { chu: Khoa }) {
 function tabDangDung(man: ManHd | null, search: URLSearchParams, tvv: boolean, hdVai?: HuongDan): { k: string; ten: string; the: (hd: HuongDan) => ViecHd[] } | null {
   if (man?.id !== 'cong-viec') return null;
   const loai = search.get('loai');
-  const tho = search.get('nhom') ?? (loai ? (tvv ? nhomViecTvvCua : nhomViecCua)(loai) : null);
+  const tho = search.get('nhom') ?? (loai ? (tvv ? nhomViecTvvCua : tabCuaLoai)(loai) : null);
   /* Đợt 12 mục 29: "Mọi việc", "Yêu cầu của tôi", "Đang theo dõi" không phải nhóm việc (không có tên, không có thẻ) → trợ giúp của cả màn Công việc. */
   const k = tho ? tabTuThamSo(tho) : null;
   return k && (k === 'duyet' || (TAB_CV as readonly string[]).includes(k)) ? { k, ten: tenTabHd(k, hdVai), the: (hd) => (hd.lam ?? []).filter((v) => tabCuaThe(v) === k) } : null;
@@ -180,7 +181,7 @@ function CoGiMoi({ moSan, onThe }: { moSan: boolean; onThe: (id: string) => void
         className="-ml-1.5 flex min-h-8 cursor-pointer appearance-none items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 py-0 text-left text-[13px] font-semibold text-slate-300 hover:bg-[color:var(--accent-soft)] max-sm:min-h-[44px]">
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-[color:var(--accent)]" />{t('Có gì mới')}
         <span className="font-normal text-slate-500">· {CO_GI_MOI.length}</span>
-        <svg aria-hidden viewBox="0 0 16 16" className={`h-3.5 w-3.5 transition-transform duration-150 motion-reduce:transition-none ${mo ? '' : '-rotate-90'}`} fill="none" stroke="var(--text-dim)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6l4 4 4-4" /></svg>
+        <MuiChev noi nho mo={mo} />
       </button>
       {mo && (
         <ul id={id} className="m-0 mt-0.5 list-none p-0">
@@ -348,12 +349,12 @@ function DongGap({ id, ten, phai, moSan = false, ctx, children }: { id: string; 
   return (
     <div className={`scroll-mt-14 ${mo ? 'bg-[color:var(--surface-2)]' : ''}`} data-muc={id}>
       <button type="button" aria-expanded={mo} aria-controls={idThan} onClick={() => setMo(!mo)}
-        className="grid min-h-[44px] w-full cursor-pointer appearance-none grid-cols-[16px_minmax(0,1fr)_auto] items-start gap-x-2 border-0 bg-transparent px-3 py-[9px] text-left text-slate-100 hover:bg-[color:var(--accent-soft)]">
-        <svg aria-hidden viewBox="0 0 16 16" className={`mt-[3px] h-4 w-4 transition-transform duration-150 motion-reduce:transition-none ${mo ? '' : '-rotate-90'}`} fill="none" stroke="var(--text-faint)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6l4 4 4-4" /></svg>
+        className="grid min-h-[44px] w-full cursor-pointer appearance-none grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-x-2.5 border-0 bg-transparent px-3 py-[9px] text-left text-slate-100 hover:bg-[color:var(--accent-soft)]">
+        <MuiChev noi mo={mo} />
         <b className="min-w-0 text-[14px] font-semibold leading-snug">{ctx.q ? <ToKhop chu={ten} q={ctx.q} /> : ten}</b>
         <span className="flex items-center gap-2">{phai}</span>
       </button>
-      {(mo || ctx.inDuoc) && <div id={idThan} className={`pb-3.5 pl-9 pr-3.5 ${mo ? 'block' : 'hidden print:block'}`}>{children}</div>}
+      {(mo || ctx.inDuoc) && <div id={idThan} className={`pb-3.5 pl-12 pr-3.5 ${mo ? 'block' : 'hidden print:block'}`}>{children}</div>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
@@ -5,7 +6,6 @@ import { api } from '../../lib/api.ts';
 import { Card, ErrorState, Skeleton, Th } from '../../ui/ui.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { ConfirmDialog } from '../../ui/Drawer.tsx';
-import { IconGap } from '../../ui/BieuTuong.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import { MO_TA_QUYEN, NHOM_QUYEN, lyDoCamVai } from '@shared/domain/index.ts';
@@ -153,7 +153,7 @@ export function QuyenTheoVai({ onDaLuu }: { onDaLuu: () => void }) {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 px-4 py-3">
               <span className="text-[16px] font-bold text-slate-100">{tenVai(vai)}</span>
-              {vai !== GVCN && <Link className="text-[13px] font-semibold" to={`/quan-tri?vai=${vai}`}>{t('{n} tài khoản', { n: d.vai.find((v) => v.key === vai)?.soNguoi ?? 0 })} ›</Link>}
+              {vai !== GVCN && <Link className="di-trang text-[13px] font-semibold" to={`/quan-tri?vai=${vai}`}>{t('{n} tài khoản', { n: d.vai.find((v) => v.key === vai)?.soNguoi ?? 0 })} ›</Link>}
               <input type="search" className="field ml-auto w-full sm:w-56" placeholder={t('Tìm quyền…')} aria-label={t('Tìm quyền')} value={tim} maxLength={60}
                 onChange={(e) => setTim(e.target.value)} />
             </div>
@@ -169,7 +169,7 @@ export function QuyenTheoVai({ onDaLuu }: { onDaLuu: () => void }) {
                     {g.ten}
                     <span className="text-[13px] font-normal tabular-nums text-slate-400">{g.quyen.filter((x) => (vai === GVCN ? gvcn.has(x.key) || coSan('teacher', x.key) : co(vai, x.key))).length} / {g.quyen.length}</span>
                     {soDoi > 0 && <span className="text-xs font-semibold text-accent">{t('{n} đổi', { n: soDoi })}</span>}
-                    <span className="ml-auto text-slate-400"><IconGap mo={mo} /></span>
+                    <MuiChev noi mo={mo} cl="ml-auto" />
                   </button>
                   {mo && <ul className="m-0 list-none p-0">{g.quyen.map(hangQuyen)}</ul>}
                 </section>

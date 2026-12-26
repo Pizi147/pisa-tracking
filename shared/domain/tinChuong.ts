@@ -53,7 +53,7 @@ const viPham: Xep = (n) => (n.kind === 'discipline' ? 'xu_ly_vp' : 'vi_pham');
 
 const KHOA: Record<string, Xep> = {
   'vh:lap:': 'viec_moi', 'hop-moi:': 'viec_moi', 'bao-ph-moi:': 'viec_moi', 'kl-ft:': 'viec_moi', 'case_giao:': 'viec_moi', 'case_nhan:': 'viec_moi', 'pa_moi:': 'viec_moi',
-  'phan_cong_moi:': 'viec_moi', 'sap_day:': 'viec_moi', 'doi-gv:': 'viec_moi', 'cl-bg:': 'viec_moi', 'cl-nt:': 'viec_moi', 'signal:': 'viec_moi', 'sos-case:': 'viec_moi', 'case_review:': 'viec_moi', 'bo-tro-mien-phi:': 'viec_moi',
+  'phan_cong_moi:': 'viec_moi', 'sap_day:': 'viec_moi', 'doi-gv:': 'viec_moi', 'cl-bg:': 'viec_moi', 'cl-nt:': 'viec_moi', 'signal:': 'viec_moi', 'sos-case:': 'viec_moi', 'case-mt:': 'viec_moi', 'case_review:': 'viec_moi', 'bo-tro-mien-phi:': 'viec_moi',
   'ghi-de:': giaoHoacDoi, 'bc-ph-nguoi:': giaoHoacDoi, 'doi-cham:': giaoHoacDoi, 'nguoi_nghi:': giaoHoacDoi, 'doi-cn:': giaoHoacDoi, 'xep-lich-lop:': giaoHoacDoi,
   'chot-ho:': 'den_luot', 'de-nghi-han:': 'xin_han', 'khan-dong:': 'khan', 'bl:nhac:': 'nhac_ten', 'bl:cx:': 'cam_xuc', 'bl:': 'binh_luan',
   'duyet_moi:': 'cho_duyet', 'duyet-yt:': 'cho_duyet', 'dang_ky:': 'cho_duyet', 'qua_han_duyet:': 'cho_duyet',
@@ -61,16 +61,16 @@ const KHOA: Record<string, Xep> = {
   'tinh-hinh-hoi:': 'tinh_hinh', 'tinh-hinh-tra-loi:': 'tinh_hinh', 'tinh-hinh-tu-chot:': 'tinh_hinh', 'tinh-hinh-bao:': 'bao_ph', 'bao-ph-vp:': 'bao_ph',
   'tra-lai-kp:': 'da_sua_vp',
   /* Phía GV cùng khoá: TVV rút / đã báo PH — không phải "GV đã sửa". */
-  'tra-lai-kq:': (n) => (/^(TVV đã|Hệ thống rút)/.test(n.title) ? 'khac' : 'da_sua_vp'),
+  'tra-lai-kq:': (n) => (/^(TVV đã|GVCN đã rút|Hệ thống rút)/.test(n.title) ? 'khac' : 'da_sua_vp'),
   'tra-lai:': (n) => (/^tra-lai:\d+:nhan:/.test(n.dedupKey) ? 'viec_moi' : /^tra-lai:\d+:cu:/.test(n.dedupKey) ? 'doi_nguoi' : 'tra_lai'),
   'lenh_loi:': 'loi_may', 'phan_cong_loi:': 'loi_may', 'buoc_tiep_loi:': 'loi_may', 'hen_quay_lai_loi:': 'loi_may', 'tu_duyet_loi:': 'loi_may',
-  'lam_lai_ban_giao:': 'lam_lai_bg', 'sos:': 'sos', 'vang-thuong:': 'sos', 'yt-bat-buoc:': 'xu_ly_vp', 'yt-yc:': 'xu_ly_vp', 'nxs:': 'nx_speaking',
+  'lam_lai_ban_giao:': 'lam_lai_bg', 'sos:': 'sos', 'vang-thuong:': 'sos', 'yt-bat-buoc:': 'xu_ly_vp', 'yt-yc:': 'xu_ly_vp', 'vp-cn:': 'xu_ly_vp', 'nxs:': 'nx_speaking',
   'transfer:': vaoLop, 'hv-moi:': vaoLop, 'tuyen-le:hv_moi:': vaoLop,
   'sap_nhan:': (n) => (n.title.startsWith('Đã nhận') ? (n.nhom === 'viec' ? 'hv_vao' : 'hv_moi_lop') : 'sap_nhan'),
   'cl-luot:': 'chuyen_luot', 'vang_lop:': 'vang_test', 'xoa-vh:': 'dung', 'hop-bo:': 'hop_huy',
   'qua-han-vh:': (n) => (n.nhom === 'viec' ? 'qua_han_toi' : 'qua_han'), 'qua-han:': 'qua_han', 'qua-han-30:': 'qua_han',
   'vp-tvv:': 'vi_pham', 'yt-vao-lan:': 'vi_pham', 'yt-moi:': viPham,
-  'yt-khong:': 'vp_doi', 'yt-thu-hoi:': 'vp_doi', 'yt-thay-the:': 'vp_doi', 'yt-khoi-phuc:': 'vp_doi', 'bac-tinh-lai:': 'vp_doi', 'sua-lan:': 'vp_doi',
+  'yt-khong:': 'vp_doi', 'yt-thu-hoi:': 'vp_doi', 'yt-thay-the:': 'vp_doi', 'yt-khoi-phuc:': 'vp_doi', 'bac-tinh-lai:': 'vp_doi', 'sua-lan:': 'vp_doi', 'bao-ph-dong:': 'vp_doi', 'vp-rut:': 'vp_doi', 'vp-xoa:': 'vp_doi',
   'yt-da-duyet:': (n) => (n.kind === 'yt_da_duyet' ? 'head_duyet' : 'vp_doi'),
   'ket-thuc-hoc:': 'nghi_hoc', 'tuyen-le:dung_hoc:': 'nghi_hoc', 'tuyen-le:tam_dung:': 'tam_dung', 'tam-dung-lo:': 'tam_dung', 'tuyen-le:quay_lai:': 'quay_lai',
   'case_dong_gv:': 'case_dong', 'case_dong_gv_cu:': 'case_dong', 'hoc_tiep:': 'hoc_tiep', 'ban_giao_xong:': 'co_bg', 'bc_ph_dot:': 'bc_ph_dot', 'bc-ph-han:': 'bc_ph_han',

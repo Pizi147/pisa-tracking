@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { Card, ErrorState, Skeleton, Th } from '../../ui/ui.tsx';
-import { HangCon, HangNhom } from '../../ui/HangNhom.tsx';
+import { HangCon, HangNhom, MuiChev } from '../../ui/HangNhom.tsx';
 import { TheDong, useDienThoai } from '../../ui/TheDong.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
 import { DINH_TRAI, DaiChiSo, DauThe, MAU_SO_VOI_TRUOC, NutXemToanBo, NutXuat, RongDau, SoO as OSo, VaoHangLoc, thamSoLoc, type PhamViPhanTich } from './dungChung.tsx';
@@ -139,7 +139,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
         hanhDong={coCon && (
           <button type="button" aria-expanded={dangMo} aria-label={`${x.nhan} — ${t('Mở theo nhóm')}`} onClick={() => doiMo(x.khoa)}
             className="-my-2.5 inline-flex min-h-[44px] cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[13px] font-medium text-[color:var(--accent)]">
-            {t('{n} nhóm', { n: x.con!.length })}<span aria-hidden>{dangMo ? '▴' : '▾'}</span>
+            {t('{n} nhóm', { n: x.con!.length })}<MuiChev noi nho mo={dangMo} />
           </button>
         )}
         dong={[
@@ -263,7 +263,7 @@ export function YThucPhoiHop(props: PhamViPhanTich & { tenLop: string | null }) 
                         <>
                           <button type="button" aria-expanded={mo.has('gom')} onClick={() => doiMo('gom')}
                             className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 border-0 border-t border-[color:var(--line)] bg-transparent px-3 py-2 text-left text-[13px] text-[color:var(--text-dim)]">
-                            {t('{n} lớp khác · ≤ 2 vi phạm, đã xử lý hết', { n: data.gom.soLop })}<span className="ml-auto">{soVoi(gomSoVoi)}</span><span aria-hidden>{mo.has('gom') ? '▴' : '▾'}</span>
+                            {t('{n} lớp khác · ≤ 2 vi phạm, đã xử lý hết', { n: data.gom.soLop })}<span className="ml-auto">{soVoi(gomSoVoi)}</span><MuiChev noi nho mo={mo.has('gom')} />
                           </button>
                           {mo.has('gom') && data.gom.hang.map(theLop)}
                         </>

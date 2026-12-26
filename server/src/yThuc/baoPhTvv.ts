@@ -276,7 +276,7 @@ export function boSungBaoPh(m: { id: number; student_id: number; kind: string; c
   if (!daBao.length) return;
   const em = db().prepare('SELECT full_name FROM students WHERE id = ?').get(m.student_id) as { full_name: string };
   for (const uid of nguoiGiuBaoPh(m.student_id, goc.nguoi_luat)) {
-    notify({ nhom: 'bo', userId: uid, kind: 'discipline_de_biet', title: `GVCN bỏ ${daBao.length} vi phạm khỏi ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${em.full_name} · để biết`,
+    notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `GVCN bỏ ${daBao.length} vi phạm khỏi ${nhanLoaiXuLy(m.kind, m.custom_name)} · ${em.full_name} · để biết`,
       body: viPhamXuLy(null, daBao).map((x) => x.ten).join(' · ').slice(0, 160) || null, entityType: 'discipline_measure', entityId: m.id,
       dedupKey: `sua-lan:${m.id}:${khoa}`, duong: duongHoSoHocVien(m.student_id, { tab: 'y-thuc' }) });
   }
@@ -366,10 +366,11 @@ export function seGiaoBaoLai(studentId: number): ViecSeGiao | null {
 }
 
 /**
- * TRONG tx: lần xử lý bị thu hồi (được duyệt) / QL từ chối / GVCN rút → việc chưa xong "Đã bỏ" kèm lý do; việc đã xong giữ + chuông để biết.
+ * TRONG tx: lần xử lý bị thu hồi (được duyệt) / QL từ chối / GVCN rút → việc chưa xong "Đã bỏ" kèm lý do; việc đã xong giữ. TVV một tin để biết (N503), trừ khi có việc mới
+ * thay vào (Báo lại PH, đổi bậc: việc đó có tin riêng).
  * Rút xoá lần xử lý → gỡ `measure_id` (việc + lịch sử giữ, `nhan` còn tên bậc).
  */
-export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: string | null, boi: number | null, o: { baoLai?: boolean } = {}): void {
+export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: string | null, boi: number | null, o: { baoLai?: boolean; /** Người vừa nhận tin kết quả trả lại của chính sự kiện này: không thêm tin thứ hai. */ daBiet?: ReadonlySet<number> } = {}): void {
   /* N159: việc Báo PH bổ sung chưa xong của lần này đóng cùng lý do (đã xong thì giữ — lịch sử). */
   db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ?, bo_ly_do_chu = ?, bo_boi = ?, bo_luc = ? WHERE bao_lai_cua = ? AND vi_pham_them IS NOT NULL AND trang_thai = 'mo'`)
     .run(lyDo, chu?.slice(0, 2000) ?? null, boi, nowIso(), measureId);
@@ -379,6 +380,7 @@ export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: stri
     LEFT JOIN discipline_measures m ON m.id = v.measure_id WHERE v.measure_id = ?`).get(measureId) as any;
   if (!v) return;
   v.nhan = nhanViec(v);
+  const bao = (v.trang_thai === 'mo' || v.trang_thai === 'xong') && lyDo !== 'system_thay_the';
   if (v.trang_thai === 'mo') {
     db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'bo', bo_ly_do = ?, bo_ly_do_chu = ?, bo_boi = ?, bo_luc = ? WHERE id = ? AND trang_thai = 'mo'`)
       .run(lyDo, chu?.slice(0, 2000) ?? null, boi, nowIso(), v.id);
@@ -392,9 +394,10 @@ export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: stri
     themTheoDoiDong('bao_ph', bl, [g.gvcn], 'gvcn', null, g.branchId ?? null);
     themTheoDoiDong('bao_ph', bl, [boi], 'tay', boi, g.branchId ?? null);
     theoDoiVaiBaoPh({ studentIds: [v.student_id] });
-  } else if (v.trang_thai === 'xong') {
+  }
+  if (bao && !(v.trang_thai === 'xong' && lyDo === 'system_thu_hoi' && o.baoLai)) {
     for (const uid of nguoiGiuBaoPh(v.student_id, v.nguoi_luat)) {
-      notify({ nhom: 'bo', userId: uid, kind: 'discipline_de_biet', title: `${LY_DO_HE_THONG[lyDo]} · Trao đổi với PH · ${veGiBaoPh({ nhan: v.nhan, viPham: true })} · ${v.full_name} · để biết`, body: chu?.slice(0, 120) ?? null,
+      if (uid !== boi && !o.daBiet?.has(uid)) notify({ nhom: 'biet', userId: uid, kind: 'discipline_de_biet', title: `${LY_DO_HE_THONG[lyDo]} · Trao đổi với PH · ${veGiBaoPh({ nhan: v.nhan, viPham: true })} · ${v.full_name} · để biết`, body: chu?.slice(0, 120) ?? null,
         entityType: 'discipline_measure', entityId: lyDo === 'system_rut' ? null : measureId, dedupKey: `bao-ph-dong:${v.id}`,
         duong: duongHoSoHocVien(v.student_id, { tab: 'y-thuc' }) });
     }
@@ -404,6 +407,7 @@ export function dongViecTheoXuLy(measureId: number, lyDo: LyDoHeThong, chu: stri
 
 /** TRONG tx: QL huỷ quyết định thu hồi (trong ngày) → việc hệ thống đã bỏ vì thu hồi mở lại, hạn giữ. */
 export function moLaiViecTheoXuLy(measureId: number): void {
+  db().prepare(`DELETE FROM notifications WHERE dedup_key IN (SELECT 'bao-ph-dong:' || id FROM viec_bao_ph WHERE measure_id = ?)`).run(measureId);
   moLaiMeetingTheoLyDo(measureId, 'system_thu_hoi');   // N282
   db().prepare(`UPDATE viec_bao_ph SET trang_thai = 'mo', bo_ly_do = NULL, bo_ly_do_chu = NULL, bo_boi = NULL, bo_luc = NULL
                  WHERE measure_id = ? AND trang_thai = 'bo' AND bo_ly_do = 'system_thu_hoi'`).run(measureId);

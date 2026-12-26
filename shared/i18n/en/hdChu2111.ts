@@ -19,7 +19,7 @@ export const EN_HD_CHU_2111 = {
   'Không: điểm, thông tin HV, Case, Ý thức.': 'Not: scores, student details, Case, Conduct.',
   // CX
   'Ba ô đầu trang: <b>HV SOS 2–3</b> · <b>Meeting chờ kết quả</b> · <b>Chưa chốt bước tiếp</b>; bấm số mở danh sách.': 'Three tiles at the top: <b>Students at SOS 2–3</b> · <b>Meetings awaiting result</b> · <b>Next step pending</b>; click a number for its list.',
-  '<b>Kết quả họp</b> ở <b>Công việc › Ý thức & phối hợp</b>: mặc định GĐCN (chưa có: CX, rồi Head), GĐCN / Head đổi được sang CX; ghi kết quả rồi bấm dấu tròn.': '<b>Meeting result</b> in <b>Tasks › Conduct & coordination</b>: the branch director by default (none: CX, then Head), who can hand it to CX; write the result, then click the circle.',
+  '<b>Kết quả họp</b> ở <b>Công việc › Học thuật</b>: mặc định GĐCN (chưa có: CX, rồi Head), GĐCN / Head đổi được sang CX; ghi kết quả rồi bấm dấu tròn.': '<b>Meeting result</b> in <b>Tasks › Academics</b>: the branch director by default (none: CX, then Head), who can hand it to CX; write the result, then click the circle.',
   'Chuông: khối <b>Việc cần làm</b> (GĐCN/CX ghi kết quả họp, việc được giao cho bạn) và khối <b>Cập nhật</b>.': 'The bell has a <b>To do</b> block (Branch director / CX records the meeting result, tasks assigned to you) and an <b>Update</b> block.',
   'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; GĐCN/CX ghi kết quả họp và việc được giao cho bạn là của bạn.': 'Every task in your scope — view it, edit it when needed; Branch director / CX records the meeting result and tasks assigned to you are yours.',
   'Mặc định <b>Của tôi</b> (không có việc riêng thì <b>Tất cả</b>); <b>Của GV</b>: việc GV giữ.': 'Defaults to <b>Mine</b> (or <b>All</b> when you have none); <b>Teachers’</b>: tasks teachers hold.',
@@ -31,7 +31,8 @@ export const EN_HD_CHU_2111 = {
   'Panel Trao đổi với PH về vi phạm: bấm <b>Trả lại</b> ở vi phạm đó, gõ <b>Lý do trả lại</b>.': 'Talk with parents about an incident: click <b>Return</b> on that incident and type the <b>Reason for return</b>.',
   'Lấy lại: <b>Rút</b>; bấm nhầm: <b>Hoàn tác</b>.': 'To take it back: <b>Withdraw</b>; by mistake: <b>Undo</b>.',
   'GV nhận việc Vi phạm bị trả lại; hạn Trao đổi với PH tạm dừng.': 'The teacher gets a Returned violation task; the Parent call deadline pauses.',
-  'Mở <b>Công việc › Ý thức & phối hợp</b>, bấm dòng <b>Xếp lịch họp</b>.': 'Open <b>Tasks › Conduct & coordination</b>, click the <b>Schedule meeting</b> row.',
+  'Họp vi phạm: ở <b>Ý thức & PH › Vi phạm</b>.': 'Incident meetings: in <b>Conduct & parents › Incident</b>.',
+  'Mở <b>Công việc › Học thuật</b>, bấm dòng <b>Xếp lịch họp</b>.': 'Open <b>Tasks › Academics</b>, click the <b>Schedule meeting</b> row.',
   'Ghi ngày giờ họp ở <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>.': 'Write the meeting time in <b>Result / notes</b>, click the <b>Not done</b> circle.',
   'Trao đổi với PH đã xong thì không trả lại.': 'A finished Parent call cannot be returned.',
   'Đổi người, hạn, theo dõi': 'Change owner, deadline, followers',

@@ -5,7 +5,7 @@ import { DemViecPanel } from '../../ui/KhungPanel.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
 import { NutChipViec, chipViecLop } from '../congViec/LopCuaToi.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
-import { NHAN_LOAI_VIEC, donViDem, laViecChamCheo, tabCuaViec, viecLopTuDong } from '@shared/domain/index.ts';
+import { NHAN_LOAI_VIEC, donViDem, laViecChamCheo, viecLopTuDong } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { moCaDong } from '../congViec/lamTaiCho.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -39,8 +39,8 @@ export function useViecLop(classId: number | null, bat = true): { data: ViecLop 
 
 /**
  * DẢI "VIỆC CẦN LÀM" ĐẦU HỒ SƠ LỚP (GD-6, mockup v21 ② K1 ④ / K2, R2.3 — thay "Việc của tôi" 3 ô): nút-chip theo LOẠI (`chipViecLop`, cùng chip "Lớp của tôi"):
- * Nhập điểm · Case · Ý thức · Vận hành, không biểu tượng, đỏ khi có việc quá hạn (V22 chỉ màu). Bấm chip mở THẲNG panel việc đầu (quá hạn trước) tại trang —
- * đầu panel "i / n", chân "Việc tiếp ›" đi hết việc cùng loại ở lớp ([XM-1]); chip Nhập điểm mở panel nhập điểm của lớp (K2a). Bỏ lối tắt sang trang Công việc (R2.3).
+ * Học thuật · Ý thức & PH · Hồ sơ · Vận hành, không biểu tượng, đỏ khi có việc quá hạn (V22 chỉ màu). Bấm chip mở THẲNG panel việc đầu (quá hạn trước) tại trang —
+ * đầu panel "i / n", chân "Việc tiếp ›" đi hết việc cùng loại ở lớp ([XM-1]). Bỏ lối tắt sang trang Công việc (R2.3).
  * Dữ liệu: `viec-theo-em?chi=toi` đã tải ([XM-11]) — không request thêm. Không có việc → không vẽ dải.
  */
 export function ThanhViecLop({ classId, onDoi }: { classId: number; onDoi: () => void }) {
@@ -48,15 +48,14 @@ export function ThanhViecLop({ classId, onDoi }: { classId: number; onDoi: () =>
   /* `ds` chụp lúc bấm chip: việc vừa xong rời danh sách vẫn đếm đúng "i / n" và tìm được việc kế (R1-LUU-TIEP). */
   const [mo, setMo] = useState<{ ds: WorkItem[]; i: number; nhan: string } | null>(null);
   /* AUDIT-1611 P1-01: chip đếm trên DÒNG (`dongToi`, giữ `con`) như "Lớp của tôi" — cùng số ở Công việc, hồ sơ lớp, HV & Lớp. */
-  /* AUDIT-2111 B2-03 / D-04: chip Nhập điểm đếm BÀI — rê chuột "n bài · m việc" lấy từ CHÍNH `chipViecLop` (rà 25/11 PR 2: bỏ đếm lại ở đây). */
-  /* Chủ SP 29/11: bỏ chip "Nhập điểm · n" (việc chấm ở Công việc; nút Nhập điểm đầu trang vẫn có). */
-  const chip = chipViecLop(data?.dongToi ?? [], classId, moCaDong).filter((c) => c.tab !== 'cham-diem');
+  /* Khung v75 lượt 3 (N506, thay lời 29/11 ở khối này): việc chấm cộng vào chip Học thuật — cùng số với "Lớp của tôi". */
+  const chip = chipViecLop(data?.dongToi ?? [], classId, moCaDong);
   const daLam = () => { invalidate('/my-work'); reload(); onDoi(); };
   const conKhoa = new Set((data?.cuaToi ?? []).map((x) => x.key));
   const keTiep = mo ? mo.ds.findIndex((x, k) => k > mo.i && conKhoa.has(x.key)) : -1;
   const viecMo = mo?.ds[mo.i];
   /* Cùng phạm vi với chip: bỏ việc Chấm Speaking chéo (chỉ ở tab của nó — lời 20). */
-  const dong = (data?.dongToi ?? data?.cuaToi ?? []).filter((x) => !laViecChamCheo(x) && tabCuaViec(x) !== 'cham-diem');
+  const dong = (data?.dongToi ?? data?.cuaToi ?? []).filter((x) => !laViecChamCheo(x));
   const dem = donViDem(dong);   // CV-M1 (PTA 02/12): đơn vị đếm như badge — dòng gộp mới không đổi số
   const quaHan = dem.filter((x) => x.urgency === 'overdue').length;
   return (

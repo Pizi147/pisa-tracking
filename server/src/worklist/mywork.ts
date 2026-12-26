@@ -6,7 +6,7 @@ import { coKhoa, coNho, datGoiY, nho } from '../platform/nguCanhRequest.ts';
 import { CHU_CON_LAM, COT_THIEU_GVCN, COT_THIEU_GV_MON, KHONG_CHU_SQL, caseChuaCoNguoi } from '../cases/owner.ts';
 import { DS_JSON, db, docNho, docTruoc, motLanTinh, tx } from '../db.ts';
 import { CASE_SAU_THI_SQL, CO_KET_QUA_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
-import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, loTutorDuoc, tenMon, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, nhomViecCua, nhomCuaViec, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, CHAM_CHEO, KHOA_CHAM_SPEAKING, VIEC_CHAM_CHEO, chuViecChotLoTrinh, canChamCheo, laChamCheo, laViecChamCheo, mondayOfDate, INTERVENTION_KIND_LABEL, PERMISSIONS, SOS_LABEL, URGENCY_LABEL, URGENCY_TONE, caseHeadline, caseTopicLabel, duongCaseRieng, duongHoSoHocVien, duongLichTest, nhanDotNgan, hanThemPa, khungCua, laLanGhiCuoi, ghiNhanhDuoc, loTutorDuoc, tenMon, nhanLoaiXuLy, soSanhLop, type Khung, type AttemptKind, type InterventionKind, nhanBaiThuong, gopViecTheoLop, tuanLich, demDongViec, laViecHocThuat, kyHieuKyNang, tenNganViec, type ConGop, longViecConSos, LUOT_HUY_HET_SQL, LUOT_MT_DA_CO_SQL, thieuMt, shortDate } from '../../../shared/domain/index.ts';
 import { lichMtCua } from '../classes/schedule.ts';
 import { gioNay, demoToday, getConfig } from '../demoConfig.ts';
 import { addDays, badRequest, forbidden, notFound, nowIso } from '../util.ts';
@@ -44,7 +44,7 @@ import { viecThiThat } from '../loTrinh/thiThat.ts';
 import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
 import { giuViecQl, laLeadTvv, vaiTvvConHieuLuc, viecHoSoTvv } from './viecTvv.ts';
 import { khaiDuoc } from '../yThuc/xuLy.ts';
-import { gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
+import { CHO_GV_SUA, gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { dongViecGiao, dongXuLyHetDot, ganGio, ganKhan, laLeadBpxl, nguoiGiuVai, tenGhiDeMap, vaiQuanLyLam, viecGiaoChoToi } from './giaoViec.ts';
@@ -465,7 +465,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   yt_tra_lai: {
     label: 'Sửa vi phạm',   // N112
-    get hint() { return chenHan('TVV trả lại vi phạm bạn ghi (hoặc lần xử lý của lớp bạn chủ nhiệm): sửa rồi gửi lại, giữ nguyên + trả lời, hoặc xoá. Hạn {han:tra_lai_vi_pham}, tính cả ngày trả.'); },
+    get hint() { return chenHan('TVV hoặc GVCN trả lại vi phạm bạn ghi (TVV trả lại cả lần xử lý của lớp bạn chủ nhiệm): sửa rồi gửi lại, giữ nguyên + trả lời, hoặc xoá. Hạn {han:tra_lai_vi_pham}, tính cả ngày trả.'); },
   },
   yt_hoi_tinh_hinh: {
     label: 'Tình hình học tập',
@@ -2355,10 +2355,10 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const giaoYt = new Map<string, { pt: number | null; han: string | null }>();
     for (const g of docGiaoYt()) giaoYt.set(`${g.l}:${g.id}`, { pt: g.pt ?? null, han: g.han ?? null });
     /* Việc đã giao cho người khác: bỏ (thường) / đứng tên người đó ("Tất cả"); giao cho tôi: `viecGiaoChoToi` dựng. */
-    const theoGiao = (k: string, it: WorkItem): WorkItem | null => {
+    const theoGiao = (k: string, it: WorkItem, dung = false): WorkItem | null => {
       const g = giaoYt.get(k);
       if (!g) return it;
-      const due = g.han ?? it.due;
+      const due = dung ? null : g.han ?? it.due;   // N504: chờ GV sửa thì hạn đặt tay cũng dừng
       if (!g.pt) return { ...it, due, urgency: urgencyOf(due, today) };
       if (!tatCa || g.pt === p.userId) return null;
       return { ...it, due, urgency: urgencyOf(due, today), ownerId: g.pt, mine: false };
@@ -2397,7 +2397,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
           phu: `GV ghi ${bb ? em.soBatBuoc : em.soMoi} vi phạm`, bac: ke,   // L62 (mockup v35 v1): chữ dưới dòng việc chính theo mẫu bước Tuyến
           actionLabel: bb ? 'Xác nhận xử lý' : 'Ghi nhận / Xử lý',
           href: duongLop(em.lopId, r.id, '&mo=xu-ly'), due: em.hanXl,
-          statusLabel: quaHan ? 'Quá hạn' : bb ? 'Bắt buộc xử lý' : 'Chờ xử lý' });
+          statusLabel: em.choGvSua ? CHO_GV_SUA : quaHan ? 'Quá hạn' : bb ? 'Bắt buộc xử lý' : 'Chờ xử lý' }, em.choGvSua);
         if (xl) items.push(xl);   // RC03 (b) · N230: bỏ thẻ phụ "{người ghi} yêu cầu" (GD-19) — tên người ghi chỉ hiện một lần trong panel
       }
     }
@@ -2526,10 +2526,10 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
       it.mine = that.has(it.key) || laKhungGiao(it, p.userId);   // N287: việc khung giao cho CX
       if (!it.mine && it.ownerId === p.userId) it.ownerId = null;
     }
-    /* Rà soát 03/12 Q3 (PTA, "thông tin vừa đủ, đúng vai"): CX không làm Chấm bài / Case & PA / Mini Test — ẩn hai nhóm đó ở "Tất cả" của CX (trừ việc của
+    /* Rà soát 03/12 Q3 (PTA, "thông tin vừa đủ, đúng vai"): CX không làm Chấm bài / Case & PA / Mini Test — ẩn các việc đó (`laViecHocThuat`; SOS, tình hình vẫn hiện) ở "Tất cả" của CX (trừ việc của
        chính tài khoản ở vai khác). CX vẫn xem qua hồ sơ HV / lớp theo quyền; quyền máy chủ không đổi. */
     if (!f.timLink) for (let i = items.length - 1; i >= 0; i -= 1) {
-      if (!items[i].mine && (['cham-diem', 'case-hoc-thuat'] as string[]).includes(nhomCuaViec(items[i]))) items.splice(i, 1);
+      if (!items[i].mine && laViecHocThuat(items[i])) items.splice(i, 1);
     }
   }
   if (f.chiKhung) { const giu = items.filter((it) => laKhungGiao(it, p.userId)); items.splice(0, items.length, ...giu); }
@@ -2619,9 +2619,8 @@ export const huongDanNhomViec = (g: string) => GROUP_META[g as WorkGroupKey]?.hi
  * Tên người phụ trách (một câu) + cờ `ownerQl` (việc KHÔNG học thuật của Head / GĐCN / Quản trị — "GV quá hạn", "Của GV" không đếm; N74 lỗi cẩm nang 03/12). Dùng chung đường
  * đầy đủ và đường chỉ việc được giao (BPXL / CX thuần — Lead BPXL "Tất cả" trước đây trống cột Phụ trách).
  */
-const HOC_THUAT: ReadonlySet<string> = new Set(['cham-diem', 'case-hoc-thuat']);
 /** Việc quản lý (không học thuật) của người giữ vai QL — `ownerQl`; N274: "Của GV" ở Đã hoàn thành bỏ cùng tập này. */
-export const viecQuanLy = (it: Parameters<typeof nhomCuaViec>[0] & { ownerId?: number | null }, ql: ReadonlySet<number>): boolean => it.ownerId != null && ql.has(it.ownerId) && !HOC_THUAT.has(nhomCuaViec(it));
+export const viecQuanLy = (it: { group: string; key?: string; hangMuc?: string | null; ownerId?: number | null }, ql: ReadonlySet<number>): boolean => it.ownerId != null && ql.has(it.ownerId) && !laViecHocThuat({ ...it, key: it.key ?? '' });
 function ganTenNguoi(items: WorkItem[], toi: number, kemVai?: boolean): void {
   const ownerIds = [...new Set(items.map((i) => i.ownerId).filter((x): x is number => x !== null))];
   if (!ownerIds.length) return;
@@ -2757,7 +2756,7 @@ export function gvDangXem(p: Principal, nguoi: number) {
  * Phối hợp SOS · Xử lý vi phạm · Đã thực hiện = `DISCIPLINE_MANAGE` (N64) · Bàn giao = `coTheRaLenh` lớp nguồn (N64). Việc chưa phân công / việc khác: chỉ theo dõi.
  */
 export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkItem) => boolean {
-  const ctx = ctxSuaCaseNhieu(items.filter((it) => it.caseId && nhomViecCua(it.group) === 'case-hoc-thuat').map((it) => it.caseId!), coKhoa(CASE_MO_DA_NAP) ? nho(CASE_MO_DA_NAP, () => []) : undefined);
+  const ctx = ctxSuaCaseNhieu(items.filter((it) => it.caseId && laViecHocThuat(it)).map((it) => it.caseId!), coKhoa(CASE_MO_DA_NAP) ? nho(CASE_MO_DA_NAP, () => []) : undefined);
   return (it) => {
     if (it.ownerId === null) return false;   // việc chưa có người giữ (chưa phân công): không "làm thay" ai
     if (it.group === 'score') return !!it.classId && !!it.kns?.length && editableSkills(p, it.classId, it.kns).length === it.kns.length;
@@ -2801,6 +2800,6 @@ export function lamThayCua(p: Principal, items: readonly WorkItem[]): (it: WorkI
     if (it.group === 'nhan_case' || it.key.startsWith('thieu-mt:')) return !!lop && can(p, PERMISSIONS.CASE_APPROVE, lop);
     if (it.group === 'missing_data' && it.key.startsWith('moc:')) return !!lop && can(p, PERMISSIONS.CASE_APPROVE, { ...lop, studentId: it.studentId ?? undefined });
     const c = it.caseId ? ctx.get(it.caseId) : undefined;
-    return !!c && nhomViecCua(it.group) === 'case-hoc-thuat' && can(p, PERMISSIONS.SOS_EDIT, c);
+    return !!c && laViecHocThuat(it) && can(p, PERMISSIONS.SOS_EDIT, c);
   };
 }

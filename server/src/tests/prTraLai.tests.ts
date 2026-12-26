@@ -83,9 +83,10 @@ export async function runPrTraLaiTests(t: YThucTestKit) {
   const tra = (p: any, body: Record<string, unknown>) => goi(p, 'POST', '/y-thuc/tra-lai', { lyDo: LY_DO, ...body });
 
   try {
-    await checkAsync('TL-1 · quyền trả lại: GVBM · GVCN · Admin · BPXL → 403; lý do < 8 → 400; TVV của HV · TVV cùng chi nhánh · CX · Head → 200', () => thu(async () => {
-      const sid = moiEm(); const { vids } = xuLy(sid, 4);
-      for (const p of [gvbm, gvcn, admin, bpxl]) {
+    await checkAsync('TL-1 · quyền trả lại: GVBM · Admin · BPXL → 403, GVCN trả cả lần → 403 (trả từng vi phạm: N504, prDot49a); lý do < 8 → 400; TVV của HV · TVV cùng chi nhánh · CX · Head → 200', () => thu(async () => {
+      const sid = moiEm(); const { vids, mid } = xuLy(sid, 4);
+      assert((await tra(gvcn, { measureId: mid })).status === 403, 'GVCN trả cả lần');
+      for (const p of [gvbm, admin, bpxl]) {
         const r = await tra(p, { violationId: vids[0] });
         assert(r.status === 403, `${p.fullName}: ${r.status} ${r.json?.error}`);
       }

@@ -11,6 +11,7 @@ import { theoViec } from '../classes/hoanTacChuyenNgay.ts';
 import { coNguoiLam } from '../yThuc/chonBuocSos.ts';
 import { goThayMt } from '../yThuc/phoiHop.ts';
 import { goKhepGiuaChung } from '../yThuc/sosCha.ts';
+import { goChuCase } from '../cases/sos.ts';
 
 const LOAI = 'ke_hoach.lich.sos';
 type Dong = Record<string, unknown>;
@@ -91,6 +92,7 @@ export function daoSosKem(p: Principal, dao: number): boolean {
   const luot = [...new Set(buoc.map((d) => Number(d.attempt_id)))], goKhep = goKhepGiuaChung(luot);
   daoLai(conn, loc((c) => dao2.includes(c)), p.userId);
   goKhep();
+  goChuCase([...new Set(muc.filter((m) => m.bang === 'sos_cases').flatMap((m) => m.sau.map((d) => Number(d.attempt_id))))]);   // N503
   if (dao2.includes(0)) goThayMt(luot, p.userId);
   for (const id of dao2.filter(Boolean)) writeAudit({ actorUserId: p.userId, action: 'case.hoan_tac_chot', entityType: 'sos_case', entityId: id, after: { dao } });
   return dao2.length === nhom.length;

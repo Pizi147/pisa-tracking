@@ -19,7 +19,7 @@ import { TenEm as TenMoRong, bamHang } from '../classes/TenEm.tsx';
 import { NutChipViec, chipViecEm } from '../congViec/LopCuaToi.tsx';
 import { OPhuHuynh } from './HocVienTheoVai.tsx';
 import { NhanSauThi } from './HopGiaHan.tsx';
-import { HIEN_PH, bacDu, chuSauThi, boTenEm, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, shortDate, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs } from '@shared/domain/index.ts';
+import { HIEN_PH, bacDu, chuSauThi, boTenEm, kyThiCuaChuongTrinh, chuPhuHuynh, mocTuNhan, dongTieuChi, duongHoSoHocVien, laViecCham, shortDate, tuanLich, type ExamPlan, type GiaiDoanSauThi, type HangHv, type LichThi, type LienHe, type NguCanhDs } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { fmtBand } from '../../lib/format.ts';
@@ -150,8 +150,8 @@ function OMotViec({ x, onMo }: { x: ViecEm; onMo: (it: WorkItem) => void }) {
  * (đỏ khi có việc quá hạn — V22 chỉ màu). Bấm = việc gấp nhất của loại đó, làm tại trang; panel đi tiếp hết loại ("Việc tiếp"). Không việc = ô trống.
  */
 export function OViecCan({ v, tvv, onMo }: { v: ViecEm[] | undefined; tvv?: boolean; onMo: MoViec }) {
-  /* Chủ SP 29/11: bỏ chip "Nhập điểm" (việc chấm đã ở Công việc), như hàng lớp. */
-  const chip = (v?.length ? chipViecEm(v.map((x) => x.it)) : []).filter((c) => c.tab !== 'cham-diem');
+  /* Chủ SP 29/11: cột HV không kể việc chấm (đã ở Công việc) — bỏ TRƯỚC khi gom, chip Học thuật chỉ đếm Case, SOS. */
+  const chip = chipViecEm((v ?? []).map((x) => x.it).filter((x) => !laViecCham(x)));
   if (!chip.length) return null;   // ⑥ R6.3: không việc = ô trống (không "—")
   return (
     <span className="flex flex-wrap items-center gap-1.5">

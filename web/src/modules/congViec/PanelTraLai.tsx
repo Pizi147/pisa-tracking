@@ -88,6 +88,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   if (!d) return <KhungPanel hd="vi-pham" tieuDe={tieuDe} dau={dau} onDong={onDong}><div className="pt-3"><Skeleton rows={6} /></div></KhungPanel>;
 
   const mo = d.trangThai === 'mo';
+  const nguoiTra = d.nguoiTra.ten ?? 'TVV';   // N504: TVV, CX, Head hoặc GVCN
   const lamDuoc = mo && d.coTheLam;
   const dsCach: [Cach, string][] = [['sua', t('Sửa rồi gửi lại')], ['giu', t('Giữ nguyên')],
     ...(caLan ? (d.coTheThuHoi ? [['thu_hoi', t('Thu hồi')] as [Cach, string]] : []) : d.coTheXoa ? [['xoa', t('Xoá vi phạm')] as [Cach, string]] : [])];
@@ -117,7 +118,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
   const loiTenVp = (s: SuaVp) => (!s.ten.trim() ? t('Ghi vi phạm') : s.ten.trim().length > VI_PHAM_TEN_TOI_DA ? t('Tối đa {VI_PHAM_TEN_TOI_DA} ký tự (đang có {n})', { VI_PHAM_TEN_TOI_DA, n: s.ten.trim().length }) : null);
   const vpLoi = suaLan ? Object.entries(suaVp).find(([, s]) => loiTenVp(s)) : undefined;
   const loiO = [
-    ...(loiChu ? [{ khoa: khoaO, nhan: c === 'sua' ? t('Vi phạm') : c === 'giu' ? t('Trả lời TVV') : t('Lý do thu hồi'), lyDo: loiChu }] : []),
+    ...(loiChu ? [{ khoa: khoaO, nhan: c === 'sua' ? t('Vi phạm') : c === 'giu' ? t('Trả lời {ten}', { ten: nguoiTra }) : t('Lý do thu hồi'), lyDo: loiChu }] : []),
     ...(suaLan && !vChon.length ? [{ khoa: 'vi-pham-lan', nhan: t('Vi phạm của lần'), lyDo: t('Còn ít nhất 1 vi phạm') }] : []),
     ...(vpLoi ? [{ khoa: `vp-${vpLoi[0]}`, nhan: t('Vi phạm'), lyDo: loiTenVp(vpLoi[1])! }] : []),
     ...(suaLan && ghiChu !== null && ghiChu.trim() && ghiChu.trim().length < CHU_TOI_THIEU
@@ -169,7 +170,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
           }, { ms: HOAN_TAC_MS });
         } else {
           await api.post(`/y-thuc/tra-lai/${id}/gui-lai`, {});
-          coHoanTac(t('Đã gửi lại · TVV nhận tin'));
+          coHoanTac(t('Đã gửi lại · {ten} nhận tin', { ten: nguoiTra }));
         }
       } else if (c === 'sua') {
         const sua = vp ? { occurredOn: vNgay, ...(mon !== undefined ? { skills: mon } : {}), ten: vTen.trim(), description: vMoTa.trim(), capNhatLuc: banMot ?? banVp(vp) } : undefined;
@@ -180,10 +181,10 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
           if (x) { setXungDot({ [vp.id]: x }); setBanMot(x.capNhatLuc); reload(); }
           throw e;
         }
-        coHoanTac(t('Đã gửi lại · TVV nhận tin'));
+        coHoanTac(t('Đã gửi lại · {ten} nhận tin', { ten: nguoiTra }));
       } else if (c === 'giu') {
         await api.post(`/y-thuc/tra-lai/${id}/giu-nguyen`, { traLoi: traLoi.trim() });
-        coHoanTac(t('Đã gửi trả lời · TVV nhận tin'));
+        coHoanTac(t('Đã gửi trả lời · {ten} nhận tin', { ten: nguoiTra }));
       } else if (c === 'xoa' && vp) {
         await xoaViPham(toast, vp.id);   // đường xoá sẵn có: toast Hoàn tác + Đã xoá 30 ngày; máy chủ tự đóng yêu cầu "đã xoá"
       } else if (c === 'thu_hoi' && d.measureId) {
@@ -206,8 +207,8 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
 
   const nutChinh = c === 'giu' ? t('Gửi trả lời') : c === 'xoa' ? t('Xoá vi phạm') : c === 'thu_hoi' ? t('Thu hồi') : t('Gửi lại');
   /* Tuyến quá hạn (spec 02/12 4.1): việc chính hoãn hạn một kiểu — hôm nay + 3 ngày (không rút ngắn); thu hồi không cần duyệt (N125). */
-  const quyChe = !lamDuoc ? null : c === 'sua' ? t('TVV nhận tin · Trao đổi với PH hạn mới 3 ngày · giữ bậc')
-    : c === 'giu' ? t('TVV nhận trả lời · Trao đổi với PH hạn mới 3 ngày')
+  const quyChe = !lamDuoc ? null : c === 'sua' ? t('{ten} nhận tin · Trao đổi với PH hạn mới 3 ngày · giữ bậc', { ten: nguoiTra })
+    : c === 'giu' ? t('{ten} nhận trả lời · Trao đổi với PH hạn mới 3 ngày', { ten: nguoiTra })
     : c === 'xoa' ? t('Vào Đã xoá 30 ngày · khôi phục được') : t('Áp ngay → "Đã thu hồi" · giữ dòng + lịch sử · Hoàn tác 60 giây');
   const chan = lamDuoc ? {
     ...chanViec({ onDong, onTiep, luong: <button type="button" className={`btn min-h-[44px] sm:min-h-0 ${c === 'xoa' ? 'btn-danger' : 'btn-primary'}`} disabled={tt === 'dang' || duong === 'cho'} onClick={() => void gui()}>
@@ -234,7 +235,7 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
       {!mo && !!gv.g?.viPham?.length && <DsViPhamBaoPh viPham={gv.g.viPham} mo={[]} coTheTraLai={false} hn={hn} onTraLai={async () => {}} />}
       {!mo && (
         <div role="status" className="grid gap-1 rounded-lg border border-ok-line bg-ok-bg px-3.5 py-2.5 text-sm">
-          <b>{d.trangThai === 'rut' ? t('TVV đã rút yêu cầu') : d.nhanKetQua}</b>
+          <b>{d.trangThai === 'rut' ? t('Đã rút yêu cầu') : d.nhanKetQua}</b>
           {(d.xongBoi || d.xongLuc) && <span className="text-dim">{[d.xongBoi, d.xongLuc && lucVn(d.xongLuc)].filter(Boolean).join(' · ')}</span>}
           {d.traLoi && <span className="whitespace-pre-line break-words">«{d.traLoi}»</span>}
           {/* N251: việc xong vẫn Hoàn tác được trong quyền (máy chủ `hoanTacDuoc`: người vừa làm, trong hạn Hoàn tác). */}
@@ -309,8 +310,8 @@ export function PanelTraLai({ id, lop, onDong, onDaLam, onTiep }: {
             </div>
           )}
           {c === 'giu' && (
-            <Truong nhan={t('Trả lời TVV')} batBuoc loi={lf.loiCua(loiO, 'tra-loi')}>
-              <textarea className="field w-full" name="tra-loi" {...lf.o(loiO, 'tra-loi')} rows={3} maxLength={500} autoComplete="off" value={traLoi} placeholder={t('Vì sao giữ nguyên — TVV dùng để báo PH')} onChange={(e) => setTraLoi(e.target.value)} />
+            <Truong nhan={t('Trả lời {ten}', { ten: nguoiTra })} batBuoc loi={lf.loiCua(loiO, 'tra-loi')}>
+              <textarea className="field w-full" name="tra-loi" {...lf.o(loiO, 'tra-loi')} rows={3} maxLength={500} autoComplete="off" value={traLoi} placeholder={t('Vì sao giữ nguyên')} onChange={(e) => setTraLoi(e.target.value)} />
             </Truong>
           )}
           {c === 'thu_hoi' && (

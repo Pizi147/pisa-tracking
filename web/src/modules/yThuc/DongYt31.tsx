@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useContext, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { buocNgan, mucHan, ngayNgan, type BadgeTab } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
@@ -24,12 +25,10 @@ export const badgeCho = (n: number, han: readonly HanGio[], homNay: string): Bad
   const quaHan = muc.filter((m) => m === 'qua').length, ganHan = muc.filter((m) => m === 'sap').length;
   return quaHan + ganHan ? { so: n, n, quaHan, ganHan } : null;
 };
-/** Tên bấm được: gạch chân mờ sẵn, rê / focus thì rõ (mockup v44 `.mo-lan`). */
-export const MO_LAN = 'underline decoration-[color:var(--line-strong)] decoration-1 underline-offset-4';
-/** N313 ②: lần đã thu hồi — một kiểu ở mọi danh sách: chữ mờ gạch chân mờ, bấm mở lần xử lý + Khôi phục cạnh bên khi được (người chỉ xem: không nút). */
+/** N313 ②: lần đã thu hồi — một kiểu ở mọi danh sách: chữ mờ, bấm mở lần xử lý + Khôi phục cạnh bên khi được (người chỉ xem: không nút). */
 export const DaThuHoi = ({ onMo, khoiPhuc }: { onMo: () => void; khoiPhuc?: ReactNode }) => (
   <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-    <button type="button" className={`appearance-none border-0 bg-transparent p-0 text-left text-[13px] text-faint max-sm:min-h-11 ${MO_LAN}`} onClick={onMo}>{t('Đã thu hồi')}</button>{khoiPhuc}
+    <button type="button" className={`appearance-none border-0 bg-transparent p-0 text-left text-[13px] text-faint max-sm:min-h-11 tai-cho`} onClick={onMo}>{t('Đã thu hồi')}</button>{khoiPhuc}
   </span>
 );
 
@@ -80,9 +79,9 @@ export function OVanDe({ nhom, dangMo, onMo, phu, ngayO }: {
                 <button type="button" aria-expanded={dangMo === v.id} aria-label={t('{ten} {ngay}: xem mô tả và tệp', { ten: v.ten, ngay: ngayNgan(v.ngay) })}
                   onClick={(e) => { e.stopPropagation(); onMo(v, e.currentTarget); }}
                   /* N126 ⑤: rê / focus lộ rõ là bấm được — nền + gạch chân tên + con trỏ tay. */
-                  className={`group -ml-1 inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium ${g.nhat ? 'text-faint' : 'text-[color:var(--text)]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${dangMo === v.id ? `${VP_NEN} shadow-[inset_0_0_0_1px_var(--accent)]` : v.vua ? VP_NEN : `bg-transparent ${VP_HOVER}`}`}>
+                  className={`tai-cho -ml-1 inline-flex min-h-6 max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border-0 px-1 text-left text-[13px] font-medium ${g.nhat ? 'text-faint' : 'text-[color:var(--text)]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--accent)] max-sm:min-h-11 ${dangMo === v.id ? `${VP_NEN} shadow-[inset_0_0_0_1px_var(--accent)]` : v.vua ? VP_NEN : `bg-transparent ${VP_HOVER}`}`}>
                   {!boNgay && <span className={`shrink-0 text-xs font-medium tabular-nums ${g.nhat ? 'text-faint' : 'text-dim'}`}>{ngayNgan(v.ngay).slice(0, 5)}</span>}
-                  <span className="min-w-0 truncate" title={v.ten}><span className={`${MO_LAN} group-hover:decoration-current group-focus-visible:decoration-current`}>{v.ten}</span></span>
+                  <span className="min-w-0 truncate" title={v.ten}>{v.ten}</span>
                   {v.mon && <span className="-ml-0.5 shrink-0">· <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-0.5 align-middle text-xs font-bold tabular-nums" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{v.mon}</span></span>}
                   {!!v.soTep && <span role="img" aria-label={t('có tệp')}>{KEP}</span>}
                 </button>
@@ -119,14 +118,14 @@ export function BuocGon({ tom }: { tom: TomTuyen }) {
   const ten = dich(buocNgan(o.ten));
   return (
     <span className="grid min-w-0 gap-0.5 text-[13px]">
-      {mo ? <button type="button" className="link min-h-6 justify-self-start appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-semibold underline decoration-1 underline-offset-[3px] max-sm:min-h-11" onClick={(e) => { e.stopPropagation(); mo(); }}>{ten}</button>
+      {mo ? <button type="button" className="link min-h-6 justify-self-start appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-semibold max-sm:min-h-11" onClick={(e) => { e.stopPropagation(); mo(); }}>{ten}</button>
         : <span className="font-semibold text-[color:var(--text)]">{ten}</span>}
       <span className="text-dim">{o.laToi ? <b className="font-bold text-[color:var(--text)]">{t('Bạn')}</b> : dichDu(o.nguoi)}{tom.soDang > 1 && <>{(o.laToi || o.nguoi) && ' · '}{t('+{n} bước', { n: tom.soDang - 1 })}</>}</span>
     </span>
   );
 }
 
-export const CHEV = (mo: boolean) => <svg aria-hidden viewBox="0 0 12 12" className="h-3.5 w-3.5 fill-none stroke-current text-faint" strokeWidth={1.6}><path d={mo ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg>;
+export const CHEV = (mo: boolean) => <MuiChev noi mo={mo} />;
 /** Bấm vào nút / link bên trong dòng không bung dòng. */
 export const tuNut = (e: MouseEvent | KeyboardEvent) => !!(e.target as HTMLElement).closest('button, a, input, select, textarea, [role=dialog]') && e.target !== e.currentTarget;
 

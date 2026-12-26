@@ -1028,8 +1028,8 @@ function thongBaoNguoiRaLenh(ds: { l: any; vi: 'huy' | 'loi'; msg: string }[]) {
     for (const r of db().prepare(`SELECT id, full_name FROM students WHERE id IN (${ph})`).all(...lo) as any[]) ten.set(r.id, r.full_name);
   });
   for (const { l, vi, msg } of ds) for (const userId of nguoiNhanTinLenh(l)) {
-    notify({ nhom: vi === 'huy' ? 'bo' : 'viec',
-      userId, kind: vi === 'huy' ? 'huy_lenh' : 'lenh_loi',
+    notify({ nhom: vi === 'huy' ? 'biet' : 'viec',
+      userId, kind: vi === 'huy' ? 'lenh_huy' : 'lenh_loi',   // 'huy_lenh' cũ nằm trong `KIND_DA_BO_CHUONG` (N503)
       title: vi === 'huy' ? `Đã huỷ quyết định chuyển lớp · ${ten.get(l.student_id) ?? 'học viên'}` : `Chưa chuyển được · ${ten.get(l.student_id) ?? 'học viên'}`,
       body: msg, entityType: 'student', entityId: l.student_id, dedupKey: `lenh_${vi}:${l.id}`,
     });

@@ -28,7 +28,7 @@ const NUT = 'btn btn-sm !h-7 px-2.5';
 const VUONG = `${NUT} w-7 justify-center !px-0`;
 
 /**
- * QUẢN TRỊ › HẠNG MỤC (N427, mockup `thiet-ke/v69/hang-muc.html` ảnh 2): trái năm hạng mục lớn, giữa mục nhỏ (có sẵn → tự thêm → Khác → đã ẩn), phải nhật ký.
+ * QUẢN TRỊ › HẠNG MỤC (N427, mockup `thiet-ke/v69/hang-muc.html` ảnh 2): trái bốn hạng mục lớn, giữa mục nhỏ (có sẵn → tự thêm → Khác → đã ẩn), phải nhật ký.
  * Quản trị sửa: bấm tên để đổi (Enter lưu, Esc bỏ) · ▲ ▼ · Ẩn / Hiện · + Thêm hạng mục. Lưu ngay, có Hoàn tác (của Thêm = Ẩn; không xoá, việc cũ giữ mục). Quản lý chỉ xem.
  */
 export function HangMucAdmin() {

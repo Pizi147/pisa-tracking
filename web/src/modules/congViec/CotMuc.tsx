@@ -14,7 +14,7 @@ const HINH: Record<string, ReactNode> = {
   cot: <><rect x="2" y="3" width="12" height="10" rx="1.5" /><path d="M6.2 3v10" /></>,
   'tat-ca': <><path d="M5.7 4h7.8M5.7 8h7.8M5.7 12h7.8" /><path d="M2.7 4h.01M2.7 8h.01M2.7 12h.01" strokeWidth={2} /></>,
   khan: <path d="M9.2 1.4 3.6 9.1h4l-.9 5.5 5.8-8h-4z" fill="currentColor" stroke="none" />,
-  'cham-diem': but, diem: but,
+  diem: but,
   'case-hoc-thuat': <path d="M2 12V4.6a1 1 0 0 1 1-1h3.3l1.5 1.8H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" />,
   'y-thuc': <><circle cx="6" cy="5.3" r="2.4" /><path d="M1.7 13c.3-2.4 2-3.7 4.3-3.7s4 1.3 4.3 3.7M10.7 3.1a2.3 2.3 0 0 1 0 4.3M12.1 9.7c1.2.5 2 1.7 2.2 3.3" /></>,
   'ho-so': the,

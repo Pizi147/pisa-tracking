@@ -23,7 +23,7 @@
 | 39 | **39f** Hộp chuông, tin góc màn gọn (N496 ⑮). Không dọn tin cũ: chủ SP chỉ chê chữ to | N496 ⑮ | chuông | 39a-3 | không | không | Opus 5.6 · high |
 | 39 | **39g** Khung hay gạch chân, nút mở rộng nổi (chi tiết `39g-khung-gach-nut-mo.md`) | N506 ①② | mọi màn | không | không | không | Opus 5.6 · high |
 | 40 | **40b** Vi phạm, nút Khôi phục | P19 | 7 | 35b, 37b | **có** | có (ô đề xuất, Khôi phục) | Opus 5.6 · high |
-| 40 | **40c** Danh sách Học Viên, trang đầu của GV | P1 | 1 | 39a | không | không | Opus 5.6 · high |
+| 40 | **40c** Danh sách Học Viên, trang đầu của GV (chi tiết `40c-danh-sach-hv.md`, hai PR) | P1 | 1 | 39a | không | **có** ở 40c-2 (GVCN chọn bước tiếp) | Opus 5.6 · high |
 | 41 | **41a** Bài test quá 30 ngày | 35e | 3 | 40a | không | có | Opus 5.6 · high |
 | 41 | **41b** GVCN chọn kỹ năng, bước SOS | P11 | 5 | 39b, 40b | **có** | có | Opus 5.6 · xhigh |
 | 41 | **41c** Khối Công việc ở hai hồ sơ | P14 | 6, 8 | 39a, 40b | không | có | Opus 5.6 · high |
@@ -110,6 +110,7 @@ Làm đúng bảng T1 ở `../2026-12-26-gop-y-v75/theo-doi.md` mục 3 (5 việ
 5. Phép kiểm: danh sách tin và số gọi máy chủ không đổi; ảnh cặp trước / sau, 1440 và 1280, tối trước; tin tên dài nhất, tin gộp 20 HV, hộp rỗng; dùng bàn phím đi hết hộp.
 
 ### 40a · Trang Test, hộp chấm, "Chưa chấm đủ", Tổng quan
+> Chi tiết: `40a-trang-test.md`, hai PR (40a-1 trang và khối Thiếu điểm, có đổi quyền GVCN · 40a-2 ô chấm).
 **Xong là:** GV mở Test thấy ngay bài của mình; Head, GĐCN, Admin, GVCN (lớp chủ nhiệm) thấy ai còn thiếu bài nào.
 Chia hai PR nếu quá 25 tệp: ① trang + khối, ② hộp chấm + lưới.
 1. API "Chưa chấm đủ": Tên · Lớp · Còn · Chưa chấm · Chấm thiếu · Hạn gần nhất, mở dòng ra từng bài. GVCN chỉ thấy lớp mình chủ nhiệm (quyền kiểm ở máy chủ). Không nút Nhắc.
@@ -131,6 +132,7 @@ Chia hai PR nếu quá 25 tệp: ① trang + khối, ② hộp chấm + lưới.
 6. (N487 ⑥, rà 26/12) HV chưa có TVV: nút của Head ở phần đồng ý của Hồ sơ HV là "Gán TVV", không phải "Ghi kết quả" (`DongYtHv.tsx:50`); chi nhánh không có TVV nào thì Head vẫn ghi được. Bỏ prop `vua` không ai dùng (`DongYtHv.tsx:71`).
 
 ### 40c · Danh sách Học Viên
+> Chi tiết: `40c-danh-sach-hv.md`, hai PR (40c-1 không đổi quyền · 40c-2 đổi quyền N499 ②, chạy `/security-review`).
 
 **(N499 ②)** Khung Nhập KQ: GVCN của lớp HV cũng chọn được bước tiếp, lưu một lần. Để trống thì việc về TVV như nay. Máy chủ kiểm quyền; chạy `/security-review`.
 **Xong là:** GV mở app thấy ngay lớp nào còn bài, HV nào có việc của mình.
@@ -141,6 +143,7 @@ Chia hai PR nếu quá 25 tệp: ① trang + khối, ② hộp chấm + lưới.
 4. Trang đầu của GV là Danh sách; GV chưa có lớp vào Công việc; vai khác giữ như cũ. **(N506 ③) Vào Danh sách thì mọi lớp đều gập, kể cả khi chỉ có một lớp;** chỉ mở lớp khi tham số `mo` có sẵn (Quay lại từ hồ sơ) hoặc đang tìm. Tab Đang SOS, Lịch thi, Lưu trữ, Xuất, + Thêm học viên giữ đủ.
 
 ### 41a · Bài test quá 30 ngày
+> Chi tiết: `41a-bai-qua-30-ngay.md`, một PR sau 40a-2.
 Theo mục "35e" ở `../2026-12-25-dot-35/ke-hoach.md` và `ghi-chep/r3-test.md`. Mốc, kết quả, quyền và chỗ tìm lại phải cùng một PR. Lượt còn ô "GV chưa chấm" không chốt, không SOS (N484); chấm bù khi HV đã thi MT sau thì chỉ ghi điểm.
 
 ### 41b · GVCN chọn kỹ năng, bước SOS
@@ -155,6 +158,7 @@ Theo mục "35e" ở `../2026-12-25-dot-35/ke-hoach.md` và `ghi-chep/r3-test.md
 8. Phép kiểm: hai người bấm cùng lúc; Hoàn tác mở tuyến; GVCN đổi giữa chừng; HV Tạm dừng rồi quay lại; MT mới khi Case cũ còn mở thì nối, không đẻ thêm.
 
 ### 41c · Khối Công việc ở hai hồ sơ
+> Chi tiết: `41c-khoi-cong-viec.md`, hai PR (thắng dòng 1 dưới đây: hai nguồn, một luật ai thấy việc của ai, không gộp một API vì tốn thêm khoảng 90 câu).
 1. Một API cho cả hai hồ sơ, trả theo cây 39a, có người làm, hạn. GVCN thấy cả lớp, việc của mình trước; GV bộ môn, TVV chỉ việc mình; lãnh đạo thấy hết. Việc tự giao không lộ, kể cả ở số đếm (N226 ④).
 2. Hồ sơ Lớp: khung **cột trái (chủ SP chọn, N495 ⑭)**, chữ nhỏ, có nút thu; **(N496 ⑧) mở sẵn ở mọi tab, không bao giờ tự thu, nhớ lựa chọn thu / mở khi sang tab khác**; lọc Hạng mục, Người phụ trách, công tắc "Chưa làm" bật sẵn. Việc chuyển lớp, bàn giao ở Hồ sơ HV đứng đầu, nền nhạt. Bấm việc mở khung ngay tại đó.
 3. "Việc khác với HV này · n" trong khung việc, mỗi việc vẫn đóng riêng.
@@ -171,6 +175,7 @@ Thẻ đầu hai cột có TVV ở hàng người; bốn cách xem theo thứ t�
 **(N494)** **(N495 ②, N496 ①)** Dải "Sắp chuyển" nổi rõ trên bảng Học viên, nền xanh lớp học riêng (N497 ②, `lan-5.md` mục 2: ngoại lệ có chủ ý của luật ba nền, đừng bỏ), mở ra có nút Viết / Đọc bàn giao mở panel, thay thanh công việc chuyển lớp; tuần vào lớp bắt đầu thì HV rời dòng đó, dòng HV có "Mới vào" và "Đọc bàn giao" (N496 ③: tới 2 tuần sau khi đủ bàn giao, chưa đủ thì hết 1 tháng tự mất; sau đó xem, sửa ở Hành trình). **(N498 ①, N501 ④, N506 ④; thay N496 ⑦)** Bấm dòng SOS mở thẳng tuyến; mũi tên đầu dòng mở lịch sử NGAY DƯỚI HV, mỗi MT từng SOS một thanh, có cột "So với đợt trước" (`lan-6.md` mục 1); HV từng SOS nay hết thì ở khối riêng "✓ Không SOS n" (`lan-7.md` mục 4). Chữ luôn là "Không SOS", không ghi "Hết SOS". **(N496 ⑥)** Bề rộng cột mọi trang con chỉnh theo khung. Kết quả đầu ra làm tại chỗ; cột W có W1, W2 chữ nhỏ; menu ⋯ chia tầng, chung với Hồ sơ HV; Tình hình học tập bấm vào mở khung tuyến. Hai tab "Ý thức - Vi phạm" và "Tình hình học tập - SOS" tách riêng như khung (N477 mục 6e). Đầu lớp ở bản tiếng Anh còn "33 HV" (`DauTrangLop.tsx:214, 303`): sửa luôn. Tiến độ trên lớp và Báo cáo tháng / tuần tách ra phiếu 42d.
 
 ### 42c · Trang Duyệt
+> Chi tiết: `42c-trang-duyet.md`, một PR, sau 39a-2, 39b-2, 39g, 40b, 41b, 49b.
 1. Kê đủ loại thẻ: mã có 21 khoá (`shared/domain/yeuCauDuyet.ts`), ghi loại nào còn sinh mới, loại nào chỉ còn thẻ cũ. Thẻ cũ vẫn mở được.
 2. Máy chủ trả theo trường: Hiện tại · Đề nghị · Lý do · Căn cứ · Duyệt thì · Từ chối thì · Quá hạn. Dòng "Quá hạn" đọc từ N334, loại nào không tự xử thì ghi "vẫn chờ".
 3. (N493) Hai cột; khối đầu thẻ như panel việc, Duyệt / Từ chối ở ô bên trái; hàng lọc: tìm · Mọi loại · Mọi lớp · Chờ duyệt / Đã xử lý; chọn nhiều chỉ ở loại đang cho duyệt nhiều; giữ Trả lời, Đã xử lý, Huỷ quyết định.
