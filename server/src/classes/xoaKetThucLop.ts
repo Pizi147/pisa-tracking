@@ -11,7 +11,7 @@
  *                (cùng luật lớp tự kết thúc của PR-LT), lớp vào khu Lưu trữ (chỉ xem) + `audit_logs`.
  */
 import { db, tx } from '../db.ts';
-import { CHU_CHUYEN_LOP, PERMISSIONS, laLienTuc, tuanLich } from '../../../shared/domain/index.ts';
+import { CHU_CHUYEN_LOP, PERMISSIONS, khongCoTest, laLienTuc, tuanLich } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, loi, notFound } from '../util.ts';
 import { can, duocKetThucLop, require_, type Principal } from '../permissions.ts';
@@ -288,7 +288,7 @@ const sqlLopTrong = () => `
 function lopCanDong(homNay: string): [number, string][] {
   const rows = db().prepare(sqlLopTrong()).all(addDays(homNay, -NGAY_LOP_TRONG)) as
     { id: number; moc_lap: number | null; ft: number; hen: number; du_ngay: number; du_kq: number; thieu_diem: number }[];
-  const thuong = rows.filter((r) => !r.ft && !r.hen && !r.thieu_diem);
+  const thuong = rows.filter((r) => !r.ft && !r.hen && !r.thieu_diem && !khongCoTest(r));   // Đợt 50a: lớp không có Test chỉ kết thúc bằng tay (hoặc đã hẹn)
   const tienDo = thuong.length ? classProgressMany(thuong.map((r) => r.id)) : new Map<number, ClassProgress>();
   /* Hết khoá: lớp liên tục (không có hết khoá) và lớp không tính được hết khoá (thiếu mốc khai giảng / số tuần) → trống đủ 14 ngày (PTA chốt rà #2949). */
   const hetKhoa = (r: (typeof rows)[number]) => {

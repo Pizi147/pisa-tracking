@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { DS_JSON, db, docGoi } from '../db.ts';
-import { CHUONG_TRINH_KHONG_CHIA_MON, CO_DIEM_SQL, PERMISSIONS, moiNhatTruoc, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo, RATIO_PASS_THRESHOLD } from '../../../shared/domain/index.ts';
+import { khongChiaMon, CO_DIEM_SQL, PERMISSIONS, moiNhatTruoc, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo, RATIO_PASS_THRESHOLD } from '../../../shared/domain/index.ts';
 import { classScopeSql, scopeFor, type Principal } from '../permissions.ts';
 import { kckCuaLuot, loadBundle, resultOf, type AttemptBundle } from '../fasttrack/attempts.ts';
 import { allProgrammes, chuongTrinhTyLeCuaLuot, evaluateRegular, maCtCuaLuot, nguongDatLop, type ProgrammeInfo } from '../normal/regular.ts';
@@ -80,15 +80,15 @@ export function evaluateAttemptRow(
   const ma = maCtCuaLuot(a.class_id, a.programme_code, a.cy_programme_code);
   const prog = chuongTrinhTyLeCuaLuot(ma, () => programmes);
   if (prog) {
-    const nguong = a.class_id && 'lop_nguong_dat' in a ? a.lop_nguong_dat || RATIO_PASS_THRESHOLD : nguongDatLop(a.class_id, prog.code);   // cùng luật `nguongDatLop` (thiếu → 70 %)
+    const nguong = a.class_id && 'lop_nguong_dat' in a ? a.lop_nguong_dat ?? RATIO_PASS_THRESHOLD : nguongDatLop(a.class_id, prog.code);   // cùng luật `nguongDatLop` (thiếu → 70 %)
     const r = evaluateRegular(boMonTheoLuot(prog.skills, daGhiLuot(bundle.skillRows.get(a.id), scores), a.bo_mon), scores, prog.code, nguong, a.created_at, bundle.skillRows.get(a.id));   // P13: bộ môn theo lượt
     const skills: Record<string, SkillEval> = {};
     for (const s of r.skills) {
-      skills[s.skill] = { evaluable: s.outcome !== 'missing', under: s.outcome === 'fail', v: s.ratio === null ? null : s.ratio * 100 };
+      skills[s.skill] = { evaluable: s.outcome === 'pass' || s.outcome === 'fail', under: s.outcome === 'fail', v: s.ratio === null ? null : s.ratio * 100 };
     }
     return {
       complete: r.complete, scored: r.scored, required: r.required, sosLevel: r.sosLevel, provisional: r.provisional, skills,
-      khongChiaMon: CHUONG_TRINH_KHONG_CHIA_MON.includes(prog.code), tyLeTong: r.tyLeTong, nguong: r.passThreshold, mocNguong: r.mocNguong,
+      khongChiaMon: khongChiaMon(prog.code, r.skills.map((x) => x.skill)), tyLeTong: r.tyLeTong, nguong: r.passThreshold, mocNguong: r.mocNguong,
       overall: r.tyLeTong === null ? null : r.tyLeTong * 100, kyVong: r.passThreshold * 100, chuongTrinh: prog.code,
     };
   }

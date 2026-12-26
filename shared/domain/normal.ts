@@ -82,28 +82,39 @@ export const dongCuaBai = (khoa: string, kind: string | null | undefined): boole
  * Chủ SP bảo mở lại → đổi `true` (bước migrate `prTatCp` khôi phục các Checkpoint đã ẩn). Đối tượng (không hằng) chỉ để phép kiểm bật / tắt.
  */
 export const CONG_TAC_CP = { tuSinh: false };
-/** Tên bài theo khoá `khoaBai`: `checkpoint:2` → "Checkpoint 2"; còn lại như `ATTEMPT_KIND_SHORT`. */
+/**
+ * Đợt 50a (N507): bài Head thêm tay ở lớp KHÔNG CÓ TEST = `checkpoint` số từ 101, tên chung "Test". Số trên 100 không bao giờ là Checkpoint của lớp có Test
+ * nên tên đọc được từ chính lượt (không cần biết lớp — cả nơi chỉ có mã `cp:101`), và không đụng số Progress / Final HV mang từ lớp cũ (khoá lộ trình + số).
+ */
+// ponytail: lớp "Checkpoint mỗi 1 tuần" chạy quá 100 tuần sẽ bị đọc thành "Test"; gặp thật thì thêm cột loại bài.
+export const SO_TEST_GOC = 100;
+export const laBaiTest = (kind: string | null | undefined, no: number | null | undefined): boolean => kind === 'checkpoint' && (no ?? 0) > SO_TEST_GOC;
+/** Tên bài theo khoá `khoaBai`: `checkpoint:101` → "Test"; `checkpoint:2` → "Checkpoint 2"; còn lại như `ATTEMPT_KIND_SHORT`. */
 export const nhanBai = (khoa: string): string => {
   const cp = /^checkpoint:(\d+)$/.exec(khoa);
-  return cp ? `Checkpoint ${cp[1]}` : ATTEMPT_KIND_SHORT[khoa as AttemptKind] ?? khoa;
+  return cp ? (laBaiTest('checkpoint', Number(cp[1])) ? 'Test' : `Checkpoint ${cp[1]}`) : ATTEMPT_KIND_SHORT[khoa as AttemptKind] ?? khoa;
 };
 /** Tên bài của lớp thường theo `kind` (không phải `final` thì là Progress Test) — một chỗ cho mọi nhãn cứng. */
 /**
  * Thứ tự lượt trong MỘT lộ trình: lớp thường Progress → Final → MT0 theo LOẠI (attempt_no chỉ là thứ tự tạo — Final tự tạo khi vào lớp
  * có thể mang số nhỏ hơn Progress xếp sau); cùng hạng (Mock FT) theo attempt_no. Dùng làm hàm so sánh của `sort`.
+ * Đợt 50a: lớp đổi giữa chương trình có và không có Test → bài "Test" (số từ 101) so với Progress / Final theo `id` (thứ tự tạo), không theo số.
  */
 export const hangLuot = (kind: string | null | undefined): number => (kind === 'progress' ? 1 : kind === 'final' ? 2 : kind === 'mt0' ? 3 : 0);
-export const soThuTuLuot = (a: { kind: string; attempt_no: number }, b: { kind: string; attempt_no: number }): number =>
-  (hangLuot(a.kind) && hangLuot(b.kind) && hangLuot(a.kind) !== hangLuot(b.kind) ? hangLuot(a.kind) - hangLuot(b.kind) : a.attempt_no - b.attempt_no);
+export const soThuTuLuot = (a: { kind: string; attempt_no: number; id?: number }, b: { kind: string; attempt_no: number; id?: number }): number =>
+  (a.id && b.id && laBaiTest(a.kind, a.attempt_no) !== laBaiTest(b.kind, b.attempt_no) ? a.id - b.id
+    : hangLuot(a.kind) && hangLuot(b.kind) && hangLuot(a.kind) !== hangLuot(b.kind) ? hangLuot(a.kind) - hangLuot(b.kind) : a.attempt_no - b.attempt_no);
 /**
  * "Mới nhất trước" cho kết quả gần nhất: `soThuTuLuot` đảo dấu (lớp thường Final trước Progress dù số nhỏ hơn; FT theo attempt_no như cũ).
  * MT0 (attempt_no 0) vẫn ở CUỐI như trước — MT0 không là kết quả gần nhất (PR-MT0).
  */
-export const moiNhatTruoc = (a: { kind: string; attempt_no: number }, b: { kind: string; attempt_no: number }): number =>
+export const moiNhatTruoc = (a: { kind: string; attempt_no: number; id?: number }, b: { kind: string; attempt_no: number; id?: number }): number =>
   Number(a.kind === 'mt0') - Number(b.kind === 'mt0') || soThuTuLuot(b, a);
-/** Tên bài của lớp thường theo `kind` (không phải `final` thì là Progress Test) — một chỗ cho mọi nhãn cứng. */
-export const nhanBaiThuong = (kind: string): string =>
-  (kind === 'final' ? ATTEMPT_KIND_SHORT.final : kind.startsWith('checkpoint') ? nhanBai(kind) : ATTEMPT_KIND_SHORT.progress);   // OV-6b2: Checkpoint
+/** Tên LOẠI bài không kèm số ("Checkpoint", "Progress Test"); bài của lớp không có Test → "Test" (Đợt 50a). undefined = loại lạ. */
+export const tenLoaiBai = (kind: string, no: number | null | undefined): string | undefined => (laBaiTest(kind, no) ? 'Test' : ATTEMPT_KIND_SHORT[kind as AttemptKind]);
+/** Tên bài của lớp thường theo `kind` (không phải `final` thì là Progress Test) — một chỗ cho mọi nhãn cứng. `no` (có thì đưa): bài số trên 100 → "Test". */
+export const nhanBaiThuong = (kind: string, no?: number | null): string =>
+  (laBaiTest(kind, no) ? 'Test' : kind === 'final' ? ATTEMPT_KIND_SHORT.final : kind.startsWith('checkpoint') ? nhanBai(kind) : ATTEMPT_KIND_SHORT.progress);   // OV-6b2: Checkpoint
 /** Một từ cho cột hẹp (ghim Hành trình): `Progress` / `Final`. */
 export const ATTEMPT_KIND_NGAN = { progress: 'Progress', final: 'Final' } as const;
 
@@ -184,14 +195,27 @@ export const daGhiLuot = (lich: readonly { skill: string }[] | null | undefined,
   [...(lich ?? []), ...(diem ?? [])].map((x) => x.skill);
 export const oChuanMon = (o: string) => LEGACY_REGULAR_SKILL_MAP[o] ?? o;
 const oChuan = oChuanMon;       // prep_writing → writing, pronunciation → speaking
+/** Đợt 50a: môn Quản trị tự đặt tên — khoá `m:<tên>` (vd `m:Toán`) lưu thẳng cột `skill`; tên hiện = phần sau `m:`. */
+export const laMonRieng = (k: string): boolean => k.startsWith('m:');
+/**
+ * Đợt 50a: chữ Quản trị gõ ở ô Môn → khoá lưu. Trùng tên / mã môn chuẩn (không kể hoa thường) → khoá chuẩn; còn lại → `m:<tên>`. Tên 1–20 ký tự, không
+ * `,` `|` `:` `"` hay xuống dòng (các dấu này ngăn khoá ở nơi khác). null = tên không hợp lệ. Nhận cả khoá `m:…` gửi lại nguyên.
+ */
+export function khoaMonNhap(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const ten = (laMonRieng(v) ? v.slice(2) : v).normalize('NFC').trim();
+  if (!ten || ten.length > 20 || /[,|:"\r\n]/.test(ten)) return null;
+  const thuong = ten.toLowerCase();
+  return MON_CHON.find((k) => k === thuong || TEN_CHUNG[k].toLowerCase() === thuong) ?? `m:${ten}`;
+}
 /** MH2: MỘT nơi ra tên môn. `ct` = mã chương trình của lớp/lộ trình (null = không rõ → tên chung). */
 export function tenMon(ct: string | null | undefined, o: string): string {
   const k = oChuan(o);
-  return TEN_MON_RIENG[programmeOf(ct) ?? '']?.[k]?.ten ?? TEN_CHUNG[k] ?? o;
+  return TEN_MON_RIENG[programmeOf(ct) ?? '']?.[k]?.ten ?? TEN_CHUNG[k] ?? (laMonRieng(o) ? o.slice(2) : o);
 }
 export function tenMonNgan(ct: string | null | undefined, o: string): string {
   const k = oChuan(o);
-  return TEN_MON_RIENG[programmeOf(ct) ?? '']?.[k]?.ngan ?? SKILL_SHORT[k] ?? o;
+  return TEN_MON_RIENG[programmeOf(ct) ?? '']?.[k]?.ngan ?? SKILL_SHORT[k] ?? (laMonRieng(o) ? o.slice(2) : o);
 }
 /**
  * CV-M1 (N109 ①, chủ SP 01/12): ô kỹ năng trên dòng Công việc — MỘT bộ viết tắt L · R · W · S · G (W1 / W2 → W; FOU Grammar + Vocabulary → G,
@@ -229,6 +253,12 @@ export function boMonLich(ct: string | null | undefined, skillsBang?: readonly s
   return skillsBang?.length ? skillsBang : PROGRAMME_TEMPLATES[c as ProgrammeCode]?.skills
     ?? CHUONG_TRINH_LIEN_TUC_CO_SAN.find((x) => x.code === c)?.skills ?? REGULAR_SKILLS;   // KET-PET-4KN: KET / PET mặc định L · S · R · W
 }
+/** Đợt 50a: chương trình không chia môn (chỉ GVCN) — Pre FOU, hoặc bộ môn chỉ có `tong_hop` (chương trình 0 môn). Không truyền `skills` → `boMonLich`. */
+export const khongChiaMon = (ct: string | null | undefined, skills?: readonly string[] | null): boolean => {
+  if (CHUONG_TRINH_KHONG_CHIA_MON.includes(ct ?? '')) return true;
+  const bo = skills ?? boMonLich(ct);
+  return bo.length > 0 && bo.every((k) => k === 'tong_hop');
+};
 /** MH6, T55: ô môn của lớp → kỹ năng GV đã khai hợp để dạy ô đó (gợi ý phân công). */
 export function kyNangGoiY(_ct: string | null | undefined, o: string): readonly string[] {
   if (o === 'writing') return ['writing1', 'writing2'];               // BE/ELE W, FOU G+V (T55, MH6)
@@ -335,6 +365,8 @@ export const laChuongTrinhGoc = (ct: string | null | undefined): boolean => !!ct
 export const laLienTuc = (c: { moc_lap?: number | null } | null | undefined): boolean => c?.moc_lap != null;
 /** = `laLienTuc` viết bằng SQL cho bí danh bảng lớp. */
 export const LIEN_TUC_SQL = (lop = 'c') => `${lop}.moc_lap IS NOT NULL`;
+/** Đợt 50a (N505, N507): lớp KHÔNG CÓ TEST = `moc_lap` 0 (vẫn `laLienTuc`: tắt Final, Cuối khoá, Target…). Head thêm bài tay, tên chung "Test". */
+export const khongCoTest = (c: { moc_lap?: number | null } | null | undefined): boolean => c?.moc_lap === 0;
 export const CAU_LIEN_TUC = {
   loTrinhTiep: t('Chương trình liên tục không có Lộ trình tiếp theo.'),
   target: t('Chương trình liên tục không có Target.'),
@@ -345,8 +377,9 @@ export const CAU_LIEN_TUC = {
  *
  * Ba trạng thái, KHÔNG hai: thiếu điểm KHÁC trượt. Chưa nhập thì chưa kết luận được,
  * không được đếm thành một môn trượt rồi đẩy học viên lên SOS oan.
+ * Đợt 50a: `chi-diem` = có điểm nhưng chương trình không xét đạt (Đạt từ = 0, lớp không có Test) — KHÔNG phải trượt.
  */
-export type RatioOutcome = 'pass' | 'fail' | 'missing';
+export type RatioOutcome = 'pass' | 'fail' | 'missing' | 'chi-diem';
 
 export function ratioResult(score: number | null, total: number | null, nguong: number = RATIO_PASS_THRESHOLD): {
   outcome: RatioOutcome; ratio: number | null;
@@ -356,6 +389,7 @@ export function ratioResult(score: number | null, total: number | null, nguong: 
     return { outcome: 'missing', ratio: null };
   }
   const ratio = score / total;
+  if (nguong === 0) return { outcome: 'chi-diem', ratio };
   // Xét trên tỷ lệ chính xác. Làm tròn % để hiển thị rồi mới so là sai:
   // 23/40 = 57.5% hiển thị "58%" nhưng vẫn dưới ngưỡng.
   return { outcome: ratio >= nguong ? 'pass' : 'fail', ratio };
@@ -406,7 +440,7 @@ export function caseHeadline(c: {
   /* LỚP THƯỜNG (đặc tả §2, §6): tên bài "Giữa khoá / Cuối khoá", đếm theo MÔN, không "MT{n}", không "kỳ vọng". */
   const ratio = !!c.attemptKind && c.attemptKind !== 'mock';
   const where = ratio
-    ? (ATTEMPT_KIND_SHORT[c.attemptKind as AttemptKind] ?? t('Bài kiểm tra'))
+    ? (tenLoaiBai(c.attemptKind!, c.attemptNo) ?? t('Bài kiểm tra'))
     : c.attemptNo ? `MT${c.attemptNo}` : t('Bài kiểm tra');
   const derived = level === null ? t('{where}: chưa đủ căn cứ kết luận', { where })
     : level === 0 ? (ratio ? t('{where}: đạt tất cả các môn', { where }) : t('{where}: đạt kỳ vọng ở mọi kỹ năng', { where }))

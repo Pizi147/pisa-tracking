@@ -5,7 +5,7 @@
 import { hanTai } from './hanMacDinh.ts';
 import { hanTruocTuanVao } from './baoPhTvv.ts';
 import { hanChuNhat } from './display.ts';
-import { CHUONG_TRINH_KHONG_CHIA_MON, kyNangPhuTrach } from './normal.ts';
+import { khongChiaMon, kyNangPhuTrach } from './normal.ts';
 import { gopChonSau409, kiemPhanCong, moRongPhanCong, oPhanCong, type LoiPhanCong, type OPhanCong, type SlotPhanCong } from './phanCong.ts';
 import { soSanhLop } from './tenLop.ts';
 import { addDaysIso } from './sos.ts';
@@ -14,10 +14,9 @@ import { TEN_VIEC_NHAN_TIN, type ViecSeGiao } from './viecSeGiao.ts';
 /** Một ô đổi người. `khoa` = 'gvcn' | kỹ năng của lớp. `null` = ô trống (Chưa có). */
 export type DoiO = { khoa: string; nguoiCu: number | null; nguoiMoi: number | null };
 
-const khongChiaMon = (ct: string | null) => CHUONG_TRINH_KHONG_CHIA_MON.includes(ct ?? '');
 const khoaCua = (s: SlotPhanCong) => (s.isCore ? 'gvcn' : s.skill ?? '');
-/** Ô so được: GVCN + môn của lớp. Pre FOU chỉ ô GVCN (`tong_hop` đi theo GVCN). Dòng môn gộp cũ (L+S, R+W) không là ô — `ghiPhanCong` tự giữ. */
-const oCua = (ct: string | null, kyNangLop: readonly string[]) => (khongChiaMon(ct) ? ['gvcn'] : ['gvcn', ...kyNangLop]);
+/** Ô so được: GVCN + môn của lớp. Pre FOU, chương trình 0 môn chỉ ô GVCN (`tong_hop` đi theo GVCN). Dòng môn gộp cũ (L+S, R+W) không là ô — `ghiPhanCong` tự giữ. */
+const oCua = (ct: string | null, kyNangLop: readonly string[]) => (khongChiaMon(ct, kyNangLop) ? ['gvcn'] : ['gvcn', ...kyNangLop]);
 
 /**
  * Các ô đổi người giữa bức tranh `cu` (đang chạy) và `moi` (gửi lên). Dữ liệu cũ nhiều người một ô → mỗi người cũ một dòng (cùng người mới).

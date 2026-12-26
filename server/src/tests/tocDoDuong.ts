@@ -2760,3 +2760,8 @@ export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
  * `mac`: trang + Đang SOS + lọc TVV (đo 13; trước 14) · `kemSos`: kèm số Đang SOS (đo 11; trước 18) · `tim`: đang tìm + Bộ lọc thêm (đo 11; trước 24).
  */
 export const TRAN_LUOT_HV_LOP = { mac: 13, kemSos: 12, tim: 12 };
+/** Đợt 50a: trần câu SQL của lớp không có Test (`tocDo.run` '50a ·', cao nhất trong QL / GVCN), kèm luật không hơn lớp PET cùng cỡ. */
+export const TRAN_KHONG_TEST: Record<string, number> = {
+  '/classes/{lopKhongTest}/overview': 34, '/classes/{lopKhongTest}/roster': 30, '/ke-hoach-test/thuong/{lopKhongTest}': 18,   // đo 29 · 25 · 14
+  '/classes/{lopKhongTest}/diem-theo-luot': 16, '/classes/{lopKhongTest}/diem-theo-luot/{bai}': 21,   // đo 12 · 17
+};

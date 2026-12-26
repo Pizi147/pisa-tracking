@@ -36,6 +36,7 @@ CREATE TABLE programmes (
   scoring_mode TEXT NOT NULL,         -- ielts_band | ratio
   nguong_dat REAL,                    -- OV-6b1: đạt từ (0.7 = 70 %), chỉ chương trình đúng/tổng; chép vào lớp lúc tạo
   lap_moi_tuan INTEGER,               -- OV-6b2: chương trình LIÊN TỤC — Checkpoint mỗi n tuần (weeks NULL); chép vào lớp lúc tạo (classes.moc_lap)
+  bao_cao_ph_tu TEXT,                 -- Đợt 50a: ngày bật Báo cáo PH mỗi tháng (chương trình không có Test); trống = tắt
   status TEXT NOT NULL DEFAULT 'active',
   created_at TEXT NOT NULL
 );

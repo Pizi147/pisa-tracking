@@ -2,7 +2,7 @@ import { DS_JSON, db, docKhiMo, docTruocGhi, theoLo, theoLoJson, tx } from '../d
 import { boNguoiLucXong, laNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { fmtBand, mocThuong, cauHinh, maViecCoHan, tenViec, toiThieuGhiChu,
   COORDINATION_KINDS, COORDINATION_KIND_LABEL, COORDINATION_REMOVE_REASON_LABEL, COORDINATION_STATUS_LABEL, loiLyDoBo, nhanLyDoBo,
-  CHUONG_TRINH_KHONG_CHIA_MON, COORDINATION_SYNC_REVIVE_REASONS, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, gopMaHop, maViecHop, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
+  khongChiaMon, COORDINATION_SYNC_REVIVE_REASONS, KIND_CHON_BUOC, LY_DO_CHO_DUYET_BO, laChonBuoc, thiGanBoMeeting, LY_DO_THI_GAN, COORDINATION_USER_REMOVE_REASONS, hanPhoiHop, laMeetingCx, SIGNAL_WITHDRAW_SCORE_FIXED, gopMaHop, maViecHop, coordinationSummary, moTaBoTro, ngayTheoGioVN, nhanDot, nhanKetQuaThuong, noiDungBaoPh, tenMon, tenMonNgan, kiemGhiRoKhac, reasonNeedsText, sosCoordinationFor,
   type CoordinationKind, type CoordinationStatus, type TheSosEm, type TheSosLuot, boMonTheoLuot, daGhiLuot, hanBaoPh, hanBaoPhHieuLuc, type KetQuaBaoPh, buocTvvViec, GHI_CHU_MEETING_TOI_THIEU, VIEC_TVV_BAO_PH, KHONG_VIEC_GVCN_SOS, laViecTvvBaoPh, soTenViet, tuanLich, dsNoiDung, tenNhomMon, datTheSos, nguongThuongTai, dongBiHuy } from '../../../shared/domain/index.ts';
 import { INTERVENTION_KIND_LABEL, PERMISSIONS, TRAN_CHU_DAI } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, coTheXemLuotCham, lopDayDu, napTruocPhamVi, type Principal } from '../permissions.ts';
@@ -858,7 +858,7 @@ function turnsOf(p: Principal, rows: any[], chiTiet?: Map<number, ChiTietThuong>
       the = theSosTuKetQua(a, { thuong: r, truot: skills });
       const kq = ketQua = nhanKetQuaThuong({
         kind: a.kind, ct: a.programme_code ?? null, scored: r.scored, required: r.required, failedSkills: skills, tyLeTong: r.tyLeTong,
-        khongChiaMon: CHUONG_TRINH_KHONG_CHIA_MON.includes(a.programme_code), nguong: r.passThreshold,
+        khongChiaMon: khongChiaMon(a.programme_code, r.skills.map((x) => x.skill)), nguong: r.passThreshold,
       });
       /* R5-4: Trao đổi với PH theo CASE — môn đã "Không cần theo dõi" / rút vì sửa điểm không nằm trong "môn khó khăn". Việc đã làm: chỉ môn đóng trước ngày làm. */
       const truot = skills;
@@ -1442,7 +1442,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
           ...(tinh.length ? [{ nhan: 'Phương án hỗ trợ', chu: moTaBoTro(cts, tinh[0]) || 'chưa có PA bổ trợ' }] : []),
           ...(hocLai ? [{ nhan: 'Lưu ý', chu: hocLai }] : []),
         ],
-        datMon,
+        datMon: r.passThreshold === 0 ? null : datMon,
       });
     }
   }
@@ -1459,7 +1459,7 @@ export function ketQuaLuotThuongLo(ids: readonly number[]): Map<number, { pct: n
   const nguongKhac = nguongDatKhacMacDinh();
   for (const [id, a] of luot) {
     const r = evaluateRegular(boMonTheoLuot(chuongTrinh.get(a.programme_code)?.skills ?? [], daGhiLuot(bundle.skillRows.get(id), bundle.scores.get(id)), a.bo_mon), bundle.scores.get(id) ?? [], a.programme_code, nguongDatLop(a.class_id, a.programme_code, nguongKhac), a.created_at, bundle.skillRows.get(id));
-    ra.set(id, { pct: r.tyLeTong == null ? null : Math.round(r.tyLeTong * 100), dat: r.complete ? r.failedCount === 0 : null });
+    ra.set(id, { pct: r.tyLeTong == null ? null : Math.round(r.tyLeTong * 100), dat: r.complete && r.failedCount !== null ? r.failedCount === 0 : null });
   }
   return ra;
 }

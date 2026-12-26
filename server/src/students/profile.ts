@@ -138,7 +138,7 @@ function checkpointView(attempts: any[], daTinh?: ReadonlyMap<number, ReturnType
         skills: r.skills.map((s) => ({
           skill: s.skill, label: s.label, band: null, ratio: s.ratio,
           score: s.score, total: s.total,
-          verdict: s.outcome === 'missing' ? null : s.outcome === 'pass',
+          verdict: s.outcome === 'pass' ? true : s.outcome === 'fail' ? false : null,
         })),
       };
     }
@@ -253,7 +253,7 @@ function progressOf(
 
   for (const a of asc) {
     const label = ratio
-      ? nhanBaiThuong(a.kind)
+      ? nhanBaiThuong(a.kind, a.attemptNo)
       : `MT${a.attemptNo}`;
     if (ratio) {
       for (const sk of a.skills ?? []) {
@@ -403,7 +403,7 @@ function boOVaCau(i: {
   const kq = ketQuaTestGanNhat(attempts, today);
   const a = kq ? attempts.find((x) => x.id === kq.attemptId) : null;
   const ratio = a?.mode === 'ratio';
-  const dauDot = (x: any) => (x.mode === 'ratio' ? nhanBaiThuong(x.kind) : `MT${x.attemptNo}`);
+  const dauDot = (x: any) => (x.mode === 'ratio' ? nhanBaiThuong(x.kind, x.attemptNo) : `MT${x.attemptNo}`);
   const tenKn = new Map(board.rows.filter((r) => !r.tuLopTruoc).map((r) => [r.category as string, r.label as string]));   // PR-UXF-b (R5-5): nhóm "Case bàn giao" không đè tên hàng chuẩn
   const vi = em?.viPham ? [...em.viPham.values()] as any[] : [];
   const quaHanYt = Math.max(0, ...vi.map((t) => t.quaHanNgay ?? 0)) || null;
@@ -419,7 +419,7 @@ function boOVaCau(i: {
       : kck ? { loai: 'kck' } : null,
     ketQua: a && kq ? {
       dau: dauDot(a), ratio, sos: kq.sos, dat: kq.dat, overall: a.overall ?? null, kck, kckDuoi: kq.kckDuoi,
-      soDat: ratio ? (a.skills ?? []).filter((x: any) => x.outcome === 'pass').length : 0, soMon: a.required,
+      soDat: !ratio ? 0 : a.nguongDat === 0 ? null : (a.skills ?? []).filter((x: any) => x.outcome === 'pass').length, soMon: a.required,
       monTruot: ratio ? (a.skills ?? []).filter((x: any) => x.outcome === 'fail').map((x: any) => tenMonNgan(ct, x.skill)) : [],
       phanTram: kq.phanTram, coDiem: kq.coDiem, chot: kq.chot,
     } : null,
@@ -704,7 +704,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   /* UI-HO-SO-HV (LUAT-NX-MT 7.4): tuần cũ của kỹ năng đã dời do vắng — ô điểm / hành trình ghi "vắng W3 SEP" (`chuDoiVang`). Một câu cho mọi lượt. */
   const vangCu = new Map<number, Record<string, string>>();
   for (const [k, v] of tuanVangCu([...lichCua].filter(([, r]) => r.some((x) => x.absence_move_count > 0)).map(([id]) => id))) {   // chỉ lượt có kỹ năng từng dời — không thêm câu cho em không vắng
-    const [id, kn] = k.split(':');
+    const id = k.split(':', 1)[0], kn = k.slice(id.length + 1);   // môn tự đặt `m:<tên>` có dấu ":"
     vangCu.set(Number(id), { ...(vangCu.get(Number(id)) ?? {}), [kn]: v });
   }
   const typedCua = new Map<number, ReturnType<typeof typedResult>>();

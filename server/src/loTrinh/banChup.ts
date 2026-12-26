@@ -52,7 +52,7 @@ export function tinhLuot(
     const r = evaluateRegular(boMonTheoLuot(nc.mon, daGhiLuot(lich, rows), a.bo_mon), diemRows, nc.maCt, nc.nguong, a.created_at ?? null, lich);   // P13: bộ môn theo lượt
     const dong = r.skills.map((s) => ({
       kyNang: s.skill, batBuoc: 1, boQua: 0, diem: s.score, diemTho: null, diemTong: s.total,
-      dat: s.outcome === 'missing' ? null : s.outcome === 'pass' ? 1 : 0,
+      dat: s.outcome === 'pass' ? 1 : s.outcome === 'fail' ? 0 : null,
     }));
     return { kyVong: null, overall: null, tyLeTong: r.tyLeTong, mocNguong: r.mocNguong, sos: huy ? null : r.sosLevel, ketQua: ketQuaTu(huy, r.sosLevel), dong };
   }

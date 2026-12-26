@@ -100,7 +100,7 @@ export async function runPrOv6b2Tests(t: YThucTestKit) {
   check('OV6b2-2 · tạo chương trình: mã sai dạng / trùng / môn ngoài danh sách / thiếu n tuần → 400; QL → 403; mã không sửa sau khi có lớp', () => thu(() => {
     for (const [vao, o] of [[{ ...PX, code: 'P' }, 'ma'], [{ ...PX, code: 'BE' }, 'ma'], [{ ...PX, code: 'pet!' }, 'ma'], [{ ...PX, code: 'TOOLONG7' }, 'ma'],
       [{ ...PX, skills: ['tong_hop'] }, 'mon'], [{ ...PX, skills: [] }, 'mon'], [{ ...PX, skills: ['listening', 'listening_speaking'] }, 'mon'],
-      [{ ...PX, lapMoiTuan: null }, 'moc'], [{ ...PX, lapMoiTuan: 0 }, 'moc'], [{ ...PX, name: '' }, 'ten'], [{ ...PX, nguongDat: 0 }, 'nguong']] as const) {
+      [{ ...PX, lapMoiTuan: null }, 'moc'], [{ ...PX, lapMoiTuan: 53 }, 'moc'], [{ ...PX, name: '' }, 'ten'], [{ ...PX, nguongDat: 0 }, 'nguong']] as const) {
       const e = loi(() => sysconfig.saveProgramme(P.admin, vao));
       assert(e?.status === 400 && e.details?.o === o, `${JSON.stringify(vao)} → ${e?.status} ${e?.details?.o} ${e?.message}`);
     }

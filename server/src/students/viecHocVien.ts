@@ -274,7 +274,7 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
       /* OV-11d (HV-13): hạn ĐÃ LƯU trên lệnh (`hanBanGiaoLenh` lúc ra lệnh) — cùng số với dải Sắp chuyển và Công việc; lệnh cũ không có thì luật cũ. */
       han: (conn.prepare('SELECT han_gvbm FROM lenh_chuyen_lop WHERE id = ?').get(dai.lenhId) as any)?.han_gvbm ?? hanBanGiao(dai.ngayRaLenh).gvbm,
       tone: 'info', nguoiId: p.userId, nut: `Bàn giao môn ${dai.mon.ngan}`,
-      mo: { loai: 'duong', href: `/hoc-vien/lop/${dai.lopNguon.id}?viec=ban-giao&lenh=${dai.lenhId}&mon=${dai.mon.ma}` } });
+      mo: { loai: 'duong', href: `/hoc-vien/lop/${dai.lopNguon.id}?viec=ban-giao&lenh=${dai.lenhId}&mon=${dai.mon.ma.split(',').map(encodeURIComponent).join(',')}` } });
   }
 
   /* GD-7a (XM-10): Nhập điểm + Trả lời tình hình của NGƯỜI XEM với em này — cùng hàm với Công việc (`viecNhapDiemCuaEm` = `listAttempts` + `gomBaiNhapDiem`,

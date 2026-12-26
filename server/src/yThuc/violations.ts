@@ -1,7 +1,7 @@
 import { DS_JSON, db, docTruocGhi, ghiGop, guiHetGhi, motLanTinh, tx } from '../db.ts';
 import {
   VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, kiemTenViPham, tachTenMoTa, LO_GHI_VI_PHAM, VI_PHAM_TOI_DA_DONG,
-  VIOLATION_SKILLS, XU_LY_STATUS_LABEL, nhanLoaiXuLy, tenMon, nhomViPham, kyNangViPham, cotViPham, nhanNhomViPham,
+  VIOLATION_SKILLS, laMonRieng, XU_LY_STATUS_LABEL, nhanLoaiXuLy, tenMon, nhomViPham, kyNangViPham, cotViPham, nhanNhomViPham,
   type ViolationCategory, type TrangThaiVp,
 } from '../../../shared/domain/index.ts';
 import { chotHanXuLy, docTrangThai, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
@@ -14,6 +14,7 @@ import { badRequest, conflict, loi, chuTuDo, forbidden, isIsoDate, notFound, now
 import { demoToday } from '../demoConfig.ts';
 import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { currentCycle } from '../fasttrack/cycles.ts';
+import { programmeOfClass } from '../normal/regular.ts';
 import { purgeAttachmentsOf } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { baoNguoiGhi, dongKhiXoaViPham, traLaiCuaViPham } from './traLai.ts';
@@ -207,7 +208,7 @@ function checkCategories(x: { categories?: unknown; category?: unknown }): Viola
 function checkSkills(x: { skills?: unknown; skill?: unknown }): string[] | undefined {
   if (Array.isArray(x.skills)) {
     const co = new Set(x.skills.map(checkSkill).filter((s): s is string => !!s));
-    return VIOLATION_SKILLS.filter((s) => co.has(s));
+    return [...VIOLATION_SKILLS.filter((s) => co.has(s)), ...[...co].filter(laMonRieng)];
   }
   if (x.skill === undefined) return undefined;
   const s = checkSkill(x.skill);
@@ -215,10 +216,19 @@ function checkSkills(x: { skills?: unknown; skill?: unknown }): string[] | undef
 }
 const monMacDinh = (p: Principal, classId: number | null, today?: string): string[] => { const s = defaultSkillFor(p, classId, today); return s ? [s] : []; };
 
+/** Đợt 50a: môn tự đặt phải thuộc chương trình của lớp (`cu` = môn vi phạm đang có, giữ được kể cả khi chương trình đã bỏ). Gọi sau khi biết lớp. */
+function kiemMonLop(skills: readonly string[], classId: number | null, cu: readonly string[] = []): void {
+  const rieng = skills.filter((k) => laMonRieng(k) && !cu.includes(k));
+  if (!rieng.length) return;
+  const bo = classId ? programmeOfClass(classId)?.skills ?? [] : [];
+  if (!rieng.every((k) => bo.includes(k))) throw badRequest(MON_SAI);
+}
+const MON_SAI = 'Môn không hợp lệ — chọn một môn của lớp hoặc để trống.';
+
 function checkSkill(skill: unknown): string | null {
   if (skill === null || skill === undefined || skill === '') return null;
-  if (typeof skill !== 'string' || !(VIOLATION_SKILLS as readonly string[]).includes(skill)) {
-    throw badRequest('Môn không hợp lệ — chọn một môn của lớp hoặc để trống.');
+  if (typeof skill !== 'string' || !((VIOLATION_SKILLS as readonly string[]).includes(skill) || laMonRieng(skill))) {
+    throw badRequest(MON_SAI);
   }
   return skill;
 }
@@ -242,7 +252,7 @@ function monDayTai(p: Principal, classId: number | null, today: string): string[
     p.assignments
       .filter((a) => a.classId === classId && a.skill && a.effectiveFrom <= today && (!a.effectiveTo || a.effectiveTo >= today))
       .map((a) => a.skill as string),
-  )].filter((m) => (VIOLATION_SKILLS as readonly string[]).includes(m));
+  )].filter((m) => (VIOLATION_SKILLS as readonly string[]).includes(m) || laMonRieng(m));
 }
 export function defaultSkillFor(p: Principal, classId: number | null, today: string = demoToday()): string | null {
   const ds = monDayTai(p, classId, today);
@@ -351,6 +361,7 @@ export function recordViolation(p: Principal, input: {
   const { ten, moTa } = checkTenMoTa(input);
   const occurredOn = checkOccurredOn(input.occurredOn);
   const skills = checkSkills(input) ?? monMacDinh(p, classId);
+  kiemMonLop(skills, classId);
 
   /* Tính bản trùng TRƯỚC khi ghi để không tự thấy chính mình. */
   const similar = similarViolations(p, { studentId: input.studentId, category: categories.join(','), occurredOn });
@@ -435,6 +446,7 @@ function recordViolationsGoc(p: Principal, input: {
     if (!student) throw notFound('Không tìm thấy học viên');
     if (!ltCu) requireRecordViolation(p, sid);
     const classId = ltCu?.classId ?? lopGhiViPham(sid);
+    for (const dg of dong) kiemMonLop(dg.skills ?? [], classId);
     const cu = dong.map((_, i) => daGhiTheoKhoa(p, sid, daCo.get(khoa(sid, i))));
     return { cu, classId, deXuatNangBac: !!input.deXuatNangBac && !canManageDiscipline(p, sid), cycleId: cu.every((x) => x !== null) ? null : ltCu?.cycleId ?? currentCycle(sid)?.id ?? null };
   };
@@ -550,6 +562,7 @@ export function editViolation(p: Principal, id: number, patch: {
     if (kq.ten !== cur.ten || kq.moTa !== cur.moTa) { ten = kq.ten; moTa = kq.moTa; }
   }
   const skills = checkSkills(patch) ?? knCu;
+  kiemMonLop(skills, row.class_id, knCu);
   const occurredOn = patch.occurredOn === undefined ? row.occurred_on : checkOccurredOn(patch.occurredOn);
   const chiNhac = patch.chiNhac === undefined ? !!row.chi_nhac : !!patch.chiNhac;
   if (chiNhac && !row.chi_nhac) throw badRequest(BO_CHI_NHAC);

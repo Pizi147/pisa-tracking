@@ -149,7 +149,7 @@ const KY_VONG = taoLoai<KyVongFt>({
 function kiemNguongVoiChuongTrinh(v: unknown) {
   const loi = kiemNguongThuong(v);
   if (loi) return loi;
-  const r = db().prepare(`SELECT MIN(COALESCE(nguong_dat, ?)) AS n FROM programmes WHERE scoring_mode = 'ratio' AND status = 'active'`).get(RATIO_PASS_THRESHOLD) as { n: number | null } | undefined;
+  const r = db().prepare(`SELECT MIN(COALESCE(nguong_dat, ?)) AS n FROM programmes WHERE scoring_mode = 'ratio' AND status = 'active' AND COALESCE(lap_moi_tuan, 1) != 0`).get(RATIO_PASS_THRESHOLD) as { n: number | null } | undefined;
   const dat = Math.round((r?.n ?? RATIO_PASS_THRESHOLD) * 100);
   const khoa = '"Lên từ" phải dưới "Đạt từ" nhỏ nhất của các chương trình ({dat} %).' as const;
   return (v as NguongThuong).len >= dat ? { ma: 'len', loi: khoa.replace('{dat}', String(dat)), khoa, bien: { dat } } : null;
