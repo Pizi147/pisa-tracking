@@ -70,7 +70,7 @@ Không nâng trần nào ở `tocDoDuong.ts`. Ô Chọn người và ba góc nh�
 Dữ liệu mẫu. Tối 1440: GVCN, TVV, BPXL, Head (Của GV, Tất cả), Admin (Của GV, Tất cả, Chọn người, một GV, Đã xong), Đang theo dõi của GVCN và Head, panel Nhận thông tin và Trao đổi với PH. Tối 1280: GVCN, BPXL, Head, Admin, Đang theo dõi. Sáng 1440: GVCN, Admin, Đang theo dõi, panel TVV. Không lỗi console.
 
 ## Check
-Lượt đầu ĐỎ 9 phép: 1 lỗi thật (việc thiếu tiêu đề làm vỡ `tenViecDu`, đã sửa), 8 phép khoá luật cũ (đã sửa theo tên việc và khoá gộp mới). Lượt hai đang chạy, chưa có kết quả.
+Lượt đầu ĐỎ 9 phép: 1 lỗi thật (việc thiếu tiêu đề làm vỡ `tenViecDu`, đã sửa), 8 phép khoá luật cũ (đã sửa theo tên việc và khoá gộp mới). Lượt hai ĐẠT, EXIT 0, 831 s: build, `tsc web`, chín `kiem-*`, chayNhom 682 tệp. Dòng cuối: `TẤT CẢ 10068 KIỂM TRA ĐỀU ĐẠT` · `CHECK ĐẠT`. sqld BỎ QUA (máy cloud không có), các ca Hrana chưa chạy.
 
 ## Để bấm thử cuối
 - BPXL: mở việc Xếp lịch họp của vi phạm WL3, bấm Quay lại việc chính, mở chuông: không chỗ nào thấy bậc hay số vi phạm. GVCN cùng HV vẫn thấy.
