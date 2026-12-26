@@ -63,6 +63,8 @@ export const EN_PHAN_TICH_V2 = {
   'Không có PA': 'No PA',
   'Chưa chọn nhóm': 'No group chosen',
   /* 39c: tab Phân tích lớp. */
+  '<b>Phân tích lớp</b>: kỹ năng yếu nhất đứng đầu; bấm một dòng xem từng HV, nguyên nhân, phương án và điểm tăng hay giảm.':
+    '<b>Class analysis</b>: the weakest skill comes first; press a row to see each student, the cause, the PA and whether the score went up or down.',
   'Chưa có điểm MT': 'No Mock scores yet',
   'Tóm tắt': 'Summary',
   'Kỹ năng yếu nhất': 'Weakest skill',

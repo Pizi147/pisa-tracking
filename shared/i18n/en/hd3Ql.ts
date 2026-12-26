@@ -87,7 +87,7 @@ export const EN_HD3_QL = {
   'HV có lịch MT hoặc ngày thi; dòng tự rời.': 'The student has an MT date or exam date; the row leaves by itself.',
   'Bỏ qua nhầm: mục <b>Đã bỏ qua</b>, bấm <b>Khôi phục</b>.': 'Skipped by mistake: <b>Skipped</b> section, click <b>Restore</b>.',
   'PA chạy tiếp tới MT hoặc ngày thi đã có.': 'The PA runs on to the MT or exam date now set.',
-  'Mở <b>Phân tích</b>, chọn tab: <b>Chi nhánh</b> (mặc định một tháng) · <b>Thi thật</b> · <b>SOS</b> · <b>Giáo viên</b> · <b>Ý thức</b> (mặc định 2 tuần).': 'Open <b>Analysis</b>, pick a tab: <b>Branch</b> (one month by default) · <b>Real exam</b> · <b>SOS</b> · <b>Teacher</b> · <b>Conduct</b> (2 weeks by default).',
+  'Mở <b>Phân tích</b>, chọn tab: <b>Chi nhánh</b> (mặc định một tháng) · <b>Thi thật</b> · <b>SOS</b> (mặc định 3 tháng) · <b>Giáo viên</b> · <b>Ý thức</b> (mặc định 2 tuần).': 'Open <b>Analysis</b>, pick a tab: <b>Branch</b> (one month by default) · <b>Real exam</b> · <b>SOS</b> (3 months by default) · <b>Teacher</b> · <b>Conduct</b> (2 weeks by default).',
   'Số của chi nhánh, bảng Người quá hạn và việc chờ bạn duyệt.': 'Branch numbers, the Overdue people table and what awaits your approval.',
   'Thống kê theo kỳ: chi nhánh, thi thật, SOS, giáo viên, Ý thức, Bảng vận hành.': 'Stats by period: branch, real exam, SOS, teachers, conduct, operations board.',
   'Sáu tab phân tích': 'Six analysis tabs',

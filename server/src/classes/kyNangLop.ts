@@ -98,6 +98,6 @@ export function kyNangLop(classId: number, bai: BaiLop): KyNangLop {
   return {
     hang, yeuNhat: hang[0]?.duoi ? hang[0].kn : null, nguyenNhan: nn ? { kn: nn.kn, nhan: nn.nhan, hv: nn.hv } : null,
     paTot: paTotNhat([...moiHvMotCap(cap, (c) => c.loai)].map(([ma, ds]) => ({ ma, nhan: nhanPa(ma), ...demCap(ds) }))),
-    chuaGhi: plansNeedingEvaluation({ classId }).count,
+    chuaGhi: plansNeedingEvaluation({ studentIds: [...ten.keys()], attribution: { classId } }).count,
   };
 }

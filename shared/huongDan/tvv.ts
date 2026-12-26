@@ -200,7 +200,7 @@ export const VIEC_TVV: ViecHd[] = [
     id: 'phan-tich', ten: 'Xem thống kê theo kỳ', nhom: 'khac',
     loiChinh: { man: 'phan-tich', chu: 'Phân tích', duong: '/phan-tich', chi: { hd: 'pt-goc', duong: '/phan-tich', chu: 'Chọn tab ở hàng này.' } },
     buoc: ['Mở <b>Phân tích</b>; tab <b>Chi nhánh</b> · <b>Thi thật</b> · <b>SOS</b> (lớp thường: <b>Test</b>).',
-      'Kỳ: <b>Toàn bộ</b> hoặc <b>Chọn khoảng tuần</b> (hai ô tuần); Chi nhánh mặc định một tháng, tab khác 2 tuần.',
+      'Kỳ: <b>Toàn bộ</b> hoặc <b>Chọn khoảng tuần</b> (hai ô tuần); Chi nhánh mặc định một tháng, SOS 3 tháng, tab khác 2 tuần.',
       'Bấm số mở danh sách tại trang; <b>Xuất Excel</b> ở hàng lọc.'],
     tuKhac: ['thống kê', 'báo cáo', 'analytics', 'report', 'excel'],
   },
