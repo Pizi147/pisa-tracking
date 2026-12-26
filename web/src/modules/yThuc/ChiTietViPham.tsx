@@ -10,7 +10,6 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
-import type { DongThoiGianYt } from './kieu.ts';
 import { NhanDeXuat } from './DongViPham.tsx';
 import { NutKhoiPhucRut } from './DongYt31.tsx';
 import { DaiChoGvSua, DaiDaLam, HOAN_TAC_MS, KhoiTraLai, guiTraLai, hoanTacTraLai, type TraLaiMo } from './TraLai.tsx';
@@ -33,10 +32,6 @@ export type ViolationDetail = {
  * CHI TIẾT MỘT VI PHẠM — vẽ ngay dưới dòng khi mở tại chỗ (YT-1, YT-13).
  * Bốn khối: Bằng chứng · Lần xử lý (nút mở đúng lần xử lý) · Đã sửa {n} lần · Xem · Sửa/Xoá tại dòng. Quyền Sửa/Xoá = `d.canEdit` (máy chủ).
  */
-/** N450: vi phạm đã ghi nhận, chưa vào lần nào → còn xử lý được, kể cả khi đã nằm ở Lịch sử. Không gồm nhắc nhở, đã rút, Dừng, lộ trình cũ. */
-export const conXuLyDuoc = (ds: readonly DongThoiGianYt[], id: number): boolean => ds.some((x) => x.loai === 'vi-pham' && x.id === id
-  && x.trangThai === 'da_ghi_nhan' && !x.chiNhac && !x.rutLuc && !x.dung && x.trongChuoi !== false);
-
 export function ChiTietViPham({ violationId, chiXem, onSua, onDaXoa, onMoXuLy, onXuLy }: {
   violationId: number;
   /** N304: vi phạm của lộ trình cũ — chỉ đọc. */

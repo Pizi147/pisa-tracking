@@ -288,11 +288,10 @@ export async function runPrUxfBTests(t: YThucTestKit) {
   check('UXF-b (7) · quét chữ: panel Tạm dừng có câu "n vi phạm Ý thức đang chờ xử lý"; dòng HV Ý thức nhánh tuChoi không in "vi phạm / 2 tuần"', () => {
     assert(/vi phạm Ý thức đang chờ xử lý/.test(doc('web/src/modules/students/StudentManagePanel.tsx')) && /soViPhamMo=\{data\.dauHoSo\?\.soViPhamMo\}/.test(doc('web/src/modules/students/StudentDetailPage.tsx')), 'O2');
     /* Y-THUC-V2 (mockup 11/11 K9b): QL từ chối → khối "Bắt buộc xử lý", ô ② badge "QL từ chối" + tên lần (bấm mở lần xử lý) — hai tab cùng chữ, không "vi phạm / 2 tuần". */
-    for (const f of ['web/src/modules/yThuc/ClassYThucCard.tsx', 'web/src/modules/yThuc/StudentYThucSection.tsx']) {
-      const cy = doc(f);
-      const i = cy.indexOf("t('Head từ chối')");
-      assert(i > 0 && !/vi phạm \/ 2 tuần/.test(cy.slice(i - 200, i + 300)), `VN26 ${f}`);
-    }
+    /* Đợt 40b: câu này ở `cauPhai` (TangViPham.tsx), hai hồ sơ dùng chung. */
+    const tang = doc('web/src/modules/yThuc/TangViPham.tsx'), i = tang.indexOf("t('Head từ chối')");
+    assert(i > 0 && !/vi phạm \/ 2 tuần/.test(tang), 'VN26: câu Head từ chối');
+    for (const f of ['ClassYThucCard', 'StudentYThucSection']) assert(/phai=\{cauPhai\([^\n]*tuChoi\?\.nhan\)\}/.test(doc(`web/src/modules/yThuc/${f}.tsx`)), `VN26 ${f}`);
   });
 
   // ------------------------------------------------------------------ Task 8 · chữ nhỏ: lý do nhiều dòng (VN01), "hạn hết T2" (VN28)
