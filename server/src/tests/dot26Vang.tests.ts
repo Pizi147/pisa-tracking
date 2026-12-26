@@ -2,7 +2,7 @@
  * PHÉP KIỂM ĐỢT 26 (N410, mockup `thiet-ke/v65/ghi-vang.html`) — ghi vắng bằng dấu "-":
  *  V1 `vangSeRa` nói trước ĐÚNG kết quả ghi thật; máy chủ gắn `vangRa` cho người ghi được, không cho người chỉ xem · `oVang` ô trống ở tuần mới.
  *  V3 Hộp nhập điểm Mock: nút "Vắng → …" thấy ngay trong hộp, ⋯ "Bỏ vắng, về …" ở cả tuần thi bù và đúng tuần về thật.
- *  V2 Ô lớp thường: gõ / xoá ra lệnh gì (`lenhDau`), ô tuần khác, các số "còn trống" khớp nhau; web vẽ theo `oVang`, nút nổi `NutVangNoi`.
+ *  V2 Ô lớp thường: gõ / xoá ra lệnh gì (`lenhDau`), ô tuần khác, các số "còn trống" khớp nhau; web vẽ theo `oVang`, nút Vắng tại ô (Đợt 40a-2: chỗ ô tổng).
  * Mỗi ca dựng trạng thái bằng hàm máy chủ thật trong một giao dịch rồi cuộn lại.
  */
 import fs from 'node:fs';
@@ -70,11 +70,10 @@ export async function runDot26VangTests(t: YThucTestKit) {
     for (const [ten, vao, ra] of ca) assert(l(vao) === ra, `${ten}: ${l(vao)}`);
   });
 
-  check('D26-2b · web: ô lớp thường vẽ theo oVang, ra lệnh theo lenhDau; nút nổi giữ con trỏ, ngoài thứ tự Tab; lưới và màn một kỹ năng đếm "đã nhập" / ô tuần khác đúng', () => {
+  check('D26-2b · web: ô lớp thường vẽ theo oVang, ra lệnh theo lenhDau; nút Vắng giữ con trỏ, ngoài thứ tự Tab; lưới và màn một kỹ năng đếm "đã nhập" / ô tuần khác đúng', () => {
     const se = docWeb('web/src/modules/fasttrack/ScoreEntry.tsx'), lt = docWeb('web/src/modules/cham/LuoiThuong.tsx'), mk = docWeb('web/src/modules/cham/MotKyNang.tsx');
-    const nut = docWeb('web/src/modules/fasttrack/NutVangNoi.tsx');
     assert(/oVang\(/.test(lt) && /lenhDau\(/.test(se) && !/cell\.dau \?\? cell\.tuanDoiTu/.test(se), 'ô vẽ theo oVang, lệnh theo lenhDau');
-    assert(/tabIndex=\{[^}]*-1\}/.test(nut) && /onMouseDown=\{\(e\) => e\.preventDefault\(\)\}/.test(nut) && /chuNutVang\(/.test(nut) && /<NutVangNoi/.test(se), 'nút nổi');
+    assert(/<button type="button" tabIndex=\{-1\} className="nut-vang o-canh" onMouseDown=\{\(e\) => e\.preventDefault\(\)\} onClick=\{ghiDau\}>\s*\{chuNutVang\(/.test(se), 'nút Vắng tại ô');
     assert(/oTrongTuanThuong\(/.test(lt), '"Còn trống" của lưới đi qua oTrongTuanThuong');
     assert(/cell\.diem === null && !cell\.dau\)/.test(lt), 'ô của tuần khác tính cả HV vắng đã dời sang tuần thứ ba');
     assert(/daNhap: rs\.filter\(\(r\) => ketQuaCua\(r, k\)\?\.score != null \|\| !!lichCua\(r, k\)\?\.khongDuThi\)/.test(mk), 'lớp thường: chỉ "không dự thi" là xong');
@@ -102,12 +101,12 @@ export async function runDot26VangTests(t: YThucTestKit) {
   check('D26-3a · web: hộp Mock có nút "Vắng → …" ngay dưới ô, ⋯ không lặp "Vắng"; "Bỏ vắng, về …" ở ⋯ của cả ô tuần cũ và ô thi bù', () => {
     const hop = docWeb('web/src/modules/fasttrack/HopNhapDiemHop.tsx');
     assert(d.chuBoVang('W2 SEP') === 'Bỏ vắng, về W2 SEP' && d.chuBoVang(null) === 'Bỏ vắng', 'chữ Bỏ vắng');
-    assert(/<NutVangNoi trongHop/.test(hop), 'nút trong hộp');
+    assert(/className="nut-vang".*onClick=\{ghiVang\}>\{chuNutVang\(nutVang, homNay\)\}/.test(hop), 'nút trong hộp');
     assert(/nhanVang && !nutVang \? \[\{ key: 'vang'/.test(hop), '⋯ không lặp "Vắng" khi hộp có nút');
     assert(/\(vang \|\| thiBu\) && cell\.daChot!\.goDuoc \? \[\{ key: 'bo-vang', nhan: chuBoVang\(/.test(hop), '"Bỏ vắng" ở ⋯ cả tuần thi bù');
     assert((hop.match(/t\('Bỏ vắng'\)/g) ?? []).length === 0, 'không còn nút "Bỏ vắng" thứ hai trong thân hộp');
-    /* ⋯ bỏ mục "Vắng" khi hộp có nút → nút phải tới được bằng Tab; nút nổi ở lưới thì ngoài thứ tự Tab (bàn phím gõ "-"). */
-    assert(/tabIndex=\{trongHop \? undefined : -1\}/.test(docWeb('web/src/modules/fasttrack/NutVangNoi.tsx')), 'nút trong hộp dùng được bằng bàn phím');
+    /* ⋯ bỏ mục "Vắng" khi hộp có nút → nút phải tới được bằng Tab; nút ở lưới thì ngoài thứ tự Tab (bàn phím gõ "-"). */
+    assert(!/tabIndex=\{-1\}[^\n]*nut-vang/.test(hop), 'nút trong hộp dùng được bằng bàn phím');
     /* Bấm "Vắng → …" khi đã gõ nhận xét / chọn người chấm: gửi tiếp như gõ "-" rồi Lưu, không mất chữ. */
     const gv = hop.slice(hop.indexOf('const ghiVang ='), hop.indexOf('const boKhongDuThi'));
     assert(/loiNx/.test(gv) && /them = themCua\(false\)/.test(gv) && /\[\{ noShow: true \}, \.\.\.\(Object\.keys\(them\)\.length \? \[them\] : \[\]\)\]/.test(gv), 'nhận xét đi cùng "Vắng"');

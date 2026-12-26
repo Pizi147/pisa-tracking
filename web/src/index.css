@@ -1502,14 +1502,27 @@
   .hop-dl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: 13px; }
   .hop-dl dt { color: var(--text-dim); } .hop-dl dd { margin: 0; }
   .hop-chan { display: flex; justify-content: flex-end; gap: 8px; }
-  /* Đợt 26 (mockup v65 `.vg`): nút ghi vắng — nói trước kết quả; bản nổi đứng ngay dưới cặp ô, không đẩy hàng. */
-  .nut-vang { height: 28px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: var(--bo-6); background: var(--surface); box-shadow: var(--bong-noi);
-    color: var(--accent-strong); font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
-  .nut-vang:hover { background: var(--surface-2); }
-  .nut-vang-huy { color: rgb(var(--late-rgb)); }
-  .nut-vang-noi { position: absolute; top: calc(100% + 3px); left: 0; z-index: 12; }   /* trên đầu bảng dính (11) */
-  span:has(> [data-phu-odiem]) > .nut-vang-noi { top: auto; bottom: -15px; }
-  .table-scroll > table > tbody > tr:last-child .nut-vang-noi { top: auto; bottom: calc(100% + 3px); }   /* hàng cuối: khung bảng cắt phía dưới */
+  /* Đợt 40a-2 (khung v75 màn 3, N495 ⑬): nút ghi vắng — nói trước kết quả. Ở lưới lớp thường nó, và "✓ Đã lưu · Hoàn tác", đứng đúng chỗ "/ tổng" của cặp ô
+     (`.o-canh` phủ lên, ô tổng chỉ trong suốt nên Tab vẫn sang được); ở hộp Fast Track nó ở chân hộp. */
+  .nut-vang { height: 32px; padding: 0 10px; border: 1px solid var(--os-vang-vien); border-radius: var(--bo-6); background: var(--os-vang-nen);
+    color: var(--os-vang-chu); font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
+  .nut-vang:hover { border-color: var(--os-vang-chu); }
+  .che-tong > span:first-child > :is(span, input:last-child) { opacity: 0; }
+  .o-canh { position: absolute; inset: 0 -2px 0 51px; z-index: 1; height: auto; padding: 0; font-size: 12px; line-height: 14px; white-space: normal; text-wrap: balance; text-align: center; }
+  .o-da-luu { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; white-space: nowrap; pointer-events: none; }
+  .o-da-luu > * { font-size: 12px; line-height: 16px; font-weight: 600; }
+  .o-da-luu > button { pointer-events: auto; }
+  /* Bảng nửa màn: nửa phải của ô chỉ còn ~48 px, ⋯ gắn mép trên bên phải → nút Vắng nằm dưới ⋯; vừa lưu thì ✓ ở chỗ tổng, "Hoàn tác" gắn mép trên bên trái. */
+  [data-pn] .luoi-thuong .o-canh { inset: 0 -3px 0 50px; }
+  [data-pn] .luoi-thuong .nut-vang.o-canh { top: 13px; bottom: -1px; line-height: 13px; }
+  [data-pn] .luoi-thuong .o-da-luu { align-items: center; }
+  [data-pn] .luoi-thuong .o-da-luu > b { font-size: 16px; }
+  [data-pn] .luoi-thuong .o-da-luu > b > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  [data-pn] .luoi-thuong .o-da-luu > button { position: absolute; top: -9px; right: calc(100% - 16px); height: 20px; padding: 0 4px; border: 1px solid var(--line-strong); border-radius: var(--bo-6); background: var(--surface); }
+  [data-pn] .luoi-thuong-pn.o-92 .o-canh { left: 46px; }
+  [data-pn] .pn-than .luoi-thuong td[data-kieu="diem-ti-le"] span:has(> input[aria-invalid='true']):focus-within { border-color: rgb(var(--bad-rgb)); box-shadow: 0 0 0 1px rgb(var(--bad-rgb)); }
+  .luoi-thuong td[data-kn] input[aria-invalid='true'] { border-color: rgb(var(--bad-rgb)); }
+  .luoi-thuong td[data-kn] span:has(input[aria-invalid='true']:focus) ~ [role='alert'] { margin-top: 3px; }
   .chip-bac { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--bo-6n);
     background: none; color: var(--text); font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
   .chip-bac[aria-expanded='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
