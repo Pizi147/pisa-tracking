@@ -3234,8 +3234,8 @@ export function hangLuoiFt(p: Principal, attemptId: number, classId: number, tod
   }
 }
 
-/** OV-14c: tuần thi của ô S (lịch riêng của kỹ năng, không có thì tuần của lượt) — mảnh SQL dùng alias `a`, `pr` của `ATTEMPT_SELECT`. */
-const TUAN_S_SQL = tuanKnSql('a.id', `'speaking'`, 'pr.week_start');
+/** OV-14c: tuần thi của ô S (lịch riêng của kỹ năng, không có thì tuần của lượt) — chỉ dựa vào `a` (không `pr`): SQLite loại lượt ngoài tuần / đã chấm TRƯỚC khi nối các bảng khác. */
+const TUAN_S_SQL = tuanKnSql('a.id', `'speaking'`, '(SELECT rpl.week_start FROM report_periods rpl WHERE rpl.id = a.planned_period_id)');
 
 /**
  * OV-14c (chủ SP 18/10) — HÀNG ĐỢI "CHẤM SPEAKING" của GV Speaking ở Công việc: mỗi dòng một em = ô S Mock ở lớp FT `lopFtChoGvSpeaking`.
@@ -3263,11 +3263,12 @@ export function baiChamSpeaking(p: Principal, today = demoToday(),
     attempts.push(...conn.prepare(
       `${LUOT_KEM_LOP_NAY}
         WHERE a.class_id IN (${ph}) AND a.kind IN ('mock', 'mt0') AND a.status != 'cancelled' AND a.lich_su = 0
-          AND ${LUOT_HIEN_TAI_SQL('a', 's')} AND ${LOP_CON_VIEC_SQL('a', 'c')} AND ${TUAN_S_SQL} <= ?
+          AND ${TUAN_S_SQL} <= ?
           AND (NOT EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = a.id AND sc.skill = 'speaking' AND ${O_FT_XONG_SQL('sc', 'a')})
             OR ${TUAN_S_SQL} >= ?
             /* Rà 11/11 G1-07: bài CHÍNH người này vừa chấm (≤ 7 ngày) ở lại nhóm "Đã có điểm" — sửa tại chỗ, không phải đi tìm hồ sơ Mock. */
-            OR EXISTS (SELECT 1 FROM assessment_scores sv WHERE sv.attempt_id = a.id AND sv.skill = 'speaking' AND sv.entered_by = ? AND sv.entered_at >= ?))`,
+            OR EXISTS (SELECT 1 FROM assessment_scores sv WHERE sv.attempt_id = a.id AND sv.skill = 'speaking' AND sv.entered_by = ? AND sv.entered_at >= ?))
+          AND ${LUOT_HIEN_TAI_SQL('a', 's')} AND ${LOP_CON_VIEC_SQL('a', 'c')}`,
     ).all(...lo, today, tuanTruoc, ai.userId, `${addDaysIso(today, -7)}T00:00:00.000Z`) as any[]);
   });
   const bundle = loadBundle(attempts.map((a) => a.id));

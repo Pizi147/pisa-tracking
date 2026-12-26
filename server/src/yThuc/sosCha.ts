@@ -75,7 +75,8 @@ const THAY = 'thay:';
  *  (Case xoá để lại 'linked') không còn đẩy mức; cùng mức Mô tả / Tuyến tính lại từ điểm. Đầu panel, dòng Công việc, panel Case cùng câu này. */
 const SOS_LUOT = `(SELECT MAX(cs.sos_level) FROM case_signals cs WHERE cs.attempt_id = a.id AND cs.status != 'withdrawn'
   AND EXISTS (SELECT 1 FROM assessment_scores sc WHERE sc.attempt_id = cs.attempt_id AND sc.skill = cs.skill AND sc.band IS NOT NULL))`;
-const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND (x.status != 'removed' OR COALESCE(x.remove_reason_code, '') NOT LIKE 'system%' OR x.remove_reason_code = 'system_theo_cha'))`;   // N269 ①: khép theo việc chính vẫn là việc của lượt
+const VIEC_SONG = `(x.status != 'removed' OR COALESCE(x.remove_reason_code, '') NOT LIKE 'system%' OR x.remove_reason_code = 'system_theo_cha')`;
+const LUOT_CO_VIEC_SONG = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND ${VIEC_SONG})`;   // N269 ①: khép theo việc chính vẫn là việc của lượt
 /** N434: lượt chưa mở tuyến mà dòng chọn đóng theo Lưu trữ HV — việc chính coi như tự xong, HV học lại thì Mở lại được. */
 const CHON_LUU_TRU = `EXISTS (SELECT 1 FROM sos_coordination_actions x WHERE x.attempt_id = a.id AND x.kind = '${KIND_CHON_BUOC}' AND x.status = 'removed' AND x.remove_reason_code = 'system_luu_tru' AND NOT ${CHON_DA_MO('x')})`;
 /** N331 (Đợt 11): lượt mà việc con đều đã "Thay bởi MTn" vẫn mở được việc chính, đủ nội dung (K8). Tách riêng: `LUOT_CO_VIEC_SONG` nằm trong view `v_sos_cha_dem`. */
@@ -685,7 +686,8 @@ export function dongChaCongViec(classIds: readonly number[], caCoConGvcn = false
        LEFT JOIN viec_sos_cha vc ON vc.attempt_id = a.id
       WHERE (e.id IS NOT NULL OR a.class_id IN (SELECT value FROM json_each(?1)))   -- N219 A3: + lượt của lớp này mà HV đã rời (người lớp gốc giữ)
         AND COALESCE(a.kind, 'mock') = 'mock' AND a.status != 'cancelled' AND vc.xong_luc IS NULL
-        AND ${LUOT_CO_VIEC_SONG} AND NOT ${LUOT_SAU_THI_SQL('a')}
+        AND a.id IN (SELECT x.attempt_id FROM sos_coordination_actions x WHERE ${VIEC_SONG})   -- cùng điều kiện LUOT_CO_VIEC_SONG, đi từ lượt SOS (không quét cả bảng lượt)
+        AND NOT ${LUOT_SAU_THI_SQL('a')}
         AND (?3 OR NOT EXISTS (SELECT 1 FROM sos_coordination_actions g WHERE g.attempt_id = a.id AND g.status = 'pending' AND g.phu_trach_id IS NULL
           AND g.kind NOT IN (SELECT value FROM json_each(?2))))
       GROUP BY a.id`,   // một lượt một dòng (HV hai ghi danh đang học trong tập lớp)

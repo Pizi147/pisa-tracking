@@ -10709,6 +10709,9 @@ await runPrDot39eTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 46: lỗi có sẵn quanh Công việc (Head của lớp đang học, bước báo PH của HV chưa có TVV, lọc, tìm). */
 const { runPrDot46Tests } = bocTep('prDot46', await import('./prDot46.tests.ts'));
 await runPrDot46Tests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* GIAM-DOC-TURSO (26/12): đọc ít dòng, kết quả giữ nguyên; log mỗi lời gọi có số đo Turso. */
+const { runPrGiamDocTursoTests } = bocTep('prGiamDocTurso', await import('./prGiamDocTurso.tests.ts'));
+await runPrGiamDocTursoTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

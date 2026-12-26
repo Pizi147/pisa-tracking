@@ -65,7 +65,8 @@ export type ViecTuXong = { loai: 'van_hanh' | 'sos'; id: number; nk: number; ten
  * vì câu đọc nhiều dòng thường là câu lặp. `theoCau` chỉ giữ số dòng theo câu của MỘT request.
  */
 /** `ghi`: số lần `run` / `exec` (TURSO-LOG-1311: bộ thử lại mất kết nối biết request đã ghi chưa — app.ts `thuLaiKhiMatKetNoi`). */
-export type Dem = { n: number; dong: number; ghi: number; top: Array<{ sql: string; dong: number }>; theoCau: Map<string, number> };
+/** `turso` (chỉ khi đọc / ghi qua `docTurso.ts`): số lượt mạng, ms chờ, dòng Turso phải đọc — vào log mỗi lời gọi, biết ngay đường nào chờ mạng, đường nào đọc nhiều. */
+export type Dem = { n: number; dong: number; ghi: number; top: Array<{ sql: string; dong: number }>; theoCau: Map<string, number>; turso?: { luot: number; ms: number; doc: number } };
 const demMoi = (): Dem => ({ n: 0, dong: 0, ghi: 0, top: [], theoCau: new Map() });
 
 const kho = new AsyncLocalStorage<Kho>();
@@ -402,6 +403,16 @@ export function demDong(k: number, sql: string): void {
   else if (d.top.length < 3 || tong > d.top[2].dong) d.top.splice(2, 1, { sql: cau, dong: tong });
   d.top.sort((a, b) => b.dong - a.dong);
 }
+
+/** Một lượt mạng tới Turso: ms chờ + dòng đã đọc (`rows_read` Turso trả kèm mỗi câu). */
+export function demTurso(ms: number, doc: number): void {
+  const d = kho.getStore()?.dem;
+  if (!d) return;
+  const t = (d.turso ??= { luot: 0, ms: 0, doc: 0 });
+  t.luot++; t.ms += ms; t.doc += doc;
+}
+/** ` · Turso <lượt> lượt <ms> ms <dòng> đọc` cho log; rỗng khi không đi Turso. */
+export const tursoLog = (dem: Dem | undefined): string => (dem?.turso ? ` · Turso ${dem.turso.luot} lượt ${Math.round(dem.turso.ms)} ms ${dem.turso.doc} đọc` : '');
 
 /** `top` dạng một dòng cho log `[cham]`/`[sql]`: ` · top: <dòng> <sql> | …` (rỗng nếu không có). */
 export function topLog(dem: Dem | undefined): string {
