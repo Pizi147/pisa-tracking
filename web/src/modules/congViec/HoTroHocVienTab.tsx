@@ -113,6 +113,8 @@ const KHONG_VIEC: ReadonlySet<string> = new Set(['theo-doi', 'duyet', 'yeu-cau']
 const vungCuon = () => document.getElementById('noi-dung');
 /** Mọi việc của danh sách — dòng và từng em trong dòng gộp. */
 const phang = (ds: readonly WorkItem[]) => ds.flatMap((x) => [x, ...(x.con ?? [])]);
+/* Đợt 46: lớp đang lọc hết việc vẫn phải có tên (cả khi sang Lưu trữ rồi Quay lại) — nhớ mã các lớp đã thấy; tải lại trang thì lấy từ việc đã xong (đang tải sẵn khi lọc lớp). */
+const maLopNho = new Map<number, string>();
 /* VIEC-XONG-AN: dải "✓ Đã lưu" ở chỗ dòng vừa xong — 4 giây; panel có đường đảo thì bằng thời gian Hoàn tác (10 giây, `useHoanTac`). */
 const DAI_XONG_MS = 4_000;
 const DAI_HOAN_TAC_MS = 10_000;
@@ -357,7 +359,7 @@ export function HoTroHocVienTab() {
   }, [tatCaViec, giu, xong, dai, oLai]);
 
   const cuaLopLoc = (it: WorkItem) => viecCuaLop(it, lopLoc);
-  const maLopLoc = useMemo(() => (lopLoc ? lopCuaCacViec(dsGoc).find((x) => x.id === lopLoc)?.ma ?? null : null), [dsGoc, lopLoc]);
+  for (const l of useMemo(() => lopCuaCacViec(dsGoc), [dsGoc])) maLopNho.set(l.id, l.ma);
   const khopTim = (it: WorkItem) => !tim || khopTimViec(it, tim);
   const theoKhungGoc = (ds: WorkItem[]) => ds.filter((it) => (khung === 'tat-ca' || !it.khung || it.khung === khung) && (!loai || it.group === loai));
   const theoKhung = (ds: WorkItem[]) => theoKhungGoc(ds).filter((it) => cuaLopLoc(it) && khopTim(it));
@@ -537,6 +539,8 @@ export function HoTroHocVienTab() {
   if (xemMotGv) qsDx.set('nguoi', String(nguoi));
   else if (laQuanLy && !chiChamDiem && nguoi !== 'toi') { qsDx.set('nguoi', nguoi); if (branchId) qsDx.set('branchId', String(branchId)); }   // N274: Của GV / TVV / BPXL (`gv`) · Tất cả — máy chủ trả theo phạm vi xem
   if (chiChamDiem) qsDx.set('tabAdmin', '1');
+  const taiDx = useDaXong(coMucDx && taiXong ? `/my-work/da-xong?${qsDx}` : null, { xong, moDaXong: !!chon?.xong });
+  const maLopLoc = lopLoc ? maLopNho.get(lopLoc) ?? lopCuaCacViec(taiDx.ds ?? []).find((x) => x.id === lopLoc)?.ma ?? null : null;
   /* L24 (XM-10): Lưu trữ › Công việc — việc xong cũ hơn 30 ngày, cùng nhóm / chữ tìm / GV đang xem / lớp đang lọc (Đợt 12 mục 23). */
   const duongLuuTru = (() => {
     const s = new URLSearchParams({ tab: 'viec', nguon: 'cv' });
@@ -549,7 +553,6 @@ export function HoTroHocVienTab() {
     }
     return `/hoc-vien/luu-tru?${s}`;
   })();
-  const taiDx = useDaXong(coMucDx && taiXong ? `/my-work/da-xong?${qsDx}` : null, { xong, moDaXong: !!chon?.xong });
   useEffect(() => { if (taiDx.dem && taiDx.demLoc) setDemTim({ k: khoaTim, dem: taiDx.dem, demLoc: taiDx.demLoc, daCo: taiDx.daCo }); }, [taiDx.dem]);   // eslint-disable-line react-hooks/exhaustive-deps
   const dxDangTai = coMucDx && tt !== 'chua' && !taiDx.ds && !taiDx.loi;
   const dxRong = tt === 'tat' && !dxDangTai && !taiDx.loi && !taiDx.ds?.length && !taiDx.tiep && !xong.size;   // Tất cả, không có việc đã xong nào
@@ -1090,7 +1093,7 @@ export function HoTroHocVienTab() {
     </label>
   );
   /* Không lớp nào trong việc đã nạp: ẩn ô (như trang Học viên) thay vì "Không có lớp để chọn" bị cắt — trừ khi đang lọc một lớp (còn ✕). */
-  const elLop = coTim && (dsLopLoc.length > 0 || lopLoc) && <ChonLop className={gonLoc ? 'w-[160px] max-sm:w-auto max-sm:min-w-[94px]' : 'w-auto min-w-[94px] max-w-[160px] shrink-0'} gon ariaLabel={t('Lọc theo lớp')} macDinhTrong={t('Mọi lớp')} value={lopLoc} maCu={maLopLoc ?? undefined}
+  const elLop = coTim && (dsLopLoc.length > 0 || lopLoc) && <ChonLop className={gonLoc ? 'w-[160px] max-sm:w-auto max-sm:min-w-[94px]' : 'w-auto min-w-[94px] max-w-[160px] shrink-0'} gon ariaLabel={t('Lọc theo lớp')} macDinhTrong={t('Mọi lớp')} value={lopLoc} maCu={maLopLoc ?? t('Một lớp')}
     ds={dsLopLoc} onChange={(id) => boChuRoi(() => setParam('lop', id ? String(id) : null))} />;
   /* v35 L21 (mockup a1): Trạng thái — 375 trong hộp Lọc: cột nút cao 44 (g2). */
   /* N274: luôn có — mọi vai, mọi cách xem, cả khi trống / chưa có phạm vi. */
