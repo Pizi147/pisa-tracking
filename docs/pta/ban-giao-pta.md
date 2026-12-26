@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_38d95601-3a0d-41fc-acb6-2867df44d982` (nén khoảng 19 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N510** · **Đợt 52** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N511** · **Đợt 52** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -24,7 +24,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 ## Việc dở, theo thứ tự
 
 1. **Khung v75 và bản vẽ chương trình v76: ĐÃ DUYỆT 26/12 (N506, N507).** Lượt 1 Đợt 39 giao cloud: 39a-1 `claude/dot-39a-1-cay`, 39b-1 `claude/dot-39b-1-case-pa`, 39g `claude/dot-39g-khung-nut-mo`. PR nháp về thì rà theo dòng "PTA khi nhận PR" ở `loi-giao-39.md`, gộp, rồi mở lượt sau (lời giao có sẵn trong tệp đó).
-2. **Đợt 50 (chương trình):** kế hoạch 50a, 50b đã rà, chốt 26/12. Lời giao ở `docs/superpowers/specs/2026-12-26-chuong-trinh-tu-do/loi-giao.md`; 50a-1 đưa chủ SP dán ở account khác (nhánh `claude/dot-50a-1-may-chu`), PTA không mở phiên trùng. Chờ chủ SP một câu: đổi Môn khi có lớp đang chạy (50b mục 9).
+2. **Đợt 50 (chương trình):** kế hoạch 50a, 50b đã rà, chốt 26/12. Lời giao ở `docs/superpowers/specs/2026-12-26-chuong-trinh-tu-do/loi-giao.md`; 50a-1 đưa chủ SP dán ở account khác (nhánh `claude/dot-50a-1-may-chu`), PTA không mở phiên trùng. Đổi Môn áp mọi lớp (N510), 50b không còn chờ gì ngoài 50a.
 3. **Đợt 40 đến 44:** thứ tự, phiếu và đề bài cho người viết chi tiết ở `ke-hoach.md` (mục 2, 4, 6). Viết chi tiết Đợt 40 khi Đợt 39 sắp xong.
 4. **Luật "ba vai chỉ soi lần đầu" (N494)** mới có ở `plan.md`. Sửa K10 trong `CLAUDE.md`, C23 trong `so-tay.md` và tệp nhớ `quy-trinh-lam-viec.md` thì chế độ tự động đã chặn một lần; hỏi chủ SP rồi mới sửa.
 5. Đợt 35 đến 38, 45, 46: XONG, vào main. **35b và 35d phải lên web cùng lần.** Lỗi nhỏ còn lại: `docs/superpowers/specs/2026-12-26-dot-37/de-sau.md`.
@@ -38,7 +38,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 **Đợt 47** (`docs/superpowers/specs/2026-12-26-dot-47/ke-hoach.md`): **47a ĐÃ VÀO MAIN 26/12 (#3569)**; **47b ĐÃ VÀO MAIN 26/12 (#3561)**, check 9745 đạt, rà bảo mật đạt; việc sót ở cuối kế hoạch, mục "Để sau". 47a: PR nháp về thì đọc diff rồi gộp. Cloud đã push được. Đọc phiên cloud bằng `mcp__claude-code-remote__list_events`.
 
-**Đợt 49** (`docs/superpowers/specs/2026-12-26-dot-49/ke-hoach.md`, N503, N504): 49a thông báo và GVCN trả lại vi phạm, thẻ đã được bấm mở, nhánh `claude/dot-49a-thong-bao` (26/12 chiều chưa đẩy lên). **N505 chương trình tuỳ chỉnh:** bản vẽ `thiet-ke/v76/` đã duyệt (N507); kế hoạch Đợt 50 (50a, 50b) theo `docs/superpowers/specs/2026-12-26-chuong-trinh-tu-do/thiet-ke.md`. Số kế: **N510**, **Đợt 52**. **49b** (Head nhận chuông mọi yêu cầu, N508): mở phiên cloud ngay khi 49a vào main, phiếu ở mục 5 cùng tệp. Đợt 48 lượt 1 ĐÃ VÀO MAIN (#3563).
+**Đợt 49** (`docs/superpowers/specs/2026-12-26-dot-49/ke-hoach.md`, N503, N504): 49a thông báo và GVCN trả lại vi phạm, thẻ đã được bấm mở, nhánh `claude/dot-49a-thong-bao` (26/12 chiều chưa đẩy lên). **N505 chương trình tuỳ chỉnh:** bản vẽ `thiet-ke/v76/` đã duyệt (N507); kế hoạch Đợt 50 (50a, 50b) theo `docs/superpowers/specs/2026-12-26-chuong-trinh-tu-do/thiet-ke.md`. Số kế: **N511**, **Đợt 52**. **49b** (Head nhận chuông mọi yêu cầu, N508): mở phiên cloud ngay khi 49a vào main, phiếu ở mục 5 cùng tệp. Đợt 48 lượt 1 ĐÃ VÀO MAIN (#3563).
 
 **Đợt 51** (N509, `docs/superpowers/specs/2026-12-26-dot-51/`): họp SOS gặp HV, họp vi phạm gặp PH ưu tiên CX, mô tả ghi ai làm gì với ai. Lời giao đưa chủ SP 26/12 để dán ở account khác, nhánh `claude/dot-51-ai-lam-gi`; PTA không tự mở phiên trùng. PR nháp về: đọc diff, `/code-review high`, thử trên bản chép (đồng bộ lại SOS không sinh buổi họp thứ hai), rồi gộp.
 
