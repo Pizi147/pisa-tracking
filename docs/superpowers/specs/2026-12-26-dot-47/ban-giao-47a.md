@@ -18,7 +18,7 @@ Phép kiểm mới: `prDot47a.tests.ts` (D47a-1 đến D47a-10). Trên mã gốc
 Bỏ phép kiểm của việc đã bỏ: N49, N74 (`prAuViec`), B2-10 (`prSoLieu4`), Dot7-3 (`prDot7`). Các tệp cũ khác chỉ bỏ phần nhắc hai việc. Bảy băm ảnh chụp Công việc (`tocDo.run.ts`) chụp lại sau khi so JSON từng dòng.
 
 ## [XM] cho PTA
-1. **Đợt quá hạn 40 ngày.** Kế hoạch viết "việc của GV vẫn còn", nhưng Công việc đã thôi hiện mọi việc quá hạn trên 30 ngày từ trước (N81, mới hơn N40 và N71). Không đổi luật: ở 8 ngày việc còn trên màn; ở 40 ngày việc còn ở nguồn (Phân tích vẫn đếm), không hiện ở Công việc. Chủ SP muốn báo cáo PH là ngoại lệ thì cần chốt riêng.
+1. **Đợt quá hạn 40 ngày: ĐÃ CHỐT 26/12, theo N81.** Quá hạn 8 ngày việc của GV còn trên màn; quá 30 ngày thì rời Công việc, Phân tích vẫn đếm. Mã đang đúng như vậy; đã ghi vào N500 và kế hoạch.
 2. **Số người đang được giao tay** chỉ đếm được ở bộ mẫu: 0. Cloud không có bản chép thật. PTA chạy trên bản chép: `SELECT loai, COUNT(*) AS viec, COUNT(DISTINCT phu_trach_id) AS nguoi FROM viec_khoa WHERE loai IN ('mt_cu','bc_ph_qh') AND phu_trach_id IS NOT NULL GROUP BY loai;`
 3. **`permissions.ts`, hàm `ptMtCu`** nay luôn trả "không" (mã chết). Để nguyên theo lời giao; gỡ ở đợt sau.
 4. **Việc con giao tay** gắn dòng "Nhập điểm MT cũ" từ trước: người nhận vẫn mở và làm xong được, chỉ mất nút về việc chính. Việc con lặp lại thì thôi sinh kỳ mới.
