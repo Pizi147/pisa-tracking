@@ -7,7 +7,7 @@
  * nhóm nguyên nhân chung, "Nên dùng", bước tiếp theo của Ý thức, và cách xuất Excel từ đúng dữ liệu đang hiện.
  */
 import {
-  CASE_CATEGORY_LABEL, CASE_CATEGORY_SHORT, FT_CASE_CATEGORIES, NORMAL_CASE_CATEGORIES, SELF_SERVE_KINDS,
+  CASE_CATEGORY_LABEL, CASE_CATEGORY_SHORT, FT_CASE_CATEGORIES, NORMAL_CASE_CATEGORIES, SELF_SERVE_KINDS, caseCategoryLabel,
   type CaseCategory,
 } from './cases.ts';
 import { laKhac } from './khac.ts';
@@ -15,7 +15,7 @@ import { mondayOfDate } from './week.ts';
 import { type ChuongTrinh } from './tongQuan.ts';
 import type { TrangThaiCaseV4 } from './sosV4.ts';
 import { khoaBai, nhanBai, nhanBaiThuong } from './normal.ts';
-import { t } from '../i18n/index.ts';
+import { dich, t } from '../i18n/index.ts';
 
 // ------------------------------------------------------------------ góc nhìn (Q1, Q16)
 
@@ -473,6 +473,17 @@ export function xepLoaiPa<T extends { ma: string; nhan: string; hv: number }>(ds
 /** Màn 9: một kỹ năng. `khongPa` chỉ để so, không vào số của dòng. */
 export type DongKnPa = SoCap & { kn: string; nhom: DongCap[]; pa: DongCap[]; khongPa: SoCap | null; totNhat: DongCap | null };
 export type KyNangPaKq = { hang: DongKnPa[]; chuaGhi: number; loc: HieuQuaPaKetQua['loc']; scopeEmpty: boolean };
+
+/** Excel "Kỹ năng và phương án": dòng 0 = tên cột; mỗi loại PA một dòng, cả kỹ năng đứng đầu, "Không có PA" cuối. Ô % trống khi dưới 5 HV có điểm sau. */
+export function bangXuatKyNangPa(d: KyNangPaKq): (string | number)[][] {
+  const dong = (kn: string, ten: string, x: SoCap) => [caseCategoryLabel(kn), ten, x.hv, x.sau, x.tang, tiLeCap(x) ?? '', x.dat];
+  return [
+    [t('Kỹ năng'), t('Phương án'), 'HV', t('Có MT sau'), t('Tăng điểm'), '%', t('Đạt kỳ vọng')],
+    ...d.hang.flatMap((h) => [
+      dong(h.kn, t('Mọi phương án'), h), ...h.pa.map((x) => dong(h.kn, dich(x.nhan), x)), ...(h.khongPa ? [dong(h.kn, t('Không có PA'), h.khongPa)] : []),
+    ]),
+  ];
+}
 
 // ------------------------------------------------------------------ Ý thức (PR-YT4): bỏ "bước tiếp theo · Sắp Thư CC" (v3)
 /* "Học viên cần chú ý" = nhóm Quá hạn · Bắt buộc xử lý · Chờ QL duyệt của cửa trạng thái (K1-25); cột Bậc hiện tại + Bậc kế đọc từ

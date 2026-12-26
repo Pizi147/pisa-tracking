@@ -4569,3 +4569,13 @@ details[open] > summary .mui-mo > svg, .lsc-mui[aria-expanded='true'] > svg { tr
 .btn .mui-mo { width: auto; height: auto; border: 0; background: none; box-shadow: none; color: inherit; }
 @media (max-width: 639.98px) { button.mui-mo:not(.tb-mo) { position: relative; } button.mui-mo:not(.tb-mo)::before { content: ''; position: absolute; inset: -9px; } button.mui-mo.nho:not(.tb-mo)::before { inset: -11px; } }   /* vùng chạm 44 */
 @media (prefers-reduced-motion: reduce) { .mui-mo, .mui-mo > svg { transition: none; } .lsc-mui, .lsc-mui > svg, .mui-pa::before, .mui-pa > svg { transition: none; } }
+
+/* 39c · KỸ NĂNG VÀ PHƯƠNG ÁN (khung v75 màn 9, `DESIGN.md` T1): đầu cột cùng nền thẻ, phần mở ra lõm tối hơn; hai bảng con liền nền. */
+[data-hd=kn-pa] { --tang-con: color-mix(in srgb, var(--bg) 55%, var(--surface)); }
+[data-hd=kn-pa] h2 { font-size: 17px; }
+[data-hd=kn-pa] .bang > thead > tr > th.th:not(#_) { background: var(--surface); border-bottom-color: var(--line); }
+[data-hd=kn-pa] .bang :is(th, td):first-child { padding-left: 16px; }
+[data-hd=kn-pa] .kn-con > td.td { padding: 0; background: var(--tang-con); }
+[data-hd=kn-pa] .kn-con .bang :is(th.th, td.td):not(#_) { background: transparent; }
+[data-hd=kn-pa] .kn-con .bang :is(th, td):first-child { padding-left: 0; }
+[data-hd=kn-pa] .kn-con .bang > tbody > tr:last-child > td { border-bottom: 0; box-shadow: none; }

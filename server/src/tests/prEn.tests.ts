@@ -561,7 +561,7 @@ const FILE_DA_DICH = [
     'TabTongKetLop', 'DaiChuyenLop', 'BangKqdrLopFt', 'thaoTacDongHocVien'].map((f) => `web/src/modules/classes/${f}.tsx`),
   /* EN-SOT (#819–#823) + DON-CHU + EN-XTHV (cả thư mục keHoach). */
   'shared/domain/bangChung.ts', 'web/src/modules/duyet/HopChoDuyet.tsx', 'web/src/modules/giaoVien/HoSoGiaoVienPage.tsx',
-  ...['HieuQuaPa', 'KetQuaThi', 'PhanTichGiaoVien', 'TongHopTestSos', 'YThucPhoiHop'].map((f) => `web/src/modules/phanTich/${f}.tsx`),
+  ...['KyNangPhuongAn', 'KetQuaThi', 'PhanTichGiaoVien', 'TongHopTestSos', 'YThucPhoiHop'].map((f) => `web/src/modules/phanTich/${f}.tsx`),
   ...['AccountsAdmin', 'AdminPage', 'BangQuyDoiAdmin', 'CapQuyenRieng', 'CatalogAdmin', 'DemoBar', 'XoaTaiKhoanPanel'].map((f) => `web/src/modules/platform/${f}.tsx`),
   'web/src/modules/test/KeHoachTestTab.tsx',
   ...['ChipKyNang', 'GhiChuLichThi', 'HopKhoiPhucKetQua', 'HopKyNang', 'HopSEx', 'LopKeHoach', 'LuoiKeHoach', 'NganXepHangLoat', 'NganXepLichMt',

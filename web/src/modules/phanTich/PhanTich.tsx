@@ -69,7 +69,7 @@ export function PhanTich() {
     for (const k of boThamSo) next.delete(k);
     if (ctTuLoaiLop) next.set('ct', ctTuLoaiLop);
     if (gocMoi) next.set('goc', gocMoi);
-    /* V2 (PR-3): link cũ Hiệu quả PA → SOS và cuộn tới khối PA (`HieuQuaPa` đọc `cuon=pa` khi đã có dữ liệu). */
+    /* V2 (PR-3): link cũ Hiệu quả PA → SOS và cuộn tới khối PA (`KyNangPhuongAn` đọc `cuon=pa` khi đã có dữ liệu). */
     if (gocMoi === 'tong-hop' && (params.get('goc') === 'hieu-qua-pa' || params.get('goc') === 'ket-qua')) next.set('cuon', 'pa');
     if (cu) { for (const k of ['tg', 'thang', 'kieu', 'tu', 'den']) next.delete(k); for (const [k, v] of Object.entries(thamSoKhoang(khoang, homNay, mdPt))) next.set(k, v); }
     setParams(next, { replace: true });

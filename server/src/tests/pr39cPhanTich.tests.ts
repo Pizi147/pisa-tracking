@@ -7,7 +7,7 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
   const nguCanh = await import('../platform/nguCanhRequest.ts');
   const { xoaNho } = nguCanh;
   const { capDiemPa, moiHvMotCap, demCap } = await import('../phanTich/capDiemPa.ts');
-  const { paTotNhat, tiLeCap } = await import('../../../shared/domain/phanTich.ts');
+  const { paTotNhat, tiLeCap, bangXuatKyNangPa } = await import('../../../shared/domain/phanTich.ts');
   const { kyNangPa, oKyNangPa } = await import('../phanTich/kyNangPa.ts');
   const { tongHop } = await import('../phanTich/tongHop.ts');
   const accounts: any = await import('../platform/accounts.ts');
@@ -288,4 +288,20 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
       });
     } finally { may.close(); xoaNho(); }
   })();
+
+  // ---------------------------------------------------------------- việc 3 · khối ở web
+  const fs = await import('node:fs');
+  const doc = (f: string) => fs.readFileSync(new URL(`../../../../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  check('KP-W1 · Excel một sheet: dưới 5 HV có điểm sau thì ô % trống, đủ 5 thì có; mỗi loại PA một dòng, "Không có PA" cuối', () => {
+    const x = { ma: 'tutor', nhan: 'Kèm 1-1 với GV', hv: 4, sau: 3, tang: 2, dat: 1 }, y = { ma: 'self_study', nhan: 'Xếp tự học', hv: 7, sau: 6, tang: 3, dat: 0 };
+    const aoa = bangXuatKyNangPa({ chuaGhi: 0, scopeEmpty: false, loc: null as any, hang: [{ kn: 'listening', hv: 9, sau: 8, tang: 5, dat: 1, nhom: [], pa: [y, x], khongPa: { hv: 1, sau: 0, tang: 0, dat: 0 }, totNhat: y }] });
+    bang(aoa, [['Kỹ năng', 'Phương án', 'HV', 'Có MT sau', 'Tăng điểm', '%', 'Đạt kỳ vọng'], ['Listening', 'Mọi phương án', 9, 8, 5, 63, 1],
+      ['Listening', 'Xếp tự học', 7, 6, 3, 50, 0], ['Listening', 'Kèm 1-1 với GV', 4, 3, 2, '', 1], ['Listening', 'Không có PA', 1, 0, 0, '', 0]], 'Excel');
+  });
+  check('KP-W2 · web: khối mới thay "PA nào hiệu quả", ẩn với Xếp lịch, giữ #khoi-pa và viên lọc GV; bảng dùng `Bang`; không "Nên dùng"', () => {
+    const tab = doc('web/src/modules/phanTich/TongHopTestSos.tsx'), khoi = doc('web/src/modules/phanTich/KyNangPhuongAn.tsx');
+    assert(!/HieuQuaPa/.test(tab) && /\{!anPhanRieng && <div[^>]*><KyNangPhuongAn /.test(tab), 'TongHopTestSos');
+    assert(/id="khoi-pa"/.test(khoi) && /nut-loc/.test(khoi) && /cuon/.test(khoi) && /<Bang</.test(khoi) && !/<table/.test(khoi) && !/Nên dùng/.test(khoi), 'KyNangPhuongAn');
+    assert(/'\/phan-tich\/ky-nang-pa'\)\) return t\('Số · Kỹ năng và phương án'\)/.test(doc('web/src/ui/BangLuotPanel.tsx')), 'đầu panel');
+  });
 }
