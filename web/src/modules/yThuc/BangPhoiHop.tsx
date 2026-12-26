@@ -354,7 +354,7 @@ function FormXacNhan({ a, onDong, onLuu, onTaiLai }: { a: CoordAction; onDong: (
         <span>{toiThieu > 0 ? <>{t('Nội dung')} <span className="text-late">*</span></>
           : <>{meeting ? t('Nội dung gửi TVV') : t('Nội dung')} <span className="font-normal text-faint">{t('tuỳ chọn')}</span></>}</span>
         <textarea className="field min-h-[76px] w-full font-normal" rows={3} value={nd} onChange={(e) => setNd(e.target.value)} aria-invalid={daBam && !!loi} aria-describedby={daBam && loi ? idLoi : undefined}
-          placeholder={meeting ? t('Cần báo gia đình gì, mời ai họp') : t('Đã trao đổi gì, HV / gia đình phản hồi gì, hẹn gì')} />
+          placeholder={meeting ? t('Cần báo gia đình gì, lưu ý gì khi gặp HV') : t('Đã trao đổi gì, HV / gia đình phản hồi gì, hẹn gì')} />
       </label>
       {daBam && loi && <span id={idLoi} className="text-[13px] text-late">{loi}</span>}
       {tep && <BangChung ownerType="sos_coordination_action" ownerId={a.id} canEdit tieuDe="" />}
@@ -416,7 +416,7 @@ function FormTvv({ a, onDong, onLuu }: { a: CoordAction; onDong: () => void; onL
         <span className="tabular-nums text-[color:var(--text)]">{lh.sdt}</span></span>}{/* N126 ⑱: số PH là chữ, không nút gọi */}
       <label className="grid gap-1.5 text-sm font-bold"><span>{t('Nội dung')} <span className="text-late">*</span></span>
         <textarea className="field min-h-[76px] w-full font-normal" rows={3} value={nd} onChange={(e) => setNd(e.target.value)} aria-invalid={daBam && !!loi}
-          placeholder={t('Đã báo PH gì, hẹn họp ngày nào, kết quả buổi họp')} /></label>
+          placeholder={t('Đã báo PH gì, PH nói gì, kết quả buổi họp với HV')} /></label>
       {daBam && loi && <span className="text-[13px] text-late">{loi}</span>}
       <span className="flex items-center justify-end gap-2">
         <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[30px]" disabled={busy} onClick={onDong}>{t('Đóng')}</button>

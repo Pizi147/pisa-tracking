@@ -18,8 +18,6 @@ export const EN_QUY_CHE_YTHUC = {
   'Thu hồi ngay · bậc tính lại · TVV báo lại PH': 'Withdrawn now · level recalculated · counsellor re-informs parents',
   'Thu hồi ngay · bậc tính lại · TVV không báo lại PH': 'Withdrawn now · level recalculated · no parent follow-up',
   'Bỏ: chọn lý do · HV rời dòng': 'Skip: pick a reason · student leaves the list',
-  'Meeting: hạn {han} · xác nhận xong: BPXL xếp lịch · CX ghi kết quả · TVV báo PH': (b) => `Meeting: due ${b.han} · once confirmed: Scheduler sets the meeting · CX records the result · counsellor calls parents`,
-  'Meeting: xác nhận xong: BPXL xếp lịch · CX ghi kết quả · TVV báo PH': 'Meeting: once confirmed: Scheduler sets the meeting · CX records the result · counsellor calls parents',
   'Ghi ngày làm + nội dung · HV rời dòng': 'Record date + content · student leaves the list',
   'Hạn {han} · GV đọc được nội dung': (b) => `Due ${b.han} · teachers can read it`,
   'Hạn {hang:cn_4} · GV đọc được nội dung': 'Due {hang:cn_4} · teachers can read it',

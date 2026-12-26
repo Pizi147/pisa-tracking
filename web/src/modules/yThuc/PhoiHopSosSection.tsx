@@ -333,7 +333,7 @@ function ConfirmCoordinationForm({ a, onClose, onChanged }: {
   const meeting = laMeetingCx(a.kind);
   return (
     <div className="mb-2 mt-1"><CanLam>
-      {meeting && <span className="text-[14px] font-bold text-slate-100">{a.kind === 'cx_meeting_family' ? t('CX / GĐCN gặp HV và PH') : t('CX / GĐCN gặp HV')}</span>}
+      {meeting && <span className="text-[14px] font-bold text-slate-100">{t('GĐCN/CX gặp HV')}</span>}
       <Hang2>
         <Truong nhan={meeting ? t('Ngày') : t('Ngày thực hiện')} batBuoc>
           <span className="block w-[11.5rem]"><ONgay kieu="ngay" value={performedOn} onChange={setPerformedOn} toiDa={today} /></span>

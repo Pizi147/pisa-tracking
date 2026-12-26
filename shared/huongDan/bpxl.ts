@@ -36,9 +36,9 @@ export const HD_BPXL: HuongDan = {
       tuKhac: ['xoá mt', 'khôi phục', 'huỷ lượt', 'delete', 'restore'],
     },
     {
-      id: 'xep-lich-hop', ten: 'Xếp lịch họp Meeting CX/GĐCN', nhom: 'lich', tab: 'bao-ph',
+      id: 'xep-lich-hop', ten: 'Xếp lịch họp với HV, với PH', nhom: 'lich', tab: 'bao-ph',
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Ý thức & phối hợp › Phối hợp SOS', duong: CV },
-      khiCo: 'HV lên SOS sau lượt Mock: việc đến khi GVCN mở tuyến, cùng lúc với việc của người khác.',
+      khiCo: 'SOS: hẹn HV với GĐCN/CX, việc đến khi GVCN mở tuyến. Vi phạm có họp: hẹn PH với CX/GĐCN, việc đến khi xử lý xong.',
       buoc: ['Mở <b>Công việc › Ý thức & phối hợp</b>, bấm dòng <b>Xếp lịch họp</b>.', 'Ghi ngày giờ họp ở <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>.'],
       xong: 'Phần Xếp lịch họp Hoàn thành; GĐCN/CX ghi kết quả họp và Trao đổi với PH (TVV) không chờ.',
       sai: 'Bấm <b>Hoàn tác</b>, hoặc bấm lại dấu tròn.',
@@ -138,7 +138,7 @@ export const HD_BPXL: HuongDan = {
     {
       id: 'cong-viec', ten: 'Công việc', duong: [CV],
       dangO: { cau: 'Xếp lịch họp và việc được giao cho bạn.', truoc: { chu: 'Kế hoạch Test', duong: KH } },
-      muc: [{ id: 'xl-cv', ten: 'Danh sách việc', buoc: ['Khi HV lên SOS: mở dòng <b>Xếp lịch họp</b>, hẹn xong thì bấm dấu tròn <b>Chưa hoàn thành</b>.', 'Lịch MT xếp ở Kế hoạch Test, không qua danh sách này.',
+      muc: [{ id: 'xl-cv', ten: 'Danh sách việc', buoc: ['Mở dòng <b>Xếp lịch họp với HV</b> hoặc <b>Xếp lịch họp với PH</b>, hẹn xong thì bấm dấu tròn <b>Chưa hoàn thành</b>.', 'Lịch MT xếp ở Kế hoạch Test, không qua danh sách này.',
         'Cột trái, mục <b>Đang theo dõi</b>: việc Xếp lịch MT của chi nhánh đã giao cho người khác; chỉ xem.'] }, MUC_LOC_CV,
         { id: 'xl-cv-lead', ten: 'Lead BPXL', buoc: ['Ô <b>Của tôi · Của BPXL · Tất cả</b>: xem việc của BPXL trong đội; một người: chọn ở ô cạnh đó.'] }],
     },

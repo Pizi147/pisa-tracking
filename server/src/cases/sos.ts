@@ -88,7 +88,7 @@ export function stepsFor(attemptNo: number, level: SosLevel): SosStep[] {
 
   let meeting: string | null = null;
   if (attemptNo === 1 && level === 3) meeting = 'GVCN meeting với HV';
-  else if (attemptNo >= 2 && level === 3) meeting = 'CX / GĐCN meeting với HV';
+  else if (attemptNo >= 2 && level === 3) meeting = 'GĐCN/CX meeting với HV';
   else if (attemptNo >= 2 && level === 2) meeting = 'GVCN meeting với HV';
   if (meeting) {
     steps.push({ key: 'meeting', label: 'Meeting bổ sung', detail: `${meeting}: động viên, tìm hiểu nguyên nhân`, required: true });

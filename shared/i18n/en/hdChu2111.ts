@@ -7,7 +7,6 @@ export const EN_HD_CHU_2111 = {
   'Test › Kế hoạch Test › hộp MT': 'Test › Test plan › MT box',
   'Mở hộp MT của lớp, bấm <b>Xoá</b> ở lượt hoặc từng môn chưa có điểm.': 'Open the class MT box and click <b>Delete</b> on an attempt or a single skill that has no scores yet.',
   'Nhầm: <b>Khôi phục</b>. Đã có điểm thì không xoá được.': 'By mistake: <b>Restore</b>. Once there are scores it cannot be deleted.',
-  'Xếp lịch họp Meeting CX/GĐCN': 'Schedule the CX/Branch Director meeting',
   'Phần Xếp lịch họp Hoàn thành; GĐCN/CX ghi kết quả họp và Trao đổi với PH (TVV) không chờ.': 'The Schedule meeting part is done; Branch director / CX records the meeting result and Parent call (consultant) do not wait.',
   'Chuyển lớp, xoá MT đã có điểm, sửa thông tin HV': 'Transfer a class, delete a MT with scores, edit student details',
   'Chuyển lớp, xoá MT đã có điểm': 'Transfer a class, delete a MT with scores',
@@ -19,7 +18,6 @@ export const EN_HD_CHU_2111 = {
   'Không: điểm, thông tin HV, Case, Ý thức.': 'Not: scores, student details, Case, Conduct.',
   // CX
   'Ba ô đầu trang: <b>HV SOS 2–3</b> · <b>Meeting chờ kết quả</b> · <b>Chưa chốt bước tiếp</b>; bấm số mở danh sách.': 'Three tiles at the top: <b>Students at SOS 2–3</b> · <b>Meetings awaiting result</b> · <b>Next step pending</b>; click a number for its list.',
-  '<b>Kết quả họp</b> ở <b>Công việc › Ý thức & phối hợp</b>: mặc định GĐCN (chưa có: CX, rồi Head), GĐCN / Head đổi được sang CX; ghi kết quả rồi bấm dấu tròn.': '<b>Meeting result</b> in <b>Tasks › Conduct & coordination</b>: the branch director by default (none: CX, then Head), who can hand it to CX; write the result, then click the circle.',
   'Chuông: khối <b>Việc cần làm</b> (GĐCN/CX ghi kết quả họp, việc được giao cho bạn) và khối <b>Cập nhật</b>.': 'The bell has a <b>To do</b> block (Branch director / CX records the meeting result, tasks assigned to you) and an <b>Update</b> block.',
   'Mọi việc trong phạm vi của bạn — xem, sửa khi cần; GĐCN/CX ghi kết quả họp và việc được giao cho bạn là của bạn.': 'Every task in your scope — view it, edit it when needed; Branch director / CX records the meeting result and tasks assigned to you are yours.',
   'Mặc định <b>Của tôi</b> (không có việc riêng thì <b>Tất cả</b>); <b>Của GV</b>: việc GV giữ.': 'Defaults to <b>Mine</b> (or <b>All</b> when you have none); <b>Teachers’</b>: tasks teachers hold.',

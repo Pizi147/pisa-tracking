@@ -1358,7 +1358,7 @@ export function viecBaoPhCuaToi(p: Principal, o: { today: string; tatCa: boolean
         key: `bao-ph:${r.id}`, group: 'bao_ph_yt', urgency,
         studentId: r.student_id, studentName: r.full_name, classId: lopBai ? r.pa_class_id : r.class_id ?? null, classCode: lopBai ? r.pa_class_code : r.class_code ?? null,
         attemptId: null, attemptNo: null, caseId: null, level: null, contextLabel: nguon, count: null,
-        reason: traoDoi ? `Phối hợp SOS sau MT${r.ph_luot ?? ''} — báo gia đình (cả việc họp CX / GĐCN nếu có) và ghi kết quả` : `${r.nhan} lớp thường — báo phụ huynh và ghi kết quả`,
+        reason: traoDoi ? `Phối hợp SOS sau MT${r.ph_luot ?? ''} — báo gia đình (cả việc GĐCN/CX gặp HV nếu có) và ghi kết quả` : `${r.nhan} lớp thường — báo phụ huynh và ghi kết quả`,
         tieuDe: `Trao đổi với PH · ${nguon} · ${r.full_name}`, phu: `Trao đổi với PH · ${nguon}`, actionLabel: 'Ghi báo PH',   // N126 ⑰: nguồn rõ (Phối hợp SOS · MT2)
         href: traoDoi && r.class_id ? `/hoc-vien/lop/${r.class_id}?tab=y-thuc&sub=phoi-hop` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc', sub: 'phoi-hop' }),
         ownerId, owner: null, mine: ownerId === p.userId,

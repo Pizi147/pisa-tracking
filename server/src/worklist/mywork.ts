@@ -383,11 +383,11 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   meeting_xep_lich: {
     label: 'Xếp lịch họp',
-    hint: 'Meeting CX/GĐCN — xếp lịch họp, ghi kết quả rồi bấm Hoàn thành. Chi nhánh chưa có BPXL thì TVV của HV xếp.',
+    hint: 'Xếp lịch để GĐCN/CX gặp HV (SOS), hoặc CX/GĐCN gặp PH (vi phạm); ghi kết quả rồi bấm Hoàn thành. Chi nhánh chưa có BPXL thì TVV của HV xếp.',
   },
   meeting_ket_qua: {
     label: 'Kết quả họp',
-    hint: 'Meeting CX/GĐCN — ghi kết quả buổi họp rồi bấm Hoàn thành. Mặc định GĐCN; GĐCN / Head / Quản trị đổi được sang GĐCN hoặc CX. TVV cũng ghi được. Chi nhánh chưa có GĐCN / CX thì Head ghi.',   // N164 ③
+    hint: 'Gặp HV (SOS: GĐCN, chưa có thì CX) hoặc gặp PH (vi phạm: CX, chưa có thì GĐCN); ghi kết quả buổi họp rồi bấm Hoàn thành. GĐCN / Head / Quản trị đổi được sang GĐCN hoặc CX. TVV cũng ghi được. Chi nhánh chưa có GĐCN / CX thì Head ghi.',   // N164 ③
   },
   nhan_tin: {
     label: 'Nhận thông tin',

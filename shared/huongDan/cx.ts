@@ -36,8 +36,8 @@ const VIEC_CX: ViecHd[] = [
   {
     id: 'meeting', ten: 'Theo dõi meeting CX/GĐCN', nhom: 'hv',
     loiChinh: { man: 'ho-so-hv', chu: 'Hồ sơ HV › Ý thức & Phối hợp' },
-    buoc: ['GVCN giữ Meeting khi mở tuyến thì BPXL xếp lịch, GĐCN/CX ghi kết quả họp, TVV trao đổi với PH.',
-      'Xem tiến độ: hồ sơ HV › tab <b>Ý thức & Phối hợp</b> › <b>Tình hình học tập</b> › <b>Phối hợp SOS</b>; cột báo PH ghi “Chờ TVV” hoặc kết quả.', '<b>Kết quả họp</b> ở <b>Công việc › Ý thức & phối hợp</b>: mặc định GĐCN (chưa có: CX, rồi Head), GĐCN / Head đổi được sang CX; ghi kết quả rồi bấm dấu tròn.'],
+    buoc: ['SOS: GVCN giữ Meeting khi mở tuyến thì BPXL xếp lịch, GĐCN/CX gặp HV, TVV trao đổi với PH. Vi phạm RP 2.1 + M: BPXL xếp lịch, CX/GĐCN gặp PH.',
+      'Xem tiến độ: hồ sơ HV › tab <b>Ý thức & Phối hợp</b> › <b>Tình hình học tập</b> › <b>Phối hợp SOS</b>; cột báo PH ghi “Chờ TVV” hoặc kết quả.', '<b>Kết quả họp</b> ở <b>Công việc › Ý thức & phối hợp</b>: với HV (SOS) mặc định GĐCN, rồi CX, Head; với PH (vi phạm) mặc định CX, rồi GĐCN, Head. GĐCN / Head đổi được; ghi kết quả rồi bấm dấu tròn.'],
     tuKhac: ['sos 3', 'ý thức', 'gđcn', 'họp', 'rp 2.1', 'report 4', 'meeting'],
   },
   {
@@ -128,7 +128,7 @@ const HD_CX_DAY: HuongDan = {
   ],
   tu: [
     ...TU_TVV.filter((x) => x.ten !== 'HV của tôi'),
-    { ten: 'Meeting CX/GĐCN', nghia: 'Buổi gặp HV (có thể cả phụ huynh) với CX hoặc Giám đốc chi nhánh — SOS 3 hoặc Ý thức bậc 4.' },
+    { ten: 'Meeting CX/GĐCN', nghia: 'Buổi CX hoặc Giám đốc chi nhánh gặp HV (SOS), hoặc gặp PH (vi phạm bậc RP 2.1 + M).' },
   ],
 };
 

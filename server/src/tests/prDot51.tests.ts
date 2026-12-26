@@ -402,4 +402,16 @@ export async function runPrDot51Tests(t: any) {
     console.log(`      (đo: ${JSON.stringify(so)})`);
     for (const [k, tran] of Object.entries(TRAN_CAU)) assert((so as any)[k] <= tran, `${k}: ${(so as any)[k]} câu, trước Đợt 51 là ${tran}`);
   }));
+
+  // ---------------------------------------------------------------- Việc 5: chữ còn lại
+  const fs = await import('node:fs');
+  check('51-8 · không còn chữ nào ghi họp gặp "HV và PH", CX ghi kết quả họp SOS, hay lời gợi ý mời PH vào họp SOS; hướng dẫn CX nói đúng hai thứ tự', () => {
+    const tep = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (/^(tests|migrate|seed|en)$/.test(e.name) ? [] : tep(`${dir}/${e.name}`)) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
+    const CU_CHU = /gặp HV và PH|với HV và PH|họp[^'`]{0,20}HV \/ PH|xếp lịch · CX ghi kết quả|mời ai họp|HV, PH nói gì/;
+    const sai = ['shared', 'server/src', 'web/src'].flatMap(tep).flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').map((l: string, i: number) => [`${f}:${i + 1}`, l] as const))
+      .filter(([, l]) => !/^\s*(\*|\/\/|\/\*)/.test(l) && CU_CHU.test(l.replace(/\/\*.*?\*\/|\/\/ .*$/g, '')));
+    assert(!sai.length, sai.map(([o, l]) => `${o} ${l.trim().slice(0, 120)}`).join('\n'));
+    const cx = fs.readFileSync('shared/huongDan/cx.ts', 'utf8');
+    assert(cx.includes('với HV (SOS) mặc định GĐCN, rồi CX, Head; với PH (vi phạm) mặc định CX, rồi GĐCN, Head'), 'hướng dẫn CX');
+  });
 }
