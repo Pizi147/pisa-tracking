@@ -540,7 +540,7 @@ export async function runPrDot10bTests(t: YThucTestKit) {
     assert(/<GacChuDo /.test(yc) && (yc.match(/boChuRoi\(/g) ?? []).length === 3, 'đổi dòng / gập dòng / gập nhóm đều hỏi');
     const han = ds.slice(ds.indexOf('export function HanA'), ds.indexOf('const MuiDi'));
     assert(!han.includes('mt-thi'), 'cột Hạn');
-    assert(/startsWith\('mt-thi:'\) && !daXong\) return \[it\.tieuDe\.replace\(\/ sau ngày thi · \.\*\$\/, ''\), dich\(it\.statusLabel\)\]/.test(ds), 'Chi tiết');
+    assert(shared.chuDuTen(shared.tenViecDu({ key: 'mt-thi:1', group: 'missing_data', tieuDe: 'MT2, 3 sau ngày thi · Lê An', statusLabel: 'Thi 02/10/26' })) === 'MT sau ngày thi · MT2, 3 · Thi 02/10/26', 'ô Việc');
     const con = ['web/src', 'shared'].flatMap(tep).filter((f) => /Tất cả yêu cầu ›|yêu cầu chờ duyệt ›/.test(doc(f)));
     assert(!con.length, con.join());
   });

@@ -240,12 +240,11 @@ export async function runPrTinhHinhTests(t: YThucTestKit) {
     assert(/hoanTacLo\(/.test(s) && !/Promise\.allSettled/.test(s), 'HopTinhHinh còn Promise.allSettled bỏ kết quả');
   });
 
-  check('N126 ⑪ · trungTenViec: chi tiết trùng / là tiền tố theo từ của tên việc ngắn thì bỏ — một luật cho mọi nhóm (DanhSachViec dùng ở chiTiet + OChiTiet)', () => {
-    const { trungTenViec: tr } = shared;
-    assert(tr('Tình hình học', 'Tình hình học tập') && tr('Xếp lịch họp', 'Xếp lịch họp CX/GĐCN') && tr('Kết quả họp', 'kết quả họp') && tr('Trao đổi với PH', 'Trao đổi')
-      && !tr('Xử lý', 'Xử lýx') && !tr('Xử lý', '3 vi phạm') && !tr(null, 'Tình hình học') && !tr('SOS', 'MT2'), 'trungTenViec');
+  check('N126 ⑪ · một việc không ghi hai lần cùng một chữ ("Tình hình học  Tình hình học tập"); "vào {tuần}" không cụt', () => {
+    const chu = (it: any) => shared.chuDuTen(shared.tenViecDu({ key: 'x:1', studentName: 'Lê An', ...it }));
+    assert(chu({ group: 'yt_hoi_tinh_hinh', tieuDe: 'Tình hình học tập · Lê An', contextLabel: 'Tình hình học tập' }) === 'Tình hình học', 'tình hình học');
+    assert(chu({ group: 'meeting_xep_lich', tieuDe: 'Xếp lịch họp CX/GĐCN · Lê An', phu: 'MT2' }) === 'Xếp lịch họp với HV · SOS · MT2', 'xếp lịch họp');
     const s = doc('web/src/modules/congViec/DanhSachViec.tsx');
-    assert((s.match(/trungTenViec\(/g) ?? []).length >= 2 && !/yt_hoi_tinh_hinh' && x\.startsWith/.test(s), 'DanhSachViec chưa dùng luật chung');
     /* ⑪ (rà 10 vai × mọi nhóm): "vào W4 SEP" không bị tách tuần thành mẩu cụt "vào" (dòng Nhận thông tin · Chuyển lớp). */
     assert(s.includes('const vao = /^(?:vào|từ|from) (W[1-5] [A-Z]{3}(?: \\d{4})?(?:, W[1-5]'), 'xepTin tách "vào {tuần}" thành mẩu cụt / lặp tuần');
   });

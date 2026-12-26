@@ -108,7 +108,7 @@ function motViec(it: ViecCoTen): [string, (string | null)?, (string | null)?] {
   if (g === 'ky_vong_dau_ra') return [t('Xét kỳ vọng'), t('Sau lên FT'), /^lên ([^·]+?)(?: · |$)/.exec(it.contextLabel ?? '')?.[1] ?? (it.contextLabel ? dich(it.contextLabel) : null)];
   if (g === 'no_owner') {
     const gv = /^Phân công (.+)$/.exec(it.tieuDe)?.[1], luot = luotViec(it);
-    return [gv ? t('Phân công') : dich(dauTen), gv ? dich(gv) : null, luot && t('Case {luot}', { luot })];
+    return [gv ? t('Phân công') : dich(dauTen), gv ? dich(gv) : null, luot && `Case ${luot}`];
   }
   if (g === 'bao_cao_ph' || g === 'bc_ph_dot') {
     const [loai, ...sau] = (g === 'bao_cao_ph' ? it.contextLabel ?? '' : it.tieuDe).split(' · '), dau = loai.replace(/^Báo cáo ?/, ''), duoi = sau.join(' · ');
@@ -117,7 +117,7 @@ function motViec(it: ViecCoTen): [string, (string | null)?, (string | null)?] {
   }
   if (g === 'mgmt') {
     const nt = /^(?:(GVCN|BPXL) nhận thông tin|(Trao đổi với PH|Gỡ lịch MT))(?: · |$)/.exec(it.tieuDe), sk = SU_KIEN.exec(it.contextLabel ?? '')?.[1];
-    if (nt && sk) return [nt[1] ? t('Nhận thông tin') : dich(nt[2]), dich(sk)];
+    if (nt && (sk || nt[1])) return [nt[1] ? t('Nhận thông tin') : dich(nt[2]), sk ? dich(sk) : null];
     if (/^Trao đổi với PH · kết luận FT(?: · |$)/.test(it.tieuDe)) return [t('Trao đổi với PH'), t('Kết luận FT')];
     const muc = mucCuaViec(it);
     /* Việc giao tay: chữ người gõ, bỏ tên HV và mã lớp đã ở ô riêng; mục nhỏ là mẩu nhạt ("Khác" không nói gì nên bỏ). */

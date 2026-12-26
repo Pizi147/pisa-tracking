@@ -14,7 +14,7 @@ export const EN_CV_M1 = {
   'Tình hình học': 'Learning status',
   /* Đợt 39a-3 (`tenViecDu`): tên việc · đầu việc chính · mẩu nhạt. */
   'học lại từ {ten}': 'repeating from {ten}', 'từ {n} lớp': 'from {n} classes', 'báo lại': 'call again', 'kèm chuyển lớp': 'with class transfer',
-  'Xếp lại': 'Reschedule', 'MT trùng tuần': 'MTs in same week', 'MT vắng': 'Missed MT', 'Nhập KQ': 'Enter result', 'Xét kỳ vọng': 'Review expectations', 'Sau lên FT': 'After FT',
-  'Case {luot}': 'Case {luot}', 'Theo dõi báo cáo': 'Track reports', 'Kết luận FT': 'FT conclusion',
+  'Xếp lại': 'Reschedule', 'MT trùng tuần': 'MTs in same week', 'MT vắng': 'Missed MT', 'Nhập KQ': 'Enter result', 'Sau lên FT': 'After FT',
+  'Theo dõi báo cáo': 'Track reports', 'Kết luận FT': 'FT conclusion',
   'Khác · luôn cuối': 'Other · always last',   // N108 ⑥: "Không phân loại" → "Khác"
 };

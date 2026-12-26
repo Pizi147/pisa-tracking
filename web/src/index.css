@@ -2971,7 +2971,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* N352 · danh sách gọn, CHỈ khi khung việc đang mở (`.co-pn`) và danh sách hẹp: tên đệm + tên gọi; dòng dưới chỉ còn tên việc · lượt · kỹ năng (tuần và phần phụ xem ở khung việc). */
   .ten-gon { display: none; }
   @container (max-width: 560px) {
-    .co-pn .cvA-v .ten-du, .co-pn .cvA-v .cv-kt > .cv-tuan:not([data-giu]), .co-pn .cvA-v .cv-kt > :is(.cv-ten-viec, .cv-viec, .cv-luot) ~ .cv-them:not([data-giu]) { display: none; }
+    .co-pn .cvA-v .ten-du, .co-pn .cvA-v .cv-kt > .cv-tuan:not([data-giu]), .co-pn .cvA-v .cv-kt > :is(.cv-ten-viec, .cv-luot) ~ .cv-them:not([data-giu]) { display: none; }
     .co-pn .cvA-v .ten-gon { display: inline; }
   }
   /* N154 PR2: tên người phụ trách bấm được (Head / GĐCN / QT, việc tính lúc đọc) — ▾ báo bấm được; bấm mở hộp nhỏ Đổi người. */
@@ -2985,7 +2985,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* N308 (chủ SP 21/12): hạn chỉ bằng màu ngày — không ⚠, không vòng tròn (chữ ẩn ở `DauHan`). */
   .cvA-v.cvA-xong .cvA-lop, .cvA-v.cvA-xong .cvA-ai { color: var(--text-faint); font-weight: 500; }
   /* N176 ① (chủ SP 08/12): việc đã xong (mục cuối + dòng vừa xong) mờ MỘT tông — chữ chính về màu phụ; ✓ + ngày xanh ở ô hạn giữ nguyên (không opacity cả dòng). */
-  .cvA-v.cvA-dx:not(.cvA-xong) :is(.cvA-ai, .cv-ten-viec, .cv-luot, .cv-viec) { color: var(--text-faint); }
+  .cvA-v.cvA-dx:not(.cvA-xong) :is(.cvA-ai, .cv-ten-viec, .cv-luot) { color: var(--text-faint); }
   /* Nhãn trên dòng (mockup v30): Khẩn ở ô hạn · S1–S3 · bậc vi phạm — cùng họ, cao 18, chữ 11 / 700. */
   .cv-nhan-khan, .cv-nhan { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid; border-radius: 4px; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }
   .cv-nhan-khan { border-color: rgb(var(--bad-line-rgb)); background: rgb(var(--bad-bg-rgb)); color: var(--danger); }
@@ -3009,11 +3009,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cv-ten-viec, .cv-them { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .cv-them { flex-shrink: 1000000; }   /* thiếu chỗ thì cắt phần phụ ở cuối trước, tên việc giữ đủ chữ (mockup v54) */
   .cv-ten-viec { color: var(--text); }
-  /* N428: lý do trao đổi với PH, "Nhận thông tin" là chữ chính; tên việc đứng trước mờ. Dòng đã xong giữ màu mờ chung. */
-  .cvA-v:not(.cvA-dx) .cv-them[data-chinh] { font-weight: 500; color: var(--text); }
-  .cv-ten-viec:has(+ .cv-them[data-chinh]) { color: var(--text-dim); }
   .cv-luot { font-weight: 600; color: var(--text); }
-  .cv-viec { font-weight: 600; color: var(--text); }   /* góp ý GV 03/12 C3: "Xác nhận PA" / "Thêm PA" đầu dòng mục Phương án */
   .cv-tuan { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-faint); }
   .cv-kn-nhom { display: inline-flex; gap: 3px; }
   .cv-kn { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; background: rgb(var(--muted-bg-rgb)); font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-dim); }

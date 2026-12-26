@@ -457,28 +457,3 @@ export function gopViecTheoMon<T>(ds: readonly T[], monCua: (x: T) => string | n
   }
   return [...m.values()];
 }
-
-/**
- * N126 ⑪ (chủ SP 02/12 chê "Tình hình học  Tình hình học tập", "Xếp lịch họp  Xếp lịch họp CX/GĐCN"): MỘT luật chung cho ô Chi tiết của dòng Công việc —
- * mẩu chữ trùng tên việc ngắn, hoặc hai bên là tiền tố của nhau theo từ ("Tình hình học" ⊂ "Tình hình học tập"), thì bỏ (tên việc đã hiện).
- * Không phân biệt hoa thường; chỉ cắt theo ranh giới từ ("Xử lý" không nuốt "Xử lýx").
- */
-export function trungTenViec(ten: string | null | undefined, x: string): boolean {
-  if (!ten) return false;
-  const a = ten.trim().toLocaleLowerCase('vi');
-  const b = x.trim().toLocaleLowerCase('vi');
-  return !!a && !!b && (a === b || b.startsWith(`${a} `) || a.startsWith(`${b} `));
-}
-
-/** N428 (B2): "BPXL nhận thông tin · {HV}" ở danh sách → "Nhận thông tin": ô HV, ô Lớp, ô Phụ trách đã ghi ai (`daGhi`). Đổi lúc hiện nên việc cũ đang mở cũng đúng. */
-export function tenViecTrongDong(tieuDe: string, daGhi: readonly (string | null | undefined)[]): string {
-  const [dau, ...sau] = tieuDe.split(' · ');
-  return /^(BPXL|GVCN) nhận thông tin$/.test(dau) ? [t('Nhận thông tin'), ...sau.filter((x) => !daGhi.includes(x) && !/^\d+ HV$/.test(x))].join(' · ') : tieuDe;
-}
-
-/** N428 (B2): mẩu chữ dòng Báo cáo PH ở Công việc (tuần đứng đầu, không lặp "Báo cáo" của tên mục). `ghiViec`: mục có thêm loại việc khác, dòng ghi "Viết". */
-export function mauBaoCaoPh(it: { contextLabel: string | null }, ghiViec: boolean): string[] {
-  const mau = (it.contextLabel ?? '').split(' · ').filter((x) => x && !/^Báo cáo( tháng)?$/.test(x)).map((x) => x.replace(/^Báo cáo (Progress|Final|Checkpoint)$/, '$1'));
-  const laTuan = (x: string) => /^W[1-5] [A-Z]{3}( \d{4})?$/.test(x);
-  return [...mau.filter(laTuan), ...(ghiViec ? [t('Viết')] : []), ...mau.filter((x) => !laTuan(x))];
-}

@@ -3,6 +3,7 @@
  * Mỗi ca chạm DB trong giao dịch cuộn lại. Tên trong ca là tên giả.
  */
 import type { YThucTestKit } from './yThuc.tests.ts';
+import { chuCua, napDanhSach } from './prDot25d.tests.ts';
 
 export async function runPrDot39a3Tests(t: YThucTestKit) {
   const { check, assert, conn, TODAY, P, addDays } = t as any;
@@ -150,4 +151,56 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     assert(moViec.timDongTheoKhoa(ds, `${g.key}|t2026-12-21`)?.key === g.key, 'khoá cũ không mở');
     assert(moViec.timDongTheoKhoa(ds, `${g.key}|t`)?.key === g.key, 'khoá cũ không tuần không mở');
   }));
+
+  /* ------------------------------------------------------------------ Việc 10 · cột Việc */
+  const ve = await napDanhSach();
+  /** Mỗi dòng trên màn: chữ · chữ đậm ở ô Việc. `muc` null = chia theo hạn (dòng ghi đủ). */
+  const veDong = (ds: any[], muc: [string, string] | null = null, xo = false) => {
+    const [key, label] = muc ?? [d.chiaMoiViec(ds, TODAY)[0].key, 'Mục'];
+    const items = muc && !xo ? ds : d.gopDeHien(ds, () => 'x', TODAY);
+    const html = ve({ muc: [{ key, label, items }], dem: new Map([[key, { n: ds.length, quaHan: 0, ganHan: 0 }]]), soHien: 50, onOpen() {}, chon: null, xong: new Set(), moTrang: () => false, moCaDong: () => false, theoDoi: () => false, nhomXo: { mo: () => xo, dat() {} } }) as string;
+    return html.split(/(?=<div data-hd="cv-dong")/).slice(1).map((x) => { const y = x.split('</li>')[0].split('<ul')[0];
+      return { chu: chuCua(y), dam: [...y.matchAll(/<b class="cv-luot">([^<]*)<\/b>/g)].map((m) => m[1]).join('|') }; });
+  };
+  const w = (key: string, o: any): any => ({ key, urgency: 'normal', due: TODAY, studentId: 1, studentName: 'Lê An', classId: 9, classCode: 'MB FT 101', ownerId: 2, owner: 'Trần Bình', mine: true, khung: 'ft', contextLabel: null, count: null, href: '/', actionLabel: 'Mở', ...o });
+  const phCl = (key: string, cu: string, o: any = {}) => w(key, { ...ph('chuyen_lop', 'Chuyển lớp', { nhomChuyenLop: cl(cu) }), key, phu: 'Chuyển lớp', ...o });
+  const caseP = w('ghi_nhan_xet:1', { group: 'ghi_nhan_xet', tieuDe: 'Mô tả Case · Reading · Lê An', contextLabel: 'Progress Test', tuanThi: '2026-09-07', kyNang: ['R'], phu: 'Reading' });
+  const diemP = w('score:1', { group: 'score', tieuDe: 'Nhập điểm Reading', kind: 'progress', luot: 'thuong:progress', contextLabel: 'Progress Test W2 SEP', kyNang: ['R'], kn: 'reading' });
+
+  check('D39a3-6 · ô Việc: việc · đầu việc chính đậm · một mẩu nhạt; không "vào W…", không lặp bậc / mức SOS / kỹ năng đã có ô; theo mục chỉ bỏ phần đầu mục đã nói', () => {
+    const mot = (it: any, muc: [string, string] | null = null) => veDong([it], muc)[0];
+    const a = mot(phCl('bao-ph:1', 'MB FT 103'));
+    assert(a.dam === 'Chuyển lớp' && /Trao đổi với PH Chuyển lớp từ MB FT 103/.test(a.chu) && !/vào W/.test(a.chu), JSON.stringify(a));
+    const m1 = mot(phCl('bao-ph:1', 'MB FT 103'), ['trao-doi', 'Trao đổi với PH']), m2 = mot(phCl('bao-ph:1', 'MB FT 103'), ['chuyen-lop', 'Chuyển lớp']);
+    assert(m1.dam === 'Chuyển lớp' && !/Trao đổi với PH/.test(m1.chu), `mục Trao đổi với PH: ${JSON.stringify(m1)}`);
+    assert(/Trao đổi với PH từ MB FT 103/.test(m2.chu) && !/Chuyển lớp/.test(m2.chu), `mục Chuyển lớp: ${JSON.stringify(m2)}`);
+    const c = mot(caseP), s = mot(diemP);
+    assert(/Mô tả Case Progress W2 SEP R /.test(c.chu) && /Chấm Test Progress W2 SEP R /.test(s.chu), JSON.stringify([c, s]));
+    const v = mot(w('bao-ph:2', { ...ph('vi_pham', 'Vi phạm · WL 3'), key: 'bao-ph:2', phu: 'Vi phạm · WL 3', bac: 'WL3' }));
+    assert(v.dam === 'Vi phạm' && (v.chu.match(/WL/g) ?? []).length === 1, `bậc ghi một lần: ${v.chu}`);
+    const s2 = mot(w('phoi_hop_viec:1', { group: 'phoi_hop_sos', tieuDe: 'Trao đổi ngắn với HV · Lê An', attemptNo: 2, sos: 2 }));
+    assert(/Trao đổi ngắn với HV SOS MT2/.test(s2.chu) && s2.dam === 'SOS', s2.chu);
+    const h = mot(w('meeting_ket_qua:1', { group: 'meeting_ket_qua', tieuDe: 'Kết quả họp với PH · Lê An', xuLyId: 3, contextLabel: 'Meeting CX/GĐCN' }));
+    assert(!/Meeting CX/.test(h.chu) && /Kết quả họp với PH Vi phạm/.test(h.chu), h.chu);
+    const tay = mot(w('mgmt:1', { group: 'mgmt', tieuDe: 'In đề Final', studentId: null, studentName: null, classId: null, classCode: null, contextLabel: 'Công việc quản lý', nhomViec: { id: 1, ten: 'Giáo trình', thuTu: 1 } }));
+    assert((tay.chu.match(/In đề Final/g) ?? []).length === 1, `việc không lớp không lặp tên: ${tay.chu}`);
+  });
+
+  check('D39a3-6b · dòng "2 HV" xổ ra: dòng từng HV chỉ ghi phần khác dòng nhóm', () => {
+    const xm = (id: number, n: number) => w(`thieu-mt:${id}`, { group: 'missing_data', tieuDe: `Xếp lịch MT${n} · HV ${id}`, studentId: id, studentName: `HV ${id}` });
+    const [g, a, b] = veDong([xm(1, 1), xm(2, 3)], null, true);
+    assert(/2 HV Xếp lịch MT /.test(`${g.chu} `) && g.dam === 'MT', JSON.stringify(g));
+    assert(a.dam === 'MT1' && b.dam === 'MT3' && !/Xếp lịch/.test(a.chu + b.chu), JSON.stringify([a, b]));
+  });
+
+  check('D39a3-6c · Bàn giao: một HV thì ô HV ghi tên; đã xong ghi môn, bỏ số đếm cũ (B3-08, B3-10, G4-18)', () => {
+    const bg = (o: any) => w('ban_giao_mon:9:reading', { group: 'ban_giao', studentId: null, studentName: 'Lớp MB FT 101', count: 1, ...o });
+    const cho = veDong([bg({ tieuDe: 'Bàn giao môn R · Lê An → MB FT 104', contextLabel: '→ MB FT 104', tenHv: ['Lê An'], kyNang: ['R'] })])[0].chu;
+    assert(/^MB FT 101 Lê An Bàn giao Chuyển lớp → MB FT 104 R /.test(cho), cho);
+    const xong = (it: any) => { const h = ve({ muc: [{ key: 'xong-0', label: 'Tuần này', items: [it] }], dem: new Map([['xong-0', { n: 1, quaHan: 0, ganHan: 0 }]]), soHien: 50, onOpen() {}, chon: null, xong: new Set([it.key]), moTrang: () => false, moCaDong: () => false, theoDoi: () => false }) as string; return chuCua(h.split('<div data-hd="cv-dong"')[1].split('</li>')[0]); };
+    const r = xong(bg({ key: 'ban-giao-xong:gvbm:1:reading', tieuDe: 'Bàn giao môn R', contextLabel: '→ MB FT 104', count: null, xong: TODAY }));
+    assert(/Bàn giao Chuyển lớp → MB FT 104 R/.test(r), r);
+    const c = xong(w('chotft:9', { group: 'chot_len_ft', tieuDe: 'Chốt lộ trình', studentId: null, contextLabel: '1 HV chờ duyệt', xong: TODAY }));
+    assert(/Chốt lộ trình/.test(c) && !/chờ duyệt/.test(c), c);
+  });
 }
