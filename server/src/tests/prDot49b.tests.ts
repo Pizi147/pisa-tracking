@@ -220,4 +220,16 @@ export async function runPrDot49bTests(t: YThucTestKit) {
     assert(duong(head.userId, c.id).includes(`tra_lai:${c.id}`), `Head: ${duong(head.userId, c.id)}`);
     bang(duong(tvv.userId, b.id), `/cong-viec?viec=bao-ph:${b.bp}`, 'TVV');
   });
+  check('D49b-e · nhắc nhở cũ, hoặc vi phạm máy đã rút, đổi lại thành vi phạm → GVCN một tin Vi phạm mới; TVV không thêm tin; GVCN tự đổi thì không', () => {
+    const cu = (v: number, rut = false) => { conn.prepare('UPDATE violations SET chi_nhac = 1, ghi_nhan_luc = NULL, rut_luc = ? WHERE id = ?').run(rut ? new Date().toISOString() : null, v); conn.prepare("DELETE FROM notifications WHERE dedup_key LIKE 'vp-%'").run(); xoaNho(); };
+    const doi = (p: any, v: number) => { viol.editViolation(p, v, { chiNhac: false }); xoaNho(); };
+    for (const rut of [false, true]) {
+      const e = emMoi(), v = ghi(e.sid); cu(v, rut); doi(gvbm, v);
+      const ds = theoKhoa(gvcn.userId, `vp-cn:[${v}]`);
+      assert(ds.length === 1 && ds[0].title.startsWith(`Vi phạm mới · ${e.ten}`) && ds[0].loai === 'xu_ly_vp' && ds[0].cua_ban === 1, `rút ${rut}: ${JSON.stringify(ds)}`);
+      assert(!theoKhoa(tvv.userId, `vp-tvv:[${v}]`).length, 'TVV');
+    }
+    const f = emMoi(), w = ghi(f.sid); cu(w); doi(gvcn, w); assert(!theoKhoa(gvcn.userId, `vp-cn:[${w}]`).length, 'tự đổi');
+    const g = emMoi(), y = ghi(g.sid, { ai: gvcn }); cu(y); doi(head, y); assert(theoKhoa(gvcn.userId, `vp-cn:[${y}]`).length === 1, 'Head đổi vi phạm GVCN ghi');
+  });
 }
