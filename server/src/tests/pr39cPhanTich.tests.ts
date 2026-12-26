@@ -426,6 +426,16 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     bang([k.yeuNhat, k.hang.reduce((n, x) => n + x.duoi, 0)], [null, 0], 'Đạt từ 0');
   }));
 
+  check('53c-3 · Lớp của chương trình không có Test: phương án của HV không vào bảng Kỹ năng và phương án (không có MT để đo), mở số cũng không; lớp thường khác vẫn đếm', () => thu(() => {
+    const F = lopThuong('MB FOU 39U'), G = lopThuong('MB FOU 39V'), h = hvMoi(F, { ct: 'FOU' }), g = hvMoi(G, { ct: 'FOU' });
+    for (const [x, l] of [[h, F], [g, G]] as const) { bai(x, l, 'progress', -42, { listening: 50 }); bai(x, l, 'final', -14, { listening: 80 }); pa(ca(x, 'listening'), -35); }
+    const dem9 = (o: Record<string, unknown>) => xem9({ ct: 'thuong', ...o }).hang.find((x) => x.kn === 'listening')?.hv ?? 0;
+    const truoc = dem9({}); bang([dem9({ classId: F }), dem9({ classId: G })], [1, 1], 'có Test');
+    chay(`UPDATE classes SET moc_lap = 0 WHERE id = ?`, F); xoaNho();
+    bang([dem9({ classId: F }), dem9({ classId: G }), dem9({})], [0, 1, truoc - 1], 'không có Test');
+    bang(o9('listening', '', 'hv', { ct: 'thuong' }).rows.some((r) => r.id === h.sid), false, 'danh sách mở ra');
+  }));
+
   check('PL-9 · PTA 26/12: HV đã sang chi nhánh khác — điểm thi ở lớp khác không ra khỏi máy chủ, tên không là link; số ở dòng không đổi; người còn quyền xem HV thì thấy đủ', () => thu(() => {
     const X = lopFt('MB FT 39R'), Y = lopFt('CP FT 39R', CP), Z = lopFt('MB FT 39S');
     const di = (lop: number, cnId: number) => { const h = hvMoi(null, { cnId }); ghiDanh(h.sid, X, -140, -25); ghiDanh(h.sid, lop, -24); mt(h, X, 2, -42); const l = mt(h, lop, 3, -14, { listening: 5.5 }); pa(ca(h, 'listening'), -35); return { ...h, luot: l }; };
