@@ -6,13 +6,20 @@
 .bbc-han{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0;border:0;background:none;font:inherit;color:var(--text-dim);white-space:nowrap}.bbc-han b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}button.bbc-han{margin:0 -8px;padding:0 8px;border-radius:8px;cursor:pointer}button.bbc-han:hover{background:var(--accent-soft)}
 .bbc-con{color:rgb(var(--soon-rgb));font-weight:600;font-variant-numeric:tabular-nums}
 /* thẻ từng phần */
-.bbc-the{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border-block:1px solid var(--line)}
-.bbc-o{padding:8px 6px 10px;border-bottom:3px solid transparent;margin-bottom:-1px}.bbc-o.chon{border-color:var(--accent);background:var(--accent-soft)}
-.bbc-p{display:flex;align-items:baseline;gap:8px;width:100%;min-height:30px;padding:2px 8px;border:0;border-radius:8px;background:none;font:inherit;font-size:15px;color:var(--text);cursor:pointer;white-space:nowrap}
-.bbc-p b{font-weight:700;overflow:hidden;text-overflow:ellipsis}.bbc-p span{font-variant-numeric:tabular-nums;font-weight:600}.bbc-p span:not([class*=text-kq]){color:var(--text-dim)}
-.bbc-o:not(.chon):has(.bbc-p:hover){background:var(--accent-soft)}
-.bbc-gv{display:block;max-width:100%;min-height:24px;padding:0 8px;border:0;border-radius:4px;background:none;font:inherit;font-size:14px;line-height:24px;text-align:left;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-button.bbc-gv{cursor:pointer}button.bbc-gv:hover{color:var(--accent);text-decoration:underline}
+.bbc-the{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));overflow:hidden;border:1px solid var(--line-strong);border-radius:8px}
+/* cả ô bấm được: nút phần trải kín ô, tên người viết là nút riêng nằm trên */
+.bbc-o{position:relative;display:grid;align-content:center;gap:2px;min-width:0;min-height:64px;padding:8px 12px;border-left:1px solid var(--line);box-shadow:inset 0 -3px transparent}.bbc-o:first-child{border-left:0}
+.bbc-o:hover{background:color-mix(in srgb,var(--accent-soft) 55%,transparent)}.bbc-o.chon{background:var(--accent-soft);box-shadow:inset 0 -3px var(--accent)}.bbc-o.chon .bbc-p b{color:var(--accent-strong)}
+.bbc-p{display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%;padding:0;border:0;background:none;font:inherit;font-size:15px;line-height:22px;color:var(--text);cursor:pointer;white-space:nowrap}.bbc-p:after{content:"";position:absolute;inset:0}
+.bbc-p b{min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis}.bbc-p span{position:absolute;right:12px;bottom:9px;font-size:13px;line-height:20px;font-variant-numeric:tabular-nums;font-weight:600}.bbc-p span:not([class*=text-kq]){color:var(--text-dim)}
+.bbc-o:has(.bbc-p:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}#root .bbc-p:focus-visible{outline:0}
+.bbc-gv{display:block;max-width:calc(100% - 48px);padding:0;border:0;background:none;font:inherit;font-size:13px;line-height:20px;text-align:left;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.bbc-gv{position:relative;z-index:1;justify-self:start;margin:0 -7px;padding:1px 7px;max-width:calc(100% - 34px);border-radius:6px;color:var(--text);cursor:pointer}.bbc-form header button.bbc-gv{margin:0;max-width:none;font-size:14px}
+/* tham khảo ý thức */
+.bbc-vp li button{width:100%}.bbc-vp .d{flex:none;width:48px;white-space:nowrap;color:var(--text-dim);font-variant-numeric:tabular-nums}.bbc-vp b{flex:1;min-width:0;font-weight:500!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bbc-vp .kq{flex:none;font-size:14px}.bbc-xl{margin:0;padding:7px 0;line-height:22px}.bbc-xl b{margin-right:12px;font-weight:400;color:var(--text-dim);font-variant-numeric:tabular-nums}
+/* hộp chọn người viết */
+.bbc-hop{padding:8px}.bbc-hop>b{display:block;padding:4px 10px 6px;font-size:14px}.bbc-hop h5{margin:0;padding:8px 10px 2px;font-size:12px;font-weight:600;color:var(--text-dim)}.bbc-hop hr{margin:6px 4px;border:0;border-top:1px solid var(--line)}.bbc-hop p{margin:0;padding:8px 10px;font-size:14px;color:var(--text-dim)}.bbc-hop [data-dsn]{max-height:180px;margin-top:4px;overflow:auto}
+.bbc-hop .bbc-chon{display:flex;align-items:center;gap:8px;width:100%}.bbc-chon i{flex:none;width:14px;font-style:normal;color:var(--accent)}.bbc-chon small{margin-left:auto;font-size:13px;color:var(--text-dim)}
 /* hai cột */
 .bbc-hai{display:grid;grid-template-columns:256px minmax(0,1fr);gap:24px;margin-top:16px;align-items:start}
 .bbc-ds{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.bbc-ds ul{max-height:616px;margin:0;padding:0;overflow:auto;list-style:none}
@@ -42,4 +49,4 @@ button.bbc-gv{cursor:pointer}button.bbc-gv:hover{color:var(--accent);text-decora
 .bbc-form>footer{position:sticky;bottom:-88px;z-index:1;display:flex;align-items:center;gap:8px;min-height:60px;padding:0 20px;border-top:1px solid var(--line);background:var(--surface)}.bbc-form>footer .btn{height:36px;font-size:14px;font-weight:600}
 .bbc-kbc{display:flex;align-items:center;gap:16px;min-height:120px;padding:0 20px;font-size:16px}.bbc-kbc .btn{height:36px;font-size:14px;font-weight:600}
 :is(.bbc,.btd-khung,.bdr) :is(button,input,textarea,select,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-@media (max-width:1360px){.bbc-hai{grid-template-columns:216px minmax(0,1fr);gap:16px}.bbc-p{gap:6px;padding-inline:6px;font-size:14px}.bbc-gv{padding-inline:6px}}
+@media (max-width:1360px){.bbc-hai{grid-template-columns:216px minmax(0,1fr);gap:16px}.bbc-o{padding-inline:9px}.bbc-p{font-size:14px}.bbc-p span{right:9px}}
