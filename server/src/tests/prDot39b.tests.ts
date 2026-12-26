@@ -280,6 +280,88 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     bang(e?.status, 403, 'không xem được Case');
   }));
 
+  // ---------------------------------------------------------------- Việc 4 · Tiếp tục, nội dung cho đợt tới
+  const [ND_A, ND_B] = ['Tập trung: Nghe chép 15 phút', 'Tập trung: Section 3, điền bảng\nLưu ý: không tua lại'];
+  const revCua = (ivId: number) => conn.prepare('SELECT * FROM case_intervention_revisions WHERE intervention_id = ? ORDER BY id').all(ivId) as any[];
+  const kyCua = (caseId: number, f: number) => cases.caseDetail(P.lrTeacher, caseId).followups.find((x: any) => x.id === f).noiDungKy;
+  check('39b-4a · Tiếp tục đổi nội dung: PA mang nội dung mới, kỳ đã ghi giữ nội dung cũ; không gửi nội dung thì không ghi dòng nào', () => thu(() => {
+    const { caseId, ivId } = caseMotPa({ pa: { description: ND_A } });
+    const f1 = ghi(ivId, { noiDung: `${ND_B}\n` });
+    const f2 = ghi(ivId);
+    bang(dong('case_interventions', ivId).description, ND_B, 'nội dung PA');
+    bang(revCua(ivId).map((r) => [r.source, r.followup_id, r.reason, r.old_description, r.new_description]), [['tiep_tuc', f1, 'Nội dung cho đợt tới', ND_A, ND_B]], 'lịch sử');
+    bang([kyCua(caseId, f1), kyCua(caseId, f2)], [ND_A, ND_B], 'nội dung từng kỳ');
+    bang(dong('case_followups', f1).next_step, 'continue', 'next_step');
+    const nk = d.nhatKyPa(cases.caseDetail(P.lrTeacher, caseId).interventions.find((x: any) => x.id === ivId), [], demoToday()).map((x: any) => x.chu);
+    assert(nk.some((x: string) => x === 'Nội dung đợt tới · Nội dung đổi'), `nhật ký: ${JSON.stringify(nk)}`);
+    chan400(() => ghi(ivId, { noiDung: d.dienMau('', ND) }), 'chỉ có nhãn');
+    chan400(() => ghi(ivId, { noiDung: 'x'.repeat(d.TRAN_CHU.noiDungPa + 1) }), 'quá dài');
+    const k = paKhac();
+    conn.prepare("UPDATE case_interventions SET approval_state = 'approved', status = 'started' WHERE id = ?").run(k.ivId);
+    const fk = ghi(k.ivId, { noiDung: 'Tập trung: đọc to mỗi tối' });
+    bang([d.tenKhac(dong('case_interventions', k.ivId)), d.moTaPa(dong('case_interventions', k.ivId)), kyCua(k.caseId, fk)], ['Học nhóm tối thứ Ba', 'Tập trung: đọc to mỗi tối', 'Tập trung: nghe chép theo cặp'], 'PA "Khác" giữ tên');
+  }));
+  check('39b-4b · Hoàn tác Tiếp tục: nội dung về cũ, chữ vừa gõ thành nháp; chỉ thêm nhãn trống thì không coi là đổi', () => thu(() => {
+    const { ivId } = caseMotPa({ pa: { description: ND_A } });
+    const nhap = () => cases.docNhapKetQua(dong('case_interventions', ivId).nhap_ket_qua);
+    const f = ghi(ivId, { noiDung: ND_B });
+    cases.hoanTacKetQua(P.lrTeacher, f);
+    bang([dong('case_interventions', ivId).description, revCua(ivId).length, nhap()?.noiDung], [ND_A, 0, ND_B], 'sau Hoàn tác');
+    ghi(ivId, { noiDung: `${ND_A}\nLưu ý: ` });
+    bang([dong('case_interventions', ivId).description, revCua(ivId).length], [ND_A, 0], 'nhãn trống');
+    cases.luuNhapKetQua(P.lrTeacher, ivId, { outcome: '', note: '', noiDung: ND_B });
+    bang(nhap()?.noiDung, ND_B, 'chỉ có nội dung cũng là nháp');
+    cases.luuNhapKetQua(P.lrTeacher, ivId, { outcome: 'partial', note: 'nghe khá hơn' });
+    bang(nhap()?.noiDung, ND_B, 'web cũ không gửi thì giữ');
+    ghi(ivId, { ky: undefined });
+    bang([dong('case_interventions', ivId).description, nhap()], [ND_B, null], 'chốt không gửi nội dung: lấy từ nháp');
+  }));
+  check('39b-4c · thân cũ `adjust` vẫn lưu; sửa lần Tiếp tục: đổi nội dung, đổi Tiến triển đều giữ nội dung của kỳ', () => thu(() => {
+    const { caseId, ivId } = caseMotPa({ pa: { kind: 'tutor', soBuoi: 10, description: ND_A } });
+    const GHI = { soBuoi: 1, buoiDuKien: 2, buoi: [{ tutor: 'Tutor A', nhanXet: 'HV nghe số đúng nhiều hơn', soBuoi: 1 }] };
+    ghi(ivId, { ...GHI, decision: 'adjust', decisionNote: 'thêm buổi', adjust: { soBuoi: 12, performerName: 'Tutor B' } });
+    bang([dong('case_interventions', ivId).so_buoi, revCua(ivId)[0].source], [12, 'adjust'], 'Điều chỉnh của web cũ');
+    const c2 = caseMotPa({ pa: { description: ND_A } });
+    const goc = { decision: 'keep', outcome: 'partial', note: 'HV nghe số đúng nhiều hơn' };
+    const f = ghi(c2.ivId, { noiDung: ND_B });
+    const cuoi = () => (conn.prepare('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?').get(c2.ivId) as any).id as number;
+    const xem = () => [dong('case_interventions', c2.ivId).description, kyCua(c2.caseId, cuoi()), revCua(c2.ivId).length];
+    bang(cases.moSuaKetQua(P.lrTeacher, f).giaTri.noiDung, ND_B, 'form Sửa điền sẵn');
+    bang(cases.moSuaKetQua(P.lrTeacher, f).giaTri.adjust, null, 'Tiếp tục không phải Điều chỉnh');
+    cases.suaKetQua(P.lrTeacher, f, { ...goc, note: 'HV nghe tên riêng khá hơn' });
+    bang([cuoi(), ...xem()], [f, ND_B, ND_A, 1], 'sửa nhận xét');
+    cases.suaKetQua(P.lrTeacher, f, { ...goc, noiDung: 'Tập trung: Section 4 mỗi tối' });
+    bang([cuoi(), ...xem()], [f, 'Tập trung: Section 4 mỗi tối', ND_A, 1], 'sửa nội dung đợt tới');
+    cases.suaKetQua(P.lrTeacher, f, { ...goc, outcome: 'improved' });
+    bang(xem(), ['Tập trung: Section 4 mỗi tối', ND_A, 1], 'đổi Tiến triển, web cũ không gửi nội dung');
+    cases.suaKetQua(P.lrTeacher, cuoi(), { ...goc, outcome: 'improved', noiDung: ND_A });
+    bang(xem(), [ND_A, ND_A, 0], 'trả về nội dung cũ');
+    cases.suaKetQua(P.lrTeacher, cuoi(), { ...goc, outcome: 'improved', noiDung: ND_B });
+    bang(xem(), [ND_B, ND_A, 1], 'lần ghi chưa có nội dung mới, nay thêm');
+    const C = 'Tập trung: GV đổi ở thẻ PA';
+    cases.suaPa(P.lrTeacher, c2.ivId, { description: C });
+    const f1 = cuoi();
+    cases.suaKetQua(P.lrTeacher, f1, { ...goc, outcome: 'improved', note: 'HV nghe tên riêng khá hơn' });
+    bang([dong('case_interventions', c2.ivId).description, kyCua(c2.caseId, f1)], [C, ND_A], 'thẻ PA sửa sau đó: sửa nhận xét không kéo nội dung lùi');
+    cases.suaKetQua(P.lrTeacher, f1, { ...goc });
+    bang(dong('case_interventions', c2.ivId).description, C, 'đổi Tiến triển cũng không kéo lùi');
+    const f2 = cuoi();
+    ghi(c2.ivId, { noiDung: ND_B });
+    cases.suaKetQua(P.lrTeacher, f2, { ...goc, note: 'HV nghe tên riêng tốt' });
+    chan400(() => cases.suaKetQua(P.lrTeacher, f2, { ...goc, noiDung: ND_A }), 'lần ghi cũ: không đổi nội dung đợt tới', /Lần ghi cũ/);
+    bang(dong('case_interventions', c2.ivId).description, ND_B, 'nội dung PA giữ');
+  }));
+  check('39b-4d · thẻ duyệt Đổi PA, PA khác quy chế: PA "Khác" hiện tên GV đặt, nội dung không lặp tên', () => thu(() => {
+    const { caseId, ivId } = caseMotPa();
+    conn.prepare("UPDATE case_interventions SET preset = 1, confirmed_at = created_at, moc_quy_che = 'next_mock' WHERE id = ?").run(ivId);
+    const doiPa = { kind: 'other_proposal', ghiRoKhac: 'Học nhóm tối thứ Ba', description: 'Tập trung: nghe chép theo cặp', needsApproval: true, status: 'planned', startedDate: undefined, thayThe: true,
+      doiPa: { thayPaId: ivId, lyDo: 'HV học nhóm tốt hơn', goc: { kind: 'self_study', chay: true } } };
+    const moi = themPa(caseId, doiPa);
+    const the = duyet.hopChoDuyet(P.admin, {}).the.find((x: any) => x.loai === 'de_xuat_pa' && x.doiTuongId === moi);
+    const chu = JSON.stringify(the);
+    assert(/→ Học nhóm tối thứ Ba/.test(chu) && chu.includes('“Tập trung: nghe chép theo cặp”') && /Học nhóm tối thứ Ba chạy từ ngày duyệt/.test(chu) && !chu.includes('Khác'), chu);
+  }));
+
   // ---------------------------------------------------------------- Việc 9 · nhận xét MT, ô có nhãn trên web
   check('39b-9 · nhận xét MT chỉ có nhãn = chưa viết: nhắc như ô trống, máy chủ lưu NULL và Case MT vẫn chờ mô tả; có chữ thì bỏ nhãn trống; ô có chữ cũ không bị chèn nhãn', () => thu(() => {
     const chiNhan = d.dienMau('', MT);

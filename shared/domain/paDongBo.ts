@@ -347,7 +347,7 @@ export type KetQuaNhatKy = {
 /** Một dòng: `ngay` ISO, `ai` (đậm cùng ngày), `chu` phần sau. */
 export type DongNhatKyPa = { khoa: string; ngay: string; ai: string; chu: string };
 
-const NGUON_SUA_PA: Record<string, string> = { adjust: t('Điều chỉnh'), confirm_edit: t('Sửa khi xác nhận PA'), sua_pa: t('Sửa PA') };
+const NGUON_SUA_PA: Record<string, string> = { adjust: t('Điều chỉnh'), confirm_edit: t('Sửa khi xác nhận PA'), sua_pa: t('Sửa PA'), tiep_tuc: t('Nội dung đợt tới') };
 
 /**
  * NHẬT KÝ PA (mockup pa-dong-bo §6), mới nhất lên trên: dòng Tạo (giá trị LÚC TẠO = bản cũ của lần sửa đầu) · mỗi lần Kết quả
@@ -382,7 +382,7 @@ export function nhatKyPa(pa: PaNhatKy, ketQua: readonly KetQuaNhatKy[], homNay: 
       a.description !== b.description ? t('Nội dung đổi') : null,
       a.performer !== b.performer ? `${nhanNguoi} ${a.performer ?? t('trống')} → ${b.performer ?? t('trống')}` : null,
       (a.startedDate ?? null) !== (b.startedDate ?? null) ? t('Bắt đầu {tuan} → {tuan2}', { tuan: tuan(a.startedDate), tuan2: tuan(b.startedDate) }) : null,
-      r.source !== 'sua_pa' && r.reason ? t('Lý do: {reason}', { reason: r.reason }) : null,
+      r.source !== 'sua_pa' && r.source !== 'tiep_tuc' && r.reason ? t('Lý do: {reason}', { reason: r.reason }) : null,
     ];
     dong.push({ khoa: `sua-${r.id}`, ngay: r.on, ai: r.by ?? 'Web', chu: [NGUON_SUA_PA[r.source] ?? t('Điều chỉnh'), ...doi].filter(Boolean).join(' · '), hang: 2, id: r.id });
   }

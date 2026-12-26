@@ -38,4 +38,5 @@ export const EN_DOT39B = {
   'Bài đã làm không hợp lệ.': 'Work done is not valid.',
   'Bài đã làm: tối đa {n} dòng.': 'Work done: at most {n} rows.',
   'Bài đã làm: mỗi ô tối đa {n} ký tự.': 'Work done: at most {n} characters per box.',
+  'Nội dung đợt tới': 'Content for the next period',
 } satisfies Record<string, Dich>;

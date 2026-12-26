@@ -897,6 +897,6 @@ export function SuaKetQuaPanel({ followupId, ...rest }: { followupId: number } &
 type MatPa = { description: string | null; performer: string | null; soBuoi?: number | null; startedDate?: string | null };
 /** Một lần sửa PA (Điều chỉnh · sửa khi Xác nhận PA · Sửa PA), cùng hình với máy chủ (`server/src/cases/planRevisions.ts`). */
 export type BanDieuChinh = {
-  id: number; on: string; source: 'adjust' | 'confirm_edit' | 'sua_pa'; by: string | null; reason: string;
+  id: number; on: string; source: 'adjust' | 'confirm_edit' | 'sua_pa' | 'tiep_tuc'; by: string | null; reason: string;
   before: MatPa; after: MatPa;
 };

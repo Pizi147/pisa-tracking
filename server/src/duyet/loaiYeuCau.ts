@@ -10,7 +10,7 @@ import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
 import {
-  BAC_0_NHAN, PERMISSIONS, ROUTE_KHAC, tenKhac, tenRoute, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, soNgayKyKqPa, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
+  BAC_0_NHAN, PERMISSIONS, ROUTE_KHAC, moTaPa, tenKhac, tenRoute, BAC_CO_MEETING, bacNgan, CO_DIEM_SQL, INTERVENTION_KIND_LABEL, LY_DO_HET_HAN_BO, LY_DO_SUA_KHAI_LECH, CO_PHIEU_SQL, hienONgay, nguongMiniTest, REGULAR_SKILLS, THANG, caseTopicLabel, hanKyGhiKetQua, soNgayKyKqPa, duongHoSoHocVien, kindCuaBac, moTaBoTro, nhanDotNgan, nhanLoaiXuLy, outcomeLabelFor, shortDate, tenMonNgan, tuanLich,
   type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat,
 } from '../../../shared/domain/index.ts';
@@ -283,13 +283,13 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       if (doi) {
         /* OV-13b (mockup §8–§9): "Đổi PA · Writing Task 1" — PA gốc → PA mới · người dạy, nội dung, lý do, "Nếu duyệt: …". */
         const goc = tenLoaiPa(doi.goc.kind);
-        const moi = x ? tenLoaiPa(x.kind) : 'PA mới';
+        const moi = x ? tenKhac(x) ?? tenLoaiPa(x.kind) : 'PA mới';
         return {
           tieuDe: `${doi.goc.chay ? 'Đổi PA' : 'PA khác'}${x?.topic ? ` · ${caseTopicLabel(x.topic)}` : ''}`,
           phu: phuPa(x?.kind, x), duLieu: { kyNang: x?.category ?? null },
           dong: [
             `${goc}${doi.goc.chay ? '' : ' (quy chế, chưa chạy)'} → ${[moi, x?.nguoi_day].filter(Boolean).join(' · ')}`,
-            ...(x?.description ? [`“${x.description}”`] : []),
+            ...(x?.description ? [`“${moTaPa(x)}”`] : []),
             `${nguoiXin(yc, ngu)} · Lý do: “${doi.lyDo}”`,
             ...(x ? [] : ['PA đã xoá']),
           ],
@@ -1096,12 +1096,13 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     moTa: (yc, ngu) => {
       const x = ngu.them.get(yc.id);
       const d = (() => { try { return JSON.parse(yc.du_lieu ?? '{}'); } catch { return {}; } })() as { kindQ?: string; kindG?: string };
+      const gv = { kind: d.kindG ?? '', description: x?.mo_ta_gv as string | null | undefined };
       return {
         tieuDe: `PA khác quy chế${x?.topic ? ` · ${caseTopicLabel(x.topic)}` : ''}`,
         phu: phuPa(d.kindG, x),
         dong: [
-          `${tenLoaiPa(d.kindQ ?? '')} (quy chế) → ${[tenLoaiPa(d.kindG ?? ''), x?.nguoi_gv].filter(Boolean).join(' · ')} (đang chạy)`,
-          ...(x?.mo_ta_gv ? [`“${x.mo_ta_gv}”`] : []),
+          `${tenLoaiPa(d.kindQ ?? '')} (quy chế) → ${[tenKhac(gv) ?? tenLoaiPa(gv.kind), x?.nguoi_gv].filter(Boolean).join(' · ')} (đang chạy)`,
+          ...(x?.mo_ta_gv ? [`“${moTaPa(gv)}”`] : []),
           `${nguoiXin(yc, ngu)}${yc.ly_do ? ` · Lý do: “${yc.ly_do}”` : ''}`,
           ...(yc.trang_thai === 'cho' && yc.han_duyet ? [`Quá ${ngay(yc.han_duyet, ngu)} chưa trả lời: giữ PA đang chạy`] : []),
         ],
