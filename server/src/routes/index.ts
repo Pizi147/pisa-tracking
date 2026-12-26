@@ -120,6 +120,7 @@ import * as hocVienSosSvc from '../classes/hocVienSos.ts';
 import { hocVienTheoVai } from '../classes/hocVienTheoVai.ts';
 import * as luuTruSvc from '../classes/luuTru.ts';
 import * as phanTichLopSvc from '../classes/phanTichLop.ts';
+import { tabPhanTichLop } from '../classes/kyNangLop.ts';
 import { canHoTroLop } from '../classes/canHoTro.ts';
 import * as thongTinLopSvc from '../classes/thongTinLop.ts';
 import * as xoaKetThucLopSvc from '../classes/xoaKetThucLop.ts';
@@ -1582,8 +1583,7 @@ api.get('/classes/:id/issue-board/needs-evaluation', requireAuth, wrap((req) => 
   const p = principalOf(req);
   const id = pInt(req, 'id');
   require_(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: id }, 'Lớp này nằm ngoài phạm vi bạn được xem.');   /* RA-2511 (N57 / N63 ⑤): BPXL không xem Case / PA / Ý thức. */
-  const category = qStr(req, 'category');
-  if (!category) throw badRequest('Chưa chọn kỹ năng để xem chi tiết.');
+  const category = qStr(req, 'category');   // 39c: trống = mọi kỹ năng của lớp
   const need = effectiveness.plansNeedingEvaluation({ classId: id, category, fromDate: qStr(req, 'from') ?? null });
   return { count: need.count, rows: rowsFor('phuong-an', need.ids, PA_CHUA_CO_KET_QUA, p, true) };   // PANEL-MC (B6): kèm việc Ghi kết quả (`lam` = `ghiDuocPaMany`)
 }));
@@ -2270,10 +2270,10 @@ api.get('/hoc-vien-lop/luu-tru', requireAuth, wrap((req) => {
   return luuTruSvc.danhSachLuuTru(principalOf(req), { branchId: qInt(req, 'branchId') ?? null, q: qStr(req, 'q') ?? null });
 }));
 
-/** Tab Phân tích lớp: kỹ năng × đợt, mỗi ô "số HV đạt / số HV có điểm" (đặc tả §3.7). */
+/** Tab Phân tích lớp: kỹ năng × đợt, mỗi ô "số HV đạt / số HV có điểm" (đặc tả §3.7) + `kyNang` (39c: yếu gì, vì sao, phương án nào tăng điểm; BPXL null). */
 api.get('/classes/:id/phan-tich-lop', requireAuth, wrap((req) => {
   maybeSimulateReadError();
-  return phanTichLopSvc.phanTichLop(principalOf(req), pInt(req, 'id'));
+  return tabPhanTichLop(principalOf(req), pInt(req, 'id'));
 }));
 
 /** Tab Học viên › Cần hỗ trợ (PR-HVL, M4): mỗi em có Case mở một khối — Case + PA + việc tiếp, theo lô (không N+1). */

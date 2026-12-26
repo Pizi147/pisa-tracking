@@ -50,8 +50,16 @@ export function phanTichLop(p: Principal, classId: number): PhanTichLop {
  * `diemDot` (V8-HSL-2, chỉ panel ô Overall): chỉ đọc đợt `mt` và gom dòng điểm của đợt đó — kết quả trả về khi ấy chỉ có cột đợt này, chỉ dùng cho panel.
  */
 export function phanTichNhieuLop(classIds: readonly number[], diemDot?: DiemDot): Map<number, PhanTichLop> {
-  const out = new Map<number, PhanTichLop>();
-  if (!classIds.length) return out;
+  if (!classIds.length) return new Map();
+  const b = napBaiLop(classIds, diemDot);
+  return new Map(classIds.map((id) => [id, phanTichTuBai(id, b, diemDot)]));
+}
+export const phanTichTuBai = (id: number, b: BaiLop, diemDot?: DiemDot): PhanTichLop =>
+  tinhMotLop(b.prog.get(id) ?? null, nguongDatLop(id), (b.hv.get(id) ?? []).length, b.bai.get(id) ?? [], b.bundle, diemDot);
+
+/** 39c: phần NẠP (lớp · học viên đang xét · bài của họ · điểm) — bảng kỹ năng × đợt và bảng Kỹ năng của lớp (`kyNangLop`) dùng một lần đọc. */
+export type BaiLop = { prog: Map<number, ProgrammeInfo | null>; hv: Map<number, { id: number; cycle_id: number | null }[]>; bai: Map<number, any[]>; bundle: ReturnType<typeof loadBundle> };
+export function napBaiLop(classIds: readonly number[], diemDot?: DiemDot): BaiLop {
   const conn = db();
   const lo = <T>(ds: readonly T[]) => Array.from({ length: Math.ceil(ds.length / 900) }, (_, i) => ds.slice(i * 900, (i + 1) * 900));
   const cho = (n: number) => Array.from({ length: n }, () => '?').join(',');
@@ -89,14 +97,15 @@ export function phanTichNhieuLop(classIds: readonly number[], diemDot?: DiemDot)
     ).all(...l, ...(diemDot ? [diemDot.mt] : [])) as any[]) baiLopKt.set(a.class_id, [...(baiLopKt.get(a.class_id) ?? []), a]);
   }
   const bundle = loadBundle([...baiCua.values(), ...baiLopKt.values()].flat().map((a) => a.id));
+  const theoLop = new Map<number, any[]>();
   for (const id of classIds) {
     const hv = hvCua.get(id) ?? [];
     const loTrinh = new Set<number>(hv.filter((h) => h.cycle_id).map((h) => h.cycle_id));
     const em = new Set<number>(hv.map((h) => h.id));
     const bai = baiLopKt.has(id) ? baiLopKt.get(id)!.filter((a) => em.has(a.student_id)) : [...loTrinh].flatMap((c) => baiCua.get(c) ?? []);
-    out.set(id, tinhMotLop(progCua.get(id) ?? null, nguongDatLop(id), hv.length, bai, bundle, diemDot));
+    theoLop.set(id, bai);
   }
-  return out;
+  return { prog: progCua, hv: hvCua, bai: theoLop, bundle };
 }
 
 function tinhMotLop(prog: ProgrammeInfo | null, nguong: number, soHocVien: number, attempts: any[], bundle: ReturnType<typeof loadBundle>, diemDot?: DiemDot): PhanTichLop {

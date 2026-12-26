@@ -485,6 +485,51 @@ export function bangXuatKyNangPa(d: KyNangPaKq): (string | number)[][] {
   ];
 }
 
+/* 39c việc 6 · tab Phân tích lớp: mọi số ở dòng kỹ năng cộng từ `hv` bằng `gopKnLop`, nên luôn bằng số HV mở ra. */
+export type HvKnLop = {
+  id: number; ten: string;
+  /** Đã rời lớp: chỉ có mặt vì PA làm ở lớp này, không vào `co`. */
+  roi: boolean;
+  /** Lần thi mới nhất có điểm kỹ năng này và chấm được đạt / chưa (`danhGiaMon`), trừ lượt KCK. */
+  mt: { luot: number; lan: string; v: number; kv: number | null; dat: boolean } | null;
+  lanTruoc: { lan: string; v: number } | null;
+  coCase: boolean; nhom: { ma: string; nhan: string } | null;
+  pa: { ma: string; nhan: string; truoc: DiemCap | null; sau: DiemCap | null; dat: boolean | null }[];
+};
+/** Case của kỹ năng ở lớp: đang theo dõi · đã có PA · đã xong (máy đóng không tính là xong) — cùng luật `issueBoard`. */
+export type SoCaseKn = { dang: number; coPa: number; xong: number };
+export type DongKnLop = {
+  kn: string; hv: HvKnLop[]; duoi: number; co: number; nhom: { ma: string; nhan: string; hv: number }[]; pa: DongCap[];
+  /** So với lần thi liền trước: số HV tăng / giảm, chênh trung bình (band hoặc điểm %); HV mới có một lần thi không vào. */
+  tang: number; giam: number; chenh: number | null; soCase: SoCaseKn;
+};
+export type KyNangLop = {
+  hang: DongKnLop[]; yeuNhat: string | null; nguyenNhan: { kn: string; nhan: string; hv: number } | null; paTot: DongCap | null; chuaGhi: number;
+};
+export function gopKnLop(kn: string, hv: readonly HvKnLop[], soCase: SoCaseKn): DongKnLop {
+  const nhom = new Map<string, { ma: string; nhan: string; hv: number }>();
+  const pa = new Map<string, DongCap>();
+  for (const h of hv) {
+    if (h.coCase) {
+      const g = h.nhom ?? { ma: NHOM_CHUA, nhan: 'Chưa chọn nhóm' };
+      (nhom.get(g.ma) ?? nhom.set(g.ma, { ...g, hv: 0 }).get(g.ma)!).hv++;
+    }
+    for (const p of h.pa) {
+      const x = pa.get(p.ma) ?? pa.set(p.ma, { ma: p.ma, nhan: p.nhan, hv: 0, sau: 0, tang: 0, dat: 0 }).get(p.ma)!;
+      x.hv++;
+      if (!p.truoc || !p.sau) continue;
+      x.sau++; if (p.sau.v > p.truoc.v) x.tang++; if (p.dat) x.dat++;
+    }
+  }
+  const doi = hv.flatMap((h) => (h.mt && h.lanTruoc ? [h.mt.v - h.lanTruoc.v] : []));
+  return {
+    kn, hv: [...hv], soCase, co: hv.filter((h) => h.mt).length, duoi: hv.filter((h) => h.mt?.dat === false).length,
+    nhom: [...nhom.values()].sort((a, b) => Number(a.ma === NHOM_CHUA) - Number(b.ma === NHOM_CHUA) || b.hv - a.hv || a.nhan.localeCompare(b.nhan)),
+    pa: xepLoaiPa([...pa.values()]),
+    tang: doi.filter((x) => x > 0).length, giam: doi.filter((x) => x < 0).length, chenh: doi.length ? doi.reduce((a, x) => a + x, 0) / doi.length : null,
+  };
+}
+
 // ------------------------------------------------------------------ Ý thức (PR-YT4): bỏ "bước tiếp theo · Sắp Thư CC" (v3)
 /* "Học viên cần chú ý" = nhóm Quá hạn · Bắt buộc xử lý · Chờ QL duyệt của cửa trạng thái (K1-25); cột Bậc hiện tại + Bậc kế đọc từ
    `EmYThuc`. Luật 8 tuần / Thư CC của v3 đã bỏ. */

@@ -25,9 +25,9 @@ export type CapDiem = {
   classId: number; branchId: number; thuong: boolean; truoc: DiemCap | null; sau: DiemCap | null; dat: boolean | null;
 };
 
-type DiemKn = DiemCap & { dat: boolean | null };
+export type DiemKn = DiemCap & { dat: boolean | null };
 /** Điểm từng kỹ năng của một lượt. FT: band + `danhGiaMon` (thiếu Overall → `dat` null). Lớp thường: % môn + ngưỡng đạt của lớp. */
-function diemCuaMotLuot(a: any, thuong: boolean, bundle: AttemptBundle): Map<string, DiemKn> {
+export function diemCuaMotLuot(a: any, thuong: boolean, bundle: AttemptBundle): Map<string, DiemKn> {
   const out = new Map<string, DiemKn>();
   const lich = bundle.skillRows.get(a.id) ?? [];
   const tuanCua = (...ma: string[]) => lich.find((r) => ma.includes(r.skill) && r.week_start)?.week_start ?? a.week_start;

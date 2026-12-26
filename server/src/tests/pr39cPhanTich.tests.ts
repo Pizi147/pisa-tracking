@@ -290,6 +290,112 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     } finally { may.close(); xoaNho(); }
   })();
 
+  // ---------------------------------------------------------------- việc 6 · tab Phân tích lớp
+  const { tabPhanTichLop } = await import('../classes/kyNangLop.ts');
+  const { classIssueBoard } = await import('../cases/effectiveness.ts');
+  const { soTenViet } = await import('../../../shared/domain/tenViet.ts');
+  const knLop = (lop: number, p: any = P.admin) => { xoaNho(); return tabPhanTichLop(p, lop).kyNang!; };
+  const dongKn = (lop: number, kn: string) => knLop(lop).hang.find((x) => x.kn === kn)!;
+
+  check('PL-1 · 5 / 8 HV dưới kỳ vọng Listening đứng đầu; vắng L ở MT3 thì lấy MT2', () => thu(() => {
+    const X = lopFt('MB FT 39M'), hv = Array.from({ length: 8 }, () => hvMoi(X));
+    hv.forEach((h, i) => { mt(h, X, 2, -42, { listening: i < 5 ? 4 : 6 }, { md: 6 }); mt(h, X, 3, -14, { listening: i === 0 ? null : i < 5 ? 4 : 6 }, { md: 6 }); });
+    const k = knLop(X), l = k.hang[0];
+    bang([l.kn, l.duoi, l.co, k.yeuNhat], ['listening', 5, 8, 'listening'], 'Listening');
+    bang(l.hv.find((x) => x.id === hv[0].sid)!.mt?.lan, 'MT2', 'HV vắng L ở MT3');
+    bang(k.hang.slice(1).map((x) => x.duoi), [0, 0, 0, 0], 'kỹ năng khác');
+  }));
+
+  check('PL-2 · mọi số ở dòng = đếm lại từ HV mở ra; HV xếp A-Z; số Case = bảng Case cũ của lớp', () => thu(() => {
+    const X = lopFt('MB FT 39M');
+    ['Trần Thử An', 'Lê Thử Vy', 'Ngô Thử Bình', 'Phạm Thử Đào'].forEach((ten, i) => {
+      const h = hvMoi(X, { ten });
+      mt(h, X, 2, -42, { listening: 4 + i / 2 }); mt(h, X, 3, -14, { listening: 5 }); pa(ca(h, 'listening', { nhom: i ? 'student.listening.language' : undefined, status: i === 3 ? 'done' : 'in_progress' }), -35, { kind: i % 2 ? 'tutor' : 'self_study' });
+      if (i === 1) ca(h, 'reading');
+    });
+    const k = knLop(X);
+    for (const d of k.hang) {
+      bang(d.duoi, d.hv.filter((x) => x.mt?.dat === false).length, `${d.kn} duoi`);
+      for (const p of d.pa) {
+        const cua = d.hv.flatMap((x) => x.pa.filter((y) => y.ma === p.ma));
+        bang([p.hv, p.tang], [cua.length, cua.filter((y) => y.truoc && y.sau && y.sau.v > y.truoc.v).length], `${d.kn} ${p.ma}`);
+      }
+      assert(d.tang + d.giam <= d.co, `${d.kn}: tăng + giảm > có điểm`);
+      bang(d.hv.map((x) => x.ten), [...d.hv].map((x) => x.ten).sort(soTenViet), `${d.kn} A-Z`);
+      const cu = classIssueBoard(X, d.kn).tong;
+      bang(d.soCase, { dang: cu.dangTheoDoi.length, coPa: cu.daCoPa.length, xong: cu.daXong.length }, `${d.kn} số Case`);
+    }
+    const l = dongKn(X, 'listening');
+    bang([l.tang, l.giam, l.chenh, l.soCase], [2, 1, 0.125 * 2, { dang: 3, coPa: 4, xong: 1 }], 'Listening');
+    bang(l.nhom.at(-1)!.nhan, 'Chưa chọn nhóm', 'chưa chọn nhóm đứng cuối');
+  }));
+
+  check('PL-3 · chuyển đi: PA ở lại lớp cũ, `roi`, không vào `co`; chuyển đến: vào `co`, PA lớp cũ không theo', () => thu(() => {
+    const X = lopFt('MB FT 39M'), Y = lopFt('MB FT 39N'), h = hvMoi(null);
+    ghiDanh(h.sid, X, -140, -25); ghiDanh(h.sid, Y, -24);
+    mt(h, X, 2, -42); mt(h, Y, 3, -14, { listening: 5.5 }); pa(ca(h, 'listening'), -35);
+    const x = dongKn(X, 'listening'), y = dongKn(Y, 'listening');
+    bang([x.co, x.pa.map((p) => [p.ma, p.hv, p.tang]), x.hv.map((v) => [v.roi, v.mt])], [0, [['tutor', 1, 1]], [[true, null]]], 'lớp cũ');
+    bang([y.co, y.pa.length, y.hv.map((v) => [v.roi, v.mt?.lan, v.coCase])], [1, 0, [[false, 'MT3', true]]], 'lớp mới');
+  }));
+
+  check('PL-4, PL-5 · nhóm "Khác" không đứng đầu; hai PA "Khác" tên khác nhau là hai dòng; loại chỉ 4 HV có MT sau thì không "hiệu quả nhất"', () => thu(() => {
+    const X = lopFt('MB FT 39M');
+    Array.from({ length: 10 }, () => hvMoi(X)).forEach((h, i) => {
+      mt(h, X, 2, -42); if (i < 4) mt(h, X, 3, -14, { listening: 6 });
+      const c = ca(h, 'listening', { nhom: i < 6 ? 'student.listening.other' : 'student.listening.language' });
+      if (i < 4) pa(c, -35); else if (i < 6) pa(c, -35, { kind: 'other_proposal', moTa: i === 4 ? 'Đọc cặp đôi — mỗi tối' : 'Câu lạc bộ nói — thứ Bảy' });
+    });
+    const k = knLop(X), l = k.hang.find((x) => x.kn === 'listening')!;
+    bang([k.nguyenNhan?.hv, k.nguyenNhan?.nhan === l.nhom.find((x) => x.ma === 'student.listening.language')?.nhan], [4, true], 'nguyên nhân');
+    bang(l.pa.filter((x) => x.ma.startsWith('khac:')).map((x) => [x.nhan, x.hv]).sort(), [['Câu lạc bộ nói', 1], ['Đọc cặp đôi', 1]], 'PA Khác');
+    bang(k.paTot, null, 'phương án hiệu quả nhất');
+  }));
+
+  check('PL-7 · lớp thường: lần thi là Progress / Final; Pre FOU, lớp chưa thi không lỗi', () => thu(() => {
+    const F = lopThuong('MB FOU 39M'), Q = lopThuong('MB Pre FOU 39N', MB, 'PREFOU'), T = lopFt('MB FT 39T'), h = hvMoi(F, { ct: 'FOU' }), q = hvMoi(Q, { ct: 'PREFOU' });
+    hvMoi(T);
+    bai(h, F, 'progress', -42, { listening: 50 }); bai(h, F, 'final', -14, { listening: 80 }); pa(ca(h, 'listening'), -35);
+    const l = dongKn(F, 'listening'), v = l.hv[0];
+    bang([v.mt?.lan, v.mt?.v, v.mt?.dat, v.lanTruoc?.lan, l.chenh, l.pa.map((x) => [x.sau, x.tang])], ['Final', 80, true, 'Progress', 30, [[1, 1]]], 'FOU');
+    bai(q, Q, 'final', -14, { listening: 50 }); pa(ca(q, 'listening'), -35);
+    bang(knLop(Q).hang.flatMap((x) => x.pa.map((y) => y.sau)).every((n) => n === 0), true, 'Pre FOU');
+    const k = knLop(T);
+    bang([k.hang.map((x) => x.co), k.yeuNhat, k.nguyenNhan, k.paTot], [[0, 0, 0, 0, 0], null, null, null], 'lớp chưa thi');
+  }));
+
+  await (async () => {
+    const may = createApp().listen(0);
+    try {
+      const { loadPrincipal, can, boVaiBpxl, PERMISSIONS }: any = { ...(await import('../permissions.ts')), ...(await import('../../../shared/domain/index.ts')) };
+      const cong = (may.address() as any).port as number;
+      const goi = async (userId: number, url: string) => {
+        const ck = ((await fetch(`http://127.0.0.1:${cong}/api/demo/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId }) })).headers.get('set-cookie') ?? '').split(';')[0];
+        const r = await fetch(`http://127.0.0.1:${cong}/api${url}`, { headers: { cookie: ck } });
+        return { status: r.status, json: await r.json().catch(() => null) as any };
+      };
+      const id = get(`SELECT id FROM classes WHERE code = 'MB FT 101'`).id as number;
+      const tim = (vai: string, thay: boolean) => (conn.prepare(`SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = ? AND ur.status = 'active'`).all(vai) as any[])
+        .map((r) => loadPrincipal(r.id)).find((p) => can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId: id }) === thay);
+      const tvv = tim('consultant', true), ngoai = tim('teacher', false);
+      await checkAsync('PL-6 · HTTP: Xếp lịch 200 nhưng `kyNang` null; GVCN, GVBM, TVV, Head có; GV không dạy lớp 403; "PA chưa có kết quả" cả lớp', async () => {
+        const bp = get(`SELECT id FROM users WHERE email = ?`, `pt39c${accounts.EMAIL_SUFFIX}`).id as number;
+        const u = `/classes/${id}/phan-tich-lop`, x = await goi(bp, u);
+        bang([x.status, x.json.kyNang, Object.keys(x.json.o).length > 0], [200, null, true], 'Xếp lịch');
+        bang((await goi(bp, `/classes/${id}/issue-board/needs-evaluation`)).status, 403, 'Xếp lịch · needs-evaluation');
+        for (const [ten, p] of [['GVCN', P.coreTeacher], ['GVBM', P.subjectTeacher], ['TVV', tvv], ['Head', P.mbManager]] as const) {
+          assert(p, `bộ demo thiếu ${ten} xem được MB FT 101`);
+          const r = await goi(p.userId, u);
+          assert(r.status === 200 && r.json.kyNang?.hang.length === 5, `${ten}: ${r.status} ${JSON.stringify(r.json).slice(0, 120)}`);
+          const e = await goi(p.userId, `/classes/${id}/issue-board/needs-evaluation`);
+          bang([e.status, e.json.count], [200, r.json.kyNang.chuaGhi], `${ten}: PA chưa có kết quả`);
+        }
+        assert(ngoai, 'bộ demo thiếu GV không dạy MB FT 101');
+        bang((await goi(ngoai.userId, u)).status, 403, 'GV không dạy lớp');
+      });
+    } finally { may.close(); xoaNho(); }
+  })();
+
   // ---------------------------------------------------------------- việc 3 · khối ở web
   const fs = await import('node:fs');
   const doc = (f: string) => fs.readFileSync(new URL(`../../../../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
