@@ -33,6 +33,7 @@ export async function runPrDot50bTests(t: YThucTestKit) {
   const intake: any = await import('../classes/intake.ts');
   const week: any = await import('../platform/week.ts');
   const { emailThu } = await import('../seed/emailThu.ts');
+  const { migratePrDot50b } = await import('../migrate/prDot50b.ts');
   console.log('\nĐỢT 50b — môn và bài tự đặt cho chương trình có Test');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -142,5 +143,18 @@ export async function runPrDot50bTests(t: YThucTestKit) {
       sysconfig.saveProgramme(P.admin, { code: r.code, name: r.name, weeks: r.weeks, progressWeek: moc('progress'), finalWeek: moc('final'), nguongDat: r.nguongDat, status: r.status, skills: r.skills, lapMoiTuan: r.lapMoiTuan });
       xoaNho(); assert(chup() === truoc, `${r.code}: có dòng đổi`);
     }
+  }));
+
+  check('50b-7 · migrate: thiếu cột → thêm hai cột trống, không ghi dòng nào; lần hai không làm gì', thu(() => {
+    const bangDem = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`).map((r) => r.name as string);
+    const dem = () => bangDem.map((b) => one(`SELECT COUNT(*) n FROM "${b}"`).n);
+    const cot = () => ['programmes', 'classes'].map((b) => all(`SELECT name FROM pragma_table_info('${b}')`).some((r) => r.name === 'bai_test'));
+    bang(cot(), [true, true], 'schema.sql');
+    const truoc = dem(); for (const b of ['programmes', 'classes']) conn.exec(`ALTER TABLE ${b} DROP COLUMN bai_test`);
+    const a: string[] = [], b: string[] = [];
+    migratePrDot50b(conn, a); bang(cot(), [true, true], 'lần một'); assert(a.length === 1, `lần một báo ${a}`);
+    migratePrDot50b(conn, b); assert(!b.length, `lần hai ${b}`);
+    bang(dem(), truoc, 'số dòng mọi bảng');
+    assert(!one('SELECT 1 x FROM programmes WHERE bai_test IS NOT NULL') && !one('SELECT 1 x FROM classes WHERE bai_test IS NOT NULL'), 'có ghi dòng');
   }));
 }

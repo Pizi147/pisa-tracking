@@ -37,6 +37,7 @@ CREATE TABLE programmes (
   nguong_dat REAL,                    -- OV-6b1: đạt từ (0.7 = 70 %), chỉ chương trình đúng/tổng; chép vào lớp lúc tạo
   lap_moi_tuan INTEGER,               -- OV-6b2: chương trình LIÊN TỤC — Checkpoint mỗi n tuần (weeks NULL); chép vào lớp lúc tạo (classes.moc_lap)
   bao_cao_ph_tu TEXT,                 -- Đợt 50a: ngày bật Báo cáo PH mỗi tháng (chương trình không có Test); trống = tắt
+  bai_test TEXT,                      -- Đợt 50b: tên và bài Test tự đặt (JSON `docBaiTest`); trống = tên như trước; chép vào lớp lúc tạo
   status TEXT NOT NULL DEFAULT 'active',
   created_at TEXT NOT NULL
 );
@@ -101,6 +102,7 @@ CREATE TABLE classes (
   lich_mt TEXT,
   nguong_dat REAL,
   moc_lap INTEGER,                    -- OV-6b2: lớp liên tục — Checkpoint mỗi n tuần (bản chụp `programmes.lap_moi_tuan`); NULL = lớp có số tuần
+  bai_test TEXT,                      -- Đợt 50b: bản chụp `programmes.bai_test`; trống = tên như trước
 
   /*
    * LỚP NÀY HỌC TIẾP TỪ LỚP NÀO — chuỗi chuyển tiếp FOU → BE → FT.

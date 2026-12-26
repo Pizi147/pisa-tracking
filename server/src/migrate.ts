@@ -238,6 +238,7 @@ import { migratePrDot17 } from './migrate/prDot17.ts';
 import { migratePrDot23, migratePrDot23Cot } from './migrate/prDot23.ts';
 import { migratePrDot32b } from './migrate/prDot32b.ts';
 import { migratePrDot50a } from './migrate/prDot50a.ts';
+import { migratePrDot50b } from './migrate/prDot50b.ts';
 import { migratePrDot35Pa4Tuan, themCotPrDot35Pa } from './migrate/prDot35Pa4Tuan.ts';
 
 /**
@@ -846,6 +847,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   /* Đợt 32b (N459): bảng bao_cao_ph_nguoi + ghi đè Báo cáo PH cũ → từng cột. Không gửi tin. */
   buoc(() => migratePrDot32b(conn, applied));
   buoc(() => migratePrDot50a(conn, applied));
+  buoc(() => migratePrDot50b(conn, applied));
   /* Đợt 40b (N479): violations.de_xuat_nang_bac — đề xuất nâng bậc; chỉ thêm cột. */
   buoc(() => migratePrDot40b(conn, applied));
 
