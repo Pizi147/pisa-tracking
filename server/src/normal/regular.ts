@@ -180,7 +180,7 @@ export function tenBaiLop(classId: number | null | undefined, kind: string | nul
   return tenBaiTu(baiTestLop(classId), kind, no);
 }
 /** Như `tenBaiLop` khi nơi gọi đã đọc sẵn cột `classes.bai_test` (hàm ghi: khỏi thêm câu). */
-const tenBaiTu = (bt: string | null | undefined, kind: string, no: number | null | undefined): string | null => (bt ? tenBaiRieng(docBaiTest(bt), kind, no) : null);
+export const tenBaiTu = (bt: string | null | undefined, kind: string, no: number | null | undefined): string | null => (bt ? tenBaiRieng(docBaiTest(bt), kind, no) : null);
 /** Đợt 50b: các bài của lớp theo thứ tự tuần (bản chụp, bỏ bài đã bỏ) cho cột bảng; null = lớp không đặt tên bài, nơi gọi dùng mốc chương trình như trước. */
 export function cotBaiLop(classId: number): { khoa: string; ten: string }[] | null {
   const bai = docBaiTest(baiTestLop(classId)).bai.filter((b) => !b.bo);
