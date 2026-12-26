@@ -3797,7 +3797,7 @@ api.post('/students/:id/transfer', requireAuth, wrap((req) => {
     if (r.failed.length) throw badRequest(r.failed[0].message);
     return r;
   }
-  return studentSvc.transferStudent(principalOf(req), sid, Number(toClassId),
+  return trangThaiHvSvc.xepLopCoHoanTac(principalOf(req), sid, Number(toClassId), () => studentSvc.transferStudent(principalOf(req), sid, Number(toClassId),
     effectiveDate ?? demoToday(), reason ?? '', {
       note: handoverNote ?? null,
       noNote: noHandoverNote === true,
@@ -3805,7 +3805,7 @@ api.post('/students/:id/transfer', requireAuth, wrap((req) => {
       nguoiNhan: nguoiNhan ?? null,
       mucTieu: mucTieu === undefined || mucTieu === null ? null : Number(mucTieu),
       thangThi: thangThi ?? null,
-    });
+    }));
 }));
 
 /** Q3: danh sách chi nhánh + lớp chuyển đến cho panel Chuyển lớp — không lộ học viên lớp khác. */
