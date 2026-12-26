@@ -11,6 +11,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import type { DongThoiGianYt } from './kieu.ts';
+import { NhanDeXuat } from './DongViPham.tsx';
 import { DaiChoGvSua, DaiDaLam, HOAN_TAC_MS, KhoiTraLai, guiTraLai, hoanTacTraLai, type TraLaiMo } from './TraLai.tsx';
 
 export type ViolationDetail = {
@@ -23,7 +24,7 @@ export type ViolationDetail = {
   measures: { id: number; kindLabel: string; status: string; statusLabel: string }[];
   history: { id: number; field: string; oldValue: string | null; newValue: string | null; actorUserId: number | null; actorName: string | null; createdAt: string }[];
   /** TL-2 (N61): "Trả lại" cho người xem phía TVV (máy chủ kiểm luật chặn) · yêu cầu đang mở. */
-  reportedByName?: string | null;
+  reportedBy: number; reportedByName?: string | null; /** Đợt 40b. */ deXuatNangBac?: true;
   traLai?: { coThe: boolean; dangMo: TraLaiMo | null };
 };
 
@@ -80,6 +81,7 @@ export function ChiTietViPham({ violationId, chiXem, onSua, onDaXoa, onMoXuLy, o
 
   return (
     <div className="space-y-2.5 text-sm">
+      {d.deXuatNangBac && <NhanDeXuat />}
       {/* VI-PHAM-MO: mô tả + MỘT nút Dịch (dịch cả tên ở dòng cha). Chữ rỗng: không vẽ nút Dịch. */}
       <div>
         <p className="text-xs text-slate-500 m-0 mb-1">{t('Mô tả')}</p>

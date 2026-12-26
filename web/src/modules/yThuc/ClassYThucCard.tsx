@@ -258,10 +258,11 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const choQuyet = [...emChoQuyet].map(([sid, em]) => {
     const tg = d.dongThoiGian.filter((x): x is VpDongTg => laVp(x) && x.studentId === sid);
     const choIds = em ? em.viPhamCho.filter((v) => CHO_TT.has(v.trangThai)).map((v) => v.id) : tg.filter((x) => x.trangThai === 'moi').map((x) => x.id);
-    const cho: VpCho[] = vpO(choIds, em?.viPhamCho).sort((a, b) => a.ngay.localeCompare(b.ngay));
+    const dx = new Set(tg.filter((x) => x.deXuatNangBac).map((x) => x.id));
+    const cho: VpCho[] = vpO(choIds, em?.viPhamCho).map((v) => ({ ...v, deXuat: dx.has(v.id) })).sort((a, b) => a.ngay.localeCompare(b.ngay));
     /* Đã ghi nhận / Không xử lý trong 2 tuần — vẫn đếm luật 3, đưa được vào lần xử lý (mờ, "· ✓ Đã ghi nhận"). */
     const ghi: VpCho[] = tg.filter((x) => !choIds.includes(x.id) && x.ngay >= tuHaiTuan && (x.trangThai === 'da_ghi_nhan' || !!x.khongXuLy))
-      .sort((a, b) => a.ngay.localeCompare(b.ngay)).map((x) => ({ ...vpO([x.id])[0], ghi: x.khongXuLy ? t('Không xử lý') : t('Đã ghi nhận') }));
+      .sort((a, b) => a.ngay.localeCompare(b.ngay)).map((x) => ({ ...vpO([x.id])[0], deXuat: dx.has(x.id), ghi: x.khongXuLy ? t('Không xử lý') : t('Đã ghi nhận') }));
     const batBuoc = em ? em.soBatBuoc > 0 : false;
     const soHai = cho.filter((v) => v.ngay >= tuHaiTuan).length + ghi.length;
     /* Hạn gần nhất của vi phạm chờ (việc "Vi phạm · {em}" — 5 ngày); em chỉ quá hạn chờ quyết dùng hạn xem. */

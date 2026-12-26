@@ -16,8 +16,8 @@ export type LichSuViPhamRow = {
   actorUserId: number | null; actorName: string | null; createdAt: string;
 };
 
-/** Bốn trường nội dung tính vào "Đã sửa {n} lần" (Q8) — KHÔNG gồm `measure` (gắn/bỏ khỏi lần xử lý không phải sửa vi phạm). */
-const TRUONG_DEM_LAN_SUA = new Set(['ten', 'description', 'category', 'skill', 'occurred_on']);
+/** Các trường người ghi sửa tính vào "Đã sửa {n} lần" (Q8) — KHÔNG gồm `measure` (gắn/bỏ khỏi lần xử lý không phải sửa vi phạm). */
+const TRUONG_DEM_LAN_SUA = new Set(['ten', 'description', 'category', 'skill', 'occurred_on', 'de_xuat_nang_bac']);
 
 /**
  * Q8 — số LẦN sửa, không phải số DÒNG lịch sử: một lần sửa có thể đổi nhiều trường cùng lúc (`editViolation` ghi mỗi
@@ -53,6 +53,7 @@ export function nhanLichSuViPham(h: LichSuViPhamRow, homNay?: string | null): { 
   const tl = NHAN_TRA_LAI[h.field];
   /* N158: Khôi phục từ Lịch sử / Hoàn tác — mốc giờ không hiện. */
   if (h.field === 'khoi_phuc') return { truong: '', cu: '', moi: h.newValue ? t('Khôi phục từ Lịch sử') : t('Hoàn tác Khôi phục') };
+  if (h.field === 'de_xuat_nang_bac') return { truong: '', cu: '', moi: h.newValue === '1' ? t('Đề xuất nâng bậc') : t('Bỏ đề xuất nâng bậc') };
   if (tl) return { truong: '', cu: '', moi: h.newValue ? `${tl} «${h.newValue}»` : tl };
   const dich = (v: string | null): string => {
     if (v === null) return '—';
