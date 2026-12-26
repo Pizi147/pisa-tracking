@@ -1305,8 +1305,8 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const tepYt = fs.readdirSync(path.join(REPO3, YT)).filter((f) => /\.tsx?$/.test(f));
 
   check('YT4 (8) · Không còn chữ v3 trong web/src/modules/yThuc (trừ Phối hợp SOS / Case SOS): Phương án · PA · Đang chuẩn bị · Thư cảnh cáo · Ghi nhận vi phạm', () => {
-    const sai = tepYt.filter((f) => !/CaseSosControls|KhoiChonPa/.test(f))
-      .filter((f) => /Phương án|\bPA\b|Đang chuẩn bị|Thư cảnh cáo|Ghi nhận vi phạm/.test(boChuThich(docW(`${YT}/${f}`))));
+    const sai = tepYt.filter((f) => !/CaseSosControls|KhoiChonPa|KhoiChonBuoc/.test(f))   // Đợt 41b: khối chọn bước SOS có kỹ năng cần PA; KhoiTuyen chỉ được đúng nhãn nhóm đó
+      .filter((f) => /Phương án|\bPA\b|Đang chuẩn bị|Thư cảnh cáo|Ghi nhận vi phạm/.test(boChuThich(docW(`${YT}/${f}`)).replaceAll('Kỹ năng cần PA', '')));
     assert(!sai.length, sai.join(', '));
     assert(!/Ghi nhận vi phạm|Thư cảnh cáo|Đang chuẩn bị/.test(boChuThich(docW('shared/domain/hocVienLop.ts'))), 'hocVienLop.ts');
   });

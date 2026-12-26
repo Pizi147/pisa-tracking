@@ -1239,7 +1239,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
     tuDuyetKhiHet: [],
     khiTuChoi: (p, yc) => chayBuocBiBo(p, yc),
     khiRut: (p, yc) => chayBuocBiBo(p, yc),
-    hoanTacRut: { dao: (yc) => dongCuaThe(yc, true), chan: (_conn, yc, luc) => chanDuaVeCho(yc, luc), sau: goTinKyNang },
+    hoanTacRut: { dao: (yc) => dongCuaThe(yc, true), chan: (_conn, yc, luc) => chanDuaVeCho(yc, luc), sau: (yc) => goTinKyNang(yc) },
     dao: { duyet: (yc) => dongCuaThe(yc, false), tuChoi: (yc) => dongCuaThe(yc, true), chan: (_conn, yc, g) => (yc.trang_thai === 'tu_choi' ? chanDuaVeCho(yc, g.luc) : null), sau: (_p, yc) => goTinKyNang(yc) },
     get chet() { return { sql: THE_CHET_SQL, lyDo: 'Việc đã đổi', sau: dongTheoThe }; },
     /* Mọi chữ thẻ đã lưu ở `du_lieu` lúc gửi — không câu nạp riêng. */
