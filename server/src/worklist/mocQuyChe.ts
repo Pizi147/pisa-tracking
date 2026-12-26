@@ -14,7 +14,7 @@ export const TUAN_MT_CUOI_SQL = (lc: string) => `(SELECT MAX(pr.week_start) FROM
                 WHERE x.cycle_id = ${lc}.id AND x.kind = 'mock' AND x.status != 'cancelled')`;
 
 export const SQL_MOC = `SELECT iv.id, iv.case_id, iv.moc_quy_che, COALESCE(sc.student_id, a.student_id) AS sid, s.full_name,
-              COALESCE(a.class_id, cur.class_id) AS class_id, COALESCE(ac.code, cc.code) AS class_code,
+              COALESCE(ac.id, cc.id) AS class_id, COALESCE(ac.code, cc.code) AS class_code,
               COALESCE(ac.branch_id, cc.branch_id) AS branch_id, a.attempt_no, a.cycle_id, iv.bo_qua_moc, iv.bo_qua_luc, ub.full_name AS bo_qua_ten,
               cc.lich_mt AS lop_lich_mt, cc.route AS lop_route, lc.route,   -- XEP-MT-NHAC: thieuMt (lịch lớp đang học, như danhSachLop)
               (SELECT COUNT(*) FROM assessment_attempts x WHERE x.cycle_id = lc.id AND ${LUOT_MT_DA_CO_SQL('x')}) AS so_mt_co,
@@ -26,8 +26,9 @@ export const SQL_MOC = `SELECT iv.id, iv.case_id, iv.moc_quy_che, COALESCE(sc.st
          LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
          LEFT JOIN students s ON s.id = COALESCE(sc.student_id, a.student_id)
          LEFT JOIN enrollments cur ON cur.student_id = s.id AND cur.status = 'active'
-         LEFT JOIN classes ac ON ac.id = a.class_id
          LEFT JOIN classes cc ON cc.id = cur.class_id
+         /* Đợt 46: lớp của MT cũ chỉ tính khi cùng chi nhánh với lớp đang học — HV đã đổi chi nhánh thì việc ở Head của lớp đang học. */
+         LEFT JOIN classes ac ON ac.id = a.class_id AND (cc.id IS NULL OR ac.branch_id IS cc.branch_id)
          LEFT JOIN users ub ON ub.id = iv.bo_qua_boi
          LEFT JOIN learning_cycles lc ON lc.id = a.cycle_id   -- cùng lộ trình với điều kiện MT sau (nx.cycle_id = a.cycle_id)
         WHERE iv.preset = 1 AND iv.status = 'started' AND iv.followup_due IS NULL AND iv.moc_quy_che IN ('until_next_mt', 'until_exam')
@@ -56,7 +57,7 @@ export function viecMoc(r: { moc_quy_che: string; attempt_no: number | null; ful
   return {
     thi, dau: thi ? 'thi' : `mt${n}`,
     reason: (!thi && lyDoHetTuan(n, r)) || `PA theo quy chế ${thi ? 'đến lúc thi' : `đến MT${n}`} đang chạy nhưng chưa có ${thi ? 'ngày thi' : 'lịch'}`,
-    tieuDe: thi ? `Nhập dự kiến thi · ${ten}` : `Xếp lịch MT${n} cho ${ten}`,
+    tieuDe: thi ? `Nhập dự kiến thi · ${ten}` : `Xếp lịch MT${n} · ${ten}`,
     phu: thi ? 'Nhập dự kiến thi' : `Xếp lịch MT${n}`,
   };
 }

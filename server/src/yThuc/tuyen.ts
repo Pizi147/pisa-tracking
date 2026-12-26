@@ -33,7 +33,7 @@ import { quanYThucNho, studentCtx, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG, SUA_LA_GVCN_SQL, nhanChoSua } from './baoPhTvv.ts';
 import { NHAN_KET_QUA, NHAN_MAY_THU_HOI } from './traLai.ts';
 import { TEN_VAI_PHAN, laLeadBpxl, nguoiMeeting, tenGhiDeMap, vaiMeetingXemTruoc, vaiQuanLy, vaiQuanLyLam, xemGiaoViecChiDoc } from '../worklist/giaoViec.ts';
-import { tvvConVai, vaiTvvConHieuLuc } from '../worklist/viecTvv.ts';
+import { khongTvvCua, tvvConVai, vaiTvvConHieuLuc } from '../worklist/viecTvv.ts';
 import { GV_CHINH_SQL, chinhTuGv } from '../classes/lienPhongBan.ts';
 import { conVaiO as giuVaiO, headCua, laTvvO } from '../worklist/nguoiNhan.ts';
 import { CON_LAM, LO_LENH_SQL } from '../worklist/hieuLuc.ts';
@@ -216,6 +216,12 @@ function giuBaoPh(t: TuyenNoi, pt: number | null, ptTen: string | null, tvvTen: 
 }
 
 /**
+ * Đợt 46 (N487 ⑥): HV không có TVV, việc Trao đổi với PH còn mở nằm ở Head theo luật chỉ để gán TVV → bước vẫn của TVV, người "Chưa có TVV" / "TVV đã nghỉ", không "Bạn".
+ * `ids` giữ Head: quyền đọc, mở việc, Đang theo dõi không đổi.
+ */
+const cuaTvv = (t: TuyenNoi, g: ReturnType<typeof giuBaoPh>) => (g.vaiTen === 'Head' ? { ...g, vaiTen: 'TVV', nguoi: khongTvvCua(t.tvv) === 'da_nghi' ? 'TVV đã nghỉ' : 'Chưa có TVV', toi: [] } : g);
+
+/**
  * Rà 03/12 (chủ SP, N88): bước ĐÃ XONG ghi người phụ trách (như ô Phụ trách của panel) — người bấm hộ (Admin, Head…) chỉ ở Nhật ký. Người giữ theo VAI nhiều người
  * (cả chi nhánh) không có một tên → giữ người làm. `toiXong`: "Bạn" khi người xem là người phụ trách đó (giữ theo vai nhiều người → người làm).
  */
@@ -244,7 +250,7 @@ function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: st
     const han = hanBaoPhHieuLuc(b.han, b.loai, khoangTuSuKien(b.dung == null ? null : typeof b.dung === 'string' ? b.dung : JSON.stringify(b.dung)), b.hanChon ?? null, b.taoLuc);
     const dung = b.cho || o.dn;   // N179 ①: tạm dừng — không hiện hạn tạm
     ra.push(buoc({ khoa: o.khoa, ten: o.ten, trangThai: dung ? 'tam_dung' : 'dang', chiTiet: b.cho ? nhanChoSua(b.cho === 'gvcn') : o.dn ? DN_BO : dau.length ? `Chưa liên hệ được · lần ${dau.length + 1}` : null,
-      ...giu, han: dung ? null : han, cha: o.cha ?? null, viec }));
+      ...cuaTvv(t, giu), han: dung ? null : han, cha: o.cha ?? null, viec }));
   }
   /* Quyền đọc sẵn có của việc Trao đổi với PH (`xemViecBaoPh`): TVV của em, người có mặt, người theo dõi việc (`theoDoiTay`). */
   for (const x of ra) { x.pt = b.pt ? [b.pt] : []; x.docRieng = (p) => giuBuoc(p, t, x) || laTvvCuaEm(p, { consultant_user_id: t.tvv, student_id: t.em!.id, em_branch: t.cn }) || theoDoiCon(p, t.cn, `bao_ph:${b.id}`); }
@@ -252,7 +258,7 @@ function buocBaoPh(t: TuyenNoi, b: any, o: { khoa: string; ten: string; cha?: st
 }
 /** Trao đổi với PH chưa có việc (chưa tới lượt) — người giữ theo luật, chữ "sau khi …". */
 const baoPhCho = (t: TuyenNoi, o: { khoa: string; ten: string; sau: string; cha?: string | null; tvvTen: string | null }): BuocNoi =>
-  buoc({ khoa: o.khoa, ten: o.ten, trangThai: 'cho', chiTiet: o.sau, cha: o.cha ?? null, ...giuBaoPh(t, null, null, o.tvvTen, null, true) });
+  buoc({ khoa: o.khoa, ten: o.ten, trangThai: 'cho', chiTiet: o.sau, cha: o.cha ?? null, ...cuaTvv(t, giuBaoPh(t, null, null, o.tvvTen, null, true)) });
 
 /* ---------------------------------------------------------------- tuyến Vi phạm (một lần xử lý) */
 
@@ -847,7 +853,7 @@ function dungChuyenLopLo(ids: number[], emLo: TuyenNoi[], mon_: ReturnType<typeo
       }
     }
     /* Trao đổi với PH: một bước mỗi người giữ (dòng /my-work gộp theo người); chỉ bước chính của việc (không dòng "Chưa liên hệ được" lần trước). */
-    for (const [, bs] of theo((b) => /^bao_ph:\d+$/.test(b.khoa), (b) => `${b.ten}|${b.ids[0] ?? b.nguoi}`)) t.buoc.push(gop(bs, { khoa: `bao_ph:${bs[0].viec!.id}`, cungLuc: true, viec: { ...bs[0].viec!, cung: bs.map((b) => b.viec!.id) } }));
+    for (const [, bs] of theo((b) => /^bao_ph:\d+$/.test(b.khoa), (b) => `${b.ten}|${b.toi?.length === 0 ? b.nguoi : b.ids[0] ?? b.nguoi}`)) t.buoc.push(gop(bs, { khoa: `bao_ph:${bs[0].viec!.id}`, cungLuc: true, ...(bs[0].toi?.length === 0 ? { toi: [] } : {}), viec: { ...bs[0].viec!, cung: bs.map((b) => b.viec!.id) } }));
     /* K2-10 (rà 16/12): nhiều bước Nhận thông tin (mỗi lớp đích một việc) → chi tiết "→ {lớp đích}" để phân biệt (tên giữ nguyên — bảng vai / tên bước). */
     const nt = [...theo((b) => b.khoa.startsWith('nhan_tin:'), (b) => b.khoa).values()];
     /* N240: việc gộp nhiều lớp đích → mọi lớp đích của em có bước đó. */
@@ -1003,14 +1009,15 @@ function xuat(p: Principal, t: TuyenNoi): Tuyen {
   const chinh = t.buoc.filter(khongPhaiCon);
   const moHet = chinh.filter((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung'), dangChay = moHet.filter((b) => !b.khongDem);
   const dang = dangChay.length ? dangChay : moHet;   // N434: bước chờ duyệt bỏ không tính là bước đang chạy, trừ khi chỉ còn nó
-  const cuaToi = dang.find((b) => b.ids.includes(p.userId));
+  const laCua = (b: BuocNoi) => (b.toi ?? b.ids).includes(p.userId);
+  const cuaToi = dang.find(laCua);
   const dau = cuaToi ?? (dang.length === 1 ? dang[0] : null);
   const ketThuc = !chinh.some((b) => b.trangThai === 'dang' || b.trangThai === 'tam_dung' || b.trangThai === 'cho');
   return {
     loai: t.loai, khoa: t.khoa, tieuDe: kinVp ? 'Vi phạm' : t.tieuDe, em: t.em, lop: t.lop ?? null, phuTrachChinh: t.chinh?.ten ?? null, chiXem: t.chiXem, buoc: buocRa,
     ...(t.lanTruoc && xemEm ? { lanTruoc: t.lanTruoc } : {}),   // TUYEN-3: lần xử lý trước — người xem được Ý thức em (Head, GVCN…)
     ...demBuoc(t.buoc), soDang: dang.length,
-    dangO: dau ? { ten: tenB(dau), nguoi: dau.nguoi, han: dau.han, ...gioCua(dau), viec: viecMo(dau), laToi: dau.ids.includes(p.userId),
+    dangO: dau ? { ten: tenB(dau), nguoi: dau.nguoi, han: dau.han, ...gioCua(dau), viec: viecMo(dau), laToi: laCua(dau),
       ...(buocRa[t.buoc.indexOf(dau)]?.khongQuyen ? { khongQuyen: true } : {}) } : dang.length ? { ten: `${dang.length} bước cùng lúc`, nguoi: null, han: null } : null,
     ketThuc, ketThucLuc: ketThuc ? t.buoc.map((b) => b.ngay).filter((x): x is string => !!x).sort().at(-1) ?? null : null,
     ...(t.loai === 'vi_pham' && t.khoa.startsWith('em') ? { head: head(t.cn)[0]?.ten ?? null } : {}),

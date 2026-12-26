@@ -1,5 +1,5 @@
 /**
- * PHÉP KIỂM BO-QUA-XEP-MT (chủ SP 03/11): QL "Bỏ qua" việc "Xếp lịch MTn cho {em}" (`moc:` ở `mywork.ts`).
+ * PHÉP KIỂM BO-QUA-XEP-MT (chủ SP 03/11): QL "Bỏ qua" việc "Xếp lịch MTn · {em}" (`moc:` ở `mywork.ts`).
  *  · bỏ qua → việc ẩn khỏi Công việc, vào `daBoQua` (ai, lúc nào) + nhật ký; QL khác cùng phạm vi cũng không thấy.
  *  · hoàn tác / khôi phục → việc hiện lại; nhật ký khôi phục.
  *  · mốc khác (MT kế khác) → việc hiện lại.
@@ -56,7 +56,7 @@ export async function runPrBoQuaMocTests(t: { check: any; assert: any; conn: any
     assert(!coViec(key), 'việc còn sau khi bỏ qua');
     const v = viec();
     const bq = (v.daBoQua ?? []).find((x: any) => x.key === key);
-    assert(bq && bq.boi && bq.luc && /^Xếp lịch MT\d+ cho /.test(bq.tieuDe), `daBoQua: ${JSON.stringify(v.daBoQua)}`);
+    assert(bq && bq.boi && bq.luc && /^Xếp lịch MT\d+ · /.test(bq.tieuDe), `daBoQua: ${JSON.stringify(v.daBoQua)}`);
     assert(one('SELECT bo_qua_moc m FROM case_interventions WHERE id = ?', id).m === mt, 'ghi đúng mốc');
     const sau = one('SELECT status, moc_quy_che, followup_due FROM case_interventions WHERE id = ?', id);
     assert(JSON.stringify(sau) === JSON.stringify(truoc), `PA đổi: ${JSON.stringify(truoc)} → ${JSON.stringify(sau)}`);
