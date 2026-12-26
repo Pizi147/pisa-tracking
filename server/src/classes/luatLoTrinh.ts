@@ -18,6 +18,7 @@ import { can, require_, type Principal } from '../permissions.ts';
 import { addJourney, notifyLo, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { closeCasesBySystem, closeCasesOnProgrammeSwitch, dongPhoiHopLoTrinh, programmeOfCase } from '../cases/systemClose.ts';
 import { datLaiHanCase } from '../cases/sosAuto.ts';
+import { boQuyetDinhNghi } from './lenhChuyen.ts';
 import { taoMtMacDinh, taoMtMacDinhLo } from '../fasttrack/mtMacDinh.ts';
 import { classProgressMany, mocKetKhoa } from './schedule.ts';
 import { isRatioClass, programmeByCode, taoBaiThuongMacDinh, theoLopMoiKhiChuyen } from '../normal/regular.ts';
@@ -389,6 +390,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
       if (quayLai) {
         addJourney({ studentId: d.sid, eventType: 'resume', eventDate: d.ngay, title: 'Quay lại học', detail: `vào lớp ${toClass.code}`, createdBy: p.userId });
         datLaiHanCase(d.sid, d.ngay);
+        boQuyetDinhNghi(d.sid, d.ngay, p.userId);   // Đợt 39b-4 (N499), Hoàn tác: `xepLopCoHoanTac`
         chotHanXuLy([d.sid], { ghiDe: true });   // như Quay lại học (Lưu trữ 26/11: vi phạm cũ dừng hẳn, còn bắt buộc thì chốt lại)
       }
       thongBaoChuyenVao({

@@ -378,4 +378,55 @@ export async function runPrDot39b3Tests(t: any) {
       quayLai('2027-02-24'); bang([st(), qd(id)[0]], ['active', 'huy'], `${ten}, quay lại lần nữa`);
     })();
   });
+
+  /* ================================================= Đợt 39b-4 · Hoàn tác và đổi lớp */
+  check('39b4-1 · Quay lại sang lớp khác khi Case có Kết quả PA ghi theo buổi: Hoàn tác được, mọi bảng như trước', thu('2027-01-04', () => {
+    don();
+    const id = pa(K0, K1), kq = Number(conn.prepare(`INSERT INTO case_followups (case_id, intervention_id, observed_on, outcome, note, created_at) VALUES (?, ?, '2027-01-02', 'partial', 'Còn sai Part 3', '2027-01-02T03:00:00.000Z')`).run(goc.id, id).lastInsertRowid);
+    for (const n of [1, 2]) chay(`INSERT INTO case_followup_buoi (followup_id, buoi_so, tutor_ten, nhan_xet) VALUES (?, ?, 'Tutor A', 'Học đủ')`, kq, n);
+    tamDung('2027-01-04'); sang('2027-02-17');
+    const truoc = chup();
+    quayLai('2027-02-17', { lopMoiId: B });
+    bang(one('SELECT COUNT(*) n FROM case_followup_buoi b JOIN case_followups f ON f.id = b.followup_id WHERE f.intervention_id = ?', id).n, 2, 'tiền đề: hai buổi về cùng Case');
+    thv.hoanTacQuayLai(QL, goc.sid); xoaNho();
+    nhuCu(truoc, 'Kết quả theo buổi');
+  }));
+
+  /** POST /students/:id/transfer cho HV đang Tạm dừng: xếp thẳng sang lớp khác, không qua hộp Quay lại học. */
+  const xepThang = (ngay: string) => { sang(ngay); thv.xepLopCoHoanTac(QL, goc.sid, B, () => students.transferStudent(QL, goc.sid, B, ngay, 'Thử 39b-4', { note: 'Thử 39b-4' })); xoaNho(); };
+  for (const huong of ['bao_luu', 'dung_hoc']) check(`39b4-2 · HV Tạm dừng xếp thẳng sang lớp khác, quyết định ${huong} đã tới tuần: bỏ quyết định, người ra quyết định có tin; Hoàn tác trả mọi bảng như trước, quyết định lại chờ`, thu('2027-01-04', () => {
+    don(); pa(K0, K1);
+    const id = raQuyetDinh(huong, '2027-01-11');
+    tamDung('2027-01-04');
+    /* Hạn còn sống lúc Tạm dừng (Case đã vào Thùng rác). */
+    chay(`INSERT INTO mini_test (student_id, cycle_id, tu_attempt_id, nhom_bo_tro, so_buoi, ngay_du_kien, han) SELECT student_id, cycle_id, id, 'thu-39b4', 4, '2027-01-10', '2027-01-12' FROM assessment_attempts WHERE student_id = ? ORDER BY id LIMIT 1`, goc.sid);
+    sang('2027-02-15'); const truoc = chup();
+    xepThang('2027-02-15');
+    bang([st(), qd(id), tinHuy(id)], ['active', ['huy', '2027-01-11', 'HV đã quay lại học', true], [[P.admin.userId, 'HV đã quay lại học']]], 'xếp thẳng');
+    assert(one(`SELECT han FROM mini_test WHERE nhom_bo_tro = 'thu-39b4'`).han > '2027-02-15', 'tiền đề: hạn tính lại');
+    thv.hoanTacQuayLai(QL, goc.sid); xoaNho();
+    nhuCu(truoc, 'xếp thẳng');
+    quet('2027-02-22'); bang([st(), qd(id)[0]], ['inactive', 'cho'], 'sau lượt quét');
+  }));
+
+  check('39b4-3 · Xếp thẳng khi quyết định Bảo lưu chưa tới tuần: giữ nguyên; GV không hoàn tác được; HV đang học thì không chụp gì', thu('2027-01-04', () => {
+    don();
+    const id = raQuyetDinh('bao_luu', '2027-03-01');
+    tamDung('2027-01-04'); xepThang('2027-02-15');
+    bang([st(), qd(id)[0]], ['active', 'cho'], 'chưa tới tuần');
+    let ma = 0; try { thv.hoanTacQuayLai(P.lrTeacher, goc.sid); } catch (e: any) { ma = e.status; }
+    bang(ma, 403, 'GV hoàn tác');
+    const n = () => one('SELECT COUNT(*) n FROM ghi_dao').n, n0 = n();
+    thv.xepLopCoHoanTac(QL, goc.sid, A, () => 1); bang(n(), n0, 'HV đang học');
+  }));
+
+  check('39b4-4 · Chọn ngày chuyển lùi, Case ở nguyên GV: kỳ đã quá hạn so với hôm nay giữ hạn cũ (việc trễ còn nguyên), ghi xong thì kỳ kế đếm từ tuần vào lớp; kỳ tới hạn đúng hôm nay thì dời', () => {
+    for (const [ten, nay, han] of [['đã quá hạn', '2027-02-03', K1], ['tới hạn hôm nay', K1, '2027-02-18']] as const) thu(nay, () => {
+      don(); dayCaB();
+      const id = pa(K0, K1);
+      sang(nay); students.transferStudent(QL, goc.sid, B, '2027-01-20', 'Thử 39b-4', { note: 'Thử 39b-4' }); xoaNho();
+      bang([giu(), hm(id)], [null, [han, '2027-01-18']], ten);
+      if (han === K1) bang(ghi(id, '2027-02-04'), '2027-02-18', `${ten}, ghi xong`);
+    })();
+  });
 }

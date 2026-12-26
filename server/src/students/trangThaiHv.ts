@@ -494,6 +494,15 @@ function chupDoiLop<T>(p: Principal, studentId: number, lopIds: readonly number[
   return kq;
 }
 
+/**
+ * Đợt 39b-4: POST /students/:id/transfer khi HV đang Tạm dừng (`fn` xếp thẳng sang lớp khác, HV đang học lại) → chụp như Quay lại học sang lớp khác, `hoanTacQuayLai` trả
+ * hạn, quyết định, ghi danh y như trước. HV không giữ lớp nào (xếp lớp lần đầu) → chỉ chạy `fn`.
+ */
+export function xepLopCoHoanTac<T>(p: Principal, studentId: number, lopMoiId: number, fn: () => T): T {
+  const giu = db().prepare(`SELECT e.class_id AS id FROM enrollments e JOIN students s ON s.id = e.student_id AND s.status = 'inactive' WHERE e.student_id = ? AND e.status = 'paused' ORDER BY e.id DESC LIMIT 1`).get(studentId) as { id: number } | undefined;
+  return giu ? ghiGop(() => tx(() => chupDoiLop(p, studentId, [giu.id, lopMoiId], fn))) : fn();
+}
+
 /** Case mới nằm trong lộ trình / lượt thi mà lần đảo vừa gỡ: vào Thùng rác thì không khôi phục được nữa (`traLai` cũng kiểm bằng câu này). */
 const caseMatGoc = (): boolean => !!db().prepare(`SELECT 1 FROM json_each('["sos_cases","case_interventions","case_milestones","case_signals"]') t, pragma_foreign_key_check(t.value) LIMIT 1`).get();
 
@@ -510,7 +519,7 @@ export function hoanTacQuayLai(p: Principal, studentId: number) {
   if (!cuoi || !g || (veLopCu && (quaGio || g.luc < cuoi.luc))) return hoanTacQuayLaiCu(p, studentId);
   /* Nhóm xử lý TRƯỚC lượt này: HV có thể đã sang chi nhánh khác nên hỏi theo lớp cũ; GV thì chỉ gỡ lần mình làm (N224 ⑦: về lớp cũ, quyết định đưa HV sang lớp đích). Đảo xong hỏi lại đúng `quyenHoanTac`.
      Lớp cũ = lần chuyển ĐẦU sau khi HV học lại; `cuoi` có thể là dòng Hoàn tác của một lần chuyển tiếp (mang lớp thứ ba). */
-  const lopCu = db().prepare(veLopCu ? `SELECT class_id AS classId FROM enrollments WHERE student_id = ?1 AND status = 'active' ORDER BY id DESC LIMIT 1` : `SELECT json_extract(before_json, '$.classId') AS classId FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action = 'student.transfer'
+  const lopCu = db().prepare(veLopCu ? `SELECT class_id AS classId FROM enrollments WHERE student_id = ?1 AND status = 'active' ORDER BY id DESC LIMIT 1` : `SELECT COALESCE(json_extract(before_json, '$.classId'), (SELECT class_id FROM enrollments WHERE id = json_extract(before_json, '$.ghiDanhGiu[0]'))) AS classId FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action = 'student.transfer'
     AND id > (SELECT MAX(id) FROM audit_logs WHERE entity_type = 'student' AND entity_id = ?1 AND action IN ('student.status', 'student.rejoin')) ORDER BY id LIMIT 1`).get(studentId) as { classId: number } | undefined;
   if (!lopCu) return hoanTacQuayLaiCu(p, studentId);
   if (!coQuyenBuocTiepCtx(p, lopCu) && !laAdminCua(p, lopCu) && !(g.nguoi === p.userId && can(p, PERMISSIONS.STUDENT_EDIT, lopCu))) throw forbidden(LY_DO_HOAN_TAC);
