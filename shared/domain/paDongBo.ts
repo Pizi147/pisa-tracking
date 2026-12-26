@@ -95,7 +95,7 @@ export function demSauKetQua(daDay: number, tong: number, tuan: string) {
 export type PaKetQua = { kind: string; soBuoi?: number | null; cu?: boolean };
 export const coSoBuoiKy = (pa: PaKetQua): boolean => pa.soBuoi != null || (pa.kind === 'tutor' ? !pa.cu : pa.kind !== 'self_study' && coSoBuoi(pa.kind));
 /**
- * OV-13b (mockup OV-13 §1): GHI NHANH trên dòng (Tiến triển + Nhận xét, Giữ nguyên) — chỉ PA không đếm buổi, không phải lần ghi cuối, không Mini Test.
+ * OV-13b (mockup OV-13 §1): GHI NHANH trên dòng (Tiến triển + Nhận xét, Tiếp tục) — chỉ PA không đếm buổi, không phải lần ghi cuối, không Mini Test.
  * Còn lại (Tutor n buổi, Số buổi kỳ này, Kết quả cuối, Bổ trợ miễn phí) luôn mở panel. Công việc (máy chủ) và Case / panel một em (web) cùng hàm.
  */
 export const ghiNhanhDuoc = (pa: { kind: string; soBuoi?: number | null; lanCuoi?: boolean }): boolean =>

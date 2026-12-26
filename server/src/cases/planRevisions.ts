@@ -92,7 +92,7 @@ export function moTaSauSua(iv: any, vao: { description?: string | null; ghiRoKha
 /**
  * Chuẩn hoá nội dung mới của một lần Điều chỉnh. Trường KHÔNG gửi (hoặc rỗng) = giữ nguyên bản hiện tại —
  * trừ khoá người (`performerSelf/UserId/Name`): gửi bất kỳ khoá nào = đặt lại (cả ba trống = xoá người).
- * Ném lỗi khi mô tả quá ngắn, ngày sai, người không tồn tại, hoặc KHÔNG ĐỔI GÌ (không đổi gì thì là Giữ nguyên).
+ * Ném lỗi khi mô tả quá ngắn, ngày sai, người không tồn tại, hoặc KHÔNG ĐỔI GÌ (không đổi gì thì là Tiếp tục).
  */
 export function chuanHoaDieuChinh(p: Principal, iv: any, input: DieuChinhVao | null | undefined, observedOn: string, daDay = 0): DieuChinhPA {
   const a = input ?? {};
@@ -109,7 +109,7 @@ export function chuanHoaDieuChinh(p: Principal, iv: any, input: DieuChinhVao | n
     && performerName === (iv.performer_name ?? null)
     && soBuoi === (iv.so_buoi ?? null);
   if (same) {
-    throw badRequest('Điều chỉnh thì phải đổi ít nhất một thứ: mô tả, Số buổi hoặc người thực hiện. Không đổi gì thì chọn Giữ nguyên.');
+    throw badRequest('Điều chỉnh thì phải đổi ít nhất một thứ: mô tả, Số buổi hoặc người thực hiện. Không đổi gì thì chọn Tiếp tục.');
   }
   /* Mô tả rỗng chỉ xảy ra khi KHÔNG đổi mô tả (mô tả mới phải ≥ 8 ký tự): giữ đúng bản cũ, PA chưa có mô tả thì vẫn NULL. */
   return {

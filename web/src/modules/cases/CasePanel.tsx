@@ -1,4 +1,5 @@
 import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { DongQuyChe, KhungTrongThe, Truong, useBaoDangSua } from '../../ui/KhungPanel.tsx';
 import { NguoiAnh } from '../../ui/AnhNguoi.tsx';
 import { TheoDoiDauViec } from '../../ui/KhoiPtHan.tsx';
@@ -363,7 +364,7 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
   const caseGap = !moCase && ttCase === 'dang' ? (
     <div className="muc cs-buoc" data-tt="dang" data-case-gap>
       <p className="muc-h">Case<span className="muc-phu">{choXacNhan ? t('chờ xác nhận') : phuCase}</span>
-        <span className="phai-h"><button type="button" className="link-nho min-h-[44px] sm:min-h-0" aria-expanded={false} onClick={() => setMoCase(true)}>{t('Mở')} ›</button></span></p>
+        <span className="phai-h"><button type="button" className="link-nho inline-flex min-h-[44px] items-center gap-1.5 sm:min-h-0" aria-expanded={false} onClick={() => setMoCase(true)}>{t('Mở')} <MuiChev noi nho mo={false} /></button></span></p>
     </div>
   ) : null;
   const tomCase = [
@@ -371,8 +372,8 @@ export function ThanCase({ data, setData, reload, onChanged, onDoiChu, dich: dic
     primary?.label ? dich(primary.label) : null,
   ].filter(Boolean).join(' · ');
   const nutGap = viecXn ? (
-    <span className="phai-h"><button type="button" className="link-nho min-h-[44px] sm:min-h-0" aria-expanded={moCase} onClick={() => setMoCase(!moCase)}>
-      {moCase ? t('Thu gọn') : t('Xem Case')} {moCase ? '▴' : '▾'}</button></span>
+    <span className="phai-h"><button type="button" className="link-nho inline-flex min-h-[44px] items-center gap-1.5 sm:min-h-0" aria-expanded={moCase} onClick={() => setMoCase(!moCase)}>
+      {moCase ? t('Thu gọn') : t('Xem Case')} <MuiChev noi nho mo={moCase} /></button></span>
   ) : null;
   /* N331 (mockup v53): MT mới còn SOS mà còn PA đang chạy → SOS cũ → mới, điểm, quy chế ngay ở Case (cả khi gập). */
   const paChon = canDong ? (data.interventions ?? []).find((x: any) => x.chonPa) : null;
@@ -1550,7 +1551,7 @@ function DongKetQua({ f, homNay, ngan, ct, moSan = false, onSua, lamMoi }: { f: 
   const dsBuoi = theoBuoi ? buoi : buoi.filter((b) => !trung(b) || coTraLoiTutor(b) || !!b.nhanXetTutor || !!b.hinhThuc || (!!b.tutor && b.tutor !== f.observerName && !note.includes(b.tutor)));
   const tre = f.late ? soNgayGiua(f.cycleDue, f.observedOn) : null;
   const coChu = !!note || buoi.some((b) => b.nhanXet);
-  const khac = f.nextStep && f.nextStep !== 'continue' ? NEXT_STEP_LABEL[f.nextStep as keyof typeof NEXT_STEP_LABEL] ?? f.nextStep : null;   // "Giữ nguyên" là mặc định: không in
+  const khac = f.nextStep && f.nextStep !== 'continue' ? NEXT_STEP_LABEL[f.nextStep as keyof typeof NEXT_STEP_LABEL] ?? f.nextStep : null;   // "Tiếp tục": không in
   const dongBuoi = dsBuoi.length > 0 && (
     <ol className="lsc-buoi lsc-duoi" aria-label={t('Các dòng tutor')}>
       {dsBuoi.map((b, i) => <DongBuoiTutor key={i} b={b} i={buoi.indexOf(b)} nhieu={buoi.length > 1} cu={tungBuoi(f)} anChu={!theoBuoi && trung(b)} />)}

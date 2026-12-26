@@ -74,4 +74,8 @@ export const EN_DOT39B = {
   'PA không còn chạy, không cần kết thúc.': 'This plan is no longer running, so there is nothing to end.',
   '"Chưa đủ dữ liệu" thì chưa kết thúc phương án được — chọn Tiếp tục, Điều chỉnh hoặc Thay PA; cần kết thúc thì nhờ Head.': '"Not enough data" cannot end a plan — choose Continue, Adjust or Replace; to end it, ask the Head.',
   'Đề xuất PA khác chỉ đi cùng quyết định Tiếp tục — PA hiện tại chạy tới khi Head duyệt.': 'Proposing another plan only goes with Continue — the current plan runs until the Head approves.',
+  'PA kết thúc khi Head duyệt; Head bấm thì kết thúc ngay.': 'The PA ends once the Head approves; when the Head clicks, it ends right away.',
+  'Chọn <b>Tiếp tục</b> và ghi <b>Hướng cải thiện</b>, hoặc <b>Điều chỉnh</b>.': 'Choose <b>Continue</b> and write <b>Next steps</b>, or <b>Adjust</b>.',
+  'GV, GVCN bấm thì thành thẻ <b>Kết thúc PA</b> ở Chờ duyệt; bạn bấm thì kết thúc ngay.': 'When a teacher or core teacher clicks, it becomes an <b>End PA</b> card in Pending approval; when you click, it ends right away.',
+  'Chọn <b>Tiến triển</b>, gõ <b>Nhận xét</b>.': 'Choose <b>Progress</b>, type a <b>Comment</b>.',
 } satisfies Record<string, Dich>;

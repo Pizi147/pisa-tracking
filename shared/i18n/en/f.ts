@@ -46,9 +46,7 @@ export const EN_F = {
   'Ghi kết quả': 'Record result',
 
   /* Ghi kết quả PA (chủ SP 14/10 tối) */
-  'Tiến triển ({n} tuần)': 'Progress ({n} weeks)',
   'Nhận xét buổi {n}': 'Session {n} comment',
   'Ghi rõ hơn — ít nhất 8 ký tự': 'Add more detail — at least 8 characters',
-  'Sửa PA này': 'Edit this PA',
   'Cách điều chỉnh': 'How to adjust',
 } satisfies Record<string, Dich>;

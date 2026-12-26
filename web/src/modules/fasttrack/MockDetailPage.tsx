@@ -370,7 +370,7 @@ export default function MockDetailPage() {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <h1 className="m-0 min-w-0 break-words text-xl font-bold text-slate-100">
               <span className="sr-only">{t('Hồ sơ Mock Test ·')} </span>
-              <Link to={`/hoc-vien/${d.student.id}`} className="text-inherit no-underline hover:underline" title={t('Hồ sơ học viên')}>
+              <Link to={`/hoc-vien/${d.student.id}`} className="di-trang text-inherit no-underline" title={t('Hồ sơ học viên')}>
                 {d.student.name}
               </Link>
             </h1>
@@ -1030,8 +1030,8 @@ export const MuiMoDong = ({ mo }: { mo: boolean }) => <MuiChev noi mo={mo} />;
 export function LopLucTest({ lop, nay, xem }: { lop: { id: number; code: string } | null; nay: { id: number; code: string } | null; xem: readonly number[] }) {
   return (
     <>
-      {lop && !xem.includes(lop.id) ? lop.code : lop ? <Link to={`/hoc-vien/lop/${lop.id}`} className="link no-underline hover:underline">{lop.code}</Link> : '—'}
-      {nay && <span className="ml-1 text-xs font-medium text-slate-400">· {t('nay')} {xem.includes(nay.id) ? <Link to={`/hoc-vien/lop/${nay.id}`} className="link font-medium no-underline hover:underline">{nay.code}</Link> : nay.code}</span>}
+      {lop && !xem.includes(lop.id) ? lop.code : lop ? <Link to={`/hoc-vien/lop/${lop.id}`} className="link no-underline">{lop.code}</Link> : '—'}
+      {nay && <span className="ml-1 text-xs font-medium text-slate-400">· {t('nay')} {xem.includes(nay.id) ? <Link to={`/hoc-vien/lop/${nay.id}`} className="link font-medium no-underline">{nay.code}</Link> : nay.code}</span>}
     </>
   );
 }

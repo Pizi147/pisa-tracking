@@ -736,4 +736,32 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     assert(/if \(mau && !nhap\.trim\(\)\)/.test(web('modules/fasttrack/NhanXet.tsx')) && /if \(canNhom && !nx\.trim\(\)\)/.test(web('modules/fasttrack/HopNhapDiemHop.tsx')), 'nhận xét MT chỉ điền ô trống');
     assert(/if \(gui\.length > toiDa\)/.test(web('modules/fasttrack/NhanXet.tsx')) && /<DemChu n=\{gui\.length\}/.test(web('modules/fasttrack/NhanXet.tsx')), 'trần nhận xét phải đo chữ gửi đi');
   }));
+
+  // ---------------------------------------------------------------- Việc 10 · dòng việc nói tên phương án; quyết định "Tiếp tục"
+  await checkAsync('39b-10a · PA "Khác" ở Công việc: dòng việc, PA đang chạy, Việc đã xong mang tên GV đặt, không lặp mô tả; PA thường giữ như cũ', async () => {
+    const [{ myWork }, tongQuan, { viecXongCua }] = await Promise.all([import('../worklist/mywork.ts'), import('../worklist/tongQuan.ts'), import('../phanTich/viecDaXong.ts')]);
+    thu(() => {
+      const { ivId } = paKhac(), { ivId: thuong } = caseMotPa({ pa: { description: 'Tập trung: nghe chép' } });
+      conn.prepare("UPDATE case_interventions SET approval_state = 'approved', status = 'started', started_date = ? WHERE id = ?").run(demoToday(), ivId);
+      const hen = (n: number) => { conn.prepare("UPDATE case_interventions SET action_due = date(?, ? || ' days') WHERE id IN (?, ?)").run(demoToday(), String(n), ivId, thuong); xoaNho(); };
+      hen(10);
+      const chay = new Map((tongQuan.sapToiCuaGv(P.lrTeacher).paDangChay as any[]).map((x) => [x.paId, x.tenPa]));
+      bang([chay.get(ivId), chay.get(thuong)], ['Học nhóm tối thứ Ba', 'Tập trung: nghe chép'], 'PA đang chạy');
+      hen(0);
+      const viec = new Map((myWork(P.lrTeacher, {}) as any).items.map((x: any) => [x.key, x.reason]));
+      bang([viec.get(`action:${ivId}`), viec.get(`action:${thuong}`)], ['Học nhóm tối thứ Ba', 'Tập trung: nghe chép'], 'dòng việc');
+      ghi(ivId); ghi(thuong); xoaNho();
+      const xong = new Map((viecXongCua(P.lrTeacher, { tu: demoToday(), den: demoToday() }) as any[]).map((x) => [x.key, x.ten]));
+      bang([xong.get(`action:${ivId}`), xong.get(`action:${thuong}`)], ['Học nhóm tối thứ Ba', d.INTERVENTION_KIND_LABEL.self_study], 'Việc đã xong');
+    });
+    const web = fs.readFileSync(path.join(process.cwd(), 'web/src/modules/congViec/PaDangChay.tsx'), 'utf8');
+    assert(/x\.kind === 'other_proposal' \? x\.tenPa/.test(web), 'khối PA đang chạy tách lại tên từ chuỗi máy chủ đã gọn');
+  });
+  check('39b-10b · quyết định PA gọi là "Tiếp tục" ở mọi chỗ; hướng dẫn nói đúng Head duyệt, lần cuối, Hoàn tác', () => {
+    const doc = (f: string) => fs.readFileSync(path.join(process.cwd(), f), 'utf8');
+    for (const f of ['shared/domain/quyChe.ts', 'server/src/cases/planRevisions.ts', 'shared/domain/cases.ts', 'shared/domain/paDongBo.ts', 'web/src/modules/cases/CapNhatTuan.tsx', 'web/src/modules/cases/CasePanel.tsx'])
+      assert(!doc(f).includes('Giữ nguyên'), `${f} còn "Giữ nguyên"`);
+    for (const f of ['shared/huongDan/gv.ts', 'shared/huongDan/ql.ts', 'docs/cam-nang/noi-dung/gv.mjs'])
+      for (const cu of ['Lưu xong thì hoàn thành Case', 'Lưu kết quả cuối', 'chốt — không Hoàn tác', 'Tiến triển (2 tuần)']) assert(!doc(f).includes(cu), `${f} còn "${cu}"`);
+  });
 }

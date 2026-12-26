@@ -10,7 +10,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const doc = (f: string) => fs.readFileSync(path.join(REPO, f), 'utf8').replace(/\r\n/g, '\n');
 const boChuThich = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ''));   // giữ số dòng
-const CHO_39A2_39B2 = /modules\/(congViec\/|classes\/(ClassOverviewPage|ThanhVienLop)|yThuc\/(ClassYThucCard|CaseSosControls)|students\/DanhSachHvLop|cases\/(CapNhatTuan|CasePanel|FormPa|TaiCho|QuickReport)|fasttrack\/(HopNhapDiemHop|NhanXet)|duyet\/TheYeuCau)/;
+const CHO_39A2_39B2 = /modules\/(congViec\/|classes\/(ClassOverviewPage|ThanhVienLop)|yThuc\/ClassYThucCard|students\/DanhSachHvLop)/;
 
 export async function runPrDot39gTests(t: YThucTestKit) {
   const { check, assert } = t;
@@ -30,7 +30,7 @@ export async function runPrDot39gTests(t: YThucTestKit) {
     for (const f of tep) {
       if (f.endsWith('ui/ChuDinhDang.tsx')) continue;   // nút Gạch chân của ô soạn: chữ người dùng tự gạch
       boChuThich(doc(f)).split('\n').forEach((dong, i) => {
-        const cho = CHO_39A2_39B2.test(f) || f.endsWith('MockDetailPage.tsx');   // 39b-1 cũng sửa tệp này: 39g chỉ đụng hàm MuiMoDong
+        const cho = CHO_39A2_39B2.test(f);
         if (/(?<![\w:-])!?underline(?![\w-])/.test(dong) && !cho) loi.push(`${f}:${i + 1} underline`);
         if (/hover:!?underline/.test(dong) && !cho) loi.push(`${f}:${i + 1} hover:underline`);
       });

@@ -22,9 +22,9 @@ export const quyCheKetQuaPa = (han: string | null, soTuan = 2): QuyChe => ({
   chiTiet: t('Lưu nháp không chốt, việc và hạn không đổi. Đã lưu thì sửa ở thẻ PA › Sửa kết quả.'),
 });
 
-/** GD-20c (mockup ⑫ C2): lưới Ghi kết quả PA — mọi dòng lưu với Giữ nguyên; đổi quyết định ở panel đầy đủ. */
+/** GD-20c (mockup ⑫ C2): lưới Ghi kết quả PA — mọi dòng lưu với Tiếp tục; đổi quyết định ở panel đầy đủ. */
 export const quyCheLuoiKetQua = (hanKe: string | null): QuyChe => ({
-  chu: hanKe ? t('Lưu = Giữ nguyên PA, kỳ sau hạn {han} · đổi quyết định: Mở đầy đủ', { han: hanKe }) : t('Lưu = Giữ nguyên PA · đổi quyết định: Mở đầy đủ'),
+  chu: hanKe ? t('Lưu = Tiếp tục PA, kỳ sau hạn {han} · đổi quyết định: Mở đầy đủ', { han: hanKe }) : t('Lưu = Tiếp tục PA · đổi quyết định: Mở đầy đủ'),
   chiTiet: t('Lưu nháp không chốt, việc và hạn không đổi. Đã lưu thì sửa ở thẻ PA › Sửa kết quả.'),
 });
 

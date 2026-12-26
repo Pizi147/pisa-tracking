@@ -1029,7 +1029,7 @@ export function stepsForMode(mode: string, outcome: string): NextStep[] {
 /**
  * QUYẾT ĐỊNH CỦA MỘT LẦN GHI KẾT QUẢ (PR-S2 · S4 · nguồn §8, rulebook §18.2 điểm 4).
  *
- * Giữ nguyên / Điều chỉnh / Thay là ba lựa chọn của nguồn; Kết thúc PA giữ theo rulebook §5; Xin hỗ trợ từ Quản lý là
+ * Tiếp tục / Điều chỉnh / Thay là ba lựa chọn của nguồn; Kết thúc PA giữ theo rulebook §5; Xin hỗ trợ từ Quản lý là
  * đường cũ, hiện thành nút chữ phụ. Mỗi quyết định dịch về đúng MỘT cặp (mode, nextStep) đã có, nên mọi luật của
  * `updateResult` vẫn kiểm như trước. Payload cũ `{ mode, nextStep }` vẫn nhận.
  */

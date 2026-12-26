@@ -79,7 +79,7 @@ export type PaQuyChe = {
 export function dauCase(data: CaseDetail, lop: string | null | undefined, ngCanh: string, lam: boolean) {
   const st = data.student;
   const han = lam ? <ChipHan loai="xac-minh-sos" han={data.sos?.dueOn ?? data.trangThaiV4?.han ?? null} chuThuong /> : null;
-  const ten = st ? <Link className="font-bold text-slate-100 no-underline hover:underline" to={duongHoSoHocVien(st.id)}>{st.name}</Link> : null;
+  const ten = st ? <Link className="di-trang font-bold text-slate-100 no-underline" to={duongHoSoHocVien(st.id)}>{st.name}</Link> : null;
   /* U01 #6 (audit 03/11, mockup `.facts`): đầu panel việc của Case = dải sự kiện Học viên · Lớp · Case · Mức · Hạn (nhãn trên, giá trị dưới). */
   const muc = data.sosLevel ? <ChipSos muc={data.sosLevel as 1 | 2 | 3} tinh /> : null;
   return {

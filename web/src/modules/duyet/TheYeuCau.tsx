@@ -446,7 +446,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
             {panel && cho && (yc.loai === 'y_thuc' || yc.loai === 'thu_hoi_y_thuc') && yc.doiTuongId != null && <KhoiDuyetYThuc measureId={yc.doiTuongId} />}
             {/* CD-GON (M4): "Nếu duyệt" lặp ý tiêu đề → mở bằng "Xem thêm" (và `title` nút Duyệt); panel vẫn có khối "Sau khi duyệt". */}
             {(biCat || moHet || (!!yc.neuDuyet && cho)) && !panel && (
-              <button type="button" className="order-last shrink-0 min-h-[44px] text-[12px] text-[color:var(--accent-strong)] hover:underline sm:min-h-0" onClick={() => setMoHet(!moHet)}
+              <button type="button" className="tai-cho order-last shrink-0 min-h-[44px] text-[12px] text-[color:var(--accent-strong)] sm:min-h-0" onClick={() => setMoHet(!moHet)}
                 aria-expanded={moHet}>{moHet ? t('Thu gọn') : t('Xem thêm')}</button>
             )}
             {/* AUDIT-1611 A2-25: đang soạn Từ chối → không hiện "Sau khi duyệt". */}
