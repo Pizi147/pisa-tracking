@@ -1,6 +1,7 @@
 /**
  * Đợt 50a (N505, N507): chương trình không có Test, môn tự đặt — phần máy chủ. Mỗi ca trong giao dịch cuộn lại.
  */
+import { duongNguyen } from '../platform/duongNetlify.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -712,5 +713,11 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     const tep = (fs.readdirSync(web, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f));
     const sot = tep.flatMap((f) => [...fs.readFileSync(path.join(web, f), 'utf8').matchAll(/(?:\/(?:skills|scores|tuan-thi)\/|[?&](?:mon|kn|phan)=)\$\{(?!encodeURIComponent\()[^}]*\}/g)].map((m) => `${f}: ${m[0]}`));
     assert(tep.length > 200 && !sot.length, sot.join(' | '));
+  });
+  check('50a-10 · Netlify: tên môn có "/" "%" giữ bản mã hoá ở đường API; đường khác nhau hay thiếu rawUrl thì giữ event.path', () => {
+    const go = 'https://x.app/api/attempts/5/skills/m%3AV%C4%83n%2FS%E1%BB%AD/score?a=1', nguyen = '/api/attempts/5/skills/m%3AV%C4%83n%2FS%E1%BB%AD/score';
+    assert(duongNguyen('/api/attempts/5/skills/m:Văn/Sử/score', go) === nguyen, 'giải mã rồi → lấy bản gốc');
+    assert(duongNguyen(nguyen, go) === nguyen && duongNguyen('/api/a/50%', 'https://x.app/api/a/50%25') === '/api/a/50%25', 'chưa giải mã, dấu %');
+    assert(duongNguyen('/.netlify/functions/api/x', go) === '/.netlify/functions/api/x' && duongNguyen('/api/x', undefined) === '/api/x', 'khác đường, thiếu');
   });
 }
