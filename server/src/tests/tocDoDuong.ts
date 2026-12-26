@@ -2575,6 +2575,8 @@ export const TRAN_GHI_LO = {
   doiTuanBatDauHoanTac: 156,   // đo PR-12: 120 câu, 326 dòng (lớp mới, dời cả 3 MT; cùng ca không chụp 98 câu → chụp + 22) → max(120 + 10, ⌈120 × 1,3⌉)
   /** PR-12 B5-07: POST /cycles/:id/tuan-bat-dau/hoan-tac — quyền + daoLai một bản ghi + nhật ký; đo trong prDoiMoc DM-7. */
   hoanTacTuanBatDau: 36,
+  /** Đợt 52: POST /cycles/:id/target-revision · /mon-dang-ky (HV nhiều Case mở nhất) có Hoàn tác, và hai đường …/hoan-tac; đo trong prDot52 D52-2. */
+  doiTargetHoanTac: 45, hoanTacTarget: 24, doiMonHoanTac: 414, hoanTacMon: 77,   // đo 34 · 14 · 318 · 59 câu → max(đo + 10, ⌈đo × 1,3⌉)
   /** N351: GET /cycles/:id/mt-se-doi · GET /classes/:id/progress/mt-se-doi (cả lớp, câu không theo số HV); đo trong prDot10b Dot10-10g. */
   xemMtSeDoi: 18, xemMtKhaiGiang: 15,   // đo 15 · 12 (lớp 6 HV) → + 3
   /** PR-12 K5-13: POST /ke-hoach-test/dot từ hộp kỹ năng luôn `hoanTac` — dời một kỹ năng MT1 + chụp `ghi_dao`; đo PR-12: 115 câu (không chụp 83) → ⌈115 × 1,3⌉. */
@@ -2583,7 +2585,7 @@ export const TRAN_GHI_LO = {
   /** PC-GV-A: POST /phan-cong/luu 8 lớp (trần một lần lưu) mỗi lớp một ô + 1 Case + 1 PA chuyển, hôm nay — lõi chung (kiểm + ghi_dao + áp + chuyển + nhật ký); đo trong prPhanCongGv. */
   luuPhanCong8Lop: 179,   // Đợt 36b: +1 câu CỐ ĐỊNH (bỏ dòng phân công không đổi khỏi bản ghi Hoàn tác), đo 178 → 179 · Đợt 32d (N464): +2 câu CỐ ĐỊNH cho cả lần lưu (tin GV cũ thôi dạy, `dongBoTinThoi`), đo 176 → 178, một lượt mạng · Đợt 13 (N367): đo 172 — một tin mỗi người nhận việc cho cả lần lưu (đọc theo lô + ghi tin), không theo số lớp · LUU-PC-LO: đo 127 câu (trước gom theo lô: 241, ~30 / lớp; nay ~16 / lớp, phần còn lại chủ yếu là câu GHI mỗi lớp) → max(127 + 10, ⌈127 × 1,3⌉)
   /** PC-GV-A: POST /phan-cong/hoan-tac cả lô 8 lớp trên (daoLai đọc / xoá theo lô, bỏ dòng không đổi). */
-  hoanTacPhanCong8Lop: 75,   // Đợt 37a: +1 câu CỐ ĐỊNH cho cả lô (`coNguoiGhi`: việc vừa sinh đã có người ghi), đo 74 → 75 · Đợt 36b: +10 câu CỐ ĐỊNH cho cả lô, không theo số lớp (8 ghi lại sổ nghĩa vụ + 2 kiểm luật sau khi đảo), đo 64 → 74 · GV-1 (N58, rà PTA E): +2 câu CỐ ĐỊNH — người theo dõi `gvcn` tính lại theo GVCN sau khi đảo (UPDATE + DELETE cho cả lô, không theo lớp) · đo 47 câu (trước 68) → max(47 + 10, ⌈47 × 1,3⌉)
+  hoanTacPhanCong8Lop: 76,   // Đợt 52: +1 câu CỐ ĐỊNH cho cả lô (lớp nào đã kết thúc → hỏi Mở lại lớp), đo 75 → 76 · Đợt 37a: +1 câu CỐ ĐỊNH cho cả lô (`coNguoiGhi`: việc vừa sinh đã có người ghi), đo 74 → 75 · Đợt 36b: +10 câu CỐ ĐỊNH cho cả lô, không theo số lớp (8 ghi lại sổ nghĩa vụ + 2 kiểm luật sau khi đảo), đo 64 → 74 · GV-1 (N58, rà PTA E): +2 câu CỐ ĐỊNH — người theo dõi `gvcn` tính lại theo GVCN sau khi đảo (UPDATE + DELETE cho cả lô, không theo lớp) · đo 47 câu (trước 68) → max(47 + 10, ⌈47 × 1,3⌉)
   /** OV-15f: PUT /hoc-vien-lop/lich-thi/:cycleId (kết luận + ghi chú: quyền, đọc / ghi 5 cột lich_thi_*, nhật ký) */
   luuLichThi: 24,   // đo 14 câu, 11 dòng → max(14 + 10, ⌈14 × 1,3⌉)
   /** OV-15f: POST /hoc-vien-lop/xuat mẫu "Theo dõi SOS" cả lớp MB FT 101 (quyền theo lớp, dangSos, Case của các em trong tệp). */

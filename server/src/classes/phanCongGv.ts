@@ -181,7 +181,7 @@ function luuPhanCongGop(p: Principal, body: { lop?: unknown; hieuLuc?: HieuLucVa
 
   /* RKC-4b (PTA 07/11): phân công ở lớp đã kết thúc → hỏi "Mở lại lớp để phân công?" rồi Mở lại cùng giao dịch (Mở lại có nhật ký; Kết thúc lại được). */
   const daKetThuc = lop.filter((l) => cls.get(l.classId)?.status === 'finished');
-  if (daKetThuc.length) canXacNhan('Lớp {ds} đã kết thúc — Mở lại lớp để phân công?', { ds: daKetThuc.map((l) => l.code).join(', ') }, 'Mở lại lớp');
+  hoiMoLai(daKetThuc.map((l) => l.code));
   /* Đợt 21: đọc trong giao dịch, gửi cùng `BEGIN` (hàm cuối: người nhận việc Nhận thông tin, `sinhNhanTinDoiGv`). */
   docKhiMo([() => docHienTai(ids), () => docBanGiaoLo(ids), () => viecDoiGvMo(ids), ...(homNay ? [() => nhanTrongNgay(ids, hom)] : []),
     () => { const chon = boChonNhanTin(cvxlCacLop(ids)); for (const l of lop) chon(l.classId, l.branchId); }]);
@@ -667,6 +667,14 @@ function dongCho(ids: unknown): any[] {
   return rows;
 }
 
+const hoiMoLai = (ma: readonly string[]): void => { if (ma.length) canXacNhan('Lớp {ds} đã kết thúc — Mở lại lớp để phân công?', { ds: ma.join(', ') }, 'Mở lại lớp'); };
+/** Đợt 52: đổi mốc, huỷ lịch, Hoàn tác ở lớp đã kết thúc — hỏi và mở lại như lúc lưu. Gọi TRONG giao dịch: chưa đồng ý thì cả thao tác cuộn lại. */
+function moLaiDaDong(p: Principal, ids: readonly number[]): void {
+  const dong = db().prepare(`SELECT id, code FROM classes WHERE status = 'finished' AND id IN (SELECT value FROM json_each(?)) ORDER BY id`).all(JSON.stringify(ids)) as { id: number; code: string }[];
+  hoiMoLai(dong.map((c) => c.code));
+  for (const c of dong) moLaiLop(p, c.id);
+}
+
 /** ĐỔI MỐC lịch chờ: sang tuần khác, hoặc "Ngay hôm nay" → áp ngay (Case / PA chuyển). `dao` = khoá Hoàn tác. */
 export function doiMocCho(p: Principal, ids: unknown, hieuLuc: HieuLucVao | undefined): { lo: number | null; dao: number } {
   if (!hieuLuc) throw badRequest('Hiệu lực không hợp lệ.');
@@ -675,6 +683,7 @@ export function doiMocCho(p: Principal, ids: unknown, hieuLuc: HieuLucVao | unde
   const conn = db();
   return tx(() => {
     const rows = dongCho(ids);
+    moLaiDaDong(p, rows.map((r) => r.class_id));
     const g = new GhiDao(conn);
     const rid = rows.map((r) => r.id as number);
     const dk = `id IN (${inHang(rid.length)})`;
@@ -708,6 +717,7 @@ export function huyCho(p: Principal, ids: unknown): { dao: number } {
   const conn = db();
   return tx(() => {
     const rows = dongCho(ids);
+    moLaiDaDong(p, rows.map((r) => r.class_id));
     const rid = rows.map((r) => r.id as number);
     const dk = `id IN (${inHang(rid.length)})`;
     const g = new GhiDao(conn);
@@ -788,6 +798,7 @@ export function hoanTacLuu(p: Principal, o: { lo?: unknown; dao?: unknown }): vo
       kiemSauDao(conn, g, dong, lops);
       for (const l of lops) ghiSoTheoLop(l);   // sổ nghĩa vụ ghi lại theo phân công vừa trả về (một lô trước COMMIT)
     }
+    moLaiDaDong(p, lops);   // sau khi đảo được: vướng thì báo vướng ngay, không hỏi trước
     /* 32f: chỉ ô mà lần đảo này để trống (ô được trả về GV cũ thì lớp vẫn có người, khỏi đọc). */
     const pcMuc = muc.filter((m) => m.bang === 'teacher_assignments'), oCua = (r: any) => `${r.class_id}|${r.skill}|${r.is_core}`;
     const oTraVe = new Set(pcMuc.filter((m) => m.k === 'sua').flatMap((m) => m.truoc).map(oCua));

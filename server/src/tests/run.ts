@@ -10720,6 +10720,9 @@ await runPrDot39a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* GIAM-DOC-TURSO (26/12): đọc ít dòng, kết quả giữ nguyên; log mỗi lời gọi có số đo Turso. */
 const { runPrGiamDocTursoTests } = bocTep('prGiamDocTurso', await import('./prGiamDocTurso.tests.ts'));
 await runPrGiamDocTursoTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* Đợt 52: bảy lỗi nhỏ gom lại. */
+const { runPrDot52Tests } = bocTep('prDot52', await import('./prDot52.tests.ts'));
+await runPrDot52Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 39b (N479, N494): nhãn mẫu, tên phương án "Khác", dòng Bài đã làm. */
 const { runPrDot39bTests } = bocTep('prDot39b', await import('./prDot39b.tests.ts'));
 await runPrDot39bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);

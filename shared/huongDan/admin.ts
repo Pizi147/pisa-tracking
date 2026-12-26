@@ -254,7 +254,7 @@ export const HD_ADMIN: HuongDan = {
       dangO: { cau: 'Tìm HV, lớp trong chi nhánh; xem nhanh một HV.', sau: { chu: 'Lịch Test tuần', duong: TEST } },
       muc: [mucGv('hoc-vien', 'hv-tim'), { id: 'ad-hvl-goc', ten: 'Xem và lọc', buoc: ['Ô <b>Xem</b>: phạm vi chi nhánh của bạn; tab <b>Tất cả</b> · <b>Lịch thi</b> · <b>Phân công GV</b>.', 'Bấm dòng HV mở panel một HV.'], chi: { hd: 'hvl-goc', duong: HV, chu: 'Tab và lọc của trang ở hàng này.' } },
         { id: 'ad-hvl-them', viec: 'them-hv', ten: 'Thêm lớp, thêm học viên', buoc: ['<b>+ Lớp</b>: chọn <b>Chi nhánh</b>, <b>Chương trình</b>, gõ <b>Số lớp</b>.', '<b>+ Thêm học viên</b>: dán vùng bảng từ Excel (chỉ chỗ này dán được) hoặc gõ từng HV.'] },
-        { id: 'ad-hvl-phan-cong', viec: 'doi-gv-lop', ten: 'Phân công GV', buoc: ['Tab <b>Phân công GV</b>: mọi lớp đang chạy của chi nhánh; bấm ô, chọn GV.', '<b>Lưu</b> cuối dòng, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.', 'Ô <b>Chờ đổi</b>: <b>Đổi ngày</b> hoặc <b>Huỷ lịch đổi</b>.'] }],
+        { id: 'ad-hvl-phan-cong', viec: 'doi-gv-lop', ten: 'Phân công GV', buoc: ['Tab <b>Phân công GV</b>: mọi lớp đang chạy của chi nhánh; bấm ô, chọn GV.', 'Ô trống: chọn là lưu. Đổi người: <b>Lưu</b> cuối dòng, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.', 'Ô <b>Chờ đổi</b>: <b>Đổi ngày</b> hoặc <b>Huỷ lịch đổi</b>.'] }],
     },
     {
       id: 'ho-so-lop', ten: 'Hồ sơ lớp', duong: ['/hoc-vien/lop'],

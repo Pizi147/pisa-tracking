@@ -21,7 +21,7 @@ import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import {
   LOI_TUAN_BAT_DAU, LUA_CHON_SAU_THI, ROUTE_KHAC, ROUTE_LO_TRINH_MOI, ghepMucTieu, kiemLopLoTrinhMoi, routeGoiYLoTrinhMoi, tenRoute, tenMonNgan, ngay, LUA_CHON_SAU_THI_CU, NHAN_SAU_THI, PERMISSIONS, chuTargetKck, duongHoSoHocVien, goiYSauThi, huongTiep, nhanDaXong, trangThaiSauThi, tuanHopLe, tuanLich,
   type DongSauThi, type HuongSauThi, type LuaChonSauThi,
-  chuMon, luuMon, type MonVao, docNgayNhap, canNamGan,
+  chuMon, luuMon, tachKck, type MonVao, docNgayNhap, canNamGan,
   TRAN_CHU_DAI, type ViecSeGiao,
 } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
@@ -38,7 +38,7 @@ import { thongBaoTrangThai } from '../students/trangThaiHv.ts';
 import { closeCasesBySystem, dongPhoiHopLoTrinh, moLaiCaseHeThongDong, moLaiPhoiHopLoTrinh, type ChupCaseDong } from '../cases/systemClose.ts';
 import { ghiBanChup } from './banChup.ts';
 import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
-import { docTarget, updateCycle } from '../fasttrack/cycles.ts';
+import { chanThemKck, docTarget, updateCycle } from '../fasttrack/cycles.ts';
 import { apMonDangKy } from '../fasttrack/monDangKy.ts';
 import { henDienMoc } from '../cases/sosAuto.ts';
 import { datLaiHanKhiHocTiep, hoanTacHanHocTiep } from '../cases/hanChuyenLop.ts';
@@ -689,6 +689,7 @@ export function chonBuocTiep(p: Principal, cycleId: number, input: ChonBuocTiepV
   /* Target (Sửa) kiểm TRƯỚC khi ghi — cùng luật `docTarget` của hocLai / lệnh: sai → 400 ngay, không để lượt hẹn / lệnh mang Target hỏng. */
   const mucTieu = input.mucTieu === undefined || input.mucTieu === null || input.mucTieu === '' ? null : input.mucTieu;
   const tg = mucTieu === null ? null : docTarget(mucTieu);
+  if (tg?.kck && !o.hoanTac) chanThemKck(p, c0.student_id, true, c0.khong_cam_ket || tachKck((JSON.parse(c0.buoc_tiep_json ?? '{}') as GhiBuocTiep).vao?.mucTieu).kck);   // Đợt 52
   const tgLenh = tg ? ghepMucTieu(tg.target, tg.kck) : null;
   const ghiChu = chuTuDo(input.ghiChu, 'Ghi chú', TRAN_CHU_DAI);
   /* P7 (N12): Lộ trình mới — lộ trình + lớp đích hợp loại, kiểm TRƯỚC khi ghi (cùng hàm panel xem trước). Hộp "Tạm dừng / Kết thúc học": ngày + lý do. */

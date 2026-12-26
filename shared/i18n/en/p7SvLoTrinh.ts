@@ -21,7 +21,6 @@ export const EN_P7_SV_LO_TRINH = {
   'Cần chọn lớp / lộ trình': 'Needs a class / pathway',
   'Xử lý tiếp · {ten}': 'Continue · {ten}',
   'Đã huỷ — chưa làm gì.': 'Cancelled — nothing was done.',
-  'Hoàn tác chỉ phần thông tin': 'Undo covers the info part only',
   'Đã hoàn tác {ok}/{n}': 'Undone {ok}/{n}',
   'Đóng kết quả': 'Close results',
   'Lộ trình gần nhất': 'Latest route',

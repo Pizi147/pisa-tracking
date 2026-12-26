@@ -124,7 +124,7 @@ import { canHoTroLop } from '../classes/canHoTro.ts';
 import * as thongTinLopSvc from '../classes/thongTinLop.ts';
 import * as xoaKetThucLopSvc from '../classes/xoaKetThucLop.ts';
 import * as suaCaLopSvc from '../classes/suaCaLop.ts';
-import * as monDangKySvc from '../fasttrack/monDangKy.ts';
+import * as hoanTacMonSvc from '../fasttrack/hoanTacMon.ts';
 import * as doiLoTrinhSvc from '../fasttrack/doiLoTrinh.ts';
 import * as xoaHocVienSvc from '../students/xoaHocVien.ts';
 import * as xoaTaiKhoanSvc from '../platform/xoaTaiKhoan.ts';
@@ -251,7 +251,7 @@ api.use((req, _res, next) => {
 /*
  * N198 (chủ SP 10/12): MỘT cổng cho mọi đường GHI vào một lượt (`/attempts/:id/…` — điểm, xoá / huỷ điểm, dời, "-", bỏ kỹ năng, hạn, khôi phục): lượt của
  * lộ trình FT đã kết thúc → 403 trừ Head / Quản trị. Phối hợp SOS (việc theo Case, không sửa MT) không qua cổng. Đường theo body (`/ke-hoach-test/dot`,
- * `/thi-lai`, Xếp hàng loạt) chặn trong hàm nghiệp vụ (`luuDot`, `thiLai`) — cùng `chanLuotLtDong`.
+ * Xếp hàng loạt) chặn trong hàm nghiệp vụ (`luuDot`, `thiLai`) — cùng `chanLuotLtDong`.
  * N363: đường chỉ ghi điểm (`DUONG_DIEM`: điểm, nhận xét ô, huỷ / khôi phục điểm) mở thêm cho GV, GVCN của lớp ghi trên lượt.
  */
 const DUONG_DIEM = /^\/attempts\/[^/]+\/(scores\/[^/]+(\/phu-trach)?|skills\/[^/]+\/huy-diem)\/?$/i;
@@ -1267,18 +1267,6 @@ api.post('/attempts/:id/skills/:skill/huy-diem', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return absenceSvc.huyDiemKn(principalOf(req), pInt(req, 'id'), String(req.params.skill), req.body?.huy !== false,
     typeof req.body?.lyDo === 'string' ? req.body.lyDo : null);
-}));
-
-/** PR-XLMT (T37 "ép vào đợt trùng"): Quản lý cho thi lại kỹ năng đã có điểm — xoá ô (lịch sử giữ), đặt tuần mới. */
-api.post('/ke-hoach-test/thi-lai', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  const b = req.body ?? {};
-  const periodId = toInt(b.periodId);
-  if (!periodId) throw badRequest('Cần chọn tuần thi lại.');
-  return keHoachSvc.thiLai(principalOf(req), {
-    attemptId: toInt(b.attemptId) ?? 0, skills: Array.isArray(b.skills) ? b.skills.map(String) : [],
-    periodId, lyDo: String(b.lyDo ?? ''), force: b.force === true,
-  });
 }));
 
 api.post('/attempts/:id/deadline', requireAuth, wrap((req) => {
@@ -2471,8 +2459,10 @@ api.post('/cycles/:id/mon-dang-ky', requireAuth, wrap((req) => {
   const b = (req.body ?? {}) as Record<string, any>;
   if (!('monDangKy' in b)) throw badRequest('Thiếu môn học — gửi danh sách môn (null = đủ môn).');
   if (!b.xemTruoc) maybeSimulateSaveFailure();
-  return monDangKySvc.apMonDangKy(principalOf(req), pInt(req, 'id'), b.monDangKy, { xemTruoc: b.xemTruoc === true });
+  return hoanTacMonSvc.doiMonCoHoanTac(principalOf(req), pInt(req, 'id'), b.monDangKy, { xemTruoc: b.xemTruoc === true });
 }));
+/** Đợt 52: Hoàn tác lần đổi môn { dao } — bài, Case, tín hiệu, việc về y như trước; đã có thay đổi sau đó thì 409. */
+api.post('/cycles/:id/mon-dang-ky/hoan-tac', requireAuth, wrap((req) => hoanTacMonSvc.hoanTacMon(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dao)));
 
 /** LO-TRINH-THEO-HV (chủ SP 11/11): đổi lộ trình của em { route, lyDo? } — lịch MT theo lộ trình mới, lượt có điểm giữ; trả tóm tắt + `dao` (Hoàn tác). */
 api.post('/cycles/:id/lo-trinh', requireAuth, wrap((req) => {
@@ -2571,8 +2561,10 @@ api.post('/students/:id/de-xuat-chuyen-lop', requireAuth, wrap((req) => {
 /** Đổi Target: có hiệu lực từ ngày ghi trở đi, KHÔNG chấm lại các lượt đã chốt. */
 api.post('/cycles/:id/target-revision', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return cycleSvc.reviseTarget(principalOf(req), pInt(req, 'id'), req.body ?? {});
+  return cycleSvc.doiTargetCoHoanTac(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
+/** Đợt 52: Hoàn tác lần đổi Target { dao }. */
+api.post('/cycles/:id/target-revision/hoan-tac', requireAuth, wrap((req) => cycleSvc.hoanTacTuanBatDau(principalOf(req), pInt(req, 'id'), (req.body ?? {}).dao)));
 
 /*
  * "GHI NHẬN NHANH CỦA GIÁO VIÊN" ĐÃ BỎ HẲN Ở VÒNG 4 — cùng với khu "Điểm chính thức".

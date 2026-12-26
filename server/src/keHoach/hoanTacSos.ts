@@ -18,7 +18,7 @@ type Dong = Record<string, unknown>;
 type Muc = { k: 'sua' | 'tao' | 'xoa'; bang: string; truoc: Dong[]; sau: Dong[] };
 
 /** Bảng cha trước bảng con; điều kiện theo HV nên bền qua lần lưu (luật của `chupKhac`). Bảng sót → D35-11 (so cả DB) đỏ. */
-function dongSos(sid: number): DongChup[] {
+export function dongSos(sid: number): DongChup[] {
   const cs = '(SELECT id FROM sos_cases WHERE student_id = ?)', ph = '(SELECT id FROM sos_coordination_actions WHERE student_id = ?)', bp = '(SELECT id FROM viec_bao_ph WHERE student_id = ?)';
   const theo = (bang: string, dk: string, n = 1): DongChup => ({ bang, dk, args: Array(n).fill(sid), k: 'ca' });
   return [
