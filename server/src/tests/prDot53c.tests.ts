@@ -38,10 +38,15 @@ export async function runPrDot53cTests(t: any) {
   };
   for (const nhac of [false, true]) check(`53c-10 · việc Trao đổi với PH ${nhac ? 'của nhắc nhở' : 'của lần xử lý'}: lộ trình đang học trả lại được, thành lộ trình cũ thì hết nút (panel, thẻ nội dung); yêu cầu đã gửi vẫn rút được`, thu(() => {
     const v = viecVp(nhac), xem = () => { xoaNho(); return baoPh.xemViecBaoPh(v.p, v.id); };
-    const the = () => { xoaNho(); return [...baoPh.noiDungCacEm(v.p, [v.sid], TODAY, {}, new Set([baoPh.khoaNd(v.sid, 'vi_pham'), baoPh.khoaNd(v.sid, 'nhac_nho')])).values()].flat().find((x: any) => x.id === v.id)?.coTheTraLai; };
+    const nd = () => { xoaNho(); return [...baoPh.noiDungCacEm(v.p, [v.sid], TODAY, {}, new Set([baoPh.khoaNd(v.sid, 'vi_pham'), baoPh.khoaNd(v.sid, 'nhac_nho')])).values()].flat().find((x: any) => x.id === v.id); };
+    const the = () => nd()?.coTheTraLai;
+    /** Rút xong có nút Hoàn tác (gửi lại) không: khung nhiều nội dung · chi tiết vi phạm. */
+    const guiLai = () => [nd().traLai.map((r: any) => r.guiLai), ...(nhac ? [tl.traLaiCuaViPham(v.p, xem().nhacNhoId, { consultant_user_id: v.tvv, student_id: v.sid }).dangMo.guiLai] : [])];
     bang([xem().coTheTraLai, the()], [true, true], 'lộ trình đang học');
     const y = tl.traLai(v.p, { lyDo: 'Ghi rõ HV thiếu bài nào', ...(nhac ? { violationId: xem().nhacNhoId } : { measureId: xem().measureId }) }).id;
+    bang(guiLai(), nhac ? [[true], true] : [[true]], 'lộ trình đang học: rút xong gửi lại được');
     sangLoTrinhMoi(v.sid);
+    bang(guiLai(), nhac ? [[false], false] : [[false]], 'lộ trình cũ: rút xong không gửi lại được');
     const x = xem();
     bang([x.coTheTraLai, x.nhanTraLai, x.traLai.map((r: any) => r.coTheRut)], [false, null, [true]], 'lộ trình cũ');
     tl.rutTraLai(v.p, y);

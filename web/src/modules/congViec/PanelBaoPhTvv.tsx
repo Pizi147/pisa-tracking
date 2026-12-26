@@ -84,7 +84,9 @@ export function KhoiNoiDung({ ds, dangTich, tich, daBao, onTich, onTuyen, trongL
   };
   const rut = async (x: NoiDung, y: TraLaiMo) => {
     await rutTraLai(y.id); onDoi?.();
-    toast.hoanTac(x.han ? t('Đã rút · hạn Trao đổi với PH {ngay} chạy lại', { ngay: ngayHan(x.han) }) : t('Đã rút'), () => {
+    const chu = x.han ? t('Đã rút · hạn Trao đổi với PH {ngay} chạy lại', { ngay: ngayHan(x.han) }) : t('Đã rút');
+    if (!y.guiLai) { toast.push('ok', chu); return; }
+    toast.hoanTac(chu, () => {
       guiTraLai(y.violationId ? { violationId: y.violationId } : { measureId: y.measureId! }, y.lyDo).then(onDoi, loiToast);
     }, { key: `tra-lai:${x.id}`, ms: HOAN_TAC_MS });
   };

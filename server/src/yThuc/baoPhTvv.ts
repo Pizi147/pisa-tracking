@@ -971,7 +971,7 @@ function ganTraLai(nds: NoiDungBaoPh[]): NoiDungBaoPh[] {
   const co = nds.filter((x) => x.measureId != null || x.nhacNhoId != null);
   const mo = traLaiDangMo({ violationIds: co.flatMap((x) => x.viPham.map((v) => v.id)), measureIds: co.flatMap((x) => x.measureId ?? []) });
   if (mo.length) for (const x of co) {
-    x.traLai = mo.filter((t) => (t.measureId != null && t.measureId === x.measureId) || x.viPham.some((v) => v.id === t.violationId));
+    x.traLai = mo.filter((t) => (t.measureId != null && t.measureId === x.measureId) || x.viPham.some((v) => v.id === t.violationId)).map((t) => ({ ...t, guiLai: x.coTheTraLai }));
     if (x.traLai.some((t) => t.measureId != null || x.nhacNhoId != null)) x.coTheTraLai = false;
   }
   return nds;

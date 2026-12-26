@@ -79,6 +79,7 @@ export function ChiTietViPham({ violationId, chiXem, onSua, onDaXoa, onMoXuLy, o
   const rut = async (y: TraLaiMo) => {
     await rutTraLai(y.id);
     setVua(null); reload();
+    if (!y.guiLai) { toast.push('ok', t('Đã rút')); return; }
     toast.hoanTac(t('Đã rút'), () => void guiTraLai({ violationId }, y.lyDo).then(reload, (e) => toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'))), { key: `rut-tra-lai:${y.id}`, ms: HOAN_TAC_MS });
   };
 
