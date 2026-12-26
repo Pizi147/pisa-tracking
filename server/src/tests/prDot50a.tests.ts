@@ -26,6 +26,7 @@ export async function runPrDot50aTests(t: YThucTestKit) {
   const { diemTuStanding }: any = await import('../worklist/diemDong.ts');
   const sysconfig: any = await import('../platform/sysconfig.ts');
   const intake: any = await import('../classes/intake.ts');
+  const nhatKy: any = await import('../platform/nhatKyQuanTri.ts');
   const week: any = await import('../platform/week.ts');
   const { emailThu } = await import('../seed/emailThu.ts');
   console.log('\nĐỢT 50a — chương trình không có Test, môn tự đặt');
@@ -619,6 +620,22 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     for (const v of [addDays(homNay, 1), 'hôm nay', '2026-02-31', '']) assert(loi(() => luu(v))?.status === 400, `nhận ${v}`);
     assert(ct('TOAN').baoCaoPhTu === null, 'lỗi mà vẫn ghi');
   }));
+  check('50a-9 · nhật ký: "Mốc Test: Không có Test", chương trình lặp ghi "Checkpoint mỗi n tuần"; không dòng "Đạt từ" trống → trống', thu(() => {
+    const dong = () => nhatKy.nhatKyQuanTri(P.admin, {}).dong[0].truong as { ten: string; cu: string | null; moi: string | null }[];
+    taoCt(); let g = dong();
+    bang(g.find((x) => x.ten === 'Mốc Test')?.moi, 'Không có Test', 'mốc');
+    assert(!g.some((x) => x.ten === 'Đạt từ'), 'có dòng Đạt từ trống');
+    taoCt({ code: 'LAP', name: 'Lặp', skills: ['listening'], lapMoiTuan: 6, nguongDat: 70 }); g = dong();
+    bang(g.find((x) => x.ten === 'Mốc Test')?.moi, 'Checkpoint mỗi 6 tuần', 'lặp');
+    bang(g.find((x) => x.ten === 'Đạt từ')?.moi, '70 %', 'đạt từ');
+    taoCt({ code: 'KM', name: 'Kèm', skills: [] }); bang(dong().find((x) => x.moi === 'Không chia môn')?.cu, null, '0 môn');
+  }));
+  check('50a-10 · bản Anh: tên bài "Test" không qua từ điển ("Test" ở đó là tên trang → "Tests")', () => {
+    for (const f of ['web/src/modules/classes/DauTrangLop.tsx', 'web/src/modules/cham/DiemTheoLop.tsx', 'web/src/modules/test/lichTest/KhoiNo.tsx']) {
+      const s = fs.readFileSync(path.join(REPO, f), 'utf8');
+      assert(/dichTenBai\(l\.nhan\)/.test(s) && !/\bdich\((l|luot)\.nhan\)/.test(s), `${f} dịch tên bài bằng dich()`);
+    }
+  });
   check('50a-9 · màn Chương trình và Tạo lớp có chỗ cho chương trình không có Test', () => {
     const qt = nguon('web/src/modules/platform/CatalogAdmin.tsx'), tao = nguon('web/src/modules/classes/ClassCreatePanel.tsx');
     for (const [ten, re] of [['nút Không có Test', /v: 'khong', nhan: t\('Không có Test'\)/], ['ô tick', /Báo cáo PH hằng tháng/], ['mã gợi ý', /maGoiY\(/], ['gửi 0', /lapMoiTuan: 0/], ['nút Tạo lớp', /nhan: t\('Tạo lớp'\)/]] as const) assert(re.test(qt), `CatalogAdmin thiếu ${ten}`);

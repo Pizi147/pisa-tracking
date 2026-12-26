@@ -254,7 +254,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   const coBai = BAI.length > 0;
   const cotRieng: { key: string; nhan: string; rong: number; giua?: boolean; xep?: boolean; bai?: boolean; o: (s: DongThuong) => ReactNode }[] = !khongTest ? [] : [
     { key: 'mon', nhan: t('Môn'), rong: coBai ? 16 : 20, o: (s) => (s.monHoc ?? mon).filter((k) => k !== 'tong_hop').map((k) => tenMonNgan(chuongTrinh, k)).join(' · ') || <span className="text-faint">–</span> },
-    { key: 'tvv', nhan: 'TVV', rong: coBai ? 14 : 16, o: (s) => s.tvv ?? <span className="text-faint">–</span> },
+    { key: 'tvv', nhan: t('TVV'), rong: coBai ? 14 : 16, o: (s) => s.tvv ?? <span className="text-faint">–</span> },
     { key: 'vao-lop', nhan: t('Vào lớp'), rong: coBai ? 10 : 13, xep: true, o: (s) => (s.vaoLop ? tuanLich(s.vaoLop, homNay) : <span className="text-faint">–</span>) },
     ...BAI.map((b) => ({ key: `${b.kind}-%`, nhan: [b.nhan, b.tuan && tuanLich(b.tuan, homNay)].filter(Boolean).join(' · '), rong: 13, giua: true, xep: true, bai: true, o: (s: DongThuong) => <OBaiTest b={tongBai(s, luotCua(s, b.kind))} /> })),
     ...(coViPham ? [{ key: 'vi-pham', nhan: t('Vi phạm'), rong: coBai ? 9 : 11, giua: true, xep: true, o: (s: DongThuong) => so0(s.viPham ?? 0) }] : []),

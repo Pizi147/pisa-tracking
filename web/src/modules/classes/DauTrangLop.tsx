@@ -22,7 +22,7 @@ import { DongChoDoi, type ChoDoiLop } from './TeacherAssignPanel.tsx';
 import { DaiLopChuyen } from './DaiChuyenLop.tsx';
 import type { TinhTrangXoaKetThuc } from './XoaKetThucLopPanel.tsx';
 import { TAB_HO_SO_LOP_NHAN, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, vaiXemHocVien, khungCua, laVaiQuanLy, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, ngay } from '@shared/domain/index.ts';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, dichTenBai, t } from '@shared/i18n/index.ts';
 import { duongViecLop, useViecLop } from './ThanhViecLop.tsx';
 import { NutTask, type EmLop } from '../congViec/NutTask.tsx';
 import type { LoaiTask } from '../congViec/mucTask.ts';
@@ -369,7 +369,7 @@ function useTomTatLop(data: HoSoLop, homNay: string | null) {
   /* GD-6 "+ Task": em đang học của lớp cho bước chọn em (dòng phụ = tình trạng, như chữ dưới tên ở bảng). */
   const emTask: EmLop[] = em.map((r) => ({ id: r.id, ten: r.fullName, lopId: data.id, lop: data.code, tvv: r.tvv ?? null,
     phu: data.khongCoTest ? (r.tvv ? `TVV ${r.tvv}` : undefined) : (r.sosLevel ?? 0) > 0 ? `SOS ${Math.min(r.sosLevel ?? 0, 3)}` : r.sosLevel === 0 ? t('Đạt') : t('Chưa có kết quả'), dob: r.dob }));
-  return { sos, sosDong, emTask, dat, luot: l ? `${dich(l.nhan)} · ${tuanLich(l.tuanStart!, homNayTuan)}` : null };
+  return { sos, sosDong, emTask, dat, luot: l ? `${dichTenBai(l.nhan)} · ${tuanLich(l.tuanStart!, homNayTuan)}` : null };
 }
 
 /** VAI-1 (N77, mockup v29 V2): CVXL của lớp ở đầu hồ sơ — chỉ BPXL (Nhận lớp / Bỏ nhận) và người gán hộ được (Head / GĐCN / Quản trị — ô tên mở hộp chọn BPXL). */

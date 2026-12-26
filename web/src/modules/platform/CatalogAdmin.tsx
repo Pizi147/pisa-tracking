@@ -144,7 +144,7 @@ export function CatalogAdmin() {
           <>
             <div className="table-scroll bang-dinh max-sm:hidden"><table className="w-full table-fixed text-sm">
               {/* NH9: cột chia hết bề ngang, cột cuối sát mép phải; ô sửa không xuống dòng ("MT3 / tuần 16"). */}
-              <colgroup>{(quanTri ? [19.2, 13.8, 9.3, 9.3, 29.8, 9.3, 9.3] : [22, 14, 9, 10, 35, 10]).map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
+              <colgroup>{(quanTri ? [19.2, 13.8, 8, 9.3, 29.8, 9.1, 10.8] : [22, 14, 9, 10, 35, 10]).map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
               <thead>
                 <tr>
                   <th className="th pr-1">{t('Chương trình · cách chấm')}</th><th className="th">{t('Môn')}</th><th className="th">{t('Đạt từ')}</th><th className="th">{t('Độ dài')}</th>

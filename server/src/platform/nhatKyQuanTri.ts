@@ -30,7 +30,7 @@ const tenTruong = (k: string): string => {
 };
 const TEN_TRUONG: Record<string, string> = {
   name: 'Tên', fullName: 'Họ tên', email: 'Email', phone: 'Số điện thoại', title: 'Chức danh', diaChi: 'Địa chỉ', soDienThoai: 'Số điện thoại',
-  status: 'Trạng thái', weeks: 'Số tuần', scoringMode: 'Cách chấm', nguongDat: 'Đạt từ', lapMoiTuan: 'Checkpoint mỗi', baoCaoPhTu: 'Báo cáo PH từ', lichMt: 'Lịch MT', roles: 'Vai trò', skills: 'Kỹ năng',
+  status: 'Trạng thái', weeks: 'Số tuần', scoringMode: 'Cách chấm', nguongDat: 'Đạt từ', lapMoiTuan: 'Mốc Test', baoCaoPhTu: 'Báo cáo PH từ', lichMt: 'Lịch MT', roles: 'Vai trò', skills: 'Kỹ năng',
   granted: 'Có quyền', permission: 'Quyền', bat: 'Mở', scoring: 'Cách chấm', trangThai: 'Trạng thái', soNguoiAnhHuong: 'Số tài khoản ảnh hưởng',
   /* K8-03 (rà 16/12): khoá còn lộ thô trên Nhật ký chung. */
   them: 'Cấp thêm', bot: 'Gỡ', quyenRieng: 'Quyền cấp riêng', lyDo: 'Lý do', mon: 'Môn', vai: 'Vai trò', chuyen: 'Việc đã chuyển', chuyenMoi: 'Việc đã chuyển',
@@ -85,12 +85,14 @@ export function giaTriDoc(k: string, v: string | null, entity: string): string |
   if (v === null) return null;
   if (k === 'nguongDat' && Number(v) === 0) return null;   // Đợt 50a: không có Test thì không có Đạt từ
   if (k === 'lapMoiTuan' && v === '0') return 'Không có Test';
+  if (k === 'mon' && v === 'Tổng hợp' && LA_CHUONG_TRINH.has(entity)) return 'Không chia môn';   // cùng chữ với bảng Chương trình
   if (k === 'baoCaoPhTu') return v.split('-').reverse().join('/');
   if (k === 'nguongDat') { const n = Number(v); return Number.isFinite(n) ? `${Math.round(n <= 1 ? n * 100 : n)} %` : v; }
   if (k === 'status' && LA_CHUONG_TRINH.has(entity)) return v === 'active' ? 'Có' : v === 'inactive' ? 'Không' : v;
   if (k === 'bat') return v === 'true' ? 'Có' : v === 'false' ? 'Không' : v;
   if (k === 'scoring' || k === 'scoringMode') return v === 'ratio' ? 'Đúng / tổng' : v === 'band' ? 'Band IELTS' : v;
-  if (k === 'weeks' || k === 'lapMoiTuan') return /^\d+$/.test(v) ? `${v} tuần` : v;
+  if (k === 'lapMoiTuan') return /^\d+$/.test(v) ? `Checkpoint mỗi ${v} tuần` : v;
+  if (k === 'weeks') return /^\d+$/.test(v) ? `${v} tuần` : v;
   return v;
 }
 /** Quyền vai ghi before = 'có' / 'không' (chuỗi) — đặt cùng khoá với `after.trangThai` để so được. */
@@ -129,7 +131,7 @@ export function nhatKyQuanTri(p: Principal, q: { muc?: string | null; nguoi?: nu
   const dong: DongNhatKy[] = rows.slice(0, TRANG).map((r) => {
     const truoc = docJson(r.before_json); const sau = chuanHoa(r.action, docJson(r.after_json));
     const truong = r.entity_type === 'task_group' ? truongHangMuc(r.action, truoc, sau) : [...new Set([...Object.keys(truoc), ...Object.keys(sau)])].filter((k) => hienDuoc(k) && chuDoc(k, truoc[k]) !== chuDoc(k, sau[k]))
-      .map((k) => ({ ten: tenTruongCua(k, r.entity_type), cu: giaTriDoc(k, chuDoc(k, truoc[k]), r.entity_type), moi: giaTriDoc(k, chuDoc(k, sau[k]), r.entity_type) }));
+      .map((k) => ({ ten: tenTruongCua(k, r.entity_type), cu: giaTriDoc(k, chuDoc(k, truoc[k]), r.entity_type), moi: giaTriDoc(k, chuDoc(k, sau[k]), r.entity_type) })).filter((x) => x.cu !== null || x.moi !== null);
     /* Hạn mặc định: tên việc đã nằm trong "Sửa hạn mặc định" — bỏ "· Hạn mặc định" lặp. */
     const doiTuong = r.entity_type.startsWith('cau_hinh.') ? null : r.entity_label ?? null;   // tên mục đã nằm trong việc ("Sửa hạn mặc định")
     return { id: r.id, luc: r.created_at, nguoi: r.ten ?? 'Hệ thống', muc: mucCua.get(r.entity_type)!, viec: r.action, doiTuong, truong };
