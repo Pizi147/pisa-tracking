@@ -1305,7 +1305,7 @@ export async function runPrYt4Tests(t: YThucTestKit) {
   const tepYt = fs.readdirSync(path.join(REPO3, YT)).filter((f) => /\.tsx?$/.test(f));
 
   check('YT4 (8) · Không còn chữ v3 trong web/src/modules/yThuc (trừ Phối hợp SOS / Case SOS): Phương án · PA · Đang chuẩn bị · Thư cảnh cáo · Ghi nhận vi phạm', () => {
-    const sai = tepYt.filter((f) => !/PhoiHopSosSection|CaseSosControls|KhoiChonPa/.test(f))
+    const sai = tepYt.filter((f) => !/CaseSosControls|KhoiChonPa/.test(f))
       .filter((f) => /Phương án|\bPA\b|Đang chuẩn bị|Thư cảnh cáo|Ghi nhận vi phạm/.test(boChuThich(docW(`${YT}/${f}`))));
     assert(!sai.length, sai.join(', '));
     assert(!/Ghi nhận vi phạm|Thư cảnh cáo|Đang chuẩn bị/.test(boChuThich(docW('shared/domain/hocVienLop.ts'))), 'hocVienLop.ts');
@@ -1373,10 +1373,9 @@ export async function runPrYt4Tests(t: YThucTestKit) {
       && /const coNut = d\.canManage/.test(docW(`${YT}/ThangYThuc.tsx`)) && /\(hv\?\.coTheKhai \|\| hv\?\.canSuaKhai\) && <button/.test(s) && /d\.canManage && <button[^\n]*t\('Khai cấp bậc'\)/.test(s) && /d\.canManage && bacMo && [^\n]*chonN\.batTat/.test(s), 'ẩn theo quyền');
     assert(/d\.canRecord && <button[\s\S]{0,200}?t\('\+ Vi phạm'\)/.test(s), '+ Vi phạm');
   });
-  check('YT4 (9) · Phối hợp (K3-38): "Meeting CX/GĐCN (sau Mock)" — nhãn một chỗ; UI-3 (mockup U10 K8) bỏ chữ phụ thừa, hàng 3 cột tên · hạn · nút', () => {
-    const s = docW(`${YT}/PhoiHopSosSection.tsx`);
-    /* EN-e: nhãn ở MỘT chỗ — COORDINATION_KIND_LABEL (sos.ts), section dùng lại. */
-    assert(/Meeting CX\/GĐCN \(sau Mock\)/.test(docW('shared/domain/sos.ts')) && /COORDINATION_KIND_LABEL\[a\.kind/.test(s) && /không hạn/.test(s), 'nhãn');
+  check('YT4 (9) · Phối hợp (K3-38): "Meeting CX/GĐCN (sau Mock)" — nhãn một chỗ', () => {
+    /* EN-e: nhãn ở MỘT chỗ — COORDINATION_KIND_LABEL (sos.ts). */
+    assert(/Meeting CX\/GĐCN \(sau Mock\)/.test(docW('shared/domain/sos.ts')) && !/Meeting CX\/GĐCN \(sau Mock\)/.test(boChuThich(docW(`${YT}/BangPhoiHop.tsx`))), 'nhãn');
   });
   /* UI-Y-THUC-HV (mockup v7): thanh việc thay bằng dòng đầu khối vi phạm + dòng trạng thái; dòng thời gian vào Nhật ký gập. */
   check('UI-Y-THUC-HV · tab HV tự biết lớp thường khi không truyền `thuong` (panel Công việc yt_xem): "Phối hợp" không chữ SOS', () => {

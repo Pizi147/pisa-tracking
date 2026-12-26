@@ -4,7 +4,6 @@ import type { Dich } from '../en.ts';
 export const EN_N203 = {
   'Lộ trình cũ — không tính': 'Earlier pathway — not counted',
   'Một vi phạm đã chọn thuộc lộ trình đã kết thúc — chỉ xem, không xử lý ở lộ trình mới.': 'A selected violation belongs to an ended pathway — view only, it is not handled in the new pathway.',
-  'Đã có việc {loai} — mở việc đó để sửa': 'A {loai} task already exists — open it to edit',
   'Chỉ ghi bù được kỹ năng bạn dạy': 'You can only back-fill skills you teach',
   'Chỉ TVV / CX / Lead TVV, Head, GĐCN, Quản trị hoặc người được giao chọn được bước tiếp sau thi.': 'Only a consultant / CX / Lead consultant, Head, branch director, Admin or the assignee can choose the next step after the exam.',
   'Ngày thi không được trước ngày bắt đầu lộ trình.': 'The exam date cannot be before the pathway start date.',

@@ -3054,7 +3054,7 @@ api.post('/cases/:id/dismiss', requireAuth, wrap((req) => {
 }));
 
 /**
- * PHỐI HỢP SOS (rulebook v3, PR-T) — việc của GVCN sau một lượt Mock có SOS. Xem: mọi giáo viên dạy lớp; thêm / xác nhận / bỏ: GVCN của lớp em đang học và
+ * PHỐI HỢP SOS (rulebook v3, PR-T) — việc của GVCN sau một lượt Mock có SOS. Xem: mọi giáo viên dạy lớp; xác nhận / bỏ: GVCN của lớp em đang học và
  * Quản lý (P04). Kiểm ở máy chủ.
  */
 api.get('/classes/:id/phoi-hop-sos', requireAuth, wrap((req) => {
@@ -3068,11 +3068,6 @@ api.get('/students/:id/phoi-hop-sos', requireAuth, wrap((req) => {
   const p = moXemCaCn(principalOf(req));
   const r = phoiHopSvc.coordinationOfStudent(p, pInt(req, 'id'));
   return { ...r, chuoiTuyen: tuyenSvc.chuoiPhoiHop(p, r.rows.map((t) => t.attemptId)) };   // TUYEN-0
-}));
-api.post('/attempts/:id/phoi-hop-sos', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  const b = (req.body ?? {}) as Record<string, any>;
-  return phoiHopSvc.addCoordination(principalOf(req), pInt(req, 'id'), { kind: b.kind, customName: b.customName ?? null });
 }));
 api.post('/phoi-hop-sos/:id/confirm', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

@@ -1,7 +1,6 @@
 /**
  * PR-PHH (Báo phụ huynh lưu bản chụp nội dung) — kế hoạch docs/superpowers/plans/2026-10-04-pr-phh-bao-ph-ban-chup.md.
  *   PHH-1 · cột `noi_dung_luc_bao`, migrate chỉ thêm, bản chụp ghi lúc xác nhận, đọc lại bản đã lưu.
- *   PHH-2 · web hiện "đã báo" và câu cho dòng cũ (quét nguồn — web chưa có trình chạy React test).
  */
 import type { AnToanTestKit } from './anToan.tests.ts';
 
@@ -18,7 +17,6 @@ export async function runPrPhhTests(t: AnToanTestKit) {
   const sosAuto: any = await import('../cases/sosAuto.ts');
   const mig: any = await import('../migrate/prPhh.ts');
   const { default: Database } = await import('libsql');
-  const CAU_LUOT = 'Chưa lưu nội dung lúc báo — dưới đây là nội dung hiện tại';
 
   const viec = (id: number) => conn.prepare('SELECT * FROM sos_coordination_actions WHERE id = ?').get(id) as any;
   const doc1 = (sid: number, aid: number, id: number) =>
@@ -72,13 +70,5 @@ export async function runPrPhhTests(t: AnToanTestKit) {
     ph.confirmCoordination(P.admin, v.id, { performedOn: TODAY, note: 'Đã làm' });
     const x = doc1(v.sid, v.aid, v.id);
     assert(viec(v.id).noi_dung_luc_bao === null && x.noiDung === null && x.noiDungLaHienTai === false, JSON.stringify(x));
-  });
-
-  // ================================================================== PHH-2 · web (quét nguồn)
-  check('PHH-2 · PhoiHopSosSection: câu cho dòng cũ đúng nguyên văn + đọc noiDungLaHienTai + tiêu đề "đã báo" cho việc xong', () => {
-    const w = doc('web/src/modules/yThuc/PhoiHopSosSection.tsx');
-    assert(w.includes(CAU_LUOT), 'thiếu câu dòng cũ');
-    assert(/noiDungLaHienTai/.test(w), 'chưa đọc noiDungLaHienTai');
-    assert(w.includes('Nội dung đã báo TVV') && w.includes('Nội dung gửi TVV'), 'thiếu tiêu đề đã báo / gửi');
   });
 }

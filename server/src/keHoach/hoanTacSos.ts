@@ -3,7 +3,7 @@
  * sinh PA quy chế, việc phối hợp SOS, chuông; việc của lượt cũ khép. Lần lưu chụp các dòng đó (`chupKhac`) thành bản ghi riêng cạnh bản ghi lịch; Hoàn tác xét TỪNG
  * Case và phần việc SOS của lượt: chưa ai làm gì từ lúc lưu → trả y như trước; đã có người làm → giữ nguyên, không chặn phần lịch.
  */
-import { db } from '../db.ts';
+import { chayHenNgay, db } from '../db.ts';
 import type { Principal } from '../permissions.ts';
 import { chupKhac, daoDuoc, daoLai, luuGhiDao, type BanGhiDao, type DongChup } from '../platform/ghiDao.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -44,6 +44,18 @@ export function chupSosKem<T extends { dao?: number }>(p: Principal, sid: number
   return kq;
 }
 
+/**
+ * Lô nhiều HV (Xếp hàng loạt có Thi lại): chụp phần SOS của MỘT HV ngay trong giao dịch của HV đó — người khác sửa Case của HV này lúc máy còn lưu HV sau thì lần sửa ấy
+ * không lẫn vào bản chụp. Chưa có bản ghi lịch nên để `doi_tuong_id = 0`, xong lô `noiSosLo` nối vào. Trả id bản ghi, null = không đụng SOS.
+ */
+export function chupSosMotEm(p: Principal, sid: number, fn: () => void): number | null {
+  const { g } = chupKhac(db(), dongSos(sid), () => { fn(); chayHenNgay(); });
+  return g.rong ? null : luuGhiDao(db(), { loai: LOAI, bang: 'ghi_dao', id: 0, nguoi: p.userId, ghi: g });
+}
+export const noiSosLo = (dao: number, ids: readonly number[]): void => {
+  if (ids.length) db().prepare('UPDATE ghi_dao SET doi_tuong_id = ? WHERE id IN (SELECT value FROM json_each(?))').run(dao, JSON.stringify(ids));
+};
+
 /** Dòng thuộc Case nào (0 = phần việc SOS của lượt). */
 function caseCuaDong(muc: readonly Muc[]): (m: Muc, i: number) => number {
   const du = (m: Muc, i: number): Dong => ({ ...m.truoc[i], ...m.sau[i] });
@@ -73,11 +85,13 @@ function caseCoNguoiLam(ids: readonly number[], luc: string): Set<number> {
     .all(JSON.stringify(ids), luc) as { id: number }[]).map((r) => Number(r.id)));
 }
 
-/** Đảo phần SOS đi kèm bản ghi lịch `dao` (SAU khi lịch đã đảo, cùng giao dịch). Trả false = có phần phải giữ vì đã có người làm. */
+/** Đảo phần SOS đi kèm bản ghi lịch `dao` (SAU khi lịch đã đảo, cùng giao dịch): Xếp hàng loạt có Thi lại thì mỗi HV một bản ghi. Trả false = có phần phải giữ vì đã có người làm. */
 export function daoSosKem(p: Principal, dao: number): boolean {
+  const ds = db().prepare(`SELECT * FROM ghi_dao WHERE loai = ? AND bang = 'ghi_dao' AND doi_tuong_id = ? AND dao_luc IS NULL ORDER BY id DESC`).all(LOAI, dao) as BanGhiDao[];
+  return ds.map((g) => daoMot(p, dao, g)).every(Boolean);   // rỗng = lần lưu không đụng SOS
+}
+function daoMot(p: Principal, dao: number, g: BanGhiDao): boolean {
   const conn = db();
-  const g = conn.prepare(`SELECT * FROM ghi_dao WHERE loai = ? AND bang = 'ghi_dao' AND doi_tuong_id = ? AND dao_luc IS NULL`).get(LOAI, dao) as BanGhiDao | undefined;
-  if (!g) return true;   // lần lưu không đụng SOS
   const muc = JSON.parse(g.du_lieu) as Muc[], cua = caseCuaDong(muc);
   const nhom = [...new Set(muc.flatMap((m) => m.truoc.map((_, i) => cua(m, i))))];
   const loc = (giu: (c: number) => boolean): BanGhiDao => ({ ...g, du_lieu: JSON.stringify(muc

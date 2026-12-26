@@ -377,7 +377,7 @@ export const HD_ADMIN: HuongDan = {
   ],
   luat: [
     ...luatGv('han-cham', 'dau-gach'),
-    { id: 'ad-luat-quyen', ten: 'Admin làm / không làm', buoc: ['Làm: xếp / dời lịch Test, xoá / khôi phục MT, nhập bù / sửa điểm, viết hộ báo cáo PH, sửa thông tin HV, đổi lộ trình (cả lộ trình đã kết thúc ghi nhầm), xuất Excel và báo cáo PH.', 'Trong chi nhánh bạn: tạo lớp, thêm HV, sửa số lớp, chương trình, lịch lớp, thông tin cả lớp, Target, môn học, tuần bắt đầu, đổi GV, chuyển lớp HV, kết thúc / mở lại lớp.', 'Huỷ / khôi phục lượt: khi công tắc <b>Mở sửa lịch Test</b> bật.', 'Chỉ Head: dời hạn chấm, quyết định lộ trình tiếp theo, xoá lớp, xoá HV.', 'Case, Ý thức, Phối hợp: chỉ xem.'] },
+    { id: 'ad-luat-quyen', ten: 'Admin làm / không làm', buoc: ['Làm: xếp / dời lịch Test, xoá / khôi phục MT và từng kỹ năng của MT, nhập bù / sửa điểm, viết hộ báo cáo PH, sửa thông tin HV, đổi lộ trình (cả lộ trình đã kết thúc ghi nhầm), xuất Excel và báo cáo PH.', 'Trong chi nhánh bạn: tạo lớp, thêm HV, sửa số lớp, chương trình, lịch lớp, thông tin cả lớp, Target, môn học, tuần bắt đầu, đổi GV, chuyển lớp HV, kết thúc / mở lại lớp.', 'Huỷ / khôi phục lượt: khi công tắc <b>Mở sửa lịch Test</b> bật.', 'Chỉ Head: dời hạn chấm, quyết định lộ trình tiếp theo, xoá lớp, xoá HV.', 'Case, Ý thức, Phối hợp: chỉ xem.'] },
   ],
   tu: HD_GV.tu.filter((x) => ['MT (Mock Test)', 'Lớp thường (không phải FT)', 'Kỳ vọng', 'SOS 1 · 2 · 3', 'GVCN · GVBM', 'Chấm Speaking', 'KCK', 'Mã tuần', 'Head'].includes(x.ten)),
 };
