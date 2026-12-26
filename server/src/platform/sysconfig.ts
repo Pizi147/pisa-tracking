@@ -1,7 +1,7 @@
 import { db, tx } from '../db.ts';
 import {
   ATTEMPT_KIND_SHORT, MA_CHUONG_TRINH_MOI, MON_GOP, MT_TOI_DA, PERMISSIONS, QUYEN_SUY_RA_GV, RATIO_PASS_THRESHOLD, ROUTES as BUILTIN_ROUTES, ROUTE_NAME, docLichMt,
-  khoaMonNhap, laChuongTrinhGoc, laNgay, lichMtGoc, lyDoCamVai, laMonRieng, maMonRieng, nhanBaiThuong, programmeOf, docBaiTest, type BaiTest,
+  khoaMonNhap, laChuongTrinhGoc, SO_BAI_GOC, laNgay, lichMtGoc, lyDoCamVai, laMonRieng, maMonRieng, nhanBaiThuong, programmeOf, docBaiTest, dsBai, ghiBaiTest, hangLuot, type BaiTest,
 } from '../../../shared/domain/index.ts';
 import { badRequest, canXacNhan, chuTuDo, forbidden, loi, notFound, nowIso } from '../util.ts';
 import { clearScoringModeCache } from '../fasttrack/skillSchedule.ts';
@@ -11,6 +11,7 @@ import { xemDuocBangQuyDoi } from './bangQuyDoi.ts';
 import { apDoiMon, keHoachDoiMon } from './doiMonCt.ts';
 import { demoToday } from '../demoConfig.ts';
 import { allProgrammes } from '../normal/regular.ts';
+import { apChoLopDangChay, chupLopChuaCo, kieuMoc, voiHoanTacCt, type CauHinhCt, type NhomO } from './apChuongTrinh.ts';
 
 /** QTV2-CAU-HINH (chủ SP 11/11: "chỉ vai Quản trị sửa, QL xem") — Quản lý XEM cấu hình (chương trình, lộ trình, chi nhánh); mọi đường sửa giữ `ADMIN_CONFIG`. */
 const xemCauHinh = (p: Principal, cau: string) => { if (!xemDuocBangQuyDoi(p)) throw forbidden(cau); };
@@ -124,8 +125,8 @@ export function listProgrammes(p: Principal) {
  * MON-CT-1311 (chủ SP 13/11): Môn sửa được ở MỌI chương trình lớp thường, kể cả gốc và đang có lớp (`apDoiMon`: lớp mở sau + bài Test chưa ghi đổi,
  * bài đã ghi giữ bộ cũ). FT (band) giữ L · R · W1 · W2 · S; Pre FOU một ô Tổng hợp (PF6 — GVCN dạy luôn, Case / phân công một ô) khoá.
  *
- * Tên, số tuần, hai mốc kiểm tra và "Đạt từ" (OV-6b1) thì sửa được: chỉ áp cho lớp tạo sau khi lưu — lớp đang học giữ bản chụp lúc tạo
- * (PF1: số tuần + mốc; OV-6b1: ngưỡng đạt). Lỗi gắn đúng ô (`details.o`), kiểm hết TRƯỚC khi ghi.
+ * Tên, số tuần, các bài Test và "Đạt từ" (OV-6b1) thì sửa được. Đợt 50b-2: `apCho` 'sau' (mặc định) chỉ áp cho lớp tạo sau khi lưu, lớp đang học giữ bản chụp
+ * lúc tạo; 'chay' đổi cả bản chụp và bài chưa có điểm của mọi lớp đang chạy (`apChuongTrinh.ts`). Lỗi gắn đúng ô (`details.o`), kiểm hết TRƯỚC khi ghi. Trả `dao` để Hoàn tác.
  */
 export function saveProgramme(p: Principal, input: {
   code: string; name: string; weeks?: number | null;
@@ -141,11 +142,15 @@ export function saveProgramme(p: Principal, input: {
   lapMoiTuan?: number | null;
   /** Đợt 50a: Báo cáo PH mỗi tháng — chỉ chương trình không có Test; bật = tính từ hôm nay (gửi ngày = từ ngày đó), tắt = giữ mọi chữ đã viết. Không gửi = giữ. */
   baoCaoPh?: boolean | string;
-  /** Đợt 50b: bài Test tự đặt của chương trình có số tuần — `[{ ten, tuan }]`, bài muộn nhất là bài cuối. Không gửi = giữ. */
+  /** Đợt 50b: bài Test của chương trình có số tuần — `[{ ten, tuan }]`, bài muộn nhất là bài cuối. Không gửi = giữ. Sửa thì kèm `k`, `so` của bài đang có (thiếu: nhận theo tên). */
   bai?: unknown;
   /** Đợt 50b: tên chuỗi bài lặp ("Unit Test" → "Unit Test 1"); trống = "Checkpoint". Không gửi = giữ. */
   tenLap?: unknown;
-}) {
+  /** Đợt 50b-2: 'sau' = Lớp mở sau (mặc định) · 'chay' = cả lớp đang chạy. */
+  apCho?: unknown;
+  /** Đợt 50b-2: hộp đang sửa (`so-tuan` · `moc` · `nguong`): áp cả ô này cho lớp đang chạy dù chương trình không đổi (lần trước chỉ áp lớp mở sau). */
+  o?: unknown;
+}): { ok: true; dao?: number; lop?: number } {
   require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, 'Chỉ Quản trị hệ thống sửa được chương trình.');
   const conn = db();
   const code = String(input.code ?? '').trim().toUpperCase();
@@ -166,12 +171,20 @@ export function saveProgramme(p: Principal, input: {
   /* Cách chấm không đổi sau khi tạo (đổi là đổi ý nghĩa mọi điểm đã nhập). Môn: MON-CT-1311 — `monSuaDuoc`. */
   const scoring = had.scoring_mode;
   const khongTest = had.lap_moi_tuan === 0;
+  if (![undefined, null, 'sau', 'chay'].includes(input.apCho as any)) throw badRequest('Yêu cầu không hợp lệ');
+  const chay = input.apCho === 'chay';
+  /* Đợt 50b-2 (chốt 26/12): đổi kiểu Mốc Test khi đã có lớp chỉ áp cho lớp mở sau. */
+  const kieu = kieuMoc(had.lap_moi_tuan), kieuMoi = kieuMocVao(input, kieu);
+  if (kieuMoi !== kieu) {
+    if (scoring !== 'ratio' || laChuongTrinhGoc(code)) throw loiO('moc', 'Chương trình có sẵn giữ kiểu Mốc Test.');
+    if (chay) throw loiO('moc', 'Đổi kiểu Mốc Test chỉ áp cho lớp mở sau.');
+    return taoChuongTrinh(p, code, input, had, true);
+  }
   const doiMon = input.skills === undefined ? null : kiemMonSua(conn, code, scoring, input.skills, khongTest);
-  /* OV-6b2: liên tục giữ liên tục (không số tuần) — chỉ đổi "mỗi n tuần", áp lớp mở sau. */
-  /* Đợt 50a: không có Test và đã có lớp → Số tuần, Mốc Test, Đạt từ khoá tới Đợt 50b. */
-  if (khongTest && input.lapMoiTuan != null && input.lapMoiTuan !== 0) throw loiO('moc', 'Chương trình đã có lớp, chưa đổi được Mốc Test.');
-  const lap = had.lap_moi_tuan == null ? null : khongTest ? 0 : input.lapMoiTuan === undefined ? had.lap_moi_tuan : kiemLap(input.lapMoiTuan);
-  if (lap !== null) input = { ...input, weeks: khongTest ? had.weeks : null, progressWeek: null, finalWeek: null };
+  if (doiMon && chay) throw loiO('mon', 'Đổi Môn áp cho mọi lớp, lưu riêng với ô khác.');
+  /* OV-6b2: liên tục giữ liên tục (không số tuần) — chỉ đổi "mỗi n tuần". */
+  const lap = had.lap_moi_tuan == null ? null : khongTest ? 0 : input.lapMoiTuan == null ? had.lap_moi_tuan : kiemLap(input.lapMoiTuan);
+  if (lap !== null) input = { ...input, weeks: khongTest ? (input.weeks === undefined ? had.weeks : input.weeks) : null, progressWeek: null, finalWeek: null };
   const weeks = input.weeks === null || input.weeks === undefined ? null : Number(input.weeks);
   if (weeks !== null && (!Number.isInteger(weeks) || weeks < 1 || weeks > 104)) {
     throw loiO('so-tuan', 'Số tuần phải là số nguyên từ 1 đến 104, hoặc để trống nếu khoá không cố định.');
@@ -180,11 +193,14 @@ export function saveProgramme(p: Principal, input: {
   const status = input.status === 'inactive' ? 'inactive' : 'active';
   /* Tuần Cuối khoá bỏ trống = số tuần. Chương trình không có bài Giữa khoá (Pre FOU) không nhận tuần Giữa khoá;
      chương trình có thì bắt buộc — bỏ trống là xoá mất mốc mà màn này không thêm lại được. */
-  const finalWeek = input.finalWeek || weeks;
-  const progressWeek = input.progressWeek || null;
-  const coGiuaKhoa = !!conn.prepare("SELECT 1 FROM programme_checkpoints WHERE programme_code = ? AND kind = 'progress'").get(code);
+  const cu = cauHinhCt(conn, had);
+  const coGiuaKhoa = cu.bai.some((b) => b.k === 'progress');
+  const theoBai = input.bai != null;   // Đợt 50b-2: gửi cả danh sách bài; không gửi thì hai ô tuần như trước, bài khác giữ
+  const finalWeek = theoBai ? null : input.finalWeek || weeks;
+  const progressWeek = theoBai ? null : input.progressWeek || null;
+  if (theoBai && (weeks === null || khongTest)) throw loiO('moc', 'Đặt bài Test cần chương trình có Test và có số tuần.');
   if (progressWeek && !coGiuaKhoa) throw loiO('moc', 'Chương trình này không có bài Progress Test.');
-  if (weeks !== null && coGiuaKhoa && !progressWeek) throw loiO('moc', 'Chọn tuần Progress Test.');
+  if (!theoBai && weeks !== null && !khongTest && coGiuaKhoa && !progressWeek) throw loiO('moc', 'Chọn tuần Progress Test.');
   /* Hai mốc kiểm tra chỉ có nghĩa với khoá có số tuần cố định. */
   if (weeks !== null && finalWeek) {
     for (const [kind, w] of [['progress', progressWeek], ['final', finalWeek]] as const) {
@@ -194,12 +210,10 @@ export function saveProgramme(p: Principal, input: {
     }
   }
   if (progressWeek && finalWeek && Number(progressWeek) >= Number(finalWeek)) throw loiO('moc', 'Progress Test phải ở trước Final Test.');
-  /* Đợt 50b-1: chương trình có sẵn / đã có lớp chưa đổi được bài (câu "Áp cho" ở 50b-2); sửa ô khác thì tên bài giữ nguyên và vẫn phải khớp Số tuần, tuần bài cuối. */
-  const baiGiu = giuBai(had, weeks, finalWeek);
-  const giong = (v: unknown, cu: unknown) => JSON.stringify(v) === JSON.stringify(cu);
-  if ((input.bai != null && !(baiGiu && weeks !== null && giong(kiemBai(input.bai, weeks), baiGiu))) || (input.tenLap !== undefined && kiemTenLap(input.tenLap) !== docBaiTest(had.bai_test).lap)) {
-    throw loiO('moc', 'Chưa đổi được bài Test của chương trình này.');
-  }
+  const bai = weeks === null || khongTest ? [] : kiemBai(theoBai ? input.bai : cu.bai.map((b) => (b.k === 'final' ? { ...b, tuan: Number(finalWeek) } : b.k === 'progress' ? { ...b, tuan: Number(progressWeek) } : b)), weeks,
+    { cu: cu.bai, dung: soBaiDaDung(conn, code), goc: laChuongTrinhGoc(code) });
+  if (input.tenLap != null && !lap) throw loiO('moc', 'Tên bài lặp chỉ dùng cho Mốc Test lặp mỗi n tuần.');
+  const tenLap = lap ? (input.tenLap === undefined ? cu.tenLap : kiemTenLap(input.tenLap)) : null;
   let nguong: number | null = had.nguong_dat ?? null;
   if (scoring === 'ratio' && !khongTest && input.nguongDat !== undefined && input.nguongDat !== null) {
     const pt = Number(input.nguongDat);
@@ -207,44 +221,58 @@ export function saveProgramme(p: Principal, input: {
     nguong = Math.round(pt * 100) / 10000;   // 72.5 % → 0.725, không lệch số lẻ dấu phẩy động
   }
   /* Có lớp đang học → HỎI trước (RKC: hộp xác nhận chung), nêu đúng hậu quả — sau khi mọi ô đã kiểm. Chỉ đổi thứ tự thì không hỏi. */
-  if (doiMon) {
-    const kh = keHoachDoiMon(conn, code, doiMon);
-    if (kh.lopDangChay && [...kh.cu].sort().join() !== [...doiMon].sort().join()) {
-      if (kh.lopChonLaiGv) canXacNhan(CAU_DOI_MON_PC, { n: kh.lopDangChay, m: kh.luotDoi, k: kh.lopChonLaiGv }, NUT_DOI_MON);
-      else canXacNhan(CAU_DOI_MON, { n: kh.lopDangChay, m: kh.luotDoi }, NUT_DOI_MON);
-    }
-  }
+  if (doiMon) hoiDoiMon(conn, code, doiMon);
 
-  return tx(() => {
+  const moi: CauHinhCt = { weeks, lap, nguong, bai, tenLap }, baiTest = ghiBaiTest(bai, tenLap);
+  const doiMoc = baiTest !== (had.bai_test ?? null) || lap !== cu.lap || chuBai(bai) !== chuBai(cu.bai), doiDai = weeks !== (had.weeks ?? null);
+  const nhom = new Set<NhomO>([...(doiDai ? ['so-tuan' as const] : []), ...(doiMoc ? ['moc' as const] : []), ...(nguong !== (had.nguong_dat ?? null) ? ['nguong' as const] : []),
+    ...(['so-tuan', 'moc', 'nguong'] as const).filter((x) => x === input.o)]);
+  const luu = () => {
     /*
      * Cách chấm quyết định hạn chấm của từng môn, và câu trả lời đó được nhớ lại theo lớp
      * để danh sách không phải hỏi từng dòng. Sửa chương trình thì bỏ hết phần đã nhớ.
      */
     clearScoringModeCache();
-    conn.prepare('UPDATE programmes SET name=?, weeks=?, scoring_mode=?, status=?, nguong_dat=?, lap_moi_tuan=?, bao_cao_ph_tu=? WHERE code=?')
-      .run(name, weeks, scoring, status, nguong, lap, bcPhTu, code);
+    if (doiDai || doiMoc) chupLopChuaCo(conn, code, cu);
+    conn.prepare('UPDATE programmes SET name=?, weeks=?, scoring_mode=?, status=?, nguong_dat=?, lap_moi_tuan=?, bao_cao_ph_tu=?, bai_test=? WHERE code=?')
+      .run(name, weeks, scoring, status, nguong, lap, bcPhTu, baiTest, code);
     const monCu = doiMon ? boMonHien(conn, code) : null;
     const kqMon = doiMon ? apDoiMon(conn, p, code, doiMon, demoToday()) : null;
 
-    if (weeks !== null && finalWeek && !khongTest) {
-      conn.prepare('DELETE FROM programme_checkpoints WHERE programme_code = ?').run(code);
-      if (progressWeek) {
-        conn.prepare("INSERT INTO programme_checkpoints (programme_code, kind, study_week) VALUES (?, 'progress', ?)")
-          .run(code, Number(progressWeek));
-      }
-      conn.prepare("INSERT INTO programme_checkpoints (programme_code, kind, study_week) VALUES (?, 'final', ?)")
-        .run(code, Number(finalWeek));
-    }
+    if (weeks !== null && !khongTest) ghiMoc(conn, code, bai);
+    const lopAp = chay ? apChoLopDangChay(conn, p, code, moi, nhom) : 0;
 
     writeAudit({
       actorUserId: p.userId, action: 'programme_updated',
       entityType: 'programmes', entityLabel: code,
-      before: { nguongDat: had.nguong_dat, lapMoiTuan: had.lap_moi_tuan, ...(bcPhTu !== (had.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: had.bao_cao_ph_tu ?? null } : {}), ...(kqMon ? { mon: monCu } : {}) },
-      after: { name, weeks, scoring, status, nguongDat: nguong, lapMoiTuan: lap, ...(bcPhTu !== (had.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: bcPhTu } : {}),
+      before: { nguongDat: had.nguong_dat, lapMoiTuan: had.lap_moi_tuan, ...(doiDai ? { weeks: had.weeks } : {}), ...(doiMoc && cu.bai.length ? { bai: chuBai(cu.bai) } : {}), ...(cu.tenLap ? { tenLap: cu.tenLap } : {}), ...(bcPhTu !== (had.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: had.bao_cao_ph_tu ?? null } : {}), ...(kqMon ? { mon: monCu } : {}) },
+      after: { name, weeks, scoring, status, nguongDat: nguong, lapMoiTuan: lap, ...(doiMoc && bai.length ? { bai: chuBai(bai) } : {}), ...(tenLap ? { tenLap } : {}), ...(nhom.size ? { apCho: chay ? `Cả ${lopAp} lớp đang chạy` : 'Lớp mở sau' } : {}), ...(bcPhTu !== (had.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: bcPhTu } : {}),
         ...(kqMon ? { mon: doiMon, lopDangChay: kqMon.lopDangChay, luotDoi: kqMon.luotDoi, luotGiu: kqMon.luotGiu, lopChonLaiGv: kqMon.lopChonLaiGv } : {}) },
     });
-    return { ok: true };
-  });
+    return { ok: true as const, ...(chay ? { lop: lopAp } : {}) };
+  };
+  return tx(() => (doiMon ? luu() : voiHoanTacCt(conn, p, code, chay, luu)));   // Môn: Hoàn tác bằng lưu lại bộ cũ như trước
+}
+/** Đợt 50b-2: kiểu Mốc Test của lần gửi. Không nói gì tới mốc → kiểu đang có. */
+function kieuMocVao(i: Parameters<typeof saveProgramme>[1], cu: ReturnType<typeof kieuMoc>): ReturnType<typeof kieuMoc> {
+  if (i.lapMoiTuan === 0) return 'khong';
+  if (i.lapMoiTuan != null) return 'lap';
+  return i.weeks != null && (cu !== 'khong' || i.bai != null || i.finalWeek != null || i.lapMoiTuan === null) ? 'tuan' : cu;
+}
+/** Cấu hình đang có của một chương trình (dòng `programmes`). */
+function cauHinhCt(conn: any, had: any): CauHinhCt {
+  const moc = new Map((conn.prepare('SELECT kind, study_week FROM programme_checkpoints WHERE programme_code = ?').all(had.code) as any[]).map((r) => [r.kind as string, r.study_week as number]));
+  const bt = docBaiTest(had.bai_test), tuan = kieuMoc(had.lap_moi_tuan) === 'tuan' && had.weeks;
+  return { weeks: had.weeks ?? null, lap: had.lap_moi_tuan ?? null, nguong: had.nguong_dat ?? null, bai: tuan ? dsBai(bt, moc.get('progress'), moc.get('final') ?? had.weeks) : [], tenLap: bt.lap };
+}
+/** Số bài đã dùng ở bản chụp của các lớp (kể cả bài đã bỏ): bài mới không lấy lại số cũ, không thì điểm cũ đọc ra tên bài mới. */
+const soBaiDaDung = (conn: any, code: string): Set<number> => new Set((conn.prepare('SELECT DISTINCT bai_test FROM classes WHERE programme_code = ? AND bai_test IS NOT NULL').all(code) as any[])
+  .flatMap((r) => docBaiTest(r.bai_test).bai.flatMap((b) => b.so ?? [])));
+/** Mốc Progress / Final ở bảng: sửa đúng dòng đang có (không xoá rồi chèn lại). */
+function ghiMoc(conn: any, code: string, bai: readonly BaiTest[]) {
+  const moc = bai.filter((b) => b.k !== 'checkpoint');
+  conn.prepare(`DELETE FROM programme_checkpoints WHERE programme_code = ? AND kind NOT IN (SELECT value FROM json_each(?))`).run(code, JSON.stringify(moc.map((b) => b.k)));
+  for (const b of moc) conn.prepare('INSERT INTO programme_checkpoints (programme_code, kind, study_week) VALUES (?,?,?) ON CONFLICT (programme_code, kind) DO UPDATE SET study_week = excluded.study_week').run(code, b.k, b.tuan);
 }
 
 /**
@@ -270,6 +298,12 @@ function kiemMon(v: unknown, choRong = false): string[] {
 const CAU_DOI_MON = '{n} lớp đang học · {m} bài Test chưa có điểm sẽ đổi môn. Bài đã ghi giữ môn cũ. Lưu môn mới?';
 const CAU_DOI_MON_PC = '{n} lớp đang học · {m} bài Test chưa có điểm sẽ đổi môn · phân công cần chọn lại ở {k} lớp. Bài đã ghi giữ môn cũ. Lưu môn mới?';
 const NUT_DOI_MON = 'Lưu môn mới';
+function hoiDoiMon(conn: any, code: string, mon: readonly string[]): void {
+  const kh = keHoachDoiMon(conn, code, mon);
+  if (!kh.lopDangChay || [...kh.cu].sort().join() === [...mon].sort().join()) return;
+  if (kh.lopChonLaiGv) canXacNhan(CAU_DOI_MON_PC, { n: kh.lopDangChay, m: kh.luotDoi, k: kh.lopChonLaiGv }, NUT_DOI_MON);
+  else canXacNhan(CAU_DOI_MON, { n: kh.lopDangChay, m: kh.luotDoi }, NUT_DOI_MON);
+}
 const boMonHien = (conn: any, code: string): string[] =>
   (conn.prepare('SELECT skill FROM programme_skills WHERE programme_code = ? ORDER BY seq, skill').all(code) as any[]).map((x) => x.skill as string);
 /** MON-CT-1311: lý do Môn của chương trình này KHOÁ (null = sửa được). Một chỗ cho máy chủ + `listProgrammes` (web ghi lý do tại ô). */
@@ -306,27 +340,49 @@ function kiemLap(v: unknown): number {
 const BAI_TOI_DA = 12, TEN_BAI_TOI_DA = 40;
 const chuanTen = (v: unknown): string => (typeof v === 'string' ? v.normalize('NFC').replace(/\s+/g, ' ').trim() : '');
 /**
- * Đợt 50b: bài Test tự đặt của chương trình có số tuần. Xếp theo tuần, bài muộn nhất = `final` (giữ Cuối khoá, Lộ trình tiếp theo), bài trước đó = `checkpoint`
+ * Đợt 50b: bài Test của chương trình có số tuần. Xếp theo tuần, bài muộn nhất = `final` (giữ Cuối khoá, Lộ trình tiếp theo), bài trước đó = `checkpoint`
  * số 1010, 1020… (cách 10 để chèn giữa). Trả kèm tuần của bài cuối; lúc lưu tuần đó ở `programme_checkpoints`.
+ * Đợt 50b-2: `cu` = bài đang có của chương trình đã có lớp: bài gửi kèm `k`, `so` (hoặc cùng tên) là CHÍNH bài đó, giữ số; bài mới lấy số ở giữa, không lấy số
+ * trong `dung`. Bài cuối giữ là bài cuối, bài cũ không đổi thứ tự cho nhau (thứ tự "mới nhất" đọc từ số). Chưa có lớp: đánh số lại từ đầu, `k` 'progress' giữ là Progress.
  */
-function kiemBai(v: unknown, weeks: number): BaiTest[] {
+function kiemBai(v: unknown, weeks: number, o: { cu?: readonly BaiTest[]; dung?: ReadonlySet<number>; goc?: boolean } = {}): BaiTest[] {
   if (!Array.isArray(v) || !v.length) throw loiO('moc', 'Cần ít nhất một bài Test.');
   if (v.length > BAI_TOI_DA) throw loiO('moc', `Tối đa ${BAI_TOI_DA} bài Test.`);
-  const ds = v.map((x: any) => ({ ten: chuanTen(x?.ten), tuan: x?.tuan === null || x?.tuan === '' ? NaN : Number(x?.tuan) }));
+  const ds = v.map((x: any) => ({ ten: chuanTen(x?.ten), tuan: x?.tuan === null || x?.tuan === '' ? NaN : Number(x?.tuan), k: x?.k as unknown, so: Number(x?.so) }));
   if (ds.some((b) => !b.ten || b.ten.length > TEN_BAI_TOI_DA)) throw loiO('moc', `Tên bài Test 1 đến ${TEN_BAI_TOI_DA} ký tự.`);
   if (new Set(ds.map((b) => b.ten.toLowerCase())).size !== ds.length) throw loiO('moc', 'Tên bài Test bị trùng.');
   if (ds.some((b) => !Number.isInteger(b.tuan) || b.tuan < 1 || b.tuan > weeks)) throw loiO('moc', `Tuần của bài Test phải nằm trong 1–${weeks}.`);
   if (new Set(ds.map((b) => b.tuan)).size !== ds.length) throw loiO('moc', 'Hai bài Test không cùng một tuần.');
-  return ds.sort((a, b) => a.tuan - b.tuan).map((b, i) => (i === ds.length - 1 ? { k: 'final', ...b } : { k: 'checkpoint', so: SO_BAI_DAU + 10 * i, ...b }));
-}
-const SO_BAI_DAU = 1010;
-/** Bài đang có khi lần lưu không gửi `bai`: bài cuối theo tuần gửi lên, kiểm lại với Số tuần mới. null = chương trình không đặt tên bài. */
-function giuBai(had: any, weeks: number | null, finalWeek: number | null | undefined): BaiTest[] | null {
-  const cu = docBaiTest(had?.bai_test).bai;
-  if (!cu.length || weeks === null) return null;
-  const moi = kiemBai(cu.map((b) => (b.k === 'final' ? { ten: b.ten, tuan: Number(finalWeek || weeks) } : b)), weeks), ten = cu.find((b) => b.k === 'final')?.ten;
-  if (moi.at(-1)!.ten !== ten) throw loiO('moc', `${ten} phải ở sau mọi bài khác.`);
-  return moi;
+  ds.sort((a, b) => a.tuan - b.tuan);
+  const con = [...(o.cu ?? [])], cuoi = ds.length - 1;
+  const lay = (dk: (x: BaiTest) => boolean): BaiTest | null => { const i = con.findIndex(dk); return i < 0 ? null : con.splice(i, 1)[0]; };
+  const la = ds.map((b) => (b.k ? lay((x) => x.k === b.k && (b.k !== 'checkpoint' || x.so === b.so)) : null));
+  ds.forEach((b, i) => { la[i] ??= lay((x) => x.ten.toLowerCase() === b.ten.toLowerCase()); });
+  if (o.cu) {
+    la[cuoi] ??= lay((x) => x.k === 'final');   // bài mới, muộn nhất, mà bài cuối cũ không còn trong danh sách: chính là bài cuối, đổi tên
+    const ten = (k: string) => o.cu!.find((b) => b.k === k)?.ten;
+    if (la[cuoi]!.k !== 'final') throw con.some((b) => b.k === 'final') ? loiO('moc', `Cần giữ bài cuối ${ten('final')}.`) : loiO('moc', `${ds[la.findIndex((b) => b?.k === 'final')].ten} phải ở sau mọi bài khác.`);
+    if (o.goc && con.some((b) => b.k === 'progress')) throw loiO('moc', `Chương trình này cần bài ${ten('progress')}.`);
+    const thu = (b: BaiTest) => hangLuot(b.k, b.so) * 1e6 + (b.so ?? 0), co = la.filter((b): b is BaiTest => !!b);
+    const nguoc = co.findIndex((b, i) => i > 0 && thu(b) < thu(co[i - 1]));
+    if (nguoc > 0) throw loiO('moc', `${co[nguoc].ten} phải ở trước ${co[nguoc - 1].ten}.`);
+  }
+  const giua = o.cu ? la.findIndex((b) => b?.k === 'progress') : ds.findIndex((b, i) => b.k === 'progress' && i < cuoi);
+  const ra: BaiTest[] = [], dung = new Set([...(o.dung ?? []), ...(o.cu ?? []).flatMap((b) => b.so ?? [])]);
+  ds.forEach(({ ten, tuan }, i) => {
+    if (i === cuoi || i === giua) { ra.push({ k: i === cuoi ? 'final' : 'progress', ten, tuan }); return; }
+    let so = la[i]?.so;
+    if (!so) {
+      /* Số trên 1000 đứng sau Progress (hoặc không có Progress), 501–1000 đứng trước: `hangLuot`. */
+      const day = i < giua ? SO_BAI_GOC : 1000, truoc = ra.at(-1)?.so ?? day, sau = la.slice(i + 1, i < giua ? giua : cuoi).find((b) => b?.so)?.so;
+      if (sau) so = Array.from({ length: Math.max(0, sau - truoc - 1) }, (_, n) => truoc + 1 + n).filter((n) => !dung.has(n)).sort((a, b) => Math.abs(a - (truoc + sau) / 2) - Math.abs(b - (truoc + sau) / 2))[0];
+      else { so = truoc + 10; while (dung.has(so)) so += 10; }
+      if (!so || (i < giua && so > 1000)) throw loiO('moc', `Không thêm được bài ở tuần ${tuan}, đặt tuần khác.`);
+      dung.add(so);
+    }
+    ra.push({ k: 'checkpoint', so, ten, tuan });
+  });
+  return ra;
 }
 function kiemTenLap(v: unknown): string | null {
   const ten = chuanTen(v);
@@ -351,8 +407,9 @@ function ghiMon(conn: any, code: string, mon: readonly string[]) {
  * (Checkpoint mỗi n tuần). Kiểm hết trước khi ghi, lỗi gắn đúng ô (`details.o`). Áp cho lớp mở sau (bản chụp lúc tạo lớp).
  * OV-11b (QT-7): `had` = sửa chương trình mới chưa có lớp — cùng luật kiểm; môn / đạt từ / mỗi n tuần không gửi thì giữ.
  * Đợt 50a: `lapMoiTuan` 0 = không có Test — số tuần có hoặc trống, Đạt từ 0, không mốc. Bật Test lại thì phải chọn Đạt từ (không lấy 0).
+ * Đợt 50b-2: `coLop` = đổi kiểu Mốc Test của chương trình đã có lớp: lớp đang chạy giữ bản chụp, môn đổi theo `apDoiMon`.
  */
-function taoChuongTrinh(p: Principal, code: string, input: Parameters<typeof saveProgramme>[1], had?: any) {
+function taoChuongTrinh(p: Principal, code: string, input: Parameters<typeof saveProgramme>[1], had?: any, coLop = false): { ok: true; dao?: number } {
   const conn = db();
   const name = String(input.name ?? '').trim();
   if (!name) throw loiO('ten', 'Đặt tên cho chương trình.');
@@ -373,10 +430,13 @@ function taoChuongTrinh(p: Principal, code: string, input: Parameters<typeof sav
     if (!Number.isInteger(weeks) || weeks < 1 || weeks > 104) throw loiO('so-tuan', 'Số tuần phải là số nguyên từ 1 đến 104.');
   }
   if (input.bai != null && (weeks === null || khongTest)) throw loiO('moc', 'Đặt bài Test cần chương trình có Test và có số tuần.');
-  const bai = weeks === null || khongTest ? null : input.bai != null ? kiemBai(input.bai, weeks) : giuBai(had, weeks, input.finalWeek);
+  const cu = had && cauHinhCt(conn, had), dat = !!cu && docBaiTest(had.bai_test).bai.some((b) => !b.bo);   // chương trình đang có bài tự đặt
+  const dung = coLop ? soBaiDaDung(conn, code) : undefined;
+  const bai = weeks === null || khongTest ? null : input.bai != null ? kiemBai(input.bai, weeks, { dung })
+    : dat ? kiemBai(cu.bai.map((b: BaiTest) => (b.k === 'final' ? { ...b, tuan: Number(input.finalWeek || weeks) } : b)), weeks, { cu: cu.bai }) : null;
   const tenLap = lap ? (input.tenLap === undefined ? docBaiTest(had?.bai_test).lap : kiemTenLap(input.tenLap)) : null;
-  const baiTest = bai ? JSON.stringify({ bai: bai.map(({ tuan, ...b }) => (b.k === 'final' ? b : { ...b, tuan })) }) : tenLap ? JSON.stringify({ lap: tenLap }) : null;
-  if (bai) moc = [['final', bai.at(-1)!.tuan!]];
+  const baiTest = ghiBaiTest(bai ?? [], tenLap);
+  if (bai) moc = bai.flatMap((b) => (b.k === 'checkpoint' ? [] : [[b.k, b.tuan!] as [string, number]]));
   else if (weeks !== null && !khongTest) {
     const fi = Number(input.finalWeek || weeks);
     const pr = input.progressWeek ? Number(input.progressWeek) : null;
@@ -389,8 +449,11 @@ function taoChuongTrinh(p: Principal, code: string, input: Parameters<typeof sav
   const bcPhTu = kiemBaoCaoPh(input.baoCaoPh, khongTest, had);
   const status = input.status === 'inactive' ? 'inactive' : 'active';
   const baiTruoc = had && baiCuaCt(conn, had).bai;
-  return tx(() => {
+  const doiMon = coLop && mon.join() !== boMonHien(conn, code).join() ? mon : null;
+  if (doiMon) hoiDoiMon(conn, code, doiMon);
+  const luu = () => {
     clearScoringModeCache();
+    if (coLop) chupLopChuaCo(conn, code, cu!);
     if (had) {
       conn.prepare('UPDATE programmes SET name=?, weeks=?, nguong_dat=?, lap_moi_tuan=?, bao_cao_ph_tu=?, status=?, bai_test=? WHERE code=?')
         .run(name, weeks, khongTest ? 0 : Math.round(pt * 100) / 10000, lap, bcPhTu, status, baiTest, code);
@@ -399,13 +462,14 @@ function taoChuongTrinh(p: Principal, code: string, input: Parameters<typeof sav
       conn.prepare(`INSERT INTO programmes (code, name, weeks, scoring_mode, nguong_dat, lap_moi_tuan, bao_cao_ph_tu, status, bai_test, created_at) VALUES (?,?,?, 'ratio', ?,?,?,?,?,?)`)
         .run(code, name, weeks, khongTest ? 0 : Math.round(pt * 100) / 10000, lap, bcPhTu, status, baiTest, nowIso());
     }
-    ghiMon(conn, code, mon);
+    if (!coLop) ghiMon(conn, code, mon); else if (doiMon) apDoiMon(conn, p, code, doiMon, demoToday());
     for (const [k, w] of moc) conn.prepare('INSERT INTO programme_checkpoints (programme_code, kind, study_week) VALUES (?,?,?)').run(code, k, w);
     writeAudit({ actorUserId: p.userId, action: had ? 'programme_updated' : 'programme_created', entityType: 'programmes', entityLabel: code,
       ...(had ? { before: { ...(baiTruoc ? { bai: chuBai(baiTruoc) } : {}), weeks: had.weeks, nguongDat: had.nguong_dat, lapMoiTuan: had.lap_moi_tuan, ...(bcPhTu !== (had.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: had.bao_cao_ph_tu ?? null } : {}) } } : {}),
-      after: { name, mon, weeks, lapMoiTuan: lap, nguongDat: khongTest ? 0 : pt, status, ...(bai ? { bai: chuBai(bai) } : {}), ...(tenLap ? { tenLap } : {}), ...(bcPhTu !== (had?.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: bcPhTu } : {}) } });
-    return { ok: true };
-  });
+      after: { name, mon, weeks, lapMoiTuan: lap, nguongDat: khongTest ? 0 : pt, status, ...(bai ? { bai: chuBai(bai) } : {}), ...(tenLap ? { tenLap } : {}), ...(coLop ? { apCho: 'Lớp mở sau' } : {}), ...(bcPhTu !== (had?.bao_cao_ph_tu ?? null) ? { baoCaoPhTu: bcPhTu } : {}) } });
+    return { ok: true as const };
+  };
+  return tx(() => (coLop && !doiMon ? voiHoanTacCt(conn, p, code, false, luu) : luu()));
 }
 
 /**

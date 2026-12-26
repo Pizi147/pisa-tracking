@@ -284,6 +284,18 @@ export function daoLai(conn: any, g: BanGhiDao, nguoi: number): void {
       }
       continue;
     }
+    /* Đợt 50b-2: sửa chương trình đổi hàng nghìn dòng lịch → trả theo lô 500 dòng một câu; ít dòng vẫn từng dòng như trước (bước SOS cần đúng thứ tự). */
+    const doi = m.truoc.filter((d, i) => JSON.stringify(d) !== JSON.stringify(m.sau[i]));
+    if (doi.length > 50 && !['sos_coordination_actions', 'case_interventions'].includes(m.bang)) {
+      const cot = Object.keys(doi[0]).filter((c) => c !== '__r');
+      for (let i = 0; i < doi.length; i += 500) {
+        const lo = doi.slice(i, i + 500);
+        const { changes } = conn.prepare(`UPDATE ${m.bang} SET ${cot.map((c, n) => `${c} = json_extract(j.value, '$[${n + 1}]')`).join(', ')} FROM json_each(?) j WHERE ${m.bang}.rowid = json_extract(j.value, '$[0]')`)
+          .run(JSON.stringify(lo.map((d) => [d.__r, ...cot.map((c) => d[c])])));
+        if (changes !== lo.length) throw KHAC(m.bang, undefined);
+      }
+      continue;
+    }
     /* N434: bước SOS về "đang chờ" ghi TRƯỚC — bước khép ghi trước thì có lúc lượt không còn việc mở, trigger khép luôn việc chính. */
     const cho = (d: Dong) => Number(m.bang === 'sos_coordination_actions' && d.status === 'pending');
     for (const [i, d] of [...m.truoc.entries()].sort((x, y) => cho(y[1]) - cho(x[1]))) {

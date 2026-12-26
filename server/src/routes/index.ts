@@ -146,6 +146,7 @@ import { signalsFor } from '../worklist/signals.ts';
 import * as accountSvc from '../platform/accounts.ts';
 import * as gioiHan from '../platform/gioiHanThu.ts';
 import * as sysconfigSvc from '../platform/sysconfig.ts';
+import * as apChuongTrinhSvc from '../platform/apChuongTrinh.ts';
 import * as bangQuyDoiSvc from '../platform/bangQuyDoi.ts';
 import * as cauHinhCaseSosSvc from '../platform/cauHinhCaseSos.ts';
 import * as nhatKyQuanTriSvc from '../platform/nhatKyQuanTri.ts';
@@ -4359,6 +4360,8 @@ api.get('/admin/routes', requireAuth, wrap((req) => {
 api.put('/admin/routes', requireAuth, wrap((req) => sysconfigSvc.saveRoute(principalOf(req), req.body ?? {})));
 api.get('/admin/programmes', requireAuth, wrap((req) => sysconfigSvc.listProgrammes(principalOf(req))));
 api.put('/admin/programmes', requireAuth, wrap((req) => sysconfigSvc.saveProgramme(principalOf(req), req.body ?? {})));
+/** Đợt 50b-2: Hoàn tác một lần sửa chương trình (`dao` của PUT): người vừa lưu, trong HOAN_TAC_PHUT phút. */
+api.post('/admin/programmes/hoan-tac', requireAuth, wrap((req) => apChuongTrinhSvc.hoanTacChuongTrinh(principalOf(req), req.body?.dao)));
 /* CHI-NHANH-LIEN-HE (chủ SP 07/11): Quản trị › Chi nhánh — tên hiển thị, địa chỉ, SĐT (đầu tệp Báo cáo PH). */
 api.get('/admin/chi-nhanh', requireAuth, wrap((req) => sysconfigSvc.listChiNhanh(principalOf(req))));
 api.put('/admin/chi-nhanh/:id', requireAuth, wrap((req) => sysconfigSvc.luuChiNhanh(principalOf(req), toInt(req.params.id) ?? 0, req.body ?? {})));
