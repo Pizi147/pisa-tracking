@@ -42,3 +42,5 @@ Luật: `plan.md` N499, N500. Không thuộc khung v75, làm được ngay. Opus
 3. Hoàn tác phân công GV, đổi mốc hoặc huỷ lịch đổi GV ở lớp đã kết thúc: không hỏi "Mở lại lớp" (`phanCongGv.ts:653, 670, 709`), như Head.
 4. Thêm phép kiểm: HV ghi danh ở hai chi nhánh; Admin kết thúc lớp có HV hẹn chuyển từ chi nhánh khác tới.
 5. Chốt Cuối khoá vẫn của Head (chủ SP 26/12: không hề nói "kỳ cuối khoá", chữ đó do PTA viết). Chưa có ô sửa ghi chú lớp, ghi chú lộ trình cho vai nào; chỉ làm khi chủ SP cần.
+6. Từ 47a (đã vào main, #3569; bản chép thật: 0 người đang được giao tay hai việc): gỡ hàm `ptMtCu` trong `permissions.ts` (mã chết).
+7. Cẩm nang `docs/cam-nang` cuốn GV và Head còn nói "Nhập điểm MT cũ", "Báo cáo PH quá hạn": sửa chữ và ảnh `mt-cu.png` khi in lại.
