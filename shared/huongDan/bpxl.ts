@@ -38,7 +38,7 @@ export const HD_BPXL: HuongDan = {
     {
       id: 'xep-lich-hop', ten: 'Xếp lịch họp với HV, với PH', nhom: 'lich', tab: 'case-hoc-thuat',
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Học thuật › Phối hợp SOS', duong: CV },
-      khiCo: 'SOS: hẹn HV với GĐCN/CX, việc đến khi GVCN mở tuyến. Vi phạm có họp: hẹn PH với CX/GĐCN, việc đến khi xử lý xong.',
+      khiCo: 'HV lên SOS (hẹn HV với GĐCN/CX) hoặc vi phạm có họp (hẹn PH với CX/GĐCN).',
       buoc: ['Mở <b>Công việc › Học thuật</b>, bấm dòng <b>Xếp lịch họp</b>.', 'Ghi ngày giờ họp ở <b>Kết quả / ghi chú</b>, bấm dấu tròn <b>Chưa hoàn thành</b>.', 'Họp vi phạm: ở <b>Ý thức & PH › Vi phạm</b>.'],
       xong: 'Phần Xếp lịch họp Hoàn thành; GĐCN/CX ghi kết quả họp và Trao đổi với PH (TVV) không chờ.',
       sai: 'Bấm <b>Hoàn tác</b>, hoặc bấm lại dấu tròn.',
