@@ -1,6 +1,7 @@
 import { DsLichSu, LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApi } from '../../lib/useApi.ts';
+import { useSession } from '../../lib/session.tsx';
 import { api, invalidate } from '../../lib/api.ts';
 import { hoanTacXoa } from '../../lib/thungRac.ts';
 import { useToast } from '../../ui/Toast.tsx';
@@ -130,6 +131,7 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
   quayLai?: { nhan: string; onClick: () => void };
 }) {
   const { homNay } = useNgayNghiepVu();
+  const toi = useSession().session?.user?.id;
   const toast = useToast();
   const dt = useDienThoai();
   /* CHA-CON (chủ SP 30/11): đi lại cha ↔ con trong CÙNG panel (không panel lồng) — "‹ {việc trước}" về đúng việc vừa xem. */
@@ -187,6 +189,15 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
     setBan(moi); invalidate('/mgmt-tasks');
     return khoiCua(moi);
   });
+  /* N494 ①: người hiện nhờ việc chính không phải người theo dõi của việc này — không gửi lên khi thêm / bỏ. */
+  const theoDoiRieng: number[] = (data?.theoDoi ?? []).filter((x: any) => x.nguon !== 'viec_chinh').map((x: any) => x.id);
+  const tuTheoDoi = (g: KhoiGv, them: boolean) => ghi(async () => {
+    const duong = `/mgmt-tasks/${data.id}/tu-theo-doi`, r = await (them ? api.post<any>(duong, {}) : api.del<any>(duong));
+    /* Theo dõi là lý do duy nhất được xem: việc rời Đang theo dõi, panel đóng (giữ mở thì tải lại ra 403). Hoàn tác ở thông báo đưa việc về danh sách. */
+    if (!('title' in r)) { onClose(); return { ...g, theoDoi: g.theoDoi.filter((x) => x.id !== toi) }; }
+    setBan(r); invalidate('/mgmt-tasks');
+    return khoiCua(r);
+  });
   const thaoTac: ThaoTacKhoi = {
     trong: t('Chưa giao'), khongMacDinh: true,
     /* Mô tả: PATCH ghi chú việc (cùng đường Sửa nội dung, so phiên bản) · Kết quả: đường chung, máy chủ trả phần đổi. */
@@ -199,8 +210,9 @@ export function NganViecVanHanh({ taskId, onClose, onDone, onTiep, quayLai, xemC
     /* A2-04 / A2-09: máy chủ đảo đúng lần đổi (người theo dõi như cũ, tin vừa gửi gỡ đi) — không đổi lần nữa. */
     hoanTacNguoi: () => patch({ hoanTacGiao: true }),
     suaHan: (g, han, gio) => patch({ due: han, gio, gioCu: g.gio ?? null }),
-    themTheoDoi: (_g, ids) => patch({ theoDoiIds: [...new Set([...data.theoDoi.map((x: any) => x.id), ...ids])] }),
-    boTheoDoi: (_g, id) => patch({ theoDoiIds: data.theoDoi.map((x: any) => x.id).filter((x: number) => x !== id) }),
+    /* N499: tự bỏ / Hoàn tác tự bỏ đi đường riêng (không đòi quyền sửa việc). Bản nháp `data` cũ của nút Hoàn tác không dùng ở đường này. */
+    themTheoDoi: (g, ids) => (ids.length === 1 && ids[0] === toi && !data.viewer?.canSuaTheoDoi ? tuTheoDoi(g, true) : patch({ theoDoiIds: [...new Set([...theoDoiRieng, ...ids])] })),
+    boTheoDoi: (g, id) => (id === toi ? tuTheoDoi(g, false) : patch({ theoDoiIds: theoDoiRieng.filter((x) => x !== id) })),
     /* KHAN (N84): đường chung `/giao-viec/van_hanh/:id/khan` trả chi tiết việc → vẽ ngay. */
     hoanThanh: (_g, xongViec, nhanh) => ghi(async () => {
       /* PR-61 ⑧ (K17 chống ghi đè): gửi phiên bản đang xem. Lần Hoàn tác từ toast (`nhanh`) gọi bằng bản `thaoTac` cũ → không gửi (máy chủ đã chặn theo cửa Hoàn tác);

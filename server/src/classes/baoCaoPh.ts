@@ -16,7 +16,7 @@ import { ghiNhatKy, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, toInt } from '../util.ts';
 import { classProgressMany, tienDoMocLop, type ClassProgress } from './schedule.ts';
-import { allProgrammes, programmeByCode } from '../normal/regular.ts';
+import { allProgrammes, programmeByCode, tenBaiTu } from '../normal/regular.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { khoaCuaNguoi, type VaiCuaViec } from '../worklist/viecKhoa.ts';
 import { doiDuoc } from '../worklist/ghiDe.ts';
@@ -35,7 +35,7 @@ const VAI_QUYET_DOT = ['manager', 'system_admin', 'office_admin'];
 
 export type LopBc = Lop;
 type Lop = { id: number; code: string; branch_id: number; programme_code: string | null; kind: string; is_fast_track: number; start_date: string | null;
-  created_at: string; nguong_dat: number | null; status: string; moc_lap?: number | null; finished_at?: string | null };
+  created_at: string; nguong_dat: number | null; status: string; moc_lap?: number | null; bai_test?: string | null; finished_at?: string | null };
 
 export function docLop(classId: number): Lop {
   const c = ((coNho() ? lopDayDu().get(classId) : null) ?? db().prepare('SELECT * FROM classes WHERE id = ?').get(classId)) as Lop | undefined;
@@ -575,7 +575,7 @@ export function diemGoc(c: Lop, d: DotBc, phanKhoa: string, emIds: readonly numb
     if (out.has(r.student_id)) continue;   // mới nhất trước
     out.set(r.student_id, ft
       ? { so: r.band, tong: null, kyVong: kyVongCuaLuot(r), nguong: null, luot: `MT${r.attempt_no}`, tuan: r.tuan ?? null }
-      : { so: r.raw_score, tong: r.raw_total ?? null, kyVong: null, nguong, luot: r.kind === 'progress' ? 'Progress' : r.kind === 'checkpoint' ? nhanBai(khoaBai(r.kind, r.attempt_no)) : 'Final', tuan: r.tuan ?? null });
+      : { so: r.raw_score, tong: r.raw_total ?? null, kyVong: null, nguong, luot: tenBaiTu(c.bai_test, r.kind, r.attempt_no) ?? (r.kind === 'progress' ? 'Progress' : r.kind === 'checkpoint' ? nhanBai(khoaBai(r.kind, r.attempt_no)) : 'Final'), tuan: r.tuan ?? null });
   }
   return out;
 }

@@ -10744,6 +10744,9 @@ await runPrDot49aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, cla
 /* Đợt 50a (N505, N507): chương trình không có Test, môn tự đặt. */
 const { runPrDot50aTests } = bocTep('prDot50a', await import('./prDot50a.tests.ts'));
 await runPrDot50aTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 50b (N505, N510): môn và bài tự đặt cho chương trình có Test. */
+const { runPrDot50bTests } = bocTep('prDot50b', await import('./prDot50b.tests.ts'));
+await runPrDot50bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* Đợt 51 (N509): họp SOS gặp HV, họp vi phạm gặp PH; tên việc và Mô tả ghi rõ ai làm gì với ai. */
 const { runPrDot51Tests } = bocTep('prDot51', await import('./prDot51.tests.ts'));
 await runPrDot51Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
@@ -10758,6 +10761,15 @@ await runPrDot39a3Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* Đợt 54 (N517): hạn PA theo lịch MT, kết thúc Case qua Head, rút trả lại + 3 ngày, xong sau giờ hạn là trễ. */
 const { runPrDot54Tests } = bocTep('prDot54', await import('./prDot54.tests.ts'));
 await runPrDot54Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 39d (N494, N499): người theo dõi hiện đủ ở mọi khung việc, chuông việc con, tự bỏ theo dõi. */
+const { runPrDot39dTests } = bocTep('prDot39d', await import('./prDot39d.tests.ts'));
+await runPrDot39dTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 41b (N479): GVCN chọn kỹ năng và bước SOS một lần. */
+const { runPrDot41bTests } = bocTep('prDot41b', await import('./prDot41b.tests.ts'));
+await runPrDot41bTests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 40a-1 (N484, N494): trang Test, khối Thiếu điểm. */
+const { runPrDot40a1Tests } = bocTep('prDot40a1', await import('./prDot40a1.tests.ts'));
+await runPrDot40a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

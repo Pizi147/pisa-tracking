@@ -1,3 +1,5 @@
+import { datCho } from '../cases/chonKyNang.ts';
+import { LA_CASE_MT, UNCONFIRMED_PRESET } from '../cases/sosState.ts';
 import { tx } from '../db.ts';
 import { resultOf } from '../fasttrack/attempts.ts';
 import { syncSosCoordination } from '../yThuc/phoiHop.ts';
@@ -6,6 +8,7 @@ import { LUOT_SAU_THI_SQL } from '../students/tamDung.ts';
 /**
  * N434: lượt mẫu "chờ chọn bước" — CHỈ `npm run seed` (sau `runSeed`, cờ `TU_CHON` đã tắt); bộ phép kiểm giữ seed cũ. Lấy tối đa `n` lượt SOS mới nhất mà việc
  * phối hợp chưa ai đụng (mọi dòng chờ, chưa giao, TVV chưa ghi), xoá việc sinh sẵn rồi đồng bộ lại như lúc SOS chốt.
+ * Đợt 41b: Case của lượt mà PA quy chế chưa ai xác nhận về Case tạm chờ GVCN chọn; lượt từ 5 kỹ năng giữ một Case đang có PA (dòng không có ô tích).
  */
 export function buildChoChonDemo(conn: any, n = 3): number {
   const ds = conn.prepare(
@@ -28,6 +31,14 @@ export function buildChoChonDemo(conn: any, n = 3): number {
       conn.prepare(`DELETE FROM viec_bao_ph WHERE phoi_hop_id IN (${viec})`).run();
       conn.prepare('DELETE FROM sos_coordination_actions WHERE attempt_id = ?').run(a.id);
       syncSosCoordination(a, muc);
+      const cho = (conn.prepare(`SELECT sc.id FROM sos_cases sc WHERE sc.attempt_id = ? AND sc.status = 'open' AND sc.kck = 0 AND ${LA_CASE_MT('sc')}
+        AND NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND NOT (iv.status = 'planned' AND ${UNCONFIRMED_PRESET('iv')})) ORDER BY sc.id`).all(a.id) as any[]).map((c) => c.id as number);
+      if (cho.length > 4) cho.pop();
+      for (const id of cho) {
+        conn.prepare('DELETE FROM case_interventions WHERE case_id = ?').run(id);
+        conn.prepare('UPDATE sos_cases SET tam = 1, han_xac_nhan = NULL WHERE id = ?').run(id);
+      }
+      datCho(a.id, cho);
     });
     lam += 1;
   }

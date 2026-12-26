@@ -122,7 +122,7 @@ export const maViecHop = (kind: string): string => (kind === 'cx_meeting_family'
 const TEN_HOP = { xep_lich: [t('Xếp lịch họp với HV'), t('Xếp lịch họp với PH')], ket_qua: [t('Kết quả họp với HV'), t('Kết quả họp với PH')] } as const;
 export const tenHop = (phan: 'xep_lich' | 'ket_qua', viPham: boolean): string => TEN_HOP[phan][viPham ? 1 : 0];
 export const gopMaHop = (ds: readonly string[]): string[] => [...new Set(ds.map(maViecHop))];
-/** N434: việc GVCN "Chọn bước phối hợp" lúc SOS chốt — KHÔNG thuộc `COORDINATION_KINDS` (không phải bước, không chọn được ở "+ Thêm việc"). */
+/** N434: việc GVCN "Chọn bước SOS" lúc SOS chốt — KHÔNG thuộc `COORDINATION_KINDS` (không phải bước, không chọn được ở "+ Thêm việc"). */
 export const KIND_CHON_BUOC = 'chon_buoc_sos';
 export const laChonBuoc = (kind: string): boolean => kind === KIND_CHON_BUOC;
 /** Hạn việc chọn = ngày SOS chốt + 1; quá hạn mà chưa chọn thì đêm đó máy mở đủ bước. */
@@ -155,7 +155,7 @@ export const thiGanBoMeeting = (ngaySos: string, ngayThi: string | null | undefi
 /** CAU-HINH-CASE-SOS: việc trong danh mục của bản `pb` (dòng việc chụp lúc sinh; null → đang dùng). */
 export const viecCua = (kind: string, pb?: number | null): Viec | null => cauHinhPb('moc_sos', pb).du_lieu.viec.find((v) => v.ma === maViecHop(kind)) ?? null;
 export function tenViec(kind: string, pb?: number | null): string {
-  if (laChonBuoc(kind)) return t('Chọn bước phối hợp');
+  if (laChonBuoc(kind)) return t('Chọn bước SOS');
   const v = viecCua(kind, pb);
   /* N126 ⑰: bản cấu hình chụp trước 02/12 còn tên mặc định cũ "Trao đổi với gia đình" → một tên (tên QT tự đặt khác giữ nguyên). */
   return v ? (/^Trao đổi với gia đình$/.test(v.ten) ? t('Trao đổi với PH') : tenHien(v)) : NHAN_VIEC_GOC[kind as CoordinationKind] ?? kind;

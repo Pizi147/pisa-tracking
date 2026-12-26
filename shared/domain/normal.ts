@@ -89,6 +89,28 @@ export const CONG_TAC_CP = { tuSinh: false };
 // ponytail: lớp "Checkpoint mỗi 1 tuần" chạy quá 100 tuần sẽ bị đọc thành "Test"; gặp thật thì thêm cột loại bài.
 export const SO_TEST_GOC = 100;
 export const laBaiTest = (kind: string | null | undefined, no: number | null | undefined): boolean => kind === 'checkpoint' && (no ?? 0) > SO_TEST_GOC;
+/**
+ * Đợt 50b (N505): bài tự đặt của chương trình CÓ Test = `checkpoint` số trên 500, tên ở `bai_test`. Số cách nhau 10 để chèn giữa được: 1010, 1020… đứng sau
+ * Progress (hoặc chương trình không có Progress), 510, 520… đứng trước Progress — thứ tự đọc được từ số, không cần biết tuần. `laBaiTest` vẫn đúng với chúng:
+ * nơi không biết lớp đọc ra "Test".
+ */
+export const SO_BAI_GOC = 500;
+export const laBaiDat = (kind: string | null | undefined, no: number | null | undefined): boolean => kind === 'checkpoint' && (no ?? 0) > SO_BAI_GOC;
+/** Bài Head thêm tay ở lớp không có Test (số 101–500). */
+export const laTestTay = (kind: string | null | undefined, no: number | null | undefined): boolean => laBaiTest(kind, no) && !laBaiDat(kind, no);
+/** Một bài trong `programmes.bai_test` / bản chụp `classes.bai_test`. Tuần của Progress / Final ở cột cũ; `bo` = bài đã bỏ, giữ dòng để đọc được tên. */
+export type BaiTest = { k: 'progress' | 'checkpoint' | 'final'; so?: number; ten: string; tuan?: number; bo?: 1 };
+export type BoBaiTest = { bai: BaiTest[]; lap: string | null };
+/** Trống / JSON hỏng → không bài nào: mọi tên như trước Đợt 50b. */
+export function docBaiTest(json: string | null | undefined): BoBaiTest {
+  if (!json) return { bai: [], lap: null };
+  try { const v = JSON.parse(json); return { bai: Array.isArray(v?.bai) ? v.bai.filter((b: unknown) => b && typeof b === 'object') : [], lap: typeof v?.lap === 'string' && v.lap ? v.lap : null }; } catch { return { bai: [], lap: null }; }
+}
+/** Tên riêng của bài; null = bài không đặt tên (nơi gọi dùng tên như trước). Tên là dữ liệu, không dịch. */
+export const tenBaiRieng = (bt: BoBaiTest, k: string, so: number | null | undefined): string | null =>
+  bt.bai.find((b) => b.k === k && (k !== 'checkpoint' || b.so === so))?.ten
+  ?? (bt.lap && k === 'checkpoint' && so && so <= SO_TEST_GOC ? `${bt.lap} ${so}` : null);
+export const tenBaiTheo = (bt: BoBaiTest, k: string, so: number | null): string => tenBaiRieng(bt, k, so) ?? nhanBai(khoaBai(k, so));
 /** Tên bài theo khoá `khoaBai`: `checkpoint:101` → "Test"; `checkpoint:2` → "Checkpoint 2"; còn lại như `ATTEMPT_KIND_SHORT`. */
 export const nhanBai = (khoa: string): string => {
   const cp = /^checkpoint:(\d+)$/.exec(khoa);
@@ -98,18 +120,28 @@ export const nhanBai = (khoa: string): string => {
 /**
  * Thứ tự lượt trong MỘT lộ trình: lớp thường Progress → Final → MT0 theo LOẠI (attempt_no chỉ là thứ tự tạo — Final tự tạo khi vào lớp
  * có thể mang số nhỏ hơn Progress xếp sau); cùng hạng (Mock FT) theo attempt_no. Dùng làm hàm so sánh của `sort`.
- * Đợt 50a: lớp đổi giữa chương trình có và không có Test → bài "Test" (số từ 101) so với Progress / Final theo `id` (thứ tự tạo), không theo số.
+ * Đợt 50a: lớp đổi giữa chương trình có và không có Test → bài "Test" (số 101–500) so với Progress / Final theo `id` (thứ tự tạo), không theo số.
+ * Đợt 50b: bài đặt số trên 1000 đứng giữa Progress và Final, 501–1000 đứng trước Progress.
  */
-export const hangLuot = (kind: string | null | undefined): number => (kind === 'progress' ? 1 : kind === 'final' ? 2 : kind === 'mt0' ? 3 : 0);
-export const soThuTuLuot = (a: { kind: string; attempt_no: number; id?: number }, b: { kind: string; attempt_no: number; id?: number }): number =>
-  (a.id && b.id && laBaiTest(a.kind, a.attempt_no) !== laBaiTest(b.kind, b.attempt_no) ? a.id - b.id
-    : hangLuot(a.kind) && hangLuot(b.kind) && hangLuot(a.kind) !== hangLuot(b.kind) ? hangLuot(a.kind) - hangLuot(b.kind) : a.attempt_no - b.attempt_no);
+export const hangLuot = (kind: string | null | undefined, no?: number | null): number =>
+  (kind === 'progress' ? 1 : kind === 'final' ? 2 : kind === 'mt0' ? 3 : laBaiDat(kind, no) ? (no! > 1000 ? 1.5 : 0.5) : 0);
+export const soThuTuLuot = (a: { kind: string; attempt_no: number; id?: number }, b: { kind: string; attempt_no: number; id?: number }): number => {
+  if (a.id && b.id && laTestTay(a.kind, a.attempt_no) !== laTestTay(b.kind, b.attempt_no)) return a.id - b.id;
+  const x = hangLuot(a.kind, a.attempt_no), y = hangLuot(b.kind, b.attempt_no);
+  return x && y && x !== y ? x - y : a.attempt_no - b.attempt_no;
+};
 /**
  * "Mới nhất trước" cho kết quả gần nhất: `soThuTuLuot` đảo dấu (lớp thường Final trước Progress dù số nhỏ hơn; FT theo attempt_no như cũ).
  * MT0 (attempt_no 0) vẫn ở CUỐI như trước — MT0 không là kết quả gần nhất (PR-MT0).
  */
 export const moiNhatTruoc = (a: { kind: string; attempt_no: number; id?: number }, b: { kind: string; attempt_no: number; id?: number }): number =>
   Number(a.kind === 'mt0') - Number(b.kind === 'mt0') || soThuTuLuot(b, a);
+/**
+ * Đợt 50b: `ds` đang xếp theo số (cũ → mới). Có bài đặt thì xếp lại theo `soThuTuLuot` (bài cuối đứng cuối dù số nhỏ); không có thì giữ nguyên.
+ * Danh sách nhiều lộ trình: lộ trình cũ trước.
+ */
+export const xepLuot = <T extends { kind: string; attempt_no: number; id?: number; cycle_id?: number | null }>(ds: T[]): T[] =>
+  (ds.some((a) => laBaiDat(a.kind, a.attempt_no)) ? [...ds].sort((a, b) => (a.cycle_id ?? 0) - (b.cycle_id ?? 0) || soThuTuLuot(a, b)) : ds);
 /** Tên LOẠI bài không kèm số ("Checkpoint", "Progress Test"); bài của lớp không có Test → "Test" (Đợt 50a). undefined = loại lạ. */
 export const tenLoaiBai = (kind: string, no: number | null | undefined): string | undefined => (laBaiTest(kind, no) ? 'Test' : ATTEMPT_KIND_SHORT[kind as AttemptKind]);
 /** Tên bài của lớp thường theo `kind` (không phải `final` thì là Progress Test) — một chỗ cho mọi nhãn cứng. `no` (có thì đưa): bài số trên 100 → "Test". */
@@ -431,6 +463,8 @@ export function caseHeadline(c: {
   sosLevel?: number | null; attemptNo?: number | null;
   /** Loại lượt: `mock` (FT) · `progress` / `final` (lớp thường). Bỏ trống thì đọc như FT (dữ liệu cũ). */
   attemptKind?: string | null;
+  /** Đợt 50b: tên riêng của bài. */
+  tenBai?: string | null;
 }): string {
   const written = (c.summary ?? '').trim();
   /*
@@ -450,7 +484,7 @@ export function caseHeadline(c: {
   /* LỚP THƯỜNG (đặc tả §2, §6): tên bài "Giữa khoá / Cuối khoá", đếm theo MÔN, không "MT{n}", không "kỳ vọng". */
   const ratio = !!c.attemptKind && c.attemptKind !== 'mock';
   const where = ratio
-    ? (tenLoaiBai(c.attemptKind!, c.attemptNo) ?? t('Bài kiểm tra'))
+    ? (c.tenBai ?? tenLoaiBai(c.attemptKind!, c.attemptNo) ?? t('Bài kiểm tra'))
     : c.attemptNo ? `MT${c.attemptNo}` : t('Bài kiểm tra');
   const derived = level === null ? t('{where}: chưa đủ căn cứ kết luận', { where })
     : level === 0 ? (ratio ? t('{where}: đạt tất cả các môn', { where }) : t('{where}: đạt kỳ vọng ở mọi kỹ năng', { where }))

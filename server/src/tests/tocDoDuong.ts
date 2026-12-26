@@ -565,6 +565,9 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Hồ sơ lớp FT', vai: ['QL', 'QT'], url: '/classes/{lopFT}/teachers' },
   { trang: 'Tổng quan V5 · panel', vai: ['ADMIN'], url: '/tong-quan/gv-tre' },
   { trang: 'Tổng quan V5 · panel', vai: ['QL', 'QT'], url: '/tong-quan/gv-tre?gv={gv}' },
+  /* 40a-1: khối Thiếu điểm đầu trang Test (chi nhánh của Head · mọi chi nhánh của Quản trị · lớp chủ nhiệm) + dòng đầu hồ sơ Lớp. */
+  { trang: 'Lịch Test · Thiếu điểm', vai: ['QL', 'QT', 'GVCN'], url: '/cham/thieu-diem' },
+  { trang: 'Hồ sơ lớp FT · Thiếu điểm', vai: ['QL', 'GVCN'], url: '/cham/thieu-diem?classId={lopFT}' },
   { trang: 'Lịch Test', vai: ['QL', 'GVCN'], url: '/cham/lich-test/qua-han' },
   /* TD-CHAM (17/11): web gửi khung đang xem (chờ Lịch Test về) — khung FT chỉ nạp nợ điểm lớp FT. */
   { trang: 'Lịch Test', vai: ['QL', 'GVCN'], url: '/cham/lich-test/qua-han?khung=ft' },
@@ -640,6 +643,7 @@ export const DUONG_DO: MucDo[] = [
  * số "đo …" trong chú thích từng dòng dưới đây là số đo CŨ, trước TD2-d.
  */
 export const TRAN: Record<string, number> = {
+  'QL /cham/thieu-diem': 21, 'QT /cham/thieu-diem': 22, 'GVCN /cham/thieu-diem': 21, 'QL /cham/thieu-diem?classId={lopFT}': 21, 'GVCN /cham/thieu-diem?classId={lopFT}': 21,   // Đợt 40a-1: đo 11 (Quản trị 12) → max(đo + 10, ⌈đo × 1,3⌉)
   'QL /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 15, 'QT /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 15,   // Đợt 3 · Việc 8: đo 5 (QL, QT)
   'QL /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 21, 'QT /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 21,   // N154 PR2: đo 11 · 11 (hộp Đổi người — nạp vai từng ứng viên) → max(đo + 10, ⌈đo × 1,3⌉)
   /* LOC-TVV (28/11): TVV mặc định lọc em của mình (+1 câu em của TVV: 19, bỏ lọc 18) · quá hạn TVV 8 → 9 · CX + ô chọn TVV 22 → 24 · Head chọn TVV 21 ·
@@ -1537,6 +1541,7 @@ export const TRAN: Record<string, number> = {
  * khoá bằng EXPLAIN (không SCAN assessment_attempts, đi idx_attempt_o_cho[_lop]) ở khối "TD7b" của tocDo.run.ts.
  */
 export const TRAN_DONG: Record<string, number> = {
+  'QL /cham/thieu-diem': 830, 'QT /cham/thieu-diem': 1245, 'GVCN /cham/thieu-diem': 606, 'QL /cham/thieu-diem?classId={lopFT}': 309, 'GVCN /cham/thieu-diem?classId={lopFT}': 309,   // Đợt 40a-1: đo 638 · 957 · 466 · 237 · 237 → ⌈đo × 1,3⌉
   'QL /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 12, 'QT /giao-viec-khoa/khai_bac?khoa=khai_bac:{lopFT}': 12,   // Đợt 3 · Việc 8: đo 2 (QL, QT)
   'QL /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 30, 'QT /ghi-de/khai_bac?khoa=khai_bac:{lopFT}': 30,   // N154 PR2: đo 15 · 15 dòng
   'QL /classes/{lopFT}/ho-so?phan=overview,roster,diemTheoLuot,hvCu': 3162,   // B2-14 (TURSO-5): URL trang gửi, đo 2432
@@ -2217,7 +2222,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /mgmt-tasks/nhom': 55, 'QT /mgmt-tasks/nhom': 55, 'CX /mgmt-tasks/nhom': 55,   // VH-1: hộp Nhóm — đo 5 (1 câu nhóm)
   'QT /mgmt-tasks/nhom?dem=1': 60, 'QL /mgmt-tasks/nhom?dem=1': 60,   // N427: nhóm + một dòng mỗi hạng mục có việc
   'QL /giao-viec/xu_ly/{emXl}': 78, 'QT /giao-viec/xu_ly/{emXl}': 78,   // BAOPH-0 (4.6): đo 28 → đo + 50
-  'QL /giao-viec/bao_ph/{viecBaoPh}': 58, 'QT /giao-viec/bao_ph/{viecBaoPh}': 58, 'TVV /giao-viec/bao_ph/{viecBaoPh}': 56,   // VH-1b: đo 8 · 8 · 6
+  'QL /giao-viec/bao_ph/{viecBaoPh}': 64, 'QT /giao-viec/bao_ph/{viecBaoPh}': 64, 'TVV /giao-viec/bao_ph/{viecBaoPh}': 64,   // Đợt 39d (N494 ①): khung hiện cả người theo dõi việc chính — đo 59
   'QL /attachments?ownerType=violation&ownerId={vp}': 55, 'QT /attachments?ownerType=violation&ownerId={vp}': 53, 'TVV /attachments?ownerType=violation&ownerId={vp}': 55,   // NHẸ HƠN PR-2b: đo 5 · 3 · 5
   'QL /meeting/board': 62,   // đo 12
   'QT /meeting/board': 75,   // đo 25
@@ -2443,7 +2448,7 @@ export const TRAN_BAO_PH_LO_QL = { cau: 25, dong: 400 };   // đo 27/11: 1 em 15
 /** N125 (PR-A tuyến quá hạn): GVCN Thu hồi áp ngay (`POST /discipline-measures/:id/thu-hoi`) · Hoàn tác 60 giây (`…/thu-hoi/hoan-tac`) — đo → trần ở prTuyenQuaHan TQH-7. */
 export const TRAN_THU_HOI = { thuHoi: 61, hoanTac: 53 };   // Đợt 49a (N503): đo 59 · 51 (đo + 2) — TVV nhận tin khi lần xử lý bị thu hồi (+4 câu cố định), Hoàn tác gỡ tin (+1). Gộp PR-E + PR-90 (21/12): đo 56 · 50 (đo + 2) — câu cố định, không theo số HV: PR-E (N300) trả lần có danh sách nhắc nhở thêm được (`themDuoc`, +1 câu hoàn tác); PR-90 (N301) đồng bộ nhắc nhở → việc TVV + gỡ tin "vi phạm cho TVV" (+4 thu hồi, +3 hoàn tác) · đo 02/12: thu hồi 47 câu (cùng đường Head thu hồi thẳng sẵn có) · Hoàn tác 38 → đo + 6 · PR-79 (N295 ㉑): lần lưu đổi trạng thái việc con SOS +2 câu đọc theo chỉ mục (mốc + lượt vừa tự xong, `xetTuXongSos`) → 46
 /** N159: GVCN Sửa cả lần xử lý (`PUT /discipline-measures/:id/lan`, + Báo PH bổ sung) · Hoàn tác (`…/lan/hoan-tac`) · TVV ghi Trao đổi với PH (`POST /y-thuc/bao-ph/ghi`, kiểm mốc `xuLyLuc`) — đo ở prN159 N159-7. */
-export const TRAN_SUA_LAN = { sua: 77, hoanTac: 67 /* Đợt 49a (N503): +4 câu cố định, vi phạm người khác ghi về chờ thì GVCN có tin lại */, ghiBaoPh: 33 /* N326: + giờ của hạn, một câu đọc cả bảng nhỏ */, doiBac: 51, duyetDoiBac: 86 };   // Đợt 13 (N367): đo 77 · 63 — +3 câu cố định, lần trả về kèm người nhận việc "Báo lại PH" cho hộp Thu hồi (`seGiaoBaoLai`, chỉ khi PH đã báo), không theo số HV · Gộp PR-90 vào PR-E (21/12): đo 74 · 59 · 32 · 45 · 84 — +câu cố định của PR-90, không theo số HV / số vi phạm: đồng bộ nhắc nhở → việc TVV (N301, đọc nhắc nhở của em + chi nhánh + demo_config), gỡ tin "vi phạm cho TVV" (1 DELETE), TVV ghi đọc nhãn việc + tin của em (+2); Head duyệt đọc lại trạng thái em sau đồng bộ (+3) → hoanTac đo + 2, ghiBaoPh = đo, duyetDoiBac đo + 2 · PR-79 (N295 ㉑): TVV ghi 28 → 30, đổi trạng thái việc con +2 câu đọc theo khoá (mốc trước ghi + lượt SOS vừa tự xong, `xetTuXongSos`) · PR-78 (N282): Head duyệt đổi bậc sang Meeting sinh phần Meeting (Xếp lịch họp + Kết quả meeting + theo dõi CX) — đo 76 → 82 (đường ghi, ít gặp) · PR-75 (N279 ①): duyệt đổi bậc sinh việc báo PH MỚI → một tin chuông TVV (+1 câu ghi) 68 → 69 · PR-70 (N278 ②): Head duyệt đổi bậc = xong ngay, tin "Để biết" qua `baoSauDuyetDeXuat` (+1 câu đọc lần xử lý) 67 → 68 · N278 ③ TVV ghi trả chi tiết có Mô tả GVCN (`moTaBaoPh`, +1 câu theo khoá chính) 27 → 28 · đo 08/12 (sau x4): sửa lần 68 câu (Báo PH bổ sung + ảnh chụp Hoàn tác ~19 + trả chi tiết lần ~15 + rút đề xuất đổi bậc ~6) · Hoàn tác 49 · TVV ghi 21 (mốc đọc trong câu sẵn có) · đổi bậc gửi Head 45 · Head duyệt đổi bậc 61 → đo + 6
+export const TRAN_SUA_LAN = { sua: 77, hoanTac: 67 /* Đợt 49a (N503): +4 câu cố định, vi phạm người khác ghi về chờ thì GVCN có tin lại */, ghiBaoPh: 37 /* Đợt 39d: 33 → 37, người theo dõi mặc định + của việc chính nhận "Có kết quả" · N326: + giờ của hạn, một câu đọc cả bảng nhỏ */, doiBac: 51, duyetDoiBac: 86 };   // Đợt 13 (N367): đo 77 · 63 — +3 câu cố định, lần trả về kèm người nhận việc "Báo lại PH" cho hộp Thu hồi (`seGiaoBaoLai`, chỉ khi PH đã báo), không theo số HV · Gộp PR-90 vào PR-E (21/12): đo 74 · 59 · 32 · 45 · 84 — +câu cố định của PR-90, không theo số HV / số vi phạm: đồng bộ nhắc nhở → việc TVV (N301, đọc nhắc nhở của em + chi nhánh + demo_config), gỡ tin "vi phạm cho TVV" (1 DELETE), TVV ghi đọc nhãn việc + tin của em (+2); Head duyệt đọc lại trạng thái em sau đồng bộ (+3) → hoanTac đo + 2, ghiBaoPh = đo, duyetDoiBac đo + 2 · PR-79 (N295 ㉑): TVV ghi 28 → 30, đổi trạng thái việc con +2 câu đọc theo khoá (mốc trước ghi + lượt SOS vừa tự xong, `xetTuXongSos`) · PR-78 (N282): Head duyệt đổi bậc sang Meeting sinh phần Meeting (Xếp lịch họp + Kết quả meeting + theo dõi CX) — đo 76 → 82 (đường ghi, ít gặp) · PR-75 (N279 ①): duyệt đổi bậc sinh việc báo PH MỚI → một tin chuông TVV (+1 câu ghi) 68 → 69 · PR-70 (N278 ②): Head duyệt đổi bậc = xong ngay, tin "Để biết" qua `baoSauDuyetDeXuat` (+1 câu đọc lần xử lý) 67 → 68 · N278 ③ TVV ghi trả chi tiết có Mô tả GVCN (`moTaBaoPh`, +1 câu theo khoá chính) 27 → 28 · đo 08/12 (sau x4): sửa lần 68 câu (Báo PH bổ sung + ảnh chụp Hoàn tác ~19 + trả chi tiết lần ~15 + rút đề xuất đổi bậc ~6) · Hoàn tác 49 · TVV ghi 21 (mốc đọc trong câu sẵn có) · đổi bậc gửi Head 45 · Head duyệt đổi bậc 61 → đo + 6
 /** N153 ③: Xoá việc Bàn giao (`DELETE /giao-viec/ban_giao/:lop`) · khôi phục (`POST /thung-rac/:id/khoi-phuc`) — đo trong prChuyenLopSuaSai CLSS-N153 ③. */
 export const TRAN_XOA_BAN_GIAO = { xoa: 11, khoiPhuc: 17, xoaMon: 30 };   // đo 08/12: xoá 5 · khôi phục 11 câu → đo + 6 · N189 (10/12) xoá Bàn giao môn một em một môn: 24 câu (tính lại việc `viecBanGiao` ~8 + chụp + bỏ môn) → đo + 6
 export const TRAN_KHAN = { bat: { cau: 30 }, tat: { cau: 29 } };
@@ -2461,7 +2466,7 @@ export const TRAN_SAP_GIO = { cau: 25 };   // đo 24/12 (GVCN, Vận hành): lư
  */
 /** XM-2 N142 (rà PTA 5): đường đổi người + chốt (b) `chotTruocDoiNguoi` (đo trong prV34DaXong). */
 export const TRAN_DOI_NGUOI = { chot: 23, doiChuCase: 33, giaoChuCase: 34, doiTvv: 37 };   // Đợt 23 (N397): đổi TVV 36 → 37, thêm 1 câu ghi tin "HV mới về bạn" cho TVV mới · đo 08/12: chốt (b) 17 câu (`viecXongCn` một chi nhánh + tìm chi nhánh + ghi) · đổi chủ Case 27 (trước 10) · nhận Case 28 (trước 11) · đổi TVV 30 (trước 13) → đo + 6
-export const TRAN_HOAN_THANH = { xem: 28, xemSos: 26, chu: 31, xong: 32, moLai: 34, chuRieng: 22 };   // Đợt 2 (PR-87 N279 ④): mở lại 30 → 34, rút việc khỏi tin "TVV đã báo PH vi phạm" chưa đọc (`rutTinVp`: 1 câu đọc tin + mỗi tin 3 câu — nhãn, tên HV, sửa / xoá; số tin = số người nhận của HV, không theo số việc) · PR-79 (N295 ㉑): mở lại 29 → 30, +1 câu gỡ tin Xong của việc chính SOS (`goTinTuXongSos`) · PR-25 N179 ①: Mở lại Trao đổi với PH nguồn Phối hợp SOS +1 câu đọc thẻ đề nghị bỏ (trả hạn tạm — `traHanKhiMoLai`, theo khoá) → đo 29   // S8 PR 2: + 1 câu đọc chữ chuông gộp đang có (`baoSuaXong` giữ đủ việc đã làm) → 28   // chủ SP 09/12: bỏ hoàn thành đo 27 câu (main 23: + chuông người theo dõi — 3 câu đọc người nhận + 1 câu ghi lô; hạn trả lại chỉ khi vừa dời) → trần = đo   // CV-M2b chuRieng: Kết quả việc chính SOS · việc tay (`PUT /giao-viec/sos|van_hanh/:id/chu`) đo 12 · 5 câu → đo + 10
+export const TRAN_HOAN_THANH = { xem: 28, xemSos: 26, chu: 31, xong: 38, moLai: 34, chuRieng: 22 };   // Đợt 39d: xong 32 → 38, đọc người theo dõi mặc định + của việc chính để báo "Có kết quả" · Đợt 2 (PR-87 N279 ④): mở lại 30 → 34, rút việc khỏi tin "TVV đã báo PH vi phạm" chưa đọc (`rutTinVp`: 1 câu đọc tin + mỗi tin 3 câu — nhãn, tên HV, sửa / xoá; số tin = số người nhận của HV, không theo số việc) · PR-79 (N295 ㉑): mở lại 29 → 30, +1 câu gỡ tin Xong của việc chính SOS (`goTinTuXongSos`) · PR-25 N179 ①: Mở lại Trao đổi với PH nguồn Phối hợp SOS +1 câu đọc thẻ đề nghị bỏ (trả hạn tạm — `traHanKhiMoLai`, theo khoá) → đo 29   // S8 PR 2: + 1 câu đọc chữ chuông gộp đang có (`baoSuaXong` giữ đủ việc đã làm) → 28   // chủ SP 09/12: bỏ hoàn thành đo 27 câu (main 23: + chuông người theo dõi — 3 câu đọc người nhận + 1 câu ghi lô; hạn trả lại chỉ khi vừa dời) → trần = đo   // CV-M2b chuRieng: Kết quả việc chính SOS · việc tay (`PUT /giao-viec/sos|van_hanh/:id/chu`) đo 12 · 5 câu → đo + 10
 /**
  * CHA-CON (chủ SP 30/11): TVV phụ trách chia việc cháu (`POST /mgmt-tasks` parentTaskId, qua cổng) · mở việc cháu (quyền theo cây con một câu, hạng mục theo
  * việc gốc cùng câu đọc việc cha) · hoàn thành cha còn con mở (không hỏi, không ghi gì ở con). Đo 30/11: 32 · 20 câu 11 dòng · 27 → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉).
@@ -2474,7 +2479,7 @@ export const TRAN_CHA_CON = { tao: { cau: 38 }, mo: { cau: 26, dong: 61 }, xong:
  * theo dõi 2) + 14 câu trả chi tiết việc vừa tạo + phiên đăng nhập. Trần 45 + 5.
  */
 export const TRAN_N226 = { tao: { cau: 50 }, nhom: { cau: 9, dong: 55 } };
-export const TRAN_VIEC_CON = { tao: { cau: 41 }, mo: { cau: 27, dong: 67 } };   // đo 26/11: tạo 35 câu (đường tạo việc Vận hành sẵn có + một `docViec` việc cha) · mở 21 câu · 17 dòng (việc Vận hành được giao 15 · 9: + `giuViecCha` đọc việc cha một lần / request)   // đo 15 câu · 9 dòng (QT cùng việc 13 · 7: cổng +2 câu, +2 dòng) → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
+export const TRAN_VIEC_CON = { tao: { cau: 45 }, mo: { cau: 30, dong: 67 } };   // Đợt 39d (N494 ①): tạo 43 câu, mở 28 câu, + người theo dõi của việc chính (khung trả về, chuông mở việc chính) · đo 26/11: tạo 35 câu (đường tạo việc Vận hành sẵn có + một `docViec` việc cha) · mở 21 câu · 17 dòng (việc Vận hành được giao 15 · 9: + `giuViecCha` đọc việc cha một lần / request)   // đo 15 câu · 9 dòng (QT cùng việc 13 · 7: cổng +2 câu, +2 dòng) → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
 
 /**
  * NHẸ HƠN PR-6: GET /students/:id/phoi-hop-sos có MỘT Meeting CX đã xác nhận (GVCN, em mới MB FT 101) — thêm câu lô `meeting_phan` (+1) và người giữ vai
@@ -2755,21 +2760,24 @@ export const TRAN_VUA_XONG = 30;   // đo hàm 10–13 câu mỗi vai (đường
  * Đợt 21 Việc 5 (N399): trần LƯỢT MẠNG một lần ghi qua Turso (giao dịch gộp `ghiGop`), đo ở prDot21a trên Turso giả. Ô điểm: mục tiêu ≤ 25 (đo 10–25; trước 88–168).
  * Lưu phân công một lớp (đo 50–60) và chuyển lớp một HV (đo 89–129) không có mục tiêu cứng: trần = số đo cao nhất + khoảng 15 %.
  */
-export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
+/* Đợt 41b: +1 lượt khi điểm sinh SOS, hỏi GVCN đã chọn chưa sau khi vừa ghi bước phối hợp (oDiem 25 → 26). */
+export const TRAN_LUOT_GHI = { oDiem: 26, phanCong: 72, chuyenLop: 150,
   /* Đợt 28a Việc 2 (N437), đo ở prDot28a. */
   baoCaoPh: 5,
   /* Lưu lịch Test: mỗi kỹ năng ghi xong phải đọc lại hai lần (thứ tự MT, cờ còn ô chờ) nên không xuống dưới số này nếu không đổi thứ tự ghi. */
   lich: { 'một kỹ năng': 16, 'cả đợt': 24, 'có Hoàn tác': 30, 'kèm ghi chú': 27, 'bỏ một kỹ năng': 17, 'bỏ có Hoàn tác': 24, 'đưa lại': 17, 'kéo lượt sau': 20, 'xếp MT mới': 18, 'áp đề xuất': 27, 'xếp bài lớp thường': 54 },
   /* Bước tiếp: trần = số đo cao nhất. Mỗi Case đưa vào / trả khỏi Thùng rác tốn 3–8 lượt (cần id mới, cần biết dòng còn không); đổi lớp ngay là cả lần chuyển lớp + chụp Hoàn tác. */
-  buocTiep: { 'chọn': 75, 'Hoàn tác': 79, 'đổi': 52, 'hẹn': 9, 'Huỷ hẹn': 12, 'đổi lớp ngay': 95, 'Hoàn tác đổi lớp': 32, 'sửa ô': 24, 'gửi lại': 8 },
+  /* Đợt 39d (N499 ⑩): báo người theo dõi việc chính đọc thêm hai câu nối nhau: người của việc chính, ai còn làm (buocTiep Hoàn tác 79 → 81, viecTay cập nhật 19 → 20). */
+  buocTiep: { 'chọn': 75, 'Hoàn tác': 81, 'đổi': 52, 'hẹn': 9, 'Huỷ hẹn': 12, 'đổi lớp ngay': 95, 'Hoàn tác đổi lớp': 32, 'sửa ô': 24, 'gửi lại': 8 },
   /* Xác nhận PA: trần = số đo cao nhất. Câu trả lời là cả Case, đọc trong giao dịch (7–9 lượt đọc nối nhau); Thay / Giữ đọc lại PA và lịch sử vừa ghi. */
-  xacNhanPa: { 'xác nhận': 25, 'mở lại Case': 33 },
+  /* Đợt 41b: +1 lượt đọc trước COMMIT, xét tin "GV đã chọn xong PA" cho TVV (33 → 34). */
+  xacNhanPa: { 'xác nhận': 25, 'mở lại Case': 34 },
   /* Sửa Case: trần = số đo cao nhất, phần lớn là đọc lại cả Case để trả lời. Đổi kỹ năng còn chốt người lúc xong của cả chi nhánh (`chotTruocDoiNguoi`). */
   suaCase: { 'sửa': 20, 'không đổi': 16, 'đổi kỹ năng': 33, 'xác nhận Case': 24 },
   /* Kết quả PA: Thay còn thêm PA mới (`recordIntervention`, trả lời cả Case một lần nữa); lần cuối còn ghi Mini Test và khép Case. */
   ketQuaPa: { 'giữ nguyên': 21, 'Tutor': 17, 'Thay': 29, 'Kết thúc': 16, 'lần cuối': 23 },
   /* Việc 2g: trần = số đo cao nhất. Trạng thái HV gồm đóng / trả Case, chốt hạn Ý thức, việc Tạo kèm; chuyển lớp gộp từ Đợt 21. Vi phạm nhiều HV: `viPhamNhieu`. */
-  conLai: { trangThai: { 'Tạm dừng': 36, 'không đổi': 3, 'Quay lại': 40, 'Kết thúc': 53 }, banGiaoMon: { 'ghi': 9 }, viecTay: { 'cập nhật': 19 }, chuyenLop: { 'tuần sau': 59, 'ngay': 94 } },
+  conLai: { trangThai: { 'Tạm dừng': 36, 'không đổi': 3, 'Quay lại': 40, 'Kết thúc': 53 }, banGiaoMon: { 'ghi': 9 }, viecTay: { 'cập nhật': 20 }, chuyenLop: { 'tuần sau': 59, 'ngay': 94 } },
   /* Đợt 28d Việc 1, đo ở prDot28d: không tăng theo số HV; `vào lần xử lý` tăng theo số HV có lần còn dở. */
   viPhamNhieu: { 'ghi': 16, 'gửi lại': 7, 'bị từ chối': 7, 'vào lần xử lý': 25 },
   /* Đợt 28d Việc 2: đổi lựa chọn = đảo lần cũ + cả `updateResult` trong một giao dịch, nên cao hơn `ketQuaPa`; 10 lượt cuối là đọc lại cả Case để trả lời. */
@@ -2778,7 +2786,8 @@ export const TRAN_LUOT_GHI = { oDiem: 25, phanCong: 72, chuyenLop: 150,
   /* Đợt 45 ý 13: Hoàn tác lần ghi kết quả PA, đo ở prDot45: 18–24 (trước 55–83). */
   hoanTacKetQua: 24,
   /* Tạo việc giao tay: trần = số đo cao nhất (kèm 5 việc con). Mỗi việc con 2 lượt: id của nó phải có trước khi ghi người theo dõi, nhật ký, tin. Việc con của việc SOS, Ý thức đọc việc chính trước, trong và sau lần lưu. */
-  taoViec: { 'một việc': 15, 'kèm việc con': 24, 'gửi lại': 9, 'việc con': 27 }, suaViec: { 'chữ, hạn': 13, 'đổi người': 18, 'Hoàn tác đổi người': 17, 'theo dõi, lặp': 13, 'duyệt hạn': 25, 'đổi chi nhánh': 14 } };
+  /* Đợt 39d (N494 ①): khung việc con trả về cả người theo dõi việc chính (việc con 27 → 31, duyệt hạn 25 → 26). */
+  taoViec: { 'một việc': 15, 'kèm việc con': 24, 'gửi lại': 9, 'việc con': 31 }, suaViec: { 'chữ, hạn': 13, 'đổi người': 18, 'Hoàn tác đổi người': 17, 'theo dõi, lặp': 13, 'duyệt hạn': 26, 'đổi chi nhánh': 14 } };
 
 /**
  * Đợt 24d lỗi 6: trần LƯỢT MẠNG lần mở đầu trang Học viên & Lớp (`GET /hoc-vien-lop`) qua Turso giả, vai cao nhất, dùng ở prDot20c DC-3.

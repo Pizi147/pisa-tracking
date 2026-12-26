@@ -4,7 +4,7 @@ import { CHO_BAN_GIAO_SQL, datLaiHanKhiChuyenLop, giuVaTha, goChuongNhanCu, kyMo
 import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { THAM_SO_TOI_DA, chenNhieuDong, db, theoLo, tx } from '../db.ts';
 import {
-  CO_DIEM_SQL, PERMISSIONS, khongCoTest, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich, tuanXemTruoc,
+  CO_DIEM_SQL, PERMISSIONS, docBaiTest, khongCoTest, ROUTE_KHAC, coMt0, finalRoiMt0, khacGoiY, mocLoTrinh, xepLopDich, cungThangTarget, dongKhiChuyen, roundToHalf, ghepMucTieu, huongMotEm, kiemDongChuyenTiep, luatDoiLop, targetLenFt, tuanChonDuoc, tuanHocTai, tuanKhoa, tuanLich, tuanXemTruoc,
   type HuongLenh, type LoaiLop, type LuatDoiLop, type MucTieuLenh, type ProgrammeCode, tenRoute, TEN_LO_TRINH_TOI_DA
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -45,7 +45,7 @@ import { mocQuyetDinh } from './mocChuyen.ts';
 export function lopHienTaiCua(studentId: number): any {
   return db()
     .prepare(
-      `SELECT e.*, c.code, c.programme_code, c.is_fast_track, c.route, c.branch_id, c.moc_lap, c.status AS class_status,
+      `SELECT e.*, c.code, c.programme_code, c.is_fast_track, c.route, c.branch_id, c.moc_lap, c.bai_test, c.status AS class_status,
               b.name AS branch_name
          FROM enrollments e JOIN classes c ON c.id = e.class_id JOIN branches b ON b.id = c.branch_id
         WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`,
@@ -428,7 +428,8 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
   const mucTieu = luat.canMucTieu || can(p, PERMISSIONS.CYCLE_EDIT, { studentId: d.sid }) ? d.mucTieu : undefined;
   /* Đợt 50a: rời lớp không có Test → bài "Test" chưa điểm nào của lớp đó huỷ (bài của riêng lớp, lớp mới không có); bài đã có điểm ở lại lớp cũ.
      Bài còn chờ điểm từ tuần test TRƯỚC tuần chuyển (đã làm) cũng ở lại cho GV lớp cũ chấm (N71, cùng điều kiện `diTheo` dưới). */
-  if (khongCoTest(enr)) {
+  /* Đợt 50b: bài tự đặt cũng vậy khi sang chương trình khác (lộ trình đóng); cùng chương trình thì theo tuần lớp mới (`theoLopMoiKhiChuyen`). */
+  if (khongCoTest(enr) || (enr.bai_test && luat.khoa === 'dong-mo')) {
     huyLuotChuaDiem(p.userId, (conn.prepare(`SELECT a.id FROM assessment_attempts a WHERE a.student_id = ? AND a.class_id = ? AND a.kind = 'checkpoint' AND a.status = 'planned' AND NOT ${CO_DIEM_SQL('a')}
         AND NOT COALESCE(${O_CHO_TU_SQL} < ?, 0)`)
       .all(d.sid, enr.class_id, mondayOf(d.ngay)) as any[]).map((r) => r.id as number), 'Chuyển lớp');
@@ -477,6 +478,7 @@ export function apDungMotDong(p: Principal, d: DongApDung): { luat: LuatDoiLop |
     theoLo(diTheo, (lo, ph) => conn.prepare(`UPDATE assessment_attempts SET class_id = ? WHERE id IN (${ph})`).run(d.toClassId, ...lo), THAM_SO_TOI_DA - 1);
     /* N315: lớp thường — Progress / Final chưa điểm theo tuần mốc lớp mới (qua mốc → huỷ). */
     theoLopMoiKhiChuyen(diTheo, d.toClassId, d.ngay, p.userId);
+    if (docBaiTest(toClass.bai_test).bai.length) taoBaiThuongMacDinh([curCycle.id], p.userId, d.ngay);   // Đợt 50b: bài của lớp mới mà HV chưa có
     /* TD7b: lớp đích có thể chấm theo cách khác (bộ môn, band ↔ số câu đúng) → cờ "còn ô chờ" của các lượt vừa đổi lớp. */
     capNhatConOCho(diTheo);
     /* LO-TRINH-THEO-HV (chủ SP 11/11, thay OV-13l "đổi mã theo lớp"): lộ trình theo EM — FT → FT sang lớp khác lộ trình vẫn giữ LT1 / LT2 / RF của em;

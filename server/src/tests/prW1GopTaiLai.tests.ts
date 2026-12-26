@@ -52,11 +52,11 @@ export async function runPrW1GopTaiLaiTests(t: YThucTestKit) {
     assert(/useEffect\(\(\) => \{ xaGop\(\); \}, \[location\.pathname\]\)/.test(doc('web/src/App.tsx')), 'App phải xả khi đổi trang');
   });
 
-  check('GIAM-COMPUTE · Lịch Test: lưu ô điểm → ô "bài quá hạn" tải lại CÙNG nhịp gộp 1,5 s với dải số (không giữ số cũ, không mỗi ô một GET)', () => {
+  check('GIAM-COMPUTE · Lịch Test: lưu ô điểm → khối Thiếu điểm tải lại CÙNG nhịp gộp 1,5 s với hàng lớp (không giữ số cũ, không mỗi ô một GET)', () => {
     const lt = doc('web/src/modules/test/LichTestTab.tsx');
-    /* TD-CHAM: hook chờ `data` (khung biết sau khi Lịch Test về) — `data ? url : null`. */
-    assert(/const oQuaHan = useApi<[^>]+>\(data \? `\/cham\/lich-test\/qua-han\?\$\{qsQuaHan\}` : null\)/.test(lt), 'ô bài quá hạn phải giữ hook (có reload)');
-    assert(/const baoDaLuu = useGopTaiLai\(\(\) => \{ reload\(\); if \(quaHan && \(quaHan\.n > 0 \|\| quaHan\.khac > 0\)\) oQuaHan\.reload\(\); \}\)/.test(lt), 'baoDaLuu phải tải lại cả ô bài quá hạn (khi còn số)');
+    /* 40a-1: khối Thiếu điểm thay ô "bài quá hạn". */
+    assert(/const taiLaiSauLuu = useGopTaiLai\(\(\) => \{ reload\(\); if \(thieu\.data\) thieu\.reload\(\); \}\)/.test(lt), 'phải tải lại cả Thiếu điểm (kể cả lúc khối đang "Đã chấm đủ": Hoàn tác làm bài thiếu trở lại)');
+    assert(/const baoDaLuu = \(\) => \{[\s\S]{0,400}taiLaiSauLuu\(\);/.test(lt), 'baoDaLuu phải đi qua nhịp gộp');
     assert((lt.match(/onDaLuu=\{baoDaLuu\}/g) ?? []).length >= 2, 'hàng lớp + khối Nợ phải báo đã lưu qua baoDaLuu');
   });
 }

@@ -144,7 +144,7 @@ type SkillRow = {
 
 /** Một đợt của học viên trong `GET /attempts?studentId=` — đủ để dựng nhãn và đường dẫn của bộ chọn đợt (R15). */
 type DotCuaHv = {
-  id: number; kind: string; classId: number | null; attemptNo: number; status: string;
+  id: number; kind: string; classId: number | null; attemptNo: number; status: string; tenBai?: string;
   period: { id: number; weekStart: string } | null;
 };
 
@@ -630,7 +630,7 @@ export function ChonDot({ hienTai, ds, homNay, onChon }: {
   const xep = [...ds].sort((a, b) =>
     (a.period?.weekStart ?? '9999').localeCompare(b.period?.weekStart ?? '9999') || a.attemptNo - b.attemptNo || a.id - b.id);
   const nhan = (r: DotCuaHv) => {
-    const ten = r.kind === 'mock' || !r.kind ? `MT${r.attemptNo}` : tenLoaiBai(r.kind, r.attemptNo) ?? r.kind;
+    const ten = r.kind === 'mock' || !r.kind ? `MT${r.attemptNo}` : r.tenBai ?? tenLoaiBai(r.kind, r.attemptNo) ?? r.kind;
     const tuan = r.period ? tuanLich(r.period.weekStart, homNay) : t('chưa chốt tuần');
     return `${ten} · ${tuan}${r.status === 'cancelled' ? ` · ${attemptStatusLabel(r.status)}` : ''}`;
   };

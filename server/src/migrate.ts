@@ -62,6 +62,7 @@ import { migratePrEn } from './migrate/prEn.ts';
 import { migratePrOv12b } from './migrate/prOv12b.ts';
 import { migratePrOv12c } from './migrate/prOv12c.ts';
 import { migratePrOv12h } from './migrate/prOv12h.ts';
+import { themCotDot41b } from './migrate/dot41b.ts';
 import { cacBuocPrOv13a, khoaPrOv1c, themCotPrOv13a } from './migrate/prOv13a.ts';
 import { migratePrOv13e } from './migrate/prOv13e.ts';
 import { migratePrHd } from './migrate/prHd.ts';
@@ -238,6 +239,7 @@ import { migratePrDot17 } from './migrate/prDot17.ts';
 import { migratePrDot23, migratePrDot23Cot } from './migrate/prDot23.ts';
 import { migratePrDot32b } from './migrate/prDot32b.ts';
 import { migratePrDot50a } from './migrate/prDot50a.ts';
+import { migratePrDot50b } from './migrate/prDot50b.ts';
 import { migratePrDot35Pa4Tuan, themCotPrDot35Pa } from './migrate/prDot35Pa4Tuan.ts';
 
 /**
@@ -301,6 +303,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
     /* MON-CT-1311: cột assessment_attempts.bo_mon — TRƯỚC mọi bước đọc bộ môn của lượt (`boMonTheoLuot`). Chỉ thêm cột. */ buoc(() => themCotPrMonCt1311(conn, applied));
     /* HOC-TIEP (N51): bảng thi_that_lich_su — TRƯỚC mọi bước đọc cột sau thi (`ngayCoKq` đọc bảng này, vd prOv13q). Chỉ thêm bảng + chỉ mục. */ buoc(() => migratePrHocTiep(conn, applied));
     /* PR-OV13a: cột sos_cases.tam (Case tạm) — TRƯỚC mọi bước có thể chạy luật Case (đọc / ghi cột này). Chỉ thêm cột. */ buoc(() => themCotPrOv13a(conn, applied));
+    /* Đợt 41b: cột sos_cases.chon_sos — cũng TRƯỚC mọi bước chạy luật Case. Chỉ thêm cột. */ buoc(() => themCotDot41b(conn, applied));
     /* SV-NX-CASE: cột sos_cases.mo_ta_attempt_id (nguồn mô tả Case MT) — TRƯỚC mọi bước có thể đồng bộ mô tả Case (`dongBoNguyenNhanMt` đọc cột này). Chỉ thêm cột. */ buoc(() => themCotPrSvNxCase(conn, applied));
     /* OV-13k: cột nhận xét GV phụ trách Speaking (assessment_scores) — TRƯỚC mọi bước đọc điểm (`scoresOf` / `diemCuaLuot` JOIN các cột này). Chỉ thêm cột. */ buoc(() => migratePrOv13k(conn, applied));
     /* OV-13q: cột hạn sau thi (learning_cycles.han_sau_thi…) — TRƯỚC mọi bước có thể đọc việc thi thật / bước tiếp (COT_SAU_THI). Chỉ thêm cột. */ buoc(() => themCotPrOv13q(conn, applied));
@@ -846,6 +849,7 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   /* Đợt 32b (N459): bảng bao_cao_ph_nguoi + ghi đè Báo cáo PH cũ → từng cột. Không gửi tin. */
   buoc(() => migratePrDot32b(conn, applied));
   buoc(() => migratePrDot50a(conn, applied));
+  buoc(() => migratePrDot50b(conn, applied));
   /* Đợt 40b (N479): violations.de_xuat_nang_bac — đề xuất nâng bậc; chỉ thêm cột. */
   buoc(() => migratePrDot40b(conn, applied));
 

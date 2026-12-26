@@ -44,7 +44,8 @@ import { PanelTraLai } from './PanelTraLai.tsx';
 import type { CoordTurn } from '../yThuc/PhoiHopSosSection.tsx';
 import type { TomTuyen, Tuyen } from '../yThuc/kieu.ts';
 import { KhoiTuyen, MoViecBuoc, soBuocConMo } from '../yThuc/KhoiTuyen.tsx';
-import { KhoiChonBuoc, useChonBuoc } from '../yThuc/KhoiChonBuoc.tsx';
+import { DaiChoBoLuot, coChoBo } from '../yThuc/KhoiTuyen.tsx';
+import { KhoiChonBuoc, NutMoTuyen, useChonBuoc } from '../yThuc/KhoiChonBuoc.tsx';
 import { BangPhoiHop, FormBo, TheDeNghiBo, khoiPhucDuoc, nhanBo } from '../yThuc/BangPhoiHop.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { DsEmBanGiao } from '../classes/banGiaoChung.tsx';
@@ -456,7 +457,7 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
  */
 function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam?: () => void; onTiep?: (() => void) | null }) {
   const hn = useNgayNghiepVu().homNay ?? '';
-  const luot = it.key.startsWith('sos_cha:') ? soCuaKhoa(it.key) : it.attemptId;   // N434: mở từ việc con "Chọn bước phối hợp" → cùng panel này
+  const luot = it.key.startsWith('sos_cha:') ? soCuaKhoa(it.key) : it.attemptId;   // N434: mở từ việc con "Chọn bước SOS" → cùng panel này
   const { data, error, reload } = useApi<Tuyen>(`/tuyen/phoi_hop/${luot}`, [luot]);
   const [ban, setBan] = useState<ChaSos | null>(null);
   useEffect(() => setBan(null), [data]);
@@ -469,19 +470,23 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   useEffect(() => { if (hetCha) invalidate('/my-work'); }, [hetCha]);
   /* XM #2660 (mockup v33 e3): người không sửa được việc chính (TVV, GV môn…) — chân "Chỉ xem · {GVCN}, Head, GĐCN hoặc QT làm" (máy chủ `chaSua` chặn; PR-38c: + GĐCN, QT theo N253 ②). */
   const chiXem = !!cha && !cha.coTheSua && !chon.data?.duocChon;
+  /* Đợt 41b: tuyến đã mở, người xem giữ một Case của lượt còn chờ mình → nút sang thẳng Case đó (‹ về việc chính). */
+  const toi = useSession().session?.user?.id, moCase = useContext(MoCaseTaiCho);
+  const caseToi = cha?.trangThai === 'mo' ? cha.cases?.find((c) => c.nguoiGiuId === toi && c.trangThai.startsWith('cho_')) : undefined;
+  const tiepCase = caseToi && moCase ? <button type="button" className="btn btn-primary" onClick={() => moCase(caseToi.id)}>{t('Tiếp · {kn} ›', { kn: tenMon(null, caseToi.kyNang) })}</button> : undefined;
   /* N251: việc chính đã bị dừng (N134 — mức SOS đổi) → trạng thái ở chân, Tuyến của lượt vẫn đủ. */
-  const chan = chanViec({ onDong, onTiep, luong: cha?.viecChon ? <></> : undefined /* nút chính là "Mở tuyến" */, xem: hetCha ? t('Đã dừng · SOS đã đổi') : chiXem ? t('Chỉ xem · {ai}, Head, GĐCN hoặc QT làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' }) : null });
-  /* L17 (mockup v35 c1): tiêu đề = chip "SOS n" + "MTn – Tên HV" (tên là link hồ sơ); dòng phụ lớp · tuần thi (bỏ MTn đã lên tiêu đề).
+  const chan = chanViec({ onDong, onTiep, luong: cha?.viecChon ? <NutMoTuyen c={chon} /> : tiepCase, xem: hetCha ? t('Đã dừng · SOS đã đổi') : chiXem ? t('Chỉ xem · {ai}, Head, GĐCN hoặc QT làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' }) : null });
+  /* Khung v75 màn 5 (thay L17): tiêu đề "Chọn bước SOS · Tên HV", mở tuyến rồi thì "SOS · Tên HV" (tên là link hồ sơ); dòng phụ chip "SOS n" · lớp · MTn · tuần thi.
      Mở ngoài Công việc (Đang theo dõi, Case, việc con) dòng không mang số MT / SOS / tuần → lấy từ việc chính máy chủ trả (`cha`). */
   const soMt = it.attemptNo ?? cha?.attemptNo ?? null, mucSos = it.sos ?? cha?.sos ?? null;
   /* Chủ SP 17/12: mở từ link chuông (dòng tối thiểu, chưa có tên HV) → tên + hồ sơ theo việc chính máy chủ trả (`cha.ten` = "SOS · {HV}"). */
   const tenHv = it.studentName || cha?.ten.replace(/^SOS · /, '') || '', hvId = it.studentId ?? cha?.studentId ?? null;
   const mt = soMt != null ? `MT${soMt}` : null;
   const dauSos = {
-    ...dauViec({ em: null, lop: it.classCode, ngCanh: it.contextLabel?.replace(/^MT\d+(?: · )?/, '') || (cha?.tuanThi ? tuanLich(cha.tuanThi, hn) : null) }),
-    tieu: <>{!!mucSos && <ChipSos muc={mucSos} dot={mt} ten={tenHv} />}
-      <span>{mt && `${mt} – `}{hvId != null ? <Link className="text-slate-100 di-trang no-underline" to={duongHoSoHocVien(hvId)}>{tenHv}</Link> : tenHv}</span></>,
+    ...dauViec({ em: null, lop: it.classCode, ngCanh: [mt, it.contextLabel?.replace(/^MT\d+(?: · )?/, '') || (cha?.tuanThi ? tuanLich(cha.tuanThi, hn) : null)].filter(Boolean).join(' · ') || null }),
+    tieu: <span>{cha?.viecChon ? t('Chọn bước SOS') : 'SOS'} · {hvId != null ? <Link className="text-slate-100 di-trang no-underline" to={duongHoSoHocVien(hvId)}>{tenHv}</Link> : tenHv}</span>,
   };
+  if (mucSos) dauSos.dong2.unshift(<ChipSos muc={mucSos} dot={mt} ten={tenHv} />);
   const duong = (x: string) => `/phoi-hop-sos/luot/${cha?.attemptId}/viec-chinh/${x}`;
   /* N434: Mở lại / Hoàn tác mở lại lượt chưa chọn bước → Tuyến đọc lại (dòng chọn đổi trạng thái). */
   const sau = (c: ChaSos) => { if (c.viecChon !== cha?.viecChon) invalidate('/tuyen'); setBan(c); invalidate('/my-work'); return khoiCuaCha(c); };
@@ -502,12 +507,13 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
       const c = { ...cha!, ketQua: r.ketQua }; setBan(c); return khoiCuaCha(c);
     },
   };
+  const daiChoBo = data && coChoBo(data) ? <DaiChoBoLuot tuyen={data} /> : undefined;
   return (
     <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={dauSos} onDong={onDong} chan={chan}
       quyChe={cha?.viecChon ? undefined : { chu: t('Hoàn thành việc chính không đóng việc con.') }}>
       <div className="pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} />
-          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} thaoTac={thaoTac} chaLoai="sos" tuyen={data} chon={cha.viecChon ? <KhoiChonBuoc c={chon} tuyen={data} /> : undefined} tenHv={tenHv || undefined} />
+          : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} thaoTac={thaoTac} chaLoai="sos" tuyen={data} sauDau={cha.viecChon ? undefined : daiChoBo} chon={cha.viecChon ? <KhoiChonBuoc c={chon} tuyen={data} /> : undefined} tenHv={tenHv || undefined} />
             : <KhuonThan tuyen={<TuyenViec g={null} tuyen={data} anCha anCase />} />}
       </div>
     </KhungPanel>
@@ -518,7 +524,7 @@ const khoiCuaCha = (c: ChaSos): KhoiGv => ({
   loai: 'phoi_hop', id: c.attemptId, tieuDe: c.ten, studentId: c.studentId, mo: c.trangThai === 'mo', branchId: c.branchId ?? null,
   phuTrach: c.phuTrach ? [c.phuTrach] : [], macDinh: c.phuTrachLuat ? [c.phuTrachLuat] : [], duocGiao: !!c.phuTrachTay, giaoBoi: null, giaoLuc: null,
   han: c.han, gio: c.gio ?? null, hanMacDinh: c.hanMacDinh, hanChon: c.hanChon, coTheSuaHan: c.coTheSua && !c.viecChon,
-  theoDoi: (c.theoDoi ?? []).map((x) => ({ ...x, nguon: 'tay', vai: null })), toiTheoDoi: false, coTheDoiNguoi: !!c.coTheDoiPhuTrach, coTheSuaTheoDoi: c.coTheSua,
+  theoDoi: (c.theoDoi ?? []).map((x) => ({ nguon: 'tay', vai: null, ...x })), toiTheoDoi: false, coTheDoiNguoi: !!c.coTheDoiPhuTrach, coTheSuaTheoDoi: c.coTheSua,
   hoanTacDuoc: !!c.coTheDoiPhuTrach, moTa: c.moTa && !c.moTaTuDong ? { noiDung: c.moTa, suaBoi: null, suaLuc: '' } : null, moTaTuDong: c.moTaTuDong ? c.moTa : null,
   coTheSuaMoTa: c.coTheSua, coTheSuaKetQua: c.coTheSua, viecCon: c.viecCon ?? [], quanViecCon: !!c.quanViecCon && !c.viecChon,
   lichSu: c.lichSu.map((l) => ({ ...l, truong: l.truong === 'hoan_thanh' ? 'xong' : l.truong, cuTen: l.cuTen ?? l.ten ?? null, moiTen: l.moiTen ?? l.ten ?? null })),

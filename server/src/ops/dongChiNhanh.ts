@@ -16,6 +16,7 @@ import { demoToday } from '../demoConfig.ts';
 import { ATTEMPT_KIND_LABEL, laBaiTest, STUDENT_STATUS_LABEL, tenMon } from '../../../shared/domain/index.ts';
 import { dungXlsxSheet, type SheetXuat } from '../../../shared/xlsxSheet.ts';
 import { docNguoi, xoaTaiKhoanTrongGd } from '../platform/xoaTaiKhoan.ts';
+import { tenBaiLop } from '../normal/regular.ts';
 import { bangCuaLoai } from '../platform/thungRac.ts';
 import { donGiaoHetHieuLuc } from '../worklist/giaoViec.ts';
 import { BANG_KHONG_CHEP_DONG, KHONG_NOI_BO, demDong, saoLuuRaFile, tenBanSaoLuu, tenSql } from './saoLuu.ts';
@@ -251,7 +252,7 @@ const o = (v: unknown): string | number | null => {
 function trangTomTat(m: Mat): SheetXuat {
   const luot = hang(`SELECT s.id AS sid, s.student_code, s.full_name, s.status, lc.route, lc.route_ten, lc.programme_code AS ct, COALESCE(a.target_at_attempt, lc.target_score) AS target,
       COALESCE(c.code, (SELECT c2.code FROM enrollments e JOIN classes c2 ON c2.id = e.class_id WHERE e.student_id = s.id ORDER BY e.status = 'active' DESC, e.id DESC LIMIT 1)) AS lop,
-      a.id AS aid, a.kind, a.attempt_no, rp.week_start
+      a.id AS aid, a.class_id, a.kind, a.attempt_no, rp.week_start
     FROM students s LEFT JOIN assessment_attempts a ON a.student_id = s.id LEFT JOIN classes c ON c.id = a.class_id LEFT JOIN report_periods rp ON rp.id = a.planned_period_id
       LEFT JOIN learning_cycles lc ON lc.id = COALESCE(a.cycle_id, (SELECT MAX(l2.id) FROM learning_cycles l2 WHERE l2.student_id = s.id))
     WHERE s.id IN ${TRONG} ORDER BY s.full_name, s.id, rp.week_start, a.id`, J(m.mat.get('students') ?? []));
@@ -260,7 +261,7 @@ function trangTomTat(m: Mat): SheetXuat {
   const theo = new Map(diem.map((d) => [`${d.attempt_id}|${d.skill}`, d.d]));
   return { ten: 'Tóm tắt', aoa: [['Mã HV', 'Họ tên', 'Trạng thái', 'Lớp', 'Lộ trình', 'Target', 'Bài', 'Tuần (thứ Hai)', ...mon.map((k) => tenMon(null, k))],
     ...luot.map((r) => [r.student_code, r.full_name, (STUDENT_STATUS_LABEL as Record<string, string>)[r.status] ?? r.status, r.lop, r.route_ten ?? r.route ?? r.ct, r.target,
-      r.aid ? laBaiTest(r.kind, r.attempt_no) ? 'Test' : `${(ATTEMPT_KIND_LABEL as Record<string, string>)[r.kind] ?? 'Test'} ${r.attempt_no}` : null, r.week_start, ...mon.map((k) => theo.get(`${r.aid}|${k}`) ?? null)].map(o))] };
+      r.aid ? tenBaiLop(r.class_id, r.kind, r.attempt_no) ?? (laBaiTest(r.kind, r.attempt_no) ? 'Test' : `${(ATTEMPT_KIND_LABEL as Record<string, string>)[r.kind] ?? 'Test'} ${r.attempt_no}`) : null, r.week_start, ...mon.map((k) => theo.get(`${r.aid}|${k}`) ?? null)].map(o))] };
 }
 
 /** `HD-du-lieu.xlsx`: Tóm tắt · Tệp · mỗi bảng mất dòng một trang đủ cột. Ghi rồi MỞ LẠI, so số dòng từng trang. */

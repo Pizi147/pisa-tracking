@@ -105,8 +105,6 @@ export const EN_HD_V3A = {
   'Đầu trang đếm “n việc · m quá hạn” và việc xong hôm nay.': 'The top counts “n tasks · m overdue” and tasks done today.',
   'Lọc việc ở hàng này.': 'Filter tasks on this row.',
   'Cuối Công việc: các lớp bạn dạy, bài quá hạn và bài chờ chấm.': 'Bottom of Tasks: the classes you teach, overdue and pending tests.',
-  '<b>Lịch thi thật ›</b> ở hàng tuần: HV thi tháng này.': '<b>Real exam schedule ›</b> on the week row: students sitting exams this month.',
-  'Lịch thi thật ở đây.': 'Real exam schedule is here.',
   'Lịch MT, Progress, Final các lớp bạn dạy — chủ yếu để xem.': 'MT, Progress and Final schedule of the classes you teach — mostly to view.',
   'Mỗi lớp một hàng, mỗi tuần một cột; ô có lượt Test. Lớp thường ghi tuần đang học / số tuần (vd tuần 5/8).': 'One row per class, one column per week; cells hold Test rounds. Regular classes show current week / total weeks (e.g. week 5/8).',
   'GVCN dời được kỹ năng MT có tuần Test đã qua (sang tuần đã qua hoặc tuần này); còn lại nhờ Head.': 'Core teachers can move an MT skill whose Test week has passed (to a past week or this week); anything else: ask the Head.',

@@ -6,6 +6,7 @@
  * (`duyetYeuCau` / `tuChoiYeuCau` / `traLoiYeuCau` ở yeuCau.ts) gọi `khiDuyet`/`khiTuChoi`/`khiTraLoi` TRONG giao dịch của hộp.
  * Hàm nguồn tự gọi `chotYeuCau` (idempotent) — đường cũ không qua hộp vẫn chốt đúng thẻ.
  */
+import { chinhKyNangCho, xetXongPa } from '../cases/chonKyNang.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
@@ -44,7 +45,7 @@ import { apDungDeXuatChuyenLop, kiemDeXuatChuyenLop } from '../classes/lenhChuye
 import { apDungSuaKhai, chotDeXuatYThuc, duyetThuHoiYThuc, quetYThucHetHan, huyThuHoiYThuc, kiemNguoiGuiYThuc, kiemRutSuaKhai, rutDeXuatYThuc, soLieuThuHoi, suaDeXuatYThuc } from '../yThuc/xuLy.ts';
 import { dongMeetingHuyDuyet, dongViecTheoXuLy } from '../yThuc/baoPhTvv.ts';
 import { apDungDeNghiHan, donChuongDeNghiHan, huyDuocDoiHan, huyDuyetHan } from '../worklist/deNghiHan.ts';
-import { THE_CHET_SQL, chanDuaVeCho, chayBuocBiBo, dongCuaThe, dongTheoThe, duyetBoBuoc } from '../yThuc/chonBuocSos.ts';
+import { THE_CHET_SQL, chanDuaVeCho, chayBuocBiBo, dongCuaThe, dongTheoThe, duyetBoBuoc, goTinKyNang } from '../yThuc/chonBuocSos.ts';
 import { apDungDeNghiBo, chayLaiSauDung, huyQuyetDinhBo, phuDungCua } from '../yThuc/deNghiBo.ts';
 import { VIEC_DA_DONG_SQL } from '../worklist/giaoViec.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
@@ -142,7 +143,8 @@ export type DinhNghiaLoai = {
     kiem?: (p: Principal, yc: YeuCauRow) => void;
     chan?: (conn: any, yc: YeuCauRow, luc: string) => string | null;
     /** N434: `khiRut` còn THÊM dòng (bước chạy lại sinh việc con) — khai như `dao`. */
-    dao?: (yc: YeuCauRow) => DongDao[] };
+    dao?: (yc: YeuCauRow) => DongDao[];
+    /** Đợt 41b: ngay sau khi Hoàn tác Rút đảo xong — phần nguồn không chụp. */ sau?: (yc: YeuCauRow) => void };
   /** Điều kiện SQL "đối tượng không còn ý nghĩa" trên bí danh `y` (một biểu thức, không tham số) + lý do hiện trên thẻ. */
   chet?: { sql: string; lyDo: string;
     /** OV-13b: sau khi thẻ tự đóng — đảo bảng nguồn (thẻ đổi PA trả PA gốc). Trong giao dịch của `quetYeuCau`. */
@@ -251,12 +253,14 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         if (caseId && soPaDangChay(caseId, yc.doi_tuong_id) >= TOI_DA_PA_CHAY) throw badRequest(LY_DO_DU_PA);
       }
       respondToPlan(p, yc.doi_tuong_id, { decision: 'approved', note: v.ghiChu }, { khongTraCase: true }); apDungDoiPa(yc, 'duyet', p.userId);
+      xetXongPa({ caseId: caseCuaPa(yc.doi_tuong_id)! });
     },
     tuDuyetKhiHet: [PERMISSIONS.CASE_APPROVE],
     khiTuChoi: (p, yc, lyDo) => { respondToPlan(p, yc.doi_tuong_id, { decision: 'declined', note: lyDo }, { khongTraCase: true }); apDungDoiPa(yc, 'tra'); },
     khiHuy: (p, yc) => {
       if (duLieuDoiPa(yc) && !doiPaHuyDuoc(db(), [yc.id]).has(yc.id)) throw badRequest('PA gốc đã thay đổi sau quyết định (đã xác nhận, đã ghi kết quả hoặc đã có đề xuất mới) — không huỷ quyết định được.');
       huyQuyetDinhPa(p, yc.doi_tuong_id); apDungDoiPa(yc, 'huy');
+      xetXongPa({ caseId: caseCuaPa(yc.doi_tuong_id)! });
     },
     khiRut: (_p, yc) => { rutDoiPa(yc); },
     huyDuoc: (conn, ds) => {
@@ -534,7 +538,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
   {
     loai: 'khong_theo_doi',
     /* Đợt 54: thẻ xin Kết thúc Case đang chờ đóng ngay cùng lần duyệt để Huỷ quyết định trả lại được. */
-    khiDuyet: (p, yc) => { apDungKhongTheoDoi(db(), yc, p.userId); chotYeuCau(db(), { loai: 'ket_thuc_case', doiTuongLoai: 'sos_case', doiTuongId: yc.doi_tuong_id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Case đã đóng' }); },
+    khiDuyet: (p, yc) => { apDungKhongTheoDoi(db(), yc, p.userId); chotYeuCau(db(), { loai: 'ket_thuc_case', doiTuongLoai: 'sos_case', doiTuongId: yc.doi_tuong_id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Case đã đóng' }); xetXongPa({ caseId: yc.doi_tuong_id }); },
     tuDuyetKhiHet: [],
     khiTuChoi: (p, yc, lyDo) => tuChoiKhongTheoDoi(db(), yc, p.userId, lyDo),
     khiSua: (_p, yc, v) => suaKhongTheoDoi(db(), yc, v),
@@ -561,6 +565,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
           const r = truoc.get(iv.id);
           conn.prepare(`UPDATE case_interventions SET status = ?, closed_reason = ${LY_DO_KHI_MO_LAI}, updated_at = ? WHERE id = ?`).run(r?.status ?? 'planned', new Date().toISOString(), iv.id);
         }
+        xetXongPa({ caseId: yc.doi_tuong_id });
       },
     },
     /* Q-RL2c: Duyệt đóng Case + huỷ PA còn sống + mốc, lịch sử, Hành trình, việc Trao đổi với PH của các bài nối với Case; Từ chối đổi hạn xác nhận + mốc. */
@@ -581,7 +586,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         { bang: 'sos_cases', dk: 'id = ?', args: [yc.doi_tuong_id], k: 'sua' },
         { bang: 'case_milestones', dk: 'case_id = ?', args: [yc.doi_tuong_id], k: 'them' },
       ],
-      sau: (_p, yc) => moiHanTheCuaCase(yc.doi_tuong_id),
+      sau: (p, yc) => { moiHanTheCuaCase(yc.doi_tuong_id); if (yc.hoc_vien_id != null) chinhKyNangCho(p.userId, yc.hoc_vien_id); xetXongPa({ caseId: yc.doi_tuong_id }); },   // Đợt 41b: tuyến mở trong lúc Case đóng
       /* Duyệt đóng Case → quét-khi-đọc tự đóng thẻ Đề xuất PA / Xin ý kiến của các PA (không trong ảnh chụp; Đổi PA còn trả PA gốc). Đảo sẽ để PA chờ duyệt
          không thẻ → chặn: thẻ còn chờ (sắp tự đóng) hoặc đã tự đóng từ lúc quyết. Cùng mốc `mocNghiepVu` với `xu_ly_luc` của thẻ. */
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(
@@ -1227,21 +1232,21 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       };
     },
   },
-  /* ------------------------------------------------------------ N434 (chủ SP 24/12) · GVCN bỏ bước lúc mở tuyến SOS — đối tượng = dòng "Chọn bước phối hợp", cả lượt một thẻ */
+  /* ------------------------------------------------------------ N434 (chủ SP 24/12) · GVCN bỏ bước lúc mở tuyến SOS — đối tượng = dòng "Chọn bước SOS", cả lượt một thẻ */
   {
     loai: 'bo_buoc_sos',
     khiDuyet: (p, yc) => duyetBoBuoc(p, yc),
     tuDuyetKhiHet: [],
     khiTuChoi: (p, yc) => chayBuocBiBo(p, yc),
     khiRut: (p, yc) => chayBuocBiBo(p, yc),
-    hoanTacRut: { dao: (yc) => dongCuaThe(yc, true), chan: (_conn, yc, luc) => chanDuaVeCho(yc, luc) },
-    dao: { duyet: (yc) => dongCuaThe(yc, false), tuChoi: (yc) => dongCuaThe(yc, true), chan: (_conn, yc, g) => (yc.trang_thai === 'tu_choi' ? chanDuaVeCho(yc, g.luc) : null) },
+    hoanTacRut: { dao: (yc) => dongCuaThe(yc, true), chan: (_conn, yc, luc) => chanDuaVeCho(yc, luc), sau: (yc) => goTinKyNang(yc) },
+    dao: { duyet: (yc) => dongCuaThe(yc, false), tuChoi: (yc) => dongCuaThe(yc, true), chan: (_conn, yc, g) => (yc.trang_thai === 'tu_choi' ? chanDuaVeCho(yc, g.luc) : null), sau: (_p, yc) => goTinKyNang(yc) },
     get chet() { return { sql: THE_CHET_SQL, lyDo: 'Việc đã đổi', sau: dongTheoThe }; },
     /* Mọi chữ thẻ đã lưu ở `du_lieu` lúc gửi — không câu nạp riêng. */
     moTa: (yc) => {
-      const d = JSON.parse(yc.du_lieu ?? '{}') as { attemptId?: number; mt?: number; buoc?: { ten: string; lyDo: string }[] }, buoc = d.buoc ?? [];
+      const d = JSON.parse(yc.du_lieu ?? '{}') as { attemptId?: number; mt?: number; buoc?: { ten: string; lyDo: string }[]; kyNang?: { ten: string; lyDo: string }[] }, buoc = [...d.buoc ?? [], ...d.kyNang ?? []];
       return { tieuDe: `Bỏ ${buoc.map((b) => b.ten).join(', ')}`, phu: d.mt ? `MT${d.mt}` : null, dong: buoc.map((b) => (buoc.length > 1 ? `${b.ten}: “${b.lyDo}”` : `“${b.lyDo}”`)),
-        neuDuyet: 'Bước thành "Đã bỏ" — GVCN Khôi phục được.', mo: `/cong-viec?viec=sos_cha:${d.attemptId}` };
+        neuDuyet: 'Phần bỏ thành "Đã bỏ". GVCN Khôi phục được.', mo: `/cong-viec?viec=sos_cha:${d.attemptId}` };
     },
   },
   /* ------------------------------------------------------------ Đợt 39b (N494, N495) · GV, GVCN xin Kết thúc PA — PA chạy tới khi Head duyệt */
@@ -1299,7 +1304,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       tuChoi: () => [],
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(`SELECT 1 FROM sos_cases WHERE id = ? AND status != 'done'`).get(yc.doi_tuong_id)
         ? 'Case đã được mở lại, không cần huỷ quyết định.' : null),
-      sau: (_p, yc) => moiHanTheCuaCase(yc.doi_tuong_id),
+      sau: (p, yc) => { moiHanTheCuaCase(yc.doi_tuong_id); if (yc.hoc_vien_id != null) chinhKyNangCho(p.userId, yc.hoc_vien_id); },
     },
     chet: { sql: `NOT EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.id = y.doi_tuong_id AND sc.status != 'done')`, lyDo: 'Case đã đóng' },
     nap: (conn, ds) => {

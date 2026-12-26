@@ -21,7 +21,9 @@ import { viecBaoCaoPhGv } from '../classes/xuatBaoCaoPh.ts';
 import { KHOA_MOC_BC_PH_VIEC_GV } from '../migrate/prBcPhViecGv.ts';
 import { badRequest, chuTuDo, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { writeAudit } from '../platform/audit.ts';
-import { kiemNguoiNhanLo, vuaBo } from './giaoViec.ts';
+import { kiemNguoiNhanLo, nguoiCuaCha, themTuChinh, vuaBo } from './giaoViec.ts';
+import { daBoTheoLichSu } from './theoDoiMacDinh.ts';
+import { chaCuaLuot } from '../yThuc/sosCha.ts';
 import { nhoDoiNguoi, quyenBc } from '../classes/baoCaoPh.ts';
 import { ctxSuaCaseNhieu } from '../cases/cases.ts';
 import { TEN as TEN_GHI_DE, doiDuoc, ghiDeHieuLuc, lamDuoc, nguCanh, nguoiXemGoc, nhomCua, type LoaiGhiDe } from './ghiDe.ts';
@@ -59,8 +61,8 @@ export function ghiNhanKhoa(loai: string, khoa: string, o: { nhan: string | null
 
 export type TheoDoiViec = {
   loai: LoaiTheoDoiViec; khoa: string;
-  /** `vai` + `nguon: 'mac_dinh'` = người theo dõi mặc định (PR ①, không dòng). */
-  theoDoi: { id: number; ten: string | null; vai?: string; nguon?: 'mac_dinh' }[];
+  /** `nguon: 'viec_chinh'` (N494, N495 ⑮): Case / PA hiện người giữ + người theo dõi của việc chính SOS, chỉ tên, không dòng. */
+  theoDoi: { id: number; ten: string | null; vai?: string | null; nguon?: string }[];
   /** Nhật ký: lần thêm / bỏ người theo dõi (cũ → mới), `ten` = người được thêm / bỏ. */
   lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string; ten: string | null }[];
   coTheSua: boolean; branchId: number | null;
@@ -178,8 +180,17 @@ function doc(v: ViecKhoa): TheoDoiViec & { id: number; moTa: MoTaKhoa | null; co
     FROM (${nguon}) k`).get(v.bang, v.khoa, v.refCase, v.lk, nhac) as { id: number; td: string | null; lan: string | null; mt: string | null; con: string | null } | undefined;
   const lichSu = (JSON.parse(r?.lan ?? '[]') as TheoDoiViec['lichSu']).filter((l) => l && l.luc).sort((a, b) => a.luc.localeCompare(b.luc));
   const theoDoi: TheoDoiViec['theoDoi'] = JSON.parse(r?.td ?? '[]');
+  if (v.refCase !== null) theoDoi.push(...nguoiSosCuaCase(v.refCase, theoDoi.map((x) => x.id), daBoTheoLichSu(lichSu)));
   const con = (JSON.parse(r?.con ?? '[]') as ConKhoa[]).sort((a, b) => (a.han ?? '9999').localeCompare(b.han ?? '9999') || a.id - b.id);   // việc con tay: cùng thứ tự `chaViecCua`
   return { loai: v.loai as LoaiTheoDoiViec, khoa: v.khoa, theoDoi, lichSu, coTheSua: v.coTheSua, branchId: v.branchId, id: r?.id ?? 0, moTa: r?.mt ? JSON.parse(r.mt) : null, con };
+}
+
+/** Người của việc chính "SOS · {HV}" chứa Case (lượt MT Case đang gắn), trừ người giữ Case / PA. Case không từ SOS: một câu rồi thôi. */
+function nguoiSosCuaCase(caseId: number, da: readonly number[], daBo: (u: number) => boolean): TheoDoiViec['theoDoi'] {
+  const c = db().prepare(`SELECT c.attempt_id AS luot, c.owner_user_id AS giu, (SELECT json_group_array(i.performer_user_id) FROM case_interventions i WHERE i.case_id = c.id AND i.performer_user_id IS NOT NULL AND i.status IN ('planned', 'started')) AS pa
+      FROM sos_cases c WHERE c.id = ?`).get(caseId) as { luot: number | null; giu: number | null; pa: string } | undefined;
+  const cha = c?.luot ? chaCuaLuot([c.luot], undefined, { boMoTa: true }).get(c.luot) : undefined;
+  return cha ? themTuChinh(nguoiCuaCha(cha), [...da, c!.giu ?? 0, ...JSON.parse(c!.pa) as number[]], daBo, () => null) : [];
 }
 
 /** N287 ③: `uid` đang theo dõi đúng việc này (Case: id Case; chấm / Báo cáo PH: dòng `viec_khoa`). Một câu. */

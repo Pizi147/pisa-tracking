@@ -176,6 +176,22 @@ export function giaoCham(): { o: (classId: number, kind: string | null | undefin
     lop: (uid, classId) => m.lop.has(`${uid}|${classId}`),
   };
 }
+/**
+ * 40a-1: GV của từng cột ở lưới trang Test = người giữ ô lúc thi, hoặc người được giao việc Nhập điểm; `null` = chưa có GV. Các hàng khác người (đổi GV giữa hai
+ * tuần) → không ghi cột đó. Speaking chấm chéo: không ghi, đã có ô "GV chấm S".
+ */
+export function gvTheoCot(classId: number, cacO: readonly { mon: string; tuan: string | null | undefined; kind: string }[], today: string): Record<string, { id: number; ten: string } | null> {
+  if (!cacO.length) return {};
+  const giu = nguoiGiuO([classId], today), giao = giaoCham(), cot = new Map<string, Map<number, { id: number; ten: string } | null>>(), da = new Set<string>();
+  for (const { mon, tuan, kind } of cacO) {
+    const k = `${mon}|${tuan ?? ''}|${kind}`;
+    if (da.has(k) || laChamCheo(kind, mon)) continue;
+    da.add(k);
+    const luat = giu(classId, mon, tuan), g = giao.o(classId, kind, tuan, luat?.userId ?? null);
+    (cot.get(mon) ?? cot.set(mon, new Map()).get(mon)!).set(g?.id ?? luat?.userId ?? 0, g ? { id: g.id, ten: g.ten ?? '' } : luat ? { id: luat.userId, ten: luat.ten } : null);
+  }
+  return Object.fromEntries([...cot].filter(([, ai]) => ai.size === 1).map(([mon, ai]) => [mon, [...ai.values()][0]]));
+}
 /** Đợt 7 · Việc 2: `p` là người được giao việc Nhập điểm chứa ô (lớp, môn, tuần thi, bài) — không gồm ô chấm chéo. 0 câu khi `p` không được giao gì ở lớp. */
 export function duocGiaoO(p: Principal, classId: number, skill: string, tuan: string | null | undefined, kind: string | null | undefined, today: string): boolean {
   const g = giaoCham();

@@ -14,7 +14,7 @@ import { NgaySinh } from '../classes/TenEm.tsx';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  ENTRY_SKILLS, nhanBai, tenMon, tenMonNgan, tuanLich, type NguoiChon,
+  ENTRY_SKILLS, tenMon, tenMonNgan, tuanLich, type NguoiChon,
 } from '@shared/domain/index.ts';
 import { conThieuFt, dotGvCham, duongDotTest, duongHoSoHocVien, lyDoHuy, type NguCanhDs } from '@shared/domain/index.ts';
 import { ChipDaHuy } from '../../ui/Nhan.tsx';
@@ -322,7 +322,7 @@ function MotKyNangThuong({ data, onReload, kn, hv, anNutTao, tuanDangXem }: {
       {skills.length === 1 ? (
         /* PF6 (Pre FOU): một môn — không có gì để chọn, nên không hàng chip; một dòng nói bài nào, môn nào. */
         <div className="flex min-h-[44px] items-center gap-1.5 px-3 pt-3 pb-2 text-sm">
-          <span className="font-semibold text-slate-100">{nhanBai(data.rows[0].kind)}</span>
+          <span className="font-semibold text-slate-100">{data.rows[0].kindLabel}</span>
           <span className="text-slate-500" aria-hidden>·</span>
           <span className="text-slate-200">{tenMonChon}</span>
           <span className="ml-auto tabular-nums text-xs text-slate-500">{chips[0].daNhap}/{chips[0].tong}</span>
@@ -373,7 +373,7 @@ function DongThuongMot({ row, k, sheet, tongCot, active, onReload, inputRef, onK
     ?? (cell.chuaToiTuan && cell.tuanHienTai ? t('Làm bài {tuan}', { tuan: cell.tuanHienTai }) : null)
     ?? '';   // SUA-UI #4: kết quả đã nằm dưới ô điểm (`lon`), không lặp ở dòng phụ dưới tên
   return (
-    <DongHv studentId={row.studentId} active={active} ten={row.studentName} dob={row.dob} href={duongDotTest({ id: row.attemptId, kind: row.kind.split(':')[0], classId: sheet.class.id }, k)} nhanLuot={nhanBai(row.kind)} thuong
+    <DongHv studentId={row.studentId} active={active} ten={row.studentName} dob={row.dob} href={duongDotTest({ id: row.attemptId, kind: row.kind.split(':')[0], classId: sheet.class.id }, k)} nhanLuot={row.kindLabel} thuong
       phu={phu} phuTitle={tenMonO}
       luu={<DauLuu lon status={status} error={lastError} onRetry={coGuiLai ? retry : undefined} soLoi={soLoi} />}
       thi={row.skillSchedule.filter((x) => x.progress !== 'cancelled' && x.progress !== 'skipped')

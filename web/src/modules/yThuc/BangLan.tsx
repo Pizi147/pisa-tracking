@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
-import { chuMotDong, nhanMocViPham, ngayNgan, type BadgeTab } from '@shared/domain/index.ts';
+import { chuMotDong, laMonRieng, tenMonNgan, nhanMocViPham, ngayNgan, type BadgeTab } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { TenDich } from '../../ui/ChuDich.tsx';
@@ -22,7 +22,7 @@ export type VpDong = {
 const MON_NGAN: Record<string, string> = { listening: 'L', reading: 'R', writing1: 'W1', writing2: 'W2', writing: 'W', speaking: 'S', pronunciation: 'P', listening_speaking: 'L+S', reading_writing: 'R+W' };
 /** Mã ngắn từng môn của vi phạm; rỗng = không ghi môn. */
 export const cacMon = (skill: string | null, skills?: readonly string[]): string[] =>
-  (skills?.length ? skills : skill ? [skill] : []).map((s) => MON_NGAN[s] ?? s.slice(0, 2).toUpperCase());
+  (skills?.length ? skills : skill ? [skill] : []).map((s) => MON_NGAN[s] ?? (laMonRieng(s) ? tenMonNgan(null, s) : s.slice(0, 2).toUpperCase()));
 export function ChipMon({ skill, skills }: { skill: string | null; /** N82: nhiều kỹ năng → "R · S". */ skills?: readonly string[] }) {
   const m = cacMon(skill, skills).join(' · ');
   /* N278 ④ (4.1a): nhiều môn không xuống dòng ("L · R" vỡ hai dòng khi cột hẹp). */

@@ -533,8 +533,9 @@ export const HD_GV: HuongDan = {
         { id: 'lt-nhap-diem', viec: 'nhap-diem', ten: 'Nhập điểm MT · Progress · Final',
           buoc: ['Chọn tuần ở <b>‹ W3 SEP ›</b> hoặc <b>Tuần này</b>.', 'Bấm dòng lớp: lưới điểm mở ngay dưới.', 'Gõ điểm; HV vắng gõ <b>-</b>.'],
           chi: { hd: 'lich-test-tuan', duong: '/test/lich', chu: 'Mỗi lớp một dòng — bấm dòng để gõ điểm.' } },
-        { id: 'lt-thi-that', ten: 'Lịch thi thật', buoc: ['<b>Lịch thi thật ›</b> ở hàng tuần: HV thi tháng này.', 'Điện thoại: <b>⋯</b> cạnh tên trang › <b>Lịch thi thật ›</b>.'],
-          chi: { hd: 'test-lich-thi-that', duong: '/test/lich', chu: 'Lịch thi thật ở đây.' } },
+        { id: 'lt-thi-that', ten: 'Lịch thi thật', buoc: ['Mở <b>Danh sách học sinh</b>, tab <b>Lịch thi</b>.', 'Chọn tháng để xem HV thi tháng đó.'] },
+        { id: 'lt-thieu-diem', ten: 'Lớp chủ nhiệm còn thiếu điểm nào', buoc: ['Bấm <b>Thiếu điểm</b> đầu trang <b>Test</b>: từng lớp hoặc từng GV.', 'Bấm một dòng: mở đúng lớp, đúng tuần.'],
+          chi: { hd: 'test-thieu-diem', duong: '/test/lich', chu: 'Bài lớp bạn chủ nhiệm còn thiếu ở đây.' } },
       ],
     },
     {

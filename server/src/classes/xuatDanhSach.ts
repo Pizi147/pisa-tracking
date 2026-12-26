@@ -11,7 +11,7 @@
 import { db, theoLo } from '../db.ts';
 import {
   MAU_XUAT_DS, PERMISSIONS, vaiXemHocVien, ketLuanHienTai, bangThongTinXuatDs, bangXuatDanhSach, chuTep, chuoiLop, cotXuatDs, ketQuaLuot, tuanNam, nhanLichThi, trangThaiLichThi,
-  type HvXuatDs, type MauXuatDs, soTenViet } from '../../../shared/domain/index.ts';
+  type HvXuatDs, type MauXuatDs, soTenViet, tenMonNgan } from '../../../shared/domain/index.ts';
 import { gioVn } from '../../../shared/domain/xuatMt.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -25,7 +25,7 @@ import { lopTheoLoTrinh } from '../keHoach/keHoachTest.ts';
 import { listCases } from '../cases/cases.ts';
 import { COT_LICH_THI_SQL, luuTuCot } from './lichThi.ts';
 import { latestAttempts } from '../worklist/danhGia.ts';
-import { sosCuaLuot, tomTatCase } from './hocVienSos.ts';
+import { lopCuaLuot, sosCuaLuot, tomTatCase } from './hocVienSos.ts';
 
 const TOI_DA = 5000;
 const KET_LUAN_NHAN: Record<string, string> = { 'giu-thang': 'Giữ tháng', 'chot-ngay': 'Chốt ngày', 'chuyen-thang': 'Chuyển tháng', 'can-xac-nhan': 'Chưa kết luận' };
@@ -81,9 +81,10 @@ export function xuatDanhSach(
   const nguonSos = coCot('sos') || coCot('tamChinh') || coCot('kyNang');
   const sosCua = new Map<number, { sosLevel: number; tam: boolean; luot: string; tuan: string; kyNang: string[] }>();
   if (nguonSos && vaiXemHocVien(p.roleKeys) !== 'admin' && can(p, PERMISSIONS.CASE_VIEW, { anyScope: true })) {
-    for (const [id, a] of latestAttempts(ids, 'valid', demoToday())) {
+    const moiNhat = latestAttempts(ids, 'valid', demoToday()), lopLuot = lopCuaLuot(moiNhat.values());
+    for (const [id, a] of moiNhat) {
       if ((a.sosLevel ?? 0) <= 0) continue;
-      sosCua.set(id, { ...sosCuaLuot(a), tam: a.provisional });
+      sosCua.set(id, { ...sosCuaLuot(a, lopLuot), tam: a.provisional });
     }
   }
   const standing = coCot('diem') || coCot('ketQua') || coCot('tuanThi') || (coCot('mt') && !nguonSos) ? standingFor(ids) : standingFor([]);
@@ -151,7 +152,7 @@ export function xuatDanhSach(
     const tuan = a && bundle
       ? (bundle.skillRows.get(a.id) ?? []).filter((x: any) => x.required && x.week_start).map((x: any) => String(x.week_start).slice(0, 10)).sort()[0] ?? null : null;
     const sc = sosCua.get(id);
-    const k = (sc?.kyNang ?? []).map((x) => KY_HIEU[x] ?? x);
+    const k = (sc?.kyNang ?? []).map((x) => KY_HIEU[x] ?? tenMonNgan(null, x));
     const luu = luuTuCot(s);
     const plan = examPlanOf(s);
     const target = s?.target_score != null ? `${fmtBand(s.target_score)}${s.khong_cam_ket ? ' KCK' : ''}` : s?.khong_cam_ket ? 'KCK' : null;

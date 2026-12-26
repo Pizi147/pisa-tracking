@@ -291,12 +291,12 @@ export function chuKhoangDung(k: { tu: string; den: string | null }, homNay?: st
 
 // ====================================================================== chuỗi điểm (Q16; PR-UX5 Q1/Q7/Q8)
 
-export type DotRef = { cheDo: 'ielts' | 'ratio'; attemptNo: number; kind: string; maLop?: string | null };
+export type DotRef = { cheDo: 'ielts' | 'ratio'; attemptNo: number; kind: string; maLop?: string | null; /** Đợt 50b: tên riêng của bài. */ tenBai?: string };
 
 /** Nhãn một đợt: Fast Track `MT2`; lớp thường `Giữa khoá MB FOU 03` / `Cuối khoá` (không bao giờ chữ "MT"). */
 export function nhanDotTest(d: DotRef): string {
   if (d.cheDo === 'ielts') return `MT${d.attemptNo}`;
-  const kind = nhanBaiThuong(d.kind === 'checkpoint' ? `checkpoint:${d.attemptNo}` : d.kind);   // OV-6b2: "Checkpoint 2"
+  const kind = d.tenBai ?? nhanBaiThuong(d.kind === 'checkpoint' ? `checkpoint:${d.attemptNo}` : d.kind);   // OV-6b2: "Checkpoint 2"
   return d.maLop ? `${kind} ${d.maLop}` : kind;
 }
 
@@ -305,7 +305,7 @@ export type DiemMoc = {
   gt: number; tong?: number | null; chuaDat: boolean;
   /** OV-6b1: ngưỡng đạt của lớp (lớp thường) — chữ "ngưỡng n%" của tooltip. */
   nguong?: number;
-  attemptNo?: number; kind?: string; maLop?: string | null; kyVong?: number | null;
+  attemptNo?: number; kind?: string; tenBai?: string; maLop?: string | null; kyVong?: number | null;
   /** PR-VAI-b (G5): lượt của mốc — mốc điểm mở hồ sơ Mock cuộn tới kỹ năng. */
   attemptId?: number;
   /** PR-S6F-b: lớp của lượt — mốc lượt lớp thường (kể cả chưa xếp tuần) đi đường bảng điểm lớp thường, không tra lại ghim. */
@@ -345,7 +345,7 @@ export function chuoiDiem(
     const gia = phanTram ?? d.gt;
     const chu = phanTram !== null ? `${phanTram}%` : cheDo === 'ielts' ? fmtBand(d.gt) : String(d.gt);
     const nhan = d.attemptNo != null
-      ? nhanDotTest({ cheDo, attemptNo: d.attemptNo, kind: d.kind ?? '', maLop: d.maLop })
+      ? nhanDotTest({ cheDo, attemptNo: d.attemptNo, kind: d.kind ?? '', maLop: d.maLop, tenBai: d.tenBai })
       : null;
     let phan: (string | null)[];
     if (cheDo === 'ratio') {
@@ -393,7 +393,7 @@ const mauTuSos = (sos: number): MauKetQua => (sos <= 0 ? 'dat' : sos === 1 ? 'so
  * chế độ Xem gọn. Màu theo N-1b: thiếu điểm hoặc chưa có kỳ vọng → `tam`.
  */
 export function nhanGhim(a: {
-  cheDo: 'ielts' | 'ratio'; attemptNo: number; kind: string;
+  cheDo: 'ielts' | 'ratio'; attemptNo: number; kind: string; /** Đợt 50b: tên riêng của bài. */ tenBai?: string;
   overall: number | null; sosLevel: number | null;
   soDat: number | null; soYeuCau: number; soCoDiem: number;
   /** Đợt 50a: lớp thường không xét đạt (Đạt từ 0). */
@@ -442,8 +442,8 @@ export function nhanGhim(a: {
     const so = pt ?? (a.soCoDiem ? t('{a}/{b} môn có điểm', { a: a.soCoDiem, b: a.soYeuCau }) : null);
     return { chu: ghep(ten, so), gon: ten, day: ghep(a.maLop ? `${ten} ${a.maLop}` : ten, so), mau: 'tam', hai: [ten, pt ?? (a.soCoDiem ? `${a.soCoDiem}/${a.soYeuCau}` : '')] };
   }
-  const daiKind = nhanBaiThuong(a.kind, a.attemptNo);
-  const ngan = ATTEMPT_KIND_NGAN[a.kind === 'final' ? 'final' : 'progress'];
+  const daiKind = a.tenBai ?? nhanBaiThuong(a.kind, a.attemptNo);
+  const ngan = a.tenBai ?? ATTEMPT_KIND_NGAN[a.kind === 'final' ? 'final' : 'progress'];
   const dai = a.maLop ? `${daiKind} ${a.maLop}` : daiKind;
   if (a.soCoDiem === 0) return { chu: ngan, gon: ngan, day: dai, mau: 'tam', hai: [ngan, ''] };
   if (a.khongChiaMon && a.tyLe != null) {

@@ -1,7 +1,7 @@
 import { db, docTruoc, theoLo } from '../db.ts';
 import { tachMaNhom } from '../cases/cases.ts';
 import { datNho } from '../platform/nguCanhRequest.ts';
-import { khongCoTest, monHocCua, ASSESSED_SKILLS, ROUTE_KHAC, tenKhac, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG } from '../../../shared/domain/index.ts';
+import { khongCoTest, xepLuot, monHocCua, ASSESSED_SKILLS, ROUTE_KHAC, tenKhac, BASELINE_SOURCE_LABEL, CYCLE_OUTCOME_LABEL, ENTRY_SKILLS, kyNangHuy, kyNangSosMt0, ketLuanKyVong, ASSESSED_SKILL_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseHeadline, issueLabel, caseCategoryLabel, categoryOf, nhanLoTrinhMt, tenRoute, cauTomTat, ketQuaTestGanNhat, oHocThuat, oSapToi, oYThuc, trangThaiLichThi, tachNhanLichThi, bacHoacNgoaiThang, nhanLoaiXuLy, programmeOf, tenBacKe, tenMonNgan, mocKeTiep, LUOT_DA_XOA_SQL, LUOT_HUY_HET_SQL, studyWeekOf, tenMon, tuanHocTai, tuanLich, type AssessedSkill, type InterventionKind, kyNangXongThieu, kyThiCuaChuongTrinh, ketQuaKyThi, nhanBaiThuong, ATTEMPT_KIND_SHORT, laChuongTrinhGoc, laLienTuc, type ProgrammeCode, coONhapLienHe, docLayLai, duocDoiKck, chuMon, chuMonCt, type LienHe, locLienHe, boMonTheoLuot, daGhiLuot, huyVangKn, XEM_TOI_KHI_XONG } from '../../../shared/domain/index.ts';
 import { outcomeGroup } from '../cases/effectiveness.ts';
 import { demoToday } from '../demoConfig.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
@@ -9,7 +9,7 @@ import { addDays, diffDays, notFound } from '../util.ts';
 import { boVaiBpxl, can, chiXemLopCu, chiXemCaCn, chiXemLopDen, laAdminCua, napTruocPhamVi, require_, vaiVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
 import { diemCuaLuot, entryBandsOf, kckCuaLuot, routeCuaLuot, scoresOf, skipsOf, tuanVangCu } from '../fasttrack/attempts.ts';
 import { assessedBands, boTaskTrong, evaluateAttempt, expectationFor } from '../fasttrack/scoring.ts';
-import { evaluateRegular, isRatioClass, nguongDatLop, isRatioCycle, programmeByCode, programmeCodeOfCycle, programmeOfClass } from '../normal/regular.ts';
+import { evaluateRegular, isRatioClass, kemTenBai, tenBaiLop, nguongDatLop, isRatioCycle, programmeByCode, programmeCodeOfCycle, programmeOfClass } from '../normal/regular.ts';
 import { cycleById, cyclesOf, currentCycle, duocDoiTarget, examPlanOf, targetRevisions } from '../fasttrack/cycles.ts';
 import { docBangKyNang, ghiDuocPaMany, parseMetrics, skillSupportBoard } from '../cases/cases.ts';
 import { missingForStudent } from '../classes/schedule.ts';
@@ -253,7 +253,7 @@ function progressOf(
 
   for (const a of asc) {
     const label = ratio
-      ? nhanBaiThuong(a.kind, a.attemptNo)
+      ? a.tenBai ?? nhanBaiThuong(a.kind, a.attemptNo)
       : `MT${a.attemptNo}`;
     if (ratio) {
       for (const sk of a.skills ?? []) {
@@ -403,7 +403,7 @@ function boOVaCau(i: {
   const kq = ketQuaTestGanNhat(attempts, today);
   const a = kq ? attempts.find((x) => x.id === kq.attemptId) : null;
   const ratio = a?.mode === 'ratio';
-  const dauDot = (x: any) => (x.mode === 'ratio' ? nhanBaiThuong(x.kind, x.attemptNo) : `MT${x.attemptNo}`);
+  const dauDot = (x: any) => (x.mode === 'ratio' ? x.tenBai ?? nhanBaiThuong(x.kind, x.attemptNo) : `MT${x.attemptNo}`);
   const tenKn = new Map(board.rows.filter((r) => !r.tuLopTruoc).map((r) => [r.category as string, r.label as string]));   // PR-UXF-b (R5-5): nhóm "Case bàn giao" không đè tên hàng chuẩn
   const vi = em?.viPham ? [...em.viPham.values()] as any[] : [];
   const quaHanYt = Math.max(0, ...vi.map((t) => t.quaHanNgay ?? 0)) || null;
@@ -432,7 +432,8 @@ function boOVaCau(i: {
   });
 
   const nextA = i.nextRow ? attempts.find((x) => x.id === i.nextRow.id) : null;
-  const daCuoiKhoa = i.cuoiKhoaDang && !nextA && attempts.some((x) => x.kind === 'final' && x.status !== 'cancelled' && x.scored > 0);
+  const luotFinal = attempts.find((x) => x.kind === 'final' && x.status !== 'cancelled' && x.scored > 0);
+  const daCuoiKhoa = i.cuoiKhoaDang && !nextA && !!luotFinal;
   const pc = programmeOf(ct);
   const o = {
     /** Ô Kết quả: lượt + kỹ năng dưới kỳ vọng (mỗi mã một liên kết, G5) · KCK · hướng Cuối khoá. */
@@ -450,7 +451,7 @@ function boOVaCau(i: {
     } : null, today),
     sapToi: ((st) => ({ ...st, attemptId: st.thi ? null : i.mt0Ke?.id ?? nextA?.id ?? null }))(oSapToi({
         ketLuan: s.status === 'finished' ? (selected?.outcome ? CYCLE_OUTCOME_LABEL[selected.outcome as keyof typeof CYCLE_OUTCOME_LABEL] ?? 'Kết thúc học' : 'Kết thúc học') : null,
-        sauCuoiKhoa: daCuoiKhoa && !i.lenFt ? { tuanKetThuc: i.khoaHienTai?.tuanKetThuc ?? null } : null,   // OV-11d: đã chốt Lên FT — không còn "chờ Quản lý quyết định"
+        sauCuoiKhoa: daCuoiKhoa && !i.lenFt ? { tuanKetThuc: i.khoaHienTai?.tuanKetThuc ?? null, tenBai: luotFinal.tenBai } : null,   // OV-11d: đã chốt Lên FT — không còn "chờ Quản lý quyết định"
         next: i.mt0Ke ? { dau: 'MT0', attemptNo: 0, tuan: i.mt0Ke.tuan, soPhan: i.mt0Ke.soPhan, final: false, kyVong: null }
           : nextA ? {
           dau: dauDot(nextA), attemptNo: nextA.attemptNo, tuan: nextA.weekStart ?? null, soPhan: nextA.required, final: nextA.kind === 'final',
@@ -477,7 +478,7 @@ function dongThongTin(i: {
   /** Kế hoạch thi đã tính của lộ trình đang xem — dùng lại khi trùng lộ trình đang chạy (không hỏi lại tuần thi). */
   keSel: { cycleId: number; ke: ReturnType<typeof examPlanOf> } | null;
   /** Tuần bài Cuối khoá đã xếp lịch của lớp đang học (cùng nguồn ô Sắp tới) — lớp thường ưu tiên tuần này, chưa có bài thì tuần kết thúc lớp. */
-  tuanCuoiKhoa?: string | null;
+  tuanCuoiKhoa?: string | null; /** Lớp của lượt Final đó (đọc tên bài). */ lopId?: number | null;
 }) {
   const { s, current, khoa, dangChay, today } = i;
   const dung = khoangTamDung([s.id])[s.id] ?? [];
@@ -508,7 +509,7 @@ function dongThongTin(i: {
     }
     const tuanCk = i.tuanCuoiKhoa ?? khoa.tuanKetThuc;
     /* Đợt 6: không còn lượt Final ở lớp đang học → tuần kết thúc lớp mang nhãn "Cuối khoá", không gán "Final Test". */
-    if (tuanCk) thiDuKien = { nhan: i.tuanCuoiKhoa ? ATTEMPT_KIND_SHORT.final : 'Cuối khoá', gt: tuanLich(tuanCk, today) };
+    if (tuanCk) thiDuKien = { nhan: i.tuanCuoiKhoa ? tenBaiLop(i.lopId, 'final', null) ?? ATTEMPT_KIND_SHORT.final : 'Cuối khoá', gt: tuanLich(tuanCk, today) };
     if (dangChay) thiIelts = nhanThi(dangChay);
   } else if (dangChay) {
     const batDau = dangChay.start_period_id
@@ -619,7 +620,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
                 ORDER BY COALESCE(ci.completed_date, ci.started_date, ci.created_at) DESC LIMIT 1) AS last_iv,
               (SELECT ip.taxonomy_code || '|' || ip.taxonomy_version FROM case_issues ip
                 WHERE ip.case_id = sc.id AND ip.role = 'primary' ORDER BY ip.id LIMIT 1) AS primary_ref,
-              a.attempt_no AS attempt_no, a.kind AS attempt_kind
+              a.attempt_no AS attempt_no, a.kind AS attempt_kind, a.class_id AS attempt_class
          FROM sos_cases sc
          LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
          LEFT JOIN learning_cycles cy ON cy.id = sc.cycle_id
@@ -675,7 +676,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     ...docBangKyNang(p, studentId, selected?.id ?? null), ...docTrangThai([studentId]).map((f) => () => { if (xemYThucHv(p, studentId)) f(); }), ...docCk, tuanCuoi, ...(s.status === 'active' ? docViecCuaHocVien(p, studentId, current?.class_id ?? null) : [])]);
 
   // --------------------------------------------------------- lượt đánh giá của lộ trình
-  const attemptRows = docLuot();
+  const attemptRows = xepLuot(docLuot().reverse()).reverse();
   for (const a of attemptRows) a.cy_programme_code = selected!.programme_code;   // LECH-KHONG-LOP: mọi lượt thuộc `selected` — `typedResult` chấm lượt không lớp theo lộ trình
 
   const caseByAttempt = new Map<number, any>();
@@ -714,7 +715,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     typedCua.set(a.id, t);
     const c = caseByAttempt.get(a.id) ?? null;
     const base = {
-      id: a.id, attemptNo: a.attempt_no, kind: a.kind, status: a.status, lichSu: !!a.lich_su, planSource: a.plan_source ?? null,
+      id: a.id, attemptNo: a.attempt_no, kind: a.kind, status: a.status, lichSu: !!a.lich_su, planSource: a.plan_source ?? null, ...kemTenBai(a.class_id, a.kind, a.attempt_no),
       classCode: a.class_code, periodCode: a.period_code, weekStart: a.week_start ?? null,
       /* N383: tuần của từng kỹ năng thi ở tuần KHÁC tuần của lượt (kỹ năng cùng tuần không ghi). */
       tuanKyNang: Object.fromEntries((kyNangCua.get(a.id) ?? []).filter((k) => k.sit_status !== 'cancelled' && k.tuan && k.tuan !== a.week_start).map((k) => [k.skill, k.tuan])) as Record<string, string>,
@@ -838,7 +839,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     originKind: c.origin_kind, detectedAt: c.detected_at, summary: c.summary,
     headline: caseHeadline({
       summary: c.summary, originKind: c.origin_kind, sosLevel: c.sos_level, attemptNo: c.attempt_no,
-      attemptKind: c.attempt_kind ?? null,
+      attemptKind: c.attempt_kind ?? null, tenBai: tenBaiLop(c.attempt_class, c.attempt_kind, c.attempt_no),
     }),
     attemptId: c.attempt_id, attemptNo: c.attempt_no,
     reporterName: c.reporter_name, disposition: c.disposition,
@@ -917,6 +918,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     trangThaiEm: s.status, lopId: current?.class_id ?? null, chuongTrinh: board.chuongTrinh, yThuc: yThucEm, miniTest, dai,
   });
   const thongTin = Object.assign(dongThongTin({ keSel: selected ? { cycleId: selected.id, ke: examPlan } : null, startWeekSel: selected ? { cycleId: selected.id, weekStart: startWeekSel?.week_start ?? null } : null, s, current: lopDangGiu, khoa: khoaHienTai, gvcn: gvcnHienTai, dangChay: allCycles.find((c) => c.status === 'active') ?? null /* = nhánh dangHoc của loTrinhTinhTuan (Q11); không có lộ trình chạy thì không có dòng tuần học */, today,
+    lopId: lopDangGiu?.class_id ?? null,
     tuanCuoiKhoa: attemptRows.filter((a) => a.kind === 'final' && a.status !== 'cancelled' && a.week_start && a.class_id === lopDangGiu?.class_id)
       .map((a) => a.week_start as string).sort()[0] ?? null }),
     /** Người xem mở được trang lớp đó (cùng quyền `classOverview`) — không thì tên lớp chỉ là chữ, không link dẫn tới 403. */

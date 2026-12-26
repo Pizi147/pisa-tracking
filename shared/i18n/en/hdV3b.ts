@@ -186,8 +186,6 @@ export const EN_HD_V3B = {
   '<b>⋯</b> trên đầu hồ sơ: <b>Sửa thông tin</b> · <b>Chuyển lớp…</b> · <b>Tạm dừng / Kết thúc học</b>; rồi <b>Cuối khoá…</b> · <b>Bước tiếp…</b> · <b>Lịch MT</b> · <b>Kết quả thi thật</b> · <b>Lịch sử</b>.': '<b>⋯</b> at the top of the profile: <b>Edit info</b> · <b>Class transfer…</b> · <b>Pause / End study</b>; then <b>End of course…</b> · <b>Next step…</b> · <b>MT schedule</b> · <b>Real exam result</b> · <b>History</b>.',
   'Mỗi HV: <b>Tổng kết</b> · <b>Quay lại học</b>; chọn nhiều HV để quay lại một lần.': 'Each student: <b>Summary</b> · <b>Resume</b>; select many students to resume at once.',
   'Điện thoại: nút nằm ở hàng tiêu đề, cạnh tên trang.': 'Phone: the button sits in the title row, next to the page name.',
-  '<b>Lịch thi thật ›</b> mở Danh sách học sinh, tab <b>Lịch thi</b>, tháng kế tiếp.': '<b>Real exam schedule ›</b> opens Student list, tab <b>Test schedule</b>, next month.',
-  'Bấm <b>Lịch thi thật ›</b> để xem ngày thi.': 'Press <b>Real exam schedule ›</b> to see the exam dates.',
   'Chọn lớp, đợt rồi xuất; tab <b>Điểm Test</b> xuất kết quả.': 'Pick the class, round, then export; tab <b>Test scores</b> exports the results.',
   'Sửa hoặc xoá một điểm đã có: bấm ô, ghi <b>Lý do sửa</b> (Head, Admin).': 'Edit or delete an existing score: press the cell, write a <b>Reason for edit</b> (Head, Admin).',
   'Tab <b>Vận hành</b> có <b>+ Giao việc</b> ở đầu trang, <b>Nhóm…</b> ở đầu tab.': 'Tab <b>Operations</b> has <b>+ Assign task</b> at the top of the page, <b>All assigned tasks ›</b> at the top of the <b>Assigned tasks</b> group.',

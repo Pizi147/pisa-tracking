@@ -941,7 +941,8 @@ export function HoTroHocVienTab() {
   const coBen = (laGv || laTvv) && tab !== 'duyet' && tab !== 'theo-doi' && !data?.scopeEmpty;
   const [thu, doiThu] = useThuCot(uid ?? null, coPanel);
   const moTheo = (d: DongTd) => { setTheoDong(d); const x = new URLSearchParams(params); x.delete('viec'); x.set('theo', khoaTheo(d)); setParams(x, { replace: true }); };   // bỏ `viec`: việc chỉ xem mở từ chuông không hiện lại khi đóng
-  const dongTheo = () => { setParam('theo', null); lamMoiGiaoViec(); };
+  /* Mở từ link chuông: địa chỉ còn `theo-doi=` → bỏ cả hai, không thì panel tự mở lại. */
+  const dongTheo = () => { const x = new URLSearchParams(params); x.delete('theo'); x.delete('theo-doi'); x.set('nhom', 'theo-doi'); setParams(x, { replace: true }); lamMoiGiaoViec(); };
   const [blRieng, setBlRieng] = useState<{ loai: LoaiBinhLuan; id: number } | null>(null);
   /* XM SVX: chuông `theo-doi=loai:id` mà tab Đang theo dõi không có dòng → mở việc tại chỗ (CÙNG panel bước tuyến, quyền máy chủ). */
   const moTheoDoiThieu = (k: string) => {
