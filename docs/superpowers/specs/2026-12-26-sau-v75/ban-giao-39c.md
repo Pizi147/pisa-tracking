@@ -38,8 +38,8 @@ Bỏ `HieuQuaPa.tsx`, `ClassIssueBoard.tsx`. Đường máy chủ cũ `/phan-tic
 
 ## [XM] cho PTA
 1. ~~HV đã rời lớp hiện kèm điểm thi ở lớp mới~~ **PTA quyết 26/12, đã làm**: xem mục "Sau khi rà và ghép".
-2. **Chữ ⓘ "Không tính vào bảng hiệu quả tới khi có kết quả"** ở `web/src/modules/cases/NeedsEvaluation.tsx` không còn đúng ở tab lớp. Không sửa vì thư mục `cases/**` của phiên khác.
-3. **Lớp không có Test (Đợt 50a):** điểm bài "Test" không dùng để đo phương án; màn 9 đếm HV có phương án nhưng ghi "Chưa có điểm sau" dù đã có điểm. Tab Phân tích lớp của lớp này do 50a-2 ẩn.
+2. ~~Chữ ⓘ ở `NeedsEvaluation.tsx`~~ **Đã sửa 26/12**: "PA đã kết thúc, chưa ghi kết quả".
+3. **Lớp không có Test (Đợt 50a):** điểm bài "Test" không dùng để đo phương án; màn 9 đếm HV có phương án nhưng ghi "Chưa có điểm sau" dù đã có điểm. Tab Phân tích lớp của lớp này do 50a-2 ẩn. **PTA chuyển sang 53c.**
 4. Không có dấu nhận "MT thêm": mọi lượt MT chưa huỷ đều tính (trừ MT0).
 5. Phương án thiếu cả ngày bắt đầu lẫn dự kiến thì lấy ngày tạo; Case không có phương án lấy ngày phát hiện, trống thì ngày tạo.
 6. Phương án mã cũ `other` gộp vào "Khác".
@@ -106,7 +106,13 @@ Tab SOS nay mở sẵn 13 tuần (trước 2 tuần), nên lần mở đầu c�
 **Phép đã chạy:** `pr39cPhanTich` 406 đạt; 37 tệp phép liên quan 1201 đạt; `tocDo.run` 98 đạt; `tsc` web đạt; 9 `kiem-*` đạt. `kiem-chong-cat`, `kiem-o-soan`, `kiem-t8-cong-viec`, `kiem-tran-chu`: KHÔNG KIỂM ĐƯỢC (thiếu `playwright`). `npm run check` đầy đủ CHƯA chạy sau khi ghép. `kiem.mjs` (K15): 1 "phải sửa" là báo nhầm (viền focus đặt chung ở `index.css`), 5 "nên xem".
 
 **PTA cần biết thêm**
-- Phương án mới lên kế hoạch, chưa bắt đầu vẫn đếm là "có phương án".
-- HV lưu trữ hiện "Đã rời lớp" ở phần phương án.
 - Số ở dòng vẫn cho đoán tăng hay không khi dòng chỉ có một HV (giữ mẫu số theo lời PTA).
 - Danh sách "Dưới kỳ vọng" dùng đường `tong-hop` có sẵn, tên vẫn là link theo luật cũ.
+
+## PTA quyết sau khi rà (26/12)
+
+1. **Phương án chưa bắt đầu** (`planned`, không có `started_date`): vẫn là "có phương án", không được đo (không vào mẫu số, tăng, đạt, tốt nhất), cả màn 8, màn 9, danh sách bấm ra. Cùng ô có phương án đã chạy thì lấy phương án đã chạy. Màn ghi "Chưa bắt đầu" (CD-14, KP-9, PL-10).
+   - Phương án quy chế chưa xác nhận và phương án chờ duyệt vẫn ngoài phép đo như Hợp đồng (CD-7), không đếm là "có phương án".
+   - Bản chép thật: 103 phương án `planned` (102 quy chế chưa xác nhận, 1 chờ duyệt), đều đã ở ngoài phép đo, 0 đang được ghi có điểm sau. Mọi số màn 9 và "hiệu quả nhất" màn 8 không đổi. Luật mới áp dụng cho phương án lên kế hoạch không qua quy chế, ví dụ tạo từ Meeting.
+2. **HV lưu trữ** ở phần phương án ghi "Lưu trữ", chữ sẵn có ở bảng lớp. App không có chữ "Đã nghỉ học", và Lưu trữ gồm cả HV tạm dừng. Không thêm câu SQL. Bản chép thật: 34 trong 57 dòng "Đã rời lớp" nay ghi "Lưu trữ".
+3. Phép đã chạy: `pr39cPhanTich`, `prEn`, `prDich`, `prPanelRieng`, `tenChiSo`: 475 đạt; `tsc` máy chủ và web đạt; 9 `kiem-*` đạt.

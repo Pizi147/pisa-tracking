@@ -490,14 +490,16 @@ export type HvKnLop = {
   id: number; ten: string;
   /** Đã rời lớp: chỉ có mặt vì PA làm ở lớp này, không vào `co`. */
   roi: boolean;
+  /** HV ở Lưu trữ (kết thúc học hoặc tạm dừng): màn ghi "Lưu trữ" thay "Đã rời lớp". */
+  luuTru?: true;
   /** PTA 26/12: người xem không mở được hồ sơ HV (đã sang nơi khác) → tên chữ thường. */
   xemHoSo?: false;
   /** Lần thi mới nhất có điểm kỹ năng này và chấm được đạt / chưa (`danhGiaMon`), trừ lượt KCK. */
   mt: { luot: number; lan: string; v: number; kv: number | null; dat: boolean } | null;
   lanTruoc: { lan: string; v: number } | null;
   coCase: boolean; nhom: { ma: string; nhan: string } | null;
-  /** `an`: điểm sau thi ở lớp khác mà người xem không có quyền xem HV — máy chủ bỏ điểm, số ở dòng vẫn đếm. */
-  pa: { ma: string; nhan: string; truoc: DiemCap | null; sau: DiemCap | null; dat: boolean | null; an?: true }[];
+  /** `an`: điểm sau thi ở lớp khác mà người xem không có quyền xem HV — máy chủ bỏ điểm, số ở dòng vẫn đếm. `chuaChay`: PA mới lên kế hoạch, không được đo. */
+  pa: { ma: string; nhan: string; truoc: DiemCap | null; sau: DiemCap | null; dat: boolean | null; an?: true; chuaChay?: true }[];
 };
 /** Case của kỹ năng ở lớp: đang theo dõi · đã có PA · đã xong (máy đóng không tính là xong) — cùng luật `issueBoard`. */
 export type SoCaseKn = { dang: number; coPa: number; xong: number };

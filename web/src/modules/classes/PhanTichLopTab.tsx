@@ -79,6 +79,8 @@ function BangKyNangLop({ d, ft, tenKn, classId, daKetThuc, muon, onDaLuu }: { d:
   const diem = (v: number | null) => (v === null ? '–' : ft ? fmtBand(v) : `${Math.round(v)} %`);
   /** Hai loại nhiều HV nhất; phần còn lại xem ở từng HV. */
   const paNhieu = (h: DongKnLop) => [...h.pa].sort((a, b) => b.hv - a.hv).slice(0, 2);
+  /** Mọi HV của loại này mới lên kế hoạch, chưa ai chạy. */
+  const chuaChay = (h: DongKnLop, ma: string) => h.hv.every((v) => v.pa.every((p) => p.ma !== ma || p.chuaChay));
   /** Chênh band (một chữ số) hoặc điểm %; dấu trừ là "−". */
   const chenh = (n: number) => { const x = ft ? Math.round(n * 10) / 10 : Math.round(n); return { x, chu: `${x < 0 ? '−' : x > 0 ? '+' : ''}${ft ? fmtBand(Math.abs(x)) : `${Math.abs(x)} %`}` }; };
   const ds = (x: ReactNode[]) => (x.length ? <ul className="knl-ds">{x.map((n, i) => <li key={i}>{n}</li>)}</ul> : TRONG);
@@ -88,13 +90,13 @@ function BangKyNangLop({ d, ft, tenKn, classId, daKetThuc, muon, onDaLuu }: { d:
     if (c === 'duoi') return h.co ? <><b className={`knl-so ${h.duoi ? 'text-kq-duoi' : ''}`}>{h.duoi}</b> / {t('{n} HV', { n: h.co })}<span className="knl-ti" aria-hidden><i style={{ width: `${Math.round((h.duoi / h.co) * 100)}%` }} /></span></> : TRONG;
     if (c === 'nhom') return ds(h.nhom.slice(0, 2).map((x) => <><span className={x.ma === NHOM_CHUA ? NHAT : ''}>{dich(x.nhan)}</span><b>{t('{n} HV', { n: x.hv })}</b></>));
     if (c === 'pa') return ds([...paNhieu(h).map((x) => <><span title={dich(x.nhan)}>{dich(x.nhan)}</span><b>{t('{n} HV', { n: x.hv })}</b></>), ...(h.pa.length > 2 ? [<span className={NHAT}>{t('+{n} loại', { n: h.pa.length - 2 })}</span>] : [])]);
-    if (c === 'sau') return ds(paNhieu(h).map((x) => (x.sau ? <span className={x.tang ? 'text-kq-vuot' : ''}><b>{x.tang}/{x.sau}</b> {t('tăng')}</span> : <span className={NHAT}>{cho}</span>)));
+    if (c === 'sau') return ds(paNhieu(h).map((x) => (x.sau ? <span className={x.tang ? 'text-kq-vuot' : ''}><b>{x.tang}/{x.sau}</b> {t('tăng')}</span> : <span className={NHAT}>{chuaChay(h, x.ma) ? t('Chưa bắt đầu') : cho}</span>)));
     if (h.chenh === null) return TRONG;
     const { x, chu } = chenh(h.chenh);
     return <><b className={`knl-so ${mau(x)}`}>{chu}</b><span className="knl-tg">{t('{tang} tăng · {giam} giảm', { tang: h.tang, giam: h.giam })}</span></>;
   };
   const oHv = (h: HvKnLop, kn: string, c: string): ReactNode => {
-    if (c === 'kn') return <>{h.xemHoSo === false ? <span className="font-semibold">{h.ten}</span> : <Link className="ten-ho-so" to={duongHoSoHocVien(h.id)}>{h.ten}</Link>}{h.roi && <span className={`block text-[13px] ${NHAT}`}>{t('Đã rời lớp')}</span>}</>;
+    if (c === 'kn') return <>{h.xemHoSo === false ? <span className="font-semibold">{h.ten}</span> : <Link className="ten-ho-so" to={duongHoSoHocVien(h.id)}>{h.ten}</Link>}{h.roi && <span className={`block text-[13px] ${NHAT}`}>{h.luuTru ? t('Lưu trữ') : t('Đã rời lớp')}</span>}</>;
     if (c === 'duoi') {
       if (!h.mt) return TRONG;
       const so = <span className={`font-semibold ${h.mt.dat ? '' : 'text-kq-duoi'}`}>{ft ? fmtBand(h.mt.v) : Math.round(h.mt.v)}</span>;
@@ -104,6 +106,7 @@ function BangKyNangLop({ d, ft, tenKn, classId, daKetThuc, muon, onDaLuu }: { d:
     if (c === 'pa') return ds(h.pa.map((p) => <span title={dich(p.nhan)}>{dich(p.nhan)}</span>));
     if (c === 'sau') return ds(h.pa.map((p) => {
       if (p.an) return TRONG;   // thi ở lớp khác, người xem không có quyền xem HV
+      if (p.chuaChay) return <span className={NHAT}>{t('Chưa bắt đầu')}</span>;
       if (!p.sau) return <span className={NHAT}>{cho}</span>;
       if (!p.truoc) return <span className={NHAT} title={`${p.sau.lan} ${diem(p.sau.v)}`}>{t('Chưa có điểm trước')}</span>;
       const n = p.sau.v - p.truoc.v;

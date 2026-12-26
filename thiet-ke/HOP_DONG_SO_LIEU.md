@@ -211,7 +211,8 @@ không vào `pa-co-ket-qua`, `ty-le-co-cai-thien`, `dung-han-cap-nhat`.
 Fast Track chỉ MT (`kind = 'mock'`), không MT0, không MT thêm. Lớp thường: Progress, Final, Checkpoint, so % của môn, đạt theo ngưỡng của lớp.
 Ngày bắt đầu PA = `started_date`, trống thì `planned_date`. PA thuộc khoảng thời gian, lớp, chi nhánh theo ngày này (F03).
 Được tính: PA đang chạy, đã xong, đã bị thay. Ngoài phép đo: PA huỷ, chờ duyệt, quy chế chưa xác nhận; Case tạm, nhập bù; HV KCK.
-Một HV có nhiều PA trong ô đang đếm: lấy PA bắt đầu muộn nhất đã có MT sau, chưa có thì PA bắt đầu muộn nhất. Cộng các loại PA vì vậy có thể lớn hơn dòng kỹ năng.
+PA mới lên kế hoạch, chưa bắt đầu (`planned`, không có `started_date`): đếm là có PA, không được đo, không vào mẫu số, tăng, đạt, tốt nhất (PTA 26/12).
+Một HV có nhiều PA trong ô đang đếm: lấy PA bắt đầu muộn nhất đã có MT sau, chưa có thì PA đã chạy bắt đầu muộn nhất, rồi mới tới PA chưa bắt đầu. Cộng các loại PA vì vậy có thể lớn hơn dòng kỹ năng.
 "Không có PA" = Case thật không có PA nào được tính, mốc là ngày mở Case; chỉ để so, không vào số của dòng kỹ năng.
 Mẫu dưới 5 HV: ghi "2 / 3", không ghi %, không được đứng "tốt nhất". KHÔNG thay `ty-le-co-cai-thien`.
 Điểm sau thi ở lớp khác lớp làm PA chỉ trả về khi người xem mở được hồ sơ HV (PTA 26/12). Không mở được thì giấu điểm, tên không là link; mọi số và mẫu số giữ nguyên.

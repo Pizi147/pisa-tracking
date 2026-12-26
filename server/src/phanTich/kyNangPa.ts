@@ -109,7 +109,7 @@ export function oKyNangPa(p: Principal, f: FilterHieuQuaPa & { kn: string; dong:
   const rows = hv.map((x) => {
     const c = ds.get(x.id)!;
     if (an(c)) return { ...x, sub: c.tenRieng ?? nhanPa(c.loai) };
-    return { ...x, sub: `${x.sub && !f.classId && xem.has(x.id) ? `${x.sub} · ` : ''}${c.tenRieng ?? nhanPa(c.loai)} · ${coMtSau(c) ? `${chuDiem(c.truoc!, c.thuong)} → ${chuDiem(c.sau!, c.thuong)}` : c.thuong ? 'Chưa có điểm sau' : 'Chưa có MT sau'}` };
+    return { ...x, sub: `${x.sub && !f.classId && xem.has(x.id) ? `${x.sub} · ` : ''}${c.tenRieng ?? nhanPa(c.loai)} · ${coMtSau(c) ? `${chuDiem(c.truoc!, c.thuong)} → ${chuDiem(c.sau!, c.thuong)}` : c.chuaChay ? 'Chưa bắt đầu' : c.thuong ? 'Chưa có điểm sau' : 'Chưa có MT sau'}` };
   });
   return { n: ds.size, tieuDe, unit: 'hoc-vien', rows };
 }

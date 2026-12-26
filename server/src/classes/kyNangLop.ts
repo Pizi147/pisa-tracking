@@ -38,7 +38,9 @@ type Ca = { id: number; student_id: number; cycle_id: number | null; kn: string 
 export function kyNangLop(classId: number, bai: BaiLop): KyNangLop {
   const prog = bai.prog.get(classId) ?? null;
   const thuong = prog?.scoringMode === 'ratio';
-  const ten = new Map((db().prepare(`SELECT s.id, s.full_name FROM students s WHERE s.id IN (SELECT student_id FROM enrollments WHERE class_id = ?)`).all(classId) as any[]).map((r) => [r.id as number, r.full_name as string]));
+  const hvLop = db().prepare(`SELECT s.id, s.full_name, s.archived_at IS NOT NULL AS luu_tru FROM students s WHERE s.id IN (SELECT student_id FROM enrollments WHERE class_id = ?)`).all(classId) as any[];
+  const ten = new Map(hvLop.map((r) => [r.id as number, r.full_name as string]));
+  const luuTru = new Set(hvLop.filter((r) => r.luu_tru).map((r) => r.id as number));
   const dangHoc = new Set((bai.hv.get(classId) ?? []).map((h) => h.id));
   const attempts = bai.bai.get(classId) ?? [];
   const loTrinh = new Set<number>([...(bai.hv.get(classId) ?? []).map((h) => h.cycle_id), ...attempts.map((a) => a.cycle_id)].filter((x): x is number => x != null));
@@ -82,11 +84,11 @@ export function kyNangLop(classId: number, bai: BaiLop): KyNangLop {
       const k = `${kn}|${id}`;
       const ds = dangHoc.has(id) ? diem.get(k) ?? [] : [];
       const cs = caCua.get(k)?.at(-1);
-      const pa = (capCua.get(k) ?? []).map((c) => ({ ma: maPa(c), nhan: c.tenRieng ?? nhanPa(c.loai), truoc: c.truoc, sau: c.sau, dat: c.dat }));
+      const pa = (capCua.get(k) ?? []).map((c) => ({ ma: maPa(c), nhan: c.tenRieng ?? nhanPa(c.loai), truoc: c.truoc, sau: c.sau, dat: c.dat, ...(c.chuaChay ? { chuaChay: true as const } : {}) }));
       if (!ds.length && !cs && !pa.length) continue;
       const [cu, moi] = [ds.at(-2), ds.at(-1)];
       hv.push({
-        id, ten: t, roi: !dangHoc.has(id), mt: moi ? { luot: moi.luot, lan: moi.lan, v: moi.v, kv: moi.kv, dat: moi.dat! } : null,
+        id, ten: t, roi: !dangHoc.has(id), ...(luuTru.has(id) ? { luuTru: true as const } : {}), mt: moi ? { luot: moi.luot, lan: moi.lan, v: moi.v, kv: moi.kv, dat: moi.dat! } : null,
         lanTruoc: cu ? { lan: cu.lan, v: cu.v } : null, coCase: !!cs, nhom: cs?.ma ? { ma: cs.ma, nhan: issueLabel(cs.ma, cs.ban as any) } : null, pa,
       });
     }

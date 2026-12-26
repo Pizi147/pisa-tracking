@@ -191,6 +191,21 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     bang([tiLeCap(d('a', 2, 3)), tiLeCap(d('b', 3, 6)), tiLeCap(d('c', 2, 7))], [null, 50, 29], 'tiLeCap');
   });
 
+  /** PA lên kế hoạch, chưa chạy: `planned`, không ngày bắt đầu. */
+  const paCho = (caId: number, tu: number, o: Parameters<typeof pa>[2] = {}) => { const id = pa(caId, tu, { ...o, status: 'planned' }); chay(`UPDATE case_interventions SET started_date = NULL, planned_date = ? WHERE id = ?`, ngay(tu), id); return id; };
+  check('CD-14 · PTA 26/12: PA chưa bắt đầu vẫn là "có PA" nhưng không được đo; cùng ô có PA đã chạy thì lấy PA đã chạy, dù chưa có MT sau', () => thu(() => {
+    const X = lopFt('MB FT 39A'), [h, k, m] = [hvMoi(X), hvMoi(X), hvMoi(X)];
+    for (const x of [h, k]) { mt(x, X, 2, -42); mt(x, X, 3, -14, { listening: 6 }); }
+    paCho(ca(h, 'listening'), -35);
+    const [c] = cap(h);
+    bang([c.chuaChay, c.truoc?.v, c.sau, c.dat], [true, 5, null, null], 'chưa chạy');
+    bang(dem([c]), { hv: 1, sau: 0, tang: 0, dat: 0 }, 'đếm');
+    const ck = ca(k, 'listening'), chayRoi = pa(ck, -35); paCho(ck, -28);
+    bang([...moiHvMotCap(cap(k), () => '').values()].flat().map((x) => [x.ivId, x.sau?.v]), [[chayRoi, 6]], 'đã chạy, có MT sau');
+    mt(m, X, 2, -42); const cm = ca(m, 'listening'), dang = pa(cm, -10); paCho(cm, -3);
+    bang([...moiHvMotCap(cap(m), () => '').values()].flat().map((x) => x.ivId), [dang], 'đã chạy, chưa có MT sau');
+  }));
+
   // ---------------------------------------------------------------- việc 2 · màn 9
   console.log('\n39c — kỹ năng × phương án (Phân tích › SOS)');
   const loc = (o: Record<string, unknown> = {}) => ({ ct: 'ft' as const, soTuan: 26, ...o }) as any;
@@ -243,6 +258,14 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     { const x = o9('listening', '', 'hv'); bang(x.unit, 'hoc-vien', 'đầu khung ghi số HV, không ghi "mục"'); assert(x.rows.some((r) => / FT /.test(r.sub.split(' · ')[0]!)), 'danh sách nhiều lớp thì mỗi dòng ghi lớp'); }
     const t2 = o9('listening', '', 'tang', { classId: X });
     bang([t2.kieu, (t2.rows[0] as any).tangGiam.truoc, (t2.rows[0] as any).tangGiam.sau.v], ['tang-giam', { mt: 2, v: 5 }, 5.5], 'khung Trước · Sau · Chênh');
+  }));
+  check('KP-9 · màn 9: 5 HV có PA chưa bắt đầu và điểm tăng → vẫn 5 HV, mẫu số 0, không phương án tốt nhất; danh sách ghi "Chưa bắt đầu"', () => thu(() => {
+    const X = lopFt('MB FT 39K');
+    Array.from({ length: 5 }, () => hvMoi(X)).forEach((h) => { mt(h, X, 2, -42); mt(h, X, 3, -14, { listening: 6 }); paCho(ca(h, 'listening'), -35); });
+    const d = hang9('listening', { classId: X });
+    bang([d.hv, d.sau, d.tang, d.dat, d.khongPa, d.totNhat, d.pa.map((x) => [x.ma, x.hv, x.sau])], [5, 0, 0, 0, null, null, [['tutor', 5, 0]]], 'bảng');
+    bang(['hv', 'sau', 'tang', 'dat'].map((cot) => o9('listening', 'pa:tutor', cot, { classId: X }).n), [5, 0, 0, 0], 'số bấm ra');
+    bang([...new Set(o9('listening', '', 'hv', { classId: X }).rows.map((r) => r.sub))], ['Kèm 1-1 với GV · Chưa bắt đầu'], 'dòng');
   }));
   check('KP-5 · PA bắt đầu đúng thứ Hai `tu`, đúng Chủ nhật tuần `den` nằm trong; lệch thêm một ngày thì ngoài', () => thu(() => {
     const X = lopFt('MB FT 39A');
@@ -365,6 +388,16 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     bang([k.nguyenNhan?.hv, k.nguyenNhan?.nhan === l.nhom.find((x) => x.ma === 'student.listening.language')?.nhan], [4, true], 'nguyên nhân');
     bang(l.pa.filter((x) => x.ma.startsWith('khac:')).map((x) => [x.nhan, x.hv]).sort(), [['Câu lạc bộ nói', 1], ['Đọc cặp đôi', 1]], 'PA Khác');
     bang(k.paTot, null, 'phương án hiệu quả nhất');
+  }));
+
+  check('PL-10 · PA chưa bắt đầu: đếm HV, không đo, không "hiệu quả nhất"; HV lưu trữ có dấu riêng, không ghi "Đã rời lớp"', () => thu(() => {
+    const X = lopFt('MB FT 39M'), ds = Array.from({ length: 5 }, () => hvMoi(X));
+    for (const h of ds) { mt(h, X, 2, -42); mt(h, X, 3, -14, { listening: 6 }); paCho(ca(h, 'listening'), -35); }
+    chay(`UPDATE students SET archived_at = ? WHERE id = ?`, TODAY, ds[0].sid);
+    const k = knLop(X), l = k.hang.find((x) => x.kn === 'listening')!;
+    bang([k.paTot, l.pa.map((x) => [x.ma, x.hv, x.sau, x.tang])], [null, [['tutor', 5, 0, 0]]], 'dòng');
+    bang(l.hv.map((v) => [v.pa[0].sau, v.pa[0].chuaChay]), Array(5).fill([null, true]), 'từng HV');
+    bang(l.hv.filter((v) => v.luuTru).map((v) => [v.id, v.roi]), [[ds[0].sid, true]], 'lưu trữ');
   }));
 
   check('PL-7 · lớp thường: lần thi là Progress / Final; Pre FOU, lớp chưa thi không lỗi', () => thu(() => {
@@ -499,6 +532,7 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     const tab = doc('web/src/modules/classes/PhanTichLopTab.tsx');
     for (const x of ['<BaOTraLoi', '<Bang<DongKnLop>', '<NeedsEvaluation', "get('ky-nang')", 'category=overall', '<NutDiemMt']) assert(tab.includes(x), `thiếu ${x}`);
     assert(tab.includes("h.pa.length ? '–' : t('Chưa có Case')"), 'HV đã rời lớp có phương án thì không ghi "Chưa có Case"');
+    assert(tab.includes('if (p.chuaChay) return') && tab.includes("chuaChay(h, x.ma) ? t('Chưa bắt đầu')") && tab.includes("h.luuTru ? t('Lưu trữ') : t('Đã rời lớp')"), 'chữ PA chưa bắt đầu, HV lưu trữ');
     assert(!/Thiếu TB|<table/.test(tab), 'chữ / bảng cũ');
     /* Môn tự đặt (Đợt 50a) được chứa "&", "#", "+": tên môn trong đường gọi phải mã hoá. */
     assert(tab.includes('category=${encodeURIComponent(h.kn)}') && doc('web/src/modules/phanTich/KyNangPhuongAn.tsx').includes('kn=${encodeURIComponent(kn)}'), 'mã hoá tên môn');
