@@ -190,6 +190,53 @@ export async function runPrDot39eTests(t: any) {
       assert(r.ma === 409 && /Mở lại lớp/.test(r.loi ?? '') && dem(id) === 0, `lớp đã kết thúc: ${r.ma} ${r.loi}`);
       assert(co(ID.adminMb, id).canAddStudents === false, 'lớp đã kết thúc: Admin chưa mở lại được nên không bày nút');
     });
+
+    await checkAsync('D39e-6 · sửa thông tin cả lớp: Admin sửa hồ sơ, dự kiến thi, đầu vào như sửa một HV; Target, môn, tuần bắt đầu 403 (chờ chủ SP); chi nhánh khác, BPXL, vai kép 403', async () => {
+      const id = lopTrong(MB);
+      const sid = hv(id, 'D39e Cả lớp');
+      const url = `/classes/${id}/sua-ca-lop`;
+      const xem = await goi(ID.adminMb, 'GET', url);
+      assert(xem.ma === 200 && xem.kq.rows.length === 1 && !xem.kq.coTheSuaTarget && !xem.kq.coTheDoiMon && !xem.kq.coTheDoiTuan && xem.kq.nhapLienHe, `mở panel: ${xem.ma} ${JSON.stringify({ ...xem.kq, tvv: 0 })}`);
+      const hs = () => one(`SELECT s.full_name ten, s.dob, s.phone, c.target_score tg, c.exam_date thi, c.baseline_listening l, c.start_period_id bd, c.mon_dang_ky mon FROM students s JOIN learning_cycles c ON c.student_id = s.id WHERE s.id = ?`, sid);
+      const cu = hs(), thi = addDays(TODAY, 90);
+      for (const [vai, ai] of [['Admin CP', ID.adminCp], ['BPXL', ID.bpxl], ['vai kép', ID.kep], ['GVBM', P.subjectTeacher.userId]] as const) {
+        assert((await goi(ai, 'GET', url)).ma === 403, `${vai} mở panel`);
+        assert((await goi(ai, 'POST', url, { rows: [{ studentId: sid, dob: '2009-09-09' }] })).ma === 403, `${vai} lưu`);
+      }
+      for (const [o, them] of [['Target', { target: 8 }], ['Tuần bắt đầu', { startWeek: tuan(2).weekStart }], ['Môn học', { monDangKy: ['L', 'R'] }]] as const) {
+        const r = await goi(ID.adminMb, 'POST', url, { rows: [{ studentId: sid, dob: '2009-09-09', ...them }], lyDoTarget: 'thử' });
+        assert(r.ma === 403, `${o}: ${r.ma} ${r.loi}`);
+      }
+      assert(JSON.stringify(hs()) === JSON.stringify(cu), 'lần bị chặn vẫn ghi một phần');
+      const rows = [{ studentId: sid, fullName: 'D39e Cả lớp sửa', dob: '2009-09-09', phone: '0912345678', examDate: thi, dvL: 5.5, dvR: 5.5, dvW: 5, dvS: 5 }];
+      const xt = await goi(ID.adminMb, 'POST', `${url}/xem-truoc`, { rows });
+      assert(xt.ma === 200 && !xt.kq.rows[0].issues.some((i: any) => i.muc === 'loi'), `xem trước: ${xt.ma} ${JSON.stringify(xt.kq)}`);
+      const r = await goi(ID.adminMb, 'POST', url, { rows });
+      const m = hs();
+      assert(r.ma === 200 && m.ten === 'D39e Cả lớp sửa' && m.dob === '2009-09-09' && m.phone && m.thi === thi && m.l === 5.5, `lưu: ${r.ma} ${r.loi} ${JSON.stringify(m)}`);
+      assert(m.tg === cu.tg && m.bd === cu.bd && m.mon === cu.mon, 'Target / tuần / môn phải đứng yên');
+      assert(co(ID.adminMb, id).coTheSuaCaLop === true, 'mục ⋯ "Sửa thông tin học viên"');
+      assert((await goi(ID.adminMb, 'POST', url, { rows: [{ studentId: one(`SELECT student_id s FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE c.branch_id = ? AND e.status = 'active' LIMIT 1`, CP).s, dob: '2009-09-09' }] })).ma === 400, 'HV lớp CP gửi qua lớp MB');
+    });
+
+    await checkAsync('D39e-7 · vẫn chặn Admin: xoá lớp, kết thúc / mở lại lớp, xoá HV (một HV và hàng loạt), Target, lưu trữ hàng loạt', async () => {
+      const id = lopTrong(MB), dong = lopTrong(MB), coHv = lopTrong(MB);
+      const sid = hv(coHv, 'D39e Không xoá');
+      const cy = one(`SELECT id FROM learning_cycles WHERE student_id = ?`, sid).id;
+      conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(TODAY, dong);
+      xoaNho();
+      for (const [viec, m, url, body] of [
+        ['xoá lớp', 'POST', `/classes/${id}/xoa`, {}], ['kết thúc lớp', 'POST', `/classes/${id}/ket-thuc`, {}], ['mở lại lớp', 'POST', `/classes/${dong}/mo-lai`, {}],
+        ['xoá HV', 'POST', `/students/${sid}/xoa`, { maXacNhan: one('SELECT student_code m FROM students WHERE id = ?', sid).m }], ['xoá HV hàng loạt', 'POST', '/hang-loat-hoc-vien', { viec: 'xoa', studentIds: [sid], xacNhan: 'XOÁ' }],
+        ['đổi Target', 'POST', `/cycles/${cy}/target-revision`, { newTarget: 8, reason: 'thử' }],
+      ] as const) {
+        const r = await goi(ID.adminMb, m, url, body);
+        assert(r.ma === 403, `${viec}: ${r.ma} ${r.loi} ${JSON.stringify(r.kq)?.slice(0, 200)}`);
+      }
+      assert(lop(id)?.status === 'active' && lop(dong)?.status === 'finished' && one('SELECT COUNT(*) n FROM students WHERE id = ?', sid).n === 1, 'dữ liệu đã đổi');
+      const v = co(ID.adminMb, id), d = co(ID.adminMb, dong);
+      assert(!v.coTheXoaKetThuc && !v.coTheKetThucLop && !d.coTheMoLaiLop, 'nút Xoá / Kết thúc / Mở lại');
+    });
 /*CA*/
   } finally { may.close(); }
 }
