@@ -2217,7 +2217,7 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /mgmt-tasks/nhom': 55, 'QT /mgmt-tasks/nhom': 55, 'CX /mgmt-tasks/nhom': 55,   // VH-1: hộp Nhóm — đo 5 (1 câu nhóm)
   'QT /mgmt-tasks/nhom?dem=1': 60, 'QL /mgmt-tasks/nhom?dem=1': 60,   // N427: nhóm + một dòng mỗi hạng mục có việc
   'QL /giao-viec/xu_ly/{emXl}': 78, 'QT /giao-viec/xu_ly/{emXl}': 78,   // BAOPH-0 (4.6): đo 28 → đo + 50
-  'QL /giao-viec/bao_ph/{viecBaoPh}': 58, 'QT /giao-viec/bao_ph/{viecBaoPh}': 58, 'TVV /giao-viec/bao_ph/{viecBaoPh}': 56,   // VH-1b: đo 8 · 8 · 6
+  'QL /giao-viec/bao_ph/{viecBaoPh}': 64, 'QT /giao-viec/bao_ph/{viecBaoPh}': 64, 'TVV /giao-viec/bao_ph/{viecBaoPh}': 64,   // Đợt 39d (N494 ①): khung hiện cả người theo dõi việc chính — đo 59
   'QL /attachments?ownerType=violation&ownerId={vp}': 55, 'QT /attachments?ownerType=violation&ownerId={vp}': 53, 'TVV /attachments?ownerType=violation&ownerId={vp}': 55,   // NHẸ HƠN PR-2b: đo 5 · 3 · 5
   'QL /meeting/board': 62,   // đo 12
   'QT /meeting/board': 75,   // đo 25
@@ -2474,7 +2474,7 @@ export const TRAN_CHA_CON = { tao: { cau: 38 }, mo: { cau: 26, dong: 61 }, xong:
  * theo dõi 2) + 14 câu trả chi tiết việc vừa tạo + phiên đăng nhập. Trần 45 + 5.
  */
 export const TRAN_N226 = { tao: { cau: 50 }, nhom: { cau: 9, dong: 55 } };
-export const TRAN_VIEC_CON = { tao: { cau: 41 }, mo: { cau: 27, dong: 67 } };   // đo 26/11: tạo 35 câu (đường tạo việc Vận hành sẵn có + một `docViec` việc cha) · mở 21 câu · 17 dòng (việc Vận hành được giao 15 · 9: + `giuViecCha` đọc việc cha một lần / request)   // đo 15 câu · 9 dòng (QT cùng việc 13 · 7: cổng +2 câu, +2 dòng) → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
+export const TRAN_VIEC_CON = { tao: { cau: 45 }, mo: { cau: 30, dong: 67 } };   // Đợt 39d (N494 ①): tạo 43 câu, mở 28 câu, + người theo dõi của việc chính (khung trả về, chuông mở việc chính) · đo 26/11: tạo 35 câu (đường tạo việc Vận hành sẵn có + một `docViec` việc cha) · mở 21 câu · 17 dòng (việc Vận hành được giao 15 · 9: + `giuViecCha` đọc việc cha một lần / request)   // đo 15 câu · 9 dòng (QT cùng việc 13 · 7: cổng +2 câu, +2 dòng) → câu đo + 6, dòng max(đo + 50, ⌈đo × 1,3⌉)
 
 /**
  * NHẸ HƠN PR-6: GET /students/:id/phoi-hop-sos có MỘT Meeting CX đã xác nhận (GVCN, em mới MB FT 101) — thêm câu lô `meeting_phan` (+1) và người giữ vai

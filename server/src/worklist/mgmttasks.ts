@@ -2091,8 +2091,8 @@ function macDinhVh(t: any, lan: readonly { truong: string; cu: string | null; mo
 /** N499: chính mình bỏ theo dõi / Hoàn tác ở việc Vận hành — không đòi quyền sửa việc. Không còn quyền xem → `{ ok }`. */
 export function tuTheoDoi(p: Principal, taskId: number, them: boolean): ReturnType<typeof mgmtTaskDetail> | { ok: true } {
   const t = docTask(taskId);
-  tuTheoDoiVh(p.userId, taskId, them, () => macDinhVh(t, []).tat.some((x) => x.u === p.userId));
-  try { return mgmtTaskDetail(p, taskId); } catch { return { ok: true }; }
+  const daDoi = tuTheoDoiVh(p.userId, taskId, them, () => macDinhVh(t, []).tat.some((x) => x.u === p.userId));
+  try { return mgmtTaskDetail(p, taskId); } catch (e) { if (!daDoi) throw e; return { ok: true }; }   // người ngoài việc: 403 như khi xem
 }
 /** N478 câu 20: chọn HV ở ô Liên quan → người theo dõi điền sẵn của việc tay: Head, GĐCN, GVCN, GVBM, TVV của HV (nhiều HV: hợp), trừ người giao. HV người gọi không xem được thì bỏ qua. */
 export function goiYTheoDoi(p: Principal, ids: readonly number[]): { id: number; ten: string }[] {

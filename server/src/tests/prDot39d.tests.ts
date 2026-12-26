@@ -175,6 +175,8 @@ export async function runPrDot39dTests(t: any) {
     const td = (id: number) => { xoaNho(); return mt.mgmtTaskDetail(P.admin, id).theoDoi as any[]; };
     const n0 = dongTd(), dong = () => one(`SELECT nguon, them_boi, luc FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id = ?`, viec.id, c.userId), cu = dong();
     assert(ma(() => mt.tuTheoDoi(P.lrTeacher, viec.id, true)) === 403, 'chưa từng theo dõi mà tự thêm mình được');
+    const la = gvKhac();
+    assert(ma(() => mt.mgmtTaskDetail(la, viec.id)) === 403 && ma(() => mt.tuTheoDoi(la, viec.id, false)) === 403 && dongTd() === n0, 'người ngoài việc gọi tự bỏ phải 403');
     mt.tuTheoDoi(c, viec.id, false);
     assert(!td(viec.id).some((x) => x.id === c.userId) && !dong(), 'tự bỏ mà còn');
     mt.tuTheoDoi(c, viec.id, true); mt.tuTheoDoi(c, viec.id, true);

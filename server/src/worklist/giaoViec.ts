@@ -1177,9 +1177,14 @@ function boDongTheoDoi(loai: LoaiTheoDoi, id: number, uid: number, boi: number):
  * N499: ai cũng TỰ bỏ theo dõi được ở việc Vận hành, kể cả người mặc định của việc chính tuyến (`macDinh`: không dòng → chỉ lịch sử); `them` = Hoàn tác lần chính mình
  * vừa bỏ (`vuaBo`). Bỏ / thêm người khác đi đường sửa việc, quyền như cũ (`editMgmtTask`).
  */
-export function tuTheoDoiVh(uid: number, id: number, them: boolean, macDinh: () => boolean): void {
-  if (!them) return void tx(() => { if (!boDongTheoDoi('van_hanh', id, uid, uid) && macDinh()) ghiLan('van_hanh', id, 'theo_doi', uid, null, uid); });
-  if (db().prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id = ?`).get(id, uid)) return;   // bấm Hoàn tác hai lần
+export function tuTheoDoiVh(uid: number, id: number, them: boolean, macDinh: () => boolean): boolean {
+  if (!them) return tx(() => {
+    if (boDongTheoDoi('van_hanh', id, uid, uid)) return true;
+    if (!macDinh()) return false;   // không theo dõi việc này: không có gì để bỏ
+    ghiLan('van_hanh', id, 'theo_doi', uid, null, uid);
+    return true;
+  });
+  if (db().prepare(`SELECT 1 FROM viec_theo_doi WHERE loai = 'van_hanh' AND ref_id = ? AND user_id = ?`).get(id, uid)) return true;   // bấm Hoàn tác hai lần
   const cu = vuaBo('van_hanh', id, [uid], uid).get(uid);
   if (!cu) throw forbidden('Chỉ người phụ trách, người giao, Head hoặc CX thêm được người theo dõi.');
   tx(() => {
@@ -1187,6 +1192,7 @@ export function tuTheoDoiVh(uid: number, id: number, them: boolean, macDinh: () 
     ghiLan('van_hanh', id, 'theo_doi', null, uid, uid);
     if (cu.gd !== null) db().prepare('UPDATE ghi_dao SET dao_luc = ?, dao_boi = ? WHERE id = ?').run(nowIso(), uid, cu.gd);
   });
+  return true;
 }
 /** Bỏ một người theo dõi — tự bỏ (ai cũng được), người khác: như thêm. */
 export function boTheoDoi(p: Principal, loai: LoaiGiao, id: number, uid: number): KhoiGiaoViec | { ok: true } {
