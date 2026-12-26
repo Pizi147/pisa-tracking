@@ -55,7 +55,8 @@ function chuMoc(d: DongCo, ngan = false): string {
   if (d.loai === 'ct' && khongTestCua(d)) return [t('Không có Test'), d.ct.baoCaoPhTu ? t('Báo cáo PH') : null].filter(Boolean).join(' · ');
   if (d.loai === 'ct' && d.ct.lapMoiTuan) return t('{ten} mỗi {n} tuần', { ten: d.ct.tenLap ?? ATTEMPT_KIND_SHORT.checkpoint, n: d.ct.lapMoiTuan });
   if (d.loai === 'ft') return ngan ? `MT ${d.lt.lichMt.map(tu).join(' · ')}` : d.lt.lichMt.map((w, i) => t('MT{i} tuần {w}', { i: i + 1, w })).join(' · ');
-  if (d.ct.bai) return d.ct.bai.map((b) => `${b.ten} ${tu(b.tuan!)}`).join(' · ');
+  const dinh = (s: string) => s.replaceAll(' ', '\u00a0');   // tới 12 bài: xuống dòng giữa hai bài, không giữa "Unit 1", "tuần 8"
+  if (d.ct.bai) return d.ct.bai.map((b) => (b.ten.length > 20 ? `${b.ten} ${dinh(tu(b.tuan!))}` : dinh(`${b.ten} ${tu(b.tuan!)}`))).join('\u00a0· ');
   const p = moc(d.ct, 'progress'); const f = moc(d.ct, 'final');
   return [p !== null ? `Progress ${tu(p)}` : null, f !== null ? `Final ${tu(f)}` : null].filter(Boolean).join(' · ') || '—';
 }
@@ -135,7 +136,7 @@ export function CatalogAdmin() {
     return quanTri && sua ? <OCt d={d} o="so-tuan" mat={<span className="tabular-nums">{doDai(d)}</span>} onDaLuu={() => daLuu(d)} /> : khoa(<span className="tabular-nums">{doDai(d)}</span>);
   };
   const oMoc = (d: DongCo) => (quanTri
-    ? <OCt d={d} o="moc" mat={<span className="tabular-nums">{chuMoc(d)}</span>} onDaLuu={() => daLuu(d)} />
+    ? <OCt d={d} o="moc" mat={<span className={`tabular-nums ${d.loai === 'ct' && (d.ct.bai || d.ct.tenLap) ? 'whitespace-normal [overflow-wrap:anywhere]' : ''}`}>{chuMoc(d)}</span>} onDaLuu={() => daLuu(d)} />
     : <span className="tabular-nums">{chuMoc(d)}</span>);
 
   return (
@@ -160,7 +161,7 @@ export function CatalogAdmin() {
                 {g.ds.map((d) => (
                   <tr key={khoaDong(d)}>
                     <td className="td pr-1">{oTen(d)}</td>
-                    <td className={`td pr-0 ${khongTestCua(d) ? '' : 'whitespace-nowrap'}`}>{oMon(d)}</td>
+                    <td className={`td pr-0 ${coCauTruc(d) ? '[overflow-wrap:anywhere]' : 'whitespace-nowrap'}`}>{oMon(d)}</td>
                     <td className="td whitespace-nowrap">{oNguong(d)}</td>
                     <td className="td whitespace-nowrap pr-0">{oDoDai(d)}</td>
                     <td className="td pr-0 [&_button]:whitespace-nowrap">{oMoc(d)}</td>
@@ -307,7 +308,7 @@ function useFormCt(d: Dong) {
   } else if (coSoTuan) {
     if (!Number.isInteger(soTuan) || soTuan < 1 || soTuan > 104) loi.push({ khoa: 'so-tuan', nhan: t('Độ dài'), lyDo: t('Từ 1 đến 104 tuần') });
     else if (f.khongTest) { /* không mốc nào để kiểm */ }
-    else { const lyDo = loiBai(d, f.bai, soTuan); if (lyDo) loi.push({ khoa: 'moc', nhan: t('Mốc Test'), lyDo }); }
+    else { const x = loiBai(d, f.bai, soTuan); if (x) loi.push({ khoa: 'moc', nhan: t('Mốc Test'), lyDo: x.lyDo }); }
   }
   if (loiMay) loi.push(loiMay);
 
@@ -323,14 +324,15 @@ function useFormCt(d: Dong) {
   return { d, f, doi, datLai, loi, lf, gui, daSua: JSON.stringify(f) !== goc, ct, ft, moi, thuong, suaCauTruc, suaMon, lapDuoc, maMon };
 }
 type Form = ReturnType<typeof useFormCt>;
-/** Cùng luật máy chủ `kiemBai`; câu đảo thứ tự bài cũ để máy chủ nói. */
-function loiBai(d: Dong, bai: readonly OBai[], soTuan: number): string | null {
+/** Cùng luật máy chủ `kiemBai`; câu đảo thứ tự bài cũ để máy chủ nói. `o` = các ô sai (`ten` / `tuan` + khoá bài). */
+function loiBai(d: Dong, bai: readonly OBai[], soTuan: number): { lyDo: string; o: string[] } | null {
   const ten = bai.map((b) => b.ten.trim().toLowerCase()), tuan = bai.map((b) => soNguyen(b.tuan)), cuoi = bai.find((b) => baiKhoa(d, b) && b.k === 'final');
-  if (ten.some((x) => !x || x.length > 40)) return t('Tên bài Test 1 đến {n} ký tự.', { n: 40 });
-  if (new Set(ten).size < ten.length) return t('Tên bài Test bị trùng.');
-  if (tuan.some((w) => !(w >= 1 && w <= soTuan))) return t('Tuần từ 1 đến {n}', { n: soTuan });
-  if (new Set(tuan).size < tuan.length) return t('Hai bài Test không cùng một tuần.');
-  return cuoi && Number(cuoi.tuan) < Math.max(...tuan) ? t('{ten} phải ở sau mọi bài khác.', { ten: cuoi.ten.trim() }) : null;
+  const sai = (lyDo: string, o: 'ten' | 'tuan', dung: (i: number) => boolean) => { const ds = bai.filter((_, i) => dung(i)).map((b) => o + b.khoa); return ds.length ? { lyDo, o: ds } : null; };
+  return sai(t('Tên bài Test 1 đến {n} ký tự.', { n: 40 }), 'ten', (i) => !ten[i] || ten[i].length > 40)
+    ?? sai(t('Tên bài Test bị trùng.'), 'ten', (i) => ten.indexOf(ten[i]) < i)
+    ?? sai(t('Tuần từ 1 đến {n}', { n: soTuan }), 'tuan', (i) => !(tuan[i] >= 1 && tuan[i] <= soTuan))
+    ?? sai(t('Hai bài Test không cùng một tuần.'), 'tuan', (i) => tuan.indexOf(tuan[i]) < i)
+    ?? (cuoi ? sai(t('{ten} phải ở sau mọi bài khác.', { ten: cuoi.ten.trim() }), 'tuan', (i) => bai[i] === cuoi && tuan[i] < Math.max(...tuan)) : null);
 }
 type TruongO = 'ma' | 'ten' | 'mon' | 'nguong' | 'so-tuan' | 'moc';
 
@@ -458,6 +460,9 @@ const BAI_TOI_DA = 12;
 function DsBai({ d, form: { f, doi, loi, lf } }: { d: Dong; form: Form }) {
   const vung = useRef<HTMLDivElement>(null);
   const dong = (v: string | null) => vung.current?.querySelector<HTMLElement>(v ? `[data-bai="${CSS.escape(v)}"] input` : '[data-them]');
+  /* Đỏ đúng ô sai (máy chủ báo thì chưa biết ô nào: ô đầu); con trỏ và "n ô cần sửa" tới ô đỏ đầu tiên. */
+  const sai = lf.loiCua(loi, 'moc') ? loiBai(d, f.bai, soNguyen(f.soTuan))?.o ?? [`ten${f.bai[0].khoa}`] : [], neo = sai[0] ?? `ten${f.bai[0].khoa}`;
+  const oBai = (o: 'ten' | 'tuan', khoa: string) => ({ ...(o + khoa === neo ? { id: lf.oId('moc') } : {}), onBlur: lf.roi('moc'), 'aria-invalid': sai.includes(o + khoa) });
   const doiBai = (khoa: string, x: Partial<OBai>) => doi({ bai: f.bai.map((b) => (b.khoa === khoa ? { ...b, ...x } : b)) });
   const them = () => {
     const n = f.bai.length, cuoi = f.bai[n - 1], tuan = new Set(f.bai.map((b) => soNguyen(b.tuan))), den = soNguyen(cuoi.tuan), tu = n > 1 ? soNguyen(f.bai[n - 2].tuan) : 0;
@@ -469,13 +474,13 @@ function DsBai({ d, form: { f, doi, loi, lf } }: { d: Dong; form: Form }) {
   };
   const bo = (b: OBai) => { const con = f.bai.filter((x) => x !== b); doi(con.length ? { bai: con } : { bai: baiMacDinh(soNguyen(f.soTuan) || 10), khongTest: true }); requestAnimationFrame(() => dong(null)?.focus()); };
   return (
-    <div ref={vung} className="grid gap-2">
+    <div ref={vung} className="grid gap-2 [&_.field[aria-invalid=false]:not(:focus)]:border-[color:var(--o-nhap-vien)] [&_.field[aria-invalid=false]:not(:focus)]:ring-0">
       {f.bai.map((b, i) => (
         <div key={b.khoa} data-bai={b.khoa} className="flex items-center gap-2.5 text-sm text-slate-400">
-          <input className="field min-w-0 flex-1 sm:max-w-[220px]" aria-label={t('Tên bài {n}', { n: i + 1 })} maxLength={40} {...(i === 0 ? lf.o(loi, 'moc') : {})} aria-invalid={!!lf.loiCua(loi, 'moc')}
+          <input className="field min-w-0 flex-1 sm:max-w-[220px]" aria-label={t('Tên bài {n}', { n: i + 1 })} maxLength={40} {...oBai('ten', b.khoa)}
             value={b.ten} onChange={(e) => doiBai(b.khoa, { ten: e.target.value })} />
           {t('tuần')}
-          <input inputMode="numeric" className="field w-20 tabular-nums" aria-label={t('Tuần của {ten}', { ten: b.ten })} aria-invalid={!!lf.loiCua(loi, 'moc')} value={b.tuan} onChange={(e) => doiBai(b.khoa, { tuan: e.target.value })} />
+          <input inputMode="numeric" className="field w-20 tabular-nums" aria-label={t('Tuần của {ten}', { ten: b.ten })} {...oBai('tuan', b.khoa)} value={b.tuan} onChange={(e) => doiBai(b.khoa, { tuan: e.target.value })} />
           {!baiKhoa(d, b) && (
             <button type="button" className="h-11 w-11 shrink-0 cursor-pointer appearance-none rounded-lg border-0 bg-transparent p-0 text-slate-400 hover:text-slate-100 sm:h-9 sm:w-9" aria-label={t('Bỏ {ten}', { ten: b.ten })} onClick={() => bo(b)}>✕</button>
           )}
@@ -632,7 +637,7 @@ function OCt({ d, o, mat, onDaLuu }: { d: DongCo; o: TruongO; mat: ReactNode; on
           try { await (kq?.dao ? api.post('/admin/programmes/hoan-tac', { dao: kq.dao }) : api.put(duong, than)); onDaLuu(); toast.push('ok', t('Đã hoàn tác')); } catch (e) { toast.push('error', (e as Error).message); }
         }, { key: `ct:${khoaDong(d)}:${o}` });
       }}>
-      <TruongCt o={o} form={form} />
+      <div className="[&>*>.label]:sr-only"><TruongCt o={o} form={form} /></div>
       {o === 'moc' && khongTestCua(d) && !form.f.khongTest && <TruongCt o="nguong" form={form} />}
     </SuaTaiDong>
   );

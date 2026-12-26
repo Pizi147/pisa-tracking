@@ -2,6 +2,7 @@
  * Đợt 50b (N505, N507, N510): chương trình có Test được đặt môn và bài tên tuỳ ý. Mỗi ca trong giao dịch cuộn lại.
  */
 import fs from 'node:fs';
+import { dichMau } from '../../../shared/i18n/index.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot50bTests(t: YThucTestKit) {
@@ -618,6 +619,14 @@ export async function runPrDot50bTests(t: YThucTestKit) {
     bang(conTenCu('FOU', doc, LOP95), [], 'còn tên cũ');
     const viec = doc['tên việc'].items.filter((i: any) => i.studentName === 'Thử Case' && i.caseId);
     assert(viec.length && viec.every((i: any) => i.ten.dau === 'Giữa kỳ'), `tên việc Case: ${chuoi(viec.map((i: any) => i.ten))}`);
+  }));
+  check('50b-8 · chip lớp ở Hồ sơ Lớp, Danh sách học sinh: "Unit 1 tuần này", không "Progress Test tuần này"', thu(() => {
+    luuCt({ taoMoi: true });
+    const lop = taoLop('TOAN2', '95', 4, MON2); themHv(lop, 'Thử Chip');
+    const s: any = classes.classOverview(P.mbManager, lop).summary, { rows } = classes.listClassSummaries(P.mbManager, { classId: lop }) as any;
+    for (const x of [s, rows[0]]) assert(d.badgeLop({ ...x, vai: 'ql', missingSkills: [], thieuLop: [] }).hien.some((b: any) => b.nhan === 'Unit 1 tuần này'), `chip: ${chuoi(d.badgeLop({ ...x, vai: 'ql', missingSkills: [], thieuLop: [] }))}`);
+    for (const f of ['classes/DauTrangLop.tsx', 'students/StudentsPage.tsx']) { const m = fs.readFileSync(`web/src/modules/${f}`, 'utf8'), i = m.indexOf('badgeLop({'); assert(/phaseLabel:/.test(m.slice(i, i + 900)), `${f} chưa truyền phaseLabel`); }
+    bang([dichMau('en', 'Unit 1 tuần này'), dichMau('en', 'Tuần sau có Unit 1')], ['Unit 1 this week', 'Unit 1 next week'], 'tiếng Anh');
   }));
   check('50b-8 · đổi chương trình lớp TOAN2 → FOU → TOAN2: bài cũ vẫn đúng tên, bài chưa điểm còn cột ở Kế hoạch Test; đổi về thì như trước', thu(() => {
     luuCt({ taoMoi: true });

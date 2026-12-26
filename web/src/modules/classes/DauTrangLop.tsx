@@ -40,7 +40,7 @@ export type HoSoLop = {
   khongCoTest?: boolean; coBai?: boolean;
   branchId: number; branchCode: string; branchName: string;
   summary: {
-    studentCount: number; phase: string;
+    studentCount: number; phase: string; /** Đợt 50b: "Unit 1 tuần này". */ phaseLabel?: string;
     currentWeek: number | null; totalWeeks: number | null; /** Đợt 50a: số tuần của lớp không có Test. */ soTuan?: number; needsPlacement: boolean;
     missing: { key: string; label: string; who: string }[]; missingSkills: string[];
     /** PR-LT: số em thật sự cần xếp lớp tiếp (Q9), số em chưa có lộ trình tiếp theo (chỉ hai tuần cuối khoá, Q5). */
@@ -159,7 +159,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
   const bGoc = badgeLop({
     vai: laQl ? 'ql' : 'gv', needsPlacement: !!s?.needsPlacement, canXepLop: s?.canXepLop ?? 0, missingSkills: s?.missingSkills ?? [],
     /* GD-6 (XM-2, PTA 14/11): GV không có badge "n việc quá hạn của lớp" — máy chủ đếm việc của chính GV, trùng chip đỏ của Việc cần làm; QL giữ (cả lớp). */
-    phase: s?.phase ?? 'running', soChoDuyet: data.soChoDuyet, soViecQuaHan: laQl ? soViecQuaHan : 0,
+    phase: s?.phase ?? 'running', phaseLabel: s?.phaseLabel, soChoDuyet: data.soChoDuyet, soViecQuaHan: laQl ? soViecQuaHan : 0,
     thieuLop: (s?.missing ?? []).map((m) => m.key),
     soChuaLoTrinhTiep: s?.soChuaLoTrinhTiep ?? 0,
     chuongTrinh: data.programme?.code ?? null,

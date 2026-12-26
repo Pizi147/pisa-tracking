@@ -49,7 +49,7 @@ export type LopTrenTrang = {
   /** Lộ trình lớp Fast Track (LT1 / LT2 / RF); lớp thường không có (U14, PR-UXD). */
   route: string | null;
   branchId: number; branchName: string; studentCount: number; workScope: WorkScope;
-  phase: string; currentWeek: number | null; totalWeeks: number | null; needsPlacement: boolean;
+  phase: string; phaseLabel?: string; currentWeek: number | null; totalWeeks: number | null; needsPlacement: boolean;
   missing: { key: string; label: string; who: string }[]; missingSkills: string[];
   gvcn: { id: number; name: string } | null; soCaseMo: number; tuanKetThuc: string | null;
   /** B4: yêu cầu chờ Quản lý duyệt (chỉ người duyệt được) và số em có việc đã quá hạn — badge `cho-duyet` / `qua-han`. */
@@ -746,7 +746,7 @@ function NhanLop({ lop, vai, soViecQuaHan, bo }: { lop: LopTrenTrang; vai: VaiXe
   const { session } = useSession();
   const bGoc = badgeLop({
     vai: laVaiQuanLy(session?.roles) ? 'ql' : 'gv', needsPlacement: lop.needsPlacement, canXepLop: lop.canXepLop, missingSkills: lop.missingSkills,
-    phase: lop.phase, soChoDuyet: lop.soChoDuyet, soViecQuaHan,
+    phase: lop.phase, phaseLabel: lop.phaseLabel, soChoDuyet: lop.soChoDuyet, soViecQuaHan,
     thieuLop: lop.missing.map((m) => m.key), soChuaLoTrinhTiep: lop.soChuaLoTrinhTiep, chuongTrinh: lop.programmeCode,
   });
   const badge = [...bGoc.hien, ...bGoc.an].filter((x) => badgeHienTheoVai(vai, x.key) && !bo?.(x.key));

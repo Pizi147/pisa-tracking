@@ -25,6 +25,8 @@ export const EN_DOT50B = {
   '{ten} mỗi {n} tuần': '{ten} every {n} weeks',
   'Liên tục · {ten} mỗi {n} tuần': 'Ongoing · {ten} every {n} weeks',
   '{ten} tuần {n}': '{ten} week {n}',
+  '{ten} tuần này': '{ten} this week',
+  'Tuần sau có {ten}': '{ten} next week',
   'Lặp mỗi bao nhiêu tuần': 'Repeat every how many weeks',
   'Bài {n}': 'Test {n}',
   'Tên bài {n}': 'Name of test {n}',
