@@ -42,7 +42,7 @@ Trên main chưa có loại thẻ `ket_thuc_pa`. Phép kiểm tự chạy mọi 
 | Rút | 44 | 45 |
 | Đổi nhắc nhở cũ thành vi phạm (hiếm) | 38 | 46 |
 
-Đọc chuông `/notifications` không đổi câu. Không thêm lượt hỏi máy chủ. Trần nâng: `TRAN_CHON_BUOC.moCoBo` 71 → 74.
+Đọc chuông `/notifications` không đổi câu. Không thêm lượt hỏi máy chủ. Trần nâng: `TRAN_CHON_BUOC.moCoBo` 71 → 74, `TRAN_DE_NGHI_BO.cau` 20 → 21 (đề nghị bỏ bước, 16 → 21 câu).
 
 ## Để bấm thử cuối
 - GV hoặc GVCN gửi từng loại yêu cầu (PA khác quy chế, dời lịch Test lần 2, chuyển lớp, xin xoá, đổi hạn…): Head chi nhánh thấy một tin, bấm mở đúng thẻ. Một Head duyệt thì tin của Head kia mất.
