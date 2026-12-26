@@ -100,3 +100,34 @@ BE: 20 lớp, 8 đang chạy.
 3. Tạo chương trình có môn và bài tự đặt; Head mở lớp, thêm HV; GV nhập điểm; xem Công việc, Tổng quan, Kế hoạch Test, Hồ sơ Lớp, Hồ sơ HV, Case, Duyệt đều đúng tên bài.
 4. Head đổi chương trình của lớp có bài tự đặt sang FOU rồi đổi lại.
 5. Mở hộp ở vài dòng Tài khoản, Chi nhánh, Chương trình với cửa sổ cao thấp khác nhau: hộp nằm trong màn, nút Lưu luôn thấy.
+
+## 9. Sau khi PTA rà
+
+Sáu phép `50b-PTA` ở `prDot50b`, đỏ trước khi sửa rồi mới sửa.
+
+| Lỗi | Sửa |
+|---|---|
+| Hai người (hai tab) cùng mở bảng Chương trình: màn cũ gửi lại cả danh sách bài, lưu sau thì huỷ bài người kia vừa thêm ở mọi lớp đang chạy | Bảng Chương trình trả dấu bản `dau`, web gửi kèm khi lưu; lệch thì 409 "Chương trình vừa được người khác sửa, tải lại rồi sửa tiếp.", không ghi gì. Kiểm lại lần nữa trong giao dịch |
+| Lớp chưa có bản chụp, chỉ sửa Đạt từ và chọn "đang chạy": số tuần của lớp thành 0 | Chụp bản cũ trước; chỉ hộp Độ dài và Mốc Test đổi số tuần của lớp. Fast Track gọi thẳng máy chủ thì 400 |
+| Bài phải giữ tuần cũ (đã qua, hoặc Head đặt riêng), bài sau vẫn dời: một lớp có hai bài cùng tuần, hoặc đảo thứ tự | Bài vướng giữ tuần cũ; bài mới thêm mà vướng thì lớp đó không nhận |
+| Hoàn tác lần thêm bài để lại dòng `nghia_vu` của bài đã xoá. Số bài được dùng lại nên bài tạo sau nhận nhầm hạn gốc của HV khác | Xoá dòng sổ cùng bài |
+| Khối Thiếu điểm (trang Test, Hồ sơ Lớp) ghi "Test" thay "Unit 1" | Đọc `tenBaiLop` |
+| Bổ trợ miễn phí sau bài cuối: hai chuông, tên Case, Hành trình ghi "Final Test" ở lớp đặt tên "Cuối kỳ" | Đọc `tenBaiLop`, có tiếng Anh |
+
+**Chọn bước SOS:** chỉ có ở Mock Test (`LA_CASE_MT`). Lớp thường trượt bài giữa hay bài cuối không sinh dòng `chon_buoc_sos`, nên không có gì để kẹt.
+
+**Bản chép dữ liệu thật** (đã xoá), dời Progress, thêm "Unit mới", thêm một tuần, Đạt từ 72:
+
+| | Lớp | Lượt đổi | Lượt mới | Lượt giữ | Lưu | Hoàn tác | Hoàn tác lệch |
+|---|---|---|---|---|---|---|---|
+| BE | 8 | 51 | 43 | 126 | 195 ms | 200 ms | 4 dòng `nghia_vu` |
+| FOU | 3 | 15 | 9 | 20 | 95 ms | 47 ms | 0 |
+| ELE | 3 | 32 | 5 | 35 | 88 ms | 59 ms | 0 |
+
+Điểm, Case, PA, phối hợp, việc, Báo cáo PH: 0 dòng đổi. 0 lượt có điểm bị đổi. Hỏng ở lớp cuối cùng có bài: 409, 0 dòng đổi. "Lớp mở sau": chỉ hai bảng chương trình đổi, Hoàn tác lệch 0. Bốn dòng `nghia_vu` của BE đã lệch sẵn trước lần lưu: tính lại sổ trên bản chưa sửa gì cũng ra đúng bốn dòng đó.
+
+**Trần câu:** `chotCaLopNgay` 279 → 281. Phần 50b-2 trước lúc rà đã thêm hai câu đọc tên bài cuối (cố định, không theo số HV), `prCuoiKhoa` CK-7 đỏ vì vậy.
+
+**[XM] thêm**
+13. HV đang Tạm dừng lúc "thêm bài" thì không có bài đó khi Quay lại học. Ô trống ở Kế hoạch Test, Head xếp tay (như khi Head đổi mốc lớp nay).
+14. Việc TVV còn ghi "Trao đổi với PH · Kết quả Progress / Final" ở lớp đặt tên bài riêng. Chữ này là tên loại việc, máy còn đọc lại để phân loại: chưa đổi, đi cùng mục 7.
