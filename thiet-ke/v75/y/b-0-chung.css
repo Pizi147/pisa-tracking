@@ -244,3 +244,22 @@ button.b-hang:hover{background:var(--accent-soft)}
 .b-pn .link-nho{min-height:24px}.b-pn .chip-em>button{min-width:24px;min-height:24px;margin:-1px}
 /* biểu đồ co theo bề ngang: ở 1280 chữ trục còn 10 px, nâng để vẫn ra 12 px */
 @media (max-width:1380px){.hs-bd :is(.hs-ty,.hs-t-th,.hs-t-w,.hs-tm,.hs-tdich){font-size:14px}}
+/* chuyển HV, chuyển lớp: ngay cạnh tên */
+.b-dautrang h1+.b-lat{margin-left:-2px}.b-dautrang h1+.b-lat .nut-mui{height:32px;width:32px}
+/* việc chuyển lớp: đứng đầu khối Công việc */
+.b-clop{display:grid;gap:8px;width:100%;margin:2px 0 8px;padding:12px 14px;border:1px solid var(--accent-line,var(--accent));border-radius:8px;background:var(--accent-soft);font-size:14px;text-align:left;color:var(--text);cursor:pointer}
+.b-clop:hover{border-color:var(--accent)}.b-clop.xong{border-color:var(--line-strong);background:var(--surface-2)}
+.b-clop-d{display:flex;align-items:center;justify-content:space-between;gap:12px}.b-clop-d>b{font-size:15px;font-weight:700;color:var(--accent)}.b-clop.xong .b-clop-d>b{color:var(--text)}
+.b-clop-l{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:17px;font-weight:700;line-height:24px}.b-clop-l i{font-style:normal;color:var(--accent)}.b-clop-l small{margin-left:auto;font-size:14px;font-weight:600}
+.b-bg{display:flex;flex-wrap:wrap;gap:6px}
+.b-bg-o{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px;border:1px solid var(--line-strong);border-radius:4px;background:var(--surface);font-size:14px;white-space:nowrap}.b-bg-o b{font-weight:700}
+.b-bg-o.xong{color:rgb(var(--ok-rgb,34 120 80))}.b-bg-o.cho{border-color:rgb(var(--soon-rgb)/.55);color:rgb(var(--soon-rgb))}.b-bg-o.cung{border-color:transparent;background:none;padding-inline:2px;color:var(--text-dim)}.b-bg-o.cung b{font-weight:600}
+/* Tình hình học tập */
+.b-th-dau{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.b-th-dau>.muc-h{margin:0}.b-th-dau>span{font-size:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.b-bang small.b-th-ban{font-weight:700;color:var(--accent)}
+/* câu hay dùng của từng nhóm vi phạm đang chọn */
+.b-goiy{display:grid;gap:8px;margin-top:-4px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}.b-goiy[hidden]{display:none}
+.b-goiy>div{display:grid;grid-template-columns:124px repeat(3,max-content);align-items:center;gap:6px}.b-goiy>div>span{font-size:14px;font-weight:600}
+.b-goiy .btn-sm{height:32px;font-size:14px}.b-goiy [aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+/* đã xử lý xong: chỉ đọc */
+.b-xong .bc,.b-xong .text-bad,.xl-the>[hidden],.xl-the [data-bac][hidden]{display:none}.b-xong .vb-soan-o{border:0;padding:0;min-height:0;background:none;box-shadow:none}.b-xong .vb-soan-o~*{display:none}.b-xong [data-bac]{opacity:1}

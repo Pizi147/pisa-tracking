@@ -7,7 +7,7 @@
 const $ = (s, g = document) => g.querySelector(s), $$ = (s, g = document) => [...g.querySelectorAll(s)];
 const goc = $('#root'), CHUNG = {};
 const VAI = ['GV', 'GVCN', 'TVV', 'Head', 'GĐCN / CX', 'BPXL', 'Admin'];
-const Y = ['Danh sách Học Viên', 'Công việc', 'Test và ô chấm', 'Mô tả Case, Kết quả PA', 'SOS, theo dõi, Duyệt', 'Hồ sơ HV, Hành trình', 'Vi phạm', 'Hồ sơ Lớp', 'Phân tích SOS', 'Tổng quan: ai chưa chấm', 'Chuyển lớp, bàn giao', 'Việc nào hiện ở đâu'].map((ten, i) => ({ so: String(i + 1), ten, man: [] }));
+const Y = ['Danh sách Học Viên', 'Công việc', 'Test và ô chấm', 'Mô tả Case, Kết quả PA', 'SOS, theo dõi, Duyệt', 'Hồ sơ HV, Hành trình', 'Vi phạm', 'Hồ sơ Lớp', 'Phân tích SOS', 'Tổng quan', 'Chuyển lớp, bàn giao', 'Việc nào hiện ở đâu'].map((ten, i) => ({ so: String(i + 1), ten, man: [] }));
 const MAN = (so, ds) => Y.find((y) => y.so === so).man.push(...ds);
 /* Người đăng nhập mặc định của mỗi vai, và số cạnh "Công việc" trên đầu trang [việc, quá hạn] */
 const TOI = { GV: 'Cao Khánh Linh', GVCN: 'Trần Ngọc Hà', TVV: 'Phan Mai', Head: 'Nguyễn Khánh Vy', 'GĐCN / CX': 'Hoàng Quốc Bình', BPXL: 'Lương Thu Trang', Admin: 'Đặng Thanh Tùng' };
@@ -149,7 +149,7 @@ function veThanh() {
   $('#k-y').innerHTML = `<b class="k-ten">Bản vẽ thử</b><span class="k-vai" role="group" aria-label="Xem như">${VAI.filter(co).map((v) => `<button type="button" data-v="${v}" aria-pressed="${v === o.vai}">${v}</button>`).join('')}</span>`
     + chon('y', 'Mục', Y.filter((y) => y.man.length).map((y) => [y.so, `${y.so}. ${y.ten}`, y === Y[yDang]]))
     + chon('m', 'Màn', Y[yDang].man.map((m, i) => [i, m.ten + (Y[yDang].man.some((x) => x.vai !== m.vai) ? ` · ${m.vai}` : ''), i === manDang]))
-    + `<button type="button" data-buoc="-1" aria-label="Màn trước">‹</button><button type="button" data-buoc="1" aria-label="Màn sau">›</button><button type="button" class="cuoi" data-soi aria-pressed="${document.body.classList.contains('k-soi')}">Chỗ mới</button>`;
+    + `<button type="button" data-buoc="-1" aria-label="Màn trước">‹</button><button type="button" data-buoc="1" aria-label="Màn sau">›</button><button type="button" class="cuoi" data-toi aria-pressed="${document.documentElement.dataset.theme === 'dark'}">Tối</button><button type="button" data-soi aria-pressed="${document.body.classList.contains('k-soi')}">Chỗ mới</button>`;
 }
 const moiMan = () => Y.flatMap((y) => y.man.map((m, i) => [y.so, i, m]));
 document.addEventListener('change', (e) => { const s = e.target; if (s.matches('.k-thanh [data-y]')) mo(s.value); else if (s.matches('.k-thanh [data-m]')) mo(Y[yDang].so, +s.value); });
@@ -159,5 +159,6 @@ document.addEventListener('click', (e) => {
   const ds = moiMan(), nay = ds.findIndex(([y, i]) => y === Y[yDang].so && i === manDang);
   if (k.dataset.v) { const d = ds.find(([y, , m]) => y === Y[yDang].so && m.vai === k.dataset.v) || ds.find(([, , m]) => m.vai === k.dataset.v); if (d) mo(d[0], d[1]); }
   else if (k.dataset.buoc) { const d = ds[(nay + +k.dataset.buoc + ds.length) % ds.length]; mo(d[0], d[1]); }
+  else if ('toi' in k.dataset) { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; veThanh(); }
   else if ('soi' in k.dataset) { document.body.classList.toggle('k-soi'); veThanh(); }
 });

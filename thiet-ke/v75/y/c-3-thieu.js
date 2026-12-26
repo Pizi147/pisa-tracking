@@ -1,0 +1,32 @@
+/* Khối "Thiếu điểm" (N494, thay "Chưa chấm đủ"): một thanh gập sẵn. Theo lớp: mỗi lượt thi một dòng ; Theo GV: mỗi GV một dòng, mở ra từng lượt. Bấm cả dòng lượt thi là xuống đúng lớp, đúng tuần.
+   lops: lớp được thấy (GVCN: lớp chủ nhiệm, N484) · toi(lớp, tuần): đường xuống lớp, màn gọi đưa vào · nho: giữ góc đang xem */
+const C = CHUNG.c, HIEN = 8;
+C.khoiThieu = ({ het = false, lops, cuaMinh = false, nho = {}, toi: xuong = (lop, tuan) => C.moTest({ lop, tuan }) }) => {
+  const st = Object.assign(nho, { mo: nho.mo ?? false, che: nho.che ?? 0, gv: nho.gv ?? null, du: nho.du ?? false }), toi = C.toi(), trong = (t) => lops.includes(t.lop), cu = () => C.cu().filter((x) => lops.includes(x[1]));
+  const T0 = het ? [] : C.TEST.filter((t) => C.daThi(t) && trong(t) && C.con1(t)), T1 = het ? [] : C.TEST.filter((t) => !C.daThi(t) && trong(t) && C.lop(t.lop).day.S && C.n(t, 'S')), ten1 = (ai) => (ai === toi ? '<b>Bạn</b>' : ai);
+  /* ai giữ kỹ năng k của lượt t ; Speaking chung: chưa ai nhận */
+  const giu = (t, k) => (k === 'S' && t.chung ? 'Speaking chưa ai nhận' : C.lop(t.lop).day[k] || 'Chưa có GV'), hvThieu = (t, k) => t.hv.filter((_, i) => C.oTrong(t, i, k));
+  const LOP = T0.map((t) => { const nh = {}; C.KN(C.lop(t.lop)).filter((k) => C.n(t, k)).forEach((k) => (nh[giu(t, k)] ??= []).push(k)); return { t, nh, bai: C.con1(t) }; }).sort((a, b) => C.so(a.t.han) - C.so(b.t.han) || b.bai - a.bai);
+  const gom = {}, them = (t, k, nay) => { const ma = giu(t, k); (gom[ma] ??= { ma, bai: [], cuoi: /^Speaking/.test(ma) ? 1 : /^Chưa/.test(ma) ? 2 : 0 }).bai.push({ t, k, nay, n: C.n(t, k), hv: hvThieu(t, k) }); };
+  T0.forEach((t) => C.KN(C.lop(t.lop)).filter((k) => C.n(t, k)).forEach((k) => them(t, k))); T1.forEach((t) => them(t, 'S', 1));
+  const GV = Object.values(gom).map((g) => { const cong = (f) => g.bai.filter(f).reduce((s, b) => s + b.n, 0); return { ...g, so: cong((b) => !b.nay), chua: cong((b) => !b.nay && b.n === b.t.hv.length), nua: cong((b) => !b.nay && b.n < b.t.hv.length), nay: cong((b) => b.nay), han: g.bai.map((b) => b.t.han).sort((a, b) => C.so(a) - C.so(b))[0], lops: [...new Set(g.bai.map((b) => b.t.lop))] }; }).sort((a, b) => a.cuoi - b.cuoi || C.so(a.han) - C.so(b.han) || b.so - a.so);
+  const bai = LOP.reduce((s, x) => s + x.bai, 0), hv = new Set(T0.flatMap((t) => t.hv.filter((_, i) => C.KN(C.lop(t.lop)).some((k) => C.oTrong(t, i, k))))).size, n30 = cu(), lk30 = n30.length ? `<button type="button" class="c-lk c3-30" data-cu>Quá 30 ngày · ${n30.length} bài ›</button>` : '';
+  if (!bai) { const o = html(`<div class="c3-thieu c3-xong k-moi"><p class="c3-du"><svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-4.9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg> Đã chấm đủ</p>${lk30}</div>`); $('[data-cu]', o)?.addEventListener('click', () => C.moCu(cu())); return o; }
+  const k = html('<section class="c3-thieu k-moi" aria-label="Thiếu điểm"></section>'), han = (h) => `<span class="phai c-han ${C.mauHan(h)}">${h}</span>`, dot = (t) => [t.dot, t.dot2].filter(Boolean).join(', '), conLai = (n, chu) => (n > HIEN + 3 ? `<button type="button" class="c-lk c3-30" data-du>${st.du ? 'Thu gọn' : `Còn ${n - HIEN} ${chu}`}</button>` : ''), cat = (ds) => (st.du || ds.length <= HIEN + 3 ? ds : ds.slice(0, HIEN));
+  const theoLop = () => `<div class="c3-td lop"><span>Lớp</span><span>Tuần</span><span>Đợt</span><span>Thiếu</span><span class="phai">Số bài</span><span class="phai">Hạn gần nhất</span></div>${cat(LOP).map(({ t, nh, bai: n }) => `<button type="button" class="c3-td lop" data-sang="${t.lop}|${t.tuan}"><b>${t.lop}</b><span>${t.tuan}</span><span>${dot(t)}</span><span class="c-thieu">${Object.entries(nh).map(([ai, ks]) => `<span>${kn(...ks)}${ten1(ai.replace('Speaking chưa', 'Chưa'))}</span>`).join('')}</span><b class="phai">${n}</b>${han(t.han)}</button>`).join('')}${conLai(LOP.length, 'lớp')}`;
+  /* cùng một lượt thi thì một dòng, dù GV giữ mấy kỹ năng */
+  const theoLuot = (ds) => Object.values(ds.reduce((o, b) => { const x = (o[b.t.lop + b.t.tuan] ??= { t: b.t, nay: b.nay, ks: [], n: 0, hv: [] }); x.ks.push(b.k); x.n += b.n; x.hv = [...new Set([...x.hv, ...b.hv])]; return o; }, {}));
+  const theoGv = () => `<div class="c3-td gv"><span>GV</span><span>Lớp</span><span class="phai">Số bài</span><span class="phai">Chưa chấm</span><span class="phai">Chấm thiếu</span><span class="phai">Speaking tuần này</span><span class="phai">Hạn gần nhất</span></div>${cat(GV).map((g) => { const m = st.gv === g.ma; return `<button type="button" class="c3-td gv" data-gv="${g.ma}" aria-expanded="${m}"><span class="c3-gv">${C.muiTen(m)}<b>${g.ma === toi ? 'Bạn' : g.ma}</b></span><span>${g.lops.length > 2 ? `${g.lops.length} lớp` : g.lops.join(', ')}</span><b class="phai">${g.so || ''}</b><span class="phai">${g.chua || ''}</span><span class="phai">${g.nua || ''}</span><span class="phai">${g.nay || ''}</span>${han(g.han)}</button>${m ? `<div class="c3-con-gv">${theoLuot(g.bai).map((b) => `<button type="button" class="c3-td bai" data-sang="${b.t.lop}|${b.t.tuan}"><b>${b.t.lop}</b><span>${b.t.tuan} · ${dot(b.t)}</span><span>${kn(...b.ks)}</span><span>${b.nay ? 'Tuần này · ' : ''}${b.n} bài</span><span class="c-hv3">${b.hv.join(', ')}</span>${han(b.t.han)}</button>`).join('')}</div>` : ''}`; }).join('')}${conLai(GV.length, 'GV')}`;
+  const ve = () => {
+    k.classList.toggle('mo', st.mo);
+    k.innerHTML = `<header><button type="button" class="c3-thanh" aria-expanded="${st.mo}">${C.muiTen(st.mo)}<span><b>Thiếu điểm</b> · ${hv} HV · ${bai} bài</span></button>${st.mo ? doan('Xem', ['Theo lớp', 'Theo GV'], st.che, 'che') : cuaMinh ? '<span class="c3-pv">Lớp chủ nhiệm</span>' : ''}</header>${st.mo ? `<div class="c3-tb">${st.che ? theoGv() : theoLop()}${lk30}</div>` : ''}`;
+  };
+  k.addEventListener('click', (e) => {
+    const b = e.target.closest('button'), d = b?.dataset; if (!b) return void (!st.mo && e.target.closest('header') && $('.c3-thanh', k).click());
+    if (d.sang) return xuong(...d.sang.split('|')); if ('cu' in d) return C.moCu(cu());
+    const giuO = d.gv ? `[data-gv="${d.gv}"]` : d.che ? `[data-che="${d.che}"]` : 'du' in d ? '[data-du]' : '.c3-thanh';
+    if (d.gv) st.gv = st.gv === d.gv ? null : d.gv; else if (d.che) Object.assign(st, { che: +d.che, du: false }); else if ('du' in d) st.du = !st.du; else st.mo = !st.mo;
+    ve(); $(giuO, k)?.focus({ preventScroll: true });
+  });
+  ve(); return k;
+};

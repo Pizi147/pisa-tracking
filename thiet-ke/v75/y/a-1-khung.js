@@ -28,14 +28,21 @@ A.gv = (ten, k) => { const h = A.HV[ten], c = A.ST[ten]?.c?.[k]; return c?.gv ||
 /* ---- trạng thái ---- */
 A.ST = {};
 const MT_CU = { L: ['Section 3, điền bảng, đúng 4/10', 'nghe được từ khoá nhưng không kịp ghi', '"accommodation" viết sai 2 lần'], R: ['Passage 3, Matching Headings, đúng 2/7', 'đọc chậm, đoán theo từ giống', 'câu 31, 33 bỏ trống'], W1: ['thân bài chỉ kể số, chưa so sánh', 'chưa biết chọn số nổi bật', 'viết đủ 12 số của bảng'], W2: ['thân bài 2 chưa có ví dụ', 'chưa lập dàn ý, câu phức sai', '"people is", lặp "important" 5 lần'], S: ['Part 2 nói được 50 giây', 'thiếu ý, hay dừng để sửa', '"he go", bỏ đuôi -s'] };
-A.PA_ND = { L: 'Mỗi tuần nghe chép hai đoạn Section 3, GV chữa lỗi chính tả.', R: 'Mỗi tuần hai bài Matching Headings, GV chữa trên lớp.', W1: 'Mỗi tuần viết một đoạn so sánh số liệu, GV chữa.', W2: 'Mỗi tuần viết một dàn ý Task 2, GV chữa.', S: 'Ghi âm một đề Part 2 mỗi tuần, GV nghe và chữa.' };
+/* Nội dung PA: một chuỗi chữ trơn hai dòng "Tập trung: …", "Lưu ý: …" ; chuỗi cũ không nhãn thì là Tập trung */
+A.ND_MAU = ['Tập trung', 'Lưu ý']; A.ghepNd = (...d) => A.ND_MAU.map((t, i) => (d[i]?.trim() ? `${t}: ${d[i].trim()}` : '')).filter(Boolean).join('\n');
+A.tachNd = (nd = '') => { const [a, b = ''] = nd.split(/\s*Lưu ý:\s*/); return [a.replace(/^\s*Tập trung:\s*/, '').trim(), b.trim()]; };
+A.bb = (ds, lop = '') => `<dl class="a-bb ${lop}">${ds.filter((x) => x && x[1]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+A.bangNd = (nd) => A.bb(A.tachNd(nd).map((x, i) => [A.ND_MAU[i], A.thoat(x)]));
+A.dongNd = (nd) => A.tachNd(nd).map((x, i) => (x ? `<small><b>${A.ND_MAU[i]}</b> ${A.thoat(x)}</small>` : '')).join('');
+A.PA_ND = { L: A.ghepNd('Nghe chép hai đoạn Section 3 mỗi tuần', 'GV chữa lỗi chính tả'), R: A.ghepNd('Hai bài Matching Headings mỗi tuần', 'GV chữa ngay trên lớp'), W1: A.ghepNd('Viết một đoạn so sánh số liệu mỗi tuần', 'Chọn số nổi bật trước khi viết'), W2: A.ghepNd('Viết một dàn ý Task 2 mỗi tuần', 'Mỗi thân bài có một ví dụ'), S: A.ghepNd('Ghi âm một đề Part 2 mỗi tuần', 'Nói đủ 90 giây, không dừng để sửa') };
+A.ND_KEM = A.ghepNd('Kèm 1-1 mỗi tuần 30 phút', 'Chữa bài trên lớp trước');
 const caseMoi = (A.caseMoi = (tt, k, ke) => ({ tt, nhom: tt === 'mota' ? [] : ['Kỹ năng làm bài'], mt: tt === 'mota' ? ['', '', ''] : [...MT_CU[k]], pa: [{ loai: 'Xếp tự học', nd: A.PA_ND[k], den: ke, tt: tt === 'mota' ? 'cho' : 'chay', quyChe: 1, ky: [] }] }));
 A.moi = (ten, k) => {
   A.vao?.(); if (!A.ST[ten] && A.dung?.(ten, k)) return A.ST[ten];
   const h = A.hv(ten, k); if (A.ST[ten]) { if (k && !A.ST[ten].c[goc0(k)]) { A.ST[ten].c[goc0(k)] = { ...caseMoi('mota', goc0(k), h.ke), moNgay: A.ngayLuot(h) }; A.ST[ten].k[goc0(k)] = true; } return A.ST[ten]; }
   const s = (A.ST[ten] = { mo: ten !== 'Hồ Minh Quân', b: Object.fromEntries(h.buoc.map((x) => [x, true])), k: {}, ly: {}, xong: {}, kq: {}, duyet: '', theo: null, bl: [], nk: [], tep: [], c: {} });
   Object.keys(h.kn).forEach((x) => { s.k[x] = true; s.c[x] = caseMoi(h.kn[x][2] === 'chay' ? 'chay' : 'mota', x, h.ke); });
-  if (ten === 'Trương Khánh An') { s.moNgay = '30/08/26'; s.c.L = caseMoi('chay', 'L', 'Mini Test'); Object.assign(s.c.L.pa[0], { loai: 'Bổ trợ miễn phí', quyChe: 0, den: 'Mini Test · W2 SEP', nd: 'Hai buổi: Section 3 điền bảng, Section 4 điền từ.', ky: [{ ky: 'Buổi cuối · W2 SEP', han: '17/09/26', tt: 'no', mini: 1, cuoi: 1 }] }); }
+  if (ten === 'Trương Khánh An') { s.moNgay = '30/08/26'; s.c.L = caseMoi('chay', 'L', 'Mini Test'); Object.assign(s.c.L.pa[0], { loai: 'Bổ trợ miễn phí', quyChe: 0, den: 'Mini Test · W2 SEP', nd: A.ghepNd('Hai buổi: Section 3 điền bảng, Section 4 điền từ', 'HV mang vở ghi từ vựng'), ky: [{ ky: 'Buổi cuối · W2 SEP', han: '17/09/26', tt: 'no', mini: 1, cuoi: 1 }] }); }
   if (ten === 'Đinh Gia Huy') { s.xong = { ph: '14/09/26' }; s.moNgay = '11/09/26'; s.c.R = caseMoi('chay', 'R', h.ke); s.c.R.pa[0].ky = [{ ky: 'W2 SEP', tt: 'chuyen', ct: 'Chuyển lớp' }]; s.c.R.tu = HA; }
   if (ten === 'Quách Thành Nam') { s.xong = { ph: '28/08/26' }; s.moNgay = '24/08/26'; [['R', HA], ['S', THUTRANG]].forEach(([x, g]) => { s.c[x] = caseMoi('chay', x, h.ke); s.c[x].gv = g; s.c[x].choGv = 1; }); }
   if (k && !s.c[goc0(k)]) s.c[goc0(k)] = caseMoi('mota', goc0(k), h.ke);

@@ -1,0 +1,35 @@
+/* Hồ sơ Lớp › Tiến độ trên lớp: năm cột, hàng của mỗi tuần thẳng nhau */
+.btd-khung{padding:16px 20px 24px}
+.btd-dau{display:flex;align-items:center;gap:12px;min-height:40px;margin-bottom:16px}
+.btd-dau .btn{height:36px;font-size:14px;font-weight:600}
+.btd-tuan select{width:132px;height:40px;padding-block:0;font-size:17px;font-weight:700}
+.btd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 28px}
+.btd-cot{display:grid;grid-template-rows:subgrid;grid-row:1/span var(--hang);align-content:start}
+.btd-cot h3{margin:0;font-size:16px;font-weight:700;line-height:24px}.btd-cot header span{font-size:14px;line-height:20px;color:var(--text-dim)}
+.btd-cot header{padding-bottom:10px}
+.btd-o{display:block;width:100%;min-height:104px;field-sizing:content;font-size:15px;line-height:22px;resize:vertical}
+.btd-doc{margin:0;padding:10px 0;font-size:15px;line-height:22px}
+.btd-luu{display:flex;align-items:center;gap:10px;min-height:26px;font-size:14px}
+.btd-nay{display:grid;align-content:start;gap:4px;padding-bottom:20px}
+:is(.btd-bai,.btd-hv,.btd-them){width:calc(100% + 16px);margin:0 -8px;padding:6px 8px;border:0;border-radius:8px;background:none;font:inherit;font-size:15px;line-height:22px;text-align:left;color:var(--text)}
+button:is(.btd-bai,.btd-hv,.btd-them){cursor:pointer}button:is(.btd-bai,.btd-hv,.btd-them):hover{background:var(--surface-2)}
+.btd-bai{display:grid}.btd-bai b{font-weight:600;color:var(--accent)}.btd-bai span{font-size:14px;line-height:20px;color:var(--text-dim);font-variant-numeric:tabular-nums}
+.btd-hv b{font-weight:600}.btd-hv i{display:block;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}.btd-hv span{display:block}
+.btd-them{min-height:36px;font-weight:600;color:var(--accent)}
+.btd-cu{display:grid;align-content:start;gap:2px;padding:14px 0 16px;border-top:1px solid var(--line-strong)}
+.btd-cot:not(:last-child) .btd-cu{margin-right:-28px;padding-right:28px}
+.btd-cu h4{margin:0;font-size:14px;font-weight:700;line-height:22px;color:var(--text-dim)}.btd-cu p{margin:0;font-size:15px;line-height:22px}.btd-cot:not(:first-child) .btd-cu h4{visibility:hidden}
+/* ghi điểm cả lớp */
+.btd-dau.ghi{flex-wrap:wrap}.btd-dau.ghi h3{display:flex;align-items:baseline;gap:10px;margin:0;font-size:18px;font-weight:700}.btd-dau.ghi h3 span{font-weight:500}.btd-dau.ghi em{font-style:normal;font-size:14px;color:var(--text-dim)}.btd-dau.ghi .btd-luu{margin-left:8px}
+.btd-ghi{display:grid;grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;margin:0;padding:0;border-top:1px solid var(--line);list-style:none}
+.btd-ghi li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:46px;padding:4px 0;border-bottom:1px solid var(--line);font-size:15px}
+.btd-ghi b{flex:0 0 168px;font-weight:600}.btd-ghi strong{flex:0 0 76px;font-weight:700;font-variant-numeric:tabular-nums}
+.btd-so{display:flex;flex:none;align-items:center;gap:6px;width:100px;font-variant-numeric:tabular-nums}.btd-so i{font-style:normal;color:var(--text-dim)}.btd-so input{width:56px;height:36px;padding:0 6px;text-align:center;font-size:16px;font-weight:700}
+.btd-ghi li>input{flex:1;min-width:120px;height:36px;font-size:15px}
+.btd-ghi small{flex-basis:100%;padding-left:180px;font-size:13px;font-weight:600;color:var(--danger)}.btd-ghi small:empty{display:none}.btd-ghi .loi [data-d]{border-color:var(--danger)}
+/* hộp */
+.btd-hop{display:grid;gap:16px;padding:16px}.btd-hop .btd-bai{width:auto;margin:0}.btd-hop input.field{height:38px;font-size:15px}
+.btd-thang{display:inline-flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap}.btd-thang input{width:60px;text-align:center}
+.btd-chan{display:flex;justify-content:flex-end;gap:8px}.btd-chan .btn{height:36px;font-size:14px;font-weight:600}.btd-chan [data-xoa]{margin-right:auto}
+.btd-loi{margin:0;font-size:14px;font-weight:600;color:var(--danger)}
+@media (max-width:1360px){.btd{gap:0 20px}.btd-cot:not(:last-child) .btd-cu{margin-right:-20px;padding-right:20px}.btd-ghi b{flex-basis:148px}.btd-ghi small{padding-left:160px}}
