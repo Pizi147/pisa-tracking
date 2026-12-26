@@ -12,7 +12,7 @@ import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
   CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laCham, laKhan, laViecChamCheo, mucHanDong, tuanLich, type MucTab,
-  trungTenViec, tenMucCua, mauMuc, mauBaoCaoPh, tenViecTrongDong,
+  trungTenViec, tenMucCua, mauMuc, mauBaoCaoPh, tenViecTrongDong, tenLoaiBai, tenMonNgan,
   TEN_GAN_TVV,
 } from '@shared/domain/index.ts';
 import { kemGio } from '@shared/domain/hienThiNgay.ts';
@@ -550,14 +550,14 @@ function dongDiem(it: WorkItem): { n: number; tuan: string | null; loai: string 
   const ds = laCham(it);
   const em = new Set(ds.flatMap((x) => x.emIds ?? (x.studentId !== null ? [x.studentId] : [])));
   const kns = [...new Set(ds.flatMap((x) => x.kns ?? (x.kn ? [x.kn] : [])))].sort((x, y) => thuKn(x) - thuKn(y));
-  return { n: em.size || it.count || 0, tuan: tuanDong(it), loai: LOAI_BAI[it.kind ?? 'mock'] ?? null, mon: kns.map((k) => MON_GON[k] ?? k).join(' ') };
+  return { n: em.size || it.count || 0, tuan: tuanDong(it), loai: (it.kind === 'checkpoint' ? tenLoaiBai(it.kind, it.attemptNo) : LOAI_BAI[it.kind ?? 'mock']) ?? null, mon: kns.map((k) => MON_GON[k] ?? tenMonNgan(null, k).replaceAll(' ', '\u00a0') /* chip tách theo dấu cách */).join(' ') };
 }
 
 /**
  * Ô THÔNG TIN — MỘT thứ tự cho mọi dòng, cha lẫn con (chủ SP 25/11): `{tuần} - {loại test} · {chi tiết…} · {GV}`.
  * Loại test chỉ ghi khi đề mục chưa nói (`loaiDaNoi`: Chấm Speaking); không có tuần thì loại đứng đầu, không dấu "-" treo.
  */
-const LOAI_THI = /^(?:(?:Progress|Final)(?: Test)?(?: \d+ ?%)?|Checkpoint|Mock(?: Test)?|MT\d+|Case)$/;
+const LOAI_THI = /^(?:(?:Progress|Final)(?: Test)?(?: \d+ ?%)?|Checkpoint|Test|Mock(?: Test)?|MT\d+|Case)$/;
 export function xepTin(mau: readonly string[], loaiDaNoi: boolean, tuan: string | null): string[] {
   let loai: string | null = null;
   let tuanTin = tuan;
@@ -696,11 +696,11 @@ const TEN_KN: Record<string, string> = { L: 'Listening', R: 'Reading', W: 'Writi
 const LA_TEN_KN = /^(?:(?:Listening|Reading|Writing|Speaking|Grammar|Writing [12]|W[12]|[LRWSG])(?:, | )?)+$/;
 function luotCua(it: WorkItem): string | null {
   if (it.group === 'score' && (it.kind === 'progress' || it.kind === 'final')) return it.kind === 'progress' ? 'Progress' : 'Final';
-  if (it.group === 'score' && it.kind === 'checkpoint') return 'Checkpoint';
+  if (it.group === 'score' && it.kind === 'checkpoint') return tenLoaiBai(it.kind, it.attemptNo) ?? null;
   if (it.group === 'score' && it.kind === 'mt0') return 'MT0';   // MT0 ở lớp thường mang `luot` = 'thuong:mt0'
   const n = /^mt:(\d+)$/.exec(it.luot ?? '')?.[1] ?? /^MT(\d+)$/.exec(it.contextLabel ?? '')?.[1] ?? (it.group === 'score' && it.attemptNo ? String(it.attemptNo) : null);
   if (n) return `MT${n}`;
-  return /^(Progress|Final|Checkpoint)\b/.exec(it.contextLabel ?? '')?.[1] ?? null;
+  return /^(Progress|Final|Checkpoint|Test(?= ·|$))\b/.exec(it.contextLabel ?? '')?.[1] ?? null;
 }
 function OChiTiet({ it, chu, diem, tenO, mk, ghiMuc = false }: { it: WorkItem; chu: string; diem: ReturnType<typeof dongDiem>; /** Tên việc đã đứng ở ô HV (việc không lớp) — không lặp. */ tenO: boolean; /** Mục chứa dòng — tên mục không lặp trên dòng. */ mk: string; ghiMuc?: boolean }) {
   const ds = it.con?.length ? it.con : [it];

@@ -21,7 +21,7 @@ import { useTrangThaiLuuO } from '../../ui/SaveState.tsx';
 import { HangLuoiCtx, ODiemThuong, duongLopLuu, laGiuDiem, laTuChoi, thamSoHang, type SaveOpts } from '../fasttrack/ScoreEntry.tsx';
 import { caseStatusLabel } from '../../lib/format.ts';
 import {
-  CHU_THAO_TAC, CHUONG_TRINH_KHONG_CHIA_MON, HOAN_TAC_VANG_MS, chuDoiVang, duongDotTest, duongHoSoHocVien, mondayOfDate, nhanBai, nhanGoiY, ketQuaThuong, ngay, oTrongTuanThuong, oVang, tenMon, tenMonNgan, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
+  CHU_THAO_TAC, HOAN_TAC_VANG_MS, chuDoiVang, duongDotTest, duongHoSoHocVien, mondayOfDate, nhanBai, nhanGoiY, ketQuaThuong, khongChiaMon as laKhongChiaMon, nhanKetQuaThuong, ngay, oTrongTuanThuong, oVang, tenMon, tenMonNgan, thaoTacKyNang, trangThaiTT, tuanDaQua, tuanLich,
   type AttemptKind, type ThaoTac, type VangRa,
 } from '@shared/domain/index.ts';
 import { MenuDong, type MucMenu } from '../../ui/MenuDong.tsx';
@@ -37,7 +37,7 @@ import { HangHoiO, useHoiTaiCho } from '../../ui/HangHoiO.tsx';
 type SkillResult = {
   skill: string; label: string;
   score: number | null; total: number | null;
-  ratio: number | null; outcome: 'pass' | 'fail' | 'missing';
+  ratio: number | null; outcome: 'pass' | 'fail' | 'missing' | 'chi-diem';
 };
 /** Lịch, hạn, dấu "-" và quyền sửa của MỘT môn trong bài — bốn môn có thể ở ba tuần khác nhau. */
 type SkillSchedule = {
@@ -210,7 +210,7 @@ export function useLuuThuong(attemptId: number, onReload: (daThay?: boolean) => 
     inflight.current.add(skill);
     tt.batDau(skill);
     try {
-      const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${skill}${thamSoHang(hangLuoi)}`, body,
+      const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${encodeURIComponent(skill)}${thamSoHang(hangLuoi)}`, body,
         /* PTA rà #2438: đang hỏi = CHƯA lưu — bỏ "Đang lưu…" của ô; trả lời Ghi đè thì gửi lại, Giữ thì `laGiuDiem` dọn. */
         taiCho && !opts.nem ? { hoi: (cau, nut, khong) => { tt.bo(skill); return hoiCho.hoi(cau, nut, khong); } } : undefined);
       /* Không `invalidate('/cham')`: Lịch Test tự tải lại dải số GỘP 1,5 s sau lần lưu cuối (PR-UX1 Q14) qua `onReload` —
@@ -397,8 +397,10 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
     }
   };
   /* OV-6b2 (mockup §6): lưới Checkpoint có thêm cột "% tổng" trước Kết quả. */
-  const laCp = data.rows.some((r) => r.kind.startsWith('checkpoint'));
-  const goiYKq = t('Đạt từ 70% trở lên. Thiếu điểm khác chưa đạt: môn chưa chấm không bị tính là chưa đạt.');
+  /* Đợt 50a: chương trình không xét đạt — cột Kết quả đã ghi tổng điểm và %, không cột "% tổng", không trợ giúp về mức đạt. */
+  const khongXet = data.passThreshold === 0;
+  const laCp = !khongXet && data.rows.some((r) => r.kind.startsWith('checkpoint'));
+  const goiYKq = khongXet ? t('Tổng điểm các môn / tổng số câu — khi đủ mọi môn.') : t('Đạt từ 70% trở lên. Thiếu điểm khác chưa đạt: môn chưa chấm không bị tính là chưa đạt.');
   const cotDs: DinhNghiaCot[] = gon ? [
     /* G1-11: tên + Kết quả một cột; môn 118 (sửa được) / 104 (chỉ đọc) → 200 + 4 × 118 = 672 ≤ thân panel 720. */
     { key: 'hv', nhan: t('Học viên · Kết quả'), kieu: 'ten', rong: COT_TEN_GON, goiY: laCp ? `${goiYKq} ${t('% tổng: tổng điểm các môn / tổng số câu — khi đủ mọi môn.')}` : goiYKq },
@@ -654,7 +656,7 @@ function DongThuong({ row, rowIndex, sheet, laCp, cc, active, tongCot, onReload,
             /* C9: ô tổng trống hiện sẵn tổng chung của cột (chưa là bản nháp) — gõ số câu đúng là lưu kèm tổng đó. */
             tongLaySan={tongCot(k) !== null}
             canEdit={canEdit}
-            chiChuKetQua={CHUONG_TRINH_KHONG_CHIA_MON.includes(sheet.programme.code)}
+            chiChuKetQua={laKhongChiaMon(sheet.programme.code, sheet.programme.skills)}
             tenMon={tenMon(sheet.programme.code, k)}
             tenHv={row.studentName}
             onSave={(p, o) => (huy ? luuHuy : luu)(k, p, o)}
@@ -753,8 +755,12 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anCase = 
   const dat = r.skills.filter((s) => s.outcome === 'pass').length;
   const thieu = r.skills.filter((s) => s.outcome === 'missing').map((s) => ngan(s.skill));
   /* MH7: Pre FOU không chia môn — kết quả là % tổng, tông đạt/chưa đạt (không SOS). */
-  const khongChiaMon = CHUONG_TRINH_KHONG_CHIA_MON.includes(sheet.programme.code);
-  const kq = ketQuaThuong({ dat, daCham: r.scored, tong: r.required, thieu, tyLe: r.tyLeTong ?? null, khongChiaMon });
+  const khongChiaMon = laKhongChiaMon(sheet.programme.code, sheet.programme.skills);
+  const kqDat = ketQuaThuong({ dat, daCham: r.scored, tong: r.required, thieu, tyLe: r.tyLeTong ?? null, khongChiaMon });
+  /* Đợt 50a: không xét đạt → "40/50 · 80%", chưa đủ môn "1/2 môn có điểm"; chữ trung tính, không ✓ ✗. */
+  const khongXet = r.passThreshold === 0;
+  const cong = (o: 'score' | 'total') => (r.complete ? r.skills.reduce((n, s) => n + (s.score === null ? 0 : s[o] ?? 0), 0) : null);
+  const kq = khongXet ? { ...kqDat, chinh: nhanKetQuaThuong({ kind: 'progress', ct: sheet.programme.code, scored: r.scored, required: r.required, failedSkills: [], tyLeTong: anTyLe ? null : r.tyLeTong ?? null, khongChiaMon, nguong: 0, diem: cong('score'), tong: cong('total') }).chinh } : kqDat;
   const truot = (r.failedCount ?? 0) > 0;
 
   /* Dòng phụ — một dòng, ≤ ~60 ký tự. */
@@ -789,7 +795,7 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anCase = 
 
   const chiTiet = r.skills.map((s) => `${ngan(s.skill)} ${s.score === null ? '—' : `${s.score}/${s.total ?? '?'}`}`).join(' · ');
   /* OV-15a: màu SOS chỉ ở chip SOS (viền) — kết quả lớp thường: Đạt xanh lá · có môn trượt đỏ (chưa đạt) · chưa đủ điểm xám. */
-  const tone = khongChiaMon ? (truot ? 'warn' : r.complete ? 'ok' : 'muted')
+  const tone = khongXet ? 'muted' : khongChiaMon ? (truot ? 'warn' : r.complete ? 'ok' : 'muted')
     : truot ? 'danger' : r.complete ? 'ok' : 'muted';
   const laTyLe = row.kind === 'final' && r.tyLeTong != null && !khongChiaMon;
   /* Pre FOU (không chia môn): kết quả chính cũng là % tổng. */
@@ -816,6 +822,9 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anCase = 
     </Status>
   );
 
+  if (motDong && khongXet && r.scored > 0) {
+    return <span className="kq-mot-dong inline-flex items-center whitespace-nowrap text-[14px] font-semibold tabular-nums text-slate-100" title={[phu?.title, chiTiet].filter(Boolean).join(' · ')}>{kq.chinh}</span>;
+  }
   if (motDong) {
     /* PANEL-GON (chủ SP 24/11 "cột cuối chi chít", mockup P1): MỘT dòng ngắn — ✓ Đạt · ✗ Chưa đạt · Chưa có điểm / Chưa đủ điểm (mờ); % tổng (Final,
        Pre FOU) đi sau dấu. Mọi ý phụ (n/m môn đạt, môn còn thiếu, dời tuần, gợi ý, Case, điểm từng môn) vào `title` — không chữ thứ hai trong ô.
@@ -845,7 +854,7 @@ export function KetQua({ row, sheet, tuan = mondayOfDate(sheet.today), anCase = 
       {/* OV-11e (CA3-11): dòng phụ xuống dòng, không cắt. */}
       {/* BADGE-QUA-HAN XM-5 (PTA 15/11): dòng phụ quá hạn giữ chữ đỏ (ô nhỏ, không badge) nhưng xuống dòng, không cắt "…". */}
       {/* LECH-BANG: dòng phụ lùi 8 px (`px-2`) như chữ trong chip — thẳng chữ tiêu đề "Kết quả" (`th[data-kieu="chip"]` đệm 20). */}
-      {phu && <span className={`block max-w-full px-2 ${phu.xuong ? 'break-words' : 'truncate'} text-xs leading-4 ${phu.tone}`} data-phu-odiem="" title={phu.title}>{dich(phu.chu)}</span>}
+      {phu && <span className={`block max-w-full px-2 ${phu.xuong ? 'whitespace-normal break-words' : 'truncate'} text-xs leading-4 ${phu.tone}`} data-phu-odiem="" title={phu.title}>{dich(phu.chu)}</span>}
     </div>
   );
 }

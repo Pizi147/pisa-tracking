@@ -50,11 +50,12 @@ const NUT_CHU = 'inline-flex min-h-[28px] appearance-none items-center gap-1 rou
  * `cu` = đang xem lộ trình cũ: lớp, thời gian lấy từ bản chụp lộ trình (dữ liệu `tt` luôn theo lớp đang học).
  */
 /** P8 (mockup k7): `mon` = "L · R · W2 · S" — chỉ khi em không học đủ 5 môn (null = đủ, không hiện). */
-export function DongThongTin({ tt, tvv, mon, coDuong, yThuc, onYThuc, thoiGian, ten, cu, phai }: { tt: any; tvv?: string | null; mon?: string | null;
+export function DongThongTin({ tt, tvv, mon, coDuong, yThuc, onYThuc, thoiGian, ten, cu, phai, khongTest = false }: { tt: any; tvv?: string | null; mon?: string | null;
   /** "W1 MAR – nay". */ thoiGian?: string | null;
   /** Tên lộ trình bấm được để sửa nhãn ghi nhầm (N317 ⑥) — null khi không có quyền. */ ten?: ReactNode;
   cu?: { lop: string | null; lopId: number | null; onVe?: () => void } | null;
   /** Cuối dòng, sát phải (Liên hệ). */ phai?: ReactNode;
+  /** Đợt 50a: chương trình không có Test — không Target, luôn ghi môn. */ khongTest?: boolean;
   /** Khối Đường tới Target / mức đạt vẽ ngay dưới: Target (FT) và lịch thi đọc ở đó, dòng này không lặp. */ coDuong?: boolean;
   /** A3-12 (③ K9d): ô "Ý thức" cuối dòng — bậc đã tới ("WL 2" đỏ, "REPORT 1") + "chờ QL" khi có đề xuất chờ duyệt; dữ liệu `/y-thuc` đã nạp. null = không ô. */
   yThuc?: { bac: string | null; wl: boolean; /** Tên bậc đang chờ Head duyệt. */ duKien: string | null } | null; onYThuc?: () => void }) {
@@ -86,9 +87,9 @@ export function DongThongTin({ tt, tvv, mon, coDuong, yThuc, onYThuc, thoiGian, 
       {thoiGian && <span className="nv"><b className="tabular-nums">{thoiGian}</b></span>}
       {cu?.onVe && <button type="button" className={NUT_CHU} onClick={cu.onVe}>{t('Về lộ trình hiện tại')}<IconSang className="h-3 w-3" /></button>}
       {!cu && !tt?.lopThuong && !coDuong && target}
-      {!cu && mon && <Nv n={t('Môn học')} g={mon} />}
+      {!cu && mon && <Nv n={khongTest ? t('Môn') : t('Môn học')} g={mon} />}
       {thi}
-      {tt?.lopThuong && target}
+      {tt?.lopThuong && !khongTest && target}
       {thiThat}
       {!cu && tt?.thiIelts && <Nv n={t('Dự kiến thi')} g={<span className="tabular-nums">{tt.thiIelts}</span>} />}
       {phai && <span className="ml-auto">{phai}</span>}

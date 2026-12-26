@@ -50,7 +50,7 @@ export async function runPrS6fBTests(t: YThucTestKit) {
   /* DEM-QUA-HAN b (chủ SP 06/11): panel Chấm điểm riêng của Phân tích GV đã thay bằng panel số chung (`BangLuotPanel` kiểu `viec`) — bỏ kiểm cỡ ô ngày của panel cũ. */
   check('S6F-b (5) · chip "Bàn giao" của GVBM mở thẳng môn (&mon=mã môn)', () => {
     const tsx = doc('web/src/modules/giaoVien/HoSoGiaoVienPage.tsx');
-    assert(/viec=ban-giao\$\{b\.maMon \? `&mon=\$\{b\.maMon\}` : ''\}/.test(tsx), 'chip Bàn giao thiếu &mon=');
+    assert(/viec=ban-giao\$\{b\.maMon \? `&mon=\$\{encodeURIComponent\(b\.maMon\)\}` : ''\}/.test(tsx), 'chip Bàn giao thiếu &mon=');
     assert(/maMon: v\.mon/.test(doc('server/src/giaoVien/hoSo.ts')), 'chipBanGiao mang mã môn đầu còn thiếu');
   });
 

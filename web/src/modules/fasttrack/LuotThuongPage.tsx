@@ -203,7 +203,7 @@ export default function LuotThuongPage() {
                 ))}
               </span>
             )} />
-            <NhanGt n={t('Đạt từ')} g={<span className="tabular-nums">{Math.round(d.passThreshold * 100)}%</span>} />
+            {d.passThreshold > 0 && <NhanGt n={t('Đạt từ')} g={<span className="tabular-nums">{Math.round(d.passThreshold * 100)}%</span>} />}
           </div>
         </div>
         {nhapDiemLop && <Link className="btn min-h-[44px] no-underline sm:min-h-0" to={nhapDiemLop}>{t('Nhập điểm lớp ›')}</Link>}

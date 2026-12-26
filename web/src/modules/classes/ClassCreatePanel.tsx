@@ -20,7 +20,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 type Branch = { id: number; code: string; name: string; phanCong?: boolean };
 type Programme = {
   code: string; name: string; weeks: number | null; skills: readonly string[]; checkpoints: readonly { kind: string; studyWeek: number }[];
-  /** OV-6b2: liên tục — Checkpoint mỗi n tuần. */
+  /** OV-6b2: liên tục — Checkpoint mỗi n tuần. Đợt 50a: 0 = không có Test. */
   lapMoiTuan?: number | null;
 };
 type Kieu = 'FT' | 'THUONG';
@@ -125,6 +125,7 @@ export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayL
   const moc = (k: string) => mau?.checkpoints.find((c) => c.kind === k)?.studyWeek;
   const lopSeCo = ct === 'FT'
     ? t('Lịch MT theo từng HV')
+    : prog?.lapMoiTuan === 0 ? prog.weeks && t('{n} tuần', { n: prog.weeks })
     : prog?.lapMoiTuan ? t('Liên tục · Checkpoint mỗi {n} tuần', { n: prog.lapMoiTuan })
     : [mau?.weeks && t('{n} tuần', { n: mau.weeks }), moc('progress') && t('Progress Test tuần {n}', { n: moc('progress') }), moc('final') && t('Final Test tuần {n}', { n: moc('final') })]
       .filter(Boolean).join(' · ');
@@ -255,7 +256,7 @@ export function ClassCreatePanel({ onClose, onDone, macDinh, moHoSo, khoa, quayL
           onChon={(khoa, v) => setChon((c) => dienTheoGvcn(oList, { ...c, [khoa]: v }, khoa, v, teachers.data ?? [], ct))} />
         <NutTachFou fou={fou} />
         {/* AUDIT-1611 A2-27: câu luật vào ⓘ của khối; chỉ giữ câu trạng thái Pre FOU. */}
-        {oList.length === 1 && <p className="m-0 text-xs text-slate-500">{t('Lớp Pre FOU không chia môn — GVCN dạy luôn.')}</p>}
+        {oList.length === 1 && <p className="m-0 text-xs text-slate-500">{ct === 'PREFOU' ? t('Lớp Pre FOU không chia môn — GVCN dạy luôn.') : t('Lớp không chia môn, chỉ có GVCN')}</p>}
       </Khoi>}
     </KhungPanel>
   );

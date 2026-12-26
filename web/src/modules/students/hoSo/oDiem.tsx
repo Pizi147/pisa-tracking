@@ -16,7 +16,7 @@ import { mocDuong, type LoTrinhMoc, type LuotMoc, type Moc } from './DuongToiTar
  */
 export type LuotHs = LuotD & LuotMoc & { classCode?: string | null; goc?: string | null; scopeNote?: string | null };
 type DauVao = { overall: number | null; listening: number | null; reading: number | null; writing: number | null; speaking: number | null; writing1: number | null; writing2: number | null; grammar: string | null };
-export type LoTrinhHs = LoTrinhMoc & { id: number; programmeCode?: string | null; startedAt: string | null; endedAt?: string | null; baseline?: (NonNullable<LoTrinhMoc['baseline']> & { dauVao?: DauVao | null }) | null };
+export type LoTrinhHs = LoTrinhMoc & { id: number; khongCoTest?: boolean; programmeCode?: string | null; startedAt: string | null; endedAt?: string | null; baseline?: (NonNullable<LoTrinhMoc['baseline']> & { dauVao?: DauVao | null }) | null };
 export type LopQua = { id: number; classCode: string; startedAt: string; endedAt: string | null };
 /** Điểm một kỹ năng ở một lần đo. */
 export type O = { v: number | null; kv: number | null; chu: string; duoi: boolean; khuyet: ReactNode; chuKhuyet: string | null; d?: DongKn; phu?: string | null };
@@ -38,8 +38,8 @@ export function diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketT
   const chot = cy.thiThat?.ngay ?? ketThuc;
   const luot = attempts.filter((a) => a.status !== 'cancelled' && (!chot || a.scored || !a.weekStart || a.weekStart < chot));
   const moc = mocDuong(cy, luot, homNay);
-  /** Học lại 1–3 kỹ năng: không có Overall. */
-  const coOvr = ratio ? ds.length > 1 : !mon || moc.some((m) => m.v != null) || ds.length > 3;
+  /** Học lại 1–3 kỹ năng, chương trình không có Test (Đợt 50a, bản vẽ v76): không có Overall. */
+  const coOvr = ratio ? ds.length > 1 && !cy.khongCoTest : !mon || moc.some((m) => m.v != null) || ds.length > 3;
   const tenKn = (r: SkillBoardRow) => dich(r.label);
   const { tu, den } = tuanLoTrinh({ ...cy, startedAt: cy.startedAt ?? moc.find((m) => m.iso)?.iso ?? homNay }, loTrinhs, homNay);
   const dl = new Map(ds.map((r) => [r.category, duLieuKn({ kn: r.category, attempts: luot, cy, sEx: r.category === 'speaking' ? sEx ?? [] : [], homNay })]));
@@ -50,8 +50,8 @@ export function diemLoTrinh({ cy, attempts, rows, lopQua, loTrinhs, homNay, ketT
   const dv = cy.baseline?.dauVao ?? null;
   const fmt = ratio ? pt : (v: number) => fmtBand(v)!;
   const dung = (v: number | null, kv: number | null, con: Partial<O> = {}): O => ({ v, kv, chu: v != null ? fmt(v) : '', duoi: v != null && kv != null && v < kv - 1e-9, khuyet: '–', chuKhuyet: null, ...con });
-  const nguong = luot.find((a) => a.nguongDat != null)?.nguongDat ?? null;
-  const mucDat = ratio && nguong != null ? nguong * 100 : null;
+  const nguong = luot.find((a) => a.nguongDat != null)?.nguongDat;
+  const mucDat = ratio && nguong ? nguong * 100 : null;
   const o = (k: ChonKn, m: Moc): O => {
     if (k === OVERALL) return dung(m.v != null && ratio ? m.v * 100 : m.v, m.loai === 'thi' ? thiCua(m)?.target ?? null : m.loai === 'vao' || m.du ? null : ratio ? mucDat : m.kyVong ?? null, { phu: m.du ? t('{du} kỹ năng', { du: m.du }) : null, chuKhuyet: m.cho ?? null, khuyet: '–' });
     if (m.loai === 'thi' && m.khoa !== 'vao') { const th = thiCua(m), c = KN_THI[k]; return dung(th?.diem[c] ?? null, th?.target ?? null, { phu: th && c && chuLanTruoc(th, c) ? t('Lần thi trước') : null }); }

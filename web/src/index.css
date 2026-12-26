@@ -454,6 +454,7 @@
   .hs-luoi:empty { display: none; }
   .hs-luoi:has(> .hs-chu-y) { grid-template-columns: minmax(0, 1fr) 336px; }
   @media (min-width: 1360px) { .hs-luoi:has(> .hs-chu-y) { grid-template-columns: minmax(0, 1fr) 372px; gap: 48px; } }
+  .hs-luoi.mot { grid-template-columns: minmax(0, 1fr); }   /* Đợt 50a: không có Đường tới Target, Cần chú ý chạy hết hàng */
   /* Số đầu trang */
   .hs-so { display: flex; flex-wrap: wrap; gap: 12px 44px; }
   .hs-so dt { font-size: 13px; line-height: 20px; color: var(--text-faint); }

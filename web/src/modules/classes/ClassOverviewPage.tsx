@@ -19,7 +19,7 @@ import { duongDiemTheoLuot, type DanhSachLuot } from '../cham/LuoiChamLop.tsx';
 import { Nhan } from '../../ui/Nhan.tsx';
 import { PhanTichLopTab } from './PhanTichLopTab.tsx';
 import { TabBaoCaoPh } from './TabBaoCaoPh.tsx';
-import { DOT_XUAT_FT, DOT_XUAT_THUONG, TAB_HO_SO_LOP_NHAN, badgeTab, dongTab, laViecChamCheo, laViecYThucLop, ngay, tabHienCuaLop, tabMacDinhLop, vaiXemHocVien, xemYThucTheoVai, type TabHoSoLop } from '@shared/domain/index.ts';
+import { DOT_XUAT_FT, DOT_XUAT_THUONG, TAB_HO_SO_LOP_NHAN, badgeTab, dongTab, laViecChamCheo, laViecYThucLop, ngay, nhanLuotTuan, tabHienCuaLop, tabMacDinhLop, vaiXemHocVien, xemYThucTheoVai, type TabHoSoLop } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { TabTongKetLop } from './TabTongKetLop.tsx';
 import { ThanhViecLop, duongViecLop, laGvThuan, useViecLop } from './ThanhViecLop.tsx';
@@ -149,7 +149,7 @@ export default function ClassOverviewPage() {
   const [yeuCauDiem, setYeuCauDiem] = useState<{ seq: number; luot: string | null; loc?: 'trong' | 'cu' } | null>(null);
   const moLuoi = useRef<(luot: string | null, loc?: 'trong' | 'cu') => boolean>(() => false);
   moLuoi.current = (luot, loc) => {
-    if (!data?.viewer.coTheXemDiem || (params.get('xem') === 'cuoi-khoa' && data.programme?.scoringMode === 'ratio' && !data.lienTuc)) return false;
+    if (!data?.viewer.coTheXemDiem || chuaCoBai(data) || (params.get('xem') === 'cuoi-khoa' && data.programme?.scoringMode === 'ratio' && !data.lienTuc)) return false;
     const t0 = params.get('tab');
     if (t0 === 'y-thuc' || t0 === 'bao-cao-ph') doiThamSo({ tab: null, 'che-do': null, dot: null });
     setMoDiem(true);
@@ -184,7 +184,8 @@ export default function ClassOverviewPage() {
   const thuong = data.programme?.scoringMode === 'ratio';
   const bc = data.baoCaoPh ?? null;
   const coYThuc = xemYThucTheoVai(session?.roles);   // N63 ⑤: BPXL không có tab Ý thức (máy chủ 403)
-  const tab: TabHoSoLop = tabMacDinhLop(params.get('tab'), daKetThuc, !!bc, coYThuc);
+  const coPhanTich = !data.khongCoTest;   // Đợt 50a: không có khái niệm Đạt
+  const tab: TabHoSoLop = tabMacDinhLop(params.get('tab'), daKetThuc, !!bc, coYThuc, coPhanTich);
   /*
    * TAI-NHANH-0711c: các đường chỉ biết điều kiện sau `/overview` — việc của tôi (`ThanhViecLop`), Xoá / Kết thúc lớp
    * (`DauTrangLop`), Case cả lớp (bảng FT `BangHoSoLop`, tab Học viên · cách xem Tổng hợp) — trước chỉ gọi khi effect của lần dựng đầu chạy, sau khi
@@ -201,8 +202,8 @@ export default function ClassOverviewPage() {
       ...(trangChinh && !thuong && tab === 'hoc-vien' && cheDo === 'diem' ? { cases: `/cases?classId=${data.id}&kemTam=1` } : {}),
     });
   }
-  const tabMacDinh = tabMacDinhLop(null, daKetThuc, !!bc, coYThuc);
-  const dsTab = tabHienCuaLop(daKetThuc, !!bc, coYThuc);
+  const tabMacDinh = tabMacDinhLop(null, daKetThuc, !!bc, coYThuc, coPhanTich);
+  const dsTab = tabHienCuaLop(daKetThuc, !!bc, coYThuc, coPhanTich);
   /* BAO-CAO-PH (mockup t0, e1): chip nhẹ trên tab — đợt đang mở "Tháng 11 · hạn 30/11", vừa quá hạn mà lớp chưa đủ "… · quá hạn 2 ngày" (đỏ, V22 không biểu tượng). Không chuông, không việc. */
   /* GD-6 (cấm chữ dài trong tiêu đề — lời 35): đợt + hạn Báo cáo PH ở đầu nội dung tab (TabBaoCaoPh), tab chỉ "Báo cáo PH" + số việc của tôi. */
   const laViec = (viecLop.data?.cuaToi ?? []).flatMap((x) => (x.con?.length ? x.con : [x])).filter((x) => x.classId === data.id);
@@ -252,7 +253,7 @@ export default function ClassOverviewPage() {
         onDuHet={(ma, du) => setBcDu((x) => (du ? ma : x === ma ? null : x))} onDoiDot={() => { invalidate('/classes'); reload(); }} />}
       </div>
 
-      {tab !== 'y-thuc' && tab !== 'bao-cao-ph' && data.viewer.coTheXemDiem && <KhoiDiemLop key={data.id} classId={data.id} thuong={thuong} mo={moDiem} onDoi={() => setMoDiem((m) => !m)} yeuCau={yeuCauDiem} />}
+      {tab !== 'y-thuc' && tab !== 'bao-cao-ph' && data.viewer.coTheXemDiem && !chuaCoBai(data) && <KhoiDiemLop key={data.id} classId={data.id} thuong={thuong} mo={moDiem} onDoi={() => setMoDiem((m) => !m)} yeuCau={yeuCauDiem} />}
 
       {viec === 'lich-su' && <LichSuThayDoi loai="lop" id={data.id} dong2={[data.code]} onClose={dong} />}
       {viec === 'lich-su-gop-y' && <LichSuThayDoi loai="gop-y" id={data.id} dong2={[t('Góp ý hàng tuần'), data.code]} onClose={dong} />}
@@ -298,6 +299,9 @@ export default function ClassOverviewPage() {
   );
 }
 
+/** Đợt 50a: lớp không có Test mà Head chưa thêm bài nào → không khối điểm, không lối Nhập điểm. */
+const chuaCoBai = (d: HoSoLop) => !!d.khongCoTest && !d.coBai;
+
 /**
  * KHỐI "ĐIỂM MOCK TEST CỦA LỚP" (PR-DL, mockup `mockup-diem-theo-lop-2026-10-04.html` #v-lop) — cuối hồ sơ lớp, GẬP SẴN + nhớ trạng thái (chủ SP 23/10; trước: mở sẵn PR-OV3a):
  * hàng tiêu đề + MỘT chip "MT2 còn 3 ô trống" (lượt mở sẵn của `danhSachLuot`); bấm hàng tiêu đề thu gọn (CA2-10: không ghi chữ "bấm để…"). Bảng `DiemTheoLop gon` tải khi khối mở.
@@ -317,7 +321,7 @@ function KhoiDiemLop({ classId, thuong, mo, onDoi, yeuCau }: { classId: number; 
           className="flex w-full min-h-[44px] scroll-mt-4 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl px-3 py-3 text-left sm:px-4">
           <MuiChev noi mo={mo} />
           <span>{thuong ? t('Điểm Test của lớp') : t('Điểm Mock Test của lớp')}</span>
-          {l && l.oTrong > 0 && vai !== 'tvv' && vai !== 'cx' && <Nhan tone="muted">{t('{dot} còn {n} ô trống', { dot: dich(l.nhan), n: l.oTrong })}</Nhan>}
+          {l && l.oTrong > 0 && vai !== 'tvv' && vai !== 'cx' && <Nhan tone="muted">{t('{dot} còn {n} ô trống', { dot: dich(nhanLuotTuan(l)), n: l.oTrong })}</Nhan>}
         </button>
       </h2>
       <div id="khoi-diem-lop-bang" hidden={!mo} className="px-3 pb-3 sm:px-4 sm:pb-4">

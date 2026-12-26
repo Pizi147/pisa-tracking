@@ -9,7 +9,7 @@
  * Quyền: MỌI hàm ở đây gọi `require_(PLAN_WEEK, { classId })` TRƯỚC khi đọc gì của lớp/em (QL chi nhánh khác → 403).
  */
 import { DA_THI_THAT_SQL, HV_DANG_HOC_SQL, LUOT_CON_KE_HOACH_SQL, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, LUOT_XUAT_SQL } from '../students/tamDung.ts';
-import { db, docKhiMo, docTruocGhi, theoLo, tx } from '../db.ts';
+import { db, docKhiMo, docTruocGhi, ghiGop, theoLo, tx } from '../db.ts';
 import { CONG_TAC_CP, SO_TEST_GOC, khongCoTest, laBaiTest, laMonRieng, CO_DIEM_SQL, tuanLich, KY_NANG_KE_HOACH, LUOT_HUY_HET_SQL, khoaCuoiTuan, finalRoiMt0, khungTuanMt0, oXepMt, soCotMt, LUOT_MT_DA_CO_SQL, thieuMt, lechThuTuMt, viPhamThuTuMt, type MtTuanXong, khoaBai, nhanBai, nhanBaiThuong, coMt0, kiemTuanMt0, tuanMt0, O_KE_HOACH, dotMtMoi, PERMISSIONS, boMonLich, kiemTuanXep, laLichSu, viecXepMt, laVaoMuon, luotBiVuot, soMtKeTiep, soSanhLop, tenMon, tenMonNgan, tieuDeKeHoach, tomTatLopFT, trangThaiKyNang, tuanKhoa as tuanKhoaCua, vangSeRa, type BaiXemTruoc, type DongHangLoat, type KetQuaHuy, type KyNangKH, type LuotSo, type LuotXep, type OKyNang, ATTEMPT_KIND_SHORT, bangKeHoachXuat, bangThongTinXuat, chuTep, chuanHoaMaLop, gioVn, soTenVi, type HvKeHoach, type KnLich } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, forbidden, normalizeName, notFound, nowIso } from '../util.ts';
 import { donKhoaGuiCu } from '../classes/intake.ts';
@@ -32,6 +32,7 @@ import { effectiveSkillDeadline, ensurePeriod, ensurePeriods, mondayOf } from '.
 import { VANG_TUAN_SQL, VANG_TUAN_THUONG_SQL, laVangTuan, laVangTuanThuong } from './tinVang.ts';
 import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { xepCoHoanTac } from './hoanTacLich.ts';
+import { chupSosMotEm, noiSosLo } from './hoanTacSos.ts';
 import { classProgress, classProgressMany, lichMtCua, suggestedMockWeeks, type SuggestedMock } from '../classes/schedule.ts';
 import { planRegularTests, programmeByCode, programmeOfClass, CAU_TRUNG_TEST, taoCheckpointTay } from '../normal/regular.ts';
 import { sExCuaHv } from '../cham/sExpert.ts';
@@ -1676,8 +1677,13 @@ export function xepHangLoat(p: Principal, i: {
     if (da && da.dau === dauGui) return da.ketQua;
   }
 
+  /* Đợt 53: khoá cuối tuần (N15) hỏi TRƯỚC khi ghi HV nào. Hỏi giữa lô thì HV đã lưu nằm ngoài bản ghi Hoàn tác của lần gửi lại, bấm Đóng thì vẫn mất điểm. */
+  if (!theoBai) chanCuoiTuan(p, { kind: 'mock', class_id: i.classId }, xet.filter((x) => x.dong.hanhDong === 'doi' || x.dong.hanhDong === 'tao')
+    .flatMap((x) => x.dong.bai.filter((b) => b.ghiChu !== 'giu').flatMap((b) => [b.tu, b.den])));
+
   let daLuu = 0;
   let soEmDoi = 0;
+  const sosLo: number[] = [];
   /* R2 C2: chụp lịch các em của lô (`ghi_dao`) — Hoàn tác cả lô trả về y như trước (`hoanTacLich.ts`). */
   const luuLo = () => xet.map(({ dong, attemptId, ...x }) => {
     const tuanDung = (('tuan' in x && x.tuan) || tuan) as typeof tuan;   // N130: tuần riêng của em (đã nhảy khỏi tuần bận)
@@ -1693,7 +1699,9 @@ export function xepHangLoat(p: Principal, i: {
       } else if (dong.viec === 'thi-lai') {
         const theoTuan = new Map<number, KyNangKH[]>();
         for (const b of doi) theoTuan.set(tuan[b.skill]!, [...(theoTuan.get(tuan[b.skill]!) ?? []), b.skill]);
-        tx(() => { for (const [periodId, skills] of theoTuan) thiLai(p, { attemptId: attemptId!, skills, periodId, lyDo: i.lyDo ?? '', force: true }); });
+        /* Đợt 53: Thi lại đóng Case, PA, việc SOS của HV — chụp kèm để Hoàn tác trả lại (như Xoá kỹ năng ở hộp MT). */
+        const sos = tx(() => chupSosMotEm(p, dong.studentId, () => { for (const [periodId, skills] of theoTuan) thiLai(p, { attemptId: attemptId!, skills, periodId, lyDo: i.lyDo ?? '', force: true }); }));
+        if (sos) sosLo.push(sos);
       } else {
         luuDot(p, {
           attemptId: attemptId!, force: true, reason: i.lyDo?.trim() || null, khongBaoGvcn: theoBai, khongBaoMt: true,
@@ -1714,7 +1722,10 @@ export function xepHangLoat(p: Principal, i: {
       return { ...dong, hanhDong: 'loi' as const, loi: e?.message ?? 'Không lưu được.' };
     }
   });
-  const { dong: ketQua, dao } = xepCoHoanTac(p, { bang: 'classes', id: i.classId }, studentIds, () => ({ dong: luuLo() }), () => daLuu > 0);
+  const xep = (): { dong: DongHangLoat[]; dao?: number } => xepCoHoanTac(p, { bang: 'classes', id: i.classId }, studentIds, () => ({ dong: luuLo() }), () => daLuu > 0);
+  /* Đợt 53: có Thi lại thì gộp lượt mạng, mỗi HV thêm khoảng 47 câu chụp phần SOS. */
+  const { dong: ketQua, dao } = xet.some((x) => x.dong.viec === 'thi-lai' && x.dong.hanhDong === 'doi') ? ghiGop(xep) : xep();
+  if (dao) noiSosLo(dao, sosLo);
 
   const nhanMt = i.attemptNo === 'moi' ? 'MT mới' : `MT${mt0 ? 0 : i.attemptNo}`;
   if (theoBai) baoGvcnDoiLichThuongLop(p, i.classId, i.kind!.replace(/^cp(\d+)$/, 'checkpoint:$1'), soEmDoi, today);   // T11: một chuông cả lớp (bài mới tạo không tính)

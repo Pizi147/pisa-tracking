@@ -36,6 +36,8 @@ export type TomTatLuot = {
   /** SL1 (V2B-3): hạn sớm nhất của ô QUÁ HẠN của người xem trong lượt (GV = ô mình giữ, QL = mọi ô); null = không có. */
   quaHan?: string | null;
 };
+/** Nhãn lượt ở danh sách lượt của lớp: mọi bài của lớp không có Test đều tên "Test" nên kèm tuần (Đợt 50a); lượt khác giữ nhãn. */
+export const nhanLuotTuan = (l: { nhan: string; tuanStart: string | null }): string => (l.nhan === 'Test' && l.tuanStart ? `Test · ${tuanLich(l.tuanStart)}` : l.nhan);
 
 /**
  * Lượt mở sẵn (DL-6b): trong các lượt còn ô trống, ưu tiên (1) tuần lớn nhất ≤ tuần chứa `homNay` (bài đã qua / đang thi);

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { O_KE_HOACH, nhanTuanKhoa, tenMonNgan, type KyNangKH, type MonGon, type OGon, type OKyNang } from '@shared/domain/index.ts';
+import { oCuaLuot, nhanTuanKhoa, tenMonNgan, type KyNangKH, type MonGon, type OGon, type OKyNang } from '@shared/domain/index.ts';
 import { ODiem } from '../../../ui/ODiem.tsx';
 import { BadgeHan } from '../../../ui/Nhan.tsx';
 import { kqOverall } from '../../students/GocLichThi.tsx';
@@ -38,7 +38,7 @@ export function ODotGon({ o, kn, ct = null, nhan, ketQua, anDiem, khoa, chon, on
 }) {
   const kq = o.xong && ketQua ? ketQua : null;
   const nhanKhoa = khoa ? nhanTuanKhoa(khoa.tuan, khoa.khaiGiang, khoa.tongTuan) : null;
-  const mon = O_KE_HOACH.filter((k) => kn[k]);
+  const mon = oCuaLuot(kn);
   const choCham = o.dong.some((d) => d.tt?.loai === 'cho');
   /* Một chữ trạng thái cho cả ô: trễ chấm > vắng chưa dời (dữ liệu trước N38) > kết quả vắng máy đã làm > chờ chấm > đang làm bài > chưa xếp tuần. */
   const tt: { chu: string; lop: string } | null = kq ? null
