@@ -121,7 +121,7 @@ const HD_QL_DAY: HuongDan = {
     {
       id: 'ket-thuc-pa', ten: 'Kết thúc PA sớm', nhom: 'case',
       loiChinh: { man: 'p-case', chu: 'Trong Case › thẻ PA' },
-      buoc: ['Chỉ PA quy chế đang chạy: <b>Kết thúc sớm…</b> ở thẻ PA.', '<b>Lý do</b> bắt buộc, từ 8 ký tự; nhật ký PA ghi lại. PA cuối của Case: có ô <b>Lưu xong thì hoàn thành Case</b>.'],
+      buoc: ['Chỉ PA quy chế đang chạy: <b>Kết thúc sớm…</b> ở thẻ PA.', '<b>Lý do</b> bắt buộc, từ 8 ký tự; nhật ký PA ghi lại.', 'GV, GVCN bấm thì thành thẻ <b>Kết thúc PA</b> ở Chờ duyệt; bạn bấm thì kết thúc ngay.'],
       tuKhac: ['dừng PA', 'end PA', 'stop'],
     },
     {
@@ -616,7 +616,7 @@ const HD_QL_DAY: HuongDan = {
       id: 'p-ket-qua-pa', ten: 'Ghi kết quả PA đang mở', duong: [], panel: 'ket-qua-pa',
       dangO: { cau: 'Kết quả một kỳ PA (hoặc Kết quả cuối) của một HV; Head ghi được.' },
       khongLam: [{ ten: 'Duyệt đổi PA', den: { chu: 'Công việc › Chờ duyệt', duong: CV } }],
-      muc: [{ id: 'pk-ghi', viec: 'case-lam-thay', ten: 'Ghi kết quả PA', buoc: ['Ghi <b>Nhận xét</b>, chọn <b>Quyết định</b>; <b>Lưu nháp</b> là tạm, chưa chốt.', 'Nút lưu ở chân là chốt — không Hoàn tác; cần đổi: <b>Sửa kết quả</b>.'] }],
+      muc: [{ id: 'pk-ghi', viec: 'case-lam-thay', ten: 'Ghi kết quả PA', buoc: ['Ghi <b>Nhận xét</b>, chọn <b>Quyết định</b>; <b>Lưu nháp</b> là tạm, chưa chốt.', 'Lưu nhầm: <b>Hoàn tác</b> ngay; đổi sau: <b>Sửa kết quả</b>, cũng hoàn tác được.'] }],
     },
     {
       id: 'p-phoi-hop', ten: 'Phối hợp SOS đang mở', duong: [], panel: 'phoi-hop-sos',
@@ -726,7 +726,7 @@ const HD_QL_DAY: HuongDan = {
     { id: 'ql-tu-choi', ten: 'Từ chối', buoc: ['Lý do bắt buộc; người gửi đọc được.', 'Từ chối đề xuất PA: việc cũ của GV quay lại kèm lý do.', 'Từ chối Ý thức: vi phạm về <b>Cần làm</b>, bậc giữ nguyên.'] },
     { id: 'ql-de-xuat-pa', ten: 'Đề xuất PA khác', buoc: ['GV gửi khi Xác nhận PA hoặc khi PA đang chạy; Case "Chờ duyệt đổi PA".', 'Duyệt: PA mới chạy từ ngày duyệt.', '<b>Xin ý kiến</b>: chỉ trả lời, PA vẫn chạy; câu trả lời ghi vào lịch sử HV.'] },
     { id: 'ql-tu-duyet', ten: 'Head tự gửi', buoc: ['Thẻ bạn tự gửi: "Bạn tự gửi · tự duyệt được".', 'Có nhật ký, báo Quản trị.'] },
-    { id: 'ql-ket-thuc-pa', ten: 'Kết thúc PA sớm', buoc: ['Chỉ PA quy chế đang chạy; GV phụ trách, GVCN hoặc Head.', 'Lý do bắt buộc, từ <b>8</b> ký tự; nhật ký PA ghi lại.'] },
+    { id: 'ql-ket-thuc-pa', ten: 'Kết thúc PA sớm', buoc: ['Chỉ PA quy chế đang chạy; GV phụ trách, GVCN hoặc Head.', 'Lý do bắt buộc, từ <b>8</b> ký tự; nhật ký PA ghi lại.', 'PA kết thúc khi Head duyệt; Head bấm thì kết thúc ngay.'] },
     { id: 'ql-chuyen-lop', ten: 'Chuyển lớp + bàn giao', buoc: ['<b>Ngay hôm nay</b>: chuyển ngay, có Hoàn tác.', 'Hạn bàn giao: {hang:chu_nhat}.', 'Bàn giao quá hạn không chặn chuyển lớp; Head thấy ở Tổng quan.'] },
     { id: 'ql-sua-diem', ten: 'Sửa · Huỷ điểm', buoc: ['Sửa ô điểm lúc nào cũng được, kể cả trước tuần Test. Xoá trống ô + Lưu = bỏ điểm (Hoàn tác được).', '<b>⋯</b> › <b>Huỷ điểm</b> = bỏ một kỹ năng khỏi lượt, coi như không làm (hết việc, hết quá hạn); <b>Khôi phục</b> trả lại đủ.', 'Gỡ "-" lúc nào cũng được.'] },
     { id: 'ql-target', ten: 'Đổi Target', buoc: ['Head, TVV, CX sửa thẳng, ghi <b>Lý do đổi Target</b>.', 'GVCN sửa → thành Đề xuất sửa, Head duyệt rồi mới đổi.', 'Target mới tính từ hôm nay; kỳ vọng các lượt đã làm bài giữ nguyên.'] },

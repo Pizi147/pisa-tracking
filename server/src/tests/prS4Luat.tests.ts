@@ -80,11 +80,6 @@ export async function runPrS4LuatTests(t: any) {
     else assert(fs.readFileSync('server/src/duyet/loaiYeuCau.ts', 'utf8').includes('${yc.ly_do ? `: “${yc.ly_do}”` : \'\'}'), 'mã loaiYeuCau');
   });
 
-  check('S4-LUAT ⑤ (rà #1879) · ô "Hoàn thành Case" ở Kết thúc PA (CasePanel) và Kết quả PA (CapNhatTuan): Tiến bộ rõ không đòi ≥ 8', () => {
-    assert(fs.readFileSync('web/src/modules/cases/CasePanel.tsx', 'utf8').includes('const loiKetLuan = coHt && !tienBoRo && '), 'CasePanel');
-    assert(fs.readFileSync('web/src/modules/cases/CapNhatTuan.tsx', 'utf8').includes('toiThieu: htTienBoRo ? undefined : CHU_TOI_THIEU_CASE'), 'CapNhatTuan');
-  });
-
   check('S4-LUAT ⑤ · Hoàn thành Case "Tiến bộ rõ" kết luận trống → xong, mốc ghi "Tiến bộ rõ"; mức khác trống → 400', () => thu(() => {
     const sid = emMoi();
     const caseMotPa = () => {
@@ -92,7 +87,7 @@ export async function runPrS4LuatTests(t: any) {
         summary: 'HV bỏ sót số ở Section 2.', idempotencyKey: `s4luat-c-${++seq}` });
       const iv = cases.recordIntervention(P.lrTeacher, c.id, { kind: 'self_study', description: 'Tự học nghe chép 15 phút', performerSelf: true, status: 'started', startedDate: TODAY });
       const ivId = (iv.interventions ?? []).find((x: any) => x.kind === 'self_study')?.id as number;
-      cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
+      cases.updateResult(P.mbManager, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
       return c.id as number;
     };
     const c1 = caseMotPa();

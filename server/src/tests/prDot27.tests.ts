@@ -184,17 +184,15 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
       iv: bo(get('SELECT * FROM case_interventions WHERE id = ?', iv)), tt: get('SELECT c.status s FROM sos_cases c JOIN case_interventions i ON i.case_id = c.id WHERE i.id = ?', iv).s,
       n: get('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?', iv).n, ht: get("SELECT detail FROM journey_events WHERE ref_table = 'case_followups' AND ref_id = ?", f)?.detail };
   };
-  /** Như web: mở form Sửa → gửi bản mới → bấm Hoàn tác (thân cũ vào lần ghi mới nhất). */
-  const suaRoiHoanTac = (moi: Record<string, unknown>) => {
+  /** Như web: mở form Sửa → gửi bản mới → bấm Hoàn tác (Đợt 39b: `POST /interventions/:id/hoan-tac-sua`, chỉ người vừa sửa). */
+  const suaRoiHoanTac = (moi: Record<string, unknown>, nguoi = GV) => {
     const iv = paDaGhi(), truoc = chup(iv);
     const g = cases.moSuaKetQua(GV, lanMoi(iv));
     const than = { decision: g.giaTri.decision, outcome: g.giaTri.outcome, note: g.giaTri.note, observedOn: TODAY, soBuoi: 2, buoiDuKien: 3, buoi: g.giaTri.buoi, ...moi };
-    const ct = cases.suaKetQua(GV, g.followupId, than);
+    cases.suaKetQua(nguoi, g.followupId, than);
     const giua = chup(iv);
     assert(JSON.stringify(giua) !== JSON.stringify(truoc), 'tiền đề: bản sửa phải khác bản trước');
-    const cu = d.thanHoanTacSua(g.pa, g.giaTri, than, ct.status !== g.ttCase);
-    assert(cu, 'có nút Hoàn tác');
-    cases.suaKetQua(GV, lanMoi(iv), JSON.parse(JSON.stringify(cu)));
+    cases.hoanTacSuaKetQua(nguoi, iv);
     bang(chup(iv), truoc, 'sau Hoàn tác');
     return giua;
   };
@@ -203,15 +201,13 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
   }));
   check('D27-5b · đổi kết quả / quyết định rồi Hoàn tác → kết quả, hạn kỳ kế, dòng Tutor về như trước, không thêm lần ghi', () => {
     thu(() => bang(suaRoiHoanTac({ outcome: 'unchanged' }).f.outcome, 'unchanged', 'đổi kết quả'));
-    thu(() => bang(suaRoiHoanTac({ decision: 'end', completedOn: TODAY }).iv.status, 'completed', 'đổi thành Kết thúc PA'));
+    thu(() => bang(suaRoiHoanTac({ decision: 'end', completedOn: TODAY }, P.mbManager).iv.status, 'completed', 'đổi thành Kết thúc PA'));
   });
-  check('D27-5c · Mini Test, Điều chỉnh, Thay PA, Xin hỗ trợ, đề xuất PA (bản cũ hoặc bản mới), Case đổi trạng thái → không có nút', () => {
-    const g = { outcome: 'improved', decision: 'keep', note: 'Đúng thêm 3 câu', remainingIssue: '', decisionNote: '', observedOn: TODAY, completedOn: null, soBuoi: 2, nguoiDay: null, adjust: null, newPlan: null, miniTest: null };
-    const nut = (cu: object, moi: object = { decision: 'keep' }, doi = false) => !!d.thanHoanTacSua({ kind: 'bo_tro' }, { ...g, ...cu }, moi, doi);
-    bang([nut({}), nut({ decision: 'end', completedOn: TODAY })], [true, true], 'bản thường có nút');
-    const kem = [{ miniTest: { tyLe: 80, ngay: TODAY } }, { decision: 'adjust' }, { decision: 'replace' }, { decision: 'ask_manager' }, { adjust: { soBuoi: 3 } }, { newPlan: { kind: 'tutor' } }, { deXuatPa: { kind: 'tutor' } }];
-    bang([kem.map((x) => nut(x)), kem.map((x) => nut({}, x)), nut({}, { decision: 'keep' }, true)], [kem.map(() => false), kem.map(() => false), false], 'không có nút');
-    assert(/: lanCuoiGhi && thanCu \? async/.test(doc('web/src/modules/cases/CapNhatTuan.tsx')), 'web dùng đúng hàm này');
+  check('D27-5c · Điều chỉnh, Thay PA, Xin hỗ trợ cũng hoàn tác được (Đợt 39b); web gọi một đường cho mọi lần sửa', () => {
+    thu(() => bang(suaRoiHoanTac({ decision: 'adjust', decisionNote: 'Giảm còn một buổi', adjust: { description: 'Học Tutor, tập trung nối âm' } }).f.next_step, 'adjust', 'Điều chỉnh'));
+    thu(() => bang(suaRoiHoanTac({ decision: 'replace', decisionNote: 'Đổi sang tự học', newPlan: { kind: 'self_study', description: 'Nghe chép 15 phút mỗi ngày' } }).iv.status, 'completed', 'Thay PA'));
+    thu(() => bang(suaRoiHoanTac({ decision: 'ask_manager', decisionNote: 'Nhờ Head gọi phụ huynh' }).f.next_step, 'ask_manager', 'Xin hỗ trợ'));
+    assert(/`\/interventions\/\$\{pa\.id\}\/hoan-tac-sua`/.test(doc('web/src/modules/cases/CapNhatTuan.tsx')), 'web gọi đường hoàn tác lần sửa');
   });
 
   /* ------------------------------------------------------------------ Việc 6 · trả MT nhập nhầm sang lớp mới về lớp lúc thi */

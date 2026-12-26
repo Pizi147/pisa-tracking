@@ -131,13 +131,15 @@ export function chayCoChup<T>(conn: any, ds: readonly DongChup[], fn: () => T): 
 /** Sổ đi theo việc (người theo dõi, hạn, chuông…): đảo phải xoá chúng TRƯỚC việc — `donViec` dọn theo việc, xoá sau thì thiếu dòng. */
 const SO_PHU = /^(viec_(theo_doi|giao_lan|han_lan|mo_ta|ten|ket_qua|khan|binh_luan)|task_\w+|notifications)$/;
 
+/** Câu đọc của `chupKhac` trước thao tác, để khai cho `docKhiMo`. */
+export const docChupKhac = (conn: any, d: DongChup): Dong[] => conn.prepare(`SELECT rowid AS __r, * FROM ${d.bang} WHERE ${d.dk}`).all(...d.args) as Dong[];
 /**
  * N279 ⑦: như `chayCoChup` nhưng tự SO trước | sau thay vì khai từng kiểu ghi — dùng khi `fn` đi nhiều đường (Huỷ quyết định: mỗi loại một đường đảo). Mỗi nhóm hai câu đọc:
  * dòng đổi → "sửa", dòng mất → "xoá", dòng mới → "thêm" (nhóm khai `sua` thì không tính dòng mới). Điều kiện `dk` phải BỀN qua `fn` (theo khoá, không theo trạng thái) — dòng
  * cũ mà sau `fn` mới khớp sẽ bị coi là dòng mới và bị XOÁ lúc đảo; không chắc thì khai `sua`.
  */
 export function chupKhac<T>(conn: any, ds: readonly DongChup[], fn: () => T): { kq: T; g: GhiDao } {
-  const doc = (d: DongChup) => conn.prepare(`SELECT rowid AS __r, * FROM ${d.bang} WHERE ${d.dk}`).all(...d.args) as Dong[];
+  const doc = (d: DongChup) => docChupKhac(conn, d);
   docTruocGhi(ds.map((d) => () => doc(d)), true);
   const truoc = new Map<string, Map<unknown, Dong>>();
   for (const d of [...ds.filter((x) => !SO_PHU.test(x.bang)), ...ds.filter((x) => SO_PHU.test(x.bang))]) {

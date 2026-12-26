@@ -129,17 +129,17 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
 
   // ================================================================== 2. Luật quyết định (shared/domain)
 
-  console.log('\nPR-S2 · 2. Quyết định của lần Ghi kết quả: Giữ nguyên · Điều chỉnh · Thay PA · Kết thúc PA');
+  console.log('\nPR-S2 · 2. Quyết định của lần Ghi kết quả: Tiếp tục · Điều chỉnh · Thay PA · Kết thúc PA');
 
-  check('PR-S2 · S4: Chưa đủ dữ liệu được Giữ nguyên / Điều chỉnh / Thay nhưng không Kết thúc suông; kết quả tốt đủ năm lựa chọn; kết quả chưa tốt không Kết thúc suông', () => {
+  check('PR-S2 · S4: Chưa đủ dữ liệu được Tiếp tục / Điều chỉnh / Thay nhưng không Kết thúc suông; kết quả chưa tốt không Kết thúc suông; Đợt 39b: xin Kết thúc PA được ở mọi mức', () => {
     const f = (o: string) => domain.decisionsFor(o).join(',');
-    assert(f('insufficient') === 'keep,adjust,replace', `insufficient: ${f('insufficient')}`);
+    assert(f('insufficient') === 'keep,adjust,xin_ket_thuc,replace', `insufficient: ${f('insufficient')}`);
     assert(domain.endStepsFor('insufficient').join(',') === 'propose', 'Chưa đủ dữ liệu ở tab kết thúc chỉ được Thay');
     assert(!domain.canEndWithOutcome('insufficient'), 'canEndWithOutcome vẫn nghĩa là "kết thúc suông được không" — Chưa đủ dữ liệu thì không');
-    assert(f('improved') === 'keep,adjust,replace,end,ask_manager', `improved: ${f('improved')}`);
-    assert(f('partial') === 'keep,adjust,replace,end,ask_manager', `partial: ${f('partial')}`);
-    assert(f('unchanged') === 'keep,adjust,replace,ask_manager', `unchanged: ${f('unchanged')}`);
-    assert(f('worse') === 'keep,adjust,replace,ask_manager', `worse: ${f('worse')}`);
+    assert(f('improved') === 'keep,adjust,xin_ket_thuc,replace,end,ask_manager', `improved: ${f('improved')}`);
+    assert(f('partial') === 'keep,adjust,xin_ket_thuc,replace,end,ask_manager', `partial: ${f('partial')}`);
+    assert(f('unchanged') === 'keep,adjust,xin_ket_thuc,replace,ask_manager', `unchanged: ${f('unchanged')}`);
+    assert(f('worse') === 'keep,adjust,xin_ket_thuc,replace,ask_manager', `worse: ${f('worse')}`);
     assert(domain.decisionBlockedReason('worse', 'end') && domain.decisionBlockedReason('worse', 'replace') === null,
       'Kém hơn: Kết thúc phải bị chặn kèm lý do, Thay thì được');
     assert(domain.decisionBlockedReason('insufficient', 'replace') === null, 'Chưa đủ dữ liệu: Thay phải được chọn (Q2)');
@@ -150,17 +150,15 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
   check('PR-S2 · S4: mỗi quyết định dịch về đúng một bước cũ; nhãn đủ, không mở đầu bằng "Hãy"; nhãn lịch sử theo chữ mới', () => {
     const m = (d: string) => { const r = domain.decisionToStep(d); return `${r.mode}/${r.nextStep}`; };
     assert(m('keep') === 'monitor/continue' && m('adjust') === 'monitor/adjust' && m('replace') === 'end/propose'
-      && m('end') === 'end/complete' && m('ask_manager') === 'end/ask_manager', 'Bảng dịch quyết định → bước sai');
+      && m('end') === 'end/complete' && m('ask_manager') === 'end/ask_manager' && m('xin_ket_thuc') === 'monitor/xin_ket_thuc', 'Bảng dịch quyết định → bước sai');
     for (const d of domain.PLAN_DECISIONS) {
       assert(domain.PLAN_DECISION_LABEL[d] && domain.PLAN_DECISION_HINT[d], `Quyết định ${d} thiếu nhãn hoặc lời giải thích`);
       assert(!/^Hãy/.test(domain.PLAN_DECISION_HINT[d]), `Lời giải thích ${d} mở đầu bằng "Hãy"`);
     }
     assert(domain.PLAN_DECISION_CHIPS.join(',') === 'keep,adjust,replace,end', 'Bốn nút chính phải đúng thứ tự nguồn §8');
-    assert(domain.NEXT_STEP_LABEL.adjust === 'Điều chỉnh' && domain.NEXT_STEP_LABEL.continue === 'Giữ nguyên'
+    assert(domain.NEXT_STEP_LABEL.adjust === 'Điều chỉnh' && domain.NEXT_STEP_LABEL.continue === 'Tiếp tục'
       && domain.NEXT_STEP_LABEL.propose === 'Thay PA', `Nhãn bước: ${JSON.stringify(domain.NEXT_STEP_LABEL)}`);
     assert(domain.stepsForMode('monitor', 'unchanged').join(',') === 'continue,adjust', 'Theo dõi tiếp phải cho Giữ nguyên và Điều chỉnh');
-    assert(domain.decisionNeedsReason('adjust') && domain.decisionNeedsReason('replace') && !domain.decisionNeedsReason('keep')
-      && !domain.decisionNeedsReason('end'), 'Chỉ Điều chỉnh và Thay bắt lý do');
   });
 
   // ================================================================== 3. Ghi kết quả với quyết định
@@ -237,7 +235,7 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
 
   check('PR-S2 · S2: PA đã kết thúc hoặc đang chờ Quản lý duyệt thì không điều chỉnh được', () => {
     const a = taoCase();
-    cases.updateResult(P.lrTeacher, a.ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
+    cases.updateResult(P.mbManager, a.ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
     assertThrows(() => cases.updateResult(P.lrTeacher, a.ivId, ADJ_OK), /đã kết thúc/, 'Điều chỉnh PA đã kết thúc');
     const b = taoCase();
     /* PR-DUYET (T64): "Xin hỗ trợ QL" không còn dừng PA — PA "chờ duyệt" ở đây là PA đề xuất kiểu cũ (dữ liệu trước hộp Chờ duyệt). */
@@ -256,10 +254,10 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
     const { ivId } = taoCase();
     assertThrows(() => cases.updateResult(P.lrTeacher, ivId, {
       decision: 'end', outcome: 'insufficient', note: 'Chưa có bài nghe mới để nhìn',
-    }), /Giữ nguyên, Điều chỉnh hoặc Thay/, 'Kết thúc suông khi Chưa đủ dữ liệu');   // RKC-2c: GV giữ luật
+    }), /Kết thúc PA cần Head duyệt/, 'Kết thúc suông khi Chưa đủ dữ liệu');   // Đợt 39b: GV không tự khép PA
     assertThrows(() => cases.updateResult(P.lrTeacher, ivId, {
       decision: 'ask_manager', outcome: 'insufficient', note: 'Chưa có bài nghe mới để nhìn',
-    }), /Giữ nguyên, Điều chỉnh hoặc Thay/, 'Xin hỗ trợ từ Head khi Chưa đủ dữ liệu');
+    }), /Tiếp tục, Điều chỉnh hoặc Thay/, 'Xin hỗ trợ từ Head khi Chưa đủ dữ liệu');
     assert(ivRow(ivId).status === 'started' && !lastFollow(ivId), 'Bị từ chối mà PA đổi trạng thái hoặc có lần cập nhật');
   });
 
@@ -371,7 +369,7 @@ export async function runDieuChinhPaTests(t: YThucTestKit) {
       decision: 'adjust', outcome: 'partial', note: 'Buổi sáng HV làm đều hơn', decisionNote: 'Đổi sang buổi sáng cho hợp lịch',
       adjust: { description: 'Tự học Listening — nghe chép buổi sáng 20 phút' },
     });
-    cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
+    cases.updateResult(P.mbManager, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số và tên riêng đúng hết' });
     const rows = effectiveness.planOutcomes({ studentIds: [sid] }) as any[];
     assert(rows.length === 1 && rows[0].id === ivId && rows[0].kind === 'self_study' && rows[0].outcome === 'improved'
       && rows[0].group === 'success', `Phải là đúng MỘT PA tự học, Tiến bộ rõ: ${JSON.stringify(rows)}`);

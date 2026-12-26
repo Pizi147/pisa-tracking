@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { Khoi, Truong } from '../../ui/KhungPanel.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -23,9 +24,9 @@ import { dich, t } from '@shared/i18n/index.ts';
 /** Góp ý GV 03/12 (v33 c1 · c2d): ô ít dùng gập vào "Thêm chi tiết" — Xác nhận / Thêm PA và Kết quả cuối Bổ trợ miễn phí (Người dạy). `mo`: ô trong có lỗi → mở. */
 export function ThemChiTiet({ tom, mo, children }: { tom: string; mo?: boolean; children: ReactNode }) {
   return (
-    <details className="them-ct group rounded-khung border" style={{ borderColor: 'var(--line)' }} open={mo || undefined}>
+    <details className="them-ct rounded-khung border" style={{ borderColor: 'var(--line)' }} open={mo || undefined}>
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3.5 text-[13px] font-semibold text-slate-200 sm:min-h-[40px] [&::-webkit-details-marker]:hidden">
-        <span aria-hidden className="inline-block transition-transform group-open:rotate-90">›</span><span className="shrink-0 whitespace-nowrap">{t('Thêm chi tiết')}</span><span className="min-w-0 truncate font-normal text-slate-400">{tom}</span>
+        <MuiChev noi nho mo={false} /><span className="shrink-0 whitespace-nowrap">{t('Thêm chi tiết')}</span><span className="min-w-0 truncate font-normal text-slate-400">{tom}</span>
       </summary>
       <div className="flex flex-wrap items-start gap-3.5 px-3.5 pb-3 pt-1 max-sm:flex-col max-sm:items-stretch">{children}</div>
     </details>
@@ -34,7 +35,7 @@ export function ThemChiTiet({ tom, mo, children }: { tom: string; mo?: boolean; 
 
 const tenLoai = (k: string) => INTERVENTION_KIND_LABEL[k as keyof typeof INTERVENTION_KIND_LABEL] ?? k;
 
-export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_THIEU_CASE, daDay = 0, ngay, luat, cuoi, phang, studentId, tienTo = '', xacNhan = false, gonThem = false, goc }: {
+export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_THIEU_CASE, daDay = 0, ngay, luat, cuoi, phang, studentId, tienTo = '', xacNhan = false, gonThem = false, goc, dsLoai, nhanLoai = t('Loại PA') }: {
   v: GiaTriPa; dat: (p: Partial<GiaTriPa>) => void;
   lf: ReturnType<typeof useLoiForm>; loi: readonly LoiTruong[];
   /** Thêm PA / Thay PA: chọn Loại. Không có = Loại khoá (Sửa PA, Xác nhận PA); `phang` mà không chọn Loại (Điều chỉnh) = không có ô Loại. */
@@ -59,6 +60,8 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   gonThem?: boolean;
   /** N339 (chủ SP 22/12): chọn PA không hỏi Người dạy, Số buổi — hai ô chỉ hiện khi PA đang có (`goc`) đã mang giá trị đó, để sửa / xoá được. */
   goc?: GiaTriPa;
+  /** Form Kết quả PA: loại được chọn và nhãn "Phương án mới"; chưa chọn loại (`kind` trống) thì chưa có ô Nội dung. */
+  dsLoai?: readonly string[]; nhanLoai?: string;
 }) {
   const k = (x: string) => tienTo + x;
   const kinds = interventionKindsFor();
@@ -76,11 +79,11 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
   const loai = chonLoai ? (
     <div>
       {/* S4-GD (Tutor 20/11, đề xuất 6): chip một hàng (xuống dòng khi hẹp) thay ô thả — chọn là xong; loại cần Head duyệt ghi ngay trên chip. Giá trị gửi lên (`kind`) và mọi nhánh ô theo loại giữ nguyên. */}
-      <Truong nhan={t('Loại PA')} batBuoc as="div">
-        <div role="group" aria-label={t('Loại PA')} className="flex flex-wrap gap-1.5">
-          {[...kinds.selfServe, ...kinds.proposals].map((k) => (
+      <Truong nhan={nhanLoai} batBuoc as="div" loi={lf.loiCua(loi, k('loai'))}>
+        <div {...lf.o(loi, k('loai'))} tabIndex={-1} role="group" aria-label={nhanLoai} className="flex flex-wrap gap-1.5 outline-none">
+          {(dsLoai ?? [...kinds.selfServe, ...kinds.proposals]).map((k) => (
             <NutChon key={k} nho chon={v.kind === k} onClick={() => doiLoai(k)}>
-              {kinds.proposals.includes(k) ? t('{tenLoai} · cần Head duyệt', { tenLoai: tenLoai(k) }) : tenLoai(k)}
+              {(kinds.proposals as readonly string[]).includes(k) ? t('{tenLoai} · cần Head duyệt', { tenLoai: tenLoai(k) }) : tenLoai(k)}
             </NutChon>
           ))}
         </div>
@@ -93,7 +96,7 @@ export function FormPa({ v, dat, lf, loi, chonLoai, quyChe, toiThieu = CHU_TOI_T
     {oTen}
   </>;
 
-  const noiDung = (
+  const noiDung = v.kind && (
     <Truong nhan={t('Nội dung')} batBuoc loi={lf.loiCua(loi, k('noi-dung'))} dem={{ co: chuThat(v.description, MAU_NOI_DUNG_PA).length, can: toiThieu }}>
       <OMau mau={MAU_NOI_DUNG_PA} rows={2} {...lf.o(loi, k('noi-dung'))} value={v.description} onChange={(x) => dat({ description: x })} />
     </Truong>

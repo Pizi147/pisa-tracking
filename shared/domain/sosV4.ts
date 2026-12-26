@@ -10,7 +10,7 @@
  * Case tạm (lượt chưa chốt): "Chờ chốt SOS" — không hạn / PA / việc.
  */
 import { interventionKindsFor } from './cases.ts';
-import { hanTheoNgay, PLAN_DECISIONS, soNgayHanXacNhan, type PlanDecision } from './cases.ts';
+import { hanTheoNgay, soNgayHanXacNhan, type PlanDecision } from './cases.ts';
 import { sosPlanEndDate, type AcademicSupportSpan } from './sos.ts';
 import { CHU_THEM_PA, type DeadlineKind } from './display.ts';
 import type { TrangThai } from './trangThai.ts';
@@ -24,7 +24,6 @@ import { kemKy, type PaKy } from './week.ts';
 export const hanXacNhan = (ngay: string, muc: { sosLevel?: number | null; urgency?: string | null; thuong?: boolean } = {}) => hanTheoNgay(ngay, soNgayHanXacNhan({ ...muc, moc: ngay }));
 
 export const GOI_Y_MO_TA_PA = t('Tập trung phần nào, kiến thức nào');   // Đợt 8 · N321                       // Q28-1; N273 c6: PA về chủ Case, bỏ "ai sẽ thực hiện"
-export const GOI_Y_KET_QUA_PA = t('Đã cải thiện ở phần nào, như thế nào, kết quả cụ thể');  // Q28-2; PR-LUI-a2: "ai" đã có ô Người phụ trách
 
 /** Mốc quy chế tính từ NGÀY XÁC NHẬN PA (§3.1d, K3-46): dùng lại `sosPlanEndDate` với createdOn = ngày xác nhận. */
 export function mocQuyChe(span: AcademicSupportSpan, ctx: { ngayXacNhan: string; nextMtSunday?: string | null; examDate?: string | null }): string | null {
@@ -77,18 +76,18 @@ export function laLanGhiCuoi(pa: { preset: boolean; followupDue: string | null; 
 }
 
 /** Quyết định được phép (T63, K3-12). Lần cuối: [] — form thành "Ghi kết quả cuối", không có khối Quyết định. */
-export function quyetDinhChoPa(pa: { preset: boolean }, lanCuoi: boolean): PlanDecision[] {
+export function quyetDinhChoPa(pa: { preset: boolean; mienPhi?: boolean }, lanCuoi: boolean): PlanDecision[] {
   if (lanCuoi) return [];
-  return pa.preset ? ['keep', 'adjust', 'ask_manager'] : [...PLAN_DECISIONS];
+  /* Đợt 39b (N494): "Thay PA" của PA quy chế là đề xuất PA khác (Head duyệt), không phải `replace` · Bổ trợ miễn phí kết thúc ở thẻ PA (còn Mini Test). */
+  return (['keep', 'replace', 'ask_manager', 'xin_ket_thuc'] as const).filter((x) => !(x === 'replace' && pa.preset) && !(x === 'xin_ket_thuc' && pa.mienPhi));
 }
 
 /**
- * OV-12e (chủ SP 14/10 tối): form kết quả hiện 3 nút Giữ nguyên · Điều chỉnh · Kết thúc PA; "Thay PA" và "Xin hỗ trợ QL" mở BÊN TRONG Điều chỉnh
- * (cùng "Sửa PA này" = `adjust`). Chỉ đổi cách bày — tập lựa chọn vẫn là `quyetDinhChoPa`, máy chủ không đổi.
+ * Đợt 39b (N494, khung v75): form kết quả hiện hai nút Tiếp tục · Điều chỉnh; Thay PA, Xin hỗ trợ Head, Kết thúc PA mở BÊN TRONG Điều chỉnh.
  */
 export function nhomQuyetDinh(ds: readonly PlanDecision[]): { tren: PlanDecision[]; dieuChinh: PlanDecision[] } {
-  const dieuChinh = (['adjust', 'replace', 'ask_manager'] as const).filter((x) => ds.includes(x));
-  const tren = (['keep', 'adjust', 'end'] as const).filter((x) => (x === 'adjust' ? dieuChinh.length > 0 : ds.includes(x)));
+  const dieuChinh = ds.filter((x) => x !== 'keep');
+  const tren = (['keep', 'adjust'] as const).filter((x) => (x === 'adjust' ? dieuChinh.length > 0 : ds.includes(x)));
   return { tren, dieuChinh };
 }
 

@@ -42,22 +42,22 @@ export async function runPrFormPaGonTests(t: YThucTestKit) {
     assert(/it\.group === 'xac_nhan_pa' \?/.test(ds) && ds.includes('cv-viec'), 'dòng Phương án mở đầu bằng việc cần làm');
   });
 
-  check('FPG-4 · web: Kết quả PA Tutor — "Đánh giá tutor" gập mặc định (mở sẵn khi đã có đánh giá); Quyết định chọn sẵn Giữ nguyên (XM-2)', () => {
+  check('FPG-4 · web: Kết quả PA Tutor — "Đánh giá tutor" gập mặc định (mở sẵn khi đã có đánh giá); Quyết định không chọn sẵn (Đợt 39b, N494 thay XM-2)', () => {
     const goc = join(process.cwd(), 'web/src/modules/cases');
     const bt = readFileSync(join(goc, 'BuoiTutorO.tsx'), 'utf8');
     assert(/<details className="group rounded-khung border"[^>]*open=\{coGi \|\| undefined\}/.test(bt) && bt.includes("t('Đánh giá tutor')"), 'Đánh giá tutor gập');
     const cn = readFileSync(join(goc, 'CapNhatTuan.tsx'), 'utf8');
-    assert(cn.includes("useState<PlanDecision | ''>(g?.decision ?? (pa.lanCuoi ? '' : 'keep'))"), 'Quyết định mặc định Giữ nguyên');
+    assert(cn.includes("useState<LuaChonKq | ''>((g && chonCu(g)) ?? '')"), 'Quyết định không chọn sẵn');
   });
 
-  check('FPG-5 · c2d Kết quả cuối Bổ trợ miễn phí: % Mini Test tự tính; tick "hoàn thành Case" tự bật từ đúng ngưỡng (70 % = bật, 69 % / tổng trống = tắt); Người dạy gập "Thêm chi tiết"', () => {
+  check('FPG-5 · c2d Kết quả cuối Bổ trợ miễn phí: % Mini Test tự tính; đúng ngưỡng 70 % là đạt; Người dạy gập "Thêm chi tiết"', () => {
     const nguong = d.nguongMiniTest(null);
     assert(Math.abs(nguong - 0.7) < 1e-9, `ngưỡng chung Mini Test 70 % (đang ${nguong})`);
-    const bat = (dung: string, tong: string) => d.hoanThanhCaseBatSan({ ketThuc: true, outcome: 'partial', boTroMienPhi: true, mtTyLe: mt.tyLeMiniTest(dung, tong), mtNgay: null });
+    const bat = (dung: string, tong: string) => { const x = mt.tyLeMiniTest(dung, tong); return x !== null && x >= nguong; };
     assert(mt.tyLeMiniTest('14', '20') === 0.7 && mt.chuPtMiniTest(0.7) === '70', '14 / 20 → 70 %');
-    assert(bat('14', '20') === true && bat('7', '10') === true && bat('21', '30') === true && bat('70', '100') === true, 'đúng 70 % → bật');
-    assert(bat('69', '100') === false && bat('13', '20') === false, '69 % / 65 % → tắt');
-    assert(mt.tyLeMiniTest('14', '') === null && bat('14', '') === false && bat('', '20') === false, 'tổng / đúng trống → không %, tắt');
+    assert(bat('14', '20') === true && bat('7', '10') === true && bat('21', '30') === true && bat('70', '100') === true, 'đúng 70 % → đạt');
+    assert(bat('69', '100') === false && bat('13', '20') === false, '69 % / 65 % → chưa đạt');
+    assert(mt.tyLeMiniTest('14', '') === null && bat('14', '') === false && bat('', '20') === false, 'tổng / đúng trống → không %');
     assert(mt.tyLeMiniTest('21', '20') === null && mt.tyLeMiniTest('5', '0') === null, 'đúng > tổng, tổng 0 → không %');
     const cn = readFileSync(join(process.cwd(), 'web/src/modules/cases/CapNhatTuan.tsx'), 'utf8');
     assert(/coMiniTest && <ThemChiTiet[\s\S]{0,600}\{oNguoi && [\s\S]{0,200}<Truong nhan=\{t\('Ngày ghi'\)\}/.test(cn), 'lần cuối Bổ trợ miễn phí: Người dạy + Ngày ghi vào "Thêm chi tiết" (c2d-xm: không dòng "Ghi ngày · Đổi")');

@@ -24,6 +24,7 @@ export async function runPrDot49bTests(t: YThucTestKit) {
   const dm: any = await import('../../../shared/domain/index.ts');
   const { cauDong, gopTin } = await import('../../../shared/domain/cauTin.ts') as any;
   const { dichMau } = await import('../../../shared/i18n/index.ts');
+  const { EN } = await import('../../../shared/i18n/en.ts');
   const mywork: any = await import('../worklist/mywork.ts');
   const tl: any = await import('../yThuc/traLai.ts');
   const baoPh: any = await import('../yThuc/baoPhTvv.ts');
@@ -109,6 +110,7 @@ export async function runPrDot49bTests(t: YThucTestKit) {
     for (const loai of LOAI) {
       const id = taoThe(loai, emMoi(), { hocVienId: null, chiNhanhId: cn, duLieu: loai === 'y_thuc' ? { kind: 'wl_3' } : {} })!, viec = tinThe(id)[0].title.replace('Việc mới · Duyệt ', '');
       assert(!/[à-ỹđ]/i.test(dichMau('en', viec)), `${loai}: ${dichMau('en', viec)}`);
+      assert(viec.split(' · ')[0] in EN, `${loai}: "${viec}" chưa có khoá riêng, đang dịch theo mẫu gần giống ("${dichMau('en', viec)}")`);
     }
   });
   check('D49b-5 · đề nghị đổi hạn việc của HV → Head một tin nói tên việc; việc tay có người giao → chỉ người giao, một tin như cũ', () => {

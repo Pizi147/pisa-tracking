@@ -72,7 +72,7 @@ export function ONhanXet({ nhan, phu, giaTri, onLuu, nenCo = false, kyNang = nul
           {tt === 'dang' && <span className="text-slate-500">{t('Đang lưu…')}</span>}
           {tt === 'xong' && <span className="text-slate-500">{t('Đã lưu')}</span>}
           {tt === 'loi' && (
-            <button type="button" className="appearance-none border-0 bg-transparent p-0 text-xs font-semibold text-bad underline"
+            <button type="button" className="tai-cho appearance-none border-0 bg-transparent p-0 text-xs font-semibold text-bad"
               onMouseDown={(e) => e.preventDefault()} onClick={() => void luu()}>{t('Chưa lưu — thử lại')}</button>
           )}
         </span>
@@ -142,7 +142,7 @@ export function NhomTaiCho({ skill, giaTri, onLuu }: { skill: string; giaTri: st
           {tt === 'dang' && <span className="text-slate-500">{t('Đang lưu…')}</span>}
           {tt === 'xong' && <span className="text-slate-500">{t('Đã lưu')}</span>}
           {tt === 'loi' && (
-            <button type="button" className="appearance-none border-0 bg-transparent p-0 text-xs font-semibold text-bad underline" onClick={() => void luu(v)}>
+            <button type="button" className="tai-cho appearance-none border-0 bg-transparent p-0 text-xs font-semibold text-bad" onClick={() => void luu(v)}>
               {t('Chưa lưu — thử lại')}
             </button>
           )}
