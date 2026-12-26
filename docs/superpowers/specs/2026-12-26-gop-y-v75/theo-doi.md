@@ -104,7 +104,11 @@ Việc cũ: đều tính khi đọc nên 260 + 59 việc đang trống tự đ�
 
 ## 4 · [HỎI] chủ SP (kèm khuyến nghị)
 
-**Chủ SP 26/12 (N495 ⑮): 1 và 2 theo khuyến nghị.** 3 đến 6: hỏi cùng bản vẽ lượt 3; chưa trả lời thì theo khuyến nghị.
+**Chủ SP 26/12 (N495 ⑮): 1 và 2 theo khuyến nghị.** **N499:** 3, 4 theo khuyến nghị; 5 đã giải thích lại, chờ trả lời; **6: CÓ nhận chuông**.
+
+**Việc thêm vào T1 (N499):**
+- Chuông của việc con tới cả người theo dõi việc chính, trừ người vừa làm và người đã tự bỏ theo dõi. Một sự kiện, một người chỉ nhận một tin, dù theo dõi cả hai. Người không được xem việc con thì tin mở việc chính, không mở thêm quyền. Đo số chuông trước và sau trên bản chép, ghi vào PR.
+- Ai cũng tự bỏ theo dõi được ở mọi loại việc, kể cả Vận hành và người mặc định; bỏ rồi không tự vào lại, có Hoàn tác. Bỏ hộ người khác: quyền giữ như nay.
 
 1. Case, PA: hiện người theo dõi của việc chính SOS không? **Nên có**, chỉ hiện tên, không thêm dòng ở Đang theo dõi (giữ N204 ②).
 2. Chấm Test, Báo cáo PH: giữ không ai theo dõi và ẩn hẳn ô trống? **Nên**, vì Head xem đủ ở trang Test và Báo cáo.

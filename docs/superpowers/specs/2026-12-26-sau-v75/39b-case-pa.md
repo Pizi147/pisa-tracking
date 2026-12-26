@@ -211,4 +211,4 @@ Gọi skill `thiet-ke` trước (việc theo khung đã duyệt, không vẽ l�
 | ④ | Chia hai PR | Đã chốt, PTA 26/12 |
 | ⑤ | PR 2 chạy `/security-review`, `/code-review high` | Đã chốt, PTA 26/12 |
 
-**Giữ như nay vì chưa ai bảo đổi:** Bổ trợ miễn phí kết thúc sớm bằng Mini Test hoặc "Không làm Mini Test" (Head nhận thẻ Báo), không ra thẻ `ket_thuc_pa`. "Mở lại PA" vẫn cho GV phụ trách và GVCN, kể cả PA do Head tự kết thúc ở thẻ PA.
+**Giữ như nay vì chưa ai bảo đổi:** Bổ trợ miễn phí kết thúc sớm bằng Mini Test hoặc "Không làm Mini Test" (Head nhận thẻ Báo), không ra thẻ `ket_thuc_pa`. "Mở lại PA" vẫn cho GV phụ trách và GVCN, kể cả PA do Head tự kết thúc ở thẻ PA (chủ SP chốt N499 ③).
