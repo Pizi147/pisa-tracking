@@ -150,6 +150,7 @@ Bạn làm phần 53b của Đợt 53 trong repo PISA Tracking: bảy lỗi treo
 - `QuayLaiHoc.tsx`: ẩn ô KCK với người không đặt được, dùng cờ `datKck` như panel Chuyển lớp ([XM] 8). Vài dòng "Khi chuyển, web sẽ" chưa có bản Anh ([XM] 9).
 - Xếp hàng loạt: phần lịch (`xepCoHoanTac`) chụp cuối lô, người khác sửa điểm hoặc lịch của HV trước đúng lúc máy còn lưu HV sau thì Hoàn tác ghi đè. Chụp theo từng HV như phần SOS ([XM] 6).
 - Nhật ký quản trị bản Anh còn "Không có Test", "10 tuần" ([XM] 3 của `ban-giao-50a-2.md`).
+- **Hoàn tác "Tuần bắt đầu, Dời MT theo" trả cả hạn chấm** (rà Đợt 54, có từ trước): hạn chấm trong `nghia_vu` còn ở tuần mới sau Hoàn tác, 8 trong 32 HV thử. Dựng lại trên bản gốc trước khi sửa; `dongDaoLoTrinhNhieu` chưa chụp `nghia_vu` như `dongLich` ở `keHoach/hoanTacLich.ts`.
 - **N518:** Báo cáo tháng của lớp không có Test chỉ đòi môn HV đang học. `classes/baoCaoPh.ts`: hai nơi gọi `phanKhongCan(bo, lopFt(c), monCuaDot(…), …)` nay chỉ lọc cho FT; thêm lớp `khongCoTest(c)`, lấy môn đăng ký ở lộ trình đang học ở lớp đó, không thêm câu SQL cho từng HV. Phép đỏ: HV chỉ học Toán thì số còn thiếu, việc, chuông, người viết, Xuất đều chỉ tính Chung và Toán; đổi môn giữa tháng thì tính lại, chữ đã viết của môn cũ còn; HV học đủ môn và lớp BE, PET, KET, FT không đổi.
 
 ```text
