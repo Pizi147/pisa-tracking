@@ -114,3 +114,22 @@ Phép cũ đổi theo luật mới: `prHvLopViec`, `prSoLieu2511`, `prDot39a1`, 
 - Tắt "Chưa làm" rồi mở một việc đã xong: đủ nội dung, sửa được.
 - CX, Lead TVV mở lớp và HV: không thấy Case, PA, bài chấm.
 - Không thi, Chọn bước tiếp, Nhận xét cuối ở khối HV vẫn chạy.
+
+## Sau khi PTA rà (27/12)
+Đầu nhánh lúc rà: `8bee7fee5`. Ba lỗi, mỗi lỗi có phép đỏ trước rồi mới sửa.
+
+| Lỗi | Sửa | Commit | Phép |
+|---|---|---|---|
+| GĐCN hoặc Head kiêm CX mở lớp của chi nhánh mình: không có cột việc cả lớp (bản chép thật: một tài khoản, 57 lớp) | đi cùng đường góc nhìn lớp như GVCN; quyền làm vẫn tính bằng tài khoản thật | `5f611d107` | 41c-2e |
+| Xong việc cuối cùng của lớp: cột ẩn, kéo khung đang mở biến mất theo | cột chỉ ẩn khi không khung nào mở | `74154e659` | 41c-6b |
+| Trang Công việc, đang ở mục Học thuật bấm "Việc khác với HV này": bị đưa về "Mọi việc" | hàm mở việc đọc địa chỉ hiện tại | `bbc87ba88` | 41c-8b |
+
+**Quét bản chép dữ liệu thật**, nền `aeec91a68` so với bản đã sửa: 82 tài khoản, 90 lớp (3.631 cặp), 368 HV (10.704 cặp, có HV Tạm dừng, dừng học, không lớp, vừa chuyển lớp). Việc tự giao của người khác lọt ra: 0 (đối chiếu người tạo và người nhận trong DB). Việc lớp khác: 0. Đổi mã từ chối: 0. Việc "của bạn" bị mất: 0; thêm 1 dòng Nhận Case. Cờ làm thay, đổi người trên việc của chính mình: không đổi. Đọc nhiều phần chung một request, 192 cặp người và lớp: khớp đọc riêng.
+
+- Số câu của người kiêm Head, GĐCN và CX: giữa 94, cao nhất 99 (nền 70 và 73). Trần chung 100, còn sát.
+- HT-1 của `prDot28b1` chạy lại ở nền: đỏ đúng 29 và 23 lượt.
+- Đã bấm: gõ dở rồi bấm "Việc khác" thì hỏi một lần, Ở lại còn chữ, Bỏ chữ thì sang việc và có Quay lại. Xong rồi Hoàn tác: số đầu cột, "Đã xong", Hồ sơ HV cùng đổi.
+
+**[XM] thêm**
+- 8. Người kiêm Head và CX: cột lớp có việc học thuật của người khác, trang Công việc › Tất cả vẫn ẩn (luật CX 03/12). Có cho trang Công việc theo vai rộng nhất không?
+- 9. Bổ sung hồ sơ: CX thấy ở Hồ sơ HV, không thấy ở cột lớp.
