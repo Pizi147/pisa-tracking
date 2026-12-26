@@ -13,7 +13,6 @@ const VAI_KIEU: Record<string, readonly VaiVh[]> = {
   bao_ph_yt: ['TVV'], phoi_hop_tvv: ['TVV'], bo_sung_ho_so: ['TVV'], thi_that: ['TVV'], buoc_tiep: ['TVV'],   // N6: hai việc sau thi của TVV; HV không có TVV → Head (đường lùi)
   meeting_xep_lich: ['BPXL', 'TVV'], nhan_tin: ['BPXL', 'TVV'],
   meeting_ket_qua: ['CX', 'GĐCN'],
-  bc_ph_qua_han: ['Head'],
 };
 /** Việc học thuật (Case, PA, Mini test…) → GV. */
 const vaiKieu = (kieu: string): readonly VaiVh[] => VAI_KIEU[kieu] ?? ['GV'];

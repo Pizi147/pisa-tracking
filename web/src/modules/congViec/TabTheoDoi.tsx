@@ -259,7 +259,7 @@ function ThanTheoDoi({ d, onDong }: { d: DongTd; onDong: () => void }) {
   }
   if (d.loai === 'van_hanh') return <PanelVanHanhTheoDoi key={khoaTd(d)} d={d} onDong={onDong} />;
   /* PR Theo dõi việc: panel của chính việc (Nhập điểm · Viết Báo cáo PH · Case) — ô Theo dõi + Nhật ký ở khối đầu; ghi được hay không theo quyền máy chủ. */
-  /* Đợt 7 · Việc 1: dòng nhắc MT — máy chủ kèm dòng Công việc của việc (đã xong: dòng tối thiểu có lộ trình) → panel Lịch MT / Chốt ngày thi / Nhập MT cũ. */
+  /* Đợt 7 · Việc 1: dòng nhắc MT — máy chủ kèm dòng Công việc của việc (đã xong: dòng tối thiểu có lộ trình) → panel Lịch MT / Chốt ngày thi. */
   if (d.viec) return <PanelViec key={khoaTd(d)} it={d.viec} onDong={onDong} onDaLam={() => {}} onTiep={null} />;
   if (d.loai === 'bc_ph' && d.khoa) {
     const [, nguoi, lop] = d.khoa.split(':');

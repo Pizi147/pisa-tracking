@@ -24,7 +24,6 @@ async function napLamTaiCho(): Promise<{ lamTaiCho: (x: any) => boolean; moCaDon
 
 /** Nhóm không mở panel mà mở TRANG — có chủ đích (kèm lý do). Nhóm mới không làm tại chỗ phải được ghi vào đây, không thì đỏ. */
 const MO_TRANG: Record<string, string> = {
-  bc_ph_qua_han: 'tab Báo cáo PH của lớp (nhắc GV hoặc tự viết)',
   missing_data: 'nhập điểm / mốc thi cần cả trang',
 };
 /** Nhóm khai trong `GROUP_META` nhưng máy chủ không còn dựng dòng. */
