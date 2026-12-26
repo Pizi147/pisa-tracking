@@ -200,10 +200,11 @@ export async function runPrDot53cTests(t: any) {
   const cycles: any = await import('../fasttrack/cycles.ts');
   const doiLt: any = await import('../fasttrack/doiLoTrinh.ts');
   const sched: any = await import('../classes/schedule.ts');
+  const skill: any = await import('../fasttrack/skillSchedule.ts');
   const cyCua = (sid: number) => one(`SELECT id, start_period_id sp, route FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid);
   /** Hạn chấm còn tính của HV (`cap_nhat`, dòng đã thôi tính không kể). */
   const han = (sids: number[]) => all(`SELECT khoa, han, han_goc, tuan, nguoi, khong_tinh FROM nghia_vu WHERE khong_tinh IS NOT 'da-xoa' AND hoc_vien IN (${sids.join(',')}) ORDER BY khoa`).map((r) => JSON.stringify(r));
-  check('53c-8 · Hoàn tác Tuần bắt đầu (dời MT theo), Lộ trình đang học, khai giảng cả lớp: hạn chấm về đúng như trước', that(() => {
+  for (const tay of [false, true]) check(`53c-8 · Hoàn tác Tuần bắt đầu (dời MT theo), Lộ trình đang học, khai giảng cả lớp: hạn chấm về đúng như trước${tay ? ', cả hạn Head đặt tay cho một kỹ năng' : ''}`, that(() => {
     const thuHoan = (ten: string, sids: number[], lam: () => any, hoan: (kq: any) => void) => {
       const truoc = han(sids); assert(truoc.length > 0, `${ten}: HV chưa có hạn chấm`);
       const kq = xong(lam()); assert(han(sids).join() !== truoc.join(), `${ten}: lần đổi không đổi hạn chấm nào`);
@@ -211,11 +212,14 @@ export async function runPrDot53cTests(t: any) {
     };
     const a = hvFt(), ca = cyCua(a);
     const moi = week.mondayOf(addDays(TODAY, 28)); pid(4);
+    const HAN = addDays(TODAY, 90), hanTay = () => one(`SELECT deadline_override d FROM attempt_skills WHERE attempt_id = ? AND skill = 'listening'`, luotMt1(a)).d;
+    if (tay) { xong(skill.setSkillDeadline(HEAD, luotMt1(a), 'listening', HAN, 'Người chấm nghỉ')); assert(han([a]).some((x) => x.includes(HAN)), 'sổ chưa ghi hạn đặt tay'); }
     thuHoan('Tuần bắt đầu', [a], () => cycles.updateCycleCoHoanTac(HEAD, ca.id, { startWeek: moi, doiMt: true }), (r) => cycles.hoanTacTuanBatDau(HEAD, ca.id, r.dao));
     const rt = one(`SELECT code FROM routes WHERE status = 'active' AND code NOT IN (?, 'KHAC') ORDER BY seq DESC LIMIT 1`, ca.route).code;
     thuHoan('Lộ trình', [a], () => doiLt.doiLoTrinh(HEAD, ca.id, { route: rt }), (r) => doiLt.hoanTacDoiLoTrinh(HEAD, ca.id, r.dao));
     const kg = one('SELECT start_period_id sp FROM classes WHERE id = ?', FT).sp; chay('UPDATE learning_cycles SET start_period_id = ? WHERE id = ?', kg, ca.id); xoaNho();
     thuHoan('Khai giảng', [a], () => sched.setClassProgress(HEAD, FT, { startPeriodId: pid(4), doiMt: true }), (r) => sched.setClassProgress(HEAD, FT, { startPeriodId: kg, dao: r.dao }));
+    if (tay) bang(hanTay(), HAN, 'hạn đặt tay');
   }));
 
   // ---------------------------------------------------------------- Bản Anh: khối "Khi chuyển, web sẽ", giá trị ở Nhật ký quản trị
