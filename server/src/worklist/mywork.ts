@@ -928,16 +928,21 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
  * GD-7a: việc Nhập điểm của NGƯỜI XEM với MỘT em — cùng nguồn (`listAttempts` → `myPendingDetail`) và cùng hàm gom (`gomBaiNhapDiem`) với `myWork`,
  * nên cùng khoá `score:…`; chỉ đọc lượt của em này (một lần `listAttempts` theo `studentId`), không quét phạm vi.
  */
-export function viecNhapDiemCuaEm(p: Principal, studentId: number, today: string, lopId: number | null): WorkItem[] {
+export function viecNhapDiemCuaEm(p: Principal, studentId: number, today: string, lopId: number | null, tatCa = false): WorkItem[] {
   /* Cùng cổng `nhapDiemTheoEm`: người xem không có phân công ở lớp em đang học (và không có SCORE_EDIT ở đó) thì không có việc Nhập điểm — khỏi đọc lượt. */
-  if (!lopId || !(p.assignments.some((a) => a.classId === lopId && activeAt(a, today)) || giuOCu(p, lopId) || can(p, PERMISSIONS.SCORE_EDIT, { classId: lopId }))) return [];
+  if (!lopId || !(tatCa || p.assignments.some((a) => a.classId === lopId && activeAt(a, today)) || giuOCu(p, lopId) || can(p, PERMISSIONS.SCORE_EDIT, { classId: lopId }))) return [];
   const dongs: BaiChuaCham[] = [];
-  for (const a of listAttempts(p, { studentId, chiDangHoc: true, chiConO: true }).rows as any[]) {
-    if (a.status === 'cancelled') continue;
-    for (const c of (a.myPendingDetail ?? []) as any[]) {
-      if (!vaoChamTest(c, mondayOfDate(today))) continue;
-      dongs.push({ classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null, kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId,
-        studentName: a.studentName, skill: c.skill, deadline: c.deadline, ownerId: p.userId, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null });
+  const luot = (listAttempts(p, { studentId, chiDangHoc: true, chiConO: true, ...(tatCa ? { scope: 'managed' as const } : {}) }).rows as any[]).filter((a) => a.status !== 'cancelled');
+  /* 41c `tatCa`: + bài của GV khác, người chấm như khối "Của GV" của `myWork` (chưa phân công → Head chi nhánh). Speaking chấm chéo không là việc của ai. */
+  const giu = tatCa ? nguoiGiuO([...new Set(luot.map((a) => a.classId).filter((x): x is number => x != null))], today) : null;
+  for (const a of luot) {
+    const them = (c: any, ownerId: number | null, chuaPc = false) => vaoChamTest(c, mondayOfDate(today)) && dongs.push({ classId: a.classId ?? null, classCode: a.classCode ?? null, attemptNo: a.attemptNo ?? null,
+      kind: a.kind ?? null, attemptId: a.id, studentId: a.studentId, studentName: a.studentName, skill: c.skill, deadline: c.deadline, ownerId, overdue: !!c.overdue, periodId: c.periodId ?? null, weekStart: c.weekStart ?? null, chuaPc });
+    for (const c of (a.myPendingDetail ?? []) as any[]) them(c, p.userId);
+    if (giu) for (const c of (a.pendingDetail ?? []) as any[]) {
+      if (laChamCheo(a.kind, c.skill)) continue;
+      const u = a.classId ? giu(a.classId, c.skill, c.weekStart)?.userId ?? null : null;
+      if (u !== p.userId) them(c, u ?? (a.classId ? headCua(a.branchId ?? null) : null), !!a.classId && u === null);
     }
   }
   return dongs.length ? gomBaiNhapDiem(p, today, (id) => (id ? bangLop().get(id)?.ct ?? null : null), dongs, true) : [];

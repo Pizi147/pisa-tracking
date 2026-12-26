@@ -8,7 +8,7 @@ export async function runPrDot41cTests(t: any) {
   const { xoaNho }: any = await import('../platform/nguCanhRequest.ts');
   const perms: any = await import('../permissions.ts');
   const { mucThayViec, NHOM_VIEC_CX }: any = await import('../worklist/thayViec.ts');
-  const { viecTheoEmCuaLop }: any = await import('../classes/viecTheoEm.ts');
+  const { viecTheoEmCuaLop, viecXongCuaLop }: any = await import('../classes/viecTheoEm.ts');
   const { myWork, lamThayCua, NHOM_VIEC_TVV }: any = await import('../worklist/mywork.ts');
   const { nguoiPhamViViec }: any = await import('../worklist/xemViec.ts');
   const mt: any = await import('../worklist/mgmttasks.ts');
@@ -147,5 +147,70 @@ export async function runPrDot41cTests(t: any) {
       }
     }
     assert(cxCo > 0 && leadCo > 0, `dữ liệu mẫu: CX ${cxCo}, Lead TVV ${leadCo}`);
+  }));
+
+  // ---------------------------------------------------------------- Việc 3
+  const { studentProfile }: any = await import('../students/profile.ts');
+  const hoSo = (p: any, sid: number) => { xoaNho(); return studentProfile(p, sid).dauHoSo.viec as { cuaBan: any[]; nguoiKhac: any[] }; };
+  const LOAI_CASE = ['nguyen-nhan', 'de-ra-pa', 'xac-nhan-pa', 'ghi-ket-qua', 'mini-test', 'cho-duyet', 'nhap-diem'];
+
+  check('41c-3a · Hồ sơ HV: GV bộ môn, TVV, BPXL chỉ việc mình; GVCN thấy đủ Case, trao đổi PH, xếp lịch họp, chia theo tầng; không việc tự giao; CX không Case', thu(() => {
+    /* HV mẫu: Case của GV bộ môn đang có việc + một buổi họp chờ xếp + việc trao đổi PH của TVV (dựng thêm hai việc sau nếu thiếu). */
+    const uv = all(`SELECT DISTINCT e.student_id AS s FROM enrollments e JOIN students s ON s.id = e.student_id AND s.status = 'active' JOIN sos_cases c ON c.student_id = e.student_id AND c.status != 'done' AND c.owner_user_id != ?
+        WHERE e.class_id = ? AND e.status = 'active' ORDER BY e.student_id`, GVCN.userId, LOP).map((r) => r.s as number);
+    const sid = uv.find((x) => hoSo(HEAD, x).nguoiKhac.some((v) => ['nguyen-nhan', 'de-ra-pa', 'xac-nhan-pa', 'ghi-ket-qua'].includes(v.loai) && v.nguoi.id && v.nguoi.id !== GVCN.userId))!;
+    assert(sid, 'dữ liệu mẫu: HV có Case của GV bộ môn');
+    chay('UPDATE students SET consultant_user_id = ? WHERE id = ?', TVV.userId, sid);
+    const luot = one(`SELECT id FROM assessment_attempts WHERE student_id = ? AND kind = 'mock' ORDER BY attempt_no LIMIT 1`, sid).id;
+    chay(`UPDATE sos_coordination_actions SET status = 'done' WHERE student_id = ? AND status = 'pending'`, sid);
+    const ph = Number(chay(`INSERT INTO sos_coordination_actions (attempt_id, student_id, kind, status, created_at) VALUES (?, ?, 'meeting_cx', 'pending', ?)`, luot, sid, `${TODAY}T00:00:00Z`).lastInsertRowid);
+    const bpxl = taoNguoi('bpxl4', 'scheduler', CN);
+    chay(`INSERT INTO meeting_phan (phoi_hop_id, student_id, phan, branch_id, trang_thai, nguoi_luat, tao_luc) VALUES (?, ?, 'xep_lich', ?, 'mo', ?, ?)`, ph, sid, CN, bpxl.userId, `${TODAY}T00:00:00Z`);
+    chay(`INSERT INTO viec_bao_ph (student_id, phoi_hop_id, nhan, han, trang_thai, tao_luc) VALUES (?, ?, 'Phối hợp SOS · MT1', ?, 'mo', ?)`, sid, ph, addDays(TODAY, 2), `${TODAY}T00:00:00Z`);
+    const tuGiao = mt.createMgmtTask(HEAD, { title: 'Head tự giao 41c-3', assigneeUserId: HEAD.userId, due: addDays(TODAY, 2), branchId: CN, studentIds: [sid] }).id;
+    const giaoTvv = mt.createMgmtTask(HEAD, { title: 'Head giao TVV 41c-3', assigneeUserId: TVV.userId, due: addDays(TODAY, 2), branchId: CN, studentIds: [sid] }).id;
+
+    const gv = hoSo(GVCN, sid), tang = (k: RegExp) => [...gv.cuaBan, ...gv.nguoiKhac].filter((v) => k.test(v.key)).map((v) => v.tang);
+    assert(gv.nguoiKhac.some((v) => v.caseId && v.nguoi.id && v.tang === 'gv'), `GVCN thiếu Case của GV bộ môn: ${JSON.stringify(gv.nguoiKhac.map((v) => [v.key, v.tang]))}`);
+    bang(tang(/^bao-ph/), ['tvv'], 'tầng việc PH'); bang(tang(/^meeting_xep_lich/), ['xep-lich'], 'tầng xếp lịch họp'); bang(tang(new RegExp(`^mgmt:${giaoTvv}$`)), ['tvv'], 'việc tay giao TVV');
+    assert(gv.nguoiKhac.find((v) => /^meeting_xep_lich/.test(v.key)).nguoi.id === bpxl.userId, 'buổi họp đứng tên BPXL, không đứng tên GVCN');
+    assert(gv.cuaBan.every((v) => v.tang === 'ban') && gv.nguoiKhac.every((v) => v.tang !== 'ban'), 'tầng "của bạn" lệch');
+    for (const p of [GVCN, GVBM, TVV, CX, bpxl, taoNguoi('gd4', 'branch_director', CN), taoNguoi('lead4', 'lead_consultant', CN)])
+      assert(!JSON.stringify(studentProfile(p, sid).dauHoSo).includes('Head tự giao 41c-3') && !JSON.stringify(hoSo(p, sid)).includes(`mgmt:${tuGiao}"`), `${p.fullName}: lộ việc Head tự giao`);
+    assert(hoSo(HEAD, sid).cuaBan.some((v) => v.key === `mgmt:${tuGiao}`), 'Head thấy việc của mình');
+
+    const bm = [...new Set(gv.nguoiKhac.filter((v) => v.tang === 'gv' && v.nguoi.id).map((v) => v.nguoi.id))].map(nguoi);
+    for (const p of [...bm, GVBM, TVV, bpxl]) {
+      const v = hoSo(p, sid);
+      assert(v.nguoiKhac.length === 0, `${p.fullName} thấy việc người khác: ${JSON.stringify(v.nguoiKhac.map((x) => x.key))}`);
+      for (const x of v.cuaBan) assert(x.nguoi.id === p.userId, `${x.key} không phải của ${p.fullName}`);
+    }
+    assert(bm.length > 0 && bm.some((p) => hoSo(p, sid).cuaBan.some((v) => v.caseId)), 'GV bộ môn vẫn thấy Case của mình');
+    assert(hoSo(TVV, sid).cuaBan.some((v) => /^bao-ph/.test(v.key)), 'TVV thấy việc trao đổi PH');
+    const cx = hoSo(CX, sid), dsCx = [...cx.cuaBan, ...cx.nguoiKhac];
+    assert(!dsCx.some((v) => LOAI_CASE.includes(v.loai)), `CX thấy Case: ${JSON.stringify(dsCx.map((v) => v.key))}`);
+    assert(dsCx.some((v) => /^bao-ph/.test(v.key)) && dsCx.some((v) => /^meeting_xep_lich/.test(v.key)), `CX thiếu trao đổi PH hoặc họp: ${JSON.stringify(dsCx.map((v) => v.key))}`);
+    const lead = hoSo(nguoi(one(`SELECT id FROM users WHERE code = '41c-lead4'`).id), sid);
+    assert(lead.nguoiKhac.some((v) => /^bao-ph/.test(v.key)) && lead.nguoiKhac.every((v) => v.nguoi.id === TVV.userId || nguoiPhamViViec(nguoi(one(`SELECT id FROM users WHERE code = '41c-lead4'`).id), 'gv').includes(v.nguoi.id)), 'Lead TVV chỉ TVV trong đội');
+  }));
+
+  check('41c-3b · hai hồ sơ khớp: với mọi HV lớp mẫu, việc của HV ở cột lớp = việc ở Hồ sơ HV, cùng người làm (GVCN, Head)', thu(() => {
+    /* Trừ việc cấp lớp, thẻ chờ duyệt, dòng tuyến SOS (Hồ sơ HV chỉ có các bước — N206 Q3), Xếp lịch MT của Head (Hồ sơ HV chưa từng có),
+       việc gắn lớp khác của HV (Trao đổi với PH về bài ở lớp cũ: nằm ở cột lớp đó); Bổ sung hồ sơ một dòng mỗi người × lớp nên so theo HV. */
+    let so = 0;
+    const lech = new Set<string>();
+    xoaNho(); const lopCuaViec = new Map<string, number>(myWork(HEAD, { nguoi: 'tat-ca' }).items.filter((x: any) => x.classId !== null).map((x: any) => [x.key, x.classId]));
+    for (const { id, u } of lopGvcn.filter((l) => lopCua(l.id).branchId === CN)) for (const p of [nguoi(u), HEAD]) {
+      const cot = goi(p, id).cot as any[];
+      for (const { s } of all(`SELECT e.student_id AS s FROM enrollments e JOIN students x ON x.id = e.student_id AND x.status = 'active' WHERE e.class_id = ? AND e.status = 'active'`, id)) {
+        const oLop = cot.filter((x) => x.group !== 'missing_data').filter((x) => (x.studentId === s && (!x.key.startsWith('sos_cha:') || x.chonBuoc)) || (x.emIds?.includes(s) && ['score', 'bo_sung_ho_so'].includes(x.group))).map((x) => `${x.key}=${x.ownerId}`).sort();
+        const v = hoSo(p, s), oHv = [...v.cuaBan, ...v.nguoiKhac].filter((x) => !((lopCuaViec.get(x.key) ?? id) !== id) && x.loai !== 'cho-duyet' && !['ban-giao', 'ban-giao-mon', 'van-hanh'].includes(x.loai)).map((x) => `${x.key}=${x.nguoi.id}`).sort();
+        for (const k of oLop) if (!oHv.includes(k)) lech.add(`thiếu ở HV ${k.replace(/\d+/g, '#')} ${p === HEAD ? 'Head' : 'GVCN'}`);
+        for (const k of oHv) if (!oLop.includes(k)) lech.add(`thừa ở HV ${k.replace(/\d+/g, '#')} ${p === HEAD ? 'Head' : 'GVCN'}`);
+        so += oLop.length;
+      }
+    }
+    bang([...lech], [], 'hai hồ sơ lệch');
+    assert(so > 60, `so quá ít: ${so}`);
   }));
 }

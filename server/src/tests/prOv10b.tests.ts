@@ -246,7 +246,7 @@ export async function runPrOv10bTests(t: YThucTestKit) {
     xoaNho();
   });
 
-  check('OV10b-13 · khối Đang xử lý (TVV): việc của người khác, không có việc của TVV; việc đã xong không hiện', () => {
+  check('OV10b-13 · 41c: TVV không nhận việc Case của GV; Head nhận ở "việc người khác"; việc đã xong không hiện', () => {
     thu(() => {
       const c = one(`SELECT sc.id, sc.student_id FROM sos_cases sc JOIN students s ON s.id = sc.student_id JOIN enrollments e ON e.student_id = s.id AND e.status = 'active'
           JOIN classes cl ON cl.id = e.class_id WHERE sc.status != 'done' AND cl.branch_id = ? AND s.status = 'active' ORDER BY sc.id LIMIT 1`, mb);
@@ -256,11 +256,15 @@ export async function runPrOv10bTests(t: YThucTestKit) {
         .run((conn.prepare(`SELECT value FROM demo_config WHERE key = 'demo_date'`).get() as any).value, c.id);
       xoaNho();
       const tvv = loadPrincipal(idTvv);
-      const v = profile.studentProfile(tvv, c.student_id).dauHoSo.viec;
-      assert(v.cuaBan.length === 0 && v.nguoiKhac.some((x: any) => x.caseId === c.id), `Đang xử lý: ${JSON.stringify(v.nguoiKhac.map((x: any) => x.key))}`);
+      const vt = profile.studentProfile(tvv, c.student_id).dauHoSo.viec;
+      assert(vt.cuaBan.length === 0 && vt.nguoiKhac.length === 0, `TVV: ${JSON.stringify(vt)}`);
+      const ql = t.P.mbManager;
+      xoaNho();
+      const v = profile.studentProfile(ql, c.student_id).dauHoSo.viec;
+      assert(v.nguoiKhac.some((x: any) => x.caseId === c.id), `Đang xử lý: ${JSON.stringify(v.nguoiKhac.map((x: any) => x.key))}`);
       conn.prepare(`UPDATE sos_cases SET status = 'done' WHERE id = ?`).run(c.id);
       xoaNho();
-      const sau = profile.studentProfile(tvv, c.student_id).dauHoSo.viec;
+      const sau = profile.studentProfile(ql, c.student_id).dauHoSo.viec;
       assert(!sau.nguoiKhac.some((x: any) => x.caseId === c.id), 'Case đã xong vẫn hiện ở Đang xử lý');
     });
   });
