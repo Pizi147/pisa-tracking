@@ -2029,8 +2029,10 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   /* N174: Xử lý vi phạm / Đã thực hiện giữ câu lập sẵn kể vi phạm; PR-C: loại khác một dòng mặc định (`dongMacDinh`). */
   const lanXong = loai === 'xu_ly' && !v.mo ? lanCuaViecXong(id) : null, vpXong = lanXong && viPhamXuLy(lanXong.id);
   const ghiChuDt = loai === 'da_thuc_hien' && viPham?.length ? ghiChuNguoiGo(r, viPham.map((x) => x.ten)) : '';   // N313: chữ GVCN người gõ (câu máy tự ghi lọc ra)
-  const moTaTuDong = lanXong && vpXong?.length ? moTaViPham(vpXong, nhanLoaiXuLy(lanXong.kind, lanXong.custom_name ?? null)) : loai === 'xu_ly' || loai === 'da_thuc_hien' ? (viPham?.length ? moTaViPham(viPham, bac, ghiChuDt || null) : null)
-    : dongMacDinh({ loai, id, row: r, tieuDe: v.tenMay ?? v.tieuDe, tenEm: v.tenEm, sos: cha, soVp: viPham?.length ?? null, bac });
+  const moTaTuDong = lanXong && vpXong?.length ? moTaViPham(vpXong, nhanLoaiXuLy(lanXong.kind, lanXong.custom_name ?? null), null, lanXong.kind)
+    : loai === 'xu_ly' || loai === 'da_thuc_hien' ? (viPham?.length ? moTaViPham(viPham, bac, ghiChuDt || null, loai === 'xu_ly' ? r.bac_ke ?? null : undefined) : null)
+    : dongMacDinh({ loai, id, row: r, tieuDe: v.tenMay ?? v.tieuDe, tenEm: v.tenEm, sos: cha, soVp: viPham?.length ?? null, bac,
+      giu: v.phuTrach[0] ?? null, giaoTay: !!v.pt, tenGiu: v.phuTrach.length ? nguoi(v.phuTrach[0]).ten : null, gvcn: v.gvcn, tvv: v.tvv, cn: v.branchId });
   /* PR-C: việc con của một lần xử lý — chữ GVCN của lần đó (chỉ chữ gốc, Bậc ở chip). Việc Xử lý đã xong: Mô tả = chữ của lần. */
   const lanXl = laPhanXepLich(v) ? null : loai === 'bao_ph' ? r.measure_id ?? r.bao_lai_cua ?? null : loai === 'meeting' ? r.xu_ly_id ?? null : null;
   /* Việc bổ sung (N159) chỉ mang vi phạm thêm: tên so với câu máy phải đủ cả lần. */
@@ -2050,7 +2052,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
     ketQua: mt.kq != null ? { noiDung: mt.kq, suaBoi: mt.kq_ten ?? null, suaLuc: mt.kq_luc ?? null } : kqCu ? { noiDung: kqCu, suaBoi: null, suaLuc: null } : null,
     coTheSuaKetQua: htDuoc,
     viecChinh: laPhanXepLich(v) ? null : cha ? { loai: 'sos', id: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua, sos: cha.sos ?? null }
-      : lanXl && viPham ? { loai: 'xu_ly', id: lanXl, moTa: chuLan ?? moTaViPham(viPham, bac), tuDong: chuLan == null, bac, ...quyenMoTaLan(p, { id: lanXl, student_id: v.studentId!, status: loai === 'meeting' ? r.xl_status : r.xu_ly_status }) }
+      : lanXl && viPham ? { loai: 'xu_ly', id: lanXl, moTa: chuLan ?? moTaViPham(viPham, bac, null, r.mt_kind ?? r.xl_kind ?? null), tuDong: chuLan == null, bac, ...quyenMoTaLan(p, { id: lanXl, student_id: v.studentId!, status: loai === 'meeting' ? r.xl_status : r.xu_ly_status }) }
         : loai === 'bao_ph' && r.tinh_hinh_id != null && r.th_nd ? { loai: 'tinh_hinh', id: r.tinh_hinh_id, moTa: r.th_nd, tuDong: false, coTheSua: false } : null,
     ...(lanXong ? { lanMoTa: lanXong.id, ...(qLan!.khoa ? { khoaMoTa: qLan!.khoa } : {}) } : {}),
     khungChinh: cha ? null : khungChinh(loai, v),
