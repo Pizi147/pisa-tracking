@@ -24,8 +24,12 @@ export async function runPrDot49bTests(t: YThucTestKit) {
   const dm: any = await import('../../../shared/domain/index.ts');
   const { cauDong, gopTin } = await import('../../../shared/domain/cauTin.ts') as any;
   const { dichMau } = await import('../../../shared/i18n/index.ts');
+  const mywork: any = await import('../worklist/mywork.ts');
+  const tl: any = await import('../yThuc/traLai.ts');
+  const baoPh: any = await import('../yThuc/baoPhTvv.ts');
+  const { tinDayViec } = await import('../platform/audit.ts') as any;
   const { setConfig } = await import('../demoConfig.ts');
-  const { xoaNho, soCauSql, trongBoNho }: any = await import('../platform/nguCanhRequest.ts');
+  const { xoaNho, soCauSql, trongBoNho, chayTrongRequest, datNguoiLam }: any = await import('../platform/nguCanhRequest.ts');
   const TODAY: string = t.TODAY > dm.CHO_MAI_TU_NGAY_GHI ? t.TODAY : addDays(dm.CHO_MAI_TU_NGAY_GHI, 1);
   const check = (ten: string, fn: () => void) => (t as any).check(ten, () => { conn.exec('BEGIN IMMEDIATE'); try { setConfig('demo_date', TODAY); xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } });
   const mot = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
@@ -159,5 +163,34 @@ export async function runPrDot49bTests(t: YThucTestKit) {
     const e = emMoi(); let n = 0;
     trongBoNho(() => { const c = soCauSql(); yc.taoYeuCau(conn, { loai: 'de_xuat_pa', doiTuongLoai: 'thu49b', doiTuongId: e.sid, hocVienId: e.sid, nguoiXin: gvcn.userId, lyDo: 'Đo', duLieu: {} }); n = soCauSql() - c; });
     console.log(`      (tạo thẻ: ${n} câu)`); assert(n <= 9, `${n} câu`);
+  });
+
+  // ---------------------------------------------------------------- phần để lại sau khi rà 49a
+  console.log('\nĐợt 49b · phần để lại sau khi rà 49a');
+  const LY = 'Ghi rõ HV thiếu bài nào trong tuần';
+  const traLai = (p: any, violationId: number) => { const r = tl.traLai(p, { violationId, lyDo: LY }); xoaNho(); return r; };
+  const theoKhoa = (u: number, k: string) => hang('SELECT * FROM notifications WHERE user_id = ? AND dedup_key = ? ORDER BY id', u, k);
+  /** Bản chính: "hôm nay" và đồng hồ là một → giả cả hai. */
+  const o = (ngay: string, fn: () => void) => {
+    const Goc = Date, lech = Goc.parse(`${ngay}T03:00:00.000Z`) - Goc.now();
+    (globalThis as any).Date = class extends Goc { constructor(...a: any[]) { if (a.length) super(...(a as [any])); else super(Goc.now() + lech); } static now() { return Goc.now() + lech; } };
+    setConfig('demo_date', ngay); xoaNho(); try { fn(); } finally { globalThis.Date = Goc; setConfig('demo_date', TODAY); xoaNho(); }
+  };
+  const daBao = (sid: number, n = 1) => {
+    const v = Array.from({ length: n }, () => ghi(sid)), mid = xacNhan(sid, v), bp = mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', mid).id as number;
+    baoPh.ghiKetQuaBaoPh(tvv, { viecIds: [bp], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã gọi mẹ HV', xuLyLuc: baoPh.xemViecBaoPh(tvv, bp).xuLyLuc }); xoaNho();
+    return { v, mid, bp };
+  };
+
+  check('D49b-a · GVCN rút yêu cầu sau khi hạn gốc đã qua → hạn cũ giữ nguyên, việc quá hạn ngay, không cộng 3 ngày (đối chứng: GV gửi lại thì cộng, N504)', () => {
+    const viec = (sid: number): any => { xoaNho(); return (mywork.myWork(gvcn, {}).items as any[]).find((i) => i.key === `yt_xu_ly:${sid}`); };
+    const chot = (id: number) => mot('SELECT han_xu_ly h FROM violations WHERE id = ?', id).h as string;
+    const tre = addDays(TODAY, 12), ca = () => { const e = emMoi(), v = ghi(e.sid), han = viec(e.sid).due as string; return { sid: e.sid, v, han, id: traLai(gvcn, v).id as number }; }, a = ca(), b = ca();
+    assert(a.han < tre && chot(a.v) === a.han, `hạn gốc: ${a.han} ${chot(a.v)}`);
+    o(tre, () => {
+      tl.rutTraLai(gvcn, a.id); const x = viec(a.sid);
+      bang([x.due, x.urgency, chot(a.v)], [a.han, 'overdue', a.han], 'rút');
+      tl.giuNguyenTraLai(gvbm, b.id, { traLoi: 'HV thiếu bài đọc số 3' }); bang(viec(b.sid).due, addDays(tre, 2), 'gửi lại');
+    });
   });
 }
