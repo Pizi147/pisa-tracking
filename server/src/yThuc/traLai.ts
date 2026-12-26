@@ -61,9 +61,12 @@ const ghiKhacConLam = (ids: readonly number[], uid: number, studentId: number): 
     AND v.reported_by != ? AND ${HOAT_DONG_O('v.reported_by', CN_EM('?'))}`).all(JSON.stringify(ids), uid, studentId, studentId) as { id: number }[]).map((r) => r.id);
 /** Rút: phía TVV rút mọi yêu cầu · GVCN chỉ rút yêu cầu do chính mình gửi (N504). */
 const rutDuoc = (p: Principal, r: any, tvv = coTheTraLai(p, r)): boolean => tvv || (r.nguoi_tra === p.userId && canManageDiscipline(p, r.student_id));
+type GiuBaoPh = { phu_trach_id: number | null; nguoi_luat: number | null };
+/** Người đang giữ một việc Trao đổi với PH: người được giao tay, không có thì theo luật. */
+const nguoiGiuViecBaoPh = (sid: number, b: GiuBaoPh): number[] => (b.phu_trach_id ? [b.phu_trach_id] : nguoiGiuBaoPh(sid, b.nguoi_luat));
 const duongBaoPh = (id: number) => `/cong-viec?viec=${encodeURIComponent(`bao-ph:${id}`)}`;
-/** Tin kết quả mở việc nào cho người đã trả: phía TVV → việc Trao đổi với PH đang chờ `bp`; GVCN (N504) → chính yêu cầu trả lại, không mở việc của TVV. */
-const duongNguoiTra = (r: any, bp: number | undefined) => (bp && gvcnCuaEm(r.student_id, demoToday()).gvcn !== r.nguoi_tra
+/** Tin kết quả mở việc nào cho người đã trả: người giữ việc Trao đổi với PH đang chờ `bp` → việc đó; người khác (GVCN, kể cả GVCN cũ, CX, Head) → chính yêu cầu trả lại. */
+const duongNguoiTra = (r: any, bp: number | undefined) => (bp && nguoiGiuViecBaoPh(r.student_id, db().prepare('SELECT phu_trach_id, nguoi_luat FROM viec_bao_ph WHERE id = ?').get(bp) as GiuBaoPh).includes(r.nguoi_tra)
   ? duongBaoPh(bp) : duongTinViec('tra_lai', r.id, false));
 
 export function load(id: number): any {
@@ -271,8 +274,8 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
 
 /** GVCN trả lại vi phạm đã báo PH: việc Trao đổi với PH mở lại → người giữ việc một tin để biết. Hoàn tác / Rút gỡ (`KHOA_MO_LAI`). */
 const KHOA_MO_LAI = (id: number) => `tra-lai-mo:${id}`;
-function baoMoLaiBaoPh(b: { id: number; phu_trach_id: number | null; nguoi_luat: number | null }, id: number, s: { student_id: number; full_name: string }, boi: number): void {
-  for (const userId of b.phu_trach_id ? [b.phu_trach_id] : nguoiGiuBaoPh(s.student_id, b.nguoi_luat)) {
+function baoMoLaiBaoPh(b: GiuBaoPh & { id: number }, id: number, s: { student_id: number; full_name: string }, boi: number): void {
+  for (const userId of nguoiGiuViecBaoPh(s.student_id, b)) {
     if (userId !== boi) notify({ nhom: 'biet', cuaBan: true, userId, kind: KIND, title: `Trao đổi với PH mở lại · ${s.full_name} · GVCN trả lại vi phạm`, entityType: 'student', entityId: s.student_id, dedupKey: KHOA_MO_LAI(id), duong: duongBaoPh(b.id) });
   }
 }

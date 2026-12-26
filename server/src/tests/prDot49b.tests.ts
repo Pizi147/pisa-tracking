@@ -210,4 +210,14 @@ export async function runPrDot49bTests(t: YThucTestKit) {
     const f = emMoi(), v = ghi(f.sid); xacNhan(f.sid, [v]); assert(!tin(traLai(gvcn, v).id).length, 'việc còn mở');
     assert(!tin(traLai(tvv, daBao(emMoi().sid).v[0]).id).length, 'TVV tự trả');
   });
+  check('D49b-d · đổi GVCN giữa chừng: tin kết quả cho người đã trả mở chính yêu cầu, không mở việc của TVV; TVV giữ việc thì mở việc của mình', () => {
+    const tra = (p: any) => { const e = emMoi(), v = ghi(e.sid); xacNhan(e.sid, [v]); return { id: traLai(p, v).id as number, bp: mot('SELECT id FROM viec_bao_ph WHERE student_id = ?', e.sid).id as number }; };
+    const a = tra(gvcn), b = tra(tvv), c = tra(head);
+    conn.prepare('UPDATE teacher_assignments SET is_core = 0 WHERE class_id = ? AND is_core = 1').run(lop); xoaNho();
+    for (const r of [a, b, c]) { tl.giuNguyenTraLai(gvbm, r.id, { traLoi: 'HV thiếu bài đọc số 3' }); xoaNho(); }
+    const duong = (u: number, id: number) => decodeURIComponent(theoKhoa(u, `tra-lai-kq:${id}`)[0]?.duong ?? '');
+    assert(duong(gvcn.userId, a.id).includes(`tra_lai:${a.id}`), `GVCN cũ: ${duong(gvcn.userId, a.id)}`);
+    assert(duong(head.userId, c.id).includes(`tra_lai:${c.id}`), `Head: ${duong(head.userId, c.id)}`);
+    bang(duong(tvv.userId, b.id), `/cong-viec?viec=bao-ph:${b.bp}`, 'TVV');
+  });
 }
