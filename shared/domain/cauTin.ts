@@ -18,7 +18,7 @@ export type TinHien = TinDoc & ThongBaoRow & { id: number; title: string; body: 
 /** `ds` mới trước. `soHv` = HV khác nhau + số tin không gắn HV. */
 export type DongTin = { khoa: string; loai: LoaiTinChuong; cuaBan: boolean; ds: TinHien[]; soHv: number; nguoi: string[]; lop: string[]; luc: string; chuaDoc: boolean; traiDuoc: boolean };
 export type MauDuoi = 'hom-nay' | 'qua';
-export type CauTin = { dau: { chu: string; dam: boolean }[]; viec: string | null; duoi: { chu: string; mau?: MauDuoi }[]; loiNhan: string | null; bieuTuong: BieuTuongTin; mau: MauTin };
+export type CauTin = { dau: { chu: string; dam: boolean }[]; viec: string | null; duoi: { chu: string; mau?: MauDuoi; /** mẩu hạn: hàng chật thì các mẩu khác cắt trước */ han?: true }[]; loiNhan: string | null; bieuTuong: BieuTuongTin; mau: MauTin };
 export type HangTin = { khoa: string; n: TinHien; ten: string; chu: string; luc: string; dau: boolean };
 
 type HvTin = { khoa: string; ten: string; chu?: string; luc?: string | null };
@@ -146,8 +146,8 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
   const [bieuTuong, mau] = DAU[d.loai] ?? DAU.khac;
   const ai = n.ten_boi, than = n.body && !n.body.trimStart().startsWith('{') ? n.body : null, manh = than ? than.split(' · ') : [];
   const h = hanCua(n);
-  const han: CauTin['duoi'] = !h ? [] : h.ngay === homNay ? [{ chu: h.gio ? t('hạn {gio} hôm nay', { gio: h.gio }) : t('hạn hôm nay'), mau: h.gio && h.gio < gioNay ? 'qua' : 'hom-nay' }]
-    : [{ chu: t('hạn {d}', { d: h.gio ? `${h.gio} ${ngayNgan(h.ngay)}` : ngayNgan(h.ngay) }), ...(h.ngay < homNay ? { mau: 'qua' as const } : {}) }];
+  const han: CauTin['duoi'] = !h ? [] : h.ngay === homNay ? [{ chu: h.gio ? t('hạn {gio} hôm nay', { gio: h.gio }) : t('hạn hôm nay'), han: true, mau: h.gio && h.gio < gioNay ? 'qua' : 'hom-nay' }]
+    : [{ chu: t('hạn {d}', { d: h.gio ? `${h.gio} ${ngayNgan(h.ngay)}` : ngayNgan(h.ngay) }), han: true, ...(h.ngay < homNay ? { mau: 'qua' as const } : {}) }];
   const mau_ = (...ds: (string | null | undefined)[]): CauTin['duoi'] => ds.filter((s): s is string => !!s).map((chu) => ({ chu: dich(chu) }));
   const hv = d.soHv > 1 ? null : hvs[0]?.ten ?? n.ten_hv;
   const tenHv = hvs.length > 1 && hvs.length < 3 && !nhieu ? hvs.map((e) => e.ten).join(', ') : d.soHv > 1 ? t('{n} HV', { n: d.soHv }) : hv;

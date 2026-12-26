@@ -118,5 +118,25 @@ export async function runPrDot39fTests(t: YThucTestKit) {
     ];
     for (const [nhan, x, mong] of BANG) la3(mong, d.tenTinDong(x), nhan);
   });
-  void addDays;
+
+  const { readFileSync } = await import('node:fs');
+  const { resolve } = await import('node:path');
+  const { ROOT } = await import('../db.ts');
+  const { cauDong, gopTin }: any = await import('../../../shared/domain/cauTin.ts');
+  const doc = (p: string) => readFileSync(resolve(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+  const css = doc('web/src/index.css');
+  const co = (chuoi: string, re: RegExp, nhan: string) => assert(re.test(chuoi), `${nhan}: không thấy ${re}`);
+
+  check('D39f-7 · hộp chuông gọn (ý ①): rộng 400, chữ 14, ảnh 28; tên việc cắt trước, HV và hạn còn đủ; rê dòng thấy đủ chữ', () => {
+    co(css, /\.tbc-hop \{[^}]*width: min\(400px,[^}]*font-size: 14px/, 'khung hộp');
+    co(css, /\.tbc-mo \{[^}]*grid-template-columns: 28px /, 'cột ảnh');
+    co(css, /\.tbc-viec > span \+ span \{[^}]*flex: none/, 'HV không bị cắt trước tên việc');
+    co(css, /\.tbc-phu > span \+ span \{[^}]*flex: none/, 'hạn không bị cắt');
+    co(doc('web/src/modules/platform/HopChuong.tsx'), /<li key=\{d\.khoa\} title=\{`\$\{nhanSr\}/, 'title đủ chữ');
+    const tin = { id: 1, title: 'Việc mới · Trao đổi với PH · SOS · MT2 · Lê An', body: null, loai: 'giao', kind: 'giao_viec', boi: 2, ten_boi: 'Vy', cua_ban: 1, hv: null, student_id: 1, ten_hv: 'Lê An', lop: 'MB FT 101', mon: null, created_at: `${TODAY}T02:00:00.000Z` };
+    for (const [han, mong] of [[TODAY, 1], [addDays(TODAY, -2), 1], [null, 0]] as [string | null, number][]) {
+      const c = cauDong(gopTin([{ ...tin, han }], true)[0], TODAY, '10:00');
+      assert(c.duoi.filter((x: any) => x.han).length === mong && (!mong || c.duoi.at(-1).han), `hạn ${han}: ${JSON.stringify(c.duoi)}`);
+    }
+  });
 }
