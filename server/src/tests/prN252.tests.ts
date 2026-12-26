@@ -38,7 +38,7 @@ export async function runPrN252Tests(t: { check: any; checkAsync: any; assert: a
     assert(/ngayNgan\(e\.ngayBao\)/.test(p) && /ngayNgan\(e\.ngayBao\)/.test(k) && !/shortDate\(e\.ngayBao/.test(p + k), 'K7: "Đã báo dd/mm/yy"');
     assert(/t\('\{a\}\/\{b\} HV đã chọn', \{ a: dsChon\.length/.test(p) && /t\('Hoàn thành \{n\} HV', \{ n: dsChon\.length \}\)/.test(p), 'C3: số trên nút = số HV đã chọn');
     assert(/const khoiChung = duocChung\.length > 0 &&/.test(p), 'U5: không khối chung rỗng');
-    assert(/baoDoi\?\.\(\{ loai: 'bao_ph', id: gv\.g\.id, khan: !!gv\.g\.khan, han: gv\.g\.han, moLai: true \}\)/.test(p)
+    assert(/taiLai: true, moLai \}\)/.test(p) && /const hoanTacChung = [\s\S]{0,900}baoLo\(\[\], true\);/.test(p)
       && /new Set\(\[\.\.\.khop, \.\.\.\(chon \? \[chon\.key\] : \[\]\)\]\)/.test(fs.readFileSync('web/src/modules/congViec/HoTroHocVienTab.tsx', 'utf8')), 'H3: Hoàn tác cả nhóm → danh sách bỏ giữ dòng nhóm "✓ đã xong"');
     const b = fs.readFileSync('web/src/modules/classes/BanGiaoPanel.tsx', 'utf8');
     assert(/t\('Dùng cho \{n\} HV chưa ghi'/.test(b) && /theoLuot\(ds, 3,/.test(b), 'Bàn giao chép nhận xét');

@@ -551,8 +551,8 @@ export function xepTin(mau: readonly string[], loaiDaNoi: boolean, tuan: string 
     for (const x of m.split(' · ').map((y) => y.trim()).filter(Boolean)) {
       if (x.startsWith(t('Kỳ {ky}', { ky: '' }))) { rest.push(dich(x)); continue; }   // thẻ kỳ ("{kỳ} W4 AUG – W1 SEP") giữ nguyên
       /* N126 ⑪: "vào W4 SEP" (Chuyển lớp) — tuần đã đứng đầu dòng ("W4 SEP - Chuyển lớp"): bỏ cả mẩu, không để "vào" cụt hay tuần lặp. */
-      /* Đợt 25 c10: HV vào nhiều tuần ("vào W3 SEP, W4 SEP") — giữ đủ các tuần. */
-      const vao = /^vào (W[1-5] [A-Z]{3}(?: \d{4})?(?:, W[1-5] [A-Z]{3}(?: \d{4})?)*)$/.exec(x);
+      /* Đợt 25 c10: HV vào nhiều tuần ("vào W3 SEP, W4 SEP") — giữ đủ các tuần. Đợt 46: cả "từ W3 SEP" (Đổi GV) và chữ Anh "from …" — trước còn "từ" cụt, "from , W4 SEP". */
+      const vao = /^(?:vào|từ|from) (W[1-5] [A-Z]{3}(?: \d{4})?(?:, W[1-5] [A-Z]{3}(?: \d{4})?)*)$/.exec(x);
       if (vao) { if (!tuanTin || vao[1].startsWith(tuanTin)) tuanTin = vao[1]; continue; }
       const w = MA_TUAN.exec(x);
       const y = w ?`${x.slice(0, w.index)}${x.slice(w.index + w[0].length)}`.trim() : x;

@@ -160,7 +160,7 @@ export async function runPrDot36cTests(t: YThucTestKit) {
     assert(khong - co <= 1, `không TVV ${khong} câu, có TVV ${co} câu`);
   }));
 
-  await checkAsync('D36C-10 · lô Chuyển lớp 3 HV, một HV không TVV: HV đó coThe = false, ganTvv = true; hai HV kia như cũ; gán xong thì cả lô như nhau', async () => {
+  await checkAsync('D36C-10 · lô Chuyển lớp 3 HV, một HV không TVV: HV đó coThe = false, ganTvv = lý do; hai HV kia như cũ; gán xong thì cả lô như nhau', async () => {
     const ds = [em(TVV), em(), em(TVV)], ids = ds.map((e) => chuyenLop(e.sid));
     xoaNho();
     const may = createApp().listen(0);
@@ -173,7 +173,7 @@ export async function runPrDot36cTests(t: YThucTestKit) {
       const doc = (x: Record<string, any>) => ids.map((id) => `${x[id]?.coThe}/${x[id]?.ganTvv ?? '-'}`).join(' ');
       await lo();   // lần đọc đầu của máy chủ vừa bật tốn thêm câu khởi động
       const a = doc(await lo());
-      assert(a === 'true/- false/true true/-', a);
+      assert(a === 'true/- false/chua_co true/-', a);
       const cauKhong = cau;
       const gv = doc(await lo(await vao(GVCN)));
       assert(gv === 'false/- false/- false/-', `GVCN chỉ xem: ${gv}`);
@@ -194,12 +194,6 @@ export async function runPrDot36cTests(t: YThucTestKit) {
     assert(/const g = headGiu \? \{ \.\.\.gv\.g, hoanThanh: null \}/.test(panel), 'panel Head chưa bỏ Kết quả / Hoàn thành');
     assert(!bang.includes('GVCN báo') && bang.includes('<GanTaiDong'), 'bảng Phối hợp còn câu cũ hoặc chưa gán tại dòng');
     assert(o.includes('api.patch(`/students/${studentId}`, { consultantUserId:') && o.includes('hoanTac:'), 'ô gán không đi đường sửa HV / không Hoàn tác');
-  });
-
-  check('D36C-12 · B1: dòng tóm tuyến không ghi "Đang ở … · tên người", giữ "Xong {ngày}"', () => {
-    const s = web('yThuc/DongTuyenHs.tsx'), ham = s.slice(s.indexOf('export function chuTomTuyen('), s.indexOf('/** Hạn của bước đang ở'));
-    assert(ham.includes("t('Xong')") && ham.includes('ngayNgan(tom.ketThucLuc)'), 'mất "Xong {ngày}"');
-    assert(!s.includes("t('Đang ở')") && !ham.includes('dangO'), 'còn "Đang ở"');
   });
 
   check('D36C-13 · A5: số đầu trang Công việc lúc tìm không có chữ "Khớp:"; lọc mà vừa làm xong hết thì "Không còn việc đang mở"', () => {

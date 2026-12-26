@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -9,7 +9,6 @@ import { MenuDong } from '../../ui/MenuDong.tsx';
 import { DauQuaHan, GioHan, LOP_MUC_HAN, Nhan } from '../../ui/Nhan.tsx';
 import { DongHan } from '../../ui/DongHan.tsx';
 import { HanBam } from '../../ui/HanBam.tsx';
-import { AddCoordinationForm } from './PhoiHopSosSection.tsx';
 import { ODiem } from '../../ui/ODiem.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
@@ -18,14 +17,12 @@ import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 import { OLyDoBo, useDongLyDo } from '../../ui/OLyDoBo.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { kemGio } from '../../../../shared/domain/hienThiNgay.ts';
-import { useSession } from '../../lib/session.tsx';
 import {
   COORDINATION_USER_REMOVE_REASONS, GHI_CHU_MEETING_TOI_THIEU, LY_DO_CHO_DUYET_BO, LY_DO_THI_GAN, boTheoThe, chuDiem, laMeetingCx, loiLyDoBo,
   mucHan, ngay as ngayHien, hoanTacXacNhanDuoc, datTheSos, mucDiem, nhanDocTheSos, chuBiHuy, type NguoiChon, soTenViet, HIEN_PH } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
-import type { CoordAction, CoordTurn, PhanMeetingTom } from './PhoiHopSosSection.tsx';
-import { chuTomTuyen, HanTomTuyen, TuyenTaiHs } from './DongTuyenHs.tsx';
-import { ChuoiCham, KhoiTuyen } from './KhoiTuyen.tsx';
+import type { CoordAction, CoordTurn } from './PhoiHopSosSection.tsx';
+import { ChuoiCham } from './KhoiTuyen.tsx';
 import type { TomTuyen, Tuyen } from './kieu.ts';
 import { KhoiGiaoViec, useGiaoViec } from '../congViec/KhoiGiaoViec.tsx';
 import { MucViecCon, TuyenViec } from '../congViec/MucViecCon.tsx';
@@ -44,13 +41,13 @@ type Dong = { luot: CoordTurn; a: CoordAction };
 /**
  * Rà chủ SP 12/11 ("các trường thông tin dưới tên HV… chưa phân loại rõ"): dòng phụ dưới tên em CHIA LOẠI, một thành phần cho panel Công việc,
  * tab hồ sơ lớp, hồ sơ HV — thẻ LƯỢT (nền nhạt) · "Overall" mờ + số ✓ / ✗ ba màu (`ODiem`) + "/ kỳ vọng" · "Trượt" mờ + chip kỹ năng. Mỗi khối không ngắt
- * dòng bên trong; thiếu chỗ thì xuống dòng GIỮA các khối — không cắt "…". `anLuot`: ô đã ghi lượt (hồ sơ HV).
+ * dòng bên trong; thiếu chỗ thì xuống dòng GIỮA các khối — không cắt "…".
  */
-export function DiemMotDong({ th, anLuot = false }: { th: CoordTurn['the']; anLuot?: boolean }) {
+function DiemMotDong({ th }: { th: CoordTurn['the'] }) {
   const pt = !!th.pt;
   return (
     <span role="img" aria-label={nhanDocTheSos(th)} className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] leading-snug">
-      {!anLuot && <span aria-hidden className="inline-flex h-5 items-center whitespace-nowrap rounded-md px-1.5 text-xs font-semibold text-dim" style={{ background: 'var(--surface-2)' }}>{th.luot}</span>}
+      <span aria-hidden className="inline-flex h-5 items-center whitespace-nowrap rounded-md px-1.5 text-xs font-semibold text-dim" style={{ background: 'var(--surface-2)' }}>{th.luot}</span>
       {th.ovr != null && (
         <span aria-hidden className="inline-flex items-baseline gap-1 whitespace-nowrap">
           <span className="text-xs font-medium text-faint">{pt ? t('Tổng') : t('Overall')}</span>
@@ -143,9 +140,8 @@ const HANG_TUYEN = 'grid grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)_160px_92px] ma
 
 /**
  * Hạn — luật hạn NHẸ HƠN (chủ SP 22/11): dd/mm/yyyy tô theo `mucHan` (chữ phụ · vàng còn ≤ 2 ngày · đỏ + nền đỏ nhạt quá hạn, không ⚠).
- * `soNgay`: dòng việc panel Công việc thêm "quá hạn n ngày"; hồ sơ HV / lớp chỉ tô màu ngày.
  */
-function HanEm({ han, gio, soNgay = true, onSua }: { han: string; gio?: string | null; soNgay?: boolean; /** Chủ SP 26/11: có quyền sửa hạn → bấm ngày mở ô sửa (không mục "Sửa hạn…" ở ⋯). */ onSua?: () => void }) {
+function HanEm({ han, gio, onSua }: { han: string; gio?: string | null; /** Chủ SP 26/11: có quyền sửa hạn → bấm ngày mở ô sửa (không mục "Sửa hạn…" ở ⋯). */ onSua?: () => void }) {
   const { homNay, gioNay } = useNgayNghiepVu();
   if (!homNay) return null;
   const muc = mucHan(han, homNay, gio, gioNay);
@@ -278,8 +274,7 @@ function KhayEm({ a, attemptId, onChanged }: { a: CoordAction; attemptId: number
 }
 
 /** Ô ③: Nội dung GVCN ghi (2 dòng + Xem đủ); Meeting CX: TVV báo gì — chờ / chưa liên hệ được / đã báo; người có quyền thấy nút Ghi kết quả. */
-function OKetQua({ a, tvv, du, onDu, onGhi, anHan = false }: { a: CoordAction; tvv: boolean; du: boolean; onDu: () => void; onGhi: () => void;
-  /** Hồ sơ: hạn Trao đổi với PH đã ở cột hạn, nút Ghi kết quả / Sửa ở cột nút của dòng. */ anHan?: boolean }) {
+function OKetQua({ a, tvv, du, onDu, onGhi }: { a: CoordAction; tvv: boolean; du: boolean; onDu: () => void; onGhi: () => void }) {
   const v = a.tvv;
   const chu = (s: string | null) => s ? (
     <>
@@ -295,10 +290,10 @@ function OKetQua({ a, tvv, du, onDu, onGhi, anHan = false }: { a: CoordAction; t
         {v.trangThai === 'xong' ? <Nhan tone="ok">{t('Đã báo PH')}{v.lan ? ` · ${ngayHien(v.lan.ngay)}` : ''}</Nhan>
           : v.lan ? <Nhan tone="soon">{t('Chưa liên hệ được · lần {n}', { n: v.soLan })}</Nhan>
           : <Nhan tone="doing">{v.ganTvv ? t('Chưa có TVV') : v.coTheGhi ? t('Chờ bạn báo PH') : v.tvv ? t('Chờ {ten}', { ten }) : t('Chưa có TVV')}</Nhan>}
-        {v.trangThai === 'mo' && !anHan && <HanEm han={v.han} gio={v.gio} />}
+        {v.trangThai === 'mo' && <HanEm han={v.han} gio={v.gio} />}
         {chu(v.lan?.ghiChu ?? null)}
-        {!anHan && v.coTheGhi && v.trangThai === 'mo' && <button type="button" className="btn btn-primary btn-sm mt-1 min-h-[44px] sm:min-h-[30px]" onClick={onGhi}>{v.ganTvv ? t('Gán TVV') : t('Ghi kết quả')}</button>}
-        {!anHan && v.coTheGhi && v.trangThai === 'xong' && <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" onClick={onGhi}>{t('Sửa')}</button>}
+        {v.coTheGhi && v.trangThai === 'mo' && <button type="button" className="btn btn-primary btn-sm mt-1 min-h-[44px] sm:min-h-[30px]" onClick={onGhi}>{v.ganTvv ? t('Gán TVV') : t('Ghi kết quả')}</button>}
+        {v.coTheGhi && v.trangThai === 'xong' && <button type="button" className="link appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold" onClick={onGhi}>{t('Sửa')}</button>}
       </span>
     );
   }
@@ -494,168 +489,6 @@ export function FormBo({ id, tvv, deNghi = false, onDong, onXong }: { id: number
         <button type="button" className="btn btn-sm btn-primary" disabled={busy || !!loi} title={loi ?? undefined} onClick={() => void bo()}>{deNghi ? t('Gửi đề nghị bỏ') : t('Bỏ việc này')}</button>
       </span>
       {hopHoi}
-    </div>
-  );
-}
-
-/**
- * TAB PHỐI HỢP SOS hồ sơ lớp (`cot1="hocVien"`) / hồ sơ HV (`cot1="luot"`) — NHẸ HƠN PR-6 (v23 ⑧ Y1, Y3): mỗi lượt một dải đầu `.luot-dau` (em / lượt · SOS ·
- * một dòng điểm · x/y xong · + Thêm việc · Học thuật ›), dưới là các việc `.ph-dong`: tên + dòng phụ · THANH CHẤM (cùng thành phần thang) · hạn · một nút.
- * Meeting CX/GĐCN (N58): "GVCN xác nhận" rồi ba phần ĐỘC LẬP Xếp lịch (BPXL) · Kết quả (CX) · Trao đổi với PH (TVV); việc chỉ của GVCN một chấm.
- * Người có việc làm tại chỗ (GVCN / QL: Xác nhận; TVV: Ghi kết quả). Dữ liệu = request sẵn có của tab (ba phần Meeting nạp theo lô ở máy chủ).
- */
-export function BangPhoiHopHoSo({ turns, cot1, onChanged, onGoAcademic, khongMo, phamVi, tieuDe, chuoi }: {
-  turns: CoordTurn[]; cot1: 'hocVien' | 'luot'; onChanged: () => void; onGoAcademic?: () => void;
-  /** TUYEN-4 (mockup v27 T10): `chuoiTuyen` của GET Phối hợp em / lớp (0 request thêm) — đầu lượt có chuỗi chấm + hạn, bấm mở Tuyến. */
-  chuoi?: Record<number, TomTuyen | undefined> | null;
-  /** Chữ phạm vi ("mọi lượt") gắn vào dải đầu của lượt đầu tiên — không đứng riêng một hàng (PTA rà #2000). */
-  phamVi?: string;
-  /** GV-CU-BO-TRO [XM-2]: em người xem không mở được hồ sơ (người dạy bổ trợ chỉ xem lớp) — tên chữ thường. */
-  khongMo?: ReadonlySet<number>;
-  /** HV-YT-BO-TAB-CON (mockup v23 Y1): đầu khối "Phối hợp SOS · n việc" + "+ Thêm việc" (của lượt đầu) — thay tab con. */
-  tieuDe?: string;
-}) {
-  const [vuaLuu, setVuaLuu] = useState<ReadonlySet<number>>(new Set());
-  const [themDau, setThemDau] = useState(false);
-  if (!turns.length) return <p className="m-0 px-4 py-8 text-center text-sm font-semibold text-[color:var(--text)]">{t('Không còn việc phối hợp nào')}</p>;
-  /* Lượt chưa xong lên trước (lớp: rồi theo tên em; HV: máy chủ đã xếp mới nhất trước). */
-  const ds = [...turns].sort((a, b) => Number(a.summary.complete) - Number(b.summary.complete));
-  const vua = (id: number) => (co: boolean) => setVuaLuu((x) => { const n = new Set(x); if (co) n.add(id); else n.delete(id); return n; });
-  const themDuoc = (l: CoordTurn) => l.canAct && !l.nhanDot;
-  const dau = tieuDe !== undefined && themDuoc(ds[0]!);
-  return (
-    <div className="text-sm [container-type:inline-size]" aria-label={tieuDe ?? t('Phối hợp SOS')}>
-      {tieuDe !== undefined && (
-        <div className="flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-1 border-b py-1.5 pl-4 pr-2 max-sm:pl-3" style={{ borderColor: 'var(--line)' }}>
-          <h3 className="m-0 text-[14px] font-bold text-[color:var(--text)]">{tieuDe}</h3>
-          <span className="text-[13px] tabular-nums text-dim">{t('{n} việc', { n: ds.reduce((n, l) => n + l.summary.active, 0) })}</span>
-          {dau && !themDau && <button type="button" className="btn btn-sm ml-auto min-h-[44px] sm:min-h-[32px]" onClick={() => setThemDau(true)}>{t('+ Thêm việc')}</button>}
-        </div>
-      )}
-      {ds.map((luot, i) => <KhoiLuot key={luot.attemptId} luot={luot} cot1={cot1} vuaLuu={vuaLuu} vua={vua} onChanged={onChanged} onGoAcademic={onGoAcademic} khongMo={khongMo} phamVi={i === 0 ? phamVi : undefined} tom={chuoi?.[luot.attemptId] ?? null}
-        themNgoai={i === 0 && dau ? { mo: themDau, dat: setThemDau } : undefined} />)}
-    </div>
-  );
-}
-
-const LINK_NHO = 'link inline-flex min-h-[44px] appearance-none items-center border-0 bg-transparent p-0 text-[13px] font-semibold sm:min-h-0';
-
-function KhoiLuot({ luot, cot1, vuaLuu, vua, onChanged, onGoAcademic, khongMo, phamVi, themNgoai, tom }: {
-  luot: CoordTurn; cot1: 'hocVien' | 'luot'; vuaLuu: ReadonlySet<number>; vua: (id: number) => (co: boolean) => void; onChanged: () => void; onGoAcademic?: () => void;
-  khongMo?: ReadonlySet<number>; phamVi?: string; tom?: TomTuyen | null;
-  /** "+ Thêm việc" đặt ở đầu khối (không ở dải lượt) — trạng thái mở form do khối giữ. */
-  themNgoai?: { mo: boolean; dat: (v: boolean) => void };
-}) {
-  /* Lượt đã xong (hồ sơ HV) gập một dòng, "Xem việc ▸" mở tại chỗ. TUYEN-4 (mockup v27 T10b): hồ sơ lớp có tuyến → mỗi em một dòng gập (chuỗi chấm + hạn), bấm mở. */
-  const [mo, setMo] = useState(!(cot1 === 'luot' && luot.summary.complete) && !(cot1 === 'hocVien' && tom));
-  const [themTrong, setThemTrong] = useState(false);
-  const them = themNgoai ? themNgoai.mo : themTrong;
-  const setThem = themNgoai ? themNgoai.dat : setThemTrong;
-  const xong = luot.summary.complete;
-  const TEN = 'text-sm font-bold text-[color:var(--text)] no-underline';
-  return (
-    <section className="border-b" style={{ borderColor: 'var(--line)' }} aria-label={cot1 === 'hocVien' ? luot.studentName : luot.nhanDot ?? `MT${luot.attemptNo}`}>
-      {/* TUYEN-4 (mockup v27 T10): có tuyến → HAI hàng — (1) SOS · tên / lượt · điểm … chuỗi chấm phải; (2) "Xong …" · hạn … liên kết phải. */}
-      {tom ? (
-        <div className="grid gap-y-1 border-b px-4 py-2 max-sm:px-3" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            {luot.sosLevel !== null && <ChipSos muc={luot.sosLevel} kyNang={luot.kyNangNgan} hienKyNang={false} dot={`MT${luot.attemptNo}`} ten={luot.studentName} tinh />}
-        {cot1 === 'hocVien'
-          ? khongMo?.has(luot.studentId) ? <span className={TEN}>{luot.studentName}</span> : <Link to={`/hoc-vien/${luot.studentId}?tab=y-thuc&sub=phoi-hop`} className={`${TEN} hover:text-[color:var(--accent)] hover:underline max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center`}>{luot.studentName}</Link>
-          : <b className={`text-sm font-bold ${xong ? 'text-dim' : 'text-[color:var(--text)]'}`}>{luot.nhanDot ?? `MT${luot.attemptNo}`}</b>}
-            {/* < 640: điểm (Overall · Trượt) ẩn — hàng một chỉ SOS · tên · chuỗi chấm như mockup T10b; điểm vẫn ở bản rộng / hồ sơ HV. */}
-            <span className="contents max-sm:hidden"><DiemMotDong th={luot.the} anLuot={cot1 === 'luot'} /></span>
-            <span className="ml-auto"><ChuoiCham chuoi={tom.chuoi} /></span>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {tom.ketThuc && <span className="text-[13px] text-dim">{chuTomTuyen(tom)}</span>}
-            <HanTomTuyen tom={tom} />
-            <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
-          {phamVi && <span className="text-[13px] text-dim">{phamVi}</span>}
-          {tom ? <button type="button" className={`${LINK_NHO} gap-1`} aria-expanded={mo} onClick={() => setMo((x) => !x)}>{mo ? t('Thu gọn') : t('Xem tuyến')}
-            <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d={mo ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg></button>
-            : !mo && <button type="button" className={LINK_NHO} aria-expanded={false} onClick={() => setMo(true)}>{t('Xem việc ▸')}</button>}
-          {!themNgoai && luot.canAct && !luot.nhanDot && !them && <button type="button" className={LINK_NHO} onClick={() => setThem(true)}>{t('+ Thêm việc')}</button>}
-          {onGoAcademic && <button type="button" className={LINK_NHO} onClick={onGoAcademic}>{t('Học thuật ›')}</button>}
-            </span>
-          </div>
-        </div>
-      ) : (
-      <div className="flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1 border-b px-4 py-1.5 max-sm:px-3" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
-        {luot.sosLevel !== null && <ChipSos muc={luot.sosLevel} kyNang={luot.kyNangNgan} hienKyNang={false} dot={`MT${luot.attemptNo}`} ten={luot.studentName} tinh />}
-        {cot1 === 'hocVien'
-          ? khongMo?.has(luot.studentId) ? <span className={TEN}>{luot.studentName}</span> : <Link to={`/hoc-vien/${luot.studentId}?tab=y-thuc&sub=phoi-hop`} className={`${TEN} hover:text-[color:var(--accent)] hover:underline max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center`}>{luot.studentName}</Link>
-          : <b className={`text-sm font-bold ${xong ? 'text-dim' : 'text-[color:var(--text)]'}`}>{luot.nhanDot ?? `MT${luot.attemptNo}`}</b>}
-        <DiemMotDong th={luot.the} anLuot={cot1 === 'luot'} />
-        <Nhan tone={xong ? 'ok' : 'doing'}>{t('{label} việc xong', { label: luot.summary.label })}</Nhan>
-        <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
-          {phamVi && <span className="text-[13px] text-dim">{phamVi}</span>}
-          {tom ? <button type="button" className={`${LINK_NHO} gap-1`} aria-expanded={mo} onClick={() => setMo((x) => !x)}>{mo ? t('Thu gọn') : t('Xem tuyến')}
-            <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d={mo ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg></button>
-            : !mo && <button type="button" className={LINK_NHO} aria-expanded={false} onClick={() => setMo(true)}>{t('Xem việc ▸')}</button>}
-          {!themNgoai && luot.canAct && !luot.nhanDot && !them && <button type="button" className={LINK_NHO} onClick={() => setThem(true)}>{t('+ Thêm việc')}</button>}
-          {onGoAcademic && <button type="button" className={LINK_NHO} onClick={onGoAcademic}>{t('Học thuật ›')}</button>}
-        </span>
-      </div>
-      )}
-      {mo && tom && <div className="border-b px-4 py-2.5 max-sm:px-3" style={{ borderColor: 'var(--line)' }}><TuyenTaiHs loai="phoi_hop" khoa={String(luot.attemptId)} /></div>}
-      {/* TUYEN-4: có Tuyến (tiến độ, ai, ngày, nội dung theo quyền ở khối trên) → chỉ còn dòng việc NGƯỜI XEM thao tác được (Xác nhận · Sửa · Ghi kết quả · Bỏ…); không lặp bước chỉ để xem. */}
-      {mo && luot.actions.filter((a) => !tom || (a.lamDuoc ?? luot.canAct) || (a.status === 'done' && !!a.tvv?.coTheGhi)).map((a) => (
-        <DongViecHoSo key={a.id} luot={luot} a={a} vua={vuaLuu.has(a.id)} onVua={vua(a.id)} onChanged={onChanged} />
-      ))}
-      {them && <div className="px-4 py-2 max-sm:px-3"><AddCoordinationForm attemptId={luot.attemptId} existing={luot.actions.map((a) => a.kind)} onClose={() => setThem(false)} onChanged={onChanged} /></div>}
-    </section>
-  );
-}
-
-/** "2026-11-26 17:30" → "26/11/2026 17:30" (giờ tuỳ chọn, N58). */
-const ngayGio = (s: string) => `${ngayHien(s.slice(0, 10))}${s.length > 10 ? ` ${s.slice(11, 16)}` : ''}`;
-const DAM = 'font-semibold text-[color:var(--text)]';
-const daBo = (a: CoordAction) => <>{a.removeReasonCode === LY_DO_CHO_DUYET_BO ? t('Tạm dừng') : t('Đã bỏ')}{a.removeReasonLabel ? ` · ${a.removeReasonLabel}` : ''}</>;
-
-/** MỘT việc ở hồ sơ (v23 `.ph-dong`; khối < 760 px — 375 — xếp tên + hạn / thanh chấm / nút thành ba hàng, Y3): tên + dòng phụ + kết quả · thanh chấm · hạn · nút (Xác nhận / Sửa) + ⋯. Form mở tại dòng, cả hàng. */
-function DongViecHoSo({ luot, a, vua, onVua, onChanged }: { luot: CoordTurn; a: CoordAction; vua: boolean; onVua: (co: boolean) => void; onChanged: () => void }) {
-  const lam = a.lamDuoc ?? luot.canAct;   // GV-2: cờ theo từng việc (người được giao)
-  const { mo, setMo, du, setDu, doi, moLai, daLuu, luuHan } = useViec(a, onVua, onChanged);
-  /* Meeting đã xác nhận: hạn của phần Trao đổi với PH còn mở (phần TVV) ở cột hạn, như khung Y1. */
-  const han = a.status === 'pending' ? (a.deNghiBo ? null : a.han ?? null) : a.tvv?.trangThai === 'mo' ? a.tvv.han : null;   // N179 ①: tạm dừng — không hạn
-  const boDi = a.status === 'removed';
-  const ghiTvv = a.status === 'done' && !!a.tvv?.coTheGhi && (a.tvv.trangThai === 'mo' || a.tvv.trangThai === 'xong');
-  const nen = vua ? 'bg-[rgb(var(--ok-bg-rgb)/0.7)]' : mo === 'xac-nhan' || mo === 'ghi' || mo === 'gan' ? 'bg-[color:var(--accent-soft)]' : '';
-  return (
-    /* TUYEN-4: tiến độ ở khối Tuyến của lượt (đầu khối) — dòng việc còn tên · kết quả · hạn · nút (bỏ thanh chấm `ThanhBuoc` + dòng phụ `tienDoViec`). */
-    <div className={`grid min-h-14 grid-cols-[minmax(0,1fr)_112px_auto] items-center gap-x-4 gap-y-2 border-t px-4 py-2.5 first:border-t-0 [@container(max-width:760px)]:grid-cols-[minmax(0,1fr)_auto] [@container(max-width:760px)]:px-3 ${nen}`}
-      style={{ borderColor: 'var(--line)' }}>
-      <span className={`min-w-0 ${boDi ? 'text-dim' : ''}`}>
-        <span className={`block text-sm font-semibold ${boDi ? 'line-through' : 'text-[color:var(--text)]'}`}>{a.name}</span>
-        {boDi && <span className="block text-[13px] leading-snug text-dim">{daBo(a)}</span>}
-        {a.noiDung && a.noiDung.length > 0 && (
-          <details className="mt-1">
-            <summary className="cursor-pointer text-[13px] text-dim">{a.status === 'done' ? t('Nội dung đã báo TVV') : t('Nội dung gửi TVV')} ({a.noiDung.length})</summary>
-            <ol className="m-0 mt-1 space-y-1 pl-4 text-[13px] text-dim">{a.noiDung.map((x, i) => <li key={i}><ChuNhe chu={x} /></li>)}</ol>
-          </details>
-        )}
-        {a.status === 'done' && mo !== 'ghi' && <span className="mt-1 block empty:hidden"><OKetQua a={a} tvv={false} du={du} onDu={() => setDu((x) => !x)} onGhi={() => setMo(moGhi(a))} anHan /></span>}
-      </span>
-      <span className={`[@container(max-width:760px)]:col-start-2 [@container(max-width:760px)]:row-start-1 [@container(max-width:760px)]:self-start [@container(max-width:760px)]:text-right`}>
-        {han ? <HanEm han={han} gio={a.status === 'pending' ? a.gio : a.tvv?.gio} soNgay={false} onSua={a.status === 'pending' && a.hanMacDinh && lam ? () => setMo('han') : undefined} /> : a.status === 'pending' && <span className="text-[13px] text-faint">{t('không hạn')}</span>}
-      </span>
-      <span className={`flex flex-nowrap items-center justify-end gap-1.5 [@container(max-width:760px)]:col-span-full [@container(max-width:760px)]:row-start-2 [@container(max-width:760px)]:[&>.btn-primary]:flex-1 [@container(max-width:760px)]:[&>.btn-primary]:justify-center`}>
-        {/* PTA rà #2000: nút TVV của Meeting đứng ở cột nút (nút chính trước), thẳng hàng "Xác nhận" các dòng trên. */}
-        {ghiTvv && mo !== 'ghi' && mo !== 'gan' && <button type="button" className={`btn btn-sm min-h-[44px] sm:min-h-[32px] ${a.tvv!.trangThai === 'mo' ? 'btn-primary min-w-[96px]' : ''}`} onClick={() => setMo(moGhi(a))}>{a.tvv!.trangThai !== 'mo' ? t('Sửa kết quả') : a.tvv!.ganTvv ? t('Gán TVV') : t('Ghi kết quả')}</button>}
-        {a.status === 'pending' && lam && mo !== 'xac-nhan' && <button type="button" className="btn btn-primary btn-sm min-h-[44px] min-w-[96px] sm:min-h-[32px]" onClick={() => setMo('xac-nhan')}>{t('Xác nhận')}</button>}
-        {a.status === 'pending' && lam === false && <span className="text-[13px] text-dim">{t('Chờ GVCN')}</span>}
-        {a.status === 'done' && lam && mo !== 'xac-nhan' && <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[32px]" onClick={() => setMo('xac-nhan')}>{t('Sửa')}</button>}
-        <Menu3 a={a} tvv={false} canAct={lam} onBo={() => setMo('bo')} onMoLai={() => void moLai()} />
-      </span>
-      {mo === 'xac-nhan' && <span className="col-span-full"><FormXacNhan a={a} onDong={() => setMo(null)} onLuu={() => daLuu(a.status, false)} onTaiLai={doi} /></span>}
-      {mo === 'gan' && <span className="col-span-full"><GanTaiDong a={a} studentId={luot.studentId} onDong={() => setMo(null)} onGhi={() => setMo('ghi')} /></span>}
-      {mo === 'ghi' && <span className="col-span-full"><FormTvv a={a} onDong={() => setMo(null)} onLuu={() => daLuu(a.status, true)} /></span>}
-      {mo === 'han' && a.han && a.hanMacDinh && (
-        <span className="col-span-full pb-1"><DongHan gon moSan onDong={() => setMo(null)} han={a.han} gio={a.gio ?? null} hanMacDinh={a.hanMacDinh} hanChon={a.hanChon ?? null} suaDuoc onTaiLai={doi} onLuu={luuHan} /></span>
-      )}
-      {mo === 'bo' && <span className="col-span-full pb-1"><FormBo id={a.id} tvv={null} deNghi={a.boThang === false} onDong={() => setMo(null)} onXong={() => { setMo(null); doi(); }} /></span>}
-      {a.deNghiBo && a.status === 'pending' && <span className="col-span-full pb-1"><TheDeNghiBo a={a} onXong={doi} /></span>}
     </div>
   );
 }

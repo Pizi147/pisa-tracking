@@ -892,7 +892,7 @@ export function gomBaiNhapDiem(p: Principal, today: string, ctCua: (classId: num
     const only = students.size === 1 ? [...students.entries()][0] : null;
     const where = only ? only[1] : (first.classCode ? `Lớp ${first.classCode}` : 'Bài kiểm tra');
     const doiCham = lcCua && first.classId ? doiChamCua(p, lcCua, first.classId, ctCua(first.classId), list) : undefined;
-    const chuTim = [...new Set(list.flatMap((b) => [...b.lopNay]))];
+    const chuTim = [...new Set(list.flatMap((b) => [...b.lopNay])), ...(first.kind === 'mt0' ? ['MT0'] : [])];   // Đợt 46: dòng không ghi "MT0" — gõ "MT0" phải ra cả L R W, như mục Speaking
     out.push({
       ...(doiCham ? { doiCham } : {}), ...(chuTim.length ? { chuTim } : {}),
       key: `score:${k}`,

@@ -1,6 +1,6 @@
 import { useContext, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { buocNgan, mucHan, ngayNgan, type BadgeTab } from '@shared/domain/index.ts';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { Bang } from '../../ui/Bang.tsx';
 import { MoViecBuoc } from './KhoiTuyen.tsx';
 import { moDuocBuoc } from './viecCuaBuoc.ts';
@@ -121,7 +121,7 @@ export function BuocGon({ tom }: { tom: TomTuyen }) {
     <span className="grid min-w-0 gap-0.5 text-[13px]">
       {mo ? <button type="button" className="link min-h-6 justify-self-start appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-semibold underline decoration-1 underline-offset-[3px] max-sm:min-h-11" onClick={(e) => { e.stopPropagation(); mo(); }}>{ten}</button>
         : <span className="font-semibold text-[color:var(--text)]">{ten}</span>}
-      <span className="text-dim">{o.laToi ? <b className="font-bold text-[color:var(--text)]">{t('Bạn')}</b> : o.nguoi}{tom.soDang > 1 && <>{(o.laToi || o.nguoi) && ' · '}{t('+{n} bước', { n: tom.soDang - 1 })}</>}</span>
+      <span className="text-dim">{o.laToi ? <b className="font-bold text-[color:var(--text)]">{t('Bạn')}</b> : dichDu(o.nguoi)}{tom.soDang > 1 && <>{(o.laToi || o.nguoi) && ' · '}{t('+{n} bước', { n: tom.soDang - 1 })}</>}</span>
     </span>
   );
 }

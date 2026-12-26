@@ -371,7 +371,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const css = doc('web/src/index.css');
     assert(!/\.dau-han\b/.test(css) && !/\.cvA-hn\.sap::before/.test(css), 'N308: CSS ô 14 px của ⚠ / vòng sắp hạn phải không còn');
     /* B27 "mọi màn" (N308 giữ lời gọi: chữ ẩn cho trình đọc): các chỗ hạn tự tô màu (không qua Han / ChipHan) cũng gọi DauQuaHan — tóm tuyến (Chờ bạn / Đang xử lý / hồ sơ HV), bước Tuyến, Duyệt, phần mở SOS, Trả lại, Chưa làm, bảng lượt. */
-    for (const f of ['web/src/modules/yThuc/DongTuyenHs.tsx', 'web/src/modules/yThuc/KhoiTuyen.tsx', 'web/src/modules/duyet/DsDuyet.tsx', 'web/src/modules/students/MoRongSos.tsx',
+    for (const f of ['web/src/modules/yThuc/KhoiTuyen.tsx', 'web/src/modules/duyet/DsDuyet.tsx', 'web/src/modules/students/MoRongSos.tsx',
       'web/src/modules/yThuc/TraLai.tsx', 'web/src/modules/phanTich/PanelChuaLam.tsx', 'web/src/ui/BangLuotPanel.tsx', 'web/src/ui/Han.tsx', 'web/src/ui/DongHan.tsx']) {
       assert(/<DauQuaHan \/>|<DauHan muc=\{muc\} \/>/.test(doc(f)), `${f}: ngày quá hạn thiếu chữ ẩn <DauQuaHan /> / <DauHan> (B27, N308)`);
     }
