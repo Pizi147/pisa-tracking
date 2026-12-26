@@ -1,6 +1,6 @@
 # Bàn giao phần 39f: hộp chuông, tin góc màn, cột Lớp của tôi
 
-Nhánh `claude/dot-39f-chuong`. Cắt từ `phong/dot-39a-3-ghep` 8babf7abb, đã `rebase --onto` main 52452a91f (39a-3 và Đợt 54). Phiếu 39f ở `ke-hoach.md`, luật N496 ⑮, khung `thiet-ke/v75` (chuông, Công việc). Mỗi ý một commit. Khung → web và bảng thao tác: `khop-khac-39f.md`.
+Nhánh `claude/dot-39f-chuong`. Cắt từ `phong/dot-39a-3-ghep` 8babf7abb, đã `rebase --onto` main 52452a91f (39a-3 và Đợt 54), rồi gộp main c2b68a3cc (39d, 40a-1, 41b, 41c, 50b). Phiếu 39f ở `ke-hoach.md`, luật N496 ⑮, khung `thiet-ke/v75` (chuông, Công việc). Mỗi ý một commit. Khung → web và bảng thao tác: `khop-khac-39f.md`.
 
 ## Đã làm
 - **Hộp chuông (ý 1)**: rộng 400, chữ 14 / 13, mỗi tin tối đa hai hàng, cao 48 px (trước 62 đến 134). Hàng trên là việc và HV, hàng dưới là người gửi, lớp, hạn. Hết chỗ thì tên việc cắt trước, hạn không bao giờ bị cắt; rê vào thấy đủ chữ và ngày giờ.
@@ -42,14 +42,18 @@ Dữ liệu mẫu, qua HTTP, main 52452a91f và nhánh chạy cạnh nhau, trung
 
 Mở Công việc 5 → 5 request, mở chuông 3 → 3, Xem tất cả 0 → 0, bấm chip lớp 1 → 1. Lúc ghi tin chỉ thêm phép dựng chữ, không thêm câu SQL. Không nâng trần nào ở `tocDoDuong.ts`.
 
+Số đo lấy trước khi gộp main c2b68a3cc; chưa đo lại sau khi gộp.
+
 ## Phép kiểm
 `prDot39f.tests.ts`, chín phép D39f-1 đến D39f-9, thấy đỏ trước khi sửa. Năm tệp cũ đổi chữ mong đợi của tin (prDot24c, prDot25b, prDot25c, prN280, prN295), không bỏ phép nào.
 
-**`npm run check`** (sau rebase lên main 52452a91f): EXIT 0, **10.168 phép đạt**, 685 tệp, chín bước `kiem-*` và `tsc` web đạt, 668 giây. `sqld` bỏ qua vì máy cloud không có.
-Sau lượt check có một sửa nhỏ ở `HopChuong.tsx` (tin vừa có hạn vừa có lời nhắn thì hạn bị cắt). Đã chạy lại: năm tệp phép liên quan (460 đạt), `tsc` web, sáu bước `kiem-*` đọc mã web. **Chưa chạy lại check đầy đủ.**
+**`npm run check`** trên bản đã gộp main c2b68a3cc: EXIT 0, **10.283 phép đạt**, 690 tệp, chín bước `kiem-*` và `tsc` web đạt, 434 giây. `sqld` bỏ qua vì máy cloud không có.
+Check chạy hai lượt: lượt đầu đạt (10.168 phép), sau đó main nhận thêm bốn phần và trùng tệp nên chạy lại theo sổ tay E2.
+
+Gộp main đụng ở năm tệp, giữ cả hai bên: `run.ts`, `giaoViec.ts` (tin về việc chính của 39d), `mgmttasks.ts`, `tuyenLe.ts` (người giao tự theo dõi), `LopCuaToi.tsx` (vai dạy dài được xuống dòng).
 
 ## Đã xem trên app
-Dữ liệu mẫu, 1440 và 1280 tối: sáu vai mở chuông và Công việc. Thêm: chuông sáng 1440, tin tên dài nhất, tin gộp 20 HV trải ra, hộp rỗng, tin góc một tin và nhiều tin, Nhắc việc, toast một nút và hai nút, cột phải ở 1920, 1100, 1024. Bàn phím: Tab đi hết hộp, Esc đóng và trả về nút chuông. Toast hai nút chụp bằng cách ghép nút trên trang, chưa đi qua thao tác ghi vi phạm thật.
+Dữ liệu mẫu, 1440 và 1280 tối: sáu vai mở chuông và Công việc. Thêm: chuông sáng 1440, tin tên dài nhất, tin gộp 20 HV trải ra, hộp rỗng, tin góc một tin và nhiều tin, Nhắc việc, toast một nút và hai nút, cột phải ở 1920, 1100, 1024. Bàn phím: Tab đi hết hộp, Esc đóng và trả về nút chuông. Sau khi gộp main đã chụp lại sáu vai và chạy lại các ca khó. Toast hai nút chụp bằng cách ghép nút trên trang, chưa đi qua thao tác ghi vi phạm thật.
 
 ## Để bấm thử cuối
 1. GVCN: mở chuông, bấm một tin gộp, bấm từng HV, đánh dấu, "Đã xem hết" rồi Hoàn tác.
