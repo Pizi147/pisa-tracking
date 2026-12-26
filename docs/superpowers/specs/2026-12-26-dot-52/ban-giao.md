@@ -15,7 +15,7 @@ Nhánh `claude/dot-52-loi-nho`. Loại việc: lỗi. Không đổi luật, khô
 **Còn lại của Việc 6:** Đợt 51 chưa vào main lúc gộp, nên `PhoiHopSosSection.tsx` và `POST /attempts/:id/phoi-hop-sos` để nguyên. Khi làm: chuyển kiểu `CoordTurn`, `CoordAction` sang tệp cạnh đó; các phép kiểm và `scripts/man-gv.json` có đọc tệp này.
 
 ## Kiểm
-- `npm run check` sau khi gộp `origin/main`: đang chạy, chưa có kết quả.
+- `npm run check` sau khi gộp `origin/main`: EXIT 0, chín bước `kiem-*`, `tsc` web, phép kiểm máy chủ và sqld đều đạt (562 giây), trên bản đã gộp Đợt 39 lượt 1 và 49a (#3578). Chạy hai lượt: lượt đầu đạt nhưng ngay sau đó main nhận #3578, trùng mười tệp và có Hoàn tác nên chạy lại theo E2.
 - Phép kiểm mới đỏ trên mã cũ ở Việc 1, 3, 4, 5, 7. Việc 2: phép kiểm viết trước nhưng chưa có lượt chạy đỏ trên mã cũ.
 - Mở màn thật trên dữ liệu demo, vai Head: đổi Target ở Sửa thông tin, hiện "Đã lưu · Hoàn tác", bấm Hoàn tác thì Target về số cũ. Các màn khác chưa mở.
 - Chưa thử trên bản chép dữ liệu thật (K22): phiên chạy trên máy đám mây, không có tệp đó.
