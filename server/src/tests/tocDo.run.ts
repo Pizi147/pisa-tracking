@@ -43,7 +43,7 @@ const { myWork, caseMoTapChaKhiKiem } = await import('../worklist/mywork.ts');  
 const { danhSachHocVienLop, thieuThongTinHocVien } = await import('../classes/hocVienLop.ts');   // GIAM-DOC-0611
 const { mtLichSuChuaNhap } = await import('../cham/canCham.ts');
 const { bangChiNhanh } = await import('../worklist/bangChiNhanh.ts');   // TQ-SOS-CN: `{sos23}`   // GIAM-DOC-0611f
-const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_KHAN_DONG, TRAN_SAP_GIO, TRAN_CHA_CON, TRAN_N226, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL, TRAN_BAO_PH_LO_MOI_NGUON, TRAN_KHONG_TEST } = await import('./tocDoDuong.ts');
+const { DUONG_DO, MOI_VAI, TRAN: TRAN_MAU, TRAN_DONG: TRAN_DONG_MAU, TRAN_GHI_LO, TRAN_VH_DUOC_GIAO, TRAN_VIEC_CON, TRAN_KHAN, TRAN_KHAN_DONG, TRAN_SAP_GIO, TRAN_CHA_CON, TRAN_N226, TRAN_BAO_PH_LO, TRAN_BAO_PH_LO_CL, TRAN_BAO_PH_LO_QL, TRAN_BAO_PH_LO_MOI_NGUON, TRAN_KHONG_TEST, TRAN_SUA_CT } = await import('./tocDoDuong.ts');
 const nguCanhTd = await import('../platform/nguCanhRequest.ts');   // TD-GHI
 const { demoToday: demoToday15d } = await import('../demoConfig.ts');
 
@@ -3185,6 +3185,32 @@ await checkAsync('50a · lớp không có Test: hồ sơ lớp, bảng HV, Kế 
     if (a.status !== 200 || b.status !== 200 || b.n > a.n || b.n > tran) sai.push(`${vai} ${mau}: ${a.status} / ${b.status} · ${a.n} → ${b.n} câu (trần ${tran})`);
   }
   assert(!sai.length, sai.join('\n'));
+});
+
+/* Đợt 50b-2: sửa chương trình đang có lớp. 3 lớp × 9 HV rồi 6 lớp × 9 HV: cùng số câu (Hoàn tác thêm ≤ một câu mỗi dòng `classes`). */
+await checkAsync(`50b-2 · Áp cho cả lớp đang chạy ≤ ${TRAN_SUA_CT.chay} câu, Hoàn tác ≤ ${TRAN_SUA_CT.hoanTac} câu, không theo số lớp`, async () => {
+  const [{ loadPrincipal }, cfg, intake, tuan, { emailThu }, { addDays: cong }] = [await import('../permissions.ts'), await import('../platform/sysconfig.ts'), await import('../classes/intake.ts'), await import('../platform/week.ts'), await import('../seed/emailThu.ts'), await import('../util.ts')];
+  const ql = loadPrincipal(USER.QL), qt = loadPrincipal(USER.QT), t2 = tuan.mondayOf(demoToday15d()), MON = ['m:Toán', 'm:Lý'];
+  const ct = { code: 'TOANTD', name: 'Thử tốc độ', skills: ['Toán', 'Lý'], weeks: 12, nguongDat: 70, status: 'active', lapMoiTuan: null };
+  const BAI = [{ ten: 'Unit 1', tuan: 4 }, { ten: 'Unit 2', tuan: 8 }, { ten: 'Cuối kỳ', tuan: 12 }];
+  cfg.saveProgramme(qt, { ...ct, bai: BAI, taoMoi: true });
+  const them = (so: string) => {
+    const lop = (intake.taoLopVaPhanCong(ql, { branchId: CN, chuongTrinh: ct.code, so, startPeriodId: tuan.ensurePeriod(cong(t2, -7)).id, slots: [{ userId: USER.GVCN, skill: null, isCore: true }, ...MON.map((skill) => ({ userId: USER.GVCN, skill, isCore: false }))] } as any) as any).id as number;
+    intake.commitIntake(qt, { classId: lop, taoViec: false, rows: Array.from({ length: 9 }, (_, i) => ({ fullName: `Thử lô ${so} ${i}`, startWeek: t2, email: emailThu(), dob: '2012-01-01' })) } as any);
+  };
+  const do1 = async () => {
+    let truoc = soCauSql();
+    const a = await callHttp('QT', 'PUT', '/admin/programmes', { ...ct, bai: [{ ten: 'Unit 1', tuan: 5 }, { ten: 'Ôn', tuan: 9 }, { ten: 'Cuối kỳ', tuan: 11 }], nguongDat: 75, apCho: 'chay' }) as any;
+    const chay = soCauSql() - truoc; truoc = soCauSql();
+    const b = await callHttp('QT', 'POST', '/admin/programmes/hoan-tac', { dao: a.json?.dao }) as any;
+    assert(a.status === 200 && b.status === 200, `${a.status} ${JSON.stringify(a.json)} · ${b.status} ${JSON.stringify(b.json)}`);
+    return { lop: a.json.lop, chay, hoanTac: soCauSql() - truoc };
+  };
+  for (const so of ['91', '92', '93']) them(so);
+  const ba = await do1(); for (const so of ['94', '95', '96']) them(so); const sau = await do1();
+  console.log(`      (${ba.lop} lớp: lưu ${ba.chay} câu, Hoàn tác ${ba.hoanTac} · ${sau.lop} lớp: ${sau.chay}, ${sau.hoanTac})`);
+  assert(ba.lop === 3 && sau.lop === 6 && sau.chay <= ba.chay + 2 && sau.hoanTac <= ba.hoanTac + 5, 'số câu tăng theo số lớp');
+  assert(sau.chay <= TRAN_SUA_CT.chay && sau.hoanTac <= TRAN_SUA_CT.hoanTac, 'vượt trần');
 });
 
 check('PR-DEPLOY (3b) · Giới hạn Turso trên mọi (đường × vai) sau nhân dữ liệu ×3 + mọi đường ghi lô: mỗi câu ≤ 900 tham số, ≤ 20 vế UNION, 0 tham số đặt tên', () => {

@@ -34,6 +34,7 @@ import { cauHinhDangDung } from '../platform/cauHinhCaseSos.ts';
 import { VAI_THEO_DOI_BAO_PH, theoDoiCxMeeting } from '../worklist/giaoViec.ts';
 import { dongBoNguyenNhanMt, ganMoTaTuO } from './nguyenNhanO.ts';
 import { choChon, chinhKyNangCho, datCho } from './chonKyNang.ts';
+import { tenBaiLop } from '../normal/regular.ts';
 import { boMonDaBo, soThuTuLuot, tenCaseThuong, tenMonNgan } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
@@ -750,12 +751,12 @@ export function taoCaseTuDong(p: Principal, x: {
   conn.prepare('UPDATE sos_cases SET han_xac_nhan = ?, kck = ? WHERE id = ?').run(han, x.kck ? 1 : 0, up.id);
   const taoPa = () => { if (!x.kck && !boTro) createPresetPlan({ caseId: up.id, attempt, category: x.category, sosLevel: x.sosLevel }); };
   docTruocGhi([() => caseTheoId(up.id), taoPa, () => chuCaseCua([up.id]), () => !boTro && dongBoNguyenNhanMt({ caseIds: [up.id] }), () => tenHvCua(attempt.student_id)]);   // Đợt 21
-  const open = caseTheoId(up.id);
+  const open = caseTheoId(up.id), tenGiua = (boTro && tenBaiLop(attempt.class_id, 'progress', null)) || 'Progress Test';
   addMilestone({
     caseId: up.id, kind: 'opened', attemptId: attempt.id, attemptNo: attempt.attempt_no,
     band: x.band, expectation: x.expectation, sosLevel: x.sosLevel,
-    occurredOn: x.detectedAt, note: x.kck ? `${boTro ? 'Progress Test' : 'Mock Test'}: HV KCK dưới kỳ vọng — Case nhẹ, không PA quy chế, không hạn`
-      : boTro ? 'Progress Test tự tạo Case' : 'SOS tự tạo Case từ kết quả Mock Test', createdBy: p.userId,
+    occurredOn: x.detectedAt, note: x.kck ? `${boTro ? tenGiua : 'Mock Test'}: HV KCK dưới kỳ vọng — Case nhẹ, không PA quy chế, không hạn`
+      : boTro ? `${tenGiua} tự tạo Case` : 'SOS tự tạo Case từ kết quả Mock Test', createdBy: p.userId,
     dedupKey: `mt:${attempt.id}:${up.id}:opened`,
   });
   /* OV-9: Case nhẹ (KCK) — không PA tự sinh */
@@ -771,12 +772,12 @@ export function taoCaseTuDong(p: Principal, x: {
     )
     .run(up.id, nowIso(), x.kck ? (boTro ? 'HV KCK dưới kỳ vọng — đã mở Case nhẹ (không PA Bổ trợ, không hạn), chờ GV xác nhận Case.'
         : 'HV KCK dưới kỳ vọng — đã mở Case nhẹ (không PA quy chế, không hạn), nguyên nhân từ nhận xét MT.')
-      : boTro ? 'Progress Test đã tự tạo Case và PA Bổ trợ cho môn này — chờ GV xác nhận Case.'
+      : boTro ? `${tenGiua} đã tự tạo Case và PA Bổ trợ cho môn này — chờ GV xác nhận Case.`
       : 'Mock Test có SOS đã tự tạo Case và PA theo quy chế cho kỹ năng này (nguyên nhân từ nhận xét MT) — chờ xác nhận PA.', nowIso(), x.signalId);
   announceAutoCase({
     caseId: up.id, studentId: attempt.student_id, cycleId: attempt.cycle_id ?? null, skillLabel: labelOf({ skill: x.skill, programme_code: ct }),
     attemptNo: attempt.attempt_no, sosLevel: x.sosLevel, ownerUserId: open.owner_user_id ?? null,
-    ...(boTro ? { ten: tenCaseThuong({ dot: 'progress', giua: `${tenMonNgan(ct, x.skill)} không đạt`, sos: x.sosLevel }), dot: 'giua-khoa' as const } : {}),
+    ...(boTro ? { ten: tenCaseThuong({ dot: 'progress', tenBai: tenGiua, giua: `${tenMonNgan(ct, x.skill)} không đạt`, sos: x.sosLevel }), dot: 'giua-khoa' as const, tenDot: tenGiua } : {}),
     detectedOn: x.detectedAt, hanXacNhan: han, actorUserId: p.userId, kck: x.kck,
   });
   return open;

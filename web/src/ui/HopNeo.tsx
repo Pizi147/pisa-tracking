@@ -28,7 +28,8 @@ export function HopNeo({ neo, nhan, rong = 420, onNgoai, lop = 'grid gap-3 p-4',
     const r = neo.current?.getBoundingClientRect();
     /* Cao THẬT của nội dung. Chưa bị kẹp `maxHeight` → `offsetHeight`: `scrollHeight` tính cả MŨI (`mui`, nhô ra ngoài hộp ~10 px) nên cao đổi theo việc mũi
      * nằm ở đâu → vị trí đặt theo cao, cao đổi theo vị trí → vòng lặp vô tận, trang sập (hộp Tuần dạy, 24/11). Đang bị kẹp thì chỉ `scrollHeight` biết nội dung thật. */
-    const cao = (viTriDang.current?.maxH ? hop.current?.scrollHeight : hop.current?.offsetHeight) ?? 0;
+    /* Đợt 50b: `scrollHeight` không tính viền (2 px) → cộng vào, không thì chỗ trống vừa hụt 1–2 px là kẹp / thả luân phiên, cũng vòng lặp vô tận. */
+    const h = hop.current, cao = !h ? 0 : viTriDang.current?.maxH ? h.scrollHeight + h.offsetHeight - h.clientHeight : h.offsetHeight;
     if (!r || !neo.current?.isConnected) return;   // ô neo vừa bị vẽ lại / gỡ: giữ chỗ đang đứng, không nhảy về góc màn
     const cach = mui ? 10 : 6;
     /* Mép trên dùng được = dưới thanh đầu trang (thanh xanh luôn hiện, trang cuộn trong `main`) — hộp không đè thanh đầu (PTA rà #1708). */

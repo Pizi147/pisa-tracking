@@ -620,7 +620,7 @@ export function OViec({ ten, kn, children }: { ten: TenViecDu; kn: readonly stri
   return (
     <span className="cv-kt">
       {ten.viec && <span className="cv-ten-viec">{bacDu(ten.viec)}</span>}
-      {ten.dau && (chiTuan ? <span className="cv-tuan" data-giu="">{ten.dau}</span> : <b className="cv-luot">{bacDu(ten.dau)}</b>)}
+      {ten.dau && (chiTuan ? <span className="cv-tuan" data-giu="">{ten.dau}</span> : <b className={`cv-luot${ten.dau.length > 14 ? ' cv-luot-dai' : ''}`} title={ten.dau.length > 14 ? ten.dau : undefined}>{bacDu(ten.dau)}</b>)}
       {ten.nhat && <span className={LA_TUAN.test(ten.nhat) ? 'cv-tuan' : 'cv-them'}>{bacDu(ten.nhat)}</span>}
       {kn.length > 0 && <span className="cv-kn-nhom">{kn.map((k) => <span key={k} className="cv-kn" title={TEN_KN[k] ?? dich(k)}>{dich(k)}</span>)}</span>}
       {children}

@@ -15,7 +15,7 @@ import { NGUON_THAM_CHIEU, nhoThamChieu, thamChieuDayDuKhiKiem, xoaNhoThamChieu,
 import { notify, notifyLo, ghiNhatKy, writeAudit } from '../platform/audit.ts';
 import { HEAD_CN_SQL, XEP_LICH_SQL, headCua } from '../worklist/nguoiNhan.ts';
 import { CN_EM } from '../worklist/hieuLuc.ts';
-import { programmeByCode, tenBaiLop } from '../normal/regular.ts';
+import { COT_CT_LOP, ctTheoLop, programmeByCode, tenBaiLop } from '../normal/regular.ts';
 import { rutDeNghiDoi } from './absence.ts';
 import { capNhatTinVang, tuanDauVang } from '../keHoach/tinVang.ts';
 import { refreshOutcome } from './attempts.ts';
@@ -198,10 +198,10 @@ export function scoringModeOf(
 /** K5-38, PF6: bộ môn xếp lịch của MỘT lượt — FT 4 kỹ năng đánh giá; lớp thường theo `programme_skills` (Pre FOU một ô). */
 export function boMonCuaLuot(conn: any, attemptId: number, dongLich?: readonly { skill: string }[]): readonly string[] {
   const r = nhoTheoBang(['assessment_attempts', 'classes'], `bo-mon-luot:${attemptId}`, () =>   // TD-GHI: request ghi hỏi lại ×3 giữa các câu ghi điểm
-    conn.prepare(`SELECT c.programme_code AS ct, a.kind, a.bo_mon FROM assessment_attempts a JOIN classes c ON c.id = a.class_id WHERE a.id = ?`).get(attemptId) as any);
+    conn.prepare(`SELECT ${COT_CT_LOP}, a.kind, a.bo_mon FROM assessment_attempts a JOIN classes c ON c.id = a.class_id WHERE a.id = ?`).get(attemptId) as any);
   if (r?.kind === 'mt0') return ASSESSED_SKILLS;   // PR-MT0: MT0 luôn bốn kỹ năng IELTS
-  const prog = programmeByCode(r?.ct);
-  const bo = boMonLich(r?.ct ?? null, prog?.skills);
+  const prog = ctTheoLop(programmeByCode(r?.programme_code), r);
+  const bo = boMonLich(r?.programme_code ?? null, prog?.skills);
   const chup = docBoMonLuot(r?.bo_mon);   // MON-CT-1311: lượt đã ghi giữ bộ cũ khi Quản trị đổi môn
   if (chup) return chup;
   if (!prog?.lapMoiTuan) return bo;

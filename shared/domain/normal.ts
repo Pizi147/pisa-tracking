@@ -108,9 +108,24 @@ export function docBaiTest(json: string | null | undefined): BoBaiTest {
 }
 /** Tên riêng của bài; null = bài không đặt tên (nơi gọi dùng tên như trước). Tên là dữ liệu, không dịch. */
 export const tenBaiRieng = (bt: BoBaiTest, k: string, so: number | null | undefined): string | null =>
-  bt.bai.find((b) => b.k === k && (k !== 'checkpoint' || b.so === so))?.ten
+  bt.bai.filter((b) => b.k === k && (k !== 'checkpoint' || b.so === so)).sort((a, b) => (a.bo ?? 0) - (b.bo ?? 0))[0]?.ten
   ?? (bt.lap && k === 'checkpoint' && so && so <= SO_TEST_GOC ? `${bt.lap} ${so}` : null);
 export const tenBaiTheo = (bt: BoBaiTest, k: string, so: number | null): string => tenBaiRieng(bt, k, so) ?? nhanBai(khoaBai(k, so));
+/**
+ * Đợt 50b-2: các bài CÒN DÙNG theo thứ tự tuần, kèm tuần của Progress / Final (ở cột cũ) — chương trình hoặc bản chụp của lớp. Không đặt tên bài nào → Progress,
+ * Final theo hai cột tuần, tên như trước.
+ */
+export function dsBai(bt: BoBaiTest, giua: number | null | undefined, cuoi: number | null | undefined): BaiTest[] {
+  const con = bt.bai.filter((b) => !b.bo);
+  if (con.length) return con.map((b) => (b.k === 'checkpoint' ? b : { ...b, tuan: (b.k === 'progress' ? giua : cuoi) ?? undefined }));
+  return [...(giua ? [{ k: 'progress' as const, ten: ATTEMPT_KIND_SHORT.progress, tuan: giua }] : []), ...(cuoi ? [{ k: 'final' as const, ten: ATTEMPT_KIND_SHORT.final, tuan: cuoi }] : [])];
+}
+/** Ghi `bai_test`: chỉ Progress / Final tên như trước thì không lưu bài; không còn gì để lưu → null. Tuần của Progress / Final ở cột cũ. */
+export function ghiBaiTest(bai: readonly BaiTest[], lap: string | null = null): string | null {
+  const nhuTruoc = bai.filter((b) => !b.bo).every((b) => b.k !== 'checkpoint' && b.ten === ATTEMPT_KIND_SHORT[b.k]);
+  const ds = bai.filter((b) => b.bo || !nhuTruoc).map((b) => ({ k: b.k, ...(b.k === 'checkpoint' ? { so: b.so } : {}), ten: b.ten, ...(b.k === 'checkpoint' ? { tuan: b.tuan } : {}), ...(b.bo ? { bo: 1 } : {}) }));
+  return ds.length || lap ? JSON.stringify({ ...(ds.length ? { bai: ds } : {}), ...(lap ? { lap } : {}) }) : null;
+}
 /** Tên bài theo khoá `khoaBai`: `checkpoint:101` → "Test"; `checkpoint:2` → "Checkpoint 2"; còn lại như `ATTEMPT_KIND_SHORT`. */
 export const nhanBai = (khoa: string): string => {
   const cp = /^checkpoint:(\d+)$/.exec(khoa);

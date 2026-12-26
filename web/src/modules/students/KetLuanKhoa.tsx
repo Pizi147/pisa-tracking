@@ -14,6 +14,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 
 /** `studentProfile().cuoiKhoa` — cùng hình với `EmCuoiKhoa` của máy chủ. */
 export type CuoiKhoaEm = {
+  /** Đợt 50b: tên riêng của bài cuối. */ tenBai?: string;
   attemptId: number | null; tyLe: number | null; scored: number; required: number; monTruot: string[];
   mon: { skill: string; ratio: number | null }[]; goiY: GoiYCuoiKhoa | null;
   quyetDinh: { huong: string; luc: string } | null;
@@ -87,7 +88,7 @@ export function KetLuanKhoa({ studentId, studentName, lop, classId, ct, cuoiKhoa
       {/* PR-85 khung ⑥ (unslop 20/12): đủ điểm → bốn ô có nhãn (Final Test · Kỹ năng · Kỳ vọng · Lớp); "Pass" là badge cạnh %; nhãn hướng nằm bên phải. */}
       {h.pct ? (
         <div className="flex flex-wrap gap-x-10 gap-y-3">
-          <O nhan={t('Final Test')}><b className="text-lg font-bold tabular-nums text-slate-100">{h.pct}</b>{h.nhan === 'Pass' && <Level tone={TONE[h.tone]}>{h.nhan}</Level>}</O>
+          <O nhan={cuoiKhoa.tenBai ?? t('Final Test')}><b className="text-lg font-bold tabular-nums text-slate-100">{h.pct}</b>{h.nhan === 'Pass' && <Level tone={TONE[h.tone]}>{h.nhan}</Level>}</O>
           {h.phu && <O nhan={t('Kỹ năng')}>{h.phu.split(' · ').map((x) => { const i = x.lastIndexOf(' '); return <span key={x} className="whitespace-nowrap"><span className="text-slate-400">{x.slice(0, i)}</span> <b className="font-semibold tabular-nums text-slate-100">{x.slice(i + 1)}</b></span>; })}</O>}
           {h.kyVong && <O nhan={t('Kỳ vọng')}>{h.kyVong.kv} <span className={`tabular-nums ${h.kyVong.daDanhDau || h.kyVong.trangThai === t('Đạt') ? 'text-slate-100' : 'text-slate-500'}`}>{h.kyVong.trangThai === t('Đạt') ? `✓ ${h.kyVong.trangThai}` : h.kyVong.trangThai}</span>
             {coTheKetLuan && (

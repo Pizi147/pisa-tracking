@@ -577,12 +577,14 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
     ?? allCycles[allCycles.length - 1]
     ?? null;
   if (selected && selected.student_id !== studentId) throw notFound('Lộ trình không thuộc học viên này');
-  const khongTestLt = khongCoTest({ moc_lap: programmeByCode(selected?.programme_code)?.lapMoiTuan });   // Đợt 50a
 
   // NGÂN SÁCH TRUY VẤN (sửa sau rà #75, vấn đề 5): widen JOIN có sẵn để lấy tuần bắt đầu của lớp
   // — tránh gọi riêng `classProgressMany`/`isRatioClass` (bốn câu SQL cho một lớp) ở khối "khoa" dưới.
   const enrollments = docGhiDanh();
   const current = enrollments.find((e) => e.status === 'active') ?? null;
+  /* Đợt 50b-2: chương trình của lộ trình đọc theo lớp HV học nó (bản chụp), Quản trị sửa chương trình cho lớp mở sau thì hồ sơ cũ không đổi. */
+  const ctLoTrinh = (ma: string | null | undefined) => { const lop = enrollments.find((e) => e.class_programme_code === ma); return lop ? programmeOfClass(lop.class_id) : programmeByCode(ma); };
+  const khongTestLt = khongCoTest({ moc_lap: ctLoTrinh(selected?.programme_code)?.lapMoiTuan });   // Đợt 50a
   /* TOC-4: `activeClassOf` (ghi danh `active`, id lớn nhất) tính từ dòng vừa đọc — khỏi một câu. */
   for (const c of allCycles as any[]) datNho(`chu-ky:${c.id}`, { route: c.route, khong_cam_ket: c.khong_cam_ket, status: c.status, programme_code: c.programme_code });   // `chuKyHoc`: khỏi một câu
   datNho(`lop-dang-hoc:${studentId}`, enrollments.filter((e) => e.status === 'active').sort((a, b) => b.id - a.id)[0]?.class_id ?? null);
@@ -660,7 +662,7 @@ export function studentProfile(p: Principal, studentId: number, wantCycleId?: nu
   /** Tuần cuối của lộ trình lớp thường: tuần bắt đầu + số tuần chương trình. */
   const tuanCuoi = () => {
     if (!selected) return null;
-    const tpl = programmeByCode(selected.programme_code ?? programmeCodeOfCycle(selected.id));
+    const tpl = ctLoTrinh(selected.programme_code ?? programmeCodeOfCycle(selected.id));
     if (!isRatioCycle(selected) || !tpl?.weeks || !selected.start_period_id) return null;
     const start = tuanTheoId([selected.start_period_id]).get(selected.start_period_id);
     if (!start?.week_start) return null;
