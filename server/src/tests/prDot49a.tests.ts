@@ -16,6 +16,8 @@ export async function runPrDot49aTests(t: YThucTestKit) {
   const { boLichTuTao } = await import('./luotThu.ts');
   const viol: any = await import('../yThuc/violations.ts');
   const xu: any = await import('../yThuc/xuLy.ts');
+  const baoPh: any = await import('../yThuc/baoPhTvv.ts');
+  const giaoViec: any = await import('../worklist/giaoViec.ts');
   const { headCua } = await import('../worklist/nguoiNhan.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
   const { setConfig } = await import('../demoConfig.ts');
@@ -138,6 +140,13 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     xu.chiGhiNhan(gvcn, b.sid); xoaNho(); assert(!vpMoi(b.sid).length, 'hết việc mà tin còn');
   });
 
+  check('D49a-1 · tin đã đọc, GV xoá rồi ghi lại (máy dùng lại id vi phạm) → tin mới chưa đọc cho cả GVCN và TVV', () => {
+    const [e] = emMoi(), v = ghi(e.sid);
+    conn.prepare('UPDATE notifications SET read_at = ? WHERE entity_type = ? AND entity_id = ?').run(TODAY, 'student', e.sid);
+    viol.deleteViolation(gvbm, v); xoaNho(); assert(ghi(e.sid) === v, 'ca này cần id dùng lại');
+    for (const u of [gvcn.userId, tvv.userId]) assert(tinCua(u, e.sid).some((n) => n.read_at === null), `người ${u}: tin vẫn là đã đọc`);
+  });
+
   // ---------------------------------------------------------------- mục 1: câu trên chuông
   check('D49a-1 · câu trên chuông: "Vi phạm mới" (không phải "Cần xử lý vi phạm"), một HV và nhiều HV', () => {
     const cau = (n: any) => { const c = dm.cauDong(dm.gopTin([{ id: 1, read_at: null, danh_dau: 0, created_at: `${TODAY}T02:00:00.000Z`, body: null, loai: 'xu_ly_vp', cua_ban: 1, gop: null, kind: 'discipline', dedup_key: 'vp-cn:[1]', lop: null, ten_hv: null, hv: null, han: null, ten_boi: 'Minh Quân', ...n }], true)[0], TODAY, '09:00');
@@ -150,6 +159,88 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     assert(/^Cần xử lý vi phạm \| /.test(can), can);
   });
 
+  // ---------------------------------------------------------------- mục 2: các tin đang thiếu
+  const attempts: any = await import('../fasttrack/attempts.ts');
+  const week: any = await import('../platform/week.ts');
+  const tl: any = await import('../yThuc/traLai.ts');
+  const tqh: any = await import('../yThuc/tuyenQuaHan.ts');
+  const { luotThu } = await import('./luotThu.ts');
+  const { tieuChiThu } = await import('../seed/tieuChiThu.ts');
+  const theoKhoa = (u: number, dau: string) => hang('SELECT * FROM notifications WHERE user_id = ? AND substr(dedup_key, 1, length(?)) = ? ORDER BY id', u, dau, dau);
+  const mt = (sid: number, no = 1) => {
+    const cyc = mot("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", sid).id;
+    const a = luotThu(conn, attempts.createAttempt, P.admin, { studentId: sid, cycleId: cyc, classId: lop, no, periodId: week.ensurePeriod(t2(TODAY)).id }); xoaNho();
+    return a.id as number;
+  };
+  const t2 = (iso: string) => addDays(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
+  /** Head nhập bốn bài kia trước, `p` nhập Writing Task 1 cuối cùng: lượt chốt đúng ở lần lưu của `p`. */
+  const w1 = (p: any, aid: number, band = 3) => {
+    if (!mot("SELECT 1 x FROM assessment_scores WHERE attempt_id = ? AND skill = 'speaking'", aid)) for (const k of ['listening', 'reading', 'writing2', 'speaking']) {
+      attempts.saveScore(P.mbManager, aid, k, k === 'listening' || k === 'reading' ? { band } : { criteria: tieuChiThu(band) }, TODAY); xoaNho(); }
+    attempts.saveScore(p, aid, 'writing1', { criteria: tieuChiThu(band) }, TODAY); xoaNho();
+  };
+  const KM = `case-mt:${lop}:`, boTinMt = () => conn.prepare("DELETE FROM notifications WHERE dedup_key GLOB 'case-mt:*'").run();   // tin của dữ liệu mẫu
+
+  check('D49a-2a · MT có SOS sinh Case → GV bộ môn giữ Case một tin cho cả lớp + MT; HV sau cộng vào tin đó; lưu lại điểm không thêm gì; GVCN không có tin này', () => {
+    boTinMt(); const ql = P.mbManager, [a, b, c] = emMoi(3), la = mt(a.sid);
+    w1(ql, la);
+    const chu = mot("SELECT owner_user_id u FROM sos_cases WHERE student_id = ? AND topic = 'writing1' AND status != 'done'", a.sid)?.u;
+    assert(chu === gvbm.userId, `chủ Case: ${chu}`);
+    const tin = () => theoKhoa(gvbm.userId, KM);
+    assert(tin().length === 1 && tin()[0].title === `Việc mới · Case SOS · MT1 · ${a.ten} · ${LOP}` && tin()[0].duong === `/cong-viec?nhom=case-hoc-thuat&lop=${lop}` && tin()[0].loai === 'viec_moi' && tin()[0].cua_ban === 1, JSON.stringify(tin()));
+    w1(ql, la); assert(tin().length === 1 && JSON.parse(tin()[0].hv).length === 1, 'lưu lại điểm mà tin đổi');
+    w1(ql, mt(b.sid)); assert(tin().length === 1 && tin()[0].title === `Việc mới · Case SOS · MT1 · 2 HV · ${LOP}` && JSON.parse(tin()[0].hv).join() === [a.sid, b.sid].join(), JSON.stringify(tin()));
+    conn.prepare('UPDATE notifications SET read_at = ? WHERE id = ?').run(TODAY, tin()[0].id);
+    w1(ql, mt(c.sid)); assert(tin().length === 1 && tin()[0].read_at === null && JSON.parse(tin()[0].hv).join() === String(c.sid), `đã đọc rồi có HV mới: ${JSON.stringify(tin())}`);
+    assert(!theoKhoa(gvcn.userId, KM).length, 'GVCN đã có tin SOS mà thêm tin');
+  });
+  check('D49a-2a · GV tự nhập điểm Case của mình → không tin; MT đạt → không tin; câu trên chuông', () => {
+    boTinMt(); const [a, b] = emMoi(2);
+    w1(gvbm, mt(a.sid)); assert(mot("SELECT 1 x FROM sos_cases WHERE student_id = ? AND status != 'done'", a.sid) && !theoKhoa(gvbm.userId, KM).length, 'tự nhập mà có tin');
+    w1(P.mbManager, mt(b.sid), 8); assert(!theoKhoa(gvbm.userId, KM).length, 'đạt mà có tin');
+    const c = dm.cauDong(dm.gopTin([{ id: 1, read_at: null, danh_dau: 0, created_at: `${TODAY}T02:00:00.000Z`, body: null, loai: 'viec_moi', cua_ban: 1, gop: null, kind: 'giao_viec', dedup_key: `${KM}1`, lop: null, ten_hv: null,
+      hv: [{ id: 1, ten: 'An' }, { id: 2, ten: 'Bình' }, { id: 3, ten: 'Chi' }], entity_type: 'class', entity_id: lop, student_id: null, boi: 1, ten_boi: 'Head', title: `Việc mới · Case SOS · MT1 · 3 HV · ${LOP}` }], true)[0], TODAY, '10:00');
+    assert(c.dau[0].chu === 'Việc mới' && c.viec === 'Case SOS · MT1 · 3 HV' && c.duoi[0].chu === LOP, JSON.stringify(c));
+  });
+
+  const DONG = 'bao-ph-dong:';
+  check('D49a-2b · thu hồi lần xử lý khi TVV đang giữ việc Trao đổi với PH → TVV một tin để biết; Head huỷ thu hồi → gỡ tin', () => {
+    const [e] = emMoi(), mid = xacNhan(e.sid, [ghi(e.sid)]);
+    assert(mot('SELECT trang_thai t FROM viec_bao_ph WHERE measure_id = ?', mid).t === 'mo', 'việc chưa mở');
+    xu.thuHoiXuLy(P.mbManager, mid, { lyDo: 'Ghi nhầm lần xử lý', baoLai: false }); xoaNho();
+    const ds = theoKhoa(tvv.userId, DONG);
+    assert(ds.length === 1 && ds[0].loai === 'vp_doi' && ds[0].cua_ban === 0 && ds[0].title.startsWith('Xử lý đã thu hồi · ') && ds[0].title.includes(e.ten), JSON.stringify(ds));
+    xu.huyThuHoiYThuc(P.mbManager, mid); xoaNho(); assert(!theoKhoa(tvv.userId, DONG).length, 'huỷ thu hồi mà tin còn');
+  });
+  check('D49a-2b · PH đã được báo rồi mới thu hồi → TVV một tin; có tích Báo lại PH → chỉ tin của việc Báo lại PH; GVCN bỏ vi phạm đã báo PH → TVV một tin, Hoàn tác thì gỡ', () => {
+    const bp: any = baoPh; const [a, b, c] = emMoi(3);
+    const xong = (sid: number, n: number) => { const v = Array.from({ length: n }, () => ghi(sid)), mid = xacNhan(sid, v), id = mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', mid).id;
+      bp.ghiKetQuaBaoPh(tvv, { viecIds: [id], ketQua: 'da_bao', ngay: TODAY, ghiChu: 'Đã gọi mẹ HV', xuLyLuc: bp.xemViecBaoPh(tvv, id).xuLyLuc }); xoaNho(); return { v, mid }; };
+    xu.thuHoiXuLy(P.mbManager, xong(a.sid, 1).mid, { lyDo: 'Ghi nhầm lần xử lý', baoLai: false }); xoaNho(); assert(theoKhoa(tvv.userId, DONG).length === 1, 'đã báo PH mà không có tin');
+    xu.thuHoiXuLy(P.mbManager, xong(b.sid, 1).mid, { lyDo: 'Ghi nhầm lần xử lý', baoLai: true }); xoaNho(); assert(theoKhoa(tvv.userId, DONG).length === 1, 'có việc Báo lại PH mà thêm tin');
+    const x = xong(c.sid, 2); xu.suaLanXuLy(gvcn, x.mid, { violationIds: [x.v[0]], capNhatLuc: mot('SELECT COALESCE(updated_at, created_at) l FROM discipline_measures WHERE id = ?', x.mid).l, performedOn: TODAY, note: 'Nhắc nhở HV sau giờ học D49' }); xoaNho();
+    const s = theoKhoa(tvv.userId, `sua-lan:${x.mid}:`); assert(s.length === 1 && s[0].loai === 'vp_doi' && s[0].cua_ban === 0, JSON.stringify(s));
+    xu.hoanTacSuaLan(gvcn, x.mid); xoaNho(); assert(!theoKhoa(tvv.userId, `sua-lan:${x.mid}:`).length, 'Hoàn tác mà tin còn');
+  });
+
+  check('D49a-2d · máy rút vi phạm vì GV không phản hồi → GV đã ghi một tin để biết; TVV vẫn một tin như cũ', () => {
+    const [e] = emMoi(), v = ghi(e.sid), v2 = ghi(e.sid); xacNhan(e.sid, [v, v2]);
+    const id = tl.traLai(tvv, { violationId: v, lyDo: 'Ghi rõ HV thiếu bài nào trong tuần' }).id; xoaNho();
+    conn.prepare('UPDATE vi_pham_tra_lai SET han = ? WHERE id = ?').run(addDays(TODAY, -5), id);
+    tqh.tuyenQuaHanChiNhanh(cn, TODAY); xoaNho();
+    const ds = theoKhoa(gvbm.userId, `vp-rut:${v}`);
+    assert(ds.length === 1 && ds[0].loai === 'vp_doi' && ds[0].cua_ban === 0 && ds[0].title.includes(e.ten), JSON.stringify(ds));
+    assert(theoKhoa(tvv.userId, `tra-lai-kq:${id}`).length === 1, 'TVV');
+  });
+
+  check('D49a-2e · người khác xoá vi phạm → GV đã ghi một tin để biết; khôi phục thì gỡ; tự xoá thì không', () => {
+    const [a, b] = emMoi(2), v = ghi(a.sid), x = viol.deleteViolation(gvcn, v); xoaNho();
+    const tin = () => theoKhoa(gvbm.userId, 'vp-xoa:');
+    assert(tin().length === 1 && tin()[0].loai === 'vp_doi' && tin()[0].cua_ban === 0 && tin()[0].title === `Vi phạm đã xoá · ${a.ten}`, JSON.stringify(tin()));
+    rac.khoiPhucRac(gvcn, x.thungRacId); xoaNho(); assert(!tin().length, 'khôi phục mà tin còn');
+    viol.deleteViolation(gvbm, ghi(b.sid)); xoaNho(); assert(!tin().length, 'tự xoá mà có tin');
+  });
+
   // ---------------------------------------------------------------- tốc độ
   const cau = (fn: () => unknown): number => { xoaNho(); const s = soCauSql(); trongBoNho(fn); const n = soCauSql() - s; xoaNho(); return n; };
   check('D49a · tốc độ: số câu SQL khi ghi không tăng theo số HV của lô, có trần', () => {
@@ -157,5 +248,10 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     const m1 = cau(() => viol.recordViolation(gvbm, { studentId: a.sid, category: 'homework', ten: 'Không làm bài D49', occurredOn: TODAY, idempotencyKey: `d49a-do-mot-${khoa}` }));
     const lo = [ds.slice(0, 8), ds.slice(8, 16), ds.slice(16)].map((x) => cau(() => ghiLo(x, key)));
     console.log(`    [đo] ghi 1 HV: ${m1} câu · 20 HV: ${lo.join(' + ')} = ${lo.reduce((x, y) => x + y, 0)} câu`);
+    const gv: any = giaoViec, [e] = emMoi(); for (let i = 0; i < 3; i += 1) ghi(e.sid);
+    const panel = (p: any) => cau(() => gv.xemGiaoViec(p, 'xu_ly', e.sid));
+    const lm = mt(a.sid); for (const k of ['listening', 'reading', 'writing2', 'speaking']) { attempts.saveScore(P.mbManager, lm, k, k === 'listening' || k === 'reading' ? { band: 3 } : { criteria: tieuChiThu(3) }, TODAY); xoaNho(); }
+    const chot = cau(() => attempts.saveScore(P.mbManager, lm, 'writing1', { criteria: tieuChiThu(3) }, TODAY));
+    console.log(`    [đo] panel Vi phạm (3 vi phạm): GVCN ${panel(gvcn)} · TVV ${panel(tvv)} · Head ${panel(P.mbManager)} câu · lưu điểm làm MT chốt SOS (5 Case): ${chot} câu`);
   });
 }

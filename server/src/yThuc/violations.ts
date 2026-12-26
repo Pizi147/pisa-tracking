@@ -16,7 +16,7 @@ import { writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { currentCycle } from '../fasttrack/cycles.ts';
 import { purgeAttachmentsOf } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
-import { dongKhiXoaViPham, traLaiCuaViPham } from './traLai.ts';
+import { baoNguoiGhi, dongKhiXoaViPham, traLaiCuaViPham } from './traLai.ts';
 import { donViec, dongDotXuLyCu } from '../worklist/giaoViec.ts';
 import { nguoiNhanTin, tinViPhamMoi } from './nhacNho.ts';
 import {
@@ -632,6 +632,7 @@ export function deleteViolation(p: Principal, id: number): { ok: true; removedFr
       chup.chupXoa('viec_bao_ph', 'nhac_nho_id = ?', id);   // kèm `viec_bao_ph_lan` (khoá ngoại)
     }
     const traLaiKhiXoa = dongKhiXoaViPham(id, p.userId);
+    baoNguoiGhi(id, 'vp-xoa:', 'Vi phạm đã xoá', p.userId);
     if (baoPhIds.length) {
       db().prepare(`DELETE FROM viec_bao_ph_lan WHERE viec_id IN (${DS_JSON})`).run(JSON.stringify(baoPhIds));
       db().prepare('DELETE FROM viec_bao_ph WHERE nhac_nho_id = ?').run(id);

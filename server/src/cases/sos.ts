@@ -9,7 +9,7 @@ import { demoToday, nowNghiepVu } from '../demoConfig.ts';
 import { addDays, nowIso } from '../util.ts';
 import { lopDayDu, type Principal } from '../permissions.ts';
 import { thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
-import { ghiHanhTrinh, ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
+import { ghiHanhTrinh, ghiNhatKy, notify, notifyLo, writeAudit } from '../platform/audit.ts';
 import { TIN_HIEU_CASE_DA_XOA, caseDongDoXoaSql, raiseSignal, labelOf, retireCaseForCorrectedScore, tinHieuDaCoCase } from './signals.ts';
 import { failingEntrySkills, type AttemptResult, type EntryBands } from '../fasttrack/scoring.ts';
 import { resultOf, scoresOf, weekStartOf } from '../fasttrack/attempts.ts';
@@ -20,7 +20,7 @@ import { nho } from '../platform/nguCanhRequest.ts';
 const coCotTam = new WeakSet<object>();
 import { scoringModeOf } from '../fasttrack/skillSchedule.ts';
 import { announceAutoCase, createPresetPlan, dienMocQuyChe, hanKqLucChot, hoiLaiPa, isFastTrackMock, paQuyCheCua, paQuyCheTheoGv, paSangKetQuaCuoi, lopVaEmCua, resyncUnconfirmedPresets, taoPaChoChon, tenHvCua } from './sosAuto.ts';
-import { CO_THE_KHONG_THEO_DOI, LA_CASE_MT, PA_QUY_CHE_CHUA_GHI, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, rutPaChoCuaLuot } from './sosState.ts';
+import { CHO_GV_LAM, CO_THE_KHONG_THEO_DOI, LA_CASE_MT, PA_QUY_CHE_CHUA_GHI, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, rutPaChoCuaLuot } from './sosState.ts';
 import { closeCasesBySystem, loTrinhDaDong } from './systemClose.ts';
 import { boCaseTamVaoThungRac, docChoXoaCase, xoaCaseHeThong } from './cases.ts';
 import { dongViecLuotCu, ketQuaWCu, loadAction, syncSosCoordination } from '../yThuc/phoiHop.ts';
@@ -466,6 +466,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
   const followUntil = followUntilAfter(attempt);
 
   const raised: { skill: string; signalId: number; linkedCaseId: number | null }[] = [];
+  const coViec = new Set<number>();   // N503 2a: Case vừa sinh việc Mô tả Case / Chọn PA ở lượt này
   let paQC: any[] | null = null;   // PA quy chế của mọi Case đang mở — một câu cho cả vòng, đọc lại khi vòng này vừa ghi PA
   for (const skill of failing) {
     const category = categoryOf(skill);
@@ -495,12 +496,12 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
      */
     const alreadyLinked = tinHieuDaCoCase(signal);   // VIEC-SAU-LOGIC: kể cả Case đã bị người dùng xoá
     /* OV-13a: Case tạm của chính lượt này → lượt vừa chốt dưới kỳ vọng: thành Case thật ("Chờ xác nhận PA", hạn từ hôm nay). */
-    if (open?.tam && autoCases) { chotCaseTam(p.userId, open, attempt, result.sosLevel, kck); open.tam = 0; paQC = null; }
+    if (open?.tam && autoCases) { chotCaseTam(p.userId, open, attempt, result.sosLevel, kck); open.tam = 0; paQC = null; coViec.add(open.id); }
     if (!open && autoCases && !alreadyLinked) {
       open = taoCaseTuDong(p, {
         attempt, category, skill, sosLevel: result.sosLevel, detectedAt, band, expectation: result.expectation, signalId: signal.id, kck,
       });
-      openHere.push(open); paQC = null;
+      openHere.push(open); paQC = null; if (!open.moLai) coViec.add(open.id);
     } else if (open && !(alreadyLinked && signal.case_id == null)) {   // Case của lượt này đã xoá: không ghi lượt này vào Case khác
       /*
        * TÍN HIỆU ĐÃ NỐI VÀO CHÍNH CASE NÀY (chạy lặp: lưu lại điểm, nhập thêm kỹ năng khác, chấm lại) thì KHÔNG ghi thêm mốc "Trượt lại" — lượt
@@ -511,7 +512,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
         if (!kck && open.attempt_id === attempt.id) {
           /* N331 E: GV đã chọn PA rồi sửa điểm làm quy chế nặng lên → hỏi lại, hạn từ hôm nay. */
           const doiMuc = open.sos_level !== result.sosLevel;
-          if (autoCases && !open.kck && hoiLaiPa({ caseId: open.id, attempt, category, sosLevel: result.sosLevel }, doiMuc, paQC ??= paQuyCheCua(openHere.map((c) => c.id)))) { datHanXacNhan(open, result.sosLevel); paQC = null; }
+          if (autoCases && !open.kck && hoiLaiPa({ caseId: open.id, attempt, category, sosLevel: result.sosLevel }, doiMuc, paQC ??= paQuyCheCua(openHere.map((c) => c.id)))) { datHanXacNhan(open, result.sosLevel); paQC = null; coViec.add(open.id); }
           if (doiMuc) {
             conn.prepare('UPDATE sos_cases SET sos_level = ?, updated_at = ? WHERE id = ?').run(result.sosLevel, nowIso(), open.id);
             recordChange(open.id, 'sos_level', String(open.sos_level), String(result.sosLevel), p.userId);
@@ -547,7 +548,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
          */
         if (autoCases && !kck) {
           taoPaChoChon({ caseId: open.id, attempt, category, sosLevel: result.sosLevel }); paQC = null;
-          datHanXacNhan(open, result.sosLevel);
+          datHanXacNhan(open, result.sosLevel); coViec.add(open.id);
         }
         /* Gắn thẳng, không qua tay người: Case này đã có người phụ trách và đang chạy. */
         if (signal.status === 'pending') {
@@ -585,7 +586,10 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
       refTable: 'assessment_attempts', refId: attempt.id, createdBy: p.userId,
       dedupKey: `mock_result:${attempt.id}`,
     });
-    if (!kck) notifyTeachers(attempt, result.sosLevel!);   // OV-9: Case nhẹ không chuông SOS cho GVCN
+    if (!kck) {   // OV-9: Case nhẹ không chuông SOS
+      notifyTeachers(attempt, result.sosLevel!);
+      if (coViec.size) baoChuCase(attempt, [...coViec], p.userId);
+    }
     ghiNhatKy({ actorUserId: p.userId, action: 'signal.raised', entityType: 'assessment_attempt',
       entityId: attempt.id, entityLabel: `MT${attempt.attempt_no} ${kck ? 'KCK' : `SOS ${result.sosLevel}`}`,
       after: { level: result.sosLevel, skills: failing, signals: raised.length } });
@@ -704,7 +708,7 @@ export function taoCaseTuDong(p: Principal, x: {
     conn.prepare(`UPDATE case_signals SET status = 'linked', case_id = ?, resolved_at = ?, resolution_note = ?, updated_at = ? WHERE id = ?`)
       .run(up.id, nowIso(), 'Nhập lại điểm sau khi xoá — mở lại Case cũ.', nowIso(), x.signalId);
     const lai = conn.prepare('SELECT * FROM sos_cases WHERE id = ?').get(up.id) as any;
-    if (!lai.tam) return lai;
+    if (!lai.tam) return { ...lai, moLai: true };
     /* N406 ④: Case tạm đã rút nay mở lại — lượt đã chốt thì thành Case thật; còn tạm thì người phụ trách + mô tả theo hiện tại. */
     if (!x.tam) chotCaseTam(p.userId, lai, attempt, x.sosLevel, !!x.kck);
     else {
@@ -966,7 +970,7 @@ const gvcnCuaLop = (classId: number): any[] => db()
   .prepare(`SELECT DISTINCT user_id FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND is_core = 1`).all(classId) as any[];
 const docChoBaoGvcn = (attempt: any): (() => unknown)[] => (attempt.class_id ? [() => gvcnCuaLop(attempt.class_id), () => tenHvCua(attempt.student_id)] : []);
 /**
- * Thông báo trong ứng dụng cho GVCN của lớp (PR-SOS K1-38, K5-15: GVBM kỹ năng trượt đã nhận thông báo Case — không gửi kép).
+ * Thông báo trong ứng dụng cho GVCN của lớp (PR-SOS K1-38, K5-15: GV bộ môn nhận tin Case riêng ở `baoChuCase` — không gửi kép).
  * Không gửi email/Zalo ở bản demo.
  */
 function notifyTeachers(attempt: any, level: SosLevel) {
@@ -980,6 +984,29 @@ function notifyTeachers(attempt: any, level: SosLevel) {
       entityType: 'assessment_attempt', entityId: attempt.id, dedupKey: `sos:${attempt.id}:${level}`,
     });
   }
+}
+
+/**
+ * N503 (mục 2a): Case của lượt vừa sinh việc Mô tả Case / Chọn PA → người giữ Case một tin cho mỗi lớp + MT: HV sau cộng vào tin CHƯA ĐỌC (không đẩy máy lần nữa),
+ * đã đọc thì tin về chưa đọc, chỉ gồm HV mới. Không gửi người vừa nhập điểm, GVCN của lớp (đã có tin SOS), Case GV đã làm xong từ lúc tạm. Một câu đọc, tối đa hai câu ghi.
+ */
+function baoChuCase(attempt: any, caseIds: readonly number[], actor: number) {
+  if (!attempt.class_id) return;
+  const conn = db(), khoa = `case-mt:${attempt.class_id}:${attempt.attempt_no}`, gvcn = new Set(gvcnCuaLop(attempt.class_id).map((t) => t.user_id as number));
+  const ds = (conn.prepare(`SELECT DISTINCT sc.owner_user_id AS u, (SELECT code FROM classes WHERE id = ?2) AS lop,
+        EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = sc.owner_user_id AND n.dedup_key = ?3 AND n.read_at IS NULL) AS chua_doc
+      FROM sos_cases sc WHERE sc.id IN (SELECT value FROM json_each(?1)) AND sc.owner_user_id IS NOT NULL AND ${CHO_GV_LAM('sc')}`)
+    .all(JSON.stringify(caseIds), attempt.class_id, khoa) as { u: number; lop: string; chua_doc: number }[]).filter((x) => x.u !== actor && !gvcn.has(x.u));
+  const dau = `Việc mới · Case SOS · MT${attempt.attempt_no}`, cong = ds.filter((x) => x.chua_doc).map((x) => x.u);
+  if (cong.length) {
+    conn.prepare(`UPDATE notifications SET title = ? || ' · ' || (json_array_length(hv) + 1) || ' HV · ' || ?, hv = json_insert(hv, '$[#]', CAST(?3 AS INTEGER))
+        WHERE dedup_key = ? AND user_id IN (SELECT value FROM json_each(?)) AND read_at IS NULL AND NOT EXISTS (SELECT 1 FROM json_each(hv) j WHERE j.value = ?3)`)
+      .run(dau, ds[0].lop, attempt.student_id, khoa, JSON.stringify(cong));
+  }
+  notifyLo(ds.filter((x) => !x.chua_doc).map((x) => ({
+    nhom: 'viec' as const, userId: x.u, kind: 'giao_viec', title: `${dau} · ${tenHvCua(attempt.student_id).full_name} · ${x.lop}`, entityType: 'class', entityId: attempt.class_id, dedupKey: khoa,
+    hv: [attempt.student_id], duong: `/cong-viec?nhom=case-hoc-thuat&lop=${attempt.class_id}`,
+  })));
 }
 
 

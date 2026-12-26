@@ -14,7 +14,7 @@
  *  · Không đổi bậc, luật 3 vi phạm / 2 tuần, việc `yt_xu_ly`. Lịch sử vi phạm: `violation_history` field `tra_lai*` (reason = `tra_lai:{id}`).
  */
 import { DS_JSON, db, tx } from '../db.ts';
-import { CHU_TOI_THIEU, NGAY_HOAN_VIEC_CON, PERMISSIONS, hanBaoPhHieuLuc, hanTheoNgay, hanTraLai, nhanLoaiXuLy, tachTenMoTa } from '../../../shared/domain/index.ts';
+import { CHU_TOI_THIEU, NGAY_HOAN_VIEC_CON, PERMISSIONS, duongHoSoHocVien, hanBaoPhHieuLuc, hanTheoNgay, hanTraLai, nhanLoaiXuLy, tachTenMoTa } from '../../../shared/domain/index.ts';
 import { can, coQuyenBuocTiep, laTvvCuaEm, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, conflict, forbidden, notFound, nowIso } from '../util.ts';
 import { demoToday, gioNay } from '../demoConfig.ts';
@@ -425,6 +425,15 @@ export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut';
       entityType: 'student', entityId: r.student_id, dedupKey: `tra-lai-kq:${r.id}`,
       duong: !phiaTvv && dungBp.length ? `/cong-viec?viec=${encodeURIComponent(`bao-ph:${dungBp[0]}`)}` : duongTinViec('tra_lai', r.id, phiaTvv) });
   }
+  if (o.ketQua === 'tu_rut' && r.violation_id) baoNguoiGhi(r.violation_id, 'vp-rut:', 'Vi phạm đã rút vì chưa phản hồi trả lại', boi, daBao);
+}
+
+/** N503: vi phạm bị máy rút / người khác xoá → người đã ghi một tin để biết (gọi TRƯỚC khi xoá dòng). */
+export function baoNguoiGhi(vpId: number, khoa: 'vp-rut:' | 'vp-xoa:', chu: string, boi: number | null, daBao?: ReadonlySet<number>): void {
+  const v = db().prepare(`SELECT v.reported_by AS ghi, v.student_id AS sid, v.ten, v.description, v.category, s.full_name FROM violations v JOIN students s ON s.id = v.student_id WHERE v.id = ?`).get(vpId) as any;
+  if (!v?.ghi || v.ghi === boi || daBao?.has(v.ghi) || !conHieuLuc(v.ghi, v.sid)) return;
+  notify({ nhom: 'biet', userId: v.ghi, kind: 'discipline_de_biet', title: `${chu} · ${v.full_name}`, body: tachTenMoTa(v.ten, v.description, v.category).ten || null, entityType: 'student', entityId: v.sid,
+    dedupKey: khoa + vpId, duong: duongHoSoHocVien(v.sid, { tab: 'y-thuc' }) });
 }
 
 /** Rút (phía TVV, khi GV chưa xử lý). N278 ②: Trao đổi với PH mở lại vì lần trả này → về đã xong như trước khi trả (K5). */
