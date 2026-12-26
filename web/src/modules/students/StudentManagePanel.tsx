@@ -111,15 +111,15 @@ export type ThongTinEm = {
   deXuatTarget?: { id: number; moi: string; lyDo: string; cuaToi: boolean } | null;
 };
 /**
- * `canEdit` = `student.edit` (QL, GVCN) · `coTheSuaThongTin` = thêm Admin / TVV / CX · `canEditCycle` = Target sửa thẳng (QL) ·
- * `coTheSuaThem` = OV-8b TVV / CX: Target sửa thẳng · `ghiChu` = N412 TVV / Lead TVV của HV: thấy và sửa Ghi chú.
+ * `canEdit` = `student.edit` (QL, GVCN) · `coTheSuaThongTin` = thêm Admin / TVV / CX · `doiTarget` = Target sửa thẳng (máy chủ `duocDoiTarget`: QL, TVV, CX, N499 ① Admin) ·
+ * `ghiChu` = N412 TVV / Lead TVV của HV: thấy và sửa Ghi chú.
  */
-export type QuyenSua = { canEdit: boolean; coTheSuaThongTin?: boolean; canEditCycle?: boolean; coTheDeXuatSua?: boolean; coTheSuaThem?: boolean; ghiChu?: boolean;
+export type QuyenSua = { canEdit: boolean; coTheSuaThongTin?: boolean; doiTarget?: boolean; coTheDeXuatSua?: boolean; ghiChu?: boolean;
   /** QUYEN-CN: ô tích KCK — máy chủ tính theo vai ở chi nhánh em (`duocDoiKck`). */
   doiKck?: boolean;
   /** OV-10b: ô Liên hệ — QL, Quản trị, TVV, CX, Admin; GV không thấy (chủ SP 13/10). */
   nhapLienHe?: boolean;
-  /** [XM-C1] ô Tuần bắt đầu — máy chủ `duocDoiMon`: QL, Quản trị, GVCN, TVV chi nhánh em. */
+  /** [XM-C1] ô Tuần bắt đầu — máy chủ `duocDoiMon`: QL, Quản trị, GVCN, TVV, Admin chi nhánh em. */
   doiTuanBatDau?: boolean;
   /** N287: người được giao Bổ sung hồ sơ mà không sửa được HV — CHỈ các ô này (máy chủ `hoSoChiThieu`); rỗng = chỉ xem. */
   chiO?: string[] };
@@ -155,7 +155,7 @@ type ChungViec = { studentId: number; studentName: string; lop?: string | null; 
 /**
  * SỬA THÔNG TIN (PR-OV2b, mockup overhaul-2 §6): Họ tên · Ngày sinh * · Email · TVV (chọn người) · Dự kiến thi · Target · Điểm đầu vào (FT);
  * QL / GVCN thêm Tuần bắt đầu + Ghi chú. Admin (`student.edit_info`): Target chỉ đọc, không Tuần bắt đầu / Ghi chú. OV-8b TVV / CX: thêm Ghi chú + Target;
- * [XM-C1] TVV chi nhánh em thêm Tuần bắt đầu (CX không).
+ * [XM-C1] TVV chi nhánh em thêm Tuần bắt đầu; CX (N52), Admin (N499 ①) cũng vậy.
  * Target: `cycle.edit` / `student.edit_more` sửa thẳng kèm lý do (`target-revision`); GVCN cùng ô → Đề xuất sửa gửi QL duyệt (`de-xuat-sua`).
  * Lưu một lần, ba phần theo thứ tự (hồ sơ + TVV + điểm đầu vào · lộ trình · Target): phần lỗi báo đúng phần, phần đã lưu nói rõ, panel còn mở.
  */
@@ -167,9 +167,9 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
   /* RKC (chủ SP 07/11, mở Q-B1 — thay SUA-LUU-TRU): em đã lưu trữ sửa được mọi ô như em đang học (lộ trình, Target, điểm đầu vào…), có lịch sử. */
   const quanLy = quyen.canEdit;                        // QL, GVCN
   const chiO = quyen.chiO ?? null;
-  const doiTuan = !!quyen.doiTuanBatDau || !!chiO?.includes('tuan');               // Tuần bắt đầu: QL, Quản trị, GVCN · [XM-C1] TVV chi nhánh em (máy chủ `duocDoiMon`)
+  const doiTuan = !!quyen.doiTuanBatDau || !!chiO?.includes('tuan');               // Tuần bắt đầu: QL, Quản trị, GVCN · [XM-C1] TVV, Admin chi nhánh em (máy chủ `duocDoiMon`)
   const ghiChu = !!quyen.ghiChu;                       // N412 a6: vai không thấy Ghi chú thì không có ô và không gửi `note` (gửi là xoá mất)
-  const targetThang = !!quyen.canEditCycle || !!quyen.coTheSuaThem || !!chiO?.includes('target');   // QL / Quản trị · OV-8b: TVV / CX
+  const targetThang = !!quyen.doiTarget || !!chiO?.includes('target');   // QL / Quản trị · OV-8b: TVV / CX · N499 ①: Admin
   const targetDeXuat = quanLy && !targetThang;                    // GVCN
   /* OV-11e → OV-11d (Q8 chủ SP chốt): ô tích KCK chỉ QL / Quản trị / TVV; GVCN, CX, Admin chỉ đọc (máy chủ `reviseTarget` + đề xuất cũng chặn). */
   const oKck = !!quyen.doiKck;   // QUYEN-CN: theo chi nhánh em (trước: mọi vai của tài khoản)
@@ -224,7 +224,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
   const doiDauVao = coDauVao && JSON.stringify(dv) !== JSON.stringify(dvCu);
   const doiTarget = !!cycle && (targetThang || targetDeXuat) && (target !== targetCu || kck !== kckCu);
   /* P8 (N13, mockup k4): môn đăng ký của lộ trình FT — QL / GVCN; tóm tắt "Khi lưu" do máy chủ tính (cùng hàm lúc lưu). */
-  const coMon = !!cycle?.coTheDoiMon;   // máy chủ: QL, Quản trị, GVCN, TVV — lộ trình đang chạy (FT; N155: cả lớp thường)
+  const coMon = !!cycle?.coTheDoiMon;   // máy chủ: QL, Quản trị, GVCN, TVV, Admin — lộ trình đang chạy (FT; N155: cả lớp thường)
   const monCu: string[] | null = cycle?.monDangKy ?? null;
   const [mon, setMon] = useState<string[] | null>(monCu);
   const doiMon = coMon && JSON.stringify(mon) !== JSON.stringify(monCu);
@@ -623,7 +623,7 @@ function ThongTinPanel({ studentName, lop, onClose, onDone, student, cycle, quye
             {an('ngay-sinh') && oNgaySinh}
             {an('email') && oEmail}
             {/* VH3 (#9): không quyền đổi tuần — nói ai sửa được (Head · GVCN · TVV, `doiTuanBatDau`). */}
-            {an('tuan') && (doiTuan ? oTuan : <p className="m-0 text-sm text-slate-300">{t('Tuần bắt đầu LT')}: <span className="text-slate-500">{t('chưa có — Head, GVCN hoặc TVV của HV sửa được')}</span></p>)}
+            {an('tuan') && (doiTuan ? oTuan : <p className="m-0 text-sm text-slate-300">{t('Tuần bắt đầu LT')}: <span className="text-slate-500">{t('chưa có — Head, Admin, GVCN hoặc TVV của HV sửa được')}</span></p>)}
             {an('target') && oTarget}
             {an('so-mt') && oSoMt}
             {/* VH3 (#8): HV đang học lớp nhưng chưa có lộ trình chạy — máy chủ vẫn đòi Tuần bắt đầu (FT: Target); ô sửa chỉ có khi có lộ trình → chỉ bước thật. */}

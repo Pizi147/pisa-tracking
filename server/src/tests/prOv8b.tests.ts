@@ -124,39 +124,40 @@ export async function runPrOv8bTests(t: YThucTestKit) {
     }
   }));
 
-  check('OV8b-2 · Target: TVV có lý do → đổi + Hành trình trước → sau; thiếu lý do → 400; TVV chi nhánh khác → 403; CX đổi được; Admin → 403', () => {
+  check('OV8b-2 · Target: TVV có lý do → đổi + Hành trình trước → sau; thiếu lý do → 400; TVV chi nhánh khác → 403; CX, Admin (N499 ①) đổi được', () => {
     thu(() => {
       const v = V();
       const c0 = cycles.cycleById(em.cycleId);
       const moi = c0.target_score === 7 ? 6.5 : 7;
       assert(loi(() => cycles.reviseTarget(v.TVV, em.cycleId, { newTarget: moi, reason: '' }))?.status === 400, 'thiếu lý do phải 400');
       assert(loi(() => cycles.reviseTarget(v.TVVKhac, em.cycleId, { newTarget: moi, reason: 'x' }))?.status === 403, 'TVV chi nhánh khác phải 403');
-      assert(loi(() => cycles.reviseTarget(v.Admin, em.cycleId, { newTarget: moi, reason: 'x' }))?.status === 403, 'Admin phải 403');
       cycles.reviseTarget(v.TVV, em.cycleId, { newTarget: moi, reason: 'Gia đình đổi kế hoạch' });
       assert(cycles.cycleById(em.cycleId).target_score === moi, 'TVV đổi Target không ăn');
       const j = one(`SELECT title, detail, created_by FROM journey_events WHERE student_id = ? AND event_type = 'target_change' ORDER BY id DESC LIMIT 1`, em.id);
       assert(j?.created_by === idTvv && j.detail === 'Gia đình đổi kế hoạch' && /→/.test(j.title), `Hành trình: ${JSON.stringify(j)}`);
       cycles.reviseTarget(v.CX, em.cycleId, { newTarget: c0.target_score, reason: 'CX trả lại' });
       assert(cycles.cycleById(em.cycleId).target_score === c0.target_score, 'CX đổi Target không ăn');
+      cycles.reviseTarget(v.Admin, em.cycleId, { newTarget: moi, reason: 'Admin đổi' });
+      assert(cycles.cycleById(em.cycleId).target_score === moi, 'Admin đổi Target không ăn');
       /* PATCH /cycles (đường chung của QL: ghi chú lộ trình, trạng thái…) vẫn chặn Target — Target của TVV chỉ đi `target-revision`. Tuần bắt đầu: OV8b-TUAN. */
       assert(loi(() => cycles.updateCycle(v.TVV, em.cycleId, { targetScore: moi, lyDo: 'x' }))?.status === 403, 'TVV đổi Target qua PATCH /cycles phải 403');
     });
   });
 
-  check('OV8b-TUAN · [XM-C1] Tuần bắt đầu: TVV chi nhánh HV, CX (N52) đổi được (MT chưa thi dời như QL, MT có điểm giữ, nhật ký) · TVV chi nhánh khác / Admin 403 · ô hiện đúng vai · Bổ sung hồ sơ xong', () => {
+  check('OV8b-TUAN · [XM-C1] Tuần bắt đầu: TVV chi nhánh HV, CX (N52), Admin (N499 ①) đổi được (MT chưa thi dời như QL, MT có điểm giữ, nhật ký) · TVV chi nhánh khác 403 · ô hiện đúng vai · Bổ sung hồ sơ xong', () => {
     thu(() => {
       const v = V();
       const c0 = cycles.cycleById(em.cycleId);
       const tuan0 = one('SELECT week_start FROM report_periods WHERE id = ?', c0.start_period_id)?.week_start as string;
       const moi = t.addDays(tuan0, 7);
       /* N52 (chủ SP 18/11): CX sửa Tuần bắt đầu như QL — không còn trong danh sách 403. */
-      for (const [ten, p] of [['TVV khác', v.TVVKhac], ['Admin', v.Admin]] as const) {
+      for (const [ten, p] of [['TVV khác', v.TVVKhac]] as const) {
         assert(loi(() => cycles.updateCycle(p, em.cycleId, { startWeek: moi }))?.status === 403, `${ten} sửa tuần bắt đầu phải 403`);
         assert(loi(() => cycles.updateCycle(p, em.cycleId, { startPeriodId: 1 }))?.status === 403, `${ten} gửi startPeriodId phải 403`);
       }
       /* Ô ở Sửa thông tin theo cùng luật máy chủ. */
       const ve = (p: any) => (xoaNho(), profile.studentProfile(p, em.id)?.viewer?.doiTuanBatDau);
-      assert(ve(v.TVV) === true && ve(v.CX) === true && ve(v.Admin) === false && ve(P.cpManager) === true, `cờ doiTuanBatDau: TVV ${ve(v.TVV)} CX ${ve(v.CX)} Admin ${ve(v.Admin)} QL ${ve(P.cpManager)}`);
+      assert(ve(v.TVV) === true && ve(v.CX) === true && ve(v.Admin) === true && ve(P.cpManager) === true, `cờ doiTuanBatDau: TVV ${ve(v.TVV)} CX ${ve(v.CX)} Admin ${ve(v.Admin)} QL ${ve(P.cpManager)}`);
       /* Kiểm dữ liệu nhập như QL (cùng `docTuanBatDau`). */
       assert(loi(() => cycles.updateCycle(v.TVV, em.cycleId, { startWeek: 'abc' }))?.status === 400, 'tuần sai dạng phải 400');
       /* Lịch: lượt MT tự xếp chưa có điểm dời theo, lượt có điểm giữ (cùng `apLichMacDinh` của QL). */
