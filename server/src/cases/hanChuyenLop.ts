@@ -11,7 +11,7 @@
 import { chenNhieuDong, db } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { CASE_CATEGORY_SKILL, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhanMeeting, hanPhoiHop, hanTuNgay, kyMoiTuNgay, mondayOfDate, paKyCua, tinhLai, type DongPaKy, type PaKy, hanSos, hanThemPa, ngayTheoGioVN, planDueDate, theoHanDot35, urgencyFromSos } from '../../../shared/domain/index.ts';
+import { kyNangHangMuc, addDaysIso, caseDedupKey, caseTopicLabel, hanBaoPh, hanKyGhiKetQua, hanPhanMeeting, hanPhoiHop, hanTuNgay, kyMoiTuNgay, mondayOfDate, paKyCua, tinhLai, type DongPaKy, type PaKy, hanSos, hanThemPa, ngayTheoGioVN, planDueDate, theoHanDot35, urgencyFromSos } from '../../../shared/domain/index.ts';
 import { COT_LOAI, cotLoai, DAT_LOAI, notify, writeAuditLo } from '../platform/audit.ts';
 import { hanXacNhan } from '../../../shared/domain/sosV4.ts';
 import { CHO_THEM_PA_SQL, viecCaseQuaHan } from '../migrate/prResetHanCase.ts';
@@ -566,7 +566,7 @@ export function chuTheoLopLo(lops: readonly (number | null)[]): (classId: number
   }
   return (classId, category) => {
     const ds = classId == null ? [] : theoLop.get(classId) ?? [];
-    const skill = CASE_CATEGORY_SKILL[category as string] ?? null;
+    const skill = kyNangHangMuc(category);
     const chung = skill === 'writing1' || skill === 'writing2' ? ds.find((r) => r.skill === 'writing') : undefined;   // N208: lớp không tách ô (như `oCuaHangMuc`)
     return ((skill ? ds.find((r) => r.skill === skill) : undefined) ?? chung ?? ds.find((r) => r.is_core === 1))?.user_id ?? null;
   };

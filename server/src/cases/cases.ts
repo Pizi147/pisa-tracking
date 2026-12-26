@@ -12,14 +12,14 @@ import { mucPaCua, maNhomHopLe, cauHinh, mondayOfDate,
   ISSUE_ROLES, PERMISSIONS, URGENCY_LEVELS, DEFAULT_URGENCY,
   isNoPlanCase,
   issuesForTopic,
-  CASE_CATEGORY_SHORT, CASE_CATEGORIES, CASE_CATEGORY_LABEL, FOLLOWUP_OUTCOME_LABEL, ratioResult,
-  caseCategoriesFor, chuanKhoaGui, componentsAreCounts, componentsFor, type CaseCategory,
+  CASE_CATEGORY_SHORT, CASE_CATEGORIES, FOLLOWUP_OUTCOME_LABEL, ratioResult,
+  caseCategoriesFor, chuanKhoaGui, componentsAreCounts, componentsFor,
   CASE_OUTCOME_LABEL, SYSTEM_CLOSE_REASON_LABEL, caseCategoryLabel, caseDedupKey, caseHeadline, caseTitle, categoryOf,
   type SystemCloseReason,
   NEXT_STEP_LABEL, isProposalKind, outcomeLabelFor,
   RESCHEDULE_TARGETS, RESCHEDULE_TARGET_LABEL, RESULT_MODES, RESULT_MODE_LABEL,
   canEndWithOutcome, hanThemPa, stepsForMode, hanKe, hanKyGhiKetQua, LY_DO_KET_THUC_PA_TOI_THIEU,
-  hanDuyetNgay, hanTheoNgay, CASE_CATEGORY_SKILL,
+  hanDuyetNgay, hanTheoNgay, CO_KY_NANG_HANG_MUC_SQL, laMonRieng,
   type NextStep, type RescheduleTarget,
   issueBranchOf, issueLabel, caseTopicLabel, urgencyFromSos, docNhomNguyenNhan, TRAN_CHU, vuotTran,
   SIGNAL_WITHDRAW_SCORE_FIXED, caseTopicsFor, ghepPa, kiemGhiRoKhac, kiemTenPa, laKhac, tenKhac, chanHoanThanh, laLanGhiCuoi, mocChuPa, programmeOf, quyetDinhChoPa, trangThaiCaseV4, viecTiepCuaCase, tenCaseSos, tenCaseThuong, nhanDot, tenMon, tenMonNgan, moiNhatTruoc,
@@ -3888,7 +3888,7 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
       band: ratio ? r.raw_score : r.band,
       score: ratio ? r.raw_score : null,
       total: ratio ? r.raw_total : null,
-      passed: rr ? rr.outcome === 'pass' : null,
+      passed: rr && rr.outcome !== 'chi-diem' ? rr.outcome === 'pass' : null,
       week: r.period_code ?? null,
       /* PR-MT0: MT0 không có kỳ vọng (T5) — chỉ chip SOS hiển thị. */
       expectation: !ratio && r.kind !== 'mt0' && r.target_at_attempt !== null && r.target_at_attempt !== undefined
@@ -4417,7 +4417,7 @@ export function normalizeMetrics(input: unknown): TeacherMetric[] | null {
   for (const raw of input) {
     const m = raw as any;
     const skill = String(m?.skill ?? '');
-    if (!(CASE_CATEGORIES as readonly string[]).includes(skill)) {
+    if (!(CASE_CATEGORIES as readonly string[]).includes(skill) && !laMonRieng(skill)) {
       throw badRequest('Điểm đánh giá phải gắn với một kỹ năng cụ thể.');
     }
     /*
@@ -4426,7 +4426,7 @@ export function normalizeMetrics(input: unknown): TeacherMetric[] | null {
      */
     const component = (m?.component ?? '').toString().trim() || null;
     if (component && !(componentsFor(skill) as readonly string[]).includes(component)) {
-      throw loi(400, '"{component}" không phải thành phần của {kyNang}.', { component, kyNang: CASE_CATEGORY_LABEL[skill as CaseCategory] ?? skill });
+      throw loi(400, '"{component}" không phải thành phần của {kyNang}.', { component, kyNang: caseCategoryLabel(skill) });
     }
     const key = `${skill}::${component ?? ''}`;
     if (seen.has(key)) {
@@ -5847,7 +5847,7 @@ export const hanGvCuTuNgayChuyen = (ngayChuyen: string): string => addDays(monda
  * ô GVCN → Case không kỹ năng, hoặc kỹ năng GV cũ thôi dạy ở lớp; PA không kỹ năng của GV rời hẳn lớp (`roiLop`). GV dạy L + R đổi R: PA L không thuộc lần đổi.
  */
 export function SQL_DOI_KHOP_CASE(dg: string, cat: string): string {
-  const kn = `(CASE WHEN ${cat} IN (${Object.keys(CASE_CATEGORY_SKILL).map((k) => `'${k}'`).join(', ')}) THEN ${cat} END)`;
+  const kn = `(CASE WHEN ${CO_KY_NANG_HANG_MUC_SQL(cat)} THEN ${cat} END)`;
   const day = (them: string) => `EXISTS (SELECT 1 FROM teacher_assignments tk WHERE tk.class_id = ${dg}.class_id AND tk.user_id = ${dg}.nguoi_cu AND tk.status = 'active'${them})`;
   return `((${dg}.khoa != 'gvcn' AND (${kn} = ${dg}.khoa OR (${dg}.khoa = 'writing' AND ${kn} IN ('writing1', 'writing2'))))
     OR (${dg}.khoa = 'gvcn' AND (${kn} IS NULL OR NOT ${day(` AND tk.is_core = 0 AND tk.skill = ${kn}`)}))

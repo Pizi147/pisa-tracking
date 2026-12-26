@@ -3,7 +3,7 @@
  * FT: `mt:<n>` (attempt_no); `mt:0` = MT0 em mang từ lớp thường (chủ SP 06/11). Lớp thường: `thuong:progress` | `thuong:final` | `thuong:mt0` (PR-OV1a) — chỉ theo `kind`, không số lượt
  * (DL-0, chủ sản phẩm 04/10: attempt_no lớp thường đánh theo lộ trình từng em, không dùng chung cả lớp).
  */
-import { ATTEMPT_KIND_SHORT } from './normal.ts';
+import { ATTEMPT_KIND_SHORT, khoaBai, nhanBai } from './normal.ts';
 import { awaitingScore, type SkillProgress } from './fasttrack.ts';
 import { chuOChuaLuu } from './chamDiem.ts';
 import { tuanLich } from './hienThiNgay.ts';
@@ -27,7 +27,7 @@ export function vietMaLuot(m: MaLuot): string {
 }
 
 export function nhanMaLuot(m: MaLuot): string {
-  return m.loai === 'mt' ? `MT${m.so}` : m.loai === 'cp' ? `Checkpoint ${m.so}` : ATTEMPT_KIND_SHORT[m.kind];
+  return m.loai === 'mt' ? `MT${m.so}` : m.loai === 'cp' ? nhanBai(khoaBai('checkpoint', m.so)) : ATTEMPT_KIND_SHORT[m.kind];
 }
 
 export type TomTatLuot = {

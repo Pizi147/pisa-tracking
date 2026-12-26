@@ -8,7 +8,7 @@
  * đang thi → có lịch → chưa xếp. Trễ chấm đứng TRƯỚC vắng vì hạn chấm quá là việc gấp hơn.
  */
 import { docTuanLich, ngay, tuanLich } from './hienThiNgay.ts';
-import { O_KE_HOACH, trangThaiKyNang, type KyNangKH, type OKyNang } from './keHoachTest.ts';
+import { oCuaLuot, trangThaiKyNang, type KyNangKH, type OKyNang } from './keHoachTest.ts';
 import { tenMon, tenMonNgan } from './normal.ts';
 import { tuanNamChu } from './keHoachOv15c.ts';
 import { addDaysIso } from './sos.ts';
@@ -107,7 +107,7 @@ export function oMt(v: OMtVao, homNay: string, ct?: string | null): OMtRa {
   };
   if (v.attemptId === null) return ra('chua-lich', null, t('chưa xếp'), t('Chưa có đợt'));
 
-  const ds = O_KE_HOACH.flatMap((k) => (v.kn[k] ? [{ k, o: v.kn[k]!, loai: loaiKn(v.kn[k]!, homNay) }] : []));
+  const ds = oCuaLuot(v.kn).flatMap((k) => (v.kn[k] ? [{ k, o: v.kn[k]!, loai: loaiKn(v.kn[k]!, homNay) }] : []));
   const title = [v.khongDung ? t('MT0 · không dùng') : null, ds.map((x) => dongKn(ct, x.k, x.o, x.loai, homNay, v.cu)).join('\n') || t('Chưa có kỹ năng')]
     .filter(Boolean).join('\n');
   const cua = (...l: Loai[]) => ds.filter((x) => l.includes(x.loai));
@@ -150,7 +150,7 @@ export type NhomKyNang = {
  * Màu + chữ việc dùng đúng luật `oMt` (một nguồn). Thứ tự nhóm = thứ tự kỹ năng đầu nhóm (L → S).
  */
 export function nhomKyNang(kn: OMtVao['kn'], homNay: string, ct?: string | null, cu = false): NhomKyNang[] {
-  const ds = O_KE_HOACH.flatMap((k) => (kn[k] ? [{ k, o: kn[k]!, loai: loaiKn(kn[k]!, homNay) }] : [])).filter((x) => x.loai !== 'khong-yeu-cau');
+  const ds = oCuaLuot(kn).flatMap((k) => (kn[k] ? [{ k, o: kn[k]!, loai: loaiKn(kn[k]!, homNay) }] : [])).filter((x) => x.loai !== 'khong-yeu-cau');
   const dong = (xs: typeof ds) => xs.map((x) => dongKn(ct, x.k, x.o, x.loai, homNay, cu)).join('\n');
   const ten = (xs: typeof ds) => xs.map((x) => tenMonNgan(ct, x.k)).join(' ');
   if (ds.length && ds.every((x) => x.loai === 'xong')) {
@@ -270,7 +270,7 @@ export type OGon = {
  * Cùng `loaiKn` / `troCham` với ô MT (một luật trạng thái). null = đợt không có kỹ năng nào phải thi.
  */
 export function oGon(kn: OMtVao['kn'], homNay: string, ct?: string | null): OGon | null {
-  const ds = O_KE_HOACH.flatMap((k) => (kn[k] ? [{ k, o: kn[k]!, loai: loaiKn(kn[k]!, homNay) }] : []));
+  const ds = oCuaLuot(kn).flatMap((k) => (kn[k] ? [{ k, o: kn[k]!, loai: loaiKn(kn[k]!, homNay) }] : []));
   const req = ds.filter((x) => x.loai !== 'khong-yeu-cau');
   if (!req.length) return null;
   type X = (typeof ds)[number];
@@ -307,7 +307,7 @@ export function oGon(kn: OMtVao['kn'], homNay: string, ct?: string | null): OGon
   const tuanDs = [...new Set([...theoTuan.keys(), ...vangO.keys()])].sort((a, b) => (a || '9').localeCompare(b || '9'));
   const dong: DongGon[] = tuanDs.map((w) => {
     const xs = theoTuan.get(w) ?? [];
-    const mon = O_KE_HOACH.flatMap((k): MonGon[] => {
+    const mon = ds.map((x) => x.k).flatMap((k): MonGon[] => {
       const x = xs.find((y) => y.k === k);
       if (x) return [{ k, ten: tenMonNgan(ct, k), loai: x.loai === 'xong' ? 'co' : x.loai === 'het-tuan' && troCham(x.o, homNay) ? 'tre' : 'cho' }];
       return vangO.get(w)?.some((y) => y.k === k) ? [{ k, ten: tenMonNgan(ct, k), loai: 'vang' }] : [];

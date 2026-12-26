@@ -996,12 +996,12 @@ function oChiSoCua(p: Principal, c: NguCanhPtGv, gv: number, cot: string, pTap: 
         return {
           ngCanh: `${x.bai} · ${tuanLichNgan(x.tuan)}`,
           diemHv: {
-            luot: x.bai, tuan: x.tuan, tam: false, overall: null, soVoi: { nhan: 'ngưỡng', v: nguong }, donVi: '%',
+            luot: x.bai, tuan: x.tuan, tam: false, overall: null, soVoi: nguong ? { nhan: 'ngưỡng', v: nguong } : null, donVi: '%',
             /* Đạt xét trên tỷ lệ CHÍNH XÁC (`ratioResult`), không trên % đã làm tròn để hiện. */
             kn: sc.map((r: any) => ({ k: tenMonNgan(ct, r.skill), v: Math.round((1000 * r.raw_score) / r.raw_total) / 10,
-              dat: ratioResult(r.raw_score, r.raw_total, nguongDatLop(x.classId)).outcome === 'pass', cua: r.skill === x.skill })),
+              dat: nguong === 0 ? null : ratioResult(r.raw_score, r.raw_total, nguongDatLop(x.classId)).outcome === 'pass', cua: r.skill === x.skill })),
           },
-          soVoi: { nhan: t('Đạt từ'), v: nguong },
+          ...(nguong ? { soVoi: { nhan: t('Đạt từ'), v: nguong } } : {}),
         };
       }
       const band = new Map((nap.bundle.scores.get(x.attemptId) ?? []).map((r: any) => [r.skill as string, (r.band ?? null) as number | null]));

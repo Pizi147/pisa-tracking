@@ -4,7 +4,7 @@ import { LOAI_CHO_SQL, PA_KHONG_THEO_CHU, baoNhanCase, boNguoiNhan, caseDangGiu,
 
 export { banGiaoCaseCho, giuVaTha, henChuyenCase, veLaiNguoiCu } from './hanChuyenLop.ts';
 import { demoToday } from '../demoConfig.ts';
-import { ngayTheoGioVN, CASE_CATEGORY_SKILL, MON_GOP, PERMISSIONS, caseThuocO, caseTopicLabel, categoryOf, laCapBanGiao, tenMonNgan, type DoiO, type SlotPhanCong } from '../../../shared/domain/index.ts';
+import { ngayTheoGioVN, CO_KY_NANG_HANG_MUC_SQL, kyNangHangMuc, MON_GOP, PERMISSIONS, caseThuocO, caseTopicLabel, categoryOf, laCapBanGiao, tenMonNgan, type DoiO, type SlotPhanCong } from '../../../shared/domain/index.ts';
 import { can, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { CASE_SAU_THI_SQL, HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
@@ -26,7 +26,7 @@ export const KHONG_CHU_SQL = `((sc.owner_user_id IS NULL OR NOT ${CHU_CON_LAM('s
   AND NOT EXISTS (SELECT 1 FROM viec_han_lan h_g WHERE h_g.loai IN ('cho_chuyen', 'cho_khep', 'cho_nhan') AND h_g.viec_id = sc.id))`;
 /** Ô phân công dạy kỹ năng của hạng mục: đúng ô, hoặc ô Writing chung cho W1 / W2 khi lớp không tách (N208 — cùng `nguoiGiuKetQua`). */
 export const oCuaHangMuc = (category: string | null | undefined): string[] => {
-  const s = CASE_CATEGORY_SKILL[category as string];
+  const s = kyNangHangMuc(category);
   return s === 'writing1' || s === 'writing2' ? [s, 'writing'] : s ? [s] : [];
 };
 /** `oCuaHangMuc` bằng SQL: cột ô `skill` dạy được hạng mục ở cột `cat`. */
@@ -262,7 +262,7 @@ const MOI_MON_SQL = `(SELECT t.user_id FROM teacher_assignments t WHERE t.class_
 /* `chon_con` (Đợt 34): người hẹn trước còn dạy lớp đang học thì giữ, trừ khi lớp có GV đúng môn khác mà người đó do máy chọn theo lớp trước.
    ponytail: bảng không ghi ai chọn — "máy chọn" = từng dạy môn của Case hoặc làm GVCN ở lớp khác của HV; cần phân biệt chắc chắn thì thêm cột. */
 const CHU_THEO_LOP_SQL = `EXISTS (SELECT 1 FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND t.user_id = sc.owner_user_id
-      AND (CASE WHEN sc.category IN (${Object.keys(CASE_CATEGORY_SKILL).map((k) => `'${k}'`).join(', ')}) THEN ${O_CUA_HANG_MUC_SQL('t.skill', 'sc.category')} ELSE t.is_core = 1 END)) AS con_day,
+      AND (CASE WHEN ${CO_KY_NANG_HANG_MUC_SQL('sc.category')} THEN ${O_CUA_HANG_MUC_SQL('t.skill', 'sc.category')} ELSE t.is_core = 1 END)) AS con_day,
     ${MOI_MON_SQL} AS moi_mon,
     (SELECT t.user_id FROM teacher_assignments t WHERE t.class_id = cur.class_id AND t.status = 'active' AND t.is_core = 1 AND ${CON_VAI_LOP_SQL} ORDER BY t.id LIMIT 1) AS moi_cn,
     (SELECT h.loai FROM viec_han_lan h WHERE h.loai IN ('cho_chuyen', 'cho_nhan') AND h.viec_id = sc.id) AS cho,
@@ -310,7 +310,7 @@ export function caseChuaCoNguoi(p: Principal, branchId?: number | null, coSan?: 
     .map((c) => ({
       ...c,
       thieu: (c.eff_class_id && c.thieu_gv_mon ? 'gv-mon' : c.eff_class_id && c.thieu_gvcn ? 'gvcn' : 'chon') as 'gv-mon' | 'gvcn' | 'chon',
-      mon: c.eff_class_id && c.thieu_gv_mon ? (CASE_CATEGORY_SKILL[c.category as keyof typeof CASE_CATEGORY_SKILL] ?? null) : null,
+      mon: c.eff_class_id && c.thieu_gv_mon ? kyNangHangMuc(c.category) : null,
     }));
 }
 
@@ -336,7 +336,7 @@ function caseDoiChu(caseId: number): CaseDoiChu | undefined {
  * chỉ người còn vai ở chi nhánh lớp (E-3). Môn gộp hai chiều: Case L+S / R+W ← GV môn tách; Case môn tách ← GV môn gộp chứa nó (W1 / W2 → cả GV "W" và "R+W").
  */
 function ungVienCua(c: CaseDoiChu) {
-  const skill = CASE_CATEGORY_SKILL[(c.category ?? categoryOf(c.topic)) as string] ?? null;
+  const skill = kyNangHangMuc(c.category ?? categoryOf(c.topic));
   const tach = skill === 'writing1' || skill === 'writing2' ? [skill, 'writing'] : skill ? [skill] : [];
   const gopChua = Object.keys(MON_GOP).filter((g) => MON_GOP[g].some((k) => tach.includes(k)));
   const kyNang = new Set([...tach, ...(skill ? MON_GOP[skill] ?? [] : []), ...gopChua]);
@@ -499,7 +499,7 @@ export function chonViecChuyen(classId: number, ct: string | null, doi: readonly
   const cu = [...new Set(cap.map((d) => d.nguoiCu!))];
   const ph = cu.map(() => '?').join(',');
   const theoO = (u: number, category: string | null) => {
-    const skill = CASE_CATEGORY_SKILL[category as string] ?? null;
+    const skill = kyNangHangMuc(category);
     const hop = (d: DoiO) => d.nguoiCu === u && caseThuocO(ct, d.khoa, conDay(u), skill);
     return cap.find((d) => d.khoa !== 'gvcn' && hop(d)) ?? cap.find((d) => d.khoa === 'gvcn' && hop(d));
   };
@@ -543,7 +543,7 @@ export function chonViecChuyen(classId: number, ct: string | null, doi: readonly
     if (da.has(r.id) || giuCase.has(r.case_id)) continue;   // N140: PA của Case giữ đi theo Case lúc thả
     da.add(r.id);
     const d = theoO(r.u, r.category);
-    const khoa = d ? d.khoa : !(CASE_CATEGORY_SKILL[r.category as string] ?? null) && roiLop(r.u) ? GVCN_LOP : null;
+    const khoa = d ? d.khoa : !kyNangHangMuc(r.category) && roiLop(r.u) ? GVCN_LOP : null;
     if (!khoa) continue;
     if (!m.has(khoa)) m.set(khoa, { caseIds: [], paIds: [], cu: new Map() });
     m.get(khoa)!.paIds.push(r.id);
