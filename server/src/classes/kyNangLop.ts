@@ -45,7 +45,7 @@ export function kyNangLop(classId: number, bai: BaiLop): KyNangLop {
   }
   for (const ds of diem.values()) ds.sort((a, b) => a.tuan.localeCompare(b.tuan) || a.stt - b.stt);
 
-  /* Case thật của HV đang học: MỘT câu; nhóm nguyên nhân chỉ của lộ trình đang học, `soCase` mọi lộ trình (như bảng Case của lớp). */
+  /* Case thật của HV đang học: MỘT câu; nhóm nguyên nhân chỉ của lộ trình đang học. `soCase`: lớp đang học đếm mọi lộ trình (như bảng Case của lớp, danh sách khi bấm số), lớp đã kết thúc chỉ lộ trình học ở lớp đó. */
   const ca = (db().prepare(
     `SELECT sc.id, sc.student_id, COALESCE(sc.cycle_id, a.cycle_id) AS cycle_id, sc.category, sc.topic, sc.status, sc.system_close_reason AS may_dong,
             EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled' AND ${NOT_UNCONFIRMED_PRESET('iv')}) AS co_pa,
@@ -83,7 +83,7 @@ export function kyNangLop(classId: number, bai: BaiLop): KyNangLop {
       });
     }
     hv.sort((a, b) => soTenViet(a.ten, b.ten));
-    const cuaKn = ca.filter((c) => c.kn === kn);
+    const cuaKn = ca.filter((c) => c.kn === kn && (!bai.ketThuc.includes(classId) || (c.cycle_id !== null && loTrinh.has(c.cycle_id))));
     const soCase: SoCaseKn = {
       dang: cuaKn.filter((c) => c.status !== 'done').length, coPa: cuaKn.filter((c) => c.co_pa).length, xong: cuaKn.filter((c) => c.status === 'done' && c.may_dong === null).length,
     };

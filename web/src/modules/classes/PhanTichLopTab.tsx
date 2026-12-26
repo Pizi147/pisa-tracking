@@ -42,7 +42,7 @@ export function PhanTichLopTab({ classId, daKetThuc }: { classId: number; daKetT
   const tenKn = (k: string) => { const d = data.dong.find((x) => x.category === k); return d ? dich(d.tenDayDu) : caseCategoryLabel(k); };
   return (
     <>
-      {kn && coKn && <BaOTraLoi d={kn} tenKn={tenKn} />}
+      {kn && coKn && <BaOTraLoi d={kn} ft={ft} tenKn={tenKn} />}
       {kn && coKn && <BangKyNangLop key={classId} d={kn} ft={ft} tenKn={tenKn} classId={classId} daKetThuc={daKetThuc} onDaLuu={reload}
         muon={muon && (data.dong.find((x) => x.key === muon)?.category || muon)} />}
       {coBai && <QuaCacMt data={data} classId={classId} moSan={!coKn} />}
@@ -51,12 +51,12 @@ export function PhanTichLopTab({ classId, daKetThuc }: { classId: number; daKetT
   );
 }
 
-function BaOTraLoi({ d, tenKn }: { d: KyNangLop; tenKn: (k: string) => string }) {
+function BaOTraLoi({ d, ft, tenKn }: { d: KyNangLop; ft: boolean; tenKn: (k: string) => string }) {
   const y = d.hang.find((h) => h.kn === d.yeuNhat);
   const o = (ten: string, lon: string | undefined, phu: string) => <div><h3>{ten}</h3><p>{lon ?? '–'}</p><span>{phu}</span></div>;
   return (
     <section className="card knl-ba" aria-label={t('Tóm tắt')}>
-      {o(t('Kỹ năng yếu nhất'), y && tenKn(y.kn), y ? t('{duoi} / {co} HV dưới kỳ vọng', { duoi: y.duoi, co: y.co }) : t('Không HV nào dưới kỳ vọng'))}
+      {o(t('Kỹ năng yếu nhất'), y && tenKn(y.kn), y ? t('{duoi} / {co} HV dưới kỳ vọng', { duoi: y.duoi, co: y.co }) : d.hang.some((h) => h.co) ? t('Không HV nào dưới kỳ vọng') : ft ? t('Chưa có điểm MT') : t('Chưa có điểm'))}
       {o(t('Nguyên nhân nhiều nhất'), d.nguyenNhan ? dich(d.nguyenNhan.nhan) : undefined, d.nguyenNhan ? `${t('{n} HV', { n: d.nguyenNhan.hv })} · ${tenKn(d.nguyenNhan.kn)}` : t('Chưa có Case'))}
       {o(t('Phương án hiệu quả nhất'), d.paTot ? dich(d.paTot.nhan) : undefined, d.paTot ? t('{tang} / {sau} HV tăng điểm', { tang: d.paTot.tang, sau: d.paTot.sau }) : t('Chưa đủ 5 HV'))}
     </section>
@@ -130,7 +130,7 @@ function BangKyNangLop({ d, ft, tenKn, classId, daKetThuc, muon, onDaLuu }: { d:
           </td></tr>
         )}
         {hv.map((x) => <tr key={x.id} className="knl-hv">{cot.map((c) => <OBang key={c.key} c={c}>{oHv(x, h.kn, c.key)}</OBang>)}</tr>)}
-        {!hv.length && <tr className="knl-hv"><td colSpan={cot.length} className={`td ${NHAT}`}>{t('Không HV nào dưới kỳ vọng')}</td></tr>}
+        {!hv.length && <tr className="knl-hv"><td colSpan={cot.length} className={`td ${NHAT}`}>{h.co ? t('Không HV nào dưới kỳ vọng') : ft ? t('Chưa có điểm MT') : t('Chưa có điểm')}</td></tr>}
       </>
     );
   };

@@ -331,6 +331,16 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     bang(l.nhom.at(-1)!.nhan, 'Chưa chọn nhóm', 'chưa chọn nhóm đứng cuối');
   }));
 
+  check('PL-2b · lớp đã kết thúc: số Case chỉ của lộ trình học ở lớp đó, không đếm Case lộ trình sau', () => thu(() => {
+    const F = lopThuong('MB FOU 39M'), h = hvMoi(F, { ct: 'FOU' }), cu = h.cy;
+    bai(h, F, 'final', -42, { listening: 50 }); ca(h, 'listening', { status: 'done', mo: -42 });
+    chay(`UPDATE learning_cycles SET status = 'completed' WHERE id = ?`, cu);
+    const moi = loTrinh(h.sid, 2); chay(`UPDATE learning_cycles SET status = 'active' WHERE id = ?`, moi);
+    ca({ ...h, cy: moi }, 'listening', { mo: -7 });
+    chay(`UPDATE classes SET status = 'finished' WHERE id = ?`, F); chay(`UPDATE enrollments SET status = 'completed', ended_at = ? WHERE class_id = ?`, ngay(-30), F);
+    bang(dongKn(F, 'listening').soCase, { dang: 0, coPa: 0, xong: 1 }, 'số Case');
+  }));
+
   check('PL-3 · chuyển đi: PA ở lại lớp cũ, `roi`, không vào `co`; chuyển đến: vào `co`, PA lớp cũ không theo', () => thu(() => {
     const X = lopFt('MB FT 39M'), Y = lopFt('MB FT 39N'), h = hvMoi(null);
     ghiDanh(h.sid, X, -140, -25); ghiDanh(h.sid, Y, -24);
