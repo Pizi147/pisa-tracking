@@ -23,7 +23,7 @@ import { announceAutoCase, createPresetPlan, dienMocQuyChe, hanKqLucChot, hoiLai
 import { CHO_GV_LAM, CO_THE_KHONG_THEO_DOI, LA_CASE_MT, PA_QUY_CHE_CHUA_GHI, dongBoTrangThaiCase, dongBoTrangThaiCaseLo, rutPaChoCuaLuot } from './sosState.ts';
 import { closeCasesBySystem, loTrinhDaDong } from './systemClose.ts';
 import { boCaseTamVaoThungRac, docChoXoaCase, xoaCaseHeThong } from './cases.ts';
-import { dongViecLuotCu, ketQuaWCu, loadAction, syncSosCoordination } from '../yThuc/phoiHop.ts';
+import { dongViecLuotCu, goBuocKhoiThe, ketQuaWCu, loadAction, syncSosCoordination } from '../yThuc/phoiHop.ts';
 import { dongBoViecTvvLuot } from '../yThuc/baoPhTvv.ts';
 import { mondayOf } from '../platform/week.ts';
 import { ngayTaoLuot } from '../classes/schedule.ts';
@@ -33,7 +33,7 @@ import { chuCaseCua } from './taoPa.ts';
 import { cauHinhDangDung } from '../platform/cauHinhCaseSos.ts';
 import { VAI_THEO_DOI_BAO_PH, theoDoiCxMeeting } from '../worklist/giaoViec.ts';
 import { dongBoNguyenNhanMt, ganMoTaTuO } from './nguyenNhanO.ts';
-import { choChon, datCho } from './chonKyNang.ts';
+import { choChon, chinhKyNangCho, datCho } from './chonKyNang.ts';
 import { boMonDaBo, soThuTuLuot, tenCaseThuong, tenMonNgan } from '../../../shared/domain/index.ts';
 import { fmtBand } from '../../../shared/domain/display.ts';
 
@@ -439,7 +439,9 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
    */
   if (isFastTrackMock(attempt, scoringModeOf(attempt))) {
     if (!result.chot) { dongBoCaseTam(p.userId, attempt, result, failing, entry, detectedAt); return null; }
-    xoaCaseTamThua(p.userId, attempt.id, attempt.student_id, keHoachCaseTam(attempt, failing).xoa);
+    const thua = keHoachCaseTam(attempt, failing).xoa;
+    xoaCaseTamThua(p.userId, attempt.id, attempt.student_id, thua);
+    if (thua.length) goBuocKhoiThe(attempt.id);   // Đợt 41b: kỹ năng đang chờ Head duyệt bỏ mà nay đạt
   }
 
   /*
@@ -456,6 +458,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
   /* OV-1c: còn kỹ năng dưới kỳ vọng mà mức 0 = Overall ≥ kỳ vọng → xoá SOS của chính lượt này. */
   if (result.sosLevel === 0 && failing.length) xoaSosOverallDat(p.userId, attempt, result, failing);
   if (result.sosLevel === 0 || !failing.length) {
+    if (openHere.some((c) => c.chon_sos)) chinhKyNangCho(p.userId, attempt.student_id);
     return null;
   }
 
@@ -572,6 +575,8 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
 
   /* Mức SOS của cả lượt có thể đã đổi: gợi ý điền sẵn CHƯA xác nhận đi theo mức mới nhất (đặc tả §4). Cái đã xác nhận không bị đụng. */
   datCho(giuCho);
+  /* Kỹ năng chờ chọn ở MT trước mà lượt này không còn dưới, hoặc lượt này không hỏi (KCK, mốc không có bước): SAU vòng trên, Case lượt này nhận thì đã theo lượt này. */
+  if (openHere.some((c) => c.chon_sos && (!cho || !giuCho.includes(c.id)))) chinhKyNangCho(p.userId, attempt.student_id);
   if (autoCases && !kck) {
     docTruocGhi([() => resyncUnconfirmedPresets(attempt, result.sosLevel), () => lopVaEmCua(attempt.id), ...docChoBaoGvcn(attempt), () => coViec.size && docChuCase(attempt, [...coViec])]);   // Đợt 21
     resyncUnconfirmedPresets(attempt, result.sosLevel);
@@ -811,7 +816,7 @@ const coPaSong = (caseId: number): boolean => !!db().prepare(`SELECT 1 FROM case
 function giuCaseTamDaLam(actor: number | null, id: number, attempt: { id: number; attempt_no?: number | null } | null, ghiChu: string): boolean {
   const conn = db();
   if (!coPaSong(id)) return false;
-  conn.prepare('UPDATE sos_cases SET tam = 0, han_xac_nhan = NULL, sos_level = NULL, updated_at = ? WHERE id = ?').run(nowIso(), id);
+  conn.prepare('UPDATE sos_cases SET tam = 0, chon_sos = NULL, han_xac_nhan = NULL, sos_level = NULL, updated_at = ? WHERE id = ?').run(nowIso(), id);
   recordChange(id, 'tam', '1', '0', actor);
   hanKqLucChot(id);
   addMilestone({ caseId: id, kind: 'overall_dat', attemptId: attempt?.id ?? null, attemptNo: attempt?.attempt_no ?? null, occurredOn: demoToday(),
@@ -1025,7 +1030,7 @@ export function goChuCase(luot: readonly number[]): void {
   const conn = db();
   const ds = conn.prepare(`SELECT n.id, n.hv, a.student_id AS sid, a.attempt_no AS so, c.code AS lop FROM assessment_attempts a JOIN classes c ON c.id = a.class_id
       JOIN notifications n ON n.dedup_key = 'case-mt:' || a.class_id || ':' || a.attempt_no AND EXISTS (SELECT 1 FROM json_each(n.hv) j WHERE j.value = a.student_id)
-      WHERE a.id IN (SELECT value FROM json_each(?)) AND NOT EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.attempt_id = a.id AND sc.owner_user_id = n.user_id AND sc.tam = 0 AND sc.status != 'done')`)
+      WHERE a.id IN (SELECT value FROM json_each(?)) AND NOT EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.attempt_id = a.id AND sc.owner_user_id = n.user_id AND sc.tam = 0 AND sc.chon_sos IS NULL AND sc.status != 'done')`)
     .all(JSON.stringify(luot)) as { id: number; hv: string; sid: number; so: number; lop: string }[];
   for (const r of ds) {
     const con = (JSON.parse(r.hv) as number[]).filter((x) => x !== r.sid);

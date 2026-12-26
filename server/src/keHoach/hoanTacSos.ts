@@ -11,6 +11,7 @@ import { theoViec } from '../classes/hoanTacChuyenNgay.ts';
 import { coNguoiLam } from '../yThuc/chonBuocSos.ts';
 import { goThayMt } from '../yThuc/phoiHop.ts';
 import { goKhepGiuaChung } from '../yThuc/sosCha.ts';
+import { caseCoNguoiLam } from '../cases/chonKyNang.ts';
 import { goChuCase } from '../cases/sos.ts';
 
 const LOAI = 'ke_hoach.lich.sos';
@@ -68,21 +69,6 @@ function caseCuaDong(muc: readonly Muc[]): (m: Muc, i: number) => number {
     if (m.bang === 'thung_rac') return d.loai === 'case' ? Number(d.doi_tuong_id) : 0;
     return Number(d.case_id ?? m.truoc[i].case_id ?? 0);
   };
-}
-
-/** Nhật ký Case do MÁY ghi dưới tên người lưu ở lần lưu sau và lúc Hoàn tác lần đó: không phải có người làm Case (D35-20; máy đổi Case thật thì dòng Case đổi, `daoDuoc` thấy). */
-const NHAT_KY_MAY = `'case.hoan_tac_chot', 'case.retired_score_fixed'`;
-/** Các Case có người ghi gì sau lúc lưu mà dòng đã chụp không đổi: bình luận, PA / kết quả thêm (nhật ký có người), tệp, việc gắn Case. Phần việc SOS: `coNguoiLam`. */
-function caseCoNguoiLam(ids: readonly number[], luc: string): Set<number> {
-  const PA = 'SELECT case_id FROM case_interventions WHERE id =';
-  return new Set((db().prepare(`WITH c AS (SELECT value AS id FROM json_each(?1))
-      SELECT ref_id AS id FROM viec_binh_luan WHERE loai = 'case' AND ref_id IN c AND tao_luc > ?2
-      UNION SELECT entity_id FROM audit_logs WHERE entity_type = 'sos_case' AND entity_id IN c AND actor_user_id IS NOT NULL AND action NOT IN (${NHAT_KY_MAY}) AND created_at > ?2
-      UNION SELECT iv.case_id FROM case_interventions iv JOIN audit_logs l ON l.entity_type = 'case_intervention' AND l.entity_id = iv.id WHERE iv.case_id IN c AND l.actor_user_id IS NOT NULL AND l.created_at > ?2
-      UNION SELECT CASE owner_type WHEN 'sos_case' THEN owner_id ELSE (${PA} owner_id) END FROM attachments WHERE created_at > ?2
-        AND ((owner_type = 'sos_case' AND owner_id IN c) OR (owner_type = 'case_intervention' AND (${PA} owner_id) IN c))
-      UNION SELECT case_id FROM task_case_links WHERE case_id IN c AND created_at > ?2`)
-    .all(JSON.stringify(ids), luc) as { id: number }[]).map((r) => Number(r.id)));
 }
 
 /** Đảo phần SOS đi kèm bản ghi lịch `dao` (SAU khi lịch đã đảo, cùng giao dịch): Xếp hàng loạt có Thi lại thì mỗi HV một bản ghi. Trả false = có phần phải giữ vì đã có người làm. */

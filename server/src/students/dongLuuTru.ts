@@ -10,6 +10,7 @@ import { db, docTruocGhi, theoLo } from '../db.ts';
 import { nowIso } from '../util.ts';
 import { closeCasesBySystem, moLaiCaseHeThongDong, type ChupCaseDong } from '../cases/systemClose.ts';
 import { boCaseTamVaoThungRac, docChoXoaCase } from '../cases/cases.ts';
+import { chinhKyNangCho } from '../cases/chonKyNang.ts';
 import { boNguoiNhanMatVai } from '../cases/hanChuyenLop.ts';
 import { docChoKhoiPhuc, docMucRac, khoiPhucMuc, theTrongRac } from '../platform/thungRac.ts';
 import { moiHanThe } from '../duyet/yeuCau.ts';
@@ -157,4 +158,5 @@ export function moLaiViecLuuTru(actorUserId: number | null, studentId: number, d
   for (const m of d.xuLy ?? []) db().prepare(`UPDATE discipline_measures SET status = ?, updated_at = ? WHERE id = ? AND status = 'thu_hoi'`).run(m.status, luc, m.id);
   capNhat(d.theDuyet ?? [], (ph) => `UPDATE yeu_cau_duyet SET trang_thai = 'cho', ly_do_dong = NULL, xu_ly_luc = NULL WHERE id IN (${ph}) AND trang_thai = 'tu_dong' AND ly_do_dong = '${LY_DO_THE}'`);
   moiHanThe(d.theDuyet ?? []);
+  if (d.phoiHop?.length) chinhKyNangCho(actorUserId, studentId);   // Đợt 41b: thẻ đã tự đóng trong lúc nghỉ thì kỹ năng chạy
 }

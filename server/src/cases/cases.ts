@@ -35,7 +35,7 @@ import { expectationFor } from '../fasttrack/scoring.ts';
 import { CASE_SAU_THI_SQL, dongHocVien, khoangTamDung } from '../students/tamDung.ts';
 import { activeClassOf, lopCuoiCuaLoTrinh } from '../yThuc/access.ts';
 import { isRatioCycle, nguongDatLop, programmeByCode, programmeCodeOfCycle } from '../normal/regular.ts';
-import { TRAN_CHU_DAI, locLienHe, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
+import { KIND_CHON_BUOC, TRAN_CHU_DAI, locLienHe, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChuCua, suggestCaseOwner } from './owner.ts';
 import { caseKhacChuongTrinh, chuongTrinhCuaLop } from './sos.ts';
@@ -55,7 +55,7 @@ import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop
 import { banCuoiCua, dongDiKem, dongKetQuaPa, mocDotToi, paMoiCua, paTruocCua } from './hoanTacKetQua.ts';
 import { LY_DO_TIEP_TUC, NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, dongDieuChinhCuaCase, ghiBanDieuChinh, lichSuDieuChinhCuaCase, moTaSauSua, noiDungKy, noiDungTiepTuc, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
-import { moKyNang } from './chonKyNang.ts';
+import { duocLamChon, moLaiKyNang } from '../yThuc/chonBuocSos.ts';
 import { resultOf } from '../fasttrack/attempts.ts';
 import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase } from './sosAuto.ts';
 import { tepCaseVaPa, tepCuaNhieu, xoaTepSauGiaoDich } from '../platform/attachments.ts';
@@ -455,17 +455,14 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
   if (chan) throw badRequest(chan.loi);
   const today = demoToday();
   if (c.chon_sos === 'bo') {   // Đợt 41b: kỹ năng GVCN bỏ lúc chọn → về Case SOS có PA quy chế, không thành Case thường bỏ mức
-    return tx(() => {
-      const a = conn.prepare('SELECT * FROM assessment_attempts WHERE id = ?').get(c.attempt_id);
-      moKyNang(p.userId, a, resultOf(a).sosLevel, [caseId]);
-      return caseDetail(p, caseId);
-    });
+    moLaiKyNang(p, dongChonCua(c).id, caseId);
+    return caseDetail(p, caseId);
   }
   return tx(() => {
     /* Không PA nào → "Mới mở"; có PA → trạng thái suy như mọi đường khác (`dongBoTrangThaiCase`). */
     const doi = conn.prepare(`UPDATE sos_cases SET status = 'open', outcome = NULL, outcome_note = NULL, outcome_decision = NULL, outcome_by = NULL, outcome_at = NULL,
                    closed_by = NULL, closed_at = NULL, dismiss_reason_code = NULL, dismiss_reason_text = NULL, system_close_reason = NULL,
-                   sos_level = CASE WHEN tam = 1 THEN NULL ELSE sos_level END, tam = 0,   -- N406 ④: Case tạm đã rút mà mở lại tay = Case thường
+                   sos_level = CASE WHEN tam = 1 THEN NULL ELSE sos_level END, tam = 0, chon_sos = NULL,   -- N406 ④: Case tạm đã rút mà mở lại tay = Case thường
                    dedup_key = COALESCE(dedup_key, ?), updated_at = ?
                   WHERE id = ? AND status = 'done'${o.hoanTac ? ' AND outcome_by = ? AND outcome_at >= ?' : ''}`)
       .run(chanMoLaiKhoa(c), nowIso(), caseId, ...(o.hoanTac ? [p.userId, new Date(Date.now() - HOAN_TAC_PHUT * 60_000).toISOString()] : [])).changes;
@@ -506,7 +503,9 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
 /** Sửa được mà không mở lại được Case đã xong (GV lớp cũ, N363): nói ngay, không hỏi "Mở lại và lưu" rồi mới từ chối. */
 const LY_DO_NHO_MO_LAI = 'Case đã hoàn thành — nhờ Head mở lại.';
 /** OV-13h (chủ SP 15/10): ai mở lại được — Quản lý trong phạm vi, hoặc ai hoàn thành được Case này (`canCloseCase`), không chỉ người đã đóng. */
+const dongChonCua = (c: any): any => db().prepare(`SELECT * FROM sos_coordination_actions WHERE attempt_id = ? AND kind = '${KIND_CHON_BUOC}'`).get(c.attempt_id);
 function coTheMoLaiCase(p: Principal, c: any): boolean {
+  if (c.chon_sos === 'bo') { const r = dongChonCua(c); return !!r && r.status !== 'removed' && duocLamChon(p, r); }   // Đợt 41b: kỹ năng GVCN bỏ → quyền Khôi phục của tuyến
   return can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id }) || canCloseCase(p, c)
     || vuaLamTrongHanHoanTac(p, c.outcome_by, c.outcome_at);   // rà chặn cứng ③: GV cũ (N71) vừa ghi lần cuối → Case xong → chính họ Hoàn tác / Sửa được
 }

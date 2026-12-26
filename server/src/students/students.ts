@@ -6,6 +6,7 @@ import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { laVaiQuanLy, tuanHopLe, chuTargetKck, NO_HANDOVER_NOTE, PERMISSIONS, STUDENT_STATUSES, luatDoiLop, NGAY_SINH_TOI_THIEU, docEmail, docNgayNhap, type LoaiLop, type ProgrammeCode, CHI_SUA_THONG_TIN, LIEN_HE_TOI_DA, NHAN_LIEN_HE, docSoDienThoai, CAU_KET_THUC_CHUYEN_LOP, CAU_LO_TRINH_MOI_LUU_TRU, TRUONG_LIEN_HE, coONhapLienHe, soTenViet, tenRoute } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, kiemKieuO, normalizeName, notFound, nowIso, loi } from '../util.ts';
+import { chinhKyNangCho } from '../cases/chonKyNang.ts';
 import { ganChuCaseThieu } from '../cases/owner.ts';
 import { can, classScopeSql, laAdminCua, nhomXuLy, quyenHoanTac, quyenTamXuLy, quyenTrangThai, require_, scopeFor, vaiVoiEm, xemGhiChuHv, type Principal } from '../permissions.ts';
 import { addJourney, ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
@@ -24,6 +25,7 @@ import {
 } from '../classes/luatLoTrinh.ts';
 import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
+import { moLaiChonSauNghi } from '../yThuc/sosCha.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
 import { boQuyetDinhNghi, docQuyetDinhNghi, traQuyetDinhNghi } from '../classes/lenhChuyen.ts';
@@ -396,7 +398,9 @@ export function setStudentStatus(
      */
     /* N276 (chủ SP 18/12): Quay lại học (Học tiếp) → Case lần Tạm dừng bỏ vào Thùng rác tự về (trước khi tính lại hạn). Hoàn tác Quay lại học bỏ lại vào Thùng rác
        (`dongViecLuuTru`). Lộ trình mới không đi đường này (Kết thúc nối → Học lại). Một câu đọc nhật ký (dòng trạng thái cuối = lần Tạm dừng / Hoàn tác Quay lại). */
-    const caseVe = status === 'active' && s.status === 'inactive' ? khoiPhucCaseRac(p.userId, (viecTrangThaiCuoi(studentId)?.after as any)?.dongLuuTru?.thungRac) : [];
+    const lucNghi = status === 'active' && s.status === 'inactive' ? (viecTrangThaiCuoi(studentId)?.after as any)?.dongLuuTru as DongLuuTru | undefined : undefined;
+    const caseVe = status === 'active' && s.status === 'inactive' ? khoiPhucCaseRac(p.userId, lucNghi?.thungRac) : [];
+    if (lucNghi?.phoiHop?.length) { moLaiChonSauNghi(p.userId, studentId); chinhKyNangCho(p.userId, studentId); }   // Đợt 41b: việc chọn đang chờ lúc Tạm dừng mở lại, hạn từ hôm nay
     /* PR-SOS (K3-41): Quay lại học → hạn Case tính lại từ ngày quay lại. */
     const hanDoi = status === 'active' && s.status === 'inactive' ? datLaiHanCase(studentId, date) : [];
     const lenhBo = status === 'active' && s.status === 'inactive' ? boQuyetDinhNghi(studentId, date, p.userId) : null;   // Đợt 39b-3 (N499)

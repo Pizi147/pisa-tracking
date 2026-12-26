@@ -303,7 +303,7 @@ export function chaSua(p: Principal, attemptId: number): ChaSos {
   if (!c.coTheSua) throw forbidden('Chỉ GVCN của học viên hoặc Head sửa được việc chính.');
   return c;
 }
-const ghiLanSos = (id: number, truong: string, cu: string | null, moi: string | null, boi: number) =>
+const ghiLanSos = (id: number, truong: string, cu: string | null, moi: string | null, boi: number | null) =>
   db().prepare('INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, moi, boi, luc) VALUES (?,?,?,?,?,?,?)').run('sos', id, truong, cu, moi, boi, nowIso());
 /** Chủ SP 09/12 trưa: sửa việc chính ĐÃ XONG / bỏ hoàn thành → chuông người phụ trách (trừ người sửa), gộp 30 phút như `baoSuaXong` (khoá `gv:sos:…:sua:…`).
  *  N273 c3: người theo dõi chỉ nhận Xong / Dừng / quá hạn — không nhận "A đã sửa / mở lại". */
@@ -475,6 +475,19 @@ const LOAI_MO_LAI_CHON = 'mo_lai_chon';
 const chonBiDong = (attemptId: number): { id: number } | undefined => db().prepare(`SELECT x.id FROM sos_coordination_actions x WHERE x.attempt_id = ? AND x.kind = '${KIND_CHON_BUOC}' AND x.status = 'removed'
     AND x.remove_reason_code IN ('system_thay_mt', 'system_luu_tru') AND NOT ${CHON_DA_MO('x')}`).get(attemptId) as { id: number } | undefined;
 /** Mở lại việc chính của lượt chưa mở tuyến: dòng chọn về đang chờ, hạn từ hôm nay. Chụp để Hoàn tác trên toast trả đúng "Thay bởi MTn" / đóng theo Lưu trữ. */
+const ghiMoLaiChon = (actor: number | null, attemptId: number, chonId: number): void => {
+  hoiDong(chonId, nowIso());
+  db().prepare('UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = ?').run(attemptId);
+  ghiLanSos(attemptId, 'mo_lai', null, null, actor);
+};
+/** Đợt 41b (`luat-moi.md` mục 10): Quay lại học → việc chọn của MT mới nhất đóng theo Lưu trữ tự mở lại, hạn từ hôm nay. HV đã có MT khác sau đó thì thôi. TRONG tx. */
+export function moLaiChonSauNghi(actor: number | null, studentId: number): void {
+  const a = db().prepare(`SELECT a.id, x.id AS chon FROM assessment_attempts a JOIN learning_cycles cy ON cy.id = a.cycle_id AND cy.status = 'active' JOIN sos_coordination_actions x ON x.attempt_id = a.id
+      WHERE a.student_id = ?1 AND a.status != 'cancelled' AND COALESCE(a.kind, 'mock') = 'mock' AND x.kind = '${KIND_CHON_BUOC}' AND x.status = 'removed' AND x.remove_reason_code = 'system_luu_tru' AND NOT ${CHON_DA_MO('x')}
+        AND NOT EXISTS (SELECT 1 FROM assessment_attempts s JOIN sos_coordination_actions y ON y.attempt_id = s.id WHERE s.cycle_id = a.cycle_id AND s.attempt_no > a.attempt_no AND s.status != 'cancelled')
+      ORDER BY a.attempt_no DESC LIMIT 1`).get(studentId) as { id: number; chon: number } | undefined;
+  if (a) ghiMoLaiChon(actor, a.id, a.chon);
+}
 function moLaiChon(p: Principal, c: ChaSos, chon: { id: number }): ChaSos {
   const id = c.attemptId;
   kiemHocLai(id);
@@ -483,9 +496,7 @@ function moLaiChon(p: Principal, c: ChaSos, chon: { id: number }): ChaSos {
     g.sua('viec_sos_cha', 'attempt_id = ?', id);
     g.sua('sos_coordination_actions', 'id = ?', chon.id);
     g.theoDoi('viec_giao_lan', "loai = 'sos' AND ref_id = ?", [id], () => {
-      hoiDong(chon.id, nowIso());
-      db().prepare('UPDATE viec_sos_cha SET xong_luc = NULL, xong_boi = NULL, ly_do = NULL WHERE attempt_id = ?').run(id);
-      ghiLanSos(id, 'mo_lai', null, null, p.userId);
+      ghiMoLaiChon(p.userId, id, chon.id);
     });
     luuGhiDao(db(), { loai: LOAI_MO_LAI_CHON, bang: 'assessment_attempts', id, nguoi: p.userId, ghi: g });
     baoSuaCha(c, p, 'mở lại');

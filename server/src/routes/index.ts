@@ -3107,6 +3107,11 @@ api.post('/phoi-hop-sos/:id/mo-tuyen', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return chonBuocSvc.moTuyen(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
+/* Đợt 41b: Khôi phục một kỹ năng GVCN đã bỏ. */
+api.post('/phoi-hop-sos/:id/ky-nang/:caseId/khoi-phuc', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return chonBuocSvc.moLaiKyNang(principalOf(req), pInt(req, 'id'), pInt(req, 'caseId'));
+}));
 api.post('/phoi-hop-sos/:id/mo-tuyen/hoan-tac', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return chonBuocSvc.hoanTacMoTuyen(principalOf(req), pInt(req, 'id'));

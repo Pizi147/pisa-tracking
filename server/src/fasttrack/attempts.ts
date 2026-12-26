@@ -35,6 +35,7 @@ import {
 import { docChoCaseCuaO, docChoXetSos, raiseSignalsForResult } from '../cases/sos.ts';
 import { reconcileCorrectedSignals, tinHieuConHieuLuc, withdrawSignalsNoLongerValid } from '../cases/signals.ts';
 import { LY_DO_KHI_MO_LAI } from '../cases/sosState.ts';
+import { chinhKyNangCho, datLaiCho } from '../cases/chonKyNang.ts';
 import { dongBoNguyenNhanMt } from '../cases/nguyenNhanO.ts';
 import { dienMocQuyChe, hvCuaMoc, mtDoiTuan } from '../cases/sosAuto.ts';
 import { currentCycle, cycleById, examPlanOf, luotSoCuaLoTrinh } from './cycles.ts';
@@ -2023,6 +2024,7 @@ export function thanHuyLuot(p: Principal, a: any, lyDo: string, hq: HeQuaHuyLuot
     const chup = caseIds.length
       ? closeCasesBySystem({ actorUserId: p.userId, studentId: a.student_id, reason: 'luot_da_huy', on: demoToday(), caseIds }).chup
       : [];
+    chinhKyNangCho(p.userId, a.student_id);   // Đợt 41b: Case mở từ MT trước đang chờ chọn theo lượt này
     let soDiem = 0, paDong: { id: number; status: string }[] = [], tinHieu: number[] = [];
     if (!hq.xoaDiem) {
       paDong = paGanLuot(attemptId, caseIds).dong.map((x) => ({ id: x.id, status: (conn.prepare('SELECT status FROM case_interventions WHERE id = ?').get(x.id) as any).status }));
@@ -2198,6 +2200,7 @@ export function reopenAttempt(p: Principal, attemptId: number, o: { banId?: numb
     /* Bản cất đưa về NGUYÊN trạng (điểm, Case, tín hiệu, Phối hợp) — không tính lại; còn lại (lượt cũ / dời vượt / đổi tuần) tính lại như mọi lần sửa. */
     if (banId === null || sai || doiVuot) (thuong ? refreshRegularOutcome : refreshOutcome)(p, attemptId);
     else lamMoiDiemBanChup(conn, [attemptId]);
+    if (soCase || soPhoiHop) { datLaiCho(attemptId); chinhKyNangCho(p.userId, a.student_id); }   // Đợt 41b: thẻ đã tự đóng lúc huỷ thì kỹ năng chạy
     capNhatConOCho([attemptId]);   // TD7b: điểm + lịch trả về từ bản cất
     writeAudit({ actorUserId: p.userId, action: 'attempt.khoi_phuc', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: lyDo,
       before: { status: 'cancelled' }, after: { banId, soDiem, soCase, soPa, soPhoiHop, ...(soViec ? { soViecBaoPh: soViec } : {}), chuaXep: sai } });

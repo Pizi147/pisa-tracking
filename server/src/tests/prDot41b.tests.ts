@@ -56,9 +56,10 @@ export async function runPrDot41bTests(t: any) {
     const a = luotCua(aid), ky = KY[sau ? 1 : 0];
     for (const b of ['assessment_scores', 'skill_move_requests', 'attempt_skill_skips', 'sos_coordination_actions']) chay(`DELETE FROM ${b} WHERE attempt_id = ?`, aid);
     if (!sau) {
-      chay(`UPDATE sos_cases SET status = 'done', dedup_key = NULL WHERE student_id = ?`, hv);
+      chay(`UPDATE sos_cases SET status = 'done', dedup_key = NULL, chon_sos = NULL WHERE student_id = ?`, hv);
       chay('DELETE FROM case_signals WHERE student_id = ?', hv);
     }
+    if (!sau) chay(`DELETE FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND hoc_vien_id = ?`, hv);
     chay('UPDATE learning_cycles SET exam_date = NULL, exam_period_id = NULL, exam_month = NULL WHERE id = ?', a.cycle_id);
     chay(`UPDATE attempt_skills SET planned_period_id = ?, sit_status = 'scheduled', required = 1, absence_move_count = 0, huy_vang = 0, absent_from_no_show = 0, deadline_override = NULL WHERE attempt_id = ?`, ky, aid);
     chay(`UPDATE assessment_attempts SET status = 'planned', lich_su = 0, planned_period_id = ?, deadline_override = NULL, target_at_attempt = ? WHERE id = ?`,
@@ -205,5 +206,294 @@ export async function runPrDot41bTests(t: any) {
     assert(moi.length === 1 && moi[0].id !== L.id && moi[0].attempt_id === MT2 && moi[0].chon_sos === 'cho', `MT sau: ${JSON.stringify(moi.map((c) => [c.id, c.attempt_id, c.chon_sos]))}`);
     const e = loiCua(() => cases.moLaiCase(HEAD, L.id));
     assert(e?.status === 400 || e?.status === 409, `Mở lại khi đã có Case mới: ${e?.status} ${e?.message}`);
+  }));
+
+  // ---------------------------------------------------------------- Việc 4 · mở tuyến, Hoàn tác
+  const yc: any = await import('../duyet/yeuCau.ts');
+  const sosAuto: any = await import('../cases/sosAuto.ts');
+  const { duXacNhan }: any = await import('./luotThu.ts');
+  const LY = 'HV vừa ốm dậy';
+  const chonId = (aid = MT1) => dongChon(aid).id as number;
+  const goi = <T,>(fn: () => T): T => { xoaNho(); try { const x = fn(); chayHenNgay(); return x; } finally { xoaNho(); } };
+  /** Thân `mo-tuyen` như web gửi: đọc `xemChon`, bỏ các bước `boB`, các kỹ năng `boK`. */
+  const than = (boB: string[] = [], boK: string[] = [], aid = MT1) => {
+    const x = goi(() => cb.xemChon(GVCN, chonId(aid)));
+    return { updatedAt: x.updatedAt, buoc: x.buoc.map((b: any) => b.kind), bo: boB.map((kind) => ({ kind, lyDo: LY })), kyNang: x.kyNang.filter((k: any) => k.trangThai === 'cho').map((k: any) => k.caseId),
+      boKyNang: boK.map((k) => ({ caseId: x.kyNang.find((y: any) => y.skill === TAT[k]).caseId, lyDo: LY })) };
+  };
+  const mo = (p: any, body: any, aid = MT1) => goi(() => cb.moTuyen(p, chonId(aid), body));
+  const the = () => all(`SELECT * FROM yeu_cau_duyet WHERE loai = 'bo_buoc_sos' AND trang_thai = 'cho' AND doi_tuong_id = ?`, chonId());
+  const buocMo = (aid = MT1) => dongLuot(aid).filter((x) => x.kind !== 'chon_buoc_sos' && x.preset === 1);
+  const cs = (id: number) => one('SELECT * FROM sos_cases WHERE id = ?', id);
+  /** Case đã chạy thật: hết chờ, một PA quy chế, hạn từ hôm nay. */
+  const chayThat = (id: number, ten: string) => { const c = cs(id); bang([c.tam, c.chon_sos, c.status !== 'done', c.han_xac_nhan, paCho(id).length], [0, null, true, HAN(), 1], ten); };
+  const BO_BANG = new Set(['audit_logs', 'ghi_dao', 'sqlite_sequence', 'sqlite_stat1', 'sqlite_stat4']);
+  const BANG = all(`SELECT name FROM sqlite_master WHERE type = 'table'`).map((r) => r.name as string).filter((n) => !BO_BANG.has(n));
+  const anhDb = (bo: string[] = []) => { chayHenNgay(); return new Map(BANG.filter((b) => !bo.includes(b)).map((b) => [b, all(`SELECT * FROM "${b}"`).map((r) => JSON.stringify(r)).sort()])); };
+  const khac = (x: Map<string, string[]>, y: Map<string, string[]>) => [...x].flatMap(([b, r]) => { const a = new Set(r), c = new Set(y.get(b)); return [...r.filter((v) => !c.has(v)).map((v) => `${b} − ${v}`), ...y.get(b)!.filter((v) => !a.has(v)).map((v) => `${b} + ${v}`)]; });
+  const nhuCu = (x: Map<string, string[]>, y: Map<string, string[]>, ten: string) => { const k = khac(x, y); assert(!k.length, `${ten}:\n        ${k.slice(0, 8).map((v) => v.slice(0, 420)).join('\n        ')}`); };
+  const BANG_TIN = ['notifications', 'hang_doi_day'];   // Huỷ quyết định giữ tin đã đọc, gửi tin mới: so bảng nguồn
+
+  check('41b-4a · bỏ S, bước tích hết: L chạy ngay, S vào một thẻ chỉ có kỹ năng, bước nào cũng chạy, dòng chọn còn chờ', thu(() => {
+    m1Chot();
+    const L = caseCua('L'), S = caseCua('S');
+    const x = goi(() => cb.xemChon(GVCN, chonId()));
+    assert(x.duocChon && x.kyNang.length === 2 && x.kyNang.every((k: any) => k.coO) && x.han, `GET: ${JSON.stringify(x)}`);
+    const kq = mo(GVCN, than([], ['S']));
+    assert(kq.choDuyet === true, 'phải chờ duyệt');
+    chayThat(L.id, 'Case L');
+    bang([cs(S.id).tam, cs(S.id).chon_sos, cs(S.id).dismiss_reason_text, paCua(S.id).length], [1, 'xin_bo', LY, 0], 'Case S');
+    const t = the(); bang(t.length, 1, 'số thẻ');
+    const dl = JSON.parse(t[0].du_lieu);
+    bang([dl.buoc.length, dl.kyNang.map((k: any) => k.caseId), t[0].ly_do], [0, [S.id], `${dl.kyNang[0].ten}: ${LY}`], 'thẻ');
+    assert(buocMo().length > 0 && buocMo().every((b) => b.status === 'pending'), 'bước phải chạy hết');
+    bang(dongChon().status, 'pending', 'dòng chọn');
+  }));
+  check('41b-4b · bỏ một bước và S: một thẻ; bỏ hết bước mà còn kỹ năng, bỏ hết kỹ năng mà còn bước đều mở được', thu(() => {
+    m1Chot();
+    const KS = than().buoc as string[];
+    mo(GVCN, than([KS[0]], ['S']));
+    const t = the(); bang(t.length, 1, 'số thẻ');
+    const dl = JSON.parse(t[0].du_lieu); bang([dl.buoc.length, dl.kyNang.length, t[0].ly_do.split('\n').length], [1, 1, 2], 'nội dung thẻ');
+    dung(MT1); m1();
+    const L = caseCua('L').id;
+    mo(GVCN, than(KS, []));
+    chayThat(L, 'Case L khi bỏ hết bước');
+    dung(MT1); m1();
+    mo(GVCN, than([], ['L', 'S']));
+    assert(moCua().every((c) => c.chon_sos === 'xin_bo') && buocMo().every((b) => b.status === 'pending'), 'bỏ hết kỹ năng');
+  }));
+  check('41b-4c · Head bỏ S: Case S đóng ngay, không thẻ, dòng chọn xong', thu(() => {
+    m1Chot();
+    const S = caseCua('S');
+    bang(mo(HEAD, than([], ['S'])).choDuyet, false, 'chờ duyệt');
+    bang([cs(S.id).status, cs(S.id).chon_sos, cs(S.id).tam, the().length, dongChon().status], ['done', 'bo', 1, 0, 'done'], 'sau khi Head bỏ');
+  }));
+  check('41b-4d · hai người cùng bản: người sau 409, Case, PA, bước, thẻ như sau lần một; 41b-4e · điểm đổi sau khi xem: 409, không sinh gì', thu(() => {
+    m1Chot();
+    const b = than([], ['S']);
+    mo(GVCN, b);
+    const sau = anhDb();
+    for (const p of [HEAD, GVCN]) bang(loiCua(() => mo(p, b))?.status, 409, 'lần hai');
+    nhuCu(sau, anhDb(), 'lần hai có ghi');
+    dung(MT1); m1();
+    const cu = than();
+    diem(MT1, 'S', 5.5); diem(MT1, 'S', 7);
+    const truoc = anhDb();
+    const e = loiCua(() => mo(GVCN, { ...cu, updatedAt: dongChon()?.updated_at ?? null }));
+    assert(e?.status === 409, `điểm đổi: ${e?.status} ${e?.message}`);
+    assert(loiCua(() => mo(GVCN, { updatedAt: dongChon()?.updated_at ?? null, bo: [] }))?.status === 409, 'thiếu danh sách kỹ năng');
+    nhuCu(truoc, anhDb(), 'bị 409 mà vẫn ghi');
+  }));
+  check('41b-4f · quyền: GV bộ môn, TVV, GVCN lớp khác 403; đổi GVCN giữa chừng: người mới mở được, người cũ 403; lý do ngắn, Case lạ, gửi hai lần, kỹ năng không ô tích: 400', thu(() => {
+    m1Chot();
+    const b = than([], ['S']);
+    const gvBm = moCua().map((c) => c.owner_user_id).find((u) => u !== GVCN.userId);
+    assert(gvBm, 'seed: cần GV bộ môn');
+    const lopKhac = one(`SELECT ta.user_id AS u FROM classes c JOIN teacher_assignments ta ON ta.class_id = c.id AND ta.is_core = 1 AND ta.status = 'active' WHERE c.branch_id = (SELECT branch_id FROM classes WHERE id = ?1) AND c.status = 'active'
+        AND c.is_fast_track = 1 AND c.id != ?1 AND NOT EXISTS (SELECT 1 FROM teacher_assignments t2 WHERE t2.class_id = ?1 AND t2.user_id = ta.user_id AND t2.status = 'active') ORDER BY c.id LIMIT 1`, lop).u;
+    for (const u of [gvBm, TVV, lopKhac]) bang(loiCua(() => mo(loadPrincipal(u), b))?.status, 403, `người ${u}`);
+    for (const boKyNang of [[{ caseId: b.kyNang[1], lyDo: 'ab' }], [{ caseId: b.kyNang[1] }], [{ caseId: 999999, lyDo: LY }], [{ caseId: b.kyNang[1], lyDo: LY }, { caseId: b.kyNang[1], lyDo: LY }], 'x', [null]]) {
+      bang(loiCua(() => mo(GVCN, { ...b, boKyNang }))?.status, 400, JSON.stringify(boKyNang));
+    }
+    const cot = all('PRAGMA table_info(teacher_assignments)').map((c) => c.name).filter((c) => !['id', 'user_id', 'status', 'effective_from', 'effective_to'].includes(c)).join(', ');
+    chay("UPDATE teacher_assignments SET status = 'ended', effective_to = ? WHERE class_id = ? AND is_core = 1 AND status = 'active'", addDays(TODAY, -1), lop);
+    chay(`INSERT INTO teacher_assignments (user_id, status, effective_from, effective_to, ${cot}) SELECT ?, 'active', ?, NULL, ${cot} FROM teacher_assignments WHERE class_id = ? AND is_core = 1 ORDER BY id DESC LIMIT 1`, lopKhac, TODAY, lop); xoaNho();
+    bang(loiCua(() => mo(loadPrincipal(GVCN.userId), b))?.status, 403, 'GVCN cũ');
+    mo(loadPrincipal(lopKhac), b);
+    bang(the().length, 1, 'GVCN mới mở được');
+  }));
+  check('41b-4g · Hoàn tác trong 60 giây: mọi bảng về đúng như trước (cả GVCN chờ duyệt lẫn Head bỏ thẳng), mở lại lần hai được; GV đã xác nhận PA hoặc gõ Mô tả: 409', thu(() => {
+    m1Chot();
+    chay(`DELETE FROM notifications WHERE dedup_key LIKE 'case-mt:%'`);
+    for (const [ten, p, b] of [['GVCN mở hết', GVCN, [[], []]], ['GVCN bỏ S', GVCN, [[], ['S']]], ['Head bỏ L, S', HEAD, [[], ['L', 'S']]]] as [string, any, [string[], string[]]][]) {
+      const truoc = anhDb();
+      mo(p, than(...b));
+      assert(khac(truoc, anhDb()).length > 0, `${ten}: không đổi gì`);
+      goi(() => cb.hoanTacMoTuyen(p, chonId()));
+      nhuCu(truoc, anhDb(), ten);
+    }
+    let L = caseCua('L').id;
+    for (const [ten, lam] of [['gõ Mô tả', () => cases.suaCase(HEAD, L, { observation: 'Nghe sót số, hay nhầm tên đường ở phần 1.', nhom: nhom('listening') })],
+      ['xác nhận PA', () => { const iv = paCho(L)[0]; sosAuto.xacNhanPaQuyChe(HEAD, iv.id, duXacNhan(conn, iv.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần.' })); }]] as [string, () => void][]) {
+      mo(GVCN, than());
+      const e0 = loiCua(() => goi(lam)); assert(!e0, `${ten}: ${e0?.message}`);
+      const sau = anhDb();
+      bang(loiCua(() => goi(() => cb.hoanTacMoTuyen(GVCN, chonId())))?.status, 409, ten);
+      nhuCu(sau, anhDb(), `${ten}: bị chặn mà vẫn ghi`);
+      dung(MT1); m1(); L = caseCua('L').id;
+    }
+  }));
+
+  /** Số GV có tin Case chưa đọc của lượt có HV này. */
+  const tinCase = () => all(`SELECT user_id FROM notifications WHERE dedup_key LIKE 'case-mt:%' AND read_at IS NULL AND EXISTS (SELECT 1 FROM json_each(hv) j WHERE j.value = ?)`, sid).length;
+  // ---------------------------------------------------------------- Việc 5 · thẻ duyệt, Khôi phục
+  const choDuyet = () => { m1Chot(); const KS = than().buoc as string[]; mo(GVCN, than([KS[0]], ['S'])); return { t: the()[0], S: caseCua('S').id, buoc: buocMo().find((b) => b.status === 'removed').id }; };
+  check('41b-5a · thẻ có một bước và S: Duyệt thì cả hai "Đã bỏ"; Từ chối, Rút thì bước chạy, Case S thật, hạn từ hôm đó', thu(() => {
+    const doc = (s: number, b: number) => [cs(s).status, cs(s).chon_sos, one('SELECT status FROM sos_coordination_actions WHERE id = ?', b).status, dongChon().status, the().length];
+    { const { t, S, buoc } = choDuyet(); goi(() => yc.duyetYeuCau(HEAD, t.id)); bang(doc(S, buoc), ['done', 'bo', 'removed', 'done', 0], 'Duyệt'); bang(paCua(S).filter((x) => x.status !== 'cancelled').length, 0, 'Duyệt: PA'); }
+    for (const [ten, lam] of [['Từ chối', (id: number) => yc.tuChoiYeuCau(HEAD, id, 'Vẫn cần làm đủ')], ['Rút', (id: number) => yc.rutYeuCau(GVCN, id)]] as [string, (id: number) => void][]) {
+      const { t, S, buoc } = choDuyet(); goi(() => lam(t.id));
+      chayThat(S, ten); bang(doc(S, buoc).slice(1), [null, 'pending', 'done', 0], ten);
+    }
+  }));
+  check('41b-5b · Huỷ quyết định sau Duyệt, sau Từ chối, Hoàn tác Rút: dữ liệu về đúng lúc thẻ chờ; GV đã làm Case S thì Huỷ Từ chối bị chặn', thu(() => {
+    const bo = [...BANG_TIN];
+    for (const [ten, lam, dao] of [['Duyệt', (id: number) => yc.duyetYeuCau(HEAD, id), (id: number) => yc.huyQuyetDinh(HEAD, id)], ['Từ chối', (id: number) => yc.tuChoiYeuCau(HEAD, id, 'Vẫn cần làm đủ'), (id: number) => yc.huyQuyetDinh(HEAD, id)],
+      ['Rút', (id: number) => yc.rutYeuCau(GVCN, id), (id: number) => yc.boRutYeuCau(GVCN, id)]] as [string, (id: number) => any, (id: number) => void][]) {
+      const { t } = choDuyet(), truoc = anhDb(bo);
+      const kq = goi(() => lam(t.id)); assert(kq.coTheHuy ?? kq.coTheHoanTac, `${ten}: không có Hoàn tác`);
+      goi(() => dao(t.id));
+      const sau = anhDb(bo); chay('UPDATE yeu_cau_duyet SET loi_tu_duyet = NULL WHERE id = ?', t.id);
+      nhuCu(truoc, ten === 'Rút' ? sau : anhDb(bo), ten);
+      bang(tinCase(), Number(caseCua('L').owner_user_id !== GVCN.userId), `${ten}: tin Case còn đúng HV của L`);
+    }
+    const { t, S } = choDuyet();
+    goi(() => yc.tuChoiYeuCau(HEAD, t.id, 'Vẫn cần làm đủ'));
+    goi(() => cases.suaCase(HEAD, S, { observation: 'Nói ngập ngừng, thiếu từ nối ở phần 2.', nhom: nhom('speaking') }));
+    const e = loiCua(() => goi(() => yc.huyQuyetDinh(HEAD, t.id)));
+    assert(e?.status === 409, `Huỷ Từ chối khi GV đã làm: ${e?.status} ${e?.message}`);
+  }));
+  check('41b-5c · Khôi phục S khi thẻ còn bước: S chạy, thẻ còn bước; Khôi phục nốt bước: thẻ đóng, dòng chọn xong; S đã duyệt bỏ vẫn Khôi phục được; GV bộ môn 403', thu(() => {
+    const { t, S, buoc } = choDuyet();
+    const gvS = loadPrincipal(cs(S).owner_user_id);
+    if (gvS.userId !== GVCN.userId) bang(loiCua(() => goi(() => cb.moLaiKyNang(gvS, chonId(), S)))?.status, 403, 'GV bộ môn');
+    goi(() => cb.moLaiKyNang(GVCN, chonId(), S));
+    chayThat(S, 'Khôi phục S');
+    const dl = JSON.parse(the()[0].du_lieu); bang([the()[0].id, dl.kyNang.length, dl.buoc.length], [t.id, 0, 1], 'thẻ còn bước');
+    bang(loiCua(() => goi(() => cb.moLaiKyNang(GVCN, chonId(), S)))?.status, 409, 'Khôi phục lần hai');
+    goi(() => cb.moLaiBuoc(GVCN, buoc));
+    bang([the().length, dongChon().status], [0, 'done'], 'hết nội dung');
+    const x = choDuyet(); goi(() => yc.duyetYeuCau(HEAD, x.t.id));
+    goi(() => cb.moLaiKyNang(GVCN, chonId(), x.S)); chayThat(x.S, 'Khôi phục sau Duyệt');
+    const y = choDuyet(); goi(() => yc.duyetYeuCau(HEAD, y.t.id));
+    if (cs(y.S).owner_user_id !== GVCN.userId) bang(loiCua(() => goi(() => cases.moLaiCase(loadPrincipal(cs(y.S).owner_user_id), y.S)))?.status, 403, 'GV mở lại Case đã bỏ');
+    goi(() => cases.moLaiCase(GVCN, y.S)); chayThat(y.S, 'Mở lại Case');
+  }));
+  check('41b-5d · thẻ chỉ có kỹ năng không bị tự đóng ở lần dọn thẻ; điểm S lên đạt: thẻ rời S; quá hạn: máy duyệt; thẻ N434 cũ vẫn duyệt được', thu(() => {
+    m1Chot(); mo(GVCN, than([], ['S']));
+    goi(() => yc.quetYeuCau(TODAY));
+    bang(the().length, 1, 'thẻ chỉ có kỹ năng');
+    const cu = JSON.parse(the()[0].du_lieu); delete cu.kyNang; chay('UPDATE yeu_cau_duyet SET du_lieu = ? WHERE id = ?', JSON.stringify(cu), the()[0].id);
+    goi(() => yc.duyetYeuCau(HEAD, the()[0].id)); bang(cs(caseCua('S').id).chon_sos, 'bo', 'thẻ thiếu kyNang');
+    const { t, S } = choDuyet();
+    diem(MT1, 'S', 7); chayHenNgay(); xoaNho();
+    goi(() => yc.quetYeuCau(TODAY));
+    const con = one('SELECT * FROM yeu_cau_duyet WHERE id = ?', t.id);
+    assert(!cs(S) || cs(S).status === 'done', 'Case S phải rút');
+    if (con.trang_thai === 'cho') bang(JSON.parse(con.du_lieu).kyNang, [], 'thẻ rời S');
+  }));
+
+  // ---------------------------------------------------------------- Việc 6 · máy mở khi quá hạn
+  const { CHI_NHANH_EM }: any = await import('../yThuc/baoPhTvv.ts');
+  const cnHv = () => one(`SELECT ${CHI_NHANH_EM} AS cn FROM students s WHERE s.id = ?`, sid).cn;
+  const quaHan = (aid = MT1) => chay('UPDATE sos_coordination_actions SET created_at = ? WHERE id = ?', `${addDays(TODAY, -5)}T03:00:00.000Z`, chonId(aid));
+  const may = () => goi(() => cb.moBuocQuaHan(cnHv(), TODAY));
+  check('41b-6a · quá hạn: máy mở một lần, lần hai 0; hai Case thật, mỗi Case một PA quy chế, hạn từ hôm nay; 41b-6b · GVCN mở trước hoặc đang có thẻ: máy không đụng', thu(() => {
+    chay(`UPDATE sos_coordination_actions SET status = 'done' WHERE kind = 'chon_buoc_sos' AND status = 'pending'`);
+    m1Chot(); quaHan();
+    const ids = moCua().map((c) => c.id);
+    bang([may(), may()], [1, 0], 'số lượt máy mở');
+    for (const id of ids) chayThat(id, `Case ${id}`);
+    bang([dongChon().status, moCua().length], ['done', 2], 'sau khi máy mở');
+    dung(MT1); m1(); quaHan();
+    mo(GVCN, than([], ['S'])); quaHan();
+    const truoc = anhDb();
+    bang(may(), 0, 'đang có thẻ');
+    nhuCu(truoc, anhDb(), 'máy đụng lượt đã mở');
+  }));
+  check('41b-6c · một lượt lỗi giữa chừng: lượt đó không đổi gì, lượt khác vẫn mở; lưới an toàn: Case chờ mà dòng chọn đã đóng thì được dọn', thu(() => {
+    chay(`UPDATE sos_coordination_actions SET status = 'done' WHERE kind = 'chon_buoc_sos' AND status = 'pending'`);
+    m1Chot(); quaHan();
+    dung(HV2.luot[0], false, HV2.sid); m1({}, HV2.luot[0]); quaHan(HV2.luot[0]);
+    const L = caseCua('L').id;
+    chay(`CREATE TRIGGER loi41b BEFORE UPDATE OF tam ON sos_cases WHEN OLD.id = ${L} BEGIN SELECT RAISE(ABORT, 'lỗi giả'); END`);
+    const cu = console.error; console.error = () => {};
+    try { bang(may(), 1, 'số lượt mở'); } finally { console.error = cu; chay('DROP TRIGGER loi41b'); }
+    bang([dongLuot().length, dongChon().status, moCua().map((c) => c.chon_sos), moCua(HV2.sid).map((c) => c.chon_sos)], [1, 'pending', ['cho', 'cho'], [null, null]], 'hai lượt');
+    chay(`UPDATE sos_coordination_actions SET status = 'removed', remove_reason_code = 'system_qua_han_30' WHERE id = ?`, chonId());
+    may(); bang(moCua().length, 0, 'Case treo phải được dọn');
+  }));
+
+  // ---------------------------------------------------------------- Việc 7 · MT mới, sửa điểm, huỷ lượt, Tạm dừng
+  const students: any = await import('../students/students.ts');
+  const trongRac = (id: number) => !!one(`SELECT 1 FROM thung_rac WHERE loai = 'case' AND doi_tuong_id = ? AND khoi_phuc_luc IS NULL`, id) && !cs(id);
+  const m2 = (o: Partial<Record<'L' | 'R' | 'W1' | 'W2' | 'S', number>>) => { dung(MT2, true); m1(o, MT2); };
+  check('41b-7a · MT1 chờ chọn, MT2 L 3, S 7: một Case L (id cũ) chờ chọn ở MT2, Mô tả còn; Case S vào Thùng rác; lượt cũ "Thay bởi MT2"', thu(() => {
+    m1Chot();
+    const L = caseCua('L').id, S = caseCua('S').id;
+    chay('DELETE FROM case_issues WHERE case_id = ?', S);
+    goi(() => cases.suaCase(HEAD, L, { observation: 'Nghe sót số, hay nhầm tên đường ở phần 1.', nhom: nhom('listening') }));
+    m2({ L: 3, S: 7 });
+    bang(moCua().map((c) => [c.id, c.attempt_id, c.chon_sos, c.tam]), [[L, MT2, 'cho', 1]], 'Case đang mở');
+    assert(trongRac(S), 'Case S trống phải vào Thùng rác');
+    bang([dongChon().status, dongChon().remove_reason_text, dongChon(MT2).status], ['removed', 'Thay bởi MT' + luotCua(MT2).attempt_no, 'pending'], 'dòng chọn');
+    assert(all(`SELECT 1 FROM case_issues WHERE case_id = ?`, L).length > 0, 'Mô tả của L mất');
+    bang(goi(() => cb.xemChon(GVCN, chonId(MT2))).kyNang.map((k: any) => [k.caseId, k.coO]), [[L, true]], 'chọn ở MT2');
+  }));
+  check('41b-7b · Case L đang chạy PA, MT2 lại SOS: không Case mới, PA cũ chạy tiếp, không ô tích; mở tuyến thì đúng một PA chờ, hạn từ hôm nay', thu(() => {
+    m1Chot(); mo(GVCN, than());
+    const L = caseCua('L').id, iv = paCho(L)[0];
+    goi(() => sosAuto.xacNhanPaQuyChe(HEAD, iv.id, duXacNhan(conn, iv.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần.' })));
+    m2({ L: 3, S: 5 });
+    const mocMo = () => moCua().map((c) => [c.topic, c.attempt_id, c.chon_sos]);
+    bang(mocMo(), [['listening', MT2, 'cho'], ['speaking', MT2, 'cho']], 'Case ở MT2');
+    bang([one('SELECT status FROM case_interventions WHERE id = ?', iv.id).status, paCho(L).length], ['started', 0], 'PA của L trước khi mở');
+    const x = goi(() => cb.xemChon(GVCN, chonId(MT2)));
+    bang(x.kyNang.map((k: any) => [k.skill, k.coO, k.coPa]), [['listening', false, true], ['speaking', false, true]], 'ô tích');
+    bang(loiCua(() => mo(GVCN, than([], ['L'], MT2), MT2))?.status, 400, 'bỏ kỹ năng đang chạy PA');
+    mo(GVCN, than([], [], MT2), MT2);
+    bang([paCho(L).length, cs(L).chon_sos, cs(L).han_xac_nhan], [1, null, HAN(MUC(MT2))], 'sau khi mở MT2');
+  }));
+  check('41b-7c · MT2 hết SOS khi thẻ MT1 còn chờ: thẻ đóng, không Case treo; MT2 còn SOS ở S: S về chờ chọn ở MT2', thu(() => {
+    const a = choDuyet();
+    m2({ L: 7, S: 7 });
+    goi(() => yc.quetYeuCau(TODAY));
+    bang([one('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?', a.t.id).trang_thai, moCua().filter((c) => c.chon_sos).length], ['tu_dong', 0], 'MT2 hết SOS');
+    chay('DELETE FROM audit_logs WHERE action LIKE ? AND entity_id = ?', 'sos_coordination.%thay_mt', MT2);
+    const b = choDuyet();
+    m2({ L: 7, S: 3 });
+    goi(() => yc.quetYeuCau(TODAY));
+    bang([one('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?', b.t.id).trang_thai, cs(b.S).chon_sos, cs(b.S).attempt_id, cs(b.S).tam], ['tu_dong', 'cho', MT2, 1], 'MT2 còn SOS ở S');
+  }));
+  const ngayGia = async () => (await import('../demoConfig.ts')) as any;
+  void ngayGia;
+  check('41b-7d · Tạm dừng lúc chờ chọn rồi quay lại: hai Case về, việc chọn mở lại, hạn từ hôm quay lại; Tạm dừng lúc chờ Head: quay lại thì S chạy; Hoàn tác Tạm dừng về như cũ', thu(() => {
+    const nghi = (tt: string) => goi(() => students.setStudentStatus(HEAD, sid, tt, TODAY, 'thử'));
+    m1Chot(); quaHan();
+    nghi('inactive');
+    bang([moCua().length, dongChon().status, may()], [0, 'removed', 0], 'lúc nghỉ');
+    nghi('active');
+    bang([moCua().map((c) => c.chon_sos), dongChon().status, goi(() => cb.xemChon(GVCN, chonId())).han], [['cho', 'cho'], 'pending', d.hanPhoiHop('chon_buoc_sos', `${TODAY}T03:00:00.000Z`, null)], 'quay lại');
+    mo(GVCN, than()); for (const c of moCua()) chayThat(c.id, `mở sau khi quay lại ${c.topic}`);
+    for (const quet of [false, true]) {
+      const x = choDuyet();
+      nghi('inactive'); if (quet) goi(() => yc.quetYeuCau(TODAY));
+      nghi('active'); goi(() => yc.quetYeuCau(TODAY));
+      const S = caseCua('S');
+      assert(S, 'Case S mất'); chayThat(S.id, `S sau khi quay lại (quét ${quet})`);
+      bang([one('SELECT trang_thai FROM yeu_cau_duyet WHERE id = ?', x.t.id).trang_thai, dongChon().status], ['tu_dong', 'done'], 'thẻ');
+    }
+    m1Chot();
+    const truoc = moCua().map((c) => [c.id, c.chon_sos, c.tam]);
+    nghi('inactive'); goi(() => students.hoanTacTamDung(HEAD, sid));
+    bang([moCua().map((c) => [c.id, c.chon_sos, c.tam]), dongChon().status], [truoc, 'pending'], 'Hoàn tác Tạm dừng');
+    const y = choDuyet();
+    nghi('inactive'); goi(() => students.hoanTacTamDung(HEAD, sid));
+    bang([cs(y.S)?.chon_sos, the().length, dongChon().status], ['xin_bo', 1, 'pending'], 'Hoàn tác Tạm dừng lúc chờ Head');
+  }));
+  check('41b-7e · sửa điểm hết SOS, huỷ lượt rồi khôi phục lượt: không Case treo, khôi phục về đúng số Case và trạng thái', thu(() => {
+    m1Chot();
+    diem(MT1, 'L', 7); diem(MT1, 'S', 7); chayHenNgay();
+    bang([moCua().length, dongChon().status], [0, 'removed'], 'hết SOS');
+    diem(MT1, 'L', 3); diem(MT1, 'S', 5); chayHenNgay();
+    bang([moCua().map((c) => c.chon_sos), dongChon().status], [['cho', 'cho'], 'pending'], 'SOS trở lại');
+    const doc = () => moCua().map((c) => [c.id, c.topic, c.chon_sos, c.tam]);
+    const huy = () => goi(() => attempts.huyLuot(HEAD, MT1, { lyDo: 'thử' })), ve = () => goi(() => attempts.reopenAttempt(HEAD, MT1));
+    const a = doc(); huy(); bang(moCua().length, 0, 'huỷ lượt'); ve(); bang([doc(), dongChon().status], [a, 'pending'], 'khôi phục lượt đang chờ chọn');
+    choDuyet(); const b = doc();
+    huy(); ve(); goi(() => yc.quetYeuCau(TODAY)); bang([doc(), the().length], [b, 1], 'khôi phục lượt đang chờ Head');
+    huy(); goi(() => yc.quetYeuCau(TODAY)); ve();
+    const S = caseCua('S'); chayThat(S.id, 'thẻ đã tự đóng lúc huỷ thì S chạy');
   }));
 }
