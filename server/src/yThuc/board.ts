@@ -57,7 +57,8 @@ export type DongEm = {
 export type DongThoiGianYt =
   | { loai: 'vi-pham'; id: number; studentId: number; ten: string; ngay: string; nhom: string; category: string; mon: string | null; /** N82 */ skills: string[]; categories: string[];
       /** PR-LUI-a1: dòng chính = ô `Vi phạm` (ngắn); mô tả đầy đủ chỉ hiện khi mở dòng (`ChiTietViPham`). */
-      viPham: string; trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; nguoiGhi: string | null;
+      viPham: string; trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; nguoiGhi: string | null; /** Đợt 40b: bộ lọc "Tôi ghi". */ nguoiGhiId: number;
+      /** Đợt 40b (N504): đang bị trả lại, chờ GV sửa. */ traLai?: { lyDo: string; nguoi: string | null };
       /** UI-2 (mockup K6 "Ai · lúc nào" của dòng Đã xem). */
       xemBoi: string | null; xemLuc: string | null; trongChuoi?: boolean; /** v31: số tệp đính kèm (📎). */ soTep?: number;
       /** N126 ㉖b / ⑤: mã lớp lúc ghi — CHỈ ở dòng ngoài chuỗi khi `danhDauChuoi` (nhãn "lớp cũ" dưới ngày, dòng mờ). */ lopCu?: string;
@@ -255,7 +256,7 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
     if (!trongChuoi(v.studentId, v.cycleId)) continue;
     out.push({
       loai: 'vi-pham', id: v.id, studentId: v.studentId, ten: v.studentName, ngay: v.occurredOn, nhom: v.categoryLabel, category: v.category, categories: v.categories,
-      mon: v.skillLabel, viPham: v.ten, trangThai: (v.chiNhac && nhacVaoLan.get(v.id)) || v.trangThai, nhanTrangThai: v.nhanTrangThai, han: v.han, nguoiGhi: v.reportedByName,
+      mon: v.skillLabel, viPham: v.ten, trangThai: (v.chiNhac && nhacVaoLan.get(v.id)) || v.trangThai, nhanTrangThai: v.nhanTrangThai, han: v.han, nguoiGhi: v.reportedByName, nguoiGhiId: v.reportedBy,
       xemBoi: v.ghiNhanBoiName, xemLuc: v.ghiNhanLuc, ...dau(v.studentId, v.cycleId), ...lopCu(v),
       skill: v.skill, skills: v.skills, moTa: (v.moTa ?? '').slice(0, 240), ...(v.chiNhac ? { chiNhac: true } : {}), ...(v.rutLuc ? { rutLuc: v.rutLuc } : {}),
       ...(v.rutLuc && o.p && khoiPhucRutDuoc(o.p, { student_id: v.studentId, reported_by: v.reportedBy, cycle_id: v.cycleId, rut_luc: v.rutLuc }) ? { coTheKhoiPhuc: true as const } : {}), ...(v.khongXuLy ? { khongXuLy: v.khongXuLy } : {}), ...((v as any).dung ? { dung: true } : {}), ...(v.deXuatNangBac ? { deXuatNangBac: true } : {}),
@@ -315,6 +316,13 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
     });
   }
   for (const x of out) if (viPhamDangCho(x.loai === 'vi-pham' ? { ...x, ngayGhi: ngayGhi.get(x.id) } : x, homNay) || (x.loai === 'xu-ly' && phu.get(x.id)?.xin)) x.dangCho = true;   // lần đang xin thu hồi: chờ Head
+  /* Đợt 40b (N504): vi phạm đang bị trả lại nằm ở tầng Đang chờ, ghi người trả + lý do — một câu, chỉ khi có. */
+  const tra = out.flatMap((x) => (x.loai === 'vi-pham' && x.dangCho && trang.get(x.studentId)?.biTra.has(x.id) ? [x] : []));
+  if (tra.length) {
+    const cua = new Map((conn.prepare(`SELECT t.violation_id AS id, t.ly_do AS lyDo, u.full_name AS nguoi FROM vi_pham_tra_lai t LEFT JOIN users u ON u.id = t.nguoi_tra
+        WHERE t.trang_thai = 'mo' AND t.violation_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(tra.map((x) => x.id))) as { id: number; lyDo: string; nguoi: string | null }[]).map((r) => [r.id, r]));
+    for (const x of tra) { const r = cua.get(x.id); if (r) x.traLai = { lyDo: r.lyDo, nguoi: r.nguoi }; }
+  }
   out.sort((a, b) => b.ngay.localeCompare(a.ngay) || (a.loai === b.loai ? b.id - a.id : a.loai === 'xu-ly' ? -1 : 1));
   return out;
 }

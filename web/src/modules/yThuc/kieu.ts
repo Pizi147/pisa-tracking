@@ -63,7 +63,8 @@ export type BacThangDong = { kind: string; nhan: string; trangThai: 'qua' | 'kha
 
 export type DongThoiGianYt =
   | { loai: 'vi-pham'; id: number; studentId: number; ten: string; ngay: string; nhom: string; category: string; mon: string | null; /** N82 */ skills?: string[]; categories?: string[];
-      /** v31: số tệp (📎). */ soTep?: number; viPham: string; trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; nguoiGhi: string | null;
+      /** v31: số tệp (📎). */ soTep?: number; viPham: string; trangThai: TrangThaiVp; nhanTrangThai: string; han: string | null; nguoiGhi: string | null; nguoiGhiId: number;
+      /** Đợt 40b (N504): đang bị trả lại, chờ GV sửa. */ traLai?: { lyDo: string; nguoi: string | null };
       /** UI-2 (mockup K6): ai / lúc "Đã xem". */
       xemBoi: string | null; xemLuc: string | null; trongChuoi?: boolean; /** N126 ⑤: mã lớp lúc ghi của dòng ngoài chuỗi. */ lopCu?: string;
       /** LG-12 / GD-19: "Không xử lý" (ngày, lý do, người). */
@@ -145,7 +146,7 @@ export type ChaSos = {
 
 /** TUYEN-0 `tomTat` — chuỗi chấm một tuyến (bảng nhiều em, hồ sơ). */
 export type TomTuyen = { loai: string; khoa: string; tieuDe: string; em: number; xong: number; tong: number; soDang: number;
-  dangO: { ten: string; nguoi: string | null; han: string | null; gio?: string | null; viec?: { loai: string; id: number; xem?: string } | null; laToi?: boolean; /** N84 / N102: việc của bước đang Khẩn cấp. */ khan?: boolean; /** XM KC-3: bước ngoài quyền xem nội dung → không link. */ khongQuyen?: boolean } | null; ketThuc: boolean; chuoi: TrangThaiBuoc[];
+  dangO: { ten: string; nguoi: string | null; han: string | null; gio?: string | null; viec?: { loai: string; id: number; xem?: string } | null; laToi?: boolean; /** N84 / N102: việc của bước đang Khẩn cấp. */ khan?: boolean; /** XM KC-3: bước ngoài quyền xem nội dung → không link. */ khongQuyen?: boolean; /** N487 ⑥: HV chưa có TVV, người xem chỉ gán TVV. */ ganTvv?: true } | null; ketThuc: boolean; chuoi: TrangThaiBuoc[];
   /** TUYEN-4: ngày tuyến xong ("Xong {ngày}" ở hồ sơ). */ ketThucLuc?: string | null };
 
 export type YThucHocVien = {

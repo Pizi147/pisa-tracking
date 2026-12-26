@@ -54,7 +54,7 @@ Tra ở đây: lời nào của chủ SP thay luật cũ nào. Đọc trước k
 | Luật mới | Lời gốc | Thay luật cũ | Vào main |
 |---|---|---|---|
 | Một loại vi phạm, bỏ "Chỉ nhắc nhở" | 7b, câu 14 | N301 (loại nhắc nhở), chữ "nhắc nhở" ở N384 | #3527 |
-| Bấm vi phạm nào, kể cả trong lịch sử, cũng ra khung có nút chính "Xử lý". Trừ vi phạm đã xoá và lộ trình cũ | 7b | N450 (trừ nhắc nhở, chỉ khi đã ghi nhận) | |
+| Bấm vi phạm nào, kể cả trong lịch sử, cũng ra khung có nút chính "Xử lý". Trừ vi phạm đã xoá và lộ trình cũ. **[N494 SỬA:** nút nằm ngay ở dòng: đã ghi nhận có Xử lý; máy rút, đã thu hồi, đã xoá có Khôi phục; đã xử lý, Không xử lý, lộ trình cũ thì không nút, bấm dòng vẫn mở**]** | 7b | N450 (trừ nhắc nhở, chỉ khi đã ghi nhận) | |
 | GV ghi vi phạm có ô ĐỀ XUẤT nâng bậc: chỉ là gợi ý, mặc định tắt, không sinh việc, không ép GVCN | 7c | không trái N230 | |
 | TVV nhận tin khi HV có vi phạm mới; chỉ thành việc khi GVCN đã xử lý (nâng hay không nâng) | 7c, L4 mục 4 | thêm mới | |
 | BỎ việc TVV nhắc nhở sau 3 ngày, cho mọi trường hợp. GV muốn PH biết thì nói GVCN xử lý bằng "Không nâng bậc VP" | L4 mục 4 | câu 16 · N301, N325 phần sinh việc nhắc nhở | #3527 |
