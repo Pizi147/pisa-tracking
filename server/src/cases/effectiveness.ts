@@ -48,7 +48,7 @@ export function outcomeGroup(outcome: string | null | undefined): PlanOutcome {
  * MỘT ĐƠN VỊ để gán kết quả lịch sử vào (F03): lớp, chi nhánh, hoặc loại chương trình. Rỗng hết
  * nghĩa là không lọc theo đơn vị nào.
  */
-type Attribution = {
+export type Attribution = {
   classId?: number | null;
   branchIds?: number[] | null;
   ratio?: boolean | null;
@@ -129,7 +129,7 @@ function studentsOf(scope: Scope): number[] {
  * Dữ liệu quá khứ không đủ để biết em học ở đâu lúc đó (chưa có lần ghi danh nào bao phủ ngày ấy)
  * thì phương án nằm ở nhóm "chưa xác định nguồn" — KHÔNG quy cho nơi hiện tại cho tiện.
  */
-type Unit = { classId: number; branchId: number; ratio: boolean };
+export type Unit = { classId: number; branchId: number; ratio: boolean };
 
 /** Ngày phương án xảy ra — dùng để tra em thuộc đơn vị nào LÚC ĐÓ. */
 const SUPPORT_DAY = `substr(COALESCE(iv.completed_date, iv.started_date, iv.planned_date, date(iv.created_at, '+7 hours')), 1, 10)`;
@@ -144,7 +144,7 @@ function attributionOf(scope: Scope): Attribution | null {
 }
 
 /** Mọi em TỪNG thuộc đơn vị này vào bất kỳ lúc nào — ứng viên cho kết quả lịch sử của nó. */
-function historicStudentsOf(att: Attribution): number[] {
+export function historicStudentsOf(att: Attribution): number[] {
   const where: string[] = ['1=1'];
   const params: unknown[] = [];
   if (att.classId) { where.push('e.class_id = ?'); params.push(att.classId); }
@@ -166,7 +166,7 @@ function historicStudentsOf(att: Attribution): number[] {
 }
 
 /** Tra đơn vị của một em TẠI MỘT NGÀY từ lịch sử ghi danh. Không có lần ghi danh nào bao phủ → null. */
-function unitResolver(studentIds: number[]): (studentId: number, day: string) => Unit | null {
+export function unitResolver(studentIds: number[]): (studentId: number, day: string) => Unit | null {
   const spans = new Map<number, { unit: Unit; from: string; to: string | null }[]>();
   for (let i = 0; i < studentIds.length; i += 400) {
     const chunk = studentIds.slice(i, i + 400);
@@ -196,7 +196,7 @@ function unitResolver(studentIds: number[]): (studentId: number, day: string) =>
   };
 }
 
-function inAttribution(u: Unit | null, att: Attribution): boolean {
+export function inAttribution(u: Unit | null, att: Attribution): boolean {
   if (!u) return false;
   if (att.classId && u.classId !== att.classId) return false;
   if (att.branchIds?.length && !att.branchIds.includes(u.branchId)) return false;

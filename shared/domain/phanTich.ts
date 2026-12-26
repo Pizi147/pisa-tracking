@@ -441,6 +441,21 @@ export function loiKhoangTuan(tu: string, den: string | null): string | null {
   return null;
 }
 
+// ------------------------------------------------------------------ hiệu quả PA theo điểm MT sau (39c, `thiet-ke/HOP_DONG_SO_LIEU.md` mục 7)
+
+/** Điểm một kỹ năng ở một lần thi. `lan` 'MT2' · 'Progress' · 'Final'; `v` band hoặc % (0–100); `kv` kỳ vọng của lượt cùng đơn vị. */
+export type DiemCap = { luot: number; lan: string; tuan: string; v: number; kv: number | null };
+/** HV có PA · có MT sau (mẫu số) · tăng điểm · đạt kỳ vọng. */
+export type SoCap = { hv: number; sau: number; tang: number; dat: number };
+export type DongCap = SoCap & { ma: string; nhan: string };
+/** % HV tăng điểm; dưới `NGUONG_IT_DU_LIEU` HV có MT sau → null (màn ghi "2 / 3"). */
+export const tiLeCap = (x: SoCap): number | null => (x.sau < NGUONG_IT_DU_LIEU ? null : Math.round((x.tang * 100) / x.sau));
+/** Phương án tốt nhất: đủ mẫu, % tăng điểm cao nhất; hoà → nhiều HV có MT sau hơn → theo tên. */
+export function paTotNhat(ds: readonly DongCap[]): DongCap | null {
+  return ds.filter((x) => x.sau >= NGUONG_IT_DU_LIEU)
+    .sort((a, b) => b.tang * a.sau - a.tang * b.sau || b.sau - a.sau || a.nhan.localeCompare(b.nhan))[0] ?? null;
+}
+
 // ------------------------------------------------------------------ Ý thức (PR-YT4): bỏ "bước tiếp theo · Sắp Thư CC" (v3)
 /* "Học viên cần chú ý" = nhóm Quá hạn · Bắt buộc xử lý · Chờ QL duyệt của cửa trạng thái (K1-25); cột Bậc hiện tại + Bậc kế đọc từ
    `EmYThuc`. Luật 8 tuần / Thư CC của v3 đã bỏ. */

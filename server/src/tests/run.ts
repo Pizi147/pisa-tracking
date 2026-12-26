@@ -10617,6 +10617,9 @@ const { runHangMuc2Tests } = bocTep('hangMuc2', await import('./hangMuc2.tests.t
 await runHangMuc2Tests({ checkAsync, assert, conn, TODAY, P, addDays } as any);
 const { runSoTruocTests } = bocTep('soTruoc', await import('./soTruoc.tests.ts'));
 await runSoTruocTests({ check, checkAsync, assert, conn, P, TODAY, addDays } as any);
+/* 39c: hiệu quả PA theo điểm MT sau, Phân tích lớp. */
+const { runPr39cPhanTichTests } = bocTep('pr39cPhanTich', await import('./pr39cPhanTich.tests.ts'));
+await runPr39cPhanTichTests({ check, checkAsync, assert, assertThrows, conn, P, TODAY, addDays } as any);
 const { runPrN434Tests } = bocTep('prN434', await import('./prN434.tests.ts'));
 await runPrN434Tests({ check, assert, conn, P, TODAY } as any);
 /* Bố cục phần B (N428): chữ rút gọn. */
