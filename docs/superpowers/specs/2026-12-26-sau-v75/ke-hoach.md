@@ -17,7 +17,7 @@
 | 39 | **39a** Công việc: cây hạng mục, một hàm "Chấm Test n" (chi tiết `39a-cong-viec.md`, ba PR: 39a-1, 39a-2, 39a-3) | P2 | 2 | 35c, 36c | không | có (góc nhìn Admin) | Opus 5.6 · high |
 | 39 | **39b** Mô tả Case, Kết quả PA (chi tiết `39b-case-pa.md`, hai PR) | P9 | 4 | 35a | không | **có** (GV kết thúc PA phải qua Head) | Opus 5.6 · high |
 | 39 | **39c** Phân tích SOS, Phân tích lớp (chi tiết `39c-phan-tich.md`) | P21, P20 | 9, 8 | 39b | không | có (BPXL không thấy) | Opus 5.6 · high |
-| 39 | **39d** Người theo dõi hiện đủ ở mọi khung việc (N494) | `theo-doi.md` T1 | 5 | sau 39a-3 (chung `giaoViec.ts`, `TabTheoDoi.tsx`) | không | có (chỉ hiện tên, không thêm quyền) | Opus 5.6 · high |
+| 39 | **39d** Người theo dõi hiện đủ ở mọi khung việc (N494) | `theo-doi.md` T1 | 5 | **41c** xong mã, đang rà quyền (`phong/dot-41c-khoi-cong-viec`, nền `aeec91a68`) · 40a-2 đang làm (`phong/dot-40a-2-o-cham`) · 40c-1 (39a-3, 39g, 40a-1) · 42a-1 (39a-3, 39d, 41b, 51) sau 41c |
 | 40 | **40a** Trang Test, hộp chấm, khối "Chưa chấm đủ", Tổng quan | P6, P7, P22 | 3, 10 | 39a, 35d, 37d | không | có (GVCN) | Opus 5.6 · high |
 | 39 | **39e** Admin sửa lớp, HV, tạo lớp (N496 ⑪): **XONG** #3556, #3561 | `../2026-12-26-gop-y-v75/admin-lop-hv.md` | không cần khung | không | không | có | Opus 5.6 · high |
 | 39 | **39f** Hộp chuông, tin góc màn gọn (N496 ⑮). Không dọn tin cũ: chủ SP chỉ chê chữ to | N496 ⑮ | chuông | 39a-3 | không | không | Opus 5.6 · high |
@@ -51,10 +51,10 @@ Phiếu cùng một lượt chạy cùng lúc được; lượt sau chờ các p
 |---|---|
 | 1 | 39a-1 · 39b-1 · 39g · 49a: **XONG** #3578 |
 | 2 | 39a-2 · 39b-3 · 39b-4 · 40b-1 · 40b-2 · 49b · 51 · 52 · 53a · 53e: **XONG** #3586 (26/12 tối). 50a-1: **XONG** #3590. 39b-2: **XONG** #3592 |
-| 3 | 39c, 39b-5: **XONG** #3595. 50a-2, 53b: **XONG** #3598. 39a-3 (#3597 nháp, đang rà trên máy) |
-| 3b | **54** (`../2026-12-26-dot-54/ke-hoach.md`, luật N517), đang làm trên máy, xong trước 41b · **50b-1** (50a; đưa chủ SP dán 27/12) rồi 50b-2 (`../2026-12-26-chuong-trinh-tu-do/50b.md`), xong trước 44 · 53c (39a-3) |
-| 4 | 39d, 39f (39a-3) · 40a-1 (39a-2, 39a-3, 39c) · 41b (39b, 40b, 49a, 51) |
-| 5 | 40a-2 · 40c-1 (39a-3, 39g, 40a-1) · 41c (39a-3, 40b, 41b) · 42a-1 (39a-3, 39d, 41b, 51); 41c xong trước 42a-1 |
+| 3 | 39c, 39b-5: **XONG** #3595. 50a-2, 53b: **XONG** #3598. 39a-3: **XONG** #3601 |
+| 3b | **54: XONG** #3601 · **50b-1: XONG** #3604, 50b-2 đang làm (`phong/dot-50b-2-ap-cho`, xếp trên `phong/dot-50b-1-ghep`), xong trước 44 · 53c đang làm (`phong/dot-53c-tra-lai`) |
+| 4 | 39d, 41b, 40a-1: **XONG** #3604 (27/12) · 39f chờ cloud |
+| 5 | **41c đang làm** (`phong/dot-41c-khoi-cong-viec`) · 40a-2 · 40c-1 (39a-3, 39g, 40a-1) · 41c (39a-3, 40b, 41b) · 42a-1 (39a-3, 39d, 41b, 51); 41c xong trước 42a-1 |
 | 6 | 41a (40a-2) · 40c-2 (40c-1) · 42a-2 (42a-1) |
 | 7 | 42b-1 (41a, 41b, 41c, 40a-1, 40c-1, 39c) rồi 42b-2 · 43b-1 (39b-3, 42a) không cùng lúc với 42b |
 | 8 | 42c (39b-2, 40b, 41b, 49b) · 42d-1 rồi 42d-2 (42b) · 42e (40b, 41b), lần lượt nếu đụng `PanelViec.tsx` |
