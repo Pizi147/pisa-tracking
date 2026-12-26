@@ -153,7 +153,7 @@ export async function runPrETests(t: { check: any; checkAsync: any; assert: any;
     assert(!('ketQuaHop' in lan(gvcn, sid, m)), 'chưa họp');
     /* Dòng Công việc: quét mọi trường chữ của việc Xếp lịch họp. */
     const viec = (id: string) => { const g = id.startsWith('meeting_xep') ? xep : kq;
-      const u = gv.nguoiMeeting(g.phan, g.branch_id, g.nguoi_luat, one('SELECT consultant_user_id u FROM students WHERE id = ?', sid).u).u as number;
+      const u = gv.nguoiMeeting(g.phan, true, g.branch_id, g.nguoi_luat, one('SELECT consultant_user_id u FROM students WHERE id = ?', sid).u).u as number;
       return doc(() => mw.myWork(loadPrincipal(u)).groups.flatMap((q: any) => q.items)).find((q: any) => q.key === id); };
     const x = viec(`meeting_xep_lich:${xep.id}`);
     assert(x && !/report|meeting \+|RP ?\d|WL|warning|thôi học/i.test(JSON.stringify({ ...x, key: '', group: '' }).replace(/Meeting CX\/GĐCN/g, '')), `xếp lịch lộ bậc: ${JSON.stringify(x)}`);
