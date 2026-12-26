@@ -94,6 +94,20 @@ Người không có quyền duyệt bấm Hoàn thành Case lúc còn PA đang c
 
 Kế hoạch muốn dời lịch không tăng câu. Thực tế tăng 24 câu cho 21 PA, vì mốc và hạn từng PA phải được ghi và chụp lại để Hoàn tác. `/my-work` không tăng.
 
+### Lượt mạng khi dời MT (sửa sau check chung, trên nhánh ghép với 39a-3)
+Check chung đỏ GB-4, GB-26: câu đọc PA khai trước khác chữ với câu lúc điền, nên lượt khai trước không dùng được. Nay hai chỗ dùng một câu, hai câu đọc PA đi chung một lượt, áp lịch đề xuất khỏi hỏi lại HV. Không nâng trần nào. Số cao nhất ở `prDot28a`, bản gốc `874047741`:
+
+| Kịch bản | Trần | Gốc | Trước khi sửa | Sau |
+|---|---|---|---|---|
+| FT một kỹ năng | 16 | 16 | 17 | 16 |
+| FT cả đợt | 24 | 19 | 20 | 19 |
+| FT có Hoàn tác | 30 | 26 | 27 | 26 |
+| FT kèm ghi chú | 27 | 23 | 24 | 23 |
+| FT kéo lượt sau | 20 | 20 | 21 | 20 |
+| Áp lịch đề xuất | 27 | 26 | 29 | 27 |
+
+Áp lịch đề xuất còn hơn gốc một lượt: trước Đợt 54 đường này không điền mốc PA, nay phải đọc PA của HV sau khi MT đã đổi tuần.
+
 ## Thử trên bản chép dữ liệu thật
 Mọi lượt gọi qua HTTP, so mọi bảng trước và sau (trừ nhật ký, bản ghi đảo).
 

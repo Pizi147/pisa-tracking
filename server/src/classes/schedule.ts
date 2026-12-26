@@ -322,7 +322,7 @@ export function apLichMacDinhLo(yc: readonly YeuCauLichMt[], actorUserId: number
       /* N239: dời HẾT rồi mới tính lại (tuần các MT khác đã ở trạng thái cuối — không vướng thứ tự giữa chừng); `luiTheo`: máy dời, không chặn lệch sẵn. */
       for (const { had, s } of doi) {
         mtDoiTuan(had.id, s.weekStart);   // tuần đã ghi thẳng ở trên, `recomputeCompletionWeek` không thấy đổi
-        henDienMoc({ luot: [had.id] });
+        henDienMoc({ hv: [cy.student_id] });
         recomputeCompletionWeek(had.id, actorUserId, undefined, { luiTheo: true });
         /* Dời theo tuần bắt đầu → tính lại cờ MT cũ so với NGÀY XẾP (T1, PR-MTa). */
         tinhLaiMtCu(had.id, ngayTao);

@@ -613,7 +613,8 @@ type MtDoi = { tuan: string; mocCu: string | null };
 export function keHoachMocQuyChe(theo: TheoMoc): { id: number; moc: string; span: string; han: string | null; /** hạn, mốc đang có */ cu: [string | null, string | null] }[] {
   const conn = db();
   /* N331: PA của GV được kéo theo MT mới cũng có `moc_tu_luot`; PA "Được thay" chờ Kết quả cuối giữ mốc. */
-  const dk = `(iv.preset = 1 OR iv.moc_tu_luot IS NOT NULL) AND iv.status = 'started' AND iv.closed_reason IS NULL AND ((iv.moc_quy_che = 'until_next_mt'${theo.doi?.size ? '' : ' AND iv.followup_due IS NULL'}) OR iv.moc_quy_che = 'until_exam')`;
+  /* Theo `studentIds` luôn đọc cả PA đã có mốc (lọc `doi` ở dưới): câu khai trước (`docChoSoSauLich`, chưa biết MT nào đổi) và câu lúc điền phải là MỘT, không thì tốn thêm một lượt mạng. */
+  const dk = `(iv.preset = 1 OR iv.moc_tu_luot IS NOT NULL) AND iv.status = 'started' AND iv.closed_reason IS NULL AND ((iv.moc_quy_che = 'until_next_mt'${theo.studentIds ? '' : ' AND iv.followup_due IS NULL'}) OR iv.moc_quy_che = 'until_exam')`;
   const rows: any[] = [];
   if (theo.tatCa) rows.push(...conn.prepare(`${CHON_MOC} WHERE sc.status != 'done' AND ${dk}`).all() as any[]);
   if (theo.studentId != null) {
@@ -682,9 +683,17 @@ export function mocPaQuyChe(ivId: number, span: string, batDau: string): string 
 
 export function dienMocQuyChe(theo: TheoMoc): number[] {
   const conn = db();
-  const doi = keHoachMocQuyChe(theo);
+  docTruocGhi([() => keHoachMocQuyChe(theo), () => paChoCuoiKhoa(theo)]);   // một lượt mạng
+  const doi = keHoachMocQuyChe(theo), bt = paChoCuoiKhoa(theo);
   for (const r of doi) conn.prepare('UPDATE case_interventions SET followup_due = ?, action_due = ?, updated_at = ? WHERE id = ?').run(r.moc, r.han, nowIso(), r.id);
-  const ids = theo.caseIds ?? [];
+  for (const r of bt) {
+    const moc = mocCuoiKhoa(r.cycle_id ?? null, r.class_id ?? null);
+    if (moc) conn.prepare('UPDATE case_interventions SET followup_due = ?, action_due = ?, updated_at = ? WHERE id = ? AND followup_due IS NULL').run(moc, hanKhiDoiMoc(r, { ...r, followup_due: moc }, demoToday()), nowIso(), r.id);
+  }
+  return doi.map((r) => r.id);
+}
+function paChoCuoiKhoa(theo: TheoMoc): any[] {
+  const conn = db(), ids = theo.caseIds ?? [];
   /* PR-LT2a: PA Bổ trợ đang chạy mà lúc chạy chưa có lịch Cuối khoá — có lịch rồi thì lần đọc sau tự điền (mốc = hết CN tuần Cuối khoá). */
   const dkBt = `iv.kind = 'bo_tro' AND iv.status = 'started' AND iv.followup_due IS NULL AND iv.moc_quy_che = 'den_cuoi_khoa' AND sc.status != 'done'`;
   const chonBt = `SELECT iv.*, sc.cycle_id, (SELECT a.class_id FROM assessment_attempts a WHERE a.id = sc.attempt_id) AS class_id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id`;
@@ -695,11 +704,7 @@ export function dienMocQuyChe(theo: TheoMoc): number[] {
     const lo = ids.slice(i, i + 400);
     bt.push(...conn.prepare(`${chonBt} WHERE iv.case_id IN (${lo.map(() => '?').join(',')}) AND ${dkBt}`).all(...lo) as any[]);
   }
-  for (const r of bt) {
-    const moc = mocCuoiKhoa(r.cycle_id ?? null, r.class_id ?? null);
-    if (moc) conn.prepare('UPDATE case_interventions SET followup_due = ?, action_due = ?, updated_at = ? WHERE id = ? AND followup_due IS NULL').run(moc, hanKhiDoiMoc(r, { ...r, followup_due: moc }, demoToday()), nowIso(), r.id);
-  }
-  return doi.map((r) => r.id);
+  return bt;
 }
 
 /**
