@@ -7,7 +7,7 @@ import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
 import { ganChuCaseThieu, type NhanViec } from '../cases/owner.ts';
 import {
-  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, duocSuaThongTinLop, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, phanCongGvDuoc, require_, scopeFor, vaiTaiChiNhanh,
+  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, duocSuaThongTinLop, duocThemHv, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, phanCongGvDuoc, require_, scopeFor, vaiTaiChiNhanh,
   type Principal,
 } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -978,6 +978,7 @@ function classOverviewThat(p: Principal, classId: number) {
       /* RKC-4b (PTA 07/11): thao tác VÒNG ĐỜI theo quyền như lớp đang chạy — bấm thì hỏi "Mở lại lớp để …?" rồi mở (web `DauTrangLop`, phân công:
          máy chủ `luuPhanCong`). Xếp tuần MT giữ tắt (Kế hoạch Test chỉ lớp đang chạy). */
       canPlanWeek: false,
+      /* Admin (N496 ⑪) chưa mở lại được lớp đã kết thúc nên không có nút ở đây — hỏi `student.add`, không phải `duocThemHv`. */
       canAddStudents: can(p, PERMISSIONS.STUDENT_ADD, { classId }),
       canAssign: can(p, PERMISSIONS.CLASS_ASSIGN, { classId }),
       canAssignSubject: can(p, PERMISSIONS.CLASS_ASSIGN, { classId }) || can(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId }),
@@ -1003,8 +1004,8 @@ function classOverviewThat(p: Principal, classId: number) {
       canPlanWeek: can(p, PERMISSIONS.PLAN_WEEK, { classId }),
       /** Chọn nhiều ở bảng lớp (Lưu trữ / Kết thúc…) — máy chủ đòi `cycle.edit` đúng chi nhánh lớp. */
       canSuaLoTrinh: can(p, PERMISSIONS.CYCLE_EDIT, { classId }),
-      /* OV-13p: "+ Học viên" = `student.add`; `coTheSuaHocVien` = `student.edit` (thao tác dòng GVCN / QL: đề xuất chuyển lớp, lộ trình). */
-      canAddStudents: can(p, PERMISSIONS.STUDENT_ADD, { classId }),
+      /* OV-13p: "+ Học viên" = `duocThemHv`; `coTheSuaHocVien` = `student.edit` (thao tác dòng GVCN / QL: đề xuất chuyển lớp, lộ trình). */
+      canAddStudents: duocThemHv(p, classId),
       coTheSuaHocVien: can(p, PERMISSIONS.STUDENT_EDIT, { classId }),
       canAssign: phanCongGvDuoc(p, { classId }),
       /** N461: ô Xếp lịch (gán BPXL) theo `class.assign` — Admin đổi được GV nhưng không gán BPXL. */

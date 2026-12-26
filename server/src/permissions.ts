@@ -988,6 +988,8 @@ export const phanCongGvDuoc = (p: Principal, ctx: Ctx): boolean => can(p, PERMIS
 /** N496 ⑪ (chủ SP 26/12): ai tạo được lớp ở chi nhánh — `class.create`, hoặc Admin phụ trách chi nhánh đó (quyền HẸP suy từ vai, N143: không cấp `class.create`). */
 export const duocTaoLop = (p: Principal, branchId: number): boolean => can(p, PERMISSIONS.CLASS_CREATE, { branchId }) || laAdminCua(p, { branchId });
 
+/** N496 ⑪: ai thêm được HV vào lớp — `student.add` (GVCN: lớp mình), hoặc Admin chi nhánh lớp. Xoá HV vẫn `cycle.edit`. */
+export const duocThemHv = (p: Principal, classId: number): boolean => can(p, PERMISSIONS.STUDENT_ADD, { classId }) || laAdminCua(p, { classId });
 /** N496 ⑪: ai sửa được số lớp, chương trình ở Thông tin lớp — `class.edit`, hoặc Admin chi nhánh lớp. KHÔNG mở ghi chú lớp, Cuối khoá, kết thúc / mở lại / xoá lớp. */
 export const duocSuaThongTinLop = (p: Principal, classId: number): boolean => can(p, PERMISSIONS.CLASS_EDIT, { classId }) || laAdminCua(p, { classId });
 

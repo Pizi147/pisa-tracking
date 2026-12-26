@@ -13,7 +13,7 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { addDays } from '../util.ts';
 import { duocChuyenLop } from './quyenChuyenLop.ts';
-import { bangLop, can, duocTaoLop, editableSkills, hasAssignment, laAdminCua, laHeadHoacQt, lopXemTam, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, scopeFor, type Principal } from '../permissions.ts';
+import { bangLop, can, duocTaoLop, duocThemHv, editableSkills, hasAssignment, laAdminCua, laHeadHoacQt, lopXemTam, napTruocPhamVi, phanCongDaNap, phanCongDangHoatDong, scopeFor, type Principal } from '../permissions.ts';
 import { coNho, nho } from '../platform/nguCanhRequest.ts';
 import { listClassSummaries, lopKhopTim, lopTrongPhamVi, type ClassSummary } from './classes.ts';
 import { lichMtCua, missingForStudent } from './schedule.ts';
@@ -303,7 +303,7 @@ export function danhSachHocVienLop(
   });
   /* Đang tìm: hỏi theo mọi lớp trong phạm vi (không lọc tìm); không tìm thì đọc cờ của các hàng (dưới). */
   const themTheoPhamVi = q
-    ? lopPv().some((c) => can(p, PERMISSIONS.STUDENT_ADD, { classId: c.id }))
+    ? lopPv().some((c) => duocThemHv(p, c.id))
     : null;
 
   const base = docTomTat();
@@ -376,8 +376,8 @@ export function danhSachHocVienLop(
       tuanKetThuc: r.startWeekStart && r.totalWeeks ? addDays(r.startWeekStart, (r.totalWeeks - 1) * 7) : null,
       viewer: {
         coTheSuaHocVien: can(p, PERMISSIONS.STUDENT_EDIT, { classId: r.id }),
-        /* OV-13p: "+ Học viên" theo `student.add` (TVV / CX có, không có `student.edit`). */
-        coTheThemHocVien: can(p, PERMISSIONS.STUDENT_ADD, { classId: r.id }),
+        /* OV-13p: "+ Học viên" theo `duocThemHv` (TVV / CX / Admin có, không có `student.edit`). */
+        coTheThemHocVien: duocThemHv(p, r.id),
         coTheBaoCase: can(p, PERMISSIONS.SOS_REPORT, { classId: r.id }),
         coTheGhiViPham: can(p, PERMISSIONS.VIOLATION_RECORD, { classId: r.id }),
         coTheNhapDiem: editableSkills(p, r.id, skillsByClass.get(r.id) ?? [...ENTRY_SKILLS]).length > 0,

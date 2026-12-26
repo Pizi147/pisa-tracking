@@ -160,6 +160,36 @@ export async function runPrDot39eTests(t: any) {
       assert(r.ma === 200 && lop(id).start_period_id === tuan(3).id && bd() === tuan(3).id, `Hoàn tác: ${r.ma} ${r.loi}`);
       assert(co(ID.adminMb, id).canEditSchedule === true, 'nút Sửa ở Tuần khai giảng');
     });
+
+    await checkAsync('D39e-5 · thêm HV: Admin đúng chi nhánh xem trước + lưu 200, Hoàn tác lô của mình; lớp chi nhánh khác, BPXL, vai kép 403 và không ghi HV; môn học, lớp đã kết thúc vẫn chặn', async () => {
+      const id = lopTrong(MB), cp = lopTrong(CP);
+      const dem = (l: number) => one(`SELECT COUNT(*) n FROM enrollments WHERE class_id = ?`, l).n as number;
+      const lo = (ten: string) => ({ rows: [{ fullName: ten, target: 6.5, email: emailThu(), dob: '2010-02-02' }], idempotencyKey: `d39e-hv-${++seq}` });
+      let r = await goi(ID.adminMb, 'POST', '/intake/preview', { classId: id, ...lo('D39e Xem trước') });
+      assert(r.ma === 200 && r.kq.rows.length === 1 && !r.kq.issues.some((i: any) => i.muc === 'loi') && r.kq.coTheDoiMon === false, `xem trước: ${r.ma} ${JSON.stringify(r.kq?.issues)}`);
+      r = await goi(ID.adminMb, 'POST', '/intake/preview', { classId: cp, ...lo('D39e Ngoài') });
+      assert(r.ma === 200 && !r.kq.rows.length && r.kq.issues[0].field === 'classId', `xem trước lớp CP: ${JSON.stringify(r.kq)}`);
+      for (const [vai, ai, l] of [['Admin MB vào lớp CP', ID.adminMb, cp], ['Admin CP vào lớp MB', ID.adminCp, id], ['BPXL', ID.bpxl, id], ['vai kép', ID.kep, id], ['GVBM', P.subjectTeacher.userId, id]] as const) {
+        r = await goi(ai, 'POST', '/intake/commit', { classId: l, ...lo(`D39e ${vai}`) });
+        assert(r.ma === 403 && dem(l) === 0, `${vai}: ${r.ma} · ${dem(l)} HV`);
+      }
+      r = await goi(ID.adminMb, 'POST', '/intake/commit', { classId: id, ...lo('D39e Môn'), monDangKy: ['L', 'R'] });
+      assert(r.ma !== 200 && dem(id) === 0, `chọn môn: ${r.ma}`);
+      r = await goi(ID.adminMb, 'POST', '/intake/commit', { classId: id, ...lo('D39e Thêm') });
+      assert(r.ma === 200 && r.kq.added === 1 && dem(id) === 1, `thêm: ${r.ma} ${r.loi}`);
+      assert(one('SELECT branch_id b FROM students WHERE id = ?', r.kq.studentIds[0]).b === MB, 'HV thuộc chi nhánh của lớp');
+      assert((await goi(ID.adminCp, 'POST', '/intake/hoan-tac', { nhap: r.kq.nhap })).ma === 403 && dem(id) === 1, 'Admin CP hoàn tác lô của người khác');
+      const h = await goi(ID.adminMb, 'POST', '/intake/hoan-tac', { nhap: r.kq.nhap });
+      assert(h.ma === 200 && h.kq.ok.length === 1 && dem(id) === 0, `Hoàn tác lô: ${h.ma} ${h.loi}`);
+      assert(co(ID.adminMb, id).canAddStudents === true, 'nút "+ Học viên" ở hồ sơ lớp');
+      const ds = (await goi(ID.adminMb, 'GET', '/hoc-vien-lop')).kq;
+      assert(ds.coTheThemHocVien === true && ds.rows.every((x: any) => x.viewer.coTheThemHocVien === true), 'nút ở Danh sách học sinh');
+      conn.prepare(`UPDATE classes SET status = 'finished', finished_at = ? WHERE id = ?`).run(TODAY, id);
+      xoaNho();
+      r = await goi(ID.adminMb, 'POST', '/intake/commit', { classId: id, ...lo('D39e Lớp đóng') });
+      assert(r.ma === 409 && /Mở lại lớp/.test(r.loi ?? '') && dem(id) === 0, `lớp đã kết thúc: ${r.ma} ${r.loi}`);
+      assert(co(ID.adminMb, id).canAddStudents === false, 'lớp đã kết thúc: Admin chưa mở lại được nên không bày nút');
+    });
 /*CA*/
   } finally { may.close(); }
 }
