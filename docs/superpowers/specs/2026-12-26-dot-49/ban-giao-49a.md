@@ -66,6 +66,6 @@ Không thêm lượt hỏi máy chủ định kỳ. Phần tăng là câu cố �
 - Nhập điểm MT có nhiều HV SOS: GV bộ môn một tin, bấm mở đúng nhóm Case của lớp.
 
 ## Check
-`npm run check` trên commit `0c6ae55` (đã gộp main tới 53094ac): EXIT 0, `CHECK ĐẠT` (528 s), `TẤT CẢ 9782 KIỂM TRA ĐỀU ĐẠT`, 670 tệp trên 670, tốc độ 97 trên 97, mọi bước `kiem-*` và `tsc web` đạt.
-Đây là lượt thứ ba. Lượt một đỏ 12 ca, đều do nhánh này: Hoàn tác xoá kỹ năng để sót HV trong tin Case SOS, hỏi Head lặp theo từng HV, thẻ hướng dẫn dài quá, một chú thích đặt sai chỗ, ba trần câu. Lượt hai còn một trần. Đã sửa; hai trần trong số đó nâng thêm 1, ghi ở mục Tốc độ.
+`npm run check` trên commit `ba18d7f` (đã gộp main tới 53094ac, có phần cộng 3 ngày): EXIT 0, `CHECK ĐẠT` (421 s), `TẤT CẢ 9783 KIỂM TRA ĐỀU ĐẠT`, 670 tệp trên 670, tốc độ 97 trên 97, mọi bước `kiem-*` và `tsc web` đạt.
+Trước đó có ba lượt, trước phần cộng 3 ngày; lượt ba đạt. Lượt một đỏ 12 ca, đều do nhánh này: Hoàn tác xoá kỹ năng để sót HV trong tin Case SOS, hỏi Head lặp theo từng HV, thẻ hướng dẫn dài quá, một chú thích đặt sai chỗ, ba trần câu. Lượt hai còn một trần. Đã sửa; hai trần trong số đó nâng thêm 1, ghi ở mục Tốc độ.
 Bước `sqld` bỏ qua vì máy cloud không có `sqld` (các ca Hrana chưa chạy). Chưa mở app bấm tay: xem mục "Để bấm thử cuối".
