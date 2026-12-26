@@ -52,7 +52,7 @@ import { quyenPhuTrachS } from '../fasttrack/attempts.ts';
 import { BO_CON_PA_CHAY, PA_GIU_MINI_TEST, chuNghi, nguoiDayPa, nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
 import { loTrinhDaDong, moLaiBoFinal } from './systemClose.ts';
 import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop.ts';
-import { banCuoiCua, dongDiKem, dongKetQuaPa, mocDotToi, paMoiCua, paTruocCua } from './hoanTacKetQua.ts';
+import { type CaseLucXoa, banCuoiCua, dauCase, dongDiKem, dongKetQuaPa, moLaiCoChup, mocDotToi, paMoiCua, paTruocCua } from './hoanTacKetQua.ts';
 import { LY_DO_TIEP_TUC, NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, dongDieuChinhCuaCase, ghiBanDieuChinh, lichSuDieuChinhCuaCase, moTaSauSua, noiDungKy, noiDungTiepTuc, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
 import { chinhKyNangCho, xetXongPa } from './chonKyNang.ts';
@@ -2300,8 +2300,9 @@ function xoaKetQuaTrongTx(p: Principal, followupId: number): { ok: true; caseId:
   }
   const ganNhat = !conn.prepare('SELECT 1 FROM case_followups WHERE intervention_id = ? AND id > ? LIMIT 1').get(iv.id, f.id);
   const daoPa = ganNhat && !!f.next_step && paKhopLanGhi(f.next_step, iv);
+  let dao: number | null = null;   // Đợt 53c: bản đảo của lần mở lại Case
   if (daoPa) {
-    if (c.status === 'done') moLaiCaseXong(p, [c.id], 'Case đã hoàn thành — mở lại Case rồi xoá kết quả gần nhất?');   // RKC-2b
+    if (c.status === 'done') dao = moLaiCoChup(p.userId, c.eff_student_id, c, () => moLaiCaseXong(p, [c.id], 'Case đã hoàn thành — mở lại Case rồi xoá kết quả gần nhất?'));   // RKC-2b
     if (laLanCuoiMiniTest(f)) throw badRequest('Lần ghi này có Mini Test — dùng Sửa kết quả.');
     if (conn.prepare(`SELECT 1 FROM yeu_cau_duyet WHERE trang_thai = 'cho' AND loai IN ('xin_y_kien', 'de_xuat_pa', 'ket_thuc_pa') AND doi_tuong_loai = 'intervention' AND doi_tuong_id = ?`).get(iv.id)) {
       throw badRequest('PA đang chờ Head trả lời — rút thẻ Chờ duyệt trước khi xoá kết quả.');
@@ -2332,7 +2333,8 @@ function xoaKetQuaTrongTx(p: Principal, followupId: number): { ok: true; caseId:
   dongBoTrangThaiCase(c.id);
   const hv = (conn.prepare('SELECT full_name FROM students WHERE id = ?').get(c.eff_student_id) as any)?.full_name;
   const thungRacId = ghiThungRac(conn, { loai: 'ket_qua_pa', doiTuongId: f.id, nhan: [`Kết quả ${shortDate(f.observed_on, demoToday())}`, tenPaCua(iv), hv].filter(Boolean).join(' · '),
-    hocVienId: c.eff_student_id, classId: c.class_id, nguoi: p.userId, chup });
+    hocVienId: c.eff_student_id, classId: c.class_id, nguoi: p.userId, chup,
+    ...(daoPa && c.status === 'done' ? { phu: { caseXong: { caseId: c.id, hv: c.eff_student_id, dao, dau: dauCase(c.eff_student_id, c.id), luc: nowIso() } satisfies CaseLucXoa } } : {}) });
   writeAudit({ actorUserId: p.userId, action: 'case.result.delete', entityType: 'case_intervention', entityId: iv.id, entityLabel: tenPaCua(iv),
     before: anhLanGhi(f), after: { thungRacId, paVeTruoc: daoPa } });
   return { ok: true as const, caseId: c.id as number, thungRacId };

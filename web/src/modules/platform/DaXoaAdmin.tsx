@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
 import { api, invalidate } from '../../lib/api.ts';
 import { fmtDate, fmtDateTime } from '../../lib/format.ts';
+import { chuKhoiPhucCaseMo } from '../../lib/thungRac.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { BoLocDoan, Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import { NutLuat } from '../../ui/NutLuat.tsx';
@@ -56,11 +57,11 @@ export function DaXoaAdmin({ loai, taiCung, loc = '', branchId = null, onDoi }: 
     if (dang) return;
     setDang(m.id);
     try {
-      const kq = await api.post<{ ghiChu?: string; maMoi?: string }>(`/thung-rac/${m.id}/khoi-phuc`);
+      const kq = await api.post<{ ghiChu?: string; maMoi?: string; caseMo?: boolean }>(`/thung-rac/${m.id}/khoi-phuc`);
       for (const k of ['/thung-rac', '/cases', '/students', '/hoc-vien-lop', '/lenh-chuyen', '/my-work', '/tong-quan', '/yeu-cau', '/violations', '/measures', '/classes', '/y-thuc', '/attachments']) invalidate(k);
       reload(); onDoi?.();
       /* N125 ②: lần xử lý khôi phục — vi phạm đã rút không tự về (máy chủ trả câu nhắc). */
-      toast.push('ok', kq?.ghiChu ? t('Đã khôi phục · lần xử lý về "Đã huỷ" — không tính bậc; muốn tính thì ghi lại vi phạm.')
+      toast.push('ok', kq?.caseMo ? chuKhoiPhucCaseMo() : kq?.ghiChu ? t('Đã khôi phục · lần xử lý về "Đã huỷ" — không tính bậc; muốn tính thì ghi lại vi phạm.')
         : kq?.maMoi ? t('Đã khôi phục · mã cũ đã có việc khác, việc mang mã {ma}', { ma: kq.maMoi }) : t('Đã khôi phục'));   // PR-03 (PTA rà #2982)
     } catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.')); } finally { setDang(null); }
   };

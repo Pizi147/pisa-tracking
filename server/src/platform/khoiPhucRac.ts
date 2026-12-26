@@ -5,6 +5,7 @@ import { PERMISSIONS, kyNangViPham, nhanNhomViPham, nhomViPham, tenMon } from '.
 import { can, require_, type Principal } from '../permissions.ts';
 import { TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
 import { thoiChoKhiKhoiPhuc } from '../cases/chonKyNang.ts';
+import { type CaseLucXoa, caseChuaDoi, dongLaiCase } from '../cases/hoanTacKetQua.ts';
 import { cachXoaCase, loadCase, quyenXoaKetQua, quyenXoaPa } from '../cases/cases.ts';
 import { EDIT_VIOLATION_MESSAGE, canEditViolation, canManageDiscipline, laLanLoTrinhCu, requireViewStudent } from '../yThuc/access.ts';
 import { GHI_CHU_KHOI_PHUC_XU_LY, khoiPhucXuLyHuy } from '../yThuc/tuyenQuaHan.ts';
@@ -88,13 +89,16 @@ function kiemQuyen(p: Principal, m: MucRac): void {
 /** Gốc còn đúng + có quyền (danh sách chỉ đọc — lỗi nào cũng là "không khôi phục được"). */
 const coQuyen = (p: Principal, m: MucRac) => { try { kiemGoc(db(), duLieu(m)); kiemQuyen(p, m); return true; } catch { return false; } };
 
-export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string; doiTuongId: number; ghiChu?: string; maMoi?: string } {
+export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string; doiTuongId: number; ghiChu?: string; maMoi?: string; /** Đợt 53c: kết quả về nhưng Case vẫn mở (đã có thay đổi sau lúc xoá). */ caseMo?: true } {
   const m = docMucRac(id);
   if (!m.het_han_luc && !m.khoi_phuc_luc) {
     kiemGoc(db(), duLieu(m));   // trước quyền: quyền xét theo bản ghi cha — phải đúng bản ghi lúc xoá
     kiemQuyen(p, m);
   }
+  const caseXong = m.loai === 'ket_qua_pa' ? duLieu(m).phu?.caseXong as CaseLucXoa | undefined : undefined;
+  const dongDuoc = !!caseXong && caseChuaDoi(caseXong);
   const moiId = khoiPhucMuc(p.userId, m, BANG_CHINH[m.loai], (conn, anh) => {
+    const daDong = dongDuoc && dongLaiCase(caseXong!, p.userId);
     moiHanThe(theTrongRac(m, anh));
     if (m.loai === 'case') thoiChoKhiKhoiPhuc(Number(anh.get('sos_cases')?.get(m.doi_tuong_id) ?? m.doi_tuong_id));   // Đợt 41b
     if (m.loai === 'xu_ly') khoiPhucXuLyHuy(m.id, Number(anh.get('discipline_measures')?.get(m.doi_tuong_id) ?? m.doi_tuong_id));
@@ -104,7 +108,7 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
       if (soPaDangChay(caseId) > TOI_DA_PA_CHAY) throw badRequest(`Đủ ${TOI_DA_PA_CHAY} PA đang chạy — hoàn thành hoặc xoá một PA rồi khôi phục PA này.`);
       dongBoTrangThaiCase(caseId);
     }
-    if (m.loai === 'ket_qua_pa') dongBoTrangThaiCase(dongGoc(m, 'case_followups').case_id);   // N37: Case đã hoàn thành giữ nguyên (xoá PA không chặn Case xong)
+    if (m.loai === 'ket_qua_pa' && !daDong) dongBoTrangThaiCase(dongGoc(m, 'case_followups').case_id);   // N37: Case đã hoàn thành giữ nguyên (xoá PA không chặn Case xong)
     if (m.loai === 'vi_pham') { const v = dongGoc(m, 'violations'); if (!laLanLoTrinhCu(v)) chotHanXuLy([v.student_id], { tinVe: [Number(anh.get('violations')?.get(m.doi_tuong_id) ?? m.doi_tuong_id)] }); }   // N363: lộ trình cũ — không đụng hạn, việc đang có
     if (m.loai === 'viec') conn.prepare(`DELETE FROM notifications WHERE dedup_key = ?`).run(`xoa-vh:${m.doi_tuong_id}`);   // PR-64: rút tin "đã xoá việc"
     /* P1-03 (AUDIT-2111): yêu cầu trả lại đã về "mở" theo bản chụp → Trao đổi với PH "Chờ GV sửa", hạn như trước, TVV nhận tin. */
@@ -113,10 +117,11 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
     if (m.loai === 'vi_pham') giuMoTaMay(Number(anh.get('violations')?.get(m.doi_tuong_id) ?? m.doi_tuong_id))();   // Đợt 45: câu máy tự ghi của lần kể lại đủ vi phạm
     if (m.loai === 'vi_pham') veViecBaoPh(duLieu(m).phu?.boSung as RoiBoSung[] | undefined, Number(anh.get('violations')?.get(m.doi_tuong_id) ?? m.doi_tuong_id), m.id);   // N384
   });
+  const caseMo = !!caseXong && (db().prepare('SELECT status FROM sos_cases WHERE id = ?').get(caseXong.caseId) as { status: string } | undefined)?.status !== 'done';
   /* PR-03 (PTA rà #2982): mã cũ đã có việc khác → việc về với mã mới (`traLai`) — báo mã mới. */
   const maCu = m.loai === 'viec' ? dongGoc(m, 'tasks')?.code as string | undefined : undefined;
   const maSau = maCu ? (db().prepare('SELECT code FROM tasks WHERE id = ?').get(moiId) as { code: string } | undefined)?.code : undefined;
-  return { ok: true, loai: m.loai, doiTuongId: moiId, ...(m.loai === 'xu_ly' ? { ghiChu: GHI_CHU_KHOI_PHUC_XU_LY } : {}), ...(maSau && maSau !== maCu ? { maMoi: maSau } : {}) };
+  return { ok: true, loai: m.loai, doiTuongId: moiId, ...(m.loai === 'xu_ly' ? { ghiChu: GHI_CHU_KHOI_PHUC_XU_LY } : {}), ...(maSau && maSau !== maCu ? { maMoi: maSau } : {}), ...(caseMo ? { caseMo: true as const } : {}) };
 }
 
 const TRAN_DS_RAC = 300;
