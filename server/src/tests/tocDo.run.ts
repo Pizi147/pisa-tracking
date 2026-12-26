@@ -292,6 +292,7 @@ const port = (server.address() as any).port as number;
 function urlFor(mau: string): string {
   return mau
     .replace('{lopFT}', String(LOP_FT))
+    .replace('{lopChuaGhi}', () => String(classId('UB FT 401')))
     .replace('{lopThuong}', String(LOP_THUONG))
     .replace('{lopBe}', String(LOP_BE))
     .replace('{lopPet}', String(LOP_PET))

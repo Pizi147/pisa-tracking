@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_b69f95c5-7172-4282-9a88-722f81904d0a` (26/12 tối nén 8 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N516** · **Đợt 54** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N518** · **Đợt 55** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -24,18 +24,18 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 ## Việc dở, theo thứ tự
 
 1. **Lượt 1 (#3578) và phần lớn lượt 2 (#3586, `484c19e63`, 26/12 22 giờ) đã vào main**: 39a-1, 39a-2, 39b-1, 39b-3, 39b-4, 39g, 40b-1, 40b-2, 49a, 49b, 51, 52, 53a, 53e, nút phẳng N515. Check 9.954 phép đạt.
-2. **39b-2** (PR #3588 từ cloud): rà ra tám lỗi, agent đang ghép và sửa ở worktree `dot-39b-2`, nhánh `phong/dot-39b-2-ghep`, kèm thử Hoàn tác trên bản chép. Xong thì ghép `phong/dot-50a-1-may-chu` (worktree `dot-50a-1`, đã rà, đã so bản chép 0 khác), một lượt check, một PR, gộp; đóng #3588.
-3. **Đợt tới chủ SP dán ở account khác (N514)**: 39c đã đưa. Khi mục 2 vào main thì đưa 39a-3, 53b (`2026-12-26-sau-v75/loi-giao-luot-3.md`) và 50a-2 (`2026-12-26-chuong-trinh-tu-do/loi-giao.md`). Đưa thẳng khối chữ trong chat. Máy giữ việc rà, thử bản chép, ghép, check. Đừng làm trùng phần đã đưa (Đợt 51 bị làm hai lần vì vậy).
+2. **39b-2, 50a-1, 39c, 39b-5 đã vào main** (#3592, #3590, #3595). Đang ghép lượt cuối của lượt 3: 53b (#3594), 50a-2 (#3593, worktree `dot-50a-2`), 39a-3 (cloud, chưa có PR).
+3. **Đợt tới chủ SP dán ở account khác (N514)** hoặc PTA tự mở cloud khi máy hết RAM (N513, N516). Đưa thẳng khối chữ trong chat, chỉ khi phần nó cần đã vào main. Đừng làm trùng phần đã đưa (Đợt 51 bị làm hai lần vì vậy). Sau lượt 3: Đợt 54, rồi lượt 4.
 4. **Bẫy:** mỗi worktree một lượt phép; `node_modules` của worktree là junction, gỡ bằng PowerShell `[IO.Directory]::Delete(<đường>, $false)` trước khi gỡ worktree. Sau khi gộp squash, nhánh xếp chồng dùng `git merge -s ours origin/main` khi cây main bằng đúng bản nhánh đã ghép.
 5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.
-6. **Luật "ba vai chỉ soi lần đầu" (N494)** mới có ở `plan.md`. Sửa K10 trong `CLAUDE.md`, C23 và tệp nhớ `quy-trinh-lam-viec.md` thì chế độ tự động đã chặn một lần: hỏi chủ SP rồi mới sửa.
+6. Luật "ba vai chỉ soi lần đầu" (N494): đã sửa K10, C23 (N517 ⑩).
 7. Khi mọi đợt sắp lên web đã vào main: lượt 2 của Đợt 48 (`2026-12-26-giam-doc-turso/ke-hoach.md` mục 6). **35b và 35d phải lên web cùng lần.**
 
 ## Đang chờ chủ SP
 
-**Chủ SP 26/12 tối: "cứ làm tiếp đi, xong hết thì báo tôi"**: không báo từng phần, chỉ nhắn khi có việc chặn hẳn. Sáu câu của Đợt 53 (mục "Phải hỏi chủ SP" trong kế hoạch đó) hỏi một lần ở báo cáo cuối.
+**Chủ SP 26/12 tối: "cứ làm tiếp đi, xong hết thì báo tôi"**: không báo từng phần, chỉ nhắn khi có việc chặn hẳn. Mười câu chờ đã trả lời hết (N517).
 
-Không câu nào chặn việc. Việc 6 ở trên (sửa chữ luật K10) chờ một câu "được".
+Không còn câu nào chờ.
 
 **Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
 

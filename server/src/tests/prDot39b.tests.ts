@@ -924,4 +924,90 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     for (const f of ['shared/huongDan/gv.ts', 'shared/huongDan/ql.ts', 'docs/cam-nang/noi-dung/gv.mjs'])
       for (const cu of ['Lưu xong thì hoàn thành Case', 'Lưu kết quả cuối', 'chốt — không Hoàn tác', 'Tiến triển (2 tuần)']) assert(!doc(f).includes(cu), `${f} còn "${cu}"`);
   });
+
+  // ---------------------------------------------------------------- 39b-5 · khớp khung v75, nháp giữ đủ ô
+  const nguonWeb = (f: string) => fs.readFileSync(path.join(process.cwd(), 'web/src', f), 'utf8').replace(/\r\n/g, '\n');
+  const QD = (o: any = {}) => ({ chon: '', lyDo: '', muc: '', moTa: '', lucCase: null, paMoi: null, khac: {}, ...o });
+  const PA_THU = { ...d.paMoi('extra_homework'), description: 'Tập trung: hai bài điền bảng' };
+  check('39b-12a · Lưu nháp giữ Quyết định, Lý do, Mô tả, PA mới và nội dung; web cũ không gửi thì giữ bản đang có; xoá hết thì bỏ', () => thu(() => {
+    const { ivId } = caseMotPa();
+    const nhap = (o: any) => cases.luuNhapKetQua(P.lrTeacher, ivId, { outcome: '', note: '', ...o }).nhap;
+    const day = QD({ chon: 'thay', lyDo: 'HV cần người kèm', moTa: 'Nguyên nhân: đọc chậm', lucCase: 'L1', paMoi: PA_THU, khac: { ngay: '2026-09-12', mtDung: '7' } });
+    const n1 = nhap({ quyetDinh: day });
+    bang(n1.quyetDinh, d.docNhapQd(day), 'lưu đủ ô');
+    bang(cases.caseDetail(P.lrTeacher, dong('case_interventions', ivId).case_id).interventions.find((x: any) => x.id === ivId).nhapKetQua.quyetDinh, d.docNhapQd(day), 'mở lại');
+    bang(nhap({ quyetDinh: day }).luc, n1.luc, 'gửi lại y nguyên: không ghi thêm');
+    bang(nhap({ outcome: 'partial' }).quyetDinh, d.docNhapQd(day), 'web cũ không gửi: giữ');
+    bang(nhap({ quyetDinh: QD({ chon: 'tiep_tuc' }) }).quyetDinh.chon, 'tiep_tuc', 'đổi lựa chọn');
+    bang(nhap({ quyetDinh: null }), null, 'xoá hết: bỏ nháp');
+    chan400(() => nhap({ quyetDinh: QD({ lyDo: 'x'.repeat(1001) }) }), 'Lý do quá dài');
+    chan400(() => nhap({ quyetDinh: QD({ paMoi: { ...PA_THU, description: 'x'.repeat(10_001) } }) }), 'Nội dung quá dài');
+    bang(d.docNhapQd({ chon: 'la', lyDo: 5, paMoi: { kind: 'khong_co', description: 'chữ' }, khac: { la: '1' } })?.paMoi?.kind, '', 'dữ liệu lạ không vào nháp');
+  }));
+  check('39b-12b · chốt khi phiên khác vừa lưu nháp có Quyết định khác: báo bản nháp mới, không xoá im lặng', () => thu(() => {
+    const { ivId } = caseMotPa();
+    const goc = cases.luuNhapKetQua(P.lrTeacher, ivId, { outcome: 'partial', note: 'nghe khá hơn nhiều' }).nhap.luc;
+    cases.luuNhapKetQua(P.lrTeacher, ivId, { outcome: 'partial', note: 'nghe khá hơn nhiều', quyetDinh: QD({ chon: 'xin_ho_tro', lyDo: 'cần tài liệu' }) });
+    const e = loiCua(() => cases.updateResult(P.lrTeacher, ivId, { decision: 'keep', outcome: 'partial', note: 'nghe khá hơn nhiều', ky: 1, nhapCoSo: goc }, { boQuaKy: true })) as any;
+    assert(e?.status === 409 && e.details?.nhapMoi?.quyetDinh?.lyDo === 'cần tài liệu', `${e?.status} ${JSON.stringify(e?.details)}`);
+  }));
+  check('39b-12c · Hoàn tác lần ghi trả lại lựa chọn, Lý do, nội dung PA mới, Mô tả vào nháp', () => thu(() => {
+    const qdSau = (ivId: number) => { cases.hoanTacKetQua(P.lrTeacher, cuoiF(ivId)); return JSON.parse(dong('case_interventions', ivId).nhap_ket_qua).quyetDinh; };
+    const LY = 'HV cần người kèm ở nhà', ndMoi = 'Tập trung: hai bài điền bảng\nLưu ý: chữa trên lớp';
+    const a = caseMotPa().ivId;
+    ghi(a, { decision: 'replace', decisionNote: LY, newPlan: { kind: 'extra_homework', description: ndMoi } });
+    const qa = qdSau(a);
+    bang([qa.chon, qa.lyDo, qa.paMoi.kind, qa.paMoi.description], ['thay', LY, 'extra_homework', ndMoi], 'Thay PA');
+    const k = caseMotPa().ivId;
+    ghi(k, { decision: 'replace', decisionNote: LY, newPlan: { kind: 'other_proposal', ghiRoKhac: 'Học nhóm tối thứ Ba', description: ndMoi } });
+    const qk = qdSau(k);
+    bang([qk.paMoi.kind, qk.paMoi.ghiRo, qk.paMoi.description], ['other_proposal', 'Học nhóm tối thứ Ba', ndMoi], 'PA Khác giữ tên');
+    const b = caseMotPa().ivId; ghi(b, { decision: 'xin_ket_thuc', decisionNote: LY });
+    bang([qdSau(b)].map((x: any) => [x.chon, x.lyDo]), [['ket_thuc_pa', LY]], 'Kết thúc PA');
+    const c = caseMotPa().ivId; ghi(c, { decision: 'ask_manager', decisionNote: LY });
+    bang([qdSau(c)].map((x: any) => [x.chon, x.lyDo]), [['xin_ho_tro', LY]], 'Xin hỗ trợ');
+    const e = caseMotPa().ivId; ghi(e);
+    bang(qdSau(e).chon, 'tiep_tuc', 'Tiếp tục');
+  }));
+  check('39b-12d · mở lại nháp: chỉ hiện đúng lựa chọn người đó đã chọn, không tự chọn Kết thúc Case', () => {
+    const chon = (x: any) => d.luaChonHien({ chon: '', coCuoi: true, lanCuoi: true, tuNhap: false, ...x });
+    bang([chon({}), chon({ tuNhap: true }), chon({ tuNhap: true, chon: 'theo_doi' }), chon({ tuNhap: true, chon: 'ket_thuc_case' })], ['ket_thuc_case', '', 'theo_doi', 'ket_thuc_case'], 'lần cuối');
+    bang([chon({ tuNhap: true, chon: 'thay' }), chon({ coCuoi: false, chon: 'thay' })], ['', null], 'nháp chọn lúc chưa phải lần cuối');
+    bang([chon({ coCuoi: false, lanCuoi: false, tuNhap: true, chon: 'ket_thuc_case' }), chon({ coCuoi: false, lanCuoi: false, chon: 'thay' })], ['', 'thay'], 'kỳ thường');
+  });
+  check('39b-12e · form: hộp "Có người vừa lưu" nhận tiêu điểm và chân nói rõ; nháp gửi đủ ô; "Kết thúc sớm…" giữ lý do trên máy', () => {
+    const w = nguonWeb('modules/cases/CapNhatTuan.tsx'), cp = nguonWeb('modules/cases/CasePanel.tsx'), ng = nguonWeb('modules/students/NganCase.tsx');
+    assert(/if \(!caseKhac\) return;[\s\S]{0,160}scrollIntoView\(\{ block: 'center' \}\)[\s\S]{0,80}focus\(/.test(w) && /: caseKhac \? <span role="alert"/.test(w), 'hộp Case vừa đổi chưa được đưa tới');
+    assert(/quyetDinh: qdNhap/.test(w) && /trungNhap = [^\n]*qdNhap|quyetDinh: qdNhap \}\) === chupNhap/.test(w), 'nháp chưa gửi phần Quyết định');
+    assert(/useNhap\(`ket-thuc-som:\$\{iv\.id\}`, ''\)/.test(cp), 'lý do kết thúc sớm chưa giữ nháp');
+    assert(/<GiuNhapViec khoa=\{`case:\$\{/.test(ng), 'Case mở ngoài Công việc chưa có kho nháp');
+  });
+  check('39b-12f · khung: nhãn tách thành bảng Tập trung / Lưu ý; chữ cũ không nhãn một ô; ví dụ mờ cho Nhận xét', () => {
+    bang(d.tachMau('Tập trung: nghe chép\nLưu ý: ', ND), [['Tập trung', 'nghe chép']], 'bỏ nhãn trống');
+    bang(d.tachMau('Nghe lại bài trên lớp', ND), [[null, 'Nghe lại bài trên lớp']], 'chữ cũ');
+    bang(d.tachMau('**Tập trung:** nghe **chép**\n- hai đoạn\nLưu ý: ngủ sớm', ND), [['Tập trung', 'nghe **chép**\n- hai đoạn'], ['Lưu ý', 'ngủ sớm']], 'nhãn đậm, danh sách');
+    bang(d.tachMau('**Tập trung: nghe chép**', ND), [['Tập trung', 'nghe chép']], 'cả dòng đậm');
+    bang([d.tachMau('', ND), d.tachMau(null, ND)], [[], []], 'trống');
+    bang([d.viDuMau(KQ, 'listening').length, d.viDuMau(KQ, 'writing').length, d.viDuMau(KQ, null).length], [2, 2, 0], 'ví dụ Nhận xét');
+  });
+  check('39b-12g · ô soạn B / I / U: PA thêm có chữ đậm thì lưu và hiện đậm, đếm chữ bỏ ký hiệu; chỉ có nhãn (cả nhãn đậm) thì không lưu', () => thu(() => {
+    const caseId = baoCase().id as number;
+    const nd = 'Tập trung: **nghe chép** hai đoạn\nLưu ý: ';
+    const id = themPa(caseId, { description: nd });
+    bang(dong('case_interventions', id).description, 'Tập trung: **nghe chép** hai đoạn', 'lưu');
+    bang(d.phanTichDong('**nghe chép** hai đoạn')[0].k, 'b', 'hiện đậm');
+    chan400(() => themPa(caseId, { description: '**Tập trung:** \nLưu ý: ' }), 'chỉ có nhãn');
+    bang(d.loiFormPa({ ...d.paMoi('self_study'), description: '**Tập trung:** **abc**' }).length, 1, 'form đếm chữ thật');
+    const fp = nguonWeb('modules/cases/FormPa.tsx'), om = nguonWeb('ui/OMau.tsx'), w = nguonWeb('modules/cases/CapNhatTuan.tsx');
+    assert(/<OMau mau=\{MAU_NOI_DUNG_PA\} soan=/.test(fp) && /<OSoan[^>]*viDu=/.test(om), 'FormPa chưa dùng ô soạn');
+    for (const m of ['MAU_KET_QUA_PA', 'MAU_MO_TA_CASE', 'MAU_NOI_DUNG_PA']) assert(new RegExp(`<OMau mau=\\{${m}\\} soan=`).test(w), `${m} chưa dùng ô soạn`);
+    assert(/<BangMau /.test(nguonWeb('modules/cases/CasePanel.tsx')), 'thẻ PA chưa hiện bảng Tập trung, Lưu ý');
+  }));
+  await checkAsync('39b-12h · "1 / 4 buổi" không gãy dòng, cả bản Anh', async () => {
+    const { EN } = await import('../../../shared/i18n/en.ts') as any;
+    bang([d.abBuoi(1, 4), d.abBuoi(3, null)], ['1\u00a0/\u00a04\u00a0buổi', '3\u00a0buổi'], 'chuỗi hiện');
+    const nguon = fs.readFileSync(path.join(process.cwd(), 'shared/domain/paDongBo.ts'), 'utf8');
+    assert(EN['{a} / {b} buổi'] === '{a} / {b} sessions' && /abBuoi = [^\n]*\(b != null \? t\([^\n]*\)\)\.replace\(\/ \/g, /.test(nguon), 'bản Anh: thay khoảng trắng sau khi dịch');
+    assert(!/const abBuoi/.test(nguonWeb('modules/cases/CasePanel.tsx')), 'CasePanel dùng hàm chung');
+  });
 }

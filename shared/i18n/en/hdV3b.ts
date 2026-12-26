@@ -157,7 +157,7 @@ export const EN_HD_V3B = {
   'Năm tab phân tích': 'Five analysis tabs',
   '<b>Chi nhánh</b> (mặc định): số to để trình chiếu, bảng theo lớp; <b>In</b> ra A4 ngang.': '<b>Branch</b> (default): big numbers for presenting, table by class; <b>Print</b> to A4 landscape.',
   '<b>SOS</b> (lớp thường ghi <b>Test</b>) · <b>Thi thật</b> (Đạt Target, Tổng thể; KCK chỉ ở danh sách) · <b>Giáo viên</b> (Hành chính | Học thuật) · <b>Ý thức</b>.': '<b>SOS</b> (normal classes show <b>Tests</b>) · <b>Real exam</b> (Target met, Overall; KCK only in the list) · <b>Teacher</b> (Admin | Academic) · <b>Conduct</b>.',
-  '<b>Từ tuần</b> → <b>Đến tuần</b> cho mọi tab (Chi nhánh một tháng, tab khác 2 tuần), thêm <b>Toàn bộ</b> · <b>Chọn khoảng tuần</b>.': '<b>From week</b> → <b>To week</b> for every tab (Branch one month, other tabs 2 weeks), plus <b>All weeks</b> · <b>Choose weeks</b>.',
+  '<b>Từ tuần</b> → <b>Đến tuần</b> cho mọi tab (Chi nhánh một tháng, SOS 3 tháng, tab khác 2 tuần), thêm <b>Toàn bộ</b> · <b>Chọn khoảng tuần</b>.': '<b>From week</b> → <b>To week</b> for every tab (Branch one month, SOS 3 months, other tabs 2 weeks), plus <b>All weeks</b> · <b>Choose weeks</b>.',
   'Xem, lọc và Lưu trữ': 'View, filter and Archive',
   'Ô <b>Xem</b>: lớp tôi dạy, chi nhánh hoặc mọi chi nhánh; <b>Fast Track</b> / <b>Lớp thường</b>.': 'The <b>View</b> box: classes I teach, branch or every branch; <b>Fast Track</b> / <b>Normal class</b>.',
   'Chip <b>Thi tháng này</b> · <b>Có việc quá hạn</b> · <b>Thi thật xong · chờ KQ</b>; <b>Bộ lọc thêm</b> (Thiếu thông tin…).': 'Chips <b>Exam this month</b> · <b>Has overdue tasks</b> · <b>Exam done · awaiting result</b>; <b>More filters</b> (Missing info…).',

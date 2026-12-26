@@ -99,7 +99,9 @@ Không migrate, không màn mới, không đổi luật. Số dòng là của ma
 
 **Lúc deploy, không phải việc code:** lệnh `tra-bai-ve-lop-cu` (đã ghi ở `TRIEN_KHAI.md`).
 
-## 4 · Phải hỏi chủ SP
+## 4 · Phải hỏi chủ SP: ĐÃ TRẢ LỜI 26/12 đêm (N517)
+
+1 có · 2 có · 3 không làm · 4 có, ở Hành trình · 5 không làm · 6 tính trễ. Phiếu: `../2026-12-26-dot-54/ke-hoach.md`.
 
 1. **Dời MT thì hạn phương án có dời theo không?** Phương án "làm đến MT2" đang giữ ngày MT2 lúc đầu. Head dời MT2 muộn hơn thì hạn phương án vẫn ở ngày cũ, nên GV bị đòi Kết quả cuối trước khi HV thi MT2. Phương án "đến lúc thi" thì đã tự dời. Đếm gần đúng trên dữ liệu 25/12: 53 phương án đang chạy có MT2 muộn hơn hạn, 19 cái hạn chưa tới. **Khuyên: có, dời theo**, chỉ áp cho lần dời lịch từ ngày lên bản.
 2. **Rút yêu cầu trả lại vi phạm thì có cộng 3 ngày không?** GV gửi lại thì GVCN được thêm 3 ngày. Nhưng nếu TVV hoặc GVCN tự rút yêu cầu sau khi hạn đã qua, việc của GVCN đỏ ngay. **Khuyên: cũng cộng 3 ngày**, cho giống nhau.
@@ -140,11 +142,16 @@ Bạn làm phần 53b của Đợt 53 trong repo PISA Tracking: bảy lỗi treo
 
 ### 53c (sau 40b-2, 39a-3, 39c; không cùng lúc với 39d, 42e)
 
+**PTA thêm 26/12 đêm cho 53c** (cùng PR, mỗi việc một phép đỏ trước):
+- Khôi phục kết quả cuối có Kết thúc Case: đóng lại Case khi từ lúc xoá chưa ai đổi gì ở Case; đã có người đổi thì giữ Case mở và nói rõ trong hộp ([XM] 9 của `ban-giao-39b-2.md`).
+- GVCN bấm "Kết thúc sớm…" sau khi GV đã xin: GV Hoàn tác thì chỉ rút phần của GV, phần GVCN xin còn nguyên ([XM] 10, mới đọc mã, thử lại trước).
+- Lớp của chương trình không có Test (50a) ở Phân tích SOS, bảng "Kỹ năng và phương án": không đếm vào bảng, vì không có MT để đo ([XM] 3 của `ban-giao-39c.md`).
+
 ```text
 Bạn làm phần 53c của Đợt 53 trong repo PISA Tracking: nút Trả lại, nút Rút, cột bảng Lớp thường. Model Opus 5.6, effort high (phương án B: Sonnet 5.6, xhigh). Trả lời tiếng Việt.
 
 1. `git fetch`, tạo nhánh `claude/dot-53c-tra-lai` từ `origin/main`. Trên main phải có 40b-2, 39a-3, 39c. Thiếu thì dừng và báo.
-2. Đọc `CLAUDE.md`, `docs/superpowers/specs/2026-12-26-dot-53/ke-hoach.md`, luật N61, N304, N504 trong `plan.md` (grep). Chỉ làm Việc 10, 11, 12.
+2. Đọc `CLAUDE.md`, `docs/superpowers/specs/2026-12-26-dot-53/ke-hoach.md`, luật N61, N304, N504 trong `plan.md` (grep). Chỉ làm Việc 10, 11, 12 và ba ý "PTA thêm" ở đầu mục 53c.
 3. Mỗi việc: phép kiểm đỏ trong `server/src/tests/prDot53c.tests.ts`, sửa, chạy phép liên quan và tsc, commit riêng. Không đổi quyền ở máy chủ. Mã đã khác kế hoạch thì theo mã, ghi vào bàn giao. Việc 11, 12 gọi skill `thiet-ke` nếu phiên có, loại sửa nhỏ, chụp màn 1440 và 1280.
 4. Xong: gộp `origin/main`, chạy `npm run check` một lần. Đạt là EXIT 0 và mọi bước `kiem-*` xong.
 5. Ghi `docs/superpowers/specs/2026-12-26-dot-53/ban-giao-53c.md` (từng việc, [XM], "Để bấm thử cuối", kết quả check), đẩy nhánh, mở PR NHÁP; mô tả có bảng câu K19 và dòng "Tốc độ + compute". Rồi dừng, không tự gộp.

@@ -69,7 +69,7 @@ Khung: `thiet-ke/v75/` màn 4 (Case, kết quả từng kỳ, kết quả cuối
 | Tiếp tục mở "Hướng cải thiện" kèm mã kỳ tới | `CapNhatTuan.tsx` | G2 | KHỚP |
 | Điều chỉnh mở ba cách, không chọn sẵn | `CapNhatTuan.tsx`, `FormPa.tsx` | G3 | KHỚP |
 | Lần cuối: Kết thúc Case (chọn sẵn), Tiếp tục theo dõi | `CapNhatTuan.tsx` | G4 | KHỚP |
-| Chân: "Còn thiếu: …", Lưu nháp, nút lưu đổi chữ theo lựa chọn | `CapNhatTuan.tsx` | G1 đến G4 | KHÁC nhỏ (dưới) |
+| Chân: "Còn thiếu: …", Lưu nháp, nút lưu đổi chữ theo lựa chọn | `CapNhatTuan.tsx` | G1 đến G4 | KHỚP từ 39b-5, trừ nút mờ (dưới) |
 | Kết luận ghi "Chọn ở kết quả cuối" khi form cuối đang mở | `CasePanel.tsx` | G4 | KHỚP |
 | Kỳ đã ghi có Nội dung PA của kỳ đó | `CasePanel.tsx` | G2 | KHỚP |
 | Thẻ PA đang chờ Head duyệt kết thúc | `CasePanel.tsx` | G3 | KHỚP |
@@ -82,10 +82,27 @@ Khung: `thiet-ke/v75/` màn 4 (Case, kết quả từng kỳ, kết quả cuối
 | Chỗ | Khung | Web | Vì sao |
 |---|---|---|---|
 | Nút lưu khi còn thiếu | mờ | bấm được, đưa tới ô thiếu đầu tiên | cách đang dùng ở mọi form, người bàn phím dễ tìm ô thiếu |
-| "Còn thiếu: …" | cùng hàng nút | hàng riêng sát phải | danh sách dài không đẩy nút ở 1280 |
+| "Còn thiếu: …" dài | luôn đủ chữ | cùng hàng nút, dài quá thì cắt, rê chuột thấy đủ | giữ các nút một hàng ở 1280 |
+| Chân | không có "Việc tiếp ›" | có | thao tác đang có (K11) |
+| Kết luận khi chưa tới lúc | chỉ một dòng chữ | dòng chữ và nút Hoàn thành Case | nút này đang bấm được sớm |
+| Loại PA mới | bốn loại | thêm Hỗ trợ học thuật, đủ thì xuống hàng hai | loại đang dùng |
+| Thanh soạn | có kẹp giấy | không | ô soạn chung chưa gắn tệp; tệp ở Bằng chứng |
 | Rút thẻ Kết thúc PA | GVCN rút được | chỉ người gửi | máy chủ đang giữ luật này cho mọi thẻ |
 | PA mới | có dòng "Chạy tới …" | không hiện | PA mới không có mốc cố định trước khi lưu |
 | Head ở PA quy chế | một nút Thay PA | thêm "Đề xuất PA khác…" | giữ thao tác đang có (K11) |
+
+## Sửa cho khớp khung (39b-5)
+
+| Khung | Trước 39b-5 | Nay |
+|---|---|---|
+| Tiến triển năm mức một hàng | rơi hai hàng | một hàng ở 1440 và 1280 |
+| Nhãn ô 14 đậm | lẫn 13 và 14 | như khung |
+| Nhận xét, Mô tả Case, Nội dung PA mới có B / I / U, ví dụ mờ | ô chữ thường | như khung; chữ cũ vẫn đọc, sửa được |
+| Phương án mới một hộp chọn | hàng nút, "cần Head duyệt" ở từng nút | một hộp; "Cần Head duyệt" chỉ hiện khi chọn loại cần duyệt |
+| Nội dung PA là bảng Tập trung / Lưu ý | một đoạn chữ | bảng; chữ cũ không nhãn thì một ô |
+| Kỳ và điểm một dòng | khối Điểm riêng, hạn lặp | một dòng; hạn chỉ ở đầu thẻ |
+| Kỳ đã ghi nằm trong thẻ PA | chỉ ở Lịch sử | bảng trong thẻ có Lý do, ba kỳ gần nhất, "Xem thêm n"; Lịch sử vẫn còn |
+| Khung không vẽ: Sửa, Xoá, người ghi, ngày ghi của từng kỳ | ở Lịch sử, dòng Kết quả | GIỮ, nằm ở đầu và cuối bảng kỳ |
 
 ## Thao tác TRƯỚC → SAU
 

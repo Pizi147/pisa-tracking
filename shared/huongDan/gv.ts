@@ -588,7 +588,7 @@ export const HD_GV: HuongDan = {
       khongLam: [KHONG_XEP_MT],
       muc: [
         { id: 'lop-nhap-diem', viec: 'nhap-diem', ten: 'Nhập điểm MT · Progress · Final', buoc: ['Bấm nút <b>Nhập điểm</b> đầu trang, hoặc <b>⋯</b> ở dòng HV › <b>Nhập điểm</b>.', 'Chọn lượt và môn, gõ điểm.'] },
-        { id: 'lop-hoc-vien', ten: 'Các tab của lớp', buoc: ['Đầu trang: thanh <b>Việc cần làm</b> của lớp — bấm việc làm ngay tại trang. Lớp thường ghi tuần 5/8 (tuần đang học / số tuần).', 'Tab <b>Học viên</b> · <b>Ý thức & Phối hợp</b> · <b>Phân tích lớp</b> · <b>Báo cáo</b> (Fast Track: <b>Báo cáo tháng/tuần</b>); lớp đã kết thúc có <b>Tổng kết</b>.', 'Bảng HV: W1 · W2 riêng, bấm điểm W / S xem điểm thành phần; Case + PA mở dưới dòng.'] },
+        { id: 'lop-hoc-vien', ten: 'Các tab của lớp', buoc: ['Đầu trang: thanh <b>Việc cần làm</b> của lớp — bấm việc làm ngay tại trang. Lớp thường ghi tuần 5/8 (tuần đang học / số tuần).', 'Tab <b>Học viên</b> · <b>Ý thức & Phối hợp</b> · <b>Phân tích lớp</b> · <b>Báo cáo</b> (Fast Track: <b>Báo cáo tháng/tuần</b>); lớp đã kết thúc có <b>Tổng kết</b>.', '<b>Phân tích lớp</b>: kỹ năng yếu nhất đứng đầu; bấm một dòng xem từng HV, nguyên nhân, phương án và điểm tăng hay giảm.', 'Bảng HV: W1 · W2 riêng, bấm điểm W / S xem điểm thành phần; Case + PA mở dưới dòng.'] },
         { id: 'lop-menu', ten: 'Nút ⋯ của lớp', buoc: ['GVCN: <b>Thông tin lớp</b> · <b>Sửa thông tin học viên</b> · <b>+ Học viên</b> · <b>Cuối khoá…</b> (lớp thường) · <b>Xuất Excel</b>.', 'Mọi GV: <b>Lịch sử</b> — mỗi lần lưu: ai · lúc · nguồn · lý do · trước → sau.'] },
       ],
     },

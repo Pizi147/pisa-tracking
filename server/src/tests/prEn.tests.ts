@@ -565,11 +565,11 @@ const FILE_DA_DICH = [
   /* Đợt c — Học viên & Lớp, hồ sơ lớp, hồ sơ HV (xem). Shared chạy ở máy chủ (`hoSoHocVien`, `hanhTrinh`, `cuoiKhoa`…) cố ý dựng câu Việt + khoá — kiểm ở E-HOSO. */
   ...['StudentsPage', 'StudentDetailPage', 'DauHoSo', 'hoSo/LopDaHoc', 'hoSo/DiemKyNang', 'hoSo/CanChuY', 'hoSo/NhanXetCuoi', 'hoSo/GhiChuHv', 'hoSo/loTrinhCu', 'ChuongLop', 'CacLoTrinh', 'NganCase', 'NganTongKet', 'KetLuanKhoa',
     'ClassRoster', 'BangHocVienLop', 'MissingBadge'].map((f) => `web/src/modules/students/${f}.tsx`),
-  ...['ClassOverviewPage', 'DauTrangLop', 'TabHocVienLop', 'BangDiemLopThuong', 'BangCanHoTro', 'ClassIssueBoard', 'CanhBaoYThuc', 'PhanTichLopTab',
+  ...['ClassOverviewPage', 'DauTrangLop', 'TabHocVienLop', 'BangDiemLopThuong', 'BangCanHoTro', 'CanhBaoYThuc', 'PhanTichLopTab',
     'TabTongKetLop', 'DaiChuyenLop', 'BangKqdrLopFt', 'thaoTacDongHocVien'].map((f) => `web/src/modules/classes/${f}.tsx`),
   /* EN-SOT (#819–#823) + DON-CHU + EN-XTHV (cả thư mục keHoach). */
   'shared/domain/bangChung.ts', 'web/src/modules/duyet/HopChoDuyet.tsx', 'web/src/modules/giaoVien/HoSoGiaoVienPage.tsx',
-  ...['HieuQuaPa', 'KetQuaThi', 'PhanTichGiaoVien', 'TongHopTestSos', 'YThucPhoiHop'].map((f) => `web/src/modules/phanTich/${f}.tsx`),
+  ...['KyNangPhuongAn', 'KetQuaThi', 'PhanTichGiaoVien', 'TongHopTestSos', 'YThucPhoiHop'].map((f) => `web/src/modules/phanTich/${f}.tsx`),
   ...['AccountsAdmin', 'AdminPage', 'BangQuyDoiAdmin', 'CapQuyenRieng', 'CatalogAdmin', 'DemoBar', 'XoaTaiKhoanPanel'].map((f) => `web/src/modules/platform/${f}.tsx`),
   'web/src/modules/test/KeHoachTestTab.tsx',
   ...['ChipKyNang', 'GhiChuLichThi', 'HopKhoiPhucKetQua', 'HopKyNang', 'HopSEx', 'LopKeHoach', 'LuoiKeHoach', 'NganXepHangLoat', 'NganXepLichMt',
@@ -591,7 +591,7 @@ const CHO_PHEP: { file: string; text: RegExp }[] = [
   { file: 'web/src/modules/fasttrack/DongThoiGianLuot.tsx', text: /^Trống$/ },
   { file: 'web/src/modules/fasttrack/MockDetailPage.tsx', text: /^(đã huỷ|đã có điểm|đã làm bài)$/ },
   { file: 'web/src/modules/fasttrack/MockDetailPage.tsx', text: /^(Xác nhận Case|Mô tả Case|Xác nhận PA)$/ },   // HSL-FT: so với viecTiep.chu máy chủ (như DongCase), chỗ hiện bọc dich()
-  { file: 'shared/domain/paDongBo.ts', text: /^(Người dạy|Người thực hiện)$/ },
+  { file: 'shared/domain/paDongBo.ts', text: /^(Người dạy|Người thực hiện|Lý do|Mô tả|Nội dung|Tên phương án|Ô khác)$/ },   // tên ô gửi kèm lỗi `{ten}`, máy khách dịch lúc hiện
   { file: 'web/src/modules/congViec/DanhSachViec.tsx', text: /^Lớp \{/ },
   /* N246 (PTA rà #3047): so với `actionLabel` máy chủ gửi (dấu việc chờ GVCN quyết) — chỗ hiện dùng `TEN_GHI_NHAN_XU_LY` (bọc t()). */
   { file: 'web/src/modules/congViec/DanhSachViec.tsx', text: /^Ghi nhận \/ Xử lý$/ },
