@@ -1,0 +1,5 @@
+[{"ten":"GVCN","user":7,"urls":["/my-work","/my-work/da-xong","/hoc-vien-lop","/cham/lich-test","/ke-hoach-test/lop"]},
+ {"ten":"GVS","user":17,"urls":["/my-work","/my-work/cham-speaking","/hoc-vien-lop"]},
+ {"ten":"Head","user":2,"urls":["/my-work","/my-work?nguoi=tat-ca","/my-work/da-xong","/my-work/da-xong?nguoi=tat-ca","/hoc-vien-lop","/tong-quan/v5","/cham/lich-test","/ke-hoach-test/lop","/my-work/theo-doi"]},
+ {"ten":"TVV","user":26,"urls":["/my-work","/my-work/da-xong","/hoc-vien-lop","/hoc-vien-lop/theo-vai"]},
+ {"ten":"QT","user":1,"urls":["/my-work?nguoi=tat-ca","/my-work/da-xong?nguoi=tat-ca","/hoc-vien-lop","/tong-quan/v5"]}]
