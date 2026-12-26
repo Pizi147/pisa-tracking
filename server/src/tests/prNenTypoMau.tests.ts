@@ -63,6 +63,8 @@ export async function runPrNenTypoMauTests(t: YThucTestKit) {
       /* 39c (khung v75 màn 8, 9, chủ SP duyệt N506; PTA 26/12: "theo khung, mỗi màn một ngoại lệ hẹp"): số ở dòng kỹ năng 17, ba ô trả lời 22 (chỉ lớp `knl-`), tên khối màn 9 17, nút chi nhánh 15. */
       if ([17, 22].includes(n) && m[1].split(',').every((x) => /\.knl-/.test(x))) continue;
       if ((n === 17 && m[1].trim() === '[data-hd=kn-pa] h2') || (n === 15 && m[1].trim() === '.o-cn:has(> .o-cn-ic)')) continue;
+      /* Kết quả PA (Đợt 39b-5, khung v75 màn 4, chủ SP duyệt 26/12): bảng nội dung và đầu kỳ 15. Chỉ `.bang-mau`, `.ky-dau`. */
+      if (n === 15 && /(^|\s)\.(bang-mau|ky-dau)$/.test(m[1].trim())) continue;
       if (ngoai(n)) hong.push(`index.css ${m[1].trim().slice(-40)} ${n}px`);
     }
     assert(hong.length === 0, tom(hong));

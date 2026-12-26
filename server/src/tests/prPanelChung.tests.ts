@@ -42,7 +42,8 @@ export async function runPrPanelChungTests(t: YThucTestKit) {
 
   check('C1 · index.css có khối PANEL-V10: lưới 132px repeat(4, 64px), 375 hai hàng, chip .xh', () => {
     /* PANEL-RIENG: số cột / bề rộng qua biến (mặc định 4 × 64 px; lớp thường % 88 px). */
-    assert(/\.dd \{[^}]*--so-kn: 4; --rong-kn: 64px; --rong-lu: 132px;[^}]*grid-template-columns: var\(--rong-lu\) repeat\(var\(--so-kn\), var\(--rong-kn\)\) minmax\(0, 1fr\)/.test(css), 'thiếu lưới .dd');
+    /* Đợt 39b-5: cột lượt giãn theo chữ ("MT1 · W4 AUG" + chip SOS), không đè điểm. */
+    assert(/\.dd \{[^}]*--so-kn: 4; --rong-kn: 64px; --rong-lu: 132px;[^}]*grid-template-columns: minmax\(var\(--rong-lu\), max-content\) repeat\(var\(--so-kn\), var\(--rong-kn\)\) minmax\(0, 1fr\)/.test(css), 'thiếu lưới .dd');
     assert(/@media \(max-width: 639px\) \{\s*\.dd \{ grid-template-columns: repeat\(var\(--so-kn\), minmax\(0, 1fr\)\)/.test(css), 'thiếu .dd 375');
     assert(/\.xh \{/.test(css) && /\.xh\.tang/.test(css) && /\.xh\.giam/.test(css), 'thiếu .xh');
   });

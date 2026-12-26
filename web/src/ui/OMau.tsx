@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type TextareaHTMLAttributes } from 'react';
+import { OSoan } from './ChuDinhDang.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { hienMau, raMau, viDuMau, type Mau } from '@shared/domain/index.ts';
 
@@ -15,16 +16,24 @@ export const veNhanDau = (el: HTMLTextAreaElement | null): void => {
 };
 
 /** Đợt 39b (N479, N494): ô nhiều dòng có nhãn điền sẵn. Nhãn chỉ điền lúc mở ô, xoá được. Chỉ có nhãn thì nơi gọi vẫn nhận chữ trống: không thành "đang sửa", không gửi. */
-export function OMau({ mau, value, onChange, autoFocus, kyNang, layLai, ...r }: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange' | 'placeholder'> & {
-  /** Không truyền = kỹ năng của Case đang mở. */ kyNang?: string | null; mau: Mau; value: string; /** Xoá hết cả nhãn thì có nút "Lấy lại mẫu". */ layLai?: boolean; onChange: (v: string) => void;
+export function OMau({ mau, value, onChange, autoFocus, kyNang, layLai, soan, ...r }: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange' | 'placeholder'> & {
+  /** Không truyền = kỹ năng của Case đang mở. */ kyNang?: string | null; mau: Mau; value: string; /** Xoá hết cả nhãn thì có nút "Lấy lại mẫu". */ layLai?: boolean; /** Đợt 39b-5: vẽ bằng ô soạn B / I / U; giá trị là tên ô cho trình đọc màn hình. */ soan?: string; onChange: (v: string) => void;
 }) {
-  const o = useRef<HTMLTextAreaElement>(null), mo = useRef<HTMLDivElement>(null);
+  const o = useRef<HTMLTextAreaElement>(null), mo = useRef<HTMLDivElement>(null), khung = useRef<HTMLDivElement>(null);
   const kn = useContext(KyNangMau);
   const viDu = viDuMau(mau, kyNang ?? kn);
   const [go, setGo] = useState<string | null>(null);
   useEffect(() => { if (autoFocus) { o.current?.focus(); if (!value.trim()) veNhanDau(o.current); } }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const hien = hienMau(value, go, mau);
-  const o1 = (
+  const veDau = () => {
+    if (!soan) { o.current?.focus(); veNhanDau(o.current); return; }
+    khung.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
+    requestAnimationFrame(() => window.getSelection()?.modify('move', 'forward', 'lineboundary'));
+  };
+  const o1 = soan ? (
+    <div ref={khung}><OSoan thap viDu={viDu.map((x, i) => [`${mau[i]}:`, x] as const)} id={r.id} ariaLabel={soan} invalid={r['aria-invalid'] === true} describedBy={r['aria-describedby']} readOnly={r.readOnly} onBlur={r.onBlur as (() => void) | undefined}
+      value={hien} onChange={(x) => { setGo(x); onChange(raMau(x, mau)); }} /></div>
+  ) : (
     <span className="relative block">
       <textarea className="field block w-full" {...r} ref={o} value={hien} onScroll={() => { if (mo.current && o.current) mo.current.scrollTop = o.current.scrollTop; }}
         onChange={(e) => { setGo(e.target.value); onChange(raMau(e.target.value, mau)); }} />
@@ -34,5 +43,5 @@ export function OMau({ mau, value, onChange, autoFocus, kyNang, layLai, ...r }: 
       </div>}
     </span>
   );
-  return !layLai || hien.trim() || r.readOnly ? o1 : <>{o1}<button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => { setGo(null); o.current?.focus(); veNhanDau(o.current); }}>{t('Lấy lại mẫu')}</button></>;
+  return !layLai || hien.trim() || r.readOnly ? o1 : <>{o1}<button type="button" className="link-nho min-h-[44px] sm:min-h-0" onClick={() => { setGo(null); veDau(); }}>{t('Lấy lại mẫu')}</button></>;
 }

@@ -64,6 +64,10 @@ export function NhapViec({ khoa, cu, children }: { khoa: string; cu?: string | n
   const v = useMemo<NhapPanel>(() => ({ viec: khoa, cu, coChu, bao, xoa: () => { const traLai = xoaNhapViec(khoNhap(), khoa); boHet(); return traLai; } }), [khoa, cu, coChu, bao, boHet]);
   return <NhapCuaPanel.Provider value={v}>{children}</NhapCuaPanel.Provider>;
 }
+/** Như `NhapViec`, chỉ khi nơi mở chưa có kho nháp (Case mở từ hồ sơ HV, lớp, chuông). Trong Công việc thì dùng kho của việc đang mở. */
+export function GiuNhapViec({ khoa, children }: { khoa: string; children: ReactNode }) {
+  return useContext(NhapCuaPanel) ? <>{children}</> : <NhapViec khoa={khoa}>{children}</NhapViec>;
+}
 /** Tập ô (khoá `o`) đang còn chữ: [còn ô nào, báo một ô, bỏ hết]. */
 function useTapCoChu(): [boolean, (o: string, co: boolean) => void, () => void] {
   const [oCoChu, setOCoChu] = useState<ReadonlySet<string>>(() => new Set());
@@ -653,10 +657,10 @@ export function KhungPanel({ tieuDe: tieuDeGoc, hocVien, lop, phu, rong: rongRie
             {chan.dongTren}
             {/* RA-UI-1 (mockup `v7/khai-bac-lo.html` #w375): 375 — dòng trạng thái / đếm lên đầu chân, mọi nút chia đều MỘT hàng (Huỷ | Lưu, Lưu không còn nhỏ lệch trái). */}
             {/* NHẸ HƠN (v23 `.pn-chan`): chân MỘT hàng mỏng ≥ 52 px — trái trạng thái lưu, phải nút. */}
-            <div className="flex min-h-[52px] flex-wrap items-center gap-2 py-2 px-5 sm:[&_.btn]:h-9 max-sm:px-4 max-sm:[&>.btn]:flex-1 max-sm:[&>.btn]:justify-center">
+            <div className="flex min-h-[52px] flex-wrap items-center gap-2 py-2 px-5 [&:has([data-con-thieu])>.chan-trai]:hidden sm:[&_.btn]:h-9 max-sm:px-4 max-sm:[&>.btn]:flex-1 max-sm:[&>.btn]:justify-center">
               {huy && !chan.huyPhai && nutHuy(huy, chan)}
               {chan.xoa && <button type="button" className="btn btn-danger min-h-[44px] sm:min-h-0" onClick={chan.xoa.onClick}>{chan.xoa.nhan ?? t('Xoá')}</button>}
-              {trai ? <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px] max-sm:order-first max-sm:basis-full has-[[role=alert]]:order-first has-[[role=alert]]:basis-full">{trai}</span> : <span className="flex-1 max-sm:hidden" />}
+              {trai ? <span className="chan-trai flex min-w-0 flex-1 items-center gap-2 text-[13px] max-sm:order-first max-sm:basis-full has-[[role=alert]]:order-first has-[[role=alert]]:basis-full">{trai}</span> : <span className="chan-trai flex-1 max-sm:hidden" />}
               {huy && chan.huyPhai && nutHuy(huy, chan)}
               {taoKhe && <span ref={setKheRieng} className="contents" />}
               {chan.phu}
