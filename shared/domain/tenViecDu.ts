@@ -129,7 +129,7 @@ function motViec(it: ViecCoTen): [string, (string | null)?, (string | null)?] {
 
 /** `dauMuc` = tên đầu mục đang đứng: phần trùng đúng chữ để trống (mục "Trao đổi với PH" → còn "Vi phạm WL3"). Dòng gộp: phần mọi việc đều giống. */
 export function tenViecDu(it: ViecCoTen, o: { dauMuc?: string | null } = {}): TenViecDu {
-  const [viec, dau, nhat] = motViec(it);
+  const [viec, dau, nhat] = motViec(it.tieuDe ? it : { ...it, tieuDe: '' });   // dòng dựng từ bước Tuyến cũ có thể thiếu tiêu đề
   const x: TenViecDu = it.con?.length && !laChaSos(it) ? tenViecNhom((it.con as readonly ViecCoTen[]).map((c) => tenViecDu(c))) : { viec, dau: dau || null, nhat: nhat || null };
   const muc = o.dauMuc;
   if (!muc) return x;
