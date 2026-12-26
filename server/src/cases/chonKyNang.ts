@@ -30,8 +30,9 @@ export function choChon(attemptId: number): boolean {
     AND NOT EXISTS (SELECT 1 FROM sos_coordination_actions b WHERE b.attempt_id = ?1 AND b.preset = 1 AND b.kind != c.kind)`).get(attemptId);
 }
 
-export function datCho(caseIds: readonly number[]): void {
-  if (caseIds.length) db().prepare(`UPDATE sos_cases SET chon_sos = 'cho', dismiss_reason_text = NULL WHERE status != 'done' AND id IN (SELECT value FROM json_each(?))`).run(JSON.stringify(caseIds));
+/** Chỉ Case đang theo CHÍNH lượt này: MT cũ đủ điểm muộn thì Case đã theo MT sau giữ nguyên (không thì kẹt "chờ chọn", dòng chọn của MT sau đã xong). */
+export function datCho(attemptId: number, caseIds: readonly number[]): void {
+  if (caseIds.length) db().prepare(`UPDATE sos_cases SET chon_sos = 'cho', dismiss_reason_text = NULL WHERE status != 'done' AND attempt_id = ? AND id IN (SELECT value FROM json_each(?))`).run(attemptId, JSON.stringify(caseIds));
 }
 
 /** Kỹ năng của lượt, xếp L R W1 W2 S. Một câu. */

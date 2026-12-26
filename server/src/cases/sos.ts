@@ -574,7 +574,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
   }
 
   /* Mức SOS của cả lượt có thể đã đổi: gợi ý điền sẵn CHƯA xác nhận đi theo mức mới nhất (đặc tả §4). Cái đã xác nhận không bị đụng. */
-  datCho(giuCho);
+  datCho(attempt.id, giuCho);
   /* Kỹ năng chờ chọn ở MT trước mà lượt này không còn dưới, hoặc lượt này không hỏi (KCK, mốc không có bước): SAU vòng trên, Case lượt này nhận thì đã theo lượt này. */
   if (openHere.some((c) => c.chon_sos && (!cho || !giuCho.includes(c.id)))) chinhKyNangCho(p.userId, attempt.student_id);
   if (autoCases && !kck) {

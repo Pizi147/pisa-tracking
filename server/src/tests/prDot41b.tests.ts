@@ -445,6 +445,16 @@ export async function runPrDot41bTests(t: any) {
     mo(GVCN, than([], [], MT2), MT2);
     bang([paCho(L).length, cs(L).chon_sos, cs(L).han_xac_nhan], [1, null, HAN(MUC(MT2))], 'sau khi mở MT2');
   }));
+  check('41b-7f · MT1 mới có điểm L, MT2 chốt và mở tuyến trước, rồi MT1 mới đủ điểm: Case L đang theo MT2 giữ nguyên, không về chờ chọn', thu(() => {
+    dung(MT1); diem(MT1, 'L', 3); dung(MT2, true);
+    for (const [k, b] of Object.entries({ L: 3, R: 7, W1: 7, W2: 7, S: 7 })) diem(MT2, k, b);
+    mo(GVCN, than([], [], MT2), MT2);
+    const xem = () => moCua().map((c) => [c.topic, c.attempt_id, c.chon_sos]), truoc = xem();
+    bang(truoc, [['listening', MT2, null]], 'Case ở MT2');
+    m1({ S: 7 });
+    assert(!!dongChon(MT1), 'MT1 vào muộn không có dòng chọn');
+    bang(xem(), truoc, 'Case sau khi MT1 chốt muộn');
+  }));
   check('41b-7c · MT2 hết SOS khi thẻ MT1 còn chờ: thẻ đóng, không Case treo; MT2 còn SOS ở S: S về chờ chọn ở MT2', thu(() => {
     const a = choDuyet();
     m2({ L: 7, S: 7 });

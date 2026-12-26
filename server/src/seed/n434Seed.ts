@@ -38,7 +38,7 @@ export function buildChoChonDemo(conn: any, n = 3): number {
         conn.prepare('DELETE FROM case_interventions WHERE case_id = ?').run(id);
         conn.prepare('UPDATE sos_cases SET tam = 1, han_xac_nhan = NULL WHERE id = ?').run(id);
       }
-      datCho(cho);
+      datCho(a.id, cho);
     });
     lam += 1;
   }
