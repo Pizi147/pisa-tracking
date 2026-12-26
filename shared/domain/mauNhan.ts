@@ -40,6 +40,12 @@ export function gonMau(chu: string, mau: Mau): string {
   }).join('\n').trim();
 }
 
+/** Ô nhãn mẫu báo ra ngoài chữ gì khi người dùng gõ `go`: chưa viết gì ngoài nhãn thì chữ trống. */
+export const raMau = (go: string, mau: Mau): string => (chuThat(go, mau) ? go : '');
+/** Chữ hiện trong ô: `giaTri` của nơi gọi; đang trống thì giữ đúng chữ vừa gõ (kể cả đã xoá hết nhãn). Chưa gõ, hoặc nơi gọi vừa xoá chữ thật: điền nhãn. */
+export const hienMau = (giaTri: string, go: string | null, mau: Mau): string =>
+  (giaTri.trim() ? giaTri : go !== null && !chuThat(go, mau) ? go : dienMau('', mau));
+
 /** Hai bản khác nhau chỉ ở nhãn điền sẵn thì coi là một. */
 export const giongMau = (a: string, b: string, mau: Mau): boolean => gonMau(dienMau(a, mau), mau) === gonMau(dienMau(b, mau), mau);
 

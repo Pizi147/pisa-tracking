@@ -1396,7 +1396,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
       const kvKe = a ? expectationFor(a.target_at_attempt ?? null, a.attempt_no + 1, a.route, a.created_at) : null;
       const nx = a ? nhanXetThieu(p, a, k!.r, k!.diem) : [];
       /* PTA 22/12: chưa có PA thì dòng Case không có phần PA (không "—"); "Chờ mô tả Case" theo nguyên nhân / mô tả, kể cả khi đã có PA. */
-      const csL = a && can(p, PERMISSIONS.ATTEMPT_VIEW, { studentId: a.student_id }) ? caseTuJson(w?.cs) : [];
+      const csL = a && can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { studentId: a.student_id }) ? caseTuJson(w?.cs) : [];
       const cs = csL.map((x) => [`**${tenMon(a?.programme_code ?? null, x.kyNang)}**`, CHU_TT_CASE[x.trangThai], x.nguyenNhan,
         x.cacPa.map((y) => y.ten ?? INTERVENTION_KIND_LABEL[y.loai as keyof typeof INTERVENTION_KIND_LABEL] ?? y.loai).join(', ') || null, x.nguoiGiu].filter(Boolean).join(' · '));
       const moTa: MoTaBaoPh = {

@@ -49,12 +49,12 @@ export function ONhanXet({ nhan, phu, giaTri, onLuu, nenCo = false, kyNang = nul
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight + 2}px`;
   }, [nhap]);
+  const gui = mau ? gonMau(nhap, mau) : nhap.trim();
   const luu = async () => {
     if (tt === 'dang') return;
-    const gui = mau ? gonMau(nhap, mau) : nhap.trim();
     if (!gui) setNhap('');
     if (gui === (mau ? gonMau(giaTri ?? '', mau) : (giaTri ?? '').trim())) { sua.current = false; return; }
-    if (nhap.trim().length > toiDa) { setTt('dai'); return; }   // N35 (chữ cũ dài không đổi đã thoát ở dòng trên)
+    if (gui.length > toiDa) { setTt('dai'); return; }   // N35 (chữ cũ dài không đổi đã thoát ở dòng trên)
     setTt('dang');
     const ok = await onLuu(gui || null);
     setTt(ok ? 'xong' : 'loi');
@@ -67,7 +67,7 @@ export function ONhanXet({ nhan, phu, giaTri, onLuu, nenCo = false, kyNang = nul
         <span className="shrink-0 whitespace-nowrap font-medium text-slate-300">{nhan}</span>
         {phu && <span className="min-w-0 truncate text-slate-500" title={phu}>{phu}</span>}
         <span className="ml-auto flex items-baseline gap-2">
-          <DemChu n={nhap.trim().length} toiDa={toiDa} />
+          <DemChu n={gui.length} toiDa={toiDa} />
           {tt === 'dai' && <span className="font-semibold text-bad">{t('Chưa lưu — tối đa {toiDa} ký tự', { toiDa })}</span>}
           {tt === 'dang' && <span className="text-slate-500">{t('Đang lưu…')}</span>}
           {tt === 'xong' && <span className="text-slate-500">{t('Đã lưu')}</span>}

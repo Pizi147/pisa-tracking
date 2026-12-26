@@ -7,7 +7,7 @@ import type { YThucTestKit } from './yThuc.tests.ts';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrDot39bTests(t: YThucTestKit) {
-  const { check, assert, conn, P, classId } = t;
+  const { check, checkAsync, assert, conn, P, classId } = t as any;
   const d: any = await import('../../../shared/domain/index.ts');
   const cases: any = await import('../cases/cases.ts');
   const intake: any = await import('../classes/intake.ts');
@@ -15,6 +15,9 @@ export async function runPrDot39bTests(t: YThucTestKit) {
   const hanhTrinh: any = await import('../students/hanhTrinh.ts');
   const attempts: any = await import('../fasttrack/attempts.ts');
   const profile: any = await import('../students/profile.ts');
+  const phoiHop: any = await import('../yThuc/phoiHop.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
   const { demoToday } = await import('../demoConfig.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   console.log('\nĐợt 39b · nhãn mẫu · tên phương án · bài đã làm');
@@ -82,6 +85,16 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     bang((conn.prepare('SELECT note, outcome FROM case_followups WHERE intervention_id = ?').all(ivId) as any[]).map((x) => ({ ...x })), [{ note: 'Tốt 1', outcome: 'improved' }], 'chữ cũ 5 ký tự');
   }));
 
+  check('39b-1c · ô nhãn mẫu: mở ô trống thì điền nhãn, sau đó giữ đúng chữ người gõ (xoá được nhãn); nơi gọi chỉ nhận chữ trống khi chưa viết gì', () => {
+    const NHAN = d.dienMau('', ND);
+    bang(d.hienMau('', null, ND), NHAN, 'vừa mở');
+    for (const go of ['', 'Tập trung: ', NHAN]) bang([d.raMau(go, ND), d.hienMau(d.raMau(go, ND), go, ND)], ['', go], `gõ ${JSON.stringify(go)}`);
+    const co = 'Nghe chép\nLưu ý: ';
+    bang([d.raMau(co, ND), d.hienMau(co, co, ND)], [co, co], 'có chữ thật');
+    bang(d.hienMau('Bản khác', co, ND), 'Bản khác', 'chữ của nơi gọi thắng');
+    bang(d.hienMau('', co, ND), NHAN, 'nơi gọi xoá ô: điền lại nhãn');
+  });
+
   // ---------------------------------------------------------------- Việc 2 · tên phương án khi chọn "Khác"
   const DAI = 'Học nhóm tối thứ Ba với hai bạn cùng lớp ở chi nhánh Mỹ Đình';   // 60 ký tự, PA cũ trước trần 40
   const paKhac = (o: any = {}) => {
@@ -124,6 +137,52 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     bang(d.thanSuaPa({ ...g, ghiRo: 'Học đôi' }, g, { moi: '', cu: null }), { ghiRoKhac: 'Học đôi' }, 'thân gửi khi chỉ đổi tên');
     bang(d.loiFormPa({ ...g, ghiRo: 'a'.repeat(41) }, { goc: g }).map((x: any) => x.khoa), ['ghi-ro'], 'form báo tên quá 40');
     bang(d.loiFormPa({ ...g, ghiRo: DAI }, { goc: { ...g, ghiRo: DAI } }), [], 'tên cũ dài không đổi thì không báo');
+  }));
+
+  await checkAsync('39b-2d · nút Dịch nội dung PA "Khác" có tên: máy chủ băm đúng phần Nội dung đang hiện, không kèm tên; loại khác giữ nguyên văn', async () => {
+    const crypto = await import('node:crypto');
+    const dich: any = await import('../dich/dich.ts');
+    const env0 = process.env.OPENAI_API_KEY;
+    process.env.OPENAI_API_KEY = 'sk-test-39b';
+    const gui: string[] = [];
+    dich.datFetchDich(async (_u: string, init: any) => { gui.push(init.body); return new Response(JSON.stringify({ choices: [{ message: { content: 'EN' } }] })); });
+    conn.exec('BEGIN IMMEDIATE');
+    try {
+      const { ivId } = paKhac();
+      const thay = d.moTaPa(dong('case_interventions', ivId));
+      const r = await dich.dich(P.lrTeacher, { bang: 'case_interventions', id: ivId, cot: 'description', den: 'en' });
+      bang(r.gocBam, crypto.createHash('sha256').update(thay.trim()).digest('hex').slice(0, 16), 'gocBam');
+      assert(gui.length === 1 && !gui[0].includes('Học nhóm tối thứ Ba'), 'gửi cả tên phương án đi dịch');
+      conn.prepare("UPDATE case_interventions SET kind = 'tutor', description = 'A — B' WHERE id = ?").run(ivId);
+      bang(dich.NGUON_DICH.case_interventions.doc(P.lrTeacher, ivId, 'description', null).chu, 'A — B', 'loại khác');
+    } finally {
+      conn.exec('ROLLBACK'); xoaNho(); dich.datFetchDich(null);
+      if (env0 === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = env0;
+    }
+  });
+
+  check('39b-2e · sửa lần ghi "Thay PA" cũ có tên dài hơn 40: giữ tên thì lưu được, đổi sang tên dài khác thì chặn', () => thu(() => {
+    const { ivId } = caseMotPa();
+    const than = (o: any = {}) => ({ decision: 'replace', outcome: 'partial', note: 'HV nghe số đúng nhiều hơn', decisionNote: 'đổi cách học',
+      newPlan: { kind: 'other_proposal', description: 'nghe chép theo cặp', ghiRoKhac: 'Học nhóm tối', ...o } });
+    const f = ghi(ivId, than());
+    const moi = () => conn.prepare('SELECT n.* FROM case_interventions c JOIN case_interventions n ON n.id = c.superseded_by WHERE c.id = ?').get(ivId) as any;
+    conn.prepare('UPDATE case_interventions SET description = ? WHERE id = ?').run(`${DAI} — nghe chép theo cặp`, moi().id);
+    cases.suaKetQua(P.lrTeacher, f, than({ ghiRoKhac: DAI, description: 'nghe chép và đọc to' }));
+    bang([d.tenKhac(moi()), d.moTaPa(moi())], [DAI, 'nghe chép và đọc to'], 'giữ tên cũ, đổi nội dung');
+    const cuoi = (conn.prepare('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?').get(ivId) as any).id;
+    chan400(() => cases.suaKetQua(P.lrTeacher, cuoi, than({ ghiRoKhac: `${DAI}!` })), 'tên dài khác', /61/);
+    assert(/loiFormPa\(paThay, \{ tienTo: 'moi-', goc: sua\?\.giaTri\.newPlan\?\.kind === paThay\.kind \? dau\.thay : undefined \}\)/.test(fs.readFileSync(path.join(process.cwd(), 'web/src/modules/cases/CapNhatTuan.tsx'), 'utf8')), 'form Thay PA chưa so với bản cũ');
+  }));
+
+  check('39b-2f · bảng Trao đổi với PH: người chỉ có vai BPXL không thấy dòng Case; Admin thấy', () => thu(() => {
+    const r = conn.prepare(`SELECT x.id ph, b.id cn FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id AND COALESCE(a.kind, 'mock') = 'mock'
+      JOIN classes c ON c.id = a.class_id JOIN branches b ON b.id = c.branch_id JOIN case_signals g ON g.attempt_id = x.attempt_id AND g.status != 'withdrawn' JOIN sos_cases s ON s.id = g.case_id AND s.tam = 0
+      WHERE x.kind = 'talk_family' AND x.status != 'removed' ORDER BY x.id LIMIT 1`).get() as any;
+    assert(r, 'bộ mẫu thiếu việc Trao đổi với PH có Case');
+    const uid = accounts.createAccount(P.admin, { email: `d39b.bpxl${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d39b', fullName: 'Thử BPXL D39b', roles: [{ role: 'scheduler', branches: [] }] }).userId;
+    const co = (p: any) => { xoaNho(); return !!phoiHop.moTaBaoPhLo(p, [r.ph]).get(r.ph).dong.find((x: any) => x.nhan === 'Case'); };
+    bang([co(P.admin), co(loadPrincipal(uid))], [true, false], 'dòng Case');
   }));
 
   check('39b-2c · nơi hiện PA "Khác" dùng tên phương án: Case, thẻ duyệt, Hành trình, lịch sử', () => thu(() => {
@@ -199,15 +258,17 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     bang(g.bai, BAI, 'Hoàn tác lần sửa gửi lại bài cũ');
   }));
 
-  check('39b-3b · gợi ý bài: chữ của chính mình hoặc có ở từ hai Case, cùng kỹ năng; không trả kết quả; Case không xem được thì 403', () => thu(() => {
-    const kho = (topic: string, p: any, bai: string) => {
-      const { caseId, ivId } = caseMotPa({ topic, p: P.admin });
+  check('39b-3b · gợi ý bài: chữ của chính mình hoặc có ở từ hai HV, cùng kỹ năng; không trả kết quả; Case không xem được thì 403', () => thu(() => {
+    const kho = (topic: string, p: any, bai: string, sid?: number) => {
+      const { caseId, ivId } = caseMotPa({ topic, p: P.admin, sid });
       const f = ghi(ivId, { p: P.admin, bai: [{ bai, kq: 'KQ rieng' }] });
       conn.prepare('UPDATE case_followups SET observer_user_id = ? WHERE id = ?').run(p.userId, f);
       return caseId;
     };
     const caseId = kho('listening', P.admin, 'Cambridge 15 Test 2 HV An');
     kho('listening', P.admin, 'Map labelling'); kho('listening', P.admin, 'map Labelling');
+    const motHv = hvMoi();
+    for (let i = 0; i < 2; i++) conn.prepare("UPDATE sos_cases SET status = 'done' WHERE id = ?").run(kho('listening', P.admin, 'Sổ riêng của HV Bình', motHv));
     kho('listening', P.lrTeacher, 'Form completion của tôi');
     kho('reading', P.admin, 'Matching Headings'); kho('reading', P.admin, 'Matching Headings');
     const ds = cases.goiYBai(P.lrTeacher, caseId) as string[];
@@ -235,7 +296,8 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     bang(cot('speaking', 'nhan_xet_phu_trach'), null, 'GV phụ trách');
     const web = (f: string) => fs.readFileSync(path.join(process.cwd(), 'web/src', f), 'utf8');
     assert(/mau && !x\.trim\(\) \? dienMau\('', mau\) : x/.test(web('modules/cases/TaiCho.tsx')), 'OGoTuLuu chỉ điền ô trống');
-    assert(/const hien = value\.trim\(\) \? value : trong;/.test(web('ui/OMau.tsx')), 'OMau chỉ điền ô trống');
+    assert(/const hien = hienMau\(value, go, mau\);/.test(web('ui/OMau.tsx')) && /onChange\(raMau\(/.test(web('ui/OMau.tsx')), 'OMau chỉ điền nhãn lúc mở');
     assert(/if \(mau && !nhap\.trim\(\)\)/.test(web('modules/fasttrack/NhanXet.tsx')) && /if \(canNhom && !nx\.trim\(\)\)/.test(web('modules/fasttrack/HopNhapDiemHop.tsx')), 'nhận xét MT chỉ điền ô trống');
+    assert(/if \(gui\.length > toiDa\)/.test(web('modules/fasttrack/NhanXet.tsx')) && /<DemChu n=\{gui\.length\}/.test(web('modules/fasttrack/NhanXet.tsx')), 'trần nhận xét phải đo chữ gửi đi');
   }));
 }

@@ -326,7 +326,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
     ...(decision === 'ask_manager' ? [{ khoa: 'ly-do', nhan: t('Cần Head giúp gì'), toiThieu: CHU_TOI_THIEU_CASE }] : []),
   ];
   const loi = dsLoi(LUAT, { 'ket-qua': outcome, 'tien-trien': progress, 'quyet-dinh': decision, 'ly-do': reason });
-  if (decision === 'replace') loi.push(...loiFormPa(paThay, { tienTo: 'moi-' }));   // khoá riêng: không đụng ô Số buổi tuần này
+  if (decision === 'replace') loi.push(...loiFormPa(paThay, { tienTo: 'moi-', goc: sua?.giaTri.newPlan?.kind === paThay.kind ? dau.thay : undefined }));   // khoá riêng: không đụng ô Số buổi tuần này
   if (ketThucVang && !reason.trim()) loi.push({ khoa: 'ly-do-kt', nhan: t('Lý do kết thúc'), lyDo: t('Ghi lý do (vd HV vắng, không xếp bù)') });
   if (coMiniTest && khongLamMt && !lyDoMt) loi.push({ khoa: 'ly-do-khong-lam', nhan: t('Lý do không làm Mini Test'), lyDo: t('Ghi lý do ngắn') });
   if (coMiniTest && !mtGiuPt && !khongLamMt) {

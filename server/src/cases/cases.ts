@@ -1110,7 +1110,7 @@ export function recordIntervention(p: Principal, caseId: number, input: {
   soBuoi?: unknown;
   /** OV-13b: "Đề xuất PA khác" — PA mới chờ duyệt thay PA mặc định `thayPaId` (`doiPa.ts` kiểm trước, kể cả quyền). */
   doiPa?: { thayPaId: number; lyDo: string; goc: { kind: string; chay: boolean }; followupId?: number | null };
-}, opts: { daKiemQuyen?: boolean; khongTraCase?: boolean } = {}) {
+}, opts: { daKiemQuyen?: boolean; khongTraCase?: boolean; /** Tên đang lưu của PA "Khác" vừa đảo (`suaKetQua`): giữ nguyên thì không kiểm độ dài. */ tenPaCu?: string | null } = {}) {
   const conn = db();
   const c = loadCase(caseId);
   if (!opts.daKiemQuyen) {
@@ -1150,7 +1150,7 @@ export function recordIntervention(p: Principal, caseId: number, input: {
   }
   /* T13, Đợt 39b: PA đề xuất "Khác" cần Tên phương án 3 đến 40 ký tự; không có cột riêng nên ghép `{ghi rõ} — {mô tả}` (Q9). */
   if (input.kind === 'other_proposal') {
-    const sai = kiemTenPa(input.ghiRoKhac);
+    const sai = kiemTenPa(input.ghiRoKhac, opts.tenPaCu);
     if (sai) throw loi(400, 'PA đề xuất "Khác": {loi}.', { loi: sai });
   }
   const description = ghepPa(input.kind, input.ghiRoKhac ?? '', moTa);
@@ -4492,6 +4492,8 @@ function updateResultGoc(p: Principal, interventionId: number, input: {
   nguoiDayCu?: { userId: number | null; name: string | null };
   /** S4-LUAT (a): `suaKetQua` đường đảo — ghi chú của lần ghi cũ; gửi lại đúng chữ đó thì không chặn ≥ 8 ký tự (lần ghi trước luật). */
   noteCu?: string;
+  /** `suaKetQua` đường đảo: tên PA "Khác" của lần Thay PA đang sửa (PA đặt tên trước trần 40). */
+  tenPaCu?: string | null;
   /** N151: bỏ chặn kỳ — Sửa lần ghi cũ (`suaKetQua`) và dữ liệu mẫu (seed ghi lần đã qua). */
   boQuaKy?: boolean;
 } = {}): ReturnType<typeof caseDetail> | null {
@@ -4629,7 +4631,7 @@ function updateResultGoc(p: Principal, interventionId: number, input: {
   }
   /* T13: thay sang PA đề xuất "Khác" — báo thiếu Ghi rõ TRƯỚC khi ghi gì (`recordIntervention` kiểm lại lần nữa). */
   if (nextStep === 'propose' && input.newPlan?.kind === 'other_proposal') {
-    const sai = kiemTenPa(input.newPlan.ghiRoKhac ?? input.ghiRoKhac);
+    const sai = kiemTenPa(input.newPlan.ghiRoKhac ?? input.ghiRoKhac, opts.tenPaCu);
     if (sai) throw loi(400, 'PA đề xuất "Khác": {loi}.', { loi: sai });
   }
   /* PR-LT2b: lần ghi cuối của PA GIỮ Mini Test = ghi Mini Test (một bài cho cả bộ). PA khác của bộ không đòi (Đợt 11 · Việc 7). Kiểm TRƯỚC khi ghi gì. */
@@ -4755,7 +4757,7 @@ function updateResultGoc(p: Principal, interventionId: number, input: {
         rescheduleTarget: input.newPlan!.rescheduleTarget ?? null,
         ghiRoKhac: input.newPlan!.ghiRoKhac ?? input.ghiRoKhac ?? null,
         soBuoi: input.newPlan!.soBuoi,
-      }) as any;
+      }, { tenPaCu: opts.tenPaCu }) as any;
       created = (conn
         .prepare('SELECT id FROM case_interventions WHERE case_id = ? ORDER BY id DESC LIMIT 1')
         .get(iv.case_id) as any)?.id ?? null;
@@ -5210,7 +5212,7 @@ function suaKetQuaGoc(p: Principal, followupId: number, input: VaoKetQua) {
     docTruocGhi([docMax, () => docPaTheoId(iv.id), () => daDayCua(iv.id)]);   // hai câu sau: `updateResult` đọc đầu tiên
     const truocMax = docMax();
     updateResult(p, iv.id, vao.bai === undefined ? { ...vao, bai: docBai(chinh.metrics) } : vao, { boQuaKy: true, diemCu: parseMetrics(chinh.metrics), khongTraCase: true, giuYeuCau: !!x.the, giuCu: laLanGhiCu(chinh, vao, buoiTruoc), buoiTruoc,
-      nguoiDayCu: { userId: chinh.phu_trach_user_id ?? null, name: chinh.phu_trach_ten ?? null }, noteCu: String(chinh.note ?? '').trim() });   // OV-12h: lần ghi cũ không số buổi
+      nguoiDayCu: { userId: chinh.phu_trach_user_id ?? null, name: chinh.phu_trach_ten ?? null }, noteCu: String(chinh.note ?? '').trim(), tenPaCu: x.paMoi && tenKhac(x.paMoi) });   // OV-12h: lần ghi cũ không số buổi
     const moi = conn.prepare('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1').get(iv.id) as any;
     /* Quản lý sửa hộ: lần ghi vẫn là của người đã ghi (họ còn sửa tiếp được); ai sửa nằm ở nhật ký. */
     if (chinh.observer_user_id !== p.userId) {
@@ -5506,22 +5508,22 @@ export function moSuaKetQua(p: Principal, followupId: number) {
 }
 
 /**
- * GỢI Ý ô "Bài, dạng bài" (Đợt 39b): chữ đã gõ ở 300 lần ghi mới nhất cùng kỹ năng — của chính người xem, hoặc có ở từ hai Case (chữ một GV khác gõ cho một HV
+ * GỢI Ý ô "Bài, dạng bài" (Đợt 39b): chữ đã gõ ở 300 lần ghi mới nhất cùng kỹ năng — của chính người xem, hoặc có ở từ hai HV (chữ một GV khác gõ cho một HV
  * thì không ra). Chỉ trả tên bài, không trả kết quả. Quyền xem Case thường, không kèm quyền chỉ xem cả chi nhánh.
  */
 export function goiYBai(p: Principal, caseId: number): string[] {
   const { c } = kiemXemCase(p, caseId);
-  const rows = db().prepare(`SELECT f.case_id, f.observer_user_id, f.metrics FROM case_followups f CROSS JOIN sos_cases sc ON sc.id = f.case_id
-      WHERE sc.topic IS ? ORDER BY f.id DESC LIMIT 300`).all(c.topic ?? null) as { case_id: number; observer_user_id: number | null; metrics: string | null }[];
-  const gom = new Map<string, { chu: string; cuaToi: boolean; caseIds: Set<number> }>();
+  const rows = db().prepare(`SELECT ${HV_CUA_CASE()} AS hv, f.observer_user_id, f.metrics FROM case_followups f CROSS JOIN sos_cases sc ON sc.id = f.case_id
+      WHERE sc.topic IS ? ORDER BY f.id DESC LIMIT 300`).all(c.topic ?? null) as { hv: number | null; observer_user_id: number | null; metrics: string | null }[];
+  const gom = new Map<string, { chu: string; cuaToi: boolean; hv: Set<number | null> }>();
   for (const r of rows) for (const { bai } of docBai(r.metrics)) {
     if (!bai) continue;
     const khoa = bai.toLocaleLowerCase('vi');
-    const g = gom.get(khoa) ?? { chu: bai, cuaToi: false, caseIds: new Set<number>() };
-    g.cuaToi ||= r.observer_user_id === p.userId; g.caseIds.add(r.case_id);
+    const g = gom.get(khoa) ?? { chu: bai, cuaToi: false, hv: new Set<number | null>() };
+    g.cuaToi ||= r.observer_user_id === p.userId; g.hv.add(r.hv);
     gom.set(khoa, g);
   }
-  return [...gom.values()].filter((g) => g.cuaToi || g.caseIds.size > 1).slice(0, 20).map((g) => g.chu);
+  return [...gom.values()].filter((g) => g.cuaToi || g.hv.size > 1).slice(0, 20).map((g) => g.chu);
 }
 
 /**
