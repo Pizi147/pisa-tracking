@@ -2,7 +2,7 @@ import { db } from '../db.ts';
 import { interventionKindsFor, NHAN_LOAI_PA_GOC,
   CASE_CATEGORY_SHORT, nguongMiniTest, hanGhiBu, paKyCua, categoryOf, type CaseCategory, type DongPa, type DongPaKy,
   INTERVENTION_KIND_LABEL, NGUONG_IT_DU_LIEU, NHAN_HO_KY_NANG, hoKyNang, issueBranchOf, issueLabel, loiKhoangTuan, mondayOfDate, nenDung,
-  tuDauKhoang, tuanTrungVi,
+  tuDauKhoang, tuanTrungVi, moTaPa, tenKhac,
   type ChuongTrinh, type DongHieuQuaPa, type HieuQuaPaKetQua, type HoKyNang, type InterventionKind,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, HttpError } from '../util.ts';
@@ -40,6 +40,10 @@ function paTrongKhoang(l: LocPa): Plan[] {
   return l.gv ? all.filter((r) => r.chuCase === l.gv) : all;
 }
 
+/** PA chưa ghi kết quả còn bổ sung được (PA đã bị thay thì không) — bảng này và Kỹ năng và phương án (39c). */
+const chuaGhiCua = (rows: readonly Plan[]) => rows.filter((r) => r.group === 'undetermined' && !r.supersededBy).map((r) => r.id);
+export const demChuaGhi = (l: LocPa): number => chuaGhiCua(paTrongKhoang(l)).length;
+
 /** PA CÓ KẾT QUẢ (tiến bộ / không) trong phạm vi — MỘT hàm cho Hiệu quả PA lọc `gv` và cột "PA hiệu quả" của bảng giáo viên. */
 export function paCoKetQua(l: LocPa): PaHieuQua[] {
   return paTrongKhoang(l).filter((r) => r.group !== 'undetermined').map((r) => ({ ...r, boTroSau: !!r.nhomBoTro?.startsWith('mt:') }));
@@ -76,7 +80,7 @@ function dongThoiCua(pa: Plan[]): Set<number> {
 }
 
 /** Đọc + kiểm bộ lọc (400 khi `gv`/`tu`/`den` sai). `gv` ngoài phạm vi người xem → rỗng, không lộ số (phủ định). */
-function docLoc(p: Principal, f: FilterHieuQuaPa) {
+export function docLoc(p: Principal, f: FilterHieuQuaPa) {
   const pv = phamViPhanTich(p, f.branchId ?? null, f.classId ?? null);
   const today = demoToday();
   let tu: string; let den: string | null = null; let theoKhoang = false;
@@ -143,7 +147,7 @@ function tinh(p: Principal, f: FilterHieuQuaPa) {
   const tatCa = paTrongKhoang(d.l);
   const rows = tatCa.filter((r) => r.group !== 'undetermined');
   /* Đúng luật của `plansNeedingEvaluation` (PA đã bị thay không tính) nhưng dùng lại CÙNG kết quả `planOutcomes` — không truy vấn lần hai. */
-  const chuaGhiIds = tatCa.filter((r) => r.group === 'undetermined' && !r.supersededBy).map((r) => r.id);
+  const chuaGhiIds = chuaGhiCua(tatCa);
   const gvThem = rows.filter((r) => !r.quyChe);
 
   // Lỗi chính của các Case (PA GV thêm) — MỘT câu theo lô 400, lấy dòng có id nhỏ nhất.
@@ -304,8 +308,8 @@ function napPa(ivIds: readonly number[]): Map<number, DongPa> {
       const cat = (r.category ?? categoryOf(r.topic)) as CaseCategory | null;
       out.set(r.id, {
         id: r.id, studentId: r.student_id, ten: r.full_name ?? '', classId: r.lop_id ?? null, lop: r.lop ?? '', caseId: r.case_id,
-        kyNang: cat ? CASE_CATEGORY_SHORT[cat] ?? cat : null, loaiPa: INTERVENTION_KIND_LABEL[r.kind as InterventionKind] ?? (r.description || r.kind),
-        batDau: r.bat_dau ? String(r.bat_dau).slice(0, 10) : null, ketQua: kq, nguoiPhuTrach: r.nguoi ?? null, moTa: r.description || null,
+        kyNang: cat ? CASE_CATEGORY_SHORT[cat] ?? cat : null, loaiPa: tenKhac(r) ?? INTERVENTION_KIND_LABEL[r.kind as InterventionKind] ?? (r.description || r.kind),
+        batDau: r.bat_dau ? String(r.bat_dau).slice(0, 10) : null, ketQua: kq, nguoiPhuTrach: r.nguoi ?? null, moTa: moTaPa(r) || null,
       });
     }
   }

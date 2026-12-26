@@ -98,7 +98,8 @@ export function luotTrongKhoang(where: string, args: readonly unknown[]): any[] 
     .all(...args) as any[];
 }
 
-export type LuotPhanLoai = { loai: string; sosLevel: number | null; kyNangDuoi: string[] };
+/** `kyNangCo`: kỹ năng / môn có điểm (gồm mọi kỹ năng dưới kỳ vọng). */
+export type LuotPhanLoai = { loai: string; sosLevel: number | null; kyNangDuoi: string[]; kyNangCo: string[] };
 
 /**
  * PHÂN LOẠI LƯỢT — MỘT hàm cho bảng Tổng hợp (`tinh`) và góc "Đang SOS" của Học viên & Lớp (OV-12f): số em Đang SOS tuần X = số lượt có SOS ở
@@ -139,7 +140,10 @@ export function phanLoaiCacLuot(attempts: readonly any[]): Map<number, LuotPhanL
           entryBandsOf(bundle.scores.get(a.id) ?? []),
           bundle.skips.get(a.id) ?? [],
         );
-    out.set(a.id, { loai: thuong ? phanLoaiBaiThuong(a.kind, ev) : phanLoaiLuot(ev), sosLevel: ev.sosLevel ?? null, kyNangDuoi });
+    const kyNangCo = prog?.scoringMode === 'ratio'
+      ? Object.entries(ev.skills).filter(([, v]) => v.evaluable).map(([k]) => LEGACY_REGULAR_SKILL_MAP[k] ?? k)
+      : (bundle.scores.get(a.id) ?? []).filter((x) => x.band !== null).map((x) => x.skill as string);
+    out.set(a.id, { loai: thuong ? phanLoaiBaiThuong(a.kind, ev) : phanLoaiLuot(ev), sosLevel: ev.sosLevel ?? null, kyNangDuoi, kyNangCo: [...new Set([...kyNangCo, ...kyNangDuoi])] });
   }
   return out;
 }
@@ -274,6 +278,7 @@ function tinh(p: Principal, f: FilterTongHop) {
     if (st) for (const tap of [cha.tap, con.tap, tongTap]) them(tap, st.kq, a.id);
     if (a.attempt_no > 1) cha.coMt2 = con.coMt2 = tongCoMt2 = true;
     them(tongTap, 'hvLuot', a.student_id);   // V8-PT-2: "16 HV" ở thẻ Lượt MT — cùng tập lượt, +0 câu
+    for (const kn of pl.kyNangCo) them(tongTap, `co:${kn}`, a.student_id);   // 39c: mẫu của "Dưới kỳ vọng" ở Kỹ năng và phương án
     for (const kn of pl.kyNangDuoi) {
       for (const tap of [cha.tap, con.tap, tongTap]) them(tap, `kn:${kn}`, a.student_id);
       for (const m of [cha.luotEm, con.luotEm, tongLuotEm]) ganLuotEm(m, `kn:${kn}`, a.student_id, a);
@@ -372,6 +377,7 @@ export function tongHop(p: Principal, f: FilterTongHop, r = tinh(p, f), goc: Pri
     con: (d as any).conSorted?.length ? (d as any).conSorted.map(gon) : undefined,
   });
   return { theo: r.theo, ct: r.ct, cot: cols, hang: r.hang.map(gon), tong: soCuaTap(r.tongTap, oCols), soHv: r.tongTap.get('hvLuot')?.size ?? 0, tongCoDot: r.tongCoDot, scopeEmpty: r.scopeEmpty,
+    kyNang: Object.fromEntries([...r.tongTap].filter(([k]) => k.startsWith('co:')).map(([k, co]) => [k.slice(3), { duoi: r.tongTap.get(`kn:${k.slice(3)}`)?.size ?? 0, co: co.size }])),
     ...(r.ct === 'ft' && !r.tongCoMt2 ? { tongChiMt1: true } : {}), ...(ngoai(r.hang.flatMap((h) => [...h.cn])) ? { tongKhongCase: true } : {}) };
 }
 

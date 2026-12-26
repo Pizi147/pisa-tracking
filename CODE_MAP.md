@@ -52,7 +52,7 @@ sau đó viết tắt. Luật thuần (không đụng DB, máy chủ và web cù
 | Lưới nhập điểm cả lớp (FT · lớp thường · điện thoại) | `web/src/modules/cham/{LuoiChamLop,LuoiFT,LuoiThuong,MotKyNang}.tsx` | `GET /classes/:classId/cham` → `server/src/cham/canCham.ts` (`chamSheet`) |
 | Hồ sơ một lượt Mock `/mock-test/:id` | `web/src/modules/fasttrack/{MockDetailPage,ODiemLon,CaseLuotKn,DongThoiGianLuot}.tsx` | `GET /attempts/:id` → `server/src/fasttrack/attempts.ts` (`attemptDetail`) |
 | Hồ sơ một lượt lớp thường `/luot-test/:id` | `web/src/modules/fasttrack/LuotThuongPage.tsx` | `GET /regular/attempts/:id` → `server/src/normal/regular.ts` (`regularAttemptDetail`) |
-| Phân tích (Báo cáo · Test + SOS · Kết quả thi · Hiệu quả PA · GV · Ý thức) | `web/src/modules/phanTich/{PhanTichPage,PhanTich,BaoCao,TongHopTestSos,KetQuaThi,HieuQuaPa,PhanTichGiaoVien,YThucPhoiHop}.tsx` | `/phan-tich/*` → thư mục `server/src/phanTich/` |
+| Phân tích (Báo cáo · Test + SOS · Kết quả thi · Hiệu quả PA · GV · Ý thức) | `web/src/modules/phanTich/{PhanTichPage,PhanTich,BaoCao,TongHopTestSos,KetQuaThi,KyNangPhuongAn,PhanTichGiaoVien,YThucPhoiHop}.tsx` | `/phan-tich/*` → thư mục `server/src/phanTich/` |
 | Hồ sơ giáo viên `/giao-vien/:id` | `web/src/modules/giaoVien/HoSoGiaoVienPage.tsx` | `server/src/giaoVien/hoSo.ts` (`hoSoGiaoVien`) · `server/src/phanTich/giaoVien.ts` (`chiSoHoSoGv`) |
 | Lưu trữ | `web/src/modules/students/{LuuTruPage,TomTatLuuTru}.tsx` | `server/src/classes/luuTru.ts` |
 | Quản trị (Tài khoản · Quyền · Chương trình · Chi nhánh · Bảng quy đổi · Nhật ký) | `web/src/modules/platform/{AdminPage,AccountsAdmin,CatalogAdmin,ChiNhanhAdmin,BangQuyDoiAdmin}.tsx` | `server/src/platform/{accounts,sysconfig,bangQuyDoi,audit}.ts` |
@@ -186,7 +186,7 @@ Dựng **từ hành trình học viên**, viết tay, không sinh ngẫu nhiên.
 | Tuần khai giảng, Progress / Final, lớp đang tuần mấy | `web/src/modules/classes/ClassProgressPanel.tsx` (`PhanLichTest`) · `server/src/classes/schedule.ts` (`classProgress`, `suggestedMockWeeks`) |
 | Sửa thông tin cả lớp (≤ 60 dòng, một giao dịch) | `web/src/modules/students/SuaCaLopPanel.tsx` · `server/src/classes/suaCaLop.ts` (`xemTruocSuaCaLop`, `luuSuaCaLop`) |
 | Cần hỗ trợ theo kỹ năng | `web/src/modules/classes/BangCanHoTro.tsx` · `shared/domain/hocVienLop.ts` (`hangCanHoTro`) · `server/src/classes/canHoTro.ts` (`canHoTroLop`) |
-| Phân tích lớp, bảng vấn đề kỹ năng | `web/src/modules/classes/{PhanTichLopTab,ClassIssueBoard}.tsx` · `server/src/cases/effectiveness.ts` (`issueBoard`) · `server/src/classes/phanTichLop.ts` (`oPhanTichLop`, `danhGiaMon`) |
+| Phân tích lớp (39c: kỹ năng × nguyên nhân × phương án, mở ra HV) | `web/src/modules/classes/PhanTichLopTab.tsx` · `server/src/classes/kyNangLop.ts` (`tabPhanTichLop`) · `shared/domain/phanTich.ts` (`gopKnLop`) · `server/src/cases/effectiveness.ts` (`issueBoard`) · `server/src/classes/phanTichLop.ts` (`oPhanTichLop`, `danhGiaMon`) |
 | Bảng điểm lớp thường ở hồ sơ lớp | `web/src/modules/classes/BangDiemLopThuong.tsx` |
 | Kết quả đầu ra lớp trước (lớp FT) | `web/src/modules/classes/BangKqdrLopFt.tsx` · `server/src/normal/kyVong.ts` (`kqdrLopFt`) |
 | Đánh giá đầu ra lớp thường | `server/src/classes/danhGiaDauRa.ts` · `shared/domain/cuoiKhoa.ts` (`danhGiaDauRa`) |
@@ -294,7 +294,8 @@ Chỉ Case **học thuật**. Bảng `sos_cases`; Ý thức là module riêng.
 | Buổi Tutor trong kết quả PA (một dòng gộp cả kỳ, "a / b", lưu nháp; migrate `server/src/migrate/prTutor2.ts`) | `web/src/modules/cases/BuoiTutorO.tsx` · `web/src/modules/congViec/LuoiKetQuaPa.tsx` · `server/src/cases/cases.ts` (`ghiBuoiTutor`) · `server/src/tutors/chon.ts` (`GET /tutors/chon`) · `shared/domain/paDongBo.ts` |
 | Hệ thống tự đóng Case | `server/src/cases/systemClose.ts` (`closeCasesBySystem`, `closeCasesOnProgrammeSwitch`) |
 | Bảng kỹ năng ở hồ sơ, Case + PA dưới hàng kỹ năng | `web/src/modules/cases/TheKyNang.tsx` (`KhoiCase`, `KhoiPa`; `SkillBoard.tsx` giữ kiểu + `TenCase` / `NhanLoai` dùng chung) |
-| Hiệu quả PA (đếm thành công / thất bại, n/N) | `server/src/cases/effectiveness.ts` (`planOutcomes`) · `server/src/phanTich/hieuQuaPa.ts` · `web/src/modules/phanTich/HieuQuaPa.tsx` |
+| Hiệu quả PA theo điểm MT sau (39c) | `server/src/phanTich/capDiemPa.ts` (ghép cặp điểm, hàm duy nhất) · `server/src/phanTich/kyNangPa.ts` · `web/src/modules/phanTich/KyNangPhuongAn.tsx` |
+| Hiệu quả PA theo mức GV chấm (đếm thành công / thất bại, n/N) | `server/src/cases/effectiveness.ts` (`planOutcomes`) · `server/src/phanTich/hieuQuaPa.ts` |
 | Lớp + chương trình gốc của Case | `server/src/cases/sos.ts` (`caseKhacChuongTrinh`) |
 
 ### Ý thức

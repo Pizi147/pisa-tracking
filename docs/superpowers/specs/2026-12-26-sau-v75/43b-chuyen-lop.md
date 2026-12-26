@@ -164,7 +164,7 @@ kyChuyen: { paId: number; han: string; ngay: string; ten: string; no: boolean; v
 | ④ | Khung có "Không cần bàn giao" cho cả HV; web bỏ từng môn | Không thêm: bỏ từng môn đã đủ, bỏ cả phiếu là đổi luật bắt buộc nhận xét |
 | ⑤ | Ô GV để trống rồi mới xếp người khác: nay Case ở lại GV cũ mãi (bản chép có 4 Case mà chủ không dạy lớp HV đang học, không dòng chờ) | Làm kèm Việc 2: ô để trống thì ghi dòng cờ 1 không người nhận, xếp GV là sang. Đúng N465, không đụng 4 Case cũ |
 
-**PTA 26/12:** mọi câu theo khuyến nghị. Câu ②: 26 Case đang treo chạy nốt luật cũ; muốn thả hết một lượt là đổi dữ liệu thật, chờ chủ SP.
+**PTA 26/12:** mọi câu theo khuyến nghị. Câu ②: 26 Case đang treo chạy nốt luật cũ; chủ SP chốt 26/12 đêm (N517 ⑧): chạy nốt, không thả.
 
 ## 10. Lời giao
 
