@@ -11,7 +11,7 @@ import { ChonLoc } from '../../ui/PeoplePicker.tsx';
 import { DsLichSu, lucNgan, type DongLs } from '../../ui/LichSuThayDoi.tsx';
 import { useToast } from '../../ui/Toast.tsx';
 import { nhanDoiTuongNhatKy, nhanHanhDongNhatKy } from '@shared/domain/index.ts';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dich, dichDu, t } from '@shared/i18n/index.ts';
 
 type Muc = 'tai-khoan' | 'quyen' | 'mo-sua-lich' | 'chuong-trinh' | 'chi-nhanh' | 'band' | 'han' | 'hang-muc' | 'case-sos';
 type Dong = { id: number; luc: string; nguoi: string; muc: Muc; viec: string; doiTuong: string | null; truong: { ten: string; cu: string | null; moi: string | null }[] };
@@ -87,6 +87,10 @@ function CauHangMuc({ d }: { d: Dong }) {
   return <span className="break-words">{VIEC_HM[d.viec]} {!x ? ten : d.viec === 'task_group.create' ? <>{ten} {t('vào')} {dich(x.moi ?? '')}</> : <><b>{dich(x.cu ?? '')}</b> → <b>{dich(x.moi ?? '')}</b></>}</span>;
 }
 
+/** Đợt 53c: giá trị máy viết ("10 tuần", "Không có Test") có bản Anh; chữ người gõ (tên, bài Test, lý do) giữ nguyên. */
+const CHU_GO = new Set(['Tên', 'Họ tên', 'Chức danh', 'Địa chỉ', 'Bài Test', 'Tên bài lặp', 'Lý do']);
+const giaTri = (ten: string, v: string) => ngan(CHU_GO.has(ten) ? v : dichDu(v));
+
 /** Một dòng nhật ký → `DongLs` (⑤ H4): [nhãn mục] NGƯỜI việc · đối tượng · trường cũ → mới. `coMuc` = nhãn mục (Nhật ký chung, panel). */
 function dongLs(d: Dong, coMuc: boolean): DongLs {
   return {
@@ -97,7 +101,7 @@ function dongLs(d: Dong, coMuc: boolean): DongLs {
         <b className="ai">{d.nguoi}</b>
         {VIEC_HM[d.viec] ? <CauHangMuc d={d} /> : <span>{dich(nhanHanhDongNhatKy(d.viec))}{d.doiTuong ? ` · ${dich(nhanDoiTuongNhatKy(d.doiTuong))}` : ''}</span>}
         {!VIEC_HM[d.viec] && d.truong.slice(0, 4).map((x, i) => (
-          <span key={i} className="break-words">{dich(x.ten)}: {x.cu !== null && <><span className="cu">{ngan(x.cu)}</span> → </>}<span className="moi">{x.moi !== null ? ngan(x.moi) : t('trống')}</span></span>
+          <span key={i} className="break-words">{dich(x.ten)}: {x.cu !== null && <><span className="cu">{giaTri(x.ten, x.cu)}</span> → </>}<span className="moi">{x.moi !== null ? giaTri(x.ten, x.moi) : t('trống')}</span></span>
         ))}
         {d.truong.length > 4 && <span>+{d.truong.length - 4}</span>}
       </span>

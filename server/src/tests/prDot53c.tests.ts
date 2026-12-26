@@ -198,6 +198,26 @@ export async function runPrDot53cTests(t: any) {
     thuHoan('Khai giảng', [a], () => sched.setClassProgress(HEAD, FT, { startPeriodId: pid(4), doiMt: true }), (r) => sched.setClassProgress(HEAD, FT, { startPeriodId: kg, dao: r.dao }));
   }));
 
+  // ---------------------------------------------------------------- Bản Anh: khối "Khi chuyển, web sẽ", giá trị ở Nhật ký quản trị
+  const { dichMau } = await import('../../../shared/i18n/index.ts');
+  const { napTuDienEn } = await import('../../../shared/i18n/tuDien.ts');
+  const { giaTriDoc } = await import('../platform/nhatKyQuanTri.ts');
+  await napTuDienEn();
+  check('53c-7 · bản Anh: mọi dòng "Khi chuyển, web sẽ" (một HV, nhiều HV) và giá trị máy viết ở Nhật ký quản trị không còn chữ Việt', () => {
+    const nen = { nguonFt: false, dichFt: false, khoa: 'giu', routeNguon: null, routeDich: null, maNguon: 'ELE', mt0: null, target: null, veThuong: null, soCase: 0, dongCase: null, goiYNhan: null, doiChiNhanh: true };
+    const ds = [{ dichFt: true, routeDich: 'LT2', mt0: { tuXep: 'W2 OCT' }, target: { giaTri: 6.5, nguon: 'gvcn' }, soCase: 2, dongCase: 'ft' }, { dichFt: true, maNguon: null, mt0: { tuXep: null, dangO: 'W3 OCT' }, target: { giaTri: '6.5 KCK', nguon: 'quyet-dinh' } },
+      { dichFt: true, mt0: { tuXep: null }, target: { giaTri: 'KCK', nguon: 'khoa' } }, { dichFt: true, target: { giaTri: 6, nguon: 'khoa' } },
+      { nguonFt: true, routeNguon: 'LT1', veThuong: { mt0: { coDiem: true }, mockHuy: ['MT1', 'MT2'], giuDiem: ['MT1 L', 'MT1 R'] }, soCase: 1, dongCase: 'normal' }, { nguonFt: true, routeNguon: 'LT1', veThuong: { mt0: { coDiem: false }, mockHuy: ['MT1'], giuDiem: [] } },
+      { nguonFt: true, dichFt: true, routeNguon: 'LT2' }, { soCase: 3, goiYNhan: 'Lan' }, { soCase: 1 }, { maNguon: null }, { khoa: 'dong-mo' }].map((x: any) => ({ ...nen, ...(x.nguonFt === x.dichFt || (!x.nguonFt && !x.dichFt) ? {} : { khoa: 'dong-mo' }), ...x }));
+    const viet = (s: string) => /[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i.test(s), sai: string[] = [];
+    for (const x of ds) {
+      const dong = d.dongKhiChuyen(x).khiChuyen.map((c: string) => dichMau('en', c));
+      sai.push(...[...dong, dichMau('en', d.tomTatChuyenEm('Lan', x.nguonFt, x.dichFt, dong))].filter(viet));
+    }
+    for (const [k, v, e] of [['lapMoiTuan', '0', 'programmes'], ['lapMoiTuan', '4', 'programmes'], ['weeks', '10', 'programmes'], ['mon', 'Tổng hợp', 'programmes'], ['status', 'active', 'programmes'], ['status', 'inactive', 'programmes'], ['bat', 'true', ''], ['scoring', 'ratio', '']]) { const c = dichMau('en', giaTriDoc(k, v, e)!); if (viet(c)) sai.push(c); }
+    assert(!sai.length, sai.join('\n      '));
+  });
+
   // ---------------------------------------------------------------- Việc 12 · cột bảng Lớp thường
   check('53c-12 · tắt nhóm "Kết quả" ở Fast Track: bảng và Excel Lớp thường vẫn đủ cột, Fast Track giữ lựa chọn', () => {
     const chon = d.cotHienDaLuu(JSON.stringify(['ky-nang', 'xu-ly']), null);

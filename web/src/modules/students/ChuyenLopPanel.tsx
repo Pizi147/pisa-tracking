@@ -690,7 +690,7 @@ export function ChuyenLopNhieuEm({ classId, onClose, onDone, emIds, lop: lopNguo
   const tomTat = canGui.filter((r) => { const x = xem[r.e.studentId]; return !x || !('loi' in x); }).map((r) => {   // lỗi xem trước nằm ở dòng HV
     const x = xem[r.e.studentId];
     return !x || 'nap' in x ? { k: r.e.studentId, chu: t('{ten} · đang xem trước…', { ten: r.e.ten }), vang: false, cho: true }
-      : { k: r.e.studentId, chu: 'loi' in x ? '' : dichChu(tomTatChuyenEm(r.e.ten, x.nguonFt, x.dichFt, x.khiChuyen)), vang: 'loi' in x ? false : x.canhBao, cho: false };
+      : { k: r.e.studentId, chu: 'loi' in x ? '' : dichChu(tomTatChuyenEm(r.e.ten, x.nguonFt, x.dichFt, x.khiChuyen.map((c) => dichChu(c)))), vang: 'loi' in x ? false : x.canhBao, cho: false };
   });
   const vang = tomTat.some((x) => x.vang);
   const seGiao = canGui.flatMap((r) => { const x = xem[r.e.studentId]; return x && 'seGiao' in x && x.seGiao ? [{ g: x.seGiao.g, hanBanGiao: x.seGiao.hanBg(tuan), viec: x.seGiao.g.viecGiao?.[tuan], tat: giuBgTat(r.e) }] : []; });
