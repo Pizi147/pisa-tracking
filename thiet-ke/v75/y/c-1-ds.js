@@ -120,14 +120,15 @@ function veDs(goc, bu, { id, vai, toi, tab = 'tat-ca', cn, dong }) {
   };
   let rongViec = 0; /* tính một lần cho cả danh sách, để cột các lớp thẳng hàng */
   const tinhViec = (ds) => { rongViec = Math.max(86, ...ds.map((h) => { const v = viecHv(h); return v.length ? rongChip(v[0], h.ten) + (v.length > 1 ? 46 : 0) : 0; })); };
+  let canBang = 0; /* bề ngang ít nhất để không chữ nào đè nhau */
   const chiaCot = () => {
     const cot = COT[st.tab](), W = rongBang(), p = demO(), r = cot.map(([, n], i) => (n === GIAN ? 0 : (n === VIEC ? rongViec : n || (bpxl ? 100 : 32)) + (n ? 2 * p : 12) + (i ? 0 : 16 - p) + (n && i === cot.length - 1 ? 16 - p : 0)));
-    const du = W - r.reduce((s, x) => s + x, 0), g = cot.findIndex((c) => c[1] === GIAN), nhan = cot.map((c, i) => (g >= 0 ? i === g : !!c[1])), k = nhan.filter(Boolean).length; /* cột ⋯ đứng yên */
+    canBang = Math.ceil(r.reduce((s, x) => s + x, 0)); const du = Math.max(0, W - canBang) /* khung hẹp hơn chữ: giữ đủ bề ngang chữ, không co cột về 0 */, g = cot.findIndex((c) => c[1] === GIAN), nhan = cot.map((c, i) => (g >= 0 ? i === g : !!c[1])), k = nhan.filter(Boolean).length; /* cột ⋯ đứng yên */
     return cot.map((c, i) => [...c, r[i] + (nhan[i] ? du / k : 0)]);
   };
   const bang = (ds) => {
-    const cot = chiaCot(), W = rongBang(), p = demO(), sos = st.tab === 'sos' && !bpxl, xo = st.tab !== 'tat-ca' && !(st.tab === 'sos' && bpxl);
-    return `<table class="c-bang ${xo ? 'c-cao' : ''}" style="--dem:${p}px"><colgroup>${cot.map((c) => `<col style="width:${((c[4] / W) * 100).toFixed(3)}%">`).join('')}</colgroup><thead><tr>${cot.map((c) => `<th class="${c[2]}">${c[0]}</th>`).join('')}</tr></thead><tbody>${ds.map((h) => { const d = sos && C.sosDs.doc(h), mo1 = xo && st.xo.has(h.ten); return `<tr data-dong="${h.ten}" class="${mo1 ? 'mo' : ''} ${vuaSua(h) ? 'vua' : ''}">${cot.map((c) => `<td class="${c[2]}">${c[3](h, c[4] - 2 * p, d)}</td>`).join('')}</tr>${mo1 ? `<tr class="c-xo"><td colspan="${cot.length}">${sos ? C.sosDs.dongMo(h) : Lt.phuLich(h, { sua: suaDuoc(h), bpxl, chon: Lt.duocChon(h, vai, toi) })}</td></tr>` : ''}`; }).join('')}</tbody></table>`;
+    const cot = chiaCot(), W = cot.reduce((s, c) => s + c[4], 0), p = demO(), sos = st.tab === 'sos' && !bpxl, xo = st.tab !== 'tat-ca' && !(st.tab === 'sos' && bpxl);
+    return `<table class="c-bang ${xo ? 'c-cao' : ''}" style="--dem:${p}px;min-width:${canBang}px"><colgroup>${cot.map((c) => `<col style="width:${((c[4] / W) * 100).toFixed(3)}%">`).join('')}</colgroup><thead><tr>${cot.map((c) => `<th class="${c[2]}">${c[0]}</th>`).join('')}</tr></thead><tbody>${ds.map((h) => { const d = sos && C.sosDs.doc(h), mo1 = xo && st.xo.has(h.ten); return `<tr data-dong="${h.ten}" class="${mo1 ? 'mo' : ''} ${vuaSua(h) ? 'vua' : ''}">${cot.map((c) => `<td class="${c[2]}">${c[3](h, c[4] - 2 * p, d)}</td>`).join('')}</tr>${mo1 ? `<tr class="c-xo"><td colspan="${cot.length}">${sos ? C.sosDs.dongMo(h) : Lt.phuLich(h, { sua: suaDuoc(h), bpxl, chon: Lt.duocChon(h, vai, toi) })}</td></tr>` : ''}`; }).join('')}</tbody></table>`;
   };
 
   /* ---- đầu mục: lớp, tháng thi: cùng một dáng, cùng gập mở ---- */
@@ -180,6 +181,8 @@ function veDs(goc, bu, { id, vai, toi, tab = 'tat-ca', cn, dong }) {
   }
 
   /* ---- sửa tại dòng ở Lịch thi ---- */
+  /* kéo cửa sổ, mở khung lúc còn hẹp: tính lại cột ; đang gõ dở thì để yên */
+  { let w = pg.clientWidth; const xem = new ResizeObserver(() => { if (pg.clientWidth === w || document.activeElement?.matches('input,textarea') && vung.contains(document.activeElement)) return; w = pg.clientWidth; veBang(); }); xem.observe(pg); khiRoi(() => xem.disconnect()); }
   const dongCua = (ten) => $(`tr[data-dong="${CSS.escape(ten)}"]`, vung);
   /* vẽ lại rồi đưa mắt về đúng dòng vừa sửa, dù HV đã sang mục tháng khác */
   const veDen = (ten, o) => { den = (x) => x.em.some((h) => h.ten === ten); veBang(); const r = dongCua(ten), m = $('main', goc); if (!r) return; const a = r.getBoundingClientRect(), b = m.getBoundingClientRect(); if (a.top < b.top + 96 || a.bottom > b.bottom - 16) r.scrollIntoView({ block: 'center' }); $({ ghi: '[data-sg]', noi: '[data-sn]', kq: '[data-kq]' }[o] || '[data-sl]', r)?.focus({ preventScroll: true }); };

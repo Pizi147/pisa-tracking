@@ -2,7 +2,7 @@
 
 Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_38d95601-3a0d-41fc-acb6-2867df44d982` (nén khoảng 19 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N497** · **Đợt 47** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N498** · **Đợt 47** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
@@ -23,7 +23,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 
 ## Việc dở, theo thứ tự
 
-1. **Khung v75, bản sửa lần 4: ĐÃ GỬI chủ SP 26/12, chờ duyệt.** Lời góp ý: N493 đến N496. Đề bài từng lượt: `docs/superpowers/specs/2026-12-26-gop-y-v75/lan-1.md` đến `lan-4.md` (luật phân tầng màu ở đầu `lan-4.md`, cũng ở `DESIGN.md` "Luật PHÂN TẦNG"). Dựng: `node thiet-ke/v75/dung.mjs <tệp ra>`. Có góp ý thêm: ghi `plan.md`, viết `lan-5.md`, chia người vẽ theo nhóm tệp: `c-1-*` · (`a-*` trừ `a-2`, `c-0`, `c-2`, `c-4`, `c-12`) · (`c-3`, `c-9`, `c-10`, `a-2`) · (`b-0`, `b-1`, `b-2`) · `b-3`. Tự kiểm, gửi lại tệp HTML. Máy kiểm nền xám: `thiet-ke/v75/nen.mjs`.
+1. **Khung v75, bản sửa lần 5: ĐÃ GỬI chủ SP 26/12, chờ duyệt.** Lời góp ý: N493 đến N497. Đề bài từng lượt: `docs/superpowers/specs/2026-12-26-gop-y-v75/lan-1.md` đến `lan-5.md` (luật phân tầng màu ở đầu `lan-4.md`, cũng ở `DESIGN.md` "Luật PHÂN TẦNG"). Dựng: `node thiet-ke/v75/dung.mjs <tệp ra>`. Có góp ý thêm: ghi `plan.md`, viết `lan-6.md`, chia người vẽ theo nhóm tệp: `c-1-*` · (`a-*` trừ `a-2`, `c-0`, `c-2`, `c-4`, `c-12`) · (`c-3`, `c-9`, `c-10`, `a-2`) · (`b-0`, `b-1`, `b-2`) · `b-3`. Tự kiểm, gửi lại tệp HTML. Máy kiểm nền xám: `thiet-ke/v75/nen.mjs` · chữ đè cột: `de-cot.mjs` · lỗi và tràn: `mo-man.mjs`.
    **Bài học:** khung làm mất thứ web đang có mà chủ SP không bảo bỏ (ô chọn tuần, lọc TVV ở Test) là chủ SP bực; đề bài chỉ ghi "bỏ" khi có lời chủ SP. Xem ở giao diện tối trước.
 2. **Chủ SP duyệt xong:** đối chiếu câu trả lời ở mục "Đang chờ chủ SP", sửa phiếu, rồi giao **Đợt 39** theo `docs/superpowers/specs/2026-12-26-sau-v75/loi-giao-39.md` (9 phiên, 4 lượt; 39e không cần chờ khung). Kế hoạch chi tiết: `39a-cong-viec.md`, `39b-case-pa.md`, `39c-phan-tich.md`, và sẵn cho đợt sau `40b-vi-pham.md`, `41b-chon-buoc-sos.md`, cùng thư mục; 39d ở `../2026-12-26-gop-y-v75/theo-doi.md`.
 3. **Đợt 40 đến 44:** thứ tự, phiếu và đề bài cho người viết chi tiết ở `ke-hoach.md` (mục 2, 4, 6). Viết chi tiết Đợt 40 khi Đợt 39 sắp xong.
@@ -52,6 +52,8 @@ Nhãn Ý thức nét đứt tới khi hết báo PH và họp · Lịch thi ch�
 Web có mà khung chưa vẽ, lúc code phải GIỮ: "Mở tất cả lớp" và lọc theo TVV ở Test (Head) · hai người cùng sửa một ô, "chưa lưu được, thử lại" ở Tiến độ và Báo cáo · ghi nhận xét GVCN một lần cho nhiều HV, ghi chú cho GV lớp mới, bổ trợ n buổi, Kỳ vọng FT lúc chốt cuối khoá · các nút báo "Mở như web đang dùng".
 
 ## Phiên con
+
+**26/12 14:40, phiên PTA mới đã nhận việc.** App không còn thấy phiên cũ `local_38d95601…` nên không nhắn, không cất được; đã đọc đoạn cuối bản ghi, không có việc dở ngoài tệp này. **39e đã xin mở phiên cloud** (`task_ea965ae1`, nhánh `claude/dot-39e-admin-lop`), chỉ làm các dòng "mở"; PR nháp về thì chạy `/security-review`.
 
 Không phiên nào đang chạy, không PR nào mở. "Duplicate skills cleanup" `local_474beb08-61b4-44ac-993c-3011cb947a20`: đừng cất. "MT FIX" `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02`: chủ SP bảo giữ nguyên. PTA không cất được phiên cloud: gộp xong thì báo chủ SP cất. App bỏ qua model và effort PTA ghi khi mở phiên cloud, lấy theo phiên mở.
 
