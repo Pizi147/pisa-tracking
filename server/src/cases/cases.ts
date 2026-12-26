@@ -52,13 +52,13 @@ import { quyenPhuTrachS } from '../fasttrack/attempts.ts';
 import { BO_CON_PA_CHAY, PA_GIU_MINI_TEST, chuNghi, nguoiDayPa, nguoiGiuKetQua, type DongGiuKetQua } from './giuKetQua.ts';
 import { loTrinhDaDong, moLaiBoFinal } from './systemClose.ts';
 import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop.ts';
-import { banCuoiCua, dongDiKem, mocDotToi, paMoiCua, paTruocCua } from './hoanTacKetQua.ts';
+import { banCuoiCua, dongDiKem, dongKetQuaPa, mocDotToi, paMoiCua, paTruocCua } from './hoanTacKetQua.ts';
 import { LY_DO_TIEP_TUC, NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, dongDieuChinhCuaCase, ghiBanDieuChinh, lichSuDieuChinhCuaCase, moTaSauSua, noiDungKy, noiDungTiepTuc, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
 import { CAU_RUT_KTD, NUT_RUT_KTD, chanPaSauXacNhan, kiemNoiDungCase, mtCuoiNho, nhatKyXacNhan, rutKhongTheoDoiTrongTx, napTenGiua, tenGiuaCua, traXacNhanNgam, xacNhanCase } from './sosAuto.ts';
 import { tepCaseVaPa, tepCuaNhieu, xoaTepSauGiaoDich } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
-import { type DongChup, GhiDao, HOAN_TAC_PHUT, cauDaoLai, chayCoChup, chupKhac, daoDuoc, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
+import { type BanGhiDao, type DongChup, GhiDao, HOAN_TAC_PHUT, cauDaoLai, chayCoChup, chupKhac, daoDuoc, docChupKhac, daoLai, luuGhiDao, timGhiDao } from '../platform/ghiDao.ts';
 import { boSungYeuCau, chotYeuCau, moiHanThe, taoYeuCau, cauTheDoiTuong, theCuaCacDoiTuong, theCuaDoiTuong } from '../duyet/yeuCau.ts';
 import { tomChaSosCuaHv } from '../yThuc/sosCha.ts';
 import { demBuocSos } from '../yThuc/tuyen.ts';
@@ -5332,12 +5332,14 @@ function vaoSuaKetQua(x: NguCanhSua, input: VaoKetQua): { vao: VaoKetQua; giuLua
     && (x.quyetDinh !== 'end' || vao.completedOn === iv.completed_date)
     && input.adjust == null && input.newPlan == null && input.miniTest == null && (input.cuoi == null || giongCuoi(x.cuoi, input.cuoi, input.outcome)) };
 }
+/** `n` câu độc lập khai riêng cho `docKhiMo`: gộp trong một hàm thì mỗi câu là một lượt mạng. */
+const tungCau = (n: number, cau: (i: number) => () => unknown) => Array.from({ length: n }, (_, i) => cau(i));
 /** Câu đọc của lần sửa / Hoàn tác (`input` = null), gửi cùng `BEGIN` (`docKhiMo`): qua cửa quyền rồi mới đọc phần còn lại. */
 function docTruocSuaKetQua(p: Principal, followupId: number, input: VaoKetQua | null, them: readonly (() => unknown)[] = []): void {
   const lan = () => quyenSuaKetQua(p, followupId).f, ngu = () => nguCanhSuaKetQua(p, followupId);
   const dao = (viec: (x: NguCanhSua) => unknown) => () => { const x = ngu(); if (!x.chanDoi && !(input && vaoSuaKetQua(x, input).giuLuaChon)) viec(x); };
   docKhiMo([ngu, () => quanhLanGhi(lan()), () => docPaTheoId(lan().intervention_id), () => docBuoiCu(db(), lan().id), () => docDieuChinh(db(), [lan().id]),
-    dao((x) => { if (x.ban) for (const doc of cauDaoLai(db(), x.ban)) doc(); }), dao((x) => kiemQuyenPa(p, x.iv, x.c)), dao((x) => docLanGhiTruoc(db(), x.iv.id, x.chinh.id)), ...them]);
+    ...tungCau(24, (i) => dao((x) => { if (x.ban) cauDaoLai(db(), x.ban)[i]?.(); })), dao((x) => kiemQuyenPa(p, x.iv, x.c)), dao((x) => docLanGhiTruoc(db(), x.iv.id, x.chinh.id)), ...them]);
 }
 
 /**
@@ -5345,18 +5347,32 @@ function docTruocSuaKetQua(p: Principal, followupId: number, input: VaoKetQua | 
  * quyết định, ngày) và không gửi lại Điều chỉnh / PA thay / Mini Test = SỬA CHỮ: cập nhật dòng, không đảo gì. Còn lại: ĐẢO hệ quả lần cũ (`daoKetQua`)
  * rồi chạy `updateResult` lần mới — MỘT giao dịch; người ghi giữ như cũ (Quản lý sửa hộ). Nhật ký `case.result.edit` (trước → sau).
  * Đợt 28d (N456): cả lần sửa đi giao dịch gộp; `updateResult` bên trong chạy thẳng trong giao dịch này.
+ * Đợt 39b (A10): mọi dòng lần sửa đổi được chụp vào `ghi_dao` loại `sua_ket_qua` → `hoanTacSuaKetQua`.
  */
 export const suaKetQua = (...a: Parameters<typeof suaKetQuaGoc>): ReturnType<typeof suaKetQuaGoc> => ghiGop(() => suaKetQuaGoc(...a));
 function suaKetQuaGoc(p: Principal, followupId: number, input: VaoKetQua) {
   const conn = db();
-  const khoaTep: string[] = [];
+  const dongSua = (x: Pick<NguCanhSua, 'iv' | 'c'>) => dongKetQuaPa(x.c.eff_student_id, x.iv.nhom_bo_tro
+    ? (conn.prepare('SELECT DISTINCT case_id c FROM case_interventions WHERE nhom_bo_tro = ? ORDER BY case_id').all(x.iv.nhom_bo_tro) as { c: number }[]).map((r) => r.c) : [x.c.id]);
   /* Đọc + kiểm TRONG giao dịch ghi: hai người sửa cùng lúc thì người sau đọc đúng trạng thái người trước để lại (lần ghi cũ đã thay → 404). */
-  docTruocSuaKetQua(p, followupId, input);
+  docTruocSuaKetQua(p, followupId, input, tungCau(dongKetQuaPa(0, []).length, (i) => () => {
+    const { f, cF } = quyenSuaKetQua(p, followupId);
+    docChupKhac(conn, dongSua({ iv: docPaTheoId(f.intervention_id), c: cF })[i]);
+  }));
   const caseId = tx(() => {
     const x = nguCanhSuaKetQua(p, followupId);
+    const { g } = chupKhac(conn, dongSua(x), () => suaTrongTx(p, x, input));
+    if (!g.rong) luuGhiDao(conn, { loai: 'sua_ket_qua', bang: 'case_interventions', id: x.iv.id, nguoi: p.userId, ghi: g });
+    return x.f.case_id as number;
+  });
+  // shortcut: tệp của PA thay bị sửa bỏ vẫn nằm trong kho (Hoàn tác cần nó), dọn khi có việc quét tệp không còn dòng `attachments`.
+  return caseDetail(p, caseId);
+}
+function suaTrongTx(p: Principal, x: NguCanhSua, input: VaoKetQua): void {
+    const conn = db();
     const { chinh, iv } = x;
     const { vao, giuLuaChon } = vaoSuaKetQua(x, input);
-    if (giuLuaChon) { suaChuKetQua(p, x, vao); return x.f.case_id as number; }
+    if (giuLuaChon) { suaChuKetQua(p, x, vao); return; }
     if (x.chanDoi) throw badRequest(x.chanDoi);
     moLaiCaseXong(p, x.caseXong, 'Case đã hoàn thành — mở lại Case rồi đổi kết quả PA?');   // RKC-2b
     /* Đợt 39b: web cũ không gửi nội dung đợt tới → giữ bản lần ghi này đã đặt (đảo trả PA về bản cũ). PA đã sửa tiếp sau đó thì đảo không đụng, để nguyên. */
@@ -5365,7 +5381,7 @@ function suaKetQuaGoc(p: Principal, followupId: number, input: VaoKetQua) {
     if (vao.cuoi?.ket === 'theo_doi') { kiemLucCase(x.c.id, vao.cuoi.luc); vao.cuoi = { ...vao.cuoi, luc: undefined }; }
     else vao.cuoi ??= x.cuoi;
     if (x.ban) daoLai(conn, x.ban, p.userId);
-    daoKetQua(conn, p, x, khoaTep);
+    daoKetQua(conn, p, x, []);
     const docMax = () => (conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM case_followups').get() as any).m as number;
     docTruocGhi([docMax, () => docPaTheoId(iv.id), () => daDayCua(iv.id)]);   // hai câu sau: `updateResult` đọc đầu tiên
     const truocMax = docMax();
@@ -5395,11 +5411,33 @@ function suaKetQuaGoc(p: Principal, followupId: number, input: VaoKetQua) {
     }
     writeAudit({ actorUserId: p.userId, action: 'case.result.edit', entityType: 'case_intervention', entityId: iv.id,
       entityLabel: iv.description ?? iv.kind, before: anhLanGhi(chinh), after: anhLanGhi(moi) });
-    return x.f.case_id as number;
-  });
-  xoaTepSauGiaoDich(khoaTep);
-  return caseDetail(p, caseId);
 }
+/**
+ * Đợt 39b (A10): HOÀN TÁC LẦN SỬA KẾT QUẢ PA gần nhất, mọi quyết định: trả đúng các dòng lần sửa đã đổi. Chỉ người vừa sửa, trong `HOAN_TAC_PHUT`, còn quyền ghi
+ * kết quả PA; đã có thay đổi sau đó (kỳ sau, Head trả lời…) → 409, không đổi dòng nào. Nhật ký `case.result.edit_undo`.
+ */
+export const hoanTacSuaKetQua = (p: Principal, paId: number) => ghiGop(() => {
+  const conn = db();
+  const lanGhi = () => conn.prepare('SELECT * FROM case_followups WHERE intervention_id = ? ORDER BY id DESC LIMIT 1').get(paId) as any;
+  /* Lần sửa mới nhất, kể cả đã hoàn tác: bấm hai lần không lùi tiếp về lần sửa trước nữa. */
+  const ban = () => conn.prepare(`SELECT * FROM ghi_dao WHERE loai = 'sua_ket_qua' AND bang = 'case_interventions' AND doi_tuong_id = ? ORDER BY id DESC LIMIT 1`).get(paId) as BanGhiDao | undefined;
+  docKhiMo([() => { const iv = docPaTheoId(paId); if (iv) loadCase(iv.case_id); }, lanGhi, ...tungCau(24, (i) => () => { const g = ban(); if (g && !g.dao_luc) cauDaoLai(conn, g)[i]?.(); })]);
+  const caseId = tx(() => {
+    const iv = docPaTheoId(paId);
+    if (!iv) throw notFound('Không tìm thấy phương án.');
+    const c = loadCase(iv.case_id), f = lanGhi(), g = ban();
+    const mt = f?.mini_test_id ? conn.prepare('SELECT * FROM mini_test WHERE id = ?').get(f.mini_test_id) as any : null;
+    if (!vuaLamTrongHanHoanTac(p, f?.observer_user_id, f?.created_at) && !(mt && quyenGhiMiniTest(p, mt))) kiemQuyenPa(p, iv, c);
+    if (g && g.nguoi !== p.userId) throw forbidden('Chỉ người vừa sửa mới hoàn tác được.');
+    if (!g || g.dao_luc || Date.now() - Date.parse(g.luc) > HOAN_TAC_PHUT * 60_000) throw conflict('Không hoàn tác được nữa.');
+    conn.pragma('defer_foreign_keys = ON');   // chèn lại dòng con trước dòng cha
+    daoLai(conn, g, p.userId);
+    writeAudit({ actorUserId: p.userId, action: 'case.result.edit_undo', entityType: 'case_intervention', entityId: paId, entityLabel: iv.description ?? iv.kind,
+      before: f ? anhLanGhi(f) : null, after: anhLanGhi(lanGhi()) });
+    return iv.case_id as number;
+  });
+  return caseDetail(p, caseId);
+});
 
 /** OV-12h: lần ghi Tutor CŨ chưa có số buổi lẫn dòng Tutor, sửa mà không gửi phần Tutor → giữ như trước (không hỏi). TU18: gửi số buổi = sửa đủ phần Tutor.
     N339: lần ghi để trống số buổi vẫn có dòng Tutor — không phải lần ghi cũ. */
@@ -5654,7 +5692,7 @@ export function moSuaKetQua(p: Principal, followupId: number) {
   const daDay = Number((conn.prepare('SELECT COALESCE(SUM(so_buoi), 0) n FROM case_followups WHERE intervention_id = ? AND id != ?').get(iv.id, f.id) as any).n);
   const pm = x.paMoi;
   return {
-    followupId: f.id as number, caseId: f.case_id as number, ttCase: x.c.status as string, chan: x.chanDoi,
+    followupId: f.id as number, caseId: f.case_id as number, chan: x.chanDoi,
     pa: {
       id: iv.id as number, kind: iv.kind as string, description: (truoc.description ?? null) as string | null, performer: (truoc.performer ?? null) as string | null,
       performerUserId: (truoc.performerUserId ?? null) as number | null,

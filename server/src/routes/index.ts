@@ -3491,6 +3491,11 @@ api.post('/followups/:id/sua', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return caseSvc.suaKetQua(principalOf(req), pInt(req, 'id'), req.body ?? {});
 }));
+/** Đợt 39b: Hoàn tác lần SỬA kết quả PA gần nhất (người vừa sửa, 15 phút). */
+api.post('/interventions/:id/hoan-tac-sua', requireAuth, wrap((req) => {
+  maybeSimulateSaveFailure();
+  return caseSvc.hoanTacSuaKetQua(principalOf(req), pInt(req, 'id'));
+}));
 /** OV-13b: Hoàn tác lần ghi kết quả vừa lưu (cùng quyền Sửa). */
 api.post('/followups/:id/hoan-tac', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();

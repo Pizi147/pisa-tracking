@@ -57,4 +57,5 @@ export const EN_DOT39B = {
   'Head đã trả lời PA mới — xoá PA mới trước rồi xoá kết quả này.': 'The Head has answered the new plan — delete the new plan first, then this result.',
   'Kết thúc PA cần Head duyệt, tải lại trang.': 'Ending a plan needs Head approval; reload the page.',
   'Bổ trợ miễn phí kết thúc ở thẻ PA: bấm "Kết thúc sớm…".': 'End a free support plan on its card: click "End early…".',
+  'Chỉ người vừa sửa mới hoàn tác được.': 'Only the person who just edited can undo.',
 } satisfies Record<string, Dich>;

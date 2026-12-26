@@ -28,6 +28,27 @@ export function dongDiKem(sid: number, caseId: number, paId: number, cungPa: boo
   ];
 }
 
+/** Mọi dòng mà một lần SỬA kết quả PA có thể đổi, ở các Case `caseIds` (bộ bổ trợ: mọi Case của bộ), bảng cha trước bảng con. */
+export function dongKetQuaPa(sid: number, caseIds: readonly number[]): DongChup[] {
+  const ds = JSON.stringify(caseIds), a = [ds], hv = [ds, sid];
+  const theoCase = (bang: string): DongChup => ({ bang, dk: `case_id IN ${CASE}`, args: a, k: 'ca' });
+  const MT = '(SELECT id FROM mini_test WHERE student_id = ?2)';
+  return [
+    { bang: 'sos_cases', dk: `id IN ${CASE}`, args: a, k: 'sua' },
+    ...['case_issues', 'sos_case_history', 'case_milestones', 'case_interventions'].map(theoCase),
+    { bang: 'mini_test', dk: 'student_id = ?', args: [sid], k: 'sua' },
+    theoCase('case_followups'),
+    { bang: 'case_followup_buoi', dk: `followup_id IN (SELECT id FROM case_followups WHERE case_id IN ${CASE})`, args: a, k: 'ca' },
+    theoCase('case_intervention_revisions'),
+    { bang: 'yeu_cau_duyet', dk: `(doi_tuong_loai = 'intervention' AND doi_tuong_id IN ${PA}) OR (doi_tuong_loai = 'mini_test' AND doi_tuong_id IN ${MT})`, args: hv, k: 'ca' },
+    { bang: 'journey_events', dk: `student_id = ?2 AND ((ref_table = 'sos_cases' AND ref_id IN ${CASE}) OR (ref_table = 'case_interventions' AND ref_id IN ${PA})
+      OR (ref_table = 'case_followups' AND ref_id IN (SELECT id FROM case_followups WHERE case_id IN ${CASE})) OR (ref_table = 'mini_test' AND ref_id IN ${MT}))`, args: hv, k: 'ca' },
+    { bang: 'attachments', dk: `owner_type = 'case_intervention' AND owner_id IN ${PA}`, args: a, k: 'ca' },
+    { bang: 'notifications', dk: CHUONG, args: a, k: 'ca' },
+    { bang: 'ghi_dao', dk: `(bang = 'case_interventions' AND loai = 'ket_qua_cuoi' AND doi_tuong_id IN ${PA}) OR (bang = 'sos_cases' AND loai = 'hoan_thanh_case' AND doi_tuong_id IN ${CASE})`, args: a, k: 'ca' },
+  ];
+}
+
 /** Bản đi kèm của lần ghi `f` (lần gần nhất của PA). Bản lưu trước lúc ghi `f` là của lần ghi đã xoá, không tính. */
 export function banCuoiCua(conn: any, f: { intervention_id: number; created_at: string }): BanGhiDao | null {
   const g = timGhiDao(conn, 'ket_qua_cuoi', 'case_interventions', f.intervention_id);

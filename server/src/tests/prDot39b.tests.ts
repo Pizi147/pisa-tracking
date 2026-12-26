@@ -264,8 +264,9 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     const f = ghi(ivId, { note: 'Tiến bộ: nghe khá hơn\nVấn đề tồn đọng: ', bai: undefined, nhapCoSo: cu });
     bang(d.docBai(dong('case_followups', f).metrics).length, 2, 'chốt không gửi bài: lấy từ nháp');
     bang(nhap(), null, 'chốt xong hết nháp');
-    const g = d.thanHoanTacSua({ kind: 'self_study' }, { outcome: 'partial', note: 'a', remainingIssue: '', decisionNote: '', observedOn: '', completedOn: null, soBuoi: null, nguoiDay: null, bai: BAI }, {}, false);
-    bang(g.bai, BAI, 'Hoàn tác lần sửa gửi lại bài cũ');
+    cases.suaKetQua(P.lrTeacher, f, { decision: 'keep', outcome: 'partial', note: 'Tiến bộ: nghe khá hơn', bai: BAI });
+    cases.hoanTacSuaKetQua(P.lrTeacher, ivId);
+    bang(d.docBai(dong('case_followups', f).metrics).length, 2, 'Hoàn tác lần sửa trả lại bài cũ');
   }));
 
   check('39b-3b · gợi ý bài: chữ của chính mình hoặc có ở từ hai HV, cùng kỹ năng; không trả kết quả; Case không xem được thì 403', () => thu(() => {
@@ -615,6 +616,66 @@ export async function runPrDot39bTests(t: YThucTestKit) {
       const nay = anhMoi(x.caseId);
       bang(Object.keys(anh).filter((k) => k !== 'thung_rac' && anh[k] !== nay[k]), [], `khôi phục, lần cuối ${lanCuoi}`);
     }
+  }));
+
+  // ---------------------------------------------------------------- Việc 7 · hoàn tác lần sửa
+  const suaPa = (ivId: number, o: any, p: any = P.lrTeacher) => cases.suaKetQua(p, (conn.prepare('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?').get(ivId) as any).id,
+    { decision: 'keep', outcome: 'partial', note: 'HV nghe số đúng nhiều hơn', ...o });
+  const THAY = { decision: 'replace', decisionNote: 'đổi sang Tutor', newPlan: TUTOR };
+  check('39b-7a · sửa kết quả PA kiểu nào cũng hoàn tác được: mọi bảng về như trước lần sửa', () => {
+    const NHO = { decision: 'ask_manager', decisionNote: 'Nhờ Head gọi phụ huynh giúp' };
+    const KT = { decision: 'xin_ket_thuc', decisionNote: 'HV xin dừng tự học hẳn' };
+    const thuong: [string, any, any][] = [['sửa chữ', {}, { note: 'HV nghe tên riêng tốt hơn' }], ['đổi nội dung đợt tới', { noiDung: ND_B }, { noiDung: ND_A }], ['Tiếp tục sang Thay PA', {}, THAY], ['Thay PA sang Tiếp tục', THAY, {}],
+      ['Tiếp tục sang Xin hỗ trợ', {}, NHO], ['Xin hỗ trợ sang Tiếp tục', NHO, {}], ['Tiếp tục sang Kết thúc PA', {}, KT], ['Kết thúc PA sang Thay PA', KT, THAY]];
+    const cuoiSua: [string, any, any][] = [['Kết thúc Case sang Tiếp tục theo dõi', { ket: 'ket_thuc' }, theoDoi()], ['Tiếp tục theo dõi sang Kết thúc Case', theoDoi(), { ket: 'ket_thuc' }],
+      ['theo dõi cùng loại sang khác loại', theoDoi({ paMoi: { kind: 'self_study', description: ND_B } }), theoDoi()]];
+    const mot = (ten: string, moc: boolean, dau: any, sau: any) => thu(() => {
+      const { caseId, ivId } = moc ? toiMoc() : caseMotPa({ pa: { description: ND_A } });
+      ghi(ivId, dau);
+      const pm = paIv(ivId).superseded_by;
+      if (pm) conn.prepare("INSERT INTO attachments (owner_type, owner_id, kind, url, display_name, uploaded_by, created_at) VALUES ('case_intervention', ?, 'file', 'thu-39b7', 'de.pdf', ?, ?)").run(pm, P.lrTeacher.userId, new Date().toISOString());
+      const truoc = anhMoi(caseId), khac = (a: any) => Object.keys(truoc).filter((k) => truoc[k] !== a[k]);
+      suaPa(ivId, sau);
+      assert(khac(anhMoi(caseId)).length > 0, `${ten}: tiền đề, lần sửa có đổi`);
+      cases.hoanTacSuaKetQua(P.lrTeacher, ivId);
+      bang(khac(anhMoi(caseId)), [], ten);
+      return { caseId, ivId };
+    });
+    for (const [ten, a, b] of thuong) mot(ten, false, a, b);
+    for (const [ten, a, b] of cuoiSua) mot(ten, true, { decision: undefined, outcome: 'improved', cuoi: a }, { decision: undefined, outcome: 'improved', cuoi: b });
+    thu(() => {
+      const { caseId, ivId } = toiMoc(), goc = anhCase(caseId);
+      const f = cuoi(ivId, { ket: 'ket_thuc' });
+      suaPa(ivId, { decision: undefined, outcome: 'improved', cuoi: theoDoi() });
+      cases.hoanTacSuaKetQua(P.lrTeacher, ivId);
+      bang(cases.moSuaKetQua(P.lrTeacher, f).giaTri.cuoi, { ket: 'ket_thuc', muc: 'much_better' }, 'lần ghi gốc còn nguyên bản đi kèm');
+      cases.hoanTacKetQua(P.lrTeacher, f);
+      bang(anhCase(caseId), goc, 'rồi hoàn tác luôn lần ghi gốc');
+    });
+  });
+  check('39b-7b · hoàn tác lần sửa: người khác 403, quá hạn 409, lần hai 409, đã ghi kỳ sau 409; bị chặn thì không dòng nào đổi', () => thu(() => {
+    const { caseId, ivId } = caseMotPa({ pa: { description: ND_A } });
+    const lui = (p: any = P.lrTeacher) => loiCua(() => cases.hoanTacSuaKetQua(p, ivId))?.status;
+    ghi(ivId);
+    bang(lui(), 409, 'chưa sửa lần nào');
+    suaPa(ivId, THAY);
+    const anh = anhMoi(caseId);
+    bang([lui(HEAD), loiCua(() => cases.hoanTacSuaKetQua(P.lrTeacher, 99_999_999))?.status], [403, 404], 'người khác, PA lạ');
+    conn.prepare("UPDATE ghi_dao SET luc = '2020-01-01T00:00:00.000Z' WHERE loai = 'sua_ket_qua'").run();
+    bang(lui(), 409, 'quá hạn');
+    conn.prepare("UPDATE ghi_dao SET luc = ? WHERE loai = 'sua_ket_qua'").run(new Date().toISOString());
+    const nay = anhMoi(caseId);
+    bang(Object.keys(anh).filter((k) => anh[k] !== nay[k]), [], 'bị chặn: không đổi gì');
+    bang([lui(), lui()], [undefined, 409], 'lần hai');
+    suaPa(ivId, { outcome: 'unchanged' });
+    suaPa(ivId, { outcome: 'improved' });
+    bang([lui(), lui()], [undefined, 409], 'bấm hai lần không lùi thêm lần sửa trước');
+    suaPa(ivId, { outcome: 'unchanged' });
+    ghi(ivId, { note: 'HV giữ được nhịp học' });
+    const sau = anhMoi(caseId);
+    bang(lui(), 409, 'đã ghi kỳ sau');
+    const het = anhMoi(caseId);
+    bang(Object.keys(sau).filter((k) => sau[k] !== het[k]), [], 'đã ghi kỳ sau: không đổi gì');
   }));
 
   // ---------------------------------------------------------------- Việc 9 · nhận xét MT, ô có nhãn trên web
