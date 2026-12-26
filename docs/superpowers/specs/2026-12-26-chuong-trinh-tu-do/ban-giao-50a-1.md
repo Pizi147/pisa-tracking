@@ -105,6 +105,7 @@ Phép cũ sửa: `prOv6b2.tests.ts` một dòng (`lapMoiTuan: 0` nay hợp lệ,
 ## 9. Phép đã chạy
 
 - `prDot50a` 387 đạt (gồm phần viết thẳng của `run.ts`), 50a-0 khác 0 byte. `tsc` web sạch, máy chủ dựng sạch.
-- Phép cũ liên quan, chạy theo lô: Việc 5 (97 tệp; hai lượt đầu bị cắt giờ, chạy nối phần còn lại: 2416 phép đầu đạt, rồi 498 · 846), Việc 6 (hơn 120 tệp, ba lượt: 1779 · 1415 · 1657), Việc 7 (53 tệp, hai lượt: 1093 · 1064): đều đạt, trừ một phép dưới đây.
+- Phép cũ liên quan, chạy theo lô: Việc 5 (97 tệp; lượt chung bị cắt giờ khi đã 2416 đạt, 0 hỏng, phần còn lại chạy lại hai lượt: 498 · 846), Việc 6 (157 tệp, ba lượt: 1779 · 1415 · 1656), Việc 7 (53 tệp, hai lượt: 1093 · 1064): đều đạt, trừ một phép dưới đây.
 - `prDot35Han` "D35c-3b" đỏ khi chạy chung danh sách của Việc 7. Mã gốc `d187604e8` chạy đúng danh sách đó cũng đỏ y hệt, chạy lẻ thì cả hai đều đạt: lỗi có sẵn do thứ tự chạy, không sửa ở đợt này.
 - `tocDo.run`: 98 đạt.
+- So trên bản chép dữ liệu thật chạy trước lần sửa cuối ở `luoiThuong` (gộp câu số bài mới, chỉ nhánh lớp không có Test); sau lần sửa đó chỉ chạy lại bản demo: 2245 đường, khác 0 byte. Lô phép cũ của Việc 5 và 6 cũng chạy trước lần sửa này, lô Việc 7 (có `keHoachTest`) và `tocDo.run` chạy sau.
