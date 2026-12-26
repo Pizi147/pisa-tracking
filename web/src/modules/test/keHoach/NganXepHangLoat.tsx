@@ -10,7 +10,7 @@ import { Nhan, type ToneNhan } from '../../../ui/Nhan.tsx';
 import { useToast } from '../../../ui/Toast.tsx';
 import { NutChon } from '../../../ui/ui.tsx';
 import {
-  O_KE_HOACH, emGiuLaiSauLuu, gomBaiXemTruoc, gomChip, mondayOfDate, kyHieuLop, nhanTuanKhoa, tenMon, tenMonNgan, tomTatHangLoat, tuanLich, tuanMt0DienSan,
+  emGiuLaiSauLuu, gomBaiXemTruoc, gomChip, mondayOfDate, kyHieuLop, nhanTuanKhoa, tenMon, tenMonNgan, tomTatHangLoat, tuanLich, tuanMt0DienSan,
   type BaiXemTruoc, type DongHangLoat, type KyNangKH,
   dsLoi,
 } from '@shared/domain/index.ts';
@@ -67,6 +67,8 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
   const [dot, setDot] = useState<DotChon | null>(null);
   useEffect(() => { if (!dot && dotConXep.length) setDot(dotConXep[0]); }, [dot, dotConXep]);
   const dotKey = dot ? khoaDot(dot) : null;
+  /** Đợt 50a: các bài đều tên "Test" nên chọn theo tên cột máy chủ gửi ("Test · W2 SEP", "Test mới"). */
+  const tenDot = (d: DotChon) => { const c = d.loai === 'thuong' && !laDotMt0(d) ? th.data?.cot.find((x) => x.kind === d.kind) : null; return c?.nhan.startsWith('Test') ? dich(c.nhan) : nhanDot(d); };
   /* K4-16, PF6: lặp ĐÚNG bộ môn của chương trình (Pre FOU một dòng Tổng hợp). N340: MT0 luôn 4 kỹ năng như MT. */
   const laMt0 = !!dot && laDotMt0(dot);
   const ky: readonly KyNangKH[] = laMt0 ? KY : th.data?.boMon ?? [];
@@ -92,8 +94,9 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
   const dsEm = giuLoi ? emChuaXong.filter((h) => giuLoi.includes(h.studentId)) : emChuaXong;
 
   /* Kỹ năng + tuần. Mặc định theo Q18 (đặt lại mỗi lần đổi đợt). */
-  const [chonKn, setChonKn] = useState<Record<KyNangKH, boolean>>(() => Object.fromEntries(O_KE_HOACH.map((k) => [k, true])) as Record<KyNangKH, boolean>);
-  const [tuan, setTuan] = useState<Record<KyNangKH, Tuan | null>>(() => Object.fromEntries(O_KE_HOACH.map((k) => [k, null])) as Record<KyNangKH, Tuan | null>);
+  const [boChon, setBoChon] = useState<ReadonlySet<KyNangKH>>(new Set());
+  const chonKn = useMemo(() => Object.fromEntries(ky.map((k) => [k, !boChon.has(k)])) as Record<KyNangKH, boolean>, [ky, boChon]);
+  const [tuan, setTuan] = useState<Record<KyNangKH, Tuan | null>>({} as Record<KyNangKH, Tuan | null>);
   const [ap, setAp] = useState<Tuan | null>(null);
   /* 6c (lỗi 5): tuần / tick đã chỉnh tay chưa lưu → ✕ hỏi (tuần tự điền theo đợt không tính). */
   const [daChinh, setDaChinh] = useState(false);
@@ -107,7 +110,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
         const s = sIso ? await resolveTuan(sIso) : null;
         const l = lrwIso ? (lrwIso === sIso ? s : await resolveTuan(lrwIso)) : null;
         if (!huy && l) setAp(l);
-        if (!huy) setTuan(Object.fromEntries(O_KE_HOACH.map((k) => [k, k === 'speaking' ? s : l])) as Record<KyNangKH, Tuan | null>);
+        if (!huy) setTuan(Object.fromEntries(ky.map((k) => [k, k === 'speaking' ? s : l])) as Record<KyNangKH, Tuan | null>);
       };
       void lam().catch(() => { /* người dùng vẫn chọn tay được */ });
     };
@@ -225,7 +228,7 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
                 return (
                   <NutChon key={khoaDot(d)} disabled={xong} chon={!!dot && khoaDot(dot) === khoaDot(d)} className={xong ? 'opacity-50' : ''}
                     title={xong ? t('Cả lớp đã xong đợt này') : undefined}
-                    onClick={() => setDot(d)}>{nhanDot(d)}{xong && <span className="text-slate-400"> · {t('đã xong')}</span>}</NutChon>
+                    onClick={() => setDot(d)}>{tenDot(d)}{xong && <span className="text-slate-400"> · {t('đã xong')}</span>}</NutChon>
                 );
               })}
               {!dots.length && <span className="text-xs text-slate-500">{t('Lớp chưa có đợt nào.')}</span>}
@@ -271,14 +274,14 @@ export function NganXepHangLoat({ lopThuong, classIdBanDau, coFt, onDoiKhung, on
             {ky.length > 1 && (
             <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-200 sm:min-h-[32px]">
               <input type="checkbox" id={lf.oId('ky-nang')} className="accent-sky-400" checked={tatCaKn}
-                onChange={(e) => setChonKn((s) => ({ ...s, ...Object.fromEntries(ky.map((k) => [k, e.target.checked])) }))} />
+                onChange={(e) => setBoChon(new Set(e.target.checked ? [] : ky))} />
               {chuChonCa}
             </label>
             )}
             {dongLoi('ky-nang')}
             <div id={lf.oId('tuan')} tabIndex={-1} className="space-y-3 outline-none">
             {ky.map((k) => (
-              <DongKyNang key={k} k={k} ct={ct} oId={ky.length === 1 ? lf.oId('ky-nang') : undefined} laFt={false} tick={chonKn[k]} onTick={(v) => { setDaChinh(true); setChonKn((s) => ({ ...s, [k]: v })); }}
+              <DongKyNang key={k} k={k} ct={ct} oId={ky.length === 1 ? lf.oId('ky-nang') : undefined} laFt={false} tick={chonKn[k]} onTick={(v) => { setDaChinh(true); setBoChon((s) => { const n = new Set(s); if (v) n.delete(k); else n.add(k); return n; }); }}
                 tuan={tuan[k]} goc={homNay} onTuan={(t) => { setDaChinh(true); setTuan((s) => ({ ...s, [k]: t })); }}
                 nhanKhoa={dot?.loai === 'thuong' && tuan[k]
                   ? nhanTuanKhoa(tuan[k]!.weekStart, th.data?.khaiGiang ?? null, th.data?.tongTuan ?? null) : null} />

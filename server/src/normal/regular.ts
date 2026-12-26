@@ -1621,7 +1621,7 @@ export function regularAttemptDetail(p: Principal, attemptId: number) {
     /** LUOT-TEN-GV: GV môn được phân công của lớp lúc Test, từng môn của bảng (null = chưa phân công) — cùng luật danh sách lượt. */
     nguoiLam: nguoiLamCuaLuot(a.class_id, bang.programme.skills, a.kind, (k) => rows[0]?.skillSchedule?.find((x: any) => x.skill === k)?.weekStart),
     huy: huyCua(rows[0].status, history),
-    canCancel: choHuyKhoiPhucLichTest(p, { classId: a.class_id }),
+    canCancel: choHuyKhoiPhucLichTest(p, { classId: a.class_id, studentId: a.student_id }),
     /** LUOT-KHOI-PHUC: lượt đã huỷ — `chan` = câu lý do + bước tiếp khi không khôi phục được (cùng hàm `reopenAttempt` chặn); null = lượt chưa huỷ. */
     khoiPhuc: rows[0].status === 'cancelled' ? { chan: chanKhoiPhucThuong(a, rows[0].kindLabel, p) } : null,
     history,

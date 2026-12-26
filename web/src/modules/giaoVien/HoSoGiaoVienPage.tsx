@@ -309,7 +309,7 @@ function ChipBanGiaoLop({ l }: { l: LopHs }) {
   const b = l.banGiao;
   if (!b) return null;
   return (
-    <Link to={`/hoc-vien/lop/${l.id}?viec=ban-giao${b.maMon ? `&mon=${b.maMon}` : ''}`} className={`${CHIP_TRON} bg-soon-bg tabular-nums text-soon di-trang`}
+    <Link to={`/hoc-vien/lop/${l.id}?viec=ban-giao${b.maMon ? `&mon=${encodeURIComponent(b.maMon)}` : ''}`} className={`${CHIP_TRON} bg-soon-bg tabular-nums text-soon di-trang`}
       title={b.loai === 'gvcn' ? t('Phiếu bàn giao đã xác nhận / số HV có quyết định chuyển lớp') : t('Môn {mon}: số HV đã ghi bàn giao / số HV cần ghi', { mon: b.mon })}>
       {t('Bàn giao{mon} {da}/{n} HV', { mon: b.mon ? ` ${b.mon} ·` : '', da: b.da, n: b.n })}
     </Link>

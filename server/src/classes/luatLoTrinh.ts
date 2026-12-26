@@ -9,7 +9,7 @@ import {
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { badRequest, chuTuDo, forbidden, notFound, nowIso } from '../util.ts';
-import { LOI_LENH_HEAD, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
+import { LOI_LENH_HEAD, datKckKhiChuyen, duocChuyenLop, khoaLenhNguoiKhac } from './quyenChuyenLop.ts';
 import { chuCaseTheoKyNang, ganChuCaseThieu } from '../cases/owner.ts';
 import { sauDoiChiNhanhEm } from '../worklist/giaoViec.ts';
 import { nguoiVaoLop } from '../worklist/nguoiNhan.ts';
@@ -677,6 +677,8 @@ export function xemChuyenLop(p: Principal, sid: number, toClassId?: number | nul
     luat, canLuuY: openCases.length === 0, doiChiNhanh, canLyDo,
     /** PR-CL (B3): bối cảnh + hướng máy chủ sẽ ra lệnh; Target đã có khi Lên FT (`null` → web hiện ô Target); MT0; việc FT → thường. */
     boiCanh: huong?.boiCanh ?? null, huong: huong?.huong ?? null, targetSan, nguonTarget, mt0, veThuong,
+    /** Đợt 53: false = ô Target không có KCK (người này không đặt được, HV chưa có KCK — cùng luật `raLenh`). */
+    datKck: targetSan !== null || !!cyc?.khong_cam_ket || datKckKhiChuyen(p, { id: enr.class_id, branch_id: enr.branch_id }),
     khiChuyen: khoi.khiChuyen, canhBao: khoi.canhBao, seGiao,
     /** OV-11d (HV-13): tuần Final của lớp nguồn (lớp thường) — panel tính hạn bàn giao bằng `hanBanGiaoLenh` như lúc ra lệnh. */
     tuanFinal: (pr?.finalWeekStart ?? null) as string | null,

@@ -1,8 +1,13 @@
 /**
  * Đợt 50a (N505, N507): chương trình không có Test, môn tự đặt — phần máy chủ. Mỗi ca trong giao dịch cuộn lại.
  */
+import { duongNguyen } from '../platform/duongNetlify.ts';
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { YThucTestKit } from './yThuc.tests.ts';
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 
 export async function runPrDot50aTests(t: YThucTestKit) {
   const { check, checkAsync, assert, conn, P, TODAY, addDays, classId } = t as any;
@@ -22,6 +27,7 @@ export async function runPrDot50aTests(t: YThucTestKit) {
   const { diemTuStanding }: any = await import('../worklist/diemDong.ts');
   const sysconfig: any = await import('../platform/sysconfig.ts');
   const intake: any = await import('../classes/intake.ts');
+  const nhatKy: any = await import('../platform/nhatKyQuanTri.ts');
   const week: any = await import('../platform/week.ts');
   const { emailThu } = await import('../seed/emailThu.ts');
   console.log('\nĐỢT 50a — chương trình không có Test, môn tự đặt');
@@ -599,4 +605,119 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     assert(d.chuoiDiem([{ gt: 20, tong: 25, chuaDat: false, nguong: 0.7 }], 'ratio', false)[0].title === '80% (20/25) · Đạt', 'lớp 70 %');
     bang(tongKet.cacLoTrinh(P.admin, hv[0])[0].ketQua, { chinh: '20%', tone: 'muted' }, 'Các lộ trình');
   }));
+  /* ---------------------------------------------------------------- 50a-9 · Quản trị, Tạo lớp (web) */
+  const nguon = (rel: string) => fs.readFileSync(path.join(REPO, rel), 'utf8');
+  check('50a-9 · Mã gợi ý từ tên; gõ chữ ngắn L, R, L+S ở ô Môn ra môn chuẩn', () => {
+    bang(['Ôn vào 10', 'Toán', 'Toán tư duy', 'Đọc hiểu', 'Listening', ' ', '10'].map(d.maGoiY), ['OV10', 'TOAN', 'TTD', 'DH', 'LIST', '', ''], 'mã');
+    bang(['L', 'r', 'L+S', 'Listening', 'Toán', 'm:Toán', 'Lý', 'a,b'].map(d.khoaMonNhap), ['listening', 'reading', 'listening_speaking', 'listening', 'm:Toán', 'm:Toán', 'm:Lý', null], 'môn');
+  });
+  check('50a-9 · Báo cáo PH: Hoàn tác lần tắt gửi lại ngày bật cũ → giữ đúng ngày; đang bật thì ngày gửi lên không đổi được ngày; ngày mai, chữ lạ → 400', thu(() => {
+    taoCt({ baoCaoPh: true });
+    conn.prepare("UPDATE programmes SET bao_cao_ph_tu = '2026-01-05' WHERE code = 'TOAN'").run(); xoaNho();
+    const luu = (v: unknown) => { sysconfig.saveProgramme(P.admin, { code: 'TOAN', name: 'Toán tư duy', skills: ['m:Toán', 'listening'], lapMoiTuan: 0, weeks: null, baoCaoPh: v } as any); xoaNho(); return ct('TOAN').baoCaoPhTu; };
+    assert(luu('2026-03-01') === '2026-01-05', 'đang bật mà đổi ngày');
+    assert(luu(false) === null, 'tắt'); assert(luu('2026-01-05') === '2026-01-05', 'hoàn tác mất ngày cũ');
+    luu(false);
+    for (const v of [addDays(homNay, 1), 'hôm nay', '2026-02-31', '']) assert(loi(() => luu(v))?.status === 400, `nhận ${v}`);
+    assert(ct('TOAN').baoCaoPhTu === null, 'lỗi mà vẫn ghi');
+  }));
+  check('50a-9 · nhật ký: "Mốc Test: Không có Test", chương trình lặp ghi "Checkpoint mỗi n tuần"; không dòng "Đạt từ" trống → trống', thu(() => {
+    const dong = () => nhatKy.nhatKyQuanTri(P.admin, {}).dong[0].truong as { ten: string; cu: string | null; moi: string | null }[];
+    taoCt(); let g = dong();
+    bang(g.find((x) => x.ten === 'Mốc Test')?.moi, 'Không có Test', 'mốc');
+    assert(!g.some((x) => x.ten === 'Đạt từ'), 'có dòng Đạt từ trống');
+    taoCt({ code: 'LAP', name: 'Lặp', skills: ['listening'], lapMoiTuan: 6, nguongDat: 70 }); g = dong();
+    bang(g.find((x) => x.ten === 'Mốc Test')?.moi, 'Checkpoint mỗi 6 tuần', 'lặp');
+    bang(g.find((x) => x.ten === 'Đạt từ')?.moi, '70 %', 'đạt từ');
+    taoCt({ code: 'KM', name: 'Kèm', skills: [] }); bang(dong().find((x) => x.moi === 'Không chia môn')?.cu, null, '0 môn');
+  }));
+  check('50a-10 · bản Anh: tên bài "Test" không qua từ điển ("Test" ở đó là tên trang → "Tests")', () => {
+    for (const f of ['web/src/modules/classes/DauTrangLop.tsx', 'web/src/modules/cham/DiemTheoLop.tsx', 'web/src/modules/test/lichTest/KhoiNo.tsx']) {
+      const s = fs.readFileSync(path.join(REPO, f), 'utf8');
+      assert(/dichTenBai\(l\.nhan\)/.test(s) && !/\bdich\((l|luot)\.nhan\)/.test(s), `${f} dịch tên bài bằng dich()`);
+    }
+  });
+  check('50a-9 · màn Chương trình có chỗ cho chương trình không có Test', () => {
+    const qt = nguon('web/src/modules/platform/CatalogAdmin.tsx');
+    for (const [ten, re] of [['nút Không có Test', /v: 'khong', nhan: t\('Không có Test'\)/], ['ô tick', /Báo cáo PH hằng tháng/], ['mã gợi ý', /maGoiY\(/], ['gửi 0', /lapMoiTuan: 0/], ['nút Tạo lớp', /nhan: t\('Tạo lớp'\)/]] as const) assert(re.test(qt), `CatalogAdmin thiếu ${ten}`);
+  });
+  /* ---------------------------------------------------------------- 50a-10 · Hồ sơ Lớp, Hồ sơ HV (web) */
+  const ghiVp = (sid: number, lop: number) => conn.prepare(`INSERT INTO violations (student_id, cycle_id, class_id, category, occurred_on, reported_on, reported_by, description, created_at)
+    VALUES (?, (SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'), ?, 'homework', ?, ?, ?, '', ?)`).run(sid, sid, lop, TODAY, TODAY, GV1, `${TODAY}T00:00:00Z`);
+  check('50a-10 · đầu Hồ sơ Lớp: `khongCoTest`, `coBai` (chưa xếp → sai, xếp → đúng, huỷ hết → sai); lớp có Test không có hai trường', thu(() => {
+    const { lop, hv } = lopToan(1);
+    const doc = () => { xoaNho(); const o = classes.classOverview(P.mbManager, lop); return [o.khongCoTest, o.coBai, o.lienTuc]; };
+    bang(doc(), [true, false, true], 'chưa bài');
+    const id = xep(lop, hv[0], 'cp101'); bang(doc(), [true, true, true], 'có bài');
+    conn.prepare("UPDATE assessment_attempts SET status = 'cancelled' WHERE id = ?").run(id); bang(doc(), [true, false, true], 'huỷ hết');
+    const pet = classes.classOverview(P.admin, classId('MB PET 01')); assert(!('khongCoTest' in pet) && !('coBai' in pet), 'lớp PET dính trường mới');
+  }));
+  check('50a-10 · bảng Học viên: môn đang học, ngày vào lớp, số vi phạm của chính lớp này; BPXL không thấy vi phạm; chỉ bài của lớp này', thu(() => {
+    const { lop, hv } = lopToan(2), khac = lopToan(1, '02');
+    ghiVp(hv[0], lop); ghiVp(hv[0], lop); ghiVp(hv[0], khac.lop);
+    conn.prepare('UPDATE violations SET chi_nhac = 1 WHERE id = ?').run(ghiVp(hv[0], lop).lastInsertRowid);   // nhắc nhở (vi phạm đã rút) không phải vi phạm
+    conn.prepare("UPDATE learning_cycles SET mon_dang_ky = ? WHERE student_id = ? AND status = 'active'").run('["m:Toán"]', hv[1]);
+    const doc = (p: any) => { xoaNho(); return hv.map((id) => { const r = classes.classRoster(p, lop).find((x: any) => x.id === id); return [r.monHoc, r.vaoLop, r.viPham]; }); };
+    bang(doc(P.mbManager), [[MON, T2, 2], [['m:Toán'], T2, 0]], 'bảng');
+    const bpxl = loadPrincipal(one("SELECT ur.user_id AS id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'scheduler' LIMIT 1").id);
+    xoaNho(); const dsBpxl = classes.classRoster(bpxl, lop);
+    assert(dsBpxl.length === 2 && dsBpxl.every((r: any) => !('viPham' in r)), 'BPXL thấy vi phạm');
+    conn.prepare('UPDATE assessment_attempts SET class_id = ? WHERE id = ?').run(khac.lop, xep(lop, hv[0], 'cp101')); xoaNho();
+    bang(classes.classRoster(P.mbManager, lop).map((r: any) => r.timeline.length), [0, 0], 'bài của lớp khác');
+    assert(classes.classRoster(P.admin, classId('MB FOU 12')).every((r: any) => !('viPham' in r) && !('monHoc' in r)), 'lớp FOU dính cột mới');
+  }));
+  check('50a-10 · hàng GV đầu lớp theo thứ tự môn Quản trị xếp, không theo chữ cái', thu(() => {
+    const mon = ['m:Toán', 'm:Văn', 'm:Anh']; taoCt({ skills: mon });
+    const lop = taoLop().id;
+    bang(classes.classOverview(P.mbManager, lop).skills.map((x: any) => x.skill), mon, 'thứ tự');
+  }));
+  check('50a-10 · Lịch Test: hai bài "Test" quá hạn của một lớp không cộng chung số HV; nhật ký ghi ngày dd/mm/yy', () => {
+    const dong = (attemptNo: number, weekStart: string, soHv: number, attemptIds: number[]) => ({ key: 'x', classId: 1, mode: 'ratio', kind: 'checkpoint', attemptNo, dotLabel: 'Test', periodId: 1, weekStart,
+      kyNang: ['m:Toán'], kyNangLabel: 'Toán', conBai: soHv, soHv, attemptIds, han: '2026-07-12', quaHan: true, luiLich: null, cuaToi: false, duocCham: true, coDayLop: false, gvNo: ['A'], phan: null });
+    bang(d.gopNoTheoLop([dong(102, '2026-08-31', 2, [3, 4]), dong(101, '2026-08-24', 1, [1])], 'GV chấm chéo')[0].luot.map((x: any) => [x.dot, x.soHv]), [['Test · W1 SEP', 2], ['Test · W4 AUG', 1]], 'đợt');
+    bang(nhatKy.giaTriDoc('baoCaoPhTu', '2026-09-14', 'programmes'), '14/09/26', 'ngày');
+  });
+  check('50a-10 · Công việc: bài "Test" không ghi Checkpoint, môn tự đặt không hiện mã `m:`, không "Đạt từ 0 %", panel Theo dõi báo cáo nhận bộ phần của lớp', () => {
+    const cv = (f: string) => nguon(`web/src/modules/congViec/${f}.tsx`), ds = cv('DanhSachViec');
+    assert(!/return 'Checkpoint'/.test(ds) && !/MON_GON\[k\] \?\? k\)/.test(ds) && /\?\? tenMonNgan\(null, k\)/.test(ds), 'dòng việc');
+    assert(/tenLoaiBai\(bai\.kind, bai\.attemptNo\)/.test(cv('LopCuaToi')), 'Lớp của tôi');
+    assert(/passThreshold \|\| null/.test(cv('PanelViec')), 'Đạt từ 0 %');
+    assert(/b\?\.lop\.bo \?\? boPhanBc/.test(cv('PanelTheoDoiBc')), 'Theo dõi báo cáo');
+  });
+  check('50a-10 · Hồ sơ HV: không hàng Overall; Case và Tiến độ luôn đủ mọi môn; Tạo lớp chỉ nói số tuần (bản vẽ v76)', () => {
+    const hs = nguon('web/src/modules/students/StudentDetailPage.tsx');
+    assert(/coOvr = ratio \? ds\.length > 1 && !cy\.khongCoTest/.test(nguon('web/src/modules/students/hoSo/oDiem.tsx')), 'còn Overall');
+    assert(/const chon: ChonKn = khongTest \? OVERALL : chonDiem;/.test(hs) && /chon=\{chonDiem\}/.test(hs), 'Case bị lọc theo môn');
+    assert(/lapMoiTuan === 0 \? prog\.weeks && t\('\{n\} tuần'/.test(nguon('web/src/modules/classes/ClassCreatePanel.tsx')), 'Tạo lớp');
+  });
+  check('50a-10 · tab Phân tích lớp ẩn ở lớp không có Test, link cũ về Học viên; lớp khác giữ nguyên', () => {
+    bang(d.tabHienCuaLop(false, false, true, false), ['hoc-vien', 'y-thuc'], 'tab');
+    assert(d.tabMacDinhLop('phan-tich', false, false, true, false) === 'hoc-vien' && d.tabMacDinhLop('phan-tich', false) === 'phan-tich', 'link');
+  });
+  check('50a-10 · Hồ sơ HV: `khongCoTest` + tên môn đang học (đủ môn cũng ghi tên); bài mang ngưỡng 0; HV lớp có Test không dính', thu(() => {
+    const { lop, hv } = lopToan(2);
+    conn.prepare("UPDATE learning_cycles SET mon_dang_ky = ? WHERE student_id = ? AND status = 'active'").run('["m:Toán"]', hv[1]);
+    xep(lop, hv[0], 'cp101'); xoaNho();
+    const a = profile.studentProfile(P.mbManager, hv[0]), b = profile.studentProfile(P.mbManager, hv[1]);
+    bang([a.cycle.khongCoTest, a.cycle.monHoc, b.cycle.monHoc, a.attempts.map((x: any) => x.nguongDat)], [true, MON.map((k) => d.tenMonNgan(null, k)).join(' · '), 'Toán', [0]], 'hồ sơ');
+    const fou = one("SELECT e.student_id AS id FROM enrollments e WHERE e.class_id = ? AND e.status = 'active' LIMIT 1", classId('MB FOU 12')).id;
+    assert(!('khongCoTest' in profile.studentProfile(P.admin, fou).cycle), 'HV FOU dính trường mới');
+  }));
+  check('50a-10 · ô kỹ năng ở Công việc có tên môn tự đặt, sau L R W S G; nhãn lượt "Test" kèm tuần, lượt khác giữ nguyên', () => {
+    bang(d.kyHieuKyNang(null, 'm:Toán', 'speaking', 'm:Văn', 'listening'), ['L', 'S', 'Toán', 'Văn'], 'ô kỹ năng');
+    bang([d.nhanLuotTuan({ nhan: 'Test', tuanStart: '2026-09-07' }), d.nhanLuotTuan({ nhan: 'Test', tuanStart: null }), d.nhanLuotTuan({ nhan: 'Checkpoint 2', tuanStart: '2026-09-07' })],
+      ['Test · W2 SEP', 'Test', 'Checkpoint 2'], 'nhãn lượt');
+  });
+  check('50a-10 · web: mã môn ghép vào đường API / liên kết luôn qua `encodeURIComponent` (môn tự đặt có dấu `:` và chữ có dấu)', () => {
+    const web = path.resolve('web/src');
+    const tep = (fs.readdirSync(web, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f));
+    const sot = tep.flatMap((f) => [...fs.readFileSync(path.join(web, f), 'utf8').matchAll(/(?:\/(?:skills|scores|tuan-thi)\/|[?&](?:mon|kn|phan)=)\$\{(?!encodeURIComponent\()[^}]*\}/g)].map((m) => `${f}: ${m[0]}`));
+    assert(tep.length > 200 && !sot.length, sot.join(' | '));
+  });
+  check('50a-10 · Netlify: tên môn có "/" "%" giữ bản mã hoá ở đường API; đường khác nhau hay thiếu rawUrl thì giữ event.path', () => {
+    const go = 'https://x.app/api/attempts/5/skills/m%3AV%C4%83n%2FS%E1%BB%AD/score?a=1', nguyen = '/api/attempts/5/skills/m%3AV%C4%83n%2FS%E1%BB%AD/score';
+    assert(duongNguyen('/api/attempts/5/skills/m:Văn/Sử/score', go) === nguyen, 'giải mã rồi → lấy bản gốc');
+    assert(duongNguyen(nguyen, go) === nguyen && duongNguyen('/api/a/50%', 'https://x.app/api/a/50%25') === '/api/a/50%25', 'chưa giải mã, dấu %');
+    assert(duongNguyen('/.netlify/functions/api/x', go) === '/.netlify/functions/api/x' && duongNguyen('/api/x', undefined) === '/api/x', 'khác đường, thiếu');
+  });
 }

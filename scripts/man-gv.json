@@ -269,6 +269,7 @@
  "web/src/modules/yThuc/khoiPhucLan.ts",
  "web/src/modules/yThuc/khoiYThuc.tsx",
  "web/src/modules/yThuc/kieu.ts",
+ "web/src/modules/yThuc/kieuPhoiHop.ts",
  "web/src/modules/yThuc/moBuocChung.ts",
  "web/src/modules/yThuc/panelYThuc.tsx",
  "web/src/modules/yThuc/viecCuaBuoc.ts"

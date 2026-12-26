@@ -59,6 +59,8 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
       ['Bàn giao nhiều lớp', { key: 'ban_giao:1', group: 'ban_giao', tieuDe: 'Bàn giao 2 HV · MB FOU 23', contextLabel: '2 HV' }, 'Bàn giao | Chuyển lớp | -'],
       ['Bàn giao đổi GV', { key: 'ban_giao_gv:1', group: 'ban_giao', tieuDe: 'Bàn giao MB FT 101 · W, S', contextLabel: 'cho Trần Bình · 1/9 HV' }, 'Bàn giao | Đổi GV | → Trần Bình'],
       ['Chấm MT', { key: 'score:1', group: 'score', tieuDe: 'Nhập điểm Listening', kind: 'mock', luot: 'mt:1', contextLabel: 'W1 JUL' }, 'Chấm Test | MT1 | W1 JUL'],
+      ['Chấm bài Test của lớp không có lịch chuẩn (Đợt 50a: Checkpoint số trên 100)', { key: 'score:2', group: 'score', tieuDe: 'Nhập điểm Toán', kind: 'checkpoint', attemptNo: 101, luot: 'cp:101', contextLabel: 'Test W3 AUG' }, 'Chấm Test | Test | W3 AUG'],
+      ['Chấm Checkpoint', { key: 'score:3', group: 'score', tieuDe: 'Nhập điểm Reading', kind: 'checkpoint', attemptNo: 2, luot: 'cp:2', contextLabel: 'Checkpoint W3 AUG' }, 'Chấm Test | Checkpoint | W3 AUG'],
       ['Chấm Progress', { key: 'score:1', group: 'score', tieuDe: 'Nhập điểm Reading', kind: 'progress', luot: 'thuong:progress', contextLabel: 'Progress Test W3 AUG' }, 'Chấm Test | Progress | W3 AUG'],
       ['Mô tả Case MT', { key: 'ghi_nhan_xet:1', group: 'ghi_nhan_xet', tieuDe: 'x', contextLabel: 'MT2', tuanThi: '2026-08-17' }, 'Mô tả Case | MT2 | W3 AUG'],
       ['Mô tả Case Progress', { key: 'ghi_nhan_xet:1', group: 'ghi_nhan_xet', tieuDe: 'x', contextLabel: 'Progress Test', tuanThi: '2026-09-07' }, 'Mô tả Case | Progress | W2 SEP'],

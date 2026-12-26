@@ -17,7 +17,7 @@ import { BaoDangLuuContext } from '../../ui/SaveState.tsx';
 import { Card, Empty, ErrorState, Skeleton } from '../../ui/ui.tsx';
 import {
   ENTRY_SKILLS, HOI_DOI_LUOT_RONG, buocHoiDoiLuot, cauChanDoiLuot, dongPhuLuot, duongHoSoHocVien, hangThuongConTrong, oTrongLuotFt,
-  yeuCauDoiLuot, type HoiDoiLuot, type TomTatLuot,
+  nhanLuotTuan, yeuCauDoiLuot, type HoiDoiLuot, type TomTatLuot,
 } from '@shared/domain/index.ts';
 import {
   LuoiChamLop, duongDiemTheoLuot, useManHinhHep, type BangTheoLuot, type Cham, type DanhSachLuot,
@@ -25,7 +25,7 @@ import {
 import type { HangMo } from './LuoiFT.tsx';
 import { DongThiContext } from './DongThi.tsx';
 import { skillShort } from '../../lib/format.ts';
-import { dich, t } from '@shared/i18n/index.ts';
+import { dichTenBai, t } from '@shared/i18n/index.ts';
 
 const KHOA_CHI_O_TRONG = 'pisa.diem-theo-lop.chi-o-trong';
 function docChiOTrong(): boolean {
@@ -61,7 +61,7 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
 }) {
   const ds = useApi<DanhSachLuot>(duongDiemTheoLuot(classId), [classId]);
   const [chon, setChon] = useState<string | null>(luotBanDau ?? null);
-  const dsLuot = ds.data?.luot ?? [];
+  const dsLuot = (ds.data?.luot ?? []).map((l) => ({ ...l, nhan: nhanLuotTuan(l) }));
   const luot = chon && dsLuot.some((l) => l.ma === chon) ? chon : ds.data?.macDinh ?? null;
   /* Chốt lượt mở ban đầu MỘT lần, theo bản tải mới (không theo bản vừa xem): lưu ô cuối của lượt mặc định làm `macDinh` đổi —
      bảng không được tự nhảy (bỏ qua đường chặn → mất điểm đang gõ, hộp lý do). Sau đó chỉ người dùng đổi lượt, qua `sang`. */
@@ -165,7 +165,7 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
   /* "MT cũ" chỉ hàng MT cũ — em chưa có lịch lượt này không phải việc nhập bù. */
   const hangMo = useMemo<HangMo[]>(() => (locCu ? [] : b?.chuaCoLich ?? []).map((h) => ({
     studentId: h.studentId, ten: h.fullName, dob: h.dob,
-    chu: <>{t('Chưa có lịch {nhan} —', { nhan: b!.luot.nhan })}{' '}<Link className="link" to={duongHoSoHocVien(h.studentId, { mo: 'lo-trinh' })}>{t('xếp ở panel Lộ trình')}</Link></>,
+    chu: <>{t('Chưa có lịch {nhan} —', { nhan: nhanLuotTuan(b!.luot) })}{' '}<Link className="link" to={duongHoSoHocVien(h.studentId, { mo: 'lo-trinh' })}>{t('xếp ở panel Lộ trình')}</Link></>,
   })), [b, locCu]);
 
   const phimTab = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -207,7 +207,7 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
                       on ? 'bg-[color:var(--accent-soft)] border-[color:var(--accent-line)]'
                         : 'border-[color:var(--line-strong)] hover:bg-[color:var(--surface-2)]'}`}>
                     <span className={`font-semibold text-sm ${on ? 'text-[color:var(--accent-strong)]' : 'text-slate-200'}`}>
-                      {dich(l.nhan)}
+                      {dichTenBai(l.nhan)}
                     </span>
                     {/* Tab chọn: --text-dim trên --accent-soft (tối 5,07:1 · sáng 6,75:1); --text-faint chỉ 4,10:1 ở tối. */}
                     <span className={`text-[12px] tabular-nums ${on ? 'text-slate-400' : 'text-slate-500'}`}>{dongPhuLuot(l)}</span>
@@ -307,10 +307,10 @@ function NutBen({ luot, huong, onChon, chiMuiTen = false }: {
   luot: TomTatLuot | null; huong: 'truoc' | 'sau'; onChon: (ma: string) => void; chiMuiTen?: boolean;
 }) {
   const ten = huong === 'truoc' ? t('Lượt trước') : t('Lượt sau');
-  const chu = chiMuiTen || !luot ? (huong === 'truoc' ? '‹' : '›') : huong === 'truoc' ? `‹ ${dich(luot.nhan)}` : `${luot.nhan} ›`;
+  const chu = chiMuiTen || !luot ? (huong === 'truoc' ? '‹' : '›') : huong === 'truoc' ? `‹ ${dichTenBai(luot.nhan)}` : `${luot.nhan} ›`;
   return (
     <button type="button" className={`btn btn-ghost min-h-[44px] min-w-[44px] justify-center ${!luot && !chiMuiTen ? 'invisible' : ''}`}
-      disabled={!luot} aria-label={luot ? `${ten}: ${dich(luot.nhan)}` : ten} onClick={() => luot && onChon(luot.ma)}>
+      disabled={!luot} aria-label={luot ? `${ten}: ${dichTenBai(luot.nhan)}` : ten} onClick={() => luot && onChon(luot.ma)}>
       {chu}
     </button>
   );

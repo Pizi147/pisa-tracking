@@ -6,6 +6,7 @@
 import { dich, t } from '../i18n/index.ts';
 import { boTenEm, laChaSos } from './gopViec.ts';
 import { tuanLich } from './hienThiNgay.ts';
+import { tenLoaiBai } from './normal.ts';
 import { tenHop } from './sos.ts';
 import { TEN_GAN_TVV, TEN_GHI_NHAN_XU_LY, nhanMucCv, mucCuaViec, tenMucCua } from './tongQuan.ts';
 import { bacNgan } from './yThuc.ts';
@@ -27,10 +28,10 @@ export function luotViec(it: ViecCoTen): string | null {
   const cham = it.group === 'score';
   if (cham && it.kind === 'progress') return 'Progress';
   if (cham && it.kind === 'final') return 'Final';
-  if (cham && it.kind === 'checkpoint') return 'Checkpoint';
+  if (cham && it.kind === 'checkpoint') return tenLoaiBai(it.kind, it.attemptNo) ?? null;   // Đợt 50a: lớp không có lịch chuẩn → "Test"
   if (cham && it.kind === 'mt0') return 'MT0';   // MT0 ở lớp thường mang `luot` = 'thuong:mt0'
   const n = /^mt:(\d+)$/.exec(it.luot ?? '')?.[1] ?? /^MT(\d+)$/.exec(it.contextLabel ?? '')?.[1] ?? (cham && it.attemptNo ? String(it.attemptNo) : null);
-  return n ? `MT${n}` : /^(Progress|Final|Checkpoint)\b/.exec(it.contextLabel ?? '')?.[1] ?? null;
+  return n ? `MT${n}` : /^(Progress|Final|Checkpoint|Test(?= ·|$))\b/.exec(it.contextLabel ?? '')?.[1] ?? null;
 }
 /** Tuần bài Test của một việc: mã tuần trong nhãn, không có thì từ `tuanThi`. */
 export const tuanViec = (it: ViecCoTen): string | null => MA_TUAN.exec(it.contextLabel ?? '')?.[1] ?? (it.tuanThi ? tuanLich(it.tuanThi) : null);

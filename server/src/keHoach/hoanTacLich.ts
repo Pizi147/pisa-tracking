@@ -91,7 +91,8 @@ function oBiXoaDiem(g: BanGhiDao): Map<number, string[]> {
 }
 
 /** POST /ke-hoach-test/hoan-tac { dao: id | id[] } — đảo các lần lưu (lần sau trước) trong MỘT giao dịch: tất cả hoặc không. */
-export function hoanTacXep(p: Principal, daoVao: unknown, homNayIso = nowIso()): { ok: true; so: number } {
+export const hoanTacXep = (...a: Parameters<typeof hoanTacXepGoc>): ReturnType<typeof hoanTacXepGoc> => ghiGop(() => hoanTacXepGoc(...a));   // Đợt 53: gộp lượt mạng
+function hoanTacXepGoc(p: Principal, daoVao: unknown, homNayIso = nowIso()): { ok: true; so: number } {
   const conn = db();
   const ids = [...new Set((Array.isArray(daoVao) ? daoVao : [daoVao]).map(Number))];
   if (!ids.length || ids.length > 500 || ids.some((x) => !Number.isInteger(x) || x <= 0)) throw badRequest('Danh sách hoàn tác không hợp lệ.');

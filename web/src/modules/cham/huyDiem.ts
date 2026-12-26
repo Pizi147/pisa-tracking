@@ -15,7 +15,7 @@ export async function guiHuyDiem(toast: Toast, o: { attemptId: number; skill: st
   if (dangGui.has(khoa)) return;
   dangGui.add(khoa);
   try {
-    await api.post(`/attempts/${o.attemptId}/skills/${o.skill}/huy-diem`, { huy: o.huy });
+    await api.post(`/attempts/${o.attemptId}/skills/${encodeURIComponent(o.skill)}/huy-diem`, { huy: o.huy });
   } catch (e: any) { toast.push('error', e.message); return; } finally { dangGui.delete(khoa); }
   invalidate('/regular'); invalidate('/classes'); invalidate('/attempts'); invalidate('/students'); invalidate('/my-work'); invalidate('/ke-hoach-test');
   o.onDone?.();

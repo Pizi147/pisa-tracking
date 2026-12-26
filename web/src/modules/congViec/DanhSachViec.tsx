@@ -13,7 +13,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
   CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laCham, laKhan, laViecChamCheo, mucHanDong, tuanLich, type MucTab,
   mauMuc, tenViecDu, chuDuTen, type TenViecDu,
-  TEN_GAN_TVV, tenGon,
+  TEN_GAN_TVV, tenGon, tenMonNgan,
 } from '@shared/domain/index.ts';
 import { kemGio } from '@shared/domain/hienThiNgay.ts';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -544,14 +544,14 @@ function dongDiem(it: WorkItem): { n: number; mon: string } | null {
   const ds = laCham(it);
   const em = new Set(ds.flatMap((x) => x.emIds ?? (x.studentId !== null ? [x.studentId] : [])));
   const kns = [...new Set(ds.flatMap((x) => x.kns ?? (x.kn ? [x.kn] : [])))].sort((x, y) => thuKn(x) - thuKn(y));
-  return { n: em.size || it.count || 0, mon: kns.map((k) => MON_GON[k] ?? k).join(' ') };
+  return { n: em.size || it.count || 0, mon: kns.map((k) => MON_GON[k] ?? tenMonNgan(null, k).replaceAll(' ', '\u00a0') /* chip tách theo dấu cách */).join(' ') };
 }
 
 /**
  * Ô THÔNG TIN — MỘT thứ tự cho mọi dòng, cha lẫn con (chủ SP 25/11): `{tuần} - {loại test} · {chi tiết…} · {GV}`.
  * Loại test chỉ ghi khi đề mục chưa nói (`loaiDaNoi`: Chấm Speaking); không có tuần thì loại đứng đầu, không dấu "-" treo.
  */
-const LOAI_THI = /^(?:(?:Progress|Final)(?: Test)?(?: \d+ ?%)?|Checkpoint|Mock(?: Test)?|MT\d+|Case)$/;
+const LOAI_THI = /^(?:(?:Progress|Final)(?: Test)?(?: \d+ ?%)?|Checkpoint|Test|Mock(?: Test)?|MT\d+|Case)$/;
 export function xepTin(mau: readonly string[], loaiDaNoi: boolean, tuan: string | null): string[] {
   let loai: string | null = null;
   let tuanTin = tuan;
