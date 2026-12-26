@@ -372,7 +372,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   const xepBu = async () => {
     try { await onXepBu?.(); } catch (e: any) { setLoiLuu(e?.message ?? t('Không lưu được')); }
   };
-  const luu = async (diTiep = false, coSo = banNhap?.luc ?? null, luc = lucCase) => {
+  const luu = async (diTiep = false, coSo = banNhap?.luc ?? null, lucDe?: string) => {
     lf.bam();
     setBam(diTiep ? 'tiep' : 'luu');
     if (thieu.length > 0) return;
@@ -384,11 +384,12 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
         outcome, note: nhanXetTheoBuoi ? ghepBuoi : progress, bai: baiGui, observedOn: on || undefined,
         remainingIssue: remaining.trim() || undefined,
         ...(ketThucVang || (lanCuoi && outcome === 'insufficient') ? { decisionNote: reason.trim() || undefined } : {}),
-        ...thanGuiKetQua({ ...form, luc: luc ?? undefined }),
+        ...thanGuiKetQua(form),
         ...(ketThucVang ? { ketThucVang: true } : {}),
         ...thanKetQuaTuan(paKq, tuan, nguoiDay),
         ...(coBuoi ? { buoiDuKien: soBuoiTu(duKien), buoi: coDong ? dongGui(soA) : [] } : {}),
       };
+      if (lucDe && body.cuoi) body.cuoi = { ...body.cuoi, luc: lucDe };   // Lưu đè bản Case người khác vừa sửa
       /* OV-7b: sửa mà giữ lựa chọn + không đổi PA thay / Điều chỉnh / Mini Test → không gửi các khối đó: máy chủ chỉ sửa chữ, không đảo gì. */
       const giuLuaChon = !!g && outcome === g.outcome && luaChon === chonCu(g) && on === g.observedOn
         && JSON.stringify([g.adjust ? huong : null, paThay, mtDung, mtTong, mtNgay, khongLamMt ? lyDoMt : null])

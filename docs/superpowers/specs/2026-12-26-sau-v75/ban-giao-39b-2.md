@@ -70,3 +70,47 @@ Sửa kết quả tăng vì phải chụp các bảng trước và sau để Ho�
 - GV: Tutor và Bổ trợ miễn phí có Mini Test: form còn đủ số buổi, dòng buổi, Mini Test.
 - TVV: mở Case, chỉ xem.
 - Tiếng Anh: chữ nút lưu, "Next steps", thẻ duyệt.
+
+## Sau khi ghép và thử bản chép (26/12)
+
+**Ghép:** 39b-2 (`a92183e7b`) vào nhánh gộp lượt 2, rồi main tới `2c05aa5dc` (#3586, #3589, #3590). Đụng nhau: `khop-khac.md` (giữ cả hai phần), dòng import của `viecDaXong.ts`, `mywork.ts` (giữ cả hai), `prDot39g.tests.ts` (bỏ danh sách tệp chờ 39a-2, 39b-2 vì cả hai đã vào).
+
+**Lỗi do ghép, git không báo:**
+- 49b gửi tin "Việc mới · Duyệt …" cho Head, bản chụp của Hoàn tác lần sửa chưa biết tin này nên để sót. Đã thêm vào bản chụp (39b-7a đỏ trước).
+- Thẻ "Kết thúc PA" chưa có tên tiếng Anh riêng trong tin 49b.
+
+**Tám điểm rà độc lập:** đọc mã xác nhận đúng cả tám, sửa cả tám. Mỗi điểm có phép đỏ trước, 39b-11a đến 39b-11k.
+
+| # | Trước | Nay |
+|---|---|---|
+| 1 | Gửi kèm cờ kết thúc sớm khi sửa thì GV khép được PA, không qua Head | 400, trừ lần ghi cũ vốn đã khép kiểu đó |
+| 2 | Thẻ chờ sống lại với hạn đã qua, lượt quét tự duyệt ngay | Có hạn mới tính từ hôm nay |
+| 3 | Xin Kết thúc PA, sửa thành Thay PA, bỏ Thay: thẻ sống lại dù không lần ghi nào còn xin | Thẻ đóng ngay lúc sửa, không sống lại |
+| 4 | Hai kỳ cùng xin, bỏ kỳ sau: thẻ mất liên kết với kỳ trước | Về đúng lần ghi trước (cả Xin hỗ trợ) |
+| 5 | Form lần cuối kẹt 409 khi Case vừa bị người khác sửa | Hộp "Có người vừa lưu": Lưu đè hoặc Lấy bản mới |
+| 6 | Hoàn tác lần sửa khi đã có thẻ mới: lỗi máy | 409, câu nói rõ, không đổi dòng nào |
+| 7 | GV đã rút thẻ, Head sửa hộ Tiến triển thì PA bị khép | PA chạy tiếp, không sinh thẻ |
+| 8 | PA kết thúc qua thẻ Head duyệt (cả tự duyệt) không có nút Mở lại PA | Mở lại được như PA kết thúc thẳng; thẻ đóng "PA đã được mở lại", người gửi có tin |
+
+**Hai điểm ngờ, cũng đúng, đã sửa:** duyệt Đổi PA rồi huỷ thì thẻ Kết thúc PA chờ lại (39b-11h); việc gắn PA mới được gắn lại khi Hoàn tác lần sửa (39b-11i).
+
+**Thử trên bản chép `mig.sqlite`** (bản gốc chỉ đọc; bản chép đã migrate, đã xoá). Gọi qua HTTP như web, so mọi bảng nghiệp vụ trước và sau, bỏ nhật ký, phiên, `ghi_dao`, `updated_at`. PA chọn theo nhóm: FT và lớp thường, loại PA, quy chế hay GV đặt, quá hạn, tới mốc, một hay nhiều PA một Case, dữ liệu cũ thiếu cột.
+- Ngày thật 26/12/26 và ngày giả 25/01/27 (để có thêm PA tới kỳ, tới mốc). 120 kịch bản, **5355 lượt so: 5259 khớp, 96 khác, 0 lỗi máy.**
+- 96 lượt khác thuộc ba loại, đều do luật có từ trước 39b-2:
+  - 55: Huỷ quyết định Đổi PA ghi thêm mốc Hành trình "Head huỷ quyết định PA" và giữ mốc giờ trong thẻ.
+  - 13: Hoàn tác lần ghi kèm Đề xuất PA khác giữ PA đề xuất ở trạng thái đã huỷ.
+  - 28: Khôi phục kết quả cuối từ Thùng rác không đóng lại Case (xem [XM] 9).
+- Tính là khớp, không đếm vào 96: thẻ tự đóng nằm lại làm lịch sử; tin duyệt của thẻ đã đóng còn trong bảng nhưng chuông không hiện; dấu "Head đã huỷ" trên thẻ; dòng Thùng rác.
+- 673 lượt không chạy được vì luật chặn ngay ở bước ghi hoặc bước sửa (Thay PA ở PA quy chế, Case ngoài phạm vi…), không tính vào số trên.
+
+**Phép kiểm sau ghép:** dựng máy chủ và `tsc web` đạt; các phép PR nêu cùng 49b, 51, 39b3, 52, 39g, 50a đạt; `tocDo.run` 98 trên 98. `kiem-chong-cat`, `kiem-o-soan`, `kiem-t8-cong-viec`, `kiem-tran-chu` KHÔNG KIỂM ĐƯỢC ở worktree này (thiếu gói `playwright`). Chưa chạy `npm run check` đầy đủ.
+
+**Chưa bấm tay:** hộp "Có người vừa lưu" ở form lần cuối (điểm 5) mới kiểm bằng phép đọc mã và `tsc`.
+
+### [XM] thêm
+9. Head xoá kết quả cuối có Kết thúc Case rồi Khôi phục: kết quả về đủ nhưng Case vẫn mở, PA khác của Case chạy lại. Luật khôi phục cũ cố ý không ghi đè dòng Case. Giữ, hay đóng lại Case khi chưa ai đổi gì?
+10. (Đọc mã, chưa thử) GVCN bấm "Kết thúc sớm…" sau khi GV đã xin thì lý do nối vào thẻ của GV; GV Hoàn tác lần ghi thì cả thẻ đóng, mất phần GVCN xin.
+
+### Để bấm thử cuối, thêm
+- GV mở form lần cuối, Head sửa mô tả Case, GV lưu Tiếp tục theo dõi: hộp hiện bản của Head; thử Lưu đè, rồi thử Lấy bản mới.
+- Head duyệt thẻ Kết thúc PA; GV phụ trách bấm Mở lại PA.

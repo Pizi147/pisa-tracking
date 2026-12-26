@@ -838,7 +838,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
   }));
   check('39b-11k · form lần cuối, Case vừa bị người khác sửa: hiện bản mới, chọn Lưu đè hoặc Lấy bản mới, không kẹt 409', () => {
     const w = fs.readFileSync(path.join(process.cwd(), 'web/src/modules/cases/CapNhatTuan.tsx'), 'utf8');
-    assert(/xungDotCase\(e\)/.test(w) && /<XungDotCase ban=\{caseKhac\}/.test(w) && /setMoTaGo\(\{ chu: caseKhac\.moTa \?\? '', luc: caseKhac\.luc \}\)/.test(w), 'chưa có hộp Case vừa đổi');
+    assert(/xungDotCase\(e\)/.test(w) && /<XungDotCase ban=\{caseKhac\}/.test(w) && /luc: lucDe \}/.test(w) && /void luu\(bam === 'tiep', undefined, caseKhac\.luc\)/.test(w) && /setMoTaGo\(\{ chu: caseKhac\.moTa \?\? '', luc: caseKhac\.luc \}\)/.test(w), 'chưa có hộp Case vừa đổi');
   });
 
   // ---------------------------------------------------------------- Việc 8 · form Kết quả PA theo khung v75
@@ -872,7 +872,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
       ['Lưu', 'Lưu', 'Lưu', 'Lưu, gửi Head duyệt', 'Lưu, gửi Head duyệt', 'Lưu, gửi Head duyệt', 'Lưu', 'Lưu, kết thúc Case', 'Lưu và chạy PA mới', 'Lưu, gửi Head duyệt'], 'chữ nút');
 
     const cn = fs.readFileSync(path.join(process.cwd(), 'web/src/modules/cases/CapNhatTuan.tsx'), 'utf8'), cp = fs.readFileSync(path.join(process.cwd(), 'web/src/modules/cases/CasePanel.tsx'), 'utf8');
-    assert(/\.\.\.thanGuiKetQua\(\{ \.\.\.form, luc/.test(cn) && /loiChonKetQua\(form\)/.test(cn) && /nutLuuKetQua\(/.test(cn), 'form dùng hàm chung');
+    assert(/\.\.\.thanGuiKetQua\(form\)/.test(cn) && /loiChonKetQua\(form\)/.test(cn) && /nutLuuKetQua\(/.test(cn), 'form dùng hàm chung');
     assert(!/Lưu xong thì hoàn thành Case/.test(cn + cp) && !/api\.post\(`\/cases\/\$\{[^}]+\}\/outcome`/.test(cn + cp), 'bỏ ô hoàn thành Case và lần gọi thứ hai');
   });
 
