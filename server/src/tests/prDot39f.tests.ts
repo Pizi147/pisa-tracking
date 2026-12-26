@@ -132,6 +132,7 @@ export async function runPrDot39fTests(t: YThucTestKit) {
     co(css, /\.tbc-mo \{[^}]*grid-template-columns: 28px /, 'cột ảnh');
     co(css, /\.tbc-viec > span \+ span \{[^}]*flex: none/, 'HV không bị cắt trước tên việc');
     co(css, /\.tbc-phu > span \+ span \{[^}]*flex: none/, 'hạn không bị cắt');
+    co(doc('web/src/modules/platform/HopChuong.tsx'), /const han = gon \? undefined : c\.duoi\.find\(\(x\) => x\.han\)/, 'có lời nhắn thì hạn vẫn đứng cuối, không bị cắt');
     co(doc('web/src/modules/platform/HopChuong.tsx'), /<li key=\{d\.khoa\} title=\{`\$\{nhanSr\}/, 'title đủ chữ');
     const tin = { id: 1, title: 'Việc mới · Trao đổi với PH · SOS · MT2 · Lê An', body: null, loai: 'giao', kind: 'giao_viec', boi: 2, ten_boi: 'Vy', cua_ban: 1, hv: null, student_id: 1, ten_hv: 'Lê An', lop: 'MB FT 101', mon: null, created_at: `${TODAY}T02:00:00.000Z` };
     for (const [han, mong] of [[TODAY, 1], [addDays(TODAY, -2), 1], [null, 0]] as [string | null, number][]) {

@@ -61,8 +61,8 @@ const TungMau = ({ chu }: { chu: string }) => <>{chu.split(/(?<= [·—]) /).map
 export function ThanTin({ d, c, gon = false }: { d: DongTin; c: CauTin; gon?: boolean }) {
   const n = d.ds[0], dau = <Ic d={IC_TIN[c.bieuTuong]} />, lop = gon ? lopGon(d, c) : null, mui = d.traiDuoc && !gon && <Ic d={IC_XUONG} className="ic tbc-xuong" />;
   const cau = c.dau.map((x, i) => (x.dam ? <b key={i} className={d.loai === 'sos' ? 'sos' : undefined}>{x.chu}</b> : x.chu));
-  const phu: CauTin['duoi'] = gon ? (lop ? [{ chu: lop }] : []) : [...c.duoi, ...(c.loiNhan ? [{ chu: dich(c.loiNhan) }] : [])];
-  const han = phu.at(-1)?.han ? phu.pop() : undefined;   // hạn đứng cuối hàng dưới, không bị cắt
+  const phu: CauTin['duoi'] = gon ? (lop ? [{ chu: lop }] : []) : [...c.duoi.filter((x) => !x.han), ...(c.loiNhan ? [{ chu: dich(c.loiNhan) }] : [])];
+  const han = gon ? undefined : c.duoi.find((x) => x.han);   // hạn đứng cuối hàng dưới, không bị cắt
   const noi = phu.map((x, i) => <Fragment key={i}>{(i > 0 || !!c.viec) && ' · '}<span className={x.mau}>{x.chu}</span></Fragment>);
   const cat = c.viec ? c.viec.lastIndexOf(' · ') : -1;   // mẩu cuối là HV hoặc lớp: tên việc dài thì cắt ở giữa, mẩu này còn đủ
   return (
