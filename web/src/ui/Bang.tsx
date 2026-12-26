@@ -228,7 +228,7 @@ export function DongTach({ soCot, nhan, mo, onDoi }: { soCot: number; nhan: stri
   return (
     <tr className="dong-tach">
       <td colSpan={soCot}>
-        <button type="button" aria-expanded={mo} onClick={onDoi}><MuiChev mo={mo} cl="text-faint" />{nhan}</button>
+        <button type="button" aria-expanded={mo} onClick={onDoi}><MuiChev noi nho mo={mo} />{nhan}</button>
       </td>
     </tr>
   );

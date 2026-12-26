@@ -1,4 +1,4 @@
-import { MuiChev } from '../../ui/HangNhom.tsx';
+import { MuiTenMo } from '../../ui/HangNhom.tsx';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { duongHoSoGv, rateView, tuanLich, type ChuongTrinh, type HangPtGv, type KhoangNgay, type KhungPtGv, type OPtGv, type PhanTichGvKq } from '@shared/domain/index.ts';
@@ -164,12 +164,11 @@ export function PhanTichGiaoVien({ branchId, ct, khoang }: { branchId: number | 
     if (!tong || !ds.length) return phuGv(d.h);
     return [d.h.mon, ds.length > 1 ? t('{n} chi nhánh', { n: ds.length }) : ds[0].ten].filter(Boolean).join(' · ');
   };
-  /* N431 A3: "›" (20 + khe 6) nằm trong 26 px chừa sẵn ở cột tên của MỌI dòng + tiêu đề (`chuaMo`) → tên thẳng một cột dù có "›" hay không. */
-  const chuaMo = tong ? '[&_th[data-kieu=ten]]:pl-[38px] [&_tr:not(.hang-con)>td[data-kieu=ten]]:pl-[38px]' : '';
+  /* N431 A3: nút mở (22 + khe 6) nằm trong 28 px chừa sẵn ở cột tên của MỌI dòng + tiêu đề (`chuaMo`) → tên thẳng một cột dù có "›" hay không. */
+  const chuaMo = tong ? '[&_th[data-kieu=ten]]:pl-[40px] [&_tr:not(.hang-con)>td[data-kieu=ten]]:pl-[40px]' : '';
   const nutMo = (id: number, ten: string, n: number) => (
-    <button type="button" aria-expanded={mo.has(id)} aria-label={t('{ten} — tách {n} chi nhánh', { ten, n })}
-      onClick={() => setMo((s) => { const x = new Set(s); if (x.has(id)) x.delete(id); else x.add(id); return x; })}
-      className="inline-flex h-6 w-5 sm:-ml-[26px] cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[color:var(--text-dim)]"><MuiChev mo={mo.has(id)} /></button>
+    <MuiTenMo nho mo={mo.has(id)} nhan={ten} doc={t('{ten} — tách {n} chi nhánh', { ten, n })} cl="sm:-ml-[28px]"
+      onMo={() => setMo((s) => { const x = new Set(s); if (x.has(id)) x.delete(id); else x.add(id); return x; })} />
   );
   /* PT-a (mockup v19 khung 1a): hai hàng chân — "Chưa phân công" (bài chưa có GV) và "S chéo chung" (chưa ai nhận) — số ở đúng cột Chưa làm của Chấm Test,
      cột khác "—", cột % trống. Tất cả chi nhánh: ▸ tách từng chi nhánh. Màn 375 vẽ thẻ (`theRieng`). */

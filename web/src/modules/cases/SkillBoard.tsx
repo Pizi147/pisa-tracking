@@ -1,4 +1,5 @@
 
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { Link, useLocation } from 'react-router-dom';
 import { CHIP_VUONG } from '../../ui/Nhan.tsx';
 import { type BanDieuChinh } from './CapNhatTuan.tsx';
@@ -208,14 +209,8 @@ export function TenCase({ c, luot = null, kn = null, anLuot = false }: { c: Pick
   );
 }
 
-/** Mũi tên gập/mở vẽ SVG 8px (ký tự ▸/▾ ở cỡ nhỏ của Inter chỉ còn như một dấu chấm). */
-export function MuiTen({ mo }: { mo: boolean }) {
-  return (
-    <svg aria-hidden viewBox="0 0 8 8" width="8" height="8" className={`transition-transform ${mo ? 'rotate-90' : ''}`}>
-      <path d="M2.5 1 6 4 2.5 7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+/** Nút mở nổi (T7). Tên cũ giữ cho `ClassOverviewPage` tới khi 39a-2 đổi sang `MuiChev noi`. */
+export const MuiTen = ({ mo }: { mo: boolean }) => <MuiChev noi mo={mo} />;
 /** Ổ khoá 12px nét 1.5 — PA theo quy chế. */
 export function KhoaQuyChe() {
   return (

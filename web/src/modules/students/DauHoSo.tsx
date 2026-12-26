@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useState, type ReactNode } from 'react';
 import { invalidate } from '../../lib/api.ts';
 import { Link } from 'react-router-dom';
@@ -8,7 +9,7 @@ import { NhanLich } from '../../ui/Nhan.tsx';
 import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
-import { IconGap, IconSang, IconTamDung } from '../../ui/BieuTuong.tsx';
+import { IconSang, IconTamDung } from '../../ui/BieuTuong.tsx';
 import { dich, dichChu, t, type Bien } from '@shared/i18n/index.ts';
 
 /**
@@ -180,7 +181,7 @@ export function DaiChoDuyet({ studentId, homNay, onDoi, onThemPa }: {
         <span className="whitespace-nowrap text-[13px] font-semibold text-slate-100">{t('Chờ bạn duyệt')}</span>
         <span className="text-dim">{t('{n} yêu cầu', { n: ds.length })}
           {quaHan > 0 && <span className="font-semibold text-bad"> · {t('{n} quá hạn', { n: quaHan })}</span>}</span>
-        <span className="text-muted"><IconGap mo={mo} /></span>
+        <MuiChev noi nho mo={mo} />
       </button>
       {mo && (
         <div className="flex flex-col gap-2 px-2.5 pb-2.5">

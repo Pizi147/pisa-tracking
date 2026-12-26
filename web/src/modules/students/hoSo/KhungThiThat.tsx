@@ -2,6 +2,7 @@
  * Khung thi thật của Hồ sơ HV (N373 phần 6, mockup v57 `mauThi` · `khoiTk` · `khoiBuoc`): MỘT khung, ba bước nối nhau —
  * ① Nhập điểm → ② Tổng kết → ③ Bước tiếp. Logic lưu, Hoàn tác, quyền dùng chung với panel Công việc (`useThiThat`, `useLoTrinhMoi`).
  */
+import { MuiChev } from '../../../ui/HangNhom.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ROUTE_KHAC, ROUTE_LO_TRINH_MOI, TEN_LO_TRINH_TOI_DA, kemGio, lopChonLoTrinhMoi, ngayTheoGioVN, tuanChonDuoc, tuanLich, type EntrySkill, type HuongSauThi, type ViecSeGiao } from '@shared/domain/index.ts';
 import { khoangTuan } from '@shared/domain/tongKetLoTrinh.ts';
@@ -211,7 +212,7 @@ export function KhungThiThat({ cy, mo, hv, d, attempts, rows, lopQua, loTrinhs, 
                   {yThuc !== null && <div><dt>{t('Ý thức')}</dt><dd>{yThuc}</dd></div>}
                 </dl>
                 {!!tk.data?.ghiNhan?.length && (
-                  <details className="hs-tk-gn"><summary>{t('Ghi nhận theo tuần')}</summary>
+                  <details className="hs-tk-gn"><summary><MuiChev noi nho mo={false} />{t('Ghi nhận theo tuần')}</summary>
                     <dl>{tk.data.ghiNhan.map((g) => <div key={g.tuan}><dt>{g.tuan}</dt><dd>{g.ds.map((y, i) => <p key={i}>{y.noiDung}</p>)}</dd></div>)}</dl>
                   </details>
                 )}

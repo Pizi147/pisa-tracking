@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { Fragment, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { LOP_DA_LUU } from '../../ui/KhuonViec.tsx';
 import { api, invalidate, invalidateGop } from '../../lib/api.ts';
@@ -442,7 +443,7 @@ function MasterDetail({ dto, lenhId, chiDoc, dsHv = true, laMon = false, onClose
             ) : !ghi && nhap.trim() && <p className="m-0 text-xs text-slate-400">{t('Đang sửa · chưa xác nhận')}</p>}   {/* K8 (PTA 17/12): người đọc không nhầm nháp là bản chốt */}
             {/* CV-5b (d17): "Chi tiết" gập — phần tự điền đủ (kết quả khoá, ý thức…) + Tuyến chuyển lớp của HV (LPB-3), giữ nguyên nội dung cũ. */}
             <details className="bg-chi-tiet">
-              <summary><b>{t('Chi tiết')}</b> <span className="text-dim">{t('Kết quả khoá · Ý thức')}</span></summary>
+              <summary><b>{t('Chi tiết')}</b> <span className="text-dim">{t('Kết quả khoá · Ý thức')}</span><MuiChev noi mo={false} cl="ml-auto" /></summary>
               <div className="flex flex-col gap-3 pt-3">
                 <TuDienEm tuDien={em.tuDien} daChup={em.tuDienDaChup} />
                 <TuyenEm lenhId={em.lenhId} />

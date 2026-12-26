@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { Truong } from '../../ui/KhungPanel.tsx';
 import { useSession, type Session } from '../../lib/session.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
@@ -95,7 +96,7 @@ function BaNut({ i, b, ten, dat }: { i: number; b: BuoiTutor; ten: string; dat: 
   return (
     <details className="group rounded-khung border" style={{ borderColor: 'var(--line)' }} open={coGi || undefined}>
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3.5 text-[13px] font-semibold text-slate-200 sm:min-h-[40px] [&::-webkit-details-marker]:hidden">
-        <span aria-hidden className="inline-block transition-transform group-open:rotate-90">›</span>{t('Đánh giá tutor')}
+        <MuiChev noi mo={false} />{t('Đánh giá tutor')}
         <span className="font-normal text-slate-500">· {t('tuỳ chọn')}</span>
         {(soCo > 0 || b.danhGia != null) && <span className="ml-auto text-xs font-semibold tabular-nums text-slate-400">{[soCo ? `${soCo}/3` : null, b.danhGia != null ? `${b.danhGia} / 5` : null].filter(Boolean).join(' · ')}</span>}
       </summary>

@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { cuonOnDinh } from '../../lib/cuonOnDinh.ts';
@@ -1022,10 +1023,8 @@ function BangKetQuaLuot({ d, homNay, chiDoc, moKn, onMoKn, moO, onMoO, save, onD
 /** Nút ⋯ của dòng kỹ năng / môn (mockup ⑦ C1 · C3): cao bằng nút chính cạnh nó (30), điện thoại ô vuông 44. FT + lớp thường dùng chung. */
 export const NUT_BA_CHAM_DONG = `${NUT_BA_CHAM_DAU} h-7 w-9 max-md:h-11 max-md:w-11`;
 
-/** Mũi mở / thu dòng kỹ năng (mockup ⑦ "›", xoay xuống khi mở) — FT + lớp thường. */
-export function MuiMoDong({ mo }: { mo: boolean }) {
-  return <span aria-hidden className={`inline-block w-3 text-center text-base leading-none text-slate-400 transition-transform motion-reduce:transition-none ${mo ? 'rotate-90' : ''}`}>›</span>;
-}
+/** Mũi mở / thu dòng kỹ năng (T7) — FT + lớp thường. */
+export const MuiMoDong = ({ mo }: { mo: boolean }) => <MuiChev noi mo={mo} />;
 
 /** "Lớp lúc Test" (mockup ⑦ C1 · C2, R7.4): mã lớp là link hồ sơ lớp; em đã chuyển lớp thì thêm "· nay {lớp}" cũng là link. FT + lớp thường. */
 export function LopLucTest({ lop, nay, xem }: { lop: { id: number; code: string } | null; nay: { id: number; code: string } | null; xem: readonly number[] }) {

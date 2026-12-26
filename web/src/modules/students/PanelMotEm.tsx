@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { NutKhongThi } from './NutKhongThi.tsx';
 import { useState } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
@@ -221,9 +222,7 @@ export function PanelMotEm({ studentId, caseMo, viecTrang, onClose, onDoi }: {
                   <section key={c.id} className={`rounded-lg border ${c.done ? 'opacity-70' : ''}`} style={{ borderColor: 'var(--line)' }} aria-label={`Case ${c.kyNang ? dich(c.kyNang) : ''}`}>
                     <button type="button" aria-expanded={m} onClick={() => doiMo(c)}
                       className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-2 text-left">
-                      <svg aria-hidden viewBox="0 0 8 8" width="8" height="8" className={`shrink-0 text-slate-400 transition-transform ${m ? 'rotate-90' : ''}`}>
-                        <path d="M2.5 1 6 4 2.5 7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
+                      <MuiChev noi mo={m} />
                       <span className="shrink-0 text-sm font-bold text-slate-100">{c.topic ? skillShort(c.topic) : 'Case'}{c.attemptNo ? <span className="font-normal text-slate-400"> · MT{c.attemptNo}</span> : null}</span>
                       <span className="min-w-0 flex-1 truncate text-[13px] text-slate-300 max-sm:overflow-visible max-sm:whitespace-normal max-sm:break-words">{c.nguyenNhan ? dich(c.nguyenNhan) : chuChuaNguyenNhan(c, true)}</span>
                       {!m && viec.length > 0 && <span className="shrink-0 text-xs font-semibold text-[color:var(--accent)]">{dich(viec[0].tieuDe)}</span>}

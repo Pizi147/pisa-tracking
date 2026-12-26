@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NhanGt } from '../../ui/NhanGt.tsx';
 import { moLuoiDiemLop } from '../cham/moLuoiDiemLop.ts';
@@ -403,7 +404,7 @@ function DongGiaoVien({ gon, du, onDoi, doiGvcn }: { gon: NhomGiaoVien[]; du: Nh
           </span>
         ))}
         {gon.length > 1 && <span className="border-l pl-2.5 text-xs font-semibold text-dim sm:hidden" style={{ borderColor: 'var(--line)' }}>{t('+{n} người', { n: gon.length - 1 })}</span>}
-        <svg aria-hidden viewBox="0 0 16 16" width="14" height="14" className={`ml-0.5 shrink-0 fill-none stroke-current text-dim transition-transform motion-reduce:transition-none ${mo ? 'rotate-180' : ''}`} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 6L8 10.5 12.5 6" /></svg>
+        <MuiChev noi nho mo={mo} />
       </button>
       {mo && (
         <div className="flex flex-wrap gap-y-2 rounded-lg border px-3.5 py-2.5 text-[13px] [&_.ten-ho-so]:font-semibold [&_.ten-ho-so]:text-slate-100" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>

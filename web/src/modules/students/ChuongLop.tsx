@@ -1,10 +1,11 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { SCORE_CHIP, type ScoreTone } from '../../ui/ui.tsx';
 import { CHIP_TRON, CHIP_VUONG } from '../../ui/Nhan.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import {
-  IconCanhBao, IconChuyenLop, IconDangLam, IconDat, IconGap, IconKhong, IconLen, IconMotPhan, IconSang, IconTamDung,
+  IconCanhBao, IconChuyenLop, IconDangLam, IconDat, IconKhong, IconLen, IconMotPhan, IconSang, IconTamDung,
 } from '../../ui/BieuTuong.tsx';
 import { NhanLoai } from '../cases/SkillBoard.tsx';
 import { chuKhoangDung, chuTuanHoc, duongDotTest, nhanGhim, skillShort, tenMonNgan, tuanLich, type MauKetQua, type TonePaChuong } from '@shared/domain/index.ts';
@@ -231,7 +232,7 @@ function ChuongDienThoai({ chuong, homNay, onChon }: { chuong: ChuongWeb[]; homN
                   className={`grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-0.5 border bg-[color:var(--surface)] px-3 py-2 text-left text-[13px] ${i === moiTruoc.length - 1 ? 'rounded-b-[10px]' : ''}`}
                   style={{ borderColor: 'var(--line)' }}>
                   <b className="font-semibold text-slate-100">{c.code}</b>
-                  <span className="flex items-center gap-1 text-[12px] tabular-nums text-slate-400">{khiChuong(c, homNay).split(' · ')[0]}<IconGap mo={false} size={10} /></span>
+                  <span className="flex items-center gap-1 text-[12px] tabular-nums text-slate-400">{khiChuong(c, homNay).split(' · ')[0]}<MuiChev noi nho mo={false} /></span>
                   {tomTat && <span className="col-span-2 text-[12px] text-slate-400">{tomTat}</span>}
                 </button>
               )}

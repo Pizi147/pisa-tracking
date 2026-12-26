@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useContext, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { buocNgan, mucHan, ngayNgan, type BadgeTab } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
@@ -126,7 +127,7 @@ export function BuocGon({ tom }: { tom: TomTuyen }) {
   );
 }
 
-export const CHEV = (mo: boolean) => <svg aria-hidden viewBox="0 0 12 12" className="h-3.5 w-3.5 fill-none stroke-current text-faint" strokeWidth={1.6}><path d={mo ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg>;
+export const CHEV = (mo: boolean) => <MuiChev noi mo={mo} />;
 /** Bấm vào nút / link bên trong dòng không bung dòng. */
 export const tuNut = (e: MouseEvent | KeyboardEvent) => !!(e.target as HTMLElement).closest('button, a, input, select, textarea, [role=dialog]') && e.target !== e.currentTarget;
 

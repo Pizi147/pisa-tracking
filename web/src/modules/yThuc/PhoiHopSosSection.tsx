@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChipSos } from '../../ui/ChipSos.tsx';
@@ -258,7 +259,7 @@ function ActionRow({ a, canAct, onChanged }: { a: CoordAction; canAct: boolean; 
           {dongPhu && <span className="block text-xs text-slate-500 mt-0.5">{dongPhu}</span>}
           {a.noiDung && a.noiDung.length > 0 && (
             <details className="mt-1">
-              <summary className="cursor-pointer text-xs text-slate-400">{a.status === 'done' ? t('Nội dung đã báo TVV') : t('Nội dung gửi TVV')} ({a.noiDung.length})</summary>
+              <summary className="flex w-fit cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden text-xs text-slate-400"><MuiChev noi nho mo={false} />{a.status === 'done' ? t('Nội dung đã báo TVV') : t('Nội dung gửi TVV')} ({a.noiDung.length})</summary>
               {a.noiDungLaHienTai && <p className="m-0 mt-1 text-xs text-slate-500">{t('Chưa lưu nội dung lúc báo — dưới đây là nội dung hiện tại')}</p>}
               <ol className="m-0 mt-1 space-y-1 pl-4 text-xs text-slate-300">
                 {a.noiDung.map((x, i) => <li key={i}><ChuNhe chu={x} /></li>)}

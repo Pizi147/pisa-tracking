@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApi } from '../../lib/useApi.ts';
@@ -266,11 +267,11 @@ export function MeetingBoard() {
 
           {/* ── hai khối thu gọn (Q16) — luôn có số ── */}
           <details>
-            <summary className="cursor-pointer text-sm text-slate-300 py-1">{t('Việc được giao ({n})', { n: soVanDaGiao })}</summary>
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden py-1 text-sm text-slate-300"><MuiChev noi mo={false} />{t('Việc được giao ({n})', { n: soVanDaGiao })}</summary>
             <div className="pt-2"><ManagerTaskList periodId={periodId} chiNhanh={cn} /></div>
           </details>
           <details>
-            <summary className="cursor-pointer text-sm text-slate-300 py-1">{t('Việc đang tồn · {n} loại việc', { n: soTinHieuDangTon })}</summary>
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden py-1 text-sm text-slate-300"><MuiChev noi mo={false} />{t('Việc đang tồn · {n} loại việc', { n: soTinHieuDangTon })}</summary>
             <div className="pt-2"><SignalList periodId={periodId} branchId={cnBranchId} /></div>
           </details>
 

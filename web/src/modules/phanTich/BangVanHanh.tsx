@@ -12,7 +12,7 @@ import { Bang, NutXep, OBang, type CotBang } from '../../ui/Bang.tsx';
 import { BangSoPanel, HangSo, type CotSo } from '../../ui/BangSoPanel.tsx';
 import { HangTab } from '../../ui/HangTab.tsx';
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
-import { MuiChev, MuiTenMo, boQuaNutCon } from '../../ui/HangNhom.tsx';
+import { MuiTenMo, boQuaNutCon } from '../../ui/HangNhom.tsx';
 import { ChonLoc } from '../../ui/PeoplePicker.tsx';
 import { VUNG_BAM_SO, mauOSo } from '../../ui/SoLieu.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
@@ -126,9 +126,8 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
         return (
           <span className="inline-flex items-center gap-1.5">
             {nhieu ? (
-              <button type="button" aria-expanded={tach.has(h.id)} aria-label={t('{ten} — tách {n} vai', { ten: h.ten, n: vaiCua(h).length })} onClick={() => doiTach(h.id)}
-                className="inline-flex h-6 w-5 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-[color:var(--text-dim)] hover:bg-[color:var(--accent-soft)]"><MuiChev mo={tach.has(h.id)} /></button>
-            ) : <span aria-hidden className="inline-block w-5" />}
+              <MuiTenMo nho mo={tach.has(h.id)} onMo={() => doiTach(h.id)} nhan={h.ten} doc={t('{ten} — tách {n} vai', { ten: h.ten, n: vaiCua(h).length })} />
+            ) : <span aria-hidden className="inline-block w-[22px]" />}
             <TenNguoi h={h} khoang={khoang} />
           </span>
         );
@@ -150,7 +149,7 @@ export function BangVanHanh({ branchId, khoang }: { branchId: number | null; kho
   const hangChan = coChuaGiu && !dienThoai ? (
     <tr className="tong">
       <OBang c={cot[0]}>
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block w-5" />
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block w-[22px]" />
           <span className="grid leading-tight"><span className="font-semibold italic text-[color:var(--text-dim)]">{t('Chưa có người giữ')}</span>
             <span className="whitespace-nowrap text-xs text-[color:var(--text-faint)]" data-phu-odiem="">{t('chưa phân công — Head giao người')}</span></span></span>
       </OBang>

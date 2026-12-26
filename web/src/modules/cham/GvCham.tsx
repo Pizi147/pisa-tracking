@@ -10,7 +10,7 @@ import { useRef, useState } from 'react';
 import { nguoiThanhPayload, type NguoiChon } from '@shared/domain/index.ts';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
-import { MuiTenGap } from '../yThuc/NhanViPham.tsx';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { api } from '../../lib/api.ts';
 import { t } from '@shared/i18n/index.ts';
@@ -103,7 +103,7 @@ export function NutGvCham({ value, onChange, lon = false, hang = false, oChon = 
           aria-label={`${nhan}: ${ten ?? t('chưa chọn')}`} className="field flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 py-2 text-left text-sm">
           {/* Tên dài xuống dòng, không cắt. */}
           <span className="min-w-0 flex-1 whitespace-normal break-words">{ten ?? <span className="text-slate-500">{t('chưa chọn')}</span>}</span>
-          <span aria-hidden className="shrink-0 text-slate-500"><MuiTenGap mo /></span>
+          <span aria-hidden className="shrink-0 text-slate-500"><MuiChev mo cl="inline-block !h-3 !w-3" /></span>
         </button>
         {hop}
       </div>
@@ -115,7 +115,7 @@ export function NutGvCham({ value, onChange, lon = false, hang = false, oChon = 
         title={t('GV chấm Speaking: {x} — {goiY}', { x: ten ?? t('chưa chọn'), goiY })} aria-label={t('GV chấm Speaking: {x}', { x: ten ?? t('chưa chọn') })}
         className={`inline-flex max-w-full items-start gap-1 text-left font-normal normal-case tracking-normal text-xs text-slate-400 hover:text-slate-200 ${lon ? 'min-h-[44px] items-center px-1' : 'max-sm:py-3 max-sm:-my-3'}`}>
         {/* Mũi tên cùng dòng chữ (không phải cột flex riêng): ô S hẹp nên tên xuống dòng chiếm trọn bề rộng. */}
-        <span className="min-w-0 whitespace-normal break-words">{`${nhan}: `}{dau}<span className="whitespace-nowrap">{cuoi}{' '}<span className="inline-block align-middle text-slate-500"><MuiTenGap mo /></span></span></span>
+        <span className="min-w-0 whitespace-normal break-words">{`${nhan}: `}{dau}<span className="whitespace-nowrap">{cuoi}{' '}<span className="inline-block align-middle text-slate-500"><MuiChev mo cl="inline-block !h-3 !w-3" /></span></span></span>
       </button>
       {hop}
     </>
