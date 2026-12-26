@@ -21,6 +21,7 @@ const lichTuan = (neo, tuan, f) => {
   h.addEventListener('keydown', (e) => { const ds = $$('[data-ds] button', h), i = ds.indexOf(document.activeElement), n = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (i < 0 || !n) return; e.preventDefault(); if (ds[i + n]) return ds[i + n].focus(); $(`[data-thang="${n}"]`, h).click(); $$('[data-ds] button', h).at(n > 0 ? 0 : -1).focus(); });
   ve();
 };
+CHUNG.tuanUi = { thanh: thanhTuan, lich: lichTuan, them: (ma, n) => maTuan(tuMa(ma) + n * 7 * NG) }; /* Hồ sơ Lớp › Tiến độ dùng chung */
 const lop = (t) => C.lop(t.lop), khoa = (t) => t.lop + t.tuan;
 /* GV dạy cả Speaking lẫn kỹ năng khác: một người, thêm lượt thi tuần này của lớp mình để thấy mục Speaking đứng dưới */
 C.TEST.push({ lop: 'CP FT 05', tuan: DL.tuan, dot: 'MT2', hv: ['Đặng Thu Vân', 'Mạc Đức Thắng'], thieu: { L: 2, R: 2, W1: 2, W2: 2, S: 2 }, han: C.TUAN[DL.tuan][1] });
