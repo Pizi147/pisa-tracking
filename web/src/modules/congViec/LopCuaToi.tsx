@@ -173,7 +173,7 @@ function DongLop({ d, dau, onLoc, dangLoc }: { d: Dong; dau: boolean; onLoc: (ta
   return (
     <li className={`${COT} min-h-[44px] py-2 text-[13px] ${dau ? '' : 'border-t'} [@container(max-width:359px)]:flex [@container(max-width:359px)]:flex-wrap [@container(max-width:359px)]:gap-x-2 [@container(max-width:359px)]:gap-y-1 [@container(max-width:359px)]:px-4`} style={{ borderColor: 'var(--line)' }}>
       <span className={`flex min-w-0 flex-col [@container(max-width:359px)]:flex-row [@container(max-width:359px)]:items-baseline [@container(max-width:359px)]:gap-2`}>
-        <Link to={`/hoc-vien/lop/${d.classId}`} className={`whitespace-nowrap font-semibold tabular-nums leading-snug no-underline hover:!text-[color:var(--accent)] hover:underline ${nhat || d.ketThuc || d.lopCu ? '!text-[color:var(--text-dim)]' : '!text-[color:var(--text)]'}`}>{d.code}</Link>
+        <Link to={`/hoc-vien/lop/${d.classId}`} className={`whitespace-nowrap font-semibold tabular-nums leading-snug di-trang no-underline hover:!text-[color:var(--accent)] ${nhat || d.ketThuc || d.lopCu ? '!text-[color:var(--text-dim)]' : '!text-[color:var(--text)]'}`}>{d.code}</Link>
         {/* N71: nhãn mờ dưới mã lớp. */}
         {d.ketThuc && <span className="whitespace-nowrap text-xs text-faint" title={t('Kết thúc {ngay}', { ngay: fmtDate(d.ketThuc) })}>{t('Đã kết thúc')}</span>}
         {d.lopCu && <span className="whitespace-nowrap text-xs text-faint">{t('Lớp cũ')}</span>}

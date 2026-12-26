@@ -16,7 +16,6 @@ import { TabHocVienLop, type CheDoHocVien } from './TabHocVienLop.tsx';
 import { DiemTheoLop } from '../cham/DiemTheoLop.tsx';
 import { ngheMoLuoiDiem } from '../cham/moLuoiDiemLop.ts';
 import { duongDiemTheoLuot, type DanhSachLuot } from '../cham/LuoiChamLop.tsx';
-import { MuiTen } from '../cases/SkillBoard.tsx';
 import { Nhan } from '../../ui/Nhan.tsx';
 import { PhanTichLopTab } from './PhanTichLopTab.tsx';
 import { TabBaoCaoPh } from './TabBaoCaoPh.tsx';
@@ -30,6 +29,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { CuoiKhoaLop } from './CuoiKhoaLop.tsx';
 import { LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 /* TD-NGUOI-2: hộp mở bằng thao tác — mảnh riêng, tải khi mở (`ui/lazyHop.tsx`). */
 const BanGiaoPanel = lazyHop(() => import('./BanGiaoPanel.tsx').then((x) => x.BanGiaoPanel));
 const SuaCaLopPanel = lazyHop(() => import('../students/SuaCaLopPanel.tsx').then((x) => x.SuaCaLopPanel));
@@ -315,7 +315,7 @@ function KhoiDiemLop({ classId, thuong, mo, onDoi, yeuCau }: { classId: number; 
       <h2 className="m-0 text-[14px] font-semibold text-slate-100">
         <button id="khoi-diem-lop-nut" type="button" aria-expanded={mo} aria-controls="khoi-diem-lop-bang" onClick={onDoi}
           className="flex w-full min-h-[44px] scroll-mt-4 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl px-3 py-3 text-left sm:px-4">
-          <span className="text-slate-400"><MuiTen mo={mo} /></span>
+          <MuiChev noi mo={mo} />
           <span>{thuong ? t('Điểm Test của lớp') : t('Điểm Mock Test của lớp')}</span>
           {l && l.oTrong > 0 && vai !== 'tvv' && vai !== 'cx' && <Nhan tone="muted">{t('{dot} còn {n} ô trống', { dot: dich(l.nhan), n: l.oTrong })}</Nhan>}
         </button>

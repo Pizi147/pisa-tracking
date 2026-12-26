@@ -1184,11 +1184,11 @@ export function HoTroHocVienTab() {
   /* v35 (mockup a4): tìm ở Chưa xong mà có việc đã xong khớp (máy chủ đếm, 30 ngày) → "+ n việc đã xong khớp · Xem" sang Tất cả. */
   const soXongKhop = tt === 'chua' && dangTim && coMucDx ? xongCuaTab(tabVe, demLocDx) ?? 0 : 0;
   const goiXong = soXongKhop > 0 ? (
-    <button type="button" className="min-h-[44px] appearance-none border-0 bg-transparent px-1 text-[13px] font-semibold text-[color:var(--accent-strong)] hover:underline hover:underline-offset-[3px] sm:min-h-[32px]"
+    <button type="button" className="min-h-[44px] appearance-none border-0 bg-transparent px-1 text-[13px] font-semibold tai-cho text-[color:var(--accent-strong)] sm:min-h-[32px]"
       onClick={() => boChuRoi(() => setParam('tt', trangThaiXem('tat', loc) === 'tat' ? 'tat' : 'da'))}>{t('+ {n} việc đã xong khớp · Xem', { n: soXongKhop })}</button>
   ) : tim && coMucDx && (tt === 'chua' ? demDx : dxRong) ? (
     /* v35 a4 · L24 (XM-10): tìm không khớp việc xong trong 30 ngày → sang Lưu trữ › Công việc, mang theo chữ tìm + nhóm (‹ Công việc quay lại đúng chỗ). */
-    <Link to={duongLuuTru} className="inline-flex min-h-[44px] items-center px-1 text-[13px] font-semibold text-[color:var(--accent-strong)] no-underline hover:underline hover:underline-offset-[3px] sm:min-h-[32px]">{t('Tìm trong Lưu trữ ›')}</Link>
+    <Link to={duongLuuTru} className="inline-flex min-h-[44px] items-center px-1 text-[13px] font-semibold text-[color:var(--accent-strong)] di-trang no-underline sm:min-h-[32px]">{t('Tìm trong Lưu trữ ›')}</Link>
   ) : null;
   return (
     <div className={`cv-trang ${coPanel ? 'co-pn' : coBen ? 'co-ben' : ''}`} data-thu={thu || undefined}>

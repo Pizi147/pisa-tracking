@@ -20,6 +20,7 @@ import { dich, t } from '@shared/i18n/index.ts';
 import { OPtGhiDe } from './OPtGhiDe.tsx';
 import { ODoiCham, nhomDoiCham } from './ODoiCham.tsx';
 import { TenGon } from './TenGon.tsx';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 
 
 
@@ -308,10 +309,7 @@ export function DaiNhom({ nhan, chip, mo, onMo, luat, phu, phuPhai, trungTinh = 
       style={{ borderBottomColor: 'var(--line)' }} data-trung-tinh={trungTinh || undefined}>{/* N307 (mockup v45): đầu nhóm không vạch trái (cả nhóm trung tính) — vạch chỉ ở dòng đang mở. */}
       <button type="button" aria-expanded={mo} aria-controls={dieuKhien} onClick={onMo}
         className="group flex min-h-[44px] min-w-0 appearance-none items-center gap-2.5 border-0 bg-transparent py-2 text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
-        <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center">
-          <svg viewBox="0 0 16 16" className={`h-4 w-4 fill-none stroke-[color:var(--text-dim)] group-hover:stroke-[color:var(--text)] ${mo ? '-rotate-90' : 'rotate-90'}`}
-            strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
-        </span>
+        <MuiChev noi mo={mo} />
         <span className={`min-w-0 text-[16px] font-bold ${qua ? 'text-late' : gan === 'ca' ? 'text-soon' : 'text-[color:var(--text)]'}`}>{nhan}</span>
         {chip && <span className="shrink-0 whitespace-nowrap text-dim">{so!.map((x, i) => (i % 2 ? <b key={i} className={`font-semibold tabular-nums ${qua ? 'text-late' : gan && i === 1 ? 'text-soon' : 'text-[color:var(--text)]'}`}>{x}</b> : x))}</span>}
       </button>
@@ -365,7 +363,7 @@ function CumXong({ dx, dong, coTren }: { dx: DxMuc; dong: ChungDong; /** Đợt 
         ) : daTai && dx.luuTru && (
           /* mockup v35 b2 (L24): hết lượt 30 ngày — việc cũ hơn ở Lưu trữ, không kèm số (không gọi thêm máy chủ). */
           <div className="border-t px-5 py-1.5" style={{ borderColor: 'var(--line)' }}>
-            <Link to={dx.luuTru} className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[color:var(--accent-strong)] no-underline hover:underline hover:underline-offset-[3px] sm:min-h-[32px]">{t('Việc cũ hơn 30 ngày ở Lưu trữ ›')}</Link>
+            <Link to={dx.luuTru} className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[color:var(--accent-strong)] di-trang no-underline sm:min-h-[32px]">{t('Việc cũ hơn 30 ngày ở Lưu trữ ›')}</Link>
           </div>
         )}
       </div>}
@@ -533,7 +531,6 @@ export function HanA({ it, daXong, xanh = false }: { it: WorkItem; daXong: boole
   return <span title={v.text} className={`cvA-hn ${muc === 'xa' ? '' : muc}`}>{laKhan(it) && <b className="cv-nhan-khan">{t('Khẩn')}</b>}<DauHan muc={muc} /><span>{ngayHan(it.due)}<GioHan gio={it.gio} /></span></span>;
 }
 
-const MuiXo = () => <svg viewBox="0 0 16 16" aria-hidden className="cvA-xo"><path d="M6 3.5 10.5 8 6 12.5" /></svg>;
 const MuiDi = () => <svg viewBox="0 0 16 16" aria-hidden className="cvA-di"><path d="M6 3.5 10.5 8 6 12.5" /></svg>;
 const duyNhat = (ds: readonly (string | null | undefined | false)[]) => [...new Set(ds.filter((x): x is string => !!x))];
 
@@ -826,7 +823,7 @@ function DongA({ it, ghiLoai, mk, ghiMuc = false, cha, ...dong }: ChungDong & { 
         <span className="cvA-ai">
           <button type="button" className="cvA-ten" title={(motEm ? tenEm : tenNut) || undefined} aria-expanded={con && !laCha ? mo : undefined} aria-controls={con && mo ? maDs : undefined}
             aria-current={dangChon ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); bam(); }}>
-            <DauXong daXong={daXong} /><span>{laTenViec ? tenNut : <TenGon ten={(motEm ? tenEm : tenNut) ?? ''} />}</span>{con && !laCha && <MuiXo />}
+            <DauXong daXong={daXong} /><span>{laTenViec ? tenNut : <TenGon ten={(motEm ? tenEm : tenNut) ?? ''} />}</span>{con && !laCha && <MuiChev noi nho mo={mo} />}
           </button>
           {dotBc && it.contextLabel && <small className="cvA-ma">{it.contextLabel}</small>}
           <NhanDong it={it.bac && cha?.includes(it.bac) ? { ...it, bac: undefined } : it} daXong={daXong} />

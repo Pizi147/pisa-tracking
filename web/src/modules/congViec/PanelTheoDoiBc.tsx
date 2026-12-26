@@ -17,6 +17,7 @@ import type { WorkItem } from '../worklist/WorkList.tsx';
 import { PanelVietBc, nguoiVietPanel, tenCotBc, type TrangBc } from '../classes/TabBaoCaoPh.tsx';
 import { NgaySinh } from '../classes/TenEm.tsx';
 import { guiDotBc, lamMoiBaoCaoPh } from '../classes/HopDotBaoCaoPh.tsx';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 
 /** Máy chủ `panelDotBc` (N234 PR-C). */
 type PhanThieu = { khoa: string; ngan: string; hv: number; ai: string[] };
@@ -91,7 +92,7 @@ export function PanelTheoDoiBc({ it, onDong, onTiep }: { it: WorkItem; onDong: (
           )}
           {du.length > 0 && (
             <details className="ds-lop gap" open={!thieu.length}>
-              <summary className="ds-lop-dau">{t('Đủ')} <span className="so">{du.length}</span><span aria-hidden className="mui">▾</span></summary>
+              <summary className="ds-lop-dau">{t('Đủ')} <span className="so">{du.length}</span><MuiChev noi nho mo={false} cl="ml-auto" /></summary>
               {du.map((l) => <DongLop key={l.id} l={l} homNay={d.homNay} onMo={() => moLop(l)} />)}
             </details>
           )}

@@ -4,13 +4,13 @@ import { ChipSos } from '../../ui/ChipSos.tsx';
 import { NhanLich, lopBadgeHan } from '../../ui/Nhan.tsx';
 import { NhanSauThi } from '../students/HopGiaHan.tsx';
 import { Skeleton } from '../../ui/ui.tsx';
-import { IconGap } from '../../ui/BieuTuong.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { IconNhom } from './DanhSachViec.tsx';
 import { lamTaiCho } from './lamTaiCho.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { NHOM_CV_TVV, NHOM_CV_TVV_LABEL, duongHoSoHocVien, nhomViecTvvCua, type NhomViecTvv, ngay, soTenViet } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
+import { MuiChev } from '../../ui/HangNhom.tsx';
 
 /** Em của TVV (`GET /tong-quan/tvv/em`, máy chủ `hvCuaToi.ts` `EmTvv`). */
 export type EmTvv = {
@@ -119,7 +119,7 @@ export function HvCuaToi({ em, viec, onMo, dangTai, loi }: {
                   <button type="button" aria-expanded={moKhac} onClick={() => setMoKhac((x) => !x)}
                     className="col-span-full flex min-h-[44px] w-full appearance-none items-center gap-2 border-0 border-t bg-transparent px-1 text-left text-sm font-semibold text-dim hover:text-[color:var(--text)]"
                     style={{ borderColor: 'var(--line-strong)' }}>
-                    <IconGap mo={moKhac} />{t('{n} HV khác', { n: khac.length })}
+                    <MuiChev noi mo={moKhac} />{t('{n} HV khác', { n: khac.length })}
                   </button>
                   {moKhac && <div className={`${LUOI_CON} border-t`} style={{ borderColor: 'var(--line)' }}><NhomLop ds={khac} siSo={siSo} homNay={homNay} onMo={onMo} nhat /></div>}
                 </>
@@ -143,7 +143,7 @@ function NhomLop({ ds, siSo, homNay, onMo, nhat = false }: {
       {[...nhom.values()].map((g, gi) => (
         <li key={g.id} className={`${LUOI_CON} ${gi ? 'border-t' : ''}`} style={{ borderColor: 'var(--line-strong)' }}>
           <div className="col-span-full flex min-h-[34px] items-center gap-1.5 bg-[color:color-mix(in_srgb,var(--accent-soft)_85%,var(--surface))] px-1 text-[13px]">
-            {g.id ? <Link to={`/hoc-vien/lop/${g.id}`} className="font-normal !text-[color:var(--text-dim)] no-underline hover:underline">{g.ma}</Link> : <span className="text-dim">{g.ma}</span>}
+            {g.id ? <Link to={`/hoc-vien/lop/${g.id}`} className="font-normal !text-[color:var(--text-dim)] di-trang no-underline">{g.ma}</Link> : <span className="text-dim">{g.ma}</span>}
             <span className="text-dim">· {t('{n} HV', { n: siSo.get(g.id) ?? g.em.length })}</span>
           </div>
           <ul className={`${LUOI_CON} m-0 list-none p-0`}>{g.em.map((d) => <DongEm key={d.em.id} d={d} homNay={homNay} onMo={onMo} nhat={nhat} />)}</ul>
@@ -166,7 +166,7 @@ function DongEm({ d, homNay, onMo, nhat = false }: { d: Dong; homNay: string; on
   const vien = undefined;
   return (
     <li className={`${LUOI_CON} min-h-[44px] items-center border-t py-1 pl-3 pr-1`} style={{ borderColor: 'var(--line)' }}>
-      <Link to={duongHoSoHocVien(e.id)} className={`ten-hv min-w-0 text-[14px] leading-normal no-underline hover:!text-[color:var(--accent)] hover:underline ${nhat ? 'font-medium !text-[color:var(--text-dim)]' : 'font-bold !text-[color:var(--text)]'}`}>{e.ten}</Link>
+      <Link to={duongHoSoHocVien(e.id)} className={`ten-hv min-w-0 text-[14px] leading-normal di-trang no-underline hover:!text-[color:var(--accent)] ${nhat ? 'font-medium !text-[color:var(--text-dim)]' : 'font-bold !text-[color:var(--text)]'}`}>{e.ten}</Link>
       <span className="min-w-0 empty:hidden">{tinhTrangCua(e, homNay)}</span>
       <span className="col-start-3 flex justify-end">
         {dau ? (
