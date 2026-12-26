@@ -1,0 +1,59 @@
+/* 2 · Khung việc có bảng riêng, Yêu cầu của tôi, Lưu trữ, việc mới */
+.c4-rieng{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
+.c4-rieng>.mt-3:first-child{margin-top:0}
+.c4-luu{display:inline-flex;align-items:center;gap:10px;margin-top:6px;font-size:14px}
+.ck-nx .c4-luu{margin-top:2px}
+.c4-sua{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:10px;background:var(--surface-2);color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap}
+.c4-sua::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#root .c4-rieng .ck-lg{--ck-sau:112px 118px 118px;--ck-ten:minmax(160px,1fr);--ck-fin:72px}
+#root .c4-rieng .ck-lg[data-k=doc]{--ck-sau:150px minmax(220px,1.6fr);grid-template-columns:var(--ck-g) 0 var(--ck-ten) var(--ck-fin) var(--ck-sau) var(--ck-g)}
+.vb>.duoi-o:empty{display:none}
+.c4-rieng .ck-th,.c4-rieng .ck-ten :is(.text-xs,[title]){font-size:13px}
+.c4-rieng select.field,.c4-rieng .ck-tuan input{font-size:14px}
+.c4-oc{display:flex;align-items:center;width:100%;border:1px solid var(--o-nhap-vien);border-radius:8px;background:var(--o-nhap-nen);cursor:pointer;color:var(--text)}
+.c4-oc>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:14px}
+.c4-chu{font-weight:600}
+#root .c4-nx{height:auto;min-height:40px;resize:none;field-sizing:content;font-size:14px}
+.c4-kq{display:flex;align-items:center;gap:16px;min-height:44px;margin-bottom:12px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:600}
+.c4-kq .btn{margin-left:auto}
+.c4-da{overflow:clip;border:1px solid var(--line);border-radius:10px}
+:is(.mt-3,.c4-kq)+.c4-da{margin-top:16px}
+.c4-da h3{margin:0;padding:8px 14px;background:var(--surface-2);font-size:14px;font-weight:600;color:var(--text-dim)}
+.c4-da ul{margin:0;padding:0;list-style:none}
+.c4-da li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) max-content;align-items:center;gap:16px;min-height:44px;padding:4px 14px;border-top:1px solid var(--line);font-size:15px}
+.c4-rong{margin:0;padding:10px 12px;font-size:14px;color:var(--text-dim)}
+.c4-rieng .grid.gap-x-2\.5>.contents>label{font-size:14px}
+.c4-rieng .oc-muc .p{font-size:13px;color:var(--text-dim)}
+.c4-rieng .oc-muc:is(:hover,:focus-visible){background:var(--accent-soft)}
+.c4-tuan{display:inline-flex;align-items:center;gap:6px;min-height:28px;margin:-3px 0 0 -8px;padding:0 8px;border:0;border-radius:6px;background:none;color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.c4-tuan:hover{background:var(--accent-soft)}
+.c4-rieng .bang-lich-mt :is(.text-xs,.label){font-size:13px}
+.c4-lich{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0}
+.c4-hop{width:fit-content}
+.c4-con{margin-top:12px}
+#root .c4-kv .kv-hang{grid-template-columns:minmax(0,1fr) repeat(4,34px) 58px minmax(190px,auto)}
+.c4-hopchu{display:grid;gap:12px;padding:16px}
+.c4-hopchu label{display:grid;gap:6px;font-size:14px;font-weight:600}
+.c4-hopchu .field{width:100%;font-weight:400}
+.c4-hopchu>div{display:flex;justify-content:flex-end;gap:8px}
+.c4-rieng .thang-bc>button{min-width:0;padding-inline:2px;font-size:14px;text-align:center}
+.c4-rieng .oc-ds{max-height:288px;overflow-y:auto}
+.c4-rieng .thang-bc:not(.rong){width:100%;display:grid}
+#root .c4-rieng [role=tablist]{flex-wrap:wrap;column-gap:20px}
+.c4-yc-ly{padding:0 24px 12px 20px}
+.c4-yc-ly>*{grid-column:3/-1;margin:0;font-size:14px}
+.c4-yc-ly>.tc{padding-left:10px;border-left:2px solid rgb(var(--late-line-rgb))}
+.c4-yc-ly .tc b{margin-right:4px;color:var(--text-dim)}
+.c4-yc{display:grid;gap:8px;padding-top:8px}
+.c4-yc p{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;margin:0;font-size:15px}
+.c4-yc p b{font-weight:600;color:var(--text-dim)}
+#root [data-tab].c4-tab{border-bottom-color:var(--accent);color:var(--text);font-weight:700}
+.c4-conm{display:flex;gap:8px;align-items:center}
+.c4-conm .field{flex:1}
+/* Đang theo dõi khi mở khung: cùng dáng hai hàng với danh sách Công việc, người đang giữ ở hàng dưới bên phải */
+.cv-trang.co-pn .c-cv-than .co-pt .cvA-pt{grid-area:2/3;justify-self:end}
+.cv-trang.co-pn .c-cv-than .co-pt .cvA-ct{grid-area:2/2/3/3}
+.c-cv-than .a-lop b.cvA-ten{font-weight:600}
+/* dòng vừa mở không nằm sát mép màn */
+.c-cv-than :is(.cvA-v,.c-con li){scroll-margin-block:72px 28px}
+#root .a-td-nut:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:4px}

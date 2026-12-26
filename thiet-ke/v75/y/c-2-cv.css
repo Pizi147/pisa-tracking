@@ -1,6 +1,4 @@
 .c-cay{display:flex;flex-direction:column;gap:inherit}
-.c-cay .c-nh{min-height:32px;padding-left:40px;font-size:14px}
-.cv-trang.c-gon .c-cay .c-nh{display:none}
 #root .cv-tim.c-tim{flex:0 0 240px;min-width:0}
 #root .c-tim input[type=search]{width:100%;padding-left:34px}
 .c-dau-nhom{cursor:pointer}
@@ -12,14 +10,59 @@
 .c-them{font-size:14px;color:var(--text-dim);white-space:nowrap}
 .c-cua h3 .c-ten{margin-block:-1.5px} /* vùng bấm 24 mà dòng không cao thêm */
 .c-cv-than .cvA-ten{min-height:24px;display:inline-flex;align-items:center;gap:8px}
-ul.c-con{margin:0;padding:0 0 4px;list-style:none;background:color-mix(in srgb,var(--bg) 55%,var(--surface))}
-ul.c-con li{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 20px 0 var(--c-thut,128px);font-size:15px;cursor:pointer}
-ul.c-con li .c-lk{margin-left:auto;font-size:14px}
-ul.c-con li:hover{background:var(--accent-soft)}
+/* "n HV" mở ra: từng HV đứng đúng cột HV, thẳng lề với mọi dòng */
+ul.c-con{display:grid;grid-template-columns:subgrid;margin:0;padding:0 0 4px;list-style:none;background:color-mix(in srgb,var(--bg) 55%,var(--surface))}
+ul.c-con li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;min-height:40px;padding:0 16px;font-size:14px;cursor:pointer}
+ul.c-con li>.c-ai1{grid-column:2/-2;display:flex;align-items:center;gap:8px;min-width:0}
+ul.c-con li>.c-lk{grid-column:-2/-1;justify-self:end;font-size:14px}
+ul.c-con li:is(:hover,.dang-chon){background:var(--accent-soft)}
+ul.c-con li.dang-chon{box-shadow:inset 0 0 0 1px var(--accent)}
+.c-cv-than .cvA-ten .c-mui{color:var(--text-dim)}
+/* đầu việc chính in đậm ngay sau tên việc */
+.c-cv-than .cv-luot,.cvA .c-chinh{font-weight:700;color:var(--text)}
+/* khung việc đang mở: hàng lọc gọn, mỗi việc hai hàng như web nay */
+.c-hep{display:none}
+.co-pn .c-hep{display:inline-flex}
+.co-pn :is(.c-tt1,.c-pham,[data-nguoi]){display:none}
+.co-pn [data-hd=cv-pham-vi]:has([data-loc2]) [data-lop1]{display:none}
+#root .co-pn .cv-tim.c-tim{flex:1 1 0;max-width:300px}
+.c-nut.c-bat{border-color:var(--accent);background:var(--accent-soft)}
+.c-loc{display:grid;gap:14px;padding:16px}
+.c-loc-o{display:grid;gap:6px;font-size:14px;font-weight:600}
+.c-loc-o .field{width:100%;font-weight:400}
+/* danh sách hẹp: bỏ mẩu nhạt, giữ đầu việc chính */
+.co-pn .c-cv-than :is(.c-nhat,.c-con .c-them){display:none}
+ul.c-con .c-ten{flex:none}
+.cv-ten-viec:empty{display:none}
+.c-nhat{font-size:14px;color:var(--text-dim)}
+.c-lk>.c-han{margin-right:16px;color:var(--text-dim)}
+.kgv+.k-moi>.c-tt{margin-top:16px}
+.c-tt{display:flex;gap:4px 16px;margin:8px 0 0;font-size:15px}
+.c-tt dt{color:var(--text-dim)}
+.c-tt dd{margin:0;font-weight:600}
+/* chuyển lớp: bốn thông tin, mỗi dòng một ý */
+.c-tt-cl{display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px 16px}
+.c-tt-cl dd+dt~dd{font-weight:500}
+/* "Xong" dài hơn "Hạn": không bẻ chữ */
+#root .kgv-han>.kgv-nhan{width:auto;min-width:max-content;white-space:nowrap}
+.c-muc-b{display:flex;margin:0 0 8px}
+.c-can{margin:6px 0 0;font-size:14px}
+.c-gv-mon{display:inline-flex;align-items:center;gap:6px;margin-right:16px;white-space:nowrap}
+.cv-trang.co-pn .c-cv-than .cvA{column-gap:10px;grid-template-columns:96px minmax(0,1fr) max-content}
+.cv-trang.co-pn .c-cv-than .cv-cot-dau{display:none}
+.cv-trang.co-pn .c-cv-than .cvA-v{grid-template-rows:auto auto;row-gap:2px;min-height:56px;padding:8px 14px}
+.cv-trang.co-pn .c-cv-than .cvA-v>*{min-height:22px;padding:0;line-height:22px}
+.cv-trang.co-pn .c-cv-than .cvA-lop{grid-area:1/1;overflow:visible;text-overflow:clip}
+.cv-trang.co-pn .c-cv-than .cvA-lop:has(.c-2lop){grid-row:1/3}
+.cv-trang.co-pn .c-cv-than .cvA-ai{grid-area:1/2}
+.cv-trang.co-pn .c-cv-than .cvA-hn{grid-area:1/3}
+.cv-trang.co-pn .c-cv-than .cvA-ct{grid-area:2/2/3/4;white-space:normal}
+.cv-trang.co-pn .c-cv-than .cvA-ct .cv-kt{flex-wrap:wrap;gap:0 6px}
+.cv-trang.co-pn .c-cv-than ul.c-con li{padding-inline:14px}
 .c-cua{padding:0;overflow:clip}
 .c-cua h2{display:flex;align-items:baseline;gap:8px;margin:0;min-height:46px;font-size:16px;font-weight:700;border-bottom:1px solid var(--line)}
 .c-cua h2 span{font-size:14px;font-weight:500;color:var(--text-dim)}
-.c-cua h3{margin:0;padding:8px;font-size:14px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.c-cua h3{margin:0;padding:14px 0 6px;font-size:14px;border-bottom:1px solid var(--line)}
 .c-cua h3 .c-ten{font-weight:600;color:var(--text-dim)}
 .c-cua ul{margin:0;padding:0;list-style:none}
 .c-cua li{display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 0;font-size:15px}

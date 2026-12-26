@@ -22,3 +22,16 @@ body.k-soi .k-moi{outline:2px dashed #e0a100;outline-offset:3px;border-radius:6p
 .k-pn [data-pn]:focus-visible{outline:none}
 .o-mau{min-height:0!important;line-height:28px;outline:none;font-size:15px}
 .o-mau>div[data-vd]::after{content:attr(data-vd);color:var(--text-faint);opacity:.75;pointer-events:none}
+/* Khung việc ghim bên phải trang Công việc: 720 px ở mọi cỡ màn, không lớp mờ */
+#root .cv-trang{--pn-w:720px}
+#root .k-ghim{position:fixed;align-self:stretch;top:100px;right:0;bottom:0;z-index:30;width:var(--pn-w);padding:0}
+#root .k-ghim>[data-pn]{width:100%!important;max-width:none!important}
+.cv-trang.co-pn>.cv-phai:not(.k-ghim){display:none}
+#root .k-pn>[data-pn]>header h2{font-size:18px}
+/* 720 px: ô Hạn không sát viền */
+@container pn (min-width:640px) and (max-width:719px){.kgv.co-ht:not(.vt-kgv)>.kgv-han{padding-inline:0 16px}}
+/* khối đầu chỉ có một hàng ô */
+.kgv.mot-hang>.kgv-ht{grid-row:1}
+.kgv.mot-hang{padding:12px 0}
+.kgv.mot-hang>.kgv-ht{margin:-12px 0}
+@container pn (max-width:639px){.kgv.mot-hang>.kgv-ht{grid-row:1/span 2}}

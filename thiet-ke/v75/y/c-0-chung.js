@@ -1,5 +1,5 @@
 /* Nhóm C: dữ liệu lớp, HV, bài test, việc của từng người. Mọi màn 1, 2, 3, 9, 10 đọc từ đây nên số luôn khớp nhau. */
-const C = (CHUNG.c = {});
+const C = (CHUNG.c = {}), A = CHUNG.A || { VE: {} };
 /* Lớp MB FT 101 và Đinh Gia Huy: hồ sơ, điểm, việc đọc thẳng từ nhóm B lúc vẽ, không chép. Bản riêng nhóm C không có B thì dùng số ở tệp này */
 const B = CHUNG.b, F1 = 'MB FT 101';
 const DUYEN = 'Võ Mỹ Duyên', HUONG = 'Đỗ Thu Hương', VINH = 'Lâm Quang Vinh', LTBINH = 'Lê Hải Bình', MOI = 'Mạc Thùy Linh';
@@ -115,6 +115,8 @@ C.CAY = [
 const W = (muc, nhom, lop, ds, viec, han, o = {}) => ({ muc, nhom, lops: lop ? [lop] : [], ds: typeof ds === 'string' ? [ds] : ds, viec, han, ...o });
 const ht = 'case-hoc-thuat', yt = 'y-thuc', hs = 'ho-so', vh = 'van-hanh', NHI = 'Kiều Thảo Nhi';
 const CASE = (nhom, lop, ds, viec, k, han, o) => W(ht, nhom, lop, ds, viec, han, { kn: k, goi: 'moCase', ...o });
+/* HV lên lớp MB BE 09: [lớp cũ, tuần vào lớp, hạn riêng nếu khác dòng] */
+const LEN_BE = Object.fromEntries([['MB FOU 22', ['Lâm Gia Bảo CT', 'Lê Hải Mai CT', 'Mai Thùy Dương CT', 'Trịnh Đức Long CT']], ['MB FOU 23', ['Hồ Diệu Anh CT', 'Vương Thu Hà CT']]].flatMap(([l, ds]) => ds.map((t) => [t, [l, 'W4 SEP']])));
 C.VIEC = {
   [HA]: [
     W(yt, 'Vi phạm', F1, 'Vũ Hải Đăng', 'Xử lý vi phạm', '08/09/26', { them: '1 vi phạm', goi: 'moVp' }), W(yt, 'Vi phạm', F1, 'Kiều Minh Đức', 'Xử lý vi phạm', '16/09/26', { them: '2 vi phạm', goi: 'moVp' }), W(yt, 'Vi phạm', F1, 'Lê Quang Huy', 'Xử lý vi phạm', '17/09/26', { them: '3 vi phạm', goi: 'moVp' }),
@@ -122,30 +124,35 @@ C.VIEC = {
     CASE('Mô tả Case', F1, NHI, 'Mô tả Case', ['L', 'R'], '20/09/26', { luot: 'MT2' }), CASE('Mô tả Case', 'MB FT RF 12', 'Đặng Quốc Bảo', 'Mô tả Case', ['L'], '20/09/26', { luot: 'MT1' }), CASE('Kết quả PA', 'MB FOU 11', 'Trương Khánh An', 'Kết quả PA', ['L'], '17/09/26', { luot: 'Final' }),
     CASE('Phương án', F1, 'Vũ Ngọc Lan', 'Xác nhận PA', ['L'], '20/09/26', { luot: 'MT1' }), CASE('Kết quả PA', F1, 'Lý Minh Châu', 'Kết quả PA', ['R'], '17/09/26', { luot: 'MT2' }),
     W(ht, 'Tình hình học tập', F1, 'Trần Thu Hà', 'Tình hình học tập', '20/09/26', { them: 'Lê Thu hỏi' }),
-    W(hs, 'Lộ trình', 'MB FOU 12', [], 'Chốt cuối khoá', '19/09/26', { ten: 'Cả lớp' }), W(vh, 'Báo cáo PH', 'MB FOU 15', [], 'Báo cáo PH', '15/09/26', { ten: 'Cả lớp' }),
+    W(hs, 'Lộ trình', 'MB FOU 12', [], 'Chốt cuối khoá', '19/09/26', { ten: 'Cả lớp' }), W(vh, 'Báo cáo PH', 'MB FOU 15', [], 'Báo cáo PH', '15/09/26', { ten: 'Cả lớp', luot: 'Progress', them: 'W2 SEP' }),
   ],
   [LINH]: [
     CASE('Mô tả Case', F1, NHI, 'Mô tả Case', ['W2'], '20/09/26', { luot: 'MT2' }), CASE('Phương án', F1, 'Lý Thanh Tâm', 'Xác nhận PA', ['W2'], '20/09/26', { luot: 'MT2' }), CASE('Kết quả PA', F1, 'Phạm Khánh Linh', 'Kết quả PA', ['W2'], '17/09/26', { luot: 'MT2' }),
-    W(yt, 'Vi phạm', 'MB FT 102', 'Quan Hải Đăng', 'Xử lý vi phạm', '17/09/26', { them: '1 vi phạm', goi: 'moVp' }), W(hs, 'Lịch MT', 'MB FT 102', 'Mai Hải Long', 'Xếp lịch MT', '18/09/26', { them: 'MT3' }), W(vh, 'Báo cáo PH', 'MB FT 102', [], 'Báo cáo PH', '19/09/26', { ten: 'Cả lớp' }),
+    W(yt, 'Vi phạm', 'MB FT 102', 'Quan Hải Đăng', 'Xử lý vi phạm', '17/09/26', { them: '1 vi phạm', goi: 'moVp' }), W(hs, 'Lịch MT', 'MB FT 102', 'Mai Hải Long', 'Xếp lịch MT', '18/09/26', { luot: 'MT3' }), W(vh, 'Báo cáo PH', 'MB FT 102', [], 'Báo cáo PH', '19/09/26', { ten: 'Cả lớp', luot: 'Tháng 9' }),
   ],
-  [KHOA]: [CASE('Mô tả Case', 'MB FT RF 12', 'Đặng Quốc Bảo', 'Mô tả Case', ['R'], '20/09/26', { luot: 'MT1' }), CASE('Nhận Case', 'MB FT RF 12', 'Đinh Gia Huy', 'Nhận Case', ['R'], '27/09/26', { goi: 'moBanGiao' }), CASE('Mô tả Case', F1, NHI, 'Mô tả Case', ['W1'], '20/09/26', { luot: 'MT2' }), W(ht, 'Phối hợp SOS', 'MB FT RF 12', 'Đặng Quốc Bảo', 'GVCN gặp HV', '20/09/26', { goi: 'moTuyen' })],
+  [KHOA]: [W(vh, 'Khác', 'MB FT RF 12', [], 'Soạn đề Mini Test', '20/09/26', { ten: 'Cả lớp', giao: VY, mt: 'Đề Listening và Writing Task 1, thi trong W3 SEP.' }), W(vh, 'Khác', 'MB FOU 12', [], 'Soạn bài ôn Final', '18/09/26', { ten: 'Cả lớp', giao: HA, mt: 'Hai bài ôn G+V cho Final W4 SEP.' }), CASE('Mô tả Case', 'MB FT RF 12', 'Đặng Quốc Bảo', 'Mô tả Case', ['R'], '20/09/26', { luot: 'MT1' }), CASE('Nhận Case', 'MB FT RF 12', 'Đinh Gia Huy', 'Nhận Case', ['R'], '27/09/26', { goi: 'moBanGiao' }), CASE('Mô tả Case', F1, NHI, 'Mô tả Case', ['W1'], '20/09/26', { luot: 'MT2' }), W(ht, 'Phối hợp SOS', 'MB FT RF 12', 'Đặng Quốc Bảo', 'GVCN gặp HV', '20/09/26', { luot: 'SOS', them: 'MT1', goi: 'moTuyen' })],
   [THUTRANG]: [CASE('Phương án', F1, 'Lê Quang Huy', 'Thêm PA', ['S'], '09/09/26', { luot: 'MT3' })],
   [MAI]: [
-    W(yt, 'Trao đổi với PH', F1, 'Lương Gia Bảo', 'Trao đổi với PH', '11/09/26', { them: 'vi phạm' }), W(yt, 'Trao đổi với PH', F1, 'Mạc Tuấn Kiệt', 'Trao đổi với PH', '16/09/26', { them: 'vi phạm' }), W(yt, 'Trao đổi với PH', F1, 'Vũ Ngọc Lan', 'Trao đổi với PH', '17/09/26', { them: 'SOS', goi: 'moTuyen' }), W(yt, 'Trao đổi với PH', F1, NHI, 'Trao đổi với PH', '20/09/26', { them: 'SOS', goi: 'moTuyen' }),
-    W(yt, 'Trao đổi với PH', 'MB FT 105', 'Kiều Thu Trang', 'Trao đổi với PH', '20/09/26', { them: 'SOS', goi: 'moTuyen' }),
-    W(hs, 'Bổ sung hồ sơ', F1, 'Trần Hữu Phúc', 'Bổ sung hồ sơ', '18/09/26', { them: 'ngày thi' }), W(hs, 'Lịch MT', F1, 'Chu Nhật Minh', 'Xếp lịch MT', '18/09/26', { them: 'MT3' }), W(hs, 'Chuyển lớp', 'MB FT RF 12', 'Đinh Gia Huy', 'Báo PH chuyển lớp', '20/09/26', { goi: 'moBanGiao' }),
-    W(hs, 'Bổ sung hồ sơ', 'MB FT 103', 'Hồ Thảo Nhi', 'Bổ sung hồ sơ', '18/09/26', { them: 'ngày thi' }), W(hs, 'Lịch MT', 'MB FT 102', 'Quan Hải Đăng', 'Xếp lịch MT', '18/09/26', { them: 'MT3' }),
+    W(yt, 'Trao đổi với PH', F1, 'Lương Gia Bảo', 'Trao đổi với PH · Vi phạm', '11/09/26'), W(yt, 'Trao đổi với PH', F1, 'Mạc Tuấn Kiệt', 'Trao đổi với PH · Vi phạm', '16/09/26'), W(yt, 'Trao đổi với PH', F1, 'Vũ Ngọc Lan', 'Trao đổi với PH · SOS', '17/09/26', { luot: 'MT2', goi: 'moTuyen' }), W(yt, 'Trao đổi với PH', F1, NHI, 'Trao đổi với PH · SOS', '20/09/26', { luot: 'MT2', goi: 'moTuyen' }),
+    W(yt, 'Trao đổi với PH', 'MB FT 105', 'Kiều Thu Trang', 'Trao đổi với PH · SOS', '20/09/26', { luot: 'MT2', goi: 'moTuyen' }),
+    W(hs, 'Bổ sung hồ sơ', F1, 'Trần Hữu Phúc', 'Bổ sung hồ sơ', '18/09/26', { luot: 'Ngày thi' }), W(hs, 'Lịch MT', F1, 'Chu Nhật Minh', 'Xếp lịch MT', '18/09/26', { luot: 'MT3' }), W(hs, 'Chuyển lớp', 'MB FT RF 12', 'Đinh Gia Huy', 'Trao đổi với PH · Chuyển lớp', '20/09/26', { cl: { 'Đinh Gia Huy': ['MB FT 101', 'W3 SEP'] } }),
+    /* cùng lớp mới, khác tuần vào: một dòng ; hạn của dòng là hạn sớm nhất */
+    W(hs, 'Chuyển lớp', 'MB BE 09', ['Lê Hải Mai CT', 'Nguyễn Diệp Thảo CT'], 'Trao đổi với PH · Chuyển lớp', '20/09/26', { cl: { 'Lê Hải Mai CT': ['MB FOU 22', 'W4 SEP'], 'Nguyễn Diệp Thảo CT': ['MB FOU 24', 'W1 OCT', '27/09/26'] } }),
+    W(yt, 'Trao đổi với PH', 'MB FOU 12', ['Dương Ngọc Ánh', 'Hồ Diệu Linh'], 'Trao đổi với PH · Kết quả Progress', '20/09/26'),
+    W(hs, 'Bổ sung hồ sơ', 'MB FT 103', 'Hồ Thảo Nhi', 'Bổ sung hồ sơ', '18/09/26', { luot: 'Ngày thi' }), W(hs, 'Lịch MT', 'MB FT 102', 'Quan Hải Đăng', 'Xếp lịch MT', '18/09/26', { luot: 'MT3' }),
   ],
   [VY]: [
-    W(ht, 'Xét kỳ vọng sau lên FT', 'MB FT 102', 'Vương Đức Anh', 'Xét kỳ vọng', '18/09/26', { them: 'MT1' }), W(hs, 'Lộ trình', 'MB FOU 14', [], 'Lộ trình', '10/09/26', { ten: 'Cả lớp' }), W(hs, 'Lộ trình', 'MB FOU 12', [], 'Lộ trình', '18/09/26', { ten: 'Cả lớp' }),
-    W(vh, 'Phân công GV', 'MB FT 103', [], 'Phân công GV', '16/09/26', { ten: 'Cả lớp', kn: ['R', 'S'] }), W(vh, 'Khác', '', [], 'Họp tổ Writing', '18/09/26', { ten: 'Cả tổ' }),
+    W(ht, 'Xét kỳ vọng sau lên FT', 'MB FT 102', 'Vương Đức Anh', 'Xét kỳ vọng', '18/09/26', { luot: 'MT1' }), W(hs, 'Lộ trình', 'MB FOU 14', [], 'Chốt lộ trình', '10/09/26', { ten: 'Cả lớp' }), W(hs, 'Lộ trình', 'MB FOU 12', [], 'Chốt lộ trình', '18/09/26', { ten: 'Cả lớp' }),
+    W(vh, 'Phân công GV', 'MB FT 103', [], 'Phân công GV', '16/09/26', { ten: 'Cả lớp', kn: ['R', 'S'] }), W(vh, 'Khác', '', [], 'Họp tổ Writing', '18/09/26', { ten: 'Cả tổ', mt: 'Thống nhất cách chữa Writing Task 2 trước MT tháng 10.' }),
   ],
-  [BINH]: [W(ht, 'Phối hợp SOS', 'MB FT 105', 'Kiều Thu Trang', 'Kết quả họp', '27/09/26', { goi: 'moTuyen' }), W(ht, 'Phối hợp SOS', F1, ['Ngô Bảo Châu', 'Phạm Khánh Linh', 'Lý Thanh Tâm', NHI], 'Kết quả họp', '27/09/26', { goi: 'moTuyen' }), W(vh, 'Khác', 'CP FT 05', [], 'Xếp phòng thi', '18/09/26', { ten: 'Cả lớp' })],
-  [XEPLICH]: [W(ht, 'Phối hợp SOS', 'MB FT 105', 'Kiều Thu Trang', 'Xếp lịch họp', '20/09/26', { goi: 'moTuyen' }), W(ht, 'Phối hợp SOS', F1, NHI, 'Xếp lịch họp', '20/09/26', { goi: 'moTuyen' }), W(hs, 'Lịch MT', F1, 'Lê Quang Huy', 'Xếp lịch MT', '25/09/26', { them: 'MT4' }), W(hs, 'Lịch MT', 'MB FT 103', ['La Khánh Chi', 'Hồ Thảo Nhi', 'Vũ Đức Anh'], 'Xếp lịch MT', '18/09/26', { them: 'MT2' })],
-  'Đặng Thanh Tùng': [W(hs, 'Bổ sung hồ sơ', 'MB FT 102', ['Quan Hải Đăng', 'Ngô Gia Hân'], 'Bổ sung hồ sơ', '18/09/26', { them: 'ngày thi' }), W(hs, 'Bổ sung hồ sơ', F1, ['Lê Minh Đức', 'Hồ Gia Hân'], 'Bổ sung hồ sơ', '18/09/26', { them: 'Target' }), W(vh, 'Khác', 'MB FOU 12', [], 'In đề Final', '18/09/26', { ten: 'Cả lớp' })],
-  [DUYEN]: [CASE('Kết quả PA', 'MB FT 105', 'Kiều Thu Trang', 'Kết quả PA', ['W2'], '17/09/26', { luot: 'MT2' })],
-  [VINH]: [W(ht, 'Phối hợp SOS', 'MB FT 105', 'Hồ Minh Quân', 'Chọn bước SOS', '15/09/26', { kn: ['L', 'S'], goi: 'moTuyen' }), W(ht, 'Phối hợp SOS', 'MB FT 105', 'Kiều Thu Trang', 'GVCN gặp HV', '20/09/26', { goi: 'moTuyen' })],
-  'Lê Thu': [W(yt, 'Trao đổi với PH', 'MB FT RF 12', 'Đặng Quốc Bảo', 'Trao đổi với PH', '20/09/26', { them: 'SOS', goi: 'moTuyen' })],
+  [BINH]: [W(ht, 'Phối hợp SOS', 'MB FT 105', 'Kiều Thu Trang', 'Kết quả họp', '27/09/26', { luot: 'SOS', them: 'MT2', goi: 'moTuyen' }), W(ht, 'Phối hợp SOS', F1, ['Ngô Bảo Châu', 'Phạm Khánh Linh', 'Lý Thanh Tâm', NHI], 'Kết quả họp', '27/09/26', { luot: 'SOS', them: 'MT2', goi: 'moTuyen' }), W(vh, 'Khác', 'CP FT 05', [], 'Xếp phòng thi', '18/09/26', { ten: 'Cả lớp', mt: 'MT2 thi W2 OCT, cần hai phòng.' })],
+  [XEPLICH]: [W(ht, 'Phối hợp SOS', 'MB FT 105', 'Kiều Thu Trang', 'Xếp lịch họp', '20/09/26', { luot: 'SOS', them: 'MT2', goi: 'moTuyen' }), W(ht, 'Phối hợp SOS', F1, NHI, 'Xếp lịch họp', '20/09/26', { luot: 'SOS', them: 'MT2', goi: 'moTuyen' }), W(hs, 'Lịch MT', F1, 'Lê Quang Huy', 'Xếp lịch MT', '25/09/26', { luot: 'MT4' }), W(hs, 'Lịch MT', 'MB FT 103', ['La Khánh Chi', 'Hồ Thảo Nhi', 'Vũ Đức Anh'], 'Xếp lịch MT', '18/09/26', { luot: 'MT2' }),
+    W(hs, 'Chuyển lớp', 'MB FT RF 12', 'Đinh Gia Huy', 'Nhận thông tin', '20/09/26', { luot: 'Chuyển lớp', cl: { 'Đinh Gia Huy': ['MB FT 101', 'W3 SEP'] } }),
+    W(hs, 'Chuyển lớp', 'MB BE 09', Object.keys(LEN_BE), 'Nhận thông tin', '20/09/26', { luot: 'Chuyển lớp', cl: LEN_BE }), W(hs, 'Chuyển lớp', 'MB BE 09', 'Nguyễn Diệp Thảo CT', 'Nhận thông tin', '27/09/26', { luot: 'Chuyển lớp', cl: { 'Nguyễn Diệp Thảo CT': ['MB FOU 24', 'W1 OCT'] } })],
+  'Đặng Thanh Tùng': [W(hs, 'Bổ sung hồ sơ', 'MB FT 102', ['Quan Hải Đăng', 'Ngô Gia Hân'], 'Bổ sung hồ sơ', '18/09/26', { luot: 'Ngày thi' }), W(hs, 'Bổ sung hồ sơ', F1, ['Lê Minh Đức', 'Hồ Gia Hân'], 'Bổ sung hồ sơ', '18/09/26', { luot: 'Target' }), W(vh, 'Khác', 'MB FOU 12', [], 'In đề Final', '18/09/26', { ten: 'Cả lớp', giao: VY, mt: 'Final thi W4 SEP, in đủ số HV của lớp.' })],
+  [DUYEN]: [W(vh, 'Khác', 'MB FT 105', [], 'Nộp giáo án Writing', '11/09/26', { ten: 'Cả lớp', giao: VY, mt: 'Giáo án Writing Task 2 của tháng 9.' }), CASE('Kết quả PA', 'MB FT 105', 'Kiều Thu Trang', 'Kết quả PA', ['W2'], '17/09/26', { luot: 'MT2' })],
+  [VINH]: [W(vh, 'Khác', 'MB FT 105', [], 'Dự giờ Speaking', '16/09/26', { ten: 'Cả lớp', giao: VY, mt: 'Dự một buổi Speaking trong W3 SEP.' }), W(ht, 'Phối hợp SOS', 'MB FT 105', 'Hồ Minh Quân', 'Chọn bước SOS', '15/09/26', { luot: 'MT1', kn: ['L', 'S'], goi: 'moTuyen' }), W(ht, 'Phối hợp SOS', 'MB FT 105', 'Kiều Thu Trang', 'GVCN gặp HV', '20/09/26', { luot: 'SOS', them: 'MT2', goi: 'moTuyen' })],
+  'Lê Thu': [W(yt, 'Trao đổi với PH', 'MB FT RF 12', 'Đặng Quốc Bảo', 'Trao đổi với PH · SOS', '20/09/26', { luot: 'MT1', goi: 'moTuyen' })],
   [MOI]: [], 'Chưa có TVV': [],
 };
 /* có B: việc của MB FT 101 lấy từ danh sách việc của lớp (mục 8), mỗi dòng bên đó là một dòng ở đây ; hai bước họp chỉ có ở đây */
@@ -159,6 +166,43 @@ const chamViec = (ai) => {
   if ((ai === THUTRANG || ai === MOI) && C.chung().length) ds.push({ muc: 'cham-diem', nhom: 'Chấm Test', ds: [], ten: `${C.chung().length} bài`, lops: [...new Set(C.chung().map((x) => x.lop))], viec: 'Speaking chung', tuan: 'W2 SEP', han: '16/09/26', moi: true, bam: () => C.moTest({ chung: true }) });
   return ds;
 };
+/* việc toi giao cho người khác, còn chưa xong ; hạn gần đứng trên */
+C.daGiao = (toi) => Object.entries(C.VIEC).flatMap(([ai, ds]) => ds.filter((v) => v.giao === toi && !v.xong).map((v) => ({ v, ai }))).sort((a, b) => C.so(a.v.han) - C.so(b.v.han));
+/* Tên việc ở mọi danh sách = [việc, đầu việc chính (in đậm), một mẩu nhạt] (ten-viec.md). Dòng "n HV" chỉ ghi phần mọi HV giống nhau ; ten: phần của riêng HV đó */
+const chungCua = (ds, f) => { const x = [...new Set(ds.map(f))]; return x.length === 1 ? x[0] || '' : ''; }, bacCua = (t) => B?.vpCua?.(t)?.xong?.dich || '';
+const tuanThi = (t, luot) => { const h = t && CHUNG.A?.hvGoc?.(t, 'L'), g = CHUNG.A?.HV[t], x = h?.luot === luot ? h : g?.luot === luot ? g : null; return x?.tuan || ''; };
+C.kyNang = (v) => (/^Phân công GV/.test(v.viec) ? [] : v.kn || []);
+C.tenViec = (v, ten) => {
+  const ds = ten ? [ten] : v.ds, [, goc, duoi] = v.viec.match(/^(.+?)(?: · (.+))?$/), lop = v.cl && [...new Set(ds.map((t) => v.cl[t][0]))], bg = goc.match(/^Bàn giao sang (.+)/);
+  if (v.cl) return [goc, 'Chuyển lớp', lop.length === 1 ? `từ ${lop[0]}` : goc === 'Nhận thông tin' ? `từ ${lop.length} lớp` : ''];
+  if (bg) return ['Bàn giao', 'Chuyển lớp', `→ ${bg[1]}`];
+  if (goc === 'Xử lý vi phạm') { const n = ds.length === 1 ? parseInt(v.them, 10) || B?.vpCua?.(ds[0])?.vp.length : 0; return ['Xử lý', n ? `${n} vi phạm` : 'Vi phạm', '']; }
+  if (/^(Mô tả Case|Thêm PA|Xác nhận PA|Kết quả PA)$/.test(goc)) return [goc, v.luot || '', chungCua(ds, (t) => tuanThi(t, v.luot))];
+  if (goc === 'Tình hình học tập') return [goc, '', v.them || chungCua(ds, (t) => (C.hv(t)?.tvv ? `${C.hv(t).tvv} hỏi` : ''))];
+  if (goc === 'Xếp lịch MT') return ['Xếp lịch', v.luot, ''];
+  if (goc === 'Xếp lịch thi bù') return ['Xếp lại', 'MT vắng', v.luot || ''];
+  if (goc === 'Xét kỳ vọng') return [goc, 'Sau lên FT', v.luot || ''];
+  if (goc === 'Phân công GV') return ['Phân công', `GV ${(v.kn || []).map((k) => (B?.TEN_KN || {})[k] || CHUNG.A?.KN[k] || k).join(', ')}`, ''];
+  if (duoi === 'Vi phạm') return [goc, duoi, chungCua(ds, bacCua)];
+  return duoi ? [goc, duoi, v.luot || ''] : [goc, v.luot || '', v.them || ''];
+};
+C.moTa = (v, ten) => { const [viec, chinh, nhat] = C.tenViec(v, ten || undefined), cl = v.cl?.[ten]; if (cl) return moTaCl(v, ten, cl, viec); const f = MO_TA_V.find(([r]) => r.test(`${viec} ${chinh}`)); return f ? f[1](chinh, nhat, v, ten) : v.mt || ''; };
+/* GV lớp mới: lớp trong danh sách, hoặc lớp BE vừa mở */
+const LOP_BE = { 'MB BE 09': { gvcn: THUTRANG, day: { L: KHOA, R: KHOA, W: KHOA, S: THUTRANG } } };
+const moTaCl = (v, ten, cl, viec) => { const r = A.luot(A.khoaCl(ten)), l = C.lop(v.lops[0]) || LOP_BE[v.lops[0]], day = {}; Object.entries(l?.day || {}).forEach(([k, g]) => g && (day[g] ||= []).push(k)); const o = [['Vào lớp', `${cl[1]} · ${r.vao}`], ['GVCN', l?.gvcn], ...(viec === 'Nhận thông tin' ? [['GV', Object.entries(day).map(([g, k]) => `<span class="c-gv-mon">${g} ${kn(...k)}</span>`).join('')]] : []), ['Lý do', r.ly]].filter((x) => x[1]); return `<b>${ten}</b> chuyển từ <b>${cl[0]}</b> sang <b>${v.lops[0]}</b>.<dl class="c-tt c-tt-cl">${o.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`; };
+const MO_TA_V = [
+  [/^(Mô tả Case|Xác nhận PA|Thêm PA|Kết quả PA)/, (c, n, v, ten) => `Case <b>${C.kyNang(v).map((k) => A.KN[k]).join(', ')}</b> của <b>${ten}</b>${c ? ` sau ${c}` : ''}.`],
+  [/^Trao đổi với PH (Vi phạm|SOS)/, (c, n, v, ten) => `Báo PH về ${c === 'SOS' ? `SOS${n ? ` sau ${n}` : ''}` : 'vi phạm'} của <b>${ten}</b>.`],
+  [/^Trao đổi với PH Kết quả/, (c, n, v, ten) => `Báo PH ${c.toLowerCase().replace('progress', 'Progress').replace('final', 'Final')} của <b>${ten}</b>.`],
+  [/^Xếp lịch MT\d/, (c, n, v, ten) => `<b>${ten}</b> chưa có lịch ${c}. Hẹn HV rồi ghi ngày thi.`],
+  [/^Xếp lại MT vắng/, (c, n, v, ten) => `<b>${ten}</b> vắng ${n}${v.kn ? ` ${v.kn.join(', ')}` : ''}. Xếp buổi thi bù.`],
+  [/^Bổ sung hồ sơ/, (c, n, v, ten) => `Hồ sơ của <b>${ten}</b> còn thiếu ${c.toLowerCase().replace('target', 'Target')}.`],
+  [/^Tình hình học tập/, (c, n, v, ten) => `Ghi tình hình học tập tuần này của <b>${ten}</b>.`],
+  [/^Báo cáo PH/, (c, n, v) => `Gửi báo cáo ${c.replace('Tháng', 'tháng')}${n ? ` · ${n}` : ''} cho PH cả lớp <b>${v.lops[0]}</b>.`],
+  [/^(Chốt lộ trình|Chốt cuối khoá)/, (c, n, v) => `Chọn lớp kế tiếp cho từng HV của <b>${v.lops[0]}</b>.`],
+  [/^Xét kỳ vọng/, (c, n, v, ten) => `<b>${ten}</b> vừa lên Fast Track. Xét lại kỳ vọng ${n}.`],
+  [/^Phân công/, (c, n, v) => `<b>${v.lops[0]}</b> chưa có ${c}.`],
+];
 /* một cách đếm cho mọi chỗ ghi số việc (N409): dòng "3 HV" là 3 việc ; việc cả lớp, chấm bài là 1 */
 C.dem = (ds) => ds.reduce((s, v) => s + Math.max(1, v.ds.length), 0);
 /* việc chưa xong của một người, hạn gần đứng trên, SOS 3 trước trong cùng ngày */
@@ -171,23 +215,80 @@ C.chuaPa = (ten) => Object.keys(C.VIEC).some((ai) => C.viec(ai).some((v) => (C.C
 Object.keys(C.VIEC).forEach((ai) => Object.defineProperty(SO_VIEC, ai, { enumerable: true, get: () => { const d = C.viec(ai); return [C.dem(d), C.dem(d.filter((v) => C.qua(v.han)))]; } }));
 Object.keys(DL.cham).forEach((ai) => Object.defineProperty(DL.cham, ai, { get: () => C.conCham(ai).map((x) => [x.lop, x.tuan, x.n]) }));
 C.toi = () => { const o = manNay(); return o.toi || TOI[o.vai]; };
-const soDau = C.soDau = () => { const a = $('[data-hd=nav-cong-viec]', goc), so = SO_VIEC[C.toi()], s = a && $('span', a); if (!s || !so) return; const [n, q] = so; s.textContent = n; s.title = `${n} việc cần làm ngay, ${q} quá hạn`; s.classList.toggle('hidden', !n); ['border-late-line', 'bg-late-bg', 'text-late'].forEach((c) => s.classList.toggle(c, !!q)); s.classList.toggle('border-transparent', !q); };
+/* BPXL: thanh trên bắt đầu bằng Test, không có Tổng quan, như web nay */
+const soDau = C.soDau = () => { if (manNay().vai === 'BPXL') $$('[data-hd=nav-tong-quan]', goc).forEach((x) => { const t = $('[data-hd=nav-test]', x.parentElement); if (t) x.parentElement.prepend(t); x.remove(); }); const a = $('[data-hd=nav-cong-viec]', goc), so = SO_VIEC[C.toi()], s = a && $('span', a); if (!s || !so) return; const [n, q] = so; s.textContent = n; s.title = `${n} việc cần làm ngay, ${q} quá hạn`; s.classList.toggle('hidden', !n); ['border-late-line', 'bg-late-bg', 'text-late'].forEach((c) => s.classList.toggle(c, !!q)); s.classList.toggle('border-transparent', !q); };
 document.addEventListener('click', () => setTimeout(soDau));
 /* xong việc hay sửa điểm trong khung của B thì màn C đang mở vẽ lại */
 C.nghe = (o, ve) => B?.dangKy(() => { if (o.isConnected) ve(); });
-C.xong = (v, ve) => { v.xong = true; soDau(); ve?.(); bao(`✓ Đã xong · ${v.viec}`, () => { v.xong = false; soDau(); ve?.(); }); };
 
 /* ---- Mở một việc: nhóm A, B có khung riêng ; còn lại một khung chung ---- */
+const ngLam = (v) => Object.keys(C.VIEC).find((ai) => C.VIEC[ai].includes(v));
 C.mo = (v, ten, ve) => {
-  if (v.bam) return v.bam(); const nguoi = ten || v.ds[0], vai = manNay().vai;
-  if (v.b) return B.moViec(v.b, nguoi, vai, C.toi());
-  if (v.goi && CHUNG[v.goi]) return goi(v.goi, { ten: nguoi, kn: v.kn?.[0], ds: v.kn, vai, viec: v.viec });
-  const p = moPanel({ ten: v.ds.length ? nguoi : v.lops[0] || v.ten, phu: `${v.viec}${v.lops[0] && v.ds.length ? ` · ${v.lops[0]}` : ''}`, rong: 'lg:w-[800px]',
-    than: `<dl class="c-tt"><div><dt>Hạn</dt><dd class="c-han ${C.mauHan(v.han)}">${v.han}</dd></div><div><dt>Người làm</dt><dd>${v.ai || C.toi()}</dd></div>${v.kn ? `<div><dt>Kỹ năng</dt><dd>${kn(...v.kn)}</dd></div>` : ''}${v.them ? `<div><dt>Nội dung</dt><dd>${v.them}</dd></div>` : ''}</dl><label class="c-nhan" for="c-ghi">Ghi chú</label><textarea id="c-ghi" class="field w-full" rows="4">${v.ghi || ''}</textarea><p class="c-luu" role="status"></p>`,
-    chan: `<button type="button" class="btn btn-primary h-9" data-xong>${v.xong ? 'Mở lại việc' : 'Hoàn thành'}</button>` });
-  const o = $('#c-ghi', p), luu = $('.c-luu', p); o.addEventListener('change', () => { const cu = v.ghi || ''; v.ghi = o.value; luu.innerHTML = '✓ Đã lưu · <button type="button" class="c-lk">Hoàn tác</button>'; $('button', luu).addEventListener('click', () => { v.ghi = o.value = cu; luu.textContent = 'Đã trả lại'; }); });
-  $('[data-xong]', p).addEventListener('click', () => { p.dong(); if (v.xong) { v.xong = false; soDau(); ve?.(); bao('Đã mở lại việc'); } else C.xong(v, ve); });
+  v = Object.values(C.VIEC).flat().find((x) => x === v || (x.viec === v.viec && x.ds === v.ds && x.han === v.han)) || v;
+  if (v.bam) return v.bam(); const nguoi = ten || v.ds[0], vai = manNay().vai, toi = C.toi(), b = v.b;
+  /* bước SOS, Trao đổi với PH · SOS: vào thẳng khung của việc đó trong tuyến */
+  if (b && !b.xong && ['sos', 'ph'].includes(b.mo)) return B.moTuyen({ ten: nguoi, vai, toi, viec: b.viec });
+  /* việc của lớp đã xong vẫn là khung chung, đủ nội dung, sửa và mở lại được (K8) */
+  if (b?.xong) return C.khungViec(v, nguoi, ve);
+  if (b && (b.xong || !['th', 'bu'].includes(b.mo))) return B.moViec(b, nguoi, vai, toi);
+  if (!b && v.goi && CHUNG[v.goi]) return goi(v.goi, { ten: nguoi, kn: v.kn?.[0], ds: v.kn, vai, viec: v.viec, toi });
+  return C.khungViec(v, nguoi, ve);
 };
+/* việc không có khung riêng: một loại khung của nhóm A, đủ khối như Xếp lịch họp (K8). Phụ trách, Hạn, Theo dõi · Mô tả · Kết quả / ghi chú · Tuyến (chỉ việc thuộc tuyến) · Bình luận · Nhật ký */
+const khoiVb = (ten, nd) => `<div class="vb muc-pn"><div class="vb-dau"><h3 class="muc-h">${ten}</h3></div><div class="vb-nd">${nd}</div></div>`;
+/* chữ mờ trong ô Kết quả theo loại việc ; không khớp thì như web nay */
+const GOI_Y = [[/^Trao đổi với PH Chuyển lớp/, 'PH đã nắm lịch lớp mới chưa, hỏi gì'], [/^Trao đổi với PH/, 'Đã báo PH gì, PH nói gì, hẹn gì'], [/^Nhận thông tin/, 'Đã nắm chưa, cần chuẩn bị gì'], [/^Xếp lịch MT/, 'Thi ngày nào, mấy giờ, phòng nào'], [/^Xếp lại/, 'Thi bù ngày nào, mấy giờ, phòng nào'], [/^Bổ sung hồ sơ/, 'Đã hỏi ai, còn thiếu gì'], [/^Tình hình học tập/, 'HV học thế nào, cần lưu ý gì'], [/^Báo cáo PH/, 'Đã gửi chưa, PH nào hỏi lại'], [/^(Chốt|Xét kỳ vọng)/, 'Chọn gì, vì sao']];
+C.goiY = (ten) => GOI_Y.find(([r]) => r.test(ten))?.[1] || 'Ghi kết quả, ghi chú';
+const NGAY = DL.nay, xongVi = (nut) => nut.replace(/<button type="button" class="nut-ht" data-a="xong"[^>]*>(.*?)<\/button>/, '<span class="nut-ht tinh">$1</span>');
+/* việc trong tuyến Vi phạm, SOS đã xong: các bước trước nó */
+const BUOC_TRUOC = { 'Vi phạm': [['Ghi vi phạm', 'GV'], ['Xử lý vi phạm', HA]], SOS: [['Máy báo SOS', 'Máy'], ['Chọn bước SOS', HA]], 'Mô tả Case': [['Mở Case', 'Máy']], 'Xác nhận PA': [['Mở Case', 'Máy'], ['Mô tả Case', 0]], 'Kết quả PA': [['Mô tả Case', 0], ['Xác nhận PA', 0]] };
+/* việc tự tạo hay việc lớp: người giao, Head, Admin sửa được người, hạn, tên, mô tả ; các việc trong tuyến thì không */
+const suaDuoc = (p) => !p.hv && (p.v.giao ? p.v.giao === p.toi : /^(Head|Admin)/.test(p.vai) && p.ai === p.toi), laTay = (v) => v.nhom === 'Khác' && !C.RUOT?.some(([r]) => r.test(v.viec));
+const NG_LAM = () => Object.keys(C.VIEC).filter((n) => n !== 'Chưa có TVV');
+const sangNg = (v, ng, i) => { Object.values(C.VIEC).forEach((d) => { const j = d.indexOf(v); if (j >= 0) d.splice(j, 1); }); if (ng) C.VIEC[ng].splice(i ?? C.VIEC[ng].length, 0, v); };
+/* đổi thông tin của việc: lưu ngay, Hoàn tác trả đúng chỗ cũ */
+const doiV = (pn, p, f, nk, chu) => { const { v } = p, cu = { viec: v.viec, han: v.han, mt: v.mt, khan: v.khan }, ai = p.ai, i = C.VIEC[ai]?.indexOf(v), s = structuredClone(A.ST[p.ten]); f(); A.ST[p.ten].nk.unshift({ luc: NGAY, ng: p.toi, chu: nk }); const lui = () => { Object.assign(v, cu); sangNg(v, ai, i); p.ai = ai; A.ST[p.ten] = s; p.k.ve(); if (pn.isConnected && pn._v === p) A.lai(pn); }; A.lui = lui; p.k.ve(); A.lai(pn); if (chu) bao(`✓ ${chu}`, lui); return lui; };
+const hopChu = (neo, nhan, o, nut, f) => { const h = A.hop(neo, { nhan, rong: 320, than: `<form class="c4-hopchu">${o}<p class="a-can" role="alert" hidden></p><div><button type="button" class="btn" data-dong-hop>Huỷ</button><button type="submit" class="btn btn-primary">${nut}</button></div></form>` }); $('form', h).addEventListener('submit', (e) => { e.preventDefault(); const loi = f(h); if (loi) { const c = $('.a-can', h); c.textContent = loi; c.hidden = false; } else h.dong(); }); return h; };
+const oChu = (nhan, ma, gt = '', goiY = '') => `<label><span>${nhan}</span><input class="field" data-c="${ma}" value="${A.thoat(gt)}" placeholder="${goiY}" autocomplete="off"></label>`, gtO = (h, ma) => $(`[data-c=${ma}]`, h).value.trim();
+const LAM_V = (p) => ({
+  doiNg: (pn, _, b) => C.chon(b, 'Phụ trách', NG_LAM().map((n) => [n, n]), p.ai, (n) => n !== p.ai && doiV(pn, p, () => { sangNg(p.v, n); p.ai = n; }, `Giao cho ${n}`, `Đã giao cho ${n}`)),
+  doiHan: (pn, _, b) => hopChu(b, 'Hạn', oChu('Hạn', 'h', p.v.han, 'dd/mm/yy'), 'Lưu', (h) => { const d = C.docNgay(gtO(h, 'h')); if (!d) return 'Gõ ngày, ví dụ 18/09/26'; doiV(pn, p, () => { p.v.han = d; }, `Đổi hạn ${d}`, `Đã đổi hạn ${d}`); }),
+  khan: (pn) => doiV(pn, p, () => { p.v.khan = !p.v.khan; }, p.v.khan ? 'Bỏ Khẩn cấp' : 'Bật Khẩn cấp'),
+  suaMt: (pn) => { p.suaMt = 1; A.lai(pn); $('[data-soan=mt]', pn).focus(); },
+  menu: (pn, _, b) => A.thucDon(b, [['Sửa tên', (n) => hopChu(n, 'Sửa tên', oChu('Tên việc', 't', p.v.viec), 'Lưu', (h) => { const t = gtO(h, 't'); if (t.length < 3) return 'Tên việc từ 3 ký tự'; if (t !== p.v.viec) doiV(pn, p, () => { p.v.viec = t; }, `Đổi tên thành ${t}`, 'Đã đổi tên việc'); })], ...(p.k.da() ? [] : [['Đóng việc', () => p.k.doi(pn, p, p.v.viec, () => { p.v.dong = 1; })]]), ['Xoá việc', () => { const { v, ai } = p, i = C.VIEC[ai].indexOf(v); sangNg(v); $('.k-pn', goc).dong(); p.k.ve(); bao(`✓ Đã xoá việc · ${v.viec}`, () => { sangNg(v, ai, i); p.k.ve(); }); }, 1]]),
+  themCon: (pn, _, b) => hopChu(b, 'Việc con', `${oChu('Tên việc', 't')}<label><span>Phụ trách</span><select class="field" data-c="ng">${NG_LAM().map((n) => `<option ${n === p.ai ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${oChu('Hạn', 'h', p.v.han, 'dd/mm/yy')}`, 'Thêm', (h) => { const t = gtO(h, 't'), d = C.docNgay(gtO(h, 'h')); if (t.length < 3) return 'Tên việc từ 3 ký tự'; if (!d) return 'Gõ hạn, ví dụ 18/09/26'; A.doi(pn, `Đã thêm việc con · ${t}`, (s) => { (s.con ??= []).push({ ten: t, ng: gtO(h, 'ng'), han: d }); }, `Thêm việc con · ${t}`); }),
+  xongCon: (pn, i) => A.doi(pn, '', (s) => { s.con[i].xong = !s.con[i].xong; }, 'Đổi trạng thái việc con'),
+});
+A.VE.viec = (p) => {
+  const { v, hv, ai, k } = p, s = A.ST[p.ten], b = v.b, cua = ai === p.toi, da = k.da(), kho = b ? (b.nhap ||= {}) : (v.ghi ||= {}), cl = v.cl?.[hv], [viec, chinh, nhat] = C.tenViec(v, hv || undefined), ten = `${viec} ${chinh}`, R = C.RUOT?.find(([r]) => r.test(v.viec))?.[1](p, { cua, da }), mt = R?.moTa || C.moTa(v, hv, p.toi), sua = suaDuoc(p), tay = laTay(v);
+  /* kho giữ chữ trơn để Hồ sơ HV đọc lại được ; bản có định dạng nằm ở s.kq */
+  const chu = (s.kq.goc === kho[hv] && s.kq.chu) || A.thoat(kho[hv] || ''), dau = A.nguoiViec(p, ai, v.cl?.[hv]?.[2] || v.han || 'Chưa có hạn', { ht: da ? NGAY : R ? null : '', dong: v.dong, doiNg: sua, doiHan: sua, khan: sua ? !!v.khan : v.khan ? 1 : null });
+  const oMt = !sua || !tay ? (mt ? khoiVb('Mô tả', mt) : '') : p.suaMt ? `<div class="muc-pn"><h3 class="muc-h a-dau">Mô tả</h3><div class="a-o">${A.soan('mt', 'Mô tả', { goiY: 'Thêm mô tả…', html: mt })}</div></div>` : `<div class="vb muc-pn"><div class="vb-dau"><h3 class="muc-h">Mô tả</h3></div><div class="vb-nd bam" role="button" tabindex="0" data-a="suaMt" aria-label="Sửa Mô tả">${mt || '<span class="text-faint">Thêm mô tả…</span>'}</div><div class="duoi-o" aria-live="polite">${p.luuMt && A.lui === p.luuMt ? '<span class="tt-luu da">✓ Đã lưu</span><button type="button" class="link-nho" data-a="hoanTac">Hoàn tác</button>' : ''}</div></div>`;
+  const kq = R ? '' : cua ? `<div class="muc-pn"><h3 class="muc-h a-dau">Kết quả / ghi chú</h3><div class="a-o">${A.soan('kq', 'Kết quả / ghi chú', { goiY: C.goiY(ten), html: chu })}<div class="duoi-o" data-tt="kq" aria-live="polite">${p.daLuu ? '<span class="tt-luu da">✓ Đã lưu</span><button type="button" class="link-nho" data-a="hoanTac">Hoàn tác</button>' : ''}</div></div></div>` : khoiVb('Kết quả / ghi chú', chu || '<span class="text-faint">Chưa có kết quả</span>'); p.daLuu = 0;
+  const nay = viec === 'Nhận thông tin' ? 'tin' : 'ph', kin = p.vai === 'BPXL', truoc = BUOC_TRUOC[v.viec.split(' · ')[1] || v.viec], con = s.con || [], xongCon = con.filter((x) => x.xong).length;
+  const tn = cl ? A.tuyenCl(hv, p.toi, nay, { daNay: da, kin, ai }) : truoc ? tuyen('', truoc.map(([t, n]) => buoc({ tt: 'xong', ten: t, ng: A.la(n || ai, p.toi) })).join('') + buoc({ tt: da ? 'xong' : 'dang', ten: viec, ng: A.la(ai, p.toi), han: v.han, nay: 1 })) : R || tay ? tuyen(`Xong <b>${1 + !!da + xongCon}/${2 + con.length}</b>`, buoc({ tt: 'xong', ten: v.giao ? 'Giao việc' : 'Tạo việc', ng: v.giao ? A.la(v.giao, p.toi) : 'Máy', han: v.giao ? '07/09/26' : '' }) + buoc({ tt: da ? 'xong' : 'dang', ten: 'Thực hiện', ng: A.la(ai, p.toi), han: v.han, nay: 1 }) + con.map((x, i) => buoc({ tt: x.xong ? 'xong' : 'dang', con: 1, ten: x.ten, ng: A.la(x.ng, p.toi), han: x.han, bam: i })).join('')).replace(/data-bam="/g, 'data-a="xongCon:') + (cua || sua ? '<button type="button" class="btn btn-sm c4-con" data-a="themCon">+ Việc con</button>' : '') : '';
+  return { ten: hv ? `${viec} · ${hv}` : v.viec, phu: R?.phu || [v.lops.join(', '), C.kyNang(v).map((x) => A.KN[x]).join(', '), [chinh, nhat].filter(Boolean).join(' ')], quay: !!cl, menu: sua && tay,
+    than: `${cua || sua ? dau : xongVi(dau)}${oMt}${R ? `<div class="c4-rieng">${R.than}</div>` : kq}${tn}${hv ? `<div class="a-vk">${B?.viecKhac(hv, b || { viec: v.viec }, { vai: p.vai, toi: p.toi }) || ''}</div>` : ''}${A.duoi(p)}`,
+    chan: `<button type="button" class="btn" data-a="dong" data-dong>Đóng</button>${R?.chan || '<span class="flex-1"></span>'}${!R && cua && !da ? `<button type="button" class="btn btn-primary" data-a="xong" data-luu ${chu ? '' : 'disabled'}>Lưu · hoàn thành</button>` : ''}`, doi: R?.doi,
+    go: (pn, t) => { if (R) return R.go?.(pn, t); const n = $('[data-luu]', pn); if (t.dataset?.soan === 'kq' && n) n.disabled = !t.textContent.trim(); },
+    roi: (pn, t) => { if (t.dataset?.soan === 'mt') { const m = t.textContent.trim() ? t.innerHTML : ''; p.suaMt = 0; return A.sauBam(() => { if (!pn.isConnected || pn._v !== p) return; if (m === (v.mt || '')) return A.lai(pn); p.luuMt = doiV(pn, p, () => { v.mt = m; }, 'Sửa mô tả'); A.lai(pn); }); } if (t.dataset?.soan !== 'kq') return; const co = t.textContent.trim(), moi = co ? t.innerHTML : ''; if (moi === chu) return; const cu = [structuredClone(s), kho[hv]]; kho[hv] = co ? t.innerText.trim() : ''; s.kq = { chu: moi, goc: kho[hv] }; s.nk.unshift({ luc: NGAY, ng: p.toi, chu: 'Ghi kết quả' }); A.lui = () => { [A.ST[p.ten], kho[hv]] = cu; A.lai(pn); }; A.sauBam(() => { if (pn.isConnected && pn._v === p) { p.daLuu = 1; A.lai(pn); } }); },
+    lam: { ...LAM_V(p), ...R?.lam, chinh: (pn) => A.sang(pn, { loai: 'phieu', ten: A.khoaCl(hv) }), xong: (pn) => { if (!k.da() && b?.mo === 'th' && (kho[hv] || '').length < A.TOI_THIEU) { $('[data-tt=kq]', pn).innerHTML = '<span class="text-bad">Ghi tình hình của HV trước</span>'; return $('[data-soan=kq]', pn).focus(); } k.doi(pn, p, [viec, chinh, hv && `· ${hv}`].filter(Boolean).join(' ')); } } };
+};
+const KQ_MAU = { 'Kết quả PA': 'Tiến bộ: làm kịp giờ hơn. Giữ nguyên phương án.', 'Mô tả Case': 'Phần cần cải thiện: Section 3, điền bảng.', 'Tình hình học tập': 'Đi học đủ, làm bài tập đều. Còn ngại phát biểu.', 'Trao đổi với PH · Vi phạm': 'Mẹ đã nắm, nhắc HV nộp bài đúng hạn.', 'Trao đổi với PH · SOS': 'PH đồng ý học kèm thêm 1 buổi một tuần.' };
+C.khungViec = (v, nguoi = '', ve) => {
+  const toi = C.toi(), ai = v.b?.ai || ngLam(v) || v.ai || toi, khoa = ((v.khoa ??= {})[nguoi || '-'] ??= ['viec', v.viec, v.luot, v.lops[0], nguoi || v.ten].filter(Boolean).join(' · ')), vl = () => { soDau(); ve ? ve() : B?.veLai(); }; const b = v.b;
+  /* việc cũ của lớp: chữ kết quả đã ghi ; mở lại thì về danh sách của lớp */
+  if (b?.xong) { const cu = b.kq || (b.nhap ? '' : KQ_MAU[b.viec]) || ''; b.nhap ||= {}; b.nhap[nguoi] ||= cu; }
+  const traB = () => { B.daXong.splice(B.daXong.indexOf(b), 1); Object.assign(b, { xong: 0, mo: { 'Kết quả PA': 'case', 'Mô tả Case': 'case', 'Xác nhận PA': 'case', 'Tình hình học tập': 'th', 'Trao đổi với PH · SOS': 'ph', 'Trao đổi với PH · Vi phạm': 'xl' }[b.viec] || 'bu' }); v.xong = false; B.setViec((ds) => [...ds, b]); };
+  let hoan = v.xong ? (b ? traB : () => { v.xong = false; }) : null;
+  A.stViec(khoa, v.lops[0], [C.lop(v.lops[0])?.gvcn, v.giao, VY].filter((n) => n !== ai), b?.xong ? [{ luc: b.han, ng: ai, chu: 'Hoàn thành' }] : v.giao ? [{ luc: '07/09/26', ng: v.giao, chu: 'Giao việc' }] : []);
+  /* dòng "n HV": xong ai thì rút tên người đó */
+  const xong = () => { if (v.b) return B.xongViec(v.b, nguoi); if (v.ds.length > 1) { const cu = v.ds; v.ds = cu.filter((t) => t !== nguoi); return () => { v.ds = cu; }; } v.xong = true; return () => { v.xong = false; }; };
+  const k = { ve: vl, da: () => !!hoan, doi: (pn, p, ten, f, sau) => { const cu = structuredClone(A.ST[khoa]), cuR = structuredClone(v.r), mo = !!hoan, ve1 = () => { vl(); if (pn.isConnected && pn._v === p) A.lai(pn); }, dong = () => { hoan(); hoan = null; v.dong = 0; }; f?.(); mo ? dong() : (hoan = xong()); A.ST[khoa].nk.unshift({ luc: NGAY, ng: toi, chu: mo ? 'Mở lại việc' : v.dong ? 'Đóng việc' : 'Hoàn thành' }); sau?.(); p.luuO = null; ve1(); if (!mo) bao(`✓ ${v.dong ? 'Đã đóng việc' : 'Đã xong'} · ${ten}`, () => { if (!hoan) return; dong(); A.ST[khoa] = cu; if (f) v.r = cuR; sau?.(); ve1(); }); } };
+  return A.moKhung({ loai: 'viec', ten: khoa, hv: nguoi, v, ai, k, toi, vai: manNay().vai });
+};
+/* nút thu cột hạng mục về biểu tượng */
+C.thuCot = (b) => { const t = b.closest('.cv-trang'), thu = t.toggleAttribute('data-thu'); b.setAttribute('aria-expanded', !thu); };
 const sangMan = (trang, bu) => { const o = manNay(), ai = C.toi(), tatCa = Y.flatMap((y) => y.man.map((m, i) => ({ y, i, m }))).filter((x) => x.m.trang === trang), hop = (x) => (x.m.toi || TOI[x.m.vai]) === ai; const d = tatCa.find((x) => x.m.vai === o.vai && hop(x)) || tatCa.find(hop) || tatCa.find((x) => x.m.vai === o.vai); if (d) mo(d.y.so, d.i, bu); else bao('Vai này không có trang đó'); };
 CHUNG.moTest = C.moTest = (bu = {}) => sangMan('test', bu);
 CHUNG.moDanhSach = C.moDanhSach = (bu = {}) => sangMan('ds', bu);
@@ -258,5 +359,25 @@ C.moCu = (ds, ve) => {
   $$('[data-hv]', p).forEach((b) => b.addEventListener('click', () => C.moHv(b.dataset.hv)));
   $$('[data-cham]', p).forEach((b) => b.addEventListener('click', () => { const [ten, lop, dot, tuan, k] = ds[b.dataset.cham]; goi('hopCham', b, { ten, kn: k, mt: dot, lop, tuan, vai: manNay().vai, dat: (d) => { const l = B?.HV[ten]?.luot.find((x) => x.mt === dot); if (l) ghiB(l, k, d); else { const n = CU.indexOf(ds[b.dataset.cham]); d ? n >= 0 && CU.splice(n, 1) : n < 0 && CU.push(ds[b.dataset.cham]); } b.innerHTML = d ? `<b>${d.tt ? CHU_TT[d.tt] : (+d.v).toFixed(C.lop(lop).loai === 'ft' ? 1 : 0)}</b>` : 'GV chưa chấm'; ve?.(); } }); }));
 };
-/* việc Chọn TVV, bàn giao, họp của nhóm A vào danh sách trước khi vẽ màn đầu tiên */
+/* Hồ sơ HV, Hồ sơ Lớp: dòng việc ra cùng tên với Công việc */
+const doiTen = (s) => { if (s.dataset.ten || !s.firstChild) return; s.dataset.ten = 1; const hv = s.closest('[data-ten]:not(.b-viec)')?.dataset.ten || '', [viec, chinh, nhat] = C.tenViec({ viec: s.firstChild.textContent.trim(), luot: $('b', s)?.textContent || '', ds: hv ? [hv] : ['', ''] }), k = $('.cv-kn-nhom', s); s.innerHTML = [viec, chinh && `<b>${chinh}</b>`, nhat && `<span class="c-nhat">${nhat}</span>`].filter(Boolean).join(' '); if (k) s.append(' ', k); };
+/* khung của nhóm B: cùng khối đầu với mọi khung việc ; việc của TVV mang đúng tên việc ; khung duyệt: Duyệt, Từ chối ở ô trái như màn Duyệt */
+const doiDau = (dl) => {
+  const [tt, ai, han] = $$('dd', dl), nhan = $$('dt', dl).map((x) => x.textContent), pn = dl.closest('[data-pn]'), viec = nhan[1] === 'Người làm'; dl.dataset.xong = 1; if (!han || !(viec || nhan[1] === 'Người gửi')) return;
+  const chu = tt.textContent.trim(), nut = viec ? [] : $$(':scope > :last-child .btn', pn).filter((b) => /^(Duyệt|Từ chối)$/.test(b.textContent.trim())).reverse(), thua = nut.length || /^(Việc của bạn|Đang làm)$/.test(chu), lam = $('.nguoi-anh b', ai)?.textContent || '', luuHt = viec && $('footer [data-xong]', pn), toi = C.toi(), manh = { loai: 'manh', toi, vai: manNay().vai };
+  const k = html(khoiDau(nut.length ? ' ' : luuHt ? '<button type="button" class="nut-ht" data-ht aria-pressed="false"><i aria-hidden="true" class="vong"></i>Chưa hoàn thành</button>' : thua ? '' : `<span class="nut-ht tinh">${tt.innerHTML}</span>`, [[viec ? 'Phụ trách' : nhan[1], ''], ...(viec ? [['Theo dõi', '', 'theo']] : []), [nhan[2].replace('Xong ngày', 'Xong'), '', 'han']])); if (nut.length) $('.kgv-ht', k).append(...nut);
+  const o = $('.kgv-pt .kgv-gt', k); o.append(...ai.childNodes); $('.kgv-han .kgv-gt', k).append(...han.childNodes); if (viec && lam === toi) o.insertAdjacentHTML('beforeend', '<span class="ban"> (bạn)</span>');
+  dl.replaceWith(k); const tu = $('[data-tu]', pn); if (tu) k.after(tu); if (chu === 'Việc của bạn') $('h2', pn).prepend('Trao đổi với PH · ');
+  if (!viec) return;
+  /* đủ khối như khung việc chung: Theo dõi, chữ mờ ở Kết quả, Bình luận, Nhật ký */
+  const ten = $('h2', pn).textContent.trim(), khoa = 'b · ' + ten; A.stViec(khoa, F1, [C.lop(F1).gvcn, VY].filter((n) => n !== lam));
+  A.hien($('.kgv-theo', k), { ...manh, ten: khoa, ve: () => A.oTheo(A.ST[khoa].theo, lam) }, true); const d = html('<div class="c-manh"></div>'); $('.b-khung', pn).append(d); A.hien(d, { ...manh, ten: khoa, ve: A.duoi }, true);
+  $$('.b-khung > .block > span:first-child, .b-khung > section > .b-h', pn).forEach((x) => { x.className = 'muc-h c-muc-b'; const t = { 'Kết quả': 'Kết quả / ghi chú', 'Việc cần làm': 'Mô tả' }[x.firstChild.textContent.trim()]; if (t) x.firstChild.textContent = t; }); const go = $('.b-go', pn); if (go) go.placeholder = C.goiY(ten);
+  /* nút ở khối đầu và nút dưới chân là một ; thiếu kết quả thì chỉ ngay vào ô */
+  $('[data-ht]', k)?.addEventListener('click', () => { if (!luuHt.disabled) return luuHt.click(); if (!$('.c-can', pn)) go.insertAdjacentHTML('afterend', '<p class="c-can text-bad" role="alert">Ghi kết quả trước</p>'); go.focus(); }); go?.addEventListener('input', () => $('.c-can', pn)?.remove());
+};
+new MutationObserver(() => { $$('.b-viec:not([data-ten])', goc).forEach(doiTen); $$('.k-pn .b-tt:not([data-xong])', goc).forEach(doiDau); }).observe(goc, { childList: true, subtree: true });
+/* chuông của BPXL: cùng tên với danh sách, bấm là mở đúng việc */
+if (B) { const cu = B.chuong; B.chuong = (nut, vai, toi) => { if (vai !== 'BPXL') return cu?.(nut, vai, toi); nut.addEventListener('click', () => { const ds = C.viec(toi).filter((v) => /^Nhận thông tin/.test(v.viec)), q = hopNho(nut, { nhan: 'Thông báo', rong: 420, than: `<h3 class="b-ch-h">Việc mới</h3><ul class="b-ch">${ds.map((v, i) => `<li><button type="button" data-tin="${i}"><b>${C.tenViec(v).slice(0, 2).join(' · ')}</b><span>${v.ds.length > 1 ? `${v.ds.length} HV` : v.ds[0]} · ${v.lops[0]}</span><em>${v.han.slice(0, 5)}</em></button></li>`).join('')}</ul>` }); q.addEventListener('click', (e) => { const b = e.target.closest('[data-tin]'); if (b) { q.dong(); C.mo(ds[b.dataset.tin]); } }); }); }; }
+/* việc Gán TVV, bàn giao, họp của nhóm A vào danh sách trước khi vẽ màn đầu tiên */
 CHUNG.A?.napTvv?.();
