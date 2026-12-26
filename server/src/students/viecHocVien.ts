@@ -14,7 +14,6 @@ const LOAI_TVV: ReadonlySet<string> = new Set(['bao-ph-yt', 'phoi-hop-tvv', 'bo-
 import { viecNhapDiemCuaEm } from '../worklist/mywork.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { docListAttempts } from '../fasttrack/attempts.ts';
-import { mtLichSuChuaNhap } from '../cham/canCham.ts';
 import type { SauThiEm } from '../loTrinh/thiThat.ts';
 import { duongHoSoHocVien, hanKqThiThat, quaHanBaoPh } from '../../../shared/domain/index.ts';
 import { dongPhoiHopTheoViec, nguoiGiuPhoiHop } from '../yThuc/phoiHop.ts';
@@ -93,7 +92,6 @@ function nguonViec(p: Principal, sid: number, lopId: number | null, today: strin
     /* N473 (sửa N354, N373 ⑤): GV đang dạy lớp HV học đọc được cả việc Trao đổi với PH của TVV ("người khác", chỉ xem). */
     baoPh: () => viecBaoPhCuaToi(p, { today, tatCa: true, branchId: null, studentId: sid, gvXem: !!lopId && p.assignments.some((a) => a.classId === lopId && activeAt(a, today)) }),
     nhapDiem: () => viecNhapDiemCuaEm(p, sid, today, lopId),
-    lichSu: lopId && isCoreTeacherOf(p, lopId, today) ? () => mtLichSuChuaNhap(p, { classIds: [lopId] }) : null,
     tinhHinh: () => viecHoiTinhHinhCuaToi(p, { today, tatCa: false, branchId: null, studentId: sid }),
     giao: () => viecGiaoChoToi(p, { today, studentId: sid, vanHanh: true }),
   };
@@ -288,15 +286,6 @@ export function viecCuaHocVien(p: Principal, sid: number, board: { rows: any[] }
         ...(nhieu ? [kem('{n} bài', { n: v.soBai! })] : [])],
       kyNang: v.kn ?? null, caseId: null, paId: null, han: v.due, tone: 'info', quaHan: v.urgency === 'overdue', nguoiId: p.userId, nut: 'Nhập điểm',
       mo: v.classId && v.luot ? { loai: 'nhap-diem', classId: v.classId, luot: v.luot, kns: v.kns ?? [], tuanThi: v.tuanThi ?? null, periodId: v.periodId ?? null, kind: v.kind ?? null, soBai: v.soBai ?? null } : { loai: 'duong', href: v.href } });
-  }
-  /* AUDIT-2111 B2-10: "Nhập điểm MT cũ" (`lich-su:{lớp}`, không hạn) có em này — cùng hàm + cùng khoá với Công việc (`mtLichSuChuaNhap`, một câu, chỉ lớp em).
-     Chỉ GVCN của lớp (người giữ ở Công việc); ponytail: lớp chưa có GVCN (QL giữ) không hiện ở đây — cần thêm câu GVCN, `students/:id` QL sát trần. */
-  if (nguon.lichSu) {
-    for (const l of nguon.lichSu()) {
-      if (!l.emIds.includes(sid)) continue;
-      ds.push({ key: `lich-su:${l.classId}`, loai: 'nhap-diem', chu: 'Nhập điểm MT cũ', the: l.luot.map((x) => ({ chu: `MT${x.so}` })),
-        kyNang: null, caseId: null, paId: null, han: null, tone: 'info', quaHan: false, nguoiId: p.userId, nut: 'Nhập điểm ›', mo: { loai: 'duong', href: l.href } });
-    }
   }
   for (const v of nguon.tinhHinh()) {
     const hoi = String(v.due ? addDays(v.due, -2) : '');   // hạn = ngày hỏi + 2 (`hanHoiTinhHinh`)

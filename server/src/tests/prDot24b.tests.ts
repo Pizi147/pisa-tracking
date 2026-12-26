@@ -72,7 +72,7 @@ export async function runPrDot24bTests(t: any) {
         if (it.tenHv?.length !== it.emIds.length) sai.push(`${it.key}: ${it.tenHv?.length ?? 0}/${it.emIds.length}`);
       }
     }
-    assert(['score', 'cham', 'ban_giao', 'missing_data', 'chot_len_ft'].every((g) => thay.has(g)), `dữ liệu mẫu có đủ loại: ${[...thay]}`);
+    assert(['score', 'cham', 'ban_giao', 'chot_len_ft'].every((g) => thay.has(g)), `dữ liệu mẫu có đủ loại: ${[...thay]}`);
     assert(!sai.length, [...new Set(sai)].slice(0, 8).join(' · '));
   });
 
@@ -171,7 +171,7 @@ export async function runPrDot24bTests(t: any) {
     const MB = `(SELECT id FROM branches WHERE code = 'MB')`, HV = `SELECT e.student_id FROM enrollments e JOIN classes c ON c.id = e.class_id AND c.branch_id = ${MB} WHERE e.status = 'active'`;
     const LOAI: [string, string, string][] = [
       ['khai_bac', 'khai_bac', `SELECT id FROM classes WHERE branch_id = ${MB} LIMIT 1`], ['ky_vong', 'kyvong', `SELECT id FROM classes WHERE branch_id = ${MB} LIMIT 1`],
-      ['mt_cu', 'lich-su', `SELECT id FROM classes WHERE branch_id = ${MB} LIMIT 1`], ['mt_trung', 'mt-trung', `SELECT id FROM students WHERE id IN (${HV}) LIMIT 1`],
+      ['mt_trung', 'mt-trung', `SELECT id FROM students WHERE id IN (${HV}) LIMIT 1`],
       ['xep_lai_vang', 'xep-lai-vang', `SELECT id FROM assessment_attempts WHERE student_id IN (${HV}) LIMIT 1`], ['mt_thi', 'mt-thi', `SELECT id FROM learning_cycles WHERE student_id IN (${HV}) LIMIT 1`],
       ['du_kien_thi', 'moc', `SELECT iv.id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE sc.student_id IN (${HV}) LIMIT 1`],
     ];

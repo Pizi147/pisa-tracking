@@ -2,6 +2,5 @@
 import type { Dich } from '../en.ts';
 
 export const EN_BO_CUC_B = {
-  'báo cáo quá hạn': 'overdue report',
   'Target đổi {tuan}:': 'Target changed {tuan}:',
 } satisfies Record<string, Dich>;

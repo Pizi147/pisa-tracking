@@ -593,7 +593,7 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     const hn = doc('web/src/ui/HangNhom.tsx');
     assert(/export function MuiChev/.test(hn) && /<MuiChev mo=\{mo\} \/>/.test(hn) && !/M2 1 6\.5 4 2 7z/.test(hn), 'MuiTenMo vẽ chevron nét (›/⌄), không tam giác đặc');
     for (const f of ['web/src/modules/classes/BanGiaoGvPanel.tsx', 'web/src/modules/classes/TeacherAssignPanel.tsx', 'web/src/modules/test/keHoach/NganXepLichMt.tsx', 'web/src/modules/phanTich/PhanTichGiaoVien.tsx']) {
-      assert(/<MuiChev /.test(doc(f)) && !/['"`{][▸▾]/.test(doc(f)) && !/[▸▾]\}/.test(doc(f)) && !/\?\s*['"][▸▾]/.test(doc(f)), `${f}: mũi mở dùng MuiChev`);
+      assert(/<Mui(Chev|TenMo) /.test(doc(f)) && !/['"`{][▸▾]/.test(doc(f)) && !/[▸▾]\}/.test(doc(f)) && !/\?\s*['"][▸▾]/.test(doc(f)), `${f}: mũi mở dùng MuiChev, MuiTenMo`);
     }
     const st = doc('web/src/modules/congViec/PanelSauThi.tsx'), th = doc('web/src/modules/yThuc/TinhHinh.tsx');
     assert(/luuRoiTiep\(chot, onTiep\)/.test(st) && /luuRoiTiep\(luu, onTiep\)/.test(st) && /chanViec\(\{ onDong, onTiep/.test(th), 'chân panel việc (lời 36): "{việc} · việc tiếp ›" ở Sau thi · Chốt ngày thi; Tình hình dùng chân chung (PR-C)');

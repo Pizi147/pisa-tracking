@@ -120,7 +120,6 @@ export const EN_BAO_CAO_PH = {
   'thiếu {n} HV': '{n} students missing',
   'đủ {ngay}': 'complete {ngay}',
   '{du}/{tong} HV đủ': '{du}/{tong} students complete',
-  'Đợt đã quá hạn, còn thiếu {n} HV': 'Round is overdue, {n} students still missing',
   'Lớp đã đủ báo cáo PH': 'Class parent report is complete',
   'Báo cáo PH ›': 'Parent report ›',
   'Lớp đã viết đủ báo cáo phụ huynh của đợt — xuất Excel / PDF cả lớp gửi phụ huynh. Xong khi đã xuất sau lúc lớp đủ. Đợt quá hạn 1–7 ngày mà còn thiếu HV cũng hiện để biết lớp kẹt.':
@@ -142,15 +141,7 @@ export const EN_BAO_CAO_PH = {
   '{n} lớp thiếu': '{n} classes missing',
   'Đủ {n} / {tong} lớp': '{n} / {tong} classes complete',
   '{n}/{tong} lớp chưa đủ Báo cáo PH': '{n}/{tong} classes have an incomplete parent report',
-  /* N49 (chủ SP 16/11): việc QL "Báo cáo PH quá hạn" > 7 ngày. */
-  'Báo cáo PH quá hạn': 'Overdue parent report',
-  'Đợt báo cáo phụ huynh quá hạn hơn 7 ngày mà lớp còn HV chưa đủ — việc của Head giữ chi nhánh; GV vẫn giữ việc viết. Nhắc GV hoặc tự viết ở tab Báo cáo PH của lớp. Hết khi lớp đủ.':
-    'A parent report round is more than 7 days overdue and the class still has students missing — a task for the branch Head; teachers keep their writing task. Remind the teacher or write it yourself in the class Parent report tab. Ends when the class is complete.',
-  'Đợt quá hạn hơn 7 ngày, lớp còn HV chưa đủ.': 'The round is more than 7 days overdue and some students are still missing.',
-  'Bấm dòng: mở tab Báo cáo của lớp.': 'Click the row: it opens the class Report tab.',
-  'Nhắc GV còn thiếu, hoặc tự viết.': 'Remind the teachers still missing, or write it yourself.',
-  'Mọi HV đủ báo cáo; dòng tự rời.': 'Every student has a complete report; the row leaves by itself.',
-  'Đợt không cần: <b>Không báo cáo đợt này</b>.': 'Round not needed: <b>No report this round</b>.',
+  'Báo cáo PH quá hạn': 'Overdue parent report',   // việc đã bỏ (Đợt 47) — tin và nhật ký cũ còn tên này
   /* BO-BAO-CAO-PH (chủ SP 26/11): bỏ báo cáo PH của một em trong một đợt. */
   'Không báo cáo · {ten}': 'No report · {ten}',
   'Đã khôi phục báo cáo · {ten}': 'Report restored · {ten}',
