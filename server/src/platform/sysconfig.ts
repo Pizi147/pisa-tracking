@@ -1,7 +1,7 @@
 import { db, tx } from '../db.ts';
 import {
   MA_CHUONG_TRINH_MOI, MON_CHON, MON_GOP, MT_TOI_DA, PERMISSIONS, QUYEN_SUY_RA_GV, RATIO_PASS_THRESHOLD, ROUTES as BUILTIN_ROUTES, ROUTE_NAME, docLichMt,
-  khoaMonNhap, laChuongTrinhGoc, lichMtGoc, lyDoCamVai, nhanBaiThuong, programmeOf,
+  khoaMonNhap, laChuongTrinhGoc, lichMtGoc, lyDoCamVai, laMonRieng, maMonRieng, nhanBaiThuong, programmeOf,
 } from '../../../shared/domain/index.ts';
 import { badRequest, canXacNhan, chuTuDo, forbidden, loi, notFound, nowIso } from '../util.ts';
 import { clearScoringModeCache } from '../fasttrack/skillSchedule.ts';
@@ -10,6 +10,7 @@ import { writeAudit } from './audit.ts';
 import { xemDuocBangQuyDoi } from './bangQuyDoi.ts';
 import { apDoiMon, keHoachDoiMon } from './doiMonCt.ts';
 import { demoToday } from '../demoConfig.ts';
+import { allProgrammes } from '../normal/regular.ts';
 
 /** QTV2-CAU-HINH (chủ SP 11/11: "chỉ vai Quản trị sửa, QL xem") — Quản lý XEM cấu hình (chương trình, lộ trình, chi nhánh); mọi đường sửa giữ `ADMIN_CONFIG`. */
 const xemCauHinh = (p: Principal, cau: string) => { if (!xemDuocBangQuyDoi(p)) throw forbidden(cau); };
@@ -246,6 +247,9 @@ function kiemMon(v: unknown, choRong = false): string[] {
   }) : v.map(String);
   if (!choRong && ds.some((k) => !(MON_CHON as readonly string[]).includes(k))) throw loiO('mon', 'Môn chỉ chọn trong L · R · W · S · L+S · R+W.');
   if (new Set(ds.map((k) => k.toLowerCase())).size !== ds.length) throw loiO('mon', 'Môn bị trùng.');
+  /* Đợt 50a: hai tên trùng mã id (`maMonRieng`) thì ô điểm của môn này đọc ra tên môn kia — kiểm với mọi chương trình, không chỉ chương trình này. */
+  const rieng = new Set([...ds, ...[...allProgrammes().values()].flatMap((x) => x.skills)].filter(laMonRieng));
+  if (ds.some((k) => laMonRieng(k) && [...rieng].some((x) => x !== k && maMonRieng(x) === maMonRieng(k)))) throw loiO('mon', 'Tên môn này không dùng được, đặt tên khác.');
   const gop = ds.find((k) => MON_GOP[k]?.some((x) => ds.includes(x)));
   if (gop) throw loiO('mon', `${gop === 'listening_speaking' ? 'L+S' : 'R+W'} đã gồm ${gop === 'listening_speaking' ? 'L và S' : 'R và W'} — bỏ môn lẻ.`);
   return ds;

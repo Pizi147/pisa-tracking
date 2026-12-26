@@ -8,7 +8,7 @@ import { dongBoBaoPh, monBaoPh } from '../yThuc/phoiHop.ts';
 import { nhacNhoTheoLoTrinh } from '../yThuc/trangThai.ts';
 import { raiseSignal, reconcileCorrectedSignals, tinHieuDaCoCase } from '../cases/signals.ts';
 import { loTrinhDaDong } from '../cases/systemClose.ts';
-import { ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, SO_TEST_GOC, laBaiTest, tenLoaiBai, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, duocHoanTacVang, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, vangSeRa, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
+import { ATTEMPT_KIND_LABEL, ATTEMPT_KIND_SHORT, CONG_TAC_CP, LIEN_TUC_SQL, SO_TEST_GOC, laBaiTest, laMonRieng, nhoMonRieng, tenLoaiBai, PERMISSIONS, boMonTheoLuot, daGhiLuot, RATIO_PASS_THRESHOLD, boMonLich, monBanGiao, boTroGiuaKhoa, chipCheckpoint, khoaBai, nhanBai, categoryOf, goiYCuoiKhoa, kiemNhanXet, luatVangThuong, duocHoanTacVang, ratioResult, sosFromFailCount, tenMon, tenMonNgan, tuanLich, vangSeRa, type AssessedSkill, type AttemptKind, type RatioOutcome, type SosLevel } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, conflict, forbidden, notFound, nowIso, loi } from '../util.ts';
 import { CHU_CHAN_NHAP_DIEM, bangLop, boVaiBpxl, can, chiXemCaCn, editableSkills, emChiXemBoTro, giuOCu, isCoreTeacherOf, lopDayDu, qlDiem, require_, scoreEditPath, xemLuotQuaLopDangHoc, type Principal } from '../permissions.ts';
 import { choHuyKhoiPhucLichTest, choSuaLichTest, laBpxlXepLich, requireSuaLichTest } from '../platform/moSuaLichTest.ts';
@@ -96,7 +96,7 @@ export function allProgrammes(): Map<string, ProgrammeInfo> {
       const moc = (JSON.parse(p.moc_json ?? '[]') as [number, string][]).sort((a, b) => a[0] - b[0]);
       out.set(p.code, {
         code: p.code, name: p.name, weeks: p.weeks, scoringMode: p.scoring_mode, active: p.status === 'active',
-        skills: mon.map((m) => m[1]), checkpoints: moc.map(([studyWeek, kind]) => ({ kind: kind as AttemptKind, studyWeek })),
+        skills: mon.map((m) => { if (laMonRieng(m[1])) nhoMonRieng(m[1]); return m[1]; }), checkpoints: moc.map(([studyWeek, kind]) => ({ kind: kind as AttemptKind, studyWeek })),
         nguongDat: p.nguong_dat ?? null, lapMoiTuan: p.lap_moi_tuan ?? null,
       });
     }

@@ -353,4 +353,79 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     bang(cot(lop2).map((c: any) => c.kind), ['cp103'], 'cột mới lớp 02');
     assert(xep(lop2, hv[1], 'cp103') > 0, 'xếp ở lớp mới');
   }));
+
+  /* ---------------------------------------------------------------- 50a-6 · môn tự đặt ở Vi phạm, Case, ô điểm (`baiId`), Tổng quan, Phân tích */
+  const cases: any = await import('../cases/cases.ts');
+  const viPham: any = await import('../yThuc/violations.ts');
+  const tongQuanQl: any = await import('../worklist/tongQuanQl.ts');
+  const { gvTre }: any = await import('../worklist/gvTre.ts');
+  const ptGv: any = await import('../phanTich/giaoVien.ts');
+  const { baoCao }: any = await import('../phanTich/baoCao.ts');
+  const canCham: any = await import('../cham/canCham.ts');
+  const hoSoGv: any = await import('../giaoVien/hoSo.ts');
+  const chiSo: any = await import('../worklist/metrics.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  const { oCuaHangMuc }: any = await import('../cases/owner.ts');
+  check('50a-6 · baiId: môn riêng đi và về đúng, môn cũ giữ số cũ, môn lạ vẫn ném; hạng mục Case của môn riêng = chính nó', () => {
+    bang(d.tachBaiId(d.baiId(987, 'm:Toán')), { attemptId: 987, skill: 'm:Toán' }, 'm:Toán');
+    bang([d.baiId(123, 'reading'), d.tachBaiId(1231)], [1231, { attemptId: 123, skill: 'reading' }], 'reading');
+    assert(loi(() => d.baiId(1, 'ielts')), 'môn lạ không ném');
+    const ds = ['m:Toán', 'm:Lý', 'm:Hoá', 'm:Tin học', 'm:toán'];
+    const id = ds.map((k) => d.baiId(987, k));
+    assert(new Set(id).size === ds.length && id.every((x) => Number.isSafeInteger(x)), `trùng / quá lớn: ${id}`);
+    assert(id.map((x) => d.tachBaiId(x).skill).join() === ds.join(), 'về sai môn');
+    bang([d.categoryOf('m:Toán'), d.caseCategoryLabel('m:Toán'), d.nhanhPhanLoai('m:Toán', 'TOAN')], ['m:Toán', 'Toán', 'tong_hop'], 'hạng mục');
+    bang([oCuaHangMuc('m:Toán'), oCuaHangMuc('writing1'), oCuaHangMuc('ielts')], [['m:Toán'], ['writing1', 'writing'], []], 'ô phân công');
+    bang(d.monViPham('TOAN', MON), MON, 'môn vi phạm'); bang(d.monViPham('TOAN', ['tong_hop']), [], '0 môn');
+    bang([d.monViPham('FT', ['listening']).length, d.monViPham('PREFOU', ['tong_hop']), d.monViPham('BE')], [5, [], d.monViPham('BE', ['listening', 'reading', 'writing', 'speaking'])], 'lớp cũ');
+  });
+  check('50a-6 · môn Toán ở Vi phạm, Case (chủ = GV Toán của lớp); m:Lý vào lớp Toán → 400 ở Vi phạm, Case, xếp Test, nhập điểm', thu(() => {
+    taoCt();
+    const GV2 = one(`SELECT ta.user_id AS id FROM teacher_assignments ta JOIN users u ON u.id = ta.user_id JOIN classes c ON c.id = ta.class_id JOIN user_roles ur ON ur.user_id = u.id AND ur.status = 'active' AND ur.branch_id = c.branch_id
+      WHERE c.branch_id = ? AND ta.status = 'active' AND ta.is_core = 0 AND u.status = 'active' AND ta.user_id != ? ORDER BY ta.id LIMIT 1`, MB, GV1).id as number;
+    const lop = taoLop('TOAN', '01', 2, [{ userId: GV1, skill: null, isCore: true }, { userId: GV2, skill: 'm:Toán', isCore: false }, { userId: GV1, skill: 'listening', isCore: false }]).id;
+    const hv = themHv(lop, 'Thử Toán 6');
+    const ghi = (p: any, skills?: string[]) => { xoaNho(); return viPham.recordViolation(p, { studentId: hv, category: 'homework', skills, ten: 'Không làm bài tập về nhà', description: 'HV không làm bài tập về nhà buổi này.' }).violation; };
+    const v = ghi(P.mbManager, ['listening', 'm:Toán']);
+    bang(d.kyNangViPham(one('SELECT skill, ky_nang_ds FROM violations WHERE id = ?', v.id)).slice().sort(), ['listening', 'm:Toán'], 'vi phạm lưu');
+    assert(!/m:Toán·|"m:Toán ·/.test(chuoi(v)), 'chữ môn');
+    bang(d.kyNangViPham(one('SELECT skill, ky_nang_ds FROM violations WHERE id = ?', ghi(loadPrincipal(GV2)).id)), ['m:Toán'], 'GV Toán ghi: tự điền môn');
+    assert(loi(() => ghi(P.mbManager, ['m:Lý']))?.status === 400, 'vi phạm môn Lý');
+    xoaNho();
+    bang(viPham.editViolation(P.mbManager, v.id, { skills: ['m:Toán'] }).skill, 'm:Toán', 'sửa vi phạm');
+    assert(loi(() => viPham.editViolation(P.mbManager, v.id, { skills: ['m:Lý'] }))?.status === 400, 'sửa sang môn Lý');
+    const bao = (topic: string) => { xoaNho(); return cases.reportIssue(P.mbManager, { studentId: hv, topic, title: 'Chưa nắm phân số', summary: 'HV làm sai cả bốn bài phân số trong buổi học.', primaryCode: d.issuesForTopic(topic, 'TOAN')[0]?.code ?? 'x', urgency: 'attention' }); };
+    assert(d.issuesForTopic('m:Toán', 'TOAN').length > 0, 'môn riêng không có nhóm nguyên nhân');
+    const c = bao('m:Toán');
+    const dong = one('SELECT topic, category, owner_user_id FROM sos_cases WHERE student_id = ?', hv);
+    bang(dong, { topic: 'm:Toán', category: 'm:Toán', owner_user_id: GV2 }, 'Case Toán');
+    assert(!/"[^"]*Case m:|"m:Toán (·|không)/.test(chuoi(c)), 'chữ Case');
+    assert(loi(() => bao('m:Lý'))?.status === 400, 'Case môn Lý');
+    assert(loi(() => { xoaNho(); keHoach.xepMoiThuong(P.mbManager, { classId: lop, studentId: hv, kind: 'cp101', tuan: { 'm:Lý': TUAN() } }); })?.status === 400, 'xếp Test môn Lý');
+    const a = xep(lop, hv, 'cp101');
+    assert(loi(() => { xoaNho(); regular.saveRegularScore(P.mbManager, a, 'm:Lý', { score: 5, total: 10 }, TODAY); })?.status === 400, 'nhập điểm môn Lý');
+    xoaNho();   // đường dời bỏ qua môn không có trong lượt (như môn chuẩn): không ghi gì
+    bang(keHoach.luuDot(P.mbManager, { attemptId: a, kyNang: [{ skill: 'm:Lý', periodId: TUAN(1) }] }).doi, [], 'dời môn Lý');
+    bang(all('SELECT skill FROM attempt_skills WHERE attempt_id = ? ORDER BY skill', a).map((r) => r.skill), ['listening', 'm:Toán'], 'môn của lượt');
+    xoaNho();
+    const hs = chuoi([profile.studentProfile(P.admin, hv), hanhTrinh.hanhTrinhHocVien(P.admin, hv), cases.listCases(P.admin, { studentId: hv })]);
+    assert(/Toán/.test(hs) && !/"(label|nhan|topicLabel|categoryLabel|short)":"m:/.test(hs), 'tên môn ở hồ sơ');
+  }));
+  check('50a-6 · bài Toán quá hạn chấm: Tổng quan QL, GV trễ, Phân tích GV, Báo cáo, Quá hạn chấm, hồ sơ GV mở được và đếm đúng', thu(() => {
+    const { lop, hv } = lopToan(1);
+    const a = xep(lop, hv[0], 'cp101', -3, { force: true });
+    const o = { branchId: MB, ct: 'thuong' as const, program: 'thuong' as const };
+    const ids = (chiSo.metricSet(P.mbManager, 'bai-qua-han-nhap-diem', { branchId: MB, program: 'thuong' }).ids as number[]).map((i) => d.tachBaiId(i)).filter((x) => x.attemptId === a).map((x) => x.skill).sort();
+    bang(ids, [...MON].sort(), 'ô điểm quá hạn');
+    const qh = canCham.oQuaHanCham(P.mbManager, { branchId: MB, khung: 'thuong' }, TODAY);
+    assert((qh.ids as number[]).filter((i) => d.tachBaiId(i).attemptId === a).length === 2, 'Quá hạn chấm lọc khung');
+    const rows = chuoi(canCham.dsQuaHanCham(P.mbManager, { branchId: MB, khung: 'thuong', classId: lop }, TODAY));
+    assert(/Toán/.test(rows) && !/· m:|"m:Toán ·/.test(rows), rows.slice(0, 600));
+    for (const [ten, fn] of Object.entries({
+      'Tổng quan QL': () => tongQuanQl.tongQuanQl(P.mbManager, o), 'GV trễ': () => { const g = gvTre(P.mbManager, { ...o, gv: GV1 }); assert(/Toán/.test(chuoi(g)) && !/"m:Toán ·|· m:/.test(chuoi(g)), 'chữ môn'); },
+      'Phân tích GV': () => ptGv.phanTichGiaoVien(P.mbManager, { cn: MB, ct: 'thuong', tu: addDays(T2, -56), den: TODAY }),
+      'Báo cáo': () => baoCao(P.mbManager, { branchId: MB, ct: 'thuong', tu: addDays(T2, -56), den: TODAY }),
+      'Hồ sơ GV': () => hoSoGv.hoSoGiaoVien(P.mbManager, GV1),
+    } as Record<string, () => unknown>)) { xoaNho(); const e = loi(fn); assert(!e, `${ten}: ${e?.message}`); }
+  }));
 }

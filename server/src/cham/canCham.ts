@@ -15,7 +15,7 @@ import { demoToday } from '../demoConfig.ts';
 import {
   LOP_NAY_SQL, activeAt, bangLop, can, classScopeSql, coTheXemLuotCham, coVaiCx, defaultWorkScope, editableSkills, laGvSpeaking, laHeadHoacQt, isCoreTeacherOf, lopFtChoGvSpeaking, lopMt0ChoGvSpeaking, mySkills, scopeLichTest, scopeXemLuotCham, type Principal,
 } from '../permissions.ts';
-import { ASSESSED_SKILLS, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
+import { ASSESSED_SKILLS, tachBaiId, CHAM_CHEO, O_FT_XONG_SQL, khoaBai, nhanBai, dauTruCuaO, LUOT_TINH_NO_SQL, PERMISSIONS, boMonLich, khoiCham, khungCua, laChamCheo, lopTuMo, tenMonNgan, type Khung, nhanLopLichTest, soSanhLop, soSanhLopCham, trangThaiChamLabel, type LoaiNhanLop, type PhamViLichTest, soTenViet } from '../../../shared/domain/index.ts';
 import { classScoreSheet, conBaiCanCham, cuaLuoiFt, docClassScoreSheet, docListAttempts, listAttempts, type AttemptFilters, type MonDoiLich } from '../fasttrack/attempts.ts';
 import { pendingMovesFor } from '../fasttrack/absence.ts';
 import { LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
@@ -518,7 +518,7 @@ export function oQuaHanCham(
   const emLuot = new Map<number, number>();
   const emTvv = o.tvv ? emCuaTvv(o.tvv) : null;
   if (o.khung || emTvv) {
-    theoLoJson([...new Set(r.ids.map((id) => Math.floor(id / 10)))], (json) => {
+    theoLoJson([...new Set(r.ids.map((id) => tachBaiId(id).attemptId))], (json) => {
       for (const a of db().prepare(`SELECT id, kind, class_id, student_id FROM assessment_attempts WHERE id IN (${DS_JSON})`).all(json) as any[]) {
         if (o.khung) khungLuot.set(a.id, khungDong({ mode: cheDoCua(programmeOfClass(a.class_id)?.code), kind: a.kind }));
         emLuot.set(a.id, a.student_id);
@@ -530,8 +530,8 @@ export function oQuaHanCham(
   for (const id of r.ids) {
     const classId = r.lopCua.get(id)!;
     if ((o.classId && classId !== o.classId) || (cuaToi && !lopCuaToi.has(classId))) continue;
-    if (o.khung && khungLuot.get(Math.floor(id / 10)) !== o.khung) continue;
-    if (emTvv && !emTvv.has(emLuot.get(Math.floor(id / 10))!)) continue;
+    if (o.khung && khungLuot.get(tachBaiId(id).attemptId) !== o.khung) continue;
+    if (emTvv && !emTvv.has(emLuot.get(tachBaiId(id).attemptId)!)) continue;
     if (cuaToi && !r.chiTiet.get(id)?.nguoi.includes(p.userId)) { khac.push(id); continue; }
     ids.push(id);
     lop.add(classId);

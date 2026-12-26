@@ -7,6 +7,7 @@
  */
 import { ngay } from './hienThiNgay.ts';
 import { TRANG_THAI_VP, type TrangThaiVp, VIOLATION_CATEGORIES, VIOLATION_CATEGORY_LABEL, VIOLATION_SKILL_LABEL, type ViolationCategory } from './yThuc.ts';
+import { tenMon } from './normal.ts';
 import { t } from '../i18n/index.ts';
 
 // ---------------------------------------------------------------- Q8: đếm lần sửa + nhãn lịch sử vi phạm
@@ -58,7 +59,7 @@ export function nhanLichSuViPham(h: LichSuViPhamRow, homNay?: string | null): { 
     if (v === null) return '—';
     /* N82: nhiều nhóm / kỹ năng lưu "a,b" — dịch từng mã, nối " · ". */
     if (h.field === 'category') return v.split(',').map((x) => VIOLATION_CATEGORY_LABEL[x as ViolationCategory] ?? x).join(' · ');
-    if (h.field === 'skill') return v.split(',').map((x) => VIOLATION_SKILL_LABEL[x] ?? x).join(' · ');
+    if (h.field === 'skill') return v.split(',').map((x) => VIOLATION_SKILL_LABEL[x] ?? tenMon(null, x)).join(' · ');
     if (h.field === 'occurred_on') return ngay(v, homNay);
     return v;
   };

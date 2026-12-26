@@ -881,6 +881,11 @@ api.get('/ke-hoach-test/ft', requireAuth, wrap((req) => {
   return out;
 }));
 
+/** Đợt 50a: chương trình có môn tự đặt / 0 môn → gửi kèm bộ môn cho form ghi vi phạm (chương trình khác web tự biết). */
+const monTuDat = (lop: number | null): { boMon?: string[] } => {
+  const g = lop ? regularSvc.programmeOfClass(lop) : null;
+  return g?.lapMoiTuan === 0 ? { boMon: g.skills } : {};
+};
 /** Đọc object tuần `{ listening: periodId, … }` — từng giá trị qua `toInt`, kỹ năng lạ bị bỏ. */
 function tuanTheoKyNang(v: any): Record<string, number> {
   const out: Record<string, number> = {};
@@ -1745,6 +1750,7 @@ api.get('/violations/similar', requireAuth, wrap((req) => {
     laGvcn: gvcn === p.userId,
     /* K5-47: form chọn môn theo chương trình lớp em đang học (`monViPham`). */
     chuongTrinh: lop ? regularSvc.programmeOfClass(lop)?.code ?? null : null,
+    ...monTuDat(lop),
   };
 }));
 api.post('/violations', requireAuth, wrap((req) => {
