@@ -370,7 +370,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
 }
 
 /** N301: `nhacNho.ts` đăng ký lúc nạp (nó cần trạng thái ở đây và việc báo PH; import thẳng là vòng lặp). */
-let dongBoNhac: ((sids: readonly number[], o: { ve?: readonly number[]; tinVe?: readonly number[]; trang?: Map<number, EmYThuc>; nhan?: NguoiNhanTin; homNay?: string }) => void) | null = null;
+let dongBoNhac: ((sids: readonly number[], o: { ve?: readonly number[]; tinVe?: readonly number[]; trang?: Map<number, EmYThuc>; nhan?: NguoiNhanTin }) => void) | null = null;
 export const datDongBoNhacNho = (f: NonNullable<typeof dongBoNhac>): void => { dongBoNhac = f; };
 /** N301: lộ trình của HV vừa đổi (mở mới, Hoàn tác) mà đường đó không chốt hạn vi phạm → nhắc nhở lộ trình cũ rời việc của TVV / về lại. Gọi TRONG tx, sau khi ghi lộ trình. */
 export function nhacNhoTheoLoTrinh(sids: readonly number[]): void { dongBoNhac?.(sids, {}); }
@@ -388,7 +388,7 @@ export function chotHanXuLy(studentIds: readonly number[], o: { ghiDe?: boolean;
   /** N503: vi phạm vừa được Hoàn tác ghi nhận / khôi phục → tin của GVCN trở lại. */ tinVe?: readonly number[]; /** Người nhận tin đã đọc sẵn. */ nhan?: NguoiNhanTin } = {}): void {
   if (!studentIds.length) return;
   if (!o.trang) xoaNho();
-  const homNay = o.trang && o.nhan ? undefined : demoToday(), trang = o.trang ?? trangThaiYThuc(studentIds, homNay);
+  const trang = o.trang ?? trangThaiYThuc(studentIds);
   const theoHan = new Map<string, number[]>();
   const bo: number[] = [];
   for (const em of trang.values()) {
@@ -411,7 +411,7 @@ export function chotHanXuLy(studentIds: readonly number[], o: { ghiDe?: boolean;
     const lo = bo.slice(i, i + LO);
     conn.prepare(`UPDATE violations SET han_xu_ly = NULL WHERE id IN (${cho(lo.length)}) AND han_xu_ly IS NOT NULL AND phan_hoi_ngay IS NULL`).run(...lo);
   }
-  dongBoNhac?.(studentIds, { ve: o.nhacVe, tinVe: o.tinVe, trang, nhan: o.nhan, homNay });
+  dongBoNhac?.(studentIds, { ve: o.nhacVe, tinVe: o.tinVe, trang, nhan: o.nhan });
 }
 
 /** PR-Pb2-b (Q14): ngày nghiệp vụ lần đầu GVCN phản hồi (xác nhận xử lý / gửi đề xuất) các vi phạm này — lần sau không đổi. */
