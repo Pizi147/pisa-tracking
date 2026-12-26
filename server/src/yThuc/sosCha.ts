@@ -207,7 +207,7 @@ const HOP_MO_JSON = `(SELECT json_group_array(json_array(mp.phan, mp.phu_trach_i
     WHERE x.attempt_id = a.id AND x.status != 'removed' AND mp.trang_thai = 'mo')`;
 /** Người theo dõi mặc định của dòng việc chính `r` (`dongChaCuaLuot`): GVBM theo lớp HV ĐANG học (N256 ②), không theo lớp của lượt. */
 const macDinhSos = (r: any, gvcn: number | null | undefined, phuTrach: number | null): NguoiMacDinh[] => theoDoiMacDinh({ nhom: 'sos', cn: r.cn ?? null, gvcn, lop: JSON.parse(r.lop_em), tvv: [r.tvv], tru: [phuTrach],
-  giuBuoc: [...JSON.parse(r.giu_buoc), ...nguoiGiuHop(r.hop_mo, r.cn ?? null, r.tvv)] });
+  giuBuoc: [...JSON.parse(r.giu_buoc), ...nguoiGiuHop(r.hop_mo, r.cn ?? null, r.tvv, false)] });
 
 /** Dòng việc chính của các lượt — `chaCuaLuot` sửa tại chỗ nên không nhớ; `docChaCuaLuot` khai cùng câu. */
 const dongChaCuaLuot = (ids: readonly number[], kemCase: boolean): any[] => db().prepare(

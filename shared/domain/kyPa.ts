@@ -5,13 +5,13 @@
 import { MOC_DAT_KY_VONG } from './sosV4.ts';
 import { addDaysIso } from './sos.ts';
 import { hanTai } from './hanMacDinh.ts';
-import { hanCuoiCuaPa, hanDaKhep, hanKyGhiKetQua, soNgayKyCuaHan, soNgayKyKqPa, type PaKy } from './week.ts';
+import { hanCuoiCuaPa, hanDaKhep, hanKyGhiKetQua, hanTuNgay, kyDai, mondayOfDate, nhanMocLuoi, soNgayKyCuaHan, soNgayKyKqPa, type PaKy } from './week.ts';
 
 /** Các cột của `case_interventions` mà kỳ ghi cần; thiếu cột nào thì tính như PA chưa có thông tin đó — trừ `ky_4_tuan_tu`: thiếu là `paKyCua` ném lỗi. */
 export type DongPaKy = {
   action_due?: string | null; started_date?: string | null; cycle_started_on?: string | null; so_buoi?: number | null;
   followup_due?: string | null; preset?: number | null; closed_reason?: string | null; moc_quy_che?: string | null; kind?: string | null;
-  /** Đợt 35a: M — hạn của lần đang nợ, sau đó kỳ 4 tuần; NULL = PA không đổi kỳ giữa chừng. */ ky_4_tuan_tu?: string | null;
+  /** M: Đợt 35a — hạn của lần đang nợ, sau đó kỳ 4 tuần; Đợt 39b-3 — thứ Hai tuần HV đổi lớp / quay lại học; NULL = lưới theo ngày bắt đầu PA. */ ky_4_tuan_tu?: string | null;
 };
 
 /** Mốc chỉ tính khi tới mốc PA khép bằng Kết quả cuối (`laLanGhiCuoi`): PA quy chế, PA được thay còn nợ. PA của GV chỉ bị kéo mốc thì ghi tiếp theo lưới. */
@@ -28,6 +28,18 @@ export function paKyCua(iv: DongPaKy): PaKy {
 /** PA có hạn đầu tiên SAU ngày lên bản mà kỳ tại ngày bắt đầu còn 2 tuần (tạo đúng ngày lên bản, lùi ngày bắt đầu) → M = hạn đó. Bản hạn mới nhất không phải 4 tuần → không đổi kỳ. */
 export const canKy4Tuan = (kind: string, batDau: string, soBuoi?: number | string | null): boolean =>
   kind !== 'bo_tro_mien_phi' && soNgayKyKqPa(batDau, soBuoi) === 14 && hanTai('ghi_kq_pa', '9999-12-31').kyTuan === 4;
+
+/**
+ * Đợt 39b-3 (N499 ⑤): HV đổi lớp / quay lại học ngày `ngay` → hạn kế đủ 4 tuần từ tuần đó và lưới các kỳ SAU cũng đếm từ đó (`ky4Tu` = thứ Hai tuần đó). Null = PA giữ
+ * lưới của nó: PA 1 buổi, PA quy chế (theo mốc quy chế), Bổ trợ miễn phí, PA đã được thay, PA chưa tới ngày bắt đầu, kỳ không phải 4 tuần.
+ */
+export function kyMoiTuNgay(iv: DongPaKy & { kind: string }, ngay: string): { han: string; ky4Tu: string } | null {
+  const pa = paKyCua(iv);
+  if (iv.kind === 'bo_tro_mien_phi' || iv.preset === 1 || iv.closed_reason === 'superseded' || pa.batDau > ngay || !nhanMocLuoi(pa.batDau, pa.soBuoi)
+    || !(kyDai(pa.batDau, pa.soBuoi, pa.ky4Tu) || canKy4Tuan(iv.kind, pa.batDau, pa.soBuoi))) return null;
+  const ky4Tu = mondayOfDate(ngay);
+  return { han: hanTuNgay(ngay, { ...pa, ky4Tu }), ky4Tu };
+}
 
 /**
  * Hạn ghi kết quả khi mốc PA đổi (`cu` → `moi`: hai bản của một dòng PA, trước và sau). Kỳ đã tới hạn / quá hạn → giữ; PA kỳ 1–2 tuần, PA không hạn → giữ.

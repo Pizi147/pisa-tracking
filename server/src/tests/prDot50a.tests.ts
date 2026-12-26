@@ -313,7 +313,9 @@ export async function runPrDot50aTests(t: YThucTestKit) {
   }));
   check('50a-5 · việc Chấm Test của GV môn, nhập điểm, mọi đường đọc lớp / HV: tên "Test", không "Checkpoint", "Đạt", SOS, Case; xong điểm thì hết việc', thu(() => {
     const { lop, hv } = lopToan(2);
-    const [a, b] = hv.map((s) => xep(lop, s, 'cp101'));
+    const [a, b] = hv.map((s) => xep(lop, s, 'cp101', -1, { force: true }));
+    const moi = lopToan(1, '05'); xep(moi.lop, moi.hv[0], 'cp101');
+    assert(!mywork.myWork(P.mbManager, { nguoi: 'tat-ca' }).items.some((x: any) => x.classId === moi.lop), 'bài test tuần này chưa là việc (39a ý 3, `vaoChamTest`)');
     const viec = (p: any) => { xoaNho(); return mywork.myWork(p, { nguoi: 'tat-ca' }).items.filter((x: any) => x.classId === lop); };
     const v0 = viec(P.mbManager);
     assert(v0.length === 1 && v0[0].luotNhan === 'Test' && v0[0].count === 2 && v0[0].ownerId === GV1 && !/Checkpoint|MT101|SOS/.test(chuoi(v0)), `việc: ${chuoi(v0).slice(0, 1200)}`);

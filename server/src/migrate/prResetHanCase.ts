@@ -39,6 +39,10 @@ export function themCotHanThemPa(conn: any, applied: string[]) {
   applied.push('RESET-HAN-CASE: thêm cột sos_cases.han_them_pa (hạn Thêm PA đã đặt lại; NULL = công thức).');
 }
 
+/** Case `sc` còn chờ Thêm PA: cùng điều kiện `la_no_plan` của Công việc + Case chưa có PA nào. */
+export const CHO_THEM_PA_SQL = `sc.status != 'done' AND sc.kck = 0 AND sc.tam = 0 AND sc.disposition IS NULL AND COALESCE(sc.sos_level, 1) > 0
+        AND NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled')`;
+
 /**
  * Việc tuyến Case còn mở đã quá hạn tại `homNay` + PA có hạn trước mốc Kết quả PA (chỉ đọc) — mỗi dòng: loai, id, hạn hiệu lực cũ.
  * `caseIds` (chuyển lớp, `cases/hanChuyenLop.ts`): MỌI việc còn mở của các Case đó, mọi hạn; không Mini Test.
@@ -56,11 +60,10 @@ export function viecCaseQuaHan(conn: any, homNay: string, caseIds?: readonly num
                                                      AND s.cho_phu_trach_xem = 1)))   -- Xác nhận Case Speaking chấm chéo
       ORDER BY sc.id`,
   ).all(theoCase ?? homNay) as any[]) out.push({ loai: 'reset_case:han_xac_nhan', id: r.id, han: r.han });
-  /* Thêm PA: cùng điều kiện `la_no_plan` của Công việc + Case chưa có PA nào; hạn qua `hanThemPa` (một hàm với Công việc / hồ sơ HV). */
+  /* Thêm PA (`CHO_THEM_PA_SQL`); hạn qua `hanThemPa` (một hàm với Công việc / hồ sơ HV). */
   for (const r of conn.prepare(
     `SELECT sc.id, sc.detected_at, sc.created_at, sc.urgency, sc.sos_level, sc.kck, sc.han_them_pa FROM sos_cases sc
-      WHERE sc.status != 'done' AND sc.kck = 0 AND sc.tam = 0 AND sc.disposition IS NULL AND COALESCE(sc.sos_level, 1) > 0
-        AND NOT EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status != 'cancelled')${theoCase ? ' AND sc.id IN (SELECT value FROM json_each(?))' : ''}
+      WHERE ${CHO_THEM_PA_SQL}${theoCase ? ' AND sc.id IN (SELECT value FROM json_each(?))' : ''}
       ORDER BY sc.id`,
   ).all(...(theoCase ? [theoCase] : [])) as any[]) {
     const han = hanThemPa(r);

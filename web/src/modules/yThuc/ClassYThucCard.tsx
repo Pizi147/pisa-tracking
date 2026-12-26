@@ -18,7 +18,7 @@ import { HopNeo } from '../../ui/HopNeo.tsx';
 import { NutLichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ChipBac, TabNho, type VpDong } from './BangLan.tsx';
-import { BangLs31, DaThuHoi, KetQuaHopDong, NutKhoiPhucLan, BuocGon, OVanDe, badgeCho, nhanLanCho, vpOCua, type DongLs31, type HanGio, type VpO } from './DongYt31.tsx';
+import { BangLs31, DaThuHoi, KetQuaHopDong, NutKhoiPhucLan, NutKhoiPhucRut, BuocGon, OVanDe, badgeCho, nhanLanCho, vpOCua, type DongLs31, type HanGio, type VpO } from './DongYt31.tsx';
 import { CauLuat, ChipLuot, DauCotCho, DauCotDang, DongCho, DongDang, DongKhac, DongLuot, DongSos, HanO, KhungLsEm, NhomLop, type VpCho } from './NhomYThucLop.tsx';
 import { useViecLop } from '../classes/ThanhViecLop.tsx';
 import { PanelViec } from '../congViec/PanelViecLuoi.tsx';
@@ -224,7 +224,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
           {/* GV-CU-BO-TRO [XM-2]: người dạy bổ trợ chỉ xem lớp — em không mở được hồ sơ (roster `xemHoSo: false`) là chữ thường, không link tới 403. */}
           {khongMo.has(sid)
             ? <span className="block text-[14px] font-bold text-slate-100">{ten}</span>
-            : <Link className="block text-[14px] font-bold text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" to={`/hoc-vien/${sid}?tab=y-thuc`}>{ten}</Link>}
+            : <Link className="block text-[14px] font-bold text-slate-100 di-trang no-underline max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" to={`/hoc-vien/${sid}?tab=y-thuc`}>{ten}</Link>}
           {/* v31 a1: chip bậc gọn ("RP1" · "WL2" đỏ) — chưa có bậc thì không chip; bấm → thang + Xác nhận / sửa cấp bậc. */}
           {e && e.bac > 0 && <ChipBac bac={e.bac} ten={ten} ngan={tenBac(e.bacNhan ?? '')}>{(dong) => <ThangEm sid={sid} ten={ten} homNay={homNay} onKhai={() => { dong(); mo({ loai: 'khai', studentId: sid }); }} onLichSu={() => { dong(); moLichSu(sid); }} />}</ChipBac>}
           {soLs > 0 && <span className="basis-full max-sm:hidden"><NutLichSuGap gon so={soLs} mo={moLs.has(khoa)} nhan={ten} onClick={() => batLs(khoa)} /></span>}
@@ -258,10 +258,11 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const choQuyet = [...emChoQuyet].map(([sid, em]) => {
     const tg = d.dongThoiGian.filter((x): x is VpDongTg => laVp(x) && x.studentId === sid);
     const choIds = em ? em.viPhamCho.filter((v) => CHO_TT.has(v.trangThai)).map((v) => v.id) : tg.filter((x) => x.trangThai === 'moi').map((x) => x.id);
-    const cho: VpCho[] = vpO(choIds, em?.viPhamCho).sort((a, b) => a.ngay.localeCompare(b.ngay));
+    const dx = new Set(tg.filter((x) => x.deXuatNangBac).map((x) => x.id));
+    const cho: VpCho[] = vpO(choIds, em?.viPhamCho).map((v) => ({ ...v, deXuat: dx.has(v.id) })).sort((a, b) => a.ngay.localeCompare(b.ngay));
     /* Đã ghi nhận / Không xử lý trong 2 tuần — vẫn đếm luật 3, đưa được vào lần xử lý (mờ, "· ✓ Đã ghi nhận"). */
     const ghi: VpCho[] = tg.filter((x) => !choIds.includes(x.id) && x.ngay >= tuHaiTuan && (x.trangThai === 'da_ghi_nhan' || !!x.khongXuLy))
-      .sort((a, b) => a.ngay.localeCompare(b.ngay)).map((x) => ({ ...vpO([x.id])[0], ghi: x.khongXuLy ? t('Không xử lý') : t('Đã ghi nhận') }));
+      .sort((a, b) => a.ngay.localeCompare(b.ngay)).map((x) => ({ ...vpO([x.id])[0], deXuat: dx.has(x.id), ghi: x.khongXuLy ? t('Không xử lý') : t('Đã ghi nhận') }));
     const batBuoc = em ? em.soBatBuoc > 0 : false;
     const soHai = cho.filter((v) => v.ngay >= tuHaiTuan).length + ghi.length;
     /* Hạn gần nhất của vi phạm chờ (việc "Vi phạm · {em}" — 5 ngày); em chỉ quá hạn chờ quyết dùng hạn xem. */
@@ -321,8 +322,8 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
 
   /* ---------------- Lịch sử của em — bảng 4 cột Ngày · Vi phạm · Kết quả · Trao đổi với PH (v42 a8) ---------------- */
   const gopTen = (ds: readonly string[]) => [...ds.map(dichDu).reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ');
-  const NUT_LS = 'appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-medium text-[color:var(--text)] hover:text-[color:var(--accent)] max-sm:min-h-11';
-  const ketQuaVp = (x: VpDongTg): ReactNode => x.rutLuc ? <span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngayNgan(x.rutLuc)}</span>
+  const NUT_LS = 'tai-cho appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-medium text-[color:var(--text)] max-sm:min-h-11';
+  const ketQuaVp = (x: VpDongTg): ReactNode => x.rutLuc ? <><span className="text-dim">{t('Đã rút · GV không phản hồi')} · {ngayNgan(x.rutLuc)}</span>{x.coTheKhoiPhuc && <NutKhoiPhucRut id={x.id} ten={x.viPham} onXong={lamMoi} />}</>
     : x.chiNhac ? <span className="text-dim">{t('Chỉ nhắc nhở')}</span>
     : x.khongXuLy ? <span className="text-dim" title={`${ngayNgan(x.khongXuLy.luc)} · «${x.khongXuLy.lyDo}»`}>{t('Không xử lý')}</span>
     /* N308 (chủ SP 21/12): bỏ "○"; chỉ NGÀY hạn tô màu theo mức. */
@@ -404,7 +405,7 @@ export function ClassYThucCard({ classId, thuong = false }: { classId: number; t
   const rutTh = (x: TinhHinhView) => { const moi = () => { lamMoiYThucCua({ classId }); lamMoi(); };
     void api.post(`/tinh-hinh/${x.id}/rut`, {}).then(() => { toast.hoanTac(t('Đã rút'), () => void api.post(`/tinh-hinh/${x.id}/rut/hoan-tac`, {}).then(moi, (e) => toast.push('error', e.message)), { key: `rut-th-${x.id}` }); moi(); }, (e) => toast.push('error', e.message)); };
   const tenLink = (sid: number, ten: string, sub?: string) => khongMo.has(sid) ? <span>{ten}</span>
-    : <Link className="text-[color:var(--text)] no-underline hover:text-[color:var(--accent)] hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center" to={`/hoc-vien/${sid}?tab=y-thuc${sub ? `&sub=${sub}` : ''}`}>{ten}</Link>;
+    : <Link className="text-[color:var(--text)] di-trang no-underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center" to={`/hoc-vien/${sid}?tab=y-thuc${sub ? `&sub=${sub}` : ''}`}>{ten}</Link>;
   const LINK_NHO = 'link min-h-[30px] appearance-none border-0 bg-transparent p-0 text-left text-[13px] font-semibold max-sm:min-h-[44px]';
   const phaiTh = (x: TinhHinhView): ReactNode => {
     const hoi = x.chieu === 'tvv_gvcn';

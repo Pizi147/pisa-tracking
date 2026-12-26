@@ -1,11 +1,12 @@
 import { MuiChev } from '../../ui/HangNhom.tsx';
-import { useContext, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useContext, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { buocNgan, mucHan, ngayNgan, type BadgeTab } from '@shared/domain/index.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { Bang } from '../../ui/Bang.tsx';
 import { MoViecBuoc } from './KhoiTuyen.tsx';
 import { moDuocBuoc } from './viecCuaBuoc.ts';
 import type { DongThoiGianYt, TomTuyen } from './kieu.ts';
+import { useKhoiPhucRut } from './khoiPhucLan.ts';
 import { gioNayCua } from '../../lib/dongHo.ts';
 
 /*
@@ -108,6 +109,13 @@ export const KetQuaHopDong = ({ kq }: { kq: { ngay: string | null; noiDung: stri
 export const NutKhoiPhucLan = ({ nhan, busy, onClick }: { nhan: string; busy: boolean; onClick: () => void }) => (
   <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-[26px]" disabled={busy} aria-label={t('Khôi phục lần xử lý {nhan}', { nhan })} onClick={onClick}>{t('Khôi phục')}</button>
 );
+/** Đợt 40b: "Khôi phục" ở dòng vi phạm máy đã rút (máy chủ cho cờ `coTheKhoiPhuc`). */
+export function NutKhoiPhucRut({ id, ten, onXong }: { id: number; ten: string; onXong: () => void }) {
+  const khoiPhuc = useKhoiPhucRut(onXong);
+  const [busy, setBusy] = useState(false);
+  return <button type="button" className="btn btn-sm min-h-[44px] shrink-0 sm:min-h-[26px]" disabled={busy} aria-label={t('Khôi phục {ten}', { ten: dich(ten) })}
+    onClick={() => { setBusy(true); void khoiPhuc(id).finally(() => setBusy(false)); }}>{t('Khôi phục')}</button>;
+}
 
 /** PR-D (mockup v44 D6): ô "Bước đang làm" của bảng lớp — tên bước bấm được, dưới là người · "+n bước"; không chuỗi chấm. */
 export function BuocGon({ tom }: { tom: TomTuyen }) {

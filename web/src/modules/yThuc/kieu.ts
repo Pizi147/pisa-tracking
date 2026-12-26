@@ -20,6 +20,8 @@ export type ViPhamV4 = {
   yeuCauXuLy?: boolean; khongXuLy?: { luc: string; lyDo: string; boiName: string | null } | null;
   /** Lưu trữ (26/11): vi phạm Dừng (trước lần quay lại học) — không đếm "Trong 2 tuần", khớp `soBatBuoc` máy chủ. */
   dung?: boolean;
+  /** Đợt 40b: người ghi đề xuất nâng bậc (máy chủ chỉ gửi khi chưa xử lý). */
+  deXuatNangBac?: true;
   /** UI-3: số tệp bằng chứng (chỉ tab HV — `yThucHocVien`). */
   soTep?: number;
   /** N205 A04: phiên bản (`updatedAt ?? createdAt`) gửi kèm khi sửa — lệch → 409. */
@@ -70,7 +72,7 @@ export type DongThoiGianYt =
       /** Y-THUC-V2: mã môn (chip) + mô tả cắt ngắn (hộp rê). */
       skill: string | null; moTa: string;
       /** TINH-HINH: "Chỉ nhắc nhở" (ngoài luật, không việc). N125: `rutLuc` = máy rút vì GV không phản hồi trả lại (không tính). */
-      chiNhac?: boolean; rutLuc?: string; /** N301: việc Trao đổi với PH của nhắc nhở (TVV); không có = chưa vào việc / đã rời việc. `ngay` = ngày đã báo PH. */ nhacPh?: { trangThai: 'mo' | 'xong' | 'bo'; ngay: string | null }; /** PR-D: dòng ở "Vi phạm đang chờ" (máy chủ gắn, `viPhamDangCho`). */ dangCho?: true }
+      chiNhac?: boolean; rutLuc?: string; /** Đợt 40b: người xem khôi phục được. */ coTheKhoiPhuc?: true; /** N301: việc Trao đổi với PH của nhắc nhở (TVV); không có = chưa vào việc / đã rời việc. `ngay` = ngày đã báo PH. */ nhacPh?: { trangThai: 'mo' | 'xong' | 'bo'; ngay: string | null }; /** PR-D: dòng ở "Vi phạm đang chờ" (máy chủ gắn, `viPhamDangCho`). */ dangCho?: true; /** Đợt 40b. */ deXuatNangBac?: true }
   | { loai: 'xu-ly'; id: number; studentId: number; ten: string; ngay: string; nhan: string; kind: string; status: string;
       statusLabel: string; soViPham: number; nguoi: string | null; soTep: number;
       /** UI-3 (mockup K6): tên vi phạm của lần · Trao đổi với PH của lần (null = không có việc). */
@@ -260,7 +262,7 @@ export type DongEm = {
   xuLyGanNhat: { id: number; nhan: string; ngay: string } | null;
   tuChoi: { id: number; nhan: string } | null;
   /** UI-Y-THUC-LOP — khớp `DongEm` ở `server/src/yThuc/board.ts`. */
-  viPhamCho: { id: number; ngay: string; ten: string; trangThai: TrangThaiVp; /** GD-19: được yêu cầu xử lý (chưa "Không xử lý") — người ghi. */ yeuCau?: string | null }[];
+  viPhamCho: { id: number; ngay: string; ten: string; trangThai: TrangThaiVp; /** GD-19: được yêu cầu xử lý (chưa "Không xử lý") — người ghi. */ yeuCau?: string | null; /** Đợt 40b. */ deXuatNangBac?: true }[];
   thuHoi: { id: number; nhan: string; cho: boolean } | null;
   baoPh: { id: number; nhan: string; han: string; trangThai: 'mo' | 'xong' | 'bo'; nhanTrangThai: string; quaHan: boolean; ngayXong: string | null; coTheGhi: boolean; daChinh: boolean } | null;
   /** UI-2: TVV của em (chỉ bảng lớp). */

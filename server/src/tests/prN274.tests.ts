@@ -72,7 +72,7 @@ export async function runPrN274Tests(t: { check: any; assert: any; conn: any; P:
 
   check('N273 c5 · Speaking chấm chung: một dòng gập sẵn "Speaking chấm chung · n bài", bỏ câu tĩnh "chưa gồm Speaking chấm chung"', () => {
     const d = doc('web/src/modules/congViec/DanhSachViec.tsx');
-    assert(d.includes("t('Speaking chấm chung')") && /t\('\{n\} bài'/.test(d), 'nhãn "Speaking chấm chung" + chip số bài');
+    assert(d.includes("t('Speaking chung')") && /t\('\{n\} bài'/.test(d), 'nhãn "Speaking chung" + chip số bài');
     assert(/mo:/.test(d), 'mở thì nhớ (khoá mo:)');
     const s = doc('web/src/modules/congViec/HoTroHocVienTab.tsx');
     assert(!s.includes('chưa gồm Speaking chấm chung') && !/coSChung/.test(s), 'bỏ câu tĩnh + biến coSChung');

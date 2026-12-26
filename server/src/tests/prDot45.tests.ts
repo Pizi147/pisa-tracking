@@ -73,7 +73,7 @@ export async function runPrDot45Tests(t: any) {
       const truoc = chup();
       const ai = cach === 'hoc_tiep' && tu === 'MB FT 101' ? P.coreTeacher : P.mbManager;   // GVCN tự làm thì tự gỡ được (N224 ⑦)
       thv.quayLaiHoc(ai, sid, { cach }); xoaNho();
-      assert(one('SELECT status FROM students WHERE id = ?', sid).status === (huong === 'bao_luu' ? 'inactive' : 'finished') && one('SELECT trang_thai FROM lenh_chuyen_lop WHERE id = ?', l.id).trang_thai === 'da_chuyen', 'tiền đề: quyết định đã thi hành');
+      assert(one('SELECT status FROM students WHERE id = ?', sid).status === 'active' && one('SELECT trang_thai FROM lenh_chuyen_lop WHERE id = ?', l.id).trang_thai === 'huy', 'quay lại học thì quyết định bị bỏ, HV đang học (N499, Đợt 39b-3)');
       const e = loiCua(() => thv.hoanTacQuayLai(ai, sid)); xoaNho();
       assert(!e, `Hoàn tác bị từ chối: ${e?.status} ${e?.message}`);
       nhuCu(truoc, `${huong} ${cach}`);
@@ -146,7 +146,7 @@ export async function runPrDot45Tests(t: any) {
 
   /* Ý 10 */
   const xu: any = await import('../yThuc/xuLy.ts'), vi: any = await import('../yThuc/violations.ts'), gv: any = await import('../worklist/giaoViec.ts');
-  check('45-10 · mô tả máy tự ghi của lần xử lý đi theo vi phạm (N313 ①): bỏ, thêm, đổi tên, xoá, khôi phục vẫn một dòng đúng số; Hoàn tác về như trước; chữ người gõ giữ', () => {
+  check('45-10 · mô tả máy tự ghi của lần xử lý đi theo vi phạm (N313 ①): bỏ, thêm, đổi tên, xoá, khôi phục vẫn đúng số; Hoàn tác về như trước; chữ người gõ giữ', () => {
     const g = P.coreTeacher, L = lop('MB FT 101');
     const hv = all(`SELECT e.student_id AS id FROM enrollments e JOIN students s ON s.id = e.student_id WHERE e.class_id = ? AND e.status = 'active' AND s.consultant_user_id IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM violations v WHERE v.student_id = s.id) ORDER BY s.id LIMIT 2`, L).map((x) => x.id as number);

@@ -3,6 +3,7 @@ import { buocNgan, mucHan, ngayNgan } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { TuyenTaiHs } from './DongTuyenHs.tsx';
 import type { TomTuyen } from './kieu.ts';
+import { NhanDeXuat } from './DongViPham.tsx';
 import { gioNayCua } from '../../lib/dongHo.ts';
 import { DauQuaHan, GioHan, LOP_MUC_HAN } from '../../ui/Nhan.tsx';
 
@@ -51,7 +52,7 @@ export function DauCotCho({ lam }: { lam: boolean }) {
 }
 
 /** Một vi phạm trong dòng chờ quyết: ngày · loại · môn; `ghi` = đã ghi nhận trong 2 tuần (mờ, "· ✓ Đã ghi nhận"). Bấm → hộp mô tả + tệp (nơi gọi). */
-export type VpCho = { id: number; ngay: string; ten: string; mon: string | null; ghi?: string };
+export type VpCho = { id: number; ngay: string; ten: string; mon: string | null; ghi?: string; deXuat?: boolean };
 function DsVpCho({ ds, dangMo, onMo }: { ds: VpCho[]; dangMo: number | null; onMo: (v: VpCho, nut: HTMLElement) => void }) {
   return (
     <ul className="m-0 grid list-none gap-px p-0">
@@ -64,6 +65,7 @@ function DsVpCho({ ds, dangMo, onMo }: { ds: VpCho[]; dangMo: number | null; onM
             <span className="min-w-0">{v.ten}</span>
             {v.mon && <span className="inline-flex gap-[3px]">{v.mon.split(' ').map((m) => <span key={m} className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded px-[3px] text-xs font-bold" style={{ background: 'rgb(var(--muted-bg-rgb))' }}>{m}</span>)}</span>}
             {v.ghi && <span className="text-xs text-dim">· <span aria-hidden className="text-ok">✓</span> {v.ghi}</span>}
+            {v.deXuat && <NhanDeXuat />}
           </button>
         </li>
       ))}

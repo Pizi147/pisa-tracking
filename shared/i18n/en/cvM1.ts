@@ -8,6 +8,8 @@ export const EN_CV_M1 = {
   'Thực hiện xử lý': 'Carry out action',
   'Cấp bậc HV cũ': 'Existing student tier',
   'Kết quả họp': 'Meeting result',
+  'Xếp lịch họp với HV': 'Schedule meeting with student', 'Xếp lịch họp với PH': 'Schedule meeting with parent',   // N509
+  'Kết quả họp với HV': 'Student meeting result', 'Kết quả họp với PH': 'Parent meeting result',
   'Case tự tạo': 'Manual case',   // L55: Case GV / Head tạo tay
   'Tình hình học': 'Learning status',
   'Khác · luôn cuối': 'Other · always last',   // N108 ⑥: "Không phân loại" → "Khác"

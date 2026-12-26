@@ -122,6 +122,7 @@ import { migratePrNguoiXong } from './migrate/prNguoiXong.ts';
 import { migratePrTuyenChinh } from './migrate/prTuyenChinh.ts';
 import { migratePrTuyenQuaHan } from './migrate/prTuyenQuaHan.ts';
 import { migratePrN158 } from './migrate/prN158.ts';
+import { migratePrDot40b } from './migrate/prDot40b.ts';
 import { migratePrN166 } from './migrate/prN166.ts';
 import { migratePrN170 } from './migrate/prN170.ts';
 import { migratePrTenGhiDe } from './migrate/prTenGhiDe.ts';
@@ -845,6 +846,8 @@ function migrateCaseEngine(applied: string[], skipped: string[], loiSauBuoc?: nu
   /* Đợt 32b (N459): bảng bao_cao_ph_nguoi + ghi đè Báo cáo PH cũ → từng cột. Không gửi tin. */
   buoc(() => migratePrDot32b(conn, applied));
   buoc(() => migratePrDot50a(conn, applied));
+  /* Đợt 40b (N479): violations.de_xuat_nang_bac — đề xuất nâng bậc; chỉ thêm cột. */
+  buoc(() => migratePrDot40b(conn, applied));
 
   if (!applied.length) skipped.push('Mô hình case học vụ đã có sẵn, không cần nâng cấp.');
   return { applied, skipped };

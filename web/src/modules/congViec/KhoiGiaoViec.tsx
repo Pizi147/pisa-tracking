@@ -570,7 +570,7 @@ function OMoTa({ g, nhan, chuTep, luu, reload, onXoa, thanhThem }: PropO & { nha
 
 /** N293: gợi ý trong ô Kết quả theo người làm — chỉ chữ mờ, không lưu. */
 const goiYKq = (g: KhoiGv) => (g.loai === 'bao_ph' ? t('Đã báo PH gì, PH nói gì, hẹn gì')
-  : g.loai === 'meeting' ? (g.meeting?.phan === 'xep_lich' ? t('Họp ngày nào, mấy giờ, phòng nào') : t('HV, PH nói gì, thống nhất gì')) : t('Ghi kết quả, ghi chú'));
+  : g.loai === 'meeting' ? (g.meeting?.phan === 'xep_lich' ? t('Họp ngày nào, mấy giờ, phòng nào') : g.meeting?.coPh ? t('PH nói gì, thống nhất gì') : t('HV nói gì, thống nhất gì')) : t('Ghi kết quả, ghi chú'));
 function OKetQua({ g, chuTep, moSan, loiTu, ghiNgoai, luu, reload, thanhThem }: PropO & { chuTep: string; moSan: boolean; loiTu?: string; ghiNgoai: { current: (() => void) | null } }) {
   const anh = useAnhO({ ownerType: chuTep, ownerId: g.id, khoi: 'ket_qua', tenO: t('Kết quả'), tep: g.tep, onDoi: reload });
   const chu = g.ketQua?.noiDung ?? null;

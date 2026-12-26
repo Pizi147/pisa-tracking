@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { lazyHop } from '../../ui/lazyHop.tsx';
 import { Link } from 'react-router-dom';
 import { Bang, OBang, type CotBang } from '../../ui/Bang.tsx';
-import { MuiTenMo, boQuaNutCon } from '../../ui/HangNhom.tsx';
+import { MuiTenMo, boQuaNutCon, MuiChev } from '../../ui/HangNhom.tsx';
 import { useBamNgoai } from '../../ui/useBamNgoai.ts';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { ChipSos } from '../../ui/ChipSos.tsx';
@@ -175,7 +175,7 @@ function NutOvr({ g, mo, onMo }: { g: HangHv; mo: boolean; onMo: () => void }) {
   if (!KN5.some((k) => m.kn[k] != null)) return so;
   return (
     <button type="button" className="o-ovr" aria-expanded={mo} aria-label={t('Điểm từng môn MT{n}', { n: m.mt })} onClick={onMo}>
-      {so}<span className="mui-o" aria-hidden>{mo ? '▴' : '▾'}</span>
+      {so}<MuiChev noi nho mo={mo} />
     </button>
   );
 }
@@ -304,7 +304,7 @@ const cotHv = (vai?: VaiBang): CotBang[] => (!vai || vai.coViec ? COT_HV
 function OLich({ h, ev, onMoEm }: { h: HvGon; ev?: EmVai; onMoEm?: (id: number) => void }) {
   const sau = ev?.sauThi ?? (h.choKq ? { giaiDoan: 'da_thi_cho_kq' as const, quaHan: false } : null);
   if (sau && chuSauThi(sau)) return ev?.sauThi && onMoEm
-    ? <button type="button" className="inline-flex cursor-pointer appearance-none border-0 bg-transparent p-0 align-top hover:underline" onClick={() => onMoEm(h.id)}><NhanSauThi s={sau} /></button>
+    ? <button type="button" className="tai-cho inline-flex cursor-pointer appearance-none border-0 bg-transparent p-0 align-top" onClick={() => onMoEm(h.id)}><NhanSauThi s={sau} /></button>
     : <NhanSauThi s={sau} />;
   return h.lich || !ev ? <ChipLichThi l={h.lich} /> : <span className="text-xs text-slate-300"><ExamPlanText plan={ev.duKienThi} /></span>;
 }

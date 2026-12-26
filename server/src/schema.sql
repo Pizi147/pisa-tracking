@@ -2013,7 +2013,9 @@ CREATE TABLE violations (
   rut_luc TEXT,
   -- N158 (PTA chốt 09/12): lúc vi phạm VỀ cụm chờ — Khôi phục từ Lịch sử, hoặc bị bỏ khỏi lần xử lý khi Sửa (`suaViPhamXuLy`) — chỉ lần xử lý ghi SAU mốc
   -- này mới tính "bị bỏ ra + 14 ngày" lại. NULL = chưa / đã Hoàn tác (lịch sử Khôi phục: violation_history field 'khoi_phuc').
-  khoi_phuc_luc TEXT
+  khoi_phuc_luc TEXT,
+  -- Đợt 40b (N479): 1 = người ghi (không phải người xử lý) đề xuất nâng bậc. GVCN thấy ở khung Xử lý rồi tự quyết: không việc, không tin, không vào luật 3 / 2 tuần, bậc, hạn.
+  de_xuat_nang_bac INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX idx_violation_student ON violations(student_id, occurred_on);
 CREATE INDEX idx_violation_class ON violations(class_id, occurred_on);

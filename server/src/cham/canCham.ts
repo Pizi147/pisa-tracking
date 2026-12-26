@@ -27,6 +27,7 @@ import { quaHanNhapDiem, skillScoreDeadline, weekInfo } from '../platform/week.t
 import { addDays } from '../util.ts';
 import { overdueScoreBai, rowsFor } from '../worklist/metrics.ts';
 import { giaoCham, nguoiGiuO, oCuaToi } from '../worklist/scoreDebt.ts';
+import { demChamTest, laChungCua, lopChamChung, lopNhapDiemDuoc, type DemChamTest } from './demChamTest.ts';
 import { t } from '../../../shared/i18n/index.ts';
 import { sExTuan, type DongSEx } from './sExpert.ts';
 import { khoaCuaNguoi } from '../worklist/viecKhoa.ts';
@@ -338,18 +339,21 @@ export type OHanRieng = { periodId: number; attemptId: number; oNhap: string };
  * luật lọc của `need: 'my_scores'` (`conBaiCanCham`): cùng một tập bài với badge "n bài chờ chấm" ở danh sách lớp và với
  * Việc cần làm, nên ba nơi không lệch số. Hàm này chỉ GOM DÒNG theo lớp + đợt + tuần.
  */
-const locNoQuaHan = (f: { branchId?: number | null; classIds: ReadonlySet<number> | null }, tuanTruoc: string): AttemptFilters => ({
-  branchId: f.branchId ?? undefined, classId: f.classIds && f.classIds.size === 1 ? [...f.classIds][0] : undefined,
+type LocNo = { branchId?: number | null; classIds: ReadonlySet<number> | null; lopCham?: ReadonlySet<number> };
+/** Mọi lớp phải đọc: lớp đang lọc + lớp có bài Chấm Test của người xem (`lopCham`, có thể ngoài "Lớp tôi dạy": GV cũ còn bài). `null` = không lọc lớp. */
+const lopDoc = (f: LocNo): ReadonlySet<number> | null => (f.classIds && f.lopCham?.size ? new Set([...f.classIds, ...f.lopCham]) : f.classIds);
+const locNoQuaHan = (f: LocNo, tuanTruoc: string): AttemptFilters => ({
+  branchId: f.branchId ?? undefined, classId: lopDoc(f)?.size === 1 ? [...lopDoc(f)!][0] : undefined,
   scope: 'managed', chiDangHoc: true, phamViCham: true, phamViLich: true, chiConO: true,
   /* TD7c: khối 1 + ô hạn riêng chỉ lấy ô thi trước tuần trước (`khoiCham`: tuần trước / tuần này → khối 2, đã có `hangLopTuan`) — lượt khác không nạp. */
-  chiTruocTuan: tuanTruoc,
+  chiTruocTuan: tuanTruoc, lopDuTuan: [...f.lopCham ?? []],
 });
 export function noQuaHan(
   p: Principal,
-  f: { branchId?: number | null; classIds: ReadonlySet<number> | null; lopCuaToi: ReadonlySet<number>; coPhanCong?: boolean; chiEm?: ReadonlySet<number> | null },
+  f: LocNo & { lopCuaToi: ReadonlySet<number>; coPhanCong?: boolean; chiEm?: ReadonlySet<number> | null },
   today: string = demoToday(),
-): { dong: DongNo[]; hanRieng: OHanRieng[] } {
-  if (f.classIds && !f.classIds.size) return { dong: [], hanRieng: [] };
+): { dong: DongNo[]; hanRieng: OHanRieng[]; /** Dòng đã đọc, cho `demChamTest`. */ luot: readonly any[] } {
+  if (lopDoc(f)?.size === 0) return { dong: [], hanRieng: [], luot: [] };
   const tuanHomNay = weekInfo(today).weekStart;
   const tuanTruoc = addDays(tuanHomNay, -7);
   /* PR-UXF-a T65: em Tạm dừng không sinh nợ điểm (Lịch Test + khối Nợ). */
@@ -483,7 +487,7 @@ export function noQuaHan(
   /* XEP-CHAM-TEST (chủ SP 16/11, thay PR-UXF-a U1 phần trong lớp): lớp thường có bài lên đầu → mã lớp số nhỏ trước (`xepLopCham`);
      trong lớp: tuần gần nhất lên đầu, hoà → quá hạn trước. */
   dong.sort((x, y) => xepLopCham(x, y) || (y.weekStart ?? '').localeCompare(x.weekStart ?? '') || (Number(y.quaHan) - Number(x.quaHan)));
-  return { dong, hanRieng };
+  return { dong, hanRieng, luot: moiEm };
 }
 
 /**
@@ -639,6 +643,8 @@ export type LichTest = {
   sEx: DongSEx[];
   /** LOC-TVV (chủ SP 28/11): TVV đang lọc (`dang`, null = mọi em) · `ds` ô chọn TVV (Head / Quản trị / CX); cả khối `null` = vai không có bộ lọc này. */
   tvv: { dang: number | null; ds: { id: number; ten: string }[] | null } | null;
+  /** 39a-2: bài Chấm Test của người xem, cùng hàm và cùng số với Công việc. Không theo tuần đang xem, không theo bộ lọc TVV. */
+  chamTest: DemChamTest;
 };
 
 type OiemLuu = {
@@ -927,7 +933,7 @@ export function lichTest(
   const khong: TongQuanLich = { daCham: 0, tong: 0, conPhaiCham: 0, no: { bai: 0, lop: 0 }, khac: { con: 0, no: 0 } };
   const rong: LichTest = {
     scopeEmpty: scope.none, tuan: null, laTuanNay: false, phamVi, coPhamViRong: false, coPhanCong, lopDangLoc: null,
-    tongQuan: khong, tongQuanKhung: { ft: khong, thuong: khong }, no: [], chamTuanNay: null, lop: [], nhacLichSu: [], sEx: [], tvv: null,
+    tongQuan: khong, tongQuanKhung: { ft: khong, thuong: khong }, no: [], chamTuanNay: null, lop: [], nhacLichSu: [], sEx: [], tvv: null, chamTest: { tong: 0, theoLop: [], chung: { bai: 0, lop: 0 } },
   };
   if (scope.none) return rong;
   const conn = db();
@@ -959,7 +965,9 @@ export function lichTest(
   const ctx = { cs, branchId, today, coPhanCong, lopCuaToi, giuLop, chiLop: lopNo, tvv };
 
   const tuanCua = (sql: string, v: unknown) => conn.prepare(`SELECT id, week_start, week_end FROM report_periods WHERE ${sql}`).get(v) as any;
-  const tinhLop = motLanTinh(() => hangLopTuan(p, ctx, tuan)), locNo = { branchId, classIds: lopNo, lopCuaToi, coPhanCong, chiEm: emTvv };
+  const tinhLop = motLanTinh(() => hangLopTuan(p, ctx, tuan)), giuCham = (id: number) => !o.classId || id === o.classId;
+  const lopChung = new Set([...lopChamChung(p, today)].filter(giuCham));
+  const locNo = { branchId, classIds: lopNo, lopCuaToi, coPhanCong, chiEm: emTvv, lopCham: new Set([...lopNhapDiemDuoc(p).filter(giuCham), ...lopChung]) };
   let noDaTinh: ReturnType<typeof noQuaHan> | undefined;   // `tinhRieng` dùng lại, không tính nợ hai lần
   const tinhNo = () => noDaTinh ??= noQuaHan(p, locNo, today);
   const tinhTruoc = motLanTinh(() => { const truoc = tuanCua('week_start = ?', addDays(tuanNay, -7)); return truoc ? hangLopTuan(p, ctx, truoc) : []; });
@@ -974,7 +982,7 @@ export function lichTest(
   const tinhTvv = motLanTinh(() => (chonTvvKhac(p) ? dsTvvTrongPhamVi(p, { branchId }) : null));
   /* Đợt 28b (N437): các khối không chờ nhau — đi chung lượt mạng. */
   docTruoc([tinhLop, tinhNo, ...(laTuanNay ? [tinhTruoc, tinhRieng] : []), tinhNhac, tinhSEx, tinhTvv, () => pendingMovesFor([]),
-    ...(lopNo && !lopNo.size ? [] : [() => giaoCham(), ...docListAttempts(p, locNoQuaHan(locNo, addDays(tuanNay, -7))).slice(0, -1)])]);   // bỏ câu phân công: `tinhLop` / `tinhNo` tự đọc đúng lớp thiếu
+    ...(lopDoc(locNo)?.size === 0 ? [] : [() => giaoCham(), ...docListAttempts(p, locNoQuaHan(locNo, addDays(tuanNay, -7))).slice(0, -1)])]);   // bỏ câu phân công: `tinhLop` / `tinhNo` tự đọc đúng lớp thiếu
 
   const lop = tinhLop();
   const no = tinhNo();
@@ -1022,5 +1030,6 @@ export function lichTest(
     /* LOC-TVV: ô chọn TVV chỉ cho Head / Quản trị / CX (một câu `dsTvvTrongPhamVi` — LOC-TVV-P2: chỉ TVV trong phạm vi); vai TVV: web dựng ô chọn "TVV" chính mình · Tất cả HV (không cần danh sách). */
     tvv: chonTvvKhac(p) ? { dang: tvv, ds: tinhTvv() }
       : laVaiTvv(p) ? { dang: tvv, ds: null } : null,
+    chamTest: demChamTest(no.luot, { homNay: today, laChung: laChungCua(lopChung, today) }),
   };
 }

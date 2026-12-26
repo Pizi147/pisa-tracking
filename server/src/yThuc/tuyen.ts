@@ -27,7 +27,7 @@ import { badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { nho } from '../platform/nguCanhRequest.ts';
 import { SU_KIEN_TAM_DUNG_SQL, khoangTuSuKien } from '../students/tamDung.ts';
 import { nguoiGiuYThuc, trangThaiYThuc } from './trangThai.ts';
-import { LENH_TU_DUYET_SQL, laChoXuLy } from '../../../shared/domain/index.ts';
+import { LENH_TU_DUYET_SQL, laChoXuLy, tenHop } from '../../../shared/domain/index.ts';
 import type { BangYThucLop } from './board.ts';
 import { quanYThucNho, studentCtx, xemYThucHv } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG, SUA_LA_GVCN_SQL, nhanChoSua } from './baoPhTvv.ts';
@@ -457,20 +457,20 @@ const chuHop = (s: string) => `**Họp ${ngayNgan(s.slice(0, 10))}${s.length > 1
 /** Bước một phần Meeting (Xếp lịch họp · Kết quả meeting) — tuyến Phối hợp SOS và (N282) tuyến Vi phạm có Meeting. `r` = dòng JSON `MP_JSON`;
  *  chưa sinh (chờ GVCN xử lý / Head duyệt) → `{ phan }`, bước ○ ghi `boChu` ("sau khi …"). */
 function buocMeeting(t: TuyenNoi, r: any, kp: string, o: { tvvTen: string | null; homNay: string; cungLuc: boolean; dn: boolean; boChu: string }): BuocNoi {
-  const ph = r.phan as 'xep_lich' | 'ket_qua';
-  const tenP = ph === 'xep_lich' ? 'Xếp lịch họp' : 'Kết quả họp';   // Đợt 3 · Việc 11 (#3228): một tên, không vai trên tên bước — người giữ hiện bên cạnh
-  /* VAI-0 (N74): một người — cùng nguồn với Công việc / panel. RA-2711 (rà #2290): bước ○ (phần CHƯA sinh) — ghi VAI giữ phần ở chi nhánh em (BPXL · GĐCN → CX;
+  const ph = r.phan as 'xep_lich' | 'ket_qua', viPham = t.loai === 'vi_pham';
+  const tenP = tenHop(ph, viPham);   // Đợt 3 · Việc 11 (#3228), N509: một tên, không vai trên tên bước — người giữ hiện bên cạnh
+  /* VAI-0 (N74): một người — cùng nguồn với Công việc / panel. RA-2711 (rà #2290): bước ○ (phần CHƯA sinh) — ghi VAI giữ phần ở chi nhánh em (`VAI_PHAN`;
      người cụ thể chọn lúc sinh theo ít việc — `chonNguoiLuat`), không TVV / Head. */
   /* QUYỀN-DÒNG: phần đã sinh — CÙNG hàm với Công việc / panel (`nguoiMeeting`: TVV hết vai ở CN em không giữ). */
-  const nm = r.id != null ? nguoiMeeting(ph, t.cn ?? r.cn ?? null, r.nl ?? null, t.tvv) : null;
-  const luat = nm ? nm.luat : vaiMeetingXemTruoc(ph, t.cn);
+  const nm = r.id != null ? nguoiMeeting(ph, t.cn ?? r.cn ?? null, r.nl ?? null, t.tvv, viPham) : null;
+  const luat = nm ? nm.luat : vaiMeetingXemTruoc(ph, t.cn, viPham);
   const laTvv = nm ? nm.laTvv : ph === 'xep_lich' && !!t.tvv && tvvConVai(t.tvv, t.cn);
   const giu0 = r?.pt ? { ids: [r.pt], nguoi: r.ptTen ?? null, vai: false } : luat ? { ids: 'ids' in luat ? luat.ids : [luat.u], nguoi: luat.ten, vai: true }
     : laTvv ? { ids: [t.tvv!], nguoi: o.tvvTen, vai: false } : theoVai(head(t.cn), 'Head chi nhánh');
-  /* CV-M1 (PTA 02/12): vai trên tên bước = vai người giữ theo luật phần (N58: Xếp lịch BPXL → TVV → Head · Kết quả GĐCN → CX → Head). */
+  /* CV-M1 (PTA 02/12): vai trên tên bước = vai người giữ theo luật phần (Xếp lịch BPXL → TVV → Head · Kết quả: SOS GĐCN → CX → Head, vi phạm CX → GĐCN → Head — N509). */
   /* N164 ③ → Đợt 3 · Việc 11: tên bước Kết quả = "Kết quả họp" ở mọi nơi (cả khi Head giữ vì chi nhánh không có GĐCN / CX — tên người hiện bên cạnh). */
   const vaiLuat = luat ? ('vai' in luat ? TEN_VAI_PHAN[luat.vai] ?? luat.vai : luat.ten) : laTvv ? 'TVV' : 'Head';
-  const giu = { ...giu0, vaiTen: ph === 'ket_qua' ? 'GĐCN/CX' : vaiLuat };
+  const giu = { ...giu0, vaiTen: ph === 'ket_qua' ? (viPham ? 'CX/GĐCN' : 'GĐCN/CX') : vaiLuat };
           const nhanNd: NhanNd = ph === 'ket_qua' ? 'ket_qua' : 'ghi_chu';
   const nd = r ? [r.ngayGio ? chuHop(r.ngayGio) : null, r.kq].filter(Boolean).join('\n') || null : null;   // N156: mốc họp đậm
   if (r.id == null) return buoc({ khoa: kp, ten: tenP, trangThai: 'cho', chiTiet: o.boChu, ...giu });
@@ -539,7 +539,7 @@ function dungPhoiHop(ids: number[], homNay: string): TuyenNoi[] {
       else {
         const [cu, moi, boi, ten, luc] = chon.lan_chon ? JSON.parse(chon.lan_chon) as [string | null, string | null, number | null, string | null, string] : [null, null, null, null, chon.updated_at];
         /* Tên bước có thể chứa " · " ("Meeting CX/GĐCN · HV") nên đếm theo bước của lượt, không cắt chuỗi. */
-        const n = (s: string | null) => luot.filter((x) => x.preset === 1 && !laChonBuoc(x.kind) && ` · ${s ?? ''} · `.includes(` · ${tenViec(x.kind, x.pb_moc ?? null)} · `)).length;
+        const n = (s: string | null) => luot.filter((x) => x.preset === 1 && !laChonBuoc(x.kind) && ` · ${(s ?? '').replace('· HV / PH', '· HV')} · `.includes(` · ${tenViec(x.kind, x.pb_moc ?? null)} · `)).length;
         t.buoc.push(buoc({ ...k, trangThai: 'xong', chiTiet: chon.lan_chon ? `${n(moi)}/${n(moi) + n(cu)} bước` : null, nguoi: ten, ...(boi ? { ids: [boi], lam: [boi] } : { may: true }), ...moc(luc), khongDem: true }));
       }
     }

@@ -110,7 +110,7 @@ function BangEm({ em, hn }: { em: DongEm[]; hn: string }) {
   const dong = (e: DongEm) => (
     <div key={e.lenhId} role="row" className={`grid min-h-[52px] items-center gap-x-4 gap-y-1 border-t px-3.5 py-1.5 ${LUOI_EM} ${e.trangThai === 'huy' || e.trangThai === 'roi' ? 'opacity-60' : ''}`} style={{ borderColor: 'var(--line)' }}>
       <span role="cell" className="grid min-w-0 gap-0.5">
-        <Link to={duongHoSoHocVien(e.studentId)} className="ten-hv min-w-0 break-words font-semibold text-[color:var(--text)] no-underline hover:underline max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center">{e.ten}</Link>
+        <Link to={duongHoSoHocVien(e.studentId)} className="ten-hv min-w-0 break-words font-semibold text-[color:var(--text)] di-trang no-underline max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center">{e.ten}</Link>
         {(e.ma || nhieuLopCu) && <small className="text-[13px] text-dim">{[e.ma, nhieuLopCu ? t('từ {lop}', { lop: e.lopCu.code }) : null].filter(Boolean).join(' · ')}</small>}
       </span>
       <span role="cell" className="text-[14px] tabular-nums max-sm:text-[13px]">
