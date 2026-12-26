@@ -459,8 +459,11 @@ export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut';
   const CHUA_DOC = 'FROM notifications WHERE read_at IS NULL AND (dedup_key = ? OR (dedup_key >= ? AND dedup_key < ?))';
   const chuaBiet = phiaTvv ? (db().prepare(`SELECT DISTINCT user_id AS u ${CHUA_DOC}`).all(...khoaTra) as { u: number }[]).map((x) => x.u) : [];
   if (chuaBiet.length) db().prepare(`DELETE ${CHUA_DOC}`).run(...khoaTra);
+  const v = phiaTvv ? null : docViec('tra_lai', r.id);
+  /* D49a-4: thu hồi cả lần xử lý → TVV của HV nhận tin "việc của bạn đóng" ngay sau (`dongViecTheoXuLy`), không nhận tin theo dõi thay cho nó. */
+  const tvvCoTinRieng = v && r.measure_id && o.ketQua === 'thu_hoi' ? [v.tvv] : [];
   const daBao = baoTheoDoi('tra_lai', r.id, boi ?? 0, { suKien: phiaTvv ? 'bo' : 'ket_qua', tieuDe, chiTiet: [chu, o.traLoi].filter(Boolean).join(' · '), khoa: aid,
-    studentId: r.student_id, them: phiaTvv ? [] : macDinhNhanTin(docViec('tra_lai', r.id)), boQua: phiaTvv ? chuaBiet : [r.nguoi_tra] });
+    studentId: r.student_id, them: v ? macDinhNhanTin(v) : [], boQua: phiaTvv ? chuaBiet : [r.nguoi_tra, ...tvvCoTinRieng] });
   /* rà #1927 (8): người trả chỉ nhận tin khi còn hoạt động + còn vai ở chi nhánh em. */
   const den = phiaTvv ? phuTrach : conHieuLuc(r.nguoi_tra, r.student_id) ? [r.nguoi_tra] : [];
   /* TL-2 (mockup v22 T6a): tin TVV = "{kết quả} · {em} · {người làm}" + nội dung (vi phạm sau sửa / lời trả lời); bấm tin mở đúng panel Trao đổi với PH đang chờ.

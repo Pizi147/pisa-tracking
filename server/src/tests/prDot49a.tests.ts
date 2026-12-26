@@ -360,6 +360,8 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     tl.traLai(vaiMoi('cx'), { measureId: mb, lyDo: LY }); xoaNho();
     xu.thuHoiXuLy(gvcn, mb, { lyDo: 'Ghi nhầm lần xử lý', baoLai: false }); xoaNho();
     ds = tinLan(tvv.userId, b.sid, m); assert(ds.length === 1 && ds[0].k.startsWith('bao-ph-dong:'), `CX trả: ${JSON.stringify(ds)}`);
+    const kq = hang(`SELECT dedup_key k FROM notifications WHERE user_id = ? AND id > ? AND entity_id = ? AND title LIKE '%Có kết quả%'`, tvv.userId, m, b.sid);
+    assert(!kq.length, `TVV hai tin cho một lần thu hồi: ${JSON.stringify(kq)}`);
   });
   check('D49a-4 · yêu cầu trả lại đã có kết quả từ trước, về sau lần xử lý mới bị thu hồi → TVV vẫn nhận tin thu hồi', () => {
     const [e] = emMoi(), v = ghi(e.sid), mid = xacNhan(e.sid, [v]), r = traLai(tvv, v);
