@@ -119,7 +119,7 @@ function themViec(v) { viec = [...viec, { luot: '', kn: [], ...v }]; }
 /* màn đang mở đăng ký hàm vẽ lại */
 let veDs = []; const veLai = () => veDs.forEach((f) => f());
 const dangKy = (f) => veDs.push(f);
-function datLai(giu) { veDs = []; if (giu) return; HV = docHs(); ganNx(); viec = VIEC(); daXong = DA_XONG(); veDs = []; CHUNG.b.lamMoiVp?.(); CHUNG.b.lamMoiTinh?.(); CHUNG.b.lamMoiMtp?.(); }
+function datLai(giu) { veDs = []; if (giu) return; HV = docHs(); ganNx(); viec = VIEC(); daXong = DA_XONG(); veDs = []; CHUNG.b.lamMoiVp?.(); CHUNG.b.lamMoiTinh?.(); CHUNG.b.lamMoiBg?.(); CHUNG.b.lamMoiMtp?.(); }
 
 /* mở tuyến SOS: HV không còn việc Chọn bước SOS nghĩa là tuyến đã mở, báo cho khung của nhóm A */
 const moTuyen = (x) => { if (CHUNG.A?.moi && !viec.some((v) => v.viec === 'Chọn bước SOS' && v.hv.some(([t]) => t === x.ten))) CHUNG.A.moi(x.ten).mo = true; return goi('moTuyen', x); };

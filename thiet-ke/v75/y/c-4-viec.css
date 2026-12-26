@@ -3,7 +3,7 @@
 .c4-rieng>.mt-3:first-child{margin-top:0}
 .c4-luu{display:inline-flex;align-items:center;gap:10px;margin-top:6px;font-size:14px}
 .ck-nx .c4-luu{margin-top:2px}
-.c4-sua{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:10px;background:var(--surface-2);color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap}
+.c4-sua{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap}
 .c4-sua::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 #root .c4-rieng .ck-lg{--ck-sau:112px 118px 118px;--ck-ten:minmax(160px,1fr);--ck-fin:72px}
 #root .c4-rieng .ck-lg[data-k=doc]{--ck-sau:150px minmax(220px,1.6fr);grid-template-columns:var(--ck-g) 0 var(--ck-ten) var(--ck-fin) var(--ck-sau) var(--ck-g)}
@@ -18,8 +18,9 @@
 .c4-kq .btn{margin-left:auto}
 .c4-da{overflow:clip;border:1px solid var(--line);border-radius:10px}
 :is(.mt-3,.c4-kq)+.c4-da{margin-top:16px}
-.c4-da h3{margin:0;padding:8px 14px;background:var(--surface-2);font-size:14px;font-weight:600;color:var(--text-dim)}
+.c4-da h3{margin:0;padding:8px 14px;font-size:13px;font-weight:600;color:var(--text-dim)}
 .c4-da ul{margin:0;padding:0;list-style:none}
+.c4-da ul{background:var(--tang-con)}
 .c4-da li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) max-content;align-items:center;gap:16px;min-height:44px;padding:4px 14px;border-top:1px solid var(--line);font-size:15px}
 .c4-rong{margin:0;padding:10px 12px;font-size:14px;color:var(--text-dim)}
 .c4-rieng .grid.gap-x-2\.5>.contents>label{font-size:14px}
@@ -40,7 +41,7 @@
 .c4-rieng .oc-ds{max-height:288px;overflow-y:auto}
 .c4-rieng .thang-bc:not(.rong){width:100%;display:grid}
 #root .c4-rieng [role=tablist]{flex-wrap:wrap;column-gap:20px}
-.c4-yc-ly{padding:0 24px 12px 20px}
+.c4-yc-ly{padding:0 24px 12px 20px;background:var(--tang-con)}
 .c4-yc-ly>*{grid-column:3/-1;margin:0;font-size:14px}
 .c4-yc-ly>.tc{padding-left:10px;border-left:2px solid rgb(var(--late-line-rgb))}
 .c4-yc-ly .tc b{margin-right:4px;color:var(--text-dim)}

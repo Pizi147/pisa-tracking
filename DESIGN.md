@@ -136,6 +136,17 @@ components:
 > **Thứ tự đọc (22/12):** "Luật V6" (chỉ màn Công việc, mới nhất) → "Luật NHẸ HƠN" → "Luật V5" → "Luật 21/10" → phần mô tả bên dưới. Bảng mẫu sống: `/dev/thanh-phan`
 > (`web/src/modules/dev/BangMauV5.tsx`, theo `thiet-ke/v5/bang-mau.html`).
 
+## Luật PHÂN TẦNG (N496, chủ SP 26/12; áp mọi màn, thắng các luật nền bên dưới khi khác)
+
+Mẫu: Phân tích › Kỹ năng và phương án, mở một kỹ năng.
+
+| # | Luật |
+|---|---|
+| T1 | **Ba nền:** trang `--bg` · tầng cha `--tang-cha` (= `--surface`: thẻ, thanh đầu lớp / tháng, đầu cột, hàng cha dù đang mở) · tầng con `--tang-con` (`color-mix(in srgb, var(--bg) 55%, var(--surface))`, lõm tối hơn cha) |
+| T2 | **Không nền xám:** cấm pha `--text` vào nền; không dùng `--surface-2`, `--surface-3` cho dải rộng. Cha khác con bằng nền con, chữ đậm, đường kẻ |
+| T3 | **Trường thông tin:** chỗ mở ra có nhãn cột nhỏ nhạt trên giá trị; thông tin khác loại thành khối riêng cạnh nhau; chính đậm, phụ nhạt; số thẳng cột; tối đa ba màu nhấn |
+| T4 | **Chỗ bấm:** cả dòng hoặc một nút; không rải nhiều chữ cùng mở một nơi |
+
 ## Luật V6 · Công việc ba cột (N337, N338, N341 — chủ SP duyệt 22/12, mockup `thiet-ke/v54/cong-viec-vuot-khung.html`; mới nhất, chỉ áp cho màn Công việc)
 
 THAY N181, N322 (hàng nhóm gạch chân, cặp nút Đang theo dõi / Chờ duyệt, chip Khẩn cấp, chữ Lưu trữ trên hàng lọc).

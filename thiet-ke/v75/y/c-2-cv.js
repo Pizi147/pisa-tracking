@@ -17,7 +17,7 @@ function veCv(goc, bu, { vai, toi }) {
   const mau = NEN('cv-gv-tatca'), hinh = (k) => $(`[data-hd=cv-nhom-${k}] svg`, mau).outerHTML;
   /* việc Chấm Test nằm trong Học thuật (N495 ⑫) */
   $('[data-hd=cv-nhom-cham-diem]', nav)?.remove(); $$('.cv-m', nav).filter((b) => C.CAY.some(([k]) => b.dataset.hd === 'cv-nhom-' + k)).forEach((b) => b.remove());
-  const cho = html('<div class="c-cay k-moi"></div>'); $('hr', nav).after(cho);
+  const cho = html('<div class="c-cay"></div>'); $('hr', nav).after(cho);
   const tatCa = $('[data-hd=cv-nhom-tat-ca]', nav); tatCa.addEventListener('click', () => { Object.assign(st, { muc: 'tat', lop: '' }); ve(); });
   ['theo-doi', 'yeu-cau', 'luu-tru'].forEach((k) => $(`[data-hd=cv-nhom-${k}]`, nav)?.addEventListener('click', () => CHUNG.A.sangMuc(k, vai, toi)));
   const datSo = (b, n, chu) => { const s = $('.cv-m-so', b); if (s) { s.textContent = n || ''; s.classList.remove('text-late', 'text-soon'); } b.setAttribute('aria-label', n ? `${chu} · ${n}` : chu); };
@@ -106,4 +106,5 @@ MAN('2', [
   { ...man('gvcn', 'GVCN hai loại lớp', 'GVCN', '', HA), nen: 'cv-gv-tatca' }, { ...man('gv', 'GV bộ môn', 'GV', '', LINH), nen: 'cv-gv-tatca' }, { ...man('gvs', 'GV Speaking', 'GV', '', THUTRANG), nen: 'cv-gv-tatca' }, { ...man('gv-moi', 'GV chưa có lớp', 'GV', '', 'Mạc Thùy Linh'), nen: 'cv-gv-tatca' },
   { ...man('tvv', 'Việc của tôi', 'TVV', '', MAI), nen: 'z-tvv-cv' }, { ...man('head', 'Việc của tôi', 'Head', '', VY), nen: 'cv-head' }, { ...man('gdcn', 'Việc của tôi', 'GĐCN / CX', '', BINH), nen: 'cv-bpxl' },
   { ...man('bpxl', 'Việc của tôi', 'BPXL', '', XEPLICH), nen: 'cv-bpxl' }, { ...man('admin', 'Việc của tôi', 'Admin', '', 'Đặng Thanh Tùng'), nen: 'cv-head' },
+  { ...man('chuong', 'Thông báo', 'GVCN', '', HA), nen: 'cv-gv-tatca', ve: (g, bu) => { veCv(g, bu, { vai: 'GVCN', toi: HA }); const n = $('header button[aria-label^="Thông báo"]', g); setTimeout(() => { if (n.isConnected) { n.click(); C.tinNoi(C.tin('GVCN', HA)[0]).classList.add('k-moi'); $('.tb-hop', g).classList.add('k-moi'); } }, 60); } },
 ]);

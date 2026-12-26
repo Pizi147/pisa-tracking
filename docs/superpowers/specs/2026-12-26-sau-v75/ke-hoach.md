@@ -19,6 +19,8 @@
 | 39 | **39c** Phân tích SOS, Phân tích lớp (chi tiết `39c-phan-tich.md`) | P21, P20 | 9, 8 | 39b | không | có (BPXL không thấy) | Opus 5.6 · high |
 | 39 | **39d** Người theo dõi hiện đủ ở mọi khung việc (N494) | `theo-doi.md` T1 | 5 | sau 39a-3 (chung `giaoViec.ts`, `TabTheoDoi.tsx`) | không | có (chỉ hiện tên, không thêm quyền) | Opus 5.6 · high |
 | 40 | **40a** Trang Test, hộp chấm, khối "Chưa chấm đủ", Tổng quan | P6, P7, P22 | 3, 10 | 39a, 35d, 37d | không | có (GVCN) | Opus 5.6 · high |
+| 39 | **39e** Admin sửa lớp, HV, tạo lớp (N496 ⑪) | `../2026-12-26-gop-y-v75/admin-lop-hv.md` | không cần khung | không | không | có | Opus 5.6 · high |
+| 39 | **39f** Hộp chuông, tin góc màn gọn (N496 ⑮); dọn tin cũ quá hạn giữ, xem trước hàm dọn đã có chưa | N496 ⑮ | chuông | 39a-3 | xem | không | Opus 5.6 · high |
 | 40 | **40b** Vi phạm, nút Khôi phục | P19 | 7 | 35b, 37b | **có** | có (ô đề xuất, Khôi phục) | Opus 5.6 · high |
 | 40 | **40c** Danh sách Học Viên, trang đầu của GV | P1 | 1 | 39a | không | không | Opus 5.6 · high |
 | 41 | **41a** Bài test quá 30 ngày | 35e | 3 | 40a | không | có | Opus 5.6 · high |
@@ -51,6 +53,9 @@ Mỗi lúc tối đa ba phiếu, vì cả máy một lượt check (K20). Chạy
 - Không tên thật HV. Không commit ảnh.
 
 - **(N495 ⑥) Mọi panel việc MỘT bề rộng 720 px**, kể cả khi đè lên Hồ sơ, Danh sách, Test, form Ghi vi phạm. Đặt ở một chỗ (khung panel chung), không để từng màn tự đặt. Phiếu nào đụng panel trước thì làm; 39a-2 làm khung chung.
+
+- **(N496 ⑨ ⑭) Phân tầng, áp mọi phiếu có giao diện:** ba nền (trang, `--tang-cha`, `--tang-con`), không pha màu chữ vào nền, không dải rộng `surface-2` / `surface-3`; chỗ mở ra có nhãn cột, chính đậm phụ nhạt, hai loại thông tin là hai khối. Chi tiết: `../2026-12-26-gop-y-v75/lan-4.md` mục "Dùng chung"; mẫu: Phân tích › Kỹ năng và phương án. Phiếu soát cả chỗ khung không vẽ trong màn mình đụng, giao diện tối trước. 39a-2 (khung chung) khai hai biến ở `index.css`.
+- **(N496 ④)** Ô Theo dõi chỉ ghi tên, không chữ "việc chính".
 
 ## 4. Từng phiếu
 
@@ -90,7 +95,7 @@ Làm đúng bảng T1 ở `../2026-12-26-gop-y-v75/theo-doi.md` mục 3 (5 việ
 Chia hai PR nếu quá 25 tệp: ① trang + khối, ② hộp chấm + lưới.
 1. API "Chưa chấm đủ": Tên · Lớp · Còn · Chưa chấm · Chấm thiếu · Hạn sớm nhất, mở dòng ra từng bài. GVCN chỉ thấy lớp mình chủ nhiệm (quyền kiểm ở máy chủ). Không nút Nhắc.
 2. **(N494)** Tên "Thiếu điểm", gập sẵn, CHỈ ở đầu Test và một dòng ở Hồ sơ Lớp cho GVCN; Tổng quan không có. Góc Theo lớp (mặc định) và Theo GV; bấm cả thanh là tới đúng lớp, đúng tuần; cột "Hạn gần nhất"; đủ điểm thì chỉ "✓ Đã chấm đủ".
-3. **(N494)** Trang Test: mọi đường vào ra một trang; bỏ dải Của bạn, Lịch thi thật, ‹ ›, Tuần này, Còn trống. GV L R W mở tuần trước, GV Speaking tuần này; còn một ô chọn tuần. Hàng lớp và danh sách HV hai tầng rõ mà nhẹ (N495 ⑬), cả giao diện tối. Lưới lớp thường: bỏ thanh dưới, rời ô là lưu, nút Vắng ngay tại ô. Nút chi nhánh có icon như web nay, chỉ chi nhánh mình dạy; lưới giữ kỹ năng khác chỉ đọc. Giữ N475: HV đã sang lớp mới thì bài lớp cũ hiện tên HV, "MT0", lớp đang học; tìm và lọc bằng lớp nào cũng ra.
+3. **(N494)** Trang Test: mọi đường vào ra một trang; bỏ dải Của bạn, Lịch thi thật, Còn trống. **(N496 ⑫) Ô chọn tuần giữ y như web đang có**; GV L R W mở tuần trước, GV Speaking tuần này. Hàng lớp và danh sách HV hai tầng rõ mà nhẹ (N495 ⑬), cả giao diện tối. Lưới lớp thường: bỏ thanh dưới, rời ô là lưu, nút Vắng ngay tại ô. Nút chi nhánh có icon như web nay, chỉ chi nhánh mình dạy; lưới giữ kỹ năng khác chỉ đọc. Giữ N475: HV đã sang lớp mới thì bài lớp cũ hiện tên HV, "MT0", lớp đang học; tìm và lọc bằng lớp nào cũng ra.
    Khung không vẽ nhưng web đang có thì GIỮ: "Mở tất cả lớp", lọc theo TVV ("Tất cả HV") của Head.
 4. Hộp chấm Fast Track: Vắng (vàng) cạnh Lưu; Huỷ điểm đỏ ở ⋯. Lưới lớp thường: xem N495 ⑬ ở ý 3, hết nút nổi.
 5. Phép kiểm: GVCN gọi lớp khác bị chặn; hai Speaking chung không đếm hai lần; đổi chi nhánh thì khối và số trên cùng đổi theo.
@@ -109,7 +114,7 @@ Chia hai PR nếu quá 25 tệp: ① trang + khối, ② hộp chấm + lưới.
 1. Máy chủ: `HangHv` thêm ngày sinh, đầu vào, trong câu đọc sẵn có, không thêm câu cho từng HV.
 2. Bảng mới, đầu lớp có "Chấm Test n ›"; chip việc mở khung tại chỗ; dòng khoảng 44 px.
 3. (N493) Cột ô tích bên trái, mỗi trang con một bộ, không Kỹ năng yếu / MT gần nhất / Case; loại lớp mặc định "Tất cả", không ghi quá hạn. Hai cột Ý thức (màu thang ý thức, viền nét đứt khi đang xử lý nâng bậc) và SOS. Đang SOS chia mục theo mức; Lịch thi chia mục theo tháng, chỉ mở tháng này, sửa ngày thi và ghi chú tại dòng. TVV xem được cả chi nhánh. Giữ ô chi nhánh. Bản vẽ: đề bài `../2026-12-26-gop-y-v75/lan-1.md` phần A.
-   **(N494)** Đầu lớp chỉ còn thông tin căn bản và số SOS; Đang SOS xếp theo lớp, ba mức tích sẵn, 20 HV một trang, chọn tới 50, có sang trang; **(N495)** KHÔNG có dòng Chuyển lớp ở Danh sách; tên trang con cỡ chữ thường; Lịch thi: đã thi thì nút Nhập KQ rõ, bấm ra một panel gồm kết quả và bước tiếp; cột lọc có nút thu; Hồ sơ HV là nút chính.
+   **(N494)** Đầu lớp chỉ còn thông tin căn bản và số SOS; Đang SOS xếp theo lớp, ba mức tích sẵn, 20 HV một trang, chọn tới 50, có sang trang; **(N495)** KHÔNG có dòng Chuyển lớp ở Danh sách; tên trang con cỡ chữ thường; Lịch thi: đã thi thì nút Nhập KQ rõ, bấm ra một panel gồm kết quả và bước tiếp, Môn học, Số MT, Thi tiếp luôn hiện, cả ba lựa chọn có ô tích Giao việc (N496 ⑬); cột lọc có nút thu; Hồ sơ HV là nút chính.
 4. Trang đầu của GV là Danh sách; GV chưa có lớp vào Công việc; vai khác giữ như cũ. Tab Đang SOS, Lịch thi, Lưu trữ, Xuất, + Thêm học viên giữ đủ.
 
 ### 41a · Bài test quá 30 ngày
@@ -127,7 +132,7 @@ Theo mục "35e" ở `../2026-12-25-dot-35/ke-hoach.md` và `ghi-chep/r3-test.md
 
 ### 41c · Khối Công việc ở hai hồ sơ
 1. Một API cho cả hai hồ sơ, trả theo cây 39a, có người làm, hạn. GVCN thấy cả lớp, việc của mình trước; GV bộ môn, TVV chỉ việc mình; lãnh đạo thấy hết. Việc tự giao không lộ, kể cả ở số đếm (N226 ④).
-2. Hồ sơ Lớp: khung gập sẵn, **cột trái (chủ SP chọn, N495 ⑭)**, chữ nhỏ, có nút thu, tự thu ở Phân tích lớp và Báo cáo; lọc Hạng mục, Người phụ trách, công tắc "Chưa làm" bật sẵn. Việc chuyển lớp, bàn giao ở Hồ sơ HV đứng đầu, nền nhạt. Bấm việc mở khung ngay tại đó.
+2. Hồ sơ Lớp: khung gập sẵn, **cột trái (chủ SP chọn, N495 ⑭)**, chữ nhỏ, có nút thu; **(N496 ⑧) mở sẵn ở mọi tab, không bao giờ tự thu, nhớ lựa chọn thu / mở khi sang tab khác**; lọc Hạng mục, Người phụ trách, công tắc "Chưa làm" bật sẵn. Việc chuyển lớp, bàn giao ở Hồ sơ HV đứng đầu, nền nhạt. Bấm việc mở khung ngay tại đó.
 3. "Việc khác với HV này · n" trong khung việc, mỗi việc vẫn đóng riêng.
 4. Phép kiểm quyền cho từng vai trong bảng màn 12.
 
@@ -139,7 +144,7 @@ Theo mục "35e" ở `../2026-12-25-dot-35/ke-hoach.md` và `ghi-chep/r3-test.md
 
 ### 42b · Hồ sơ Lớp
 Thẻ đầu hai cột có TVV ở hàng người; bốn cách xem theo thứ tự Tổng hợp · Tiến độ trên lớp · Test · Kết quả đầu ra LT Normal; Test là một bảng theo tên HV, ghi MT gần nhất, mở dòng ra MT cũ (N487 ④); bấm "MT 3" mở phiếu tại chỗ, bấm điểm môn mình thì sửa. Phiếu phải giữ Chỉnh lịch, Khôi phục, Dịch của trang Hồ sơ MT.
-**(N494)** **(N495 ②)** Một dòng mảnh gập sẵn "Sắp chuyển · đến n · đi n" trên bảng Học viên, thay thanh công việc chuyển lớp; tuần vào lớp bắt đầu thì HV rời dòng đó, dòng HV có "Mới vào" và "Đọc bàn giao". SOS mở ra xem được các đợt trước (N495 ⑩). Kết quả đầu ra làm tại chỗ; cột W có W1, W2 chữ nhỏ; menu ⋯ chia tầng, chung với Hồ sơ HV; Tình hình học tập bấm vào mở khung tuyến. Tiến độ trên lớp và Báo cáo tháng / tuần tách ra phiếu 42d.
+**(N494)** **(N495 ②, N496 ①)** Dải "Sắp chuyển" nổi rõ trên bảng Học viên, mở ra có nút Viết / Đọc bàn giao mở panel, thay thanh công việc chuyển lớp; tuần vào lớp bắt đầu thì HV rời dòng đó, dòng HV có "Mới vào" và "Đọc bàn giao" (N496 ③: tới 2 tuần sau khi đủ bàn giao, chưa đủ thì hết 1 tháng tự mất; sau đó xem, sửa ở Hành trình). **(N496 ⑦)** Bấm dòng SOS mở thẳng tuyến; đợt cũ nằm trong một thanh "SOS cũ · n", chỉ đợt là SOS. **(N496 ⑥)** Bề rộng cột mọi trang con chỉnh theo khung. Kết quả đầu ra làm tại chỗ; cột W có W1, W2 chữ nhỏ; menu ⋯ chia tầng, chung với Hồ sơ HV; Tình hình học tập bấm vào mở khung tuyến. Tiến độ trên lớp và Báo cáo tháng / tuần tách ra phiếu 42d.
 
 ### 42c · Trang Duyệt
 1. Kê đủ loại thẻ: mã có 21 khoá (`shared/domain/yeuCauDuyet.ts`), ghi loại nào còn sinh mới, loại nào chỉ còn thẻ cũ. Thẻ cũ vẫn mở được.
@@ -149,7 +154,9 @@ Thẻ đầu hai cột có TVV ở hàng người; bốn cách xem theo thứ t�
 4. Quyền không đổi: Head, GĐCN, QT; CX chỉ thẻ Ý thức; Admin không.
 
 ### 42d · Tiến độ trên lớp, Báo cáo tháng / tuần (N494 mục 6 ⑤ ⑥)
-Hình theo khung v75 màn 8; tính năng giữ đủ như web nay: ghi quanh TỪNG HV (N495 ⑦: điểm, nhận xét, tuần trước), "Cả lớp" và "Ghi chung" là phần phụ, thang /10, band, chỉ nhận xét, lưu khi rời ô, Hoàn tác, quyền theo cột; Báo cáo: mức theo tiêu chí, Đặt nhanh, Không báo cáo, Ghi điểm, Chỉ tiếng Anh, Excel, PDF, đợt tháng và đợt Progress / Final, **đổi người phụ trách cho cả một kỹ năng hoặc từng HV, lớp thường và FT (32b, N495 ⑨: không được mất).** Hai màn thì hai PR.
+
+**(N497)** Tiến độ: làm theo `../2026-12-26-gop-y-v75/lan-5.md` mục 3 (gõ điểm, chọn tuần, tab kỹ năng). Mọi phiếu có bảng: mục 1 (chữ không đè cột ở mọi bề ngang).
+Hình theo khung v75 màn 8; tính năng giữ đủ như web nay: **(N496 ⑤) mỗi HV × kỹ năng × tuần có MỘT nhận xét và 0, 1 hoặc nhiều bài; bài chung cả lớp, chung nhóm đã tích, hoặc riêng một HV**; hàng "Cả lớp" điền cho HV còn trống; mọi ô được bỏ trống; thang /10, band, không điểm. Dữ liệu tiến độ nay lưu thế nào, có cần migrate không: xem trước khi viết kế hoạch chi tiết, lưu khi rời ô, Hoàn tác, quyền theo cột; Báo cáo: mức theo tiêu chí, Đặt nhanh, Không báo cáo, Ghi điểm, Chỉ tiếng Anh, Excel, PDF, đợt tháng và đợt Progress / Final, **đổi người phụ trách cho cả một kỹ năng hoặc từng HV, lớp thường và FT (32b, N495 ⑨: không được mất).** Hai màn thì hai PR.
 
 ### 42e, 43c · Khung việc vừa sinh (N494 mục 8 ②)
 **Xong là:** bấm lưu một thao tác có giao việc thì khung việc đó hiện ngay tại màn đang đứng; đóng thì đứng lại đúng chỗ cũ.

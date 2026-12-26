@@ -113,21 +113,22 @@ function veDs(goc, bu, { id, vai, toi, tab = 'tat-ca', cn, dong }) {
     sos: () => (bpxl ? [['Học viên', 140, '', (h) => oTen(h)], ['SOS', 60, '', (h) => oSos(h)], cotViec]
       : [['Học viên', 164, '', (h) => `<span class="c-ten-mo">${oMo(h)}${oTen(h)}</span>`], ['SOS', 60, '', (h) => oSos(h, false)], ['Kỹ năng yếu', 94, '', (h) => kn(...h.sos[1])], ['Từ tuần', 66, '', (h, r, d) => `<span class="c-2d">${d.tuan}<small>${d.luot}</small></span>`],
         ['Overall / kỳ vọng', 128, '', (h, r, d) => `<span class="c-2d"><span>${d.ov ? Lt.diem(d.ov, d.kv) : '<span class="c-mo-nhat">Chưa đủ điểm</span>'} / ${d.kv.toFixed(1)}</span>${d.ke ? `<small>→ ${d.ke.split(' · ')[0]} kỳ vọng ${d.keKv}</small>` : ''}</span>`],
-        ['Case · PA', 114, '', (h, r, d) => `<span class="c-2d"><button type="button" class="c-lk" data-xo="${h.ten}" aria-expanded="${st.xo.has(h.ten)}">${d.ca.length ? `${d.ca.length} Case · ${d.soPa} PA` : 'Chưa mở Case'}</button><small class="c-tt-pa ${d.tt}">${d.chu}</small></span>`],
+        ['Case · PA', 114, '', (h, r, d) => `<span class="c-2d"><b>${d.ca.length ? `${d.ca.length} Case · ${d.soPa} PA` : 'Chưa mở Case'}</b><small class="c-tt-pa ${d.tt}">${d.chu}</small></span>`],
         ['Phối hợp', 60, 'so', (h, r, d) => (d.mo && d.ph[1] ? `<b class="c-ph ${d.ph[0] === d.ph[1] ? 'du' : ''}">${d.ph[0]}/${d.ph[1]}</b>` : '<span class="c-mo-nhat">–</span>')], cotViec]),
     'lich-thi': () => { const o = (h) => ({ sua: suaDuoc(h), bpxl, chon: Lt.duocChon(h, vai, toi), vua: vuaSua(h) && st.vua }); return [['Học viên', 164, '', (h) => `<span class="c-ten-mo">${oMo(h)}<span class="c-2d">${oTen(h, h.lop)}</span></span>`], ['Target', 44, 'so', (h) => h.target], ...(bpxl ? [] : [['MT gần nhất', 98, '', (h) => Lt.oMt(h)]]), ['SOS', bpxl ? 60 : 128, '', (h) => oSos(h)],
       ['Nơi thi', 54, 'c-td-noi', (h) => Lt.oChu(h, 'noi', o(h))], ['Lịch thi', 138, 'c-td-lich', (h) => Lt.oLich(h, o(h))], ['KQ', 132, '', (h) => Lt.oKq(h, o(h))], ['Ghi chú', GIAN, 'c-td-ghi', (h) => Lt.oChu(h, 'ghi', o(h))]]; },
   };
   let rongViec = 0; /* tính một lần cho cả danh sách, để cột các lớp thẳng hàng */
   const tinhViec = (ds) => { rongViec = Math.max(86, ...ds.map((h) => { const v = viecHv(h); return v.length ? rongChip(v[0], h.ten) + (v.length > 1 ? 46 : 0) : 0; })); };
+  let canBang = 0; /* bề ngang ít nhất để không chữ nào đè nhau */
   const chiaCot = () => {
     const cot = COT[st.tab](), W = rongBang(), p = demO(), r = cot.map(([, n], i) => (n === GIAN ? 0 : (n === VIEC ? rongViec : n || (bpxl ? 100 : 32)) + (n ? 2 * p : 12) + (i ? 0 : 16 - p) + (n && i === cot.length - 1 ? 16 - p : 0)));
-    const du = W - r.reduce((s, x) => s + x, 0), g = cot.findIndex((c) => c[1] === GIAN), nhan = cot.map((c, i) => (g >= 0 ? i === g : !!c[1])), k = nhan.filter(Boolean).length; /* cột ⋯ đứng yên */
+    canBang = Math.ceil(r.reduce((s, x) => s + x, 0)); const du = Math.max(0, W - canBang) /* khung hẹp hơn chữ: giữ đủ bề ngang chữ, không co cột về 0 */, g = cot.findIndex((c) => c[1] === GIAN), nhan = cot.map((c, i) => (g >= 0 ? i === g : !!c[1])), k = nhan.filter(Boolean).length; /* cột ⋯ đứng yên */
     return cot.map((c, i) => [...c, r[i] + (nhan[i] ? du / k : 0)]);
   };
   const bang = (ds) => {
-    const cot = chiaCot(), W = rongBang(), p = demO(), sos = st.tab === 'sos' && !bpxl, xo = st.tab !== 'tat-ca' && !(st.tab === 'sos' && bpxl);
-    return `<table class="c-bang ${xo ? 'c-cao' : ''}" style="--dem:${p}px"><colgroup>${cot.map((c) => `<col style="width:${((c[4] / W) * 100).toFixed(3)}%">`).join('')}</colgroup><thead><tr>${cot.map((c) => `<th class="${c[2]}">${c[0]}</th>`).join('')}</tr></thead><tbody>${ds.map((h) => { const d = sos && C.sosDs.doc(h), mo1 = xo && st.xo.has(h.ten); return `<tr data-dong="${h.ten}" class="${mo1 ? 'mo' : ''} ${vuaSua(h) ? 'vua' : ''}">${cot.map((c) => `<td class="${c[2]}">${c[3](h, c[4] - 2 * p, d)}</td>`).join('')}</tr>${mo1 ? `<tr class="c-xo"><td colspan="${cot.length}">${sos ? C.sosDs.dongMo(h) : Lt.phuLich(h, { sua: suaDuoc(h), bpxl, chon: Lt.duocChon(h, vai, toi) })}</td></tr>` : ''}`; }).join('')}</tbody></table>`;
+    const cot = chiaCot(), W = cot.reduce((s, c) => s + c[4], 0), p = demO(), sos = st.tab === 'sos' && !bpxl, xo = st.tab !== 'tat-ca' && !(st.tab === 'sos' && bpxl);
+    return `<table class="c-bang ${xo ? 'c-cao' : ''}" style="--dem:${p}px;min-width:${canBang}px"><colgroup>${cot.map((c) => `<col style="width:${((c[4] / W) * 100).toFixed(3)}%">`).join('')}</colgroup><thead><tr>${cot.map((c) => `<th class="${c[2]}">${c[0]}</th>`).join('')}</tr></thead><tbody>${ds.map((h) => { const d = sos && C.sosDs.doc(h), mo1 = xo && st.xo.has(h.ten); return `<tr data-dong="${h.ten}" class="${mo1 ? 'mo' : ''} ${vuaSua(h) ? 'vua' : ''}">${cot.map((c) => `<td class="${c[2]}">${c[3](h, c[4] - 2 * p, d)}</td>`).join('')}</tr>${mo1 ? `<tr class="c-xo"><td colspan="${cot.length}">${sos ? C.sosDs.dongMo(h) : Lt.phuLich(h, { sua: suaDuoc(h), bpxl, chon: Lt.duocChon(h, vai, toi) })}</td></tr>` : ''}`; }).join('')}</tbody></table>`;
   };
 
   /* ---- đầu mục: lớp, tháng thi: cùng một dáng, cùng gập mở ---- */
@@ -180,6 +181,8 @@ function veDs(goc, bu, { id, vai, toi, tab = 'tat-ca', cn, dong }) {
   }
 
   /* ---- sửa tại dòng ở Lịch thi ---- */
+  /* kéo cửa sổ, mở khung lúc còn hẹp: tính lại cột ; đang gõ dở thì để yên */
+  { let w = pg.clientWidth; const xem = new ResizeObserver(() => { if (pg.clientWidth === w || document.activeElement?.matches('input,textarea') && vung.contains(document.activeElement)) return; w = pg.clientWidth; veBang(); }); xem.observe(pg); khiRoi(() => xem.disconnect()); }
   const dongCua = (ten) => $(`tr[data-dong="${CSS.escape(ten)}"]`, vung);
   /* vẽ lại rồi đưa mắt về đúng dòng vừa sửa, dù HV đã sang mục tháng khác */
   const veDen = (ten, o) => { den = (x) => x.em.some((h) => h.ten === ten); veBang(); const r = dongCua(ten), m = $('main', goc); if (!r) return; const a = r.getBoundingClientRect(), b = m.getBoundingClientRect(); if (a.top < b.top + 96 || a.bottom > b.bottom - 16) r.scrollIntoView({ block: 'center' }); $({ ghi: '[data-sg]', noi: '[data-sn]', kq: '[data-kq]' }[o] || '[data-sl]', r)?.focus({ preventScroll: true }); };
@@ -214,13 +217,14 @@ function veDs(goc, bu, { id, vai, toi, tab = 'tat-ca', cn, dong }) {
     $$('.pc-o-gv', r).forEach((o) => { const k = o.getAttribute('aria-label').split(' ')[0], g = k === 'GVCN' ? l.gvcn : l.day[k]; if (g === undefined) return; o.classList.toggle('trong', !g); o.classList.toggle('binh-thuong', !!g); $('.truncate', o).textContent = g || 'Chưa có'; o.title = g || ''; o.setAttribute('aria-label', `${k} ${l.ma}: ${g || 'Chưa có'}`); });
   });
   function noi(hop) {
+    const moCase = (r) => { const [ten, kn] = r.dataset.case.split('|'); goi('moCase', { ten, kn, vai, toi }); };
+    hop.addEventListener('keydown', (e) => { if (/^(Enter| )$/.test(e.key) && e.target.matches('tr[data-case]')) { e.preventDefault(); moCase(e.target); } });
     hop.addEventListener('click', (e) => {
       const b = e.target.closest('button'), d = b?.dataset || {}, moCuaHv = (t) => { st.xo.has(t) ? st.xo.delete(t) : st.xo.add(t); veBang(); $('.c-mo', dongCua(t))?.focus({ preventScroll: true }); };
       if ('boLoc' in d) return boLoc(); if ('hoan' in d) return st.vua.hoan();
       if (d.xo) return moCuaHv(d.xo); if (d.sl) return Lt.suaLich(b, { ten: d.sl, lui: () => $(`[data-sl="${d.sl}"]`, hop)?.focus(), doi: (v, im) => { const cu = Lt.lay(d.sl).thi; luuO(d.sl, 'lich', { thi: v }, !v ? 'bỏ lịch thi' : `${Lt.laNgay(v) ? (Lt.laNgay(cu) ? 'đổi ngày' : 'chốt ngày') : 'dời sang'} ${v}`, im); } });
       if (d.sg || d.sn) { const ten = d.sg || d.sn, o = d.sg ? 'ghi' : 'noi'; return Lt.suaChu(b, { ten, o, lui: () => { veBang(); $(`[data-s${o[0]}="${ten}"]`, hop)?.focus({ preventScroll: true }); }, doi: (v, im) => luuO(ten, o, { [o]: v }, o === 'noi' && (v ? `nơi thi ${v}` : 'bỏ nơi thi'), im) }); }
       if (d.kq) return moThi(d.kq);
-      if (d.case) { const [ten, k] = d.case.split('|'); return goi('moCase', { ten, kn: k, vai, toi }); }
       if (d.them) return themCase(b, d.them);
       if (d.trang) { st.trang = +d.trang; veBang(); $('main', goc).scrollTop = 0; return $('.c-trang [aria-current]', hop)?.focus({ preventScroll: true }); }
       if (d.co) { CO = [20, 50][d.co]; nho1('co', CO); st.trang = 0; veBang(); return $(`[data-co="${d.co}"]`, hop)?.focus(); }
@@ -232,7 +236,9 @@ function veDs(goc, bu, { id, vai, toi, tab = 'tat-ca', cn, dong }) {
       if (d.nua) return C.menu(b, 'Việc của bạn', viecHv(C.hv(d.nua)).map((v) => [`${chuV(v, d.nua)} · ${v.han}`, () => C.mo(v, d.nua, veBang)]));
       if (d.menu) return menuHv(b, C.hv(d.menu));
       if (d.ml) { const l = C.lop(d.ml), thieu = quanLy ? Object.entries(l.day).filter(([, g]) => !g).map(([k]) => k) : []; return menuNhom(b, [['', [['Hồ sơ Lớp', () => C.moLop(d.ml)], ...(tvv ? [] : [['Chấm Test', () => C.moTest({ lop: d.ml })]]), ...(quanLy || tvv || l.gvcn === toi ? [nhuWeb('+ Học viên')] : []), ...(thieu.length ? [[`Phân công GV · thiếu ${thieu.join(', ')}`, () => { if (st.cn && st.cn !== l.cn) st.cn = l.cn; sang('phan-cong'); $('main', goc).scrollTop = 0; ve(); $('.pc-o-gv.trong', $$('tr', vung).find((r) => $('.pc-ten-lop', r)?.textContent === l.ma))?.focus(); }]] : [])]]]); }
+      const dc = !b && e.target.closest('tr[data-case]'); if (dc) return moCase(dc);
       if (b && !b.matches('.c-mo')) return; if (e.target.closest('input,textarea,.c-xo')) return;
+      const mx = $('.c-mo[data-xo]', e.target.closest('tr[data-dong]') || document.createElement('i')); if (mx) return moCuaHv(mx.dataset.xo); /* bấm chỗ trống của dòng cũng mở */
       const l = e.target.closest('[data-nhom]'); if (l) { const ma = l.dataset.nhom, m = !dangMo(ma); datMo(ma, m); den = (x) => x.g.ma === ma; veBang(); const o = $(`[data-nhom="${CSS.escape(ma)}"]`, hop); $('.c-mo', o)?.focus({ preventScroll: true }); if (!m) o?.scrollIntoView({ block: 'nearest' }); }
     });
   }

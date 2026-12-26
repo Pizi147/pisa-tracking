@@ -86,7 +86,7 @@ Hai phiếu, cùng model Opus 5.6 · high (B: Sonnet 5.6 · xhigh). Không migra
 | 2. Việc máy sinh chưa giao: tính người theo luật cho KHUNG, trừ người phụ trách; danh sách và chuông giữ điều kiện cũ | `giaoViec.ts:169-175`, `boTheoDoi` (:1090) dùng cùng hàm để bỏ được | `prGiaoViec`: bàn giao, bước tiếp, thi thật chưa giao có QL, GVBM, TVV; bỏ rồi không hiện lại; Hoàn tác được |
 | 3. Việc con của tuyến ghi người giao vào Theo dõi (trừ khi tự nhận) | `worklist/tuyenLe.ts:120` | `prTuyenLe`: HV mới, Lộ trình mới, Quay lại có người giao; `prN287` vẫn đạt |
 | 4. `giuBuoc` chỉ cắt danh sách, không cắt ô trên khung | `theoDoiMacDinh.ts:81`, `yThuc/sosCha.ts:209`, `yThuc/tuyen.ts` (`sosMacDinh`) | `prTheoDoiViec`: TVV giữ bước vẫn có tên ở việc chính, Đang theo dõi của TVV không thêm dòng |
-| 5. Trả và hiện nhãn vai; người từ việc chính ghi "việc chính", không ✕ | `PanelViec.tsx:533`, `congViec/theoDoiViec.tsx:26`, `congViec/KhoiGiaoViec.tsx` (`NHAN_VAI`, `DongTheoDoi`) | `tsc`, ảnh 1440 sáng và tối: SOS, bàn giao, việc con HV mới |
+| 5. Trả và hiện nhãn vai; người từ việc chính chỉ ghi tên, không ✕ (N496 ④: không ghi "việc chính") | `PanelViec.tsx:533`, `congViec/theoDoiViec.tsx:26`, `congViec/KhoiGiaoViec.tsx` (`NHAN_VAI`, `DongTheoDoi`) | `tsc`, ảnh 1440 sáng và tối: SOS, bàn giao, việc con HV mới |
 
 Quyền: chỉ hiện tên, không mở thêm quyền xem. Phiếu phải có phép kiểm "người hiện ở ô nhờ việc chính không tự có quyền sửa việc con". Việc tự giao (N226 ④) không lộ người.
 Tốc độ: SOS thêm 0 câu SQL; Chuyển lớp, Đổi GV thêm tối đa 1 câu, chỉ khi mở khung; đo lại `/my-work` và khung việc ở `tests/tocDoDuong.ts`.

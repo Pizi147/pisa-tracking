@@ -38,3 +38,6 @@ body.k-soi .k-moi{outline:2px dashed #e0a100;outline-offset:3px;border-radius:6p
 
 /* MỘT cỡ panel việc cho mọi màn (N495 ⑥): bằng panel ở Công việc */
 .k-pn > div[class*="flex-col"] { width: 720px !important; max-width: 720px !important; }
+
+/* Phân tầng (N496 ⑨): hàng cha là mặt thẻ, hàng con lõm tối hơn; không pha màu chữ vào nền */
+:root { --tang-cha: var(--surface); --tang-con: color-mix(in srgb, var(--bg) 55%, var(--surface)); }
