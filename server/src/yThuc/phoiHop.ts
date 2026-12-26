@@ -468,7 +468,7 @@ export function phanMeetingCuaHanhDong(ids: readonly number[]): Map<number, { xe
       WHERE mp.phoi_hop_id IN (${DS_JSON})`,
   ).all(JSON.stringify(ids)) as any[]) {
     const xep = r.phan === 'xep_lich';
-    const g = nguoiMeeting(r.phan, r.cn_em ?? r.branch_id ?? null, r.nguoi_luat, r.tvv);   // QUYỀN-DÒNG: cùng hàm với Công việc / panel / Tuyến (CN HV)
+    const g = nguoiMeeting(r.phan, r.cn_em ?? r.branch_id ?? null, r.nguoi_luat, r.tvv, false);   // QUYỀN-DÒNG: cùng hàm với Công việc / panel / Tuyến (CN HV)
     const luat = g.luat;
     const vaiTen = luat?.ten ?? null;
     const vai = luat ? (xep ? 'BPXL' : luat.vai === 'branch_director' ? 'GĐCN' : 'CX') : g.laTvv ? 'TVV' : 'Head';

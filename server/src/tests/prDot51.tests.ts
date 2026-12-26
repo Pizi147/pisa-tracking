@@ -13,7 +13,6 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
   const cfg: any = await import('../platform/cauHinhCaseSos.ts');
   const gv: any = await import('../worklist/giaoViec.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts') as any;
-  void emailThu; void chon;
   const one = (sql: string, ...a: unknown[]) => conn.prepare(sql).get(...a) as any;
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); cfg.quenNhoCauHinh(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); cfg.quenNhoCauHinh(); } };
@@ -44,6 +43,51 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
     cfg.quenNhoCauHinh(); xoaNho();
     return id;
   };
+
+  const intake: any = await import('../classes/intake.ts');
+  const viol: any = await import('../yThuc/violations.ts');
+  const xu: any = await import('../yThuc/xuLy.ts');
+  const tuyen: any = await import('../yThuc/tuyen.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const { myWork } = await import('../worklist/mywork.ts') as any;
+  const { headCua } = await import('../worklist/nguoiNhan.ts') as any;
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { boLichTuTao } = await import('./luotThu.ts');
+  const { classId, addDays } = t;
+  const gvcn = P.coreTeacher;
+  const MB = one("SELECT id FROM branches WHERE code = 'MB'").id as number;
+  const TVV = one(`SELECT ur.user_id id FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'consultant' AND ur.status = 'active' AND ur.branch_id = ? ORDER BY ur.user_id`, MB).id as number;
+  let seq = 0;
+  const nguoi = (role: string, cn = 'MB'): any => {
+    seq += 1;
+    const id = accounts.createAccount(P.admin, { email: `dot51.${seq}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-dot51', fullName: `Thu D51 ${seq}`, roles: [{ role, branches: [cn] }] }).userId as number;
+    xoaNho();
+    return loadPrincipal(id);
+  };
+  const ten = (id: number) => one('SELECT full_name t FROM users WHERE id = ?', id).t as string;
+  /** Chi nhánh chỉ còn những người giữ vai họp do ca này tạo. */
+  const xoaVaiHop = (...vai: string[]) => { conn.prepare(`UPDATE user_roles SET status = 'revoked' WHERE status = 'active' AND role_id IN (SELECT id FROM roles WHERE key IN (${vai.map((v) => `'${v}'`).join()}))`).run(); xoaNho(); };
+  const emMoi = () => {
+    seq += 1;
+    const tenHv = `D51 ${seq} ${Math.random().toString(36).slice(2, 6)}`;
+    intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: tenHv, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `d51-${tenHv}` } as any);
+    const sid = one('SELECT id FROM students WHERE full_name = ?', tenHv).id as number;
+    boLichTuTao(conn, one("SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'", sid).id);
+    conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(TVV, sid);
+    xoaNho();
+    return sid;
+  };
+  const ghiVp = (sid: number, tenVp = 'Không làm bài D51') => { const id = viol.recordViolation(P.subjectTeacher, { studentId: sid, category: 'homework', ten: tenVp, occurredOn: addDays(TODAY, -1) }).violation.id as number; xoaNho(); return id; };
+  /** Lần xử lý vi phạm; `hop` = khai bậc trước để bậc kế là RP 2.1 + M. */
+  const lanXuLy = (hop: boolean, note: string | null = 'Nhắc nhở và hẹn họp phụ huynh') => {
+    const sid = emMoi(), vp = ghiVp(sid);
+    if (hop) { xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' }); xoaNho(); }
+    const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vp], performedOn: TODAY, performerName: null, note }); xoaNho();
+    const [xep, kq] = all('SELECT * FROM meeting_phan WHERE xu_ly_id = ? ORDER BY phan DESC', m.id);
+    return { sid, vp, mid: m.id as number, xep, kq };
+  };
+  const khoi = (p: any, loai: string, id: number) => doc(() => gv.xemGiaoViec(p, loai, id));
+  const giuViec = (loai: string, id: number) => doc(() => gv.docViec(loai, id)).phuTrach as number[];
 
   // ------------------------------------------------------------------ Việc 1: SOS chỉ gặp HV
   check('Đ51-1a · MT1 – MT5 và RF, SOS 3: buổi họp mới gặp HV, cả khi cấu hình đã lưu còn mã cũ; Quản trị thấy một loại họp và lưu lại được', thu(() => {
@@ -105,5 +149,45 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
     }
     const s = doc(() => ph.moTaSosTuDong([L.id])).get(L.id) as string;
     assert(!/HV và PH|HV \/ PH/.test(s), s);
+  }));
+
+  // ------------------------------------------------------------------ Việc 2: họp vi phạm CX → GĐCN → Head
+  const NHAN = [['CX + GĐCN', ['cx', 'branch_director'], 'cx', 'branch_director'], ['chỉ GĐCN', ['branch_director'], 'branch_director', 'branch_director'],
+    ['chỉ CX', ['cx'], 'cx', 'cx'], ['không ai', [], null, null]] as const;
+  for (const [khi, vai, vpVai, sosVai] of NHAN) check(`Đ51-2a · chi nhánh có ${khi}: kết quả họp vi phạm về ${vpVai ?? 'Head'}, họp SOS về ${sosVai ?? 'Head'}; bước chưa sinh của Tuyến ghi cùng vai; chuông, panel, Công việc, Tuyến cùng một người`, thu(() => {
+    xoaVaiHop('cx', 'branch_director');
+    const ds: Record<string, any> = Object.fromEntries(vai.map((v) => [v, nguoi(v)]));
+    const cn = (v: string | null) => (v ? ds[v].userId : headCua(MB)) as number;
+    const cho = (() => { const sid = emMoi(); ghiVp(sid); xu.khaiBac(gvcn, sid, { bac: 3, ghiChu: 'WL1 theo hồ sơ cũ' }); return sid; })();
+    const bTruoc = doc(() => tuyen.dungTuyen(P.admin, { loai: 'vi_pham', khoa: `em${cho}` })).buoc.find((b: any) => b.khoa === 'meeting:ket_qua');
+    if (vpVai) assert(bTruoc.nguoi === (vpVai === 'cx' ? 'CX' : 'GĐCN'), `bước chưa sinh: ${bTruoc.nguoi}`);
+    const n0 = one('SELECT MAX(id) m FROM notifications').m;
+    const x = lanXuLy(true), u = cn(vpVai);
+    assert(giuViec('meeting', x.kq.id).join() === String(u), `vi phạm: ${giuViec('meeting', x.kq.id).map(ten)}`);
+    assert(all(`SELECT user_id u FROM notifications WHERE id > ? AND title LIKE 'Việc mới%' AND title LIKE '%Kết quả họp%' AND entity_id = ?`, n0, x.sid).map((r) => r.u).join() === String(u), 'chuông Việc mới đúng một người');
+    const b = doc(() => tuyen.dungTuyen(P.admin, { loai: 'vi_pham', khoa: String(x.mid) })).buoc.find((y: any) => y.khoa === `meeting:${x.kq.id}` || y.viec?.id === x.kq.id);
+    assert(b.nguoi === ten(u) || !vpVai, `Tuyến: ${b.nguoi}`);
+    const cv = (pid: number) => (doc(() => myWork(loadPrincipal(pid), {})).items as any[]).filter((i) => i.key === `meeting_ket_qua:${x.kq.id}`);
+    assert(cv(u).length === 1, `Công việc của người giữ: ${cv(u).length}`);
+    if (vai.length === 2) assert(!cv(ds.branch_director.userId).length, 'GĐCN không giữ thì không có việc này');
+    xoaTuyen(); dongBo(2, 3);
+    const s = one(`SELECT id FROM meeting_phan WHERE phan = 'ket_qua' AND phoi_hop_id = ?`, hop()[0].id);
+    assert(giuViec('meeting', s.id).join() === String(cn(sosVai)), `SOS: ${giuViec('meeting', s.id).map(ten)}`);
+  }));
+
+  check('Đ51-2b · việc đang mở của GĐCN không nhảy sang CX; GĐCN hết vai thì về CX; CX giữ việc theo luật thì việc không nằm thêm ở Đang theo dõi', thu(() => {
+    xoaVaiHop('cx', 'branch_director');
+    const gd = nguoi('branch_director');
+    const x = lanXuLy(true);
+    assert(giuViec('meeting', x.kq.id).join() === String(gd.userId), 'dựng: GĐCN giữ');
+    const cx = nguoi('cx');
+    assert(giuViec('meeting', x.kq.id).join() === String(gd.userId), 'CX vào chi nhánh sau: GĐCN vẫn giữ');
+    conn.prepare("UPDATE user_roles SET status = 'revoked' WHERE user_id = ?").run(gd.userId);
+    assert(giuViec('meeting', x.kq.id).join() === String(cx.userId), 'GĐCN hết vai → CX');
+    const y = lanXuLy(true);
+    assert(giuViec('meeting', y.kq.id).join() === String(cx.userId) && one(`SELECT 1 FROM viec_theo_doi WHERE loai = 'meeting' AND ref_id = ? AND user_id = ?`, y.kq.id, cx.userId), 'dựng: CX giữ và có dòng theo dõi theo vai');
+    const td = JSON.stringify(doc(() => gv.viecTheoDoi(loadPrincipal(cx.userId))));
+    assert(!td.includes(`"loai":"meeting","refId":${y.kq.id},`), 'CX vừa giữ vừa theo dõi');
+    assert(!khoi(P.admin, 'meeting', y.kq.id).theoDoi.some((n: any) => n.id === cx.userId), 'panel: người giữ không đứng ở Người theo dõi');
   }));
 }

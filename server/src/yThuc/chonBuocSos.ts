@@ -59,7 +59,7 @@ function nguoiBuoc(sid: number, kinds: readonly string[]): BuocChon['nguoi'][] {
   const g = gvcnCuaEm(sid, demoToday());
   const hv = db().prepare('SELECT consultant_user_id AS tvv, branch_id AS cn FROM students WHERE id = ?').get(sid) as { tvv: number | null; cn: number | null };
   const cn = g.branchId ?? hv.cn;
-  const ids = kinds.map((k) => (laMeetingCx(k) ? ['xep_lich', 'ket_qua'].map((phan) => nguoiMeeting(phan, cn, chonNguoiLuat(phan, cn, sid, g.lopId), hv.tvv).u)
+  const ids = kinds.map((k) => (laMeetingCx(k) ? ['xep_lich', 'ket_qua'].map((phan) => nguoiMeeting(phan, cn, chonNguoiLuat(phan, cn, sid, false, g.lopId), hv.tvv, false).u)
     : laViecTvvBaoPh(k) ? nguoiGiuBaoPh(sid).slice(0, 1) : [g.gvcn]));
   const ten = new Map((db().prepare('SELECT id, full_name AS ten FROM users WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(ids.flat().filter(Boolean))) as { id: number; ten: string }[]).map((u) => [u.id, u]));
   return ids.map((x) => x.flatMap((u) => ten.get(u!) ?? []));
@@ -200,7 +200,7 @@ export function coNguoiLam(ph: readonly number[], tu: string, luot?: readonly nu
 function baoMeeting(ph: readonly number[], studentId: number): void {
   const phan = db().prepare(`SELECT id, phan, nguoi_luat AS u, branch_id AS cn FROM meeting_phan WHERE trang_thai = 'mo' AND phoi_hop_id IN (SELECT value FROM json_each(?))`)
     .all(JSON.stringify(ph)) as { id: number; phan: string; u: number | null; cn: number | null }[];
-  if (phan.length) baoHopMoi(phan, studentId, phan[0].cn);
+  if (phan.length) baoHopMoi(phan, studentId, phan[0].cn, false);
 }
 
 const DA_LAM = 'Việc đã có người làm. Khôi phục hoặc đề nghị bỏ từng bước.';

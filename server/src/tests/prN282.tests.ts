@@ -84,7 +84,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     assert(ds.length === 2 && ds[0].phan === 'xep_lich' && ds[1].phan === 'ket_qua' && ds.every((r) => r.trang_thai === 'mo' && r.student_id === x.sid && r.phoi_hop_id === null),
       JSON.stringify(ds));
     xoaNho();
-    const luat = gv.luatMeeting('xep_lich', ds[0].branch_id, ds[0].nguoi_luat), luatKq = gv.luatMeeting('ket_qua', ds[1].branch_id, ds[1].nguoi_luat);
+    const luat = gv.luatMeeting('xep_lich', ds[0].branch_id, ds[0].nguoi_luat, true), luatKq = gv.luatMeeting('ket_qua', ds[1].branch_id, ds[1].nguoi_luat, true);
     assert(!luat || luat.vai === 'scheduler', `Xếp lịch = BPXL: ${JSON.stringify(luat)}`);
     assert(!luatKq || ['branch_director', 'cx'].includes(luatKq.vai), `Kết quả = GĐCN / CX: ${JSON.stringify(luatKq)}`);
     const cx = cxMb();
@@ -264,7 +264,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     const x = lanRp4();
     const [xep] = phan(x.mid);
     xoaNho();
-    const nguoi = loadPrincipal(gv.nguoiMeeting('xep_lich', xep.branch_id, xep.nguoi_luat, one('SELECT consultant_user_id u FROM students WHERE id = ?', x.sid).u).u);
+    const nguoi = loadPrincipal(gv.nguoiMeeting('xep_lich', xep.branch_id, xep.nguoi_luat, one('SELECT consultant_user_id u FROM students WHERE id = ?', x.sid).u, true).u);
     xoaNho();
     const k = gv.xemGiaoViec(nguoi, 'meeting', xep.id);
     assert(k.meeting?.xuLyId === x.mid && k.meeting?.phoiHopId === null && !/RP 2\.1/.test(JSON.stringify(k)) && k.viPham === null && k.viecChinh === null, JSON.stringify({ m: k.meeting, t: k.tieuDe }));
@@ -285,7 +285,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     const x = lanRp4();
     const [xep] = phan(x.mid);
     xoaNho();
-    const giu = loadPrincipal(gv.nguoiMeeting('xep_lich', xep.branch_id, xep.nguoi_luat, one('SELECT consultant_user_id u FROM students WHERE id = ?', x.sid).u).u);
+    const giu = loadPrincipal(gv.nguoiMeeting('xep_lich', xep.branch_id, xep.nguoi_luat, one('SELECT consultant_user_id u FROM students WHERE id = ?', x.sid).u, true).u);
     xoaNho();
     bl.vietBinhLuan(P.admin, 'meeting', xep.id, { noiDung: 'PH rảnh sau 18:00' });
     xoaNho();
@@ -490,7 +490,7 @@ export async function runPrN282Tests(t: { check: any; assert: any; conn: any; P:
     assert(lai.every((r) => r.tao_luc.slice(0, 10) >= addDays(TODAY, -1) && r.han_chon === null), `hạn mới: ${lai.map((r) => [r.tao_luc, r.han_chon])}`);
     assert(lai.every((r) => r.branch_id === cnId('CP')), `chi nhánh mới: ${lai.map((r) => r.branch_id)}`);
     assert(lai[1].phu_trach_id === null, 'người được giao không có vai ở chi nhánh mới → về người theo luật');
-    for (const r of lai) assert(r.nguoi_luat === gv.chonNguoiLuat(r.phan, cnId('CP'), x.sid), `${r.phan}: người theo luật ở CP (${r.nguoi_luat})`);
+    for (const r of lai) assert(r.nguoi_luat === gv.chonNguoiLuat(r.phan, cnId('CP'), x.sid, true), `${r.phan}: người theo luật ở CP (${r.nguoi_luat})`);
     assert(lai.every((r) => cxTheo(r.id).includes(cxCp)), 'CX chi nhánh mới theo dõi');
     /* Thu hồi → Hoàn tác thu hồi, HV không đổi chi nhánh: hạn + người như trước. */
     const y = lanRp4();
