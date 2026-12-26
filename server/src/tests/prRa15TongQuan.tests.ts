@@ -38,7 +38,7 @@ export async function runPrRa15TongQuanTests(t: any) {
   check('gvQuaHanCungSoMoiHead · hai Head cùng chi nhánh thấy cùng "Người quá hạn" (người · việc), kể cả việc học thuật của chính Head đang xem', () => {
     const qh = (p: any) => d.quaHanCuaGv(myWork(p, { branchId: mb, nguoi: 'tat-ca', tachCuaToi: true }).dong!) as any[];
     const goc = qh(P.mbManager);
-    const gv = goc.find((r) => r.ownerId && r.ownerId !== P.mbManager.userId && ['cham-diem', 'case-hoc-thuat'].includes(d.nhomCuaViec(r)));
+    const gv = goc.find((r) => r.ownerId && r.ownerId !== P.mbManager.userId && d.laViecHocThuat(r));
     assert(gv, 'bộ demo cần việc chấm / Case quá hạn của một GV MB');
     const tom = (ds: any[]) => `${new Set(ds.map((x) => x.ownerId)).size} người · ${ds.length} việc · ${ds.map((x) => x.key).sort().join(',').length}`;
     let a = '', b = '';

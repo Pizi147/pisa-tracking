@@ -540,7 +540,7 @@ function dongDiem(it: WorkItem): { n: number; tuan: string | null; loai: string 
 
 /**
  * Ô THÔNG TIN — MỘT thứ tự cho mọi dòng, cha lẫn con (chủ SP 25/11): `{tuần} - {loại test} · {chi tiết…} · {GV}`.
- * Loại test chỉ ghi khi đề mục chưa nói (`loaiDaNoi`: Mock Test · Checkpoint · Chấm Speaking); không có tuần thì loại đứng đầu, không dấu "-" treo.
+ * Loại test chỉ ghi khi đề mục chưa nói (`loaiDaNoi`: Chấm Speaking); không có tuần thì loại đứng đầu, không dấu "-" treo.
  */
 const LOAI_THI = /^(?:(?:Progress|Final)(?: Test)?(?: \d+ ?%)?|Checkpoint|Mock(?: Test)?|MT\d+|Case)$/;
 export function xepTin(mau: readonly string[], loaiDaNoi: boolean, tuan: string | null): string[] {
@@ -596,11 +596,10 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   /* N353: "MT2, 3 · Thi 02/10/26" — đề mục / tên mục trên dòng đã nói "sau ngày thi"; việc không hạn nên cột Hạn trống. */
   if (it.key.startsWith('mt-thi:') && !daXong) return [it.tieuDe.replace(/ sau ngày thi · .*$/, ''), dich(it.statusLabel)];
   const cheo = mk === 'cham-cheo';
-  const loaiDaNoi = mk === 'mock' || mk === 'cp' || cheo;
   if (diem) {
     /* Chấm Speaking: tuần · số bài (môn S đã ở đề mục); cha nhiều tuần: "n bài · m quá hạn". */
     if (cheo) return xepTin([gop && it.baiQuaHan ? `${it.baiQuaHan} ${t('quá hạn')}` : ''], true, diem.tuan);   // N102: không đếm bài trên dòng
-    return xepTin([diem.loai ?? '', diem.mon], loaiDaNoi, diem.tuan);
+    return xepTin([diem.loai ?? '', diem.mon], false, diem.tuan);   // Đợt 39a-1: mục Chấm Test gồm mọi loại bài → dòng ghi loại
   }
   /* N126 ⑫ (mockup v30 d20): mục đã là "Thi thật" — không tên việc, không "Đã thi" lặp: chưa có điểm "{ngày thi}", chờ bước tiếp "{ngày} · Overall 7.0". */
   if (it.group === 'thi_that' || it.group === 'buoc_tiep') {
@@ -614,7 +613,7 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
   if (it.group === 'bo_sung_ho_so') return it.reason ? [it.reason.split(' · ').map((m) => dich(m.replace(/ \d+$/, ''))).join(' · ')] : [];   // d26: reason "Email 1 · Target 1" → "Email · Target"
   if (it.group === 'mgmt' && it.phu) return [it.phu];   // S9 PR 2 (mockup v30 b6): việc chính Chuyển lớp "→ lớp đích · từ tuần" — nguyên chữ máy chủ, không thêm tên loại (đầu nhóm đã có)
   if (it.group === 'mgmt' && it.classCode && it.hocVienLienQuan) return [tenViec(tenTrongDong(it))];   // ô HV đã ghi tên HV → tên việc ở đây, không "Việc con của: …"
-  if (it.group === 'bao_cao_ph' || it.group === 'bc_ph_qua_han') return mauBaoCaoPh(it, ghiLoai).map((x) => dich(x));
+  if (it.group === 'bao_cao_ph') return mauBaoCaoPh(it, ghiLoai).map((x) => dich(x));
   /* G4-18: dòng vừa xong không ghi tiến độ cũ (bàn giao, việc cả lớp). */
   const boNgucCanh = daXong && (it.group === 'ban_giao' || it.group === 'chot_len_ft' || it.group === 'ky_vong_dau_ra');
   const lead = ghiLoai && !it.ten ? tenLoaiNgan(it).replace(/^Trao đổi với PH\s*/, '').replace(/^./, (c) => c.toUpperCase()) : '';
@@ -656,7 +655,7 @@ function chiTiet(it: WorkItem, gop: boolean, diem: ReturnType<typeof dongDiem>, 
     const them = gop ? vao && t('vào {tuan}', { tuan: vao }) : it.nhomChuyenLop?.chiTiet;
     if (them) sau.push(them);   // sau `xepTin`: mã tuần không bị đẩy lên đầu dòng
   }
-  const xep = xepTin(hang, loaiDaNoi, tuanDong(it));
+  const xep = xepTin(hang, cheo, tuanDong(it));
   /* Dòng em của lô Chuyển lớp: chỉ "Lên MB ELE 02" (tên lô đã ở dòng cha — mockup L2c). */
   if (sau.length && !gop && 'conTen' in it) return [...xep.filter((x) => x !== t('Chuyển lớp')), ...sau].slice(0, 2);
   return (sau.length ? [...xep.slice(0, 1), ...sau] : xep).slice(0, 2);   // bốn ô, một dòng chữ: tuần - loại · kỹ năng / chi tiết — nhiều hơn thì ở panel
@@ -710,7 +709,7 @@ function OChiTiet({ it, chu, diem, tenO, mk, ghiMuc = false }: { it: WorkItem; c
   const tenMuc = !ghiMuc || viec || (it.group === 'mgmt' && mk.startsWith('khac')) || (ten && it.group !== 'ghi_ket_qua_pa') || (luot && !/^MT/.test(luot)) ? null : mk === 'khac' ? tenLoaiNgan(it) : tenMucCua(it);
   const them = mtThi ? mtThi[2] ?? '' : cha ? (it.conTong && !it.chonBuoc ? `· ${it.conXong ?? 0}/${it.conTong}` : '') : luot ? '' : chu.split(' · ')
     .map((x) => (ten && it.group.startsWith('meeting_') ? x.replace(/^họp\s+/i, '') : x))   // chủ SP 03/12: "Kết quả họp · họp 26/11" → "Kết quả họp · 26/11"
-    .filter((x) => x && x !== viec && !trungTenViec(ten, x) && !trungTenViec(tenMuc, x) && x !== (mk && nhanMucCv(mk)) && !(tenMuc && x === t('báo cáo quá hạn')) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
+    .filter((x) => x && x !== viec && !trungTenViec(ten, x) && !trungTenViec(tenMuc, x) && x !== (mk && nhanMucCv(mk)) && !(kn.length && LA_TEN_KN.test(x))).join(' · ');
   /* N428 (B2): lý do trao đổi và "Nhận thông tin" là chữ cần đọc — tên việc đứng trước mờ đi. */
   const chinh = (tenMuc ?? ten) === t('Trao đổi với PH') || (it.group === 'mgmt' && them.startsWith(t('Nhận thông tin')));
   return (
@@ -774,7 +773,7 @@ function DongA({ it, ghiLoai, mk, ghiMuc = false, cha, ...dong }: ChungDong & { 
   const boSung = it.group === 'bo_sung_ho_so';   // Bổ sung hồ sơ: không lớp — ô lớp trống, ô em "n HV", thông tin "Thiếu: …" (tên việc đã ở đề mục)
   /* [XM7] #2070 (SUA-GOP-2511): một em → ô lớp + ô em ghi đúng lớp · tên em (máy chủ trả `emBoSung`); nhiều em giữ "n HV", panel ghi tên + lớp từng em. */
   const motBs = boSung && it.emBoSung?.length === 1 ? it.emBoSung[0] : null;
-  const soEm = diem ? diem.n : gop ? emCon : chamS ? it.count ?? 0 : it.emTen?.length ? it.count ?? it.emTen.length : soTong || it.count || (it.group === 'bc_ph_qua_han' && Number(/\d+/.exec(it.statusLabel ?? '')?.[0])) || 0;
+  const soEm = diem ? diem.n : gop ? emCon : chamS ? it.count ?? 0 : it.emTen?.length ? it.count ?? it.emTen.length : soTong || it.count || 0;
   const aiChu = it.gopHien ? it.actionLabel!.split(' · ').map((x) => dich(x)).join(' · ')   // "3 HV" · "1 HV · 2 việc" (`gopDeHien`), chỉ đếm HV chưa xong
     : motEm ? tenEm : it.gopLop && it.soBai ? t('{n} bài', { n: it.soBai }) : soEm ? t('{n} HV', { n: soEm }) : null;
   /* N307 (mockup v45): dòng đợt theo dõi Báo cáo PH cùng khuôn — Lớp = mã lớp / "n lớp" (`studentName`) · HV = "Thiếu báo cáo" / "Thiếu n lớp" + ≤ 3 mã mờ · Việc = "Theo dõi {đợt}". */

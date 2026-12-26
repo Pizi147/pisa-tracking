@@ -50,7 +50,7 @@ export function TenLoTrinh({ d, onDoi }: { d: DongCacLoTrinh; onDoi: () => void 
   };
   return (
     <span ref={cum} className="inline-flex flex-col items-start gap-1.5 py-1.5">
-      <button type="button" className="appearance-none border-0 bg-transparent p-0 text-left font-bold text-slate-100 underline decoration-dotted underline-offset-4 hover:text-white"
+      <button type="button" className="appearance-none border-0 bg-transparent p-0 text-left font-bold text-slate-100 hover:text-white tai-cho"
         aria-expanded={mo} onClick={() => { setMo(!mo); setVua(null); }}>{ten}</button>
       {mo && (
         <span role="group" aria-label={t('Lộ trình')} className="flex flex-wrap gap-1.5" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setMo(false); } }}>

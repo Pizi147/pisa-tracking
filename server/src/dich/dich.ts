@@ -16,7 +16,7 @@ import { quyenBc, type LopBc } from '../classes/baoCaoPh.ts';
 import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { LOAI_GIAO, xemGiaoViec, type LoaiGiao } from '../worklist/giaoViec.ts';
 import { congBinhLuan, docLoaiBinhLuan } from '../worklist/binhLuan.ts';
-import { ENTRY_SKILLS, PERMISSIONS, canDich, tachTenMoTa } from '../../../shared/domain/index.ts';
+import { ENTRY_SKILLS, PERMISSIONS, canDich, moTaPa, tachTenMoTa } from '../../../shared/domain/index.ts';
 
 type Dong = { chu: string | null; studentId: number | null };
 type Nguon = { cot: readonly string[]; doc: (p: Principal, id: number, cot: string, kyNang: string | null, hv: number | null) => Dong };
@@ -116,7 +116,12 @@ export const NGUON_DICH: Record<string, Nguon> = {
       return { chu: r.chu, studentId: null };
     },
   },
-  case_interventions: { cot: ['description'], doc: theoCase('case_interventions') },
+  case_interventions: { cot: ['description'], doc: (p, id) => {   // PA "Khác": tên phương án hiện riêng, chỉ dịch phần Nội dung (cùng chữ web băm)
+    const r = mot('SELECT case_id, kind, description FROM case_interventions WHERE id = ?', id);
+    if (!r) throw notFound();
+    const { c } = kiemXemCase(p, r.case_id);
+    return { chu: moTaPa(r), studentId: c.eff_student_id ?? c.student_id ?? null };
+  } },
   case_followups: { cot: ['note', 'remaining_issue', 'decision_note'], doc: theoCase('case_followups') },
   ban_giao_mon: {
     cot: ['noi_dung'],

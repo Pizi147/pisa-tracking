@@ -1,46 +1,41 @@
-# Bàn giao PTA Plan · 26/12/2026 chiều
+# Bàn giao PTA Plan · 26/12/2026 tối
 
-Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_38d95601-3a0d-41fc-acb6-2867df44d982` (nén khoảng 19 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
+Đọc sau `CLAUDE.md` và `docs/pta/trang-thai.md`. Quy trình bàn giao: sổ tay F21. Phiên cũ: `local_b69f95c5-7172-4282-9a88-722f81904d0a` (26/12 tối nén 8 lần). Nhánh hoặc PR ghi ở đây có thể đã đi tiếp: xem `git log origin/main -5` và `gh pr list` trước.
 
-Số kế tiếp: luật **N510** · **Đợt 52** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
+Số kế tiếp: luật **N513** · **Đợt 54** · luật cứng **K32** · sổ tay **C24, F26**. (Đợt 39 đến 44 đã có số, chưa code.)
 
 ## Lời mở phiên (dán cho phiên mới)
 
 ```
-Bạn là PTA Plan, phiên planning mới của PISA Tracking (Opus bản mới nhất · high), nhận việc từ phiên local_38d95601-3a0d-41fc-acb6-2867df44d982. Tôi là Phong Đỗ, chủ SP, không biết code.
+Bạn là PTA Plan, phiên planning mới của PISA Tracking (Opus bản mới nhất · high), nhận việc từ phiên local_b69f95c5-7172-4282-9a88-722f81904d0a. Tôi là Phong Đỗ, chủ SP, không biết code.
 
 Làm theo thứ tự:
-1. Đặt tên phiên này là "PTA Plan" và ghim nó.
+1. Đặt tên phiên này là "PTA Plan" và bật Remote Control cho nó (tôi hay đi vắng, theo dõi từ điện thoại).
 2. Đọc CLAUDE.md, docs/pta/trang-thai.md, docs/pta/ban-giao-pta.md, rồi F18 đến F25 và C23 trong docs/pta/so-tay.md.
 3. Xem git status, git log origin/main -5, gh pr list. Tệp và git khác nhau thì tin git.
-4. Nhắn phiên cũ "đã nhận" kèm các việc đang dở. Phiên cũ trả lời xong thì bỏ ghim và cất phiên cũ.
-5. Làm tiếp mục "Việc dở" trong ban-giao-pta.md, từ trên xuống. Khung v75 lượt 4 đã gửi tôi, tôi sẽ góp ý hoặc duyệt ở phiên này.
+4. Nhắn phiên cũ "đã nhận" kèm các việc đang dở. Phiên cũ trả lời xong thì cất phiên cũ.
+5. Làm tiếp mục "Việc dở" trong ban-giao-pta.md, từ trên xuống.
 
 Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy trên màn. Không deploy, không nhắc deploy, không chạm dữ liệu thật, không đọc .env. Tự giao việc, chọn model và effort, tự rà, tự gộp PR đạt theo N439. Tôi góp ý mockup thì sửa đúng ý rồi gửi luôn, không soi lại theo vai (N494). Mockup chỉ đổi chỗ tôi bảo đổi; thứ web đang có mà tôi không nhắc thì giữ y nguyên; luôn xem ở giao diện tối trước. Tôi nhắc gì thì ghi plan.md ngay trong lượt. Kế hoạch viết đủ trước, chia việc nhỏ, ưu tiên cloud. Giữ phiên nhẹ theo F23; nén đủ 20 lần thì tự bàn giao. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". Commit và mô tả PR không có dòng ghi công.
 ```
 
-> **Chủ SP 26/12: "xong thì cho tôi prompt bàn giao sang session planning mới nhé".** Xong khung v75 lượt 4 (N496, `lan-4.md`) thì gửi bản vẽ kèm lời bàn giao để chủ SP tự dán.
+> **Chủ SP 26/12, đi vắng (N511):** "bảo các session và bạn làm tiếp đi nhé, giờ tôi đi vắng, chủ động làm mọi thứ, nếu chuyển sang session planning mới thì cũng bận remote control lên nhé". PTA tự rà, tự gộp PR đạt, tự mở phiên. Bàn giao thì phiên MỚI bật Remote Control (`mcp__ccd_session_mgmt__set_remote_control`; phiên phải chạy một lượt trước).
 
 ## Việc dở, theo thứ tự
 
-1. **Khung v75 và bản vẽ chương trình v76: ĐÃ DUYỆT 26/12 (N506, N507).** Lượt 1 Đợt 39 giao cloud: 39a-1 `claude/dot-39a-1-cay`, 39b-1 `claude/dot-39b-1-case-pa`, 39g `claude/dot-39g-khung-nut-mo`. PR nháp về thì rà theo dòng "PTA khi nhận PR" ở `loi-giao-39.md`, gộp, rồi mở lượt sau (lời giao có sẵn trong tệp đó).
-2. **Đợt 50 (chương trình):** `docs/superpowers/specs/2026-12-26-chuong-trinh-tu-do/50a.md`, `50b.md`; 50a giao được khi hai tệp đó đã rà, xem đụng tệp với Đợt 39 trước.
-3. **Đợt 40 đến 44:** thứ tự, phiếu và đề bài cho người viết chi tiết ở `ke-hoach.md` (mục 2, 4, 6). Viết chi tiết Đợt 40 khi Đợt 39 sắp xong.
-4. **Luật "ba vai chỉ soi lần đầu" (N494)** mới có ở `plan.md`. Sửa K10 trong `CLAUDE.md`, C23 trong `so-tay.md` và tệp nhớ `quy-trinh-lam-viec.md` thì chế độ tự động đã chặn một lần; hỏi chủ SP rồi mới sửa.
-5. Đợt 35 đến 38, 45, 46: XONG, vào main. **35b và 35d phải lên web cùng lần.** Lỗi nhỏ còn lại: `docs/superpowers/specs/2026-12-26-dot-37/de-sau.md`.
+1. **Lượt 1 XONG, vào main 26/12 18:30 (#3578, `4e7ab8832`):** 39a-1, 39b-1, 39g, 49a. Check 9.826 phép đạt.
+2. **Lượt 2, phiên cloud đang chạy:** Đợt 52 (`claude/dot-52-loi-nho`), 39b-3 (`claude/dot-39b-3-quay-lai-hoc`), 49b (`claude/dot-49b-chuong-duyet`), 39a-2, 39b-2. PR nháp về thì rà theo dòng "PTA khi nhận PR" ở `loi-giao-39.md` hoặc kế hoạch của đợt, gộp từng cái; 39b-3 thêm `/code-review high` và thử trên bản chép (K22). Nhiều PR về cùng lúc thì gộp chung một nhánh, một lượt check như #3578.
+3. **Trên máy, agent của phiên PTA (N512), mỗi cái một worktree cùng tên:** 40b-1 (`phong/dot-40b-1-khoi-phuc`), Đợt 51 (`phong/dot-51-ai-lam-gi`), 50a-1 (`phong/dot-50a-1-may-chu`). Xong thì PTA rà, check, mở PR, gộp; `node_modules` là junction, gỡ bằng `cmd /c rmdir`.
+4. **Lượt 3 trở đi, chưa mở:** 39a-3, 39c (sau 39a-2, 39b-2) rồi theo bảng. Chủ SP điều khiển từ xa thì app không cho mở phiên cloud: làm bằng agent trên máy, nhiều nhất ba cái cùng lúc (RAM). Đợt 53 đủ kế hoạch (`2026-12-26-dot-53/ke-hoach.md`): 53a làm ngay, 53b sau lượt 2, 53c sau 40b-2, 39a-3, 39c, 53d sau Đợt 44. Lượt 2 đã có PR #3581 (52) và nhánh 39b-3: ghép ở `phong/gop-52-39b3`, worktree `gop-2`, đang rà và thử bản chép.
+5. **Đợt 40 đến 44:** đủ kế hoạch chi tiết từng phiếu, câu hỏi đã chốt. Mở theo bảng "Các lượt chạy" ở mục 2 của `ke-hoach.md`; lời giao ở cuối mỗi tệp.
+6. **Luật "ba vai chỉ soi lần đầu" (N494)** mới có ở `plan.md`. Sửa K10 trong `CLAUDE.md`, C23 và tệp nhớ `quy-trinh-lam-viec.md` thì chế độ tự động đã chặn một lần: hỏi chủ SP rồi mới sửa.
+7. Khi mọi đợt sắp lên web đã vào main: lượt 2 của Đợt 48 (`2026-12-26-giam-doc-turso/ke-hoach.md` mục 6). **35b và 35d phải lên web cùng lần.**
 
 ## Đang chờ chủ SP
 
-**Khung v75:** đã duyệt (N506).
-**10 câu và 6 câu nhỏ: chủ SP đã trả lời (N499).** Ba câu giải thích lại cũng đã xong. Hai việc kiểu nhắc: bỏ (N500).
+**Chủ SP 26/12 tối: "cứ làm tiếp đi, xong hết thì báo tôi"**: không báo từng phần, chỉ nhắn khi có việc chặn hẳn. Sáu câu của Đợt 53 (mục "Phải hỏi chủ SP" trong kế hoạch đó) hỏi một lần ở báo cáo cuối.
 
-**39e:** ĐÃ VÀO MAIN 26/12 (#3556), check và rà bảo mật đạt.
-
-**Đợt 47** (`docs/superpowers/specs/2026-12-26-dot-47/ke-hoach.md`): 47a code xong, `ban-giao-47a.md` trên nhánh `claude/dot-47a-bo-viec-nhac`, đang check, chưa mở PR; vướng `server/src/tests/run.ts` với main sau #3563 (gộp main, chạy lại check); **47b ĐÃ VÀO MAIN 26/12 (#3561)**, check 9745 đạt, rà bảo mật đạt; việc sót ở cuối kế hoạch, mục "Để sau". 47a: PR nháp về thì đọc diff rồi gộp. Cloud đã push được. Đọc phiên cloud bằng `mcp__claude-code-remote__list_events`.
-
-**Đợt 49** (`docs/superpowers/specs/2026-12-26-dot-49/ke-hoach.md`, N503, N504): 49a thông báo và GVCN trả lại vi phạm, thẻ đã được bấm mở, nhánh `claude/dot-49a-thong-bao` (26/12 chiều chưa đẩy lên). **N505 chương trình tuỳ chỉnh:** bản vẽ `thiet-ke/v76/` đã duyệt (N507); kế hoạch Đợt 50 (50a, 50b) theo `docs/superpowers/specs/2026-12-26-chuong-trinh-tu-do/thiet-ke.md`. Số kế: **N510**, **Đợt 52**. **49b** (Head nhận chuông mọi yêu cầu, N508): mở phiên cloud ngay khi 49a vào main, phiếu ở mục 5 cùng tệp. Đợt 48 lượt 1 ĐÃ VÀO MAIN (#3563).
-
-**Đợt 51** (N509, `docs/superpowers/specs/2026-12-26-dot-51/`): họp SOS gặp HV, họp vi phạm gặp PH ưu tiên CX, mô tả ghi ai làm gì với ai. Lời giao đưa chủ SP 26/12 để dán ở account khác, nhánh `claude/dot-51-ai-lam-gi`; PTA không tự mở phiên trùng. PR nháp về: đọc diff, `/code-review high`, thử trên bản chép (đồng bộ lại SOS không sinh buổi họp thứ hai), rồi gộp.
+Không câu nào chặn việc. Việc 6 ở trên (sửa chữ luật K10) chờ một câu "được".
 
 **Chủ SP / Head tự làm:** `viec-sua-tay-25-12.xlsx` · địa chỉ, SĐT ở Quản trị › Chi nhánh · Head đổi người Case 321, 1027 · chọn lại tuần Writing MT2 cho một HV lớp UB FT 16 · đọc `docs/pta/pta-da-quyet.md` · ba việc skill: gỡ 14 superpowers cũ trên claude.ai, nối 21st cho cloud, mở một phiên cloud xem gói phong-bo-sung.
 
@@ -52,9 +47,7 @@ Web có mà khung chưa vẽ, lúc code phải GIỮ: "Mở tất cả lớp" v�
 
 ## Phiên con
 
-**26/12 14:40, phiên PTA mới đã nhận việc.** App không còn thấy phiên cũ `local_38d95601…` nên không nhắn, không cất được; đã đọc đoạn cuối bản ghi, không có việc dở ngoài tệp này. **39e đã xin mở phiên cloud** (`task_ea965ae1`, nhánh `claude/dot-39e-admin-lop`), chỉ làm các dòng "mở"; PR nháp về thì chạy `/security-review`.
-
-Không phiên nào đang chạy, không PR nào mở. "Duplicate skills cleanup" `local_474beb08-61b4-44ac-993c-3011cb947a20`: đừng cất. "MT FIX" `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02`: chủ SP bảo giữ nguyên. PTA không cất được phiên cloud: gộp xong thì báo chủ SP cất. App bỏ qua model và effort PTA ghi khi mở phiên cloud, lấy theo phiên mở.
+"Duplicate skills cleanup" `local_474beb08-61b4-44ac-993c-3011cb947a20`: đừng cất. "MT FIX" `local_2ed7ca3b-68cd-4991-8c44-26a89a637d02`: chủ SP bảo giữ nguyên. Không đụng nhóm LMS - Phong và phiên "Lập kế hoạch gói T3". PTA không cất được phiên cloud: gộp xong thì báo chủ SP cất. App bỏ qua model và effort PTA ghi khi mở phiên cloud, lấy theo phiên mở. Lượt do sự kiện tự động thì app không cho mở phiên cloud: mở sẵn trong lượt chủ SP nhắn, dặn phiên tự chờ.
 
 ## Biết mà chưa làm
 
@@ -85,7 +78,7 @@ Deploy 25/12 02:22, DB `pisatracking-261225`, main tới #3460. Vào main sau đ
 - Đồ cũ `<S>` = `C:\Users\Admin\AppData\Local\Temp\claude\s\915078917240\scratchpad`, chép cái cần sang scratchpad của mình:
   - `mo-gop.sh <nhánh> "<tiêu đề>"`: đẩy, mở, gộp PR tài liệu; sau đó tự về main, pull, xoá nhánh. `gop-code.sh <PR> <sha đủ> <nhánh>`. `quet-ten2.py`: quét tên HV trước khi commit ("Xếp lịch" là báo nhầm).
   - `v75/lib.mjs`, `chup74b.mjs`, `ghep.py`: chụp tệp mockup và ghép ảnh. `v75/nen/`: chụp thêm màn web (`sh mo.sh` mở web dữ liệu giả ở cổng 4477 / 5477, `node chup.mjs '<lọc>' <số luồng>`, `sh tat.sh`; `them.py` đã chạy, không chạy lại). Thêm màn ở `canh.mjs`.
-  - `chep/q.py "SELECT …"`: hỏi bản chép dữ liệu thật, chỉ đọc.
+  - `chep/q.py` cũ đã bị dọn. Bản mới (từ `mig.sqlite`): `python C:/Users/Admin/AppData/Local/Temp/claude/s/686234071038/scratchpad/chep/q.py "SELECT …"`, chỉ đọc.
   - Đường nối `node_modules` ở `v75/app`, `mt0`, `ra34`: gỡ bằng `cmd /c rmdir`, không xoá đệ quy.
 - Bản chép dữ liệu thật (`chep/`, `mt0/`, `D:/Github/pisa-mig/mig.sqlite`): không commit, không đưa lên cloud; `mig.sqlite` chỉ đọc.
 - Tài khoản thử trên bản chép: Quản trị 6 · Head 35, 60, 64 · GĐCN 33, 40, 32, 23 · TVV 73, 68, 69, 74 · CX 72, 70 · BPXL 75, 79, 86 · Admin 56, 59, 65 · GVCN 11, 31, 44, 8, 21. Vai trong dữ liệu giả của v75: 7 GVCN · 9 GV Speaking · 10 GV L R W · 2 Head · 26 Admin · 27, 28 TVV · 33 BPXL.

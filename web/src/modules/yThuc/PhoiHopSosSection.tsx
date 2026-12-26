@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChipSos } from '../../ui/ChipSos.tsx';
@@ -134,7 +135,7 @@ export function TheSos({ t: luot, cot1 = 'luot', onGoAcademic, onChanged, gon = 
       <div className="border-t pt-3 first:border-t-0 first:pt-0" style={{ borderColor: 'var(--line)' }}>
         <div className="flex flex-wrap items-center gap-2.5">
           {cot1 === 'hocVien' && (
-            <Link to={`/hoc-vien/${luot.studentId}?tab=y-thuc&sub=phoi-hop`} className="text-[14px] font-semibold text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline max-sm:flex max-sm:min-h-[44px] max-sm:items-center">{luot.studentName}</Link>
+            <Link to={`/hoc-vien/${luot.studentId}?tab=y-thuc&sub=phoi-hop`} className="text-[14px] font-semibold text-slate-100 max-sm:flex max-sm:min-h-[44px] max-sm:items-center di-trang">{luot.studentName}</Link>
           )}
           {/* PHOI-HOP-SOS-INFO: chip chỉ "SOS n" (kỹ năng trượt nằm trong thẻ kết quả bên cạnh — một chỗ, không lặp). */}
           {!luot.nhanDot && luot.sosLevel !== null && <ChipSos muc={luot.sosLevel} kyNang={luot.kyNangNgan} hienKyNang={false} dot={`MT${luot.attemptNo}`} ten={luot.studentName} tinh />}
@@ -258,7 +259,7 @@ function ActionRow({ a, canAct, onChanged }: { a: CoordAction; canAct: boolean; 
           {dongPhu && <span className="block text-xs text-slate-500 mt-0.5">{dongPhu}</span>}
           {a.noiDung && a.noiDung.length > 0 && (
             <details className="mt-1">
-              <summary className="cursor-pointer text-xs text-slate-400">{a.status === 'done' ? t('Nội dung đã báo TVV') : t('Nội dung gửi TVV')} ({a.noiDung.length})</summary>
+              <summary className="flex w-fit cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden text-xs text-slate-400"><MuiChev noi nho mo={false} />{a.status === 'done' ? t('Nội dung đã báo TVV') : t('Nội dung gửi TVV')} ({a.noiDung.length})</summary>
               {a.noiDungLaHienTai && <p className="m-0 mt-1 text-xs text-slate-500">{t('Chưa lưu nội dung lúc báo — dưới đây là nội dung hiện tại')}</p>}
               <ol className="m-0 mt-1 space-y-1 pl-4 text-xs text-slate-300">
                 {a.noiDung.map((x, i) => <li key={i}><ChuNhe chu={x} /></li>)}

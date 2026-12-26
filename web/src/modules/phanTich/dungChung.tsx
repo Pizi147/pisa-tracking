@@ -50,7 +50,7 @@ export const doanNut = (bat: boolean) => `focus-visible:!outline-offset-[-2px] i
 export { OChonThuong as OChon } from '../../ui/OChonThuong.tsx';
 
 /** V8-PT: số trong chip Đạt / SOS không gạch chân, mang màu chip (chip đã là ô bấm — mockup `.chip-so`). */
-export const SO_TRONG_CHIP = '!no-underline !text-inherit !font-semibold';
+export const SO_TRONG_CHIP = '!text-inherit !font-semibold';
 
 /** PT-GON (M7): khung rỗng của Phân tích — MỘT câu ở đầu khung (không căn giữa khung cao, không câu phụ) + nút (Xem Toàn bộ). */
 export function RongDau({ chu, nut, goi }: { chu: string; nut?: ReactNode;

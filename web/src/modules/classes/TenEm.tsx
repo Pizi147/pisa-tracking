@@ -1,3 +1,4 @@
+import { MuiTenMo } from '../../ui/HangNhom.tsx';
 import type { MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { duongHoSoHocVien, ngay, type NguCanhDs } from '@shared/domain/index.ts';
@@ -16,9 +17,7 @@ export function TenEm({ s, mo, onMo, ds }: { s: { id: number; fullName: string; 
       {s.xemHoSo === false
         ? <span className="ten-hv min-w-0 font-semibold" style={{ color: 'var(--text)' }}>{s.fullName}</span>
         : <Link className="ten-hv ten-ho-so min-w-0"   /* N55 (thay AU-GON A1-12): 1440 lẫn 375 tên em xuống dòng, không "…" */ to={duongHoSoHocVien(s.id)} state={{ ds }}>{s.fullName}</Link>}
-      <button type="button" className="lt-mo-ct ten-mo" aria-expanded={mo} aria-controls={`mo-${s.id}`} aria-label={t('Chi tiết {ten}', { ten: s.fullName })} onClick={onMo}>
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" /></svg>
-      </button>
+      <MuiTenMo mo={mo} onMo={onMo} nhan={s.fullName} doc={t('Chi tiết {ten}', { ten: s.fullName })} aria-controls={`mo-${s.id}`} cl="ml-1.5" />
     </span>
   );
 }

@@ -20,13 +20,12 @@ import { MuiTen } from '../cases/SkillBoard.tsx';
 import { Nhan } from '../../ui/Nhan.tsx';
 import { PhanTichLopTab } from './PhanTichLopTab.tsx';
 import { TabBaoCaoPh } from './TabBaoCaoPh.tsx';
-import { DOT_XUAT_FT, DOT_XUAT_THUONG, TAB_HO_SO_LOP_NHAN, badgeTab, dongTab, laViecChamCheo, ngay, tabCuaViec, tabHienCuaLop, tabMacDinhLop, vaiXemHocVien, xemYThucTheoVai, type TabHoSoLop } from '@shared/domain/index.ts';
+import { DOT_XUAT_FT, DOT_XUAT_THUONG, TAB_HO_SO_LOP_NHAN, badgeTab, dongTab, laViecChamCheo, laViecYThucLop, ngay, tabHienCuaLop, tabMacDinhLop, vaiXemHocVien, xemYThucTheoVai, type TabHoSoLop } from '@shared/domain/index.ts';
 import { useSession } from '../../lib/session.tsx';
 import { TabTongKetLop } from './TabTongKetLop.tsx';
 import { ThanhViecLop, duongViecLop, laGvThuan, useViecLop } from './ThanhViecLop.tsx';
 import { moCaDong } from '../congViec/lamTaiCho.ts';
 import { BocThan } from '../congViec/KhungViecChung.tsx';
-import { chipViecLop } from '../congViec/LopCuaToi.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { CuoiKhoaLop } from './CuoiKhoaLop.tsx';
 import { LichSuThayDoi } from '../../ui/LichSuThayDoi.tsx';
@@ -211,13 +210,11 @@ export default function ClassOverviewPage() {
   /* AUDIT-2111 B2-03: badge tab = `badgeTab` như Công việc (số = cần làm ngay; rê chuột "m quá hạn trong n việc"); không việc gấp → viên mờ n việc. */
   const soTab = (ds: readonly WorkItem[]) => { if (!ds.length) return {}; const b = badgeTab(ds, homNay ?? ''); return b.so ? { badge: b } : { so: b.n }; };
   const vBc = bcDu && bcDu === bc?.dot ? [] : laViec.filter((x) => x.group === 'bao_cao_ph');
-  /* Ý thức: CÙNG dòng với chip "Ý thức" của dải Việc cần làm (`chipViecLop`: `dongToi` → `dongTab`, gắn lớp) — trước đếm số EM (`canhBaoYThuc`). */
-  const dongYThuc = dongTab((viecLop.data?.dongToi ?? []).filter((x) => !laViecChamCheo(x) && tabCuaViec(x) === 'y-thuc'), moCaDong)
+  /* Ý thức: CÙNG dòng với khối trong tab (`ClassYThucCard`) — Vi phạm, Trao đổi với PH và cả Phối hợp SOS, Tình hình học tập (`laViecYThucLop`; hai mục này ở Công việc thuộc Học thuật). */
+  const dongYThuc = dongTab((viecLop.data?.dongToi ?? []).filter((x) => !laViecChamCheo(x) && laViecYThucLop(x)), moCaDong)
     .filter((x) => x.classId === data.id || !!x.con?.some((c) => c.classId === data.id));
-  /* N126 ⑤ (#40, PTA 02/12 "cùng số liệu cùng nguồn"): số tab Ý thức = SỐ của chip "Ý thức · n" ở dải Việc cần làm (CHÍNH `chipViecLop`, nghĩa "việc cần làm"),
-     không còn số "cần làm ngay" riêng (trước: tab "1" cạnh chip "9"). Màu vẫn theo `badgeTab` (đỏ quá hạn · vàng hôm nay · mờ khi không gấp). */
-  const chipYt = chipViecLop(viecLop.data?.dongToi ?? [], data.id, moCaDong).find((c) => c.tab === 'y-thuc');
-  const soTabYt = () => { if (!chipYt) return {}; const b = badgeTab(dongYThuc, homNay ?? ''); return b.so ? { badge: { ...b, so: chipYt.so } } : { so: chipYt.so }; };
+  /* N126 ⑤ (#40, PTA 02/12): số tab = SỐ VIỆC của khối đó (đơn vị đếm như badge), không phải số "cần làm ngay". Màu vẫn theo `badgeTab` (đỏ quá hạn · vàng hôm nay · mờ khi không gấp). */
+  const soTabYt = () => { if (!dongYThuc.length) return {}; const b = badgeTab(dongYThuc, homNay ?? ''); return b.so ? { badge: { ...b, so: b.n } } : { so: b.n }; };
   const badgeTabLop = (k: TabHoSoLop) => (k === 'y-thuc' ? soTabYt() : k === 'bao-cao-ph' ? soTab(vBc) : {});
   const dong = () => { setViec(null); setOPc(null); };
   const bgLenh = Number(params.get('ban-giao')) || 0;

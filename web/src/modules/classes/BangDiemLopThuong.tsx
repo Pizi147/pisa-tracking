@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import type { NguCanhDs, NhanYThucEm } from '@shared/domain/index.ts';
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -164,7 +165,7 @@ export function BangDiemLopThuong({ classId, maLop, quyen, onDoi, chuongTrinh = 
   const khoiBoTro = boTro.length > 0 && (
     <details className="group/bt border-t" style={{ borderColor: 'var(--line)' }} open>
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-4 text-[14px] font-bold text-slate-100">
-        <svg aria-hidden viewBox="0 0 16 16" width="14" height="14" className="shrink-0 -rotate-90 fill-none stroke-current text-dim transition-transform group-open/bt:rotate-0 motion-reduce:transition-none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 6L8 10.5 12.5 6" /></svg>
+        <MuiChev noi mo={false} />
         {t('Đã chuyển · đang bổ trợ')}
         <span className="inline-flex h-[22px] items-center rounded border px-1.5 text-xs font-bold tabular-nums" style={{ borderColor: 'var(--line-strong)' }}>{t('{n} HV', { n: boTro.length })}</span>
       </summary>
@@ -557,7 +558,7 @@ function ViecTiepCase({ c, ct, homNay, kn, onMo }: { c: CaseCua; ct: string | nu
   return (
     <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
       <button type="button" onClick={() => onMo({ caseId: c.id, viec: loai, paId: d?.paId ?? undefined })} title={viec.title}
-        className={choQl ? 'cursor-pointer border-0 bg-transparent p-0 text-left text-[13px] font-medium text-dim hover:text-slate-100 max-sm:min-h-[44px]' : 'btn h-8 whitespace-nowrap px-2.5 text-[13px] max-sm:h-11'}>
+        className={choQl ? 'tai-cho cursor-pointer border-0 bg-transparent p-0 text-left text-[13px] font-medium text-dim hover:text-slate-100 max-sm:min-h-[44px]' : 'btn h-8 whitespace-nowrap px-2.5 text-[13px] max-sm:h-11'}>
         {choQl ? t('Chờ Head duyệt') : tach.nut}<span className="sr-only"> – {tenMon(ct, c.topic ?? kn)}</span>
       </button>
       {!choQl && c.viecTiep?.han && c.viecTiep.loaiHan && <ChipHan loai={c.viecTiep.loaiHan} han={c.viecTiep.han} ky={c.viecTiep.ky} vien />}

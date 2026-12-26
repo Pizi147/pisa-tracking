@@ -22,8 +22,8 @@ Chủ SP giao PTA tự quyết, không vẽ lại khung. Phần này THAY luật
 Mọi mũi tên mở ra nội dung ngay bên dưới (hàng lớp, tháng, kỹ năng, đợt cũ, "SOS cũ · n", "Lớp đã học", khối gập) dùng MỘT thành phần ở `ui/HangNhom.tsx`.
 
 - Ô vuông 26 px, bo 7 px, mũi tên nét 1.8 cỡ 14 px, màu `--text`. Hàng thấp dưới 36 px dùng cỡ 22 px.
-- Nổi: nền sáng hơn nền hàng một bậc (`--nut-noi`, khai ở cả giao diện tối và sáng), viền `--line-strong`, bóng nhỏ phía dưới, một vệt sáng mảnh ở mép trên. Không nền xám pha từ màu chữ (T2).
-- Trỏ: viền màu nhấn, bóng rộng hơn một chút. Bấm xuống: hết bóng. Đang mở: mũi tên quay xuống, nền `--accent-soft`, viền màu nhấn nhạt.
+- Hơi 3D (chủ SP 26/12, xem ảnh bản đầu: "để màu nó cùng với hàng luôn k cần nổi cộm lên vậy đâu, có khung rồi làm nó trông kiểu hơi 3d một tí là được rồi"): nền cùng màu hàng, viền `--nut-noi-vien`, một vệt sáng mảnh ở mép trên, mép dưới dày 2 px. Không nền xám pha từ màu chữ (T2).
+- Trỏ: viền màu nhấn, bóng rộng hơn một chút. Bấm xuống: hết bóng. Đang mở: mũi tên quay xuống, viền màu nhấn nhạt, nền vẫn cùng màu hàng.
 - Hàng mà cả hàng là nút: vẽ cùng dáng ở `<span aria-hidden>`, trỏ đâu trên hàng thì nút cũng sáng lên. Không lồng nút trong nút.
 - Vùng bấm không nhỏ hơn hiện nay. `prefers-reduced-motion`: không xoay.
 - KHÔNG áp cho: mũi tên của ô chọn, menu, bộ lọc xổ xuống; ‹ › sang HV hoặc lượt trước, sau; "›" cuối chữ dẫn sang trang.

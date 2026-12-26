@@ -137,7 +137,7 @@ export function NhatKyMuc({ muc, quanTri }: { muc: Muc; quanTri: boolean }) {
         <h3 className="m-0 text-[14px] font-bold text-slate-100">{t('Nhật ký')}</h3>
         {dong.length > 0 && <BadgeMo so={dong.length} />}
         {quanTri
-          ? <Link className="ml-auto text-[13px] font-semibold" to={`/quan-tri?tab=config&muc=${muc}`}>{t('Xem tất cả')} ›</Link>
+          ? <Link className="di-trang ml-auto text-[13px] font-semibold" to={`/quan-tri?tab=config&muc=${muc}`}>{t('Xem tất cả')} ›</Link>
           : <button type="button" className="btn btn-sm ml-auto max-sm:min-h-[44px]" onClick={() => { setMucPanel(''); setMoPanel(true); }}>{t('Xem tất cả')}</button>}
       </div>
       {r.error ? <div className="p-3"><ErrorState message={r.error.message} hint={r.error.hint} status={r.error.status} onRetry={r.reload} /></div>

@@ -47,7 +47,7 @@ export function DauTrangTq({ ben, ky, lienKet }: { ben?: ReactNode; ky?: { tu: s
       {(ben || !!lienKet?.length) && (
         <span className="flex flex-wrap items-center gap-x-3.5 gap-y-2 max-sm:w-full sm:ml-auto">
           {!!lienKet?.length && <span className="flex flex-wrap items-center gap-x-4">{lienKet.map((l) => (
-            <Link key={l.to} to={l.to} title={l.goiY} className="inline-flex items-center whitespace-nowrap text-sm font-semibold text-[color:var(--accent)] no-underline hover:underline max-sm:min-h-[44px]">{l.nhan} ›</Link>
+            <Link key={l.to} to={l.to} title={l.goiY} className="inline-flex items-center whitespace-nowrap text-sm font-semibold text-[color:var(--accent)] max-sm:min-h-[44px] di-trang">{l.nhan} ›</Link>
           ))}</span>}
           {ben && <span className="flex flex-wrap items-center gap-2 max-sm:w-full">{ben}</span>}
         </span>
@@ -172,7 +172,7 @@ export function OViecCuaToi({ dai, khongBam, lienKet }: { dai?: boolean; /** GD-
   const viec = useSoViecCuaToi();
   if (!session?.nav?.workSupport) return null;
   if (dai) {
-    const nhan = session.nav.work && !khongBam ? <Link to="/cong-viec" className="font-semibold text-[color:var(--accent)] no-underline hover:underline">{t('Việc')} ›</Link> : t('Việc');
+    const nhan = session.nav.work && !khongBam ? <Link to="/cong-viec" className="font-semibold text-[color:var(--accent)] di-trang">{t('Việc')} ›</Link> : t('Việc');
     return (
       <ODai nhan={nhan} phu={!!viec?.viecQuaHan && <span className="font-semibold text-bad">{t('{n} quá hạn', { n: viec.viecQuaHan })}</span>}>
         <SoTinh n={viec?.viec ?? '…'} />
@@ -189,14 +189,14 @@ export function OViecCuaToi({ dai, khongBam, lienKet }: { dai?: boolean; /** GD-
   if (lienKet) {
     if (!bam) return <span className="text-sm text-dim max-sm:min-h-[44px]">{t('Việc của tôi')} · <span className="tabular-nums">{n ?? '…'}</span></span>;
     return (
-      <Link to={den} className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-[color:var(--accent)] no-underline hover:underline max-sm:min-h-[44px]">
+      <Link to={den} className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-[color:var(--accent)] max-sm:min-h-[44px] di-trang">
         {t('Việc của tôi')} · <span className="tabular-nums">{n}</span>{qh > 0 && <span className="font-semibold text-bad">({t('{n} quá hạn', { n: qh })})</span>} ›
       </Link>
     );
   }
   return <ChiSo ten={bam ? `${t('Việc của tôi')} ›` : t('Việc của tôi')} ky={t('hiện tại')}
     giaTri={bam ? <SoDen n={n!} to={den} className="so-chinh" /> : n === 0 ? <span className="font-normal text-faint">0</span> : n ?? '…'}
-    mau={qh ? (bam ? <Link to={`${den}${den.includes('?') ? '&' : '?'}loc=qua-han`} className="font-semibold text-bad underline underline-offset-[3px]">{t('{n} quá hạn', { n: qh })}</Link>
+    mau={qh ? (bam ? <Link to={`${den}${den.includes('?') ? '&' : '?'}loc=qua-han`} className="font-semibold text-bad di-trang">{t('{n} quá hạn', { n: qh })}</Link>
       : <span className="font-semibold text-bad">{t('{n} quá hạn', { n: qh })}</span>) : null} />;
 }
 

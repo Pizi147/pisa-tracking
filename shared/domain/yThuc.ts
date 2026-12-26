@@ -15,6 +15,7 @@ import { hanTai } from './hanMacDinh.ts';
 import { ENTRY_SKILLS } from './skills.ts';
 import { CHUONG_TRINH_KHONG_CHIA_MON, boMonLich, programmeOf } from './normal.ts';
 import { hanTheoNgay } from './cases.ts';
+import { NGAY_HOAN_VIEC_CON } from './baoPhTvv.ts';
 import { addDaysIso } from './sos.ts';
 import { mondayOfDate } from './week.ts';
 import { ngayTheoGioVN } from './display.ts';
@@ -253,6 +254,8 @@ export type ViPhamVao = {
   ghiNhan?: string | null;
   /** N246: ngày (giờ VN) Khôi phục gần nhất — hạn chờ quyết đặt lại từ đây. */
   khoiPhuc?: string | null;
+  /** N504: ngày (giờ VN) GV gửi lại vi phạm bị trả gần nhất — hạn xử lý không sớm hơn `NGAY_HOAN_VIEC_CON` ngày từ đây (như Trao đổi với PH). */
+  guiLai?: string | null;
   /** LG-12: người ghi yêu cầu GVCN xử lý (`yeu_cau_xu_ly`) · ngày GVCN "Không xử lý" (null = chưa / đã Hoàn tác). */
   yeuCau?: boolean; khongXuLy?: string | null;
   /** N50 (5) (rà PTA ④): Quản lý "Không xử lý" VƯỢT luật — vi phạm ra khỏi luật 3 / 2 tuần như đã đóng (việc xử lý hết). */ vuotLuat?: boolean;
@@ -375,15 +378,17 @@ export function trangThaiViPham(v: ViPhamVao, batBuoc: string | null, n: NguCanh
 function hanChoQuyet(v: ViPhamVao, n: NguCanhHan): string | null {
   if (n.tamDung || n.dangDi) return null;
   const moc = maxNgay(v.reportedOn, v.khoiPhuc, n.mocLop, n.xongGanNhat)!;
-  return hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay);
+  return hoanGuiLai(v, hanTheoNgay(moc, hanTai('xu_ly_vi_pham', moc).ngay));
 }
+/** N504: GV vừa gửi lại → hạn = muộn hơn (hạn cũ, 3 ngày tính cả ngày gửi), không rút ngắn. */
+const hoanGuiLai = (v: ViPhamVao, han: string): string => (v.guiLai ? maxNgay(han, hanTheoNgay(v.guiLai, NGAY_HOAN_VIEC_CON))! : han);
 /** Vi phạm chưa đóng: bắt buộc (hạn / quá hạn) · Không xử lý · Chờ GVCN quyết. `cho`: chưa ghi nhận (hạn chờ quyết còn tính). */
 function trangThaiChua(v: ViPhamVao, batBuoc: string | null, cho: boolean, n: NguCanhHan): TrangThaiViPhamKq {
   if (batBuoc) {
     const k = 'can_xu_ly';
     if (n.tamDung) return { t: k, nhan: TRANG_THAI_VP_LABEL[k], han: null, quaHanNgay: null, lyDoQuaHan: null };
     const mocBb = maxNgay(batBuoc, n.mocLop)!;
-    const hanBb = hanTheoNgay(mocBb, hanTai('xu_ly_vi_pham', mocBb).ngay);   // QTV2-HAN
+    const hanBb = hoanGuiLai(v, hanTheoNgay(mocBb, hanTai('xu_ly_vi_pham', mocBb).ngay));   // QTV2-HAN
     const hanCho = cho && !v.khongXuLy ? hanChoQuyet(v, n) : null;
     const han = hanCho && hanCho < hanBb ? hanCho : hanBb;   // N246 luật 3: hạn = min(hạn chờ quyết, hạn bắt buộc) — không lùi
     if (n.homNay > han) {

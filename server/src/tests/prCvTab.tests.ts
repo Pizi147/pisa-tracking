@@ -28,8 +28,8 @@ export async function runPrCvTabTests(t: { check: any; assert: any; P: any; TODA
     assert(muc.map((m: any) => m.key).join('|') === 'mo-ta|pa|kq-pa' && muc[1].label === 'Phương án', muc.map((m: any) => m.key).join('|'));
     assert(muc[1].items.map((x: any) => x.key).join('') === 'db' && muc[1].quaHan === 1 && muc[0].quaHan === 1, 'quá hạn lên đầu mục (cùng lớp), đếm quá hạn mỗi mục');
     const sc = d.chiaMucTab([v('s1', 'score', 'normal', '2026-11-20', 'mock'), v('s2', 'score', 'normal', '2026-11-20', 'final'), v('s3', 'score', 'normal', '2026-11-20', 'checkpoint')]);
-    assert(sc.map((m: any) => m.label).join('|') === 'Mock Test|Progress / Final|Checkpoint', 'mục Chấm bài theo loại bài');
-    assert(d.tabCuaViec({ group: 'score', key: d.KHOA_CHAM_SPEAKING }) === 'cham-diem' && d.mucCuaViec({ group: 'score', key: d.KHOA_CHAM_SPEAKING }) === 'cham-cheo' && d.tabCuaViec({ group: 'ban_giao', key: 'k' }) === 'ho-so', 'CV-M1: Speaking là mục của Chấm bài; Bàn giao ở Hồ sơ & lộ trình');
+    assert(sc.map((m: any) => m.label).join('|') === 'Chấm Test' && sc[0].items.length === 3, 'Đợt 39a-1: mọi loại bài chung mục Chấm Test');
+    assert(d.tabCuaViec({ group: 'score', key: d.KHOA_CHAM_SPEAKING }) === 'case-hoc-thuat' && d.mucCuaViec({ group: 'score', key: d.KHOA_CHAM_SPEAKING }) === 'cham-cheo' && d.tabCuaViec({ group: 'ban_giao', key: 'k' }) === 'ho-so', 'CV-M1: Speaking chung là mục của Học thuật; Bàn giao ở Hồ sơ & lộ trình');
   });
 
   check('CVT-2 · /my-work thật (GV, QL Tất cả, TVV): mỗi dòng một tab có trong thứ tự cố định + một mục ≠ "Khác"; tổng dòng tab (trừ chấm chéo) = demDongViec', () => {
@@ -147,12 +147,12 @@ export async function runPrCvTabTests(t: { check: any; assert: any; P: any; TODA
       v('h1', 'thi_that', '2026-08-15', { ...L10 }), v('h2', 'thi_that', '2026-08-14', { studentName: 'Bình' }), v('h3', 'thi_that', '2026-08-01'), v('m1', 'mgmt', '2026-07-30'), v('m2', 'mgmt', '2026-08-02', { classCode: '' }), v('m3', 'mgmt', '2026-08-01')];
     const m = d.gopLuuTru(ds);
     const tom = (k: string) => m.find((x: any) => x.key === k).lop.map((n: any) => `${n.khoa}:${n.items.map((x: any) => x.key).join('')}`).join(' ');
-    const mong = { mock: 'CP FT 2:s5s3s4 CP FT 10:s1 :s6', pf: 'CP FT 2:s2', 'mo-ta': 'CP FT 2:c3c1c0', pa: 'CP FT 2:c2', 'phoi-hop': 'CP FT 2:p2p1p0', 'thi-that': 'CP FT 2:h3h2 CP FT 10:h1', khac: 'CP FT 2:m3m1 :m2' };   // N427: bỏ mục "Việc được giao", việc giao tay không hạng mục ở Vận hành › Khác
+    const mong = { 'cham-test': 'CP FT 2:s5s3s4s2 CP FT 10:s1 :s6', 'mo-ta': 'CP FT 2:c3c1c0', pa: 'CP FT 2:c2', 'phoi-hop': 'CP FT 2:p2p1p0', 'thi-that': 'CP FT 2:h3h2 CP FT 10:h1', khac: 'CP FT 2:m3m1 :m2' };   // N427: bỏ mục "Việc được giao", việc giao tay không hạng mục ở Vận hành › Khác
     for (const [k, x] of Object.entries(mong)) assert(tom(k) === x, `${k}: ${tom(k)} ≠ ${x}`);
     assert(m.reduce((n: number, x: any) => n + x.lop.reduce((k: number, g: any) => k + g.items.length, 0), 0) === ds.length, 'không mất dòng');
     /* "Xem thêm": dòng tải sau vào đúng lớp, thứ tự dòng cũ không đổi. */
     const it = (x: any) => x.lop.flatMap((g: any) => g.items);
-    const truoc = it(d.gopLuuTru(ds.slice(0, 4)).find((x: any) => x.key === 'mock')), sau = it(m.find((x: any) => x.key === 'mock'));
+    const truoc = it(d.gopLuuTru(ds.slice(0, 4)).find((x: any) => x.key === 'cham-test')), sau = it(m.find((x: any) => x.key === 'cham-test'));
     assert(sau.filter((x: any) => truoc.includes(x)).map((x: any) => x.key).join() === truoc.map((x: any) => x.key).join(), 'thứ tự dòng cũ');
   });
 }

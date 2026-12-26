@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
@@ -159,7 +160,7 @@ export function LichSuViPham({ id, hn }: { id: number; hn: string }) {
     <div>
       <button type="button" aria-expanded={mo} aria-controls={ma} onClick={() => setMo((x) => !x)}
         className="inline-flex min-h-[44px] items-center gap-1.5 border-0 bg-transparent p-0 text-[13px] font-semibold text-dim hover:text-[color:var(--accent)] sm:min-h-0">
-        <span aria-hidden className={`inline-block transition-transform ${mo ? 'rotate-90' : ''}`}>›</span>{t('Lịch sử vi phạm')}{data ? ` · ${data.history.length}` : ''}
+        <MuiChev noi nho mo={mo} />{t('Lịch sử vi phạm')}{data ? ` · ${data.history.length}` : ''}
       </button>
       {mo && <div id={ma} className="pt-1.5">
         {!data ? <span className="text-[13px] text-dim">{t('Đang tải…')}</span>

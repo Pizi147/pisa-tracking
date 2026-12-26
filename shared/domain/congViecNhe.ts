@@ -13,7 +13,7 @@ export const viecGapCuaGv = (it: { due?: string | null }, homNay: string): boole
  */
 export const TAB_ADMIN = ['tat-ca', 'diem', 'bao-cao-ph', 'lich-thi', 'ho-so', 'van-hanh'] as const;
 const TAB_ADMIN_CUA_LOAI: Record<string, string> = {
-  score: 'diem', bao_cao_ph: 'bao-cao-ph', bc_ph_qua_han: 'bao-cao-ph', bc_ph_dot: 'bao-cao-ph', missing_data: 'lich-thi', bo_sung_ho_so: 'ho-so',
+  score: 'diem', bao_cao_ph: 'bao-cao-ph', bc_ph_dot: 'bao-cao-ph', missing_data: 'lich-thi', bo_sung_ho_so: 'ho-so',
 };
 export const tabAdminCua = (it: { group: string; key: string; hangMuc?: string | null }): string => TAB_ADMIN_CUA_LOAI[it.group] ?? tabCuaViec(it);
 /** N337: Admin kiêm vai khác (TVV…) có việc thuộc nhóm thường (Ý thức & SOS…) → nhóm đó thêm vào cột, để việc nào cũng có mục và các mục cộng lại bằng Mọi việc. */

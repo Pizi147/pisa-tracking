@@ -11,10 +11,10 @@ import { notifyLo } from '../platform/audit.ts';
 import { xoaNho } from '../platform/nguCanhRequest.ts';
 import { theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { KHONG_TVV_SQL, headCua } from '../worklist/nguoiNhan.ts';
-import { CHO_MAI_TU_NGAY_GHI, duongHoSoHocVien, nhanNhomViPham, nhomViPham } from '../../../shared/domain/index.ts';
+import { CHO_MAI_TU_NGAY_GHI, duongHoSoHocVien, nhanNhomViPham, nhomViPham, type TrangThaiViPhamKq } from '../../../shared/domain/index.ts';
 import { CHI_NHANH_EM, type LY_DO_HE_THONG } from './baoPhTvv.ts';
 import { dongBoTamDung } from './traLai.ts';
-import { datDongBoNhacNho, daVaoLan, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
+import { GVCN_LOP_SQL, datDongBoNhacNho, daVaoLan, trangThaiYThuc, type EmYThuc } from './trangThai.ts';
 
 const ROI = 'system_nhac_roi' satisfies keyof typeof LY_DO_HE_THONG;
 const LO_TRINH = 'system_nhac_lo_trinh' satisfies keyof typeof LY_DO_HE_THONG;
@@ -28,10 +28,10 @@ type Hang = { vp: number; sid: number; cid: number | null; duoc: number; luuTru:
 export function dongBoNhacNho(sids: readonly number[], o: TuyChon = {}): void {
   if (!sids.length) return;
   doiChieu(sids, o);
-  goTinViPhamTvv(sids);   // đã thành nội dung một việc (có tin riêng), đã rút → tin vi phạm thôi
+  goTinViPham(o.nhan ?? nguoiNhanTin(sids), o.trang);   // vi phạm đã xoá / rút / vào việc khác / GVCN đã quyết → tin vi phạm thôi
 }
 
-type TuyChon = { ve?: readonly number[]; trang?: Map<number, EmYThuc> };
+type TuyChon = { ve?: readonly number[]; tinVe?: readonly number[]; trang?: Map<number, EmYThuc>; nhan?: NguoiNhanTin };
 function doiChieu(sids: readonly number[], o: TuyChon): void {
   const conn = db();
   const ds = conn.prepare(`SELECT v.id AS vp, v.student_id AS sid, v.cycle_id AS cid, (v.chi_nhac = 1 AND v.rut_luc IS NULL AND v.reported_on >= ?1) AS duoc,
@@ -67,58 +67,98 @@ function doiChieu(sids: readonly number[], o: TuyChon): void {
   dongBoTamDung(moLai, null, false);   // GV đang được nhờ sửa nhắc nhở → "Chờ GV sửa"
   theoDoiVaiBaoPh({ studentIds: [...emDoi] });
 }
-datDongBoNhacNho((sids, o) => { dongBoNhacNho(sids, o); if (o.ve?.length) tinViPhamTvv(o.ve, true); });
+datDongBoNhacNho((sids, o) => { dongBoNhacNho(sids, o); const ve = [...(o.ve ?? []), ...(o.tinVe ?? [])]; if (ve.length) tinViPhamMoi(ve, { lai: true, trang: o.trang, nhan: o.nhan, chiGvcn: !o.ve?.length }); });
 
-// ---------------------------------------------------------------- tin cho TVV về vi phạm / nhắc nhở mới (N301 phần 1)
+// ---------------------------------------------------------------- tin về vi phạm mới: TVV (N301 phần 1) và GVCN / Head (N503)
 
-const KHOA_TIN = 'vp-tvv:';
+const KHOA_TVV = 'vp-tvv:', KHOA_GVCN = 'vp-cn:';
 /** Vi phạm chưa là nội dung của việc Trao đổi với PH nào (việc đó có tin riêng). */
 const CHUA_VAO_VIEC = `v.rut_luc IS NULL AND NOT EXISTS (SELECT 1 FROM viec_bao_ph b WHERE b.nhac_nho_id = v.id AND b.trang_thai != 'bo')
         AND NOT EXISTS (SELECT 1 FROM measure_violations mv JOIN viec_bao_ph b ON b.measure_id = mv.measure_id WHERE mv.violation_id = v.id AND b.trang_thai != 'bo')`;
-/** Các dòng tin vi phạm gửi TVV của những người trong mảng JSON `?` (chỉ mục `dedup_key` theo người). */
-const TIN_CUA = `json_each(?) u JOIN notifications n ON n.user_id = u.value AND n.dedup_key >= '${KHOA_TIN}' AND n.dedup_key < 'vp-tvv;'`;
-/** Người nhận của từng HV: TVV; chưa có TVV → Lead TVV gán chi nhánh (sớm nhất) → Head. ponytail: Lead nhận tin có thể khác Lead được chia việc sau này (chia theo số việc lúc sinh). */
-export function nguoiNhanTin(sids: readonly number[]): Map<number, number> {
+/** Các dòng tin vi phạm (khoá `khoa` + mảng id) gửi những người trong mảng JSON `?` (chỉ mục `dedup_key` theo người). */
+const TIN_CUA = (khoa: string) => `json_each(?) u JOIN notifications n ON n.user_id = u.value AND n.dedup_key >= '${khoa}' AND n.dedup_key < '${khoa.slice(0, -1)};'`;
+const VP_CUA_TIN = (khoa: string) => `json_each(substr(n.dedup_key, ${khoa.length + 1})) j`;
+/** Còn chờ GVCN quyết (chưa ghi nhận, chưa vào lần xử lý) — cùng cách đếm `soMoi` + `soBatBuoc`. */
+const conCho = (x: TrangThaiViPhamKq | undefined): boolean => !!x && (x.t === 'moi' || x.t === 'can_xu_ly' || x.lyDoQuaHan != null);
+export type NguoiNhanTin = ReadonlyMap<number, { tvv: number | null; giu: number | null }>;
+/** Người nhận của từng HV. `tvv`: TVV; chưa có → Lead TVV gán chi nhánh (sớm nhất) → Head. `giu` (N503): GVCN lớp HV đang học, chưa có → Head — người giữ việc Vi phạm (N74).
+ *  ponytail: Lead nhận tin có thể khác Lead được chia việc sau này (chia theo số việc lúc sinh). */
+export function nguoiNhanTin(sids: readonly number[]): NguoiNhanTin {
+  const homNay = demoToday();
   const ds = db().prepare(`SELECT s.id, ${CHI_NHANH_EM} AS cn, CASE WHEN ${KHONG_TVV_SQL('s')} THEN NULL ELSE s.consultant_user_id END AS tvv,
         CASE WHEN ${KHONG_TVV_SQL('s')} THEN (SELECT ur.user_id FROM user_roles ur JOIN roles rl ON rl.id = ur.role_id JOIN users lu ON lu.id = ur.user_id WHERE rl.key = 'lead_consultant'
-          AND ur.status = 'active' AND lu.status = 'active' AND lu.deleted_at IS NULL AND ur.branch_id = ${CHI_NHANH_EM} ORDER BY ur.created_at, ur.id LIMIT 1) END AS lead
-      FROM students s WHERE s.id IN (${DS_JSON})`).all(JSON.stringify([...new Set(sids)])) as { id: number; cn: number | null; tvv: number | null; lead: number | null }[];
-  return new Map(ds.flatMap((r) => { const u = r.tvv ?? r.lead ?? headCua(r.cn); return u ? [[r.id, u] as const] : []; }));
+          AND ur.status = 'active' AND lu.status = 'active' AND lu.deleted_at IS NULL AND ur.branch_id = ${CHI_NHANH_EM} ORDER BY ur.created_at, ur.id LIMIT 1) END AS lead,
+        (SELECT ${GVCN_LOP_SQL('e')} FROM enrollments e WHERE e.student_id = s.id AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1) AS gvcn
+      FROM students s WHERE s.id IN (${DS_JSON})`).all(homNay, homNay, JSON.stringify([...new Set(sids)])) as { id: number; cn: number | null; tvv: number | null; lead: number | null; gvcn: number | null }[];
+  const nho = new Map<number | null, number | null>();   // mỗi chi nhánh hỏi Head một lần, không theo số HV
+  const head = (cn: number | null) => { if (!nho.has(cn)) nho.set(cn, headCua(cn)); return nho.get(cn)!; };
+  return new Map(ds.map((r) => [r.id, { tvv: r.tvv ?? r.lead ?? head(r.cn), giu: r.gvcn ?? head(r.cn) }]));
+}
+export const duongXuLy = (sid: number): string => `${duongHoSoHocVien(sid, { tab: 'y-thuc' })}&mo=xu-ly`;
+
+type Dong = { id: number; sid: number; cid: number | null; lop: string | null; category: string; nhom_ds: string | null; nhac: number; ghi: number; ghi_ten: string; ten: string; phan_hoi: string | null; tu_moc: number; noi: number };
+/**
+ * TRONG tx, sau khi ghi cả lượt và chốt hạn: một lượt ghi → mỗi người nhận MỘT tin cho mỗi lớp (nhiều HV: "n HV", mở tab Ý thức của lớp).
+ *   · GVCN (chưa có → Head), N503: vi phạm còn chờ người đó quyết → tin việc. HV Tạm dừng, vi phạm đã tự vào lần xử lý: không. `daBao`: HV vừa có tin "Cần xử lý".
+ *   · TVV, N301: tin để biết. Trùng người với dòng trên (Head làm thay cả hai) → chỉ tin việc.
+ * Người ghi không tự nhận. `lai`: vi phạm vừa được Hoàn tác / khôi phục → tin chưa đọc đã gỡ trở lại; tin còn (đã đọc) thì thôi. `khoa`: khoá gửi của lần lưu nhiều HV.
+ */
+export function tinViPhamMoi(ids: readonly number[], o: { lai?: boolean; chiGvcn?: boolean; trang?: ReadonlyMap<number, EmYThuc>; nhan?: NguoiNhanTin; daBao?: ReadonlySet<number>; khoa?: string } = {}): void {
+  const json = JSON.stringify(ids);
+  const ds = db().prepare(`SELECT v.id, v.student_id AS sid, v.class_id AS cid, c.code AS lop, v.category, v.nhom_ds, v.chi_nhac AS nhac, v.reported_by AS ghi, g.full_name AS ghi_ten, s.full_name AS ten,
+        v.phan_hoi_ngay AS phan_hoi, v.reported_on >= ?3 AS tu_moc, EXISTS (SELECT 1 FROM violations t WHERE t.idempotency_key >= ?2 || ':' AND t.idempotency_key < ?2 || ';' AND t.id NOT IN (SELECT value FROM json_each(?1))) AS noi
+      FROM violations v JOIN students s ON s.id = v.student_id LEFT JOIN users g ON g.id = v.reported_by LEFT JOIN classes c ON c.id = v.class_id
+      WHERE v.id IN (SELECT value FROM json_each(?1)) AND ${CHUA_VAO_VIEC} ORDER BY v.id`).all(json, o.khoa ?? null, CHO_MAI_TU_NGAY_GHI) as Dong[];
+  if (!ds.length) return;
+  const sids = [...new Set(ds.map((r) => r.sid))];
+  const nhan = o.nhan ?? nguoiNhanTin(sids), trang = o.trang ?? trangThaiYThuc(sids, demoToday());
+  const giu = (r: Dong): number | null => { const em = trang.get(r.sid); return em && !em.tamDung && conCho(em.viPham.get(r.id)) ? nhan.get(r.sid)?.giu ?? null : null; };
+  const con = new Set(!o.lai ? [] : (db().prepare([KHOA_TVV, KHOA_GVCN].map((k) => `SELECT '${k}' || j.value AS k FROM ${TIN_CUA(k)}, ${VP_CUA_TIN(k)}`).join(' UNION ALL '))
+    .all(JSON.stringify([...new Set([...nhan.values()].map((x) => x.tvv))]), JSON.stringify([...new Set(ds.map(giu))])) as { k: string }[]).map((r) => r.k));
+  const nhom = new Map<string, { u: number; khoa: string; rs: Dong[] }>();
+  const xep = (u: number | null | undefined, khoa: string, r: Dong): void => {
+    if (!u || u === r.ghi || con.has(khoa + r.id)) return;
+    const k = `${khoa}${u}|${r.cid}|${r.ghi}|${r.nhac}`, g = nhom.get(k);   // nhắc nhở và vi phạm: hai tin, mỗi tin đúng loại
+    if (g) g.rs.push(r); else nhom.set(k, { u, khoa, rs: [r] });
+  };
+  for (const r of ds) {
+    const u = giu(r), tvv = nhan.get(r.sid)?.tvv;
+    /* Hoàn tác: HV còn bắt buộc xử lý thì tin "Cần xử lý" vẫn ở chuông; vi phạm đã phản hồi trước đó thì tin đã xong việc. */
+    if (!(o.lai ? trang.get(r.sid)!.soBatBuoc > 0 || r.phan_hoi : o.daBao?.has(r.sid))) xep(u, KHOA_GVCN, r);
+    if (!o.chiGvcn && r.tu_moc && tvv !== u) xep(tvv, KHOA_TVV, r);
+  }
+  notifyLo([...nhom.values()].flatMap(({ u, khoa, rs }) => {
+    const hv = [...new Map(rs.map((r) => [r.sid, r.ten])).entries()], mot = hv.length === 1, r0 = rs[0], viec = khoa === KHOA_GVCN;
+    if (viec && r0.noi && r0.cid && noiTinLoTruoc(u, r0, o.khoa!, rs)) return [];
+    const dau = `${r0.nhac ? 'Nhắc nhở' : 'Vi phạm mới'} · ${mot ? hv[0][1] : `${hv.length} HV`}`;
+    return [{ nhom: viec ? 'viec' as const : 'biet' as const, userId: u, kind: viec ? 'discipline' : 'discipline_de_biet', entityType: mot ? 'student' : 'class', entityId: mot ? hv[0][0] : r0.cid,
+      title: viec && !mot ? [dau, r0.lop].filter(Boolean).join(' · ') : `${dau} · ${nhanNhomViPham([...new Set(rs.flatMap((r) => nhomViPham(r)))])} · ${r0.ghi_ten} ghi`,
+      dedupKey: khoa + JSON.stringify(rs.map((r) => r.id)), hv: hv.map(([id]) => id),
+      duong: mot || !r0.cid ? (viec ? duongXuLy(hv[0][0]) : duongHoSoHocVien(hv[0][0], { tab: 'y-thuc' })) : duongLop(r0.cid) }];
+  }));
+}
+const duongLop = (cid: number) => `/hoc-vien/lop/${cid}?tab=y-thuc`;
+/** Web chia lần lưu nhiều HV thành lô 8, cùng khoá gửi: lô sau nối vào tin của lô trước (cùng người nhận, cùng lớp), không đẩy thêm. Tin lô trước không còn → false. */
+function noiTinLoTruoc(u: number, r0: Dong, khoa: string, rs: readonly Dong[]): boolean {
+  const cu = db().prepare(`SELECT n.id, n.dedup_key AS k, n.hv FROM ${TIN_CUA(KHOA_GVCN)} WHERE EXISTS (SELECT 1 FROM ${VP_CUA_TIN(KHOA_GVCN)} JOIN violations t ON t.id = j.value
+      WHERE t.class_id = ? AND t.reported_by = ? AND t.idempotency_key >= ? AND t.idempotency_key < ?) ORDER BY n.id DESC LIMIT 1`).get(JSON.stringify([u]), r0.cid, r0.ghi, `${khoa}:`, `${khoa};`) as { id: number; k: string; hv: string } | undefined;
+  if (!cu) return false;
+  const hv = [...new Set([...JSON.parse(cu.hv) as number[], ...rs.map((r) => r.sid)])];
+  db().prepare(`UPDATE notifications SET title = ?, dedup_key = ?, hv = ?, entity_type = 'class', entity_id = ?, duong = ? WHERE id = ?`)
+    .run(['Vi phạm mới', `${hv.length} HV`, r0.lop].filter(Boolean).join(' · '), KHOA_GVCN + JSON.stringify([...JSON.parse(cu.k.slice(KHOA_GVCN.length)) as number[], ...rs.map((r) => r.id)]), JSON.stringify(hv), r0.cid, duongLop(r0.cid!), cu.id);
+  return true;
 }
 
 /**
- * Một lượt ghi → mỗi người nhận MỘT tin để biết (nhiều HV: "n HV", mở tab Ý thức của lớp). Gọi SAU khi ghi cả lượt, ngoài `baoKhiGhiViPham` (hàm đó thoát sớm khi HV Tạm dừng / GVCN tự ghi).
- * Người ghi không tự nhận. HV khác lớp trong một lượt → một tin mỗi lớp (tin mở đúng lớp đó).
- * `lai`: vi phạm vừa được Hoàn tác ra khỏi lần xử lý → tin chưa đọc đã gỡ lúc xử lý trở lại; tin còn (đã đọc) thì thôi.
+ * Tin chưa đọc mà MỌI vi phạm của nó đã hết việc → gỡ, một câu cho cả hai loại. TVV: đã xoá / rút / thành nội dung việc Trao đổi với PH (việc đó có tin riêng).
+ * GVCN: đã xoá / rút / ghi nhận / vào lần xử lý (`phan_hoi_ngay`, hoặc trạng thái vừa tính `trang` không còn chờ).
+ * shortcut: vi phạm bị một lần xử lý bỏ ra chỉ nhận ra ở lượt của chính HV đó; tin nhiều HV có thể còn tới khi đọc — tính thêm trạng thái các HV khác của tin nếu cần.
  */
-export function tinViPhamTvv(ids: readonly number[], lai = false): void {
-  let ds = db().prepare(`SELECT v.id, v.student_id AS sid, v.class_id AS cid, v.category, v.nhom_ds, v.chi_nhac AS nhac, v.reported_by AS ghi, g.full_name AS ghi_ten, s.full_name AS ten
-      FROM violations v JOIN students s ON s.id = v.student_id LEFT JOIN users g ON g.id = v.reported_by
-      WHERE v.id IN (${DS_JSON}) AND v.reported_on >= ? AND ${CHUA_VAO_VIEC} ORDER BY v.id`).all(JSON.stringify(ids), CHO_MAI_TU_NGAY_GHI) as any[];
-  if (!ds.length) return;
-  const nhan = nguoiNhanTin(ds.map((r) => r.sid));
-  if (lai) {
-    const con = new Set((db().prepare(`SELECT j.value AS id FROM ${TIN_CUA}, json_each(substr(n.dedup_key, ${KHOA_TIN.length + 1})) j`).all(JSON.stringify([...new Set(nhan.values())])) as { id: number }[]).map((r) => r.id));
-    ds = ds.filter((r) => !con.has(r.id));
-  }
-  const nhom = new Map<string, any[]>();
-  for (const r of ds) {
-    const u = nhan.get(r.sid);
-    const k = `${u}|${r.cid}|${r.ghi}|${r.nhac}`;   // nhắc nhở và vi phạm: hai tin, mỗi tin đúng loại
-    if (u && u !== r.ghi) nhom.set(k, [...(nhom.get(k) ?? []), r]);
-  }
-  notifyLo([...nhom.values()].map((rs) => {
-    const hv = [...new Map(rs.map((r) => [r.sid as number, r.ten as string])).entries()], mot = hv.length === 1;
-    return { nhom: 'biet' as const, userId: nhan.get(rs[0].sid)!, kind: 'discipline_de_biet', entityType: mot ? 'student' : 'class', entityId: mot ? hv[0][0] : rs[0].cid,
-      title: `${rs[0].nhac ? 'Nhắc nhở' : 'Vi phạm mới'} · ${mot ? hv[0][1] : `${hv.length} HV`} · ${nhanNhomViPham([...new Set(rs.flatMap((r) => nhomViPham(r)))])} · ${rs[0].ghi_ten} ghi`,
-      dedupKey: KHOA_TIN + JSON.stringify(rs.map((r) => r.id)), hv: hv.map(([id]) => id), duong: mot || !rs[0].cid ? duongHoSoHocVien(hv[0][0], { tab: 'y-thuc' }) : `/hoc-vien/lop/${rs[0].cid}?tab=y-thuc` };
-  }));
-}
-
-/** Tin chưa đọc mà MỌI vi phạm của nó đã xoá / rút / thành nội dung việc Trao đổi với PH (việc đó có tin riêng) → gỡ. */
-function goTinViPhamTvv(sids: readonly number[]): void {
-  const nguoi = [...new Set(nguoiNhanTin(sids).values())];
-  if (!nguoi.length) return;
-  db().prepare(`DELETE FROM notifications WHERE id IN (SELECT n.id FROM ${TIN_CUA}
-      WHERE n.read_at IS NULL AND NOT EXISTS (SELECT 1 FROM json_each(substr(n.dedup_key, ${KHOA_TIN.length + 1})) j JOIN violations v ON v.id = j.value WHERE ${CHUA_VAO_VIEC}))`).run(JSON.stringify(nguoi));
+function goTinViPham(nhanTin: NguoiNhanTin, trang?: ReadonlyMap<number, EmYThuc>): void {
+  const nhan = [...nhanTin.values()], ai = (ds: (number | null)[]) => JSON.stringify([...new Set(ds.filter(Boolean))]);
+  const het = [...(trang?.values() ?? [])].flatMap((em) => [...em.viPham].filter(([, x]) => !conCho(x)).map(([id]) => id));
+  const cau = (khoa: string, con: string) => `SELECT n.id FROM ${TIN_CUA(khoa)} WHERE n.read_at IS NULL AND NOT EXISTS (SELECT 1 FROM ${VP_CUA_TIN(khoa)} JOIN violations v ON v.id = j.value WHERE ${con})`;
+  db().prepare(`DELETE FROM notifications WHERE id IN (${cau(KHOA_TVV, CHUA_VAO_VIEC)}
+      UNION ALL ${cau(KHOA_GVCN, `v.phan_hoi_ngay IS NULL AND v.rut_luc IS NULL AND v.chi_nhac = 0 AND v.id NOT IN (${DS_JSON})`)})`)
+    .run(ai(nhan.map((x) => x.tvv)), ai(nhan.map((x) => x.giu)), JSON.stringify(het));
 }

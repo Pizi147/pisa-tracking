@@ -173,7 +173,7 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
                     className={[
                       'min-h-[44px] sm:min-h-[32px] rounded text-center text-[13px] tabular-nums',
                       trongThang(d) ? 'text-slate-200' : 'text-slate-500',
-                      homNayO ? 'font-semibold underline underline-offset-2' : '',
+                      homNayO ? 'font-bold !text-[color:var(--accent)]' : '',
                       dangChon ? 'bg-[color:var(--accent-soft)] ring-1 ring-[color:var(--accent)] text-slate-100 font-semibold' : '',
                       tat ? 'cursor-not-allowed line-through opacity-40' : 'bam',
                     ].join(' ')}
@@ -247,7 +247,7 @@ export function LichNho({ kieu, value, homNay, luat, neo, onChon, onDong, goNgay
               className={[
                 'min-h-[44px] sm:min-h-[34px] rounded-md border text-[13px] tabular-nums',
                 dangChon ? 'bg-[color:var(--accent-soft)] border-[color:var(--accent)] text-slate-100 font-semibold' : 'text-slate-200',
-                gt === thangNay ? 'underline underline-offset-2' : '',
+                gt === thangNay ? 'font-bold !text-[color:var(--accent)]' : '',
                 tat ? 'cursor-not-allowed line-through opacity-40' : 'bam',
               ].join(' ')}
               style={dangChon ? undefined : { borderColor: 'var(--line)' }}

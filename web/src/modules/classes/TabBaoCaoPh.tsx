@@ -401,7 +401,7 @@ export function TabBaoCaoPh({ lopId, ct, dot, onDot, onDuHet, onDoiDot, viet, on
             const khong = data.phan.filter((p) => !can(e, p.khoa));
             const nutPhan = (p: PhanCot) => (
               <button key={p.khoa} type="button" onClick={() => mo_(p, e.id)} aria-label={nhanO(e, p, e.o[p.khoa])}
-                className={`inline-flex min-h-[32px] appearance-none items-center border-0 bg-transparent px-0.5 font-bold ${cotMinhViet(p) ? 'text-[color:var(--accent)] hover:underline' : 'text-slate-100'}`}>{p.ngan}</button>
+                className={`inline-flex min-h-[32px] appearance-none items-center border-0 bg-transparent px-0.5 font-bold ${cotMinhViet(p) ? 'text-[color:var(--accent)]' : 'text-slate-100'} tai-cho`}>{p.ngan}</button>
             );
             return (
               <li key={e.id} className="py-2">

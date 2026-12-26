@@ -233,7 +233,7 @@ export function KhaiBacLoPanel({ classId, lop, han, studentIds, onClose, onDone,
           <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-ok-bg px-4 py-2.5 text-[13px] font-semibold text-ok border-ok-line sm:px-5">
             <span>✓ {!soGui ? t('Đã lưu {n} HV: {tom}', { n: soOk, tom: tomTatOk() })
               : daAp.length ? t('{n} HV đã lưu · {m} HV gửi Head duyệt', { n: daAp.length, m: soGui }) : t('{m} HV đã gửi Head duyệt', { m: soGui })}</span>
-            <button type="button" className="link min-h-[44px] border-0 bg-transparent p-0 text-[13px] font-semibold underline underline-offset-2 appearance-none sm:min-h-0" disabled={busy} onClick={() => void hoanTac()}>{t('Hoàn tác')}</button>
+            <button type="button" className="link min-h-[44px] border-0 bg-transparent p-0 text-[13px] font-semibold appearance-none sm:min-h-0" disabled={busy} onClick={() => void hoanTac()}>{t('Hoàn tác')}</button>
             {soLoi > 0 && <span className="font-normal text-bad">{t('{n} HV chưa lưu', { n: soLoi })}</span>}
           </div>
         )}

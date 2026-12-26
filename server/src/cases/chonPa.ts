@@ -4,7 +4,7 @@
  */
 import { db } from '../db.ts';
 import { DUNG_GOM } from '../platform/nguCanhRequest.ts';
-import { canHeadDuyetGiu, caseTopicLabel, chonSanPa, daToiMoc, hanKhiDoiMoc, mocChuPa, ngayTheoGioVN, tuanLich, type LuaChonPa, type PaChay } from '../../../shared/domain/index.ts';
+import { canHeadDuyetGiu, caseTopicLabel, chonSanPa, daToiMoc, hanKhiDoiMoc, mocChuPa, ngayTheoGioVN, tenKhac, tuanLich, type LuaChonPa, type PaChay } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { dienKy4TuanBanChup } from '../migrate/prDot35Pa4Tuan.ts';
 import { badRequest, conflict, nowIso } from '../util.ts';
@@ -116,7 +116,7 @@ export function thayPa(g: any, q: any, actor: number | null): void {
 function ghiLichSu(caseId: number, field: string, cu: string | null, moi: string, actor: number | null): void {
   db().prepare('INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(caseId, field, cu, moi, actor, nowIso());
 }
-const tenCac = (ds: readonly any[]) => [...new Set(ds.map((g) => tenLoaiPa(g.kind)))].join(', ');
+const tenCac = (ds: readonly any[]) => [...new Set(ds.map((g) => tenKhac(g) ?? tenLoaiPa(g.kind)))].join(', ');
 /** Một dòng lịch sử Case dễ đọc (`chon_pa`) ở Case của PA chờ + Case kia có PA bị thay: "Thay Tự học bằng Học Tutor · MT2 SOS 3". */
 export function ghiLichSuChon(q: any, chon: LuaChonPa, ds: readonly any[], actor: number | null, duoi: string | null = null): void {
   const c = db().prepare('SELECT a.attempt_no AS mt, sc.sos_level AS sos FROM sos_cases sc LEFT JOIN assessment_attempts a ON a.id = COALESCE(?, sc.attempt_id) WHERE sc.id = ?').get(q.moc_tu_luot ?? null, q.case_id) as any;

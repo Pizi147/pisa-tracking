@@ -171,7 +171,7 @@ export async function runPrDot33dTests(t: { check: any; checkAsync: any; assert:
     assert(c.join() === 'speaking', 'vẫn chỉ ô S');
   });
 
-  check('33D-8 · bài L R W ở mục Mock Test và MT cũ của HV đã sang lớp khác: gõ mã lớp mới cũng ra', () => {
+  check('33D-8 · bài L R W ở mục Mock Test của HV đã sang lớp khác: gõ mã lớp mới cũng ra', () => {
     conn.prepare(`INSERT INTO teacher_assignments (user_id, class_id, skill, is_core, effective_from, status, created_at) VALUES (?,?, 'reading', 0, '2026-07-01', 'active', ?)`).run(idW, C.id, NOW);
     const cu = get(`SELECT a.id FROM assessment_attempts a JOIN learning_cycles c ON c.id = a.cycle_id WHERE a.student_id = ? AND a.attempt_no = 1 AND c.status = 'active' AND c.route IS NOT NULL`, c1.sid).id as number;
     conn.prepare(`UPDATE assessment_attempts SET class_id = ?, lich_su = 1, status = 'planned', planned_period_id = ? WHERE id = ?`).run(classId(FT1), TUAN, cu);
@@ -179,8 +179,6 @@ export async function runPrDot33dTests(t: { check: any; checkAsync: any; assert:
     xoaNho();
     const lrw = ((myWork(perm.loadPrincipal(idW)).dong ?? []) as any[]).find((x) => x.group === 'score' && x.classId === C.id);
     assert(lrw && d.khopTimViec(lrw, chuan(FT2)) && d.khopTimViec(lrw, chuan(C.code)) && !d.khopTimViec(lrw, chuan(FT1)), `bài Reading lớp cũ: ${JSON.stringify(lrw ?? null).slice(0, 300)}`);
-    const mtCu = ((myWork(P.mbManager, { nguoi: 'tat-ca' }).dong ?? []) as any[]).find((x) => x.key === `lich-su:${classId(FT1)}`);
-    assert(mtCu && d.khopTimViec(mtCu, chuan(FT2)), `MT cũ: ${JSON.stringify(mtCu ?? null).slice(0, 300)}`);
   });
 
   check('33D-9 · web: ô tìm đầu trang đi vào mục Speaking; panel ghi MT0 + "nay ở"; "Speaking CN khác" đang gập không tự tải', () => {

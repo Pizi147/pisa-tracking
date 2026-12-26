@@ -61,7 +61,7 @@ export function dongMacDinh(v: NguonDong): string | null {
       if (r.phan === 'xep_lich') return `${ai} xếp lịch để ${vp ? 'CX/GĐCN gặp PH về vi phạm' : `GĐCN/CX gặp HV về SOS${sauMt}`}.`;   // BPXL không nhận bậc / số vi phạm
       return `${ai} gặp ${vp ? `PH về ${viPham}${v.bac ? `, xử lý ${bacNgan(v.bac)}` : ''}` : `HV về ${s}`}, ghi kết quả họp.`;
     }
-    case 'tra_lai': return `${ai} sửa ${r.measure_id ? 'lần xử lý' : 'vi phạm'} bị trả lại, gửi lại TVV.`;
+    case 'tra_lai': return `${ai} sửa ${r.measure_id ? 'lần xử lý' : 'vi phạm'} bị trả lại, gửi lại ${r.vai_tra}.`;
     case 'nhan_tin': return cauNhanTin(v.id, r, ai);
     case 'ban_giao': { const d = lopDichCua(v.id); return `${ai} bàn giao HV lớp ${v.tenEm} cho GVCN lớp ${d || 'mới'}.`; }
     case 'ban_giao_mon': { const d = lopDichCua(r.class_id); return `${ai} bàn giao phần ${tenMon(r.ct ?? null, r.mon)} lớp ${v.tenEm} cho GV lớp ${d || 'mới'}.`; }

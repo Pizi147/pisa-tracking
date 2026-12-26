@@ -2,7 +2,7 @@ import { capNhatConOCho, lopDangHocCua } from './conOCho.ts';
 import { vaiViecMtEm } from '../worklist/viecKhoa.ts';
 import { docChoSoNghiaVu, ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, db, docGoi, docKhiMo, docNho, docTruocGhi, ghiGop, theoLo, theoLoJson, tx } from '../db.ts';
-import { ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
+import { MAU_MO_TA_CASE, gonMau, ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, tenKhac, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { giaoCham, giuOGhi, nguoiGiuO, oCuaToi, phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { docGvChamCot, docGvChamCotLo } from '../cham/gvChamCot.ts';
@@ -1936,7 +1936,7 @@ function paGanLuot(attemptId: number, boCase: number[]): { dong: { id: number; t
       WHERE iv.status IN ('planned', 'started') AND sc.status != 'done'
         AND sc.id IN (SELECT m.case_id FROM case_milestones m WHERE m.attempt_id = ?)   -- TURSO-LOG-1311: đi từ mốc của lượt (trước SCAN mọi PA, ~38 K dòng / lần)
       ORDER BY iv.id`).all(attemptId) as any[]).filter((r) => !boCase.includes(r.case_id) && r.kq);
-  const ten = (r: any) => `PA ${(r.description ?? '').trim() || INTERVENTION_KIND_LABEL[r.kind as InterventionKind] || r.kind} ${
+  const ten = (r: any) => `PA ${tenKhac(r) || (r.description ?? '').trim() || INTERVENTION_KIND_LABEL[r.kind as InterventionKind] || r.kind} ${
     CASE_CATEGORY_LABEL[(r.category ?? categoryOf(r.topic)) as CaseCategory] ?? ''}`.trim();
   return {
     dong: ds.filter((r) => r.kq === 'insufficient').map((r) => ({ id: r.id as number, ten: ten(r) })),
@@ -2474,6 +2474,9 @@ function baoPhuTrachS(p: Principal, a: any, comment: string | null, cu: string |
   conn.prepare('UPDATE notifications SET read_at = NULL, created_at = ? WHERE user_id = ? AND dedup_key = ?').run(nowIso(), gv, `nxs:${a.id}`);
 }
 
+/** Đợt 39b: ô nhận xét MT có nhãn điền sẵn — bỏ nhãn chưa viết gì, chỉ có nhãn thì NULL (nhận xét thành mô tả Case MT). */
+const gonNx = (x: string | null): string | null => (x && gonMau(x, MAU_MO_TA_CASE)) || null;
+
 /**
  * OV-13k — "NHẬN XÉT GV PHỤ TRÁCH" + NHÓM NGUYÊN NHÂN của ô S Mock chấm chéo. Không đụng điểm, nhận xét người chấm, "Nhập bởi". Nhận xét không bắt
  * buộc (`null` / rỗng = xoá); nhóm cùng luật ô MT (thứ tự chọn, ≥ 1 khi dưới kỳ vọng). SV-NX-CASE: KHÔNG hạ cờ `cho_phu_trach_xem` — việc chỉ hết khi Xác nhận Case.
@@ -2500,7 +2503,7 @@ export function luuNhanXetPhuTrach(p: Principal, attemptId: number, body: { nhan
     const cu = docO()!;
     const band = cu.band ?? null;
     const nhomGui = nhomKiem && 'gt' in nhomKiem ? nhomKiem.gt : undefined;
-    const chu = coNx ? (nx && 'gt' in nx ? nx.gt : null) : cu.nhan_xet_phu_trach ?? null;
+    const chu = coNx ? (nx && 'gt' in nx ? gonNx(nx.gt) : null) : cu.nhan_xet_phu_trach ?? null;
     const nhom = nhomSeLuu(a, { band, nhomGui, nhomCu: cu.nhom_nguyen_nhan });
     /* Lưu mà không đổi gì → người / lúc lưu và nhật ký giữ như cũ. */
     const doi = chu !== (cu.nhan_xet_phu_trach ?? null) || nhom !== (cu.nhom_nguyen_nhan ?? null);
@@ -2672,7 +2675,7 @@ function luuDiem(
   const nx = coNhanXet ? kiemNhanXet(patch.nhanXet, TRAN_CHU.nhanXetMt,   // N35 — như nhận xét GV phụ trách
     () => (conn.prepare('SELECT comment AS c FROM assessment_scores WHERE attempt_id = ? AND skill = ?').get(attemptId, skill) as any)?.c) : null;
   if (nx && 'loi' in nx) throw badRequest(nx.loi);
-  const nxGt = nx && 'gt' in nx ? nx.gt : undefined;
+  const nxGt = nx && 'gt' in nx ? gonNx(nx.gt) : undefined;
   /* PR-S4F #10: xoá GV chấm phải gửi `null` rõ — false / 0 / "" là dữ liệu hỏng, không hiểu thành "xoá". */
   if (coGvCham && patch.gvCham !== null && (typeof patch.gvCham !== 'object' || Array.isArray(patch.gvCham))) {
     throw badRequest('GV chấm không hợp lệ — gửi người chấm, hoặc null để xoá.');

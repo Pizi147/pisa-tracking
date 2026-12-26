@@ -20,7 +20,7 @@ import {
   BO_LOC_TAI_KHOAN_TRONG, KY_NANG_TAI_KHOAN, PERMISSION_LABEL, PHAN_LOAI_TAI_KHOAN, ROLES, ROLE_LABEL, VAI_CN_TUY_CHON, coQuyenCapRieng, docBoLocTaiKhoan, dsLoi, duocCapRieng, loiSdtTaiKhoan,
   ghiBoLocTaiKhoan, locTaiKhoan, ngay, nhomTaiKhoan, phanLoaiTaiKhoan, roleLabel, type BoLocTaiKhoan, type LoiTruong, type Role,
 } from '@shared/domain/index.ts';
-import { HangNhom } from '../../ui/HangNhom.tsx';
+import { HangNhom, MuiChev } from '../../ui/HangNhom.tsx';
 import { MenuDong } from '../../ui/MenuDong.tsx';
 import { XoaTaiKhoanPanel } from './XoaTaiKhoanPanel.tsx';
 import { OKyNangTaiDong, OVaiTaiDong } from './SuaTaiDong.tsx';
@@ -253,7 +253,7 @@ export function AccountsAdmin() {
               <button type="button" aria-expanded={!dongNhom.has(g.key)} onClick={() => moDongNhom(g.key)}
                 className="flex min-h-[44px] w-full appearance-none items-center gap-2 border-0 border-t bg-[color:var(--surface-2)] px-4 text-left text-sm font-semibold text-slate-100 first:border-t-0"
                 style={{ borderColor: 'var(--line)' }}>
-                <IconGap mo={!dongNhom.has(g.key)} />{g.nhan} <span className="font-normal tabular-nums text-slate-400">· {t('{n} người', { n: g.rows.length })}</span>
+                <MuiChev noi mo={!dongNhom.has(g.key)} />{g.nhan} <span className="font-normal tabular-nums text-slate-400">· {t('{n} người', { n: g.rows.length })}</span>
               </button>
               {!dongNhom.has(g.key) && g.rows.map((u) => theTk(u, `${g.key}-${u.id}`))}
             </Fragment>

@@ -9,13 +9,12 @@ import { napDanhSach, chuCua } from './prDot25d.tests.ts';
 /** Bảng Luật của `ke-hoach.md`: mục nhỏ có sẵn, đúng thứ tự ("+" = chỗ của mục tự thêm). */
 const LUAT: Record<string, string> = {
   'van-hanh': 'Báo cáo PH · Học viên / Phụ huynh · Giáo trình · Giáo viên · Tutor · + · Khác',
-  'y-thuc': 'Vi phạm · Phối hợp SOS · Trao đổi với PH · + · Khác',
-  'ho-so': 'Chuyển lớp · Lộ trình · Xét kỳ vọng sau lên FT · Thi thật · Bổ sung hồ sơ · Phân công · + · Khác',
-  'cham-diem': 'Mock Test · Progress / Final · Checkpoint · + · Khác',
-  'case-hoc-thuat': 'Mô tả Case · Phương án · Kết quả PA · + · Khác',
+  'y-thuc': 'Vi phạm · Trao đổi với PH · + · Khác',
+  'ho-so': 'Chuyển lớp · Lộ trình · Thi thật · Bổ sung hồ sơ · Phân công · + · Khác',
+  'case-hoc-thuat': 'Chấm Test · Mô tả Case · Phương án · Kết quả PA · Phối hợp SOS · Tình hình học tập · Xét kỳ vọng sau lên FT · + · Khác',   // Đợt 39a-1
 };
 /** Khoá Khác của từng hạng mục lớn — `hang_muc` của mục tự thêm (Vận hành: NULL). */
-const KHAC: Record<string, string | null> = { 'van-hanh': null, 'y-thuc': 'khac-yt', 'ho-so': 'khac-hs', 'cham-diem': 'khac-cham', 'case-hoc-thuat': 'khac-case' };
+const KHAC: Record<string, string | null> = { 'van-hanh': null, 'y-thuc': 'khac-yt', 'ho-so': 'khac-hs', 'case-hoc-thuat': 'khac-case' };
 
 export async function runHangMuc2Tests(t: any) {
   const { checkAsync, assert, conn, TODAY, P, addDays } = t;
@@ -39,7 +38,7 @@ export async function runHangMuc2Tests(t: any) {
   const nhomKhoa = (khoa: string) => mot('SELECT id, ten FROM task_groups WHERE khoa = ?', khoa);
 
   await checkAsync('HM-1 · mỗi hạng mục lớn đúng danh sách mục nhỏ, đúng thứ tự; mục tự thêm (chung + riêng chi nhánh) đứng trước Khác; danh sách việc xếp cùng thứ tự', () => thu(() => {
-    nhu(Object.keys(LUAT).length, d.NHOM_VIEC.length, 'đủ năm hạng mục lớn');
+    nhu(Object.keys(LUAT).length, d.NHOM_VIEC.length, 'đủ bốn hạng mục lớn');
     for (const lon of Object.keys(LUAT)) {
       them(qt, lon, `Chung ${lon}`); them(qt, lon, `Riêng ${lon}`, MB);
       const muc = d.mucNhoCua(lon, mg.listNhom(qt).rows), mong = LUAT[lon].replace('+', `Chung ${lon} · Riêng ${lon}`).split(' · ');
@@ -101,14 +100,14 @@ export async function runHangMuc2Tests(t: any) {
     const sau = so4();
     nhu(sau.theoTab, truoc.theoTab, 'số theo tab trước / sau');
     nhu(sau.tq.map((g: any) => g.loai), truoc.tq.map((g: any) => g.loai), 'số theo loại ở Tổng quan trước / sau');
-    nhu([d.loaiTq(viec(gvcn, ids[0])), d.loaiTq(viec(gvcn, ids[1])), d.nhanLoaiTq(d.loaiTq(viec(gvcn, yt[0])))], ['van-hanh', 'van-hanh', 'Ý thức & phối hợp'], 'ô Tổng quan mang tên hạng mục lớn');
+    nhu([d.loaiTq(viec(gvcn, ids[0])), d.loaiTq(viec(gvcn, ids[1])), d.nhanLoaiTq(d.loaiTq(viec(gvcn, yt[0])))], ['van-hanh', 'van-hanh', 'Ý thức & PH'], 'ô Tổng quan mang tên hạng mục lớn');
   }));
 
   await checkAsync('HM-4 · Lưu trữ có việc ở hai mục Khác → hai tiêu đề khác nhau; một hạng mục lớn thì chỉ "Khác"', () => thu(() => {
     const a = tao(ql).id, b = tao(ql, { hangMuc: 'khac-yt' }).id;
     for (const id of [a, b]) mg.updateMgmtTask(gvcn, id, { progress: 'done' });
     const ds = viecTayXongCuaToi(gvcn.userId, addDays(TODAY, -1), TODAY).filter((x) => [`mgmt:${a}`, `mgmt:${b}`].includes(x.key));
-    nhu(d.gopLuuTru(ds).map((m: any) => m.label), ['Ý thức & phối hợp · Khác', 'Vận hành · Khác'], 'Lưu trữ');
+    nhu(d.gopLuuTru(ds).map((m: any) => m.label), ['Ý thức & PH · Khác', 'Vận hành · Khác'], 'Lưu trữ');
     nhu(d.chiaMucTab(ds.filter((x) => x.key === `mgmt:${a}`)).map((m: any) => m.label), ['Khác'], 'một hạng mục lớn');
   }));
 
@@ -116,7 +115,7 @@ export async function runHangMuc2Tests(t: any) {
   const cho = (id: number) => { const v = mg.mgmtTaskDetail(ql, id), r = mot('SELECT hang_muc, group_id FROM tasks WHERE id = ?', id); return { ten: d.tenNoi(v.hangMuc, v.groupName), luu: [r.hang_muc, r.group_id] }; };
   const lsNoi = (id: number) => (mg.mgmtTaskDetail(ql, id).lichSu as any[]).filter((l) => ['noi', 'hang_muc', 'group_id'].includes(l.truong)).map((l) => (l.noi ?? []).map((x: any) => d.tenNoi(x.hangMuc, x.nhom)).join(' → '));
 
-  await checkAsync('HM-5 · tạo và sửa việc ở mục có sẵn, mục tự thêm, Khác của cả năm hạng mục lớn: lưu đúng hang_muc + group_id, đọc lại đúng chữ; mỗi lần lưu một dòng lịch sử "A → B"', () => thu(() => {
+  await checkAsync('HM-5 · tạo và sửa việc ở mục có sẵn, mục tự thêm, Khác của cả bốn hạng mục lớn: lưu đúng hang_muc + group_id, đọc lại đúng chữ; mỗi lần lưu một dòng lịch sử "A → B"', () => thu(() => {
     const sua = tao(ql).id, mongLs: string[] = [];
     let truoc = 'Vận hành · Khác';
     for (const lon of Object.keys(LUAT)) {
@@ -154,7 +153,7 @@ export async function runHangMuc2Tests(t: any) {
   /** Tên mục tự thêm đang hiện của một hạng mục lớn, đúng thứ tự Quản trị thấy. */
   const tuThem = (lon: string) => d.mucNhoCua(lon, mg.listNhom(qt).rows).filter((m: any) => m.nhom && !m.nhom.an && !m.nhom.khoa).map((m: any) => m.ten);
 
-  await checkAsync('HM-7 · Quản trị thêm, đổi tên, ẩn, hiện, xếp mục ở cả năm hạng mục lớn; Head và GV gọi thẳng đường ghi cho mục dùng chung → 403; tên trống, tên trùng trong cùng hạng mục lớn → 400', () => thu(() => {
+  await checkAsync('HM-7 · Quản trị thêm, đổi tên, ẩn, hiện, xếp mục ở cả bốn hạng mục lớn; Head và GV gọi thẳng đường ghi cho mục dùng chung → 403; tên trống, tên trùng trong cùng hạng mục lớn → 400', () => thu(() => {
     for (const lon of Object.keys(LUAT)) {
       const a = them(qt, lon, 'Tủ sách'), b = them(qt, lon, 'Sự kiện');
       mg.suaNhom(qt, a.id, { ten: 'Tủ truyện' }); mg.suaNhom(qt, b.id, { doi: -1 });
@@ -208,7 +207,7 @@ export async function runHangMuc2Tests(t: any) {
     mg.suaNhom(qt, a.id, { ten: 'Khen thưởng' }); mg.suaNhom(qt, a.id, { an: true }); mg.suaNhom(qt, a.id, { an: false }); them(qt, 'van-hanh', 'Tủ sách', MB);
     const gon = (ds: any[]) => ds.map((x) => [x.viec, x.doiTuong, ...x.truong.map((y: any) => [y.ten, y.cu, y.moi])]);
     const mong = [['task_group.create', 'Tủ sách', ['Vào', null, 'Vận hành']], ['task_group.show', 'Khen thưởng'], ['task_group.hide', 'Khen thưởng'],
-      ['task_group.rename', 'Khen thưởng', ['Tên', 'Khen', 'Khen thưởng']], ['task_group.create', 'Khen', ['Vào', null, 'Ý thức & phối hợp']]];
+      ['task_group.rename', 'Khen thưởng', ['Tên', 'Khen', 'Khen thưởng']], ['task_group.create', 'Khen', ['Vào', null, 'Ý thức & PH']]];
     nhu(gon(xem(qt, 'hang-muc')).slice(0, 5), mong, 'Quản trị'); nhu(gon(xem(ql, 'hang-muc')).slice(0, 5), mong, 'Head');
     nhu(xem(qt).slice(0, 5).map((x) => x.muc), Array(5).fill('hang-muc'), 'nhật ký chung ghi đúng tên mục');
     for (const m of nk.MUC_NHAT_KY) assert(xem(qt, m).every((x) => x.viec.startsWith('task_group.') === (m === 'hang-muc')), `mục ${m} lẫn dòng`);

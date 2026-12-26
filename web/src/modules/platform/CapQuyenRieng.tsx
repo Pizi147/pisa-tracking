@@ -1,6 +1,6 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useState } from 'react';
 import { NutChon } from '../../ui/ui.tsx';
-import { IconGap } from '../../ui/BieuTuong.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 import { MO_TA_QUYEN, NHOM_QUYEN, PERMISSION_LABEL, duocCapRieng, lyDoCamCapRieng, type PermissionKey } from '@shared/domain/index.ts';
 
@@ -67,7 +67,7 @@ export function CapQuyenRieng({ value, chon, onChange, branches, macDinh, vai }:
               <span className="text-xs tabular-nums text-slate-500">
                 {soChon ? t('{n} đã cấp', { n: soChon }) : t('{n} quyền', { n: g.quyen.length })}
               </span>
-              <span className="text-slate-400"><IconGap mo={dangMo} /></span>
+              <MuiChev noi mo={dangMo} />
             </button>
             {dangMo && (
               <ul className="list-none m-0 px-3 pb-2.5 space-y-2">

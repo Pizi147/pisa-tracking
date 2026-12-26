@@ -28,7 +28,7 @@ export const khopBuoc = (v: { loai: string; id: number; mon?: string }, y: Pick<
  */
 /**
  * Việc KHÔNG làm tại chỗ → đổi trang có chủ đích (`href` máy chủ). Một luật cho Công việc + Nhắc việc (PTA rà 14/12): không dẫn `/cong-viec?viec=` — trang
- * Công việc chỉ mở panel việc `lamTaiCho`, việc khác (Nhận Case, Báo cáo PH quá hạn, Thiếu dữ liệu…) bị báo sai "đã xong hoặc không còn".
+ * Công việc chỉ mở panel việc `lamTaiCho`, việc khác (Nhận Case, Thiếu dữ liệu…) bị báo sai "đã xong hoặc không còn".
  */
 export const duongDoiTrang = (it: WorkItem) => (it.group === 'bao_cao_ph' ? `${it.href}&viet=1` : it.href);   /* AU-GON B3-10: "Viết ›" mở thẳng panel viết (`?viet=1`, TabBaoCaoPh) */
 export function lamTaiCho(it: WorkItem): boolean {
@@ -53,10 +53,10 @@ export function lamTaiCho(it: WorkItem): boolean {
     case 'yt_hoi_tinh_hinh': return soCuaKhoa(it.key) !== null;   // TINH-HINH: GVCN ghi kết quả TVV hỏi tại chỗ
     case 'yt_tra_lai': return soCuaKhoa(it.key) !== null;   // TL-2 (N61): Vi phạm bị trả lại — ba lựa chọn tại chỗ
     case 'yt_thuc_hien': case 'mgmt': case 'buoc_tiep': case 'thi_that': return soCuaKhoa(it.key) !== null;   // OV-13q: Kết quả thi thật tại chỗ
-    /* OV-13b (đặc tả OV-13 §1): Điền Target (Thiếu thông tin) · Chọn người phụ trách — tại chỗ. Thiếu thông tin khác (Nhập điểm MT cũ, mốc thi) cần cả trang. */
+    /* OV-13b (đặc tả OV-13 §1): Điền Target (Thiếu thông tin) · Chọn người phụ trách — tại chỗ. Thiếu thông tin khác (mốc thi) cần cả trang. */
     case 'bo_sung_ho_so': return !!it.emIds?.length;   // 06/11: sửa thông tin từng em tại chỗ, "Lưu · em tiếp ›"
     case 'missing_data': return (it.studentId !== null && /^(moc|mt-thi|thieu-mt):/.test(it.key) && !!it.cycleId)   // R3-W2: mốc PA · MT-QUA-THI: Lịch MT (N108 bỏ Chốt ngày thi)
-      /* Đợt 7 · Việc 1: Xếp lại MT trùng tuần / Xếp lại lịch — Lịch MT tại chỗ. Nhập MT cũ (PTA 22/12): vào thẳng trang Nhập điểm (khối Phụ trách · Theo dõi ở đầu trang). */
+      /* Đợt 7 · Việc 1: Xếp lại MT trùng tuần / Xếp lại lịch — Lịch MT tại chỗ. */
       || ((it.key.startsWith('mt-trung:') || it.key.startsWith('xep-lai-vang:')) && !!it.cycleId);
     /* UI-CV-TVV: Trao đổi với PH (TVV / QL khi em chưa có TVV). RC02 (PR-28): dòng dựng từ bước tuyến lô (`bao-ph:{id}`, không mang HV) — panel tự đọc HV của việc. */
     case 'bao_ph_yt': return !!it.viecId && (it.studentId !== null || it.key.startsWith('bao-ph:'));

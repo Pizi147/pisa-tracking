@@ -624,13 +624,11 @@ export async function runPrMtTests(t: YThucTestKit) {
 
   // ---------------------------------------------------------------- khối 9: web — nhãn lịch sử, dòng nhắc, không hạn (T34, K2-32)
   const { docSach } = await import('./panelUx3.tests.ts');
-  check('PR-MT (9) · Dòng nhắc "MT lịch sử chưa nhập" ở Lịch Test (GVCN lớp) + việc xám không hạn ở Việc cần làm — cùng một hàm (K2-32)', () => {
+  check('PR-MT (9) · Dòng nhắc "MT lịch sử chưa nhập" ở Lịch Test (GVCN lớp); Công việc không có dòng này (N500)', () => {
     const lt = cham.lichTest(GVCN, week.ensurePeriod(tuanNay).id, null, TODAY, { phamVi: 'tat-ca' });
     const n = lt.nhacLichSu.find((x: any) => x.classId === MB101);
     assert(n && n.soEm >= 1 && n.href.startsWith(`/test/diem-lop?lop=${MB101}&luot=mt:`), JSON.stringify(lt.nhacLichSu));   // OV-11e (TE-8)
-    const viec = mywork.myWork(GVCN).groups.find((g: any) => g.key === 'missing_data')?.items.find((x: any) => x.key === `lich-su:${MB101}`);
-    assert(viec && viec.due === null && viec.urgency === 'normal' && viec.count === n.soEm && viec.reason === `Nhập MT cũ · ${n.luot.map((x: any) => `MT${x.so} · ${x.soEm} HV`).join(' · ')} · không tính hạn`,
-      JSON.stringify(viec));
+    assert(!mywork.myWork(GVCN).items.some((x: any) => x.key.startsWith('lich-su:')), 'Công việc còn việc Nhập điểm MT cũ (N500)');
     assert(!cham.lichTest(P.sTeacher, week.ensurePeriod(tuanNay).id, null, TODAY, { phamVi: 'tat-ca' }).nhacLichSu.length, 'GVBM không phải GVCN mà thấy dòng nhắc');
   });
   check('PR-MT (9) · Quét mã: hồ sơ Mock không vẽ hạn cho MT lịch sử; ô "lich_su" ra "Nhập bù, không tính hạn"; không chữ "lich_su" lọt ra màn', () => {

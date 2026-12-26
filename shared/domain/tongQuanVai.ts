@@ -29,11 +29,11 @@ const VAI_NGAN: [string, string][] = [['teacher', 'GV'], ['consultant', 'TVV'], 
 export const nhanVaiNguoi = (vai: readonly string[] | null | undefined): string | null =>
   VAI_NGAN.filter(([k]) => vai?.includes(k)).slice(0, 2).map(([, n]) => n).join(' · ') || null;
 
-/** Loại ở Tổng quan = mục của Công việc (`mucCuaViec`), riêng Mock / Progress / Checkpoint gộp "chấm" (mockup "3 chấm · 2 Case");
+/** Loại ở Tổng quan = mục của Công việc (`mucCuaViec`), riêng việc chấm (Chấm Test, Speaking chung) gộp "chấm" (mockup "3 chấm · 2 Case");
  *  N427: việc ở Khác hoặc mục tự thêm đếm chung một ô mang tên hạng mục lớn ("2 Vận hành"). */
 export const loaiTq = (it: Parameters<typeof mucCuaViec>[0]): string => {
   const m = mucCuaViec(it);
-  return m === 'mock' || m === 'pf' || m === 'cp' ? 'cham' : /^(?:khac|nhom:)/.test(m) ? tabCuaViec(it) : m;
+  return m === 'cham-test' || m === 'cham-cheo' ? 'cham' : /^(?:khac|nhom:)/.test(m) ? tabCuaViec(it) : m;
 };
 const NHAN_MUC: Record<string, string> = Object.fromEntries(HANG_MUC_CV);
 export const nhanLoaiTq = (k: string): string =>
@@ -56,6 +56,12 @@ export type CotLop = 'case' | 'diem' | 'meeting';
 export const cotLopCua = (it: { group: string; key: string }): CotLop | null =>
   it.group === 'no_plan' ? 'case' : it.group === 'score' ? (laViecChamCheo(it) ? null : 'diem')
     : it.group === 'phoi_hop_sos' || it.group === 'meeting_xep_lich' || it.group === 'meeting_ket_qua' ? 'meeting' : null;
+/** Lọc của trang Công việc mở từ một ô ma trận: đúng loại việc của ô; việc nằm hơn một tab thì mở "Mọi việc". */
+export const locCongViecCua = (cot: CotLop, viec: readonly DongTq[]): string => {
+  if (cot !== 'meeting') return cot === 'diem' ? 'loai=score' : 'loai=no_plan';
+  const tab = new Set(viec.map(tabCuaViec));
+  return `nhom=${tab.size === 1 ? [...tab][0] : 'tat-ca'}`;
+};
 export type OLop<T> = { viec: T[]; /** Số hiện ở ô: Điểm = Σ bài, cột khác = số việc. */ so: number; muc: MucHan; hanSom: string | null };
 export type HangLop<T> = { classId: number; classCode: string; o: Partial<Record<CotLop, OLop<T>>> };
 /** Mức của một nhóm việc: có việc quá hạn (máy chủ) → 'qua'; không thì hạn sớm nhất theo `mucHan`. */

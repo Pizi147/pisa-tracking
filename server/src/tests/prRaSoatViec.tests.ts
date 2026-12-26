@@ -2,7 +2,7 @@
  * Rà soát Công việc 03/12 (PTA chốt Q2 + Q3):
  *   Q2 — bài chấm của lớp CHƯA phân công GV môn ("Chưa phân công giáo viên") là việc của MỘT Head chi nhánh (`headCua`), vào "Của tôi" của Head đó (`mine` ở "Tất cả" — web tách Của tôi theo `mine`)
  *        (trước: không người giữ, chỉ hiện ở "Tất cả"); Head đó nhập được điểm (đường QL).
- *   Q3 — "Tất cả" của CX không còn nhóm Chấm bài / Case & phương án (CX không làm được việc nào trong đó); việc của chính tài khoản giữ.
+ *   Q3 — "Tất cả" của CX không còn việc Học thuật (CX không làm được việc nào trong đó); việc của chính tài khoản giữ.
  */
 export async function runPrRaSoatViecTests(t: { check: any; assert: any; conn: any; P: any }) {
   const { check, assert, conn } = t;
@@ -10,7 +10,7 @@ export async function runPrRaSoatViecTests(t: { check: any; assert: any; conn: a
   const { myWork } = await import('../worklist/mywork.ts');
   const { headCua } = await import('../worklist/nguoiNhan.ts');
   const { loadPrincipal, scoreEditPath } = await import('../permissions.ts');
-  const { nhomCuaViec } = await import('../../../shared/domain/index.ts');
+  const { laViecHocThuat } = await import('../../../shared/domain/index.ts');
   const { xoaNho } = await import('../platform/nguCanhRequest.ts');
   if (!conn) return;
   const qt = (conn.prepare(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'system_admin' AND ur.status = 'active' ORDER BY ur.user_id LIMIT 1`).get() as any).u as number;
@@ -34,10 +34,10 @@ export async function runPrRaSoatViecTests(t: { check: any; assert: any; conn: a
     }
   });
 
-  check('RSV-Q3 · "Tất cả" của CX: không còn việc Chấm bài / Case & phương án của người khác', () => {
+  check('RSV-Q3 · "Tất cả" của CX: không còn việc Học thuật của người khác', () => {
     if (!cx) return;
     xoaNho();
-    const sai = ((myWork(loadPrincipal(cx), { nguoi: 'tat-ca' }) as any).items as any[]).filter((i) => !i.mine && ['cham-diem', 'case-hoc-thuat'].includes(nhomCuaViec(i)));
+    const sai = ((myWork(loadPrincipal(cx), { nguoi: 'tat-ca' }) as any).items as any[]).filter((i) => !i.mine && laViecHocThuat(i));
     assert(!sai.length, `CX còn ${sai.length} việc: ${sai.slice(0, 3).map((i) => i.key).join(', ')}`);
   });
 }

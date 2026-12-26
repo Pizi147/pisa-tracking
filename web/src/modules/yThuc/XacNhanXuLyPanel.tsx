@@ -237,7 +237,7 @@ export function XacNhanXuLyPanel({ studentId, cheDo: cheDoMo = 'xu-ly', tickThem
     /* TUYEN-1 (mockup v27 khung base): hạn chỉ ở khối Phụ trách · Hạn — đầu panel không lặp ngày (còn chip khi khối không tải được). */
     /* CV-6 (mockup v30 d7): tiêu đề "Xử lý · {HV}" (tên là link hồ sơ — giữ lối mở hồ sơ), dòng phụ chỉ lớp. */
     /* N246 · mockup v42 c1 (chủ SP duyệt 16/12): MỘT việc mỗi em "Vi phạm · {em}" — cả chờ quyết lẫn bắt buộc. */
-    return { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <span>{xl ? t('Xử lý') : t('Vi phạm')} · <Link className="text-inherit no-underline hover:underline" to={duongHoSoHocVien(d.studentId)}>{d.ten}</Link></span>,
+    return { ...x, loai: t('Việc · Ý thức & Phối hợp'), tieu: <span>{xl ? t('Xử lý') : t('Vi phạm')} · <Link className="text-inherit di-trang" to={duongHoSoHocVien(d.studentId)}>{d.ten}</Link></span>,
       dong2: [lop ?? null, han && d.han && !gv.g ? <ChipHan loai="xu-ly-vi-pham" han={d.han} /> : null] };
   };
 

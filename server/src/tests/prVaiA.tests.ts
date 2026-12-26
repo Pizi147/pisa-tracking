@@ -263,7 +263,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
     const ngay = o.filter((c) => c.han).map((c) => soNgay(c.han, TODAY));
     const a = Math.min(...ngay), b = Math.max(...ngay);
     eq(dong.han.chu, a === b ? `quá hạn ${a} ngày` : `quá hạn ${a}–${b} ngày`, 'hạn ngắn nhất–dài nhất');
-    eq([dong.trangThai, dong.den], ['qua-han', `/cong-viec?nhom=cham-diem&loc=qua-han&nguoi=tat-ca&khung=tat-ca&cn=${MB}`], 'Quá hạn + nút tới Công việc đã lọc');
+    eq([dong.trangThai, dong.den], ['qua-han', `/cong-viec?loai=score&loc=qua-han&nguoi=tat-ca&khung=tat-ca&cn=${MB}`], 'Quá hạn + nút tới Công việc đã lọc');
     const mbLop = new Set((conn.prepare('SELECT id FROM classes WHERE branch_id = ?').all(MB) as any[]).map((x) => x.id));
     for (const u of dong.nguoi.ids) {
       assert((conn.prepare(`SELECT class_id FROM teacher_assignments WHERE user_id = ? AND status = 'active'`).all(u) as any[]).some((x) => mbLop.has(x.class_id)), `GV ${u} không dạy lớp MB`);
@@ -394,9 +394,9 @@ export async function runPrVaiATests(t: YThucTestKit) {
   const REPO = pathM.resolve(fileURLToPath(new URL('../../../../', import.meta.url)));
 
   check('VAI-a (6a) · T75: tên nhóm, khoá ghi_ket_qua_pa (không còn "result" trong mywork.ts), hạn cap-nhat-pa; gomNhomViec một tham số', () => {
-    eq(Object.values(d.NHOM_VIEC_LABEL), ['Chấm bài', 'Case & phương án', 'Ý thức & phối hợp', 'Hồ sơ & lộ trình', 'Vận hành'], 'tên nhóm');   // CV-M1 (N109 ⑥)
+    eq(Object.values(d.NHOM_VIEC_LABEL), ['Học thuật', 'Ý thức & PH', 'Hồ sơ & lộ trình', 'Vận hành'], 'tên nhóm');   // Đợt 39a-1 (N495 ⑫)
     eq([d.nhomViecCua('ghi_ket_qua_pa'), d.LOAI_HAN_CUA_VIEC.ghi_ket_qua_pa], ['case-hoc-thuat', 'cap-nhat-pa'], 'khoá mới');
-    eq([d.nhomViecCua('phoi_hop_sos'), d.nhomViecCua('khai_bac'), d.nhomViecCua('ky_vong_dau_ra')], ['y-thuc', 'y-thuc', 'ho-so'], 'ba loại mới (PHOI-HOP-V2: Phối hợp SOS ở Ý thức & Phối hợp)');
+    eq([d.nhomViecCua('phoi_hop_sos'), d.nhomViecCua('khai_bac'), d.nhomViecCua('ky_vong_dau_ra')], ['case-hoc-thuat', 'y-thuc', 'case-hoc-thuat'], 'Đợt 39a-1: Phối hợp SOS, Xét kỳ vọng ở Học thuật');
     const src = fs.readFileSync(pathM.join(REPO, 'server/src/worklist/mywork.ts'), 'utf8');
     assert(!/'result'/.test(src) && !/'next_step'/.test(src), 'mywork.ts còn khoá result / next_step');
     eq(d.gomNhomViec.length, 1, 'gomNhomViec không còn tham số soNhacYThuc');
@@ -462,7 +462,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
     } finally { for (const x of [a, b, cu]) { conn.prepare('DELETE FROM y_thuc_khai_bac WHERE student_id = ?').run(x.sid); don(x.sid); } }
   });
 
-  check('VAI-a (7b) · Kỳ vọng đầu ra (PR-KV): Σ số HV trên dòng việc của QL MB = metricSet("hv-len-ft-chua-ky-vong", { branchId: MB }).n (hai đường); một dòng mỗi lớp; nhóm Hồ sơ & lộ trình; QL CP không thấy', () => {
+  check('VAI-a (7b) · Kỳ vọng đầu ra (PR-KV): Σ số HV trên dòng việc của QL MB = metricSet("hv-len-ft-chua-ky-vong", { branchId: MB }).n (hai đường); một dòng mỗi lớp; nhóm Học thuật; QL CP không thấy', () => {
     const hv = taoHv('MB BE 04', null);
     try {
       conn.prepare(`INSERT INTO assessment_attempts (cycle_id, student_id, attempt_no, kind, class_id, planned_period_id, status, created_at)
@@ -475,7 +475,7 @@ export async function runPrVaiATests(t: YThucTestKit) {
       assert(n >= 1, 'HV vừa dựng phải vào tập');
       eq(viec(P.mbManager, { branchId: MB }).reduce((a, i) => a + i.count, 0), n, 'Σ HV trên dòng việc = số chỉ số');
       assert(viec(P.mbManager).filter((i) => i.classId === hv.cid).length === 1, 'một dòng cho lớp');
-      assert(viec(P.mbManager).some((i) => i.classId === hv.cid && d.nhomViecCua(i.group) === 'ho-so'), 'nhóm Hồ sơ & lộ trình (CV-M1)');
+      assert(viec(P.mbManager).some((i) => i.classId === hv.cid && d.nhomViecCua(i.group) === 'case-hoc-thuat'), 'nhóm Học thuật (Đợt 39a-1)');
       assert(!viec(P.cpManager).some((i) => i.classId === hv.cid), 'QL CP không thấy lớp MB');
       assert(!viec(P.coreTeacher).length, 'GV không có việc này');
     } finally { don(hv.sid); }

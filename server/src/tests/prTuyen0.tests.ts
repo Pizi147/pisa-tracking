@@ -85,7 +85,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     assert(cho.buoc[0].nhanNd === 'vi_pham', `nhãn GV ghi: ${cho.buoc[0].nhanNd}`);
     /* TUYEN-1 (N74): tuyến chờ xử lý trả tên MỘT Head chi nhánh em (`headCua`) — web xem trước ○ Head duyệt khi chọn khác mặc định; tuyến lần xử lý không có trường này. */
     assert(cho.head === ql.fullName, `head: ${cho.head} ≠ ${ql.fullName}`);
-    const viecTvv = soViec(tvv); const tinTruoc = soTin();
+    const viecTvv = soViec(tvv);
     const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [vid], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học, HV hứa sửa' });
     const x = tuyen(gvcn, 'vi_pham', m.id);
     assert(ten(x) === 'GV ghi 1 vi phạm:xong → GVCN xử lý:xong → TVV trao đổi với PH:dang', `mặc định: ${ten(x)}`);
@@ -100,7 +100,7 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     /* Số việc / chuông: đọc tuyến không ghi gì; việc TVV tăng đúng một (việc Trao đổi với PH thật, không thêm bước ○ nào). */
     const tin = soTin(); tuyen(tvv, 'vi_pham', m.id); theoDoi(gvcn); theoDoi(tvv);
     assert(soTin() === tin, 'đọc tuyến / Đang theo dõi không sinh tin');
-    assert(soViec(tvv) === viecTvv + 1 && soTin() >= tinTruoc, `TVV: ${viecTvv} → ${soViec(tvv)} việc`);
+    assert(soViec(tvv) === viecTvv + 1 && mot('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND dedup_key GLOB ?', tvv.userId, `bao-ph-moi:${x.buoc[2].viec.id}:*`).n === 1, `TVV: ${viecTvv} → ${soViec(tvv)} việc`);
     /* TVV báo PH xong → tuyến xong; GVCN thấy ở "vừa xong", nội dung Trao đổi với PH đọc được (GVCN xem Ý thức em). */
     bp.ghiKetQuaBaoPh(tvv, { viecIds: [x.buoc[2].viec.id], ketQua: 'da_bao', ghiChu: 'Đã gọi mẹ HV, mẹ hứa nhắc HV' });
     const xong = tuyen(gvcn, 'vi_pham', m.id);
@@ -168,11 +168,11 @@ export async function runPrTuyen0Tests(t: YThucTestKit) {
     /* ① GVBM ghi 3 vi phạm / 2 tuần → GVCN có Xử lý vi phạm. */
     const vids = [viPham(sid, 1), viPham(sid, 2), viPham(sid, 3)];
     assert(viec(gvcn, 'yt_xu_ly').length === 1, 'GVCN: Xử lý vi phạm');
-    /* L61: khối việc (`GET /giao-viec/:loai/:id`) mang vi phạm + nội dung cạnh mô tả việc chính; Trả lại tại chỗ theo đúng luật `traLai` (GVCN không, Head / TVV được). */
+    /* L61: khối việc (`GET /giao-viec/:loai/:id`) mang vi phạm + nội dung cạnh mô tả việc chính; Trả lại tại chỗ theo đúng luật `traLai` (Head / TVV được; GVCN được với vi phạm người khác ghi — N504). */
     const vp = (p: any, loai: string, id: number) => { xoaNho(); return gv.xemGiaoViec(loadPrincipal(p.userId), loai, id).viPham as any[] | null; };
     const cung = (ds: any[] | null | undefined, ids: number[]) => !!ds && ds.map((x) => x.id).sort().join() === [...ids].sort().join();
     const k1 = vp(gvcn, 'xu_ly', sid);
-    assert(cung(k1, vids) && k1!.every((x) => /^Nói chuyện riêng lần \d$/.test(x.ten) && x.nguoiGhi === gvbm.fullName && !x.coTheTraLai && !x.traLai), `L61 cụm GVCN: ${JSON.stringify(k1)}`);
+    assert(cung(k1, vids) && k1!.every((x) => /^Nói chuyện riêng lần \d$/.test(x.ten) && x.nguoiGhi === gvbm.fullName && x.coTheTraLai && !x.traLai), `L61 cụm GVCN: ${JSON.stringify(k1)}`);
     assert(vp(ql, 'xu_ly', sid)!.every((x) => x.coTheTraLai), 'L61: Head trả lại tại chỗ được');
     /* ② TVV trả lại một vi phạm → người ghi (GVBM) có việc, mở được; sửa + gửi lại → hết việc. */
     const r1 = tl.traLai(tvv, { violationId: vids[0], lyDo: 'Ghi rõ HV nói chuyện lúc nào trong giờ' });

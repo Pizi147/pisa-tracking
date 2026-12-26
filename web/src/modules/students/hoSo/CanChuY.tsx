@@ -1,7 +1,7 @@
+import { MuiChev } from '../../../ui/HangNhom.tsx';
 import { useState, type ReactNode } from 'react';
 import { LOAI_HAN_CUA_VIEC, bacDu, tuanLich, type PaKy } from '@shared/domain/index.ts';
 import { dich, dichChu, t } from '@shared/i18n/index.ts';
-import { IconGap } from '../../../ui/BieuTuong.tsx';
 import { ChipHan } from '../../../ui/Nhan.tsx';
 import { IconNhom } from '../../congViec/DanhSachViec.tsx';
 import { soCuaKhoa } from '../../congViec/lamTaiCho.ts';
@@ -76,7 +76,7 @@ export function CanChuY({ viec, rows, buocTiep, homNay, dangMo, onLam, onMoCase,
           </li>
         ))}
       </ul>
-      {con > 0 && <button type="button" className="hs-them" aria-expanded={het} onClick={() => setHet(!het)}>{het ? t('Thu gọn') : t('{n} việc nữa', { n: con })}<IconGap mo={het} className="h-3 w-3" /></button>}
+      {con > 0 && <button type="button" className="hs-them" aria-expanded={het} onClick={() => setHet(!het)}>{het ? t('Thu gọn') : t('{n} việc nữa', { n: con })}<MuiChev noi nho mo={het} /></button>}
     </section>
   );
 }

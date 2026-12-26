@@ -125,7 +125,7 @@ export default function LuuTruPage() {
     return `/my-work/da-xong?${s}`;
   })();
   const viec = useDaXong(tab === 'viec' ? qsViec : null);
-  /* Chưa chọn nhóm: nhóm đầu CÓ việc (mockup f0) — lượt đầu đếm cả năm nhóm, chỉ đổi nhóm (thêm một lượt) khi nhóm đầu rỗng. */
+  /* Chưa chọn nhóm: nhóm đầu CÓ việc (mockup f0) — lượt đầu đếm cả bốn nhóm, chỉ đổi nhóm (thêm một lượt) khi nhóm đầu rỗng. */
   useEffect(() => {
     if (nhomUrl || !viec.dem || (viec.dem[nhom] ?? 0) > 0) return;
     const k = NHOM_VIEC.find((x) => (viec.dem![x] ?? 0) > 0);

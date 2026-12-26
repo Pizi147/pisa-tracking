@@ -212,3 +212,13 @@ Gọi skill `thiet-ke` trước (việc theo khung đã duyệt, không vẽ l�
 | ⑤ | PR 2 chạy `/security-review`, `/code-review high` | Đã chốt, PTA 26/12 |
 
 **Giữ như nay vì chưa ai bảo đổi:** Bổ trợ miễn phí kết thúc sớm bằng Mini Test hoặc "Không làm Mini Test" (Head nhận thẻ Báo), không ra thẻ `ket_thuc_pa`. "Mở lại PA" vẫn cho GV phụ trách và GVCN, kể cả PA do Head tự kết thúc ở thẻ PA (chủ SP chốt N499 ③).
+
+## 8. PR 3 · 39b-3: đổi lớp, quay lại học thì hạn tính lại (N499 ⑤, câu nhỏ 1 và 5; thêm lúc rà 26/12)
+
+Nhánh `claude/dot-39b-3-quay-lai-hoc`, chạy lúc nào cũng được, không đụng tệp web của PR 1, 2. Opus 5.6 · high (B: Sonnet 5.6 · xhigh). Không đổi quyền, không đổi màn. Không migrate; thấy phải migrate thì dừng và báo.
+
+- [ ] **Việc 11 · Kỳ Kết quả PA kế đủ 4 tuần.** HV đổi lớp (đúng ngày vào lớp mới) hoặc quay lại học: PA đang chạy có hạn kế = lưới 4 tuần tính từ ngày đó, không giữ mốc `ky_4_tuan_tu` cũ (`cases/hanChuyenLop.ts`, `cases/sosAuto.ts:235`, `shared/domain/week.ts` `hanKyGhiKetQua`). Đọc xem nay đường nào đã tính lại, đường nào chưa. Giữ: PA quy chế theo mốc quy chế · PA 1 buổi (1 tuần) · Bổ trợ miễn phí · Case ở lại GV cũ tới kỳ cuối (N219, N465): kỳ GV cũ đang nợ vẫn hạn cũ. Hoàn tác trả đúng hạn, đúng mốc.
+- [ ] **Việc 12 · Hạn Thêm PA tính lại khi quay lại học.** Case chưa có PA: `han_them_pa` tính từ ngày quay lại bằng hàm đang dùng cho đổi lớp (`reset_case:han_them_pa`, `hanChuyenLop.ts:30`).
+- [ ] **Việc 13 · Quay lại học bỏ quyết định Bảo lưu / Dừng học đã tới tuần.** `students/trangThaiHv.ts` `quayLaiGoc`, `chayHenQuayLai`; quyết định ở `classes/lenhChuyen.ts`. Không để HV vừa quay lại đã bị đưa về Tạm dừng. Hoàn tác Quay lại học trả quyết định về như trước, dùng bản chụp có sẵn của 37a (`ban-giao-37a.md` ý 2, `chupKhac`). Quyết định chuyển lớp giữ cách 37a.
+- **Phép kiểm (đỏ trước), tệp `prDot39b3.tests.ts`:** đổi lớp giữa kỳ, đổi lớp khi đang nợ kỳ, quay lại sau 6 tuần, quay lại rồi đổi lớp ngay; mỗi ca so hạn bằng ngày cụ thể · PA 1 buổi, PA quy chế, Bổ trợ miễn phí không đổi · đổi lớp rồi Hoàn tác, quay lại rồi Hoàn tác: mọi bảng như trước · hẹn quay lại do máy chạy đêm ra cùng kết quả với bấm tay · quyết định Bảo lưu đã tới tuần, chưa tới tuần · số câu SQL không tăng theo số Case.
+- PTA khi nhận: `/code-review high`, thử trên bản chép thật (K22).

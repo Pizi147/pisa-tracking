@@ -70,7 +70,7 @@ export function TabTongKetLop({ classId }: { classId: number }) {
   const mot = (d: Dong) => (d.loTrinhId ? setMo(d.loTrinhId) : navigate(`/hoc-vien/${d.studentId}`));
   const ten = (d: Dong): ReactNode => (
     /* TEN-HV-LINK (chủ SP 07/11): tên = hồ sơ HV; bấm phần còn lại của hàng = panel Tổng kết như cũ. */
-    <Link className="link inline-flex min-h-[44px] items-center text-left font-bold no-underline hover:underline sm:min-h-0" to={`/hoc-vien/${d.studentId}`} onClick={(e) => e.stopPropagation()}>{d.ten}</Link>
+    <Link className="link inline-flex min-h-[44px] items-center text-left font-bold sm:min-h-0" to={`/hoc-vien/${d.studentId}`} onClick={(e) => e.stopPropagation()}>{d.ten}</Link>
   );
   const moRong = data.dong.length === 0;
   return (

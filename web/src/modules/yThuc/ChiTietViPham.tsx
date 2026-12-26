@@ -103,7 +103,7 @@ export function ChiTietViPham({ violationId, chiXem, onSua, onDaXoa, onMoXuLy, o
 
       {soLanSua > 0 && (
         <div>
-          <button type="button" className="text-xs text-slate-500 hover:underline underline-offset-2" aria-expanded={xemLichSu}
+          <button type="button" className="text-xs text-slate-500 tai-cho" aria-expanded={xemLichSu}
             onClick={() => setXemLichSu((v) => !v)}>
             {t('Đã sửa {soLanSua} lần · Xem', { soLanSua })}
           </button>

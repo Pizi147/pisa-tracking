@@ -267,8 +267,9 @@ export function quyenSuaXuLyGoc(p: Principal, m: Parameters<typeof lamXuLyDuocGi
  */
 export const LO_TRINH_CU = 'Lần này thuộc lộ trình cũ, chỉ xem';
 /** Cột `lt_khac` của câu nạp lần (bí danh `m`): HV có lộ trình khác có thể là lộ trình đang học (seq sau hoặc đang chạy) — 0 thì lần không thể ở lộ trình cũ, khỏi tính chuỗi. */
-export const LT_KHAC_SQL = `EXISTS (SELECT 1 FROM learning_cycles c JOIN learning_cycles o ON o.student_id = c.student_id AND o.id <> c.id
-  WHERE c.id = m.cycle_id AND (o.seq > c.seq OR o.status = 'active')) AS lt_khac`;
+export const LT_KHAC = `EXISTS (SELECT 1 FROM learning_cycles c JOIN learning_cycles o ON o.student_id = c.student_id AND o.id <> c.id
+  WHERE c.id = m.cycle_id AND (o.seq > c.seq OR o.status = 'active'))`;
+export const LT_KHAC_SQL = `${LT_KHAC} AS lt_khac`;
 export function laLanLoTrinhCu(m: { student_id: number; cycle_id?: number | null; lt_khac?: number }): boolean {
   if (m.cycle_id == null || m.lt_khac === 0) return false;
   const chuoi = trangThaiYThuc([m.student_id], demoToday()).get(m.student_id)?.chuoi ?? [];

@@ -283,7 +283,6 @@ export async function runPrDot24aTests(t: { check: any; checkAsync: any; assert:
     bang(doi, 'W1 · W2', 'các cột đổi người = phần ghi trong hộp');
     const cuaG = `Viết Báo cáo PH · ${trang().phan.filter((x: any) => x.gv.some((y: any) => y.id === g)).map((x: any) => x.ngan).join(' · ')}`;
     bang([r.tieuDe, hop(g), hop(a)], [cuaG, cuaG, 'Viết Báo cáo PH'], 'người mới giữ thêm W1, W2; người cũ hết phần');
-    bang(ghiDe.xemHopGhiDe(QL, 'bc_ph_qh', `bc-ph-qh:${lop}:${t0.dot}`).tieuDe, 'Báo cáo PH quá hạn', 'việc khác');
     bang([dichMau('en', 'Viết Báo cáo PH · W1 · W2'), dichMau('en', 'Viết Báo cáo PH · Chung · L')], ['Write the parent report · W1 · W2', 'Write the parent report · General · L'], 'bản Anh');
   }));
 

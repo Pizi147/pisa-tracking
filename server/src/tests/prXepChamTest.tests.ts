@@ -27,8 +27,8 @@ export async function runPrXepChamTestTests(t: YThucTestKit) {
     const qh = (key: string, lop: string) => ({ ...V(key, lop, 'ft', '2026-08-31'), urgency: 'overdue', due: '2026-09-01' });
     const han = (key: string, lop: string, due: string) => ({ ...V(key, lop, 'ft', '2026-09-07'), due });
     const ds = [han('sau-101', 'MB FT 101', '2026-09-23'), qh('qh-105', 'MB FT 105'), han('den-105', 'MB FT 105', '2026-09-16'), qh('qh-9', 'MB FT 9'), han('den-101', 'MB FT 101', '2026-09-16')];
-    const muc = d.chiaMucTab(ds).find((m: any) => m.key === 'mock');
-    assert(muc.items.map((x: any) => x.key).join() === 'qh-9,qh-105,den-101,den-105,sau-101', `mục Mock: ${muc.items.map((x: any) => x.key)}`);
+    const muc = d.chiaMucTab(ds).find((m: any) => m.key === 'cham-test');
+    assert(muc.items.map((x: any) => x.key).join() === 'qh-9,qh-105,den-101,den-105,sau-101', `mục Chấm Test: ${muc.items.map((x: any) => x.key)}`);
     const pa = (key: string, urgency: string, due: string) => ({ key, group: 'no_plan', urgency, due, studentId: 1, kind: null });
     const p = d.chiaMucTab([pa('sau', 'normal', '2026-09-30'), pa('qh', 'overdue', '2026-09-01')]).find((m: any) => m.key === 'pa');
     assert(p.items[0].key === 'qh', 'mục PA mất thứ tự quá hạn trước');

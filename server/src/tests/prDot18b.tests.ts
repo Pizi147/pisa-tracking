@@ -181,7 +181,7 @@ export async function runPrDot18bTests(t: YThucTestKit) {
     assert(s4 === s5, `câu mỗi HV không lần: ${s4} / ${s5}`);
   });
 
-  check('18b-7 · Mỗi người đúng một tin: TVV "Nội dung mới", GVCN "Vi phạm mới · {HV} · đã vào {lần}" mở lần đó; người ghi không nhận; hàng chờ → tin như cũ', () => {
+  check('18b-7 · Mỗi người đúng một tin: TVV "Nội dung mới", GVCN "Vi phạm mới · {HV} · đã vào {lần}" mở lần đó; người ghi không nhận; hàng chờ → TVV như cũ, GVCN tin "Vi phạm mới" (N503)', () => {
     const sid = moiEm(), m = lanMo(sid), ten = mot('SELECT full_name t FROM students WHERE id = ?', sid).t;
     for (const nhac of [false, true]) {
       const moc = mocTin(); vp(sid, { nhac });
@@ -197,7 +197,7 @@ export async function runPrDot18bTests(t: YThucTestKit) {
     assert(bs(m2).length === 1 && JSON.parse(bs(m2)[0].vi_pham_them).join() === String(v2), 'việc bổ sung N159');
     assert(tinTu(moc2, tvv.userId).length <= 1 && !tinTu(moc2, tvv.userId).some((x) => x.k.startsWith('vp-tvv:')), `TVV việc bổ sung: ${JSON.stringify(tinTu(moc2, tvv.userId))}`);
     const s3 = moiEm(), moc3 = mocTin(); vp(s3);
-    assert(tinTu(moc3, tvv.userId).filter((x) => x.k.startsWith('vp-tvv:')).length === 1 && !tinTu(moc3, gvcn.userId).length, 'hàng chờ: tin như nay');
+    assert(tinTu(moc3, tvv.userId).filter((x) => x.k.startsWith('vp-tvv:')).length === 1 && tinTu(moc3, gvcn.userId).map((x) => x.k.slice(0, 6)).join() === 'vp-cn:', 'hàng chờ: mỗi người một tin');
   });
 
   check('18b-8 · Xoá vi phạm vừa vào lần → gỡ tin "Nội dung mới" chưa đọc, rời việc bổ sung; Khôi phục trả đủ', () => {

@@ -15,8 +15,8 @@ export type NhomViec = { id: number; ten: string; thuTu: number; an: boolean; br
 
 /** Chỗ một việc tay nằm (N427): `hangMuc` + `groupId` (mục tự thêm) — gửi CẢ hai; cả hai null = Vận hành › Khác. */
 export type Noi = { hangMuc: string | null; groupId: number | null; tenLoai: string | null };
-/** Thứ tự năm hạng mục lớn (mockup v69): hộp chọn và Quản trị. */
-export const NHOM_HM: readonly NhomCv[] = ['van-hanh', 'y-thuc', 'ho-so', 'cham-diem', 'case-hoc-thuat'];
+/** Thứ tự bốn hạng mục lớn (mockup v69): hộp chọn và Quản trị. */
+export const NHOM_HM: readonly NhomCv[] = ['van-hanh', 'y-thuc', 'ho-so', 'case-hoc-thuat'];
 /** `/mgmt-tasks/nhom?dem=1`: `dem` = số việc giao tay đang mở theo khoá của `mucNhoCua`; vai không xem bảng Vận hành thì không có. */
 export type DsNhom = { rows: NhomViec[]; dem?: Record<string, number> };
 /** ▲ ▼ còn mục để đổi chỗ không — cùng luật với máy chủ (`suaNhom`): cùng hạng mục lớn, cùng phạm vi, cùng lớp (khởi đầu / tự thêm), đang hiện. */
@@ -24,7 +24,7 @@ export const coKe = (ds: readonly NhomViec[], g: NhomViec, huong: -1 | 1): boole
   .some((x) => x.an === g.an && x.branchId === g.branchId && !x.khoa === !g.khoa && lonCuaHangMuc(x.hangMuc) === lonCuaHangMuc(g.hangMuc));
 export const MuiTen = ({ h }: { h: 'len' | 'xuong' }) => <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"><path d={h === 'len' ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'} /></svg>;
 
-/** Chip "Hạng mục" (N427, mockup v69): bấm → hộp hai cột (năm hạng mục lớn │ mục nhỏ). Bấm cột trái chỉ đổi cột phải; bấm mục nhỏ là chọn và đóng. Mục tự thêm đọc khi mở hộp (một GET). */
+/** Chip "Hạng mục" (N427, mockup v69): bấm → hộp hai cột (bốn hạng mục lớn │ mục nhỏ). Bấm cột trái chỉ đổi cột phải; bấm mục nhỏ là chọn và đóng. Mục tự thêm đọc khi mở hộp (một GET). */
 export function ChipHangMuc({ noi, onDoi, branchId }: { noi: Noi; onDoi: (v: Noi) => void; /** Việc đã có chi nhánh: chỉ mục dùng chung + của chi nhánh đó. */ branchId?: number | null }) {
   const [mo, setMo] = useState(false);
   const [lon, setLon] = useState<NhomCv>('van-hanh');

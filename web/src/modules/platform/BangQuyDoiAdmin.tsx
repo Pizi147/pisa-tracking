@@ -110,8 +110,8 @@ export function BangQuyDoiAdmin({ dau, phai }: { dau?: ReactNode; phai?: ReactNo
                 </ul>
                 <p className="m-0 mt-2">
                   {t('IDP = bảng trung bình IDP công bố (tra 28/10/2026): Listening')}{' '}
-                  <a href="https://ielts.idp.com/vietnam/results/scores/listening" target="_blank" rel="noreferrer">ielts.idp.com/vietnam</a> · Academic Reading{' '}
-                  <a href="https://ielts.idp.com/southafrica/results/scores/reading" target="_blank" rel="noreferrer">ielts.idp.com/southafrica</a> {t('(bảng chung mọi nước). Mỗi đề lệch khoảng ±1 câu. "—" = IDP không công bố.')}
+                  <a className="di-trang" href="https://ielts.idp.com/vietnam/results/scores/listening" target="_blank" rel="noreferrer">ielts.idp.com/vietnam</a> · Academic Reading{' '}
+                  <a className="di-trang" href="https://ielts.idp.com/southafrica/results/scores/reading" target="_blank" rel="noreferrer">ielts.idp.com/southafrica</a> {t('(bảng chung mọi nước). Mỗi đề lệch khoảng ±1 câu. "—" = IDP không công bố.')}
                 </p>
               </NutLuat>
             </span>
@@ -181,7 +181,7 @@ function DsDoi({ doi }: { doi: Record<string, [number, number]> }) {
   return (
     <span className="tabular-nums">
       {(het ? ds : ds.slice(0, 3)).join(' · ')}
-      {!het && ds.length > 3 && <> · <button type="button" className="border-0 bg-transparent p-0 text-xs underline underline-offset-2" style={{ color: ACCENT }}
+      {!het && ds.length > 3 && <> · <button type="button" className="border-0 bg-transparent p-0 text-xs tai-cho" style={{ color: ACCENT }}
         onClick={() => setHet(true)}>{t('+{n} ô', { n: ds.length - 3 })}</button></>}
     </span>
   );
@@ -339,7 +339,7 @@ function SuaBang({ bang, phienBan, onClose, onDone }: { bang: BangQuyDoi; phienB
           <ul className="m-0 grid list-none gap-0.5 rounded-md bg-bad-bg px-2 py-1.5" role="alert">
             {loiHien.map((l) => (
               <li key={`${l.skill}-${l.cau}`}>
-                <button type="button" className="w-full border-0 bg-transparent px-1 py-1 text-left text-[13px] text-bad underline underline-offset-[3px]"
+                <button type="button" className="w-full border-0 bg-transparent px-1 py-1 text-left text-[13px] text-bad tai-cho"
                   onClick={() => l.cau !== null && focusO(l.skill, l.cau)}>{l.loi}</button>
               </li>
             ))}

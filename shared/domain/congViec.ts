@@ -476,10 +476,9 @@ export function tenViecTrongDong(tieuDe: string, daGhi: readonly (string | null 
   return /^(BPXL|GVCN) nhận thông tin$/.test(dau) ? [t('Nhận thông tin'), ...sau.filter((x) => !daGhi.includes(x) && !/^\d+ HV$/.test(x))].join(' · ') : tieuDe;
 }
 
-/** N428 (B2): mẩu chữ dòng Báo cáo PH ở Công việc (tuần đứng đầu, không lặp "Báo cáo" của tên mục). `ghiViec`: mục có cả việc viết lẫn việc theo dõi quá hạn. */
-export function mauBaoCaoPh(it: { group: string; contextLabel: string | null }, ghiViec: boolean): string[] {
-  const mau = (it.contextLabel ?? '').split(' · ').filter((x) => x && !/^Báo cáo( tháng)?$/.test(x) && !/^thiếu \d+ HV$/.test(x)).map((x) => x.replace(/^Báo cáo (Progress|Final|Checkpoint)$/, '$1'));
+/** N428 (B2): mẩu chữ dòng Báo cáo PH ở Công việc (tuần đứng đầu, không lặp "Báo cáo" của tên mục). `ghiViec`: mục có thêm loại việc khác, dòng ghi "Viết". */
+export function mauBaoCaoPh(it: { contextLabel: string | null }, ghiViec: boolean): string[] {
+  const mau = (it.contextLabel ?? '').split(' · ').filter((x) => x && !/^Báo cáo( tháng)?$/.test(x)).map((x) => x.replace(/^Báo cáo (Progress|Final|Checkpoint)$/, '$1'));
   const laTuan = (x: string) => /^W[1-5] [A-Z]{3}( \d{4})?$/.test(x);
-  const quaHan = it.group === 'bc_ph_qua_han';
-  return [...mau.filter(laTuan), ...(ghiViec && !quaHan ? [t('Viết')] : []), ...mau.filter((x) => !laTuan(x)), ...(ghiViec && quaHan ? [t('báo cáo quá hạn')] : [])];
+  return [...mau.filter(laTuan), ...(ghiViec ? [t('Viết')] : []), ...mau.filter((x) => !laTuan(x))];
 }

@@ -1,6 +1,6 @@
 # Đợt 51 · Mỗi việc ghi rõ ai làm gì với ai (N509)
 
-Một phiên, một PR: nhánh `claude/dot-51-ai-lam-gi`, cắt từ `origin/main`, không cần PR nào trước. Opus 5.6 · high (B: Sonnet 5.6 · xhigh). Không migrate, không màn mới, không đổi bố cục.
+Một phiên, một PR: nhánh `claude/dot-51-ai-lam-gi`, cắt từ `origin/main`, không cần PR nào trước. Đợt 39a-1, 39b-1, 39g, 49a vào main cùng tối 26/12, chung nhiều tệp (`mywork.ts`, `giaoViec.ts`, `baoPhTvv.ts`, `tuyen.ts`, `cases/sos.ts`, hướng dẫn): gộp main trước khi check. Hàm dựng tên việc họp để ở `shared/` cho 39a-3 gọi lại. Opus 5.6 · high (B: Sonnet 5.6 · xhigh). Không migrate, không màn mới, không đổi bố cục.
 
 ## 1 · Luật (chủ SP 26/12)
 
@@ -50,7 +50,7 @@ Không đổi: hạn, số việc, quyền xem và làm (TVV vẫn nhập hộ �
 | Việc phối hợp tên tự đặt | GVCN: {tên việc} về SOS 3 sau MT2. |
 | Trao đổi với PH (mọi nguồn) | TVV trao đổi với PH về … (phần sau giữ như nay: SOS, vi phạm, kết quả Test, tình hình học tập, chuyển lớp, nhắc nhở, bổ sung) |
 | Báo lại PH | TVV báo lại PH: xử lý … |
-| Sửa vi phạm / lần xử lý bị trả lại | GV sửa vi phạm bị trả lại, gửi lại TVV. / GVCN sửa lần xử lý bị trả lại, gửi lại TVV. |
+| Sửa vi phạm / lần xử lý bị trả lại | GV sửa vi phạm bị trả lại, gửi lại {vai người đã trả: TVV, GVCN, CX, Head}. / GVCN sửa lần xử lý bị trả lại, gửi lại {vai người đã trả} (N504). |
 | Nhận thông tin | BPXL nắm thông tin chuyển lớp / đổi GV của … (vai giữ việc) |
 | Bàn giao | GVCN bàn giao HV lớp A cho GVCN lớp B. / GV Reading bàn giao phần Reading lớp A cho GV lớp B. / {GV cũ} bàn giao lớp A cho {GV mới}. |
 | Thi thật, bước tiếp | TVV ghi kết quả thi thật của HV. / TVV chốt bước tiếp với HV sau thi thật. |
@@ -76,6 +76,6 @@ Vai ở bảng là vai mặc định: đọc luật nhận việc của từng l
 6. BPXL và Lead BPXL đọc việc họp vi phạm: không bậc, không số vi phạm ở mọi đường.
 7. Số câu SQL của `/my-work`, panel, Tuyến không tăng.
 
-Sửa phép cũ giữ luật cũ: `prC` (182, 184), `prCvM2b` CVM2b-12, `sosV3` (76, 86–91), `cauHinhCaseSos` 137, `prN170` 596, `prN273e` 98, `prN282` (thứ tự người). Chỉ đổi câu mong đợi, không bỏ phép.
+Sửa phép cũ giữ luật cũ: `prC` (182, 184), `prCvM2b` CVM2b-12, `sosV3` (76, 86–91), `cauHinhCaseSos` 137, `prN170` 596, `prN273e` 98, `prN282` (thứ tự người). Chỉ đổi câu mong đợi, không bỏ phép. Băm `TD4-a` ở `tocDo.run.ts` lệch vì đổi chữ thì chụp lại sau khi gộp main, ghi lý do.
 
 Thử trên bản chép dữ liệu (K22) PTA làm khi nhận PR: cloud không có tệp đó.

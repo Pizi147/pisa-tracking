@@ -1,3 +1,4 @@
+import { MuiChev } from '../../../ui/HangNhom.tsx';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { bandTuSoCau, mondayOfDate, tuanLich, type BangQuyDoi, type LtTuan } from '@shared/domain/index.ts';
@@ -249,7 +250,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
               {i === 0 && hangLop(m.iso || tu, '9999')}
               <tr id={m.id ? `dot-${m.id}` : undefined} className={`${m.id && m.id === dotId ? 'dang' : ''}${sap ? ' sap' : ''}`}>
                 <td className="td">
-                  {coDoc ? <button type="button" className="hs-lan-ten" aria-expanded={mo} onClick={() => setMoHang(mo ? null : m.khoa)}>{dau}{m.ten}<IconGap mo={mo} /></button> : <span className="hs-lan-ten">{dau}{m.ten}</span>}
+                  {coDoc ? <button type="button" className="hs-lan-ten" aria-expanded={mo} onClick={() => setMoHang(mo ? null : m.khoa)}>{dau}{m.ten}<MuiChev noi nho mo={mo} /></button> : <span className="hs-lan-ten">{dau}{m.ten}</span>}
                   <em>{m.tuan}{!ratio && m.loai === 'mt' && m.kyVong != null && <span>{t('kỳ vọng {kv}', { kv: fmtBand(m.kyVong) })}</span>}</em>
                 </td>
                 {dsCot.map((k) => {

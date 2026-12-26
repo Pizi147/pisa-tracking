@@ -25,3 +25,22 @@ export function tachKhac(moTa: string): { ghiRo: string; moTa: string } {
   const i = moTa.indexOf(' — ');
   return i < 0 ? { ghiRo: '', moTa } : { ghiRo: moTa.slice(0, i).trim(), moTa: moTa.slice(i + 3).trim() };
 }
+
+/**
+ * TÊN PHƯƠNG ÁN của PA "Khác" (Đợt 39b, N479): GV đặt tên ≤ 40 ký tự, lưu ở đầu `description` ("{tên} — {mô tả}") như trước, không cột riêng.
+ * Nơi hiện PA dùng `tenKhac(pa) ?? <tên loại>`; ô sửa mô tả dùng `moTaPa(pa)`.
+ */
+export const TEN_PA_TOI_DA = 40;
+type PaTen = { kind: string; description?: string | null };
+/** Lỗi của tên; null = dùng được. `cu`: tên đang lưu — giữ nguyên thì qua dù dài hơn (PA đặt tên trước trần 40). */
+export function kiemTenPa(ten: unknown, cu?: string | null): string | null {
+  const s = String(ten ?? '').trim();
+  if (cu && s === cu.trim()) return null;
+  return kiemGhiRoKhac(s) ?? (s.length > TEN_PA_TOI_DA ? t('Tối đa {toiDa} ký tự (đang có {n})', { toiDa: TEN_PA_TOI_DA, n: s.length }) : null);
+}
+export const tenKhac = (pa: PaTen): string | null => (pa.kind === 'other_proposal' && tachKhac(pa.description ?? '').ghiRo) || null;
+/** Mô tả không kèm tên (loại khác, PA "Khác" cũ chưa có tên: nguyên văn). */
+export const moTaPa = (pa: PaTen): string => (tenKhac(pa) ? tachKhac(pa.description!).moTa : pa.description ?? '');
+/** " — " trong tên đổi thành " - ": dấu tách đầu tiên phải là dấu sau tên. */
+export const ghepPa = (kind: string, ten: string, moTa: string): string =>
+  (kind === 'other_proposal' ? ghepKhac(ten.trim().replaceAll(' — ', ' - '), moTa) : moTa.trim());

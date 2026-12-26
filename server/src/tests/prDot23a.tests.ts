@@ -127,6 +127,7 @@ export async function runPrDot23aTests(t: any) {
     ['yt-moi:1', 'discipline_de_biet', 'Nhắc nhở · X', 'biet', O, 'vi_pham', 0, 'vi_pham'],
     ['yt-vao-lan:1', 'discipline_de_biet', 'Vi phạm mới · X · đã vào Lần 2', 'biet', O, 'vi_pham', 0, 'vi_pham'],
     ['vp-tvv:[1,2]', 'discipline_de_biet', 'Vi phạm mới · X', 'biet', O, 'vi_pham', 0, 'vi_pham'],
+    ['vp-cn:[1,2]', 'discipline', 'Vi phạm mới · X', 'viec', O, 'xu_ly_vp', 1, null],
     ...['yt-khong:1:2', 'yt-thu-hoi:1', 'yt-thay-the:1', 'yt-da-duyet:1', 'yt-khoi-phuc:1:2'].map((k): Ca => [k, 'discipline_de_biet', 'X', 'biet', O, 'vp_doi', 0, 'vp_doi']),
     ['ket-thuc-hoc:2026:1:,2,', 'ket_thuc_hoc', 'Kết thúc học · X', 'biet', O, 'nghi_hoc', 0, 'nghi_hoc'],
     ['tuyen-le:tam_dung:1:2:2026', G, 'Tạm dừng · X', 'biet', O, 'tam_dung', 0, 'tam_dung'],

@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useId, useState, type ReactNode } from 'react';
 import { NutDichGop, useDichGop } from '../../ui/ChuDich.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
@@ -62,7 +63,7 @@ export function DongViPham({ v, ngay, gioGhi, truoc, nguoi, nhan, nut, duoi, tie
           {/* Vùng bấm phủ cả dòng (`.vp-ten::before`); ô tích và nút nằm trên nó. */}
           <button type="button" className="vp-ten" aria-expanded={mo} aria-controls={mo ? idChiTiet : undefined} onClick={bam}>
             <span>{d.chu(0).trim() || t('Vi phạm')}</span>{/* GV-2 (PTA rà #1930): "▾" ở chữ 12 px vẽ thành "-" (đọc như dấu gạch thừa) → SVG nét mảnh, dính chữ cuối. */}
-            <svg aria-hidden width="8" height="5" viewBox="0 0 8 5" fill="none" stroke="currentColor" strokeWidth="1.5" className={mo ? 'rotate-180' : undefined}><path d="M1 1l3 3 3-3" /></svg>
+            <MuiChev noi nho mo={mo} />
           </button>
           {nhan && <span className="vp-nhan">{nhan}</span>}
           {duoi && <div className="vp-duoi">{duoi}</div>}

@@ -28,7 +28,6 @@ export const EN_HD3_ADMIN = {
   'Các số của chi nhánh — bấm để mở.': 'Branch numbers — click to open.',
   'Có kết quả → việc <b>Chọn bước tiếp</b>; TVV của HV hoặc quản lý chọn. Hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả (hoặc từ ngày thi nếu muộn hơn), đổi được ở ô <b>Hạn</b>.': 'A result → <b>Choose next step</b> task; the student’s consultant or a manager chooses. Due {han:buoc_tiep_sau_thi} from the result date (or the exam date if later), changeable in the <b>Due</b> box.',
   'Công việc › Vận hành › Báo cáo PH': 'Tasks › Operations › Parent report',
-  'Dòng còn thiếu tính quá hạn từ hạn đợt.': 'An incomplete row counts as overdue from the round deadline.',
   'Dời hạn chấm, chuyển lớp': 'Extend marking due, change class',
   'HV có từ 3 vi phạm trong tuần này + tuần trước → GVCN xử lý trong {han:xu_ly_vi_pham}, tính cả ngày ghi.': 'A student with 3+ incidents this week + last week → the core teacher handles it within {han:xu_ly_vi_pham}, counting the day logged.',
   'HV tạm dừng hoặc kết thúc học thì không sinh việc nhập điểm.': 'Paused or ended students create no score tasks.',
@@ -91,6 +90,5 @@ export const EN_HD3_ADMIN = {
   'Điểm sửa được mọi lúc, có lịch sử; điểm đã huỷ được cất lại.': 'Scores can be edited any time, with history; cancelled scores are kept.',
   'Đã thi → <b>Cập nhật kết quả thi thật</b> → <b>Chọn bước tiếp</b>; hạn {han:buoc_tiep_sau_thi} từ ngày có kết quả, đổi được ở ô <b>Hạn</b>.': 'Exam taken → <b>Update real exam result</b> → <b>Choose next step</b>; due {han:buoc_tiep_sau_thi} from the result date, changeable in the <b>Due</b> box.',
   'Ở <b>Tổng quan</b>, bấm số ở ô <b>Điểm chưa đủ</b>: bảng lớp, bài Test, còn thiếu, người phụ trách, hạn.': 'In <b>Home</b>, click the number in <b>Scores missing</b>: a table of class, test, missing, owner, due date.',
-  'Ở tab Chấm bài; một GV: <b>Lọc thêm</b> rồi chọn GV.': 'On the Grading tab; one teacher: <b>More filters</b> then pick the teacher.',
   'Ô Speaking: chọn <b>GV chấm</b> trước khi lưu.': 'Speaking cell: pick the <b>Marker</b> before saving.',
 } as const;

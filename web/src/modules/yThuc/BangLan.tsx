@@ -95,7 +95,7 @@ function TenVp({ v, homNay, mo, onMo }: { v: VpDong; homNay: string; mo: boolean
     <span ref={neo} className="relative min-w-0" onMouseEnter={() => setRe(true)} onMouseLeave={() => setRe(false)}
       onFocus={() => setRe(true)} onBlur={() => setRe(false)}>
       <button type="button" aria-expanded={mo} onClick={onMo}
-        className="flex min-w-0 appearance-none items-start border-0 bg-transparent p-0 text-left text-sm font-medium text-slate-100 hover:text-[color:var(--accent)] hover:underline max-sm:min-h-[44px] max-sm:items-center">
+        className="flex min-w-0 appearance-none items-start border-0 bg-transparent p-0 text-left text-sm font-medium text-slate-100 hover:text-[color:var(--accent)] max-sm:min-h-[44px] max-sm:items-center tai-cho">
         <ChipMon skill={v.skill} skills={v.skills} /><span className="min-w-0 break-words"><TenDich chu={v.ten} nguon={{ bang: 'violations', id: v.id, cot: 'ten' }} /></span>
       </button>
       {re && !mo && <HopVp v={v} homNay={homNay} neo={neo} />}

@@ -202,7 +202,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
     dong2: [
       tenViec ? tieu : null,
       /* N126 ㉔ (d5): tên HV đã ở tiêu đề việc → dòng phụ không lặp. */
-      tenViec ? null : em ? <Link className="font-semibold text-slate-100 no-underline hover:underline" to={duongHoSoHocVien(em.id)}>{em.ten}</Link> : hocVien ?? null,
+      tenViec ? null : em ? <Link className="font-semibold text-slate-100 di-trang" to={duongHoSoHocVien(em.id)}>{em.ten}</Link> : hocVien ?? null,
       lop ?? null,
       data.detectedAt ? t('mở {tuan}', { tuan: tuanLich(data.detectedAt, homNay) }) : null,   // chưa biết tuần mở → bỏ hẳn, không "mở —"
       data.reportedBy ? t('{ten} báo', { ten: data.reportedBy }) : null,

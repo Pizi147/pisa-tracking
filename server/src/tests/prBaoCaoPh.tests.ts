@@ -450,14 +450,6 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     /* N40 sửa theo N71 (chủ SP 25/11 "Giữ tới khi xong"): quá hạn KHÔNG rời sau 7 ngày — còn tới khi viết xong; không sinh cho đợt có hạn trước ngày bật */
     assert(cua(P.sTeacher, d.addDaysIso(han, 7)).length === 1 && cua(P.sTeacher, d.addDaysIso(han, 8)).length === 1 && cua(P.sTeacher, d.addDaysIso(han, 60)).length === 1,
       'N71 · quá hạn > 7 ngày GV vẫn giữ việc');
-    /* N49 giữ: quá hạn > 7 ngày → QL có MỘT dòng nhắc lớp × đợt, cùng lúc GV vẫn giữ việc; ≤ 7 ngày chưa nhắc QL. */
-    const qlNhac = (ngay: string) => { cfg.setConfig('demo_date', ngay); xoaNho(); return xbc.viecBcPhQuaHanQl(P.mbManager, null).filter((v: any) => v.classId === lop && v.dot === ma); };
-    try {
-      assert(qlNhac(d.addDaysIso(han, 7)).length === 0, 'N49 · quá hạn 7 ngày chưa nhắc QL');
-      const nhac = qlNhac(d.addDaysIso(han, 8));
-      assert(nhac.length === 1 && nhac[0].thieu > 0, `N49 · quá hạn 8 ngày: QL một dòng nhắc ${JSON.stringify(nhac)}`);
-      assert(cua(P.sTeacher, d.addDaysIso(han, 8)).length === 1, 'N71 · cùng lúc GV vẫn có việc');
-    } finally { cfg.setConfig('demo_date', TODAY); xoaNho(); }
     assert(cua(P.sTeacher, TODAY, d.addDaysIso(han, 1)).length === 0 && cua(P.sTeacher, TODAY, han).length === 1, 'ngày bật');
     /* em Tạm dừng không tính */
     conn.prepare("UPDATE students SET status = 'paused' WHERE id = ?").run(em[em.length - 1]);
@@ -677,16 +669,12 @@ export async function runPrBaoCaoPhTests(t: { check: any; assert: any; assertThr
     const xl = xbc.xuatLopBaoCaoPh(P.mbManager, lop, ma, null);
     assert(xl.dem.hocVien === n - 1 && !xl.sheets[0].aoa[0].includes(e0.ten), 'Excel lớp: không có HV bỏ');
     assertThrows(() => xbc.xuatLopBaoCaoPh(P.mbManager, lop, ma, e0.id), /./, 'xuất riêng HV bỏ: không có trong đợt');
-    /* viết đủ mọi em CÒN LẠI → lớp đủ: chip không còn, QL không nhắc — em bỏ không chặn */
+    /* viết đủ mọi em CÒN LẠI → lớp đủ: chip không còn — em bỏ không chặn */
     viet(lop, ma, sau.em.filter((e: any) => e.id !== e0.id), sau.phan);
     xoaNho();
     assert(!cuaS().length, 'GV đủ phần mình (trừ HV bỏ) → việc rời');
     const chip = bc.chipBaoCaoPh(P.mbManager, lop);
     assert(!chip || chip.dot !== ma || chip.quaHan === 0, 'chip không báo quá hạn vì HV bỏ');
-    try {
-      cfg.setConfig('demo_date', d.addDaysIso(han, 9)); xoaNho();
-      assert(!xbc.viecBcPhQuaHanQl(P.mbManager, null).some((v: any) => v.classId === lop && v.dot === ma), 'QL: không nhắc quá hạn vì HV bỏ');
-    } finally { cfg.setConfig('demo_date', TODAY); xoaNho(); }
     const nk = conn.prepare("SELECT COUNT(*) n FROM audit_logs WHERE action = 'bao_cao_ph.bo_em' AND entity_id = ?").get(e0.id) as any;
     assert(nk.n === 1, 'nhật ký một dòng theo HV');
 

@@ -157,7 +157,7 @@ export function DiemTheoLop({ classId, luotBanDau, locBanDau, gon = false, congR
   const chiAttempt = useMemo(() => {
     if (!chiOTrong || !b) return null;
     const ids = b.ft
-      /* RC11: "MT cũ" = đúng em của việc Nhập điểm MT cũ (`emMtCu` — máy chủ, cùng hàm sinh việc; cả khi cả lượt là MT cũ, hàng không mang `lichSu`). */
+      /* RC11: "MT cũ" = đúng em còn ô trống của MT cũ (`emMtCu` — máy chủ, cùng hàm với dòng nhắc ở Lịch Test; cả khi cả lượt là MT cũ, hàng không mang `lichSu`). */
       ? b.ft.rows.filter((r) => (locCu ? (b.emMtCu ?? []).includes(r.studentId) && !r.lopCu : r.cells.some(oTrongLuotFt))).map((r) => r.attemptId)
       : (b.thuong?.rows ?? []).filter(hangThuongConTrong).map((r) => r.attemptId);
     return new Set(ids);

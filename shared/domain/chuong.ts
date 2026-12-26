@@ -21,7 +21,7 @@ export const NHAN_LOAI_VIEC: Record<string, string> = {
   score: t('Nhập điểm'), no_plan: t('Thiếu PA học thuật'), ghi_ket_qua_pa: t('Kết quả PA'), no_owner: t('Chưa có người phụ trách'),
   chot_len_ft: t('Chốt lộ trình'), missing_data: t('Thiếu dữ liệu đánh giá'), yt_xu_ly: t('Xử lý vi phạm'),
   bao_ph_yt: t('Trao đổi với PH'), yt_hoi_tinh_hinh: t('Tình hình học tập'), yt_tra_lai: t('Sửa vi phạm'), yt_thuc_hien: t('Thực hiện xử lý'), ban_giao: t('Bàn giao'),
-  bao_cao_ph: t('Viết Báo cáo PH'), bc_ph_qua_han: t('Báo cáo PH quá hạn'), bc_ph_dot: t('Theo dõi Báo cáo PH'), mgmt: t('Việc được giao'),
+  bao_cao_ph: t('Viết Báo cáo PH'), bc_ph_dot: t('Theo dõi Báo cáo PH'), mgmt: t('Việc được giao'),
   meeting_xep_lich: t('Xếp lịch họp'), meeting_ket_qua: t('Kết quả họp'),   // GV-1 (N58)
   nhan_tin: t('Nhận thông tin'),   // LPB-0 (N73)
 };
@@ -215,7 +215,7 @@ export function nhanTin(n: { kind: string | null; title?: string | null }): { lo
   }
   /* TL-2 (mockup v22 T6a): tin trả lại vi phạm — kết quả ("GV đã sửa", "GV đã trả lời"…) / "Vi phạm bị trả lại" là LOẠI tin, nội dung bỏ phần đầu. */
   if (n.kind === 'tra_lai_vi_pham') {
-    const m = /^(GV đã sửa|Gửi lại, không sửa|GV đã trả lời|GV đã xoá vi phạm|GVCN đã thu hồi|TVV đã rút yêu cầu|TVV đã báo PH|Vi phạm bị trả lại|Lần xử lý bị trả lại) · (.*)$/.exec(n.title ?? '');
+    const m = /^(GV đã sửa|Gửi lại, không sửa|GV đã trả lời|GV đã xoá vi phạm|GVCN đã thu hồi|TVV đã rút yêu cầu|GVCN đã rút yêu cầu|TVV đã báo PH|Vi phạm bị trả lại|Lần xử lý bị trả lại) · (.*)$/.exec(n.title ?? '');
     if (m) return { loai: dich(m[1]), viPham: false, chu: m[2].replace(/^(Vi phạm|Lần xử lý) bị trả lại · /, ''), kq: null };
   }
   /* N295 ㉕ · N305: tin một lượt chuyển lớp "Chuyển lớp | Bàn giao | Nhận thông tin | Trao đổi với PH · 3 HV" — phần đầu là loại tin. */

@@ -34,13 +34,13 @@ export const LOAI_THEO_DOI_VIEC = ['cham', 'bc_ph', 'case'] as const;
  * Đợt 3 · Việc 8 (N294 ③): DÒNG NHẮC có khuôn đủ theo khoá — Theo dõi · Mô tả · Nhật ký (việc con: Việc 9). Dòng `viec_khoa` dùng chung với ghi đè (loai = loại ghi đè /
  * `bc_ph_dot`); người theo dõi / Mô tả / lịch sử lưu với loai `k:{loại}` (không trùng `LOAI_GIAO`).
  * `no_owner`: theo dõi là của Case (như trước), Mô tả `k:no_owner` theo id Case.
- * Đợt 7 · Việc 1: + 5 dòng nhắc MT (ghi đè ở `ghiDe.ts`): Nhập điểm MT cũ (`lich-su:`, theo lớp) · Xếp lại MT trùng tuần · Xếp lại lịch · MT sau ngày thi ·
+ * Đợt 7 · Việc 1: + 4 dòng nhắc MT (ghi đè ở `ghiDe.ts`; Đợt 47 bỏ Nhập điểm MT cũ): Xếp lại MT trùng tuần · Xếp lại lịch · MT sau ngày thi ·
  * Nhập dự kiến thi (theo HV). Người của việc đọc / ghi Lịch MT qua `vaiViecMtEm` (Đợt 3).
  */
-export const LOAI_NHAC_MT = ['mt_cu', 'mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi'] as const;
+export const LOAI_NHAC_MT = ['mt_trung', 'xep_lai_vang', 'mt_thi', 'du_kien_thi'] as const;
 export const LOAI_NHAC = ['khai_bac', 'ky_vong', 'bc_ph_dot', 'no_owner', ...LOAI_NHAC_MT] as const;
 export type LoaiNhac = (typeof LOAI_NHAC)[number];
-/** Dòng nhắc có ghi đè người phụ trách (`ghiDe.ts`): Khai bậc · Kỳ vọng · 5 dòng MT. */
+/** Dòng nhắc có ghi đè người phụ trách (`ghiDe.ts`): Khai bậc · Kỳ vọng · 4 dòng MT. */
 type LoaiNhacGhiDe = Exclude<LoaiNhac, 'no_owner' | 'bc_ph_dot'>;
 const laNhacGhiDe = (l: string): l is LoaiNhacGhiDe => l !== 'no_owner' && l !== 'bc_ph_dot' && (LOAI_NHAC as readonly string[]).includes(l);
 export type LoaiTheoDoiViec = (typeof LOAI_THEO_DOI_VIEC)[number] | Exclude<LoaiNhac, 'no_owner'>;
@@ -257,7 +257,7 @@ function bo(p: Principal, v: ViecKhoa, uid: number): void {
 export type KhoiKhoa = TheoDoiViec & { id: number; coTheSuaTheoDoi: boolean; moTa: MoTaKhoa | null; coTheSuaMoTa: boolean; viecCon: ConKhoa[]; quanViecCon: boolean;
   /** Việc 9: chỉ khi web hỏi (`?tt=1` — mở từ "‹ Quay lại việc chính", không có dòng Công việc): còn mở + Phụ trách · Hạn · nhãn theo CÙNG hàm Công việc. */
   trangThai?: { mo: boolean; pt: string | null; /** N369: tài khoản của `pt` (ảnh). */ ptId: number | null; han: string | null; nhan: string | null };
-  /** Bấm thử Đợt 3 (PTA 22/12, K4): Khai bậc / Kỳ vọng (+ 5 dòng MT, Đợt 7) — người được giao (ghi đè) + ai đổi được, để ô Phụ trách của panel đổi tại chỗ (`POST /ghi-de/:loai`). */
+  /** Bấm thử Đợt 3 (PTA 22/12, K4): Khai bậc / Kỳ vọng (+ 4 dòng MT, Đợt 7) — người được giao (ghi đè) + ai đổi được, để ô Phụ trách của panel đổi tại chỗ (`POST /ghi-de/:loai`). */
   ghiDe?: { pt: { id: number; ten: string | null } | null; coThe: boolean } };
 function viecNhac(p: Principal, loai: string, khoa: string): ViecKhoa {
   if (!(LOAI_NHAC as readonly string[]).includes(loai)) throw badRequest('Loại việc không hợp lệ.');
@@ -330,7 +330,7 @@ export function trangThaiNhacNhieu(ds: readonly { loai: Exclude<LoaiNhac, 'no_ow
     const d = dongBc.find((x) => x.key === khoa);
     kq.set(khoa, d?.thieu ? { han: d.han, pt: null, ptId: null, nhan: d.lop.length === 1 ? 'Thiếu báo cáo' : `Thiếu ${d.thieu} lớp` } : null);
   }
-  /* Dòng có ghi đè (Khai bậc · Kỳ vọng · 5 dòng MT): gom theo (Head chi nhánh, nhóm Công việc) — một lớp thì chỉ lớp đó.
+  /* Dòng có ghi đè (Khai bậc · Kỳ vọng · 4 dòng MT): gom theo (Head chi nhánh, nhóm Công việc) — một lớp thì chỉ lớp đó.
      ponytail: dòng MT theo HV đọc chi nhánh mỗi khoá một câu (`nguCanh`) — vài dòng theo dõi; gom một câu nếu có người theo dõi hàng chục dòng MT. */
   const nhom = new Map<string, { head: number; cn: number | null; nv: WorkGroupKey; lop: Set<number | null>; khoa: string[] }>();
   for (const { loai, khoa } of ds) {
@@ -490,7 +490,7 @@ export function nhomTheoDoiViec(p: Principal): { loai: LoaiTheoDoiViec; ten: str
     const loai = r.loai.slice(2) as Nhac;
     const it = ttNhac.get(r.khoa) ?? null;
     if (it?.ptId === p.userId) continue;
-    /* Đợt 7 · Việc 1: dòng nhắc MT mở panel của chính việc (Lịch MT / Chốt ngày thi / Nhập MT cũ) → kèm dòng Công việc; đã xong → dòng tối thiểu (lộ trình đọc lại). */
+    /* Đợt 7 · Việc 1: dòng nhắc MT mở panel của chính việc (Lịch MT / Chốt ngày thi) → kèm dòng Công việc; đã xong → dòng tối thiểu (lộ trình đọc lại). */
     const mt = (LOAI_NHAC_MT as readonly string[]).includes(loai);
     const viec: WorkItem | undefined = !mt ? undefined : it?.it ? { ...it.it, mine: false }
       : { key: r.khoa, group: 'missing_data', studentId: r.hv_id ?? null, studentName: r.hv_ten ?? null, classId: r.lop_id ?? null, classCode: r.ma_lop ?? null,

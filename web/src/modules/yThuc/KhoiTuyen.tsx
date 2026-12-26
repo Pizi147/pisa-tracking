@@ -1,3 +1,4 @@
+import { MuiTenMo, MuiChev } from '../../ui/HangNhom.tsx';
 import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { DauQuaHan, GioHan } from '../../ui/Nhan.tsx';
@@ -120,7 +121,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon }: PropTuyen
   if (tuyen.lanTruoc) dong.push(<li key="lan-truoc" className="nhom"><span>{dich(tuyen.lanTruoc)}</span></li>);
   if (gap.length) dong.push(
     <li key="xem" className="xem"><button type="button" aria-expanded={false} onClick={() => setHetGap(true)}>
-      {t('Xem {n} bước đã xong', { n: gap.length })}<svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d="M3 4.5L6 7.5 9 4.5" /></svg></button></li>,
+      <MuiChev noi nho mo={false} />{t('Xem {n} bước đã xong', { n: gap.length })}</button></li>,
   );
   const trongTieuDe = new Set(tuyen.tieuDe.split(' · '));
   hien.forEach((b, i) => {
@@ -178,9 +179,7 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon }: PropTuyen
         <span className="tb-ct" title={chiTiet ?? undefined}>{chiTiet}</span>
         <span className={`tb-ngay${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span>
         {coNd
-          ? <button type="button" className="tb-mo" aria-expanded={moNd} aria-label={moNd ? t('Thu gọn {ten}', { ten: tenBan }) : t('Xem nội dung {ten}', { ten: tenBan })}
-            onClick={() => doi(b.khoa)}>
-            <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current" strokeWidth={1.6}><path d={moNd ? 'M3 7.5L6 4.5 9 7.5' : 'M3 4.5L6 7.5 9 4.5'} /></svg></button>
+          ? <MuiTenMo nho mo={moNd} onMo={() => doi(b.khoa)} nhan={tenBan} doc={moNd ? t('Thu gọn {ten}', { ten: tenBan }) : t('Xem nội dung {ten}', { ten: tenBan })} cl="tb-mo" />
           : <span />}
         {/* 375 (khung ≤ 560 px): tầng hai — người · chi tiết. */}
         <span className="tb-phu2"><span className="tb-phu2-t">{[b.laToi ? t('Bạn') : tenNguoi, chiTiet].filter(Boolean).join(' · ')}</span>{ngayVe ? <span className={`tb-ngay2${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span> : null}</span>

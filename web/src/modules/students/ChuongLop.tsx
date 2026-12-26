@@ -1,10 +1,11 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { SCORE_CHIP, type ScoreTone } from '../../ui/ui.tsx';
 import { CHIP_TRON, CHIP_VUONG } from '../../ui/Nhan.tsx';
 import { useDienThoai } from '../../ui/TheDong.tsx';
 import {
-  IconCanhBao, IconChuyenLop, IconDangLam, IconDat, IconGap, IconKhong, IconLen, IconMotPhan, IconSang, IconTamDung,
+  IconCanhBao, IconChuyenLop, IconDangLam, IconDat, IconKhong, IconLen, IconMotPhan, IconSang, IconTamDung,
 } from '../../ui/BieuTuong.tsx';
 import { NhanLoai } from '../cases/SkillBoard.tsx';
 import { chuKhoangDung, chuTuanHoc, duongDotTest, nhanGhim, skillShort, tenMonNgan, tuanLich, type MauKetQua, type TonePaChuong } from '@shared/domain/index.ts';
@@ -123,10 +124,10 @@ function TheChuong({ c, homNay, onChon }: { c: ChuongWeb; homNay: string; onChon
       <div className="flex flex-col gap-0.5">
         <span className={`text-[12px] font-bold tracking-[.05em] ${c.dangHoc ? 'text-[color:var(--accent)]' : 'text-slate-400'}`}>{dich(c.nhan)}</span>
         {/* Bàn phím: mã lớp là nút (cả thẻ bấm được bằng chuột) — Tab tới được mọi chương, không lồng liên kết ghim vào nút. */}
-        <button type="button" className="self-start rounded border-0 bg-transparent p-0 text-left text-[14px] font-bold leading-tight text-slate-100"
+        <button type="button" className="tai-cho self-start rounded border-0 bg-transparent p-0 text-left text-[14px] font-bold leading-tight text-slate-100"
           title={t('Xem lộ trình {lop}', { lop: c.code })} onClick={(e) => { e.stopPropagation(); onChon(c); }}>{c.code}</button>
         {/* N71 (chủ SP 25/11): lớp cũ → hồ sơ lớp ("›" = đổi trang); chỉ khi người xem mở được lớp đó. */}
-        {c.xemLop && <Link to={`/hoc-vien/lop/${c.classId}`} onClick={(e) => e.stopPropagation()} className="self-start text-[12px] text-slate-400 no-underline hover:text-[color:var(--accent)] hover:underline">{t('Hồ sơ lớp ›')}</Link>}
+        {c.xemLop && <Link to={`/hoc-vien/lop/${c.classId}`} onClick={(e) => e.stopPropagation()} className="self-start text-[12px] text-slate-400 di-trang">{t('Hồ sơ lớp ›')}</Link>}
         <span className="text-[12px] tabular-nums text-slate-400">{khiChuong(c, homNay)}</span>
         {c.gvcn && <span className="text-[12px] text-slate-400">{t('GVCN')} {c.gvcn}</span>}
       </div>
@@ -160,7 +161,7 @@ function TheChuong({ c, homNay, onChon }: { c: ChuongWeb; homNay: string; onChon
               <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-slate-100">
                 <NhanLoai loai="Case" />
                 <button type="button" title={t('Mở Case')} onClick={(e) => { e.stopPropagation(); moCase(x.caseId); }}
-                  className="inline-flex min-w-0 flex-wrap items-center gap-1.5 rounded border-0 bg-transparent p-0 text-left font-semibold text-slate-100 hover:underline max-sm:min-h-[44px]"><TenCaseChuong ten={x.ten} /></button>
+                  className="inline-flex min-w-0 flex-wrap items-center gap-1.5 rounded border-0 bg-transparent p-0 text-left font-semibold text-slate-100 max-sm:min-h-[44px] tai-cho"><TenCaseChuong ten={x.ten} /></button>
                 {x.xongO && <span className="text-[12px] font-medium text-slate-400">{t('xong ở {dot}', { dot: dich(x.xongO) })}</span>}
               </span>
               {x.pa.length > 0 && (
@@ -231,7 +232,7 @@ function ChuongDienThoai({ chuong, homNay, onChon }: { chuong: ChuongWeb[]; homN
                   className={`grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-0.5 border bg-[color:var(--surface)] px-3 py-2 text-left text-[13px] ${i === moiTruoc.length - 1 ? 'rounded-b-[10px]' : ''}`}
                   style={{ borderColor: 'var(--line)' }}>
                   <b className="font-semibold text-slate-100">{c.code}</b>
-                  <span className="flex items-center gap-1 text-[12px] tabular-nums text-slate-400">{khiChuong(c, homNay).split(' · ')[0]}<IconGap mo={false} size={10} /></span>
+                  <span className="flex items-center gap-1 text-[12px] tabular-nums text-slate-400">{khiChuong(c, homNay).split(' · ')[0]}<MuiChev noi nho mo={false} /></span>
                   {tomTat && <span className="col-span-2 text-[12px] text-slate-400">{tomTat}</span>}
                 </button>
               )}

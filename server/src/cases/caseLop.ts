@@ -8,7 +8,7 @@
  */
 import { DS_JSON, db, docTruoc, theoLoJson } from '../db.ts';
 import {
-  INTERVENTION_KIND_LABEL, PERMISSIONS, SYSTEM_CLOSE_REASON_LABEL, URGENCY_LABEL, kemKy, mocChuPa, hanThemPa, paKyCua, mtTenCase, tenCaseSos, tenPaViecTiep, trangThaiCaseV4, viecTiepCuaCase,
+  INTERVENTION_KIND_LABEL, PERMISSIONS, SYSTEM_CLOSE_REASON_LABEL, URGENCY_LABEL, kemKy, moTaPa, tenKhac, mocChuPa, hanThemPa, paKyCua, mtTenCase, tenCaseSos, tenPaViecTiep, trangThaiCaseV4, viecTiepCuaCase,
   type InterventionKind, type PaKy, type ViecTiepCase,
 } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -96,10 +96,10 @@ export function chiTietCaseMo(cases: readonly MappedCase[]): Map<number, CaseChi
       return m ? (m.attempt_no as number) + 1 : null;
     };
     const pas: PaCase[] = cua(paTheoCase, c.id).map((iv) => ({
-      id: iv.id, ten: (iv.description ?? '').trim() || (INTERVENTION_KIND_LABEL[iv.kind as InterventionKind] ?? iv.kind), loai: iv.kind,
+      id: iv.id, ten: tenKhac(iv) ?? ((iv.description ?? '').trim() || (INTERVENTION_KIND_LABEL[iv.kind as InterventionKind] ?? iv.kind)), loai: iv.kind,
       batBuoc: iv.preset === 1, choXacNhan: iv.kind !== 'bo_tro' && iv.preset === 1 && !iv.confirmed_at && iv.status === 'planned' && !choDoiPa(iv),
       choDuyet: iv.approval_state === 'pending', xong: iv.status === 'completed',
-      nguoi: iv.performer_account ?? iv.performer_name ?? null, moTa: (iv.description ?? '').trim() || null,
+      nguoi: iv.performer_account ?? iv.performer_name ?? null, moTa: moTaPa(iv).trim() || null,
       mocChu: iv.preset === 1
         ? mocChuPa({ span: iv.moc_quy_che ?? null, followupDue: iv.followup_due ?? null, mtKe: mtKe(iv), daXacNhan: !!iv.confirmed_at, mtCuoi: mtCuoi.get(g.cycle_id) ?? null }, homNay) : null,
     }));

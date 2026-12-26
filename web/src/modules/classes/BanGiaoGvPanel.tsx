@@ -157,7 +157,7 @@ function Phieu({ dto, onClose, onDone, reload, quayLai, onTiep }: {
       <div className="space-y-4 pt-3">
         <section className="rounded-lg border" style={{ borderColor: 'var(--line)' }}>
           <button type="button" className="flex w-full items-center gap-2 border-0 bg-transparent px-3 py-2 text-left text-sm font-semibold text-slate-200" aria-expanded={moChung} onClick={() => setMoChung((x) => !x)}>
-            <MuiChev mo={moChung} />
+            <MuiChev noi mo={moChung} />
             <span>{t('Nhận xét chung cả lớp')} <span className="font-normal text-slate-500">{t('· tuỳ chọn')}{!dto.nhanXetChung && !moChung ? ` ${t('· chưa viết')}` : ''}</span></span>
           </button>
           {moChung && (

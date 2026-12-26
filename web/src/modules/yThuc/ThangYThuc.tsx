@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import type { ReactNode } from 'react';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
@@ -90,7 +91,8 @@ export function ThangYThuc({ d, homNay, onKhai, onSuaKhai, onXuLy, onDeXuat, xuL
         )}
         {lanXuLy && lanDs.length > 0 && (lanDs.length > 3 ? (
           <details className="rounded-lg border" style={{ borderColor: 'var(--line)' }}>
-            <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-sm font-semibold text-[color:var(--text)]">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-[color:var(--text)] [&::-webkit-details-marker]:hidden">
+              <MuiChev noi mo={false} />
               {t('Các lần xử lý')}
               <span className="text-[13px] font-normal text-dim">{t('{n} lần · mới nhất {ngay} {nhan}', { n: lanDs.length, ngay: ngayNgan(lanDs[0].ngay), nhan: bacDu(dich(lanDs[0].nhan)) })}</span>
             </summary>

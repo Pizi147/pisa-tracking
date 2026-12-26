@@ -304,8 +304,8 @@ export async function runPrDot51Tests(t: any) {
       [cau('bao_ph', { lenh_chuyen_id: 1 }), 'AI trao đổi với PH về chuyển lớp.'],
       [cau('bao_ph', { phoi_hop_id: 1, ph_kind: 'bao_ph_tvv', nhan: 'Kết quả Final' }), 'AI trao đổi với PH về kết quả Final.'],
       [cau('bao_ph', { bao_lai_cua: 1, nhan: 'RP 1.1 đã thu hồi' }), 'AI báo lại PH: xử lý RP 1.1 đã thu hồi.'],
-      [cau('tra_lai', { violation_id: 1 }), 'AI sửa vi phạm bị trả lại, gửi lại TVV.'],
-      [cau('tra_lai', { measure_id: 1 }), 'AI sửa lần xử lý bị trả lại, gửi lại TVV.'],
+      [cau('tra_lai', { violation_id: 1, vai_tra: 'GVCN' }), 'AI sửa vi phạm bị trả lại, gửi lại GVCN.'],
+      [cau('tra_lai', { measure_id: 1, vai_tra: 'TVV' }), 'AI sửa lần xử lý bị trả lại, gửi lại TVV.'],
       [cau('ban_giao', {}, { tenEm: 'A' }), 'AI bàn giao HV lớp A cho GVCN lớp mới.'],
       [cau('ban_giao_mon', { mon: 'reading', class_id: 0 }, { tenEm: 'A' }), 'AI bàn giao phần Reading lớp A cho GV lớp mới.'],
       [cau('ban_giao_gv', {}, { tenEm: 'A' }), 'AI bàn giao lớp A cho GV mới.'],
@@ -348,6 +348,18 @@ export async function runPrDot51Tests(t: any) {
     assert(cau(x.kq.id).moTaTuDong === `${ten} ${duoi}`, `giao GV: ${cau(x.kq.id).moTaTuDong}`);
     gv.suaMoTa(P.admin, 'meeting', x.kq.id, { moTa: 'Gọi PH trước 18h', moTaCu: '' });
     assert(cau(x.kq.id).moTa?.noiDung === 'Gọi PH trước 18h', 'chữ người gõ bị câu máy thay');
+  }));
+
+  check('51-5e · N504: vi phạm bị trả lại ghi "gửi lại" đúng vai người đã trả (GVCN, TVV, CX, Head)', thu(() => {
+    const e = emVp(1), cx = tao('cx', ['MB']); xoaNho();
+    const gvcnLop = P.coreTeacher.userId, head = P.mbManager.userId;
+    const id = Number(conn.prepare(`INSERT INTO vi_pham_tra_lai (student_id, violation_id, ly_do, nguoi_tra, tra_luc, han, nguoi_nhan, trang_thai) VALUES (?, ?, 'Ghi rõ buổi nào', ?, ?, ?, ?, 'mo')`)
+      .run(e.sid, e.vp[0], e.tvv, new Date().toISOString(), t.addDays(TODAY, 3), P.subjectTeacher.userId).lastInsertRowid);
+    for (const [u, vai] of [[e.tvv, 'TVV'], [cx, 'CX'], [head, 'Head'], [gvcnLop, 'GVCN']] as const) {
+      conn.prepare('UPDATE vi_pham_tra_lai SET nguoi_tra = ? WHERE id = ?').run(u, id); xoaNho();
+      const c = gv.xemGiaoViec(P.admin, 'tra_lai', id).moTaTuDong; xoaNho();
+      assert(c === `GV sửa vi phạm bị trả lại, gửi lại ${vai}.`, `${vai}: ${c}`);
+    }
   }));
 
   check('51-5d · việc chính SOS: mỗi vai một dòng, có BPXL, chỉ vai có việc; việc chính vi phạm: bậc có họp đủ bốn vai, bậc khác hai vai, không ghi vào dữ liệu', thu(() => {
@@ -412,6 +424,6 @@ export async function runPrDot51Tests(t: any) {
       .filter(([, l]) => !/^\s*(\*|\/\/|\/\*)/.test(l) && CU_CHU.test(l.replace(/\/\*.*?\*\/|\/\/ .*$/g, '')));
     assert(!sai.length, sai.map(([o, l]) => `${o} ${l.trim().slice(0, 120)}`).join('\n'));
     const cx = fs.readFileSync('shared/huongDan/cx.ts', 'utf8');
-    assert(cx.includes('với HV (SOS) mặc định GĐCN, rồi CX, Head; với PH (vi phạm) mặc định CX, rồi GĐCN, Head'), 'hướng dẫn CX');
+    assert(/với HV \(SOS\) mặc định GĐCN, rồi CX, Head; với PH \(vi phạm\)[^']*mặc định CX, rồi GĐCN, Head/.test(cx), 'hướng dẫn CX');
   });
 }

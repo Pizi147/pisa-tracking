@@ -184,7 +184,7 @@ const KIEU_O = {
 } as const;
 
 /** N120: ô điểm CHỈ XEM bấm được — giữ dáng chữ (không viền nút), vòng focus khi dùng phím, vùng chạm 44 px ở 375. */
-export const XEM_O = 'appearance-none rounded border-0 bg-transparent p-0 text-inherit cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-strong)] max-sm:min-h-[44px]';
+export const XEM_O = 'appearance-none rounded border-0 bg-transparent p-0 text-inherit cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-strong)] max-sm:min-h-[44px] tai-cho';
 
 /** UI-CON-LAI (chủ SP 24/10): MT nên có nhận xét mà còn thiếu → viền ô vàng, KHÔNG chữ dưới điểm; câu nhắc ở tooltip + tên đọc màn, chi tiết trong hộp. */
 export const VIEN_THIEU_NX = '!border-[color:rgb(var(--soon-rgb))]';
@@ -251,7 +251,7 @@ export function ODiemMt({ cell, lon = false, mo, onMo, dauKq = null, anVang = fa
     return (
       <span className="inline-flex flex-col items-center">
         <button ref={setNeo} type="button" aria-expanded={mo} aria-haspopup="dialog" aria-label={`${skillLabel(cell.skill)} · ${hop.ctx.tenHv}: ${h.doc} · ${t('chỉ xem')}`}
-          className={`${XEM_O} ${mo ? 'underline' : ''}`} onClick={() => onMo(!mo)}>{noi}</button>
+          className={XEM_O} onClick={() => onMo(!mo)}>{noi}</button>
         {duoi}
         {mo && neo && <HopNhapDiem cell={cell} anchor={neo} onDong={() => onMo(false)} {...hop} />}
       </span>

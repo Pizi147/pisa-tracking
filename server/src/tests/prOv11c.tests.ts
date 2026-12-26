@@ -39,7 +39,7 @@ export async function runPrOv11cTests(t: YThucTestKit) {
     const chiSo = metrics.metricSet(P.mbManager, 'bai-qua-han-nhap-diem', {}).ids.length as number;
     const quaHan = score.filter((it) => it.urgency === 'overdue').reduce((n, it) => n + (it.soBai ?? 0), 0);
     assert(quaHan === chiSo, `Σ bài các việc quá hạn ${quaHan} ≠ chỉ số ${chiSo}`);
-    const loc = (w.dong as any[]).filter((x) => d.khopLocNhanh(x, 'qua-han', TODAY) && d.nhomViecCua(x.group) === 'cham-diem');
+    const loc = (w.dong as any[]).filter((x) => d.khopLocNhanh(x, 'qua-han', TODAY) && d.laViecCham(x));
     const pv = d.demPhamVi(loc, true, { loc: 'qua-han', homNay: TODAY });
     assert(pv.so === chiSo && pv.donVi === 'bài cần chấm', `dòng phạm vi lọc Quá hạn: ${pv.so} ≠ ${chiSo}`);
     /* Dòng gộp Nhập điểm một đơn vị: "bài". */

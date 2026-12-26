@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { INTERVENTION_KIND_LABEL, chuKhoangPa, coNguoiDay, type LuaChonPa } from '@shared/domain/index.ts';
+import { INTERVENTION_KIND_LABEL, chuKhoangPa, coNguoiDay, tenKhac, type LuaChonPa } from '@shared/domain/index.ts';
 import { dich, t } from '@shared/i18n/index.ts';
 import { fmtBand } from '../../lib/format.ts';
 
@@ -18,7 +18,7 @@ export type DlChonPa = {
 };
 export type ODaChon = { chon: LuaChonPa | null; thay: number[] };
 
-export const tenPa = (loai: string): string => dich(INTERVENTION_KIND_LABEL[loai as keyof typeof INTERVENTION_KIND_LABEL] ?? loai);
+export const tenPa = (loai: string, moTa?: string | null): string => tenKhac({ kind: loai, description: moTa }) ?? dich(INTERVENTION_KIND_LABEL[loai as keyof typeof INTERVENTION_KIND_LABEL] ?? loai);
 /** Ô đang chọn: GV đã bấm thì theo GV (bỏ PA không còn chạy), chưa thì theo máy chủ. */
 export function oChonPa(cp: DlChonPa, daBam: ODaChon | null): ODaChon {
   if (!daBam) return { chon: cp.chonSan, thay: cp.thayIds };
@@ -68,8 +68,8 @@ export function KhoiChonPa({ cp, loai, o, dat, ten, khoa = false, daLuu = false 
           const nguon = [x.tenCase, x.nguon === 'gv' ? t('GV thêm') : x.tenCase ? null : x.mt ? t('Quy chế MT{n}', { n: x.mt }) : t('Quy chế')].filter(Boolean).join(' · ');
           const khoang = chuKhoangPa({ startedOn: x.tu, completedOn: x.mocQuyChe === 'until_exam' ? null : x.mocNgay }, '')?.replace(' → ', ' – ');
           const than = <>
-            {nhieu && <input type="checkbox" className="h-5 w-5 shrink-0" checked={thay} disabled={khoa || daLuu} aria-label={t('Thay {pa}', { pa: tenPa(x.loai) })} onChange={() => tick(x.id)} />}
-            <span className="grid min-w-0 flex-1 gap-0.5"><b className="font-semibold text-[color:var(--text)]">{tenPa(x.loai)}</b>
+            {nhieu && <input type="checkbox" className="h-5 w-5 shrink-0" checked={thay} disabled={khoa || daLuu} aria-label={t('Thay {pa}', { pa: tenPa(x.loai, x.ten) })} onChange={() => tick(x.id)} />}
+            <span className="grid min-w-0 flex-1 gap-0.5"><b className="font-semibold text-[color:var(--text)]">{tenPa(x.loai, x.ten)}</b>
               <span className="text-[13px] text-dim">{[nguon, khoang, coNguoiDay(x.loai) || x.loai === 'tutor' ? x.nguoi : null].filter(Boolean).join(' · ')}</span></span>
             {o.chon && <span className="grid shrink-0 justify-items-end gap-0.5 text-right"><b className="font-semibold text-[color:var(--text)]">{thay ? t('Được thay') : t('Chạy tiếp')}</b>
               {(thay ? x.toiMoc : x.mocMoi) && <span className="text-[13px] text-dim">{thay ? t('ghi Kết quả cuối') : dich(x.mocMoi!)}</span>}</span>}

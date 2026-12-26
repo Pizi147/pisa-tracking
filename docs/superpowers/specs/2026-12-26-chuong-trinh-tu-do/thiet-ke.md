@@ -5,7 +5,7 @@ Bản vẽ: `thiet-ke/v76/` (`node thiet-ke/v76/dung.mjs <tệp ra>`). **Chủ S
 ## Bản vẽ nói gì
 
 - **Bảng Chương trình** (Quản trị): bấm ô là sửa như nay. Môn gõ tên bất kỳ, xếp thứ tự, để trống được. Độ dài: Số tuần / Liên tục. Mốc Test: Không có Test / Tuần cố định (mỗi bài một tên, một tuần, thêm bao nhiêu cũng được) / Lặp mỗi n tuần. Không có Test thì Đạt từ là "—".
-- **Đang có lớp vẫn sửa được:** hộp sửa hỏi "Áp cho: Lớp mở sau / Cả n lớp đang chạy". Mặc định Lớp mở sau. Bài đã có điểm giữ nguyên; đổi Đạt từ cho lớp đang chạy thì tính lại đạt, chưa đạt. Có Hoàn tác.
+- **Đang có lớp vẫn sửa được:** hộp sửa hỏi "Áp cho: Lớp mở sau / Cả n lớp đang chạy". Mặc định Lớp mở sau. Riêng Môn: áp mọi lớp, chỉ có hộp hỏi (N510). Bài đã có điểm giữ nguyên; đổi Đạt từ cho lớp đang chạy thì tính lại đạt, chưa đạt. Có Hoàn tác.
 - **Chương trình mới:** Tên trước, Mã tự gợi ý từ tên (sửa được), mặc định Liên tục và Không có Test. "Báo cáo PH hằng tháng" chỉ hỏi khi không có Test, mặc định tắt.
 - **Tạo lớp:** chương trình mới hiện cùng hàng nút; phân công GVCN và từng môn, 0 môn thì chỉ GVCN.
 - **Hồ sơ Lớp không có Test:** bỏ Nhập điểm, Lượt mới nhất, tab Phân tích lớp, tab Báo cáo (còn tab Báo cáo nếu bật báo cáo PH). Bảng: Học viên, Môn, TVV, Vào lớp, Vi phạm, Case, ⋯. Giữ Ý thức, Tiến độ trên lớp.

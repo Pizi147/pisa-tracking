@@ -1,9 +1,10 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api, invalidate } from '../../lib/api.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
-import { IconGap, IconLoi, IconSang } from '../../ui/BieuTuong.tsx';
+import { IconLoi, IconSang } from '../../ui/BieuTuong.tsx';
 import { HopNeo } from '../../ui/HopNeo.tsx';
 import { Truong } from '../../ui/KhungPanel.tsx';
 import { ONgay } from '../../ui/ONgay.tsx';
@@ -156,7 +157,7 @@ export function TienDoTrenLop({ studentId, lopNay, chon, ct, homNay, tenKn, anKh
             return (
               <li key={khoa} className={bai && vua?.id === d.id ? 'vua' : undefined}>
                 {coLoi || bai?.sua
-                  ? <button type="button" className="hs-bl" aria-expanded={mo} aria-label={coLoi ? undefined : `${d.tuanMa} · ${bai!.tenBai ?? t('Bài trên lớp')}`} onClick={() => setMoNx(mo ? null : khoa)}>{trong}<IconGap mo={mo} size={14} /></button>
+                  ? <button type="button" className="hs-bl" aria-expanded={mo} aria-label={coLoi ? undefined : `${d.tuanMa} · ${bai!.tenBai ?? t('Bài trên lớp')}`} onClick={() => setMoNx(mo ? null : khoa)}>{trong}<MuiChev noi nho mo={mo} /></button>
                   : <div className="hs-bl">{trong}</div>}
                 {mo && (
                   <div className="hs-nx-mo">

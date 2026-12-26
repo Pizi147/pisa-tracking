@@ -68,7 +68,7 @@ ${chuTacGia(ghiChu)}`} className={`block w-full truncate text-left text-[12px] i
   }
   return (
     <button type="button" onClick={() => setSua(ghiChu.noiDung)} title={`${ghiChu.noiDung}\n${chuTacGia(ghiChu)}`} aria-label={`${nhan}: ${ghiChu.noiDung}`}
-      className={`block w-full min-h-[24px] max-sm:min-h-[44px] truncate border-0 bg-transparent p-0 text-left text-[12px] italic text-slate-400 hover:text-slate-200 ${className}`}>
+      className={`tai-cho block w-full min-h-[24px] max-sm:min-h-[44px] truncate border-0 bg-transparent p-0 text-left text-[12px] italic text-slate-400 hover:text-slate-200 ${className}`}>
       {ghiChu.noiDung}
     </button>
   );

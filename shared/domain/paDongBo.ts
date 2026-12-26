@@ -4,7 +4,9 @@
  */
 import { dsLoi, type LoiTruong } from './loiForm.ts';
 import { nguoiThanhPayload, nguoiThieu, type NguoiChon } from './nguoiThucHien.ts';
-import { KHAC_TOI_THIEU } from './khac.ts';
+import type { DongBai } from './baiLam.ts';
+import { MAU_NOI_DUNG_PA, chuThat } from './mauNhan.ts';
+import { kiemTenPa, moTaPa, tenKhac } from './khac.ts';
 import { TRAN_CHU, TRAN_CHU_DAI } from './nhanXet.ts';
 import { CHU_TOI_THIEU_CASE, INTERVENTION_KIND_LABEL, mucPaCua } from './cases.ts';
 import { kyGhiKetQua, ngayTheoGioVN } from './display.ts';
@@ -244,12 +246,12 @@ const kemHeQua = (x: BanKetQua): boolean => ['adjust', 'replace', 'ask_manager']
  */
 export function thanHoanTacSua(pa: PaKetQua, cu: BanKetQua & {
   outcome: string; note: string; remainingIssue: string; decisionNote: string; observedOn: string; completedOn: string | null; soBuoi: number | null;
-  buoiDuKien?: number | null; buoi?: BuoiTutor[]; nguoiDay: { userId: number | null; ten: string } | null; ketThucVang?: boolean;
+  buoiDuKien?: number | null; buoi?: BuoiTutor[]; nguoiDay: { userId: number | null; ten: string } | null; ketThucVang?: boolean; bai?: DongBai[];
 }, moi: BanKetQua, caseDoi: boolean) {
   if (caseDoi || kemHeQua(cu) || kemHeQua(moi)) return null;
   return {
     decision: cu.decision ?? undefined, outcome: cu.outcome, note: cu.note, observedOn: cu.observedOn, completedOn: cu.completedOn ?? undefined,
-    remainingIssue: cu.remainingIssue || undefined, decisionNote: cu.decisionNote || undefined, ...(cu.ketThucVang ? { ketThucVang: true } : {}),
+    remainingIssue: cu.remainingIssue || undefined, decisionNote: cu.decisionNote || undefined, bai: cu.bai ?? [], ...(cu.ketThucVang ? { ketThucVang: true } : {}),
     ...thanKetQuaTuan(pa, String(cu.soBuoi ?? ''), nguoiCuaPa({ performerUserId: cu.nguoiDay?.userId, performer: cu.nguoiDay?.ten })),
     ...(canBuoiTutor(pa) ? { buoiDuKien: cu.buoiDuKien ?? null, buoi: cu.buoi ?? [] } : {}),
   };
@@ -257,7 +259,7 @@ export function thanHoanTacSua(pa: PaKetQua, cu: BanKetQua & {
 
 // ------------------------------------------------------------------ form PA (web: FormPa — Thêm · Sửa · Thay · Xác nhận PA)
 
-/** Giá trị form PA. Số buổi giữ dạng chữ người gõ; Tên đề xuất chỉ với PA "Khác". */
+/** Giá trị form PA. Số buổi giữ dạng chữ người gõ; `ghiRo` = Tên phương án, chỉ với PA "Khác" (`description` khi đó là phần mô tả sau tên). */
 /** `quyCheSos` (rà #1872 P2-17): PA có mốc quy chế SOS — PA Tutor không có ô "Tổng số buổi" (`so_buoi` cũ là số buổi / 2 tuần, chỉ điền sẵn "b"). */
 export type GiaTriPa = { kind: string; description: string; soBuoi: string; nguoi: NguoiChon | null; ghiRo: string; quyCheSos?: boolean };
 
@@ -279,7 +281,7 @@ export function nguoiCuaPa(pa: { performerUserId?: number | null; performer?: st
 }
 /** Giá trị form của PA hiện có (Sửa PA, Điều chỉnh trong Kết quả). */
 export const giaTriCuaPa = (pa: { kind: string; description?: string | null; soBuoi?: number | null; performerUserId?: number | null; performer?: string | null; mocQuyChe?: string | null }): GiaTriPa =>
-  ({ kind: pa.kind, description: pa.description ?? '', soBuoi: pa.soBuoi == null ? '' : String(pa.soBuoi), nguoi: nguoiCuaPa(pa), ghiRo: '',
+  ({ kind: pa.kind, description: moTaPa(pa), soBuoi: pa.soBuoi == null ? '' : String(pa.soBuoi), nguoi: nguoiCuaPa(pa), ghiRo: tenKhac(pa) ?? '',
     ...((MOC_QUY_CHE_SOS as readonly (string | null | undefined)[]).includes(pa.mocQuyChe) ? { quyCheSos: true } : {}) });
 export function khacNguoi(a: NguoiChon | null, b: NguoiChon | null): boolean {
   if (!a || !b) return a !== b;
@@ -292,10 +294,10 @@ export function loiFormPa(v: GiaTriPa, o: { toiThieu?: number; daDay?: number; g
   const { goc } = o;
   const tien = o.tienTo ?? '';
   const doi = (k: 'description' | 'soBuoi') => !goc || v[k].trim() !== goc[k].trim();
-  const loi = dsLoi([
-    ...(v.kind === 'other_proposal' && !goc ? [{ khoa: `${tien}ghi-ro`, nhan: t('Tên đề xuất'), toiThieu: KHAC_TOI_THIEU }] : []),
+  const tenSai = v.kind === 'other_proposal' && !(goc && v.ghiRo.trim() === goc.ghiRo.trim()) ? kiemTenPa(v.ghiRo) : null;
+  const loi: LoiTruong[] = [...(tenSai ? [{ khoa: `${tien}ghi-ro`, nhan: t('Tên phương án'), lyDo: tenSai }] : []), ...dsLoi([
     ...(doi('description') ? [{ khoa: `${tien}noi-dung`, nhan: t('Nội dung'), toiThieu: o.toiThieu ?? CHU_TOI_THIEU_CASE, toiDa: TRAN_CHU.noiDungPa }] : []),   // N35
-  ], { [`${tien}ghi-ro`]: v.ghiRo, [`${tien}noi-dung`]: v.description });
+  ], { [`${tien}noi-dung`]: chuThat(v.description, MAU_NOI_DUNG_PA) })];
   /* TU11: Xác nhận PA Tutor thôi bắt Số buổi — Số buổi (Tổng số buổi) luôn tuỳ chọn. */
   const sb = coSoBuoi(v.kind) && doi('soBuoi') ? kiemSoBuoiPa(v.soBuoi, o.daDay ?? 0) : null;
   if (sb) loi.push({ khoa: `${tien}so-buoi`, nhan: t('Số buổi'), lyDo: sb });
@@ -323,6 +325,7 @@ export const datLaiNguoi = (v: NguoiChon | null) => ({ performerSelf: false, per
 export function thanSuaPa(v: GiaTriPa, goc: GiaTriPa, ngay: { moi: string; cu: string | null }): Record<string, unknown> {
   const body: Record<string, unknown> = {};
   if (v.description.trim() !== goc.description.trim()) body.description = v.description.trim();
+  if (v.kind === 'other_proposal' && v.ghiRo.trim() !== goc.ghiRo.trim()) body.ghiRoKhac = v.ghiRo.trim();
   if (v.soBuoi.trim() !== goc.soBuoi.trim()) body.soBuoi = soBuoiTu(v.soBuoi);
   if (khacNguoi(v.nguoi, goc.nguoi)) Object.assign(body, datLaiNguoi(v.nguoi));
   if (ngay.moi && ngay.moi !== (ngay.cu ?? '')) body.startedDate = ngay.moi;

@@ -18,10 +18,10 @@ export async function runDonHinhTests(t: any) {
     const css = doc('web/src/index.css');
     assert(/--text-dim-rgb: 186 198 222;/.test(css) && /--text-faint-rgb: 158 172 200;/.test(css), 'token chữ phụ tối chưa đổi');
   });
-  /* CV-M1 (N104, N105, mockup v30): Chấm Speaking là MỤC "Speaking" trong nhóm Chấm bài — không còn tab riêng. */
-  check("DON-HINH → GD-1b → CV-M1 · mục cham-cheo = 'Speaking' trong nhóm Chấm bài", () => {
+  /* CV-M1 → Đợt 39a-1: Chấm Speaking là MỤC "Speaking chung" trong Học thuật — không có tab riêng. */
+  check("DON-HINH → GD-1b → CV-M1 · mục cham-cheo = 'Speaking chung' trong Học thuật", () => {
     const s = doc('shared/domain/tongQuan.ts');
-    assert(/\['cham-cheo', t\('Speaking'\), 'cham-diem'\]/.test(s) && !/k === 'cham-cheo' \?/.test(s), 'nhãn mục sai');
+    assert(/\['cham-cheo', t\('Speaking chung'\), 'case-hoc-thuat'\]/.test(s) && !/k === 'cham-cheo' \?/.test(s), 'nhãn mục sai');
   });
   check('DON-HINH · boTenEm bỏ tên HV ở mọi vị trí, không để chuỗi rỗng', () => {
     assert(!boTenEm('Nhắc Ánh nộp bài · Ánh', 'Ánh').includes('Ánh'), 'còn tên HV');

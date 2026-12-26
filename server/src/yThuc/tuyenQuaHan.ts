@@ -35,7 +35,7 @@ function mayRutViPham(r: any): void {
   const vid = r.violation_id as number;
   const mids = (db().prepare(`SELECT mv.measure_id AS id FROM measure_violations mv JOIN discipline_measures m ON m.id = mv.measure_id
       WHERE mv.violation_id = ? AND m.status IN ${XU_LY_CON} ORDER BY mv.measure_id`).all(vid) as any[]).map((x) => x.id as number);
-  dong(r, null, { trangThai: 'xong', ketQua: 'tu_rut' });   // Trao đổi với PH hết dừng + hoãn hạn · lịch sử · tin TVV · người theo dõi
+  const daBiet = dong(r, null, { trangThai: 'xong', ketQua: 'tu_rut' });   // Trao đổi với PH hết dừng + hoãn hạn · lịch sử · tin TVV · người theo dõi
   for (const mid of mids) {
     db().prepare('DELETE FROM measure_violations WHERE measure_id = ? AND violation_id = ?').run(mid, vid);
     noteMeasureChange(vid, mid, null, null);
@@ -43,7 +43,7 @@ function mayRutViPham(r: any): void {
   db().prepare('UPDATE vi_pham_tra_lai SET rut_khoi_id = ? WHERE id = ?').run(mids[0] ?? null, r.id);
   db().prepare('UPDATE violations SET chi_nhac = 1, rut_luc = ?, updated_at = ? WHERE id = ?').run(nowIso(), nowIso(), vid);
   chotHanXuLy([r.student_id]);
-  for (const mid of mids) huyNeuHetViPham(mid);
+  for (const mid of mids) huyNeuHetViPham(mid, daBiet);
 }
 
 /** Bậc Ý thức hiện tại của HV khi HV đã có lần xử lý SAU lần `m` (N125 ③ — chỉ lúc đó bậc lần sau tính lại); không có lần sau → null (khỏi tính). */
@@ -69,7 +69,7 @@ function baoBacTinhLai(m: any, truoc: { bac: number }, viSao: string): void {
  * N125 ② (TRONG tx): lần xử lý chưa đóng (chờ Head / đã duyệt / đã thực hiện) không còn vi phạm nào (chỉ còn nhắc nhở cũng vậy — PR-F) → `huy` (không tính bậc). Đề xuất đang chờ: thẻ Head
  * tự đóng (như rút đề xuất). Trả lại cả lần còn mở → đóng `tu_rut` (không để máy thu hồi lần đã huỷ). Trao đổi với PH đóng băng. Có lần sau → chuông bậc.
  */
-export function huyNeuHetViPham(mid: number): boolean {
+export function huyNeuHetViPham(mid: number, daBiet = new Set<number>()): boolean {
   const m = db().prepare(`SELECT * FROM discipline_measures WHERE id = ? AND status IN ${XU_LY_CON}
       AND NOT EXISTS (SELECT 1 FROM measure_violations mv JOIN violations v ON v.id = mv.violation_id WHERE mv.measure_id = ? AND v.chi_nhac = 0)`).get(mid, mid) as any;
   if (!m) return false;
@@ -77,8 +77,8 @@ export function huyNeuHetViPham(mid: number): boolean {
   if (!db().prepare(`UPDATE discipline_measures SET status = 'huy', updated_at = ? WHERE id = ? AND status = ?`).run(nowIso(), mid, m.status).changes) return false;
   if (m.status === 'cho_duyet') chotYeuCau(db(), { loai: 'y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: mid }, 'tu_dong', { lyDo: 'Hết vi phạm — lần xử lý đã huỷ' });
   else rutThayThe(mid, 'Hết vi phạm — lần xử lý cũ đã huỷ');   // N159 x4 (PTA rà #2783 P3): không để đề xuất đổi bậc chờ trên lần đã huỷ
-  for (const x of db().prepare(`SELECT id FROM vi_pham_tra_lai WHERE measure_id = ? AND trang_thai = 'mo'`).all(mid) as any[]) dong(load(x.id), null, { trangThai: 'xong', ketQua: 'tu_rut' });
-  dongViecTheoXuLy(mid, 'system_huy', 'Hết vi phạm — máy rút vì GV không phản hồi trả lại', null);
+  for (const x of db().prepare(`SELECT id FROM vi_pham_tra_lai WHERE measure_id = ? AND trang_thai = 'mo'`).all(mid) as any[]) for (const u of dong(load(x.id), null, { trangThai: 'xong', ketQua: 'tu_rut' })) daBiet.add(u);
+  dongViecTheoXuLy(mid, 'system_huy', 'Hết vi phạm — máy rút vì GV không phản hồi trả lại', null, { daBiet });
   chotHanXuLy([m.student_id]);
   const hv = db().prepare('SELECT student_code FROM students WHERE id = ?').get(m.student_id) as any;
   writeAudit({ actorUserId: null, action: 'discipline.huy_het_vi_pham', entityType: 'discipline_measure', entityId: mid,

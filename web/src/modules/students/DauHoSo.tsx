@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useState, type ReactNode } from 'react';
 import { invalidate } from '../../lib/api.ts';
 import { Link } from 'react-router-dom';
@@ -8,7 +9,7 @@ import { NhanLich } from '../../ui/Nhan.tsx';
 import { BadgeDuKien } from '../../ui/BadgeDuKien.tsx';
 import { useApi } from '../../lib/useApi.ts';
 import { TheYeuCau } from '../duyet/TheYeuCau.tsx';
-import { IconGap, IconSang, IconTamDung } from '../../ui/BieuTuong.tsx';
+import { IconSang, IconTamDung } from '../../ui/BieuTuong.tsx';
 import { dich, dichChu, t, type Bien } from '@shared/i18n/index.ts';
 
 /**
@@ -42,7 +43,7 @@ export const nutViec = (x: Viec) => dich(x.nut);
 
 /** Một trường của dòng thông tin: nhãn mờ cạnh giá trị (mockup v57 `.nv`). */
 const Nv = ({ n, g }: { n: ReactNode; g: ReactNode }) => <span className="nv"><u>{n}</u><b>{g}</b></span>;
-const NUT_CHU = 'inline-flex min-h-[28px] appearance-none items-center gap-1 rounded border-0 bg-transparent p-0 font-[inherit] text-[color:var(--accent)] hover:underline';
+const NUT_CHU = 'inline-flex min-h-[28px] appearance-none items-center gap-1 rounded border-0 bg-transparent p-0 font-[inherit] text-[color:var(--accent)] tai-cho';
 
 /**
  * DÒNG THÔNG TIN CHUNG (N354, mockup v57 `.tt`): Lớp › · GVCN · TVV · Ý thức › · thời gian — tên và kết quả lộ trình đã ở tab ngay trên, tuần học cũng ở tab.
@@ -73,7 +74,7 @@ export function DongThongTin({ tt, tvv, mon, coDuong, yThuc, onYThuc, thoiGian, 
     <div className="hs-tt">
       {ten && <Nv n={t('Lộ trình')} g={ten} />}
       <Nv n={t('Lớp')} g={!lop ? <span className="text-soon">{t('Chưa xếp lớp')}</span>
-        : lopId ? <Link to={`/hoc-vien/lop/${lopId}`} className="link inline-flex items-center gap-1 hover:underline">{lop}<IconSang className="h-3 w-3" /></Link> : lop} />
+        : lopId ? <Link to={`/hoc-vien/lop/${lopId}`} className="link inline-flex items-center gap-1">{lop}<IconSang className="h-3 w-3" /></Link> : lop} />
       {!cu && tt?.lop && tt.gvcn && <Nv n={t('GVCN')} g={tt.gvcn} />}
       {tvv && <Nv n={t('TVV')} g={tvv} />}
       {yThuc && <Nv n={t('Ý thức')} g={
@@ -180,7 +181,7 @@ export function DaiChoDuyet({ studentId, homNay, onDoi, onThemPa }: {
         <span className="whitespace-nowrap text-[13px] font-semibold text-slate-100">{t('Chờ bạn duyệt')}</span>
         <span className="text-dim">{t('{n} yêu cầu', { n: ds.length })}
           {quaHan > 0 && <span className="font-semibold text-bad"> · {t('{n} quá hạn', { n: quaHan })}</span>}</span>
-        <span className="text-muted"><IconGap mo={mo} /></span>
+        <MuiChev noi nho mo={mo} />
       </button>
       {mo && (
         <div className="flex flex-col gap-2 px-2.5 pb-2.5">

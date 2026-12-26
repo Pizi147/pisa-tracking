@@ -1,9 +1,10 @@
 import { db } from '../db.ts';
-import { chuMotDong, tenMon } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, chuMotDong, tenMon } from '../../../shared/domain/index.ts';
 import { CO_THE_KHONG_THEO_DOI, LA_CASE_SOS, xuLyCaseMany } from '../cases/sosState.ts';
 import { demoToday } from '../demoConfig.ts';
 import { trangThaiYThuc } from '../yThuc/trangThai.ts';
 import { loi } from '../util.ts';
+import { can, loadPrincipal, lopDayDu, type Principal } from '../permissions.ts';
 import { KIND_DA_BO_CHUONG } from '../migrate/prChuongTinBo.ts';
 import { LOAI_BP_SQL } from '../../../shared/domain/baoPhTvv.ts';
 import { xepTin } from '../../../shared/domain/tinChuong.ts';
@@ -114,6 +115,7 @@ const cau = (trong: string, duoi: string) => `SELECT x.*, s.full_name AS ten_hv,
                            CASE WHEN n.entity_type = 'student' THEN n.entity_id END,
                            CASE WHEN n.entity_type = 'viec_bao_ph' THEN (SELECT vb.student_id FROM viec_bao_ph vb WHERE vb.id = n.entity_id) END) AS student_id,
                   CASE WHEN n.entity_type = 'assessment_attempt' THEN n.entity_id ELSE smr.attempt_id END AS attempt_id,
+                  CASE WHEN n.entity_type = 'viec_khoa' THEN (SELECT vk.khoa FROM viec_khoa vk WHERE vk.id = n.entity_id) END AS khoa_viec,
                   COALESCE(sc.category, sc.topic) AS mon_goc, cy.programme_code AS ct, cs.case_id, ycd.han_duyet AS han_the,
                   CASE WHEN ${LA_THEO_DOI('n')} THEN 1 ELSE 0 END AS theo_doi,
                   CASE
@@ -164,7 +166,7 @@ export const TIN_MOI_TOI_DA = 8;
  * (`users.chuong_xem_luc`, N235) — số trên chuông + "(n)" trên tab. `ds` = `TIN_MOI_TOI_DA` tin của bạn mới nhất, `them` = tin của bạn chưa đọc còn lại.
  * SQLite không cho COUNT(DISTINCT) làm hàm cửa sổ → đếm từ `tin` đã dựng sẵn; dòng đếm luôn có, kể cả khi không tin nào là của bạn.
  */
-export function tinChuaDoc(userId: number, bo: readonly number[] = []): { n: number; moi: number; them: number; ds: any[] } {
+export function tinChuaDoc(userId: number, bo: readonly number[] = [], p?: Principal): { n: number; moi: number; them: number; ds: any[] } {
   const rows = db().prepare(`WITH tin AS MATERIALIZED (${cau('AND n.read_at IS NULL AND n.id NOT IN (SELECT value FROM json_each(?))', '')}),
       d AS (SELECT MAX(created_at > COALESCE((SELECT u.chuong_xem_luc FROM users u WHERE u.id = ?), '')) AS moi, SUM(cua_ban = 1) AS cua_ban
               FROM tin GROUP BY CASE WHEN gop IS NULL THEN id ELSE gop || '|' || date(created_at, '+7 hours') END)
@@ -173,8 +175,9 @@ export function tinChuaDoc(userId: number, bo: readonly number[] = []): { n: num
       LEFT JOIN (SELECT * FROM tin WHERE cua_ban = 1 ORDER BY id DESC LIMIT ${TIN_MOI_TOI_DA}) b ON 1 = 1 ORDER BY b.id DESC`).all(userId, JSON.stringify(bo), userId) as any[];
   const { tong_dong, tong_moi, tong_cua_ban, sap_gio } = rows[0];
   const het = khungHet(JSON.parse(sap_gio));
-  if (het.length) return tinChuaDoc(userId, het);
+  if (het.length) return tinChuaDoc(userId, het, p);
   const ds = rows.filter((r) => r.id !== null).map(({ tong_dong: _d, tong_moi: _m, tong_cua_ban: _c, sap_gio: _s, ...r }) => xepLoai(r));
+  chiDeDoc(ds, userId, p);
   return { n: tong_dong, moi: tong_moi ?? 0, them: (tong_cua_ban ?? 0) - ds.length, ds };
 }
 
@@ -191,6 +194,25 @@ function xepLoai(r: any) {
   return r;
 }
 
+/** Khoá việc trong link `/cong-viec?viec=…` của tin; không có → null. */
+const khoaTrongDuong = (duong: string | null): string | null => (duong?.startsWith('/cong-viec?') ? new URLSearchParams(duong.slice(duong.indexOf('?') + 1)).get('viec') : null);
+/**
+ * Đợt 47 (N499): tin cũ trỏ tới chỗ không còn mở được thì chỉ để đọc — bỏ đường dẫn LÚC ĐỌC, dòng tin trong DB giữ nguyên (lớp mở lại thì bấm được như cũ):
+ * ① "Bạn thôi {lớp}" mà người nhận hết quyền xem lớp · ② tin giao bài chấm (`score:{lớp}|…`) của lớp đã kết thúc hoặc đã xoá · ③ tin của hai việc đã bỏ (N500).
+ * Quyền đọc từ `p` của request, trạng thái lớp từ bảng lớp đã nhớ (`lopDayDu`) → không thêm câu theo số tin.
+ */
+function chiDeDoc(rows: any[], userId: number, p?: Principal): void {
+  for (const r of rows) {
+    const khoa: string | null = r.khoa_viec ?? khoaTrongDuong(r.duong);
+    delete r.khoa_viec;
+    const lopCham = khoa ? /^score:(\d+)\|/.exec(khoa)?.[1] : undefined;
+    const lop = lopCham ? lopDayDu().get(Number(lopCham)) : undefined;
+    const bo = r.kind === 'thoi_day' ? r.entity_type === 'class' && !!r.duong && !can(p ??= loadPrincipal(userId), PERMISSIONS.ATTEMPT_VIEW, { classId: r.entity_id })
+      : lopCham ? !lop || lop.status === 'finished' : !!khoa && /^(lich-su|bc-ph-qh):/.test(khoa);
+    if (bo) { r.duong = null; if (r.entity_type === 'student') r.entity_type = ''; }   // tin gắn HV không có đường riêng thì web tự mở hồ sơ HV (`duongThongBao`)
+  }
+}
+
 /** N235: mở chuông — số "(n)" về 0 (mọi tab trình duyệt: lần `/my-work` kế). MỘT câu ghi, chỉ dòng của chính người gọi. */
 export function xemChuong(userId: number, luc: string): void {
   db().prepare('UPDATE users SET chuong_xem_luc = ? WHERE id = ?').run(luc, userId);
@@ -203,12 +225,12 @@ export function danhDau(userId: number, id: number, co: unknown): number {
 }
 
 /** N235: tab của chuông — Tất cả (như trước) · Đang theo dõi (`LA_THEO_DOI`, ≤ `THONG_BAO_TOI_DA`) · Đã đánh dấu (mọi tin đánh dấu, mới nhất, ≤ `DANH_DAU_TOI_DA`). */
-export function thongBaoCua(userId: number, tab: TabChuong = 'tat-ca') {
+export function thongBaoCua(userId: number, tab: TabChuong = 'tat-ca', p?: Principal) {
   if (!(TAB_CHUONG as readonly string[]).includes(tab)) throw loi(400, 'Tab thông báo không hợp lệ.');
   if (tab !== 'tat-ca') {
     return hoanThien(db().prepare(tab === 'theo-doi'
       ? cau(`AND ${LA_THEO_DOI('n')}`, `ORDER BY (x.read_at IS NULL) DESC, x.id DESC LIMIT ${THONG_BAO_TOI_DA}`)
-      : cau('AND n.danh_dau = 1', `ORDER BY x.id DESC LIMIT ${DANH_DAU_TOI_DA}`)).all(userId) as any[]);
+      : cau('AND n.danh_dau = 1', `ORDER BY x.id DESC LIMIT ${DANH_DAU_TOI_DA}`)).all(userId) as any[], userId, p);
   }
   const rows = db().prepare(cau('', `ORDER BY (x.read_at IS NULL) DESC, x.id DESC LIMIT ${THONG_BAO_TOI_DA}`)).all(userId) as any[];
   /*
@@ -223,11 +245,11 @@ export function thongBaoCua(userId: number, tab: TabChuong = 'tat-ca') {
       `AND x.con_viec = 1 ORDER BY x.id DESC LIMIT ${CAN_LAM_DA_DOC_THEM}`,
     )).all(userId, moc) as any[]);
   }
-  return hoanThien(rows);
+  return hoanThien(rows, userId, p);
 }
 
 /** Phần chung mọi tab: loại tin, môn, `con_viec` Ý thức, hạn của dòng. */
-function hoanThien(tat: any[]) {
+function hoanThien(tat: any[], userId: number, p?: Principal) {
   const het = new Set(khungHet(tat)), rows = tat.filter((r) => !het.has(r.id));
   /* SL1 (N1): hạn của dòng — lưu sẵn (tự động, Case giao) → hạn thẻ duyệt → hạn việc tiếp của Case (`xuLyCaseMany`, một câu mỗi lô). */
   const caseCan = [...new Set(rows.filter((r) => !r.han && r.entity_type === 'sos_case').map((r) => r.entity_id as number))];
@@ -245,6 +267,7 @@ function hoanThien(tat: any[]) {
     r.han = r.han ?? r.han_the ?? (r.entity_type === 'sos_case' ? xl?.get(r.entity_id)?.han ?? null : null);
     delete r.mon_goc; delete r.ct; delete r.han_the;
   }
+  chiDeDoc(rows, userId, p);
   return rows;
 }
 

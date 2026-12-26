@@ -35,7 +35,7 @@ export async function runPrLoiBpxlTqTests(t: any) {
     const gd = nguoi('branch_director', 'MB');
     const qh = () => d.quaHanCuaGv(myWork(loadPrincipal(gd), { branchId: mb, nguoi: 'tat-ca', tachCuaToi: true }).dong!);
     /* N246: GV còn có việc Vi phạm quá hạn (vận hành, không học thuật) — Head kiêm GVCN thì việc vận hành của họ không ở "GV quá hạn"; luật này chỉ nói học thuật. */
-    const hocThuat = (r: any) => ['cham-diem', 'case-hoc-thuat'].includes(d.nhomCuaViec(r));
+    const hocThuat = (r: any) => d.laViecHocThuat(r);
     const x = qh().find(hocThuat);
     assert(x, 'bộ demo cần việc chấm / Case quá hạn của GV');
     const truoc = qh().filter((r: any) => r.ownerId === x.ownerId && hocThuat(r)).length;

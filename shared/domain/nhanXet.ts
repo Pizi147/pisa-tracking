@@ -1,5 +1,6 @@
 import { issuesForTopic, maNhomHopLe } from './cases.ts';
 import { CHU_TOI_THIEU } from './khac.ts';
+import { MAU_MO_TA_CASE, chuThat } from './mauNhan.ts';
 import { t } from '../i18n/index.ts';
 
 /** Nhận xét (OV-4b: mọi bài nhập L/R/W1/W2/S; MT nên có — `thieuNhanXetMt`, chỉ nhắc) + GV chấm Speaking (YC-13.5, T39) — luật một chỗ cho máy chủ, lưới, hồ sơ Mock và xuất Excel (PR-XUAT). */
@@ -55,7 +56,7 @@ export function thieuNhanXetMt(o: {
   nhanXet: string | null | undefined; nhom: readonly string[] | null | undefined;
 }): ThieuNhanXet | null {
   if (!o.nenCo || !o.coDiem) return null;
-  const t = (o.nhanXet ?? '').trim();
+  const t = chuThat(o.nhanXet, MAU_MO_TA_CASE);   // Đợt 39b: chỉ có nhãn điền sẵn = chưa viết
   if (!t) return 'ghi-nhan-xet';
   if (t.length < NHAN_XET_MT_TOI_THIEU) return 'nhan-xet-ngan';
   if (canNhomNguyenNhan(o.band, o.kyVong) && !o.nhom?.length) return 'chon-nhom';

@@ -58,7 +58,7 @@ export const EN_QUAN_TRI_V2 = {
   "Xoá vi phạm bị trả lại": "Delete sent-back incident",
   "Thu hồi lần xử lý bị trả lại": "Revoke sent-back action",
   "TVV đã báo PH — đóng yêu cầu trả lại": "Consultant called parents — send-back closed",
-  "ngày TVV trả lại": "day the consultant sends it back",
+  "ngày trả lại": "day it is sent back",
   "GV ghi / GVCN": "Recording teacher / homeroom teacher",
   "N61 · ngày trả là ngày 1 · chờ GV sửa thì hạn Trao đổi với PH tạm dừng.": "N61 · the send-back day is day 1 · while the teacher fixes it, the parent-call deadline pauses.",
   "Bước tiếp sau thi thật": "Next step after the real exam",

@@ -13,13 +13,8 @@ export function DauTich({ className = '' }: { className?: string }) {
   );
 }
 
-/** Mũi tên mở/gập 12 px — tam giác đặc ▸ khi gập, ▾ khi mở (RA-UI-6: "›" nét là dấu đổi trang — G6). */
-export function MuiTenGap({ mo }: { mo: boolean }) {
-  return (
-    /* NT-SUA / GD-18: chevron nét như mọi mũi mở (thay tam giác đặc). */
-    <MuiChev mo={mo} cl="inline-block !h-3 !w-3" />
-  );
-}
+/** Nút mở nổi 22 px (T7) cho dòng thấp. */
+export const MuiTenGap = ({ mo }: { mo: boolean }) => <MuiChev noi nho mo={mo} />;
 
 /** Kiểu hiển thị theo bảng §5.4 — cùng khuôn chữ với `NhanTrangThai` (bo 6 px, 11.5 px đậm vừa, số thẳng cột). */
 const LOP: Record<TrangThaiVp, string> = {

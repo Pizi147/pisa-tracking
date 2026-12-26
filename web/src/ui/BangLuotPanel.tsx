@@ -74,7 +74,7 @@ const phuNhom = <H,>(cot0: string, o?: (h: H, c: DinhNghiaCot) => ReactNode, phu
   khoa: (h: H | NhomLop): string | number => (laNhom(h) ? h.id : (h as unknown as { id: number }).id),
 });
 /** Link chữ thường (U08-6): rê / focus mới báo. */
-const LINK = 'rounded-sm text-[color:var(--text)] no-underline hover:text-[color:var(--accent)] hover:underline hover:underline-offset-[3px] focus-visible:text-[color:var(--accent)] focus-visible:underline';
+const LINK = 'rounded-sm text-[color:var(--text)] di-trang';
 /** Nền nhấn của ô kỹ năng GV phụ trách (dòng Đạt kỳ vọng Test của Phân tích GV — như viền `.dd .k.cua` của panel cũ). */
 const CUA = 'inline-block rounded border-2 border-[color:var(--accent)] bg-[color:var(--accent-soft)] px-1';
 
@@ -209,7 +209,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
 
   /* DEM-QUA-HAN: dòng việc cả lớp (Bàn giao, Phối hợp SOS…) không có em — tên trơn. */
   const lkHv = (id: number, ten: string) => (id ? <Link className={`font-semibold ${LINK}`} to={duongHoSoHocVien(id)}>{ten}</Link> : <b className="font-semibold">{dich(ten)}</b>);
-  const lkLop = (classId: number | null, lop: string) => (classId ? <Link className={`${LINK} !text-dim`} to={`/hoc-vien/lop/${classId}`}>{lop}</Link> : <span className="text-dim">{lop}</span>);
+  const lkLop = (classId: number | null, lop: string) => (classId ? <Link className="rounded-sm text-dim di-trang" to={`/hoc-vien/lop/${classId}`}>{lop}</Link> : <span className="text-dim">{lop}</span>);
   const lkMt = (attemptId: number, mt: number, dam = true) => <Link className={`${dam ? 'font-semibold' : ''} ${LINK}`} to={duongDotTest({ id: attemptId, kind: 'mock' })}>MT{mt}</Link>;
   const kv = (v: number | null) => <span className="tabular-nums text-dim">{v === null ? '—' : fmtBand(v)}</span>;
 
@@ -686,7 +686,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
         dong2: [],
         ghim: <>{data?.cachTinh ? <NutLuat label={t('Cách tính')}>{dich(data.cachTinh)}</NutLuat> : null}
           {/* PT-a: panel sổ nghĩa vụ của một GV → "Hồ sơ GV ›" (đổi trang) ở đầu thay chân. */}
-          {vk && !chiSc && gvPanel > 0 && !nguon?.startsWith('/giao-vien/') ? <Link to={`/giao-vien/${gvPanel}`} className="mx-1 whitespace-nowrap text-sm font-semibold text-[color:var(--accent)] no-underline hover:underline">{t('Hồ sơ GV')} ›</Link> : null}</>,
+          {vk && !chiSc && gvPanel > 0 && !nguon?.startsWith('/giao-vien/') ? <Link to={`/giao-vien/${gvPanel}`} className="mx-1 whitespace-nowrap text-sm font-semibold text-[color:var(--accent)] di-trang">{t('Hồ sơ GV')} ›</Link> : null}</>,
         tieu: <><span className="min-w-0">{tieuDe}</span>{data && <span className="text-[14px] font-semibold tabular-nums text-[color:var(--accent)]">{data.dem ?? dem}</span>}
           {phamVi720 && <span className="text-[13px] font-normal text-dim">{phamVi720}</span>}</>,
       }}>

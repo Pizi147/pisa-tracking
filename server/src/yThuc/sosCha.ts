@@ -8,7 +8,7 @@
  *  · Mô tả: GVCN sửa (lịch sử); chưa sửa → lập sẵn (`moTaSosTuDong`: lượt · Overall / kỳ vọng · kỹ năng thiếu bao nhiêu). Mọi bước của tuyến (việc con) đọc chung.
  */
 import { DS_JSON, datXetConSos, db, tx } from '../db.ts';
-import { PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC, hanPhoiHop, hanSos, issueLabel } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, TRAN_CHU_DAI, KHOA_QUA_HAN_CHUNG, KHONG_VIEC_GVCN_SOS, KIND_CHON_BUOC, hanPhoiHop, hanSos, issueLabel, tenKhac } from '../../../shared/domain/index.ts';
 import { boVaiBpxl, can, type Principal } from '../permissions.ts';
 import type { ViecTiepNguoi } from '../cases/caseLop.ts';
 import { addDays, badRequest, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
@@ -141,24 +141,24 @@ export const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c
       -- N278 ⑥: id dòng Mô tả — nút Dịch (nguồn case_issues/observation) tại khối Case & phương án
       'mtId', (SELECT i.id FROM case_issues i WHERE i.case_id = c.id AND i.role = 'primary' ORDER BY i.id LIMIT 1),
       -- Đợt 11 (N331): mọi PA của Case, cũ trước mới sau — caseLuot lọc PA đang chạy / PA chờ
-      'pa', json((SELECT json_group_array(json_object('loai', iv.kind, 'tt', iv.status, 'cho', ${UNCONFIRMED_PRESET('iv')}, 'chay', ${PA_DE_CHON('iv')}, 'hieuLuc', iv.closed_reason IS NULL AND NOT (${UNCONFIRMED_PRESET('iv')} AND ${CHO_DOI_PA('iv')})
+      'pa', json((SELECT json_group_array(json_object('loai', iv.kind, 'mt', CASE WHEN iv.kind = 'other_proposal' THEN iv.description END, 'tt', iv.status, 'cho', ${UNCONFIRMED_PRESET('iv')}, 'chay', ${PA_DE_CHON('iv')}, 'hieuLuc', iv.closed_reason IS NULL AND NOT (${UNCONFIRMED_PRESET('iv')} AND ${CHO_DOI_PA('iv')})
           AND COALESCE(iv.approval_state, 'approved') = 'approved')) FROM (SELECT * FROM case_interventions WHERE case_id = c.id AND status != 'cancelled' ORDER BY id) iv))))
     FROM (SELECT * FROM sos_cases WHERE tam = 0 AND EXISTS (SELECT 1 FROM case_signals g WHERE g.case_id = sos_cases.id AND g.attempt_id = a.id AND g.status != 'withdrawn')
       ORDER BY category, id) c))`;
 /** E1: trạng thái MỘT bộ chữ (N131 ④): Chờ mô tả Case · Chờ PA · Chờ xác nhận PA · Chờ chọn PA (N331) · Đang chạy · Xong (Đợt 6 N317 ①: + Chờ PA). */
 export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
   /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null;
-  /** Mọi PA đang chạy + PA chờ xác nhận / chờ chọn (`cho`), cũ trước mới sau; không còn PA nào → PA cuối. */ cacPa: { loai: string; cho: boolean }[];
+  /** Mọi PA đang chạy + PA chờ xác nhận / chờ chọn (`cho`), cũ trước mới sau; không còn PA nào → PA cuối. `ten`: chỉ PA "Khác" (Tên phương án). */ cacPa: { loai: string; cho: boolean; ten?: string }[];
   trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'xong';
   /** Đợt 6 (N317 ①): tên người giữ Case (`sos_cases.owner_user_id`) — chỉ ai xem được Case (`kemCase`). */ nguoiGiu: string | null;
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
   /** XM #2660 (e1b): việc kế của Case · người · hạn — chỉ panel việc chính (`kemCha`, lô `chiTietCaseMo`). */ viecTiep?: ViecTiepNguoi | null };
 const caseLuot = (x: any): CaseLuot => {
-  const tat = x.pa as { loai: string; tt: string; cho: number; chay: number; hieuLuc: number }[];
+  const tat = x.pa as { loai: string; mt: string | null; tt: string; cho: number; chay: number; hieuLuc: number }[];
   const song = tat.filter((y) => y.hieuLuc && y.tt !== 'completed'), cuoi = tat.slice(-1);
   const hien = song.length ? song : cuoi, cho = hien.filter((y) => y.cho && y.tt === 'planned');
   return { id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null, mtId: x.mtId ?? null,
-    cacPa: hien.map((y) => ({ loai: y.loai, cho: cho.includes(y) })), truoc: x.truoc ?? null, nguoiGiu: x.giu ?? null,
+    cacPa: hien.map((y) => { const ten = tenKhac({ kind: y.loai, description: y.mt }); return { loai: y.loai, cho: cho.includes(y), ...(ten ? { ten } : {}) }; }), truoc: x.truoc ?? null, nguoiGiu: x.giu ?? null,
     trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : !hien.length ? 'cho_pa' : cho.some((y) => y.loai !== 'bo_tro') && hien.some((y) => y.chay) ? 'cho_chon'
       : cho.length ? 'cho_xac_nhan' : hien.every((y) => y.tt === 'completed') ? 'xong' : 'dang' };
 };

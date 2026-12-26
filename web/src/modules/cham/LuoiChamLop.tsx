@@ -49,7 +49,7 @@ export type DanhSachLuot = { classId: number; mode: 'ielts_band' | 'ratio'; luot
 /** Trả lời của `GET /classes/:classId/diem-theo-luot/:luot` (`bangTheoLuot`): chính `Cham` + lượt + em chưa có lịch lượt đó. */
 export type BangTheoLuot = Cham & {
   luot: TomTatLuot; chuaCoLich: { studentId: number; fullName: string; dob?: string | null; studentCode: string }[];
-  /** RC11: em của việc "Nhập điểm MT cũ" lượt này (máy chủ, cùng hàm sinh việc). */
+  /** RC11: em còn ô trống của MT cũ ở lượt này (máy chủ, cùng hàm với dòng nhắc ở Lịch Test). */
   emMtCu?: number[];
 };
 
@@ -231,7 +231,7 @@ export function LuoiChamLop({
             </button>
           )}
           {hep && (
-            <button type="button" className="min-h-[44px] px-1 text-xs text-slate-500 hover:text-slate-200"
+            <button type="button" className="tai-cho min-h-[44px] px-1 text-xs text-slate-500 hover:text-slate-200"
               onClick={() => setXemBang((v) => !v)}
               title={xemBang ? t('Quay lại chấm từng kỹ năng, mỗi HV một ô to') : t('Mở lưới đủ các cột; lưới cuộn ngang trong thẻ')}>
               {xemBang ? t('Chấm từng kỹ năng') : t('Xem dạng bảng')}

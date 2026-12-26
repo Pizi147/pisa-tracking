@@ -130,7 +130,7 @@ export function DongCase({ h, c, ct, homNay, onMo, the = false, chiDoc = false }
     <span className="grid min-w-0 justify-items-start gap-0.5">
       {/* Cùng việc, cùng panel như trước (loai / paId); "Chờ Quản lý duyệt" chữ mờ nhưng vẫn bấm mở panel (QL duyệt tại đó). */}
       <button type="button" onClick={() => onMo(loai, d?.paId)} title={viec.title}
-        className={choQl ? 'cursor-pointer border-0 bg-transparent p-0 text-left text-[13px] font-medium text-dim hover:text-slate-100 max-sm:min-h-[44px]'
+        className={choQl ? 'tai-cho cursor-pointer border-0 bg-transparent p-0 text-left text-[13px] font-medium text-dim hover:text-slate-100 max-sm:min-h-[44px]'
           : `btn h-8 whitespace-nowrap px-2.5 text-[13px] ${the ? 'h-11 w-full flex-1 justify-center text-sm' : ''}`}>
         {choQl ? t('Chờ Head duyệt') : tach.nut}<span className="sr-only"> – {h.tenDu ?? h.nhan}</span>
       </button>

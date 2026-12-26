@@ -123,14 +123,14 @@ export function khuVucCuaDuong(pathname: string): KhuVuc | null {
 const TAB_TEST: readonly TabTest[] = ['lich', 'diem-lop', 'ke-hoach'];
 export const TAB_TEST_LABEL: Record<TabTest, string> = { lich: t('Lịch Test tuần'), 'diem-lop': t('Điểm theo lớp'), 'ke-hoach': t('Kế hoạch Test') };
 export const DUONG_TAB_TEST: Record<TabTest, string> = { lich: '/test/lich', 'diem-lop': '/test/diem-lop', 'ke-hoach': '/test/ke-hoach' };
-/** AUDIT-UI B6: đường cũ Test › Chấm Test (bookmark, Hướng dẫn cũ) → Công việc › Chấm điểm. */
-export const DUONG_CHAM_CU = '/cong-viec?nhom=cham-diem';
+/** AUDIT-UI B6: đường cũ Test › Chấm Test (bookmark, Hướng dẫn cũ) → Công việc, chỉ việc chấm (`loai=score` — nhóm Học thuật còn cả Case, SOS). */
+export const DUONG_CHAM_CU = '/cong-viec?loai=score';
 /**
  * B-1 (rà luồng 30/11): `/test/cham?lop=` giữ lớp, về đúng việc chấm của MỌI vai — QL / Admin xem "Tất cả" (Của tôi không có việc chấm thì rơi sang Chờ duyệt),
  * Admin (`workChamDiem`) có tab riêng "Điểm". Công việc không lọc theo tuần / học viên → `tuan`, `hv` bỏ (danh sách lọc lớp đã đủ gọn).
  */
 export function duongChamCu(q: URLSearchParams, nav: NavQuyen): string {
-  const ra = new URLSearchParams({ nhom: nav.workChamDiem ? 'diem' : 'cham-diem' });
+  const ra = new URLSearchParams(nav.workChamDiem ? { nhom: 'diem' } : { loai: 'score' });
   if (nav.workOps || nav.workChamDiem || nav.workCx) ra.set('nguoi', 'tat-ca');
   const lop = Number(q.get('lop'));
   if (Number.isInteger(lop) && lop > 0) ra.set('lop', String(lop));

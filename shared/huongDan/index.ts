@@ -146,20 +146,19 @@ export { chenHan };
 
 /**
  * Loại dòng việc trên web (khớp `viecWeb` của thẻ) = nhóm máy chủ; HD3-2 tách các dòng cùng nhóm mà là việc khác nhau (15 mục 8.1 "đơn vị một thẻ = tên
- * dòng việc"): Chấm Speaking chung · Chọn PA (`chonPa`) · Bàn giao đổi GV (`ban_giao_gv:`) · Nhập điểm MT cũ (`missing_data` `lich-su:`)
+ * dòng việc"): Chấm Speaking chung · Chọn PA (`chonPa`) · Bàn giao đổi GV (`ban_giao_gv:`)
  * (N108 bỏ dòng Chốt ngày thi).
  */
-export const MA_VIEC_TACH = ['cham_speaking', 'chon_pa', 'ban_giao_gv', 'mt_cu'] as const;
+export const MA_VIEC_TACH = ['cham_speaking', 'chon_pa', 'ban_giao_gv'] as const;
 export function maViec(it: { group: string; key: string; chonPa?: boolean }): string {
   if (it.key === KHOA_CHAM_SPEAKING) return 'cham_speaking';
   if (it.group === 'xac_nhan_pa' && it.chonPa) return 'chon_pa';
   if (it.group === 'ban_giao' && it.key.startsWith('ban_giao_gv:')) return 'ban_giao_gv';
-  if (it.group === 'missing_data' && it.key.startsWith('lich-su:')) return 'mt_cu';
   return it.group;
 }
 
 /** Nhóm cũ (HD-V2) → tab: dùng tới khi thẻ khai `tab` (HD3-2 … HD3-5). */
-const TAB_CU: Record<string, string> = { diem: 'cham-diem', case: 'case-hoc-thuat', hv: 'hv', lich: 'khac', duyet: 'duyet', khac: 'khac' };
+const TAB_CU: Record<string, string> = { diem: 'case-hoc-thuat', case: 'case-hoc-thuat', hv: 'hv', lich: 'khac', duyet: 'duyet', khac: 'khac' };
 export const tabCuaThe = (v: ViecHd): string => tabTuThamSo(v.tab ?? (v.chiS ? 'cham-cheo' : TAB_CU[v.nhom]));   // CV-M1: tab cũ → nhóm mới
 /** Thứ tự nhóm của Tôi muốn…: Chờ bạn duyệt · tab Công việc (GV rồi TVV) · Học viên & lớp · Khác (đặc tả 15 mục 4.6). */
 export const THU_TAB_HD: readonly string[] = ['duyet', ...TAB_CV, 'hv', 'khac'];

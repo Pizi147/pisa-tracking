@@ -66,7 +66,7 @@ export function XepLichLop({ classId, code, xepLich, onDoi, ganHo, ungVien, dong
     return (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-dim">
         {t('Xếp lịch')}
-        <button ref={neo} type="button" className="inline-flex min-h-7 items-center gap-1 rounded-md border-0 bg-transparent px-1 font-bold text-slate-100 hover:text-[color:var(--accent)] max-sm:min-h-[44px]"
+        <button ref={neo} type="button" className="tai-cho inline-flex min-h-7 items-center gap-1 rounded-md border-0 bg-transparent px-1 font-bold text-slate-100 hover:text-[color:var(--accent)] max-sm:min-h-[44px]"
           aria-haspopup="dialog" aria-expanded={mo} disabled={busy} aria-label={t('Đổi người xếp lịch: {ten}', { ten: xepLich?.ten ?? t('chưa ai nhận') })}
           onClick={() => setMo((v) => !v)}>
           {xepLich ? xepLich.ten : <span className="font-medium text-faint">{t('Chưa ai nhận')}</span>}

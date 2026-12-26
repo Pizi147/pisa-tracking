@@ -1,6 +1,6 @@
 # 41b · GVCN chọn kỹ năng và bước SOS một lần
 
-> Phiên code: dùng `superpowers:subagent-driven-development` hoặc `superpowers:executing-plans`, làm từng việc, đánh dấu ô `- [ ]`. Đọc kèm: `ke-hoach.md` mục 3 và 41b · N434, N479, N484, N494, N495 ⑥ ở `plan.md` · `../2026-12-25-gop-y-buoi-hop/luat-moi.md` mục 2 và 10 · `../2026-12-24-chon-buoc-sos/ban-giao-chon-buoc-sos.md` (phần đã chạy).
+> Phiên code: dùng `superpowers:subagent-driven-development` hoặc `superpowers:executing-plans`, làm từng việc, đánh dấu ô `- [ ]`. Đọc kèm: `ke-hoach.md` mục 3 và 41b · N434, N479, N484, N494, N495 ⑥, N499, N509 ở `plan.md` · `../2026-12-25-gop-y-buoi-hop/luat-moi.md` mục 2 và 10 · `../2026-12-24-chon-buoc-sos/ban-giao-chon-buoc-sos.md` (phần đã chạy).
 
 ## 1. Đích
 
@@ -11,7 +11,7 @@ HV lên SOS thì GVCN chọn một lần: kỹ năng nào làm Case, bước ph�
 - **Nhánh:** `claude/dot-41b-chon-ky-nang-sos`, một PR. **Model:** Opus 5.6 · xhigh. **Phương án B:** Sonnet 5.6 · xhigh.
 - **Migrate: có**, một cột TEXT cho phép NULL. Không đổ dữ liệu, không đổi dòng cũ.
 - **Đổi quyền: có.** GVCN (hoặc người đang giữ việc chọn) quyết kỹ năng nào thành Case; Head, GĐCN, QT duyệt phần bỏ; GV bộ môn chỉ xem. Chạy `/security-review` và `/code-review high`.
-- **Phải vào main trước:** 39b, 40b. **Không chạy cùng lúc:** 42a, 42c, 42e, 43b (chung `cases.ts`, `loaiYeuCau.ts`, `PanelViec.tsx`, `tuyen.ts`).
+- **Phải vào main trước:** 39b, 40b, **49a** (tin "Mô tả Case" cho GV bộ môn, gộp một tin mỗi người mỗi lớp + MT), **51** (sửa `chonBuocSos.ts`, `phoiHop.ts`, `cases/sos.ts`; coi `cx_meeting_family` và `cx_meeting_student` là một, họp SOS gặp HV). **Không chạy cùng lúc:** 42a, 42c, 42e, 43b (chung `cases.ts`, `loaiYeuCau.ts`, `PanelViec.tsx`, `tuyen.ts`).
 - **Khung:** màn 5 "Chọn bước SOS", "Sau khi mở tuyến" (`thiet-ke/v75/y/a-4-sos.js`: `A.VE.sos`, `oTich`, `soi`, `A.LAM.moTuyen`), thẻ `bokn`, `bobuoc` ở `a-5-duyet.js`. Panel rộng 720 px như mọi panel.
 - **Không làm ở đây:** khối Case trong tuyến, bỏ nút Hoàn thành việc chính, "SOS mới" cùng loại PA, menu "Đổi bước" (42a); khung các việc vừa sinh (42e).
 
@@ -88,7 +88,7 @@ Lệnh chung, gọi là **KIỂM**: `npm run build:server && PISA_CHI_TEP=prDot4
   `xinBoKyNang(ds: readonly KyNangXinBo[]): void` · `dongKyNangBo(actor: number | null, ds: readonly KyNangXinBo[]): void`
 - [ ] **Tách lõi** `dongKhongTheoDoi(conn, c, { reasonCode, reasonText, note }, nguoi)` từ `apDungKhongTheoDoi` (`sosAuto.ts:1128`); hàm cũ gọi lại lõi, hành vi không đổi. `dongKyNangBo` gọi lõi với `reasonCode: 'other'`, `note` = "GVCN bỏ lúc chọn · {lý do}", rồi đặt `chon_sos = 'bo'`, nhả `dedup_key`. PA GV lỡ thêm trong lúc chờ Head bị huỷ như "Không cần theo dõi".
 - [ ] `moLaiCase` gặp Case `chon_sos = 'bo'`: đi đường khôi phục của phiếu này (về Case SOS có PA quy chế), không thành Case thường bỏ mức SOS.
-- [ ] **Phép đỏ** `41b-3a`: `moKyNang` gọi hai lần liền: lần hai trả `[]`, vẫn đúng một PA quy chế, một tin "Case mới" cho GV. `41b-3b`: `dongKyNangBo` rồi lưu lại điểm L 3 → không đẻ Case mới; MT sau L lại dưới kỳ vọng → một Case mới, không lỗi trùng khoá. `41b-3c`: `prSos` phần "Không cần theo dõi" xanh không sửa.
+- [ ] **Phép đỏ** `41b-3a`: `moKyNang` gọi hai lần liền: lần hai trả `[]`, vẫn đúng một PA quy chế, một tin cho GV. Tin này là tin của 49a dời từ lúc chốt điểm sang lúc mở tuyến, GIỮ cách gộp: GV có 5 HV cùng lớp cùng MT mở trong một lượt thì một tin, không mỗi Case một tin. `41b-3b`: `dongKyNangBo` rồi lưu lại điểm L 3 → không đẻ Case mới; MT sau L lại dưới kỳ vọng → một Case mới, không lỗi trùng khoá. `41b-3c`: `prSos` phần "Không cần theo dõi" xanh không sửa.
 - [ ] KIỂM xanh. Commit `41b: lõi chạy và bỏ một kỹ năng`.
 
 ### Việc 4 · Mở tuyến nhận cả kỹ năng, Hoàn tác

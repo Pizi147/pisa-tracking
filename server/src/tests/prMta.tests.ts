@@ -614,7 +614,7 @@ export async function runPrMtaTests(t: YThucTestKit) {
     assert(ds.length >= 2 && ds[0].lich_su === 0 && ds[1].lich_su === 0, `MT1 (tuần trước), MT2: ${JSON.stringify(ds)}`);
   });
 
-  check('MTa (G4) · sau huỷ kết quả, việc nhập điểm của MT2 không còn ở Công việc GVBM; việc "Nhập điểm MT cũ" mang chữ mới', () => {
+  check('MTa (G4) · sau huỷ kết quả, việc nhập điểm của MT2 không còn ở Công việc GVBM; không còn chữ "MT lịch sử"', () => {
     const a = vuotV3;
     const viec: any[] = [];
     JSON.stringify(mywork.myWork(P.lrTeacher, {}), (_k, v) => { if (v && typeof v === 'object' && typeof v.key === 'string') viec.push(v); return v; });

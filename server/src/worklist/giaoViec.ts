@@ -338,6 +338,7 @@ function docViecMay(loai: LoaiGiao, id: number): Viec {
     r.han_luat = loai === 'xu_ly' ? em?.hanXl ?? dot?.h ?? null   // N246: hạn chờ quyết + bắt buộc — cùng `due` của /my-work
       : em?.daDuyet.find((x) => x.id === id)?.han ?? (r.status === 'done' ? hanXong(r, em?.mocLop ?? null) : null);   // PR-20b K2-20: lần đã xong vẫn hiện hạn lúc làm
     /* L61: cụm vi phạm của việc Xử lý vi phạm = mọi vi phạm Mới / bắt buộc (cùng cụm panel Xử lý tích sẵn) — dùng lại `em`, không tính lại ở khối. */
+    if (loai === 'xu_ly') r.cho_gv = !!em?.choGvSua;   // N504
     if (loai === 'xu_ly') r.bac_ke = em?.keTiep.kind ?? null;   // N174: bậc kế cho Mô tả lập sẵn — dùng lại `em`
     if (loai === 'xu_ly') r.vp_cum = em ? [...em.viPham].filter(([, k]) => laChoXuLy(k)).map(([vid]) => vid) : [];
     tieuDe = loai === 'xu_ly' ? `Xử lý vi phạm · ${ten(r)}` : `Đã thực hiện · ${nhanLoaiXuLy(r.kind, r.custom_name ?? null)} · ${ten(r)}`;
@@ -602,7 +603,7 @@ export const themConDuoc = (p: Principal, v: Viec): boolean => v.phuTrach.includ
   || (laBuocViPham(v) && quanYtCua(p, v) && !laCxThuan(p, v.branchId));
 /** N284 ①: cờ của khối đổi theo trạng thái việc — khối đầy đủ (`dungKhoi`) và phần trả sau khi bấm Hoàn thành / Bỏ hoàn thành (`phanDoi`) cùng hàm, panel không phải tải lại. */
 export const coTheoTrangThai = (p: Principal, v: Viec, khan: boolean): Pick<KhoiGiaoViec, 'tamDung' | 'khan' | 'coTheKhan' | 'coTheXoa' | 'quanViecCon'> => ({
-  tamDung: v.loai === 'bao_ph' && v.mo && !!v.row.tra_lai_id,
+  tamDung: v.mo && ((v.loai === 'bao_ph' && !!v.row.tra_lai_id) || (v.loai === 'xu_ly' && !!v.row.cho_gv)),
   khan: khan && v.mo, coTheKhan: v.mo && coTheKhan(p, v),   // rà #2373: chỉ việc còn mở
   coTheXoa: v.mo && (v.loai === 'ban_giao' || v.loai === 'ban_giao_mon' || v.loai === 'ban_giao_gv') && quanViec(p, v),   // N189: + Bàn giao môn · N203 ②: Bàn giao = học thuật (không CX)
   quanViecCon: themConDuoc(p, v),
@@ -2011,6 +2012,11 @@ function chuNguViec(v: Viec, ds: readonly { id: number; full_name: string; vai: 
                 : v.loai === 'bao_ph' || v.loai === 'thi_that' || v.loai === 'buoc_tiep' || v.loai === 'bo_sung_ho_so' ? TVV : [gvcn];
   return vai.find(([, giu]) => giu)?.[0] ?? (x && (v.pt || v.loai === 'ban_giao_gv' || !co.has('manager')) ? x.full_name : u ? 'Head' : vai[0]?.[0] ?? 'Head');
 }
+/** N504: vai người đã trả lại (GVCN · TVV · CX · Head · GĐCN), không giữ vai nào nữa → tên. */
+function vaiNguoiTra(v: Viec, ds: readonly { id: number; full_name: string; vai: string | null }[]): string {
+  const u = v.row.nguoi_tra, x = ds.find((y) => y.id === u), co = new Set((x?.vai ?? '').split(','));
+  return u != null && u === v.gvcn ? 'GVCN' : co.has('consultant') || co.has(VAI_LEAD_TVV) ? 'TVV' : co.has('cx') ? 'CX' : co.has('manager') ? 'Head' : co.has(VAI_GDCN) ? 'GĐCN' : x?.full_name ?? 'người trả lại';
+}
 function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoViec {
   const r = v.row, gioHan = gioHanLo();
   /* GV-3 (PTA chốt): nhãn chip theo VAI ở chi nhánh của việc (không theo nguồn) — vai đọc TRONG cùng câu (một câu con mỗi dòng theo dõi, đi chỉ mục user_roles). */
@@ -2021,7 +2027,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   const lan = docLanGiao(loai, id);
   /* PTA 28/11 (a): Head + GĐCN theo dõi mặc định việc khung đã giao — tính khi đọc (`lan` sắp cũ → mới), chưa có dòng `viec_theo_doi` thì thêm vào danh sách. */
   const md = macDinhCua(v, daBoTheoLichSu(lan)).filter((x) => !td.some((t) => t.user_id === x.u));
-  const ids = new Set<number>([...md.map((x) => x.u), ...v.phuTrach, ...v.macDinh, ...(r.giao_boi ? [r.giao_boi] : []), ...(r.xong_boi ? [r.xong_boi] : []), ...(r.nhap_ho_boi ? [r.nhap_ho_boi] : []),
+  const ids = new Set<number>([...md.map((x) => x.u), ...v.phuTrach, ...v.macDinh, ...(r.giao_boi ? [r.giao_boi] : []), ...(r.xong_boi ? [r.xong_boi] : []), ...(r.nhap_ho_boi ? [r.nhap_ho_boi] : []), ...(loai === 'tra_lai' && r.nguoi_tra ? [r.nguoi_tra] : []),
     ...lan.filter((l) => l.truong === 'phu_trach' || l.truong === 'theo_doi').flatMap((l) => [l.cu, l.moi]).filter(Boolean).map(Number)]);
   /* Đợt 51: vai của từng người ở chi nhánh việc đọc CÙNG câu tên — chủ ngữ câu Mô tả (`chuNguViec`), 0 câu thêm. */
   const dsNguoi = db().prepare(`SELECT id, full_name, (SELECT group_concat(ro.key) FROM user_roles ur JOIN roles ro ON ro.id = ur.role_id WHERE ur.user_id = users.id AND ur.status = 'active'
@@ -2050,7 +2056,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   const lanXong = loai === 'xu_ly' && !v.mo ? lanCuaViecXong(id) : null, vpXong = lanXong && viPhamXuLy(lanXong.id);
   const ghiChuDt = loai === 'da_thuc_hien' && viPham?.length ? ghiChuNguoiGo(r, viPham.map((x) => x.ten)) : '';   // N313: chữ GVCN người gõ (câu máy tự ghi lọc ra)
   const moTaTuDong = lanXong && vpXong?.length ? moTaViPham(vpXong, nhanLoaiXuLy(lanXong.kind, lanXong.custom_name ?? null), null, lanXong.kind) : loai === 'xu_ly' || loai === 'da_thuc_hien' ? (viPham?.length ? moTaViPham(viPham, bac, ghiChuDt || null, loai === 'xu_ly' ? r.bac_ke : r.kind) : null)
-    : dongMacDinh({ loai, id, ai: chuNguViec(v, dsNguoi), row: r, tieuDe: v.tenMay ?? v.tieuDe, tenEm: v.tenEm, sos: cha, soVp: viPham?.length ?? null, bac });
+    : dongMacDinh({ loai, id, ai: chuNguViec(v, dsNguoi), row: loai === 'tra_lai' ? { ...r, vai_tra: vaiNguoiTra(v, dsNguoi) } : r, tieuDe: v.tenMay ?? v.tieuDe, tenEm: v.tenEm, sos: cha, soVp: viPham?.length ?? null, bac });
   /* PR-C: việc con của một lần xử lý — chữ GVCN của lần đó (chỉ chữ gốc, Bậc ở chip). Việc Xử lý đã xong: Mô tả = chữ của lần. */
   const lanXl = laPhanXepLich(v) ? null : loai === 'bao_ph' ? r.measure_id ?? r.bao_lai_cua ?? null : loai === 'meeting' ? r.xu_ly_id ?? null : null;
   /* Việc bổ sung (N159) chỉ mang vi phạm thêm: tên so với câu máy phải đủ cả lần. */
@@ -2734,7 +2740,8 @@ export function viecGiaoChoToi(p: Principal, o: { today: string; branchId?: numb
   for (const r of yt) {
     const e = emYt!.get(r.student_id);
     r.con = r.loai === 'xu_ly' ? !!e?.conViecXuLy : true;
-    r.han = r.han_chon ?? (r.loai === 'xu_ly' ? e?.hanXl : e?.daDuyet.find((x) => x.id === r.id)?.han) ?? null;
+    r.dung = r.loai === 'xu_ly' && !!e?.choGvSua;   // N504
+    r.han = r.dung ? null : r.han_chon ?? (r.loai === 'xu_ly' ? e?.hanXl : e?.daDuyet.find((x) => x.id === r.id)?.han) ?? null;
   }
   const coVai = (key: string, b: number | null) => p.grants.some((g) => laVaiThat(g, key) && (g.branchId === null || g.branchId === b));
   const giu = giuViecQl(p);
@@ -2949,7 +2956,7 @@ export function dongViecGiao(r: any, today: string, ownerId: number | null, mine
       reason: xl ? 'Vi phạm bắt buộc xử lý' : `Head đã duyệt ${nhan}`, tieuDe: xl ? `Xử lý vi phạm · ${r.full_name}` : `Ghi "Đã thực hiện" ${nhan} · ${r.full_name}`, phu: nhan,
       actionLabel: xl ? 'Xác nhận xử lý' : 'Đã thực hiện',
       href: r.class_id ? `/hoc-vien/lop/${r.class_id}?tab=y-thuc&hv=${r.student_id}${xl ? '&mo=xu-ly' : `&mo=da-thuc-hien&xl=${r.id}`}` : duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }),
-      due: r.han, statusLabel: xl ? 'Bắt buộc xử lý' : 'Đã duyệt · chờ thực hiện', viecId: r.id };
+      due: r.han, statusLabel: r.dung ? CHO_GV_SUA : xl ? 'Bắt buộc xử lý' : 'Đã duyệt · chờ thực hiện', viecId: r.id };
   }
   if (r.loai === 'tinh_hinh') {
     return { ...chung, key: `yt_hoi_tinh_hinh:${r.id}`, group: 'yt_hoi_tinh_hinh', urgency: urgencyOf(r.han, today), contextLabel: 'Tình hình học tập',

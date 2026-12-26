@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
@@ -83,15 +84,6 @@ const KHUNG_LUOI = 1396;
 const COT_LO_TRINH: CotLuoi = { key: 'route', nhan: 'Lộ trình' };
 const LO_TRINH_NHAP: readonly string[] = ROUTE_LO_TRINH_MOI;
 
-/** Mũi tên nhỏ vẽ SVG (▸/▾ của Inter ở cỡ chữ nhỏ chỉ còn như một dấu chấm). */
-function MuiTen({ mo }: { mo: boolean }) {
-  return (
-    <svg aria-hidden viewBox="0 0 7 5" width="7" height="5" className="inline-block"
-      style={{ transform: mo ? undefined : 'rotate(-90deg)' }}>
-      <path d="M0 0h7L3.5 5z" fill="currentColor" />
-    </svg>
-  );
-}
 
 /**
  * Thêm nhiều học viên trong một lần (M2, YC-5.1…5.4).
@@ -469,7 +461,7 @@ export function IntakePanel({ defaultClass, onClose, onDone }: {
                             <button type="button" aria-expanded={mo} onClick={() => setMoDong(mo ? null : i)}
                               className={`inline-flex min-h-[44px] items-center gap-1.5 appearance-none border-0 bg-transparent p-0 text-xs sm:min-h-0 ${nLoi ? 'text-late' : 'text-soon'}`}>
                               {[nLoi && t('{n} lỗi', { n: nLoi }), nLuuY && t('{n} lưu ý', { n: nLuuY })].filter(Boolean).join(' · ')}
-                              <MuiTen mo={mo} />
+                              <MuiChev noi nho mo={mo} />
                             </button>
                           )}
                       </td>

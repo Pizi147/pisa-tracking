@@ -11,8 +11,7 @@
 import { badRequest, notFound } from '../util.ts';
 import { db, docNho, theoLo } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
-import { classScopeSql, coTheXemLuotCham, defaultWorkScope, requireXemLuotCham, scopeXemLuotCham, type Principal } from '../permissions.ts';
-import { laNguoiCuaKhoa } from '../worklist/viecKhoa.ts';
+import { classScopeSql, defaultWorkScope, requireXemLuotCham, scopeXemLuotCham, type Principal } from '../permissions.ts';
 import { docNoDiemLop, scoreDebtCells } from '../worklist/scoreDebt.ts';
 import {
   O_FT_XONG_SQL, docMaLuot, luotMacDinh, mondayOfDate, nhanMaLuot, soSanhLop, vietMaLuot, type AssessedSkill, type MaLuot, type TomTatLuot,
@@ -24,13 +23,10 @@ import { chamSheet, docChamSheet, mtLichSuChuaNhap } from './canCham.ts';
 import { MT0_THEO_EM_SQL, MT_THEO_EM_SQL } from '../fasttrack/mt0.ts';
 
 /** Tra lớp rồi kiểm quyền — TRƯỚC mọi truy vấn dữ liệu HV. */
-/** Đợt 7 · Việc 3: người của việc "Nhập điểm MT cũ" của lớp (phụ trách / theo dõi, kể cả chi nhánh khác) mở các lượt MT của lớp đó — ô sửa theo quyền (`scoreEditPath`).
- *  Một câu, chỉ khi người xem không xem được lớp. */
-const quaViecMtCu = (p: Principal, classId: number): boolean => !coTheXemLuotCham(p, { classId }) && laNguoiCuaKhoa(p.userId, 'mt_cu', `lich-su:${classId}`) !== null;
-function lopDuocXem(p: Principal, classId: number, kind?: string | null, quaViec = false): CheDo {
+function lopDuocXem(p: Principal, classId: number, kind?: string | null): CheDo {
   const cls = db().prepare('SELECT programme_code FROM classes WHERE id = ?').get(classId) as any;
   if (!cls) throw notFound('Không tìm thấy lớp');
-  if (!quaViec) requireXemLuotCham(p, { classId, kind }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
+  requireXemLuotCham(p, { classId, kind }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
   return cheDoCua(cls.programme_code);
 }
 
@@ -129,13 +125,10 @@ export function tomTatLop(classIds: number[], today: string, quaHan?: ReadonlyMa
 export const tomTatLuotCuaLop = (classId: number, today: string = demoToday()): TomTatLuot[] => tomTatLop([classId], today).get(classId)!;
 
 /** Quyền xem lớp của `danhSachLuot` (404 / 403) — cũng là cổng `docTruocSauCong` của `GET /classes/:id/diem-theo-luot`. */
-export function cuaDsLuot(p: Principal, classId: number): { quaViec: boolean; mode: CheDo } {
-  const quaViec = quaViecMtCu(p, classId);
-  return { quaViec, mode: lopDuocXem(p, classId, null, quaViec) };
-}
+export const cuaDsLuot = (p: Principal, classId: number): CheDo => lopDuocXem(p, classId);
 /** Các lượt của một lớp + lượt mở sẵn (luật DL-1, sửa DL-6b theo `today`). */
 export function danhSachLuot(p: Principal, classId: number, today: string = demoToday()): { classId: number; mode: CheDo; luot: TomTatLuot[]; macDinh: string | null } {
-  const { quaViec, mode } = cuaDsLuot(p, classId);
+  const mode = cuaDsLuot(p, classId);
   /* SL1 (V2B-3): ô QUÁ HẠN của người xem (GV = ô mình giữ, QL = mọi ô) — cùng tập nợ điểm của Công việc (`scoreDebtCells`), chỉ lớp này. */
   const cuaToi = defaultWorkScope(p) === 'mine';
   const quaHan = new Map<number, string>();
@@ -144,7 +137,7 @@ export function danhSachLuot(p: Principal, classId: number, today: string = demo
     const h = c.han ?? today;
     if (!quaHan.has(c.attemptId) || h < quaHan.get(c.attemptId)!) quaHan.set(c.attemptId, h);
   }
-  const luot = tomTatLop([classId], today, quaHan).get(classId)!.filter((l) => !quaViec || /^mt:[1-9]/.test(l.ma));   // qua việc MT cũ: chỉ lượt MT của lớp
+  const luot = tomTatLop([classId], today, quaHan).get(classId)!;
   return { classId, mode, luot, macDinh: luotMacDinh(luot, today) };
 }
 
@@ -173,8 +166,7 @@ const emChuaCoLich = (classId: number, so: number) =>
 export function cuaBangLuot(p: Principal, classId: number, ma: string): MaLuot {
   const m = docMaLuot(ma);
   /* LOP-THUONG-QUYEN: lượt MT0 (`thuong:mt0`, `mt:0`) — GV Speaking chấm S chéo xem được lớp thường cùng chi nhánh. */
-  const quaViec = m?.loai === 'mt' && !!m.so && quaViecMtCu(p, classId);
-  const mode = lopDuocXem(p, classId, m && ((m.loai === 'thuong' && m.kind === 'mt0') || (m.loai === 'mt' && !m.so)) ? 'mt0' : null, quaViec);
+  const mode = lopDuocXem(p, classId, m && ((m.loai === 'thuong' && m.kind === 'mt0') || (m.loai === 'mt' && !m.so)) ? 'mt0' : null);
   /* Sai dạng, hoặc đúng dạng nhưng sai họ lớp (`thuong:*` ở lớp FT, `mt:*` ở lớp thường). */
   if (!m || (m.loai === 'mt') !== (mode === 'ielts_band')) throw badRequest('Mã lượt không hợp lệ');
   return m;
@@ -198,7 +190,7 @@ export function bangTheoLuot(p: Principal, classId: number, ma: string, today: s
       .all(JSON.stringify(sheet.ft.rows.map((r) => r.attemptId))) as { id: number }[]).map((r) => r.id)
     : []);
   const ft = sheet.ft ? { ...sheet.ft, rows: sheet.ft.rows.map((r) => ({ ...r, lichSu: lichSu.has(r.attemptId) })) } : sheet.ft;
-  /* RC11 (H1): em của việc "Nhập điểm MT cũ" lượt này — CHÍNH hàm sinh việc (`mtLichSuChuaNhap`), web lọc "MT cũ" theo đây (cả lượt MT cũ, em đã thi thật…).
+  /* RC11 (H1): em còn ô trống của MT cũ ở lượt này — cùng hàm với dòng nhắc ở Lịch Test (`mtLichSuChuaNhap`), web lọc "MT cũ" theo đây (cả lượt MT cũ, em đã thi thật…).
      +1 câu, chỉ ở lượt có MT cũ. */
   const emMtCu = m.loai === 'mt' && m.so && (luot.lichSu || lichSu.size) ? mtLichSuChuaNhap(p, { classIds: [classId], daKiemLop: true })[0]?.luot.find((l) => l.so === m.so)?.emIds ?? [] : [];
   return { ...sheet, ft, luot, chuaCoLich, emMtCu };

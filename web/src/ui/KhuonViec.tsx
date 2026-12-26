@@ -105,7 +105,7 @@ export function dauViec({ han, em, lop, ngCanh }: {
   return {
     han, loai: t('Việc'),   // M6 6b-1: panel việc khai nhãn loại — khung không đoán theo `dau`
     dong2: [
-      em ? <Link className="font-bold text-slate-100 no-underline hover:underline max-sm:-my-3 max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center" to={duongHoSoHocVien(em.id)}>{em.ten}</Link> : null,
+      em ? <Link className="font-bold text-slate-100 max-sm:-my-3 max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center di-trang" to={duongHoSoHocVien(em.id)}>{em.ten}</Link> : null,
       lop ?? null, ngCanh ?? null,
     ],
   };

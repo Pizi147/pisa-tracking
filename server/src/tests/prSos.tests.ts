@@ -652,7 +652,8 @@ export async function runPrSosTests(t: YThucTestKit) {
     for (const f of f4) assert(!/Dự kiến kết thúc|followupDue/.test(doc(f)), `${f} còn dự kiến kết thúc`);
     const cnt = doc('web/src/modules/cases/CapNhatTuan.tsx');
     /* PR-PA (§8): Thêm PA / Thay PA dùng một form PA — gợi ý mô tả ở FormPa. */
-    assert(/<FormPa/.test(doc(f4[0])) && /<FormPa/.test(cnt) && /GOI_Y_MO_TA_PA/.test(doc(f4[4])) && /GOI_Y_MO_TA_PA/.test(doc(f4[2])), 'thiếu gợi ý mô tả PA');
+    /* Đợt 39b (N494): FormPa có nhãn điền sẵn thay chữ gợi ý mờ; ô một dòng của Nhập bù giữ gợi ý. */
+    assert(/<FormPa/.test(doc(f4[0])) && /<FormPa/.test(cnt) && /<OMau mau=\{MAU_NOI_DUNG_PA\}/.test(doc(f4[4])) && /GOI_Y_MO_TA_PA/.test(doc(f4[2])), 'thiếu gợi ý mô tả PA');
     assert(/GOI_Y_KET_QUA_PA/.test(cnt) && /quyetDinhChoPa/.test(cnt) && /'(Ghi )?[Kk]ết quả cuối'/.test(cnt) && !/ChonTuan/.test(cnt), 'Ghi kết quả chưa theo v4');
     assert(!/useState<string>\('improved'\)/.test(doc(f4[0])), 'Hoàn thành còn chọn sẵn');
     assert(/Ghi một PA đã làm trước đây/.test(doc(f4[0])) && /PA theo quy chế vẫn chạy — PA này là hỗ trợ thêm\./.test(doc(f4[0])), 'Thêm PA thiếu chữ K3-18');

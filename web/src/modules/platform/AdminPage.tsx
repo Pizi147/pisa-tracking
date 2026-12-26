@@ -29,7 +29,7 @@ const IconMat = () => (
  *   CHƯƠNG TRÌNH  chương trình + FT theo lộ trình — tên, đạt từ, số tuần, mốc Test; áp cho lớp mở sau (OV-6b1); không thêm mã lộ trình (K1-48).
  *   QUYỀN & NHẬT KÝ  công tắc Mở sửa lịch Test · quyền theo vai (QTV2-QUYEN: chọn vai → công tắc) · nhật ký chung có lọc (`/admin/nhat-ky`).
  *   BẢNG QUY ĐỔI  số câu L / R → band (BAND-QUY-DOI) — Quản lý (không có `nav.admin`) vào trang này chỉ thấy tab này + Đã xoá, chỉ đọc.
- *   HẠNG MỤC  hạng mục công việc hai tầng (N427): thêm, đổi tên, sắp, ẩn mục nhỏ của năm hạng mục lớn.
+ *   HẠNG MỤC  hạng mục công việc hai tầng (N427): thêm, đổi tên, sắp, ẩn mục nhỏ của bốn hạng mục lớn.
  *   ĐÃ XOÁ  thùng rác 30 ngày (Q-RL2a) — Case / PA / vi phạm / tệp, khôi phục tại dòng; máy chủ lọc mục theo quyền người xem.
  */
 const TABS = [

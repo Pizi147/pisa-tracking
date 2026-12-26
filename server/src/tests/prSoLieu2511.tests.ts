@@ -42,15 +42,14 @@ export async function runPrSoLieu2511Tests(t: any) {
     const v = viecTheoEmCuaLop(P.coreTeacher, lop, { chiToi: true }) as any;
     const dong = (v.dongToi as any[]).filter((x) => !d.laViecChamCheo(x));
     const cuaLop = (x: any) => x.classId === lop || !!x.con?.some((c: any) => c.classId === lop);
-    let tong = 0, bai = 0;
-    for (const tab of ['cham-diem', 'case-hoc-thuat', 'y-thuc', 'van-hanh']) {
+    let tong = 0;
+    for (const tab of d.TAB_CV) {
       tong += d.dongTab(dong.filter((x) => d.tabCuaViec(x) === tab)).filter(cuaLop).length;
-      if (tab === 'cham-diem') bai = dong.flatMap((x) => (x.con?.length ? x.con : [x])).filter((x) => x.classId === lop && d.tabCuaViec(x) === tab).reduce((n, x) => n + (x.soBai ?? x.count ?? 1), 0);
     }
     assert(dong.length > 0 && tong === dong.length, `đầu dải ${dong.length} việc ↔ Σ chip ${tong} việc`);
-    assert(bai > tong - 1, `seed: chip Nhập điểm phải đếm bài (${bai}) khác việc — phép kiểm mới có nghĩa`);
+    assert(dong.some((x) => d.laViecCham(x)), 'seed: lớp phải có việc chấm — đầu dải và chip cùng đếm (Đợt 39a-1)');
     const src = doc('web/src/modules/congViec/LopCuaToi.tsx');
-    assert(/viec: soViec/.test(src) && /d\.chip\.map\(\(c\) => <NutChipLop/.test(src), 'LopCuaToi: chip mang `viec`; cột Việc cần làm = chip từng loại (CV-1, mockup v30 a1)');
+    assert(/so, viec: so,/.test(src) && !/soBai \?\?/.test(src) && /d\.chip\.map\(\(c\) => <NutChipLop/.test(src), 'LopCuaToi: chip đếm VIỆC, không đếm bài; cột Việc cần làm = chip từng loại (CV-1, mockup v30 a1)');
     assert(!/viecNd/.test(doc('web/src/modules/classes/ThanhViecLop.tsx')), 'ThanhViecLop: không đếm lại việc Nhập điểm (lấy từ chipViecLop)');
   });
 

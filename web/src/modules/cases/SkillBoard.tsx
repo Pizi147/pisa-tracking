@@ -1,4 +1,5 @@
 
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { Link, useLocation } from 'react-router-dom';
 import { CHIP_VUONG } from '../../ui/Nhan.tsx';
 import { type BanDieuChinh } from './CapNhatTuan.tsx';
@@ -172,7 +173,7 @@ export function LinkLuot({ luot, kn = null }: { luot: LuotCase; kn?: string | nu
   const den = duongDotTest({ id: luot.id, kind: luot.kind, classId: luot.classId }, kn);
   if (den.split('?')[0] === pathname) return <span className={CHIP_LUOT}>{luot.dot}</span>;
   return (
-    <Link to={den} className="relative shrink-0 whitespace-nowrap text-[13px] font-semibold tabular-nums text-[color:var(--accent)] underline underline-offset-[3px] after:absolute after:-inset-x-1 after:-inset-y-[14px] after:content-[''] sm:after:hidden"
+    <Link to={den} className="relative shrink-0 whitespace-nowrap text-[13px] font-semibold tabular-nums text-[color:var(--accent)] after:absolute after:-inset-x-1 after:-inset-y-[14px] after:content-[''] sm:after:hidden di-trang"
       title={t('Mở lượt {x}', { x: luot.dot })}>{[luot.dot, luot.tuan ? tuanLich(luot.tuan) : null].filter(Boolean).join(' · ')}</Link>
   );
 }
@@ -208,14 +209,8 @@ export function TenCase({ c, luot = null, kn = null, anLuot = false }: { c: Pick
   );
 }
 
-/** Mũi tên gập/mở vẽ SVG 8px (ký tự ▸/▾ ở cỡ nhỏ của Inter chỉ còn như một dấu chấm). */
-export function MuiTen({ mo }: { mo: boolean }) {
-  return (
-    <svg aria-hidden viewBox="0 0 8 8" width="8" height="8" className={`transition-transform ${mo ? 'rotate-90' : ''}`}>
-      <path d="M2.5 1 6 4 2.5 7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+/** Nút mở nổi (T7). Tên cũ giữ cho `ClassOverviewPage` tới khi 39a-2 đổi sang `MuiChev noi`. */
+export const MuiTen = ({ mo }: { mo: boolean }) => <MuiChev noi mo={mo} />;
 /** Ổ khoá 12px nét 1.5 — PA theo quy chế. */
 export function KhoaQuyChe() {
   return (

@@ -15,7 +15,7 @@ export function OPhuHuynh({ l }: { l: LienHe }) {
   return (
     <>
       {ten && <span className="block truncate text-slate-200" title={ten}>{ten}</span>}
-      {l.parentPhone && <a href={`tel:${l.parentPhone.replace(/[^\d+]/g, '')}`} className="block text-xs tabular-nums text-slate-400 no-underline hover:text-slate-100">{l.parentPhone}</a>}
+      {l.parentPhone && <a href={`tel:${l.parentPhone.replace(/[^\d+]/g, '')}`} className="block text-xs tabular-nums text-slate-400 di-trang">{l.parentPhone}</a>}
     </>
   );
 }

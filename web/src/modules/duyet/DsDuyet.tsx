@@ -1,3 +1,4 @@
+import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useMemo } from 'react';
 import { NhanTrangThai } from '../../ui/ui.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
@@ -70,10 +71,6 @@ export function DsDuyet({ ds, tatCa, ...c }: { ds: readonly TheYeuCauDto[]; /** 
   );
 }
 
-const Xo = () => (
-  <svg aria-hidden viewBox="0 0 16 16" className="dyc-xo" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6l4 4 4-4" /></svg>
-);
-
 function DongYc({ y, nhom, lan, mo, dangO, nhanId, lenh, dangGui, toi, chon, onBam, onNut, onXong, onO, onThemPa, loi }: { y: TheYeuCauDto; nhom: string; lan?: { luc: string; lyDo: string } } & ChungDsDuyet) {
   const { homNay, ngan } = useNgayNghiepVu();
   const ngayHan = useNgayHan();
@@ -118,7 +115,7 @@ function DongYc({ y, nhom, lan, mo, dangO, nhanId, lenh, dangGui, toi, chon, onB
               {y.trangThai === 'tu_choi' ? <NhanTrangThai t="da-huy" chu={t('Từ chối')} /> : <NhanTrangThai t={tt.t} chu={dich(tt.chu)} />}
               {(y.nguoiDuyet || y.xuLyLuc) && <span className="text-[12px]">{[y.nguoiDuyet, y.xuLyLuc && ngan(y.xuLyLuc)].filter(Boolean).join(' · ')}</span>}
             </span>}
-          <Xo />
+          <MuiChev noi mo={dangMo} cl="dyc-xo" />
         </button>
         <span className="dyc-nut" data-yc-nut={y.id}>
           {!choQuyet ? null : y.kieuNut === 'duyet-tu-choi' ? <>

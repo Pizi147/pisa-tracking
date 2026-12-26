@@ -27,7 +27,7 @@ import { fmtBand, tuanHocTu } from '../lib/format.ts';
  */
 /** NEN-V5 → SO-GON (DESIGN G6, 05/11) — dáng số bấm được (`OSo`, ô chỉ số): màu nhấn, đậm; gạch chân liền 1 px chỉ khi rê / focus (lớp `so-bam`,
  *  luật ở `index.css`: số giữa câu `.text-xs` giữ gạch; trong ô bảng chữ 500); rê chuột nền nhấn nhạt. */
-export const LOP_OSO = 'so-bam appearance-none rounded border-0 bg-transparent p-0 cursor-pointer tabular-nums font-bold text-[color:var(--accent)] underline decoration-1 underline-offset-[3px] hover:bg-[color:var(--accent-soft)]';
+export const LOP_OSO = 'so-bam appearance-none rounded border-0 bg-transparent p-0 cursor-pointer tabular-nums font-bold text-[color:var(--accent)]';
 /** Màu chữ của nơi gọi: màu nghĩa (quá hạn, chưa đạt) giữ; màu chữ thường (`text-slate-*`, dáng cũ) bỏ để số bấm được cùng một màu nhấn. */
 export const mauOSo = (lop: string) => (/\btext-(bad|late|soon|kq-duoi|kq-vuot|kq-bang)\b/.test(lop) ? `${LOP_OSO.replace('text-[color:var(--accent)] ', '')} ${lop}` : `${LOP_OSO} ${lop.replace(/\btext-slate-\d+\b/g, '')}`);
 export const VUNG_BAM_SO = "relative after:absolute after:left-1/2 after:top-1/2 after:h-6 after:w-6 after:min-w-full after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] max-sm:after:h-11 max-sm:after:w-11";
@@ -378,7 +378,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
   if (bangHv && hien.some((r) => r.ngayThi)) cotHv.splice(2, 0, { key: 'thi', nhan: t('Ngày thi'), can: 'trai' });
   const oHv = (r: DongSoLieu & { xong?: string }, c: CotSo): ReactNode => {
     const d = r.diemHv;
-    if (c.key === 'hv') return <Link to={r.em ? duongHoSoHocVien(r.em.id) : r.href} className="font-semibold text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline">{r.em?.ten ?? r.title}</Link>;
+    if (c.key === 'hv') return <Link to={r.em ? duongHoSoHocVien(r.em.id) : r.href} className="font-semibold text-slate-100 di-trang">{r.em?.ten ?? r.title}</Link>;
     if (c.key === 'lop') return <span className="text-dim">{r.lop ?? (r.sub.split(' · ')[0] || '—')}</span>;
     if (c.key === 'thi') return r.ngayThi ? <span className="whitespace-nowrap tabular-nums">{ngay(r.ngayThi)}</span> : <span className="text-faint">—</span>;
     if (c.key === 'tuan') { const n = r.khaiGiang ? tuanHocTu(r.khaiGiang, homNay) : null; return n ? <span>{t('Tuần {n}', { n })}</span> : <span className="text-faint">—</span>; }
@@ -391,7 +391,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
      tới hồ sơ (BO-MUI-TEN 28/10: chữ thay ký hiệu mũi tên — tên em nằm trong nút mở nên không làm link được); thân dòng chỉ bấm được khi có việc mở tại chỗ; dòng chỉ đọc thì thân không bấm. Không còn dòng mà cả dòng là link. */
   const nutHoSo = (r: DongSoLieu) => !!r.href && (   // N218: href rỗng = HV ngoài chi nhánh gán
     <Link to={r.href} aria-label={t('Mở hồ sơ {ten}', { ten: r.em?.ten ?? r.title })} title={t('Mở hồ sơ {ten}', { ten: r.em?.ten ?? r.title })}
-      className="flex min-h-[44px] shrink-0 pl-2 pr-4 pt-2.5 text-[13px] font-semibold leading-6 text-[color:var(--accent)] no-underline hover:underline">
+      className="flex min-h-[44px] shrink-0 pl-2 pr-4 pt-2.5 text-[13px] font-semibold leading-6 text-[color:var(--accent)] di-trang">
       {t('Hồ sơ')}
     </Link>
   );
@@ -441,7 +441,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
     const v = r.viec ?? null;
     if (k === 'hv') return (
       <span className="flex min-w-0 flex-col">
-        <Link to={r.href} className="ten-hv min-w-0 font-medium text-slate-100 no-underline hover:underline" title={t('Mở hồ sơ {ten}', { ten: r.em?.ten ?? r.title })}>{r.em?.ten ?? r.title}</Link>
+        <Link to={r.href} className="ten-hv min-w-0 font-medium text-slate-100 di-trang" title={t('Mở hồ sơ {ten}', { ten: r.em?.ten ?? r.title })}>{r.em?.ten ?? r.title}</Link>
         {r.lop && <span className="text-[13px] text-slate-400">{r.lop}</span>}
       </span>
     );
@@ -516,7 +516,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
     const han = !chipHan && !r.xong ? hanCua(r) : null;
     const xh = r.xuHuong ? chuXuHuong(r.xuHuong) : null;
     const phu: ReactNode[] = [
-      ngCanh && (r.em ? <Link to={r.href} className="text-[color:var(--accent)] no-underline hover:underline">{ngCanh}</Link> : ngCanh),
+      ngCanh && (r.em ? <Link to={r.href} className="text-[color:var(--accent)] di-trang">{ngCanh}</Link> : ngCanh),
       ...r.sub.split(' · ').filter((x) => x && !daCo.has(x)).map((x) => toKetLuan(x, r.vuot)),
       v && !v.lam && dich(v.chu), r.tinhTrang && dich(r.tinhTrang),
       han && <HanDong han={han} loai={r.viec?.loaiHan} ky={r.viec?.ky} />,
@@ -530,7 +530,7 @@ export function NganDanhSach({ nguon, tieuDe, dv, data, loading, error, reload, 
       <li key={r.id} data-dong={r.id} className="border-t px-4 pb-[11px] pt-2.5 first:border-t-0" style={{ borderColor: 'var(--line)', ...(r.xong ? { background: 'rgb(var(--ok-bg-rgb))' } : moRong ? { background: 'var(--accent-soft)' } : {}) }}>
         <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1.5">
           {xh && <span className={`xh ${xh.lop}`}>{xh.chu}</span>}
-          {r.href ? <Link to={r.em ? duongHoSoHocVien(r.em.id) : r.href} className="text-[14px] font-semibold text-slate-100 no-underline hover:text-[color:var(--accent)] hover:underline max-sm:-my-[11px] max-sm:py-[11px]">{ten}</Link>
+          {r.href ? <Link to={r.em ? duongHoSoHocVien(r.em.id) : r.href} className="text-[14px] font-semibold text-slate-100 max-sm:-my-[11px] max-sm:py-[11px] di-trang">{ten}</Link>
             : <span className="text-[14px] font-semibold text-slate-100">{ten}</span>}
           {hienLop(tieuDe, lop) && <span className="whitespace-nowrap text-[13px] text-slate-400">{lop}</span>}
           {r.sos && r.sos.muc > 0 && <span className={`${CHIP_SOS} ${lopSos(r.sos.muc, r.sos.tam)}`}>SOS {r.sos.muc}{r.sos.tam ? ` ${t('tạm')}` : ''}</span>}

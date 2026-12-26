@@ -184,8 +184,8 @@ const laDongLopPh = (it: WorkItem) => (it.group === 'phoi_hop_sos' && !it.key.st
 /** Đợt 3 · Việc 8 (N294 ③): dòng nhắc có khuôn theo khoá — khoá đúng mẫu máy chủ (`viecCua`); khoá khác (dòng Đã hoàn thành…) giữ khung chỉ xem. */
 const KHOA_NHAC: [WorkItem['group'], LoaiNhac, RegExp][] = [['khai_bac', 'khai_bac', /^khai_bac:\d+$/], ['ky_vong_dau_ra', 'ky_vong', /^kyvong:\d+$/],
   ['bc_ph_dot', 'bc_ph_dot', /^bc-dot:\d+:/], ['no_owner', 'no_owner', /^owner:\d+$/],
-  /* Đợt 7 · Việc 1: dòng nhắc MT (Nhập MT cũ · Xếp lại MT trùng tuần · Xếp lại lịch · MT sau ngày thi · Nhập dự kiến thi). `moc:` chỉ mốc thi — Xếp lịch MT có khung giao riêng. */
-  ['missing_data', 'mt_cu', /^lich-su:\d+$/], ['missing_data', 'mt_trung', /^mt-trung:\d+:/], ['missing_data', 'xep_lai_vang', /^xep-lai-vang:\d+:/],
+  /* Đợt 7 · Việc 1: dòng nhắc MT (Xếp lại MT trùng tuần · Xếp lại lịch · MT sau ngày thi · Nhập dự kiến thi). `moc:` chỉ mốc thi — Xếp lịch MT có khung giao riêng. */
+  ['missing_data', 'mt_trung', /^mt-trung:\d+:/], ['missing_data', 'xep_lai_vang', /^xep-lai-vang:\d+:/],
   ['missing_data', 'mt_thi', /^mt-thi:\d+$/], ['missing_data', 'du_kien_thi', /^moc:\d+$/]];
 const nhacCua = (it: WorkItem) => KHOA_NHAC.find(([g, l, re]) => g === it.group && re.test(it.key) && (l !== 'du_kien_thi' || it.kind === 'thi'));
 function xemCua(it: WorkItem, toi: string | null, toiId?: number): ChiXem | null {
@@ -236,16 +236,6 @@ function PanelBoSungHoSo({ emIds, lop, ten, thieu, onDong, onDaLam }: { emIds: r
       onDone={() => { daLuu.current = true; setXong((x) => [...x, ds[i]]); onDaLam(); if (i + 1 < ds.length) setI(i + 1); }}
       onClose={() => { if (daLuu.current) { daLuu.current = false; return; } onDong(); }} />
     </BocThan>
-  );
-}
-
-/** Đợt 7 · Việc 1: thân của Nhập MT cũ trong khuôn — lý do + "Nhập điểm ›" sang trang lớp (lưới nhập nhiều lượt cần cả trang). Dòng đã xong: không còn link. */
-function NhapMtCu({ it }: { it: WorkItem }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 py-3 text-[14px]">
-      <span className="text-[color:var(--text-dim)]">{it.reason ? dich(it.reason) : t('Xong')}</span>
-      {it.href && <Link to={it.href} className="link font-semibold">{t('Nhập điểm ›')}</Link>}
-    </div>
   );
 }
 
@@ -363,8 +353,6 @@ function PanelMotViec({ it, tuMo = false, onDong, onDaLam, onTiep, onMo, onTaiLa
       /* Sửa N287 (Đợt 3): người được giao không xem được HV (ngoài chi nhánh) — Lịch MT của lộ trình, không mở Sửa thông tin HV.
          Đợt 7 · Việc 1: Xếp lại MT trùng tuần / Xếp lại lịch — Lịch MT tại chỗ cho mọi người (trước: đổi trang sang hồ sơ HV); người theo dõi thấy chỉ xem (`canPlanWeek`). */
       if ((it.ngoaiHv || it.key.startsWith('mt-trung:') || it.key.startsWith('xep-lai-vang:')) && it.cycleId) return <StudentPlanPanel key={it.key} cycleId={it.cycleId} studentName={it.studentName} ratio={false} onClose={onDong} onDone={doi} onTiep={onTiep} />;
-      /* Đợt 7 · Việc 1: Nhập MT cũ — khuôn (Theo dõi · Mô tả) tại chỗ, nhập điểm ở trang lớp như trước. */
-      if (it.key.startsWith('lich-su:')) return <NhapMtCu it={it} />;
       return <SuaThongTinMotEm key={it.key} studentId={it.studentId!} studentName={it.studentName} lop={lop} onClose={onDong} onDone={doi} />;
     case 'bo_sung_ho_so':
       return <PanelBoSungHoSo key={it.key} emIds={it.emIds ?? []} lop={(id) => it.emBoSung?.find((e) => e.id === id)?.lop ?? lop}

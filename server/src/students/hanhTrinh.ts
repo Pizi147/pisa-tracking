@@ -1,6 +1,6 @@
 import { db, theoLo } from '../db.ts';
 import {
-  CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, caseCategoriesFor, caseTitle, chiaChuong, goiYCuoiKhoa, lapLaiQuaLop,
+  CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, PERMISSIONS, tenKhac, caseCategoriesFor, caseTitle, chiaChuong, goiYCuoiKhoa, lapLaiQuaLop,
   ASSESSED_SKILLS, tenCaseSos, tenMon, tenMonNgan, tuanHocTai, type CaseCategory, type CaseChuongVao, type LopChuong, type TonePaChuong,
   mondayOfDate, hienTargetKck, nhanMt0, tenRoute, type AssessedSkill, type DiemMoc, type DotRef, nhanBaiThuong, trangThaiCaseV4, trangThaiHop } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
@@ -299,7 +299,7 @@ export function hanhTrinhHocVien(p: Principal, studentId: number, giaiDoanMuon: 
       const huy = xong && !!(c.dismiss_reason_code || c.system_close_reason);
       /* PR-SOS: PA quy chế "Chờ xác nhận" chưa có ngày bắt đầu (mốc tính lúc xác nhận) — chưa vẽ khối trên trục tuần. */
       const pa = ivs.filter((iv) => iv.started_date ?? iv.planned_date).map((iv) => ({
-        id: iv.id, ten: caseInterventionLabel(iv.kind), tu: iv.started_date ?? iv.planned_date, den: iv.completed_date ?? null,
+        id: iv.id, ten: caseInterventionLabel(iv), tu: iv.started_date ?? iv.planned_date, den: iv.completed_date ?? null,
         status: iv.status, lastOutcome: lastOutcomeOf.get(iv.id) ?? null,
         followupOverdue: iv.status !== 'completed' && !!iv.action_due && iv.action_due < homNay,
         soNgayQuaHan: iv.status !== 'completed' && iv.action_due && iv.action_due < homNay
@@ -319,7 +319,7 @@ export function hanhTrinhHocVien(p: Principal, studentId: number, giaiDoanMuon: 
         }, homNay),
         phuTrach: (c.owner_name ?? null) as string | null,
         /* U07 (UA-14): tên PA chờ xác nhận (chưa có tuần bắt đầu) — khối chờ "1 PA chờ xác nhận · Học Tutor". */
-        tenPaCho: ivs.find((iv) => !(iv.started_date ?? iv.planned_date)) ? caseInterventionLabel(ivs.find((iv) => !(iv.started_date ?? iv.planned_date))!.kind) : null,
+        tenPaCho: ivs.find((iv) => !(iv.started_date ?? iv.planned_date)) ? caseInterventionLabel(ivs.find((iv) => !(iv.started_date ?? iv.planned_date))!) : null,
         /* Cột tên hàng PA: "2 phương án · {người}" (mockup 26 bản 1) — người ghi PA mới nhất. */
         nguoi: (ivs.at(-1)?.performer_user_name ?? ivs.at(-1)?.performer_name ?? null) as string | null,
         /* Q18: Case chờ nguyên nhân — khối chờ (viền đứt tím) với chữ đúng. PR-CT2: PA Bổ trợ chạy ngay khi có nguyên nhân. */
@@ -388,7 +388,7 @@ export function hanhTrinhHocVien(p: Principal, studentId: number, giaiDoanMuon: 
   const casesChuong: CaseChuongVao[] = caseRows.filter((c) => c.detected_at).map((c) => ({
     caseId: c.id, ten: tenCaseCua(c), kyNang: tenMon(c.cycle_programme ?? null, c.category ?? c.topic ?? ''),
     sos: c.cycle_route ? c.sos_level ?? null : null, mo: c.detected_at, dong: c.status === 'done' ? (c.closed_at ?? c.outcome_at ?? null) : null,
-    pa: (ivByCase.get(c.id) ?? []).map((iv) => ({ id: iv.id, ten: (iv.description ?? '').trim() || caseInterventionLabel(iv.kind), tu: iv.started_date ?? iv.planned_date ?? null, tone: toneCua(iv) })),
+    pa: (ivByCase.get(c.id) ?? []).map((iv) => ({ id: iv.id, ten: tenKhac(iv) ?? ((iv.description ?? '').trim() || caseInterventionLabel(iv)), tu: iv.started_date ?? iv.planned_date ?? null, tone: toneCua(iv) })),
   }));
   /* Chương chỉ kể đợt ĐÃ có điểm (kết quả), không kể lượt còn chờ. */
   const chuong = chiaChuong({ lop, ghim: ghimMoi.filter((g) => g.soCoDiem > 0), cases: casesChuong, tamDung: dung, homNay, docBanGiao: xemCase });
@@ -408,6 +408,6 @@ export function hanhTrinhHocVien(p: Principal, studentId: number, giaiDoanMuon: 
   };
 }
 
-function caseInterventionLabel(kind: string): string {
-  return (INTERVENTION_KIND_LABEL as Record<string, string>)[kind] ?? kind;
+function caseInterventionLabel(iv: { kind: string; description?: string | null }): string {
+  return tenKhac(iv) ?? (INTERVENTION_KIND_LABEL as Record<string, string>)[iv.kind] ?? iv.kind;
 }
