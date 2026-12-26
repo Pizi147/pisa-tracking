@@ -169,7 +169,7 @@ function doiTrangThaiGoc(p: Principal, studentId: number, b: { status: 'active' 
   if (l && !b.huyLenh) canXacNhan('HV đang có quyết định chuyển lớp chờ {x} — huỷ quyết định rồi lưu?', { x: tuanLich(l.tuan_bat_dau, demoToday()) }, 'Huỷ quyết định và lưu');
   /* N177: Kết thúc học giữa chừng + tích "Tạo việc" → việc chính "Kết thúc học" + TVV báo PH · BPXL gỡ lịch MT; họ không nhận thêm chuông Kết thúc học. */
   const dung = b.status === 'finished' && docTaoViec('dung_hoc', b.taoViec) ? dungGiuaChung(studentId) : null;
-  docKhiMo([() => quyenTrangThai(p, studentId), ...docChoTrangThai(studentId)]);
+  docKhiMo([() => quyenTrangThai(p, studentId), ...docChoTrangThai(studentId, b.status === 'active')]);
   return gomKetThucHoc(p.userId, () => tx(() => {
     if (l) huyLenh(p, l.id, LY_DO_HUY_THEO_TRANG_THAI);
     const s = setStudentStatus(p, studentId, b.status, b.date ?? demoToday(), b.reason, b.endKind ?? null) as any;

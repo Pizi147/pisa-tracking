@@ -26,7 +26,7 @@ import { moLaiLop } from '../classes/xoaKetThucLop.ts';
 import { rutBaoPhRoiLop } from '../yThuc/phoiHop.ts';
 import { ghiBanChup } from '../loTrinh/banChup.ts';
 import { moLaiMtLoTrinh } from '../fasttrack/mt0.ts';
-import { boQuyetDinhNghi, traQuyetDinhNghi } from '../classes/lenhChuyen.ts';
+import { boQuyetDinhNghi, docQuyetDinhNghi, traQuyetDinhNghi } from '../classes/lenhChuyen.ts';
 import { cauEmailTrung, emailDangDung } from './emailHocVien.ts';
 
 import { HANH_DONG_TRANG_THAI, LUOT_HIEN_TAI_SQL, LUOT_LO_TRINH_CUOI_SQL, VIEC_CUOI_SQL, docViecCuoi, type ViecCuoi } from './tamDung.ts';
@@ -325,8 +325,8 @@ const ghiDanhMo = (id: number): any[] => db().prepare(`SELECT e.id, e.status AS 
       WHERE e.student_id = ? AND e.status IN ('active','paused')`).all(id) as any[];
 const loTrinhDangChay = (id: number): number[] => (db().prepare(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`).all(id) as any[]).map((r) => r.id as number);
 /** Đợt 28a: câu đọc đầu của các đường đổi trạng thái (`setStudentStatus`, Hoàn tác), mỗi hàm một câu để đi chung lượt mạng (`docTruocGhi`). */
-export const docChoTrangThai = (id: number): (() => unknown)[] => [() => docEm(id), () => ngayCuoi(id, 'pause'), () => ngayCuoi(id, 'resume'), () => lopGanNhat(id),
-  () => ghiDanhDangHoc(id), () => ghiDanhMo(id), () => loTrinhDangChay(id), () => viecTrangThaiCuoi(id)];
+export const docChoTrangThai = (id: number, /** Quay lại học. */ veHoc = false): (() => unknown)[] => [() => docEm(id), () => ngayCuoi(id, 'pause'), () => ngayCuoi(id, 'resume'), () => lopGanNhat(id),
+  () => ghiDanhDangHoc(id), () => ghiDanhMo(id), () => loTrinhDangChay(id), () => viecTrangThaiCuoi(id), ...(veHoc ? [() => docQuyetDinhNghi(id)] : [])];
 export function setStudentStatus(
   p: Principal, studentId: number, status: 'active' | 'inactive' | 'finished', date: string, reason?: string,
   /** PR-LT: "Kết thúc vì" của dòng enrollment đóng lại (Q18). Mặc định theo `status` khi không truyền. */
@@ -341,7 +341,7 @@ export function setStudentStatus(
   /* PR-S3F #11: ngày hiệu lực không ở tương lai — và ngày Quay lại không trước ngày Tạm dừng, để hạn Case (`datLaiHanCase`) không tính từ ngày quá khứ tuỳ ý. */
   if (date > demoToday()) throw badRequest('Ngày hiệu lực không được sau hôm nay.');
   const conn = db();
-  docTruocGhi(docChoTrangThai(studentId));
+  docTruocGhi(docChoTrangThai(studentId, status === 'active'));
   const s = docEm(studentId);
   if (!s) throw notFound('Không tìm thấy học viên');
   if (s.status === status) return s;

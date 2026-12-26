@@ -932,12 +932,14 @@ export function thiHanhLenhKhiQuayLai(sid: number, ngay: string): void {
 }
 
 const DA_QUAY_LAI = 'HV đã quay lại học';
+/** Quyết định Bảo lưu / Dừng học đang chờ của HV (mọi tuần). Riêng một hàm để nơi gọi đọc trước cùng lượt mạng (`docChoTrangThai`). */
+export const docQuyetDinhNghi = (sid: number) => db().prepare(`SELECT l.*, ${LENH_TU_DUYET_SQL('l')} AS tu_duyet FROM lenh_chuyen_lop l
+    WHERE l.student_id = ? AND l.trang_thai = 'cho' AND l.huong IN ('bao_luu', 'dung_hoc')`).get(sid) as any;
 /** Đợt 39b-3 (N499): HV quay lại học ngày `ngay` → bỏ quyết định Bảo lưu / Dừng học chờ đã tới tuần (chưa tới tuần thì giữ). Trong tx nơi gọi. Trả id để nhật ký giữ cho Hoàn tác.
  *  Người ra quyết định có tin như mọi lần máy huỷ (N503), trừ khi chính họ (`boi`) cho HV quay lại. */
 export function boQuyetDinhNghi(sid: number, ngay: string, boi: number): number | null {
-  const l = db().prepare(`SELECT l.*, ${LENH_TU_DUYET_SQL('l')} AS tu_duyet FROM lenh_chuyen_lop l
-      WHERE l.student_id = ? AND l.trang_thai = 'cho' AND l.huong IN ('bao_luu', 'dung_hoc') AND l.tuan_bat_dau <= ?`).get(sid, ngay) as any;
-  if (!l) return null;
+  const l = docQuyetDinhNghi(sid);
+  if (!l || l.tuan_bat_dau > ngay) return null;
   huyHeThong([l], DA_QUAY_LAI, ngay);
   thongBaoNguoiRaLenh([{ l, vi: 'huy', msg: DA_QUAY_LAI }], boi);
   return l.id;
