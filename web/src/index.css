@@ -2962,7 +2962,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* Đợt 39a-2: người chấm ngay trên dòng Chấm Test, cùng dáng chữ + ▾ như cột Phụ trách; hẹp thì cắt tên, không đẩy chữ việc. */
   .cv-kt:has(> .cv-doi) > :not(.cv-doi) { flex: none; }
   .cv-doi, .cv-doi > span, .cv-doi .o-bam, .cv-doi .o-bam > :first-child { min-width: 0; }
-  .cv-doi > span { display: flex; }
+  .cv-doi { margin-block: -2px; }  .cv-doi > span { display: flex; }
   .cv-doi .o-bam { height: 24px; gap: 2px; padding: 0 4px; border: 0; background: none; font-size: 13px; }
   .cv-doi .o-bam:is(:hover, [aria-expanded='true']) { background: var(--surface-2); }
   .cv-doi .o-bam > :first-child { overflow: hidden; }
@@ -3052,6 +3052,8 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
     /* Quản lý: người phụ trách dưới mã lớp (mockup v54). */
     .cv-trang .cvA-v:has(.cvA-pt) { grid-template-columns: max(96px, calc(var(--lop-ch, 0) * .54em + 4px)) minmax(0, 1fr) max-content; grid-template-areas: 'lop ai hn' 'pt ct ct'; }
     .cv-trang .cvA-v .cvA-pt { justify-self: stretch; max-width: 100%; padding-left: 0; }
+    /* Khung 720 để danh sách rộng tới 612 px: tên người phụ trách vẫn nằm trong cột Lớp (~96 px) nên luôn ghi gọn, không cắt giữa tên, không mất ▾. */
+    .cv-trang.co-pn .cvA-v .cvA-pt .ten-du { display: none; }  .cv-trang.co-pn .cvA-v .cvA-pt .ten-gon { display: inline; }
     /* N326: giờ dưới ngày hạn đứng cạnh dòng chi tiết, dòng không cao thêm. */
     .cv-trang .cvA-v:not(:has(.cvA-pt)):has(> .cvA-hn .han-gio) .cvA-ct { grid-column: 2; }
     .cv-trang .cvA-v:not(:has(.cvA-pt)) > .cvA-hn:has(.han-gio) { grid-row: 1 / 3; align-self: start; }
