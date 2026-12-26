@@ -52,10 +52,10 @@ Phiếu cùng một lượt chạy cùng lúc được; lượt sau chờ các p
 | 1 | 39a-1 · 39b-1 · 39g · 49a: **XONG** #3578 |
 | 2 | 39a-2 · 39b-3 · 39b-4 · 40b-1 · 40b-2 · 49b · 51 · 52 · 53a · 53e: **XONG** #3586 (26/12 tối). 50a-1: **XONG** #3590. 39b-2: **XONG** #3592 |
 | 3 | 39c, 39b-5: **XONG** #3595. 50a-2, 53b: **XONG** #3598. 39a-3: **XONG** #3601 |
-| 3b | **54: XONG** #3601 · **50b-1: XONG** #3604, 50b-2 đang làm (`phong/dot-50b-2-ap-cho`, xếp trên `phong/dot-50b-1-ghep`), xong trước 44 · 53c đang làm (`phong/dot-53c-tra-lai`) |
+| 3b | **54: XONG** #3601 · **50b-1: XONG** #3604 · **50b-2: XONG** #3606 · 53c đang làm (`phong/dot-53c-tra-lai`) |
 | 4 | 39d, 41b, 40a-1: **XONG** #3604 (27/12) · 39f chờ cloud |
-| 5 | **41c đang làm** (`phong/dot-41c-khoi-cong-viec`) · 40a-2 · 40c-1 (39a-3, 39g, 40a-1) · 41c (39a-3, 40b, 41b) · 42a-1 (39a-3, 39d, 41b, 51); 41c xong trước 42a-1 |
-| 6 | 41a (40a-2) · 40c-2 (40c-1) · 42a-2 (42a-1) |
+| 5 | **41c: XONG** #3606 (27/12) · 40a-2 xong mã, PTA đã xem ảnh, chờ ghép (`phong/dot-40a-2-o-cham`) · 42a-1 đang làm (`phong/dot-42a-1-tuyen-case`, xếp trên nhánh 41c `1460beca9`) · 40c-1 chờ 42a-1 (chung `StudentsPage`, `tuyen.ts`) |
+| 6 | 41a đang làm (`phong/dot-41a-qua-30-ngay`, nền ghép `80ccef925` = 41c + 50b-2 + 40a-2) · 40c-2 (40c-1) · 42a-2 (42a-1) |
 | 7 | 42b-1 (41a, 41b, 41c, 40a-1, 40c-1, 39c) rồi 42b-2 · 43b-1 (39b-3, 42a) không cùng lúc với 42b |
 | 8 | 42c (39b-2, 40b, 41b, 49b) · 42d-1 rồi 42d-2 (42b) · 42e (40b, 41b), lần lượt nếu đụng `PanelViec.tsx` |
 | 9 | 43b-2 (43b-1, 42b-2) · 43a-1 rồi 43a-2 (42a-2, 42b-2, 42d) · 43c (42e, 43b, 39d, 40c-2) |
