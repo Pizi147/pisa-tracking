@@ -12,7 +12,7 @@ import { demoToday } from '../demoConfig.ts';
 import { can, duocSuaLichLop, lopDayDu, phanCongDaNap, type Principal } from '../permissions.ts';
 import { voiNguon, writeAudit, writeAuditLo } from '../platform/audit.ts';
 import { chayCoChup, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
-import { dongDaoLoTrinhNhieu } from '../fasttrack/doiLoTrinh.ts';
+import { dongDaoLoTrinhNhieu, ghiSoTheoDao } from '../fasttrack/doiLoTrinh.ts';
 import { requireSuaLichTest } from '../platform/moSuaLichTest.ts';
 import { chanLtDong } from '../fasttrack/loTrinhDong.ts';
 import { mt0TheoFinal } from '../fasttrack/mt0.ts';
@@ -958,6 +958,7 @@ export function setClassProgress(p: Principal, classId: number, input: {
         const g = conn.prepare(`SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = 'classes' AND doi_tuong_id = ?`).get(Number(input.dao), LOAI_DAO_KHAI_GIANG, classId) as BanGhiDao | undefined;
         if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
         daoLai(conn, g, p.userId);
+        ghiSoTheoDao(g);
         const lt = (JSON.parse(g.du_lieu) as { bang: string; truoc: any[]; sau: any[] }[]).filter((m) => m.bang === 'learning_cycles');
         ghiTuanTungHv(p, c.code, lt.flatMap((m) => m.truoc.map((d, i) => ({ id: d.id, cu: m.sau[i].start_period_id, moi: d.start_period_id }))), true);
       }

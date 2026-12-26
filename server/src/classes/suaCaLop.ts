@@ -12,7 +12,7 @@ import {
 } from '../fasttrack/cycles.ts';
 import { donKhoaGuiCu, laLopThuong } from './intake.ts';
 import { doiMtTheoTuan, mtSeDoi } from './schedule.ts';
-import { dongDaoLoTrinhNhieu } from '../fasttrack/doiLoTrinh.ts';
+import { dongDaoLoTrinhNhieu, ghiSoTheoDao } from '../fasttrack/doiLoTrinh.ts';
 import { xaMoc } from '../cases/sosAuto.ts';
 import { chayCoChup, daoDuoc, daoLai, luuGhiDao, type BanGhiDao } from '../platform/ghiDao.ts';
 import { isRatioCycle } from '../normal/regular.ts';
@@ -388,7 +388,7 @@ export function luuSuaCaLop(p: Principal, classId: number, input: DauVao & { ide
     let giuMt = 0;
     if (input.hoanTac === true && input.daoMt != null) {
       const g = conn.prepare(`SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = 'classes' AND doi_tuong_id = ?`).get(Number(input.daoMt), LOAI_DAO_MT, cls.id) as BanGhiDao | undefined;
-      if (g && g.nguoi === p.userId && daoDuoc(g)) daoLai(conn, g, p.userId);
+      if (g && g.nguoi === p.userId && daoDuoc(g)) { daoLai(conn, g, p.userId); ghiSoTheoDao(g); }
       else giuMt = 1;
     }
     const tu = (conn.prepare('SELECT COALESCE(MAX(id), 0) m FROM audit_logs').get() as any).m as number;   // OV-15i1: dòng nhật ký của lô nằm sau id này

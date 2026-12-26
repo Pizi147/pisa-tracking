@@ -31,6 +31,7 @@ import { conLam } from '../worklist/hieuLuc.ts';
 import { badRequest, chuTuDo, conflict, forbidden } from '../util.ts';
 import { reviseTarget, updateCycle } from '../fasttrack/cycles.ts';
 import { dongDaoDoiLoTrinh } from '../fasttrack/doiLoTrinh.ts';
+import { ghiSoHocVien } from '../phanTich/soNghiaVu.ts';
 import { huyLuotChuaDiem } from '../fasttrack/mt0.ts';
 import { duocDoiLoTrinh } from '../fasttrack/monDangKy.ts';
 import { chuyenCaseSangLoTrinh } from '../cases/systemClose.ts';
@@ -442,6 +443,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         ];
       },
       tuChoi: () => [],
+      sau: (_p, yc) => { if (yc.doi_tuong_loai === 'student:lo-trinh') ghiSoHocVien([yc.hoc_vien_id!]); },   // Đợt 53c: hạn chấm theo lịch MT vừa trả về
       /* Lượt Mock (chưa có điểm lúc duyệt, đã nhận Target mới) nay có điểm: lượt có điểm giữ Target lúc làm bài, tín hiệu / Case đã tính theo Target mới
          → không đảo (chủ ý chặn cả lô, không đảo từng phần). */
       chan: (conn, yc, g) => {
