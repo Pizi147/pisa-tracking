@@ -27,7 +27,7 @@ import { LT_KHAC, LT_KHAC_SQL, canManageDiscipline, chanLanLoTrinhCu, gvcnCuaEm,
 import { CHI_NHANH_EM, LY_DO_HE_THONG, nguoiGiuBaoPh, nhanChoSua, xuLyCon } from './baoPhTvv.ts';
 import { CN_EM, HOAT_DONG_O, SUA_LA_GVCN_SQL } from '../worklist/hieuLuc.ts';
 import { addHistory, editViolation, violationsByIds, type ViolationView } from './violations.ts';
-import { baoTheoDoi, conHieuLuc, docViec, donViec, duongTinViec, ghiLan, kinVeCon, laNguoiTheoDoi, nguoiNhanTraLai, themTheoDoiDong } from '../worklist/giaoViec.ts';
+import { baoTheoDoi, conHieuLuc, docViec, donViec, duongTinViec, ghiLan, kinVeCon, macDinhNhanTin, laNguoiTheoDoi, nguoiNhanTraLai, themTheoDoiDong } from '../worklist/giaoViec.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
 import { boNguoiLucXong } from '../phanTich/viecDaXong.ts';
 import { goTinTuXongSos } from './sosCha.ts';
@@ -460,7 +460,7 @@ export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut';
   const chuaBiet = phiaTvv ? (db().prepare(`SELECT DISTINCT user_id AS u ${CHUA_DOC}`).all(...khoaTra) as { u: number }[]).map((x) => x.u) : [];
   if (chuaBiet.length) db().prepare(`DELETE ${CHUA_DOC}`).run(...khoaTra);
   const daBao = baoTheoDoi('tra_lai', r.id, boi ?? 0, { suKien: phiaTvv ? 'bo' : 'ket_qua', tieuDe, chiTiet: [chu, o.traLoi].filter(Boolean).join(' · '), khoa: aid,
-    studentId: r.student_id, boQua: phiaTvv ? chuaBiet : [r.nguoi_tra] });
+    studentId: r.student_id, them: phiaTvv ? [] : macDinhNhanTin(docViec('tra_lai', r.id)), boQua: phiaTvv ? chuaBiet : [r.nguoi_tra] });
   /* rà #1927 (8): người trả chỉ nhận tin khi còn hoạt động + còn vai ở chi nhánh em. */
   const den = phiaTvv ? phuTrach : conHieuLuc(r.nguoi_tra, r.student_id) ? [r.nguoi_tra] : [];
   /* TL-2 (mockup v22 T6a): tin TVV = "{kết quả} · {em} · {người làm}" + nội dung (vi phạm sau sửa / lời trả lời); bấm tin mở đúng panel Trao đổi với PH đang chờ.

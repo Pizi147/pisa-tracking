@@ -29,7 +29,7 @@ export async function runPrN167QuyenTests(t: any) {
       WHERE v.trang_thai = 'mo' AND v.phu_trach_id IS NULL ORDER BY v.id LIMIT 1`);
     assert(r, 'seed: cần Trao đổi với PH của Chuyển lớp đang mở, việc chính còn mở');
     const g0 = gv.xemGiaoViec(P.admin, 'bao_ph', r.id);
-    const ds = gvThuong(g0.branchId, [...g0.phuTrach.map((x: any) => x.id), ...g0.theoDoi.map((x: any) => x.id)]);
+    const ds = gvThuong(g0.branchId, [...g0.phuTrach.map((x: any) => x.id), ...g0.theoDoi.filter((x: any) => x.nguon !== 'viec_chinh').map((x: any) => x.id)]);
     assert(ds.length >= 2, `seed: cần 2 GV thường ở chi nhánh ${g0.branchId}`);
     const [gc, ngoai] = ds;
     conn.prepare('UPDATE tasks SET assignee_user_id = ? WHERE id = ?').run(gc, r.tid);

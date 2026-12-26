@@ -15,7 +15,7 @@ import { ghiTuXong } from '../platform/nguCanhRequest.ts';
 import { nowIso, padCode } from '../util.ts';
 import { ngayTheoGioVN } from '../../../shared/domain/index.ts';
 import { soCvLonNhat } from '../platform/thungRac.ts';
-import { baoTheoDoiLo, type TinTheoDoi } from './giaoViec.ts';
+import { THEO_DOI_CON, baoTheoDoiLo, type TinTheoDoi } from './giaoViec.ts';
 import { daBoTheoLichSu, theoDoiMacDinh, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import { viecMoCuaTuyen, type KhoaTuyen, type LoaiTuyen } from '../yThuc/tuyen.ts';
 import { LO_LENH_SQL } from './hieuLuc.ts';
@@ -157,21 +157,21 @@ export function theoDoiViecChinh(ts: readonly ViecChinhTd[], /** Khung việc co
  * định để nơi gọi đọc. Việc tự giao (N226 ④: người giao = người giữ, không tuyến) không đưa ra khung (`rieng`).
  * ponytail: người giữ một bước của tuyến mà không phải GV lớp / TVV / Head / Admin thì thiếu ở khung việc con; cần đủ thì bỏ `boTuyen` (đổi ~8 câu mỗi lần mở).
  */
-export type NguoiViecChinh = { id: number; ten: string | null };
+export type NguoiViecChinh = { id: number; ten: string | null; /** 0 = dòng theo dõi hết hiệu lực (nghỉ việc, rời chi nhánh): còn tên ở khung, không nhận chuông. */ con?: 0 | 1 };
 export function nguoiViecChinh(ids: readonly number[]): Map<number, { mo: boolean; rieng: boolean; giu: number | null; ds: NguoiViecChinh[] }> {
   if (!ids.length) return new Map();
   const ts = db().prepare(`SELECT t.id, t.tuyen_loai, t.tuyen_khoa, t.branch_id, t.class_id, t.assignee_user_id, t.created_by, t.progress, u.full_name AS giu_ten,
       ${CON_VC_SQL('t')} AS con_u, ${LENH_VC_SQL('t')} AS lenh_lop, ${TVV_VC_SQL('t')} AS tvv_hv, ${LAN_TD_SQL} AS lan,
-      (SELECT json_group_array(json_array(d.user_id, n.full_name)) FROM viec_theo_doi d JOIN users n ON n.id = d.user_id WHERE d.loai = 'van_hanh' AND d.ref_id = t.id AND d.nguon != 'qua_han') AS td
+      (SELECT json_group_array(json_array(d.user_id, n.full_name, ${THEO_DOI_CON('van_hanh', 'd', 't.branch_id', 't.id')})) FROM viec_theo_doi d JOIN users n ON n.id = d.user_id WHERE d.loai = 'van_hanh' AND d.ref_id = t.id AND d.nguon != 'qua_han') AS td
       FROM tasks t LEFT JOIN users u ON u.id = t.assignee_user_id WHERE t.id IN (${DS_JSON})`).all(J(ids)) as (ViecChinhTd & { lan: string; td: string; giu_ten: string | null; created_by: number | null; progress: string })[];
   const md = theoDoiViecChinh(ts, true);
   return new Map(ts.map((t) => {
-    const bo = daBoCuaLan(t.lan), ra = new Map<number, string | null>();
-    if (t.assignee_user_id) ra.set(t.assignee_user_id, t.giu_ten);
-    for (const [u, ten] of JSON.parse(t.td) as [number, string][]) if (!ra.has(u)) ra.set(u, ten);
-    for (const x of md.get(t.id) ?? []) if (!ra.has(x.u) && !bo(x.u)) ra.set(x.u, null);
+    const bo = daBoCuaLan(t.lan), ra = new Map<number, NguoiViecChinh>();
+    if (t.assignee_user_id) ra.set(t.assignee_user_id, { id: t.assignee_user_id, ten: t.giu_ten });
+    for (const [id, ten, con] of JSON.parse(t.td) as [number, string, 0 | 1][]) if (!ra.has(id)) ra.set(id, { id, ten, con });
+    for (const x of md.get(t.id) ?? []) if (!ra.has(x.u) && !bo(x.u)) ra.set(x.u, { id: x.u, ten: null });
     return [t.id, { mo: t.progress !== 'done' && t.progress !== 'stopped', rieng: !t.tuyen_loai && t.assignee_user_id != null && t.assignee_user_id === t.created_by, giu: t.assignee_user_id,
-      ds: [...ra].map(([id, ten]) => ({ id, ten })) }];
+      ds: [...ra.values()] }];
   }));
 }
 /** Lịch sử theo dõi của việc chính `t` (JSON, cũ → mới) + hàm "đã bỏ" của nó. */
@@ -224,6 +224,11 @@ function ghiTienDo(ds: readonly DongChinh[], moi: 'done' | 'not_started' | 'stop
       const md = themMacDinhLo(tin.map((x) => x.id));
       baoTheoDoiLo('van_hanh', tin.map((x) => ({ ...x, them: md.get(x.id) ?? [] })), boi);
     }
+    /* N499 ⑩: người theo dõi việc chính vừa nhận tin của việc con cuối, nay việc chính tự xong / Dừng hẳn báo đúng những người đó → một tin.
+       ponytail: xét 500 tin mới nhất, trong 5 giây; tin gộp nhiều việc chính (khoá đuôi "+") giữ. */
+    if (moi !== 'not_started') db().prepare(`DELETE FROM notifications WHERE id > (SELECT MAX(id) FROM notifications) - 500 AND read_at IS NULL AND created_at >= ?1 AND dedup_key NOT GLOB '*+'
+        AND EXISTS (SELECT 1 FROM json_each(?2) j WHERE duong IN ('/cong-viec?theo-doi=van_hanh:' || j.value, '/cong-viec?viec=mgmt:' || j.value) AND dedup_key NOT GLOB 'gv:van_hanh:' || j.value || ':*')`)
+      .run(new Date(Date.now() - 5000).toISOString(), J(ds.map((d) => d.id)));
   } else if (moi === 'not_started') {
     /* PR-84: Hoàn tác làm việc chính mở lại → tin "Dừng hẳn" / "Xong" đã gửi không còn đúng → gỡ. */
     for (const s of ['dung', 'xong'] as const) goTin(ds.map((d) => d.id), s);

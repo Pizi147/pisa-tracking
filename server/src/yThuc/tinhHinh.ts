@@ -21,7 +21,7 @@ import { activeClassOf, canManageDiscipline, giuQuanYThuc, gvcnCuaEm, requireRec
 import { chotLeadBaoPh, coTheGhi } from './baoPhTvv.ts';
 import { headCua } from '../worklist/nguoiNhan.ts';
 import { ROI_LOP_SQL, nguoiGiuGoc } from '../cases/lucHan.ts';
-import { baoTheoDoi, conLam, donViec, ghiLan, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
+import { baoTheoDoi, conLam, docViec, donViec, ghiLan, macDinhNhanTin, themTheoDoiDong, theoDoiVaiBaoPh } from '../worklist/giaoViec.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
 import type { WorkItem } from '../worklist/mywork.ts';
 
@@ -238,7 +238,7 @@ export function traLoiTinhHinh(p: Principal, id: number, v: { traLoi?: unknown }
   const traLoi = kiemChu(v.traLoi, 'Kết quả');
   tx(() => {
     db().prepare(`UPDATE tinh_hinh_hoc_tap SET tra_loi = ?, tra_loi_boi = ?, tra_loi_luc = ?, trang_thai = 'xong' WHERE id = ?`).run(traLoi, p.userId, nowIso(), id);
-    baoTheoDoi('tinh_hinh', id, p.userId, { suKien: 'ket_qua', tieuDe: `Tình hình học tập · ${r.full_name}`, chiTiet: traLoi, khoa: nowIso(), studentId: r.student_id, boQua: [r.nguoi_gui] });   // người hỏi nhận tin riêng dưới
+    baoTheoDoi('tinh_hinh', id, p.userId, { suKien: 'ket_qua', tieuDe: `Tình hình học tập · ${r.full_name}`, chiTiet: traLoi, khoa: nowIso(), studentId: r.student_id, them: macDinhNhanTin(docViec('tinh_hinh', id)), boQua: [r.nguoi_gui] });   // người hỏi nhận tin riêng dưới
     if (r.nguoi_gui !== p.userId) {
       notify({ nhom: 'biet', userId: r.nguoi_gui, kind: 'tinh_hinh', title: `GVCN đã trả lời tình hình học tập · ${r.full_name}`, body: traLoi.slice(0, 120),
         entityType: 'student', entityId: r.student_id, dedupKey: `tinh-hinh-tra-loi:${id}`, duong: duongHoSoHocVien(r.student_id, { tab: 'y-thuc' }) });

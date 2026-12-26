@@ -33,7 +33,7 @@ import { CON_VAI_BPXL, chonLanLuot, headCua, nhomVaiCn } from '../worklist/nguoi
 import { leadTvvCua, tvvConVai } from '../worklist/viecTvv.ts';
 import { chotLeadBaoPh } from '../yThuc/baoPhTvv.ts';
 import { datTheoCon, docViecChinh, dongBoViecChinh, dungViecChinh, moLaiViecChinh, taoViecChinh, type DongChinh } from '../worklist/tuyenChinh.ts';
-import { GVCN_NGUON_NT, HL_NHAN_TIN, baoTheoDoi, docViec, ghiLan, laLeadBpxl, theoDoiVaiBaoPh, vaiQuanLyLam, xemGiaoViec, type KhoiGiaoViec } from '../worklist/giaoViec.ts';
+import { GVCN_NGUON_NT, HL_NHAN_TIN, baoTheoDoi, docViec, ghiLan, laLeadBpxl, macDinhNhanTin, theoDoiVaiBaoPh, vaiQuanLyLam, xemGiaoViec, type KhoiGiaoViec } from '../worklist/giaoViec.ts';
 
 export const LOAI_NHAN_TIN = ['chuyen_lop', 'doi_gv'] as const;
 export type LoaiNhanTin = (typeof LOAI_NHAN_TIN)[number];
@@ -954,7 +954,7 @@ export function xacNhanNhanTin(p: Principal, id: number, o: { traVe?: boolean } 
     ghiLan('nhan_tin', id, 'xong', null, p.userId, p.userId);
     db().prepare(`DELETE FROM viec_ket_qua WHERE loai = 'nhan_tin' AND ref_id = ? AND sua_boi IS NULL AND noi_dung = ?`).run(id, LUAT_QUA_HAN.nhan_tin.tuChot!.ketQua);   // rà #2505 (9): người xác nhận → bỏ chữ "Máy chốt…"
     const aid = writeAudit({ actorUserId: p.userId, action: 'nhan_tin.xac_nhan', entityType: 'viec_nhan_tin', entityId: id, entityLabel: v.tieuDe, before: { trangThai: 'mo' }, after: { trangThai: 'xong' } });
-    baoTheoDoi('nhan_tin', id, p.userId, { suKien: 'xong', tieuDe: v.tieuDe, khoa: aid });
+    baoTheoDoi('nhan_tin', id, p.userId, { suKien: 'xong', tieuDe: v.tieuDe, khoa: aid, them: macDinhNhanTin(v) });
     dongBoViecChinh({ nhanTin: [id] , boi: p.userId });   // S3 D1: việc con cuối xong → việc chính tự xong
   });
   return o.traVe === false ? null : { ...xemGiaoViec(p, 'nhan_tin', id), nhanTin: xemNhanTin(p, id) };

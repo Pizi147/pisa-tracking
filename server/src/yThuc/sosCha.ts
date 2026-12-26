@@ -349,7 +349,9 @@ export function xetTuXongSos(boi: number | null = nguoiLam()): () => void {
       const nhan = new Set([c.phuTrach?.id, ...c.theoDoi.map((t) => t.id)].filter((u): u is number => !!u && u !== boi));
       /* Một lần bấm một tin: tin kết quả / Xong của ĐÚNG các việc con lượt này cho người nhận tin việc chính (N298 ③: cả người theo dõi) → thay bằng tin Xong này. Tin khác về HV (việc mới, việc tay ngoài lượt) giữ. */
       if (nhan.size) db().prepare(`DELETE FROM notifications WHERE id > ?1 AND user_id IN (SELECT value FROM json_each(?2)) AND dedup_key NOT GLOB '*+' AND EXISTS (SELECT 1 FROM (
-          SELECT 'gv:phoi_hop:' || id || ':ket_qua:*' AS k FROM sos_coordination_actions WHERE attempt_id = ?3
+          SELECT 'gv:phoi_hop:' || id || s.k AS k FROM sos_coordination_actions, (SELECT ':ket_qua:*' AS k UNION ALL SELECT ':bo:*') s WHERE attempt_id = ?3
+          UNION ALL SELECT 'gv:bao_ph:' || b.id || ':bo:*' FROM sos_coordination_actions x JOIN viec_bao_ph b ON b.phoi_hop_id = x.id WHERE x.attempt_id = ?3
+          UNION ALL SELECT 'gv:van_hanh:' || id || ':dung:*' FROM tasks WHERE cha_loai = 'sos' AND cha_id = ?3
           UNION ALL SELECT 'gv:bao_ph:' || b.id || ':ket_qua:*' FROM sos_coordination_actions x JOIN viec_bao_ph b ON b.phoi_hop_id = x.id WHERE x.attempt_id = ?3
           UNION ALL SELECT 'gv:meeting:' || mp.id || ':ket_qua:*' FROM sos_coordination_actions x JOIN meeting_phan mp ON mp.phoi_hop_id = x.id WHERE x.attempt_id = ?3
           UNION ALL SELECT 'gv:van_hanh:' || id || ':xong:*' FROM tasks WHERE cha_loai = 'sos' AND cha_id = ?3) WHERE dedup_key GLOB k)`)

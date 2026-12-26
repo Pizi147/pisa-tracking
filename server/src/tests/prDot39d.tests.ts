@@ -11,6 +11,8 @@ export async function runPrDot39dTests(t: any) {
   const ty: any = await import('../yThuc/tuyen.ts');
   const mt: any = await import('../worklist/mgmttasks.ts');
   const perms: any = await import('../permissions.ts');
+  const thm: any = await import('../yThuc/tinhHinh.ts');
+  const bph: any = await import('../yThuc/baoPhTvv.ts');
   const tdv: any = await import('../worklist/theoDoiViec.ts');
   const tl: any = await import('../worklist/tuyenLe.ts');
   const d: any = await import('../../../shared/domain/index.ts');
@@ -98,6 +100,71 @@ export async function runPrDot39dTests(t: any) {
     assert(dongTd() === n0, 'đọc Case ghi dòng theo dõi');
     xoaNho();
     assert(!tdv.nhomTheoDoiViec(P.mbManager).some((x: any) => x.loai === 'case' && [...x.mo, ...x.vuaXong].some((y: any) => String(y.khoa ?? y.refId) === String(c.id))), 'Đang theo dõi thêm dòng Case');
+  }));
+
+  const tin = (n0: number) => all(`SELECT user_id AS u, title, body, duong, dedup_key AS k FROM notifications WHERE id > ? ORDER BY id`, n0);
+  const maxTin = () => (one('SELECT COALESCE(MAX(id), 0) AS n FROM notifications').n as number);
+  check('39D-7 · N499 ⑩: bước SOS có kết quả → mỗi người giữ / theo dõi việc chính MỘT tin mở việc chính, không kèm nội dung; trừ người làm, người đã tự bỏ ở bước hoặc ở việc chính; bấm lại không thêm tin', thu(() => {
+    const [loai, id] = conSos().find(([l]) => l === 'meeting' || l === 'bao_ph')!, v = gv.docViec(loai, id), c = cha();
+    const boiCn = P.admin.userId, [boCon, boChinh] = c.theoDoi.map((x: any) => x.id) as number[];
+    assert(boChinh, `seed: cần hai người theo dõi việc chính: ${JSON.stringify(c.theoDoi)}`);
+    chay('DELETE FROM viec_theo_doi WHERE loai = ? AND ref_id = ? AND user_id = ?', loai, id, boCon);
+    chay(`INSERT INTO viec_giao_lan (loai, ref_id, truong, cu, boi, luc) VALUES (?, ?, 'theo_doi', ?, ?, '2026-01-01T00:00:00.000Z')`, loai, id, String(boCon), boCon);
+    sc.boTheoDoiCha(nguoi(boChinh), luot, boChinh);
+    const them = gvKhac().userId;
+    sc.themTheoDoiCha(P.admin, luot, { userIds: [them] });
+    const n0 = maxTin();
+    const bao = () => { xoaNho(); return gv.baoTheoDoi(loai, id, boiCn, { suKien: 'ket_qua', tieuDe: v.tieuDe, chiTiet: 'NỘI DUNG KÍN', khoa: '39d', studentId: v.studentId }); };
+    bao(); bao();
+    const ds = tin(n0), cua = (u: number) => ds.filter((x) => x.u === u);
+    for (const u of new Set(nguoiCha())) assert(cua(u).length === (u === boiCn || u === boCon ? 0 : 1), `người ${u}: ${cua(u).length} tin: ${JSON.stringify(ds)}`);
+    assert(cua(boCon).length === 0 && cua(boChinh).length === 0, `người đã tự bỏ vẫn nhận: ${JSON.stringify(ds)}`);
+    const x = cua(them)[0];
+    assert(x && x.duong === `/cong-viec?viec=sos_cha:${luot}` && x.body === null, `tin của người theo dõi việc chính: ${JSON.stringify(x)}`);
+    const n1 = maxTin();
+    xoaNho(); gv.baoTheoDoi(loai, id, boiCn, { suKien: 'han', tieuDe: v.tieuDe, khoa: '39d-han', studentId: v.studentId });
+    assert(!tin(n1).some((y) => y.u === them), 'đổi hạn việc con cũng báo người theo dõi việc chính');
+  }));
+
+  check('39D-8 · N499 ⑩: việc con tay xong → người theo dõi việc chính một tin; việc con CUỐI xong làm việc chính tự xong → chỉ một tin Xong của việc chính', thu(() => {
+    const [a, c] = [P.coreTeacher, P.subjectTeacher], b = gvKhac();
+    const goc = mt.createMgmtTask(P.mbManager, { title: 'Chính 39d8', assigneeUserId: a.userId, theoDoiIds: [c.userId], due: t.TODAY, idempotencyKey: '39d8' });
+    const con = [1, 2].map((i) => mt.createMgmtTask(P.mbManager, { title: `Con 39d8 ${i}`, parentTaskId: goc.id, assigneeUserId: b.userId, due: t.TODAY, idempotencyKey: `39d8-${i}` }));
+    const xong = (id: number) => { const n0 = maxTin(); xoaNho(); mt.updateMgmtTask(b, id, { progress: 'done', note: 'xong nhé' }); return tin(n0); };
+    const t1 = xong(con[0].id).filter((x) => x.u === c.userId);
+    assert(t1.length === 1 && t1[0].duong.includes(`van_hanh:${goc.id}`) && t1[0].body === null, `việc con đầu xong: ${JSON.stringify(t1)}`);
+    const t2 = xong(con[1].id), cua = (u: number) => t2.filter((x) => x.u === u);
+    for (const u of [a.userId, c.userId]) assert(cua(u).length === 1 && cua(u)[0].k.startsWith(`gv:van_hanh:${goc.id}:xong:`), `việc con cuối, người ${u}: ${JSON.stringify(cua(u))}`);
+
+  }));
+
+  check('39D-9 · N478 câu 21: "Có kết quả" của Trao đổi với PH, Tình hình học tập, Họp vi phạm tới cả người theo dõi mặc định: mỗi người một tin, mở được việc; trừ người làm và người đã tự bỏ', thu(() => {
+    const nay = '2026-01-02T00:00:00.000Z', so = (sql: string, ...a: unknown[]) => Number(chay(sql, ...a).lastInsertRowid);
+    const m = one(`SELECT m.id, m.student_id AS sid, s.consultant_user_id AS tvv FROM discipline_measures m JOIN students s ON s.id = m.student_id JOIN enrollments e ON e.student_id = s.id AND e.status = 'active' WHERE s.consultant_user_id IS NOT NULL ORDER BY m.id LIMIT 1`);
+    const lop = one(`SELECT class_id AS c FROM enrollments WHERE student_id = ? AND status = 'active'`, m.sid).c as number;
+    const cn = one('SELECT branch_id AS b FROM classes WHERE id = ?', lop).b as number;
+    const th = so(`INSERT INTO tinh_hinh_hoc_tap (student_id, class_id, chieu, noi_dung, nguoi_gui, tao_luc, han, trang_thai) VALUES (?, ?, 'tvv_gvcn', '39d hỏi', ?, ?, ?, 'mo')`, m.sid, lop, m.tvv, nay, t.TODAY);
+    const gui = so(`INSERT INTO tinh_hinh_hoc_tap (student_id, class_id, chieu, noi_dung, nguoi_gui, tao_luc, han, trang_thai) VALUES (?, ?, 'gvcn_tvv', '39d báo', ?, ?, ?, 'mo')`, m.sid, lop, P.admin.userId, nay, t.TODAY);
+    const ph = so(`INSERT INTO viec_bao_ph (student_id, nhan, han, trang_thai, tao_luc, tinh_hinh_id) VALUES (?, '39d lẻ', ?, 'mo', ?, ?)`, m.sid, t.TODAY, nay, gui);
+    const hop = so(`INSERT INTO meeting_phan (xu_ly_id, student_id, phan, branch_id, trang_thai, tao_luc) VALUES (?, ?, 'ket_qua', ?, 'mo', ?)`, m.id, m.sid, cn, nay);
+    const lam: [string, number, () => unknown][] = [
+      ['tinh_hinh', th, () => thm.traLoiTinhHinh(P.admin, th, { traLoi: 'HV học ổn, đã nhắc làm bài' })],
+      ['bao_ph', ph, () => bph.ghiKetQuaBaoPh(P.admin, { viecIds: [ph], ketQua: 'da_bao', ghiChu: 'Đã gọi, PH đồng ý' })],
+      ['meeting', hop, () => gv.xongPhanMeeting(P.admin, hop, { ngayGio: t.TODAY + 'T09:00', ketQua: 'PH đồng ý phương án mới' })],
+    ];
+    for (const [loai, id, ghi] of lam) {
+      xoaNho();
+      const md = gv.xemGiaoViec(P.admin, loai, id).theoDoi.filter((x: any) => x.nguon === 'mac_dinh').map((x: any) => x.id) as number[];
+      assert(md.length >= 2, `${loai}: thiếu người theo dõi mặc định: ${JSON.stringify(md)}`);
+      const bo = md[0]; gv.boTheoDoi(nguoi(bo), loai, id, bo);
+      const n0 = maxTin(); xoaNho(); ghi(); xoaNho();
+      const ds = tin(n0);
+      for (const u of md) {
+        const n = ds.filter((x) => x.u === u).length;
+        assert(n === (u === bo || u === P.admin.userId ? 0 : 1), `${loai}: người ${u} nhận ${n} tin: ${JSON.stringify(ds)}`);
+        assert(gv.docDuoc(nguoi(u), gv.docViec(loai, id)), `${loai}: người ${u} nhận tin mà không mở được việc`);
+      }
+    }
   }));
 
   /** Mỗi loại việc khung máy sinh có việc đang mở chưa giao ai (seed). */
