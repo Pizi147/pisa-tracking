@@ -5,6 +5,7 @@ export const EN_DOT52 = {
   'Head hoặc TVV đặt KCK': 'A Head or consultant sets KCK',
   'Hoàn tác không gồm {ds}': 'Undo excludes {ds}',
   'Chưa hoàn tác {ds}: {loi}': '{ds} not undone: {loi}',
+  'Đổi khai giảng {lop}': 'Class start change {lop}',
   /* Việc 4 · câu lỗi Ý thức nằm ở hằng, ở `require_` hoặc câu chọn một trong hai (phép EN-LOI đợt d không thấy). */
   'Bạn chỉ ghi được vi phạm của học viên thuộc phạm vi mình phụ trách.': 'You can only record incidents for students in your scope.',
   'Bạn không có quyền sửa vi phạm này — chỉ người ghi (với vi phạm của chính mình), giáo viên chủ nhiệm của lớp hoặc Head trong phạm vi mới sửa được.': 'You cannot edit this incident — only the person who recorded it, the class homeroom teacher or a Head in scope can.',

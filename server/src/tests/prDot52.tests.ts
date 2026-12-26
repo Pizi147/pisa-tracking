@@ -299,4 +299,35 @@ export async function runPrDot52Tests(t: any) {
       assert(buoc && buoc in EN, `${id}: ${buoc ?? 'chưa nói ô trống chọn là lưu'}`);
     }
   });
+
+  // ---------------------------------------------------------------- Việc 7
+  const schedule: any = await import('../classes/schedule.ts');
+  const lichSu: any = await import('../students/lichSuSua.ts');
+  check('D52-7 · đổi khai giảng lớp FT: mỗi HV bị kéo Tuần bắt đầu có một dòng ở Lịch sử thay đổi của mình (người đổi, tuần cũ → mới, nguồn); HV đứng yên thì không; Hoàn tác cũng ghi; nhật ký một câu cho cả lô', thu(() => {
+    const W = (n: number) => week.ensurePeriod(addDays(week.mondayOf(TODAY), 7 * n)).id as number, MB = one(`SELECT id FROM branches WHERE code = 'MB'`).id;
+    const lop = (n: number) => {
+      const id = intake.createClass(P.admin, { code: `MB D52-7${n}`, branchId: MB, kind: 'FT', isFastTrack: true, route: 'LT1', startDate: addDays(week.mondayOf(TODAY), 7), startPeriodId: W(1) }).id as number;
+      xoaNho(); const hv = intake.commitIntake(P.admin, { classId: id, rows: Array.from({ length: n }, (_, i) => ({ fullName: `D52 Khai giảng ${i}`, email: emailThu() })) }).studentIds as number[];
+      conn.prepare(`UPDATE learning_cycles SET start_period_id = ? WHERE student_id IN (SELECT value FROM json_each(?))`).run(W(1), JSON.stringify(hv));
+      return { id, hv, ma: `MB D52-7${n}` };
+    };
+    const nk = (sid: number) => conn.prepare(`SELECT l.actor_user_id u, l.before_json b, l.after_json f FROM audit_logs l JOIN learning_cycles cy ON cy.id = l.entity_id WHERE l.entity_type = 'learning_cycle' AND l.action = 'cycle.update' AND cy.student_id = ? ORDER BY l.id`).all(sid) as any[];
+    const doi = (id: number, vao: object) => { xoaNho(); const s0 = soCauSql(); const r = schedule.setClassProgress(P.mbManager, id, vao); return { r, cau: soCauSql() - s0 }; };
+    const a = lop(4), b = lop(1), dung = a.hv[3];
+    conn.prepare('UPDATE learning_cycles SET start_period_id = ? WHERE student_id = ?').run(W(5), dung);
+    const x = doi(a.id, { startPeriodId: W(3) }), y = doi(b.id, { startPeriodId: W(3) });
+    for (const sid of a.hv.slice(0, 3)) {
+      const d = nk(sid);
+      assert(d.length === 1 && d[0].u === P.mbManager.userId && JSON.parse(d[0].b).start_period_id === W(1) && JSON.parse(d[0].f).start_period_id === W(3), `HV ${sid}: ${JSON.stringify(d)}`);
+    }
+    assert(!nk(dung).length, 'HV đứng yên mà có dòng');
+    xoaNho(); const man = JSON.stringify(lichSu.lichSuSua(P.mbManager, a.hv[0], {}));
+    assert(man.includes('Tuần bắt đầu LT') && man.includes(`Đổi khai giảng ${a.ma}`), `Lịch sử thay đổi của HV: ${man.slice(0, 400)}`);
+    const h = doi(a.id, { startPeriodId: W(1), dao: x.r.dao });
+    const c = nk(a.hv[0]);
+    assert(c.length === 2 && JSON.parse(c[1].b).start_period_id === W(3) && JSON.parse(c[1].f).start_period_id === W(1) && JSON.parse(c[1].f)._hoan === true && !nk(dung).length, `Hoàn tác: ${JSON.stringify(c)}`);
+    const h1 = doi(b.id, { startPeriodId: W(1), dao: y.r.dao });
+    /* Hoàn tác: `daoLai` trả mỗi lộ trình một câu (có từ trước); phần nhật ký một câu cho cả lô. */
+    assert(x.cau === y.cau && h.cau - h1.cau <= 2, `số câu theo số HV: đổi ${x.cau} / ${y.cau}, Hoàn tác ${h.cau} / ${h1.cau}`);
+  }));
 }
