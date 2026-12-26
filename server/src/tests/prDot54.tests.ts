@@ -166,4 +166,72 @@ export async function runPrDot54Tests(t: any) {
     const co = new Set(Object.keys(LOAI).map((k) => k.split(' · ')[0]));
     bang([...gv.LOAI_GIAO, 'van_hanh', 'sos'].filter((l: string) => !co.has(l) && !KHONG_DEM.includes(l)), [], 'loại chưa có phép');
   });
+
+  // ---------------------------------------------------------------- Việc 3 · rút yêu cầu trả lại cũng cho 3 ngày
+  const { classId } = t;
+  const intake: any = await import('../classes/intake.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const viol: any = await import('../yThuc/violations.ts');
+  const xu: any = await import('../yThuc/xuLy.ts');
+  const tl: any = await import('../yThuc/traLai.ts');
+  const mywork: any = await import('../worklist/mywork.ts');
+  const { loadPrincipal } = await import('../permissions.ts');
+  const { setConfig } = await import('../demoConfig.ts');
+  const { boLichTuTao } = await import('./luotThu.ts');
+  const { emailThu } = await import('../seed/emailThu.ts');
+  const NGAY = TODAY > d.CHO_MAI_TU_NGAY_GHI ? TODAY : addDays(d.CHO_MAI_TU_NGAY_GHI, 1);
+  const o = (ngay: string, fn: () => void) => {   // bản chính: "hôm nay" và đồng hồ là một → giả cả hai
+    const Goc = Date, lech = Goc.parse(`${ngay}T03:00:00.000Z`) - Goc.now();
+    (globalThis as any).Date = class extends Goc { constructor(...a: any[]) { if (a.length) super(...(a as [any])); else super(Goc.now() + lech); } static now() { return Goc.now() + lech; } };
+    setConfig('demo_date', ngay); xoaNho(); try { fn(); } finally { globalThis.Date = Goc; setConfig('demo_date', TODAY); xoaNho(); }
+  };
+  let soHv = 0;
+  const lop = classId('MB FT 101'), gvcn = P.coreTeacher, gvbm = P.w1Teacher;
+  const vaiMoi = (role: string) => loadPrincipal(accounts.createAccount(P.admin, { email: `d54.${role}${++soHv}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-dot54', fullName: `Thử D54 ${soHv}`, roles: [{ role, branches: ['MB'] }] }).userId);
+  const hvMoi = (tvv: any) => {
+    const ten = `Thử D54 HV ${++soHv}`;
+    intake.commitIntake(P.admin, { classId: lop, rows: [{ fullName: ten, target: 7, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `d54-${soHv}` });
+    const sid = one('SELECT id FROM students WHERE full_name = ?', ten).id as number;
+    boLichTuTao(conn, one(`SELECT id FROM learning_cycles WHERE student_id = ? AND status = 'active'`, sid).id);
+    chay('UPDATE students SET consultant_user_id = ? WHERE id = ?', tvv.userId, sid); xoaNho();
+    return sid;
+  };
+  const ghiVp = (sid: number) => { const r = viol.recordViolation(gvbm, { studentId: sid, category: 'homework', ten: 'Không làm bài D54', occurredOn: NGAY }); xoaNho(); return r.violation.id as number; };
+  const traLai = (p: any, x: object) => { const r = tl.traLai(p, { ...x, lyDo: 'Ghi rõ HV thiếu bài nào trong tuần' }); xoaNho(); return r.id as number; };
+  /** Hạn việc Vi phạm của GVCN ở Công việc, hạn chốt của từng vi phạm, hạn đặt tay. */
+  const hanVp = (sid: number) => { xoaNho(); return [(mywork.myWork(gvcn, {}).items as any[]).find((i) => i.key === `yt_xu_ly:${sid}`)?.due ?? null,
+    all('SELECT han_xu_ly h FROM violations WHERE student_id = ? ORDER BY id', sid).map((r) => r.h), one('SELECT han_chon h FROM viec_xu_ly WHERE id = ?', sid)?.h ?? null]; };
+  check('54-3a · hạn đã qua: TVV rút hoặc GVCN rút thì hạn việc Vi phạm = hôm nay + 2, kể cả hạn đặt tay; vi phạm khác của HV giữ hạn của nó', thu(() => {
+    const tvv = vaiMoi('consultant'), tre = addDays(NGAY, 12), moi = addDays(tre, 2);
+    for (const [ten, tra] of [['TVV rút', tvv], ['GVCN rút', gvcn]] as const) for (const tay of [false, true]) {
+      let sid = 0, id = 0;
+      o(NGAY, () => { sid = hvMoi(tvv); id = traLai(tra, { violationId: ghiVp(sid) }); if (tay) { gv.suaHan(gvcn, 'xu_ly', sid, { han: addDays(NGAY, 2), hanCu: null }); xoaNho(); } });
+      o(tre, () => { tl.rutTraLai(tra, id); bang(hanVp(sid), [moi, [moi], tay ? moi : null], `${ten}${tay ? ' · hạn đặt tay' : ''}`); });
+      o(addDays(moi, 1), () => { xoaNho(); bang((mywork.myWork(gvcn, {}).items as any[]).find((i) => i.key === `yt_xu_ly:${sid}`)?.urgency, 'overdue', `${ten}: hết 3 ngày vẫn quá hạn`); });
+    }
+  }));
+  check('54-3b · hạn còn xa thì giữ nguyên; Hoàn tác trả lại trong 60 giây thì hạn về y như trước, không cộng', thu(() => o(NGAY, () => {
+    const tvv = vaiMoi('consultant'), sid = hvMoi(tvv), v = ghiVp(sid), cu = hanVp(sid);
+    assert(cu[0] > addDays(NGAY, 2), `hạn gốc phải xa hơn 3 ngày: ${cu[0]}`);
+    let id = traLai(tvv, { violationId: v }); tl.rutTraLai(tvv, id);
+    bang(hanVp(sid)[0], cu[0], 'rút khi hạn còn xa');
+    const sid2 = hvMoi(tvv), w = ghiVp(sid2); gv.suaHan(gvcn, 'xu_ly', sid2, { han: addDays(NGAY, 1), hanCu: null });
+    const truoc = hanVp(sid2); id = traLai(gvcn, { violationId: w }); tl.hoanTacTraLai(gvcn, id);
+    bang(hanVp(sid2), truoc, 'Hoàn tác trả lại');
+  })));
+  check('54-3c · rút yêu cầu trả lại cả lần xử lý, hay một vi phạm đã xử lý xong: không dời hạn việc Vi phạm khác của HV', thu(() => {
+    const tvv = vaiMoi('consultant'), tre = addDays(NGAY, 12);
+    let sid = 0, ca = 0, mot = 0;
+    o(NGAY, () => {
+      sid = hvMoi(tvv); const v = ghiVp(sid), u = ghiVp(sid);
+      const m = xu.xacNhanXuLy(gvcn, sid, { violationIds: [v, u], performedOn: NGAY, performerName: null, note: 'Nhắc nhở HV sau giờ học D54' }).id; xoaNho();
+      const w = ghiVp(sid); assert(w, 'vi phạm chờ xử lý'); chay('DELETE FROM viec_xu_ly WHERE id = ?', sid); chay(`INSERT INTO viec_xu_ly (id, student_id, trang_thai, han_chon, tao_luc) VALUES (?, ?, 'mo', ?, ?)`, sid, sid, addDays(NGAY, 2), utc(NGAY, '10:00')); xoaNho();
+      ca = traLai(tvv, { measureId: m });
+    });
+    o(tre, () => {
+      let truoc = hanVp(sid); tl.rutTraLai(tvv, ca); bang(hanVp(sid), truoc, 'cả lần xử lý');
+      mot = traLai(tvv, { violationId: one('SELECT MIN(id) i FROM violations WHERE student_id = ?', sid).i }); truoc = hanVp(sid);
+      tl.rutTraLai(tvv, mot); bang(hanVp(sid), truoc, 'vi phạm đã xử lý');
+    });
+  }));
 }
