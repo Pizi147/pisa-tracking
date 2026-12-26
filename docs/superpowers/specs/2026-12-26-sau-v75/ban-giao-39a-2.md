@@ -57,7 +57,8 @@ Cùng bộ dữ liệu mẫu, main 4e7ab8832 và nhánh, trung vị 7 lần gọ
 Mọi việc không phải việc chấm trùng từng ký tự giữa hai bản. Admin đổi góc nhìn không gọi lại máy chủ. Chưa đo lần vẽ lại của danh sách 200 dòng.
 
 ## Check
-@@CHECK@@
+`npm run check` một lượt trọn trên commit `b37f7b1f5` (đã gộp `origin/main` 8682d7310): EXIT 0, `CHECK ĐẠT` (549 s), `TẤT CẢ 9843 KIỂM TRA ĐỀU ĐẠT`, chín bước `kiem-*` và `tsc web` đạt. Bước `sqld` **bỏ qua** vì máy cloud không có `sqld` (các ca Hrana chưa chạy). Sau lượt đó chỉ thêm chữ vào tệp bàn giao.
+Hai lượt trước đỏ, đã sửa: `kiem-css` (tên lớp CSS trùng phủ định trong mã) và bốn phép so chữ mã (`BCT-4`, `RA20a-4`, `Dot10-11c`, mốc cắt ở `prCvM2b`).
 
 ## Để bấm thử cuối
 - GV dạy hai lớp cùng tuần thi: bấm dòng "n bài" ở Chấm Test, trang Test mở đúng tuần, thấy cả hai lớp. Bấm dòng một lớp: chỉ thấy lớp đó. Quay lại về đúng Công việc.
