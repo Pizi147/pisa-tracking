@@ -210,19 +210,6 @@ const HD_QL_DAY: HuongDan = {
       tuKhac: ['phụ huynh', 'báo cáo ph', 'parent report', 'đợt', 'pdf'],
     },
     {
-      /* N49 (chủ SP 16/11): việc QL "Báo cáo PH quá hạn" — đợt quá hạn > 7 ngày còn em chưa đủ; N71: GV vẫn giữ việc tới khi xong. */
-      id: 'bc-ph-qua-han', ten: 'Báo cáo PH quá hạn', nhom: 'hv', tab: 'van-hanh', viecWeb: ['bc_ph_qua_han'],
-      tep: ['web/src/modules/classes/TabBaoCaoPh.tsx', 'web/src/modules/congViec/HoTroHocVienTab.tsx'],
-      loiChinh: { man: 'cong-viec', chu: 'Công việc › Vận hành › Báo cáo PH', duong: CV },
-      loiTat: ['ho-so-lop'], cung: 'mở tab Báo cáo của lớp.',
-      khiCo: 'Đợt quá hạn hơn 7 ngày, lớp còn HV chưa đủ.',
-      buoc: ['Bấm dòng: mở tab Báo cáo của lớp.', 'Nhắc GV còn thiếu, hoặc tự viết.'],
-      xong: 'Mọi HV đủ báo cáo; dòng tự rời.',
-      han: 'Dòng còn thiếu tính quá hạn từ hạn đợt.',
-      sai: 'Đợt không cần: <b>Không báo cáo đợt này</b>.',
-      tuKhac: ['báo cáo ph', 'quá hạn', 'parent report'],
-    },
-    {
       id: 'chot-lo-trinh', ten: 'Cuối khoá lớp thường: chốt lộ trình', nhom: 'hv', tab: 'van-hanh', viecWeb: ['chot_len_ft'],
       tep: ['web/src/modules/classes/CuoiKhoaLop.tsx', 'web/src/modules/congViec/HoTroHocVienTab.tsx'],
       loiChinh: { man: 'cong-viec', chu: 'Công việc › Hồ sơ & lộ trình › Chốt lộ trình', duong: CV },

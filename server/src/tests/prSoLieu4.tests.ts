@@ -1,7 +1,6 @@
 /**
  * PHÉP KIỂM GÓI 7 SO-LIEU-4 (AUDIT-2111, N63) — mỗi mục so HAI đường cùng một số:
  *  · B2-08: (đã bỏ 29/11) ô "Chờ chấm" ở hồ sơ lớp không còn — phép kiểm chỉ giữ không-còn-badge.
- *  · B2-10: "Nhập điểm MT cũ" (`lich-su:{lớp}`) của GVCN ở Công việc có ở thanh việc hồ sơ HV của MỌI em trong `emIds` (cùng khoá).
  *  · TVV cũ (sau #1948): vai TVV chuyển sang chi nhánh khác → `/my-work` không còn việc TVV / Trao đổi với PH của em chi nhánh cũ; TVV hiện tại vẫn còn, badge = Σ dòng.
  *  · B2-07 / B2-03 (hàm chung): `badgeTab` đếm cần làm ngay, `n` = tổng dòng; `badgeLop` ô Chờ chấm theo việc khi có `soViecChoCham`.
  */
@@ -26,26 +25,6 @@ export async function runPrSoLieu4Tests(t: YThucTestKit) {
     assert(!('soChoChamLop' in viecTheoEmCuaLop(P.mbManager, lop, { chiToi: true })), 'soChoChamLop còn');
     const b = d.badgeLop({ vai: 'ql', needsPlacement: false, canXepLop: 0, missingSkills: [], phase: 'running', thieuLop: [] });
     assert(![...b.hien, ...b.an].some((x: any) => x.key === 'cham'), 'badge cham còn');
-  });
-
-  check('B2-10 · "Nhập điểm MT cũ" của GVCN: Công việc ↔ thanh việc hồ sơ HV từng HV (cùng khoá lich-su:{lớp})', () => {
-    xoaNho();
-    const ds = ((myWork(P.coreTeacher) as any).items as any[]).filter((it) => String(it.key).startsWith('lich-su:') && it.mine);
-    assert(ds.length > 0, 'seed có việc MT cũ của GVCN');
-    let soEm = 0;
-    for (const it of ds) for (const sid of it.emIds as number[]) {
-      xoaNho();
-      const hs: any = studentProfile(P.coreTeacher, sid);
-      const cuaBan = (hs.dauHoSo?.viec?.cuaBan ?? []) as any[];
-      assert(cuaBan.some((x) => x.key === it.key), `HV ${sid}: thiếu ${it.key} ở hồ sơ HV`);
-      soEm++;
-    }
-    /* Người không là GVCN (GVBM của lớp) không có việc này ở hồ sơ HV — như Công việc. */
-    const sid = (ds[0].emIds as number[])[0];
-    xoaNho();
-    const bm: any = studentProfile(P.subjectTeacher, sid);
-    assert(!((bm.dauHoSo?.viec?.cuaBan ?? []) as any[]).some((x) => String(x.key).startsWith('lich-su:')), 'GVBM không giữ việc MT cũ');
-    assert(soEm > 0, 'đã so ít nhất một HV');
   });
 
   check('TVV cũ (đổi chi nhánh) · /my-work không còn việc TVV / Trao đổi với PH của HV chi nhánh cũ; TVV hiện tại giữ nguyên; badge = Σ dòng', () => {

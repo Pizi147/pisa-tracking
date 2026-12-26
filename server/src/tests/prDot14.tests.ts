@@ -49,7 +49,7 @@ export async function runPrDot14Tests(t: YThucTestKit) {
 
   // ---------------------------------------------------------------- Việc 2 · N359 ②
   const viecBc = dongCua(P.mbManager, { nguoi: 'tat-ca' }).find((x) => x.group === 'bao_cao_ph' && /^bc-ph:\d+:\d+:/.test(x.key));
-  const viecKhac = dongCua(P.mbManager, { nguoi: 'tat-ca' }).find((x) => ghiDe.loaiCua(x) && !['bc_ph', 'bc_ph_qh'].includes(ghiDe.loaiCua(x)));
+  const viecKhac = dongCua(P.mbManager, { nguoi: 'tat-ca' }).find((x) => ghiDe.loaiCua(x) && ghiDe.loaiCua(x) !== 'bc_ph');
 
   check('D14-2a · Admin chi nhánh đổi được người viết Báo cáo PH: người nhận thấy việc ở "Của tôi" và viết được; Hoàn tác về người cũ', () => thu(() => {
     assert(viecBc, 'seed: cần một việc Báo cáo PH ở MB');
@@ -67,14 +67,14 @@ export async function runPrDot14Tests(t: YThucTestKit) {
     assert(!dongCua(nhan).some((x) => x.key === r.khoa) && dongCua(P.mbManager, { nguoi: 'tat-ca' }).some((x) => x.key === viecBc.key), 'Hoàn tác: người nhận hết việc, việc về người cũ');
   }));
 
-  check('D14-2b · cờ tên bấm được: Admin chỉ ở hai loại Báo cáo PH của chi nhánh mình (kể cả BC PH quá hạn)', () => thu(() => {
+  check('D14-2b · cờ tên bấm được: Admin chỉ ở việc Báo cáo PH của chi nhánh mình', () => thu(() => {
     const admin = taiKhoan('admin', 'office_admin', 'MB'), adminCp = taiKhoan('admincp', 'office_admin', 'CP');
     const cn = mot('SELECT branch_id AS b FROM classes WHERE id = ?', Number(viecBc.key.split(':')[2])).b;
     const thuCo = (p: any, them: any = {}) => { const it = { key: viecBc.key, group: 'bao_cao_ph', classId: viecBc.classId, ...them } as any; xoaNho(); ghiDe.apDungGhiDe(p, [it], { tatCa: true, sinhLai: null }); return !!it.doiNguoi; };
-    assert(thuCo(admin) && thuCo(admin, { key: `bc-ph-qh:${viecBc.key.split(':').slice(2).join(':')}`, group: 'bc_ph_qua_han' }), 'Admin MB: hai loại Báo cáo PH bấm được');
+    assert(thuCo(admin), 'Admin MB: việc Báo cáo PH bấm được');
     assert(!thuCo(adminCp), 'Admin CP: việc MB không bấm được');
-    assert(!thuCo(admin, { key: `khai_bac:${viecBc.classId}`, group: 'khai_bac' }) && !thuCo(admin, { key: `lich-su:${viecBc.classId}`, group: 'missing_data' }), 'loại khác không bấm được');
-    assert(ghiDe.doiDuoc(admin, cn, 'bc_ph') && ghiDe.doiDuoc(admin, cn, 'bc_ph_qh') && !ghiDe.doiDuoc(admin, cn) && !ghiDe.doiDuoc(admin, cn, 'cham'), 'doiDuoc theo loại');
+    assert(!thuCo(admin, { key: `khai_bac:${viecBc.classId}`, group: 'khai_bac' }), 'loại khác không bấm được');
+    assert(ghiDe.doiDuoc(admin, cn, 'bc_ph') && !ghiDe.doiDuoc(admin, cn) && !ghiDe.doiDuoc(admin, cn, 'cham'), 'doiDuoc theo loại');
   }));
 
   check('D14-2d · Admin không có dòng việc của GV: trang Báo cáo PH trả cờ đổi người + người viết, người theo luật từng cột; Admin chi nhánh khác, GV, TVV không có cờ', () => thu(() => {
