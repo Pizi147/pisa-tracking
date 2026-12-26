@@ -8,7 +8,7 @@ import type { DongBai } from './baiLam.ts';
 import { MAU_KET_QUA_PA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, type Mau } from './mauNhan.ts';
 import { kiemTenPa, moTaPa, tenKhac } from './khac.ts';
 import { TRAN_CHU, TRAN_CHU_DAI } from './nhanXet.ts';
-import { CHU_TOI_THIEU_CASE, INTERVENTION_KIND_LABEL, isProposalKind, mucPaCua } from './cases.ts';
+import { CASE_OUTCOMES, CHU_TOI_THIEU_CASE, INTERVENTION_KINDS, INTERVENTION_KIND_LABEL, isProposalKind, mucPaCua } from './cases.ts';
 import { kyGhiKetQua, ngayTheoGioVN } from './display.ts';
 import { tuanLich } from './hienThiNgay.ts';
 import { addDaysIso } from './sos.ts';
@@ -331,6 +331,57 @@ export type FormKetQua = {
   /** Sửa lần ghi cũ: giá trị lúc mở (ô không đổi thì không kiểm lại) · `dc` = lần Điều chỉnh cũ: PA sau và trước lần đó. */
   cu?: { luaChon: LuaChonKq | null; nhanXet: string; huong: string; lyDo: string; moTa: string; paMoi: GiaTriPa; dc?: { v: GiaTriPa; goc: GiaTriPa } | null } | null;
 };
+/** Lựa chọn của một lần đã ghi; Điều chỉnh cũ hiện là Tiếp tục. */
+export const luaChonDaGhi = (g: { decision: string | null; cuoi?: { ket: string } | null }): LuaChonKq | null => (g.cuoi ? (g.cuoi.ket === 'ket_thuc' ? 'ket_thuc_case' : 'theo_doi')
+  : ({ keep: 'tiep_tuc', adjust: 'tiep_tuc', replace: 'thay', ask_manager: 'xin_ho_tro', end: 'ket_thuc_pa', xin_ket_thuc: 'ket_thuc_pa' } as Record<string, LuaChonKq>)[g.decision ?? ''] ?? null);
+/**
+ * Lựa chọn hiện trên form. Lần cuối mở mới thì chọn sẵn Kết thúc Case; mở từ nháp (`tuNhap`) thì chỉ hiện cái người đó đã chọn. Lựa chọn của kỳ thường
+ * không mang sang lần cuối, và ngược lại (nháp lưu trước khi PA thành PA cuối).
+ */
+export function luaChonHien(x: { chon: LuaChonKq | ''; coCuoi: boolean; lanCuoi: boolean; tuNhap: boolean }): LuaChonKq | '' | null {
+  const cuaCuoi = x.chon === 'ket_thuc_case' || x.chon === 'theo_doi';
+  if (x.coCuoi) return cuaCuoi ? x.chon : x.tuNhap ? '' : 'ket_thuc_case';
+  return x.lanCuoi ? null : cuaCuoi ? '' : x.chon;
+}
+
+/** Ô ít dùng của form, chỉ có khoá khi khác giá trị điền sẵn. Chữ người gõ, chưa kiểm. */
+const O_KHAC_NHAP = ['ngay', 'tuan', 'mtDung', 'mtTong', 'mtNgay', 'khongLam', 'lyDoKhongLam'] as const;
+/** Đợt 39b-5: phần Quyết định của nháp Kết quả PA, đủ mọi ô đã chọn, đã gõ. `chon` trống = chưa chọn; `lucCase` = mốc bản mô tả đang sửa; `nguoiDay` null = đã bỏ trống. */
+export type NhapQd = { chon: LuaChonKq | ''; lyDo: string; muc: string; moTa: string; lucCase: string | null; paMoi: GiaTriPa | null;
+  khac: Partial<Record<(typeof O_KHAC_NHAP)[number], string>> & { nguoiDay?: NguoiChon | null } };
+const LUA_CHON_KQ: readonly LuaChonKq[] = ['tiep_tuc', 'dieu_chinh', 'thay', 'de_xuat', 'xin_ho_tro', 'ket_thuc_pa', 'ket_thuc_case', 'theo_doi'];
+const chuoi = (v: unknown): string => (typeof v === 'string' ? v : '');
+function docNguoi(v: any): NguoiChon | null {
+  if (v?.kieu === 'toi') return { kieu: 'toi' };
+  if (v?.kieu === 'tai_khoan' && Number.isInteger(v.id)) return { kieu: 'tai_khoan', id: v.id, ten: chuoi(v.ten) };
+  return v?.kieu === 'ngoai' && chuoi(v.ten).trim() ? { kieu: 'ngoai', ten: v.ten } : null;
+}
+/** Đọc và gọn phần Quyết định của nháp; web (so "đã lưu") và máy chủ (lưu) dùng chung nên thứ tự khoá cố định. Không có gì → null. */
+export function docNhapQd(v: unknown): NhapQd | null {
+  if (!v || typeof v !== 'object') return null;
+  const x = v as any, p = x.paMoi, kh = x.khac && typeof x.khac === 'object' ? x.khac : {};
+  const kind = p && ((INTERVENTION_KINDS as readonly string[]).includes(p.kind) || mucPaCua(p.kind)) ? p.kind as string : '';
+  const paMoiGon: GiaTriPa | null = p && (kind || chuoi(p.description).trim()) ? { kind, description: chuoi(p.description).trim(), soBuoi: chuoi(p.soBuoi), nguoi: docNguoi(p.nguoi), ghiRo: chuoi(p.ghiRo).trim() } : null;
+  const khac: NhapQd['khac'] = {};
+  for (const k of O_KHAC_NHAP) if (chuoi(kh[k])) khac[k] = kh[k];
+  if (kh.nguoiDay !== undefined) khac.nguoiDay = docNguoi(kh.nguoiDay);
+  const moTa = chuoi(x.moTa).trim();
+  const n: NhapQd = { chon: LUA_CHON_KQ.includes(x.chon) ? x.chon : '', lyDo: chuoi(x.lyDo).trim(), muc: (CASE_OUTCOMES as readonly string[]).includes(x.muc) ? x.muc : '',
+    moTa, lucCase: moTa ? chuoi(x.lucCase) || null : null, paMoi: paMoiGon, khac };
+  return n.chon || n.lyDo || n.muc || n.moTa || n.paMoi || Object.keys(khac).length ? n : null;
+}
+export const LY_DO_KQ_TOI_DA = 1000;
+/** Ô quá trần trong nháp: [tên ô, trần, số ký tự]; null = lưu được. */
+export function nhapQdQuaTran(n: NhapQd | null): [string, number, number] | null {
+  if (!n) return null;
+  const o: [string, string, number][] = [['Lý do', n.lyDo, LY_DO_KQ_TOI_DA], ['Mô tả', n.moTa, TRAN_CHU.moTaCase], ['Nội dung', n.paMoi?.description ?? '', TRAN_CHU.noiDungPa],
+    ['Tên phương án', n.paMoi?.ghiRo ?? '', 200], ...Object.values(n.khac).map((v): [string, string, number] => ['Ô khác', typeof v === 'string' ? v : v && 'ten' in v ? v.ten : '', 500])];
+  const q = o.find(([, chu, tran]) => chu.length > tran);
+  return q ? [q[0], q[2], q[1].length] : null;
+}
+/** TU2: "a / b buổi" (b trống → "a buổi"), không gãy dòng ở mọi ngôn ngữ. */
+export const abBuoi = (a: number, b: number | null | undefined): string => (b != null ? t('{a} / {b} buổi', { a, b }) : t('{n} buổi', { n: a })).replace(/ /g, '\u00a0');
+
 const dongPaMoi = (x: LuaChonKq | '' | null) => x === 'thay' || x === 'de_xuat' || x === 'theo_doi';
 
 /** Ô có nhãn mẫu: tối thiểu đếm chữ thật, trần đếm chữ gửi đi; giữ nguyên chữ cũ (`cu`) thì không kiểm. */

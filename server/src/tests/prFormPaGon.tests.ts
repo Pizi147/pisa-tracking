@@ -47,7 +47,7 @@ export async function runPrFormPaGonTests(t: YThucTestKit) {
     const bt = readFileSync(join(goc, 'BuoiTutorO.tsx'), 'utf8');
     assert(/<details className="group rounded-khung border"[^>]*open=\{coGi \|\| undefined\}/.test(bt) && bt.includes("t('Đánh giá tutor')"), 'Đánh giá tutor gập');
     const cn = readFileSync(join(goc, 'CapNhatTuan.tsx'), 'utf8');
-    assert(cn.includes("useState<LuaChonKq | ''>((g && chonCu(g)) ?? '')"), 'Quyết định không chọn sẵn');
+    assert(cn.includes("useState<LuaChonKq | ''>((g && luaChonDaGhi(g)) ?? qdMc?.chon ?? '')"), 'Quyết định không chọn sẵn');
   });
 
   check('FPG-5 · c2d Kết quả cuối Bổ trợ miễn phí: % Mini Test tự tính; đúng ngưỡng 70 % là đạt; Người dạy gập "Thêm chi tiết"', () => {

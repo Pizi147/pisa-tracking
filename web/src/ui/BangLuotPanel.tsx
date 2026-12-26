@@ -136,6 +136,7 @@ export function loaiBangLuot(nguon: string): string {
   if (nguon.startsWith('/phan-tich/giao-vien')) return t('Số · Phân tích GV');
   if (nguon.startsWith('/phan-tich/y-thuc')) return t('Số · Ý thức');
   if (nguon.startsWith('/phan-tich/hieu-qua-pa')) return t('Số · Hiệu quả PA');
+  if (nguon.startsWith('/phan-tich/ky-nang-pa')) return t('Số · Kỹ năng và phương án');
   if (nguon.startsWith('/tong-quan/chi-nhanh-v2')) return t('Số · Chi nhánh');
   if (nguon.startsWith('/phan-tich/thi-that')) return /[?&]o=gv:/.test(nguon) ? t('Số · Thi thật · theo GV') : t('Số · Thi thật');
   return t('Báo cáo · chỉ đọc');
@@ -281,8 +282,9 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   const chenh = (v: number) => (
     <span className={`font-semibold tabular-nums ${v > 0 ? 'text-ok' : v < 0 ? 'text-bad' : 'text-dim'}`}>{v > 0 ? `+${fmtBand(v)}` : v < 0 ? `−${fmtBand(-v)}` : '0'}</span>
   );
+  const tenT = (h: HT) => lkHv(h.xemHoSo === false ? 0 : h.studentId, h.ten);
   const oT = (h: HT, c: DinhNghiaCot): ReactNode => {
-    if (c.key === 'ten') return lkHv(h.studentId, h.ten);
+    if (c.key === 'ten') return tenT(h);
     if (c.key === 'lop') return lkLop(h.classId, h.lop);
     if (c.key === 'kn') return <b className="font-semibold">{h.kn}</b>;
     if (c.key === 'truoc') return <span className="whitespace-nowrap"><span className="text-dim">MT{h.truoc.mt}</span> <b className="ml-1 font-semibold tabular-nums">{fmtBand(h.truoc.v)}</b></span>;
@@ -292,7 +294,7 @@ export function BangLuotPanel({ tieuDe, loai = t('Số · Test + SOS'), data, lo
   };
   const theT = (h: HT) => (
     <div className="grid gap-1">
-      <div className="flex items-baseline gap-2 text-[14px]">{lkHv(h.studentId, h.ten)}
+      <div className="flex items-baseline gap-2 text-[14px]">{tenT(h)}
         <span className="ml-auto whitespace-nowrap text-[13px] text-dim">{t('Kỳ vọng')} <b className="text-[14px] font-semibold tabular-nums text-[color:var(--text)]">{h.kyVong === null ? '—' : fmtBand(h.kyVong)}</b></span>
       </div>
       <div className="text-[14px]">{lkLop(h.classId, h.lop)}{!knNhan && <> · <b className="font-semibold">{h.kn}</b></>}</div>

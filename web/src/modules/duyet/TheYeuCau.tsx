@@ -90,7 +90,7 @@ export function TheYeuCau({ yc, onXong, gon, laNguoiXin, chon, nhanManh, onThemP
   const [baoLai, setBaoLai] = useState(true);
   const giaoBaoLai = yc.loai === 'thu_hoi_y_thuc' && yc.trangThai === 'cho' && yc.duLieu?.daBaoPh === true && baoLai;
   const conKhoa = useKhoaGiay(giaoBaoLai);
-  const [moHet, setMoHet] = useState(!!panel);
+  const [moHet, setMoHet] = useState(!!panel || (!!gon && yc.loai === 'ket_thuc_pa'));   // trong Case: Head đọc đủ lý do trước khi bấm
   /* PR-CT: Duyệt thẻ Đề xuất chuyển lớp = mở panel ra lệnh điền sẵn (Quản lý sửa lớp, tuần rồi `Duyệt và quyết định`). */
   const [moChuyenLop, setMoChuyenLop] = useState(false);
   const nutMo = useRef<HTMLButtonElement | null>(null);

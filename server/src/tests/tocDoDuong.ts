@@ -104,6 +104,11 @@ export const DUONG_DO: MucDo[] = [
     maChuDich: { GVCN: 403 },
   },
   { trang: 'Phân tích QL', vai: ['QL', 'QT'], url: '/phan-tich/hieu-qua-pa?tg=26' },
+  /* 39c: Kỹ năng và phương án — bảng + hai kiểu danh sách mở từ ô (`tang` = khung Trước · Sau, `duoi` = cùng tập bảng con số). */
+  { trang: 'Phân tích QL', vai: ['QL', 'QT', 'GVCN'], url: '/phan-tich/ky-nang-pa?ct=ft&tg=26', maChuDich: { GVCN: 403 } },
+  { trang: 'Phân tích QL', vai: ['QT'], url: '/phan-tich/ky-nang-pa?ct=thuong&tg=26' },
+  { trang: 'Phân tích · panel bảng', vai: ['QL', 'QT'], url: '/phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=tang' },
+  { trang: 'Phân tích · panel bảng', vai: ['QL', 'QT'], url: '/phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=duoi' },
   {
     trang: 'Phân tích QL', vai: ['QL', 'QT', 'GVCN'], url: '/phan-tich/y-thuc',
     maChuDich: { GVCN: 403 },
@@ -614,6 +619,7 @@ export const DUONG_DO: MucDo[] = [
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/cycles/{loTrinhHv}/han-sau-thi' },
   { trang: 'Hồ sơ HV', vai: ['QL', 'QT', 'GVCN', 'GVBM'], url: '/students/{hv}/case-topics' },
   { trang: 'Hồ sơ lớp FT', vai: ['QL', 'QT', 'GVCN'], url: '/classes/{lopFT}/issue-board/needs-evaluation?category=academic' },
+  { trang: 'Hồ sơ lớp FT', vai: ['QT'], url: '/classes/{lopChuaGhi}/phan-tich-lop/needs-evaluation' },   // 39c: lớp mẫu có PA chưa ghi kết quả (lớp trên có 0 dòng nên không đo được danh sách)
   { trang: 'Hồ sơ lớp thường', vai: ['QL', 'QT', 'GVCN_THUONG'], url: '/regular/classes/{lopThuong}/sheet' },
   { trang: 'Quản trị', vai: ['QT'], url: '/admin/permissions/matrix' },
   { trang: 'Quản trị', vai: ['QT'], url: '/admin/routes' },
@@ -888,6 +894,14 @@ export const TRAN: Record<string, number> = {
   'QL /phan-tich/hieu-qua-pa': 21,
   'QT /phan-tich/hieu-qua-pa': 21,
   'GVCN /phan-tich/hieu-qua-pa': 14,
+  'QL /phan-tich/ky-nang-pa?ct=ft&tg=26': 21,   // 39c: đo 11
+  'QT /phan-tich/ky-nang-pa?ct=ft&tg=26': 21,   // 39c: đo 11
+  'GVCN /phan-tich/ky-nang-pa?ct=ft&tg=26': 12,   // 39c: đo 2
+  'QT /phan-tich/ky-nang-pa?ct=thuong&tg=26': 21,   // 39c: đo 11
+  'QL /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=tang': 21,   // 39c: đo 11
+  'QT /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=tang': 21,   // 39c: đo 11
+  'QL /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=duoi': 23,   // 39c: đo 13
+  'QT /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=duoi': 23,   // 39c: đo 13
   'QL /phan-tich/hieu-qua-pa?tg=26': 21,
   'QT /phan-tich/hieu-qua-pa?tg=26': 21,
   'QL /phan-tich/y-thuc': 21,
@@ -1058,9 +1072,9 @@ export const TRAN: Record<string, number> = {
   'GVCN_THUONG /classes/3/issue-board/o?category=overall&cot=overall&kind=mt1': 11,
   'QT /classes/3/issue-board/o?category=overall&cot=overall&kind=mt1': 11,
   'QL /classes/3/phan-tich-lop': 23,
-  'GVCN /classes/3/phan-tich-lop': 17,   // TL-NEN: đo 7 (trước 13)
-  'GVBM /classes/3/phan-tich-lop': 17,   // TL-NEN: đo 7 (trước 13)
-  'GVCN_THUONG /classes/3/phan-tich-lop': 17,   // TL-NEN: đo 7 (trước 13)
+  'GVCN /classes/3/phan-tich-lop': 22,   // 39c: đo 17 (thêm bảng kỹ năng, bớt /issue-board mỗi lần mở dòng)
+  'GVBM /classes/3/phan-tich-lop': 22,   // 39c: đo 17 (thêm bảng kỹ năng, bớt /issue-board mỗi lần mở dòng)
+  'GVCN_THUONG /classes/3/phan-tich-lop': 22,   // 39c: đo 17 (thêm bảng kỹ năng, bớt /issue-board mỗi lần mở dòng)
   'QT /classes/3/phan-tich-lop': 22,
   'QL /classes/3/y-thuc': 32,   // PR-79: +1 câu cố định cả 5 vai — việc con của mọi tuyến một lô (`themViecCon`) ·   // PR-D: +2 câu cố định cả 5 vai — lượt SOS còn mở của lớp (số tab "Tình hình học tập") + tuyến các lượt đó một lô (màu theo hạn) ·   // N282 (PR-78): +1 câu cố định cả 5 vai — bước Meeting của lần RP4 + Meeting (bộ demo có) đọc người giữ vai (`nguoiGiuVai`, nhớ request, không theo số dòng) ·   // PR-70 N278 ②: Meeting CX Head duyệt còn việc TVV mở (không còn "Đã thực hiện · PH dự" tự đóng) → tóm tắt tuyến thêm một lần xử lý, dựng theo lô (+2–3 câu, không theo số dòng) — đo 28 / 29 / 30 / 29 / 27
   'GVCN /classes/3/y-thuc': 33,
@@ -1140,7 +1154,7 @@ export const TRAN: Record<string, number> = {
   'GVCN_THUONG /classes/6/overview': 52,   // TD2-a: đo 74 → max(đo+10, ⌈đo×1,3⌉), cũ 100; TL-NEN: đo 46 (trước 63); TL-HVL: đo 41 (trước 45)
   'QL /classes/6/phan-tich-lop': 23,
   'QT /classes/6/phan-tich-lop': 22,
-  'GVCN_THUONG /classes/6/phan-tich-lop': 17,   // TL-NEN: đo 7 (trước 13)
+  'GVCN_THUONG /classes/6/phan-tich-lop': 18,   // 39c: đo 14
   'QL /classes/6/y-thuc': 23,
   'QT /classes/6/y-thuc': 22,
   'GVCN_THUONG /classes/6/y-thuc': 23,
@@ -1487,6 +1501,7 @@ export const TRAN: Record<string, number> = {
   'GVBM /students/{hv}/case-topics': 21,   // đo 11
   'QL /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 15,   // đo 5
   'QT /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 15,   // đo 5
+  'QT /classes/{lopChuaGhi}/phan-tich-lop/needs-evaluation': 25,   // 39c
   'GVCN /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 15,   // đo 5
   'QL /regular/classes/{lopThuong}/sheet': 26,   // đo 16
   'QT /regular/classes/{lopThuong}/sheet': 24,   // đo 14
@@ -1807,6 +1822,14 @@ export const TRAN_DONG: Record<string, number> = {
   'QL /phan-tich/hieu-qua-pa': 200,   // đo 150
   'QT /phan-tich/hieu-qua-pa': 290,   // đo 223
   'GVCN /phan-tich/hieu-qua-pa': 51,   // đo 1
+  'QL /phan-tich/ky-nang-pa?ct=ft&tg=26': 849,   // 39c: đo 653
+  'QT /phan-tich/ky-nang-pa?ct=ft&tg=26': 1419,   // 39c: đo 1091
+  'GVCN /phan-tich/ky-nang-pa?ct=ft&tg=26': 51,   // 39c: đo 1
+  'QT /phan-tich/ky-nang-pa?ct=thuong&tg=26': 839,   // 39c: đo 645
+  'QL /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=tang': 762,   // 39c: đo 586
+  'QT /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=tang': 1282,   // 39c: đo 986
+  'QL /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=duoi': 1083,   // 39c: đo 833
+  'QT /phan-tich/ky-nang-pa/o?ct=ft&tg=26&kn=listening&dong=&cot=duoi': 1896,   // 39c: đo 1458
   'QL /phan-tich/hieu-qua-pa?tg=26': 200,   // đo 150
   'QT /phan-tich/hieu-qua-pa?tg=26': 302,   // đo 232
   'QL /phan-tich/y-thuc': 605,   // đo 465
@@ -1925,11 +1948,11 @@ export const TRAN_DONG: Record<string, number> = {
   'GVBM /classes/{lopFT}/issue-board?category=listening': 185,   // đo 135
   'GVCN_THUONG /classes/{lopFT}/issue-board?category=listening': 185,   // đo 135
   'QT /classes/{lopFT}/issue-board?category=listening': 185,   // đo 135
-  'QL /classes/{lopFT}/phan-tich-lop': 957,   // đo 736
-  'GVCN /classes/{lopFT}/phan-tich-lop': 957,   // đo 736
-  'GVBM /classes/{lopFT}/phan-tich-lop': 957,   // đo 736
-  'GVCN_THUONG /classes/{lopFT}/phan-tich-lop': 957,   // đo 736
-  'QT /classes/{lopFT}/phan-tich-lop': 957,   // đo 736
+  'QL /classes/{lopFT}/phan-tich-lop': 1240,   // 39c: đo 948 (trước 736), thay /issue-board (135) mỗi lần mở dòng
+  'GVCN /classes/{lopFT}/phan-tich-lop': 1240,   // 39c: đo 948 (trước 736), thay /issue-board (135) mỗi lần mở dòng
+  'GVBM /classes/{lopFT}/phan-tich-lop': 1240,   // 39c: đo 948 (trước 736), thay /issue-board (135) mỗi lần mở dòng
+  'GVCN_THUONG /classes/{lopFT}/phan-tich-lop': 1240,   // 39c: đo 948 (trước 736), thay /issue-board (135) mỗi lần mở dòng
+  'QT /classes/{lopFT}/phan-tich-lop': 1240,   // 39c: đo 948 (trước 736), thay /issue-board (135) mỗi lần mở dòng
   'TVV /classes/{lopFT}/bao-cao-ph': 51,   // đo 1
   'QL /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 184,   // đo 134
   'GVCN /classes/{lopFT}/chu-da-ghi?tu=2026-06-01&den=2026-09-28': 184,   // đo 134
@@ -2378,6 +2401,7 @@ export const TRAN_DONG: Record<string, number> = {
   'GVBM /students/{hv}/case-topics': 66,   // đo 16
   'QL /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 99,   // đo 49
   'QT /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 99,   // đo 49
+  'QT /classes/{lopChuaGhi}/phan-tich-lop/needs-evaluation': 99,   // 39c
   'GVCN /classes/{lopFT}/issue-board/needs-evaluation?category=academic': 99,   // đo 49
   'QL /regular/classes/{lopThuong}/sheet': 171,   // đo 121
   'QT /regular/classes/{lopThuong}/sheet': 169,   // đo 119

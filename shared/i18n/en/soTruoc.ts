@@ -8,7 +8,6 @@ export const EN_SO_TRUOC = {
     'Compares the SOS level with the same student’s previous marked MT in the same course, even if that MT is outside the period shown or in another class. A lighter level is Progress, an equal one is Keep (Pass → Pass included), a heavier one is Worse. If either MT is missing scores there is no comparison, so the three columns add up to less than the MT column.',
   'MT1, chưa có MT trước': 'MT1, no previous MT',
   'Xem theo': 'View by',
-  'Hết SOS': 'No longer SOS',
   'Nhẹ hơn': 'Lighter',
   'Vẫn SOS, tăng điểm': 'Still SOS, score up',
   'Vẫn SOS, chưa tăng': 'Still SOS, score not up',

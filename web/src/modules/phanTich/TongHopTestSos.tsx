@@ -16,14 +16,14 @@ import { useDienThoai } from '../../ui/TheDong.tsx';
 import { DaiChiSo, DauThe, DINH_TRAI, DOAN, doanNut, NutXemToanBo, NutXuat, RongDau, SO_TRONG_CHIP, SoO as OSo, VaoHangLoc, type ChiSo } from './dungChung.tsx';
 import { NganXuatTest } from '../test/NganXuatTest.tsx';
 import { PhanTrang, usePhanTrang } from '../../ui/PhanTrang.tsx';
-import { HieuQuaPa } from './HieuQuaPa.tsx';
+import { KyNangPhuongAn } from './KyNangPhuongAn.tsx';
 import { napDanhSach, ptX, sheetDanhSachHoacLoi, sheetTuBangCu, soX, xuatBaoCao } from './xuatV2.ts';
 import type { SheetDep } from '../../lib/xlsxDep.ts';
 import { NGON_NGU, dich, t } from '@shared/i18n/index.ts';
 import {
   CHUONG_TRINH_LABEL, GOI_Y_XU_LY, THEO_DONG, THEO_DONG_COT_DAU, THEO_DONG_DANH_TU,
-  NHAN_NHOM_CON, NHOM_COT, bangXuatTongHop, cotHienDaLuu, cotSoLieu, cotTheoDuLieu, cotTongHopFor, mauOKetQua, mondayOfDate, ngay, nhanKhoang, nhomCotLabel, nhomCotNhanNgan, oKhongApDung,
-  type ChuongTrinh, type CotTongHop, type DongHieuQuaPa, type HieuQuaPaKetQua, type DongTongHop, type KhoangNgay, type MauOKetQua, type NhomCot, type TheoDong, type TongHopKetQua,
+  NHAN_NHOM_CON, NHOM_COT, bangXuatTongHop, cotHienDaLuu, cotSoLieu, cotTheoDuLieu, cotTongHopFor, mauOKetQua, mondayOfDate, ngay, nhanKhoang, nhomCotLabel, nhomCotNhanNgan, oKhongApDung, bangXuatKyNangPa,
+  type ChuongTrinh, type CotTongHop, type KyNangPaKq, type DongTongHop, type KhoangNgay, type MauOKetQua, type NhomCot, type TheoDong, type TongHopKetQua,
 } from '@shared/domain/index.ts';
 
 const KHOA_LUU_COT_HIEN = 'pisa.phan-tich.tong-hop.cot-hien';
@@ -94,8 +94,8 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
 
   const branches = useApi<any[]>('/ref/branches');
   /* PR-5: bảng PA đã nạp ở khối cuối trang — Excel dùng lại, không gọi thêm. */
-  const paRef = useRef<HieuQuaPaKetQua | null>(null);
-  const nhanPa = useRef((d: HieuQuaPaKetQua | null) => { paRef.current = d; }).current;
+  const paRef = useRef<KyNangPaKq | null>(null);
+  const nhanPa = useRef((d: KyNangPaKq | null) => { paRef.current = d; }).current;
   /* N218: Chuyên viên Xếp lịch — ô Lớp mọi chi nhánh; số Case chỉ đọc (không mở danh sách Case), không khối PA. */
   const { anPhanRieng } = useChiNhanhPhanTich();
   const anCotChiNhanh = !!branchId || (branches.data?.length ?? 0) <= 1;
@@ -188,7 +188,7 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
   const className = tenLop;   // K7-06: trang đã nạp `/ref/classes`
 
   /*
-   * PR-5 Excel (đặc tả 7): sheet Test + SOS = ĐỦ cột Excel cũ (`bangXuatTongHop`, giữ "Cột hiện") có định dạng · PA do GV thêm · PA theo quy chế (dữ liệu khối PA
+   * PR-5 Excel (đặc tả 7): sheet Test + SOS = ĐỦ cột Excel cũ (`bangXuatTongHop`, giữ "Cột hiện") có định dạng · Kỹ năng và phương án (dữ liệu khối cuối trang
    * đã nạp) · Danh sách = lượt của hàng Tổng (panel `cot=luot`, gọi lúc bấm Xuất).
    */
   async function xuatExcel() {
@@ -199,14 +199,11 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
     ].filter(Boolean).join(' · ');
     const aoa = bangXuatTongHop(goc!, cotHien, moTa);   // Excel: dữ liệu đủ (kể cả dòng chỉ Checkpoint)
     const pa = anPhanRieng ? null : paRef.current;
-    const bangPa = (ten: string, hang: readonly DongHieuQuaPa[]): SheetDep => ({ ten,
-      dau: [[t('Vấn đề · PA'), t('PA có kết quả'), t('Có cải thiện'), '%', t('Học viên'), t('Gợi ý')]],
-      hang: hang.flatMap((h) => [h, ...(h.con ?? [])].map((x, i) => [i ? `    ${dich(x.nhan)}` : dich(x.nhan), x.soPa, soX(x.caiThien, 'vuot'), ptX(x.caiThien, x.soPa), x.hocVien,
-        x.nenDung ? t('Nên dùng') : x.itDuLieu ? t('Ít dữ liệu') : ''])) });
+    const bangPa = (d: KyNangPaKq): SheetDep => { const [dau, ...hang] = bangXuatKyNangPa(d); return { ten: ct === 'thuong' ? t('Môn và bổ trợ') : t('Kỹ năng và phương án'), dau: [dau.map(String)], hang }; };
     const ds = await napDanhSach(`/phan-tich/tong-hop/o?${query}&khoa=tong&cot=luot`);
     xuatBaoCao({ bao: ct === 'thuong' ? t('Test') : 'SOS', cn: branchName, ct, khoang, homNay: demoDate }, [
       sheetTuBangCu(ct === 'thuong' ? t('Test') : t('Test + SOS'), aoa),
-      ...(pa ? [bangPa(t('PA do GV thêm'), pa.gvThem.hang), bangPa(t('PA theo quy chế'), pa.quyChe.hang)] : []),
+      ...(pa ? [bangPa(pa)] : []),
       sheetDanhSachHoacLoi(ds),
     ]);
   }
@@ -494,8 +491,8 @@ export function TongHopTestSos({ branchId, ct, khoang, classId, tenLop }: {
             </Card>
           )}
     </div>
-    {/* V2 (đặc tả 4, 9.6): khối "PA nào hiệu quả" (= tab Hiệu quả PA cũ) cùng trang, dưới bảng; link cũ `goc=hieu-qua-pa` cuộn tới `#khoi-pa`. */}
-    {!anPhanRieng && <div className="mt-3"><HieuQuaPa branchId={branchId} ct={ct} khoang={khoang} classId={classId} onData={nhanPa} /></div>}
+    {/* V2 (đặc tả 4, 9.6): khối "Kỹ năng và phương án" (39c, thay "PA nào hiệu quả") cùng trang, dưới bảng; link cũ `goc=hieu-qua-pa` cuộn tới `#khoi-pa`. */}
+    {!anPhanRieng && <div className="mt-3"><KyNangPhuongAn branchId={branchId} ct={ct} khoang={khoang} classId={classId} kyNang={goc?.kyNang ?? null} onData={nhanPa} /></div>}
         {moXuat && demoDate && (
       <NganXuatTest onDong={() => setMoXuat(false)} lich={ct === 'thuong' ? null : { branchId, classIds: classId ? [classId] : [] }}
         diem={{ khung: ct === 'thuong' ? 'thuong' : 'ft', chiNhanh: branchId, lop: classId ? { id: classId, ma: className ?? `#${classId}` } : null,

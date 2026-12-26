@@ -739,7 +739,7 @@ export async function runPrDonATests(t: YThucTestKit) {
     '/cases': 'UI-HO-SO-LOP: bảng hồ sơ lớp (Case + PA) — không gọi ở Tổng quan',
     '/my-work/vua-xong': 'VX-WEB: mục "Vừa xong 7 ngày" — chỉ khi MỞ mục (gập sẵn); đo ở DUONG_DO `/my-work/vua-xong`',
     '/ref/periods': 'Filters.tsx — bộ lọc tuần, Tổng quan không vẽ', '/ref/period-window': 'Filters.tsx — như trên',
-    '/phan-tich/hieu-qua-pa': 'tab Phân tích — khi bấm tab', '/phan-tich/giao-vien': 'tab Phân tích',
+    '/phan-tich/hieu-qua-pa': 'tab Phân tích — khi bấm tab', '/phan-tich/ky-nang-pa': 'tab Phân tích › SOS — khi bấm tab', '/phan-tich/giao-vien': 'tab Phân tích',
     '/phan-tich/tong-hop': 'tab Phân tích', '/phan-tich/y-thuc': 'tab Phân tích', '/xuat-mt/xem-truoc': 'tab Phân tích › Xuất',
     '/giao-vien': 'bảng Theo giáo viên — tab Phân tích', '/metrics/': 'SoLieu / OSo — mở danh sách khi bấm ô (ô số lúc mở trang kiểm riêng ở dưới)',
     '/ref/classes': 'Header — gợi ý lớp ở ô tìm thanh trên, chỉ khi gõ ≥ 2 chữ (TAI-NHANH 02/11; trước gọi mỗi lần mở trang)',
