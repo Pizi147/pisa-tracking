@@ -3,7 +3,7 @@ import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { maNhomHopLe, cauHinh, DANH_MUC_DOI,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, CONFIRM_EDIT_REASON, URGENCY_LEVELS, academicSupportFor, caseTopicLabel, coNguoiPa, issueBranchOf, MOC_QUY_CHE_SOS, tenMonNgan,
   hanXacNhan, issuesForTopic, kiemGhiRoKhac, laKhac, mocQuyChe, ngay, reasonNeedsText, tenCaseSos, hanKhiDat, hanKhiDoiMoc, hanKyGhiKetQua, hanTuNgay, paKyCua, MOC_DAT_KY_VONG, HAN_HANG,
-  type AcademicSupportPreset, type AcademicSupportSpan, type CaseDismissReason, type MilestoneKind, nhanBaiThuong, duocHoanTacPa, quyCheNangHon, canHeadDuyetGiu, LUA_CHON_PA, TRAN_CHU, vuotTran, LY_DO_TU_CHOT_PA, LUOT_DA_XOA_SQL, CHU_TOI_THIEU_CASE } from '../../../shared/domain/index.ts';
+  type AcademicSupportPreset, type AcademicSupportSpan, type CaseDismissReason, type MilestoneKind, nhanBaiThuong, duocHoanTacPa, quyCheNangHon, canHeadDuyetGiu, LUA_CHON_PA, TRAN_CHU, vuotTran, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, gonMau, LY_DO_TU_CHOT_PA, LUOT_DA_XOA_SQL, CHU_TOI_THIEU_CASE } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, conflict, diffDays, isIsoDate, loi, forbidden, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
@@ -456,9 +456,10 @@ export function kiemNoiDungCase(topic: string | null, ct: string | null, input: 
   }
   const urgency = String(input.urgency ?? '');
   if (!(URGENCY_LEVELS as readonly string[]).includes(urgency)) throw badRequest('Chọn mức độ gấp.');
-  const moTa = String(input.moTa ?? '').trim();
+  const guiMoTa = String(input.moTa ?? '').trim();
+  const moTa = guiMoTa === (o.moTaCu ?? '').trim() ? guiMoTa : gonMau(guiMoTa, MAU_MO_TA_CASE);   // chữ đang lưu gửi lại y nguyên thì không đổi
   /* Hotfix 15/10 (L2): Case MT nguyên nhân từ ô — nhận xét của bài thay Mô tả, không đòi. */
-  if (moTa.length < CHU_TOI_THIEU_CASE && !(o.khongDoiMoTa && !moTa)) throw loi(400, 'Mô tả cần ít nhất {n} ký tự — sai ở đâu, bài hay buổi nào.', { n: CHU_TOI_THIEU_CASE });
+  if (chuThat(moTa, MAU_MO_TA_CASE).length < CHU_TOI_THIEU_CASE && !(o.khongDoiMoTa && !moTa)) throw loi(400, 'Mô tả cần ít nhất {n} ký tự — sai ở đâu, bài hay buổi nào.', { n: CHU_TOI_THIEU_CASE });
   if (vuotTran(moTa, TRAN_CHU.moTaCase, o.moTaCu)) throw loi(400, '{ten}: Tối đa {toiDa} ký tự (đang có {n}).', { ten: 'Mô tả', toiDa: TRAN_CHU.moTaCase, n: moTa.length });   // N35
   const tenGiua = String(input.tenGiua ?? '').trim();
   if (tenGiua.length < 3 || tenGiua.length > 80) throw badRequest('Tên Case (phần giữa) cần từ 3 đến 80 ký tự.');
@@ -507,7 +508,7 @@ export function xacNhanCase(p: Principal, caseId: number, input: {
   const giuNhom = maNhomCuaCase(c.id);
   const boNhom = maNhomHopLe(c.topic as string, ct, giuNhom);
   if (nhom.slice(1).some((x) => !boNhom.has(x))) throw loi(400, 'Phân loại đã chọn không thuộc bộ phân loại của {chuDe}.', { chuDe: caseTopicLabel(c.topic ?? '', ct) }, DANH_MUC_DOI);
-  const moTaGui = String(input.moTa ?? '').trim();
+  const moTaGui = gonMau(String(input.moTa ?? ''), MAU_MO_TA_CASE);
   const { primaryCode, observation, urgency, moTa, tenGiua } = kiemNoiDungCase(c.topic, ct, {
     ...input, primaryCode: nhom[0] ?? null,
     /* OV-12c: "Khác" không còn ô Ghi rõ riêng — Mô tả ngắn là phần ghi rõ. */
@@ -816,8 +817,8 @@ function xacNhanPaQuyCheGoc(p: Principal, interventionId: number, input: VaoXacN
   if (typeof input.description !== 'string' || !input.description.trim()) {
     throw badRequest('Thiếu mô tả PA — ghi hướng dẫn, trọng tâm và ai thực hiện rồi mới xác nhận.');
   }
-  const description = input.description.trim();
-  if (description.length < CHU_TOI_THIEU_CASE) throw loi(400, 'Mô tả PA cần ít nhất {n} ký tự — nêu hướng dẫn, trọng tâm và ai thực hiện.', { n: CHU_TOI_THIEU_CASE });
+  const description = gonMau(input.description, MAU_NOI_DUNG_PA);
+  if (chuThat(description, MAU_NOI_DUNG_PA).length < CHU_TOI_THIEU_CASE) throw loi(400, 'Mô tả PA cần ít nhất {n} ký tự — nêu hướng dẫn, trọng tâm và ai thực hiện.', { n: CHU_TOI_THIEU_CASE });
   if (vuotTran(description, TRAN_CHU.noiDungPa, iv.description)) throw loi(400, '{ten}: Tối đa {toiDa} ký tự (đang có {n}).', { ten: 'Mô tả ngắn', toiDa: TRAN_CHU.noiDungPa, n: description.length });   // N35
   /* PR-PA (§8): như Sửa PA — không gửi khoá người = giữ người máy gán. */
   const { performerUserId, performerName } = nguoiSauSua(p, iv, input);

@@ -1,0 +1,36 @@
+import { createContext, useContext, useEffect, useRef, type TextareaHTMLAttributes } from 'react';
+import { dienMau, viDuMau, type Mau } from '@shared/domain/index.ts';
+
+/** Kỹ năng của Case đang mở: chọn ví dụ mờ sau nhãn. */
+export const KyNangMau = createContext<string | null>(null);
+
+/** Con trỏ về cuối dòng nhãn đầu, sau khi trình duyệt đặt con trỏ theo chỗ bấm. */
+export const veNhanDau = (el: HTMLTextAreaElement | null): void => {
+  requestAnimationFrame(() => {
+    if (!el || document.activeElement !== el) return;
+    const i = el.value.indexOf('\n'), p = i < 0 ? el.value.length : i;
+    el.setSelectionRange(p, p);
+  });
+};
+
+/** Đợt 39b (N479, N494): ô nhiều dòng có nhãn điền sẵn. Chỉ có nhãn thì nơi gọi vẫn nhận chữ trống: không thành "đang sửa", không gửi. */
+export function OMau({ mau, value, onChange, autoFocus, kyNang, ...r }: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange' | 'placeholder'> & {
+  /** Không truyền = kỹ năng của Case đang mở. */ kyNang?: string | null; mau: Mau; value: string; onChange: (v: string) => void;
+}) {
+  const o = useRef<HTMLTextAreaElement>(null), mo = useRef<HTMLDivElement>(null);
+  const kn = useContext(KyNangMau);
+  const viDu = viDuMau(mau, kyNang ?? kn);
+  const trong = dienMau('', mau);
+  useEffect(() => { if (autoFocus) { o.current?.focus(); if (!value.trim()) veNhanDau(o.current); } }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const hien = value.trim() ? value : trong;
+  return (
+    <span className="relative block">
+      <textarea className="field block w-full" {...r} ref={o} value={hien} onScroll={() => { if (mo.current && o.current) mo.current.scrollTop = o.current.scrollTop; }}
+        onChange={(e) => onChange(e.target.value.trim() === trong.trim() ? '' : e.target.value)} />
+      {/* Ví dụ mờ sau nhãn chưa có chữ: lớp chữ trùng khít ô, chữ thật ẩn đi. */}
+      {viDu.length > 0 && <div ref={mo} aria-hidden className="field pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words !border-transparent !bg-transparent">
+        {hien.split('\n').map((l, i) => { const v = viDu[mau.findIndex((n) => l.trim() === `${n}:`)]; return <div key={i}><span className="invisible">{l || ' '}</span>{v && <span className="text-[color:var(--o-nhap-goi-y)]">{v}</span>}</div>; })}
+      </div>}
+    </span>
+  );
+}

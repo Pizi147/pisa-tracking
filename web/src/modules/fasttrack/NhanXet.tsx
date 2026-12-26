@@ -8,8 +8,9 @@
  *   NhomTaiCho  Chip tại chỗ của hồ sơ MT: bấm là lưu (bỏ chip cuối cũng lưu — LUAT-NX-MT).
  */
 import { useEffect, useRef, useState } from 'react';
-import { CAU_THIEU_NHAN_XET, NHAN_XET_MT_TOI_THIEU, NHAN_XET_TOI_DA, issueLabel, issuesForTopic } from '@shared/domain/index.ts';
+import { CAU_THIEU_NHAN_XET, MAU_MO_TA_CASE, chuThat, dienMau, gonMau, type Mau, NHAN_XET_MT_TOI_THIEU, NHAN_XET_TOI_DA, issueLabel, issuesForTopic } from '@shared/domain/index.ts';
 import { NutChon } from '../../ui/ui.tsx';
+import { veNhanDau } from '../../ui/OMau.tsx';
 import { DemChu } from '../../ui/KhungPanel.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
 
@@ -26,7 +27,9 @@ export function viDuNhanXet(kyNang: string | null | undefined): string {
  * Ô nhận xét tại chỗ của hồ sơ Mock: tự cao theo chữ, lưu khi rời ô hoặc Ctrl+Enter, trạng thái lưu nhỏ bên phải nhãn.
  * Lỗi mạng: giữ chữ đã gõ, hiện "Chưa lưu — thử lại" (bấm để gửi lại).
  */
-export function ONhanXet({ nhan, phu, giaTri, onLuu, nenCo = false, kyNang = null, toiDa = NHAN_XET_TOI_DA }: {
+export function ONhanXet({ nhan, phu, giaTri, onLuu, nenCo = false, kyNang = null, toiDa = NHAN_XET_TOI_DA, mau = null }: {
+  /** Đợt 39b: ô MT dưới kỳ vọng — bấm vào ô trống thì điền nhãn; rời ô mà chỉ có nhãn thì về trống, không gửi. */
+  mau?: Mau | null;
   /** N35: trần ký tự — nhận xét MT (FT) `TRAN_CHU.nhanXetMt` (500); lớp thường giữ `NHAN_XET_TOI_DA`. Quá trần: không gửi, chữ giữ trong ô. */
   toiDa?: number;
   nhan: string; phu?: string | null; giaTri: string | null; onLuu: (v: string | null) => Promise<boolean>;
@@ -48,14 +51,16 @@ export function ONhanXet({ nhan, phu, giaTri, onLuu, nenCo = false, kyNang = nul
   }, [nhap]);
   const luu = async () => {
     if (tt === 'dang') return;
-    if (nhap.trim() === (giaTri ?? '').trim()) { sua.current = false; return; }
+    const gui = mau ? gonMau(nhap, mau) : nhap.trim();
+    if (!gui) setNhap('');
+    if (gui === (mau ? gonMau(giaTri ?? '', mau) : (giaTri ?? '').trim())) { sua.current = false; return; }
     if (nhap.trim().length > toiDa) { setTt('dai'); return; }   // N35 (chữ cũ dài không đổi đã thoát ở dòng trên)
     setTt('dang');
-    const ok = await onLuu(nhap.trim() || null);
+    const ok = await onLuu(gui || null);
     setTt(ok ? 'xong' : 'loi');
     if (ok) sua.current = false;
   };
-  const nhacNx = nenCo && nhap.trim().length < NHAN_XET_MT_TOI_THIEU;
+  const nhacNx = nenCo && chuThat(nhap, MAU_MO_TA_CASE).length < NHAN_XET_MT_TOI_THIEU;
   return (
     <label className="block min-w-0">
       <span className="flex items-baseline gap-2 text-xs text-slate-400">
@@ -77,6 +82,7 @@ export function ONhanXet({ nhan, phu, giaTri, onLuu, nenCo = false, kyNang = nul
         title={nhacNx ? CAU_THIEU_NHAN_XET['ghi-nhan-xet'] : undefined} aria-description={nhacNx ? CAU_THIEU_NHAN_XET['ghi-nhan-xet'] : undefined}
         value={nhap} placeholder={viDuNhanXet(kyNang)}
         onChange={(e) => { sua.current = true; setNhap(e.target.value); if (tt !== 'dang') setTt('idle'); }}
+        onFocus={() => { if (mau && !nhap.trim()) { setNhap(dienMau('', mau)); veNhanDau(o.current); } }}
         onBlur={() => void luu()}
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void luu(); } }} />
     </label>

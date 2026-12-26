@@ -570,7 +570,7 @@ export async function runPrPaTests(t: YThucTestKit) {
     assert(khoa({ ...tutor, soBuoi: '0', description: 'ngắn' }) === 'noi-dung,so-buoi', 'nội dung < 8 + Số buổi 0');
     assert(khoa({ ...tutor, kind: 'teaching_adjust', soBuoi: 'abc' }) === '', 'loại không Số buổi: bỏ qua ô Số buổi');
     assert(khoa({ ...tutor, description: 'Mười bốn ký tự' }, { toiThieu: 15 }) === 'noi-dung', 'Xác nhận PA ≥ 15');
-    assert(khoa({ ...tutor, kind: 'other_proposal' }) === 'ghi-ro', 'PA Khác cần Tên đề xuất');
+    assert(khoa({ ...tutor, kind: 'other_proposal' }) === 'ghi-ro', 'PA Khác cần Tên phương án');
     /* Sửa PA: PA vượt buổi (10 < đã dạy 12), mô tả cũ ngắn — sửa ô khác vẫn được; đổi Số buổi xuống dưới đã dạy → lỗi. */
     const goc = { ...tutor, description: 'ngắn', nguoi: { kieu: 'tai_khoan', id: 7, ten: 'GV cũ' } };
     assert(khoa({ ...goc, nguoi: null }, { daDay: 12, goc }) === '', 'ô không đổi không kiểm');
