@@ -10,6 +10,7 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
   const { paTotNhat, tiLeCap, bangXuatKyNangPa } = await import('../../../shared/domain/phanTich.ts');
   const { kyNangPa, oKyNangPa } = await import('../phanTich/kyNangPa.ts');
   const { tongHop } = await import('../phanTich/tongHop.ts');
+  const khoang: any = await import('../../../shared/domain/khoangThoiGian.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { createApp } = await import('../app.ts');
   const intake: any = await import('../classes/intake.ts');
@@ -303,5 +304,19 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     assert(!/HieuQuaPa/.test(tab) && /\{!anPhanRieng && <div[^>]*><KyNangPhuongAn /.test(tab), 'TongHopTestSos');
     assert(/id="khoi-pa"/.test(khoi) && /nut-loc/.test(khoi) && /cuon/.test(khoi) && /<Bang</.test(khoi) && !/<table/.test(khoi) && !/Nên dùng/.test(khoi), 'KyNangPhuongAn');
     assert(/'\/phan-tich\/ky-nang-pa'\)\) return t\('Số · Kỹ năng và phương án'\)/.test(doc('web/src/ui/BangLuotPanel.tsx')), 'đầu panel');
+  });
+
+  // ---------------------------------------------------------------- việc 4, 5
+  check('KP-T1 · góc SOS mở 3 tháng gần nhất, URL trống vẫn là mặc định; góc khác giữ 2 tuần', () => {
+    const md = khoang.khoangSosMacDinh('2026-10-14');
+    bang(md, { kieu: '2-tuan', tu: '2026-07-20', den: '2026-10-18' }, 'khoảng');
+    bang(khoang.thamSoKhoang(md, '2026-10-14', md), {}, 'không ghi URL');
+    bang(khoang.khoangTuUrl(new URLSearchParams(''), '2026-10-14', md), md, 'URL trống');
+    assert(/goc === 'tong-hop' \? khoangSosMacDinh\(homNay\)/.test(doc('web/src/modules/phanTich/PhanTich.tsx')), 'PhanTich.tsx');
+  });
+  check('KP-C1 · nút chi nhánh (có ghim) nổi: nền nhấn nhạt, viền 1,5 px màu nhấn, chữ 15 / 700, cao 38; ô khác không đổi', () => {
+    const css = doc('web/src/index.css'), luat = css.match(/\.o-cn:has\(> \.o-cn-ic\) \{([^}]*)\}/)?.[1] ?? '';
+    for (const x of ['height: 38px', '1.5px solid var(--accent)', 'var(--accent-soft)', 'var(--accent-strong)', 'font-size: 15px', 'font-weight: 700']) assert(luat.includes(x), `thiếu ${x}`);
+    assert(css.indexOf('.o-cn, .o-cn:has(> .o-cn-ic) { height: 44px; }') > css.indexOf('.o-cn:has(> .o-cn-ic) {'), 'điện thoại giữ 44');
   });
 }

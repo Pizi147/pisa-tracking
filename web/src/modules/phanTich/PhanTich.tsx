@@ -19,7 +19,7 @@ import { YThucPhoiHop } from './YThucPhoiHop.tsx';
 import { KheHangLoc, type PhamViPhanTich } from './dungChung.tsx';
 import { dich as dichGoc, t } from '@shared/i18n/index.ts';
 import {
-  GOC_NHIN, PERMISSIONS, chuongTrinhTuThamSo, gocNhinTuThamSo, khoangChiNhanhMacDinh, khoangPhanTichMacDinh, khoangTuUrl, nhanGocNhin, thamSoKhoang, thamSoXoaKhiDoiGoc,
+  GOC_NHIN, PERMISSIONS, chuongTrinhTuThamSo, gocNhinTuThamSo, khoangChiNhanhMacDinh, khoangPhanTichMacDinh, khoangSosMacDinh, khoangTuUrl, nhanGocNhin, thamSoKhoang, thamSoXoaKhiDoiGoc,
   type ChuongTrinh, type GocNhin, type KhoangNgay, tenVai, VAI_MO_TRANG,
 } from '@shared/domain/index.ts';
 
@@ -57,7 +57,8 @@ export function PhanTich() {
   /* 06/11: URL không ghi khoảng → 2 tuần gần nhất (Thứ Hai tuần trước → hết tuần này); link có tu / den / kieu theo link.
      Phân tích V2 (chủ SP 12/11): Chi nhánh là báo cáo DUY NHẤT mặc định một tháng (tuần của tháng chứa hôm nay); khoảng đã chọn vẫn giữ khi đổi tab (C29). */
   /* N122 ①: Bảng vận hành cũng mặc định các tuần của tháng hiện tại. */
-  const mdPt = goc === 'bao-cao' || goc === 'van-hanh' ? khoangChiNhanhMacDinh(homNay) : khoangPhanTichMacDinh(homNay);
+  const mdPt = goc === 'bao-cao' || goc === 'van-hanh' ? khoangChiNhanhMacDinh(homNay)
+    : goc === 'tong-hop' ? khoangSosMacDinh(homNay) : khoangPhanTichMacDinh(homNay);   // 39c (câu 7.5): SOS 3 tháng gần nhất
   const khoang = khoangTuUrl(params, homNay, mdPt);
   const classId = params.get('lop') ? Number(params.get('lop')) : null;
 
