@@ -10758,6 +10758,9 @@ await runPrDot39a3Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, cl
 /* Đợt 54 (N517): hạn PA theo lịch MT, kết thúc Case qua Head, rút trả lại + 3 ngày, xong sau giờ hạn là trễ. */
 const { runPrDot54Tests } = bocTep('prDot54', await import('./prDot54.tests.ts'));
 await runPrDot54Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
+/* Đợt 40a-1 (N484, N494): trang Test, khối Thiếu điểm. */
+const { runPrDot40a1Tests } = bocTep('prDot40a1', await import('./prDot40a1.tests.ts'));
+await runPrDot40a1Tests({ check, checkAsync, assert, conn, P, TODAY, addDays, classId } as any);
 /* CN-3a (rà #743): bất biến prTk trên DB CHUỖI ở cuối nhóm 1 — soi dữ liệu các tệp `GIU_CHUOI` + phần viết thẳng của tệp này (tệp độc lập đã có `[BB] <tệp>`). */
 if (NHOM === 1) {
   tepHienTai = '[BB] chuỗi';

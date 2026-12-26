@@ -111,6 +111,7 @@ export * from './baiTrenLop.ts';
 export * from './catLoTrinh.ts';
 export * from './chipSos.ts';
 export * from './khungLichTest.ts';
+export * from './thieuDiem.ts';
 export * from './khoangThoiGian.ts';
 export * from './phanTrang.ts';
 export * from './ketQuaThi.ts';

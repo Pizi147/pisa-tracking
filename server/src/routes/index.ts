@@ -194,6 +194,7 @@ import * as ownerSvc from '../cases/owner.ts';
 import * as regularSvc from '../normal/regular.ts';
 import * as chamSvc from '../cham/canCham.ts';
 import * as gvChamCotSvc from '../cham/gvChamCot.ts';
+import * as thieuDiemSvc from '../cham/thieuDiem.ts';
 import * as diemTheoLuotSvc from '../cham/diemTheoLuot.ts';
 
 export const api = Router();
@@ -1428,6 +1429,13 @@ api.get('/cham/lich-test', requireAuth, wrap((req) => {
   return chamSvc.lichTest(principalOf(req), periodId, cnBpxl(req, qInt(req, 'branchId')), demoToday(), {
     phamVi: pv === 'cua-toi' || pv === 'tat-ca' ? pv : null, classId: qInt(req, 'classId') ?? null, tvv: chamSvc.tvvLoc(principalOf(req), qStr(req, 'tvv')),
   });
+}));
+
+/** 40a-1 (N484, N494): khối Thiếu điểm — quyền ở `lopXemThieuDiem` (Head, GĐCN, Admin, Quản trị; GVCN lớp mình), `classId` ngoài quyền → 403. */
+api.get('/cham/thieu-diem', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  const p = principalOf(req);
+  return thieuDiemSvc.thieuDiem(p, { branchId: cnBpxl(req, qInt(req, 'branchId')), classId: qInt(req, 'classId') ?? null, tvv: chamSvc.tvvLoc(p, qStr(req, 'tvv')) });
 }));
 
 /** UX-2 (1): ô "Quá hạn chấm" của Lịch Test — `{ n, lop, khac, tieuDe }` từ `oQuaHanCham`; `?rows=1` thêm danh sách (panel `SoLieuO`, cùng hàm). */

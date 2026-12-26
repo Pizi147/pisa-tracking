@@ -31,6 +31,7 @@ import { demChamTest, laChungCua, lopChamChung, lopNhapDiemDuoc, type DemChamTes
 import { t } from '../../../shared/i18n/index.ts';
 import { sExTuan, type DongSEx } from './sExpert.ts';
 import { khoaCuaNguoi } from '../worklist/viecKhoa.ts';
+import { lopXemThieuDiem } from './thieuDiem.ts';
 
 /**
  * LOC-TVV (chủ SP 28/11): bộ lọc TVV của Lịch Test — chỉ em có `consultant_user_id` = TVV đó. Head / Quản trị / CX (+ Lead TVV) chọn TVV bất kỳ;
@@ -181,7 +182,7 @@ function gomGvMon(ds: readonly { ten: string; kn: string }[]): Record<string, st
 }
 
 /** Tên đợt trên dòng: FT gọi MT{n}; lớp thường gọi "Giữa khoá"/"Cuối khoá" — không bao giờ gọi đợt lớp thường là MT. */
-const dotLabelOf = (kind: string, attemptNo: number | null) =>
+export const dotLabelOf = (kind: string, attemptNo: number | null) =>
   (kind === 'mock' ? `MT${attemptNo ?? ''}` : nhanBai(khoaBai(kind, attemptNo)));   // OV-6b2: "Checkpoint 2"
 
 /** Thứ tự môn cố định L · R · W · S (W1, W2 của FT nằm chỗ W) — dòng nào cũng đọc cùng một thứ tự. */
@@ -645,6 +646,8 @@ export type LichTest = {
   tvv: { dang: number | null; ds: { id: number; ten: string }[] | null } | null;
   /** 39a-2: bài Chấm Test của người xem, cùng hàm và cùng số với Công việc. Không theo tuần đang xem, không theo bộ lọc TVV. */
   chamTest: DemChamTest;
+  /** 40a-1: người xem có lớp ở khối Thiếu điểm (`lopXemThieuDiem`) — web chỉ gọi `/cham/thieu-diem` khi true. */
+  coThieuDiem: boolean;
 };
 
 type OiemLuu = {
@@ -933,7 +936,7 @@ export function lichTest(
   const khong: TongQuanLich = { daCham: 0, tong: 0, conPhaiCham: 0, no: { bai: 0, lop: 0 }, khac: { con: 0, no: 0 } };
   const rong: LichTest = {
     scopeEmpty: scope.none, tuan: null, laTuanNay: false, phamVi, coPhamViRong: false, coPhanCong, lopDangLoc: null,
-    tongQuan: khong, tongQuanKhung: { ft: khong, thuong: khong }, no: [], chamTuanNay: null, lop: [], nhacLichSu: [], sEx: [], tvv: null, chamTest: { tong: 0, theoLop: [], chung: { bai: 0, lop: 0 } },
+    tongQuan: khong, tongQuanKhung: { ft: khong, thuong: khong }, no: [], chamTuanNay: null, lop: [], nhacLichSu: [], sEx: [], tvv: null, chamTest: { tong: 0, theoLop: [], chung: { bai: 0, lop: 0 } }, coThieuDiem: false,
   };
   if (scope.none) return rong;
   const conn = db();
@@ -1031,5 +1034,6 @@ export function lichTest(
     tvv: chonTvvKhac(p) ? { dang: tvv, ds: tinhTvv() }
       : laVaiTvv(p) ? { dang: tvv, ds: null } : null,
     chamTest: demChamTest(no.luot, { homNay: today, laChung: laChungCua(lopChung, today) }),
+    coThieuDiem: ((l) => l.ql.length + l.chuNhiem.length > 0)(lopXemThieuDiem(p)),
   };
 }

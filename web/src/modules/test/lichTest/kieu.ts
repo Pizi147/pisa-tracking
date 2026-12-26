@@ -78,6 +78,8 @@ export type LichTest = {
   nhacLichSu: { classId: number; classCode: string; soEm: number; href: string; luot: { so: number; soEm: number; href: string }[] }[];
   /** LOC-TVV (chủ SP 28/11): TVV đang lọc (`dang`, null = mọi em) · `ds` ô chọn TVV (Head / Quản trị / CX); `null` = vai không có bộ lọc này. */
   tvv: { dang: number | null; ds: { id: number; ten: string }[] | null } | null;
+  /** 40a-1: có lớp ở khối Thiếu điểm → gọi `/cham/thieu-diem`. */
+  coThieuDiem: boolean;
 };
 
 /** Khoá một hàng lớp trên màn (nhớ mở/thu, React key): khối 2 có thể có hai hàng cùng lớp ở hai tuần thi khác nhau. */
