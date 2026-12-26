@@ -81,7 +81,7 @@ export type KhoiGv = {
     xongBoi: string | null; xongLuc: string | null; nhapHoBoi: string | null; coTheLam: boolean;
     /** Họp đã huỷ trong dữ liệu cũ · được Khôi phục họp (máy chủ `khoiPhucHop`). */ huy?: { lyDo: string | null; nguoi: string | null; luc: string } | null; coTheKhoiPhuc?: boolean };
   /** CV-M2 (N100, N105, N113): nút trạng thái — null = việc có luồng riêng (không nút). */
-  hoanThanh?: { xong: boolean; coThe: boolean; /** N295 ⑱: GV đã rút vi phạm — chữ "Đã rút" mờ thay nút. */ daRut?: boolean } | null;
+  hoanThanh?: { xong: boolean; coThe: boolean; /** N295 ⑱: GV đã rút vi phạm — chữ "Đã rút" mờ thay nút. */ daRut?: boolean; /** Đợt 42a: tuyến SOS hết bước, chỉ còn Case — chữ "Chỉ còn Case", không ô hạn, bấm = Mở lại. */ chiCase?: boolean } | null;
   /** CV-M2: khối Kết quả / ghi chú (chưa ghi ở khối → chữ của luồng cũ). */
   ketQua?: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null; coTheSuaKetQua?: boolean;
   /** N244: tệp `gv_<loai>` (ảnh Mô tả / Kết quả theo `khoi`) — cùng lượt đọc khối. Không có (việc vận hành) = hàng ảnh tự tải. */ tep?: TepO[];
@@ -414,6 +414,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
             {/* Đợt 3 (PTA 22/12, K8): việc Đã bỏ — nhãn tĩnh như Đã rút / Đã huỷ, không nút "Chưa hoàn thành". */}
             {(ht.daRut || g.meeting?.huy || (!gGoc.mo && !ht.xong && !ht.coThe)) && !ht.xong ? <span className="nut-ht tinh">{ht.daRut ? t('Đã rút') : g.meeting?.huy ? t('Đã huỷ') : g.choBo ? t('Tạm dừng') : t('Đã bỏ')}</span>
               /* N292 ③ (thay N247 ②): một cặp nhãn "Chưa hoàn thành" / "Hoàn thành" (`TrangThaiViec`); bấm bật / tắt như cũ. */
+              : ht.chiCase ? <TrangThaiViec xong={false} moLai dang={dangHt} chu={t('Chỉ còn Case')} onClick={ht.coThe ? () => void doiHoanThanh(false) : undefined} />
               : <TrangThaiViec xong={ht.xong} dang={dangHt} onClick={ht.coThe ? () => void doiHoanThanh(!ht.xong) : undefined}
                 chu={!gGoc.mo && !ht.xong ? (g.choBo ? t('Tạm dừng') : t('Đã bỏ')) : phanHt ? t('Chưa hoàn thành · {n} nội dung', { n: phanHt }) : undefined} />}
             {/* N112: việc chính đã Hoàn thành mà còn việc con mở → "còn n việc con" ngay dưới nút. */}
@@ -436,7 +437,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
         )}
         {!anTheoDoi && !chiHan && <span className="kgv-o kgv-theo"><DongTheoDoi gon ds={[g]} dat={(x) => daDoi(x[0])} reload={reload} thaoTac={thaoTac} /></span>}
         {/* PR-20b (N242): việc đã xong không có hạn → không vẽ ô "Hạn: Chưa có hạn" (khối vô nghĩa; Khẩn cũng không còn dùng). */}
-        {(g.mo || g.han) && <span className="kgv-o kgv-han">
+        {(g.mo || g.han) && !ht?.chiCase && <span className="kgv-o kgv-han">
           <DongHan khoi={(giaTri) => <><span className="kgv-nhan">{t('Hạn')}</span><span className="kgv-gt">
             {oHan || (g.deNghiHan && g.mo && !dn && !g.tamDung
               ? <HanBam ref={nutHan} nhan={t('Đề nghị hạn mới')} ten={g.han ? kemGio(ngayHan(g.han), g.gio) : t('Chưa có hạn')} onClick={() => setHopHan(true)}>{giaTri}</HanBam> : giaTri)}{sauHan}{g.choBo && gGoc.mo && <span className="text-[13px] text-dim">· {t('chờ duyệt Đề nghị bỏ')}</span>}

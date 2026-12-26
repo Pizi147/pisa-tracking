@@ -28,6 +28,7 @@ import { KhuonThan } from './KhuonThan.tsx';
 import { chiXemAi } from './KhoiEmBaoPh.tsx';
 import { TuyenViec } from './MucViecCon.tsx';
 import { MoCaseTaiCho } from './KhoiCasePa.tsx';
+import { chiConCase } from '../yThuc/KhoiViecChinh.tsx';
 import type { ChaSos } from '../yThuc/kieu.ts';
 import { LuoiChamLop, duongCham, duongDiemTheoLuot, type BangTheoLuot, type Cham } from '../cham/LuoiChamLop.tsx';
 import { LuoiNhung } from '../test/lichTest/LuoiNhung.tsx';
@@ -454,7 +455,7 @@ export function PanelNhapDiem({ it, onDong, onDaLam, quayLai, tuMo = false, onTi
 }
 
 /**
- * N91 + CV-2 (N113, mockup v30 d9): panel việc chính "SOS · {HV}" — CÙNG khối đầu panel mọi việc (Đang làm ⇄ Hoàn thành · Phụ trách · Hạn), ô Mô tả việc chính
+ * N91 + CV-2 (N113, mockup v30 d9): panel việc chính "SOS · {HV}" — CÙNG khối đầu panel mọi việc (Phụ trách · Hạn; đã xong thì có "Hoàn thành" / "Chỉ còn Case" để Mở lại, N479), ô Mô tả việc chính
  * bấm-là-sửa, rồi khối Tuyến (mọi việc con). Đường lưu riêng của việc chính (`/phoi-hop-sos/luot/:id/viec-chinh/*`) qua `thaoTac`; `GET /tuyen/phoi_hop/{lượt}` mang việc chính.
  */
 function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDong: () => void; onDaLam?: () => void; onTiep?: (() => void) | null }) {
@@ -472,9 +473,9 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   useEffect(() => { if (hetCha) invalidate('/my-work'); }, [hetCha]);
   /* XM #2660 (mockup v33 e3): người không sửa được việc chính (TVV, GV môn…) — chân "Chỉ xem · {GVCN}, Head, GĐCN hoặc QT làm" (máy chủ `chaSua` chặn; PR-38c: + GĐCN, QT theo N253 ②). */
   const chiXem = !!cha && !cha.coTheSua && !chon.data?.duocChon;
-  /* Đợt 41b: tuyến đã mở, người xem giữ một Case của lượt còn chờ mình → nút sang thẳng Case đó (‹ về việc chính). */
+  /* Đợt 41b: tuyến đã mở, người xem giữ một Case của lượt còn chờ mình → nút sang thẳng Case đó (‹ về việc chính). Đợt 42a: cả khi phối hợp đã xong. */
   const toi = useSession().session?.user?.id, moCase = useContext(MoCaseTaiCho);
-  const caseToi = cha?.trangThai === 'mo' ? cha.cases?.find((c) => c.nguoiGiuId === toi && c.trangThai.startsWith('cho_')) : undefined;
+  const caseToi = cha?.cases?.find((c) => !c.tiepMt && c.nguoiGiuId === toi && c.trangThai.startsWith('cho_'));
   const tiepCase = caseToi && moCase ? <button type="button" className="btn btn-primary" onClick={() => moCase(caseToi.id)}>{t('Tiếp · {kn} ›', { kn: tenMon(null, caseToi.kyNang) })}</button> : undefined;
   /* N251: việc chính đã bị dừng (N134 — mức SOS đổi) → trạng thái ở chân, Tuyến của lượt vẫn đủ. */
   const chan = chanViec({ onDong, onTiep, luong: cha?.viecChon ? <NutMoTuyen c={chon} /> : tiepCase, xem: hetCha ? t('Đã dừng · SOS đã đổi') : chiXem ? t('Chỉ xem · {ai}, Head, GĐCN hoặc QT làm', { ai: cha?.phuTrach?.ten ?? 'GVCN' }) : null });
@@ -494,7 +495,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   const sau = (c: ChaSos) => { if (c.viecChon !== cha?.viecChon) invalidate('/tuyen'); setBan(c); invalidate('/my-work'); return khoiCuaCha(c); };
   const thaoTac: ThaoTacKhoi = {
     suaHan: async (g, han, gio) => sau(await api.post<ChaSos>(duong('han'), { han, hanCu: g.hanChon, gio, gioCu: g.gio ?? null })),
-    /* K2-21: Hoàn thành → dòng "SOS · HV" đổi ngay (✓ như việc vừa làm); mở lại / Hoàn tác → `BaoDoiViec` (moLai) bỏ dấu dòng. */
+    /* Đợt 42a (N479): không ai bấm Hoàn thành — chỉ Mở lại và Hoàn tác "Mở lại" (`nhanh`). K2-21: Hoàn tác → dòng "SOS · HV" về ✓; mở lại → `BaoDoiViec` (moLai) bỏ dấu dòng. */
     hoanThanh: async (_g, xong, nhanh) => { const k = sau(await api.post<ChaSos>(duong('hoan-thanh'), { ...(!xong && { hoanTac: true }), ...(nhanh && { nhanh }) })); if (xong) onDaLam?.(); return k; },
     /* N273 c19: Head đổi người phụ trách việc chính tại ô Phụ trách (null = theo luật) · Hoàn tác. */
     doiNguoi: async (_g, userId) => sau(await api.post<ChaSos>(duong('phu-trach'), { userId, phuTrachCu: cha?.phuTrachTay ? cha.phuTrach?.id ?? null : null })),
@@ -511,8 +512,7 @@ function PanelViecChinhSos({ it, onDong, onDaLam, onTiep }: { it: WorkItem; onDo
   };
   const daiChoBo = data && coChoBo(data) ? <DaiChoBoLuot tuyen={data} /> : undefined;
   return (
-    <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={dauSos} onDong={onDong} chan={chan}
-      quyChe={cha?.viecChon ? undefined : { chu: t('Hoàn thành việc chính không đóng việc con.') }}>
+    <KhungPanel hd="phoi-hop-sos" tieuDe={dich(it.tieuDe)} dau={dauSos} onDong={onDong} chan={chan}>
       <div className="pt-4">
         {error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : !data ? <Skeleton rows={5} />
           : cha ? <ThanViec gv={{ g: { ...khoiCuaCha(cha), conMo: soBuocConMo(data) }, dat: () => {}, reload }} thaoTac={thaoTac} chaLoai="sos" tuyen={data} sauDau={cha.viecChon ? undefined : daiChoBo} chon={cha.viecChon ? <KhoiChonBuoc c={chon} tuyen={data} /> : undefined} tenHv={tenHv || undefined} />
@@ -530,8 +530,8 @@ const khoiCuaCha = (c: ChaSos): KhoiGv => ({
   hoanTacDuoc: !!c.coTheDoiPhuTrach, moTa: c.moTa && !c.moTaTuDong ? { noiDung: c.moTa, suaBoi: null, suaLuc: '' } : null, moTaTuDong: c.moTaTuDong ? c.moTa : null,
   coTheSuaMoTa: c.coTheSua, coTheSuaKetQua: c.coTheSua, viecCon: c.viecCon ?? [], quanViecCon: !!c.quanViecCon && !c.viecChon,
   lichSu: c.lichSu.map((l) => ({ ...l, truong: l.truong === 'hoan_thanh' ? 'xong' : l.truong, cuTen: l.cuTen ?? l.ten ?? null, moiTen: l.moiTen ?? l.ten ?? null })),
-  /* XM #2660 (e3): không sửa được → không vẽ nút Đang làm (chỉ còn dấu Hoàn thành khi đã xong). */
-  hoanThanh: !c.viecChon && (c.coTheSua || c.trangThai !== 'mo') ? { xong: c.trangThai !== 'mo', coThe: c.coTheSua } : null, conMo: c.conMo,   // N273 c2: tự xong cũng "Mở lại" được
+  /* Đợt 42a (N479): tuyến tự đóng khi hết bước và hết Case → đang mở thì không có nút; đã xong thì Mở lại được (N273 c2: tự xong cũng vậy). */
+  hoanThanh: !c.viecChon && c.trangThai !== 'mo' ? { xong: true, coThe: c.coTheSua, chiCase: chiConCase(c) } : null, conMo: c.conMo,
   ketQua: c.ketQua ?? null,
 });
 

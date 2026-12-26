@@ -155,4 +155,43 @@ export async function runPrDot42a1Tests(t: any) {
       assert(doc(p).cha.dong === xong, 'BPXL: tuyến đóng tính theo bước');
     }
   }));
+
+  // ---------------------------------------------------------------- Việc 2 · không ai bấm Hoàn thành việc chính
+  const { readFileSync }: any = await import('node:fs');
+  const ma = (tep: string) => (readFileSync(tep, 'utf8') as string).replace(/\r\n/g, '\n');
+  const bam = (p: any, body: object) => goi(p, () => sc.bamTrangThaiCha(p, MT1, body));
+  const cha1 = () => one('SELECT * FROM viec_sos_cha WHERE attempt_id = ?', MT1);
+  check('42a1-2 · Hoàn thành việc chính: 409 với mọi người, kể cả gọi thẳng API; Mở lại và Hoàn tác "Mở lại" của chính người đó vẫn chạy, về đúng hạn và lần xong cũ', thu(() => {
+    t1();
+    const BANG = ['viec_sos_cha', 'viec_giao_lan', 'sos_coordination_actions', 'viec_bao_ph', 'meeting_phan', 'notifications', 'audit_logs'], truoc = anh(...BANG);
+    for (const [ten, p] of [['GVCN', GVCN], ['Head', HEAD], ['QT', P.admin]] as [string, any][]) for (const body of [{}, { nhanh: true }, { hoanTac: false, nhanh: true }]) {
+      const e = loiCua(() => bam(p, body));
+      bang([e?.status, e?.message], [409, 'Tuyến tự đóng khi hết bước và hết Case.'], `${ten} ${JSON.stringify(body)}`);
+    }
+    bang(loiCua(() => bam(loadPrincipal(TVV), {}))?.status, 403, 'TVV');
+    assert(anh(...BANG) === truoc, 'bị 409 mà vẫn ghi');
+    assert(/viec-chinh\/hoan-thanh'[^\n]*\n[^\n]*\n\s*return sosChaSvc\.bamTrangThaiCha\(/.test(ma('server/src/routes/index.ts')), 'đường API phải đi qua bamTrangThaiCha');
+
+    /* Tự xong (hạn đã qua) → Mở lại dời hạn → Hoàn tác về đúng dòng cũ, không dòng lịch sử thừa; làm lại lần hai vẫn vậy. */
+    dongViecCon();
+    chay('UPDATE viec_sos_cha SET han_chon = ? WHERE attempt_id = ?', addDays(TODAY, -2), MT1);
+    const xongCu = cha1(), lan = () => all(`SELECT truong, boi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? ORDER BY id`, MT1), lanCu = lan();
+    for (const luot of ['lần một', 'lần hai']) {
+      bang(bam(GVCN, { hoanTac: true }).ra.trangThai, 'mo', `Mở lại ${luot}`);
+      assert(cha1().han_chon === addDays(TODAY, 3), `${luot}: Mở lại phải dời hạn đã qua: ${cha1().han_chon}`);
+      const giua = anh('viec_sos_cha', 'viec_giao_lan');
+      bang(loiCua(() => bam(HEAD, { nhanh: true }))?.status, 409, `${luot}: người khác hoàn tác`);
+      bang(loiCua(() => bam(GVCN, {}))?.status, 409, `${luot}: chính người đó bấm Hoàn thành`);
+      assert(anh('viec_sos_cha', 'viec_giao_lan') === giua, 'bị 409 mà vẫn ghi');
+      bang(bam(GVCN, { nhanh: true }).ra.trangThai, 'tu_xong', `Hoàn tác ${luot}`);
+      bang([cha1(), lan()], [xongCu, lanCu], `Hoàn tác ${luot}`);
+    }
+    /* Tuyến Hoàn thành tay từ trước (dữ liệu cũ). */
+    chay('DELETE FROM viec_sos_cha WHERE attempt_id = ?', MT1);
+    goi(HEAD, () => sc.hoanThanhCha(HEAD, MT1, {}));
+    const tay = cha1(); bang([tay.ly_do, tay.xong_boi], [null, HEAD.userId], 'dựng Hoàn thành tay');
+    bang(bam(GVCN, { hoanTac: true }).ra.trangThai, 'mo', 'Mở lại tuyến Hoàn thành tay');
+    bam(GVCN, { nhanh: true });
+    bang([cha1().xong_boi, cha1().xong_luc.slice(0, 19), cha1().ly_do], [HEAD.userId, tay.xong_luc.slice(0, 19), null], 'Hoàn tác về người và ngày xong cũ');
+  }));
 }

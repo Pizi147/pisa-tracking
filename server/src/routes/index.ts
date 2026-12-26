@@ -3235,7 +3235,7 @@ api.get('/tuyen/:loai/:khoa/viec/:vloai/:vid', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return tuyenSvc.xemViecQuaTuyen(moXemCaCn(principalOf(req)), tuyenSvc.docKhoaTuyen(req.params.loai, req.params.khoa), req.params.vloai, pInt(req, 'vid'));
 }));
-/* N91 (chủ SP 30/11): việc chính "SOS · {HV}" của lượt — GVCN / Head sửa mô tả { moTa, moTaCu } · gia hạn { han, hanCu } · Hoàn thành { hoanTac? }. */
+/* N91 (chủ SP 30/11): việc chính "SOS · {HV}" của lượt — GVCN / Head sửa mô tả { moTa, moTaCu } · gia hạn { han, hanCu } · Mở lại { hoanTac, nhanh? } (N479: không còn Hoàn thành). */
 api.post('/phoi-hop-sos/luot/:id/viec-chinh/mo-ta', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return sosChaSvc.suaMoTaCha(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
@@ -3293,7 +3293,7 @@ api.post('/phoi-hop-sos/luot/:id/viec-chinh/phu-trach/hoan-tac', requireAuth, wr
 }));
 api.post('/phoi-hop-sos/luot/:id/viec-chinh/hoan-thanh', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
-  return sosChaSvc.hoanThanhCha(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
+  return sosChaSvc.bamTrangThaiCha(principalOf(req), pInt(req, 'id'), (req.body ?? {}) as Record<string, unknown>);
 }));
 /* N295 ㉑: "Để mở" việc chính vừa tự xong { viec: [{ loai, id }] } — chỉ người vừa xong việc con cuối. */
 api.post('/viec-chinh/de-mo', requireAuth, wrap((req) => {

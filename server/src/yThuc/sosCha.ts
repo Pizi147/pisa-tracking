@@ -339,7 +339,7 @@ function baoXongCha(c: ChaSos, p: Principal, lai = false): void {
   const khoa = `${KHOA_XONG_SOS(c.attemptId)}${nowIso()}`;
   if (lai) for (const { u } of db().prepare(`SELECT user_id AS u FROM notifications WHERE dedup_key GLOB ?1 UNION SELECT (SELECT boi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ?2 AND truong IN ('xong', 'tu_xong_con')
       AND id < (SELECT MAX(id) FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ?2 AND truong = 'mo_lai') ORDER BY id DESC LIMIT 1)`).all(`${KHOA_XONG_SOS(c.attemptId)}*`, c.attemptId) as { u: number }[]) nhan.delete(u);
-  notifyLo([...nhan].map((u) => ({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${lai ? 'Xong' : `${p.fullName ?? 'Ai đó'} đã xong`} · ${c.ten}`, entityType: 'student', entityId: c.studentId,
+  notifyLo([...nhan].map((u) => ({ nhom: 'biet', userId: u, kind: 'giao_viec', title: `${lai ? (c.conCase ? 'Phối hợp xong' : 'Xong') : `${p.fullName ?? 'Ai đó'} đã xong`} · ${c.ten}`, entityType: 'student', entityId: c.studentId,
     dedupKey: khoa, duong: `/cong-viec?viec=sos_cha:${c.attemptId}` })));
 }
 /**
@@ -583,6 +583,32 @@ export function hoanThanhCha(p: Principal, attemptId: number, body: { hoanTac?: 
     writeAudit({ actorUserId: p.userId, action: lai ? 'sos_cha.mo_lai' : 'sos_cha.xong', entityType: 'assessment_attempt', entityId: attemptId, entityLabel: c.ten, after: { conMo: c.conMo } });
   });
   return chaCuaLuot([attemptId], p).get(attemptId)!;
+}
+
+/**
+ * Đợt 42a (N479): tuyến tự đóng khi hết bước và hết Case, không ai bấm Hoàn thành. Đường API chỉ còn nhận Mở lại (`hoanTac`) và Hoàn tác "Mở lại" trên thông báo (`nhanh`, chính người
+ * vừa mở) → về đúng lần xong trước, bỏ các dòng lịch sử vừa thêm (như `veTuXongSos`). `hoanThanhCha` giữ nguyên thân cho Mở lại, Hoàn tác và tuyến cũ đã Hoàn thành tay.
+ */
+export function bamTrangThaiCha(p: Principal, attemptId: number, body: { hoanTac?: unknown; nhanh?: unknown }): ChaSos {
+  if (body.hoanTac === true) return hoanThanhCha(p, attemptId, { hoanTac: true, nhanh: body.nhanh });
+  type Lan = { id: number; truong: string; moi: string | null; boi: number | null; luc: string };
+  const [mo, cu] = db().prepare(`SELECT id, truong, moi, boi, luc FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND truong IN ('xong', 'tu_xong_con', 'thay', 'mo_lai') ORDER BY id DESC LIMIT 2`).all(attemptId) as Lan[];
+  if (body.nhanh !== true || mo?.truong !== 'mo_lai' || mo.boi !== p.userId) {
+    chaSua(p, attemptId);
+    throw conflict('Tuyến tự đóng khi hết bước và hết Case.');
+  }
+  return tx(() => {
+    const c = hoanThanhCha(p, attemptId, { nhanh: true });
+    /* Lượt chưa mở tuyến (`moLaiChon`): `hoanThanhCha` đã trả nguyên bản chụp, dòng mở lại không còn. */
+    if (!cu || !db().prepare('SELECT 1 FROM viec_giao_lan WHERE id = ?').get(mo.id)) return c;
+    db().prepare('UPDATE viec_sos_cha SET xong_luc = ?, xong_boi = ?, ly_do = ? WHERE attempt_id = ?')
+      .run(cu.luc, cu.truong === 'xong' ? cu.boi : null, cu.truong === 'xong' ? null : cu.truong === 'thay' ? `${THAY}${cu.moi?.slice(2)}` : LY_DO_TU_XONG_SOS, attemptId);
+    /* Dòng hạn: chỉ bỏ cặp "dời ra lúc mở, trả về lúc hoàn tác"; người đó tự đổi hạn ở giữa thì hạn và dòng lịch sử giữ. */
+    const lan = db().prepare(`SELECT id, truong, cu, moi FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND id >= ? AND boi = ? AND truong IN ('mo_lai', 'han', 'xong') ORDER BY id`).all(attemptId, mo.id, p.userId) as { id: number; truong: string; cu: string | null; moi: string | null }[];
+    const han = lan.filter((l) => l.truong === 'han'), hanVe = han[0]?.cu === han.at(-1)?.moi;
+    db().prepare('DELETE FROM viec_giao_lan WHERE id IN (SELECT value FROM json_each(?))').run(JSON.stringify(lan.filter((l) => l.truong !== 'han' || hanVe).map((l) => l.id)));
+    return chaCuaLuot([attemptId], p).get(attemptId)!;
+  });
 }
 
 /**

@@ -126,6 +126,7 @@ export type Tuyen = {
 export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
   /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null; /** N331: mọi PA đang chạy + PA chờ (`cho`). */ cacPa: { loai: string; cho: boolean; ten?: string }[];
   trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'xong';
+  /** Đợt 42a: Case đã đi tiếp sang MT này (khác lượt của tuyến) — dòng xong, "Tiếp ở MT{n}". */ tiepMt: number | null;
   /** Đợt 6 (N317 ①): người giữ Case. */ nguoiGiu?: string | null; nguoiGiuId?: number | null;
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
   /** XM #2660 (e1b): việc kế · người · hạn (chỉ panel việc chính). */ viecTiep?: { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null; paId: number | null; paMoTa: string | null; ky?: PaKy } | null };
@@ -138,6 +139,7 @@ export type ChaSos = {
   /** N273 c9: khép vì lượt SOS mới (số MT) · c19: Head đổi người phụ trách (người theo luật, quyền đổi). */
   thay?: number | null; phuTrachTay?: boolean; phuTrachLuat?: { id: number; ten: string | null } | null; coTheDoiPhuTrach?: boolean;
   moTa: string | null; moTaTuDong: boolean; conMo: number; coTheSua: boolean;
+  /** Đợt 42a: số Case của lượt chưa xong (người không xem được Case: không có) · tuyến đã đóng = hết bước và hết Case. */ conCase?: number; dong: boolean;
   /** CV-M2b: Kết quả / ghi chú việc chính (`PUT /giao-viec/sos/:lượt/chu`). */ ketQua?: { noiDung: string; suaBoi: string | null; suaLuc: string | null } | null;
   lichSu: { truong: string; cu: string | null; moi: string | null; nguoi: string | null; luc: string; ten?: string | null; cuTen?: string | null; moiTen?: string | null }[];
   /** PR SOS-chính: chi nhánh HV · người theo dõi · việc con tay · quyền thêm việc con. */
