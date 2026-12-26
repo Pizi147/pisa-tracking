@@ -33,7 +33,7 @@ Giữ nguyên: trả lời tiếng Việt đơn giản, ngắn, theo cái thấy
 ## Đang chờ chủ SP
 
 **Khung v75 lượt 6 (đã gửi 26/12):** duyệt khung, hoặc góp ý tiếp.
-**10 câu và 6 câu nhỏ: chủ SP đã trả lời (N499).** Còn ba câu đã giải thích lại, chưa có trả lời: việc máy sinh khi nhập điểm, xếp lịch có bật khung không (khuyên không) · tin "Bạn thôi {lớp}" sau 30 ngày giữ tin, không cho bấm (khuyên có) · tin nhập điểm cũ của lớp đã kết thúc còn 1 HV trống cho mở xem (khuyên có).
+**10 câu và 6 câu nhỏ: chủ SP đã trả lời (N499).** Ba câu giải thích lại cũng đã xong. Còn hỏi: bỏ hai việc "Nhập điểm MT cũ" (GVCN) và "Báo cáo PH quá hạn" (Head, N49) không.
 
 **39e:** xong trên cloud, 8 commit, KHÔNG push được vì phiên cloud nối tài khoản GitHub chỉ có quyền đọc. Chờ chủ SP tải `dot-39e.bundle`, `pr.md` về Downloads; PTA fetch bundle, push, mở PR, `/security-review`, gộp. Sau đó làm tiếp phần N499 ① (hai dòng mới mở ở `admin-lop-hv.md`). Chưa nối tài khoản chủ kho thì đừng giao việc code lên cloud.
 
