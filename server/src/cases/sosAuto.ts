@@ -387,7 +387,7 @@ export function announceAutoCase(input: {
     actorUserId: input.actorUserId, action: input.dot ? 'case.auto_from_giua_khoa' : 'case.auto_from_sos', entityType: 'sos_case', entityId: input.caseId,
     entityLabel: `${st?.full_name ?? ''} · ${input.skillLabel}`, after: { attemptNo: input.attemptNo, sosLevel: input.sosLevel },
   });
-  /* OV-12c: Case MT không chuông "Xác nhận nguyên nhân" (nguyên nhân đã có từ nhận xét; việc Xác nhận PA ở Công việc). Progress: chuông "Xác nhận Case". */
+  /* Case MT: một tin cho mỗi lớp + MT ở `baoChuCase` (sos.ts, N503). Progress: chuông "Xác nhận Case" mỗi Case. */
   if (input.ownerUserId && input.dot === 'giua-khoa') {
     /* PR-VAI-a (K1-42, Q20): tiêu đề = việc + em + lớp; thân nói Case sinh ra từ đợt nào và hạn. */
     const lop = (db().prepare(`SELECT c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = ? AND e.status = 'active' ORDER BY e.id DESC LIMIT 1`)

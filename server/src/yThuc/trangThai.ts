@@ -11,10 +11,11 @@ import { demoToday } from '../demoConfig.ts';
 import { coNho, coKhoa, datNho, nho, xoaNho } from '../platform/nguCanhRequest.ts';
 import { QUAY_LAI_SQL } from '../students/tamDung.ts';
 import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
+import type { NguoiNhanTin } from './nhacNho.ts';
 import {
   NGOAI_THANG, bacCuaLoai, bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
   type MeasureStatus, type NhanYThucEm, type NhomEm, type TrangThaiViPhamKq, type TrangThaiVp, type ViPhamVao,
-  nhomViPham, hanThucHienTuMoc, tenRoute, maTuan, nhanLoaiXuLy, VI_PHAM_TOI_DA_LAN
+  nhomViPham, hanThucHienTuMoc, tenRoute, maTuan, nhanLoaiXuLy, VI_PHAM_TOI_DA_LAN, laChoXuLy,
 } from '../../../shared/domain/index.ts';
 
 export type XuLyEm = {
@@ -73,6 +74,8 @@ export type EmYThuc = {
   hanXem: string | null;
   /** N246: hạn việc "Vi phạm / Xử lý vi phạm" của em = min(hạn bắt buộc, hạn chờ quyết) — không bao giờ lùi. */
   hanXl: string | null;
+  /** N504: mọi vi phạm chờ đang bị trả lại — việc Vi phạm không hạn (kể cả hạn đặt tay) tới khi GV gửi lại. */
+  choGvSua: boolean;
   /**
    * Đề xuất ĐẠI DIỆN (PR-S3F #7): đã duyệt có ngày duyệt SỚM NHẤT (chưa "Đã thực hiện" — không để đề xuất gửi thêm sau che mất nó); không có thì
    * đề xuất chờ QL mới nhất. `han`: hạn duyệt (chờ) / hạn thực hiện (đã duyệt). `quaHan`: BẤT KỲ đề xuất đã duyệt nào quá 5 ngày chưa thực hiện.
@@ -107,7 +110,7 @@ export type EmYThuc = {
 const LO = 400;
 const cho = (n: number) => Array.from({ length: n }, () => '?').join(',');
 /** GVCN đang hiệu lực (tham số: hôm nay ×2) của lớp ghi danh `e` — việc Ý thức về người này; `trangThaiYThuc` và lọc "Của tôi" (`ungVienVaThe`) dùng chung. */
-const GVCN_LOP_SQL = (e: string) => `(SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = ${e}.class_id AND ta.is_core = 1 AND ta.status = 'active'
+export const GVCN_LOP_SQL = (e: string) => `(SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = ${e}.class_id AND ta.is_core = 1 AND ta.status = 'active'
                 AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?) ORDER BY ta.id LIMIT 1)`;
 
 /**
@@ -157,7 +160,8 @@ const cauViPhamXuLy = (json: string): any[] => (db().prepare(
     /* VIEC-NHO 2: MỌI cột vế đầu có AS (cả cột trần `id`) — Turso đặt tên cột khác libsql file (như `scoreHistoryOf` #256; DTL1). */
     `SELECT 0 AS loai, id AS id, student_id AS student_id, cycle_id AS cycle_id,
             category AS a, occurred_on AS b, reported_on AS c, ghi_nhan_luc AS d, class_id AS e, yeu_cau_xu_ly AS f, khong_xu_ly_luc AS g, khong_xu_ly_vuot AS h, nhom_ds AS i,
-            created_at AS j, khoi_phuc_luc AS k, NULL AS con_mo
+            created_at AS j, khoi_phuc_luc AS k,
+            EXISTS (SELECT 1 FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id AND t.trang_thai = 'mo') AS con_mo
        FROM violations WHERE student_id IN (${ph}) AND chi_nhac = 0   /* TINH-HINH: nhắc nhở ngoài luật, bậc, việc */
      UNION ALL
      SELECT 1, m.id, m.student_id, m.cycle_id, m.kind, m.status, m.performed_on, m.quyet_luc, mv.violation_id, m.custom_name, m.created_at,
@@ -197,15 +201,16 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
    * Vi phạm (`loai` 0) và lần xử lý + liên kết (`loai` 1) chung MỘT câu UNION ALL — mỗi câu trên Turso ~20–50 ms. Cột chung đặt tên
    * trung tính; ý nghĩa theo `loai` ghi ngay dưới.
    *   loai 0: a = category · b = occurred_on · c = reported_on · d = ghi_nhan_luc · e = class_id · f = yeu_cau_xu_ly · g = khong_xu_ly_luc (LG-12) · h = khong_xu_ly_vuot (N50 câu 5) · i = nhom_ds (N82)
-   *           j = created_at · k = khoi_phuc_luc (N158)
+   *           j = created_at · k = khoi_phuc_luc (N158) · con_mo = đang bị trả lại (N504)
    *   loai 1: a = kind · b = status · c = performed_on · d = quyet_luc · e = violation_id · f = custom_name · g = created_at · h = hạn thẻ chờ · i = confirmed_at (N66)
    *           j = mo_luc (N159) · con_mo (N384)
    */
-  const vp = new Map<number, ViPhamEm[]>();
+  const vp = new Map<number, ViPhamEm[]>(), biTra = new Set<number>();
   const xl = new Map<number, Map<number, XuLyEm>>();
   for (const r of cauViPhamXuLy(json)) {
     if (r.loai === 0) {
       const a = vp.get(r.student_id) ?? []; vp.set(r.student_id, a);
+      if (r.con_mo) biTra.add(r.id);
       a.push({ id: r.id, category: r.a, categories: nhomViPham({ category: r.a, nhom_ds: r.i }), occurredOn: r.b, reportedOn: r.c, ghiNhanLuc: r.d ?? null, cycleId: r.cycle_id ?? null, classId: r.e ?? null, yeuCau: !!r.f, khongXuLy: r.g ?? null, vuotLuat: !!r.g && !!r.h,
         createdAt: r.j, khoiPhucLuc: r.k ?? null });
       continue;
@@ -300,6 +305,10 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
     /* N273 c14 (thay N269 ⑩): chuyển lớp mọi kiểu → hạn tính lại từ `mocLop` (ngày vào lớp mới). */
     const n = { homNay, mocLop, tamDung: g.tamDung, dangDi: !!lanDangDi, xongGanNhat: xong };
     const viPham = new Map(vao.map((v) => [v.id, trangThaiViPham(v, bb.get(v.id) ?? null, n)]));
+    /* N504: MỌI vi phạm chờ của HV đang bị trả lại → hạn dừng như HV Tạm dừng (không hạn, không quá hạn) tới khi GV gửi lại; việc và số đếm giữ nguyên. */
+    const dangCho = vao.filter((v) => laChoXuLy(viPham.get(v.id)!));
+    const choGvSua = dangCho.length > 0 && dangCho.every((v) => biTra.has(v.id));
+    if (choGvSua) for (const v of dangCho) viPham.set(v.id, trangThaiViPham(v, bb.get(v.id) ?? null, { ...n, tamDung: true }));
 
     /* Khai trỏ lộ trình đầu chuỗi lúc khai. N36: lớp thường → FT nay nối chuỗi — dòng khai ở lộ trình FT (đầu chuỗi theo luật cũ) vẫn tính; nhiều dòng
        trong một chuỗi (dữ liệu cũ) → dòng ở lộ trình MỚI nhất, đúng bậc em đang thấy trước N36. */
@@ -349,7 +358,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
       soXuLyChuoi: xongChuoi.length,
       viPham, dsViPham: dsVp, xuLy: dsXl, thuHoi: tatCaXl.filter((m) => m.status === 'thu_hoi'),
       nhom: nhomEm({ ds, coDeXuatCho: !!dx, xuLyGanNhat: xong }, homNay),
-      han: minHan(batBuoc), soMoi: moi.length, soBatBuoc: batBuoc.length, hanXem: minHan(moi), hanXl: minHan([...batBuoc, ...moi]), soYeuCau, theoLuat, batBuocLuat: new Set(luat.keys()),
+      han: minHan(batBuoc), soMoi: moi.length, soBatBuoc: batBuoc.length, hanXem: minHan(moi), hanXl: minHan([...batBuoc, ...moi]), choGvSua, soYeuCau, theoLuat, batBuocLuat: new Set(luat.keys()),
       deXuat: dx ? { id: dx.id, kind: dx.kind, customName: dx.customName, status: dx.status, han: hanDx, quaHan: dxQuaHan } : null,
       daDuyet, coChoDuyet: !!choDuyet, lanDangDi, lanDo, conViecXuLy: !g.tamDung && batBuoc.length + moi.length > 0 && !choDuyet && !lanDangDi,
       /* N219 A3 + N246: lớp gốc = lớp vi phạm SỚM NHẤT còn chờ (bắt buộc hoặc chờ GVCN quyết). */
@@ -361,7 +370,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
 }
 
 /** N301: `nhacNho.ts` đăng ký lúc nạp (nó cần trạng thái ở đây và việc báo PH; import thẳng là vòng lặp). */
-let dongBoNhac: ((sids: readonly number[], o: { ve?: readonly number[]; trang?: Map<number, EmYThuc> }) => void) | null = null;
+let dongBoNhac: ((sids: readonly number[], o: { ve?: readonly number[]; tinVe?: readonly number[]; trang?: Map<number, EmYThuc>; nhan?: NguoiNhanTin }) => void) | null = null;
 export const datDongBoNhacNho = (f: NonNullable<typeof dongBoNhac>): void => { dongBoNhac = f; };
 /** N301: lộ trình của HV vừa đổi (mở mới, Hoàn tác) mà đường đó không chốt hạn vi phạm → nhắc nhở lộ trình cũ rời việc của TVV / về lại. Gọi TRONG tx, sau khi ghi lộ trình. */
 export function nhacNhoTheoLoTrinh(sids: readonly number[]): void { dongBoNhac?.(sids, {}); }
@@ -375,7 +384,8 @@ export function nhacNhoTheoLoTrinh(sids: readonly number[]): void { dongBoNhac?.
  * Gọi TRONG giao dịch ghi của: ghi · sửa · xoá vi phạm, QL từ chối đề xuất, Quay lại học.
  */
 export function chotHanXuLy(studentIds: readonly number[], o: { ghiDe?: boolean; /** Trạng thái đã tính SAU khi ghi (nơi gọi theo lô đã `xoaNho()`) — khỏi tính lại. */ trang?: Map<number, EmYThuc>;
-  /** N301: nhắc nhở vừa được Hoàn tác ra khỏi lần xử lý → về việc cũ của TVV, hạn cũ. */ nhacVe?: readonly number[] } = {}): void {
+  /** N301: nhắc nhở vừa được Hoàn tác ra khỏi lần xử lý → về việc cũ của TVV, hạn cũ. */ nhacVe?: readonly number[];
+  /** N503: vi phạm vừa được Hoàn tác ghi nhận / khôi phục → tin của GVCN trở lại. */ tinVe?: readonly number[]; /** Người nhận tin đã đọc sẵn. */ nhan?: NguoiNhanTin } = {}): void {
   if (!studentIds.length) return;
   if (!o.trang) xoaNho();
   const trang = o.trang ?? trangThaiYThuc(studentIds);
@@ -401,7 +411,7 @@ export function chotHanXuLy(studentIds: readonly number[], o: { ghiDe?: boolean;
     const lo = bo.slice(i, i + LO);
     conn.prepare(`UPDATE violations SET han_xu_ly = NULL WHERE id IN (${cho(lo.length)}) AND han_xu_ly IS NOT NULL AND phan_hoi_ngay IS NULL`).run(...lo);
   }
-  dongBoNhac?.(studentIds, { ve: o.nhacVe, trang });
+  dongBoNhac?.(studentIds, { ve: o.nhacVe, tinVe: o.tinVe, trang, nhan: o.nhan });
 }
 
 /** PR-Pb2-b (Q14): ngày nghiệp vụ lần đầu GVCN phản hồi (xác nhận xử lý / gửi đề xuất) các vi phạm này — lần sau không đổi. */

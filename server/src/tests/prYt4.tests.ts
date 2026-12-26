@@ -766,10 +766,11 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(em(sid).bac === 0 && em(sid).keTiep.kind === 'report_1', 'bậc giữ 0');
     assert(xl(gvcn, sid, [ghiVp(gvbm, sid)]).kind === 'report_1', 'vẫn xử lý được');
   });
-  check('YT4 (4) · N246 luật 1 + 5: người khác ghi → KHÔNG tin "Vi phạm mới"; GVCN có MỘT việc "Vi phạm · {HV} (n)" (Ghi nhận / Xử lý, hạn ngày ghi + 4); lần ghi thứ 3 → tin "3 vi phạm trong 2 tuần" + việc chuyển bắt buộc (vẫn một việc); GVCN tự ghi không việc, không tin', () => {
+  check('YT4 (4) · N246 luật 1 + N503: người khác ghi → GVCN một tin "Vi phạm mới" mỗi lần và MỘT việc "Vi phạm · {HV} (n)" (Ghi nhận / Xử lý, hạn ngày ghi + 4); lần ghi thứ 3 → tin "3 vi phạm trong 2 tuần" + việc chuyển bắt buộc (vẫn một việc); GVCN tự ghi không việc, không tin', () => {
     const sid = hv();
     const v1 = ghiVp(gvbm, sid, addDays(TODAY, -2)); const v2 = ghiVp(gvbm, sid, addDays(TODAY, -1));
-    assert(![v1, v2].flatMap((v) => thongBao(gvcn.userId, `yt-moi:${v}`)).length, 'không tin Vi phạm mới');
+    const vpMoi = (v: number) => thongBao(gvcn.userId, `vp-cn:[${v}]`).length;
+    assert(vpMoi(v1) === 1 && vpMoi(v2) === 1, 'mỗi lần ghi một tin Vi phạm mới');
     const viecEm = () => (myworkYt.myWork(gvcn).items as any[]).filter((i) => i.studentId === sid && /^yt_/.test(i.group));
     const it = viecEm();
     assert(it.length === 1 && it[0].tieuDe === `Vi phạm · ${hocVienTen(sid)} (2)` && it[0].reason === '2 vi phạm chờ xử lý' && it[0].actionLabel === 'Ghi nhận / Xử lý'
@@ -778,13 +779,13 @@ export async function runPrYt4Tests(t: YThucTestKit) {
     assert(khoi.han === it[0].due && khoi.hanMacDinh === it[0].due, `khối Phụ trách · Hạn = hạn việc (chờ quyết): ${khoi.han} ≠ ${it[0].due}`);
     const v3 = ghiVp(gvbm, sid, TODAY);
     const bb = thongBao(gvcn.userId, `yt-bat-buoc:${sid}:%`);
-    assert(bb.length === 1 && /3 vi phạm trong 2 tuần · trước \d\d\/\d\d/.test(bb[0].title) && !thongBao(gvcn.userId, `yt-moi:${v3}`).length, JSON.stringify(bb.map((x) => x.title)));
+    assert(bb.length === 1 && /3 vi phạm trong 2 tuần · trước \d\d\/\d\d/.test(bb[0].title) && !vpMoi(v3), JSON.stringify(bb.map((x) => x.title)));
     const it3 = viecEm();
     assert(it3.length === 1 && it3[0].actionLabel === 'Xác nhận xử lý' && it3[0].due === addDays(TODAY, 4) && /^Xử lý vi phạm · /.test(it3[0].tieuDe), `một em một việc: ${JSON.stringify(it3)}`);
     const v4 = ghiVp(gvbm, sid, TODAY);
-    assert(thongBao(gvcn.userId, `yt-bat-buoc:${sid}:%`).length === 1 && !thongBao(gvcn.userId, `yt-moi:${v4}`).length && viecEm().length === 1, 'không đôi tin bắt buộc; vẫn một việc');
+    assert(thongBao(gvcn.userId, `yt-bat-buoc:${sid}:%`).length === 1 && vpMoi(v4) === 1 && viecEm().length === 1, 'không đôi tin bắt buộc; lần ghi thứ 4 một tin Vi phạm mới; vẫn một việc');
     const sid2 = hv(); const v5 = ghiVp(gvcn, sid2);
-    assert(thongBao(gvcn.userId, `yt-moi:${v5}`).length === 0 && thongBao(gvcn.userId, `yt-%:${sid2}:%`).length === 0, 'tự ghi không tự báo');
+    assert(vpMoi(v5) === 0 && thongBao(gvcn.userId, `yt-%:${sid2}:%`).length === 0, 'tự ghi không tự báo');
     assert(!(myworkYt.myWork(gvcn).items as any[]).some((i) => i.studentId === sid2), 'tự ghi không việc cho chính mình');
   });
   /* N158 (cụm) + N246 luật 2: xử lý cả cụm (bỏ tích được); vi phạm bị một lần xử lý bỏ ra → Đã ghi nhận NGAY (bỏ 14 ngày), vẫn chọn được để xử lý (L07). */

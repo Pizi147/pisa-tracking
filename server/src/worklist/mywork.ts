@@ -44,7 +44,7 @@ import { viecThiThat } from '../loTrinh/thiThat.ts';
 import { viecBuocTiep } from '../loTrinh/buocTiep.ts';
 import { giuViecQl, laLeadTvv, vaiTvvConHieuLuc, viecHoSoTvv } from './viecTvv.ts';
 import { khaiDuoc } from '../yThuc/xuLy.ts';
-import { gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
+import { CHO_GV_SUA, gomBaoPhTheoEm, viecBaoPhCuaToi } from '../yThuc/baoPhTvv.ts';
 import { viecHoiTinhHinhCuaToi } from '../yThuc/tinhHinh.ts';
 import { soHanGio } from '../../../shared/domain/hienThiNgay.ts';
 import { dongViecGiao, dongXuLyHetDot, ganGio, ganKhan, laLeadBpxl, nguoiGiuVai, tenGhiDeMap, vaiQuanLyLam, viecGiaoChoToi } from './giaoViec.ts';
@@ -465,7 +465,7 @@ export const GROUP_META: Record<WorkGroupKey, { label: string; hint: string }> =
   },
   yt_tra_lai: {
     label: 'Sửa vi phạm',   // N112
-    get hint() { return chenHan('TVV trả lại vi phạm bạn ghi (hoặc lần xử lý của lớp bạn chủ nhiệm): sửa rồi gửi lại, giữ nguyên + trả lời, hoặc xoá. Hạn {han:tra_lai_vi_pham}, tính cả ngày trả.'); },
+    get hint() { return chenHan('TVV hoặc GVCN trả lại vi phạm bạn ghi (TVV trả lại cả lần xử lý của lớp bạn chủ nhiệm): sửa rồi gửi lại, giữ nguyên + trả lời, hoặc xoá. Hạn {han:tra_lai_vi_pham}, tính cả ngày trả.'); },
   },
   yt_hoi_tinh_hinh: {
     label: 'Tình hình học tập',
@@ -2355,10 +2355,10 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
     const giaoYt = new Map<string, { pt: number | null; han: string | null }>();
     for (const g of docGiaoYt()) giaoYt.set(`${g.l}:${g.id}`, { pt: g.pt ?? null, han: g.han ?? null });
     /* Việc đã giao cho người khác: bỏ (thường) / đứng tên người đó ("Tất cả"); giao cho tôi: `viecGiaoChoToi` dựng. */
-    const theoGiao = (k: string, it: WorkItem): WorkItem | null => {
+    const theoGiao = (k: string, it: WorkItem, dung = false): WorkItem | null => {
       const g = giaoYt.get(k);
       if (!g) return it;
-      const due = g.han ?? it.due;
+      const due = dung ? null : g.han ?? it.due;   // N504: chờ GV sửa thì hạn đặt tay cũng dừng
       if (!g.pt) return { ...it, due, urgency: urgencyOf(due, today) };
       if (!tatCa || g.pt === p.userId) return null;
       return { ...it, due, urgency: urgencyOf(due, today), ownerId: g.pt, mine: false };
@@ -2397,7 +2397,7 @@ export function myWork(p: Principal, f: { branchId?: number | null; nguoi?: 'toi
           phu: `GV ghi ${bb ? em.soBatBuoc : em.soMoi} vi phạm`, bac: ke,   // L62 (mockup v35 v1): chữ dưới dòng việc chính theo mẫu bước Tuyến
           actionLabel: bb ? 'Xác nhận xử lý' : 'Ghi nhận / Xử lý',
           href: duongLop(em.lopId, r.id, '&mo=xu-ly'), due: em.hanXl,
-          statusLabel: quaHan ? 'Quá hạn' : bb ? 'Bắt buộc xử lý' : 'Chờ xử lý' });
+          statusLabel: em.choGvSua ? CHO_GV_SUA : quaHan ? 'Quá hạn' : bb ? 'Bắt buộc xử lý' : 'Chờ xử lý' }, em.choGvSua);
         if (xl) items.push(xl);   // RC03 (b) · N230: bỏ thẻ phụ "{người ghi} yêu cầu" (GD-19) — tên người ghi chỉ hiện một lần trong panel
       }
     }
