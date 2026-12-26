@@ -1,6 +1,6 @@
 # Chương trình tuỳ chỉnh (N505)
 
-Bản vẽ: `thiet-ke/v76/` (`node thiet-ke/v76/dung.mjs <tệp ra>`). ĐÃ GỬI chủ SP 26/12, **chưa duyệt, chưa code**. Chủ SP: "chương trình đơn giản lắm không cần soi" (bỏ lượt ba vai soi).
+Bản vẽ: `thiet-ke/v76/` (`node thiet-ke/v76/dung.mjs <tệp ra>`). **Chủ SP DUYỆT 26/12 (N507)**, thêm: lớp không có Test vẫn tạo được bài ở Test › Kế hoạch Test, gọi chung là "Test". Chủ SP: "chương trình đơn giản lắm không cần soi" (bỏ lượt ba vai soi).
 
 ## Bản vẽ nói gì
 
@@ -19,7 +19,7 @@ Bản vẽ: `thiet-ke/v76/` (`node thiet-ke/v76/dung.mjs <tệp ra>`). ĐÃ GỬ
 - Dùng lại: `laLienTuc` (`normal.ts:335`, khoảng 15 tệp) đang là cổng tắt Final, Cuối khoá; Pre FOU chỉ GVCN (`CHUONG_TRINH_KHONG_CHIA_MON`); `mon_dang_ky` cho HV học một phần môn.
 - Môn tự đặt tên: lớp không có Test thì nhẹ; lớp có Test thì đụng `cases.ts:70, 85–90, 477`, `yThuc.ts:141`, `violations.ts:216`, `keHoachTest.ts:103`, `accounts.ts:214`, `phanCong.ts:138`.
 
-## Chia việc khi duyệt (Đợt 50)
+## Chia việc (Đợt 50), chi tiết ở `50a.md`, `50b.md`
 
 1. **50a:** chương trình không có Test, môn tự đặt cho chương trình đó, tạo lớp, Hồ sơ Lớp, Hồ sơ HV.
 2. **50b** (sau 50a): môn tự đặt và bài tự đặt tên cho lớp có Test; sửa chương trình đang có lớp ("Áp cho").
