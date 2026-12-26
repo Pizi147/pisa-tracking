@@ -161,7 +161,7 @@ const cauViPhamXuLy = (json: string): any[] => (db().prepare(
     `SELECT 0 AS loai, id AS id, student_id AS student_id, cycle_id AS cycle_id,
             category AS a, occurred_on AS b, reported_on AS c, ghi_nhan_luc AS d, class_id AS e, yeu_cau_xu_ly AS f, khong_xu_ly_luc AS g, khong_xu_ly_vuot AS h, nhom_ds AS i,
             created_at AS j, khoi_phuc_luc AS k,
-            EXISTS (SELECT 1 FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id AND t.trang_thai = 'mo') AS con_mo   /* N504: đang bị trả lại */
+            EXISTS (SELECT 1 FROM vi_pham_tra_lai t WHERE t.violation_id = violations.id AND t.trang_thai = 'mo') AS con_mo
        FROM violations WHERE student_id IN (${ph}) AND chi_nhac = 0   /* TINH-HINH: nhắc nhở ngoài luật, bậc, việc */
      UNION ALL
      SELECT 1, m.id, m.student_id, m.cycle_id, m.kind, m.status, m.performed_on, m.quyet_luc, mv.violation_id, m.custom_name, m.created_at,
@@ -370,7 +370,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
 }
 
 /** N301: `nhacNho.ts` đăng ký lúc nạp (nó cần trạng thái ở đây và việc báo PH; import thẳng là vòng lặp). */
-let dongBoNhac: ((sids: readonly number[], o: { ve?: readonly number[]; tinVe?: readonly number[]; trang?: Map<number, EmYThuc>; nhan?: NguoiNhanTin }) => void) | null = null;
+let dongBoNhac: ((sids: readonly number[], o: { ve?: readonly number[]; tinVe?: readonly number[]; trang?: Map<number, EmYThuc>; nhan?: NguoiNhanTin; homNay?: string }) => void) | null = null;
 export const datDongBoNhacNho = (f: NonNullable<typeof dongBoNhac>): void => { dongBoNhac = f; };
 /** N301: lộ trình của HV vừa đổi (mở mới, Hoàn tác) mà đường đó không chốt hạn vi phạm → nhắc nhở lộ trình cũ rời việc của TVV / về lại. Gọi TRONG tx, sau khi ghi lộ trình. */
 export function nhacNhoTheoLoTrinh(sids: readonly number[]): void { dongBoNhac?.(sids, {}); }
@@ -388,7 +388,7 @@ export function chotHanXuLy(studentIds: readonly number[], o: { ghiDe?: boolean;
   /** N503: vi phạm vừa được Hoàn tác ghi nhận / khôi phục → tin của GVCN trở lại. */ tinVe?: readonly number[]; /** Người nhận tin đã đọc sẵn. */ nhan?: NguoiNhanTin } = {}): void {
   if (!studentIds.length) return;
   if (!o.trang) xoaNho();
-  const trang = o.trang ?? trangThaiYThuc(studentIds);
+  const homNay = o.trang && o.nhan ? undefined : demoToday(), trang = o.trang ?? trangThaiYThuc(studentIds, homNay);
   const theoHan = new Map<string, number[]>();
   const bo: number[] = [];
   for (const em of trang.values()) {
@@ -411,7 +411,7 @@ export function chotHanXuLy(studentIds: readonly number[], o: { ghiDe?: boolean;
     const lo = bo.slice(i, i + LO);
     conn.prepare(`UPDATE violations SET han_xu_ly = NULL WHERE id IN (${cho(lo.length)}) AND han_xu_ly IS NOT NULL AND phan_hoi_ngay IS NULL`).run(...lo);
   }
-  dongBoNhac?.(studentIds, { ve: o.nhacVe, tinVe: o.tinVe, trang, nhan: o.nhan });
+  dongBoNhac?.(studentIds, { ve: o.nhacVe, tinVe: o.tinVe, trang, nhan: o.nhan, homNay });
 }
 
 /** PR-Pb2-b (Q14): ngày nghiệp vụ lần đầu GVCN phản hồi (xác nhận xử lý / gửi đề xuất) các vi phạm này — lần sau không đổi. */

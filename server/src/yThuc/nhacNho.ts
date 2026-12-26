@@ -28,10 +28,10 @@ type Hang = { vp: number; sid: number; cid: number | null; duoc: number; luuTru:
 export function dongBoNhacNho(sids: readonly number[], o: TuyChon = {}): void {
   if (!sids.length) return;
   doiChieu(sids, o);
-  goTinViPham(o.nhan ?? nguoiNhanTin(sids), o.trang);   // vi phạm đã xoá / rút / vào việc khác / GVCN đã quyết → tin vi phạm thôi
+  goTinViPham(o.nhan ?? nguoiNhanTin(sids, o.homNay), o.trang);   // vi phạm đã xoá / rút / vào việc khác / GVCN đã quyết → tin vi phạm thôi
 }
 
-type TuyChon = { ve?: readonly number[]; tinVe?: readonly number[]; trang?: Map<number, EmYThuc>; nhan?: NguoiNhanTin };
+type TuyChon = { homNay?: string; ve?: readonly number[]; tinVe?: readonly number[]; trang?: Map<number, EmYThuc>; nhan?: NguoiNhanTin };
 function doiChieu(sids: readonly number[], o: TuyChon): void {
   const conn = db();
   const ds = conn.prepare(`SELECT v.id AS vp, v.student_id AS sid, v.cycle_id AS cid, (v.chi_nhac = 1 AND v.rut_luc IS NULL AND v.reported_on >= ?1) AS duoc,
@@ -83,14 +83,15 @@ const conCho = (x: TrangThaiViPhamKq | undefined): boolean => !!x && (x.t === 'm
 export type NguoiNhanTin = ReadonlyMap<number, { tvv: number | null; giu: number | null }>;
 /** Người nhận của từng HV. `tvv`: TVV; chưa có → Lead TVV gán chi nhánh (sớm nhất) → Head. `giu` (N503): GVCN lớp HV đang học, chưa có → Head — người giữ việc Vi phạm (N74).
  *  ponytail: Lead nhận tin có thể khác Lead được chia việc sau này (chia theo số việc lúc sinh). */
-export function nguoiNhanTin(sids: readonly number[]): NguoiNhanTin {
-  const homNay = demoToday();
+export function nguoiNhanTin(sids: readonly number[], homNay = demoToday()): NguoiNhanTin {
   const ds = db().prepare(`SELECT s.id, ${CHI_NHANH_EM} AS cn, CASE WHEN ${KHONG_TVV_SQL('s')} THEN NULL ELSE s.consultant_user_id END AS tvv,
         CASE WHEN ${KHONG_TVV_SQL('s')} THEN (SELECT ur.user_id FROM user_roles ur JOIN roles rl ON rl.id = ur.role_id JOIN users lu ON lu.id = ur.user_id WHERE rl.key = 'lead_consultant'
           AND ur.status = 'active' AND lu.status = 'active' AND lu.deleted_at IS NULL AND ur.branch_id = ${CHI_NHANH_EM} ORDER BY ur.created_at, ur.id LIMIT 1) END AS lead,
         (SELECT ${GVCN_LOP_SQL('e')} FROM enrollments e WHERE e.student_id = s.id AND e.status IN ('active', 'paused') ORDER BY e.id DESC LIMIT 1) AS gvcn
       FROM students s WHERE s.id IN (${DS_JSON})`).all(homNay, homNay, JSON.stringify([...new Set(sids)])) as { id: number; cn: number | null; tvv: number | null; lead: number | null; gvcn: number | null }[];
-  return new Map(ds.map((r) => [r.id, { tvv: r.tvv ?? r.lead ?? headCua(r.cn), giu: r.gvcn ?? headCua(r.cn) }]));
+  const nho = new Map<number | null, number | null>();   // mỗi chi nhánh hỏi Head một lần, không theo số HV
+  const head = (cn: number | null) => { if (!nho.has(cn)) nho.set(cn, headCua(cn)); return nho.get(cn)!; };
+  return new Map(ds.map((r) => [r.id, { tvv: r.tvv ?? r.lead ?? head(r.cn), giu: r.gvcn ?? head(r.cn) }]));
 }
 export const duongXuLy = (sid: number): string => `${duongHoSoHocVien(sid, { tab: 'y-thuc' })}&mo=xu-ly`;
 

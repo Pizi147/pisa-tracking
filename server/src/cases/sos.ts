@@ -568,7 +568,7 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
 
   /* Mức SOS của cả lượt có thể đã đổi: gợi ý điền sẵn CHƯA xác nhận đi theo mức mới nhất (đặc tả §4). Cái đã xác nhận không bị đụng. */
   if (autoCases && !kck) {
-    docTruocGhi([() => resyncUnconfirmedPresets(attempt, result.sosLevel), () => lopVaEmCua(attempt.id), ...docChoBaoGvcn(attempt)]);   // Đợt 21
+    docTruocGhi([() => resyncUnconfirmedPresets(attempt, result.sosLevel), () => lopVaEmCua(attempt.id), ...docChoBaoGvcn(attempt), () => coViec.size && docChuCase(attempt, [...coViec])]);   // Đợt 21
     resyncUnconfirmedPresets(attempt, result.sosLevel);
   }
 
@@ -587,8 +587,8 @@ export function raiseSignalsForResult(p: Principal, attempt: any, result: Attemp
       dedupKey: `mock_result:${attempt.id}`,
     });
     if (!kck) {   // OV-9: Case nhẹ không chuông SOS
+      if (coViec.size) baoChuCase(attempt, [...coViec], p.userId);   // trước `notifyTeachers`: câu đọc còn dùng được bản đọc trước
       notifyTeachers(attempt, result.sosLevel!);
-      if (coViec.size) baoChuCase(attempt, [...coViec], p.userId);
     }
     ghiNhatKy({ actorUserId: p.userId, action: 'signal.raised', entityType: 'assessment_attempt',
       entityId: attempt.id, entityLabel: `MT${attempt.attempt_no} ${kck ? 'KCK' : `SOS ${result.sosLevel}`}`,
@@ -990,13 +990,15 @@ function notifyTeachers(attempt: any, level: SosLevel) {
  * N503 (mục 2a): Case của lượt vừa sinh việc Mô tả Case / Chọn PA → người giữ Case một tin cho mỗi lớp + MT: HV sau cộng vào tin CHƯA ĐỌC (không đẩy máy lần nữa),
  * đã đọc thì tin về chưa đọc, chỉ gồm HV mới. Không gửi người vừa nhập điểm, GVCN của lớp (đã có tin SOS), Case GV đã làm xong từ lúc tạm. Một câu đọc, tối đa hai câu ghi.
  */
-function baoChuCase(attempt: any, caseIds: readonly number[], actor: number) {
-  if (!attempt.class_id) return;
-  const conn = db(), khoa = `case-mt:${attempt.class_id}:${attempt.attempt_no}`, gvcn = new Set(gvcnCuaLop(attempt.class_id).map((t) => t.user_id as number));
-  const ds = (conn.prepare(`SELECT DISTINCT sc.owner_user_id AS u, (SELECT code FROM classes WHERE id = ?2) AS lop,
+const khoaTinCase = (a: { class_id: number; attempt_no: number }) => `case-mt:${a.class_id}:${a.attempt_no}`;
+const docChuCase = (attempt: any, caseIds: readonly number[]) => (!attempt.class_id ? [] : db().prepare(`SELECT DISTINCT sc.owner_user_id AS u, (SELECT code FROM classes WHERE id = ?2) AS lop,
         EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = sc.owner_user_id AND n.dedup_key = ?3 AND n.read_at IS NULL) AS chua_doc
       FROM sos_cases sc WHERE sc.id IN (SELECT value FROM json_each(?1)) AND sc.owner_user_id IS NOT NULL AND ${CHO_GV_LAM('sc')}`)
-    .all(JSON.stringify(caseIds), attempt.class_id, khoa) as { u: number; lop: string; chua_doc: number }[]).filter((x) => x.u !== actor && !gvcn.has(x.u));
+    .all(JSON.stringify(caseIds), attempt.class_id, khoaTinCase(attempt))) as { u: number; lop: string; chua_doc: number }[];
+function baoChuCase(attempt: any, caseIds: readonly number[], actor: number) {
+  if (!attempt.class_id) return;
+  const conn = db(), khoa = khoaTinCase(attempt), gvcn = new Set(gvcnCuaLop(attempt.class_id).map((t) => t.user_id as number));
+  const ds = docChuCase(attempt, caseIds).filter((x) => x.u !== actor && !gvcn.has(x.u));
   const dau = `Việc mới · Case SOS · MT${attempt.attempt_no}`, cong = ds.filter((x) => x.chua_doc).map((x) => x.u);
   if (cong.length) {
     conn.prepare(`UPDATE notifications SET title = ? || ' · ' || (json_array_length(hv) + 1) || ' HV · ' || ?, hv = json_insert(hv, '$[#]', CAST(?3 AS INTEGER))
@@ -1007,6 +1009,23 @@ function baoChuCase(attempt: any, caseIds: readonly number[], actor: number) {
     nhom: 'viec' as const, userId: x.u, kind: 'giao_viec', title: `${dau} · ${tenHvCua(attempt.student_id).full_name} · ${x.lop}`, entityType: 'class', entityId: attempt.class_id, dedupKey: khoa,
     hv: [attempt.student_id], duong: `/cong-viec?nhom=case-hoc-thuat&lop=${attempt.class_id}`,
   })));
+}
+/**
+ * Hoàn tác lần lưu làm chốt lượt (`daoSosKem`): HV không còn Case mở của lượt ở người nhận → ra khỏi tin `case-mt:`, tin hết HV thì gỡ. Không chụp dòng tin:
+ * nhiều HV chung một tin, HV khác vào sau không được chặn Hoàn tác.
+ */
+export function goChuCase(luot: readonly number[]): void {
+  const conn = db();
+  const ds = conn.prepare(`SELECT n.id, n.hv, a.student_id AS sid, a.attempt_no AS so, c.code AS lop FROM assessment_attempts a JOIN classes c ON c.id = a.class_id
+      JOIN notifications n ON n.dedup_key = 'case-mt:' || a.class_id || ':' || a.attempt_no AND EXISTS (SELECT 1 FROM json_each(n.hv) j WHERE j.value = a.student_id)
+      WHERE a.id IN (SELECT value FROM json_each(?)) AND NOT EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.attempt_id = a.id AND sc.owner_user_id = n.user_id AND sc.tam = 0 AND sc.status != 'done')`)
+    .all(JSON.stringify(luot)) as { id: number; hv: string; sid: number; so: number; lop: string }[];
+  for (const r of ds) {
+    const con = (JSON.parse(r.hv) as number[]).filter((x) => x !== r.sid);
+    if (!con.length) conn.prepare('DELETE FROM notifications WHERE id = ?').run(r.id);
+    else conn.prepare('UPDATE notifications SET title = ?, hv = ? WHERE id = ?')
+      .run(`Việc mới · Case SOS · MT${r.so} · ${con.length === 1 ? tenHvCua(con[0]).full_name : `${con.length} HV`} · ${r.lop}`, JSON.stringify(con), r.id);
+  }
 }
 
 
