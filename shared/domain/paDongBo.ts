@@ -424,3 +424,12 @@ export function nutDongPa(pa: PaDong, xem: { caseXong: boolean; coTheKetThucPa?:
       && (pa.kind === 'bo_tro_mien_phi' ? ghi : !!(pa.ketThucSom ?? xem.coTheKetThucPa)),
   };
 }
+
+/**
+ * #3 (G2-05): PA `paId` là PA cuối còn chạy của Case, Case chưa xong, người xem hoàn thành được Case (cùng điều kiện nút Hoàn thành Case: `canClose`, không Case tạm).
+ * `hoanThanh.an` (PA quy chế chưa khép) không xét: PA đó chính là PA đang ghi.
+ */
+export function paCuoiHoanThanh(data: { status: string; viewer: { canClose?: boolean }; sos?: { tam?: boolean } | null; interventions?: readonly { id: number; status: string }[] | null }, paId: number): boolean {
+  if (data.status === 'done' || !data.viewer.canClose || data.sos?.tam) return false;
+  return !(data.interventions ?? []).some((x) => x.id !== paId && (x.status === 'planned' || x.status === 'started'));
+}

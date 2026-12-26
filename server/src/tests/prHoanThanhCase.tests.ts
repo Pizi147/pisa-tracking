@@ -49,7 +49,7 @@ export async function runPrHoanThanhCaseTests(t: YThucTestKit) {
     assert(/api\.post\(`\/cases\/\$\{hoanThanhCase\.caseId\}\/outcome`/.test(c) && /if \(moCase\) await api\.post\(`\/cases\/\$\{moCase\}\/mo-lai`, \{ hoanTac: true \}\)/.test(c), 'gọi Hoàn thành; Hoàn tác mở lại Case (PR-64 K5)');
     assert(/const noteHt = htNote \?\? \(nhanXetTheoBuoi \? ghepBuoi : progress\)/.test(c), 'kết luận điền sẵn Nhận xét');
     const p = web('cases/CasePanel.tsx');
-    assert(/function paCuoiHoanThanh\(/.test(p) && /hoanThanhCase=\{paCuoiHoanThanh\(data, iv\.id\)/.test(p) && /ketLuanSan=/.test(p), 'CasePanel truyền PA cuối + kết luận sẵn');
+    assert(/hoanThanhCase=\{paCuoiHoanThanh\(data, iv\.id\)/.test(p) && /ketLuanSan=/.test(p), 'CasePanel truyền PA cuối + kết luận sẵn');
     assert(/useState\(ketLuanSan \?\? ''\)/.test(web('cases/ThaoTacCase.tsx')), 'Hoàn thành Case điền sẵn kết luận (G2-07)');
   });
 

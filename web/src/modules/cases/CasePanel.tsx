@@ -22,7 +22,7 @@ import { fmtBand, skillLabel } from '../../lib/format.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import {
   CASE_OUTCOMES, CASE_OUTCOME_LABEL, FOLLOWUP_OUTCOMES, INTERVENTION_KIND_LABEL, KHAC_TOI_THIEU, LY_DO_KET_THUC_PA_TOI_THIEU, CHU_TOI_THIEU_CASE, NEXT_STEP_LABEL, OUTCOME_TONE, TRAN_CHU, TEN_PA_TOI_DA, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, type DongBai,
-  chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, demBuoi, moTaPa, tenKhac, dongPhuPa, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, outcomeLabelFor,
+  chuAiLamDuoc, chuKhoangPa, coNguoiDay, datLaiNguoi, deadlineView, demBuoi, moTaPa, tenKhac, dongPhuPa, giaTriCuaPa, issuesForTopic, laKhac, laPaMacDinh, loiFormPa, nhanNguoiDay, nutDongPa, paCuoiHoanThanh, outcomeLabelFor,
   kyGhiKetQua, moGhiKqTu, tenMon, thanSuaPa, toiKyGhi, tuanLich,
   type GiaTriPa, type TrangThai,
 } from '@shared/domain/index.ts';
@@ -1332,16 +1332,6 @@ function DongDoiPaGon({ iv, ngan, onViet }: { iv: any; data: CaseDetail; ngan: (
 function VietLaiPa({ onViet }: { onViet?: () => void }) {
   return <><b className="font-semibold text-late">{t('Head từ chối')}</b> · {onViet
     ? <button type="button" className="link min-h-[44px] appearance-none border-0 bg-transparent p-0 font-semibold sm:min-h-0" onClick={onViet}>{t('viết lại nội dung')}</button> : t('viết lại nội dung')}</>;
-}
-
-/**
- * #3 (G2-05): PA `paId` là PA CUỐI còn chạy của Case (không PA planned / started nào khác), Case chưa xong, người xem hoàn thành được Case (cùng điều kiện
- * nút Hoàn thành Case: `canClose`, không Case tạm SOS).
- */
-function paCuoiHoanThanh(data: CaseDetail, paId: number): boolean {
-  /* `hoanThanh.an` (PA quy chế chưa khép) không xét: PA đó chính là PA đang kết thúc ở form này (đã đòi không còn PA nào khác chạy). */
-  if (data.status === 'done' || !data.viewer.canClose || data.sos?.tam) return false;
-  return !(data.interventions ?? []).some((x: any) => x.id !== paId && (x.status === 'planned' || x.status === 'started'));
 }
 
 /**
