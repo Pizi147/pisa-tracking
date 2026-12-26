@@ -1,0 +1,79 @@
+# Bàn giao 39c: Phân tích SOS, Phân tích lớp
+
+Nhánh `claude/dot-39c-phan-tich`. Đề bài: `39c-phan-tich.md`. Khung → thành phần → ảnh và thao tác trước → sau: `khop-khac-39c.md`. Định nghĩa số: `thiet-ke/HOP_DONG_SO_LIEU.md` mục 7.
+
+## Đã làm
+
+| Phần | Người dùng thấy gì |
+|---|---|
+| Phân tích › SOS | "Kỹ năng và phương án" thay "PA nào hiệu quả": từng kỹ năng, nhóm nguyên nhân nào, phương án nào, bao nhiêu HV tăng điểm và đạt kỳ vọng ở MT sau. Bấm số ra đúng HV. Mở sẵn 3 tháng gần nhất |
+| Hồ sơ Lớp › Phân tích lớp | Ba ô trả lời ngay (kỹ năng yếu nhất, nguyên nhân nhiều nhất, phương án hiệu quả nhất), rồi bảng kỹ năng. Mở dòng thấy từng HV: điểm, nguyên nhân, phương án, tăng hay giảm |
+| Chung | Một hàm ghép điểm trước và sau phương án (`capDiemPa`) cho cả hai màn. Nút chi nhánh có ghim nổi hơn |
+
+Không migrate, không đổi quyền ghi. Chuyên viên Xếp lịch không còn thấy tab Phân tích lớp (N57).
+
+Bỏ `HieuQuaPa.tsx`, `ClassIssueBoard.tsx`. Đường máy chủ cũ `/phan-tich/hieu-qua-pa`, `/classes/:id/issue-board` còn giữ: dọn sau (Việc để sau).
+
+## Bảng câu K19
+
+| Mã câu | Trả lời | Phép kiểm |
+|---|---|---|
+| C3 Số trên dòng bằng số mục mở ra | Mọi số cộng từ chính danh sách HV mở ra | KP-1, KP-7, PL-2 |
+| D1 Link cũ mở đúng chỗ | `goc=hieu-qua-pa` vào khối mới; `?ky-nang=` mở sẵn dòng; link Phân tích lớp của Xếp lịch về Học viên | KP-W2, PL-W1; bấm thử |
+| F1 Chặn có phải luật thật | Chỉ chặn Xếp lịch xem Case và phương án (N57) | PL-W1 |
+| F3 Web khớp quyền máy chủ | Xếp lịch: máy chủ không trả phần kỹ năng, màn 9 trả 403; GV không dạy lớp 403; GVCN gọi màn 9 403 | PL-6, KP-3 |
+| G4 HV đã rời, lớp đã đóng | Phương án ở lại lớp đã làm, ghi "Đã rời lớp", không vào mẫu số điểm; lớp đã kết thúc chỉ đếm Case của lộ trình học ở lớp đó | PL-3, PL-2b, CD-11 |
+| H1 Một hàm tính | `capDiemPa` cho hai màn, `gopKnLop` cho mọi số của dòng lớp | CD-1 đến CD-13, PL-2 |
+| H2 Bấm số mở đúng danh sách | Đúng, kể cả môn tự đặt có dấu "&" | KP-1, PL-8; bấm thử |
+| H3 Xong việc thì số cập nhật | Sửa điểm, ghi kết quả phương án xong thì tab đọc lại phần của nó | bấm thử sửa điểm; ghi kết quả: để bấm thử cuối |
+
+## Chỗ khác kế hoạch (theo khung)
+1. Màn 8 có 6 cột (kế hoạch 5). Dòng mở ra chỉ gồm HV dưới kỳ vọng, có Case hoặc có phương án.
+2. Mỗi dòng ghi hai nhóm nguyên nhân, hai phương án nhiều HV nhất, thêm "+n loại".
+3. "Không đổi" thay "Giữ điểm"; "Chờ MT" không kèm số.
+4. Cột "Đạt kỳ vọng" ở màn 9: khung ghi đúng chữ này nên thêm ngoại lệ hẹp ở phép `tenChiSo`; cỡ chữ theo khung, ngoại lệ hẹp ở `prNenTypoMau`.
+5. Màn 9 lớp thường mở dòng được, ẩn hạng mục toàn 0.
+6. Nút chi nhánh giữ ở đầu trang (câu 7.7).
+7. Việc 6 (bảng lớp) viết mã trước phép kiểm. Bù bằng cách làm hỏng thử ba chỗ trong `kyNangLop`: hai phép đỏ đúng chỗ.
+
+## [XM] cho PTA
+1. **HV đã rời lớp vẫn hiện ở lớp cũ kèm điểm MT sau**, điểm này có thể thi ở lớp mới (theo PL-3). GV lớp cũ vì vậy thấy một điểm của lớp khác; bấm tên có thể gặp trang không có quyền. Nên soi khi `/security-review`.
+2. **Chữ ⓘ "Không tính vào bảng hiệu quả tới khi có kết quả"** ở `web/src/modules/cases/NeedsEvaluation.tsx` không còn đúng ở tab lớp. Không sửa vì thư mục `cases/**` của phiên khác.
+3. **Lớp không có Test (Đợt 50a):** điểm bài "Test" không dùng để đo phương án; màn 9 đếm HV có phương án nhưng ghi "Chưa có điểm sau" dù đã có điểm. Tab Phân tích lớp của lớp này do 50a-2 ẩn.
+4. Không có dấu nhận "MT thêm": mọi lượt MT chưa huỷ đều tính (trừ MT0).
+5. Phương án thiếu cả ngày bắt đầu lẫn dự kiến thì lấy ngày tạo; Case không có phương án lấy ngày phát hiện, trống thì ngày tạo.
+6. Phương án mã cũ `other` gộp vào "Khác".
+7. Khung ghi "Vấn đề", web ghi "Nhóm nguyên nhân"; ở màn 9 cột này chỉ đếm HV có phương án (Hợp đồng).
+8. Lớp thường: màn 8 ghi tên môn như bảng điểm (Pronunciation, Grammar + Vocabulary), màn 9 ghi tên hạng mục Case.
+9. Lớp đã kết thúc: số Case không bấm được, vì đường danh sách chỉ đọc HV đang học.
+
+## Tốc độ + compute (bộ mẫu, câu SQL / dòng đọc)
+
+| Đường | Trước | Sau |
+|---|---|---|
+| `/classes/:id/phan-tich-lop`, lớp FT | 9 / 736 | 17 / 948 |
+| Mở một dòng kỹ năng: `/issue-board` | 9 / 133 mỗi lần mở | 0, đã có sẵn trong tab |
+| `/classes/:id/phan-tich-lop`, lớp thường | dòng đọc 90 | 14 / 111 |
+| `/phan-tich/ky-nang-pa` FT (thay `/phan-tich/hieu-qua-pa`) | 9 / 150 Head, 9 / 232 Admin | 11 / 653 Head, 11 / 1091 Admin |
+| Bấm một số ở khối đó | 10 / 160 | 11 đến 13 / 586 đến 833 (Head) |
+| `/phan-tich/tong-hop` FT | 9 / 714 Head | 9 / 714 Head |
+
+Khối phương án đọc nhiều dòng hơn trước vì phải đọc điểm mọi MT của HV có Case; số câu chỉ thêm 2.
+
+Không N+1: 1 và 40 HV cùng số câu (CD-12). Trần ở `tocDoDuong.ts`. Chưa đo trên bản chép thật: máy cloud không có `mig.sqlite`.
+
+## Phép đã chạy
+- `npm run check` sau khi gộp main (`2c05aa5dc`): **CHECK ĐẠT, EXIT 0**, 10012 phép, 588 s, cả chín `kiem-*` đạt. Bước sqld trong lượt đó bị bỏ qua vì máy không có sqld; chạy riêng sau đó: 5 phép đạt.
+- Lượt check đầu đỏ ở `kiem-band`, `prNenTypoMau`, `tenChiSo`; đã sửa, xem mục "Chỗ khác kế hoạch" ý 4.
+- `tocDo.run`: 98 phép đạt.
+- `impeccable detect` hai tệp giao diện: 0 lỗi. Phiên không có skill `thiet-ke` và `kiem.mjs` nên máy kiểm K15 **chưa chạy**; đã đi impeccable rồi unslop.
+- Mở app mẫu ở 1440 và 1280, tối và sáng; Admin, GVCN, TVV; lớp FT, lớp thường, lớp chưa có điểm, lớp đã kết thúc: không cuộn ngang, 0 lỗi mạng, 0 lỗi console.
+- Ảnh ở scratchpad của phiên cloud, không commit: `m8-*`, `n8-*` (màn 8), `n9-*` (màn 9), `k8-*`, `k9-*` (khung).
+
+## Để bấm thử cuối
+- **GVCN, GV môn, Head, TVV:** mở Phân tích lớp, dòng kỹ năng yếu nhất mở sẵn. Bấm điểm một HV, sửa, xem số đổi tại chỗ rồi Hoàn tác.
+- **GVCN:** từ "n PA chưa có kết quả" ghi một kết quả, đóng khung, số phải giảm.
+- **Head, GĐCN:** Phân tích › SOS mở 3 tháng; bấm số ở dòng kỹ năng, nhóm nguyên nhân, phương án; lọc một GV; xuất Excel.
+- **Head:** từ Phân tích › Giáo viên bấm sang lớp, đúng dòng kỹ năng mở ra.
+- **Xếp lịch:** không thấy tab Phân tích lớp; link cũ về Học viên.
+- **Lớp đã kết thúc, lớp chưa thi, lớp thường, Pre FOU:** không màn rỗng, không số sai.
