@@ -125,7 +125,7 @@ Code còn đổi nhiều (Đợt 39 đến 44), nên số ở mục 2 chỉ đú
 
 ## 8. Kết quả check
 
-- Check đầy đủ trên `13d244e` (đã gộp main `c869408`, có Đợt 39e): **EXIT 0**, 9.746 phép kiểm, tốc độ 97, sqld 5, đủ 9 bước `kiem-*`. Sau đó chỉ sửa một dòng chú thích ở `metrics.ts`.
+- Check đầy đủ trên `d86c9f2` (đã gộp main `9b1c1ec`, có Đợt 39e và 47b): **EXIT 0**, 9.750 phép kiểm, tốc độ 97, sqld 5, đủ 9 bước `kiem-*`.
 - So main `c869408` với bản này: 3.323 lời gọi, 35 tài khoản, 0 chỗ lệch.
 - Trần dòng "Đã hoàn thành" hạ theo số mới. Trần câu `/tuyen/phoi_hop` có Case 22 → 23: thêm một câu đọc bảng lớp, chỉ ở lần đọc đầu của tiến trình.
 - **Chưa kiểm:** `mig.sqlite` (chỉ có trên máy chủ SP), số giây trên web (cần log của bản mới), bấm thử theo vai (gộp vào lượt cuối, K13).
