@@ -1578,7 +1578,8 @@ api.get('/classes/:id/issue-board/o', requireAuth, wrap((req) => {
   return phanTichLopSvc.oPhanTichLop(principalOf(req), pInt(req, 'id'), category, cot, qStr(req, 'kind') ?? null);
 }));
 
-api.get('/classes/:id/issue-board/needs-evaluation', requireAuth, wrap((req) => {
+/* 39c: tab Phân tích lớp gọi đường thứ hai, để đóng khung là số của tab đọc lại (`invalidate` theo tiền tố). */
+api.get(['/classes/:id/issue-board/needs-evaluation', '/classes/:id/phan-tich-lop/needs-evaluation'], requireAuth, wrap((req) => {
   maybeSimulateReadError();
   const p = principalOf(req);
   const id = pInt(req, 'id');

@@ -248,7 +248,7 @@ export default function ClassOverviewPage() {
           onDoi={xong} onThemHocVien={() => setViec('hoc-vien')} />
       )}
       {tab === 'y-thuc' && <PanelViec60.Provider value><ClassYThucCard classId={data.id} thuong={thuong} /></PanelViec60.Provider>}
-      {tab === 'phan-tich' && <PhanTichLopTab classId={data.id} />}
+      {tab === 'phan-tich' && <PhanTichLopTab classId={data.id} daKetThuc={daKetThuc} />}
       {tab === 'bao-cao-ph' && <PanelViec60.Provider value><TabBaoCaoPh lopId={data.id} ct={data.programme?.code ?? data.kind} dot={params.get('dot')} onDot={(ma) => doiThamSo({ dot: ma })} viet={params.get('viet') === '1'} onViet={() => doiThamSo({ viet: null })}
         onDuHet={(ma, du) => setBcDu((x) => (du ? ma : x === ma ? null : x))} onDoiDot={() => { invalidate('/classes'); reload(); }} /></PanelViec60.Provider>}
       </div>

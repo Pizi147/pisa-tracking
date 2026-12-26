@@ -23,8 +23,6 @@ const taiTsx = (dir: string, out: string[] = []): string[] => {
 const MIEN_TABLE: string[] = [
   'web/src/ui/BangSoPanel.tsx',   // SO-720: bảng panel số 720 (cột cố định, không lớp co giãn của Bang)
   'web/src/modules/classes/BangDiemLopThuong.tsx',
-  'web/src/modules/classes/ClassIssueBoard.tsx',
-  'web/src/modules/classes/PhanTichLopTab.tsx',
   'web/src/modules/classes/TabTongKetLop.tsx',
   'web/src/modules/dev/SanMauNen.tsx',
   'web/src/modules/dev/ThanhPhanDemo.tsx',
@@ -53,8 +51,6 @@ const MIEN_TABLE: string[] = [
 /** BANG-2: tệp còn lớp căn (`text-left|center|right`) trên `<td>` / `<th>`. Chỉ được GIẢM. */
 const MIEN_CAN: string[] = [
   'web/src/modules/classes/BangDiemLopThuong.tsx',
-  'web/src/modules/classes/ClassIssueBoard.tsx',
-  'web/src/modules/classes/PhanTichLopTab.tsx',
   'web/src/modules/classes/TabTongKetLop.tsx',
   'web/src/modules/dev/ThanhPhanDemo.tsx',
   'web/src/modules/phanTich/KetQuaThi.tsx',

@@ -10,6 +10,7 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
   const { paTotNhat, tiLeCap, bangXuatKyNangPa } = await import('../../../shared/domain/phanTich.ts');
   const { kyNangPa, oKyNangPa } = await import('../phanTich/kyNangPa.ts');
   const { tongHop } = await import('../phanTich/tongHop.ts');
+  const hvLop: any = await import('../../../shared/domain/hocVienLop.ts');
   const khoang: any = await import('../../../shared/domain/khoangThoiGian.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const { createApp } = await import('../app.ts');
@@ -410,6 +411,17 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     assert(!/HieuQuaPa/.test(tab) && /\{!anPhanRieng && <div[^>]*><KyNangPhuongAn /.test(tab), 'TongHopTestSos');
     assert(/id="khoi-pa"/.test(khoi) && /nut-loc/.test(khoi) && /cuon/.test(khoi) && /<Bang</.test(khoi) && !/<table/.test(khoi) && !/Nên dùng/.test(khoi), 'KyNangPhuongAn');
     assert(/'\/phan-tich\/ky-nang-pa'\)\) return t\('Số · Kỹ năng và phương án'\)/.test(doc('web/src/ui/BangLuotPanel.tsx')), 'đầu panel');
+  });
+
+  check('PL-W1 · tab Phân tích lớp ẩn với Xếp lịch, vai khác không đổi', () => {
+    bang([...hvLop.tabHienCuaLop(false, false, false)], ['hoc-vien'], 'Xếp lịch');
+    bang(hvLop.tabMacDinhLop('phan-tich', false, false, false), 'hoc-vien', 'link cũ của Xếp lịch');
+    bang([...hvLop.tabHienCuaLop(true, true)], ['tong-ket', 'hoc-vien', 'y-thuc', 'phan-tich', 'bao-cao-ph'], 'vai khác');
+  });
+  check('PL-W2 · web: tab có ba ô trả lời, bảng dùng `Bang`, phần gập giữ ô Overall bấm được, "PA chưa có kết quả", `?ky-nang=`; không "Thiếu TB"', () => {
+    const tab = doc('web/src/modules/classes/PhanTichLopTab.tsx');
+    for (const x of ['<BaOTraLoi', '<Bang<DongKnLop>', '<NeedsEvaluation', "get('ky-nang')", 'category=overall', '<NutDiemMt']) assert(tab.includes(x), `thiếu ${x}`);
+    assert(!/Thiếu TB|<table/.test(tab), 'chữ / bảng cũ');
   });
 
   // ---------------------------------------------------------------- việc 4, 5
