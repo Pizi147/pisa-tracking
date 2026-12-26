@@ -1,5 +1,5 @@
 /* Hồ sơ Lớp › Học viên › Tiến độ trên lớp (N496 ý 5): một lưới, gõ thẳng như bảng tính. Mỗi HV mỗi kỹ năng mỗi tuần có một nhận xét và không, một hoặc nhiều bài.
-   Bài chung = một cột điểm ; bài riêng = viên nhỏ ở dòng HV ; hàng Cả lớp điền cho mọi HV còn trống, tích vài HV thì chỉ điền cho nhóm đó. Rời ô là lưu, Enter và mũi tên đi theo ô, Hoàn tác tại dòng.
+   Bài chung = một cột điểm ; bài riêng = viên nhỏ ở dòng HV ; hàng Cả lớp điền cho mọi HV còn trống, tích vài HV thì chỉ điền cho nhóm đó. Rời ô là lưu, Enter và mũi tên đi theo ô, Hoàn tác tại dòng. Ô Cả lớp: số vừa gõ ở lại trong ô, số HV đã ghi và nút Ghi đè nằm ngay dưới ô đó (N501 ③).
    Giữ thao tác web nay (web/src/modules/classes/TienDoLop.tsx): học đến đâu của cả lớp · điểm /thang, band, không điểm · sửa, xoá bài · xem và sửa tuần cũ.
    Không bắt buộc: không báo thiếu. Quyền theo cột: GVCN, Head mọi kỹ năng ; GV kỹ năng mình ; vai khác chỉ đọc. B.veTienDo(o, { vai, toi }) */
 const B = CHUNG.b, KN = B.KN, DS = () => Object.values(B.HV).filter((h) => h.ten !== 'Đinh Gia Huy');
@@ -54,7 +54,7 @@ B.veTienDo = (o, { vai, toi }) => {
   const dongHv = (t, s) => { const K = kho(), t0 = truoc(), cu = t0 ? gom(kho(t0), t).join(' · ') : ''; return s ? `<tr data-dong="${t}" class="${tich.has(t) ? 'tich' : ''}"><td class="o"><input type="checkbox" data-chon aria-label="Chọn ${t}" ${tich.has(t) ? 'checked' : ''}></td><th scope="row">${t}</th>${K.bai.map((b, i) => `<td class="so">${oD(b, i, t)}</td>`).join('')}<td class="rg"><div>${oR(t, 1)}</div></td><td class="nx"><div><textarea rows="1" data-nx aria-label="Nhận xét ${t}">${esc(K.nx[t])}</textarea><span class="hs" aria-live="polite">${hoanO(t)}</span></div>${cu ? `<p class="btd-cu"><b>${t0}</b> ${cu}</p>` : ''}</td></tr>`
     : `<tr><th scope="row">${t}</th>${K.bai.map((b) => `<td class="so doc">${b.o[t] === true ? '✓' : b.o[t] ? `<b>${b.o[t]}</b>` : ''}</td>`).join('')}<td class="rg"><div>${oR(t)}</div></td><td class="nx doc">${esc(K.nx[t])}</td></tr>`; };
   /* hàng ghi chung: cả lớp, hoặc nhóm HV đang tích */
-  const dongChung = () => { const K = kho(), n = tich.size; return `<tr class="lop ${n ? 'nhom' : ''}" data-dong=""><td class="o"></td><th scope="row">${n ? `${n} HV<button type="button" class="link-nho" data-bochon>Bỏ chọn</button>` : 'Cả lớp'}</th>${K.bai.map((b, i) => `<td class="so">${b.kieu === 'khong' ? `<input type="checkbox" data-lam="${i}" aria-label="Ghi chung ${esc(b.ten)}">` : `<input data-d="${i}" inputmode="decimal" placeholder="${donVi(b)}" aria-label="Ghi chung ${esc(b.ten)}">`}</td>`).join('')}<td class="rg"><div>${n ? '<button type="button" class="btd-cong" data-them aria-label="Thêm bài cho HV đã chọn">+</button>' : ''}</div></td><td class="nx"><div><textarea rows="1" data-nx placeholder="Nhận xét chung" aria-label="Nhận xét chung"></textarea><span class="btd-bao" aria-live="polite" data-bao></span></div></td></tr>`; };
+  const dongChung = () => { const K = kho(), n = tich.size; return `<tr class="lop ${n ? 'nhom' : ''}" data-dong=""><td class="o"></td><th scope="row">${n ? `${n} HV<button type="button" class="link-nho" data-bochon>Bỏ chọn</button>` : 'Cả lớp'}</th>${K.bai.map((b, i) => `<td class="so">${b.kieu === 'khong' ? `<input type="checkbox" data-lam="${i}" aria-label="Ghi chung ${esc(b.ten)}">` : `<label class="btd-chung"><input data-d="${i}" inputmode="decimal" ${b.kieu === 'band' ? 'placeholder="Band"' : ''} aria-label="Ghi chung ${esc(b.ten)}">${b.kieu === 'diem' ? `<i>${donVi(b)}</i>` : ''}</label>`}<span class="btd-bao" aria-live="polite" data-bao></span></td>`).join('')}<td class="rg"><div>${n ? '<button type="button" class="btd-cong" data-them aria-label="Thêm bài cho HV đã chọn">+</button>' : ''}</div></td><td class="nx"><div><textarea rows="1" data-nx placeholder="Nhận xét chung" aria-label="Nhận xét chung"></textarea><span class="btd-bao" aria-live="polite" data-bao></span></div></td></tr>`; };
   const veMot = () => {
     const s = sua(kn), K = kho(), coR = Object.values(K.rieng).some((r) => r.length), phan = [20, ...K.bai.map(() => 14), coR ? 24 : 18, 36], tong = phan.reduce((a, b) => a + b, 0) /* tỉ lệ: tên · mỗi bài · bài riêng · nhận xét */, hoc = LOP[tuan]?.[kn] || '';
     return `<div class="btd-tren"><label class="btd-hoc"><b>Học đến đâu</b>${s ? `<textarea rows="1" data-hoc placeholder="Ghi cho cả lớp">${hoc}</textarea><span class="btd-bao" aria-live="polite" data-baohoc></span>` : `<span>${hoc || TR}</span>`}</label>${s ? '<button type="button" class="btn btd-them" data-them aria-haspopup="dialog">+ Bài</button>' : ''}</div>
@@ -67,10 +67,13 @@ B.veTienDo = (o, { vai, toi }) => {
   const anh = (t) => { const K = kho(); return { d: K.bai.map((b) => [b, b.o[t]]), r: structuredClone(K.rieng[t] || []), nx: K.nx[t] || '' }; };
   const tra = (t, a) => { const K = kho(); a.d.forEach(([b, v]) => { v ? (b.o[t] = v) : delete b.o[t]; }); K.rieng[t] = a.r; a.nx ? (K.nx[t] = a.nx) : delete K.nx[t]; };
   const capNhat = (t, rieng) => { const r = dong(t), K = kho(); if (!r) return; K.bai.forEach((b, i) => { const c = r.cells[2 + i], v = b.o[t] || '', x = $('input', c); c.classList.remove('loi'); x.type === 'checkbox' ? (x.checked = !!v) : (x.value = v); }); $('[data-nx]', r).value = K.nx[t] || ''; if (rieng) $('.rg > div', r).innerHTML = oR(t, 1); };
-  const daLuu = (t, f) => { hoan[t] = f; $('.hs', dong(t)).innerHTML = hoanO(t); A.sauBam(() => { if (hoan[t] === f) Object.keys(hoan).forEach((x) => { if (x !== t) { delete hoan[x]; const c = dong(x); if (c) $('.hs', c).innerHTML = ''; } }); }); demLai(); };
+  const xoaBao = () => $$('[data-bao]', o).forEach((e) => (e.innerHTML = ''));
+  const daLuu = (t, f) => { xoaBao(); hoan[t] = f; $('.hs', dong(t)).innerHTML = hoanO(t); A.sauBam(() => { if (hoan[t] === f) Object.keys(hoan).forEach((x) => { if (x !== t) { delete hoan[x]; const c = dong(x); if (c) $('.hs', c).innerHTML = ''; } }); }); demLai(); };
   const ghi = (t, f, rieng) => { const cu = anh(t); f(kho()); daLuu(t, () => { tra(t, cu); capNhat(t, 1); }); if (rieng) capNhat(t, 1); };
   /* ghi chung: điền ô còn trống. Đã tích HV mà gõ điểm thì ghi cho đúng các HV đó, kể cả HV đã có điểm (Hoàn tác trả lại hết) ; Cả lớp, và nhận xét, thì hỏi bằng nút Ghi đè */
-  const ghiChung = (trong, dien, de, truocDo = []) => { const ai = tich.size ? [...tich] : HV, ds = de ? ai : ai.filter(trong), co = ai.length - ds.length, cu = [...truocDo, ...ds.filter((t) => !truocDo.some((x) => x[0] === t)).map((t) => [t, anh(t)])], b = $('[data-bao]', o); ds.forEach((t) => { dien(t); capNhat(t); }); demLai(); b.innerHTML = `${ds.length ? `<span><i class="text-kq-vuot">✓</i> Đã ghi ${ds.length} HV</span>` : ''}${co ? `<button type="button" class="btn btn-sm" data-ghide>Ghi đè ${co} HV đã có</button>` : ''}${ds.length ? '<button type="button" class="link-nho" data-hoanchung>Hoàn tác</button>' : ''}`; ghiDe = () => ghiChung(trong, dien, 1, cu); hoanChung = () => { cu.forEach(([t, a]) => { tra(t, a); capNhat(t); }); b.innerHTML = ''; demLai(); }; A.sauBam(() => { hoan = {}; $$('tr[data-dong]:not(.lop) .hs', o).forEach((c) => (c.innerHTML = '')); }); };
+  const ghiChung = (x, co, dung, dien, de, truocDo = []) => { const ai = tich.size ? [...tich] : HV, ds = ai.filter((t) => !dung(t) && (de || !co(t))), con = ai.filter((t) => co(t) && !dung(t) && !ds.includes(t)).length, cu = [...truocDo, ...ds.filter((t) => !truocDo.some((y) => y[0] === t)).map((t) => [t, anh(t)])], b = $('[data-bao]', x.closest('td'));
+    ds.forEach((t) => { dien(t); capNhat(t); }); demLai(); ghiDe = () => ghiChung(x, co, dung, dien, 1, cu); hoanChung = () => { cu.forEach(([t, a]) => { tra(t, a); capNhat(t); }); xoaBao(); if (x.type !== 'checkbox') x.value = ''; demLai(); };
+    A.sauBam(() => { xoaBao(); hoan = {}; $$('tr[data-dong]:not(.lop) .hs', o).forEach((c) => (c.innerHTML = '')); b.innerHTML = `${cu.length ? `<span><i class="text-kq-vuot">✓</i> ${cu.length} HV</span><button type="button" class="link-nho" data-hoanchung>Hoàn tác</button>` : con ? `<span>${con} HV đã có</span>` : '<span><i class="text-kq-vuot">✓</i> Đã đủ</span>'}${con ? `<button type="button" class="btn btn-sm" data-ghide>Ghi đè ${con} HV</button>` : ''}`; }); };
 
   /* ---- hộp bài: thêm hoặc sửa. Rời hộp là lưu, Esc là bỏ. ai: '' = bài chung, [HV…] = bài riêng ---- */
   const hopBai = (neo, { b, ai, xong, xoa }) => {
@@ -96,19 +99,21 @@ B.veTienDo = (o, { vai, toi }) => {
     hopBai(neo, { b: r, ai: [t], xoa: () => { ghi(t, (K) => K.rieng[t].splice(i, 1), 1); veO(); }, xong: (x, ngoai) => { if (r && x.ten === r.ten && x.kieu === r.kieu && x.d === r.d && (x.kieu !== 'diem' || x.thang === r.thang)) return veO(ngoai); A.sauBam(() => { ghi(t, (K) => { const ds = (K.rieng[t] ||= []); r ? (ds[i] = x) : ds.push(x); }, 1); veO(ngoai); }); } }); };
 
   /* tuần trước chỉ hiện ở dòng đang đứng */
-  o.addEventListener('focusin', (e) => { const r = e.target.closest('tr[data-dong]'); if (r) A.sauBam(() => { const x = document.activeElement; if (!r.contains(x)) return; if ('d' in x.dataset) x.select(); /* vào ô điểm là chọn cả số, gõ là thay */ $$('tr.dang', o).forEach((x) => x !== r && x.classList.remove('dang')); r.classList.add('dang'); }); });
-  o.addEventListener('focusout', (e) => {
-    const x = e.target, r = x.closest('tr[data-dong]'), t = r?.dataset.dong, K = kn && kho();
+  o.addEventListener('focusin', (e) => { if ('d' in e.target.dataset) e.target.select(); /* vào ô điểm là chọn cả số ngay, gõ là thay */ const r = e.target.closest('tr[data-dong]'); if (r) A.sauBam(() => { if (!r.contains(document.activeElement)) return; $$('tr.dang', o).forEach((x) => x !== r && x.classList.remove('dang')); r.classList.add('dang'); }); });
+  o.addEventListener('input', (e) => { delete e.target.dataset.xong; });
+  const roiO = (x) => {
+    const r = x.closest('tr[data-dong]'), t = r?.dataset.dong, K = kn && kho();
     if ('hoc' in x.dataset) { const w = tuan, k = kn, cu = LOP[w]?.[k] || '', moi = esc(x.value.trim()); if (moi === cu) return; (LOP[w] ||= {})[k] = moi; const b = $('[data-baohoc]', o); b.innerHTML = '<span class="text-kq-vuot">✓</span> Đã lưu <button type="button" class="link-nho" data-hoanhoc>Hoàn tác</button>'; hoanHoc = () => { LOP[w][k] = cu; const d = document.createElement('i'); d.innerHTML = cu; x.value = d.textContent; b.innerHTML = ''; }; return; }
     if (!r || x.type === 'checkbox') return;
     if ('d' in x.dataset) { const b = K.bai[+x.dataset.d], v = x.value.trim(), m = chuan(b, v), l = loiDiem(b, m), c = x.closest('td'); c.classList.toggle('loi', !!l); c.dataset.loi = l; if (l) return;
-      if (!t) { if (!v) return; x.value = ''; return ghiChung((y) => !b.o[y], (y) => { b.o[y] = m; }, tich.size > 0); }
+      if (!t) { x.value = m; if (!m || x.dataset.xong === m) return; x.dataset.xong = m; return ghiChung(x, (y) => b.o[y], (y) => b.o[y] === m, (y) => { b.o[y] = m; }, tich.size > 0); }
       x.value = m; if (m === (b.o[t] || '')) return; ghi(t, () => { m ? (b.o[t] = m) : delete b.o[t]; }); return; }
-    if ('nx' in x.dataset) { const v = x.value.trim(); if (!t) { if (!v) return; x.value = ''; return ghiChung((y) => !K.nx[y], (y) => { K.nx[y] = v; }); } if (v !== (K.nx[t] || '')) ghi(t, () => { v ? (K.nx[t] = v) : delete K.nx[t]; }); }
-  });
+    if ('nx' in x.dataset) { const v = x.value.trim(); if (!t) { if (!v || x.dataset.xong === v) return; x.dataset.xong = v; return ghiChung(x, (y) => K.nx[y], (y) => K.nx[y] === v, (y) => { K.nx[y] = v; }); } if (v !== (K.nx[t] || '')) ghi(t, () => { v ? (K.nx[t] = v) : delete K.nx[t]; }); }
+  };
+  o.addEventListener('focusout', (e) => roiO(e.target));
   o.addEventListener('change', (e) => { const x = e.target, t = x.closest('tr[data-dong]')?.dataset.dong; 
     if ('chon' in x.dataset) { x.checked ? tich.add(t) : tich.delete(t); dong(t).classList.toggle('tich', x.checked); $('tr.lop', o).outerHTML = dongChung(); return; }
-    if ('lam' in x.dataset) { const b = kho().bai[+x.dataset.lam]; if (!t) { x.checked = false; return ghiChung((y) => !b.o[y], (y) => { b.o[y] = true; }); } ghi(t, () => { x.checked ? (b.o[t] = true) : delete b.o[t]; }); } });
+    if ('lam' in x.dataset) { const b = kho().bai[+x.dataset.lam]; if (!t) { x.checked = false; return ghiChung(x, (y) => b.o[y], (y) => b.o[y] === true, (y) => { b.o[y] = true; }); } ghi(t, () => { x.checked ? (b.o[t] = true) : delete b.o[t]; }); } });
   const doiTuan = (w, sel = '[data-chon-tuan]') => { tuan = w; tich = new Set(); ve(); $(sel, o)?.focus(); };
   /* ô điểm chỉ nhận số, dấu phẩy, chấm, gạch */
   o.addEventListener('beforeinput', (e) => { if ('d' in e.target.dataset && e.data && /[^\d.,/–-]/.test(e.data)) e.preventDefault(); });
@@ -117,12 +122,13 @@ B.veTienDo = (o, { vai, toi }) => {
     if (!r && e.key === 'Enter' && 'hoc' in x.dataset && !e.shiftKey) { e.preventDefault(); return x.blur(); }
     if (!r || !x.matches('input,textarea') || e.shiftKey || e.isComposing) return;
     if (e.key === 'Escape' && diem) { x.value = t ? kho().bai[+x.dataset.d].o[t] || '' : ''; x.closest('td').classList.remove('loi'); return x.select(); }
+    if (e.key === 'Enter' && !t) { e.preventDefault(); roiO(x); return x.select(); } /* ô Cả lớp: Enter ghi xong vẫn đứng đó để thấy kết quả */
     const doc = { Enter: 1, ArrowDown: 1, ArrowUp: -1 }[e.key], ngang = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!(doc && (diem || e.key === 'Enter')) && !(ngang && diem)) return;
     if (ngang) { const het = x.selectionStart === 0 && x.selectionEnd === x.value.length; if (!het) return; const ke = $(`[data-d="${+x.dataset.d + ngang}"]`, r); if (ke) { e.preventDefault(); ke.focus(); } return; }
     e.preventDefault(); if (diem) { const b = kho().bai[+x.dataset.d]; if (loiDiem(b, chuan(b, x.value.trim()))) { x.blur(); return x.focus(); } }
     const i = x.closest('td').cellIndex, buoc = (y) => (doc > 0 ? y.nextElementSibling : y.previousElementSibling); let k = buoc(r); while (k && !$('input,textarea', k.cells[i])) k = buoc(k); const ke = k && $('input,textarea', k.cells[i]); ke ? ke.focus() : x.blur(); });
-  /* bấm lại vào ô đang đứng cũng chọn cả số, không nối thêm vào số cũ */
-  o.addEventListener('mousedown', (e) => { const x = e.target; if ('d' in x.dataset && x === document.activeElement) { e.preventDefault(); x.select(); } });
+  /* bấm vào ô nào cũng chọn cả số ngay lúc nhấn: gõ nhanh tới đâu cũng không mất chữ đầu */
+  o.addEventListener('mousedown', (e) => { const x = e.target; const n = x.closest('.btd-chung')?.firstElementChild || x; if ('d' in n.dataset) { e.preventDefault(); n.focus(); n.select(); } });
   o.addEventListener('click', (e) => { const t = (x) => e.target.closest(`button[data-${x}]`), hv = e.target.closest('tr[data-dong]')?.dataset.dong;
     if (t('hoan')) { const f = hoan[hv]; delete hoan[hv]; f?.(); $('.hs', dong(hv)).innerHTML = ''; return demLai(); } if (t('hoanchung')) return hoanChung(); if (t('ghide')) return ghiDe();
     if (t('chon-tuan')) { const b = t('chon-tuan'), h = $('.k-hop'); if (!h?.tuan) return CHUNG.tuanUi.lich(b, tuan, doiTuan); h.dong(); return b.setAttribute('aria-expanded', 'false'); } if (t('di')) return doiTuan(CHUNG.tuanUi.them(tuan, +t('di').dataset.di), `[data-di="${t('di').dataset.di}"]`); if (t('nay')) return doiTuan(DL.tuan); if (t('hoanhoc')) return hoanHoc();
