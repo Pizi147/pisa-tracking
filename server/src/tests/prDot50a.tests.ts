@@ -246,6 +246,8 @@ export async function runPrDot50aTests(t: YThucTestKit) {
   /* ---------------------------------------------------------------- 50a-5 · bài "Test" Head thêm ở Kế hoạch Test */
   const luat: any = await import('../classes/luatLoTrinh.ts');
   const luot: any = await import('../fasttrack/attempts.ts');
+  const { loadPrincipal }: any = await import('../permissions.ts');
+  const demCham: any = await import('../cham/demChamTest.ts');
   const chuoi = (x: unknown) => JSON.stringify(x);
   const TUAN = (n = 0) => week.ensurePeriod(addDays(T2, 7 * n)).id as number;
   const MON = ['m:Toán', 'listening'];
@@ -320,8 +322,11 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     const v0 = viec(P.mbManager);
     assert(v0.length === 1 && v0[0].luotNhan === 'Test' && v0[0].count === 2 && v0[0].ownerId === GV1 && !/Checkpoint|MT101|SOS/.test(chuoi(v0)), `việc: ${chuoi(v0).slice(0, 1200)}`);
     assert(/^(Listening, Toán|Toán, Listening)$/.test(v0[0].phu), `tên môn: ${v0[0].phu}`);
+    const dem = (id: number) => { xoaNho(); return demCham.demChamTestCua(loadPrincipal(GV1), { classIds: [id], homNay: TODAY }).tong; };
+    bang([dem(lop), dem(moi.lop)], [4, 0], 'số Chấm Test (HV × môn), bài tuần trước / tuần này');
     cham(a, { 'm:Toán': [18, 25], listening: [5, 25] });
     assert(viec(P.mbManager)[0]?.count === 1, 'còn HV thứ hai');
+    bang(dem(lop), 2, 'số Chấm Test còn');
     cham(b, { 'm:Toán': [25, 25], listening: [20, 25] });
     assert(!viec(P.mbManager).length, 'hết điểm mà còn việc');
     assert(!all('SELECT 1 FROM sos_cases WHERE student_id IN (?, ?)', ...hv).length && !all('SELECT 1 FROM sos_coordination_actions WHERE student_id IN (?, ?)', ...hv).length, 'sinh Case / Phối hợp');
@@ -366,7 +371,6 @@ export async function runPrDot50aTests(t: YThucTestKit) {
   const canCham: any = await import('../cham/canCham.ts');
   const hoSoGv: any = await import('../giaoVien/hoSo.ts');
   const chiSo: any = await import('../worklist/metrics.ts');
-  const { loadPrincipal }: any = await import('../permissions.ts');
   const { oCuaHangMuc }: any = await import('../cases/owner.ts');
   check('50a-6 · baiId: môn riêng đi và về đúng, môn cũ giữ số cũ, môn lạ vẫn ném; hạng mục Case của môn riêng = chính nó', () => {
     bang(d.tachBaiId(d.baiId(987, 'm:Toán')), { attemptId: 987, skill: 'm:Toán' }, 'm:Toán');

@@ -27,7 +27,7 @@ Phép cũ sửa: `prOv6b2.tests.ts` một dòng (`lapMoiTuan: 0` nay hợp lệ,
 | C1, C3 | Gộp theo lớp + bài; số trên dòng = số HV | 50a-5 |
 | E1, E5 | Hoàn tác của Kế hoạch Test và nhập điểm đang có, không thêm đường mới | phép cũ keHoachTest, prR2HoanTac |
 | F1, F3 | Final, Lộ trình tiếp, Target chặn bằng `laLienTuc`; gọi thẳng → 400 | 50a-4 |
-| G1, G2 | Chuyển lớp: bài chưa điểm huỷ, bài có điểm giữ ở lớp cũ | 50a-5 |
+| G1, G2 | Chuyển lớp: bài chưa điểm huỷ, bài có điểm giữ ở lớp cũ. Bài test ở tuần trước tuần chuyển mà chưa chấm thì ở lại cho GV lớp cũ chấm (N71) | 50a-5, 50a-8 |
 | H1, H2 | Công việc, Điểm theo lớp, hồ sơ, hành trình cùng chữ "Test" | 50a-5 (quét JSON); ảnh ở 50a-2 |
 | I1, I2 | Migrate chỉ thêm một cột trống, chạy hai lần | 50a-7 và mục 5 |
 | U | Ảnh bốn vai | 50a-2 |
@@ -80,12 +80,16 @@ Phép cũ sửa: `prOv6b2.tests.ts` một dòng (`lapMoiTuan: 0` nay hợp lệ,
 10. Lớp thử tốc độ dựng ở cuối `tocDo.run.ts` (trần `TRAN_KHONG_TEST` ở `tocDoDuong.ts`) thay vì thêm vào `DUONG_DO`, để không lệch số đo của các đường khác.
 11. Tạo nhiều Case một lần vẫn tối đa 4 kỹ năng như trước, kể cả khi chương trình có nhiều môn hơn.
 12. Phép đỏ trước: Việc 2 lần chạy trước khi sửa dừng ở dữ liệu thử, chưa thấy đỏ đúng chỗ. Việc 7 viết phép trước nhưng chỉ thấy đỏ khi thử đổi mốc ngày bật, vì tệp migrate chưa có nên không dựng được.
+13. Rà trước khi ghép (phép "50a-8"): 50a.md ghi "chưa điểm → huỷ" khi chuyển lớp, nay trừ bài đã test ở tuần trước, theo N71. Quên huỷ một bài cũ không ai làm thì nó còn là việc chấm của GV lớp cũ, như Progress.
+14. Đổi chương trình của lớp đang chạy, giữa có Test và không có Test: bài cũ giữ môn cũ (chụp `bo_mon`), chấm tiếp được. **[XM]** Đạt / chưa đạt của bài cũ tính theo ngưỡng mới của lớp, như mọi lớp thường: bài "Test" điểm thấp của lớp vừa sang BE sẽ hiện SOS (chỉ hiện, không sinh Case: `taoCaseGiuaKhoa` chỉ nhận Progress).
+15. Sau khi ghép 39a-2: môn tự đặt test tuần này chưa là việc Chấm Test, sang tuần sau mới là (`vaoChamTest`, như Listening).
 
 `ponytail:` thêm trong đợt: `laBaiTest` (100 tuần), `maMonRieng` (9.000 mã).
 
 ## 7. Cho 50a-2 (web)
 
 - `StudentDetailPage.tsx` `KetQuaThuongO` đọc `a.passThreshold` trong khi máy chủ gửi `nguongDat`; cần truyền `diem`, `tong`.
+- Tên môn có thể chứa dấu cách, `&`, `#`, `%`, `/`: mọi chỗ web ghép mã môn vào đường API phải bọc `encodeURIComponent`. Đã thấy: `LuoiThuong.tsx:213`, `HopThaoTacMt.tsx`, `ScoreEntry.tsx`, `TabBaoCaoPh.tsx`, `NguoiVietBc.tsx`, `BanGiaoPanel.tsx:44`, `HoSoGiaoVienPage.tsx`, `StudentDetailPage.tsx`.
 - `LuoiThuong`, `chamDiem.ketQuaThuong`, `NganTongKet.tsx`: thêm nhánh `chi-diem`.
 - `ChipKyNang.tsx`, `NganXepHangLoat.tsx` còn đi theo `O_KE_HOACH`: đổi sang `oCuaLuot(kn)` / `boMon` máy chủ trả.
 - `RecordViolationPanel.tsx`, `PanelTraLai.tsx`: `monViPham(ct, boMon)`.
@@ -109,3 +113,4 @@ Phép cũ sửa: `prOv6b2.tests.ts` một dòng (`lapMoiTuan: 0` nay hợp lệ,
 - `prDot35Han` "D35c-3b" đỏ khi chạy chung danh sách của Việc 7. Mã gốc `d187604e8` chạy đúng danh sách đó cũng đỏ y hệt, chạy lẻ thì cả hai đều đạt: lỗi có sẵn do thứ tự chạy, không sửa ở đợt này.
 - `tocDo.run`: 98 đạt.
 - So trên bản chép dữ liệu thật chạy trước lần sửa cuối ở `luoiThuong` (gộp câu số bài mới, chỉ nhánh lớp không có Test); sau lần sửa đó chỉ chạy lại bản demo: 2245 đường, khác 0 byte. Lô phép cũ của Việc 5 và 6 cũng chạy trước lần sửa này, lô Việc 7 (có `keHoachTest`) và `tocDo.run` chạy sau.
+- Sau khi rà và ghép `phong/gop-luot-2`: `prDot50a` 394 đạt; 102 tệp liên quan chạy sáu lượt (1005 · 780 · 810 · 737 · 686 · 1118) đều đạt; `tocDo.run` 98 đạt. Bản chép dữ liệu thật: migrate hai lần (lần hai không còn gì), 2341 đường đọc so với `phong/gop-luot-2` khác 0 byte, 0 đường thêm câu SQL.
