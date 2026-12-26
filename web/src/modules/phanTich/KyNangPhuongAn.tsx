@@ -53,7 +53,7 @@ export function KyNangPhuongAn(props: PhamViPhanTich & { kyNang: TongHopKetQua['
     { key: 'tang', nhan: t('Tăng điểm'), kieu: 'so', rong: 146 },
     { key: 'dat', nhan: t('Đạt kỳ vọng'), kieu: 'so', rong: 132 },
   ];
-  const nguon = (kn: string, dong: string, c: string) => `/phan-tich/ky-nang-pa/o?${query}&kn=${kn}&dong=${encodeURIComponent(dong)}&cot=${c}`;
+  const nguon = (kn: string, dong: string, c: string) => `/phan-tich/ky-nang-pa/o?${query}&kn=${encodeURIComponent(kn)}&dong=${encodeURIComponent(dong)}&cot=${c}`;
   const so = (kn: string, dong: string, c: keyof SoCap | 'duoi', n: number, ten: string) => (n
     ? <SoO giaTri={n} nguon={nguon(kn, dong, c)} tieuDe={`${caseCategoryLabel(kn)} · ${ten}`} /> : <span className={`tabular-nums ${NHAT}`}>0</span>);
   /** "4 / 6 · 67 %"; dưới 5 HV có điểm sau: "2 / 3" nhạt, không %. */

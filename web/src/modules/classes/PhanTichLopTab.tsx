@@ -115,7 +115,7 @@ function BangKyNangLop({ d, ft, tenKn, classId, daKetThuc, muon, onDaLuu }: { d:
 
   /** Số Case mở được danh sách; lớp đã kết thúc: đường danh sách chỉ đọc HV đang học nên chỉ ghi số. */
   const soCase = (h: DongKnLop, n: number, cotO: string, ten: string) => (daKetThuc || !n ? <span className="tabular-nums">{n}</span>
-    : <SoO giaTri={n} nguon={`/classes/${classId}/issue-board/o?category=${h.kn}&cot=${cotO}`} tieuDe={`${tenKn(h.kn)} · ${ten}`} />);
+    : <SoO giaTri={n} nguon={`/classes/${classId}/issue-board/o?category=${encodeURIComponent(h.kn)}&cot=${cotO}`} tieuDe={`${tenKn(h.kn)} · ${ten}`} />);
   const hangMo = (h: DongKnLop) => {
     /* Khung: chỉ HV cần xem — dưới kỳ vọng, có Case hoặc có phương án. */
     const hv = h.hv.filter((x) => x.mt?.dat === false || x.coCase || x.pa.length);

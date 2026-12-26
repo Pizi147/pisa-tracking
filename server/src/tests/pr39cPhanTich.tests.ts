@@ -10,6 +10,8 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
   const { paTotNhat, tiLeCap, bangXuatKyNangPa } = await import('../../../shared/domain/phanTich.ts');
   const { kyNangPa, oKyNangPa } = await import('../phanTich/kyNangPa.ts');
   const { tongHop } = await import('../phanTich/tongHop.ts');
+  const { oPhanTichLop } = await import('../classes/phanTichLop.ts');
+  const { clearScoringModeCache } = await import('../fasttrack/skillSchedule.ts');
   const hvLop: any = await import('../../../shared/domain/hocVienLop.ts');
   const khoang: any = await import('../../../shared/domain/khoangThoiGian.ts');
   const accounts: any = await import('../platform/accounts.ts');
@@ -375,6 +377,20 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     bang([k.hang.map((x) => x.co), k.yeuNhat, k.nguyenNhan, k.paTot], [[0, 0, 0, 0, 0], null, null, null], 'lớp chưa thi');
   }));
 
+  check('PL-8 · Đợt 50a: môn tự đặt ("Toán & Lý") ở lớp có Test đủ điểm, Case, PA, mở số ra đúng HV; lớp không xét đạt (Đạt từ 0) không lỗi, không HV nào "dưới kỳ vọng"', () => thu(() => {
+    const F = lopThuong('MB FOU 39Q'), h = hvMoi(F, { ct: 'FOU' }), M = 'm:Toán & Lý';
+    chay(`INSERT INTO programme_skills (programme_code, skill, seq) VALUES ('FOU', ?, 9)`, M); clearScoringModeCache(); xoaNho();
+    bai(h, F, 'progress', -42, { listening: 80, [M]: 50 }); bai(h, F, 'final', -14, { listening: 80, [M]: 65 }); pa(ca(h, M), -35);
+    const m = dongKn(F, M);
+    bang([m.co, m.duoi, m.hv[0].mt?.v, m.pa.map((x) => [x.sau, x.tang]), m.soCase], [1, 1, 65, [[1, 1]], { dang: 1, coPa: 1, xong: 0 }], 'môn tự đặt');
+    bang(oPhanTichLop(P.admin, F, M, 'dang-theo-doi', null).rows.length, 1, 'mở số Case');
+    const o9 = kyNangPa(P.admin, { ct: 'thuong', soTuan: 26, classId: F } as any).hang.find((x: any) => x.kn === M)!;
+    bang([o9.hv, o9.sau, o9.tang], [1, 1, 1], 'màn 9');
+    chay(`UPDATE classes SET moc_lap = 0, nguong_dat = 0 WHERE id = ?`, F); xoaNho();
+    const k = knLop(F);
+    bang([k.yeuNhat, k.hang.reduce((n, x) => n + x.duoi, 0)], [null, 0], 'Đạt từ 0');
+  }));
+
   await (async () => {
     const may = createApp().listen(0);
     try {
@@ -432,6 +448,8 @@ export async function runPr39cPhanTichTests(t: { check: any; checkAsync: any; as
     const tab = doc('web/src/modules/classes/PhanTichLopTab.tsx');
     for (const x of ['<BaOTraLoi', '<Bang<DongKnLop>', '<NeedsEvaluation', "get('ky-nang')", 'category=overall', '<NutDiemMt']) assert(tab.includes(x), `thiếu ${x}`);
     assert(!/Thiếu TB|<table/.test(tab), 'chữ / bảng cũ');
+    /* Môn tự đặt (Đợt 50a) được chứa "&", "#", "+": tên môn trong đường gọi phải mã hoá. */
+    assert(tab.includes('category=${encodeURIComponent(h.kn)}') && doc('web/src/modules/phanTich/KyNangPhuongAn.tsx').includes('kn=${encodeURIComponent(kn)}'), 'mã hoá tên môn');
   });
 
   // ---------------------------------------------------------------- việc 4, 5
