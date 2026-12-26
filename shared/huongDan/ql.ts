@@ -526,8 +526,9 @@ const HD_QL_DAY: HuongDan = {
         { id: 'lt-nhap-diem', viec: 'sua-diem', ten: 'Nhập điểm, sửa điểm một lớp', buoc: ['Chọn tuần ở <b>‹ W3 SEP ›</b> hoặc <b>Tuần này</b>.', 'Bấm dòng lớp: lưới điểm mở ngay dưới.', 'Gõ điểm; sửa điểm đã có: bấm ô, ghi <b>Lý do sửa</b>.'],
           chi: { hd: 'lich-test-tuan', duong: TEST, chu: 'Mỗi lớp một dòng — bấm dòng để mở lưới điểm.' } },
         { id: 'lt-xuat', viec: 'xuat-test', ten: 'Xuất Excel kết quả Test', buoc: ['<b>Xuất Excel…</b> ở hàng tiêu đề: tab <b>Điểm Test</b> theo phạm vi của bạn; cột <b>Email</b> ngay sau Tên.', 'Điện thoại: <b>⋯</b> cạnh tên trang › <b>Xuất Excel…</b>.'] },
-        { id: 'lt-lich-thi', ten: 'Lịch thi thật', buoc: ['<b>Lịch thi thật ›</b> mở Danh sách học sinh, tab <b>Lịch thi</b>, tháng kế tiếp.', 'Điện thoại: <b>⋯</b> cạnh tên trang › <b>Lịch thi thật ›</b>.'],
-          chi: { hd: 'test-lich-thi-that', duong: TEST, chu: 'Bấm <b>Lịch thi thật ›</b> để xem ngày thi.' } },
+        { id: 'lt-lich-thi', ten: 'Lịch thi thật', buoc: ['Mở <b>Danh sách học sinh</b>, tab <b>Lịch thi</b>.', 'Chọn tháng để xem HV thi tháng đó.'] },
+        { id: 'lt-thieu-diem', ten: 'Xem lớp nào, GV nào còn thiếu điểm', buoc: ['Bấm <b>Thiếu điểm</b> đầu trang <b>Test</b>: từng lớp hoặc từng GV.', 'Bấm một dòng: mở đúng lớp, đúng tuần.'],
+          chi: { hd: 'test-thieu-diem', duong: TEST, chu: 'Bài còn thiếu của chi nhánh ở đây.' } },
       ],
     },
     {

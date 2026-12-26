@@ -59,6 +59,5 @@ export const EN_OV15F = {
   '<b>Xuất Excel · n HV</b>: xuất đúng danh sách đang lọc; chọn mẫu <b>Danh sách cơ bản</b> · <b>Theo dõi SOS</b> · <b>Kết quả Test</b> hoặc <b>Chọn cột</b>.': '<b>Export Excel · n students</b>: exports exactly the filtered list; pick a template (<b>Basic list</b> · <b>SOS tracking</b> · <b>Test results</b>) or <b>Choose columns</b>.',
   'Danh sách dài: 10 dòng một trang, chọn 20 / 50 ở đầu và cuối bảng.': 'Long lists: 10 rows per page, choose 20 / 50 at the top and bottom of the table.',
   'Bấm <b>Lịch thi</b> ở hàng này.': 'Press <b>Exam schedule</b> in this row.',
-  'Lịch thi thật ›': 'Real exam schedule ›',
   'Lịch thi thật': 'Real exam schedule',
 } satisfies Record<string, Dich>;

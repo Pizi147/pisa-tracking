@@ -14,6 +14,7 @@ export async function runPrDot40a1Tests(t: YThucTestKit) {
   const cham: any = await import('../cham/canCham.ts');
   const td: any = await import('../cham/thieuDiem.ts');
   const att: any = await import('../fasttrack/attempts.ts');
+  const classes: any = await import('../classes/classes.ts');
   const d: any = await import('../../../shared/domain/index.ts');
   console.log('\nĐỢT 40a-1 — trang Test, Thiếu điểm');
 
@@ -196,6 +197,68 @@ export async function runPrDot40a1Tests(t: YThucTestKit) {
         for (const [id, x] of co) conn.prepare('UPDATE assessment_attempts SET o_cho_tu = ? WHERE id = ?').run(x, id);
         xoaNho();
       }
+    });
+    const fs = await import('node:fs'), path = await import('node:path'), GOC = path.resolve(process.cwd());
+    const doc = (f: string) => fs.readFileSync(path.join(GOC, f), 'utf8');
+    check('D40a1-6b · trang Test: bỏ dải số, danh sách quá hạn, link Lịch thi thật; Thiếu điểm đứng đầu, tải lại cùng nhịp với hàng lớp', () => {
+      const lt = doc('web/src/modules/test/LichTestTab.tsx');
+      for (const x of ['DaiSo', 'DanhSachNguon', 'duongLichThi', '/cham/lich-test/qua-han', 'test-lich-thi-that']) assert(!lt.includes(x), `còn ${x}`);
+      const vt = ['<KhoiThieuDiem', '{tuanPicker}', '<KhoiNo', 'id="lich-test-k3"', 'id="lich-test-truoc"', 'id="lich-test-chung"'].map((x) => lt.lastIndexOf(x));
+      assert(vt.every((v, i) => v > 0 && (!i || v > vt[i - 1])), `thứ tự khối: ${vt}`);
+      assert(/useApi<ThieuDiem>\(data\?\.coThieuDiem \? /.test(lt), 'chỉ gọi Thiếu điểm khi máy chủ báo có');
+    });
+
+    // ---------------------------------------------------------------- Việc 6: cột Còn lại
+    check('D40a1-7 · chuConLai: của tôi · của GV khác · quản lý · hết; ô chưa lưu thắng tất cả', () => {
+      const c = (conBai: number, conBaiCuaToi: number, phan: unknown, chuaLuu = 0) => { const x = d.chuConLai({ conBai, conBaiCuaToi, phan }, chuaLuu); return `${x.muc}: ${x.chu}`; };
+      const bang = (a: string, b: string) => assert(a === b, `${a} ≠ ${b}`);
+      bang(c(7, 3, { khac: null }), 'ban: Bạn · 3 bài');
+      bang(c(4, 0, { khac: { chamCheo: false } }), 'khac: GV khác · 4 bài');
+      bang(c(2, 0, { khac: { chamCheo: true } }), 'con: Còn 2 bài');
+      bang(c(5, 0, null), 'con: Còn 5 bài');
+      bang(c(0, 0, null), 'xong: Đã chấm đủ');
+      bang(c(5, 3, { khac: null }, 2), 'loi: 2 ô chưa lưu');
+    });
+
+    // ---------------------------------------------------------------- Việc 7: hồ sơ Lớp, Tổng quan, bản Anh
+    check('D40a1-8 · Người quá hạn: có vai GV → hồ sơ GV; không → việc của người đó khi xem được, còn lại là chữ', () => {
+      const f = d.duongNguoiQuaHan;
+      assert(f(5, ['teacher', 'consultant'], true) === '/giao-vien/5' && f(5, ['teacher'], false) === '/giao-vien/5', 'GV');
+      assert(f(6, ['consultant'], true) === '/cong-viec?nguoi=6' && f(6, ['consultant'], false) === null, `TVV: ${f(6, ['consultant'], true)}`);
+      assert(/duongNguoiQuaHan\(/.test(doc('web/src/modules/worklist/TongQuanVai.tsx')) && !/to=\{`\/giao-vien\/\$\{g\.ownerId\}`\}/.test(doc('web/src/modules/worklist/TongQuanVai.tsx')), 'Tổng quan chưa dùng');
+    });
+    check('D40a1-8b · tomTatThieuLop: HV đếm một lần, từng MT, HV thiếu từ 2 MT; tuần này không tính', () => {
+      const h = (id: number, dot: string) => ({ id, ten: `HV ${id}`, dot });
+      const x = d.tomTatThieuLop([
+        dong({ tuan: '2026-12-14', periodId: 10, dot: 'MT3, MT2', hv: [h(1, 'MT3'), h(2, 'MT3'), h(3, 'MT2')] }),
+        dong({ tuan: '2026-12-14', periodId: 10, dot: 'MT3', kn: 'reading', hv: [h(1, 'MT3')] }),
+        dong({ tuan: '2026-12-07', periodId: 9, dot: 'MT2', hv: [h(1, 'MT2')] }),
+        dong({ tuan: '2026-12-21', periodId: 11, dot: 'MT4', kn: 'speaking', hv: [h(9, 'MT4')] }),
+      ], '2026-12-21');
+      assert(x.hv === 3 && x.tu2 === 1, JSON.stringify(x));
+      assert(JSON.stringify(x.dot.map((y: any) => [y.dot, y.hv, y.periodId])) === '[["MT3",2,10],["MT2",2,10]]', JSON.stringify(x.dot));
+    });
+    check('D40a1-8c · hồ sơ Lớp: cờ `coThieuDiem` đúng người (Head, GVCN lớp; không GV bộ môn, BPXL); đường một lớp gửi kèm đợt từng HV', () => {
+      const lop: any = one('SELECT id FROM classes WHERE code = ?', 'MB FT 101').id, kq = (p: any) => classes.classOverview(p, lop).viewer.coThieuDiem;
+      const gvcn = all(`SELECT DISTINCT user_id AS id FROM teacher_assignments WHERE class_id = ? AND status = 'active'`, lop).map((x) => loadPrincipal(x.id)).find((x: any) => td.lopXemThieuDiem(x).chuNhiem.includes(lop))!;
+      assert(gvcn && kq(P.mbManager) === true && kq(gvcn) === true, 'Head, GVCN');
+      const bm = loadPrincipal(P.lrTeacher.userId); assert(kq(bm) === td.lopXemThieuDiem(bm).chuNhiem.includes(lop), 'GV');
+      const r = td.thieuDiem(P.mbManager, { classId: lop }, TODAY);
+      assert(r.ds.length && r.ds.every((x: any) => x.hv.every((h: any) => h.dot && x.dot.split(', ').includes(h.dot))), 'thiếu đợt của HV');
+      assert(!td.thieuDiem(P.mbManager, {}, TODAY).ds.some((x: any) => x.hv.some((h: any) => 'dot' in h)), 'trang Test không cần đợt từng HV');
+    });
+    await checkAsync('D40a1-9 · câu cảnh báo khi dời vì vắng: bản Anh không còn chữ Việt', async () => {
+      const i18n: any = await import('../../../shared/i18n/index.ts'), sk: any = await import('../fasttrack/skillSchedule.ts'), VIET = /[à-ỹđ]/i;
+      const cau = new Set<string>();
+      for (const loai of ["!= 'mock'", "= 'mock'"]) for (const a of all(`SELECT a.id, MIN(pr.week_start) AS w FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id JOIN report_periods pr ON pr.id = k.planned_period_id
+          WHERE a.kind ${loai} AND a.status != 'cancelled' AND (SELECT COUNT(*) FROM assessment_attempts b WHERE b.cycle_id = a.cycle_id AND b.kind ${loai} AND b.status != 'cancelled') > 1 GROUP BY a.id ORDER BY a.id LIMIT 50`))
+        for (const tuan of [-84, -28, -14, -7, 7, 14, 28, 84]) { const c = sk.checkSkillWeekMove({ attemptId: a.id, skill: 'listening', newWeekStart: addDays(a.w, tuan) }); for (const x of [...c.blockers, ...c.warnings]) cau.add(x); }
+      const dang = (re: RegExp) => [...cau].find((x) => re.test(x));
+      const mau = [/Trùng tuần/, /Chỉ cách/, /lượt sau không được/, /lượt trước không được/, /đã có MT/].map(dang);
+      assert(mau.every(Boolean), `bộ mẫu thiếu câu: ${mau}`);
+      const con = [...cau, mau.join(' · ')].map((x) => i18n.dichMau('en', x)).filter((x) => VIET.test(x));
+      assert(!con.length, con.slice(0, 5).join(' | '));
+      assert(/dich\(k\.canhBao\)/.test(doc('shared/domain/vang.ts')), 'câu ghi vắng phải dịch cảnh báo');
     });
   } finally { may.close(); }
 }

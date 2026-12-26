@@ -21,6 +21,7 @@ import { caseMoTheoEm, standingFor, standingLine } from '../students/standing.ts
 import { allProgrammes, evaluateRegular, nguongDatLop, programmeOfClass } from '../normal/regular.ts';
 import { cuoiKhoaTheoHocVien, type EmCuoiKhoa } from '../normal/cuoiKhoa.ts';
 import { tomTatLuotCuaLop } from '../cham/diemTheoLuot.ts';
+import { lopXemThieuDiem } from '../cham/thieuDiem.ts';
 import { chipBaoCaoPh } from './baoCaoPh.ts';
 import { classProgressMany, lichMtCua, missingForClasses, missingForStudent, mocKetKhoa, type TienDoMoc } from './schedule.ts';
 import { canhBaoTheoHocVien, docViecTheoLop, lan, nhapDiemTheoEm, soEmCanXuLyYThuc, viecHocVienTheoLop } from './dongHocVien.ts';
@@ -1059,6 +1060,8 @@ function classOverviewThat(p: Principal, classId: number) {
       coTheSuaDiemKetThuc: finished && quyenSuaSauHoanTat(p, classId),
       /** PR-DL: ⋮ "Điểm MT cả lớp" + khối cuối trang — cùng luật `requireXemLuotCham` của `/classes/:id/diem-theo-luot`. */
       coTheXemDiem: coTheXemLuotCham(p, { classId }),
+      /** 40a-1: dòng "Thiếu điểm" đầu hồ sơ Lớp — cùng luật `/cham/thieu-diem?classId=`. */
+      coThieuDiem: ((l) => l.ql.includes(classId) || l.chuNhiem.includes(classId))(lopXemThieuDiem(p)),
     },
   };
 }

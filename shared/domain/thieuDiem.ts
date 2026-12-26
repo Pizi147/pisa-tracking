@@ -3,7 +3,7 @@
  */
 import { t } from '../i18n/index.ts';
 
-export type HvThieu = { id: number; ten: string; /** Lớp HV đang học khi khác lớp của bài (N475). */ lopNay?: string };
+export type HvThieu = { id: number; ten: string; /** Lớp HV đang học khi khác lớp của bài (N475). */ lopNay?: string; /** Đợt của HV này ở bài ("MT3"), chỉ khi hỏi một lớp. */ dot?: string };
 /** Một dòng = lớp × tuần thi × bài × kỹ năng nhập (W1, W2 riêng) × người giữ. MT2 và MT3 của lớp cùng tuần là một dòng, `dot` = "MT3, MT2". */
 export type DongThieu = {
   classId: number; lop: string; cn: number | null; khung: 'ft' | 'thuong'; tuan: string; periodId: number;
@@ -50,4 +50,15 @@ export function gomThieuDiem(ds: readonly DongThieu[], tuanNay: string): { hv: n
     };
   }).sort((a, b) => cuoi(a) - cuoi(b) || b.so - a.so || b.nay - a.nay);
   return { hv: hvCua(truoc).length, bai: cong(truoc), lop, gv };
+}
+
+/** Dòng "Thiếu điểm" ở hồ sơ Lớp: HV còn thiếu ở các tuần trước, từng đợt (`periodId` = tuần gần nhất của đợt, đợt mới đứng trước), HV thiếu từ hai đợt. */
+export function tomTatThieuLop(ds: readonly DongThieu[], tuanNay: string): { hv: number; tu2: number; dot: { dot: string; hv: number; periodId: number }[] } {
+  const dot = new Map<string, { periodId: number; hv: Set<number> }>(), dem = new Map<number, Set<string>>();
+  for (const d of ds.filter((x) => x.tuan < tuanNay).sort((a, b) => b.tuan.localeCompare(a.tuan))) for (const h of d.hv) {
+    const ten = h.dot ?? d.dot;
+    (dot.get(ten) ?? dot.set(ten, { periodId: d.periodId, hv: new Set() }).get(ten)!).hv.add(h.id);
+    (dem.get(h.id) ?? dem.set(h.id, new Set()).get(h.id)!).add(ten);
+  }
+  return { hv: dem.size, tu2: [...dem.values()].filter((x) => x.size > 1).length, dot: [...dot].map(([ten, x]) => ({ dot: ten, hv: x.hv.size, periodId: x.periodId })) };
 }

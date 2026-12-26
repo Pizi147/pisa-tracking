@@ -2,7 +2,7 @@ import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NhanGt } from '../../ui/NhanGt.tsx';
 import { moLuoiDiemLop } from '../cham/moLuoiDiemLop.ts';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DaiChiXem } from '../../ui/ui.tsx';
 import { CHIP_SOS, ChipBadgeLop, lopSos } from '../../ui/Nhan.tsx';
 import { DaiChiSo, ODai, SoTinh } from '../../ui/DaiChiSo.tsx';
@@ -12,7 +12,7 @@ import { MenuDong, NUT_BA_CHAM, NUT_DAU_HO_SO, type MucMenu } from '../../ui/Men
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useApi } from '../../lib/useApi.ts';
 import { fmtBand } from '../../lib/format.ts';
-import { api, invalidate, khopTienTo, onInvalidate } from '../../lib/api.ts';
+import { api, invalidate, invalidateGop, khopTienTo, onInvalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { ThanhTruocSau } from '../../ui/ThanhTruocSau.tsx';
 import { CHE_DO_NHAN, type CheDoHocVien } from './TabHocVienLop.tsx';
@@ -21,13 +21,14 @@ import { TenGiaoVien } from './TenGiaoVien.tsx';
 import { DongChoDoi, type ChoDoiLop } from './TeacherAssignPanel.tsx';
 import { DaiLopChuyen } from './DaiChuyenLop.tsx';
 import type { TinhTrangXoaKetThuc } from './XoaKetThucLopPanel.tsx';
-import { TAB_HO_SO_LOP_NHAN, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, vaiXemHocVien, khungCua, laVaiQuanLy, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, ngay } from '@shared/domain/index.ts';
+import { TAB_HO_SO_LOP_NHAN, duongLichTest, tomTatThieuLop, duongHoSoHocVien, trangCha, type TabHoSoLop, badgeLop, badgeHienTheoVai, vaiXemHocVien, khungCua, laVaiQuanLy, menuHoSoLop, nhomGiaoVienBoMon, ketQuaGanNhat, type KetQuaVao, type ViecMenuLop, type NhomGiaoVien, tuanLich, type BadgeLop, type DaiLop, ngay } from '@shared/domain/index.ts';
 import { dich, dichTenBai, t } from '@shared/i18n/index.ts';
 import { duongViecLop, useViecLop } from './ThanhViecLop.tsx';
 import { NutTask, type EmLop } from '../congViec/NutTask.tsx';
 import type { LoaiTask } from '../congViec/mucTask.ts';
 import { XepLichLop, type NguoiXepLich } from './XepLichLop.tsx';
 import { duongDiemTheoLuot, type DanhSachLuot } from '../cham/LuoiChamLop.tsx';
+import type { ThieuDiem } from '../test/lichTest/KhoiThieuDiem.tsx';
 import type { RosterRow } from '../students/ClassRoster.tsx';
 
 /** `GET /classes/:id/overview` (server/src/classes/classes.ts → classOverview). */
@@ -88,6 +89,8 @@ export type HoSoLop = {
     coTheKetThucLop?: boolean; coTheMoLaiLop?: boolean; coTheSuaDiemKetThuc?: boolean;
     /** PR-DL: khối điểm cuối trang (PR-OV3a: mở sẵn, bỏ mục ⋯) — cùng luật `requireXemLuotCham`. */
     coTheXemDiem?: boolean;
+    /** 40a-1: người xem thấy dòng "Thiếu điểm" của lớp (Head, GĐCN, Admin, Quản trị, GVCN lớp). */
+    coThieuDiem?: boolean;
   };
 };
 /** `phan-cong`: panel Thông tin lớp mở sẵn phần Phân công (badge "Thiếu GV", `?viec=phan-cong`). */
@@ -324,10 +327,28 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
         </DaiChiSo>
       )}
 
+      {data.viewer.coThieuDiem && <DongThieuDiem classId={data.id} ft={data.isFastTrack} />}
       <DaiLopChuyen dai={data.dai} homNay={homNay} onChuyenTiep={() => onViec('chuyen-tiep')} onBanGiao={onBanGiao} onBanGiaoGv={onBanGiaoGv} />
       {/* Việc cần làm (ThanhViecLop — nơi gọi truyền vào). */}
       {thanhViec}
     </header>
+  );
+}
+
+/** 40a-1 (N484, khung v75 `.b-thieu`): "Thiếu điểm 6 HV · MT3 · 4 HV › …" — bấm một đợt → trang Test đúng lớp, đúng tuần. Đủ điểm thì không vẽ. */
+function DongThieuDiem({ classId, ft }: { classId: number; ft: boolean }) {
+  const duong = `/cham/thieu-diem?classId=${classId}`;
+  const { data } = useApi<ThieuDiem>(duong);
+  /* Lưu điểm ngay ở hồ sơ Lớp vô hiệu `/my-work` → số ở đây theo cùng nhịp gộp. */
+  useEffect(() => onInvalidate((x) => { if (x === '/my-work') invalidateGop(duong); }), [duong]);
+  const x = data && tomTatThieuLop(data.ds, data.tuanNay);
+  if (!x?.hv) return null;
+  return (
+    <p className="hsl-thieu">
+      <span className="text-soon">{t('Thiếu điểm')} <b>{t('{n} HV', { n: x.hv })}</b></span>
+      {x.dot.map((d) => <Link key={d.dot} to={duongLichTest({ classId, periodId: d.periodId })} className="di-trang">{dichTenBai(d.dot)} · {t('{n} HV', { n: d.hv })} ›</Link>)}
+      {x.tu2 > 0 && <span className="text-dim">{ft ? t('{n} HV thiếu từ 2 MT', { n: x.tu2 }) : t('{n} HV thiếu từ 2 đợt', { n: x.tu2 })}</span>}
+    </p>
   );
 }
 

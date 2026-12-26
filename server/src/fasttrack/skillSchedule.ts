@@ -5,7 +5,7 @@ import {
   ASSESSED_SKILLS, laBaiTest, CHU_KY_NANG, MON_GOP, boMonTheoLuot, daGhiLuot, docBoMonLuot, CO_DIEM_SQL, DAU_KHONG_HOC, LY_DO_KHONG_HOC, dauBoMon, KY_NANG_KE_HOACH, PERMISSIONS, SIT_STATUSES, boMonLich, duongBangDiemThuong, duongDotTest,
   gvcnDoiMtCu, khoaCuoiTuan, khungTuanMt0, kiemTuanMt0, kiemTuanXep, laMtCu, nhanDot, tenMon, tuanLich, tuanMuonNhatMt0, viPhamThuTuMt, type MtTuanXong,
   type AssessedSkill, type SitStatus, type SkillProgress, nhanBaiThuong, soThuTuLuot } from '../../../shared/domain/index.ts';
-import type { Bien, Khoa } from '../../../shared/i18n/index.ts';
+import { t, type Bien, type Khoa } from '../../../shared/i18n/index.ts';
 import { addDays, badRequest, canXacNhan, forbidden, isIsoDate, notFound, nowIso, loi } from '../util.ts';
 import { can, explain, isCoreTeacherOf, loadPrincipal, require_, type Principal } from '../permissions.ts';
 import { boKhoaCuoiTuan, chanBpxlCoDiem, choSuaLichTest, duocBoKyNang, laBpxlXepLich, requireSuaLichTest, vuotKhoaCuoiTuan } from '../platform/moSuaLichTest.ts';
@@ -846,35 +846,23 @@ export function checkWeekVsNeighbours(input: {
     /* LUAT-NX-MT (chủ SP 22/10, `10` mục 7.3): giữa hai MT không chặn vượt / trùng tuần — chỉ nhắc ở Kế hoạch Test (`sauMt`); cảnh báo
        "cách đúng một tuần" giữ như cũ. RKC (chủ SP 07/11, PTA quyết định 6): MT0 ↔ MT1 và lớp thường (Giữa / Cuối khoá, Checkpoint) không còn CHẶN —
        câu cũ thành CẢNH BÁO cần xác nhận (`warnings`: mọi nơi gọi đã đòi `force` / "Xác nhận lại"); người xếp được lịch vẫn làm được. */
-    const chan = !(o.kind === 'mock' && input.kind === 'mock');
+    const chan = !(o.kind === 'mock' && input.kind === 'mock'), ten = labelDot(o.attempt_no, o.kind);
 
     if (soSanh(o) < 0) {
       if (input.newWeekStart < o.last_week) {
-        if (chan) canhBao.push(
-          `${labelDot(o.attempt_no, o.kind)} có kỹ năng ở tuần ${tuanLich(o.last_week)}. `
-          + 'Kỹ năng của lượt sau không được xếp trước phần cuối của lượt trước.',
-        );
+        if (chan) canhBao.push(t('{dot} có kỹ năng ở tuần {tuan}. Kỹ năng của lượt sau không được xếp trước phần cuối của lượt trước.', { dot: ten, tuan: tuanLich(o.last_week) }));
       } else if (input.newWeekStart === o.last_week) {
-        if (chan) canhBao.push(
-          `Trùng tuần ${tuanLich(o.last_week)} với ${labelDot(o.attempt_no, o.kind)} (${knTai(o, o.last_week)}). `
-          + 'Hai lượt không làm bài cùng một tuần.',
-        );
+        if (chan) canhBao.push(t('Trùng tuần {tuan} với {dot} ({mon}). Hai lượt không làm bài cùng một tuần.', { tuan: tuanLich(o.last_week), dot: ten, mon: knTai(o, o.last_week) }));
       } else if (daysBetween(o.last_week, input.newWeekStart) === 7) {
-        warnings.push(`Chỉ cách ${labelDot(o.attempt_no, o.kind)} đúng một tuần.`);
+        warnings.push(t('Chỉ cách {dot} đúng một tuần.', { dot: ten }));
       }
     } else if (soSanh(o) > 0) {
       if (input.newWeekStart > o.first_week) {
-        if (chan) canhBao.push(
-          `${labelDot(o.attempt_no, o.kind)} đã có kỹ năng ở tuần ${tuanLich(o.first_week)}. `
-          + 'Kỹ năng của lượt trước không được xếp vượt qua lượt kế tiếp.',
-        );
+        if (chan) canhBao.push(t('{dot} đã có kỹ năng ở tuần {tuan}. Kỹ năng của lượt trước không được xếp vượt qua lượt kế tiếp.', { dot: ten, tuan: tuanLich(o.first_week) }));
       } else if (input.newWeekStart === o.first_week) {
-        if (chan) canhBao.push(
-          `Trùng tuần ${tuanLich(o.first_week)} với ${labelDot(o.attempt_no, o.kind)} (${knTai(o, o.first_week)}). `
-          + 'Hai lượt không làm bài cùng một tuần.',
-        );
+        if (chan) canhBao.push(t('Trùng tuần {tuan} với {dot} ({mon}). Hai lượt không làm bài cùng một tuần.', { tuan: tuanLich(o.first_week), dot: ten, mon: knTai(o, o.first_week) }));
       } else if (daysBetween(input.newWeekStart, o.first_week) === 7) {
-        warnings.push(`Chỉ cách ${labelDot(o.attempt_no, o.kind)} đúng một tuần.`);
+        warnings.push(t('Chỉ cách {dot} đúng một tuần.', { dot: ten }));
       }
     }
   }
@@ -883,7 +871,7 @@ export function checkWeekVsNeighbours(input: {
   const blockers = laLuotMt(input.kind)
     /* `boQua` cũng bỏ ở đây (GÓP Ý GV F: lượt sau dời theo cùng lần lưu — nơi gọi tự kiểm N130 trên lịch SAU khi dời). */
     ? [...new Set(tatCaRows.filter((r) => laLuotMt(r.kind) && (r.cycle_id === input.cycleId || r.cy_status === 'active') && r.week_start === input.newWeekStart && !input.boQua?.includes(r.id)).map((r) => r.attempt_no as number))].sort((a, b) => a - b)
-      .map((n) => `${tuanLich(input.newWeekStart)} đã có MT${n}`)
+      .map((n) => t('{tuan} đã có MT{n}', { tuan: tuanLich(input.newWeekStart), n }))
     : [];
   /* RKC: thứ tự lượt thành cảnh báo (xem trên). */
   return { blockers, warnings: [...canhBao, ...warnings], thuTu: canhBao };

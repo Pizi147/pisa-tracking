@@ -81,7 +81,7 @@ export function thieuDiem(p: Principal, o: { branchId?: number | null; classId?:
         ct: l.kind === 'mt0' ? null : b.ct, gvId: c.userId, gv: c.userId != null ? ten.get(c.userId) ?? null : null, chung: !!c.chamCheo, han: null, tong: 0, hv: [] });
     }
     if (c.han && (!d.han || c.han < d.han)) d.han = c.han;
-    d.hv.push({ id: l.sid, ten: l.ten, ...(l.nay ? { lopNay: l.nay } : {}) });
+    d.hv.push({ id: l.sid, ten: l.ten, ...(l.nay ? { lopNay: l.nay } : {}), ...(o.classId ? { dot: nhan } : {}) });
   }
   /* `dot` tạm giữ khoá nhóm: tên các đợt còn thiếu của nhóm, đợt nhiều ô trước. */
   for (const d of dong.values()) {

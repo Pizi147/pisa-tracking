@@ -214,7 +214,7 @@ function xuLyVangMotKyNang(conn: any, actor: number | null, attempt: any, row: a
   /* L4: vướng thứ tự đợt (MT0 trước MT1) hay trùng / sát lượt khác → VẪN dời; câu chặn / cảnh báo của dời tay thành cảnh báo. */
   const check = checkSkillWeekMove({ attemptId: attempt.id, skill, newWeekStart: target.week_start });
   const vuot = kiemVuot(attempt.id, tuanCuoiSauKhiDoi(ensureSkillRows(attempt.id), new Map([[skill, target.week_start]]))!, target.week_start).chan;
-  const canhBao = [vuot, ...check.blockers, ...check.warnings].filter(Boolean).join(' ') || null;
+  const canhBao = [vuot, ...check.blockers, ...check.warnings].filter(Boolean).join(' · ') || null;   // " · ": web dịch từng câu
   applyMove(conn, actor, attempt, row, target, o.lyDo, moveNo, actor === null);
   return {
     skill, result: 'moved', toWeek: target.code, moveNo, canhBao,
