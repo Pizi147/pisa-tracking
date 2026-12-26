@@ -35,3 +35,9 @@ Repo không có skill `thiet-ke`; không đổi bố cục nên không chạy im
 - Admin MB: lớp đã kết thúc, bấm "+ Học viên" và Đổi GV, đọc câu hỏi Mở lại lớp.
 - Admin MB: Sửa thông tin cả lớp, đổi Target nhiều HV với một lý do; đổi Tuần bắt đầu, chọn Dời MT theo / Không dời, Hoàn tác.
 - Admin CP mở lớp MB: không có nút nào ở trên. TVV, GVCN, Head, CX: như trước.
+
+## Check
+`npm run check` một lượt trên commit `689f849c9` (gốc main c869408): EXIT 0, `CHECK ĐẠT` (482 s), `TẤT CẢ 9745 KIỂM TRA ĐỀU ĐẠT`, 667 tệp trên 667, mọi bước `kiem-*` và `tsc web` đạt.
+Bước `sqld` bỏ qua vì máy cloud không có `sqld` (các ca Hrana chưa chạy).
+Trong lúc check, main thêm #3560 (chỉ tài liệu và `thiet-ke/`): đã gộp vào nhánh, không check lại theo sổ tay E2.
+Chưa chạy `/security-review` cho phần này: PTA chạy (`ke-hoach.md` 47b).
