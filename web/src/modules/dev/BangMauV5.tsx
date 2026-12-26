@@ -181,7 +181,7 @@ export function BangMauV5() {
           </div>
           
           <HangBd ten="Tên (link)" phu="mở hồ sơ"><a href="#v5-m4" className="font-semibold text-slate-100 di-trang">Nguyễn Minh An</a></HangBd>
-          <HangBd ten="Số gạch chân" phu="OSo"><SoBam>15/20</SoBam><span className="font-medium tabular-nums text-slate-500">0</span></HangBd>
+          <HangBd ten="Số mở tại chỗ" phu="OSo · trỏ vào có khung"><SoBam>15/20</SoBam><span className="font-medium tabular-nums text-slate-500">0</span></HangBd>
           <HangBd ten="ⓘ" phu="giải thích"><NutLuat label="Giải thích Đạt MT">Đạt MT = Overall ≥ kỳ vọng của lượt.</NutLuat></HangBd>
         </div>
       </Muc>

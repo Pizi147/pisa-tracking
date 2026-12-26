@@ -373,10 +373,9 @@ function NganBaoCao({ unit, cell, periodId, editable, editWindow, onClose, onSav
             <div className="flex flex-wrap gap-1.5">
               {cell.linkedTasks.map((lt) => (
                 <span key={lt.id} className={`${CHIP_TRON} gap-1 surface-2 !font-medium`}>
-                  <button type="button" className="appearance-none bg-transparent border-0 p-0 text-slate-200 cursor-pointer tai-cho"
-                    onClick={() => navigate(`/cong-viec/van-hanh?open=${lt.id}`)}>
+                  <Link to={`/cong-viec/van-hanh?open=${lt.id}`} className="text-slate-200 di-trang">
                     {lt.title} · {dich(lt.progressLabel)}{lt.due ? ` · ${fmtDate(lt.due)}` : ''}
-                  </button>
+                  </Link>
                   {!chiDoc && cell.reportId && (
                     <button type="button" className="text-slate-500 hover:text-slate-200" aria-label={t('Gỡ "{ten}"', { ten: lt.title })}
                       onClick={async () => {

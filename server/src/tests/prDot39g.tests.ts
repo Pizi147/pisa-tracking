@@ -78,4 +78,39 @@ export async function runPrDot39gTests(t: YThucTestKit) {
     }
     assert(!loi.length, loi.join(' · '));
   });
+
+  check('D39g-7 · nút mở không tự đặt lề: `ml-auto`, `ml-1.5`, `mr-1` truyền qua `cl` có tác dụng (Hồ sơ Lớp: khe tên và nút 2 + 6 = 8 px)', () => {
+    const dat = luat.filter(([bo, than]) => bo.split(',').some((x) => x.trim() === '.mui-mo') && /(^|[;\s])margin/.test(than)).map(([bo]) => bo);
+    assert(!dat.length, `.mui-mo còn đặt margin: ${dat.join(' | ')}`);
+    const ten = doc('web/src/modules/classes/TenEm.tsx');
+    assert(/items-center gap-0\.5">/.test(ten) && /<MuiTenMo [^>]*[^>]*cl="ml-1\.5"/.test(ten), 'khe tên và nút ở Hồ sơ Lớp');
+  });
+
+  check('D39g-8 · nhấn xuống thì hết bóng: luật trỏ của hàng cha không mạnh hơn luật nhấn', () => {
+    /** Độ mạnh theo lớp (bỏ qua tên thẻ) của một bộ chọn đơn giản; `:where()` = 0, `:is()` = nhánh mạnh nhất. */
+    const manh = (bo: string): number => {
+      const la = bo.replace(/:where\([^()]*\)/g, '');
+      const trong = [...la.matchAll(/:is\(([^()]*)\)/g)].reduce((a, m) => a + Math.max(...m[1].split(',').map(manh)), 0);
+      const con = la.replace(/:is\([^()]*\)/g, '');
+      return trong + (con.match(/\.[\w-]+|\[[^\]]*\]|(?<!:):[\w-]+/g) ?? []).length;
+    };
+    const tach = (bo: string) => bo.split(/,(?![^()]*\))/).map((x) => x.trim());
+    const tro = luat.find(([bo, than]) => /^\.mui-mo:hover/.test(bo) && /--nut-noi-bong-tro/.test(than))!, nhan = luat.find(([bo, than]) => /^\.mui-mo:active/.test(bo) && /box-shadow: none/.test(than))!;
+    for (const nut of ['.mui-mo', '.lsc-mui', '.mui-pa']) {
+      const cua = (bo: string) => tach(bo).filter((x) => x.includes(nut)).map(manh);
+      assert(Math.max(...cua(tro[0])) <= Math.min(...cua(nhan[0])), `${nut}: trỏ ${cua(tro[0])} · nhấn ${cua(nhan[0])}`);
+    }
+    assert(luat.indexOf(nhan) > luat.indexOf(tro), 'luật nhấn phải đứng sau');
+  });
+
+  check('D39g-9 · chỗ dùng: cột mũi mở ở Chờ duyệt 26 px; Bảng vận hành thẳng cột 12 + 22 + 6 = 40; việc nối ở Họp là link sang trang; bảng mẫu gọi đúng T6', () => {
+    const luoi = luat.find(([bo, than]) => bo === '.dyc-ds' && /max-content/.test(than));
+    assert(/max-content 26px max-content; column-gap: 12px/.test(luoi?.[1] ?? ''), `Chờ duyệt: ${luoi?.[1]}`);
+    const vh = doc('web/src/modules/phanTich/BangVanHanh.tsx');
+    assert(vh.includes('[&_th[data-kieu=ten]]:pl-[40px]') && !vh.includes('38px'), 'tiêu đề cột tên');
+    assert(/<OBang c=\{cotCua\('ten'\)\}>\s*<span className="inline-flex items-center gap-1\.5"><span aria-hidden className="inline-block w-\[22px\]" \/>/.test(vh), 'hàng "Chưa có người giữ"');
+    const hop = doc('web/src/modules/worklist/MeetingPage.tsx');
+    assert(/<Link to=\{`\/cong-viec\/van-hanh\?open=\$\{lt\.id\}`\} className="[^"]*di-trang"/.test(hop) && !/tai-cho"\s*onClick=\{\(\) => navigate/.test(hop), 'việc nối ở trang Họp');
+    assert(!doc('web/src/modules/dev/BangMauV5.tsx').includes('Số gạch chân'), 'bảng mẫu còn "Số gạch chân"');
+  });
 }

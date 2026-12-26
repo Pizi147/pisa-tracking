@@ -3514,7 +3514,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
    cột cuối sát lề 16 px. < 700 px (375): mỗi yêu cầu hai-ba tầng + hai nút ngang cả dòng (vùng bấm ≥ 44 px). */
 @layer components {
   .dyc { container-type: inline-size; }
-  .dyc-ds { display: grid; grid-template-columns: max-content minmax(min-content, 6fr) minmax(min-content, 6fr) minmax(min-content, 6fr) minmax(min-content, 4fr) max-content 16px max-content; column-gap: 12px; row-gap: 12px; }
+  .dyc-ds { display: grid; grid-template-columns: max-content minmax(min-content, 6fr) minmax(min-content, 6fr) minmax(min-content, 6fr) minmax(min-content, 4fr) max-content 26px max-content; column-gap: 12px; row-gap: 12px; }
   .dyc-ds > * { grid-column: 1 / -1; }
   .dyc-nhom, .dyc-yc, .dyc-dong { display: grid; grid-template-columns: subgrid; }
   .dyc-nhom > *, .dyc-yc > * { grid-column: 1 / -1; }
@@ -4551,19 +4551,20 @@ button.link.w-full:hover { background-color: var(--accent-soft); }   /* cả dò
 /*
  * T7 · NÚT MỞ RỘNG (N506, `DESIGN.md` T7; chủ SP 26/12: nền cùng màu hàng, khung hơi 3D). Một thành phần: `MuiTenMo` (nút) và `MuiChev noi` (hàng tự là nút, `<summary>`) ở `ui/HangNhom.tsx`.
  * `.mui-pa` (thẻ PA, vùng bấm 36) và `.lsc-mui` (Lịch sử của Case) là nút của `CasePanel`, `CaseLuotKn`: cùng hình, chỉ qua CSS.
+ * Không đặt `margin`: luật đứng ngoài @layer sẽ đè `ml-auto`, `ml-1.5` nơi gọi truyền. Hàng cha bọc `:where()` để luật nhấn (sau cùng) thắng luật trỏ.
  * Không áp cho mũi tên ô chọn, menu, bộ lọc, ‹ › trước sau. Trong nút thật (`.btn`) chỉ còn mũi tên: nút trong nút nhìn rối.
  */
-.mui-mo, .lsc-mui, .mui-pa::before { appearance: none; display: inline-grid; place-items: center; flex: none; box-sizing: border-box; width: 26px; height: 26px; margin: 0; padding: 0; border: 1px solid var(--nut-noi-vien); border-radius: 7px;
+.mui-mo, .lsc-mui, .mui-pa::before { appearance: none; display: inline-grid; place-items: center; flex: none; box-sizing: border-box; width: 26px; height: 26px; padding: 0; border: 1px solid var(--nut-noi-vien); border-radius: 7px;
   background: none; box-shadow: var(--nut-noi-bong); color: var(--text); line-height: 0; vertical-align: middle; cursor: pointer; transition: border-color .12s, box-shadow .12s, background-color .12s; }
 .mui-pa::before { content: ''; }  .mui-pa::before, .mui-pa > svg { grid-area: 1 / 1; }  .mui-pa > svg { z-index: 1; }
 .mui-mo.nho, .lsc-mui { width: 22px; height: 22px; border-radius: 6px; }
 .mui-mo > svg, .lsc-mui > svg, .mui-pa > svg { width: 14px; height: 14px; stroke-width: 1.8; transition: transform .15s ease-out; }
 .mui-mo.nho > svg, .lsc-mui > svg { width: 12px; height: 12px; stroke-width: 2; }
-.mui-mo[data-mo], details[open] > summary .mui-mo, .lsc-mui[aria-expanded='true'], .mui-pa[aria-expanded='true']::before { border-color: color-mix(in srgb, var(--accent) 60%, var(--surface)); }
+.mui-mo[data-mo], :where(details[open] > summary) .mui-mo, .lsc-mui[aria-expanded='true'], .mui-pa[aria-expanded='true']::before { border-color: color-mix(in srgb, var(--accent) 60%, var(--surface)); }
 details[open] > summary .mui-mo > svg, .lsc-mui[aria-expanded='true'] > svg { transform: rotate(90deg); }
 [class*='group-open']:has(> .mui-mo) { transform: none; }   /* hộp bọc tự xoay của tệp chờ 39a-2: chỉ mũi xoay, ô đứng yên */
 .mui-pa > svg { transform: rotate(-90deg); }  .mui-pa[aria-expanded='true'] > svg { transform: none; }   /* hình gốc của nút này là mũi xuống */
-.mui-mo:hover, .lsc-mui:hover, :is(.lsc-dong, .lsc-moc):hover .lsc-mui, .mui-pa:hover::before, .pa-dau:hover .mui-pa::before, :is(button, summary, [role='button'], .hang-lon, .khoi-nhom-dau, .hl-lop, .hl-kh, .cursor-pointer, li.tb):hover .mui-mo { border-color: var(--accent); box-shadow: var(--nut-noi-bong-tro); }
+.mui-mo:hover, .lsc-mui:hover, :where(.lsc-dong, .lsc-moc):hover .lsc-mui, .mui-pa:hover::before, :where(.pa-dau):hover .mui-pa::before, :where(button, summary, [role='button'], .hang-lon, .khoi-nhom-dau, .hl-lop, .hl-kh, .cursor-pointer, li.tb):hover .mui-mo { border-color: var(--accent); box-shadow: var(--nut-noi-bong-tro); }
 .mui-mo:active, :is(button, summary, [role='button']):active .mui-mo, .lsc-mui:active, .mui-pa:active::before { box-shadow: none; }
 .btn .mui-mo { width: auto; height: auto; border: 0; background: none; box-shadow: none; color: inherit; }
 @media (max-width: 639.98px) { button.mui-mo:not(.tb-mo) { position: relative; } button.mui-mo:not(.tb-mo)::before { content: ''; position: absolute; inset: -9px; } button.mui-mo.nho:not(.tb-mo)::before { inset: -11px; } }   /* vùng chạm 44 */
