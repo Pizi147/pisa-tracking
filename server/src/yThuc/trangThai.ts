@@ -11,6 +11,7 @@ import { demoToday } from '../demoConfig.ts';
 import { coNho, coKhoa, datNho, nho, xoaNho } from '../platform/nguCanhRequest.ts';
 import { QUAY_LAI_SQL } from '../students/tamDung.ts';
 import { nguoiGiuGoc, roiLop } from '../cases/lucHan.ts';
+import type { NguoiNhanTin } from './nhacNho.ts';
 import {
   NGOAI_THANG, bacCuaLoai, bacHienTai, bacKeTiep, batBuocTu, chuoiThang, nhomEm, trangThaiViPham, hanTheoNgay, hanTai, ngayTheoGioVN,
   type MeasureStatus, type NhanYThucEm, type NhomEm, type TrangThaiViPhamKq, type TrangThaiVp, type ViPhamVao,
@@ -107,7 +108,7 @@ export type EmYThuc = {
 const LO = 400;
 const cho = (n: number) => Array.from({ length: n }, () => '?').join(',');
 /** GVCN đang hiệu lực (tham số: hôm nay ×2) của lớp ghi danh `e` — việc Ý thức về người này; `trangThaiYThuc` và lọc "Của tôi" (`ungVienVaThe`) dùng chung. */
-const GVCN_LOP_SQL = (e: string) => `(SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = ${e}.class_id AND ta.is_core = 1 AND ta.status = 'active'
+export const GVCN_LOP_SQL = (e: string) => `(SELECT ta.user_id FROM teacher_assignments ta WHERE ta.class_id = ${e}.class_id AND ta.is_core = 1 AND ta.status = 'active'
                 AND ta.effective_from <= ? AND (ta.effective_to IS NULL OR ta.effective_to >= ?) ORDER BY ta.id LIMIT 1)`;
 
 /**
@@ -361,7 +362,7 @@ function napLo(lo: number[], homNay: string, xemLt?: number): Map<number, EmYThu
 }
 
 /** N301: `nhacNho.ts` đăng ký lúc nạp (nó cần trạng thái ở đây và việc báo PH; import thẳng là vòng lặp). */
-let dongBoNhac: ((sids: readonly number[], o: { ve?: readonly number[]; trang?: Map<number, EmYThuc> }) => void) | null = null;
+let dongBoNhac: ((sids: readonly number[], o: { ve?: readonly number[]; tinVe?: readonly number[]; trang?: Map<number, EmYThuc>; nhan?: NguoiNhanTin }) => void) | null = null;
 export const datDongBoNhacNho = (f: NonNullable<typeof dongBoNhac>): void => { dongBoNhac = f; };
 /** N301: lộ trình của HV vừa đổi (mở mới, Hoàn tác) mà đường đó không chốt hạn vi phạm → nhắc nhở lộ trình cũ rời việc của TVV / về lại. Gọi TRONG tx, sau khi ghi lộ trình. */
 export function nhacNhoTheoLoTrinh(sids: readonly number[]): void { dongBoNhac?.(sids, {}); }
@@ -375,7 +376,8 @@ export function nhacNhoTheoLoTrinh(sids: readonly number[]): void { dongBoNhac?.
  * Gọi TRONG giao dịch ghi của: ghi · sửa · xoá vi phạm, QL từ chối đề xuất, Quay lại học.
  */
 export function chotHanXuLy(studentIds: readonly number[], o: { ghiDe?: boolean; /** Trạng thái đã tính SAU khi ghi (nơi gọi theo lô đã `xoaNho()`) — khỏi tính lại. */ trang?: Map<number, EmYThuc>;
-  /** N301: nhắc nhở vừa được Hoàn tác ra khỏi lần xử lý → về việc cũ của TVV, hạn cũ. */ nhacVe?: readonly number[] } = {}): void {
+  /** N301: nhắc nhở vừa được Hoàn tác ra khỏi lần xử lý → về việc cũ của TVV, hạn cũ. */ nhacVe?: readonly number[];
+  /** N503: vi phạm vừa được Hoàn tác ghi nhận / khôi phục → tin của GVCN trở lại. */ tinVe?: readonly number[]; /** Người nhận tin đã đọc sẵn. */ nhan?: NguoiNhanTin } = {}): void {
   if (!studentIds.length) return;
   if (!o.trang) xoaNho();
   const trang = o.trang ?? trangThaiYThuc(studentIds);
@@ -401,7 +403,7 @@ export function chotHanXuLy(studentIds: readonly number[], o: { ghiDe?: boolean;
     const lo = bo.slice(i, i + LO);
     conn.prepare(`UPDATE violations SET han_xu_ly = NULL WHERE id IN (${cho(lo.length)}) AND han_xu_ly IS NOT NULL AND phan_hoi_ngay IS NULL`).run(...lo);
   }
-  dongBoNhac?.(studentIds, { ve: o.nhacVe, trang });
+  dongBoNhac?.(studentIds, { ve: o.nhacVe, tinVe: o.tinVe, trang, nhan: o.nhan });
 }
 
 /** PR-Pb2-b (Q14): ngày nghiệp vụ lần đầu GVCN phản hồi (xác nhận xử lý / gửi đề xuất) các vi phạm này — lần sau không đổi. */

@@ -18,7 +18,7 @@ import { purgeAttachmentsOf } from '../platform/attachments.ts';
 import { BoChup, ghiThungRac } from '../platform/thungRac.ts';
 import { dongKhiXoaViPham, traLaiCuaViPham } from './traLai.ts';
 import { donViec, dongDotXuLyCu } from '../worklist/giaoViec.ts';
-import { nguoiNhanTin, tinViPhamTvv } from './nhacNho.ts';
+import { nguoiNhanTin, tinViPhamMoi } from './nhacNho.ts';
 import {
   EDIT_VIOLATION_MESSAGE, KEY_TAKEN_MESSAGE, activeClassOf, canEditViolation, laLanLoTrinhCu, lopCuoiCuaLoTrinh, lopGanNhat, requireRecordViolation, requireViewClass, requireViewStudent, suaDuocViPhamLoTrinhCu,
 } from './access.ts';
@@ -359,9 +359,10 @@ export function recordViolation(p: Principal, input: {
     if (cu) { xoaNho(); return newId; }
     vao = tuVaoLan(p, new Map([[input.studentId, [newId]]]), new Map([[input.studentId, emTruoc]])).get(input.studentId);   // N384
     xoaNho();   // báo GVCN đọc trạng thái SAU khi ghi (vừa đủ 3 vi phạm / 2 tuần?)
-    baoKhiGhiViPham(p, input.studentId, newId, categories, truocBatBuoc, undefined, { chiNhac: !!input.chiNhac, vaoLan: vao });   // LG-11: nhắc nhở cũng là tin
-    chotHanXuLy([input.studentId]);
-    tinViPhamTvv([newId]);
+    const trang = trangThaiYThuc([input.studentId]), nhan = nguoiNhanTin([input.studentId]);
+    const daBao = baoKhiGhiViPham(p, trang.get(input.studentId)!, student.full_name, nhan.get(input.studentId)?.giu ?? null, truocBatBuoc, { chiNhac: !!input.chiNhac, vaoLan: vao });
+    chotHanXuLy([input.studentId], { trang, nhan });
+    tinViPhamMoi([newId], { trang, nhan, daBao: new Set(daBao ? [input.studentId] : []) });
     return newId;
   });
   return { violation: loadViolation(id), similar, ...vaoLanRa(vao) };
@@ -470,10 +471,11 @@ function recordViolationsGoc(p: Principal, input: {
     for (const [sid, v] of vao) Object.assign(xong.get(sid)!, vaoLanRa(v));
     xoaNho();
     docTruocGhi([...docTrangThai(sids), () => nguoiNhanTin(sids)]);
-    const sau = trangThaiYThuc(sids);
-    for (const v of viec) baoKhiGhiViPham(p, v.sid, v.ids.at(-1)!, v.categories, dangBatBuoc(v.sid, truoc.get(v.sid)!), sau.get(v.sid), { chiNhac: !!input.chiNhac, hv: students.get(v.sid), vaoLan: vao.get(v.sid) });
-    chotHanXuLy(sids, { trang: sau });
-    tinViPhamTvv(viec.flatMap((v) => v.ids));
+    const sau = trangThaiYThuc(sids), nhan = nguoiNhanTin(sids);
+    const daBao = new Set(viec.filter((v) => baoKhiGhiViPham(p, sau.get(v.sid)!, students.get(v.sid).full_name, nhan.get(v.sid)?.giu ?? null, dangBatBuoc(v.sid, truoc.get(v.sid)!),
+      { chiNhac: !!input.chiNhac, vaoLan: vao.get(v.sid) })).map((v) => v.sid));
+    chotHanXuLy(sids, { trang: sau, nhan });
+    tinViPhamMoi(viec.flatMap((v) => v.ids), { trang: sau, nhan, daBao, khoa: key });
   });
   const theoThuTu = <T>(m: Map<number, T>): T[] => ids.flatMap((sid) => { const x = m.get(sid); return x ? [x] : []; });
   return { ok: theoThuTu(xong), loi: theoThuTu(hong) };

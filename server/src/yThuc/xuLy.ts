@@ -24,7 +24,7 @@ import { ngayTheoGioVN,
 import { boVaiCx, can, duyetYThuc, napTruocPhamVi, type Principal } from '../permissions.ts';
 import { badRequest, canXacNhan, chuTuDo, conflict, forbidden, isIsoDate, notFound, nowIso } from '../util.ts';
 import { demoToday } from '../demoConfig.ts';
-import { baoHeadDuyet, notify, notifyLo, quanLyCua, quanLyCuaChiNhanh, writeAudit } from '../platform/audit.ts';
+import { baoHeadDuyet, notify, notifyLo, quanLyCua, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { DUOC_GIAO_VP_SQL, KEY_TAKEN_MESSAGE, canManageDiscipline, LT_KHAC_SQL, chanLanLoTrinhCu, duocGiaoViPham, laLanLoTrinhCu, vaiKhaiBacEm, giuLanXuLy, giuQuanYThuc, lamXuLyDuocGiao, lanChiXemGvcnCu, measureOwner, quyenSuaXuLyGoc, suaDuocViPhamLoTrinhCu, requireManageDiscipline, requireViewStudent, xemYThucHv } from './access.ts';
 import { DE_XUAT_CUA_DONG_SQL, baoSuaXong, conLam, damBaoDong, docViec, duongTinViec, ghiLan, laCxThuan, noiTheoDoiTuyen, quyenTuyen, xongViecXuLy } from '../worklist/giaoViec.ts';
@@ -56,7 +56,7 @@ import { docDongThoiGian, dongThoiGian, hangCuaEm, type DongEm, type DongThoiGia
 import { chotYeuCau, ghiLoiTuDuyet, taoYeuCau, theCuaDoiTuong } from '../duyet/yeuCau.ts';
 import { purgeAttachmentsOf, tepCacViPham, tepLanXuLy, xoaTepSauGiaoDich, type AttachmentRow } from '../platform/attachments.ts';
 import { tinhHinhCuaEm, type TinhHinhView } from './tinhHinh.ts';
-import { dongBoNhacNho } from './nhacNho.ts';
+import { dongBoNhacNho, duongXuLy } from './nhacNho.ts';
 import { donViec } from '../worklist/giaoViec.ts';
 import { dong as dongTraLai, dongBoTamDung, dongTheoDuongSanCo, ketQuaGuiLai, load as loadTraLai, moLaiTraLaiKhiHoanTacThuHoi, requireLam as requireLamTraLai, xoaTraLaiCuaXuLy } from './traLai.ts';
 import { MO_TA_TAY_SQL, boSungBaoPh, coTheGhi, docBoSungBaoPh, dongViecTheoXuLy, ghiChuNguoiGo, meetingDaGhi, moLaiViecTheoXuLy, moTaViPham, seGiaoBaoLai, sinhViecBaoPh, viPhamXuLy } from './baoPhTvv.ts';
@@ -67,7 +67,6 @@ export const MANAGE_MESSAGE = 'Chỉ giáo viên chủ nhiệm lớp HV đang h�
 export const MO_TA_MIN = CHU_TOI_THIEU;   // N50 (6)
 export const MO_TA_TOI_DA = TRAN_CHU_DAI;   // N138 (PTA 03/12): Mô tả xử lý không giới hạn chữ — chỉ trần kỹ thuật
 
-const duongXuLy = (sid: number) => `${duongHoSoHocVien(sid, { tab: 'y-thuc' })}&mo=xu-ly`;
 
 export function hocVien(studentId: number): { id: number; full_name: string; student_code: string; branch_id: number | null; consultant_user_id: number | null; tvv: string | null;
   status: string; archived_at: string | null } {
@@ -989,32 +988,22 @@ export function yThucHocVien(p: Principal, studentId: number, o: TuyChonYThuc = 
 // ---------------------------------------------------------------- thông báo khi ghi vi phạm (V4-2, V4-5) — gọi từ violations.ts
 
 /**
- * Sau khi ghi vi phạm (TRONG giao dịch ghi) của MỘT em — gọi một lần cho cả lần lưu, `violationId` = dòng cuối:
- *   · lần ghi làm em thành bắt buộc → GVCN: "Cần xử lý · {HV} · 3 vi phạm trong 2 tuần · trước dd/mm" (V4-2, việc `yt_xu_ly`). Dedup em + ngày.
- *   · "Chỉ nhắc nhở", người ghi không phải GVCN → MỘT tin Để biết (nhắc nhở không có việc): GVCN lớp em đang học, không có GVCN → Head chi nhánh (trừ người ghi).
- *     Dedup theo vi phạm. N246 luật 5: vi phạm thường KHÔNG còn tin "Vi phạm mới" — việc "Vi phạm · {em}" thay tin.
+ * Sau khi ghi vi phạm (TRONG giao dịch ghi) của MỘT em — gọi một lần cho cả lần lưu. `giu`: người giữ việc Vi phạm — GVCN, lớp chưa có thì Head (`nguoiNhanTin`).
+ *   · lần ghi làm em thành bắt buộc → "Cần xử lý · {HV} · 3 vi phạm trong 2 tuần · trước dd/mm" (V4-2, việc `yt_xu_ly`). Dedup em + ngày. Trả true: em này không cần tin "Vi phạm mới".
+ *   · mục mới tự vào lần đang xử lý → "đã vào {lần}" (N384).
+ * Vi phạm chờ quyết: tin "Vi phạm mới" gửi gộp cả lượt ở `tinViPhamMoi` (N503).
  */
-export function baoKhiGhiViPham(p: Principal, studentId: number, violationId: number, category: string | readonly string[], truocBatBuoc: boolean, emSau?: EmYThuc,
-  o: { chiNhac?: boolean; /** Lô đã đọc HV — khỏi đọc lại mỗi em (N158). */ hv?: { full_name: string; branch_id: number | null };
-    /** N384: mục vừa ghi đã tự vào lần này. */ vaoLan?: VaoLan } = {}) {
-  const em = emSau ?? emCua(studentId);
-  if (em.tamDung || em.gvcnId === p.userId) return;
-  const hv = o.hv ?? hocVien(studentId);
-  const homNay = demoToday();
-  const nhom = typeof category === 'string' ? VIOLATION_CATEGORY_LABEL[category as ViolationCategory] ?? category : nhanNhomViPham(category);   // N82: nhiều nhóm
+export function baoKhiGhiViPham(p: Principal, em: EmYThuc, tenHv: string, giu: number | null, truocBatBuoc: boolean, o: { chiNhac?: boolean; vaoLan?: VaoLan } = {}): boolean {
+  if (em.tamDung || !giu || giu === p.userId) return false;
+  const homNay = demoToday(), sid = em.studentId;
   /* N230 (chủ SP 15/12): bỏ "Yêu cầu GVCN xử lý" — không còn tin `yt-yc:` mới; vi phạm cũ đã bật giữ việc (trạng thái đọc cột `yeu_cau_xu_ly`). */
-  if (em.gvcnId && em.soBatBuoc > 0 && !truocBatBuoc) {
-    notify({ nhom: 'viec', userId: em.gvcnId, kind: 'discipline', title: `Cần xử lý · ${hv.full_name} · 3 vi phạm trong 2 tuần · trước ${shortDate(em.han, homNay)}`,
-      entityType: 'student', entityId: studentId, dedupKey: `yt-bat-buoc:${studentId}:${homNay}`, duong: duongXuLy(studentId) });
-    return;
+  if (em.soBatBuoc > 0 && !truocBatBuoc) {
+    notify({ nhom: 'viec', userId: giu, kind: 'discipline', title: `Cần xử lý · ${tenHv} · 3 vi phạm trong 2 tuần · trước ${shortDate(em.han, homNay)}`,
+      entityType: 'student', entityId: sid, dedupKey: `yt-bat-buoc:${sid}:${homNay}`, duong: duongXuLy(sid) });
+    return true;
   }
-  if (em.gvcnId && o.vaoLan) return tinDaVaoLan(em.gvcnId, studentId, hv.full_name, o.vaoLan, !!o.chiNhac);
-  if (!o.chiNhac) return;   // N246 luật 5: bỏ tin "Vi phạm mới" — việc thay tin
-  const nguoiNhan = em.gvcnId ? [em.gvcnId] : hv.branch_id ? quanLyCuaChiNhanh(hv.branch_id).filter((u) => u !== p.userId) : [];
-  for (const userId of nguoiNhan) {
-    notify({ nhom: 'bo', userId, kind: 'discipline_de_biet', title: `Nhắc nhở · ${hv.full_name} · ${nhom} · ${p.fullName} ghi`,
-      entityType: 'student', entityId: studentId, dedupKey: `yt-moi:${violationId}`, duong: duongHoSoHocVien(studentId, { tab: 'y-thuc' }) });
-  }
+  if (o.vaoLan) tinDaVaoLan(giu, sid, tenHv, o.vaoLan, !!o.chiNhac);
+  return false;
 }
 
 /** N384: GVCN biết mục mới đã tự vào lần xử lý nào — bấm mở lần đó. Một tin cho một lần ghi. */
@@ -1092,7 +1081,7 @@ export function hoanTacKhongXuLy(p: Principal, violationId: number): { ok: true;
     /* Phản hồi do chính "Không xử lý" ghi (vi phạm chưa nằm trong lần xử lý nào) → bỏ, để Phân tích đo lại theo lần phản hồi thật. */
     db().prepare(`UPDATE violations SET phan_hoi_ngay = NULL WHERE id = ? AND NOT EXISTS (SELECT 1 FROM measure_violations mv WHERE mv.violation_id = violations.id)`).run(r.id);
     xoaNho();
-    chotHanXuLy([r.student_id], { trang: new Map([[r.student_id, emCua(r.student_id)]]) });
+    chotHanXuLy([r.student_id], { trang: new Map([[r.student_id, emCua(r.student_id)]]), tinVe: [r.id] });
     addHistory(r.id, 'khong_xu_ly', r.khong_xu_ly_ly_do, null, p.userId, 'Hoàn tác');
     writeAudit({ actorUserId: p.userId, action: 'violation.khong_xu_ly.hoan_tac', entityType: 'violation', entityId: r.id,
       entityLabel: `${hv.student_code} · Hoàn tác Không xử lý`, before: { lyDo: r.khong_xu_ly_ly_do } });
@@ -1199,7 +1188,7 @@ export function hoanTacGhiNhan(p: Principal, studentId: number): { ok: true; ids
                    AND NOT EXISTS (SELECT 1 FROM measure_violations mv WHERE mv.violation_id = violations.id)`).run(JSON.stringify(ids));
     db().prepare(`UPDATE viec_xu_ly SET trang_thai = 'mo' WHERE id = ? AND phu_trach_id = ? AND trang_thai = 'xong' AND NOT ${DE_XUAT_CUA_DONG_SQL}`).run(studentId, p.userId);   // N287: việc về lại người được giao, như Hoàn tác xử lý
     xoaNho();
-    chotHanXuLy([studentId]);
+    chotHanXuLy([studentId], { tinVe: ids });
     for (const id of ids) addHistory(id, 'ghi_nhan', luc, null, p.userId, 'Hoàn tác');
     writeAudit({ actorUserId: p.userId, action: 'violation.ghi_nhan.hoan_tac', entityType: 'student', entityId: studentId,
       entityLabel: `${hv.student_code} · Hoàn tác Chỉ ghi nhận`, before: { ids } });

@@ -221,7 +221,10 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
       const sos = / · /.test(n.title ?? '');
       return ra(!sos ? 'SOS' : /^SOS \d/.test(x.dau) ? `**${x.dau}**` : dich(x.dau), sos ? noi(...x.viec.split(' · ').filter((s) => s !== dich(x.dau)), hv) || nguyen : nguyen, [...mau_(n.lop, ...manh), ...han]);
     }
-    case 'xu_ly_vp': return ra(t('Cần xử lý vi phạm'), viecHv, [...mau_(ai ?? x.ghi, n.lop), ...han]);
+    case 'xu_ly_vp': {
+      const moi = x.dau === 'Vi phạm mới';   // N503: chờ GVCN quyết, chưa bắt buộc xử lý
+      return ra(moi ? t('Vi phạm mới') : t('Cần xử lý vi phạm'), moi && d.soHv > 1 ? tenHv : viecHv, [...mau_(ai ?? x.ghi, n.lop), ...han]);
+    }
     case 'head_duyet': return ra(t('Head đã duyệt'), viecHv.replace(/^Head đã duyệt /, ''), [...mau_(n.lop), ...han]);
     case 'tinh_hinh': {
       const hoi = /hỏi tình hình/.test(x.dau), tra = /trả lời tình hình/.test(x.dau);
