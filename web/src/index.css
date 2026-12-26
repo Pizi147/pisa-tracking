@@ -3006,12 +3006,12 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cv-doi .o-bam b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--text-dim); }
   /* Đợt 12 mục 26: chữ phụ sau ô chi tiết (chưa có TVV, người phụ trách) — có " · " khi phía trước CÓ VẼ gì (tên việc, lượt, ô kỹ năng, chữ phụ), trống thì không. */
   .cv-kt:not(:empty) ~ .cv-kt-them::before, .cv-kt-them ~ .cv-kt-them::before { content: ' · '; }
-  .cv-ten-viec, .cv-them { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .cv-them { flex-shrink: 1000000; }   /* thiếu chỗ thì cắt phần phụ ở cuối trước, tên việc giữ đủ chữ (mockup v54) */
+  .cv-ten-viec, .cv-them, .cv-tuan { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .cv-them, .cv-tuan { flex-shrink: 1000000; }   /* thiếu chỗ thì cắt mẩu nhạt trước, tên việc và đầu việc giữ đủ chữ (mockup v54) */
   .cv-ten-viec { color: var(--text); }
   .cv-luot { font-weight: 600; color: var(--text); }
   .cv-tuan { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-faint); }
-  .cv-kn-nhom { display: inline-flex; gap: 3px; }
+  .cv-kn-nhom { display: inline-flex; flex: none; gap: 3px; }
   .cv-kn { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 4px; background: rgb(var(--muted-bg-rgb)); font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-dim); }
   .cvA-di { position: absolute; right: 1px; top: 50%; margin-top: -7px; width: 14px; height: 14px; fill: none; stroke: var(--text-faint); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   .cvA-v.cvA-kl .cvA-ai { font-weight: 600; }   /* N307 (mockup v45 "Việc được giao"): việc không lớp — ô lớp trống, tên việc ở cột HV như mọi dòng */
@@ -3056,7 +3056,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 
 /* N337 (mockup v54 `.ds2`): danh sách ở trang Công việc — cột Lớp 99 (đủ mã 11 ký tự, việc đã xong tải về không đẩy cột) · HV 1 · Việc 1,25 · (Phụ trách 168) · Hạn 118; `cvA-mot` = một khung liền. */
 @layer components {
-  .cv-trang .cvA { grid-template-columns: minmax(99px, max-content) minmax(0, 1fr) minmax(0, 1.25fr) var(--cot-han, 118px); column-gap: 12px; }
+  .cv-trang .cvA { grid-template-columns: minmax(99px, max-content) minmax(0, 1fr) minmax(0, 1.6fr) var(--cot-han, 118px); column-gap: 12px; }
   .cv-trang .cvA.co-pt { grid-template-columns: minmax(99px, max-content) minmax(0, 1fr) minmax(0, 1.35fr) 168px 124px; column-gap: 16px; }
   /* N428: không có cột phải (khung rộng) thì cột HV dừng ở 280, cột Việc lấy phần còn lại. */
   @container (min-width: 900px) { .cv-trang .cvA:not(.co-pt) { grid-template-columns: minmax(99px, max-content) minmax(0, 280px) minmax(0, 1fr) var(--cot-han, 118px); } }
