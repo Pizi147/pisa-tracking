@@ -8,7 +8,7 @@
 import { DS_JSON, chayHenNgay, db, ghiGop, theoLo, tx } from '../db.ts';
 import { kem, t, type Khoa } from '../../../shared/i18n/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { badRequest, chuTuDo, conflict, forbidden, loi, notFound, nowIso, addDays, todayInBusinessTz, canXacNhan } from '../util.ts';
+import { badRequest, chuTuDo, conflict, forbidden, loi, loi as loiHttp, notFound, nowIso, addDays, todayInBusinessTz, canXacNhan } from '../util.ts';
 import { fmtDateGioVn } from '../../../shared/domain/display.ts';
 import { branchesOfStudent, can, duyetYThuc, loadPrincipal, napTruocPhamVi, require_, type Principal } from '../permissions.ts';
 import { navOf } from '../platform/nav.ts';
@@ -952,7 +952,7 @@ export function tuChoiNhieu(p: Principal, ids: unknown, lyDo: unknown): { ok: nu
 function lamNhieu(p: Principal, ids: unknown, viec: 'duyệt' | 'từ chối', lam: (id: number) => void): { ok: number[]; loi: { id: number; loi: string; ma: number }[] } {
   /* PR-Dọn (Q1): kiểm quyền TRƯỚC mọi bước đọc thân yêu cầu (GV → 403, không phải 400). Từng thẻ vẫn kiểm theo phạm vi ở `duyetYeuCau`. */
   require_(p, P_DUYET, { anyScope: true }, `Chỉ Head và Quản trị hệ thống ${viec} được yêu cầu.`);
-  if (!Array.isArray(ids) || !ids.length || ids.length > TRAN_HANG_LOAT) throw badRequest(`Chọn từ 1 đến ${TRAN_HANG_LOAT} yêu cầu để ${viec}.`);
+  if (!Array.isArray(ids) || !ids.length || ids.length > TRAN_HANG_LOAT) throw loiHttp(400, 'Chọn từ 1 đến {TRAN_HANG_LOAT} yêu cầu để {viec}.', { TRAN_HANG_LOAT, viec });
   const ok: number[] = [];
   const loi: { id: number; loi: string; ma: number }[] = [];
   /* Mã sai dạng chỉ lỗi riêng dòng đó (trả lại nguyên giá trị đã gửi), các mã đúng vẫn duyệt. */
@@ -967,7 +967,7 @@ function lamNhieu(p: Principal, ids: unknown, viec: 'duyệt' | 'từ chối', l
   /* Thẻ không tồn tại chỉ lỗi riêng thẻ đó — không làm hỏng cả lô. */
   for (const id of ds) if (!theo.has(id)) loi.push({ id, loi: 'Không tìm thấy yêu cầu này.', ma: 404 });
   const loai = new Set(theo.values());
-  if (loai.size > 1 || (loai.size === 1 && !metaCua([...loai][0]).hangLoat)) throw badRequest(`Chỉ ${viec} hàng loạt các yêu cầu cùng một loại.`);
+  if (loai.size > 1 || (loai.size === 1 && !metaCua([...loai][0]).hangLoat)) throw loiHttp(400, 'Chỉ {viec} hàng loạt các yêu cầu cùng một loại.', { viec });
   if (viec === 'từ chối' && dong.length && !tuChoiChungDuoc(dong.map((r) => ({ ...r, duLieu: { kyNang: r.kyNang } })))) throw badRequest('Từ chối chung: chọn các thẻ cùng kỹ năng và cùng lớp.');
   for (const id of ds) {
     if (!theo.has(id)) continue;

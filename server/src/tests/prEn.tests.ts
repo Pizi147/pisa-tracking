@@ -24,6 +24,7 @@ export async function runPrEnTests(t: any) {
   const { createApp } = await import('../app.ts');
   const util: any = await import('../util.ts');
   const { studentProfile } = await import('../students/profile.ts');
+  const { LOI_TUAN_BAT_DAU, ROUTE_KHAC, kiemLopLoTrinhMoi } = await import('../../../shared/domain/index.ts');
   console.log('\nPR-EN · từ điển hai tiếng · nhớ ngôn ngữ theo tài khoản · mã lỗi · quét nguồn');
 
   const bienCua = (s: string) => [...new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort().join();
@@ -97,6 +98,13 @@ export async function runPrEnTests(t: any) {
     const het = nen['may-chu'].filter((s) => !con.some((x) => x.chu === s));
     if (het.length) console.log(`    ↳ EN-LOI-GV: hạ nền scripts/chu-viet-cung.json (may-chu), ${het.length} câu đã dịch / bỏ: ${het.slice(0, 3).join(' · ')}`);
     assert(moi.length === 0, `${moi.length} câu lỗi mới chưa dịch (dùng loi() hoặc thêm khoá EN): ` + moi.slice(0, 8).join(' · '));
+  });
+
+  /* Đợt 53a: câu panel Lộ trình mới trả ở `loi` (không ném) và hằng ở tệp khác — phép quét nguồn trên không thấy. */
+  check('EN-LOI-BT · câu lỗi panel Lộ trình mới (GVCN chọn bước tiếp) ra tiếng Anh trọn câu', () => {
+    const con = [LOI_TUAN_BAT_DAU, kiemLopLoTrinhMoi('LT1', { code: 'MB IE 101', ft: false })!, kiemLopLoTrinhMoi(ROUTE_KHAC, { code: 'MB IE 101', ft: false })!, 'Chọn lớp cho lộ trình mới.',
+      'Ghi tên lộ trình "Khác".', 'Môn học chỉ áp cho lộ trình Fast Track.', 'Số lượng MT: số nguyên 1–20', 'Chọn ít nhất một môn.'].map((s) => i18n.dichMau('en', s)).filter((s) => VIET_GV.test(s));
+    assert(!con.length, con.join(' · '));
   });
 
   /* R1-EN-2 (Task 5): câu máy chủ có biến đi qua loi() (khoá + biến), câu ghép thi thật web ghép bằng t() từ số liệu. */
@@ -644,7 +652,9 @@ export async function demChuVietGv(ds: string[], en: Record<string, unknown>): P
 }
 
 /** R1-EN-1 EN-LOI-GV: thư mục máy chủ của đường GV (spec 4.3 (c)); câu lỗi chữ Việt (literal / template → `{x}`) mà dichMau EN trả nguyên. */
-const THU_MUC_LOI_GV = ['cham', 'fasttrack', 'normal', 'cases', 'students', 'worklist', 'congViec', 'dich', 'classes'];
+const THU_MUC_LOI_GV = ['cham', 'fasttrack', 'normal', 'cases', 'students', 'worklist', 'congViec', 'dich', 'classes', 'duyet', 'loTrinh', 'giaoVien'];
+/** Đợt 53a: ba thư mục này đọc kỹ hơn — cả câu trong `require_`, câu chọn một trong hai, hằng đầu tệp; dịch nửa câu cũng tính là chưa dịch. */
+const LOI_GV_KY = /\/(duyet|loTrinh|giaoVien)\//;
 const TEP_LOI_GV = ['server/src/routes/index.ts', 'server/src/phanTich/xuatMt.ts'];
 export function loiMayChuGv(dichEn: (s: string) => string): { noi: string; chu: string }[] {
   const ts = require_ts();
@@ -656,12 +666,19 @@ export function loiMayChuGv(dichEn: (s: string) => string): { noi: string; chu: 
   {
     for (const rel of tep) {
       const sf = ts.createSourceFile(rel, fs.readFileSync(path.join(GOC_REPO, rel), 'utf8'), ts.ScriptTarget.Latest, true);
+      const sau = LOI_GV_KY.test(rel);
+      const hang = new Map<string, any>(sf.statements.filter(ts.isVariableStatement).flatMap((x: any) => x.declarationList.declarations.map((d: any) => [d.name.getText(), d.initializer])));
+      const nhanh = (m: any): any[] => (!m ? [] : ts.isConditionalExpression(m) ? [...nhanh(m.whenTrue), ...nhanh(m.whenFalse)]
+        : ts.isIdentifier(m) && hang.has(m.text) ? [hang.get(m.text)] : [m]);
       (function duyet(n: any) {
-        if ((ts.isCallExpression(n) || ts.isNewExpression(n)) && /^(badRequest|forbidden|notFound|conflict|HttpError)$/.test(n.expression.getText())) {
-          const m = n.arguments?.[n.expression.getText() === 'HttpError' ? 1 : 0];
-          const chu = !m ? null : ts.isStringLiteral(m) || ts.isNoSubstitutionTemplateLiteral(m) ? m.text
-            : ts.isTemplateExpression(m) ? m.head.text + m.templateSpans.map((s: any) => '{x}' + s.literal.text).join('') : null;
-          if (chu && VIET_GV.test(chu) && (ts.isTemplateExpression(m) || dichEn(chu) === chu)) con.push({ noi: `${rel}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`, chu });
+        const ham = ts.isCallExpression(n) || ts.isNewExpression(n) ? n.expression.getText() : '';
+        if (/^(badRequest|forbidden|notFound|conflict|HttpError)$/.test(ham) || (sau && ham === 'require_')) {
+          const m0 = n.arguments?.[ham === 'HttpError' ? 1 : ham === 'require_' ? 3 : 0];
+          for (const m of sau ? nhanh(m0) : [m0]) {
+            const chu = !m ? null : ts.isStringLiteral(m) || ts.isNoSubstitutionTemplateLiteral(m) ? m.text
+              : ts.isTemplateExpression(m) ? m.head.text + m.templateSpans.map((s: any) => '{x}' + s.literal.text).join('') : null;
+            if (chu && VIET_GV.test(chu) && ((ts.isTemplateExpression(m) && ham !== 'require_') || (sau ? VIET_GV.test(dichEn(chu)) : dichEn(chu) === chu))) con.push({ noi: `${rel}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`, chu });
+          }
         }
         ts.forEachChild(n, duyet);
       })(sf);

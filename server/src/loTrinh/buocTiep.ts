@@ -876,7 +876,7 @@ function hoanTacDoiLopGop(p: Principal, cycleId: number, daoVao: unknown) {
   const g = conn.prepare('SELECT * FROM ghi_dao WHERE id = ? AND loai = ? AND bang = ? AND doi_tuong_id = ?').get(Number(daoVao), LOAI_HOC_TIEP_DOI_LOP, 'learning_cycles', cycleId) as BanGhiDao | undefined;
   if (!g) throw notFound('Không còn bản ghi để hoàn tác.');
   /* PTA rà #2026: cùng hạn với Hoàn tác xếp lịch / thêm HV — quá hạn thì Chuyển lớp (đổi lại bằng đường Chuyển lớp). */
-  if (!conHanDao(g)) throw conflict(`Đã quá ${HOAN_TAC_PHUT} phút — dùng Chuyển lớp để đưa HV về lớp cũ.`);
+  if (!conHanDao(g)) throw loiHttp(409, 'Đã quá {n} phút — dùng Chuyển lớp để đưa HV về lớp cũ.', { n: HOAN_TAC_PHUT });
   tx(() => {
     conn.pragma('defer_foreign_keys = ON');
     daoLai(conn, g, p.userId);
