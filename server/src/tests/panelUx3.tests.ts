@@ -83,7 +83,7 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
     assert(theoDoi === moi, 'nhãn kết quả Case và kết quả PA phải cùng bộ chữ');
   });
 
-  check('UX3 (1) · PLAN_DECISION_NGAN/NGHIA/NUT_LUU_KET_QUA đủ 5 khoá, nghĩa ≤ 45 ký tự, không "Hãy"', () => {
+  check('UX3 (1) · PLAN_DECISION_NGAN/NGHIA/NUT_LUU_KET_QUA đủ khoá, nghĩa ≤ 45 ký tự, không "Hãy"', () => {
     for (const k of d.PLAN_DECISIONS) {
       assert(d.PLAN_DECISION_NGAN[k] && d.PLAN_DECISION_NGHIA[k] && d.NUT_LUU_KET_QUA[k], `thiếu nhãn ${k}`);
       assert(d.PLAN_DECISION_NGHIA[k].length <= 45, `nghĩa ${k} dài ${d.PLAN_DECISION_NGHIA[k].length}`);
@@ -345,7 +345,7 @@ export async function runPanelUx3Tests(t: YThucTestKit) {
 
   check('UX3 (1) · PLAN_DECISION_NGAN ngắn (≤ 16 ký tự) và các nhãn nút lưu khác nhau từng quyết định', () => {
     for (const k of d.PLAN_DECISIONS) assert(d.PLAN_DECISION_NGAN[k].length <= 16, `${k}: ${d.PLAN_DECISION_NGAN[k]}`);
-    assert(new Set(d.PLAN_DECISIONS.map((k) => d.NUT_LUU_KET_QUA[k])).size === 5, 'nút lưu trùng nhau');
+    assert(new Set(d.PLAN_DECISIONS.map((k) => d.NUT_LUU_KET_QUA[k])).size === d.PLAN_DECISIONS.length, 'nút lưu trùng nhau');
   });
 
   check('UX3 (2) · duongHoSoHocVien: không truyền viec thì URL không có "viec" (hồi quy các đường dẫn cũ)', () => {

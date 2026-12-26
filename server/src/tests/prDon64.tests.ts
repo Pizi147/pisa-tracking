@@ -146,7 +146,7 @@ export async function runPrDon64Tests(t: { check: any; assert: any; conn: any; P
 
   check('PR-64 (K5) · Hoàn thành Case có "✓ Đã hoàn thành Case · Hoàn tác" tại Kết luận; lưu kết quả + hoàn thành Case cùng lần bấm cũng Hoàn tác được', thu(() => {
     const { caseId, ivId } = caseMotPa();
-    xoaNho(); const ct = cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
+    xoaNho(); const ct = cases.updateResult(P.mbManager, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
     const f = (ct.followups ?? []).find((x: any) => x.interventionId === ivId);
     xoaNho(); cases.closeCaseOutcome(P.lrTeacher, caseId, { outcome: 'much_better', note: 'HV nghe số đúng hết' });
     xoaNho(); cases.moLaiCase(P.lrTeacher, caseId, { hoanTac: true });

@@ -1076,6 +1076,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
 
   /* Trạng thái = nút làm việc khi tới việc của người xem; còn lại viên xám + chấm màu (V4 ③). */
   const vien = (chu: string, cham: string) => <span className="tt-pa" style={{ ['--cham' as any]: cham }}>{chu}</span>;
+  const theKt = iv.theKetThuc as { id: number; lyDo: string; cuaToi: boolean } | null;   // Đợt 39b: xin Kết thúc PA, chờ Head
   const trangThai = theXoa ? vien(t('Chờ Head duyệt xoá'), 'rgb(var(--soon-rgb))')
     : iv.awaitingConfirmation ? (xacNhanDuoc && !mo ? <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('xac-nhan')}>{iv.chonPa ? t('Chọn PA') : t('Xác nhận PA')}</button>
       : vien(iv.chonPa ? t('Chờ chọn PA') : t('Chờ xác nhận'), 'rgb(var(--doing-rgb))'))
@@ -1086,6 +1087,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
          RC14 (NH4, PR-36): chỉ ngày dd/mm/yy đỏ qua `<Han>` — không chữ "quá hạn n ngày" trong thẻ PA. */
       ? <span className="inline-flex items-center gap-2">{hanGhi?.tone === 'overdue' && <Han loai="cap-nhat-pa" han={iv.actionDue ?? null} ky={iv.ky} />}
         <button type="button" className="btn btn-sm min-h-[44px] sm:min-h-0" onClick={() => setForm('ghi')}>{iv.lanCuoi ? t('Ghi kết quả cuối') : t('Ghi kết quả')}</button></span>
+      : theKt ? vien(t('Chờ Head duyệt'), 'rgb(var(--soon-rgb))')
       : data.tamDungTu && hanGhi ? <NhanTamDung tu={data.tamDungTu} />
       : hanGhi?.tone === 'overdue' ? <Han loai="cap-nhat-pa" han={iv.actionDue ?? null} ky={iv.ky} />
       : vien(hanGhi && formHien !== 'ghi' ? t('Đang chạy · KQ hạn {ngay}', { ngay: ngan(iv.actionDue) }) : t('Đang chạy'), 'var(--accent)'))
@@ -1144,7 +1146,7 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
               /* TU2: b điền sẵn — b của lần ghi gần nhất; chưa có thì Số buổi cũ của PA quy chế (nhập dưới nhãn "/ 2 tuần"). */
               buoiKy: laTutor ? ketQua.find((f: any) => f.interventionId === iv.id && f.buoiDuKien != null)?.buoiDuKien ?? (iv.coTongBuoi ? null : iv.soBuoi ?? null) : null,
             }} />
-        ) : formHien === 'ket-thuc' ? <KetThucSom iv={iv} hoanThanhCase={paCuoiHoanThanh(data, iv.id) ? { caseId: data.id } : null} onThoi={() => setForm(null)} onXong={() => { setForm(null); lamMoi(); }} />
+        ) : formHien === 'ket-thuc' ? <KetThucSom iv={iv} hoanThanhCase={paCuoiHoanThanh(data, iv.id) ? { caseId: data.id } : null} duyetDuoc={!!vw.canApprove} onThoi={() => setForm(null)} onXong={() => { setForm(null); lamMoi(); }} />
         : <SuaKetQuaPanel key={`sua-${formHien.suaKq}`} followupId={formHien.suaKq} {...chung} studentId={data.student?.id} onSaved={onXongForm} />}
     </KhungTrongThe.Provider>
   );
@@ -1284,6 +1286,9 @@ function ThePa({ iv, data, homNay, ngan, toi, mo, setMo, form, setForm, dich: la
             )}
             {iv.approvalNote && <p className="m-0 border-l pl-3 text-xs text-slate-300" style={{ borderColor: 'var(--line)' }}>{t('Head{x}: {approvalNote}', { x: iv.approvedBy ? ` (${iv.approvedBy})` : '', approvalNote: iv.approvalNote })}</p>}
             <DongXinYKien x={iv.xinYKien} ngan={ngan} />
+            {theKt && (vw.canApprove && iv.yeuCau?.id === theKt.id ? <TheYeuCau gon yc={iv.yeuCau} onXong={lamMoi} />
+              : <p className="cho-xoa m-0 w-full"><span className="min-w-0 whitespace-pre-line"><b>{t('Chờ Head duyệt')}</b> · {t('Kết thúc PA')} · {theKt.lyDo}</span>
+                {theKt.cuaToi && <span className="phai"><RutLai id={theKt.id} onXong={lamMoi} /></span>}</p>)}
             {iv.kind === 'bo_tro' && data.boTro?.chung && data.boTro.mon.length > 1 && <p className="m-0 text-xs text-slate-400">{t('PA chung · {x}', { x: data.boTro.mon.map((m) => m.tenMon).join(', ') })}</p>}
             {(thayCho || thayBang) && <p className="m-0 text-xs text-slate-400">{[thayCho && t('Thay cho: {tenPA}', { tenPA: tenCua(thayCho) }), thayBang && t('Được thay bằng: {tenPA}', { tenPA: tenCua(thayBang) })].filter(Boolean).join(' · ')}</p>}
           </>}
@@ -1343,8 +1348,10 @@ function paCuoiHoanThanh(data: CaseDetail, paId: number): boolean {
  * "Kết thúc sớm…" (v16 j3, OV-13a C): lý do ≥ 10 ngay trong thẻ → Kết thúc PA · toast Hoàn tác (như cũ) + "Mở lại PA" về sau.
  * Rà 11/11 (việc để sau của #3): PA quy chế là PA cuối còn chạy và người xem hoàn thành được Case → ô "Hoàn thành Case" như form Kết thúc PA
  * (mức chọn — kết thúc sớm không có Tiến triển để gợi; kết luận điền sẵn lý do, sửa được). Hoàn tác đảo cả hai bước.
+ * Đợt 39b (N495 ⑮): không phải Head thì gửi Head duyệt, PA vẫn chạy nên không có ô "Hoàn thành Case"; Hoàn tác = Rút.
  */
-function KetThucSom({ iv, hoanThanhCase, onThoi, onXong }: { iv: any; hoanThanhCase?: { caseId: number } | null; onThoi: () => void; onXong: () => void }) {
+function KetThucSom({ iv, hoanThanhCase: caseCuoi, duyetDuoc, onThoi, onXong }: { iv: any; hoanThanhCase?: { caseId: number } | null; duyetDuoc: boolean; onThoi: () => void; onXong: () => void }) {
+  const hoanThanhCase = duyetDuoc ? caseCuoi : null;
   const toast = useToast();
   const { homNay } = useNgayNghiepVu();
   const [lyDo, setLyDo] = useState('');
@@ -1367,7 +1374,18 @@ function KetThucSom({ iv, hoanThanhCase, onThoi, onXong }: { iv: any; hoanThanhC
     if (ngan || loiMuc || loiKetLuan) return;
     setBusy(true);
     try {
-      await api.post(`/interventions/${iv.id}/ket-thuc`, { lyDo: lyDo.trim() });
+      const ct = await api.post<CaseDetail>(`/interventions/${iv.id}/ket-thuc`, { lyDo: lyDo.trim() });
+      const the = (ct.interventions ?? []).find((x: any) => x.id === iv.id)?.theKetThuc as { id: number; cuaToi: boolean } | null | undefined;
+      if (the) {
+        lamMoi();
+        if (!the.cuaToi) toast.push('ok', t('Đã gửi Head duyệt'), { key });   // nối lý do vào thẻ người khác đã gửi: chỉ người gửi rút được
+        else toast.hoanTac(t('Đã gửi Head duyệt'), async () => {
+          try { await api.post(`/yeu-cau/${the.id}/rut`); lamMoi(); toast.push('ok', t('Đã rút yêu cầu'), { key }); }
+          catch (e: any) { toast.push('error', e?.message ?? t('Chưa hoàn tác được — thử lại.'), { key }); }
+        }, { key });
+        onXong();
+        return;
+      }
       /* PA đã kết thúc → hoàn thành Case cùng lần bấm. Lỗi bước này không mất bước trước: nói rõ "chưa hoàn thành Case" (nút Hoàn thành Case vẫn ở Case). */
       let daHt = false;
       if (coHt && hoanThanhCase) {
@@ -1415,7 +1433,7 @@ function KetThucSom({ iv, hoanThanhCase, onThoi, onXong }: { iv: any; hoanThanhC
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" className="btn min-h-[44px] sm:min-h-0" disabled={busy} onClick={onThoi}>{t('Đóng')}</button>
-        <button type="button" className="btn nut-do min-h-[44px] sm:min-h-0" disabled={busy} onClick={() => void ketThuc()}>{busy ? t('Đang lưu…') : t('Kết thúc PA')}</button>
+        <button type="button" className={`btn ${duyetDuoc ? 'nut-do' : 'btn-primary'} min-h-[44px] sm:min-h-0`} disabled={busy} onClick={() => void ketThuc()}>{busy ? t('Đang lưu…') : duyetDuoc ? t('Kết thúc PA') : t('Gửi Head duyệt')}</button>
       </div>
     </div>
   );

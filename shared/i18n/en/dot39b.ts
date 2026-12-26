@@ -39,4 +39,12 @@ export const EN_DOT39B = {
   'Bài đã làm: tối đa {n} dòng.': 'Work done: at most {n} rows.',
   'Bài đã làm: mỗi ô tối đa {n} ký tự.': 'Work done: at most {n} characters per box.',
   'Nội dung đợt tới': 'Content for the next period',
+  'Xin kết thúc PA': 'Asked to end the plan',
+  'Kết quả tính như Tiếp tục và gửi câu hỏi cho Head. PA vẫn chạy.': 'Counts as Continue and sends the question to the Head. The plan keeps running.',
+  'PA kết thúc khi Head duyệt. Chưa duyệt thì PA vẫn chạy.': 'The plan ends once the Head approves. Until then it keeps running.',
+  'Lưu như Tiếp tục, gửi câu hỏi cho Head': 'Saves as Continue and sends the question to the Head',
+  'Gửi Head duyệt, PA chạy tới khi duyệt': 'Goes to the Head; the plan runs until approved',
+  'Lưu, gửi Head duyệt': 'Save and send to the Head',
+  '"Chưa đủ dữ liệu" thì chưa kết thúc phương án được. Chọn Tiếp tục, Điều chỉnh hoặc Thay PA.': 'With "Not enough data" the plan can\'t end yet. Choose Continue, Adjust or Replace plan.',
+  'Head duyệt xong thì PA kết thúc': 'The plan ends once the Head approves',
 } satisfies Record<string, Dich>;

@@ -185,11 +185,11 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
       n: get('SELECT COUNT(*) n FROM case_followups WHERE intervention_id = ?', iv).n, ht: get("SELECT detail FROM journey_events WHERE ref_table = 'case_followups' AND ref_id = ?", f)?.detail };
   };
   /** Như web: mở form Sửa → gửi bản mới → bấm Hoàn tác (thân cũ vào lần ghi mới nhất). */
-  const suaRoiHoanTac = (moi: Record<string, unknown>) => {
+  const suaRoiHoanTac = (moi: Record<string, unknown>, nguoi = GV) => {
     const iv = paDaGhi(), truoc = chup(iv);
     const g = cases.moSuaKetQua(GV, lanMoi(iv));
     const than = { decision: g.giaTri.decision, outcome: g.giaTri.outcome, note: g.giaTri.note, observedOn: TODAY, soBuoi: 2, buoiDuKien: 3, buoi: g.giaTri.buoi, ...moi };
-    const ct = cases.suaKetQua(GV, g.followupId, than);
+    const ct = cases.suaKetQua(nguoi, g.followupId, than);
     const giua = chup(iv);
     assert(JSON.stringify(giua) !== JSON.stringify(truoc), 'tiền đề: bản sửa phải khác bản trước');
     const cu = d.thanHoanTacSua(g.pa, g.giaTri, than, ct.status !== g.ttCase);
@@ -203,7 +203,7 @@ export async function runPrDot27Tests(t: { check: any; checkAsync: any; assert: 
   }));
   check('D27-5b · đổi kết quả / quyết định rồi Hoàn tác → kết quả, hạn kỳ kế, dòng Tutor về như trước, không thêm lần ghi', () => {
     thu(() => bang(suaRoiHoanTac({ outcome: 'unchanged' }).f.outcome, 'unchanged', 'đổi kết quả'));
-    thu(() => bang(suaRoiHoanTac({ decision: 'end', completedOn: TODAY }).iv.status, 'completed', 'đổi thành Kết thúc PA'));
+    thu(() => bang(suaRoiHoanTac({ decision: 'end', completedOn: TODAY }, P.mbManager).iv.status, 'completed', 'đổi thành Kết thúc PA'));
   });
   check('D27-5c · Mini Test, Điều chỉnh, Thay PA, Xin hỗ trợ, đề xuất PA (bản cũ hoặc bản mới), Case đổi trạng thái → không có nút', () => {
     const g = { outcome: 'improved', decision: 'keep', note: 'Đúng thêm 3 câu', remainingIssue: '', decisionNote: '', observedOn: TODAY, completedOn: null, soBuoi: 2, nguoiDay: null, adjust: null, newPlan: null, miniTest: null };

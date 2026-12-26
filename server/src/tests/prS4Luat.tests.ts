@@ -92,7 +92,7 @@ export async function runPrS4LuatTests(t: any) {
         summary: 'HV bỏ sót số ở Section 2.', idempotencyKey: `s4luat-c-${++seq}` });
       const iv = cases.recordIntervention(P.lrTeacher, c.id, { kind: 'self_study', description: 'Tự học nghe chép 15 phút', performerSelf: true, status: 'started', startedDate: TODAY });
       const ivId = (iv.interventions ?? []).find((x: any) => x.kind === 'self_study')?.id as number;
-      cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
+      cases.updateResult(P.mbManager, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
       return c.id as number;
     };
     const c1 = caseMotPa();

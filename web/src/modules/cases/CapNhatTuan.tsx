@@ -115,6 +115,7 @@ const DA_LUU: Record<PlanDecision, string> = {
   replace: t('Đã thay PA'),
   end: t('Đã kết thúc PA'),
   ask_manager: t('Đã gửi Head — PA vẫn chạy'),
+  xin_ket_thuc: t('Đã gửi Head duyệt'),
 };
 
 export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, ngCanh, boiCanh, quayLai, onClose, onSaved, onXepBu, onThemPa, tiep, chuTiep, vuotLuat, ketThucSom, ketThucNgay, hoanThanhCase, onCoOHt, onTaiLai }: {
@@ -297,8 +298,7 @@ export function GhiKetQuaPanel({ pa, caseId, sua, hocVien, lop, em, studentId, n
   const mtGiuPt = !!sua && g?.miniTest?.tyLe != null && g.miniTest.dung == null && mtDung === '' && mtTong === '';
   const [mtNgay, setMtNgay] = useState<string>(dau.mtNgay);
   /* T63, K3-12: PA theo quy chế chỉ có Giữ nguyên / Điều chỉnh / Xin hỗ trợ — Thay và Kết thúc ẨN (không mờ). */
-  const dsQuyetDinh = quyetDinhChoPa({ preset: !!pa.batBuoc && !vuotLuat }, lanCuoi)   // RKC-2c: QL thấy cả Thay
-    .filter((d) => !(pa.batBuoc && d === 'end'));   // N273 c18: PA quy chế kết thúc sớm ở thẻ PA — Head cũng không có "Kết thúc PA" ở đây
+  const dsQuyetDinh = quyetDinhChoPa({ preset: !!pa.batBuoc && !vuotLuat, mienPhi: pa.kind === 'bo_tro_mien_phi' }, lanCuoi);   // RKC-2c: QL thấy cả Thay
   /* Ba nút trên cùng; Điều chỉnh = Sửa PA này · Thay PA · Xin hỗ trợ QL (cái nào PA được phép) — chức năng giữ đủ. */
   const { tren: dsTren, dieuChinh: dsDc } = nhomQuyetDinh(dsQuyetDinh);
   const trongDc = deXuat || dsDc.includes(decision as PlanDecision);

@@ -12,6 +12,7 @@ export async function runPrDot39bTests(t: YThucTestKit) {
   const cases: any = await import('../cases/cases.ts');
   const intake: any = await import('../classes/intake.ts');
   const duyet: any = await import('../duyet/yeuCau.ts');
+  const doiPa: any = await import('../cases/doiPa.ts');
   const hanhTrinh: any = await import('../students/hanhTrinh.ts');
   const attempts: any = await import('../fasttrack/attempts.ts');
   const profile: any = await import('../students/profile.ts');
@@ -44,6 +45,14 @@ export async function runPrDot39bTests(t: YThucTestKit) {
   const ghi = (ivId: number, o: any = {}) => {
     cases.updateResult(o.p ?? P.lrTeacher, ivId, { decision: 'keep', outcome: 'partial', note: 'HV nghe số đúng nhiều hơn', ...o }, { boQuaKy: true });
     return (conn.prepare('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?').get(ivId) as any).id as number;
+  };
+
+  /** Ảnh mọi bảng nghiệp vụ (bỏ nhật ký, bản ghi đảo). Đọc Case trước: đường đọc tự điền mốc. */
+  const BO_ANH = new Set(['audit_logs', 'ghi_dao', 'demo_config', 'sqlite_sequence', 'moc_he_thong']);
+  const anhMoi = (caseId: number): Record<string, string> => {
+    xoaNho(); cases.caseDetail(P.admin, caseId); xoaNho();
+    return Object.fromEntries((conn.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as any[]).filter((x) => !BO_ANH.has(x.name))
+      .map((x) => [x.name, (conn.prepare(`SELECT * FROM ${x.name}`).all() as any[]).map((r) => JSON.stringify({ ...r, updated_at: undefined, loi_tu_duyet: undefined })).sort().join('\n')]));
   };
 
   const { MAU_KET_QUA_PA: KQ, MAU_NOI_DUNG_PA: ND, MAU_MO_TA_CASE: MT } = d;
@@ -360,6 +369,137 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     const the = duyet.hopChoDuyet(P.admin, {}).the.find((x: any) => x.loai === 'de_xuat_pa' && x.doiTuongId === moi);
     const chu = JSON.stringify(the);
     assert(/→ Học nhóm tối thứ Ba/.test(chu) && chu.includes('“Tập trung: nghe chép theo cặp”') && /Học nhóm tối thứ Ba chạy từ ngày duyệt/.test(chu) && !chu.includes('Khác'), chu);
+  }));
+
+  // ---------------------------------------------------------------- Việc 5 · Kết thúc PA, Head duyệt
+  const HEAD = P.mbManager;
+  const LY_KT = 'HV đổi lịch, ngừng PA này.';
+  const theKt = (ivId: number) => conn.prepare(`SELECT * FROM yeu_cau_duyet WHERE loai = 'ket_thuc_pa' AND doi_tuong_id = ? ORDER BY id`).all(ivId) as any[];
+  const mocKt = (caseId: number) => (conn.prepare(`SELECT COUNT(*) n FROM case_milestones WHERE case_id = ? AND kind = 'ket_thuc_pa'`).get(caseId) as any).n as number;
+  const xinKt = (ivId: number, o: any = {}) => ghi(ivId, { decision: 'xin_ket_thuc', decisionNote: LY_KT, ...o });
+  const paIv = (ivId: number) => dong('case_interventions', ivId);
+  /** PA theo quy chế đã xác nhận, mốc còn xa (`moc` = hôm qua thì lần ghi là lần cuối). */
+  const quyChe = (o: any = {}) => {
+    const x = caseMotPa({ pa: { description: ND_A, ...o.pa } });
+    conn.prepare(`UPDATE case_interventions SET preset = 1, confirmed_at = ?, followup_due = ?, moc_quy_che = 'next_mock' WHERE id = ?`).run(new Date().toISOString(), o.moc ?? d.addDaysIso(demoToday(), 60), x.ivId);
+    return x;
+  };
+  check('39b-5a · GV xin Kết thúc PA ở mọi mức: PA vẫn chạy, một thẻ chờ; Head thì khép ngay; thân cũ và người không đủ quyền bị chặn', () => thu(() => {
+    for (const muc of ['partial', 'unchanged', 'worse', 'insufficient']) {
+      bang(d.decisionBlockedReason(muc, 'xin_ket_thuc'), null, `${muc}: không mờ`);
+      const { caseId, ivId } = caseMotPa({ pa: { description: ND_A } });
+      const f = xinKt(ivId, { outcome: muc });
+      bang([paIv(ivId).status, paIv(ivId).cycle_no, theKt(ivId).map((y) => [y.trang_thai, y.ly_do, JSON.parse(y.du_lieu).followupId])], ['started', 2, [['cho', LY_KT, f]]], muc);
+      const ct = cases.caseDetail(P.lrTeacher, caseId).interventions.find((x: any) => x.id === ivId);
+      bang([ct.theKetThuc.lyDo, ct.theKetThuc.cuaToi, d.nutDongPa(ct, { caseXong: false, coTheKetThucPa: true }).ketThuc], [LY_KT, true, false], 'thẻ PA');
+    }
+    const { ivId } = caseMotPa({ pa: { description: ND_A } });
+    chan400(() => xinKt(ivId, { decisionNote: 'ngắn qu' }), 'lý do 7 ký tự');
+    chan400(() => ghi(ivId, { decision: 'end', outcome: 'improved', decisionNote: LY_KT }), 'thân cũ decision end', /Head duyệt/);
+    chan400(() => ghi(ivId, { decision: undefined, mode: 'end', nextStep: 'complete', outcome: 'improved' }), 'thân cũ mode end', /Head duyệt/);
+    bang([paIv(ivId).status, paIv(ivId).cycle_no, theKt(ivId).length], ['started', 1, 0], 'bị chặn: PA không đổi');
+    const q = quyChe();
+    chan400(() => ghi(q.ivId, { decision: 'replace', decisionNote: LY_KT, newPlan: { kind: 'tutor', description: 'Học Tutor hai buổi' } }), 'GV thay PA quy chế');
+    ghi(q.ivId, { decision: 'adjust', decisionNote: 'đổi cách học', adjust: { description: ND_B } });
+    bang(paIv(q.ivId).description, ND_B, 'PA quy chế: thân cũ adjust vẫn lưu');
+    const mp = caseMotPa({ pa: { description: ND_A } });
+    conn.prepare("UPDATE case_interventions SET kind = 'bo_tro_mien_phi' WHERE id = ?").run(mp.ivId);
+    for (const preset of [true, false]) assert(d.nutDongPa({ id: 1, kind: 'bo_tro_mien_phi', status: 'started', confirmedAt: '2026-01-01', preset, ghiDuoc: true } as any, { caseXong: false }).ketThuc, `Bổ trợ miễn phí có nút kết thúc ở thẻ PA, preset ${preset}`);
+    chan400(() => xinKt(mp.ivId), 'Bổ trợ miễn phí', /Kết thúc sớm/);
+    for (const x of [caseMotPa({ pa: { description: ND_A } }), quyChe()]) {
+      const f = xinKt(x.ivId, { p: HEAD, outcome: 'worse' });
+      bang([paIv(x.ivId).status, theKt(x.ivId).length, dong('case_followups', f).next_step], ['completed', 0, 'complete'], 'Head khép ngay');
+    }
+  }));
+  check('39b-5b · thẻ Kết thúc PA: duyệt, huỷ quyết định, từ chối, quá hạn, rút', () => thu(() => {
+    const moi = (o: any = {}) => { const x = caseMotPa({ pa: { description: ND_A } }); xinKt(x.ivId, { outcome: 'insufficient', ...o }); return { ...x, the: theKt(x.ivId)[0].id as number }; };
+    const tt = (x: any) => [paIv(x.ivId).status, dong('yeu_cau_duyet', x.the).trang_thai];
+    const a = moi();
+    const the = duyet.hopChoDuyet(HEAD, {}).the.find((y: any) => y.id === a.the);
+    assert(/^Kết thúc PA/.test(the.tieuDe) && JSON.stringify(the).includes(LY_KT) && JSON.stringify(the).includes('PA dừng từ ngày duyệt, Case còn mở') && JSON.stringify(the).includes('HV nghe số đúng nhiều hơn'), `thẻ: ${JSON.stringify(the)}`);
+    bang(loiCua(() => duyet.duyetYeuCau(P.cpManager, a.the))?.status, 403, 'Head chi nhánh khác');
+    bang(loiCua(() => duyet.duyetYeuCau(P.lrTeacher, a.the))?.status, 403, 'GV tự duyệt');
+    const kq = duyet.duyetYeuCau(HEAD, a.the);
+    bang([...tt(a), paIv(a.ivId).closed_reason, paIv(a.ivId).completed_date, mocKt(a.caseId), kq.coTheHuy], ['completed', 'duyet', 'ket_thuc_som', demoToday(), 1, true], 'duyệt');
+    duyet.huyQuyetDinh(HEAD, a.the);
+    bang([...tt(a), mocKt(a.caseId)], ['started', 'cho', 0], 'huỷ quyết định');
+    const b = moi();
+    duyet.tuChoiYeuCau(HEAD, b.the, 'Chạy thêm một kỳ nữa');
+    const tin = conn.prepare("SELECT title FROM notifications WHERE user_id = ? AND entity_type = 'yeu_cau_duyet' AND entity_id = ?").all(P.lrTeacher.userId, b.the) as any[];
+    assert(tt(b).join() === 'started,tu_choi' && tin.some((x) => x.title.includes('Chạy thêm một kỳ nữa')), `từ chối: ${tt(b)} ${JSON.stringify(tin)}`);
+    const c = moi();
+    conn.prepare("UPDATE yeu_cau_duyet SET han_duyet = NULL WHERE trang_thai = 'cho' AND id != ?").run(c.the);
+    conn.prepare('UPDATE yeu_cau_duyet SET han_duyet = ? WHERE id = ?').run(d.addDaysIso(demoToday(), -1), c.the);
+    conn.prepare("UPDATE moc_he_thong SET luc = NULL WHERE khoa = 'quet:yeu-cau'").run();
+    xoaNho(); duyet.quetYeuCau(); xoaNho();
+    bang([...tt(c), dong('yeu_cau_duyet', c.the).tra_loi, mocKt(c.caseId)], ['completed', 'duyet', d.LY_DO_TU_DUYET, 1], 'quá hạn');
+    const e = moi();
+    duyet.rutYeuCau(P.lrTeacher, e.the);
+    bang(tt(e), ['started', 'tu_dong'], 'rút');
+    duyet.boRutYeuCau(P.lrTeacher, e.the);
+    bang(tt(e), ['started', 'cho'], 'hoàn tác rút');
+    const g = moi();
+    duyet.duyetYeuCau(HEAD, g.the);
+    cases.closeCaseOutcome(HEAD, g.caseId, { outcome: 'improved', note: 'HV theo kịp lớp rồi' });
+    const l = loiCua(() => duyet.huyQuyetDinh(HEAD, g.the));
+    assert(l?.status === 409 && /Mở lại Case/.test(l.message) && paIv(g.ivId).status === 'completed', `Case đã hoàn thành: ${l?.message}`);
+  }));
+  check('39b-5c · thẻ Kết thúc PA đang chờ: Thay PA đóng thẻ ngay, bỏ Thay thì thẻ chờ lại; hoàn tác và sửa lần ghi đi cùng thẻ', () => thu(() => {
+    const { ivId } = caseMotPa({ pa: { description: ND_A } });
+    xinKt(ivId);
+    const f2 = ghi(ivId, { decision: 'replace', decisionNote: 'đổi sang Tutor', newPlan: { kind: 'tutor', description: 'Học Tutor hai buổi mỗi tuần' } });
+    const the = theKt(ivId)[0].id;
+    bang([theKt(ivId)[0].trang_thai, paIv(ivId).closed_reason], ['tu_dong', 'superseded'], 'Thay PA');
+    chan400(() => duyet.duyetYeuCau(HEAD, the), 'duyệt thẻ đã đóng');
+    bang(paIv(ivId).closed_reason, 'superseded', 'PA không đổi');
+    cases.hoanTacKetQua(P.lrTeacher, f2);
+    bang([theKt(ivId)[0].trang_thai, paIv(ivId).status], ['cho', 'started'], 'hoàn tác Thay PA');
+    const b = caseMotPa({ pa: { description: ND_A } });
+    const f = xinKt(b.ivId);
+    cases.suaKetQua(P.lrTeacher, f, { decision: 'xin_ket_thuc', outcome: 'partial', note: 'HV nghe số đúng nhiều hơn', decisionNote: 'HV xin dừng vì trùng lịch thi' });
+    bang([theKt(b.ivId).map((y) => [y.trang_thai, y.ly_do]), f], [[['cho', 'HV xin dừng vì trùng lịch thi']], (conn.prepare('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?').get(b.ivId) as any).id], 'sửa lý do');
+    cases.suaKetQua(HEAD, f, { decision: 'xin_ket_thuc', outcome: 'worse', note: 'HV nghe số đúng nhiều hơn', decisionNote: 'HV xin dừng vì trùng lịch thi' });
+    const f3 = (conn.prepare('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?').get(b.ivId) as any).id as number;
+    bang([paIv(b.ivId).status, theKt(b.ivId).map((y) => [y.trang_thai, JSON.parse(y.du_lieu).followupId])], ['started', [['cho', f3]]], 'Head sửa Tiến triển hộ: chưa duyệt gì');
+    cases.suaKetQua(P.lrTeacher, f3, { decision: 'keep', outcome: 'worse', note: 'HV nghe số đúng nhiều hơn' });
+    bang([paIv(b.ivId).status, theKt(b.ivId).map((y) => y.trang_thai)], ['started', ['tu_dong']], 'sửa về Tiếp tục');
+    const c = caseMotPa({ pa: { description: ND_A } });
+    const fc = xinKt(c.ivId);
+    cases.hoanTacKetQua(P.lrTeacher, fc);
+    bang([paIv(c.ivId).cycle_no, theKt(c.ivId).map((y) => y.trang_thai)], [1, ['tu_dong']], 'hoàn tác khi còn chờ');
+    const e = caseMotPa({ pa: { description: ND_A } });
+    const fe = xinKt(e.ivId);
+    duyet.duyetYeuCau(HEAD, theKt(e.ivId)[0].id);
+    chan400(() => cases.hoanTacKetQua(P.lrTeacher, fe), 'Head đã duyệt', /Huỷ quyết định/);
+    chan400(() => { const g = caseMotPa({ pa: { description: ND_A } }); cases.xoaKetQuaPa(P.lrTeacher, xinKt(g.ivId)); }, 'xoá kết quả đang chờ Head');
+  }));
+  check('39b-5d · Kết thúc sớm ở thẻ PA quy chế: GV phụ trách, GVCN gửi Head; Head khép ngay; duyệt thì thẻ đổi PA đóng theo, huỷ trả đủ', () => thu(() => {
+    const chuNhiem = P.coreTeacher;
+    const q = quyChe();
+    cases.ketThucPaQuyChe(chuNhiem, q.ivId, { lyDo: LY_KT });
+    bang([paIv(q.ivId).status, theKt(q.ivId).map((y) => [y.trang_thai, JSON.parse(y.du_lieu ?? '{}').followupId ?? null]), mocKt(q.caseId)], ['started', [['cho', null]], 0], 'GVCN');
+    cases.ketThucPaQuyChe(P.lrTeacher, q.ivId, { lyDo: 'HV nghỉ dài ngày' });
+    assert(theKt(q.ivId).length === 1 && /Bổ sung/.test(theKt(q.ivId)[0].ly_do), `gửi lần hai: ${JSON.stringify(theKt(q.ivId))}`);
+    const q2 = quyChe();
+    const ngoai = [P.sTeacher, P.w1Teacher, P.w2Teacher].find((x: any) => ![chuNhiem.userId, P.lrTeacher.userId].includes(x.userId))!;
+    bang([loiCua(() => cases.ketThucPaQuyChe(ngoai, q2.ivId, { lyDo: LY_KT }))?.status, theKt(q2.ivId).length], [403, 0], 'GV ngoài PA');
+    chan400(() => cases.ketThucPaQuyChe(P.lrTeacher, q2.ivId, { lyDo: 'ngắn' }), 'lý do ngắn');
+    cases.ketThucPaQuyChe(P.lrTeacher, q2.ivId, { lyDo: LY_KT });
+    cases.ketThucPaQuyChe(HEAD, q2.ivId, { lyDo: LY_KT });
+    bang([paIv(q2.ivId).closed_reason, theKt(q2.ivId).map((y) => y.trang_thai)], ['ket_thuc_som', ['tu_dong']], 'Head khép ngay, thẻ chờ đóng');
+    cases.hoanTacKetThucPa(HEAD, q2.ivId);
+    bang([paIv(q2.ivId).status, theKt(q2.ivId).map((y) => y.trang_thai)], ['started', ['cho']], 'Mở lại PA');
+    const q3 = quyChe();
+    doiPa.deXuatDoiPa(P.lrTeacher, q3.ivId, { kind: 'teaching_adjust', description: '3 bài Listening mỗi tuần trên lớp', performerSelf: true, lyDo: 'HV cần người kèm sát hơn' });
+    const doi = conn.prepare(`SELECT * FROM yeu_cau_duyet WHERE loai = 'de_xuat_pa' AND json_extract(du_lieu, '$.thayPaId') = ?`).get(q3.ivId) as any;
+    cases.ketThucPaQuyChe(P.lrTeacher, q3.ivId, { lyDo: LY_KT });
+    const the = theKt(q3.ivId)[0].id;
+    const truoc = anhMoi(q3.caseId);
+    duyet.duyetYeuCau(HEAD, the);
+    bang([dong('yeu_cau_duyet', doi.id).trang_thai, paIv(doi.doi_tuong_id).status, paIv(q3.ivId).status], ['tu_dong', 'cancelled', 'completed'], 'duyệt kết thúc');
+    duyet.huyQuyetDinh(HEAD, the);
+    const nay = anhMoi(q3.caseId);
+    bang(Object.keys(truoc).filter((k) => truoc[k] !== nay[k]), [], 'huỷ quyết định: mọi bảng');
   }));
 
   // ---------------------------------------------------------------- Việc 9 · nhận xét MT, ô có nhãn trên web

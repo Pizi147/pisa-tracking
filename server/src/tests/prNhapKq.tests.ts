@@ -164,7 +164,7 @@ export async function runPrNhapKqTests(t: YThucTestKit) {
   check('AUDIT-1454 N03 · Kết thúc PA rồi nháp từ tab cũ → bị chặn (PA khép)', () => {
     const v = cases.luuNhapKetQua(P.lrTeacher, ivId, { outcome: 'improved', note: 'sắp kết thúc', ky: ky(), coSo: null }).nhap;
     const kyCu = ky();
-    cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'HV đã nghe số ổn định', ky: kyCu, nhapCoSo: v.luc });
+    cases.updateResult(P.mbManager, ivId, { decision: 'end', outcome: 'improved', note: 'HV đã nghe số ổn định', ky: kyCu, nhapCoSo: v.luc });
     const e = loiCua(() => cases.luuNhapKetQua(P.lrTeacher, ivId, { outcome: 'improved', note: 'PUT chậm', ky: kyCu, coSo: v.luc }));
     assert(e?.status === 409 && e.details?.daChot === true, `nháp sau khi khép: 409 daChot (có ${e?.status ?? "không lỗi"} ${e?.message ?? ""})`);
     assertThrows(() => cases.luuNhapKetQua(P.lrTeacher, ivId, { note: 'web cũ không gửi kỳ' }), /khép/i, 'không kỳ: câu cũ');

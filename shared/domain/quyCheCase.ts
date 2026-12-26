@@ -46,7 +46,7 @@ export const quyCheGhiKetQua = (x: { han: string | null; /** Kỳ của PA (N469
   if (x.decision === 'ask_manager') return { chu: t('Xin hỗ trợ Head: PA vẫn chạy · Head nhận thẻ') };
   /* GD-20d (⑫ D2): form có ô "Hoàn thành Case" (`htCase` ≠ undefined) → câu theo ô tick. */
   if (x.decision === 'end' && x.htCase !== undefined) return { chu: x.htCase ? t('Kết thúc PA · Case hoàn thành, mở lại được ở thẻ Case') : t('Kết thúc PA · Case còn mở · không hạn') };
-  if (x.decision === 'end') return { chu: t('Chỉ kết thúc khi Tiến bộ rõ hoặc Tiến bộ một phần') };
+  if (x.decision === 'xin_ket_thuc') return { chu: t('Head duyệt xong thì PA kết thúc') };
   if (x.deXuat || x.decision === 'adjust' || x.decision === 'replace') return { chu: t('Điều chỉnh / Thay PA cần lý do') };
   /* N151 (chủ SP 07/12, thay TU2-4 "Lưu sớm = chốt kỳ"): chưa tới kỳ — chỉ Lưu nháp. */
   if (x.sapToi) return { chu: t('Chưa tới kỳ · chỉ Lưu nháp, ghi kết quả từ {ngay}', { ngay: x.sapToi }) };

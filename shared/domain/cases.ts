@@ -957,15 +957,16 @@ export const OUTCOME_MARK: Record<string, string> = {
  * bảng này tồn tại: một kết quả "Kém hơn" mà không ai phải làm gì tiếp là một kết quả sẽ
  * bị quên.
  */
-export const NEXT_STEPS = ['complete', 'monitor', 'continue', 'adjust', 'propose', 'ask_manager'] as const;
+export const NEXT_STEPS = ['complete', 'monitor', 'continue', 'adjust', 'propose', 'ask_manager', 'xin_ket_thuc'] as const;
 export type NextStep = (typeof NEXT_STEPS)[number];
 export const NEXT_STEP_LABEL: Record<NextStep, string> = {
   complete: t('Kết thúc PA'),
   monitor: t('Theo dõi thêm'),
-  continue: t('Giữ nguyên'),
+  continue: t('Tiếp tục'),
   adjust: t('Điều chỉnh'),
   propose: t('Thay PA'),
   ask_manager: t('Xin hỗ trợ từ Head'),
+  xin_ket_thuc: t('Xin kết thúc PA'),
 };
 /** Kết quả tốt được phép khép lại; kết quả chưa tốt BẮT BUỘC đi tiếp. */
 const GOOD_OUTCOMES = ['improved', 'partial'];
@@ -1032,40 +1033,43 @@ export function stepsForMode(mode: string, outcome: string): NextStep[] {
  * đường cũ, hiện thành nút chữ phụ. Mỗi quyết định dịch về đúng MỘT cặp (mode, nextStep) đã có, nên mọi luật của
  * `updateResult` vẫn kiểm như trước. Payload cũ `{ mode, nextStep }` vẫn nhận.
  */
-export const PLAN_DECISIONS = ['keep', 'adjust', 'replace', 'end', 'ask_manager'] as const;
+export const PLAN_DECISIONS = ['keep', 'adjust', 'replace', 'end', 'ask_manager', 'xin_ket_thuc'] as const;
 export type PlanDecision = (typeof PLAN_DECISIONS)[number];
 /** Bốn nút chính, đúng thứ tự nguồn §8. `ask_manager` là nút chữ phụ. */
 export const PLAN_DECISION_CHIPS: readonly PlanDecision[] = ['keep', 'adjust', 'replace', 'end'];
 export const PLAN_DECISION_LABEL: Record<PlanDecision, string> = {
-  keep: t('Giữ nguyên'),
+  keep: t('Tiếp tục'),
   adjust: t('Điều chỉnh'),
   replace: t('Thay PA'),
   end: t('Kết thúc PA'),
   ask_manager: t('Xin hỗ trợ từ Head'),
+  xin_ket_thuc: t('Kết thúc PA'),
 };
 export const PLAN_DECISION_HINT: Record<PlanDecision, string> = {
   keep: t('Phương án chạy tiếp như cũ. Kỳ sau ghi kết quả tiếp.'),
   adjust: t('Cùng phương án, sửa nội dung, số buổi hoặc người. Bản cũ giữ trong lịch sử.'),
   replace: t('Khép phương án này (Được thay thế) và mở phương án mới. Đổi loại phương án thì chọn ở đây.'),
   end: t('Khép phương án này. Case chỉ hoàn thành được khi mọi phương án đã khép.'),
-  ask_manager: t('Kết quả tính như Giữ nguyên và gửi câu hỏi cho Head. PA vẫn chạy.'),
+  ask_manager: t('Kết quả tính như Tiếp tục và gửi câu hỏi cho Head. PA vẫn chạy.'),
+  xin_ket_thuc: t('PA kết thúc khi Head duyệt. Chưa duyệt thì PA vẫn chạy.'),
 };
 
 /** Bản NGẮN cho danh sách dọc trong panel Ghi kết quả (PR-UX3, mockup 15 §4): tên một dòng + `PLAN_DECISION_NGHIA` một dòng nghĩa. */
 export const PLAN_DECISION_NGAN: Record<PlanDecision, string> = {
-  keep: t('Giữ nguyên'), adjust: t('Điều chỉnh'), replace: t('Thay PA'), end: t('Kết thúc PA'), ask_manager: t('Xin hỗ trợ Head'),
+  keep: t('Tiếp tục'), adjust: t('Điều chỉnh'), replace: t('Thay PA'), end: t('Kết thúc PA'), ask_manager: t('Xin hỗ trợ Head'), xin_ket_thuc: t('Kết thúc PA'),
 };
 export const PLAN_DECISION_NGHIA: Record<PlanDecision, string> = {
   keep: t('Tiếp tục PA này, hẹn kết quả kỳ sau'),
   adjust: t('Cùng PA, sửa nội dung, số buổi hoặc người'),
   replace: t('Khép PA này, mở PA khác thay vào'),
   end: t('Khép PA này; Case chỉ xong khi mọi PA đã khép'),
-  ask_manager: t('Lưu như Giữ nguyên, gửi câu hỏi cho Head'),
+  ask_manager: t('Lưu như Tiếp tục, gửi câu hỏi cho Head'),
+  xin_ket_thuc: t('Gửi Head duyệt, PA chạy tới khi duyệt'),
 };
 /** Nút chính ở chân panel theo quyết định đang chọn. */
 export const NUT_LUU_KET_QUA: Record<PlanDecision, string> = {
   /* GD-3 (mockup v21 K4c, lời chủ SP 13/11): Giữ nguyên → nút "Lưu". */
-  keep: t('Lưu'), adjust: t('Lưu điều chỉnh'), replace: t('Lưu thay PA'), end: t('Lưu kết thúc'), ask_manager: t('Gửi Head'),   // PR-62: không trùng tên lựa chọn "Thay PA" / "Kết thúc PA"
+  keep: t('Lưu'), adjust: t('Lưu điều chỉnh'), replace: t('Lưu thay PA'), end: t('Lưu kết thúc'), ask_manager: t('Gửi Head'), xin_ket_thuc: t('Lưu, gửi Head duyệt'),   // PR-62: không trùng tên lựa chọn "Thay PA" / "Kết thúc PA"
 };
 
 export function decisionToStep(d: PlanDecision): { mode: ResultMode; nextStep: NextStep } {
@@ -1075,12 +1079,13 @@ export function decisionToStep(d: PlanDecision): { mode: ResultMode; nextStep: N
     case 'replace': return { mode: 'end', nextStep: 'propose' };
     case 'end': return { mode: 'end', nextStep: 'complete' };
     case 'ask_manager': return { mode: 'end', nextStep: 'ask_manager' };
+    case 'xin_ket_thuc': return { mode: 'monitor', nextStep: 'xin_ket_thuc' };
   }
 }
 
 /** Quyết định hợp lệ theo kết quả. Suy từ `endStepsFor`, không viết luật lần hai. */
 export function decisionsFor(outcome: string): PlanDecision[] {
-  const out: PlanDecision[] = ['keep', 'adjust'];
+  const out: PlanDecision[] = ['keep', 'adjust', 'xin_ket_thuc'];   // Đợt 39b: Kết thúc PA là việc Head duyệt, mức nào cũng xin được
   const steps = endStepsFor(outcome);
   if (steps.includes('propose')) out.push('replace');
   if (steps.includes('complete')) out.push('end');
@@ -1091,7 +1096,7 @@ export function decisionsFor(outcome: string): PlanDecision[] {
 /** Vì sao một quyết định đang bị chặn với kết quả này (dùng cho `title` của nút mờ, G-7). `null` = được chọn. */
 export function decisionBlockedReason(outcome: string, d: PlanDecision): string | null {
   if (decisionsFor(outcome).includes(d)) return null;
-  if (!canEndWithOutcome(outcome)) return t('"Chưa đủ dữ liệu" thì chưa kết thúc phương án được. Chọn Giữ nguyên, Điều chỉnh hoặc Thay PA.');
+  if (!canEndWithOutcome(outcome)) return t('"Chưa đủ dữ liệu" thì chưa kết thúc phương án được. Chọn Tiếp tục, Điều chỉnh hoặc Thay PA.');
   return t('Kết quả chưa tốt thì chưa khép suông được. Chọn Thay PA hoặc Xin hỗ trợ từ Head.');
 }
 

@@ -14,7 +14,7 @@ import {
   type InterventionKind, type LoaiYeuCau, type TrangThaiYc,
   type TruongDeXuat,
 } from '../../../shared/domain/index.ts';
-import { apDungXinXoa, caseTitleOf, huyQuyetDinhPa, moLaiCase, napTenCase, respondToPlan } from '../cases/cases.ts';
+import { apDungKetThucPa, apDungXinXoa, caseCuaPa, caseTitleOf, dongKhepPa, huyQuyetDinhPa, moLaiCase, napTenCase, respondToPlan } from '../cases/cases.ts';
 import { khoiPhucRac } from '../platform/khoiPhucRac.ts';
 import { apDungDoiPa, doiPaHuyDuoc, duLieuDoiPa, rutDoiPa, tenLoaiPa } from '../cases/doiPa.ts';
 import { apDungGiuPaGv, apDungKhongTheoDoi, quetGiuPaGv, rutKhongTheoDoi, suaKhongTheoDoi, tuChoiKhongTheoDoi } from '../cases/sosAuto.ts';
@@ -35,7 +35,7 @@ import { duocDoiLoTrinh } from '../fasttrack/monDangKy.ts';
 import { chuyenCaseSangLoTrinh } from '../cases/systemClose.ts';
 import { dongDaoChuyenNgay } from '../classes/hoanTacChuyenNgay.ts';
 import { NHAN_TRUONG_DE_XUAT, TRUONG_TU_AP, hienTaiCua, kiemGiaTriDeXuat, lyDoDeXuat } from './deXuatSua.ts';
-import { CO_THE_KHONG_THEO_DOI, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, PA_DE_CHON, TOI_DA_PA_CHAY, soPaDangChay } from '../cases/sosState.ts';
+import { CO_THE_KHONG_THEO_DOI, LY_DO_DU_PA, LY_DO_KHI_MO_LAI, PA_DE_CHON, TOI_DA_PA_CHAY, dongBoTrangThaiCase, soPaDangChay } from '../cases/sosState.ts';
 import { chotYeuCau } from './yeuCau.ts';
 import type { BanGhiDao } from '../platform/ghiDao.ts';
 import { trangThaiYThuc, type EmYThuc } from '../yThuc/trangThai.ts';
@@ -579,9 +579,9 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       /* Duyệt đóng Case → quét-khi-đọc tự đóng thẻ Đề xuất PA / Xin ý kiến của các PA (không trong ảnh chụp; Đổi PA còn trả PA gốc). Đảo sẽ để PA chờ duyệt
          không thẻ → chặn: thẻ còn chờ (sắp tự đóng) hoặc đã tự đóng từ lúc quyết. Cùng mốc `mocNghiepVu` với `xu_ly_luc` của thẻ. */
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(
-        `SELECT 1 FROM yeu_cau_duyet k WHERE k.loai IN ('de_xuat_pa', 'xin_y_kien') AND k.doi_tuong_id IN (SELECT id FROM case_interventions WHERE case_id = ?)
+        `SELECT 1 FROM yeu_cau_duyet k WHERE k.loai IN ('de_xuat_pa', 'xin_y_kien', 'ket_thuc_pa') AND k.doi_tuong_id IN (SELECT id FROM case_interventions WHERE case_id = ?)
             AND (k.trang_thai = 'cho' OR (k.trang_thai = 'tu_dong' AND k.xu_ly_luc >= ?)) LIMIT 1`).get(yc.doi_tuong_id, yc.xu_ly_luc ?? '')
-        ? 'Case có Đề xuất PA / Xin ý kiến đã tự đóng khi Case đóng — không huỷ quyết định được. Cần theo dõi tiếp thì tạo Case mới.' : null),
+        ? 'Case có Đề xuất PA / Xin ý kiến / Kết thúc PA đã tự đóng khi Case đóng — không huỷ quyết định được. Cần theo dõi tiếp thì tạo Case mới.' : null),
     },
     /* S4-7: Case đóng vì lý do khác (điểm sửa thành đạt, lượt huỷ, đổi chương trình) → thẻ tự đóng. */
     chet: { sql: `NOT EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.id = y.doi_tuong_id AND sc.status != 'done')`, lyDo: 'Case đã đóng' },
@@ -1236,6 +1236,49 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       const d = JSON.parse(yc.du_lieu ?? '{}') as { attemptId?: number; mt?: number; buoc?: { ten: string; lyDo: string }[] }, buoc = d.buoc ?? [];
       return { tieuDe: `Bỏ ${buoc.map((b) => b.ten).join(', ')}`, phu: d.mt ? `MT${d.mt}` : null, dong: buoc.map((b) => (buoc.length > 1 ? `${b.ten}: “${b.lyDo}”` : `“${b.lyDo}”`)),
         neuDuyet: 'Bước thành "Đã bỏ" — GVCN Khôi phục được.', mo: `/cong-viec?viec=sos_cha:${d.attemptId}` };
+    },
+  },
+  /* ------------------------------------------------------------ Đợt 39b (N494, N495) · GV, GVCN xin Kết thúc PA — PA chạy tới khi Head duyệt */
+  {
+    loai: 'ket_thuc_pa',
+    khiDuyet: (p, yc) => apDungKetThucPa(p.userId, yc.doi_tuong_id, yc.ly_do ?? ''),
+    tuDuyetKhiHet: [PERMISSIONS.CASE_APPROVE],
+    khiRut: () => {},
+    hoanTacRut: {},
+    dao: {
+      duyet: (yc) => dongKhepPa(yc.doi_tuong_id, caseCuaPa(yc.doi_tuong_id)!),
+      tuChoi: () => [],
+      chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(`SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id = ? AND sc.status = 'done'`).get(yc.doi_tuong_id)
+        ? 'Case đã hoàn thành. Mở lại Case rồi huỷ quyết định.' : null),
+      sau: (_p, yc) => dongBoTrangThaiCase(caseCuaPa(yc.doi_tuong_id)!),
+    },
+    chet: {
+      sql: `NOT EXISTS (SELECT 1 FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id = y.doi_tuong_id AND iv.status = 'started' AND sc.status != 'done')`,
+      lyDo: 'PA đã kết thúc hoặc Case đã đóng',
+    },
+    /* Kết quả gần nhất: lần ghi gửi cùng thẻ; "Kết thúc sớm…" không kèm lần ghi thì lấy lần mới nhất của PA. */
+    nap: (conn, ds) => {
+      const ids = ds.map((y) => y.id);
+      return new Map((conn.prepare(
+        `SELECT y.id, iv.kind, iv.description, iv.case_id, sc.topic, a.attempt_no, a.kind AS attempt_kind, fu.outcome, fu.note, fu.observed_on
+           FROM yeu_cau_duyet y JOIN case_interventions iv ON iv.id = y.doi_tuong_id JOIN sos_cases sc ON sc.id = iv.case_id LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id
+           LEFT JOIN case_followups fu ON fu.id = COALESCE(json_extract(y.du_lieu, '$.followupId'), (SELECT MAX(f.id) FROM case_followups f WHERE f.intervention_id = iv.id))
+          WHERE y.id IN (${ids.map(() => '?').join(',')})`).all(...ids) as any[]).map((r) => [r.id as number, r]));
+    },
+    moTa: (yc, ngu) => {
+      const x = ngu.them.get(yc.id);
+      return {
+        tieuDe: `Kết thúc PA${x?.topic ? ` · ${caseTopicLabel(x.topic)}` : ''}`,
+        phu: phuPa(x?.kind, x),
+        dong: [
+          ...(x ? [[tenKhac(x) ?? tenLoaiPa(x.kind), moTaPa(x)].filter(Boolean).join(': ')] : ['PA đã xoá']),
+          `${nguoiXin(yc, ngu)} (${ngay(yc.tao_luc, ngu)}) · Lý do: “${yc.ly_do ?? ''}”`,
+          ...(x?.outcome ? [`Kết quả gần nhất: ${outcomeLabelFor(x.outcome)}${x.note ? ` — ${x.note}` : ''}`] : []),
+        ],
+        neuDuyet: 'PA dừng từ ngày duyệt, Case còn mở',
+        mo: yc.hoc_vien_id && x ? duongHoSoHocVien(yc.hoc_vien_id, { caseId: x.case_id }) : x ? undefined : '',
+        duLieu: x ? { caseId: x.case_id } : undefined,
+      };
     },
   },
 ];

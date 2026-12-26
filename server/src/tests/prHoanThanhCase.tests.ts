@@ -30,7 +30,7 @@ export async function runPrHoanThanhCaseTests(t: YThucTestKit) {
 
   check('HTC-1 · Kết thúc PA cuối rồi Hoàn thành Case (mức theo Tiến triển, kết luận = Nhận xét) cùng lần bấm; Hoàn tác: Mở lại Case → bỏ lần ghi → PA chạy lại', () => thu(() => {
     const { caseId, ivId } = caseMotPa();
-    const ct = cases.updateResult(P.lrTeacher, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
+    const ct = cases.updateResult(P.mbManager, ivId, { decision: 'end', outcome: 'improved', note: 'HV nghe số đúng hết' });
     const f = (ct.followups ?? []).find((x: any) => x.interventionId === ivId);
     const muc = d.CASE_OUTCOMES.find((x: string) => d.CASE_OUTCOME_LABEL[x] === d.outcomeLabelFor('improved'));
     assert(muc === 'much_better', `mức theo Tiến triển: ${muc}`);

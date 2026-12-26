@@ -400,7 +400,9 @@ type PaDong = { kind: string; status: string; preset?: boolean; confirmedAt?: st
   /** N37: cờ máy chủ (`cachXoaPa`) — 'ngay' xoá vào Thùng rác · 'xin' gửi QL duyệt (PA theo quy chế) · null không quyền. */
   xoa?: 'ngay' | 'xin' | null;
   /** N273 c18: cờ máy chủ từng PA — người xem "Kết thúc sớm…" / Mở lại PA này (GV phụ trách · GVCN · Head · QT). */
-  ketThucSom?: boolean };
+  ketThucSom?: boolean;
+  /** Đợt 39b: thẻ xin Kết thúc PA đang chờ Head → ẩn "Kết thúc sớm…"; Kết quả vẫn ghi được. */
+  theKetThuc?: object | null };
 
 /** PA đang chạy — cùng chặn với máy chủ (`chanPaChuaChay`): chưa khép, không chờ Quản lý duyệt, PA quy chế đã xác nhận. */
 export const paDangChay = (pa: PaDong): boolean =>
@@ -418,7 +420,7 @@ export function nutDongPa(pa: PaDong, xem: { caseXong: boolean; coTheKetThucPa?:
   /* RKC-2b: ⋯ Sửa PA cả khi PA đã kết thúc (máy chủ `suaPa` mở) — chỉ PA chưa chạy / đã huỷ không sửa. */
   return {
     ketQua: ghi, sua: ghi || (!!pa.ghiDuoc && pa.status === 'completed'), xoa: !!pa.xoa,
-    ketThuc: !xem.caseXong && !!pa.preset && pa.kind !== 'bo_tro' && pa.status === 'started' && paDangChay(pa)
+    ketThuc: !xem.caseXong && !pa.theKetThuc && (!!pa.preset || pa.kind === 'bo_tro_mien_phi') && pa.kind !== 'bo_tro' && pa.status === 'started' && paDangChay(pa)
       && (pa.kind === 'bo_tro_mien_phi' ? ghi : !!(pa.ketThucSom ?? xem.coTheKetThucPa)),
   };
 }

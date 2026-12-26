@@ -34,7 +34,7 @@ export async function runPrSosTests(t: YThucTestKit) {
   check('SOS (1) · quyetDinhChoPa: PA quy chế không Thay / Kết thúc; lần cuối không có quyết định (T63)', () => {
     const q = d.quyetDinhChoPa({ preset: true }, false);
     assert(!q.includes('replace') && !q.includes('end') && q.includes('keep') && q.includes('ask_manager'), q.join());
-    assert(d.quyetDinhChoPa({ preset: false }, false).join() === d.PLAN_DECISIONS.join(), 'PA thường đủ 5');
+    assert(d.quyetDinhChoPa({ preset: false }, false).join() === 'keep,replace,ask_manager,xin_ket_thuc', 'PA thường đủ 4 (Đợt 39b)');
     assert(d.quyetDinhChoPa({ preset: true }, true).length === 0, 'lần cuối rỗng');
   });
   check('SOS (1) · trangThaiCaseV4: đủ 7 dòng bảng + quá hạn, một nhãn', () => {
@@ -474,15 +474,15 @@ export async function runPrSosTests(t: YThucTestKit) {
     const { iv } = w2DangChay('T6a');
     for (const decision of ['replace', 'end']) {
       assertThrows(() => cases.updateResult(P.w2Teacher, iv.id, { ...KQ, decision, decisionNote: 'Thử đổi phương án khác', newPlan: { kind: 'tutor', description: 'Tutor Writing' } }),
-        decision === 'end' ? /Kết thúc sớm…/ : /PA theo quy chế — không thay ở đây/, decision);   // N273 c18: kết thúc sớm chỉ ở thẻ PA
+        decision === 'end' ? /cần Head duyệt/ : /PA theo quy chế — không thay ở đây/, decision);   // Đợt 39b: Kết thúc PA cần Head duyệt
     }
-    assertThrows(() => cases.updateResult(P.w2Teacher, iv.id, { ...KQ, mode: 'end', nextStep: 'complete' }), /kết thúc sớm/, 'mode end kiểu cũ');
+    assertThrows(() => cases.updateResult(P.w2Teacher, iv.id, { ...KQ, mode: 'end', nextStep: 'complete' }), /cần Head duyệt/, 'mode end kiểu cũ');
     cases.updateResult(P.w2Teacher, iv.id, { ...KQ, decision: 'adjust', decisionNote: 'Tăng số bài viết mỗi tuần',
       adjust: { description: 'Tự học Writing Task 2, ba bài mỗi tuần', followupDue: addDays(TODAY, 60) } });
     const sau = get('SELECT * FROM case_interventions WHERE id = ?', iv.id);
     assert(sau.description === 'Tự học Writing Task 2, ba bài mỗi tuần' && sau.followup_due === iv.followup_due && sau.status === 'started', JSON.stringify(sau));
   });
-  check('N273 c18 · GV phụ trách PA quy chế (không là GVCN): thấy "Kết thúc sớm…", kết thúc được + Mở lại được; GV ngoài Case 403', () => {
+  check('N273 c18 · GV phụ trách PA quy chế (không là GVCN): thấy "Kết thúc sớm…", gửi Head duyệt (Đợt 39b) + Mở lại được khi Head đã khép; GV ngoài Case 403', () => {
     const { iv, c } = w2DangChay('T6k');
     assert(P.w2Teacher.userId !== gvcn(), 'tiền đề: GV Writing không là GVCN');
     const dto = (cases.caseDetail(P.w2Teacher, c.id) as any).interventions.find((x: any) => x.id === iv.id);
@@ -490,6 +490,9 @@ export async function runPrSosTests(t: YThucTestKit) {
     let e: any = null; try { cases.ketThucPaQuyChe(P.w1Teacher, iv.id, { lyDo: 'HV đổi lịch, ngừng PA này.' }); } catch (x) { e = x; }
     assert(e?.status === 403, `GV ngoài PA → 403: ${e?.status} ${e?.message}`);
     cases.ketThucPaQuyChe(P.w2Teacher, iv.id, { lyDo: 'HV đổi lịch, ngừng PA này.' });
+    assert(get('SELECT status FROM case_interventions WHERE id = ?', iv.id).status === 'started'
+      && get(`SELECT COUNT(*) n FROM yeu_cau_duyet WHERE loai = 'ket_thuc_pa' AND trang_thai = 'cho' AND doi_tuong_id = ?`, iv.id).n === 1, 'GV gửi: PA còn chạy, một thẻ chờ');
+    cases.ketThucPaQuyChe(P.mbManager, iv.id, { lyDo: 'HV đổi lịch, ngừng PA này.' });
     const sau = get('SELECT status, closed_reason FROM case_interventions WHERE id = ?', iv.id);
     assert(sau.status === 'completed' && sau.closed_reason === 'ket_thuc_som', JSON.stringify(sau));
     voiXacNhan(() => cases.hoanTacKetThucPa(P.w2Teacher, iv.id));
