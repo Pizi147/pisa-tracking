@@ -59,7 +59,7 @@ const KHOA: Record<string, Xep> = {
   'duyet_moi:': 'cho_duyet', 'duyet-yt:': 'cho_duyet', 'dang_ky:': 'cho_duyet', 'qua_han_duyet:': 'cho_duyet',
   'duyet_ket_qua:': 'yc_kq', 'duyet_huy:': 'yc_kq', 'sua_tra_loi:': 'yc_kq', 'tu_duyet:': 'yc_kq',
   'tinh-hinh-hoi:': 'tinh_hinh', 'tinh-hinh-tra-loi:': 'tinh_hinh', 'tinh-hinh-tu-chot:': 'tinh_hinh', 'tinh-hinh-bao:': 'bao_ph', 'bao-ph-vp:': 'bao_ph',
-  'tra-lai-kp:': 'da_sua_vp',
+  'tra-lai-kp:': 'da_sua_vp', 'tra-lai-mo:': 'khac',
   /* Phía GV cùng khoá: TVV rút / đã báo PH — không phải "GV đã sửa". */
   'tra-lai-kq:': (n) => (/^(TVV đã|GVCN đã rút|Hệ thống rút)/.test(n.title) ? 'khac' : 'da_sua_vp'),
   'tra-lai:': (n) => (/^tra-lai:\d+:nhan:/.test(n.dedupKey) ? 'viec_moi' : /^tra-lai:\d+:cu:/.test(n.dedupKey) ? 'doi_nguoi' : 'tra_lai'),

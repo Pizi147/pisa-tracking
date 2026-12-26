@@ -130,8 +130,8 @@ export function moTuyen(p: Principal, id: number, body: { updatedAt?: unknown; b
     chayHenNgay();   // Head bỏ hết → việc chính tự xong: tin Xong phải nằm trong bản chụp
     const them = conn.prepare(`SELECT 'viec_bao_ph' AS b, id AS id FROM viec_bao_ph WHERE ${CON} UNION ALL SELECT 'meeting_phan', id FROM meeting_phan WHERE ${CON}
         UNION ALL SELECT 'viec_sos_cha', rowid FROM viec_sos_cha WHERE attempt_id = ? UNION ALL SELECT 'viec_giao_lan', id FROM viec_giao_lan WHERE loai = 'sos' AND ref_id = ? AND id >= ?
-        UNION ALL SELECT 'notifications', id FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND created_at >= ?`)
-      .all(a.id, a.id, a.id, a.id, lan, KHOA_XONG_SOS(a.id), `gv:sos:${a.id}:xong;`, luc) as { b: string; id: number }[];
+        UNION ALL SELECT 'notifications', id FROM notifications WHERE dedup_key >= ? AND dedup_key < ? AND created_at >= ? UNION ALL SELECT 'notifications', id FROM notifications WHERE dedup_key = ?`)
+      .all(a.id, a.id, a.id, a.id, lan, KHOA_XONG_SOS(a.id), `gv:sos:${a.id}:xong;`, luc, `duyet-yt:${yc}`) as { b: string; id: number }[];
     const cu = new Set(g.muc.flatMap((m) => m.truoc.map((d) => `${m.bang}:${d.__r}`)));
     for (const [bang, ids] of [['sos_coordination_actions', sau.map((x) => x.id)], ...['viec_bao_ph', 'meeting_phan', 'viec_sos_cha', 'viec_giao_lan', 'notifications'].map((b) => [b, them.filter((x) => x.b === b).map((x) => x.id)]),
       ['yeu_cau_duyet', yc === null ? [] : [yc]]] as [string, number[]][]) {   // cha trước con: Hoàn tác đi ngược

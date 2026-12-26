@@ -2,7 +2,6 @@
 export const EN_HD3_QL = {
   'Duyệt yêu cầu: đề xuất PA, sửa, chuyển lớp, xin xoá': 'Approve requests: PA proposals, edits, class moves, deletions',
   'GV, GVCN gửi đề xuất, xin ý kiến, xin xoá.': 'Teachers and core teachers send proposals, ask for advice, ask to delete.',
-  'Tab <b>Chờ duyệt</b>: bấm dòng.': '<b>Pending</b> tab: click the row.',
   'Đọc "Nếu duyệt", bấm <b>Duyệt</b> hoặc <b>Từ chối…</b> kèm lý do.': 'Read "If approved", click <b>Approve</b> or <b>Decline…</b> with a reason.',
   'Xin ý kiến: <b>Trả lời…</b>.': 'Ask for advice: <b>Reply…</b>.',
   'Thẻ rời danh sách; người gửi nhận tin.': 'The card leaves the list; the sender is notified.',
