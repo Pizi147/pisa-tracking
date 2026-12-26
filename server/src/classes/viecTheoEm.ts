@@ -5,15 +5,16 @@
  * Nguồn: QL / Admin = "Tất cả trong phạm vi" (`phamViXemViec`); GV = CHỈ việc của mình (`mine` — P11 VIEC-DUNG-VAI, chủ SP 24/10 mục 6.1);
  * vai không có khu Công việc (TVV / CX) chỉ nhóm việc của TVV của chính mình — như Tổng quan TVV.
  */
-import { PERMISSIONS, demDongViec, dongNhinThay, gopViecTheoLop, laViecChamCheo, longViecConSos, laVaiQuanLy, tabCuaViec, vaiXemHocVien, type ViecTiepTheo } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, addDaysIso, demDongViec, dongNhinThay, gopViecTheoLop, laViecChamCheo, longViecConSos, laVaiQuanLy, tabCuaViec, vaiXemHocVien, type ViecTiepTheo } from '../../../shared/domain/index.ts';
 import { db, docTruoc } from '../db.ts';
 import { demoToday } from '../demoConfig.ts';
-import { can, coVaiCx, require_, type Principal } from '../permissions.ts';
-import { lamThayCua, myWork, nhanNhomViec, NHOM_VIEC_TVV, type WorkItem } from '../worklist/mywork.ts';
+import { bangLop, can, coVaiCx, require_, type Principal } from '../permissions.ts';
+import { lamThayCua, myWork, nhanNhomViec, NHOM_VIEC_TVV, type WorkGroupKey, type WorkItem } from '../worklist/mywork.ts';
 import { nguoiPhamViViec, phamViXemViec } from '../worklist/xemViec.ts';
 import { doiDuoc, type LoaiGhiDe } from '../worklist/ghiDe.ts';
 import { quanLyDoiCham } from '../worklist/doiNguoiCham.ts';
 import { mucThayViec, nhinCaLop, NHOM_VIEC_CX } from '../worklist/thayViec.ts';
+import { viecXongCua, type ViecXong } from '../phanTich/viecDaXong.ts';
 import { listCases } from '../cases/cases.ts';
 import { programmeOfClass } from '../normal/regular.ts';
 import { nhapDiemTheoEm, viecHocVienTheoLop } from './dongHocVien.ts';
@@ -105,6 +106,26 @@ function ganQuyenThat(p: Principal, branchId: number | null, ds: WorkItem[]): vo
     if (!qlCham) delete it.doiCham;
     delete it.boQuaDuoc;
   }
+}
+
+/** 41c: "Đã xong" ở cột Công việc lấy việc xong trong bốn tuần. */
+export const XONG_LOP_NGAY = 28;
+/**
+ * GET /classes/:id/viec-da-xong → việc đã xong của lớp trong 4 tuần, mới xong trước; ai thấy việc của ai theo `mucThayViec`, không việc tự giao của người khác.
+ * ponytail: "mọi người" = nhân sự gán đúng chi nhánh (`nguoiPhamViViec`), nên việc do Lead BPXL toàn hệ thống làm không có ở đây; thêm khi có người hỏi.
+ */
+export function viecXongCuaLop(p: Principal, classId: number): { ds: ViecXong[] } {
+  require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
+  const homNay = demoToday(), cn = bangLop().get(classId)?.branchId ?? null, muc = mucThayViec(p, { id: classId, branchId: cn });
+  const x = muc === 'het' && cn !== null && !can(p, PERMISSIONS.CASE_APPROVE, { classId }) ? nhinCaLop(p, cn) : p;
+  const ai = [p.userId, ...(muc === 'toi' ? [] : nguoiPhamViViec(x, muc === 'doi' ? 'gv' : 'tat-ca') ?? [])];
+  const em = new Set((db().prepare(`SELECT student_id FROM enrollments WHERE class_id = ? AND status = 'active'`).all(classId) as { student_id: number }[]).map((e) => e.student_id));
+  const ds = viecXongCua(x, { tu: addDaysIso(homNay, -XONG_LOP_NGAY), den: homNay }, ai).filter((v) => {
+    const cuaToi = v.mine !== false && v.ownerId === p.userId;
+    return (v.classId === classId || (v.classId == null && v.studentId != null && em.has(v.studentId)))
+      && (cuaToi || (!(v as { tuGiao?: boolean }).tuGiao && (muc !== 'cx' || NHOM_VIEC_CX.has(v.group as WorkGroupKey))));
+  });
+  return { ds: ds.sort((a, b) => `${b.xong}|${b.key}`.localeCompare(`${a.xong}|${a.key}`)) };
 }
 
 /**

@@ -110,7 +110,7 @@ import * as gopYSvc from '../classes/gopYTuan.ts';
 import * as tienDoLopSvc from '../classes/tienDoLop.ts';
 import * as baiLopSvc from '../students/baiTrenLop.ts';
 import * as sExSvc from '../cham/sExpert.ts';
-import { viecTheoEmCuaLop } from '../classes/viecTheoEm.ts';
+import { viecTheoEmCuaLop, viecXongCuaLop } from '../classes/viecTheoEm.ts';
 import { ghiDanhGiaDauRa, xemDanhGiaDauRa } from '../classes/danhGiaDauRa.ts';
 import * as luatLoTrinhSvc from '../classes/luatLoTrinh.ts';
 import * as hocVienLopSvc from '../classes/hocVienLop.ts';
@@ -1465,6 +1465,11 @@ api.get('/classes', requireAuth, wrap((req) => {
 api.get('/classes/:id/viec-theo-em', requireAuth, wrap((req) => {
   maybeSimulateReadError();
   return viecTheoEmCuaLop(principalOf(req), pInt(req, 'id'), { chiToi: qStr(req, 'chi') === 'toi' });
+}));
+/** 41c: việc đã xong của lớp trong 4 tuần — chỉ gọi khi tắt "Chưa làm" ở cột Công việc. */
+api.get('/classes/:id/viec-da-xong', requireAuth, wrap((req) => {
+  maybeSimulateReadError();
+  return viecXongCuaLop(principalOf(req), pInt(req, 'id'));
 }));
 
 /** UI-HO-SO-LOP (C17): nhận xét + đề xuất bước tiếp của GVCN khi đánh giá đầu ra lớp thường (`danhGiaDauRa.ts`). */

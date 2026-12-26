@@ -213,4 +213,24 @@ export async function runPrDot41cTests(t: any) {
     bang([...lech], [], 'hai hồ sơ lệch');
     assert(so > 60, `so quá ít: ${so}`);
   }));
+
+  // ---------------------------------------------------------------- Việc 4
+  check('41c-4 · việc đã xong của lớp: 27 ngày có, 29 ngày không; việc Head tự giao không ở GVCN; GV bộ môn chỉ việc mình; CX không Case; lớp ngoài phạm vi 403', thu(() => {
+    const xong = (tu: any, den: any, ten: string, truoc: number) => {
+      const id = giaoLop(tu, den, ten);
+      chay(`UPDATE tasks SET progress = 'done', completed_at = ? WHERE id = ?`, `${addDays(TODAY, -truoc)}T05:00:00Z`, id);
+      return id;
+    };
+    xong(HEAD, GVBM, 'xong 27 ngày 41c', 27); xong(HEAD, GVBM, 'xong 29 ngày 41c', 29);
+    xong(HEAD, HEAD, 'Head tự giao đã xong 41c', 1); xong(GVCN, GVCN, 'GVCN tự giao đã xong 41c', 1);
+    const ds = (p: any, id = LOP) => { xoaNho(); return viecXongCuaLop(p, id).ds as any[]; }, ten = (p: any) => JSON.stringify(ds(p));
+    assert(ten(GVCN).includes('xong 27 ngày 41c') && !ten(GVCN).includes('xong 29 ngày 41c'), `bốn tuần: ${ten(GVCN).slice(0, 400)}`);
+    assert(ten(GVCN).includes('GVCN tự giao đã xong 41c') && !ten(GVCN).includes('Head tự giao đã xong 41c'), 'GVCN: việc tự giao');
+    assert(ten(HEAD).includes('Head tự giao đã xong 41c') && !ten(HEAD).includes('GVCN tự giao đã xong 41c'), 'Head: việc tự giao');
+    assert(ten(GVBM).includes('xong 27 ngày 41c') && ds(GVBM).every((v) => v.mine !== false && !/tự giao/.test(v.tieuDe ?? '')), 'GV bộ môn chỉ việc mình');
+    assert(ds(CX).every((v) => v.ownerId === CX.userId || NHOM_VIEC_CX.has(v.group)), 'CX thấy việc Case');
+    assert(ds(GVCN).every((v) => v.classId === LOP || v.classId == null), 'việc lớp khác');
+    const day = new Set(GVBM.assignments.map((a: any) => a.classId)), ngoai = one(`SELECT id FROM classes WHERE status = 'active' AND id NOT IN (SELECT value FROM json_each(?)) LIMIT 1`, JSON.stringify([...day])).id;
+    assert(ma(() => ds(GVBM, ngoai)) === 403, 'lớp không dạy phải 403');
+  }));
 }
