@@ -1,5 +1,5 @@
 import { nho } from './nguCanhRequest.ts';
-import { db } from '../db.ts';
+import { db, tx } from '../db.ts';
 import { badRequest, conflict, forbidden } from '../util.ts';
 import { PERMISSIONS, kyNangViPham, nhanNhomViPham, nhomViPham, tenMon } from '../../../shared/domain/index.ts';
 import { can, require_, type Principal } from '../permissions.ts';
@@ -96,8 +96,9 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
     kiemQuyen(p, m);
   }
   const caseXong = m.loai === 'ket_qua_pa' ? duLieu(m).phu?.caseXong as CaseLucXoa | undefined : undefined;
-  const dongDuoc = !!caseXong && caseChuaDoi(caseXong);
-  const moiId = khoiPhucMuc(p.userId, m, BANG_CHINH[m.loai], (conn, anh) => {
+  /* Hỏi "chưa ai đổi Case" trong CÙNG giao dịch với lúc đóng lại: hỏi trước BEGIN thì người khác sửa Case đúng lúc đó bị ghi đè. */
+  const trongTx = <T>(fn: () => T): T => (caseXong ? tx(fn) : fn());
+  const moiId = trongTx(() => { const dongDuoc = !!caseXong && caseChuaDoi(caseXong); return khoiPhucMuc(p.userId, m, BANG_CHINH[m.loai], (conn, anh) => {
     const daDong = dongDuoc && dongLaiCase(caseXong!, p.userId);
     moiHanThe(theTrongRac(m, anh));
     if (m.loai === 'case') thoiChoKhiKhoiPhuc(Number(anh.get('sos_cases')?.get(m.doi_tuong_id) ?? m.doi_tuong_id));   // Đợt 41b
@@ -116,7 +117,7 @@ export function khoiPhucRac(p: Principal, id: number): { ok: true; loai: string;
     if (m.loai === 'vi_pham') khoiPhucTraLaiKhiXoa(duLieu(m).phu?.traLai as TraLaiKhiXoa | undefined, p.userId, m.id);
     if (m.loai === 'vi_pham') giuMoTaMay(Number(anh.get('violations')?.get(m.doi_tuong_id) ?? m.doi_tuong_id))();   // Đợt 45: câu máy tự ghi của lần kể lại đủ vi phạm
     if (m.loai === 'vi_pham') veViecBaoPh(duLieu(m).phu?.boSung as RoiBoSung[] | undefined, Number(anh.get('violations')?.get(m.doi_tuong_id) ?? m.doi_tuong_id), m.id);   // N384
-  });
+  }); });
   const caseMo = !!caseXong && (db().prepare('SELECT status FROM sos_cases WHERE id = ?').get(caseXong.caseId) as { status: string } | undefined)?.status !== 'done';
   /* PR-03 (PTA rà #2982): mã cũ đã có việc khác → việc về với mã mới (`traLai`) — báo mã mới. */
   const maCu = m.loai === 'viec' ? dongGoc(m, 'tasks')?.code as string | undefined : undefined;

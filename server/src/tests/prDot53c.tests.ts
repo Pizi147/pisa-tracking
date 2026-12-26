@@ -126,6 +126,13 @@ export async function runPrDot53cTests(t: any) {
       bang([nay.status === 'done', nay.outcome, nay.summary, r.caseMo ?? false, paTt(x.id)[0]], [!mo, cu.outcome, cu.summary, mo, 'completed'], ten);
     }
   }));
+  check('53c-a · người khác sửa Case đúng lúc máy đang khôi phục kết quả: chữ của họ còn, Case giữ đang mở', that(() => {
+    const x = caseXong(false), goc = conn.exec; let xen = 0;
+    conn.exec = function (sql: string) { if (/^\s*SAVEPOINT/i.test(sql) && !xen++) chay(`UPDATE sos_cases SET summary = 'GV viết đúng lúc đó' WHERE id = ?`, x.id); return goc.call(this, sql); };
+    let r: any; try { r = xong(khoiPhucRac(HEAD, x.rac)); } finally { conn.exec = goc; }
+    const nay = one('SELECT status, summary FROM sos_cases WHERE id = ?', x.id);
+    bang([xen > 0, nay.status !== 'done', nay.summary, r.caseMo ?? false], [true, true, 'GV viết đúng lúc đó', true], 'giữ phần người khác');
+  }));
 
   const the = (paId: number) => all(`SELECT id, trang_thai AS tt, nguoi_xin AS ai, ly_do, du_lieu FROM yeu_cau_duyet WHERE loai = 'ket_thuc_pa' AND doi_tuong_id = ? ORDER BY id`, paId);
   const GVCN = P.coreTeacher, GVBM = P.w1Teacher, paMoi = () => paQc(caseMoi('writing1', GVBM).id, false, GVBM), LY_GV = 'HV xin dừng tự học hẳn', LY_CN = 'HV đổi lịch, học Tutor thay';
