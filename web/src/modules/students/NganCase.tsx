@@ -4,7 +4,7 @@ import { useApi } from '../../lib/useApi.ts';
 import { ChipSos } from '../../ui/ChipSos.tsx';
 import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { ErrorState, NutChon, Skeleton } from '../../ui/ui.tsx';
-import { DauViecCongViec, KhungPanel, KhungTrongCot, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
+import { DauViecCongViec, GiuNhapViec, KhungPanel, KhungTrongCot, QuayLaiPanel } from '../../ui/KhungPanel.tsx';
 import { phimHangTab } from '../../ui/HangTab.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { FT_CASE_CATEGORIES, HIEN_PH, URGENCY_LABEL, URGENCY_LEVELS, caseTopicsFor, chuPhuHuynh, duongHoSoHocVien, tenMon, tenMonNgan, tuanLich, viewTuMa, type DeadlineKind } from '@shared/domain/index.ts';
@@ -39,6 +39,8 @@ export type { ViewCase };
 export type DaXoaCase = { thungRacId: number | null; ten: string; soPa: number };
 
 type MoSos = { attemptId: number; studentId: number; ten: string; nhan: string };
+/** Form giữ chữ trên máy (`useNhap`); form khác chỉ nói "chưa lưu". */
+const GIU_NHAP: ReadonlySet<string> = new Set([t('Chọn PA'), t('Xác nhận PA'), t('Kết thúc PA')]);
 export function NganCase(p: Omit<Parameters<typeof ThanNganCase>[0], 'onDoiCase' | 'onMoSos'>) {
   /* XM #2660 (mockup v33 e2): chip kỹ năng đổi Case NGAY trong panel; dòng "SOS · Phối hợp ›" (Case không mở từ việc chính) mở việc chính TẠI CHỖ thay nội dung panel,
      "‹ {Case}" về Case — mọi nơi mở Case (hồ sơ HV, hồ sơ lớp, Theo dõi, chuông…) không chuyển trang. Nơi mở đổi `caseId` → bỏ lựa chọn cũ. */
@@ -58,8 +60,8 @@ export function NganCase(p: Omit<Parameters<typeof ThanNganCase>[0], 'onDoiCase'
   }
   /* Đổi Case khi panel còn mở (thông báo, đổi `?case=`, chip kỹ năng) → dựng lại — form, chữ của Case trước không mang sang Case sau. Case đổi bằng chip mở ở chặng Case (không mang việc / PA của Case gốc). */
   const khac = doi !== null && doi !== p.caseId;
-  return <ThanNganCase key={doi ?? p.caseId} {...p} {...(khac ? { caseId: doi, viec: undefined, paId: null, paViec: null, viecBanDau: { loai: 'case' } as ViewCase, kyNangTiep: null } : {})}
-    onDoiCase={(id) => setDoi(id === p.caseId ? null : id)} onMoSos={setSos} />;
+  return <GiuNhapViec khoa={`case:${doi ?? p.caseId}`}><ThanNganCase key={doi ?? p.caseId} {...p} {...(khac ? { caseId: doi, viec: undefined, paId: null, paViec: null, viecBanDau: { loai: 'case' } as ViewCase, kyNangTiep: null } : {})}
+    onDoiCase={(id) => setDoi(id === p.caseId ? null : id)} onMoSos={setSos} /></GiuNhapViec>;
 }
 
 function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, lop, onClose, onChanged, onDoiChu, onDaXoa, veNguon, onTiep, kyNangTiep = null, anPhuTrach = false, tuSos = false, onDoiCase, onMoSos }: {
@@ -214,7 +216,7 @@ function ThanNganCase({ caseId, paId, viec, viecBanDau, paViec = null, hocVien, 
   /* NHAP-KQ-PA: Kết quả PA có nháp máy chủ → "chưa chốt"; form khác nháp trình duyệt → giữ chữ cũ. */
   /* PR-20b K2-05: form vừa mở chưa gõ gì → không báo "nháp" (khung báo `daSua`); Kết quả PA giữ "chưa chốt" (nháp máy chủ, NHAP-KQ-PA). */
   const trai = (daSua: boolean) => formMo === t('Kết quả PA') ? <span className="tt-luu nhap">● {t('{form} chưa chốt', { form: formMo })}</span>
-    : formMo && daSua ? <span className="tt-luu nhap">● {t('{form} chưa lưu · nháp giữ trên máy', { form: formMo })}</span>
+    : formMo && daSua ? <span className="tt-luu nhap">● {t(GIU_NHAP.has(formMo) ? '{form} chưa lưu · nháp giữ trên máy' : '{form} chưa lưu', { form: formMo })}</span>
     : luu?.tt === 'dang' ? <span className="tt-luu dang">{t('Đang lưu…')}</span>
     : luu?.tt === 'loi' ? <span className="tt-luu loi">⚠ {t('Không lưu được')}</span>
     : luu?.tt === 'da' ? <span className="tt-luu da">✓ {t('Đã lưu')} {luu.luc}</span>

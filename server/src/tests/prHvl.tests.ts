@@ -595,11 +595,10 @@ export async function runPrHvlTests(t: YThucTestKit) {
     if (pre) assert(!ptlMod.phanTichLop(P.admin, pre).dong.some((x: any) => x.key === 'ca-bai'), 'Pre FOU không có Cả bài');
   });
 
-  check('PR-HVL (6) · web Phân tích lớp: hai bảng nhỏ với số bấm được (SoO nguon=/issue-board/o), TyLe n/N, không còn cột "không thành công"', () => {
-    const b = web('modules/classes/ClassIssueBoard.tsx');
-    assert(/export function VanDeKyNang/.test(b) && /Vấn đề ở/.test(b) && /Hiệu quả phương án ở/.test(b) && /issue-board\/o/.test(b), 'thiếu hai bảng / nguồn danh sách');
-    assert(/<TyLe n=\{p\.success\} N=\{p\.decided\}/.test(b) && !/Không thành công/.test(b), 'tỷ lệ / cột không thành công');
-    assert(/VanDeKyNang/.test(web('modules/classes/PhanTichLopTab.tsx')) && /moRong === false/.test(web('modules/classes/PhanTichLopTab.tsx')), 'PhanTichLopTab');
+  check('PR-HVL (6) · 39c: web Phân tích lớp không còn hai bảng nhỏ; số Case của kỹ năng vẫn bấm ra danh sách (SoO nguon=/issue-board/o)', () => {
+    const b = web('modules/classes/PhanTichLopTab.tsx');
+    assert(!/VanDeKyNang|Không thành công/.test(b) && /issue-board\/o\?category=\$\{encodeURIComponent\(h\.kn\)\}/.test(b), 'PhanTichLopTab');
+    for (const cot of ['dang-theo-doi', 'da-co-pa', 'da-xong']) assert(b.includes(`'${cot}'`), `thiếu ${cot}`);
   });
 
   // ------------------------------------------------------------------ Task 7 · đầu hồ sơ lớp, Tuần khai giảng / Lịch kiểm tra

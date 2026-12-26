@@ -11,7 +11,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { CHU_TOI_THIEU_CASE,
   CASE_OUTCOMES, INTERVENTION_KIND_LABEL, CASE_OUTCOME_LABEL, hanDuyetNgay,
   componentsAreCounts, componentsFor, interventionKindsFor, isProposalKind,
-  dsLoi, moiKhoaGui, loiFormPa, nguoiLaChuCase, paMoi, paPayload, type GiaTriPa, quyCheHoanThanhCase, quyCheThemPa, } from '@shared/domain/index.ts';
+  chuMotDong, chuTron, dsLoi, moiKhoaGui, loiFormPa, nguoiLaChuCase, paMoi, paPayload, type GiaTriPa, quyCheHoanThanhCase, quyCheThemPa, } from '@shared/domain/index.ts';
 import { ComponentsField, componentsPayload } from './ChiTietKyNang.tsx';
 import { FormPa } from './FormPa.tsx';
 import { dich, t } from '@shared/i18n/index.ts';
@@ -83,7 +83,7 @@ export function useThemPa({ caseId, studentId, onSaved, v0 }: {
       /* OV-13b: panel ở lại "✓ Đã lưu · Việc tiếp ›" (nơi gọi vẽ) — không toast đè chân. */
       /* M6 6b-2 (Q1): PA vừa thêm = id lớn nhất Case trả về (gửi lại cùng khoá trả đúng PA đó) → Hoàn tác Thêm PA (#623; máy chủ kiểm người thêm + 10 giây). */
       const paId = Math.max(0, ...(c?.interventions ?? []).map((x) => x.id)) || undefined;
-      onSaved(c, { chu: deXuat ? t('Đã gửi Head duyệt') : t('Đã thêm PA'), phu: [v.kind === 'other_proposal' ? v.ghiRo.trim() : dich(INTERVENTION_KIND_LABEL[v.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? v.kind), v.description.trim()].filter(Boolean).join(' · '),
+      onSaved(c, { chu: deXuat ? t('Đã gửi Head duyệt') : t('Đã thêm PA'), phu: [v.kind === 'other_proposal' ? v.ghiRo.trim() : dich(INTERVENTION_KIND_LABEL[v.kind as keyof typeof INTERVENTION_KIND_LABEL] ?? v.kind), chuMotDong(v.description)].filter(Boolean).join(' · '),
         paId, hoanTac: paId ? async () => { await api.post(`/interventions/${paId}/hoan-tac-them`); invalidate('/cases'); lamMoiHoSoEm(studentId); invalidate('/tong-quan'); invalidate('/my-work'); } : undefined }, diTiep);
     } catch (e: any) { setLoiLuu(e.message); } finally { setBusy(false); }
   };
@@ -184,7 +184,7 @@ export function HoanThanhCasePanel({ caseId, category, categoryLabel, ratio, paG
   const { homNay } = useNgayNghiepVu();
   /* OV-11d (HV-22, thay K3-19): điền sẵn theo Kết quả của PA gần nhất (cùng thang chữ) — đổi một bấm; PA "Chưa đủ dữ liệu" / chưa có thì để trống. */
   const [outcome, setOutcome] = useState<string>(() => CASE_OUTCOMES.find((o) => CASE_OUTCOME_LABEL[o] === paGanNhat) ?? '');
-  const [note, setNote] = useState(ketLuanSan ?? '');
+  const [note, setNote] = useState(chuTron(ketLuanSan));
   const [closedOn, setClosedOn] = useState(homNay);
   const [metrics, setMetrics] = useState<Record<string, { score: string; total: string }>>({});
   const lf = useLoiForm();

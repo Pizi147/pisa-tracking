@@ -114,3 +114,24 @@ Sửa kết quả tăng vì phải chụp các bảng trước và sau để Ho�
 ### Để bấm thử cuối, thêm
 - GV mở form lần cuối, Head sửa mô tả Case, GV lưu Tiếp tục theo dõi: hộp hiện bản của Head; thử Lưu đè, rồi thử Lấy bản mới.
 - Head duyệt thẻ Kết thúc PA; GV phụ trách bấm Mở lại PA.
+
+## 39b-5: sửa lỗi và khớp khung (nhánh `phong/dot-39b-5-khop-khung`)
+
+Không migrate, không đổi quyền. Bảng khớp / khác: `khop-khac.md`, mục "Sửa cho khớp khung (39b-5)". Phép kiểm: 39b-12a đến 39b-12h.
+
+- **Lưu nháp** giữ mọi ô: Quyết định, Lý do, Hướng cải thiện, Mô tả, PA mới và nội dung. Phần quyết định nằm trong JSON của cột nháp sẵn có. Mở lại không tự chọn Kết thúc Case. Hoàn tác lần Thay PA trả đủ vào nháp.
+- **Kết thúc sớm…**: lý do giữ trên máy, đóng rồi mở lại vẫn còn; gửi xong thì xoá.
+- **Hộp "Có người vừa lưu"**: tự cuộn tới và nhận tiêu điểm; chân panel nói "Có người vừa sửa Case". Đã bấm tay Lưu đè: chữ của người bấm được lưu.
+- **Head** mở thẻ trong Case thấy ngay lý do xin kết thúc PA.
+- **Thêm PA**: ô Nội dung có B / I / U. "1 / 4 buổi" không gãy dòng, cả bản Anh (rút từ 53b, Việc 8 và 9).
+
+### [XM] thêm
+11. Nút Hoàn thành Case đang bấm được khi chưa tới lúc (mở form, nói rõ còn chờ gì). Khung chỉ có dòng chữ. Đang giữ nút; bỏ hẳn hay giữ?
+12. Sau khi Hoàn tác, thẻ PA gập lại; bấm Ghi kết quả thì form mở với đủ chữ cũ. Có cần tự mở form không?
+
+### Để bấm thử cuối, thêm
+- GV: Điều chỉnh › Thay PA, gõ dở, Lưu nháp, tải lại trang: đủ mọi ô. Lưu, Hoàn tác, mở lại: đủ mọi ô.
+- GV: kết quả cuối, chọn Tiếp tục theo dõi, Lưu nháp, mở lại: không nhảy về Kết thúc Case.
+- GV: in đậm một chữ trong Nhận xét và Nội dung PA mới, lưu: thẻ PA, Lịch sử, thẻ Chờ duyệt của Head không lộ ký hiệu.
+- GV: PA có từ bốn kỳ đã ghi: "Xem thêm", Sửa, Xoá từng kỳ.
+- GV hoặc GVCN: Kết thúc sớm…, gõ lý do, đóng, mở lại.

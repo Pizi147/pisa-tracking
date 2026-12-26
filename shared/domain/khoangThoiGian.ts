@@ -43,6 +43,12 @@ export function khoangChiNhanhMacDinh(homNay: string): KhoangNgay {
   return { kieu: '2-tuan', ...khoangThang(`${year}-${String(month).padStart(2, '0')}`)! };
 }
 
+/** 39c (câu 7.5): góc SOS mở 3 tháng gần nhất (12 tuần trước + tuần này) — 2 tuần thì gần như không HV nào kịp có MT sau phương án. Kiểu '2-tuan' = mặc định của góc, như trên. */
+export function khoangSosMacDinh(homNay: string): KhoangNgay {
+  const t2 = mondayOfDate(homNay);
+  return { kieu: '2-tuan', tu: addDaysIso(t2, -84), den: addDaysIso(t2, 6) };
+}
+
 /** Các tuần thuộc tháng `YYYY-MM` (Thứ Hai đầu → Chủ nhật cuối). Tháng sai → null. */
 export function khoangThang(thang: string): { tu: string; den: string } | null {
   const m = /^(\d{4})-(\d{2})$/.exec(thang);
