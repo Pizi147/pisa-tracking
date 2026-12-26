@@ -231,6 +231,7 @@ export async function runPrDot54Tests(t: any) {
     o(tre, () => {
       let truoc = hanVp(sid); tl.rutTraLai(tvv, ca); bang(hanVp(sid), truoc, 'cả lần xử lý');
       mot = traLai(tvv, { violationId: one('SELECT MIN(id) i FROM violations WHERE student_id = ?', sid).i }); truoc = hanVp(sid);
+      chay(`UPDATE viec_xu_ly SET trang_thai = 'mo' WHERE id = ?`, sid);   // HV còn vi phạm khác đang chờ, hạn đặt tay đã qua
       tl.rutTraLai(tvv, mot); bang(hanVp(sid), truoc, 'vi phạm đã xử lý');
     });
   }));
