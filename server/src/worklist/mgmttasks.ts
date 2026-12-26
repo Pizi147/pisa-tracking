@@ -5,7 +5,7 @@ import { daBoTheoLichSu, type NguoiMacDinh } from './theoDoiMacDinh.ts';
 import {
   PERMISSIONS, TRAN_CHU_DAI, TASK_PROGRESS, TASK_PROGRESS_CLOSED, TASK_PROGRESS_LABEL,
   TASK_PROGRESS_NEEDS_REASON, chuanHangMuc, chuanKhoaGui, facetVanHanh, laHangMucCv, locVanHanh, lonCuaHangMuc, mucNhoCua,
-  tinRutViec, type DongVanHanh, type HangSo, type TaskGroup, type TaskProgress, type TrangThaiLoc,
+  tenTin, tinRutViec, type DongVanHanh, type HangSo, type TaskGroup, type TaskProgress, type TrangThaiLoc,
 } from '../../../shared/domain/index.ts';
 import { addDays, badRequest, canXacNhan, chuTuDo, conflict, diffDays, forbidden, isIsoDate, notFound, nowIso, padCode, loi } from '../util.ts';
 import { chaCuaLuot, goTinTuXongSos } from '../yThuc/sosCha.ts';
@@ -19,7 +19,7 @@ import { ensurePeriod } from '../platform/week.ts';
 import { ghiNhatKy, notify, writeAudit } from '../platform/audit.ts';
 import { laNguoiHopLe } from '../platform/timNguoi.ts';
 import { caseAccess } from '../cases/cases.ts';
-import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, quanKhanCn, coKhan, damBaoDong, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, chenTheoDoi, docTheoDoiLo, laNguoiTheoDoi, themConDuoc, themTheoDoiChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, duongTinViec, type Chinh, type SuKien } from './giaoViec.ts';
+import { CHI_DE_NGHI_HAN_VH, DE_NGHI_HAN_SQL, docDeNghiHan, CAY_VH, CN_VH, GOC_VH, HOAT_DONG_O, THEO_DOI_CON, baoTheoDoi, ghiKhan, mucDaSua, quanKhanCn, coKhan, damBaoDong, docDuoc, docLoai, docViec, ghiLan, hanCua, khoaTuyenCha, tenKin, LOAI_GIAO, chenTheoDoi, docTheoDoiLo, laNguoiTheoDoi, themConDuoc, themTheoDoiChinh, goTheoDoiChinh, themTheoDoiDong, thuSuaXong, duongTinViec, type Chinh, type SuKien } from './giaoViec.ts';
 import { chaKhoa, khoaCuaId, quyenKhoaCha, trangThaiNhac, type LoaiNhac } from './theoDoiViec.ts';
 import { laKhung, type LoaiKhung } from './khungViec.ts';
 import { nguoiO } from './nguoiNhan.ts';
@@ -1200,9 +1200,9 @@ const laViecChinh = (t: any): boolean => !!t.tuyen_loai || !!db().prepare('SELEC
 /** Chủ SP 09/12 trưa: sửa việc tay ĐÃ XONG / bỏ hoàn thành → chuông "A đã sửa … · việc", gộp 30 phút như `baoSuaXong` (giaoViec). */
 /* N273 (agent bấm thử): chuông gộp GIỮ đủ việc đã làm trong khung ("A đã đổi phụ trách: B, mở lại") như `baoSuaXong` — trước: chữ mới đè, người mới mất tin được giao. */
 export const baoSuaVh = (t: any, p: Principal, muc: string) => {
-  const khoa = `${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, dau = `${p.fullName ?? 'Ai đó'} đã `, duoi = ` · ${t.title}`;
+  const khoa = `${p.userId}:${Math.floor(Date.now() / 1_800_000)}`, dau = `${p.fullName ?? 'Ai đó'} đã `;
   const cu = (db().prepare(`SELECT title FROM notifications WHERE dedup_key = ? ORDER BY id DESC LIMIT 1`).get(`gv:van_hanh:${t.id}:sua:${khoa}`) as { title: string } | undefined)?.title;
-  const ds = cu?.startsWith(dau) && cu.endsWith(duoi) ? cu.slice(dau.length, -duoi.length).split(', ') : [];
+  const ds = mucDaSua(cu, dau, 'van_hanh', t.title);
   for (const m of muc.split(', ')) if (!ds.includes(m)) ds.push(m);
   return bao(t, p.userId, 'sua', null, khoa, `${dau}${ds.join(', ')}`);
 };
@@ -2114,8 +2114,8 @@ function hoanTacGiaoVh(p: Principal, t: any) {
       before: { assignee: t.assignee_user_id }, after: { assignee: sau.assignee_user_id } });
     const bao1 = (u: number | null, title: string, nhom: 'viec' | 'biet') => { if (u && u !== p.userId && daDoc.some((x) => x.u === u)) notify({ nhom, userId: u, kind: 'giao_viec', title,
       dedupKey: `gv:van_hanh:${t.id}:giao:${aid}:${u}`, duong: duongTinViec('van_hanh', t.id, nhom === 'viec', u), han: nhom === 'viec' ? sau.due_date : null }); };
-    bao1(t.assignee_user_id, tinRutViec.hoanTac(sau.title), 'biet');
-    bao1(sau.assignee_user_id, tinRutViec.veLai(sau.title), 'viec');
+    bao1(t.assignee_user_id, tinRutViec.hoanTac(tenTin('van_hanh', sau.title)), 'biet');
+    bao1(sau.assignee_user_id, tinRutViec.veLai(tenTin('van_hanh', sau.title)), 'viec');
     return mgmtTaskDetail(p, t.id);
   });
 }
@@ -2171,7 +2171,7 @@ export function baoQuaHanViecTay(homNay = demoToday()): number {
   for (const x of tin) {
     if (co.has(`${x.u} ${x.k}`)) continue;
     n += 1;
-    notify({ nhom: x.nhom, userId: x.u, kind: 'qua_han', title: `Quá hạn · ${x.ten}`, body: x.con.length ? `Việc con: ${x.con.join(', ')} · hạn ${ngayNgan(x.han)}` : `Hạn ${ngayNgan(x.han)}`,
+    notify({ nhom: x.nhom, userId: x.u, kind: 'qua_han', title: `Quá hạn · ${tenTin('van_hanh', x.ten)}`, body: x.con.length ? `Việc con: ${x.con.map((c) => tenTin('van_hanh', c)).join(', ')} · hạn ${ngayNgan(x.han)}` : `Hạn ${ngayNgan(x.han)}`,
       entityType: 'task', entityId: x.id, dedupKey: x.k, duong: `/cong-viec?viec=mgmt:${x.id}`, han: x.han });
   }
   return n;
@@ -2238,7 +2238,7 @@ export function xoaViec(p: Principal, taskId: number): { ok: true; thungRacId: n
     chup.chay(`DELETE FROM tasks WHERE id ${IN}`, ds);   // một câu: khoá ngoại cha ⇄ con kiểm cuối câu
     const thungRacId = ghiThungRac(conn, { loai: 'viec', doiTuongId: taskId, nhan: `Việc ${t.code} · ${t.title}`, branchId: t.branch_id ?? null, nguoi: p.userId, chup });
     /* PR-64 (đề xuất PTA): người nhận việc (và việc con) biết việc của mình đã bị xoá — Khôi phục gỡ tin (`khoiPhucRac`). Không link: việc không còn. */
-    for (const r of nhan) notify({ nhom: 'biet', userId: r.u, kind: 'giao_viec', title: tinRutViec.xoa(p.fullName ?? 'Ai đó', t.title), dedupKey: `xoa-vh:${taskId}`, gop: 'dung_xoa' });
+    for (const r of nhan) notify({ nhom: 'biet', userId: r.u, kind: 'giao_viec', title: tinRutViec.xoa(p.fullName ?? 'Ai đó', tenTin('van_hanh', t.title)), dedupKey: `xoa-vh:${taskId}`, gop: 'dung_xoa' });
     writeAudit({ actorUserId: p.userId, action: 'mgmt_task.xoa', entityType: 'task', entityId: taskId, entityLabel: t.title, before: { code: t.code, title: t.title }, after: { thungRacId } });
     return { ok: true as const, thungRacId };
   });

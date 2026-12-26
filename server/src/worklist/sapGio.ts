@@ -9,6 +9,7 @@ import type { Principal } from '../permissions.ts';
 import { notifyLo, type TinMoi } from '../platform/audit.ts';
 import { badRequest, notFound } from '../util.ts';
 import { daQuaHan, soHanGio } from '../../../shared/domain/hienThiNgay.ts';
+import { tenTinDong } from '../../../shared/domain/tenViecDu.ts';
 import { giaoCuaDong } from './giaoViec.ts';
 import { hanTin } from './hanGio.ts';
 import { GROUP_META, myWork, type WorkGroupKey, type WorkItem } from './mywork.ts';
@@ -46,7 +47,7 @@ export function baoSapGio(p: Principal, body: { viec?: unknown }): { ok: true; n
     const ngay = it.due!.slice(0, 10), gio = it.gio!;
     const viecGio = viecCua(it).map(([loai, id]) => `${loai}:${id}:${ngay} ${gio}`).find((k) => luc.has(k));
     if (!viecGio || daQuaHan(ngay, gio, homNay, nay) || soHanGio(ngay, gio, ...toi) > 0 || soHanGio(ngay, gio, ...sau1Gio(Date.parse(luc.get(viecGio)!))) <= 0) return [];
-    return [{ nhom: 'biet', userId: p.userId, kind: 'giao_viec', title: `Sắp tới giờ hạn · ${it.tieuDe}`, body: `Hạn ${hanTin(ngay, gio)}`, entityType: it.studentId ? 'student' : null, entityId: it.studentId,
+    return [{ nhom: 'biet', userId: p.userId, kind: 'giao_viec', title: `Sắp tới giờ hạn · ${tenTinDong(it)}`, body: `Hạn ${hanTin(ngay, gio)}`, entityType: it.studentId ? 'student' : null, entityId: it.studentId,
       dedupKey: `sap-gio:${viecGio}`, duong: `/cong-viec?viec=${encodeURIComponent(it.key)}`, han: ngay }];
   });
   const co = new Set((db().prepare('SELECT dedup_key AS k FROM notifications WHERE user_id = ? AND dedup_key IN (SELECT value FROM json_each(?))')

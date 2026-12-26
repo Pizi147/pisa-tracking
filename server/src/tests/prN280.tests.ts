@@ -157,7 +157,7 @@ export async function runPrN280Tests(t: { check: any; assert: any; conn: any; P:
     const gv = loadPrincipal(get(`SELECT ur.user_id u FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE r.key = 'admin' OR r.key = 'super_admin' OR r.key = 'quan_tri' ORDER BY ur.user_id LIMIT 1`)?.u ?? t.P.admin.userId);
     guiTinhHinh(gv, { chieu: 'gv_tvv', studentIds: [e.id], noiDung: 'HV làm bài đều, cần PH nhắc thêm từ vựng' });
     const m = tin().slice(n0);
-    assert(m.length === 1 && m[0].u === nguoiGiuBaoPh(e.id, null)[0] && m[0].title.includes('Tình hình học tập'), `tin: ${JSON.stringify(m)}`);
+    assert(m.length === 1 && m[0].u === nguoiGiuBaoPh(e.id, null)[0] && m[0].title.includes('Trao đổi với PH · Tình hình học · '), `tin: ${JSON.stringify(m)}`);
   }));
 
   /* ---- Trigger người giữ theo loại (prN223.ts) ---- */

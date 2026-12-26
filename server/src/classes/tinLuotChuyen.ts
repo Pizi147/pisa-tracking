@@ -20,7 +20,7 @@ export const maLuot = (v: unknown): string | null => (typeof v === 'string' && /
 
 /** Tin việc của lượt theo đầu khoá tin lẻ: `cl-bg:{lớp nguồn}:{lệnh}` · `cl-nt:{việc}:{lệnh}` · `bao-ph-moi:{việc}:{lúc}`. */
 const VIEC: Record<string, { ten: string; /** tên các đợt trước, còn trong thân tin cũ (N401 ⑧, N493) */ tenCu?: string[]; duong: string }> = {
-  'cl-bg': { ten: 'Bàn giao', duong: 'ban_giao:' }, 'cl-nt': { ten: TEN_VIEC_NHAN_TIN.chuyen_lop, tenCu: ['Nhận thông tin', 'Chuyển lớp'], duong: 'nhan_tin:' }, 'bao-ph-moi': { ten: 'Trao đổi với PH', duong: 'bao-ph:' } };
+  'cl-bg': { ten: 'Bàn giao · Chuyển lớp', tenCu: ['Bàn giao'], duong: 'ban_giao:' }, 'cl-nt': { ten: TEN_VIEC_NHAN_TIN.chuyen_lop, tenCu: ['Nhận thông tin', 'Chuyển lớp'], duong: 'nhan_tin:' }, 'bao-ph-moi': { ten: 'Trao đổi với PH', duong: 'bao-ph:' } };
 const dauKhoa = (k: string) => k.slice(0, k.indexOf(':'));
 /** Cả tin chỉ một loại việc → loại đó (nhãn + đường mở việc của tin); trộn / tin báo chuyển lớp → null. */
 const motLoai = (ds: readonly DongLuot[]) => { const l = new Set(ds.flatMap((d) => Object.keys(d.tin).map(dauKhoa))); return l.size === 1 ? VIEC[[...l][0]] ?? null : null; };
