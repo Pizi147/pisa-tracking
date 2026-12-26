@@ -203,7 +203,7 @@ function ChiTietLop({ d, lop, onLui, onDong }: { d: PanelDot; lop: LopDot; onLui
     cuon.current = { top: khungCuon(goc.current)?.scrollTop ?? 0, o: `${id}:${phan}` };
     setMo({ phan, em: id });
   };
-  const phanViet = mo && boPhanBc(b?.lop.ct ?? null)?.find((x) => x.khoa === mo.phan);
+  const phanViet = mo && (b?.lop.bo ?? boPhanBc(b?.lop.ct ?? null))?.find((x) => x.khoa === mo.phan);
   if (b && mo && phanViet && lop.dot) {
     const cot = b.phan.find((p) => p.khoa === mo.phan)!;
     return <PanelVietBc key={mo.phan} lopId={lop.id} lopMa={lop.ma} dot={lop.dot} phan={phanViet} emDau={mo.em} {...nguoiVietPanel(b, cot, lop.id, toiId)}

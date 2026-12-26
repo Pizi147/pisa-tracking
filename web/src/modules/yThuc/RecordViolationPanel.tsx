@@ -124,7 +124,7 @@ export function RecordViolationPanel({
 
   /* Môn tự điền (V04) + danh sách môn theo chương trình lớp (K5-47): hỏi theo em ĐẦU TIÊN (cả lớp cùng chương trình). */
   const sid0 = hocVien[0] ?? 0;
-  const similar = useApi<{ defaultSkill: string | null; chuongTrinh: string | null; laGvcn: boolean; deXuatDuoc?: boolean }>(
+  const similar = useApi<{ defaultSkill: string | null; chuongTrinh: string | null; laGvcn: boolean; deXuatDuoc?: boolean; boMon?: string[] }>(
     open && sid0 ? `/violations/similar?studentId=${sid0}&category=${dong[0]?.nhom[0] || 'attendance'}` : null, [sid0, dong[0]?.nhom[0], open]);
   const defaultSkill = editing ? null : (similar.data?.defaultSkill ?? null);
   const ct = similar.data?.chuongTrinh ?? null;
@@ -350,7 +350,7 @@ export function RecordViolationPanel({
 
         <div className="space-y-3.5">
           {dong.map((d, k) => (
-            <DongViPham key={d.key} d={d} k={k} nhieu={nDong > 1} today={today} ct={ct} defaultSkill={defaultSkill} editing={editing}
+            <DongViPham key={d.key} d={d} k={k} nhieu={nDong > 1} today={today} ct={ct} boMon={similar.data?.boMon ?? null} defaultSkill={defaultSkill} editing={editing}
               sid={hocVien.length === 1 ? hocVien[0] : 0} loi={loi} lf={lf} chiNhac={chiNhac} onSua={(v) => suaDong(d.key, v)}
               vpId={violation?.id ?? null} anhO={anhO} baoAnh={baoAnh}
               onXoa={() => setDong((ds) => ds.filter((x) => x.key !== d.key))} />
@@ -381,8 +381,8 @@ export function RecordViolationPanel({
 }
 
 /** Một dòng vi phạm: Ngày · Môn · Nhóm · Vi phạm (đếm n/60) · Mô tả (mở sẵn). Nhiều dòng: tiêu đề `Vi phạm n` + `Xoá dòng`. */
-function DongViPham({ d, k, nhieu, today, ct, defaultSkill, editing, sid, loi, lf, onSua, onXoa, chiNhac = false, vpId, anhO, baoAnh }: {
-  d: Dong; k: number; nhieu: boolean; today: string; ct: string | null; defaultSkill: string | null; editing: boolean;
+function DongViPham({ d, k, nhieu, today, ct, boMon, defaultSkill, editing, sid, loi, lf, onSua, onXoa, chiNhac = false, vpId, anhO, baoAnh }: {
+  d: Dong; k: number; nhieu: boolean; today: string; ct: string | null; /** Môn của chương trình có môn tự đặt (Đợt 50a). */ boMon: readonly string[] | null; defaultSkill: string | null; editing: boolean;
   /** N244: vi phạm đang sửa (ảnh tải ngay) · null = ghi mới (ảnh chờ, cha gọi `taiLen` sau khi lưu). */ vpId: number | null;
   anhO: MutableRefObject<Map<number, AnhO>>; baoAnh: (key: number, v: boolean) => void;
   /** Đang sửa nhắc nhở cũ: nhãn ô "Nhắc nhở". */ chiNhac?: boolean;
@@ -402,7 +402,7 @@ function DongViPham({ d, k, nhieu, today, ct, defaultSkill, editing, sid, loi, l
   const trungRows = !editing && sid ? (trung.data?.rows ?? []) : [];
   const cauTrung = cauCanhBaoTrung(trungRows, today, d.nhom);
 
-  const mon = monViPham(ct);
+  const mon = monViPham(ct, boMon);
   const monHien = d.daChonMon ? d.mon : (defaultSkill ? [defaultSkill] : d.mon);
   /* Dữ liệu cũ (vd. `pronunciation`, W1 ở lớp thường) vẫn hiện đúng tên khi sửa, dù không còn trong danh sách chọn. */
   const dsMon = [...mon, ...monHien.filter((s) => !mon.includes(s))];

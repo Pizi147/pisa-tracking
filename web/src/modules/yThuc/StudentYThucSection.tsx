@@ -11,7 +11,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { conXuLyDuoc, dauCuaSoLuat3, docThamSoHoSo, ngayNgan, ngayTheoGioVN, soHanGio, tangCuaDong, type BadgeTab } from '@shared/domain/index.ts';
 import { usePanelYThuc } from './panelYThuc.tsx';
 import { ChiTietViPham } from './ChiTietViPham.tsx';
-import type { CoordTurn } from './PhoiHopSosSection.tsx';
+import type { CoordTurn } from './kieuPhoiHop.ts';
 import { HopTinhHinh, NoiDungTinhHinh, daXuLyTinhHinh, type CheDoHop } from './TinhHinh.tsx';
 import { badgeCho } from './DongYt31.tsx';
 import { ChuBuoc, DongYtHv, Noi, NutBuoc } from './DongYtHv.tsx';

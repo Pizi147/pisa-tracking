@@ -1,13 +1,13 @@
 import { DS_JSON, db } from '../db.ts';
 import { ghiSoTheoLop } from '../phanTich/soNghiaVu.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
-import { tenLoaiBai, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
+import { monHocCua, khongCoTest, tenLoaiBai, ENTRY_SKILLS, PERMISSIONS, awaitingScore, chuanHoaMaLop, soSanhLop, kiemPhanCong, nhanKetThucVi, nhanTiepTheo, oPhanCong, pendingSkillsOf, laLienTuc, tenMonNgan, danhGiaDauRa, type AssessedSkill, type DoiChoPc, type SlotPhanCong, type PendingCell, type ProgrammeCode, type WorkScope, coMocTiepTheo, coMocTiepTheoThuong, mocKeTiep, NORMAL_LADDER, chuMonTruot, boTroKhiLen, nhanHuongNgan, trangThaiLichThi, type Huong, boMonTheoLuot, daGhiLuot, soTenViet, locLienHe, huyVangKn } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
 import { ganChuCaseThieu, type NhanViec } from '../cases/owner.ts';
 import {
-  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocKetThucLop, duocSuaLichLop, duocSuaThongTinLop, duocThemHv, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, phanCongGvDuoc, require_, scopeFor, vaiTaiChiNhanh,
+  boVaiBpxl, bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocKetThucLop, duocSuaLichLop, duocSuaThongTinLop, duocThemHv, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, phanCongGvDuoc, require_, scopeFor, vaiTaiChiNhanh,
   type Principal,
 } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -281,9 +281,12 @@ export function rosterIds(p: Principal, classId: number) {
 function hocVienCuaLop(p: Principal, classId: number, q?: string, ghiDanh?: number[]) {
   require_(p, PERMISSIONS.ATTEMPT_VIEW, { classId }, 'Lớp này nằm ngoài phạm vi bạn được xem.');
   const conn = db();
-  const cls = (coNho() ? lopDayDu().get(classId) : conn.prepare('SELECT status, lich_mt, route FROM classes WHERE id = ?').get(classId)) as any;   // TL-HVL: GET đọc bảng lớp đã nhớ
+  const cls = (coNho() ? lopDayDu().get(classId) : conn.prepare('SELECT status, lich_mt, route, moc_lap FROM classes WHERE id = ?').get(classId)) as any;   // TL-HVL: GET đọc bảng lớp đã nhớ
   const finished = cls?.status === 'finished';
   const params: unknown[] = [classId];
+  /* Đợt 50a: bảng lớp không có Test có cột Môn, Vi phạm — cùng câu; BPXL không xem Ý thức (N63 ⑤) nên không có số vi phạm. */
+  const khongTest = khongCoTest(cls), xemViPham = khongTest && can(boVaiBpxl(p), PERMISSIONS.STUDENT_VIEW, { classId });
+  const cotKhongTest = khongTest ? `, cy.mon_dang_ky${xemViPham ? ', (SELECT COUNT(*) FROM violations v WHERE v.student_id = s.id AND v.class_id = e.class_id AND v.chi_nhac = 0) AS so_vi_pham' : ''}` : '';
   /*
    * LỚP ĐÃ KẾT THÚC (Q22): bảng học viên đọc MỌI em từng học (mọi trạng thái enrollment), dòng
    * MỚI NHẤT mỗi em — chứ không chỉ em còn `active` (lớp finished thì không còn ai active).
@@ -296,7 +299,7 @@ function hocVienCuaLop(p: Principal, classId: number, q?: string, ghiDanh?: numb
                     ep.code AS exam_week_code, ep.week_start AS exam_week_start, tv.full_name AS tvv_ten,
                     /* Rà 11/11 G4-17: có quyết định chuyển lớp CHỜ từ lớp này — cùng câu (không thêm câu đọc). */
                     (SELECT json_object('lop', dc.code, 'tuan', l.tuan_bat_dau, ${cotMoc().map((c) => `'${c}', l.${c}`).join(', ')}) FROM lenh_chuyen_lop l LEFT JOIN classes dc ON dc.id = l.lop_dich_id
-                      WHERE l.student_id = s.id AND l.lop_nguon_id = e.class_id AND l.trang_thai = 'cho' LIMIT 1) AS lenh_chuyen
+                      WHERE l.student_id = s.id AND l.lop_nguon_id = e.class_id AND l.trang_thai = 'cho' LIMIT 1) AS lenh_chuyen${cotKhongTest}
                FROM enrollments e
                JOIN students s ON s.id = e.student_id
                LEFT JOIN users tv ON tv.id = s.consultant_user_id   -- PANEL-MC (D): TVV dưới tên HV — cùng câu, thêm một cột
@@ -322,7 +325,7 @@ function hocVienCuaLop(p: Principal, classId: number, q?: string, ghiDanh?: numb
   }
   /* N123: HV đang học trước, Lưu trữ sau; trong nhóm xếp tên kiểu Việt (tên → tên đệm → họ). */
   const students = (conn.prepare(sql).all(...params) as any[]).sort((x, y) => Number(x.archived_at != null) - Number(y.archived_at != null) || soTenViet(x.full_name, y.full_name));
-  return { conn, finished, lop: (cls ?? null) as { lich_mt: string | null; route: string | null } | null, students };
+  return { conn, finished, khongTest, lop: (cls ?? null) as { lich_mt: string | null; route: string | null } | null, students };
 }
 
 /** N254: KQ thi thật gần nhất của em Học tiếp (dòng "Thi thật" vùng mở rộng hồ sơ lớp). */
@@ -402,7 +405,7 @@ function docDongRoster(p: Principal, classId: number, hv: () => ReturnType<typeo
 /** Đợt 28b: đề nghị dời + người được giao chấm của ô điểm bảng HV lớp FT. Hồ sơ lớp có "Việc của tôi" thì không khai: `myWork` đọc điểm sớm hơn, lệch tập câu. */
 const docOBang = (classId: number, hv: () => ReturnType<typeof hocVienCuaLop>) => [() => pendingMovesFor([]), () => giaoCham()]
   .map((f) => () => { if (bangLop().get(classId)?.isFastTrack && hv().students.length) f(); });
-function dongRoster(p: Principal, classId: number, { conn, finished, students, lop }: ReturnType<typeof hocVienCuaLop>) {
+function dongRoster(p: Principal, classId: number, { conn, finished, khongTest, students, lop }: ReturnType<typeof hocVienCuaLop>) {
   if (!students.length) return [];
   const sids = students.map((s) => s.id);
   const vaiLop = vaiTaiChiNhanh(p, [bangLop().get(classId)?.branchId ?? null]);   // PR-27 A1: vai ở chi nhánh lớp → xem PH (`locLienHe`), 0 câu
@@ -515,7 +518,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, students, l
      * mở ra được mọi lớp em từng học.
      */
     /* HSL-KET-THUC-SO: lớp đã kết thúc — chỉ bài của CHÍNH lớp này (lộ trình đang chạy là của lớp em đang học). */
-    const list = (byStudent.get(s.id) ?? []).filter((a) => finished ? a.class_id === classId : !s.cycle_id || a.cycle_id === s.cycle_id);
+    const list = (byStudent.get(s.id) ?? []).filter((a) => finished || khongTest ? a.class_id === classId : !s.cycle_id || a.cycle_id === s.cycle_id);
     const timeline = list.map((a) => {
       const scores = bundle.scores.get(a.id) ?? [];
       const c = bundle.cases.get(a.id);
@@ -682,6 +685,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, students, l
        */
       scoring: isRatio ? 'ratio' : 'band',
       skills: prog?.skills ?? null,
+      ...(khongTest ? { monHoc: monHocCua(s.mon_dang_ky, prog?.skills ?? []), vaoLop: (s.enrollment_started_at ?? null) as string | null, ...(s.so_vi_pham == null ? {} : { viPham: s.so_vi_pham as number }) } : {}),
       scores,
       history,
       /*
@@ -812,7 +816,8 @@ function loTrinhDaChot(classId: number, ma: ProgrammeCode | null, ck: Map<number
 
 const docLopTongQuan = (classId: number) => db()
     .prepare(
-      `SELECT c.*, b.code AS branch_code, b.name AS branch_name FROM classes c
+      `SELECT c.*, b.code AS branch_code, b.name AS branch_name,
+              CASE WHEN c.moc_lap = 0 THEN EXISTS (SELECT 1 FROM assessment_attempts a WHERE a.class_id = c.id AND a.status != 'cancelled') END AS co_bai FROM classes c
          JOIN branches b ON b.id = c.branch_id WHERE c.id = ?`,
     )
     .get(classId) as any;
@@ -852,7 +857,7 @@ function docTongQuan(p: Principal, classId: number, ckCu: () => unknown): (() =>
 export function docHoSoLop(p: Principal, classId: number, co: (phan: string) => boolean, docCases: () => unknown): (() => unknown)[] {
   const hv = lan(() => hocVienCuaLop(p, classId));
   const cu = lan((): ReturnType<typeof hvCuCua> => (lopDayDu().get(classId)?.status === 'finished' ? new Map() : hvCuCua(p, classId)));
-  const hvCu = lan(() => (cu().size ? hvCuTheoGhiDanh(p, classId, cu()) : { conn: db(), finished: true, lop: null, students: [] }));
+  const hvCu = lan(() => (cu().size ? hvCuTheoGhiDanh(p, classId, cu()) : { conn: db(), finished: true, khongTest: false, lop: null, students: [] }));
   /* Nhóm HV cũ cần % Cuối khoá của cả HV đang học lẫn HV đã rời: đọc trước, Tổng quan và bảng HV dùng lại, không gửi câu thứ hai cho cùng lượt. */
   const ckCu = () => co('hvCu') && cu().size && programmeOfClass(classId)?.scoringMode === 'ratio' && cuoiKhoaTheoHocVien(classId, undefined, { daRoi: true });
   return [...(co('overview') ? docTongQuan(p, classId, ckCu) : []), ...(co('roster') ? [...docDongRoster(p, classId, hv, ckCu), ...(co('viecCuaToi') ? [] : docOBang(classId, hv))] : []), ...(co('hvCu') ? docDongRoster(p, classId, hvCu) : []), () => {
@@ -897,13 +902,15 @@ function classOverviewThat(p: Principal, classId: number) {
   };
   const summary = finished ? tomTatToiThieu() : listClassSummaries(p, { classId }).rows.find((r) => r.id === classId) ?? tomTatToiThieu();
   const assignments = docPhanCongLop(classId);
-  const skills = docKyNangLop(classId);
+  const kyNangLop = docKyNangLop(classId);
   /* PR-D: lịch đổi phân công đang chờ (hàng GV + Thông tin lớp › Phân công) + cờ "có góp ý tuần cũ" — MỘT câu (vế 2 là dòng cờ `gy`), không thêm lượt đọc. */
   const choVaGopY = docDoiChoVaGopY(classId);
 
   // Bộ kỹ năng của lớp lấy theo CHƯƠNG TRÌNH của lớp đó, không mặc định là bộ IELTS.
   const prog = programmeOfClass(classId);
   const classSkills = prog?.skills ?? [...ENTRY_SKILLS];
+  /* Đợt 50a: môn tự đặt theo thứ tự Quản trị xếp (bảng `class_skills` trả theo chữ cái). */
+  const skills = khongCoTest(cls) ? [...kyNangLop].sort((a, b) => classSkills.indexOf(a.skill) - classSkills.indexOf(b.skill)) : kyNangLop;
 
   /* Em ĐANG HỌC của lớp + Case của họ (lọc quyền) — dùng cho `soCaseMo` và badge `cho-duyet`/`qua-han` (cùng hàm với trang Học viên & Lớp). */
   const emDangHoc = emDangHocCua(classId);
@@ -927,6 +934,8 @@ function classOverviewThat(p: Principal, classId: number) {
     isFastTrack: cls.is_fast_track === 1, startDate: cls.start_date, note: cls.note,
     /** OV-6b2: lớp liên tục (PET, KET…) — web ẩn Lộ trình tiếp theo / Chuyển tiếp lớp / Cuối khoá. */
     lienTuc: laLienTuc(cls),
+    /** Đợt 50a: lớp không có Test; `coBai` = Head đã thêm bài nào chưa (chưa thì web ẩn Nhập điểm, dải số, khối điểm). */
+    ...(khongCoTest(cls) ? { khongCoTest: true, coBai: cls.co_bai === 1 } : {}),
     branchId: cls.branch_id, branchCode: cls.branch_code, branchName: cls.branch_name,
     programme: prog ? {
       code: prog.code, name: prog.name, weeks: prog.weeks, scoringMode: prog.scoringMode,

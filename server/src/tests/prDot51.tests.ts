@@ -324,7 +324,7 @@ export async function runPrDot51Tests(t: { check: any; assert: any; conn: any; P
     const g = GROUP_META as any;
     assert(/GĐCN\/CX gặp HV \(SOS\) hoặc CX\/GĐCN gặp PH \(vi phạm\)/.test(g.meeting_xep_lich.hint) && /SOS với HV: mặc định GĐCN, rồi CX\. Họp vi phạm với PH: mặc định CX, rồi GĐCN/.test(g.meeting_ket_qua.hint), 'gợi ý loại việc họp');
     const cu = /HV, PH nói gì|mời ai họp|hẹn họp ngày nào|gặp: đã thống nhất gì với HV \/ |gặp HV \(có thể cả|· CX ghi kết quả|HV hoặc HV \/ PH|BPXL xếp lịch họp · /;
-    for (const t of ['web/src/modules/congViec/KhoiGiaoViec.tsx', 'web/src/modules/yThuc/BangPhoiHop.tsx', 'web/src/modules/yThuc/PhoiHopSosSection.tsx', 'server/src/duyet/loaiYeuCau.ts', 'shared/domain/metrics.ts',
+    for (const t of ['web/src/modules/congViec/KhoiGiaoViec.tsx', 'web/src/modules/yThuc/BangPhoiHop.tsx', 'server/src/duyet/loaiYeuCau.ts', 'shared/domain/metrics.ts',
       'shared/domain/quyCheYThuc.ts', 'shared/huongDan/bpxl.ts', 'shared/huongDan/cx.ts', 'shared/huongDan/ql.ts', 'shared/huongDan/tvv.ts']) {
       const m = readFileSync(t, 'utf8').match(cu);
       assert(!m, `${t}: còn "${m?.[0]}"`);

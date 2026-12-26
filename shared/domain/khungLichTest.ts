@@ -1,3 +1,5 @@
+import { nhanLuotTuan } from './diemTheoLuot.ts';
+
 /**
  * KHUNG MẶC ĐỊNH CỦA LỊCH TEST (N471, chủ SP 25/12: mọi vai mở ra cả Fast Track lẫn lớp thường; thay "khung có bài của người xem" của OV-15b).
  * `null` = hiện CẢ HAI khung. Thứ tự: `loai` trên đường dẫn (`tat-ca` = cả hai) → khung của lớp trên đường dẫn → cả hai.
@@ -53,8 +55,8 @@ export function gopNoTheoLop<T extends DongNoGopVao>(ds: readonly T[], chamCheo:
     const luoi: LuoiNoLop[] = [...new Set(g.map(khoaLuoi))].map((k) => ({ kind: k || null, nhan: k ? g.find((d) => khoaLuoi(d) === k)!.dotLabel.split(' · ')[0] : 'Mock Test' }));
     const theoDot = new Map<string, LuotNo>();
     for (const d of g) {
-      const x = theoDot.get(d.dotLabel);
-      if (x) x.soHv += d.soHv; else theoDot.set(d.dotLabel, { dot: d.dotLabel, soHv: d.soHv, attemptId: d.attemptIds[0], kind: d.kind });
+      const dot = nhanLuotTuan({ nhan: d.dotLabel, tuanStart: d.weekStart }), x = theoDot.get(dot);   // Đợt 50a: nhiều bài cùng tên "Test" → kèm tuần, không cộng HV của hai bài
+      if (x) x.soHv += d.soHv; else theoDot.set(dot, { dot, soHv: d.soHv, attemptId: d.attemptIds[0], kind: d.kind });
     }
     const luot = [...theoDot.values()].sort((a, b) => b.soHv - a.soHv);
     return {

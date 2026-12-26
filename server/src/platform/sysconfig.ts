@@ -1,7 +1,7 @@
 import { db, tx } from '../db.ts';
 import {
   MA_CHUONG_TRINH_MOI, MON_CHON, MON_GOP, MT_TOI_DA, PERMISSIONS, QUYEN_SUY_RA_GV, RATIO_PASS_THRESHOLD, ROUTES as BUILTIN_ROUTES, ROUTE_NAME, docLichMt,
-  khoaMonNhap, laChuongTrinhGoc, lichMtGoc, lyDoCamVai, laMonRieng, maMonRieng, nhanBaiThuong, programmeOf,
+  khoaMonNhap, laChuongTrinhGoc, laNgay, lichMtGoc, lyDoCamVai, laMonRieng, maMonRieng, nhanBaiThuong, programmeOf,
 } from '../../../shared/domain/index.ts';
 import { badRequest, canXacNhan, chuTuDo, forbidden, loi, notFound, nowIso } from '../util.ts';
 import { clearScoringModeCache } from '../fasttrack/skillSchedule.ts';
@@ -138,8 +138,8 @@ export function saveProgramme(p: Principal, input: {
   skills?: unknown;
   /** OV-6b2: liên tục (`weeks` trống) — Checkpoint mỗi n tuần (1–52). Đợt 50a: 0 = không có Test (`weeks` có hoặc trống), Đạt từ luôn 0. */
   lapMoiTuan?: number | null;
-  /** Đợt 50a: Báo cáo PH mỗi tháng — chỉ chương trình không có Test; bật = tính từ hôm nay, tắt = giữ mọi chữ đã viết. Không gửi = giữ. */
-  baoCaoPh?: boolean;
+  /** Đợt 50a: Báo cáo PH mỗi tháng — chỉ chương trình không có Test; bật = tính từ hôm nay (gửi ngày = từ ngày đó), tắt = giữ mọi chữ đã viết. Không gửi = giữ. */
+  baoCaoPh?: boolean | string;
 }) {
   require_(p, PERMISSIONS.ADMIN_CONFIG, { anyScope: true }, 'Chỉ Quản trị hệ thống sửa được chương trình.');
   const conn = db();
@@ -280,12 +280,13 @@ function kiemMonSua(conn: any, code: string, scoring: string, v: unknown, choRon
   return mon.join() === hien.join() ? null : mon;
 }
 
-/** Đợt 50a: ngày bật Báo cáo PH sau lần lưu. Đang bật thì giữ ngày cũ. */
+/** Đợt 50a: ngày bật Báo cáo PH sau lần lưu. Đang bật thì giữ ngày cũ. Gửi ngày (≤ hôm nay) = bật lại từ ngày đó: Hoàn tác lần tắt nhầm. */
 function kiemBaoCaoPh(v: unknown, khongTest: boolean, had?: any): string | null {
-  if (v !== undefined && typeof v !== 'boolean') throw loiO('bao-cao-ph', 'Yêu cầu không hợp lệ');
+  const tuNgay = typeof v === 'string' && laNgay(v) && v <= demoToday() ? v : null;
+  if (v !== undefined && typeof v !== 'boolean' && !tuNgay) throw loiO('bao-cao-ph', 'Yêu cầu không hợp lệ');
   if (v && !khongTest) throw loiO('bao-cao-ph', 'Báo cáo PH mỗi tháng chỉ có ở chương trình không có Test.');
   const cu = khongTest ? had?.bao_cao_ph_tu ?? null : null;
-  return v === undefined ? cu : v ? cu ?? demoToday() : null;
+  return v === undefined ? cu : v ? cu ?? tuNgay ?? demoToday() : null;
 }
 function kiemLap(v: unknown): number {
   const n = Number(v);

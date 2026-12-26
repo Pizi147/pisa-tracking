@@ -389,7 +389,7 @@ function CauKq({ diem, ovr, target }: { diem: Record<KyNangThi, string>; ovr: nu
 function BangTongKet({ p, ten, hn, boThiThat }: { p: DiemLt; ten: string; hn: string; boThiThat?: boolean }) {
   const ngayHan = useNgayHan();
   const { ds, moc, ratio } = p;
-  const ks: ChonKn[] = [...((ratio ? ds.length > 1 : ds.length > 3) ? [OVERALL as ChonKn] : []), ...ds.map((r) => r.category as ChonKn)];
+  const ks: ChonKn[] = [...((ratio ? p.coOvr : ds.length > 3) ? [OVERALL as ChonKn] : []), ...ds.map((r) => r.category as ChonKn)];
   const coO = ks[0] === OVERALL, hai = ks.includes('writing1' as ChonKn) && ks.includes('writing2' as ChonKn), dv = p.cy.baseline?.dauVao ?? null;
   const vao = moc.find((m) => m.khoa === 'vao');
   const hang = [...moc.filter((m) => m !== vao && !(m.khoa === 'thi' && (boThiThat || !p.thiCua(m))))].reverse();

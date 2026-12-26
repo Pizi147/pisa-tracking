@@ -101,7 +101,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
   const lyDoGui = lyDo.trim() || undefined;
 
   const goi = async (force: boolean): Promise<string> => {
-    const goc = `/attempts/${attemptId}/skills/${skill}`;
+    const goc = `/attempts/${attemptId}/skills/${encodeURIComponent(skill)}`;
     switch (tt) {
       case 'dat-lich':
       case 'doi-lich':
@@ -116,7 +116,7 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
       case 'bao-vang': {
         /* OV-11a (CA3-1): một câu thông báo cho mọi cổng ghi vắng — nói đúng hậu quả máy chủ trả (`cauDaGhiVang`). */
         if (laThuong) {
-          const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${skill}`, { noShow: true, lyDo: lyDoGui });
+          const r = await api.put<any>(`/regular/attempts/${attemptId}/scores/${encodeURIComponent(skill)}`, { noShow: true, lyDo: lyDoGui });
           catVua = !!r?.daCat;
           vangVua = r?.khongDuThi ? { kq: 'khong-du-thi' } : r?.moved ? { kq: 'doi', tuanMoi: r.tuanMoi } : { kq: 'cho-o-kia' };
           return cauDaGhiVang(mon, hocVien ?? undefined, vangVua);
@@ -140,10 +140,10 @@ export function HopThaoTacMt({ thaoTac, attemptId, skill, ct, laThuong, quanLy, 
   const hoanTacVang = async () => {
     try {
       /* NHAP-DIEM-b: lớp thường cũng Hoàn tác (= gỡ "-", trả lịch tuần cũ) như gõ "-" ở lưới. */
-      if (laThuong) await api.put(`/regular/attempts/${attemptId}/scores/${skill}`, { noShow: false });
+      if (laThuong) await api.put(`/regular/attempts/${attemptId}/scores/${encodeURIComponent(skill)}`, { noShow: false });
       else for (const o of skill === 'writing' ? ['writing1', 'writing2'] : [skill]) {
         /* N161: vắng đã chốt gỡ cả buổi ở ô đầu (`goVang`) — không gọi ô sau (BPXL không có quyền ô điểm). */
-        const r = await api.put<any>(`/attempts/${attemptId}/scores/${o}`, { noShow: false });
+        const r = await api.put<any>(`/attempts/${attemptId}/scores/${encodeURIComponent(o)}`, { noShow: false });
         if (r?.goVang) break;
       }
       invalidate('/attempts'); invalidate('/classes'); invalidate('/ke-hoach-test'); invalidate('/my-work'); invalidate('/regular');

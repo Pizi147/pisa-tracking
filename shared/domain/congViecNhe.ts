@@ -38,6 +38,8 @@ export const NHAN_TAB_ADMIN: Record<string, string> = {
   'tat-ca': t('Mọi việc'), diem: t('Điểm'), 'bao-cao-ph': t('Báo cáo PH'), 'lich-thi': t('Lịch thi'), 'ho-so': t('Hồ sơ'), 'van-hanh': t('Vận hành'),
 };
 
+/** Thứ tự ô kỹ năng L R W S G; môn tự đặt ("Toán", "Lý", "Sử") đứng sau, giữ thứ tự vào (Đợt 50a). */
+const hangKn = (k: string): number => (/^[LRWSG](?:$|[12+])/.test(k) ? 'LRWSG'.indexOf(k[0]) : 9);
 /**
  * Admin (v23 ④ A1, PTA rà #2001): danh sách Điểm GỘP một dòng mỗi lớp · loại bài · tuần thi ("MB FT 101 · thiếu 6 bài" + chip L R W1 W2 S) — máy chủ trả
  * một dòng mỗi người phụ trách (khoá việc, làm thay theo người). Dòng gộp giữ khoá của dòng gấp nhất (bấm mở panel lớp — panel đọc lại mọi dòng gốc cùng lớp).
@@ -66,7 +68,7 @@ export function gopDiemAdmin<T extends {
     return {
       /* CV-4 (XM-9): `nguoiGop` — người giữ các phần của dòng gộp (khối đầu panel lưới ghi "Phụ trách"; trước ở bảng `PanelLopAdmin`). */
       ...dau, gopLop: true, owner: null, ownerId: null, studentId: null, emIds: em, count: em.length, nguoiGop: [...new Set(g.map((y) => y.owner).filter((x): x is string => !!x))],
-      kyNang: [...new Set(g.flatMap((y) => y.kyNang ?? []))].sort((a, b) => 'LRWSG'.indexOf(a[0]) - 'LRWSG'.indexOf(b[0]) || a.localeCompare(b)),
+      kyNang: [...new Set(g.flatMap((y) => y.kyNang ?? []))].sort((a, b) => hangKn(a) - hangKn(b) || (hangKn(a) < 9 ? a.localeCompare(b) : 0)),
       kns: [...new Set(g.flatMap((y) => y.kns ?? []))], knsQuaHan: [...new Set(g.flatMap((y) => y.knsQuaHan ?? []))],
       soBai: g.reduce((n, y) => n + (y.soBai ?? 0), 0), due: g.map((y) => y.due).filter(Boolean).sort()[0] ?? null,
     } as T;

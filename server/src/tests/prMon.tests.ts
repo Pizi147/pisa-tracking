@@ -401,7 +401,7 @@ export async function runPrMonTests(t: YThucTestKit) {
   });
   check('MON (rà) · luật lưới lớp thường không viết cứng "Writing, Speaking"; lưới Pre FOU không hiện % dưới ô', () => {
     assert(!/Writing, Speaking chấm theo thang điểm/.test(doc('web/src/modules/test/LichTestTab.tsx')), 'Lịch Test còn chữ cứng');
-    assert(/chiChuKetQua=\{CHUONG_TRINH_KHONG_CHIA_MON\.includes/.test(doc('web/src/modules/cham/LuoiThuong.tsx')), 'lưới Pre FOU còn % dưới ô');
+    assert(/chiChuKetQua=\{laKhongChiaMon\(/.test(doc('web/src/modules/cham/LuoiThuong.tsx')), 'lưới Pre FOU còn % dưới ô');
     assert(!/ASSESSED_SKILL_LABEL/.test(doc('server/src/worklist/mywork.ts')), 'mywork còn tra ASSESSED_SKILL_LABEL');
   });
 }

@@ -12,7 +12,7 @@ import { ChamSpeakingMuc } from './ChamSpeakingMuc.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import {
   CASE_CATEGORY_SHORT, CHAM_CHEO, chiaMucTab, mucCuaViec, gopLuuTru, KHOA_CHAM_SPEAKING, LOAI_HAN_CUA_VIEC, demPhamVi, donViDem, bacDu, nhanMucCv, deadlineView, laCham, laKhan, laViecChamCheo, mucHanDong, tuanLich, type MucTab,
-  mauMuc, tenViecDu, chuDuTen, type TenViecDu,
+  mauMuc, tenMonNgan, tenViecDu, chuDuTen, type TenViecDu,
   TEN_GAN_TVV, tenGon,
 } from '@shared/domain/index.ts';
 import { kemGio } from '@shared/domain/hienThiNgay.ts';
@@ -539,19 +539,19 @@ function tuanDong(it: WorkItem): string | null {
   const tuan = new Set(ds.map((x) => MA_TUAN.exec(x.contextLabel ?? '')?.[1] ?? (x.tuanThi ? tuanLich(x.tuanThi) : null)));
   return tuan.size === 1 ? [...tuan][0] : null;
 }
-function dongDiem(it: WorkItem): { n: number; mon: string } | null {
+function dongDiem(it: WorkItem): { n: number; /** Ô kỹ năng; Đợt 50a: môn tự đặt ghi tên môn ("Toán", "Văn/Sử & Địa"), không mã `m:`. */ mon: string[] } | null {
   if (it.group !== 'score' || !it.classCode) return null;
   const ds = laCham(it);
   const em = new Set(ds.flatMap((x) => x.emIds ?? (x.studentId !== null ? [x.studentId] : [])));
   const kns = [...new Set(ds.flatMap((x) => x.kns ?? (x.kn ? [x.kn] : [])))].sort((x, y) => thuKn(x) - thuKn(y));
-  return { n: em.size || it.count || 0, mon: kns.map((k) => MON_GON[k] ?? k).join(' ') };
+  return { n: em.size || it.count || 0, mon: kns.filter((k) => k !== 'tong_hop').map((k) => MON_GON[k] ?? tenMonNgan(null, k)) };   // CV-M1: Tổng hợp (một môn duy nhất) không có ô
 }
 
 /**
  * Ô THÔNG TIN — MỘT thứ tự cho mọi dòng, cha lẫn con (chủ SP 25/11): `{tuần} - {loại test} · {chi tiết…} · {GV}`.
  * Loại test chỉ ghi khi đề mục chưa nói (`loaiDaNoi`: Chấm Speaking); không có tuần thì loại đứng đầu, không dấu "-" treo.
  */
-const LOAI_THI = /^(?:(?:Progress|Final)(?: Test)?(?: \d+ ?%)?|Checkpoint|Mock(?: Test)?|MT\d+|Case)$/;
+const LOAI_THI = /^(?:(?:Progress|Final)(?: Test)?(?: \d+ ?%)?|Checkpoint|Test|Mock(?: Test)?|MT\d+|Case)$/;
 export function xepTin(mau: readonly string[], loaiDaNoi: boolean, tuan: string | null): string[] {
   let loai: string | null = null;
   let tuanTin = tuan;
@@ -607,8 +607,7 @@ const TEN_KN: Record<string, string> = { L: 'Listening', R: 'Reading', W: 'Writi
 function kyNangO(it: WorkItem, diem: ReturnType<typeof dongDiem>): readonly string[] {
   if (it.group !== 'score' && (it.kn === 'writing1' || it.kn === 'writing2')) return [it.kn === 'writing1' ? 'W1' : 'W2'];
   /* B3-10: bàn giao môn đã xong — môn chỉ có trong tên máy chủ ("Bàn giao môn R"); ba dòng cùng lớp không giống hệt nhau. */
-  const mon = diem ? diem.mon.split(' ') : /^Bàn giao môn ([^·]+)/.exec(it.tieuDe)?.[1].trim().split(', ') ?? [];
-  return it.kyNang ?? mon.filter((k) => /^[LRWSG][12]?(?:\+[LRWSG])?$/.test(k));
+  return it.kyNang ?? diem?.mon ?? /^Bàn giao môn ([^·]+)/.exec(it.tieuDe)?.[1].trim().split(', ') ?? [];
 }
 /** Cột Phụ trách. Đợt 39a-3: dòng gộp của Admin có 2, 3 GV thì ghi tên gọn, xuống dòng thay vì cắt; rê chuột thấy đủ họ tên. */
 const OPt = ({ it, ten }: { it: WorkItem; ten: string }) => (it.nguoiGop && it.nguoiGop.length > 1
@@ -714,7 +713,7 @@ function DongA({ it, muc, cha, ...dong }: ChungDong & { it: WorkItem; /** Tên �
         </span>
         <span className="cvA-ct" title={chu || undefined}>
           {/* Ô HV đang ghi tên việc thì ô Việc chỉ còn đầu việc và mẩu nhạt. */}
-          <OViec ten={laTenViec ? { ...ten, viec: '' } : ten} kn={cham ? (maLopCham.length === 1 && diem ? diem.mon.split(' ').filter(Boolean) : []) : kyNangO(it, diem)}>
+          <OViec ten={laTenViec ? { ...ten, viec: '' } : ten} kn={cham ? (maLopCham.length === 1 && diem ? diem.mon : []) : kyNangO(it, diem)}>
             {doiCham.length > 0 && <span className="cv-doi" title={pt} onClick={(e) => e.stopPropagation()}><ODoiCham key={doiCham.map((m) => `${m.classId}|${m.kn}|${m.tuan}`).join(',')} ds={doiCham} chu={it.mine ? t('Bạn') : pt} ghiLop={maLopCham.length > 1} /></span>}
           </OViec>
           {kt && <span className="cv-kt-them whitespace-nowrap text-faint">{kt}</span>}{it.choGvSua && !daXong && <span className="ml-2 inline-flex align-middle"><TheChoGv chu={it.statusLabel ?? undefined} /></span>}

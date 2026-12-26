@@ -188,7 +188,7 @@ export function DiemKyNang({ studentId, ten, cy, attempts, rows, lopQua, loTrinh
         <>
           <div className="hs-diem">
             <div className="min-w-0" style={{ '--hs-cot': cot } as CSSProperties}>
-              <div className="hs-kn-dau" aria-hidden><span>{t('Kỹ năng')}</span>{baLan.map((m, i) => <span key={i} className={i === cuoiLan ? 'moi' : 'cu'} title={m.ten}>{ngan(m)}</span>)}{coLop && <span className="lop">{t('Bài trên lớp')}</span>}</div>
+              <div className="hs-kn-dau" aria-hidden><span>{t('Kỹ năng')}</span>{baLan.map((m, i) => <span key={i} className={i === cuoiLan ? 'moi' : 'cu'} title={m.ten}>{m.nhan === 'Test' && m.tuan ? m.tuan : ngan(m)}</span>)}{coLop && <span className="lop">{t('Bài trên lớp')}</span>}</div>
               <ul className="hs-ds-kn">
                 {coOvr && dong(OVERALL, 'Overall', baLan.at(-1)?.du ? nho(t('{du} kỹ năng', { du: baLan.at(-1)!.du! })) : null)}
                 {ds.map((r) => dong(r.category, tenKn(r), boHoc(r.category) || (mon && !ratio && !mon.includes(r.category)) ? nho(t('Không học')) : caseMo(r) ? nho(t('Case đang mở'), 'vang') : null))}

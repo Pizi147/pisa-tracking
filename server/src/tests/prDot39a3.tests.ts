@@ -307,4 +307,17 @@ export async function runPrDot39a3Tests(t: YThucTestKit) {
     /* Admin đọc "Tất cả" rồi lọc tại máy; Đã xong của một GV chỉ có việc chấm (đường máy chủ còn trả cả vi phạm, Case). */
     assert(/!chiChamDiem && typeof nguoi === 'number' \? String\(nguoi\) : 'tat-ca'/.test(tab) && /chiChamDiem && xemMotGv\) qsDx\.set\('loai', 'score'\)/.test(tab), 'màn: Chọn người của Admin');
   }));
+
+  /* ------------------------------------------------------------------ Sau khi PTA rà · ghép Đợt 50a-2 (môn tự đặt, bài "Test") */
+  check('D39a3-12 · lớp không có Test: bài tên "Test" (không "Checkpoint"), môn tự đặt ghi tên môn thành MỘT chip, đứng sau L R W S G', () => {
+    const bai = (kn: string, no = 101) => w(`score:${kn}`, { group: 'score', tieuDe: `Nhập điểm ${kn.slice(2)}`, classCode: 'MB TOAN 01', kind: 'checkpoint', attemptNo: no, contextLabel: 'Test W2 SEP', studentId: null, emIds: [1, 2], kns: [kn] });
+    la3('Chấm Test | Test | W2 SEP', chu(d.tenViecDu(bai('m:Toán'))), 'chấm'); la3('Chấm Test | Checkpoint | W2 SEP', chu(d.tenViecDu({ ...bai('m:Toán', 2), contextLabel: 'Checkpoint W2 SEP' })), 'PET');
+    la3('Chấm Test · Test', thuNhac.dongThu([{ ...bai('m:Toán'), urgency: 'overdue', mine: true }])[0]?.ten.split(' (')[0] ?? '', 'thư');
+    la3('Mô tả Case | Test | W2 SEP', chu(d.tenViecDu({ ...caseP, contextLabel: 'Test' })), 'Case');
+    const chip = (it: any) => [...(ve({ muc: [{ key: 'x', label: 'Mục', items: [it] }], dem: new Map([['x', { n: 1, quaHan: 0, ganHan: 0 }]]), soHien: 50, onOpen() {}, chon: null, xong: new Set(), moTrang: () => false, moCaDong: () => false, theoDoi: () => false }) as string).matchAll(/class="cv-kn"[^>]*>([^<]*)</g)].map((m) => m[1]);
+    assert(chip(bai('m:Văn/Sử & Địa')).join('|') === 'Văn/Sử &amp; Địa', JSON.stringify(chip(bai('m:Văn/Sử & Địa'))));
+    assert(!chip({ ...bai('tong_hop'), kind: 'final' }).length, 'Tổng hợp không có ô (CV-M1)');
+    const g = (kyNang: string[], owner: string) => ({ key: owner, group: 'score', classId: 1, kind: 'checkpoint', tuanThi: 'W1', studentId: null, urgency: 'normal', kyNang, ownerId: 1, owner });
+    assert(d.gopDiemAdmin([g(['Toán', 'Lý'], 'A'), g(['S', 'Sử'], 'B'), g(['R', 'L'], 'C')])[0].kyNang.join() === 'L,R,S,Toán,Lý,Sử', 'dòng gộp Admin');
+  });
 }
