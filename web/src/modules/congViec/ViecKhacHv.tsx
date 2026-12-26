@@ -2,8 +2,10 @@ import { createContext, useContext, useMemo } from 'react';
 import { LOAI_HAN_CUA_VIEC, bacDu, tenViecDu, viecKhacCua } from '@shared/domain/index.ts';
 import { t } from '@shared/i18n/index.ts';
 import { MuiChev } from '../../ui/HangNhom.tsx';
+import { boChuRoi } from '../../ui/KhungPanel.tsx';
 import { ChipHan } from '../../ui/Nhan.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
+import { dongDiem, kyNangO } from './DanhSachViec.tsx';
 import { TenGon } from './TenGon.tsx';
 import { lamTaiCho } from './lamTaiCho.ts';
 
@@ -20,8 +22,8 @@ export function ViecKhacHv({ it }: { it: WorkItem }) {
       <summary>{t('Việc khác với HV này · {n}', { n: ds.length })}<MuiChev mo={false} /></summary>
       <ul>{ds.map((x) => {
         const v = tenViecDu(x);
-        return <li key={x.key}><button type="button" data-khoa={x.key} onClick={() => c.mo(x)}>
-          <span className="vk-ten">{v.viec && bacDu(v.viec)}{v.dau && <b> {bacDu(v.dau)}</b>}{x.kyNang?.map((k) => <span key={k} className="cv-kn">{k}</span>)}</span>
+        return <li key={x.key}><button type="button" data-khoa={x.key} onClick={() => boChuRoi(() => c.mo(x))}>
+          <span className="vk-ten">{v.viec && bacDu(v.viec)}{v.dau && <b> {bacDu(v.dau)}</b>}{kyNangO(x, dongDiem(x)).map((k) => <span key={k} className="cv-kn">{k}</span>)}</span>
           <span className="vk-ai">{x.mine ? t('Bạn') : x.owner && <TenGon ten={x.owner} />}</span>
           <ChipHan loai={LOAI_HAN_CUA_VIEC[x.group] ?? 'viec-van-hanh'} han={x.due} gio={x.gio} />
         </button></li>;

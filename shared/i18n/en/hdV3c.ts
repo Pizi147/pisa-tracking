@@ -136,7 +136,7 @@ export const EN_HD_V3C = {
   'Bấm <b>Xuất Excel lớp</b> hoặc <b>Xuất PDF lớp</b>; từng HV: cột <b>Xuất</b> › <b>Excel</b> / <b>PDF</b>.': 'Tap <b>Class Excel</b> or <b>Class PDF</b>; per student: the <b>Export</b> column › <b>Excel</b> / <b>PDF</b>.',
   'Bạn chỉ xem và xuất; viết báo cáo là việc của giáo viên.': 'You only view and export; writing the report is the teacher task.',
   'Đầu hồ sơ: <b>⋯ › Kết quả thi thật</b> (lộ trình FT hoặc KET / PET).': 'Top of the profile: <b>⋯ › Real exam result</b> (FT or KET / PET pathway).',
-  'Đầu hồ sơ: <b>⋯ › Kết quả thi thật</b> (lộ trình FT hoặc KET / PET), hoặc <b>Cập nhật kết quả thi thật ›</b> ở khối <b>Cần chú ý</b>.': 'Top of the profile: <b>⋯ › Real exam result</b> (FT or KET / PET pathway), or <b>Update real exam result ›</b> in the <b>Needs attention</b> block.',
+  'Đầu hồ sơ: <b>⋯ › Kết quả thi thật</b> (lộ trình FT hoặc KET / PET), hoặc dòng <b>Nhập KQ</b> thi thật ở khối <b>Công việc</b>.': 'Top of the profile: <b>⋯ › Real exam result</b> (FT or KET / PET pathway), or the real exam <b>Enter result</b> row in the <b>Tasks</b> block.',
   'Có kết quả: <b>Bước tiếp</b> ngay trong cùng panel (Lộ trình mới · Học tiếp · Kết thúc).': 'With a result: <b>Next step</b> in the same panel (New pathway · Continue studying · Finish).',
   '⋯ <b>Thao tác khác</b> › <b>Sửa thông tin học viên</b>: bảng cả lớp, sửa nhiều HV một lần.': '⋯ <b>More actions</b> › <b>Edit student info</b>: a whole-class table, edit many students at once.',
   'Mở tab <b>Báo cáo</b> (FT: <b>Báo cáo tháng/tuần</b>), chọn đợt ở chip đầu tab.': 'Open tab <b>Report</b> (FT: <b>Monthly/weekly report</b>), pick the round in the chip on top.',

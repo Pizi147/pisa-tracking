@@ -177,7 +177,7 @@ export const EN_HD_V3B = {
   '<b>⋯ › + Học viên</b>: thêm HV vào lớp (dán Excel được).': '<b>⋯ › + Student</b>: add students to the class (Excel paste works).',
   '<b>Chọn nhiều học viên</b> → <b>Chuyển lớp…</b> · <b>Tạm dừng / Kết thúc học</b> · <b>Huỷ chuyển lớp</b> · <b>Xoá</b>.': '<b>Select students</b> → <b>Class transfer…</b> · <b>Pause / End study</b> · <b>Cancel transfer</b> · <b>Delete</b>.',
   'Một HV: điểm, Case, ý thức, lộ trình; sửa, chuyển lớp, tạm dừng.': 'One student: scores, Cases, conduct, pathway; edit, transfer, pause.',
-  'Khối <b>Cần chú ý</b>: dòng <b>Chọn bước tiếp ›</b>; hoặc <b>⋯ › Bước tiếp…</b>.': 'The <b>Needs attention</b> block: row <b>Choose next step ›</b>; or <b>⋯ › Next step…</b>.',
+  'Khối <b>Công việc</b>: dòng <b>Chọn bước tiếp</b>; hoặc <b>⋯ › Bước tiếp…</b>.': 'The <b>Tasks</b> block: row <b>Choose next step</b>; or <b>⋯ › Next step…</b>.',
   'Tab <b>Ý thức & Phối hợp</b>: ghi vi phạm của HV này.': 'Tab <b>Conduct & SOS</b>: log this student’s incidents.',
   'Chọn dòng, <b>Lưu vi phạm</b>.': 'Pick the row, <b>Save incident</b>.',
   'Phối hợp SOS của HV': 'SOS coordination of a student',
