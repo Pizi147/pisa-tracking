@@ -46,7 +46,7 @@ import { tenBaiLop } from '../normal/regular.ts';
 import { CON_VAI_BPXL, KHONG_TVV_SQL, conVaiO, headCua, nguoiNhanTuDong } from './nguoiNhan.ts';
 import { coTheChotLoTrinh } from '../classes/quyenChuyenLop.ts';
 import { nhanTinHetHieuLuc } from '../classes/lienPhongBan.ts';
-import { LY_DO_CHO_DUYET_BO, laChonBuoc, BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, tenBaoPh, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, kyHieuKyNang, tenMon, TEN_VIEC_NHAN_TIN, tuLopCu } from '../../../shared/domain/index.ts';
+import { LY_DO_CHO_DUYET_BO, laChonBuoc, BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, VAI_GDCN, VAI_LEAD_TVV, tenBaoPh, tenTin, veGiBaoPh, giaoCuaDong as giaoCuaDongChung, khoaCoKhan, khoaDongGiao, nhanTienDoVh, kyHieuKyNang, tenMon, TEN_VIEC_NHAN_TIN, tuLopCu } from '../../../shared/domain/index.ts';
 import { BANG_KHUNG, CN_KHUNG, LOAI_KHUNG, NHAN_KHUNG, SID_KHUNG, giaoCua, giaoKhung, laKhung, type GiaoKhung, type LoaiKhung } from './khungViec.ts';
 import { dongMacDinh } from './dongMacDinh.ts';
 import { chuCuaLan, docQuyenMoTaLan, lanCuaViecXong, quyenMoTaLan, suaMoTaLan } from '../yThuc/xuLy.ts';
@@ -1029,7 +1029,7 @@ export function baoTheoDoiLo(loai: LoaiTheoDoi, ds: readonly TinTheoDoi[], boi: 
       /* N295 ㉑: tin gộp kể việc của nhiều việc chính SOS → đuôi "+": một lượt tự xong không được gỡ tin này (`xetTuXongSos`). */
       if (truoc && noi !== truoc.noi && !truoc.tin.dedupKey!.endsWith('+')) truoc.tin.dedupKey += '+';
       if (truoc) { truoc.viec.push(o); truoc.tin.title = `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${gop(truoc.viec)}`; continue; }
-      tin.push({ nhom, userId: uid, kind: 'giao_viec', title: o.tieuNguoi?.get(uid) ?? `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${kin?.ten ?? o.tieuDe}`, body: quaChinh || (kin && !o.bl) ? null : o.chiTiet?.slice(0, 160) ?? null,
+      tin.push({ nhom, userId: uid, kind: 'giao_viec', title: o.tieuNguoi?.get(uid) ?? `${o.nhan ?? NHAN_SU_KIEN[o.suKien]} · ${kin?.ten ?? tenTin(loai, o.tieuDe)}`, body: quaChinh || (kin && !o.bl) ? null : o.chiTiet?.slice(0, 160) ?? null,
         entityType: o.studentId ? 'student' : null, entityId: o.studentId ?? null, dedupKey: `gv:${loai}:${o.id}:${o.suKien}:${o.khoa}`, tay: o.tay, cuaBan: o.traLoi?.includes(uid),
         duong: o.duongNguoi?.get(uid) ?? quaChinh ?? (laRieng ? o.duongRieng : null) ?? o.duong ?? `${duongTinViec(loai, o.id, giu.has(`${o.id}:${uid}`), uid)}${o.bl ? `&bl=${o.bl}` : ''}` });
       dau.set(`${uid}:${o.studentId}`, { tin: tin.at(-1)!, viec: kin ? [] : [o], noi });
@@ -1048,12 +1048,16 @@ const chuongSua = (v: Viec, khoa: string) => (db().prepare(`SELECT title FROM no
 const khoaSua = (p: Principal) => `${p.userId}:${khungSua(Date.now())}`;
 /** Đợt 28b: câu đọc của `baoSuaXong` khai trước. */
 export const docBaoSuaXong = (v: Viec, p: Principal): (() => unknown)[] => [() => chuongSua(v, khoaSua(p)), () => themMacDinh(v), ...docTheoDoiLo(v.loai, [v.id], false)];
+/** Các mục đã ghi trong tin "A đã sửa …" của việc này. Tin gửi trước Đợt 39f mang tên cũ của việc. Không phải tin của việc → rỗng. */
+export function mucDaSua(title: string | undefined, dau: string, loai: LoaiTheoDoi, tieuDe: string): string[] {
+  const duoi = [tenTin(loai, tieuDe), tieuDe].map((x) => ` · ${x}`).find((x) => title?.endsWith(x));
+  return duoi && title!.startsWith(dau) ? title!.slice(dau.length, -duoi.length).split(', ') : [];
+}
 export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
   const khoa = khoaSua(p), dau = `${p.fullName ?? 'Ai đó'} đã `;
   /* S8 (PTA 09/12): chuông gộp GIỮ đủ việc đã làm trong khung — "A đã sửa kết quả, bỏ hoàn thành · việc" (trước: chữ mới đè chữ cũ). MỘT câu đọc. */
   const cu = chuongSua(v, khoa);
-  const duoi = ` · ${v.tieuDe}`;
-  const ds = cu?.startsWith(dau) && cu.endsWith(duoi) ? cu.slice(dau.length, -duoi.length).split(', ') : [];
+  const ds = mucDaSua(cu, dau, v.loai, v.tieuDe);
   if (!ds.includes(muc)) ds.push(muc);
   return baoTheoDoiLo(v.loai, [{ id: v.id, suKien: 'sua', nhan: `${dau}${ds.join(', ')}`, tieuDe: v.tieuDe, khoa,
     studentId: v.studentId, them: [...v.phuTrach, ...themMacDinh(v)], phuTrach: v.phuTrach }], p.userId).get(v.id) ?? new Set();
@@ -1062,13 +1066,14 @@ export function baoSuaXong(v: Viec, p: Principal, muc: string): Set<number> {
  *  chỉ bỏ mục này, hết mục thì xoá chuông). Khoá theo chỉ mục `dedup_key` (GLOB tiền tố).
  *  N401 ⑪: có `luc` = chỉ khung của lượt lúc đó, chỉ tin CHƯA ĐỌC. Trả người có tin vừa rút. */
 export function thuSuaXong(v: Viec, p: Pick<Principal, 'userId' | 'fullName'>, muc: string, luc?: string): number[] {
-  const dau = `${p.fullName ?? 'Ai đó'} đã `, duoi = ` · ${v.tieuDe}`, da: number[] = [];
+  const dau = `${p.fullName ?? 'Ai đó'} đã `, da: number[] = [];
   for (const r of db().prepare(`SELECT id, title, user_id FROM notifications WHERE dedup_key GLOB ?${luc ? ' AND read_at IS NULL' : ''}`)
     .all(`gv:${v.loai}:${v.id}:sua:${p.userId}:${luc ? khungSua(Date.parse(luc)) : '*'}`) as { id: number; title: string; user_id: number }[]) {
-    if (!r.title.startsWith(dau) || !r.title.endsWith(duoi)) continue;
+    const co = mucDaSua(r.title, dau, v.loai, v.tieuDe);
+    if (!co.length) continue;
     da.push(r.user_id);
-    const ds = r.title.slice(dau.length, -duoi.length).split(', ').filter((x) => x !== muc);
-    if (ds.length) db().prepare('UPDATE notifications SET title = ? WHERE id = ?').run(`${dau}${ds.join(', ')}${duoi}`, r.id);
+    const ds = co.filter((x) => x !== muc);
+    if (ds.length) db().prepare('UPDATE notifications SET title = ? WHERE id = ?').run(`${dau}${ds.join(', ')} · ${tenTin(v.loai, v.tieuDe)}`, r.id);
     else db().prepare('DELETE FROM notifications WHERE id = ?').run(r.id);
   }
   return da;
@@ -1097,7 +1102,7 @@ export const duongTinViec = (loai: LoaiTheoDoi, id: number, phuTrach: boolean, u
 /** Một tin riêng (người vừa nhận / mất việc) — không gửi chính người thao tác. */
 const tinRieng = (uids: readonly number[], boi: number, v: Viec, title: string, khoa: string | number, nhom: NhomTin = 'biet') => {
   for (const uid of new Set(uids)) if (uid !== boi && conLam(uid)) {
-    notify({ nhom, userId: uid, kind: 'giao_viec', title: `${title} · ${v.tieuDe}`, entityType: v.studentId ? 'student' : null, entityId: v.studentId,
+    notify({ nhom, userId: uid, kind: 'giao_viec', title: `${title} · ${tenTin(v.loai, v.tieuDe)}`, entityType: v.studentId ? 'student' : null, entityId: v.studentId,
       dedupKey: `gv:${v.loai}:${v.id}:giao:${khoa}:${uid}`, duong: duongTinViec(v.loai, v.id, nhom === 'viec', uid) });   // 'viec' = "Việc về lại bạn" (người nhận)
   }
 };
@@ -1276,7 +1281,7 @@ function baoHeadChotHo(p: Principal, v: ReturnType<typeof docViec>, loai: LoaiGi
   if (!head) return;
   const khoa = `chot-ho:${id}`;
   if (pt !== null && pt !== head && !coTheChotLoTrinh(loadPrincipal(pt), id)) {
-    if (head !== p.userId) notify({ nhom: 'viec', userId: head, kind: 'giao_viec', title: `Bạn sẽ chốt: ${v.tieuDe}`, entityType: 'class', entityId: id, dedupKey: khoa, duong: '/cong-viec' });
+    if (head !== p.userId) notify({ nhom: 'viec', userId: head, kind: 'giao_viec', title: `Bạn sẽ chốt: ${tenTin(v.loai, v.tieuDe)}`, entityType: 'class', entityId: id, dedupKey: khoa, duong: '/cong-viec' });
   } else db().prepare('DELETE FROM notifications WHERE user_id = ? AND dedup_key = ? AND read_at IS NULL').run(head, khoa);
 }
 
@@ -1838,7 +1843,7 @@ export function ghiKhan(loai: LoaiTheoDoi, id: number, khan: boolean, khanCu: bo
     if (!khan) { db().prepare(`DELETE FROM notifications WHERE dedup_key LIKE ? AND read_at IS NULL`).run(`gv:${loai}:${id}:khan:%`); return; }
     const da = baoTheoDoi(loai, id, boi, { suKien: 'khan', tieuDe: o.tieuDe, khoa: aid, studentId: o.studentId, phuTrach: o.nguoiNhan });
     for (const uid of new Set(o.nguoiNhan)) if (uid !== boi && !da.has(uid)) {
-      notify({ nhom: 'viec', userId: uid, kind: 'giao_viec', title: `${NHAN_SU_KIEN.khan} · ${o.tieuDe}`, entityType: o.studentId ? 'student' : null, entityId: o.studentId,
+      notify({ nhom: 'viec', userId: uid, kind: 'giao_viec', title: `${NHAN_SU_KIEN.khan} · ${tenTin(loai, o.tieuDe)}`, entityType: o.studentId ? 'student' : null, entityId: o.studentId,
         dedupKey: `gv:${loai}:${id}:khan:${aid}`, duong: duongTinViec(loai, id, true, uid) });   // người phụ trách theo luật
     }
   });

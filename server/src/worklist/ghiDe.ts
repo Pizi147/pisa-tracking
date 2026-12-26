@@ -12,7 +12,7 @@
  */
 import { db, tx } from '../db.ts';
 import { nhoTheoBang } from '../platform/nguCanhRequest.ts';
-import { PERMISSIONS, VAI_GDCN, tinRutViec } from '../../../shared/domain/index.ts';
+import { PERMISSIONS, VAI_GDCN, tenTinDong, tinRutViec } from '../../../shared/domain/index.ts';
 import { bangLop, can, loadPrincipal, teachesClass, type Principal } from '../permissions.ts';
 import { HttpError, badRequest, forbidden, notFound, nowIso } from '../util.ts';
 import { notify, writeAudit, type NhomTin } from '../platform/audit.ts';
@@ -252,7 +252,7 @@ export function doiGhiDe(p: Principal, loaiVao: unknown, body: { khoa?: unknown;
     /* Bấm thử Đợt 7: tin mở đúng việc (`?viec=` khoá) + mã lớp trong tiêu đề (người nhận biết việc nào). */
     const lop = c.classId ? (db().prepare('SELECT code FROM classes WHERE id = ?').get(c.classId) as any)?.code ?? null : null;
     /* Đợt 25c: bài chấm / Báo cáo PH nêu đủ kỹ năng hoặc phần · lượt · tuần hoặc đợt. */
-    const ten = [viec?.tieuDe ?? TEN[c.loai], c.loai === 'cham' && viec?.luotNhan, viec?.contextLabel, lop].filter(Boolean).join(' · ');
+    const ten = viec ? tenTinDong({ ...viec, studentId: null, classCode: lop }) : [TEN[c.loai], lop].filter(Boolean).join(' · ');
     const tin = (uid: number, title: string, nhom: NhomTin, duong: string, tay = false) => {
       if (uid === p.userId || chuaBiet.has(uid)) return;
       notify({ nhom, userId: uid, kind: 'giao_viec', title, entityType: 'viec_khoa', entityId: id, dedupKey: `ghi-de:${id}:${aid}`, duong, tay, han: nhom === 'viec' ? viec?.due : null });
