@@ -24,7 +24,10 @@ export async function napWeb(tep: string): Promise<any> {
 }
 
 /** Vẽ `DanhSachViec` thật ra HTML (cách của `scripts/kiem-khuon-panel.mjs`). */
-export async function napDanhSach(): Promise<(props: any) => string> {
+export const napDanhSach = async (): Promise<(props: any) => string> => (await napVe('DanhSachViec')).ve;
+/** `LopCuaToi.tsx`: hàm dựng chip + `ve` vẽ cả khối. */
+export const napLopCuaToi = (): Promise<any> => napVe('LopCuaToi');
+async function napVe(ten: string): Promise<any> {
   const { build } = await import('esbuild' as string);
   const phien = path.join(GOC, 'web/src/lib/session.tsx');
   const goi = await build({
@@ -32,8 +35,10 @@ export async function napDanhSach(): Promise<(props: any) => string> {
       import { renderToStaticMarkup } from 'react-dom/server';
       import { MemoryRouter } from 'react-router-dom';
       import { SessionCtx } from './lib/session.tsx';
-      import { DanhSachViec } from './modules/congViec/DanhSachViec.tsx';
-      export const ve = (p) => renderToStaticMarkup(<MemoryRouter><SessionCtx.Provider value={{ session: { user: { id: 7, fullName: 'Người Xem' } } }}><DanhSachViec {...p} /></SessionCtx.Provider></MemoryRouter>);` },
+      import * as goc from './modules/congViec/${ten}.tsx';
+      export * from './modules/congViec/${ten}.tsx';
+      const Khoi = goc.${ten};
+      export const ve = (p) => renderToStaticMarkup(<MemoryRouter><SessionCtx.Provider value={{ session: { user: { id: 7, fullName: 'Người Xem' } } }}><Khoi {...p} /></SessionCtx.Provider></MemoryRouter>);` },
     bundle: true, write: false, platform: 'node', external: ['react', 'react-dom'], format: 'cjs', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}', 'process.env.NODE_ENV': '"production"' },
     loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.woff2': 'empty' }, alias: { '@shared': path.join(GOC, 'shared') },
     plugins: [{ name: 'phien', setup: (b: any) => b.onLoad({ filter: /lib[\\/]session\.tsx$/ }, () => ({ loader: 'tsx', contents: `${fs.readFileSync(phien, 'utf8')}\nexport { SessionCtx };`, resolveDir: path.dirname(phien) })) }],
@@ -48,7 +53,7 @@ export async function napDanhSach(): Promise<(props: any) => string> {
   new Function('require', 'module', 'exports', goi.outputFiles[0].text)(can, m, m.exports);
   [g.localStorage, g.sessionStorage] = cu;
   if (moiTruong === undefined) delete process.env[MT]; else process.env[MT] = moiTruong;
-  return m.exports.ve;
+  return m.exports;
 }
 export const chuCua = (html: string) => html.replace(/<span[^>]*sr-only[^>]*>[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 

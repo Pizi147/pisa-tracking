@@ -1165,12 +1165,14 @@ export function HoTroHocVienTab() {
     /* N274: Lưu trữ — việc xong cũ hơn 30 ngày, mang nhóm / chữ tìm / người đang xem. */
     [...mucCot(tabs.filter((x) => KHONG_VIEC.has(x.key))), { key: 'luu-tru', nhan: t('Lưu trữ'), so: null, den: duongLuuTru }],
   ];
-  const doiNhom = (k: string) => boChuRoi(() => {
+  /** `lop`: chip "Lớp của tôi" đặt / bỏ luôn ô lọc lớp; không truyền thì giữ lớp đang lọc. */
+  const doiNhom = (k: string, lop?: number | null) => boChuRoi(() => {
     const khan = k === 'khan';   // N337: Khẩn cấp là một mục — danh sách xuyên nhóm (`loc=khan`)
     const next = new URLSearchParams(params); next.set('nhom', khan ? 'tat-ca' : k); next.delete('loai'); next.delete('the');
     if (khan) next.set('loc', 'khan');
     else if (['khan', 'da-giao'].includes(next.get('loc') ?? '')) next.delete('loc');   // mockup b9: bấm một nhóm = thôi lọc Khẩn cấp, Đã giao
-    boViecLac(next, (x) => (khan ? khopLocNhanh(x, 'khan', homNay) : trongTabK(x, k)));
+    if (lop) next.set('lop', String(lop)); else if (lop === null) next.delete('lop');
+    boViecLac(next, (x) => (khan ? khopLocNhanh(x, 'khan', homNay) : trongTabK(x, k)) && viecCuaLop(x, lop ?? null));
     setParams(next, { replace: true });
   });
   /* N338 (mockup v54): đủ chỗ — tìm · của ai · Chọn người · Mọi lớp · Trạng thái ba nút sát phải; gọn — tìm · Trạng thái (ô xổ) · Lọc. */
@@ -1345,7 +1347,7 @@ export function HoTroHocVienTab() {
             /* GD-1 (mockup v21 ① K1, K7): GV chưa chọn việc → "Lớp của tôi" (thay ô "Chọn một việc"); cả khi tab hết việc, GV chưa có lớp, đang tải, lỗi. */
             <>
               {/* NHẸ HƠN (đặc tả mục 0 "bỏ dải số"): bỏ dòng "Sắp tới" — Test kế đã ở cột của Lớp của tôi. */}
-              <LopCuaToi dong={dongLop} dangTai={!error && !data} onMo={(x) => boChuRoi(() => mo(x))}
+              <LopCuaToi dong={dongLop} dangTai={!error && !data} dangLoc={{ tab, lop: lopLoc }} onLoc={(k, lop) => { doiNhom(k, lop); setXemLop(false); }}
                 loi={error ? <ErrorState message={error.message} hint={error.hint} status={error.status} onRetry={reload} /> : null} />
               {/* BAO-PH-SAP-MO (chủ SP 24/11): "Báo cáo PH sắp mở" có lại chỗ — một dòng nhỏ dưới bảng, ô số mở hộp danh sách cũ (dữ liệu `sapToi` của `/my-work`). */}
               {!error && <BaoCaoPhSapMo sapToi={data?.sapToi} />}

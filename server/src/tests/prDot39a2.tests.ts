@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chuCua, napDanhSach, napWeb } from './prDot25d.tests.ts';
+import { chuCua, napDanhSach, napLopCuaToi, napWeb } from './prDot25d.tests.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot39a2Tests(t: YThucTestKit) {
@@ -166,6 +166,7 @@ export async function runPrDot39a2Tests(t: YThucTestKit) {
   /* ------------------------------------------------------------------ Việc 4 · dòng Chấm Test */
   const { moSangTest, lamTaiCho } = await napWeb('lamTaiCho.ts'), { xepDeHien } = await napWeb('vuaXong.ts');
   const { timDongTheoKhoa }: any = await import('../worklist/moViec.ts');
+  const lct = await napLopCuaToi();
   let soMa = 0;
   const cham = (lop: number, tuan: string, o: any = {}): any => ({
     key: `score:${lop}|mock|p${tuan === CU ? 1 : 2}|u7${o.duoi ?? ''}`, group: 'score', kind: 'mock', urgency: 'overdue', due: addDays(tuan, 9 + soMa++ % 2), studentId: null, studentName: `Lớp MB FT 0${lop}`, classId: lop, classCode: `MB FT 0${lop}`,
@@ -208,6 +209,19 @@ export async function runPrDot39a2Tests(t: YThucTestKit) {
     const [x] = xep([cham(1, CU, { chuTim: ['CP FT 088', 'MT0'] }), cham(2, CU)]);
     for (const chu of ['mb ft 02', 'mt0', 'cp ft 088']) assert(d.khopTimViec(x, chu), chu);
     assert(d.viecCuaLop(x, 2) && !d.viecCuaLop(x, 9), 'lọc lớp');
+  });
+
+  /* ------------------------------------------------------------------ Việc 5 · chip Lớp của tôi */
+  check('D39a2-10 chip · lớp có 2 việc chấm, 1 việc SOS → một chip "Học thuật 3"; bấm = lọc hạng mục + lớp, bấm lại = bỏ cả hai; danh sách còn đúng 3 việc, Chấm Test đứng đầu; BPXL thấy "Xếp lịch họp"', () => {
+    const viec = (group: string, o: any = {}) => ({ ...cham(7, TRUOC), key: `${group}:${JSON.stringify(o)}`, group, studentId: 70, studentName: 'HV Mẫu', tuanThi: null, soBai: undefined, kind: undefined, emIds: undefined, tieuDe: '', ...o });
+    const ds = [cham(7, TRUOC), cham(7, CU), viec('phoi_hop_sos', { key: 'phoi_hop:1' }), cham(8, TRUOC)], chip = lct.chipViecLop(ds, 7);
+    nhu(chip.map((c: any) => `${c.nhan} ${c.so}`), ['Học thuật 3'], 'chip');
+    nhu([lct.bamChipLop({ tab: 'tat-ca', lop: null }, chip[0].tab, 7), lct.bamChipLop({ tab: 'case-hoc-thuat', lop: 7 }, chip[0].tab, 7), lct.bamChipLop({ tab: 'case-hoc-thuat', lop: 8 }, chip[0].tab, 7)], [['case-hoc-thuat', 7], ['tat-ca', null], ['case-hoc-thuat', 7]], 'bấm');
+    const con = ds.filter((x) => d.tabCuaViec(x) === 'case-hoc-thuat' && d.viecCuaLop(x, 7)), muc = d.chiaMucTab(con);
+    assert(con.length === 3 && muc[0].key === 'cham-test', JSON.stringify(muc.map((m: any) => m.key)));
+    nhu(['case-hoc-thuat', 'y-thuc'].map((tab) => lct.chipViecEm([viec('meeting_xep_lich', tab === 'y-thuc' ? { xuLyId: 3 } : { phoiHopId: 3 })]).map((c: any) => [c.tab, c.nhan])[0]), [['case-hoc-thuat', 'Xếp lịch họp'], ['y-thuc', 'Xếp lịch họp']], 'BPXL');
+    const html = lct.ve({ dong: [{ classId: 7, code: 'MB FT 07', mon: ['R'], chuNhiem: false, test: null, chip }], dangLoc: { tab: 'case-hoc-thuat', lop: 7 }, onLoc() {}, dangTai: false, loi: null });
+    assert(/aria-pressed="true"[^>]*title="3 việc"/.test(html), html.slice(-700));
   });
 
   void fileURLToPath; void classId;
