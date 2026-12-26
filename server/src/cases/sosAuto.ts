@@ -3,7 +3,7 @@ import { capNhatMoTaLuc } from '../migrate/prNgayXong0711.ts';
 import { maNhomHopLe, cauHinh, DANH_MUC_DOI,
   CASE_DISMISS_REASONS, CASE_DISMISS_REASON_LABEL, CONFIRM_EDIT_REASON, URGENCY_LEVELS, academicSupportFor, caseTopicLabel, coNguoiPa, issueBranchOf, MOC_QUY_CHE_SOS, tenMonNgan,
   hanXacNhan, issuesForTopic, kiemGhiRoKhac, laKhac, mocQuyChe, ngay, reasonNeedsText, tenCaseSos, hanKhiDat, hanKhiDoiMoc, hanKyGhiKetQua, hanTuNgay, kyMoiTuNgay, canKy4Tuan, paKyCua, MOC_DAT_KY_VONG, HAN_HANG,
-  type AcademicSupportPreset, type AcademicSupportSpan, type CaseDismissReason, type MilestoneKind, nhanBaiThuong, duocHoanTacPa, quyCheNangHon, canHeadDuyetGiu, LUA_CHON_PA, TRAN_CHU, vuotTran, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, gonMau, LY_DO_TU_CHOT_PA, LUOT_DA_XOA_SQL, CHU_TOI_THIEU_CASE } from '../../../shared/domain/index.ts';
+  type AcademicSupportPreset, type AcademicSupportSpan, type CaseDismissReason, type MilestoneKind, nhanBaiThuong, duocHoanTacPa, quyCheNangHon, canHeadDuyetGiu, LUA_CHON_PA, TRAN_CHU, TRAN_CHU_DAI, vuotTran, MAU_MO_TA_CASE, MAU_NOI_DUNG_PA, chuThat, gonMau, LY_DO_TU_CHOT_PA, LUOT_DA_XOA_SQL, CHU_TOI_THIEU_CASE } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
 import { addDays, badRequest, canXacNhan, conflict, diffDays, isIsoDate, loi, forbidden, notFound, nowIso } from '../util.ts';
 import type { Principal } from '../permissions.ts';
@@ -254,14 +254,21 @@ function datHanPaTuNgay(ds: readonly any[], ngay: string): void {
  * GIỮ PA đang chạy khi MT mới còn SOS (N331, N334) — đường `chon: 'giu'` của Xác nhận PA, và `/giu-pa-gv` của web cũ.
  *   · Có PA cùng loại quy chế mới → xong ngay, không qua Head: PA quy chế chờ "Đổi PA", PA đã tới mốc kéo theo quy chế mới, PA GV cùng loại mang dấu quy chế.
  *   · Không PA nào cùng loại → thẻ `giu_pa_gv` cho Head (đối tượng = PA quy chế chờ, hạn 3 ngày — quá hạn chốt theo GV); mốc kéo lúc duyệt.
- * Lý do không bắt buộc (Q3), ≤ 500 ký tự (N35). Quyền như Xác nhận PA.
+ * Lý do không bắt buộc (Q3), ≤ 500 ký tự (N35). Đợt 42a: `nhanXet` (nhận xét kỳ này, không bắt buộc) vào dòng lịch sử Case; thành thẻ Head thì làm lý do khi chưa có lý do. Quyền như Xác nhận PA.
  */
-export function giuPaGv(p: Principal, qId: number, input: { lyDo?: unknown } = {}, o: { chiGhi?: boolean } = {}) {
+export function giuPaGv(p: Principal, qId: number, input: { lyDo?: unknown; nhanXet?: unknown } = {}, o: { chiGhi?: boolean } = {}) {
   if (o.chiGhi) return giuPaGvGoc(p, qId, input, o);
   /* Rà chặn cứng ⑦: Case đã hoàn thành → hỏi rồi Mở lại Case cùng giao dịch (thay câu chặn "Case đã đóng"). */
   return moLaiRoiLam(p, caseCuaPa(qId), 'Case đã hoàn thành — mở lại Case rồi chọn PA?', () => giuPaGvGoc(p, qId, input, o));
 }
-function giuPaGvGoc(p: Principal, qId: number, input: { lyDo?: unknown }, o: { chiGhi?: boolean }) {
+/** Nhận xét kỳ này lúc chọn PA ở SOS mới: chữ, trống được. */
+function docNhanXetKy(v: unknown): string | null {
+  if (v == null) return null;
+  if (typeof v !== 'string') throw badRequest('Nhận xét không hợp lệ.');
+  if (v.trim().length > TRAN_CHU_DAI) throw loi(400, '{label} quá dài (tối đa {max} ký tự).', { label: 'Nhận xét', max: TRAN_CHU_DAI });
+  return v.trim() || null;
+}
+function giuPaGvGoc(p: Principal, qId: number, input: { lyDo?: unknown; nhanXet?: unknown }, o: { chiGhi?: boolean }) {
   const conn = db();
   const docQ = () => conn.prepare(`SELECT iv.*, sc.status AS case_status, sc.student_id AS sid FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE iv.id = ?`).get(qId) as any;
   const kiem = () => {
@@ -279,6 +286,7 @@ function giuPaGvGoc(p: Principal, qId: number, input: { lyDo?: unknown }, o: { c
   /* GD-3 (mockup v21 K4b, chủ SP 14/11): ô Lý do — vẫn không bắt buộc (Q3); N35: quá 500 ký tự báo, không cắt lặng. */
   const lyDo = typeof input.lyDo === 'string' ? input.lyDo.trim() || null : null;
   if (lyDo && lyDo.length > 500) throw badRequest('Lý do tối đa 500 ký tự.');
+  const nhanXet = docNhanXetKy(input.nhanXet);
   docKhiMo([docQ, ...docChoCase(p, () => q0.case_id), ...docChoChonPa(p, q0), () => dongBoTrangThaiCase(q0.case_id)]);
   return tx(() => {
     const q = kiem();
@@ -287,13 +295,13 @@ function giuPaGvGoc(p: Principal, qId: number, input: { lyDo?: unknown }, o: { c
     if (!ds.length) throw paVuaXong();
     const cung = ds.filter((g) => g.kind === q.kind);
     if (canHeadDuyetGiu(ds.map(sangPaChay), { loai: q.kind, mocQuyChe: q.moc_quy_che })) {
-      const id = taoYeuCau(conn, { loai: 'giu_pa_gv', doiTuongLoai: 'intervention', doiTuongId: q.id, hocVienId: q.sid, nguoiXin: p.userId, lyDo,
+      const id = taoYeuCau(conn, { loai: 'giu_pa_gv', doiTuongLoai: 'intervention', doiTuongId: q.id, hocVienId: q.sid, nguoiXin: p.userId, lyDo: lyDo ?? nhanXet,
         duLieu: { paGv: ds.map((g) => g.id), kindQ: q.kind, kindG: ds[0].kind } });
       if (id == null) throw badRequest('Đã gửi Head duyệt rồi.');
       conn.prepare('UPDATE case_interventions SET superseded_by = ?, updated_at = ? WHERE id = ?').run(ds[0].id, nowIso(), q.id);
       dongBoTrangThaiCase(q.case_id);
       ghiNhatKy({ actorUserId: p.userId, action: 'case.plan.giu_pa_gv', entityType: 'case_intervention', entityId: q.id, entityLabel: `Case ${q.case_id} · ${q.kind}`,
-        after: { yeuCau: id, paGv: ds.map((g) => g.id), lyDo } });
+        after: { yeuCau: id, paGv: ds.map((g) => g.id), lyDo: lyDo ?? nhanXet } });
     } else {
       const chon = theoDoiChon(ds, q.case_id, () => {
         keoPaToiMoc(ds, q);
@@ -303,7 +311,7 @@ function giuPaGvGoc(p: Principal, qId: number, input: { lyDo?: unknown }, o: { c
           ganDauQuyChe(cung[0], { span: q.moc_quy_che }, p.userId, ngayTinhMoc(cung[0], q.moc_quy_che, demoToday()));
         }
         conn.prepare(`UPDATE case_interventions SET status = 'completed', completed_date = ?, closed_reason = 'doi_pa', superseded_by = ?, updated_at = ? WHERE id = ?`).run(demoToday(), cung[0].id, nowIso(), q.id);
-        ghiLichSuChon(q, 'giu', ds, p.userId);
+        ghiLichSuChon(q, 'giu', ds, p.userId, null, nhanXet);
       });
       dongBoTrangThaiCase(q.case_id);
       xetXongPa({ caseId: q.case_id });
@@ -827,6 +835,7 @@ export type VaoXacNhanPa = {
   batDau?: unknown;
   /** N331: HV còn PA đang chạy ở kỹ năng này → bắt buộc: Chạy thêm · Thay (`thayIds`) · Giữ (`lyDo` cho Head). Không PA nào chạy: không gửi. */
   chon?: unknown; thayIds?: unknown; lyDo?: unknown;
+  /** Đợt 42a: nhận xét kỳ này (SOS mới, quy chế cùng loại) → dòng lịch sử Case. */ nhanXet?: unknown;
 };
 /** Đợt 28a (N437): cả lần xác nhận đi giao dịch gộp (`ghiGop`, db.ts); luật và câu ghi ở các hàm dưới. */
 export const xacNhanPaQuyChe = (...a: Parameters<typeof xacNhanPaGop>): ReturnType<typeof xacNhanPaGop> => ghiGop(() => xacNhanPaGop(...a));
@@ -890,7 +899,7 @@ function xacNhanPaQuyCheGoc(p: Principal, interventionId: number, input: VaoXacN
     const chon = ds.length ? theoDoiChon(ds, iv.case_id, () => {
       for (const g of thay) thayPa(g, iv, p.userId);
       keoPaToiMoc(ds.filter((g) => !thay.includes(g)), iv);
-      ghiLichSuChon(iv, thay.length ? 'thay' : 'them', thay, p.userId);
+      ghiLichSuChon(iv, thay.length ? 'thay' : 'them', thay, p.userId, null, docNhanXetKy(input.nhanXet));
     }) : null;
     /* N157 (chủ SP 09/12): PA quy chế chạy CÙNG PA của GV — tối đa 3 PA đang chạy, kiểm sau khi trừ PA bị thay. */
     if (soPaDangChay(iv.case_id, iv.id) >= TOI_DA_PA_CHAY) throw badRequest(LY_DO_DU_PA);

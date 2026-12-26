@@ -353,4 +353,48 @@ export async function runPrDot42a1Tests(t: any) {
     const pn = ma('web/src/modules/congViec/PanelViec.tsx'), kh = ma('web/src/modules/yThuc/KhoiChonBuoc.tsx'), doiKh = kh.slice(kh.indexOf('export function useDoiBuoc'));
     assert(pn.includes('<MucDoiBuoc d={doi} />') && /onSua=\{doi\.co \? doi\.mo : undefined\}/.test(pn) && !/useApi/.test(doiKh), 'web chưa nối Đổi bước, hoặc gọi thêm khi mở khung');
   }));
+
+  // ---------------------------------------------------------------- Việc 6 · SOS mới, PA cùng loại chỉ xác nhận
+  const sosAuto: any = await import('../cases/sosAuto.ts');
+  const paCua = (id: number) => all('SELECT * FROM case_interventions WHERE case_id = ? ORDER BY id', id), paCho = (id: number) => paCua(id).find((x) => x.preset === 1 && x.status === 'planned' && !x.confirmed_at);
+  const lsPa = (id: number) => all(`SELECT new_value AS v FROM sos_case_history WHERE case_id = ? AND field = 'chon_pa' ORDER BY id`, id).map((x) => x.v as string);
+  const caseDt = (p: any, id: number) => { xoaNho(); return cases.caseDetail(p, id).interventions.find((x: any) => x.chonPa)?.chonPa ?? null; };
+  /** Case L có PA quy chế đang chạy từ lượt một, lượt hai lại lên SOS → PA chạy `cu`, PA chờ `q`. */
+  const sosMoi = (o1: object, o2: object) => {
+    cham(MT1, 0, o1); mo(HEAD);
+    const id = caseCua('L').id as number;
+    goi(HEAD, () => sosAuto.xacNhanPaQuyChe(HEAD, paCho(id).id, { description: 'Tập trung dạng điền từ, nghe chép 20 phút mỗi ngày.' }));
+    cham(MT2, 1, o2); mo(HEAD, [], [], MT2);
+    xoaNho();
+    return { id, cu: paCua(id).find((x) => x.status === 'started'), q: paCho(id) };
+  };
+  const NX = 'Đã quen dạng điền từ, còn sai chính tả.';
+  check('42a1-6a · SOS mới, quy chế cùng loại PA đang chạy: xác nhận kèm nhận xét thì xong ngay, không thẻ Head; PA cũ chạy tới mốc mới, PA chờ khép, lịch sử Case có nhận xét; Hoàn tác về như trước', thu(() => {
+    const { id, cu, q } = sosMoi(CAO, CAO);
+    assert(cu && q && cu.kind === q.kind, `dựng: ${JSON.stringify(paCua(id).map((x) => [x.kind, x.status, x.preset]))}`);
+    bang(caseDt(HEAD, id).canHead, false, 'cùng loại');
+    for (const [ten, nx] of [['quá dài', 'x'.repeat(10_001)], ['không phải chữ', { a: 1 }]] as [string, unknown][]) assert(loiCua(() => sosAuto.giuPaGv(HEAD, q.id, { nhanXet: nx }))?.status === 400, `nhận xét ${ten}`);
+    const truoc = caDb();
+    goi(HEAD, () => sosAuto.giuPaGv(HEAD, q.id, { nhanXet: `  ${NX} ` }));
+    const cu2 = one('SELECT * FROM case_interventions WHERE id = ?', cu.id), q2 = one('SELECT * FROM case_interventions WHERE id = ?', q.id);
+    bang([all(`SELECT 1 FROM yeu_cau_duyet WHERE loai = 'giu_pa_gv' AND doi_tuong_id = ?`, q.id).length, cu2.status, cu2.moc_tu_luot, q2.status, q2.closed_reason], [0, 'started', MT2, 'completed', 'doi_pa'], 'sau khi xác nhận');
+    const dong = lsPa(id).at(-1)!;
+    assert(new RegExp(`^Giữ .+ · MT${SO2} SOS \\d · ${NX}$`).test(dong), `lịch sử: ${dong}`);
+    goi(HEAD, () => sosAuto.hoanTacXacNhanPa(HEAD, q.id));
+    const k = khacDb(truoc, caDb()); assert(!k, `Hoàn tác còn khác:\n${k}`);
+    goi(HEAD, () => sosAuto.giuPaGv(HEAD, q.id, {}));
+    assert(/ SOS \d$/.test(lsPa(id).at(-1)!), `không nhận xét: ${lsPa(id).at(-1)}`);
+  }));
+  check('42a1-6b · quy chế khác loại: vẫn một thẻ Head, lý do giữ nguyên; chỉ có nhận xét (PA vừa đổi ở nơi khác) thì nhận xét thành lý do, không mất chữ', () => {
+    for (const [than, ly] of [[{ lyDo: LY, nhanXet: NX }, LY], [{ nhanXet: NX }, NX]] as [object, string][]) thu(() => {
+      const { id, q } = sosMoi({}, CAO);
+      bang(caseDt(HEAD, id).canHead, true, `khác loại (${paCua(id).map((x) => x.kind)})`);
+      goi(HEAD, () => sosAuto.giuPaGv(HEAD, q.id, than));
+      bang(all(`SELECT ly_do FROM yeu_cau_duyet WHERE loai = 'giu_pa_gv' AND trang_thai = 'cho' AND doi_tuong_id = ?`, q.id).map((x) => x.ly_do), [ly], 'thẻ Head');
+    })();
+  });
+  check('42a1-6c · web: khung xác nhận chỉ khi cùng loại và chưa bấm "Đổi phương án"; hai ô chữ là nháp riêng', () => {
+    const w = ma('web/src/modules/yThuc/CaseSosControls.tsx');
+    assert(/const cungLoai = !!cp && !cp\.canHead && !doiPa;/.test(w) && w.includes('{cp && !cp.canHead && <SosMoi ') && w.includes('{cp && o && !cungLoai && <KhoiChonPa ') && w.includes('useNhap(`nhan-xet-ky:${pa.id}`'), 'khung xác nhận PA cùng loại');
+  });
 }

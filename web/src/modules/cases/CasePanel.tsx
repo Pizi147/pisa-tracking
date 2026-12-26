@@ -33,7 +33,7 @@ import type { CaseLuot } from '../yThuc/kieu.ts';
 import { nhatKyPa, ngayNgan, ngayTheoGioVN, quyCheMoTaCase, quyCheXacNhanS } from '@shared/domain/index.ts';
 import { LichSuGap } from '../../ui/LichSuThayDoi.tsx';
 import { FormDoiPa, useDoiPa } from './DoiPa.tsx';
-import { BaoHoanTac, BaoHoanTacPa, CanLam, NUT_MO, NutChu, TruongDoc, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
+import { BangMau, BaoHoanTac, BaoHoanTacPa, CanLam, NUT_MO, NutChu, TruongDoc, type DaLuuPanel } from '../../ui/KhuonViec.tsx';
 import { ChonNguoi } from '../../ui/PeoplePicker.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
 import { KhoiChonPa, dongSosMoi, type ODaChon } from '../yThuc/KhoiChonPa.tsx';
@@ -1330,10 +1330,6 @@ const kyCuaLanGhi = (f: any, homNay: string): string | null => (f ? (f.cycleDue 
 /** Chữ có nhãn mẫu thành hàng của bảng; chữ cũ không nhãn mang tên ô (không có tên thì một ô). */
 const hangMau = (chu: string | null | undefined, mau: Mau, ten: string | null = null): [string | null, ReactNode][] => tachMau(dichDu(chu ?? ''), mau).map(([n, x]) => [n ? dich(n) : ten, <ChuNhe chu={x} />]);
 
-/** Bảng hai cột có đường kẻ (khung v75 `.a-bb`): nhãn trên nền nhạt, chữ bên phải. */
-function BangMau({ hang }: { hang: readonly (readonly [string | null, ReactNode])[] }) {
-  return hang.length === 0 ? null : <dl className="bang-mau">{hang.map(([n, x], i) => <Fragment key={i}>{n && <dt>{n}</dt>}<dd className={n ? undefined : 'ca-hang'}>{x}</dd></Fragment>)}</dl>;
-}
 
 const SO_KY_HIEN = 3;
 /** Các kỳ đã ghi của PA trong thẻ (khung v75), cũ trước mới sau; nhiều hơn ba thì gập kỳ cũ. PA Tutor dùng `KetQuaDaGhi` (có dòng tutor). */
