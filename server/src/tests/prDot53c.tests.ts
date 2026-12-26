@@ -13,6 +13,8 @@ export async function runPrDot53cTests(t: any) {
   const them = (sql: string, ...a: unknown[]) => Number(chay(sql, ...a).lastInsertRowid);
   const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); } };
 
+  const d: any = await import('../../../shared/domain/index.ts');
+
   // ---------------------------------------------------------------- Việc 10 · Trả lại của lộ trình cũ
   const baoPh: any = await import('../yThuc/baoPhTvv.ts');
   const tl: any = await import('../yThuc/traLai.ts');
@@ -46,8 +48,104 @@ export async function runPrDot53cTests(t: any) {
     bang([xem().coTheTraLai, the()], [false, false], 'lộ trình cũ, sau khi rút');
   }));
 
+  // ---------------------------------------------------------------- Khôi phục kết quả cuối đóng lại Case · GV hoàn tác, phần GVCN xin còn
+  const cases: any = await import('../cases/cases.ts');
+  const intake: any = await import('../classes/intake.ts');
+  const accounts: any = await import('../platform/accounts.ts');
+  const { khoiPhucRac } = await import('../platform/khoiPhucRac.ts') as any;
+  const { emailThu } = await import('../seed/emailThu.ts');
+  const { voiXacNhan } = await import('../platform/nguCanhRequest.ts');
+  const { tx, chayHenNgay } = await import('../db.ts') as any;
+  const CUON = new Error('cuộn lại');
+  /** Mở giao dịch bằng `tx` như máy chủ thật rồi cuộn lại. */
+  const that = (fn: () => void) => () => { try { xoaNho(); tx(() => { fn(); throw CUON; }); } catch (e) { if (e !== CUON) throw e; } finally { xoaNho(); } };
+  const xong = <T>(kq: T): T => { chayHenNgay(); xoaNho(); return kq; };
+  const TB = all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`).map((r) => r.name as string).filter((b) => !['audit_logs', 'ghi_dao', 'demo_config', 'moc_he_thong', 'report_periods', 'thung_rac'].includes(b));
+  const chup = () => new Map(TB.map((b) => [b, all(`SELECT rowid AS __r, * FROM "${b}" ORDER BY rowid`).map((r) => JSON.stringify(r))]));
+  const nhuCu = (truoc: Map<string, string[]>, ten: string) => {
+    const sau = chup(), khac = [...truoc].flatMap(([b, cu]) => { const c = new Set(cu), n = new Set(sau.get(b)); return [...cu.filter((x) => !n.has(x)).map((x) => `${b} − ${x.slice(0, 500)}`), ...sau.get(b)!.filter((x) => !c.has(x)).map((x) => `${b} + ${x.slice(0, 500)}`)]; });
+    assert(!khac.length, `${ten}: còn khác (${khac.length}):\n      ${khac.slice(0, 6).join('\n      ')}`);
+  };
+  const HEAD = P.mbManager, GV = P.lrTeacher, KL = 'HV nghe số đúng nhiều hơn';
+  let so = 0;
+  const caseMoi = (topic = 'listening', p: any = GV) => {
+    const ten = `Thử D53c HV ${++so}`;
+    intake.commitIntake(P.admin, { classId: classId('MB FT 101'), rows: [{ fullName: ten, target: 6.5, email: emailThu(), dob: '2010-01-01' }], idempotencyKey: `d53c-${so}` });
+    const sid = one('SELECT id FROM students WHERE full_name = ?', ten).id as number;
+    const id = xong(cases.reportIssue(p, { studentId: sid, topic, primaryCode: d.issuesForTopic(topic)[0].code, title: 'Thử D53c', summary: 'HV bỏ sót số ở Section 2.', idempotencyKey: `d53c-c-${so}` })).id as number;
+    return { sid, id };
+  };
+  const themPa = (caseId: number, cot: Record<string, unknown> = {}, p: any = GV) => {
+    xong(cases.recordIntervention(p, caseId, { kind: 'self_study', description: 'Tự học nghe chép 15 phút', status: 'started', startedDate: TODAY }));
+    const id = one('SELECT MAX(id) id FROM case_interventions WHERE case_id = ?', caseId).id as number;
+    for (const [k, v] of Object.entries(cot)) chay(`UPDATE case_interventions SET ${k} = ? WHERE id = ?`, v, id);
+    return id;
+  };
+  /** PA quy chế đang chạy; `cuoi`: mốc hôm qua, lần ghi tới là kết quả cuối. */
+  const paQc = (caseId: number, cuoi = false, p: any = GV) => themPa(caseId, { preset: 1, confirmed_at: `${TODAY}T01:00:00.000Z`, followup_due: addDays(TODAY, cuoi ? -1 : 20), action_due: addDays(TODAY, cuoi ? -1 : 6), moc_quy_che: 'one_month' }, p);
+  const fCuoi = (paId: number) => one('SELECT MAX(id) id FROM case_followups WHERE intervention_id = ?', paId).id as number;
+  const ghiCuoi = (paId: number, p: any = GV) => { xong(voiXacNhan(() => cases.updateResult(p, paId, { outcome: 'partial', note: KL, cuoi: { ket: 'ket_thuc' } }, { boQuaKy: true }))); return fCuoi(paId); };
+  const ca = (id: number) => one('SELECT status, outcome FROM sos_cases WHERE id = ?', id);
+  const paTt = (id: number) => all('SELECT status FROM case_interventions WHERE case_id = ? ORDER BY id', id).map((r) => r.status);
+  /** Case một PA (hoặc hai, Head ghi nên PA kia khép theo) đã hoàn thành cùng lần ghi cuối, rồi Head xoá kết quả đó. */
+  const caseXong = (haiPa: boolean) => {
+    const c = caseMoi(), pa = paQc(c.id, true); if (haiPa) themPa(c.id);
+    const f = ghiCuoi(pa, haiPa ? HEAD : GV);
+    bang([ca(c.id).status, paTt(c.id)], ['done', haiPa ? ['completed', 'cancelled'] : ['completed']], 'tiền đề');
+    const truoc = chup(), rac = xong(voiXacNhan(() => cases.xoaKetQuaPa(HEAD, f))).thungRacId as number;
+    bang([ca(c.id).status !== 'done', paTt(c.id)], [true, haiPa ? ['started', 'started'] : ['started']], 'xoá: Case mở lại');
+    return { ...c, pa, truoc, rac };
+  };
+
+  for (const hai of [false, true]) check(`53c-a · Khôi phục kết quả cuối có Kết thúc Case${hai ? ', Case còn PA khác' : ''}: chưa ai đổi gì thì Case đóng lại, mọi bảng như trước lúc xoá; xoá rồi khôi phục lần nữa vẫn đúng`, that(() => {
+    const x = caseXong(hai), r = xong(khoiPhucRac(HEAD, x.rac));
+    nhuCu(x.truoc, 'khôi phục'); bang(r.caseMo, undefined, 'không nhắc Case mở');
+    const lai = xong(voiXacNhan(() => cases.xoaKetQuaPa(HEAD, fCuoi(x.pa)))).thungRacId; bang(ca(x.id).status !== 'done', true, 'xoá lần hai');
+    xong(khoiPhucRac(HEAD, lai)); nhuCu(x.truoc, 'khôi phục lần hai');
+    xong(cases.moLaiCase(HEAD, x.id)); bang(paTt(x.id), hai ? ['completed', 'started'] : ['completed'], 'sau đó Mở lại Case vẫn trả PA khác');
+  }));
+  check('53c-a · đã có người đổi Case sau lúc xoá (thêm PA, bình luận, sửa mô tả, kết thúc Case lần khác): kết quả về, Case giữ như người đó để, máy chủ báo còn mở', that(() => {
+    const DOI: [string, (x: any) => void, boolean][] = [
+      ['thêm PA', (x) => { themPa(x.id); }, true],
+      ['bình luận', (x) => { chay(`INSERT INTO viec_binh_luan (loai, ref_id, noi_dung, nguoi_id, tao_luc) VALUES ('case', ?, 'Đã gọi PH', ?, '2999-01-01T00:00:00.000Z')`, x.id, GV.userId); }, true],
+      ['sửa mô tả', (x) => { xong(cases.suaCase(GV, x.id, { summary: 'HV bỏ sót số và tên riêng ở Section 2.' })); }, true],
+      ['Head kết thúc Case', (x) => { xong(voiXacNhan(() => cases.closeCaseOutcome(HEAD, x.id, { outcome: 'much_better', note: KL }))); }, false],
+    ];
+    for (const [ten, doi, mo] of DOI) {
+      const x = caseXong(true); doi(x);
+      const cu = one('SELECT status, outcome, summary FROM sos_cases WHERE id = ?', x.id);
+      if (!mo) { bang(cu.status, 'done', ten); }
+      let loi: any = null, r: any = null; try { r = xong(khoiPhucRac(HEAD, x.rac)); } catch (e) { loi = e; xoaNho(); }
+      if (loi) { assert(!mo && loi.status === 409, `${ten}: ${loi.message}`); continue; }
+      const nay = one('SELECT status, outcome, summary FROM sos_cases WHERE id = ?', x.id);
+      bang([nay.status === 'done', nay.outcome, nay.summary, r.caseMo ?? false, paTt(x.id)[0]], [!mo, cu.outcome, cu.summary, mo, 'completed'], ten);
+    }
+  }));
+
+  const the = (paId: number) => all(`SELECT id, trang_thai AS tt, nguoi_xin AS ai, ly_do, du_lieu FROM yeu_cau_duyet WHERE loai = 'ket_thuc_pa' AND doi_tuong_id = ? ORDER BY id`, paId);
+  const GVCN = P.coreTeacher, GVBM = P.w1Teacher, paMoi = () => paQc(caseMoi('writing1', GVBM).id, false, GVBM), LY_GV = 'HV xin dừng tự học hẳn', LY_CN = 'HV đổi lịch, học Tutor thay';
+  const NOI = `Bổ sung ${TODAY.slice(8, 10)}/${TODAY.slice(5, 7)}: `;
+  const gvXin = (pa: number) => { xong(cases.updateResult(GVBM, pa, { decision: 'xin_ket_thuc', outcome: 'worse', note: KL, decisionNote: LY_GV }, { boQuaKy: true })); return fCuoi(pa); };
+  const cnXin = (pa: number, lyDo = LY_CN) => { xong(cases.ketThucPaQuyChe(GVCN, pa, { lyDo })); };
+  check('53c-b · GV xin Kết thúc PA, GVCN bấm Kết thúc sớm sau đó: GV Hoàn tác, sửa kết quả thì phần GVCN xin còn nguyên và đứng tên GVCN; Hoàn tác lần sửa trả đủ', that(() => {
+    let pa = paMoi(); let f = gvXin(pa); cnXin(pa);
+    bang(the(pa).map((y) => [y.tt, y.ai, y.ly_do]), [['cho', GVBM.userId, `${LY_GV}\n${NOI}${LY_CN}`]], 'tiền đề');
+    xong(cases.hoanTacKetQua(GVBM, f));
+    bang(the(pa).map((y) => [y.tt, y.ai, y.ly_do, JSON.parse(y.du_lieu).followupId ?? null]), [['cho', GVCN.userId, LY_CN, null]], 'GV hoàn tác');
+    f = gvXin(pa); xong(cases.hoanTacKetQua(GVBM, f)); bang(the(pa).map((y) => [y.tt, y.ai, y.ly_do]), [['cho', GVCN.userId, LY_CN]], 'GV xin lại rồi hoàn tác');
+    pa = paMoi(); cnXin(pa, 'HV nghỉ dài ngày'); f = gvXin(pa); cnXin(pa);
+    xong(cases.hoanTacKetQua(GVBM, f)); bang(the(pa).map((y) => [y.tt, y.ai, y.ly_do]), [['cho', GVCN.userId, `HV nghỉ dài ngày\n${NOI}${LY_CN}`]], 'phần GV ở giữa');
+    pa = paMoi(); f = gvXin(pa); cnXin(pa); const truoc = the(pa);
+    xong(cases.suaKetQua(GVBM, f, { decision: 'keep', outcome: 'partial', note: KL }));
+    bang(the(pa).map((y) => [y.tt, y.ai, y.ly_do]), [['cho', GVCN.userId, LY_CN]], 'GV sửa sang Tiếp tục');
+    xong(cases.hoanTacSuaKetQua(GVBM, pa)); bang(the(pa), truoc, 'hoàn tác lần sửa');
+    xong(cases.suaKetQua(GVBM, f, { decision: 'xin_ket_thuc', outcome: 'worse', note: KL, decisionNote: 'HV xin dừng, chuyển lịch' }));
+    assert(the(pa)[0].tt === 'cho' && the(pa)[0].ly_do.includes(LY_CN) && the(pa)[0].ly_do.includes('HV xin dừng, chuyển lịch'), `GV sửa chữ: ${the(pa)[0].ly_do}`);
+    xong(cases.hoanTacKetQua(GVBM, fCuoi(pa))); bang(the(pa).map((y) => [y.tt, y.ai, y.ly_do]), [['cho', GVCN.userId, LY_CN]], 'sửa chữ rồi hoàn tác');
+    pa = paMoi(); f = gvXin(pa); xong(cases.hoanTacKetQua(GVBM, f)); bang(the(pa).map((y) => y.tt), ['tu_dong'], 'chỉ GV xin: thẻ đóng như cũ');
+  }));
+
   // ---------------------------------------------------------------- Việc 12 · cột bảng Lớp thường
-  const d: any = await import('../../../shared/domain/index.ts');
   check('53c-12 · tắt nhóm "Kết quả" ở Fast Track: bảng và Excel Lớp thường vẫn đủ cột, Fast Track giữ lựa chọn', () => {
     const chon = d.cotHienDaLuu(JSON.stringify(['ky-nang', 'xu-ly']), null);
     const cot = (ct: string) => d.cotTongHopFor(ct).filter((c: any) => d.nhomCotHien(ct, chon).has(c.nhom)).map((c: any) => c.khoa);

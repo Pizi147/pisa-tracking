@@ -2063,7 +2063,7 @@ export function ketThucPaQuyChe(p: Principal, interventionId: number, input: { l
 function guiKetThucPa(conn: any, iv: any, c: any, o: { nguoiXin: number; lyDo: string; followupId: number | null; ngay: string; /** Sửa lần ghi có thẻ này: nơi gọi tự viết lại thẻ. */ khongNoi?: boolean }): void {
   const doiTuong = { loai: 'ket_thuc_pa' as const, doiTuongLoai: 'intervention', doiTuongId: iv.id as number };
   const moi = taoYeuCau(conn, { ...doiTuong, hocVienId: c.eff_student_id, lopId: c.class_id ?? null, nguoiXin: o.nguoiXin, lyDo: o.lyDo, duLieu: { followupId: o.followupId } });
-  if (moi === null && !o.khongNoi) boSungYeuCau(conn, doiTuong, { lyDo: o.lyDo, duLieu: o.followupId == null ? undefined : { followupId: o.followupId }, ngay: o.ngay });
+  if (moi === null && !o.khongNoi) boSungYeuCau(conn, doiTuong, { lyDo: o.lyDo, duLieu: o.followupId == null ? undefined : { followupId: o.followupId }, ngay: o.ngay, nguoi: o.nguoiXin });
 }
 const LY_DO_PA_DA_KHEP = 'PA đã kết thúc';
 /** PA khép bằng đường khác (Thay PA, lần cuối, Head tự khép) → thẻ xin Kết thúc PA còn chờ đóng ngay. */
@@ -5326,6 +5326,21 @@ function quyetDinhCuaLanGhi(f: any, iv: any): PlanDecision | null {
 /** Đuôi `boSungYeuCau` nối vào thẻ Xin ý kiến đang chờ khi lần ghi này hỏi tiếp. */
 const duoiBoSung = (f: { observed_on: string; decision_note: string | null }) =>
   `\nBổ sung ${f.observed_on.slice(8, 10)}/${f.observed_on.slice(5, 7)}: ${f.decision_note ?? ''}`;
+/**
+ * Phần của người khác còn lại trên thẻ khi bỏ câu của lần ghi `f` (null = thẻ chỉ có lần ghi này). `f` nối vào cuối thẻ · Đợt 53c: có người bấm Kết thúc sớm… SAU lần ghi
+ * (`noiBoi`) thì câu của `f` nằm giữa, hoặc đứng đầu: khi đó `nguoiXin` = người nối kế, thẻ còn lại đứng tên họ.
+ */
+function phanConLai(the: { ly_do: string | null; du_lieu: string | null }, f: any): { lyDo: string; nguoiXin?: number } | null {
+  const chu = String(the.ly_do ?? ''), duoi = duoiBoSung(f), NOI = '\nBổ sung ';
+  if (chu !== f.decision_note && chu.endsWith(duoi)) return { lyDo: chu.slice(0, -duoi.length) };
+  const giua = chu.lastIndexOf(duoi + NOI);
+  if (giua > 0) return { lyDo: chu.slice(0, giua) + chu.slice(giua + duoi.length) };
+  const nguoiXin = ((JSON.parse(the.du_lieu ?? '{}').noiBoi as number[] | undefined) ?? []).find((u) => u !== f.observer_user_id);
+  return nguoiXin && f.decision_note && chu.startsWith(f.decision_note + NOI) ? { lyDo: chu.slice(f.decision_note.length + 1).replace(/^Bổ sung \d\d\/\d\d: /, ''), nguoiXin } : null;
+}
+/** Chữ trên thẻ khi lần ghi đổi Lý do thành `duoi` (đuôi nối) / `lyDo`: câu đứng đầu thì sửa tại chỗ, câu nối thì viết lại ở cuối. */
+const chuTheMoi = (x: { the: any; lyDoTruoc: string | null; nguoiXinSau: number | null; chinh: any }, moi: { observed_on: string; decision_note: string | null }): string | null =>
+  (x.nguoiXinSau ? `${moi.decision_note}${String(x.the.ly_do).slice(x.chinh.decision_note.length)}` : x.lyDoTruoc ? `${x.lyDoTruoc}${duoiBoSung(moi)}` : moi.decision_note);
 const anhLanGhi = (f: any) => ({
   followupId: f.id, observedOn: f.observed_on, outcome: f.outcome, nextStep: f.next_step, note: f.note, decisionNote: f.decision_note,
   remainingIssue: f.remaining_issue, soBuoi: f.so_buoi, buoiDuKien: f.buoi_du_kien ?? null, nguoiDay: f.phu_trach_user_id ?? f.phu_trach_ten ?? null,
@@ -5406,9 +5421,8 @@ function nguCanhSuaKetQua(p: Principal, followupId: number) {
     else if (y && fid === f.id && y.trang_thai !== 'tu_dong') chanDoi = 'Head đã trả lời câu hỏi Xin hỗ trợ — chỉ sửa được chữ; ghi kết quả tuần mới nếu cần.';
   }
   /* Câu hỏi lần này NỐI vào thẻ của lần trước ("Bổ sung dd/mm: …") → phần trước giữ lại khi viết lại / bỏ câu hỏi. */
-  const lyDoTruoc = the && the.ly_do !== f.decision_note && String(the.ly_do ?? '').endsWith(duoiBoSung(f))
-    ? String(the.ly_do).slice(0, -duoiBoSung(f).length) : null;
-  return { f, chinh: f, iv, c: cF, mt, paMoi, the, lyDoTruoc, chanDoi, caseXong, ban, theCase, cuoi: theCase ? { ket: 'ket_thuc', muc: theCase.muc } as VaoCuoi : ban ? cuoiDaGhi(cF, paDotToi) : null,
+  const phanKhac = the ? phanConLai(the, f) : null, lyDoTruoc = phanKhac?.lyDo ?? null;
+  return { f, chinh: f, iv, c: cF, mt, paMoi, the, lyDoTruoc, nguoiXinSau: phanKhac?.nguoiXin ?? null, chanDoi, caseXong, ban, theCase, cuoi: theCase ? { ket: 'ket_thuc', muc: theCase.muc } as VaoCuoi : ban ? cuoiDaGhi(cF, paDotToi) : null,
     quyetDinh: ban ? null : quyetDinhCuaLanGhi(f, iv) };
 }
 type NguCanhSua = ReturnType<typeof nguCanhSuaKetQua>;
@@ -5534,9 +5548,9 @@ function suaTrongTx(p: Principal, x: NguCanhSua, input: VaoKetQua): void {
         let du: Record<string, unknown> = {};
         try { du = JSON.parse(x.the.du_lieu ?? '{}'); } catch { du = {}; }
         conn.prepare('UPDATE yeu_cau_duyet SET ly_do = ?, du_lieu = ? WHERE id = ?')
-          .run(x.lyDoTruoc ? `${x.lyDoTruoc}${duoiBoSung(moi)}` : moi.decision_note, JSON.stringify({ ...du, followupId: moi.id }), x.the.id);
+          .run(chuTheMoi(x, moi), JSON.stringify({ ...du, followupId: moi.id }), x.the.id);
       } else if (x.lyDoTruoc) {
-        boPhanNoi(conn, x.the, x.lyDoTruoc);
+        boPhanNoi(conn, x.the, x.lyDoTruoc, x.nguoiXinSau);
       }
     }
     /* Báo QL Mini Test của lần cũ còn chờ mà lần mới không ghi Mini Test (ngày ghi sửa về trước mốc) → tự đóng. */
@@ -5610,7 +5624,7 @@ function hoanTacKetQuaGoc(p: Principal, followupId: number) {
     if (x.chanDoi) throw badRequest(x.chanDoi);
     moLaiCaseXong(p, x.caseXong, 'Case đã hoàn thành — mở lại Case rồi hoàn tác kết quả PA?');   // RKC-2b
     /* Lý do lần này nối vào thẻ gửi trước (có thể của người khác): bỏ phần nối, thẻ đó vẫn chờ. */
-    if (x.the && x.lyDoTruoc) boPhanNoi(conn, x.the, x.lyDoTruoc);
+    if (x.the && x.lyDoTruoc) boPhanNoi(conn, x.the, x.lyDoTruoc, x.nguoiXinSau);
     else if (x.the) chotYeuCau(conn, { loai: x.the.loai, doiTuongLoai: 'intervention', doiTuongId: x.iv.id }, 'tu_dong', { nguoiDuyet: p.userId, lyDo: 'Giáo viên hoàn tác kết quả' });
     const choDoiTruoc = choDoi();
     for (const y of choDoiTruoc) {
@@ -5796,7 +5810,7 @@ function suaChuKetQua(p: Principal, x: NguCanhSua, vao: VaoKetQua): void {
   if (x.theCase && note !== chinh.note) conn.prepare(`UPDATE yeu_cau_duyet SET ly_do = ?1, du_lieu = json_set(du_lieu, '$.note', ?1) WHERE id = ?2`).run(note, x.theCase.id);   // Đợt 54: Head đọc đúng kết luận mới
   if (x.the && decisionNote !== chinh.decision_note) {
     conn.prepare('UPDATE yeu_cau_duyet SET ly_do = ? WHERE id = ?')
-      .run(x.lyDoTruoc ? `${x.lyDoTruoc}${duoiBoSung({ observed_on: chinh.observed_on, decision_note: decisionNote })}` : decisionNote, x.the.id);
+      .run(chuTheMoi(x, { observed_on: chinh.observed_on, decision_note: decisionNote }), x.the.id);
   }
   conn.prepare(`UPDATE journey_events SET detail = ? WHERE ref_table = 'case_followups' AND ref_id = ?`)
     .run(chiTietKetQua(iv, chinh.next_step, note, decisionNote, t.remainingIssue), chinh.id);
