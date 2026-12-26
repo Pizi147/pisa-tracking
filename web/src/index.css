@@ -2756,7 +2756,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .lt-tach .lt-luoi > div { padding: 0; }
   .lt-tach .lt-luoi .bang > thead > tr > th { background: var(--tang-con) !important; font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--text-dim); }
   .lt-tach .lt-luoi .bang > tbody > tr > td { background-color: var(--tang-con); }
-  .lt-gv { display: block; margin-inline: -10px; overflow: hidden; font-size: 12px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+  .lt-gv { display: block; margin-inline: -10px; font-size: 12px; font-weight: 400; white-space: normal; text-wrap: balance; }
   .lt-gv[data-toi] { font-weight: 700; color: var(--accent); }
   /* Dòng "Còn chờ…" (FT: + GV chấm S · lớp thường: + Tổng số câu · 375 một kỹ năng) — chỉ ở Lịch Test, panel việc giữ trên lưới. */
   .lt-tach .lt-luoi div:has(> .thanh-gv), .lt-tach .lt-luoi div:has(> .luoi-thuong) { display: flex; flex-direction: column; row-gap: 0; }
@@ -4692,5 +4692,7 @@ button.td-h:hover { background: var(--accent-soft); }
 .td-hv { min-width: 0; overflow-wrap: anywhere; }
 .td-con { border-top: 1px solid var(--line); background: var(--tang-con); }
 .hsl-thieu { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.hsl-thieu a { color: var(--accent); }
+.dai-cs > .hsl-thieu { flex: 1 0 100%; margin-top: 6px; padding: 8px 0 4px; border-top: 1px solid var(--line); }
 .td-du-nut { display: block; width: 100%; min-height: 44px; padding: 0 16px; border: 0; border-top: 1px solid var(--line); background: none; font-size: 14px; font-weight: 600; text-align: left; color: var(--accent); cursor: pointer; }
 .td-du-nut:hover { background: var(--accent-soft); }

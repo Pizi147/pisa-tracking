@@ -152,6 +152,8 @@ export type DongNo = {
   periodId: number | null; weekStart: string | null;
   kyNang: string[]; kyNangLabel: string;
   conBai: number; soHv: number; attemptIds: number[];
+  /** Cột Tiến độ (khung v75): mọi ô phải thi của lớp ở đợt, tuần này · ô đã có điểm (của mọi GV, như hàng lớp trong tuần). */
+  tong: number; daCham: number;
   /** Hạn sớm nhất trong các ô còn nợ của dòng (ISO — giao diện tự định dạng). */
   han: string | null; quaHan: boolean;
   luiLich: LuiLich | null;
@@ -349,10 +351,40 @@ const locNoQuaHan = (f: LocNo, tuanTruoc: string): AttemptFilters => ({
   /* TD7c: khối 1 + ô hạn riêng chỉ lấy ô thi trước tuần trước (`khoiCham`: tuần trước / tuần này → khối 2, đã có `hangLopTuan`) — lượt khác không nạp. */
   chiTruocTuan: tuanTruoc, lopDuTuan: [...f.lopCham ?? []],
 });
+/**
+ * Số ô phải thi của từng nhóm (lớp × đợt × tuần) ở khối Quá hạn chấm, khoá như `DongNo.key`; Writing chấm band = hai ô W1, W2. Một câu, đã gộp nhóm. Chọn đợt bằng cờ
+ * `o_cho_tu` (đợt còn ô chờ từ trước tuần trước: `khoiCham`), không chờ kết quả của `listAttempts` → đi cùng lượt mạng với các câu khác (`docTruoc`).
+ */
+function demPhaiThi(p: Principal, f: LocNo & { chiEm?: ReadonlySet<number> | null }, today: string): Map<string, number> {
+  const out = new Map<string, number>(), lop = lopDoc(f), moc = addDays(weekInfo(today).weekStart, -7), dot = (a: string) => `${a}.class_id, ${a}.kind, COALESCE(${a}.attempt_no, 0)`;
+  /* Cùng phạm vi với `listAttempts(phamViLich)`: chỉ để khỏi đếm lớp ngoài; hàng nào hiện vẫn do `noQuaHan` quyết. */
+  const scope = scopeLichTest(p), cs = classScopeSql(scope), mt0 = scope.all ? [] : lopMt0ChoGvSpeaking(p, today);
+  const loc: string[] = [], thamSo: unknown[] = [];
+  if (lop) { loc.push(`x.class_id IN (${DS_JSON})`); thamSo.push(JSON.stringify([...lop])); }
+  if (!scope.all || f.branchId) {
+    loc.push(`x.class_id IN (SELECT c.id FROM classes c WHERE (${cs.sql} OR c.id IN (${DS_JSON}))${f.branchId ? ' AND c.branch_id = ?' : ''})`);
+    thamSo.push(...cs.params, JSON.stringify(mt0), ...(f.branchId ? [f.branchId] : []));
+  }
+  type D = { key: string; tuan: string; ql: string | null; n: number };
+  for (const r of db().prepare(`SELECT a.class_id || ':' || a.kind || ':' || COALESCE(a.attempt_no, 0) || ':' || rp.id AS key, rp.week_start AS tuan,
+        CASE WHEN EXISTS (SELECT 1 FROM journey_events q WHERE q.student_id = s.id AND q.event_type = 'resume') THEN ${QUAY_LAI_SQL('s.id')} END AS ql,
+        SUM(CASE WHEN k.skill = 'writing' AND COALESCE(k.bo_task, '') = '' AND a.kind IN ('mock', 'mt0') THEN 2 ELSE 1 END) AS n
+      FROM assessment_attempts a JOIN attempt_skills k ON k.attempt_id = a.id AND k.required = 1 AND k.sit_status IN ('scheduled', 'sat')
+        JOIN report_periods rp ON rp.id = COALESCE(k.planned_period_id, a.planned_period_id) AND rp.week_start < ?
+        JOIN students s ON s.id = a.student_id AND ${LUOT_HIEN_TAI_SQL('a', 's')}
+      WHERE (${dot('a')}) IN (SELECT ${dot('x')} FROM assessment_attempts x WHERE x.o_cho_tu < ? AND x.status != 'cancelled'${loc.map((c) => ` AND ${c}`).join('')})
+        AND a.status != 'cancelled' AND ${LUOT_TINH_NO_SQL('a')}${f.chiEm ? ` AND a.student_id IN (${DS_JSON})` : ''}
+      GROUP BY 1, 2, 3`).all(moc, moc, ...thamSo, ...(f.chiEm ? [JSON.stringify([...f.chiEm])] : [])) as D[]) {
+    if (oConNoKhiDung(null, r.tuan, r.ql)) out.set(r.key, (out.get(r.key) ?? 0) + r.n);
+  }
+  return out;
+}
+
 export function noQuaHan(
   p: Principal,
   f: LocNo & { lopCuaToi: ReadonlySet<number>; coPhanCong?: boolean; chiEm?: ReadonlySet<number> | null },
   today: string = demoToday(),
+  phaiThiCua: () => ReadonlyMap<string, number> = () => demPhaiThi(p, f, today),
 ): { dong: DongNo[]; hanRieng: OHanRieng[]; /** Dòng đã đọc, cho `demChamTest`. */ luot: readonly any[] } {
   if (lopDoc(f)?.size === 0) return { dong: [], hanRieng: [], luot: [] };
   const tuanHomNay = weekInfo(today).weekStart;
@@ -395,7 +427,7 @@ export function noQuaHan(
     key: string; skill: string; hv: string; attemptId: number; moved: MonDoiLich;
     sangTuan: string | null; sangTuanStart: string | null;
   };
-  const gom = new Map<string, Gom>();
+  const gom = new Map<string, Gom>(), conHet = new Map<string, number>();   // `conHet`: mọi ô chưa điểm của nhóm, kể cả ô được dời hạn chưa quá hạn
   const doi: Doi[] = [];
   const hanRieng: OHanRieng[] = [];
   for (const a of rows as any[]) {
@@ -403,6 +435,8 @@ export function noQuaHan(
     if (f.classIds && !f.classIds.has(a.classId)) continue;
     for (const x of (a.pendingDetail ?? []) as ChiTiet[]) {
       if (!x.weekStart) continue;
+      const key = `${a.classId}:${a.kind}:${a.attemptNo ?? 0}:${x.periodId ?? 0}`;
+      conHet.set(key, (conHet.get(key) ?? 0) + 1);
       if (khoiCham({ tuanThi: x.weekStart, tuanHomNay, quaHan: x.overdue }) !== 'qua-han') {
         if (x.weekStart < tuanTruoc && x.periodId) {
           hanRieng.push({ periodId: x.periodId, attemptId: a.id, oNhap: x.skill });
@@ -410,7 +444,6 @@ export function noQuaHan(
         continue;
       }
       /* Rà 11/11 #2 (G1-01): S chấm chéo quá hạn VÀO khối "Quá hạn chấm" — cùng tập với dải số (`oQuaHanCham`); T18 06/11 cho hiện ở Chấm Test. */
-      const key = `${a.classId}:${a.kind}:${a.attemptNo ?? 0}:${x.periodId ?? 0}`;
       let cu = gom.get(key);
       if (!cu) {
         const mt0 = a.kind === 'mt0';   // PR-MT0: MT0 ở lớp thường chấm band, tên môn IELTS
@@ -418,7 +451,7 @@ export function noQuaHan(
           key, classId: a.classId, classCode: a.classCode ?? '—', mode: mt0 ? 'ielts_band' : lopOf(a.classId).mode, chuongTrinh: mt0 ? null : lopOf(a.classId).ct,
           kind: a.kind, attemptNo: a.attemptNo ?? null, dotLabel: dotLabelOf(a.kind, a.attemptNo ?? null),
           periodId: x.periodId, weekStart: x.weekStart,
-          kyNang: [], kyNangLabel: '', conBai: 0, soHv: 0, attemptIds: [], han: null, quaHan: false, luiLich: null,
+          kyNang: [], kyNangLabel: '', conBai: 0, soHv: 0, attemptIds: [], tong: 0, daCham: 0, han: null, quaHan: false, luiLich: null,
           cuaToi: false, duocCham: false, coDayLop: f.lopCuaToi.has(a.classId), phan: null, hrefDayDu: '', gvNo: [], gvMon: {},
           _hs: new Set(), _aid: new Set(), _gv: new Set(), _chuaPc: false, _gvMon: [],
           _toiKn: new Set(), _toiCon: 0, _toiQuaHan: false, _khacKn: new Set(), _khacCon: 0, _khacTre: null,
@@ -454,6 +487,7 @@ export function noQuaHan(
     }
   }
   const luiLichOf = dungLuiLich(doi);
+  const phaiThi = phaiThiCua();
 
   const dong: DongNo[] = [...gom.values()].map((d) => {
     const { _hs, _aid, _gv, _chuaPc, _gvMon, _toiKn, _toiCon, _toiQuaHan, _khacKn, _khacCon, _khacTre, ...rest } = d;
@@ -470,6 +504,7 @@ export function noQuaHan(
       kyNang,
       kyNangLabel: kyNangLabelOf(d.mode, kyNang, d.chuongTrinh),
       soHv: _hs.size,
+      ...((con, tong) => ({ tong, daCham: tong - con }))(conHet.get(d.key)!, Math.max(phaiThi.get(d.key) ?? 0, conHet.get(d.key)!)),
       gvNo: [...[..._gv].filter((x) => x !== CHAM_CHEO).sort((x, y) => x.localeCompare(y, 'vi')), ...(_gv.has(CHAM_CHEO) ? [CHAM_CHEO] : []), ...(_chuaPc ? ['chưa phân công'] : [])],
       gvMon: gomGvMon(_gvMon.filter((x) => !phanRieng || !x.toi)),
       attemptIds: [..._aid],
@@ -994,7 +1029,8 @@ export function lichTest(
   const lopChung = new Set([...lopChamChung(p, today)].filter(giuCham));
   const locNo = { branchId, classIds: lopNo, lopCuaToi, coPhanCong, chiEm: emTvv, lopCham: new Set([...lopNhapDiemDuoc(p).filter(giuCham), ...lopChung]) };
   let noDaTinh: ReturnType<typeof noQuaHan> | undefined;   // `tinhRieng` dùng lại, không tính nợ hai lần
-  const tinhNo = () => noDaTinh ??= noQuaHan(p, locNo, today);
+  const tinhPhaiThi = motLanTinh(() => demPhaiThi(p, locNo, today));
+  const tinhNo = () => noDaTinh ??= noQuaHan(p, locNo, today, tinhPhaiThi);
   const tinhTruoc = motLanTinh(() => { const truoc = tuanCua('week_start = ?', addDays(tuanNay, -7)); return truoc ? hangLopTuan(p, ctx, truoc) : []; });
   /* ponytail: mỗi tuần có ô hạn riêng thêm ~3 câu SQL — hiếm (chỉ khi Quản lý dời hạn); gộp `IN` nếu đo thấy nhiều. */
   const tinhRieng = motLanTinh(() => {
@@ -1007,7 +1043,7 @@ export function lichTest(
   const tinhLopCu = motLanTinh(() => (o.den ? lopCuCuaLop(p, o.den, today) : []));
   const tinhTvv = motLanTinh(() => (chonTvvKhac(p) ? dsTvvTrongPhamVi(p, { branchId }) : null));
   /* Đợt 28b (N437): các khối không chờ nhau — đi chung lượt mạng. */
-  docTruoc([tinhLop, tinhNo, ...(laTuanNay ? [tinhTruoc, tinhRieng] : []), tinhNhac, tinhSEx, tinhTvv, tinhLopCu, () => pendingMovesFor([]),
+  docTruoc([tinhLop, tinhPhaiThi, tinhNo, ...(laTuanNay ? [tinhTruoc, tinhRieng] : []), tinhNhac, tinhSEx, tinhTvv, tinhLopCu, () => pendingMovesFor([]),
     ...(lopDoc(locNo)?.size === 0 ? [] : [() => giaoCham(), ...docListAttempts(p, locNoQuaHan(locNo, addDays(tuanNay, -7))).slice(0, -1)])]);   // bỏ câu phân công: `tinhLop` / `tinhNo` tự đọc đúng lớp thiếu
 
   const lop = tinhLop();

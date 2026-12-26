@@ -29,7 +29,7 @@ import { HopThaoTacMt, THAO_TAC_CO_HOP } from '../fasttrack/HopThaoTacMt.tsx';
 import { NganLichSuBai } from './NganLichSuBai.tsx';
 import { useTrongKhung } from '../../ui/KhungPanel.tsx';
 import { ChuConCho, DauLuu, DauO, VIEN_LOI } from './LuoiFT.tsx';
-import { ChiOTrongContext, DongThi, LuotChinhContext } from './DongThi.tsx';
+import { ChiOTrongContext, DongThi, LuotChinhContext, useTenGvCot, type GvCot } from './DongThi.tsx';
 import { HopNhanXetThuong, NutNhanXet } from '../fasttrack/HopNhapDiem.tsx';   /* HopNhanXetThuong: bản nạp lười (TD-WEB-2) — lưới không tải mảnh hộp trước khi mở */
 import { dich, t } from '@shared/i18n/index.ts';
 import { HangHoiO, useHoiTaiCho } from '../../ui/HangHoiO.tsx';
@@ -106,6 +106,8 @@ export type ThuongSheet = {
   /** PR-XLMT: người xem là GVCN của lớp (menu ⋯ ô: Vắng, Dời lịch). */
   laGvcn?: boolean;
   passThreshold: number;
+  /** 40a-1: GV của từng cột (`null` = chưa có GV; thiếu khoá = các hàng khác người). */
+  gvCot?: GvCot;
   rows: Row[];
   /** AUDIT-1611 P1-10 (web): mọi hàng của lượt trước khi lọc theo việc — tổng số câu mặc định tính trên cả lớp (mở việc một em không trống ô tổng). */
   rowsTong?: Row[];
@@ -339,6 +341,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
      "Kết quả dưới tên" (G1-11 `gon`); em còn ô trống lên trên, "Đã có điểm · n em" là dòng gập trong CÙNG lưới. Nhóm chốt lúc mở lưới. */
   const trongPanel = useContext(OTrongPanel) && !gon;
   const chiTrong = useContext(ChiOTrongContext);
+  const tenGvCot = useTenGvCot(data.gvCot);
   const conOTrong = (r: Row) => skills.some((k) => { const o = oThuong(r, k, data.today, tuanDangXem); return o.canEdit && o.trong; });
   const [xongLucMo] = useState(() => new Set(data.rows.filter((r) => !conOTrong(r)).map((r) => r.attemptId)));
   const [moXong, setMoXong] = useState(true);
@@ -457,7 +460,7 @@ export function LuoiThuong({ data, onReload, kn = null, hv = null, tuanDangXem =
   const hangLuoi = trongPanel && dsThieu.length > 0 && dsXong.length > 0 ? [...dsThieu, TACH, ...(moXong ? dsXong : [])] : dsHien;
   return (
     <div className={`luoi-thuong${gon ? ' luoi-thuong-gon' : trongPanel ? ` luoi-thuong-pn${bonMonSua ? ' o-92' : ''}` : ''}`}>
-      <Bang ten={t('Bảng điểm {x}', { x: data.class.code })} cot={cotDs} hang={hangLuoi} khoa={(r) => r.attemptId} deu the375={false} khung={false} dinh congCu={congCu}
+      <Bang ten={t('Bảng điểm {x}', { x: data.class.code })} cot={cotDs} hang={hangLuoi} khoa={(r) => r.attemptId} deu the375={false} khung={false} dinh congCu={congCu} phuDau={tenGvCot}
         hangRieng={(r) => {
           if (r === TACH) return <DongTach soCot={cotDs.length} nhan={t('Đã có điểm · {n} HV', { n: dsXong.length })} mo={moXong} onDoi={() => setMoXong((x) => !x)} />;
           const ri = data.rows.indexOf(r);

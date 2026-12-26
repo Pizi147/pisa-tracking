@@ -55,7 +55,7 @@ export async function runPrW1GopTaiLaiTests(t: YThucTestKit) {
   check('GIAM-COMPUTE · Lịch Test: lưu ô điểm → khối Thiếu điểm tải lại CÙNG nhịp gộp 1,5 s với hàng lớp (không giữ số cũ, không mỗi ô một GET)', () => {
     const lt = doc('web/src/modules/test/LichTestTab.tsx');
     /* 40a-1: khối Thiếu điểm thay ô "bài quá hạn". */
-    assert(/const taiLaiSauLuu = useGopTaiLai\(\(\) => \{ reload\(\); if \(thieu\.data\?\.ds\.length\) thieu\.reload\(\); \}\)/.test(lt), 'phải tải lại cả Thiếu điểm (khi khối còn bài)');
+    assert(/const taiLaiSauLuu = useGopTaiLai\(\(\) => \{ reload\(\); if \(thieu\.data\) thieu\.reload\(\); \}\)/.test(lt), 'phải tải lại cả Thiếu điểm (kể cả lúc khối đang "Đã chấm đủ": Hoàn tác làm bài thiếu trở lại)');
     assert(/const baoDaLuu = \(\) => \{[\s\S]{0,400}taiLaiSauLuu\(\);/.test(lt), 'baoDaLuu phải đi qua nhịp gộp');
     assert((lt.match(/onDaLuu=\{baoDaLuu\}/g) ?? []).length >= 2, 'hàng lớp + khối Nợ phải báo đã lưu qua baoDaLuu');
   });

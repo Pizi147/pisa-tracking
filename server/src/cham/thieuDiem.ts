@@ -29,7 +29,7 @@ export function lopXemThieuDiem(p: Principal, branchId?: number | null): { ql: n
 export function thieuDiem(p: Principal, o: { branchId?: number | null; classId?: number | null; tvv?: number | null } = {}, today: string = demoToday()): {
   /** Chỉ xem vì là GVCN: web ghi "Lớp chủ nhiệm". */ chiChuNhiem: boolean; tuanNay: string; ds: DongThieu[];
 } {
-  const { ql, chuNhiem } = lopXemThieuDiem(p, o.branchId);
+  const { ql, chuNhiem } = lopXemThieuDiem(p, o.classId ? null : o.branchId);   // hỏi một lớp: chi nhánh đang lọc (hay chi nhánh mặc định của BPXL) không chặn
   const tuanNay = weekInfo(today).weekStart, xem = [...ql, ...chuNhiem];
   if (o.classId && !xem.includes(o.classId)) throw forbidden('Bạn không xem được bài còn thiếu của lớp này.');
   const ids = o.classId ? [o.classId] : xem;

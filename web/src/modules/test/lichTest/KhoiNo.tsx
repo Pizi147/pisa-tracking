@@ -7,7 +7,7 @@ import { CHAM_CHEO } from '@shared/domain/index.ts';
 import type { DongNoLop } from './kieu.ts';
 import { LuoiNhung } from './LuoiNhung.tsx';
 import { useManHinh } from '../../../ui/TheDong.tsx';
-import { COT_LICH_TEST, ColLichTest, DauCotLichTest, ODot, OConLai, chuConCho } from './HangLop.tsx';
+import { COT_LICH_TEST, ColLichTest, DauCotLichTest, ODot, OConLai, TienDo, chuConCho } from './HangLop.tsx';
 import { dichTenBai, t } from '@shared/i18n/index.ts';
 
 /** OV-11e (TE-7): số bài của người xem — người có phân công chỉ đếm phần của mình (dải số, badge khối, cột Còn cùng số). */
@@ -70,7 +70,7 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
         {/* Cùng bộ cột với hàng lớp — các mục thẳng cột. Bấm cả hàng (hoặc mũi) mở lưới ngay dưới hàng. */}
         <table className="lt-bang lt-tach w-full text-sm bang-dinh" style={{ tableLayout: 'fixed' }}>
           {gon ? <colgroup><col /></colgroup> : <ColLichTest />}
-          {!gon && <DauCotLichTest cot4="" />}
+          {!gon && <DauCotLichTest />}
           {ds.map(({ d, xong }, i) => {
             const dangMo = dongMo?.d.key === d.key;
             const khoa = `no:${d.key}`;
@@ -79,6 +79,7 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
             const phan = d.phan && { khac: { chamCheo: d.gvNo.every((x) => x === CHAM_CHEO) } };
             const con = <OConLai l={xong ? { conBai: 0, conBaiCuaToi: 0, phan: null } : { conBai: d.conBai, conBaiCuaToi: conCua(d), phan }} chuaLuu={chuaLuu[khoa]} />;
             const han = xong ? null : <Han loai="nhap-diem" han={d.han} trongBang={!gon} />;
+            const tienDo = <TienDo l={xong ? { tong: d.tong, daCham: d.tong } : d} />;
             const dot = <ODot luot={d.luot} classId={d.classId} kind={d.kind} />;
             const maLop = (
               <span className="block min-w-0 flex-1">
@@ -88,8 +89,8 @@ export function KhoiNo({ no, mo, onMo, dongMo, onMoDong, hep, onDaLuu, knUrl, ch
             return (
               <tbody key={d.key} data-lt={khoa} className={sang === khoa ? 'lt-sang' : undefined}>
                 <HangNhom mo={dangMo} onMo={() => onMoDong(dangMo ? null : d, i)} nhan={t('lớp {classCode}', { classCode: d.classCode })} className={`lt-hang ${dangMo ? 'dang-mo' : ''}`}
-                  tieuDe={gon ? <span className="lt-the"><span className="h1">{maLop}{con}</span>{dot}{han && <span className="h3">{han}</span>}</span> : maLop}>
-                  {!gon && <><td>{dot}</td><td>{han}</td><td /><td>{con}</td></>}
+                  tieuDe={gon ? <span className="lt-the"><span className="h1">{maLop}{con}</span>{dot}<span className="h3">{han}{tienDo}</span></span> : maLop}>
+                  {!gon && <><td>{dot}</td><td>{han}</td><td>{tienDo}</td><td>{con}</td></>}
                 </HangNhom>
                 {dangMo && (
                   <HangCon>

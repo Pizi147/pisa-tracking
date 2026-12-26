@@ -33,7 +33,7 @@ export function chuConCho(gvMon: Readonly<Record<string, readonly string[]>> | u
 export const TheChoDoi = ({ n }: { n: number }) => (n > 0 ? <span className="lt-tag-doi">{t('{n} bài chờ duyệt dời', { n })}</span> : null);
 
 /** Tiến độ "38 / 65 bài" + vạch bên dưới (khung v75 `.c3-tien`). */
-const TienDo = ({ l }: { l: LopLichTest }) => (
+export const TienDo = ({ l }: { l: Pick<LopLichTest, 'tong' | 'daCham'> }) => (
   <span className="lt-td" title={t('Đã chấm {daCham} trong {tong} bài', { daCham: l.daCham, tong: l.tong })}>
     {l.daCham} / {l.tong} {t('bài')}<i aria-hidden style={{ '--p': `${l.tong ? Math.round((100 * l.daCham) / l.tong) : 0}%` } as CSSProperties} />
   </span>
@@ -42,11 +42,10 @@ const TienDo = ({ l }: { l: LopLichTest }) => (
 /** CỘT CHUNG của hàng lớp và hàng Quá hạn chấm, để thẳng hàng: Lớp · Đợt · Hạn chấm · Tiến độ · Còn lại (tỉ lệ theo khung v75, cột cuối sát phải). */
 export const COT_LICH_TEST = ['22%', '23%', '13%', '26%', '16%'] as const;
 export const ColLichTest = () => <colgroup>{COT_LICH_TEST.map((w) => <col key={w} style={{ width: w }} />)}</colgroup>;
-/** Khối Quá hạn chấm chỉ biết số bài còn nợ, không có tiến độ → `cot4` rỗng. */
-export const DauCotLichTest = ({ cot4 = t('Tiến độ') }: { cot4?: string }) => (
+export const DauCotLichTest = () => (
   <thead>
     <tr className="lt-cot">
-      <th>{t('Lớp')}</th><th>{t('Đợt')}</th><th>{t('Hạn chấm')}</th><th>{cot4}</th><th>{t('Còn lại')}</th>
+      <th>{t('Lớp')}</th><th>{t('Đợt')}</th><th>{t('Hạn chấm')}</th><th>{t('Tiến độ')}</th><th>{t('Còn lại')}</th>
     </tr>
   </thead>
 );

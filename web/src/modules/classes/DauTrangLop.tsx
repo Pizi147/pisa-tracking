@@ -240,6 +240,8 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
   const nhomDu: NhomGiaoVien[] = [...(gvcn ? [{ nhan: t('GVCN'), title: t('Giáo viên chủ nhiệm'), id: gvcn.id, ten: gvcn.name, kyNang: [] }] : []), ...nhom];
   const loaiTask: LoaiTask[] = data.status === 'finished' ? [] : [...(data.viewer.canReportCase ? ['case' as const] : []), ...(data.viewer.canRecordViolation ? ['vi-pham' as const, 'tinh-hinh' as const] : [])];
   const coSo = !!tomTat && (!!tomTat.luot || !!tomTat.dat || tomTat.sos.length > 0);
+  /* Khung v75: nằm trong thẻ số của lớp, dưới một vạch; lớp chưa có số nào thì đứng riêng. */
+  const thieuDiem = data.viewer.coThieuDiem && <DongThieuDiem classId={data.id} ft={data.isFastTrack} />;
   const coBadge = bConLai.hien.length > 0 || bConLai.an.length > 0;
 
   /* AUDIT-2111 A2-12: không có số nào để vẽ thì dải không có khung — chỉ còn hàng chip. */
@@ -324,10 +326,10 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
             </ODai>
           )}
           {chipBadge}
+          {thieuDiem}
         </DaiChiSo>
       )}
-
-      {data.viewer.coThieuDiem && <DongThieuDiem classId={data.id} ft={data.isFastTrack} />}
+      {!coSo && thieuDiem}
       <DaiLopChuyen dai={data.dai} homNay={homNay} onChuyenTiep={() => onViec('chuyen-tiep')} onBanGiao={onBanGiao} onBanGiaoGv={onBanGiaoGv} />
       {/* Việc cần làm (ThanhViecLop — nơi gọi truyền vào). */}
       {thanhViec}
@@ -337,7 +339,7 @@ export function DauTrangLop({ data, onViec: onViecGoc, onBanGiao, onBanGiaoGv, t
 
 /** 40a-1 (N484, khung v75 `.b-thieu`): "Thiếu điểm 6 HV · MT3 · 4 HV › …" — bấm một đợt → trang Test đúng lớp, đúng tuần. Đủ điểm thì không vẽ. */
 function DongThieuDiem({ classId, ft }: { classId: number; ft: boolean }) {
-  const duong = `/cham/thieu-diem?classId=${classId}`;
+  const duong = `/cham/thieu-diem?classId=${classId}&tvv=all`;   // cả lớp, kể cả khi người xem còn là TVV
   const { data } = useApi<ThieuDiem>(duong);
   /* Lưu điểm ngay ở hồ sơ Lớp vô hiệu `/my-work` → số ở đây theo cùng nhịp gộp. */
   useEffect(() => onInvalidate((x) => { if (x === '/my-work') invalidateGop(duong); }), [duong]);

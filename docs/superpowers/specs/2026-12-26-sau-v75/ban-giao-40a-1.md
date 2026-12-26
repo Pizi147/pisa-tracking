@@ -14,7 +14,7 @@ Nhánh `claude/dot-40a-1-trang-test`, tách từ `origin/main` 52452a9. Kế ho�
 
 ## Khác kế hoạch, [XM] cho PTA
 1. **Chung commit.** Việc 1 và 2 một commit; phần chọn tuần mở sẵn của Việc 5 nằm ở commit Việc 4.
-2. **Quá hạn chấm không có cột Tiến độ:** máy chủ chỉ biết số còn nợ, không biết tổng. Bỏ nút "Nhập điểm / Xem", bấm cả hàng.
+2. **Quá hạn chấm:** cột Tiến độ thêm lúc PTA rà (mục cuối). Bỏ nút "Nhập điểm / Xem", bấm cả hàng.
 3. **Bài quá 30 ngày** vẫn đếm và vẫn là tuần mở sẵn khi vào bằng lớp (41a xử lý).
 4. **Khối Thiếu điểm lọc theo khung đang xem** (Fast Track, Lớp thường), chi nhánh và TVV.
 5. **Đường dẫn có tuần** thì mở hàng đúng tuần đó, không nhảy lên Quá hạn. Đổi tuần, chi nhánh, phạm vi thì bỏ lớp trên đường dẫn.
@@ -56,3 +56,18 @@ Lớp của Đợt 50a, dựng thêm trên bản chép dữ liệu mẫu: lớp 
 `npm run check` trên 90ebbb0, main 52452a9: **CHECK ĐẠT, EXIT 0**, 589 giây, đủ chín `kiem-*`. NỬA 1,2,3/3 · 685 tệp trên 685 · 10176 phép.
 Lượt đầu đỏ bốn phép (`kiem-css`, DB2-8, SANG S4, K-CHU-1), đã sửa rồi chạy lại cả lượt. K-CHU-1 thêm một ngoại lệ hẹp: chữ 15 px ở lớp `lt-` và `.td-h`, theo khung.
 Trong lượt check, bước sqld tự bỏ qua vì máy chưa có sqld. Chạy riêng với sqld thật: 5 kiểm tra đều đạt.
+
+## Sau khi PTA rà
+Tám chỗ đã sửa, phép D40a1-1c, 10, 11, 12, 13 đỏ trên mã cũ, xanh trên mã mới:
+1. **Quá hạn chấm có cột Tiến độ** như khung ("11 / 47 bài"): `demPhaiThi` ở `canCham.ts`, một câu SQL, đi cùng lượt mạng có sẵn.
+2. **Lưới lớp thường có tên GV đầu cột** như lưới Fast Track: hai lưới dùng chung `gvTheoCot` (máy chủ), `useTenGvCot` (web).
+3. **Mục "Tuần trước · W1 SEP"** khi chỉ có bài dời hạn của tuần cũ hơn: nay ghi "W1 SEP" (`tenMucTuanTruoc`).
+4. **Hoàn tác, Huỷ điểm sau khi khối đã "Đã chấm đủ":** khối Thiếu điểm nay tải lại.
+5. **Hỏi một lớp** (`/cham/thieu-diem?classId=`): không theo chi nhánh đang lọc, không theo bộ lọc TVV; trước đó GVCN kiêm điều phối bị 403, GVCN kiêm TVV chỉ thấy HV của mình.
+6. **Theo GV:** HV có hai lượt cùng tuần không còn làm bài rơi khỏi cả "Chưa chấm" lẫn "Chấm thiếu".
+7. **Hồ sơ Lớp:** dòng Thiếu điểm nằm trong thẻ số của lớp, dưới một vạch, link màu nhấn.
+8. **Tên GV đầu cột** ở 1280 bị cắt "…": nay xuống dòng.
+
+Rà quyền trên bản chép thật, 82 tài khoản, có và không `classId`: sai 0. Số bài khớp hàng lớp trang Test 73/73. `/cham/lich-test` thêm một câu, không thêm lượt mạng; bản chép, trước → sau: Quản trị 94 → 147 ms, GĐCN 93 → 153, Head 80 → 108, GVCN 31 đến 64 → 30 đến 110, GV L R W dựng hai lần 44 → 49. Không nâng trần nào ở `tocDoDuong.ts`.
+
+Còn để ngỏ: bài quá 30 ngày ở lớp không còn chạy vẫn đếm ở Thiếu điểm, không có ở Công việc (41a) · chưa đo mili giây trên Turso.

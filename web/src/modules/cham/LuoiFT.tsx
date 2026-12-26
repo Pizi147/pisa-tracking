@@ -16,13 +16,12 @@ import { useThaoTacO } from './thaoTacO.tsx';
 import { usePhienCham, type OnHet } from './phienCham.ts';
 import { fmtBand, skillLabel, skillShort, sosLabel } from '../../lib/format.ts';
 import { ENTRY_SKILLS, chipSosMt0, nhanKetQuaLuoi, duongHoSoHocVien, conThieuFt, oTrongTuanFt, gopVangHang, type NguCanhDs, type DinhNghiaCot, soKyVong, soLieuSos, chuOChuaLuu, dotGvCham, duongDotTest, ngay, nhanLuot, tuanLich, type AssessedSkill, type NguoiChon, type TrangThaiLuuO } from '@shared/domain/index.ts';
-import { ChiOTrongContext, DongThi, LuotChinhContext } from './DongThi.tsx';
+import { ChiOTrongContext, DongThi, LuotChinhContext, useTenGvCot, type GvCot } from './DongThi.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { GOI_Y_COT_MT, NutGvCham, useGvChamCot } from './GvCham.tsx';
 import { HopSEx } from '../test/keHoach/HopSEx.tsx';
 import type { DongSEx } from '../test/keHoach/kieu.ts';
 import { dich, t } from '@shared/i18n/index.ts';
-import { useSession } from '../../lib/session.tsx';
 
 /** Dữ liệu lưới FT — chính là `cham.ft` (`classScoreSheet` ở máy chủ). */
 export type FtSheet = {
@@ -34,7 +33,7 @@ export type FtSheet = {
   /** LG-5c: "GV chấm S" đầu cột đã chọn ở máy chủ (người xem × lớp × đợt); chưa chọn = mặc định theo vai (GV Speaking "Tôi"). */
   gvChamCot?: NguoiChon | null;
   /** 40a-1: GV của từng cột L R W1 W2 (`null` = chưa có GV; thiếu khoá = các hàng khác người, hoặc Speaking chấm chéo). */
-  gvCot?: Record<string, { id: number; ten: string } | null>;
+  gvCot?: GvCot;
   rows: {
     attemptId: number; studentId: number; studentName: string; dob?: string | null; studentCode: string;
     /** OV-15b: phân biệt em trùng tên (lưới dán điểm đã bỏ — R1-BO-DAN-EXCEL). */
@@ -163,7 +162,6 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
   /* Hộp đang mở: lượt × kỹ năng. */
   const [mo, setMo] = useState<{ aid: number; s: string } | null>(null);
   const phien = usePhienCham();
-  const toi = useSession().session?.user?.id;
   const [hetHv, setHetHv] = useState(false);
   const thaoO = useThaoTacO(data, onReload);
   const hien = (s: string) => !chiCot || chiCot.some((k) => khopKn(s, k));
@@ -193,6 +191,7 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
      cột tên lấy phần còn lại (index.css `.luoi-trong-panel`). */
   const trongPanel = useContext(OTrongPanel);
   const chiTrong = useContext(ChiOTrongContext);
+  const tenGvCot = useTenGvCot(data.gvCot);
   /* Đợt 12 mục 7: lưới ĐỦ cột trong panel — HV 144 · ô gõ điểm 54 · W 42 · Kỳ vọng / Overall 64 · Kết quả 92 = 676, vừa khung 720 (index.css `.luoi-du`). */
   const du = trongPanel && !chiCot;
   /* CV-4 (mockup v30 d1, chủ SP 01/12 "ô kỹ năng viết tắt đồng bộ"): trong panel việc đầu cột viết tắt L · R · W1 · S (tên đủ ở `goiY`). */
@@ -312,11 +311,6 @@ export function LuoiFT({ data, onReload, kn = null, hv = null, gon = false, tuan
     );
   }
 
-  /* 40a-1: ở trang Test, dưới tên kỹ năng là GV của cột ("Bạn" nếu là mình); Speaking giữ ô "GV chấm S". */
-  const tenGvCot = lich && data.gvCot ? (c: DinhNghiaCot) => {
-    const gv = data.gvCot![c.key];
-    return gv === undefined ? undefined : <small className="lt-gv" data-toi={(gv && gv.id === toi) || undefined} title={gv?.ten}>{!gv ? t('Chưa có GV') : gv.id === toi ? t('Bạn') : gv.ten}</small>;
-  } : undefined;
   const dsThieu = rowsHien.filter((r) => !xongLucMo.has(r.attemptId));
   const dsXong = rowsHien.filter((r) => xongLucMo.has(r.attemptId));
   const TACH = { attemptId: -1 } as (typeof rowsHien)[number];

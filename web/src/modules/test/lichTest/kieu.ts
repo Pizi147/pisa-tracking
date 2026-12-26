@@ -15,6 +15,8 @@ export type DongNo = {
   periodId: number | null; weekStart: string | null;
   kyNang: string[]; kyNangLabel: string;
   conBai: number; soHv: number; attemptIds: number[];
+  /** Tiến độ: ô phải thi · ô đã có điểm của lớp ở đợt, tuần đó. */
+  tong: number; daCham: number;
   han: string | null; quaHan: boolean; luiLich: LuiLich | null;
   cuaToi: boolean; duocCham: boolean; coDayLop: boolean; hrefDayDu: string;
   /** PR-VAI-a (UX-B5): tên GV đang nợ, sắp theo tên; rồi `GV chấm chéo` (Speaking Mock, T18); môn chưa phân công → "chưa phân công". */

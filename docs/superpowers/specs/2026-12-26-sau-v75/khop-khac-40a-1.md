@@ -10,11 +10,11 @@ Khung duyệt: `thiet-ke/v75` màn 3 (`y/c-3-test.*`, `c-3-thieu.js`), màn 8 (`
 | Mở, góc Theo GV | `KhoiThieuDiem` | `k-3-gdcn` · `w-mogv` | KHỚP |
 | Hết bài thiếu: "✓ Đã chấm đủ" | `KhoiThieuDiem` | `k-3-head-xong` · `w-gvs` | KHỚP |
 | Thanh tuần, bộ lọc | `LichTestTab` | `k-3-gv` · `w-gv` | KHỚP |
-| Nhóm Quá hạn chấm | `KhoiNo` | `k-3-gv` · `w-gv` | KHÁC: cột Tiến độ trống |
+| Nhóm Quá hạn chấm | `KhoiNo` | `k-gvcn-1440` · `w-gvcn-1440` | KHỚP (PTA rà: thêm Tiến độ) |
 | Hàng lớp năm cột, vạch trái khi mở | `HangLop` | `k-3-head` · `w-head` | KHỚP |
 | Lưới điểm Fast Track, tên GV đầu cột | `LuoiFT` | `k-3-o-lrw` · `w-den` | KHỚP phần hàng và đầu cột; ô nhập theo khung là 40a-2 |
-| Lưới điểm lớp thường | như cũ | `k-3-o-thuong` · `w-r1920` | CHƯA: 40a-2 |
-| Màn 8: dòng Thiếu điểm | `DongThieuDiem` | · `w-lop`, `w-lopthuong` | KHỚP |
+| Lưới điểm lớp thường | `LuoiThuong` | `k-o-thuong-1440` · `w-o-thuong-1440` | KHỚP tên GV đầu cột (PTA rà); ô nhập theo khung là 40a-2 |
+| Màn 8: dòng Thiếu điểm | `DongThieuDiem` | `k-lop-1440` · `w-lop-1440` | KHỚP: trong thẻ số của lớp, dưới một vạch, link màu nhấn; chữ 14 (khung 15, giữ thang chữ) |
 | Màn 10: tên ở Người quá hạn, cột Họp | `TongQuanVai` | `k-10-head` · `w-tq` | KHỚP hai chỗ này; phần còn lại của màn 10 không thuộc 40a-1 |
 
 ## 2. Thao tác TRƯỚC → SAU

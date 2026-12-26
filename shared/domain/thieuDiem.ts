@@ -44,7 +44,7 @@ export function gomThieuDiem(ds: readonly DongThieu[], tuanNay: string): { hv: n
     const cu = g.filter((d) => d.tuan < tuanNay);
     return {
       ...giuCua(g[0]), key: khoaGiu(g[0]), lop: [...new Set(g.map((d) => d.lop))], han: hanSom(g),
-      so: cong(cu), chua: cong(cu.filter((d) => d.hv.length === d.tong)), nua: cong(cu.filter((d) => d.hv.length < d.tong)), nay: cong(g.filter((d) => d.tuan === tuanNay)),
+      so: cong(cu), chua: cong(cu.filter((d) => d.hv.length >= d.tong)), nua: cong(cu.filter((d) => d.hv.length < d.tong)), nay: cong(g.filter((d) => d.tuan === tuanNay)),
       luot: nhom(g, khoaLuot).map((x) => ({ ...luotCua(x[0]), so: cong(x), han: hanSom(x), kn: [...new Set(x.map((d) => d.kn))], hv: hvCua(x) }))
         .sort((a, b) => soHan(a.han, b.han) || b.so - a.so),
     };

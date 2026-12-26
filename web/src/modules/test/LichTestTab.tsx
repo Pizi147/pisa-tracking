@@ -14,7 +14,7 @@ import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 import { useManHinhHep } from '../cham/LuoiChamLop.tsx';
 import { ChiOTrongContext } from '../cham/DongThi.tsx';
 import { useChanRoiNhap } from '../../ui/chanRoiNhap.tsx';
-import { CHAM_CHEO, addDaysIso, chuOChuaLuu, mondayOfDate, conTrongLichTest, gopNoTheoLop, khungLichTestMacDinh, tuanLich } from '@shared/domain/index.ts';
+import { CHAM_CHEO, addDaysIso, chuOChuaLuu, mondayOfDate, conTrongLichTest, gopNoTheoLop, khungLichTestMacDinh, tenMucTuanTruoc, tuanLich } from '@shared/domain/index.ts';
 import { khoaHang, type DongNoLop, type LichTest, type LopLichTest } from './lichTest/kieu.ts';
 import { KhoiNo } from './lichTest/KhoiNo.tsx';
 import { KhoiThieuDiem, type ThieuDiem } from './lichTest/KhoiThieuDiem.tsx';
@@ -264,8 +264,8 @@ export function LichTestTab() {
   /* 40a-1: khối Thiếu điểm (quản lý, GVCN) — theo chi nhánh và TVV đang lọc, không theo tuần. */
   const qsThieu = new URLSearchParams({ ...(branchId ? { branchId: String(branchId) } : {}), ...(tvvParam ? { tvv: tvvParam } : {}) });
   const thieu = useApi<ThieuDiem>(data?.coThieuDiem ? `/cham/thieu-diem?${qsThieu}` : null);
-  /* Q14 — lưu một ô: gộp 1,5 s sau lần lưu cuối rồi mới tải lại hàng lớp và Thiếu điểm (chỉ khi khối còn bài: lưu điểm chỉ làm giảm). Một nhịp mỗi đợt lưu, không mỗi ô. */
-  const taiLaiSauLuu = useGopTaiLai(() => { reload(); if (thieu.data?.ds.length) thieu.reload(); });
+  /* Q14 — lưu một ô: gộp 1,5 s sau lần lưu cuối rồi mới tải lại hàng lớp và Thiếu điểm (kể cả khi đang "Đã chấm đủ": Hoàn tác, Huỷ điểm làm bài thiếu trở lại). Một nhịp mỗi đợt lưu, không mỗi ô. */
+  const taiLaiSauLuu = useGopTaiLai(() => { reload(); if (thieu.data) thieu.reload(); });
   const baoDaLuu = () => {
     if (data?.tuan && !periodParam) { nhoBanXem(duongLich(data.tuan.id), data); setGhim(data.tuan.id); }   // bản đang xem chép sang đường mới: đổi đường không gọi máy chủ
     taiLaiSauLuu();
@@ -300,7 +300,6 @@ export function LichTestTab() {
     const con = data.tuan && String(data.tuan.weekStart) > mondayOfDate(homNay) ? 0 : ds.reduce((n, l) => n + (l.phan ? l.conBaiCuaToi : l.conBai), 0);
     return [t('{n} lớp', { n: new Set(ds.map((l) => l.classId)).size }), ...(con ? [t('còn {n} bài', { n: con })] : [])].join(' · ');
   };
-  const tenTuan = (ds: LopLichTest[], ten: string) => (new Set(ds.map((l) => l.weekStart)).size === 1 ? `${ten} · ${tuanLich(ds[0].weekStart, homNay)}` : ten);
 
   const tuanPicker = (
     <WeekPicker gon periodId={periodParam ?? data.tuan?.id ?? null} onPeriod={(id) => doiLoc({ periodId: id ? String(id) : null })} />
@@ -428,7 +427,7 @@ export function LichTestTab() {
               </NhomDau>
             </div>
             {lopTruoc.length > 0 && (
-              <NhomDau id="lich-test-truoc" mo={moKhoi.k2} onMo={() => thuKhoi('k2')} tieuDe={tenTuan(lopTruoc, t('Tuần trước'))} phu={tomTat(lopTruoc)}>{hangLop(lopTruoc)}</NhomDau>
+              <NhomDau id="lich-test-truoc" mo={moKhoi.k2} onMo={() => thuKhoi('k2')} tieuDe={tenMucTuanTruoc(lopTruoc.map((l) => l.weekStart), homNay)} phu={tomTat(lopTruoc)}>{hangLop(lopTruoc)}</NhomDau>
             )}
             {lopChung.length > 0 && (
               <NhomDau id="lich-test-chung" mo={moKhoi.chung} onMo={() => thuKhoi('chung')} tieuDe={t('Speaking chưa ai nhận')} phu={t('{n} bài', { n: lopChung.reduce((n, l) => n + (l.phan?.khac?.con ?? 0), 0) })}>

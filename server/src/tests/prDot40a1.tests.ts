@@ -15,6 +15,7 @@ export async function runPrDot40a1Tests(t: YThucTestKit) {
   const td: any = await import('../cham/thieuDiem.ts');
   const att: any = await import('../fasttrack/attempts.ts');
   const classes: any = await import('../classes/classes.ts');
+  const regular: any = await import('../normal/regular.ts');
   const d: any = await import('../../../shared/domain/index.ts');
   console.log('\nĐỢT 40a-1 — trang Test, Thiếu điểm');
 
@@ -48,6 +49,11 @@ export async function runPrDot40a1Tests(t: YThucTestKit) {
     const e = g.gv[0].luot.find((x: any) => x.lop === 'E');
     assert(g.gv[0].luot.length === 2 && e.kn.join() === 'listening,reading' && e.so === 5 && e.hv.length === 4, JSON.stringify(e));
     assert(g.lop[1].thieu[0].kn.join() === 'listening,reading' && g.lop[1].thieu[1].chung, JSON.stringify(g.lop[1].thieu));
+  });
+
+  check('D40a1-1c · HV có hai lượt cùng tuần (số thiếu > số HV): vẫn vào "Chưa chấm", hai cột cộng lại đúng Số bài', () => {
+    const x = d.gomThieuDiem([dong({ dot: 'MT3, MT2', tong: 2, hv: [...hv(2), ...hv(1)] })], '2026-12-21').gv[0];
+    assert(x.so === 3 && x.chua === 3 && x.nua === 0, JSON.stringify([x.so, x.chua, x.nua]));
   });
 
   // ---------------------------------------------------------------- Việc 2: đường Thiếu điểm và quyền
@@ -206,6 +212,43 @@ export async function runPrDot40a1Tests(t: YThucTestKit) {
       const vt = ['<KhoiThieuDiem', '{tuanPicker}', '<KhoiNo', 'id="lich-test-k3"', 'id="lich-test-truoc"', 'id="lich-test-chung"'].map((x) => lt.lastIndexOf(x));
       assert(vt.every((v, i) => v > 0 && (!i || v > vt[i - 1])), `thứ tự khối: ${vt}`);
       assert(/useApi<ThieuDiem>\(data\?\.coThieuDiem \? /.test(lt), 'chỉ gọi Thiếu điểm khi máy chủ báo có');
+    });
+
+    // ---------------------------------------------------------------- PTA rà
+    check('D40a1-10 · Quá hạn chấm có Tiến độ: ô phải thi, ô đã chấm khớp hàng lớp của chính tuần đó; lọc TVV thì chỉ HV của TVV', thu(() => {
+      const nay = week.ensurePeriod(TODAY).id, no = cham.lichTest(P.mbManager, nay, null, TODAY).no as any[];
+      assert(no.length && no.every((x) => x.tong >= x.conBai && x.daCham >= 0 && x.daCham <= x.tong - x.conBai), JSON.stringify(no.map((x) => [x.key, x.tong, x.daCham, x.conBai])));
+      let so = 0;
+      for (const x of no) {
+        const l = cham.lichTest(P.mbManager, x.periodId, null, TODAY).lop.filter((y: any) => y.classId === x.classId && y.luot.length === 1 && y.luot[0].dot === x.dotLabel);
+        if (l.length !== 1) continue;
+        assert(l[0].tong === x.tong && l[0].daCham === x.daCham, `${x.key}: ${x.daCham}/${x.tong}, hàng tuần ${l[0].daCham}/${l[0].tong}`); so++;
+      }
+      assert(so >= 3, `chỉ so được ${so} hàng`);
+      const g = d.gopNoTheoLop(no, d.CHAM_CHEO), tong = (ds: any[]) => ds.reduce((n, x) => n + x.tong, 0);
+      assert(tong(g) === tong(no) && g.every((x: any) => x.daCham <= x.tong), 'gộp theo lớp phải giữ tổng');
+      const aid = no.find((x) => x.tong > x.conBai)!.attemptIds[0], sid = one('SELECT student_id AS id FROM assessment_attempts WHERE id = ?', aid).id, tvv = one('SELECT consultant_user_id AS id FROM students WHERE id = ?', sid).id ?? vai('consultant').userId;
+      conn.prepare('UPDATE students SET consultant_user_id = NULL WHERE consultant_user_id = ?').run(tvv);
+      conn.prepare('UPDATE students SET consultant_user_id = ? WHERE id = ?').run(tvv, sid); xoaNho();
+      const loc = cham.lichTest(P.mbManager, nay, null, TODAY, { tvv }).no as any[];
+      assert(loc.length && loc.every((x) => x.soHv === 1 && x.tong <= 5), JSON.stringify(loc.map((x) => [x.key, x.soHv, x.tong])));
+    }));
+    check('D40a1-11 · lưới lớp thường có GV từng cột như lưới FT; trang một lượt không kèm', thu(() => {
+      const lop = lopId('MB FOU 12'), s = cham.chamSheet(P.mbManager, lop, { kind: 'progress' }, TODAY).thuong;
+      const luat = new Map(all(`SELECT skill, user_id AS id FROM teacher_assignments WHERE class_id = ? AND status = 'active' AND skill IS NOT NULL ORDER BY id DESC`, lop).map((x) => [x.skill, x.id]));
+      const cot = Object.entries(s.gvCot ?? {}) as [string, any][];
+      assert(cot.length >= 3 && cot.every(([k, g]) => s.programme.skills.includes(k) && (g?.id ?? null) === (luat.get(k) ?? null) && (!g || g.ten)), JSON.stringify([cot, [...luat]]));
+      const mot = regular.regularAttemptDetail(P.mbManager, s.rows[0].attemptId);
+      assert(!JSON.stringify(mot).includes('gvCot'), 'trang một lượt không cần gvCot');
+    }));
+    check('D40a1-12 · hỏi một lớp thì chi nhánh đang lọc không chặn; lớp ngoài quyền vẫn 403', () => {
+      assert(ma(() => td.thieuDiem(P.mbManager, { classId: LOP, branchId: CP }, TODAY)) === 200, 'lớp mình, chi nhánh khác');
+      assert(ma(() => td.thieuDiem(P.mbManager, { classId: lopId('CP FT 110'), branchId: CP }, TODAY)) === 403, 'lớp ngoài quyền');
+    });
+    check('D40a1-13 · tên mục bài cũ: đúng tuần liền trước mới gọi "Tuần trước"; tuần cũ hơn (dời hạn) ghi mã tuần', () => {
+      const f = d.tenMucTuanTruoc;
+      assert(f(['2026-09-07', '2026-09-07'], '2026-09-14') === 'Tuần trước · W2 SEP', f(['2026-09-07'], '2026-09-14'));
+      assert(f(['2026-08-31'], '2026-09-14') === 'W1 SEP' && f(['2026-08-31', '2026-09-07'], '2026-09-14') === 'Tuần trước', f(['2026-08-31'], '2026-09-14'));
     });
 
     // ---------------------------------------------------------------- Việc 6: cột Còn lại

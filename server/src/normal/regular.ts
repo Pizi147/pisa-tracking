@@ -16,7 +16,7 @@ import { demoToday } from '../demoConfig.ts';
 import { addJourney, notify, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, ensurePeriods, mondayOf, skillScoreDeadline } from '../platform/week.ts';
 import { chanKhoiPhucThuong, huyCua, kiemChamTrung, moLaiLuotNeuHuy, kckCuaLuot, lichSuCaseCua, lichSuLichCua, lopCuaLuot, nguoiLamCuaLuot, regularSkillViews, scoreHistoryOf, weekStartOf } from '../fasttrack/attempts.ts';
-import { giaoCham, giuOGhi } from '../worklist/scoreDebt.ts';
+import { giaoCham, giuOGhi, gvTheoCot, nguoiGiuO } from '../worklist/scoreDebt.ts';
 import { coNho, nho, nhoTheoBang } from '../platform/nguCanhRequest.ts';
 import { nhoThamChieu, thamChieuNhoDuoc } from '../platform/mocHeThong.ts';
 import { apMonChoLuotMoi, boMonCuaLuot, lichGopCua, checkSkillWeekMove, doiVeTuanNayNeuChua, ensureSkillRows, loadSkillRows, logSchedule, recomputeCompletionWeek, setSkillWeek, tuanTheoId } from '../fasttrack/skillSchedule.ts';
@@ -1356,7 +1356,7 @@ export function docRegularSheet(p: Principal, classId: number, kind?: string, to
   if (!lop) return [];
   const luot = lan(() => luotLuoiThuong(classId, lop.status, kind, attemptNo));
   const khi = (f: (ids: number[]) => unknown) => () => { const ids = luot().map((a) => a.id as number); if (ids.length) f(ids); };
-  return [diemKemTen, lichGopCua, loadSkillRows, diemHuyMo, (ids: number[]) => dotHoanTatMany(ids, today), pendingMovesFor, () => giaoCham(),
+  return [diemKemTen, lichGopCua, loadSkillRows, diemHuyMo, (ids: number[]) => dotHoanTatMany(ids, today), pendingMovesFor, () => giaoCham(), () => nguoiGiuO([classId], today),
     () => can(boVaiBpxl(p), PERMISSIONS.ATTEMPT_VIEW, { classId }) && caseCuaCacEm([...new Set(luot().map((a) => a.student_id as number))]),
     () => luot().some((a) => a.kind === 'final') && tuanFinalCacLop([classId])].map(khi);
 }
@@ -1471,7 +1471,7 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
   }
 
   const tuanFinalLop = attempts.some((a) => a.kind === 'final') ? tuanFinalCacLop([classId]).get(classId) : null;   // N335: mốc theo lớp, không theo tuần HV thi bù
-  return {
+  const bang = {
     class: { id: cls.id, code: cls.code, branchName: cls.branch_name, startDate: cls.start_date },
     programme: prog,
     /** MH2: tên môn theo chương trình — FOU `writing` = Grammar + Vocabulary / G+V, `speaking` = Pronunciation / P; Pre FOU Tổng hợp. */
@@ -1597,6 +1597,9 @@ export function regularSheet(p: Principal, classId: number, kind?: string, today
     }),
     today: demoToday(),
   };
+  /* 40a-1: tên GV dưới đầu cột ở trang Test, cùng hàm với lưới FT. */
+  return chiLuot ? bang : { ...bang, gvCot: gvTheoCot(classId, bang.rows.flatMap((r, i) => r.skillSchedule.filter((s) => s.progress !== 'cancelled' && s.progress !== 'skipped')
+    .map((s) => ({ mon: s.skill, tuan: s.weekStart, kind: attempts[i].kind }))), today) };
 }
 
 /**

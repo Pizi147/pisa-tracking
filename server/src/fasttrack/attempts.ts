@@ -4,7 +4,7 @@ import { docChoSoNghiaVu, ghiSoLuot } from '../phanTich/soNghiaVu.ts';
 import { DS_JSON, db, docGoi, docKhiMo, docNho, docTruocGhi, ghiGop, theoLo, theoLoJson, tx } from '../db.ts';
 import { MAU_MO_TA_CASE, gonMau, caseCategoryLabel, ASSESSED_SKILLS, ASSESSED_SKILL_LABEL, tenKhac, boMonDaBo, duongDotTest, ENTRY_SKILLS, ENTRY_SKILL_SHORT, LY_DO_KHONG_HOC, NO_SHOW_OVERRIDDEN_NOTE, CHAM_CHEO, O_FT_XONG_SQL, addDaysIso, canChamCheo, dotGvCham, mondayOfDate, soSanhLop, LOI_MOT_KIEU, caHaiKieu, PERMISSIONS, awaitingScore, kyNangXongThieu, laChamCheo, cachHuyLuot, kiemBand, kiemTieuChi, LOI_TIEU_CHI_NGUYEN, kiemNhanXet, TRAN_CHU, kiemNhomNguyenNhan, kiemMt0Moi, kiemSoMtMoi, coMt0, nenCoNhanXetMt, canNhomNguyenNhan, docNhomNguyenNhan, issueLabel, thieuNhanXetMt, type ThieuNhanXet, kyNangHuy, kyNangSosMt0, laMt0, laMtCu, laMtCuKyNang, ngay, dauTruCuaO, noShowText, pendingSkillsOf, soMtKeTiep, tenGvCham, tenMon, tuanHocCuaMt, tuanLich, vangSeRa, type VangRa, type CachHuy, CASE_CATEGORY_LABEL, INTERVENTION_KIND_LABEL, SYSTEM_CLOSE_REASON_LABEL, categoryOf, type CaseCategory, type InterventionKind, type AssessedSkill, type EntrySkill, type KetQuaVang, type NoShowState, type PendingCell, type SkillProgress, type WorkScope, boMonTheoLuot, daGhiLuot, khoaBai, nhanBai, quaHan30, viPhamThuTuMt } from '../../../shared/domain/index.ts';
 import { demoToday } from '../demoConfig.ts';
-import { giaoCham, giuOGhi, nguoiGiuO, oCuaToi, phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
+import { giaoCham, giuOGhi, gvTheoCot, nguoiGiuO, oCuaToi, phanCongDangHieuLuc } from '../worklist/scoreDebt.ts';
 import { docGvChamCot, docGvChamCotLo } from '../cham/gvChamCot.ts';
 import { badRequest, canXacNhan, chuTuDo, forbidden, isIsoDate, loi, notFound, nowIso } from '../util.ts';
 import { diemGon, dotHoanTat, dotHoanTatMany, kiemLopKetThuc, laLopKetThuc, quyenSuaSauHoanTat } from './hoanTat.ts';
@@ -3168,7 +3168,8 @@ export function classScoreSheet(
     /* OV-13h: lớp đã kết thúc GV vẫn nhập ô trống — cờ từng ô (`canEdit`) quyết, không tắt cả môn. */
     editableSkills: editableSkills(p, classId, ENTRY_SKILLS, chon.theo === 'mt0' ? { lich_su: 0, kind: 'mt0' } : undefined),
     rows,
-    gvCot: gvCotFt(classId, attempts, rows, chon.theo === 'mt0' ? 'mt0' : 'mock', period?.week_start ?? null, today),
+    gvCot: gvTheoCot(classId, rows.flatMap((r) => r.cells.filter((c) => c.required && (!period || c.weekStart === period.week_start))
+      .map((c) => ({ mon: c.skill, tuan: c.weekStart, kind: chon.theo === 'mt0' ? 'mt0' : 'mock' }))), today),
     /* LG-5c: "GV chấm S" đầu cột đã chọn (người xem × lớp × đợt — `dotGvCham`), 1 câu theo khoá chính. */
     gvChamCot: docGvChamCot(p, classId, dotGvCham(period?.id ?? null, attempts.map((a) => a.attempt_no as number))),
     /* Chủ SP 26/11: cờ quyền cho ⋯ đầu hộp chấm (Dời lịch · Huỷ điểm — `thaoTacKyNang`, một nguồn với hồ sơ Mock); máy chủ vẫn kiểm lại ở từng đường lưu. */
@@ -3180,25 +3181,6 @@ export function classScoreSheet(
     kq.editableSkills = ENTRY_SKILLS.filter((k) => sua.has(k));
   }
   return kq;
-}
-
-/**
- * 40a-1: GV của từng cột L R W1 W2 (đầu cột lưới Lịch Test) = người giữ ô lúc thi, hoặc người được giao việc Nhập điểm; `null` = chưa có GV. Các hàng khác người
- * (đổi GV giữa hai tuần) → không ghi cột đó. Speaking chấm chéo: không ghi, đã có ô "GV chấm S".
- */
-function gvCotFt(classId: number, attempts: readonly any[], rows: ReturnType<typeof dongFt>, kind: string, tuan: string | null, today: string): Record<string, { id: number; ten: string } | null> {
-  if (!attempts.length) return {};
-  const giu = nguoiGiuO([classId], today), giao = giaoCham(), out: Record<string, { id: number; ten: string } | null> = {};
-  for (const s of ENTRY_SKILLS) {
-    if (laChamCheo(kind, s)) continue;
-    const ai = new Map<number, { id: number; ten: string } | null>();
-    for (const w of new Set(rows.flatMap((r) => r.cells.filter((c) => c.skill === s && c.required && (!tuan || c.weekStart === tuan)).map((c) => c.weekStart ?? null)))) {
-      const luat = giu(classId, s, w), g = giao.o(classId, kind, w, luat?.userId ?? null);
-      ai.set(g?.id ?? luat?.userId ?? 0, g ? { id: g.id, ten: g.ten ?? '' } : luat ? { id: luat.userId, ten: luat.ten } : null);
-    }
-    if (ai.size === 1) out[s] = [...ai.values()][0];
-  }
-  return out;
 }
 
 /**
