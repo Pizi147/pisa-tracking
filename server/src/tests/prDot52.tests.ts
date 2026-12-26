@@ -1,6 +1,10 @@
 /**
  * PHÉP KIỂM ĐỢT 52 (`docs/superpowers/specs/2026-12-26-dot-52/ke-hoach.md`): bảy lỗi nhỏ gom lại. Mỗi ca ghi trong một giao dịch rồi cuộn lại (`thu`).
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { EN } from '../../../shared/i18n/en.ts';
 import { emailThu } from '../seed/emailThu.ts';
 
 export async function runPrDot52Tests(t: any) {
@@ -264,4 +268,35 @@ export async function runPrDot52Tests(t: any) {
     try { pc.hoanTacLuu(P.mbManager, { lo }); } catch (x) { e = x; }
     assert(e?.status === 409 && !e.details?.canXacNhan, `phải báo vướng: ${e?.message}`);
   }));
+
+  // ---------------------------------------------------------------- Việc 4
+  check('D52-4 · mọi câu lỗi viết liền trong server/src/yThuc (kể cả câu để ở hằng, ở require_, câu chọn một trong hai) có bản Anh; "Chốt lộ trình" một tên Anh', () => {
+    const ts = createRequire(import.meta.url)('typescript') as typeof import('typescript');
+    const goc = path.join(process.cwd(), 'server/src/yThuc');
+    const ast = fs.readdirSync(goc).filter((x) => x.endsWith('.ts')).map((x) => ts.createSourceFile(x, fs.readFileSync(path.join(goc, x), 'utf8'), ts.ScriptTarget.Latest, true));
+    const chu = (n: any): string | null => (!n ? null : ts.isStringLiteralLike(n) ? n.text : ts.isParenthesizedExpression(n) ? chu(n.expression)
+      : ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken && chu(n.left) !== null && chu(n.right) !== null ? `${chu(n.left)}${chu(n.right)}` : null);
+    const hang = new Map<string, string>();
+    for (const f of ast) for (const st of f.statements) if (ts.isVariableStatement(st)) for (const d of st.declarationList.declarations) { const c = chu(d.initializer); if (c !== null) hang.set(d.name.getText(), c); }
+    const thieu = new Set<string>(); let soCau = 0;
+    for (const f of ast) (function duyet(n: any) {
+      if (ts.isCallExpression(n) && /^(badRequest|forbidden|notFound|conflict|require_|loi)$/.test(n.expression.getText())) for (const a of n.arguments as any) for (const x of ts.isConditionalExpression(a) ? [a.whenTrue, a.whenFalse] : [a]) {
+        const c = chu(x) ?? (ts.isIdentifier(x) ? hang.get(x.text) ?? null : null);
+        if (c && /[À-ỹ]/.test(c)) { soCau += 1; if (!(c in EN)) thieu.add(`${f.fileName} "${c}"`); }
+      }
+      ts.forEachChild(n, duyet);
+    })(f);
+    assert(soCau > 100 && !thieu.size, `${thieu.size} câu chưa có bản Anh (đọc ${soCau}): ${[...thieu].slice(0, 5).join(' · ')}`);
+    const lech = Object.entries(EN).filter(([k, v]) => k.includes('Chốt lộ trình') && typeof v === 'string' && !/set (the )?pathway/i.test(v)).map(([k, v]) => `${k} → ${v}`);
+    assert(!lech.length, `"Chốt lộ trình" khác tên: ${lech.slice(0, 4).join(' · ')}`);
+  });
+
+  // ---------------------------------------------------------------- Việc 5
+  check('D52-5 · hướng dẫn Phân công GV của Head, Admin nói ô trống chọn là lưu, đổi người thì Lưu cuối dòng; có bản Anh', () => {
+    for (const [tep, id] of [['ql', 'ql-hvl-phan-cong'], ['admin', 'ad-hvl-phan-cong']]) {
+      const dong = fs.readFileSync(path.join(process.cwd(), `shared/huongDan/${tep}.ts`), 'utf8').split('\n').find((x) => x.includes(`id: '${id}'`)) ?? '';
+      const buoc = /'(Ô trống: chọn là lưu\. Đổi người: <b>Lưu<\/b> cuối dòng[^']*)'/.exec(dong)?.[1];
+      assert(buoc && buoc in EN, `${id}: ${buoc ?? 'chưa nói ô trống chọn là lưu'}`);
+    }
+  });
 }

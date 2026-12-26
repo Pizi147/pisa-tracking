@@ -14,7 +14,7 @@ export const EN_DOT32C = {
   'GV mới, GV cũ nhận tin và bàn giao.': 'The new and old teachers are notified and hand over.',
   'Ô <b>Xem</b>: phạm vi chi nhánh của bạn; tab <b>Tất cả</b> · <b>Lịch thi</b> · <b>Phân công GV</b>.': 'The <b>View</b> box: the scope of your branch; tabs <b>All</b> · <b>Test schedule</b> · <b>Teacher assignment</b>.',
   'Tab <b>Phân công GV</b>: mọi lớp đang chạy của chi nhánh; bấm ô, chọn GV.': '<b>Teacher assignment</b> tab: every running class of the branch; click a cell, pick a teacher.',
-  '<b>Lưu</b> cuối dòng, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.': '<b>Save</b> at the end of the row, then choose <b>Today</b> or <b>From week</b>.',
+  'Ô trống: chọn là lưu. Đổi người: <b>Lưu</b> cuối dòng, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.': 'Empty cell: picking saves. Changing a teacher: <b>Save</b> at the end of the row, then choose <b>Today</b> or <b>From week</b>.',
   'Ô <b>Chờ đổi</b>: <b>Đổi ngày</b> hoặc <b>Huỷ lịch đổi</b>.': '<b>Pending change</b> cell: <b>Change date</b> or <b>Cancel scheduled change</b>.',
   'Bấm hàng tên GV đầu trang, bấm <b>Đổi</b> cạnh tên.': 'Click the teacher row at the top, then <b>Change</b> next to a name.',
   'Chọn GV mới, lưu, chọn <b>Hôm nay</b> hoặc <b>Từ tuần</b>.': 'Pick the new teacher, save, then choose <b>Today</b> or <b>From week</b>.',
