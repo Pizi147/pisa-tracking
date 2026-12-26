@@ -43,8 +43,8 @@ type KetLuanKv = { dat: boolean; nguyenNhan: 'trung_tam' | 'hoc_sinh' | null; mo
 type Em = {
   id: number; fullName: string; dob?: string | null; target: number | null; kck: boolean;
   /** N36: bậc vi phạm hiện tại (0 = chưa bậc; chỉ Quản lý nhận). */ bacYThuc?: number;
-  cuoiKhoa: { tyLe: number | null; scored: number; required: number; nguong: number | null; mon: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[]; goiY: GoiYCuoiKhoa | null } | null;
-  progress: { tuan: string | null; scored: number; required: number; monTruot: string[]; tyLe: number | null; mon?: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[] } | null;
+  cuoiKhoa: { tenBai?: string; tyLe: number | null; scored: number; required: number; nguong: number | null; mon: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[]; goiY: GoiYCuoiKhoa | null } | null;
+  progress: { tuan: string | null; scored: number; required: number; monTruot: string[]; tyLe: number | null; mon?: { skill: string; ratio: number | null; dung: number | null; tong: number | null }[]; tenBai?: string } | null;
   /** N355: lượt MT0 đang có — tuần hiện ở ô MT0 khi chưa có điểm. */ mt0?: { tuan: string | null } | null;
   lenh: Lenh | null; nhap?: Nhap | null; nhanXet: string | null; nhanXetLuc: string | null;
   kqdr: { goiY: { overall: number | null; dat: boolean; monTruot: RegularSkill[] } | null; mt0: { overall: number | null } | null; moTay: boolean;
@@ -552,7 +552,7 @@ export function CuoiKhoaLop({ classId, emMo, onDaMoEm, theoVai, panel }: { class
         style={dat === true ? VIEN_DAT : dat === false ? VIEN_TRUOT : { borderColor: 'var(--line)', color: 'var(--text-faint)' }}>
         <small className="text-xs font-semibold text-faint">{ten}</small>{dat === null ? '—' : `${dat ? '✓' : '✗'} ${chu}`}</span>
     );
-    const luot = s.coFinal || s.dangCham ? 'Final' : s.theoProgress ? 'Progress Test' : 'Final';   // tên lượt tiếng Anh, giữ ở hai tiếng
+    const luot = s.theoProgress ? e.progress?.tenBai ?? 'Progress Test' : e.cuoiKhoa?.tenBai ?? 'Final';   // tên lượt tiếng Anh, giữ ở hai tiếng
     return (
       <>
         <b className="text-sm">{luot} · {e.fullName}{s.tyLe != null ? ` · ${Math.round(s.tyLe * 100)} %` : ''}</b>

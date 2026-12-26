@@ -38,6 +38,7 @@ import { PanelXetKyVong } from './PanelXetKyVong.tsx';
 import { tenBoEm } from './DanhSachViec.tsx';
 import { KHOA_CHAM_SPEAKING, conThieuFt, demBaiViec, LOAI_HAN_CUA_VIEC, duongLichTest, emCuaViec, laViecChamCheo, tenMon, tuanLich, quyCheNhapDiem, quyChePhanCong, quyChePhoiHopSos, quyChePhoiHopTvv } from '@shared/domain/index.ts';
 import { PanelChamSpeaking } from './PanelChamSpeaking.tsx';
+import { ViecKhacHv } from './ViecKhacHv.tsx';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { soCuaKhoa } from './lamTaiCho.ts';
 import { PanelTraLai } from './PanelTraLai.tsx';
@@ -117,6 +118,7 @@ export function PanelViec(p: PropsViec) {
   const lopCase = useRef<HTMLDivElement>(null);
   const { xong, nguoiXong, phuTrachNay, neoLo, daGiaoCho } = p.it;
   const tinGiao = useMemo(() => (daGiaoCho ? <HangDaGiao ten={daGiaoCho} /> : null), [daGiaoCho]);
+  const khacHv = useMemo(() => <ViecKhacHv it={p.it} />, [p.it]);
   const toi = useSession().session?.user?.fullName ?? null;
   const toiId = useSession().session?.user?.id;
   const chiXem = useMemo(() => xemCua(p.it, toi, toiId), [p.it, toi, toiId]);
@@ -134,7 +136,7 @@ export function PanelViec(p: PropsViec) {
       <HienLaiPanel.Provider value={dangXemCase ? xem.lui : null}>
         <XemCaseViec.Provider value={caseViec !== null ? () => xem.vao('case') : null}><MoCaseTaiCho.Provider value={(id) => xem.vao(`case-${id}`)}>
           <div ref={lopViec} hidden={dangXemCase}>
-            <HanViecXong.Provider value={xong ? { han: p.it.due ?? null } : null}><BocThan k={khungCua(p.it)} xem={chiXem} onXoa={p.onDong} dau={dauXong} tin={tinGiao} khoa={!!p.it.chiXem}><KhoiTheoDoiCase caseId={caseCuaViec(p.it)}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan></HanViecXong.Provider>
+            <HanViecXong.Provider value={xong ? { han: p.it.due ?? null } : null}><BocThan k={khungCua(p.it)} xem={chiXem} onXoa={p.onDong} dau={dauXong} tin={tinGiao} khoa={!!p.it.chiXem} cuoi={khacHv}><KhoiTheoDoiCase caseId={caseCuaViec(p.it)}><PanelMotViec {...p} /></KhoiTheoDoiCase></BocThan></HanViecXong.Provider>
           </div>
         </MoCaseTaiCho.Provider></XemCaseViec.Provider>
       </HienLaiPanel.Provider>

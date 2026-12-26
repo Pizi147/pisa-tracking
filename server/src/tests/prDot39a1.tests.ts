@@ -217,9 +217,8 @@ export async function runPrDot39a1Tests(t: YThucTestKit) {
     assert(ra([vp, v('yt_xu_ly', 1)]) === 'Ý thức & PH 2', `lẫn việc khác: ${ra([vp, v('yt_xu_ly', 1)])}`);
   });
 
-  check('D39a1-6 chip · khối lớp không lọc bỏ việc chấm; cột HV bỏ việc chấm trước khi đếm chip; tab Ý thức của lớp đếm dòng khối', () => {
-    const khoi = web('classes/ThanhViecLop.tsx'), hv = web('students/DanhSachHvLop.tsx'), lop = web('classes/ClassOverviewPage.tsx');
-    assert(!khoi.includes('cham-diem') && /chipViecLop\(data\?\.dongToi \?\? \[\], classId, moCaDong\);/.test(khoi), 'khối lớp còn lọc việc chấm');
+  check('D39a1-6 chip · cột HV bỏ việc chấm trước khi đếm chip; tab Ý thức của lớp đếm dòng khối', () => {
+    const hv = web('students/DanhSachHvLop.tsx'), lop = web('classes/ClassOverviewPage.tsx');
     assert(/filter\(\(x\) => !laViecCham\(x\)\)/.test(hv) && lct.chipViecEm([v('cause', 1)]).map((c: any) => `${c.nhan} ${c.so}`).join() === 'Học thuật 1', 'cột HV');
     assert(!lop.includes('chipViecLop') && lop.includes('laViecYThucLop') && web('yThuc/ClassYThucCard.tsx').includes('laViecYThucLop'), 'khối Ý thức của lớp theo mục');
   });

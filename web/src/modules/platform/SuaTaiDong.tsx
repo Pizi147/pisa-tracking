@@ -56,10 +56,10 @@ export function SuaTaiDong({ nhan, tieuDe, ten, mat, daDoi, loiTruoc, onMo, onLu
       </>)}
     </div>
   );
-  const than = (<>
-    {children}
+  const day = (<>
     {phu}
     {loi && <p className="m-0 text-sm text-late" role="alert">{loi}</p>}
+    {chan}
   </>);
   return (
     <>
@@ -74,13 +74,14 @@ export function SuaTaiDong({ nhan, tieuDe, ten, mat, daDoi, loiTruoc, onMo, onLu
       </button>
       {mo && (dienThoai ? (
         <KhungPanel tieuDe={tieuDe} hocVien={ten} onDong={ngoai}>
-          <div className="grid gap-3 pt-3">{than}{chan}</div>
+          <div className="grid gap-3 pt-3">{children}{day}</div>
         </KhungPanel>
       ) : (
         <HopNeo neo={o} nhan={`${tieuDe} · ${ten}`} rong={560} onNgoai={ngoai}>
           <div className="flex items-baseline gap-2 text-[14px] font-bold text-slate-100">{tieuDe}<span className="text-[13px] font-normal text-slate-400">{ten}</span></div>
-          {than}
-          {chan}
+          {children}
+          {/* Đợt 50b: hộp dài hơn chỗ trống (Mốc Test nhiều bài) thì cuộn, Áp cho và nút Lưu luôn thấy ở đáy. */}
+          <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 grid gap-3 rounded-b-xl bg-[color:var(--surface)] px-4 pb-4 pt-1 shadow-[0_-8px_8px_-2px_var(--surface)]">{day}</div>
         </HopNeo>
       ))}
     </>

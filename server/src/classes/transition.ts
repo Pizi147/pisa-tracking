@@ -18,7 +18,7 @@ import { headCua } from '../worklist/nguoiNhan.ts';
 const tenNguoi = (uid: number | null): string | null => uid ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(uid) as { full_name: string } | undefined)?.full_name ?? null : null;
 import { standingFor } from '../students/standing.ts';
 import { cuoiKhoaTheoHocVien, tyLeTongLo } from '../normal/cuoiKhoa.ts';
-import { boMonCt } from '../normal/regular.ts';
+import { boMonCt, kemTenBai } from '../normal/regular.ts';
 import { HV_DANG_HOC_SQL, LUOT_HIEN_TAI_SQL, khoangTamDung } from '../students/tamDung.ts';
 import { mt0TheoHocVien } from '../fasttrack/mt0.ts';
 import { mt0TheoLop } from '../normal/kyVong.ts';
@@ -229,10 +229,11 @@ export function transitionPlan(p: Principal, classId: number) {
     ).all(classId) as any[]) luotPg.set(r.student_id, { id: r.id, tuan: r.week_start ?? null });
   }
   const tlPg = tyLeTongLo([...luotPg.values()].map((x) => x.id));
+  const tenPg = kemTenBai(classId, 'progress', null);
   const progressCua = (sid: number) => {
     const l = luotPg.get(sid), x = l ? tlPg.get(l.id) : undefined;
     /* MOCKUP-1111 màn 3 (chủ SP 11/11): chưa có Final → hộp điểm ghi % + câu đúng / tổng từng môn của lượt Progress — `mon` cùng lần tính, 0 câu thêm. */
-    return l && x ? { tuan: l.tuan, scored: x.scored, required: x.required, monTruot: x.monTruot, tyLe: x.tyLe, mon: x.mon } : null;
+    return l && x ? { tuan: l.tuan, scored: x.scored, required: x.required, monTruot: x.monTruot, tyLe: x.tyLe, mon: x.mon, ...tenPg } : null;
   };
   const nhanXet = new Map(ft ? [] : (conn.prepare('SELECT student_id, nhan_xet, sua_luc FROM danh_gia_dau_ra WHERE class_id = ?').all(classId) as any[])
     .filter((r) => can(p, PERMISSIONS.ATTEMPT_VIEW, { classId, studentId: r.student_id }))

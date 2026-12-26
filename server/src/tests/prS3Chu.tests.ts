@@ -166,6 +166,8 @@ export async function runPrS3ChuTests(t: YThucTestKit) {
     ['web/src/modules/phanTich/BangVanHanh.tsx', 'Đã xong'],
     /* N142 (mockup v34 cong-viec-tra-cuu b2 · b3, chủ SP duyệt): mục "Đã xong" (N462) cuối nhóm Công việc + chữ đọc màn hình của dấu ✓. */
     ['web/src/modules/congViec/DanhSachViec.tsx', "t('Đã xong')"],
+    /* Đợt 41c (khung v75 `b-3-lop.js` chủ SP duyệt): nhóm "Đã xong" ở cột Công việc của Hồ sơ Lớp. */
+    ['web/src/modules/classes/CotViecLop.tsx', "'Đã xong'"], ['shared/domain/khoiCongViec.ts', "'Đã xong'"],
     /* v35 (mockup cong-viec, PTA chốt XM (a) 08/12): bộ lọc Trạng thái, N462 đổi nhãn thành "Chưa xong · Đã xong · Tất cả" + chữ trên nút Lọc. */
     ['web/src/modules/congViec/HoTroHocVienTab.tsx', "t('Đã xong')"],
     /* HD5 (17/12): nút "?" trích đúng nhãn bộ lọc Trạng thái ở trên. */

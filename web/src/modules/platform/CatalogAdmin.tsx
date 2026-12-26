@@ -6,7 +6,7 @@ import { Card, ErrorState, Field, Forbidden, Info, Skeleton } from '../../ui/ui.
 import { KhungPanel } from '../../ui/KhungPanel.tsx';
 import { NoiTren } from '../../ui/NoiTren.tsx';
 import { useLoiForm } from '../../ui/loiForm.tsx';
-import { MON_CHON, MON_GOI_Y, MON_GOP, MT_TOI_DA, dsLoi, khoaMonNhap, kyHieuLop, maGoiY, oPhanCong, skillShort, tenMon as tenMonDu, tenMonNgan, thuTuKyHieu, type LoiTruong } from '@shared/domain/index.ts';
+import { ATTEMPT_KIND_SHORT, MON_CHON, MON_GOI_Y, MON_GOP, MT_TOI_DA, dsBai, dsLoi, khoaMonNhap, kyHieuLop, maGoiY, oPhanCong, skillShort, tenMon as tenMonDu, tenMonNgan, thuTuKyHieu, type BaiTest, type LoiTruong } from '@shared/domain/index.ts';
 import { ClassCreatePanel, PhanDoan } from '../classes/ClassCreatePanel.tsx';
 import { useSession } from '../../lib/session.tsx';
 import { NhatKyMuc } from './NhatKyChung.tsx';
@@ -16,13 +16,15 @@ import { dich, t } from '@shared/i18n/index.ts';
 type RouteRow = { code: string; name: string; note: string | null; seq: number; status: string; inUse: number; lichMt: number[]; lopDangChay: number };
 type Programme = {
   code: string; name: string; weeks: number | null; scoringMode: string; status: string;
-  skills: string[]; checkpoints: { kind: string; studyWeek: number }[]; nguongDat: number | null; lopDangChay: number;
+  skills: string[]; checkpoints: { kind: string; studyWeek: number }[]; nguongDat: number | null; lopDangChay: number; dau?: string;
   /** OV-6b2: liên tục — Checkpoint mỗi n tuần · `goc` = chương trình có sẵn (cách chấm khoá) · `coLop` = đã có lớp (độ dài khoá). */
   lapMoiTuan: number | null; goc: boolean; coLop: boolean;
   /** Đợt 50a: `lapMoiTuan` 0 = không có Test; ngày bật Báo cáo PH hằng tháng (null = tắt), chỉ có ở chương trình không có Test. */
   baoCaoPhTu?: string | null;
   /** MON-CT-1311: lý do Môn khoá (FT, Pre FOU); null = Quản trị sửa được (kể cả chương trình gốc, đang có lớp). */
   khoaMon: string | null;
+  /** Đợt 50b: bài Test đặt tên riêng, theo tuần (không có = Progress / Final như `checkpoints`) · tên bài lặp mỗi n tuần. */
+  bai?: BaiTest[]; tenLap?: string;
 };
 /** Một dòng của bảng: chương trình lớp thường, hoặc FT theo từng lộ trình (mockup §6); `moi` = panel "+ Chương trình" (OV-6b2). */
 type Dong = { loai: 'ct'; ct: Programme } | { loai: 'ft'; lt: RouteRow } | { loai: 'moi' };
@@ -51,8 +53,10 @@ const doDai = (d: DongCo): string => {
 function chuMoc(d: DongCo, ngan = false): string {
   const tu = (n: number) => (ngan ? t('t{n}', { n }) : t('tuần {n}', { n }));
   if (d.loai === 'ct' && khongTestCua(d)) return [t('Không có Test'), d.ct.baoCaoPhTu ? t('Báo cáo PH') : null].filter(Boolean).join(' · ');
-  if (d.loai === 'ct' && d.ct.lapMoiTuan) return t('Checkpoint mỗi {n} tuần', { n: d.ct.lapMoiTuan });
+  if (d.loai === 'ct' && d.ct.lapMoiTuan) return t('{ten} mỗi {n} tuần', { ten: d.ct.tenLap ?? ATTEMPT_KIND_SHORT.checkpoint, n: d.ct.lapMoiTuan });
   if (d.loai === 'ft') return ngan ? `MT ${d.lt.lichMt.map(tu).join(' · ')}` : d.lt.lichMt.map((w, i) => t('MT{i} tuần {w}', { i: i + 1, w })).join(' · ');
+  const dinh = (s: string) => s.replaceAll(' ', '\u00a0');   // tới 12 bài: xuống dòng giữa hai bài, không giữa "Unit 1", "tuần 8"
+  if (d.ct.bai) return d.ct.bai.map((b) => (b.ten.length > 20 ? `${b.ten} ${dinh(tu(b.tuan!))}` : dinh(`${b.ten} ${tu(b.tuan!)}`))).join('\u00a0· ');
   const p = moc(d.ct, 'progress'); const f = moc(d.ct, 'final');
   return [p !== null ? `Progress ${tu(p)}` : null, f !== null ? `Final ${tu(f)}` : null].filter(Boolean).join(' · ') || '—';
 }
@@ -61,8 +65,8 @@ function chuMoc(d: DongCo, ngan = false): string {
  * QUẢN TRỊ › CHƯƠNG TRÌNH (OV-6b1, mockup overhaul-3 §6) — mục 7.3, K1-46…K1-50.
  *
  * Một bảng: chương trình lớp thường + Fast Track theo từng lộ trình (LT1, LT2, RF). Sửa trong panel: tên, "Đạt từ" (đúng/tổng),
- * số tuần và mốc Test (lớp thường: Progress / Final; FT: tuần học của từng MT; liên tục: Checkpoint mỗi n tuần). Lưu xong chỉ áp cho LỚP MỞ SAU —
- * lớp đang chạy giữ bản chụp lúc tạo, nên lịch của lớp đó không đổi. Cách chấm chỉ đọc. MON-CT-1311: Môn sửa được ở mọi chương trình lớp thường
+ * số tuần và mốc Test (lớp thường: danh sách bài, mỗi bài tên + tuần; FT: tuần học của từng MT; liên tục: một bài lặp mỗi n tuần). Đợt 50b-2: có lớp đang chạy
+ * thì hộp hỏi "Áp cho": Lớp mở sau (mặc định, lớp đang chạy giữ bản chụp lúc tạo) hoặc cả lớp đang chạy. Cách chấm chỉ đọc. MON-CT-1311: Môn sửa được ở mọi chương trình lớp thường
  * (trừ Pre FOU) — áp cả bài Test chưa có điểm của lớp đang chạy; có lớp đang học thì máy chủ hỏi trước (hộp xác nhận chung).
  *
  * OV-6b2: "+ Chương trình" tạo mã mới (đúng/tổng; số tuần hoặc liên tục). Không xoá — mã đang có lớp dùng thì NGỪNG DÙNG (biến khỏi ô chọn, lớp cũ vẫn đọc được).
@@ -128,11 +132,11 @@ export function CatalogAdmin() {
     return quanTri ? <OCt d={d} o="nguong" mat={<span className="tabular-nums">{chu}</span>} onDaLuu={() => daLuu(d)} /> : chu;
   };
   const oDoDai = (d: DongCo) => {
-    const sua = d.loai === 'ct' && (coCauTruc(d) || (!!d.ct.weeks && !khongTestCua(d)));
+    const sua = d.loai === 'ct' && (coCauTruc(d) || !!d.ct.weeks);
     return quanTri && sua ? <OCt d={d} o="so-tuan" mat={<span className="tabular-nums">{doDai(d)}</span>} onDaLuu={() => daLuu(d)} /> : khoa(<span className="tabular-nums">{doDai(d)}</span>);
   };
   const oMoc = (d: DongCo) => (quanTri
-    ? <OCt d={d} o="moc" mat={<span className="tabular-nums">{chuMoc(d)}</span>} onDaLuu={() => daLuu(d)} />
+    ? <OCt d={d} o="moc" mat={<span className={`tabular-nums ${d.loai === 'ct' && (d.ct.bai || d.ct.tenLap) ? 'whitespace-normal [overflow-wrap:anywhere]' : ''}`}>{chuMoc(d)}</span>} onDaLuu={() => daLuu(d)} />
     : <span className="tabular-nums">{chuMoc(d)}</span>);
 
   return (
@@ -157,7 +161,7 @@ export function CatalogAdmin() {
                 {g.ds.map((d) => (
                   <tr key={khoaDong(d)}>
                     <td className="td pr-1">{oTen(d)}</td>
-                    <td className={`td pr-0 ${khongTestCua(d) ? '' : 'whitespace-nowrap'}`}>{oMon(d)}</td>
+                    <td className={`td pr-0 ${coCauTruc(d) ? '[overflow-wrap:anywhere]' : 'whitespace-nowrap'}`}>{oMon(d)}</td>
                     <td className="td whitespace-nowrap">{oNguong(d)}</td>
                     <td className="td whitespace-nowrap pr-0">{oDoDai(d)}</td>
                     <td className="td pr-0 [&_button]:whitespace-nowrap">{oMoc(d)}</td>
@@ -226,14 +230,25 @@ function fCua(d: Dong, suaCauTruc: boolean) {
     lienTuc: moi || !!ct?.lapMoiTuan || (khongTestCua(d) && !ct?.weeks),
     lap: ct?.lapMoiTuan ? String(ct.lapMoiTuan) : '6',
     soTuan: ct?.weeks ? String(ct.weeks) : suaCauTruc ? '10' : '',
-    progress: ct ? String(moc(ct, 'progress') ?? '') : '',
-    final: ct && moc(ct, 'final') !== null ? String(moc(ct, 'final')) : suaCauTruc ? String(ct?.weeks || 10) : '',
+    bai: ct && ct.lapMoiTuan === null ? (ct.bai ?? dsBai({ bai: [], lap: null }, moc(ct, 'progress'), moc(ct, 'final') ?? ct.weeks)).map((b) => ({ khoa: `${b.k}${b.so ?? ''}`, k: b.k, so: b.so, ten: b.ten, tuan: String(b.tuan) })) : baiMacDinh(ct?.weeks || 10),
+    tenLap: ct?.tenLap ?? ATTEMPT_KIND_SHORT.checkpoint,
     mt: d.loai === 'ft' ? d.lt.lichMt.map(String) : [],
     conDung: d.loai === 'moi' || conDung(d),
+    dau: ct?.dau,   // bản lúc mở ô: người khác lưu trước thì máy chủ báo, không đè
   };
 }
 type FormCt = ReturnType<typeof fCua>;
-const coCauTruc = (d: Dong) => d.loai === 'moi' || (d.loai === 'ct' && !d.ct.goc && !d.ct.coLop);
+type OBai = { khoa: string; k?: BaiTest['k']; so?: number; ten: string; tuan: string };
+function baiMacDinh(tuan: number): OBai[] {
+  return [{ khoa: 'progress', k: 'progress', ten: ATTEMPT_KIND_SHORT.progress, tuan: String(Math.max(1, Math.round(tuan / 2))) }, { khoa: 'final', k: 'final', ten: ATTEMPT_KIND_SHORT.final, tuan: String(tuan) }];
+}
+/** Đổi được kiểu Mốc Test và Số tuần ↔ Liên tục: mọi chương trình Quản trị tạo (Đợt 50b-2: kể cả khi đã có lớp, áp cho lớp mở sau). Chương trình có sẵn giữ kiểu. */
+const coCauTruc = (d: Dong) => d.loai === 'moi' || (d.loai === 'ct' && !d.ct.goc);
+/** Bài cuối của chương trình đã có lớp, và Progress / Final của chương trình có sẵn, không bỏ được (cùng luật máy chủ `kiemBai`). */
+const baiKhoa = (d: Dong, b: OBai) => d.loai === 'ct' && (b.k === 'final' ? d.ct.goc || d.ct.coLop : b.k === 'progress' && d.ct.goc);
+const kieuCua = (f: FormCt) => (f.khongTest ? 'khong' : f.lienTuc ? 'lap' : 'co-dinh');
+/** Số tuần đổi: bài cuối đang ở tuần cuối thì đi theo (10 → 12 thì bài cuối cũng 12). */
+const doiSoTuan = (f: FormCt, soTuan: string): Partial<FormCt> => ({ soTuan, bai: f.bai.map((b, i) => (i === f.bai.length - 1 && b.tuan === f.soTuan ? { ...b, tuan: soTuan } : b)) });
 
 /** Thân PUT của một dòng từ giá trị form — một chỗ cho panel, ô sửa tại chỗ, công tắc Còn dùng và Hoàn tác. */
 function yeuCauLuu(d: Dong, f: FormCt): [string, Record<string, unknown>] {
@@ -241,23 +256,15 @@ function yeuCauLuu(d: Dong, f: FormCt): [string, Record<string, unknown>] {
   const thuong = d.loai === 'moi' || ct?.scoringMode === 'ratio';
   const suaCauTruc = coCauTruc(d);
   const suaMon = suaCauTruc || (!!ct && !ct.khoaMon);
-  const coGiuaKhoa = !!ct && moc(ct, 'progress') !== null;
   const nguongDat = Number(f.nguong.replace(',', '.'));
   const soTuan = soNguyen(f.soTuan);
   const trangThai = f.conDung ? 'active' : 'inactive';
   if (d.loai === 'ft') return ['/admin/routes', { code: d.lt.code, name: f.ten, note: d.lt.note, status: trangThai, lichMt: f.mt.map(Number) }];
   const baoCaoPh = f.baoCaoPh ? f.baoCaoPhTu ?? true : false;
-  if (khongTestCua(d) && !suaCauTruc) return ['/admin/programmes', { code: ct!.code, name: f.ten, status: trangThai, skills: f.mon, baoCaoPh }];   // đã có lớp: Độ dài, Mốc Test, Đạt từ khoá
-  const cauTruc = f.khongTest ? { weeks: f.lienTuc ? null : soTuan, lapMoiTuan: 0, baoCaoPh } : f.lienTuc ? { nguongDat, weeks: null, lapMoiTuan: Number(f.lap) } : { nguongDat, weeks: soTuan, progressWeek: f.progress.trim() ? Number(f.progress) : null, finalWeek: Number(f.final) };
+  const cauTruc = f.khongTest ? { weeks: f.lienTuc ? null : soTuan, lapMoiTuan: 0, baoCaoPh }  : f.lienTuc ? { nguongDat, weeks: null, lapMoiTuan: Number(f.lap), tenLap: f.tenLap }
+    : { ...(thuong ? { nguongDat } : {}), weeks: soTuan, lapMoiTuan: null, bai: f.bai.map((b) => ({ k: b.k, so: b.so, ten: b.ten, tuan: Number(b.tuan) })) };
   if (d.loai === 'moi') return ['/admin/programmes', { taoMoi: true, code: f.ma, name: f.ten, skills: f.mon, scoringMode: 'ratio', status: trangThai, ...cauTruc }];
-  if (suaCauTruc) return ['/admin/programmes', { code: d.ct.code, name: f.ten, skills: f.mon, status: trangThai, ...cauTruc }];
-  return ['/admin/programmes', {
-    code: d.ct.code, name: f.ten, status: trangThai,
-    weeks: d.ct.weeks ? soTuan : null, progressWeek: coGiuaKhoa ? Number(f.progress) : null, finalWeek: d.ct.weeks ? Number(f.final) : null,
-    ...(thuong ? { nguongDat } : {}),
-    ...(d.ct.lapMoiTuan ? { lapMoiTuan: Number(f.lap) } : {}),
-    ...(suaMon ? { skills: f.mon } : {}),
-  }];
+  return ['/admin/programmes', { code: d.ct.code, dau: f.dau, name: f.ten, status: trangThai, ...(suaMon ? { skills: f.mon } : {}), ...cauTruc }];
 }
 
 /**
@@ -270,8 +277,6 @@ function useFormCt(d: Dong) {
   const moi = d.loai === 'moi';
   const thuong = moi || ct?.scoringMode === 'ratio';
   const maMon = ct?.code ?? null;   // tên môn theo chương trình (FOU: W → G+V, S → P)
-  const coGiuaKhoa = !!ct && moc(ct, 'progress') !== null;
-  /* OV-11b (QT-7): chương trình mới (chưa lưu) hoặc Quản trị tạo chưa có lớp → sửa như lúc tạo — thêm / bỏ Progress, Số tuần ↔ Liên tục. */
   const suaCauTruc = coCauTruc(d);
   /* MON-CT-1311: Môn sửa được ở mọi chương trình lớp thường, trừ chương trình máy chủ khoá (FT, Pre FOU — lý do ghi tại ô). */
   const suaMon = suaCauTruc || (!!ct && !ct.khoaMon);
@@ -286,8 +291,7 @@ function useFormCt(d: Dong) {
 
   const loi: LoiTruong[] = [...dsLoi([{ khoa: 'ten', nhan: t('Tên'), toiThieu: 1 }], { ten: f.ten })];
   if (moi && !/^[A-Z][A-Z0-9]{1,5}$/.test(f.ma)) loi.push({ khoa: 'ma', nhan: t('Mã'), lyDo: t('2–6 chữ in hoa / số, bắt đầu bằng chữ') });
-  if (suaMon && f.monSai) loi.push({ khoa: 'mon', nhan: t('Môn'), lyDo: f.khongTest ? t('Tên môn 1 đến 20 ký tự, không dùng dấu , | : ".') : CAU_MON_CHUAN });
-  else if (suaMon && !f.khongTest && f.mon.some((k) => !(MON_CHON as readonly string[]).includes(k))) loi.push({ khoa: 'mon', nhan: t('Môn'), lyDo: CAU_MON_CHUAN });
+  if (suaMon && f.monSai) loi.push({ khoa: 'mon', nhan: t('Môn'), lyDo: t('Tên môn 1 đến 20 ký tự, không dùng dấu , | : ".') });
   else if (suaMon && !f.khongTest && !f.mon.length) loi.push({ khoa: 'mon', nhan: t('Môn'), lyDo: t('Chọn ít nhất một môn') });
   const soTuan = soNguyen(f.soTuan);
   if (thuong && !f.khongTest) {
@@ -301,33 +305,41 @@ function useFormCt(d: Dong) {
   } else if (lapDuoc) {
     const n = soNguyen(f.lap);
     if (!Number.isInteger(n) || n < 1 || n > 52) loi.push({ khoa: 'moc', nhan: t('Mốc Test'), lyDo: t('Lặp mỗi 1–52 tuần') });
+    else if (f.tenLap.trim().length > 40) loi.push({ khoa: 'moc', nhan: t('Mốc Test'), lyDo: t('Tên bài Test 1 đến {n} ký tự.', { n: 40 }) });
   } else if (coSoTuan) {
-    const p = f.progress.trim() ? soNguyen(f.progress) : null; const fi = soNguyen(f.final);
-    const canGiua = suaCauTruc ? p !== null : coGiuaKhoa;
     if (!Number.isInteger(soTuan) || soTuan < 1 || soTuan > 104) loi.push({ khoa: 'so-tuan', nhan: t('Độ dài'), lyDo: t('Từ 1 đến 104 tuần') });
     else if (f.khongTest) { /* không mốc nào để kiểm */ }
-    else if ((canGiua && !(p !== null && p >= 1 && p <= soTuan)) || !(fi >= 1 && fi <= soTuan)) loi.push({ khoa: 'moc', nhan: t('Mốc Test'), lyDo: t('Tuần từ 1 đến {n}', { n: soTuan }) });
-    else if (canGiua && p !== null && p >= fi) loi.push({ khoa: 'moc', nhan: t('Mốc Test'), lyDo: t('Progress phải trước Final') });
+    else { const x = loiBai(d, f.bai, soTuan); if (x) loi.push({ khoa: 'moc', nhan: t('Mốc Test'), lyDo: x.lyDo }); }
   }
   if (loiMay) loi.push(loiMay);
 
   /** Gửi dòng; lỗi máy chủ có `details.o` → báo dưới đúng ô (chữ đã gõ giữ nguyên) rồi ném lại cho nơi gọi. */
-  const gui = async () => {
+  const gui = async (them: Record<string, unknown> = {}) => {
     const [duong, than] = yeuCauLuu(d, f);
-    try { await api.put(duong, than); } catch (e) {
+    try { return await api.put<{ dao?: number; lop?: number; dau?: string }>(duong, { ...than, ...them }); } catch (e) {
       const o = e instanceof ApiError ? (e.details?.o as string | undefined) : undefined;
       if (o && NHAN_O[o]) { lf.bam(); setLoiMay({ khoa: o, nhan: NHAN_O[o], lyDo: (e as Error).message }); }
       throw e;
     }
   };
-  return { d, f, doi, datLai, loi, lf, gui, daSua: JSON.stringify(f) !== goc, ct, ft, moi, thuong, coGiuaKhoa, suaCauTruc, suaMon, lapDuoc, maMon };
+  return { d, f, doi, datLai, loi, lf, gui, daSua: JSON.stringify(f) !== goc, ct, ft, moi, thuong, suaCauTruc, suaMon, lapDuoc, maMon };
 }
 type Form = ReturnType<typeof useFormCt>;
+/** Cùng luật máy chủ `kiemBai`; câu đảo thứ tự bài cũ để máy chủ nói. `o` = các ô sai (`ten` / `tuan` + khoá bài). */
+function loiBai(d: Dong, bai: readonly OBai[], soTuan: number): { lyDo: string; o: string[] } | null {
+  const ten = bai.map((b) => b.ten.trim().toLowerCase()), tuan = bai.map((b) => soNguyen(b.tuan)), cuoi = bai.find((b) => baiKhoa(d, b) && b.k === 'final');
+  const sai = (lyDo: string, o: 'ten' | 'tuan', dung: (i: number) => boolean) => { const ds = bai.filter((_, i) => dung(i)).map((b) => o + b.khoa); return ds.length ? { lyDo, o: ds } : null; };
+  return sai(t('Tên bài Test 1 đến {n} ký tự.', { n: 40 }), 'ten', (i) => !ten[i] || ten[i].length > 40)
+    ?? sai(t('Tên bài Test bị trùng.'), 'ten', (i) => ten.indexOf(ten[i]) < i)
+    ?? sai(t('Tuần từ 1 đến {n}', { n: soTuan }), 'tuan', (i) => !(tuan[i] >= 1 && tuan[i] <= soTuan))
+    ?? sai(t('Hai bài Test không cùng một tuần.'), 'tuan', (i) => tuan.indexOf(tuan[i]) < i)
+    ?? (cuoi ? sai(t('{ten} phải ở sau mọi bài khác.', { ten: cuoi.ten.trim() }), 'tuan', (i) => bai[i] === cuoi && tuan[i] < Math.max(...tuan)) : null);
+}
 type TruongO = 'ma' | 'ten' | 'mon' | 'nguong' | 'so-tuan' | 'moc';
 
 /** Ô MỘT TRƯỜNG của form (panel "+ Chương trình" vẽ đủ; ô sửa tại chỗ vẽ một). */
 function TruongCt({ o, form }: { o: TruongO; form: Form }) {
-  const { f, doi, loi, lf, ct, ft, thuong, coGiuaKhoa, suaCauTruc, suaMon, lapDuoc } = form;
+  const { d, f, doi, loi, lf, ct, ft, thuong, suaCauTruc, suaMon, lapDuoc } = form;
   const oSo = 'field w-20 tabular-nums';
   if (o === 'ma') return (
     <Field label={t('Mã')} required loi={lf.loiCua(loi, 'ma')}>
@@ -367,7 +379,7 @@ function TruongCt({ o, form }: { o: TruongO; form: Form }) {
           {!f.lienTuc && (
             <span className="flex items-center gap-2">
               <input inputMode="numeric" aria-label={t('Số tuần')} className={oSo} {...lf.o(loi, 'so-tuan')} value={f.soTuan}
-                onChange={(e) => doi({ soTuan: e.target.value, final: f.final === f.soTuan ? e.target.value : f.final })} />
+                onChange={(e) => doi(doiSoTuan(f, e.target.value))} />
               <span className="text-slate-400">{t('tuần')}</span>
             </span>
           )}
@@ -378,8 +390,7 @@ function TruongCt({ o, form }: { o: TruongO; form: Form }) {
       <Field label={t('Độ dài')} loi={lf.loiCua(loi, 'so-tuan')}>
         <span className="flex items-center gap-2">
           <input inputMode="numeric" className={oSo} {...lf.o(loi, 'so-tuan')} value={f.soTuan}
-            /* Final đang = số tuần thì đi theo số tuần mới (10 → 12 thì Final cũng 12). */
-            onChange={(e) => doi({ soTuan: e.target.value, final: f.final === f.soTuan ? e.target.value : f.final })} />
+            onChange={(e) => doi(doiSoTuan(f, e.target.value))} />
           <span className="text-slate-400">{t('tuần')}</span>
         </span>
       </Field>
@@ -395,15 +406,14 @@ function TruongCt({ o, form }: { o: TruongO; form: Form }) {
   /* o === 'moc' */
   if (!(ft || ct?.weeks || lapDuoc || suaCauTruc || f.khongTest)) return null;
   /* Đợt 50a: không có Test thì Độ dài tự do; có Test thì đi cặp — tuần cố định ↔ số tuần, lặp ↔ liên tục. Bật Test khi chưa chọn môn → bốn môn mặc định. */
-  const khoaMoc = !suaCauTruc ? { tat: true, title: t('Chương trình đã có lớp, chưa đổi được Mốc Test.') } : {};
   const doiMoc = (v: string) => doi(v === 'khong' ? { khongTest: true }
     : { khongTest: false, lienTuc: v === 'lap', ...(f.mon.length || f.monCho ? {} : { mon: [...MON_4] }) });
   return (
     <Field as="div" label={t('Mốc Test')} loi={lf.loiCua(loi, 'moc')}>
-      {(suaCauTruc || f.khongTest) && (
+      {suaCauTruc && (
         <span className="mb-2 block">
-          <PhanDoan nhan={t('Mốc Test')} giaTri={f.khongTest ? 'khong' : f.lienTuc ? 'lap' : 'co-dinh'} onChon={doiMoc}
-            muc={[{ v: 'khong', nhan: t('Không có Test') }, { v: 'co-dinh', nhan: t('Tuần cố định'), ...khoaMoc }, { v: 'lap', nhan: t('Lặp mỗi n tuần'), ...khoaMoc }]} />
+          <PhanDoan nhan={t('Mốc Test')} giaTri={kieuCua(f)} onChon={doiMoc}
+            muc={[{ v: 'khong', nhan: t('Không có Test') }, { v: 'co-dinh', nhan: t('Tuần cố định') }, { v: 'lap', nhan: t('Lặp mỗi n tuần') }]} />
         </span>
       )}
       {f.khongTest ? (
@@ -432,37 +442,59 @@ function TruongCt({ o, form }: { o: TruongO; form: Form }) {
           </span>
         </span>
       ) : lapDuoc ? (
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-slate-200">Checkpoint</span><span className="text-slate-400">{t('mỗi')}</span>
-          <input inputMode="numeric" aria-label={t('Checkpoint mỗi bao nhiêu tuần')} className="field w-16 tabular-nums" {...lf.o(loi, 'moc')}
+        <span className="flex flex-wrap items-center gap-2.5">
+          <input className="field min-w-0 flex-1 sm:max-w-[220px]" aria-label={t('Tên bài')} maxLength={40} value={f.tenLap} onChange={(e) => doi({ tenLap: e.target.value })} />
+          <span className="text-slate-400">{t('mỗi')}</span>
+          <input inputMode="numeric" aria-label={t('Lặp mỗi bao nhiêu tuần')} className="field w-16 tabular-nums" {...lf.o(loi, 'moc')}
             value={f.lap} onChange={(e) => doi({ lap: e.target.value })} />
           <span className="text-slate-400">{t('tuần')}</span>
         </span>
       ) : (
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {(coGiuaKhoa || suaCauTruc) && (
-            <span className="flex items-center gap-1.5">
-              <span className="text-slate-400">{t('Progress tuần')}</span>
-              <input inputMode="numeric" aria-label={t('Tuần Progress Test')} className="field w-16 tabular-nums" {...lf.o(loi, 'moc')}
-                placeholder={suaCauTruc ? '—' : undefined} value={f.progress} onChange={(e) => doi({ progress: e.target.value })} />
-            </span>
-          )}
-          <span className="flex items-center gap-1.5">
-            <span className="text-slate-400">{t('Final tuần')}</span>
-            <input inputMode="numeric" aria-label={t('Tuần Final Test')} className="field w-16 tabular-nums" {...(coGiuaKhoa || suaCauTruc ? {} : lf.o(loi, 'moc'))}
-              aria-invalid={!!lf.loiCua(loi, 'moc')} value={f.final} onChange={(e) => doi({ final: e.target.value })} />
-          </span>
-        </span>
+        <DsBai d={d} form={form} />
       )}
     </Field>
   );
 }
 
-const CAU_MON_CHUAN = t('Môn chỉ chọn trong L · R · W · S · L+S · R+W.');
+const BAI_TOI_DA = 12;
+/** Danh sách bài Test của chương trình có số tuần (Đợt 50b-2, bản vẽ v76): mỗi dòng tên · tuần · ✕; "+ Bài" thêm vào khoảng trống trước bài cuối. */
+function DsBai({ d, form: { f, doi, loi, lf } }: { d: Dong; form: Form }) {
+  const vung = useRef<HTMLDivElement>(null);
+  const dong = (v: string | null) => vung.current?.querySelector<HTMLElement>(v ? `[data-bai="${CSS.escape(v)}"] input` : '[data-them]');
+  /* Đỏ đúng ô sai (máy chủ báo thì chưa biết ô nào: ô đầu); con trỏ và "n ô cần sửa" tới ô đỏ đầu tiên. */
+  const sai = lf.loiCua(loi, 'moc') ? loiBai(d, f.bai, soNguyen(f.soTuan))?.o ?? [`ten${f.bai[0].khoa}`] : [], neo = sai[0] ?? `ten${f.bai[0].khoa}`;
+  const oBai = (o: 'ten' | 'tuan', khoa: string) => ({ ...(o + khoa === neo ? { id: lf.oId('moc') } : {}), onBlur: lf.roi('moc'), 'aria-invalid': sai.includes(o + khoa) });
+  const doiBai = (khoa: string, x: Partial<OBai>) => doi({ bai: f.bai.map((b) => (b.khoa === khoa ? { ...b, ...x } : b)) });
+  const them = () => {
+    const n = f.bai.length, cuoi = f.bai[n - 1], tuan = new Set(f.bai.map((b) => soNguyen(b.tuan))), den = soNguyen(cuoi.tuan), tu = n > 1 ? soNguyen(f.bai[n - 2].tuan) : 0;
+    const giua = Math.floor((tu + den) / 2), con = Array.from({ length: Math.max(0, (den || 1) - 1) }, (_, i) => i + 1).filter((w) => !tuan.has(w)).sort((a, b) => Math.abs(a - giua) - Math.abs(b - giua))[0];
+    let so = n; while (f.bai.some((b) => b.ten.trim() === t('Bài {n}', { n: so }))) so++;
+    const khoa = `moi${Math.max(0, ...f.bai.map((b) => Number(/^moi(\d+)$/.exec(b.khoa)?.[1] ?? 0))) + 1}`;
+    doi({ bai: [...f.bai.slice(0, -1), { khoa, ten: t('Bài {n}', { n: so }), tuan: con ? String(con) : '' }, cuoi].sort((a, b) => (Number(a.tuan) || 999) - (Number(b.tuan) || 999)) });
+    requestAnimationFrame(() => (dong(khoa) as HTMLInputElement | null)?.select());
+  };
+  const bo = (b: OBai) => { const con = f.bai.filter((x) => x !== b); doi(con.length ? { bai: con } : { bai: baiMacDinh(soNguyen(f.soTuan) || 10), khongTest: true }); requestAnimationFrame(() => dong(null)?.focus()); };
+  return (
+    <div ref={vung} className="grid gap-2 [&_.field[aria-invalid=false]:not(:focus)]:border-[color:var(--o-nhap-vien)] [&_.field[aria-invalid=false]:not(:focus)]:ring-0">
+      {f.bai.map((b, i) => (
+        <div key={b.khoa} data-bai={b.khoa} className="flex items-center gap-2.5 text-sm text-slate-400">
+          <input className="field min-w-0 flex-1 sm:max-w-[220px]" aria-label={t('Tên bài {n}', { n: i + 1 })} maxLength={40} {...oBai('ten', b.khoa)}
+            value={b.ten} onChange={(e) => doiBai(b.khoa, { ten: e.target.value })} />
+          {t('tuần')}
+          <input inputMode="numeric" className="field w-20 tabular-nums" aria-label={t('Tuần của {ten}', { ten: b.ten })} {...oBai('tuan', b.khoa)} value={b.tuan} onChange={(e) => doiBai(b.khoa, { tuan: e.target.value })} />
+          {!baiKhoa(d, b) && (
+            <button type="button" className="h-11 w-11 shrink-0 cursor-pointer appearance-none rounded-lg border-0 bg-transparent p-0 text-slate-400 hover:text-slate-100 sm:h-9 sm:w-9" aria-label={t('Bỏ {ten}', { ten: b.ten })} onClick={() => bo(b)}>✕</button>
+          )}
+        </div>
+      ))}
+      {f.bai.length < BAI_TOI_DA && <button type="button" data-them className="btn btn-sm min-h-[44px] justify-self-start sm:min-h-[34px]" onClick={them}>{t('+ Bài')}</button>}
+    </div>
+  );
+}
 
 /**
  * Ô MÔN (Đợt 50a, bản vẽ v76): mỗi môn một thẻ "‹ tên ✕" (‹ = đưa lên trước một bậc: thứ tự cột Nhập điểm, báo cáo) + ô "+ Môn" gõ tên hoặc chọn gợi ý.
- * Chương trình có Test chỉ nhận môn chuẩn (`MON_CHON`); không có Test nhận thêm tên tự đặt, để trống cũng được. Chữ gõ dở được thêm khi rời ô.
+ * Nhận môn chuẩn và tên tự đặt (Đợt 50b: cả chương trình có Test); không có Test thì để trống cũng được. Chữ gõ dở được thêm khi rời ô.
  */
 function OMonCt({ form }: { form: Form }) {
   const { f, doi, loi, lf, maMon } = form;
@@ -475,16 +507,16 @@ function OMonCt({ form }: { form: Form }) {
   const q = f.monCho.trim();
   /** Chữ gõ → khoá môn: tên ngắn của chính chương trình trước (FOU: G+V, P), rồi luật chung. */
   const khoaCua = (chu: string) => (MON_CHON as readonly string[]).find((k) => trung(ten(k), chu)) ?? khoaMonNhap(chu);
-  const con = [...monConChon(f.mon), ...(f.khongTest ? MON_GOI_Y.filter((k) => !f.mon.some((x) => trung(x, k))) : [])];
+  const con = [...monConChon(f.mon), ...MON_GOI_Y.filter((k) => !f.mon.some((x) => trung(x, k)))];
   const khop = con.filter((k) => !q || ten(k).toLowerCase().includes(q.toLowerCase()) || tenMonDu(maMon, k).toLowerCase().includes(q.toLowerCase()));
-  const moi = q && f.khongTest ? khoaCua(q) : null;
+  const moi = q ? khoaCua(q) : null;
   const goi = [...khop.map((k) => ({ k, nhan: ten(k) === tenMonDu(maMon, k) ? ten(k) : `${ten(k)} · ${tenMonDu(maMon, k)}` })),
     ...(moi && !f.mon.some((x) => trung(x, moi)) && !khop.some((x) => trung(x, moi)) ? [{ k: moi, nhan: t('Thêm “{ten}”', { ten: q }) }] : [])];
   const them = (k: string) => { doi({ mon: f.mon.some((x) => trung(x, k)) ? f.mon : [...f.mon, k], monCho: '', monSai: false }); setMo(false); setRe(-1); };
   const chot = () => {
     if (!q) return;
     const k = khoaCua(q);
-    if (k && (f.khongTest || (MON_CHON as readonly string[]).includes(k))) them(k); else doi({ monSai: true });
+    if (k) them(k); else doi({ monSai: true });
   };
   const phim = (e: KeyboardEvent<HTMLInputElement>) => {
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && goi.length) {
@@ -526,8 +558,19 @@ function OMonCt({ form }: { form: Form }) {
   );
 }
 
-/** Câu hậu quả (đầu panel cũ → ngay trên nút Lưu của hộp, mockup K2). */
+/** Câu hậu quả của Fast Track (chỉ áp cho lớp mở sau). Chương trình lớp thường: `ApCho`. */
 const cauApDung = (n: number) => <>{t('Áp cho lớp mở sau khi lưu ·')} <span className="tabular-nums">{n}</span> {t('lớp đang chạy giữ lịch cũ')}</>;
+
+/** "Áp cho" (Đợt 50b-2, bản vẽ v76): chỉ hiện khi có lớp đang chạy; đổi kiểu Mốc Test thì chỉ còn Lớp mở sau. */
+function ApCho({ n, chay, khoa, chu, onChon }: { n: number; chay: boolean; khoa: boolean; chu: string | null; onChon: (chay: boolean) => void }) {
+  return (
+    <Field as="div" label={t('Áp cho')}>
+      <PhanDoan nhan={t('Áp cho')} giaTri={chay ? 'chay' : 'sau'} onChon={(v) => onChon(v === 'chay')}
+        muc={[{ v: 'sau', nhan: t('Lớp mở sau') }, { v: 'chay', nhan: n > 1 ? t('Cả {n} lớp đang chạy', { n }) : t('{n} lớp đang chạy', { n }), ...(khoa ? { tat: true, title: t('Đổi kiểu Mốc Test chỉ áp cho lớp mở sau.') } : {}) }]} />
+      {chay && chu && <p className="m-0 mt-2 text-[13px] text-dim">{chu}</p>}
+    </Field>
+  );
+}
 
 /**
  * PANEL "+ CHƯƠNG TRÌNH" (OV-6b2, GIỮ panel — [XM-3]: tạo mới cần Mã + Tên + Môn + Độ dài + Mốc cùng lúc). Sửa dòng có sẵn: tại ô (`OCt`).
@@ -567,29 +610,35 @@ function ThemChuongTrinh({ onClose, onDone, onTaoLop }: { onClose: () => void; o
 
 /**
  * Ô SỬA TẠI CHỖ (GD-17b, mockup ⑩ K2 — cùng mẫu Chi nhánh / Tài khoản `SuaTaiDong`): ô có viền = bấm là sửa; hộp neo dưới ô (điện thoại: panel toàn màn)
- * với đúng một trường + Huỷ thay đổi · Lưu; bấm ra ngoài khi đã gõ → hỏi một lần. Lưu xong toast Hoàn tác (gửi lại dòng như trước khi sửa).
+ * với đúng một trường + Huỷ thay đổi · Lưu; bấm ra ngoài khi đã gõ → hỏi một lần. Lưu xong toast Hoàn tác: máy chủ trả đúng mọi dòng lần lưu đã đổi (`dao`);
+ * Môn, Fast Track gửi lại dòng như trước khi sửa.
  */
 function OCt({ d, o, mat, onDaLuu }: { d: DongCo; o: TruongO; mat: ReactNode; onDaLuu: () => void }) {
   const toast = useToast();
   const form = useFormCt(d);
   const truoc = useRef<FormCt>(form.f);
-  const baoCaoThoi = o === 'moc' && khongTestCua(d) && !form.suaCauTruc;   // Đợt 50a: đã có lớp → hộp này chỉ còn đổi Báo cáo PH, áp ngay cho lớp đang chạy
+  const [chay, setChay] = useState(false);
+  const { f } = form, doiKieu = kieuCua(f) !== kieuCua(truoc.current);
+  /* Không có Test: ô Mốc Test chỉ còn Báo cáo PH, áp ngay cho mọi lớp như trước. */
+  const apCho = d.loai === 'ct' && soLop(d) > 0 && (o === 'so-tuan' || o === 'nguong' || (o === 'moc' && !(f.khongTest && !doiKieu)));
+  const apChay = apCho && chay && !doiKieu;
   return (
-    <SuaTaiDong vien nhan={NHAN_O[o] ?? o} tieuDe={NHAN_O[o] ?? o} ten={tenDong(d)} mat={mat} daDoi={form.daSua}
+    <SuaTaiDong vien nhan={NHAN_O[o] ?? o} tieuDe={NHAN_O[o] ?? o} ten={tenDong(d)} mat={mat} daDoi={form.daSua || apChay}
       loiTruoc={false}
-      phu={(o === 'moc' || o === 'so-tuan') && !baoCaoThoi ? <p className="m-0 rounded-md px-3 py-2 text-[13px] text-dim surface-2">{cauApDung(soLop(d))}</p> : undefined}
-      onMo={() => { form.datLai(); truoc.current = fCua(d, form.suaCauTruc); }}
+      phu={apCho ? <ApCho n={soLop(d)} chay={apChay} khoa={doiKieu} onChon={setChay} chu={f.khongTest ? null : o === 'nguong' ? t('Bài đã có điểm tính lại đạt, chưa đạt.') : t('Bài đã có điểm giữ nguyên.')} />
+        : d.loai === 'ft' && o === 'moc' ? <p className="m-0 rounded-md px-3 py-2 text-[13px] text-dim surface-2">{cauApDung(soLop(d))}</p> : undefined}
+      onMo={() => { form.datLai(); setChay(false); truoc.current = fCua(d, form.suaCauTruc); }}
       onLuu={async () => {
         form.lf.bam();
         if (form.loi.length) throw new Error(form.loi[0].lyDo ?? form.loi[0].nhan);
-        await form.gui();
+        const kq = await form.gui(apChay ? { apCho: 'chay', o } : {});
         onDaLuu();
-        const [duong, than] = yeuCauLuu(d, truoc.current);
-        toast.hoanTac(baoCaoThoi ? t('Đã lưu {ten}', { ten: tenDong(d) }) : t('Đã lưu {ten} — áp cho lớp mở sau', { ten: tenDong(d) }), async () => {
-          try { await api.put(duong, than); onDaLuu(); toast.push('ok', t('Đã hoàn tác')); } catch (e) { toast.push('error', (e as Error).message); }
+        const [duong, than] = yeuCauLuu(d, truoc.current), ten = d.loai === 'ft' ? tenDong(d) : kyHieuLop(d.ct.code, null) ?? d.ct.code;
+        toast.hoanTac(kq?.lop ? t('Đã lưu {ten}, áp cho {n} lớp đang chạy', { ten, n: kq.lop }) : t('Đã lưu {ten}', { ten }), async () => {
+          try { await (kq?.dao ? api.post('/admin/programmes/hoan-tac', { dao: kq.dao }) : api.put(duong, { ...than, dau: kq?.dau })); onDaLuu(); toast.push('ok', t('Đã hoàn tác')); } catch (e) { toast.push('error', (e as Error).message); }
         }, { key: `ct:${khoaDong(d)}:${o}` });
       }}>
-      <TruongCt o={o} form={form} />
+      <div className="[&>*>.label]:sr-only"><TruongCt o={o} form={form} /></div>
       {o === 'moc' && khongTestCua(d) && !form.f.khongTest && <TruongCt o="nguong" form={form} />}
     </SuaTaiDong>
   );
@@ -600,13 +649,13 @@ function CongTacConDung({ d, onDaLuu }: { d: DongCo; onDaLuu: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const bat = conDung(d);
-  const dat = async (gt: boolean, hoanTac: boolean) => {
-    const f = { ...fCua(d, coCauTruc(d)), conDung: gt };
+  const dat = async (gt: boolean, hoanTac: boolean, dau?: string) => {
+    const f = { ...fCua(d, coCauTruc(d)), conDung: gt, ...(hoanTac ? { dau } : {}) };
     const [duong, than] = yeuCauLuu(d, f);
-    await api.put(duong, than);
+    const kq = await api.put<{ dau?: string }>(duong, than);
     onDaLuu();
     if (!hoanTac) toast.hoanTac(gt ? t('Đã bật lại {ten}', { ten: tenDong(d) }) : t('Đã ngừng dùng {ten}', { ten: tenDong(d) }),
-      async () => { try { await dat(!gt, true); toast.push('ok', t('Đã hoàn tác')); } catch (e) { toast.push('error', (e as Error).message); } }, { key: `ct-dung:${khoaDong(d)}` });
+      async () => { try { await dat(!gt, true, kq?.dau); toast.push('ok', t('Đã hoàn tác')); } catch (e) { toast.push('error', (e as Error).message); } }, { key: `ct-dung:${khoaDong(d)}` });
   };
   return (
     <button type="button" role="switch" aria-checked={bat} disabled={busy} aria-label={`${t('Còn dùng')} · ${tenDong(d)}: ${bat ? t('Có') : t('Không')}`}

@@ -1197,11 +1197,15 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
     }
   }
 
+  /* Đợt 50b-2: bài không còn trong lịch lớp (đổi chương trình, chương trình bỏ bài) mà HV còn lượt → vẫn có cột để Head xem, dời, xoá. */
+  const cotBo = docBaiTest(cls.bai_test).bai.filter((b) => b.bo && attempts.some((a) => a.kind === b.k && (b.k !== 'checkpoint' || a.attempt_no === b.so)))
+    .map((b) => (b.k === 'checkpoint' ? `cp${b.so}` : b.k)).filter((k) => !kinds.includes(k));
+  const laCotBo = (a: any) => cotBo.includes(cotCua(a));
   const dotCua = (a: any): DotThuong => {
     const scores = bundle.scores.get(a.id) ?? [];
     const kn: Partial<Record<KyNangKH, OKyNang>> = {};
     for (const r of (skillRows.get(a.id) ?? []) as any[]) {
-      if (!(bo as readonly string[]).includes(r.skill)) continue;
+      if (!(bo as readonly string[]).includes(r.skill) && !laCotBo(a)) continue;
       const sc = scores.find((s: any) => s.skill === r.skill);
       const daDoi = !!sc?.no_show_period_id && sc.no_show_period_id !== r.planned_period_id;
       kn[r.skill as KyNangKH] = oKyNangCua('thuong', a, r, scores, daDoi, daDoi ? tuanDau.get(sc.no_show_period_id as number) ?? null : null,
@@ -1222,7 +1226,7 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
   let nKe = !khongTest ? 1 : 1 + Math.max(SO_TEST_GOC, students[0]?.test_cuoi ?? 0);
   while (!khongTest && cpTay && addDays(tuanCp(nKe)!, 6) < homNay) nKe += 1;
   const soCp = lienTuc
-    ? [...new Set([...attempts.filter((a) => a.kind === 'checkpoint').map((a) => a.attempt_no as number), ...(cpTay ? [nKe] : [])])].sort((x, y) => x - y) : [];
+    ? [...new Set([...attempts.filter((a) => a.kind === 'checkpoint' && !laCotBo(a)).map((a) => a.attempt_no as number), ...(cpTay ? [nKe] : [])])].sort((x, y) => x - y) : [];
   /* Đợt 50a: tuần của cột "Test" = tuần nhiều ô nhất của bài đó; cột xếp theo tuần, "Test mới" cuối. */
   const tuanTest = new Map<number, string | null>();
   if (khongTest) {
@@ -1248,7 +1252,7 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
   const cotMt0 = coMt0(progress.programmeCode, 'fast_track') ? { deXuat: tuanMt0({ tuanFinalLop: progress.finalWeekStart, tuanFinalCuoi: null }), tuanFinalLop: progress.finalWeekStart } : null;
   const hang = students.map((s) => {
     const dot: Record<string, DotThuong> = {};
-    for (const kind of kinds) {
+    for (const kind of [...kinds, ...cotBo]) {
       const a = theoEm.get(`${s.id}:${kind}`);
       dot[kind] = a ? dotCua(a) : { attemptId: null, kn: {} };
     }
@@ -1262,7 +1266,7 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
     ? hang.filter((h) => h.mt0?.attemptId).map((h) => ({ ...h, dot: Object.fromEntries(Object.keys(h.dot).map((k) => [k, { attemptId: null, kn: {} }])) as Record<string, DotThuong> }))
     : hang;
   const nhanKhoa = (n: number | null) => (n && progress.totalWeeks ? tuanKhoaCua(n, progress.totalWeeks) : null);
-  const hvChuaCoLich = khongTest ? 0 : students.filter((s) => kinds.every((k) => !theoEm.has(`${s.id}:${k}`))).length;
+  const hvChuaCoLich = khongTest ? 0 : students.filter((s) => [...kinds, ...cotBo].every((k) => !theoEm.has(`${s.id}:${k}`))).length;
   const cw = progress.currentWeek;
   return {
     classId, classCode: cls.code as string, chiXem: chiXemLop(p, classId), ...coHopKyNang(p, { classId }), chuongTrinh: progress.programmeCode as string | null,
@@ -1276,7 +1280,7 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
     tuanHienTai: lienTuc ? (cw && cw >= 1 ? `tuần ${cw}` : null)
       : cw && progress.totalWeeks ? (cw > progress.totalWeeks ? 'sau khoá' : cw >= 1 ? tuanKhoaCua(cw, progress.totalWeeks) : null) : null,
     hvChuaCoLich,
-    cot: khongTest
+    cot: [...(khongTest
       ? soCp.map((n) => { const w = tuanTest.get(n) ?? null; return { kind: `cp${n}`, nhan: n === nKe ? 'Test mới' : [tenCot(classId, `cp${n}`), w && tuanLich(w, homNay)].filter(Boolean).join(' · '), deXuat: w, nhanDeXuat: null as string | null }; })
       : lienTuc
       ? soCp.map((n) => ({ kind: `cp${n}`, nhan: tenCot(classId, `cp${n}`), ...kemTenCot(classId, `cp${n}`), deXuat: tuanCp(n), nhanDeXuat: `tuần ${n * progress.mocLap!}` }))
@@ -1285,7 +1289,8 @@ export function luoiThuong(p: Principal, classId: number, today: string = demoTo
         return { kind, nhan: tenCot(classId, kind), ...kemTenCot(classId, kind), deXuat: b?.weekStart ?? null, nhanDeXuat: nhanKhoa(b?.tuan ?? null) };
       })() : kind === 'progress'
         ? { kind, nhan: tenCot(classId, kind), ...kemTenCot(classId, kind), deXuat: progress.progressWeekStart, nhanDeXuat: nhanKhoa(progress.progressWeek) }
-        : { kind, nhan: tenCot(classId, kind), ...kemTenCot(classId, kind), deXuat: progress.finalWeekStart, nhanDeXuat: nhanKhoa(progress.finalWeek) })),
+        : { kind, nhan: tenCot(classId, kind), ...kemTenCot(classId, kind), deXuat: progress.finalWeekStart, nhanDeXuat: nhanKhoa(progress.finalWeek) }))),
+      ...cotBo.map((kind) => ({ kind, nhan: tenCot(classId, kind), ...kemTenCot(classId, kind), deXuat: null, nhanDeXuat: null, bo: true as const }))],
     /** Bộ môn của chương trình (Pre FOU `tong_hop`) — hộp kỹ năng lặp đúng bộ này. */
     boMon: bo,
     /** SV-S-EXPERT: `sEx` = lượt S Expert của em (tách khỏi ô MT). */

@@ -121,7 +121,7 @@ export const EN_HD_V3A = {
   'Bấm HV mở hồ sơ. Lớp cũ còn mở: GVCN bấm <b>Quay lại học</b> ở đầu hồ sơ; lớp đã kết thúc: nhờ TVV hoặc Head.': 'Tap a student to open the profile. Old class still open: the core teacher clicks <b>Resume</b> at the top of the profile; class finished: ask the consultant or Head.',
   'Một lớp: HV, điểm các lượt, ý thức, báo cáo PH.': 'One class: students, round scores, conduct, parent reports.',
   'Các tab của lớp': 'Class tabs',
-  'Đầu trang: thanh <b>Việc cần làm</b> của lớp — bấm việc làm ngay tại trang. Lớp thường ghi tuần 5/8 (tuần đang học / số tuần).': 'At the top: the class <b>To do</b> bar — tap a task to do it right here. Regular classes show week 5/8 (current week / total weeks).',
+  'Cột <b>Công việc</b> bên trái, ở mọi tab: việc của bạn, dưới là việc của người khác trong lớp; bấm dòng làm ngay tại trang. Lớp thường ghi tuần 5/8 (tuần đang học / số tuần).': 'The <b>Tasks</b> column on the left, on every tab: your tasks, then other people’s in this class; click a row to work in place. Regular classes show week 5/8 (current week / total weeks).',
   'Tab <b>Học viên</b> · <b>Ý thức & Phối hợp</b> · <b>Phân tích lớp</b> · <b>Báo cáo</b> (Fast Track: <b>Báo cáo tháng/tuần</b>); lớp đã kết thúc có <b>Tổng kết</b>.': 'Tabs <b>Students</b> · <b>Conduct & SOS</b> · <b>Class analysis</b> · <b>Report</b> (Fast Track: <b>Monthly/weekly report</b>); finished classes have <b>Summary</b>.',
   'Bảng HV: W1 · W2 riêng, bấm điểm W / S xem điểm thành phần; Case + PA mở dưới dòng.': 'Student table: W1 · W2 separate, tap a W / S score for criterion scores; Case + PA open under the row.',
   'Nút ⋯ của lớp': 'The class ⋯ button',

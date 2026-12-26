@@ -2,7 +2,7 @@ import { MuiChev } from '../../ui/HangNhom.tsx';
 import { useState, type ReactNode } from 'react';
 import { invalidate } from '../../lib/api.ts';
 import { Link } from 'react-router-dom';
-import { bacDu, chuKetQuaKyThi, chuTamDung, ngay, type TheYeuCauDto } from '@shared/domain/index.ts';
+import { CASE_CATEGORY_SHORT, bacDu, chuKetQuaKyThi, chuTamDung, ngay, type CaseCategory, type TheYeuCauDto } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { LoiTaiNho, TargetText } from '../../ui/ui.tsx';
 import { NhanLich } from '../../ui/Nhan.tsx';
@@ -27,6 +27,8 @@ export type Viec = {
   /** GD-7a (V22): độ gấp của hạn — màu viên hạn. */
   gap: 'qua-han' | 'gan' | 'chua' | null;
   nguoi: { id: number | null; ten: string; vai: string | null }; cuaBan: boolean; nut: string;
+  /** 41c: tầng ở khối Công việc của GVCN · phần của dòng Công việc để đặt tên (`tenViecDu`). */
+  tang: 'ban' | 'gv' | 'tvv' | 'head' | 'xep-lich' | 'gdcn'; goc?: Partial<WorkItem>;
   /** U02: thẻ phụ dưới tên việc (kỳ, PA) — `viecHocVien.ts`. */
   the?: { chu: string; khoa?: string; bien?: Bien }[];
   mo: { loai: 'case'; caseId: number; paId?: number; viec?: 'ghi-ket-qua' | 'xac-nhan' | 'xac-nhan-pa' | 'them-pa' }
@@ -99,7 +101,7 @@ export function DongThongTin({ tt, tvv, mon, coDuong, yThuc, onYThuc, thoiGian, 
 
 /** Loại việc hồ sơ → nhóm việc của Công việc (`PanelViec` mở đúng panel theo `group`). Không có ở đây → mở như cũ (tab / trang). */
 export const NHOM_PANEL: Partial<Record<string, string>> = {
-  'de-ra-pa': 'no_plan', 'xac-nhan-pa': 'xac_nhan_pa', 'ghi-ket-qua': 'ghi_ket_qua_pa', 'mini-test': 'mini_test',
+  'de-ra-pa': 'no_plan', 'nhan-case': 'nhan_case', 'xac-nhan-pa': 'xac_nhan_pa', 'ghi-ket-qua': 'ghi_ket_qua_pa', 'mini-test': 'mini_test',
   'y-thuc': 'yt_xu_ly', 'nhap-diem': 'score', 'tinh-hinh': 'yt_hoi_tinh_hinh',
   'buoc-tiep': 'buoc_tiep', 'thi-that': 'thi_that',
   /* P1-04: Phối hợp SOS · Trao đổi với PH (vi phạm / sau Meeting CX) · Bổ sung hồ sơ — cùng panel Công việc, chỉ em này. */
@@ -112,9 +114,16 @@ export const NHOM_PANEL: Partial<Record<string, string>> = {
  * GD-7 (③ R3.2, [XM-3]): việc của thanh "Việc cần làm" → `WorkItem` cho CÙNG panel việc của Công việc (`PanelViec`) — khoá việc trùng khoá `myWork` (Q2),
  * nên panel đọc / ghi đúng đường cũ, không đường mới. `null` = việc mở chỗ khác (Trao đổi với PH → tab Phối hợp, Bàn giao → trang lớp).
  */
-export function viecSangPanel(x: Viec, em: { id: number; ten: string; lopId: number | null; lop: string | null }): WorkItem | null {
+export type EmHoSo = { id: number; ten: string; lopId: number | null; lop: string | null };
+export const nhomPanel = (x: Viec): string | undefined => (/^(meeting_(xep_lich|ket_qua)|yt_tra_lai):/.test(x.key) ? x.key.split(':')[0] : x.loai === 'nguyen-nhan' ? (x.key.startsWith('cause:') ? 'cause' : 'ghi_nhan_xet') : NHOM_PANEL[x.loai]);
+/** 41c: việc như dòng của trang Công việc, đủ để đặt tên (`tenViecDu`) và kể ở "Việc khác với HV này"; mở panel vẫn bằng `viecSangPanel`. */
+export function viecCoTen(x: Viec, em: EmHoSo): WorkItem | null {
+  const w = x.goc && viecSangPanel(x, em);
+  return w ? { ...w, tieuDe: '', actionLabel: '', ...(x.kyNang ? { kyNang: [CASE_CATEGORY_SHORT[x.kyNang as CaseCategory] ?? x.kyNang] } : {}), ...x.goc } : null;
+}
+export function viecSangPanel(x: Viec, em: EmHoSo): WorkItem | null {
   const m = x.mo;
-  const group = /^meeting_(xep_lich|ket_qua):/.test(x.key) ? x.key.split(':')[0] : x.loai === 'nguyen-nhan' ? (x.key.startsWith('cause:') ? 'cause' : 'ghi_nhan_xet') : NHOM_PANEL[x.loai];
+  const group = nhomPanel(x);
   if (!m || !group) return null;
   const nd = m.loai === 'nhap-diem' ? m : null;
   return {

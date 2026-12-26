@@ -32,7 +32,9 @@ type Progress = {
   /** K2-22: tóm tắt MT của lớp FT (null với lớp thường / người không xem được lớp). */
   tomTatMt: { soEm: number; coMocSapToi: number; daXongMtCuoi: number } | null;
   /** B5-06: số bài chưa điểm đang ở đúng tuần mốc (dời theo khi đổi mốc) — lớp thường; null với FT. */
-  baiTheoMoc: { progress: number; final: number } | null;
+  baiTheoMoc: { progress: number; final: number; bai?: { tuan: number; n: number }[] } | null;
+  /** Đợt 50b: bài tự đặt của lớp, tên riêng của Progress / Final. */
+  baiThem?: { so: number; ten: string; tuan: number; weekStart: string | null }[]; tenMoc?: { progress: string | null; final: string | null };
 };
 
 /**
@@ -88,14 +90,16 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
     };
     const quaKhi = (m: string | null, cu: string | null) => !!m && m !== cu?.slice(0, 10) && addDaysIso(m, 6) < homNay;
     return (data.coGiuaKhoa && quaKhi(moc(progressWeek, data.progressWeek, data.progressOverridden), data.progressWeekStart) ? data.baiTheoMoc.progress : 0)
-      + (quaKhi(moc(finalWeek, data.finalWeek, data.finalOverridden), data.finalWeekStart) ? data.baiTheoMoc.final : 0);
+      + (quaKhi(moc(finalWeek, data.finalWeek, data.finalOverridden), data.finalWeekStart) ? data.baiTheoMoc.final : 0)
+      + (data.baiTheoMoc.bai ?? []).reduce((n, b) => n + (quaKhi(addDaysIso(khaiMoi, 7 * (b.tuan - 1)), data.baiThem?.find((x) => x.tuan === b.tuan)?.weekStart ?? null) ? b.n : 0), 0);
   })();
+  const tenGiua = data?.tenMoc?.progress ?? 'Progress Test', tenCuoi = data?.tenMoc?.final ?? 'Final Test';
   /* Báo sớm dưới ô — máy chủ vẫn kiểm (tuần trong khoá, Giữa khoá trước Cuối khoá). */
   const ngoaiKhoa = (v: string) => v.trim() !== '' && (!Number.isInteger(Number(v)) || Number(v) < 1 || Number(v) > (data?.totalWeeks ?? 0));
   const loi: LoiTruong[] = !data ? [] : [
     ...(laLopThuong && !startPeriodId ? [{ khoa: 'khai-giang', nhan: t('Tuần khai giảng'), lyDo: t('Chưa chọn') }] : []),
-    ...(laLopThuong && data.coGiuaKhoa && ngoaiKhoa(progressWeek) ? [{ khoa: 'giua-khoa', nhan: t('Tuần Progress Test'), lyDo: t('Từ 1 đến {n}', { n: data.totalWeeks }) }] : []),
-    ...(laLopThuong && ngoaiKhoa(finalWeek) ? [{ khoa: 'cuoi-khoa', nhan: t('Tuần Final Test'), lyDo: t('Từ 1 đến {n}', { n: data.totalWeeks }) }] : []),
+    ...(laLopThuong && data.coGiuaKhoa && ngoaiKhoa(progressWeek) ? [{ khoa: 'giua-khoa', nhan: t('Tuần {ten}', { ten: tenGiua }), lyDo: t('Từ 1 đến {n}', { n: data.totalWeeks }) }] : []),
+    ...(laLopThuong && ngoaiKhoa(finalWeek) ? [{ khoa: 'cuoi-khoa', nhan: t('Tuần {ten}', { ten: tenCuoi }), lyDo: t('Từ 1 đến {n}', { n: data.totalWeeks }) }] : []),
   ];
 
   /* Huỷ: về giá trị đã lưu (nạp lại một lần ở lượt vẽ sau). */
@@ -171,8 +175,9 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
           <DongXem dong={[
             [t('Khai giảng'), data.startWeekStart ? <span className="tabular-nums">{tuanLich(data.startWeekStart, homNay)}</span> : <span className="text-amber-200">{t('Chưa chọn')}</span>],
             ...(laLopThuong ? [
-              ...(data.coGiuaKhoa ? [['Progress Test', tuanMoc(data.progressWeek, data.progressWeekStart, data.progressOverridden)] as [string, ReactNode]] : []),
-              ['Final Test', tuanMoc(data.finalWeek, data.finalWeekStart, data.finalOverridden)] as [string, ReactNode],
+              ...[...(data.coGiuaKhoa ? [{ ten: tenGiua, tuan: data.progressWeek, weekStart: data.progressWeekStart, sua: data.progressOverridden }] : []), ...(data.baiThem ?? []).map((b) => ({ ...b, sua: false }))]
+                .sort((a, b) => (a.tuan ?? 0) - (b.tuan ?? 0)).map((b): [string, ReactNode] => [b.ten, tuanMoc(b.tuan, b.weekStart, b.sua)]),
+              [tenCuoi, tuanMoc(data.finalWeek, data.finalWeekStart, data.finalOverridden)] as [string, ReactNode],
             ] : []),
           ]} />
           {!laLopThuong && data.tomTatMt && (
@@ -198,14 +203,14 @@ export function PhanLichTest({ classId, tieuDe, suaDuoc, onDone, onChuyenTiep }:
             <div className={`grid gap-3 ${data.coGiuaKhoa ? 'sm:grid-cols-2' : ''}`}>
               {/* K2-23: Pre FOU chỉ có Cuối khoá — không vẽ ô Giữa khoá. */}
               {data.coGiuaKhoa && (
-                <Field label={t('Tuần Progress Test (tuần học)')} loi={lf.loiCua(loi, 'giua-khoa')}
+                <Field label={t('Tuần {ten} (tuần học)', { ten: tenGiua })} loi={lf.loiCua(loi, 'giua-khoa')}
                   hint={t('Mặc định của {ct}: tuần {tuan}. Để trống là dùng mặc định.', { ct: kyHieuLop(data.programmeCode, null) ?? data.programmeCode, tuan: data.progressWeekMacDinh ?? '—' })}>
                   <input type="number" min={1} max={data.totalWeeks ?? undefined} className="field w-full"
                     {...lf.o(loi, 'giua-khoa')} value={progressWeek} placeholder={String(data.progressWeekMacDinh ?? '')}
                     onChange={(e) => { setTouched(true); setProgressWeek(e.target.value); }} />
                 </Field>
               )}
-              <Field label={t('Tuần Final Test (tuần học)')} loi={lf.loiCua(loi, 'cuoi-khoa')}
+              <Field label={t('Tuần {ten} (tuần học)', { ten: tenCuoi })} loi={lf.loiCua(loi, 'cuoi-khoa')}
                 hint={t('Để trống là dùng mốc mặc định của chương trình.')}>
                 <input type="number" min={1} max={data.totalWeeks ?? undefined} className="field w-full"
                   {...lf.o(loi, 'cuoi-khoa')} value={finalWeek} placeholder={String(data.finalWeek ?? '')}

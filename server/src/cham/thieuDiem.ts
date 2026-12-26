@@ -7,7 +7,7 @@ import { demoToday } from '../demoConfig.ts';
 import { LOP_NAY_SQL, bangLop, boVaiCx, isCoreTeacherOf, lopDayDu, qlDiem, type Principal } from '../permissions.ts';
 import { LUOT_TINH_NO_SQL, khoaBai, soSanhLop, soTenViet, type DongThieu } from '../../../shared/domain/index.ts';
 import { assessedSkillOf } from '../fasttrack/scoring.ts';
-import { cheDoCua } from '../normal/regular.ts';
+import { cheDoCua, tenBaiLop } from '../normal/regular.ts';
 import { weekInfo } from '../platform/week.ts';
 import { LUOT_HIEN_TAI_SQL, QUAY_LAI_SQL, oConNoKhiDung } from '../students/tamDung.ts';
 import { forbidden } from '../util.ts';
@@ -74,7 +74,7 @@ export function thieuDiem(p: Principal, o: { branchId?: number | null; classId?:
     const l = luot.get(c.attemptId)!, tuan = c.tuanThi!.slice(0, 10), k = khoa(c.classId, tuan, l.kind, l.so), n = nhom.get(k)!, b = bangLop().get(c.classId)!;
     if (em && !em.has(l.sid)) continue;
     them(n, c.skill, l.sid);
-    const nhan = dotLabelOf(l.kind, l.so), kd = `${k}|${c.skill}|${c.userId ?? (c.chamCheo ? 'chung' : '')}`;
+    const nhan = tenBaiLop(c.classId, l.kind, l.so) ?? dotLabelOf(l.kind, l.so), kd = `${k}|${c.skill}|${c.userId ?? (c.chamCheo ? 'chung' : '')}`;
     n.dot.set(nhan, (n.dot.get(nhan) ?? 0) + 1);
     let d = dong.get(kd);
     if (!d) {

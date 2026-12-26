@@ -47,7 +47,10 @@ export async function runPrP1CongViecTests(t: any) {
       const viec = [...v.cuaBan, ...v.nguoiKhac] as any[];
       const thua = viec.filter((v) => v.loai === 'xac-nhan-pa' && v.caseId === c.id);
       assert(!thua.length, `Case ${c.id}: ${thua.map((v) => v.chu).join(', ')}`);
-      assert(viec.some((v) => v.loai === 'cho-duyet' && v.caseId === c.id), `Case ${c.id}: còn dòng "chờ Quản lý duyệt"`);
+      /* 41c: "chờ duyệt" là việc của Head — GV bộ môn đọc ở Case, người thấy việc cả lớp đọc ở khối Công việc. */
+      xoaNho();
+      const ql = (studentProfile(t.P.admin, c.student_id) as any).dauHoSo.viec;
+      assert(ql.nguoiKhac.some((v: any) => v.loai === 'cho-duyet' && v.caseId === c.id), `Case ${c.id}: còn dòng "chờ Quản lý duyệt"`);
     }
   });
 

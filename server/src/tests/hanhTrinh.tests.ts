@@ -728,9 +728,9 @@ export async function runHanhTrinhTests(t: YThucTestKit) {
     assert(doc('web/src/modules/students/LuuTruPage.tsx').includes('duongHoSoHocVien(s.id, { tongKet: s.cycleIdCuoi })'), 'Lưu trữ → Tổng kết');
   });
 
-  check('N454 · Cần chú ý báo "Kết quả đã đổi" cho người chọn được bước tiếp (trước chỉ ở tab Hành trình)', () => {
+  check('N454 · khối Công việc ở Hồ sơ HV báo "Kết quả đã đổi" cho người chọn được bước tiếp (trước chỉ ở tab Hành trình)', () => {
     const src = doc('web/src/modules/students/hoSo/CanChuY.tsx');
-    assert(/const xemLai = !!onBuocTiep && !!buocTiep\?\.chon && !!buocTiep\.kqDaDoi && buocTiep\.coTheChon;/.test(src) && src.includes("phu: [t('Kết quả đã đổi')]"), 'thiếu dòng Kết quả đã đổi');
+    assert(/onBuocTiep && buocTiep\?\.chon && buocTiep\.kqDaDoi && buocTiep\.coTheChon \?/.test(src) && src.includes("phu: [t('Kết quả đã đổi')]"), 'thiếu dòng Kết quả đã đổi');
   });
 
   /* PR-VAI-b (K3-32): khối "Mốc học tập" bỏ hẳn — chương theo lớp thay. */

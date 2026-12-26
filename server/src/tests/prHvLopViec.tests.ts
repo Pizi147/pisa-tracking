@@ -23,12 +23,12 @@ export async function runPrHvLopViecTests(t: YThucTestKit) {
   const ds = doc('web/src/modules/students/DanhSachHvLop.tsx');
   const trang = doc('web/src/modules/students/StudentsPage.tsx');
 
-  /* N186 (chủ SP 10/12): hàng lớp không còn nút "Case · n / Ý thức · n" (chỉ mở việc đầu); dải Việc cần làm của hồ sơ lớp giữ.
+  /* N186 (chủ SP 10/12): hàng lớp không còn nút "Case · n / Ý thức · n" (chỉ mở việc đầu); việc của lớp ở cột Công việc của hồ sơ lớp (đợt 41c).
      N185: khối đầu panel việc cùng một kiểu — panel hộp 720 dùng lưới như Công việc; thân 560–639 giữ ô trạng thái bên trái. */
   check('N185 + N186 · hàng lớp không chip việc · khối đầu panel việc một kiểu theo bề rộng panel', () => {
     const dau = than(trang, 'function DauLop');
     assert(dau && !/NutChipViec|onChip/.test(dau) && !/chipViecLop/.test(trang), 'hàng lớp còn chip việc');
-    assert(/<NutChipViec /.test(doc('web/src/modules/classes/ThanhViecLop.tsx')), 'dải Việc cần làm hồ sơ lớp phải giữ');
+    assert(/<CotViecLop /.test(doc('web/src/modules/classes/ClassOverviewPage.tsx')), 'hồ sơ lớp phải có cột Công việc (đợt 41c thay dải chip)');
     const css = doc('web/src/index.css');
     assert(!css.includes('@container pn (max-width: 719px)'), 'panel 720 lại xếp dọc');
     const giua = /@container pn \(max-width: 639px\) \{([\s\S]*?)\n  \}/.exec(css)?.[1] ?? '';
