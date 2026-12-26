@@ -2,17 +2,20 @@ import { MuiTenMo, MuiChev } from '../../ui/HangNhom.tsx';
 import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react';
 import { DauMuc } from '../../ui/DauMuc.tsx';
 import { DauQuaHan, GioHan } from '../../ui/Nhan.tsx';
-import { bacDu, chuBiHuy, fmtBand, ngayGioHop, mucHan } from '@shared/domain/index.ts';
+import { ENTRY_SKILLS, type EntrySkill, bacDu, chuBiHuy, fmtBand, ngayGioHop, mucHan, tenMon } from '@shared/domain/index.ts';
 import { useNgayHan } from '../../ui/hanNgan.ts';
 import { dich, dichDu, t } from '@shared/i18n/index.ts';
 import { NutLuat } from '../../ui/NutLuat.tsx';
 import { useNgayNghiepVu } from '../../ui/ngayNghiepVu.ts';
 
-import type { BuocTuyen, TrangThaiBuoc, Tuyen } from './kieu.ts';
+import type { BuocTuyen, CaseLuot, TrangThaiBuoc, Tuyen } from './kieu.ts';
 import type { EmTuyen } from './moBuocChung.ts';
 import { moDuocBuoc, type XemCon } from './viecCuaBuoc.ts';
 import { KhoiViecChinh } from './KhoiViecChinh.tsx';
-import { KhoiCasePa } from '../congViec/KhoiCasePa.tsx';
+import { KhoiCasePa, MoCaseTaiCho, chuTtCase } from '../congViec/KhoiCasePa.tsx';
+import { api, invalidate } from '../../lib/api.ts';
+import { useSession } from '../../lib/session.tsx';
+import { useToast } from '../../ui/Toast.tsx';
 import { DaiChoBo } from './DaiChoBo.tsx';
 import { ChuNhe } from '../../ui/ChuDinhDang.tsx';
 export type { Tuyen } from './kieu.ts';
@@ -56,7 +59,7 @@ const NHAN_ND: Record<NonNullable<BuocTuyen['nhanNd']>, string> = {
   ket_qua: t('Kết quả'), ghi_chu: t('Ghi chú'), ly_do: t('Lý do'), tra_loi: t('Trả lời'), vi_pham: t('Vi phạm'),
 };
 
-function Dau({ tt }: { tt: TrangThaiBuoc }) {
+export function Dau({ tt }: { tt: TrangThaiBuoc }) {
   return (
     <span className="tb-dau" aria-hidden>
       {tt === 'xong' && <svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-4.9" /></svg>}
@@ -80,18 +83,26 @@ type PropTuyen = { className?: string;
    * RC06 (PR-28, mockup v41 — mọi tuyến): bước của CHÍNH việc đang mở (cả việc chính, việc đã xong) = "Việc này": chip chữ + vạch trái + nền + dấu vòng-trong-vòng
    * + aria-current, không gập, tên không là link. Bước cha và bước con cùng khớp (Bàn giao) → chỉ bước cha.
    */ dang?: (b: BuocTuyen) => boolean;
+  /** Đợt 41b: panel đã vẽ dòng "Chờ Head duyệt bỏ" của lượt ở đầu (`DaiChoBoLuot`) — không lặp. */ anDaiBo?: boolean;
   /** N434: lượt chưa mở tuyến — bước Chọn bước SOS (`id`) thành các dòng ô tích (`dong`), đầu khối ghi `tien` thay "Xong a/b" (`KhoiChonBuoc`). */ chon?: { id: number; dong: ReactNode; tien: ReactNode } };
 export function KhoiTuyen({ tuyen, anCha, anCase, ...o }: PropTuyen & { tuyen: Tuyen | null | undefined; /** CV-2: panel đã có khối "Mô tả việc chính" (việc con của SOS) — không lặp việc chính đầu Tuyến. */ anCha?: boolean;
   /** N179 ②: panel việc chính SOS tự vẽ khối Case & phương án (sau Mô tả) — không lặp. */ anCase?: boolean }) {
   /* Dựng lại khi đổi tuyến (tải xong sau khối việc) — mở sẵn tính đúng lúc có dữ liệu. */
   if (!tuyen?.buoc.length) return null;
-  const than = <ThanTuyen key={`${tuyen.loai}:${tuyen.khoa}`} tuyen={tuyen} {...o} />;
+  const than = <ThanTuyen key={`${tuyen.loai}:${tuyen.khoa}`} tuyen={tuyen} caKyNang={!!anCase} {...o} />;
   /* N91: tuyến Phối hợp SOS — việc chính "SOS · {HV}" (mô tả · hạn · Hoàn thành) đầu khối, mọi việc con thấy chung. */
   /* N179 ② (chủ SP 08/12 khuya): Case & phương án của lượt trên Tuyến SOS ở MỌI nơi (hồ sơ, Theo dõi, panel việc con) — cùng dữ liệu `kemCha`, 0 request thêm. */
   const cases = tuyen.cha?.cases?.length && !anCase ? <KhoiCasePa cases={tuyen.cha.cases} nhanLuot={null} gapSan={anCha} /> : null;
   return tuyen.cha && (!anCha || cases) ? <div className="flex flex-col gap-2">{!anCha && <KhoiViecChinh cha={tuyen.cha} conMo={soBuocConMo(tuyen)} />}{cases}{than}</div> : than;
 }
-function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon }: PropTuyen & { tuyen: Tuyen }) {
+export const coChoBo = (t: Tuyen): boolean => t.buoc.some((x) => x.them?.choBo) || !!t.kyNangBo?.some((x) => x.trangThai === 'cho');
+/** Đợt 41b: một thẻ cho mọi bước và kỹ năng GVCN xin bỏ của lượt — một dòng, một nút Rút lại. */
+export function DaiChoBoLuot({ tuyen }: { tuyen: Tuyen }) {
+  const b = tuyen.buoc.filter((x) => x.them?.choBo), k = (tuyen.kyNangBo ?? []).filter((x) => x.trangThai === 'cho');
+  const the = b[0]?.them?.choBo ?? k[0];
+  return the?.yc ? <DaiChoBo yc={the.yc} han={the.han} xin={the.xin} nhan={t('Chờ Head duyệt bỏ')} lyDo={[...b.map((x) => dich(bacDu(x.ten))), ...k.map((x) => x.ten)].join(', ')} /> : null;
+}
+function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon, anDaiBo, caKyNang }: PropTuyen & { tuyen: Tuyen; /** Mọi kỹ năng của lượt thành dòng (panel); không thì chỉ kỹ năng đã bỏ (khối Case ngay trên đã liệt kê). */ caKyNang: boolean }) {
   const { homNay, gioNay } = useNgayNghiepVu();
   const hn = homNay ?? '';
   const ngay = useNgayHan();   // S8 (N176 ②): ngày Tuyến dd/mm/yy trong Công việc, trang khác dd/mm/yyyy
@@ -123,18 +134,22 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon }: PropTuyen
     <li key="xem" className="xem"><button type="button" aria-expanded={false} onClick={() => setHetGap(true)}>
       <MuiChev noi nho mo={false} />{t('Xem {n} bước đã xong', { n: gap.length })}</button></li>,
   );
+  const cases = caKyNang ? tuyen.cha?.cases ?? [] : [], kyNangBo = tuyen.kyNangBo ?? [];
+  const laSos = tuyen.loai === 'phoi_hop' && ds.some((b) => b.khoa === 'len_sos'), dauPh = laSos ? hien.find((b) => b.khoa !== 'len_sos' && !b.khongDem && b.viec)?.khoa ?? hien.find((b) => b.them?.choBo)?.khoa : undefined;
   const trongTieuDe = new Set(tuyen.tieuDe.split(' · '));
   hien.forEach((b, i) => {
     if (chon && b.viec?.loai === 'phoi_hop' && b.viec.id === chon.id) { dong.push(<Fragment key={b.khoa}>{chon.dong}</Fragment>); return; }
     /* Song song (`cungLuc`): dòng nhãn "Cùng lúc · n bước" trước dải bước cùng lúc, các bước đó thụt như bước con. */
-    if (b.cungLuc && !trongDai(hien[i - 1])) {
+    /* Đợt 41b (khung v75 màn 5): tuyến SOS chia hai nhóm Phối hợp · Kỹ năng cần PA, thay nhãn "Cùng lúc". */
+    if (laSos && b.khoa === dauPh) dong.push(<li key="nhom-ph" className="nhom"><span>{t('Phối hợp')}</span></li>);
+    if (!laSos && b.cungLuc && !trongDai(hien[i - 1])) {
       let n = 0, nCha = 0; while (trongDai(hien[i + n])) { if (!hien[i + n].cha) nCha++; n++; }   // bước con trong dải (Bàn giao · Chuyển lớp) không tính vào "n bước"
       /* TUYEN-3 (mockup v27 T9): các bước cùng lúc CHỜ bước người xem đang giữ → "Sau khi bạn duyệt · cùng lúc" (Head duyệt) / "Sau bước của bạn · cùng lúc". */
       const truoc = hien[i - 1];
       const sauToi = !!truoc?.laToi && truoc.trangThai === 'dang' && hien.slice(i, i + n).every((x) => x.trangThai === 'cho');
       dong.push(<li key={`nhom-${b.khoa}`} className="nhom"><span>{sauToi ? (truoc!.khoa === 'duyet' ? t('Sau khi bạn duyệt · cùng lúc') : t('Sau bước của bạn · cùng lúc')) : t('Cùng lúc · {n} bước', { n: nCha })}</span></li>);
     }
-    const con = !!b.cha || b.cungLuc;
+    const con = !!b.cha || b.cungLuc || (laSos && !!b.viec);
     const rieng = thanRieng?.(b) ?? null;
     /* L18 + L14 (chủ SP 07/12, PTA soi #2804): bấm ˅ chỉ ra điều dòng CHƯA ghi — trường ngắn "nhãn | giá trị": nội dung ("Vi phạm" ở bước GV ghi), câu điều kiện của bước ○
        ("Tới lượt · sau khi Head duyệt"), hạn của bước tạm dừng (dòng ghi lý do dừng). Không lặp người / ngày / hạn của dòng; không còn gì → không ˅ (thay CV-2 "mọi bước bung được"). */
@@ -166,12 +181,12 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon }: PropTuyen
     const chiTietGoc = cho || b.trangThai === 'tam_dung' ? null : (b.chiTiet ? bacDu(b.chiTiet) : null) ?? ((tenDu ? [] : tenPhu).filter((x) => !trongTieuDe.has(x)).join(' · ') || null);
     /* Đợt 12 mục 31: chữ máy chủ dựng (luôn Việt) chỉ dịch lúc vẽ — phần so khớp phía trên giữ chữ gốc. */
     const choBo = b.them?.choBo;   // N434: dải ngay dưới dòng ghi hạn duyệt + lý do → cột ngày trống
-    const chiTiet = choBo ? t('Tạm dừng') : chiTietGoc && dich(chiTietGoc);
+    const chiTiet = choBo ? t('Chờ Head duyệt bỏ') : chiTietGoc && dich(chiTietGoc);
     const tenBan = dich(tenB);
     dong.push(
       /* Cả dòng bấm được nhờ lớp phủ `::after` của nút ˅ (`.tb-mo`) — không gắn click lên <li>. */
-      <li key={b.khoa} className={`tb ${LOP[b.trangThai]}${con ? ' con' : ''}${b.cha && (trongDai(b) || laCon.has(b.cha)) ? ' chau' : ''}${nay(b) ? ' nay' : ''}`} aria-current={nay(b) ? 'step' : undefined} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
-        <Dau tt={b.trangThai} />
+      <li key={b.khoa} className={`tb ${choBo ? 'bo' : LOP[b.trangThai]}${con ? ' con' : ''}${b.cha && (trongDai(b) || laCon.has(b.cha)) ? ' chau' : ''}${nay(b) ? ' nay' : ''}`} aria-current={nay(b) ? 'step' : undefined} title={b.khongQuyen ? t('Không xem được nội dung') : undefined}>
+        <Dau tt={choBo ? 'bo' : b.trangThai} />
         <span className="tb-ten"><span className="sr-only">{DOC[b.trangThai]}: </span>{(() => { const f = b.viec && !khop.has(b.khoa) && moDuocBuoc(b) && moViec?.({ ...b.viec, han: b.han ?? null, gio: b.gio, ten: tenB, nguoi: b.nguoi }, tuyen.em);   /* rà 03/12: tên bước → tiêu đề dòng dựng (panel không vỡ khi thiếu `tieuDe`) */ const ten = dich(tenDu ? tenB : b.chiTiet ? [tenChinh, ...tenPhu.filter((x) => !trongTieuDe.has(x))].join(' · ') : tenChinh); return f
           ? <button type="button" className="tb-lk" onClick={f} aria-label={t('Mở việc {ten}', { ten: tenBan })}>{ten}</button> : ten; })()}{nay(b) && <span className="chip-nay">{t('Việc này')}</span>}</span>
         {/* PR nhỏ (mockup v41 a7, PTA rà PR-28): người TRƯỚC chi tiết ("0/3 việc con xong"). */}
@@ -185,13 +200,14 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon }: PropTuyen
         <span className="tb-phu2"><span className="tb-phu2-t">{[b.laToi ? t('Bạn') : tenNguoi, chiTiet].filter(Boolean).join(' · ')}</span>{ngayVe ? <span className={`tb-ngay2${muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : ''}`}>{ngayVe}</span> : null}</span>
       </li>,
     );
-    if (choBo) {   // một thẻ cho cả lượt → nút Rút chỉ ở dải đầu
-      const chung = ds.filter((x) => x.them?.choBo?.yc === choBo.yc);
-      dong.push(<li key={`cho-bo-${b.khoa}`} className="chon-ld"><DaiChoBo {...choBo} nhan={t('Chờ Head duyệt bỏ')} nut={chung[0] !== b ? null : chung.length > 1 ? t('Rút lại {n} bước', { n: chung.length }) : undefined} /></li>);
+    if (choBo) {
+      dong.push(<li key={`cho-bo-${b.khoa}`} className="tb-ly"><span>{choBo.lyDo}</span></li>);
     }
     if (moNd) dong.push(<li key={`nd-${b.khoa}`} className="nd">{rieng ? <div className="nd-rieng">{rieng}</div>
       : <div className="nd-than">{truong.flatMap(([k, v]) => [<span key={k} className="k">{k}</span>, <div key={`${k}:v`}>{v}</div>])}</div>}</li>);
   });
+
+  if (laSos && !chon && cases.length + kyNangBo.length) dong.push(<NhomKyNang key="ky-nang" cases={cases} bo={kyNangBo} />);
 
   return (
     <section className={`tn muc-pn ${className ?? ''}`} aria-label={t('Tuyến · {ten}', { ten: dich(tuyen.tieuDe) })}>
@@ -206,7 +222,48 @@ function ThanTuyen({ tuyen, className, moSan, thanRieng, dang, chon }: PropTuyen
           </NutLuat>
         </span>
       </div>
-      <ul className="tn-ds">{dong}</ul>
+      {!anDaiBo && !chon && <DaiChoBoLuot tuyen={tuyen} />}
+      <ul className={`tn-ds${laSos ? ' tn-sos' : ''}`}>{dong}</ul>
     </section>
   );
+}
+
+const thuTuKn = (k: string) => ENTRY_SKILLS.indexOf(k as EntrySkill);
+/** Đợt 41b (khung v75 màn 5): nhóm "Kỹ năng cần PA" cuối tuyến SOS — Case của từng kỹ năng (bấm tên mở Case), rồi kỹ năng đã bỏ kèm lý do và Khôi phục. */
+function NhomKyNang({ cases, bo }: { cases: CaseLuot[]; bo: NonNullable<Tuyen['kyNangBo']> }) {
+  const { homNay, gioNay } = useNgayNghiepVu();
+  const ngay = useNgayHan();
+  const toi = useSession().session?.user?.id;
+  const moCase = useContext(MoCaseTaiCho);
+  const toast = useToast();
+  const [dang, setDang] = useState<number | null>(null);
+  const khoiPhuc = async (k: NonNullable<Tuyen['kyNangBo']>[number]) => {
+    setDang(k.caseId);
+    try {
+      await api.post(`/phoi-hop-sos/${k.chonId}/ky-nang/${k.caseId}/khoi-phuc`);
+      toast.push('ok', t('Đã khôi phục {ten}', { ten: k.ten }));
+    } catch (e: any) { toast.push('error', e?.message ?? t('Không lưu được')); } finally {
+      setDang(null);
+      invalidate('/tuyen'); invalidate('/my-work'); invalidate('/yeu-cau'); invalidate('/cases'); invalidate('/students');
+    }
+  };
+  return <>
+    <li className="nhom"><span>{t('Kỹ năng cần PA')}</span></li>
+    {[...cases].sort((a, b) => thuTuKn(a.kyNang) - thuTuKn(b.kyNang)).map((c) => {
+      const kn = tenMon(null, c.kyNang), xong = c.trangThai === 'xong', han = xong ? null : c.viecTiep?.han ?? null;
+      const muc = han && homNay ? mucHan(han, homNay, null, gioNay) : 'xa', ng = c.nguoiGiuId != null && c.nguoiGiuId === toi ? t('Bạn') : c.nguoiGiu, ct = chuTtCase(c.trangThai);
+      const ngayVe = han && <>{muc === 'qua' && <DauQuaHan />}<span className="sr-only">{t('hạn')} </span>{ngay(han)}</>, mau = muc === 'sap' ? ' gan' : muc === 'qua' ? ' qua' : '';
+      return <li key={c.id} className={`tb con ${xong ? 'xong' : 'dang'}`}><Dau tt={xong ? 'xong' : 'dang'} />
+        <span className="tb-ten">{moCase ? <button type="button" className="tb-lk" onClick={() => moCase(c.id)} aria-label={t('Mở Case {kn} ›', { kn })}>{kn}</button> : kn}</span>
+        <span className="tb-ng">{ng === t('Bạn') ? <span className="ban">{ng}</span> : ng}</span><span className="tb-ct">{ct}</span><span className={`tb-ngay${mau}`}>{ngayVe}</span><span />
+        <span className="tb-phu2"><span className="tb-phu2-t">{[ng, ct].filter(Boolean).join(' · ')}</span>{ngayVe && <span className={`tb-ngay2${mau}`}>{ngayVe}</span>}</span></li>;
+    })}
+    {bo.map((k) => <Fragment key={k.caseId}>
+      <li className="tb con bo"><Dau tt="bo" /><span className="tb-ten">{k.ten}</span><span className="tb-ng" />
+        <span className="tb-ct">{k.trangThai === 'cho' ? t('Chờ Head duyệt bỏ') : t('Đã bỏ')}</span>
+        <span className="tb-ngay">{k.khoiPhuc && <button type="button" className="link-nho" disabled={dang === k.caseId} aria-label={t('Khôi phục {ten}', { ten: k.ten })} onClick={() => void khoiPhuc(k)}>{t('Khôi phục')}</button>}</span><span />
+        <span className="tb-phu2">{k.trangThai === 'cho' ? t('Chờ Head duyệt bỏ') : t('Đã bỏ')}</span></li>
+      {k.lyDo && <li className="tb-ly"><span>{k.lyDo}</span></li>}
+    </Fragment>)}
+  </>;
 }

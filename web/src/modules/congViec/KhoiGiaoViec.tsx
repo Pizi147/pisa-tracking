@@ -184,11 +184,12 @@ function Cum({ nhan, nut, rong, nutTrong, children }: { nhan: ReactNode; nut?: R
 type Loi = { chu: string; xungDot: boolean; /** Đợt 3 · Việc 12: máy chủ chặn theo luật (vd Xếp lịch tự xong theo Kết quả họp — N67), không phải lưu hỏng. */ tin?: boolean };
 const loiCua = (e: any): Loi => ({ chu: e?.message ?? t('Không lưu được'), xungDot: e instanceof ApiError && e.status === 409, tin: e instanceof ApiError && !!e.details?.tuXong });
 
-export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, onXoa, tenHv, anChu, sauMoTa, sauKetQua, thanhThem, oHt, sauHan, oHan, chuHt, phanHt, thieuHt, thaoTac = thaoTacChung, ...o }: Omit<OKhuon, 'dau' | 'moTaChinh' | 'moTa' | 'ketQua'> & {
+export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anTheoDoi, anDoi, onDaDoi, onXoa, tenHv, anChu, sauMoTa, sauKetQua, thanhThem, oHt, sauDau, sauHan, oHan, chuHt, phanHt, thieuHt, thaoTac = thaoTacChung, ...o }: Omit<OKhuon, 'dau' | 'moTaChinh' | 'moTa' | 'ketQua'> & {
   /** Đợt 3 · Việc 8: ô Hạn panel tự vẽ (Theo dõi BC đợt sửa hạn được — `OHanKhoi`) thay giá trị hạn của khối. */ oHan?: ReactNode;
   /** Còn thiếu ngoài Kết quả (chưa tích nội dung nào) — không hoàn thành, chữ này dưới nút. */ thieuHt?: string | null;
   /** N223: tích một phần nội dung ("1/2") — nhãn ô Hoàn thành nói rõ, như `DauEmBaoPh`. */ phanHt?: string | null;
   /** N223: chữ thêm sau tên việc trong toast Hoàn thành ("2 nội dung"). */ chuHt?: string;
+  /** Đợt 41b: dòng trạng thái ngay dưới khối đầu, trên Mô tả (SOS chờ Head duyệt phần bỏ). */ sauDau?: ReactNode;
   /** N171 [XM-1]: chữ ngay sau ngày hạn (lô: "· n HV khác"). */ sauHan?: ReactNode;
   /** N171 (mockup v35): ô Trạng thái do panel vẽ — lô "n/N đã báo", việc lẻ dấu ○ / ✓ bấm được (thay nút Hoàn thành chung). */ oHt?: ReactNode;
   /** Dòng gọn ngay dưới Mô tả (vd Phụ huynh · ☎). */ sauMoTa?: ReactNode;
@@ -489,7 +490,7 @@ export function KhoiGiaoViec({ g: gGoc, mo = true, dat, reload, gon, chiHan, anT
   return (
     <div ref={goc} className="relative">
       {gGoc.daGiaoCho && <HangDaGiao ten={gGoc.daGiaoCho} />}
-      <KhuonThan {...o} dau={dau} nhanXet={coVc && o.nhanXet} casePa={coVc && o.casePa}
+      <KhuonThan {...o} dau={sauDau ? <>{dau}{sauDau}</> : dau} nhanXet={coVc && o.nhanXet} casePa={coVc && o.casePa}
         moTaChinh={coChu && coVc && <><OMoTaChinh g={gGoc} vc={vc!} luu={luuChu} reload={reload} />
           {vc!.loai !== 'sos' && !!gGoc.viPham?.length && <section aria-label={t('Vi phạm')} className="muc-pn">
             <DauMuc chu={t('Vi phạm')} phai={vc!.bac && <span className="vp-phai">{t('Xử lý')} <b>{bacDu(dich(vc!.bac))}</b></span>} />

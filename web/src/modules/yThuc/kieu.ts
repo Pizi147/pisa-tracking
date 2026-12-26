@@ -117,6 +117,8 @@ export type Tuyen = {
   /** Tên một Head chi nhánh em (`headCua`, N74) — tuyến "đang chờ xử lý". */ head?: string | null;
   /** PR-47 (b): id người có bước trong tuyến — chỉ `GET /tuyen/:loai/:khoa`; ô người phụ trách "+ Việc con" đưa họ lên đầu. */ nguoiIds?: number[];
   /** TUYEN-3 (mockup v27 T9): "Lần trước: {bậc} · {ngày} · đã báo PH {ngày}" — tuyến Vi phạm, người xem được Ý thức em. */ lanTruoc?: string;
+  /** Đợt 41b: kỹ năng GVCN bỏ lúc chọn; `cho` = chờ Head duyệt (thẻ `yc`, hạn duyệt, người gửi). BPXL không nhận. */
+  kyNangBo?: { caseId: number; chonId: number; ten: string; trangThai: 'cho' | 'bo'; lyDo: string; han: string | null; yc: number | null; xin: number | null; khoiPhuc: boolean }[];
   /** N91: việc chính "SOS · {HV}" của tuyến Phối hợp SOS (chỉ đường đọc một tuyến). */ cha?: ChaSos | null;
   /** PR-20b (N242): việc chính (khung Vận hành) của tuyến một lần chuyển lớp. */ khung?: { id: number; ten: string } | null;
 };
@@ -124,7 +126,7 @@ export type Tuyen = {
 export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong: number | null; nguyenNhan: string | null; moTa: string | null;
   /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null; /** N331: mọi PA đang chạy + PA chờ (`cho`). */ cacPa: { loai: string; cho: boolean; ten?: string }[];
   trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'xong';
-  /** Đợt 6 (N317 ①): người giữ Case. */ nguoiGiu?: string | null;
+  /** Đợt 6 (N317 ①): người giữ Case. */ nguoiGiu?: string | null; nguoiGiuId?: number | null;
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
   /** XM #2660 (e1b): việc kế · người · hạn (chỉ panel việc chính). */ viecTiep?: { chu: string; han: string | null; loaiHan: string | null; quaHan: boolean; nguoi: string | null; paId: number | null; paMoTa: string | null; ky?: PaKy } | null };
 /** N91 (máy chủ `yThuc/sosCha.ts`). */

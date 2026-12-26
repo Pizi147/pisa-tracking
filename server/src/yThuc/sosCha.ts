@@ -131,7 +131,7 @@ export const TRIGGER_SOS_CHA: Record<string, string> = Object.fromEntries([
  * `p` (tuỳ chọn): cờ `coTheSua` (GVCN lớp em / Head — quyền quản lý Ý thức em).
  */
 /** E1 (mockup v33 e1): Case của lượt theo kỹ năng — CÙNG câu `chaCuaLuot` (cột con JSON), chỉ khi panel việc chính cần (`kemCase`). Case tạm không vào (lượt chưa chốt). */
-export const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c.id, 'cat', c.category, 'xong', c.status = 'done', 'giu', (SELECT u.full_name FROM users u WHERE u.id = c.owner_user_id),   -- Đợt 6 (N317 ①): người giữ Case
+export const CASE_LUOT_JSON = `json((SELECT json_group_array(json_object('id', c.id, 'cat', c.category, 'xong', c.status = 'done', 'giuId', c.owner_user_id, 'giu', (SELECT u.full_name FROM users u WHERE u.id = c.owner_user_id),   -- Đợt 6 (N317 ①): người giữ Case
       'band', (SELECT g.band FROM case_signals g WHERE g.case_id = c.id AND g.attempt_id = a.id ORDER BY g.id LIMIT 1),
       'kv', (SELECT g.expectation FROM case_signals g WHERE g.case_id = c.id AND g.attempt_id = a.id ORDER BY g.id LIMIT 1),
       -- XM #2660 (e1b): "MT trước" = điểm CÙNG kỹ năng ở lượt Mock liền trước của lộ trình (điểm đã huỷ không tính)
@@ -159,7 +159,7 @@ export type CaseLuot = { id: number; kyNang: string; band: number | null; kyVong
   /** N278 ⑥: id `case_issues` của Mô tả (nút Dịch). */ mtId: number | null;
   /** Mọi PA đang chạy + PA chờ xác nhận / chờ chọn (`cho`), cũ trước mới sau; không còn PA nào → PA cuối. `ten`: chỉ PA "Khác" (Tên phương án). */ cacPa: { loai: string; cho: boolean; ten?: string }[];
   trangThai: 'cho_mo_ta' | 'cho_pa' | 'cho_xac_nhan' | 'cho_chon' | 'dang' | 'xong';
-  /** Đợt 6 (N317 ①): tên người giữ Case (`sos_cases.owner_user_id`) — chỉ ai xem được Case (`kemCase`). */ nguoiGiu: string | null;
+  /** Đợt 6 (N317 ①): tên người giữ Case (`sos_cases.owner_user_id`) — chỉ ai xem được Case (`kemCase`). */ nguoiGiu: string | null; nguoiGiuId: number | null;
   /** XM #2660 (e1b): "MT trước" = điểm cùng kỹ năng ở lượt Mock liền trước. */ truoc: number | null;
   /** XM #2660 (e1b): việc kế của Case · người · hạn — chỉ panel việc chính (`kemCha`, lô `chiTietCaseMo`). */ viecTiep?: ViecTiepNguoi | null };
 const caseLuot = (x: any): CaseLuot => {
@@ -167,7 +167,7 @@ const caseLuot = (x: any): CaseLuot => {
   const song = tat.filter((y) => y.hieuLuc && y.tt !== 'completed'), cuoi = tat.slice(-1);
   const hien = song.length ? song : cuoi, cho = hien.filter((y) => y.cho && y.tt === 'planned');
   return { id: x.id, kyNang: x.cat, band: x.band ?? null, kyVong: x.kv ?? null, nguyenNhan: x.nn ? issueLabel(x.nn) : null, moTa: x.mt ?? null, mtId: x.mtId ?? null,
-    cacPa: hien.map((y) => { const ten = tenKhac({ kind: y.loai, description: y.mt }); return { loai: y.loai, cho: cho.includes(y), ...(ten ? { ten } : {}) }; }), truoc: x.truoc ?? null, nguoiGiu: x.giu ?? null,
+    cacPa: hien.map((y) => { const ten = tenKhac({ kind: y.loai, description: y.mt }); return { loai: y.loai, cho: cho.includes(y), ...(ten ? { ten } : {}) }; }), truoc: x.truoc ?? null, nguoiGiu: x.giu ?? null, nguoiGiuId: x.giuId ?? null,
     trangThai: x.xong ? 'xong' : !x.nn && !x.mt ? 'cho_mo_ta' : !hien.length ? 'cho_pa' : cho.some((y) => y.loai !== 'bo_tro') && hien.some((y) => y.chay) ? 'cho_chon'
       : cho.length ? 'cho_xac_nhan' : hien.every((y) => y.tt === 'completed') ? 'xong' : 'dang' };
 };
