@@ -860,7 +860,7 @@ export async function runPrDot10Tests(t: { check: any; assert: any; assertThrows
   check('Dot10-7o · web: bốn chỗ người dùng thử thấy sai', () => {
     const doc = (f: string) => fsDoc.readFileSync(new URL(`../../../../web/src/${f}`, import.meta.url), 'utf8');
     const ds = doc('modules/congViec/DanhSachViec.tsx');
-    assert(ds.includes('const MA_TUAN = /\\b(W[1-5] [A-Z]{3}(?: \\d{4})?)\\b/;') && ds.includes('/^vào (W[1-5] [A-Z]{3}(?: \\d{4})?(?:, W'), 'mã tuần năm sau ("W2 JAN 2027") là một mẩu, không rơi chữ "vào 2027"');
+    assert(ds.includes('const MA_TUAN = /\\b(W[1-5] [A-Z]{3}(?: \\d{4})?)\\b/;') && ds.includes('/^(?:vào|từ|from) (W[1-5] [A-Z]{3}(?: \\d{4})?(?:, W'), 'mã tuần năm sau ("W2 JAN 2027") là một mẩu, không rơi chữ "vào 2027"');
     assert(!/grid-cols-5|5 - Math/.test(doc('modules/duyet/DemNguocYThuc.tsx')), 'thanh đếm ngược theo số ngày của hạn, không cứng 5 vạch');
     assert(/!gGoc\.mo && !ht\.xong \? \(g\.choBo \? t\('Tạm dừng'\) : t\('Đã bỏ'\)\)/.test(doc('modules/congViec/KhoiGiaoViec.tsx')), 'việc đã bỏ còn bấm được: chữ "Đã bỏ", không "Chưa hoàn thành"');
     assert(!/\.dyc-ds \{[^}]*minmax\(max-content/.test(doc('index.css')), 'Chờ duyệt: cột chữ phải co được, không đẩy nút Duyệt ra ngoài');
