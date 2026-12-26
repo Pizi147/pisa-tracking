@@ -396,6 +396,8 @@ export function nhanGhim(a: {
   cheDo: 'ielts' | 'ratio'; attemptNo: number; kind: string;
   overall: number | null; sosLevel: number | null;
   soDat: number | null; soYeuCau: number; soCoDiem: number;
+  /** Đợt 50a: lớp thường không xét đạt (Đạt từ 0). */
+  chiDiem?: boolean;
   /** OV-1c: lượt FT đã chốt (máy chủ) — thiếu điểm mà đã chốt thì ghim theo mức SOS, không "đang chấm". Thiếu = đủ điểm mới chốt. */
   chot?: boolean;
   maLop?: string | null; kyNangChuaDat?: string[]; kyVong?: number | null; tuan?: string; homNay?: string;
@@ -433,6 +435,12 @@ export function nhanGhim(a: {
       chu: `${mt} · ${band} · ${sos}`, gon: `${so} ${band}`,
       day: ghep(mt, tuan, overall, ky.length ? t('{sos} — {ky} dưới kỳ vọng', { sos, ky: ky.join(', ') }) : sos), mau, hai: [so, band],
     };
+  }
+  if (a.chiDiem) {   // Đợt 50a: bài không xét đạt — tên bài + %, không "n/N môn đạt"
+    const ten = a.nhanNgan ?? nhanBaiThuong(a.kind);
+    const pt = a.tyLe != null ? `${Math.round(a.tyLe * 100)}%` : null;
+    const so = pt ?? (a.soCoDiem ? t('{a}/{b} môn có điểm', { a: a.soCoDiem, b: a.soYeuCau }) : null);
+    return { chu: ghep(ten, so), gon: ten, day: ghep(a.maLop ? `${ten} ${a.maLop}` : ten, so), mau: 'tam', hai: [ten, pt ?? (a.soCoDiem ? `${a.soCoDiem}/${a.soYeuCau}` : '')] };
   }
   const daiKind = nhanBaiThuong(a.kind);
   const ngan = ATTEMPT_KIND_NGAN[a.kind === 'final' ? 'final' : 'progress'];

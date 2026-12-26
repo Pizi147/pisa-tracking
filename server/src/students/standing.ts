@@ -112,6 +112,8 @@ export function standingLine(s: Standing): string {
   let head: string;
   if (s.kckDuoi) {
     head = `${s.attemptLabel}: ${DUOI_KY_VONG_KCK}`;   // OV-9: không SOS
+  } else if (s.attemptId !== null && s.nguong === 0) {   // Đợt 50a: không xét đạt — chỉ có điểm
+    head = `${s.attemptLabel}: ${s.tyLeTong !== null ? `${Math.round(s.tyLeTong * 100)}%` : `${s.scored}/${s.required} môn có điểm`}`;
   } else if (s.sosLevel === null) {
     head = s.attemptId === null
       ? (ratio ? 'Chưa có kết quả trong khoá này' : 'Chưa có kết quả trong lộ trình này')
@@ -391,7 +393,7 @@ function tinhStanding(studentIds: number[], lopKetThuc?: number): Map<number, St
       s.failedSkills = r.skills
         .filter((x) => x.outcome === 'fail' && x.score !== null && x.total !== null)
         .map((x) => ({ skill: x.skill, score: x.score as number, total: x.total as number }));
-      s.skills = Object.fromEntries(r.skills.map((x) => [x.skill, { evaluable: x.outcome !== 'missing', under: x.outcome === 'fail', v: x.ratio === null ? null : x.ratio * 100 }]));
+      s.skills = Object.fromEntries(r.skills.map((x) => [x.skill, { evaluable: x.outcome === 'pass' || x.outcome === 'fail', under: x.outcome === 'fail', v: x.ratio === null ? null : x.ratio * 100 }]));
     } else {
       const r = ri!;
       s.sosLevel = r.sosLevel;

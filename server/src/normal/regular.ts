@@ -342,8 +342,8 @@ export const nguongDatKhacMacDinh = (): Map<number, number> => nhoThamChieu('ngu
  * (`maCt` = `maCtCuaLuot`, chương trình lộ trình). Thiếu → 70 %. Vòng lặp nhiều lượt: lấy Map một lần.
  */
 export function nguongDatLop(classId: number | null | undefined, maCt?: string | null, ds: Map<number, number> = nguongDatKhacMacDinh()): number {
-  if (classId) return ds.get(classId) || RATIO_PASS_THRESHOLD;
-  return (maCt && allProgrammes().get(maCt)?.nguongDat) || RATIO_PASS_THRESHOLD;
+  if (classId) return ds.get(classId) ?? RATIO_PASS_THRESHOLD;   // Đợt 50a: 0 = không xét đạt, không rơi về 70 %
+  return (maCt ? allProgrammes().get(maCt)?.nguongDat : null) ?? RATIO_PASS_THRESHOLD;
 }
 
 // ---------------------------------------------------------------- lên lịch

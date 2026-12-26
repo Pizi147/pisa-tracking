@@ -538,7 +538,7 @@ function dongRoster(p: Principal, classId: number, { conn, finished, students, l
           // Lớp thường KHÔNG có Overall IELTS — để trống thay vì dựng một con số giả.
           overall: null,
           expectation: null, writing: null,
-          passedCount: r.complete ? r.required - (r.failedCount ?? 0) : null,
+          passedCount: r.complete && r.failedCount !== null ? r.required - r.failedCount : null,
           failedCount: r.failedCount,
           sosLevel: r.sosLevel, evaluable: r.complete,
           /*

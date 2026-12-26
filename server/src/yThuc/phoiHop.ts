@@ -1438,7 +1438,7 @@ export function moTaBaoPhLo(p: Principal, ids: readonly number[]): Map<number, M
           ...(tinh.length ? [{ nhan: 'Phương án hỗ trợ', chu: moTaBoTro(cts, tinh[0]) || 'chưa có PA bổ trợ' }] : []),
           ...(hocLai ? [{ nhan: 'Lưu ý', chu: hocLai }] : []),
         ],
-        datMon,
+        datMon: r.passThreshold === 0 ? null : datMon,
       });
     }
   }
@@ -1455,7 +1455,7 @@ export function ketQuaLuotThuongLo(ids: readonly number[]): Map<number, { pct: n
   const nguongKhac = nguongDatKhacMacDinh();
   for (const [id, a] of luot) {
     const r = evaluateRegular(boMonTheoLuot(chuongTrinh.get(a.programme_code)?.skills ?? [], daGhiLuot(bundle.skillRows.get(id), bundle.scores.get(id)), a.bo_mon), bundle.scores.get(id) ?? [], a.programme_code, nguongDatLop(a.class_id, a.programme_code, nguongKhac), a.created_at, bundle.skillRows.get(id));
-    ra.set(id, { pct: r.tyLeTong == null ? null : Math.round(r.tyLeTong * 100), dat: r.complete ? r.failedCount === 0 : null });
+    ra.set(id, { pct: r.tyLeTong == null ? null : Math.round(r.tyLeTong * 100), dat: r.complete && r.failedCount !== null ? r.failedCount === 0 : null });
   }
   return ra;
 }

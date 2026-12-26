@@ -3805,7 +3805,7 @@ export function skillSupportBoard(p: Principal, studentId: number, cycleId?: num
       band: ratio ? r.raw_score : r.band,
       score: ratio ? r.raw_score : null,
       total: ratio ? r.raw_total : null,
-      passed: rr ? rr.outcome === 'pass' : null,
+      passed: rr && rr.outcome !== 'chi-diem' ? rr.outcome === 'pass' : null,
       week: r.period_code ?? null,
       /* PR-MT0: MT0 không có kỳ vọng (T5) — chỉ chip SOS hiển thị. */
       expectation: !ratio && r.kind !== 'mt0' && r.target_at_attempt !== null && r.target_at_attempt !== undefined

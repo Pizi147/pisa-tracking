@@ -561,7 +561,7 @@ export function diemGoc(c: Lop, d: DotBc, phanKhoa: string, emIds: readonly numb
           : `${them ? "a.kind IN ('progress', 'final', 'checkpoint')" : cp ? "a.kind = 'checkpoint'" : 'a.kind = ?'} AND a.class_id = ? AND sc.raw_score IS NOT NULL${them ? ` AND ${trongHan}` : cp ? ' AND pr.year = ? AND pr.month = ?' : ''}`}
       ORDER BY pr.week_start DESC, a.attempt_no DESC, a.id DESC`,
   ).all(phanKhoa, JSON.stringify(emIds), ...(ft ? (them ? [d.han] : [Number(d.mo.slice(0, 4)), Number(d.mo.slice(5, 7))]) : them ? [c.id, d.han] : cp ? [c.id, Number(d.mo.slice(0, 4)), Number(d.mo.slice(5, 7))] : [d.loai, c.id])) as any[];
-  const nguong = c.nguong_dat || RATIO_PASS_THRESHOLD;
+  const nguong = c.nguong_dat === 0 ? null : c.nguong_dat ?? RATIO_PASS_THRESHOLD;   // Đợt 50a: 0 = không xét đạt
   for (const r of rows) {
     if (out.has(r.student_id)) continue;   // mới nhất trước
     out.set(r.student_id, ft

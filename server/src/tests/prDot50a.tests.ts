@@ -14,10 +14,17 @@ export async function runPrDot50aTests(t: YThucTestKit) {
   const profile: any = await import('../students/profile.ts');
   const regular: any = await import('../normal/regular.ts');
   const d: any = await import('../../../shared/domain/index.ts');
+  const { clearScoringModeCache }: any = await import('../fasttrack/skillSchedule.ts');
+  const cauHinh: any = await import('../platform/cauHinh.ts');
+  const standing: any = await import('../students/standing.ts');
+  const phoiHop: any = await import('../yThuc/phoiHop.ts');
+  const hanhTrinh: any = await import('../students/hanhTrinh.ts');
+  const { diemTuStanding }: any = await import('../worklist/diemDong.ts');
   console.log('\nĐỢT 50a — chương trình không có Test, môn tự đặt');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
   const one = (sql: string, ...a: unknown[]) => all(sql, ...a)[0];
+  const thu = (fn: () => void) => () => { conn.exec('BEGIN IMMEDIATE'); try { xoaNho(); fn(); } finally { conn.exec('ROLLBACK'); xoaNho(); clearScoringModeCache(); } };
 
   /* ---------------------------------------------------------------- 50a-0 · mốc so
    * `PISA_MOC_50A0=<tệp>`: tệp chưa có → ghi bản chuẩn (chạy ở mã TRƯỚC khi sửa); có rồi → so từng byte. Không đặt biến: chỉ soi lớp cũ không
@@ -69,4 +76,43 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     const cu = regular.evaluateRegular(['listening'], [{ skill: 'listening', raw_score: 5, raw_total: 25 }], 'BE', 0.7);
     assert(cu.failedCount === 1 && cu.sosLevel === 1, 'lớp thường 70 % đổi');
   });
+
+  /* ---------------------------------------------------------------- 50a-2 · Đạt từ 0 không rơi về 70 % */
+  check('50a-2 · lớp Đạt từ 0, HV 5/25 → không SOS, Case, Phối hợp, không chữ "Chưa đạt"; ngưỡng lớp thường vẫn theo chương trình có Test', thu(() => {
+    const BE = classId('BC ELE 01');
+    const a = one(`SELECT a.id, a.student_id sid FROM assessment_attempts a JOIN enrollments e ON e.student_id = a.student_id AND e.class_id = a.class_id AND e.status = 'active'
+      WHERE a.class_id = ? AND a.kind = 'progress' AND a.status != 'cancelled' AND NOT EXISTS (SELECT 1 FROM sos_cases c WHERE c.student_id = a.student_id) ORDER BY a.id LIMIT 1`, BE);
+    assert(a, 'bộ thử thiếu Progress của BC ELE 01 chưa có Case');
+    conn.prepare('UPDATE classes SET nguong_dat = 0 WHERE id = ?').run(BE);
+    xoaNho(); clearScoringModeCache();
+    assert(regular.nguongDatLop(BE) === 0, `ngưỡng lớp ${regular.nguongDatLop(BE)}`);
+    const dem = () => JSON.stringify(['sos_cases', 'case_signals', 'sos_coordination_actions'].map((b) => one(`SELECT COUNT(*) n FROM ${b}`).n));
+    const truoc = dem();
+    for (const k of ['listening', 'reading', 'writing', 'speaking']) regular.saveRegularScore(P.admin, a.id, k, { score: 5, total: 25 }, TODAY);
+    xoaNho();
+    assert(dem() === truoc, `sinh Case / tín hiệu / Phối hợp: ${truoc} → ${dem()}`);
+    const r = regular.regularResultOf(a.id);
+    assert(r.complete && r.sosLevel === null && r.tyLeTong === 0.2, JSON.stringify(r));
+    assert(phoiHop.ketQuaLuotThuongLo([a.id]).get(a.id).dat === null, 'ketQuaLuotThuongLo vẫn kết luận');
+    const st = standing.standingFor([a.sid]).get(a.sid);
+    assert(st.attemptId === a.id && st.sosLevel === null && !st.failedSkills.length, JSON.stringify(st));
+    assert(standing.standingLine(st).startsWith('Progress Test: 20%'), standing.standingLine(st));
+    const kq = d.ketQuaGanNhat(st);
+    assert(kq.chinh === '20%' && !kq.dat && kq.sos === null && kq.dong2 === null, JSON.stringify(kq));
+    const dh = diemTuStanding(st);
+    assert(dh.soVoi === null && dh.kn.every((k: any) => k.dat === null && k.v === 20), JSON.stringify(dh));
+    const hs = profile.studentProfile(P.admin, a.sid);
+    const chu = JSON.stringify(hs);
+    assert(!/chưa đạt|môn đạt|Không đạt|chưa đủ điểm/i.test(chu.replace(/"(?:chuGoiY|goiY)":"[^"]*"/g, '')), chu.match(/.{80}(chưa đạt|môn đạt|Không đạt|chưa đủ điểm).{60}/i)?.[0] ?? '');
+    assert(/Progress Test 20%/.test(JSON.stringify(hs.dauHoSo ?? hs)), 'câu tóm tắt thiếu %');
+    const ht = hanhTrinh.hanhTrinhHocVien(P.admin, a.sid, null);
+    const g = JSON.stringify(ht).match(/"attemptId":\d+[^{}]*?"soDat":null/);
+    assert(g, 'hành trình còn số môn đạt');
+    /* Vẫn còn chương trình 70 %: chương trình không Test (lap 0, đạt từ 0) không kéo ngưỡng nhỏ nhất về 0. */
+    conn.prepare(`UPDATE programmes SET lap_moi_tuan = 0, nguong_dat = 0 WHERE code = 'PET'`).run();
+    xoaNho(); clearScoringModeCache();
+    const e = ((): any => { try { cauHinh.luuBand(P.admin, 'nguong-thuong', { giaTri: { ...cauHinh.xemBand(P.admin, 'nguong-thuong').v, len: 70 }, tuPhienBan: 0 }); return null; } catch (x) { return x; } })();
+    assert(e?.status === 400 && /70 %/.test(e.message), `ngưỡng nhỏ nhất: ${e?.message}`);
+    assert(regular.nguongDatLop(null, 'PET') === 0, 'lượt không lớp của chương trình không Test');
+  }));
 }

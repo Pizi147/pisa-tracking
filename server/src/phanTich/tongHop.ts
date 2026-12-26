@@ -50,6 +50,7 @@ export function phanLoaiLuot(ev: { sosLevel: number | null; complete: boolean; c
 const DAI_COT: Record<string, string> = { duoi_50: 'ck-duoi50', '50_59': 'ck-50', '60_69': 'ck-60', dat: 'ck-dat' };
 export function phanLoaiBaiThuong(kind: string, ev: { complete: boolean; skills: Record<string, { under: boolean }>; tyLeTong?: number | null; nguong?: number; mocNguong?: string | null }): string {
   if (!ev.complete) return 'chuaDu';
+  if (ev.nguong === 0) return 'chi-diem';   // Đợt 50a: không xét đạt — không vào cột đạt / chưa đạt nào
   if (kind === 'final') return ev.tyLeTong == null ? 'chuaDu' : DAI_COT[daiCuoiKhoa(ev.tyLeTong, ev.nguong, ev.mocNguong)];
   const truot = Object.values(ev.skills).filter((s) => s.under).length;
   const nhom = kind === 'checkpoint' ? 'cp' : 'gk';   // OV-11h (PT-1): Checkpoint PET / KET nhóm riêng, không dưới Progress Test

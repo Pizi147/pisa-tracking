@@ -138,7 +138,7 @@ function checkpointView(attempts: any[], daTinh?: ReadonlyMap<number, ReturnType
         skills: r.skills.map((s) => ({
           skill: s.skill, label: s.label, band: null, ratio: s.ratio,
           score: s.score, total: s.total,
-          verdict: s.outcome === 'missing' ? null : s.outcome === 'pass',
+          verdict: s.outcome === 'pass' ? true : s.outcome === 'fail' ? false : null,
         })),
       };
     }
@@ -419,7 +419,7 @@ function boOVaCau(i: {
       : kck ? { loai: 'kck' } : null,
     ketQua: a && kq ? {
       dau: dauDot(a), ratio, sos: kq.sos, dat: kq.dat, overall: a.overall ?? null, kck, kckDuoi: kq.kckDuoi,
-      soDat: ratio ? (a.skills ?? []).filter((x: any) => x.outcome === 'pass').length : 0, soMon: a.required,
+      soDat: !ratio ? 0 : a.nguongDat === 0 ? null : (a.skills ?? []).filter((x: any) => x.outcome === 'pass').length, soMon: a.required,
       monTruot: ratio ? (a.skills ?? []).filter((x: any) => x.outcome === 'fail').map((x: any) => tenMonNgan(ct, x.skill)) : [],
       phanTram: kq.phanTram, coDiem: kq.coDiem, chot: kq.chot,
     } : null,
