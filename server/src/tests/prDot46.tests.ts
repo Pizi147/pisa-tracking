@@ -1,7 +1,7 @@
 /**
  * Đợt 46: lỗi có sẵn quanh Công việc. Tệp chạy trên DB riêng, mỗi ca trong giao dịch cuộn lại; phần web soi hàm thuần và nguồn.
  */
-import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot46Tests(t: YThucTestKit) {
@@ -132,5 +132,28 @@ export async function runPrDot46Tests(t: YThucTestKit) {
     const ds = buocPh(xem(HEAD, 'chuyen_lop_lo', ids[0]));
     assert(ds.map(gon).sort().join(' ; ') === [`TVV trao đổi với PH | Chưa có TVV | false`, `TVV trao đổi với PH | ${tenHead} | true`].sort().join(' ; '), JSON.stringify(ds.map(gon)));
   }));
-  void readFileSync; void d;
+
+  // ---------------------------------------------------------------- web
+  /* Hàm web chạy thật: gói bằng esbuild (tệp .tsx, máy chủ không nạp thẳng được). */
+  const goc = fileURLToPath(new URL('../../../../', import.meta.url));
+  const { build } = await import('esbuild');
+  const napWeb = async (tep: string): Promise<any> => {
+    const goi = await build({ entryPoints: [`${goc}web/src/modules/${tep}`], bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', alias: { '@shared': `${goc}shared` }, loader: { '.css': 'empty', '.woff2': 'empty', '.svg': 'empty' },
+      logLevel: 'silent', banner: { js: `import { createRequire as taoYeuCau } from 'node:module'; const require = taoYeuCau(${JSON.stringify(import.meta.url)});` } });
+    return import(`data:text/javascript;base64,${Buffer.from(goi.outputFiles[0].contents).toString('base64')}`);
+  };
+  const { xepTin } = await napWeb('congViec/DanhSachViec.tsx');
+
+  check('D46-7 · dòng Chuyển lớp / Đổi GV: tuần đứng đầu dòng, đủ các tuần, không còn "vào" · "từ" · "from" cụt (cả bản Anh)', () => {
+    const ca: [string, string][] = [
+      ['Chuyển lớp · vào W3 SEP, W4 SEP', 'W3 SEP, W4 SEP · Chuyển lớp'], ['Class transfer · from W3 SEP, W4 SEP', 'W3 SEP, W4 SEP · Class transfer'], ['Class transfer · from W3 SEP', 'W3 SEP · Class transfer'],
+      ['Đổi GV · Writing, Speaking · từ W3 SEP', 'W3 SEP · Đổi GV · Writing, Speaking'], ['Teacher change · Writing · from W3 SEP', 'W3 SEP · Teacher change · Writing']];
+    for (const [vao, mong] of ca) assert(xepTin([vao], false, 'W3 SEP').join(' · ') === mong, `${vao} → ${xepTin([vao], false, 'W3 SEP').join(' · ')}`);
+  });
+
+  check('D46-8 · gõ "MT0" ở ô tìm Công việc: việc Nhập điểm L R W của MT0 cũng ra; bài khác không ra', () => {
+    const viecDiem = (kind: string, skill: string) => mywork.gomBaiNhapDiem(P.admin, TODAY, () => null, [{ classId: null, classCode: null, attemptNo: 0, kind, attemptId: 1, studentId: 1, studentName: 'Học viên D46', skill, deadline: null, ownerId: 1, overdue: false, periodId: 1, weekStart: T2 }])[0];
+    for (const kn of ['listening', 'reading', 'writing1']) assert(d.khopTimViec(viecDiem('mt0', kn), 'mt0'), `MT0 ${kn} không ra`);
+    for (const k of ['mock', 'final']) assert(!d.khopTimViec(viecDiem(k, 'reading'), 'mt0'), `${k} không được ra`);
+  });
 }
