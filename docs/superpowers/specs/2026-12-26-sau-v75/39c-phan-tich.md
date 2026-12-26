@@ -163,7 +163,7 @@ export type KyNangLop = { hang: DongKnLop[]; yeuNhat: string | null; nguyenNhan:
 `PhanTichLopTab({ classId })` viết lại, hai phần con cùng tệp: `BaOTraLoi({ d }: { d: KyNangLop })`, `BangKyNangLop({ d, moSan }: { d: KyNangLop; moSan: string | null })`.
 - Ba ô chữ lớn: **Kỹ năng yếu nhất** (tên · "11 / 14 HV dưới kỳ vọng"; null thì "Không HV nào dưới kỳ vọng") · **Nguyên nhân nhiều nhất** (nhóm · "Listening · 6 HV") · **Phương án hiệu quả nhất** (loại · "4 / 6 HV tăng điểm"; null thì "Chưa đủ 5 HV").
 - Bảng: Kỹ năng · Dưới kỳ vọng (n / tổng + thanh) · Nhóm nguyên nhân (hai nhóm nhiều nhất + số HV) · Phương án (ba loại nhiều HV nhất: "Kèm 1-1 với GV · 5 HV · 3 / 4 tăng", `sau` 0 thì "Chưa có MT sau"; còn lại "+n loại") · So với MT trước ("3 tăng · 2 giảm"). KHÔNG có Thiếu TB.
-- Mở dòng ra từng HV, dưới kỳ vọng đứng trên: tên (link hồ sơ) · điểm / kỳ vọng · MT (`NutDiemMt`) · nhóm nguyên nhân hoặc "Chưa có Case" · PA "MT2 5.0 → MT3 5.5" · lần trước. `roi`: "Đã rời lớp". Mở sẵn dòng yếu nhất; `?ky-nang=` thắng.
+- Mở dòng ra từng HV, **xếp A-Z theo tên (N506 ⑤, `soTenViet`)**, không đưa HV dưới kỳ vọng lên trên (điểm dưới kỳ vọng nhận ra bằng màu): tên (link hồ sơ) · điểm / kỳ vọng · MT (`NutDiemMt`) · nhóm nguyên nhân hoặc "Chưa có Case" · PA "MT2 5.0 → MT3 5.5" · lần trước. `roi`: "Đã rời lớp". Mở sẵn dòng yếu nhất; `?ky-nang=` thắng.
 - Dưới bảng: phần gập "Qua các MT" = bảng MT1…MT5 cũ nguyên vẹn (ô Overall vẫn bấm được), không còn mở ra hai bảng nhỏ; rồi `<NeedsEvaluation>` cho cả lớp.
 - Chưa có điểm: một dòng "Chưa có điểm MT" (lớp thường "Chưa có điểm"), không vẽ ba ô và bảng rỗng. `tabHienCuaLop`, `tabMacDinhLop`: `coYThuc` false (BPXL) thì bỏ luôn `phan-tich`.
 
@@ -218,3 +218,4 @@ Không câu nào chạy theo từng HV hay từng Case (CD-12). Đo ở bộ dem
 
 **PTA 26/12:** 1, 3, 4, 6, 7, 8 theo khuyến nghị. 2 theo khuyến nghị, nhưng số Case theo kỹ năng của lớp KHÔNG mất: hiện ở phần mở ra của dòng kỹ năng. 5: chủ SP đồng ý (N495), LÀM việc 4.
 **N495 ⑧:** tab Phân tích lớp phân tầng rõ, màu có nghĩa, không lặp số; hình theo khung màn 8 bản mới nhất (`thiet-ke/v75/y/b-3-phan-tich.js`).
+**N506 (26/12, thắng mọi chỗ trái ở trên):** mọi danh sách HV trong tab Phân tích lớp xếp A-Z theo tên; dòng kỹ năng vẫn yếu nhất lên đầu. Chỗ bấm theo `DESIGN.md` T6, nút mở theo T7.
