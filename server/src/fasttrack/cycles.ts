@@ -649,7 +649,7 @@ export const duocDoiTarget = (p: Principal, ctx: Ctx) => coQuyen(p, PERMISSIONS.
  * Lộ trình chương trình liên tục không có Target (OV-6b2); đổi dấu KCK chỉ QL / Quản trị / TVV (OV-11e Q8 — CX sửa Target số được, KCK thì không).
  */
 /** P13 KET-PET: lộ trình chương trình liên tục KHÔNG có kỳ thi (mã Quản trị tạo) — không Target. KET / PET có Target theo điểm Cambridge. */
-const lienTucKhongKyThi = (c: any) => !c.route && !!programmeByCode(c.programme_code)?.lapMoiTuan && !kyThiCuaChuongTrinh(c.programme_code);
+const lienTucKhongKyThi = (c: any) => !c.route && programmeByCode(c.programme_code)?.lapMoiTuan != null && !kyThiCuaChuongTrinh(c.programme_code);
 export function loiDoiTarget(p: Principal, c: any, t: { kck: boolean }): HttpError | null {
   if (lienTucKhongKyThi(c)) return badRequest(CAU_LIEN_TUC.target);
   /* P13: khoá KET / PET không có KCK — bỏ qua cờ (Target Cambridge). QUYEN-CN: vai TVV xét ở CHI NHÁNH CỦA EM (`vaiVoiEm`), chỉ đọc khi thật sự đổi KCK. */

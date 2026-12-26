@@ -247,7 +247,7 @@ export function danhSachLop(p: Principal, i: { branchId?: number | null } = {}) 
   /** Lớp thường: `đang tuần 8/8` (chương trình đi riêng ở `chuongTrinh`, hiện cạnh chi nhánh). */
   const tomTatThuong = (classId: number): string => {
     const pr = progressAll.get(classId);
-    if (pr?.mocLap && pr.currentWeek) return pr.currentWeek < 1 ? 'chưa khai giảng' : `đang tuần ${pr.currentWeek}`;   // OV-6b2: lớp liên tục
+    if (pr?.mocLap != null && pr.currentWeek) return pr.currentWeek < 1 ? 'chưa khai giảng' : `đang tuần ${pr.currentWeek}`;   // OV-6b2: lớp liên tục
     if (!pr?.currentWeek || !pr.totalWeeks) return 'chưa có ngày khai giảng';
     if (pr.currentWeek < 1) return 'chưa khai giảng';
     if (pr.currentWeek > pr.totalWeeks) return 'đã hết khoá';

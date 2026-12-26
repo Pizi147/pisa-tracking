@@ -2,7 +2,7 @@ import { DS_JSON, db, theoLoJson } from '../db.ts';
 import { coKhoa, coNho, datNho, nho, nhoTheoId } from '../platform/nguCanhRequest.ts';
 import { CASE_THAT } from '../cases/sosState.ts';
 import { demoToday } from '../demoConfig.ts';
-import { ASSESSED_SKILLS, CHUONG_TRINH_KHONG_CHIA_MON, PROGRAMME_TEMPLATES, SOS_LABEL, DUOI_KY_VONG_KCK, boMonLich, mocKeTiep, mondayOfDate, LUOT_HUY_HET_SQL, kyNangXongThieu, moiNhatTruoc, nhanBaiThuong, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo } from '../../../shared/domain/index.ts';
+import { ASSESSED_SKILLS, khongChiaMon, PROGRAMME_TEMPLATES, SOS_LABEL, DUOI_KY_VONG_KCK, boMonLich, mocKeTiep, mondayOfDate, LUOT_HUY_HET_SQL, kyNangXongThieu, moiNhatTruoc, nhanBaiThuong, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo } from '../../../shared/domain/index.ts';
 import { entryBandsOf, kckCuaLuot, loadBundle } from '../fasttrack/attempts.ts';
 import { evaluateAttempt, expectationFor } from '../fasttrack/scoring.ts';
 import { tuanFinalCacLop } from '../classes/schedule.ts';
@@ -389,7 +389,7 @@ function tinhStanding(studentIds: number[], lopKetThuc?: number): Map<number, St
       s.failed = r.failedCount;
       s.tyLeTong = r.tyLeTong;
       s.nguong = r.passThreshold;
-      s.khongChiaMon = CHUONG_TRINH_KHONG_CHIA_MON.includes(ct ?? '');
+      s.khongChiaMon = khongChiaMon(ct, r.skills.map((x) => x.skill));
       s.failedSkills = r.skills
         .filter((x) => x.outcome === 'fail' && x.score !== null && x.total !== null)
         .map((x) => ({ skill: x.skill, score: x.score as number, total: x.total as number }));

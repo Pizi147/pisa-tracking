@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { DS_JSON, db, docGoi } from '../db.ts';
-import { CHUONG_TRINH_KHONG_CHIA_MON, CO_DIEM_SQL, PERMISSIONS, moiNhatTruoc, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo, RATIO_PASS_THRESHOLD } from '../../../shared/domain/index.ts';
+import { khongChiaMon, CO_DIEM_SQL, PERMISSIONS, moiNhatTruoc, boMonTheoLuot, daGhiLuot, boMonDaBo, kyNangDaBo, RATIO_PASS_THRESHOLD } from '../../../shared/domain/index.ts';
 import { classScopeSql, scopeFor, type Principal } from '../permissions.ts';
 import { kckCuaLuot, loadBundle, resultOf, type AttemptBundle } from '../fasttrack/attempts.ts';
 import { allProgrammes, chuongTrinhTyLeCuaLuot, evaluateRegular, maCtCuaLuot, nguongDatLop, type ProgrammeInfo } from '../normal/regular.ts';
@@ -88,7 +88,7 @@ export function evaluateAttemptRow(
     }
     return {
       complete: r.complete, scored: r.scored, required: r.required, sosLevel: r.sosLevel, provisional: r.provisional, skills,
-      khongChiaMon: CHUONG_TRINH_KHONG_CHIA_MON.includes(prog.code), tyLeTong: r.tyLeTong, nguong: r.passThreshold, mocNguong: r.mocNguong,
+      khongChiaMon: khongChiaMon(prog.code, r.skills.map((x) => x.skill)), tyLeTong: r.tyLeTong, nguong: r.passThreshold, mocNguong: r.mocNguong,
       overall: r.tyLeTong === null ? null : r.tyLeTong * 100, kyVong: r.passThreshold * 100, chuongTrinh: prog.code,
     };
   }

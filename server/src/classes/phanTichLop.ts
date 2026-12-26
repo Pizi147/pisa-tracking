@@ -11,7 +11,7 @@
  */
 import {
   ATTEMPT_KIND_SHORT, ENTRY_SKILLS, ENTRY_SKILL_SHORT, PERMISSIONS, type AttemptKind, type DiemHv, RATIO_PASS_THRESHOLD, REGULAR_SKILLS, categoryOf, tenKyNang, tenMon, tenMonNgan,
-  caseCategoryLabel, khoaBai, nhanBai, boMonTheoLuot, daGhiLuot,
+  caseCategoryLabel, khongChiaMon, khoaBai, nhanBai, boMonTheoLuot, daGhiLuot,
 } from '../../../shared/domain/index.ts';
 import { db } from '../db.ts';
 import { boVaiBpxl, require_, type Principal } from '../permissions.ts';
@@ -114,14 +114,14 @@ function tinhMotLop(prog: ProgrammeInfo | null, nguong: number, soHocVien: numbe
     /* P13: dòng = bộ môn của các lượt đang xét (`boMonTheoLuot`) — lượt đã ghi môn gộp cũ thêm dòng L+S / R+W. */
     const boCt = prog?.skills ?? REGULAR_SKILLS;
     const mon = [...new Set([...boCt, ...attempts.flatMap((a) => boMonTheoLuot(boCt, daGhiLuot(bundle.skillRows.get(a.id), bundle.scores.get(a.id)), a.bo_mon))])];
-    const khongChiaMon = prog?.code === 'PREFOU';
+    const khongChia = khongChiaMon(prog?.code, boCt);
     for (const a of attempts) {
       const r = danhGiaMon(a, bundle.scores.get(a.id) ?? [], prog, [], bundle.skillRows.get(a.id));
       if (!r) continue;
       const k = khoaBai(a.kind, a.attempt_no);   // OV-11h (PT-1): Checkpoint mỗi số một cột (`checkpoint:2`)
       for (const x of r.mon) cong(`${x.skill}|${k}`, x.dat, a.student_id);
       /* K2-40: "Cả bài" = % tổng của bài (đủ điểm mới có) so với ngưỡng đạt của lớp lượt đó (OV-6b1) — không viết số 0.7 thứ hai. */
-      if (!khongChiaMon && r.tyLeTong != null) cong(`ca-bai|${k}`, r.tyLeTong >= r.nguong, a.student_id);
+      if (!khongChia && r.tyLeTong != null) cong(`ca-bai|${k}`, r.tyLeTong >= r.nguong, a.student_id);
     }
     /* OV-11h (PT-1): chương trình liên tục (PET / KET) — cột theo số Checkpoint đã có, không rơi về Progress · Final. */
     const soCp = [...new Set(attempts.filter((a) => a.kind === 'checkpoint').map((a) => a.attempt_no as number))].sort((x, y) => x - y);
@@ -129,7 +129,7 @@ function tinhMotLop(prog: ProgrammeInfo | null, nguong: number, soHocVien: numbe
       loai: 'thuong',
       dong: [
         /* Pre FOU không có dòng này: dòng "Tổng hợp" của nó đã là % tổng. */
-        ...(khongChiaMon ? [] : [{ key: 'ca-bai', nhan: 'Cả bài', tenDayDu: `Cả bài — đạt khi % tổng ≥ ${Math.round(nguong * 100)}%`, category: '', moRong: false }]),
+        ...(khongChia ? [] : [{ key: 'ca-bai', nhan: 'Cả bài', tenDayDu: `Cả bài — đạt khi % tổng ≥ ${Math.round(nguong * 100)}%`, category: '', moRong: false }]),
         ...mon.map((k) => ({ key: k, nhan: tenMonNgan(prog?.code, k), tenDayDu: tenMon(prog?.code, k), category: categoryOf(k) ?? k })),
       ],
       /* K2-40, PF6: cột theo mốc của chương trình — Pre FOU chỉ Cuối khoá, một dòng Tổng hợp. */
@@ -180,6 +180,7 @@ export function danhGiaMon(a: any, scores: readonly any[], prog: ProgrammeInfo |
   if (prog?.scoringMode === 'ratio') {
     if (a.kind !== 'progress' && a.kind !== 'final' && a.kind !== 'checkpoint') return null;
     const r = evaluateRegular(boMonTheoLuot(prog?.skills ?? REGULAR_SKILLS, daGhiLuot(lich, scores), a.bo_mon), scores as any, prog?.code, nguongDatLop(a.class_id), a.created_at, lich as any);   // P13: bộ môn theo lượt
+    if (r.passThreshold === 0) return null;   // Đợt 50a: chỉ có điểm, không có Đạt để đếm
     return {
       mon: r.skills.filter((x) => x.outcome === 'pass' || x.outcome === 'fail').map((x) => ({ skill: x.skill as string, dat: x.outcome === 'pass' })),
       tyLeTong: r.tyLeTong ?? null, nguong: r.passThreshold, ovr: null, kv: null,

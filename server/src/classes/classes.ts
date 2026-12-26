@@ -110,6 +110,7 @@ function progressMapOf(classIds: number[]) {
   const out = new Map<number, {
     progressLabel: string | null; phase: string; phaseLabel: string;
     currentWeek: number | null; totalWeeks: number | null;
+    /** Đợt 50a: lớp không có Test mà có số tuần, chỉ để hiện. */ soTuan?: number;
     /** PR-S5F-a: mốc để `mocKetKhoa` so HÔM NAY với tuần Cuối khoá / tuần kết thúc (dải, số đủ điểm Cuối khoá). */
     startWeekStart: string | null; finalWeekStart: string | null;
     needsPlacement: boolean; placementOptions: { code: string; name: string }[];
@@ -127,6 +128,7 @@ function progressMapOf(classIds: number[]) {
       phaseLabel: pr?.phaseLabel ?? '',
       currentWeek: pr?.currentWeek ?? null,
       totalWeeks: pr?.totalWeeks ?? null,
+      ...(pr?.soTuan ? { soTuan: pr.soTuan } : {}),
       startWeekStart: pr?.startWeekStart ?? null, finalWeekStart: pr?.finalWeekStart ?? null,
       needsPlacement: pr?.needsPlacement ?? false,
       placementOptions: (pr?.placementOptions ?? []) as { code: string; name: string }[],
@@ -888,7 +890,7 @@ function classOverviewThat(p: Principal, classId: number) {
     const studentCount = new Set(ghiDanhLop(classId).filter((e) => finished || e.status === 'active').map((e) => e.studentId)).size;
     return {
       studentCount, workScope: defaultWorkScope(p) as WorkScope,
-      phase: pr?.phase ?? 'finished', currentWeek: pr?.currentWeek ?? null, totalWeeks: pr?.totalWeeks ?? null,
+      phase: pr?.phase ?? 'finished', currentWeek: pr?.currentWeek ?? null, totalWeeks: pr?.totalWeeks ?? null, ...(pr?.soTuan ? { soTuan: pr.soTuan } : {}),
       needsPlacement: false, missing: [] as { key: string; label: string; who: string }[], missingSkills: [] as string[],
       canXepLop: 0, soChuaLoTrinhTiep: 0,
     };

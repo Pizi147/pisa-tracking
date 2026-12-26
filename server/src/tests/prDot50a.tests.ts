@@ -181,4 +181,65 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     bang(ct('VAN9').skills, ['tong_hop'], 'về 0 môn');
     assert(loi(() => sysconfig.saveProgramme(P.mbManager, TOAN))?.status === 403, 'Head tạo được');
   }));
+
+  /* ---------------------------------------------------------------- 50a-4 · lớp chạy đúng */
+  const progress: any = await import('../classes/schedule.ts');
+  const xoaKt: any = await import('../classes/xoaKetThucLop.ts');
+  const lenh: any = await import('../classes/lenhChuyen.ts');
+  const cycles: any = await import('../fasttrack/cycles.ts');
+  const loTrinhTiep: any = await import('../classes/loTrinhTiep.ts');
+  const GV1 = one(`SELECT ta.user_id AS id FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE c.code = 'MB BE 08' AND ta.is_core = 1 AND ta.status = 'active'`).id as number;
+  const luotCua = (lop: number) => all('SELECT * FROM assessment_attempts WHERE class_id = ? ORDER BY id', lop);
+
+  check('50a-4 · lớp 12 tuần khai giảng 15 tuần trước: vẫn chạy, không hết khoá, Final, Cuối khoá, Chốt lộ trình, Target; trống 14 ngày cũng không tự đóng', thu(() => {
+    taoCt({ weeks: 12 });
+    const lop = taoLop('TOAN', '01', 14).id;
+    const hv = themHv(lop, 'Thử Toán A');
+    const pr = progress.classProgress(lop);
+    assert(pr.phase === 'running' && pr.needsPlacement === false && pr.finalWeek === null && pr.progressWeek === null && pr.mocLap === 0, JSON.stringify(pr));
+    assert(!progress.mocKetKhoa(pr, TODAY).tuCuoiKhoa, 'tới Cuối khoá');
+    assert(progress.classProgress(taoLop('TOAN', '02', 2).id).label === 'TOAN · tuần 3/12', progress.classProgress(taoLop('TOAN', '03', 2).id).label);
+    assert(!luotCua(lop).length, 'tự sinh bài');
+    assert(!lenh.lopChotLoTrinhMo(lop, TODAY), 'việc Chốt lộ trình');
+    assert(loi(() => progress.setClassProgress(P.mbManager, lop, { finalWeek: 12 }))?.status === 400, 'đặt được tuần Final');
+    assert(loi(() => loTrinhTiep.ghiLoTrinhTiep(P.mbManager, hv, { huong: 'len_lop' }))?.status === 400, 'ghi được Lộ trình tiếp theo');
+    const cy = one(`SELECT * FROM learning_cycles WHERE student_id = ? AND status = 'active'`, hv);
+    assert(cy && cycles.loiDoiTarget(P.mbManager, cy, { kck: false })?.status === 400, 'đặt được Target');
+    assert(!progress.missingForStudent(hv).some((m: any) => /target/i.test(m.key)), `đòi Target: ${JSON.stringify(progress.missingForStudent(hv))}`);
+    const ov = classes.classOverview(P.mbManager, lop);
+    assert(ov.lienTuc === true && !ov.cuoiKhoa && ov.summary.phase === 'running' && !ov.summary.needsPlacement, JSON.stringify(ov.summary));
+    /* Trống 14 ngày: chỉ bấm tay (QL đã hẹn kết thúc thì vẫn đóng). */
+    conn.prepare(`UPDATE enrollments SET status = 'finished', started_at = ?, ended_at = ? WHERE class_id = ?`).run(addDays(TODAY, -60), addDays(TODAY, -30), lop);
+    xoaNho();
+    const dong = xoaKt.dongLopTrong(TODAY);
+    assert(!dong.includes(lop) && one('SELECT status FROM classes WHERE id = ?', lop).status === 'active', 'tự đóng');
+  }));
+  check('50a-4 · lớp 0 môn: chỉ GVCN là đủ, GVCN nhận ô Tổng hợp; lớp có môn riêng thiếu GV đúng tên', thu(() => {
+    taoCt({ code: 'VAN9', skills: [], weeks: null });
+    const lop = taoLop('VAN9', '01', 2, [{ userId: GV1, skill: null, isCore: true }]).id;
+    bang(all(`SELECT skill, is_core FROM teacher_assignments WHERE class_id = ? AND status = 'active' ORDER BY is_core DESC`, lop), [{ skill: null, is_core: 1 }, { skill: 'tong_hop', is_core: 0 }], 'phân công');
+    const m = progress.missingForClasses([lop]).get(lop);
+    assert(!m.items.length && !m.missingSkills.length, JSON.stringify(m));
+    assert(progress.classProgress(lop).label === 'VAN9 · tuần 3', progress.classProgress(lop).label);
+    bang(d.oPhanCong('VAN9', ['tong_hop']).map((o: any) => o.khoa), ['gvcn'], 'ô phân công');
+    bang(d.oDongPc({ ct: 'VAN9', kyNang: ['tong_hop'] }), ['gvcn'], 'ô góc Phân công GV');
+    bang(d.oPhanCong('BE', ['tong_hop', 'reading']).length, 3, 'BE');
+    assert(d.kiemPhanCong('VAN9', ['tong_hop', 'tong_hop'], [{ userId: 1, skill: null, isCore: true }, { userId: 1, skill: 'tong_hop', isCore: false }]).length === 0, 'kiểm phân công');
+    taoCt();
+    const m2 = progress.missingForClasses([taoLop('TOAN').id]);
+    bang([...m2.values()][0].missingSkills, ['m:Toán', 'listening'], 'thiếu môn');
+  }));
+  check('50a-4 · bật tự sinh Checkpoint rồi quét: lớp không Test 0 bài, xong ngay (không lặp vô hạn)', thu(() => {
+    taoCt();
+    const lop = taoLop().id;
+    const cu = d.CONG_TAC_CP.tuSinh;
+    d.CONG_TAC_CP.tuSinh = true;
+    try {
+      const luc = Date.now();
+      themHv(lop, 'Thử Toán B');
+      bang(regular.sinhCheckpointKeTiep([lop], TODAY), [], 'quét một lớp');
+      regular.quetCheckpoint(lop, TODAY);
+      assert(!luotCua(lop).length && Date.now() - luc < 1000, `${luotCua(lop).length} bài, ${Date.now() - luc} ms`);
+    } finally { d.CONG_TAC_CP.tuSinh = cu; }
+  }));
 }

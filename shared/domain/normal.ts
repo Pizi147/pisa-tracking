@@ -242,11 +242,11 @@ export function boMonLich(ct: string | null | undefined, skillsBang?: readonly s
   return skillsBang?.length ? skillsBang : PROGRAMME_TEMPLATES[c as ProgrammeCode]?.skills
     ?? CHUONG_TRINH_LIEN_TUC_CO_SAN.find((x) => x.code === c)?.skills ?? REGULAR_SKILLS;   // KET-PET-4KN: KET / PET mặc định L · S · R · W
 }
-/** Đợt 50a: chương trình không chia môn (chỉ GVCN) — Pre FOU, hoặc bộ môn đúng bằng `['tong_hop']` (chương trình 0 môn). Không truyền `skills` → `boMonLich`. */
+/** Đợt 50a: chương trình không chia môn (chỉ GVCN) — Pre FOU, hoặc bộ môn chỉ có `tong_hop` (chương trình 0 môn). Không truyền `skills` → `boMonLich`. */
 export const khongChiaMon = (ct: string | null | undefined, skills?: readonly string[] | null): boolean => {
   if (CHUONG_TRINH_KHONG_CHIA_MON.includes(ct ?? '')) return true;
   const bo = skills ?? boMonLich(ct);
-  return bo.length === 1 && bo[0] === 'tong_hop';
+  return bo.length > 0 && bo.every((k) => k === 'tong_hop');
 };
 /** MH6, T55: ô môn của lớp → kỹ năng GV đã khai hợp để dạy ô đó (gợi ý phân công). */
 export function kyNangGoiY(_ct: string | null | undefined, o: string): readonly string[] {

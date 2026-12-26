@@ -649,7 +649,7 @@ export function sinhCheckpointKeTiep(classIds: readonly number[] | null, homNay:
   const conn = db();
   const lop: any[] = [];
   const cauLop = `SELECT c.id, c.programme_code, c.moc_lap, rp.week_start FROM classes c JOIN report_periods rp ON rp.id = c.start_period_id
-    WHERE ${LIEN_TUC_SQL('c')} AND c.status = 'active'`;
+    WHERE ${LIEN_TUC_SQL('c')} AND c.moc_lap > 0 AND c.status = 'active'`;
   if (classIds) theoLo([...new Set(classIds)], (lo, ph) => { lop.push(...(conn.prepare(`${cauLop} AND c.id IN (${ph})`).all(...lo) as any[])); });
   else lop.push(...(conn.prepare(cauLop).all() as any[]));
   if (!lop.length) return [];
@@ -709,7 +709,7 @@ export function sinhCheckpointKeTiep(classIds: readonly number[] | null, homNay:
 export function quetCheckpoint(classId: number, homNay = demoToday()): void {
   nho(`checkpoint:${classId}:${homNay}`, () => {
     const lop = lopDayDu().get(classId);
-    if (!CONG_TAC_CP.tuSinh || !lop || lop.moc_lap == null || lop.status !== 'active') return true;   // = điều kiện câu lớp của sinhCheckpointKeTiep
+    if (!CONG_TAC_CP.tuSinh || !lop || !lop.moc_lap || lop.status !== 'active') return true;   // = điều kiện câu lớp của sinhCheckpointKeTiep
     try { tx(() => sinhCheckpointKeTiep([classId], homNay)); } catch (e) { console.error('[checkpoint] quét khi đọc', e); }
     return true;
   });
