@@ -20,7 +20,7 @@ export type KyNangChon = {
   caseId: number; skill: string; ten: string; band: number | null; thieu: number | null; nguoi: { id: number; ten: string } | null;
   trangThai: 'cho' | 'dang_mo' | 'xin_bo' | 'bo';
   /** Có ô tích: Case tạm chưa có PA nào sống. Còn lại luôn chạy. */ coO: boolean;
-  /** Đang có PA (GV thêm lúc tạm, hoặc PA của MT trước). */ coPa: boolean;
+  /** Có PA đang chạy (PA chờ GV chọn chưa tính). */ coPa: boolean;
   lyDo: string | null;
 };
 
@@ -38,14 +38,15 @@ export function datCho(attemptId: number, caseIds: readonly number[]): void {
 /** Kỹ năng của lượt, xếp L R W1 W2 S. Một câu. */
 export function kyNangCuaLuot(attemptId: number): KyNangChon[] {
   const rows = db().prepare(`SELECT sc.id, sc.topic, sc.tam, sc.chon_sos, sc.dismiss_reason_text, u.id AS uid, u.full_name AS uten, g.band, g.expectation AS kv,
-        EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status IN ('planned', 'started')) AS co_pa
+        EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status IN ('planned', 'started')) AS co_pa,
+        EXISTS (SELECT 1 FROM case_interventions iv WHERE iv.case_id = sc.id AND iv.status = 'started') AS pa_chay
       FROM sos_cases sc LEFT JOIN users u ON u.id = sc.owner_user_id LEFT JOIN case_signals g ON g.attempt_id = sc.attempt_id AND g.case_id = sc.id AND g.skill = sc.topic
      WHERE sc.attempt_id = ? AND ${LA_CASE_MT('sc')} AND (sc.status != 'done' OR sc.chon_sos = 'bo') ORDER BY sc.id`).all(attemptId) as any[];
   const thuTu = (s: string) => ENTRY_SKILLS.indexOf(s as EntrySkill);
   const moiNhat = new Map(rows.map((r) => [r.topic, r]));   // kỹ năng đã bỏ mà nay có Case mới ở cùng lượt: chỉ Case mới
   return [...moiNhat.values()].filter((r) => thuTu(r.topic) >= 0).sort((a, b) => thuTu(a.topic) - thuTu(b.topic)).map((r) => ({
     caseId: r.id, skill: r.topic, ten: ENTRY_SKILL_LABEL[r.topic as EntrySkill], band: r.band ?? null, thieu: r.band != null && r.kv != null && r.kv > r.band ? r.kv - r.band : null,
-    nguoi: r.uid ? { id: r.uid, ten: r.uten } : null, trangThai: r.chon_sos ?? 'dang_mo', coO: r.chon_sos === 'cho' && !!r.tam && !r.co_pa, coPa: !!r.co_pa,
+    nguoi: r.uid ? { id: r.uid, ten: r.uten } : null, trangThai: r.chon_sos ?? 'dang_mo', coO: r.chon_sos === 'cho' && !!r.tam && !r.co_pa, coPa: !!r.pa_chay,
     lyDo: r.chon_sos === 'xin_bo' || r.chon_sos === 'bo' ? r.dismiss_reason_text ?? null : null,
   }));
 }
@@ -84,6 +85,7 @@ export function moKyNang(actor: number | null, attempt: any, sosLevel: number | 
   if (moi.length) {
     resyncUnconfirmedPresets(attempt, sosLevel);   // PA chờ có từ MT trước đi theo lượt này
     baoChuCase(attempt, moi, actor);
+    xetXongPa({ luot: attempt.id });   // GV đã thêm PA đúng loại quy chế lúc chờ: không còn lần xác nhận nào để báo TVV
   }
   return moi;
 }
@@ -158,7 +160,7 @@ export function thoiChoKhiKhoiPhuc(caseId: number): void {
 }
 
 /**
- * Dọn Case còn `chon_sos` mà dòng chọn của lượt không còn chờ (MT mới thay, điểm hết SOS, huỷ lượt, Lưu trữ, thẻ tự đóng). Tuyến đã mở → chạy, hạn từ hôm nay. Chưa mở → Case tạm bỏ như
+ * Dọn Case còn `chon_sos` mà dòng chọn của lượt không còn chờ, hoặc còn `cho` khi tuyến đã mở (Case đóng lúc chờ rồi mở lại sau) (MT mới thay, điểm hết SOS, huỷ lượt, Lưu trữ, thẻ tự đóng). Tuyến đã mở → chạy, hạn từ hôm nay. Chưa mở → Case tạm bỏ như
  * Case tạm thừa (có PA thì giữ, có Mô tả thì "Đã rút", trống thì Thùng rác), Case thật đang mở chạy tiếp PA cũ. Một câu đọc; không có gì thì dừng.
  */
 export function chinhKyNangCho(actor: number | null, studentId: number): void {
@@ -166,10 +168,10 @@ export function chinhKyNangCho(actor: number | null, studentId: number): void {
   const ds = conn.prepare(`SELECT sc.id, sc.tam, sc.attempt_id AS luot, c.status AS tt, c.remove_reason_code AS ma,
         EXISTS (SELECT 1 FROM sos_coordination_actions b WHERE b.attempt_id = sc.attempt_id AND b.preset = 1 AND b.kind != '${KIND_CHON_BUOC}') AS da_mo
       FROM sos_cases sc LEFT JOIN sos_coordination_actions c ON c.attempt_id = sc.attempt_id AND c.kind = '${KIND_CHON_BUOC}'
-     WHERE sc.student_id = ? AND sc.status != 'done' AND sc.chon_sos IS NOT NULL AND COALESCE(c.status, '') != 'pending' ORDER BY sc.id`).all(studentId) as { id: number; tam: number; luot: number; tt: string | null; ma: string | null; da_mo: number }[];
+     WHERE sc.student_id = ? AND sc.status != 'done' AND sc.chon_sos IS NOT NULL AND (COALESCE(c.status, '') != 'pending' OR (sc.chon_sos = 'cho' AND da_mo)) ORDER BY sc.id`).all(studentId) as { id: number; tam: number; luot: number; tt: string | null; ma: string | null; da_mo: number }[];
   for (const luot of new Set(ds.map((x) => x.luot))) {
     const cua = ds.filter((x) => x.luot === luot), ids = cua.map((x) => x.id);
-    if (cua[0].tt === 'done' || (cua[0].ma === 'system_luu_tru' && cua[0].da_mo)) { chayKyNang(actor, luot, ids); continue; }
+    if (cua[0].tt === 'done' || cua[0].tt === 'pending' || (cua[0].ma === 'system_luu_tru' && cua[0].da_mo)) { chayKyNang(actor, luot, ids); continue; }
     xoaCaseTamThua(actor, luot, studentId, cua.filter((x) => x.tam).map((x) => x.id));
     conn.prepare(`UPDATE sos_cases SET chon_sos = NULL, dismiss_reason_text = NULL WHERE status != 'done' AND id IN (SELECT value FROM json_each(?))`).run(JSON.stringify(ids));
   }

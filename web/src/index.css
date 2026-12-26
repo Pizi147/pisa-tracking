@@ -3845,7 +3845,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
 /* Tuyến SOS: cột chi tiết rộng hơn (khung v75) — "Chờ mô tả Case" một dòng. */
 @container (min-width: 561px) { .tn-ds.tn-sos { grid-template-columns: 34px minmax(min-content,5fr) minmax(max-content,3fr) minmax(min-content,3.6fr) max-content 32px; } }
 .chon-diem { font-variant-numeric: tabular-nums; } .chon-diem b { color: var(--text); }
-.chon-thieu { flex: 0 1 auto; min-width: 0; text-align: right; align-self: center; font-size: 14px; line-height: 20px; color: var(--text-dim); }
+.chon-thieu { flex: 99 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; align-self: center; font-size: 14px; line-height: 20px; color: var(--text-dim); }
 .chon-thieu.do { color: rgb(var(--bad-rgb)); font-weight: 600; }
 .tb-phu2 { display: none; }
 @container (max-width: 560px) {

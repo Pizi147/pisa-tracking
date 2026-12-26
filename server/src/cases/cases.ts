@@ -55,7 +55,7 @@ import { LOAI_CHO_SQL, caseDangGiu, ctxLopNhan, giuMatVai } from './hanChuyenLop
 import { banCuoiCua, dongDiKem, dongKetQuaPa, mocDotToi, paMoiCua, paTruocCua } from './hoanTacKetQua.ts';
 import { LY_DO_TIEP_TUC, NAP_DIEU_CHINH, apDungDieuChinh, chuanHoaDieuChinh, daDayCua, dongDieuChinhCuaCase, ghiBanDieuChinh, lichSuDieuChinhCuaCase, moTaSauSua, noiDungKy, noiDungTiepTuc, nguoiSauSua, soBuoiMoi } from './planRevisions.ts';
 import { chuanHoaNguoiThucHien } from './nguoiThucHien.ts';
-import { xetXongPa } from './chonKyNang.ts';
+import { chinhKyNangCho, xetXongPa } from './chonKyNang.ts';
 import { moLaiKyNang } from '../yThuc/chonBuocSos.ts';
 import { duocLamChon } from '../yThuc/phoiHop.ts';
 import { resultOf } from '../fasttrack/attempts.ts';
@@ -464,7 +464,8 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
     /* Không PA nào → "Mới mở"; có PA → trạng thái suy như mọi đường khác (`dongBoTrangThaiCase`). */
     const doi = conn.prepare(`UPDATE sos_cases SET status = 'open', outcome = NULL, outcome_note = NULL, outcome_decision = NULL, outcome_by = NULL, outcome_at = NULL,
                    closed_by = NULL, closed_at = NULL, dismiss_reason_code = NULL, dismiss_reason_text = NULL, system_close_reason = NULL,
-                   sos_level = CASE WHEN tam = 1 THEN NULL ELSE sos_level END, tam = 0, chon_sos = NULL,   -- N406 ④: Case tạm đã rút mà mở lại tay = Case thường
+                   sos_level = CASE WHEN tam = 1 THEN NULL ELSE sos_level END, tam = 0,   -- N406 ④: Case tạm đã rút mà mở lại tay = Case thường
+                   chon_sos = CASE WHEN tam = 0 AND chon_sos = 'cho' THEN 'cho' END,   -- Đợt 41b: Case từ MT trước đóng lúc chờ GVCN chọn
                    dedup_key = COALESCE(dedup_key, ?), updated_at = ?
                   WHERE id = ? AND status = 'done'${o.hoanTac ? ' AND outcome_by = ? AND outcome_at >= ?' : ''}`)
       .run(chanMoLaiKhoa(c), nowIso(), caseId, ...(o.hoanTac ? [p.userId, new Date(Date.now() - HOAN_TAC_PHUT * 60_000).toISOString()] : [])).changes;
@@ -478,6 +479,7 @@ export function moLaiCase(p: Principal, caseId: number, o: { hoanTac?: boolean }
       if (ve.length) conn.prepare(`DELETE FROM notifications WHERE dedup_key IN (${ve.map(() => '?').join(',')})`).run(...ve.map((id) => `duyet_ket_qua:${id}`));   // tin "Tự đóng" của thẻ vừa về chờ đã sai
     }
     if (c.system_close_reason === 'moved_to_ft') moLaiBoFinal(caseId);   // N355 ②
+    if (c.chon_sos) chinhKyNangCho(p.userId, c.eff_student_id);   // tuyến đã mở trong lúc Case đóng: chạy, hỏi PA như các kỹ năng khác
     if (conn.prepare('SELECT 1 FROM case_interventions WHERE case_id = ? LIMIT 1').get(caseId)) dongBoTrangThaiCase(caseId);
     const moi = (conn.prepare('SELECT status FROM sos_cases WHERE id = ?').get(caseId) as any).status as string;
     conn.prepare(`INSERT INTO sos_case_history (case_id, field, old_value, new_value, actor_user_id, created_at) VALUES (?, 'status', 'done', ?, ?, ?)`)

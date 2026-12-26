@@ -440,7 +440,7 @@ export async function runPrDot41bTests(t: any) {
     bang(mocMo(), [['listening', MT2, 'cho'], ['speaking', MT2, 'cho']], 'Case ở MT2');
     bang([one('SELECT status FROM case_interventions WHERE id = ?', iv.id).status, paCho(L).length], ['started', 0], 'PA của L trước khi mở');
     const x = goi(() => cb.xemChon(GVCN, chonId(MT2)));
-    bang(x.kyNang.map((k: any) => [k.skill, k.coO, k.coPa]), [['listening', false, true], ['speaking', false, true]], 'ô tích');
+    bang(x.kyNang.map((k: any) => [k.skill, k.coO, k.coPa]), [['listening', false, true], ['speaking', false, false]], 'ô tích; PA của S chưa ai chọn thì không ghi "PA đang chạy"');
     bang(loiCua(() => mo(GVCN, than([], ['L'], MT2), MT2))?.status, 400, 'bỏ kỹ năng đang chạy PA');
     mo(GVCN, than([], [], MT2), MT2);
     bang([paCho(L).length, cs(L).chon_sos, cs(L).han_xac_nhan], [1, null, HAN(MUC(MT2))], 'sau khi mở MT2');
@@ -553,5 +553,36 @@ export async function runPrDot41bTests(t: any) {
     goi(() => yc.huyQuyetDinh(HEAD, t)); bang(tinT().length, 0, 'Huỷ quyết định');
     dung(MT1); m1(); chay('UPDATE students SET consultant_user_id = NULL WHERE id = ?', sid);
     mo(GVCN, than()); xn('L'); xn('S'); bang(tinT().length, 0, 'chưa có TVV');
+  }));
+  /* Sau khi PTA rà (27/12). */
+  const { voiXacNhan }: any = await import('../platform/nguCanhRequest.ts');
+  const ok = <T,>(fn: () => T): T => goi(() => voiXacNhan(fn));
+  check('41b-9a · GV đã thêm PA đúng loại quy chế cho mọi kỹ năng lúc chờ chọn: mở tuyến xong là TVV có tin ngay (không còn lần xác nhận nào để báo); Hoàn tác mở tuyến thì gỡ', thu(() => {
+    m1Chot();
+    const tinT = () => all('SELECT * FROM notifications WHERE dedup_key = ? AND user_id = ?', `sos:${MT1}:chon_xong_pa`, TVV).length;
+    for (const k of ['L', 'S']) { const c = caseCua(k);
+      if (!one('SELECT 1 FROM case_issues WHERE case_id = ?', c.id)) cases.suaCase(HEAD, c.id, { observation: 'Hay sót ý ở phần 2, cần luyện thêm.', nhom: nhom(c.topic) });
+      ok(() => cases.recordIntervention(HEAD, c.id, { kind: sosAuto.presetFor(luotCua(MT1), MUC()).kind, description: 'Kèm thêm mỗi tuần một buổi.', status: 'started', startedDate: TODAY, performerSelf: true })); }
+    bang(tinT(), 0, 'chưa mở tuyến');
+    mo(GVCN, than()); bang([paCho(caseCua('L').id).length, tinT()], [0, 1], 'mở tuyến');
+    goi(() => cb.hoanTacMoTuyen(GVCN, chonId())); bang(tinT(), 0, 'Hoàn tác');
+  }));
+  check('41b-9b · Case mở từ MT trước đang chờ chọn mà bị đóng rồi mở lại (Head kết thúc Case, "Không cần theo dõi" rồi Huỷ quyết định): vẫn được hỏi PA, không kẹt "chờ chọn"', thu(() => {
+    m1Chot(); mo(GVCN, than()); const L = caseCua('L').id, iv = paCho(L)[0];
+    goi(() => sosAuto.xacNhanPaQuyChe(HEAD, iv.id, duXacNhan(conn, iv.id, { description: 'Theo đề cương, GV kiểm tra hằng tuần.' })));
+    m2({ L: 3, S: 5 }); bang(cs(L).chon_sos, 'cho', 'L chờ chọn ở MT2');
+    const lai = (ten: string, fn: () => void) => { try { tx(() => { fn(); chayHenNgay(); bang([cs(L).status !== 'done', cs(L).chon_sos, paCho(L).length], [true, null, 1], ten); bang(sai41b(), [], ten); throw TRA_LAI; }); } catch (e) { if (e !== TRA_LAI) throw e; } finally { xoaNho(); } };
+    const moMt2 = () => mo(GVCN, than([], [], MT2), MT2), dong = () => ok(() => cases.closeCaseOutcome(HEAD, L, { outcome: 'improved', note: 'HV đã theo kịp, kết thúc Case.', decision: 'end' }));
+    const ktd = () => { ok(() => sosAuto.guiKhongTheoDoi(HEAD, L, { reasonCode: 'other', reasonText: 'HV đã theo kịp lớp' })); const id = one(`SELECT id FROM yeu_cau_duyet WHERE loai = 'khong_theo_doi' AND trang_thai = 'cho' AND doi_tuong_id = ?`, L).id; ok(() => yc.duyetYeuCau(HEAD, id)); return id; };
+    lai('kết thúc, mở lại, rồi mở tuyến', () => { dong(); ok(() => cases.moLaiCase(HEAD, L)); bang(cs(L).chon_sos, 'cho', 'mở lại khi tuyến chưa mở'); moMt2(); });
+    lai('kết thúc, mở tuyến, rồi mở lại', () => { dong(); moMt2(); ok(() => cases.moLaiCase(HEAD, L)); });
+    lai('Không cần theo dõi, mở tuyến, Huỷ quyết định', () => { const id = ktd(); moMt2(); ok(() => yc.huyQuyetDinh(HEAD, id)); });
+    lai('như trên, tuyến còn thẻ chờ Head', () => { const id = ktd(); mo(GVCN, than([goi(() => cb.xemChon(GVCN, chonId(MT2))).buoc[0].kind], [], MT2), MT2); ok(() => yc.huyQuyetDinh(HEAD, id)); });
+  }));
+  check('41b-9c · Case tạm chờ chọn đã có mốc của MT sau (MT cũ đủ điểm muộn): huỷ lượt rồi khôi phục lượt vẫn về chờ chọn', thu(() => {
+    m1Chot(); const S = caseCua('S').id;
+    chay(`INSERT INTO case_milestones (case_id, kind, occurred_on, attempt_id, attempt_no, created_at) VALUES (?, 'passed', ?, ?, 2, ?)`, S, TODAY, MT2, new Date().toISOString());
+    ok(() => attempts.huyLuot(HEAD, MT1, { lyDo: 'thử' })); ok(() => attempts.reopenAttempt(HEAD, MT1));
+    bang([cs(S)?.status !== 'done', cs(S)?.chon_sos, cs(S)?.tam], [true, 'cho', 1], 'Case S');
   }));
 }

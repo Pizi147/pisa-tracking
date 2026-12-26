@@ -67,9 +67,10 @@ type C = ReturnType<typeof useChonBuoc>;
 /** Chân panel lúc chưa mở tuyến: chỗ còn thiếu, rồi nút. Thiếu lý do nút vẫn bấm được: đưa tới ô thiếu đầu tiên. */
 export function NutMoTuyen({ c }: { c: C }) {
   if (!c.data?.duocChon) return null;
-  const ngan = c.thieu.length > 0 && c.thieu.every((m) => c.chuCua(m)), ds = c.thieu.map((m) => m.ten).join(', ');
+  const ngan = c.thieu.length > 0 && c.thieu.every((m) => c.chuCua(m)), ds = c.thieu.map((m) => m.ten).join(', '), con = c.thieu.length - 1;
+  const chu = (x: string) => (!c.thieu.length ? '' : ngan ? t('Lý do cần từ 3 ký tự: {ds}', { ds: x }) : t('Còn thiếu lý do: {ds}', { ds: x }));
   return <>
-    <span role="status" className={`chon-thieu${c.daBam ? ' do' : ''}`}>{!c.thieu.length ? '' : ngan ? t('Lý do cần từ 3 ký tự: {ds}', { ds }) : t('Còn thiếu lý do: {ds}', { ds })}</span>
+    <span role="status" title={chu(ds)} className={`chon-thieu${c.daBam ? ' do' : ''}`}>{chu(`${c.thieu[0]?.ten}${con > 0 ? ` +${con}` : ''}`)}</span>
     <button type="button" className="btn btn-primary" disabled={c.dang} onClick={() => void c.moTuyen()}>{c.dang ? t('Đang lưu…') : c.soChay || c.data.boThang ? t('Mở tuyến') : t('Gửi Head duyệt')}</button>
   </>;
 }

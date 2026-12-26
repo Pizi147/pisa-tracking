@@ -260,7 +260,7 @@ export function hoanTacMoTuyen(p: Principal, id: number): { id: number; attemptI
       UNION ALL SELECT 1 FROM sos_coordination_actions WHERE attempt_id = ?1 AND id != ?3 AND id NOT IN (SELECT value FROM json_each(?4)) LIMIT 1`).get(r.attempt_id, tu, id, JSON.stringify(ph));
     if (them || coNguoiLam(ph, tu) || (cs.length && caseCoNguoiLam(cs, g.luc).size)) throw conflict(DA_LAM);
     try { daoLai(db(), g, p.userId); } catch (e: any) { throw e?.status === 409 ? conflict(DA_LAM) : e; }
-    if (cs.length) goChuCase([r.attempt_id]);
+    if (cs.length) { goChuCase([r.attempt_id]); xetXongPa({ luot: r.attempt_id }); }
     writeAudit({ actorUserId: p.userId, action: 'sos_coordination.mo_tuyen_hoan_tac', entityType: 'assessment_attempt', entityId: r.attempt_id, entityLabel: 'Chọn bước SOS' });
   });
   return { id, attemptId: r.attempt_id };

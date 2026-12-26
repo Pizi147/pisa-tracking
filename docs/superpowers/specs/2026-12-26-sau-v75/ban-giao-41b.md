@@ -113,3 +113,21 @@ Phép cũ sửa thêm: `prYt4` (cho khối chọn SOS dùng chữ "PA"), `prHvl`
 - TVV: nhận một tin sau khi GV xác nhận hết PA.
 - Hai người mở cùng lúc: người sau thấy báo tải lại, chữ còn.
 - Trang tiếng Anh: khối chọn và thẻ duyệt.
+
+## Sau khi PTA rà (27/12, nhánh `phong/luot-4-ghep`)
+Lỗi đã sửa, mỗi lỗi có phép đỏ trước:
+
+| Lỗi | Sửa | Phép |
+|---|---|---|
+| Case mở từ MT trước đang chờ chọn, Head duyệt "Không cần theo dõi" (hoặc Kết thúc Case), GVCN mở tuyến, rồi Head Huỷ quyết định: Case kẹt "Chờ GVCN chọn" tới hàm đêm | Huỷ quyết định gọi `chinhKyNangCho`; hàm đó nhận cả Case còn `cho` khi tuyến đã mở | 41b-9b |
+| Cũng Case đó, Head kết thúc rồi Mở lại: MT này không hỏi PA nữa | `moLaiCase` giữ `cho`; tuyến đã mở thì chạy và hỏi PA | 41b-9b |
+| GV đã thêm PA đúng loại quy chế cho mọi kỹ năng lúc chờ: mở tuyến xong TVV không bao giờ có tin "GV đã chọn xong PA" | `moKyNang` xét tin; Hoàn tác mở tuyến gỡ tin | 41b-9a |
+| MT cũ đủ điểm muộn, Case tạm đã có mốc của MT sau: huỷ rồi khôi phục lượt thì mất Case đang chờ | `caseSinhRieng` tính Case tạm của chính lượt | 41b-9c |
+| PA còn chờ GV chọn mà khối chọn ghi "PA đang chạy" | `coPa` chỉ tính PA đang chạy, còn lại ghi "Case đang mở" | 41b-7b |
+
+Giao diện: đầu panel theo khung ("Chọn bước SOS · tên HV", mở tuyến rồi thì "SOS · tên HV"; dòng dưới SOS n, lớp, MT · tuần). Chân panel một dòng: "Còn thiếu lý do: … +n", rê chuột thấy đủ. "Việc tiếp" không rớt dòng.
+
+[XM] thêm:
+- HV Tạm dừng lúc MT cũ (chấm muộn) đang chờ chọn mà đã có MT sau: quay lại học thì việc chọn của MT cũ không mở lại, Case tạm chưa có gì nằm ở Thùng rác. Đúng `luat-moi.md` mục 10, nhưng không ai được báo.
+- Xoá Case đang chờ Head duyệt bỏ rồi khôi phục sau khi thẻ đã đóng: về Case thường, không có PA quy chế.
+- BPXL đọc được lý do bỏ một BƯỚC khi gọi thẳng `/students/:id/phoi-hop-sos` (có từ N434, màn không hiện). Kỹ năng và lý do bỏ kỹ năng thì không đường nào lộ.

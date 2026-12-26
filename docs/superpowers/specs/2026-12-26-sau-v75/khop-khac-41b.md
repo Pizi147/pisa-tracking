@@ -10,8 +10,9 @@
 | Ô tích đứng riêng, không đè đường tuyến | `.chon-b` | KHỚP | như trên |
 | Kỹ năng: tên · GV · điểm, số thiếu | như khung | KHỚP | như trên |
 | Bỏ tích: ô "Lý do bỏ" ngay dưới, con trỏ vào ô | như khung | KHỚP | `web-thieu-1440-toi.png` |
-| Nút ở chân, chữ "Còn thiếu lý do: …" thành đỏ khi bấm | `NutMoTuyen` | KHỚP | như trên |
+| Nút ở chân, chữ "Còn thiếu lý do: …" thành đỏ khi bấm | `NutMoTuyen` | KHỚP; một dòng, thiếu nhiều thì "+n", rê chuột thấy đủ | như trên |
 | Sau mở: hai nhóm, tên GV, hạn, "Tiếp · Reading ›" | `NhomKyNang`, `tiepCase` | KHỚP | `web-gvcn-tuyen-1440-toi.png` |
+| Đầu panel "Chọn bước SOS · tên HV", dòng dưới SOS n, lớp, MT · tuần | `PanelViec`; mở tuyến rồi thì "SOS · tên HV" | KHỚP (sau khi PTA rà) | không lưu trong kho |
 | Kỹ năng đang chạy PA: không ô tích | thêm chữ "PA đang chạy" / "Case đang mở" | KHỚP | `web-thieu-1440-toi.png` |
 | Cột chi tiết: "Mô tả Case" | "Chờ mô tả Case", cùng bộ chữ với khối Case | KHÁC, giữ chữ web | `web-gvcn-tuyen-1440-toi.png` |
 | Tên panel "Chọn bước SOS · HV" | giữ "SOS 2 · MT1 – HV" như mọi việc SOS | KHÁC, việc của 41c | `web-chon-1440-toi.png` |

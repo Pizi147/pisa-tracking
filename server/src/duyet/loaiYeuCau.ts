@@ -6,7 +6,7 @@
  * (`duyetYeuCau` / `tuChoiYeuCau` / `traLoiYeuCau` ở yeuCau.ts) gọi `khiDuyet`/`khiTuChoi`/`khiTraLoi` TRONG giao dịch của hộp.
  * Hàm nguồn tự gọi `chotYeuCau` (idempotent) — đường cũ không qua hộp vẫn chốt đúng thẻ.
  */
-import { xetXongPa } from '../cases/chonKyNang.ts';
+import { chinhKyNangCho, xetXongPa } from '../cases/chonKyNang.ts';
 import { HV_DANG_HOC_SQL } from '../students/tamDung.ts';
 import { sqlNguongMiniTest } from '../platform/cauHinh.ts';
 import type { Principal } from '../permissions.ts';
@@ -586,7 +586,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
         { bang: 'sos_cases', dk: 'id = ?', args: [yc.doi_tuong_id], k: 'sua' },
         { bang: 'case_milestones', dk: 'case_id = ?', args: [yc.doi_tuong_id], k: 'them' },
       ],
-      sau: (_p, yc) => { moiHanTheCuaCase(yc.doi_tuong_id); xetXongPa({ caseId: yc.doi_tuong_id }); },
+      sau: (p, yc) => { moiHanTheCuaCase(yc.doi_tuong_id); if (yc.hoc_vien_id != null) chinhKyNangCho(p.userId, yc.hoc_vien_id); xetXongPa({ caseId: yc.doi_tuong_id }); },   // Đợt 41b: tuyến mở trong lúc Case đóng
       /* Duyệt đóng Case → quét-khi-đọc tự đóng thẻ Đề xuất PA / Xin ý kiến của các PA (không trong ảnh chụp; Đổi PA còn trả PA gốc). Đảo sẽ để PA chờ duyệt
          không thẻ → chặn: thẻ còn chờ (sắp tự đóng) hoặc đã tự đóng từ lúc quyết. Cùng mốc `mocNghiepVu` với `xu_ly_luc` của thẻ. */
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(
@@ -1304,7 +1304,7 @@ export const DINH_NGHIA_LOAI: DinhNghiaLoai[] = [
       tuChoi: () => [],
       chan: (conn, yc) => (yc.trang_thai === 'duyet' && conn.prepare(`SELECT 1 FROM sos_cases WHERE id = ? AND status != 'done'`).get(yc.doi_tuong_id)
         ? 'Case đã được mở lại, không cần huỷ quyết định.' : null),
-      sau: (_p, yc) => moiHanTheCuaCase(yc.doi_tuong_id),
+      sau: (p, yc) => { moiHanTheCuaCase(yc.doi_tuong_id); if (yc.hoc_vien_id != null) chinhKyNangCho(p.userId, yc.hoc_vien_id); },
     },
     chet: { sql: `NOT EXISTS (SELECT 1 FROM sos_cases sc WHERE sc.id = y.doi_tuong_id AND sc.status != 'done')`, lyDo: 'Case đã đóng' },
     nap: (conn, ds) => {

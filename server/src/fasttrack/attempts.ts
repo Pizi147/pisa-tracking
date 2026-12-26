@@ -1959,9 +1959,9 @@ export function caseSinhRieng(attemptId: number): number[] {
   return (db().prepare(
     `SELECT sc.id FROM sos_cases sc
       WHERE sc.status != 'done' AND sc.id IN (SELECT m.case_id FROM case_milestones m WHERE m.attempt_id = ?)
-        AND NOT EXISTS (SELECT 1 FROM case_milestones m WHERE m.case_id = sc.id AND m.attempt_id IS NOT NULL AND m.attempt_id != ?)
+        AND ((sc.tam = 1 AND sc.attempt_id = ?) OR NOT EXISTS (SELECT 1 FROM case_milestones m WHERE m.case_id = sc.id AND m.attempt_id IS NOT NULL AND m.attempt_id != ?))   -- Case tạm chỉ của lượt này, dù MT sau đã ghi mốc
         AND NOT EXISTS (SELECT 1 FROM case_followups f WHERE f.case_id = sc.id AND f.outcome IS NOT NULL)`,
-  ).all(attemptId, attemptId) as any[]).map((r) => r.id as number).sort((x, y) => x - y);
+  ).all(attemptId, attemptId, attemptId) as any[]).map((r) => r.id as number).sort((x, y) => x - y);
 }
 
 /**

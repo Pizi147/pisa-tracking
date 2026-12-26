@@ -638,10 +638,10 @@ export async function runThanhPhanChungTests(t: YThucTestKit) {
     assert(/hoi \? 'w-max max-w-\[22rem\]' : 'w-\[22rem\]'/.test(nl), 'hộp "?" co theo nội dung (PTA 09/12), hộp ⓘ giữ 22rem');
   });
 
-  check('L17 (chủ SP 07/12, mockup v35 c1) · tiêu đề panel việc chính SOS = chip "SOS n" + "MTn – Tên HV", số MT / SOS / tuần lấy từ việc chính khi dòng không mang', () => {
+  check('L17 → khung v75 màn 5 · panel việc chính SOS: tiêu đề "Chọn bước SOS · Tên HV" ("SOS · Tên HV" khi đã mở tuyến), dòng phụ chip "SOS n" · lớp · MTn · tuần, số MT / SOS / tuần lấy từ việc chính khi dòng không mang', () => {
     const pv = doc('web/src/modules/congViec/PanelViec.tsx');
-    assert(/<KhungPanel hd="phoi-hop-sos" tieuDe=\{dich\(it\.tieuDe\)\} dau=\{dauSos\}/.test(pv), 'panel việc chính dùng đầu L17');
-    assert(/<ChipSos muc=\{mucSos\}/.test(pv) && /\$\{mt\} – /.test(pv) && /em: null/.test(pv), 'chip SOS + "MTn – " + tên trên tiêu đề, không lặp tên ở dòng phụ');
+    assert(/<KhungPanel hd="phoi-hop-sos" tieuDe=\{dich\(it\.tieuDe\)\} dau=\{dauSos\}/.test(pv), 'panel việc chính dùng đầu riêng');
+    assert(/dong2\.unshift\(<ChipSos muc=\{mucSos\}/.test(pv) && /cha\?\.viecChon \? t\('Chọn bước SOS'\) : 'SOS'/.test(pv) && /em: null/.test(pv), 'tên việc + tên HV trên tiêu đề, chip SOS ở dòng phụ, không lặp tên');
     assert(/it\.attemptNo \?\? cha\?\.attemptNo/.test(pv) && /it\.sos \?\? cha\?\.sos/.test(pv), 'mở ngoài Công việc: lấy từ cha');
     assert(/const hetCha = !!data && !data\.cha;/.test(pv) && /if \(hetCha\) invalidate\('\/my-work'\)/.test(pv) && /xem: hetCha \? t\('Đã dừng · SOS đã đổi'\)/.test(pv), 'lượt không còn việc chính: nói lý do tại chỗ + làm mới Công việc (PTA 09/12)');
     const sc =doc('server/src/yThuc/sosCha.ts');
