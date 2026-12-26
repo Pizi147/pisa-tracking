@@ -29,8 +29,8 @@ import type { WorkItem } from '../worklist/mywork.ts';
 import { khongTvvCua, laLeadTvv, tvvConVai, tvvHieuLuc } from '../worklist/viecTvv.ts';
 import { KHONG_TVV_SQL, chonLanLuot, conVaiO, headCua, nhomVaiCn } from '../worklist/nguoiNhan.ts';
 import { BAC_CO_MEETING, bacNgan, LOAI_BP_SQL, TRAN_CHU_DAI, chuMotDong, VAI_GDCN, VAI_LEAD_TVV, TEN_GAN_TVV, loaiBaoPh, moTaViPham, tenBaoPh, veGiBaoPh, type LoaiBaoPh, type ViecSeGiao } from '../../../shared/domain/index.ts';
-import { canManageDiscipline, gvcnCuaEm, xemYThucHv } from './access.ts';
-import { nhanCoQuyetBac } from './trangThai.ts';
+import { LT_KHAC, canManageDiscipline, gvcnCuaEm, laLanLoTrinhCu, xemYThucHv } from './access.ts';
+import { nhanCoQuyetBac, trangThaiYThuc } from './trangThai.ts';
 import { laNangCap, nguoiLam, nho } from '../platform/nguCanhRequest.ts';
 import type { BoChup } from '../platform/thungRac.ts';
 import { HOAT_DONG_O, NGUOI_VAI, VAI_THEO_DOI_BAO_PH, baoHopBo, baoTheoDoi, baoTheoDoiLo, type TinTheoDoi, docViec, donViec, duongTinViec, ghiLan, goTinHopBo, kinVeCon, laNguoiGiao, laNguoiTheoDoi, moPhanMeetingXuLy, nguoiNhanTraLai, nhanMacDinhBaoPh, sauMoLaiHopViPham, themTheoDoiDong, theoDoiVaiBaoPh, conLam, docTheoDoiLo } from '../worklist/giaoViec.ts';
@@ -559,7 +559,8 @@ const CAU_VIEC = `SELECT v.*, ${SUA_GVCN_COT}, ${MO_TA_TAY_SQL} AS m_tay, s.full
             ${KHONG_TVV_SQL('s')} AS khong_tvv, lc.lop_nguon_id AS lc_nguon_id, lcn.code AS lc_nguon, lc.lop_dich_id AS lc_dich_id, lcd.code AS lc_dich, lc.tuan_bat_dau AS lc_tuan, lc.huong AS lc_huong, lc.ly_do AS lc_ly_do,
             lc.trang_thai AS lc_tt, lcu.full_name AS lc_nguoi, lc.ngay_ra_lenh AS lc_ngay,
             (SELECT MIN(y.id) FROM lenh_chuyen_lop y WHERE y.lop_nguon_id = lc.lop_nguon_id AND y.ngay_ra_lenh = lc.ngay_ra_lenh) AS lc_neo,   -- rà A3 (6): khoá tuyến khung, cùng câu
-            (SELECT gu.full_name FROM teacher_assignments ta JOIN users gu ON gu.id = ta.user_id WHERE ta.class_id = lc.lop_dich_id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1) AS lc_gvcn
+            (SELECT gu.full_name FROM teacher_assignments ta JOIN users gu ON gu.id = ta.user_id WHERE ta.class_id = lc.lop_dich_id AND ta.is_core = 1 AND ta.status = 'active' ORDER BY ta.id LIMIT 1) AS lc_gvcn,
+            COALESCE(m.cycle_id, (SELECT nv.cycle_id FROM violations nv WHERE nv.id = v.nhac_nho_id)) AS cycle_id, CASE WHEN v.nhac_nho_id IS NULL THEN ${LT_KHAC} ELSE (SELECT ${LT_KHAC} FROM violations m WHERE m.id = v.nhac_nho_id) END AS lt_khac   -- N304: laLanLoTrinhCu
        FROM viec_bao_ph v JOIN students s ON s.id = v.student_id LEFT JOIN discipline_measures m ON m.id = COALESCE(v.measure_id, v.bao_lai_cua)
        LEFT JOIN lenh_chuyen_lop lc ON lc.id = v.lenh_chuyen_id LEFT JOIN classes lcn ON lcn.id = lc.lop_nguon_id LEFT JOIN classes lcd ON lcd.id = lc.lop_dich_id LEFT JOIN users lcu ON lcu.id = lc.nguoi_ra_lenh
        LEFT JOIN users mu ON mu.id = m.created_by LEFT JOIN classes mc ON mc.id = m.class_id
@@ -803,7 +804,9 @@ const cacLanGhi = (id: number) => db().prepare(
   `SELECT l.ket_qua, l.ngay, l.ghi_chu, l.ghi_luc, u.full_name FROM viec_bao_ph_lan l LEFT JOIN users u ON u.id = l.ghi_boi WHERE l.viec_id = ? ORDER BY l.id`).all(id) as any[];
 /** Vi phạm của việc: nhắc nhở · chỉ phần bổ sung · cả lần xử lý. */
 const viPhamCuaViecPh = (v: any): ViPhamXuLy[] => v.nhac_nho_id != null ? viPhamXuLy(null, [v.nhac_nho_id]) : v.vi_pham_them != null ? viPhamXuLy(null, viPhamThem(v.vi_pham_them)) : viPhamXuLy(v.measure_id ?? v.bao_lai_cua ?? null);
-const traLaiDuocKhong = (p: Principal, v: any): boolean => (v.trang_thai === 'mo' || v.trang_thai === 'xong') && !!(v.measure_id || v.nhac_nho_id) && xuLyCon(v) === 'con' && coTheTraLai(p, v);
+/** Rút yêu cầu đang mở: lộ trình cũ vẫn rút được (`rutTraLai` không chặn); Trả lại thì không (N304, cùng luật `traLai`). */
+const rutDuocKhong = (p: Principal, v: any): boolean => (v.trang_thai === 'mo' || v.trang_thai === 'xong') && !!(v.measure_id || v.nhac_nho_id) && xuLyCon(v) === 'con' && coTheTraLai(p, v);
+const traLaiDuocKhong = (p: Principal, v: any): boolean => rutDuocKhong(p, v) && !laLanLoTrinhCu(v);
 const traLaiCua = (v: any, vp: readonly ViPhamXuLy[]) => (v.measure_id || v.nhac_nho_id ? traLaiDangMo({ violationIds: vp.map((x) => x.id), measureIds: v.measure_id ? [v.measure_id] : [] }) : []);
 /** Đợt 28b (`docTruoc`): các câu đọc không chờ nhau của `xemViecBaoPh`, khi đã có dòng việc. Điều kiện từng câu như ở hàm đó. */
 function docXemBaoPh(p: Principal, v: any): (() => unknown)[] {
@@ -893,7 +896,7 @@ export function xemViecBaoPh(p: Principal, id: number): ViecBaoPhView {
     choQlDuyet: choQl,
     /* TL-1: một câu chỉ khi việc Trao đổi với PH về vi phạm (có lần xử lý). */
     choGvSua: !!v.tra_lai_id,
-    traLai: traLaiCua(v, vp),
+    traLai: traLaiCua(v, vp).map((y) => ({ ...y, coTheRut: rutDuocKhong(p, v) })),
     coTheTraLai: traLaiDuoc,
     nhanTraLai: nhanTl ? (db().prepare('SELECT full_name FROM users WHERE id = ?').get(nhanTl) as any)?.full_name ?? null : null,
     noiDung: v.trang_thai === 'mo' && xl === 'con' ? noiDungCacEm(p, [v.student_id], homNay, { [v.student_id]: khoang ?? [] }).get(khoaNd(v.student_id, loaiHang(v))) ?? []   // N223 D2: người theo dõi cũng thấy thẻ (chỉ xem, web không ô tích)
@@ -937,6 +940,8 @@ export function noiDungCacEm(p: Principal, sids: readonly number[], homNay: stri
     const vp = new Map(viPhamXuLy(null, [...new Set([...mv.map((r) => r.x), ...giu.flatMap((v) => (v.vi_pham_them != null ? viPhamThem(v.vi_pham_them) : v.nhac_nho_id != null ? [v.nhac_nho_id] : []))])]).map((x) => [x.id, x]));
     vpLo = (v) => (v.nhac_nho_id != null ? [v.nhac_nho_id] : v.vi_pham_them != null ? viPhamThem(v.vi_pham_them) : mv.filter((r) => r.m === (v.measure_id ?? v.bao_lai_cua)).map((r) => r.x)).flatMap((id) => vp.get(id) ?? []);
   }
+  const ltKhac = giu.filter((r) => r.lt_khac).map((r) => r.student_id as number);
+  if (ltKhac.length) trangThaiYThuc(ltKhac, homNay);   // nạp theo lô cho `laLanLoTrinhCu`
   for (const [k, ds] of kq) kq.set(k, ds.map((r, i) => noiDungCua(p, r, i, homNay, khoang[ds[0].student_id], vpLo)));
   ganTraLai([...kq.values()].flat());
   return kq;
@@ -984,7 +989,7 @@ function noiDungCua(p: Principal, r: any, i: number, homNay: string, khoang: Ret
   return { id: v.id, ten: ten.replace(/^Kết quả /, ''), chiTiet: ct.join(' · ') || null, lop, lopCu: !!lop && !!v.lop_hien && lop !== v.lop_hien && v.lenh_chuyen_id == null,
     han, gio, quaHan: quaHanBaoPh(han, homNay, v.tra_lai_id, gio, gioNay()), moi: i > 0 && (v.tao_luc ?? '') > v.ghi_cuoi,
     moTa: vpLo && v.phoi_hop_id != null && laViecTvvBaoPh(v.ph_kind) ? null : boiCanhCua(p, v, vp).noiDung ?? null, viPham: vp, measureId: v.measure_id ?? null, nhacNhoId: v.nhac_nho_id ?? null, traLai: [],
-    coTheTraLai: !!(v.measure_id || v.nhac_nho_id) && !v.cho_thu_hoi && xuLyCon(v) === 'con' && coTheTraLai(p, v) };
+    coTheTraLai: !v.cho_thu_hoi && traLaiDuocKhong(p, v) };
 }
 
 // ---------------------------------------------------------------- ghi kết quả / bỏ việc
