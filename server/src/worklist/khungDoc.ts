@@ -109,7 +109,7 @@ export function docViecKhungLo(loai: LoaiKhung, ids: readonly number[]): Map<num
     const g = gv.get(lopId!) ?? null;
     const hang = (mo: boolean, hanLuat: string | null, macDinh: number[], tieuDe: string, gvcn: number | null = null) =>
       out.set(id, { studentId: null, tenEm: l.code, tvv: null, branchId: cn, gvcn, mo, tieuDe, macDinh,
-        row: { ...(phu.get(id) ?? { id }), class_id: lopId, han_luat: hanLuat, branch_id: cn, khung: true } });
+        row: { ...(phu.get(id) ?? { id }), class_id: lopId, han_luat: hanLuat, branch_id: cn, khung: true, ct: l.ct ?? null } });
     if (loai === 'ban_giao_gv') { const b = phu.get(id); hang(b.trang_thai === 'mo', b.han, b.nguoi_lam ? [b.nguoi_lam] : ql(cn), `${NHAN_KHUNG[loai]} · ${l.code}`); continue; }
     if (loai === 'chot_lo_trinh') { const x = lopChotLoTrinhMo(lopId!, today, ids.length > LO_NHO); hang(!!x, x?.han ?? null, ql(cn), `${NHAN_KHUNG[loai]} · ${l.code}`); continue; }
     if (loai === 'ban_giao') { const v = bg!.get(lopId!); hang(Number(v?.n) > 0, v?.han ?? null, g ? [g] : ql(cn), `${NHAN_KHUNG[loai]} · ${l.code}`, g); continue; }

@@ -55,14 +55,14 @@ export async function runPrN174Tests(t: YThucTestKit) {
     const b = viPham(em.id, -1);
     const k = gv.xemGiaoViec(P.coreTeacher, 'xu_ly', em.id); xoaNho();
     const mt = k.moTaTuDong as string;
-    /* N313 ①: một dòng, không kể lại tên / mô tả GV (danh sách ngay dưới). */
-    assert(k.viPham?.length >= 2 && new RegExp(`^\\*\\*.+\\*\\* \\(bậc kế\\) · ${k.viPham.length} vi phạm · ${dd(-3)} – ${dd(-1)}$`).test(mt)
-      && !mt.includes('Nói chuyện riêng') && !mt.includes('\n'), mt);
+    /* N313 ①: một dòng + dòng từng vai (N509), không kể lại tên / mô tả GV (danh sách ngay dưới). */
+    assert(k.viPham?.length >= 2 && new RegExp(`^\\*\\*.+\\*\\* \\(bậc kế\\) · ${k.viPham.length} vi phạm · ${dd(-3)} – ${dd(-1)}\\n- \\*\\*GVCN:\\*\\* xử lý vi phạm với HV\\.\\n- \\*\\*TVV:\\*\\* trao đổi với PH\\.$`).test(mt)
+      && !mt.includes('Nói chuyện riêng'), mt);
     const m = xu.xacNhanXuLy(P.coreTeacher, em.id, { violationIds: [a, b], performedOn: TODAY, performerName: null, note: 'Nhắc nhở HV sau giờ học' }); xoaNho();
     const bao = mot('SELECT id FROM viec_bao_ph WHERE measure_id = ?', m.id).id as number;
     const kb = gv.xemGiaoViec(P.coreTeacher, 'bao_ph', bao); xoaNho();
     /* PR-C (N293): Mô tả việc con một dòng; chữ GVCN ở Mô tả việc chính (chữ gốc, không dòng Bậc). */
-    assert(/^Trao đổi với PH về 2 vi phạm, xử lý RP \d\.\d\.$/.test(kb.moTaTuDong) && kb.moTa === null && kb.viecChinh.moTa === 'Nhắc nhở HV sau giờ học', `Trao đổi với PH: ${kb.moTaTuDong} | ${kb.viecChinh?.moTa}`);
+    assert(/^(TVV|Head) trao đổi với PH về 2 vi phạm, xử lý RP \d\.\d\.$/.test(kb.moTaTuDong) && kb.moTa === null && kb.viecChinh.moTa === 'Nhắc nhở HV sau giờ học', `Trao đổi với PH: ${kb.moTaTuDong} | ${kb.viecChinh?.moTa}`);
     /* Tốc độ: khung lập trong bộ nhớ từ vi phạm đã đọc ("lần thứ" là câu con trong CÙNG câu vi phạm) — số câu mở panel ghi vào mô tả PR. */
     const { soCauSql, trongBoNho } = nc;
     const demCau = <T>(fn: () => T): number => { xoaNho(); const s0 = soCauSql(); trongBoNho(fn); return soCauSql() - s0; };
@@ -74,7 +74,7 @@ export async function runPrN174Tests(t: YThucTestKit) {
     const em = moiEm(), a = viPham(em.id, -2);
     const m = xu.xacNhanXuLy(P.coreTeacher, em.id, { violationIds: [a], performedOn: TODAY, performerName: null, note: '' }); xoaNho();
     const v = xu.xemXuLy(P.coreTeacher, m.id); xoaNho();
-    assert(v.note?.startsWith('**') && v.note.includes('Nói chuyện riêng') && new RegExp(`^\\*\\*.+\\*\\* · 1 vi phạm · ${dd(-2)}$`).test(v.moTaMay ?? ''), `${v.note} | ${v.moTaMay}`);
+    assert(v.note?.startsWith('**') && v.note.includes('Nói chuyện riêng') && new RegExp(`^\\*\\*.+\\*\\* · 1 vi phạm · ${dd(-2)}\\n- \\*\\*GVCN:\\*\\* xử lý vi phạm với HV\\.\\n- \\*\\*TVV:\\*\\* trao đổi với PH\\.$`).test(v.moTaMay ?? ''), `${v.note} | ${v.moTaMay}`);
     const em2 = moiEm(), b = viPham(em2.id, -1);
     const m2 = xu.xacNhanXuLy(P.coreTeacher, em2.id, { violationIds: [b], performedOn: TODAY, performerName: null, note: 'Gọi PH chiều nay' }); xoaNho();
     assert(xu.xemXuLy(P.coreTeacher, m2.id).moTaMay === null, 'chữ người gõ → null');

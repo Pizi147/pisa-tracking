@@ -591,19 +591,24 @@ export function locCanLam<T extends { sid: number; cuaToi: boolean }, X extends 
   return { nhom: giu, xong: xong.filter((x) => !con.has(x.sid)), soEm: cuaToi.size };
 }
 
+/** N509: mô tả VIỆC CHÍNH vi phạm — ai làm gì với ai, mỗi vai một dòng; bậc không họp thì chỉ GVCN và TVV. Chỉ thêm lúc hiện, không ghi vào `note`. */
+const dongVaiViPham = (kind: string): string[] => ['- **GVCN:** xử lý vi phạm với HV.', '- **TVV:** trao đổi với PH.',
+  ...(BAC_CO_MEETING.includes(kind) ? ['- **BPXL:** xếp lịch để CX/GĐCN gặp PH.', '- **CX/GĐCN:** gặp PH, ghi kết quả họp.'] : [])];
+
 /**
  * N313 ① (thay khung N174 / N190): MÔ TẢ LẬP SẴN của việc vi phạm một dòng "**bậc** · n vi phạm · ngày" — danh sách vi phạm ngay dưới Mô tả đã kể tên, mô tả GV, người ghi.
  * Bậc kèm ngoặc ("(bậc kế)", "(Nâng bậc)") chỉ đậm tên bậc. `ghiChu` = chữ GVCN người gõ (câu máy tự ghi lọc trước bằng `ghiChuNguoiGo`). `vp` ngày tăng dần.
+ * `kind` = bậc của việc chính → thêm dòng từng vai (N509); việc con không truyền.
  */
-export function moTaViPham(vp: readonly { ngay: string }[], bac: string | null, ghiChu?: string | null): string | null {
+export function moTaViPham(vp: readonly { ngay: string }[], bac: string | null, ghiChu?: string | null, kind?: string | null): string | null {
   if (!vp.length) return ghiChu?.trim() || null;
   const ngay = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
   const tu = ngay(vp[0].ngay), den = ngay(vp[vp.length - 1].ngay);
   const dau = [bac?.replace(/^(.+?)( \([^)]*\))?$/, '**$1**$2'), `${vp.length} vi phạm`, tu === den ? tu : `${tu} – ${den}`].filter(Boolean).join(' · ');
   const chu = ghiChu ? ghiChu.split(/\r?\n/).map((l) => l.replace(/^\s*[-•]\s+/, '').trim()).filter(Boolean).join(' · ') : '';
-  return chu ? `${dau}\n- **Ghi chú GVCN:** ${chu}` : dau;
+  return [dau, chu ? `- **Ghi chú GVCN:** ${chu}` : null, ...(kind ? dongVaiViPham(kind) : [])].filter(Boolean).join('\n');
 }
 
 /** Cùng câu của {@link moTaViPham}, đếm theo các vi phạm ĐANG TÍCH ở panel Xử lý (`ngay` bất kì thứ tự). */
-export const moTaDangTich = (ngay: readonly string[], bacKe: string | null): string | null =>
-  moTaViPham([...ngay].sort().map((d) => ({ ngay: d })), bacKe && `${bacKe} (bậc kế)`);
+export const moTaDangTich = (ngay: readonly string[], bacKe: string | null, kind?: string | null): string | null =>
+  moTaViPham([...ngay].sort().map((d) => ({ ngay: d })), bacKe && `${bacKe} (bậc kế)`, null, kind);

@@ -1993,6 +1993,24 @@ export function docTruocGiaoViec(p: Principal, loai: LoaiGiao, id: number): void
 
 /** Phần Xếp lịch họp: người giữ là BPXL — khối không mang chữ GVCN / vi phạm / bậc của HV. */
 const laPhanXepLich = (v: Viec) => v.loai === 'meeting' && v.row.phan === 'xep_lich';
+/**
+ * Đợt 51 (N509): chủ ngữ câu Mô tả = VAI đang giữ việc; giao tay cho người không giữ vai đó → tên người. Người theo luật lùi về Head → "Head".
+ * Bàn giao đổi GV: tên GV cũ. `ds` = người của việc + các vai ở chi nhánh việc (câu tên của `dungKhoi`).
+ */
+function chuNguViec(v: Viec, ds: readonly { id: number; full_name: string; vai: string | null }[]): string {
+  const u = v.phuTrach[0], x = ds.find((y) => y.id === u), co = new Set((x?.vai ?? '').split(','));
+  const TVV: [string, boolean][] = [['TVV', co.has('consultant')], ['Lead TVV', co.has(VAI_LEAD_TVV)]];
+  const gvcn: [string, boolean] = ['GVCN', v.gvcn != null && u === v.gvcn];
+  const vai: [string, boolean][] = v.loai === 'meeting' ? [...VAI_PHAN(v.row.phan, v.row.xu_ly_id != null).map((k): [string, boolean] => [TEN_VAI_PHAN[k], co.has(k)]), ...(v.row.phan === 'xep_lich' ? TVV.slice(0, 1) : [])]
+    : v.loai === 'nhan_tin' ? [['BPXL', co.has(VAI_BPXL)]]
+      : v.loai === 'xep_lich_mt' ? [['Head', co.has('manager')], ['BPXL', co.has(VAI_BPXL)]]
+        : v.loai === 'chot_lo_trinh' ? [['Head', co.has('manager')]]
+          : v.loai === 'tra_lai' ? [gvcn, ['GV', co.has('teacher')]]
+            : v.loai === 'ban_giao_mon' ? [gvcn, [`GV ${tenMon(v.row.ct ?? null, v.row.mon)}`, !v.pt && co.has('teacher')]]
+              : v.loai === 'ban_giao_gv' ? []
+                : v.loai === 'bao_ph' || v.loai === 'thi_that' || v.loai === 'buoc_tiep' || v.loai === 'bo_sung_ho_so' ? TVV : [gvcn];
+  return vai.find(([, giu]) => giu)?.[0] ?? (x && (v.pt || v.loai === 'ban_giao_gv' || !co.has('manager')) ? x.full_name : u ? 'Head' : vai[0]?.[0] ?? 'Head');
+}
 function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoViec {
   const r = v.row, gioHan = gioHanLo();
   /* GV-3 (PTA chốt): nhãn chip theo VAI ở chi nhánh của việc (không theo nguồn) — vai đọc TRONG cùng câu (một câu con mỗi dòng theo dõi, đi chỉ mục user_roles). */
@@ -2005,7 +2023,10 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   const md = macDinhCua(v, daBoTheoLichSu(lan)).filter((x) => !td.some((t) => t.user_id === x.u));
   const ids = new Set<number>([...md.map((x) => x.u), ...v.phuTrach, ...v.macDinh, ...(r.giao_boi ? [r.giao_boi] : []), ...(r.xong_boi ? [r.xong_boi] : []), ...(r.nhap_ho_boi ? [r.nhap_ho_boi] : []),
     ...lan.filter((l) => l.truong === 'phu_trach' || l.truong === 'theo_doi').flatMap((l) => [l.cu, l.moi]).filter(Boolean).map(Number)]);
-  const tenCua = new Map<number, string>((db().prepare(`SELECT id, full_name FROM users WHERE id IN (${DS_JSON})`).all(JSON.stringify([...ids])) as any[]).map((u) => [u.id, u.full_name]));
+  /* Đợt 51: vai của từng người ở chi nhánh việc đọc CÙNG câu tên — chủ ngữ câu Mô tả (`chuNguViec`), 0 câu thêm. */
+  const dsNguoi = db().prepare(`SELECT id, full_name, (SELECT group_concat(ro.key) FROM user_roles ur JOIN roles ro ON ro.id = ur.role_id WHERE ur.user_id = users.id AND ur.status = 'active'
+      AND (ur.branch_id IS NULL OR ur.branch_id = ? OR ro.key = '${VAI_BPXL}')) AS vai FROM users WHERE id IN (${DS_JSON})`).all(v.branchId, JSON.stringify([...ids])) as { id: number; full_name: string; vai: string | null }[];
+  const tenCua = new Map<number, string>(dsNguoi.map((u) => [u.id, u.full_name]));
   const nguoi = (uid: number): Nguoi => ({ id: uid, ten: tenCua.get(uid) ?? null });
   const tenSo = (s: string | null) => (s && /^\d+$/.test(s) ? tenCua.get(Number(s)) ?? null : null);
   const h = hanCua(v);
@@ -2028,8 +2049,8 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
   /* N174: Xử lý vi phạm / Đã thực hiện giữ câu lập sẵn kể vi phạm; PR-C: loại khác một dòng mặc định (`dongMacDinh`). */
   const lanXong = loai === 'xu_ly' && !v.mo ? lanCuaViecXong(id) : null, vpXong = lanXong && viPhamXuLy(lanXong.id);
   const ghiChuDt = loai === 'da_thuc_hien' && viPham?.length ? ghiChuNguoiGo(r, viPham.map((x) => x.ten)) : '';   // N313: chữ GVCN người gõ (câu máy tự ghi lọc ra)
-  const moTaTuDong = lanXong && vpXong?.length ? moTaViPham(vpXong, nhanLoaiXuLy(lanXong.kind, lanXong.custom_name ?? null)) : loai === 'xu_ly' || loai === 'da_thuc_hien' ? (viPham?.length ? moTaViPham(viPham, bac, ghiChuDt || null) : null)
-    : dongMacDinh({ loai, id, row: r, tieuDe: v.tenMay ?? v.tieuDe, tenEm: v.tenEm, sos: cha, soVp: viPham?.length ?? null, bac });
+  const moTaTuDong = lanXong && vpXong?.length ? moTaViPham(vpXong, nhanLoaiXuLy(lanXong.kind, lanXong.custom_name ?? null), null, lanXong.kind) : loai === 'xu_ly' || loai === 'da_thuc_hien' ? (viPham?.length ? moTaViPham(viPham, bac, ghiChuDt || null, loai === 'xu_ly' ? r.bac_ke : r.kind) : null)
+    : dongMacDinh({ loai, id, ai: chuNguViec(v, dsNguoi), row: r, tieuDe: v.tenMay ?? v.tieuDe, tenEm: v.tenEm, sos: cha, soVp: viPham?.length ?? null, bac });
   /* PR-C: việc con của một lần xử lý — chữ GVCN của lần đó (chỉ chữ gốc, Bậc ở chip). Việc Xử lý đã xong: Mô tả = chữ của lần. */
   const lanXl = laPhanXepLich(v) ? null : loai === 'bao_ph' ? r.measure_id ?? r.bao_lai_cua ?? null : loai === 'meeting' ? r.xu_ly_id ?? null : null;
   /* Việc bổ sung (N159) chỉ mang vi phạm thêm: tên so với câu máy phải đủ cả lần. */
@@ -2049,7 +2070,7 @@ function dungKhoi(p: Principal, loai: LoaiGiao, id: number, v: Viec): KhoiGiaoVi
     ketQua: mt.kq != null ? { noiDung: mt.kq, suaBoi: mt.kq_ten ?? null, suaLuc: mt.kq_luc ?? null } : kqCu ? { noiDung: kqCu, suaBoi: null, suaLuc: null } : null,
     coTheSuaKetQua: htDuoc,
     viecChinh: laPhanXepLich(v) ? null : cha ? { loai: 'sos', id: cha.attemptId, moTa: cha.moTa, tuDong: cha.moTaTuDong, coTheSua: cha.coTheSua, sos: cha.sos ?? null }
-      : lanXl && viPham ? { loai: 'xu_ly', id: lanXl, moTa: chuLan ?? moTaViPham(viPham, bac), tuDong: chuLan == null, bac, ...quyenMoTaLan(p, { id: lanXl, student_id: v.studentId!, status: loai === 'meeting' ? r.xl_status : r.xu_ly_status }) }
+      : lanXl && viPham ? { loai: 'xu_ly', id: lanXl, moTa: chuLan ?? moTaViPham(viPham, bac, null, r.mt_kind), tuDong: chuLan == null, bac, ...quyenMoTaLan(p, { id: lanXl, student_id: v.studentId!, status: loai === 'meeting' ? r.xl_status : r.xu_ly_status }) }
         : loai === 'bao_ph' && r.tinh_hinh_id != null && r.th_nd ? { loai: 'tinh_hinh', id: r.tinh_hinh_id, moTa: r.th_nd, tuDong: false, coTheSua: false } : null,
     ...(lanXong ? { lanMoTa: lanXong.id, ...(qLan!.khoa ? { khoaMoTa: qLan!.khoa } : {}) } : {}),
     khungChinh: cha ? null : khungChinh(loai, v),

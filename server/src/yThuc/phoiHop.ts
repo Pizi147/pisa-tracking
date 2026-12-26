@@ -604,15 +604,18 @@ export function diemSosLuot(id: number): DiemSos | null {
   return { sos: r.sosLevel!, mt: a.attempt_no, overall: r.overall, kyVong: r.expectation, target: a.target_at_attempt ?? null, tam: r.provisional || !r.chot, thieu, huy: huyCuaLuot(k.rows, r) };
 }
 
+/** N509: thứ tự dòng vai trong mô tả lập sẵn của việc chính SOS. */
+const VAI_MO_TA = ['GVCN', 'TVV', 'BPXL', 'GĐCN/CX'] as const;
+type VaiMoTa = (typeof VAI_MO_TA)[number];
 export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
   const out = new Map<number, string>();
   if (!ids.length) return out;
   const kq = ketQuaLuotSos(ids);
-  /* N103: việc con của lượt theo vai — MỘT câu cho mọi lượt. Nguồn TVV (`VIEC_TVV_BAO_PH`) → TVV; Meeting CX/GĐCN → CX/GĐCN (+ TVV báo gia đình khi có bước TVV); còn lại GVCN. */
-  const viecTheoVai = new Map<number, Partial<Record<'GVCN' | 'TVV' | 'CX/GĐCN', Set<string>>>>();
+  /* N103: việc con của lượt theo vai — MỘT câu cho mọi lượt. Nguồn TVV (`VIEC_TVV_BAO_PH`) → TVV; họp → BPXL xếp lịch + GĐCN/CX gặp HV (+ TVV báo gia đình khi có bước TVV); còn lại GVCN. */
+  const viecTheoVai = new Map<number, Partial<Record<VaiMoTa, Set<string>>>>();
   /* Chủ SP 03/12 (mockup v30 `MO_TA_SOS`): tuần thi của lượt + tuần lượt kế (cùng lộ trình) đi CÙNG câu (cột con) — 0 câu thêm. */
   const tuan = new Map<number, { w: string | null; wn: string | null }>();
-  for (const x of db().prepare(`SELECT x.attempt_id, x.kind, x.custom_name, x.pb_moc, x.status, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS w,
+  for (const x of db().prepare(`SELECT x.attempt_id, x.kind, x.custom_name, x.pb_moc, x.status, a.attempt_no, (SELECT rp.week_start FROM report_periods rp WHERE rp.id = a.planned_period_id) AS w,
         (SELECT r2.week_start FROM assessment_attempts n JOIN report_periods r2 ON r2.id = n.planned_period_id
           WHERE n.cycle_id = a.cycle_id AND n.attempt_no = a.attempt_no + 1 AND n.status != 'cancelled' ORDER BY n.id LIMIT 1) AS wn
       FROM sos_coordination_actions x JOIN assessment_attempts a ON a.id = x.attempt_id WHERE x.attempt_id IN (SELECT value FROM json_each(?))
@@ -620,12 +623,15 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
     .all(JSON.stringify([...ids])) as any[]) {
     if (!tuan.has(x.attempt_id)) tuan.set(x.attempt_id, { w: x.w ?? null, wn: x.wn ?? null });
     const m = viecTheoVai.get(x.attempt_id) ?? {};
-    const them = (k: 'GVCN' | 'TVV' | 'CX/GĐCN', ten: string) => { (m[k] ??= new Set()).add(ten); };
+    const them = (k: VaiMoTa, ten: string) => { (m[k] ??= new Set()).add(ten); };
     const ten = x.kind === 'other' && x.custom_name ? x.custom_name : tenViec(x.kind, x.pb_moc ?? null);
-    /* Chủ SP 03/12 (mockup v30 `MO_TA_SOS`): dòng vai là câu đủ ý — TVV gọi PH; CX/GĐCN họp theo LOẠI Meeting (HV · HV và PH — "xếp lịch họp với HV thôi"). */
-    const hopVoi = x.kind === 'cx_meeting_family' ? 'HV và PH' : 'HV';
-    if (laViecTvvBaoPh(x.kind)) them('TVV', 'Trao đổi với Phụ huynh HV');
-    else if (laMeetingCx(x.kind)) { if (x.status !== 'removed') them('CX/GĐCN', `Lên lịch meeting với ${hopVoi} để nắm nguyện vọng, khó khăn và thống nhất định hướng hỗ trợ`); if (buocTvvViec(x)) them('TVV', 'Trao đổi với Phụ huynh HV'); }
+    /* N509: mỗi vai một dòng "ai làm gì với ai" — họp SOS luôn gặp HV, BPXL xếp lịch. */
+    if (laViecTvvBaoPh(x.kind)) them('TVV', 'trao đổi với PH');
+    else if (laMeetingCx(x.kind)) {
+      if (x.status !== 'removed') { them('BPXL', 'xếp lịch để GĐCN/CX gặp HV'); them('GĐCN/CX', 'gặp HV để nắm nguyện vọng, khó khăn và thống nhất định hướng hỗ trợ, ghi kết quả họp'); }
+      if (buocTvvViec(x)) them('TVV', 'trao đổi với PH');
+    } else if (x.kind === 'gvcn_meeting') them('GVCN', `gặp HV về kết quả MT${x.attempt_no}`);
+    else if (x.kind === 'talk_student') them('GVCN', 'trao đổi ngắn với HV');
     else if (!laChonBuoc(x.kind)) them('GVCN', ten);   // N434: bước chọn ở Tuyến, không phải việc phối hợp để mô tả
     viecTheoVai.set(x.attempt_id, m);
   }
@@ -648,7 +654,7 @@ export function moTaSosTuDong(ids: readonly number[]): Map<number, string> {
       kn.length ? (r.overall != null ? `- Overall **${fmtBand(r.overall)}:** ${kn.join(' · ')}` : `- ${kn.join(' · ')}`) : `- Overall **${r.overall != null ? fmtBand(r.overall) : '—'}**`,   // PTA 21/12: không Overall thì không "Overall —:"
       huy ? `- **${huy.nhan}:** ${huy.chu}` : null,
       kvKe != null ? `- Kỳ vọng tiếp theo: MT${a.attempt_no + 1}${ma(tw?.wn)} · **${fmtBand(kvKe)}**${a.target_at_attempt != null ? ` · Target **${fmtBand(a.target_at_attempt)}**` : ''}` : null,
-      ...(['GVCN', 'TVV', 'CX/GĐCN'] as const).filter((k) => vai?.[k]?.size).map((k) => `- **${k}:** ${[...vai![k]!].join(' · ')}.`)].filter(Boolean).join('\n'));
+      ...VAI_MO_TA.filter((k) => vai?.[k]?.size).map((k) => `- **${k}:** ${[...vai![k]!].join(' · ')}.`)].filter(Boolean).join('\n'));
   }
   return out;
 }
