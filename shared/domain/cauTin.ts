@@ -83,7 +83,7 @@ const DAU: Record<LoaiTinChuong, [BieuTuongTin, MauTin]> = {
 /** Đoạn đầu tiêu đề chỉ nói lại loại tin (câu đã nói) → bỏ. Đoạn lạ thì giữ, thà thừa chữ còn hơn mất. */
 const DAU_BO = new RegExp(`^(?:${['Việc mới', 'Đến lượt bạn', 'Mọi việc con đã xong', 'Đề nghị hạn mới', 'Quá hạn', 'Khẩn cấp', 'Sắp tới giờ hạn', 'Có kết quả', 'Xong', 'Dừng hẳn', 'Đã bỏ việc', 'Đổi người phụ trách', 'Đã hoàn tác giao việc', 'Việc về lại bạn',
   'Vi phạm mới', 'Nhắc nhở mới', 'Yêu cầu xử lý', 'Cần xử lý', 'Không xử lý vi phạm', 'Vi phạm bị trả lại', 'Lần xử lý bị trả lại', 'Cần làm lại bàn giao', 'HV mới', 'Nhận xét Speaking chấm chéo', 'TVV hỏi tình hình học tập',
-  'GVCN đã trả lời tình hình học tập', 'GV đã sửa', 'GV đã trả lời', 'GV đã xoá vi phạm', 'GVCN đã thu hồi', 'TVV đã rút yêu cầu', 'Gửi lại, không sửa',
+  'GVCN đã trả lời tình hình học tập', 'GV đã sửa', 'GV đã trả lời', 'GV đã xoá vi phạm', 'GVCN đã thu hồi', 'TVV đã rút yêu cầu', 'GVCN đã rút yêu cầu', 'Gửi lại, không sửa',
   '.+ (?:trả lời bình luận|bình luận|nhắc bạn trong bình luận|đã thả cảm xúc|đã sửa kết quả|đã bỏ hoàn thành|đã xong|đã xoá việc)'].join('|')})$`);
 const DOAN_HAN = /^(?:hạn|trước|ghi nhận hoặc xử lý trước) (?:\d{2}:\d{2} )?(?:T\d |CN )?\d{2}\/\d{2}/;
 
@@ -212,7 +212,7 @@ export function cauDong(d: DongTin, homNay: string, gioNay: string, theoDoi = fa
     case 'da_sua_vp': {
       const CAU: Partial<Record<string, (x: string) => string>> = {
         'GV đã sửa': (y) => t('**{x}** đã sửa vi phạm', { x: y }), 'GV đã trả lời': (y) => t('**{x}** đã trả lời', { x: y }), 'GV đã xoá vi phạm': (y) => t('**{x}** đã xoá vi phạm', { x: y }),
-        'GVCN đã thu hồi': (y) => t('**{x}** đã thu hồi vi phạm', { x: y }), 'TVV đã rút yêu cầu': (y) => t('**{x}** đã rút yêu cầu', { x: y }), 'Gửi lại, không sửa': (y) => t('**{x}** gửi lại, không sửa', { x: y }),
+        'GVCN đã thu hồi': (y) => t('**{x}** đã thu hồi vi phạm', { x: y }), 'TVV đã rút yêu cầu': (y) => t('**{x}** đã rút yêu cầu', { x: y }), 'GVCN đã rút yêu cầu': (y) => t('**{x}** đã rút yêu cầu', { x: y }), 'Gửi lại, không sửa': (y) => t('**{x}** gửi lại, không sửa', { x: y }),
       };
       const cau = CAU[x.dau];
       return cua(cau && ai ? cau(ai) : DAU_BO.test(x.dau) ? dich(x.dau) : t('Vi phạm đã sửa'), { loiNhan: than });

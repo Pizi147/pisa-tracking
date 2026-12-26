@@ -61,7 +61,7 @@ const KHOA: Record<string, Xep> = {
   'tinh-hinh-hoi:': 'tinh_hinh', 'tinh-hinh-tra-loi:': 'tinh_hinh', 'tinh-hinh-tu-chot:': 'tinh_hinh', 'tinh-hinh-bao:': 'bao_ph', 'bao-ph-vp:': 'bao_ph',
   'tra-lai-kp:': 'da_sua_vp',
   /* Phía GV cùng khoá: TVV rút / đã báo PH — không phải "GV đã sửa". */
-  'tra-lai-kq:': (n) => (/^(TVV đã|Hệ thống rút)/.test(n.title) ? 'khac' : 'da_sua_vp'),
+  'tra-lai-kq:': (n) => (/^(TVV đã|GVCN đã rút|Hệ thống rút)/.test(n.title) ? 'khac' : 'da_sua_vp'),
   'tra-lai:': (n) => (/^tra-lai:\d+:nhan:/.test(n.dedupKey) ? 'viec_moi' : /^tra-lai:\d+:cu:/.test(n.dedupKey) ? 'doi_nguoi' : 'tra_lai'),
   'lenh_loi:': 'loi_may', 'phan_cong_loi:': 'loi_may', 'buoc_tiep_loi:': 'loi_may', 'hen_quay_lai_loi:': 'loi_may', 'tu_duyet_loi:': 'loi_may',
   'lam_lai_ban_giao:': 'lam_lai_bg', 'sos:': 'sos', 'vang-thuong:': 'sos', 'yt-bat-buoc:': 'xu_ly_vp', 'yt-yc:': 'xu_ly_vp', 'vp-cn:': 'xu_ly_vp', 'nxs:': 'nx_speaking',

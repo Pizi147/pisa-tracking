@@ -241,9 +241,12 @@ export function xacNhanXuLy(p: Principal, studentId: number, v: XuLyVao): XuLyVi
   const performedOn = v.performedOn == null ? demoToday() : ngayThucHien(v.performedOn);   // PR-F (F5): form không còn ô Ngày / Người → ngày lưu, người lưu
   const nguoi = nguoiThucHien(p, v);
   /* BAOPH-0 (4.6): khối giao việc của đợt chờ xử lý kết thúc (lô: `lo.ts` một câu cho cả lô). */
-  const m = tx(() => { const r = luuXuLy(p, hv, studentId, { violationIds: v.violationIds, performedOn, nguoi, note, key, bacDaThay: v.bacDaThay, tepBo: v.tepBo, nhapId: v.nhapId, moLuc: v.moLuc, taoMoi: v.taoMoi }, demoToday()); dongBoNhacNho([studentId]); xongViecXuLy([studentId]); noiTheoDoiTuyen([[studentId, r.id]]); return r; });   // PTA 30/11: theo dõi tuyến đi theo lần xử lý
+  const m = tx(() => { const r = luuXuLy(p, hv, studentId, { violationIds: v.violationIds, performedOn, nguoi, note, key, bacDaThay: v.bacDaThay, tepBo: v.tepBo, nhapId: v.nhapId, moLuc: v.moLuc, taoMoi: v.taoMoi }, demoToday()); dongBoSauQuyet(studentId); xongViecXuLy([studentId]); noiTheoDoiTuyen([[studentId, r.id]]); return r; });   // PTA 30/11: theo dõi tuyến đi theo lần xử lý
   return xemXuLy(p, m.id);
 }
+
+/** TRONG tx, sau khi ghi lần xử lý: nhắc nhở (N301) + tin "Vi phạm mới" theo trạng thái MỚI (N503: vi phạm bị lần này bỏ ra thành "Đã ghi nhận" thì tin cũng gỡ). */
+const dongBoSauQuyet = (sid: number): void => { xoaNho(); dongBoNhacNho([sid], { trang: trangThaiYThuc([sid]) }); };
 
 /**
  * Phần GHI của Xác nhận xử lý — nơi gọi đã kiểm quyền, khoá gửi lại, ngày, người, mô tả. OV-13d: lô gọi thẳng (kiểm quyền theo lớp một lần,
@@ -1284,7 +1287,7 @@ export function guiDeXuat(p: Principal, measureId: number, v: { taoMoi?: unknown
       ghiPhanHoi(vIds);
       chotDeXuatYThuc(measureId, demoToday(), p.userId);
       xongViecXuLy([m.student_id]);   // BAOPH-0 (4.6)
-      dongBoNhacNho([m.student_id]);   // N301
+      dongBoSauQuyet(m.student_id);   // N301
       noiTheoDoiTuyen([[m.student_id, measureId]]);
       writeAudit({ actorUserId: p.userId, action: 'discipline.apply', entityType: 'discipline_measure', entityId: measureId,
         entityLabel: `${hv.student_code} · Head áp ${nhanLoaiXuLy(m.kind, m.custom_name)}`,
@@ -1304,7 +1307,7 @@ export function guiDeXuat(p: Principal, measureId: number, v: { taoMoi?: unknown
     /* LOI-4b: người được giao lúc gửi (null = GVCN theo luật) — Head từ chối so với giá trị này, không so GVCN lúc quyết (lớp đổi GVCN giữa chừng). */
     const giao = ptXuLy(m.student_id)() ?? null;
     xongViecXuLy([m.student_id]);   // BAOPH-0 (4.6): Xử lý vi phạm rời việc cần làm khi chờ Head — khối giao việc của đợt này kết thúc
-    dongBoNhacNho([m.student_id]);   // N301
+    dongBoSauQuyet(m.student_id);   // N301
     noiTheoDoiTuyen([[m.student_id, measureId]]);
     const the = taoYeuCau(db(), {
       loai: 'y_thuc', doiTuongLoai: 'discipline_measure', doiTuongId: measureId, hocVienId: m.student_id, lopId: em.lopId,
@@ -1696,7 +1699,7 @@ export function hoanTacSuaLan(p: Principal, measureId: number): XuLyView {
   /* Lần sửa đã đóng yêu cầu trả lại, TVV vừa trả lại lần nữa → không để hai yêu cầu cùng mở (như `hoanTacGv`). */
   if ((JSON.parse(g.du_lieu) as { bang: string }[]).some((x) => x.bang === 'vi_pham_tra_lai')
     && db().prepare(`SELECT 1 FROM vi_pham_tra_lai WHERE measure_id = ? AND trang_thai = 'mo'`).get(measureId)) {
-    throw conflict('TVV vừa trả lại lần nữa — xử lý yêu cầu mới ở Công việc thay vì Hoàn tác.');
+    throw conflict('Vi phạm vừa bị trả lại lần nữa — xử lý yêu cầu mới ở Công việc thay vì Hoàn tác.');
   }
   tx(() => {
     const nhacVe = viPhamCua(measureId);
@@ -1863,7 +1866,8 @@ export function khoiPhucThuHoi(p: Principal, measureId: number): XuLyView {
     g.xoa('viec_theo_doi', hop, measureId);   // N282: CX theo dõi đồng bộ lại theo chi nhánh hiện tại
     /* khoá ghép bằng chuỗi JS: `'…' || ?` với số từ JS ra "23.0" (libsql gắn số thực). */
     g.xoa('notifications', `dedup_key IN (?2, ?3) OR EXISTS (SELECT 1 FROM vi_pham_tra_lai t WHERE t.measure_id = ?1
-        AND (notifications.dedup_key = 'tra-lai-kq:' || t.id OR notifications.dedup_key LIKE 'gv:tra_lai:' || t.id || ':%'))`, measureId, `yt-thu-hoi:${measureId}`, `hop-bo:yt:${measureId}`);
+        AND (notifications.dedup_key = 'tra-lai-kq:' || t.id OR notifications.dedup_key LIKE 'gv:tra_lai:' || t.id || ':%'))
+        OR dedup_key IN (SELECT 'bao-ph-dong:' || id FROM viec_bao_ph WHERE measure_id = ?1)`, measureId, `yt-thu-hoi:${measureId}`, `hop-bo:yt:${measureId}`);
     const khoa = `yt-khoi-phuc:${measureId}`;
     /* PR-63: người thu hồi (thẻ thu hồi mới nhất) — đọc trước khi thẻ đóng. */
     const nguoiThuHoi = (db().prepare(`SELECT nguoi_xin FROM yeu_cau_duyet WHERE loai = 'thu_hoi_y_thuc' AND doi_tuong_loai = 'discipline_measure' AND doi_tuong_id = ?

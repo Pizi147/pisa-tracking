@@ -31,6 +31,7 @@ export const EN_HD5 = {
   'GV khác ghi vi phạm cho HV lớp bạn chủ nhiệm.': 'Another teacher logs a violation for a student in your homeroom.',
   'Xử lý: bấm <b>Xử lý vi phạm</b>, chọn <b>Bậc xử lý</b>.': 'To handle: click <b>Handle incident</b>, pick the <b>Action level</b>.',
   'Nâng 1 bậc: <b>Lưu xử lý</b>; cách khác: <b>Gửi Head duyệt</b>.': 'Up one level: <b>Save action</b>; other actions: <b>Send to Head</b>.',
+  'GV khác ghi chưa đúng: bấm <b>Trả lại</b> ở vi phạm đó, gõ <b>Lý do trả lại</b>.': 'Recorded wrongly by another teacher: click <b>Return</b> on that incident, type the <b>Reason for returning</b>.',
   'Đã Chỉ ghi nhận hoặc lưu xử lý.': 'Just noted, or the handling is saved.',
   'Bấm <b>Hoàn tác</b>; đổi ý sau đó: <b>Xử lý vi phạm</b> ở việc đã xong.': 'Click <b>Undo</b>; changing your mind later: <b>Handle incident</b> on the done task.',
   'Nâng 1 bậc → TVV Trao đổi với PH.': 'Up one level → the consultant makes the Parent call.',

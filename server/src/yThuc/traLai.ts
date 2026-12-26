@@ -2,6 +2,7 @@
  * TRẢ LẠI VI PHẠM (TL-1, luật N61 — chủ SP 20/11; thiết kế `docs/superpowers/specs/2026-11-20-bpxl-giao-viec/thiet-ke.md` E; mockup `thiet-ke/v22/tra-lai-vi-pham.html`).
  *
  *  · Ai trả: TVV của em · TVV cùng chi nhánh · CX · Head / Quản trị (`coTheTraLai`). Lý do ≥ 8 ký tự (N50 (6)).
+ *    N504: + GVCN đang quản HV, chỉ MỘT vi phạm do người khác ghi (`ghiKhacConLam`); chỉ rút yêu cầu do mình gửi.
  *    MỘT vi phạm → người đã ghi (`reported_by`; hết hoạt động / hết vai ở chi nhánh em → GVCN lớp em đang học → Head). Cả lần xử lý → GVCN (→ Head).
  *  · Việc GV "Vi phạm bị trả lại" (`/my-work` nhóm `yt_tra_lai`, tab Ý thức & Phối hợp): hạn `hanTraLai` (3 ngày tính cả ngày trả, Hạn mặc định
  *    `tra_lai_vi_pham`), sửa hạn + đổi người + theo dõi qua khung giao việc (`giaoViec.ts`, loại `tra_lai`). Quá hạn chỉ đỏ.
@@ -22,9 +23,9 @@ import { gioHan } from '../worklist/hanGio.ts';
 import { daQuaHan } from '../../../shared/domain/hienThiNgay.ts';
 import { notify, writeAudit } from '../platform/audit.ts';
 import { khoangTamDung } from '../students/tamDung.ts';
-import { LT_KHAC_SQL, canManageDiscipline, chanLanLoTrinhCu, gvcnCuaEm } from './access.ts';
+import { LT_KHAC_SQL, canManageDiscipline, chanLanLoTrinhCu, gvcnCuaEm, quanYThucNho } from './access.ts';
 import { CHI_NHANH_EM, LY_DO_HE_THONG, nhanChoSua, xuLyCon } from './baoPhTvv.ts';
-import { SUA_LA_GVCN_SQL } from '../worklist/hieuLuc.ts';
+import { CN_EM, HOAT_DONG_O, SUA_LA_GVCN_SQL } from '../worklist/hieuLuc.ts';
 import { addHistory, editViolation, violationsByIds, type ViolationView } from './violations.ts';
 import { baoTheoDoi, conHieuLuc, docViec, donViec, duongTinViec, ghiLan, kinVeCon, laNguoiTheoDoi, nguoiNhanTraLai, themTheoDoiDong } from '../worklist/giaoViec.ts';
 import { dongBoViecChinh } from '../worklist/tuyenChinh.ts';
@@ -50,10 +51,19 @@ function kiemChu(v: unknown, ten: string): string {
   return s;
 }
 
-/** Phía TVV của em (N61): TVV của em · TVV / CX cùng phạm vi (`coQuyenBuocTiep`) · Head / Quản trị trong phạm vi. GV, GVCN, Admin, BPXL: không. */
+/** Phía TVV của em (N61): TVV của em · TVV / CX cùng phạm vi (`coQuyenBuocTiep`) · Head / Quản trị trong phạm vi. GV, Admin, BPXL: không. GVCN đi luật riêng (N504). */
 export const coTheTraLai = (p: Principal, s: { consultant_user_id: number | null; student_id: number; em_branch?: number | null }): boolean =>
   /* rà #1927 (8) + AU-2111 R1: "TVV của em" phải còn vai TVV ở chi nhánh của em. */
   laTvvCuaEm(p, s) || coQuyenBuocTiep(p, s.student_id) || can(p, PERMISSIONS.REQUEST_APPROVE, { studentId: s.student_id });
+
+/** N504: trong các vi phạm này, id nào do người KHÁC ghi mà người đó còn làm ở chi nhánh HV (yêu cầu về đúng người ghi, không quay lại người trả) — một câu. */
+const ghiKhacConLam = (ids: readonly number[], uid: number, studentId: number): number[] => (db().prepare(`SELECT v.id FROM violations v WHERE v.id IN (${DS_JSON})
+    AND v.reported_by != ? AND ${HOAT_DONG_O('v.reported_by', CN_EM('?'))}`).all(JSON.stringify(ids), uid, studentId, studentId) as { id: number }[]).map((r) => r.id);
+/** Rút: phía TVV rút mọi yêu cầu · GVCN chỉ rút yêu cầu do chính mình gửi (N504). */
+const rutDuoc = (p: Principal, r: any, tvv = coTheTraLai(p, r)): boolean => tvv || (r.nguoi_tra === p.userId && canManageDiscipline(p, r.student_id));
+/** Tin kết quả mở việc nào cho người đã trả: phía TVV → việc Trao đổi với PH đang chờ `bp`; GVCN (N504) → chính yêu cầu trả lại, không mở việc của TVV. */
+const duongNguoiTra = (r: any, bp: number | undefined) => (bp && gvcnCuaEm(r.student_id, demoToday()).gvcn !== r.nguoi_tra
+  ? `/cong-viec?viec=${encodeURIComponent(`bao-ph:${bp}`)}` : duongTinViec('tra_lai', r.id, false));
 
 export function load(id: number): any {
   if (!Number.isInteger(id) || id <= 0) throw badRequest('Yêu cầu không hợp lệ.');
@@ -151,7 +161,7 @@ export function xemTraLai(p: Principal, id: number): TraLaiView {
     phuTrach: v.phuTrach.map((u) => ({ id: u, ten: ten.get(u) ?? null })),
     viPham: violationsByIds(viPhamCua(r)),
     lanXuLy: lan ? { id: lan.id, nhan: nhanLoaiXuLy(lan.kind, lan.custom_name ?? null), soViPham: lan.so } : null,
-    coTheRut: mo && tvv, hoanTacDuoc: (mo && r.nguoi_tra === p.userId && Date.now() - Date.parse(r.tra_luc) <= HOAN_TAC_MS) || gvHoanTacDuoc(p, r),
+    coTheRut: mo && rutDuoc(p, r, tvv), hoanTacDuoc: (mo && r.nguoi_tra === p.userId && Date.now() - Date.parse(r.tra_luc) <= HOAN_TAC_MS) || gvHoanTacDuoc(p, r),
     coTheLam: lam, coTheXoa: lam && r.violation_id != null, coTheThuHoi: mo && r.measure_id != null && m?.status !== 'thu_hoi' && canManageDiscipline(p, r.student_id),
   };
 }
@@ -202,7 +212,13 @@ export function traLai(p: Principal, body: { violationId?: unknown; measureId?: 
   if (!goc) throw notFound(vid ? 'Không tìm thấy vi phạm.' : 'Không tìm thấy lần xử lý.');
   if (mid) chanLanLoTrinhCu(goc);   // N304
   const s = db().prepare(`SELECT s.id AS student_id, s.full_name, s.student_code, s.consultant_user_id, ${CHI_NHANH_EM} AS em_branch FROM students s WHERE s.id = ?`).get(goc.student_id) as any;
-  if (!coTheTraLai(p, s)) throw forbidden('Chỉ TVV, CX hoặc Head của HV trả lại được vi phạm.');
+  if (!coTheTraLai(p, s)) {
+    /* N504: GVCN trả từng vi phạm người khác ghi. */
+    if (mid) throw forbidden('Chỉ TVV, CX hoặc Head của HV trả lại được cả lần xử lý.');
+    if (!canManageDiscipline(p, s.student_id)) throw forbidden('Chỉ GVCN, TVV, CX hoặc Head của HV trả lại được vi phạm.');
+    if (goc.reported_by === p.userId) throw forbidden('Vi phạm này do bạn ghi: sửa hoặc xoá trực tiếp.');
+    if (!ghiKhacConLam([vid!], p.userId, s.student_id).length) throw forbidden('Người ghi vi phạm này không còn làm ở chi nhánh: sửa hoặc xoá trực tiếp.');
+  }
   /* N61 (sửa theo N278 ②, chủ SP 18/12 Q2): Trao đổi với PH đã bỏ thì không trả lại; ĐÃ XONG vẫn trả được — việc tự mở lại (`moLaiDeTraLai`). Vi phạm chưa có lần
    * xử lý (chưa sinh Trao đổi với PH) → trả được. */
   const bp = baoPhLienQuan(mid, vid);
@@ -311,13 +327,13 @@ export function suaLanCuaTraLai(id: number): number | null {
 }
 
 function hoanTacGv(p: Principal, r: any): { ok: true } {
-  if (!gvHoanTacDuoc(p, r)) throw badRequest('Quá thời gian Hoàn tác — nhờ TVV trả lại lần nữa nếu cần sửa.');
+  if (!gvHoanTacDuoc(p, r)) throw badRequest('Quá thời gian Hoàn tác — nhờ người trả lại gửi lần nữa nếu cần sửa.');
   const g = timGhiDao(db(), LOAI_DAO_GV, 'vi_pham_tra_lai', r.id);
   if (!g) throw conflict(DA_DOI);
   /* Rà PTA #1954 (3): TVV đã trả lại lần nữa (yêu cầu mới đang mở cho cùng vi phạm / lần xử lý) → không để hai yêu cầu cùng mở. */
   const cot = r.violation_id ? 'violation_id' : 'measure_id';
   if (db().prepare(`SELECT 1 FROM vi_pham_tra_lai WHERE ${cot} = ? AND trang_thai = 'mo' AND id != ?`).get(r.violation_id ?? r.measure_id, r.id)) {
-    throw conflict('TVV vừa trả lại lần nữa — xử lý yêu cầu mới ở Công việc thay vì Hoàn tác.');
+    throw conflict('Vi phạm vừa bị trả lại lần nữa — xử lý yêu cầu mới ở Công việc thay vì Hoàn tác.');
   }
   tx(() => {
     daoLai(db(), g, p.userId);
@@ -382,7 +398,7 @@ export function khoiPhucTraLaiKhiXoa(k: TraLaiKhiXoa | undefined, nguoi: number,
   for (const r of mo) {
     if (r.nguoi_tra === nguoi || !conHieuLuc(r.nguoi_tra, r.student_id)) continue;
     notify({ nhom: 'biet', userId: r.nguoi_tra, kind: KIND, title: ['GV đã hoàn tác xoá', r.full_name, ten].filter(Boolean).join(' · '), body: null, entityType: 'student', entityId: r.student_id,
-      dedupKey: `tra-lai-kp:${r.id}:${khoa}`, duong: dung.length ? `/cong-viec?viec=${encodeURIComponent(`bao-ph:${dung[0]}`)}` : duongTinViec('tra_lai', r.id, false) });
+      dedupKey: `tra-lai-kp:${r.id}:${khoa}`, duong: duongNguoiTra(r, dung[0]) });
   }
 }
 
@@ -391,7 +407,7 @@ export function khoiPhucTraLaiKhiXoa(k: TraLaiKhiXoa | undefined, nguoi: number,
  * Bỏ tạm dừng Trao đổi với PH + tính lại hạn · lịch sử vi phạm · tin: TVV người trả (GV đã sửa / trả lời / xoá / thu hồi) · người phụ trách (khi TVV rút / đã báo PH) ·
  * người theo dõi (khung giao việc). Không gửi người thao tác.
  */
-export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut'; ketQua?: KetQuaTraLai; traLoi?: string | null }): void {
+export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut'; ketQua?: KetQuaTraLai; traLoi?: string | null; /** N504: GVCN rút (không phải phía TVV). */ gvcnRut?: boolean }): void {
   const phuTrach = docViec('tra_lai', r.id).phuTrach;
   const dungBp = baoPhDangDung(r.id);   // TL-2: đọc TRƯỚC khi gỡ tạm dừng — tin TVV mở đúng panel Trao đổi với PH
   if (!db().prepare(`UPDATE vi_pham_tra_lai SET trang_thai = ?, ket_qua = ?, tra_loi = ?, xong_luc = ?, xong_boi = ? WHERE id = ? AND trang_thai = 'mo'`)
@@ -400,7 +416,7 @@ export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut';
   dongBoTamDung(dungBp, boi, true);
   if (o.ketQua !== 'da_xoa') ghiLichSu(r, o.trangThai === 'rut' ? 'tra_lai_rut' : `tra_lai_${o.ketQua}`, o.traLoi ?? null, boi);   // đã xoá: lịch sử đi theo vi phạm vào Thùng rác
   const tieuDe = `${r.measure_id ? 'Lần xử lý' : 'Vi phạm'} bị trả lại · ${r.full_name}`;
-  const chu = o.trangThai === 'rut' ? (boi == null ? 'Hệ thống rút · lần xử lý đã đóng' : 'TVV đã rút yêu cầu') : boi == null && o.ketQua === 'thu_hoi' ? NHAN_MAY_THU_HOI : NHAN_KET_QUA[o.ketQua!];
+  const chu = o.trangThai === 'rut' ? (boi == null ? 'Hệ thống rút · lần xử lý đã đóng' : o.gvcnRut ? 'GVCN đã rút yêu cầu' : 'TVV đã rút yêu cầu') : boi == null && o.ketQua === 'thu_hoi' ? NHAN_MAY_THU_HOI : NHAN_KET_QUA[o.ketQua!];
   const aid = writeAudit({ actorUserId: boi, action: o.trangThai === 'rut' ? 'tra_lai.rut' : `tra_lai.${o.ketQua}`, entityType: 'vi_pham_tra_lai', entityId: r.id,
     entityLabel: `${r.student_code} · ${chu}`, before: { trangThai: 'mo' }, after: { trangThai: o.trangThai, ketQua: o.ketQua ?? null, traLoi: o.traLoi ?? null } });
   const phiaTvv = o.trangThai === 'rut' || o.ketQua === 'tvv_da_bao';
@@ -423,7 +439,7 @@ export function dong(r: any, boi: number | null, o: { trangThai: 'xong' | 'rut';
     if (uid === boi || daBao.has(uid) || chuaBiet.includes(uid)) continue;
     notify({ nhom: 'biet', userId: uid, kind: KIND, title: phiaTvv ? `${chu} · ${tieuDe}` : [chu, r.full_name, tenBoi].filter(Boolean).join(' · '), body: noiDung?.slice(0, 160) ?? null,
       entityType: 'student', entityId: r.student_id, dedupKey: `tra-lai-kq:${r.id}`,
-      duong: !phiaTvv && dungBp.length ? `/cong-viec?viec=${encodeURIComponent(`bao-ph:${dungBp[0]}`)}` : duongTinViec('tra_lai', r.id, phiaTvv) });
+      duong: phiaTvv ? duongTinViec('tra_lai', r.id, true) : duongNguoiTra(r, dungBp[0]) });
   }
   if (o.ketQua === 'tu_rut' && r.violation_id) baoNguoiGhi(r.violation_id, 'vp-rut:', 'Vi phạm đã rút vì chưa phản hồi trả lại', boi, daBao);
 }
@@ -436,17 +452,18 @@ export function baoNguoiGhi(vpId: number, khoa: 'vp-rut:' | 'vp-xoa:', chu: stri
     dedupKey: khoa + vpId, duong: duongHoSoHocVien(v.sid, { tab: 'y-thuc' }) });
 }
 
-/** Rút (phía TVV, khi GV chưa xử lý). N278 ②: Trao đổi với PH mở lại vì lần trả này → về đã xong như trước khi trả (K5). */
+/** Rút (phía TVV, hoặc GVCN với yêu cầu mình gửi — khi GV chưa xử lý). N278 ②: Trao đổi với PH mở lại vì lần trả này → về đã xong như trước khi trả (K5). */
 export function rutTraLai(p: Principal, id: number): TraLaiView {
   const r = load(id);
-  if (!coTheTraLai(p, r)) throw forbidden('Chỉ TVV, CX hoặc Head của HV rút được yêu cầu.');
+  const tvv = coTheTraLai(p, r);
+  if (!rutDuoc(p, r, tvv)) throw forbidden('Chỉ người gửi, TVV, CX hoặc Head của HV rút được yêu cầu.');
   if (r.trang_thai !== 'mo') throw conflict(DA_DOI);
-  tx(() => { const dung = baoPhDangDung(id); dong(r, p.userId, { trangThai: 'rut' }); veXongSauTraLai(dung, id, p.userId); });
+  tx(() => { const dung = baoPhDangDung(id); dong(r, p.userId, { trangThai: 'rut', gvcnRut: !tvv }); veXongSauTraLai(dung, id, p.userId); });
   return xemTraLai(p, id);
 }
 
 export function requireLam(p: Principal, r: any): void {
-  if (r.trang_thai !== 'mo') throw conflict(r.trang_thai === 'rut' ? 'TVV đã rút yêu cầu — mở lại để xem.' : DA_DOI);
+  if (r.trang_thai !== 'mo') throw conflict(r.trang_thai === 'rut' ? 'Yêu cầu đã được rút — mở lại để xem.' : DA_DOI);
   if (!coTheLam(p, docViec('tra_lai', r.id))) throw forbidden('Chỉ người nhận việc, GVCN lớp HV đang học hoặc Head xử lý được yêu cầu trả lại.');
 }
 
@@ -577,15 +594,18 @@ const cauPhCuaViPham = (ids: readonly number[]) => db().prepare(`SELECT mv.viola
     FROM measure_violations mv JOIN viec_bao_ph v ON v.measure_id = mv.measure_id LEFT JOIN discipline_measures m ON m.id = v.measure_id
     WHERE mv.violation_id IN (${DS_JSON})
     UNION ALL SELECT v.nhac_nho_id, v.trang_thai, NULL, NULL, NULL, NULL, v.nhac_nho_id, NULL, 0 FROM viec_bao_ph v JOIN (SELECT b.id FROM viec_bao_ph b WHERE b.nhac_nho_id IN (${DS_JSON}) AND ${NHAC_CON}) n ON n.id = v.id`).all(JSON.stringify(ids), JSON.stringify(ids)) as any[];
+/** Người xem trả lại được những vi phạm nào: phía TVV → tất cả (null) · GVCN → vi phạm người khác ghi (N504) · còn lại → rỗng. */
+const traDuoc = (p: Principal, ids: readonly number[], s: { consultant_user_id: number | null; student_id: number }): ReadonlySet<number> | null =>
+  (!ids.length ? new Set() : coTheTraLai(p, s) ? null : new Set(quanYThucNho(p, s.student_id) ? ghiKhacConLam(ids, p.userId, s.student_id) : []));
 /** Đợt 28b (`docTruoc`): câu thứ hai của `traLaiNhieuViPham` (yêu cầu mở là câu đầu). */
-export const docPhCuaViPham = (p: Principal, ids: readonly number[], s: { consultant_user_id: number | null; student_id: number }): void => { if (ids.length && coTheTraLai(p, s)) cauPhCuaViPham(ids); };
-/** L61: `traLaiCuaViPham` cho cả danh sách vi phạm CÙNG một em — yêu cầu mở một câu; người xem phía TVV đọc thêm Trao đổi với PH + thẻ thu hồi của mọi vi phạm một câu. */
+export const docPhCuaViPham = (p: Principal, ids: readonly number[], s: { consultant_user_id: number | null; student_id: number }): void => { if (traDuoc(p, ids, s)?.size !== 0) cauPhCuaViPham(ids); };
+/** L61: `traLaiCuaViPham` cho cả danh sách vi phạm CÙNG một em — yêu cầu mở một câu; người xem trả lại được (phía TVV, GVCN) đọc thêm Trao đổi với PH + thẻ thu hồi của mọi vi phạm một câu. */
 export function traLaiNhieuViPham(p: Principal, ids: readonly number[], s: { consultant_user_id: number | null; student_id: number }): Map<number, { coThe: boolean; dangMo: TraLaiMo | null }> {
   const mo = new Map(traLaiDangMo({ violationIds: ids, measureIds: [] }).filter((t) => t.violationId != null).map((t) => [t.violationId!, t]));
-  const the = ids.length && coTheTraLai(p, s) ? cauPhCuaViPham(ids) : null;
+  const duoc = traDuoc(p, ids, s), the = duoc?.size !== 0 ? cauPhCuaViPham(ids) : null;
   return new Map(ids.map((id): [number, { coThe: boolean; dangMo: TraLaiMo | null }] => {
     const dangMo = mo.get(id) ?? null;
-    if (dangMo || !the) return [id, { coThe: false, dangMo }];
+    if (dangMo || !the || (duoc && !duoc.has(id))) return [id, { coThe: false, dangMo }];
     const bp = the.filter((b) => b.vid === id);
     /* Chưa có lần xử lý → trả được. Có: Trao đổi với PH mở hoặc đã xong (N278 ③, cùng luật `traLai`) + lần xử lý còn. PTA chốt (TL-2): lần xử lý đang chờ Head duyệt thu hồi → không trả lại. */
     const moBp = bp.filter((b) => CON_TRA_DUOC.has(b.trang_thai) && xuLyCon(b) === 'con');

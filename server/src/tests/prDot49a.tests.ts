@@ -20,6 +20,7 @@ export async function runPrDot49aTests(t: YThucTestKit) {
   const giaoViec: any = await import('../worklist/giaoViec.ts');
   const { headCua } = await import('../worklist/nguoiNhan.ts');
   const dm: any = await import('../../../shared/domain/index.ts');
+  const { trangThaiYThuc: trangThai }: any = await import('../yThuc/trangThai.ts');
   const { setConfig } = await import('../demoConfig.ts');
   const { xoaNho, soCauSql, trongBoNho }: any = await import('../platform/nguCanhRequest.ts');
   const TODAY: string = t.TODAY > dm.CHO_MAI_TU_NGAY_GHI ? t.TODAY : addDays(dm.CHO_MAI_TU_NGAY_GHI, 1);
@@ -134,6 +135,11 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     const m = xacNhan(b.sid, [v]); assert(!vpMoi(b.sid).length, 'xử lý mà tin còn');
     xu.hoanTacXuLy(gvcn, m); xoaNho(); assert(vpMoi(b.sid).length === 1, `hoàn tác xử lý: ${vpMoi(b.sid).length}`);
   });
+  check('D49a-1 · GVCN xử lý một vi phạm, bỏ vi phạm kia ra (Đã ghi nhận) → tin của cả hai đều gỡ; đề xuất gửi Head cũng vậy', () => {
+    const [a, b] = emMoi(2), v = ghi(a.sid); ghi(a.sid); xacNhan(a.sid, [v]); assert(!vpMoi(a.sid).length, `còn: ${tieuDe(vpMoi(a.sid))}`);
+    const w = ghi(b.sid); ghi(b.sid); const de = xu.deXuat(gvcn, b.sid, { kind: 'meeting_cx', violationIds: [w], note: 'HV vi phạm nhiều lần, cần Head quyết' }); xoaNho(); xu.guiDeXuat(gvcn, de.id); xoaNho();
+    const con = trangThai([b.sid]).get(b.sid).soMoi; assert(vpMoi(b.sid).length === con, `gửi Head: còn ${con} vi phạm chờ, tin: ${tieuDe(vpMoi(b.sid))}`);
+  });
   check('D49a-1 · tin nhiều HV: còn một HV chưa xử lý thì tin còn, hết thì gỡ', () => {
     const [a, b] = emMoi(2); ghiLo([a.sid, b.sid]); assert(vpMoi(a.sid).length === 1, `một tin: ${vpMoi(a.sid).length}`);
     xu.chiGhiNhan(gvcn, a.sid); xoaNho(); assert(vpMoi(b.sid).length === 1, 'còn HV chưa xử lý mà đã gỡ');
@@ -163,6 +169,7 @@ export async function runPrDot49aTests(t: YThucTestKit) {
   const attempts: any = await import('../fasttrack/attempts.ts');
   const week: any = await import('../platform/week.ts');
   const tl: any = await import('../yThuc/traLai.ts');
+  const mywork: any = await import('../worklist/mywork.ts');
   const tqh: any = await import('../yThuc/tuyenQuaHan.ts');
   const { luotThu } = await import('./luotThu.ts');
   const { tieuChiThu } = await import('../seed/tieuChiThu.ts');
@@ -239,6 +246,74 @@ export async function runPrDot49aTests(t: YThucTestKit) {
     assert(tin().length === 1 && tin()[0].loai === 'vp_doi' && tin()[0].cua_ban === 0 && tin()[0].title === `Vi phạm đã xoá · ${a.ten}`, JSON.stringify(tin()));
     rac.khoiPhucRac(gvcn, x.thungRacId); xoaNho(); assert(!tin().length, 'khôi phục mà tin còn');
     viol.deleteViolation(gvbm, ghi(b.sid)); xoaNho(); assert(!tin().length, 'tự xoá mà có tin');
+  });
+
+  // ---------------------------------------------------------------- mục 3: GVCN trả lại từng vi phạm (N504)
+  const ma = (fn: () => unknown): { ma: number; chu: string } => { try { fn(); return { ma: 200, chu: '' }; } catch (e: any) { return { ma: e?.status ?? 500, chu: String(e?.message ?? e) }; } finally { xoaNho(); } };
+  const LY = 'Ghi rõ HV thiếu bài nào trong tuần', soTra = () => mot('SELECT COUNT(*) n FROM vi_pham_tra_lai').n as number;
+  const traLai = (p: any, violationId: number) => { const r = tl.traLai(p, { violationId, lyDo: LY }); xoaNho(); return r; };
+  const co = (p: any, sid: number): Map<number, any> => { xoaNho(); return new Map((giaoViec.xemGiaoViec(p, 'xu_ly', sid).viPham ?? []).map((x: any) => [x.id, x])); };
+  const vaiMoi = (role: string) => loadPrincipal(accounts.createAccount(P.admin, { email: `d49a.${role}${++khoa}${accounts.EMAIL_SUFFIX}`, password: 'matkhau-d49a-vai', fullName: `D49A ${role}`, roles: [{ role, branches: role === 'cx' ? [] : ['MB'] }] }).userId as number);
+  const gvcnKhac = () => { const r = mot(`SELECT ta.user_id u, ta.class_id c FROM teacher_assignments ta JOIN classes c ON c.id = ta.class_id WHERE ta.is_core = 1 AND ta.status = 'active' AND ta.user_id NOT IN (?, ?) AND c.id != ? AND c.branch_id = ?
+      AND NOT EXISTS (SELECT 1 FROM teacher_assignments x WHERE x.user_id = ta.user_id AND x.class_id = ?) LIMIT 1`, gvcn.userId, gvbm.userId, lop, cn, lop); return { p: loadPrincipal(r.u), lop: r.c as number }; };
+
+  check('D49a-3 · GVCN trả lại vi phạm GV khác ghi → GV đó một tin việc; panel Vi phạm của GVCN có nút, trả rồi thì hiện "đã trả lại"; bấm hai lần không thêm', () => {
+    const [e] = emMoi(), v = ghi(e.sid);
+    assert(co(gvcn, e.sid).get(v)?.coTheTraLai === true, 'GVCN không có nút');
+    const r = traLai(gvcn, v);
+    assert(r.phuTrach.map((x: any) => x.id).join() === String(gvbm.userId) && r.coTheRut === true && r.hoanTacDuoc === true && r.coTheLam === false, JSON.stringify({ ...r, viPham: null }));
+    const tin = theoKhoa(gvbm.userId, `tra-lai:${r.id}`);
+    assert(tin.length === 1 && tin[0].cua_ban === 1 && tin[0].title.startsWith(`Vi phạm bị trả lại · ${e.ten}`), JSON.stringify(tin));
+    const x = co(gvcn, e.sid).get(v); assert(x.coTheTraLai === false && x.traLai?.id === r.id, JSON.stringify(x));
+    const n = soTra(); assert(traLai(gvcn, v).id === r.id && soTra() === n, 'bấm hai lần thêm yêu cầu');
+  });
+  check('D49a-3 · vi phạm GVCN tự ghi, hoặc người ghi đã nghỉ → không nút, 403 nói lý do, không ghi gì; cả lần xử lý → 403', () => {
+    const [a, b, c] = emMoi(3), tu = ghi(a.sid, { ai: gvcn }), khac = ghi(a.sid), nghi = vaiMoi('teacher');
+    const cu = ghi(b.sid); conn.prepare('UPDATE violations SET reported_by = ? WHERE id = ?').run(nghi.userId, cu); conn.prepare("UPDATE users SET status = 'inactive' WHERE id = ?").run(nghi.userId); xoaNho();
+    const ds = co(gvcn, a.sid); assert(!ds.get(tu)?.coTheTraLai && ds.get(khac).coTheTraLai === true && !tl.traLaiCuaViPham(gvcn, tu, { consultant_user_id: tvv.userId, student_id: a.sid }).coThe, 'cờ từng vi phạm');
+    assert(co(gvcn, b.sid).get(cu).coTheTraLai === false, 'người ghi đã nghỉ mà có nút');
+    const n = soTra(), x = ma(() => tl.traLai(gvcn, { violationId: tu, lyDo: LY })), y = ma(() => tl.traLai(gvcn, { violationId: cu, lyDo: LY }));
+    assert(x.ma === 403 && /bạn ghi/.test(x.chu) && y.ma === 403 && /không còn/.test(y.chu), JSON.stringify([x, y]));
+    const mid = xacNhan(c.sid, [ghi(c.sid)]);
+    assert(ma(() => tl.traLai(gvcn, { measureId: mid, lyDo: LY })).ma === 403 && soTra() === n, 'cả lần xử lý');
+    assert(ma(() => tl.traLai(tvv, { measureId: mid, lyDo: LY })).ma === 200, 'TVV trả cả lần như cũ');
+  });
+  check('D49a-3 · GV bộ môn, Admin, BPXL, GVCN lớp khác, GVCN lớp cũ → 403, không ghi gì; TVV, CX, Head trả được như cũ', () => {
+    const [e] = emMoi(), v = ghi(e.sid), n = soTra(), k = gvcnKhac();
+    for (const [ten, p] of [['GV bộ môn', gvbm], ['Admin', vaiMoi('office_admin')], ['BPXL', vaiMoi('scheduler')], ['GVCN lớp khác', k.p]] as const) assert(ma(() => tl.traLai(p, { violationId: v, lyDo: LY })).ma === 403, ten);
+    for (const [ten, p] of [['TVV', tvv], ['CX', vaiMoi('cx')], ['Head', P.mbManager]] as const) { const r = traLai(p, v); assert(r.phuTrach[0].id === gvbm.userId, ten); tl.hoanTacTraLai(p, r.id); xoaNho(); }
+    conn.prepare("UPDATE enrollments SET class_id = ? WHERE student_id = ? AND status = 'active'").run(k.lop, e.sid); xoaNho();
+    assert(ma(() => tl.traLai(gvcn, { violationId: v, lyDo: LY })).ma === 403, 'GVCN lớp cũ'); assert(soTra() === n, 'có yêu cầu bị ghi');
+  });
+  check('D49a-3 · GVCN chỉ rút yêu cầu mình gửi; GV đã đọc thì có tin "GVCN đã rút"; Hoàn tác 60 giây xoá hẳn; TVV rút được yêu cầu của GVCN', () => {
+    const [a, b] = emMoi(2), v = ghi(a.sid), cua = traLai(tvv, ghi(b.sid));
+    assert(tl.xemTraLai(gvcn, cua.id).coTheRut === false && ma(() => tl.rutTraLai(gvcn, cua.id)).ma === 403, 'rút yêu cầu của TVV');
+    let r = traLai(gvcn, v); conn.prepare('UPDATE notifications SET read_at = ? WHERE dedup_key = ?').run(TODAY, `tra-lai:${r.id}`);
+    tl.rutTraLai(gvcn, r.id); xoaNho();
+    const tin = theoKhoa(gvbm.userId, `tra-lai-kq:${r.id}`); assert(tin.length === 1 && tin[0].title.startsWith('GVCN đã rút yêu cầu · ') && tin[0].loai === 'khac' && !tin[0].cua_ban, JSON.stringify(tin));
+    r = traLai(gvcn, v); tl.hoanTacTraLai(gvcn, r.id); xoaNho(); assert(!mot('SELECT 1 x FROM vi_pham_tra_lai WHERE id = ?', r.id) && !theoKhoa(gvbm.userId, `tra-lai:${r.id}`).length, 'Hoàn tác');
+    r = traLai(gvcn, v); tl.rutTraLai(tvv, r.id); xoaNho(); assert(mot('SELECT trang_thai t FROM vi_pham_tra_lai WHERE id = ?', r.id).t === 'rut', 'TVV rút');
+  });
+  check('D49a-3 · GV giữ nguyên / xoá → GVCN đã trả một tin, mở được yêu cầu (không mở việc của TVV); GVCN không tự trả lời thay GV', () => {
+    const [a, b] = emMoi(2), v = ghi(a.sid); xacNhan(a.sid, [v]);
+    const r = traLai(gvcn, v);
+    assert(ma(() => tl.giuNguyenTraLai(gvcn, r.id, { traLoi: 'HV đúng là thiếu bài' })).ma === 403, 'GVCN tự trả lời');
+    tl.giuNguyenTraLai(gvbm, r.id, { traLoi: 'HV thiếu bài đọc số 3' }); xoaNho();
+    const tin = theoKhoa(gvcn.userId, `tra-lai-kq:${r.id}`);
+    assert(tin.length === 1 && tin[0].title.startsWith('GV đã trả lời · ') && tin[0].duong === `/cong-viec?theo-doi=tra_lai:${r.id}`, JSON.stringify(tin));
+    assert(!theoKhoa(tvv.userId, `tra-lai-kq:${r.id}`).length, 'TVV không trả mà có tin');
+    const w = ghi(b.sid), s = traLai(gvcn, w); viol.deleteViolation(gvbm, w); xoaNho(); assert(theoKhoa(gvcn.userId, `tra-lai-kq:${s.id}`).length === 1, 'xoá mà không tin');
+  });
+  check('D49a-3 · mọi vi phạm chờ của HV đang bị trả lại → việc Vi phạm còn đó nhưng không quá hạn; còn một vi phạm chưa trả, hoặc GV gửi lại → tính hạn như cũ', () => {
+    const [e] = emMoi(), v = ghi(e.sid), w = ghi(e.sid), sau = addDays(TODAY, 12);
+    const viec = (ngay: string) => { setConfig('demo_date', ngay); xoaNho(); const x = (mywork.myWork(gvcn, {}).items as any[]).find((i) => i.key === `yt_xu_ly:${e.sid}`); setConfig('demo_date', TODAY); xoaNho(); return x; };
+    assert(viec(sau)?.urgency === 'overdue', `chưa trả: ${JSON.stringify(viec(sau))}`);
+    const r = traLai(gvcn, v); assert(viec(sau)?.urgency === 'overdue', 'mới trả một trong hai');
+    const s = traLai(gvcn, w); let x = viec(sau); assert(x && x.urgency === 'normal' && x.due === null && x.statusLabel === 'Chờ GV sửa', `trả hết: ${JSON.stringify(x)}`);
+    setConfig('demo_date', sau); xoaNho(); assert(giaoViec.xemGiaoViec(gvcn, 'xu_ly', e.sid).tamDung === true, 'panel còn tô quá hạn'); setConfig('demo_date', TODAY); xoaNho();
+    giaoViec.suaHan(gvcn, 'xu_ly', e.sid, { han: addDays(TODAY, 2), hanCu: null }); xoaNho();
+    x = viec(sau); assert(x?.urgency === 'normal', `hạn đặt tay: ${JSON.stringify(x)}`);
+    tl.giuNguyenTraLai(gvbm, s.id, { traLoi: 'HV thiếu bài đọc số 3' }); xoaNho(); assert(r.id !== s.id && viec(sau)?.urgency === 'overdue', 'GV gửi lại mà chưa tính hạn');
   });
 
   // ---------------------------------------------------------------- tốc độ
