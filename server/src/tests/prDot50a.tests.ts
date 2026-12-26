@@ -676,6 +676,13 @@ export async function runPrDot50aTests(t: YThucTestKit) {
     bang(d.gopNoTheoLop([dong(102, '2026-08-31', 2, [3, 4]), dong(101, '2026-08-24', 1, [1])], 'GV chấm chéo')[0].luot.map((x: any) => [x.dot, x.soHv]), [['Test · W1 SEP', 2], ['Test · W4 AUG', 1]], 'đợt');
     bang(nhatKy.giaTriDoc('baoCaoPhTu', '2026-09-14', 'programmes'), '14/09/26', 'ngày');
   });
+  check('50a-10 · Công việc: bài "Test" không ghi Checkpoint, môn tự đặt không hiện mã `m:`, không "Đạt từ 0 %", panel Theo dõi báo cáo nhận bộ phần của lớp', () => {
+    const cv = (f: string) => nguon(`web/src/modules/congViec/${f}.tsx`), ds = cv('DanhSachViec');
+    assert(!/return 'Checkpoint'/.test(ds) && !/MON_GON\[k\] \?\? k\)/.test(ds) && /\?\? tenMonNgan\(null, k\)/.test(ds), 'dòng việc');
+    assert(/tenLoaiBai\(bai\.kind, bai\.attemptNo\)/.test(cv('LopCuaToi')), 'Lớp của tôi');
+    assert(/passThreshold \|\| null/.test(cv('PanelViec')), 'Đạt từ 0 %');
+    assert(/b\?\.lop\.bo \?\? boPhanBc/.test(cv('PanelTheoDoiBc')), 'Theo dõi báo cáo');
+  });
   check('50a-10 · Hồ sơ HV: không hàng Overall; Case và Tiến độ luôn đủ mọi môn; Tạo lớp chỉ nói số tuần (bản vẽ v76)', () => {
     const hs = nguon('web/src/modules/students/StudentDetailPage.tsx');
     assert(/coOvr = ratio \? ds\.length > 1 && !cy\.khongCoTest/.test(nguon('web/src/modules/students/hoSo/oDiem.tsx')), 'còn Overall');
