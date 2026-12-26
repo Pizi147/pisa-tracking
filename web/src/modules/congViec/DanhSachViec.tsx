@@ -832,7 +832,7 @@ function DongA({ it, ghiLoai, mk, ghiMuc = false, cha, ...dong }: ChungDong & { 
           {cham ? <span className="cv-kt">
             {ghiMuc && <span className="cv-ten-viec">{tenMucCua(it)}</span>}<span className="cv-tuan" data-giu="">{tuanDong(it)}</span>
             {maLopCham.length === 1 && diem && <span className="cv-kn-nhom">{diem.mon.split(' ').filter(Boolean).map((k) => <span key={k} className="cv-kn" title={TEN_KN[k] ?? k}>{k}</span>)}</span>}
-            {doiCham.length > 0 && <span onClick={(e) => e.stopPropagation()}><ODoiCham key={doiCham.map((m) => `${m.classId}|${m.kn}|${m.tuan}`).join(',')} ptId={it.ownerId} ds={doiCham} chu={pt} /></span>}
+            {doiCham.length > 0 && <span className="cv-doi" title={pt} onClick={(e) => e.stopPropagation()}><ODoiCham key={doiCham.map((m) => `${m.classId}|${m.kn}|${m.tuan}`).join(',')} ds={doiCham} chu={pt} /></span>}
           </span> : <OChiTiet it={it} chu={chu} diem={diem} tenO={tenViecKl || !!cha} mk={mk} ghiMuc={ghiMuc && !cha} />}
           {kt && <span className="cv-kt-them whitespace-nowrap text-faint">{kt}</span>}{it.choGvSua && !daXong && <span className="ml-2 inline-flex align-middle"><TheChoGv chu={it.statusLabel ?? undefined} /></span>}
           {!dong.coPt && nguoi && !daXong && <span className="cv-kt-them text-faint"><TenGon ten={nguoi} /></span>}

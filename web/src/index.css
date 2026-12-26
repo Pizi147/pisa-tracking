@@ -2915,6 +2915,7 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .cvA-ai { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); white-space: nowrap; }
   .cvA-ten > span:not(.cvA-dx-dau) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   /* Đợt 25 c10: ô HV ghi tên việc → đủ chữ. */
+  .cvA-ten:has(+ .cvA-ma) { flex: none; }   /* "Thiếu 3 lớp" luôn đủ chữ, danh sách mã lớp nhận phần cắt */
   .cvA-v.cvA-tv .cvA-ten { padding-block: 6px; }
   .cvA-v.cvA-tv .cvA-ten > span:not(.cvA-dx-dau) { white-space: normal; overflow-wrap: anywhere; }
   @container (min-width: 640.02px) {
@@ -2958,6 +2959,14 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   /* Chi tiết (mockup `.kt`): tên ngắn · lượt đậm · tuần mờ chữ số · ô kỹ năng. */
   .cv-kt { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; vertical-align: middle; }
   .cv-kt .cv-tuan, .cv-kt .cv-them { white-space: nowrap; }
+  /* Đợt 39a-2: người chấm ngay trên dòng Chấm Test, cùng dáng chữ + ▾ như cột Phụ trách; hẹp thì cắt tên, không đẩy chữ việc. */
+  .cv-kt:has(> .cv-doi) > :not(.cv-doi) { flex: none; }
+  .cv-doi, .cv-doi > span, .cv-doi .o-bam, .cv-doi .o-bam > :first-child { min-width: 0; }
+  .cv-doi > span { display: flex; }
+  .cv-doi .o-bam { height: 24px; gap: 2px; padding: 0 4px; border: 0; background: none; font-size: 13px; }
+  .cv-doi .o-bam:is(:hover, [aria-expanded='true']) { background: var(--surface-2); }
+  .cv-doi .o-bam > :first-child { overflow: hidden; }
+  .cv-doi .o-bam b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--text-dim); }
   /* Đợt 12 mục 26: chữ phụ sau ô chi tiết (chưa có TVV, người phụ trách) — có " · " khi phía trước CÓ VẼ gì (tên việc, lượt, ô kỹ năng, chữ phụ), trống thì không. */
   .cv-kt:not(:empty) ~ .cv-kt-them::before, .cv-kt-them ~ .cv-kt-them::before { content: ' · '; }
   .cv-ten-viec, .cv-them { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
