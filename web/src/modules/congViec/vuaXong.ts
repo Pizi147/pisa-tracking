@@ -19,8 +19,8 @@ export const trangThaiXem = (tt: TrangThaiCv, loc: LocNhanh): TrangThaiCv => (tt
  * Đợt 25d (N409): các việc ĐÃ XẾP của một mục → xếp HV dưới dòng "n HV" (`gopDeHien`), rồi dòng vừa xong xuống cuối mục (L20). Gộp trước khi đưa xuống cuối: HV đầu
  * vừa xong thì nhóm vẫn đứng chỗ cũ. `vt` = chỗ đã nhớ của từng việc: HV trong nhóm nhớ chỗ của nhóm, nên HV đầu rời đi hay nhóm tan thì các HV còn lại không nhảy.
  */
-export function xepDeHien<T extends ViecGopDuoc>(items: readonly T[], homNay: string, xong: ReadonlySet<string>, vt: Map<string, number>): (T | DongGop<T>)[] {
-  const ra = gopDeHien(items, (g) => NHAN_LOAI_VIEC[g] ?? g, homNay, xong);
+export function xepDeHien<T extends ViecGopDuoc>(items: readonly T[], homNay: string, xong: ReadonlySet<string>, vt: Map<string, number>, gopCham = false): (T | DongGop<T>)[] {
+  const ra = gopDeHien(items, (g) => NHAN_LOAI_VIEC[g] ?? g, homNay, xong, gopCham);
   for (const x of ra as DongGop<T>[]) if (x.gopHien) {
     const con = x.con.map((c) => c.key).sort((a, b) => vt.get(a)! - vt.get(b)!), dau = vt.get(con[0])!;
     con.forEach((k, i) => vt.set(k, dau + i * 1e-9));   // nhỏ hơn bước 1e-6 của dòng mới chen vào

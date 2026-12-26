@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { chuCua, napDanhSach, napWeb } from './prDot25d.tests.ts';
 import type { YThucTestKit } from './yThuc.tests.ts';
 
 export async function runPrDot39a2Tests(t: YThucTestKit) {
@@ -21,6 +22,7 @@ export async function runPrDot39a2Tests(t: YThucTestKit) {
   const week: any = await import('../platform/week.ts');
   const accounts: any = await import('../platform/accounts.ts');
   const d: any = await import('../../../shared/domain/index.ts');
+  const veDs = await napDanhSach();
   console.log('\nĐỢT 39a-2 — Chấm Test một hàm đếm');
 
   const all = (sql: string, ...a: unknown[]) => conn.prepare(sql).all(...a) as any[];
@@ -161,5 +163,52 @@ export async function runPrDot39a2Tests(t: YThucTestKit) {
     assert(!mywork.viecNhapDiemCuaEm(loadPrincipal(u), a.sid, TODAY, L.id).length && mywork.viecNhapDiemCuaEm(loadPrincipal(u), b.sid, TODAY, L.id).length === 1, 'việc của một HV');
   }));
 
-  void readFileSync; void fileURLToPath; void classId;
+  /* ------------------------------------------------------------------ Việc 4 · dòng Chấm Test */
+  const { moSangTest, lamTaiCho } = await napWeb('lamTaiCho.ts'), { xepDeHien } = await napWeb('vuaXong.ts');
+  const { timDongTheoKhoa }: any = await import('../worklist/moViec.ts');
+  let soMa = 0;
+  const cham = (lop: number, tuan: string, o: any = {}): any => ({
+    key: `score:${lop}|mock|p${tuan === CU ? 1 : 2}|u7${o.duoi ?? ''}`, group: 'score', kind: 'mock', urgency: 'overdue', due: addDays(tuan, 9 + soMa++ % 2), studentId: null, studentName: `Lớp MB FT 0${lop}`, classId: lop, classCode: `MB FT 0${lop}`,
+    ownerId: 7, mine: true, khung: 'ft', tuanThi: tuan, periodId: tuan === CU ? 1 : 2, contextLabel: null, count: 3, soBai: 3, emIds: [lop * 10, lop * 10 + 1, lop * 10 + 2], href: '/test/lich', actionLabel: 'Nhập điểm', tieuDe: 'Nhập điểm Reading', kns: ['reading'], ...o,
+  });
+  const nhu = (a: unknown, b: unknown, cho: string) => assert(JSON.stringify(a) === JSON.stringify(b), `${cho}:\n      được ${JSON.stringify(a)}\n      mong ${JSON.stringify(b)}`);
+  const xep = (ds: any[], gopCham = true, xong: string[] = []) => xepDeHien(ds, TODAY, new Set(xong), new Map(ds.map((x, i) => [x.key, i])), gopCham) as any[];
+  const nam = () => [cham(1, CU), cham(2, CU, { soBai: 5 }), cham(3, CU, { soBai: 1 }), cham(1, TRUOC), cham(2, TRUOC, { soBai: 2 })];
+
+  check('D39a2-6 gộp · một dòng mỗi tuần thi, "n bài" = tổng các lớp, hạn sớm nhất; tắt gộp thì mỗi lớp một dòng; Speaking chung, dòng không tuần, dòng vừa xong đứng riêng', () => {
+    const goc = nam(), ds = xep(goc);
+    nhu(ds.map((x) => [x.tuanThi, x.soBai, x.con.length, x.due]), [[CU, 9, 3, goc.slice(0, 3).map((x) => x.due).sort()[0]], [TRUOC, 5, 2, goc.slice(3).map((x) => x.due).sort()[0]]], 'hai dòng');
+    nhu(xep(goc, false).map((x) => x.key), goc.map((x) => x.key), 'có cột Phụ trách: không gộp');
+    const rieng = [cham(1, CU), cham(2, CU, { key: 'gop:cham-cheo:c2|cc' }), cham(3, CU, { tuanThi: null }), cham(4, CU, { ownerId: 8 }), cham(5, CU, { khan: true })];
+    nhu(xep(rieng).map((x) => x.key), rieng.map((x) => x.key), 'phải đứng riêng');
+    const ba = nam().slice(0, 3);
+    nhu(xep(ba, true, [ba[0].key]).map((x) => (x.con ? x.con.length : x.key)), [2, ba[0].key], 'lớp vừa xong đứng riêng cuối mục');
+  });
+  check('D39a2-6b vẽ · 3 lớp ghi "3 lớp", 2 lớp ghi hai mã, một lớp giữ ô kỹ năng; ô HV ghi "n bài"; không nút xổ', () => {
+    const goc = [...nam(), cham(4, T2, { soBai: 2, periodId: 3 })];
+    const html = veDs({ muc: [{ key: 'cham-test', label: 'Chấm Test', items: xep(goc) }], dem: new Map([['cham-test', { n: 6, quaHan: 0, ganHan: 0 }]]), soHien: 10, onOpen() {}, chon: null, xong: new Set(), moTrang: () => true, moCaDong: () => false, theoDoi: () => false, sangTest: () => true });
+    const dong = html.split('data-hd="cv-dong"').slice(1).map((x: string) => chuCua(`<i ${x}`));
+    assert(dong.length === 3 && /3 lớp/.test(dong[0]) && /9 bài/.test(dong[0]) && /MB FT 01/.test(dong[1]) && /MB FT 02/.test(dong[1]) && /5 bài/.test(dong[1]) && /MB FT 04/.test(dong[2]) && /2 bài/.test(dong[2]) && / R /.test(` ${dong[2]} `), JSON.stringify(dong));
+    assert(!/aria-expanded="(true|false)"[^>]*>[^<]*<span>9 bài/.test(html) && /MB FT 01, MB FT 02, MB FT 03/.test(html), 'đủ mã ở title, không xổ');
+  });
+  check('D39a2-7 bấm · một lớp sang đúng tuần + lớp, từ hai lớp chỉ tuần; danh sách có cột Phụ trách, việc đã xong, Speaking chung, dòng không có tuần: panel như cũ', () => {
+    const [hai] = xep([cham(1, CU), cham(2, CU)]), mot = cham(3, TRUOC);
+    nhu([moSangTest(mot, false), moSangTest(hai, false)], [d.duongLichTest({ periodId: 2, classId: 3 }), d.duongLichTest({ periodId: 1 })], 'đường');
+    nhu([moSangTest(mot, true), moSangTest({ ...mot, xong: TODAY }, false), moSangTest(cham(1, CU, { duoi: '|cc' }), false), moSangTest({ ...mot, key: d.KHOA_CHAM_SPEAKING }, false), moSangTest({ ...mot, periodId: null }, false), moSangTest({ ...mot, group: 'cause' }, false)], [null, null, null, null, null, null], 'mở panel');
+    assert(lamTaiCho({ ...mot, luot: 'mt:1' }) === true, 'link chuông, Nhắc việc vẫn mở panel');
+    const tab = readFileSync(new URL('../../../../web/src/modules/congViec/HoTroHocVienTab.tsx', import.meta.url), 'utf8');
+    assert(/x\.key === viec \|\| !moSangTest\(x, !chamCuaMinh\)/.test(tab), 'Việc tiếp bỏ dòng Chấm Test');
+  });
+  check('D39a2-8 giữ khoá · khoá việc của từng lớp còn trong `con`, link cũ tìm ra việc đó', () => {
+    const goc = nam(), ds = xep(goc);
+    nhu(ds.flatMap((x) => x.con.map((c: any) => c.key)).sort(), goc.map((x) => x.key).sort(), 'khoá');
+    for (const g of goc) assert(timDongTheoKhoa(ds.flatMap((x) => x.con), g.key)?.key === g.key, g.key);
+  });
+  check('D39a2-9 tìm · mã lớp, "MT0", lớp HV đang học, lọc một lớp vẫn ra dòng gộp (N475)', () => {
+    const [x] = xep([cham(1, CU, { chuTim: ['CP FT 088', 'MT0'] }), cham(2, CU)]);
+    for (const chu of ['mb ft 02', 'mt0', 'cp ft 088']) assert(d.khopTimViec(x, chu), chu);
+    assert(d.viecCuaLop(x, 2) && !d.viecCuaLop(x, 9), 'lọc lớp');
+  });
+
+  void fileURLToPath; void classId;
 }

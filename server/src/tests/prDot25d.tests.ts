@@ -14,7 +14,7 @@ import { GROUP_META, myWork } from '../worklist/mywork.ts';
 
 const GOC = fileURLToPath(new URL('../../../../', import.meta.url));
 /** Nạp thẳng một tệp của web (như `prN222BatBien`: đóng gói bằng esbuild, không chép tay). */
-async function napWeb(tep: string): Promise<any> {
+export async function napWeb(tep: string): Promise<any> {
   const { build } = await import('esbuild' as string);
   const ra = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'd25d-')), 'm.mjs');
   await build({ entryPoints: [path.join(GOC, 'web/src/modules/congViec', tep)], bundle: true, format: 'esm', outfile: ra, logLevel: 'silent', alias: { '@shared': path.join(GOC, 'shared') } });

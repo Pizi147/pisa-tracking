@@ -3,7 +3,7 @@ import { ApiError, api, invalidate } from '../../lib/api.ts';
 import { useToast } from '../../ui/Toast.tsx';
 import { NUT_DONG } from '../../ui/KhungPanel.tsx';
 import { BaoDaGiao, HopNho } from './KhoiGiaoViec.tsx';
-import { tuanLich } from '@shared/domain/index.ts';
+import { laCham, tuanLich } from '@shared/domain/index.ts';
 import type { WorkItem } from '../worklist/WorkList.tsx';
 import { t } from '@shared/i18n/index.ts';
 import { NguoiAnh } from '../../ui/AnhNguoi.tsx';
@@ -13,7 +13,7 @@ const giu = (m: Mon) => (m.theoDangDay ? m.dangDay : m.lucThi);
 
 /** N225: các nhóm bài (môn × tuần, mỗi lớp) của việc chấm người xem đổi được người chấm — rỗng = tên chữ trơn. */
 export const nhomDoiCham = (it: Pick<WorkItem, 'doiCham' | 'classId' | 'classCode' | 'con'>): Mon[] =>
-  (it.con?.length ? it.con : [it]).flatMap((x) => (x.classId ? (x.doiCham ?? []).map((m) => ({ ...m, classId: x.classId!, classCode: x.classCode ?? null })) : []));
+  laCham(it as WorkItem).flatMap((x) => (x.classId ? (x.doiCham ?? []).map((m) => ({ ...m, classId: x.classId!, classCode: x.classCode ?? null })) : []));
 
 /**
  * N225 (chủ SP 17/12): ô Phụ trách của việc chấm — bài đã thi chưa chấm mà GV lúc thi ≠ GV đang dạy: tên thành ô bấm ▾ (như Phụ trách việc giao tay, TUYEN-1),
