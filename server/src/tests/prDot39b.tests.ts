@@ -545,6 +545,14 @@ export async function runPrDot39bTests(t: YThucTestKit) {
     cuoi(b.ivId, { ket: 'ket_thuc', muc: 'unchanged' }, { outcome: 'insufficient', decisionNote: 'HV nghỉ hai tuần' });
     bang([caseGoc(b.caseId).status, caseGoc(b.caseId).outcome], ['done', 'unchanged'], 'Chưa đủ dữ liệu kèm mức');
   }));
+  check('39b-6d · đã qua mốc mà lùi Ngày ghi về đúng mốc: vẫn là lần cuối, Kết thúc Case lưu và sửa được', () => thu(() => {
+    const { caseId, ivId } = toiMoc(), moc = paIv(ivId).followup_due;
+    conn.prepare('UPDATE case_interventions SET action_due = followup_due WHERE id = ?').run(ivId);
+    const f = cuoi(ivId, { ket: 'ket_thuc' }, { observedOn: moc });
+    bang([caseGoc(caseId).status, paIv(ivId).status, paIv(ivId).completed_date], ['done', 'completed', moc], 'lưu');
+    suaCuoi(f, { ket: 'ket_thuc' }, { outcome: 'partial', observedOn: moc });
+    bang([caseGoc(caseId).status, caseGoc(caseId).outcome], ['done', 'improved'], 'sửa');
+  }));
   check('39b-6a · người ghi được kết quả mà không kết thúc được Case: 403, không ghi dòng nào', () => thu(() => {
     const { caseId, ivId } = toiMoc();
     const nguoi = [P.coreTeacher, P.sTeacher, P.w1Teacher, P.w2Teacher].find((x: any) => !cases.canCloseCase(x, cases.loadCase(caseId)));

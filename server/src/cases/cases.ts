@@ -4656,7 +4656,8 @@ function updateResultGoc(p: Principal, interventionId: number, input: {
   }
   const lanCuoi = gvCuCuoi || ketThucSom || laLanGhiCuoi({ duocThay: conNoCuoi(iv), preset: batBuoc, followupDue: iv.followup_due ?? null, actionDue: iv.action_due ?? null, mienPhi: iv.kind === 'bo_tro_mien_phi',
     /* N131: Bổ trợ miễn phí — lần cuối khi lần ghi này làm ĐỦ tổng buổi (số buổi kỳ này kiểm lại ở `chuKetQuaTuan`). */
-    buoi: { daDay: daDayCua(interventionId), kyNay: Math.max(0, Number(input.soBuoi) || 0), tong: iv.so_buoi ?? null } }, observedOn);
+    buoi: { daDay: daDayCua(interventionId), kyNay: Math.max(0, Number(input.soBuoi) || 0), tong: iv.so_buoi ?? null } },
+    input.cuoi ? demoToday() : observedOn);   // form hỏi lựa chọn cuối theo hôm nay: lùi Ngày ghi về trước mốc vẫn là lần cuối
   /* RKC-2c (PTA 07/11, luật chung: GV theo luật, QL / Admin vượt kèm xác nhận nêu luật + lịch sử): Quản lý trong phạm vi Case vượt được. */
   const qlVuot = can(p, PERMISSIONS.CASE_APPROVE, { classId: c.class_id, studentId: c.eff_student_id });
   /* Đợt 39b (N494): Kết thúc PA cần Head duyệt. Người có quyền duyệt gửi `xin_ket_thuc` = khép ngay; còn lại PA chạy tiếp, thẻ gửi ở cuối giao dịch.
