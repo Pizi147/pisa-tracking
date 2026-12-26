@@ -251,7 +251,7 @@ api.use((req, _res, next) => {
 /*
  * N198 (chủ SP 10/12): MỘT cổng cho mọi đường GHI vào một lượt (`/attempts/:id/…` — điểm, xoá / huỷ điểm, dời, "-", bỏ kỹ năng, hạn, khôi phục): lượt của
  * lộ trình FT đã kết thúc → 403 trừ Head / Quản trị. Phối hợp SOS (việc theo Case, không sửa MT) không qua cổng. Đường theo body (`/ke-hoach-test/dot`,
- * `/thi-lai`, Xếp hàng loạt) chặn trong hàm nghiệp vụ (`luuDot`, `thiLai`) — cùng `chanLuotLtDong`.
+ * Xếp hàng loạt) chặn trong hàm nghiệp vụ (`luuDot`, `thiLai`) — cùng `chanLuotLtDong`.
  * N363: đường chỉ ghi điểm (`DUONG_DIEM`: điểm, nhận xét ô, huỷ / khôi phục điểm) mở thêm cho GV, GVCN của lớp ghi trên lượt.
  */
 const DUONG_DIEM = /^\/attempts\/[^/]+\/(scores\/[^/]+(\/phu-trach)?|skills\/[^/]+\/huy-diem)\/?$/i;
@@ -1267,18 +1267,6 @@ api.post('/attempts/:id/skills/:skill/huy-diem', requireAuth, wrap((req) => {
   maybeSimulateSaveFailure();
   return absenceSvc.huyDiemKn(principalOf(req), pInt(req, 'id'), String(req.params.skill), req.body?.huy !== false,
     typeof req.body?.lyDo === 'string' ? req.body.lyDo : null);
-}));
-
-/** PR-XLMT (T37 "ép vào đợt trùng"): Quản lý cho thi lại kỹ năng đã có điểm — xoá ô (lịch sử giữ), đặt tuần mới. */
-api.post('/ke-hoach-test/thi-lai', requireAuth, wrap((req) => {
-  maybeSimulateSaveFailure();
-  const b = req.body ?? {};
-  const periodId = toInt(b.periodId);
-  if (!periodId) throw badRequest('Cần chọn tuần thi lại.');
-  return keHoachSvc.thiLai(principalOf(req), {
-    attemptId: toInt(b.attemptId) ?? 0, skills: Array.isArray(b.skills) ? b.skills.map(String) : [],
-    periodId, lyDo: String(b.lyDo ?? ''), force: b.force === true,
-  });
 }));
 
 api.post('/attempts/:id/deadline', requireAuth, wrap((req) => {

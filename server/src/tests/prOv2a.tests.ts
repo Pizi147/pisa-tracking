@@ -338,7 +338,6 @@ export async function runPrOv2aTests(t: YThucTestKit) {
         ['Xếp lịch', 'POST', '/ke-hoach-test/dot', { attemptId: luot, kyNang: [{ skill: 'listening', periodId: tuanId }] }],
         ['Xếp mới', 'POST', '/ke-hoach-test/xep-moi', { studentId: em, tuan: { listening: tuanId } }],
         ['Xếp hàng loạt', 'POST', '/ke-hoach-test/hang-loat', { classId: lop, tuan: { listening: tuanId } }],
-        ['Thi lại', 'POST', '/ke-hoach-test/thi-lai', { attemptId: luot, skills: ['listening'], periodId: tuanId }],
         ['Ghi chú lịch', 'POST', '/ke-hoach-test/ghi-chu', { classId: lop, noiDung: 'thử' }],
         ['GV chấm cột', 'PUT', '/cham/gv-cham-cot', { classId: lop, dot: '1', gv: null }],
         ['Kế hoạch Test (lưới FT)', 'GET', `/ke-hoach-test/ft/${lop}`],
