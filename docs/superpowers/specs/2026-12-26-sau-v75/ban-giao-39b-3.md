@@ -31,7 +31,7 @@ Dữ liệu mẫu, `main` → nhánh, câu SQL: quay lại học sang lớp khá
 Mới: `prDot39b3.tests.ts` (21 ca), đỏ trước rồi xanh; ca "không đổi" xanh sẵn. Sửa mong đợi theo luật mới: `prDot35Pa` 35a-29 (kỳ sau khi nhận Case), `prDot45` 45-3 (trước: quyết định thi hành ngay lúc quay lại; nay bị bỏ). Nâng trần số câu: `prOv13m` M13-6, `prDot37a` 37a-11, `TRAN_QUAY_LAI.ngay`, `chotCaLopNgay` 278 → 279, `chuyenCaLopSangFT` 329 → 330 (mỗi chỗ một câu cho cả lô).
 
 ## Check
-Lượt 1: ba ca vượt trần đúng 1 câu / 1 lượt mạng, đã sửa. Lượt 2 đang chạy, kết quả ghi ở đây khi xong.
+`npm run check` đầy đủ trên `3790fec` (đã gộp main `d187604`): EXIT 0, `CHECK ĐẠT` (404 s), `TẤT CẢ 9847 KIỂM TRA ĐỀU ĐẠT`, 674 tệp trên 674, `TỐC ĐỘ: 97 KIỂM TRA ĐỀU ĐẠT`, mọi bước `kiem-*` và `tsc web` đạt. Bước `sqld` bỏ qua vì máy cloud không có `sqld`: các ca Hrana chưa chạy. Lượt check trước đó đỏ ba ca vì vượt trần đúng một câu / một lượt mạng, đã sửa.
 
 ## Để bấm thử cuối
 - Head: HV có PA đang chạy, Chuyển lớp ngay sang lớp mà GV đó cũng dạy. Hạn Kết quả PA = thứ Năm sau đủ 4 tuần; Hoàn tác thì về hạn cũ.
