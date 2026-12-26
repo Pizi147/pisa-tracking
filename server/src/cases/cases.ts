@@ -34,7 +34,7 @@ import { currentCycle, cyclesOf } from '../fasttrack/cycles.ts';
 import { expectationFor } from '../fasttrack/scoring.ts';
 import { CASE_SAU_THI_SQL, dongHocVien, khoangTamDung } from '../students/tamDung.ts';
 import { activeClassOf, lopCuoiCuaLoTrinh } from '../yThuc/access.ts';
-import { isRatioCycle, nguongDatLop, programmeByCode, programmeCodeOfCycle } from '../normal/regular.ts';
+import { isRatioCycle, nguongDatLop, programmeByCode, programmeCodeOfCycle, tenBaiLop, tenBaiTu } from '../normal/regular.ts';
 import { KIND_CHON_BUOC, TRAN_CHU_DAI, locLienHe, ngayTheoGioVN } from '../../../shared/domain/index.ts';   // R1-L6: khoá chống trùng theo ngày VN
 import { chotTruocDoiNguoi } from '../phanTich/viecDaXong.ts';
 import { KHONG_CHU_SQL, TEN_CHU_SQL, chuCaseTheoKyNang, doiChuCua, suggestCaseOwner } from './owner.ts';
@@ -87,7 +87,7 @@ const demSosCha = <T extends { attemptId: number; xong: number; tong: number }>(
  * (chỉ mục `case_id` — thêm khoá phụ cho chắc khi câu cũ không có ORDER BY).
  */
 const NAP_CASE = {
-  ten: ['case-ten:', `SELECT m.case_id, m.attempt_no, a.kind, cl.programme_code AS ct,
+  ten: ['case-ten:', `SELECT m.case_id, m.attempt_no, a.kind, cl.bai_test, cl.programme_code AS ct,
               (SELECT cl2.programme_code FROM case_milestones m2 JOIN assessment_attempts a2 ON a2.id = m2.attempt_id JOIN classes cl2 ON cl2.id = a2.class_id
                 WHERE m2.case_id = m.case_id ORDER BY m2.id LIMIT 1) AS ct_goc
          FROM case_milestones m
@@ -154,13 +154,13 @@ export function caseTitleOf(c: {
   /* PR-LT2a: Case tự tạo từ Progress Test lớp thường = `[Progress Test] G+V không đạt` — không MT; OV-12c: kèm `[SOS n]` theo số môn trượt. */
   if (c.origin_kind === 'mock' && (latest?.kind === 'progress' || latest?.kind === 'final')) {
     const cat = c.category ?? categoryOf(c.topic);
-    return tenCaseThuong({ dot: latest.kind, giua: own || `${cat ? tenMonNgan(ctTen, cat) : caseCategoryLabel(cat)} không đạt`, sos: c.sos_level ?? null });
+    return tenCaseThuong({ dot: latest.kind, tenBai: tenBaiTu(latest.bai_test, latest.kind, latest.attempt_no), giua: own || `${cat ? tenMonNgan(ctTen, cat) : caseCategoryLabel(cat)} không đạt`, sos: c.sos_level ?? null });
   }
   if (own) return own;
   return caseTitle({
     category: c.category ?? categoryOf(c.topic),
     latestAttemptNo: latest?.attempt_no ?? null,
-    latestAttemptKind: latest?.kind ?? null,
+    latestAttemptKind: latest?.kind ?? null, tenBai: latest?.kind ? tenBaiTu(latest.bai_test, latest.kind, latest.attempt_no) : null,
     chuongTrinh: ctTen,
   });
 }
@@ -204,7 +204,7 @@ export function milestonesOf(caseId: number) {
     )
     .all(caseId) as any[])
     .map((m) => ({
-      id: m.id, kind: m.kind, attemptId: m.attempt_id, attemptNo: m.attempt_no, dot: m.attempt_kind ? nhanDot(m.attempt_kind, m.attempt_no) : null,
+      id: m.id, kind: m.kind, attemptId: m.attempt_id, attemptNo: m.attempt_no, dot: m.attempt_kind ? tenBaiLop(m.attempt_class_id, m.attempt_kind, m.attempt_no) ?? nhanDot(m.attempt_kind, m.attempt_no) : null,
       /* PR-UXF-b (G5): mốc MT bấm được tới đúng đợt (FT → hồ sơ Mock; lớp thường → bảng điểm lớp). */
       href: m.attempt_id ? duongDotTest({ id: m.attempt_id, kind: m.attempt_kind, classId: m.attempt_class_id }) : null,
       band: m.diem_dang_co, expectation: m.expectation, sosLevel: m.sos_level,
@@ -1090,11 +1090,11 @@ export function caseTopicsOf(p: Principal, studentId: number, cycleId?: number |
   const chuongTrinh: string | null = cycle ? cycle.programme_code ?? programmeCodeOfCycle(cycle.id) : null;
   /* PR-SOS (K3-23): kỹ năng đang có Case chờ xác nhận nguyên nhân — form "+ Case" chấm nhỏ nút đó và dẫn sang Xác nhận Case. */
   const mo = conn.prepare(`SELECT sc.id, sc.topic, sc.category, sc.sos_level, sc.title, sc.origin_kind, sc.kck, sc.detected_at, sc.dedup_key, sc.goc_programme_code,
-        a.attempt_no, a.kind AS attempt_kind, (SELECT COUNT(*) FROM case_interventions iv WHERE iv.case_id = sc.id) AS so_pa FROM sos_cases sc
+        a.attempt_no, a.kind AS attempt_kind, a.class_id AS lop_bai, (SELECT COUNT(*) FROM case_interventions iv WHERE iv.case_id = sc.id) AS so_pa FROM sos_cases sc
       LEFT JOIN assessment_attempts a ON a.id = sc.attempt_id WHERE sc.student_id = ? AND sc.status != 'done'`).all(studentId) as any[];
   const cho = new Set(awaitingCauseCaseIds(mo.map((c) => c.id as number)));
   const choNguyenNhan: Record<string, { caseId: number; mt: number | null; sos: number | null; dot: string | null }> = {};
-  for (const c of mo) if (cho.has(c.id)) choNguyenNhan[c.topic ?? c.category] = { caseId: c.id, mt: c.attempt_no ?? null, sos: c.sos_level ?? null, dot: c.attempt_kind ? nhanDot(c.attempt_kind, c.attempt_no ?? null) : null };   // lớp thường: `Progress Test` thay `MT2` (T58)
+  for (const c of mo) if (cho.has(c.id)) choNguyenNhan[c.topic ?? c.category] = { caseId: c.id, mt: c.attempt_no ?? null, sos: c.sos_level ?? null, dot: c.attempt_kind ? tenBaiLop(c.lop_bai, c.attempt_kind, c.attempt_no) ?? nhanDot(c.attempt_kind, c.attempt_no ?? null) : null };   // lớp thường: `Progress Test` thay `MT2` (T58)
   const topics = caseTopicsFor(ratio, chuongTrinh, programmeByCode(chuongTrinh)?.skills);
   /* OV-11d (HV-19): kỹ năng người xem ghi bù được ("Đã xong từ trước") — CÙNG quyền `recordIntervention` (`SOS_EDIT` theo kỹ năng, C02 giữ). */
   const ghiBuDuoc = topics.filter((t) => can(p, PERMISSIONS.SOS_EDIT, { classId: enr?.class_id ?? null, studentId, skill: t === 'tong_hop' ? undefined : t }));
@@ -3192,7 +3192,7 @@ export function caseDetail(p: Principal, caseId: number, kemTep = false) {
     summary: c.summary,
     headline: caseHeadline({
       summary: c.summary, originKind: c.origin_kind, sosLevel: c.sos_level, attemptNo: c.attempt_no ?? null,
-      attemptKind: c.attempt_kind ?? null,
+      attemptKind: c.attempt_kind ?? null, tenBai: tenBaiLop(c.attempt_class_id, c.attempt_kind, c.attempt_no),
     }),
     detectedAt: c.detected_at,
     reportedBy: c.reported_by === c.owner_user_id ? tenChu : c.reported_by ? docTen(c.reported_by)?.full_name ?? null : null,
@@ -3624,7 +3624,7 @@ function caseTrongPhamVi(p: Principal, f: CaseFilters): MappedCase[] {
       summary: r.summary,
       headline: caseHeadline({
         summary: r.summary, originKind: r.origin_kind, sosLevel: r.sos_level, attemptNo: r.attempt_no,
-        attemptKind: r.attempt_kind ?? null,
+        attemptKind: r.attempt_kind ?? null, tenBai: tenBaiLop(r.lop_bai, r.attempt_kind, r.attempt_no),
       }),
       /*
        * TÊN NGƯỜI DÙNG TỰ ĐẶT LUÔN THẮNG (mục 7.3).
@@ -3637,7 +3637,7 @@ function caseTrongPhamVi(p: Principal, f: CaseFilters): MappedCase[] {
       title: (r.title ?? '').trim() || caseTitle({
         category: r.category ?? categoryOf(r.topic),
         latestAttemptNo: latestAttemptByCase.get(r.id) ?? r.attempt_no ?? null,
-        latestAttemptKind: r.attempt_kind ?? null,
+        latestAttemptKind: r.attempt_kind ?? null, tenBai: tenBaiLop(r.lop_bai, r.attempt_kind, r.attempt_no),
         chuongTrinh: r.class_ct ?? null,
       }),
       /** MH2: mã chương trình của lớp Case (tên môn FOU G+V/P, Pre FOU Tổng hợp). */
@@ -4259,7 +4259,7 @@ type LuotCase = { id: number; kind: string; classId: number | null; dot: string;
 function luotTuJson(j: string | null | undefined): LuotCase | null {
   if (!j) return null;
   const a = JSON.parse(j);
-  return { id: a.id, kind: a.kind, classId: a.class_id ?? null, dot: nhanDot(a.kind, a.attempt_no ?? null), tuan: a.week_start ?? null };
+  return { id: a.id, kind: a.kind, classId: a.class_id ?? null, dot: tenBaiLop(a.class_id, a.kind, a.attempt_no) ?? nhanDot(a.kind, a.attempt_no ?? null), tuan: a.week_start ?? null };
 }
 /** PR-49 ③: cùng câu — `coTuyenPhoiHop` = lượt của Case có việc Phối hợp (tuyến `phoi_hop` tồn tại); web chỉ GET `/tuyen/phoi_hop/{lượt}` khi có (trước: 404 ngầm ở ~70 % Case từ Test). */
 function luotCuaCase(caseId: number): { luot: LuotCase | null; coTuyenPhoiHop: boolean } {

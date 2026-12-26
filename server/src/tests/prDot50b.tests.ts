@@ -561,6 +561,80 @@ export async function runPrDot50bTests(t: YThucTestKit) {
     const t2 = xem(h2); doi(t, 'FOU', '95'); bang(xem(h2), t2, 'TOAN2 → FOU');
   }));
 
+  /* ---------------------------------------------------------------- 50b-8 · Công việc, Tổng quan, hồ sơ GV, Case, Duyệt đọc tên riêng của bài */
+  const tongQuan: any = await import('../worklist/tongQuan.ts');
+  const { tongQuanMt }: any = await import('../worklist/tongQuanMt.ts');
+  const { gvTre }: any = await import('../worklist/gvTre.ts');
+  const { viecTheoEmCuaLop, viecTiepTheoCuaLop }: any = await import('../classes/viecTheoEm.ts');
+  const viecDaXong: any = await import('../phanTich/viecDaXong.ts');
+  const { rowsFor }: any = await import('../worklist/metrics.ts');
+  const { hopChoDuyet }: any = await import('../duyet/yeuCau.ts');
+  /** Chỉ các dòng nói về lớp / HV của ca kiểm (`dau`) trong một kết quả. */
+  const cuaLop = (v: any, dau: RegExp): any => (Array.isArray(v) ? v.filter((x) => dau.test(chuoi(x) ?? '')).map((x) => cuaLop(x, dau)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Array.isArray(x) || x && typeof x === 'object' ? cuaLop(x, dau) : x])) : v);
+  const TEN_CU = /Progress Test|Final Test|"(Progress|Final|Test)[" ]|Checkpoint \d/;
+  /* Bỏ: gợi ý chung của nhóm việc (`groups`), "Báo cáo Progress / Final" là tên loại Báo cáo PH ([XM]). */
+  const conTenCu = (dau: string, ds: Record<string, unknown>, loc: RegExp) => Object.entries(ds).flatMap(([k, v]) => { const s = (chuoi(cuaLop(v && 'groups' in (v as any) ? { ...(v as any), groups: null } : v, loc)) ?? '').replace(/Báo cáo (Progress|Final)( Test)?|"viec":"(Báo cáo PH|Theo dõi báo cáo)","dau":"(Progress|Final)"/g, '…'), m = TEN_CU.exec(s); return m ? [`${dau} · ${k}: …${s.slice(Math.max(0, m.index - 110), m.index + 60)}`] : []; });
+  const docViec = (lop: number, hv: number): Record<string, unknown> => {
+    const gv = loadPrincipal(GV1), vp = loadPrincipal(one(`SELECT ur.user_id AS id FROM user_roles ur JOIN users u ON u.id = ur.user_id WHERE ur.role_id = (SELECT id FROM roles WHERE key = 'office_admin') AND ur.branch_id = ? AND ur.status = 'active' AND u.status = 'active' LIMIT 1`, MB).id), ra: Record<string, unknown> = {}, bai = all(`SELECT id FROM assessment_attempts WHERE class_id = ? AND status != 'cancelled'`, lop).map((r) => r.id), cs = all('SELECT id FROM sos_cases WHERE student_id = ?', hv).map((r) => r.id);
+    const pa = all('SELECT iv.id FROM case_interventions iv JOIN sos_cases sc ON sc.id = iv.case_id WHERE sc.student_id = ?', hv).map((r) => r.id);
+    for (const [k, fn] of Object.entries({
+      'GV Công việc': () => mywork.myWork(gv, {}), 'Head Công việc': () => mywork.myWork(P.mbManager, { nguoi: 'tat-ca' }), 'Admin Công việc': () => mywork.myWork(vp, { nguoi: 'tat-ca' }),
+      'tên việc': () => ({ items: [...mywork.myWork(gv, {}).items, ...mywork.myWork(P.mbManager, { nguoi: 'tat-ca' }).items].map((i: any) => ({ ...i, ten: d.tenViecDu(i) })) }),
+      'việc theo HV': () => viecTheoEmCuaLop(P.mbManager, lop), 'việc tiếp': () => viecTiepTheoCuaLop(P.mbManager, lop),
+      'đã xong': () => viecDaXong.daXongCua(gv, {}), 'vừa xong': () => viecDaXong.vuaXongCuaToi(gv),
+      'lớp tôi dạy': () => tongQuan.lopToiDay(gv, { ct: 'thuong' }), 'Test sắp tới': () => tongQuan.testSapToiCuaGv(gv).filter((x: any) => x.classId === lop).map((x: any) => ({ ...x, lop })), 'PA đang chạy': () => tongQuan.sapToiCuaGv(gv),
+      'Mock Test': () => tongQuanMt(vp, {}), 'GV trễ (Admin)': () => gvTre(vp, {}), 'GV trễ (Head)': () => gvTre(P.mbManager, { gv: GV1, ct: 'thuong' }),
+      'dòng bài': () => rowsFor('dot-test', bai, undefined, P.mbManager), 'dòng ô điểm': () => rowsFor('bai', bai.flatMap((id) => all('SELECT skill FROM attempt_skills WHERE attempt_id = ?', id).map((s) => d.baiId(id, s.skill))), undefined, P.mbManager),
+      'dòng Case': () => rowsFor('case', cs, undefined, P.mbManager), 'dòng PA': () => rowsFor('phuong-an', pa, undefined, P.mbManager),
+      'Case': () => cases.listCases(P.admin, { studentId: hv }), 'một Case': () => cs.map((id: number) => cases.caseDetail(P.admin, id)), 'chờ duyệt': () => hopChoDuyet(P.mbManager, {}),
+      'hồ sơ GV': () => hoSoGv.hoSoGiaoVien(P.mbManager, GV1), 'hồ sơ GV · việc': () => hoSoGv.oHoSoGv(P.mbManager, GV1, { cot: 'viec' }), 'hồ sơ GV · chưa nhập': () => hoSoGv.oHoSoGv(P.mbManager, GV1, { cot: 'chua-nhap' }),
+      'Tổng quan': () => tongQuanV5.tongQuanV5(P.mbManager, { branchId: MB, ct: 'thuong' }), 'Hồ sơ HV': () => profile.studentProfile(P.admin, hv),
+    } as Record<string, () => unknown>)) { xoaNho(); ra[k] = fn(); }
+    return ra;
+  };
+  const LOP95 = /9[56]"|Thử /;
+  check('50b-8 · TOAN2: bài kế tiếp ở "Lớp của tôi" đúng bài, đúng tuần; việc Chấm Test, quá hạn, hồ sơ GV ghi "Unit 1"', thu(() => {
+    luuCt({ taoMoi: true });
+    const lop = taoLop('TOAN2', '95', 3, MON2), hv = themHv(lop, 'Thử Việc'), gv = loadPrincipal(GV1);
+    conn.prepare('UPDATE teacher_assignments SET effective_from = ? WHERE class_id = ?').run(W(-4), lop); conn.prepare('UPDATE enrollments SET started_at = ? WHERE class_id = ?').run(W(-4), lop); xoaNho();
+    const ke = () => { xoaNho(); return tongQuan.testSapToiCuaGv(gv).find((x: any) => x.classId === lop).testKeTiep; };
+    bang(ke(), `Unit 1 · ${d.tuanLich(W(1), TODAY)}`, 'bài kế là Unit 1, không phải bài cuối');
+    const l96 = taoLop('TOAN2', '96', 6, MON2);
+    keHoach.xepMoiThuong(P.mbManager, { classId: l96, studentId: themHv(l96, 'Thử Trễ'), kind: 'cp1010', tuan: deu(-3), force: true }); xoaNho();   // Unit 1 thi ba tuần trước, chưa ai chấm
+    conn.prepare('UPDATE teacher_assignments SET effective_from = ? WHERE class_id = ?').run(W(-6), l96); conn.prepare('UPDATE enrollments SET started_at = ? WHERE class_id = ?').run(W(-6), l96); xoaNho();
+    const doc: any = docViec(lop, hv);
+    bang(conTenCu('TOAN2', doc, LOP95), [], 'còn tên cũ');
+    const viec = doc['tên việc'].items.filter((i: any) => i.group === 'score' && /9[56]$/.test(i.classCode));
+    assert(viec.length && viec.every((i: any) => i.ten.dau === 'Unit 1'), `tên việc Chấm Test: ${chuoi(viec.map((i: any) => i.ten))}`);
+    for (const k of ['GV Công việc', 'GV trễ (Head)', 'dòng bài', 'dòng ô điểm']) assert(/Unit 1/.test(chuoi(cuaLop(doc[k], LOP95))), `${k}: không có Unit 1`);
+  }));
+  check('50b-8 · FOU đặt tên "Giữa kỳ": Case, PA, việc, dòng họp, Duyệt, hồ sơ HV đều ghi "Giữa kỳ"', thu(() => {
+    const BON = ['listening', 'speaking', 'reading', 'writing'], lop = taoLop('FOU', '95', 4, BON);
+    conn.prepare('UPDATE classes SET bai_test = ? WHERE id = ?').run(chuoi({ bai: [{ k: 'progress', ten: 'Giữa kỳ' }, { k: 'final', ten: 'Cuối kỳ' }] }), lop); xoaNho();
+    const hv = themHv(lop, 'Thử Case');
+    cham(luotCua(hv).find((v) => v.kind === 'progress').id, { listening: [5, 25], speaking: [5, 25], reading: [5, 25], writing: [20, 25] });
+    assert(all('SELECT id FROM sos_cases WHERE student_id = ?', hv).length === 3, 'ba Case');
+    const doc: any = docViec(lop, hv);
+    bang(conTenCu('FOU', doc, LOP95), [], 'còn tên cũ');
+    const viec = doc['tên việc'].items.filter((i: any) => i.studentName === 'Thử Case' && i.caseId);
+    assert(viec.length && viec.every((i: any) => i.ten.dau === 'Giữa kỳ'), `tên việc Case: ${chuoi(viec.map((i: any) => i.ten))}`);
+  }));
+  check('50b-8 · đổi chương trình lớp TOAN2 → FOU → TOAN2: bài cũ vẫn đúng tên, bài chưa điểm còn cột ở Kế hoạch Test; đổi về thì như trước', thu(() => {
+    luuCt({ taoMoi: true });
+    const doi = (programmeCode: string) => { voiXacNhan(() => thongTinLop.capNhatThongTinLop(P.admin, lop, { programmeCode, so: '95' })); xoaNho(); clearScoringModeCache(); };
+    const lop = taoLop('TOAN2', '95', 4, MON2), hv = themHv(lop, 'Thử Đổi ba'), [u1] = luotCua(hv), cot = () => { xoaNho(); return keHoach.luoiThuong(P.mbManager, lop, TODAY).cot.map((c: any) => [c.nhan, ...(c.bo ? ['bỏ'] : [])]); };
+    cham(u1.id, { 'm:Toán': [5, 10], 'm:Lý': [9, 10] });
+    const truoc = one('SELECT bai_test b FROM classes WHERE id = ?', lop).b, cot0 = cot();
+    doi('FOU');
+    bang(cot(), [['Progress Test'], ['Final Test'], ['Unit 1', 'bỏ'], ['Unit 2', 'bỏ']], 'cột sau khi sang FOU');
+    const luoi = keHoach.luoiThuong(P.mbManager, lop, TODAY).hang[0].dot; assert(luoi.cp1020.attemptId && luoi.cp1020.kn['m:Toán'], `Unit 2 còn lịch từng môn: ${chuoi(luoi.cp1020)}`);
+    bang(regular.tenBaiLop(lop, 'checkpoint', 1010), 'Unit 1', 'tên bài cũ');
+    assert(/Unit 1/.test(chuoi(profile.studentProfile(P.admin, hv))), 'hồ sơ HV còn Unit 1');
+    doi('TOAN2'); bang([d.docBaiTest(one('SELECT bai_test b FROM classes WHERE id = ?', lop).b).bai.filter((b: any) => !b.bo), cot()], [d.docBaiTest(truoc).bai, cot0], 'đổi về');
+    const fou = taoLop('FOU', '96', 2, ['listening', 'speaking', 'reading', 'writing']); voiXacNhan(() => thongTinLop.capNhatThongTinLop(P.admin, fou, { programmeCode: 'BE', so: '96' }));
+    bang(one('SELECT bai_test b FROM classes WHERE id = ?', fou).b, null, 'FOU → BE không ghi gì thêm');
+  }));
+
   const { lichSu }: any = await import('../platform/lichSu.ts');
   check('50b-R · Lịch sử lớp ghi đúng tên bài vừa dời; bản chụp có phần tử hỏng không làm sập màn', thu(() => {
     luuCt({ taoMoi: true });
