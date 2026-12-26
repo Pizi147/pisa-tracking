@@ -248,7 +248,9 @@ export function dongThoiGian(emIds: readonly number[], trang: Map<number, EmYThu
   const nhacVaoLan = new Map(emIds.flatMap((sid) => [...daVaoLan(trang.get(sid))]));
   const tenVp = new Map<number, string>();   // UI-3 (mockup K6): tên vi phạm của mỗi lần xử lý — từ chính danh sách đã đọc, không thêm câu
   const ngayGhi = new Map<number, string>();
-  for (const v of violationsOfStudents(emIds)) {
+  const dsVp = violationsOfStudents(emIds);
+  if (o.p) napTruocPhamVi(dsVp.filter((v) => v.rutLuc).map((v) => v.studentId));   // Đợt 40b: cờ `coTheKhoiPhuc` hỏi quyền từng HV
+  for (const v of dsVp) {
     tenVp.set(v.id, v.ten); ngayGhi.set(v.id, v.reportedOn);
     if (!trongChuoi(v.studentId, v.cycleId)) continue;
     out.push({

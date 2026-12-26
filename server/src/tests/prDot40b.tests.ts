@@ -246,17 +246,17 @@ export async function runPrDot40bTests(t: YThucTestKit) {
     };
     nhac(true); nhac(false);
   });
-  check('40b-4e · số câu: Khôi phục, Hoàn tác dưới trần; cờ ở bảng lớp, hồ sơ không thêm câu theo số vi phạm đã rút của một HV', () => {
+  check('40b-4e · số câu: Khôi phục, Hoàn tác dưới trần; cờ ở bảng lớp thêm một câu cho cả lớp, không theo số HV, hồ sơ không theo số vi phạm đã rút', () => {
+    const cau = (fn: () => unknown) => { xoaNho(); const s = soCauSql(); fn(); return soCauSql() - s; };
     const { sid, v } = daRut(); ghi(sid); ghi(sid);
-    const dem2 = (fn: () => unknown) => { xoaNho(); const s = soCauSql(); fn(); return soCauSql() - s; };
-    const kp = dem2(() => xu.khoiPhucViPham(gvcn, v)), ht = dem2(() => xu.hoanTacKhoiPhuc(gvcn, v));
-    const bang = () => dem2(() => trongBoNho(() => board.bangYThucLop(gvcn, lop))), hs = () => dem2(() => trongBoNho(() => xu.yThucHocVien(gvcn, sid)));
-    const rut = (dk: string) => { conn.prepare(`UPDATE violations SET chi_nhac = 1, rut_luc = ? WHERE student_id = ? ${dk}`).run(new Date().toISOString(), sid); return [bang(), hs()]; };
-    conn.prepare('DELETE FROM violations WHERE student_id = ? AND id != ? AND id != (SELECT MAX(id) FROM violations)').run(sid, v);
-    const con = ghi(sid); conn.prepare('UPDATE violations SET chi_nhac = 1 WHERE student_id = ? AND id != ?').run(sid, v); bang();
-    const b1 = bang(), h1 = hs(), [b3, h3] = rut(`AND id != ${con}`);
-    console.log(`    [đo] Khôi phục ${kp} · Hoàn tác ${ht} câu · bảng lớp ${b1} (1 dòng rút) → ${b3} (2 dòng) · hồ sơ ${h1} → ${h3}`);
-    assert(kp <= TRAN_GHI_LO.khoiPhucRut && ht <= TRAN_GHI_LO.hoanTacKhoiPhucRut && b3 <= b1 && h3 <= h1, 'vượt trần');
+    const kp = cau(() => xu.khoiPhucViPham(gvcn, v)), ht = cau(() => xu.hoanTacKhoiPhuc(gvcn, v));
+    const ems = [emMoi(), emMoi(), emMoi()], ids = ems.flatMap((s) => [ghi(s, { chiNhac: true }), ghi(s, { chiNhac: true })]);
+    const rut = (n: number) => { for (const id of ids.slice(0, n)) conn.prepare('UPDATE violations SET rut_luc = ? WHERE id = ?').run(new Date().toISOString(), id); xoaNho(); };
+    const bang = (p: any) => cau(() => trongBoNho(() => board.bangYThucLop(p, lop))), hs = () => cau(() => trongBoNho(() => xu.yThucHocVien(gvcn, ems[0])));
+    for (const p of [gvcn, gvbm, P.mbManager]) bang(p);
+    const b0 = [gvcn, gvbm, P.mbManager].map(bang), h0 = hs(); rut(1); const h1 = hs(); rut(5); const b5 = [gvcn, gvbm, P.mbManager].map(bang);
+    console.log(`    [đo] Khôi phục ${kp} · Hoàn tác ${ht} câu · bảng lớp GVCN, GV, Head ${b0} → ${b5} (3 HV, 5 dòng rút thêm) · hồ sơ ${h0} → ${h1}`);
+    assert(kp <= TRAN_GHI_LO.khoiPhucRut && ht <= TRAN_GHI_LO.hoanTacKhoiPhucRut && b5.every((n, i) => n <= b0[i] + 1) && h1 <= h0 + 1, 'vượt trần');
   });
 
   // ---------------------------------------------------------------- Việc 5: tin cho TVV nói rõ vi phạm nào

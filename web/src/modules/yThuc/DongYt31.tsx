@@ -114,7 +114,7 @@ export function NutKhoiPhucRut({ id, ten, onXong }: { id: number; ten: string; o
   const khoiPhuc = useKhoiPhucRut(onXong);
   const [busy, setBusy] = useState(false);
   return <button type="button" className="btn btn-sm min-h-[44px] shrink-0 sm:min-h-[26px]" disabled={busy} aria-label={t('Khôi phục {ten}', { ten: dich(ten) })}
-    onClick={() => { setBusy(true); void khoiPhuc({ id, ten }).finally(() => setBusy(false)); }}>{t('Khôi phục')}</button>;
+    onClick={() => { setBusy(true); void khoiPhuc(id).finally(() => setBusy(false)); }}>{t('Khôi phục')}</button>;
 }
 
 /** PR-D (mockup v44 D6): ô "Bước đang làm" của bảng lớp — tên bước bấm được, dưới là người · "+n bước"; không chuỗi chấm. */
