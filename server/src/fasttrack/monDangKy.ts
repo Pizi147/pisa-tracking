@@ -47,20 +47,20 @@ export function docMon(mon: MonVao): string | null {
 }
 
 /**
- * Ai đổi được môn (chủ SP 26/10 đêm): QL, Quản trị, GVCN (`student.edit` theo phạm vi) và phía TVV (vai TVV / CX — N52, `student.edit_more` đúng chi nhánh).
+ * Ai đổi được môn (chủ SP 26/10 đêm): QL, Quản trị, GVCN (`student.edit` theo phạm vi) và phía TVV (vai TVV / CX — N52, `student.edit_more` đúng chi nhánh); N499 ①: + Admin chi nhánh em.
  * GV bộ môn không đổi được.
  */
 export function duocDoiMon(p: Principal, ctx: { studentId?: number; classId?: number }): boolean {
   return can(p, PERMISSIONS.STUDENT_EDIT, ctx)
-    || p.grants.some((g) => grantPhiaTvv(g) && can({ ...p, grants: [g] }, PERMISSIONS.STUDENT_EDIT_MORE, ctx));
+    || p.grants.some((g) => grantPhiaTvv(g) && can({ ...p, grants: [g] }, PERMISSIONS.STUDENT_EDIT_MORE, ctx))
+    || laAdminCua(p, ctx);
 }
 
 /**
- * Ai đổi được LỘ TRÌNH của em (LO-TRINH-THEO-HV + [XM 2] chủ SP 11/11 "GVCN/ TVV/ Admin/ QL"): bốn vai đổi Môn học (`duocDoiMon`) + Admin chi nhánh em.
- * Admin không đổi Môn học.
+ * Ai đổi được LỘ TRÌNH của em (LO-TRINH-THEO-HV + [XM 2] chủ SP 11/11 "GVCN/ TVV/ Admin/ QL"): đúng các vai đổi Môn học (N499 ①: Admin đổi được cả hai).
  */
 export function duocDoiLoTrinh(p: Principal, ctx: { studentId?: number; classId?: number }): boolean {
-  return duocDoiMon(p, ctx) || laAdminCua(p, ctx);
+  return duocDoiMon(p, ctx);
 }
 
 export function apMonDangKy(p: Principal, cycleId: number, monVao: MonVao, o: { xemTruoc?: boolean; ngay?: string } = {}): TomTatMon {

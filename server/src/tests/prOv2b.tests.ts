@@ -160,7 +160,7 @@ export async function runPrOv2bTests(t: YThucTestKit) {
     });
   });
 
-  check('OV2b-6 · Target: QL có lý do → đổi ngay; thiếu lý do → 400; GVCN → Đề xuất sửa, Target chưa đổi; Admin → 403 (TVV sửa được: OV-8b)', () => {
+  check('OV2b-6 · Target: QL có lý do → đổi ngay; thiếu lý do → 400; GVCN → Đề xuất sửa, Target chưa đổi; Admin sửa như QL (N499 ①; TVV: OV-8b)', () => {
     thu(() => {
       const v = V();
       const c0 = cycles.cycleById(em.cycleId);
@@ -172,8 +172,9 @@ export async function runPrOv2bTests(t: YThucTestKit) {
       deXuat.guiDeXuatSua(v.GVCN, em.id, { truong: 'target', moi: lai, lyDo: 'HV tiến bộ nhanh' });
       assert(cycles.cycleById(em.cycleId).target_score === moi, 'GVCN đề xuất mà Target đã đổi');
       assert(one(`SELECT 1 FROM yeu_cau_duyet WHERE hoc_vien_id = ? AND doi_tuong_loai = 'student:target' ORDER BY id DESC LIMIT 1`, em.id), 'không có thẻ Đề xuất sửa');
-      /* OV-8b (chủ SP 13/10): TVV sửa Target như QL (prOv8b.tests OV8b-2) — Admin vẫn không. */
-      assert(loi(() => cycles.reviseTarget(v.Admin, em.cycleId, { newTarget: lai, reason: 'x' }))?.status === 403, 'Admin đổi Target phải 403');
+      /* OV-8b (chủ SP 13/10): TVV sửa Target như QL (prOv8b.tests OV8b-2); N499 ①: Admin chi nhánh em cũng vậy. */
+      cycles.reviseTarget(v.Admin, em.cycleId, { newTarget: lai, reason: 'x' });
+      assert(cycles.cycleById(em.cycleId).target_score === lai, 'Admin đổi Target không ăn');
     });
   });
 

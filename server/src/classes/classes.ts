@@ -7,7 +7,7 @@ import { mondayOf } from '../platform/week.ts';
 import { badRequest, forbidden, loi as loiCo, notFound, nowIso } from '../util.ts';
 import { ganChuCaseThieu, type NhanViec } from '../cases/owner.ts';
 import {
-  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocSuaLichLop, duocSuaThongTinLop, duocThemHv, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, phanCongGvDuoc, require_, scopeFor, vaiTaiChiNhanh,
+  bangLop, can, classScopeSql, coTheXemLuotCham, emChiXemBoTro, defaultWorkScope, duocDoiChuongTrinhLop, duocKetThucLop, duocSuaLichLop, duocSuaThongTinLop, duocThemHv, editableSkills, hasAssignment, hvRoiLop, isCoreTeacherOf, laAdminCua, lopDayDu, moXemCaCn, mySkills, napTruocPhamVi, phanCongGvDuoc, require_, scopeFor, vaiTaiChiNhanh,
   type Principal,
 } from '../permissions.ts';
 import { writeAudit } from '../platform/audit.ts';
@@ -978,10 +978,9 @@ function classOverviewThat(p: Principal, classId: number) {
       /* RKC-4b (PTA 07/11): thao tác VÒNG ĐỜI theo quyền như lớp đang chạy — bấm thì hỏi "Mở lại lớp để …?" rồi mở (web `DauTrangLop`, phân công:
          máy chủ `luuPhanCong`). Xếp tuần MT giữ tắt (Kế hoạch Test chỉ lớp đang chạy). */
       canPlanWeek: false,
-      /* Admin (N496 ⑪) chưa mở lại được lớp đã kết thúc nên không có nút ở đây — hỏi `student.add`, không phải `duocThemHv`. */
-      canAddStudents: can(p, PERMISSIONS.STUDENT_ADD, { classId }),
-      canAssign: can(p, PERMISSIONS.CLASS_ASSIGN, { classId }),
-      canAssignSubject: can(p, PERMISSIONS.CLASS_ASSIGN, { classId }) || can(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId }),
+      canAddStudents: duocThemHv(p, classId),
+      canAssign: phanCongGvDuoc(p, { classId }),
+      canAssignSubject: phanCongGvDuoc(p, { classId }) || can(p, PERMISSIONS.CLASS_ASSIGN_SUBJECT, { classId }),
       canEditProgress: duocSuaThongTinLop(p, classId),
       /** RA-2511 Q3 (N52): ô Chương trình / Lịch MT mặc định ở Thông tin lớp — CX không đổi (`duocDoiChuongTrinhLop`). */
       canDoiChuongTrinh: duocDoiChuongTrinhLop(p, classId),
@@ -1040,11 +1039,11 @@ function classOverviewThat(p: Principal, classId: number) {
       /** OV-13i: nút / mục ⋯ "Sửa thông tin học viên" (cả lớp) — cùng hàm máy chủ kiểm ở `/classes/:id/sua-ca-lop`. */
       coTheSuaCaLop: duocSuaCaLop(p, { classId }),
     }),
-      /** ⋮ Xoá lớp / Kết thúc lớp — Quản lý của lớp hoặc Quản trị (OV-12a: Quản lý xoá được lớp trống); máy chủ kiểm lại ở từng đường. */
+      /** ⋮ Xoá lớp — Quản lý của lớp hoặc Quản trị (OV-12a: Quản lý xoá được lớp trống); máy chủ kiểm lại ở từng đường. */
       coTheXoaKetThuc: can(p, PERMISSIONS.CLASS_EDIT, { classId }),
-      /** PR-LUI-b (06/10): Quản lý của lớp cũng Kết thúc lớp / Mở lại lớp được (Xoá lớp vẫn chỉ Quản trị). `coTheMoLaiLop` nằm ngoài nhánh `finished`: lớp đã đóng thì mọi cờ khác false. */
-      coTheKetThucLop: !finished && can(p, PERMISSIONS.CLASS_EDIT, { classId }),
-      coTheMoLaiLop: finished && can(p, PERMISSIONS.CLASS_EDIT, { classId }),
+      /** PR-LUI-b (06/10): Quản lý của lớp — N499 ①: cả Admin chi nhánh — cũng Kết thúc lớp / Mở lại lớp được (Xoá lớp vẫn chỉ Quản trị). `coTheMoLaiLop` nằm ngoài nhánh `finished`: lớp đã đóng thì mọi cờ khác false. */
+      coTheKetThucLop: !finished && duocKetThucLop(p, classId),
+      coTheMoLaiLop: finished && duocKetThucLop(p, classId),
       /** PR-02 (HL-10 / Q4): lớp đã kết thúc chỉ người có quyền sửa sau hoàn tất (Quản lý) còn nút Nhập điểm — cùng hàm với máy chủ `kiemLopKetThuc`. */
       coTheSuaDiemKetThuc: finished && quyenSuaSauHoanTat(p, classId),
       /** PR-DL: ⋮ "Điểm MT cả lớp" + khối cuối trang — cùng luật `requireXemLuotCham` của `/classes/:id/diem-theo-luot`. */

@@ -9,7 +9,7 @@ import {
 import { demoToday } from '../demoConfig.ts';
 import { closeCasesBySystem } from '../cases/systemClose.ts';
 import { HttpError, badRequest, chuTuDo, forbidden, isIsoDate, kiemKieuO, notFound, nowIso, loi as loiHttp } from '../util.ts';
-import { can as coQuyen, require_, vaiVoiEm, type Ctx, type Principal } from '../permissions.ts';
+import { can as coQuyen, laAdminCua, require_, vaiVoiEm, type Ctx, type Principal } from '../permissions.ts';
 import { addJourney, writeAudit } from '../platform/audit.ts';
 import { ensurePeriod, mondayOf, periodById } from '../platform/week.ts';
 import { apLichMacDinh, doiMtTheoTuan, mtSeDoi, type MtSeDoi } from '../classes/schedule.ts';
@@ -344,11 +344,11 @@ export function updateCycle(p: Principal, cycleId: number, patch: any, o?: { /**
   const coSua = coQuyen(p, PERMISSIONS.STUDENT_EDIT, { studentId: c.student_id });
   const giaoMo = coSua ? [] : truongGiaoLoTrinh(p, c);
   if (!coSua) {
-    /* PR-OV2a: Admin, TVV, CX chỉ sửa dự kiến thi ở lộ trình (Target, ghi chú, trạng thái: 403).
-       [XM-C1] (chủ SP 13/11): TVV chi nhánh em sửa thêm Tuần bắt đầu — cùng phạm vi đổi Môn học (`duocDoiMon`); CX, Admin không. */
+    /* PR-OV2a: Admin, TVV, CX chỉ sửa dự kiến thi ở lộ trình (Target đi `reviseTarget`; trạng thái: 403).
+       [XM-C1] (chủ SP 13/11): TVV chi nhánh em sửa thêm Tuần bắt đầu — cùng phạm vi đổi Môn học (`duocDoiMon`). N499 ①: Admin chi nhánh em sửa Tuần bắt đầu + ghi chú lộ trình. */
     const info = coQuyen(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId: c.student_id });
     if (!info && !giaoMo.length) require_(p, PERMISSIONS.STUDENT_EDIT_INFO, { studentId: c.student_id });
-    const duoc = [...(info ? ['examDate', 'examMonth', 'examPeriodId', 'soMt', ...(duocDoiMon(p, { studentId: c.student_id }) ? ['startWeek', 'startPeriodId'] : [])] : []), ...giaoMo];
+    const duoc = [...(info ? ['examDate', 'examMonth', 'examPeriodId', 'soMt', ...(duocDoiMon(p, { studentId: c.student_id }) ? ['startWeek', 'startPeriodId'] : []), ...(laAdminCua(p, { studentId: c.student_id }) ? ['note'] : [])] : []), ...giaoMo];
     if (Object.keys(patch ?? {}).some((k) => !duoc.includes(k))) throw forbidden(CHI_SUA_THONG_TIN);
   }
   /* N239: Số lượng MT — trống = mặc định lộ trình (NULL), có số thì nguyên 1–20 (cùng luật ô nhập HV). */
@@ -641,8 +641,8 @@ export function targetRevisions(cycleId: number) {
  * đi, và mỗi lần đổi phải có LÝ DO — nếu không, vài tháng sau không ai còn biết vì sao
  * Target của em này lại khác trong hồ sơ.
  */
-/** OV-8b / OV-13i: ai đổi được Target — QL (`cycle.edit`) hoặc TVV / CX (`student.edit_more`) đúng phạm vi. Một luật cho Sửa một HV, Sửa cả lớp, cờ panel. */
-export const duocDoiTarget = (p: Principal, ctx: Ctx) => coQuyen(p, PERMISSIONS.CYCLE_EDIT, ctx) || coQuyen(p, PERMISSIONS.STUDENT_EDIT_MORE, ctx);
+/** OV-8b / OV-13i: ai đổi được Target — QL (`cycle.edit`) hoặc TVV / CX (`student.edit_more`), N499 ①: hoặc Admin chi nhánh em. Một luật cho Sửa một HV, Sửa cả lớp, cờ panel. */
+export const duocDoiTarget = (p: Principal, ctx: Ctx) => coQuyen(p, PERMISSIONS.CYCLE_EDIT, ctx) || coQuyen(p, PERMISSIONS.STUDENT_EDIT_MORE, ctx) || laAdminCua(p, ctx);
 
 /**
  * OV-13o: đổi Target THEO CÁCH NÀY có bị chặn không — một luật cho lúc lưu (`reviseTarget`) và xem trước Sửa cả lớp (báo từng dòng).

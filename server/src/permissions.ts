@@ -979,19 +979,20 @@ export function laAdminCua(p: Principal, ctx: Ctx): boolean {
 }
 
 /**
- * N461 (chủ SP 25/12): ai đổi được GV của lớp — `class.assign`, hoặc Admin đúng chi nhánh ở lớp đang chạy (lớp đã kết thúc phải Mở lại trước, đòi `class.edit`).
+ * N461 (chủ SP 25/12): ai đổi được GV của lớp — `class.assign`, hoặc Admin đúng chi nhánh. Lớp đã kết thúc: lúc lưu hỏi Mở lại lớp (`duocKetThucLop`, N499 ①).
  * Quyền HẸP: không cấp `class.assign` cho Admin vì quyền đó còn mở sửa kỹ năng hồ sơ GV, gán BPXL, việc "Case chưa có người".
  */
-export const phanCongGvDuoc = (p: Principal, ctx: Ctx): boolean => can(p, PERMISSIONS.CLASS_ASSIGN, ctx)
-  || (laAdminCua(p, ctx) && !(ctx.classId && lopDayDu().get(ctx.classId)?.status === 'finished'));
+export const phanCongGvDuoc = (p: Principal, ctx: Ctx): boolean => can(p, PERMISSIONS.CLASS_ASSIGN, ctx) || laAdminCua(p, ctx);
 
 /** N496 ⑪ (chủ SP 26/12): ai tạo được lớp ở chi nhánh — `class.create`, hoặc Admin phụ trách chi nhánh đó (quyền HẸP suy từ vai, N143: không cấp `class.create`). */
 export const duocTaoLop = (p: Principal, branchId: number): boolean => can(p, PERMISSIONS.CLASS_CREATE, { branchId }) || laAdminCua(p, { branchId });
 
 /** N496 ⑪: ai thêm được HV vào lớp — `student.add` (GVCN: lớp mình), hoặc Admin chi nhánh lớp. Xoá HV vẫn `cycle.edit`. */
 export const duocThemHv = (p: Principal, classId: number): boolean => can(p, PERMISSIONS.STUDENT_ADD, { classId }) || laAdminCua(p, { classId });
-/** N496 ⑪: ai sửa được số lớp, chương trình ở Thông tin lớp — `class.edit`, hoặc Admin chi nhánh lớp. KHÔNG mở ghi chú lớp, Cuối khoá, kết thúc / mở lại / xoá lớp. */
+/** N496 ⑪: ai sửa được số lớp, chương trình ở Thông tin lớp — `class.edit`, hoặc Admin chi nhánh lớp. N499 ①: cả ghi chú lớp. KHÔNG mở Cuối khoá, xoá lớp. */
 export const duocSuaThongTinLop = (p: Principal, classId: number): boolean => can(p, PERMISSIONS.CLASS_EDIT, { classId }) || laAdminCua(p, { classId });
+/** N499 ① (chủ SP 26/12): ai kết thúc / mở lại được lớp — `class.edit`, hoặc Admin chi nhánh lớp. Xoá lớp vẫn chỉ `class.edit` (N143). */
+export const duocKetThucLop = (p: Principal, classId: number): boolean => can(p, PERMISSIONS.CLASS_EDIT, { classId }) || laAdminCua(p, { classId });
 
 /** N286 (chủ SP 19/12): TVV (`consultant`) được gán chi nhánh của em / lớp — chỉ mở Chuyển lớp (`duocChuyenLop`); tách khỏi `laAdminCua` để không kéo quyền khác của Admin. */
 export function laTvvChiNhanh(p: Principal, ctx: Ctx): boolean {

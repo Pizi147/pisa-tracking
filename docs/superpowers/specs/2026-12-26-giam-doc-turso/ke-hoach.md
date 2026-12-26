@@ -1,4 +1,4 @@
-# Đợt 48 · Giảm dòng đọc Turso và compute (N501)
+# Đợt 48 · Giảm dòng đọc Turso và compute (N502)
 
 Nối tiếp `../2026-12-24-giam-compute-triet-de/` (Đợt 28). Đợt 28 giảm **số lượt đi về** tới Turso; đợt này giảm **số dòng mỗi câu phải đọc**.
 

@@ -948,6 +948,7 @@ export function taoLopHangLoat(p: Principal, input: { rows: unknown; idempotency
   const rows: DongTaoLop[] = raw.map((r: any, i) => ({
     ...(r && typeof r === 'object' ? r : {}), dong: i + 1, branchId: Number(r?.branchId),
     startPeriodId: r?.startPeriodId == null || r?.startPeriodId === '' ? null : Number(r.startPeriodId),
+    previousClassId: r?.previousClassId == null ? null : Number(r.previousClassId),
   }));
   for (const r of rows) {
     if (!duocTaoLop(p, r.branchId)) require_(p, PERMISSIONS.CLASS_CREATE, { branchId: r.branchId }, `Dòng ${r.dong}: bạn không có quyền tạo lớp ở chi nhánh này.`);
@@ -956,6 +957,12 @@ export function taoLopHangLoat(p: Principal, input: { rows: unknown; idempotency
     }
   }
   const conn = db();
+  /* Lớp trước (nối từ Chuyển lớp / Cuối khoá): phải ở chi nhánh người này tạo lớp được — nối lớp nơi khác thì lớp đó thành "đã có lớp học tiếp", không xoá được. */
+  for (const id of new Set(rows.map((r) => r.previousClassId).filter((x) => x != null))) {
+    const truoc = conn.prepare('SELECT branch_id FROM classes WHERE id = ?').get(Number.isInteger(id) ? id : -1) as any;
+    if (!truoc) throw notFound('Không tìm thấy lớp');
+    if (!duocTaoLop(p, truoc.branch_id)) require_(p, PERMISSIONS.CLASS_CREATE, { branchId: truoc.branch_id });
+  }
   const k = input.idempotencyKey ? String(input.idempotencyKey).trim().slice(0, 100) : '';
   const key = k && !input.dryRun ? `bulkclass:${p.userId}:${k}` : null;
   const daGhi = () => (key ? (conn.prepare('SELECT value FROM demo_config WHERE key = ?').get(key) as any) : null);
