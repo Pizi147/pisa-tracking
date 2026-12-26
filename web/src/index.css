@@ -3184,7 +3184,11 @@ article.hang-nhom-lop { background: var(--hang-lon-bg); box-shadow: inset 3px 0 
   .o-cn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .o-cn.o-cn-loc { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent-strong); }
   .o-cn.o-cn-loc > svg { color: inherit; }
-  @media (max-width: 639px) { .o-cn { height: 44px; } }
+  /* 39c (khung v75 `c-1-ds.css`): ô có ghim = nút chi nhánh, một dáng mọi trang, nổi hơn các ô lọc quanh nó. Ô "TVV", "Đợt test", "Nơi dạy" (không ghim) giữ dáng trên. */
+  .o-cn:has(> .o-cn-ic) { height: 38px; padding: 0 12px; border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-size: 15px; font-weight: 700; }
+  .o-cn:has(> .o-cn-ic) > svg { color: var(--accent); }
+  .o-cn:has(> .o-cn-ic):hover { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+  @media (max-width: 639px) { .o-cn, .o-cn:has(> .o-cn-ic) { height: 44px; } }
 
   @container cv-cot (max-width: 759px) {
     .cv-ten-dai { display: none; }
